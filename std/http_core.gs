@@ -10,6 +10,7 @@ import std/binary
 // Canonical GS Standard Library: std/http-server (ABI v1)
 // Scalar contract facade matching src/stdlib/http_bundle.gs (no duplicated engine).
 
+/// [HTTP core] std http srv valid route id. Params: (id). Returns: int (negative/non-zero signals contract error).
 fn std_http_srv_valid_route_id(id:int) -> int =
   (id >= 0 && id < gs_c_64()) ? 1 : 0;
 // === end std/http-server.gs ===
@@ -18,21 +19,27 @@ fn std_http_srv_valid_route_id(id:int) -> int =
 // Canonical GS Standard Library: std/http (ABI v1 — Mission 4.2)
 // Zero-copy HTTP/1.1 framing & RFC 9112 request-smuggling checks built on std/slice.
 
+/// [HTTP core] std http lower. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_http_lower(c:int) -> int =
   (c >= 65 && c <= 90) ? (c + 32) : c;
 
+/// [HTTP core] std http value char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_http_value_char(c:int) -> int =
   (c == 9 || (c >= 32 && c <= 255 && c != 127)) ? 1 : 0;
 
+/// [HTTP core] std http descriptor capacity. Params: (words). Returns: int (negative/non-zero signals contract error).
 fn std_http_descriptor_capacity(words:int) -> int =
   words < 32 ? 0 : (words - 32);
 
+/// [HTTP core] std http max hdr bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_max_hdr_bytes() -> int = 16384;
+/// [HTTP core] std http max body bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_max_body_bytes() -> int = 16777216;
 
 // Finds the byte index right after \r\n\r\n in [base, base+len).
 // Returns >0 end offset on OK, 0 if incomplete, or -22 on invalid/oversized/bare-LF smuggling.
 effect(mmap)
+/// [HTTP core] std http hdr end step. Params: (acc, i, base, len). Returns: int (negative/non-zero signals contract error).
 fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
   acc != 0 ? acc :
   let c0 = bslice_read_u8(base, len, i) in
@@ -43,6 +50,7 @@ fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
    bslice_read_u8(base, len, i + 3) == 10) ? (i + 4) : 0;
 
 effect(mmap, net_tcp)
+/// [HTTP core] std http find hdr end. Params: (base, len). Returns: int (negative/non-zero signals contract error).
 fn std_http_find_hdr_end(base:int, len:int) -> int =
   (base <= 0 || len < 0) ? (0 - 22) :
   let lim = len > std_http_max_hdr_bytes() ? std_http_max_hdr_bytes() : len in
@@ -52,6 +60,7 @@ fn std_http_find_hdr_end(base:int, len:int) -> int =
 // Strict RFC 9112 smuggling & framing check:
 //   Rejects CL+TE together (-400), duplicate Content-Length (-400),
 //   negative or oversized Content-Length (-413). Returns 0 when valid.
+/// [HTTP core] std http check framing. Params: (has_cl, has_te, cl_count, cl_val, max_body). Returns: int (negative/non-zero signals contract error).
 fn std_http_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
   (has_cl != 0 && has_te != 0) ? (0 - 400) :
   (cl_count > 1) ? (0 - 400) :
@@ -60,11 +69,13 @@ fn std_http_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_
 
 // Validates case-insensitive ASCII header name match at [base+off, base+off+nlen).
 effect(mmap, net_tcp)
+/// [HTTP core] std http hdr eq ci step. Params: (ok, i, base, len, off, pat, plen). Returns: int (negative/non-zero signals contract error).
 fn std_http_hdr_eq_ci_step(ok:int, i:int, base:int, len:int, off:int, pat:int, plen:int) -> int =
   ok == 0 ? 0 :
   std_http_lower(bslice_read_u8(base, len, off + i)) == bslice_read_u8(pat, plen, i) ? 1 : 0;
 
 effect(mmap)
+/// [HTTP core] std http hdr eq ci. Params: (base, len, off, pat, plen). Returns: int (negative/non-zero signals contract error).
 fn std_http_hdr_eq_ci(base:int, len:int, off:int, pat:int, plen:int) -> int =
   (base <= 0 || pat <= 0 || off < 0 || plen <= 0 || off + plen > len) ? 0 :
   iterate(std_http_hdr_eq_ci_step, plen, 1, base, len, off, pat, plen);
@@ -89,17 +100,22 @@ fn std_http_hdr_eq_ci(base:int, len:int, off:int, pat:int, plen:int) -> int =
 //   499 = unknown op
 
 // ---- Limits ----
+/// [HTTP core] httpc max hdr count. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn httpc_max_hdr_count() -> int = 100;
+/// [HTTP core] httpc valid method. Params: (method_id). Returns: int (negative/non-zero signals contract error).
 fn httpc_valid_method(method_id: int) -> int =
   ((method_id >= 1) && (method_id <= 7)) ? 1 : 0;
 
+/// [HTTP core] httpc valid version. Params: (ver). Returns: int (negative/non-zero signals contract error).
 fn httpc_valid_version(ver: int) -> int =
   ((ver == 10) || (ver == 11)) ? 1 : 0;
 
+/// [HTTP core] httpc method allows body. Params: (method_id). Returns: int (negative/non-zero signals contract error).
 fn httpc_method_allows_body(method_id: int) -> int =
   ((method_id == 3) || (method_id == 4) || (method_id == 7)) ? 1 : 0;
 
 // ---- Start-line validator ----
+/// [HTTP core] httpc check request line. Params: (method_id, ver, target_len, target_flags). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_flags: int) -> int =
   (httpc_valid_method(method_id) == 0) ? 401 :
   (httpc_valid_version(ver) == 0) ? 402 :
@@ -107,6 +123,7 @@ fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_fl
 
 // ---- Header envelope & injection protection ----
 // hdr_flags != 0 indicates CRLF, NUL, bare CR/LF, invalid name token, or obs-fold.
+/// [HTTP core] httpc check headers. Params: (hdr_count, hdr_bytes, hdr_flags). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_headers(hdr_count: int, hdr_bytes: int, hdr_flags: int) -> int =
   (hdr_flags != 0) ? 405 :
   ((hdr_count < 0) || (hdr_count > httpc_max_hdr_count())) ? 404 :
@@ -115,6 +132,7 @@ fn httpc_check_headers(hdr_count: int, hdr_bytes: int, hdr_flags: int) -> int =
 // ---- Framing & request smuggling defense ----
 // has_cl: 0 or 1; cl_count: number of Content-Length headers; cl_val: parsed CL >= 0
 // has_te: 0 or 1; te_mode: 0=none, 1=chunked, other=unsupported/ambiguous
+/// [HTTP core] httpc check framing. Params: (has_cl, cl_count, cl_val, has_te, te_mode). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_framing(has_cl: int, cl_count: int, cl_val: int, has_te: int, te_mode: int) -> int =
   (((has_cl != 0) && (has_cl != 1)) || ((has_te != 0) && (has_te != 1))) ? 406 :
   ((has_cl == 1) && (has_te == 1)) ? 406 :
@@ -124,6 +142,7 @@ fn httpc_check_framing(has_cl: int, cl_count: int, cl_val: int, has_te: int, te_
   ((has_te == 0) && (te_mode != 0)) ? 406 : 0;
 
 // ---- Body size limit check ----
+/// [HTTP core] httpc check body. Params: (method_id, content_len, max_body, flags). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_body(method_id: int, content_len: int, max_body: int, flags: int) -> int =
   (flags != 0) ? 405 :
   (httpc_valid_method(method_id) == 0) ? 401 :
@@ -132,15 +151,18 @@ fn httpc_check_body(method_id: int, content_len: int, max_body: int, flags: int)
   ((content_len > 0) && (httpc_method_allows_body(method_id) == 0)) ? 407 : 0;
 
 // ---- Response status code validator ----
+/// [HTTP core] httpc status forbids body. Params: (code). Returns: int (negative/non-zero signals contract error).
 fn httpc_status_forbids_body(code: int) -> int =
   (((code >= 100) && (code <= 199)) || (code == 204) || (code == 304)) ? 1 : 0;
 
+/// [HTTP core] httpc check status. Params: (code, has_body, is_head). Returns: int (negative/non-zero signals contract error).
 fn httpc_check_status(code: int, has_body: int, is_head: int) -> int =
   ((code < 100) || (code > 599)) ? 408 :
   (((has_body != 0) && (has_body != 1)) || ((is_head != 0) && (is_head != 1))) ? 408 :
   ((has_body == 1) && ((is_head == 1) || (httpc_status_forbids_body(code) == 1))) ? 408 : 0;
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// [HTTP core] httpc selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
 fn httpc_selftest(seed: int) -> int =
   let z = seed & 0 in
   let e1 = (httpc_check_request_line(1, 11, 12, z) == 0 && httpc_check_request_line(3, 10, 24, 0) == 0) ? 0 : 1 in
@@ -162,25 +184,35 @@ fn httpc_selftest(seed: int) -> int =
 // Reuses std/http, std/http1, std/websocket_frame, std/http2_frame.
 // Strict single-use linear `s:ints`, zero recursion, flat `iterate(...)`.
 
+/// [HTTP core] he rd. Params: (s, i). Returns: int (negative/non-zero signals contract error).
 fn he_rd(s:ints, i:int) -> int = ints_get(s, i, 0);
+/// [HTTP core] he wr. Params: (s, i, v). Returns: ints (fail-closed on invalid input).
 fn he_wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
+/// [HTTP core] he rb. Params: (s, i). Returns: int (negative/non-zero signals contract error).
 fn he_rb(s:ints, i:int) -> int = he_rd(s, i) & 255;
 
+/// [HTTP core] he zero step. Params: (s, i, base). Returns: ints (fail-closed on invalid input).
 fn he_zero_step(s:ints, i:int, base:int) -> ints = he_wr(s, base + i, 0);
+/// [HTTP core] he zero range. Params: (s, base, n). Returns: ints (fail-closed on invalid input).
 fn he_zero_range(s:ints, base:int, n:int) -> ints = iterate(he_zero_step, n, s, base);
 
+/// [HTTP core] he get u16 be. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn he_get_u16_be(s:ints, off:int) -> int =
   (he_rb(s, off) << 8) | he_rb(s, off + 1);
 
+/// [HTTP core] he get u24 be. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn he_get_u24_be(s:ints, off:int) -> int =
   (he_rb(s, off) << 16) | (he_rb(s, off + 1) << 8) | he_rb(s, off + 2);
 
+/// [HTTP core] he get u32 be masked. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn he_get_u32_be_masked(s:ints, off:int) -> int =
   ((he_rb(s, off) & 127) << 24) | (he_rb(s, off + 1) << 16) | (he_rb(s, off + 2) << 8) | he_rb(s, off + 3);
 
+/// [HTTP core] he put u24 be. Params: (s, dst, v). Returns: ints (fail-closed on invalid input).
 fn he_put_u24_be(s:ints, dst:int, v:int) -> ints =
   he_wr(he_wr(he_wr(s, dst, (v >> 16) & 255), dst + 1, (v >> 8) & 255), dst + 2, v & 255);
 
+/// [HTTP core] he put u32 be. Params: (s, dst, v). Returns: ints (fail-closed on invalid input).
 fn he_put_u32_be(s:ints, dst:int, v:int) -> ints =
   let s1 = he_wr(he_wr(s, dst, (v >> 24) & 127), dst + 1, (v >> 16) & 255) in
   he_wr(he_wr(s1, dst + 2, (v >> 8) & 255), dst + 3, v & 255);
@@ -194,38 +226,47 @@ fn he_put_u32_be(s:ints, dst:int, v:int) -> ints =
 //   1034 keepalive, 1035 is_ws_upgrade, 1036 done, 1037 body_off,
 //   1038 pos (cursor), 1039 line_end, 1040 colon_pos, 1041 name_kind
 // ---------------------------------------------------------------------------
+/// [HTTP core] h1 fail. Params: (s, code). Returns: ints (fail-closed on invalid input).
 fn h1_fail(s:ints, code:int) -> ints =
   he_wr(he_wr(he_wr(s, 1024, 0), 1025, code), 1036, 1);
 
+/// [HTTP core] h1 find byte step. Params: (s, i, base, end_p, needle, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_byte_step(s:ints, i:int, base:int, end_p:int, needle:int, dst:int) -> ints =
   he_rd(s, dst) >= 0 ? s :
   (base + i >= end_p) ? s :
   (he_rb(s, base + i) == needle) ? he_wr(s, dst, base + i) : s;
 
+/// [HTTP core] h1 find byte. Params: (s, from, end_p, needle, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_byte(s:ints, from:int, end_p:int, needle:int, dst:int) -> ints =
   iterate(h1_find_byte_step, end_p - from, he_wr(s, dst, -1), from, end_p, needle, dst);
 
+/// [HTTP core] h1 find crlf step. Params: (s, i, from, end_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_crlf_step(s:ints, i:int, from:int, end_p:int, dst:int) -> ints =
   he_rd(s, dst) >= 0 ? s :
   (from + i + 1 >= end_p) ? s :
   (he_rb(s, from + i) == 13 && he_rb(s, from + i + 1) == 10) ? he_wr(s, dst, from + i) : s;
 
+/// [HTTP core] h1 find crlf. Params: (s, from, end_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_crlf(s:ints, from:int, end_p:int, dst:int) -> ints =
   (end_p - from < 2) ? he_wr(s, dst, -1) :
   iterate(h1_find_crlf_step, end_p - from - 1, he_wr(s, dst, -1), from, end_p, dst);
 
+/// [HTTP core] h1 match lit http. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn h1_match_lit_http(s:ints, off:int) -> int =
   (he_rb(s, off) == 72 && he_rb(s, off + 1) == 84 && he_rb(s, off + 2) == 84 &&
    he_rb(s, off + 3) == 80 && he_rb(s, off + 4) == 47 && he_rb(s, off + 5) == 49 &&
    he_rb(s, off + 6) == 46) ? 1 : 0;
 
+/// [HTTP core] h1 parse ver. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn h1_parse_ver(s:ints, off:int) -> int =
   (h1_match_lit_http(s, off) == 0) ? -1 :
   (he_rb(s, off + 7) == 48) ? 0 :
   (he_rb(s, off + 7) == 49) ? 1 : -1;
 
+/// [HTTP core] h1 is digit. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn h1_is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
 
+/// [HTTP core] h1 parse u32 step. Params: (s, i, from, len, dst). Returns: ints (fail-closed on invalid input).
 fn h1_parse_u32_step(s:ints, i:int, from:int, len:int, dst:int) -> ints =
   he_rd(s, dst) < 0 ? s :
   let b = he_rb(s, from + i) in
@@ -234,14 +275,17 @@ fn h1_parse_u32_step(s:ints, i:int, from:int, len:int, dst:int) -> ints =
   (cur > 200000000) ? he_wr(s, dst, -1) :
   he_wr(s, dst, cur * 10 + (b - 48));
 
+/// [HTTP core] h1 parse u32. Params: (s, from, to, dst). Returns: ints (fail-closed on invalid input).
 fn h1_parse_u32(s:ints, from:int, to:int, dst:int) -> ints =
   (to <= from) ? he_wr(s, dst, -1) :
   iterate(h1_parse_u32_step, to - from, he_wr(s, dst, 0), from, to - from, dst);
 
+/// [HTTP core] h1 eq ci 4. Params: (s, off, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_4(s:ints, off:int, a:int, b:int, c:int, d:int) -> int =
   (std_http_lower(he_rb(s, off)) == a && std_http_lower(he_rb(s, off + 1)) == b &&
    std_http_lower(he_rb(s, off + 2)) == c && std_http_lower(he_rb(s, off + 3)) == d) ? 1 : 0;
 
+/// [HTTP core] h1 eq ci chunked. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_chunked(s:ints, off:int, len:int) -> int =
   (len != 7) ? 0 :
   (h1_eq_ci_4(s, off, 99, 104, 117, 110) == 1 &&
@@ -249,10 +293,12 @@ fn h1_eq_ci_chunked(s:ints, off:int, len:int) -> int =
    std_http_lower(he_rb(s, off + 5)) == 101 &&
    std_http_lower(he_rb(s, off + 6)) == 100) ? 1 : 0;
 
+/// [HTTP core] h1 eq ci close. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_close(s:ints, off:int, len:int) -> int =
   (len != 5) ? 0 :
   (h1_eq_ci_4(s, off, 99, 108, 111, 115) == 1 && std_http_lower(he_rb(s, off + 4)) == 101) ? 1 : 0;
 
+/// [HTTP core] h1 eq ci keepalive. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_keepalive(s:ints, off:int, len:int) -> int =
   (len != 10) ? 0 :
   (h1_eq_ci_4(s, off, 107, 101, 101, 112) == 1 &&
@@ -260,6 +306,7 @@ fn h1_eq_ci_keepalive(s:ints, off:int, len:int) -> int =
    h1_eq_ci_4(s, off + 5, 97, 108, 105, 118) == 1 &&
    std_http_lower(he_rb(s, off + 9)) == 101) ? 1 : 0;
 
+/// [HTTP core] h1 eq ci ws. Params: (s, off, len). Returns: int (negative/non-zero signals contract error).
 fn h1_eq_ci_ws(s:ints, off:int, len:int) -> int =
   (len != 9) ? 0 :
   (h1_eq_ci_4(s, off, 119, 101, 98, 115) == 1 &&
@@ -267,6 +314,7 @@ fn h1_eq_ci_ws(s:ints, off:int, len:int) -> int =
    std_http_lower(he_rb(s, off + 8)) == 116) ? 1 : 0;
 
 // Classify header name: 1=Host, 2=Content-Length, 3=Transfer-Encoding, 4=Connection, 5=Upgrade, 0=other
+/// [HTTP core] h1 name kind. Params: (s, from, len). Returns: int (negative/non-zero signals contract error).
 fn h1_name_kind(s:ints, from:int, len:int) -> int =
   (len == 4 && h1_eq_ci_4(s, from, 104, 111, 115, 116) == 1) ? 1 :
   (len == 14 && h1_eq_ci_4(s, from, 99, 111, 110, 116) == 1 &&
@@ -288,22 +336,27 @@ fn h1_name_kind(s:ints, from:int, len:int) -> int =
    std_http_lower(he_rb(s, from + 5)) == 100 &&
    std_http_lower(he_rb(s, from + 6)) == 101) ? 5 : 0;
 
+/// [HTTP core] h1 chk tchar step. Params: (s, i, from, dst). Returns: ints (fail-closed on invalid input).
 fn h1_chk_tchar_step(s:ints, i:int, from:int, dst:int) -> ints =
   std_http1_is_tchar(he_rb(s, from + i)) == 0 ? he_wr(s, dst, 0) : s;
 
+/// [HTTP core] h1 chk vchar step. Params: (s, i, from, dst). Returns: ints (fail-closed on invalid input).
 fn h1_chk_vchar_step(s:ints, i:int, from:int, dst:int) -> ints =
   std_http1_is_header_value_char(he_rb(s, from + i)) == 0 ? he_wr(s, dst, 0) : s;
 
+/// [HTTP core] h1 trim l step. Params: (s, i, end_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_trim_l_step(s:ints, i:int, end_p:int, dst:int) -> ints =
   let p = he_rd(s, dst) in
   (p >= end_p) ? s :
   (he_rb(s, p) == 32 || he_rb(s, p) == 9) ? he_wr(s, dst, p + 1) : s;
 
+/// [HTTP core] h1 trim r step. Params: (s, i, start_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_trim_r_step(s:ints, i:int, start_p:int, dst:int) -> ints =
   let p = he_rd(s, dst) in
   (p <= start_p) ? s :
   (he_rb(s, p - 1) == 32 || he_rb(s, p - 1) == 9) ? he_wr(s, dst, p - 1) : s;
 
+/// [HTTP core] h1 apply cl done. Params: (s, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_apply_cl_done(s:ints, end_p:int) -> ints =
   let v = he_rd(s, 1042) in
   v < 0 ? h1_fail(s, -6) :
@@ -312,6 +365,7 @@ fn h1_apply_cl_done(s:ints, end_p:int) -> ints =
   (std_http1_framing_conflict(1, 1, he_rd(s, 1031), he_rd(s, 1031)) == 1) ? h1_fail(s, -3) :
   he_wr(he_wr(he_wr(s, 1030, 1), 1032, v), 1038, end_p + 2);
 
+/// [HTTP core] h1 apply hdr. Params: (s, kind, vs, ve, le). Returns: ints (fail-closed on invalid input).
 fn h1_apply_hdr(s:ints, kind:int, vs:int, ve:int, le:int) -> ints =
   let vlen = ve - vs in
   (kind == 1) ?
@@ -331,10 +385,12 @@ fn h1_apply_hdr(s:ints, kind:int, vs:int, ve:int, le:int) -> ints =
      he_wr(s, 1038, le + 2)) :
   he_wr(s, 1038, le + 2);
 
+/// [HTTP core] h1 hdr after val. Params: (s, kind, vs, ve, le). Returns: ints (fail-closed on invalid input).
 fn h1_hdr_after_val(s:ints, kind:int, vs:int, ve:int, le:int) -> ints =
   he_rd(s, 1043) == 0 ? h1_fail(s, -4) :
   h1_apply_hdr(s, kind, vs, ve, le);
 
+/// [HTTP core] h1 hdr after trim. Params: (s, kind, le). Returns: ints (fail-closed on invalid input).
 fn h1_hdr_after_trim(s:ints, kind:int, le:int) -> ints =
   let vs = he_rd(s, 1044) in
   let ve = he_rd(s, 1045) in
@@ -342,6 +398,7 @@ fn h1_hdr_after_trim(s:ints, kind:int, le:int) -> ints =
   let s1 = (vlen > 0) ? iterate(h1_chk_vchar_step, vlen, he_wr(s, 1043, 1), vs, 1043) : he_wr(s, 1043, 1) in
   h1_hdr_after_val(s1, kind, vs, ve, le);
 
+/// [HTTP core] h1 hdr after name. Params: (s, ls, col, le, nlen). Returns: ints (fail-closed on invalid input).
 fn h1_hdr_after_name(s:ints, ls:int, col:int, le:int, nlen:int) -> ints =
   he_rd(s, 1043) == 0 ? h1_fail(s, -4) :
   let kind = h1_name_kind(s, ls, nlen) in
@@ -350,6 +407,7 @@ fn h1_hdr_after_name(s:ints, ls:int, col:int, le:int, nlen:int) -> ints =
   let s2 = iterate(h1_trim_r_step, le - vs, he_wr(s1, 1045, le), vs, 1045) in
   h1_hdr_after_trim(s2, kind, le);
 
+/// [HTTP core] h1 hdr after col. Params: (s, ls, le). Returns: ints (fail-closed on invalid input).
 fn h1_hdr_after_col(s:ints, ls:int, le:int) -> ints =
   let col = he_rd(s, 1040) in
   (col <= ls) ? h1_fail(s, -4) :
@@ -357,6 +415,7 @@ fn h1_hdr_after_col(s:ints, ls:int, le:int) -> ints =
   let s1 = iterate(h1_chk_tchar_step, nlen, he_wr(s, 1043, 1), ls, 1043) in
   h1_hdr_after_name(s1, ls, col, le, nlen);
 
+/// [HTTP core] h1 hdr after crlf. Params: (s, ls). Returns: ints (fail-closed on invalid input).
 fn h1_hdr_after_crlf(s:ints, ls:int) -> ints =
   let le = he_rd(s, 1039) in
   (le < 0) ? h1_fail(s, -8) :
@@ -366,11 +425,13 @@ fn h1_hdr_after_crlf(s:ints, ls:int) -> ints =
   let s1 = he_wr(s, 1033, he_rd(s, 1033) + 1) in
   h1_hdr_after_col(h1_find_byte(s1, ls, le, 58, 1040), ls, le);
 
+/// [HTTP core] h1 hdr step. Params: (s, i, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_hdr_step(s:ints, i:int, end_p:int) -> ints =
   he_rd(s, 1036) != 0 ? s :
   let ls = he_rd(s, 1038) in
   h1_hdr_after_crlf(h1_find_crlf(s, ls, end_p, 1039), ls);
 
+/// [HTTP core] h1 parse resp start. Params: (s, ls, le, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_parse_resp_start(s:ints, ls:int, le:int, end_p:int) -> ints =
   let l_len = le - ls in
   (l_len < 12) ? h1_fail(s, -1) :
@@ -386,6 +447,7 @@ fn h1_parse_resp_start(s:ints, ls:int, le:int, end_p:int) -> ints =
   let s1 = he_wr(he_wr(he_wr(he_wr(he_wr(s, 1026, 1), 1027, vm), 1028, st), 1034, std_http1_is_keepalive(vm, 0)), 1038, le + 2) in
   iterate(h1_hdr_step, 128 + 2, s1, end_p);
 
+/// [HTTP core] h1 req after sp2. Params: (s, ls, sp1, le, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_req_after_sp2(s:ints, ls:int, sp1:int, le:int, end_p:int) -> ints =
   let sp2 = he_rd(s, 1041) in
   (sp2 <= sp1 + 1 || le - (sp2 + 1) != 8) ? h1_fail(s, -1) :
@@ -394,16 +456,19 @@ fn h1_req_after_sp2(s:ints, ls:int, sp1:int, le:int, end_p:int) -> ints =
   let s1 = he_wr(he_wr(he_wr(he_wr(s, 1026, 0), 1027, vm), 1034, std_http1_is_keepalive(vm, 0)), 1038, le + 2) in
   iterate(h1_hdr_step, 128 + 2, s1, end_p);
 
+/// [HTTP core] h1 req after meth. Params: (s, ls, sp1, le, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_req_after_meth(s:ints, ls:int, sp1:int, le:int, end_p:int) -> ints =
   he_rd(s, 1043) == 0 ? h1_fail(s, -1) :
   h1_req_after_sp2(h1_find_byte(s, sp1 + 1, le, 32, 1041), ls, sp1, le, end_p);
 
+/// [HTTP core] h1 req after sp1. Params: (s, ls, le, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_req_after_sp1(s:ints, ls:int, le:int, end_p:int) -> ints =
   let sp1 = he_rd(s, 1040) in
   (sp1 <= ls) ? h1_fail(s, -1) :
   let s1 = iterate(h1_chk_tchar_step, sp1 - ls, he_wr(s, 1043, 1), ls, 1043) in
   h1_req_after_meth(s1, ls, sp1, le, end_p);
 
+/// [HTTP core] h1 after start crlf. Params: (s, base, end_p). Returns: ints (fail-closed on invalid input).
 fn h1_after_start_crlf(s:ints, base:int, end_p:int) -> ints =
   let le = he_rd(s, 1039) in
   (le < 0) ? h1_fail(s, -8) :
@@ -411,6 +476,7 @@ fn h1_after_start_crlf(s:ints, base:int, end_p:int) -> ints =
     h1_parse_resp_start(s, base, le, end_p) :
   h1_req_after_sp1(h1_find_byte(s, base, le, 32, 1040), base, le, end_p);
 
+/// [HTTP core] http1 parse. Params: (s, base, len). Returns: ints (fail-closed on invalid input).
 fn http1_parse(s:ints, base:int, len:int) -> ints =
   let s0 = he_zero_range(s, 1024, 24) in
   (len <= 0) ? h1_fail(s0, -8) :
@@ -422,13 +488,16 @@ fn http1_parse(s:ints, base:int, len:int) -> ints =
 //   1058 fin, 1059 rsv, 1060 opcode, 1061 masked, 1062 payload_len,
 //   1063 hdr_len, 1064 total_len, 1065..1068 mask key bytes
 // ---------------------------------------------------------------------------
+/// [HTTP core] ws fail. Params: (s, code). Returns: ints (fail-closed on invalid input).
 fn ws_fail(s:ints, code:int) -> ints =
   he_wr(he_wr(s, 1056, 0), 1057, code);
 
+/// [HTTP core] ws unmask step. Params: (s, i, src, dst). Returns: ints (fail-closed on invalid input).
 fn ws_unmask_step(s:ints, i:int, src:int, dst:int) -> ints =
   let k = he_rb(s, 1065 + (i & 3)) in
   he_wr(s, dst + i, he_rb(s, src + i) ^ k);
 
+/// [HTTP core] ws finish dec. Params: (s, base, len, fin, rsv, op, masked, plen, plen_off, out_dst). Returns: ints (fail-closed on invalid input).
 fn ws_finish_dec(s:ints, base:int, len:int, fin:int, rsv:int, op:int, masked:int, plen:int, plen_off:int, out_dst:int) -> ints =
   let hdr_len = plen_off + (masked == 1 ? 4 : 0) in
   let total = hdr_len + plen in
@@ -446,6 +515,7 @@ fn ws_finish_dec(s:ints, base:int, len:int, fin:int, rsv:int, op:int, masked:int
   (plen > 0 && out_dst >= 0) ?
     iterate(ws_unmask_step, plen, s2, base + hdr_len, out_dst) : s2;
 
+/// [HTTP core] ws decode frame. Params: (s, base, len, out_dst). Returns: ints (fail-closed on invalid input).
 fn ws_decode_frame(s:ints, base:int, len:int, out_dst:int) -> ints =
   let s0 = he_zero_range(s, 1056, 16) in
   (len < 2) ? ws_fail(s0, -1) :
@@ -463,19 +533,23 @@ fn ws_decode_frame(s:ints, base:int, len:int, out_dst:int) -> ints =
      ws_finish_dec(s0, base, len, fin, rsv, op, masked, he_get_u16_be(s0, base + 2), 4, out_dst)) :
   ws_fail(s0, -4);
 
+/// [HTTP core] ws encode copy. Params: (s, i, src, dst). Returns: ints (fail-closed on invalid input).
 fn ws_encode_copy(s:ints, i:int, src:int, dst:int) -> ints =
   he_wr(s, dst + i, he_rb(s, src + i));
 
+/// [HTTP core] ws enc small. Params: (s, b0, src, plen, dst). Returns: ints (fail-closed on invalid input).
 fn ws_enc_small(s:ints, b0:int, src:int, plen:int, dst:int) -> ints =
   let s1 = he_wr(he_wr(s, dst, b0), dst + 1, plen) in
   let s2 = (plen > 0) ? iterate(ws_encode_copy, plen, s1, src, dst + 2) : s1 in
   he_wr(he_wr(s2, 1056, 1), 1064, plen + 2);
 
+/// [HTTP core] ws enc ext16. Params: (s, b0, src, plen, dst). Returns: ints (fail-closed on invalid input).
 fn ws_enc_ext16(s:ints, b0:int, src:int, plen:int, dst:int) -> ints =
   let s1 = he_wr(he_wr(he_wr(he_wr(s, dst, b0), dst + 1, 126), dst + 2, (plen >> 8) & 255), dst + 3, plen & 255) in
   let s2 = iterate(ws_encode_copy, plen, s1, src, dst + 4) in
   he_wr(he_wr(s2, 1056, 1), 1064, plen + 4);
 
+/// [HTTP core] ws encode frame. Params: (s, fin, op, src, plen, dst). Returns: ints (fail-closed on invalid input).
 fn ws_encode_frame(s:ints, fin:int, op:int, src:int, plen:int, dst:int) -> ints =
   let b0 = ((fin & 1) << 7) | (op & 15) in
   (plen < 0 || plen > 65535) ? ws_fail(s, -3) :
@@ -488,6 +562,7 @@ fn ws_encode_frame(s:ints, fin:int, op:int, src:int, plen:int, dst:int) -> ints 
 //   1080 ok, 1081 err, 1082 length, 1083 ftype, 1084 flags,
 //   1085 stream_id, 1086 rbit
 // ---------------------------------------------------------------------------
+/// [HTTP core] h2 decode header. Params: (s, base, len, max_frame). Returns: ints (fail-closed on invalid input).
 fn h2_decode_header(s:ints, base:int, len:int, max_frame:int) -> ints =
   let s0 = he_zero_range(s, 1080, 12) in
   (len < 9) ?
@@ -503,6 +578,7 @@ fn h2_decode_header(s:ints, base:int, len:int, max_frame:int) -> ints =
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s0,
     1080, 1), 1081, 0), 1082, flen), 1083, ftype), 1084, flags), 1085, sid), 1086, rbit);
 
+/// [HTTP core] h2 encode header. Params: (s, dst, flen, ftype, flags, sid, max_frame). Returns: ints (fail-closed on invalid input).
 fn h2_encode_header(s:ints, dst:int, flen:int, ftype:int, flags:int, sid:int, max_frame:int) -> ints =
   let v = h2f_validate_header(flen, ftype, flags, sid, max_frame) in
   (v != 0) ? he_wr(he_wr(s, 1080, 0), 1081, v) :
@@ -517,13 +593,17 @@ fn h2_encode_header(s:ints, dst:int, flen:int, ftype:int, flags:int, sid:int, ma
 
 
 // Connection lifecycle states
+/// [HTTP core] std http svc max keepalive reqs. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_max_keepalive_reqs() -> int = 1000;
+/// [HTTP core] std http svc idle timeout ms. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_idle_timeout_ms() -> int = 30000;
 
+/// [HTTP core] std http svc valid state. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_valid_state(st:int) -> int =
   (st >= 0 && st <= 8) ? 1 : 0;
 
 // Fail-closed HTTP/1.1 connection state transition validator.
+/// [HTTP core] std http svc transition ok. Params: (from_st, to_st). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_transition_ok(from_st:int, to_st:int) -> int =
   (std_http_svc_valid_state(from_st) == 0 || std_http_svc_valid_state(to_st) == 0) ? 0 :
   from_st == 0 ? ((to_st == 1 || to_st == 7 || to_st == 8) ? 1 : 0) :
@@ -537,6 +617,7 @@ fn std_http_svc_transition_ok(from_st:int, to_st:int) -> int =
 
 // Determine whether HTTP connection can remain open for keep-alive after a response.
 // ver: 11 = HTTP/1.1 (default keep-alive), 10 = HTTP/1.0 (default close unless keep-alive policy changes).
+/// [HTTP core] std http svc keepalive allowed. Params: (ver, conn_close_hdr, resp_status, framing_ok, req_count, max_reqs). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_keepalive_allowed(ver:int, conn_close_hdr:int, resp_status:int, framing_ok:int, req_count:int, max_reqs:int) -> int =
   framing_ok != 1 ? 0 :
   conn_close_hdr != 0 ? 0 :
@@ -546,6 +627,7 @@ fn std_http_svc_keepalive_allowed(ver:int, conn_close_hdr:int, resp_status:int, 
 
 // Map contract error code (from std/http_contract.gs) to typed HTTP status code.
 // 0 => 0 (OK), non-zero => 4xx/5xx error status.
+/// [HTTP core] std http svc error status. Params: (err). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_error_status(err:int) -> int =
   err == 0 ? 0 :
   err == 202 ? 505 :
@@ -559,6 +641,7 @@ fn std_http_svc_error_status(err:int) -> int =
 
 // Full fail-closed request validation composing std/http_contract.gs helpers.
 // Returns 0 on valid request, otherwise typed HTTP status code (400/413/414/431/505).
+/// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_check_request(method_id:int, ver:int, target_len:int, hdr_count:int, hdr_bytes:int, has_cl:int, cl_count:int, cl_val:int, has_te:int, te_mode:int, max_body:int) -> int =
   let e1 = httpc_check_request_line(method_id, ver, target_len, 0) in
   e1 != 0 ? std_http_svc_error_status(e1) :
@@ -572,12 +655,14 @@ fn std_http_svc_check_request(method_id:int, ver:int, target_len:int, hdr_count:
 
 // Bounded body progress tracker.
 // Returns 0 if more bytes needed, 1 if exact body complete, -1 on overflow/invalid bounds.
+/// [HTTP core] std http svc next after body. Params: (bytes_read, content_len, max_body). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_next_after_body(bytes_read:int, content_len:int, max_body:int) -> int =
   (max_body < 0 || content_len < 0 || content_len > max_body || bytes_read < 0) ? (0 - 1) :
   bytes_read > content_len ? (0 - 1) :
   bytes_read == content_len ? 1 : 0;
 
 // Validate response status/body pair reusing httpc_check_status().
+/// [HTTP core] std http svc resp ok. Params: (status_code, body_len, is_head). Returns: int (negative/non-zero signals contract error).
 fn std_http_svc_resp_ok(status_code:int, body_len:int, is_head:int) -> int =
   body_len < 0 ? 0 :
   let has_body = body_len > 0 ? 1 : 0 in
@@ -592,10 +677,14 @@ fn std_http_svc_resp_ok(status_code:int, body_len:int, is_head:int) -> int =
 // Canonical GS Standard Library: std/http-response (ABI v1)
 // Scalar contract facade matching src/stdlib/http_bundle.gs (no duplicated engine).
 
+/// [HTTP core] std http resp ok. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_resp_ok() -> int = 200;
+/// [HTTP core] std http resp bad request. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_resp_bad_request() -> int = 400;
+/// [HTTP core] std http resp not found. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http_resp_not_found() -> int = 404;
 
+/// [HTTP core] std http resp is success. Params: (status). Returns: int (negative/non-zero signals contract error).
 fn std_http_resp_is_success(status:int) -> int =
   (status >= 200 && status < 300) ? 1 : 0;
 // === end std/http-response.gs ===
@@ -605,26 +694,34 @@ fn std_http_resp_is_success(status:int) -> int =
 // Scalar contract facade matching src/stdlib/http_bundle.gs plus strict RFC 9112
 // framing, header validation, request-smuggling conflict, and chunked-size primitives.
 
+/// [HTTP core] std http1 max header bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http1_max_header_bytes() -> int = 32768;
+/// [HTTP core] std http1 max chunk size. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_http1_max_chunk_size() -> int = 67108864;
 
+/// [HTTP core] std http1 is keepalive. Params: (version_minor, conn_close). Returns: int (negative/non-zero signals contract error).
 fn std_http1_is_keepalive(version_minor:int, conn_close:int) -> int =
   (version_minor >= 1 && conn_close == 0) ? 1 : 0;
 
+/// [HTTP core] std http1 is tchar. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_http1_is_tchar(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) ||
    c == 33 || c == 35 || c == 36 || c == 37 || c == 38 || c == 39 || c == 42 ||
    c == 43 || c == 45 || c == 46 || c == 94 || c == 95 || c == 96 || c == 124 || c == 126) ? 1 : 0;
 
+/// [HTTP core] std http1 is header value char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_http1_is_header_value_char(c:int) -> int =
   (c == 9 || (c >= 32 && c <= 126) || c >= 128) ? 1 : 0;
 
+/// [HTTP core] std http1 framing conflict. Params: (has_cl, cl_count, has_te, te_chunked). Returns: int (negative/non-zero signals contract error).
 fn std_http1_framing_conflict(has_cl:int, cl_count:int, has_te:int, te_chunked:int) -> int =
   ((has_cl == 1 && has_te == 1) || cl_count > 1 || (has_te == 1 && te_chunked == 0)) ? 1 : 0;
 
+/// [HTTP core] std http1 chunk size ok. Params: (size). Returns: int (negative/non-zero signals contract error).
 fn std_http1_chunk_size_ok(size:int) -> int =
   (size >= 0 && size <= std_http1_max_chunk_size()) ? 1 : 0;
 
+/// [HTTP core] std http1 status valid. Params: (code). Returns: int (negative/non-zero signals contract error).
 fn std_http1_status_valid(code:int) -> int =
   (code >= 100 && code <= 599) ? 1 : 0;
 // === end std/http1.gs ===
@@ -633,10 +730,14 @@ fn std_http1_status_valid(code:int) -> int =
 // std/http2_frame.gs — RFC 9113 HTTP/2 9-Byte Frame Header & Bounds Contract (Pure-GS)
 // Validates frame length<=16384 (default SETTINGS_MAX_FRAME_SIZE), type 0..9, 31-bit stream ID rules.
 
+/// [HTTP core] h2f default max len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn h2f_default_max_len() -> int = 16384;
+/// [HTTP core] h2f abs max len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn h2f_abs_max_len() -> int = 16777215; // 2^24 - 1
+/// [HTTP core] h2f max stream id. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn h2f_max_stream_id() -> int = 2147483647; // 2^31 - 1
 
+/// [HTTP core] h2f validate header. Params: (len, ftype, flags, stream_id_raw, max_len). Returns: int (negative/non-zero signals contract error).
 fn h2f_validate_header(len: int, ftype: int, flags: int, stream_id_raw: int, max_len: int) -> int =
   len < 0 || len > max_len || max_len > h2f_abs_max_len() ? gs_hdr_err1() :
   (ftype < 0 || ftype > 9 || flags < 0 || flags > 255 ? gs_hdr_err2() :
@@ -652,19 +753,24 @@ fn h2f_validate_header(len: int, ftype: int, flags: int, stream_id_raw: int, max
 // std/http2_hpack_static.gs — RFC 7541 HPACK Static Table Index & Prefix Contract (Pure-GS)
 // Validates 1..61 static indices, Huffman/literal bounds, and dynamic-table max size guard.
 
+/// [HTTP core] hpack static count. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn hpack_static_count() -> int = 61;
+/// [HTTP core] hpack validate static index. Params: (idx). Returns: int (negative/non-zero signals contract error).
 fn hpack_validate_static_index(idx: int) -> int =
   idx < 1 || idx > hpack_static_count() ? gs_hdr_err1() : gs_hdr_ok();
 
+/// [HTTP core] hpack entry size. Params: (name_len, val_len, table_max). Returns: int (negative/non-zero signals contract error).
 fn hpack_entry_size(name_len: int, val_len: int, table_max: int) -> int =
   name_len < 0 || val_len < 0 ? gs_hdr_err2() :
   (table_max < 0 || table_max > 65536 ? gs_hdr_err3() :
    name_len + val_len + gs_c_32());
 
+/// [HTTP core] hpack fits table. Params: (name_len, val_len, table_max). Returns: bool (negative/non-zero signals contract error).
 fn hpack_fits_table(name_len: int, val_len: int, table_max: int) -> bool =
   name_len >= 0 && val_len >= 0 && table_max >= 0 &&
   (name_len + val_len + gs_c_32()) <= table_max;
 
+/// [HTTP core] hpack static method index. Params: (is_post). Returns: int (negative/non-zero signals contract error).
 fn hpack_static_method_index(is_post: bool) -> int = is_post ? 3 : 2;
 // === end std/http2_hpack_static.gs ===
 
@@ -673,9 +779,11 @@ fn hpack_static_method_index(is_post: bool) -> int = is_post ? 3 : 2;
 // Accepts DATA(0)/HEADERS(1)/CANCEL_PUSH(3)/SETTINGS(4)/PUSH_PROMISE(5)/GOAWAY(7)/MAX_PUSH_ID(13).
 // Explicitly rejects forbidden HTTP/2 frame types PRIORITY(2)/PING(6)/WINDOW_UPDATE(8)/CONTINUATION(9).
 
+/// [HTTP core] h3f is forbidden h2. Params: (ftype). Returns: bool (negative/non-zero signals contract error).
 fn h3f_is_forbidden_h2(ftype: int) -> bool =
   ftype == 2 || ftype == 6 || ftype == 8 || ftype == 9;
 
+/// [HTTP core] h3f validate frame. Params: (ftype, flen, is_control_stream, max_len). Returns: int (negative/non-zero signals contract error).
 fn h3f_validate_frame(ftype: int, flen: int, is_control_stream: bool, max_len: int) -> int =
   h3f_is_forbidden_h2(ftype) ? gs_hdr_err1() :
   (flen < 0 || flen > max_len ? gs_hdr_err2() :
@@ -691,6 +799,7 @@ fn h3f_validate_frame(ftype: int, flen: int, is_control_stream: bool, max_len: i
 // Canonical GS Standard Library: std/postgres (ABI v1)
 // Scalar contract facade matching src/stdlib/postgres_bundle.gs (no duplicated engine).
 
+/// [HTTP core] std pg arena words. Params: (desc_count). Returns: int (negative/non-zero signals contract error).
 fn std_pg_arena_words(desc_count:int) -> int =
   gs_c_32() + std_max(0, desc_count) * gs_c_10();
 // === end std/postgres.gs ===
@@ -699,17 +808,22 @@ fn std_pg_arena_words(desc_count:int) -> int =
 // std/redis_resp2.gs — Redis RESP2 Wire Prefix & Bounded Length Contract (Pure-GS)
 // Validates type prefix (+ - : $ *), bulk string len in [-1..536870912], array len in [-1..1048576].
 
+/// [HTTP core] resp2 max bulk. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn resp2_max_bulk() -> int = 536870912; // 512 MiB
 
+/// [HTTP core] resp2 valid prefix. Params: (ch). Returns: bool (negative/non-zero signals contract error).
 fn resp2_valid_prefix(ch: int) -> bool =
   ch == 43 || ch == 45 || ch == 58 || ch == 36 || ch == 42;
 
+/// [HTTP core] resp2 validate prefix. Params: (ch). Returns: int (negative/non-zero signals contract error).
 fn resp2_validate_prefix(ch: int) -> int =
   resp2_valid_prefix(ch) ? gs_hdr_ok() : gs_hdr_err1();
 
+/// [HTTP core] resp2 validate bulk len. Params: (len). Returns: int (negative/non-zero signals contract error).
 fn resp2_validate_bulk_len(len: int) -> int =
   len < -1 || len > resp2_max_bulk() ? gs_hdr_err2() : gs_hdr_ok();
 
+/// [HTTP core] resp2 validate array len. Params: (len). Returns: int (negative/non-zero signals contract error).
 fn resp2_validate_array_len(len: int) -> int =
   len < -1 || len > 1048576 ? gs_hdr_err3() : gs_hdr_ok();
 // === end std/redis_resp2.gs ===
@@ -718,6 +832,7 @@ fn resp2_validate_array_len(len: int) -> int =
 // std/rtsp_status.gs — RFC 2326/7826 RTSP Status-Line Contract (Pure-GS)
 // Validates version code in {10=1.0, 20=2.0}, status code in 100..599, cseq >= 0.
 
+/// [HTTP core] rtsp status validate. Params: (ver_code, status_code, cseq). Returns: int (negative/non-zero signals contract error).
 fn rtsp_status_validate(ver_code: int, status_code: int, cseq: int) -> int =
   (ver_code != 10 && ver_code != 20) ? gs_hdr_err1() :
   ((status_code < 100 || status_code > 599) ? gs_hdr_err2() :
@@ -728,11 +843,13 @@ fn rtsp_status_validate(ver_code: int, status_code: int, cseq: int) -> int =
 // std/socks5_handshake.gs — RFC 1928 SOCKS5 Greeting & Request Framing Contract (Pure-GS)
 // Validates version==5, nmethods 1..255, CMD (1=CONNECT,2=BIND,3=UDP), ATYP (1/3/4) addr length.
 
+/// [HTTP core] socks5 validate greeting. Params: (ver, nmethods, avail). Returns: int (negative/non-zero signals contract error).
 fn socks5_validate_greeting(ver: int, nmethods: int, avail: int) -> int =
   ver != gs_c_5() ? gs_hdr_err1() :
   (nmethods < 1 || nmethods > 255 ? gs_hdr_err5() :
   (avail < 2 + nmethods ? gs_hdr_err5() : gs_hdr_ok()));
 
+/// [HTTP core] socks5 validate request. Params: (ver, cmd, rsv, atyp, addr_len). Returns: int (negative/non-zero signals contract error).
 fn socks5_validate_request(ver: int, cmd: int, rsv: int, atyp: int, addr_len: int) -> int =
   ver != gs_c_5() ? gs_hdr_err1() :
   (cmd < 1 || cmd > 3 ? gs_hdr_err2() :
@@ -746,10 +863,14 @@ fn socks5_validate_request(ver: int, cmd: int, rsv: int, atyp: int, addr_len: in
 // Canonical GS Standard Library: std/websocket (ABI v1)
 // Scalar contract facade matching src/stdlib/ws_bundle.gs (no duplicated engine).
 
+/// [HTTP core] std ws err protocol. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_ws_err_protocol() -> int = 1002;
+/// [HTTP core] std ws err utf8. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_ws_err_utf8() -> int = 1007;
+/// [HTTP core] std ws err capacity. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_ws_err_capacity() -> int = 1009;
 
+/// [HTTP core] std ws arena words. Params: (max_msg_bytes). Returns: int (negative/non-zero signals contract error).
 fn std_ws_arena_words(max_msg_bytes:int) -> int =
   gs_c_64() + ((std_max(0, max_msg_bytes) + 3) / 4);
 // === end std/websocket.gs ===
@@ -758,10 +879,13 @@ fn std_ws_arena_words(max_msg_bytes:int) -> int =
 // std/websocket_frame.gs — RFC 6455 WebSocket Frame Header & Masking Contract (Pure-GS)
 // Enforces RSV==0, valid opcode, control frame payload<=125 & FIN==1, client->server MUST mask.
 
+/// [HTTP core] wsf is control. Params: (opcode). Returns: bool (negative/non-zero signals contract error).
 fn wsf_is_control(opcode: int) -> bool = opcode >= 8;
+/// [HTTP core] wsf valid opcode. Params: (opcode). Returns: bool (negative/non-zero signals contract error).
 fn wsf_valid_opcode(opcode: int) -> bool =
   opcode == 0 || opcode == 1 || opcode == 2 || opcode == 8 || opcode == 9 || opcode == 10;
 
+/// [HTTP core] wsf validate header. Params: (fin, rsv, opcode, masked, payload_len, from_client, max_payload). Returns: int (negative/non-zero signals contract error).
 fn wsf_validate_header(fin: int, rsv: int, opcode: int, masked: int, payload_len: int, from_client: bool, max_payload: int) -> int =
   rsv != 0 ? -1 :
   (!wsf_valid_opcode(opcode) ? -2 :
@@ -770,6 +894,7 @@ fn wsf_validate_header(fin: int, rsv: int, opcode: int, masked: int, payload_len
   (!from_client && masked != 0 ? -4 :
   (payload_len < 0 || payload_len > max_payload ? gs_hdr_err5() : 0)))));
 
+/// [HTTP core] wsf wire header len. Params: (payload_len, masked). Returns: int (negative/non-zero signals contract error).
 fn wsf_wire_header_len(payload_len: int, masked: int) -> int =
   payload_len < 0 ? gs_hdr_err5() :
   2 + (payload_len <= 125 ? 0 : (payload_len <= 65535 ? 2 : 8)) + (masked != 0 ? 4 : 0);

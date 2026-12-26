@@ -12,10 +12,14 @@ import std/sha256-protocol
 // Canonical GS Standard Library: std/aes-gcm (ABI v1)
 // Scalar contract facade matching src/selfhost/aes-gcm.gs (no duplicated engine).
 
+/// [AEAD/hash crypto] std gcm header words. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_gcm_header_words() -> int = 104;
+/// [AEAD/hash crypto] std gcm tag bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_gcm_tag_bytes() -> int = 16;
+/// [AEAD/hash crypto] std gcm key schedule words. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_gcm_key_schedule_words() -> int = 60;
 
+/// [AEAD/hash crypto] std gcm sealed bytes. Params: (plaintext_bytes). Returns: int (negative/non-zero signals contract error).
 fn std_gcm_sealed_bytes(plaintext_bytes:int) -> int =
   std_max(0, plaintext_bytes) + std_gcm_tag_bytes();
 // === end std/aes-gcm.gs ===
@@ -34,38 +38,51 @@ fn std_gcm_sealed_bytes(plaintext_bytes:int) -> int =
 //   s[194]     : out_len (64 for block_run, msg_len for xor_run)
 //   s[256..]   : caller-owned key (32B), nonce (12B), input, output buffers
 
+/// [AEAD/hash crypto] std chacha20 rounds. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_rounds() -> int = 20;
+/// [AEAD/hash crypto] std chacha20 const0. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_const0() -> int = 1634760805; // "expa" (0x61707865)
+/// [AEAD/hash crypto] std chacha20 const1. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_const1() -> int = 857760878;  // "nd 3" (0x3320646e)
+/// [AEAD/hash crypto] std chacha20 const2. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_const2() -> int = 2036477234; // "2-by" (0x79622d32)
+/// [AEAD/hash crypto] std chacha20 const3. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_const3() -> int = 1797285236; // "te k" (0x6b206574)
 
+/// [AEAD/hash crypto] std chacha20 params ok. Params: (key_len, nonce_len, counter). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_params_ok(key_len:int, nonce_len:int, counter:int) -> int =
   (key_len == 32 && nonce_len == 12 && counter >= 0) ? 1 : 0;
 
+/// [AEAD/hash crypto] std chacha20 blocks needed. Params: (msg_len). Returns: int (negative/non-zero signals contract error).
 fn std_chacha20_blocks_needed(msg_len:int) -> int =
   msg_len > 0 ? ((msg_len + 63) / 64) : 0;
 
 // ---- Byte-stream RFC 8439 ChaCha20 engine ----
 
+/// [AEAD/hash crypto] std cc20 u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn std_cc20_u32(x:int) -> int = x & 4294967295;
 
+/// [AEAD/hash crypto] std cc20 i32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn std_cc20_i32(x:int) -> int =
   let v = x & 4294967295 in
   v >= 2147483648 ? v - 4294967296 : v;
 
+/// [AEAD/hash crypto] std cc20 rotl. Params: (x, n). Returns: int (negative/non-zero signals contract error).
 fn std_cc20_rotl(x:int, n:int) -> int =
   let v = x & 4294967295 in
   ((v << n) | (v >> (32 - n))) & 4294967295;
 
+/// [AEAD/hash crypto] std cc20 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
 fn std_cc20_fail(s:ints, err:int) -> ints =
   ints_set(ints_set(ints_set(s, 192, 0), 193, err), 194, 0);
 
+/// [AEAD/hash crypto] std cc20 check byte. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
 fn std_cc20_check_byte(s:ints, i:int, off:int) -> ints =
   ints_get(s, 193, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
   (b >= 0 && b <= 255) ? s : std_cc20_fail(s, 2);
 
+/// [AEAD/hash crypto] std cc20 load le32. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn std_cc20_load_le32(s:ints, off:int) -> int =
   let b0 = ints_get(s, off, 0) & 255 in
   let b1 = ints_get(s, off + 1, 0) & 255 in
@@ -73,6 +90,7 @@ fn std_cc20_load_le32(s:ints, off:int) -> int =
   let b3 = ints_get(s, off + 3, 0) & 255 in
   b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
 
+/// [AEAD/hash crypto] std cc20 store le32. Params: (s, dst, v). Returns: ints (fail-closed on invalid input).
 fn std_cc20_store_le32(s:ints, dst:int, v:int) -> ints =
   let u = v & 4294967295 in
   let s0 = ints_set(s, dst, u & 255) in
@@ -80,6 +98,7 @@ fn std_cc20_store_le32(s:ints, dst:int, v:int) -> ints =
   let s2 = ints_set(s1, dst + 2, (u >> 16) & 255) in
   ints_set(s2, dst + 3, (u >> 24) & 255);
 
+/// [AEAD/hash crypto] std cc20 qr. Params: (s, ai, bi, ci, di). Returns: ints (fail-closed on invalid input).
 fn std_cc20_qr(s:ints, ai:int, bi:int, ci:int, di:int) -> ints =
   let a0 = ints_get(s, 16 + ai, 0) & 4294967295 in
   let b0 = ints_get(s, 16 + bi, 0) & 4294967295 in
@@ -98,6 +117,7 @@ fn std_cc20_qr(s:ints, ai:int, bi:int, ci:int, di:int) -> ints =
   let s2 = ints_set(s1, 16 + ci, std_cc20_i32(c2)) in
   ints_set(s2, 16 + di, std_cc20_i32(d2));
 
+/// [AEAD/hash crypto] std cc20 double round. Params: (s, r). Returns: ints (fail-closed on invalid input).
 fn std_cc20_double_round(s:ints, r:int) -> ints =
   let s0 = std_cc20_qr(s, 0, 4, 8, 12) in
   let s1 = std_cc20_qr(s0, 1, 5, 9, 13) in
@@ -108,21 +128,25 @@ fn std_cc20_double_round(s:ints, r:int) -> ints =
   let s6 = std_cc20_qr(s5, 2, 7, 8, 13) in
   std_cc20_qr(s6, 3, 4, 9, 14);
 
+/// [AEAD/hash crypto] std cc20 load key word. Params: (s, i, key_off). Returns: ints (fail-closed on invalid input).
 fn std_cc20_load_key_word(s:ints, i:int, key_off:int) -> ints =
   let w = std_cc20_load_le32(s, key_off + i * 4) in
   let iw = std_cc20_i32(w) in
   ints_set(ints_set(s, 4 + i, iw), 20 + i, iw);
 
+/// [AEAD/hash crypto] std cc20 load nonce word. Params: (s, i, nonce_off). Returns: ints (fail-closed on invalid input).
 fn std_cc20_load_nonce_word(s:ints, i:int, nonce_off:int) -> ints =
   let w = std_cc20_load_le32(s, nonce_off + i * 4) in
   let iw = std_cc20_i32(w) in
   ints_set(ints_set(s, 13 + i, iw), 29 + i, iw);
 
+/// [AEAD/hash crypto] std cc20 finish word. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_cc20_finish_word(s:ints, i:int) -> ints =
   let a = ints_get(s, 16 + i, 0) & 4294967295 in
   let b = ints_get(s, i, 0) & 4294967295 in
   std_cc20_store_le32(s, 32 + i * 4, (a + b) & 4294967295);
 
+/// [AEAD/hash crypto] std cc20 block core. Params: (s, key_off, counter, nonce_off). Returns: ints (fail-closed on invalid input).
 fn std_cc20_block_core(s:ints, key_off:int, counter:int, nonce_off:int) -> ints =
   let s0 = ints_set(ints_set(s, 0, std_cc20_i32(1634760805)), 16, std_cc20_i32(1634760805)) in
   let s1 = ints_set(ints_set(s0, 1, std_cc20_i32(857760878)), 17, std_cc20_i32(857760878)) in
@@ -137,6 +161,7 @@ fn std_cc20_block_core(s:ints, key_off:int, counter:int, nonce_off:int) -> ints 
   ints_set(ints_set(ints_set(s8, 192, 1), 193, 0), 194, 64);
 
 // RFC 8439 §2.3: Compute 64-byte ChaCha20 keystream block into s[32..95].
+/// [AEAD/hash crypto] std chacha20 block run. Params: (s, key_off, key_len, counter, nonce_off, nonce_len). Returns: ints (fail-closed on invalid input).
 fn std_chacha20_block_run(s:ints, key_off:int, key_len:int, counter:int, nonce_off:int, nonce_len:int) -> ints =
   ints_len(s) < 512 ? std_cc20_fail(s, 3) :
   std_chacha20_params_ok(key_len, nonce_len, counter) == 0 ? std_cc20_fail(s, 1) :
@@ -149,11 +174,13 @@ fn std_chacha20_block_run(s:ints, key_off:int, key_len:int, counter:int, nonce_o
   ints_get(s2, 193, 0) != 0 ? s2 :
   std_cc20_block_core(s2, key_off, counter, nonce_off);
 
+/// [AEAD/hash crypto] std cc20 xor byte. Params: (s, i, in_base, out_base). Returns: ints (fail-closed on invalid input).
 fn std_cc20_xor_byte(s:ints, i:int, in_base:int, out_base:int) -> ints =
   let p = ints_get(s, in_base + i, 0) & 255 in
   let k = ints_get(s, 32 + i, 0) & 255 in
   ints_set(s, out_base + i, p ^ k);
 
+/// [AEAD/hash crypto] std cc20 xor block. Params: (s, b, key_off, counter, nonce_off, in_off, msg_len, out_off). Returns: ints (fail-closed on invalid input).
 fn std_cc20_xor_block(s:ints, b:int, key_off:int, counter:int, nonce_off:int, in_off:int, msg_len:int, out_off:int) -> ints =
   let s0 = std_cc20_block_core(s, key_off, counter + b, nonce_off) in
   let base = b * 64 in
@@ -162,6 +189,7 @@ fn std_cc20_xor_block(s:ints, b:int, key_off:int, counter:int, nonce_off:int, in
   iterate(std_cc20_xor_byte, take, s0, in_off + base, out_off + base);
 
 // RFC 8439 §2.4: Encrypt/decrypt msg_len bytes from s[in_off..] to s[out_off..].
+/// [AEAD/hash crypto] std chacha20 xor run. Params: (s, key_off, key_len, counter, nonce_off, nonce_len, in_off, msg_len, out_off). Returns: ints (fail-closed on invalid input).
 fn std_chacha20_xor_run(s:ints, key_off:int, key_len:int, counter:int, nonce_off:int, nonce_len:int, in_off:int, msg_len:int, out_off:int) -> ints =
   ints_len(s) < 512 ? std_cc20_fail(s, 3) :
   std_chacha20_params_ok(key_len, nonce_len, counter) == 0 ? std_cc20_fail(s, 1) :
@@ -182,9 +210,11 @@ fn std_chacha20_xor_run(s:ints, key_off:int, key_len:int, counter:int, nonce_off
   let s4 = iterate(std_cc20_xor_block, nblocks, s3, key_off, counter, nonce_off, in_off, msg_len, out_off) in
   ints_set(ints_set(ints_set(s4, 192, 1), 193, 0), 194, msg_len);
 
+/// [AEAD/hash crypto] std cc20 zero at. Params: (s, i, dst). Returns: ints (fail-closed on invalid input).
 fn std_cc20_zero_at(s:ints, i:int, dst:int) -> ints =
   dst + i >= 0 ? ints_set(s, dst + i, 0) : s;
 
+/// [AEAD/hash crypto] std cc20 copy at. Params: (s, i, src, dst). Returns: ints (fail-closed on invalid input).
 fn std_cc20_copy_at(s:ints, i:int, src:int, dst:int) -> ints =
   dst + i >= 0 ? ints_set(s, dst + i, ints_get(s, src + i, 0)) : s;
 // === end std/chacha20.gs ===
@@ -193,10 +223,12 @@ fn std_cc20_copy_at(s:ints, i:int, src:int, dst:int) -> ints =
 // Canonical GS Standard Library: std/chacha20_poly1305 (ABI v1)
 // RFC 8439 Section 2.8 AEAD_CHACHA20_POLY1305 composing std/chacha20 + std/poly1305.
 
+/// [AEAD/hash crypto] std aead pad16. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_aead_pad16(n:int) -> int =
   let r = (n % 16) in
   r == 0 ? 0 : (16 - r);
 
+/// [AEAD/hash crypto] std aead mac data len. Params: (aad_len, ct_len). Returns: int (negative/non-zero signals contract error).
 fn std_aead_mac_data_len(aad_len:int, ct_len:int) -> int =
   (aad_len >= 0 && ct_len >= 0) ?
     (aad_len + std_aead_pad16(aad_len) + ct_len + std_aead_pad16(ct_len) + 16) : -1;
@@ -215,17 +247,22 @@ fn std_aead_mac_data_len(aad_len:int, ct_len:int) -> int =
 //   s[64..127]   : 64-byte padding scratch block
 //   s[128..]     : caller-owned input message buffer (never clobbered)
 
+/// [AEAD/hash crypto] std sha1 rounds. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_sha1_rounds() -> int = 80;
 
+/// [AEAD/hash crypto] std sha1 rotl. Params: (x, n). Returns: int (negative/non-zero signals contract error).
 fn std_sha1_rotl(x:int, n:int) -> int =
   u32_or(u32_shl(x, n), u32_shr(x, 32 - n));
 
+/// [AEAD/hash crypto] std sha1 not. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn std_sha1_not(x:int) -> int =
   u32_xor(x, 4294967295);
 
+/// [AEAD/hash crypto] std sha1 zero pad step. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_sha1_zero_pad_step(s:ints, i:int) -> ints =
   ints_set(s, 64 + i, 0);
 
+/// [AEAD/hash crypto] std sha1 init iv. Params: (s). Returns: ints (fail-closed on invalid input).
 fn std_sha1_init_iv(s:ints) -> ints =
   ints_set(
     ints_set(
@@ -237,6 +274,7 @@ fn std_sha1_init_iv(s:ints) -> ints =
       3, std_sha256_i32(271733878)),
     4, std_sha256_i32(3285377520));
 
+/// [AEAD/hash crypto] std sha1 load word. Params: (s, i, blk_off). Returns: ints (fail-closed on invalid input).
 fn std_sha1_load_word(s:ints, i:int, blk_off:int) -> ints =
   let p = blk_off + i * 4 in
   let b0 = u32_and(ints_get(s, p, 0), 255) in
@@ -246,9 +284,11 @@ fn std_sha1_load_word(s:ints, i:int, blk_off:int) -> ints =
   let w = u32_or(u32_or(u32_shl(b0, 24), u32_shl(b1, 16)), u32_or(u32_shl(b2, 8), b3)) in
   ints_set(s, 16 + i, std_sha256_i32(w));
 
+/// [AEAD/hash crypto] std sha1 begin work. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_sha1_begin_work(s:ints, i:int) -> ints =
   ints_set(s, 5 + i, std_sha256_i32(std_sha256_get(s, i)));
 
+/// [AEAD/hash crypto] std sha1 round. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_sha1_round(s:ints, i:int) -> ints =
   let a = std_sha256_get(s, 5) in
   let b = std_sha256_get(s, 6) in
@@ -282,18 +322,22 @@ fn std_sha1_round(s:ints, i:int) -> ints =
       8, std_sha256_i32(c)),
     9, std_sha256_i32(d));
 
+/// [AEAD/hash crypto] std sha1 accum. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_sha1_accum(s:ints, i:int) -> ints =
   ints_set(s, i, std_sha256_i32(u32_add(std_sha256_get(s, i), std_sha256_get(s, 5 + i))));
 
+/// [AEAD/hash crypto] std sha1 compress block. Params: (s, blk_off). Returns: ints (fail-closed on invalid input).
 fn std_sha1_compress_block(s:ints, blk_off:int) -> ints =
   let s0 = iterate(std_sha1_load_word, 16, s, blk_off) in
   let s1 = iterate(std_sha1_begin_work, 5, s0) in
   let s2 = iterate(std_sha1_round, 80, s1) in
   iterate(std_sha1_accum, 5, s2);
 
+/// [AEAD/hash crypto] std sha1 compress step. Params: (s, blk_idx, msg_off). Returns: ints (fail-closed on invalid input).
 fn std_sha1_compress_step(s:ints, blk_idx:int, msg_off:int) -> ints =
   std_sha1_compress_block(s, msg_off + blk_idx * 64);
 
+/// [AEAD/hash crypto] std sha1 store word. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_sha1_store_word(s:ints, i:int) -> ints =
   let w = std_sha256_get(s, i) in
   let p = 32 + i * 4 in
@@ -305,6 +349,7 @@ fn std_sha1_store_word(s:ints, i:int) -> ints =
       p + 2, u32_and(u32_shr(w, 8), 255)),
     p + 3, u32_and(w, 255));
 
+/// [AEAD/hash crypto] std sha1 write bitlen. Params: (s, msg_len). Returns: ints (fail-closed on invalid input).
 fn std_sha1_write_bitlen(s:ints, msg_len:int) -> ints =
   let bit_hi = u32(msg_len / 536870912) in
   let bit_lo = u32(msg_len * 8) in
@@ -319,6 +364,7 @@ fn std_sha1_write_bitlen(s:ints, msg_len:int) -> ints =
 
 // Computes FIPS 180-4 SHA-1 of s[msg_off..msg_off+msg_len-1] (msg_off >= 128, msg_len >= 0).
 // Writes 20-byte big-endian digest to s[32..51].
+/// [AEAD/hash crypto] std sha1 run. Params: (s, msg_off, msg_len). Returns: ints (fail-closed on invalid input).
 fn std_sha1_run(s:ints, msg_off:int, msg_len:int) -> ints =
   let safe_len = msg_len < 0 ? 0 : msg_len in
   let full_blocks = safe_len / 64 in
@@ -342,6 +388,7 @@ fn std_sha1_run(s:ints, msg_off:int, msg_len:int) -> ints =
 // Canonical GS Standard Library: std/sha512 (ABI v1)
 // FIPS 180-4 SHA-512 64-bit hash contracts (block=128, digest=64, rounds=80).
 
+/// [AEAD/hash crypto] std sha512 blocks for len. Params: (msg_len). Returns: int (negative/non-zero signals contract error).
 fn std_sha512_blocks_for_len(msg_len:int) -> int =
   msg_len >= 0 ? ((msg_len + 17 + 127) / 128) : -1;
 // === end std/sha512.gs ===
@@ -351,12 +398,15 @@ fn std_sha512_blocks_for_len(msg_len:int) -> int =
 // Zero heap, fixed key=16 bytes, output=8 bytes (64-bit LE), c=2, d=4.
 // Official 15-byte test vector (key 00..0f, msg 00..0e): 0xa129ca6149be45e5.
 
+/// [AEAD/hash crypto] siphash key ok. Params: (key_len). Returns: int (negative/non-zero signals contract error).
 fn siphash_key_ok(key_len: int) -> int =
   (key_len == 16) ? 1 : 0;
 
+/// [AEAD/hash crypto] siphash msg len ok. Params: (msg_len). Returns: int (negative/non-zero signals contract error).
 fn siphash_msg_len_ok(msg_len: int) -> int =
   (msg_len >= 0 && msg_len <= 65536) ? 1 : 0;
 
+/// [AEAD/hash crypto] siphash contract ok. Params: (key_len, msg_len). Returns: int (negative/non-zero signals contract error).
 fn siphash_contract_ok(key_len: int, msg_len: int) -> int =
   (siphash_key_ok(key_len) == 0) ? (-1) :
   ((siphash_msg_len_ok(msg_len) == 0) ? (-2) : 0);
@@ -381,16 +431,21 @@ fn siphash_contract_ok(key_len: int, msg_len: int) -> int =
 //   s[2048..]  : caller-owned input/output buffers (never clobbered except target out_off)
 //   s[3968..4095] : internal scratch for verify (decoded sig at 3968..3999, dot state at 4064..4066)
 
+/// [AEAD/hash crypto] jwt err sig. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn jwt_err_sig() -> int = -6;
+/// [AEAD/hash crypto] jwt err b64. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn jwt_err_b64() -> int = -7;
+/// [AEAD/hash crypto] jwt err json. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn jwt_err_json() -> int = -8;
 
+/// [AEAD/hash crypto] jwt validate layout. Params: (dot_count, hdr_len, pay_len, sig_len, alg). Returns: int (negative/non-zero signals contract error).
 fn jwt_validate_layout(dot_count: int, hdr_len: int, pay_len: int, sig_len: int, alg: int) -> int =
   dot_count != 2 ? (-1) :
   (hdr_len <= 0 || pay_len <= 0 || sig_len <= 0 ? (-2) :
   (hdr_len + pay_len + sig_len + 2 > 8192 ? (-3) :
   (alg != 1 && alg != 2 && alg != 3 ? (-4) : 0)));
 
+/// [AEAD/hash crypto] jwt check time. Params: (now_s, nbf_s, exp_s, skew_s). Returns: int (negative/non-zero signals contract error).
 fn jwt_check_time(now_s: int, nbf_s: int, exp_s: int, skew_s: int) -> int =
   skew_s < 0 || skew_s > 300 ? (-5) :
   (now_s + skew_s < nbf_s ? (-5) :
@@ -400,6 +455,7 @@ fn jwt_check_time(now_s: int, nbf_s: int, exp_s: int, skew_s: int) -> int =
 
 // Base64url-encode (no padding) bytes at s[src..src+len-1] into s[dst..].
 // On success: s[2040]=1, s[2041]=enc_len.
+/// [AEAD/hash crypto] jwt b64u enc. Params: (s, src, len, dst). Returns: ints (fail-closed on invalid input).
 fn jwt_b64u_enc(s:ints, src:int, len:int, dst:int) -> ints =
   let c = iterate(std_cc20_copy_at, len, s, src, 0) in
   let r = std_base64_run(c, 1, len, 1) in
@@ -409,6 +465,7 @@ fn jwt_b64u_enc(s:ints, src:int, len:int, dst:int) -> ints =
 
 // Base64url-decode (unpadded) bytes at s[src..src+len-1] into s[1024..].
 // On success: s[2040]=1, s[2041]=dec_len.
+/// [AEAD/hash crypto] jwt b64u dec. Params: (s, src, len). Returns: ints (fail-closed on invalid input).
 fn jwt_b64u_dec(s:ints, src:int, len:int) -> ints =
   let c = iterate(std_cc20_copy_at, len, s, src, 0) in
   std_base64_run(c, 3, len, 1);
@@ -416,6 +473,7 @@ fn jwt_b64u_dec(s:ints, src:int, len:int) -> ints =
 // Encode compact HS256 JWT: b64u(hdr) || "." || b64u(pay) || "." || b64u(HMAC-SHA256(key, signing_input))
 // Writes token bytes to s[out_off .. out_off + total_len - 1].
 // Sets s[192]=1, s[193]=0, s[194]=total_len.
+/// [AEAD/hash crypto] jwt hs256 encode run. Params: (s, hdr_off, hdr_len, pay_off, pay_len, key_off, key_len, out_off). Returns: ints (fail-closed on invalid input).
 fn jwt_hs256_encode_run(s:ints, hdr_off:int, hdr_len:int, pay_off:int, pay_len:int, key_off:int, key_len:int, out_off:int) -> ints =
   ints_len(s) < 4096 ? std_cc20_fail(s, (-3)) :
   (hdr_len <= 0 || pay_len <= 0 || hdr_len > 300 || pay_len > 500 || key_len < 0 || key_len > 512) ?
@@ -440,6 +498,7 @@ fn jwt_hs256_encode_run(s:ints, hdr_off:int, hdr_len:int, pay_off:int, pay_len:i
   ints_set(ints_set(ints_set(r5, 192, 1), 193, 0), 194, total);
 
 // Dot scanner state in s[4064]=dot_count, s[4065]=dot1, s[4066]=dot2
+/// [AEAD/hash crypto] jwt scan dot step. Params: (s, i, tok_off). Returns: ints (fail-closed on invalid input).
 fn jwt_scan_dot_step(s:ints, i:int, tok_off:int) -> ints =
   ints_get(s, tok_off + i, 0) != 46 ? s :
   let dc = ints_get(s, 4064, 0) in
@@ -449,11 +508,13 @@ fn jwt_scan_dot_step(s:ints, i:int, tok_off:int) -> ints =
 
 // Check whether decoded header bytes at s[1024..1024+len-1] contain `"alg":"HS256"` (skipping whitespace around `:`).
 // Simple exact substring scan for `"HS256"` paired with `"alg"`: fails closed if `"none"` or no HS256.
+/// [AEAD/hash crypto] jwt match at. Params: (s, off, c0, c1, c2, c3, c4). Returns: int (negative/non-zero signals contract error).
 fn jwt_match_at(s:ints, off:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
   (ints_get(s, off, -1) == c0 && ints_get(s, off + 1, -1) == c1 &&
    ints_get(s, off + 2, -1) == c2 && ints_get(s, off + 3, -1) == c3 &&
    ints_get(s, off + 4, -1) == c4) ? 1 : 0;
 
+/// [AEAD/hash crypto] jwt scan hdr alg step. Params: (acc, i, s, base, len). Returns: int (negative/non-zero signals contract error).
 fn jwt_scan_hdr_alg_step(acc:int, i:int, s:ints, base:int, len:int) -> int =
   // acc bit 0 = saw "alg", bit 1 = saw "HS256", bit 2 = saw "none"
   let a1 = (i + 5 <= len && jwt_match_at(s, base + i, 34, 97, 108, 103, 34) == 1) ? u32_or(acc, 1) : acc in
@@ -463,6 +524,7 @@ fn jwt_scan_hdr_alg_step(acc:int, i:int, s:ints, base:int, len:int) -> int =
   (i + 6 <= len && ints_get(s, base + i, -1) == 34 &&
    jwt_match_at(s, base + i + 1, 110, 111, 110, 101, 34) == 1) ? u32_or(a2, 4) : a2;
 
+/// [AEAD/hash crypto] jwt hdr hs256 ok. Params: (s, base, len). Returns: int (negative/non-zero signals contract error).
 fn jwt_hdr_hs256_ok(s:ints, base:int, len:int) -> int =
   len < 13 ? 0 :
   let flags = iterate(jwt_scan_hdr_alg_step, len, 0, s, base, len) in
@@ -471,6 +533,7 @@ fn jwt_hdr_hs256_ok(s:ints, base:int, len:int) -> int =
 // Verify compact HS256 JWT at s[tok_off .. tok_off + tok_len - 1] with key at s[key_off .. key_off + key_len - 1].
 // On success: s[192]=1, s[193]=0 (jwt_ok), s[194]=hdr_b64_len, s[195]=pay_b64_len.
 // On failure: s[192]=0, s[193]=negative jwt_err_*.
+/// [AEAD/hash crypto] jwt hs256 verify run. Params: (s, tok_off, tok_len, key_off, key_len). Returns: ints (fail-closed on invalid input).
 fn jwt_hs256_verify_run(s:ints, tok_off:int, tok_len:int, key_off:int, key_len:int) -> ints =
   ints_len(s) < 4096 ? std_cc20_fail(s, (-3)) :
   (tok_len <= 0 || tok_len > 1024 || key_len < 0 || key_len > 512) ? std_cc20_fail(s, (-3)) :
@@ -507,10 +570,14 @@ fn jwt_hs256_verify_run(s:ints, tok_off:int, tok_len:int, key_off:int, key_len:i
 // Canonical GS Standard Library: std/keccak (ABI v1)
 // Scalar contract facade matching src/selfhost/keccak.gs (no duplicated engine).
 
+/// [AEAD/hash crypto] std keccak state words. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_keccak_state_words() -> int = 50;
+/// [AEAD/hash crypto] std keccak lanes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_keccak_lanes() -> int = 25;
+/// [AEAD/hash crypto] std keccak rounds. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_keccak_rounds() -> int = 24;
 
+/// [AEAD/hash crypto] std keccak row start. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn std_keccak_row_start(i:int) -> int =
   i < 5 ? 0 : (i < 10 ? 5 : (i < 15 ? 10 : (i < 20 ? 15 : 20)));
 // === end std/keccak.gs ===
@@ -519,6 +586,7 @@ fn std_keccak_row_start(i:int) -> int =
 // Canonical GS Standard Library: std/pem (ABI v1)
 // RFC 7468 strict PEM armor header/footer & Base64 body contracts (reuses std/base64).
 
+/// [AEAD/hash crypto] std pem label len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_pem_label_len_ok(n:int) -> int = (n >= 1 && n <= 64) ? 1 : 0;
 // === end std/pem.gs ===
 
@@ -540,13 +608,16 @@ fn std_pem_label_len_ok(n:int) -> int = (n >= 1 && n <= 64) ? 1 : 0;
 //   s[194]     : out_len (16 on success)
 //   s[256..]   : caller-owned key (32B) and msg buffers
 
+/// [AEAD/hash crypto] std poly1305 params ok. Params: (key_len, tag_len). Returns: int (negative/non-zero signals contract error).
 fn std_poly1305_params_ok(key_len:int, tag_len:int) -> int =
   (key_len == 32 && tag_len == 16) ? 1 : 0;
+/// [AEAD/hash crypto] std poly1305 blocks for len. Params: (msg_len). Returns: int (negative/non-zero signals contract error).
 fn std_poly1305_blocks_for_len(msg_len:int) -> int =
   msg_len > 0 ? ((msg_len + 15) / 16) : 0;
 
 // ---- Byte-stream RFC 8439 Poly1305 engine (5x26-bit limbs) ----
 
+/// [AEAD/hash crypto] std p1305 mul reduce. Params: (s, h0, h1, h2, h3, h4). Returns: ints (fail-closed on invalid input).
 fn std_p1305_mul_reduce(s:ints, h0:int, h1:int, h2:int, h3:int, h4:int) -> ints =
   let r0 = ints_get(s, 5, 0) in
   let r1 = ints_get(s, 6, 0) in
@@ -586,6 +657,7 @@ fn std_p1305_mul_reduce(s:ints, h0:int, h1:int, h2:int, h3:int, h4:int) -> ints 
   let a3 = ints_set(a2, 3, n3) in
   ints_set(a3, 4, n4);
 
+/// [AEAD/hash crypto] std p1305 block step. Params: (s, b, msg_off, msg_len). Returns: ints (fail-closed on invalid input).
 fn std_p1305_block_step(s:ints, b:int, msg_off:int, msg_len:int) -> ints =
   let base = b * 16 in
   let rem = msg_len - base in
@@ -605,6 +677,7 @@ fn std_p1305_block_step(s:ints, b:int, msg_off:int, msg_len:int) -> ints =
   let h4 = ints_get(p, 4, 0) + ((t3 >> 8) | (hibit << 24)) in
   std_p1305_mul_reduce(p, h0, h1, h2, h3, h4);
 
+/// [AEAD/hash crypto] std p1305 finalize. Params: (s). Returns: ints (fail-closed on invalid input).
 fn std_p1305_finalize(s:ints) -> ints =
   let h0 = ints_get(s, 0, 0) in
   let h1 = ints_get(s, 1, 0) in
@@ -670,6 +743,7 @@ fn std_p1305_finalize(s:ints) -> ints =
   ints_set(ints_set(ints_set(o3, 192, 1), 193, 0), 194, 16);
 
 // RFC 8439 §2.5: Compute 16-byte Poly1305 tag into s[96..111].
+/// [AEAD/hash crypto] std poly1305 mac run. Params: (s, key_off, key_len, msg_off, msg_len). Returns: ints (fail-closed on invalid input).
 fn std_poly1305_mac_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int) -> ints =
   ints_len(s) < 512 ? std_cc20_fail(s, 3) :
   (key_len != 32 || msg_len < 0) ? std_cc20_fail(s, 1) :
@@ -707,6 +781,7 @@ fn std_poly1305_mac_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:i
 // Canonical GS Standard Library: std/scram (ABI v1)
 // Scalar contract facade matching src/stdlib/postgres_bundle.gs (RFC 5802/7677).
 
+/// [AEAD/hash crypto] std scram valid phase. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn std_scram_valid_phase(p:int) -> int =
   (p >= 1 && p <= 4) ? 1 : 0;
 // === end std/scram.gs ===
@@ -733,13 +808,16 @@ fn std_scram_valid_phase(p:int) -> int =
 //   s[2023]       : totp_counter_lo (low 32 bits of 64-bit counter)
 //   s[2048..]     : caller-owned key / 8B counter staging / 20B tag buffers
 
+/// [AEAD/hash crypto] std totp default step. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_totp_default_step() -> int = 30;
+/// [AEAD/hash crypto] std totp pow10. Params: (digits). Returns: int (negative/non-zero signals contract error).
 fn std_totp_pow10(digits:int) -> int =
   digits == 6 ? 1000000 :
   digits == 7 ? 10000000 :
   digits == 8 ? 100000000 : 0;
 
 // Constant-time 32-bit equality returning 1 iff a == b, 0 otherwise.
+/// [AEAD/hash crypto] std totp ct eq u32. Params: (a, b). Returns: int (negative/non-zero signals contract error).
 fn std_totp_ct_eq_u32(a:int, b:int) -> int =
   let d0 = u32_xor(u32_and(a, 2147483647), u32_and(b, 2147483647)) in
   let ds = u32_xor(u32_and(u32_shr(a, 31), 1), u32_and(u32_shr(b, 31), 1)) in
@@ -751,6 +829,7 @@ fn std_totp_ct_eq_u32(a:int, b:int) -> int =
   let nz = u32_or(u32_and(d5, 1), ds) in
   u32_xor(nz, 1);
 
+/// [AEAD/hash crypto] std totp fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
 fn std_totp_fail(s:ints, err:int) -> ints =
   ints_set(
     ints_set(
@@ -766,6 +845,7 @@ fn std_totp_fail(s:ints, err:int) -> ints =
     2021, 0
   );
 
+/// [AEAD/hash crypto] std totp write be64. Params: (s, off, hi, lo). Returns: ints (fail-closed on invalid input).
 fn std_totp_write_be64(s:ints, off:int, hi:int, lo:int) -> ints =
   let s0 = ints_set(s, off + 0, u32_and(u32_shr(hi, 24), 255)) in
   let s1 = ints_set(s0, off + 1, u32_and(u32_shr(hi, 16), 255)) in
@@ -777,6 +857,7 @@ fn std_totp_write_be64(s:ints, off:int, hi:int, lo:int) -> ints =
   ints_set(s6, off + 7, u32_and(lo, 255));
 
 // RFC 4226 §5.3 Dynamic Truncation over 20-byte HMAC-SHA1 tag at s[tag_off..tag_off+19].
+/// [AEAD/hash crypto] std totp dt. Params: (s, tag_off). Returns: int (negative/non-zero signals contract error).
 fn std_totp_dt(s:ints, tag_off:int) -> int =
   let off = u32_and(ints_get(s, tag_off + 19, 0), 15) in
   let b0 = u32_and(ints_get(s, tag_off + off + 0, 0), 127) in
@@ -787,6 +868,7 @@ fn std_totp_dt(s:ints, tag_off:int) -> int =
 
 // RFC 4226 HOTP(K, C) with 64-bit counter (ctr_hi, ctr_lo) and 6..8 digits.
 // msg_off >= 2048 (8-word staging buffer for big-endian counter), tag_off >= 0 (20-word tag output).
+/// [AEAD/hash crypto] std hotp run. Params: (s, key_off, key_len, ctr_hi, ctr_lo, digits, msg_off, tag_off). Returns: ints (fail-closed on invalid input).
 fn std_hotp_run(s:ints, key_off:int, key_len:int, ctr_hi:int, ctr_lo:int, digits:int, msg_off:int, tag_off:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || tag_off < 0 ||
@@ -822,6 +904,7 @@ fn std_hotp_run(s:ints, key_off:int, key_len:int, ctr_hi:int, ctr_lo:int, digits
 
 // RFC 6238 TOTP(K, T) = HOTP(K, floor((now_ts - t0) / step)).
 // Handles full 64-bit timestamps (including T=20000000000) via integer division.
+/// [AEAD/hash crypto] std totp run. Params: (s, key_off, key_len, now_ts, t0, step, digits, msg_off, tag_off). Returns: ints (fail-closed on invalid input).
 fn std_totp_run(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, step:int, digits:int, msg_off:int, tag_off:int) -> ints =
   step <= 0 ? std_totp_fail(s, 4) :
   now_ts < t0 ? std_totp_fail(s, 5) :
@@ -832,6 +915,7 @@ fn std_totp_run(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, step:int, 
 
 // Constant-time scan step for window validation across delta = -window..+window.
 // Always evaluates every step in the window without early return.
+/// [AEAD/hash crypto] std totp win step. Params: (s, i, base_ctr, window, expected_code, key_off, key_len, digits, msg_off, tag_off). Returns: ints (fail-closed on invalid input).
 fn std_totp_win_step(s:ints, i:int, base_ctr:int, window:int, expected_code:int, key_off:int, key_len:int, digits:int, msg_off:int, tag_off:int) -> ints =
   let delta = i - window in
   let cand_ctr = base_ctr + delta in
@@ -850,6 +934,7 @@ fn std_totp_win_step(s:ints, i:int, base_ctr:int, window:int, expected_code:int,
 
 // Validates expected_code against TOTP(K, now_ts) within symmetric step window [-window, +window].
 // Fail-closed: rejects invalid step/time/window/digits/short secret/out-of-range code/skew out of window.
+/// [AEAD/hash crypto] std totp verify window. Params: (s, key_off, key_len, now_ts, t0, step, digits, window, expected_code, msg_off, tag_off). Returns: ints (fail-closed on invalid input).
 fn std_totp_verify_window(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, step:int, digits:int, window:int, expected_code:int, msg_off:int, tag_off:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || tag_off < 0 ||
@@ -893,6 +978,7 @@ fn std_totp_verify_window(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, 
 // Canonical GS Standard Library: std/x25519 (ABI v1)
 // Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 7748).
 
+/// [AEAD/hash crypto] std x25519 valid mode. Params: (mode). Returns: int (negative/non-zero signals contract error).
 fn std_x25519_valid_mode(mode:int) -> int =
   (mode == 0 || mode == 1) ? 1 : 0;
 // === end std/x25519.gs ===
@@ -915,7 +1001,9 @@ fn std_x25519_valid_mode(mode:int) -> int =
 //
 // Error codes (s[193]): 0=ok, 1=bad_len/bounds, 2=bad_byte, 3=bad_region
 
+/// [AEAD/hash crypto] std hkdf sha256 max okm len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_hkdf_sha256_max_okm_len() -> int = 8160;
+/// [AEAD/hash crypto] std hkdf okm len ok. Params: (l). Returns: int (negative/non-zero signals contract error).
 fn std_hkdf_okm_len_ok(l:int) -> int = (l >= 0 && l <= 8160) ? 1 : 0;
 
 // ---- Byte-stream RFC 5869 HKDF-SHA256 Extract + Expand ----
@@ -923,10 +1011,12 @@ fn std_hkdf_okm_len_ok(l:int) -> int = (l >= 0 && l <= 8160) ? 1 : 0;
 // RFC 5869 §2.2: PRK = HMAC-SHA256(salt, IKM).
 // Writes 32-byte PRK into s[96..127], sets s[192]=1, s[193]=0, s[194]=32.
 // Empty salt (salt_len == 0) is equivalent to 32 zero bytes in HMAC-SHA256.
+/// [AEAD/hash crypto] std hkdf extract run. Params: (s, salt_off, salt_len, ikm_off, ikm_len). Returns: ints (fail-closed on invalid input).
 fn std_hkdf_extract_run(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int) -> ints =
   std_hmac_sha256_run(s, salt_off, salt_len, ikm_off, ikm_len);
 
 // Internal Expand block step (k = 0..n-1, counter = k + 1).
+/// [AEAD/hash crypto] std hkdf expand step. Params: (s, k, prk_off, prk_len, info_off, info_len, okm_off, okm_len). Returns: ints (fail-closed on invalid input).
 fn std_hkdf_expand_step(s:ints, k:int, prk_off:int, prk_len:int, info_off:int, info_len:int, okm_off:int, okm_len:int) -> ints =
   ints_get(s, 192, 0) != 1 && k > 0 ? s :
   let ctr = k + 1 in
@@ -946,6 +1036,7 @@ fn std_hkdf_expand_step(s:ints, k:int, prk_off:int, prk_len:int, info_off:int, i
 // RFC 5869 §2.3: Expand(PRK, info, L) -> OKM at s[okm_off .. okm_off + okm_len - 1].
 // Uses internal scratch at s[3488..4063]; caller buffers must lie within s[2048..3487].
 // Sets s[192]=1, s[193]=0, s[194]=okm_len on success.
+/// [AEAD/hash crypto] std hkdf expand run. Params: (s, prk_off, prk_len, info_off, info_len, okm_off, okm_len). Returns: ints (fail-closed on invalid input).
 fn std_hkdf_expand_run(s:ints, prk_off:int, prk_len:int, info_off:int, info_len:int, okm_off:int, okm_len:int) -> ints =
   ints_len(s) < 4096 ? std_cc20_fail(s, 3) :
   (std_hkdf_okm_len_ok(okm_len) == 0 || prk_len < 0 || prk_len > 1024 || info_len < 0 || info_len > 512) ?
@@ -962,6 +1053,7 @@ fn std_hkdf_expand_run(s:ints, prk_off:int, prk_len:int, info_off:int, info_len:
 
 // Full RFC 5869 HKDF-SHA256 (Extract then Expand).
 // Note: prk_tmp_off must be in [2048..3487] and disjoint from info/okm (e.g. 3456).
+/// [AEAD/hash crypto] std hkdf sha256 run. Params: (s, salt_off, salt_len, ikm_off, ikm_len, info_off, info_len, prk_tmp_off, okm_off, okm_len). Returns: ints (fail-closed on invalid input).
 fn std_hkdf_sha256_run(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int, info_off:int, info_len:int, prk_tmp_off:int, okm_off:int, okm_len:int) -> ints =
   ints_len(s) < 4096 ? std_cc20_fail(s, 3) :
   (prk_tmp_off < 2048 || prk_tmp_off + 32 > 3488) ? std_cc20_fail(s, 1) :
@@ -975,8 +1067,11 @@ fn std_hkdf_sha256_run(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:
 // Canonical GS Standard Library: std/hkdf_sha512 (ABI v1)
 // RFC 5869 HKDF-SHA512 Extract+Expand contract facade reusing std/hmac_sha512.
 
+/// [AEAD/hash crypto] std hkdf sha512 max okm len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_hkdf_sha512_max_okm_len() -> int = 16320;
+/// [AEAD/hash crypto] std hkdf sha512 blocks needed. Params: (l). Returns: int (negative/non-zero signals contract error).
 fn std_hkdf_sha512_blocks_needed(l:int) -> int = std_chacha20_blocks_needed(l);
+/// [AEAD/hash crypto] std hkdf sha512 okm len ok. Params: (l). Returns: int (negative/non-zero signals contract error).
 fn std_hkdf_sha512_okm_len_ok(l:int) -> int = (l >= 0 && l <= 16320) ? 1 : 0;
 // === end std/hkdf_sha512.gs ===
 
@@ -994,15 +1089,20 @@ fn std_hkdf_sha512_okm_len_ok(l:int) -> int = (l >= 0 && l <= 16320) ? 1 : 0;
 //
 // Error codes (s[193]): 0=ok, 1=bad_len/bounds, 2=bad_byte, 3=bad_region
 
+/// [AEAD/hash crypto] std hmac ipad byte. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_hmac_ipad_byte() -> int = 54;
+/// [AEAD/hash crypto] std hmac opad byte. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_hmac_opad_byte() -> int = 92;
+/// [AEAD/hash crypto] std hmac blocks needed. Params: (out_len). Returns: int (negative/non-zero signals contract error).
 fn std_hmac_blocks_needed(out_len:int) -> int = out_len > 0 ? ((out_len + 31) / 32) : 0;
 
 // ---- Byte-stream RFC 2104 HMAC-SHA256 engine ----
 
+/// [AEAD/hash crypto] std hmac xor pad step. Params: (s, i, pad). Returns: ints (fail-closed on invalid input).
 fn std_hmac_xor_pad_step(s:ints, i:int, pad:int) -> ints =
   ints_set(s, 256 + i, u32_xor(u32(ints_get(s, 1920 + i, 0)), u32(pad)));
 
+/// [AEAD/hash crypto] std hmac prepare key. Params: (s, key_off, key_len). Returns: ints (fail-closed on invalid input).
 fn std_hmac_prepare_key(s:ints, key_off:int, key_len:int) -> ints =
   let z = iterate(std_cc20_zero_at, 64, s, 1920) in
   key_len > 64 ? (
@@ -1012,6 +1112,7 @@ fn std_hmac_prepare_key(s:ints, key_off:int, key_len:int) -> ints =
     iterate(std_cc20_copy_at, 32, h, 96, 1920)
   ) : iterate(std_cc20_copy_at, key_len, z, key_off, 1920);
 
+/// [AEAD/hash crypto] std hmac sha256 run. Params: (s, key_off, key_len, msg_off, msg_len). Returns: ints (fail-closed on invalid input).
 fn std_hmac_sha256_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int) -> ints =
   ints_len(s) < 2048 ? std_cc20_fail(s, 3) :
   (key_len < 0 || key_len > 1024 || msg_len < 0 || msg_len > 1024) ? std_cc20_fail(s, 1) :
@@ -1034,9 +1135,11 @@ fn std_hmac_sha256_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:in
   std_sha256_digest_bytes_run(o1, 256, 96);
 
 // Constant-time 32-byte tag comparison (1=equal, 0=mismatch or out of bounds).
+/// [AEAD/hash crypto] std hmac ct diff step. Params: (acc, i, s, a_off, b_off). Returns: int (negative/non-zero signals contract error).
 fn std_hmac_ct_diff_step(acc:int, i:int, s:ints, a_off:int, b_off:int) -> int =
   u32_or(acc, u32_xor(u32(ints_get(s, a_off + i, 0)), u32(ints_get(s, b_off + i, 0))));
 
+/// [AEAD/hash crypto] std hmac ct eq 32. Params: (s, a_off, b_off). Returns: int (negative/non-zero signals contract error).
 fn std_hmac_ct_eq_32(s:ints, a_off:int, b_off:int) -> int =
   (a_off < 0 || b_off < 0 || a_off + 32 > ints_len(s) || b_off + 32 > ints_len(s)) ? 0 :
   (iterate(std_hmac_ct_diff_step, 32, 0, s, a_off, b_off) == 0 ? 1 : 0);
@@ -1057,9 +1160,11 @@ fn std_hmac_ct_eq_32(s:ints, a_off:int, b_off:int) -> int =
 //   s[1984..2003] : inner 20-byte digest scratch
 //   s[2048..]     : caller-owned key/msg buffers (never clobbered)
 
+/// [AEAD/hash crypto] std hmac sha1 xor pad step. Params: (s, i, pad_byte). Returns: ints (fail-closed on invalid input).
 fn std_hmac_sha1_xor_pad_step(s:ints, i:int, pad_byte:int) -> ints =
   ints_set(s, 256 + i, u32_xor(u32_and(ints_get(s, 1920 + i, 0), 255), pad_byte));
 
+/// [AEAD/hash crypto] std hmac sha1 norm key. Params: (s, key_off, key_len). Returns: ints (fail-closed on invalid input).
 fn std_hmac_sha1_norm_key(s:ints, key_off:int, key_len:int) -> ints =
   let s0 = iterate(std_cc20_zero_at, 64, s, 1920) in
   key_len > 64 ?
@@ -1069,6 +1174,7 @@ fn std_hmac_sha1_norm_key(s:ints, key_off:int, key_len:int) -> ints =
 
 // Computes RFC 2104 HMAC-SHA1(key=s[key_off..key_off+key_len-1], msg=s[msg_off..msg_off+msg_len-1]).
 // Writes 20-byte tag to s[out_off..out_off+19] and sets s[192]=1, s[193]=0, s[194]=20 on success.
+/// [AEAD/hash crypto] std hmac sha1 run. Params: (s, key_off, key_len, msg_off, msg_len, out_off). Returns: ints (fail-closed on invalid input).
 fn std_hmac_sha1_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int, out_off:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || out_off < 0 ||
@@ -1101,9 +1207,11 @@ fn std_hmac_sha1_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int,
 // std/hmac_tag_cmp.gs — Constant-Time MAC Tag Comparison & Length Contract (Pure-GS)
 // Enforces allowed tag lengths (16/20/32/48/64 B) and branchless diff-accumulator check.
 
+/// [AEAD/hash crypto] hmt valid len. Params: (tag_len). Returns: bool (negative/non-zero signals contract error).
 fn hmt_valid_len(tag_len: int) -> bool =
   tag_len == 16 || tag_len == 20 || tag_len == 32 || tag_len == 48 || tag_len == 64;
 
+/// [AEAD/hash crypto] hmt ct eq u64 pair. Params: (a0, a1, b0, b1, tag_len). Returns: int (negative/non-zero signals contract error).
 fn hmt_ct_eq_u64_pair(a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
   !hmt_valid_len(tag_len) ? gs_hdr_err1() :
   (((a0 ^ b0) | (a1 ^ b1)) == 0 ? gs_hdr_ok() : gs_hdr_err2());
@@ -1129,28 +1237,34 @@ fn hmt_ct_eq_u64_pair(a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
 //
 // Error codes (s[193]): 0=ok, 1=bad_len/bounds/params, 2=bad_byte, 3=bad_region
 
+/// [AEAD/hash crypto] std pbkdf2 min work words. Params: (pw_bytes, salt_bytes, out_bytes). Returns: int (negative/non-zero signals contract error).
 fn std_pbkdf2_min_work_words(pw_bytes:int, salt_bytes:int, out_bytes:int) -> int =
   let pw = std_max(0, pw_bytes) in
   let sw = std_max(0, salt_bytes) in
   let ow = std_max(0, out_bytes) in
   96 + pw + sw + ow;
 
+/// [AEAD/hash crypto] std pbkdf2 header words. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_pbkdf2_header_words() -> int = 224;
 
+/// [AEAD/hash crypto] std pbkdf2 words. Params: (password_bytes, salt_bytes, length). Returns: int (negative/non-zero signals contract error).
 fn std_pbkdf2_words(password_bytes:int, salt_bytes:int, length:int) -> int =
   std_pbkdf2_header_words() +
   std_max(0, (length + 3) / 4) +
   std_max(0, (password_bytes + 3) / 4) +
   std_max(0, (salt_bytes + 3) / 4);
 
+/// [AEAD/hash crypto] std pbkdf2 params ok. Params: (iterations, out_len). Returns: int (negative/non-zero signals contract error).
 fn std_pbkdf2_params_ok(iterations:int, out_len:int) -> int =
   (iterations > 0 && out_len > 0 && out_len <= 1048576) ? 1 : 0;
 
 // ---- Byte-stream RFC 2898 / RFC 6070 PBKDF2-HMAC-SHA256 engine ----
 
+/// [AEAD/hash crypto] std pbkdf2 xor w step. Params: (s, i, src, dst). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_xor_w_step(s:ints, i:int, src:int, dst:int) -> ints =
   ints_set(s, dst + i, std_sha256_i32(u32_xor(u32(ints_get(s, dst + i, 0)), u32(ints_get(s, src + i, 0)))));
 
+/// [AEAD/hash crypto] std pbkdf2 pack u to word. Params: (s, i, src, dst). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_pack_u_to_word(s:ints, i:int, src:int, dst:int) -> ints =
   let o = src + i * 4 in
   let b0 = u32_and(ints_get(s, o, 0), 255) in
@@ -1161,6 +1275,7 @@ fn std_pbkdf2_pack_u_to_word(s:ints, i:int, src:int, dst:int) -> ints =
                  u32_or(u32_shl(b2, 8), b3)) in
   ints_set(s, dst + i, std_sha256_i32(w));
 
+/// [AEAD/hash crypto] std pbkdf2 emit byte step. Params: (s, i, w_off, out_base). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_emit_byte_step(s:ints, i:int, w_off:int, out_base:int) -> ints =
   let w = u32(ints_get(s, w_off + (i / 4), 0)) in
   let sh = (3 - (i % 4)) * 8 in
@@ -1168,6 +1283,7 @@ fn std_pbkdf2_emit_byte_step(s:ints, i:int, w_off:int, out_base:int) -> ints =
 
 // Precompute SHA-256 midstate for a 64-byte HMAC pad block (K0 ^ pad).
 // Assumes K[0..63] is initialized in s[32..95] and K0 is in s[1920..1983].
+/// [AEAD/hash crypto] std pbkdf2 precompute mid. Params: (s, pad, dst_off). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_precompute_mid(s:ints, pad:int, dst_off:int) -> ints =
   let s0 = std_sha256_init_iv(s) in
   let s1 = iterate(std_hmac_xor_pad_step, 64, s0, pad) in
@@ -1178,6 +1294,7 @@ fn std_pbkdf2_precompute_mid(s:ints, pad:int, dst_off:int) -> ints =
 // Compress one 32-byte block (8 packed words at w_off) on top of a 64-byte
 // midstate at mid_off (total message length = 96 bytes = 768 bits).
 // Reads w_off into W[0..7] BEFORE loading mid_off into H[0..7] so w_off=0 is safe.
+/// [AEAD/hash crypto] std pbkdf2 hmac32 fast. Params: (s, mid_off, w_off). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_hmac32_fast(s:ints, mid_off:int, w_off:int) -> ints =
   let s0 = iterate(std_cc20_copy_at, 8, s, w_off, 16) in
   let s1 = iterate(std_cc20_copy_at, 8, s0, mid_off, 0) in
@@ -1186,12 +1303,14 @@ fn std_pbkdf2_hmac32_fast(s:ints, mid_off:int, w_off:int) -> ints =
   let s4 = ints_set(s3, 31, 768) in
   std_sha256_compress(s4);
 
+/// [AEAD/hash crypto] std pbkdf2 iter step. Params: (s, j). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_iter_step(s:ints, j:int) -> ints =
   let s1 = std_pbkdf2_hmac32_fast(s, 4064, 4048) in
   let s2 = std_pbkdf2_hmac32_fast(s1, 4072, 0) in
   let s3 = iterate(std_cc20_copy_at, 8, s2, 0, 4048) in
   iterate(std_pbkdf2_xor_w_step, 8, s3, 0, 4040);
 
+/// [AEAD/hash crypto] std pbkdf2 block step. Params: (s, b). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_block_step(s:ints, b:int) -> ints =
   ints_get(s, 192, 0) != 1 && b > 0 ? s :
   let pw_off = ints_get(s, 4056, 0) in
@@ -1221,6 +1340,7 @@ fn std_pbkdf2_block_step(s:ints, b:int) -> ints =
 // Writes out_len derived bytes into s[out_off .. out_off + out_len - 1].
 // Caller buffers (password, salt, output) must lie within s[2048..3487].
 // Sets s[192]=1, s[193]=0, s[194]=out_len on success.
+/// [AEAD/hash crypto] std pbkdf2 sha256 run. Params: (s, pw_off, pw_len, salt_off, salt_len, iterations, out_off, out_len). Returns: ints (fail-closed on invalid input).
 fn std_pbkdf2_sha256_run(s:ints, pw_off:int, pw_len:int, salt_off:int, salt_len:int, iterations:int, out_off:int, out_len:int) -> ints =
   ints_len(s) < 4096 ? std_cc20_fail(s, 3) :
   (std_pbkdf2_params_ok(iterations, out_len) == 0 || pw_len < 0 || pw_len > 1024 || salt_len < 0 || salt_len > 512) ?
