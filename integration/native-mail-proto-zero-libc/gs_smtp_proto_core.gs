@@ -999,10 +999,94 @@ fn smtp_st_tcp_neg(b:int) -> int =
   let fd = tcp_connect_raw(b, 24000 + (_i0 + _i1 + _i2 + _i3) * 0, 1) in
   fd < 0 ? 1 : (let _cl = sys_close(fd) in _cl != 999999999 ? 0 : 0);
 
+
+fn smtp_sm_step(state:int, cmd_id:int, code:int) -> int =
+  cmd_id == 8 ? ((state >= 1 && state <= 8 && code == 221) ? 9 : -1) :
+  state == 0 ? ((cmd_id == 0 && code == 220) ? 1 : -1) :
+  state == 1 ? ((cmd_id == 1 && code == 250) ? 2 : -1) :
+  state == 2 ? ((cmd_id == 2 && code == 220) ? 3 : -1) :
+  state == 3 ? ((cmd_id == 1 && code == 250) ? 3 : ((cmd_id == 3 && code == 235) ? 4 : -1)) :
+  state == 4 ? ((cmd_id == 4 && code == 250) ? 5 : -1) :
+  state == 5 ? ((cmd_id == 5 && code == 250) ? 6 : -1) :
+  state == 6 ? ((cmd_id == 5 && code == 250) ? 6 : ((cmd_id == 6 && code == 354) ? 7 : -1)) :
+  state == 7 ? ((cmd_id == 7 && code == 250) ? 8 : -1) :
+  -1;
+
+effect(mmap)
+fn smtp_eom_step(b:int, _k:int) -> int =
+  rd64(b, 0) != 0 ? b : (
+    let i = rd64(b, 8) in
+    let off = rd64(b, 16) in
+    let n = rd64(b, 24) in
+    i >= n ? (wr64(b, 0, 1) != 999999999 ? b : b) : (
+      let hit =
+        (i + 4 < n && buf_byte(b, off + i) == 13 && buf_byte(b, off + i + 1) == 10 && buf_byte(b, off + i + 2) == 46 && buf_byte(b, off + i + 3) == 13 && buf_byte(b, off + i + 4) == 10) ? 1 :
+        (i + 2 < n && buf_byte(b, off + i) == 10 && buf_byte(b, off + i + 1) == 46 && buf_byte(b, off + i + 2) == 10) ? 1 :
+        (i + 3 < n && buf_byte(b, off + i) == 10 && buf_byte(b, off + i + 1) == 46 && buf_byte(b, off + i + 2) == 13 && buf_byte(b, off + i + 3) == 10) ? 1 :
+        (i + 3 < n && buf_byte(b, off + i) == 13 && buf_byte(b, off + i + 1) == 10 && buf_byte(b, off + i + 2) == 46 && buf_byte(b, off + i + 3) == 10) ? 1 : 0 in
+      hit == 1
+        ? ((wr64(b, 136, 1) + wr64(b, 0, 1)) != 999999999 ? b : b)
+        : (wr64(b, 8, i + 1) != 999999999 ? b : b)
+    )
+  );
+
+effect(mmap)
+fn smtp_has_eom_smuggle(b:int, off:int, len:int) -> int =
+  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 16, off) + wr64(b, 24, len) + wr64(b, 136, 0) in
+  let _b = _z != 999999999 ? iterate(smtp_eom_step, 512, b) : b in
+  rd64(_b, 136);
+
+effect(mmap)
+fn smtp_st_sm_guard(b:int) -> int =
+  let s0 = smtp_sm_step(0, 0, 220) in
+  let s1 = smtp_sm_step(s0, 1, 250) in
+  let s2 = smtp_sm_step(s1, 2, 220) in
+  let s2b = smtp_sm_step(s2, 1, 250) in
+  let s3 = smtp_sm_step(s2b, 3, 235) in
+  let s4 = smtp_sm_step(s3, 4, 250) in
+  let s5 = smtp_sm_step(s4, 5, 250) in
+  let s5b = smtp_sm_step(s5, 5, 250) in
+  let s6 = smtp_sm_step(s5b, 6, 354) in
+  let s7 = smtp_sm_step(s6, 7, 250) in
+  let s8 = smtp_sm_step(s7, 8, 221) in
+  let p_flow = (s0 == 1 && s1 == 2 && s2 == 3 && s2b == 3 && s3 == 4 && s4 == 5 && s5 == 6 && s5b == 6 && s6 == 7 && s7 == 8 && s8 == 9) ? 1 : 0 in
+  let p_rej_auth = smtp_sm_step(2, 3, 235) == -1 ? 1 : 0 in
+  let p_rej_mail = smtp_sm_step(3, 4, 250) == -1 ? 1 : 0 in
+  let p_rej_data = smtp_sm_step(5, 6, 354) == -1 ? 1 : 0 in
+  let p_rej_code = smtp_sm_step(1, 1, 550) == -1 ? 1 : 0 in
+  let p_rej_quit = smtp_sm_step(0, 8, 221) == -1 ? 1 : 0 in
+  let _m0 = buf_set_byte(b, 25000, 97) in
+  let _m1 = buf_set_byte(b, 25001, 13) in
+  let _m2 = buf_set_byte(b, 25002, 10) in
+  let _m3 = buf_set_byte(b, 25003, 46) in
+  let _m4 = buf_set_byte(b, 25004, 13) in
+  let _m5 = buf_set_byte(b, 25005, 10) in
+  let _m6 = buf_set_byte(b, 25006, 98) in
+  let p_smug_crlf = smtp_has_eom_smuggle(b, 25000 + (_m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6) * 0, 7) == 1 ? 1 : 0 in
+  let _n0 = buf_set_byte(b, 25100, 120) in
+  let _n1 = buf_set_byte(b, 25101, 10) in
+  let _n2 = buf_set_byte(b, 25102, 46) in
+  let _n3 = buf_set_byte(b, 25103, 10) in
+  let _n4 = buf_set_byte(b, 25104, 121) in
+  let p_smug_lf = smtp_has_eom_smuggle(b, 25100 + (_n0 + _n1 + _n2 + _n3 + _n4) * 0, 5) == 1 ? 1 : 0 in
+  let _c0 = buf_set_byte(b, 25200, 104) in
+  let _c1 = buf_set_byte(b, 25201, 101) in
+  let _c2 = buf_set_byte(b, 25202, 108) in
+  let _c3 = buf_set_byte(b, 25203, 108) in
+  let _c4 = buf_set_byte(b, 25204, 111) in
+  let _c5 = buf_set_byte(b, 25205, 13) in
+  let _c6 = buf_set_byte(b, 25206, 10) in
+  let _c7 = buf_set_byte(b, 25207, 46) in
+  let _c8 = buf_set_byte(b, 25208, 46) in
+  let _c9 = buf_set_byte(b, 25209, 13) in
+  let _c10 = buf_set_byte(b, 25210, 10) in
+  let p_clean_dot = smtp_has_eom_smuggle(b, 25200 + (_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10) * 0, 11) == 0 ? 1 : 0 in
+  p_flow + p_rej_auth + p_rej_mail + p_rej_data + p_rej_code + p_rej_quit + p_smug_crlf + p_smug_lf + p_clean_dot;
+
 effect(mmap, net_tcp, close, write)
 fn cmd_smtp_selftest(b:int) -> int =
-  let pass = smtp_st_parsers(b) + smtp_st_b64(b) + smtp_st_validate(b) + smtp_st_tcp_neg(b) in
-  let fail = 17 - pass in
+  let pass = smtp_st_parsers(b) + smtp_st_b64(b) + smtp_st_validate(b) + smtp_st_tcp_neg(b) + smtp_st_sm_guard(b) in
+  let fail = 26 - pass in
   let _0 = wr_selftest_hdr(b) in
   let _1 = fail == 0 ? wr_pass_word(b) : wr_fail_word(b) in
   let _2 = wr_pass_kv(b) in
