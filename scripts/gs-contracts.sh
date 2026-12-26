@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pure-POSIX Zero-Node Zero-Python Zero-Libc Contract Gates Runner
 # Verifies SHA256SUMS and executes all 10 standalone zero-libc contract gates
-# under selfhost-pure-gs/bin/gs_env_exec.elf (including crypto --selftest 18/18).
+# via .gs-cache/cas/ -> bootstrap/stages/ (including crypto --selftest 18/18). (including crypto --selftest 18/18).
 set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac

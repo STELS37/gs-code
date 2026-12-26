@@ -127,8 +127,8 @@ sum_sizes() {
   printf '%s\n' "$total"
 }
 
-PACK_LE="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+PACK_LE=$(resolve_elf gs_pack_le.elf)
+ENV_EXEC=$(resolve_elf gs_env_exec.elf)
 pack_i64() { "$PACK_LE" u64 "$@"; }
 
 unpack_i64() {
@@ -400,7 +400,7 @@ VERIFY_ARGS=""
 [ "$PREV_S1_S5" -gt 0 ] && VERIFY_ARGS="$VERIFY_ARGS --prev-s1-s5 $PREV_S1_S5"
 [ "$FORCE_COLD_FP" = "1" ] && VERIFY_ARGS="$VERIFY_ARGS --cold-fp"
 
-CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
+CLOCK_MS_ELF=$(resolve_elf gs_clock_ms.elf)
 now_ms() {
   if [ -x "$CLOCK_MS_ELF" ]; then
     "$CLOCK_MS_ELF"

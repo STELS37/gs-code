@@ -119,7 +119,7 @@ fi
 
 _GS_ROOT="$SCRIPT_DIR/.."
 _GS_CAS="${GS_CAS_DIR:-$_GS_ROOT/.gs-cache/cas}"
-_gs_res_elf() { for _c in "$_GS_CAS/$1" "$_GS_ROOT/.gs-cache/$1" "$_GS_ROOT/selfhost-pure-gs/bin/$1"; do [ -x "$_c" ] && { printf "%s\n" "$_c"; return 0; }; done; printf "%s\n" "$_GS_ROOT/bootstrap/gs-seed.x86_64.elf"; }
+_gs_res_elf() { for _c in "$_GS_CAS/$1" "$_GS_ROOT/bootstrap/stages/$1" "$_GS_ROOT/.gs-cache/$1"; do [ -x "$_c" ] && { printf "%s\n" "$_c"; return 0; }; done; printf "%s\n" "$_GS_ROOT/bootstrap/gs-seed.x86_64.elf"; }
 LAUNCHER_P2=$(_gs_res_elf gs_launcher_p2.elf)
 DRIVER_P3=$(_gs_res_elf gs_driver_p3.elf)
 # Route compiles (including --dep, --region-result, and direct import std/*) through zero-libc gs_driver_p3.elf --compile.
@@ -170,11 +170,11 @@ PROJECTOR="$GEN_DIR/native-record-projector-linux.elf"
 EMITTER="$GEN_DIR/native-record-emitter-linux.elf"
 LINKER="$GEN_DIR/native-record-elf-linker-linux.elf"
 ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
-U8_TO_I32="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u8_to_i32le.elf"
-U32_TO_U8="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u32le_to_u8.elf"
-OD_READ="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_od_read.elf"
-PACK_LE="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_pack_le.elf"
-ENV_EXEC="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_env_exec.elf"
+U8_TO_I32=$(_gs_res_elf gs_u8_to_i32le.elf)
+U32_TO_U8=$(_gs_res_elf gs_u32le_to_u8.elf)
+OD_READ=$(_gs_res_elf gs_od_read.elf)
+PACK_LE=$(_gs_res_elf gs_pack_le.elf)
+ENV_EXEC=$(_gs_res_elf gs_env_exec.elf)
 
 for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$SRC"; do
   if [ ! -f "$f" ]; then
@@ -198,9 +198,9 @@ if [ -n "$DEPS" ]; then
   IFS="$old_ifs"
 fi
 
-FS_OPS="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_fs_ops.elf"
-MKTEMP="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_mktemp.elf"
-CORE_UTIL="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_core_util.elf"
+FS_OPS=$(_gs_res_elf gs_fs_ops.elf)
+MKTEMP=$(_gs_res_elf gs_mktemp.elf)
+CORE_UTIL=$(_gs_res_elf gs_core_util.elf)
 WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
 trap '"$FS_OPS" rm -rf "$WORK"' EXIT
 

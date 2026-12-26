@@ -27,12 +27,12 @@ if [ -n "$MKTEMP" ]; then TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX"); else
 trap 'if [ -n "${FS_OPS:-}" ]; then "$FS_OPS" rm -rf "$TMP_DIR"; else rm -rf "$TMP_DIR"; fi' EXIT
 
 sha256_file() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
+  _s=$(resolve_elf gs_sha256.elf || true); if [ -n "$_s" ]; then set -- $("$_s" "$1"); else set -- $(sha256sum "$1"); fi
   printf '%s\n' "$1"
 }
 
 sha256_stdin() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
+  _s=$(resolve_elf gs_sha256.elf || true); if [ -n "$_s" ]; then set -- $("$_s"); else set -- $(sha256sum); fi
   printf '%s\n' "$1"
 }
 
@@ -205,7 +205,7 @@ if [ "$1" = "--bench" ]; then
     resolve_app_elf "$d/main.gs"
     z_in="$TMP_DIR/bench_$app.in"
     "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
-    CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
+    CLOCK_MS_ELF=$(resolve_elf gs_clock_ms.elf || true)
     [ -x "$CLOCK_MS_ELF" ] || { echo "ERR: missing $CLOCK_MS_ELF" >&2; exit 1; }
     t0=$("$CLOCK_MS_ELF")
     i=0

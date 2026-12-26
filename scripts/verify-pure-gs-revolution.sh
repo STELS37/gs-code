@@ -49,9 +49,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
-MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
-CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
+FS_OPS=$(resolve_elf gs_fs_ops.elf)
+MKTEMP=$(resolve_elf gs_mktemp.elf)
+CORE_UTIL=$(resolve_elf gs_core_util.elf)
 "$FS_OPS" mkdir -p "$CACHE_DIR"
 TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.verify.XXXXXX")
 trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
@@ -64,12 +64,12 @@ if [ "$TMP_BINS" = "1" ]; then
 fi
 
 sha256_file() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
+  _s=$(resolve_elf gs_sha256.elf); if [ -x "$_s" ]; then set -- $("$_s" "$1"); else set -- $(sha256sum "$1"); fi
   printf '%s\n' "$1"
 }
 
 sha256_stdin() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
+  _s=$(resolve_elf gs_sha256.elf); if [ -x "$_s" ]; then set -- $("$_s"); else set -- $(sha256sum); fi
   printf '%s\n' "$1"
 }
 

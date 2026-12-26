@@ -147,13 +147,13 @@ else
   skip_missing "pkg-cli" "not built in .gs-cache/cas"
 fi
 
-if DRV=$(resolve_elf "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" "$ROOT/.gs-cache/cas/gs_driver_p3.elf"); then
+if DRV=$(resolve_elf "$ROOT/.gs-cache/cas/gs_driver_p3.elf" "$ROOT/bootstrap/gs-seed.x86_64.elf"); then
   run_step "driver-p3" env -i PATH="" "$DRV"
 else
   skip_missing "driver-p3" "not built in .gs-cache/cas"
 fi
 
-if DOC=$(resolve_elf "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" "$ROOT/.gs-cache/cas/gs_doctor.elf"); then
+if DOC=$(resolve_elf "$ROOT/.gs-cache/cas/gs_doctor.elf" "$ROOT/bootstrap/stages/gs_doctor.elf"); then
   run_step "doctor" env -i PATH="" "$DOC" .
 else
   skip_missing "doctor" "not built in .gs-cache/cas"

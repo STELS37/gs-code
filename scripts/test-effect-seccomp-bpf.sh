@@ -6,8 +6,10 @@
 set -eu
 
 REPO_ROOT="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
-DRV="${GS_DRIVER:-$REPO_ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf}"
-LP2="${GS_LAUNCHER:-$REPO_ROOT/selfhost-pure-gs/bin/gs_launcher_p2.elf}"
+DRV="${GS_DRIVER:-$REPO_ROOT/.gs-cache/cas/gs_driver_p3.elf}"
+[ -x "$DRV" ] || DRV="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
+LP2="${GS_LAUNCHER:-$REPO_ROOT/.gs-cache/cas/gs_launcher_p2.elf}"
+[ -x "$LP2" ] || LP2="$REPO_ROOT/bootstrap/stages/gs_launcher_p2.elf"
 HEX_ELF="$REPO_ROOT/scripts/pure-gs/gs_replay_hex.elf"
 BPF_VERIFY_ELF="$REPO_ROOT/scripts/pure-gs/gs_bpf_policy_verify.elf"
 
