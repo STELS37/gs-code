@@ -410,10 +410,10 @@
     },
     {
       "id": "test-phase4-prc1-replay",
-      "source": "scripts/test-phase4-prc1-replay.py",
+      "source": "scripts/gs-proof-receipt.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase4-prc1-replay.py"
+        "scripts/gs-proof-receipt.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -433,16 +433,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase4-prc1-replay.py"
+        "scripts/gs-proof-receipt.py",
+        "--selftest-phase4-prc1-replay"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-arena-scorer",
-      "source": "scripts/test-phase5-arena-scorer.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase5-arena-scorer.py"
+        "scripts/gs-multi-target-router.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -462,7 +463,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase5-arena-scorer.py"
+        "scripts/gs-multi-target-router.py",
+        "--selftest-phase5-arena-scorer"
       ],
       "status": "active"
     },
@@ -937,10 +939,10 @@
     },
     {
       "id": "test-native-symstore-parity",
-      "source": "scripts/test-native-symstore-parity.py",
+      "source": "scripts/test-phase3-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-native-symstore-parity.py"
+        "scripts/test-phase3-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -960,7 +962,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-native-symstore-parity.py"
+        "scripts/test-phase3-symbol-store.py",
+        "--selftest-native-symstore-parity"
       ],
       "status": "active"
     },
@@ -995,10 +998,10 @@
     },
     {
       "id": "test-std-office-exact-contract",
-      "source": "scripts/test-std-office-exact-contract.py",
+      "source": "scripts/test-std-integration-tier2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-office-exact-contract.py"
+        "scripts/test-std-integration-tier2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1018,7 +1021,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-std-office-exact-contract.py"
+        "scripts/test-std-integration-tier2.py",
+        "--selftest-office-exact"
       ],
       "status": "active"
     },
@@ -1267,12 +1271,12 @@
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/test-gs-cli-batch-adoption.py",
+      "source": "scripts/test-phase3-gs-cli-wiring.py",
       "tool": "scripts/gs",
       "inputs": [
         "scripts/gs",
         "scripts/gs-run.sh",
-        "scripts/test-gs-cli-batch-adoption.py"
+        "scripts/test-phase3-gs-cli-wiring.py"
       ],
       "depends_on": [
         "test-gs-run-tcfp-cache"
@@ -1296,7 +1300,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-cli-batch-adoption.py"
+        "scripts/test-phase3-gs-cli-wiring.py",
+        "--selftest-cli-batch-adoption"
       ],
       "status": "active"
     },
@@ -1362,10 +1367,10 @@
     },
     {
       "id": "test-pkg-cli-contracts",
-      "source": "scripts/test-gs-cli-batch-adoption.py",
+      "source": "scripts/test-phase3-gs-cli-wiring.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-cli-batch-adoption.py"
+        "scripts/test-phase3-gs-cli-wiring.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1382,8 +1387,9 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-cli-batch-adoption.py",
-        "--pkg-cli"
+        "scripts/test-phase3-gs-cli-wiring.py",
+        "--pkg-cli",
+        "--selftest-cli-batch-adoption"
       ],
       "status": "active"
     },
@@ -1444,10 +1450,10 @@
     },
     {
       "id": "test-symstore-snapshot-ci",
-      "source": "scripts/test-native-symstore-parity.py",
+      "source": "scripts/test-phase3-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-native-symstore-parity.py"
+        "scripts/test-phase3-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1464,8 +1470,9 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-native-symstore-parity.py",
-        "--snapshot-ci"
+        "scripts/test-phase3-symbol-store.py",
+        "--snapshot-ci",
+        "--selftest-native-symstore-parity"
       ],
       "status": "active"
     },
