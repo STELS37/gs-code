@@ -1160,8 +1160,14 @@ fn b_is_node_attr(p:int, n:int) -> int =
 
 effect(mmap)
 fn b_is_law_open(p:int, n:int) -> int =
-  n < 5 ? 0 :
-  (buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 32) ? 1 : 0;
+  (n >= 5 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 32) ? 1 :
+  (n >= 6 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && buf_byte(p, 4) == 32) ? 1 :
+  (n >= 10 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 32) ? 1 : 0;
+
+effect(mmap)
+fn b_is_contract_line(p:int, n:int) -> int =
+  (n >= 8 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 32) ? 1 :
+  (n >= 9 && buf_byte(p, 0) == 114 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 113 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 32) ? 1 : 0;
 
 effect(mmap, write)
 fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
@@ -1215,7 +1221,7 @@ fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   let need_sp = (st == 2 || c0 == 61) ? 1 : 0 in
   let _ws = need_sp == 1 ? (let _b = buf_set_byte(o_tmp(m), 0, 32) in write_all(out_fd, o_tmp(m) + (_b & 0), 1)) : 0 in
   let _wt = tlen > 0 ? write_all(out_fd, tp, tlen) : 0 in
-  let done = (c0 == 61 || (b_has_byte(tp, tlen, 61) == 1 && b_has_byte(tp, tlen, 62) == 1)) ? 1 : 0 in
+  let done = (b_is_contract_line(tp, tlen) == 1) ? 0 : ((c0 == 61 || (b_has_byte(tp, tlen, 61) == 1 && b_has_byte(tp, tlen, 62) == 1)) ? 1 : 0) in
   done == 1 ?
     (let _nb = buf_set_byte(o_tmp(m), 0, 10) in
      let _wn = write_all(out_fd, o_tmp(m) + (_nb & 0), 1) in
