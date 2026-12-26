@@ -36,7 +36,7 @@ effect(mmap) fn bslice_set_u8(buf:int, off:int, v:int) -> int = buf_set_byte(buf
 effect(mmap)
 /// [slice] bslice get u16 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u16_le(buf:int, off:int) -> int =
-  bslice_u8(buf, off) | (bslice_u8(buf, off + 1) << 8);
+  (buf_byte(buf, off) & 255) | ((buf_byte(buf, off + 1) & 255) << 8);
 
 effect(mmap)
 /// [slice] bslice put u16 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
@@ -48,10 +48,10 @@ fn bslice_put_u16_le(buf:int, off:int, v:int) -> int =
 effect(mmap)
 /// [slice] bslice get u32 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u32_le(buf:int, off:int) -> int =
-  bslice_u8(buf, off) |
-  (bslice_u8(buf, off + 1) << 8) |
-  (bslice_u8(buf, off + 2) << 16) |
-  (bslice_u8(buf, off + 3) << 24);
+  (buf_byte(buf, off) & 255) |
+  ((buf_byte(buf, off + 1) & 255) << 8) |
+  ((buf_byte(buf, off + 2) & 255) << 16) |
+  ((buf_byte(buf, off + 3) & 255) << 24);
 
 effect(mmap)
 /// [slice] bslice put u32 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
@@ -217,13 +217,13 @@ fn bslice_selftest(seed:int) -> int =
 effect(mmap)
 /// [slice] bslice get u16 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u16_be(buf:int, off:int) -> int =
-  (bslice_u8(buf, off) << 8) | bslice_u8(buf, off + 1);
+  ((buf_byte(buf, off) & 255) << 8) | (buf_byte(buf, off + 1) & 255);
 
 effect(mmap)
 /// [slice] bslice get u32 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u32_be(buf:int, off:int) -> int =
-  (bslice_u8(buf, off) << 24) | (bslice_u8(buf, off + 1) << 16) |
-  (bslice_u8(buf, off + 2) << 8) | bslice_u8(buf, off + 3);
+  ((buf_byte(buf, off) & 255) << 24) | ((buf_byte(buf, off + 1) & 255) << 16) |
+  ((buf_byte(buf, off + 2) & 255) << 8) | (buf_byte(buf, off + 3) & 255);
 
 effect(mmap)
 /// [slice] bslice get u64 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
