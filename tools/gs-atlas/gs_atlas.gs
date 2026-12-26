@@ -693,7 +693,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
   );
 
 /// Execute full live self-syncing scan and regenerate all Living Atlas artifacts.
-effect(mmap, fs_ro, fs_rw) fn ga_do_sync(mem:int) -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_sync(mem:int) -> int =
   let ctx = mem in
   let sc = mem + 1052672 + 16384 in
   let dbuf = mem + 1118208 in
@@ -746,10 +746,31 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_sync(mem:int) -> int =
              sys_write(1, " dangling=", 10) + ga_write_u64(1, dang, sc) +
              sys_write(1, "\n", 1) in
   let err = ws + wsum + wdebt + wboot + (dang > 0 ? 1 : 0) in
-  (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout) & 0);
+  let nr = ga_notify_gsd_reload(mem) in
+  (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + nr) & 0);
+
+/// Best-effort hot-reload notification to resident gsd-ipc.service (/run/gsd/gsd-ipc.sock).
+effect(mmap, net_tcp, read, write, close) fn ga_notify_gsd_reload(mem:int) -> int =
+  let sa = mem + 2560 in
+  let u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
+  let p = sa + 2 in
+  let u1 = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 114) + buf_set_byte(p, 2, 117) + buf_set_byte(p, 3, 110) +
+           buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 103) + buf_set_byte(p, 6, 115) + buf_set_byte(p, 7, 100) +
+           buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) +
+           buf_set_byte(p, 12, 45) + buf_set_byte(p, 13, 105) + buf_set_byte(p, 14, 112) + buf_set_byte(p, 15, 99) +
+           buf_set_byte(p, 16, 46) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 111) + buf_set_byte(p, 19, 99) +
+           buf_set_byte(p, 20, 107) + buf_set_byte(p, 21, 0) in
+  let fd = sys_socket(1, 1, 0) in
+  fd < 0 ? ((u0 + u1) & 0) : (
+    let rc = sys_connect(fd, sa + ((u0 + u1) & 0), 24) in
+    let w = rc == 0 ? sys_write(fd, "ATLAS_RELOAD\n", 13) : 0 in
+    let r = (rc == 0 && w > 0) ? sys_read(fd, mem + 2816, 128) : 0 in
+    let cl = sys_close(fd) in
+    (w + r + cl) & 0
+  );
 
 /// CLI entry point for gs-atlas.
-effect(mmap, fs_ro, fs_rw) fn main() -> int =
+effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn main() -> int =
   let mem = sys_mmap_rw(33554432) in
   let buf = mem + 4096 in
   let p = mem + 2048 in

@@ -1,43 +1,44 @@
 // tools/gs-swarm-daemon/gsd_resident.gs
-// Live Resident Zero-Libc Pure-GS Swarm & RAM Atlas Daemon (gsd-ipc.service)
+// Live Resident Zero-Libc Pure-GS Swarm & O(1) Hash-Indexed RAM Atlas Daemon (gsd-ipc.service)
 // Socket: /run/gsd/gsd-ipc.sock (AF_UNIX, SOCK_STREAM; conflict-free from gsd.service --xnode)
 // WAL:    /var/lib/gsd/gsd.wal (16-byte fixed records: epoch_u32, shard_u32, val_u64)
 // Commands (ASCII line protocol over persistent AF_UNIX socket):
 //   PING                  -> PONG gsd-v2\n
-//   STATUS                -> OK epoch=<E> tx=<T> head=<H> atlas_syms=<S>\n
+//   STATUS                -> OK epoch=<E> tx=<T> head=<H> atlas_syms=<S> ht_entries=<N>\n
 //   TX <shard> <val>      -> OCC 64-shard update + WAL append + TREE_HEAD -> OK ...\n
 //   FLUSH                 -> advance epoch + WAL marker -> OK ...\n
 //   ATLAS_BOOT            -> stream cached evolution/atlas-boot.txt from RAM (<1ms)\n
 //   ATLAS_ROADMAP         -> stream cached evolution/atlas-roadmap.tsv from RAM (<1ms)\n
 //   ATLAS_DEBT            -> stream cached evolution/atlas-debt.tsv from RAM (<1ms)\n
-//   ATLAS_FIND <query>    -> RAM substring search across all indexed functions (max 50 lines)\n
-//   ATLAS_RELOAD          -> reload evolution/atlas-* into RAM -> OK reloaded boot=<B> syms=<S>\n
+//   ATLAS_FIND <query>    -> O(1) FNV-1a hash lookup (<2ms) with O(N) substring fallback\n
+//   ATLAS_RELOAD          -> reload evolution/atlas-* + rebuild O(1) hash index in RAM\n
 //   <invalid>             -> ERR bad_cmd\n
 
-// Memory layout in 8 MiB mmap arena (base = mem):
-//   [0..511]        64 x u64 shard state hashes
-//   [512..519]      u64 epoch (starts at 1)
-//   [520..527]      u64 tx_count
-//   [528..535]      u64 tree_head (62-bit FNV-1a over 64 shards)
-//   [536..543]      u64 wal_fd
-//   [544..551]      u64 srv_fd
-//   [552..559]      u64 err_count
-//   [560..567]      u64 boot_len
-//   [568..575]      u64 roadmap_len
-//   [576..583]      u64 debt_len
-//   [584..591]      u64 syms_len
-//   [704..799]      scratch for file read & RAM search
-//   [1024..1151]    sockaddr_un (sun_family=1 + "/run/gsd/gsd-ipc.sock\0", len=24)
-//   [1280..1343]    sock_path "/run/gsd/gsd-ipc.sock\0" (22 bytes)
-//   [1344..1407]    wal_path  "/var/lib/gsd/gsd.wal\0" (21 bytes)
-//   [1408..1535]    atlas_path scratch (128 bytes)
-//   [1536..1599]    wal_rec (16 bytes)
-//   [2048..3071]    rx_buf (1024 bytes)
-//   [4096..65535]   tx_buf (61440 bytes)
-//   [65536..131071] boot_buf (64 KiB)
-//   [131072..196607] roadmap_buf (64 KiB)
-//   [196608..262143] debt_buf (64 KiB)
+// Memory layout in 16 MiB mmap arena (base = mem):
+//   [0..511]          64 x u64 shard state hashes
+//   [512..519]        u64 epoch (starts at 1)
+//   [520..527]        u64 tx_count
+//   [528..535]        u64 tree_head (62-bit FNV-1a over 64 shards)
+//   [536..543]        u64 wal_fd
+//   [544..551]        u64 srv_fd
+//   [552..559]        u64 ht_entries (indexed functions in O(1) hash table)
+//   [560..567]        u64 boot_len
+//   [568..575]        u64 roadmap_len
+//   [576..583]        u64 debt_len
+//   [584..591]        u64 syms_len
+//   [704..831]        scratch for file read, hash indexing & RAM search
+//   [1024..1151]      sockaddr_un (sun_family=1 + "/run/gsd/gsd-ipc.sock\0", len=24)
+//   [1280..1343]      sock_path "/run/gsd/gsd-ipc.sock\0" (22 bytes)
+//   [1344..1407]      wal_path  "/var/lib/gsd/gsd.wal\0" (21 bytes)
+//   [1408..1535]      atlas_path scratch (128 bytes)
+//   [1536..1599]      wal_rec (16 bytes)
+//   [2048..3071]      rx_buf (1024 bytes)
+//   [4096..65535]     tx_buf (61440 bytes)
+//   [65536..131071]   boot_buf (64 KiB)
+//   [131072..196607]  roadmap_buf (64 KiB)
+//   [196608..262143]  debt_buf (64 KiB)
 //   [262144..8388607] syms_buf (~7.75 MiB)
+//   [8388608..9437183] ht_buf (131072 x u64 = 1 MiB open-addressing hash table)
 
 effect(mmap) fn gsd_put_u32(b:int, off:int, v:int) -> int =
   let a = buf_set_byte(b, off, v & 255) in
@@ -189,7 +190,6 @@ effect(mmap) fn gsd_write_atlas_prefix(dst:int) -> int =
 
 effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
   let p = gsd_write_atlas_prefix(dst) in
-  // kind 0: boot.txt
   kind == 0 ? (
     let p = gsd_emit_b(dst, p, 98) in
     let p = gsd_emit_b(dst, p, 111) in
@@ -201,7 +201,6 @@ effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
     let p = gsd_emit_b(dst, p, 116) in
     gsd_emit_b(dst, p, 0) & 0
   ) :
-  // kind 1: roadmap.tsv
   kind == 1 ? (
     let p = gsd_emit_b(dst, p, 114) in
     let p = gsd_emit_b(dst, p, 111) in
@@ -216,7 +215,6 @@ effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
     let p = gsd_emit_b(dst, p, 118) in
     gsd_emit_b(dst, p, 0) & 0
   ) :
-  // kind 2: debt.tsv
   kind == 2 ? (
     let p = gsd_emit_b(dst, p, 100) in
     let p = gsd_emit_b(dst, p, 101) in
@@ -228,7 +226,6 @@ effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
     let p = gsd_emit_b(dst, p, 118) in
     gsd_emit_b(dst, p, 0) & 0
   ) : (
-    // kind 3: symbols.tsv
     let p = gsd_emit_b(dst, p, 115) in
     let p = gsd_emit_b(dst, p, 121) in
     let p = gsd_emit_b(dst, p, 109) in
@@ -268,7 +265,66 @@ effect(mmap, fs_ro, read, close) fn gsd_load_atlas_file(mem:int, kind:int, dst:i
     tot + (cl & 0)
   );
 
-/// Load all 4 Living Atlas artifacts into resident RAM cache.
+// --- O(1) 131,072-bucket FNV-1a Hash Index over column 2 (function name) ---
+effect(mmap) fn gsd_ht_clear_step(acc:int, i:int, ht:int) -> int =
+  let u = gsd_put_u64(ht, i * 8, 0) in acc + (u & 0);
+
+effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let ht = mem + 8388608 in
+    let b0 = gsd_get_u64(mem, 776) in
+    let packed = gsd_get_u64(mem, 784) in
+    let slot = ((b0 + k) & 131071) * 8 in
+    let cur = gsd_get_u64(ht, slot) in
+    cur == 0 ? (
+      let u0 = gsd_put_u64(ht, slot, packed) in
+      let u1 = gsd_put_u64(mem, 552, gsd_get_u64(mem, 552) + 1) in
+      1 + ((u0 + u1) & 0)
+    ) : 0
+  );
+
+effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
+  // st packs: bits[0..23] = line_start, bits[24..25] = col (0,1,2)
+  // mem[792] holds current col-1 FNV-1a hash
+  let syms = mem + 262144 in
+  let c = buf_byte(syms, i) & 255 in
+  let ls = st & 16777215 in
+  let col = (st >> 24) & 3 in
+  c == 10 ? (
+    let llen = (i - ls) + 1 in
+    let h = gsd_get_u64(mem, 792) in
+    let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(syms, ls) & 255) != 35) ? (
+      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
+      let u0 = gsd_put_u64(mem, 776, h & 131071) in
+      let u1 = gsd_put_u64(mem, 784, packed) in
+      iterate(gsd_ht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+    ) : 0 in
+    let u2 = gsd_put_u64(mem, 792, 1469598103934665603) in
+    ((i + 1) & 16777215) | ((ok + u2) & 0)
+  ) :
+  c == 9 ? (
+    let ncol = col < 2 ? (col + 1) : 2 in
+    ls | (ncol << 24)
+  ) :
+  col == 1 ? (
+    let h = gsd_get_u64(mem, 792) in
+    let nh = gsd_mix62(h, c) in
+    let u = gsd_put_u64(mem, 792, nh) in
+    st + (u & 0)
+  ) : st;
+
+/// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
+effect(mmap) fn gsd_build_ht(mem:int) -> int =
+  let slen = gsd_get_u64(mem, 584) in
+  let u0 = gsd_put_u64(mem, 552, 0) in
+  let u1 = iterate(gsd_ht_clear_step, 131072, 0, mem + 8388608 + (u0 & 0)) in
+  let u2 = gsd_put_u64(mem, 792, 1469598103934665603) in
+  slen <= 0 ? ((u1 + u2) & 0) : (
+    let r = iterate(gsd_index_byte_step, slen, 0, mem + ((u1 + u2) & 0)) in
+    r & 0
+  );
+
+/// Load all 4 Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
 effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int =
   let b0 = gsd_load_atlas_file(mem, 0, mem + 65536, 65535) in
   let u0 = gsd_put_u64(mem, 560, b0) in
@@ -278,7 +334,8 @@ effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int =
   let u2 = gsd_put_u64(mem, 576, b2) in
   let b3 = gsd_load_atlas_file(mem, 3, mem + 262144, 8126000) in
   let u3 = gsd_put_u64(mem, 584, b3) in
-  (u0 + u1 + u2 + u3) & 0;
+  let bh = gsd_build_ht(mem + ((u0 + u1 + u2 + u3) & 0)) in
+  bh & 0;
 
 effect(mmap) fn gsd_emit_hex_nib(out:int, pos:int, nib:int) -> int =
   let n = nib & 15 in
@@ -320,7 +377,7 @@ effect(mmap) fn gsd_emit_u64_dec(mem:int, out:int, pos:int, val:int) -> int =
   iterate(gsd_emit_dec_copy_step, cnt, pos + (r0 & 0), mem);
 
 effect(mmap) fn gsd_format_status(mem:int, out:int) -> int =
-  // "OK epoch=<E> tx=<T> head=<H16> atlas_syms=<S>\n"
+  // "OK epoch=<E> tx=<T> head=<H16> atlas_syms=<S> ht=<N>\n"
   let p = gsd_emit_b(out, 0, 79) in
   let p = gsd_emit_b(out, p, 75) in
   let p = gsd_emit_b(out, p, 32) in
@@ -356,10 +413,15 @@ effect(mmap) fn gsd_format_status(mem:int, out:int) -> int =
   let p = gsd_emit_b(out, p, 115) in
   let p = gsd_emit_b(out, p, 61) in
   let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 584)) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 104) in
+  let p = gsd_emit_b(out, p, 116) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 552)) in
   gsd_emit_b(out, p, 10);
 
 effect(mmap) fn gsd_format_pong(out:int) -> int =
-  // "PONG gsd-v2\n" (12 bytes)
+  // "PONG gsd-v2\n"
   let p = gsd_emit_b(out, 0, 80) in
   let p = gsd_emit_b(out, p, 79) in
   let p = gsd_emit_b(out, p, 78) in
@@ -374,7 +436,7 @@ effect(mmap) fn gsd_format_pong(out:int) -> int =
   gsd_emit_b(out, p, 10);
 
 effect(mmap) fn gsd_format_err(out:int) -> int =
-  // "ERR bad_cmd\n" (12 bytes)
+  // "ERR bad_cmd\n"
   let p = gsd_emit_b(out, 0, 69) in
   let p = gsd_emit_b(out, p, 82) in
   let p = gsd_emit_b(out, p, 82) in
@@ -420,7 +482,7 @@ effect(mmap, write) fn gsd_wal_append(mem:int, ep:int, sh:int, val:int) -> int =
   let wfd = gsd_get_u64(mem, 536) in
   wfd >= 0 ? sys_write(wfd, rec + ((u0 + u1 + u2) & 0), 16) : 0;
 
-// --- Fast O(N) RAM substring search across atlas-symbols.tsv ---
+// --- Fast O(1) Hash Lookup + O(N) Substring Fallback ---
 effect(mmap) fn gsd_match_at_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let syms = mem + 262144 in
@@ -436,8 +498,52 @@ effect(mmap) fn gsd_copy_line_step(op:int, j:int, mem:int) -> int =
   let ls = gsd_get_u64(mem, 768) in
   op >= 60000 ? op : gsd_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
 
+effect(mmap) fn gsd_hash_q_step(h:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in
+  let qs = gsd_get_u64(mem, 704) in
+  gsd_mix62(h, buf_byte(rx, qs + i) & 255);
+
+effect(mmap) fn gsd_find_tab1_step(pos:int, i:int, mem:int) -> int =
+  pos >= 0 ? pos : (
+    let syms = mem + 262144 in
+    let ls = gsd_get_u64(mem, 768) in
+    (buf_byte(syms, ls + i) & 255) == 9 ? (ls + i + 1) : (0 - 1)
+  );
+
+effect(mmap) fn gsd_ht_probe_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let ht = mem + 8388608 in
+    let b0 = gsd_get_u64(mem, 776) in
+    let qtag = gsd_get_u64(mem, 784) in
+    let slot = ((b0 + k) & 131071) * 8 in
+    let v = gsd_get_u64(ht, slot) in
+    v == 0 ? 1 : (
+      let tag = (v >> 34) & 65535 in
+      tag != qtag ? 0 : (
+        let ls = v & 16777215 in
+        let llen = (v >> 24) & 1023 in
+        let qlen = gsd_get_u64(mem, 712) in
+        let u0 = gsd_put_u64(mem, 768, ls) in
+        let fstart = iterate(gsd_find_tab1_step, llen < 192 ? llen : 192, (0 - 1) + (u0 & 0), mem) in
+        fstart < 0 ? 0 : (
+          let syms = mem + 262144 in
+          let after = buf_byte(syms, fstart + qlen) & 255 in
+          after != 9 ? 0 : (
+            let u1 = gsd_put_u64(mem, 760, fstart) in
+            let ok = iterate(gsd_match_at_step, qlen, 1 + (u1 & 0), mem) in
+            ok == 0 ? 0 : (
+              let op = gsd_get_u64(mem, 744) in
+              let op2 = (op + llen < 60000) ? iterate(gsd_copy_line_step, llen, op, mem) : op in
+              let u2 = gsd_put_u64(mem, 744, op2) in
+              u2 & 0
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
-  // st packs: bits[0..23] = line_start, bit[24] = matched, bits[25..31] = hits
   let hits = (st >> 25) & 127 in
   hits >= 50 ? st : (
     let syms = mem + 262144 in
@@ -472,7 +578,7 @@ effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
     )
   );
 
-/// Search resident RAM symbols buffer in O(N) single pass; writes up to 50 lines into tx_buf.
+/// Search resident RAM symbols: O(1) hash lookup first (<2ms), O(N) substring fallback if 0 exact hits.
 effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
   let slen = gsd_get_u64(mem, 584) in
   (q_len <= 0 || slen <= 0) ? 0 : (
@@ -482,8 +588,15 @@ effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
     let u1 = gsd_put_u64(mem, 712, q_len) in
     let u2 = gsd_put_u64(mem, 720, q0) in
     let u3 = gsd_put_u64(mem, 744, 0) in
-    let r = iterate(gsd_find_byte_step, slen, 0, mem + ((u0 + u1 + u2 + u3) & 0)) in
-    gsd_get_u64(mem, 744) + (r & 0)
+    let qh = iterate(gsd_hash_q_step, q_len, 1469598103934665603, mem + ((u0 + u1 + u2 + u3) & 0)) in
+    let u4 = gsd_put_u64(mem, 776, qh & 131071) in
+    let u5 = gsd_put_u64(mem, 784, qh & 65535) in
+    let pr = iterate(gsd_ht_probe_step, 128, 0, mem + ((u4 + u5) & 0)) in
+    let exact_len = gsd_get_u64(mem, 744) + (pr & 0) in
+    exact_len > 0 ? exact_len : (
+      let r = iterate(gsd_find_byte_step, slen, 0, mem) in
+      gsd_get_u64(mem, 744) + (r & 0)
+    )
   );
 
 effect(mmap) fn gsd_trim_qlen_step(acc:int, i:int, mem:int) -> int =
@@ -502,35 +615,29 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
   ) : (
     let b0 = buf_byte(rx, 0) & 255 in
     let b1 = buf_byte(rx, 1) & 255 in
-    // ATLAS_* commands (starts with 'A','T','L','A','S','_')
     (n >= 10 && b0 == 65 && b1 == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 5) & 255) == 95) ? (
       let b6 = buf_byte(rx, 6) & 255 in
-      // ATLAS_BOOT (b6=='B'=66)
       b6 == 66 ? (
         let bl = gsd_get_u64(mem, 560) in
         let w = bl > 0 ? sys_write(cfd, mem + 65536, bl) : sys_write(cfd, tx, gsd_format_err(tx)) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
-      // ATLAS_ROADMAP (b6=='R'=82, b7=='O'=79)
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 79) ? (
         let rl = gsd_get_u64(mem, 568) in
         let w = rl > 0 ? sys_write(cfd, mem + 131072, rl) : sys_write(cfd, tx, gsd_format_err(tx)) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
-      // ATLAS_DEBT (b6=='D'=68)
       b6 == 68 ? (
         let dl = gsd_get_u64(mem, 576) in
         let w = dl > 0 ? sys_write(cfd, mem + 196608, dl) : sys_write(cfd, tx, gsd_format_err(tx)) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
-      // ATLAS_RELOAD (b6=='R'=82, b7=='E'=69)
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
         let u = gsd_reload_atlas(mem) in
         let l = gsd_format_status(mem + (u & 0), tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
-      // ATLAS_FIND <query> (b6=='F'=70, n >= 12)
       (b6 == 70 && n >= 12) ? (
         let maxq = (n - 11) > 128 ? 128 : (n - 11) in
         let ql = iterate(gsd_trim_qlen_step, maxq, 0, mem) in
@@ -544,20 +651,16 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
       )
     ) : (
       let out_len =
-        // PING
         (n >= 4 && b0 == 80 && b1 == 73 && (buf_byte(rx, 2) & 255) == 78 && (buf_byte(rx, 3) & 255) == 71) ?
           gsd_format_pong(tx) :
-        // STATUS
         (n >= 6 && b0 == 83 && b1 == 84 && (buf_byte(rx, 2) & 255) == 65 && (buf_byte(rx, 3) & 255) == 84) ?
           gsd_format_status(mem, tx) :
-        // FLUSH
         (n >= 5 && b0 == 70 && b1 == 76 && (buf_byte(rx, 2) & 255) == 85 && (buf_byte(rx, 3) & 255) == 83 && (buf_byte(rx, 4) & 255) == 72) ? (
           let nep = gsd_get_u64(mem, 512) + 1 in
           let u0 = gsd_put_u64(mem, 512, nep) in
           let w = gsd_wal_append(mem, nep, 255, gsd_get_u64(mem, 528)) in
           gsd_format_status(mem + ((u0 + w) & 0), tx)
         ) :
-        // TX <shard> <val>
         (n >= 5 && b0 == 84 && b1 == 88 && (buf_byte(rx, 2) & 255) == 32) ? (
           let sh = gsd_parse_u64(mem, 3, n) in
           let next_p = gsd_get_u64(mem, 696) in
@@ -583,12 +686,11 @@ effect(mmap, net_tcp, fs_ro, read, write, close) fn gsd_accept_step(acc:int, i:i
 
 effect(mmap, net_tcp, read, write, close, fs_ro, fs_rw, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(8388608) in
+  let mem = sys_mmap_rw(16777216) in
   let u_ep = gsd_put_u64(mem, 512, 1) in
   let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in
   let u_wp = gsd_write_wal_path(mem + 1344) in
-  // Replay existing WAL if present
   let rfd = sys_openat(0 - 100, mem + 1344, 0, 0) in
   let r_done = rfd >= 0 ? (
     let rn = sys_read(rfd, mem + 4096, 56000) in
@@ -598,12 +700,9 @@ fn main() -> int =
     (rm + rc) & 0
   ) : 0 in
   let h0 = gsd_recompute_head(mem + ((u_ep + u_tx + u_sp + u_wp + r_done) & 0)) in
-  // Preload Living Atlas into RAM cache at startup
   let a0 = gsd_reload_atlas(mem + (h0 & 0)) in
-  // Open WAL for append (O_WRONLY=1 | O_CREAT=64 | O_APPEND=1024 = 1089, mode 0600=384)
   let wfd = sys_openat(0 - 100, mem + 1344, 1089, 384) in
   let u_wfd = gsd_put_u64(mem, 536, wfd) in
-  // Unlink stale socket path & prepare sockaddr_un (AF_UNIX=1)
   let ul = sys_unlinkat(0 - 100, mem + 1280, 0) in
   let sa = mem + 1024 in
   let u_af = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
