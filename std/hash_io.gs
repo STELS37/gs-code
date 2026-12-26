@@ -1,6 +1,7 @@
 // std/hash_io.gs — std/kit Layer 2 SHA-256 wrapper reusing
-// selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep.
+// selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via std/manifest.tsv.
 // Does NOT touch fenced src/selfhost/sha256.gs.
+import std/shared_sha256_pure
 
 effect(mmap)
 fn sha256_blk_s(buf:int, blk_i:int, c:int) -> int =

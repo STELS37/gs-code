@@ -42,6 +42,9 @@ fn o_ps4(m:int) -> int = m + 2624;
 fn o_ps5(m:int) -> int = m + 3136;
 fn o_patl(m:int) -> int = m + 3648;
 fn o_ctx(m:int) -> int = m + 4160;
+fn o_pbnd(m:int) -> int = m + 16384;
+fn o_tmpb(m:int) -> int = m + 16896;
+fn o_bav(m:int) -> int = m + 17024;
 fn o_wst(m:int) -> int = m + 320;
 fn o_argv(m:int) -> int = m + 328;
 fn o_envp(m:int) -> int = m + 344;
@@ -95,6 +98,88 @@ fn S_ERR_WOP(m:int) -> int = m + 9200;
 fn S_ERR_COP(m:int) -> int = m + 9216;
 fn S_NL(m:int) -> int = m + 9232;
 fn S_ERR_CLI_NO_EFF(m:int) -> int = m + 9248;
+fn S_B_BND(m:int) -> int = m + 9344;
+fn S_CMD_BND(m:int) -> int = m + 9376;
+fn S_ERR_BND(m:int) -> int = m + 9392;
+fn S_TMP_PFX(m:int) -> int = m + 9408;
+fn S_TMP_SFX(m:int) -> int = m + 9424;
+effect(mmap)
+fn init_S_B_BND(m:int) -> int =
+  let p = S_B_BND(m) in
+  let p0 = wr_b(p, 0, 103) in
+  let p1 = wr_b(p0, 1, 115) in
+  let p2 = wr_b(p1, 2, 95) in
+  let p3 = wr_b(p2, 3, 100) in
+  let p4 = wr_b(p3, 4, 114) in
+  let p5 = wr_b(p4, 5, 105) in
+  let p6 = wr_b(p5, 6, 118) in
+  let p7 = wr_b(p6, 7, 101) in
+  let p8 = wr_b(p7, 8, 114) in
+  let p9 = wr_b(p8, 9, 95) in
+  let p10 = wr_b(p9, 10, 98) in
+  let p11 = wr_b(p10, 11, 117) in
+  let p12 = wr_b(p11, 12, 110) in
+  let p13 = wr_b(p12, 13, 100) in
+  let p14 = wr_b(p13, 14, 108) in
+  let p15 = wr_b(p14, 15, 101) in
+  let p16 = wr_b(p15, 16, 114) in
+  let p17 = wr_b(p16, 17, 46) in
+  let p18 = wr_b(p17, 18, 101) in
+  let p19 = wr_b(p18, 19, 108) in
+  let p20 = wr_b(p19, 20, 102) in
+  let p21 = wr_b(p20, 21, 0) in
+  m + (p21 & 0);
+effect(mmap)
+fn init_S_CMD_BND(m:int) -> int =
+  let p = S_CMD_BND(m) in
+  let p0 = wr_b(p, 0, 45) in
+  let p1 = wr_b(p0, 1, 45) in
+  let p2 = wr_b(p1, 2, 98) in
+  let p3 = wr_b(p2, 3, 117) in
+  let p4 = wr_b(p3, 4, 110) in
+  let p5 = wr_b(p4, 5, 100) in
+  let p6 = wr_b(p5, 6, 108) in
+  let p7 = wr_b(p6, 7, 101) in
+  let p8 = wr_b(p7, 8, 0) in
+  m + (p8 & 0);
+effect(mmap)
+fn init_S_ERR_BND(m:int) -> int =
+  let p = S_ERR_BND(m) in
+  let p0 = wr_b(p, 0, 69) in
+  let p1 = wr_b(p0, 1, 82) in
+  let p2 = wr_b(p1, 2, 82) in
+  let p3 = wr_b(p2, 3, 32) in
+  let p4 = wr_b(p3, 4, 66) in
+  let p5 = wr_b(p4, 5, 85) in
+  let p6 = wr_b(p5, 6, 78) in
+  let p7 = wr_b(p6, 7, 68) in
+  let p8 = wr_b(p7, 8, 76) in
+  let p9 = wr_b(p8, 9, 69) in
+  let p10 = wr_b(p9, 10, 0) in
+  m + (p10 & 0);
+effect(mmap)
+fn init_S_TMP_PFX(m:int) -> int =
+  let p = S_TMP_PFX(m) in
+  let p0 = wr_b(p, 0, 47) in
+  let p1 = wr_b(p0, 1, 116) in
+  let p2 = wr_b(p1, 2, 109) in
+  let p3 = wr_b(p2, 3, 112) in
+  let p4 = wr_b(p3, 4, 47) in
+  let p5 = wr_b(p4, 5, 103) in
+  let p6 = wr_b(p5, 6, 115) in
+  let p7 = wr_b(p6, 7, 45) in
+  let p8 = wr_b(p7, 8, 98) in
+  let p9 = wr_b(p8, 9, 45) in
+  let p10 = wr_b(p9, 10, 0) in
+  m + (p10 & 0);
+effect(mmap)
+fn init_S_TMP_SFX(m:int) -> int =
+  let p = S_TMP_SFX(m) in
+  let p0 = wr_b(p, 0, 46) in
+  let p1 = wr_b(p0, 1, 103) in
+  let p2 = wr_b(p1, 2, 115) in
+  let p3 = wr_b(p2, 3, 0) in
+  m + (p3 & 0);
 
 effect(mmap)
 fn init_S_USAGE(m:int) -> int =
@@ -537,7 +622,12 @@ fn init_strings(m:int) -> int =
   let _s = init_S_ERR_WOP(_s) in
   let _s = init_S_ERR_COP(_s) in
   let _s = init_S_NL(_s) in
-  let _s = init_S_ERR_CLI_NO_EFF(_s) in  _s;
+  let _s = init_S_ERR_CLI_NO_EFF(_s) in
+  let _s = init_S_B_BND(_s) in
+  let _s = init_S_CMD_BND(_s) in
+  let _s = init_S_ERR_BND(_s) in
+  let _s = init_S_TMP_PFX(_s) in
+  let _s = init_S_TMP_SFX(_s) in _s;
 
 // ---- String helpers ----
 effect(mmap)
@@ -1075,6 +1165,70 @@ fn run_s3_s4(m:int) -> int =
   let _ws = wr64(wr64(m, 280, s4_words), 288, entry_off) in
   run_s5_and_write(m + ((_h3 + _c3 + _h4 + _c4a + _c4b + _c4c + _ws) & 0));
 
+
+// ---- Native pure-GS manifest bundler dispatch ----
+effect(mmap)
+fn imp_line_match(p:int, n:int, pos:int) -> int =
+  (pos + 7 > n) ? 0 :
+  (buf_byte(p, pos) == 105 && buf_byte(p, pos + 1) == 109 &&
+   buf_byte(p, pos + 2) == 112 && buf_byte(p, pos + 3) == 111 &&
+   buf_byte(p, pos + 4) == 114 && buf_byte(p, pos + 5) == 116 &&
+   buf_byte(p, pos + 6) == 32) ? 1 : 0;
+
+effect(mmap)
+fn imp_scan_step(acc:int, _i:int, p:int, n:int) -> int =
+  let found = acc >> 32 in
+  let pos = acc & 4294967295 in
+  (found != 0 || pos >= n) ? acc :
+  let b = buf_byte(p, pos) & 255 in
+  let is_bol = (pos == 0 || (buf_byte(p, pos - 1) & 255) == 10) ? 1 : 0 in
+  (is_bol != 0 && imp_line_match(p, n, pos) != 0) ? (4294967296 | pos) :
+  (pos + 1);
+
+effect(mmap)
+fn src_has_import(p:int, n:int) -> int =
+  let r = iterate(imp_scan_step, n + 1, 0, p, n) in
+  (r >> 32) != 0 ? 1 : 0;
+
+effect(mmap)
+fn hex_dig(d:int) -> int = d < 10 ? 48 + d : 87 + d;
+
+effect(mmap)
+fn fmt_pid_hex_step(dst:int, i:int, pid:int) -> int =
+  wr_b(dst, i, hex_dig((pid >> ((7 - i) * 4)) & 15));
+
+effect(mmap, fs_ro, fs_rw, proc, exit_group)
+fn run_bundler(m:int, gd:int, src_path:int) -> int =
+  let bp = o_pbnd(m) in
+  let _jp = join_path(bp, gd, S_B_BND(m), m) in
+  let m1 = m + (_jp & 0) in
+  let tb = o_tmpb(m1) in
+  let pl = s_len(S_TMP_PFX(m1), m1) in
+  let sl = s_len(S_TMP_SFX(m1), m1) in
+  let _cp1 = m_copy(tb, S_TMP_PFX(m1), pl, m1) in
+  let pid_now = sys_getpid() in
+  let _hx = iterate(fmt_pid_hex_step, 8, tb + pl + (_cp1 & 0), pid_now) in
+  let _cp2 = m_copy(tb + pl + 8 + (_hx & 0), S_TMP_SFX(m1), sl + 1, m1) in
+  let tb_ok = tb + (_cp2 & 0) in
+  let bp_ok = bp + (_cp2 & 0) in
+  let av = o_bav(m1) in
+  let _av = wr64(wr64(wr64(wr64(wr64(av, 0, bp_ok), 8, S_CMD_BND(m1)), 16, src_path), 24, tb_ok), 32, 0) in
+  let _ev = wr64(o_envp(m1), 0, 0) in
+  let dep = (_jp + _cp1 + _hx + _cp2 + _av + _ev) & 0 in
+  let pid = sys_fork() in
+  (pid < 0) ? die(S_ERR_BND(m1), 1, m1 + dep) :
+  (pid == 0) ?
+    (let _ex = sys_execve(bp_ok + dep, av + dep, o_envp(m1) + dep) in sys_exit(127 + (_ex & 0))) :
+  (let wst = o_wst(m1) in
+   let _wt = sys_wait4(pid, wst, 0, 0) in
+   let st = rd32(wst, 0) in
+   let ok = ((st & 127) == 0 && ((st >> 8) & 255) == 0) ? 1 : 0 in
+   (ok == 0) ?
+     (let _u0 = sys_unlinkat(-100, tb_ok + dep, 0) in die(S_ERR_BND(m1), 1, m1 + ((_wt + _u0 + dep) & 0))) :
+   (let blen = read_all_file(tb_ok + dep, m1, 144) in
+    let _u1 = sys_unlinkat(-100, tb_ok + dep, 0) in
+    (blen < 0) ? die(S_ERR_BND(m1), 1, m1 + ((_wt + _u1 + dep) & 0)) : (blen + ((_wt + _u1 + dep) & 0))));
+
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_pipeline(m:int) -> int =
   let m1 = m + (resolve_gen_dir(m) & 0) in
@@ -1085,8 +1239,9 @@ fn run_pipeline(m:int) -> int =
   let m5 = m4 + (join_path(o_ps4(m4), gd, S_B_S4(m4), m4) & 0) in
   let m6 = m5 + (join_path(o_ps5(m5), gd, S_B_S5(m5), m5) & 0) in
   let m7 = m6 + (join_path(o_patl(m6), gd, S_ATLAS(m6), m6) & 0) in
-  let src_len = read_all_file(rd64(m7, 112), m7, 144) in
-  (src_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
+  let raw_len = read_all_file(rd64(m7, 112), m7, 144) in
+  (raw_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
+  let src_len = (src_has_import(rd64(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, rd64(m7, 112)) : raw_len in
   (rd64(m7, 64) != 0 && rd64(m7, 56) == 0 && src_has_effect(rd64(m7, 144), src_len, m7) == 0) ? die(S_ERR_CLI_NO_EFF(m7), 52, m7) :
   let atlas_len = read_all_file(o_patl(m7), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :

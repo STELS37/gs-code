@@ -272,8 +272,9 @@ std/arena	std/arena.gs	core	1	-	std/kit Layer 2 core: syscalls, bump allocator, 
 std/args	std/args.gs	core	1	std/arena	std/kit Layer 2 CLI argument parser over Slice{ptr,len}	tier1
 std/fs_io	std/fs_io.gs	core	1	std/arena	std/kit Layer 2 filesystem: fs_read_all, fs_write_atomic (O_NOFOLLOW)	tier1
 std/json_io	std/json_io.gs	core	1	std/arena	std/kit Layer 2 JSON: json_get_str / json_get_i64 over Slice{ptr,len}	tier1
-std/hash_io	std/hash_io.gs	core	1	std/arena	std/kit Layer 2 SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
+std/hash_io	std/hash_io.gs	core	1	std/arena,std/shared_sha256_pure	std/kit Layer 2 SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
 std/exec	std/exec.gs	core	1	std/arena	std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)	tier1
 std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc	tier1
 std/slice	std/slice.gs	core	1	-	Canonical zero-copy ByteSlice {ptr, len} bounds, LE/BE, find, split, trim, prefix/suffix helpers	tier1
 std/arena_service_stack	std/arena_service_stack.gs	service	1	std/arena,std/json_io,std/http_service,std/kv_wal,std/dns_wire,std/tls_record	Contour 4 Mission 4.2 zero-copy production stack (HTTP/1.1, JSON schema, DNS, TLS 1.3, WAL) over arenas	tier2
+std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
