@@ -67,10 +67,11 @@ effect(mmap) fn ta_match_method(b:int, rlen:int) -> int =
   (rlen >= 5 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 79 && ta_ub(b, 2) == 83 && ta_ub(b, 3) == 84 && ta_ub(b, 4) == 32) ? 2 :
   (rlen >= 4 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 85 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 32) ? 4 :
   (rlen >= 7 && ta_ub(b, 0) == 68 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 76 && ta_ub(b, 3) == 69 && ta_ub(b, 4) == 84 && ta_ub(b, 5) == 69 && ta_ub(b, 6) == 32) ? 8 :
-  (rlen >= 6 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 65 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 67 && ta_ub(b, 4) == 72 && ta_ub(b, 5) == 32) ? 16 : 0;
+  (rlen >= 6 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 65 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 67 && ta_ub(b, 4) == 72 && ta_ub(b, 5) == 32) ? 16 :
+  (rlen >= 5 && ta_ub(b, 0) == 72 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 65 && ta_ub(b, 3) == 68 && ta_ub(b, 4) == 32) ? 32 : 0;
 
 fn ta_method_len(m:int) -> int =
-  m == 1 ? 4 : m == 2 ? 5 : m == 4 ? 4 : m == 8 ? 7 : m == 16 ? 6 : 0;
+  m == 1 ? 4 : m == 2 ? 5 : m == 4 ? 4 : m == 8 ? 7 : m == 16 ? 6 : m == 32 ? 5 : 0;
 
 effect(mmap) fn ta_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
@@ -255,6 +256,10 @@ effect(mmap, proc) fn ta_ignore_sigpipe(act:int) -> int =
 
 // --- HTTP Response writer (exact Content-Length & sys_write lengths) ---
 effect(net_tcp, write) fn ta_send_resp(cfd:int, code:int) -> int =
+  code == 2002 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+  w1 == 118 ? 0 : 1
+  ) :
   code == 2001 ? (
   let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
   let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
@@ -337,11 +342,11 @@ effect(mmap) fn ta_decide(req:int, rlen:int, mem:int) -> int =
         fr != 0 ? fr : (
           let rid = ta_route_id(req, pstart, plen, m) in
           rid == 0 ? 404 : (
-            let allowed = ta_route_methods(rid) in
+            let allowed = rid == 13 ? 33 : ta_route_methods(rid) in
             (allowed & m) == 0 ? 405 : (
               let ac = ta_check_access(rid, ta_g64_le(hctx, 32), ta_g64_le(hctx, 48), ta_g64_le(hctx, 40)) in
               ac != 200 ? ac : (
-                rid == 13 ? 2001 : (
+                rid == 13 ? (m == 32 ? 2002 : 2001) : (
                   let occ = ta_check_row_occ(ta_g64_le(hctx, 56), ta_g64_le(hctx, 72), ta_g64_le(hctx, 64)) in
                   occ != 200 ? occ : 200
                 )

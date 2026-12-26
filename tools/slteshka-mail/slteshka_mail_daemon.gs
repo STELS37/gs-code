@@ -45,7 +45,8 @@ fn md_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 //   33 = /context/* -> public auth
 //   34 = /context/admin/* -> admin-only
 fn md_route_methods(route_id:int) -> int =
-  (route_id == 37 || route_id == 1 || route_id == 2 || route_id == 33) ? 1 :
+  route_id == 37 ? 33 :
+  (route_id == 1 || route_id == 2 || route_id == 33) ? 1 :
   (route_id == 24 || route_id == 15 || route_id == 7 || route_id == 35 || route_id == 34) ? 2 : 0;
 
 // Visibility: 3=unauth health/status, 1=public auth, 2=admin, 0=internal
@@ -74,10 +75,11 @@ effect(mmap) fn md_parse_method(b:int, len:int) -> int =
   (len >= 5 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 79 && md_ub(b, 0 + 2) == 83 && md_ub(b, 0 + 3) == 84 && md_ub(b, 0 + 4) == 32) ? 2 :
   (len >= 4 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 85 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 32) ? 4 :
   (len >= 7 && md_ub(b, 0 + 0) == 68 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 76 && md_ub(b, 0 + 3) == 69 && md_ub(b, 0 + 4) == 84 && md_ub(b, 0 + 5) == 69 && md_ub(b, 0 + 6) == 32) ? 8 :
-  (len >= 6 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 65 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 67 && md_ub(b, 0 + 4) == 72 && md_ub(b, 0 + 5) == 32) ? 16 : 0;
+  (len >= 6 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 65 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 67 && md_ub(b, 0 + 4) == 72 && md_ub(b, 0 + 5) == 32) ? 16 :
+  (len >= 5 && md_ub(b, 0 + 0) == 72 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 65 && md_ub(b, 0 + 3) == 68 && md_ub(b, 0 + 4) == 32) ? 32 : 0;
 
 effect(mmap) fn md_method_len(m:int) -> int =
-  m == 1 ? 4 : m == 2 ? 5 : m == 4 ? 4 : m == 8 ? 7 : m == 16 ? 6 : 0;
+  m == 1 ? 4 : m == 2 ? 5 : m == 4 ? 4 : m == 8 ? 7 : m == 16 ? 6 : m == 32 ? 5 : 0;
 
 // --- Path scanning (stops at space, ?, #, CR, LF) ---
 effect(mmap) fn md_scan_pend_s(acc:int, i:int, ctx:int) -> int =
@@ -114,7 +116,6 @@ effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
 
 // --- Prefix match helpers ---
 effect(mmap) fn md_eq_health(b:int, o:int, n:int) -> int =
-  (n == 7 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 104 && md_ub(b, o + 2) == 101 && md_ub(b, o + 3) == 97 && md_ub(b, o + 4) == 108 && md_ub(b, o + 5) == 116 && md_ub(b, o + 6) == 104) ||
   (n == 16 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 99 && md_ub(b, o + 3) == 116 && md_ub(b, o + 4) == 117 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 116 && md_ub(b, o + 7) == 111 && md_ub(b, o + 8) == 114 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 104 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 97 && md_ub(b, o + 13) == 108 && md_ub(b, o + 14) == 116 && md_ub(b, o + 15) == 104) ? 1 : 0;
 
 // Normalize /api/v1/mail or /api/mail -> return offset after prefix, or -1
@@ -288,6 +289,18 @@ effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
 
 // --- Response writer ---
 effect(net_tcp, write) fn md_send_resp(cfd:int, code:int) -> int =
+  code == 2003 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) : w1 in
+    w1f == 118 ? 0 : 1
+  ) :
+  code == 2002 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) : w1 in
+    let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
+    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) : w2 in
+    (w1f == 118 && w2f == 49) ? 0 : 1
+  ) :
   code == 2001 ? (
     let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 77\r\n\r\n", 104) in
     let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 77\r\n\r\n", 104) : w1 in
@@ -379,7 +392,7 @@ effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
           (allowed & m) == 0 ? 405 : (
             let ac = md_check_access(rid, md_g64_le(hctx, 32), md_g64_le(hctx, 40), md_g64_le(hctx, 48)) in
             ac != 200 ? ac : (
-              (rid == 37 || rid == 1) ? 2001 : 200
+              rid == 37 ? (m == 32 ? 2003 : 2002) : (rid == 1 ? 2001 : 200)
             )
           )
         )

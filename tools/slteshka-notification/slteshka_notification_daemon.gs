@@ -40,7 +40,8 @@ effect(mmap) fn nd_match_method(buf:int, rlen:int) -> int =
   (rlen >= 5 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 79 && nd_ub(buf, 2) == 83 && nd_ub(buf, 3) == 84 && nd_ub(buf, 4) == 32) ? 2 :
   (rlen >= 4 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 85 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 32) ? 4 :
   (rlen >= 7 && nd_ub(buf, 0) == 68 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 76 && nd_ub(buf, 3) == 69 && nd_ub(buf, 4) == 84 && nd_ub(buf, 5) == 69 && nd_ub(buf, 6) == 32) ? 8 :
-  (rlen >= 6 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 65 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 67 && nd_ub(buf, 4) == 72 && nd_ub(buf, 5) == 32) ? 16 : 0;
+  (rlen >= 6 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 65 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 67 && nd_ub(buf, 4) == 72 && nd_ub(buf, 5) == 32) ? 16 :
+  (rlen >= 5 && nd_ub(buf, 0) == 72 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 65 && nd_ub(buf, 3) == 68 && nd_ub(buf, 4) == 32) ? 32 : 0;
 
 // --- Find byte in [start, end) -> index or -1 ---
 effect(mmap) fn nd_find_byte_s(acc:int, i:int, ctx:int) -> int =
@@ -195,7 +196,10 @@ effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 
 // --- Send HTTP/1.1 JSON response (always Connection: close) ---
 effect(net_tcp, write) fn nd_send_resp(cfd:int, code:int, polling:int) -> int =
-  code == 205 ? (
+  code == 206 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    w1 & 0
+  ) : code == 205 ? (
     let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
     let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
     (w1 + w2) & 0
@@ -243,7 +247,7 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
   let hctx = mem + 39168 in
   let pctx = mem + 39424 in
   let method = nd_match_method(req, rlen) in
-  let sp1 = method == 1 ? 3 : (method == 2 ? 4 : (method == 4 ? 3 : (method == 8 ? 6 : (method == 16 ? 5 : (0 - 1))))) in
+  let sp1 = method == 1 ? 3 : (method == 2 ? 4 : (method == 4 ? 3 : (method == 8 ? 6 : (method == 16 ? 5 : (method == 32 ? 4 : (0 - 1)))))) in
   let sp2 = sp1 >= 0 ? nd_find_byte(req, sp1 + 1, rlen, 32, ctx) : (0 - 1) in
   let hend = nd_find_hdr_end(req, rlen, ctx) in
   (method == 0 || sp2 <= sp1 + 1 || hend < 0) ? 400 : (
@@ -251,7 +255,7 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
     let path_len = sp2 - path_off in
     let rid = nd_route_id(req, path_off, path_len) in
     rid == 0 ? 404 : (
-      let allowed = (rid == 1 || rid == 2 || rid == 5) ? 1 : 2 in
+      let allowed = rid == 5 ? 33 : ((rid == 1 || rid == 2) ? 1 : 2) in
       (allowed & method) == 0 ? 405 : (
         let _hi = nd_p64_le(hctx, 0, req) + nd_p64_le(hctx, 8, hend) +
                   nd_p64_le(hctx, 24, 0) + nd_p64_le(hctx, 32, 0) +
@@ -264,7 +268,7 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
         let cl_val = nd_g64_le(hctx, 48) in
         let fcode = nd_check_framing(has_cl, has_te, cl_cnt, cl_val + (_sh & 0)) in
         fcode != 0 ? fcode : (
-          rid == 5 ? 205 : (rid == 1 || rid == 2) ? (polling == 1 ? 202 : 201) : (
+          rid == 5 ? (method == 32 ? 206 : 205) : (rid == 1 || rid == 2) ? (polling == 1 ? 202 : 201) : (
             let body_avail = rlen - (hend + 4) in
             let eff_len = has_cl == 1 ? cl_val : body_avail in
             (eff_len <= 0 || eff_len > nd_max_msg()) ? 400 : (rid == 3 ? 203 : 204)

@@ -28,7 +28,8 @@ fn od_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 // Method bitmask: 1=GET, 2=POST, 0=other
 effect(mmap) fn od_match_method(b:int, rlen:int) -> int =
   (rlen >= 4 && od_ub(b, 0) == 71 && od_ub(b, 1) == 69 && od_ub(b, 2) == 84 && od_ub(b, 3) == 32) ? 1 :
-  (rlen >= 5 && od_ub(b, 0) == 80 && od_ub(b, 1) == 79 && od_ub(b, 2) == 83 && od_ub(b, 3) == 84 && od_ub(b, 4) == 32) ? 2 : 0;
+  (rlen >= 5 && od_ub(b, 0) == 80 && od_ub(b, 1) == 79 && od_ub(b, 2) == 83 && od_ub(b, 3) == 84 && od_ub(b, 4) == 32) ? 2 :
+  (rlen >= 5 && od_ub(b, 0) == 72 && od_ub(b, 1) == 69 && od_ub(b, 2) == 65 && od_ub(b, 3) == 68 && od_ub(b, 4) == 32) ? 32 : 0;
 
 effect(mmap) fn od_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
@@ -58,6 +59,7 @@ effect(mmap) fn od_find_hdr_end(b:int, rlen:int, ctx:int) -> int =
   iterate(od_find_hdr_end_s, rlen, (0 - 1) + (_c & 0), ctx);
 
 effect(mmap) fn od_route_id(b:int, o:int, n:int) -> int =
+  (n == 16 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 99 && od_ub(b, o + 3) == 116 && od_ub(b, o + 4) == 117 && od_ub(b, o + 5) == 97 && od_ub(b, o + 6) == 116 && od_ub(b, o + 7) == 111 && od_ub(b, o + 8) == 114 && od_ub(b, o + 9) == 47 && od_ub(b, o + 10) == 104 && od_ub(b, o + 11) == 101 && od_ub(b, o + 12) == 97 && od_ub(b, o + 13) == 108 && od_ub(b, o + 14) == 116 && od_ub(b, o + 15) == 104) ? 6 :
   (n == 16 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 112 && od_ub(b, o + 3) == 105 && od_ub(b, o + 4) == 47 && od_ub(b, o + 5) == 111 && od_ub(b, o + 6) == 110 && od_ub(b, o + 7) == 101 && od_ub(b, o + 8) == 99 && od_ub(b, o + 9) == 47 && od_ub(b, o + 10) == 115 && od_ub(b, o + 11) == 116 && od_ub(b, o + 12) == 97 && od_ub(b, o + 13) == 116 && od_ub(b, o + 14) == 117 && od_ub(b, o + 15) == 115) ? 1 :
   (n == 19 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 112 && od_ub(b, o + 3) == 105 && od_ub(b, o + 4) == 47 && od_ub(b, o + 5) == 118 && od_ub(b, o + 6) == 49 && od_ub(b, o + 7) == 47 && od_ub(b, o + 8) == 111 && od_ub(b, o + 9) == 110 && od_ub(b, o + 10) == 101 && od_ub(b, o + 11) == 99 && od_ub(b, o + 12) == 47 && od_ub(b, o + 13) == 115 && od_ub(b, o + 14) == 116 && od_ub(b, o + 15) == 97 && od_ub(b, o + 16) == 116 && od_ub(b, o + 17) == 117 && od_ub(b, o + 18) == 115) ? 2 :
   (n == 21 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 112 && od_ub(b, o + 3) == 105 && od_ub(b, o + 4) == 47 && od_ub(b, o + 5) == 111 && od_ub(b, o + 6) == 110 && od_ub(b, o + 7) == 101 && od_ub(b, o + 8) == 99 && od_ub(b, o + 9) == 47 && od_ub(b, o + 10) == 99 && od_ub(b, o + 11) == 111 && od_ub(b, o + 12) == 110 && od_ub(b, o + 13) == 110 && od_ub(b, o + 14) == 101 && od_ub(b, o + 15) == 99 && od_ub(b, o + 16) == 116 && od_ub(b, o + 17) == 105 && od_ub(b, o + 18) == 111 && od_ub(b, o + 19) == 110 && od_ub(b, o + 20) == 115) ? 3 :
@@ -169,6 +171,15 @@ effect(net_tcp, write, mmap) fn od_send_resp(cfd:int, code:int, wctx:int) -> int
     let w2 = sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) in
     (w1 + w2) & 0
   ) :
+  code == 206 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    w1 & 0
+  ) :
+  code == 205 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
+    (w1 + w2) & 0
+  ) :
   code == 404 ? (
     let w1 = sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 97) in
     let w2 = sys_write(cfd, "{\"error\":\"not_found\"}\n", 22) in
@@ -211,6 +222,8 @@ effect(mmap) fn od_decide(req:int, rlen:int, mem:int) -> int =
       fr != 0 ? fr :
       rid == 0 ? 404 :
       rid == 5 ? 403 :
+      (rid == 6 && method != 1 && method != 32) ? 405 :
+      rid == 6 ? (method == 32 ? 206 : 205) :
       ((rid == 1 || rid == 2 || rid == 3) && method != 1) ? 405 :
       (rid == 4 && method != 2) ? 405 :
       (rid == 1 || rid == 2) ? 201 :

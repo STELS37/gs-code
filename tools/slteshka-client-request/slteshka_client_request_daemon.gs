@@ -25,7 +25,8 @@ effect(mmap) fn cr_match_method(b:int, rlen:int) -> int =
   (rlen >= 4 && cr_ub(b, 0 + 0) == 71 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 1 :
   (rlen >= 5 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 79 && cr_ub(b, 0 + 2) == 83 && cr_ub(b, 0 + 3) == 84 && cr_ub(b, 0 + 4) == 32) ? 2 :
   (rlen >= 6 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 65 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 67 && cr_ub(b, 0 + 4) == 72 && cr_ub(b, 0 + 5) == 32) ? 3 :
-  (rlen >= 4 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 85 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 4 : 0;
+  (rlen >= 4 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 85 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 4 :
+  (rlen >= 5 && cr_ub(b, 0 + 0) == 72 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 65 && cr_ub(b, 0 + 3) == 68 && cr_ub(b, 0 + 4) == 32) ? 32 : 0;
 
 effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
@@ -115,7 +116,7 @@ effect(mmap) fn cr_route_id(b:int, o:int, raw_n:int, ctx:int) -> int =
 fn cr_route_status(rid:int, m:int) -> int =
   rid == 0 ? 404 :
   rid == 21 ? 403 :
-  rid == 1 ? (m == 1 ? 200 : 405) :
+  rid == 1 ? ((m == 1 || m == 32) ? 200 : 405) :
   rid == 2 ? (m == 2 ? 201 : 405) :
   rid == 3 ? ((m == 1 || m == 3) ? 200 : 405) :
   rid == 4 ? (m == 2 ? 201 : 405) :
@@ -199,6 +200,18 @@ effect(net_tcp, mmap) fn cr_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
   (r1 + r2) & 0;
 
 effect(net_tcp, write, mmap) fn cr_send_resp(cfd:int, code:int) -> int =
+  code == 206 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) : w1 in
+    w1r & 0
+  ) :
+  code == 205 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) : w1 in
+    let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) : w2 in
+    (w1r + w2r) & 0
+  ) :
   code == 200 ? (
     let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 75\r\n\r\n", 104) in
     let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 75\r\n\r\n", 104) : w1 in
@@ -291,6 +304,7 @@ effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
       fr != 0 ? fr : (
         let code = cr_route_status(rid, method) in
         code != 200 ? code :
+        rid == 1 ? (method == 32 ? 206 : 205) :
         rid == 5 ? 202 :
         (rid == 6 || rid == 8 || rid == 9 || rid == 12 || rid == 14) ? 203 : 200
       )
