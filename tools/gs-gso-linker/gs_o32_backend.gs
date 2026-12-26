@@ -187,10 +187,15 @@ fn skip_ws(b:int, pos:int, lim:int) -> int =
   (pos >= lim || (gb(b, 2621440 + pos) != 32 && gb(b, 2621440 + pos) != 10 && gb(b, 2621440 + pos) != 13 && gb(b, 2621440 + pos) != 9 && gb(b, 2621440 + pos) != 47)) ? pos : (
     let rem = lim - pos + 1 in
     let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0) in
-    let n1 = rem > 64 ? 64 : rem in
-    let b1 = iterate(skip_ws_step, n1, sq(b, _s)) in
-    let p1 = bslice_get_u64_le(b1, 64) in
-    (rem > 64 && p1 < lim && (bslice_get_u64_le(b1, 224) == 1 || gb(b1, 2621440 + p1) == 32 || gb(b1, 2621440 + p1) == 10 || gb(b1, 2621440 + p1) == 13 || gb(b1, 2621440 + p1) == 9 || gb(b1, 2621440 + p1) == 47)) ? (
+    let n0 = rem > 8 ? 8 : rem in
+    let b0 = iterate(skip_ws_step, n0, sq(b, _s)) in
+    let p0 = bslice_get_u64_le(b0, 64) in
+    (rem > 8 && p0 < lim && (bslice_get_u64_le(b0, 224) == 1 || gb(b0, 2621440 + p0) == 32 || gb(b0, 2621440 + p0) == 10 || gb(b0, 2621440 + p0) == 13 || gb(b0, 2621440 + p0) == 9 || gb(b0, 2621440 + p0) == 47)) ? (
+      let r1 = rem - 8 in
+      let n1 = r1 > 56 ? 56 : r1 in
+      let b1 = iterate(skip_ws_step, n1, b0) in
+      let p1 = bslice_get_u64_le(b1, 64) in
+      (r1 > 56 && p1 < lim && (bslice_get_u64_le(b1, 224) == 1 || gb(b1, 2621440 + p1) == 32 || gb(b1, 2621440 + p1) == 10 || gb(b1, 2621440 + p1) == 13 || gb(b1, 2621440 + p1) == 9 || gb(b1, 2621440 + p1) == 47)) ? (
       let r2 = lim - p1 + 1 in
       let n2 = r2 > 256 ? 256 : r2 in
       let b2 = iterate(skip_ws_step, n2, b1) in
@@ -201,7 +206,8 @@ fn skip_ws(b:int, pos:int, lim:int) -> int =
         let b3 = iterate(skip_ws_step, n3, b2) in
         bslice_get_u64_le(b3, 64)
       ) : p2
-    ) : p1
+      ) : p1
+    ) : p0
   );
 
 effect(mmap)
@@ -212,8 +218,15 @@ fn scan_ident_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn scan_ident_end(b:int, pos:int, lim:int) -> int =
-  let b1 = iterate(scan_ident_step, 64, sq(b, bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim))) in
-  bslice_get_u64_le(b1, 64);
+  let b0 = sq(b, bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim)) in
+  let b1 = iterate(scan_ident_step, 8, b0) in
+  let p1 = bslice_get_u64_le(b1, 64) in
+  (p1 >= lim || is_ident_cont(gb(b1, 2621440 + p1)) == 0) ? p1 : (
+    let b2 = iterate(scan_ident_step, 16, b1) in
+    let p2 = bslice_get_u64_le(b2, 64) in
+    (p2 >= lim || is_ident_cont(gb(b2, 2621440 + p2)) == 0) ? p2 :
+      bslice_get_u64_le(iterate(scan_ident_step, 40, b2), 64)
+  );
 
 effect(mmap)
 fn scan_num_step(b:int, i:int) -> int =
