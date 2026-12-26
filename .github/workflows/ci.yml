@@ -6297,6 +6297,36 @@ jobs:
       - name: Verify schematics-toml-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/schematics-toml-hdr-pure-gs/schematics_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: schematics-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify contour-gateway-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/contour-gateway-yaml-cfg-hdr-pure-gs/contour_gateway_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: contour-gateway-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-preload-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-preload-etc-hdr-pure-gs/default_preload_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-preload-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify desert-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/desert-toml-hdr-pure-gs/desert_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: desert-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify realm-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/realm-json-cfg-hdr-pure-gs/realm_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: realm-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify s6-rc-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/s6-rc-service-hdr-pure-gs/s6_rc_service_hdr_pure.elf >/dev/null || { echo 'FAIL: s6-rc-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-exporter-yaml-cfg-hdr-pure-gs/splunk_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-health-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-health-conf-hdr-pure-gs/splunk_health_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-health-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-ife-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-ife-hdr-pure-gs/systemd_networkd_act_ife_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-ife-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify unbound-control-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/unbound-control-conf-hdr-pure-gs/unbound_control_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: unbound-control-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-transit-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-transit-hcl-hdr-pure-gs/vault_transit_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-transit-hcl-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
