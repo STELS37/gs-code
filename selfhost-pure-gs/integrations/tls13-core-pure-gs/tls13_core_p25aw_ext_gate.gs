@@ -1,13 +1,13 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc TLS 1.3 Extension Gate (g48..g53: 120/120 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1048/1048 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd TLS 1.3 Extension Gate (g48..g54: 140/140 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1068/1068 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (120), s[2] = total (120), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1), s[8] = g51_ok (1), s[9] = g52_ok (1), s[10] = g53_ok (1)
-//   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53 accumulates into s[1]/s[3]/s[10]
+//   s[0] = all_ok (1), s[1] = passed (140), s[2] = total (140), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..11] = g49..g54_ok (1)
+//   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
@@ -375,8 +375,67 @@ fn run_g53b(s:ints) -> ints =
   // 1048: CertificateVerify invalid signature -> decrypt_error (51)
   acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 2, 1, 0, 1)==51) ? 1 : 0);
 
+// Post-Handshake Auth (RFC 8446 §4.6.2), OCSP stapling (RFC 6066/6961) & SCT bounds (RFC 9162)
+fn p25bd_pha_ocsp_alert(pha_offered:int, ctx_len:int, ctx_uniq:int, ocsp_len:int, ocsp_valid:int, sct_skew_ok:int) -> int =
+  (pha_offered == 0 && ctx_len > 0) ? 110 :
+  (ctx_len < 0 || ctx_len > 255 || ocsp_len < 0 || ocsp_len > 16384) ? 50 :
+  (pha_offered == 1 && (ctx_len == 0 || ctx_uniq == 0)) ? 47 :
+  (ocsp_len > 0 && ocsp_valid == 0) ? 114 :
+  (sct_skew_ok == 0) ? 45 : 0;
+
+// CloseNotify / truncation attack detection (RFC 8446 §6.1)
+fn p25bd_close_alert(eof_seen:int, close_notify:int, alert_level:int, alert_desc:int, partial_rec:int, post_close_data:int) -> int =
+  (partial_rec != 0) ? 50 :
+  (eof_seen == 1 && close_notify == 0) ? 10 :
+  (close_notify == 1 && post_close_data != 0) ? 10 :
+  (close_notify == 1 && (alert_desc != 0 || (alert_level != 1 && alert_level != 2))) ? 47 : 0;
+
+fn run_g54a(s:ints) -> ints =
+  // 1049: valid PHA with unique ctx_len=32, valid OCSP (256B), valid SCT
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 32, 1, 256, 1, 1)==0) ? 1 : 0) in
+  // 1050: valid no-PHA, no-OCSP, valid SCT
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(0, 0, 1, 0, 1, 1)==0) ? 1 : 0) in
+  // 1051: unoffered PHA CertificateRequest -> unsupported_extension (110)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(0, 16, 1, 0, 1, 1)==110) ? 1 : 0) in
+  // 1052: ctx_len bounds (-1, 256) -> decode_error (50)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, -1, 1, 0, 1, 1)==50 && p25bd_pha_ocsp_alert(1, 256, 1, 0, 1, 1)==50) ? 1 : 0) in
+  // 1053: empty PHA certificate_request_context -> illegal_parameter (47)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 0, 1, 0, 1, 1)==47) ? 1 : 0) in
+  // 1054: reused PHA certificate_request_context -> illegal_parameter (47)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 32, 0, 0, 1, 1)==47) ? 1 : 0) in
+  // 1055: OCSP length bounds (-1, 16385) -> decode_error (50)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 16, 1, -1, 1, 1)==50 && p25bd_pha_ocsp_alert(1, 16, 1, 16385, 1, 1)==50) ? 1 : 0) in
+  // 1056: invalid/revoked OCSP response -> bad_certificate_status_response (114)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 16, 1, 512, 0, 1)==114) ? 1 : 0) in
+  // 1057: SCT timestamp/log_id outside validity window -> certificate_expired (45)
+  let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 16, 1, 256, 1, 0)==45) ? 1 : 0) in
+  // 1058: max valid ctx_len=255 and ocsp_len=16384 -> 0
+  acc(s, 11, (p25bd_pha_ocsp_alert(1, 255, 1, 16384, 1, 1)==0) ? 1 : 0);
+
+fn run_g54b(s:ints) -> ints =
+  // 1059: clean CloseNotify (warning=1, desc=0) before EOF
+  let s = acc(s, 11, (p25bd_close_alert(1, 1, 1, 0, 0, 0)==0) ? 1 : 0) in
+  // 1060: clean CloseNotify (fatal=2, desc=0) with active connection
+  let s = acc(s, 11, (p25bd_close_alert(0, 1, 2, 0, 0, 0)==0) ? 1 : 0) in
+  // 1061: active stream with no EOF and no close_notify -> 0
+  let s = acc(s, 11, (p25bd_close_alert(0, 0, 0, 0, 0, 0)==0) ? 1 : 0) in
+  // 1062: truncated TLS record mid-frame -> decode_error (50)
+  let s = acc(s, 11, (p25bd_close_alert(1, 1, 1, 0, 1, 0)==50) ? 1 : 0) in
+  // 1063: partial record without EOF -> decode_error (50)
+  let s = acc(s, 11, (p25bd_close_alert(0, 0, 0, 0, 1, 0)==50) ? 1 : 0) in
+  // 1064: TCP EOF truncation attack without close_notify -> unexpected_message (10)
+  let s = acc(s, 11, (p25bd_close_alert(1, 0, 0, 0, 0, 0)==10) ? 1 : 0) in
+  // 1065: trailing data smuggling after close_notify -> unexpected_message (10)
+  let s = acc(s, 11, (p25bd_close_alert(1, 1, 1, 0, 0, 1)==10) ? 1 : 0) in
+  // 1066: close_notify with non-zero alert_desc -> illegal_parameter (47)
+  let s = acc(s, 11, (p25bd_close_alert(1, 1, 1, 80, 0, 0)==47) ? 1 : 0) in
+  // 1067: close_notify with invalid alert_level (0 or 3) -> illegal_parameter (47)
+  let s = acc(s, 11, (p25bd_close_alert(1, 1, 0, 0, 0, 0)==47 && p25bd_close_alert(1, 1, 3, 0, 0, 0)==47) ? 1 : 0) in
+  // 1068: non-EOF post-close data smuggling -> unexpected_message (10)
+  acc(s, 11, (p25bd_close_alert(0, 1, 1, 0, 0, 1)==10) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 120), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 140), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -384,5 +443,6 @@ fn main(s:ints) -> ints =
   let s = run_g52b(run_g52a(s)) in
   let s = iterate(sum_step, 100, s) in
   let s = run_g53b(run_g53a(s)) in
-  let all_ok = (rd(s, 1) == 120 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1) ? 1 : 0 in
+  let s = run_g54b(run_g54a(s)) in
+  let all_ok = (rd(s, 1) == 140 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
