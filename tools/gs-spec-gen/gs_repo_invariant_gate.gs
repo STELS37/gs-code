@@ -1,4 +1,5 @@
 import "std/arena"
+import "gs_spec_common.gs"
 // Pure-GS zero-libc unified repo-invariant acceptance gate.
 // Reads newline-delimited tracked file list from argv[1].
 // Enforces:
@@ -9,22 +10,9 @@ import "std/arena"
 //   5. ZERO duplicate tracked path entries (open-addressing hash table)
 // Usage: gs_repo_invariant_gate.elf <tracked_paths_file>
 
-fn is_ext2(buf:int, s:int, e:int, a:int, b:int) -> int =
-  (e - s >= 2 && buf_byte(buf, e - 2) == a && buf_byte(buf, e - 1) == b) ? 1 : 0;
 
-fn is_ext3(buf:int, s:int, e:int, a:int, b:int, c:int) -> int =
-  (e - s >= 3 && buf_byte(buf, e - 3) == a && buf_byte(buf, e - 2) == b && buf_byte(buf, e - 1) == c) ? 1 : 0;
 
-fn is_ext4(buf:int, s:int, e:int, a:int, b:int, c:int, d:int) -> int =
-  (e - s >= 4 && buf_byte(buf, e - 4) == a && buf_byte(buf, e - 3) == b && buf_byte(buf, e - 2) == c && buf_byte(buf, e - 1) == d) ? 1 : 0;
 
-fn is_foreign_ext(buf:int, s:int, e:int) -> int =
-  (is_ext2(buf, s, e, 46, 99) == 1 ||
-   is_ext2(buf, s, e, 46, 104) == 1 ||
-   is_ext3(buf, s, e, 46, 112, 121) == 1 ||
-   is_ext3(buf, s, e, 46, 115, 104) == 1 ||
-   is_ext3(buf, s, e, 46, 106, 115) == 1 ||
-   is_ext4(buf, s, e, 46, 109, 106, 115) == 1) ? 1 : 0;
 
 // .elf = 46,101,108,102
 fn is_elf_ext(buf:int, s:int, e:int) -> int =
@@ -52,20 +40,7 @@ effect(mmap) fn has_bak(st:int, buf:int, s:int, e:int) -> int =
   let sr = iterate(bak_step, (e - s - 3) + (u0 + u1) * 0, st, buf) in
   k_get_u64_le(sr, 64);
 
-effect(mmap) fn eq_lit_step(st:int, k:int, buf:int) -> int =
-  let lit_off = k_get_u64_le(st, 48) in
-  let s = k_get_u64_le(st, 56) in
-  let ok = k_get_u64_le(st, 64) in
-  (ok == 1 && buf_byte(buf, s + k) == buf_byte(st, lit_off + k)) ? st :
-  let u = k_put_u64_le(st, 64, 0) in st + u * 0;
 
-effect(mmap) fn is_eq_off(st:int, buf:int, s:int, len:int, lit_off:int, llen:int) -> int =
-  len != llen ? 0 :
-  let u0 = k_put_u64_le(st, 48, lit_off) in
-  let u1 = k_put_u64_le(st, 56, s) in
-  let u2 = k_put_u64_le(st, 64, 1) in
-  let sr = iterate(eq_lit_step, llen + (u0 + u1 + u2) * 0, st, buf) in
-  k_get_u64_le(sr, 64);
 
 effect(mmap) fn is_fenced(st:int, buf:int, s:int, e:int) -> int =
   let len = e - s in
@@ -133,36 +108,9 @@ effect(write, mmap) fn check_line(st:int, buf:int, s:int, e:int) -> int =
     sp + (ud + ub + ue + us + uv + w0) * 0
   );
 
-effect(write, mmap) fn scan_step(st:int, i:int, buf:int) -> int =
-  let c = buf_byte(buf, i) in
-  c == 10 ? (
-    let s = k_get_u64_le(st, 24) in
-    let e = (i > s && buf_byte(buf, i - 1) == 13) ? i - 1 : i in
-    let s1 = check_line(st, buf, s, e) in
-    let u = k_put_u64_le(s1, 24, i + 1) in
-    s1 + u * 0
-  ) : st;
 
-effect(read, mmap) fn read_all_step(st:int, k:int, buf:int) -> int =
-  k_get_u64_le(st, 40) == 1 ? st :
-  let fd = k_get_u64_le(st, 32) in
-  let pos = k_get_u64_le(st, 72) in
-  let rem = 1048560 - pos in
-  rem <= 0 ? (let u = k_put_u64_le(st, 40, 1) in st + u * 0) :
-  let n = sys_read(fd, buf + pos, rem > 65535 ? 65535 : rem) in
-  n <= 0 ? (let u = k_put_u64_le(st, 40, 1) in st + u * 0) :
-  let u = k_put_u64_le(st, 72, pos + n) in
-  st + u * 0;
 
-effect(mmap) fn emit_b(out:int, pos:int, c:int) -> int =
-  let w = buf_set_byte(out, pos, c) in pos + 1 + w * 0;
 
-effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
-  n >= 10000 ? emit_b(out, emit_b(out, emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 10000) % 10)), 48 + ((n / 1000) % 10)), 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
-  n >= 1000 ? emit_b(out, emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 1000) % 10)), 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
-  n >= 100 ? emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
-  n >= 10 ? emit_b(out, emit_b(out, pos, 48 + ((n / 10) % 10)), 48 + (n % 10)) :
-  emit_b(out, pos, 48 + (n <= 0 ? 0 : n));
 
 effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
