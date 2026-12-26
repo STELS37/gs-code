@@ -203,116 +203,74 @@ fn init_S_USAGE(m:int) -> int =
   let _w14 = wr32(m, 8248, 6124398) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13+_w14) & 0);
 effect(mmap)
 fn init_S_OPT_ORD(m:int) -> int =
-  let _w0 = wr32(m, 8256, 1919888685) in
-  let _w1 = wr32(m, 8260, 1634625892) in
-  let _w2 = wr_b(m, 8264, 108) in
-  let _w3 = wr_b(m, 8265, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8256, 7020664749254716717) in
+  let _w1 = buf_set_u64(m, 8264, 108) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_REG(m:int) -> int =
-  let _w0 = wr32(m, 8272, 1701981485) in
-  let _w1 = wr32(m, 8276, 1852795239) in
-  let _w2 = wr_b(m, 8280, 115) in
-  let _w3 = wr_b(m, 8281, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8272, 7957694959391485229) in
+  let _w1 = buf_set_u64(m, 8280, 115) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_SCA(m:int) -> int =
-  let _w0 = wr32(m, 8288, 1668492589) in
-  let _w1 = wr32(m, 8292, 1918987361) in
-  let _w2 = wr_b(m, 8296, 115) in
-  let _w3 = wr_b(m, 8297, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8288, 8241987958600838445) in
+  let _w1 = buf_set_u64(m, 8296, 115) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_BM(m:int) -> int =
-  let _w0 = wr32(m, 8304, 1868705069) in
-  let _w1 = wr32(m, 8308, 1831693423) in
-  let _w2 = wr32(m, 8312, 7041889) in m + ((_w0+_w1+_w2) & 0);
+  let _w0 = buf_set_u64(m, 8304, 7867063349951999277) in
+  let _w1 = buf_set_u64(m, 8312, 7041889) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_GEO(m:int) -> int =
-  let _w0 = wr32(m, 8320, 1701260589) in
-  let _w1 = wr_b(m, 8324, 111) in
-  let _w2 = wr_b(m, 8325, 0) in m + ((_w0+_w1+_w2) & 0);
+  let _w0 = buf_set_u64(m, 8320, 478442630445) in m + ((_w0) & 0);
 effect(mmap)
 fn init_S_OPT_SR(m:int) -> int =
-  let _w0 = wr32(m, 8328, 1668492589) in
-  let _w1 = wr32(m, 8332, 1918987361) in
-  let _w2 = wr32(m, 8336, 1936028205) in
-  let _w3 = wr32(m, 8340, 7629941) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8328, 8241987958600838445) in
+  let _w1 = buf_set_u64(m, 8336, 32770349001437741) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_RR(m:int) -> int =
-  let _w0 = wr32(m, 8344, 1701981485) in
-  let _w1 = wr32(m, 8348, 1852795239) in
-  let _w2 = wr32(m, 8352, 1936028205) in
-  let _w3 = wr32(m, 8356, 7629941) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8344, 7957694959391485229) in
+  let _w1 = buf_set_u64(m, 8352, 32770349001437741) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_ZO(m:int) -> int =
-  let _w0 = wr32(m, 8360, 1702505773) in
-  let _w1 = wr32(m, 8364, 1865248626) in
-  let _w2 = wr32(m, 8368, 1684369015) in
-  let _w3 = wr_b(m, 8372, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8360, 8011181849281441069) in
+  let _w1 = buf_set_u64(m, 8368, 1684369015) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_NI(m:int) -> int =
-  let _w0 = wr32(m, 8376, 1869491501) in
-  let _w1 = wr32(m, 8380, 1869834541) in
-  let _w2 = wr32(m, 8384, 1702125932) in
-  let _w3 = wr_b(m, 8388, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8376, 8030878204395662637) in
+  let _w1 = buf_set_u64(m, 8384, 1702125932) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_ISO(m:int) -> int =
-  let _w0 = wr32(m, 9312, 1936272685) in
-  let _w1 = wr32(m, 9316, 1952541807) in
-  let _w2 = wr_b(m, 9320, 101) in
-  let _w3 = wr_b(m, 9321, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-effect(mmap)
+  let _w0 = buf_set_u64(m, 9312, 8386103207074016557) in
+  let _w1 = buf_set_u64(m, 9320, 101) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_ENV_NOC(m:int) -> int =
-  let _w0 = wr32(m, 9440, 1314870087) in
-  let _w1 = wr32(m, 9444, 1094934351) in
-  let _w2 = wr32(m, 9448, 1027950659) in
-  let _w3 = wr_b(m, 9452, 49) in
-  let _w4 = wr_b(m, 9453, 0) in
-  m + ((_w0+_w1+_w2+_w3+_w4) & 0);
+  let _w0 = buf_set_u64(m, 9440, 4702707230126854983) in
+  let _w1 = buf_set_u64(m, 9448, 211481348163) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_PROC_EXE(m:int) -> int =
-  let _w0 = wr32(m, 9456, 1869770799) in
-  let _w1 = wr32(m, 9460, 1702047587) in
-  let _w2 = wr32(m, 9464, 1697605228) in
-  let _w3 = wr_b(m, 9468, 120) in
-  let _w4 = wr_b(m, 9469, 101) in
-  let _w5 = wr_b(m, 9470, 0) in
-  m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
+  let _w0 = buf_set_u64(m, 9456, 7310238724270485551) in
+  let _w1 = buf_set_u64(m, 9464, 111567768086124) in m + ((_w0+_w1) & 0);
+effect(mmap)
 fn init_S_OPT_GD(m:int) -> int =
-  let _w0 = wr32(m, 9328, 1701260589) in
-  let _w1 = wr32(m, 9332, 1768172910) in
-  let _w2 = wr_b(m, 9336, 114) in
-  let _w3 = wr_b(m, 9337, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 9328, 7594244823824411949) in
+  let _w1 = buf_set_u64(m, 9336, 114) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_CLI(m:int) -> int =
-  let _w0 = wr32(m, 8392, 1818438957) in
-  let _w1 = wr_b(m, 8396, 105) in
-  let _w2 = wr_b(m, 8397, 0) in m + ((_w0+_w1+_w2) & 0);
+  let _w0 = buf_set_u64(m, 8392, 452790005037) in m + ((_w0) & 0);
 effect(mmap)
 fn init_S_OPT_WR(m:int) -> int =
-  let _w0 = wr32(m, 8400, 1769418029) in
-  let _w1 = wr32(m, 8404, 1915577700) in
-  let _w2 = wr_b(m, 8408, 112) in
-  let _w3 = wr_b(m, 8409, 99) in
-  let _w4 = wr_b(m, 8410, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
+  let _w0 = buf_set_u64(m, 8400, 8227343576216317229) in
+  let _w1 = buf_set_u64(m, 8408, 25456) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_FD(m:int) -> int =
-  let _w0 = wr32(m, 8416, 2037591341) in
-  let _w1 = wr32(m, 8420, 1936076147) in
-  let _w2 = wr32(m, 8424, 1919509549) in
-  let _w3 = wr_b(m, 8428, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8416, 8315383735968279853) in
+  let _w1 = buf_set_u64(m, 8424, 1919509549) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_CR(m:int) -> int =
-  let _w0 = wr32(m, 8432, 2037591341) in
-  let _w1 = wr32(m, 8436, 1919102323) in
-  let _w2 = wr32(m, 8440, 1869901945) in
-  let _w3 = wr_b(m, 8444, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = buf_set_u64(m, 8432, 8242481717000219949) in
+  let _w1 = buf_set_u64(m, 8440, 1869901945) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_OPT_EM(m:int) -> int =
-  let _w0 = wr32(m, 8448, 1717906733) in
-  let _w1 = wr32(m, 8452, 1952671078) in
-  let _w2 = wr32(m, 8456, 1935764781) in
-  let _w3 = wr_b(m, 8460, 107) in
-  let _w4 = wr_b(m, 8461, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
+  let _w0 = buf_set_u64(m, 8448, 8386658421572971821) in
+  let _w1 = buf_set_u64(m, 8456, 461497265453) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_MISS_ORD(m:int) -> int =
   let _w0 = wr32(m, 8464, 1936943437) in
@@ -379,98 +337,59 @@ fn init_S_UNK(m:int) -> int =
   let _w5 = wr_b(m, 8662, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_ENV_PFX(m:int) -> int =
-  let _w0 = wr32(m, 8664, 1398756167) in
-  let _w1 = wr32(m, 8668, 1212566597) in
-  let _w2 = wr32(m, 8672, 1599361871) in
-  let _w3 = wr32(m, 8676, 1598965063) in
-  let _w4 = wr32(m, 8680, 1028802884) in
-  let _w5 = wr_b(m, 8684, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
+  let _w0 = buf_set_u64(m, 8664, 5207933879735767879) in
+  let _w1 = buf_set_u64(m, 8672, 6867502654630941519) in
+  let _w2 = buf_set_u64(m, 8680, 1028802884) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_DEF_GEN(m:int) -> int =
-  let _w0 = wr32(m, 8688, 1987212079) in
-  let _w1 = wr32(m, 8692, 1869770799) in
-  let _w2 = wr32(m, 8696, 1952671082) in
-  let _w3 = wr32(m, 8700, 1936142195) in
-  let _w4 = wr32(m, 8704, 1685021485) in
-  let _w5 = wr32(m, 8708, 1920151397) in
-  let _w6 = wr32(m, 8712, 1701261155) in
-  let _w7 = wr32(m, 8716, 1634887022) in
-  let _w8 = wr32(m, 8720, 6579572) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
+  let _w0 = buf_set_u64(m, 8688, 8030604434708001583) in
+  let _w1 = buf_set_u64(m, 8696, 8315667409883325802) in
+  let _w2 = buf_set_u64(m, 8704, 8246987455168733997) in
+  let _w3 = buf_set_u64(m, 8712, 7021786293846093667) in
+  let _w4 = buf_set_u64(m, 8720, 6579572) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_B_S1(m:int) -> int =
-  let _w0 = wr32(m, 8728, 1769234798) in
-  let _w1 = wr32(m, 8732, 1932354934) in
-  let _w2 = wr32(m, 8736, 1668445551) in
-  let _w3 = wr32(m, 8740, 1852386661) in
-  let _w4 = wr32(m, 8744, 1953391990) in
-  let _w5 = wr32(m, 8748, 762933871) in
-  let _w6 = wr32(m, 8752, 1818850658) in
-  let _w7 = wr32(m, 8756, 762471780) in
-  let _w8 = wr32(m, 8760, 1970170220) in
-  let _w9 = wr32(m, 8764, 1818570360) in
-  let _w10 = wr_b(m, 8768, 102) in
-  let _w11 = wr_b(m, 8769, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11) & 0);
+  let _w0 = buf_set_u64(m, 8728, 8299401247563473262) in
+  let _w1 = buf_set_u64(m, 8736, 7955940130210084207) in
+  let _w2 = buf_set_u64(m, 8744, 3276776026909074806) in
+  let _w3 = buf_set_u64(m, 8752, 3274791361041757538) in
+  let _w4 = buf_set_u64(m, 8760, 7810700223645116780) in
+  let _w5 = buf_set_u64(m, 8768, 102) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_B_S2(m:int) -> int =
-  let _w0 = wr32(m, 8776, 1769234798) in
-  let _w1 = wr32(m, 8780, 1932354934) in
-  let _w2 = wr32(m, 8784, 1668445551) in
-  let _w3 = wr32(m, 8788, 1852386661) in
-  let _w4 = wr32(m, 8792, 1953391990) in
-  let _w5 = wr32(m, 8796, 762933871) in
-  let _w6 = wr32(m, 8800, 1869833586) in
-  let _w7 = wr32(m, 8804, 1919252076) in
-  let _w8 = wr32(m, 8808, 1852402733) in
-  let _w9 = wr32(m, 8812, 1697544309) in
-  let _w10 = wr_b(m, 8816, 108) in
-  let _w11 = wr_b(m, 8817, 102) in
-  let _w12 = wr_b(m, 8818, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12) & 0);
+  let _w0 = buf_set_u64(m, 8776, 8299401247563473262) in
+  let _w1 = buf_set_u64(m, 8784, 7955940130210084207) in
+  let _w2 = buf_set_u64(m, 8792, 3276776026909074806) in
+  let _w3 = buf_set_u64(m, 8800, 8243124901069940082) in
+  let _w4 = buf_set_u64(m, 8808, 7290897292518321197) in
+  let _w5 = buf_set_u64(m, 8816, 26220) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_B_S3(m:int) -> int =
-  let _w0 = wr32(m, 8824, 1769234798) in
-  let _w1 = wr32(m, 8828, 1915577718) in
-  let _w2 = wr32(m, 8832, 1919902565) in
-  let _w3 = wr32(m, 8836, 1919954276) in
-  let _w4 = wr32(m, 8840, 1667590767) in
-  let _w5 = wr32(m, 8844, 762474356) in
-  let _w6 = wr32(m, 8848, 1970170220) in
-  let _w7 = wr32(m, 8852, 1818570360) in
-  let _w8 = wr_b(m, 8856, 102) in
-  let _w9 = wr_b(m, 8857, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9) & 0);
+  let _w0 = buf_set_u64(m, 8824, 8227343653525545326) in
+  let _w1 = buf_set_u64(m, 8832, 8246140827155260261) in
+  let _w2 = buf_set_u64(m, 8840, 3274802424726252143) in
+  let _w3 = buf_set_u64(m, 8848, 7810700223645116780) in
+  let _w4 = buf_set_u64(m, 8856, 102) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_B_S4(m:int) -> int =
-  let _w0 = wr32(m, 8864, 1769234798) in
-  let _w1 = wr32(m, 8868, 1915577718) in
-  let _w2 = wr32(m, 8872, 1919902565) in
-  let _w3 = wr32(m, 8876, 1835347300) in
-  let _w4 = wr32(m, 8880, 1702130793) in
-  let _w5 = wr32(m, 8884, 1768697202) in
-  let _w6 = wr32(m, 8888, 779646318) in
-  let _w7 = wr32(m, 8892, 6712421) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7) & 0);
+  let _w0 = buf_set_u64(m, 8864, 8227343653525545326) in
+  let _w1 = buf_set_u64(m, 8872, 7882756632221803365) in
+  let _w2 = buf_set_u64(m, 8880, 7596496640818836585) in
+  let _w3 = buf_set_u64(m, 8888, 28829629451629934) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_B_S5(m:int) -> int =
-  let _w0 = wr32(m, 8896, 1769234798) in
-  let _w1 = wr32(m, 8900, 1915577718) in
-  let _w2 = wr32(m, 8904, 1919902565) in
-  let _w3 = wr32(m, 8908, 1818570084) in
-  let _w4 = wr32(m, 8912, 1768697190) in
-  let _w5 = wr32(m, 8916, 1919249262) in
-  let _w6 = wr32(m, 8920, 1852402733) in
-  let _w7 = wr32(m, 8924, 1697544309) in
-  let _w8 = wr_b(m, 8928, 108) in
-  let _w9 = wr_b(m, 8929, 102) in
-  let _w10 = wr_b(m, 8930, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10) & 0);
+  let _w0 = buf_set_u64(m, 8896, 8227343653525545326) in
+  let _w1 = buf_set_u64(m, 8904, 7810699038183875429) in
+  let _w2 = buf_set_u64(m, 8912, 8243112814930832742) in
+  let _w3 = buf_set_u64(m, 8920, 7290897292518321197) in
+  let _w4 = buf_set_u64(m, 8928, 26220) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_ATLAS(m:int) -> int =
-  let _w0 = wr32(m, 8936, 1769234798) in
-  let _w1 = wr32(m, 8940, 1915577718) in
-  let _w2 = wr32(m, 8944, 1919902565) in
-  let _w3 = wr32(m, 8948, 1852386660) in
-  let _w4 = wr32(m, 8952, 1970435187) in
-  let _w5 = wr32(m, 8956, 1869182051) in
-  let _w6 = wr32(m, 8960, 1952525678) in
-  let _w7 = wr32(m, 8964, 779313516) in
-  let _w8 = wr32(m, 8968, 3289971) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
+  let _w0 = buf_set_u64(m, 8936, 8227343653525545326) in
+  let _w1 = buf_set_u64(m, 8944, 7955940126166573925) in
+  let _w2 = buf_set_u64(m, 8952, 8028075781285639283) in
+  let _w3 = buf_set_u64(m, 8960, 3347126066503298414) in
+  let _w4 = buf_set_u64(m, 8968, 3289971) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_GS_IO(m:int) -> int =
   let _w0 = wr32(m, 8976, 1767863143) in
@@ -654,7 +573,6 @@ fn init_strings(m:int) -> int =
   let _s = init_S_OPT_ISO(_s) in
   let _s = init_S_OPT_GD(_s) in
   let _s = init_S_ENV_NOC(_s) in
-  let _s = init_S_PROC_EXE(_s) in
   let _s = init_S_OPT_CLI(_s) in
   let _s = init_S_OPT_WR(_s) in
   let _s = init_S_OPT_FD(_s) in
@@ -1393,10 +1311,11 @@ fn fstat_entry(path:int, st:int, dst:int) -> int =
 
 effect(mmap)
 fn fp_init_path(d:int) -> int =
-  // "/var/tmp/.gs_lp2_fp.bin\0" (24 bytes)
-  let _w0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 118), 2, 97), 3, 114), 4, 47), 5, 116), 6, 109), 7, 112), 8, 47) in
-  let _w1 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d + (_w0 & 0), 9, 46), 10, 103), 11, 115), 12, 95), 13, 108), 14, 112), 15, 50), 16, 95), 17, 102) in
-  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d + (_w1 & 0), 18, 112), 19, 46), 20, 98), 21, 105), 22, 110), 23, 0);
+  // "/var/tmp/.gs_lp2_fp.bin " (24 bytes)
+  let _w0 = buf_set_u64(d, 0, 8101259051840665135) in
+  let _w1 = buf_set_u64(d, 8, 3634524056501825071) in
+  let _w2 = buf_set_u64(d, 16, 31078117845001823) in
+  d + ((_w0 + _w1 + _w2) & 0);
 
 effect(mmap)
 fn fp_eq_step(ok:int, i:int, cur:int, old:int) -> int =
@@ -1427,7 +1346,7 @@ fn toolchain_hash_pair(m:int) -> int =
   let _e3 = fstat_entry(o_ps3(m), st, cur + 168 + (_e2 & 0)) in
   let _e4 = fstat_entry(o_ps4(m), st, cur + 216 + (_e3 & 0)) in
   let _e5 = fstat_entry(o_ps5(m), st, cur + 264 + (_e4 & 0)) in
-  let _e6 = fstat_entry(S_PROC_EXE(m), st, cur + 312 + (_e5 & 0)) in
+  let _e6 = fstat_entry(cli_argv_ptr(0), st, cur + 312 + (_e5 & 0)) in
   let magic = 4059768509080225606 in
   let _cm = wr64(cur + (_e6 & 0), 0, magic) in
   let rfd = sys_openat(-100, fp + ((_ip + _cm) & 0), 131072, 0) in
@@ -1446,7 +1365,7 @@ fn toolchain_hash_pair(m:int) -> int =
   let _f3 = hash_file_pair(m + (_f2 & 0), o_ps3(m), tc) in
   let _f4 = hash_file_pair(m + (_f3 & 0), o_ps4(m), tc) in
   let _f5 = hash_file_pair(m + (_f4 & 0), o_ps5(m), tc) in
-  let _f6 = hash_file_pair(m + (_f5 & 0), S_PROC_EXE(m), tc) in
+  let _f6 = hash_file_pair(m + (_f5 & 0), cli_argv_ptr(0), tc) in
   let _sf = wr64(wr64(cur + (_f6 & 0), 8, rd64(tc, 0)), 16, rd64(tc, 8)) in
   let wfd = sys_openat(-100, fp + (_sf & 0), 131649, 448) in
   let _ww = (wfd >= 0) ? (let w = sys_write(wfd, cur, 360) in let _wc = sys_close(wfd) in w + (_wc & 0)) : 0 in
