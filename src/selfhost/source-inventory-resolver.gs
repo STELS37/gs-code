@@ -20,7 +20,7 @@ fn dc_index(s:ints,q:int,g:ints) -> ints =
  ints_get(s, 5, -1)!=1 ? s : let p=ints_get(s, 2, -1),n=ints_get(g, p+5, -1),root=ints_get(g, p+6, -1),
  id=ints_get(g, p, -1),f=ints_get(g, p+7, -1),end=p+15+11*n,
  dup=(id>=0&&id<65536 ? ints_get(s, 973072+id, -1) : iterate(dc_find_step,q,0,s,g,id)) in
- n<1||n>4096||root<1||root>n||end>ints_len(g)||id<2||id>ints_get(g, 6, -1)+1||
+ n<1||n>8192||root<1||root>n||end>ints_len(g)||id<2||id>ints_get(g, 6, -1)+1||
  dup!=0||ints_get(g, p+3, -1)!=2||ints_get(g, p+4, -1)!=p+15||
  f<0||f>20||dc_type(ints_get(g, p+8, -1))==0 ? dc_bad(s) :
  let s1=ints_set(ints_set(ints_set(s, 970000+q, p), 2, end),6,ints_get(s, 6, -1)+n) in
@@ -91,8 +91,8 @@ fn dc_row_mid(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slo
  t==2 ? (!dc_bytes(g,row+3)||!dc_bytes(g,row+7) ? dc_bad(s):(ints_set(ints_set(dc_base(s,loc,n,out,op,1), out+3, (dc_i32(g,row+3))), out+6, (dc_i32(g,row+7))))) :
  (t==40 ? (let r1=ints_get(g, row+1, -1),r2=ints_get(g, row+2, -1) in r1<0||r2<0||r1+r2>ints_get(g, 7, -1) ? dc_bad(s):(ints_set(ints_set(dc_base(s,loc,n,out,op,5), out+3, r1), out+6, r2))) :
  t==41 ? (let r1=ints_get(g, row+1, -1),t4=dc_type(ints_get(g, row+4, -1)),ty=t4!=0?t4:dc_type(r1) in ty==0 ? dc_bad(s):ints_set(dc_base(s,loc,n,out,op,ty),out+3,r1)) :
- (t==30 ? (let r1=ints_get(g, row+1, -1) in r1<0||r1>4096 ? dc_bad(s):dc_s2(dc_base(s,loc,n,out,30,6),out+3,r1,loc)) :
- t==42 ? (let ec=ints_get(g, row+1, -1) in ec<0||ec>4096 ? dc_bad(s) :
+ (t==30 ? (let r1=ints_get(g, row+1, -1) in r1<0||r1>8192 ? dc_bad(s):dc_s2(dc_base(s,loc,n,out,30,6),out+3,r1,loc)) :
+ t==42 ? (let ec=ints_get(g, row+1, -1) in ec<0||ec>8192 ? dc_bad(s) :
  (let __i8_0=dc_b42(s,loc,n,out,ec) in ec<=4 ? iterate(dc_r42_s,ec,__i8_0,g,row,out) : __i8_0)) :
  t==43 ? (let r1=ints_get(g, row+1, -1),r2=ints_get(g, row+2, -1),na=ints_get(s, 880000+r1, -1),nb=ints_get(s, 880000+r2, -1),ha=na>0?(2057+26*(na-1)):0,hb=nb>0?(2057+26*(nb-1)):0,la=dc_ints_len(s,r1),lb=dc_ints_len(s,r2) in
  dc_row_43_go(s,loc,n,out,na,nb,ha,hb,la,lb)) :

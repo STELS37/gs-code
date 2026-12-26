@@ -29,12 +29,12 @@ fn cap_pure_syscall(nr:int, arg_flags:int) -> int =
   nr == 231 ? 1 : 0;
 
 fn cap_event_loop_syscall(nr:int) -> int =
-  (nr == 291 || nr == 233 || nr == 232 || nr == 281 || nr == 228 || nr == 3) ? 1 : 0;
+  (nr == 291 || nr == 233 || nr == 232 || nr == 281 || nr == 228 || nr == 13 || nr == 3) ? 1 : 0;
 
 // arg_flags encodes socket domain when nr == 41 (AF_UNIX=1, AF_INET=2, AF_INET6=10).
 fn cap_net_tcp_syscall(nr:int, arg_flags:int) -> int =
   nr == 41 ? ((arg_flags == 2 || arg_flags == 10) ? 1 : 0) :
-  (nr == 49 || nr == 50 || nr == 288 || nr == 42 || nr == 54 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 48 || nr == 3) ? 1 : 0;
+  (nr == 49 || nr == 50 || nr == 288 || nr == 42 || nr == 54 || nr == 55 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 48 || nr == 13 || nr == 3) ? 1 : 0;
 
 fn cap_net_unix_syscall(nr:int, arg_flags:int) -> int =
   nr == 41 ? (arg_flags == 1 ? 1 : 0) :

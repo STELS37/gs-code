@@ -16,6 +16,7 @@
 .global gs_sys_getppid
 .global gs_sys_kill
 .global gs_sys_dup2
+.global gs_sys_rt_sigaction
 
 # int64_t gs_sys_fork(void)
 gs_sys_fork:
@@ -90,5 +91,12 @@ gs_sys_kill:
 # int64_t gs_sys_dup2(int64_t oldfd, int64_t newfd)
 gs_sys_dup2:
     mov eax, 33             # SYS_dup2
+    syscall
+    ret
+
+# int64_t gs_sys_rt_sigaction(int64_t signum, const void *act, void *oldact, uint64_t sigsetsize)
+gs_sys_rt_sigaction:
+    mov r10, rcx            # sigsetsize -> r10
+    mov eax, 13             # SYS_rt_sigaction
     syscall
     ret

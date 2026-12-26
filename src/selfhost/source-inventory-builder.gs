@@ -386,11 +386,11 @@ fn ib_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints = ints_set(ib_s4(s,
 
 fn ib_row_alloc(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints =
   let nr=ib_g(s,17),oc=ib_g(s,8),
-      ef=(t>=62&&t<=151)||t==160||(t==16&&w2>0&&w2<4096&&w3>0&&w3<4096&&(ib_g(s,348160+w2)!=0||ib_g(s,348160+w3)!=0)) ? 1 : 0 in
-  ib_g(s,0)!=1||nr>=4096||oc+11>315000 ? ib_fail(s) :
+      ef=(t>=62&&t<=151)||t==160||(t==16&&w2>0&&w2<8192&&w3>0&&w3<8192&&(ib_g(s,353300+w2)!=0||ib_g(s,353300+w3)!=0)) ? 1 : 0 in
+  ib_g(s,0)!=1||nr>=8192||oc+11>315000 ? ib_fail(s) :
   ib_vpush(ints_set(ints_set(ib_set2(
     ib_s4(ib_s2(ib_s5(s,oc,t,w1,w2,w3,w4),oc+5,0,0),oc+7,0,0,0,0),
-    17,nr+1,9,ib_g(s,9)+1),8,oc+11),348160+nr+1,ef),nr+1);
+    17,nr+1,9,ib_g(s,9)+1),8,oc+11),353300+nr+1,ef),nr+1);
 fn ib_rap(s:ints,v:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,2)),t,w1,w2,0,0));
 fn ib_rapk(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,k)),t,w1,w2,0,0));
 fn ib_rap3w(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints = ib_row_alloc(ib_vp(s,v,3),t,w1,w2,w3,0);
@@ -412,7 +412,7 @@ fn ib_emit_int_go(s:ints,src:ints,p:int,l:int,oc:int) -> ints =
 
 fn ib_let_seq_step(s:ints,k:int,esp:int) -> ints =
   let r=ib_g(s,340000+3*(esp-1-k)+2),vsp=ib_g(s,14) in
-  ib_g(s,0)!=1||r<1||r>=4096||ib_g(s,348160+r)==0||vsp<1 ? s :
+  ib_g(s,0)!=1||r<1||r>=8192||ib_g(s,353300+r)==0||vsp<1 ? s :
   ib_row_alloc(ib_vpop(s,vsp),160,r,ib_vt(s,vsp),0,0);
 fn ib_reduce_go(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> ints =
   let b1=tag==1&&a2>=min_prec,b6=tag==6&&min_prec==0,bf=(tag==12||tag==13)&&min_prec==0,want=b1 ? 2 : tag==2||b6||bf ? 1 : 0 in
@@ -446,7 +446,7 @@ fn ib_copy_arg(s:ints,k:int,base:int,vbase:int) -> ints =
 fn ib_emit_call_ext(s:ints,argc:int,oc:int,vb:int) -> ints =
   let nr=ib_g(s,17),oc2=oc+11 in
   ib_g(s,0)!=1||argc<=8 ? s :
-  nr>=4096||oc2+11>315000 ? ib_fail(s) :
+  nr>=8192||oc2+11>315000 ? ib_fail(s) :
   iterate(ib_copy_arg,argc-8,
     ints_set(ib_set2(iterate(ib_zero_at,11,s,oc2),17,nr+1,9,ib_g(s,9)+1),8,oc2+11),
     oc2+1,vb+8);
@@ -524,7 +524,7 @@ fn ib_eff_prop_pass(s:ints,k:int,src:ints) -> ints =
 fn ib_eff_prop_all(s:ints,src:ints) -> ints =
   iterate(ib_eff_prop_pass,16,ints_set(iterate(ib_eff_init_fn,ib_g(s,5),s,src),353280,1),src);
 fn ib_emit_call_mark_eff(s:ints,callee:int) -> ints =
-  callee>=0&&callee<1024&&ib_g(s,352256+callee)!=0 ? ints_set(s,348160+ib_g(s,17),1) : s;
+  callee>=0&&callee<1024&&ib_g(s,352256+callee)!=0 ? ints_set(s,353300+ib_g(s,17),1) : s;
 fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,need:int) -> ints =
   need>0 ? (argc!=need ? ib_fail(s) : (ck==2&&ib_g(s,0)!=1 ? s :
   let a0=ib_g(s,vb) in
