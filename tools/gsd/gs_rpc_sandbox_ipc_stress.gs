@@ -292,7 +292,28 @@ effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
   let st = ub(wstat, 1) & 255 in
   acc + (ws == pid && st == 0 ? 1 : 0);
 
-effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_ipc_stress(mem:int) -> int =
+fn verify_descriptor_uniqueness() -> int =
+  let d1 = desc_digest(1, class_min_mask(1), class_bpf_len(1)) in
+  let d2 = desc_digest(2, class_min_mask(2), class_bpf_len(2)) in
+  let d3 = desc_digest(3, class_min_mask(3), class_bpf_len(3)) in
+  let d4 = desc_digest(4, class_min_mask(4), class_bpf_len(4)) in
+  let d5 = desc_digest(5, class_min_mask(5), class_bpf_len(5)) in
+  let pairs_ok = (
+    (d1 != d2 ? 1 : 0) + (d1 != d3 ? 1 : 0) + (d1 != d4 ? 1 : 0) + (d1 != d5 ? 1 : 0) +
+    (d2 != d3 ? 1 : 0) + (d2 != d4 ? 1 : 0) + (d2 != d5 ? 1 : 0) +
+    (d3 != d4 ? 1 : 0) + (d3 != d5 ? 1 : 0) +
+    (d4 != d5 ? 1 : 0)
+  ) == 10 ? 1 : 0 in
+  let masks_ok = (
+    (class_min_mask(1) > 0 && class_op_eff(1) > 0 ? 1 : 0) +
+    (class_min_mask(2) > 0 && class_op_eff(2) > 0 ? 1 : 0) +
+    (class_min_mask(3) > 0 && class_op_eff(3) > 0 ? 1 : 0) +
+    (class_min_mask(4) > 0 && class_op_eff(4) > 0 ? 1 : 0) +
+    (class_min_mask(5) > 0 && class_op_eff(5) > 0 ? 1 : 0)
+  ) == 5 ? 1 : 0 in
+  (pairs_ok == 1 && masks_ok == 1) ? 1 : 0;
+
+effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_preprod_acceptance_gate(mem:int) -> int =
   let sa = mem in
   let tx_base = mem + 64 in
   let tbuf = mem + 768 in
@@ -304,7 +325,7 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_ipc_stress(mem:int)
   let cctx = mem + 1408 in
   let rctx = mem + 1472 in
   let sctx = mem + 1536 in
-  let sa0 = init_sa(sa, 50443) in
+  let sa0 = init_sa(sa, 50445) in
   let ls = sys_socket(2, 1, 0) in
   ls < 0 ? 10 :
   let rb = sys_bind(ls, sa0, 16) in
@@ -326,20 +347,20 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_ipc_stress(mem:int)
     let tamper_ok = iterate(tamper_class_step, 5, 0, tbuf) in
     let burst_p = verify_burst_bucket(quota_base, 31) in
     let soak_ok = iterate(soak_cycle_step, 3, 0, s3) in
-    let ok_all = (
-      (spawned == 16 ? 1 : 0) +
-      (ok16 == 16 ? 1 : 0) +
-      (cl1 == 0 ? 1 : 0) +
-      (tamper_ok == 5 ? 1 : 0) +
-      burst_p +
-      (soak_ok == 3 ? 1 : 0)
-    ) == 6 ? 1 : 0 in
-    ok_all == 1 ? 0 : 1
+    let uniq_ok = verify_descriptor_uniqueness() in
+    let gate_mask =
+      ((spawned == 16 && ok16 == 16 && cl1 == 0) ? 1 : 0) +
+      ((ok16 == 16) ? 2 : 0) +
+      ((tamper_ok == 5) ? 4 : 0) +
+      (burst_p == 1 ? 8 : 0) +
+      ((soak_ok == 3) ? 16 : 0) +
+      (uniq_ok == 1 ? 32 : 0) in
+    gate_mask == 63 ? 0 : 1
   );
 
 effect(mmap, net_tcp, close, fork, wait4, exit_group) fn main(mode:int) -> int =
   let mem = sys_mmap_rw(8192) in
-  let rc = run_ipc_stress(mem + (mode & 0)) in
+  let rc = run_preprod_acceptance_gate(mem + (mode & 0)) in
   let dd1 = desc_digest(1, 39, 18) in
   let dd2 = desc_digest(2, 103, 24) in
   mode == 3 ? verify_rpc_policy(1, 39 | 16, 4, 18, dd1) :
