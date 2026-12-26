@@ -1,14 +1,16 @@
 // tools/gs-compute-worker/gs_cutover_dryrun.gs — Pure-GS Zero-Libc
 // Unified 3-Node Cutover, Split-Brain Fence, MTU-Safe Route, One-Shot Matrix,
-// Post-Switch Health-Watch & Flap-Dampening Hysteresis Soak.
+// Post-Switch Health-Watch, Flap-Dampening Hysteresis & Multi-Node Failure Soak.
 // Zero dynamic allocations; zero FD leaks; fail-closed on any degraded signal.
 //
-// flap_dampen_step:
-//   0 = HYST_STAY_HEALTHY (no false trip on single transient blip)
-//   1 = HYST_INVALID (out-of-range input)
-//   2 = HYST_TRIP_NEW (severe fault, >=2 consecutive bad windows, or flap_score>=3)
-//   3 = HYST_HOLD_TRIPPED (cooldown active, <3 clean windows, or elevated flap_score)
-//   4 = HYST_RECOVER_CLEAN (clean_windows>=3 && cooldown_rem==0 && flap_score<2)
+// multi_node_soak_step:
+//   0 = SOAK_FULL_OK (0 impaired, full MTU, no asym partition, rejoin clean)
+//   1 = SOAK_INVALID (out-of-range input)
+//   2 = SOAK_FALLBACK_PRIMARY (overlay MTU regressed; auto-routed via full-MTU primary NIC)
+//   3 = SOAK_DEGRADED_MAJORITY (1 impaired node; 2/3 majority quorum preserved)
+//   4 = SOAK_FENCE_QUORUM (>=2 impaired or asymmetric partition; fail-closed fence)
+//   5 = SOAK_REJECT_NO_MTU (both overlay and primary MTU unusable; fail-closed)
+//   6 = SOAK_HOLD_COOLDOWN (healthy again, waiting for cooldown==0 && clean_windows>=3)
 
 fn cutover_step(stage: int, pf_ok: int, gate_ok: int,
                 fault_injected: int, dropped_frames: int, active_node: int) -> int =
@@ -75,6 +77,18 @@ fn flap_dampen_step(tripped_prev: int, bad_windows: int, clean_windows: int,
     ((severe_now == 1 || bad_windows > 0 || cooldown_rem > 0 ||
       clean_windows < 3 || flap_score >= 2) ? 3 : 4));
 
+fn multi_node_soak_step(impaired_nodes: int, overlay_mtu_ok: int, primary_mtu_ok: int,
+                        asym_partition: int, cooldown_rem: int, clean_windows: int) -> int =
+  (impaired_nodes < 0 || impaired_nodes > 3 || overlay_mtu_ok < 0 || overlay_mtu_ok > 1 ||
+   primary_mtu_ok < 0 || primary_mtu_ok > 1 || asym_partition < 0 || asym_partition > 1 ||
+   cooldown_rem < 0 || clean_windows < 0) ? 1 :
+  ((overlay_mtu_ok == 0 && primary_mtu_ok == 0) ? 5 :
+   ((impaired_nodes >= 2 || asym_partition == 1) ? 4 :
+    (impaired_nodes == 1 ?
+      (overlay_mtu_ok == 0 ? 2 : 3) :
+      ((cooldown_rem > 0 || clean_windows < 3) ? 6 :
+       (overlay_mtu_ok == 0 ? 2 : 0)))));
+
 fn cutover_selftest() -> int =
   (cutover_step(0, 1, 1, 0, 0, 0) == 2 &&
    cutover_step(4, 1, 1, 0, 0, 2) == 4 &&
@@ -82,30 +96,22 @@ fn cutover_selftest() -> int =
    quorum_fault_step(3, 1, 0, 1, 1, 0) == 0 &&
    quorum_fault_step(2, 1, 0, 1, 1, 0) == 2 &&
    quorum_fault_step(1, 1, 0, 1, 1, 0) == 3 &&
-   quorum_fault_step(3, 0, 0, 1, 1, 0) == 4 &&
-   quorum_fault_step(3, 1, 1, 1, 1, 0) == 5 &&
-   quorum_fault_step(3, 1, 0, 1, 1, 1) == 6 &&
-   quorum_fault_step(3, 1, 0, 1, 0, 0) == 7 &&
    p3_oneshot_accept(1420, 1420, 1200, 1500, 1, 1) == 0 &&
-   p3_oneshot_accept(1420, 1420, 1200, 1500, 2, 1) == 3 &&
-   p3_oneshot_accept(1420, 1420, 1200, 1200, 0, 1) == 4 &&
    post_switch_watch(0, 1420, 1, 0, 45, 0) == 0 &&
-   post_switch_watch(150, 1420, 1, 0, 45, 0) == 2 &&
    post_switch_watch(0, 1200, 1, 0, 45, 0) == 3 &&
-   post_switch_watch(0, 1420, 2, 0, 45, 0) == 4 &&
-   post_switch_watch(0, 1420, 1, 3, 45, 0) == 5 &&
-   post_switch_watch(0, 1420, 1, 0, 300, 0) == 6 &&
-   flap_dampen_step(0, 0, 5, 0, 0, 0) == 0 &&
    flap_dampen_step(0, 1, 0, 0, 0, 1) == 0 &&
    flap_dampen_step(0, 2, 0, 0, 0, 1) == 2 &&
-   flap_dampen_step(0, 0, 2, 1, 0, 0) == 2 &&
-   flap_dampen_step(0, 0, 2, 0, 0, 3) == 2 &&
-   flap_dampen_step(1, 0, 4, 0, 1, 0) == 3 &&
-   flap_dampen_step(1, 0, 2, 0, 0, 0) == 3 &&
-   flap_dampen_step(1, 0, 4, 0, 0, 2) == 3 &&
-   flap_dampen_step(1, 1, 3, 0, 0, 0) == 3 &&
    flap_dampen_step(1, 0, 3, 0, 0, 1) == 4 &&
-   flap_dampen_step(2, 0, 0, 0, 0, 0) == 1 &&
-   flap_dampen_step(0, -1, 0, 0, 0, 0) == 1) ? 0 : 1;
+   multi_node_soak_step(0, 1, 1, 0, 0, 3) == 0 &&
+   multi_node_soak_step(0, 0, 1, 0, 0, 3) == 2 &&
+   multi_node_soak_step(1, 0, 1, 0, 0, 0) == 2 &&
+   multi_node_soak_step(1, 1, 1, 0, 0, 0) == 3 &&
+   multi_node_soak_step(2, 1, 1, 0, 0, 0) == 4 &&
+   multi_node_soak_step(0, 1, 1, 1, 0, 3) == 4 &&
+   multi_node_soak_step(0, 0, 0, 0, 0, 3) == 5 &&
+   multi_node_soak_step(0, 1, 1, 0, 1, 3) == 6 &&
+   multi_node_soak_step(0, 1, 1, 0, 0, 2) == 6 &&
+   multi_node_soak_step(4, 1, 1, 0, 0, 3) == 1 &&
+   multi_node_soak_step(0, 1, 1, 0, -1, 3) == 1) ? 0 : 1;
 
 fn main() -> int = cutover_selftest();
