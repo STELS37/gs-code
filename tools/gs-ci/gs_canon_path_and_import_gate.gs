@@ -1,0 +1,281 @@
+// Pure-GS zero-libc canonical repo-wide path, import & effect gate (GS-CANON-ARCH-ENFORCEMENT-FULL-SWEEP-CI, salt=49401).
+// Usage:
+//   gs_canon_path_and_import_gate.elf --selftest
+//   gs_canon_path_and_import_gate.elf <gs_paths_file>
+// Exit codes:
+//   0 = PASS (all scanned .gs files clean)
+//   2 = FAIL (stale local-activate-parts/, invalid effect(cli_args), missing import, or unreadable file)
+// Memory layout from `mem` (1 MiB):
+//   0x00000 (0)       : arg (8 KiB)
+//   0x02000 (8192)    : pbuf (8 KiB)
+//   0x04000 (16384)   : cand (8 KiB)
+//   0x06000 (24576)   : imp_buf (8 KiB)
+//   0x08000 (32768)   : st (256 B: +0 files, +8 imports, +16 issues, +24 flen, +32 file_len, +40 llen)
+//   0x08100 (33024)   : tmp (256 B)
+//   0x08200 (33280)   : out (256 B)
+//   0x08400 (33792)   : ndl_parts ("local-activate-parts/", 21 B)
+//   0x08500 (34048)   : ndl_eff ("effect(cli_args", 15 B)
+//   0x08600 (34304)   : ndl_imp ("import \"", 8 B)
+//   0x08700 (34560)   : ndl_self ("--selftest", 10 B)
+//   0x09000 (36864)   : tbuf (4 KiB selftest scratch)
+//   0x10000 (65536)   : lbuf (192 KiB)
+//   0x40000 (262144)  : fbuf (512 KiB)
+
+effect(openat) fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
+effect(read)   fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+effect(write)  fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+effect(close)  fn fx_close(fd:int) -> int = sys_close(fd);
+effect(mmap)   fn fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
+
+effect(mmap) fn cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+effect(mmap) fn wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
+
+effect(mmap)
+fn st_get(st:int, off:int) -> int =
+  cb(st, off) | (cb(st, off + 1) << 8) | (cb(st, off + 2) << 16) | (cb(st, off + 3) << 24) |
+  (cb(st, off + 4) << 32) | (cb(st, off + 5) << 40) | (cb(st, off + 6) << 48) | (cb(st, off + 7) << 56);
+
+effect(mmap)
+fn st_set(st:int, off:int, v:int) -> int =
+  let a = wb(st, off, v & 255) | wb(st, off + 1, (v >> 8) & 255) in
+  let b = wb(st, off + 2, (v >> 16) & 255) | wb(st, off + 3, (v >> 24) & 255) in
+  let c = wb(st, off + 4, (v >> 32) & 255) | wb(st, off + 5, (v >> 40) & 255) in
+  let d = wb(st, off + 6, (v >> 48) & 255) | wb(st, off + 7, (v >> 56) & 255) in
+  (a | b | c | d) & 0;
+
+effect(mmap) fn st_inc(st:int, off:int) -> int = st_set(st, off, st_get(st, off) + 1);
+
+effect(mmap)
+fn argv_copy_step(i:int, k:int, idx:int, dst:int) -> int =
+  let c = cli_argv_byte(idx, i) & 255 in
+  let u = wb(dst, i, c) in
+  c == 0 ? i : i + 1 + u;
+effect(mmap) fn argv_copy(idx:int, dst:int) -> int = iterate(argv_copy_step, 4096, 0, idx, dst);
+
+effect(mmap)
+fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int =
+  st < 0 || st >= n ? st : (cb(a, st) == cb(b, st) ? st + 1 : 0 - 1);
+effect(mmap) fn eq_mem(a:int, b:int, n:int) -> int =
+  n <= 0 ? 1 : (iterate(eq_mem_step, n + 1, 0, a, b, n) == n ? 1 : 0);
+
+effect(mmap)
+fn find_sub_step(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
+  pos < 0 ? pos :
+  pos + nlen > hlen ? 0 - 1 :
+  eq_mem(hay + pos, ndl, nlen) == 1 ? (0 - 100 - pos) : pos + 1;
+effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int) -> int =
+  nlen <= 0 || nlen > hlen ? 0 - 1 :
+  let r = iterate(find_sub_step, hlen + 1, 0, hay, hlen, ndl, nlen) in
+  r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
+
+effect(mmap)
+fn copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
+  i >= n ? i : (let u = wb(dst, i, cb(src, i)) in i + 1 + u);
+effect(mmap) fn copy_bytes(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(copy_step, n + 1, 0, dst, src, n);
+
+effect(mmap)
+fn fmt_u64_rev(acc:int, k:int, tmp:int) -> int =
+  let cur = acc >> 16 in
+  let len = acc & 65535 in
+  (cur == 0 && len > 0) ? acc :
+  let u = wb(tmp, len, 48 + (cur % 10)) in
+  (((cur / 10) << 16) | (len + 1)) + u;
+
+effect(mmap)
+fn rev_copy_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
+  i >= n ? i : (let u = wb(dst, i, cb(tmp, n - 1 - i)) in i + 1 + u);
+
+effect(write, mmap)
+fn write_u64(fd:int, v:int, tmp:int, out:int) -> int =
+  v == 0 ? (let u = wb(out, 0, 48) in fx_write(fd, out, 1) + u) :
+  let acc = iterate(fmt_u64_rev, 24, v << 16, tmp) in
+  let n = acc & 65535 in
+  let u = iterate(rev_copy_step, n + 1, 0, out, tmp, n) in
+  fx_write(fd, out, n) + (u & 0);
+
+effect(openat, close)
+fn file_exists(p:int) -> int =
+  let fd = fx_open_ro(p) in
+  fd < 0 ? 0 : (let u = fx_close(fd) in 1 + (u & 0));
+
+effect(mmap)
+fn last_slash_step(acc:int, k:int, p:int, n:int) -> int =
+  let pos = acc & 65535 in
+  let best = acc >> 16 in
+  pos >= n ? acc : (cb(p, pos) == 47 ? (((pos + 1) << 16) | (pos + 1)) : ((best << 16) | (pos + 1)));
+
+effect(openat, close, mmap)
+fn check_import_exists(mem:int, imp_len:int) -> int =
+  let pbuf = mem + 8192 in
+  let cand = mem + 16384 in
+  let imp_buf = mem + 24576 in
+  let file_len = st_get(mem + 32768, 32) in
+  let u1 = copy_bytes(cand, imp_buf, imp_len) + wb(cand, imp_len, 0) in
+  file_exists(cand) == 1 ? (1 + (u1 & 0)) :
+  let u2 = wb(cand, imp_len, 46) + wb(cand, imp_len + 1, 103) + wb(cand, imp_len + 2, 115) + wb(cand, imp_len + 3, 0) in
+  file_exists(cand) == 1 ? (1 + (u2 & 0)) :
+  let ls = iterate(last_slash_step, file_len + 1, 0, pbuf, file_len) >> 16 in
+  ls <= 0 ? 0 :
+  let u3 = copy_bytes(cand, pbuf, ls) + copy_bytes(cand + ls, imp_buf, imp_len) + wb(cand, ls + imp_len, 0) in
+  file_exists(cand) == 1 ? (1 + (u3 & 0)) : 0;
+
+effect(mmap)
+fn init_needles(mem:int) -> int =
+  // "local-activate-parts/" (21 B) at mem+33792
+  let p = mem + 33792 in
+  let u1 = wb(p,0,108)+wb(p,1,111)+wb(p,2,99)+wb(p,3,97)+wb(p,4,108)+wb(p,5,45)+wb(p,6,97)+wb(p,7,99)+wb(p,8,116)+wb(p,9,105)+wb(p,10,118)+wb(p,11,97)+wb(p,12,116)+wb(p,13,101)+wb(p,14,45)+wb(p,15,112)+wb(p,16,97)+wb(p,17,114)+wb(p,18,116)+wb(p,19,115)+wb(p,20,47) in
+  // "effect(cli_args" (15 B) at mem+34048
+  let e = mem + 34048 in
+  let u2 = wb(e,0,101)+wb(e,1,102)+wb(e,2,102)+wb(e,3,101)+wb(e,4,99)+wb(e,5,116)+wb(e,6,40)+wb(e,7,99)+wb(e,8,108)+wb(e,9,105)+wb(e,10,95)+wb(e,11,97)+wb(e,12,114)+wb(e,13,103)+wb(e,14,115) in
+  // "import \"" (8 B) at mem+34304
+  let m = mem + 34304 in
+  let u3 = wb(m,0,105)+wb(m,1,109)+wb(m,2,112)+wb(m,3,111)+wb(m,4,114)+wb(m,5,116)+wb(m,6,32)+wb(m,7,34) in
+  // "--selftest" (10 B) at mem+34560
+  let s = mem + 34560 in
+  let u4 = wb(s,0,45)+wb(s,1,45)+wb(s,2,115)+wb(s,3,101)+wb(s,4,108)+wb(s,5,102)+wb(s,6,116)+wb(s,7,101)+wb(s,8,115)+wb(s,9,116) in
+  (u1 + u2 + u3 + u4) & 0;
+
+effect(mmap)
+fn skip_ws_step(i:int, k:int, s:int, n:int) -> int =
+  i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
+effect(mmap) fn skip_ws(s:int, n:int) -> int = iterate(skip_ws_step, n + 1, 0, s, n);
+
+effect(mmap)
+fn find_q_step(i:int, k:int, s:int, n:int) -> int =
+  i < 0 ? i : (i >= n ? 0 - 1 : (cb(s, i) == 34 ? (0 - 100 - i) : i + 1));
+effect(mmap) fn find_q(s:int, n:int) -> int =
+  let r = iterate(find_q_step, n + 1, 0, s, n) in
+  r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
+
+effect(mmap)
+fn find_nl_step(i:int, k:int, buf:int, n:int) -> int =
+  i < 0 ? i : (i >= n ? n : (cb(buf, i) == 10 ? (0 - 100 - i) : i + 1));
+effect(mmap) fn find_nl(buf:int, n:int) -> int =
+  let r = iterate(find_nl_step, n + 1, 0, buf, n) in
+  r <= (0 - 100) ? (0 - 100 - r) : n;
+
+effect(openat, close, mmap)
+fn scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
+  let ws = skip_ws(ls, llen) in
+  let p = ls + ws in
+  let n = llen - ws in
+  n <= 1 ? 0 :
+  (n >= 2 && cb(p, 0) == 47 && cb(p, 1) == 47) ? 0 :
+  find_sub(p, n, mem + 33792, 21) >= 0 ? 1 :
+  find_sub(p, n, mem + 34048, 15) >= 0 ? 2 :
+  (n >= 9 && eq_mem(p, mem + 34304, 8) == 1) ? (
+    let ql = find_q(p + 8, n - 8) in
+    ql <= 0 ? 3 :
+    check_fs == 0 ? 4 :
+    let u = copy_bytes(mem + 24576, p + 8, ql) + wb(mem + 24576, ql, 0) in
+    (check_import_exists(mem, ql) == 1 ? 4 : 3) + (u & 0)
+  ) : 0;
+
+effect(write, mmap)
+fn emit_issue(mem:int, rc:int) -> int =
+  let st = mem + 32768 in
+  let pbuf = mem + 8192 in
+  let flen = st_get(st, 32) in
+  let u1 = st_inc(st, 16) in
+  let u2 = rc == 1 ? sys_write(2, "FAIL E_STALE_PARTS_PATH ", 24) :
+           (rc == 2 ? sys_write(2, "FAIL E_BAD_EFFECT_CLI_ARGS ", 27) :
+                      sys_write(2, "FAIL E_MISSING_IMPORT ", 22)) in
+  let u3 = fx_write(2, pbuf, flen) in
+  let u4 = sys_write(2, "\n", 1) in
+  (u1 + u2 + u3 + u4) & 0;
+
+effect(openat, write, close, mmap)
+fn scan_byte_step(i:int, k:int, mem:int) -> int =
+  let st = mem + 32768 in
+  let flen = st_get(st, 24) in
+  i >= flen ? i :
+  let fbuf = mem + 262144 in
+  let c = cb(fbuf, i) in
+  (c == 10 || i + 1 == flen) ? (
+    let lstart = st_get(st, 48) in
+    let llen = (c == 10) ? (i - lstart) : (i + 1 - lstart) in
+    let rc = llen > 0 ? scan_line(mem, fbuf + lstart, llen, 1) : 0 in
+    let u = (rc == 4) ? st_inc(st, 8) : ((rc == 1 || rc == 2 || rc == 3) ? emit_issue(mem, rc) : 0) in
+    let us = st_set(st, 48, i + 1) in
+    i + 1 + ((u + us) & 0)
+  ) : (i + 1);
+
+effect(openat, read, write, close, mmap)
+fn scan_one_file(mem:int, file_len:int) -> int =
+  let pbuf = mem + 8192 in
+  let st = mem + 32768 in
+  let fbuf = mem + 262144 in
+  let fd = fx_open_ro(pbuf) in
+  fd < 0 ? (let u = st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + fx_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
+  let n = fx_read(fd, fbuf, 524280) in
+  let uc = fx_close(fd) in
+  let uf = st_inc(st, 0) + st_set(st, 24, n) + st_set(st, 32, file_len) + st_set(st, 48, 0) in
+  n <= 0 ? ((uc + uf) & 0) :
+  let us = iterate(scan_byte_step, n, 0, mem) in
+  (uc + uf + us) & 0;
+
+effect(openat, read, write, close, mmap)
+fn list_byte_step(i:int, k:int, mem:int) -> int =
+  let st = mem + 32768 in
+  let llen = st_get(st, 40) in
+  i >= llen ? i :
+  let lbuf = mem + 65536 in
+  let c = cb(lbuf, i) in
+  (c == 10 || i + 1 == llen) ? (
+    let lstart = st_get(st, 56) in
+    let plen = (c == 10) ? (i - lstart) : (i + 1 - lstart) in
+    let pbuf = mem + 8192 in
+    let u1 = plen > 0 ? (copy_bytes(pbuf, lbuf + lstart, plen) + wb(pbuf, plen, 0) + scan_one_file(mem, plen)) : 0 in
+    let u2 = st_set(st, 56, i + 1) in
+    i + 1 + ((u1 + u2) & 0)
+  ) : (i + 1);
+
+effect(openat, write, close, mmap)
+fn do_selftest(mem:int) -> int =
+  let tb = mem + 36864 in
+  let u1 = st_set(mem + 32768, 32, 0) in
+  // Case A: comment line with stale path -> 0
+  let ua = wb(tb,0,47)+wb(tb,1,47)+wb(tb,2,32)+copy_bytes(tb+3,mem+33792,21) in
+  let r_a = scan_line(mem, tb, 24, 0) + (ua & 0) in
+  // Case B: code line with stale path -> 1
+  let r_b = scan_line(mem, mem + 33792, 21, 0) in
+  // Case C: code line with invalid effect(cli_args -> 2
+  let r_c = scan_line(mem, mem + 34048, 15, 0) in
+  // Case D: missing import -> 3
+  let ud = copy_bytes(tb, mem+34304, 8)+wb(tb,8,95)+wb(tb,9,95)+wb(tb,10,120)+wb(tb,11,46)+wb(tb,12,103)+wb(tb,13,115)+wb(tb,14,34) in
+  let r_d = scan_line(mem, tb, 15, 1) + (ud & 0) in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=4/4 salt=49401\n", 56) in (u1 + u2) & 0
+  ) : (
+    let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
+  );
+
+effect(openat, read, write, close, mmap, exit_group)
+fn main() -> int =
+  let mem = fx_mmap_rw(1048576) in
+  let ui = init_needles(mem) in
+  let argc = cli_argc() in
+  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | <gs_paths_file>]\n", 72) in 2 + ((u + ui) & 0)) :
+  let alen = argv_copy(1, mem) in
+  (alen == 10 && eq_mem(mem, mem + 34560, 10) == 1) ? (do_selftest(mem) + (ui & 0)) :
+  let fd = fx_open_ro(mem) in
+  fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
+  let llen = fx_read(fd, mem + 65536, 196600) in
+  let uc = fx_close(fd) in
+  llen <= 0 ? (let u = sys_write(2, "FAIL E_LIST_EMPTY\n", 18) in 2 + ((u + uc + ui) & 0)) :
+  let st = mem + 32768 in
+  let uz = st_set(st, 0, 0) + st_set(st, 8, 0) + st_set(st, 16, 0) + st_set(st, 40, llen) + st_set(st, 56, 0) in
+  let ur = iterate(list_byte_step, llen, 0, mem) in
+  let files = st_get(st, 0) in
+  let imps = st_get(st, 8) in
+  let iss = st_get(st, 16) in
+  let u1 = iss == 0 ? sys_write(1, "GS_CANON_PATH_IMPORT_SWEEP=PASS files=", 38) :
+                      sys_write(1, "GS_CANON_PATH_IMPORT_SWEEP=FAIL files=", 38) in
+  let u2 = write_u64(1, files, mem + 33024, mem + 33280) in
+  let u3 = sys_write(1, " imports=", 9) in
+  let u4 = write_u64(1, imps, mem + 33024, mem + 33280) in
+  let u5 = sys_write(1, " issues=", 8) in
+  let u6 = write_u64(1, iss, mem + 33024, mem + 33280) in
+  let u7 = sys_write(1, " salt=49401\n", 12) in
+  (iss == 0 ? 0 : 2) + ((ui + uc + uz + ur + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0);
