@@ -986,11 +986,7 @@ fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   code + (fl & 0);
 
 effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
-fn main(argc_dummy:int) -> int =
-  let argc = cli_argc() in
-  argc < 2 ? sys_exit(201) :
-  let st = sys_mmap_rw(2359296) in
-  st <= 0 ? sys_exit(202) :
+fn main_after_mmap(st:int, argc:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   argc < 3 ? sys_exit(201) :
@@ -1170,3 +1166,11 @@ fn main(argc_dummy:int) -> int =
     let fl = ob_flush(ob) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) : sys_exit(201);
+
+effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
+fn main(argc_dummy:int) -> int =
+  let argc = cli_argc() in
+  argc < 2 ? sys_exit(201) :
+  let st = sys_mmap_rw(2359296) in
+  st <= 0 ? sys_exit(202) :
+  main_after_mmap(st, argc);
