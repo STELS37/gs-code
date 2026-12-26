@@ -27,11 +27,12 @@ effect(mmap) fn gb_zero_step(p:int, i:int, n:int) -> int =
   i >= n ? p : gb_wb(p, i, 0);
 
 // 127.0.0.1:19481 (0x4c19 = 76, 25)
-effect(mmap) fn gb_init_sa(sa:int) -> int =
+effect(mmap, proc) fn gb_init_sa(sa:int) -> int =
+  let port = 19481 + (sys_getpid() & 1023) in
   let z0 = iterate(gb_zero_step, 16, sa, 16) in
   let f0 = gb_wb(z0, 0, 2) in
-  let p0 = gb_wb(f0, 2, 76) in
-  let p1 = gb_wb(p0, 3, 25) in
+  let p0 = gb_wb(f0, 2, (port >> 8) & 255) in
+  let p1 = gb_wb(p0, 3, port & 255) in
   let a0 = gb_wb(p1, 4, 127) in
   gb_wb(a0, 7, 1);
 
@@ -182,8 +183,7 @@ effect(mmap, write) fn gb_emit_stats(mem:int, p50:int, p99:int, mx:int) -> int =
   let w6 = gb_emit_str_lit(nl, 1) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
 
-effect(mmap, net_tcp, read, write, close, clock_gettime)
-fn main(argc_dummy:int) -> int =
+effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gb_init_sa(mem + (argc_dummy & 0)) in
   let e0 = gb_wr64(mem, 1408, 0) in

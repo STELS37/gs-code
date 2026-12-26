@@ -151,10 +151,12 @@ fn sdec(sb:int,rs:int)->int=
   (let _w=p64(rs,0,g64(sb,8))+p64(rs,8,g64(sb,16))+p64(rs,16,g64(sb,24))+p64(rs,24,g64(sb,32))+p64(rs,32,g64(sb,40))+p64(rs,40,g64(sb,48))+p64(rs,48,g64(sb,56)) in
    g64(sb,64)==sck(rs+(_w&0))?1:(0-1));
 
-fn spath(b:int)->int=
-  (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,99)+s1(b,10,112)+s1(b,11,50)+s1(b,12,46)+s1(b,13,115)+s1(b,14,110)+s1(b,15,112)+s1(b,16,0))&0;
+fn sp_hx(n:int)->int=n<10?48+n:87+n;
+effect(proc, fs_rw) fn spath(b:int)->int=
+  let pd=sys_getpid()&65535 in
+  (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,sp_hx((pd>>12)&15))+s1(b,10,sp_hx((pd>>8)&15))+s1(b,11,sp_hx((pd>>4)&15))+s1(b,12,sp_hx(pd&15))+s1(b,13,46)+s1(b,14,115)+s1(b,15,110)+s1(b,16,112)+s1(b,17,0))&0;
 
-effect(openat,read,write,close) fn snap_rt(m:int,hs:int,rs:int)->int=
+effect(openat, read, write, close, proc) fn snap_rt(m:int,hs:int,rs:int)->int=
   let pb=m+12800 in let sb=m+13056 in let rb=m+13312 in
   let _p=spath(pb)+senc(sb,hs) in
   let fw=sys_openat(0-100,pb+(_p&0),655937,420) in
@@ -483,7 +485,7 @@ fn rcatch(wal:int,lr:int,ld:int,ep:int,key:int,tag:int,aep:int,akey:int)->int=
    (let _w=p64(lr,0,sq)+p64(lr,op*8,g64(lr,op*8)+1)+p64(lr,48,g64(lr,48)*31+res+sq) in
     (g64(lr+(_w&0),0)==g64(ld,0)&&g64(lr,48)==g64(ld,48))?1:(0-1)):(0-1));
 
-effect(read,write) fn skstep(i_r:int,acc:int,ctx:int)->int=
+effect(read, write, proc) fn skstep(i_r:int,acc:int,ctx:int)->int=
   let sv=g64(ctx,8) in let cb=g64(ctx,0) in let tx=g64(ctx,16) in let rx=g64(ctx,24) in
   let ld=g64(ctx,64) in let wal=g64(ctx,80) in let dd=g64(ctx,88) in let sc=g64(ctx,96) in
   let m=g64(ctx,120) in let ep=g64(m+14592,0)+1 in let pk=g64(m+14600,0) in
@@ -519,7 +521,7 @@ effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
   let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
   n1+n2+n3+n4+n5+n6+n7;
 
-effect(net_tcp,net_udp,openat,read,write,close,time,mmap) fn run_phase_b(m:int,ctx:int,wal:int,al:int,ca:int,cb:int)->int=
+effect(net_tcp, net_udp, openat, read, write, close, time, mmap, proc) fn run_phase_b(m:int,ctx:int,wal:int,al:int,ca:int,cb:int)->int=
   let sv2=sys_socket(1,2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
   let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
   let cs2=cb2==0?sys_connect(sv2,m+256,al):(0-1) in
@@ -554,7 +556,7 @@ effect(net_tcp,net_udp,openat,read,write,close,time,mmap) fn run_phase_b(m:int,c
   let _e=emit(m+3584,okc,sqn,rpl,g64(m+61440,80),g64(m+61440,88),p99,g64(m+61440,104),dup,ng,fdl,ps) in
   (ps==1?0:1)+((_e+_cp)&0);
 
-effect(net_tcp,net_udp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
+effect(net_tcp, net_udp, openat, read, write, close, time, mmap, exit_group, proc) fn main(x:int)->int=
   let m=sys_mmap_rw(65536) in
   let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98)+bsa(m+14336,114) in
   let sv=sys_socket(1,2,0) in let bs=sv>=0?sys_bind(sv,m,al):(0-1) in
