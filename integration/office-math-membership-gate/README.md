@@ -401,3 +401,14 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - `141`: deterministic frame-length alignment (`0 < len <= max_len <= 1048576`, `align` power-of-two `<=8192`, `len % align == 0`).
 - Positive baseline: `(36, 10, 11, 50, 120, 81940, 100, 80, 2, 256, 64, 4096)` -> `0`.
 - Build: `office_membership_dep_gate.elf` (`145,795 B`, `sha256=ac04015cd987b11e4be74c71c4f10d5e906da2ea129ab184b261eee07df5ee0e`, `DET=1`, `ELF64_ZERO_LIBC=PASS`), `MP2AG_NEW_CASES=30/30 (100.0%)`, `OFFICE_MATH_MUTATIONS=961/961 (100.0%)`.
+
+### MP-6ah Full Cold Attestation (Verified on `bf8d4265a0760bafeb8c7ed5c0f0568abd45ec19`)
+- `doctor --verify-runtime --json`: `PASS` (`seed_ok=true`, `seed_bytes=118368`, `stages_ok=5/5`, `elf_ok=7/7`, `total_bytes=711976`, `cap_bytes=1048576`, `headroom_bytes=336600`, `runtime_ok=39`, `runtime_fail=0`, `zero_libc=true`)
+- `supply-chain-verify --verify-runtime --json --strict-headroom .`: `PASS` (`elf_ok=7/7`, `total_bytes=711976`, `headroom_bytes=336600`, `headroom_warn=false`, `runtime_ok=39`, `runtime_fail=0`, `zero_libc=true`)
+- `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs`: `PASS 728/0 rc=0 ok=1 magic=0x54313367 geo=10240`
+- `std/verify_dns_tls_gate.gs`: `PASS: gs-gate std/verify_dns_tls_gate.gs (rc=0, env={}, elf_bytes=237730)`
+- `std/phase24_http_kv_gate.gs`: `PASS 368/368 ok=1 fail=0 magic=0x50323447`
+- `office-math-gate`: `PASS` (`selftest=0 mig78=0 fx_v2=0 adv=0 mp2f..mp2ag=0 om_gov_failclosed=-1 om_gov_emerg=9001 tender_offer=0`)
+- `scripts/test-std-schema.py`: `TEST_STD_SCHEMA_ENGINE=PASS det=1 zero_libc=1 sums=259 manifest=259 imports=14 neg_guard=6/6 selftest=20/20 vectors=402/402 sha256=c873641d560cc62d`
+- Quad-Domain CAS (`env -i PATH=""` native `bootstrap/gs-seed.x86_64.elf`): `pins-list total=4 live=4 missing=0` (`kv_consumer` 2-line chain, `receipts=2`), `receipts-verify-all --json PASS total=4 pass=4 fail=0` (pre- & post-GC), `cache-stats --json OK files=5 valid=5 corrupt=0 non_cas=0 total_bytes=587279`, 2-line tamper (`kv_consumer_bad`, `mp6ah-kv-1` -> `mp6ah-BAD1`) `rc=1` `RECEIPT_CHAIN_BREAK` (`prev_receipt_sha256 mismatch`, `line: 2`), `cache-gc --dry-run` (`scanned=7 kept=6 pinned_kept=5 removed_tmp=1 bytes_freed=10`), `cache-gc --max-bytes 1 --min-age 0` (`scanned=7 kept=5 pinned_kept=5 removed_tmp=1 evicted_quota=1 bytes_freed=37`)
+- Moratorium snapshot: `ELF_COUNT=7` (`STRAY_ELFS=none`), `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=42`
