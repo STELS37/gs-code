@@ -961,12 +961,12 @@ fn dg_run_disk_guard(mem:int) -> int =
           bp_wr64(argv, 0, p_bin) + bp_wr64(argv, 8, p_opt) +
           bp_wr64(argv, 16, p_rt) + bp_wr64(argv, 24, 0) +
           bp_wr64(envp, 0, 0) + bp_wr64(stbuf, 0, 0) in
-  let fd_w = sys_openat(0 - 100, p_tmp, 577, 384) in
+  let fd_w = sys_openat(0 - 100, p_tmp, 131649, 384) in
   fd_w < 0 ? (
     let w = sys_write(1, "DISK_GUARD=FAIL reason=df_tmp shadow=1 restart=0\n", 49) in
     12 + ((z + w) & 0)
   ) : (
-    let fd_r = sys_openat(0 - 100, p_tmp, 0, 0) in
+    let fd_r = sys_openat(0 - 100, p_tmp, 131072, 0) in
     let u = sys_unlinkat(0 - 100, p_tmp, 0) in
     fd_r < 0 ? (
       let c1 = sys_close(fd_w) in
@@ -981,7 +981,7 @@ fn dg_run_disk_guard(mem:int) -> int =
         12 + ((z + u + c1 + c2 + w) & 0)
       ) : (
         pid == 0 ? (
-          let dn = sys_openat(0 - 100, p_dev, 2, 0) in
+          let dn = sys_openat(0 - 100, p_dev, 131074, 0) in
           let d1 = sys_dup2(fd_w, 1) in
           let d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in
           let er = sys_execve(p_bin, argv, envp) in
