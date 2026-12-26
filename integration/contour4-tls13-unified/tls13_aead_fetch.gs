@@ -1120,13 +1120,14 @@ fn recv_tls_step(b:int, step_i:int) -> int =
         let b1 = wr64(b, 40, nt) in
         nt < 5 ? b1 : (
           let r1_type = rd8(b1, 20480) in
+          (r1_type != 22 && r1_type != 21) ? wr64(b1, 48, 1) : (
           let r1_end = 5 + rd16be(b1, 20483) in
           (r1_type == 21 && nt >= r1_end) ? wr64(b1, 48, 1) : (
             nt < r1_end + 5 ? b1 : (
               let r2_end = r1_end + 5 + rd16be(b1, 20480 + r1_end + 3) in
               nt >= r2_end ? wr64(b1, 48, 1) : b1
             )
-          )
+          ))
         )
       )
     )
@@ -1334,6 +1335,106 @@ fn mux_handle_peer_ku(b:int, rct_len:int) -> int =
     )
   );
 
+
+// ---- Mission 4.4 Relay Layer: Per-Stream State (0=OPEN,1=HALF_CLOSE,2=RST), Backpressure (512B),
+//      Stream-to-Stream Forwarding (ftype=6), RST/HALF_CLOSE Isolation (7/10), Drain (9),
+//      Polymorphic Padding (flags & 256), and Active-Probe Decoy Fallback ----
+// Arena slots:
+//   2416..2543 = stream_state[0..15] (u64)
+//   2544..2671 = stream_used[0..15]  (u64, credit window max 512 B)
+//   2672       = relay_rst_cnt
+//   2680       = relay_bp_cnt
+//   2688       = relay_fwd_cnt
+//   2696       = relay_pad_cnt
+effect(net_tcp, read, write, close, mmap)
+fn send_active_probe_decoy(b:int) -> int =
+  let d0 = wr8(b, 18432, 72) in
+  let d1 = wr8(d0, 18433, 84) in
+  let d2 = wr8(d1, 18434, 84) in
+  let d3 = wr8(d2, 18435, 80) in
+  let d4 = wr8(d3, 18436, 47) in
+  let d5 = wr8(d4, 18437, 49) in
+  let d6 = wr8(d5, 18438, 46) in
+  let d7 = wr8(d6, 18439, 49) in
+  let d8 = wr8(d7, 18440, 32) in
+  let d9 = wr8(d8, 18441, 52) in
+  let d10 = wr8(d9, 18442, 48) in
+  let d11 = wr8(d10, 18443, 48) in
+  let d12 = wr8(d11, 18444, 32) in
+  let d13 = wr8(d12, 18445, 66) in
+  let d14 = wr8(d13, 18446, 97) in
+  let d15 = wr8(d14, 18447, 100) in
+  let d16 = wr8(d15, 18448, 13) in
+  let d17 = wr8(d16, 18449, 10) in
+  let d18 = wr8(d17, 18450, 13) in
+  let d19 = wr8(d18, 18451, 10) in
+  let w = sys_write(rd64(d19, 16), d19 + 18432, 20) in
+  8 + w * 0;
+
+effect(mmap)
+fn relay_zero_stream_step(b:int, i:int) -> int =
+  wr64(wr64(b, 2416 + i * 8, 0), 2544 + i * 8, 0);
+
+effect(net_tcp, read, write, close, mmap)
+fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
+  let dst_sid = flags & 15 in
+  let src_st = rd64(b, 2416 + sid * 8) in
+  ftype == 7 ? (
+    let b1 = wr64(wr64(wr64(b, 2416 + sid * 8, 2), 2544 + sid * 8, 0), 2672, rd64(b, 2672) + 1) in
+    mux_send_frame(b1, 7, sid, seq, 0, 32780)
+  ) : (
+    ftype == 10 ? (
+      let b1 = wr64(b, 2416 + sid * 8, 1) in
+      mux_send_frame(b1, 10, sid, seq, 0, 32780)
+    ) : (
+      ftype == 9 ? (
+        let b1 = wr64(b, 2544 + sid * 8, 0) in
+        mux_send_frame(b1, 9, sid, seq, 0, 32780)
+      ) : (
+        src_st != 0 ? (
+          mux_send_frame(b, 7, sid, seq, 0, 32780)
+        ) : (
+          ftype == 1 ? (
+            let used = rd64(b, 2544 + sid * 8) in
+            used + plen > 512 ? (
+              let b1 = wr64(b, 2680, rd64(b, 2680) + 1) in
+              mux_send_frame(b1, 8, sid, seq, 0, 32780)
+            ) : (
+              let b1 = wr64(b, 2544 + sid * 8, used + plen) in
+              let b2 = mux_send_frame(b1, 1, sid, seq, plen, 32780) in
+              rd64(b2, 2368) != 0 ? b2 : mux_maybe_rekey(b2)
+            )
+          ) : (
+            ftype == 6 ? (
+              let dst_st = rd64(b, 2416 + dst_sid * 8) in
+              dst_st != 0 ? (
+                mux_send_frame(b, 7, dst_sid, seq, 0, 32780)
+              ) : (
+                let dused = rd64(b, 2544 + dst_sid * 8) in
+                dused + plen > 512 ? (
+                  let b1 = wr64(b, 2680, rd64(b, 2680) + 1) in
+                  mux_send_frame(b1, 8, dst_sid, seq, 0, 32780)
+                ) : (
+                  let b1 = wr64(wr64(b, 2544 + dst_sid * 8, dused + plen), 2384, rd64(b, 2384) | (1 << dst_sid)) in
+                  let b2 = wr64(b1, 2688, rd64(b1, 2688) + 1) in
+                  let b3 = mux_send_frame(b2, 6, dst_sid, seq, plen, 32780) in
+                  rd64(b3, 2368) != 0 ? b3 : mux_maybe_rekey(b3)
+                )
+              )
+            ) : (
+              ftype == 2 ? (
+                let b4 = mux_send_frame(b, 3, sid, seq, 0, 32780) in
+                rd64(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
+              ) : (
+                ftype == 5 ? mux_handle_fin(b, sid, seq) : mux_fail(b, 18)
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
   let ict = rd8(b, 32768 + rct_len - 1) in
@@ -1344,24 +1445,18 @@ fn mux_process_one(b:int, rct_len:int) -> int =
         let ftype = rd8(b, 32772) in
         let sid = rd8(b, 32773) in
         let seq = rd16be(b, 32774) in
+        let flags = rd16be(b, 32776) in
         let plen = rd16be(b, 32778) in
-        (sid > 15 || plen > 1024 || 12 + plen != plen_tot) ? mux_fail(b, 18) : (
+        let is_pad = ((flags & 256) == 0 ? 0 : 1) in
+        let len_ok = (is_pad == 1 ? ((12 + plen > plen_tot || plen_tot > 1036) ? 0 : 1) : (12 + plen == plen_tot ? 1 : 0)) in
+        (sid > 15 || plen > 1024 || len_ok != 1) ? mux_fail(b, 18) : (
           let br = mux_replay_update(b, seq) in
           rd64(br, 2368) != 0 ? br : (
-            let b1 = wr64(wr64(br, 2384, rd64(br, 2384) | (1 << sid)), 2408, 0) in
+            let b_pad = (is_pad == 1 ? wr64(br, 2696, rd64(br, 2696) + 1) : br) in
+            let b1 = wr64(wr64(b_pad, 2384, rd64(b_pad, 2384) | (1 << sid)), 2408, 0) in
             let b2 = wr64(wr64(b1, 2344, rd64(b1, 2344) + 1), 2352, rd64(b1, 2352) + plen) in
             let b3 = wr64(wr64(b2, 2392, rd64(b2, 2392) + 1), 2400, rd64(b2, 2400) + plen) in
-            ftype == 1 ? (
-              let b4 = mux_send_frame(b3, 1, sid, seq, plen, 32780) in
-              rd64(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
-            ) : (
-              ftype == 2 ? (
-                let b4 = mux_send_frame(b3, 3, sid, seq, 0, 32780) in
-                rd64(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
-              ) : (
-                ftype == 5 ? mux_handle_fin(b3, sid, seq) : mux_fail(b3, 18)
-              )
-            )
+            relay_dispatch(b3, ftype, sid, seq, flags, plen)
           )
         )
       )
@@ -1397,7 +1492,9 @@ effect(net_tcp, read, write, close, mmap)
 fn run_mux_session(b:int, rct_len:int) -> int =
   let bi0 = wr64(wr64(wr64(wr64(wr64(b, 2320, 0), 2328, 0), 2336, 0), 2344, 0), 2352, 0) in
   let bi1 = wr64(wr64(wr64(wr64(wr64(wr64(bi0, 2360, 0), 2368, 0), 2376, 0), 2384, 0), 2392, 0), 2400, 0) in
-  let bf = mux_process_one(wr64(bi1, 2408, 0), rct_len) in
+  let bi2 = wr64(wr64(wr64(wr64(bi1, 2408, 0), 2672, 0), 2680, 0), 2688, 0) in
+  let bi3 = iterate(relay_zero_stream_step, 16, wr64(bi2, 2696, 0)) in
+  let bf = mux_process_one(bi3, rct_len) in
   let bend = iterate(mux_step, 64, bf) in
   rd64(bend, 2368) == 1 ? 0 : (rd64(bend, 2368) == 2 ? rd64(bend, 2376) : 17);
 
@@ -1408,7 +1505,7 @@ fn process_tls_response(b:int, total:int) -> int =
     let o = 20480 in
     let rec_type = rd8(b, o) in
     rec_type == 21 ? 8 : (
-      (rec_type != 22 || rd8(b, o + 1) != 3) ? 8 : (
+      (rec_type != 22 || rd8(b, o + 1) != 3) ? send_active_probe_decoy(b) : (
         total < 46 ? 9 : (
           rd8(b, o + 5) != 2 ? 8 : (
           let sh_rec_len = rd16be(b, o + 3) in
