@@ -123,7 +123,7 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
   5. Update `reference.v1.json` `routing_sha256` (`QUOTA_ONLY`, keep `production_authorized=false`, `4` pre-existing safety blockers untouched); verify with `routing_quota_patch_verify` (`rc=0`).
   6. Land `MailProviderVerificationScheduler` AuthBackoff + DomainCircuit spec (`288/h -> ~1.08/h`, `-99.62%`); re-run `de2_mail_unified_acceptance_gate` expecting `rc=0`.
 
-### Step 9 Detailed Checklist (`de2` / `de3`, `transport-accounting-gs` v2 & `ta_shadow_cmp`, verified 2026-12-26)
+### Step 9 Detailed Checklist (`de2` / `de3`, `transport-accounting-gs` v2, `ta_shadow_cmp` & `ta_canary_gate`, verified 2026-12-26)
 
 - **Shadow-mirror comparator (`ta_shadow_cmp`, pure-GS zero-libc)**: `29 334 B` ELF, `DET=2/2`, `ZERO_LIBC=1`, fixed `128 KiB` arena (`64 KiB` stream buffer + `201`-bucket latency histogram, SLA `p95_us <= 2000`), bit-exact on `de2`.
 - **Verified results on `de2` (`nice -n 15`, empty env, zero live restarts)**:
@@ -131,10 +131,15 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
   - `10 000` records: `rc=0`, `status=PASS`, `total=10000`, `ok=10000`, `mismatch=0`, `invalid=0`, `p50=50 us`, `p95=350 us`, `p99=350 us`, `max=7301 us`, `wall=1021.3 ms`.
   - Fail-closed negative checks: mismatch injection (`rc=2`, `MISMATCH`), latency spike `p95=2500 us > 2000 us` (`rc=3`, `SLA_BREACH`), empty & malformed input (`rc=11`, `INVALID`).
   - Resource & hygiene: `FD_BEFORE=4 FD_AFTER=4 FD_DELTA=0`, peak RSS `12 284 KiB` (`<16 MiB` limit; comparator arena `128 KiB`).
+- **Canary & JVM-limit gate (`ta_canary_gate.{gs,elf}`, pure-GS zero-libc)**:
+  - Artifacts: `ta_canary_gate.gs` (`10 386 B`, `SHA256=925d863de055b243af775c19b38b000aa0a9e4960db66bc3b55ffa80284a960a`); `ta_canary_gate.elf` (`26 374 B`, `DET=2/2`, `ZERO_LIBC=1`, `INTERP=0/DYNAMIC=0/NEEDED=0`, `SHA256=c674e08cc11460348df8a54966c25cef021755f237426a3e9c835d241f1121a3`).
+  - `de3` (`env={}`): `12/12 PASS`, `max_ms=25.527`, `child_maxrss_kb=12228` (`~12.2 MiB`), `FD_DELTA=0` (`4 -> 4`).
+  - `de2` (`env={}`, `nice -n 15`): `12/12 PASS`, `max_ms=12.426`, `max_rss_kb=8912` (`~8.9 MiB`), `FD_DELTA=0` (`4 -> 4`), rollback decision `5.110-7.681 ms` (`<< 5000 ms` budget).
+  - Fail-closed contract (monotonic `5 -> 25 -> 100%`, `4608 -> 3072 -> 2048 MiB`): `0=PROMOTE|COMPLETE`, `2=ROLLBACK` (`CMP_FAIL`/`MISMATCH`/`HEALTH_DOWN`), `3=ROLLBACK` (`SLA_P95 > 2000 us`), `4=ROLLBACK` (`RSS_CAP > 16384 KiB`/`FD_LEAK`), `11=REJECT` (`EMPTY_OR_PARSE`/`BAD_STAGE` non-monotonic transitions).
 - **Owner-window cutover sequence (`de2`)**:
-  1. Atomic install (`install -m 0755` + `mv -T`) of `ta_msheet_sidecar_v2.elf`, `ta_shadow_cmp.elf`, and `transport-accounting-gs.service`; run `systemctl daemon-reload && systemctl enable --now transport-accounting-gs.service`.
+  1. Atomic install (`install -m 0755` + `mv -T`) of `ta_msheet_sidecar_v2.elf`, `ta_shadow_cmp.elf`, `ta_canary_gate.elf`, and `transport-accounting-gs.service`; run `systemctl daemon-reload && systemctl enable --now transport-accounting-gs.service`.
   2. Run shadow-mirror gate (`env -i /opt/slteshka-ta-gs/bin/ta_shadow_cmp.elf < /run/slteshka-ta/shadow.log`) requiring `rc=0`, `status=PASS`, `mismatch=0`, `p95_us<=2000`.
-  3. Ramp canary traffic `5% -> 25% -> 100%` (requiring `rc=0` at each step) and reduce JVM memory cap stepwise `4.5 -> 3.0 -> 2.0 GiB` between health checks.
+  3. Ramp canary traffic `5% -> 25% -> 100%` and reduce JVM memory cap stepwise `4.5 -> 3.0 -> 2.0 GiB` (`4608 -> 3072 -> 2048 MiB`), validating each step via `env -i /opt/slteshka-ta-gs/bin/ta_canary_gate.elf` (`rc=0`, `PROMOTE`/`COMPLETE`; any `rc=2/3/4/11` triggers immediate rollback).
   4. **Rollback (`<5 s`)**: `systemctl disable --now transport-accounting-gs.service` and restore upstream routing to the warm JVM container.
 
 ## slteshka-microservices Pure-GS Zero-Libc Owner-Window Closeout (`de2` / `de3`)
