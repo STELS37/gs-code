@@ -6597,6 +6597,18 @@
       "depends_on": [
         "gs-repo-invariant-gate"
       ]
+    },
+    {
+      "id": "alloc-stack-env-guard",
+      "name": "alloc-stack-env-guard",
+      "category": "security",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/alloc_stack_env_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
