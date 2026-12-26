@@ -12,7 +12,8 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..8031] : Per-check PASS(1)/FAIL(0) flags for checks 1..88
+//   s[7944..8051] : Per-check PASS(1)/FAIL(0) flags for checks 1..108
+//   s[5200..5263] : MP-KV3 rev9 payload & migration checksum scratch
 //   s[5000..5015] : MP-KV2 E2E HTTP->KV->WAL router response state
 //   magic = 0x50323447 ("P24G") = 1345467463, abi_ver = 1
 //
@@ -917,6 +918,170 @@ fn c88(s:ints) -> ints =
   hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 88, 701, 1, 1, 2, 2, 8);
 
 // ---------------------------------------------------------------------------
+// MP-KV3: Torn WAL Crash-Recovery, 3-Rev (rev7->rev8->rev9) Isolation,
+// Keep-Alive Replay & Malformed/Oversized HTTP Rejections (checks 89..108)
+// ---------------------------------------------------------------------------
+
+// Shared multi-callsite checkers (prevents eager single-callsite re-eval)
+fn wal_chk_scan(a:ints, id:int, e_ok:int, e_err:int, e_cnt:int, e_bytes:int, e_torn:int) -> ints =
+  let ok = (he_rd(a, 1120) == e_ok && he_rd(a, 1121) == e_err &&
+            he_rd(a, 1122) == e_cnt && he_rd(a, 1123) == e_bytes &&
+            he_rd(a, 1129) == e_torn) ? 1 : 0 in
+  rec(a, id, ok);
+
+fn hkr_chk_bad_http(a:ints, id:int, exp_wal:int) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5013) == exp_wal) ? 1 : 0 in
+  rec(a, id, ok);
+
+fn snap_eq8(s:ints, off:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
+  (he_rb(s, off) == b0 && he_rb(s, off + 1) == b1 &&
+   he_rb(s, off + 2) == b2 && he_rb(s, off + 3) == b3 &&
+   he_rb(s, off + 4) == b4 && he_rb(s, off + 5) == b5 &&
+   he_rb(s, off + 6) == b6 && he_rb(s, off + 7) == b7) ? 1 : 0;
+
+fn kv_chk_mig_only(a:ints, id:int, e_err:int, e_arev:int, e_rb:int, e_cm:int) -> ints =
+  let ok = (he_rd(a, 4920) == e_err && he_rd(a, 4364) == e_arev &&
+            he_rd(a, 4922) == e_rb && he_rd(a, 4923) == e_cm) ? 1 : 0 in
+  rec(a, id, ok);
+
+// Group A: Torn/Truncated WAL Tail Crash-Recovery on E2E WAL buffer s[2700..] (2x28B = 56B)
+// 89: Clean recovery of 2 committed records (56B)
+fn c89(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 56, 8), 89, 1, 0, 2, 56, 0);
+
+// 90: Tail truncated by 1 byte (55B) -> discard rec #2 cleanly, preserve rec #1 (28B)
+fn c90(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 55, 8), 90, 1, -7, 1, 28, 1);
+
+// 91: Tail truncated inside rec #2 header (31B) -> discard rec #2, preserve rec #1 (28B)
+fn c91(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 31, 8), 91, 1, -7, 1, 28, 1);
+
+// 92: Corrupt CRC byte on rec #2 (restore byte afterward) -> stop_err=-5, preserve rec #1
+fn c92_done(a:ints, old_b:int) -> ints =
+  let ok = (he_rd(a, 1120) == 0 && he_rd(a, 1121) == -5 &&
+            he_rd(a, 1122) == 1 && he_rd(a, 1123) == 28 && he_rd(a, 1129) == 0) ? 1 : 0 in
+  rec(he_wr(a, 2755, old_b), 92, ok);
+fn c92(s:ints) -> ints =
+  let old_b = he_rb(s, 2755) in
+  c92_done(wal_recover_scan(he_wr(s, 2755, old_b ^ 1), 2700, 56, 8), old_b);
+
+// 93: Truncated first frame (4B) -> 0 committed records, 0 valid bytes, torn=1
+fn c93(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 4, 8), 93, 1, -7, 0, 0, 1);
+
+// 94: Empty WAL buffer (0B) -> clean ok=1, err=0, count=0, valid_bytes=0
+fn c94(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 0, 8), 94, 1, 0, 0, 0, 0);
+
+// Group B: 3-Revision rev7 -> rev8 -> rev9 Concurrent Pinned Isolation & Tampered rev9 Rollback
+// 95: Seed "REV9PROD" (8B) at s[5200..5207], compute CRC-32C (5210..5211) & FNV-1a (5212..5213)
+fn c95_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 8 && (he_rd(a, 5210) != 0 || he_rd(a, 5211) != 0) &&
+            (he_rd(a, 5212) != 0 || he_rd(a, 5213) != 0)) ? 1 : 0 in
+  rec(a, 95, ok);
+fn c95(s:ints) -> ints =
+  let s1 = p4(p4(s, 5200, 82, 69, 86, 57), 5204, 80, 82, 79, 68) in
+  let s2 = wal_crc32c(s1, 5200, 8, 5210, 5211) in
+  c95_done(wal_fnv1a(s2, 5200, 8, 5212, 5213));
+
+fn kv_chk_pin(a:ints, id:int, exp_cnt:int) -> ints =
+  rec(a, id, (he_rd(a, 4375) == 0 && he_rd(a, 4374) == exp_cnt) ? 1 : 0);
+
+// 96: Pin rev8 before attempting rev9 migration -> err=0, pin_count=1
+fn c96(s:ints) -> ints =
+  kv_chk_pin(kv_snap_pin(s, 8), 96, 1);
+
+// 97: Tampered rev9 CRC-32C -> fail-closed rollback (-1), active stays 8, rb=4, cm=1
+fn c97(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) ^ 1 in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) in
+  kv_chk_mig_only(kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 0, 9, 5200, 8), 97, -1, 8, 4, 1);
+
+// 98: Tampered rev9 FNV-1a -> fail-closed rollback (-2), active stays 8, rb=5, cm=1
+fn c98(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) ^ 1 in
+  kv_chk_mig_only(kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 0, 9, 5200, 8), 98, -2, 8, 5, 1);
+
+// 99: Tampered rev9 length -> fail-closed rollback (-3), active stays 8, rb=6, cm=1
+fn c99(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) in
+  kv_chk_mig_only(kv_migrate_activate(kv_mig_set_manifest(s, 10, c0, c1, f0, f1), 0, 9, 5200, 8), 99, -3, 8, 6, 1);
+
+// 100: Pinned rev8 remains immutable "REV8LIVE" after 3 failed rev9 migrations
+fn c100(s:ints) -> ints =
+  let a = kv_snap_read(s, 8, 5220) in
+  rec(a, 100, (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 8 &&
+               snap_eq8(a, 5220, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0);
+
+// 101: Valid rev9 manifest commits -> active=9, cm=2, rb=6, read_active="REV9PROD"
+fn c101_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4364) == 9 && he_rd(a, 4923) == 2 &&
+            he_rd(a, 4922) == 6 && snap_eq8(a, 5230, 82, 69, 86, 57, 80, 82, 79, 68) == 1) ? 1 : 0 in
+  rec(a, 101, ok);
+fn c101(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) in
+  let s1 = kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 0, 9, 5200, 8) in
+  c101_done(kv_snap_read_active(s1, 5230));
+
+// 102: Concurrent pinned rev8 still reads "REV8LIVE" while active=9, then unpin -> pin_count=0
+fn c102_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 9 && he_rd(a, 4374) == 0 &&
+            snap_eq8(a, 5240, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
+  rec(a, 102, ok);
+fn c102(s:ints) -> ints =
+  let s1 = kv_snap_read(s, 8, 5240) in
+  let s2 = kv_snap_unpin(s1, 8) in
+  c102_done(s2);
+
+// Group C: Keep-Alive Pipeline Replay Across rev8->rev9 & Malformed/Oversized Rejections
+// 103: Replay PUT /kv X-Req-Id: 701 across rev8->rev9 boundary -> 200, dup=1, seq=1, wal=2, active=9
+fn c103(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 103, 701, 1, 1, 2, 3, 9);
+
+// 104: New PUT /kv X-Req-Id: 703 on rev9 -> 200, dup=0, seq=3, wal=3, active=9
+fn c104(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 55, 48, 51), 0, 44), 104, 703, 0, 3, 3, 3, 9);
+
+// 105: Back-to-back keep-alive replay X-Req-Id: 703 -> 200, dup=1, seq=3, wal=3, dupc=4, active=9
+fn c105(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 51), 0, 44), 105, 703, 1, 3, 3, 4, 9);
+
+// 106: Malformed header (missing colon: "BadHdr\r\n") -> 400, wal unchanged (3)
+fn c106(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 66, 97), 20, 100, 72, 100, 114) in
+  let s3 = p4(s2, 24, 13, 10, 13, 10) in
+  hkr_chk_bad_http(http_kv_dispatch(s3, 0, 28), 106, 3);
+
+// 107: Oversized Content-Length: 9999999999 -> 400, wal unchanged (3)
+fn c107(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
+  let s3 = p4(p4(p4(s2, 24, 120, 13, 10, 67), 28, 111, 110, 116, 101), 32, 110, 116, 45, 76) in
+  let s4 = p4(p4(p4(s3, 36, 101, 110, 103, 116), 40, 104, 58, 32, 57), 44, 57, 57, 57, 57) in
+  let s5 = p4(p4(s4, 48, 57, 57, 57, 57), 52, 57, 13, 10, 13) in
+  hkr_chk_bad_http(http_kv_dispatch(he_wr(s5, 56, 10), 0, 57), 107, 3);
+
+// 108: Bare LF / missing CRLF line ending in header -> 400, wal unchanged (3)
+fn c108(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 10, 72, 111, 115), 20, 116, 58, 32, 120) in
+  let s3 = p4(s2, 24, 10, 10, 0, 0) in
+  hkr_chk_bad_http(http_kv_dispatch(s3, 0, 26), 108, 3);
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -933,22 +1098,26 @@ fn run_mig(s:ints) -> ints   = c68(c67(c66(c65(c64(c63(c62(c61(s))))))));
 fn run_e2e_a(s:ints) -> ints = c76(c75(c74(c73(c72(c71(c70(c69(s))))))));
 fn run_e2e_b(s:ints) -> ints = c84(c83(c82(c81(c80(c79(c78(c77(s))))))));
 fn run_e2e_c(s:ints) -> ints = c88(c87(c86(c85(s))));
+fn run_v3_a(s:ints) -> ints  = c94(c93(c92(c91(c90(c89(s))))));
+fn run_v3_b(s:ints) -> ints  = c102(c101(c100(c99(c98(c97(c96(c95(s))))))));
+fn run_v3_c(s:ints) -> ints  = c108(c107(c106(c105(c104(c103(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 56, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 76, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 56 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 76 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 88 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 108 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 88), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 108), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 96) in
+  let s0 = he_zero_range(s, 7936, 120) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
   let s4 = run_mig(run_snap(s3)) in
   let s5 = run_e2e_c(run_e2e_b(run_e2e_a(s4))) in
-  finish(s5);
+  let s6 = run_v3_c(run_v3_b(run_v3_a(s5))) in
+  finish(s6);
