@@ -9,6 +9,8 @@
 //   gs_evolution_engine.elf propose <store_dir> <compiler_elf> <symbol> <cand.gs>
 //   gs_evolution_engine.elf search <store_dir> <domain|all>
 //   gs_evolution_engine.elf upgrade <store_dir> <project_file.gs>
+//   gs_evolution_engine.elf verify <store_dir>
+//   gs_evolution_engine.elf sync <local_store> <peer_store> <compiler_elf>
 //
 // Exit codes:
 //   0  = OK
@@ -19,6 +21,7 @@
 //   30 = NO_ACTIVE_BASELINE
 //   31 = EQUIVALENCE_MISMATCH (fail-closed)
 //   32 = NOT_STRICTLY_BETTER (fail-closed)
+//   33 = INTEGRITY_OR_BLOB_TAMPER (fail-closed)
 
 
 
@@ -767,6 +770,207 @@ fn cmd_upgrade(b:int, store_len:int, proj_off:int, proj_len:int) -> int =
   let o2 = sys_write(1, "\n", 1) in
   0 + (w0 + w1 + w2 + w3 + o0 + o1 + o2) * 0;
 
+// --- Content-Addressed Integrity Verification & Trustless Peer Sync ---
+
+effect(mem)
+fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -> int =
+  let n0 = copy_buf(b, dst, base_off, base_len) in
+  let p = dst + n0 in
+  let w0 = buf_set_byte(b, p, 47) + buf_set_byte(b, p + 1, 114) + buf_set_byte(b, p + 2, 101) + buf_set_byte(b, p + 3, 103) in
+  let w1 = buf_set_byte(b, p + 4, 105) + buf_set_byte(b, p + 5, 115) + buf_set_byte(b, p + 6, 116) + buf_set_byte(b, p + 7, 114) in
+  let w2 = buf_set_byte(b, p + 8, 121) + buf_set_byte(b, p + 9, 46) + buf_set_byte(b, p + 10, 116) + buf_set_byte(b, p + 11, 115) in
+  let w3 = buf_set_byte(b, p + 12, 118) + buf_set_byte(b, p + 13, 0) in
+  n0 + 13 + (w0 + w1 + w2 + w3) * 0;
+
+effect(mem)
+fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, hash_off:int) -> int =
+  let n0 = copy_buf(b, dst, base_off, base_len) in
+  let p = dst + n0 in
+  let w0 = buf_set_byte(b, p, 47) + buf_set_byte(b, p + 1, 98) + buf_set_byte(b, p + 2, 108) + buf_set_byte(b, p + 3, 111) in
+  let w1 = buf_set_byte(b, p + 4, 98) + buf_set_byte(b, p + 5, 115) + buf_set_byte(b, p + 6, 47) in
+  let n1 = copy_buf(b, p + 7, hash_off, 16) in
+  let q = p + 7 + n1 in
+  let w2 = buf_set_byte(b, q, 46) + buf_set_byte(b, q + 1, 103) + buf_set_byte(b, q + 2, 115) + buf_set_byte(b, q + 3, 0) in
+  n0 + 26 + (w0 + w1 + w2) * 0;
+
+effect(fs_ro, read, write, close, mem)
+fn verify_step(acc:int, k:int, b:int) -> int =
+  let pos = bslice_get_u64_le(b, 393728) in
+  let rlen = bslice_get_u64_le(b, 393736) in
+  pos >= rlen ? acc :
+  let nl = find_char(b, 69632 + pos, rlen - pos, 10) in
+  let line_len = nl >= 0 ? nl : (rlen - pos) in
+  let next_pos = nl >= 0 ? (pos + nl + 1) : rlen in
+  let wn = bslice_put_u64_le_ret(b, 393728, next_pos) in
+  (line_len <= 0 || buf_byte(b, 69632 + pos) == 35) ? (acc + wn * 0) :
+  let lo = 69632 + pos in
+  let le = lo + line_len in
+  let h_len = tsv_field(b, lo, le, 0) in
+  let h_off = bslice_get_u64_le(b, 280) in
+  h_len != 16 ? (
+    let we = bslice_put_u64_le_ret(b, 393792, 33) in
+    let e0 = sys_write(2, "EVO_VERIFY_FAIL bad_hash_len\n", 29) in
+    acc + (wn + we + e0) * 0
+  ) :
+  let store_len = bslice_get_u64_le(b, 393744) in
+  let bp = build_blob_path_from(b, 393472, 3072, store_len, h_off) in
+  let blen = read_file_to(b, 393472, 327680, 65000) in
+  blen <= 0 ? (
+    let we = bslice_put_u64_le_ret(b, 393792, 33) in
+    let e0 = sys_write(2, "EVO_VERIFY_FAIL missing_blob=", 29) in
+    let e1 = sys_write(2, b + h_off, 16) in
+    let e2 = sys_write(2, "\n", 1) in
+    acc + (wn + bp + we + e0 + e1 + e2) * 0
+  ) :
+  let hv = fnv1a_hash(b, 327680, blen) in
+  let fh = fmt_hex64(b, 394000, hv) in
+  eq_buf(b, h_off, 394000, 16) == 0 ? (
+    let we = bslice_put_u64_le_ret(b, 393792, 33) in
+    let e0 = sys_write(2, "EVO_VERIFY_FAIL hash_mismatch=", 30) in
+    let e1 = sys_write(2, b + h_off, 16) in
+    let e2 = sys_write(2, " got=", 5) in
+    let e3 = sys_write(2, b + 394000, 16) in
+    let e4 = sys_write(2, "\n", 1) in
+    acc + (wn + bp + fh + we + e0 + e1 + e2 + e3 + e4) * 0
+  ) :
+  let st_len = tsv_field(b, lo, le, 7) in
+  let st_off = bslice_get_u64_le(b, 280) in
+  let is_act = (st_len == 6 && eq_buf(b, st_off, 2080, 6) == 1) ? 1 : 0 in
+  let w_ok = bslice_put_u64_le_ret(b, 393760, bslice_get_u64_le(b, 393760) + 1) in
+  let w_ac = bslice_put_u64_le_ret(b, 393768, bslice_get_u64_le(b, 393768) + is_act) in
+  (acc + 1) + (wn + bp + fh + w_ok + w_ac) * 0;
+
+effect(fs_ro, read, write, close, mem)
+fn cmd_verify(b:int, store_len:int) -> int =
+  let rp = build_reg_path(b, 512, store_len, 0) in
+  let rlen = read_file_to(b, 512, 69632, 65000) in
+  rlen < 0 ? (10 + rp * 0) :
+  let w0 = bslice_put_u64_le_ret(b, 393728, 0) + bslice_put_u64_le_ret(b, 393736, rlen) + bslice_put_u64_le_ret(b, 393744, store_len) in
+  let w1 = bslice_put_u64_le_ret(b, 393760, 0) + bslice_put_u64_le_ret(b, 393768, 0) + bslice_put_u64_le_ret(b, 393792, 0) in
+  let it = iterate(verify_step, 1024, 0, b) in
+  let ef = bslice_get_u64_le(b, 393792) in
+  ef != 0 ? (ef + (w0 + w1 + it) * 0) :
+  let rows = bslice_get_u64_le(b, 393760) in
+  let act = bslice_get_u64_le(b, 393768) in
+  let o0 = sys_write(1, "EVO_VERIFY_OK rows=", 19) in
+  let n0 = fmt_u64(b, 2704, rows) in
+  let o1 = sys_write(1, b + 2704, n0) in
+  let o2 = sys_write(1, " active=", 8) in
+  let n1 = fmt_u64(b, 2704, act) in
+  let o3 = sys_write(1, b + 2704, n1) in
+  let o4 = sys_write(1, " blobs_ok=", 10) in
+  let n2 = fmt_u64(b, 2704, rows) in
+  let o5 = sys_write(1, b + 2704, n2) in
+  let o6 = sys_write(1, "\n", 1) in
+  0 + (w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0;
+
+effect(proc, fs_ro, fs_rw, read, write, close, time, mem)
+fn sync_step(acc:int, k:int, b:int) -> int =
+  let pos = bslice_get_u64_le(b, 393728) in
+  let plen = bslice_get_u64_le(b, 393736) in
+  pos >= plen ? acc :
+  let nl = find_char(b, 262144 + pos, plen - pos, 10) in
+  let line_len = nl >= 0 ? nl : (plen - pos) in
+  let next_pos = nl >= 0 ? (pos + nl + 1) : plen in
+  let wn = bslice_put_u64_le_ret(b, 393728, next_pos) in
+  (line_len <= 0 || buf_byte(b, 262144 + pos) == 35) ? (acc + wn * 0) :
+  let lo = 262144 + pos in
+  let le = lo + line_len in
+  let st_len = tsv_field(b, lo, le, 7) in
+  let st_off = bslice_get_u64_le(b, 280) in
+  (st_len != 6 || eq_buf(b, st_off, 2080, 6) == 0) ? (acc + wn * 0) :
+  let h_len = tsv_field(b, lo, le, 0) in
+  let h_off = bslice_get_u64_le(b, 280) in
+  h_len != 16 ? (
+    let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+    acc + (wn + wr) * 0
+  ) :
+  let store_len = bslice_get_u64_le(b, 393744) in
+  let peer_len = bslice_get_u64_le(b, 393752) in
+  let bp_len = build_blob_path_from(b, 393472, 393216, peer_len, h_off) in
+  let blen = read_file_to(b, 393472, 327680, 65000) in
+  let hv = blen > 0 ? fnv1a_hash(b, 327680, blen) : 0 in
+  let fh = fmt_hex64(b, 394000, hv) in
+  (blen <= 0 || eq_buf(b, h_off, 394000, 16) == 0) ? (
+    let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+    let e0 = sys_write(2, "EVO_SYNC_REJECT_TAMPER hash=", 28) in
+    let e1 = sys_write(2, b + h_off, 16) in
+    let e2 = sys_write(2, "\n", 1) in
+    acc + (wn + fh + wr + e0 + e1 + e2) * 0
+  ) :
+  let sym_len = tsv_field(b, lo, le, 1) in
+  let sym_off = bslice_get_u64_le(b, 280) in
+  let cs0 = copy_buf(b, 3584, sym_off, sym_len) + buf_set_byte(b, 3584 + sym_len, 0) in
+  let dom_len = tsv_field(b, lo, le, 2) in
+  let dom_off = bslice_get_u64_le(b, 280) in
+  let cs1 = copy_buf(b, 3712, dom_off, dom_len) + buf_set_byte(b, 3712 + dom_len, 0) in
+  let abi_len = tsv_field(b, lo, le, 3) in
+  let abi_off = bslice_get_u64_le(b, 280) in
+  let cs2 = copy_buf(b, 3840, abi_off, abi_len) + buf_set_byte(b, 3840 + abi_len, 0) in
+  let cs3 = copy_buf(b, 3968, 393472, bp_len) + buf_set_byte(b, 3968 + bp_len, 0) in
+  let wl = bslice_put_u64_le_ret(b, 416, sym_len) + bslice_put_u64_le_ret(b, 432, dom_len) + bslice_put_u64_le_ret(b, 448, abi_len) + bslice_put_u64_le_ret(b, 504, bp_len) in
+  let rp = build_reg_path(b, 512, store_len, 0) in
+  let rlen = read_file_to(b, 512, 69632, 65000) in
+  let found = rlen > 0 ? find_active_symbol(b, rlen, 3584, sym_len) : 0 in
+  found == 0 ? (
+    let rc = cmd_register(b, store_len) in
+    rc == 0 ? (
+      let wa = bslice_put_u64_le_ret(b, 393760, bslice_get_u64_le(b, 393760) + 1) in
+      let o0 = sys_write(1, "EVO_SYNC_ADOPTED symbol=", 24) in
+      let o1 = sys_write(1, b + 3584, sym_len) in
+      let o2 = sys_write(1, " hash=", 6) in
+      let o3 = sys_write(1, b + h_off, 16) in
+      let o4 = sys_write(1, "\n", 1) in
+      (acc + 1) + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wa + o0 + o1 + o2 + o3 + o4) * 0
+    ) : (
+      let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+      acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wr) * 0
+    )
+  ) :
+  eq_buf(b, 204800, h_off, 16) == 1 ? (
+    let ws = bslice_put_u64_le_ret(b, 393776, bslice_get_u64_le(b, 393776) + 1) in
+    acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + ws) * 0
+  ) : (
+    let rc = cmd_propose(b, store_len, sym_len, bp_len) in
+    rc == 0 ? (
+      let wp = bslice_put_u64_le_ret(b, 393768, bslice_get_u64_le(b, 393768) + 1) in
+      (acc + 1) + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wp) * 0
+    ) : rc == 32 ? (
+      let ws = bslice_put_u64_le_ret(b, 393776, bslice_get_u64_le(b, 393776) + 1) in
+      acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + ws) * 0
+    ) : (
+      let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+      acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wr) * 0
+    )
+  );
+
+effect(proc, fs_ro, fs_rw, read, write, close, time, mem)
+fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
+  let prp = build_reg_path_from(b, 393472, 393216, peer_len) in
+  let plen = read_file_to(b, 393472, 262144, 65000) in
+  plen < 0 ? (10 + prp * 0) :
+  let w0 = bslice_put_u64_le_ret(b, 393728, 0) + bslice_put_u64_le_ret(b, 393736, plen) + bslice_put_u64_le_ret(b, 393744, store_len) + bslice_put_u64_le_ret(b, 393752, peer_len) in
+  let w1 = bslice_put_u64_le_ret(b, 393760, 0) + bslice_put_u64_le_ret(b, 393768, 0) + bslice_put_u64_le_ret(b, 393776, 0) + bslice_put_u64_le_ret(b, 393784, 0) in
+  let it = iterate(sync_step, 256, 0, b) in
+  let ad = bslice_get_u64_le(b, 393760) in
+  let pr = bslice_get_u64_le(b, 393768) in
+  let sk = bslice_get_u64_le(b, 393776) in
+  let rj = bslice_get_u64_le(b, 393784) in
+  let o0 = sys_write(1, "EVO_SYNC_DONE adopted=", 22) in
+  let n0 = fmt_u64(b, 2704, ad) in
+  let o1 = sys_write(1, b + 2704, n0) in
+  let o2 = sys_write(1, " promoted=", 10) in
+  let n1 = fmt_u64(b, 2704, pr) in
+  let o3 = sys_write(1, b + 2704, n1) in
+  let o4 = sys_write(1, " skipped=", 9) in
+  let n2 = fmt_u64(b, 2704, sk) in
+  let o5 = sys_write(1, b + 2704, n2) in
+  let o6 = sys_write(1, " rejected=", 10) in
+  let n3 = fmt_u64(b, 2704, rj) in
+  let o7 = sys_write(1, b + 2704, n3) in
+  let o8 = sys_write(1, "\n", 1) in
+  0 + (prp + w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8) * 0;
+
 // --- Built-in Self-Test ---
 
 effect(write, mem)
@@ -824,6 +1028,15 @@ fn is_cmd_upgrade(p:int) -> int =
   bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==117 && buf_byte(p,1)==112 && buf_byte(p,2)==103 && buf_byte(p,3)==114 &&
   buf_byte(p,4)==97 && buf_byte(p,5)==100 && buf_byte(p,6)==101 ? 1 : 0;
 
+effect(mmap)
+fn is_cmd_verify(p:int) -> int =
+  bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 &&
+  buf_byte(p,4)==102 && buf_byte(p,5)==121 ? 1 : 0;
+
+effect(mmap)
+fn is_cmd_sync(p:int) -> int =
+  bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==115 && buf_byte(p,1)==121 && buf_byte(p,2)==110 && buf_byte(p,3)==99 ? 1 : 0;
+
 effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(524288) in
@@ -862,6 +1075,16 @@ fn main(x:int) -> int =
       let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
       let pl = copy_cstr_ptr(b, 3968, cli_argv_ptr(3), 240) in
       cmd_upgrade(b, sl, 3968, pl)
+    ) :
+    (is_cmd_verify(a1) == 1 && argc >= 3) ? (
+      let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
+      cmd_verify(b, sl)
+    ) :
+    (is_cmd_sync(a1) == 1 && argc >= 5) ? (
+      let sl = copy_cstr_ptr(b, 3072, cli_argv_ptr(2), 240) in
+      let pl = copy_cstr_ptr(b, 393216, cli_argv_ptr(3), 240) in
+      let cl = copy_cstr_ptr(b, 3328, cli_argv_ptr(4), 240) in
+      cmd_sync(b, sl, pl) + cl * 0
     ) : 2
   ) in
   sys_exit(rc + (x + ic) * 0);

@@ -222,6 +222,21 @@ effect(mmap) fn mc_p_game60(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 0) in
   44 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+effect(mmap) fn mc_p_evolve(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 47) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 105) + mc_sb(dst, 13, 98) + mc_sb(dst, 14, 101) + mc_sb(dst, 15, 120) in
+  let c4 = mc_sb(dst, 16, 101) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 47) + mc_sb(dst, 22, 103) + mc_sb(dst, 23, 115) in
+  let c6 = mc_sb(dst, 24, 95) + mc_sb(dst, 25, 101) + mc_sb(dst, 26, 118) + mc_sb(dst, 27, 111) in
+  let c7 = mc_sb(dst, 28, 108) + mc_sb(dst, 29, 117) + mc_sb(dst, 30, 116) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 111) + mc_sb(dst, 33, 110) + mc_sb(dst, 34, 95) + mc_sb(dst, 35, 101) in
+  let c9 = mc_sb(dst, 36, 110) + mc_sb(dst, 37, 103) + mc_sb(dst, 38, 105) + mc_sb(dst, 39, 110) in
+  let c10 = mc_sb(dst, 40, 101) + mc_sb(dst, 41, 46) + mc_sb(dst, 42, 101) + mc_sb(dst, 43, 108) in
+  let c11 = mc_sb(dst, 44, 102) + mc_sb(dst, 45, 0) in
+  45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
+
 effect(mmap) fn mc_p_seed(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -291,7 +306,8 @@ effect(mmap) fn mc_route(argc:int) -> int =
     mc_eq5(p, 102, 51, 50, 105, 114) == 1 ? 12 :
     mc_eq6(p, 98, 114, 105, 100, 103, 101) == 1 ? 13 :
     mc_eq7(p, 118, 112, 110, 108, 105, 118, 101) == 1 ? 14 :
-    mc_eq6(p, 103, 97, 109, 101, 54, 48) == 1 ? 15 : 0
+    mc_eq6(p, 103, 97, 109, 101, 54, 48) == 1 ? 15 :
+    mc_eq6(p, 101, 118, 111, 108, 118, 101) == 1 ? 16 : 0
   );
 
 effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
@@ -309,6 +325,7 @@ effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
   rt == 13 ? mc_p_bridge(dst) :
   rt == 14 ? mc_p_vpnlive(dst) :
   rt == 15 ? mc_p_game60(dst) :
+  rt == 16 ? mc_p_evolve(dst) :
   mc_p_seed(dst);
 
 effect(mmap) fn mc_fill_argv_step(acc:int, i:int, cfg:int) -> int =
