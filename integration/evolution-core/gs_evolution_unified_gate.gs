@@ -1,17 +1,25 @@
 // Pure-GS zero-libc replacement for integration/zero-libc-common/gs_int_sha256_verify.c
 // SHA256SUMS verifier with O_NOFOLLOW=0400000 and constant-time compare.
 
-fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
-  acc | (buf_byte(b, off + i) << (i << 3));
-
 fn rd64(b:int, off:int) -> int =
-  iterate(rd64_step, 8, 0, b, off);
-
-fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
-  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
+  buf_byte(b, off) |
+  (buf_byte(b, off + 1) << 8) |
+  (buf_byte(b, off + 2) << 16) |
+  (buf_byte(b, off + 3) << 24) |
+  (buf_byte(b, off + 4) << 32) |
+  (buf_byte(b, off + 5) << 40) |
+  (buf_byte(b, off + 6) << 48) |
+  (buf_byte(b, off + 7) << 56);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  iterate(wr64_step, 8, 0, b, off, v);
+  buf_set_byte(b, off, v & 255) +
+  buf_set_byte(b, off + 1, (v >> 8) & 255) +
+  buf_set_byte(b, off + 2, (v >> 16) & 255) +
+  buf_set_byte(b, off + 3, (v >> 24) & 255) +
+  buf_set_byte(b, off + 4, (v >> 32) & 255) +
+  buf_set_byte(b, off + 5, (v >> 40) & 255) +
+  buf_set_byte(b, off + 6, (v >> 48) & 255) +
+  buf_set_byte(b, off + 7, (v >> 56) & 255);
 
 effect(mmap)
 fn put_u56(b:int, off:int, v:int) -> int =
@@ -27,114 +35,35 @@ fn ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u >> n) | (u << (32 - n))) & 4294967295;
 
-fn sha256_k(i:int) -> int =
-  (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
+// Reuses selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep (zero-copy s256_compress_ptr).
+effect(mmap)
+fn s256_blk_s(buf:int, blk_i:int, c:int) -> int =
+  let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
+  buf + (_cm & 0);
 
 effect(mmap)
-fn sha_load_w(b:int, i:int) -> int =
-  let off = rd64(b, 400) + i * 4 in
-  let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
-  wr64(b, 512 + i * 8, w & 4294967295);
-
-effect(mmap)
-fn sha_ext_w(b:int, j:int) -> int =
-  let i = j + 16 in
-  let w15 = rd64(b, 512 + (i - 15) * 8) in
-  let w2 = rd64(b, 512 + (i - 2) * 8) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
-  let w = (rd64(b, 512 + (i - 16) * 8) + s0 + rd64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
-  wr64(b, 512 + i * 8, w);
-
-effect(mmap)
-fn sha_round(b:int, i:int) -> int =
-  let a = rd64(b, 320) in let bb = rd64(b, 328) in let c = rd64(b, 336) in let d = rd64(b, 344) in
-  let e = rd64(b, 352) in let f = rd64(b, 360) in let g = rd64(b, 368) in let h = rd64(b, 376) in
-  let S1 = (ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25)) & 4294967295 in
-  let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
-  let t1 = (h + S1 + ch + sha256_k(i) + rd64(b, 512 + i * 8)) & 4294967295 in
-  let S0 = (ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22)) & 4294967295 in
-  let maj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
-  let t2 = (S0 + maj) & 4294967295 in
-  let z = wr64(b, 376, g) + wr64(b, 368, f) + wr64(b, 360, e) + wr64(b, 352, (d + t1) & 4294967295) +
-          wr64(b, 344, c) + wr64(b, 336, bb) + wr64(b, 328, a) + wr64(b, 320, (t1 + t2) & 4294967295) in
-  z != 999999999 ? b : b;
-
-effect(mmap)
-fn sha_add_h(b:int, i:int) -> int =
-  wr64(b, 256 + i * 8, (rd64(b, 256 + i * 8) + rd64(b, 320 + i * 8)) & 4294967295);
-
-effect(mmap)
-fn sha_copy_h(b:int, i:int) -> int =
-  wr64(b, 320 + i * 8, rd64(b, 256 + i * 8));
-
-effect(mmap)
-fn sha_compress(b:int, blk_off:int) -> int =
-  let z0 = wr64(b, 400, blk_off) in
-  let b1 = iterate(sha_load_w, 16, b) in
-  let b2 = iterate(sha_ext_w, 48, b1) in
-  let b3 = iterate(sha_copy_h, 8, b2) in
-  let b4 = iterate(sha_round, 64, b3) in
-  iterate(sha_add_h, 8, b4);
-
-effect(mmap)
-fn sha_zero_tail(b:int, i:int) -> int =
-  let bp = rd64(b, 168) in
-  let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
-  z != 999999999 ? b : b;
-
-effect(mmap)
-fn sha_full_blk_step(b:int, i:int) -> int =
-  let src = rd64(b, 176) in
-  let nblk = rd64(b, 184) / 64 in
-  i < nblk ? sha_compress(b, src + i * 64) : b;
-
-effect(mmap)
-fn sha_tail_copy(b:int, i:int) -> int =
-  let src = rd64(b, 176) in
-  let slen = rd64(b, 184) in
-  let base = (slen / 64) * 64 in
-  let rem = slen - base in
-  let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
-  z != 999999999 ? b : b;
+fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
+  n <= 0 ? 0 :
+  (rd64(ctx, 104) == 0 && n >= 64) ?
+    (let nblk = n >> 6 in
+     let _b = iterate(s256_blk_s, nblk, ptr, ctx) in
+     let _wt = wr64(ctx + (_b & 0), 96, rd64(ctx, 96) + (nblk << 9)) in
+     let tail = n & 63 in
+     tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
+    s256_update(ctx, ptr, n);
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
-fn sha_emit_hex(b:int, i:int) -> int =
-  let w = rd64(b, 256 + i * 8) in
-  let p = 1664 + i * 8 in
-  let z =
-    buf_set_byte(b, p, hex_ch((w >> 28) & 15)) + buf_set_byte(b, p + 1, hex_ch((w >> 24) & 15)) +
-    buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
-    buf_set_byte(b, p + 4, hex_ch((w >> 12) & 15)) + buf_set_byte(b, p + 5, hex_ch((w >> 8) & 15)) +
-    buf_set_byte(b, p + 6, hex_ch((w >> 4) & 15)) + buf_set_byte(b, p + 7, hex_ch(w & 15)) in
-  z != 999999999 ? b : b;
+fn copy_hex_64_step(b:int, i:int) -> int =
+  buf_set_byte(b, 1664 + i, buf_byte(b, 240 + i)) != 999999999 ? b : b;
 
 effect(mmap)
 fn sha256_buf_hex(b:int, src:int, slen:int) -> int =
-  let z0 = wr64(b, 256, 1779033703) + wr64(b, 264, 3144134277) +
-           wr64(b, 272, 1013904242) + wr64(b, 280, 2773480762) +
-           wr64(b, 288, 1359893119) + wr64(b, 296, 2600822924) +
-           wr64(b, 304, 528734635) + wr64(b, 312, 1541459225) +
-           wr64(b, 176, src) + wr64(b, 184, slen) in
-  let nblk = slen / 64 in
-  let rem = slen - nblk * 64 in
-  let b1 = iterate(sha_full_blk_step, nblk, b) in
-  let b2 = iterate(sha_tail_copy, rem, b1) in
-  let z1 = buf_set_byte(b2, 1024 + rem, 128) + wr64(b2, 168, rem + 1) in
-  let b3 = iterate(sha_zero_tail, 64, b2) in
-  let b4 = (rem + 1) > 56 ?
-    (let bc = sha_compress(b3, 1024) in
-     wr64(bc, 168, 0) != 999999999 ? iterate(sha_zero_tail, 64, bc) : bc) : b3 in
-  let bits = slen * 8 in
-  let z2 =
-    buf_set_byte(b4, 1024 + 56, (bits >> 56) & 255) + buf_set_byte(b4, 1024 + 57, (bits >> 48) & 255) +
-    buf_set_byte(b4, 1024 + 58, (bits >> 40) & 255) + buf_set_byte(b4, 1024 + 59, (bits >> 32) & 255) +
-    buf_set_byte(b4, 1024 + 60, (bits >> 24) & 255) + buf_set_byte(b4, 1024 + 61, (bits >> 16) & 255) +
-    buf_set_byte(b4, 1024 + 62, (bits >> 8) & 255) + buf_set_byte(b4, 1024 + 63, bits & 255) in
-  let b5 = z2 != 999999999 ? sha_compress(b4, 1024) : b4 in
-  iterate(sha_emit_hex, 8, b5);
+  let _i = s256_init(b) in
+  let _u = sha256_feed_fast(b + (_i & 0), b + src, slen) in
+  let _f = s256_final_hex(b + (_u & 0)) in
+  iterate(copy_hex_64_step, 64, b + (_f & 0));
 
 fn lower_hex(c:int) -> int = (c >= 65 && c <= 70) ? (c + 32) : c;
 fn is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
@@ -197,7 +126,7 @@ fn copy_bytes_step(b:int, i:int) -> int =
 effect(mmap)
 fn copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   let z = wr64(b, 1848, src) + wr64(b, 1856, dst) in
-  iterate(copy_bytes_step, n, b);
+  z != 999999999 ? iterate(copy_bytes_step, n, b) : b;
 
 effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =
@@ -212,7 +141,7 @@ fn copy_argv_step(b:int, i:int) -> int =
 effect(mmap)
 fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, maxn) + wr64(b, 1816, idx) + wr64(b, 1824, dst) + buf_set_byte(b, dst + maxn, 0) in
-  iterate(copy_argv_step, maxn, b);
+  z != 999999999 ? iterate(copy_argv_step, maxn, b) : b;
 
 effect(mmap)
 fn cmp_eq_step(b:int, i:int) -> int =
@@ -222,7 +151,7 @@ fn cmp_eq_step(b:int, i:int) -> int =
 effect(mmap)
 fn cmp_buf_eq(b:int, a_off:int, b_off:int, n:int) -> int =
   let z = wr64(b, 1840, 1) + wr64(b, 1848, a_off) + wr64(b, 1856, b_off) in
-  let b1 = iterate(cmp_eq_step, n, b) in
+  let b1 = z != 999999999 ? iterate(cmp_eq_step, n, b) : b in
   rd64(b1, 1840);
 
 effect(mmap)
@@ -242,7 +171,7 @@ fn fmt_u64_fwd_step(b:int, i:int) -> int =
 effect(mmap, write)
 fn emit_u64(b:int, fd:int, v:int) -> int =
   let z = wr64(b, 1888, v) + wr64(b, 1896, 0) + wr64(b, 1856, 4864) in
-  let b1 = iterate(fmt_u64_rev_step, 24, b) in
+  let b1 = z != 999999999 ? iterate(fmt_u64_rev_step, 24, b) : b in
   let b2 = iterate(fmt_u64_fwd_step, rd64(b1, 1896), b1) in
   let w = sys_write(fd, b2 + 4864, rd64(b2, 1896)) in
   w >= (0 - 1000000) ? b2 : b2;
@@ -724,7 +653,7 @@ fn read_fd_into_step(b:int, i:int) -> int =
 effect(mmap, read)
 fn read_fd_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = wr64(b, 1904, fd) + wr64(b, 1912, 0) + wr64(b, 1920, 0) + wr64(b, 1928, cap) + wr64(b, 1936, dst) in
-  iterate(read_fd_into_step, 128, b);
+  z != 999999999 ? iterate(read_fd_into_step, 128, b) : b;
 
 effect(mmap)
 fn find_eol_step(b:int, i:int) -> int =
@@ -767,7 +696,7 @@ fn verify_sums_step(b:int, i:int) -> int =
   (rd64(b, 1984) != 0 || rd64(b, 1952) >= rd64(b, 1968)) ? b : (
     let ls = rd64(b, 1952) in
     let z = wr64(b, 1960, 0) + wr64(b, 1976, rd64(b, 1968)) in
-    let b1 = iterate(find_eol_step, rd64(b, 1968) - ls, b) in
+    let b1 = z != 999999999 ? iterate(find_eol_step, rd64(b, 1968) - ls, b) : b in
     let le = rd64(b1, 1976) in
     let b2 = verify_one_line(b1, ls, le) in
     let nextp = le < rd64(b2, 1968) ? le + 1 : le in
@@ -787,7 +716,7 @@ fn verify_dir_sums(b:int, dir_off:int, dlen:int) -> int =
     let n = rd64(b3, 1920) in
     n <= 0 ? (let z = wr64(b3, 1984, 6) + wr64(b3, 1992, 0) in z != 999999999 ? b3 : b3) : (
       let z = buf_set_byte(b3, 16384 + n, 0) + wr64(b3, 1944, dir_off) + wr64(b3, 2032, dlen) + wr64(b3, 1952, 0) + wr64(b3, 1968, n) + wr64(b3, 1984, 0) + wr64(b3, 1992, 0) in
-      let b4 = iterate(verify_sums_step, 128, b3) in
+      let b4 = z != 999999999 ? iterate(verify_sums_step, 128, b3) : b3 in
       (rd64(b4, 1984) == 0 && rd64(b4, 1992) == 0) ? (let ze = wr64(b4, 1984, 7) in ze != 999999999 ? b4 : b4) : b4
     )
   );
