@@ -65,8 +65,6 @@ effect(mmap) fn count_sh_step(i:int, acc:int, b:int) -> int =
   acc + (buf_byte(b, 256 + i) != 0 ? 1 : 0);
 effect(mmap) fn count_shards_step(acc:int, sh:int, b:int) -> int =
   acc + rd_u64(b, 1024 + sh * 8);
-effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
-  iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
 fn desc_ver() -> int = 1;
 fn frame_ver() -> int = 2;
 

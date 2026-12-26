@@ -106,6 +106,9 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
 
+effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
+  iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
+
 // Initialize one 100-tx chaos epoch (ep = 0..9)
 // Defects: 6 per epoch at (ep*3 + {5, 19, 34, 62, 77, 91}) % 100 -> 60 total (all distinct from 50..54!)
 effect(mmap) fn init_epoch_step(acc:int, i:int, b:int, ep:int) -> int =
