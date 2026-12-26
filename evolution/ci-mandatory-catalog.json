@@ -172,11 +172,10 @@
     },
     {
       "id": "gs-activate-selftest",
-      "source": "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+      "source": "tools/gs-canon/gs_local_activate.gs",
       "tool": "gs-seed",
       "inputs": [
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs",
+        "tools/gs-canon/gs_local_activate.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
@@ -199,7 +198,7 @@
       "command": [
         "sh",
         "-c",
-        "TMP=$(mktemp /tmp/gs_local_activate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tools/gs-canon/local-activate-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs -nt \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
       ],
       "status": "active",
       "exec_required": false,
@@ -1430,8 +1429,6 @@
       "tool": "gs-seed",
       "inputs": [
         "tests/std/phase24_http_kv_gate.gs",
-        "tests/std/phase24_http_kv_gate.gs",
-        "tests/std/phase24_http_kv_gate.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
@@ -1467,10 +1464,6 @@
       "inputs": [
         "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p01.gs",
         "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p02.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
         "integration/pkg-cli-gs/gs_pkg_cli.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
@@ -1962,7 +1955,6 @@
       "tool": "gs-seed",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
-        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
@@ -2089,7 +2081,6 @@
         "std/gs_multicall.gs",
         "std/swarm_epoch.gs",
         "tools/gs-canon/gs_impact.gs",
-        "std/gmc_oracle.gs",
         "std/gmc_oracle.gs"
       ],
       "depends_on": [],
@@ -2636,8 +2627,6 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
-        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
-        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs",
         "tools/gs-symbol-store/gs_land.gs"
       ],
@@ -3165,8 +3154,6 @@
       "source": "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
       "tool": "gs-seed",
       "inputs": [
-        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
-        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
@@ -3985,7 +3972,6 @@
         "std/gs_multicall.gs",
         "std/gmc_core.gs",
         "std/gmc_mcp.gs",
-        "std/gmc_oracle.gs",
         "std/gmc_oracle.gs",
         "tools/gs-swarm-daemon/gsd_loop_server.gs",
         "std/swarm_epoch.gs"
@@ -4857,8 +4843,6 @@
         "examples/pure-gs/examples_bench_master_gate.gs",
         "scripts/pure-gs/gs_retired_wrappers_gate.gs",
         "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs",
-        "std/service_core.gs",
-        "std/service_core.gs",
         "std/service_core.gs"
       ],
       "depends_on": [],
@@ -5178,12 +5162,11 @@
     {
       "id": "local-activation-selftest",
       "category": "activation",
-      "source": "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+      "source": "tools/gs-canon/gs_local_activate.gs",
       "tool": "gs-seed",
       "exec_required": false,
       "inputs": [
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs",
+        "tools/gs-canon/gs_local_activate.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
@@ -5204,7 +5187,7 @@
       "command": [
         "sh",
         "-c",
-        "TMP=$(mktemp /tmp/gs_local_activate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tools/gs-canon/local-activate-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs -nt \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
       ],
       "status": "active"
     },
@@ -5680,8 +5663,7 @@
         "integration/e2e-contracts/office_2048_contract.gs",
         "integration/e2e-contracts/greenchat_e2e_contract.gs",
         "integration/e2e-contracts/slteshka_e2e_contract.gs",
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs"
+        "tools/gs-canon/gs_local_activate.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6188,12 +6170,11 @@
     {
       "id": "test-gs-evolve-all7",
       "category": "runtime",
-      "source": "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+      "source": "tools/gs-canon/gs_local_activate.gs",
       "tool": "gs-seed",
       "inputs": [
         "scripts/gs",
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
-        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs",
+        "tools/gs-canon/gs_local_activate.gs",
         "gs.projects.jsonl",
         "apps/pure-gs/manifest.json",
         "apps/pure-gs/greenchat/main-parts/main_p01.gs",
@@ -6325,10 +6306,6 @@
         "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p01.gs",
         "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p02.gs",
         "CONTINUATION.jsonl",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs",
         "integration/pkg-cli-gs/gs_pkg_cli.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
