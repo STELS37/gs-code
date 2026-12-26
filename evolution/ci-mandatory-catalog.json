@@ -2333,7 +2333,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_gsd_lb_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb1.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb2.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/lb1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/lb2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/lb1.elf\" && env -i PATH=\"\" \"$TMPD/lb1.elf\" | grep -q \"GSD1_RTT_US=\" && echo \"GSD1_LOOPBACK_E2E_PASS\""
+        "TMPD=$(mktemp -d /tmp/gs_gsd_lb_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb1.elf\" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb2.elf\" --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/lb1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/lb2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/lb1.elf\" && env -i PATH=\"\" \"$TMPD/lb1.elf\" | grep -q \"GSD1_RTT_US=\" && echo \"GSD1_LOOPBACK_E2E_PASS\""
       ],
       "inputs": [
         "std/gsd_sock_loopback.gs"
@@ -2549,7 +2549,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_rpc_batch.elf\"; T2=\"$(mktemp /tmp/gs_grb2.XXXXXX)\"; trap 'rm -f \"$T2\" /tmp/gsd_rpc_batch_txlog.bin' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_rpc_batch.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && printf '%s\\n' \"$OUT\" | grep -qx 'GRB_OK'"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_rpc_batch.elf\"; T2=\"$(mktemp /tmp/gs_grb2.XXXXXX)\"; trap 'rm -f \"$T2\" /tmp/gsd_rpc_batch_txlog.bin' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_rpc_batch.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && printf '%s\\n' \"$OUT\" | grep -qx 'GRB_OK'"
       ],
       "status": "active",
       "tool": "gs-seed",
@@ -2775,7 +2775,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_e2e_pipeline.elf\"; OCC=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_swarm_occ_lease.elf\"; T2=\"$(mktemp /tmp/gs_ge2e2.XXXXXX)\"; TD=\"$(mktemp -d /tmp/gs_ge2e_occ.XXXXXX)\"; trap 'rm -f \"$T2\"; rm -rf \"$TD\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_e2e_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"E2E_OK\" && if [ ! -x \"$OCC\" ] || [ tools/gs-symbol-store/gs_swarm_occ_lease.gs -nt \"$OCC\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OCC\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_swarm_occ_lease.gs \"$OCC\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OCC\"; fi && env -i PATH=\"\" \"$OCC\" --telemetry-selftest && env -i PATH=\"\" \"$OCC\" --daemon-cycle-selftest \"$TD\" && test \"$(ls -1 \"$TD\"/seg_*.jsonl | wc -l)\" -eq 1 && env -i PATH=\"\" \"$OCC\" --swarm1000-bench && env -i PATH=\"\" \"$OCC\" --cross-epoch-gc-selftest && SNAP=\"$TD/snap.bin\" && env -i PATH=\"\" \"$OCC\" --snapshot-export \"$SNAP\" && env -i PATH=\"\" \"$OCC\" --snapshot-import \"$SNAP\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_e2e_pipeline.elf\"; OCC=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_swarm_occ_lease.elf\"; T2=\"$(mktemp /tmp/gs_ge2e2.XXXXXX)\"; TD=\"$(mktemp -d /tmp/gs_ge2e_occ.XXXXXX)\"; trap 'rm -f \"$T2\"; rm -rf \"$TD\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_e2e_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"E2E_OK\" && if [ ! -x \"$OCC\" ] || [ tools/gs-symbol-store/gs_swarm_occ_lease.gs -nt \"$OCC\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OCC\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_swarm_occ_lease.gs \"$OCC\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OCC\"; fi && env -i PATH=\"\" \"$OCC\" --telemetry-selftest && env -i PATH=\"\" \"$OCC\" --daemon-cycle-selftest \"$TD\" && test \"$(ls -1 \"$TD\"/seg_*.jsonl | wc -l)\" -eq 1 && env -i PATH=\"\" \"$OCC\" --swarm1000-bench && env -i PATH=\"\" \"$OCC\" --cross-epoch-gc-selftest && SNAP=\"$TD/snap.bin\" && env -i PATH=\"\" \"$OCC\" --snapshot-export \"$SNAP\" && env -i PATH=\"\" \"$OCC\" --snapshot-import \"$SNAP\""
       ],
       "status": "active",
       "tool": "gs-seed",
@@ -3012,7 +3012,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_burst.gs \"$TMPD/burst.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_burst.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
       ],
       "status": "active",
       "verified_at": "2026-12-26",
@@ -3084,7 +3084,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_loop_server.elf\"; T2=\"$(mktemp /tmp/gs_glp2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_loop_server.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_LOOP_OK th_eq=1 '*) true ;; *) false ;; esac"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_loop_server.elf\"; T2=\"$(mktemp /tmp/gs_glp2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_loop_server.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_LOOP_OK th_eq=1 '*) true ;; *) false ;; esac"
       ],
       "status": "active",
       "tool": "gs-seed",
