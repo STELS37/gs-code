@@ -5,6 +5,7 @@
 //   2. ELF-ZERO-NEW: rejects .elf outside bootstrap/
 //   3. SHA256SUMS-MORATORIUM: rejects SHA256SUMS outside bootstrap/stages/SHA256SUMS
 //   4. STD-GATE-MORATORIUM: rejects new *_gate.gs / *_soak.gs / *_e2e.gs inside std/
+//   5. PARTS-DIR-MORATORIUM: rejects any new/modified path containing "-parts/"
 // Returns 0 on PASS, 1 on any policy violation (prints violating line to stderr).
 
 effect(mmap) fn pc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -50,29 +51,32 @@ effect(mmap) fn pc_is_std_gate_gs(b:int, s:int, e:int) -> int =
   pc_starts_std(b, s, e) == 0 ? 0 :
   (e - s) < 12 ? 0 :
   pc_ends3(b, e, 46, 103, 115) == 0 ? 0 : (
-    // *_gate.gs
     (pc_ub(b, e - 8) == 95 && pc_ub(b, e - 7) == 103 && pc_ub(b, e - 6) == 97 && pc_ub(b, e - 5) == 116 && pc_ub(b, e - 4) == 101) ||
-    // *_soak.gs
     (pc_ub(b, e - 8) == 95 && pc_ub(b, e - 7) == 115 && pc_ub(b, e - 6) == 111 && pc_ub(b, e - 5) == 97 && pc_ub(b, e - 4) == 107) ||
-    // *_e2e.gs
     (pc_ub(b, e - 7) == 95 && pc_ub(b, e - 6) == 101 && pc_ub(b, e - 5) == 50 && pc_ub(b, e - 4) == 101)
   ) ? 1 : 0;
 
+// Scan line for "-parts/" (45 112 97 114 116 115 47)
+effect(mmap) fn pc_parts_step(acc:int, i:int, b:int) -> int =
+  acc == 1 ? 1 : (
+    pc_ub(b, i) == 45 && pc_ub(b, i + 1) == 112 && pc_ub(b, i + 2) == 97 &&
+    pc_ub(b, i + 3) == 114 && pc_ub(b, i + 4) == 116 && pc_ub(b, i + 5) == 115 &&
+    pc_ub(b, i + 6) == 47 ? 1 : 0
+  );
+
+effect(mmap) fn pc_has_parts_dir(b:int, s:int, e:int) -> int =
+  (e - s) < 7 ? 0 : iterate(pc_parts_step, (e - s) - 6, 0, b + s);
+
 effect(mmap) fn pc_check_line(b:int, s:int, e:int) -> int =
   e <= s ? 0 :
-  // .py .sh .js .ts
   (pc_ends3(b, e, 46, 112, 121) == 1 || pc_ends3(b, e, 46, 115, 104) == 1 ||
    pc_ends3(b, e, 46, 106, 115) == 1 || pc_ends3(b, e, 46, 116, 115) == 1) ? 1 :
-  // .c .h
   (pc_ends2(b, e, 46, 99) == 1 || pc_ends2(b, e, 46, 104) == 1) ? 1 :
-  // .mjs .bak
   (pc_ends4(b, e, 46, 109, 106, 115) == 1 || pc_ends4(b, e, 46, 98, 97, 107) == 1) ? 1 :
-  // .elf outside bootstrap/
   (pc_ends4(b, e, 46, 101, 108, 102) == 1 && pc_starts_bootstrap(b, s, e) == 0) ? 2 :
-  // SHA256SUMS outside bootstrap/
   (pc_is_sha256sums(b, s, e) == 1 && pc_starts_bootstrap(b, s, e) == 0) ? 3 :
-  // std/*_gate.gs / *_soak.gs / *_e2e.gs
-  pc_is_std_gate_gs(b, s, e) == 1 ? 4 : 0;
+  pc_is_std_gate_gs(b, s, e) == 1 ? 4 :
+  pc_has_parts_dir(b, s, e) == 1 ? 5 : 0;
 
 effect(mmap, write) fn pc_scan_step(st:int, i:int, buf:int) -> int =
   let n = pc_get64(st, 0) in
