@@ -30,11 +30,6 @@ fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 
-fn rd16(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
-
-
-
 fn ror32(x:int, n:int) -> int =
   ((x >> n) | (x << (32 - n))) & 4294967295;
 
@@ -1325,7 +1320,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
   (stop2 != 0 || pos2 >= n2) ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
-  (let reclen = rd16(b, 49152 + pos2 + 16) in
+  (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0) ?
@@ -1352,7 +1347,7 @@ fn cref_outer_entry(b:int, _k:int) -> int =
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
   (stop1 != 0 || pos1 >= n1 || bslice_get_u64_le(b, 2272) != 0) ? ((bslice_put_u64_le_ret(b, 2256, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos1 + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2224, pos1 + reclen) in
    (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
@@ -1433,7 +1428,7 @@ fn csf_inner_entry(b:int, _k:int) -> int =
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
   (stop2 != 0 || pos2 >= n2) ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
-  (let reclen = rd16(b, 49152 + pos2 + 16) in
+  (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, bslice_get_u64_le(b, 2320)) != 0) ?
@@ -1473,7 +1468,7 @@ fn csf_outer_entry(b:int, _k:int) -> int =
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
   (stop1 != 0 || pos1 >= n1) ? ((bslice_put_u64_le_ret(b, 2256, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos1 + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2224, pos1 + reclen) in
    buf_byte(b, name_off) != 46 ?
@@ -1562,7 +1557,7 @@ fn palls_entry(b:int, _k:int) -> int =
   let pos = bslice_get_u64_le(b, 2416) in
   let n = bslice_get_u64_le(b, 2408) in
   (stop != 0 || pos >= n || bslice_get_u64_le(b, 2432) != 0) ? ((bslice_put_u64_le_ret(b, 2424, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0) ?
@@ -1775,7 +1770,7 @@ fn obj_inner_entry(b:int, _k:int) -> int =
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
   (stop2 != 0 || pos2 >= n2) ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
-  (let reclen = rd16(b, 49152 + pos2 + 16) in
+  (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
@@ -1797,7 +1792,7 @@ fn obj_outer_entry(b:int, _k:int) -> int =
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
   (stop1 != 0 || pos1 >= n1) ? ((bslice_put_u64_le_ret(b, 2256, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos1 + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
   let name_off = 32768 + pos1 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2224, pos1 + reclen) in
    (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
@@ -1894,7 +1889,7 @@ fn snap_list_entry(b:int, _k:int) -> int =
   let pos = bslice_get_u64_le(b, 2416) in
   let n = bslice_get_u64_le(b, 2408) in
   (stop != 0 || pos >= n) ? ((bslice_put_u64_le_ret(b, 2424, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0 &&
@@ -2065,7 +2060,7 @@ fn gc_inner_entry(b:int, _k:int) -> int =
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
   (stop2 != 0 || pos2 >= n2) ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
-  (let reclen = rd16(b, 49152 + pos2 + 16) in
+  (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
@@ -2099,7 +2094,7 @@ fn gc_outer_entry(b:int, _k:int) -> int =
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
   (stop1 != 0 || pos1 >= n1) ? ((bslice_put_u64_le_ret(b, 2256, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos1 + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2224, pos1 + reclen) in
    (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
@@ -2357,7 +2352,7 @@ fn exp_obj_inner_entry(b:int, _k:int) -> int =
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
   (stop2 != 0 || pos2 >= n2 || bslice_get_u64_le(b, 2640) != 0) ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
-  (let reclen = rd16(b, 49152 + pos2 + 16) in
+  (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
@@ -2378,7 +2373,7 @@ fn exp_obj_outer_entry(b:int, _k:int) -> int =
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
   (stop1 != 0 || pos1 >= n1 || bslice_get_u64_le(b, 2640) != 0) ? ((bslice_put_u64_le_ret(b, 2256, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos1 + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2224, pos1 + reclen) in
    (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
@@ -2404,7 +2399,7 @@ fn exp_ref_inner_entry(b:int, _k:int) -> int =
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
   (stop2 != 0 || pos2 >= n2 || bslice_get_u64_le(b, 2640) != 0) ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
-  (let reclen = rd16(b, 49152 + pos2 + 16) in
+  (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0 &&
@@ -2425,7 +2420,7 @@ fn exp_ref_outer_entry(b:int, _k:int) -> int =
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
   (stop1 != 0 || pos1 >= n1 || bslice_get_u64_le(b, 2640) != 0) ? ((bslice_put_u64_le_ret(b, 2256, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos1 + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2224, pos1 + reclen) in
    (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
@@ -2451,7 +2446,7 @@ fn exp_snap_entry(b:int, _k:int) -> int =
   let pos = bslice_get_u64_le(b, 2416) in
   let n = bslice_get_u64_le(b, 2408) in
   (stop != 0 || pos >= n || bslice_get_u64_le(b, 2640) != 0) ? ((bslice_put_u64_le_ret(b, 2424, 1) & 0) + b) :
-  (let reclen = rd16(b, 32768 + pos + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0 &&

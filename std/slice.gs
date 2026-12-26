@@ -122,9 +122,23 @@ fn bslice_copy_s(dst:int, i:int, src:int) -> int =
   let _w = bslice_set_u8(dst, i, bslice_u8(src, i)) in dst + (_w & 0);
 
 effect(mmap)
+/// [slice] bslice copy u64 s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
+fn bslice_copy_u64_s(dst:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let _w = buf_set_u64(dst, o, buf_u64(src, o)) in dst + (_w & 0);
+
+effect(mmap)
 /// [slice] bslice copy n. Params: (dst, doff, src, soff, n). Returns: int (negative/non-zero signals contract error).
 fn bslice_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(bslice_copy_s, n, dst + doff, src + soff) & 0);
+  n <= 0 ? 0 :
+  let dp = dst + doff in
+  let sp = src + soff in
+  let nw = n >> 3 in
+  let rem = n & 7 in
+  let _w = nw > 0 ? iterate(bslice_copy_u64_s, nw, dp, sp) : 0 in
+  let base = nw << 3 in
+  let _t = rem > 0 ? iterate(bslice_copy_s, rem, dp + base, sp + base) : 0 in
+  (_w + _t) & 0;
 
 effect(mmap)
 /// [slice] bslice eq s. Params: (a, i, scr). Returns: int (negative/non-zero signals contract error).
@@ -325,15 +339,38 @@ fn bslice_cstr_len_step(acc:int, i:int, ptr:int) -> int =
   acc >= 0 ? acc : bslice_u8(ptr, i) == 0 ? i : (0 - 1);
 
 effect(mmap)
+/// [slice] bslice cstr len u64 step. Params: (acc, i, ptr). Returns: int (first word offset containing NUL or -1).
+fn bslice_cstr_len_u64_s(acc:int, i:int, ptr:int) -> int =
+  acc >= 0 ? acc :
+  let o = i << 3 in
+  let w = buf_u64(ptr, o) in
+  let lo = 72340172838076673 in
+  let hi = lo << 7 in
+  ((w - lo) & (w ^ (0 - 1)) & hi) != 0 ? o : (0 - 1);
+
+effect(mmap)
 /// [slice] bslice cstr len. Params: (ptr, max_len). Returns: int (length up to max_len, or 0 for invalid).
 fn bslice_cstr_len(ptr:int, max_len:int) -> int =
   (ptr <= 0 || max_len <= 0) ? 0 :
-  let r = iterate(bslice_cstr_len_step, max_len, 0 - 1, ptr) in
-  r < 0 ? max_len : r;
+  let nw = max_len >> 3 in
+  let rem = max_len & 7 in
+  let wr = nw > 0 ? iterate(bslice_cstr_len_u64_s, nw, 0 - 1, ptr) : (0 - 1) in
+  wr >= 0 ?
+    (let br = iterate(bslice_cstr_len_step, 8, 0 - 1, ptr + wr) in wr + (br < 0 ? 8 : br)) :
+    (let base = nw << 3 in
+     rem > 0 ?
+       (let br = iterate(bslice_cstr_len_step, rem, 0 - 1, ptr + base) in br < 0 ? max_len : base + br) :
+       max_len);
 
 // ---- Zero-copy LE writers returning buf pointer for accumulator chaining ----
 effect(mmap)
 /// [slice] bslice put u32 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
+/// [slice] bslice put u16 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
+fn bslice_put_u16_le_ret(buf:int, off:int, v:int) -> int =
+  let _r = bslice_put_u16_le(buf, off, v) in
+  _r == 0 ? buf : buf;
+
+effect(mmap)
 fn bslice_put_u32_le_ret(buf:int, off:int, v:int) -> int =
   let _r = bslice_put_u32_le(buf, off, v) in
   _r == 0 ? buf : buf;

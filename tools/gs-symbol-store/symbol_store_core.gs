@@ -125,9 +125,6 @@
 // 2032: repl_has_fn
 // 2040: patch_rn
 
-fn rd16(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
-
 fn is_ident(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
@@ -1147,7 +1144,7 @@ fn gd_entry_step(b:int, _k:int) -> int =
   let off = bslice_get_u64_le(b, 432) in
   let n = bslice_get_u64_le(b, 424) in
   off >= n ? b :
-  (let reclen = rd16(b, 32768 + off + 16) in
+  (let reclen = bslice_get_u16_le(b, 32768 + off + 16) in
    let z0 = bslice_put_u64_le(b, 432, off + (reclen > 0 ? reclen : n)) in
    let name_off = 32768 + off + 19 in
    let is_dot = (buf_byte(b, name_off) == 46 && buf_byte(b, name_off + 1) == 0) ? 1 : 0 in

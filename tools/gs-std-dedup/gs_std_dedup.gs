@@ -52,15 +52,6 @@ effect(mmap)
 fn buf_byte(p:int, i:int) -> int = load_byte(p + i);
 
 effect(mmap)
-fn wr32_be(b:int, off:int, v:int) -> int =
-  let _0 = (buf_set_byte(b,off,(v>>24)&255)+buf_set_byte(b,off+1,(v>>16)&255)+buf_set_byte(b,off+2,(v>>8)&255)+buf_set_byte(b,off+3,v&255)) & 0 in
-  _0;
-
-effect(mmap)
-fn rd32_be(b:int, off:int) -> int =
-  ((buf_byte(b,off)&255)<<24)|((buf_byte(b,off+1)&255)<<16)|((buf_byte(b,off+2)&255)<<8)|(buf_byte(b,off+3)&255);
-
-effect(mmap)
 fn cget(a:int, off:int) -> int = bslice_get_u64_le(a + a_cnt(), off);
 
 effect(mmap)
@@ -717,7 +708,7 @@ fn sha_init(a:int) -> int =
 
 effect(mmap)
 fn sha_load_w_step(st:int, i:int, s:int, blk:int) -> int =
-  bslice_put_u32_le(s, 96 + i * 4, rd32_be(blk, i * 4)) & 0;
+  bslice_put_u32_le(s, 96 + i * 4, bslice_get_u32_be(blk, i * 4)) & 0;
 
 effect(mmap)
 fn sha_ext_w_step(st:int, i:int, s:int) -> int =
@@ -806,8 +797,8 @@ fn sha256_hex16(a:int, data:int, len:int, out:int) -> int =
   let _z0 = iterate(zero_step, zend - rem - 1, 0, tb + rem + 1) in
   let bitlen = len * 8 in
   let loff = zend - 8 in
-  let _l0 = wr32_be(tb, loff, (bitlen >> 32) & 4294967295) in
-  let _l1 = wr32_be(tb, loff + 4, bitlen & 4294967295) in
+  let _l0 = bslice_put_u32_be(tb, loff, (bitlen >> 32) & 4294967295) in
+  let _l1 = bslice_put_u32_be(tb, loff + 4, bitlen & 4294967295) in
   let _c0 = sha_compress(a, tb) in
   let _c1 = zend == 128 ? sha_compress(a, tb + 64) : 0 in
   let _hx = iterate(sha_hex16_step, 2, 0, s, out) in

@@ -42,12 +42,6 @@ effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-fn wr16(b:int, o:int, v:int) -> int =
-  let _0 = sb(b, o, v) in
-  let _1 = sb(b, o + 1, v >> 8) in
-  (_0 + _1) & 0;
-
-effect(mmap)
 fn memcpy_step(b:int, i:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let src = bslice_get_u64_le(b, 8) in
@@ -477,9 +471,9 @@ fn emit_elf64_header(b:int, total_sz:int) -> int =
   let _e =
     sb(b1, 2228224 + 0, 127) + sb(b1, 2228224 + 1, 69) + sb(b1, 2228224 + 2, 76) + sb(b1, 2228224 + 3, 70) +
     sb(b1, 2228224 + 4, 2) + sb(b1, 2228224 + 5, 1) + sb(b1, 2228224 + 6, 1) +
-    wr16(b1, 2228224 + 16, 2) + wr16(b1, 2228224 + 18, 62) + bslice_put_u32_le_ret(b1, 2228224 + 20, 1) +
+    bslice_put_u16_le(b1, 2228224 + 16, 2) + bslice_put_u16_le(b1, 2228224 + 18, 62) + bslice_put_u32_le_ret(b1, 2228224 + 20, 1) +
     bslice_put_u64_le_ret(b1, 2228224 + 24, 4194424) + bslice_put_u64_le_ret(b1, 2228224 + 32, 64) +
-    wr16(b1, 2228224 + 52, 64) + wr16(b1, 2228224 + 54, 56) + wr16(b1, 2228224 + 56, 1) +
+    bslice_put_u16_le(b1, 2228224 + 52, 64) + bslice_put_u16_le(b1, 2228224 + 54, 56) + bslice_put_u16_le(b1, 2228224 + 56, 1) +
     bslice_put_u32_le_ret(b1, 2228224 + 64, 1) + bslice_put_u32_le_ret(b1, 2228224 + 68, 7) +
     bslice_put_u64_le_ret(b1, 2228224 + 72, 0) + bslice_put_u64_le_ret(b1, 2228224 + 80, 4194304) + bslice_put_u64_le_ret(b1, 2228224 + 88, 4194304) +
     bslice_put_u64_le_ret(b1, 2228224 + 96, total_sz) + bslice_put_u64_le_ret(b1, 2228224 + 104, total_sz > 131072 ? total_sz : 131072) + bslice_put_u64_le_ret(b1, 2228224 + 112, 4096) in

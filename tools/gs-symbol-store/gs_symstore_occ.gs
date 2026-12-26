@@ -34,9 +34,6 @@
 //   6291456..7340031: G_BATCH_REC (64 * 1024 B) parsed batch entries
 
 // ---- Low-level memory helpers ----
-fn rd16(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
-
 fn ror32(x:int, n:int) -> int =
   ((x & 4294967295) >> n) | (((x & 4294967295) << (32 - n)) & 4294967295);
 
@@ -1063,7 +1060,7 @@ fn d_collect_ref_step(b:int, _i:int) -> int =
   let off = bslice_get_u64_le(b, 2308) in
   let dlen = bslice_get_u64_le(b, 2316) in
   let z = off >= dlen ? 0 :
-    (let reclen = rd16(b, 24576 + off + 16) in
+    (let reclen = bslice_get_u16_le(b, 24576 + off + 16) in
      let name_off = 24576 + off + 19 in
      let nl = slen_at(b, name_off, 255) in
      let is_ref = (nl > 4 && buf_byte(b, name_off) != 46 &&
@@ -1190,7 +1187,7 @@ fn gc_entry_step(b:int, _i:int) -> int =
   let off = bslice_get_u64_le(b, 2308) in
   let dlen = bslice_get_u64_le(b, 2316) in
   let z = off >= dlen ? 0 :
-    (let reclen = rd16(b, 40960 + off + 16) in
+    (let reclen = bslice_get_u16_le(b, 40960 + off + 16) in
      let name_off = 40960 + off + 19 in
      let nl = slen_at(b, name_off, 255) in
      let z1 = (nl == 64 && buf_byte(b, name_off) != 46) ?
