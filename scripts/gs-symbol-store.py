@@ -33,6 +33,7 @@ import argparse
 import contextlib
 import fcntl
 import hashlib
+import subprocess
 import json
 import os
 import shutil
@@ -1021,9 +1022,169 @@ def run_self_test():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+DEFAULT_NATIVE_ENGINE = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "gs-symbol-store", "gs_symstore_engine.elf")
+)
+
+
+class NativeShardEngine:
+    """Persistent stdin/stdout pipe client for the zero-libc pure-GS shard engine."""
+
+    def __init__(self, store_root, elf_path=None):
+        self.store_root = store_root
+        self.elf_path = elf_path or DEFAULT_NATIVE_ENGINE
+        if not os.path.isfile(self.elf_path):
+            raise StoreError(ERR_BAD_CLI, f"native engine not found: {self.elf_path}")
+        ensure_store_dirs(store_root)
+        self.proc = subprocess.Popen(
+            [self.elf_path, "serve", store_root],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+
+    def _send(self, line):
+        if self.proc.poll() is not None:
+            raise StoreError(ERR_BAD_CLI, "native engine exited unexpectedly")
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+        resp = self.proc.stdout.readline()
+        if not resp:
+            raise StoreError(ERR_BAD_CLI, "native engine closed stdout")
+        return resp.strip()
+
+    def patch(
+        self,
+        sym_id,
+        kind,
+        name_hash,
+        arity,
+        eff_mask,
+        body_hash,
+        base_sym_hash=None,
+        expected_root=None,
+        expected_shard_root=None,
+        prev_eff_mask=None,
+        tx_hash=None,
+        commit_mode="shard_head",
+    ):
+        new_sym_h = hash_symbol(kind, name_hash, arity, eff_mask, body_hash)
+        if tx_hash is None:
+            tx_hash = mix_step(mix_step(19937, sym_id + 1), new_sym_h)
+            tx_hash = 1 if tx_hash == 0 else tx_hash
+        cm = 1 if commit_mode == "global" else 0
+        line = (
+            f"PATCH {sym_id} {kind} {name_hash} {arity} {eff_mask} {body_hash} "
+            f"{0 if base_sym_hash is None else base_sym_hash} "
+            f"{0 if expected_root is None else expected_root} "
+            f"{0 if expected_shard_root is None else expected_shard_root} "
+            f"{-1 if prev_eff_mask is None else prev_eff_mask} "
+            f"{tx_hash} {cm}"
+        )
+        parts = self._send(line).split()
+        if parts[0] == "ERR":
+            code = int(parts[1])
+            raise StoreError(code, ERROR_NAMES.get(code, f"ERR_{code}"))
+        if parts[0] == "IDEM":
+            sid, sroot, shash, seq = map(int, parts[1:5])
+            return {
+                "status": "ok",
+                "idempotent": True,
+                "sym_id": sym_id,
+                "shard_id": sid,
+                "shard_root": sroot,
+                "sym_hash": shash,
+                "seq": seq,
+                "commit_path": "native_shard_head",
+            }
+        sid, sroot, shash, seq, groot = map(int, parts[1:6])
+        return {
+            "status": "ok",
+            "idempotent": False,
+            "sym_id": sym_id,
+            "shard_id": sid,
+            "shard_root": sroot,
+            "sym_hash": shash,
+            "seq": seq,
+            "root": None if cm == 0 else groot,
+            "commit_path": "native_global" if cm == 1 else "native_shard_head",
+            "epoch_pending": (cm == 0),
+        }
+
+    def query_root(self):
+        parts = self._send("QUERY_ROOT").split()
+        if parts[0] == "ERR":
+            raise StoreError(int(parts[1]), "query_root failed")
+        return {"status": "ok", "root": int(parts[1]), "epoch_dirty": bool(int(parts[2]))}
+
+    def query_shard(self, shard_id):
+        parts = self._send(f"QUERY_SHARD {shard_id}").split()
+        if parts[0] == "ERR":
+            raise StoreError(int(parts[1]), "query_shard failed")
+        return {"status": "ok", "shard_id": int(parts[1]), "shard_root": int(parts[2]), "seq": int(parts[3])}
+
+    def query_sym(self, sym_id):
+        parts = self._send(f"QUERY_SYM {sym_id}").split()
+        if parts[0] == "ERR":
+            raise StoreError(int(parts[1]), "query_sym failed")
+        sid, kind, name_h, arity, eff, body_h, sym_h = map(int, parts[1:8])
+        return {
+            "status": "ok",
+            "sym_id": sym_id,
+            "shard_id": sid,
+            "symbol": {
+                "sym_id": sym_id,
+                "kind": kind,
+                "name_hash": name_h,
+                "arity": arity,
+                "eff_mask": eff,
+                "body_hash": body_h,
+                "sym_hash": sym_h,
+            },
+        }
+
+    def snapshot(self):
+        parts = self._send("SNAPSHOT").split()
+        if parts[0] == "ERR":
+            raise StoreError(int(parts[1]), "snapshot failed")
+        return {"status": "ok", "root": int(parts[1]), "dirty_shards_flushed": int(parts[2])}
+
+    def replay(self, rebuild_refs=False):
+        parts = self._send(f"REPLAY {1 if rebuild_refs else 0}").split()
+        if parts[0] == "ERR":
+            raise StoreError(int(parts[1]), "replay failed")
+        return {"status": "ok", "root": int(parts[1]), "replayed_records": int(parts[2]), "rebuilt_refs": rebuild_refs}
+
+    def close(self):
+        if self.proc.poll() is None:
+            try:
+                self.proc.stdin.write("QUIT\n")
+                self.proc.stdin.flush()
+            except OSError:
+                pass
+            try:
+                self.proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+
 def build_parser():
     p = argparse.ArgumentParser(description="CLI wrapper for Phase 3 64-shard .gs-store/")
     p.add_argument("--self-test", action="store_true", help="Run isolated /tmp/ self-test and exit")
+    p.add_argument(
+        "--engine",
+        choices=("auto", "native", "python"),
+        default="auto",
+        help="Execution engine: auto (prefer zero-libc pure-GS when available for single-shard/epoch ops), native, or python",
+    )
     sub = p.add_subparsers(dest="cmd")
 
     pq = sub.add_parser("query", help="Query symbol, shard root, or global root")
@@ -1072,7 +1233,40 @@ def main(argv=None):
         print(json.dumps({"error": ERR_BAD_CLI, "name": ERROR_NAMES[ERR_BAD_CLI], "detail": "missing subcommand"}), file=sys.stderr)
         return ERR_BAD_CLI
     try:
-        if args.cmd == "query":
+        use_native = (
+            args.engine == "native"
+            and args.cmd in ("query", "patch", "snapshot", "replay")
+            and not (args.cmd == "patch" and (args.shard_locks or args.edge_dsts))
+        )
+        if use_native:
+            with NativeShardEngine(args.store) as eng:
+                if args.cmd == "query":
+                    if args.sym_id is not None:
+                        res = eng.query_sym(args.sym_id)
+                    elif args.shard_id is not None:
+                        res = eng.query_shard(args.shard_id)
+                    else:
+                        res = eng.query_root()
+                elif args.cmd == "patch":
+                    res = eng.patch(
+                        sym_id=args.sym_id,
+                        kind=args.kind,
+                        name_hash=args.name_hash,
+                        arity=args.arity,
+                        eff_mask=args.eff_mask,
+                        body_hash=args.body_hash,
+                        base_sym_hash=args.base_sym_hash,
+                        expected_root=args.expected_root,
+                        expected_shard_root=args.expected_shard_root,
+                        prev_eff_mask=args.prev_eff_mask,
+                        tx_hash=args.tx_hash,
+                        commit_mode=("global" if args.commit_mode == "global" or args.expected_root is not None else "shard_head"),
+                    )
+                elif args.cmd == "snapshot":
+                    res = eng.snapshot()
+                elif args.cmd == "replay":
+                    res = eng.replay(rebuild_refs=args.rebuild_refs)
+        elif args.cmd == "query":
             res = cmd_query(args.store, sym_id=args.sym_id, want_root=args.root, shard_id=args.shard_id)
         elif args.cmd == "patch":
             shard_locks = [int(x) for x in args.shard_locks.split(",") if x.strip()] if args.shard_locks else None

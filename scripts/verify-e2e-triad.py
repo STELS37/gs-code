@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unified Frame-ABI v1 Triad Dispatcher, Staging Receipt v2 Verifier & CAS Cache (LOCAL / TRAINING ONLY).
 
-Covers the completed Master Plan §5 triad on de3:/srv/projects/gs-code:
+Covers the completed Master Plan §5 triad in this repo:
   1. Office 2048     (std/office_2048_contract.gs,  domain_id=1, n=2048)
   2. GreenChat 256   (std/greenchat_e2e_contract.gs, domain_id=2, n=256)
   3. Slteshka 256    (std/slteshka_e2e_contract.gs,  domain_id=3, n=256)
@@ -33,11 +33,12 @@ import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 VERIFIER_GS = ROOT / "std" / "frame_abi_triad_verifier.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 ACTIVATE_PY = ROOT / "scripts" / "gs-local-activate.py"
+GS_SEED_BIN = Path(os.environ.get("GS_SEED_BIN", str(ROOT / "bootstrap" / "gs-seed.x86_64.elf")))
 
 DOMAINS = [
     {
@@ -484,15 +485,36 @@ def verify_staging_activation_receipts(
         probe_cmd, link_path=link_path, source_ref="local:e2e-triad-rollback", proof_digest=proof_str,
     )
 
+    def _write_rcpt(name: str, rcpt: dict[str, Any]) -> Path:
+        rp = work / name
+        rp.write_text(json.dumps(rcpt, separators=(",", ":")) + "\n", encoding="utf-8")
+        return rp
+
     def verify_one(label: str, rcpt: dict[str, Any]) -> int:
-        w = build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha)
-        o = call_frame(elf, w)
-        if o[0] != FRAME_MAGIC or o[1] != 0 or o[2] != 20 or o[4] != 2 or o[3] != o[13]:
-            raise RuntimeError(f"ACT_{label}_FAIL: {o[:14]}")
-        ref_rcpt = ref_act_commit(w)
-        if o[3] != ref_rcpt:
-            raise RuntimeError(f"ACT_{label}_PARITY_MISMATCH: got={o[3]} ref={ref_rcpt}")
-        return o[3]
+        rp = _write_rcpt(f"act_{label.lower()}.json", rcpt)
+        proc = subprocess.run(
+            [
+                str(GS_SEED_BIN), "verify-receipts", "--json", "--triad-v2",
+                "--triad-fp", str(chain["triad_chain_fp31"]),
+                "--expected-sha256", elf_sha,
+                str(rp),
+            ],
+            env={},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"ACT_{label}_MULTICALL_FAIL rc={proc.returncode}: {proc.stdout} {proc.stderr}")
+        out = json.loads(proc.stdout)
+        if out.get("status") != "PASS":
+            raise RuntimeError(f"ACT_{label}_MULTICALL_STATUS: {out}")
+        got_fp = int(out["act_fp31"])
+        # Cross-check against reference op==2 commitment math
+        ref_rcpt = ref_act_commit(build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha))
+        if got_fp != ref_rcpt:
+            raise RuntimeError(f"ACT_{label}_PARITY_MISMATCH: got={got_fp} ref={ref_rcpt}")
+        return got_fp
 
     act_v1_fp = verify_one("V1", r_v1)
     act_v2_fp = verify_one("V2", r_v2)
@@ -505,11 +527,22 @@ def verify_staging_activation_receipts(
         return json.loads(json.dumps(r_v2))
 
     def neg_act(label: str, rcpt: dict[str, Any], expected_rc: int) -> int:
-        w = build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha)
-        o = call_frame(elf, w)
-        if o[1] != expected_rc:
-            raise RuntimeError(f"NEG_ACT_{label}: expected rc={expected_rc}, got {o[1]}")
-        return o[1]
+        rp = _write_rcpt(f"neg_{label.lower()}.json", rcpt)
+        proc = subprocess.run(
+            [
+                str(GS_SEED_BIN), "verify-receipts", "--json", "--triad-v2",
+                "--triad-fp", str(chain["triad_chain_fp31"]),
+                "--expected-sha256", elf_sha,
+                str(rp),
+            ],
+            env={},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != expected_rc:
+            raise RuntimeError(f"NEG_ACT_{label}: expected rc={expected_rc}, got {proc.returncode} out={proc.stdout}")
+        return proc.returncode
 
     neg_act_results = {}
 
