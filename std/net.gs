@@ -3,6 +3,7 @@
 
 import std/hdr_status;
 import std/net_contract;
+import std/io;
 
 // Linux x86_64 socket syscall numbers
 fn std_net_sys_socket() -> int = 41;
@@ -11,11 +12,6 @@ fn std_net_sys_sendto() -> int = 44;
 fn std_net_sys_recvfrom() -> int = 45;
 fn std_net_sys_bind() -> int = 49;
 fn std_net_sys_getsockname() -> int = 51;
-fn std_net_sys_accept() -> int = 43;
-fn std_net_sys_poll() -> int = 7;
-fn std_net_sys_getsockopt() -> int = 55;
-fn std_net_sys_fcntl() -> int = 72;
-fn std_net_sys_clock_gettime() -> int = 228;
 fn std_net_sys_getpeername() -> int = 52;
 fn std_net_sys_unlinkat() -> int = 263;
 fn std_net_sys_accept4() -> int = 288;
@@ -42,24 +38,22 @@ fn std_net_base_sock_type(sock_type:int) -> int =
   sock_type & 15;
 
 // Hard-denied syscalls across all capability profiles.
-fn std_net_cap_hard_denied(nr:int) -> int =
-  (nr == 59 || nr == 322 || nr == 101 || nr == 321 || nr == 165 || nr == 246 || nr == 425) ? 1 : 0;
 
 // Fail-closed capability guard for cap:net-tcp (hardened: socket() requires AF_INET/AF_INET6 + SOCK_STREAM).
 fn std_net_tcp_cap_allows(nr:int, domain:int, sock_type:int) -> int =
-  std_net_cap_hard_denied(nr) == 1 ? 0 :
+  std_io_cap_hard_denied(nr) == 1 ? 0 :
   nr == 41 ? (((domain == 2 || domain == 10) && std_net_base_sock_type(sock_type) == 1) ? 1 : 0) :
   (nr == 49 || nr == 50 || nr == 288 || nr == 42 || nr == 54 || nr == 55 || nr == 51 || nr == 52 || nr == 7 || nr == 43 || nr == 72 || nr == 228 || nr == 44 || nr == 45 || nr == 48 || nr == 3) ? 1 : 0;
 
 // Fail-closed capability guard for UDP datagrams (socket() requires AF_INET/AF_INET6 + SOCK_DGRAM).
 fn std_net_udp_cap_allows(nr:int, domain:int, sock_type:int) -> int =
-  std_net_cap_hard_denied(nr) == 1 ? 0 :
+  std_io_cap_hard_denied(nr) == 1 ? 0 :
   nr == 41 ? (((domain == 2 || domain == 10) && std_net_base_sock_type(sock_type) == 2) ? 1 : 0) :
   (nr == 49 || nr == 42 || nr == 54 || nr == 55 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 3) ? 1 : 0;
 
 // Fail-closed capability guard for cap:net-unix (socket() requires AF_UNIX + STREAM/DGRAM).
 fn std_net_unix_cap_allows(nr:int, domain:int, sock_type:int) -> int =
-  std_net_cap_hard_denied(nr) == 1 ? 0 :
+  std_io_cap_hard_denied(nr) == 1 ? 0 :
   nr == 41 ? ((domain == 1 && (std_net_base_sock_type(sock_type) == 1 || std_net_base_sock_type(sock_type) == 2)) ? 1 : 0) :
   (nr == 49 || nr == 50 || nr == 288 || nr == 42 || nr == 44 || nr == 45 || nr == 48 || nr == 263 || nr == 3) ? 1 : 0;
 

@@ -1,4 +1,5 @@
 // Canonical GS Standard Library: std/schema_engine (Phase 2 Flagship)
+import std/json;
 // Unified zero-libc byte-stream config parser & declarative validator for:
 //   1 = INI  ([section], key=val, comments #/;, balanced quotes)
 //   2 = JSON (full nesting stack {}/[], escapes, trailing-comma & colon checks)
@@ -106,7 +107,6 @@ fn fmt_max_keys(fmt:int) -> int =
 
 // Character classifiers
 fn is_ws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
-fn is_json_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 fn is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
@@ -236,8 +236,6 @@ fn json_pop(st:int, expect_kind:int) -> int =
   (top <= 0 || ub(st, 512 + top - 1) != expect_kind) ? set_err(st, 105) :
   gs_set(st, 16, top - 1);
 
-fn json_valid_esc(c:int) -> int =
-  (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116 || c == 117) ? 1 : 0;
 
 fn json_is_prim_char(c:int) -> int =
   (is_digit(c) == 1 || c == 45 || c == 43 || c == 46 || c == 101 || c == 69 ||
@@ -264,7 +262,7 @@ fn json_step(acc:int, i:int, st:int) -> int =
     ) :
     let esc = gs_get(st, 11) in
     (esc == 1) ? (
-      (json_valid_esc(c) == 0) ? (let u = set_err(st, 105) in acc + (u & 0)) :
+      (std_json_is_valid_escape(c) == 0) ? (let u = set_err(st, 105) in acc + (u & 0)) :
       let s1 = gs_set(st, 11, 0) in
       let s2 = (c == 117) ? gs_set(s1, 29, 4) : s1 in
       acc + (s2 & 0)
@@ -284,7 +282,7 @@ fn json_step(acc:int, i:int, st:int) -> int =
   let in_prim = gs_get(st, 7) in
   (in_prim == 1 && json_is_prim_char(c) == 1) ? acc :
   let s0 = (in_prim == 1) ? json_finish_prim(st) : st in
-  (is_json_ws(c) == 1) ? acc :
+  (std_json_ws(c) == 1) ? acc :
   let exp = gs_get(s0, 15) in
   // 0=val, 1=after_val, 2=key_or_end, 3=colon, 4=after_comma_key, 5=after_comma_val
   (c == 123) ? ( // '{'

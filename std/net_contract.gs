@@ -1,4 +1,5 @@
 // Canonical GS Standard Library: std/net_contract (ABI v1)
+import std/kv_contract;
 // Pure zero-libc contract for TCP/Unix socket state machine, address/port/MTU
 // validation, queue/backpressure limits, timeouts, and fail-closed error codes.
 //
@@ -20,11 +21,9 @@ fn netc_valid_family(fam: int) -> int =
 
 // ---- Socket states ----
 // 0=CLOSED, 1=INIT, 2=BOUND, 3=LISTENING, 4=CONNECTING, 5=ESTABLISHED, 6=DRAINING, 7=ERROR
-fn netc_valid_state(st: int) -> int =
-  ((st >= 0) && (st <= 7)) ? 1 : 0;
 
 fn netc_check_transition(from_st: int, to_st: int) -> int =
-  ((netc_valid_state(from_st) == 0) || (netc_valid_state(to_st) == 0)) ? 302 :
+  ((kvc_valid_state(from_st) == 0) || (kvc_valid_state(to_st) == 0)) ? 302 :
   ((from_st == 0) && (to_st == 1)) ? 0 :
   ((from_st == 1) && ((to_st == 2) || (to_st == 4) || (to_st == 0) || (to_st == 7))) ? 0 :
   ((from_st == 2) && ((to_st == 3) || (to_st == 4) || (to_st == 0) || (to_st == 7))) ? 0 :
