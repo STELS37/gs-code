@@ -1155,6 +1155,111 @@
       "expected_result": "TLS13_CORE_P25AF_GATE=PASS",
       "real_failure_mode": "tls13_handshake_or_0rtt_regression",
       "mandatory": true
+    },
+    {
+      "id": "verify-session-loop-all-contexts",
+      "category": "runtime",
+      "source": "scripts/verify-session-loop-all-contexts.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-session-loop-all-contexts.py",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "examples/interactive-session-ui/ui_session.gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-session-loop-all-contexts.py"
+      ],
+      "expected_result": "exit 0 and all_contexts_pass=true (3/3: games, servers_and_db, interactive_apps)",
+      "real_failure_mode": "std/session_loop.gs missing from std/manifest.tsv, nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch in any of the 3 contexts",
+      "mandatory": true
+    },
+    {
+      "id": "verify-ledger-frame-session",
+      "category": "runtime",
+      "source": "scripts/verify-ledger-frame-session.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-ledger-frame-session.py",
+        "examples/zero-copy-frame-abi/ledger_frame_session.gs",
+        "apps/pure-gs/ledger/main.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-ledger-frame-session.py"
+      ],
+      "expected_result": "exit 0 and LEDGER_FRAME_SESSION=PASS parity=120/120 neg=4/4 proto=6/6",
+      "real_failure_mode": "ledger Frame-ABI session worker nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch vs cold fork+exec",
+      "mandatory": true
+    },
+    {
+      "id": "verify-all-prod-frame-sessions",
+      "category": "runtime",
+      "source": "scripts/verify-all-prod-frame-sessions.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-all-prod-frame-sessions.py",
+        "examples/zero-copy-frame-abi/greenchat_frame_session.gs",
+        "examples/zero-copy-frame-abi/slteshka_frame_session.gs",
+        "examples/zero-copy-frame-abi/tender_frame_session.gs",
+        "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
+        "examples/zero-copy-frame-abi/myvpn_frame_session.gs",
+        "examples/zero-copy-frame-abi/myvpn_frame_parity.gs",
+        "apps/pure-gs/greenchat/main.gs",
+        "apps/pure-gs/slteshka/main.gs",
+        "apps/pure-gs/tender/main.gs",
+        "apps/pure-gs/office-managers-os/main.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-all-prod-frame-sessions.py"
+      ],
+      "expected_result": "exit 0 and ALL_PROD_FRAME_SESSIONS=PASS apps=5/5",
+      "real_failure_mode": "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch",
+      "mandatory": true
+    },
+    {
+      "id": "verify-frame-session-pool",
+      "category": "runtime",
+      "source": "scripts/verify-frame-session-pool.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-frame-session-pool.py",
+        "scripts/frame_session_pool.py",
+        "scripts/verify-all-prod-frame-sessions.py",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "examples/zero-copy-frame-abi/ledger_frame_session.gs",
+        "examples/zero-copy-frame-abi/greenchat_frame_session.gs",
+        "examples/zero-copy-frame-abi/slteshka_frame_session.gs",
+        "examples/zero-copy-frame-abi/tender_frame_session.gs",
+        "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
+        "examples/zero-copy-frame-abi/myvpn_frame_session.gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-frame-session-pool.py"
+      ],
+      "expected_result": "exit 0 and FRAME_SESSION_POOL=PASS apps=6/6 parity=664/664 fault_injection=PASS",
+      "real_failure_mode": "regression in persistent worker pool dispatch, SHA-256 verification, framing validation, kill-switch fallback, SIGKILL auto-restart, timeout watchdog, or concurrent parity across all 6 production Frame-ABI apps",
+      "mandatory": true
     }
   ]
 }
