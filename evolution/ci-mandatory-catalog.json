@@ -40,7 +40,8 @@
         "test-std-src-tier2-wave3",
         "test-native-symstore-parity",
         "test-office-2048-e2e",
-        "test-std-office-exact-contract"
+        "test-std-office-exact-contract",
+        "test-gs-run-ergonomics"
       ]
     },
     "phase1_ir_cli": {
@@ -1042,6 +1043,35 @@
         "python3",
         "scripts/gs-activate.py",
         "--landlock-check"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-gs-run-ergonomics",
+      "source": "scripts/test-gs-run-ergonomics.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-run-ergonomics.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-gs-run-ergonomics.py"
       ],
       "status": "active"
     }
