@@ -48,7 +48,7 @@ Global precondition: confirm zero active writers holding `/srv/projects/gs-code/
 | 8 | `de2` / `ru-spaceweb` | `de2` mail (`gsmail_seccomp.h` + SpaceWeb 35 ящиков + `reference.v1.json`) | Backup SpaceWeb mailbox list + prior `reference.v1.json` | 35/35 SpaceWeb mailboxes verified, `gsmail_seccomp.h` filter green, `reference.v1.json` schema match | Restore previous `reference.v1.json` & mail service unit, reload mail daemon |
 | 9 | `de2` / `de3` | `transport-accounting-gs` v2 | Step 7 green; `ta_shadow_cmp` gate verified (`5k`/`10k`, `p50=50 us`, `p95=350 us`, `0` mismatch, `FD_DELTA=0`, RSS `12 284 KiB < 16 MiB`) | Atomic install (`install` + `mv -T`), `ta_shadow_cmp` `rc=0`, canary `5/25/100%`, JVM cap `4.5->3.0->2.0 GiB` | `<5 s`: `systemctl disable --now transport-accounting-gs.service` and restore JVM route |
 | 10 | `de3` | `mail-mx2` (`mx2_canary_29`) | Step 8 green | `mx2_canary_29` canary checks PASS, zero queue stalls | Revert MX2 canary toggle and restore previous MX2 route config |
-| 11 | `de3` / Play Console | `green_chat` (`112 chattr +i` + `116+8` + 3 drifted units + 2 `.bak` + Play Console) | Steps 1..10 green; create tag `pre-owner-cutover-20261226` FIRST; owner approval | `112` paths inventoried, 3 drifted units synced repo<-live (pure-GS `.elf`), 2 `.bak`/`.mcpbackup` archived, `alpha-ensure` browser session proven, `116+8` verified | `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`; pause Play Console rollout |
+| 11 | `de3` / Play Console | `green_chat` (`248 chattr +i` + `116+8` + 3 drifted units + 2 `.bak` + Play Console) | Steps 1..10 green; create tag `pre-owner-cutover-20261226` FIRST; owner approval | `248` tracked paths inventoried, 3 drifted units synced repo<-live (pure-GS `.elf`), 2 `.bak`/`.mcpbackup` archived, `alpha-ensure` browser session proven, `116+8` verified | `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`; pause Play Console rollout |
 
 ### Step 1 Detailed Commands (`de3:/srv/projects/gs-code`, NO blind `git reset --hard`)
 
@@ -81,7 +81,7 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 
 ### Step 11 Detailed Checklist (`de3:/srv/projects/green_chat`, verified 2026-12-26)
 
-1. **Create rollback tag FIRST** (currently absent on live repo): `git -C /srv/projects/green_chat tag pre-owner-cutover-20261226` and record `lsattr -R` immutable manifest (`112` paths).
+1. **Create rollback tag FIRST** (currently absent on live repo): `git -C /srv/projects/green_chat tag pre-owner-cutover-20261226` and record `lsattr -R` immutable manifest (`248` tracked paths: `scripts=131`, `infra=57`, `docs=35`, `config=17`, `clients=5`, `server=2`, `README.md=1`).
 2. **Sync 3 drifted systemd units repo <- live (DO NOT overwrite live with `.sh`)**:
    - `infra/gc-eph-audit.service`: live already points to `/srv/projects/_ops/de3-ops-timers-gs/gc-eph-audit/gc_eph_audit.elf` (repo still references `/usr/local/sbin/gc-eph-audit.sh`).
    - `infra/gc-github-mirror.service`: live already points to `/usr/local/libexec/gs/de3_sbin_mc.elf gc-github-mirror` (repo still references `/usr/local/sbin/gc-github-mirror.sh`).
@@ -90,7 +90,7 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
    - `green-chat-alerts.service.bak-20260807T150500Z` (1,810 B)
    - `green-chat-play-console.service.mcpbackup.12a64d8fb33d44498b9ced9d860356b4` (1,193 B)
 4. **Restore Play Console owner browser session** for `green-chat-play-owner-alpha-ensure.service` (`PLAY_ALPHA_TESTERS: owner_browser_not_proven` in `scripts/play-owner-testers.mjs:40-45`).
-5. **Owner-window cutover & `<1 min` rollback**: selectively `chattr -i` only the `112` manifest paths, deploy verified prototypes (`116` non-test + `8` test scripts), re-lock `chattr +i`, verify `green_chat` drift gate returns `0`. Rollback: `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`.
+5. **Owner-window cutover & `<1 min` rollback**: selectively `chattr -i` only the `248` manifest paths, deploy verified prototypes (`116` non-test + `8` test scripts), re-lock `chattr +i`, verify `green_chat` drift gate returns `0`. Rollback: `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`.
 
 ### Step 8 Detailed Checklist (`de2` Mail Owner-Window Verification Kit & Runbook, verified 2026-12-26)
 
@@ -134,3 +134,5 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 - Manifest gates: 12/12 OK (DET=2/2, zero-libc, FD_DELTA=0, matrix=6/6).
 - Rollback drill: steps=11/11, rb=11/11, rb_p50=0.315ms, rb_p95=0.427ms, rollback_sla_sec=60.
 - Known owner-window blocker: de2_gs_bin=0 (`/usr/local/bin/gs` not deployed yet); `gs-native-linux.elf` de3 smoke rc=64 sz=990513B sha12=b4f01b907940.
+
+6. **Verified dry patch readiness & untracked baseline**: 3 dry unified patches (`repo <- live`, no rollback to `.sh`) verified via `git apply --check` individually and combined: `infra/gc-eph-audit.service` (471 B), `infra/gc-github-mirror.service` (388 B), `infra/gc-ssl-check.service` (318 B). Note 5 pre-existing untracked external files under `evolution/` (`atlas-boot.txt`, `atlas-debt.tsv`, `atlas-roadmap.tsv`, `atlas-summary.tsv`, `atlas-symbols.tsv`) before running owner-window cutover.
