@@ -444,3 +444,16 @@ fn std_dns_caa_ftv_bounds_ok(flags:int, tag_kind:int, val_len:int, crit_known:in
 fn std_dns_naptr_opf_bounds_ok(order:int, pref:int, flags_len:int, flags_valid:int) -> int =
   (order < 0 || order > 65535 || pref < 0 || pref > 65535) ? 0 :
   (flags_valid == 1 && flags_len >= 0 && flags_len <= 4) ? 1 : 0;
+
+// RFC 9460 SVCB (64) / HTTPS (65) priority/target/ALPN params bounds.
+fn std_dns_svcb_https_bounds_ok(rtype:int, priority:int, target_len:int, alpn_len:int) -> int =
+  ((rtype != 64 && rtype != 65) || priority < 0 || priority > 65535) ? 0 :
+  (target_len < 0 || target_len > 255 || alpn_len < 0 || alpn_len > 255) ? 0 :
+  (priority == 0) ? ((alpn_len == 0) ? 1 : 0) : 1;
+
+// RFC 4034/8624 DS algorithm & digest-type/length bounds (SHA-256=32B, SHA-384=48B).
+fn std_dns_ds_digest_len_ok(alg:int, digest_type:int, digest_len:int, key_tag:int) -> int =
+  (key_tag < 0 || key_tag > 65535) ? 0 :
+  (alg != 8 && alg != 13 && alg != 14 && alg != 15 && alg != 16) ? 0 :
+  (digest_type == 2 && digest_len == 32) ? 1 :
+  (digest_type == 4 && digest_len == 48) ? 1 : 0;

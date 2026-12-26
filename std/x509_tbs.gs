@@ -318,3 +318,14 @@ fn x509_cert_policies_inhibit_ok(pol_cnt:int, inhibit_skip:int, oid_len:int, cri
 fn x509_aia_ocsp_caiss_ok(ocsp_len:int, caiss_len:int, scheme_ok:int, has_aia:int) -> int =
   (has_aia != 1 || scheme_ok != 1 || ocsp_len < 0 || ocsp_len > 512 || caiss_len < 0 || caiss_len > 512) ? 0 :
   (ocsp_len > 0 || caiss_len > 0) ? 1 : 0;
+
+// RFC 5280 CRLDistributionPoints URI length [1, 1024], reasons mask [0, 255] & non-critical.
+fn x509_crldp_uri_reasons_ok(uri_len:int, reasons_mask:int, scheme_ok:int, crit_flag:int) -> int =
+  (crit_flag != 0 || scheme_ok != 1) ? 0 :
+  (uri_len >= 1 && uri_len <= 1024 && reasons_mask >= 0 && reasons_mask <= 255) ? 1 : 0;
+
+// RFC 5280 ExtendedKeyUsage critical / serverAuth(1) / clientAuth(2) consistency.
+fn x509_eku_crit_sc_auth_ok(eku_mask:int, crit_flag:int, is_ca:int, require_server:int) -> int =
+  (crit_flag != 0 && crit_flag != 1) ? 0 :
+  (require_server == 1) ? ((is_ca == 0 && (eku_mask & 1) != 0) ? 1 : 0) :
+  ((eku_mask & 3) != 0) ? 1 : 0;
