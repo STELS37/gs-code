@@ -432,6 +432,35 @@ effect(net_tcp, mmap) fn gh_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
   let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
   (r1 + r2) & 0;
 
+effect(net_tcp, write, mmap)
+fn gh_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = gh_g64_le(wctx, 32) in
+  let off = gh_g64_le(wctx, 24) in
+  let total = gh_g64_le(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = gh_g64_le(wctx, 0) in
+    let buf = gh_g64_le(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (
+      let _o = gh_p64_le(wctx, 24, off + nw) in
+      acc + nw + (_o & 0) + (i & 0)
+    ) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (
+      let _e = gh_p64_le(wctx, 32, 1) in
+      acc + (_e & 0)
+    )
+  );
+
+effect(net_tcp, write, mmap)
+fn gh_write_all(fd:int, buf:int, len:int, wctx:int) -> int =
+  len <= 0 ? 0 : (
+    let _init = gh_p64_le(wctx, 0, fd) + gh_p64_le(wctx, 8, buf) + gh_p64_le(wctx, 16, len) + gh_p64_le(wctx, 24, 0) + gh_p64_le(wctx, 32, 0) in
+    let _n = iterate(gh_write_all_step, 32, 0 + (_init & 0), wctx) in
+    let err = gh_g64_le(wctx, 32) in
+    let off = gh_g64_le(wctx, 24) in
+    (err == 0 && off == len) ? (off + (_n & 0)) : (0 - 1)
+  );
+
 effect(net_tcp, read, write, mmap)
 fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
   let done = gh_g64_le(pctx, 24) in
@@ -448,8 +477,11 @@ fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
       let _d = gh_p64_le(pctx, 24, 1) in
       acc + (_d & 0)
     ) : (
-      let _wf = sys_write(cfd, buf, nr) in
-      acc + nr + (_wf & 0)
+      let wf = gh_write_all(cfd, buf, nr, pctx + 32) in
+      wf < 0 ? (
+        let _d = gh_p64_le(pctx, 24, 1) in
+        acc + (_d & 0)
+      ) : (acc + wf)
     )
   );
 
@@ -460,6 +492,7 @@ fn gh_proxy_upstream(cfd:int, req:int, rlen:int, nl0:int, mem:int, up_port:int, 
   let tv = mem + 41152 in
   let up_resp = mem + 16384 in
   let pctx = mem + 39936 in
+  let wctx = mem + 39968 in
   let ufd = sys_socket(2, 1, 0) in
   ufd < 0 ? 502 : (
     let _to = gh_set_sock_timeo(ufd, tv, 1, 0) in
@@ -472,19 +505,24 @@ fn gh_proxy_upstream(cfd:int, req:int, rlen:int, nl0:int, mem:int, up_port:int, 
       (cr == (0 - 110) || cr == (0 - 11)) ? (504 + (_cl & 0)) : (502 + (_cl & 0))
     ) : (
       let hdr_split = (nl0 >= 0 && nl0 < rlen) ? (nl0 + 1) : rlen in
-      let _w0 = sys_write(ufd, req, hdr_split) in
+      let _w0 = gh_write_all(ufd, req, hdr_split, wctx) in
       let _w1 = sys_write(ufd, "X-Request-Id: ", 14) in
       let _w2 = rid_ok == 1 ? sys_write(ufd, rid_buf, rid_len) : sys_write(ufd, "gw-132461-gen", 13) in
       let _w3 = sys_write(ufd, "\r\nX-Gateway-Engine: gs-zero-libc\r\n", 34) in
       let _w4 = is_rw == 1 ? sys_write(ufd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
-      let _w5 = hdr_split < rlen ? sys_write(ufd, req + hdr_split, rlen - hdr_split) : 0 in
-      let _pc = gh_p64_le(pctx, 0, ufd) + gh_p64_le(pctx, 8, cfd) + gh_p64_le(pctx, 16, up_resp) + gh_p64_le(pctx, 24, 0) in
-      let total = iterate(gh_proxy_pump_step, 16, 0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _pc) & 0), pctx) in
-      let timed_out = gh_g64_le(pctx, 24) == 2 ? 1 : 0 in
-      let _cl = sys_close(ufd) in
-      (total == 0 && timed_out == 1) ? (504 + (_cl & 0)) :
-      total <= 0 ? (502 + (_cl & 0)) :
-      (_cl & 0)
+      let _w5 = hdr_split < rlen ? gh_write_all(ufd, req + hdr_split, rlen - hdr_split, wctx) : 0 in
+      (_w0 < 0 || _w5 < 0) ? (
+        let _cl = sys_close(ufd) in
+        502 + ((_w1 + _w2 + _w3 + _w4 + _cl) & 0)
+      ) : (
+        let _pc = gh_p64_le(pctx, 0, ufd) + gh_p64_le(pctx, 8, cfd) + gh_p64_le(pctx, 16, up_resp) + gh_p64_le(pctx, 24, 0) in
+        let total = iterate(gh_proxy_pump_step, 16, 0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _pc) & 0), pctx) in
+        let timed_out = gh_g64_le(pctx, 24) == 2 ? 1 : 0 in
+        let _cl = sys_close(ufd) in
+        (total == 0 && timed_out == 1) ? (504 + (_cl & 0)) :
+        total <= 0 ? (502 + (_cl & 0)) :
+        (_cl & 0)
+      )
     )
   );
 
