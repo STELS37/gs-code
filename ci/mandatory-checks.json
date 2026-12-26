@@ -2617,6 +2617,9 @@
       "status": "active",
       "dependencies": [
         "sh"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multi_target_ir_io_gate.elf"
       ]
     },
     {
@@ -2765,7 +2768,10 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
-      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
+      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)",
+      "direct_argv": [
+        ".gs-cache/cas/multi_target_game_gate.elf"
+      ]
     },
     {
       "id": "test-symstore-repo-health",
@@ -2922,7 +2928,10 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
-      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
+      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)",
+      "direct_argv": [
+        ".gs-cache/cas/multi_target_game_gate.elf"
+      ]
     },
     {
       "id": "test-pkg-cli-work-integration",
@@ -3270,7 +3279,10 @@
       "max_age_days": 90,
       "legacy_obligations": [],
       "status": "active",
-      "mandatory": true
+      "mandatory": true,
+      "direct_argv": [
+        ".gs-cache/cas/verify_multi_target_golden.elf"
+      ]
     },
     {
       "id": "gs-vector-runner-sha256",
@@ -7167,7 +7179,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/stage3_multiarch_e2e.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/stage3_multiarch_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/stage3_multiarch_e2e.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/stage3_multiarch_e2e.elf"
+      ]
     },
     {
       "id": "gssr-lru-dispatch",
@@ -7279,7 +7294,19 @@
       ],
       "status": "active",
       "source": "tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "direct_argv": [
+        ".gs-cache/cas/gsd_chaos_accept_cli.elf",
+        "10000",
+        "10000",
+        "0",
+        "0",
+        "1",
+        "1",
+        "0",
+        "109",
+        "10000"
+      ]
     },
     {
       "id": "mcp-webagents-afunix-selftest",
@@ -7428,7 +7455,15 @@
       ],
       "status": "active",
       "source": "tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "direct_argv": [
+        ".gs-cache/cas/gsd_cutover_canary_cli.elf",
+        "1",
+        "1",
+        "50",
+        "0",
+        "1"
+      ]
     },
     {
       "id": "aicloud-order-worker-sidecar",
@@ -8474,6 +8509,106 @@
       "flags": [
         "--det-compile",
         "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multi_target_ir_io_gate.elf",
+      "out": ".gs-cache/cas/multi_target_ir_io_gate.elf",
+      "sources": [
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multi_target_game_gate.elf",
+      "out": ".gs-cache/cas/multi_target_game_gate.elf",
+      "sources": [
+        "integration/multi-target-game-gate/multi_target_game_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 2
+    },
+    {
+      "name": "verify_multi_target_golden.elf",
+      "out": ".gs-cache/cas/verify_multi_target_golden.elf",
+      "sources": [
+        "tests/vectors/verify_multi_target_golden.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "stage3_multiarch_e2e.elf",
+      "out": ".gs-cache/cas/stage3_multiarch_e2e.elf",
+      "sources": [
+        "tests/stage3_multiarch_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gsd_chaos_accept_cli.elf",
+      "out": ".gs-cache/cas/gsd_chaos_accept_cli.elf",
+      "sources": [
+        "tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--no-isolate",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gsd_cutover_canary_cli.elf",
+      "out": ".gs-cache/cas/gsd_cutover_canary_cli.elf",
+      "sources": [
+        "tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--no-isolate",
         "--regions",
         "0",
         "--scalars",
