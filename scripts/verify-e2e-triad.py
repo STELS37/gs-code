@@ -76,7 +76,7 @@ CACHE_INPUT_FILES = [
     ROOT / "scripts" / "test-office-2048-e2e.py",
     ROOT / "scripts" / "test-greenchat-e2e.py",
     ROOT / "scripts" / "test-slteshka-e2e.py",
-    ACTIVATE_PY,
+    ACTIVATE_GS,
     COMPILER,
 ]
 
