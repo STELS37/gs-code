@@ -97,8 +97,8 @@ fn ep_http_step(from_st: int, to_st: int) -> int =
 
 fn ep_keepalive_next(ver: int, conn_close_hdr: int, resp_status: int, framing_ok: int, req_count: int) -> int =
   (std_http_svc_keepalive_allowed(ver, conn_close_hdr, resp_status, framing_ok, req_count, std_http_svc_max_keepalive_reqs()) == 1)
-    ? std_http_svc_st_keepalive()
-    : std_http_svc_st_close();
+    ? 6
+    : 7;
 
 // ---- Bounded mmap-friendly WAL helpers (std/kv_wal) ----
 fn ep_wal_record_size(op_type: int, key_len: int, val_len: int) -> int =
@@ -114,7 +114,7 @@ fn ep_wal_checkpoint_due(dirty_bytes: int, rec_count: int) -> int =
 
 // ---- Graceful drain/shutdown state transitions ----
 fn ep_drain_step(cur_st: int, next_st: int) -> int =
-  ((next_st == netc_st_draining()) || (next_st == netc_st_closed()))
+  ((next_st == 6) || (next_st == 0))
     ? netc_check_transition(cur_st, next_st)
     : 302;
 
@@ -160,20 +160,20 @@ fn ep_selftest_part2() -> int =
   let t27 = (ep_check_effect_mask(15) == 0) ? 1 : 0 in
   let t28 = (ep_check_effect_mask(15 | 256) == 501 && ep_check_effect_mask(0 - 1) == 501) ? 1 : 0 in
   let t29 = (ep_http_step(0, 1) == 1 && ep_http_step(5, 6) == 1 && ep_http_step(6, 1) == 1 && ep_http_step(0, 5) == 0) ? 1 : 0 in
-  let t30 = (ep_keepalive_next(11, 0, 200, 1, 5) == std_http_svc_st_keepalive()) ? 1 : 0 in
-  let t31 = (ep_keepalive_next(11, 1, 200, 1, 5) == std_http_svc_st_close() && ep_keepalive_next(10, 0, 200, 1, 5) == std_http_svc_st_close()) ? 1 : 0 in
-  let t32 = (ep_keepalive_next(11, 0, 413, 1, 5) == std_http_svc_st_close() && ep_keepalive_next(11, 0, 200, 1, 1000) == std_http_svc_st_close()) ? 1 : 0 in
+  let t30 = (ep_keepalive_next(11, 0, 200, 1, 5) == 6) ? 1 : 0 in
+  let t31 = (ep_keepalive_next(11, 1, 200, 1, 5) == 7 && ep_keepalive_next(10, 0, 200, 1, 5) == 7) ? 1 : 0 in
+  let t32 = (ep_keepalive_next(11, 0, 413, 1, 5) == 7 && ep_keepalive_next(11, 0, 200, 1, 1000) == 7) ? 1 : 0 in
   let t33 = (std_http_svc_error_status(202) == 505 && std_http_svc_error_status(203) == 414 && std_http_svc_error_status(204) == 431 && std_http_svc_error_status(206) == 413) ? 1 : 0 in
   let t34 = (std_http_svc_check_request(3, 11, 16, 4, 256, 1, 1, 128, 0, 0, ep_max_body_bytes()) == 0 && std_http_svc_next_after_body(128, 128, ep_max_body_bytes()) == 1 && std_http_svc_resp_ok(200, 64, 0) == 1) ? 1 : 0 in
   let t35 = (ep_wal_record_size(2, 5, 10) == 40 && ep_wal_record_size(99, 5, 10) == (0 - 1)) ? 1 : 0 in
   let t36 = (ep_wal_append_ok(0, 2, 5, 10, 4096) == 1 && ep_wal_append_ok(4080, 2, 5, 10, 4096) == 0) ? 1 : 0 in
   let t37 = (c1 == c2 && c1 != c3) ? 1 : 0 in
-  let t38 = (std_kv_wal_verify_record(kvc_magic(), kvc_version(), 2, 0, 5, 10, 40, c1, c1, 10, 11) == 0) ? 1 : 0 in
-  let t39 = (std_kv_wal_verify_record(kvc_magic(), kvc_version(), 2, 0, 5, 10, 40, c1, c3, 10, 11) != 0) ? 1 : 0 in
+  let t38 = (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, c1, c1, 10, 11) == 0) ? 1 : 0 in
+  let t39 = (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, c1, c3, 10, 11) != 0) ? 1 : 0 in
   let t40 = (std_kv_wal_replay_step(0, 0, 0, 0, 40, 8192) == 1 && std_kv_wal_replay_step(0, 1, 0, 7000, 40, 8192) == 3 && std_kv_wal_replay_step(0, 1, 0, 1000, 40, 8192) == 5 && std_kv_wal_replay_step(0, 0, 1, 8192, 0, 8192) == 4) ? 1 : 0 in
   let t41 = (ep_wal_checkpoint_due(512, 10) == 0 && ep_wal_checkpoint_due(ep_wal_max_dirty_bytes(), 10) == 1 && ep_wal_checkpoint_due(512, ep_wal_max_recs()) == 1) ? 1 : 0 in
-  let t42 = (ep_drain_step(netc_st_listening(), netc_st_draining()) == 0 && ep_drain_step(netc_st_established(), netc_st_draining()) == 0) ? 1 : 0 in
-  let t43 = (ep_drain_step(netc_st_draining(), netc_st_closed()) == 0 && ep_drain_step(netc_st_closed(), netc_st_established()) == 302) ? 1 : 0 in
+  let t42 = (ep_drain_step(3, 6) == 0 && ep_drain_step(5, 6) == 0) ? 1 : 0 in
+  let t43 = (ep_drain_step(6, 0) == 0 && ep_drain_step(0, 5) == 302) ? 1 : 0 in
   let t44 = (ep_drain_queue_step(50, 16) == 34 && ep_drain_queue_step(10, 16) == 0 && ep_drain_queue_step(300, 16) == (0 - 1)) ? 1 : 0 in
   t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 + t31 + t32 + t33 +
   t34 + t35 + t36 + t37 + t38 + t39 + t40 + t41 + t42 + t43 + t44;

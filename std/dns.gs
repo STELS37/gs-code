@@ -15,9 +15,6 @@ fn std_dns_scratch_words(packet_bytes:int) -> int =
 
 // Packet size bounds
 fn std_dns_max_udp_bytes() -> int = 512;
-fn std_dns_max_edns_bytes() -> int = 4096;
-
-// Allowlisted DNS RR/QTYPE codes
 fn std_dns_qtype_valid(qtype:int) -> int =
   (qtype == 1 || qtype == 2 || qtype == 5 || qtype == 6 ||
    qtype == 12 || qtype == 15 || qtype == 16 || qtype == 28 ||

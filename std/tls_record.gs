@@ -6,15 +6,9 @@ import std/tls13_record_framing;
 import std/tls_record_hdr;
 
 // TLS record geometry & RFC 8446 nonce sequence ceiling (2^48 - 1 safety margin before KeyUpdate)
-fn std_tls_rec_hdr_bytes() -> int = 5;
 fn std_tls_rec_max_seq() -> int = 281474976710655;
 
 // TLS 1.3 key epochs
-fn std_tls_epoch_initial() -> int = 0;
-fn std_tls_epoch_early() -> int = 1;
-fn std_tls_epoch_handshake() -> int = 2;
-fn std_tls_epoch_app() -> int = 3;
-
 fn std_tls_epoch_valid(epoch:int) -> int =
   (epoch >= 0 && epoch <= 3) ? 1 : 0;
 

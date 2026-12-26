@@ -5,25 +5,13 @@ import std/hdr_status;
 import std/kv_contract;
 
 // WAL geometry constants
-fn std_kv_wal_page_size() -> int = 4096;
-fn std_kv_wal_hdr_bytes() -> int = kvc_header_bytes();
-fn std_kv_wal_max_file_bytes() -> int = 1073741824;
-
-// Crash-safe replay states
-fn std_kv_wal_st_scan() -> int = 0;
-fn std_kv_wal_st_apply() -> int = 1;
-fn std_kv_wal_st_checkpoint() -> int = 2;
-fn std_kv_wal_st_truncate_tail() -> int = 3;
-fn std_kv_wal_st_clean() -> int = 4;
-fn std_kv_wal_st_corrupt() -> int = 5;
-
-// Compute exact unaligned WAL record byte length: header(24) + key_len + val_len.
+fn std_kv_wal_hdr_bytes() -> int = 24;
 // Returns -1 on invalid op/bounds or overflow past max key+val+header.
 fn std_kv_wal_rec_total_bytes(op_type:int, key_len:int, val_len:int) -> int =
   kvc_valid_op(op_type) == 0 ? (0 - 1) :
-  (key_len < 0 || key_len > kvc_max_key_len()) ? (0 - 1) :
-  (val_len < 0 || val_len > kvc_max_val_len()) ? (0 - 1) :
-  (kvc_header_bytes() + key_len + val_len);
+  (key_len < 0 || key_len > 4096) ? (0 - 1) :
+  (val_len < 0 || val_len > 16777216) ? (0 - 1) :
+  (24 + key_len + val_len);
 
 // Round record size up to 8-byte boundary for aligned mmap scanning.
 fn std_kv_wal_rec_aligned_bytes(total_bytes:int) -> int =

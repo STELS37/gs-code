@@ -16,12 +16,7 @@
 //   499 = unknown op
 
 // ---- Limits ----
-fn httpc_max_target_len() -> int = 8192;
 fn httpc_max_hdr_count() -> int = 100;
-fn httpc_max_hdr_bytes() -> int = 32768;
-fn httpc_default_max_body() -> int = 16777216;
-
-// ---- Method & version predicates ----
 fn httpc_valid_method(method_id: int) -> int =
   ((method_id >= 1) && (method_id <= 7)) ? 1 : 0;
 
@@ -35,14 +30,14 @@ fn httpc_method_allows_body(method_id: int) -> int =
 fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_flags: int) -> int =
   (httpc_valid_method(method_id) == 0) ? 401 :
   (httpc_valid_version(ver) == 0) ? 402 :
-  ((target_len <= 0) || (target_len > httpc_max_target_len()) || (target_flags != 0)) ? 403 : 0;
+  ((target_len <= 0) || (target_len > 8192) || (target_flags != 0)) ? 403 : 0;
 
 // ---- Header envelope & injection protection ----
 // hdr_flags != 0 indicates CRLF, NUL, bare CR/LF, invalid name token, or obs-fold.
 fn httpc_check_headers(hdr_count: int, hdr_bytes: int, hdr_flags: int) -> int =
   (hdr_flags != 0) ? 405 :
   ((hdr_count < 0) || (hdr_count > httpc_max_hdr_count())) ? 404 :
-  ((hdr_bytes < 0) || (hdr_bytes > httpc_max_hdr_bytes())) ? 404 : 0;
+  ((hdr_bytes < 0) || (hdr_bytes > 32768)) ? 404 : 0;
 
 // ---- Framing & request smuggling defense ----
 // has_cl: 0 or 1; cl_count: number of Content-Length headers; cl_val: parsed CL >= 0
@@ -59,7 +54,7 @@ fn httpc_check_framing(has_cl: int, cl_count: int, cl_val: int, has_te: int, te_
 fn httpc_check_body(method_id: int, content_len: int, max_body: int, flags: int) -> int =
   (flags != 0) ? 405 :
   (httpc_valid_method(method_id) == 0) ? 401 :
-  ((max_body < 0) || (max_body > httpc_default_max_body())) ? 407 :
+  ((max_body < 0) || (max_body > 16777216)) ? 407 :
   ((content_len < 0) || (content_len > max_body)) ? 407 :
   ((content_len > 0) && (httpc_method_allows_body(method_id) == 0)) ? 407 : 0;
 

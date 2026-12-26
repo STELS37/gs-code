@@ -6,7 +6,6 @@
 // Compiled & tested in /tmp/ only (Phase 0 moratorium: 0 .elf in Git).
 
 // ---- Status & fail-closed error codes ----
-fn symstore_ok() -> int = 0;
 fn symstore_err_bad_kind() -> int = 301;
 fn symstore_err_bad_hash() -> int = 302;
 fn symstore_err_bad_arity() -> int = 303;
@@ -22,40 +21,9 @@ fn symstore_err_bad_lock_order() -> int = 312;
 fn symstore_err_txlog_replay() -> int = 313;
 
 // ---- Symbol node kinds (1..8) ----
-fn symstore_kind_fn() -> int = 1;
-fn symstore_kind_record() -> int = 2;
-fn symstore_kind_enum() -> int = 3;
-fn symstore_kind_view() -> int = 4;
-fn symstore_kind_law() -> int = 5;
-fn symstore_kind_witness() -> int = 6;
-fn symstore_kind_effect() -> int = 7;
-fn symstore_kind_module() -> int = 8;
-
-// ---- Typed dependency edge kinds (1..6) ----
-fn symstore_edge_call() -> int = 1;
-fn symstore_edge_type() -> int = 2;
-fn symstore_edge_region() -> int = 3;
-fn symstore_edge_law() -> int = 4;
-fn symstore_edge_witness() -> int = 5;
-fn symstore_edge_effect() -> int = 6;
-
-// ---- Limits & masks ----
-fn symstore_hash_mod() -> int = 2147483647;
 fn symstore_hash_mul() -> int = 65599;
-fn symstore_max_arity() -> int = 6;
-fn symstore_max_edges() -> int = 4096;
-fn symstore_eff_all_mask() -> int = 127;
-fn symstore_shard_count() -> int = 64;
-
-// ---- CLI op codes ----
-fn symstore_op_query() -> int = 1;
-fn symstore_op_patch() -> int = 2;
-fn symstore_op_merge() -> int = 3;
-fn symstore_op_root() -> int = 4;
-
-// ---- Deterministic canonical mixing & hashing (overflow-safe mod M31) ----
 fn symstore_norm_hash(x:int) -> int =
-  let m = symstore_hash_mod() in
+  let m = 2147483647 in
   let r = x % m in
   (r < 0) ? (r + m) : r;
 
@@ -90,12 +58,12 @@ fn symstore_combine_pair(left_h:int, right_h:int) -> int =
 
 // ---- 64-shard routing, lock ordering & deterministic txlog validation ----
 fn sym_shard_id(sym_id:int) -> int =
-  let sc = symstore_shard_count() in
+  let sc = 64 in
   let r = sym_id % sc in
   (r < 0) ? (r + sc) : r;
 
 fn symstore_valid_shard_id(shard_id:int) -> int =
-  (shard_id >= 0 && shard_id < symstore_shard_count()) ? 1 : 0;
+  (shard_id >= 0 && shard_id < 64) ? 1 : 0;
 
 fn symstore_shard_lock_first(shard_a:int, shard_b:int) -> int =
   (symstore_valid_shard_id(shard_a) == 0 || symstore_valid_shard_id(shard_b) == 0) ? symstore_err_bad_shard() :
@@ -107,7 +75,7 @@ fn symstore_shard_lock_second(shard_a:int, shard_b:int) -> int =
 
 fn symstore_check_lock_order(held_shard:int, next_shard:int) -> int =
   (symstore_valid_shard_id(held_shard) == 0 || symstore_valid_shard_id(next_shard) == 0) ? symstore_err_bad_shard() :
-  (held_shard < next_shard) ? symstore_ok() :
+  (held_shard < next_shard) ? 0 :
   symstore_err_bad_lock_order();
 
 fn symstore_txlog_hash(shard_id:int, seq:int, tx_hash:int, new_root:int) -> int =
@@ -121,66 +89,66 @@ fn symstore_validate_txlog_record(shard_id:int, seq:int, prev_seq:int, tx_hash:i
   (symstore_valid_shard_id(shard_id) == 0) ? symstore_err_bad_shard() :
   (symstore_valid_hash(tx_hash) == 0 || symstore_valid_hash(base_root) == 0 || symstore_valid_hash(new_root) == 0) ? symstore_err_bad_hash() :
   (prev_seq < 0 || seq != prev_seq + 1) ? symstore_err_txlog_replay() :
-  symstore_ok();
+  0;
 
 fn symstore_replay_step_ok(prev_seq:int, next_seq:int, prev_root:int, rec_base_root:int) -> int =
   (prev_seq < 0 || next_seq != prev_seq + 1) ? symstore_err_txlog_replay() :
   (prev_root != rec_base_root) ? symstore_err_stale_cas() :
-  symstore_ok();
+  0;
 
 // ---- Kind, hash, node & edge validators ----
 fn symstore_valid_node_kind(k:int) -> int =
-  (k >= symstore_kind_fn() && k <= symstore_kind_module()) ? 1 : 0;
+  (k >= 1 && k <= 8) ? 1 : 0;
 
 fn symstore_valid_edge_kind(k:int) -> int =
-  (k >= symstore_edge_call() && k <= symstore_edge_effect()) ? 1 : 0;
+  (k >= 1 && k <= 6) ? 1 : 0;
 
 fn symstore_valid_hash(h:int) -> int =
-  (h > 0 && h < symstore_hash_mod()) ? 1 : 0;
+  (h > 0 && h < 2147483647) ? 1 : 0;
 
 fn symstore_encode_node_header(kind:int, arity:int, eff_mask:int, edge_count:int) -> int =
   (symstore_valid_node_kind(kind) == 0) ? symstore_err_bad_kind() :
-  (arity < 0 || arity > symstore_max_arity() || edge_count < 0 || edge_count > symstore_max_edges()) ? symstore_err_bad_arity() :
-  (eff_mask < 0 || (eff_mask & symstore_eff_all_mask()) != eff_mask) ? symstore_err_effect_widen() :
+  (arity < 0 || arity > 6 || edge_count < 0 || edge_count > 4096) ? symstore_err_bad_arity() :
+  (eff_mask < 0 || (eff_mask & 127) != eff_mask) ? symstore_err_effect_widen() :
   (kind * 16777216) + (arity * 1048576) + (eff_mask * 4096) + edge_count;
 
 fn symstore_validate_node(kind:int, sym_hash:int, arity:int, eff_mask:int, edge_count:int) -> int =
   (symstore_valid_node_kind(kind) == 0) ? symstore_err_bad_kind() :
   (symstore_valid_hash(sym_hash) == 0) ? symstore_err_bad_hash() :
-  (arity < 0 || arity > symstore_max_arity() || edge_count < 0 || edge_count > symstore_max_edges()) ? symstore_err_bad_arity() :
-  (eff_mask < 0 || (eff_mask & symstore_eff_all_mask()) != eff_mask) ? symstore_err_effect_widen() :
-  symstore_ok();
+  (arity < 0 || arity > 6 || edge_count < 0 || edge_count > 4096) ? symstore_err_bad_arity() :
+  (eff_mask < 0 || (eff_mask & 127) != eff_mask) ? symstore_err_effect_widen() :
+  0;
 
 fn symstore_validate_edge(src_hash:int, dst_hash:int, edge_kind:int) -> int =
   (symstore_valid_edge_kind(edge_kind) == 0) ? symstore_err_bad_kind() :
   (symstore_valid_hash(src_hash) == 0 || symstore_valid_hash(dst_hash) == 0) ? symstore_err_dangling_edge() :
   (src_hash == dst_hash) ? symstore_err_cycle() :
-  symstore_ok();
+  0;
 
 // ---- CAS, effect narrowing & transaction validation ----
 fn symstore_check_cas(cur_hash:int, expect_hash:int, new_hash:int) -> int =
   (symstore_valid_hash(cur_hash) == 0 || symstore_valid_hash(expect_hash) == 0 || symstore_valid_hash(new_hash) == 0) ? symstore_err_bad_hash() :
   (cur_hash != expect_hash) ? symstore_err_stale_cas() :
-  symstore_ok();
+  0;
 
 fn symstore_check_effect_narrow(old_mask:int, new_mask:int) -> int =
   (old_mask < 0 || new_mask < 0) ? symstore_err_effect_widen() :
-  ((old_mask & symstore_eff_all_mask()) != old_mask || (new_mask & symstore_eff_all_mask()) != new_mask) ? symstore_err_effect_widen() :
-  ((new_mask & old_mask) == new_mask) ? symstore_ok() :
+  ((old_mask & 127) != old_mask || (new_mask & 127) != new_mask) ? symstore_err_effect_widen() :
+  ((new_mask & old_mask) == new_mask) ? 0 :
   symstore_err_effect_widen();
 
 fn symstore_validate_tx(base_root:int, cur_root:int, target_sym:int, expect_hash:int, new_hash:int, flags:int) -> int =
   (flags != 0) ? symstore_err_bad_tx() :
   (symstore_valid_hash(target_sym) == 0) ? symstore_err_bad_hash() :
-  symstore_check_cas(cur_root, base_root, new_hash) != symstore_ok() ? symstore_err_stale_cas() :
+  symstore_check_cas(cur_root, base_root, new_hash) != 0 ? symstore_err_stale_cas() :
   (symstore_valid_hash(expect_hash) == 0) ? symstore_err_bad_hash() :
-  symstore_ok();
+  0;
 
 // ---- Conflict detection & deterministic merge ----
 fn symstore_detect_conflict(sym_a:int, old_a:int, new_a:int, sym_b:int, old_b:int, new_b:int) -> int =
   (symstore_valid_hash(sym_a) == 0 || symstore_valid_hash(sym_b) == 0) ? symstore_err_bad_hash() :
-  (sym_a != sym_b) ? symstore_ok() :
-  (new_a == new_b) ? symstore_ok() :
+  (sym_a != sym_b) ? 0 :
+  (new_a == new_b) ? 0 :
   (old_a == old_b) ? symstore_err_conflict_divergent() :
   symstore_err_stale_cas();
 
@@ -189,40 +157,40 @@ fn symstore_merge_pair_root(base_root:int, h_a:int, h_b:int) -> int =
   symstore_combine_pair(base_root, delta);
 
 fn symstore_can_commit(tx_err:int, conflict_err:int, cycle_flag:int, eff_err:int) -> int =
-  (tx_err != symstore_ok()) ? tx_err :
-  (conflict_err != symstore_ok()) ? conflict_err :
+  (tx_err != 0) ? tx_err :
+  (conflict_err != 0) ? conflict_err :
   (cycle_flag != 0) ? symstore_err_cycle() :
-  (eff_err != symstore_ok()) ? eff_err :
-  symstore_ok();
+  (eff_err != 0) ? eff_err :
+  0;
 
 // ---- CLI dispatch validation for gs query / gs patch ----
 fn symstore_cli_check(op:int, arg_count:int, flags:int, store_ready:int) -> int =
   (store_ready == 0) ? symstore_err_bad_cli() :
   (flags != 0) ? symstore_err_bad_tx() :
-  (op == symstore_op_query()) ? ((arg_count >= 1) ? symstore_ok() : symstore_err_bad_cli()) :
-  (op == symstore_op_patch()) ? ((arg_count >= 3) ? symstore_ok() : symstore_err_bad_cli()) :
-  (op == symstore_op_merge()) ? ((arg_count >= 2) ? symstore_ok() : symstore_err_bad_cli()) :
-  (op == symstore_op_root()) ? ((arg_count == 0) ? symstore_ok() : symstore_err_bad_cli()) :
+  (op == 1) ? ((arg_count >= 1) ? 0 : symstore_err_bad_cli()) :
+  (op == 2) ? ((arg_count >= 3) ? 0 : symstore_err_bad_cli()) :
+  (op == 3) ? ((arg_count >= 2) ? 0 : symstore_err_bad_cli()) :
+  (op == 4) ? ((arg_count == 0) ? 0 : symstore_err_bad_cli()) :
   symstore_err_bad_cli();
 
 // ---- Pure contract self-test (returns 0 on PASS, non-zero bitmask on failure) ----
 fn symstore_selftest(seed:int) -> int =
   let z = seed & 0 in
-  let h1 = symstore_hash_symbol(symstore_kind_fn() + z, 1001, 2, 1, 5005) in
-  let h2 = symstore_hash_symbol(symstore_kind_fn(), 1001, 2, 1, 5005) in
-  let h3 = symstore_hash_symbol(symstore_kind_fn(), 1002, 2, 1, 5006) in
-  let e1 = symstore_hash_edge(h1, h3, symstore_edge_call()) in
+  let h1 = symstore_hash_symbol(1 + z, 1001, 2, 1, 5005) in
+  let h2 = symstore_hash_symbol(1, 1001, 2, 1, 5005) in
+  let h3 = symstore_hash_symbol(1, 1002, 2, 1, 5006) in
+  let e1 = symstore_hash_edge(h1, h3, 1) in
   let t1 = (symstore_valid_hash(h1) == 1 && h1 == h2 && h1 != h3 && symstore_valid_hash(e1) == 1) ? 0 : 1 in
   let t2 = (symstore_combine_pair(h1, h3) == symstore_combine_pair(h3, h1)) ? 0 : 2 in
   let t3 = (symstore_merge_pair_root(777, h1, h3) == symstore_merge_pair_root(777, h3, h1)) ? 0 : 4 in
-  let t4 = (symstore_validate_node(symstore_kind_fn(), h1, 2, 3, 4) == 0 && symstore_validate_node(99, h1, 2, 0, 0) == 301 && symstore_validate_node(1, 0, 2, 0, 0) == 302 && symstore_validate_node(1, h1, 7, 0, 0) == 303) ? 0 : 8 in
-  let t5 = (symstore_validate_edge(h1, h3, symstore_edge_call()) == 0 && symstore_validate_edge(h1, h1, symstore_edge_call()) == 307 && symstore_validate_edge(h1, 0, symstore_edge_call()) == 306) ? 0 : 16 in
+  let t4 = (symstore_validate_node(1, h1, 2, 3, 4) == 0 && symstore_validate_node(99, h1, 2, 0, 0) == 301 && symstore_validate_node(1, 0, 2, 0, 0) == 302 && symstore_validate_node(1, h1, 7, 0, 0) == 303) ? 0 : 8 in
+  let t5 = (symstore_validate_edge(h1, h3, 1) == 0 && symstore_validate_edge(h1, h1, 1) == 307 && symstore_validate_edge(h1, 0, 1) == 306) ? 0 : 16 in
   let t6 = (symstore_check_cas(h1, h1, h3) == 0 && symstore_check_cas(h1, h3, h2) == 304) ? 0 : 32 in
   let t7 = (symstore_check_effect_narrow(3, 1) == 0 && symstore_check_effect_narrow(1, 17) == 308) ? 0 : 64 in
   let t8 = (symstore_validate_tx(10, 10, h1, h1, h3, 0) == 0 && symstore_validate_tx(10, 11, h1, h1, h3, 0) == 304 && symstore_validate_tx(10, 10, h1, h1, h3, 1) == 309) ? 0 : 128 in
   let t9 = (symstore_detect_conflict(h1, 10, 20, h3, 10, 30) == 0 && symstore_detect_conflict(h1, 10, 20, h1, 10, 20) == 0 && symstore_detect_conflict(h1, 10, 20, h1, 10, 30) == 305 && symstore_detect_conflict(h1, 10, 20, h1, 11, 30) == 304) ? 0 : 256 in
   let t10 = (symstore_can_commit(0, 0, 0, 0) == 0 && symstore_can_commit(0, 305, 0, 0) == 305 && symstore_can_commit(0, 0, 1, 0) == 307 && symstore_can_commit(0, 0, 0, 308) == 308) ? 0 : 512 in
-  let t11 = (symstore_cli_check(symstore_op_query(), 1, 0, 1) == 0 && symstore_cli_check(symstore_op_patch(), 3, 0, 1) == 0 && symstore_cli_check(symstore_op_patch(), 2, 0, 1) == 310 && symstore_cli_check(99, 1, 0, 1) == 310) ? 0 : 1024 in
+  let t11 = (symstore_cli_check(1, 1, 0, 1) == 0 && symstore_cli_check(2, 3, 0, 1) == 0 && symstore_cli_check(2, 2, 0, 1) == 310 && symstore_cli_check(99, 1, 0, 1) == 310) ? 0 : 1024 in
   let t12 = (sym_shard_id(0) == 0 && sym_shard_id(64) == 0 && sym_shard_id(65) == 1 && sym_shard_id(127) == 63 && sym_shard_id(0 - 1) == 63 && symstore_valid_shard_id(63) == 1 && symstore_valid_shard_id(64) == 0) ? 0 : 2048 in
   let t13 = (symstore_shard_lock_first(12, 3) == 3 && symstore_shard_lock_second(12, 3) == 12 && symstore_check_lock_order(3, 12) == 0 && symstore_check_lock_order(12, 3) == 312 && symstore_check_lock_order(5, 5) == 312 && symstore_check_lock_order(64, 1) == 311) ? 0 : 4096 in
   let t14 = (symstore_validate_txlog_record(7, 2, 1, h1, h2, h3) == 0 && symstore_validate_txlog_record(64, 2, 1, h1, h2, h3) == 311 && symstore_validate_txlog_record(7, 2, 2, h1, h2, h3) == 313 && symstore_replay_step_ok(1, 2, h1, h1) == 0 && symstore_replay_step_ok(2, 2, h1, h1) == 313 && symstore_replay_step_ok(1, 2, h1, h3) == 304 && symstore_valid_hash(symstore_txlog_hash(7, 2, h1, h3)) == 1) ? 0 : 8192 in

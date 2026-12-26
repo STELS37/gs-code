@@ -69,7 +69,7 @@ fn rpd_crc_byte_step(crc:int, i:int, s:ints, base:int) -> int =
 
 fn rpd_crc32(s:ints, base:int, len:int) -> int =
   crc32_ieee_len_ok(len) == 0 ? 0 :
-  let c = iterate(rpd_crc_byte_step, len, crc32_ieee_init(), s, base) in
+  let c = iterate(rpd_crc_byte_step, len, 4294967295, s, base) in
   rpd_u32(c ^ 4294967295);
 
 // RFC 1950 Adler-32 (scalar accumulator: acc = b * 65536 + a)
@@ -168,7 +168,7 @@ fn rpd_chunk_start(s:ints, pos:int, la:int) -> ints =
   let clen = rpd_rd32be(s, pos) in
   (clen < 0 || pos + 12 + clen > la) ? ints_set(s, 3981, -2) :
   let s0 = ints_set(ints_set(s, 3995, 1), 3996, pos + 4) in
-  let s1 = ints_set(ints_set(s0, 3997, pos + 8 + clen), 3998, rpd_i32(crc32_ieee_init())) in
+  let s1 = ints_set(ints_set(s0, 3997, pos + 8 + clen), 3998, rpd_i32(4294967295)) in
   ints_set(s1, 3999, clen);
 
 fn rpd_chunk_crc_tick(s:ints) -> ints =

@@ -5,19 +5,7 @@ import std/hdr_status;
 import std/http_contract;
 
 // Connection lifecycle states
-fn std_http_svc_st_idle() -> int = 0;
-fn std_http_svc_st_recv_line() -> int = 1;
-fn std_http_svc_st_recv_hdrs() -> int = 2;
-fn std_http_svc_st_recv_body() -> int = 3;
-fn std_http_svc_st_dispatch() -> int = 4;
-fn std_http_svc_st_send_resp() -> int = 5;
-fn std_http_svc_st_keepalive() -> int = 6;
-fn std_http_svc_st_close() -> int = 7;
-fn std_http_svc_st_error() -> int = 8;
-
-// Service policy bounds
 fn std_http_svc_max_keepalive_reqs() -> int = 1000;
-fn std_http_svc_max_pipeline_depth() -> int = 16;
 fn std_http_svc_idle_timeout_ms() -> int = 30000;
 
 fn std_http_svc_valid_state(st:int) -> int =

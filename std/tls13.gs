@@ -27,9 +27,6 @@ fn std_tls13_hs_type_valid(ht:int) -> int =
 
 // Extension types, named groups, and signature schemes (RFC 8446 §4.2)
 fn std_tls13_ext_supported_versions() -> int = 43;
-fn std_tls13_ext_psk_key_exchange_modes() -> int = 45;
-fn std_tls13_ext_key_share() -> int = 51;
-
 fn std_tls13_group_x25519() -> int = 29;
 fn std_tls13_sig_ecdsa_secp256r1_sha256() -> int = 1027;
 fn std_tls13_sig_rsa_pss_rsae_sha256() -> int = 2052;

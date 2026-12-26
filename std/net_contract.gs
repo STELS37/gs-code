@@ -15,24 +15,11 @@
 //   399 = unknown op
 
 // ---- Families ----
-fn netc_fam_unix() -> int = 1;
-fn netc_fam_ipv4() -> int = 2;
-fn netc_fam_ipv6() -> int = 3;
-
 fn netc_valid_family(fam: int) -> int =
   ((fam == 1) || (fam == 2) || (fam == 3)) ? 1 : 0;
 
 // ---- Socket states ----
 // 0=CLOSED, 1=INIT, 2=BOUND, 3=LISTENING, 4=CONNECTING, 5=ESTABLISHED, 6=DRAINING, 7=ERROR
-fn netc_st_closed() -> int = 0;
-fn netc_st_init() -> int = 1;
-fn netc_st_bound() -> int = 2;
-fn netc_st_listening() -> int = 3;
-fn netc_st_connecting() -> int = 4;
-fn netc_st_established() -> int = 5;
-fn netc_st_draining() -> int = 6;
-fn netc_st_error() -> int = 7;
-
 fn netc_valid_state(st: int) -> int =
   ((st >= 0) && (st <= 7)) ? 1 : 0;
 
@@ -82,7 +69,6 @@ fn netc_check_ipv4_port(o0: int, o1: int, o2: int, o3: int, port: int) -> int =
   ((port >= 1) && (port <= 65535)) ? 0 : 303;
 
 // ---- Queue / backpressure / timeout limits ----
-fn netc_max_queue_depth() -> int = 4096;
 fn netc_max_timeout_ms() -> int = 300000;
 
 fn netc_check_timeout(timeout_ms: int) -> int =
@@ -99,7 +85,7 @@ fn netc_check_backpressure(queue_depth: int, queue_max: int, timeout_ms: int, fl
   (flags != 0) ? 308 :
   let te = netc_check_timeout(timeout_ms) in
   (te != 0) ? te :
-  ((queue_max <= 0) || (queue_max > netc_max_queue_depth()) || (queue_depth < 0)) ? 306 :
+  ((queue_max <= 0) || (queue_max > 4096) || (queue_depth < 0)) ? 306 :
   (queue_depth >= queue_max) ? 2 :
   ((queue_depth * 100) >= (queue_max * 80)) ? 1 : 0;
 

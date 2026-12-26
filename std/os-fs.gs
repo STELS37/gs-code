@@ -54,7 +54,6 @@ fn std_osfs_release_entry_ok(mode:int, fs_flags:int, require_imm:int) -> int =
 
 // Hardened fs_ro openat(2) BPF contract synced with origin/main 4f712df7
 // Mask 0x20643 (132675) = O_NOFOLLOW | O_ACCMODE | O_CREAT | O_TRUNC | O_APPEND
-fn std_o_trunc() -> int = 512;
 fn std_fs_ro_openat_mask() -> int = 132675;
 
 fn std_osfs_fs_ro_openat_allowed(flags:int) -> int =

@@ -14,8 +14,6 @@ fn std_sys_exit_group() -> int = 231;
 fn std_sys_pipe2() -> int = 293;
 
 // pipe2(2), wait4(2), and signal constants
-fn std_o_cloexec() -> int = 524288;
-// POSIX wait status decoders
 fn std_proc_wtermsig(status:int) -> int =
   status & 127;
 

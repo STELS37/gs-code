@@ -32,27 +32,11 @@
 
 // ---- Frame constants ----
 fn sdsp_magic() -> int = 1196639826;
-fn sdsp_version() -> int = 1;
-fn sdsp_header_bytes() -> int = 32;
-fn sdsp_max_payload() -> int = 16777216;
-fn sdsp_allowed_flags_mask() -> int = 15;
-
-// ---- FSM constants ----
-fn sdsp_st_init() -> int = 0;
-fn sdsp_st_frame_recv() -> int = 1;
-fn sdsp_st_frame_valid() -> int = 2;
-fn sdsp_st_bp_checked() -> int = 3;
-fn sdsp_st_routed() -> int = 4;
-fn sdsp_st_dispatched() -> int = 5;
-fn sdsp_st_responded() -> int = 6;
-fn sdsp_st_rejected() -> int = 7;
-fn sdsp_st_retry() -> int = 8;
-
 fn sdsp_valid_svc(svc_id: int) -> int =
   ((svc_id >= 1) && (svc_id <= 4)) ? 1 : 0;
 
 fn sdsp_valid_flags(flags: int) -> int =
-  ((flags >= 0) && ((flags & sdsp_allowed_flags_mask()) == flags)) ? 1 : 0;
+  ((flags >= 0) && ((flags & 15) == flags)) ? 1 : 0;
 
 fn sdsp_valid_state(st: int) -> int =
   ((st >= 0) && (st <= 8)) ? 1 : 0;
@@ -114,11 +98,11 @@ fn sdsp_norm_code(raw_code: int) -> int =
 // ---- Stage 1: Frame ingest & validation (magic/ver/svc/flags/bounds/truncation) ----
 fn sdsp_ingest_frame(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
   (magic != sdsp_magic()) ? 601 :
-  (version != sdsp_version()) ? 602 :
+  (version != 1) ? 602 :
   (sdsp_valid_svc(svc_id) == 0) ? 603 :
   (sdsp_valid_flags(flags) == 0) ? 603 :
-  ((payload_len < 0) || (payload_len > sdsp_max_payload())) ? 604 :
-  (avail_bytes < (sdsp_header_bytes() + payload_len)) ? 607 : 0;
+  ((payload_len < 0) || (payload_len > 16777216)) ? 604 :
+  (avail_bytes < (32 + payload_len)) ? 607 : 0;
 
 // ---- Stage 2: Backpressure + sequence monotonicity ----
 // Returns: 0=OK, 1=SHED_SOFT (>=80% depth), 603=bad flags, 606=REJECT_HARD, 608=seq replay
@@ -214,15 +198,15 @@ fn sdsp_normalize_response(svc_id: int, raw_code: int, cur_st: int, peer_bp: int
   let http_st = sdsp_err_http_status(eff_code) in
   let can_retry = ((sdsp_err_retryable(eff_code) == 1) && (retry_cnt >= 0) && (retry_cnt < max_retries)) ? 1 : 0 in
   let disp = (eff_code == 0) ? 0 : (can_retry == 1) ? 1 : 2 in
-  let next_st = (eff_code == 0) ? sdsp_st_responded() : (can_retry == 1) ? sdsp_st_retry() : sdsp_st_rejected() in
+  let next_st = (eff_code == 0) ? 6 : (can_retry == 1) ? 8 : 7 in
   sdsp_pack_response(eff_code, disp, http_st, next_st, dom);
 
 // ---- End-to-end single-call dispatch pipeline ----
 fn sdsp_dispatch_pipeline(svc_id: int, payload_len: int, avail_bytes: int, depth: int, max_depth: int, sub_code: int) -> int =
-  let fe = sdsp_ingest_frame(sdsp_magic(), sdsp_version(), svc_id, payload_len, avail_bytes, 0) in
+  let fe = sdsp_ingest_frame(sdsp_magic(), 1, svc_id, payload_len, avail_bytes, 0) in
   let bp = (fe != 0) ? fe : sdsp_check_bp_and_seq(depth, max_depth, 0, 0, 1, 2) in
   let rc = (fe != 0) ? fe : (bp == 606 || bp == 603 || bp == 608) ? bp : sub_code in
-  sdsp_normalize_response(svc_id, rc, sdsp_st_dispatched(), 0, 0, 3);
+  sdsp_normalize_response(svc_id, rc, 5, 0, 0, 3);
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
 fn sdsp_selftest(seed: int) -> int =

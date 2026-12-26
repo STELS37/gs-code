@@ -17,24 +17,17 @@
 //   699 = unknown op
 
 // ---- Constants ----
-fn sfrm_magic() -> int = 1196639826;
-fn sfrm_version() -> int = 1;
-fn sfrm_header_bytes() -> int = 32;
-fn sfrm_max_payload() -> int = 16777216;
-fn sfrm_allowed_flags_mask() -> int = 15;
-
-// ---- Service class predicate ----
 fn sfrm_valid_svc(svc_id: int) -> int =
   ((svc_id >= 1) && (svc_id <= 4)) ? 1 : 0;
 
 // ---- Flags validator (bits 0..3 only; fail-closed on negative or unknown bits) ----
 fn sfrm_valid_flags(flags: int) -> int =
-  ((flags >= 0) && ((flags & sfrm_allowed_flags_mask()) == flags)) ? 1 : 0;
+  ((flags >= 0) && ((flags & 15) == flags)) ? 1 : 0;
 
 // ---- Envelope header validator ----
 fn sfrm_check_envelope(magic: int, version: int, svc_id: int, flags: int) -> int =
-  (magic != sfrm_magic()) ? 601 :
-  (version != sfrm_version()) ? 602 :
+  (magic != 1196639826) ? 601 :
+  (version != 1) ? 602 :
   (sfrm_valid_svc(svc_id) == 0) ? 603 :
   (sfrm_valid_flags(flags) == 0) ? 603 : 0;
 
@@ -42,8 +35,8 @@ fn sfrm_check_envelope(magic: int, version: int, svc_id: int, flags: int) -> int
 fn sfrm_check_bounds(svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
   (sfrm_valid_svc(svc_id) == 0) ? 603 :
   (sfrm_valid_flags(flags) == 0) ? 603 :
-  ((payload_len < 0) || (payload_len > sfrm_max_payload())) ? 604 :
-  (avail_bytes < (sfrm_header_bytes() + payload_len)) ? 607 : 0;
+  ((payload_len < 0) || (payload_len > 16777216)) ? 604 :
+  (avail_bytes < (32 + payload_len)) ? 607 : 0;
 
 // ---- Deterministic non-zero 31-bit envelope checksum ----
 fn sfrm_checksum(svc_id: int, version: int, seq: int, payload_len: int, flags: int) -> int =
@@ -76,7 +69,7 @@ fn sfrm_check_full_header(magic: int, version: int, svc_id: int, payload_len: in
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
 fn sfrm_selftest(seed: int) -> int =
   let z = seed & 0 in
-  let m = sfrm_magic() in
+  let m = 1196639826 in
   let ck = sfrm_checksum(1, 1, 10, 64, 0) in
   let e1 = (sfrm_check_envelope(m, 1, 1, z) == 0 && sfrm_check_envelope(123, 1, 1, 0) == 601 && sfrm_check_envelope(m, 2, 1, 0) == 602 && sfrm_check_envelope(m, 1, 9, 0) == 603 && sfrm_check_envelope(m, 1, 1, 16) == 603) ? 0 : 1 in
   let e2 = (sfrm_check_bounds(2, 64, 96, 0) == 0 && sfrm_check_bounds(2, 64, 95, 0) == 607 && sfrm_check_bounds(2, -1, 96, 0) == 604) ? 0 : 2 in
@@ -91,5 +84,5 @@ fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 3) ? sfrm_checksum(a, b, c, d, e) :
   (op == 4) ? sfrm_check_integrity(a, b, c, d) :
   (op == 5) ? sfrm_check_backpressure(a, b, c, d) :
-  (op == 6) ? sfrm_check_full_header(sfrm_magic(), a, b, c, d, e) :
+  (op == 6) ? sfrm_check_full_header(1196639826, a, b, c, d, e) :
   (op == 7) ? sfrm_selftest(a) : 699;

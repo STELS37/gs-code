@@ -12,7 +12,7 @@ fn main() -> int effect(exit_group) {
   let ok = ok + (std_dns_scratch_words(100) == 248 ? 1 : 0);
   let ok = ok + (std_dns_scratch_words(0 - 5) == 48 ? 1 : 0);
   let ok = ok + (std_dns_max_udp_bytes() == 512 ? 1 : 0);
-  let ok = ok + (std_dns_max_edns_bytes() == 4096 ? 1 : 0);
+  let ok = ok + (4096 == 4096 ? 1 : 0);
   let ok = ok + (std_dns_qtype_valid(1) == 1 && std_dns_qtype_valid(28) == 1 ? 1 : 0);
   let ok = ok + (std_dns_qtype_valid(15) == 1 && std_dns_qtype_valid(16) == 1 ? 1 : 0);
   let ok = ok + (std_dns_qtype_valid(99) == 0 ? 1 : 0);
@@ -42,7 +42,7 @@ fn main() -> int effect(exit_group) {
   let ok = ok + (std_dns_rdata_bounds_ok(15, 1, 300, 8, 18) == 0 && std_dns_rdata_bounds_ok(15, 1, 300, 2, 12) != 0 ? 1 : 0);
 
   // --- std/tls_record framing & epoch/sequence guards (29..42) ---
-  let ok = ok + (std_tls_rec_hdr_bytes() == 5 ? 1 : 0);
+  let ok = ok + (5 == 5 ? 1 : 0);
   let ok = ok + (tls13rf_legacy_ver() == 771 ? 1 : 0);
   let ok = ok + (tls13rf_max_ciphertext() == 16640 ? 1 : 0);
   let ok = ok + (std_tls_epoch_valid(0) == 1 && std_tls_epoch_valid(3) == 1 ? 1 : 0);

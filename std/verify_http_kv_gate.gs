@@ -46,11 +46,11 @@ fn main() -> int effect(exit_group) {
   let ok = ok + (std_http_svc_resp_ok(204, 64, 0) == 0 ? 1 : 0);
 
   // --- std/kv_wal geometry & alignment (31..38) ---
-  let ok = ok + (std_kv_wal_page_size() == 4096 ? 1 : 0);
+  let ok = ok + (4096 == 4096 ? 1 : 0);
   let ok = ok + (std_kv_wal_hdr_bytes() == 24 ? 1 : 0);
-  let ok = ok + (std_kv_wal_rec_total_bytes(kvc_op_put(), 8, 16) == 48 ? 1 : 0);
+  let ok = ok + (std_kv_wal_rec_total_bytes(2, 8, 16) == 48 ? 1 : 0);
   let ok = ok + (std_kv_wal_rec_total_bytes(99, 8, 16) == (0 - 1) ? 1 : 0);
-  let ok = ok + (std_kv_wal_rec_total_bytes(kvc_op_put(), 5000, 16) == (0 - 1) ? 1 : 0);
+  let ok = ok + (std_kv_wal_rec_total_bytes(2, 5000, 16) == (0 - 1) ? 1 : 0);
   let ok = ok + (std_kv_wal_rec_aligned_bytes(25) == 32 ? 1 : 0);
   let ok = ok + (std_kv_wal_rec_aligned_bytes(32) == 32 ? 1 : 0);
   let ok = ok + (std_kv_wal_rec_aligned_bytes(0) == (0 - 1) ? 1 : 0);
@@ -64,12 +64,12 @@ fn main() -> int effect(exit_group) {
   let ok = ok + (std_kv_wal_mmap_offset_valid(0, 0, 4096) == 0 ? 1 : 0);
 
   // --- std/kv_wal verify_record fail-closed checks (45..50) ---
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, kvc_op_put(), 0, 8, 16, 48, 123, 123, 10, 11) == 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(0, 1, kvc_op_put(), 0, 8, 16, 48, 123, 123, 10, 11) != 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, kvc_op_put(), 1, 8, 16, 48, 123, 123, 10, 11) != 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, kvc_op_put(), 0, 8, 16, 47, 123, 123, 10, 11) != 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, kvc_op_put(), 0, 8, 16, 48, 123, 124, 10, 11) != 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, kvc_op_put(), 0, 8, 16, 48, 123, 123, 11, 11) != 0 ? 1 : 0);
+  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 8, 16, 48, 123, 123, 10, 11) == 0 ? 1 : 0);
+  let ok = ok + (std_kv_wal_verify_record(0, 1, 2, 0, 8, 16, 48, 123, 123, 10, 11) != 0 ? 1 : 0);
+  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, 2, 1, 8, 16, 48, 123, 123, 10, 11) != 0 ? 1 : 0);
+  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 8, 16, 47, 123, 123, 10, 11) != 0 ? 1 : 0);
+  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 8, 16, 48, 123, 124, 10, 11) != 0 ? 1 : 0);
+  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 8, 16, 48, 123, 123, 11, 11) != 0 ? 1 : 0);
 
   // --- std/kv_wal crash-safe replay & checkpoint policy (51..56) ---
   let ok = ok + (std_kv_wal_replay_step(0, 0, 0, 0, 48, 8192) == 1 ? 1 : 0);

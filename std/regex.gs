@@ -16,7 +16,6 @@ fn std_regex_op_bol() -> int = 259;
 fn std_regex_op_eol() -> int = 260;
 fn std_regex_op_class() -> int = 261;
 fn std_regex_op_nclass() -> int = 262;
-fn std_regex_op_word_bound() -> int = 263;
 fn std_regex_op_nword_bound() -> int = 264;
 fn std_regex_op_save_base() -> int = 265;
 

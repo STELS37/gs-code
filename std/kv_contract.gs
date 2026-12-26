@@ -17,35 +17,26 @@
 
 // ---- Constants ----
 fn kvc_magic() -> int = 1196641110;
-fn kvc_version() -> int = 1;
-fn kvc_header_bytes() -> int = 24;
-fn kvc_max_key_len() -> int = 4096;
-fn kvc_max_val_len() -> int = 16777216;
 fn kvc_max_scan_limit() -> int = 10000;
 
 // ---- Operations ----
-fn kvc_op_get() -> int = 1;
-fn kvc_op_put() -> int = 2;
-fn kvc_op_del() -> int = 3;
-fn kvc_op_scan() -> int = 4;
-
 fn kvc_valid_op(op_type: int) -> int =
   ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
 
 // ---- Frame header validator ----
 fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
   (magic != kvc_magic()) ? 501 :
-  (version != kvc_version()) ? 502 :
+  (version != 1) ? 502 :
   (kvc_valid_op(op_type) == 0) ? 503 :
   (flags != 0) ? 503 : 0;
 
 // ---- Frame bounds & truncation validator ----
 fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
   (kvc_valid_op(op_type) == 0) ? 503 :
-  ((key_len <= 0) || (key_len > kvc_max_key_len())) ? 504 :
-  ((val_len < 0) || (val_len > kvc_max_val_len())) ? 504 :
+  ((key_len <= 0) || (key_len > 4096)) ? 504 :
+  ((val_len < 0) || (val_len > 16777216)) ? 504 :
   (((op_type == 1) || (op_type == 3)) && (val_len != 0)) ? 504 :
-  (avail_bytes < (kvc_header_bytes() + key_len + val_len)) ? 506 : 0;
+  (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
 
 // ---- CRC & sequence monotonicity validator ----
 fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
@@ -55,9 +46,9 @@ fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next
 // ---- SCAN range bounds validator ----
 fn kvc_check_scan(key_len: int, limit: int, max_bytes: int, flags: int) -> int =
   (flags != 0) ? 503 :
-  ((key_len < 0) || (key_len > kvc_max_key_len())) ? 504 :
+  ((key_len < 0) || (key_len > 4096)) ? 504 :
   ((limit <= 0) || (limit > kvc_max_scan_limit())) ? 504 :
-  ((max_bytes <= 0) || (max_bytes > kvc_max_val_len())) ? 504 : 0;
+  ((max_bytes <= 0) || (max_bytes > 16777216)) ? 504 : 0;
 
 // ---- Compaction / recovery state machine ----
 // 0=IDLE, 1=RECOVERING, 2=REPLAYING, 3=ACTIVE, 4=COMPACTING, 5=FLUSHING, 6=CORRUPT, 7=CLOSED

@@ -6,7 +6,6 @@
 fn io_epollet() -> int = 2147483648;
 fn io_epolloneshot() -> int = 1073741824;
 
-fn io_err_eagain() -> int = 11;
 fn io_err_etimedout() -> int = 110;
 
 // ---- Return codes for io_classify_errno ----
@@ -46,7 +45,7 @@ fn io_classify_rw(rc:int) -> int =
   rc > 0 ? 0 :
   rc == 0 ? 2 :
   let err = 0 - rc in
-  (err == 4 || err == io_err_eagain()) ? 1 :
+  (err == 4 || err == 11) ? 1 :
   err == io_err_etimedout() ? 3 :
   4;
 
@@ -93,7 +92,7 @@ fn io_contract_selftest(seed:int) -> int =
   let e4 = io_valid_buf_op(4, 8192, 4096) == 0 ? 0 : 8 in
   let e5 = io_valid_timeout_ms(0 - 1) == 1 && io_valid_timeout_ms(500) == 1 && io_valid_timeout_ms(0 - 2) == 0 ? 0 : 16 in
   let e6 = io_valid_epoll_op(5, 1, 6) == 1 && io_valid_epoll_op(5, 1, 5) == 0 ? 0 : 32 in
-  let e7 = io_classify_rw(128) == 0 && io_classify_rw(0) == 2 && io_classify_rw(0 - io_err_eagain()) == 1 ? 0 : 64 in
+  let e7 = io_classify_rw(128) == 0 && io_classify_rw(0) == 2 && io_classify_rw(0 - 11) == 1 ? 0 : 64 in
   let e8 = io_classify_rw(0 - io_err_etimedout()) == 3 && io_classify_rw(0 - 9) == 4 ? 0 : 128 in
   let e9 = io_rw_progress(10, 100, 20) == 30 && io_rw_progress(90, 100, 20) == (0 - 1) ? 0 : 256 in
   let e10 = io_should_retry(1, 5, 1) == 1 && io_should_retry(5, 5, 1) == 0 ? 0 : 512 in
