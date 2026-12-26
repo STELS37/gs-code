@@ -1,7 +1,7 @@
 // tools/gs-canon/verify_x86_crypto_parity.gs — Pure-GS zero-libc contract & parity gate
 // Verifies src/selfhost/x86-crypto.gs (SHA-NI, AES-NI, AES-GCM templates, CPUID probes,
 // fallback restore jump, 6 pinned SHA-256 identity contracts) and
-// selfhost-pure-gs/runtime/gs_rt_crypto.s (exports, bswap/ror instruction presence).
+// pure-GS std/sha256_fast_stream.gs + std/crypto_aead_hash.gs (ASM_S=0, zero asm).
 // Zero libc, zero external tools, deterministic under env -i PATH="".
 
 fn has_byte_step(acc:int, k:int, buf:int, pos:int, pat:int) -> int =
@@ -58,11 +58,17 @@ fn write_path_xc(p:int) -> int =
 
 effect(mmap)
 fn write_path_rt(p:int) -> int =
-  let o = p8(p, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
-  let o = p8(p, o, 45, 112, 117, 114, 101, 45, 103, 115) in
-  let o = p8(p, o, 47, 114, 117, 110, 116, 105, 109, 101) in
-  let o = p8(p, o, 47, 103, 115, 95, 114, 116, 95, 99) in
-  let o = p8(p, o, 114, 121, 112, 116, 111, 46, 115, 0) in
+  let o = p8(p, 0, 115,116,100,47,115,104,97,50) in
+  let o = p8(p, o, 53,54,95,102,97,115,116,95) in
+  let o = p8(p, o, 115,116,114,101,97,109,46,103) in
+  let o = p2(p, o, 115,0) in
+  o;
+
+effect(mmap)
+fn write_path_hm(p:int) -> int =
+  let o = p8(p, 0, 115,116,100,47,99,114,121,112) in
+  let o = p8(p, o, 116,111,95,97,101,97,100,95) in
+  let o = p8(p, o, 104,97,115,104,46,103,115,0) in
   o;
 
 effect(mmap)
@@ -134,39 +140,39 @@ fn run_xc_checks(xc:int, xlen:int, pat:int) -> int =
   check_ok(xc, xlen, pat, 16, 32768, f);
 
 effect(mmap)
-fn run_rt_checks(rt:int, rlen:int, pat:int) -> int =
-  // 17: "bswap eax"
-  let _ = p8(pat, 0, 98, 115, 119, 97, 112, 32, 101, 97) in
-  let _ = p1(pat, 8, 120) in
-  let f = check_ok(rt, rlen, pat, 9, 1, 0) in
-  // 18: "ror eax, 7"
-  let _ = p8(pat, 0, 114, 111, 114, 32, 101, 97, 120, 44) in
-  let _ = p2(pat, 8, 32, 55) in
-  let f = check_ok(rt, rlen, pat, 10, 2, f) in
-  // 19: "ror r8d, 18"
-  let _ = p8(pat, 0, 114, 111, 114, 32, 114, 56, 100, 44) in
-  let _ = p2(pat, 8, 32, 49) in
-  let _ = p1(pat, 10, 56) in
-  let f = check_ok(rt, rlen, pat, 11, 4, f) in
-  // 20: "ror edx, 25"
-  let _ = p8(pat, 0, 114, 111, 114, 32, 101, 100, 120, 44) in
-  let _ = p2(pat, 8, 32, 50) in
-  let _ = p1(pat, 10, 53) in
-  let f = check_ok(rt, rlen, pat, 11, 8, f) in
-  // 21: "gs_sha256:"
-  let _ = p8(pat, 0, 103, 115, 95, 115, 104, 97, 50, 53) in
-  let _ = p2(pat, 8, 54, 58) in
-  let f = check_ok(rt, rlen, pat, 10, 16, f) in
-  // 22: "gs_hmac_sha256:"
-  let _ = p8(pat, 0, 103, 115, 95, 104, 109, 97, 99, 95) in
-  let _ = p4(pat, 8, 115, 104, 97, 50) in
-  let _ = p2(pat, 12, 53, 54) in
-  let _ = p1(pat, 14, 58) in
-  let f = check_ok(rt, rlen, pat, 15, 32, f) in
-  // 23: "gs_ct_eq:"
-  let _ = p8(pat, 0, 103, 115, 95, 99, 116, 95, 101, 113) in
-  let _ = p1(pat, 8, 58) in
-  check_ok(rt, rlen, pat, 9, 64, f);
+fn run_rt_checks(rt:int, rlen:int, hm:int, hlen:int, pat:int) -> int =
+  // 17: "s256f_bswap32"
+  let o = p8(pat, 0, 115,50,53,54,102,95,98,115) in
+  let o = p4(pat, o, 119,97,112,51) in
+  let o = p1(pat, o, 50) in
+  let f = check_ok(rt, rlen, pat, 13, 1, 0) in
+  // 18: ">> 7"
+  let o = p4(pat, 0, 62,62,32,55) in
+  let f = check_ok(rt, rlen, pat, 4, 2, f) in
+  // 19: ">> 18"
+  let o = p4(pat, 0, 62,62,32,49) in
+  let o = p1(pat, o, 56) in
+  let f = check_ok(rt, rlen, pat, 5, 4, f) in
+  // 20: ">> 25"
+  let o = p4(pat, 0, 62,62,32,50) in
+  let o = p1(pat, o, 53) in
+  let f = check_ok(rt, rlen, pat, 5, 8, f) in
+  // 21: "s256f_rnd_8x_s"
+  let o = p8(pat, 0, 115,50,53,54,102,95,114,110) in
+  let o = p4(pat, o, 100,95,56,120) in
+  let o = p2(pat, o, 95,115) in
+  let f = check_ok(rt, rlen, pat, 14, 16, f) in
+  // 22: "std_hmac_sha256_run"
+  let o = p8(pat, 0, 115,116,100,95,104,109,97,99) in
+  let o = p8(pat, o, 95,115,104,97,50,53,54,95) in
+  let o = p2(pat, o, 114,117) in
+  let o = p1(pat, o, 110) in
+  let f = check_ok(hm, hlen, pat, 19, 32, f) in
+  // 23: "std_hmac_ct_eq_32"
+  let o = p8(pat, 0, 115,116,100,95,104,109,97,99) in
+  let o = p8(pat, o, 95,99,116,95,101,113,95,51) in
+  let o = p1(pat, o, 50) in
+  check_ok(hm, hlen, pat, 17, 64, f);
 
 effect(mmap)
 fn write_pass(b:int) -> int =
@@ -187,21 +193,25 @@ fn write_fail(b:int) -> int =
 
 effect(fs_ro, fs_rw, mmap)
 fn main() -> int =
-  let m = sys_mmap_rw(131072) in
+  let m = sys_mmap_rw(262144) in
   m < 0 ? 2 :
   let p_xc = m in
   let p_rt = m + 256 in
+  let p_hm = m + 384 in
   let pat = m + 512 in
   let msg = m + 1024 in
   let xc = m + 4096 in
   let rt = m + 65536 in
+  let hm = m + 131072 in
   let _ = write_path_xc(p_xc) in
   let _ = write_path_rt(p_rt) in
+  let _ = write_path_hm(p_hm) in
   let xlen = load_file(p_xc, xc, 60000) in
   let rlen = load_file(p_rt, rt, 60000) in
-  (xlen <= 0 || rlen <= 0) ? (let _ = emit_str(msg, write_fail(msg)) in 3) :
+  let hlen = load_file(p_hm, hm, 120000) in
+  (xlen <= 0 || rlen <= 0 || hlen <= 0) ? (let _ = emit_str(msg, write_fail(msg)) in 3) :
   let fx = run_xc_checks(xc, xlen, pat) in
-  let fr = run_rt_checks(rt, rlen, pat) in
+  let fr = run_rt_checks(rt, rlen, hm, hlen, pat) in
   (fx == 0 && fr == 0) ?
     (let _ = emit_str(msg, write_pass(msg)) in 0) :
     (let _ = emit_str(msg, write_fail(msg)) in 1);

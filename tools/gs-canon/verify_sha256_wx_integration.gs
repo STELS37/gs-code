@@ -3,7 +3,7 @@
 // Verifies (without touching gs_driver_p3.c, S1-S5, CI catalogs, or tools/gs-symbol-store/):
 //   1. src/selfhost/cap-io-policy.gs enforces W^X (PROT_EXEC forbidden for mmap)
 //   2. src/selfhost/x86-crypto.gs exposes CPUID probe + restore + SHA-NI loop without PROT_EXEC
-//   3. selfhost-pure-gs/runtime/gs_rt_crypto.s exports gs_sha256 (bswap/ror) without PROT_EXEC
+//   3. std/sha256_fast_stream.gs exports pure-GS s256f_rnd_8x_s/s256f_bswap32 without PROT_EXEC (ASM_S=0)
 //   4. tools/gs-canon/sha256_fastpath_gate.gs exports all 4 canonical ABI functions + bounds
 //      (-22 EINVAL, 67108864 B cap) with zero PROT_EXEC calls
 //   5. docs/CRYPTO_FASTPATH_ABI.md documents the ABI contract and migration map
@@ -108,19 +108,20 @@ fn main() -> int =
   let _px2 = p1(pat, _px, 67) in
   let c_xc4 = n_xc > 0 ? chk_absent(buf, n_xc, pat, 9) : 0 in
 
-  // 3) selfhost-pure-gs/runtime/gs_rt_crypto.s
-  let o = p8(path, 0, 115,101,108,102,104,111,115,116) in
-  let o = p8(path, o, 45,112,117,114,101,45,103,115) in
-  let o = p8(path, o, 47,114,117,110,116,105,109,101) in
-  let o = p8(path, o, 47,103,115,95,114,116,95,99) in
-  let o = p8(path, o, 114,121,112,116,111,46,115,0) in
+  // 3) std/sha256_fast_stream.gs (pure-GS canonical fallback, ASM_S=0)
+  let o = p8(path, 0, 115,116,100,47,115,104,97,50) in
+  let o = p8(path, o, 53,54,95,102,97,115,116,95) in
+  let o = p8(path, o, 115,116,114,101,97,109,46,103) in
+  let o = p2(path, o, 115,0) in
   let n_rt = load_file(path, buf, cap) in
-  let l1 = p8(pat, 0, 103,115,95,115,104,97,50,53) in
-  let l2 = p2(pat, l1, 54, 58) in
-  let c_rt1 = n_rt > 0 ? chk_has(buf, n_rt, pat, l2) : 0 in
-  let l1 = p4(pat, 0, 98,115,119,97) in
-  let l2 = p1(pat, l1, 112) in
-  let c_rt2 = n_rt > 0 ? chk_has(buf, n_rt, pat, l2) : 0 in
+  let o = p8(pat, 0, 115,50,53,54,102,95,114,110) in
+  let o = p4(pat, o, 100,95,56,120) in
+  let o = p2(pat, o, 95,115) in
+  let c_rt1 = n_rt > 0 ? chk_has(buf, n_rt, pat, 14) : 0 in
+  let o = p8(pat, 0, 115,50,53,54,102,95,98,115) in
+  let o = p4(pat, o, 119,97,112,51) in
+  let o = p1(pat, o, 50) in
+  let c_rt2 = n_rt > 0 ? chk_has(buf, n_rt, pat, 13) : 0 in
   let _px = p8(pat, 0, 80,82,79,84,95,69,88,69) in
   let _px2 = p1(pat, _px, 67) in
   let c_rt3 = n_rt > 0 ? chk_absent(buf, n_rt, pat, 9) : 0 in

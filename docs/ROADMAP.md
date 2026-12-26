@@ -24,7 +24,7 @@ Synced 1:1 with `evolution/atlas-roadmap.tsv` (verified fail-closed by `gs-atlas
 ### Фаза 2 — «Язык для ИИ» (2–4 нед)
 - Единый Typed SSA/Graph IR с 3 реальными бэкендами (`x86_64`, `AArch64`, `WASM32`) для целых программ
 - Типы первого класса: `struct`, `enum`, `slice[T]`, `str` (UTF-8), `f32`/`f64` + SIMD, арены/владение, `while`/`for`/`match`
-- Удаление последнего `.s` (`gs_rt_crypto.s`) и завершение `FIPS 202` как базы для PQC-Only
+- Последний `.s` (`gs_rt_crypto.s`) удалён (**`ASM_S=0`**); завершение `FIPS 202` как базы для PQC-Only в работе
 - Честный Blind A/B против Rust/Go/TS
 
 ### Фаза 3 — «Живой рой 1 000 агентов» (2–3 нед)
@@ -59,6 +59,6 @@ Synced 1:1 with `evolution/atlas-roadmap.tsv` (verified fail-closed by `gs-atlas
 | `GS-V3-WAVE5` | DONE | `tools/gs-arena-gate/gs_blind_arena_gate.gs` | `gs-blind-arena-gate` | Wave 5: gs-v3-wave5-evolve SHA=OK (pipeline rc=0, all_waves pos=0/neg=4), blind_arena rc=0, arena_scorer p=62/f=0 | `CI green, all_waves=5/5` |
 | `GS-SUGAR-1` | DONE | `tools/gs-sugar/gs_sugar.gs` | `gs-sugar` | Wave 2 GS Surface v1: pure-GS @cstr and @wstr compile-time macro transpiler (escape decode) | `zero_libc=1, DET=2/2` |
 | `GS-REV-P1` | IN_PROGRESS | `docs/ROADMAP.md` | `gs-atlas check` | Phase 1 (Release the Handbrake): .o32 CAS <10ms, dynamic S1 + DCE + std/mem & std/str, native gs.elf, single check graph <1s, .elf cleanup & .gitignore | `untracked_elf=0, TRACKED_ELF=7, pre-commit<1s` |
-| `GS-REV-P2` | IN_PROGRESS | `std/target_emit.gs` | `gs-atlas check` | Phase 2 (Language for AI): unified Typed SSA/Graph IR (x86_64/AArch64/WASM32), struct/enum/slice/str/f32/f64, retire final .s, FIPS 202 PQC base, Blind A/B | `ASM_S=0, 3_backends_full` |
+| `GS-REV-P2` | IN_PROGRESS | `std/target_emit.gs` | `gs-atlas check` | Phase 2 (Language for AI): unified Typed SSA/Graph IR (x86_64/AArch64/WASM32), struct/enum/slice/str/f32/f64, final .s retired (ASM_S=0), FIPS 202 PQC base in progress, Blind A/B | `ASM_S=0_DONE, 3_backends_full` |
 | `GS-REV-P3` | OPEN | `tools/gs-swarm-daemon/gsd_resident.gs` | `gsd-ctl status` | Phase 3 (Live Swarm 1000): gsd.service source of truth (query/lease/OCC submit/land), RAM symbol atlas <2ms, GSSR pool de2/de3/ru1/ru2 | `p95<2ms, 4_node_pool` |
 | `GS-REV-P4` | OPEN | `std/net_tls.gs` | `gs-atlas check` | Phase 4 (Reality Exam): Office Managers/GreenChat + Pure-GS VPN PQC-Only (ML-KEM-768/1024 + ML-DSA-65/87 + ChaCha20-Poly1305/AES-256, NO X25519) + 60 FPS game | `PQC-Only, 60FPS_16.7ms` |

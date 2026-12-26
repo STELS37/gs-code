@@ -121,7 +121,7 @@ Verified with an isolated static ELF64 harness linking `gs_rt_crypto.s` + CPUID-
 - **1 KiB throughput vs pure-GS gate baseline (`tools/gs-canon/sha256_fastpath_gate.gs`, `gs_1k_ns=285832`):**
   - `gs_rt_crypto.s` (`bswap`/`ror`): **`4,978.3 ns`** (**`57.42×`** faster than pure-GS `285,832 ns`).
   - `SHA-NI` (`SHA256RNDS2`/`MSG1`/`MSG2`/`PSHUFB`): **`596.1 ns`** (**`479.48×`** faster than pure-GS `285,832 ns`).
-- **Static GS gate:** `tools/gs-canon/verify_sha256_wx_integration.gs` checks `cap-io-policy.gs`, `x86-crypto.gs`, `gs_rt_crypto.s`, `sha256_fastpath_gate.gs`, and this document without touching `gs_driver_p3.c`, `S1–S5`, CI catalogs, or `tools/gs-symbol-store/`.
+- **Static GS gate:** `tools/gs-canon/verify_sha256_wx_integration.gs` checks `cap-io-policy.gs`, `x86-crypto.gs`, `std/sha256_fast_stream.gs`, `sha256_fastpath_gate.gs`, and this document without touching `gs_driver_p3.c`, `S1–S5`, CI catalogs, or `tools/gs-symbol-store/`.
 
 ---
 
@@ -131,7 +131,7 @@ Audit scope: `tools/`, `selfhost-pure-gs/`, `src/selfhost/`, `std/` (`22` unique
 
 | File | Lines / Bytes | Current Role | Duplicate `sha256_k`? | Target ABI Call (Post-P0/P1) |
 |---|---:|---|---|---|
-| `selfhost-pure-gs/runtime/gs_rt_crypto.s` | 695 / 15,541 | Canonical scalar x86_64 asm (`bswap`/`ror`, `gs_sha256`) | No (canonical fallback) | Keep as backend `1` behind `gs_sha256_raw` |
+| `selfhost-pure-gs/runtime/gs_rt_crypto.s` | RETIRED (`ASM_S=0`) | Former scalar x86_64 asm fallback | No (deleted) | Superseded by pure-GS `std/sha256_fast_stream.gs` + `std/crypto_aead_hash.gs` |
 | `std/sha256.gs` | 206 / 8,880 | Canonical pure-GS `u32_rotr` specification | Canonical pure-GS spec | Keep as backend `0` reference spec |
 | `src/selfhost/sha256.gs` | 182 / 10,272 | Compiler internal SHA-256 (`sha256_bswap` expanded) | Yes | Route through `gs_sha256_raw` (backend `0` for selfhost) |
 | `src/selfhost/context-membership.gs` | 117 / 7,021 | Local digest constant reference | Check/ref | Keep thin wrapper over `gs_sha256_raw` |
