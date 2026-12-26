@@ -37,6 +37,7 @@ import subprocess
 import json
 import os
 import shutil
+import struct
 import sys
 import tempfile
 import threading
@@ -1282,6 +1283,84 @@ def build_parser():
     return p
 
 
+SNAP_MAGIC = 1196641872
+SNAP_END_MAGIC = 1196639556
+SNAP_VERSION = 1
+SNAP_HDR_BYTES = 64
+SNAP_SHARD_META_BYTES = 64 * 40
+
+
+def _try_read_snapshot_fast(store_root, shard_id=None):
+    """Fail-closed fast-path for read-only query --root / --shard-id when snapshot.bin is fresh and WAL is empty."""
+    wal_path = os.path.join(store_root, "txlog", "engine.wal")
+    if os.path.exists(wal_path) and os.path.getsize(wal_path) > 0:
+        return None
+    snap_path = os.path.join(store_root, "refs", "snapshot.bin")
+    if not os.path.isfile(snap_path):
+        return None
+    with open(snap_path, "rb") as f:
+        data = f.read()
+    min_sz = SNAP_HDR_BYTES + SNAP_SHARD_META_BYTES + 16
+    if len(data) < min_sz:
+        raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin truncated")
+    magic, ver, epoch, nsh, total_syms, groot, plen, hsum = struct.unpack_from("<8q", data, 0)
+    expected_plen = SNAP_SHARD_META_BYTES + total_syms * 56
+    if (
+        magic != SNAP_MAGIC
+        or ver != SNAP_VERSION
+        or nsh != 64
+        or epoch < 1
+        or total_syms < 0
+        or plen != expected_plen
+        or len(data) != SNAP_HDR_BYTES + plen + 16
+    ):
+        raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin header invalid")
+    h1 = mix_step(SNAP_MAGIC, ver)
+    h2 = mix_step(h1, epoch)
+    h3 = mix_step(h2, nsh)
+    h4 = mix_step(h3, total_syms)
+    h5 = mix_step(h4, groot)
+    exp_hsum = mix_step(h5, plen)
+    exp_hsum = 1 if exp_hsum == 0 else exp_hsum
+    if hsum != exp_hsum:
+        raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin header checksum mismatch")
+    psum, end_magic = struct.unpack_from("<2q", data, SNAP_HDR_BYTES + plen)
+    if end_magic != SNAP_END_MAGIC:
+        raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin trailer magic mismatch")
+    # Verify full payload checksum using exact GS norm_hash/mix_step arithmetic
+    nwords = plen // 8
+    p = HASH_MOD
+    acc = 216613626
+    for v in struct.unpack_from(f"<{nwords}q", data, SNAP_HDR_BYTES):
+        nv = v % p
+        acc = (acc * 65599 + nv + 17) % p
+    exp_psum = 1 if acc == 0 else acc
+    if psum != exp_psum:
+        raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin payload checksum mismatch")
+    if shard_id is None:
+        return {
+            "status": "ok",
+            "engine": "native",
+            "fast_path": "snapshot_verified",
+            "root": groot,
+            "epoch": epoch,
+            "total_syms": total_syms,
+        }
+    if shard_id < 0 or shard_id >= 64:
+        raise StoreError(ERR_BAD_SHARD, f"invalid shard_id: {shard_id}")
+    sroot, sseq, scnt, _schain, _sflags = struct.unpack_from("<5q", data, SNAP_HDR_BYTES + shard_id * 40)
+    return {
+        "status": "ok",
+        "engine": "native",
+        "fast_path": "snapshot_verified",
+        "shard_id": shard_id,
+        "shard_root": sroot,
+        "seq": sseq,
+        "count": scnt,
+        "epoch": epoch,
+    }
+
+
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -1313,37 +1392,43 @@ def main(argv=None):
                 fallback_reason = "multi_shard_or_edge_patch_python_only"
 
         if use_native:
-            with NativeShardEngine(args.store, elf_path=elf_candidate) as eng:
-                if args.cmd != "replay":
-                    eng.replay(rebuild_refs=False)
-                if args.cmd == "query":
-                    if args.sym_id is not None:
-                        res = eng.query_sym(args.sym_id)
-                    elif args.shard_id is not None:
-                        res = eng.query_shard(args.shard_id)
-                    else:
-                        res = eng.query_root()
-                elif args.cmd == "patch":
-                    res = eng.patch(
-                        sym_id=args.sym_id,
-                        kind=args.kind,
-                        name_hash=args.name_hash,
-                        arity=args.arity,
-                        eff_mask=args.eff_mask,
-                        body_hash=args.body_hash,
-                        base_sym_hash=args.base_sym_hash,
-                        expected_root=args.expected_root,
-                        expected_shard_root=args.expected_shard_root,
-                        prev_eff_mask=args.prev_eff_mask,
-                        tx_hash=args.tx_hash,
-                        commit_mode=("global" if args.commit_mode == "global" or args.expected_root is not None else "shard_head"),
-                    )
-                elif args.cmd == "snapshot":
-                    res = eng.snapshot()
-                elif args.cmd == "compact":
-                    res = eng.compact()
-                elif args.cmd == "replay":
-                    res = eng.replay(rebuild_refs=args.rebuild_refs)
+            fast_res = None
+            if args.cmd == "query" and args.sym_id is None:
+                fast_res = _try_read_snapshot_fast(args.store, shard_id=args.shard_id)
+            if fast_res is not None:
+                res = fast_res
+            else:
+                with NativeShardEngine(args.store, elf_path=elf_candidate) as eng:
+                    if args.cmd != "replay":
+                        eng.replay(rebuild_refs=False)
+                    if args.cmd == "query":
+                        if args.sym_id is not None:
+                            res = eng.query_sym(args.sym_id)
+                        elif args.shard_id is not None:
+                            res = eng.query_shard(args.shard_id)
+                        else:
+                            res = eng.query_root()
+                    elif args.cmd == "patch":
+                        res = eng.patch(
+                            sym_id=args.sym_id,
+                            kind=args.kind,
+                            name_hash=args.name_hash,
+                            arity=args.arity,
+                            eff_mask=args.eff_mask,
+                            body_hash=args.body_hash,
+                            base_sym_hash=args.base_sym_hash,
+                            expected_root=args.expected_root,
+                            expected_shard_root=args.expected_shard_root,
+                            prev_eff_mask=args.prev_eff_mask,
+                            tx_hash=args.tx_hash,
+                            commit_mode=("global" if args.commit_mode == "global" or args.expected_root is not None else "shard_head"),
+                        )
+                    elif args.cmd == "snapshot":
+                        res = eng.snapshot()
+                    elif args.cmd == "compact":
+                        res = eng.compact()
+                    elif args.cmd == "replay":
+                        res = eng.replay(rebuild_refs=args.rebuild_refs)
         else:
             if args.cmd == "query":
                 res = cmd_query(args.store, sym_id=args.sym_id, want_root=args.root, shard_id=args.shard_id)

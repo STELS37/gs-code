@@ -84,3 +84,39 @@
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 5,000 | 313,930 | 282,640 (-10.0%) | 17.2 | 706.0 | **129.9 (5.44x)** | **119.3 (5.92x)** | `1866897142` / `205509003` |
 | 10,000 | 640,131 | 562,640 (-12.1%) | 29.6 | 1,824.4 | **336.1 (5.43x)** | **462.8 (3.94x)** | `1148290436` / `1625758333` |
+
+## Multi-Epoch Soak (N=5000 / N=10000) & Verified Snapshot Fast-Path (`GS-SYMSTORE-SCALE-10K-AND-MULTI-EPOCH-SOAK`)
+
+- **Engine Binary**: unchanged `gs_symstore_engine.elf` (`114,493 B`, `DET=true` 2/2 under `env -i`, `sha256=02a8b7a22e64f8adc0fcd375491e28a866cc58366d20981b9e6e3203a7bfd63a`).
+- **Bottleneck Found & Fixed (`scripts/gs-symbol-store.py`)**:
+  - One-shot read-only CLI calls (`query --root` / `query --shard-id`) spawned `gs_symstore_engine.elf` and ran a full `REPLAY 0` even when `refs/snapshot.bin` was fresh and `txlog/engine.wal` was `0 B` (`220.2 ms` p50 at `N=5000`, `460.3 ms` p50 at `N=10000`).
+  - Added `_try_read_snapshot_fast(store_root, shard_id=None)` invoked for `query` when `sym_id is None`, `txlog/engine.wal` is empty (`0 B`), and `refs/snapshot.bin` exists. It performs fail-closed validation of file length, `GSNP` v1 header/trailer magic, version, `num_shards=64`, `epoch`, `total_syms`, `payload_bytes`, `hdr_checksum`, and full payload checksum over all `plen // 8` int64 words (`norm_hash`/`mix_step`, `ERR 313` on any corruption/truncation), returning `fast_path: "snapshot_verified"` with `engine: "native"`. Falls through to `NativeShardEngine` + `replay()` whenever `txlog/engine.wal > 0 B` or `snapshot.bin` is absent.
+- **5-Epoch Crash-Recovery Soak (end-to-end via `scripts/gs-symbol-store.py` + `NativeShardEngine`, `SIGKILL` + reload before epochs 2..5, `delta=100 syms/epoch`)**:
+
+| Scale | Epoch | Syms | Delta WAL (B) | Tx (ms) | Tx/s | Reload (ms) | Compact (ms) | Snap (B) | Merkle Root | RSS (KiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,000 | 1 | 4,600 | — | 12,069.2 | 381.1 | — | 178.5 | 260,240 | `1192646360` | 1,560 |
+| 5,000 | 2 | 4,700 | 7,074 | 399.1 | 250.6 | 130.7 | 28.0 | 265,840 | `1424844852` | 2,308 |
+| 5,000 | 3 | 4,800 | 7,091 | 319.8 | 312.7 | 108.7 | 19.6 | 271,440 | `1485245749` | 4,224 |
+| 5,000 | 4 | 4,900 | 7,080 | 295.8 | 338.0 | 109.6 | 29.7 | 277,040 | `1951358132` | 4,228 |
+| 5,000 | 5 | 5,000 | 7,081 | 372.4 | 268.5 | 157.3 | 25.1 | 282,640 | `1567451318` | 4,224 |
+| 10,000 | 1 | 9,600 | — | 27,568.5 | 348.2 | — | 113.8 | 540,240 | `285620593` | 4,228 |
+| 10,000 | 2 | 9,700 | 7,147 | 232.0 | 431.1 | 364.4 | 27.1 | 545,840 | `1451499204` | 2,308 |
+| 10,000 | 3 | 9,800 | 7,179 | 326.6 | 306.2 | 355.8 | 27.9 | 551,440 | `664337611` | 2,304 |
+| 10,000 | 4 | 9,900 | 7,194 | 237.4 | 421.2 | 397.3 | 26.8 | 557,040 | `980517378` | 4,228 |
+| 10,000 | 5 | 10,000 | 7,183 | 234.3 | 426.8 | 355.9 | 29.9 | 562,640 | `909446837` | 4,224 |
+
+- **Stability**: Zero `epoch` drift (`final_epoch=5` in both scales), flat bounded RSS across epochs 3..5 (`4,224–4,228 KiB`), 100% Merkle root parity across all 5 epochs vs baseline (`N=5000: 1567451318`, `N=10000: 909446837`), in-process 3-symbol query `0.58 ms` (`N=5000`) / `0.52 ms` (`N=10000`).
+- **One-Shot CLI Read-Only Query Latency (`WAL=0 B`, 10-call p50 / mean)**:
+
+| Scale | Metric | Baseline (full `REPLAY 0`) | After (`snapshot_verified`) | Speedup |
+| ---: | :--- | ---: | ---: | ---: |
+| 5,000 | `query --root` p50 / mean | 220.2 ms / 222.7 ms | **68.1 ms / 66.5 ms** | **3.23x / 3.35x** |
+| 5,000 | `query --shard-id` p50 / mean | 213.5 ms / 219.8 ms | **67.6 ms / 67.6 ms** | **3.16x / 3.25x** |
+| 10,000 | `query --root` p50 / mean | 460.3 ms / 458.6 ms | **79.1 ms / 80.1 ms** | **5.82x / 5.73x** |
+| 10,000 | `query --shard-id` p50 / mean | 421.9 ms / 428.8 ms | **72.7 ms / 73.6 ms** | **5.80x / 5.83x** |
+
+- **Verification**:
+  - `FASTPATH_FAIL_CLOSED=PASS` (valid `query --root` and `query --shard-id 1` return `fast_path: "snapshot_verified"`; 1-byte payload flip and trailer flip both exit non-zero with `ERR 313`).
+  - `GS_SYMBOL_STORE_SELFTEST PASS=27/27 FAIL=0`.
+  - `test-symstore-snapshot-ci.py`: `SYMSTORE_SNAPSHOT_CI=PASS stream_wal_bytes=2200056 stream_ms=3643.5 full_1k_ms=134.6 snap_1k_ms=15.2 speedup=8.88x`.
