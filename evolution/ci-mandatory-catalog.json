@@ -3569,6 +3569,79 @@
       ],
       "status": "active",
       "category": "runtime"
+    },
+    {
+      "id": "test-compute-pool-crash-recovery-e2e-pure-gs",
+      "source": "std/compute_pool_crash_recovery_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_pool_crash_recovery_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CP_CRASH=PASS sigkill=9 reassign=OK idem_dup_neg=409 stale_gen_neg=409 wal_merkle=3/3 wal_mid_neg=OK zero_libc=1"
+      },
+      "real_failures": [
+        "cp_crash_sigkill_undetected",
+        "cp_crash_reassign_failed",
+        "cp_crash_dup_lease_accepted",
+        "cp_crash_stale_gen_accepted",
+        "cp_crash_wal_mid_corrupt_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_crash_recovery_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_crash_recovery_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "title": "Pure-GS zero-libc Phase 3 multi-process worker pool crash recovery E2E",
+      "description": "SIGKILL worker crash detection (WTERMSIG==9), idempotent lease reassignment to surviving worker, duplicate/stale-gen 409 rejects, forged MAC 401, CAS tamper 422, and cold-restart WAL 3/3 + mid-journal corruption reject (DET=2/2)",
+      "failure_tags": [
+        "compute_pool_crash_recovery_e2e_fail"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "test-compute-pool-cascade-wal-e2e-pure-gs",
+      "source": "std/compute_pool_cascade_wal_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_pool_cascade_wal_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CP_CASC=PASS sigkill=2/3 coord_restart=OK quorum_reassign=OK idem_dup_neg=409 stale_gen_neg=409 wal_merkle=4/4 wal_mid_neg=OK zero_libc=1"
+      },
+      "real_failures": [
+        "cp_casc_sigkill_undetected",
+        "cp_casc_coord_restart_failed",
+        "cp_casc_quorum_reassign_failed",
+        "cp_casc_dup_after_restart_accepted",
+        "cp_casc_stale_gen_split_brain_accepted",
+        "cp_casc_wal_mid_corrupt_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cascade_wal_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cascade_wal_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cascade_wal_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "title": "Pure-GS zero-libc Phase 3 cascading multi-worker failure & coordinator WAL recovery E2E",
+      "description": "Cascading SIGKILL of 2/3 forked workers, coordinator cold checkpoint & state wipe, WAL replay reconstructing idempotency set and min_gen=3, quorum lease reassignment to surviving Worker 2, duplicate/stale-gen 409 rejects, and cold-restart WAL 4/4 + corruption reject (DET=2/2)",
+      "failure_tags": [
+        "compute_pool_cascade_wal_e2e_fail"
+      ],
+      "depends_on": []
     }
   ]
 }
