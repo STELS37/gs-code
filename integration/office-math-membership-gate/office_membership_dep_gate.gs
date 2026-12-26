@@ -423,6 +423,27 @@ fn om_selftest_mp2p() -> int
      ((om_mp2p_guard(100, 102, 16, 8, 11, 50, 500, 500, 7, 7, 5248008) != 92) ? 10 :
      ((om_mp2p_guard(100, 102, 16, 8, 3, 50, 500, 400, 6, 7, 5248008) != 93) ? 10 : 0))))));
 
+fn om_cb_next(from_s:int, failures:int, threshold:int, elapsed:int, cooldown:int) -> int
+  = (from_s == 0) ? ((failures >= threshold) ? 1 : 0) :
+    ((from_s == 1) ? ((elapsed >= cooldown) ? 2 : 1) :
+    ((from_s == 2) ? ((failures == 0) ? 0 : 1) : 99));
+
+fn om_tb2_new(tokens:int, elapsed:int, rate:int, cap:int) -> int
+  = ((tokens + elapsed * rate) > cap) ? cap : (tokens + elapsed * rate);
+
+fn om_mp2q_guard(cb_cfg:int, failures:int, threshold:int, elapsed:int, cooldown:int, tokens:int, rate:int, cap:int, cost:int, prev_count:int, sw_cfg:int) -> int
+  = (cb_cfg < 0 || (cb_cfg % 4) > 2 || (cb_cfg / 4) > 2 || threshold <= 0 || cooldown <= 0 || failures < 0 || elapsed < 0 || (cb_cfg / 4) != om_cb_next(cb_cfg % 4, failures, threshold, elapsed, cooldown)) ? 94 :
+    ((cap <= 0 || cap > 10000000 || tokens < 0 || tokens > cap || rate < 0 || rate > 100000 || elapsed > 100000 || cost < 0 || cost > om_tb2_new(tokens, elapsed, rate, cap)) ? 95 :
+    ((prev_count < 0 || prev_count > 100000 || sw_cfg < 0 || ((sw_cfg / 64) % 64) <= 0 || ((sw_cfg / 4096) % 64) > ((sw_cfg / 64) % 64) || (sw_cfg / 262144) <= 0 || (sw_cfg / 262144) > 1000 || (((prev_count * (((sw_cfg / 64) % 64) - ((sw_cfg / 4096) % 64))) / ((sw_cfg / 64) % 64)) + (sw_cfg % 64)) > (sw_cfg / 262144)) ? 96 : 0));
+
+fn om_selftest_mp2q() -> int
+  = ((om_mp2q_guard(4, 5, 5, 10, 30, 20, 2, 100, 35, 40, 10549140) != 0) ? 10 :
+     ((om_mp2q_guard(0, 5, 5, 10, 30, 20, 2, 100, 35, 40, 10549140) != 94) ? 10 :
+     ((om_mp2q_guard(9, 0, 5, 29, 30, 20, 2, 100, 35, 40, 10549140) != 94) ? 10 :
+     ((om_mp2q_guard(4, 5, 5, 10, 30, 20, 2, 100, 41, 40, 10549140) != 95) ? 10 :
+     ((om_mp2q_guard(4, 5, 5, 10, 30, 20, 2, 100, 35, 42, 10549140) != 96) ? 10 :
+     ((om_mp2q_guard(4, 5, 5, 10, 30, 20, 2, 100, 35, 40, 10549141) != 96) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -437,7 +458,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2l() != 0) ? 10 :
     ((om_selftest_mp2m() != 0) ? 10 :
     ((om_selftest_mp2n() != 0) ? 10 :
-    ((om_selftest_mp2o() != 0) ? 10 : om_selftest_mp2p())))))))))))));
+    ((om_selftest_mp2o() != 0) ? 10 :
+    ((om_selftest_mp2p() != 0) ? 10 : om_selftest_mp2q()))))))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -460,4 +482,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 17) ? om_mp2m_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 18) ? om_mp2n_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 19) ? om_mp2o_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 20) ? om_mp2p_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))))));
+    ((mode == 20) ? om_mp2p_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 21) ? om_mp2q_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))))));
