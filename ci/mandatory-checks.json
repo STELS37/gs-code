@@ -143,7 +143,11 @@
         "-c",
         "ELF=/tmp/gs_catalog_gate_selftest.$.elf; trap 'rm -f \"$ELF\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i PATH=\"\" \"$ELF\" --self-test"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/mandatory_catalog_selftest.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "local-activation-selftest",
@@ -506,7 +510,12 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_release_seal.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_release_seal.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$CAS\" ] || [ std/hash_io.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" --sha256 bootstrap/gs-seed.x86_64.elf) && test \"$OUT\" = \"a3bfb4b2c206d974ffcdeea6250d97430c973bb79fc270478c563928e365a2f7\""
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/release_seal.elf",
+        "--sha256",
+        "bootstrap/gs-seed.x86_64.elf"
+      ]
     },
     {
       "id": "release-seal-pqc-level5",
@@ -579,7 +588,12 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_all_trees_master.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/zero-libc-generators/gs_verify_all_trees_master.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$CAS\" ] || [ std/hash_io.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/zero-libc-generators/gs_verify_all_trees_master.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" --check-elf bootstrap/gs-seed.x86_64.elf) && test \"$OUT\" = '{\"ok\":true,\"zeroDep\":true}'"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/all_trees_master_ci_gate.elf",
+        "--check-elf",
+        "bootstrap/gs-seed.x86_64.elf"
+      ]
     },
     {
       "id": "test-std-integration-tier2",
@@ -822,7 +836,12 @@
         "-c",
         "set -e; C=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_canon_v2.elf\"; mkdir -p \"$(dirname \"$C\")\"; if [ ! -x \"$C\" ] || [ tools/gs-canon/gs_canon.gs -nt \"$C\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs \"$C.tmp\" --cli --regions 0 --scalars 0 && mv -f \"$C.tmp\" \"$C\"; fi; env -i PATH=\"\" \"$C\" lint std/*.gs >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/test_std_src_tier2_wave3.elf",
+        "lint",
+        "std/arena.gs"
+      ]
     },
     {
       "id": "test-phase1-ir-cli",
@@ -1952,7 +1971,12 @@
         "set -e; C=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_canon_v2.elf\"; I=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact.elf\"; mkdir -p \"$(dirname \"$C\")\"; if [ ! -x \"$C\" ] || [ tools/gs-canon/gs_canon.gs -nt \"$C\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs \"$C.tmp\" --cli --regions 0 --scalars 0 && mv -f \"$C.tmp\" \"$C\"; fi; if [ ! -x \"$I\" ] || [ tools/gs-canon/gs_impact.gs -nt \"$I\" ]; then ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-canon/gs_impact.gs \"$I.tmp\" --cli --scalar-result && mv -f \"$I.tmp\" \"$I\"; fi; o1=$(env -i PATH=\"\" \"$C\" doctor . 2>&1); case \"$o1\" in *\"GS_DOC_OK\"*) ;; *) exit 1;; esac; o2=$(env -i PATH=\"\" \"$I\" --selftest 2>&1); case \"$o2\" in *\"GS_IMP_ST_OK\"*) ;; *) exit 1;; esac; printf \"%s\\n\" \"$o2\""
       ],
       "status": "active",
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/test_gs_cli_batch_adoption.elf",
+        "doctor",
+        "."
+      ]
     },
     {
       "id": "test-pkg-cli-contracts",
@@ -2477,7 +2501,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; S=\"$CAS/session_pool_supervisor.elf\"; G=\"$CAS/native_session_supervisor_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$S\" ] || [ examples/zero-copy-frame-abi/session_pool_supervisor.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/session_pool_supervisor.gs \"$S\" --cli >/dev/null && chmod +x \"$S\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/native_session_supervisor_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; WSHA_LINE=$(./bootstrap/gs-seed.x86_64.elf --sha256 \"$W\"); WSHA=\"\"; env -i PATH=\"\" \"$G\" \"$S\" \"$W\" \"$WSHA\" 34"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/verify_frame_session_pool.elf"
+      ]
     },
     {
       "id": "s4-rs-hop256-cutover-contract",
@@ -4030,7 +4057,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "security"
+      "category": "security",
+      "direct_argv": [
+        ".gs-cache/cas/s3_slot_limit_gate.elf"
+      ]
     },
     {
       "id": "multiarch-seccomp-bpf-gate",
@@ -4833,7 +4863,11 @@
       "failure_tags": [
         "symstore_linker_empty_env_sweep_fail"
       ],
-      "category": "test"
+      "category": "test",
+      "direct_argv": [
+        ".gs-cache/cas/test_symstore_linker_empty_env_argv_sweep.elf",
+        "--help"
+      ]
     },
     {
       "id": "test-gs-mcp-gsd1-persist-e2e",
@@ -5646,7 +5680,10 @@
       "status": "active",
       "category": "runtime",
       "tool": "gs-seed",
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "net_test_argv": [
+        ".gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf"
+      ]
     },
     {
       "id": "test-compute-pool-cpk1-repl-e2e-pure-gs",
@@ -5889,7 +5926,10 @@
       "failure_tags": [
         "compute_pool_cpk1_wire_fail"
       ],
-      "category": "gate"
+      "category": "gate",
+      "net_test_argv": [
+        ".gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf"
+      ]
     },
     {
       "id": "aarch64-kernel-sigsys-harness-gate",
@@ -6135,7 +6175,11 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime",
-      "source": "tools/gs-native-authoring/gs_autofix.gs"
+      "source": "tools/gs-native-authoring/gs_autofix.gs",
+      "direct_argv": [
+        ".gs-cache/cas/gs_autofix_smoke_gate.elf",
+        "--help"
+      ]
     },
     {
       "id": "gs-autofix-policy-gate",
@@ -7598,7 +7642,11 @@
       },
       "real_failures": [],
       "max_age_days": 30,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "net_test_argv": [
+        ".gs-cache/cas/mcp_webagents_afunix_selftest.elf",
+        "--selftest"
+      ]
     },
     {
       "id": "gs-unified-cli",
@@ -8209,7 +8257,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -8238,7 +8286,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
@@ -8483,7 +8531,10 @@
       "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_slhdsa_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_slhdsa_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_slhdsa_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"SLHDSA_FIPS205=PASS DET_VEC=1 NEG=4/4\"",
       "mandatory": true,
       "status": "active",
-      "category": "pqc-crypto"
+      "category": "pqc-crypto",
+      "direct_argv": [
+        ".gs-cache/cas/slhdsa_fips205_gate.elf"
+      ]
     },
     {
       "id": "surface-to-tir-v3-3way-parity",
@@ -10268,6 +10319,211 @@
       "out": ".gs-cache/cas/multiarch_pq_l5_parity.elf",
       "sources": [
         "tools/gs-canon/gs_multiarch_pq_l5_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "verify_frame_session_pool.elf",
+      "out": ".gs-cache/cas/verify_frame_session_pool.elf",
+      "sources": [
+        "std/session_loop.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "s3_slot_limit_gate.elf",
+      "out": ".gs-cache/cas/s3_slot_limit_gate.elf",
+      "sources": [
+        "integration/slot-limit-gate/slot_limit_pos.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "2",
+        "--scalars",
+        "0",
+        "--geo",
+        "1048576,760000,0",
+        "--region-result",
+        "--zero-owned"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_symstore_linker_empty_env_argv_sweep.elf",
+      "out": ".gs-cache/cas/test_symstore_linker_empty_env_argv_sweep.elf",
+      "sources": [
+        "tools/gs-symbol-store/gs_symstore_cas.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_autofix_smoke_gate.elf",
+      "out": ".gs-cache/cas/gs_autofix_smoke_gate.elf",
+      "sources": [
+        "tools/gs-native-authoring/gs_autofix.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "slhdsa_fips205_gate.elf",
+      "out": ".gs-cache/cas/slhdsa_fips205_gate.elf",
+      "sources": [
+        "tools/gs-canon/gs_slhdsa_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "mandatory_catalog_selftest.elf",
+      "out": ".gs-cache/cas/mandatory_catalog_selftest.elf",
+      "sources": [
+        "tools/gs-canon/gs_catalog_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "release_seal.elf",
+      "out": ".gs-cache/cas/release_seal.elf",
+      "sources": [
+        "scripts/pure-gs/gs_release_seal.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "all_trees_master_ci_gate.elf",
+      "out": ".gs-cache/cas/all_trees_master_ci_gate.elf",
+      "sources": [
+        "scripts/zero-libc-generators/gs_verify_all_trees_master.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_std_src_tier2_wave3.elf",
+      "out": ".gs-cache/cas/test_std_src_tier2_wave3.elf",
+      "sources": [
+        "tools/gs-canon/gs_canon.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_gs_cli_batch_adoption.elf",
+      "out": ".gs-cache/cas/test_gs_cli_batch_adoption.elf",
+      "sources": [
+        "tools/gs-canon/gs_canon.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "mcp_webagents_afunix_selftest.elf",
+      "out": ".gs-cache/cas/mcp_webagents_afunix_selftest.elf",
+      "sources": [
+        "tools/gs-mcp-runtime/mcp_afunix_server.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p5_rpc_sandbox_ipc_stress.elf",
+      "out": ".gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf",
+      "sources": [
+        "tools/gsd/gs_rpc_sandbox_ipc_stress.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_compute_pool_cpk1_wire_pure_gs.elf",
+      "out": ".gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf",
+      "sources": [
+        "std/compute_pool_cpk1_wire.gs"
       ],
       "flags": [
         "--det-compile",
