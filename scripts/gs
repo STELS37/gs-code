@@ -24,7 +24,7 @@ Commands:
   verify-deps  Audit zero external dependencies (scripts/pure-gs/gs_verify_zero_deps_cli.elf)
   bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/pure-gs/gs_selfhost_bootstrap.elf)
   compile      Compile .gs -> zero-libc ELF64 (bootstrap/gs-seed.x86_64.elf --det-compile)
-  o32          Sub-10ms .o32 chunk cache & incremental ELF64 relinker (build|verify <cache_dir> <manifest> <out_elf>)
+  o32          Sub-10ms .o32 backend emit & incremental ELF64 relinker (compile|compile-verify|build|verify|link|link-sec|link-verify)
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
@@ -919,6 +919,30 @@ ensure_gs_o32() {
   fi
 }
 
+ensure_gs_o32_be() {
+  _o32be_src="$ROOT/tools/gs-gso-linker/gs_o32_backend.gs"
+  _o32be_drv="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
+  if [ ! -x "$_o32be_drv" ] && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
+    _o32be_drv="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  fi
+  _o32be_bin="$ROOT/.gs-cache/cas/gs_o32_backend.elf"
+  if [ ! -x "$_o32be_bin" ] || [ "$_o32be_src" -nt "$_o32be_bin" ]; then
+    if [ ! -x "$_o32be_drv" ] || [ ! -f "$_o32be_src" ]; then
+      echo "O32_EMIT_ERR=MISSING_DRIVER_OR_SRC" >&2
+      exit 1
+    fi
+    mkdir -p "$ROOT/.gs-cache/cas"
+    _o32be_tmp="$_o32be_bin.tmp.$"
+    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32be_drv" --det-compile "$_o32be_src" "$_o32be_tmp" --no-isolate --cli >/dev/null) || {
+      rm -f "$_o32be_tmp"
+      echo "O32_EMIT_ERR=COMPILE_ERROR" >&2
+      exit 1
+    }
+    chmod 755 "$_o32be_tmp"
+    mv -f "$_o32be_tmp" "$_o32be_bin"
+  fi
+}
+
 ensure_gs_impact() {
   _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"
   _imp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
@@ -1652,6 +1676,19 @@ case "$CMD" in
     ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"
     ;;
   o32)
+    if [ "${1:-}" = "compile" ] || [ "${1:-}" = "compile-verify" ]; then
+      _o32_mode="$1"; shift
+      if [ $# -lt 3 ]; then
+        echo "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]" >&2
+        exit 2
+      fi
+      _o32_cdir="$1"; _o32_out="$2"; shift 2
+      ensure_gs_o32_be; ensure_gs_o32
+      env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" "$@" || exit $?
+      _o32_lcmd="link"
+      [ "$_o32_mode" = "compile-verify" ] && _o32_lcmd="link-verify"
+      exec env -i PATH="" "$_o32_bin" "$_o32_lcmd" "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_o32_out"
+    fi
     ensure_gs_o32
     if [ "${1:-}" = "link" ] && [ "$#" -ge 4 ]; then
       shift

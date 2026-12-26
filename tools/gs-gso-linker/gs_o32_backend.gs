@@ -1,46 +1,45 @@
-// tools/gs-gso-linker/gs_o32_backend.gs — Pure-GS zero-libc Backend .o32 Function-Section Emitter
-// Contour 1 / Mission 1.2: Compiles multi-module .gs integer/call sources directly into
-// variable-length x86-64 SysV ABI function sections + deterministic E8 <rel32> call relocation
-// tables + manifest.o32 feeding directly into tools/gs-gso-linker/gs_chunk_cache.gs (link|link-verify).
+// tools/gs-gso-linker/gs_o32_backend.gs — Pure-GS zero-libc Backend .o32 Function-Section Emitter v2
+// Contour 1 / Mission 1.2: Compiles multi-module .gs sources directly into variable-length x86-64
+// SysV ABI function sections + deterministic E8 <rel32> call relocation tables + manifest.o32
+// feeding directly into tools/gs-gso-linker/gs_chunk_cache.gs (link|link-verify).
+//
+// Supported per function (expression or block body):
+//   fn f(p0:int, ..., p5:int) -> int = <expr>;
+//   fn f(p0:int, ..., p5:int) -> int = {
+//     let x = <expr>;
+//     x = <expr>;
+//     if (<cond>) { ... } else { ... }
+//     while (<cond>) { ... }
+//     return <expr>;
+//   };
+//   <expr>: ints, unary '-', vars/params, parens, + - * & | ^ == != < <= > >=, calls f(a0..a5)
+//   Entry function `main` is always assigned sym_id = 0 for _start linkage.
+//
 // Zero external hand-written manifest, zero direct recursion (iterate-only), O_NOFOLLOW=0x20000, zero libc.
 //
-// Supported subset per function:
-//   fn <name>(<p0>:int, ..., <p5>:int) -> int = <expr>;
-//   <expr>: integer literals, unary '-', params, parens, + - * & | ^, cross-module calls f(a0, ..., a5)
-//   Entry function named `main` is always assigned sym_id = 0 for _start linkage.
-//
 // Memory map in 2 MB mmap arena (b):
-//   0..255        : scalar state (see defines below)
+//   0..255        : scalar state
 //     48=n_fns, 56=src_len, 64=scan_pos, 72=err, 80=total_relocs, 88=total_bytes,
 //     96=cdir_len, 104=sec_dir_len, 112=man_len, 120=cur_fn, 128=code_len,
 //     136=n_relocs, 144=op_top, 152=call_top, 160=t0, 168=expr_end, 176=expr_pos,
-//     184=cur_n_params, 192=tok_len, 200=tok_off, 208=main_idx, 216=emit_pos, 224=tmp0
+//     184=cur_n_vars, 192=tok_len, 200=tok_off, 208=main_idx, 216=cf_top, 224=tmp0,
+//     232=expect_operand, 240=stmt_end, 248=has_ret
 //   256..271      : clock_gettime timespec
 //   272..335      : decimal scratch
 //   4096..4607    : cache_dir string
 //   4608..5119    : sec_dir string (<cache_dir>/sec)
-//   5120..5631    : cur_path scratch (<cache_dir>/sec/sym_<id>.bin or manifest.o32)
-//   5632..6143    : src_path scratch (argv[i])
+//   5120..5631    : cur_path scratch
+//   5632..6143    : src_path scratch
 //   8192..139263  : concatenated source buffer (128 KB)
-//   147456..212991: fn table (128 entries * 128 B = 16 KB; plenty of headroom)
-//     entry = 147456 + idx * 128:
-//       +0  : sym_id (u32)
-//       +4  : name_len (u32)
-//       +8  : name_off in src (u32)
-//       +12 : n_params (u32)
-//       +16 : body_off in src (u32)
-//       +20 : body_len (u32)
-//       +24 : p_name_off[0..5] (6 * u32 = 24 B, +24..+47)
-//       +48 : p_name_len[0..5] (6 * u32 = 24 B, +48..+71)
-//       +72 : code_off (u32)
-//       +76 : code_len (u32)
-//       +80 : reloc_base (u32)
-//       +84 : n_relocs (u32)
-//   212992..229375: operator stack (2048 * 8 B)
-//     op entry: kind (1=op, 2=lparen, 3=call_marker, 4=comma), val (op char / target_sym_id), prec
-//   229376..245759: call frame stack (512 * 16 B): +0 target_sym_id (u64), +8 arg_count (u64)
-//   262144..327679: emitted x86-64 code buffer for current function (64 KB)
-//   327680..360447: reloc table for current function (4096 * 8 B): +0 patch_off (u32), +4 target_sym_id (u32)
+//   147456..163839: fn table (128 * 128 B):
+//     +0 sym_id, +4 name_len, +8 name_off, +12 n_params, +16 body_off, +20 body_len,
+//     +24 p_name_off[0..5], +48 p_name_len[0..5], +72 is_block
+//   212992..229375: operator stack (2048 * 8 B): +0 kind (1=op,2=lparen), +1 prec, +4 val
+//   229376..245759: call frame stack (512 * 16 B): +0 target_sid, +8 arg_count
+//   245760..246271: local/param var table for current fn (16 * 16 B): +0 name_off (u32), +4 name_len (u32)
+//   249856..258047: control-flow stack (64 * 16 B): +0 kind (1=if_then,2=if_else,3=while), +4 p0 (u32), +8 p1 (u32)
+//   262144..327679: emitted x86-64 code buffer for current fn (64 KB)
+//   327680..360447: reloc table for current fn (4096 * 8 B): +0 patch_off, +4 target_sid
 //   393216..524287: manifest.o32 output buffer (128 KB)
 
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -191,7 +190,6 @@ effect(mmap)
 fn is_ident_cont(c:int) -> int =
   (is_ident_start(c) == 1 || is_digit(c) == 1) ? 1 : 0;
 
-// Skip spaces and // line comments starting at pos, up to end.
 effect(mmap)
 fn skip_ws_step(b:int, i:int) -> int =
   let p = rd64(b, 64) in
@@ -252,6 +250,44 @@ fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
   let b1 = _s != 999999999 ? iterate(scan_until_char_step, lim - pos + 1, b) : b in
   rd64(b1, 64);
 
+// Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
+effect(mmap)
+fn match_brace_step(b:int, i:int) -> int =
+  let p = rd64(b, 64) in
+  let lim = rd64(b, 56) in
+  let d = rd64(b, 224) in
+  (p >= lim || d == 0) ? b : (
+    let c = gb(b, 8192 + p) in
+    let d2 = c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d) in
+    let _u = wr64(b, 224, d2) + wr64(b, 64, d2 == 0 ? p : (p + 1)) in
+    _u != 999999999 ? b : b
+  );
+
+effect(mmap)
+fn match_brace(b:int, pos:int, lim:int) -> int =
+  let _s = wr64(b, 64, pos + 1) + wr64(b, 56, lim) + wr64(b, 224, 1) in
+  let b1 = _s != 999999999 ? iterate(match_brace_step, lim - pos + 1, b) : b in
+  rd64(b1, 64);
+
+// Match balanced ( ... ) starting at '(' (pos), returns offset of matching ')' or lim
+effect(mmap)
+fn match_paren_step(b:int, i:int) -> int =
+  let p = rd64(b, 64) in
+  let lim = rd64(b, 56) in
+  let d = rd64(b, 224) in
+  (p >= lim || d == 0) ? b : (
+    let c = gb(b, 8192 + p) in
+    let d2 = c == 40 ? (d + 1) : (c == 41 ? (d - 1) : d) in
+    let _u = wr64(b, 224, d2) + wr64(b, 64, d2 == 0 ? p : (p + 1)) in
+    _u != 999999999 ? b : b
+  );
+
+effect(mmap)
+fn match_paren(b:int, pos:int, lim:int) -> int =
+  let _s = wr64(b, 64, pos + 1) + wr64(b, 56, lim) + wr64(b, 224, 1) in
+  let b1 = _s != 999999999 ? iterate(match_paren_step, lim - pos + 1, b) : b in
+  rd64(b1, 64);
+
 effect(mmap)
 fn eq_bytes_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc : (gb(b, rd64(b, 0) + i) ^ gb(b, rd64(b, 8) + i));
@@ -265,14 +301,25 @@ fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
   );
 
 effect(mmap)
-fn is_main_name(b:int, off:int, len:int) -> int =
-  (len == 4 &&
-   gb(b, 8192 + off) == 109 &&
-   gb(b, 8192 + off + 1) == 97 &&
-   gb(b, 8192 + off + 2) == 105 &&
-   gb(b, 8192 + off + 3) == 110) ? 1 : 0;
+fn is_kw2(b:int, off:int, len:int, c0:int, c1:int) -> int =
+  (len == 2 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1) ? 1 : 0;
 
-// Parse parameter list inside ( ... ) starting after '('
+effect(mmap)
+fn is_kw3(b:int, off:int, len:int, c0:int, c1:int, c2:int) -> int =
+  (len == 3 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2) ? 1 : 0;
+
+effect(mmap)
+fn is_kw4(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  (len == 4 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2 && gb(b, 8192 + off + 3) == c3) ? 1 : 0;
+
+effect(mmap)
+fn is_kw5(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
+  (len == 5 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2 && gb(b, 8192 + off + 3) == c3 && gb(b, 8192 + off + 4) == c4) ? 1 : 0;
+
+effect(mmap)
+fn is_kw6(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
+  (len == 6 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2 && gb(b, 8192 + off + 3) == c3 && gb(b, 8192 + off + 4) == c4 && gb(b, 8192 + off + 5) == c5) ? 1 : 0;
+
 effect(mmap)
 fn parse_params_step(b:int, i:int) -> int =
   let p = rd64(b, 64) in
@@ -286,9 +333,7 @@ fn parse_params_step(b:int, i:int) -> int =
         let _u = wr64(b, 64, p1 + 1) + wr64(b, 224, 1) in
         _u != 999999999 ? b : b
       ) : (
-        c == 44 ? (
-          wr64(b, 64, p1 + 1) != 999999999 ? b : b
-        ) : (
+        c == 44 ? (wr64(b, 64, p1 + 1) != 999999999 ? b : b) : (
           is_ident_start(c) == 1 ? (
             let e_id = scan_ident_end(b, p1, lim) in
             let plen = e_id - p1 in
@@ -301,10 +346,8 @@ fn parse_params_step(b:int, i:int) -> int =
               wr32(b, ent + 12, np + 1)
             ) : 0 in
             let p2 = _sp != 999999999 ? skip_ws(b, e_id, lim) : e_id in
-            // Optional :type annotation
             let p3 = (p2 < lim && gb(b, 8192 + p2) == 58) ? (
-              let p2b = skip_ws(b, p2 + 1, lim) in
-              scan_ident_end(b, p2b, lim)
+              scan_ident_end(b, skip_ws(b, p2 + 1, lim), lim)
             ) : p2 in
             wr64(b, 64, p3) != 999999999 ? b : b
           ) : (wr64(b, 64, p1 + 1) != 999999999 ? b : b)
@@ -313,7 +356,7 @@ fn parse_params_step(b:int, i:int) -> int =
     )
   );
 
-// Pass 1: discover all `fn <name>(...) -> int = <expr>;` across concatenated source buffer
+// Pass 1: discover all `fn <name>(...) -> int = <expr>;` OR `= { <stmts> };`
 effect(mmap)
 fn parse_fns_step(b:int, i:int) -> int =
   let p = rd64(b, 176) in
@@ -331,20 +374,33 @@ fn parse_fns_step(b:int, i:int) -> int =
         let fn_idx = rd64(b, 48) in
         (nlen <= 0 || fn_idx >= 128) ? (wr64(b, 176, e_nm + 1) != 999999999 ? b : b) : (
           let ent = 147456 + fn_idx * 128 in
-          let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr64(b, 120, fn_idx) in
+          let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr64(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 8192 + p3) == 40) ? (
             let _ps = wr64(b, 64, p3 + 1) + wr64(b, 56, lim) + wr64(b, 224, 0) in
             let bp = _ps != 999999999 ? iterate(parse_params_step, 32, b) : b in
             let p4 = rd64(bp, 64) in
             let p_eq = scan_until_char(bp, p4, lim, 61) in
-            let p_sc = scan_until_char(bp, p_eq + 1, lim, 59) in
-            (p_eq < lim && p_sc < lim) ? (
-              let _sb = wr32(bp, ent + 16, p_eq + 1) + wr32(bp, ent + 20, p_sc - (p_eq + 1)) in
-              let _sm = is_main_name(bp, p2, nlen) == 1 ? wr64(bp, 208, fn_idx) : 0 in
-              let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_sc + 1) in
+            let pb = skip_ws(bp, p_eq + 1, lim) in
+            (p_eq < lim && pb < lim && gb(bp, 8192 + pb) == 123) ? (
+              // Block body { ... }
+              let p_end = match_brace(bp, pb, lim) in
+              let p_after = skip_ws(bp, p_end + 1, lim) in
+              let p_next = (p_after < lim && gb(bp, 8192 + p_after) == 59) ? (p_after + 1) : (p_end + 1) in
+              let _sb = wr32(bp, ent + 16, pb + 1) + wr32(bp, ent + 20, p_end - (pb + 1)) + wr32(bp, ent + 72, 1) in
+              let _sm = is_kw4(bp, p2, nlen, 109, 97, 105, 110) == 1 ? wr64(bp, 208, fn_idx) : 0 in
+              let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_next) in
               (_sb + _sm + _sn) != 999999999 ? bp : bp
-            ) : (wr64(bp, 176, lim) != 999999999 ? bp : bp)
+            ) : (
+              // Expression body up to ';'
+              let p_sc = scan_until_char(bp, p_eq + 1, lim, 59) in
+              (p_eq < lim && p_sc < lim) ? (
+                let _sb = wr32(bp, ent + 16, p_eq + 1) + wr32(bp, ent + 20, p_sc - (p_eq + 1)) + wr32(bp, ent + 72, 0) in
+                let _sm = is_kw4(bp, p2, nlen, 109, 97, 105, 110) == 1 ? wr64(bp, 208, fn_idx) : 0 in
+                let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_sc + 1) in
+                (_sb + _sm + _sn) != 999999999 ? bp : bp
+              ) : (wr64(bp, 176, lim) != 999999999 ? bp : bp)
+            )
           ) : (wr64(b, 176, p3 + 1) != 999999999 ? b : b)
         )
       ) : (
@@ -354,7 +410,6 @@ fn parse_fns_step(b:int, i:int) -> int =
     )
   );
 
-// Assign deterministic sym_id: main -> 0, others -> 1..N-1 preserving order
 effect(mmap)
 fn assign_sym_step(b:int, i:int) -> int =
   let main_idx = rd64(b, 208) in
@@ -362,14 +417,11 @@ fn assign_sym_step(b:int, i:int) -> int =
   let sid = i == main_idx ? 0 : (i < main_idx ? i + 1 : i) in
   wr32(b, ent + 0, sid) != 999999999 ? b : b;
 
-// Lookup function sym_id by name, returns -1 if not found
 effect(mmap)
 fn lookup_sym_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
     let ent = 147456 + i * 128 in
-    let noff = rd32(b, ent + 8) in
-    let nlen = rd32(b, ent + 4) in
-    name_eq(b, rd64(b, 200), rd64(b, 192), noff, nlen) == 1 ? rd32(b, ent + 0) : -1
+    name_eq(b, rd64(b, 200), rd64(b, 192), rd32(b, ent + 8), rd32(b, ent + 4)) == 1 ? rd32(b, ent + 0) : -1
   );
 
 effect(mmap)
@@ -377,72 +429,97 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
   let _s = wr64(b, 200, off) + wr64(b, 192, len) in
   _s != 999999999 ? iterate(lookup_sym_step, rd64(b, 48), -1, b) : -1;
 
-// Lookup param index in current function (returns 0..5 or -1)
+// Local/param variable table helpers (max 16 slots at 245760 + idx*16)
 effect(mmap)
-fn lookup_param_step(acc:int, i:int, b:int) -> int =
+fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
-    let ent = 147456 + rd64(b, 120) * 128 in
-    name_eq(b, rd64(b, 200), rd64(b, 192), rd32(b, ent + 24 + i * 4), rd32(b, ent + 48 + i * 4)) == 1 ? i : -1
+    let vo = 245760 + i * 16 in
+    name_eq(b, rd64(b, 200), rd64(b, 192), rd32(b, vo), rd32(b, vo + 4)) == 1 ? i : -1
   );
 
 effect(mmap)
-fn lookup_param(b:int, off:int, len:int) -> int =
-  let ent = 147456 + rd64(b, 120) * 128 in
-  let np = rd32(b, ent + 12) in
+fn lookup_var(b:int, off:int, len:int) -> int =
+  let nv = rd64(b, 184) in
   let _s = wr64(b, 200, off) + wr64(b, 192, len) in
-  _s != 999999999 ? iterate(lookup_param_step, np, -1, b) : -1;
+  _s != 999999999 ? iterate(lookup_var_step, nv, -1, b) : -1;
+
+effect(mmap)
+fn add_var(b:int, off:int, len:int) -> int =
+  let ex = lookup_var(b, off, len) in
+  ex >= 0 ? ex : (
+    let nv = rd64(b, 184) in
+    nv >= 16 ? -1 : (
+      let vo = 245760 + nv * 16 in
+      let _w = wr32(b, vo, off) + wr32(b, vo + 4, len) + wr64(b, 184, nv + 1) in
+      _w != 999999999 ? nv : nv
+    )
+  );
+
+effect(mmap)
+fn init_param_var_step(b:int, i:int) -> int =
+  let ent = 147456 + rd64(b, 120) * 128 in
+  let vo = 245760 + i * 16 in
+  let _w = wr32(b, vo, rd32(b, ent + 24 + i * 4)) + wr32(b, vo + 4, rd32(b, ent + 48 + i * 4)) in
+  _w != 999999999 ? b : b;
 
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
+// Supports + - * & | ^ == ('=') != ('!') < ('<') <= ('L') > ('>') >= ('G')
+effect(mmap)
+fn emit_cmp(b:int, setcc:int) -> int =
+  // 5B 58 48 39 D8 (pop rbx; pop rax; cmp rax, rbx)
+  // 0F <setcc> C0 48 0F B6 C0 50 (setcc al; movzx rax, al; push rax)
+  emit_b4(emit_b4(emit_b5(b, 91, 88, 72, 57, 216), 15, setcc, 192, 72), 15, 182, 192, 80);
+
 effect(mmap)
 fn emit_binop(b:int, ch:int) -> int =
-  // 5B 58 (pop rbx; pop rax)
-  let b1 = emit_b2(b, 91, 88) in
-  let b2 =
-    ch == 43 ? emit_b3(b1, 72, 1, 216) : (          // add rax, rbx
-    ch == 45 ? emit_b3(b1, 72, 41, 216) : (         // sub rax, rbx
-    ch == 42 ? emit_b4(b1, 72, 15, 175, 195) : (    // imul rax, rbx
-    ch == 38 ? emit_b3(b1, 72, 33, 216) : (         // and rax, rbx
-    ch == 124 ? emit_b3(b1, 72, 9, 216) : (         // or rax, rbx
-    ch == 94 ? emit_b3(b1, 72, 49, 216) : b1        // xor rax, rbx
-  ))))) in
-  emit_u8(b2, 80);                                   // push rax
+  ch == 61 ? emit_cmp(b, 148) : (      // == sete (0x94)
+  ch == 33 ? emit_cmp(b, 149) : (      // != setne (0x95)
+  ch == 60 ? emit_cmp(b, 156) : (      // <  setl (0x9C)
+  ch == 76 ? emit_cmp(b, 158) : (      // <= setle (0x9E)
+  ch == 62 ? emit_cmp(b, 159) : (      // >  setg (0x9F)
+  ch == 71 ? emit_cmp(b, 157) : (      // >= setge (0x9D)
+    let b1 = emit_b2(b, 91, 88) in
+    let b2 =
+      ch == 43 ? emit_b3(b1, 72, 1, 216) : (          // add rax, rbx
+      ch == 45 ? emit_b3(b1, 72, 41, 216) : (         // sub rax, rbx
+      ch == 42 ? emit_b4(b1, 72, 15, 175, 195) : (    // imul rax, rbx
+      ch == 38 ? emit_b3(b1, 72, 33, 216) : (         // and rax, rbx
+      ch == 124 ? emit_b3(b1, 72, 9, 216) : (         // or rax, rbx
+      ch == 94 ? emit_b3(b1, 72, 49, 216) : b1        // xor rax, rbx
+    ))))) in
+    emit_u8(b2, 80)
+  ))))));
 
-// Emit unary negate (pops rax; neg rax; push rax)
 effect(mmap)
 fn emit_neg(b:int) -> int =
-  emit_b6(b, 88, 72, 247, 216, 80, 144); // pop rax; neg rax; push rax; nop
+  emit_b6(b, 88, 72, 247, 216, 80, 144);
 
-// Emit function call for sym_id with arg_count args already pushed on stack
 effect(mmap)
 fn pop_arg_reg(b:int, reg_idx:int) -> int =
-  reg_idx == 0 ? emit_u8(b, 95) : (         // pop rdi (5F)
-  reg_idx == 1 ? emit_u8(b, 94) : (         // pop rsi (5E)
-  reg_idx == 2 ? emit_u8(b, 90) : (         // pop rdx (5A)
-  reg_idx == 3 ? emit_u8(b, 89) : (         // pop rcx (59)
-  reg_idx == 4 ? emit_b2(b, 65, 88) : (     // pop r8 (41 58)
-  reg_idx == 5 ? emit_b2(b, 65, 89) : b     // pop r9 (41 59)
+  reg_idx == 0 ? emit_u8(b, 95) : (
+  reg_idx == 1 ? emit_u8(b, 94) : (
+  reg_idx == 2 ? emit_u8(b, 90) : (
+  reg_idx == 3 ? emit_u8(b, 89) : (
+  reg_idx == 4 ? emit_b2(b, 65, 88) : (
+  reg_idx == 5 ? emit_b2(b, 65, 89) : b
   )))));
 
 effect(mmap)
 fn emit_pop_args_step(b:int, i:int) -> int =
-  let nargs = rd64(b, 224) in
-  let reg_idx = nargs - 1 - i in
-  pop_arg_reg(b, reg_idx);
+  pop_arg_reg(b, rd64(b, 224) - 1 - i);
 
 effect(mmap)
 fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   let _sa = wr64(b, 224, nargs) in
   let b1 = _sa != 999999999 ? iterate(emit_pop_args_step, nargs, b) : b in
-  // Emit E8 00 00 00 00 and record relocation (patch_off, target_sid)
   let b2 = emit_u8(b1, 232) in
   let patch_off = rd64(b2, 128) in
   let rc = rd64(b2, 136) in
   let _rr = wr32(b2, 327680 + rc * 8, patch_off) + wr32(b2, 327680 + rc * 8 + 4, target_sid) + wr64(b2, 136, rc + 1) in
   let b3 = _rr != 999999999 ? emit_u32(b2, 0) : b2 in
-  emit_u8(b3, 80); // push rax
+  emit_u8(b3, 80);
 
 // Operator stack helpers
-// entry = 212992 + idx * 8: +0 kind (u8), +1 prec (u8), +4 val (u32)
 effect(mmap)
 fn op_push(b:int, kind:int, prec:int, val:int) -> int =
   let top = rd64(b, 144) in
@@ -452,13 +529,14 @@ fn op_push(b:int, kind:int, prec:int, val:int) -> int =
 
 effect(mmap)
 fn op_prec(ch:int) -> int =
-  ch == 126 ? 5 : (        // unary neg '~'
-  ch == 42 ? 4 : (         // '*'
-  (ch == 43 || ch == 45) ? 3 : (  // '+' '-'
-  ch == 38 ? 2 : (         // '&'
-  ch == 94 ? 1 : (         // '^'
-  ch == 124 ? 0 : -1       // '|'
-  )))));
+  ch == 126 ? 6 : (                                                      // unary '-'
+  ch == 42 ? 5 : (                                                       // '*'
+  (ch == 43 || ch == 45) ? 4 : (                                         // '+' '-'
+  (ch == 61 || ch == 33 || ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 3 : ( // cmps
+  ch == 38 ? 2 : (                                                       // '&'
+  ch == 94 ? 1 : (                                                       // '^'
+  ch == 124 ? 0 : -1                                                     // '|'
+  ))))));
 
 effect(mmap)
 fn op_pop_prec_step(b:int, i:int) -> int =
@@ -503,8 +581,6 @@ fn op_pop_all_step(b:int, i:int) -> int =
     kind == 1 ? (val == 126 ? emit_neg(b1) : emit_binop(b1, val)) : b1
   );
 
-// Tokenize & compile current function expression body using shunting-yard.
-// scalar 232 = expect_operand (1=yes, 0=no)
 effect(mmap)
 fn compile_expr_step(b:int, i:int) -> int =
   let p = rd64(b, 176) in
@@ -514,29 +590,25 @@ fn compile_expr_step(b:int, i:int) -> int =
     let p1 = skip_ws(b, p, lim) in
     p1 >= lim ? (wr64(b, 176, lim) != 999999999 ? b : b) : (
       let c = gb(b, 8192 + p1) in
-      // Integer literal
+      let c1 = (p1 + 1 < lim) ? gb(b, 8192 + p1 + 1) : 0 in
       is_digit(c) == 1 ? (
         let _ns = wr64(b, 64, p1) + wr64(b, 56, lim) + wr64(b, 224, 0) in
         let b1 = _ns != 999999999 ? iterate(scan_num_step, 20, b) : b in
         let pe = rd64(b1, 64) in
         let val = rd64(b1, 224) in
-        // mov eax, imm32 (B8 imm32) or mov rax, sign-ext imm32 (48 C7 C0 imm32); push rax (50)
         let b2 = emit_u8(emit_u32(emit_b3(b1, 72, 199, 192), val), 80) in
         let _st = wr64(b2, 176, pe) + wr64(b2, 232, 0) in
         _st != 999999999 ? b2 : b2
       ) : (
-        // Identifier: param or call
         is_ident_start(c) == 1 ? (
           let e_id = scan_ident_end(b, p1, lim) in
           let idlen = e_id - p1 in
           let p2 = skip_ws(b, e_id, lim) in
           (p2 < lim && gb(b, 8192 + p2) == 40) ? (
-            // Function call!
             let sid = lookup_sym(b, p1, idlen) in
             sid < 0 ? (wr64(b, 72, 45) != 999999999 ? b : b) : (
               let p3 = skip_ws(b, p2 + 1, lim) in
-              let is_empty = (p3 < lim && gb(b, 8192 + p3) == 41) ? 1 : 0 in
-              is_empty == 1 ? (
+              (p3 < lim && gb(b, 8192 + p3) == 41) ? (
                 let b1 = emit_call(b, sid, 0) in
                 let _st = wr64(b1, 176, p3 + 1) + wr64(b1, 232, 0) in
                 _st != 999999999 ? b1 : b1
@@ -549,24 +621,20 @@ fn compile_expr_step(b:int, i:int) -> int =
               )
             )
           ) : (
-            // Parameter ref
-            let pidx = lookup_param(b, p1, idlen) in
-            pidx < 0 ? (wr64(b, 72, 46) != 999999999 ? b : b) : (
-              let disp = (256 - (pidx + 1) * 8) & 255 in
-              // mov rax, [rbp - (pidx+1)*8]; push rax
+            let vidx = lookup_var(b, p1, idlen) in
+            vidx < 0 ? (wr64(b, 72, 46) != 999999999 ? b : b) : (
+              let disp = (256 - (vidx + 1) * 8) & 255 in
               let b1 = emit_b5(b, 72, 139, 69, disp, 80) in
               let _st = wr64(b1, 176, e_id) + wr64(b1, 232, 0) in
               _st != 999999999 ? b1 : b1
             )
           )
         ) : (
-          // '('
           c == 40 ? (
             let b1 = op_push(b, 2, 0, 0) in
             let _st = wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
             _st != 999999999 ? b1 : b1
           ) : (
-            // ',' (argument separator inside call)
             c == 44 ? (
               let _sp = wr64(b, 224, 0) in
               let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
@@ -575,12 +643,9 @@ fn compile_expr_step(b:int, i:int) -> int =
               let _st = _inc + wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
               _st != 999999999 ? b1 : b1
             ) : (
-              // ')'
               c == 41 ? (
                 let _ss = wr64(b, 224, 0) in
                 let b1 = _ss != 999999999 ? iterate(op_pop_lparen_step, 32, b) : b in
-                // Check if this ')' closes a call frame (val==1 on top? Wait: we track via top call stack check).
-                // We inspect if the popped lparen had val==1 by checking 212992 + top * 8 + 4!
                 let top = rd64(b1, 144) in
                 let was_call = rd32(b1, 212992 + top * 8 + 4) == 1 ? 1 : 0 in
                 let b2 = was_call == 1 ? (
@@ -593,10 +658,39 @@ fn compile_expr_step(b:int, i:int) -> int =
                 let _st = wr64(b2, 176, p1 + 1) + wr64(b2, 232, 0) in
                 _st != 999999999 ? b2 : b2
               ) : (
-                // Operators: + - * & | ^
-                (c == 43 || c == 45 || c == 42 || c == 38 || c == 124 || c == 94) ? (
+                // Two-char comparisons: == != <= >=
+                (c == 61 && c1 == 61) ? (
+                  let _sp = wr64(b, 224, 3) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
+                  let b2 = op_push(b1, 1, 3, 61) in
+                  let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
+                  _st != 999999999 ? b2 : b2
+                ) : (
+                (c == 33 && c1 == 61) ? (
+                  let _sp = wr64(b, 224, 3) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
+                  let b2 = op_push(b1, 1, 3, 33) in
+                  let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
+                  _st != 999999999 ? b2 : b2
+                ) : (
+                (c == 60 && c1 == 61) ? (
+                  let _sp = wr64(b, 224, 3) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
+                  let b2 = op_push(b1, 1, 3, 76) in
+                  let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
+                  _st != 999999999 ? b2 : b2
+                ) : (
+                (c == 62 && c1 == 61) ? (
+                  let _sp = wr64(b, 224, 3) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
+                  let b2 = op_push(b1, 1, 3, 71) in
+                  let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
+                  _st != 999999999 ? b2 : b2
+                ) : (
+                // Single-char operators: + - * & | ^ < >
+                (c == 43 || c == 45 || c == 42 || c == 38 || c == 124 || c == 94 || c == 60 || c == 62) ? (
                   (c == 45 && rd64(b, 232) == 1) ? (
-                    let b1 = op_push(b, 1, 5, 126) in
+                    let b1 = op_push(b, 1, 6, 126) in
                     let _st = wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
                     _st != 999999999 ? b1 : b1
                   ) : (
@@ -607,7 +701,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                     let _st = wr64(b2, 176, p1 + 1) + wr64(b2, 232, 1) in
                     _st != 999999999 ? b2 : b2
                   )
-                ) : (wr64(b, 72, 47) != 999999999 ? b : b)
+                ) : (wr64(b, 72, 47) != 999999999 ? b : b)))))
               )
             )
           )
@@ -616,25 +710,162 @@ fn compile_expr_step(b:int, i:int) -> int =
     )
   );
 
-// Build path <sec_dir>/sym_<sym_id>.bin into b[5120]
+// Compile expression slice [start..end) leaving result on top of x86-64 stack
+effect(mmap)
+fn compile_expr_range(b:int, start:int, end_p:int) -> int =
+  let _rst = wr64(b, 144, 0) + wr64(b, 152, 0) + wr64(b, 176, start) + wr64(b, 168, end_p) + wr64(b, 232, 1) in
+  let b1 = _rst != 999999999 ? iterate(compile_expr_step, end_p - start + 4, b) : b in
+  iterate(op_pop_all_step, 32, b1);
+
+// Patch rel32 at patch_off to target_off: *(patch_off) = target_off - (patch_off + 4)
+effect(mmap)
+fn patch_rel32(b:int, patch_off:int, target_off:int) -> int =
+  wr32(b, 262144 + patch_off, target_off - (patch_off + 4)) != 999999999 ? b : b;
+
+// Statement compiler step inside block body [b[240]..b[248]? wait: scalar 240=stmt_pos, 248=block_end]
+effect(mmap)
+fn compile_stmt_step(b:int, i:int) -> int =
+  let p = rd64(b, 240) in
+  let blim = rd64(b, 248) in
+  let err = rd64(b, 72) in
+  (err != 0 || p >= blim) ? b : (
+    let p1 = skip_ws(b, p, blim) in
+    p1 >= blim ? (wr64(b, 240, blim) != 999999999 ? b : b) : (
+      let c = gb(b, 8192 + p1) in
+      // Closing brace '}' -> close top control-flow frame (if_then, if_else, or while)
+      c == 125 ? (
+        let ct = rd64(b, 216) in
+        ct <= 0 ? (wr64(b, 240, p1 + 1) != 999999999 ? b : b) : (
+          let fo = 249856 + (ct - 1) * 16 in
+          let kind = rd32(b, fo) in
+          let fp0 = rd32(b, fo + 4) in
+          let fp1 = rd32(b, fo + 8) in
+          let _pop = wr64(b, 216, ct - 1) in
+          let b0 = _pop != 999999999 ? b : b in
+          // kind==3: while loop -> emit jmp rel32 fp0 (loop_start), patch fp1 (je_end) to cur
+          kind == 3 ? (
+            let b1 = emit_u8(b0, 233) in
+            let jp = rd64(b1, 128) in
+            let b2 = emit_u32(b1, fp0 - (jp + 4)) in
+            let end_off = rd64(b2, 128) in
+            let b3 = patch_rel32(b2, fp1, end_off) in
+            wr64(b3, 240, p1 + 1) != 999999999 ? b3 : b3
+          ) : (
+          // kind==2: if_else -> patch fp0 (jmp_end) to cur
+          kind == 2 ? (
+            let b1 = patch_rel32(b0, fp0, rd64(b0, 128)) in
+            wr64(b1, 240, p1 + 1) != 999999999 ? b1 : b1
+          ) : (
+          // kind==1: if_then -> check if followed by `else {`
+          let p2 = skip_ws(b0, p1 + 1, blim) in
+          let e_kw = scan_ident_end(b0, p2, blim) in
+          let is_el = is_kw4(b0, p2, e_kw - p2, 101, 108, 115, 101) in
+          is_el == 1 ? (
+            let p_ob = skip_ws(b0, e_kw, blim) in
+            let b1 = emit_u8(b0, 233) in
+            let jmp_p = rd64(b1, 128) in
+            let b2 = emit_u32(b1, 0) in
+            let else_off = rd64(b2, 128) in
+            let b3 = patch_rel32(b2, fp0, else_off) in
+            let ct2 = rd64(b3, 216) in
+            let fo2 = 249856 + ct2 * 16 in
+            let _pf = wr32(b3, fo2, 2) + wr32(b3, fo2 + 4, jmp_p) + wr64(b3, 216, ct2 + 1) + wr64(b3, 240, p_ob + 1) in
+            _pf != 999999999 ? b3 : b3
+          ) : (
+            let b1 = patch_rel32(b0, fp0, rd64(b0, 128)) in
+            wr64(b1, 240, p1 + 1) != 999999999 ? b1 : b1
+          )))
+        )
+      ) : (
+        is_ident_start(c) == 1 ? (
+          let e_id = scan_ident_end(b, p1, blim) in
+          let idlen = e_id - p1 in
+          // `let <var> = <expr>;`
+          is_kw3(b, p1, idlen, 108, 101, 116) == 1 ? (
+            let pv = skip_ws(b, e_id, blim) in
+            let ev = scan_ident_end(b, pv, blim) in
+            let vidx = add_var(b, pv, ev - pv) in
+            let peq = scan_until_char(b, ev, blim, 61) in
+            let psc = scan_until_char(b, peq + 1, blim, 59) in
+            (vidx < 0 || peq >= blim || psc >= blim) ? (wr64(b, 72, 51) != 999999999 ? b : b) : (
+              let b1 = compile_expr_range(b, peq + 1, psc) in
+              let disp = (256 - (vidx + 1) * 8) & 255 in
+              // pop rax (58); mov [rbp-disp], rax (48 89 45 disp)
+              let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
+          ) : (
+          // `return <expr>;`
+          is_kw6(b, p1, idlen, 114, 101, 116, 117, 114, 110) == 1 ? (
+            let psc = scan_until_char(b, e_id, blim, 59) in
+            psc >= blim ? (wr64(b, 72, 52) != 999999999 ? b : b) : (
+              let b1 = compile_expr_range(b, e_id, psc) in
+              // pop rax; mov rsp, rbp; pop rbp; ret
+              let b2 = emit_b6(b1, 88, 72, 137, 236, 93, 195) in
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
+          ) : (
+          // `if (<cond>) {`
+          is_kw2(b, p1, idlen, 105, 102) == 1 ? (
+            let po = skip_ws(b, e_id, blim) in
+            let pc = match_paren(b, po, blim) in
+            let pob = skip_ws(b, pc + 1, blim) in
+            let b1 = compile_expr_range(b, po + 1, pc) in
+            // pop rax (58); test rax, rax (48 85 C0); je rel32 (0F 84 00 00 00 00)
+            let b2 = emit_b6(b1, 88, 72, 133, 192, 15, 132) in
+            let je_p = rd64(b2, 128) in
+            let b3 = emit_u32(b2, 0) in
+            let ct = rd64(b3, 216) in
+            let fo = 249856 + ct * 16 in
+            let _pf = wr32(b3, fo, 1) + wr32(b3, fo + 4, je_p) + wr64(b3, 216, ct + 1) + wr64(b3, 240, pob + 1) in
+            _pf != 999999999 ? b3 : b3
+          ) : (
+          // `while (<cond>) {`
+          is_kw5(b, p1, idlen, 119, 104, 105, 108, 101) == 1 ? (
+            let po = skip_ws(b, e_id, blim) in
+            let pc = match_paren(b, po, blim) in
+            let pob = skip_ws(b, pc + 1, blim) in
+            let loop_start = rd64(b, 128) in
+            let b1 = compile_expr_range(b, po + 1, pc) in
+            // pop rax; test rax, rax; je rel32
+            let b2 = emit_b6(b1, 88, 72, 133, 192, 15, 132) in
+            let je_p = rd64(b2, 128) in
+            let b3 = emit_u32(b2, 0) in
+            let ct = rd64(b3, 216) in
+            let fo = 249856 + ct * 16 in
+            let _pf = wr32(b3, fo, 3) + wr32(b3, fo + 4, loop_start) + wr32(b3, fo + 8, je_p) + wr64(b3, 216, ct + 1) + wr64(b3, 240, pob + 1) in
+            _pf != 999999999 ? b3 : b3
+          ) : (
+          // Assignment `<var> = <expr>;`
+          let vidx = lookup_var(b, p1, idlen) in
+          let peq = skip_ws(b, e_id, blim) in
+          let psc = scan_until_char(b, peq + 1, blim, 59) in
+          (vidx < 0 || peq >= blim || gb(b, 8192 + peq) != 61 || psc >= blim) ? (wr64(b, 72, 53) != 999999999 ? b : b) : (
+            let b1 = compile_expr_range(b, peq + 1, psc) in
+            let disp = (256 - (vidx + 1) * 8) & 255 in
+            let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+            wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+          )))))
+        ) : (wr64(b, 240, p1 + 1) != 999999999 ? b : b)
+      )
+    )
+  );
+
 effect(mmap)
 fn build_sym_path(b:int, sid:int) -> int =
   let slen = rd64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
-  // "/sym_"
   let _h =
     sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 115) +
     sb(b1, 5120 + slen + 2, 121) + sb(b1, 5120 + slen + 3, 109) +
     sb(b1, 5120 + slen + 4, 95) in
   let p1 = _h != 999999999 ? append_dec(b1, 5120 + slen + 5, sid) : 5120 in
-  // ".bin\0"
   let _t =
     sb(b1, p1 + 0, 46) + sb(b1, p1 + 1, 98) + sb(b1, p1 + 2, 105) +
     sb(b1, p1 + 3, 110) + sb(b1, p1 + 4, 0) in
   let _len = wr64(b1, 224, p1 + 4 - 5120) in
   (_t + _len) != 999999999 ? b1 : b1;
 
-// Build path <sec_dir>/manifest.o32 into b[5120]
 effect(mmap)
 fn build_manifest_path(b:int) -> int =
   let slen = rd64(b, 104) in
@@ -649,19 +880,17 @@ fn build_manifest_path(b:int) -> int =
     sb(b1, 5120 + slen + 12, 50) + sb(b1, 5120 + slen + 13, 0) in
   _t != 999999999 ? b1 : b1;
 
-// Emit save param reg into [rbp - (i+1)*8]
 effect(mmap)
 fn save_param_step(b:int, i:int) -> int =
   let disp = (256 - (i + 1) * 8) & 255 in
-  i == 0 ? emit_b4(b, 72, 137, 125, disp) : (     // mov [rbp-8], rdi
-  i == 1 ? emit_b4(b, 72, 137, 117, disp) : (     // mov [rbp-16], rsi
-  i == 2 ? emit_b4(b, 72, 137, 85, disp) : (      // mov [rbp-24], rdx
-  i == 3 ? emit_b4(b, 72, 137, 77, disp) : (      // mov [rbp-32], rcx
-  i == 4 ? emit_b4(b, 76, 137, 69, disp) : (      // mov [rbp-40], r8
-  i == 5 ? emit_b4(b, 76, 137, 77, disp) : b      // mov [rbp-48], r9
+  i == 0 ? emit_b4(b, 72, 137, 125, disp) : (
+  i == 1 ? emit_b4(b, 72, 137, 117, disp) : (
+  i == 2 ? emit_b4(b, 72, 137, 85, disp) : (
+  i == 3 ? emit_b4(b, 72, 137, 77, disp) : (
+  i == 4 ? emit_b4(b, 76, 137, 69, disp) : (
+  i == 5 ? emit_b4(b, 76, 137, 77, disp) : b
   )))));
 
-// Append one reloc pair " <off> <target_sid>" to manifest buffer
 effect(mmap)
 fn append_reloc_step(b:int, i:int) -> int =
   let roff = rd32(b, 327680 + i * 8) in
@@ -673,7 +902,6 @@ fn append_reloc_step(b:int, i:int) -> int =
   let p2 = _s2 != 999999999 ? append_dec(b, p1 + 1, rtid) : (p1 + 1) in
   wr64(b, 112, p2 - 393216) != 999999999 ? b : b;
 
-// Emit one function section + append manifest line
 effect(mmap, openat, write, close)
 fn emit_fn_step(b:int, fn_idx:int) -> int =
   rd64(b, 72) != 0 ? b : (
@@ -682,22 +910,29 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let nparams = rd32(b, ent + 12) in
     let body_off = rd32(b, ent + 16) in
     let body_len = rd32(b, ent + 20) in
+    let is_blk = rd32(b, ent + 72) in
     let _rst =
       wr64(b, 120, fn_idx) +
       wr64(b, 128, 0) +
       wr64(b, 136, 0) +
       wr64(b, 144, 0) +
       wr64(b, 152, 0) +
-      wr64(b, 176, body_off) +
-      wr64(b, 168, body_off + body_len) +
-      wr64(b, 232, 1) in
-    // Prologue: push rbp (55); mov rbp, rsp (48 89 E5); sub rsp, 0x80 (48 81 EC 80 00 00 00)
-    let b1 = _rst != 999999999 ? emit_b4(emit_b4(b, 85, 72, 137, 229), 72, 131, 236, 128) : b in
+      wr64(b, 184, nparams) +
+      wr64(b, 216, 0) in
+    let bv = _rst != 999999999 ? iterate(init_param_var_step, nparams, b) : b in
+    // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
+    let b1 = emit_b4(emit_b4(bv, 85, 72, 137, 229), 72, 131, 236, 128) in
     let b2 = iterate(save_param_step, nparams, b1) in
-    let b3 = iterate(compile_expr_step, body_len + 4, b2) in
-    let b4 = iterate(op_pop_all_step, 32, b3) in
-    // Epilogue: pop rax (58); mov rsp, rbp (48 89 EC); pop rbp (5D); ret (C3)
-    let b5 = emit_b6(b4, 88, 72, 137, 236, 93, 195) in
+    let b5 = is_blk == 1 ? (
+      let _bs = wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len) in
+      let b3 = _bs != 999999999 ? iterate(compile_stmt_step, body_len + 4, b2) : b2 in
+      // Fallback epilogue (return 0 if control reaches end without explicit return)
+      emit_b4(emit_b4(b3, 49, 192, 72, 137), 236, 93, 195, 144)
+    ) : (
+      let b3 = compile_expr_range(b2, body_off, body_off + body_len) in
+      // Epilogue: pop rax; mov rsp, rbp; pop rbp; ret
+      emit_b6(b3, 88, 72, 137, 236, 93, 195)
+    ) in
     rd64(b5, 72) != 0 ? b5 : (
       let code_len = rd64(b5, 128) in
       let n_rel = rd64(b5, 136) in
@@ -705,7 +940,6 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       let path_len = rd64(b6, 224) in
       let wrc = write_nofollow(b6, 5120, 262144, code_len, 420) in
       wrc < 0 ? (wr64(b6, 72, 48) != 999999999 ? b6 : b6) : (
-        // Append manifest line: <sid> <path> <n_rel> [<off> <tid> ...]\n
         let mp = rd64(b6, 112) in
         let p1 = append_dec(b6, 393216 + mp, sid) in
         let _s1 = sb(b6, p1, 32) in
@@ -725,7 +959,6 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     )
   );
 
-// Read all input source files (argv[3..argc-1]) into b[8192..]
 effect(mmap, openat, read, close)
 fn load_mod_step(b:int, i:int) -> int =
   let err = rd64(b, 72) in
@@ -768,7 +1001,6 @@ fn cmd_emit(b:int, n_mods:int) -> int =
   let cdir_len = cstrlen(b0, 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
-  // "/sec\0"
   let _sc =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 115) +
     sb(b1, 4608 + cdir_len + 2, 101) + sb(b1, 4608 + cdir_len + 3, 99) +
