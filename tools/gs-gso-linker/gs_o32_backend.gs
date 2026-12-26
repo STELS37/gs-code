@@ -44,16 +44,20 @@
 
 import "std/slice.gs"
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a byte value into buffer b at offset o.
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+/// Copies one byte during bounded buffer memcpy iteration.
 fn w22_gs_o32_backend_3631be_memcpy_step(b:int, i:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let src = bslice_get_u64_le(b, 8) in
   sq(b, sb(b, dst + i, gb(b, src + i)));
 
 effect(mmap)
+/// Copies n bytes from src buffer to dst buffer.
 fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b :
   (dst > src && dst < src + n) ?
@@ -62,6 +66,7 @@ fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
 
 
 effect(mmap)
+/// Copies one byte of a CLI argument string up to NUL.
 fn w22_gs_o32_backend_3631be_copy_argv_step(b:int, i:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let src = bslice_get_u64_le(b, 8) in
@@ -73,12 +78,14 @@ fn w22_gs_o32_backend_3631be_copy_argv_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Copies a NUL-terminated CLI argument into dst with bound check.
 fn w22_gs_o32_backend_3631be_copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let p = cli_argv_ptr(idx) in
   let b1 = iterate(w22_gs_o32_backend_3631be_copy_argv_step, maxn, sq(b, bslice_put_u64_le(b, 0, dst) + bslice_put_u64_le(b, 8, p) + bslice_put_u64_le(b, 16, 0))) in
   sq(b1, sb(b1, dst + maxn - 1, 0));
 
 effect(mmap, openat, read, close)
+/// Reads up to max bytes from path using O_RDONLY|O_NOFOLLOW.
 fn w22_gs_o32_backend_3631be_read_nofollow(b:int, path_off:int, dst_off:int, maxn:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? -1 : (
@@ -87,6 +94,7 @@ fn w22_gs_o32_backend_3631be_read_nofollow(b:int, path_off:int, dst_off:int, max
   );
 
 effect(mmap, openat, write, close)
+/// Writes n bytes to path using O_NOFOLLOW fail-closed flags.
 fn w22_gs_o32_backend_3631be_write_nofollow(b:int, path_off:int, src_off:int, n:int, mode:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, mode) in
   fd < 0 ? -1 : (
@@ -95,11 +103,13 @@ fn w22_gs_o32_backend_3631be_write_nofollow(b:int, path_off:int, src_off:int, n:
   );
 
 effect(mmap, clock_gettime)
+/// Returns the monotonic clock timestamp in microseconds.
 fn w22_gs_o32_backend_3631be_now_us(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 256) in
   rc != 0 ? 0 : (bslice_get_u64_le(b, 256) * 1000000 + bslice_get_u64_le(b, 264) / 1000);
 
 effect(mmap)
+/// Emits one reversed decimal digit during integer formatting.
 fn fmt_dec_step(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 272) in
   let n = bslice_get_u64_le(b, 280) in
@@ -111,12 +121,14 @@ fn fmt_dec_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Reverses formatted decimal digits in place.
 fn fmt_dec_rev(b:int, i:int) -> int =
   let n = bslice_get_u64_le(b, 280) in
   let dst = bslice_get_u64_le(b, 24) in
   sq(b, sb(b, dst + i, gb(b, 288 + n - 1 - i)));
 
 effect(mmap)
+/// Formats and appends a non-negative integer as decimal ASCII.
 fn append_dec(b:int, dst:int, v:int) -> int =
   let uv = v < 0 ? 0 : v in
   uv < 10 ? (
@@ -175,35 +187,42 @@ fn append_dec(b:int, dst:int, v:int) -> int =
   ))))));
 
 effect(mmap)
+/// Emits a single machine-code byte into the output buffer.
 fn emit_u8(b:int, v:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   sq(b, sb(b, 262144 + pos, v) + bslice_put_u64_le(b, 128, pos + 1));
 
 effect(mmap)
+/// Emits a little-endian 32-bit integer into the output buffer.
 fn emit_u32(b:int, v:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   sq(b, bslice_put_u32_le(b, 262144 + pos, v) + bslice_put_u64_le(b, 128, pos + 4));
 
 effect(mmap)
+/// Emits a 2-byte x86_64 instruction sequence.
 fn emit_b2(b:int, v0:int, v1:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   sq(b, sb(b, 262144 + pos, v0) + sb(b, 262144 + pos + 1, v1) + bslice_put_u64_le(b, 128, pos + 2));
 effect(mmap)
+/// Emits a 3-byte x86_64 instruction sequence.
 fn emit_b3(b:int, v0:int, v1:int, v2:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   sq(b, sb(b, 262144 + pos, v0) + sb(b, 262144 + pos + 1, v1) + sb(b, 262144 + pos + 2, v2) + bslice_put_u64_le(b, 128, pos + 3));
 effect(mmap)
+/// Emits a 4-byte x86_64 instruction sequence.
 fn emit_b4(b:int, v0:int, v1:int, v2:int, v3:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   let w = (v0 & 255) | ((v1 & 255) << 8) | ((v2 & 255) << 16) | ((v3 & 255) << 24) in
   sq(b, bslice_put_u32_le(b, 262144 + pos, w) + bslice_put_u64_le(b, 128, pos + 4));
 effect(mmap)
+/// Emits a 5-byte x86_64 instruction sequence.
 fn emit_b5(b:int, v0:int, v1:int, v2:int, v3:int, v4:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   let o = 262144 + pos in
   let w = (v0 & 255) | ((v1 & 255) << 8) | ((v2 & 255) << 16) | ((v3 & 255) << 24) in
   sq(b, bslice_put_u32_le(b, o, w) + sb(b, o + 4, v4) + bslice_put_u64_le(b, 128, pos + 5));
 effect(mmap)
+/// Emits a 6-byte x86_64 instruction sequence.
 fn emit_b6(b:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   let o = 262144 + pos in
@@ -211,18 +230,23 @@ fn emit_b6(b:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int =
   sq(b, bslice_put_u32_le(b, o, w) + sb(b, o + 4, v4) + sb(b, o + 5, v5) + bslice_put_u64_le(b, 128, pos + 6));
 
 effect(mmap)
+/// Returns 1 if byte c is ASCII whitespace, else 0.
 fn is_space(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 effect(mmap)
+/// Returns 1 if byte c is an ASCII decimal digit ('0'..'9').
 fn w30_o32_backen_12_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 effect(mmap)
+/// Returns 1 if byte c can start an identifier.
 fn w22_gs_o32_backend_3631be_is_ident_start(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 effect(mmap)
+/// Returns 1 if byte c can continue an identifier.
 fn is_ident_cont(c:int) -> int =
   (c < 48 || c > 122) ? 0 :
   ((c >= 97 || c == 95 || (c >= 65 && c <= 90) || c <= 57) ? 1 : 0);
 
 effect(mmap)
+/// Advances past one whitespace byte or comment token.
 fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -240,6 +264,7 @@ fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Skips whitespace and comments byte-by-byte from pos.
 fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
     let rem = lim - pos + 1 in
     let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0) in
@@ -266,6 +291,7 @@ fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
     ) : p0;
 
 effect(mmap)
+/// Skips whitespace and comments using SWAR fast path.
 fn w22_gs_o32_backend_3631be_skip_ws(b:int, pos:int, lim:int) -> int =
   pos >= lim ? pos : (
     let c0 = gb(b, 2621440 + pos) in
@@ -306,12 +332,14 @@ fn w22_gs_o32_backend_3631be_skip_ws(b:int, pos:int, lim:int) -> int =
   );
 
 effect(mmap)
+/// Advances one byte while scanning an identifier token.
 fn w22_gs_o32_backend_3631be_scan_ident_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
   (p < lim && is_ident_cont(gb(b, 2621440 + p)) == 1) ? (b_wr64(b, 64, p + 1)) : b;
 
 effect(mmap)
+/// Returns the end offset of an identifier starting at pos.
 fn scan_ident_end(b:int, pos:int, lim:int) -> int =
   (pos >= lim || is_ident_cont(gb(b, 2621440 + pos)) == 0) ? pos : (
     let p1 = pos + 1 in
@@ -370,6 +398,7 @@ fn scan_ident_end(b:int, pos:int, lim:int) -> int =
   );
 
 effect(mmap)
+/// Advances one byte while scanning a decimal integer literal.
 fn scan_num_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -379,6 +408,7 @@ fn scan_num_step(b:int, i:int) -> int =
   ) : b;
 
 effect(mmap)
+/// Advances one byte while scanning a hexadecimal integer literal.
 fn scan_hex_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -388,11 +418,13 @@ fn scan_hex_step(b:int, i:int) -> int =
     d >= 0 ? sq(b, bslice_put_u64_le(b, 64, p + 1) + bslice_put_u64_le(b, 224, bslice_get_u64_le(b, 224) * 16 + d)) : b
   );
 
+/// Checks if an 8-byte word contains the target byte value.
 fn swar_has_byte(w:int, pat:int) -> int =
   let x = w ^ pat in
   (((x - 72340172838076673) & (x ^ -1) & -9187201950435737472) != 0) ? 1 : 0;
 
 effect(mmap)
+/// Advances one SWAR word while searching for a delimiter byte.
 fn scan_until_char_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -404,6 +436,7 @@ fn scan_until_char_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Scans trailing bytes for a delimiter character.
 fn scan_until_char_tail(b:int, ch:int, lim:int) -> int =
   let p1 = bslice_get_u64_le(b, 64) in
   (p1 < lim && gb(b, 2621440 + p1) != ch) ? (
@@ -421,6 +454,7 @@ fn scan_until_char_tail(b:int, ch:int, lim:int) -> int =
   ) : p1;
 
 effect(mmap)
+/// Scans byte-by-byte for a delimiter character.
 fn scan_until_char_slow(b:int, pos:int, lim:int, ch:int) -> int =
   let rem = lim - pos + 1 in
   let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, ch) in
@@ -434,6 +468,7 @@ fn scan_until_char_slow(b:int, pos:int, lim:int, ch:int) -> int =
   ) : p0;
 
 effect(mmap)
+/// Finds the next occurrence of target byte c starting at pos.
 fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
   (pos >= lim || gb(b, 2621440 + pos) == ch) ? pos : (
     let p1 = pos + 1 in
@@ -463,6 +498,7 @@ fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
   );
 
 effect(mmap)
+/// Advances one token while scanning an expression up to ';'.
 fn scan_expr_semi_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -499,6 +535,7 @@ fn scan_expr_semi_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Finds the top-level semicolon terminating an expression.
 fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
   let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0) in
   let _rem = lim - pos + 1 in
@@ -524,6 +561,7 @@ fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
 
 // Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
 effect(mmap)
+/// Updates brace nesting depth for one source byte.
 fn match_brace_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -539,6 +577,7 @@ fn match_brace_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Finds the matching closing brace '}' for an opening '{'.
 fn match_brace(b:int, pos:int, lim:int) -> int =
   let b0 = sq(b, bslice_put_u64_le(b, 64, pos + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 1)) in
   let rem = lim - pos + 1 in
@@ -560,6 +599,7 @@ fn match_brace(b:int, pos:int, lim:int) -> int =
 
 // Match balanced ( ... ) starting at '(' (pos), returns offset of matching ')' or lim
 effect(mmap)
+/// Updates parenthesis nesting depth for one source byte.
 fn match_paren_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -575,6 +615,7 @@ fn match_paren_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Finds the matching closing parenthesis ')' for an opening '('.
 fn match_paren(b:int, pos:int, lim:int) -> int =
   let b0 = sq(b, bslice_put_u64_le(b, 64, pos + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 1)) in
   let rem = lim - pos + 1 in
@@ -595,10 +636,12 @@ fn match_paren(b:int, pos:int, lim:int) -> int =
   );
 
 effect(mmap)
+/// Compares one byte pair of two buffer slices.
 fn w22_gs_o32_backend_3631be_eq_bytes_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc : (gb(b, bslice_get_u64_le(b, 0) + i) ^ gb(b, bslice_get_u64_le(b, 8) + i));
 
 effect(mmap)
+/// Checks exact byte equality between a source slice and a keyword literal.
 fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
   len1 != len2 ? 0 : (
     let a = 2621440 + off1 in
@@ -637,34 +680,42 @@ fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
   ));
 
 effect(mmap)
+/// Matches a 2-byte keyword token at offset pos.
 fn is_kw2(b:int, off:int, len:int, c0:int, c1:int) -> int =
   (len == 2 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1) ? 1 : 0;
 
 effect(mmap)
+/// Matches a 3-byte keyword token at offset pos.
 fn is_kw3(b:int, off:int, len:int, c0:int, c1:int, c2:int) -> int =
   (len == 3 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2) ? 1 : 0;
 
 effect(mmap)
+/// Matches a 4-byte keyword token at offset pos.
 fn is_kw4(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (len == 4 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3) ? 1 : 0;
 
 effect(mmap)
+/// Matches a 5-byte keyword token at offset pos.
 fn is_kw5(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
   (len == 5 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4) ? 1 : 0;
 
 effect(mmap)
+/// Matches a 6-byte keyword token at offset pos.
 fn is_kw6(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   (len == 6 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5) ? 1 : 0;
 
 effect(mmap)
+/// Matches a 7-byte keyword token at offset pos.
 fn is_kw7(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   (len == 7 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5 && gb(b, 2621440 + off + 6) == c6) ? 1 : 0;
 
 effect(mmap)
+/// Matches an 8-byte keyword token at offset pos.
 fn is_kw8(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   (len == 8 && gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 && gb(b, 2621440 + off + 4) == c4 && gb(b, 2621440 + off + 5) == c5 && gb(b, 2621440 + off + 6) == c6 && gb(b, 2621440 + off + 7) == c7) ? 1 : 0;
 
 effect(mmap)
+/// Matches a 10-byte keyword token at offset pos.
 fn is_kw10(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int, c8:int, c9:int) -> int =
   len == 10 ?
   (gb(b, 2621440 + off) == c0 && gb(b, 2621440 + off + 1) == c1 && gb(b, 2621440 + off + 2) == c2 && gb(b, 2621440 + off + 3) == c3 &&
@@ -672,6 +723,7 @@ fn is_kw10(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:i
    gb(b, 2621440 + off + 8) == c8 && gb(b, 2621440 + off + 9) == c9) ? 1 : 0 : 0;
 
 effect(mmap)
+/// Parses one function parameter declaration into the parameter table.
 fn parse_params_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -709,6 +761,7 @@ fn parse_params_step(b:int, i:int) -> int =
 
 // Entrypoint priority: main (1) always wins; solve / app_main / entry / main_* fill in if no main seen yet.
 effect(mmap)
+/// Records the entry function index if the parsed function is named main.
 fn maybe_set_entry(b:int, off:int, nlen:int, fn_idx:int) -> int =
   is_kw4(b, off, nlen, 109, 97, 105, 110) == 1 ? bslice_put_u64_le(b, 208, fn_idx) :
   (bslice_get_u64_le(b, 208) < 0 && (is_kw5(b, off, nlen, 115, 111, 108, 118, 101) == 1 ||
@@ -719,6 +772,7 @@ fn maybe_set_entry(b:int, off:int, nlen:int, fn_idx:int) -> int =
 
 // Pass 1: discover all `fn <name>(...) -> int = <expr>;` OR `= { <stmts> };`
 effect(mmap)
+/// Advances one byte while scanning for a function body '=' or '{'.
 fn scan_beq_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -731,6 +785,7 @@ fn scan_beq_step(b:int, i:int) -> int =
     )
   );
 effect(mmap)
+/// Checks whether position pos starts a function body '=' token.
 fn is_beq_at(b:int, p:int, lim:int) -> int =
   (p >= lim) ? 1 : (
     let c = gb(b, 2621440 + p) in
@@ -740,6 +795,7 @@ fn is_beq_at(b:int, p:int, lim:int) -> int =
   );
 
 effect(mmap)
+/// Finds the '=' delimiter introducing a function expression body.
 fn scan_beq(b:int, pos:int, lim:int) -> int =
   let b0 = sq(b, bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim)) in
   let b1 = iterate(scan_beq_step, 16, b0) in
@@ -756,6 +812,7 @@ fn scan_beq(b:int, pos:int, lim:int) -> int =
   );
 
 effect(mmap)
+/// Parses one top-level function definition into the symbol table.
 fn parse_fns_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 176) in
   let lim = bslice_get_u64_le(b, 168) in
@@ -823,15 +880,18 @@ fn parse_fns_step(b:int, i:int) -> int =
 // Bounded O(1) open-addressing symbol hash table at 2300000 (4096 * 4B = 16KB).
 // Scratch: 2316384 = base slot, 2316392 = fn_idx. Stores fn_idx + 1 (0 = empty).
 effect(mmap)
+/// Clears one slot in the symbol hash table.
 fn sym_zero_step(b:int, i:int) -> int =
   let o = 2300000 + i * 64 in
   sq(b, bslice_put_u64_le(b, o, 0) + bslice_put_u64_le(b, o + 8, 0) + bslice_put_u64_le(b, o + 16, 0) + bslice_put_u64_le(b, o + 24, 0) + bslice_put_u64_le(b, o + 32, 0) + bslice_put_u64_le(b, o + 40, 0) + bslice_put_u64_le(b, o + 48, 0) + bslice_put_u64_le(b, o + 56, 0));
 
 effect(mmap)
+/// Mixes one byte into the FNV-style symbol hash.
 fn sym_hash_step(acc:int, i:int, b:int) -> int =
   ((acc ^ gb(b, 2621440 + bslice_get_u64_le(b, 200) + i)) * 16777619) & 4294967295;
 
 effect(mmap)
+/// Mixes a 4-byte chunk into the symbol hash.
 fn sym_hash_step4(acc:int, i:int, b:int) -> int =
   let p = 2621440 + bslice_get_u64_le(b, 200) + i * 4 in
   let h1 = ((acc ^ gb(b, p)) * 16777619) & 4294967295 in
@@ -840,6 +900,7 @@ fn sym_hash_step4(acc:int, i:int, b:int) -> int =
   ((h3 ^ gb(b, p + 3)) * 16777619) & 4294967295;
 
 effect(mmap)
+/// Mixes trailing 0..3 bytes into the symbol hash.
 fn sym_hash_tail(b:int, off:int, base:int, len:int, h:int) -> int =
   let rem_len = len - 16 in
   let q = rem_len / 4 in
@@ -856,6 +917,7 @@ fn sym_hash_tail(b:int, off:int, base:int, len:int, h:int) -> int =
   );
 
 effect(mmap)
+/// Computes the hash of a function name slice.
 fn sym_hash(b:int, off:int, len:int) -> int =
   let base = 2621440 + off in
   len <= 0 ? 2166136261 : (
@@ -909,6 +971,7 @@ fn sym_hash(b:int, off:int, len:int) -> int =
   );
 
 effect(mmap)
+/// Probes and inserts a symbol index into the hash table.
 fn sym_insert_step(acc:int, probe:int, b:int) -> int =
   acc != 0 ? acc : (
     let slot = (bslice_get_u64_le(b, 2316384) + probe) & 4095 in
@@ -919,6 +982,7 @@ fn sym_insert_step(acc:int, probe:int, b:int) -> int =
   );
 
 effect(mmap)
+/// Assigns a symbol table entry and hash slot for one function.
 fn assign_sym_step(b:int, i:int) -> int =
   let main_idx = bslice_get_u64_le(b, 208) in
   let ent = 2097152 + i * 128 in
@@ -935,6 +999,7 @@ fn assign_sym_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Probes one slot in the symbol hash table during lookup.
 fn lookup_sym_step(acc:int, probe:int, b:int) -> int =
   acc != -1 ? acc : (
     let slot = (bslice_get_u64_le(b, 2316384) + probe) & 4095 in
@@ -947,6 +1012,7 @@ fn lookup_sym_step(acc:int, probe:int, b:int) -> int =
   );
 
 effect(mmap)
+/// Looks up a function symbol index by name slice, or -1.
 fn lookup_sym(b:int, off:int, len:int) -> int =
   let slot0 = sym_hash(b, off, len) & 4095 in
   let sv0 = bslice_get_u32_le(b, 2300000 + slot0 * 4) in
@@ -963,10 +1029,12 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
 // Local/param variable table helpers (max 1024 slots at 3809280 + idx*16)
 // O(1) bloom filter at 3825984, per-fn epoch at 3825992, 256-slot cache at 3826000
 effect(mmap)
+/// Computes the hash of a local variable name slice.
 fn var_hash(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : ((gb(b, 2621440 + off) * 33 + gb(b, 2621440 + off + len - 1) * 7 + len) & 255);
 
 effect(mmap)
+/// Probes one slot in the local variable table during lookup.
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
     let vo = 3809280 + i * 16 in
@@ -976,6 +1044,7 @@ fn lookup_var_step(acc:int, i:int, b:int) -> int =
   );
 
 effect(mmap)
+/// Looks up a local variable slot index by name slice, or -1.
 fn lookup_var(b:int, off:int, len:int) -> int =
   let nv = bslice_get_u64_le(b, 184) in
   nv <= 0 ? -1 : (
@@ -998,6 +1067,7 @@ fn lookup_var(b:int, off:int, len:int) -> int =
   );
 
 effect(mmap)
+/// Registers a new local variable or parameter slot in the current frame.
 fn add_var(b:int, off:int, len:int) -> int =
   let ex = lookup_var(b, off, len) in
   ex >= 0 ? ex : (
@@ -1012,6 +1082,7 @@ fn add_var(b:int, off:int, len:int) -> int =
   );
 
 effect(mmap)
+/// Binds one parsed function parameter to its frame variable slot.
 fn init_param_var_step(b:int, i:int) -> int =
   let ent = 2097152 + bslice_get_u64_le(b, 120) * 128 in
   let vo = 3809280 + i * 16 in
@@ -1026,12 +1097,14 @@ fn init_param_var_step(b:int, i:int) -> int =
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
 // Supports + - * & | ^ == ('=') != ('!') < ('<') <= ('L') > ('>') >= ('G')
 effect(mmap)
+/// Emits an x86_64 comparison and setcc sequence for operator op.
 fn emit_cmp(b:int, setcc:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   let o = 262144 + pos in
   sq(b, bslice_put_u32_le(b, o, 961042523) + bslice_put_u32_le(b, o + 4, 3221229528 | ((setcc & 255) << 16)) + bslice_put_u32_le(b, o + 8, 3233156936) + sb(b, o + 12, 80) + bslice_put_u64_le(b, 128, pos + 13));
 
 effect(mmap)
+/// Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
 fn emit_binop(b:int, ch:int) -> int =
   ch == 61 ? emit_cmp(b, 148) : (      // == sete (0x94)
   ch == 33 ? emit_cmp(b, 149) : (      // != setne (0x95)
@@ -1060,14 +1133,17 @@ fn emit_binop(b:int, ch:int) -> int =
   ))))))));
 
 effect(mmap)
+/// Emits x86_64 unary negation on rax.
 fn emit_neg(b:int) -> int =
   emit_b6(b, 88, 72, 247, 216, 80, 144);
 
 effect(mmap)
+/// Emits x86_64 bitwise/logical negation on rax.
 fn emit_not(b:int) -> int =
   emit_b6(emit_b6(b, 88, 72, 133, 192, 15, 148), 192, 72, 15, 182, 192, 80);
 
 effect(mmap)
+/// Pops one call argument from the operand stack into its ABI register.
 fn pop_arg_reg(b:int, reg_idx:int) -> int =
   reg_idx == 0 ? emit_u8(b, 95) : (
   reg_idx == 1 ? emit_u8(b, 94) : (
@@ -1078,19 +1154,23 @@ fn pop_arg_reg(b:int, reg_idx:int) -> int =
   )))));
 
 effect(mmap)
+/// Pops register arguments in reverse order before a call.
 fn emit_pop_args_step(b:int, i:int) -> int =
   pop_arg_reg(b, bslice_get_u64_le(b, 224) - 1 - i);
 
 effect(mmap)
+/// Saves one extra stack-passed call argument into temporary space.
 fn emit_save_stk_arg_step(b:int, k:int) -> int =
   let disp = 0 - (2056 + k * 8) in
   emit_u32(emit_b4(b,88,72,137,133), disp);
 
 effect(mmap)
+/// Pushes one extra call argument onto the machine stack.
 fn emit_push_stk_arg_step(b:int, k:int) -> int =
   let disp = 0 - (2056 + k * 8) in
   emit_u32(emit_b2(b, 255, 181), disp);
 
+/// Resolves constant compatibility intrinsics (part C).
 fn const_compat_c(h:int) -> int =
   h == 3136916755 ? -102048 :
   h == 1478728420 ? -100640 :
@@ -1116,6 +1196,7 @@ fn const_compat_c(h:int) -> int =
   h == 3234307999 ? -100003 :
   0;
 
+/// Resolves constant compatibility intrinsics (part A).
 fn const_compat_a(h:int) -> int =
   h == 195782784 ? -100012 :
   h == 1723024805 ? -100014 :
@@ -1152,6 +1233,7 @@ fn const_compat_a(h:int) -> int =
   h == 2173254322 ? -100000 :
   0;
 
+/// Resolves constant compatibility intrinsics (part B).
 fn const_compat_b(h:int) -> int =
   h == 2758578145 ? -100064 :
   h == 168454637 ? -100000 :
@@ -1191,6 +1273,7 @@ fn const_compat_b(h:int) -> int =
 
 effect(mmap)
 effect(mmap)
+/// Dispatches secondary builtin function identifiers.
 fn lookup_builtin2(h:int) -> int =
   h == 2018806498 ? -53 : // k_get_u32_le
   h == 1885027744 ? -53 : // rd_u32_le
@@ -1241,6 +1324,7 @@ fn lookup_builtin2(h:int) -> int =
   h == 3209396871 ? -1035 : // k_fx_nanosleep
   -1;
 
+/// Maps a builtin function name slice to its numeric builtin opcode.
 fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   let h = sym_hash(b, p1, idlen) in
   h == 1471461080 ? -2 :
@@ -1369,6 +1453,7 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
 // Emit position-independent function-pointer trampoline using only E8 <rel32> relocation:
 //   call +0; pop rax; add rax, 8; push rax; jmp +6; call target_sid; ret
 effect(mmap)
+/// Emits code loading a function address into rax.
 fn emit_fn_ptr(b:int, target_sid:int) -> int =
   let _fp = bslice_get_u64_le(b, 128) in
   let _fo = 262144 + _fp in
@@ -1383,6 +1468,7 @@ fn emit_fn_ptr(b:int, target_sid:int) -> int =
 // Emit iterate(fn_ptr, count, acc, [a0, [a1, [a2, [a3]]]]) -> acc
 // Calls fn_ptr(acc, i, a0, a1, a2, a3) for i = 0 .. count-1 using callee-saved r12..r15 + stack args.
 effect(mmap)
+/// Emits the lowered loop code for the iterate builtin.
 fn emit_iterate(b:int, nargs:int) -> int =
   let b0 = nargs >= 7 ? emit_b2(b, 65, 91) : b in
   let b1 = nargs >= 6 ? emit_b2(b0, 65, 90) : b0 in
@@ -1412,6 +1498,7 @@ fn emit_iterate(b:int, nargs:int) -> int =
   emit_b4(b20, 65, 92, 91, 80);
 
 effect(mmap)
+/// Emits x86_64 lowering for secondary extended builtins.
 fn emit_ext_builtin2(b:int, sid:int) -> int =
   sid == -53 ? emit_b6(b, 94,95,139,4,55,80) :
   sid == -54 ? emit_u8(emit_q(b, -4597833183224963494), 80) :
@@ -1439,6 +1526,7 @@ fn emit_ext_builtin2(b:int, sid:int) -> int =
   b;
 
 effect(mmap)
+/// Emits x86_64 lowering for extended runtime builtins.
 fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   sid == -22 ? emit_b6(emit_b6(emit_b6(b, 89, 91, 88, 72, 133, 219), 120, 6, 72, 139, 4, 216), 235, 3, 72, 137, 200, 80) :
   sid == -23 ? emit_u8(emit_b6(emit_b6(b, 89, 91, 88, 72, 133, 219), 120, 4, 72, 137, 12, 216), 80) :
@@ -1472,6 +1560,7 @@ fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   emit_u8(emit_u32(emit_b3(emit_u32(emit_b4(b, 72, 139, 132, 36), (nargs >= 3 ? nargs - 3 : 0) * 8), 72, 129, 196), nargs * 8), 80);
 
 effect(mmap)
+/// Emits a direct Linux x86_64 syscall sequence for syscall number nr.
 fn emit_sys_nr(b:int, nr:int, nargs:int) -> int =
   let b1 = nargs >= 6 ? emit_b2(b, 65, 89) : b in
   let b2 = nargs >= 5 ? emit_b2(b1, 65, 88) : b1 in
@@ -1483,9 +1572,11 @@ fn emit_sys_nr(b:int, nr:int, nargs:int) -> int =
   emit_b3(b7, 15, 5, 80);
 
 effect(mmap)
+/// Emits inline x86_64 lowering for sys_mmap_rw.
 fn emit_mmap_rw(b:int) -> int =
   emit_q(emit_q(emit_q(emit_q(b, 16022188382), -4086735186859738559), -3949298432413270080), 5766031390592207288);
 
+/// Emits a direct or builtin call with System V AMD64 ABI lowering.
 fn w22_gs_o32_backend_3631be_emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -2 ? emit_u8(emit_u32(emit_b3(b, 72, 141, 133), 0 - 456), 80) : (
   target_sid == -3 ? emit_b4(emit_b3(b, 91, 88, 72), 139, 4, 216, 80) : (
@@ -1534,12 +1625,14 @@ fn w22_gs_o32_backend_3631be_emit_call(b:int, target_sid:int, nargs:int) -> int 
 
 // Operator stack helpers
 effect(mmap)
+/// Pushes an operator and precedence entry onto the shunting-yard stack.
 fn op_push(b:int, kind:int, prec:int, val:int) -> int =
   let top = bslice_get_u64_le(b, 144) in
   let o = 212992 + top * 8 in
   sq(b, sb(b, o, kind) + sb(b, o + 1, prec) + bslice_put_u32_le(b, o + 4, val) + bslice_put_u64_le(b, 144, top + 1));
 
 effect(mmap)
+/// Returns the precedence level of binary operator token op.
 fn w22_gs_o32_backend_3631be_op_prec(ch:int) -> int =
   (ch == 126 || ch == 78) ? 8 : (
   (ch == 42 || ch == 47 || ch == 37) ? 7 : (
@@ -1553,6 +1646,7 @@ fn w22_gs_o32_backend_3631be_op_prec(ch:int) -> int =
   ))))))));
 
 effect(mmap)
+/// Pops and emits operators with precedence >= current operator.
 fn op_pop_prec_step(b:int, i:int) -> int =
   let top = bslice_get_u64_le(b, 144) in
   let min_prec = bslice_get_u64_le(b, 224) in
@@ -1569,6 +1663,7 @@ fn op_pop_prec_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Pops and emits operators until the matching left parenthesis.
 fn op_pop_lparen_step(b:int, i:int) -> int =
   let top = bslice_get_u64_le(b, 144) in
   let stop = bslice_get_u64_le(b, 224) in
@@ -1591,16 +1686,21 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
+/// Records a compiler error code and diagnostic location.
 fn err(b:int, c:int) -> int = b_wr64(b, 72, c);
 effect(mmap)
+/// Reads a 64-bit integer slot from compiler state buffer.
 fn sq(b:int, v:int) -> int = v != 999999999 ? b : b;
 effect(mmap)
+/// Updates a compiler state field in the state buffer.
 fn set_st(b:int, p:int, ex:int) -> int =
   sq(b, (bslice_put_u64_le(b, 176, p) + bslice_put_u64_le(b, 232, ex)));
 
 effect(mmap)
+/// Writes a little-endian 64-bit integer to buffer b at offset o.
 fn b_wr64(b:int, off:int, val:int) -> int = sq(b, bslice_put_u64_le(b, off, val));
 effect(mmap)
+/// Flushes a single pending operator from the expression stack.
 fn flush_op0(b:int) -> int =
   let _t = bslice_get_u64_le(b, 144) in
   (_t <= 0 || gb(b, 212992 + (_t - 1) * 8) != 1) ? b : (
@@ -1609,12 +1709,14 @@ fn flush_op0(b:int) -> int =
     (_t2 <= 0 || gb(b1, 212992 + (_t2 - 1) * 8) != 1) ? b1 : iterate(op_pop_prec_step, _t2 < 32 ? _t2 : 32, b1)
   );
 effect(mmap)
+/// Closes a ternary '? :' conditional expression and patches jumps.
 fn close_tern(b:int) -> int =
   let tt = bslice_get_u64_le(b, 344) - 1 in
   let pe = bslice_get_u64_le(b, 258048 + tt * 8) in
   bslice_put_u64_le(b, 344, tt) != 999999999 ? patch_rel32(b, pe, bslice_get_u64_le(b, 128)) : b;
 
 effect(mmap)
+/// Flushes higher-precedence ops and pushes a binary operator.
 fn push_binop(b:int, prec:int, op:int, next_p:int) -> int =
   let _t = bslice_get_u64_le(b, 144) in
   let b1 = (_t > 0 && gb(b, 212992 + (_t - 1) * 8) == 1 && gb(b, 212992 + (_t - 1) * 8 + 1) >= prec && bslice_put_u64_le(b, 224, prec) != 999999999) ? (
@@ -1626,6 +1728,7 @@ fn push_binop(b:int, prec:int, op:int, next_p:int) -> int =
   sq(b2, (bslice_put_u64_le(b2, 176, next_p) + bslice_put_u64_le(b2, 232, 1)));
 
 effect(mmap)
+/// Emits code storing rax into the specified local variable slot.
 fn emit_store_var(b:int, vidx:int) -> int =
   let disp = 0 - (vidx + 1) * 8 in
   let pos = bslice_get_u64_le(b, 128) in
@@ -1633,6 +1736,7 @@ fn emit_store_var(b:int, vidx:int) -> int =
   sq(b, bslice_put_u32_le(b, o, 2240366680) + bslice_put_u32_le(b, o + 4, disp) + bslice_put_u64_le(b, 128, pos + 8));
 
 effect(mmap)
+/// Pops operators until the matching ternary ':' token.
 fn op_pop_colon_step(b:int, i:int) -> int =
   let top = bslice_get_u64_le(b, 144) in
   top <= 0 ? b : (
@@ -1644,6 +1748,7 @@ fn op_pop_colon_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Drains all remaining operators on the expression stack.
 fn op_pop_all_step(b:int, i:int) -> int =
   let top = bslice_get_u64_le(b, 144) in
   top <= 0 ? b : (
@@ -1661,6 +1766,7 @@ fn op_pop_all_step(b:int, i:int) -> int =
 // Layout: E9 <len:u32> <bytes[0..len-1]> 48 8D 05 <-(len+7):u32> 50
 // Uses scalars: 64=pos, 56=lim, 224=done, 200=str_len
 effect(mmap)
+/// Copies one decoded byte of a string literal into rodata.
 fn emit_str_step(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 224) in
   let p = bslice_get_u64_le(b, 64) in
@@ -1683,6 +1789,7 @@ fn emit_str_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Emits a string literal into rodata and loads its address.
 fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
   let b1 = emit_u8(b, 233) in
   let jmp_p = bslice_get_u64_le(b1, 128) in
@@ -1707,6 +1814,7 @@ fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
   sq(b4, bslice_put_u64_le(b4, 176, bslice_get_u64_le(b4, 64)) + bslice_put_u64_le(b4, 232, 0));
 
 effect(mmap)
+/// Compiles one token step of an expression using shunting-yard state.
 fn compile_expr_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 176) in
   let lim = bslice_get_u64_le(b, 168) in
@@ -1922,12 +2030,14 @@ fn compile_expr_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Unrolls up to 16 expression compilation steps per iteration.
 fn compile_expr_step16(b:int, i:int) -> int =
   (bslice_get_u64_le(b, 72) != 0 || bslice_get_u64_le(b, 176) >= bslice_get_u64_le(b, 168)) ? b :
     iterate(compile_expr_step, 16, b);
 
 // Compile expression slice [start..end) leaving result on top of x86-64 stack
 effect(mmap)
+/// Compiles an expression slice [start, end) leaving its value in rax.
 fn compile_expr_range(b:int, start:int, end_p:int) -> int =
   let lim = end_p - start + 4 in
   let b0 = sq(b, bslice_put_u64_le(b, 144, 0) + bslice_put_u64_le(b, 152, 0) + bslice_put_u64_le(b, 344, 0) + bslice_put_u64_le(b, 176, start) + bslice_put_u64_le(b, 168, end_p) + bslice_put_u64_le(b, 232, 1)) in
@@ -1968,11 +2078,13 @@ fn compile_expr_range(b:int, start:int, end_p:int) -> int =
 
 // Patch rel32 at patch_off to target_off: *(patch_off) = target_off - (patch_off + 4)
 effect(mmap)
+/// Patches a 32-bit PC-relative displacement at code offset pos.
 fn patch_rel32(b:int, patch_off:int, target_off:int) -> int =
   sq(b, bslice_put_u32_le(b, 262144 + patch_off, target_off - (patch_off + 4)));
 
 // Statement compiler step inside block body [b[240]..b[248]? wait: scalar 240=stmt_pos, 248=block_end]
 effect(mmap)
+/// Compiles one statement (let, if, return, or expression) in a block.
 fn compile_stmt_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 240) in
   let blim = bslice_get_u64_le(b, 248) in
@@ -2111,6 +2223,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Builds the output .sym symbol table file path.
 fn build_sym_path(b:int, sid:int) -> int =
   let slen = bslice_get_u64_le(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
@@ -2126,6 +2239,7 @@ fn build_sym_path(b:int, sid:int) -> int =
   sq(b1, (_t + _len));
 
 effect(mmap)
+/// Builds the output manifest file path.
 fn build_manifest_path(b:int) -> int =
   let slen = bslice_get_u64_le(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
@@ -2140,11 +2254,13 @@ fn build_manifest_path(b:int) -> int =
   sq(b1, _t);
 
 effect(mmap)
+/// Zero-initializes one slot of the stdin parameter frame.
 fn zero_stdin_slot_step(b:int, i:int) -> int =
   // mov qword ptr [rbp - 256 + i*8], 0  (48 C7 85 <disp32> 00 00 00 00)
   emit_u32(emit_u32(emit_b3(b, 72, 199, 133), (0 - 256) + i * 8), 0);
 
 effect(mmap)
+/// Copies one parsed stdin argument into the entry frame.
 fn copy_stdin_param_step(b:int, i:int) -> int =
   // mov rax, [rbp - 256 + i*8] (48 8B 85 <disp32>); mov [rbp - (i+1)*8], rax (48 89 85 <disp32>)
   let b1 = emit_u32(emit_b3(b, 72, 139, 133), (0 - 256) + i * 8) in
@@ -2152,6 +2268,7 @@ fn copy_stdin_param_step(b:int, i:int) -> int =
 
 effect(mmap)
 effect(mmap)
+/// Emits the fail-closed early exit path for empty stdin input.
 fn emit_stdin_empty_exit(b:int, nparams:int) -> int =
   // cmp edx, nparams*8 (81 FA <imm32>)
   let b1 = emit_u32(emit_u8(emit_u8(b, 129), 250), nparams * 8) in
@@ -2161,6 +2278,7 @@ fn emit_stdin_empty_exit(b:int, nparams:int) -> int =
   emit_b4(b3, 0, 0, 15, 5);
 
 effect(mmap)
+/// Emits the stdin frame ABI setup prologue for CLI binaries.
 fn emit_stdin_frame_abi(b:int, nparams:int, fail_empty:int) -> int =
   let b0 = iterate(zero_stdin_slot_step, nparams, b) in
   // lea rsi, [rbp - 256] (48 8D B5 00 FF FF FF)
@@ -2175,23 +2293,28 @@ fn emit_stdin_frame_abi(b:int, nparams:int, fail_empty:int) -> int =
   iterate(copy_stdin_param_step, nparams, b5);
 
 effect(mmap)
+/// Emits a little-endian 64-bit immediate value into output code.
 fn emit_q(b:int, v:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   sq(b, bslice_put_u64_le(b, 262144 + pos, v) + bslice_put_u64_le(b, 128, pos + 8));
 
 effect(mmap)
+/// Emits the region-mode entry prologue for main.
 fn emit_region_main_prologue(b:int) -> int =
   emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(b, 4031104840), 9598991174984), 5189571734340120832), 5243880225011318917), -1126591186434276823), -323898492573743800), 197890643933069312), 995224453120), -1819092653857831665), -4972201515474008060), 9774937543802883), -271534456832), 10689254082047), 898961279308599040), 65223029759673023), 5195053112587386880), -8264632483530123123), -2123081161939033300), -58054003444760248), 5190537935879406863), 3597672149231912449), 7154265416867073225), 5245291178668100932), -550132633147031041);
 
 effect(mmap)
+/// Emits the scalar-frame epilogue returning rax.
 fn emit_scalar_frame_epilogue(b:int) -> int =
   emit_q(emit_q(emit_q(emit_q(b, -1834856208339566145), 483785116223674), -8554376175419457536), -8029759185023181332);
 
 effect(mmap)
+/// Emits the region-mode exit epilogue for main.
 fn emit_region_main_epilogue(b:int) -> int =
   emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(b, -548441567794739112), 4128896174493830478), -8556334596654006815), -1230676770986881724), -4519113146737194676), -4683743612436479262), -8842812306359320575), 2974845262683995840), -1402509818641023038), -8029759185026497699);
 
 effect(mmap)
+/// Emits code spilling one register parameter into its frame slot.
 fn save_param_step(b:int, i:int) -> int =
   let disp = (256 - (i + 1) * 8) & 255 in
   let d32 = 0 - (i + 1) * 8 in
@@ -2205,6 +2328,7 @@ fn save_param_step(b:int, i:int) -> int =
   ))))));
 
 effect(mmap)
+/// Appends one call-site relocation entry to the relocation table.
 fn append_reloc_step(b:int, i:int) -> int =
   let roff = bslice_get_u32_le(b, 327680 + i * 8) in
   let rtid = bslice_get_u32_le(b, 327680 + i * 8 + 4) in
@@ -2222,6 +2346,7 @@ fn append_reloc_step(b:int, i:int) -> int =
 //   786432..983039: active module slab buffer (16 B hdr + payload)
 //   983040..1048575: slabs.o32 manifest buffer (64 KB)
 effect(mmap)
+/// Builds the file path for a module .gso32 object slab.
 fn build_slab_path(b:int, mid:int) -> int =
   let slen = bslice_get_u64_le(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
@@ -2234,6 +2359,7 @@ fn build_slab_path(b:int, mid:int) -> int =
   sq(b1, (_t + _ln));
 
 effect(mmap)
+/// Builds the file path for the slabs manifest.
 fn build_slabs_man_path(b:int) -> int =
   let slen = bslice_get_u64_le(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
@@ -2247,6 +2373,7 @@ fn build_slabs_man_path(b:int) -> int =
   sq(b1, _t);
 
 effect(mmap, openat, write, close)
+/// Flushes accumulated code and relocations for the current module slab.
 fn flush_mod_slab(b:int, mid:int) -> int =
   let nf = bslice_get_u64_le(b, 720032) in
   let plen = bslice_get_u64_le(b, 720016) in
@@ -2268,6 +2395,7 @@ fn flush_mod_slab(b:int, mid:int) -> int =
   );
 
 effect(mmap)
+/// Scans one entry in the loaded modules table for a matching id.
 fn find_mod_step(b:int, i:int) -> int =
   let rel = bslice_get_u64_le(b, 720040) in
   let found = bslice_get_u64_le(b, 720048) in
@@ -2276,6 +2404,7 @@ fn find_mod_step(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, write, close)
+/// Records a compiled function entry in its module slab.
 fn append_fn_to_slab(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int =
   let rel = body_off in
   let n_mods = bslice_get_u64_le(b, 720000) in
@@ -2300,6 +2429,7 @@ fn append_fn_to_slab(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> i
   );
 
 effect(mmap, openat, write, close)
+/// Compiles one function body and emits its x86_64 code into the slab.
 fn emit_fn_step(b:int, fn_idx:int) -> int =
   bslice_get_u64_le(b, 72) != 0 ? b : (
     let ent = 2097152 + fn_idx * 128 in
@@ -2361,6 +2491,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
   );
 
 effect(mmap, openat, write, close)
+/// Emits one function in deterministic module/symbol order.
 fn emit_fn_ordered_step(b:int, i:int) -> int =
   let main_idx = bslice_get_u64_le(b, 208) in
   let idx = main_idx < 0 ? i : (i == 0 ? main_idx : (i <= main_idx ? i - 1 : i)) in
@@ -2368,6 +2499,7 @@ fn emit_fn_ordered_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, close)
 effect(mmap)
+/// Checks whether a module path refers to a top-level repo directory.
 fn imp_is_top_dir(b:int, off:int, plen:int) -> int =
   let rem = plen - off in
   (rem >= 4 && gb(b, 5632 + off) == 115 && gb(b, 5632 + off + 1) == 116 && gb(b, 5632 + off + 2) == 100 && gb(b, 5632 + off + 3) == 47) ? 1 :
@@ -2378,6 +2510,7 @@ fn imp_is_top_dir(b:int, off:int, plen:int) -> int =
   (rem >= 12 && gb(b, 5632 + off) == 105 && gb(b, 5632 + off + 1) == 110 && gb(b, 5632 + off + 2) == 116 && gb(b, 5632 + off + 3) == 101 && gb(b, 5632 + off + 4) == 103 && gb(b, 5632 + off + 5) == 114 && gb(b, 5632 + off + 6) == 97 && gb(b, 5632 + off + 7) == 116 && gb(b, 5632 + off + 8) == 105 && gb(b, 5632 + off + 9) == 111 && gb(b, 5632 + off + 10) == 110 && gb(b, 5632 + off + 11) == 47) ? 1 : 0;
 
 effect(mmap)
+/// Walks upward one path component looking for the repository root.
 fn imp_find_root_step(b:int, j:int) -> int =
   let found = bslice_get_u64_le(b, 3802240) in
   found > 0 ? b : (
@@ -2392,16 +2525,19 @@ fn imp_find_root_step(b:int, j:int) -> int =
   );
 
 effect(mmap)
+/// Initializes the repository root buffer for import resolution.
 fn imp_seed_root(b:int, plen:int) -> int =
   let _s = bslice_put_u64_le(b, 3802232, plen) + bslice_put_u64_le(b, 3802240, 0) in
   iterate(imp_find_root_step, plen > 460 ? 460 : plen, sq(b, _s));
 
 effect(mmap)
+/// Hashes a loaded module source buffer for deduplication.
 fn imp_hash_mod_buf(b:int, off:int, n:int) -> int =
   let _s = bslice_put_u64_le(b, 3669960, 1469598103934665603) + bslice_put_u64_le(b, 3669968, 2862933555777941757) in
   let b1 = cas_hash_range(sq(b, _s), off, n) in
   bslice_get_u64_le(b1, 3669960);
 
+/// Loads one imported .gs module file into the module table.
 fn load_mod_step(b:int, i:int) -> int =
   let err = bslice_get_u64_le(b, 72) in
   err != 0 ? b : (
@@ -2424,6 +2560,7 @@ fn load_mod_step(b:int, i:int) -> int =
   );
 
 effect(mmap, write, clock_gettime)
+/// Prints the compilation summary line after emitting object slabs.
 fn print_emit_summary(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int =
   let t1 = w22_gs_o32_backend_3631be_now_us(b) in
   let dt = t1 >= t0 ? (t1 - t0) : 0 in
@@ -2446,14 +2583,17 @@ fn print_emit_summary(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int =
 //   3669952..3669999 : hash scratch (+0=base_off, +8=h, +16=c, +24=n_tail_base, +32=h_src, +40=c_src)
 //   3670016..3801151 : .o32c record buffer (64 B hdr + <=131072 B manifest.o32)
 effect(mmap)
+/// Mixes a 64-bit word into the CAS source hash state.
 fn cas_mix_h(h:int, w:int) -> int =
   (h ^ w) * 1099511628211;
 
 effect(mmap)
+/// Mixes a single byte into the CAS source hash state.
 fn cas_mix_c(c:int, w:int) -> int =
   ((c * 1315423911) + w + 1) ^ ((c >> 17) & 140737488355327);
 
 effect(mmap)
+/// Hashes one 8-byte chunk of source data for the CAS key.
 fn cas_hash_q_step(b:int, i:int) -> int =
   let base_off = bslice_get_u64_le(b, 3669952) in
   let h = bslice_get_u64_le(b, 3669960) in
@@ -2462,6 +2602,7 @@ fn cas_hash_q_step(b:int, i:int) -> int =
   sq(b, bslice_put_u64_le(b, 3669960, cas_mix_h(h, w)) + bslice_put_u64_le(b, 3669968, cas_mix_c(c, w)));
 
 effect(mmap)
+/// Hashes one trailing byte of source data for the CAS key.
 fn cas_hash_b_step(b:int, i:int) -> int =
   let base_off = bslice_get_u64_le(b, 3669976) in
   let h = bslice_get_u64_le(b, 3669960) in
@@ -2470,6 +2611,7 @@ fn cas_hash_b_step(b:int, i:int) -> int =
   sq(b, bslice_put_u64_le(b, 3669960, cas_mix_h(h, w)) + bslice_put_u64_le(b, 3669968, cas_mix_c(c, w)));
 
 effect(mmap)
+/// Hashes a byte range [pos, end) into the CAS source key.
 fn cas_hash_range(b:int, off:int, nbytes:int) -> int =
   let nq = nbytes >> 3 in
   let nb = nbytes & 7 in
@@ -2477,6 +2619,7 @@ fn cas_hash_range(b:int, off:int, nbytes:int) -> int =
   nb > 0 ? iterate(cas_hash_b_step, nb, sq(b1, bslice_put_u64_le(b1, 3669976, off + (nq << 3)))) : b1;
 
 effect(mmap)
+/// Includes one loaded module buffer in the composite CAS key.
 fn cas_hash_mod_step(b:int, i:int) -> int =
   let h = bslice_get_u64_le(b, 3669960) in
   let c = bslice_get_u64_le(b, 3669968) in
@@ -2484,6 +2627,7 @@ fn cas_hash_mod_step(b:int, i:int) -> int =
   sq(b, bslice_put_u64_le(b, 3669960, cas_mix_h(h, me)) + bslice_put_u64_le(b, 3669968, cas_mix_c(c, me)));
 
 effect(mmap)
+/// Computes the composite content-addressed key across entry and deps.
 fn cas_compute_src_key(b:int, n_mods:int, src_len:int) -> int =
   let h0 = cas_mix_h(cas_mix_h(1127363407, n_mods), src_len) in
   let c0 = cas_mix_c(cas_mix_c(1, n_mods), src_len) in
@@ -2493,6 +2637,7 @@ fn cas_compute_src_key(b:int, n_mods:int, src_len:int) -> int =
   sq(b3, bslice_put_u64_le(b3, 3669984, bslice_get_u64_le(b3, 3669960)) + bslice_put_u64_le(b3, 3669992, bslice_get_u64_le(b3, 3669968)));
 
 effect(mmap)
+/// Formats one nibble of the CAS key as lowercase hexadecimal.
 fn cas_hex_step(b:int, i:int) -> int =
   let dst = bslice_get_u64_le(b, 3669952) in
   let v = bslice_get_u64_le(b, 3669960) in
@@ -2501,6 +2646,7 @@ fn cas_hex_step(b:int, i:int) -> int =
   sq(b, sb(b, dst + i, ch));
 
 effect(mmap)
+/// Builds the cache file path for a given CAS key.
 fn build_cas_path(b:int, h_src:int) -> int =
   let clen = bslice_get_u64_le(b, 96) in
   let b1 = memcpy_buf(b, 5120, 4096, clen) in
@@ -2521,6 +2667,7 @@ fn build_cas_path(b:int, h_src:int) -> int =
   sq(b2, _t);
 
 effect(mmap)
+/// Records a CAS cache lookup/store verification marker.
 fn cas_record_chk(b:int, man_len:int) -> int =
   let b1 = sq(b, bslice_put_u64_le(b, 3669960, 1127363407) + bslice_put_u64_le(b, 3669968, 1)) in
   let b2 = cas_hash_range(b1, 3670016, 56) in
@@ -2528,6 +2675,7 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   bslice_get_u64_le(b3, 3669960) ^ bslice_get_u64_le(b3, 3669968);
 
 effect(mmap, openat, read, write, close)
+/// Attempts to reuse a cached object slab bundle on exact CAS key match.
 fn cas_try_hit(b:int, h_src:int, c_src:int) -> int =
   let b1 = build_cas_path(b, h_src) in
   let rd = w22_gs_o32_backend_3631be_read_nofollow(b1, 5120, 3670016, 131136) in
@@ -2550,6 +2698,7 @@ fn cas_try_hit(b:int, h_src:int, c_src:int) -> int =
   );
 
 effect(mmap, openat, write, close)
+/// Stores compiled object slab outputs into the CAS cache directory.
 fn cas_store(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int =
   (man_len < 0 || man_len > 131072) ? 0 : (
     let _h =
@@ -2569,6 +2718,7 @@ fn cas_store(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_le
   );
 
 effect(mmap, write, clock_gettime)
+/// Prints the emit summary annotated with CAS hit/miss status.
 fn print_emit_summary_cas(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int =
   let t1 = w22_gs_o32_backend_3631be_now_us(b) in
   let dt = t1 >= t0 ? (t1 - t0) : 0 in
@@ -2590,17 +2740,20 @@ fn print_emit_summary_cas(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:
 // Transitive import closure (arena >= 3801200):
 //   3801200=imp_scan_pos, 3801208=imp_n_seen, 3801216..3802239=imp_seen_hashes[128]
 effect(mmap)
+/// Computes a fast hash over a module path buffer.
 fn imp_hash_buf(b:int, off:int, n:int) -> int =
   let _s = bslice_put_u64_le(b, 3669960, 1469598103934665603) + bslice_put_u64_le(b, 3669968, 2862933555777941757) in
   let b1 = cas_hash_range(sq(b, _s), off, n) in
   bslice_get_u64_le(b1, 3669960);
 
 effect(mmap)
+/// Checks one entry of the seen-imports table for a hash match.
 fn imp_seen_has_step(b:int, i:int) -> int =
   let h = bslice_get_u64_le(b, 3801192) in
   bslice_get_u64_le(b, 3801216 + i * 8) == h ? b_wr64(b, 3801184, 1) : b;
 
 effect(mmap)
+/// Returns 1 if an import path hash has already been processed.
 fn imp_seen_has(b:int, h:int) -> int =
   let n = bslice_get_u64_le(b, 3801208) in
   let _s = bslice_put_u64_le(b, 3801192, h) + bslice_put_u64_le(b, 3801184, 0) in
@@ -2608,6 +2761,7 @@ fn imp_seen_has(b:int, h:int) -> int =
   bslice_get_u64_le(b1, 3801184);
 
 effect(mmap)
+/// Skips one whitespace byte while scanning import directives.
 fn imp_skip_ws_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 3801160) in
   let lim = bslice_get_u64_le(b, 3801168) in
@@ -2617,11 +2771,13 @@ fn imp_skip_ws_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Advances past spaces and tabs in a module directive line.
 fn imp_skip_ws(b:int, p:int, lim:int) -> int =
   let b1 = iterate(imp_skip_ws_step, 16, sq(b, bslice_put_u64_le(b, 3801160, p) + bslice_put_u64_le(b, 3801168, lim))) in
   bslice_get_u64_le(b1, 3801160);
 
 effect(mmap)
+/// Skips one byte until end-of-line in import scanning.
 fn imp_skip_eol_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 3801160) in
   let lim = bslice_get_u64_le(b, 3801168) in
@@ -2633,6 +2789,7 @@ fn imp_skip_eol_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Advances to the next line offset after scanning a directive.
 fn imp_skip_eol(b:int, p:int, lim:int) -> int =
   let rem = lim - p in
   let step_n = rem > 256 ? 256 : (rem + 1) in
@@ -2646,6 +2803,7 @@ fn imp_skip_eol(b:int, p:int, lim:int) -> int =
   );
 
 effect(mmap)
+/// Copies one character of an imported module path token.
 fn imp_copy_tok_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 3801160) in
   let lim = bslice_get_u64_le(b, 3801168) in
@@ -2659,6 +2817,7 @@ fn imp_copy_tok_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Checks whether the current line starts with an import keyword.
 fn imp_match_kw(b:int, p:int, lim:int) -> int =
   p + 7 > lim ? 0 : (
   gb(b, 2621440 + p) != 105 ? 0 : (
@@ -2670,6 +2829,7 @@ fn imp_match_kw(b:int, p:int, lim:int) -> int =
   (gb(b, 2621440 + p + 6) == 32 || gb(b, 2621440 + p + 6) == 9) ? 1 : 0)))))));
 
 effect(mmap)
+/// Checks whether an import path targets std/slice.gs.
 fn imp_is_std_slice(b:int, plen:int) -> int =
   plen != 12 ? 0 : (
   gb(b, 5632) != 115 ? 0 : (
@@ -2686,11 +2846,13 @@ fn imp_is_std_slice(b:int, plen:int) -> int =
   gb(b, 5643) != 115 ? 0 : 1))))))))))));
 
 effect(mmap)
+/// Scans backward one byte looking for the last '/' in a path.
 fn imp_dir_scan_step(b:int, i:int) -> int =
   let c = gb(b, 5632 + i) in
   c == 47 ? b_wr64(b, 3803504, i + 1) : b;
 
 effect(mmap)
+/// Extracts and saves the directory prefix of the entry source file.
 fn imp_save_entry_dir(b:int) -> int =
   let plen = bslice_cstr_len(b + 5632, 480) in
   let b0 = b_wr64(b, 3803504, 0) in
@@ -2699,12 +2861,14 @@ fn imp_save_entry_dir(b:int) -> int =
   dlen > 0 ? memcpy_buf(b1, 3803512, 5632, dlen) : b1;
 
 effect(mmap)
+/// Builds a sibling module path relative to the entry directory.
 fn imp_build_sib_path(b:int, dlen:int, flen:int) -> int =
   let b1 = memcpy_buf(b, 3804024, 3803512, dlen) in
   let b2 = memcpy_buf(b1, 3804024 + dlen, 5632, flen) in
   sq(b2, sb(b2, 3804024 + dlen + flen, 0));
 
 effect(mmap, openat, read, close)
+/// Appends a newly resolved module entry to the load queue.
 fn imp_append_loaded(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int =
   let end_off = cur + n + 1 in
   sq(b,
@@ -2716,6 +2880,7 @@ fn imp_append_loaded(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> in
     bslice_put_u64_le(b, 720000, n_mods + 1));
 
 effect(mmap, openat, read, close)
+/// Attempts to resolve an import relative to the entry file directory.
 fn auto_imp_try_sib(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int =
   let dlen = bslice_get_u64_le(b, 3803504) in
   (dlen <= 0 || dlen + flen >= 470) ? b : (
@@ -2728,6 +2893,7 @@ fn auto_imp_try_sib(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int)
   );
 
 effect(mmap, openat, read, close)
+/// Attempts to load an auto-discovered module from candidate paths.
 fn auto_imp_try_load(b:int, plen:int) -> int =
   let has_ext = (plen >= 3 && gb(b, 5632 + plen - 3) == 46 && gb(b, 5632 + plen - 2) == 103 && gb(b, 5632 + plen - 1) == 115) ? 1 : 0 in
   let flen = has_ext == 1 ? plen : (plen + 3) in
@@ -2755,6 +2921,7 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
   );
 
 effect(mmap, openat, read, close)
+/// Scans one source line for automatic import directives.
 fn auto_imp_line_step(b:int, i:int) -> int =
   let p0 = bslice_get_u64_le(b, 3801200) in
   let lim = bslice_get_u64_le(b, 56) in
@@ -2778,6 +2945,7 @@ fn auto_imp_line_step(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, read, close)
+/// Recursively resolves automatic module imports for the entry file.
 fn auto_imp_resolve(b:int) -> int =
   let _s = bslice_put_u64_le(b, 3801200, 0) in
   let b1 = iterate(auto_imp_line_step, 64, sq(b, _s)) in
@@ -2787,6 +2955,7 @@ fn auto_imp_resolve(b:int) -> int =
   bslice_get_u64_le(b4, 3801200) >= bslice_get_u64_le(b4, 56) ? b4 : iterate(auto_imp_line_step, 12288, b4);
 
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
+/// Implements the emit subcommand compiling .gs sources into .gso32 slabs.
 fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let t0 = w22_gs_o32_backend_3631be_now_us(b) in
   let b0 = b_wr64(b, 160, t0) in
@@ -2858,6 +3027,7 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   );
 
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
+/// Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
 fn main() -> int =
   let b0 = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
