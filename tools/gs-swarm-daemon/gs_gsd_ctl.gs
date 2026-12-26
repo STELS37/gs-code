@@ -121,6 +121,13 @@ effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
       c6 == 100 ? gc_emit_cmd_word(req, 4) :
       (c6 == 114 && gc_ub(a1, 7) == 111) ? gc_emit_cmd_word(req, 5) :
       (c6 == 114 && gc_ub(a1, 7) == 101) ? gc_emit_cmd_word(req, 6) :
+      (c6 == 113 && ac >= 3) ? (
+        let p = gc_emit_atlas_pfx(req) in
+        let p = gc_em(req, p, 81) in let p = gc_em(req, p, 85) in let p = gc_em(req, p, 69) in
+        let p = gc_em(req, p, 82) in let p = gc_em(req, p, 89) in let p = gc_em(req, p, 32) in
+        let p = gc_copy_cstr(mem, req, p, cli_argv_ptr(2)) in
+        gc_em(req, p, 10)
+      ) :
       (c6 == 102 && ac >= 3) ? (
         let p = gc_emit_atlas_pfx(req) in
         let p = gc_em(req, p, 70) in let p = gc_em(req, p, 73) in let p = gc_em(req, p, 78) in
@@ -161,6 +168,14 @@ effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
     (c0 == 102 && c1 == 108) ? (
       let p = gc_em(req, 0, 70) in let p = gc_em(req, p, 76) in let p = gc_em(req, p, 85) in let p = gc_em(req, p, 83) in
       let p = gc_em(req, p, 72) in gc_em(req, p, 10)
+    ) :
+    // "query" (q, u) + arg2 -> ATLAS_QUERY <sym>\n
+    (c0 == 113 && c1 == 117 && ac >= 3) ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 81) in let p = gc_em(req, p, 85) in let p = gc_em(req, p, 69) in
+      let p = gc_em(req, p, 82) in let p = gc_em(req, p, 89) in let p = gc_em(req, p, 32) in
+      let p = gc_copy_cstr(mem, req, p, cli_argv_ptr(2)) in
+      gc_em(req, p, 10)
     ) :
     // "find" (f, i) + arg2 -> ATLAS_FIND <q>\n
     (c0 == 102 && c1 == 105 && ac >= 3) ? (
