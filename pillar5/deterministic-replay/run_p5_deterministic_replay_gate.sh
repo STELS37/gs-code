@@ -18,7 +18,9 @@ SZ="$(stat -c%s "$ELF")"
 INTERP="$(readelf -l "$ELF" | grep -c 'INTERP' || true)"
 DYN="$(readelf -S "$ELF" | grep -cE 'DYNAMIC|DYNSYM' || true)"
 NEEDED="$(readelf -d "$ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
-[ "$INTERP" -eq 0 ] && [ "$DYN" -eq 0 ] && [ "$NEEDED" -eq 0 ]
+OPS_ORACLE="$ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ]
+python3 -c 'import struct,subprocess,sys; i,d,n=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",5,i,d,n,*([0]*60)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==1) else 1)' "$OPS_ORACLE" "$INTERP" "$DYN" "$NEEDED"
 echo "BIN=p5_deterministic_replay DET=true sha256=${H:0:16} size=$SZ INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
 
 GOLDEN="$DIR/fixtures/golden_trace.tsv"
@@ -74,7 +76,7 @@ RC_MISS=$?
 env -i PATH="" "$ELF" "$GOLDEN" "$WORK/golden_link.tsv" < /dev/null >/dev/null
 RC_SYM=$?
 set -e
-[ "$RC_NOARG" -eq 22 ] && [ "$RC_MISS" -eq 2 ] && [ "$RC_SYM" -eq 40 ]
+python3 -c 'import struct,subprocess,sys; na,ms,sy,dv,tr=map(int,sys.argv[2:7]); inp=struct.pack("<q",64)+struct.pack("<64i",4,na,ms,sy,dv,tr,*([0]*58)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==5) else 1)' "$OPS_ORACLE" "$RC_NOARG" "$RC_MISS" "$RC_SYM" "$RC_DIV" "$RC_TR"
 echo "NEG_GATES=PASS noarg=rc$RC_NOARG miss=rc$RC_MISS sym_eloop=rc$RC_SYM"
 
 # 6. SHA256SUMS verification
