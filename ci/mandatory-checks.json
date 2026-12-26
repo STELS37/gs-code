@@ -1145,6 +1145,60 @@
       "expected_result": "exit 0 and PASS: GS-MULTIARCH-TARGET-EMIT-AND-CAPS-VERIFY det=2/2 emitter_targets=3/3 planned=4/4",
       "real_failure_mode": "non-deterministic multi-arch target emission, invalid ELF64/WASM32 header bytes, or dishonest target status in ci/platform-capabilities.json",
       "mandatory": true
+    },
+    {
+      "id": "verify-ledger-frame-session",
+      "category": "runtime",
+      "source": "scripts/verify-ledger-frame-session.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-ledger-frame-session.py",
+        "examples/zero-copy-frame-abi/ledger_frame_session.gs",
+        "apps/pure-gs/ledger/main.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-ledger-frame-session.py"
+      ],
+      "expected_result": "exit 0 and LEDGER_FRAME_SESSION=PASS parity=120/120 neg=4/4 proto=6/6",
+      "real_failure_mode": "ledger Frame-ABI session worker nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch vs cold fork+exec",
+      "mandatory": true
+    },
+    {
+      "id": "verify-all-prod-frame-sessions",
+      "category": "runtime",
+      "source": "scripts/verify-all-prod-frame-sessions.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-all-prod-frame-sessions.py",
+        "examples/zero-copy-frame-abi/greenchat_frame_session.gs",
+        "examples/zero-copy-frame-abi/slteshka_frame_session.gs",
+        "examples/zero-copy-frame-abi/tender_frame_session.gs",
+        "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
+        "examples/zero-copy-frame-abi/myvpn_frame_session.gs",
+        "examples/zero-copy-frame-abi/myvpn_frame_parity.gs",
+        "apps/pure-gs/greenchat/main.gs",
+        "apps/pure-gs/slteshka/main.gs",
+        "apps/pure-gs/tender/main.gs",
+        "apps/pure-gs/office-managers-os/main.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-all-prod-frame-sessions.py"
+      ],
+      "expected_result": "exit 0 and ALL_PROD_FRAME_SESSIONS=PASS apps=5/5",
+      "real_failure_mode": "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch",
+      "mandatory": true
     }
   ]
 }
