@@ -1936,6 +1936,86 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/wal-quake2-tex-hdr-pure-gs/wal_quak
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wal-quake2-tex-hdr-pure-gs/wal_quake2_tex_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 44 44 0 1 1 1 1463897138" ] && echo "WAL_QUAKE2_TEX_HDR_PURE_GS_GATE=PASS" || { echo "WAL_QUAKE2_TEX_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/amf-asylum-hdr-pure-gs/amf_asylum_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amf-asylum-hdr-pure-gs/amf_asylum_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "a464bdadd0eae4ca105607a0e075902ad4dbdd6355e49ef319da43c972b818df" ] && echo "AMF_ASYLUM_HDR_PURE_GS_GATE=PASS" || { echo "AMF_ASYLUM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/bsp-source-hdr-pure-gs/bsp_source_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/bsp-source-hdr-pure-gs/bsp_source_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "50fdcb47f113e1b0e294ac2fbabb9044c40c548327caf3b36377b335e169d976" ] && echo "BSP_SOURCE_HDR_PURE_GS_GATE=PASS" || { echo "BSP_SOURCE_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cel-autodesk-hdr-pure-gs/cel_autodesk_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cel-autodesk-hdr-pure-gs/cel_autodesk_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1128614961" ] && echo "CEL_AUTODESK_HDR_PURE_GS_GATE=PASS" || { echo "CEL_AUTODESK_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/crt-c64-cart-pure-gs/crt_c64_cart_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/crt-c64-cart-pure-gs/crt_c64_cart_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1129468977" ] && echo "CRT_C64_CART_PURE_GS_GATE=PASS" || { echo "CRT_C64_CART_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/d64-c64-disk-pure-gs/d64_c64_disk_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/d64-c64-disk-pure-gs/d64_c64_disk_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1144403010" ] && echo "D64_C64_DISK_PURE_GS_GATE=PASS" || { echo "D64_C64_DISK_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dms-amiga-disk-pure-gs/dms_amiga_disk_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dms-amiga-disk-pure-gs/dms_amiga_disk_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 16 14 14 1145918257" ] && echo "DMS_AMIGA_DISK_PURE_GS_GATE=PASS" || { echo "DMS_AMIGA_DISK_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dsk-amstrad-hdr-pure-gs/dsk_amstrad_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dsk-amstrad-hdr-pure-gs/dsk_amstrad_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1162105675" ] && echo "DSK_AMSTRAD_HDR_PURE_GS_GATE=PASS" || { echo "DSK_AMSTRAD_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/m3g-j2me-hdr-pure-gs/m3g_j2me_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/m3g-j2me-hdr-pure-gs/m3g_j2me_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 827478858" ] && echo "M3G_J2ME_HDR_PURE_GS_GATE=PASS" || { echo "M3G_J2ME_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/msa-atarist-hdr-pure-gs/msa_atarist_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/msa-atarist-hdr-pure-gs/msa_atarist_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "084909f473dc7243d6765c1040202ee1dad3bf55cac0b6d55c943897f9c4951d" ] && echo "MSA_ATARIST_HDR_PURE_GS_GATE=PASS" || { echo "MSA_ATARIST_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/pic-drhalo-hdr-pure-gs/pic_drhalo_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pic-drhalo-hdr-pure-gs/pic_drhalo_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "bb03ae24a2264f0c8a817a1978ed16e2318c04f5dc723c0ed93ba10f1faeac2f" ] && echo "PIC_DRHALO_HDR_PURE_GS_GATE=PASS" || { echo "PIC_DRHALO_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/prg-c64-hdr-pure-gs/prg_c64_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/prg-c64-hdr-pure-gs/prg_c64_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "45e22313909d5a81f93abd218e69e937d1130b4ee1c3f0987216c163f8e61f8a" ] && echo "PRG_C64_HDR_PURE_GS_GATE=PASS" || { echo "PRG_C64_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rpa-renpy-hdr-pure-gs/rpa_renpy_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rpa-renpy-hdr-pure-gs/rpa_renpy_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1380991283" ] && echo "RPA_RENPY_HDR_PURE_GS_GATE=PASS" || { echo "RPA_RENPY_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sap-atari8-hdr-pure-gs/sap_atari8_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sap-atari8-hdr-pure-gs/sap_atari8_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "6523dcd0dd1e04e6e89d447baddf4a70f9548f8b7f3f60250660b3e965ac466d" ] && echo "SAP_ATARI8_HDR_PURE_GS_GATE=PASS" || { echo "SAP_ATARI8_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/scl-zxspectrum-disk-pure-gs/scl_zxspectrum_disk_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/scl-zxspectrum-disk-pure-gs/scl_zxspectrum_disk_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "475257897121aa89c8db13f6990a973dec3589f1a6ff69cf1312f442162da25b" ] && echo "SCL_ZXSPECTRUM_DISK_PURE_GS_GATE=PASS" || { echo "SCL_ZXSPECTRUM_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sndh-atarist-hdr-pure-gs/sndh_atarist_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sndh-atarist-hdr-pure-gs/sndh_atarist_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "44aef547b59cc7ec91e56a2e606eaa61dc6e8152aee0a020ca7e396e411354c8" ] && echo "SNDH_ATARIST_HDR_PURE_GS_GATE=PASS" || { echo "SNDH_ATARIST_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/spx-speex-hdr-pure-gs/spx_speex_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/spx-speex-hdr-pure-gs/spx_speex_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 16 14 14 1397774385" ] && echo "SPX_SPEEX_HDR_PURE_GS_GATE=PASS" || { echo "SPX_SPEEX_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/tap-c64-hdr-pure-gs/tap_c64_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tap-c64-hdr-pure-gs/tap_c64_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1413566513" ] && echo "TAP_C64_HDR_PURE_GS_GATE=PASS" || { echo "TAP_C64_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/vab-psx-soundbank-pure-gs/vab_psx_soundbank_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/vab-psx-soundbank-pure-gs/vab_psx_soundbank_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "c3d54b536d5529c8bb6cf99c61f7c033f92e6cc24b98a0b2de097269f8c13edc" ] && echo "VAB_PSX_SOUNDBANK_PURE_GS_GATE=PASS" || { echo "VAB_PSX_SOUNDBANK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/xex-atari8-hdr-pure-gs/xex_atari8_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/xex-atari8-hdr-pure-gs/xex_atari8_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "c5951c0f602a6bb0b659b8bdc8f03bb68bb5d9b1f4d5f3dd2d77f87d1a8af016" ] && echo "XEX_ATARI8_HDR_PURE_GS_GATE=PASS" || { echo "XEX_ATARI8_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ym-atarist-hdr-pure-gs/ym_atarist_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ym-atarist-hdr-pure-gs/ym_atarist_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 48 48 0 47 1 1498232353 1" ] && echo "YM_ATARIST_HDR_PURE_GS_GATE=PASS" || { echo "YM_ATARIST_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
