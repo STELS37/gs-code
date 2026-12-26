@@ -2329,9 +2329,9 @@
       "tool": "sh",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
         "ci/platform-capabilities.json",
-        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
-        "bootstrap/gs-seed.x86_64.elf"
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -2353,7 +2353,15 @@
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/mti_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ]
     },
     {
       "id": "test-gs-control-plane-impact",
@@ -2390,14 +2398,13 @@
     {
       "id": "verify-multi-target-linear-mem-io-exam",
       "category": "cross-platform",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
       "tool": "sh",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
         "ci/platform-capabilities.json",
-        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
-        "scripts/gs-multi-target-router.py",
-        "bootstrap/gs-seed.x86_64.elf"
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -2418,7 +2425,15 @@
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/mti_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ]
     },
     {
       "id": "test-gs-evolve-e2e",
@@ -2459,12 +2474,11 @@
     {
       "id": "verify-multi-target-game-1200-exam",
       "category": "cross-platform",
-      "source": "scripts/gs-multi-target-router.py",
-      "tool": "python3",
+      "source": "integration/multi-target-game-gate/multi_target_game_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-multi-target-router.py",
-        "scripts/gs-target-emit.py",
-        "scripts/gs_mini_lower.py",
+        "integration/multi-target-game-gate/multi_target_game_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
         "examples/cross-platform-exam/game_tick_crc_core.gs",
         "ci/platform-capabilities.json"
       ],
@@ -2486,7 +2500,17 @@
         "python3",
         "scripts/verify-multi-target-game-1200-exam.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/mtgg_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-game-gate/multi_target_game_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
+      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
     },
     {
       "id": "test-symstore-repo-health",
@@ -2590,12 +2614,11 @@
     {
       "id": "verify-multi-target-game-replay-bench",
       "category": "cross-platform",
-      "source": "scripts/gs-multi-target-router.py",
-      "tool": "python3",
+      "source": "integration/multi-target-game-gate/multi_target_game_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-multi-target-router.py",
-        "scripts/gs-target-emit.py",
-        "scripts/gs_mini_lower.py",
+        "integration/multi-target-game-gate/multi_target_game_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
         "examples/cross-platform-exam/game_tick_crc_core.gs",
         "ci/platform-capabilities.json"
       ],
@@ -2617,7 +2640,17 @@
         "python3",
         "scripts/verify-multi-target-game-replay-bench.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/mtgg_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-game-gate/multi_target_game_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
+      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
     },
     {
       "id": "test-pkg-cli-work-integration",
@@ -2657,9 +2690,9 @@
       "tool": "sh",
       "inputs": [
         "integration/cross-platform-suite/cross_platform_suite_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
         "docs/GS_MULTI_TARGET_ARCHITECTURE.md",
-        "ci/platform-capabilities.json",
-        "bootstrap/gs-seed.x86_64.elf"
+        "ci/platform-capabilities.json"
       ],
       "depends_on": [],
       "expected": {
@@ -2680,7 +2713,15 @@
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/cpsg_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/cross-platform-suite/cross_platform_suite_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ]
     },
     {
       "id": "verify-typed-ir-x86-64-parity",
