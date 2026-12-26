@@ -76,7 +76,7 @@ run_self_test() {
   expect_block "docs/SCORECARD_W999.md"
   expect_block "selfhost-pure-gs/bin/derived_tool.elf"
   expect_allow "bootstrap/gs-seed.x86_64.elf"
-  expect_allow "bootstrap/gs-seed.sha256"
+  expect_allow "bootstrap/gs-seed.x86_64.elf.sha256"
   expect_allow ".gitignore"
   expect_allow "scripts/check-phase0-moratorium.sh"
   expect_allow "std/io.gs"
