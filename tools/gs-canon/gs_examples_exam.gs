@@ -12,44 +12,35 @@
 //
 // Compile: sh scripts/gs-selfhost-compile.sh tools/gs-canon/gs_examples_exam.gs <out.elf> --regions 0 --scalars 1
 
-effect(mmap)
-fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+effect(mmap) fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
-effect(mmap)
-fn put_c(p:int, i:int, b:int) -> int =
+effect(mmap) fn put_c(p:int, i:int, b:int) -> int =
   let _ = buf_set_byte(p, i, b & 255) in i + 1;
 
-effect(mmap)
-fn wr_u32_le(p:int, off:int, v:int) -> int =
+effect(mmap) fn wr_u32_le(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
   let _2 = buf_set_byte(p, off + 2, (v >> 16) & 255) in
   let _3 = buf_set_byte(p, off + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn wr_u64_le(p:int, off:int, v:int) -> int =
+effect(mmap) fn wr_u64_le(p:int, off:int, v:int) -> int =
   let lo = wr_u32_le(p, off, v & 4294967295) in
   let hi = wr_u32_le(p, off + 4, (v >> 32) & 4294967295) in
   (lo + hi) & 0;
 
-effect(mmap)
-fn rd_u16_le(p:int, off:int) -> int =
+effect(mmap) fn rd_u16_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8);
 
-effect(mmap)
-fn rd_u32_le(p:int, off:int) -> int =
+effect(mmap) fn rd_u32_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 
-effect(mmap)
-fn rd_u64_le(p:int, off:int) -> int =
+effect(mmap) fn rd_u64_le(p:int, off:int) -> int =
   rd_u32_le(p, off) | (rd_u32_le(p, off + 4) << 32);
 
-effect(mmap)
-fn hex_d(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
+effect(mmap) fn hex_d(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
-effect(mmap)
-fn wr_pid_hex8(p:int, pos:int, pid:int) -> int =
+effect(mmap) fn wr_pid_hex8(p:int, pos:int, pid:int) -> int =
   let s = put_c(p, pos, hex_d((pid >> 28) & 15)) in
   let s = put_c(p, s, hex_d((pid >> 24) & 15)) in
   let s = put_c(p, s, hex_d((pid >> 20) & 15)) in
@@ -59,8 +50,7 @@ fn wr_pid_hex8(p:int, pos:int, pid:int) -> int =
   let s = put_c(p, s, hex_d((pid >> 4) & 15)) in
   put_c(p, s, hex_d(pid & 15));
 
-effect(mmap)
-fn mk_seed(p:int) -> int =
+effect(mmap) fn mk_seed(p:int) -> int =
   let s = put_c(p, 0, 98) in let s = put_c(p, s, 111) in let s = put_c(p, s, 111) in let s = put_c(p, s, 116) in
   let s = put_c(p, s, 115) in let s = put_c(p, s, 116) in let s = put_c(p, s, 114) in let s = put_c(p, s, 97) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 47) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
@@ -70,8 +60,7 @@ fn mk_seed(p:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 101) in let s = put_c(p, s, 108) in let s = put_c(p, s, 102) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_hello(p:int) -> int =
+effect(mmap) fn mk_hello(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 117) in let s = put_c(p, s, 110) in let s = put_c(p, s, 105) in
@@ -83,8 +72,7 @@ fn mk_hello(p:int) -> int =
   let s = put_c(p, s, 110) in let s = put_c(p, s, 46) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_pilot(p:int) -> int =
+effect(mmap) fn mk_pilot(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 115) in let s = put_c(p, s, 116) in let s = put_c(p, s, 100) in
@@ -96,8 +84,7 @@ fn mk_pilot(p:int) -> int =
   let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_fabi(p:int) -> int =
+effect(mmap) fn mk_fabi(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 122) in let s = put_c(p, s, 101) in let s = put_c(p, s, 114) in
@@ -113,8 +100,7 @@ fn mk_fabi(p:int) -> int =
   let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_gc_m(p:int) -> int =
+effect(mmap) fn mk_gc_m(p:int) -> int =
   let s = put_c(p, 0, 97) in let s = put_c(p, s, 112) in let s = put_c(p, s, 112) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 112) in let s = put_c(p, s, 117) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 101) in let s = put_c(p, s, 45) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
@@ -125,8 +111,7 @@ fn mk_gc_m(p:int) -> int =
   let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_gc_w(p:int) -> int =
+effect(mmap) fn mk_gc_w(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 122) in let s = put_c(p, s, 101) in let s = put_c(p, s, 114) in
@@ -143,8 +128,7 @@ fn mk_gc_w(p:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_om_m(p:int) -> int =
+effect(mmap) fn mk_om_m(p:int) -> int =
   let s = put_c(p, 0, 97) in let s = put_c(p, s, 112) in let s = put_c(p, s, 112) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 112) in let s = put_c(p, s, 117) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 101) in let s = put_c(p, s, 45) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
@@ -157,8 +141,7 @@ fn mk_om_m(p:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_om_w(p:int) -> int =
+effect(mmap) fn mk_om_w(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 122) in let s = put_c(p, s, 101) in let s = put_c(p, s, 114) in
@@ -177,8 +160,7 @@ fn mk_om_w(p:int) -> int =
   let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_sl_m(p:int) -> int =
+effect(mmap) fn mk_sl_m(p:int) -> int =
   let s = put_c(p, 0, 97) in let s = put_c(p, s, 112) in let s = put_c(p, s, 112) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 112) in let s = put_c(p, s, 117) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 101) in let s = put_c(p, s, 45) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
@@ -189,8 +171,7 @@ fn mk_sl_m(p:int) -> int =
   let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_sl_w(p:int) -> int =
+effect(mmap) fn mk_sl_w(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 122) in let s = put_c(p, s, 101) in let s = put_c(p, s, 114) in
@@ -207,8 +188,7 @@ fn mk_sl_w(p:int) -> int =
   let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_td_m(p:int) -> int =
+effect(mmap) fn mk_td_m(p:int) -> int =
   let s = put_c(p, 0, 97) in let s = put_c(p, s, 112) in let s = put_c(p, s, 112) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 112) in let s = put_c(p, s, 117) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 101) in let s = put_c(p, s, 45) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
@@ -218,8 +198,7 @@ fn mk_td_m(p:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_td_w(p:int) -> int =
+effect(mmap) fn mk_td_w(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 122) in let s = put_c(p, s, 101) in let s = put_c(p, s, 114) in
@@ -235,8 +214,7 @@ fn mk_td_w(p:int) -> int =
   let s = put_c(p, s, 114) in let s = put_c(p, s, 46) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_mv_f(p:int) -> int =
+effect(mmap) fn mk_mv_f(p:int) -> int =
   let s = put_c(p, 0, 101) in let s = put_c(p, s, 120) in let s = put_c(p, s, 97) in let s = put_c(p, s, 109) in
   let s = put_c(p, s, 112) in let s = put_c(p, s, 108) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 122) in let s = put_c(p, s, 101) in let s = put_c(p, s, 114) in
@@ -252,115 +230,96 @@ fn mk_mv_f(p:int) -> int =
   let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_det(p:int) -> int =
+effect(mmap) fn mk_f_det(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 100) in let s = put_c(p, s, 101) in
   let s = put_c(p, s, 116) in let s = put_c(p, s, 45) in let s = put_c(p, s, 99) in let s = put_c(p, s, 111) in
   let s = put_c(p, s, 109) in let s = put_c(p, s, 112) in let s = put_c(p, s, 105) in let s = put_c(p, s, 108) in
   let s = put_c(p, s, 101) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_reg(p:int) -> int =
+effect(mmap) fn mk_f_reg(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 114) in let s = put_c(p, s, 101) in
   let s = put_c(p, s, 103) in let s = put_c(p, s, 105) in let s = put_c(p, s, 111) in let s = put_c(p, s, 110) in
   let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_sca(p:int) -> int =
+effect(mmap) fn mk_f_sca(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 115) in let s = put_c(p, s, 99) in
   let s = put_c(p, s, 97) in let s = put_c(p, s, 108) in let s = put_c(p, s, 97) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_sres(p:int) -> int =
+effect(mmap) fn mk_f_sres(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 115) in let s = put_c(p, s, 99) in
   let s = put_c(p, s, 97) in let s = put_c(p, s, 108) in let s = put_c(p, s, 97) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 45) in let s = put_c(p, s, 114) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 117) in let s = put_c(p, s, 108) in let s = put_c(p, s, 116) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_rres(p:int) -> int =
+effect(mmap) fn mk_f_rres(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 114) in let s = put_c(p, s, 101) in
   let s = put_c(p, s, 103) in let s = put_c(p, s, 105) in let s = put_c(p, s, 111) in let s = put_c(p, s, 110) in
   let s = put_c(p, s, 45) in let s = put_c(p, s, 114) in let s = put_c(p, s, 101) in let s = put_c(p, s, 115) in
   let s = put_c(p, s, 117) in let s = put_c(p, s, 108) in let s = put_c(p, s, 116) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_ord(p:int) -> int =
+effect(mmap) fn mk_f_ord(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 111) in let s = put_c(p, s, 114) in
   let s = put_c(p, s, 100) in let s = put_c(p, s, 105) in let s = put_c(p, s, 110) in let s = put_c(p, s, 97) in
   let s = put_c(p, s, 108) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_f_geo(p:int) -> int =
+effect(mmap) fn mk_f_geo(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 45) in let s = put_c(p, s, 103) in let s = put_c(p, s, 101) in
   let s = put_c(p, s, 111) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_geo64(p:int) -> int =
+effect(mmap) fn mk_geo64(p:int) -> int =
   let s = put_c(p, 0, 54) in let s = put_c(p, s, 52) in let s = put_c(p, s, 44) in let s = put_c(p, s, 48) in
   let s = put_c(p, s, 44) in let s = put_c(p, s, 48) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_0(p:int) -> int =
+effect(mmap) fn mk_lit1_0(p:int) -> int =
   let s = put_c(p, 0, 48) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_1(p:int) -> int =
+effect(mmap) fn mk_lit1_1(p:int) -> int =
   let s = put_c(p, 0, 49) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_2(p:int) -> int =
+effect(mmap) fn mk_lit1_2(p:int) -> int =
   let s = put_c(p, 0, 50) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_3(p:int) -> int =
+effect(mmap) fn mk_lit1_3(p:int) -> int =
   let s = put_c(p, 0, 51) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_4(p:int) -> int =
+effect(mmap) fn mk_lit1_4(p:int) -> int =
   let s = put_c(p, 0, 52) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_6(p:int) -> int =
+effect(mmap) fn mk_lit1_6(p:int) -> int =
   let s = put_c(p, 0, 54) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit1_8(p:int) -> int =
+effect(mmap) fn mk_lit1_8(p:int) -> int =
   let s = put_c(p, 0, 56) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit2_m1(p:int) -> int =
+effect(mmap) fn mk_lit2_m1(p:int) -> int =
   let s = put_c(p, 0, 45) in let s = put_c(p, s, 49) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit2_15(p:int) -> int =
+effect(mmap) fn mk_lit2_15(p:int) -> int =
   let s = put_c(p, 0, 49) in let s = put_c(p, s, 53) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_lit2_16(p:int) -> int =
+effect(mmap) fn mk_lit2_16(p:int) -> int =
   let s = put_c(p, 0, 49) in let s = put_c(p, s, 54) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_tmp(p:int, pid:int, tag:int) -> int =
+effect(mmap) fn mk_tmp(p:int, pid:int, tag:int) -> int =
   let s = put_c(p, 0, 47) in let s = put_c(p, s, 116) in let s = put_c(p, s, 109) in let s = put_c(p, s, 112) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in let s = put_c(p, s, 101) in
   let s = put_c(p, s, 95) in let s = wr_pid_hex8(p, s, pid) in
@@ -368,8 +327,7 @@ fn mk_tmp(p:int, pid:int, tag:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 98) in let s = put_c(p, s, 105) in let s = put_c(p, s, 110) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(mmap)
-fn mk_tmp_gs(p:int, pid:int, tag:int) -> int =
+effect(mmap) fn mk_tmp_gs(p:int, pid:int, tag:int) -> int =
   let s = put_c(p, 0, 47) in let s = put_c(p, s, 116) in let s = put_c(p, s, 109) in let s = put_c(p, s, 112) in
   let s = put_c(p, s, 47) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in let s = put_c(p, s, 101) in
   let s = put_c(p, s, 95) in let s = wr_pid_hex8(p, s, pid) in
@@ -377,8 +335,7 @@ fn mk_tmp_gs(p:int, pid:int, tag:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 103) in let s = put_c(p, s, 115) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(read, mmap)
-fn rd_step(cur:int, i:int, ctx:int) -> int =
+effect(read, mmap) fn rd_step(cur:int, i:int, ctx:int) -> int =
   let fd = rd_u64_le(ctx, 0) in
   let dst = rd_u64_le(ctx, 8) in
   let max_n = rd_u64_le(ctx, 16) in
@@ -386,8 +343,7 @@ fn rd_step(cur:int, i:int, ctx:int) -> int =
   let got = sys_read(fd, dst + cur, max_n - cur) in
   got <= 0 ? cur : (cur + got);
 
-effect(openat, read, close, mmap)
-fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =
+effect(openat, read, close, mmap) fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let a = wr_u64_le(ctx, 0, fd) in
@@ -397,16 +353,14 @@ fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =
   let cl = sys_close(fd + (total & 0)) in
   total + (cl & 0);
 
-effect(openat, write, close, mmap)
-fn write_file(path:int, src:int, n:int) -> int =
+effect(openat, write, close, mmap) fn write_file(path:int, src:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 384) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, src, n) in
   let cl = sys_close(fd + (wr & 0)) in
   wr + (cl & 0);
 
-effect(openat, read, write, close, mmap)
-fn concat_gs(st:int, p_main:int, p_wrap:int, p_out:int) -> int =
+effect(openat, read, write, close, mmap) fn concat_gs(st:int, p_main:int, p_wrap:int, p_out:int) -> int =
   let buf = st + 1048576 in
   let n1 = read_file(p_main, buf, 524288, st + 4096) in
   n1 <= 0 ? (0 - 1) :
@@ -416,8 +370,7 @@ fn concat_gs(st:int, p_main:int, p_wrap:int, p_out:int) -> int =
   let total = n1 + 1 + n2 + (_nl & 0) in
   write_file(p_out, buf, total);
 
-effect(mmap)
-fn phdr_bad_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn phdr_bad_step(acc:int, i:int, ctx:int) -> int =
   let buf = rd_u64_le(ctx, 0) in
   let n = rd_u64_le(ctx, 8) in
   let e_phoff = rd_u64_le(ctx, 16) in
@@ -427,8 +380,7 @@ fn phdr_bad_step(acc:int, i:int, ctx:int) -> int =
   let ptype = rd_u32_le(buf, off) in
   (ptype == 3 || ptype == 2) ? (acc + 1) : acc;
 
-effect(mmap)
-fn check_zero_libc_elf(buf:int, n:int, ctx:int) -> int =
+effect(mmap) fn check_zero_libc_elf(buf:int, n:int, ctx:int) -> int =
   n < 64 ? 0 :
   let m0 = ub(buf, 0) in let m1 = ub(buf, 1) in let m2 = ub(buf, 2) in let m3 = ub(buf, 3) in
   let cls = ub(buf, 4) in
@@ -444,22 +396,19 @@ fn check_zero_libc_elf(buf:int, n:int, ctx:int) -> int =
   let bad = iterate(phdr_bad_step, e_phnum, 0, ctx + ((w0 + w1 + w2 + w3) & 0)) in
   bad == 0 ? 1 : 0;
 
-effect(mmap)
-fn eq_step(diff:int, i:int, ctx:int) -> int =
+effect(mmap) fn eq_step(diff:int, i:int, ctx:int) -> int =
   diff != 0 ? diff :
   let a = rd_u64_le(ctx, 0) in
   let b = rd_u64_le(ctx, 8) in
   ub(a, i) != ub(b, i) ? 1 : 0;
 
-effect(mmap)
-fn bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
+effect(mmap) fn bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
   let w0 = wr_u64_le(ctx, 0, a) in
   let w1 = wr_u64_le(ctx, 8, b) in
   let diff = iterate(eq_step, n, 0, ctx + ((w0 + w1) & 0)) in
   diff == 0 ? 1 : 0;
 
-effect(openat, read, close, mmap)
-fn verify_det_pair(st:int, out1:int, out2:int) -> int =
+effect(openat, read, close, mmap) fn verify_det_pair(st:int, out1:int, out2:int) -> int =
   let buf1 = st + 120000 in
   let buf2 = st + 520000 in
   let n1 = read_file(out1, buf1, 393216, st + 4096) in
@@ -469,14 +418,12 @@ fn verify_det_pair(st:int, out1:int, out2:int) -> int =
   let zl = check_zero_libc_elf(buf1, n1, st + 4096) in
   (eq == 1 && zl == 1) ? n1 : 0;
 
-effect(openat, read, close, mmap)
-fn verify_single_zl(st:int, elf_p:int) -> int =
+effect(openat, read, close, mmap) fn verify_single_zl(st:int, elf_p:int) -> int =
   let buf1 = st + 120000 in
   let n1 = read_file(elf_p, buf1, 393216, st + 4096) in
   n1 <= 64 ? 0 : check_zero_libc_elf(buf1, n1, st + 4096);
 
-effect(fork, execve, wait4, exit_group, mmap)
-fn spawn_argv(st:int, exe_p:int) -> int =
+effect(fork, execve, wait4, exit_group, mmap) fn spawn_argv(st:int, exe_p:int) -> int =
   let e0 = wr_u64_le(st, 66560, 0) in
   let pid = sys_fork() in
   pid < 0 ? (0 - 1) :
@@ -489,8 +436,7 @@ fn spawn_argv(st:int, exe_p:int) -> int =
     w < 0 ? (0 - 1) : ((status & 127) != 0 ? (0 - 2) : ((status >> 8) & 255))
   );
 
-effect(fork, execve, wait4, exit_group, mmap)
-fn run_det_scalar(st:int, seed:int, src:int, out_p:int, sc_s:int) -> int =
+effect(fork, execve, wait4, exit_group, mmap) fn run_det_scalar(st:int, seed:int, src:int, out_p:int, sc_s:int) -> int =
   let _ = wr_u64_le(st, 65536, seed) in
   let _ = wr_u64_le(st, 65544, st + 1664) in
   let _ = wr_u64_le(st, 65552, src) in
@@ -503,8 +449,7 @@ fn run_det_scalar(st:int, seed:int, src:int, out_p:int, sc_s:int) -> int =
   let _ = wr_u64_le(st, 65608, 0) in
   spawn_argv(st, seed);
 
-effect(fork, execve, wait4, exit_group, mmap)
-fn run_det_fabi(st:int, seed:int, src:int, out_p:int, ord_s:int, res_flag:int) -> int =
+effect(fork, execve, wait4, exit_group, mmap) fn run_det_fabi(st:int, seed:int, src:int, out_p:int, ord_s:int, res_flag:int) -> int =
   let _ = wr_u64_le(st, 65536, seed) in
   let _ = wr_u64_le(st, 65544, st + 1664) in
   let _ = wr_u64_le(st, 65552, src) in
@@ -521,8 +466,7 @@ fn run_det_fabi(st:int, seed:int, src:int, out_p:int, ord_s:int, res_flag:int) -
   let _ = wr_u64_le(st, 65640, 0) in
   spawn_argv(st, seed);
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn run_buf_i64(st:int, elf_p:int, fin_p:int, fout_p:int, in_buf:int, in_len:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn run_buf_i64(st:int, elf_p:int, fin_p:int, fout_p:int, in_buf:int, in_len:int) -> int =
   let wfd = sys_openat(0 - 100, fin_p, 577, 384) in
   wfd < 0 ? (0 - 999999999) :
   let wr = sys_write(wfd, in_buf, in_len) in
@@ -550,14 +494,12 @@ fn run_buf_i64(st:int, elf_p:int, fin_p:int, fout_p:int, in_buf:int, in_len:int)
     n < 8 ? (0 - 999999999) : rd_u64_le(st, 112000)
   );
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn run_bin_2u64(st:int, elf_p:int, fin_p:int, fout_p:int, v0:int, v1:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn run_bin_2u64(st:int, elf_p:int, fin_p:int, fout_p:int, v0:int, v1:int) -> int =
   let p0 = wr_u64_le(st, 70000, v0) in
   let p1 = wr_u64_le(st, 70008, v1) in
   run_buf_i64(st + ((p0 + p1) & 0), elf_p, fin_p, fout_p, st + 70000, 16);
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn check_neg_hdr(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int, m:int, ver:int, op:int, plen:int, exp:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_neg_hdr(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int, m:int, ver:int, op:int, plen:int, exp:int) -> int =
   let b = st + 70000 in
   let total_words = slots + 4 in
   let _ = wr_u64_le(b, 0, total_words) in
@@ -584,16 +526,14 @@ fn check_neg_hdr(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int, m:int, ver
   let got = run_buf_i64(st, elf_p, fin_p, fout_p, b, 8 + total_words * 4) in
   got == exp ? 1 : 0;
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn check_4_neg(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_4_neg(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int) -> int =
   let n1 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 0, 1, 1, slots, 0 - 1) in
   let n2 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 1196639793, 2, 1, slots, 0 - 2) in
   let n3 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 1196639793, 1, 1, 5, 0 - 3) in
   let n4 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 1196639793, 1, 9, slots, 0 - 4) in
   (n1 + n2 + n3 + n4) == 4 ? 1 : 0;
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn check_pair_parity(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_pair_parity(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int) -> int =
   let rb = st + 70512 in
   let fb = st + 70000 in
   let _ = wr_u64_le(fb, 0, slots + 4) in
@@ -605,16 +545,13 @@ fn check_pair_parity(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, 
   let f_out = run_buf_i64(st, frame_elf, fin_p, fout_p, fb, 24 + n_u64 * 8) in
   (r_out != (0 - 999999999) && r_out == f_out) ? 1 : 0;
 
-effect(mmap)
-fn zero_buf_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn zero_buf_step(acc:int, i:int, ctx:int) -> int =
   let _ = buf_set_byte(ctx, i, 0) in acc;
 
-effect(mmap)
-fn fill_zero(dst:int, n:int) -> int =
+effect(mmap) fn fill_zero(dst:int, n:int) -> int =
   iterate(zero_buf_step, n, 0, dst);
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn check_parity_vec(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int,
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_parity_vec(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int,
                     v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int =
   let rb = st + 70512 in
   let fb = st + 70000 in
@@ -628,16 +565,14 @@ fn check_parity_vec(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n
   let _ = wr_u64_le(rb, 40, v5) in let _ = wr_u64_le(fb, 64, v5) in
   check_pair_parity(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots);
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn check_4_vecs(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_4_vecs(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int) -> int =
   let p1 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 0, 0, 0, 0, 0, 0) in
   let p2 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 1, 1, 2, 3, 1, 0) in
   let p3 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 10, 10, 20, 100, 500, 1) in
   let p4 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 307, 1, 2, 3, 65, 512) in
   (p1 + p2 + p3 + p4) == 4 ? 1 : 0;
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn check_myvpn_pos(st:int, elf_p:int, fin_p:int, fout_p:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_myvpn_pos(st:int, elf_p:int, fin_p:int, fout_p:int) -> int =
   let fb = st + 70000 in
   let _ = wr_u64_le(fb, 0, 20) in
   let _ = wr_u32_le(fb, 8, 1196639793) in
@@ -663,8 +598,7 @@ fn check_myvpn_pos(st:int, elf_p:int, fin_p:int, fout_p:int) -> int =
   let got = run_buf_i64(st, elf_p, fin_p, fout_p, fb, 88) in
   got >= 0 ? 1 : 0;
 
-effect(write, mmap)
-fn print_pass(p:int, passed:int) -> int =
+effect(write, mmap) fn print_pass(p:int, passed:int) -> int =
   let s = put_c(p, 0, 71) in let s = put_c(p, s, 83) in let s = put_c(p, s, 95) in
   let s = put_c(p, s, 69) in let s = put_c(p, s, 88) in let s = put_c(p, s, 65) in
   let s = put_c(p, s, 77) in let s = put_c(p, s, 80) in let s = put_c(p, s, 76) in
@@ -676,8 +610,7 @@ fn print_pass(p:int, passed:int) -> int =
   let s = put_c(p, s, 47) in let s = put_c(p, s, 56) in let s = put_c(p, s, 10) in
   sys_write(1, p, s);
 
-effect(write, mmap)
-fn print_fail(p:int, mask:int) -> int =
+effect(write, mmap) fn print_fail(p:int, mask:int) -> int =
   let s = put_c(p, 0, 71) in let s = put_c(p, s, 83) in let s = put_c(p, s, 95) in
   let s = put_c(p, s, 69) in let s = put_c(p, s, 88) in let s = put_c(p, s, 65) in
   let s = put_c(p, s, 77) in let s = put_c(p, s, 80) in let s = put_c(p, s, 76) in
@@ -689,8 +622,7 @@ fn print_fail(p:int, mask:int) -> int =
   let s = put_c(p, s, hex_d(mask & 15)) in let s = put_c(p, s, 10) in
   sys_write(1, p, s);
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
-fn run_parity_exam(st:int, p_main:int, p_wrap:int, sc_s:int, n_u64:int, slots:int, pid:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn run_parity_exam(st:int, p_main:int, p_wrap:int, sc_s:int, n_u64:int, slots:int, pid:int) -> int =
   let seed    = st + 0 in
   let out1    = st + 2304 in
   let out2    = st + 2432 in
@@ -708,8 +640,7 @@ fn run_parity_exam(st:int, p_main:int, p_wrap:int, sc_s:int, n_u64:int, slots:in
   let vec = neg == 1 ? check_4_vecs(st, ref_elf, out1, fin, fout, n_u64, slots) : 0 in
   vec == 1 ? 1 : 0;
 
-effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)
-fn main_after_mmap(st:int, pid:int) -> int =
+effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group) fn main_after_mmap(st:int, pid:int) -> int =
   let seed   = mk_seed(st + 0) in
   let p_hello = mk_hello(st + 128) in
   let p_pilot = mk_pilot(st + 256) in
@@ -793,8 +724,7 @@ fn main_after_mmap(st:int, pid:int) -> int =
   let mask = ok1 | (ok2 << 1) | (ok3 << 2) | (ok4 << 3) | (ok5 << 4) | (ok6 << 5) | (ok7 << 6) | (ok8 << 7) in
   passed == 8 ? (let _ = print_pass(st + 3072, passed) in 0) : (let _ = print_fail(st + 3072, mask) in 1);
 
-effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)
-fn main(_unused:int) -> int =
+effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group) fn main(_unused:int) -> int =
   let st = sys_mmap_rw(2097152) in
   st <= 0 ? 1 :
   main_after_mmap(st, sys_getpid());

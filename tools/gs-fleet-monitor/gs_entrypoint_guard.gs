@@ -13,42 +13,35 @@ effect(mmap) fn eg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn eg_rd64(b:int, o:int) -> int = buf_u64(b, o);
 effect(mmap) fn eg_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
-effect(mmap)
-fn eg_cstr_step(acc:int, i:int, p:int) -> int =
+effect(mmap) fn eg_cstr_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (eg_ub(p, i) == 0 ? i : (0 - 1));
 
-effect(mmap)
-fn eg_cstr_len(p:int, cap:int) -> int =
+effect(mmap) fn eg_cstr_len(p:int, cap:int) -> int =
   let r = iterate(eg_cstr_step, cap, 0 - 1, p) in
   r < 0 ? cap : r;
 
-effect(mmap)
-fn eg_streq_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_streq_step(acc:int, i:int, cfg:int) -> int =
   acc == 0 ? 0 : (
     let a = eg_rd64(cfg, 0) in
     let b = eg_rd64(cfg, 8) in
     eg_ub(a, i) == eg_ub(b, i) ? 1 : 0);
 
-effect(mmap)
-fn eg_streq_n(a:int, b:int, n:int, sc:int) -> int =
+effect(mmap) fn eg_streq_n(a:int, b:int, n:int, sc:int) -> int =
   let z = eg_wr64(sc, 0, a) + eg_wr64(sc, 8, b) in
   iterate(eg_streq_step, n, 1, sc) + (z & 0);
 
-effect(mmap)
-fn eg_match_at_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_match_at_step(acc:int, i:int, cfg:int) -> int =
   acc == 0 ? 0 : (
     let hay = eg_rd64(cfg, 0) in
     let pos = eg_rd64(cfg, 8) in
     let ndl = eg_rd64(cfg, 16) in
     eg_ub(hay, pos + i) == eg_ub(ndl, i) ? 1 : 0);
 
-effect(mmap)
-fn eg_match_at(hay:int, pos:int, ndl:int, nlen:int, sc:int) -> int =
+effect(mmap) fn eg_match_at(hay:int, pos:int, ndl:int, nlen:int, sc:int) -> int =
   let z = eg_wr64(sc, 0, hay) + eg_wr64(sc, 8, pos) + eg_wr64(sc, 16, ndl) in
   iterate(eg_match_at_step, nlen, 1, sc) + (z & 0);
 
-effect(mmap)
-fn eg_find_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_find_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let hay = eg_rd64(cfg, 0) in
     let ndl = eg_rd64(cfg, 8) in
@@ -56,15 +49,13 @@ fn eg_find_step(acc:int, i:int, cfg:int) -> int =
     let sc = eg_rd64(cfg, 24) in
     eg_match_at(hay, i, ndl, nlen, sc) == 1 ? i : (0 - 1));
 
-effect(mmap)
-fn eg_find(hay:int, hlen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
+effect(mmap) fn eg_find(hay:int, hlen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   (nlen <= 0 || hlen < nlen) ? (0 - 1) : (
     let z = eg_wr64(cfg, 0, hay) + eg_wr64(cfg, 8, ndl) + eg_wr64(cfg, 16, nlen) + eg_wr64(cfg, 24, sc) in
     iterate(eg_find_step, hlen - nlen + 1, 0 - 1, cfg) + (z & 0));
 
 // Returns 1 if active (non-commented) line contains `command="` followed by needle
-effect(mmap)
-fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int) -> int =
+effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int) -> int =
   llen <= 0 ? 0 : (
     let c0 = eg_ub(line, 0) in
     (c0 == 35 || c0 == 10 || c0 == 0) ? 0 : (
@@ -79,14 +70,12 @@ fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cmdlit:int, cfg
 //   256..511   strings (cmdlit, selftest, check-protected, paths)
 //   4096..36863 file read buffer (32768 B)
 //   36864..38911 output buffer
-effect(mmap)
-fn eg_put_cmdlit(p:int) -> int = // command="
+effect(mmap) fn eg_put_cmdlit(p:int) -> int = // command="
   let z = eg_sb(p, 0, 99) + eg_sb(p, 1, 111) + eg_sb(p, 2, 109) + eg_sb(p, 3, 109) +
           eg_sb(p, 4, 97) + eg_sb(p, 5, 110) + eg_sb(p, 6, 100) + eg_sb(p, 7, 61) +
           eg_sb(p, 8, 34) + eg_sb(p, 9, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_p1(p:int) -> int = // /var/lib/serverguard-witness/.ssh/authorized_keys
+effect(mmap) fn eg_put_p1(p:int) -> int = // /var/lib/serverguard-witness/.ssh/authorized_keys
   let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
           eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
           eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) +
@@ -101,8 +90,7 @@ fn eg_put_p1(p:int) -> int = // /var/lib/serverguard-witness/.ssh/authorized_key
           eg_sb(p, 44, 95) + eg_sb(p, 45, 107) + eg_sb(p, 46, 101) + eg_sb(p, 47, 121) +
           eg_sb(p, 48, 115) + eg_sb(p, 49, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_p2(p:int) -> int = // /etc/ssh/authorized_keys/myvpnops
+effect(mmap) fn eg_put_p2(p:int) -> int = // /etc/ssh/authorized_keys/myvpnops
   let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 101) + eg_sb(p, 2, 116) + eg_sb(p, 3, 99) +
           eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 115) + eg_sb(p, 7, 104) +
           eg_sb(p, 8, 47) + eg_sb(p, 9, 97) + eg_sb(p, 10, 117) + eg_sb(p, 11, 116) +
@@ -113,8 +101,7 @@ fn eg_put_p2(p:int) -> int = // /etc/ssh/authorized_keys/myvpnops
           eg_sb(p, 28, 112) + eg_sb(p, 29, 110) + eg_sb(p, 30, 111) + eg_sb(p, 31, 112) +
           eg_sb(p, 32, 115) + eg_sb(p, 33, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_p3(p:int) -> int = // /root/.ssh/authorized_keys
+effect(mmap) fn eg_put_p3(p:int) -> int = // /root/.ssh/authorized_keys
   let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 114) + eg_sb(p, 2, 111) + eg_sb(p, 3, 111) +
           eg_sb(p, 4, 116) + eg_sb(p, 5, 47) + eg_sb(p, 6, 46) + eg_sb(p, 7, 115) +
           eg_sb(p, 8, 115) + eg_sb(p, 9, 104) + eg_sb(p, 10, 47) + eg_sb(p, 11, 97) +
@@ -123,8 +110,7 @@ fn eg_put_p3(p:int) -> int = // /root/.ssh/authorized_keys
           eg_sb(p, 20, 100) + eg_sb(p, 21, 95) + eg_sb(p, 22, 107) + eg_sb(p, 23, 101) +
           eg_sb(p, 24, 121) + eg_sb(p, 25, 115) + eg_sb(p, 26, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_t_witness(p:int) -> int = // /usr/local/sbin/serverguard-witness
+effect(mmap) fn eg_put_t_witness(p:int) -> int = // /usr/local/sbin/serverguard-witness
   let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
           eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
           eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 115) +
@@ -135,8 +121,7 @@ fn eg_put_t_witness(p:int) -> int = // /usr/local/sbin/serverguard-witness
           eg_sb(p, 28, 119) + eg_sb(p, 29, 105) + eg_sb(p, 30, 116) + eg_sb(p, 31, 110) +
           eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_t_proxy(p:int) -> int = // /usr/local/libexec/myvpn-fleet-proxy-command
+effect(mmap) fn eg_put_t_proxy(p:int) -> int = // /usr/local/libexec/myvpn-fleet-proxy-command
   let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
           eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
           eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
@@ -150,22 +135,19 @@ fn eg_put_t_proxy(p:int) -> int = // /usr/local/libexec/myvpn-fleet-proxy-comman
           eg_sb(p, 40, 109) + eg_sb(p, 41, 97) + eg_sb(p, 42, 110) + eg_sb(p, 43, 100) +
           eg_sb(p, 44, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_selftest(p:int) -> int = // --selftest
+effect(mmap) fn eg_put_selftest(p:int) -> int = // --selftest
   let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 101) +
           eg_sb(p, 4, 108) + eg_sb(p, 5, 102) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) +
           eg_sb(p, 8, 115) + eg_sb(p, 9, 116) + eg_sb(p, 10, 0) in z & 0;
 
-effect(mmap)
-fn eg_put_checkflag(p:int) -> int = // --check-protected
+effect(mmap) fn eg_put_checkflag(p:int) -> int = // --check-protected
   let z = eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 99) + eg_sb(p, 3, 104) +
           eg_sb(p, 4, 101) + eg_sb(p, 5, 99) + eg_sb(p, 6, 107) + eg_sb(p, 7, 45) +
           eg_sb(p, 8, 112) + eg_sb(p, 9, 114) + eg_sb(p, 10, 111) + eg_sb(p, 11, 116) +
           eg_sb(p, 12, 101) + eg_sb(p, 13, 99) + eg_sb(p, 14, 116) + eg_sb(p, 15, 101) +
           eg_sb(p, 16, 100) + eg_sb(p, 17, 0) in z & 0;
 
-effect(mmap)
-fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
   let buf = eg_rd64(cfg, 0) in
   let blen = eg_rd64(cfg, 8) in
   let ndl = eg_rd64(cfg, 16) in
@@ -187,16 +169,14 @@ fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
         let z = eg_wr64(cfg, 64, pos + 1) in
         (z & 0) + (i & 0))));
 
-effect(mmap)
-fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
+effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
   blen <= 0 ? 0 : (
     let z = eg_wr64(cfg, 0, buf) + eg_wr64(cfg, 8, blen) + eg_wr64(cfg, 16, ndl) +
             eg_wr64(cfg, 24, nlen) + eg_wr64(cfg, 32, cmdlit) + eg_wr64(cfg, 40, sc) +
             eg_wr64(cfg, 48, lcfg) + eg_wr64(cfg, 56, 0) + eg_wr64(cfg, 64, 0) in
     iterate(eg_scan_buf_step, blen, 0, cfg) + (z & 0));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
@@ -224,8 +204,7 @@ effect(mmap) fn eg_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sc:
 effect(mmap) fn eg_is_dot(name:int) -> int =
   eg_ub(name, 0) == 46 && (eg_ub(name, 1) == 0 || (eg_ub(name, 1) == 46 && eg_ub(name, 2) == 0)) ? 1 : 0;
 
-effect(mmap)
-fn eg_line_has_plain_target(line:int, llen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
+effect(mmap) fn eg_line_has_plain_target(line:int, llen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   llen <= 0 ? 0 : (
     let ws = eg_first_non_ws(line, llen, sc) in
     ws >= llen ? 0 : (
@@ -234,8 +213,7 @@ fn eg_line_has_plain_target(line:int, llen:int, ndl:int, nlen:int, cfg:int, sc:i
         let tp = eg_find(line + ws, llen - ws, ndl, nlen, cfg, sc) in
         tp >= 0 ? 1 : 0)));
 
-effect(mmap)
-fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
   let buf = eg_rd64(cfg, 0) in
   let blen = eg_rd64(cfg, 8) in
   let ndl = eg_rd64(cfg, 16) in
@@ -256,16 +234,14 @@ fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
         let z = eg_wr64(cfg, 64, pos + 1) in
         (z & 0) + (i & 0))));
 
-effect(mmap)
-fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
+effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
   blen <= 0 ? 0 : (
     let z = eg_wr64(cfg, 0, buf) + eg_wr64(cfg, 8, blen) + eg_wr64(cfg, 16, ndl) +
             eg_wr64(cfg, 24, nlen) + eg_wr64(cfg, 40, sc) + eg_wr64(cfg, 48, lcfg) +
             eg_wr64(cfg, 56, 0) + eg_wr64(cfg, 64, 0) in
     iterate(eg_scan_plain_step, blen, 0, cfg) + (z & 0));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
@@ -274,8 +250,7 @@ fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcf
       let z = eg_sb(buf, nr, 0) in
       eg_scan_plain_buf(buf, nr, ndl, nlen, cfg, sc, lcfg) + ((cl + z) & 0)));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_scan_elf_file(path:int, buf:int, ndl:int, nlen:int, lcfg:int, sc:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_file(path:int, buf:int, ndl:int, nlen:int, lcfg:int, sc:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 524288) in
@@ -286,8 +261,7 @@ fn eg_scan_elf_file(path:int, buf:int, ndl:int, nlen:int, lcfg:int, sc:int) -> i
         let p = eg_find(buf, nr, ndl, nlen, lcfg, sc) in
         (p >= 0 ? 1 : 0) + (cl & 0))));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_scan_dirent_step(acc:int, i:int, dctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_dirent_step(acc:int, i:int, dctx:int) -> int =
   acc != 0 ? 1 : (
     let off = eg_rd64(dctx, 88) in
     let nbytes = eg_rd64(dctx, 8) in
@@ -313,8 +287,7 @@ fn eg_scan_dirent_step(acc:int, i:int, dctx:int) -> int =
           let h = eg_scan_plain_file(fpath, fbuf, ndl, nlen, cfg, sc, lcfg) in
           h + ((zoff + jp + i) & 0)))));
 
-effect(mmap, fs_ro, openat, read, close, getdents64)
-fn eg_scan_dir(dpath:int, dlen:int, dctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_dir(dpath:int, dlen:int, dctx:int) -> int =
   let fd = sys_openat(0 - 100, dpath, 65536, 0) in
   fd < 0 ? 0 : (
     let dbuf = eg_rd64(dctx, 0) in
@@ -324,8 +297,7 @@ fn eg_scan_dir(dpath:int, dlen:int, dctx:int) -> int =
       let z = eg_wr64(dctx, 8, nb) + eg_wr64(dctx, 16, dpath) + eg_wr64(dctx, 24, dlen) + eg_wr64(dctx, 88, 0) in
       iterate(eg_scan_dirent_step, 128, 0, dctx) + ((z + cl) & 0)));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_scan_elf_dirent_step(acc:int, i:int, dctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_dirent_step(acc:int, i:int, dctx:int) -> int =
   acc != 0 ? 1 : (
     let off = eg_rd64(dctx, 88) in
     let nbytes = eg_rd64(dctx, 8) in
@@ -350,8 +322,7 @@ fn eg_scan_elf_dirent_step(acc:int, i:int, dctx:int) -> int =
           let h = eg_scan_elf_file(fpath, fbuf, ndl, nlen, lcfg, sc) in
           h + ((zoff + jp + i) & 0)))));
 
-effect(mmap, fs_ro, openat, read, close, getdents64)
-fn eg_scan_elf_dir_chunk(acc:int, i:int, dctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir_chunk(acc:int, i:int, dctx:int) -> int =
   acc != 0 ? 1 : (
     let fd = eg_rd64(dctx, 96) in
     let dbuf = eg_rd64(dctx, 0) in
@@ -360,8 +331,7 @@ fn eg_scan_elf_dir_chunk(acc:int, i:int, dctx:int) -> int =
       let z = eg_wr64(dctx, 8, nb) + eg_wr64(dctx, 88, 0) in
       iterate(eg_scan_elf_dirent_step, 512, 0, dctx) + ((z + i) & 0)));
 
-effect(mmap, fs_ro, openat, read, close, getdents64)
-fn eg_scan_elf_dir(dpath:int, dlen:int, dctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_scan_elf_dir(dpath:int, dlen:int, dctx:int) -> int =
   let fd = sys_openat(0 - 100, dpath, 65536, 0) in
   fd < 0 ? 0 : (
     let z = eg_wr64(dctx, 16, dpath) + eg_wr64(dctx, 24, dlen) + eg_wr64(dctx, 96, fd) in
@@ -401,8 +371,7 @@ effect(mmap) fn eg_put_scanelf(p:int) -> int =
           eg_sb(p, 4, 97) + eg_sb(p, 5, 110) + eg_sb(p, 6, 45) + eg_sb(p, 7, 101) +
           eg_sb(p, 8, 108) + eg_sb(p, 9, 102) + eg_sb(p, 10, 0) in z & 0;
 
-effect(mmap, write, exit_group)
-fn eg_selftest(mem:int) -> int =
+effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
   let cmdlit = mem + 256 in
   let tw = mem + 512 in
   let cfg = mem + 0 in
@@ -439,8 +408,7 @@ fn eg_selftest(mem:int) -> int =
 effect(mmap) fn eg_hex_nibble(v:int) -> int =
   v < 10 ? (48 + v) : (87 + v);
 
-effect(mmap)
-fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
   let h32 = eg_rd64(cfg, 0) in
   let dst = eg_rd64(cfg, 8) in
   let b = eg_ub(h32, i) in
@@ -448,20 +416,17 @@ fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
   let z2 = eg_sb(dst, (i << 1) + 1, eg_hex_nibble(b & 15)) in
   acc + ((z1 + z2) & 0);
 
-effect(mmap)
-fn eg_copy_bytes_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_copy_bytes_step(acc:int, i:int, cfg:int) -> int =
   let dst = eg_rd64(cfg, 0) in
   let src = eg_rd64(cfg, 8) in
   let z = eg_sb(dst, i, eg_ub(src, i)) in
   acc + (z & 0);
 
-effect(mmap)
-fn eg_copy_bytes(dst:int, src:int, n:int, sc:int) -> int =
+effect(mmap) fn eg_copy_bytes(dst:int, src:int, n:int, sc:int) -> int =
   let z = eg_wr64(sc, 0, dst) + eg_wr64(sc, 8, src) in
   iterate(eg_copy_bytes_step, n, 0, sc) + (z & 0);
 
-effect(mmap)
-fn eg_cmp_bytes_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn eg_cmp_bytes_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = eg_rd64(cfg, 0) in
     let b = eg_rd64(cfg, 8) in
@@ -469,27 +434,23 @@ fn eg_cmp_bytes_step(acc:int, i:int, cfg:int) -> int =
     let bb = eg_ub(b, i) in
     ba < bb ? (0 - 1) : (ba > bb ? 1 : 0));
 
-effect(mmap)
-fn eg_cmp_entry(raw:int, aoff:int, alen:int, boff:int, blen:int, sc:int) -> int =
+effect(mmap) fn eg_cmp_entry(raw:int, aoff:int, alen:int, boff:int, blen:int, sc:int) -> int =
   let m = alen < blen ? alen : blen in
   let z = eg_wr64(sc, 0, raw + aoff) + eg_wr64(sc, 8, raw + boff) in
   let r = iterate(eg_cmp_bytes_step, m, 0, sc) + (z & 0) in
   r != 0 ? r : (alen < blen ? (0 - 1) : (alen > blen ? 1 : 0));
 
-effect(mmap)
-fn eg_put_str_sw(p:int) -> int =
+effect(mmap) fn eg_put_str_sw(p:int) -> int =
   eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 119) +
   eg_sb(p, 4, 101) + eg_sb(p, 5, 101) + eg_sb(p, 6, 112) + eg_sb(p, 7, 0);
 
-effect(mmap)
-fn eg_put_str_swi(p:int) -> int =
+effect(mmap) fn eg_put_str_swi(p:int) -> int =
   eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 119) +
   eg_sb(p, 4, 101) + eg_sb(p, 5, 101) + eg_sb(p, 6, 112) + eg_sb(p, 7, 45) +
   eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 105) + eg_sb(p, 11, 116) +
   eg_sb(p, 12, 0);
 
-effect(mmap)
-fn eg_put_dir_gs(p:int) -> int =
+effect(mmap) fn eg_put_dir_gs(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
   eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
@@ -497,15 +458,13 @@ fn eg_put_dir_gs(p:int) -> int =
   eg_sb(p, 16, 101) + eg_sb(p, 17, 99) + eg_sb(p, 18, 47) + eg_sb(p, 19, 103) +
   eg_sb(p, 20, 115) + eg_sb(p, 21, 0);
 
-effect(mmap)
-fn eg_put_dir_sbin(p:int) -> int =
+effect(mmap) fn eg_put_dir_sbin(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
   eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 115) +
   eg_sb(p, 12, 98) + eg_sb(p, 13, 105) + eg_sb(p, 14, 110) + eg_sb(p, 15, 0);
 
-effect(mmap)
-fn eg_put_m_prot(p:int) -> int =
+effect(mmap) fn eg_put_m_prot(p:int) -> int =
   eg_sb(p, 0, 80) + eg_sb(p, 1, 82) + eg_sb(p, 2, 79) + eg_sb(p, 3, 84) +
   eg_sb(p, 4, 69) + eg_sb(p, 5, 67) + eg_sb(p, 6, 84) + eg_sb(p, 7, 69) +
   eg_sb(p, 8, 68) + eg_sb(p, 9, 95) + eg_sb(p, 10, 69) + eg_sb(p, 11, 78) +
@@ -513,16 +472,14 @@ fn eg_put_m_prot(p:int) -> int =
   eg_sb(p, 16, 79) + eg_sb(p, 17, 73) + eg_sb(p, 18, 78) + eg_sb(p, 19, 84) +
   eg_sb(p, 20, 61) + eg_sb(p, 21, 49) + eg_sb(p, 22, 0);
 
-effect(mmap)
-fn eg_put_m_nonex(p:int) -> int =
+effect(mmap) fn eg_put_m_nonex(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 110) + eg_sb(p, 2, 111) + eg_sb(p, 3, 110) +
   eg_sb(p, 4, 101) + eg_sb(p, 5, 120) + eg_sb(p, 6, 105) + eg_sb(p, 7, 115) +
   eg_sb(p, 8, 116) + eg_sb(p, 9, 101) + eg_sb(p, 10, 110) + eg_sb(p, 11, 116) +
   eg_sb(p, 12, 95) + eg_sb(p, 13, 120) + eg_sb(p, 14, 121) + eg_sb(p, 15, 122) +
   eg_sb(p, 16, 0);
 
-effect(mmap)
-fn eg_put_p_base(p:int) -> int =
+effect(mmap) fn eg_put_p_base(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
   eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
@@ -537,8 +494,7 @@ fn eg_put_p_base(p:int) -> int =
   eg_sb(p, 44, 83) + eg_sb(p, 45, 85) + eg_sb(p, 46, 77) + eg_sb(p, 47, 83) +
   eg_sb(p, 48, 0);
 
-effect(mmap)
-fn eg_put_p_latest(p:int) -> int =
+effect(mmap) fn eg_put_p_latest(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
   eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
@@ -552,8 +508,7 @@ fn eg_put_p_latest(p:int) -> int =
   eg_sb(p, 40, 53) + eg_sb(p, 41, 54) + eg_sb(p, 42, 83) + eg_sb(p, 43, 85) +
   eg_sb(p, 44, 77) + eg_sb(p, 45, 83) + eg_sb(p, 46, 0);
 
-effect(mmap)
-fn eg_put_p_guard_elf(p:int) -> int =
+effect(mmap) fn eg_put_p_guard_elf(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
   eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
@@ -567,8 +522,7 @@ fn eg_put_p_guard_elf(p:int) -> int =
   eg_sb(p, 40, 100) + eg_sb(p, 41, 46) + eg_sb(p, 42, 101) + eg_sb(p, 43, 108) +
   eg_sb(p, 44, 102) + eg_sb(p, 45, 0);
 
-effect(mmap)
-fn eg_put_p_gc_elf(p:int) -> int =
+effect(mmap) fn eg_put_p_gc_elf(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
   eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 108) +
@@ -582,8 +536,7 @@ fn eg_put_p_gc_elf(p:int) -> int =
   eg_sb(p, 40, 103) + eg_sb(p, 41, 99) + eg_sb(p, 42, 46) + eg_sb(p, 43, 101) +
   eg_sb(p, 44, 108) + eg_sb(p, 45, 102) + eg_sb(p, 46, 0);
 
-effect(mmap)
-fn eg_put_p_wit(p:int) -> int =
+effect(mmap) fn eg_put_p_wit(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 117) + eg_sb(p, 2, 115) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 111) + eg_sb(p, 7, 99) +
   eg_sb(p, 8, 97) + eg_sb(p, 9, 108) + eg_sb(p, 10, 47) + eg_sb(p, 11, 115) +
@@ -594,8 +547,7 @@ fn eg_put_p_wit(p:int) -> int =
   eg_sb(p, 28, 119) + eg_sb(p, 29, 105) + eg_sb(p, 30, 116) + eg_sb(p, 31, 110) +
   eg_sb(p, 32, 101) + eg_sb(p, 33, 115) + eg_sb(p, 34, 115) + eg_sb(p, 35, 0);
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_read_all_step(acc:int, i:int, rctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rctx:int) -> int =
   let done = eg_rd64(rctx, 24) in
   done != 0 ? acc : (
     let fd = eg_rd64(rctx, 0) in
@@ -606,8 +558,7 @@ fn eg_read_all_step(acc:int, i:int, rctx:int) -> int =
       let n = sys_read(fd, buf + acc, rem) in
       n <= 0 ? (eg_wr64(rctx, 24, n < 0 ? 2 : 1) & 0) + acc : acc + n));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) : (
     let z = eg_wr64(rctx, 0, fd) + eg_wr64(rctx, 8, buf) + eg_wr64(rctx, 16, cap) + eg_wr64(rctx, 24, 0) in
@@ -616,8 +567,7 @@ fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =
     let zc = sys_close(fd) in
     st == 2 ? (0 - 1) : (tot + ((z + zc) & 0)));
 
-effect(mmap, fs_ro, openat, read, close)
-fn eg_append_sha(path:int, plen:int, sctx:int, rctx:int) -> int =
+effect(mmap, fs_ro, openat, read, close) fn eg_append_sha(path:int, plen:int, sctx:int, rctx:int) -> int =
   let raw = eg_rd64(sctx, 0) in
   let rlen = eg_rd64(sctx, 8) in
   let ents = eg_rd64(sctx, 16) in
@@ -640,8 +590,7 @@ fn eg_append_sha(path:int, plen:int, sctx:int, rctx:int) -> int =
       let zu = eg_wr64(sctx, 8, rlen + line_len) + eg_wr64(sctx, 24, nents + 1) in
       0 + ((zd + zc0 + zh + zs + zp + zn + ze + zu) & 0)));
 
-effect(mmap, fs_ro, openat, read, close, getdents64)
-fn eg_sweep_dirent_step(off:int, i:int, cfg:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dirent_step(off:int, i:int, cfg:int) -> int =
   let dlen = eg_rd64(cfg, 8) in
   off >= dlen ? off : (
     let dbuf = eg_rd64(cfg, 0) in
@@ -668,8 +617,7 @@ fn eg_sweep_dirent_step(off:int, i:int, cfg:int) -> int =
       ) in
       off + reclen + (z & 0)));
 
-effect(mmap, fs_ro, openat, read, close, getdents64)
-fn eg_sweep_dir_chunk(acc:int, i:int, cfg:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir_chunk(acc:int, i:int, cfg:int) -> int =
   let dfd = eg_rd64(cfg, 56) in
   let dbuf = eg_rd64(cfg, 0) in
   let n = sys_getdents64(dfd, dbuf, 8192) in
@@ -678,8 +626,7 @@ fn eg_sweep_dir_chunk(acc:int, i:int, cfg:int) -> int =
     let z2 = iterate(eg_sweep_dirent_step, 512, 0, cfg) in
     acc + ((z + z2) & 0));
 
-effect(mmap, fs_ro, openat, read, close, getdents64)
-fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int, dbuf:int, fpath:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int, dbuf:int, fpath:int) -> int =
   let dfd = sys_openat(0 - 100, dirp, 65536, 0) in
   dfd < 0 ? 0 : (
     let z = eg_wr64(cfg, 0, dbuf) + eg_wr64(cfg, 16, dirp) + eg_wr64(cfg, 24, dirlen) +
@@ -689,8 +636,7 @@ fn eg_sweep_dir(dirp:int, dirlen:int, cfg:int, sctx:int, rctx:int, dbuf:int, fpa
     let zc = sys_close(dfd) in
     0 + ((z + z2 + zc) & 0));
 
-effect(mmap)
-fn eg_sort_inner_step(acc:int, j:int, sctx:int) -> int =
+effect(mmap) fn eg_sort_inner_step(acc:int, j:int, sctx:int) -> int =
   let i = eg_rd64(sctx, 64) in
   let n = eg_rd64(sctx, 24) in
   j <= i || j >= n ? acc : (
@@ -709,16 +655,14 @@ fn eg_sort_inner_step(acc:int, j:int, sctx:int) -> int =
               eg_wr64(ents, aj, ao) + eg_wr64(ents, aj + 8, al) in
       acc + (z & 0)));
 
-effect(mmap)
-fn eg_sort_outer_step(acc:int, i:int, sctx:int) -> int =
+effect(mmap) fn eg_sort_outer_step(acc:int, i:int, sctx:int) -> int =
   let n = eg_rd64(sctx, 24) in
   i >= n ? acc : (
     let z = eg_wr64(sctx, 64, i) in
     let z2 = iterate(eg_sort_inner_step, n, 0, sctx) in
     acc + ((z + z2) & 0));
 
-effect(mmap)
-fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
+effect(mmap) fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
   let raw = eg_rd64(sctx, 0) in
   let ents = eg_rd64(sctx, 16) in
   let sc = eg_rd64(sctx, 48) in
@@ -730,8 +674,7 @@ fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
   let z = eg_copy_bytes(outbuf + pos, raw + loff, llen, sc) in
   pos + llen + (z & 0);
 
-effect(mmap, fs_rw, openat, read, write, close)
-fn eg_write_all(path:int, buf:int, len:int) -> int =
+effect(mmap, fs_rw, openat, read, write, close) fn eg_write_all(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 384) in
   fd < 0 ? (0 - 1) : (
     let w = sys_write(fd, buf, len) in
@@ -741,8 +684,7 @@ fn eg_write_all(path:int, buf:int, len:int) -> int =
 
 // --- Canonical self-verifying status.json publication & --verify-status ---
 
-effect(mmap)
-fn eg_put_p_status(p:int) -> int =
+effect(mmap) fn eg_put_p_status(p:int) -> int =
   eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
   eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
   eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
@@ -755,15 +697,13 @@ fn eg_put_p_status(p:int) -> int =
   eg_sb(p, 36, 106) + eg_sb(p, 37, 115) + eg_sb(p, 38, 111) + eg_sb(p, 39, 110) +
   eg_sb(p, 40, 0);
 
-effect(mmap)
-fn eg_put_str_vs(p:int) -> int =
+effect(mmap) fn eg_put_str_vs(p:int) -> int =
   eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 118) + eg_sb(p, 3, 101) +
   eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 102) + eg_sb(p, 7, 121) +
   eg_sb(p, 8, 45) + eg_sb(p, 9, 115) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) +
   eg_sb(p, 12, 116) + eg_sb(p, 13, 117) + eg_sb(p, 14, 115) + eg_sb(p, 15, 0);
 
-effect(mmap)
-fn eg_put_j_pre(p:int) -> int =
+effect(mmap) fn eg_put_j_pre(p:int) -> int =
   let z = eg_sb(p, 0, 123) + eg_sb(p, 1, 34) + eg_sb(p, 2, 115) + eg_sb(p, 3, 99) +
   eg_sb(p, 4, 104) + eg_sb(p, 5, 101) + eg_sb(p, 6, 109) + eg_sb(p, 7, 97) +
   eg_sb(p, 8, 95) + eg_sb(p, 9, 118) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) +
@@ -773,22 +713,19 @@ fn eg_put_j_pre(p:int) -> int =
   eg_sb(p, 24, 116) + eg_sb(p, 25, 117) + eg_sb(p, 26, 115) + eg_sb(p, 27, 34) +
   eg_sb(p, 28, 58) + eg_sb(p, 29, 34) in 30 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_ent(p:int) -> int =
+effect(mmap) fn eg_put_j_ent(p:int) -> int =
   let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 101) +
   eg_sb(p, 4, 110) + eg_sb(p, 5, 116) + eg_sb(p, 6, 114) + eg_sb(p, 7, 105) +
   eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) in 12 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_rsha(p:int) -> int =
+effect(mmap) fn eg_put_j_rsha(p:int) -> int =
   let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) +
   eg_sb(p, 4, 103) + eg_sb(p, 5, 105) + eg_sb(p, 6, 115) + eg_sb(p, 7, 116) +
   eg_sb(p, 8, 114) + eg_sb(p, 9, 121) + eg_sb(p, 10, 95) + eg_sb(p, 11, 115) +
   eg_sb(p, 12, 104) + eg_sb(p, 13, 97) + eg_sb(p, 14, 50) + eg_sb(p, 15, 53) +
   eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) in 20 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_bsha(p:int) -> int =
+effect(mmap) fn eg_put_j_bsha(p:int) -> int =
   let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 98) +
   eg_sb(p, 4, 97) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 108) +
   eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 101) + eg_sb(p, 11, 95) +
@@ -796,28 +733,23 @@ fn eg_put_j_bsha(p:int) -> int =
   eg_sb(p, 16, 53) + eg_sb(p, 17, 54) + eg_sb(p, 18, 34) + eg_sb(p, 19, 58) +
   eg_sb(p, 20, 34) in 21 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_end(p:int) -> int =
+effect(mmap) fn eg_put_j_end(p:int) -> int =
   let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10) in 3 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_ok(p:int) -> int =
+effect(mmap) fn eg_put_j_ok(p:int) -> int =
   let z = eg_sb(p, 0, 79) + eg_sb(p, 1, 75) in 2 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_init(p:int) -> int =
+effect(mmap) fn eg_put_j_init(p:int) -> int =
   let z = eg_sb(p, 0, 66) + eg_sb(p, 1, 65) + eg_sb(p, 2, 83) + eg_sb(p, 3, 69) +
   eg_sb(p, 4, 76) + eg_sb(p, 5, 73) + eg_sb(p, 6, 78) + eg_sb(p, 7, 69) +
   eg_sb(p, 8, 95) + eg_sb(p, 9, 73) + eg_sb(p, 10, 78) + eg_sb(p, 11, 73) +
   eg_sb(p, 12, 84) in 13 + (z & 0);
 
-effect(mmap)
-fn eg_put_j_drift(p:int) -> int =
+effect(mmap) fn eg_put_j_drift(p:int) -> int =
   let z = eg_sb(p, 0, 68) + eg_sb(p, 1, 82) + eg_sb(p, 2, 73) + eg_sb(p, 3, 70) +
   eg_sb(p, 4, 84) in 5 + (z & 0);
 
-effect(mmap)
-fn eg_wr_dec_u(dst:int, v:int) -> int =
+effect(mmap) fn eg_wr_dec_u(dst:int, v:int) -> int =
   v >= 100 ? (
     let z = eg_sb(dst, 0, 48 + (v / 100)) +
             eg_sb(dst, 1, 48 + ((v / 10) % 10)) +
@@ -834,8 +766,7 @@ fn eg_wr_dec_u(dst:int, v:int) -> int =
     )
   );
 
-effect(mmap)
-fn eg_build_status_json(jbuf:int, st:int, nents:int, rhex:int, bhex:int, sc:int) -> int =
+effect(mmap) fn eg_build_status_json(jbuf:int, st:int, nents:int, rhex:int, bhex:int, sc:int) -> int =
   let o1 = eg_put_j_pre(jbuf) in
   let o2 = o1 + (st == 0 ? eg_put_j_ok(jbuf + o1) : (st == 1 ? eg_put_j_init(jbuf + o1) : eg_put_j_drift(jbuf + o1))) in
   let o3 = o2 + eg_put_j_ent(jbuf + o2) in
@@ -849,8 +780,7 @@ fn eg_build_status_json(jbuf:int, st:int, nents:int, rhex:int, bhex:int, sc:int)
   let o9 = o8 + eg_put_j_end(jbuf + o8) in
   o9 + ((z1 + z2) & 0);
 
-effect(mmap, fs_ro, openat, read, write, close, exit_group)
-fn eg_verify_status(mem:int) -> int =
+effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_verify_status(mem:int) -> int =
   let big = sys_mmap_rw(262144) in
   let sc = mem + 80 in
   let lcfg = mem + 128 in
@@ -882,8 +812,7 @@ fn eg_verify_status(mem:int) -> int =
     sys_exit(ok == 1 && w == 24 ? 0 : 78 + ((zhr + zhb) & 0))
   );
 
-effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group)
-fn eg_sweep(mem:int, force_init:int) -> int =
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) fn eg_sweep(mem:int, force_init:int) -> int =
   let big = sys_mmap_rw(2359296) in
   let sc = mem + 80 in
   let cfg = mem + 0 in
@@ -974,8 +903,7 @@ fn eg_sweep(mem:int, force_init:int) -> int =
     )
   );
 
-effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group)
-fn main() -> int =
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
   let stlit = mem + 288 in

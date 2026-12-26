@@ -37,38 +37,32 @@
 effect(mmap) fn sw_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sw_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn sw_wr64(b:int, o:int, v:int) -> int =
+effect(mmap) fn sw_wr64(b:int, o:int, v:int) -> int =
   buf_set_u64(b, o, v) & 0;
 
-effect(mmap)
-fn sw_rd64(b:int, o:int) -> int =
+effect(mmap) fn sw_rd64(b:int, o:int) -> int =
   sw_gb(b, o) | (sw_gb(b, o + 1) << 8) | (sw_gb(b, o + 2) << 16) | (sw_gb(b, o + 3) << 24)
   | (sw_gb(b, o + 4) << 32) | (sw_gb(b, o + 5) << 40) | (sw_gb(b, o + 6) << 48) | (sw_gb(b, o + 7) << 56);
 
-effect(mmap)
-fn sw_wr16_be(b:int, o:int, v:int) -> int =
+effect(mmap) fn sw_wr16_be(b:int, o:int, v:int) -> int =
   let z0 = sw_sb(b, o, (v >> 8) & 255) in
   let z1 = sw_sb(b, o + 1, v & 255) in
   (z0 + z1) & 0;
 
-effect(mmap)
-fn sw_wr32_le(b:int, o:int, v:int) -> int =
+effect(mmap) fn sw_wr32_le(b:int, o:int, v:int) -> int =
   let z0 = sw_sb(b, o, v & 255) in
   let z1 = sw_sb(b, o + 1, (v >> 8) & 255) in
   let z2 = sw_sb(b, o + 2, (v >> 16) & 255) in
   let z3 = sw_sb(b, o + 3, (v >> 24) & 255) in
   (z0 + z1 + z2 + z3) & 0;
 
-effect(mmap)
-fn sw_wr16_le(b:int, o:int, v:int) -> int =
+effect(mmap) fn sw_wr16_le(b:int, o:int, v:int) -> int =
   let z0 = sw_sb(b, o, v & 255) in
   let z1 = sw_sb(b, o + 1, (v >> 8) & 255) in
   (z0 + z1) & 0;
 
 // String helpers on arena offsets
-effect(mmap)
-fn sw_cstr_len_step(b:int, i:int) -> int =
+effect(mmap) fn sw_cstr_len_step(b:int, i:int) -> int =
   let done = sw_rd64(b, 28672) in
   done != 0 ? b : (
     let p = sw_rd64(b, 28680) in
@@ -77,16 +71,14 @@ fn sw_cstr_len_step(b:int, i:int) -> int =
       (let z = sw_wr64(b, 28672, 1) in b + (z & 0)) :
       (let z = sw_wr64(b, 28688, n + 1) in b + (z & 0)));
 
-effect(mmap)
-fn sw_cstr_len(b:int, off:int, max_len:int) -> int =
+effect(mmap) fn sw_cstr_len(b:int, off:int, max_len:int) -> int =
   let z0 = sw_wr64(b, 28672, 0) in
   let z1 = sw_wr64(b, 28680, off) in
   let z2 = sw_wr64(b, 28688, 0) in
   let b1 = iterate(sw_cstr_len_step, max_len, b + ((z0 + z1 + z2) & 0)) in
   sw_rd64(b1, 28688);
 
-effect(mmap)
-fn sw_streq_step(b:int, i:int) -> int =
+effect(mmap) fn sw_streq_step(b:int, i:int) -> int =
   let eq = sw_rd64(b, 28672) in
   eq == 0 ? b : (
     let a = sw_rd64(b, 28680) in
@@ -95,8 +87,7 @@ fn sw_streq_step(b:int, i:int) -> int =
     let cc = sw_gb(b, c + i) in
     ca != cc ? (let z = sw_wr64(b, 28672, 0) in b + (z & 0)) : b);
 
-effect(mmap)
-fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
+effect(mmap) fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
   let la = sw_cstr_len(b, off_a, max_len) in
   let lb = sw_cstr_len(b, off_b, max_len) in
   la != lb ? 0 : (
@@ -107,16 +98,14 @@ fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
       let b1 = iterate(sw_streq_step, la, b + ((z0 + z1 + z2) & 0)) in
       sw_rd64(b1, 28672)));
 
-effect(mmap)
-fn sw_starts_with_step(b:int, i:int) -> int =
+effect(mmap) fn sw_starts_with_step(b:int, i:int) -> int =
   let eq = sw_rd64(b, 28672) in
   eq == 0 ? b : (
     let a = sw_rd64(b, 28680) in
     let c = sw_rd64(b, 28688) in
     sw_gb(b, a + i) != sw_gb(b, c + i) ? (let z = sw_wr64(b, 28672, 0) in b + (z & 0)) : b);
 
-effect(mmap)
-fn sw_starts_with(b:int, hay:int, hlen:int, pfx:int, plen:int) -> int =
+effect(mmap) fn sw_starts_with(b:int, hay:int, hlen:int, pfx:int, plen:int) -> int =
   hlen < plen ? 0 : (
     let z0 = sw_wr64(b, 28672, 1) in
     let z1 = sw_wr64(b, 28680, hay) in
@@ -124,41 +113,35 @@ fn sw_starts_with(b:int, hay:int, hlen:int, pfx:int, plen:int) -> int =
     let b1 = iterate(sw_starts_with_step, plen, b + ((z0 + z1 + z2) & 0)) in
     sw_rd64(b1, 28672));
 
-effect(mmap)
-fn sw_copy_step(b:int, i:int) -> int =
+effect(mmap) fn sw_copy_step(b:int, i:int) -> int =
   let dst = sw_rd64(b, 28680) in
   let src = sw_rd64(b, 28688) in
   let z = sw_sb(b, dst + i, sw_gb(b, src + i)) in
   b + (z & 0);
 
-effect(mmap)
-fn sw_copy(b:int, dst:int, src:int, len:int) -> int =
+effect(mmap) fn sw_copy(b:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 : (
     let z0 = sw_wr64(b, 28680, dst) in
     let z1 = sw_wr64(b, 28688, src) in
     let b1 = iterate(sw_copy_step, len, b + ((z0 + z1) & 0)) in
     b1 & 0);
 
-effect(mmap)
-fn sw_zero_step(b:int, i:int) -> int =
+effect(mmap) fn sw_zero_step(b:int, i:int) -> int =
   let dst = sw_rd64(b, 28680) in
   let z = sw_sb(b, dst + i, 0) in
   b + (z & 0);
 
-effect(mmap)
-fn sw_zero(b:int, dst:int, len:int) -> int =
+effect(mmap) fn sw_zero(b:int, dst:int, len:int) -> int =
   len <= 0 ? 0 : (
     let z0 = sw_wr64(b, 28680, dst) in
     let b1 = iterate(sw_zero_step, len, b + (z0 & 0)) in
     b1 & 0);
 
-effect(mmap)
-fn sw_put_str_byte(b:int, dst:int, pos:int, c:int) -> int =
+effect(mmap) fn sw_put_str_byte(b:int, dst:int, pos:int, c:int) -> int =
   let z = sw_sb(b, dst + pos, c) in
   pos + 1 + (z & 0);
 
-effect(mmap)
-fn sw_put_str_u64(b:int, dst:int, pos:int, w:int, n:int) -> int =
+effect(mmap) fn sw_put_str_u64(b:int, dst:int, pos:int, w:int, n:int) -> int =
   let p0 = sw_put_str_byte(b, dst, pos, w & 255) in
   let p1 = n > 1 ? sw_put_str_byte(b, dst, p0, (w >> 8) & 255) : p0 in
   let p2 = n > 2 ? sw_put_str_byte(b, dst, p1, (w >> 16) & 255) : p1 in
@@ -168,32 +151,27 @@ fn sw_put_str_u64(b:int, dst:int, pos:int, w:int, n:int) -> int =
   let p6 = n > 6 ? sw_put_str_byte(b, dst, p5, (w >> 48) & 255) : p5 in
   n > 7 ? sw_put_str_byte(b, dst, p6, (w >> 56) & 255) : p6;
 
-effect(mmap)
-fn sw_app_mem(b:int, dst:int, pos:int, src:int, len:int) -> int =
+effect(mmap) fn sw_app_mem(b:int, dst:int, pos:int, src:int, len:int) -> int =
   let z = sw_copy(b, dst + pos, src, len) in
   pos + len + (z & 0);
 
-effect(mmap)
-fn sw_app_cstr(b:int, dst:int, pos:int, src:int, max_len:int) -> int =
+effect(mmap) fn sw_app_cstr(b:int, dst:int, pos:int, src:int, max_len:int) -> int =
   let n = sw_cstr_len(b, src, max_len) in
   sw_app_mem(b, dst, pos, src, n);
 
-effect(mmap)
-fn sw_app_u2(b:int, dst:int, pos:int, v:int) -> int =
+effect(mmap) fn sw_app_u2(b:int, dst:int, pos:int, v:int) -> int =
   let d1 = v / 10 in
   let d0 = v - d1 * 10 in
   let p1 = sw_put_str_byte(b, dst, pos, 48 + d1) in
   sw_put_str_byte(b, dst, p1, 48 + d0);
 
-effect(mmap)
-fn sw_app_u4(b:int, dst:int, pos:int, v:int) -> int =
+effect(mmap) fn sw_app_u4(b:int, dst:int, pos:int, v:int) -> int =
   let hi = v / 100 in
   let lo = v - hi * 100 in
   let p1 = sw_app_u2(b, dst, pos, hi) in
   sw_app_u2(b, dst, p1, lo);
 
-effect(mmap)
-fn sw_app_uint_step(b:int, i:int) -> int =
+effect(mmap) fn sw_app_uint_step(b:int, i:int) -> int =
   let v = sw_rd64(b, 28696) in
   let n = sw_rd64(b, 28704) in
   v == 0 ? b : (
@@ -204,8 +182,7 @@ fn sw_app_uint_step(b:int, i:int) -> int =
     let z2 = sw_wr64(b, 28704, n + 1) in
     b + ((z0 + z1 + z2) & 0));
 
-effect(mmap)
-fn sw_app_uint_rev_step(b:int, i:int) -> int =
+effect(mmap) fn sw_app_uint_rev_step(b:int, i:int) -> int =
   let dst = sw_rd64(b, 28680) in
   let pos = sw_rd64(b, 28688) in
   let n = sw_rd64(b, 28704) in
@@ -213,8 +190,7 @@ fn sw_app_uint_rev_step(b:int, i:int) -> int =
   let z = sw_sb(b, dst + pos + i, c) in
   b + (z & 0);
 
-effect(mmap)
-fn sw_app_uint(b:int, dst:int, pos:int, v:int) -> int =
+effect(mmap) fn sw_app_uint(b:int, dst:int, pos:int, v:int) -> int =
   v <= 0 ? sw_put_str_byte(b, dst, pos, 48) : (
     let z0 = sw_wr64(b, 28696, v) in
     let z1 = sw_wr64(b, 28704, 0) in
@@ -225,8 +201,7 @@ fn sw_app_uint(b:int, dst:int, pos:int, v:int) -> int =
     let b2 = iterate(sw_app_uint_rev_step, n, b1 + ((z2 + z3) & 0)) in
     pos + n + (b2 & 0));
 
-effect(mmap)
-fn sw_app_bool(b:int, dst:int, pos:int, v:int) -> int =
+effect(mmap) fn sw_app_bool(b:int, dst:int, pos:int, v:int) -> int =
   v != 0 ? (
     let p1 = sw_put_str_byte(b, dst, pos, 116) in
     let p2 = sw_put_str_byte(b, dst, p1, 114) in
@@ -240,16 +215,14 @@ fn sw_app_bool(b:int, dst:int, pos:int, v:int) -> int =
     sw_put_str_byte(b, dst, p4, 101)
   );
 
-effect(mmap)
-fn sw_app_null(b:int, dst:int, pos:int) -> int =
+effect(mmap) fn sw_app_null(b:int, dst:int, pos:int) -> int =
   let p1 = sw_put_str_byte(b, dst, pos, 110) in
   let p2 = sw_put_str_byte(b, dst, p1, 117) in
   let p3 = sw_put_str_byte(b, dst, p2, 108) in
   sw_put_str_byte(b, dst, p3, 108);
 
 // Howard Hinnant civil_from_days: epoch seconds -> "YYYY-MM-DDTHH:MM:SS+00:00"
-effect(mmap)
-fn sw_format_utc(b:int, dst:int, pos:int, epoch:int) -> int =
+effect(mmap) fn sw_format_utc(b:int, dst:int, pos:int, epoch:int) -> int =
   let days = epoch / 86400 in
   let sod = epoch - days * 86400 in
   let hh = sod / 3600 in
@@ -283,23 +256,19 @@ fn sw_format_utc(b:int, dst:int, pos:int, epoch:int) -> int =
   sw_app_u2(b, dst, p14, 0);
 
 // Parse strict "YYYY-MM-DDTHH:MM:SS+00:00" or "...Z" -> epoch seconds (or -1 on invalid)
-effect(mmap)
-fn sw_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+effect(mmap) fn sw_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
-effect(mmap)
-fn sw_d2(b:int, o:int) -> int =
+effect(mmap) fn sw_d2(b:int, o:int) -> int =
   let c0 = sw_gb(b, o) in
   let c1 = sw_gb(b, o + 1) in
   (sw_is_digit(c0) == 0 || sw_is_digit(c1) == 0) ? (0 - 1) : ((c0 - 48) * 10 + (c1 - 48));
 
-effect(mmap)
-fn sw_d4(b:int, o:int) -> int =
+effect(mmap) fn sw_d4(b:int, o:int) -> int =
   let hi = sw_d2(b, o) in
   let lo = sw_d2(b, o + 2) in
   (hi < 0 || lo < 0) ? (0 - 1) : (hi * 100 + lo);
 
-effect(mmap)
-fn sw_days_from_civil(y:int, m:int, d:int) -> int =
+effect(mmap) fn sw_days_from_civil(y:int, m:int, d:int) -> int =
   let y1 = y - (m <= 2 ? 1 : 0) in
   let era = (y1 >= 0 ? y1 : (y1 - 399)) / 400 in
   let yoe = y1 - era * 400 in
@@ -308,8 +277,7 @@ fn sw_days_from_civil(y:int, m:int, d:int) -> int =
   let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy in
   era * 146097 + doe - 719468;
 
-effect(mmap)
-fn sw_parse_utc(b:int, off:int) -> int =
+effect(mmap) fn sw_parse_utc(b:int, off:int) -> int =
   let n = sw_cstr_len(b, off, 32) in
   (n != 25 && n != 20) ? (0 - 1) : (
     let yy = sw_d4(b, off) in
@@ -328,8 +296,7 @@ fn sw_parse_utc(b:int, off:int) -> int =
      hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) ? (0 - 1) :
     (sw_days_from_civil(yy, mo, dd) * 86400 + hh * 3600 + mm * 60 + ss));
 
-effect(mmap, time)
-fn sw_now_sec(b:int) -> int =
+effect(mmap, time) fn sw_now_sec(b:int) -> int =
   let r = sys_clock_gettime(0, b + 26392) in
   r < 0 ? 0 : sw_rd64(b, 26392);
 
@@ -340,33 +307,26 @@ fn sw_now_sec(b:int) -> int =
 //   3="ru2" target=77.222.43.243    allowed={77.222.43.243,   10.66.3.6}
 // Constant offsets in 28928..30719 populated by sw_init_consts(b).
 
-effect(mmap)
-fn sw_put_s_de(b:int, o:int) -> int =
+effect(mmap) fn sw_put_s_de(b:int, o:int) -> int =
   let z0 = sw_sb(b, o, 100) in let z1 = sw_sb(b, o + 1, 101) in let z2 = sw_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
-effect(mmap)
-fn sw_put_s_fn(b:int, o:int) -> int =
+effect(mmap) fn sw_put_s_fn(b:int, o:int) -> int =
   let z0 = sw_sb(b, o, 102) in let z1 = sw_sb(b, o + 1, 110) in let z2 = sw_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
-effect(mmap)
-fn sw_put_s_ru1(b:int, o:int) -> int =
+effect(mmap) fn sw_put_s_ru1(b:int, o:int) -> int =
   let z0 = sw_sb(b, o, 114) in let z1 = sw_sb(b, o + 1, 117) in let z2 = sw_sb(b, o + 2, 49) in let z3 = sw_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
-effect(mmap)
-fn sw_put_s_ru2(b:int, o:int) -> int =
+effect(mmap) fn sw_put_s_ru2(b:int, o:int) -> int =
   let z0 = sw_sb(b, o, 114) in let z1 = sw_sb(b, o + 1, 117) in let z2 = sw_sb(b, o + 2, 50) in let z3 = sw_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
-effect(mmap)
-fn sw_put_cstr(b:int, o:int, s:int, len:int) -> int =
+effect(mmap) fn sw_put_cstr(b:int, o:int, s:int, len:int) -> int =
   sw_put_cstr_impl(b, o, s, len);
 
-effect(mmap)
-fn sw_put_cstr_impl(b:int, o:int, s:int, len:int) -> int =
+effect(mmap) fn sw_put_cstr_impl(b:int, o:int, s:int, len:int) -> int =
   let z = sw_wr64(b, 28680, o) in
   let z2 = sw_wr64(b, 28688, s) in
   let z3 = sw_wr64(b, 28696, len) in
   (z + z2 + z3) & 0;
 
 // Helper to write literal strings into arena cleanly via sys_write? No, byte-by-byte helpers for paths/IPs:
-effect(mmap)
-fn sw_w_ip_de_pub(b:int, o:int) -> int = // "159.195.219.244"
+effect(mmap) fn sw_w_ip_de_pub(b:int, o:int) -> int = // "159.195.219.244"
   let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 53) in let p = sw_put_str_byte(b, o, p, 57) in
   let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 49) in let p = sw_put_str_byte(b, o, p, 57) in
   let p = sw_put_str_byte(b, o, p, 53) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 50) in
@@ -374,52 +334,45 @@ fn sw_w_ip_de_pub(b:int, o:int) -> int = // "159.195.219.244"
   let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 52) in let p = sw_put_str_byte(b, o, p, 52) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_de_wg(b:int, o:int) -> int = // "10.66.0.1"
+effect(mmap) fn sw_w_ip_de_wg(b:int, o:int) -> int = // "10.66.0.1"
   let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 49) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_de_wg2(b:int, o:int) -> int = // "10.67.0.1" (ru2 wireguard peer IP for de)
+effect(mmap) fn sw_w_ip_de_wg2(b:int, o:int) -> int = // "10.67.0.1" (ru2 wireguard peer IP for de)
   let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 55) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 49) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_fn_pub(b:int, o:int) -> int = // "77.42.85.107"
+effect(mmap) fn sw_w_ip_fn_pub(b:int, o:int) -> int = // "77.42.85.107"
   let p = sw_put_str_byte(b, o, 0, 55) in let p = sw_put_str_byte(b, o, p, 55) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 52) in let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 56) in let p = sw_put_str_byte(b, o, p, 53) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 55) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_fn_wg(b:int, o:int) -> int = // "10.66.3.1"
+effect(mmap) fn sw_w_ip_fn_wg(b:int, o:int) -> int = // "10.66.3.1"
   let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 51) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 49) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_ru1_pub(b:int, o:int) -> int = // "77.222.63.16"
+effect(mmap) fn sw_w_ip_ru1_pub(b:int, o:int) -> int = // "77.222.63.16"
   let p = sw_put_str_byte(b, o, 0, 55) in let p = sw_put_str_byte(b, o, p, 55) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 50) in
   let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 51) in
   let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 49) in let p = sw_put_str_byte(b, o, p, 54) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_ru1_wg(b:int, o:int) -> int = // "10.66.3.2"
+effect(mmap) fn sw_w_ip_ru1_wg(b:int, o:int) -> int = // "10.66.3.2"
   let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 51) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 50) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_ru2_pub(b:int, o:int) -> int = // "77.222.43.243"
+effect(mmap) fn sw_w_ip_ru2_pub(b:int, o:int) -> int = // "77.222.43.243"
   let p = sw_put_str_byte(b, o, 0, 55) in let p = sw_put_str_byte(b, o, p, 55) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 50) in
   let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 52) in let p = sw_put_str_byte(b, o, p, 51) in
@@ -427,41 +380,34 @@ fn sw_w_ip_ru2_pub(b:int, o:int) -> int = // "77.222.43.243"
   let p = sw_put_str_byte(b, o, p, 51) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_w_ip_ru2_wg(b:int, o:int) -> int = // "10.66.3.6"
+effect(mmap) fn sw_w_ip_ru2_wg(b:int, o:int) -> int = // "10.66.3.6"
   let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 51) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 54) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap)
-fn sw_node_name_off(idx:int) -> int =
+effect(mmap) fn sw_node_name_off(idx:int) -> int =
   idx == 0 ? 28928 : (idx == 1 ? 28936 : (idx == 2 ? 28944 : 28952));
 
-effect(mmap)
-fn sw_node_pub_off(idx:int) -> int =
+effect(mmap) fn sw_node_pub_off(idx:int) -> int =
   idx == 0 ? 28960 : (idx == 1 ? 29024 : (idx == 2 ? 29088 : 29152));
 
-effect(mmap)
-fn sw_node_wg_off(idx:int) -> int =
+effect(mmap) fn sw_node_wg_off(idx:int) -> int =
   idx == 0 ? 28992 : (idx == 1 ? 29056 : (idx == 2 ? 29120 : 29184));
 
-effect(mmap)
-fn sw_node_id(b:int, off:int) -> int =
+effect(mmap) fn sw_node_id(b:int, off:int) -> int =
   sw_streq(b, off, 28928, 16) != 0 ? 0 : (
   sw_streq(b, off, 28936, 16) != 0 ? 1 : (
   sw_streq(b, off, 28944, 16) != 0 ? 2 : (
   sw_streq(b, off, 28952, 16) != 0 ? 3 : (0 - 1))));
 
-effect(mmap)
-fn sw_ip_matches_node(b:int, ip_off:int, idx:int) -> int =
+effect(mmap) fn sw_ip_matches_node(b:int, ip_off:int, idx:int) -> int =
   (idx < 0 || idx > 3) ? 0 : (
     (sw_streq(b, ip_off, sw_node_pub_off(idx), 32) != 0 ||
      sw_streq(b, ip_off, sw_node_wg_off(idx), 32) != 0 ||
      (idx == 0 && sw_streq(b, ip_off, 29216, 32) != 0)) ? 1 : 0);
 
-effect(mmap)
-fn sw_init_consts(b:int) -> int =
+effect(mmap) fn sw_init_consts(b:int) -> int =
   let z0 = sw_put_s_de(b, 28928) in
   let z1 = sw_put_s_fn(b, 28936) in
   let z2 = sw_put_s_ru1(b, 28944) in
@@ -493,8 +439,7 @@ fn sw_init_consts(b:int) -> int =
 //   29696: "--selftest"
 
 // Check strict dotted-quad IPv4 validity (returns 1 if valid, 0 otherwise)
-effect(mmap)
-fn sw_ipv4_parse_step(b:int, i:int) -> int =
+effect(mmap) fn sw_ipv4_parse_step(b:int, i:int) -> int =
   let ok = sw_rd64(b, 28720) in
   ok == 0 ? b : (
     let off = sw_rd64(b, 28728) in
@@ -519,8 +464,7 @@ fn sw_ipv4_parse_step(b:int, i:int) -> int =
            let z1 = sw_wr64(b, 28752, digs + 1) in
            b + ((z0 + z1) & 0)))));
 
-effect(mmap)
-fn sw_ipv4_valid(b:int, off:int) -> int =
+effect(mmap) fn sw_ipv4_valid(b:int, off:int) -> int =
   let n = sw_cstr_len(b, off, 32) in
   (n < 7 || n > 15) ? 0 : (
     let z0 = sw_wr64(b, 28720, 1) in
@@ -533,8 +477,7 @@ fn sw_ipv4_valid(b:int, off:int) -> int =
      sw_rd64(b1, 28752) > 0 && sw_rd64(b1, 28744) <= 255) ? 1 : 0);
 
 // Convert dotted-quad IPv4 cstr to 4 bytes at dst (assumes sw_ipv4_valid==1)
-effect(mmap)
-fn sw_ipv4_to_bytes_step(b:int, i:int) -> int =
+effect(mmap) fn sw_ipv4_to_bytes_step(b:int, i:int) -> int =
   let off = sw_rd64(b, 28728) in
   let dst = sw_rd64(b, 28736) in
   let oct = sw_rd64(b, 28744) in
@@ -549,8 +492,7 @@ fn sw_ipv4_to_bytes_step(b:int, i:int) -> int =
     let z0 = sw_wr64(b, 28752, val * 10 + (c - 48)) in
     b + (z0 & 0));
 
-effect(mmap)
-fn sw_ipv4_to_bytes(b:int, off:int, dst:int) -> int =
+effect(mmap) fn sw_ipv4_to_bytes(b:int, off:int, dst:int) -> int =
   let n = sw_cstr_len(b, off, 32) in
   let z0 = sw_wr64(b, 28728, off) in
   let z1 = sw_wr64(b, 28736, dst) in
@@ -560,13 +502,11 @@ fn sw_ipv4_to_bytes(b:int, off:int, dst:int) -> int =
   sw_sb(b1, dst + 3, sw_rd64(b1, 28752)) & 0;
 
 // Fail-closed hard_down policy matching Python 1:1
-effect(mmap)
-fn sw_calc_hard_down(ports_hard_down:int, hb_known:int, hb_fresh:int) -> int =
+effect(mmap) fn sw_calc_hard_down(ports_hard_down:int, hb_known:int, hb_fresh:int) -> int =
   (ports_hard_down != 0 && hb_known != 0 && hb_fresh == 0) ? 1 : 0;
 
 // Read /proc/self/environ into 0..16383
-effect(mmap, openat, read, close)
-fn sw_read_environ(b:int) -> int =
+effect(mmap, openat, read, close) fn sw_read_environ(b:int) -> int =
   let fd = sys_openat(0 - 100, b + 29248, 524288, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, b, 16382) in
@@ -577,8 +517,7 @@ fn sw_read_environ(b:int) -> int =
       n + ((cl + z0 + z1) & 0)));
 
 // Scan NUL-separated environ buffer [0..env_len) for key_off (ending in '=') and copy value to dst_off
-effect(mmap)
-fn sw_env_find_step(b:int, i:int) -> int =
+effect(mmap) fn sw_env_find_step(b:int, i:int) -> int =
   let found = sw_rd64(b, 28720) in
   found != 0 ? b : (
     let env_len = sw_rd64(b, 28728) in
@@ -601,8 +540,7 @@ fn sw_env_find_step(b:int, i:int) -> int =
         let z = sw_wr64(b, 28736, pos + elen + 1) in
         b + (z & 0))));
 
-effect(mmap)
-fn sw_env_get(b:int, env_len:int, key_off:int, key_len:int, dst_off:int, max_val:int) -> int =
+effect(mmap) fn sw_env_get(b:int, env_len:int, key_off:int, key_len:int, dst_off:int, max_val:int) -> int =
   let z0 = sw_sb(b, dst_off, 0) in
   let z1 = sw_wr64(b, 28720, 0) in
   let z2 = sw_wr64(b, 28728, env_len) in
@@ -615,11 +553,9 @@ fn sw_env_get(b:int, env_len:int, key_off:int, key_len:int, dst_off:int, max_val
   sw_rd64(b1, 28720) == 1 ? 1 : 0;
 
 // Whitespace splitter helper: copy token N (0-based) from src_off into dst_off, return token count
-effect(mmap)
-fn sw_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+effect(mmap) fn sw_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
-effect(mmap)
-fn sw_split_step(b:int, i:int) -> int =
+effect(mmap) fn sw_split_step(b:int, i:int) -> int =
   let src = sw_rd64(b, 28728) in
   let c = sw_gb(b, src + i) in
   let in_tok = sw_rd64(b, 28736) in
@@ -647,8 +583,7 @@ fn sw_split_step(b:int, i:int) -> int =
         b + ((z2 + z3) & 0)
       ) : b));
 
-effect(mmap)
-fn sw_split_token(b:int, src:int, max_src:int, target_tok:int, dst:int, max_d:int) -> int =
+effect(mmap) fn sw_split_token(b:int, src:int, max_src:int, target_tok:int, dst:int, max_d:int) -> int =
   let n = sw_cstr_len(b, src, max_src) in
   let z0 = sw_sb(b, dst, 0) in
   let z1 = sw_wr64(b, 28728, src) in
@@ -665,8 +600,7 @@ fn sw_split_token(b:int, src:int, max_src:int, target_tok:int, dst:int, max_d:in
 
 // Minimal exact JSON parser for {"nodes":{"<node>":{"last_seen_utc":"...","source_ipv4":"..."}},"schema_version":1}
 // Searches for "\"<key>\":" inside [buf_off..buf_off+buf_len) and extracts string value into dst_off.
-effect(mmap)
-fn sw_find_sub_step(b:int, i:int) -> int =
+effect(mmap) fn sw_find_sub_step(b:int, i:int) -> int =
   let found = sw_rd64(b, 28784) in
   found >= 0 ? b : (
     let hay = sw_rd64(b, 28792) in
@@ -676,8 +610,7 @@ fn sw_find_sub_step(b:int, i:int) -> int =
     sw_starts_with(b, hay + i, hlen - i, pat, plen) != 0 ?
       (let z = sw_wr64(b, 28784, i) in b + (z & 0)) : b);
 
-effect(mmap)
-fn sw_find_sub(b:int, hay:int, hlen:int, pat:int, plen:int) -> int =
+effect(mmap) fn sw_find_sub(b:int, hay:int, hlen:int, pat:int, plen:int) -> int =
   hlen < plen ? (0 - 1) : (
     let z0 = sw_wr64(b, 28784, 0 - 1) in
     let z1 = sw_wr64(b, 28792, hay) in
@@ -687,8 +620,7 @@ fn sw_find_sub(b:int, hay:int, hlen:int, pat:int, plen:int) -> int =
     let b1 = iterate(sw_find_sub_step, hlen - plen + 1, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
     sw_rd64(b1, 28784));
 
-effect(mmap)
-fn sw_copy_until_quote_step(b:int, i:int) -> int =
+effect(mmap) fn sw_copy_until_quote_step(b:int, i:int) -> int =
   let done = sw_rd64(b, 28784) in
   done != 0 ? b : (
     let src = sw_rd64(b, 28792) in
@@ -698,8 +630,7 @@ fn sw_copy_until_quote_step(b:int, i:int) -> int =
       (let z0 = sw_sb(b, dst + i, 0) in let z1 = sw_wr64(b, 28784, 1) in b + ((z0 + z1) & 0)) :
       (let z0 = sw_sb(b, dst + i, c) in b + (z0 & 0)));
 
-effect(mmap)
-fn sw_copy_json_str(b:int, start_off:int, max_len:int, dst_off:int) -> int =
+effect(mmap) fn sw_copy_json_str(b:int, start_off:int, max_len:int, dst_off:int) -> int =
   let z0 = sw_sb(b, dst_off, 0) in
   let z1 = sw_wr64(b, 28784, 0) in
   let z2 = sw_wr64(b, 28792, start_off) in
@@ -708,8 +639,7 @@ fn sw_copy_json_str(b:int, start_off:int, max_len:int, dst_off:int) -> int =
   sw_rd64(b1, 28784) == 1 ? sw_cstr_len(b1, dst_off, max_len) : (0 - 1);
 
 // Extract string value of JSON field key inside [obj_off..obj_off+obj_len)
-effect(mmap)
-fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_off:int, key_len:int, dst_off:int, max_len:int) -> int =
+effect(mmap) fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_off:int, key_len:int, dst_off:int, max_len:int) -> int =
   let p = sw_find_sub(b, obj_off, obj_len, key_off, key_len) in
   p < 0 ? (0 - 1) : (
     let q0 = sw_find_sub(b, obj_off + p + key_len, obj_len - p - key_len, 29712, 1) in
@@ -719,8 +649,7 @@ fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_off:int, key_len:i
 
 // Load one node record from [17408..17408+slen) into slot idx (26688 + idx*128)
 // Returns 0=ok/absent, -1=invalid
-effect(mmap)
-fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
+effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
   let slot = 26688 + idx * 128 in
   let z0 = sw_wr64(b, slot, 0) in
   let noff = sw_node_name_off(idx) in
@@ -748,8 +677,7 @@ fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
           0 + ((z1 + z2) & 0)))));
 
 // Load state file /var/lib/serverguard-witness/heartbeats.json (returns 0=ok, -1=invalid)
-effect(mmap, openat, read, close)
-fn sw_load_state(b:int) -> int =
+effect(mmap, openat, read, close) fn sw_load_state(b:int) -> int =
   let zc = sw_zero(b, 26688, 512) in
   let fd = sys_openat(0 - 100, b + 29312, 524288, 0) in
   fd < 0 ? (0 + (zc & 0)) : (
@@ -767,8 +695,7 @@ fn sw_load_state(b:int) -> int =
         (r0 < 0 || r1 < 0 || r2 < 0 || r3 < 0) ? (0 - 1) : 0)));
 
 // Serialize state with sorted keys into 21504.. and write atomically with fchmod 0600 + fsync + rename
-effect(mmap)
-fn sw_append_state_node(b:int, pos:int, idx:int, first_flag:int) -> int =
+effect(mmap) fn sw_append_state_node(b:int, pos:int, idx:int, first_flag:int) -> int =
   let slot = 26688 + idx * 128 in
   sw_rd64(b, slot) == 0 ? pos : (
     let p0 = first_flag == 0 ? sw_put_str_byte(b, 21504, pos, 44) : pos in
@@ -790,8 +717,7 @@ fn sw_append_state_node(b:int, pos:int, idx:int, first_flag:int) -> int =
     let p16 = sw_put_str_byte(b, 21504, p15, 34) in
     sw_put_str_byte(b, 21504, p16, 125));
 
-effect(mmap, openat, write, close)
-fn sw_save_state(b:int) -> int =
+effect(mmap, openat, write, close) fn sw_save_state(b:int) -> int =
   let p0 = sw_put_str_byte(b, 21504, 0, 123) in
   let p1 = sw_app_mem(b, 21504, p0, 29808, 8) in // "\"nodes\":"
   let p2 = sw_put_str_byte(b, 21504, p1, 123) in
@@ -819,24 +745,21 @@ fn sw_save_state(b:int) -> int =
       rn != 0 ? (let u2 = sys_unlinkat(0 - 100, b + 29440, 0) in (0 - 1) + ((cl + u2) & 0)) : (0 + ((cl + rn) & 0))));
 
 // Network probes: TCP 22 ("SSH-"), HTTP 80 ("HTTP/"), TLS 443 via openssl s_client ("HTTP/")
-effect(mmap)
-fn sw_set_sockaddr_ipv4(b:int, ip_off:int, port:int) -> int =
+effect(mmap) fn sw_set_sockaddr_ipv4(b:int, ip_off:int, port:int) -> int =
   let z0 = sw_zero(b, 26368, 16) in
   let z1 = sw_wr16_le(b, 26368, 2) in // AF_INET
   let z2 = sw_wr16_be(b, 26370, port) in
   let z3 = sw_ipv4_to_bytes(b, ip_off, 26372) in
   (z0 + z1 + z2 + z3) & 0;
 
-effect(mmap, net_tcp)
-fn sw_set_timeout_2s(b:int, fd:int) -> int =
+effect(mmap, net_tcp) fn sw_set_timeout_2s(b:int, fd:int) -> int =
   let z0 = sw_wr64(b, 26384, 2) in
   let z1 = sw_wr64(b, 26392, 0) in
   let r1 = sys_setsockopt(fd, 1, 20, b + 26384, 16) in // SO_RCVTIMEO
   let r2 = sys_setsockopt(fd, 1, 21, b + 26384, 16) in // SO_SNDTIMEO
   (z0 + z1 + r1 + r2) & 0;
 
-effect(mmap, write, read, close, net_tcp)
-fn sw_probe_tcp22(b:int, ip_off:int) -> int =
+effect(mmap, write, read, close, net_tcp) fn sw_probe_tcp22(b:int, ip_off:int) -> int =
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 0 : (
     let st = sw_set_timeout_2s(b, fd) in
@@ -847,14 +770,12 @@ fn sw_probe_tcp22(b:int, ip_off:int) -> int =
       let cl = sys_close(fd + (n & 0)) in
       (n >= 4 && sw_gb(b, 25600) == 83 && sw_gb(b, 25601) == 83 && sw_gb(b, 25602) == 72 && sw_gb(b, 25603) == 45) ? (1 + (cl & 0)) : (0 + (cl & 0))));
 
-effect(mmap)
-fn sw_build_http_head(b:int, ip_off:int) -> int =
+effect(mmap) fn sw_build_http_head(b:int, ip_off:int) -> int =
   let p0 = sw_app_mem(b, 26112, 0, 29832, 23) in // "HEAD / HTTP/1.0\r\nHost: "
   let p1 = sw_app_cstr(b, 26112, p0, ip_off, 32) in
   sw_app_mem(b, 26112, p1, 29864, 23); // "\r\nConnection: close\r\n\r\n"
 
-effect(mmap, write, read, close, net_tcp)
-fn sw_probe_http80(b:int, ip_off:int) -> int =
+effect(mmap, write, read, close, net_tcp) fn sw_probe_http80(b:int, ip_off:int) -> int =
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 0 : (
     let st = sw_set_timeout_2s(b, fd) in
@@ -869,8 +790,7 @@ fn sw_probe_http80(b:int, ip_off:int) -> int =
         (n >= 5 && sw_gb(b, 25600) == 72 && sw_gb(b, 25601) == 84 && sw_gb(b, 25602) == 84 && sw_gb(b, 25603) == 80 && sw_gb(b, 25604) == 47) ? (1 + (cl & 0)) : (0 + (cl & 0)))));
 
 // TLS 443 probe via openssl s_client -quiet -connect <ip>:443
-effect(mmap, openat, write, read, close, proc, net_tcp)
-fn sw_probe_tls443(b:int, ip_off:int) -> int =
+effect(mmap, openat, write, read, close, proc, net_tcp) fn sw_probe_tls443(b:int, ip_off:int) -> int =
   let p_in = 30720 in
   let p_out = 30736 in
   let r1 = sys_pipe2(b + p_in, 0) in
@@ -1185,8 +1105,7 @@ effect(mmap) fn sw_l_p_null(b:int) -> int =
 
 effect(mmap) fn sw_init_lits(b:int) -> int = (sw_l_p_json(b) + sw_l_p_tmp(b) + sw_l_p_lock(b) + sw_l_p_env(b) + sw_l_p_null(b) + sw_l_openssl(b) + sw_l_hb(b) + sw_l_pr(b) + sw_l_env_cmd(b) + sw_l_env_conn(b) + sw_l_selftest(b) + sw_l_dq(b) + sw_l_rb(b) + sw_l_k_ip(b) + sw_l_k_ts(b) + sw_l_k_sv(b) + sw_l_k_nd(b) + sw_l_http1(b) + sw_l_http2(b) + sw_l_sclient(b) + sw_l_quiet(b) + sw_l_sn(b) + sw_l_conn(b)) & 0;
 
-effect(mmap, openat, read, write, close, time, proc)
-fn sw_do_heartbeat(b:int, idx:int) -> int =
+effect(mmap, openat, read, write, close, time, proc) fn sw_do_heartbeat(b:int, idx:int) -> int =
   let ip_ok = sw_ipv4_valid(b, 17152) in
   let match_ok = (ip_ok != 0 && sw_ip_matches_node(b, 17152, idx) != 0) ? 1 : 0 in
   match_ok == 0 ? (
@@ -1233,8 +1152,7 @@ fn sw_do_heartbeat(b:int, idx:int) -> int =
           let w = sys_write(1, b + 21504, plen) in
           sys_exit(0 + ((cl + w) & 0))))));
 
-effect(mmap, openat, read, write, close, time, proc, net_tcp)
-fn sw_do_probe(b:int, idx:int) -> int =
+effect(mmap, openat, read, write, close, time, proc, net_tcp) fn sw_do_probe(b:int, idx:int) -> int =
   let ip_off = sw_node_pub_off(idx) in
   let a1_22 = sw_probe_tcp22(b, ip_off) in
   let a1_80 = sw_probe_http80(b, ip_off) in
@@ -1305,8 +1223,7 @@ fn sw_do_probe(b:int, idx:int) -> int =
       let w = sys_write(1, b + 21504, p30) in
       sys_exit(0 + ((cl + w) & 0))));
 
-effect(mmap)
-fn sw_copy_argv1_step(b:int, i:int) -> int =
+effect(mmap) fn sw_copy_argv1_step(b:int, i:int) -> int =
   let done = sw_rd64(b, 28720) in
   done != 0 ? b : (
     let c = cli_argv_byte(1, i) & 255 in
@@ -1314,8 +1231,7 @@ fn sw_copy_argv1_step(b:int, i:int) -> int =
       (let z0 = sw_sb(b, 26432 + i, 0) in let z1 = sw_wr64(b, 28720, 1) in b + ((z0 + z1) & 0)) :
       (let z0 = sw_sb(b, 26432 + i, c) in b + (z0 & 0)));
 
-effect(mmap, write)
-fn sw_selftest(b:int) -> int =
+effect(mmap, write) fn sw_selftest(b:int) -> int =
   let ok1 = sw_ipv4_valid(b, 28960) in // 159.195.219.244
   let ok2 = sw_ipv4_valid(b, 28992) in // 10.66.0.1
   let bad1 = sw_ipv4_valid(b, 28928) in // "de"
@@ -1338,8 +1254,7 @@ fn sw_selftest(b:int) -> int =
     sys_exit(1 + (w & 0))
   );
 
-effect(mmap, openat, read, write, close, time, proc, net_tcp)
-fn sw_run_env(b:int) -> int =
+effect(mmap, openat, read, write, close, time, proc, net_tcp) fn sw_run_env(b:int) -> int =
   let elen = sw_read_environ(b) in
   let got_cmd = sw_env_get(b, elen, 29632, 21, 16384, 512) in
   let got_conn = sw_env_get(b, elen, 29664, 15, 16896, 256) in
@@ -1361,8 +1276,7 @@ fn sw_run_env(b:int) -> int =
     ));
 
 
-effect(mmap, openat, read, write, close, time, proc, net_tcp)
-fn main() -> int =
+effect(mmap, openat, read, write, close, time, proc, net_tcp) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   b <= 0 ? sys_exit(70) : (
     let ic = sw_init_consts(b) in

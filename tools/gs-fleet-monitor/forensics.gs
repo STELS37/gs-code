@@ -21,15 +21,12 @@
 effect(mmap) fn fr_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn fr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn fr_rd16(b:int, o:int) -> int = fr_gb(b, o) | (fr_gb(b, o + 1) << 8);
+effect(mmap) fn fr_rd16(b:int, o:int) -> int = fr_gb(b, o) | (fr_gb(b, o + 1) << 8);
 
-effect(mmap)
-fn fr_rd32(b:int, o:int) -> int =
+effect(mmap) fn fr_rd32(b:int, o:int) -> int =
   fr_gb(b, o) | (fr_gb(b, o + 1) << 8) | (fr_gb(b, o + 2) << 16) | (fr_gb(b, o + 3) << 24);
 
-effect(mmap)
-fn fr_wr64(b:int, o:int, v:int) -> int =
+effect(mmap) fn fr_wr64(b:int, o:int, v:int) -> int =
   let z0 = fr_sb(b, o, v & 255) in
   let z1 = fr_sb(b, o + 1, (v >> 8) & 255) in
   let z2 = fr_sb(b, o + 2, (v >> 16) & 255) in
@@ -40,13 +37,11 @@ fn fr_wr64(b:int, o:int, v:int) -> int =
   let z7 = fr_sb(b, o + 7, (v >> 56) & 255) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
-effect(mmap)
-fn fr_rd64(b:int, o:int) -> int =
+effect(mmap) fn fr_rd64(b:int, o:int) -> int =
   fr_gb(b, o) | (fr_gb(b, o + 1) << 8) | (fr_gb(b, o + 2) << 16) | (fr_gb(b, o + 3) << 24)
   | (fr_gb(b, o + 4) << 32) | (fr_gb(b, o + 5) << 40) | (fr_gb(b, o + 6) << 48) | (fr_gb(b, o + 7) << 56);
 
-effect(mmap)
-fn fr_copy_argv_step(b:int, i:int) -> int =
+effect(mmap) fn fr_copy_argv_step(b:int, i:int) -> int =
   let aidx = fr_rd64(b, 3584) in
   let dst = fr_rd64(b, 3592) in
   let cur = fr_rd64(b, 3600) in
@@ -56,8 +51,7 @@ fn fr_copy_argv_step(b:int, i:int) -> int =
     c == 0 ? (let z1 = fr_sb(b, dst + cur, 0) in let z2 = fr_wr64(b, 3608, 1) in b + ((z1 + z2) & 0)) :
              (let z1 = fr_sb(b, dst + cur, c) in let z2 = fr_wr64(b, 3600, cur + 1) in b + ((z1 + z2) & 0)));
 
-effect(mmap)
-fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
+effect(mmap) fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z0 = fr_wr64(b, 3584, aidx) in
   let z1 = fr_wr64(b, 3592, dst) in
   let z2 = fr_wr64(b, 3600, 0) in
@@ -67,8 +61,7 @@ fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z4 = fr_sb(b1, dst + len, 0) in
   len + (z4 & 0);
 
-effect(mmap)
-fn fr_cstr_len_step(b:int, i:int) -> int =
+effect(mmap) fn fr_cstr_len_step(b:int, i:int) -> int =
   let src = fr_rd64(b, 3616) in
   let cur = fr_rd64(b, 3600) in
   let done = fr_rd64(b, 3608) in
@@ -77,16 +70,14 @@ fn fr_cstr_len_step(b:int, i:int) -> int =
       (let z1 = fr_wr64(b, 3608, 1) in b + (z1 & 0)) :
       (let z1 = fr_wr64(b, 3600, cur + 1) in b + (z1 & 0)));
 
-effect(mmap)
-fn fr_cstr_len(b:int, src:int, max_len:int) -> int =
+effect(mmap) fn fr_cstr_len(b:int, src:int, max_len:int) -> int =
   let z0 = fr_wr64(b, 3616, src) in
   let z1 = fr_wr64(b, 3600, 0) in
   let z2 = fr_wr64(b, 3608, 0) in
   let b1 = iterate(fr_cstr_len_step, max_len, b + ((z0 + z1 + z2) & 0)) in
   fr_rd64(b1, 3600);
 
-effect(mmap)
-fn fr_cstr_eq_step(b:int, i:int) -> int =
+effect(mmap) fn fr_cstr_eq_step(b:int, i:int) -> int =
   let s1 = fr_rd64(b, 3616) in
   let s2 = fr_rd64(b, 3592) in
   let cur = fr_rd64(b, 3600) in
@@ -98,8 +89,7 @@ fn fr_cstr_eq_step(b:int, i:int) -> int =
       c1 == 0 ? (let z1 = fr_wr64(b, 3608, 1) in b + (z1 & 0)) :
                 (let z1 = fr_wr64(b, 3600, cur + 1) in b + (z1 & 0))));
 
-effect(mmap)
-fn fr_cstr_eq(b:int, s1:int, s2:int, max_len:int) -> int =
+effect(mmap) fn fr_cstr_eq(b:int, s1:int, s2:int, max_len:int) -> int =
   let z0 = fr_wr64(b, 3616, s1) in
   let z1 = fr_wr64(b, 3592, s2) in
   let z2 = fr_wr64(b, 3600, 0) in
@@ -108,42 +98,36 @@ fn fr_cstr_eq(b:int, s1:int, s2:int, max_len:int) -> int =
   let b1 = iterate(fr_cstr_eq_step, max_len, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
   fr_rd64(b1, 3608) == 0 ? 0 : fr_rd64(b1, 3640);
 
-effect(mmap)
-fn fr_copy_bytes_step(b:int, i:int) -> int =
+effect(mmap) fn fr_copy_bytes_step(b:int, i:int) -> int =
   let src = fr_rd64(b, 3616) in
   let dst = fr_rd64(b, 3592) in
   let z1 = fr_sb(b, dst + i, fr_gb(b, src + i)) in
   b + (z1 & 0);
 
-effect(mmap)
-fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
+effect(mmap) fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   n <= 0 ? 0 : (
     let z0 = fr_wr64(b, 3616, src) in
     let z1 = fr_wr64(b, 3592, dst) in
     let b1 = iterate(fr_copy_bytes_step, n, b + ((z0 + z1) & 0)) in
     n + (b1 & 0));
 
-effect(mmap)
-fn fr_append_cstr(b:int, out:int, pos:int, src:int, max_len:int) -> int =
+effect(mmap) fn fr_append_cstr(b:int, out:int, pos:int, src:int, max_len:int) -> int =
   let n = fr_cstr_len(b, src, max_len) in
   let z0 = fr_copy_bytes(b, src, out + pos, n) in
   let z1 = fr_sb(b, out + pos + n, 0) in
   pos + n + ((z0 + z1) & 0);
 
-effect(mmap)
-fn fr_append_bytes(b:int, out:int, pos:int, src:int, n:int) -> int =
+effect(mmap) fn fr_append_bytes(b:int, out:int, pos:int, src:int, n:int) -> int =
   let z0 = fr_copy_bytes(b, src, out + pos, n) in
   let z1 = fr_sb(b, out + pos + n, 0) in
   pos + n + ((z0 + z1) & 0);
 
-effect(mmap)
-fn fr_append_byte(b:int, out:int, pos:int, ch:int) -> int =
+effect(mmap) fn fr_append_byte(b:int, out:int, pos:int, ch:int) -> int =
   let z0 = fr_sb(b, out + pos, ch) in
   let z1 = fr_sb(b, out + pos + 1, 0) in
   pos + 1 + ((z0 + z1) & 0);
 
-effect(mmap)
-fn fr_u64_div_step(b:int, i:int) -> int =
+effect(mmap) fn fr_u64_div_step(b:int, i:int) -> int =
   let v = fr_rd64(b, 3664) in
   let done = fr_rd64(b, 3608) in
   done != 0 ? b : (
@@ -156,15 +140,13 @@ fn fr_u64_div_step(b:int, i:int) -> int =
     let z3 = nv == 0 ? fr_wr64(b, 3608, 1) : 0 in
     b + ((z0 + z1 + z2 + z3) & 0));
 
-effect(mmap)
-fn fr_u64_rev_step(b:int, i:int) -> int =
+effect(mmap) fn fr_u64_rev_step(b:int, i:int) -> int =
   let cnt = fr_rd64(b, 3672) in
   let dst = fr_rd64(b, 3592) in
   let z0 = fr_sb(b, dst + i, fr_gb(b, 3760 + (cnt - 1 - i))) in
   b + (z0 & 0);
 
-effect(mmap)
-fn fr_append_u64(b:int, out:int, pos:int, val:int) -> int =
+effect(mmap) fn fr_append_u64(b:int, out:int, pos:int, val:int) -> int =
   val <= 0 ? fr_append_byte(b, out, pos, 48) : (
     let z0 = fr_wr64(b, 3664, val) in
     let z1 = fr_wr64(b, 3672, 0) in
@@ -176,18 +158,15 @@ fn fr_append_u64(b:int, out:int, pos:int, val:int) -> int =
     let z4 = fr_sb(b2, out + pos + cnt, 0) in
     pos + cnt + (z4 & 0));
 
-effect(mmap)
-fn fr_append_u2(b:int, out:int, pos:int, val:int) -> int =
+effect(mmap) fn fr_append_u2(b:int, out:int, pos:int, val:int) -> int =
   let p1 = fr_append_byte(b, out, pos, 48 + ((val / 10) % 10)) in
   fr_append_byte(b, out, p1, 48 + (val % 10));
 
-effect(mmap)
-fn fr_append_u4(b:int, out:int, pos:int, val:int) -> int =
+effect(mmap) fn fr_append_u4(b:int, out:int, pos:int, val:int) -> int =
   let p1 = fr_append_u2(b, out, pos, val / 100) in
   fr_append_u2(b, out, p1, val % 100);
 
-effect(mmap)
-fn fr_fmt_iso_utc(b:int, out:int, sec:int) -> int =
+effect(mmap) fn fr_fmt_iso_utc(b:int, out:int, sec:int) -> int =
   let days = sec / 86400 in
   let rem = sec % 86400 in
   let hh = rem / 3600 in
@@ -219,8 +198,7 @@ fn fr_fmt_iso_utc(b:int, out:int, sec:int) -> int =
   let p13 = fr_append_byte(b, out, p12, 58) in
   fr_append_u2(b, out, p13, 0);
 
-effect(mmap)
-fn fr_fmt_stamp(b:int, out:int, sec:int) -> int =
+effect(mmap) fn fr_fmt_stamp(b:int, out:int, sec:int) -> int =
   let days = sec / 86400 in
   let rem = sec % 86400 in
   let hh = rem / 3600 in
@@ -247,13 +225,11 @@ fn fr_fmt_stamp(b:int, out:int, sec:int) -> int =
   let p8 = fr_append_u2(b, out, p7, 0) in
   fr_append_u2(b, out, p8, 0);
 
-effect(mmap, time)
-fn fr_now_sec(b:int) -> int =
+effect(mmap, time) fn fr_now_sec(b:int) -> int =
   let r = sys_clock_gettime(0, b + 3840) in
   r < 0 ? 0 : fr_rd64(b, 3840);
 
-effect(mmap)
-fn fr_append_json_esc_step(b:int, i:int) -> int =
+effect(mmap) fn fr_append_json_esc_step(b:int, i:int) -> int =
   let src = fr_rd64(b, 3616) in
   let out = fr_rd64(b, 3592) in
   let pos = fr_rd64(b, 3632) in
@@ -263,8 +239,7 @@ fn fr_append_json_esc_step(b:int, i:int) -> int =
   c < 32 ? (let p1 = fr_append_byte(b, out, pos, 32) in let z = fr_wr64(b, 3632, p1) in b + (z & 0)) : (
             let p1 = fr_append_byte(b, out, pos, c) in let z = fr_wr64(b, 3632, p1) in b + (z & 0))));
 
-effect(mmap)
-fn fr_append_json_esc(b:int, out:int, pos:int, src:int, len:int) -> int =
+effect(mmap) fn fr_append_json_esc(b:int, out:int, pos:int, src:int, len:int) -> int =
   len <= 0 ? pos : (
     let z0 = fr_wr64(b, 3616, src) in
     let z1 = fr_wr64(b, 3592, out) in
@@ -272,16 +247,14 @@ fn fr_append_json_esc(b:int, out:int, pos:int, src:int, len:int) -> int =
     let b1 = iterate(fr_append_json_esc_step, len, b + ((z0 + z1 + z2) & 0)) in
     fr_rd64(b1, 3632));
 
-effect(mmap)
-fn fr_path_safe_step(b:int, i:int) -> int =
+effect(mmap) fn fr_path_safe_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in
   let ok = fr_rd64(b, 3640) in
   ok == 0 ? b : (
     (fr_gb(b, p + i) == 47 && fr_gb(b, p + i + 1) == 46 && fr_gb(b, p + i + 2) == 46) ?
       (let z = fr_wr64(b, 3640, 0) in b + (z & 0)) : b);
 
-effect(mmap)
-fn fr_path_safe(b:int, p:int, max_len:int) -> int =
+effect(mmap) fn fr_path_safe(b:int, p:int, max_len:int) -> int =
   let n = fr_cstr_len(b, p, max_len) in
   (n <= 0 || n >= max_len || fr_gb(b, p) != 47) ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in
@@ -289,8 +262,7 @@ fn fr_path_safe(b:int, p:int, max_len:int) -> int =
     let b1 = iterate(fr_path_safe_step, n, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640));
 
-effect(mmap)
-fn fr_trim_tail_step(b:int, i:int) -> int =
+effect(mmap) fn fr_trim_tail_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in
   let n = fr_rd64(b, 3624) in
   n <= 0 ? b : (
@@ -298,24 +270,21 @@ fn fr_trim_tail_step(b:int, i:int) -> int =
     (c == 10 || c == 13 || c == 32 || c == 9) ?
       (let z0 = fr_sb(b, p + n - 1, 0) in let z1 = fr_wr64(b, 3624, n - 1) in b + ((z0 + z1) & 0)) : b);
 
-effect(mmap)
-fn fr_trim_tail(b:int, p:int, len:int) -> int =
+effect(mmap) fn fr_trim_tail(b:int, p:int, len:int) -> int =
   len <= 0 ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in
     let z1 = fr_wr64(b, 3624, len) in
     let b1 = iterate(fr_trim_tail_step, len, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3624));
 
-effect(mmap, openat, read, close)
-fn fr_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
+effect(mmap, openat, read, close) fn fr_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(0 - 100, b + path_off, 524288, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, b + dst_off, max_len - 1) in
     let c = sys_close(fd + (n & 0)) in
     n < 0 ? (0 - 1) + (c & 0) : (let z = fr_sb(b, dst_off + n, 0) in n + ((c + z) & 0)));
 
-effect(mmap, openat, write, close)
-fn fr_write_atomic(b:int, dst_off:int, tmp_off:int, data_off:int, data_len:int) -> int =
+effect(mmap, openat, write, close) fn fr_write_atomic(b:int, dst_off:int, tmp_off:int, data_off:int, data_len:int) -> int =
   let u0 = sys_unlinkat(0 - 100, b + tmp_off, 0) in
   let fd = sys_openat(0 - 100, b + tmp_off, 1 | 64 | 128 | 524288, 384) in
   fd < 0 ? (0 - 1) + (u0 & 0) : (
@@ -328,8 +297,7 @@ fn fr_write_atomic(b:int, dst_off:int, tmp_off:int, data_off:int, data_len:int) 
       rn != 0 ? (let u2 = sys_unlinkat(0 - 100, b + tmp_off, 0) in (0 - 1) + ((cl + u2) & 0)) : (0 + ((cl + rn) & 0))));
 
 // Safe subprocess capture: pipe2 + fork + dup2(wfd,1) + execve + read(rfd) + wait4
-effect(mmap, read, close, proc)
-fn fr_read_loop_step(b:int, i:int) -> int =
+effect(mmap, read, close, proc) fn fr_read_loop_step(b:int, i:int) -> int =
   let done = fr_rd64(b, 3608) in
   done != 0 ? b : (
     let rfd = fr_rd64(b, 3656) in
@@ -340,8 +308,7 @@ fn fr_read_loop_step(b:int, i:int) -> int =
       n <= 0 ? (let z = fr_wr64(b, 3608, 1) in b + (z & 0)) :
                (let z = fr_wr64(b, 3624, got + n) in b + (z & 0))));
 
-effect(mmap, read, close, proc)
-fn fr_exec_capture(b:int, prog_off:int) -> int =
+effect(mmap, read, close, proc) fn fr_exec_capture(b:int, prog_off:int) -> int =
   let e0 = fr_wr64(b, 3952 + 0, b + 247232) in
   let e1 = fr_wr64(b, 3952 + 8, b + 247272) in
   let e2 = fr_wr64(b, 3952 + 16, 0) in
@@ -371,8 +338,7 @@ fn fr_exec_capture(b:int, prog_off:int) -> int =
         let z4 = fr_sb(b1, 73728 + got, 0) in
         got + ((c2 + wt + z4) & 0))));
 
-effect(mmap)
-fn fr_node_valid_step(b:int, i:int) -> int =
+effect(mmap) fn fr_node_valid_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in
   let ok = fr_rd64(b, 3640) in
   ok == 0 ? b : (
@@ -380,8 +346,7 @@ fn fr_node_valid_step(b:int, i:int) -> int =
     let al = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46 in
     al ? b : (let z = fr_wr64(b, 3640, 0) in b + (z & 0)));
 
-effect(mmap)
-fn fr_node_valid(b:int, p:int) -> int =
+effect(mmap) fn fr_node_valid(b:int, p:int) -> int =
   let n = fr_cstr_len(b, p, 128) in
   (n <= 0 || n > 64) ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in
@@ -389,8 +354,7 @@ fn fr_node_valid(b:int, p:int) -> int =
     let b1 = iterate(fr_node_valid_step, n, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640));
 
-effect(mmap)
-fn fr_bootid_valid_step(b:int, i:int) -> int =
+effect(mmap) fn fr_bootid_valid_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in
   let ok = fr_rd64(b, 3640) in
   ok == 0 ? b : (
@@ -398,8 +362,7 @@ fn fr_bootid_valid_step(b:int, i:int) -> int =
     let v = (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102) || c == 45 in
     v ? b : (let z = fr_wr64(b, 3640, 0) in b + (z & 0)));
 
-effect(mmap)
-fn fr_bootid_valid(b:int, p:int) -> int =
+effect(mmap) fn fr_bootid_valid(b:int, p:int) -> int =
   let n = fr_cstr_len(b, p, 128) in
   (n < 8 || n > 64) ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in
@@ -407,15 +370,13 @@ fn fr_bootid_valid(b:int, p:int) -> int =
     let b1 = iterate(fr_bootid_valid_step, n, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640));
 
-effect(mmap)
-fn fr_match_at_step(b:int, j:int) -> int =
+effect(mmap) fn fr_match_at_step(b:int, j:int) -> int =
   let p = fr_rd64(b, 3616) in
   let nd = fr_rd64(b, 3680) in
   fr_rd64(b, 3640) == 0 ? b : (
     fr_gb(b, p + j) == fr_gb(b, nd + j) ? b : (let z = fr_wr64(b, 3640, 0) in b + (z & 0)));
 
-effect(mmap)
-fn fr_substr_step(b:int, i:int) -> int =
+effect(mmap) fn fr_substr_step(b:int, i:int) -> int =
   fr_rd64(b, 3648) != 0 ? b : (
     let h = fr_rd64(b, 3664) in
     let nd = fr_rd64(b, 3680) in
@@ -425,8 +386,7 @@ fn fr_substr_step(b:int, i:int) -> int =
     let b1 = iterate(fr_match_at_step, nl, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640) == 1 ? (let z2 = fr_wr64(b1, 3648, i + 1) in b1 + (z2 & 0)) : b1);
 
-effect(mmap)
-fn fr_find_substr(b:int, h_off:int, h_len:int, n_off:int) -> int =
+effect(mmap) fn fr_find_substr(b:int, h_off:int, h_len:int, n_off:int) -> int =
   let nl = fr_cstr_len(b, n_off, 128) in
   (nl <= 0 || h_len < nl) ? 0 : (
     let z0 = fr_wr64(b, 3664, h_off) in
@@ -436,15 +396,13 @@ fn fr_find_substr(b:int, h_off:int, h_len:int, n_off:int) -> int =
     let b1 = iterate(fr_substr_step, h_len - nl + 1, b + ((z0 + z1 + z2 + z3) & 0)) in
     fr_rd64(b1, 3648));
 
-effect(mmap)
-fn fr_skip_ws_step(b:int, i:int) -> int =
+effect(mmap) fn fr_skip_ws_step(b:int, i:int) -> int =
   fr_rd64(b, 3608) != 0 ? b : (
     let c = fr_gb(b, fr_rd64(b, 3616) + fr_rd64(b, 3600)) in
     (c == 32 || c == 9) ? (let z = fr_wr64(b, 3600, fr_rd64(b, 3600) + 1) in b + (z & 0)) :
                           (let z = fr_wr64(b, 3608, 1) in b + (z & 0)));
 
-effect(mmap)
-fn fr_parse_u64_step(b:int, i:int) -> int =
+effect(mmap) fn fr_parse_u64_step(b:int, i:int) -> int =
   fr_rd64(b, 3608) != 0 ? b : (
     let cur = fr_rd64(b, 3600) in
     let c = fr_gb(b, fr_rd64(b, 3616) + cur) in
@@ -454,8 +412,7 @@ fn fr_parse_u64_step(b:int, i:int) -> int =
       b + ((z0 + z1) & 0)
     ) : (let z = fr_wr64(b, 3608, 1) in b + (z & 0)));
 
-effect(mmap)
-fn fr_parse_u64(b:int, p:int) -> int =
+effect(mmap) fn fr_parse_u64(b:int, p:int) -> int =
   let z0 = fr_wr64(b, 3616, p) in
   let z1 = fr_wr64(b, 3600, 0) in
   let z2 = fr_wr64(b, 3608, 0) in
@@ -470,16 +427,14 @@ fn fr_parse_u64(b:int, p:int) -> int =
 
 // Token cursor helpers (for parsing /proc/loadavg, /proc/pressure, df, ps)
 // Uses r_tok_cur (3720), r_tok_end (3728), r_tok_len (3736)
-effect(mmap)
-fn fr_tok_skip_ws_step(b:int, i:int) -> int =
+effect(mmap) fn fr_tok_skip_ws_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3720) in
   let lim = fr_rd64(b, 3728) in
   cur >= lim ? b : (
     let c = fr_gb(b, cur) in
     (c == 32 || c == 9) ? (let z = fr_wr64(b, 3720, cur + 1) in b + (z & 0)) : b);
 
-effect(mmap)
-fn fr_tok_skip_nonws_step(b:int, i:int) -> int =
+effect(mmap) fn fr_tok_skip_nonws_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3720) in
   let lim = fr_rd64(b, 3728) in
   cur >= lim ? b : (
@@ -487,8 +442,7 @@ fn fr_tok_skip_nonws_step(b:int, i:int) -> int =
     (c == 32 || c == 9 || c == 10 || c == 13 || c == 0) ? b :
       (let z = fr_wr64(b, 3720, cur + 1) in b + (z & 0)));
 
-effect(mmap)
-fn fr_tok_next_span(b:int, cur:int, lim:int) -> int =
+effect(mmap) fn fr_tok_next_span(b:int, cur:int, lim:int) -> int =
   let z0 = fr_wr64(b, 3720, cur) in
   let z1 = fr_wr64(b, 3728, lim) in
   let b1 = iterate(fr_tok_skip_ws_step, 64, b + ((z0 + z1) & 0)) in
@@ -499,8 +453,7 @@ fn fr_tok_next_span(b:int, cur:int, lim:int) -> int =
   st + (z2 & 0);
 
 // Count CPU cores from /proc/stat ("cpu0", "cpu1", ...)
-effect(mmap)
-fn fr_count_cpus_step(b:int, i:int) -> int =
+effect(mmap) fn fr_count_cpus_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in
   let c0 = fr_gb(b, p + i) in
   (c0 == 10 && fr_gb(b, p + i + 1) == 99 && fr_gb(b, p + i + 2) == 112 && fr_gb(b, p + i + 3) == 117) ? (
@@ -508,8 +461,7 @@ fn fr_count_cpus_step(b:int, i:int) -> int =
     (d >= 48 && d <= 57) ? (let z = fr_wr64(b, 3672, fr_rd64(b, 3672) + 1) in b + (z & 0)) : b
   ) : b;
 
-effect(mmap)
-fn fr_count_cpus(b:int) -> int =
+effect(mmap) fn fr_count_cpus(b:int) -> int =
   let n = fr_read_file(b, 245872, 8192, 8192) in
   n <= 5 ? 1 : (
     let z0 = fr_wr64(b, 3616, 8192) in
@@ -519,8 +471,7 @@ fn fr_count_cpus(b:int) -> int =
     cnt <= 0 ? 1 : cnt);
 
 // Parse /proc/loadavg -> append "l1,l2,l3"
-effect(mmap, openat, read, close)
-fn fr_append_load(b:int, out:int, pos:int) -> int =
+effect(mmap, openat, read, close) fn fr_append_load(b:int, out:int, pos:int) -> int =
   let n = fr_read_file(b, 245840, 4096, 256) in
   n <= 0 ? pos : (
     let lim = 4096 + n in
@@ -539,13 +490,11 @@ fn fr_append_load(b:int, out:int, pos:int) -> int =
 
 // Parse /proc/pressure/<name> line items k=v -> JSON object entries
 // line_off..line_end, e.g. "some avg10=0.00 avg60=0.00 avg300=0.00 total=12345"
-effect(mmap)
-fn fr_find_eq_step(b:int, i:int) -> int =
+effect(mmap) fn fr_find_eq_step(b:int, i:int) -> int =
   fr_rd64(b, 3648) != 0 ? b : (
     fr_gb(b, fr_rd64(b, 3616) + i) == 61 ? (let z = fr_wr64(b, 3648, i + 1) in b + (z & 0)) : b);
 
-effect(mmap)
-fn fr_psi_line_step(b:int, i:int) -> int =
+effect(mmap) fn fr_psi_line_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3696) in
   let lim = fr_rd64(b, 3704) in
   cur >= lim ? b : (
@@ -574,13 +523,11 @@ fn fr_psi_line_step(b:int, i:int) -> int =
         let z3 = fr_wr64(b1, 3712, 0) in
         b1 + ((z2 + z3) & 0))));
 
-effect(mmap)
-fn fr_find_nl_step(b:int, i:int) -> int =
+effect(mmap) fn fr_find_nl_step(b:int, i:int) -> int =
   fr_rd64(b, 3648) != 0 ? b : (
     fr_gb(b, fr_rd64(b, 3616) + i) == 10 ? (let z = fr_wr64(b, 3648, i + 1) in b + (z & 0)) : b);
 
-effect(mmap)
-fn fr_emit_psi_line(b:int, out:int, pos:int, st:int, ln:int) -> int =
+effect(mmap) fn fr_emit_psi_line(b:int, out:int, pos:int, st:int, ln:int) -> int =
   let bkt_st = fr_tok_next_span(b, st, st + ln) in
   let bkt_ln = fr_rd64(b, 3736) in
   bkt_ln <= 0 ? pos : (
@@ -597,8 +544,7 @@ fn fr_emit_psi_line(b:int, out:int, pos:int, st:int, ln:int) -> int =
     let b1 = iterate(fr_psi_line_step, 8, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
     fr_append_byte(b1, out, fr_rd64(b1, 3632), 125));
 
-effect(mmap, openat, read, close)
-fn fr_append_pressure(b:int, path_off:int, out:int, pos:int) -> int =
+effect(mmap, openat, read, close) fn fr_append_pressure(b:int, path_off:int, out:int, pos:int) -> int =
   let n = fr_read_file(b, path_off, 4096, 1024) in
   n <= 0 ? pos : (
     // Line 1 (some)
@@ -621,8 +567,7 @@ fn fr_append_pressure(b:int, path_off:int, out:int, pos:int) -> int =
         fr_emit_psi_line(b2, out, p2, st2, len2))));
 
 // Append /proc/uptime first float verbatim
-effect(mmap, openat, read, close)
-fn fr_append_uptime(b:int, out:int, pos:int) -> int =
+effect(mmap, openat, read, close) fn fr_append_uptime(b:int, out:int, pos:int) -> int =
   let n = fr_read_file(b, 245824, 4096, 256) in
   n <= 0 ? fr_append_byte(b, out, pos, 48) : (
     let st = fr_tok_next_span(b, 4096, 4096 + n) in
@@ -630,8 +575,7 @@ fn fr_append_uptime(b:int, out:int, pos:int) -> int =
     ln <= 0 ? fr_append_byte(b, out, pos, 48) : fr_append_bytes(b, out, pos, st, ln));
 
 // Run /bin/df -B1 / and parse total, used, free, used_pct (integer.1dp)
-effect(mmap, read, close, proc)
-fn fr_read_rootfs(b:int) -> int =
+effect(mmap, read, close, proc) fn fr_read_rootfs(b:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247536) in
   let a1 = fr_wr64(b, 3856 + 8, b + 247544) in
   let a2 = fr_wr64(b, 3856 + 16, b + 247552) in
@@ -661,8 +605,7 @@ fn fr_read_rootfs(b:int) -> int =
       let w2 = fr_wr64(b1, 3768, free) in
       1 + ((l3 + w0 + w1 + w2) & 0)));
 
-effect(mmap)
-fn fr_append_pct1(b:int, out:int, pos:int, used:int, tot:int) -> int =
+effect(mmap) fn fr_append_pct1(b:int, out:int, pos:int, used:int, tot:int) -> int =
   tot <= 0 ? fr_append_byte(b, out, pos, 48) : (
     let scaled = (used * 1000) / tot in
     let whole = scaled / 10 in
@@ -673,8 +616,7 @@ fn fr_append_pct1(b:int, out:int, pos:int, used:int, tot:int) -> int =
 
 // Append lines as JSON string array (max 40, each line up to 700 chars; first_tok_only=1 for systemctl)
 // Uses r_ln_cur (3696), r_ln_end (3704), r_ln_cnt (3672), r_ln_mode (3680)
-effect(mmap)
-fn fr_lines_arr_step(b:int, i:int) -> int =
+effect(mmap) fn fr_lines_arr_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3696) in
   let lim = fr_rd64(b, 3704) in
   let cnt = fr_rd64(b, 3672) in
@@ -701,8 +643,7 @@ fn fr_lines_arr_step(b:int, i:int) -> int =
       let z3 = fr_wr64(b1, 3672, cnt + 1) in
       b1 + ((nxt + z2 + z3) & 0)));
 
-effect(mmap, read, close, proc)
-fn fr_append_failed_units(b:int, out:int, pos:int) -> int =
+effect(mmap, read, close, proc) fn fr_append_failed_units(b:int, out:int, pos:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247280) in
   let a1 = fr_wr64(b, 3856 + 8, b + 247304) in
   let a2 = fr_wr64(b, 3856 + 16, b + 247320) in
@@ -720,8 +661,7 @@ fn fr_append_failed_units(b:int, out:int, pos:int) -> int =
     let b1 = iterate(fr_lines_arr_step, 50, b + ((z0 + z1 + z2 + z3 + z4 + z5) & 0)) in
     fr_rd64(b1, 3632));
 
-effect(mmap, read, close, proc)
-fn fr_append_errors(b:int, out:int, pos:int) -> int =
+effect(mmap, read, close, proc) fn fr_append_errors(b:int, out:int, pos:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247456) in
   let a1 = fr_wr64(b, 3856 + 8, b + 247480) in
   let a2 = fr_wr64(b, 3856 + 16, b + 247488) in
@@ -743,8 +683,7 @@ fn fr_append_errors(b:int, out:int, pos:int) -> int =
     fr_rd64(b1, 3632));
 
 // Parse /bin/ps line: pid ppid nice stat cpu mem rss_kib comm
-effect(mmap)
-fn fr_ps_arr_step(b:int, i:int) -> int =
+effect(mmap) fn fr_ps_arr_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3696) in
   let lim = fr_rd64(b, 3704) in
   let cnt = fr_rd64(b, 3672) in
@@ -798,8 +737,7 @@ fn fr_ps_arr_step(b:int, i:int) -> int =
       let z3 = fr_wr64(b1, 3672, cnt + 1) in
       b1 + ((nxt + z2 + z3) & 0)));
 
-effect(mmap, read, close, proc)
-fn fr_append_top_procs(b:int, sort_off:int, out:int, pos:int) -> int =
+effect(mmap, read, close, proc) fn fr_append_top_procs(b:int, sort_off:int, out:int, pos:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247360) in
   let a1 = fr_wr64(b, 3856 + 8, b + 247368) in
   let a2 = fr_wr64(b, 3856 + 16, b + 247376) in
@@ -815,17 +753,14 @@ fn fr_append_top_procs(b:int, sort_off:int, out:int, pos:int) -> int =
     let b1 = iterate(fr_ps_arr_step, 15, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
     fr_rd64(b1, 3632));
 
-effect(mmap)
-fn fr_meminfo_bytes(b:int, mlen:int, key_off:int) -> int =
+effect(mmap) fn fr_meminfo_bytes(b:int, mlen:int, key_off:int) -> int =
   let idx1 = fr_find_substr(b, 8192, mlen, key_off) in
   idx1 == 0 ? 0 : fr_parse_u64(b, 8192 + idx1 - 1 + fr_cstr_len(b, key_off, 64)) * 1024;
 
-effect(mmap)
-fn fr_dirname_step(b:int, i:int) -> int =
+effect(mmap) fn fr_dirname_step(b:int, i:int) -> int =
   fr_gb(b, fr_rd64(b, 3616) + i) == 47 ? (let z = fr_wr64(b, 3648, i) in b + (z & 0)) : b;
 
-effect(mmap)
-fn fr_dirname(b:int, src:int, dst:int) -> int =
+effect(mmap) fn fr_dirname(b:int, src:int, dst:int) -> int =
   let n = fr_cstr_len(b, src, 500) in
   let z0 = fr_wr64(b, 3616, src) in
   let z1 = fr_wr64(b, 3648, 0) in
@@ -836,15 +771,13 @@ fn fr_dirname(b:int, src:int, dst:int) -> int =
     let z3 = fr_sb(b1, dst + slash, 0) in
     slash + ((z2 + z3) & 0));
 
-effect(mmap)
-fn fr_ends_json(b:int, p:int, n:int) -> int =
+effect(mmap) fn fr_ends_json(b:int, p:int, n:int) -> int =
   n < 6 ? 0 : (
     fr_gb(b, p + n - 5) == 46 && fr_gb(b, p + n - 4) == 106 &&
     fr_gb(b, p + n - 3) == 115 && fr_gb(b, p + n - 2) == 111 &&
     fr_gb(b, p + n - 1) == 110 ? 1 : 0);
 
-effect(mmap)
-fn fr_scan_dents_step(b:int, i:int) -> int =
+effect(mmap) fn fr_scan_dents_step(b:int, i:int) -> int =
   let dcur = fr_rd64(b, 3696) in
   let dend = fr_rd64(b, 3704) in
   dcur >= dend ? b : (
@@ -866,8 +799,7 @@ fn fr_scan_dents_step(b:int, i:int) -> int =
         let z1 = fr_wr64(b, 3712, 0) in
         b + ((nxt + z0 + z1) & 0))));
 
-effect(mmap, openat, close)
-fn fr_append_pending(b:int, pdir_off:int, out:int, pos:int) -> int =
+effect(mmap, openat, close) fn fr_append_pending(b:int, pdir_off:int, out:int, pos:int) -> int =
   let fd = sys_openat(0 - 100, b + pdir_off, 65536 | 524288, 0) in
   fd < 0 ? pos : (
     let nb = sys_getdents64(fd, b + 57344, 16384) in
@@ -881,8 +813,7 @@ fn fr_append_pending(b:int, pdir_off:int, out:int, pos:int) -> int =
       let b1 = iterate(fr_scan_dents_step, 256, b + ((cl + z0 + z1 + z2 + z3 + z4) & 0)) in
       fr_rd64(b1, 3632)));
 
-effect(mmap, openat, read, close)
-fn fr_read_boot_id(b:int) -> int =
+effect(mmap, openat, read, close) fn fr_read_boot_id(b:int) -> int =
   let n = fr_read_file(b, 245792, 2560, 128) in
   n <= 0 ? fr_cstr_len(b, 246176, 32) : (
     let t = fr_trim_tail(b, 2560, n) in
@@ -890,8 +821,7 @@ fn fr_read_boot_id(b:int) -> int =
       let z = fr_copy_bytes(b, 246176, 2560, 8) in
       7 + (z & 0)));
 
-effect(mmap)
-fn fr_copy_until_quote_step(b:int, i:int) -> int =
+effect(mmap) fn fr_copy_until_quote_step(b:int, i:int) -> int =
   let src = fr_rd64(b, 3616) in
   let dst = fr_rd64(b, 3592) in
   fr_rd64(b, 3608) != 0 ? b : (
@@ -899,8 +829,7 @@ fn fr_copy_until_quote_step(b:int, i:int) -> int =
     (c == 34 || c == 0) ? (let z0 = fr_sb(b, dst + i, 0) in let z1 = fr_wr64(b, 3608, 1) in b + ((z0 + z1) & 0)) :
                           (let z0 = fr_sb(b, dst + i, c) in let z1 = fr_wr64(b, 3600, i + 1) in b + ((z0 + z1) & 0)));
 
-effect(mmap)
-fn fr_extract_last_boot_id(b:int, blen:int, dst:int) -> int =
+effect(mmap) fn fr_extract_last_boot_id(b:int, blen:int, dst:int) -> int =
   let idx1 = fr_find_substr(b, 16384, blen, 246896) in
   idx1 == 0 ? 0 : (
     let kl = fr_cstr_len(b, 246896, 64) in
@@ -913,19 +842,16 @@ fn fr_extract_last_boot_id(b:int, blen:int, dst:int) -> int =
     let z4 = fr_sb(b1, dst + len, 0) in
     len + (z4 & 0));
 
-effect(mmap, write)
-fn fr_emit_out(b:int, len:int, rc:int) -> int =
+effect(mmap, write) fn fr_emit_out(b:int, len:int, rc:int) -> int =
   let w = sys_write(1, b + 106496, len) in
   rc + (w & 0);
 
-effect(mmap, write)
-fn fr_emit_cstr(b:int, off:int, rc:int) -> int =
+effect(mmap, write) fn fr_emit_cstr(b:int, off:int, rc:int) -> int =
   let n = fr_cstr_len(b, off, 512) in
   let w = sys_write(1, b + off, n) in
   rc + (w & 0);
 
-effect(mmap, openat, read, write, close)
-fn fr_cmd_status(b:int) -> int =
+effect(mmap, openat, read, write, close) fn fr_cmd_status(b:int) -> int =
   let bl = fr_read_boot_id(b) in
   let pa0 = fr_append_cstr(b, 1536, 0, 512, 500) in
   let pa1 = fr_append_cstr(b, 1536, pa0, 246064, 64) in
@@ -950,8 +876,7 @@ fn fr_cmd_status(b:int) -> int =
   let o10 = fr_append_cstr(b, 106496, o9, 246576, 16) in
   fr_emit_out(b, o10, 0) + ((bl + pa1 + pb1 + pc1) & 0);
 
-effect(mmap, openat, read, write, close, time)
-fn fr_cmd_shutdown_marker(b:int) -> int =
+effect(mmap, openat, read, write, close, time) fn fr_cmd_shutdown_marker(b:int) -> int =
   let bl = fr_read_boot_id(b) in
   let now = fr_now_sec(b) in
   let il = fr_fmt_iso_utc(b, 3072, now) in
@@ -979,8 +904,7 @@ fn fr_cmd_shutdown_marker(b:int) -> int =
     let o6 = fr_append_cstr(b, 106496, o5, 246672, 16) in
     fr_emit_out(b, o6, 0) + ((bl + il + dl + mk + pb1) & 0));
 
-effect(mmap, openat, read, write, close, time, proc)
-fn fr_save_snapshot(b:int) -> int =
+effect(mmap, openat, read, write, close, time, proc) fn fr_save_snapshot(b:int) -> int =
   let bl = fr_read_boot_id(b) in
   let now = fr_now_sec(b) in
   let il = fr_fmt_iso_utc(b, 3072, now) in
@@ -1057,8 +981,7 @@ fn fr_save_snapshot(b:int) -> int =
   let w2 = w1 == 0 ? fr_write_atomic(b, 1536, 2048, 106496, q42) : (0 - 1) in
   w2 + ((bl + il + sl + mk0 + mk1 + ht1 + lt1) & 0);
 
-effect(mmap, openat, write, close)
-fn fr_write_boot_state(b:int) -> int =
+effect(mmap, openat, write, close) fn fr_write_boot_state(b:int) -> int =
   let lp0 = fr_append_cstr(b, 1536, 0, 512, 500) in
   let lp1 = fr_append_cstr(b, 1536, lp0, 246064, 64) in
   let lt0 = fr_append_bytes(b, 2048, 0, 1536, lp1) in
@@ -1072,8 +995,7 @@ fn fr_write_boot_state(b:int) -> int =
   let j6 = fr_append_cstr(b, 106496, j5, 247080, 64) in
   fr_write_atomic(b, 1536, 2048, 106496, j6) + (lt1 & 0);
 
-effect(mmap, openat, read, write, close, time, proc)
-fn fr_cmd_snapshot(b:int) -> int =
+effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_snapshot(b:int) -> int =
   let w = fr_save_snapshot(b) in
   w != 0 ? fr_emit_cstr(b, 246400, 1) : (
     let o0 = fr_append_cstr(b, 106496, 0, 246680, 128) in
@@ -1085,14 +1007,12 @@ fn fr_cmd_snapshot(b:int) -> int =
     let o6 = fr_append_cstr(b, 106496, o5, 246672, 16) in
     fr_emit_out(b, o6, 0));
 
-effect(mmap, openat, read, write, close, time, proc)
-fn fr_cmd_initialize(b:int) -> int =
+effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_initialize(b:int) -> int =
   let w1 = fr_save_snapshot(b) in
   let w2 = w1 == 0 ? fr_write_boot_state(b) : (0 - 1) in
   w2 != 0 ? fr_emit_cstr(b, 246400, 1) : fr_emit_cstr(b, 246728, 0);
 
-effect(mmap, openat, read, write, close, time, proc)
-fn fr_cmd_boot_report(b:int) -> int =
+effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_boot_report(b:int) -> int =
   let bl = fr_read_boot_id(b) in
   let pa0 = fr_append_cstr(b, 1536, 0, 512, 500) in
   let pa1 = fr_append_cstr(b, 1536, pa0, 246064, 64) in
@@ -1131,8 +1051,7 @@ fn fr_cmd_boot_report(b:int) -> int =
           let o4 = fr_append_cstr(b, 106496, o3, 246672, 16) in
           fr_emit_out(b, o4, 0) + ((bl + pa1 + mkp + rt1) & 0))));
 
-effect(mmap, openat, read, write, close, time)
-fn fr_selftest(b:int) -> int =
+effect(mmap, openat, read, write, close, time) fn fr_selftest(b:int) -> int =
   let c1 = fr_node_valid(b, 246256) == 1 && fr_node_valid(b, 246264) == 1 ? 1 : 0 in
   let bl = fr_read_boot_id(b) in
   let c2 = bl >= 8 && fr_bootid_valid(b, 2560) == 1 ? 1 : 0 in
@@ -1504,8 +1423,7 @@ effect(mmap) fn p_ps_some(b:int, o:int) -> int =
 effect(mmap) fn p_ps_full(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 102) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 108) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
-effect(mmap)
-fn fr_init_pool(b:int) -> int =
+effect(mmap) fn fr_init_pool(b:int) -> int =
   let q0 = p_def_root(b, 245760) in
   let q1 = p_proc_boot(b, 245792) in
   let q2 = p_proc_up(b, 245824) in
@@ -1627,8 +1545,7 @@ fn fr_init_pool(b:int) -> int =
   let q118 = p_ps_full(b, 248136) in
   (q0 + q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8 + q9 + q10 + q11 + q12 + q13 + q14 + q15 + q16 + q17 + q18 + q19 + q20 + q21 + q22 + q23 + q24 + q25 + q26 + q27 + q28 + q29 + q30 + q31 + q32 + q33 + q34 + q35 + q36 + q37 + q38 + q39 + q40 + q41 + q42 + q43 + q44 + q45 + q46 + q47 + q48 + q49 + q50 + q51 + q52 + q53 + q54 + q55 + q56 + q57 + q58 + q59 + q60 + q61 + q62 + q63 + q64 + q65 + q66 + q67 + q68 + q69 + q70 + q71 + q72 + q73 + q74 + q75 + q76 + q77 + q78 + q79 + q80 + q81 + q82 + q83 + q84 + q85 + q86 + q87 + q88 + q89 + q90 + q91 + q92 + q93 + q94 + q95 + q96 + q97 + q98 + q99 + q100 + q101 + q102 + q103 + q104 + q105 + q106 + q107 + q108 + q109 + q110 + q111 + q112 + q113 + q114 + q115 + q116 + q117 + q118) & 0;
 
-effect(mmap, openat, read, write, close, time, proc, exit_group)
-fn main() -> int =
+effect(mmap, openat, read, write, close, time, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(262144) in
   let ip = fr_init_pool(b) in
   let b0 = b + (ip & 0) in

@@ -117,43 +117,34 @@ fn op_while_end() -> int = 56;
 effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
-effect(mmap)
-fn g32(p:int, o:int) -> int =
+effect(mmap) fn g32(p:int, o:int) -> int =
   ub(p, o) | (ub(p, o + 1) << 8) | (ub(p, o + 2) << 16) | (ub(p, o + 3) << 24);
 
-effect(mmap)
-fn g64(p:int, o:int) -> int =
+effect(mmap) fn g64(p:int, o:int) -> int =
   (g32(p, o) & 4294967295) | ((g32(p, o + 4) & 4294967295) << 32);
 
-effect(mmap)
-fn p16(p:int, o:int, v:int) -> int =
+effect(mmap) fn p16(p:int, o:int, v:int) -> int =
   (sb(p, o, v) + sb(p, o + 1, v >> 8)) & 0;
 
-effect(mmap)
-fn p32(p:int, o:int, v:int) -> int =
+effect(mmap) fn p32(p:int, o:int, v:int) -> int =
   (p16(p, o, v) + p16(p, o + 2, v >> 16)) & 0;
 
-effect(mmap)
-fn p64(p:int, o:int, v:int) -> int =
+effect(mmap) fn p64(p:int, o:int, v:int) -> int =
   (p32(p, o, v) + p32(p, o + 4, v >> 32)) & 0;
 
 effect(mmap) fn st_g(m:int, off:int) -> int = g64(m + o_st(), off);
 effect(mmap) fn st_s(m:int, off:int, v:int) -> int = p64(m + o_st(), off, v);
 
-effect(mmap)
-fn zero_s(p:int, i:int, _u:int) -> int = p + sb(p, i, 0);
+effect(mmap) fn zero_s(p:int, i:int, _u:int) -> int = p + sb(p, i, 0);
 
-effect(mmap)
-fn zero_mem(p:int, n:int) -> int = (n <= 0) ? 0 : (iterate(zero_s, n, p, 0) & 0);
+effect(mmap) fn zero_mem(p:int, n:int) -> int = (n <= 0) ? 0 : (iterate(zero_s, n, p, 0) & 0);
 
-effect(mmap)
-fn copy_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn copy_s(st:int, i:int, ctx:int) -> int =
   let dst = g64(ctx, 0) in
   let src = g64(ctx, 8) in
   st + sb(dst, i, ub(src, i));
 
-effect(mmap)
-fn copy_mem(m:int, dst:int, src:int, n:int) -> int =
+effect(mmap) fn copy_mem(m:int, dst:int, src:int, n:int) -> int =
   (n <= 0) ? 0 : (
     let c = m + o_st() + 4096 in
     let _0 = p64(c, 0, dst) + p64(c, 8, src) in
@@ -161,8 +152,7 @@ fn copy_mem(m:int, dst:int, src:int, n:int) -> int =
   );
 
 // === Output emitter helpers ===
-effect(mmap)
-fn eb(m:int, v:int) -> int =
+effect(mmap) fn eb(m:int, v:int) -> int =
   let n = st_g(m, 88) in
   let _0 = sb(m + o_out(), n, v) in
   st_s(m, 88, n + 1 + _0);
@@ -173,14 +163,12 @@ effect(mmap) fn eb4(m:int, a:int, b:int, c:int, d:int) -> int = (eb2(m, a, b) + 
 effect(mmap) fn eb5(m:int, a:int, b:int, c:int, d:int, e:int) -> int = (eb4(m, a, b, c, d) + eb(m, e)) & 0;
 effect(mmap) fn eb6(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (eb4(m, a, b, c, d) + eb2(m, e, f)) & 0;
 
-effect(mmap)
-fn ew32(m:int, v:int) -> int =
+effect(mmap) fn ew32(m:int, v:int) -> int =
   let n = st_g(m, 88) in
   let _0 = p32(m + o_out(), n, v) in
   st_s(m, 88, n + 4 + _0);
 
-effect(mmap)
-fn ew64(m:int, v:int) -> int =
+effect(mmap) fn ew64(m:int, v:int) -> int =
   let n = st_g(m, 88) in
   let _0 = p64(m + o_out(), n, v) in
   st_s(m, 88, n + 8 + _0);
@@ -243,37 +231,31 @@ fn is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c ==
 fn is_id(c:int) -> int = (is_id0(c) != 0 || is_dig(c) != 0) ? 1 : 0;
 
 // === Lexer helpers ===
-effect(mmap)
-fn skip_line_s(pos:int, _i:int, m:int) -> int =
+effect(mmap) fn skip_line_s(pos:int, _i:int, m:int) -> int =
   let n = st_g(m, 0) in
   (pos >= n || ub(m, pos) == 10) ? pos : (pos + 1);
 
-effect(mmap)
-fn skip_ws_s(pos:int, _i:int, m:int) -> int =
+effect(mmap) fn skip_ws_s(pos:int, _i:int, m:int) -> int =
   let n = st_g(m, 0) in
   (pos >= n) ? pos :
   (is_ws(ub(m, pos)) != 0) ? (pos + 1) :
   ((pos + 1 < n && ub(m, pos) == 47 && ub(m, pos + 1) == 47) ? iterate(skip_line_s, 1024, pos + 2, m) : pos);
 
-effect(mmap)
-fn skip_ws(m:int) -> int =
+effect(mmap) fn skip_ws(m:int) -> int =
   let p = iterate(skip_ws_s, 4096, st_g(m, 56), m) in
   st_s(m, 56, p);
 
-effect(mmap)
-fn peek_c(m:int) -> int =
+effect(mmap) fn peek_c(m:int) -> int =
   let _0 = skip_ws(m) in
   let p = st_g(m, 56) in
   let n = st_g(m, 0) in
   (p < n) ? ub(m, p) : 0;
 
-effect(mmap)
-fn expect_c(m:int, ch:int) -> int =
+effect(mmap) fn expect_c(m:int, ch:int) -> int =
   let c = peek_c(m) in
   (c == ch) ? (let _0 = st_s(m, 56, st_g(m, 56) + 1) in 1) : (let _0 = st_s(m, 48, 23) in 0);
 
-effect(mmap)
-fn read_id_s(st:int, _i:int, m:int) -> int =
+effect(mmap) fn read_id_s(st:int, _i:int, m:int) -> int =
   let pos = st_g(m, 56) in
   let n = st_g(m, 0) in
   (pos >= n || is_id(ub(m, pos)) == 0) ? st : (
@@ -283,8 +265,7 @@ fn read_id_s(st:int, _i:int, m:int) -> int =
     st + 1 + ((_0 + _1) & 0)
   );
 
-effect(mmap)
-fn read_id(m:int) -> int =
+effect(mmap) fn read_id(m:int) -> int =
   let _0 = skip_ws(m) in
   let pos = st_g(m, 56) in
   let n = st_g(m, 0) in
@@ -294,8 +275,7 @@ fn read_id(m:int) -> int =
     (cnt > 0) ? st_g(m, 104) : 0
   );
 
-effect(mmap)
-fn read_int_s(st:int, _i:int, m:int) -> int =
+effect(mmap) fn read_int_s(st:int, _i:int, m:int) -> int =
   let pos = st_g(m, 56) in
   let n = st_g(m, 0) in
   (pos >= n || is_dig(ub(m, pos)) == 0) ? st : (
@@ -305,8 +285,7 @@ fn read_int_s(st:int, _i:int, m:int) -> int =
     st + 1 + ((_0 + _1) & 0)
   );
 
-effect(mmap)
-fn read_int(m:int) -> int =
+effect(mmap) fn read_int(m:int) -> int =
   let _0 = skip_ws(m) in
   let pos = st_g(m, 56) in
   let neg = (pos < st_g(m, 0) && ub(m, pos) == 45) ? 1 : 0 in
@@ -318,48 +297,40 @@ fn read_int(m:int) -> int =
   (cnt > 0) ? (1 + _3) : 0;
 
 // === Tables: structs, fields, syms, IR ===
-effect(mmap)
-fn parse_type(m:int) -> int =
+effect(mmap) fn parse_type(m:int) -> int =
   let h = read_id(m) in
   (h == kw_i64() || h == kw_int()) ? ty_i64() :
   (h == kw_f32()) ? ty_f32() :
   (h == kw_ptr()) ? ty_ptr() :
   (let _0 = st_s(m, 48, 23) in 0);
 
-effect(mmap)
-fn find_struct_s(res:int, i:int, m:int) -> int =
+effect(mmap) fn find_struct_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= st_g(m, 8)) ? res :
   (g64(m + o_structs() + i * 32, 0) == st_g(m, 104)) ? i : res;
 
-effect(mmap)
-fn find_struct(m:int, h:int) -> int =
+effect(mmap) fn find_struct(m:int, h:int) -> int =
   let _0 = st_s(m, 104, h) in
   iterate(find_struct_s, 64, (0 - 1) + _0, m);
 
-effect(mmap)
-fn find_field_s(res:int, i:int, m:int) -> int =
+effect(mmap) fn find_field_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= st_g(m, 16)) ? res : (
     let fp = m + o_fields() + i * 32 in
     (g64(fp, 0) == st_g(m, 112) && g64(fp, 8) == st_g(m, 104)) ? i : res
   );
 
-effect(mmap)
-fn find_field(m:int, st_idx:int, fh:int) -> int =
+effect(mmap) fn find_field(m:int, st_idx:int, fh:int) -> int =
   let _0 = st_s(m, 112, st_idx) + st_s(m, 104, fh) in
   iterate(find_field_s, 512, (0 - 1) + _0, m);
 
-effect(mmap)
-fn find_sym_s(res:int, i:int, m:int) -> int =
+effect(mmap) fn find_sym_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= st_g(m, 24)) ? res :
   (g64(m + o_syms() + i * 32, 0) == st_g(m, 104)) ? i : res;
 
-effect(mmap)
-fn find_sym(m:int, h:int) -> int =
+effect(mmap) fn find_sym(m:int, h:int) -> int =
   let _0 = st_s(m, 104, h) in
   iterate(find_sym_s, 256, (0 - 1) + _0, m);
 
-effect(mmap)
-fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
+effect(mmap) fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
   let n = st_g(m, 24) in
   (n >= 255) ? (let _0 = st_s(m, 48, 23) in 0 - 1) : (
     let p = m + o_syms() + n * 32 in
@@ -368,14 +339,12 @@ fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
     n + ((_0 + _1) & 0)
   );
 
-effect(mmap)
-fn alloc_slot(m:int) -> int =
+effect(mmap) fn alloc_slot(m:int) -> int =
   let s = st_g(m, 40) in
   let _0 = st_s(m, 40, s + 1) in
   s + _0;
 
-effect(mmap)
-fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int =
+effect(mmap) fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int =
   let n = st_g(m, 32) in
   (n >= 4095) ? (let _0 = st_s(m, 48, 23) in 0 - 1) : (
     let p = m + o_ir() + n * 32 in
@@ -386,8 +355,7 @@ fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int 
   );
 
 // === Struct Parser: struct Name { f1: f32, f2: i64 } ===
-effect(mmap)
-fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
+effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
   (done != 0 || st_g(m, 48) != 0) ? 1 : (
     let c = peek_c(m) in
     (c == 125) ? (let _0 = expect_c(m, 125) in 1) : (
@@ -412,8 +380,7 @@ fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
     )
   );
 
-effect(mmap)
-fn parse_struct(m:int) -> int =
+effect(mmap) fn parse_struct(m:int) -> int =
   let sh = read_id(m) in
   let _0 = expect_c(m, 123) in
   (sh == 0 || st_g(m, 48) != 0) ? (let _e = st_s(m, 48, 23) in 0) : (
@@ -425,8 +392,7 @@ fn parse_struct(m:int) -> int =
   );
 
 // === Operand / Expression Parser (returns slot; sets st+112 = type) ===
-effect(mmap)
-fn parse_atom(m:int) -> int =
+effect(mmap) fn parse_atom(m:int) -> int =
   let c = peek_c(m) in
   (is_dig(c) != 0 || c == 45) ? (
     let ok = read_int(m) in
@@ -449,8 +415,7 @@ fn parse_atom(m:int) -> int =
   );
 
 // Parse StructName.field -> returns field index (or -1 + sets err=22)
-effect(mmap)
-fn parse_struct_field_ref(m:int) -> int =
+effect(mmap) fn parse_struct_field_ref(m:int) -> int =
   let sh = read_id(m) in
   let _0 = expect_c(m, 46) in
   let fh = read_id(m) in
@@ -463,8 +428,7 @@ fn parse_struct_field_ref(m:int) -> int =
   );
 
 // Helper for 1-arg intrinsic call: fn(a)
-effect(mmap)
-fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
+effect(mmap) fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   let _0 = expect_c(m, 40) in
   let a = parse_atom(m) in
   let ta = st_g(m, 112) in
@@ -478,8 +442,7 @@ fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   );
 
 // Helper for 2-arg intrinsic call: fn(a, b)
-effect(mmap)
-fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
+effect(mmap) fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   let _0 = expect_c(m, 40) in
   let a = parse_atom(m) in
   let ta = st_g(m, 112) in
@@ -495,8 +458,7 @@ fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
     d + ((_0 + _1 + _2 + _3 + _4) & 0)
   );
 
-effect(mmap)
-fn parse_slice_get(m:int) -> int =
+effect(mmap) fn parse_slice_get(m:int) -> int =
   let _0 = expect_c(m, 40) in
   let ps = parse_atom(m) in let tps = st_g(m, 112) in
   let _1 = expect_c(m, 44) in
@@ -513,8 +475,7 @@ fn parse_slice_get(m:int) -> int =
     d + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
   );
 
-effect(mmap)
-fn parse_slice_set(m:int) -> int =
+effect(mmap) fn parse_slice_set(m:int) -> int =
   let _0 = expect_c(m, 40) in
   let ps = parse_atom(m) in let tps = st_g(m, 112) in
   let _1 = expect_c(m, 44) in
@@ -533,8 +494,7 @@ fn parse_slice_set(m:int) -> int =
     0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
   );
 
-effect(mmap)
-fn parse_for_open(m:int) -> int =
+effect(mmap) fn parse_for_open(m:int) -> int =
   let _0 = expect_c(m, 40) in
   let vh = read_id(m) in
   let _1 = expect_c(m, 44) in
@@ -567,8 +527,7 @@ fn parse_for_open(m:int) -> int =
     0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0)
   );
 
-effect(mmap)
-fn close_for(m:int, sp:int, pbase:int) -> int =
+effect(mmap) fn close_for(m:int, sp:int, pbase:int) -> int =
   let cslot = g64(pbase, 8) in
   let ivar = g64(pbase, 16) in
   let lim_s = g64(pbase, 24) in
@@ -584,8 +543,7 @@ fn close_for(m:int, sp:int, pbase:int) -> int =
   0 + ((_1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 // Parse RHS expression: intrinsic call OR atom [binop atom]
-effect(mmap)
-fn parse_expr(m:int) -> int =
+effect(mmap) fn parse_expr(m:int) -> int =
   let save_p = st_g(m, 56) in
   let c0 = peek_c(m) in
   let is_call_cand = (is_id0(c0) != 0) ? 1 : 0 in
@@ -719,8 +677,7 @@ fn parse_expr(m:int) -> int =
   );
 
 // === Statement Parser inside fn main() -> i64 { ... } ===
-effect(mmap)
-fn parse_stmt_s(done:int, _i:int, m:int) -> int =
+effect(mmap) fn parse_stmt_s(done:int, _i:int, m:int) -> int =
   (done != 0 || st_g(m, 48) != 0) ? 1 : (
     let c = peek_c(m) in
     (c == 125) ? (
@@ -913,8 +870,7 @@ fn parse_stmt_s(done:int, _i:int, m:int) -> int =
   );
 
 // === Top-level Module Parser ===
-effect(mmap)
-fn parse_top_s(done:int, _i:int, m:int) -> int =
+effect(mmap) fn parse_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || st_g(m, 48) != 0) ? 1 : (
     let c = peek_c(m) in
     (c == 0) ? 1 : (
@@ -934,8 +890,7 @@ fn parse_top_s(done:int, _i:int, m:int) -> int =
   );
 
 // === SSA Optimization Pass: Constant Folding + Dead-Code Elimination ===
-effect(mmap)
-fn opt_defcnt_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_defcnt_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -954,8 +909,7 @@ fn opt_defcnt_s(st:int, i:int, m:int) -> int =
     ) : st + (_lc & 0)
   );
 
-effect(mmap)
-fn opt_cp_inval_src_s(st:int, k:int, m:int) -> int =
+effect(mmap) fn opt_cp_inval_src_s(st:int, k:int, m:int) -> int =
   let cp = m + o_optcp() in
   let target = st in
   (k < 256 && g64(cp + k * 16, 0) == 1 && g64(cp + k * 16, 8) == target) ? (
@@ -963,8 +917,7 @@ fn opt_cp_inval_src_s(st:int, k:int, m:int) -> int =
     st + (_0 & 0)
   ) : st;
 
-effect(mmap)
-fn opt_copy_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_copy_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -1045,13 +998,11 @@ fn mask_bits(v:int) -> int =
   (v == 1) ? 1 :
   (v >= 3 && v <= 2147483647 && ((v + 1) & v) == 0) ? pow2_log(v + 1) : 0;
 
-effect(mmap)
-fn opt_fold_clear_s(st:int, k:int, m:int) -> int =
+effect(mmap) fn opt_fold_clear_s(st:int, k:int, m:int) -> int =
   let oc = m + o_optc() in
   (g64(oc + k * 16, 0) == 4) ? st : (let _0 = p64(oc + k * 16, 0, 0) in st + (_0 & 0));
 
-effect(mmap)
-fn opt_fold_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let _r0 = (i == 0) ? st_s(m, 272, 0) : 0 in
     let p = m + o_ir() + i * 32 in
@@ -1270,8 +1221,7 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
   );
 
 // Pure i64 basic-block-local CSE (strictly single-def slots; never touches f32/slice/mem)
-effect(mmap)
-fn opt_cse_find_s(st:int, k:int, m:int) -> int =
+effect(mmap) fn opt_cse_find_s(st:int, k:int, m:int) -> int =
   (st >= 0) ? st : (
     let cs = m + o_optcse() in
     let e = cs + k * 32 in
@@ -1290,8 +1240,7 @@ fn opt_cse_find_s(st:int, k:int, m:int) -> int =
     )
   );
 
-effect(mmap)
-fn opt_cse_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_cse_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -1327,8 +1276,7 @@ fn opt_cse_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
-effect(mmap)
-fn opt_dce_s(st:int, k:int, m:int) -> int =
+effect(mmap) fn opt_dce_s(st:int, k:int, m:int) -> int =
   let n = st_g(m, 32) in
   (k >= n) ? st : (
     let i = n - 1 - k in
@@ -1367,8 +1315,7 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
 // Constant-condition if/else dead-branch elimination (nested depth-safe)
 // ifstk mode: 0=dyn, 1=live branch of folded if, 2=dead branch (skip until end_if),
 //             3=dead then of folded false if (else flips to 1)
-effect(mmap)
-fn opt_brfold_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_brfold_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -1495,8 +1442,7 @@ fn opt_brfold_s(st:int, i:int, m:int) -> int =
 
 // BB-local redundant-assign (dead-store) elimination: NOP earlier assign(dst, _)
 // if dst is reassigned before any read or CF boundary in the same basic block
-effect(mmap)
-fn opt_dstore_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_dstore_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -1545,23 +1491,19 @@ fn opt_dstore_s(st:int, i:int, m:int) -> int =
 // Reuses o_lastdef() (256 * 8 B) as per-loop write count table.
 // Only hoists instructions at if_depth == 0 whose dst has global defc == 1 and
 // loop write count == 1, and whose source operands have loop write count == 0.
-effect(mmap)
-fn is_licm_pure(op:int) -> int =
+effect(mmap) fn is_licm_pure(op:int) -> int =
   (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm()) || op == op_mul_shr_u() || op == op_rem_magic()) ? 1 : 0;
 
-effect(mmap)
-fn is_licm_memw(op:int) -> int =
+effect(mmap) fn is_licm_memw(op:int) -> int =
   (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
 
-effect(mmap)
-fn licm_writes_dst(op:int) -> int =
+effect(mmap) fn licm_writes_dst(op:int) -> int =
   (op != op_nop() && op != op_ret() && op != op_if() && op != op_else() &&
    op != op_end_if() && op != op_while_begin() && op != op_while_end() &&
    op != op_store_i64() && op != op_store_f32() && op != op_store_i32() &&
    op != op_slice_set_i64()) ? 1 : 0;
 
-effect(mmap)
-fn licm_find_end_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn licm_find_end_s(st:int, i:int, m:int) -> int =
   let wb = st_g(m, 192) in
   let found = st_g(m, 200) in
   let depth = st_g(m, 208) in
@@ -1579,8 +1521,7 @@ fn licm_find_end_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
-effect(mmap)
-fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
   let wb = st_g(m, 192) in
   let we = st_g(m, 200) in
   (i <= wb || i >= we) ? st : (
@@ -1600,8 +1541,7 @@ fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
     ) : (st + ((_mw + _cw) & 0))
   );
 
-effect(mmap)
-fn licm_shift_back_s(st:int, idx:int, m:int) -> int =
+effect(mmap) fn licm_shift_back_s(st:int, idx:int, m:int) -> int =
   let wb = st_g(m, 192) in
   let k = st_g(m, 224) in
   let j = k - idx in
@@ -1613,8 +1553,7 @@ fn licm_shift_back_s(st:int, idx:int, m:int) -> int =
     st + (_0 & 0)
   );
 
-effect(mmap)
-fn licm_nz_scan_s(st:int, k:int, m:int) -> int =
+effect(mmap) fn licm_nz_scan_s(st:int, k:int, m:int) -> int =
   let p = m + o_ir() + k * 32 in
   let op = g32(p, 0) in
   let dst = g32(p, 8) in
@@ -1623,8 +1562,7 @@ fn licm_nz_scan_s(st:int, k:int, m:int) -> int =
   (op == op_const_i64() && dst == tgt && imm != 0 && imm != (0 - 1)) ?
     (let _0 = st_s(m, 264, 1) in st + (_0 & 0)) : st;
 
-effect(mmap)
-fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
   let wb = st_g(m, 192) in
   let we = st_g(m, 200) in
   let ifd = st_g(m, 232) in
@@ -1678,8 +1616,7 @@ fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
-effect(mmap)
-fn opt_licm_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn opt_licm_s(st:int, i:int, m:int) -> int =
   let n = st_g(m, 32) in
   let p = m + o_ir() + i * 32 in
   let op = g32(p, 0) in
@@ -1696,8 +1633,7 @@ fn opt_licm_s(st:int, i:int, m:int) -> int =
     )
   );
 
-effect(mmap)
-fn run_optimize(m:int) -> int =
+effect(mmap) fn run_optimize(m:int) -> int =
   let _0 = zero_mem(m + o_defc(), 1024) + zero_mem(m + o_optcp(), 4096) +
            zero_mem(m + o_optc(), 4096) + zero_mem(m + o_optcse(), 8192) +
            zero_mem(m + o_ifstk(), 2048) + zero_mem(m + o_live(), 1024) +
@@ -1730,8 +1666,7 @@ fn run_optimize(m:int) -> int =
   _8 & 0;
 
 // === Shared ELF64 Header (120 B) ===
-effect(mmap)
-fn write_elf64_hdr(m:int, mach:int, filesz:int) -> int =
+effect(mmap) fn write_elf64_hdr(m:int, mach:int, filesz:int) -> int =
   let b = m + o_out() in
   let _z = zero_mem(b, 120) in
   let _0 = sb(b, 0, 127) + sb(b, 1, 69) + sb(b, 2, 76) + sb(b, 3, 70) +
@@ -1755,22 +1690,19 @@ effect(mmap) fn x_ld_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 133) + ew3
 effect(mmap) fn x_ld_xmm1(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 141) + ew32(m, x_off(v))) & 0;
 effect(mmap) fn x_st_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 17, 133) + ew32(m, x_off(v))) & 0;
 
-effect(mmap)
-fn x_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
+effect(mmap) fn x_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (x_ld_rax(m, b) + eb2(m, 72, 185) + ew64(m, imm) + eb3(m, 72, 57, 200) +
    eb2(m, 114, 12) + eb5(m, 184, 60, 0, 0, 0) + eb5(m, 191, 99, 0, 0, 0) + eb2(m, 15, 5) +
    eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
    eb4(m, 73, 139, 4, 4) + x_st_rax(m, dst)) & 0;
 
-effect(mmap)
-fn x_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
+effect(mmap) fn x_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
   (x_ld_rax(m, b) + eb2(m, 72, 185) + ew64(m, imm) + eb3(m, 72, 57, 200) +
    eb2(m, 114, 12) + eb5(m, 184, 60, 0, 0, 0) + eb5(m, 191, 99, 0, 0, 0) + eb2(m, 15, 5) +
    eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
    x_ld_rcx(m, c) + eb4(m, 73, 137, 12, 4)) & 0;
 
-effect(mmap)
-fn x86_emit_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -1946,8 +1878,7 @@ fn x86_emit_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
-effect(mmap)
-fn emit_x86_64(m:int) -> int =
+effect(mmap) fn emit_x86_64(m:int) -> int =
   let _0 = st_s(m, 88, 120) + st_s(m, 128, 0) in
   // Prologue: push rbp; mov rbp, rsp; sub rsp, 4096; lea r12, [rbp - 4096]
   let _1 = eb4(m, 85, 72, 137, 229) +
@@ -1967,32 +1898,28 @@ effect(mmap) fn a_ld_s0(m:int, v:int) -> int = ew32(m, 3175089120 | ((v * 2) << 
 effect(mmap) fn a_ld_s1(m:int, v:int) -> int = ew32(m, 3175089121 | ((v * 2) << 10)); // ldr s1, [sp, #8*v]
 effect(mmap) fn a_st_s0(m:int, v:int) -> int = ew32(m, 3170894816 | ((v * 2) << 10)); // str s0, [sp, #8*v]
 
-effect(mmap)
-fn a_mov64_x0(m:int, v:int) -> int =
+effect(mmap) fn a_mov64_x0(m:int, v:int) -> int =
   let _0 = ew32(m, 3531603968 | ((v & 65535) << 5)) in                   // movz x0, lo16
   let _1 = ew32(m, 4070572032 | (((v >> 16) & 65535) << 5)) in           // movk x0, lsl 16
   let _2 = ew32(m, 4072669184 | (((v >> 32) & 65535) << 5)) in           // movk x0, lsl 32
   let _3 = ew32(m, 4074766336 | (((v >> 48) & 65535) << 5)) in           // movk x0, lsl 48
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
+effect(mmap) fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
    ew32(m, 3942711327) + ew32(m, 1409286275) +
    ew32(m, 3531606952) + ew32(m, 3531607136) + ew32(m, 3556769793) +
    ew32(m, 3548246016) + a_ld_x1(m, a) + ew32(m, 2332098560) +
    ew32(m, 2332033635) + ew32(m, 4181721184) + a_st_x0(m, dst)) & 0;
 
-effect(mmap)
-fn a_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
+effect(mmap) fn a_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
   (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
    ew32(m, 3942711327) + ew32(m, 1409286275) +
    ew32(m, 3531606952) + ew32(m, 3531607136) + ew32(m, 3556769793) +
    ew32(m, 3548246016) + a_ld_x1(m, a) + ew32(m, 2332098560) +
    ew32(m, 2332033635) + a_ld_x1(m, c) + ew32(m, 4177526881)) & 0;
 
-effect(mmap)
-fn a64_emit_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn a64_emit_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -2164,8 +2091,7 @@ fn a64_emit_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
-effect(mmap)
-fn emit_aarch64(m:int) -> int =
+effect(mmap) fn emit_aarch64(m:int) -> int =
   let _0 = st_s(m, 88, 120) + st_s(m, 128, 0) in
   // Prologue: sub sp, sp, #4096 (0xD14007FF); add x19, sp, #2048 (0x912003F3)
   let _1 = ew32(m, 3510634495) + ew32(m, 2434794483) in
@@ -2175,8 +2101,7 @@ fn emit_aarch64(m:int) -> int =
 
 // === BACKEND 3: WASM32 MVP + SIMD 128 ===
 // Locals: 0..n_slots-1 = i64; n_slots..2*n_slots-1 = f32
-effect(mmap)
-fn uleb_s(v:int, _i:int, m:int) -> int =
+effect(mmap) fn uleb_s(v:int, _i:int, m:int) -> int =
   (v < 0) ? v : (
     let b = v & 127 in
     let nv = v >> 7 in
@@ -2184,11 +2109,9 @@ fn uleb_s(v:int, _i:int, m:int) -> int =
     (nv == 0) ? ((0 - 1) + _0) : (nv + _0)
   );
 
-effect(mmap)
-fn e_uleb(m:int, v:int) -> int = (v == 0) ? eb(m, 0) : (iterate(uleb_s, 10, v, m) & 0);
+effect(mmap) fn e_uleb(m:int, v:int) -> int = (v == 0) ? eb(m, 0) : (iterate(uleb_s, 10, v, m) & 0);
 
-effect(mmap)
-fn sleb_s(v:int, _i:int, m:int) -> int =
+effect(mmap) fn sleb_s(v:int, _i:int, m:int) -> int =
   (st_g(m, 120) != 0) ? v : (
     let b = v & 127 in
     let nv = (v < 0) ? ((v >> 7) | (0 - 144115188075855872)) : (v >> 7) in
@@ -2198,28 +2121,24 @@ fn sleb_s(v:int, _i:int, m:int) -> int =
     nv + ((_0 + _1) & 0)
   );
 
-effect(mmap)
-fn e_sleb(m:int, v:int) -> int =
+effect(mmap) fn e_sleb(m:int, v:int) -> int =
   let _0 = st_s(m, 120, 0) in
   iterate(sleb_s, 12, v + _0, m) & 0;
 
 effect(mmap) fn w_get(m:int, idx:int) -> int = (eb(m, 32) + e_uleb(m, idx)) & 0;
 effect(mmap) fn w_set(m:int, idx:int) -> int = (eb(m, 33) + e_uleb(m, idx)) & 0;
 
-effect(mmap)
-fn w_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
+effect(mmap) fn w_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
    w_get(m, a) + w_get(m, b) + eb5(m, 66, 3, 134, 124, 167) +
    eb3(m, 41, 0, 0) + w_set(m, dst)) & 0;
 
-effect(mmap)
-fn w_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
+effect(mmap) fn w_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
   (w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
    w_get(m, a) + w_get(m, b) + eb5(m, 66, 3, 134, 124, 167) +
    w_get(m, c) + eb3(m, 55, 0, 0)) & 0;
 
-effect(mmap)
-fn wasm_emit_s(st:int, i:int, m:int) -> int =
+effect(mmap) fn wasm_emit_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -2303,8 +2222,7 @@ fn wasm_emit_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
-effect(mmap)
-fn emit_wasm32(m:int) -> int =
+effect(mmap) fn emit_wasm32(m:int) -> int =
   // First emit function body into temporary region at out_buf + 262144
   let _0 = st_s(m, 88, 262144) in
   let ns = st_g(m, 40) in
@@ -2338,8 +2256,7 @@ fn emit_wasm32(m:int) -> int =
   (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) & 0;
 
 // === Compile pipeline entry ===
-effect(mmap)
-fn compile_buf(m:int, slen:int, target:int) -> int =
+effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int =
   let _0 = zero_mem(m + o_st(), 256) in
   let _1 = st_s(m, 0, slen) in
   let _2 = iterate(parse_top_s, 128, (_0 + _1) & 0, m) in
@@ -2354,34 +2271,28 @@ fn compile_buf(m:int, slen:int, target:int) -> int =
   );
 
 // === CLI helpers ===
-effect(mmap)
-fn streq_c(p:int, q:int, n:int) -> int =
+effect(mmap) fn streq_c(p:int, q:int, n:int) -> int =
   (n <= 0) ? 1 : (ub(p, n - 1) == ub(q, n - 1) ? streq_c(p, q, n - 1) : 0);
 
-effect(mmap)
-fn is_flag_selftest(p:int) -> int =
+effect(mmap) fn is_flag_selftest(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&
    ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 &&
    ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 
-effect(mmap)
-fn is_flag_check(p:int) -> int =
+effect(mmap) fn is_flag_check(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 104 &&
    ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 0) ? 1 : 0;
 
-effect(mmap)
-fn is_flag_target(p:int) -> int =
+effect(mmap) fn is_flag_target(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 97 &&
    ub(p, 4) == 114 && ub(p, 5) == 103 && ub(p, 6) == 101 && ub(p, 7) == 116 && ub(p, 8) == 0) ? 1 : 0;
 
-effect(mmap)
-fn parse_target_arg(p:int) -> int =
+effect(mmap) fn parse_target_arg(p:int) -> int =
   (ub(p, 0) == 120 && ub(p, 1) == 56 && ub(p, 2) == 54 && ub(p, 3) == 95 && ub(p, 4) == 54 && ub(p, 5) == 52 && ub(p, 6) == 0) ? 1 :
   (ub(p, 0) == 97 && ub(p, 1) == 97 && ub(p, 2) == 114 && ub(p, 3) == 99 && ub(p, 4) == 104 && ub(p, 5) == 54 && ub(p, 6) == 52 && ub(p, 7) == 0) ? 2 :
   (ub(p, 0) == 119 && ub(p, 1) == 97 && ub(p, 2) == 115 && ub(p, 3) == 109 && ub(p, 4) == 51 && ub(p, 5) == 50 && ub(p, 6) == 0) ? 3 : 0;
 
-effect(openat, read, close, mmap)
-fn read_file(m:int, path_p:int) -> int =
+effect(openat, read, close, mmap) fn read_file(m:int, path_p:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 0, 0) in
   (fd < 0) ? (0 - 1) : (
     let n = sys_read(fd, m, 262140) in
@@ -2389,8 +2300,7 @@ fn read_file(m:int, path_p:int) -> int =
     (n < 0) ? (0 - 1) : (n + (_c & 0))
   );
 
-effect(openat, write, close, mmap)
-fn write_file(m:int, path_p:int, len:int, mode:int) -> int =
+effect(openat, write, close, mmap) fn write_file(m:int, path_p:int, len:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 577, mode) in
   (fd < 0) ? (0 - 1) : (
     let w = sys_write(fd, m + o_out(), len) in
@@ -2398,8 +2308,7 @@ fn write_file(m:int, path_p:int, len:int, mode:int) -> int =
     (w != len) ? (0 - 1) : (0 + (_c & 0))
   );
 
-effect(write, mmap)
-fn emit_ok(m:int) -> int =
+effect(write, mmap) fn emit_ok(m:int) -> int =
   let p = m + o_st() + 8192 in
   // "GS_TYPED_IR_OK\n" (15 bytes)
   let _0 = sb(p, 0, 71) + sb(p, 1, 83) + sb(p, 2, 95) + sb(p, 3, 84) +
@@ -2409,8 +2318,7 @@ fn emit_ok(m:int) -> int =
   let _w = sys_write(1, p + (_0 & 0), 15) in
   (_w == 15) ? 0 : 10;
 
-effect(mmap)
-fn fill_selftest_src(m:int) -> int =
+effect(mmap) fn fill_selftest_src(m:int) -> int =
   // "fn main()->i64{let a:i64=20+22;return a;}" (41 bytes)
   let _0 = sb(m, 0, 102) + sb(m, 1, 110) + sb(m, 2, 32) + sb(m, 3, 109) + sb(m, 4, 97) + sb(m, 5, 105) + sb(m, 6, 110) + sb(m, 7, 40) in
   let _1 = sb(m, 8, 41) + sb(m, 9, 45) + sb(m, 10, 62) + sb(m, 11, 105) + sb(m, 12, 54) + sb(m, 13, 52) + sb(m, 14, 123) + sb(m, 15, 108) in
@@ -2419,8 +2327,7 @@ fn fill_selftest_src(m:int) -> int =
   let _4 = sb(m, 32, 101) + sb(m, 33, 116) + sb(m, 34, 117) + sb(m, 35, 114) + sb(m, 36, 110) + sb(m, 37, 32) + sb(m, 38, 97) + sb(m, 39, 59) + sb(m, 40, 125) in
   41 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
-effect(openat, read, write, close, mmap, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let m = sys_mmap_rw(2097152) in
   (m <= 0) ? sys_exit(10) :

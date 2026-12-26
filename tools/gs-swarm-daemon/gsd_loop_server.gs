@@ -7,14 +7,12 @@
 //   - Split CLOCK_MONOTONIC latency telemetry: accepted commits (status=0) vs GCRA rejections (status=429)
 //   - Adaptive 429 shedding bridge contract: matches gs_swarm_occ_lease.gs bp_ewma[64]/bp_shed_cnt[64] (0..1000, thresh=650)
 
-effect(mmap)
-fn ge_put_u16_be(b:int, off:int, v:int) -> int =
+effect(mmap) fn ge_put_u16_be(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, (v >> 8) & 255) in
   let b1 = buf_set_byte(b, off + 1, v & 255) in
   (b0 + b1) & 0;
 
-effect(mmap)
-fn ge_pack8(b:int, off:int, w:int, n:int) -> int =
+effect(mmap) fn ge_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = buf_set_byte(b, off, w & 255) in
   let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
   let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
@@ -24,48 +22,41 @@ fn ge_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap)
-fn ge_get_u16_be(b:int, off:int) -> int =
+effect(mmap) fn ge_get_u16_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
-effect(mmap)
-fn ge_put_u32_be(b:int, off:int, v:int) -> int =
+effect(mmap) fn ge_put_u32_be(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, (v >> 24) & 255) in
   let b1 = buf_set_byte(b, off + 1, (v >> 16) & 255) in
   let b2 = buf_set_byte(b, off + 2, (v >> 8) & 255) in
   let b3 = buf_set_byte(b, off + 3, v & 255) in
   (b0 + b1 + b2 + b3) & 0;
 
-effect(mmap)
-fn ge_get_u32_be(b:int, off:int) -> int =
+effect(mmap) fn ge_get_u32_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 24) |
   ((buf_byte(b, off + 1) & 255) << 16) |
   ((buf_byte(b, off + 2) & 255) << 8) |
   (buf_byte(b, off + 3) & 255);
 
-effect(mmap)
-fn ge_put_u32_le(b:int, off:int, v:int) -> int =
+effect(mmap) fn ge_put_u32_le(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, v & 255) in
   let b1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   let b2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
   let b3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   (b0 + b1 + b2 + b3) & 0;
 
-effect(mmap)
-fn ge_get_u32_le(b:int, off:int) -> int =
+effect(mmap) fn ge_get_u32_le(b:int, off:int) -> int =
   (buf_byte(b, off) & 255) |
   ((buf_byte(b, off + 1) & 255) << 8) |
   ((buf_byte(b, off + 2) & 255) << 16) |
   ((buf_byte(b, off + 3) & 255) << 24);
 
-effect(mmap)
-fn ge_put_u64_le(b:int, off:int, v:int) -> int =
+effect(mmap) fn ge_put_u64_le(b:int, off:int, v:int) -> int =
   let l0 = ge_put_u32_le(b, off, v) in
   let l1 = ge_put_u32_le(b, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
-effect(mmap)
-fn ge_get_u64_le(b:int, off:int) -> int =
+effect(mmap) fn ge_get_u64_le(b:int, off:int) -> int =
   let lo = ge_get_u32_le(b, off) in
   let hi = ge_get_u32_le(b, off + 4) in
   lo | (hi << 32);
@@ -82,34 +73,29 @@ fn ge_leaf_hash(sh:int, ver:int, seq:int, sym:int) -> int =
   let h2 = ge_hash_step(h1, seq) in
   ge_hash_step(h2, sym);
 
-effect(mmap, time)
-fn ge_now_us(ts:int) -> int =
+effect(mmap, time) fn ge_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   let sec = ge_get_u64_le(ts, 0) in
   let nsec = ge_get_u64_le(ts, 8) in
   (sec * 1000000) + (nsec / 1000) + (r & 0);
 
-effect(mmap)
-fn ge_st_inc(st:int, off:int) -> int =
+effect(mmap) fn ge_st_inc(st:int, off:int) -> int =
   let v = ge_get_u64_le(st, off) + 1 in
   let w = ge_put_u64_le(st, off, v) in
   v + (w & 0);
 
-effect(mmap)
-fn ge_init_leaves_step(acc:int, sh:int, mem:int) -> int =
+effect(mmap) fn ge_init_leaves_step(acc:int, sh:int, mem:int) -> int =
   let lf = ge_leaf_hash(sh, 0, 0, 0) in
   let wl = ge_put_u64_le(mem + 28672, sh * 8, lf) in
   (acc ^ lf) + (wl & 0);
 
-effect(mmap)
-fn ge_init_leaves(mem:int) -> int =
+effect(mmap) fn ge_init_leaves(mem:int) -> int =
   let th = iterate(ge_init_leaves_step, 64, 0, mem) in
   let wt = ge_put_u64_le(mem, 1536, th) in
   th + (wt & 0);
 
 // Strictly O(1) incremental dirty-shard TREE_HEAD update.
-effect(mmap)
-fn ge_update_shard_th_o1(mem:int, sh:int, new_ver:int, new_seq:int, sym:int) -> int =
+effect(mmap) fn ge_update_shard_th_o1(mem:int, sh:int, new_ver:int, new_seq:int, sym:int) -> int =
   let old_lf = ge_get_u64_le(mem + 28672, sh * 8) in
   let new_lf = ge_leaf_hash(sh, new_ver, new_seq, sym) in
   let old_th = ge_get_u64_le(mem, 1536) in
@@ -121,15 +107,13 @@ fn ge_update_shard_th_o1(mem:int, sh:int, new_ver:int, new_seq:int, sym:int) -> 
   new_th + ((wl + wt + wd) & 0);
 
 // Full 64-shard recompute for bit-exact parity audit on snapshot/shutdown.
-effect(mmap)
-fn ge_full_th_step(acc:int, sh:int, mem:int) -> int =
+effect(mmap) fn ge_full_th_step(acc:int, sh:int, mem:int) -> int =
   let ver = ge_get_u64_le(mem, sh * 8) in
   let seq = ge_get_u64_le(mem, 512 + sh * 8) in
   let sym = ge_get_u64_le(mem, 1024 + sh * 8) in
   acc ^ ge_leaf_hash(sh, ver, seq, sym);
 
-effect(mmap)
-fn ge_full_recompute_th(mem:int) -> int =
+effect(mmap) fn ge_full_recompute_th(mem:int) -> int =
   iterate(ge_full_th_step, 64, 0, mem);
 
 // Reusable lane router for gs mcp clients: P0 (contract-bump/urgent) -> dedicated P0 port, bulk -> bulk port.
@@ -150,8 +134,7 @@ fn ge_hex_nib(n:int) -> int =
   let v = n & 15 in
   v < 10 ? (48 + v) : (87 + v);
 
-effect(mmap, proc)
-fn ge_wal_write_path(buf:int) -> int =
+effect(mmap, proc) fn ge_wal_write_path(buf:int) -> int =
   // "/tmp/gsd_loop_wal_XXXXXXXX.bin\0" (31 bytes, PID-isolated for parallel instances)
   let pid = sys_getpid() & 4294967295 in
   let b17_u0 = ge_pack8(buf, 0, 7238242479561864239, 8) in
@@ -168,8 +151,7 @@ fn ge_wal_write_path(buf:int) -> int =
   let e4 = ge_pack8(buf, 26, 1852400174, 5) in
   (b17_u0 + b17_u1 + b17 + h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + e4) & 0;
 
-effect(mmap)
-fn ge_wal_encode_rec(buf:int, sh:int, ver:int, seq:int, sym:int) -> int =
+effect(mmap) fn ge_wal_encode_rec(buf:int, sh:int, ver:int, seq:int, sym:int) -> int =
   let b3 = ge_pack8(buf, 0, 1279350599, 4) in
   let w0 = ge_put_u32_le(buf, 4, sh) in
   let w1 = ge_put_u64_le(buf, 8, ver) in
@@ -178,8 +160,7 @@ fn ge_wal_encode_rec(buf:int, sh:int, ver:int, seq:int, sym:int) -> int =
   let w4 = ge_put_u64_le(buf, 32, ge_wal_checksum(sh, ver, seq, sym)) in
   40 + ((b3 + w0 + w1 + w2 + w3 + w4) & 0);
 
-effect(mmap)
-fn ge_wal_decode_ok(buf:int, n:int) -> int =
+effect(mmap) fn ge_wal_decode_ok(buf:int, n:int) -> int =
   n != 40 ? 0 :
   ((buf_byte(buf, 0) & 255) != 71 ||
    (buf_byte(buf, 1) & 255) != 87 ||
@@ -194,8 +175,7 @@ fn ge_wal_decode_ok(buf:int, n:int) -> int =
     (sh >= 0 && sh < 64 && chk == ge_wal_checksum(sh, ver, seq, sym)) ? 1 : 0
   );
 
-effect(mmap, write, fs_rw)
-fn ge_wal_append_if_open(mem:int, sh:int, ver:int, seq:int, sym:int) -> int =
+effect(mmap, write, fs_rw) fn ge_wal_append_if_open(mem:int, sh:int, ver:int, seq:int, sym:int) -> int =
   let fd = ge_get_u64_le(mem, 1688) in
   fd <= 0 ? 0 : (
     let rec = mem + 56320 in
@@ -205,8 +185,7 @@ fn ge_wal_append_if_open(mem:int, sh:int, ver:int, seq:int, sym:int) -> int =
     ((wr == 40 && fs == 0) ? 1 : 0) + (elen & 0)
   );
 
-effect(mmap, read)
-fn ge_wal_replay_step(acc:int, idx:int, ctx:int) -> int =
+effect(mmap, read) fn ge_wal_replay_step(acc:int, idx:int, ctx:int) -> int =
   let fd = ge_get_u64_le(ctx, 0) in
   let mem2 = ge_get_u64_le(ctx, 8) in
   let rec = ge_get_u64_le(ctx, 16) in
@@ -226,8 +205,7 @@ fn ge_wal_replay_step(acc:int, idx:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, proc, read, write, close, fs_rw)
-fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
+effect(mmap, proc, read, write, close, fs_rw) fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
   let pbuf = mem + 56384 in
   let wp = ge_wal_write_path(pbuf) in
   let rfd = sys_openat(0 - 100, pbuf, 655360, 0) in
@@ -262,23 +240,20 @@ fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
     code + ((cr + te + flip) & 0)
   );
 
-effect(mmap)
-fn ge_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
+effect(mmap) fn ge_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
   let b3 = ge_pack8(b, 0, 826561351, 4) in
   let b4 = buf_set_byte(b, 4, op & 255) in
   let b5 = buf_set_byte(b, 5, lane & 255) in
   let b6 = ge_put_u16_be(b, 6, plen) in
   (8 + plen) + ((b3 + b4 + b5 + b6) & 0);
 
-effect(mmap)
-fn ge_magic_ok(b:int) -> int =
+effect(mmap) fn ge_magic_ok(b:int) -> int =
   ((buf_byte(b, 0) & 255) == 71 &&
    (buf_byte(b, 1) & 255) == 83 &&
    (buf_byte(b, 2) & 255) == 68 &&
    (buf_byte(b, 3) & 255) == 49) ? 1 : 0;
 
-effect(mmap)
-fn ge_make_sockaddr(sa:int, port:int) -> int =
+effect(mmap) fn ge_make_sockaddr(sa:int, port:int) -> int =
   let b1 = ge_pack8(sa, 0, 2, 2) in
   let b2 = buf_set_byte(sa, 2, (port >> 8) & 255) in
   let b3 = buf_set_byte(sa, 3, port & 255) in
@@ -286,18 +261,15 @@ fn ge_make_sockaddr(sa:int, port:int) -> int =
   let b8 = ge_put_u64_le(sa, 8, 0) in
   (b1 + b2 + b3 + b7 + b8) & 0;
 
-effect(mmap)
-fn ge_put_epoll_ev(ev:int, events:int, fd:int) -> int =
+effect(mmap) fn ge_put_epoll_ev(ev:int, events:int, fd:int) -> int =
   let w0 = ge_put_u32_le(ev, 0, events) in
   let w1 = ge_put_u64_le(ev, 4, fd) in
   (w0 + w1) & 0;
 
-effect(mmap)
-fn ge_set_fd_lane(mem:int, fd:int, lane:int) -> int =
+effect(mmap) fn ge_set_fd_lane(mem:int, fd:int, lane:int) -> int =
   (fd >= 0 && fd < 256) ? ge_put_u32_le(mem + 2048, fd * 4, lane) : 0;
 
-effect(mmap)
-fn ge_get_fd_lane(mem:int, fd:int) -> int =
+effect(mmap) fn ge_get_fd_lane(mem:int, fd:int) -> int =
   (fd >= 0 && fd < 256) ? ge_get_u32_le(mem + 2048, fd * 4) : 0;
 
 // Live per-shard EWMA 429 shedding tracker (matches gs_swarm_occ_lease.gs 0013):
@@ -305,12 +277,10 @@ fn ge_get_fd_lane(mem:int, fd:int) -> int =
 //   mem + 66048..66559 : bp_shed_cnt[64] (u64 LE)
 //   mem + 66560        : bp_total_shed (u64 LE)
 //   mem + 66568        : bp_max_ewma (u64 LE)
-effect(mmap)
-fn ge_bp_get_ewma(mem:int, sh:int) -> int =
+effect(mmap) fn ge_bp_get_ewma(mem:int, sh:int) -> int =
   ge_get_u64_le(mem + 65536, (sh & 63) * 8);
 
-effect(mmap)
-fn ge_bp_update(mem:int, sh:int, contended:int) -> int =
+effect(mmap) fn ge_bp_update(mem:int, sh:int, contended:int) -> int =
   let o = (sh & 63) * 8 in
   let old = ge_get_u64_le(mem + 65536, o) in
   let sample = contended != 0 ? 1000 : 0 in
@@ -320,8 +290,7 @@ fn ge_bp_update(mem:int, sh:int, contended:int) -> int =
   let wm = next > cur_max ? ge_put_u64_le(mem, 66568, next) : 0 in
   next + ((w0 + wm) & 0);
 
-effect(mmap)
-fn ge_bp_inc_shed(mem:int, sh:int) -> int =
+effect(mmap) fn ge_bp_inc_shed(mem:int, sh:int) -> int =
   let o = (sh & 63) * 8 in
   let sc = ge_get_u64_le(mem + 66048, o) in
   let w0 = ge_put_u64_le(mem + 66048, o, sc + 1) in
@@ -329,8 +298,7 @@ fn ge_bp_inc_shed(mem:int, sh:int) -> int =
   let w1 = ge_put_u64_le(mem, 66560, tot + 1) in
   (w0 + w1) & 0;
 
-effect(mmap, fs_rw)
-fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
+effect(mmap, fs_rw) fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   plen != 16 ? (
     let ib = ge_st_inc(mem, 1584) in
     let w0 = ge_put_u32_be(resp, 8, 22) in
@@ -379,8 +347,7 @@ fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
     )
   );
 
-effect(mmap)
-fn ge_agg_step(acc:int, i:int, req:int) -> int =
+effect(mmap) fn ge_agg_step(acc:int, i:int, req:int) -> int =
   let c = buf_byte(req, 8 + i) & 255 in
   let passed = (acc >> 16) & 65535 in
   let failed = (acc >> 32) & 65535 in
@@ -388,8 +355,7 @@ fn ge_agg_step(acc:int, i:int, req:int) -> int =
   c == 0 ? ((failed << 32) | ((passed + 1) << 16) | (total + 1)) :
            (((failed + 1) << 32) | (passed << 16) | (total + 1));
 
-effect(mmap)
-fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
+effect(mmap) fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   (plen < 0 || plen > 256) ? (
     let ib = ge_st_inc(mem, 1584) in
     let w0 = ge_put_u32_be(resp, 8, 94) in
@@ -404,8 +370,7 @@ fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, plen:int) -> i
     ge_encode_hdr(resp, 4, lane, 16) + ((w0 + w1 + w2) & 0)
   );
 
-effect(mmap, read, write)
-fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
+effect(mmap, read, write) fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
   let req = mem + 28672 in
   let resp = mem + 28800 in
   let h0 = ge_encode_hdr(req, 4, 0, 3) in
@@ -417,8 +382,7 @@ fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
    ge_get_u32_be(resp, 8) == 0 && ge_get_u32_be(resp, 12) == 3 &&
    ge_get_u64_le(resp, 16) == exp_agg) ? 1 : 0;
 
-effect(mmap, fs_rw)
-fn ge_dispatch(mem:int, req:int, resp:int) -> int =
+effect(mmap, fs_rw) fn ge_dispatch(mem:int, req:int, resp:int) -> int =
   let rs = ge_st_inc(mem, 1608) in
   ge_magic_ok(req) == 0 ? (
     let ib = ge_st_inc(mem, 1584) in
@@ -453,8 +417,7 @@ fn ge_dispatch(mem:int, req:int, resp:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, read, write, close, time)
-fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, time) fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let lane = ge_get_u64_le(ctx, 8) in
   let cid = ge_get_u64_le(ctx, 16) in
@@ -480,8 +443,7 @@ fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let ok = (wr == rlen && rh == 24 && pw == 16 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
   ok == 1 ? (errs + ((ws + wv + w0 + w1) & 0)) : (errs + 1);
 
-effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
-fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_other:int, lfd_p0:int, lfd_bk:int, ep:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_other:int, lfd_p0:int, lfd_bk:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? (0 - 1) :
   pid > 0 ? pid : (
@@ -509,8 +471,7 @@ fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_
     )
   );
 
-effect(mmap, net_tcp, read, write, close)
-fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
   let afd = sys_accept(lfd, 0, 0) in
   afd < 0 ? 0 : (
     let io = ge_st_inc(mem, 1592) in
@@ -521,8 +482,7 @@ fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
     (io + sl + pe + ea) & 0
   );
 
-effect(mmap, net_tcp, read, write, close)
-fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let sreq = mem + 16384 in
   let sresp = mem + 20480 in
   let ev = mem + 4224 in
@@ -540,8 +500,7 @@ fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
     ((pok + wn) & 0)
   );
 
-effect(mmap)
-fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
+effect(mmap) fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
   let evs = mem + 4352 in
   let fd = ge_get_u64_le(evs, (idx * 12) + 4) in
   let lfd_p0 = ge_get_u64_le(mem, 1640) in
@@ -559,8 +518,7 @@ fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
     acc + ((wb + wl) & 0)
   );
 
-effect(mmap, net_tcp, read, write, close)
-fn ge_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn ge_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let ep = ge_get_u64_le(ctx, 8) in
   let fd = ge_get_u64_le(mem + 3072, idx * 8) in
@@ -568,8 +526,7 @@ fn ge_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   let r = fd == lfd_p0 ? ge_srv_accept_on(mem, ep, fd, 1) : ge_srv_handle_fd(mem, ep, fd) in
   acc + (r & 0);
 
-effect(mmap, net_tcp, read, write, close)
-fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let ep = ge_get_u64_le(ctx, 8) in
   let fd = ge_get_u64_le(mem + 3584, idx * 8) in
@@ -577,8 +534,7 @@ fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
   let r = fd == lfd_bk ? ge_srv_accept_on(mem, ep, fd, 0) : ge_srv_handle_fd(mem, ep, fd) in
   acc + (r & 0);
 
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let ep = ge_get_u64_le(ctx, 8) in
   let target_reqs = ge_get_u64_le(ctx, 16) in
@@ -599,8 +555,7 @@ fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
     )
   );
 
-effect(mmap)
-fn ge_split_p0_step(cnt:int, i:int, mem:int) -> int =
+effect(mmap) fn ge_split_p0_step(cnt:int, i:int, mem:int) -> int =
   let rtt = ge_get_u64_le(mem + 32768, i * 16) in
   let st = ge_get_u64_le(mem + 32768, i * 16 + 8) in
   st == 0 ? (
@@ -608,8 +563,7 @@ fn ge_split_p0_step(cnt:int, i:int, mem:int) -> int =
     cnt + 1 + (w & 0)
   ) : cnt;
 
-effect(mmap)
-fn ge_split_bk_step(acc:int, i:int, mem:int) -> int =
+effect(mmap) fn ge_split_bk_step(acc:int, i:int, mem:int) -> int =
   let rtt = ge_get_u64_le(mem + 34816, i * 16) in
   let st = ge_get_u64_le(mem + 34816, i * 16 + 8) in
   st == 0 ? (
@@ -625,8 +579,7 @@ fn ge_split_bk_step(acc:int, i:int, mem:int) -> int =
     acc + ((w + wi) & 0)
   ) : acc;
 
-effect(mmap)
-fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
+effect(mmap) fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
   let arr = ge_get_u64_le(ctx, 0) in
   let key = ge_get_u64_le(ctx, 8) in
   pos <= 0 ? 0 : (
@@ -637,8 +590,7 @@ fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
     )
   );
 
-effect(mmap)
-fn ge_sort_outer_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_sort_outer_step(acc:int, i:int, ctx:int) -> int =
   let arr = ge_get_u64_le(ctx, 0) in
   let idx = i + 1 in
   let key = ge_get_u64_le(arr, idx * 8) in
@@ -647,13 +599,11 @@ fn ge_sort_outer_step(acc:int, i:int, ctx:int) -> int =
   let wp = ge_put_u64_le(arr, pos * 8, key) in
   acc + (wp & 0);
 
-effect(mmap)
-fn ge_sort_u64(arr:int, n:int, ctx:int) -> int =
+effect(mmap) fn ge_sort_u64(arr:int, n:int, ctx:int) -> int =
   let w0 = ge_put_u64_le(ctx, 0, arr) in
   n <= 1 ? 0 : iterate(ge_sort_outer_step, n - 1, 0, ctx + (w0 & 0));
 
-effect(mmap, read)
-fn ge_read_exact_step(done:int, k:int, ctx:int) -> int =
+effect(mmap, read) fn ge_read_exact_step(done:int, k:int, ctx:int) -> int =
   let fd = ge_get_u64_le(ctx, 0) in
   let dst = ge_get_u64_le(ctx, 8) in
   let need = ge_get_u64_le(ctx, 16) in
@@ -662,15 +612,13 @@ fn ge_read_exact_step(done:int, k:int, ctx:int) -> int =
     got <= 0 ? done : (done + got)
   );
 
-effect(mmap, read)
-fn ge_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
+effect(mmap, read) fn ge_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
   let w0 = ge_put_u64_le(ctx, 0, fd) in
   let w1 = ge_put_u64_le(ctx, 8, dst) in
   let w2 = ge_put_u64_le(ctx, 16, need) in
   iterate(ge_read_exact_step, 128, 0, ctx + ((w0 + w1 + w2) & 0));
 
-effect(mmap)
-fn ge_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
+effect(mmap) fn ge_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
   let tmp = ge_get_u64_le(ctx, 0) in
   let v = ge_get_u64_le(ctx, 8) in
   v == 0 ? pos : (
@@ -681,15 +629,13 @@ fn ge_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
     pos + 1 + ((w + wv) & 0)
   );
 
-effect(mmap)
-fn ge_copy_rev_step(dst:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_copy_rev_step(dst:int, i:int, ctx:int) -> int =
   let tmp = ge_get_u64_le(ctx, 0) in
   let len = ge_get_u64_le(ctx, 16) in
   let w = buf_set_byte(dst, i, buf_byte(tmp, (len - 1) - i) & 255) in
   dst + (w & 0);
 
-effect(mmap, write)
-fn ge_write_u64_dec(buf:int, v:int) -> int =
+effect(mmap, write) fn ge_write_u64_dec(buf:int, v:int) -> int =
   v == 0 ? (
     let b0 = buf_set_byte(buf, 0, 48) in
     sys_write(1, buf, 1) + (b0 & 0)
@@ -704,8 +650,7 @@ fn ge_write_u64_dec(buf:int, v:int) -> int =
     sys_write(1, buf, len) + (cp & 0)
   );
 
-effect(mmap, write)
-fn ge_emit_label(buf:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, n:int) -> int =
+effect(mmap, write) fn ge_emit_label(buf:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, n:int) -> int =
   let w0 = buf_set_byte(buf, 0, a) in
   let w1 = buf_set_byte(buf, 1, b) in
   let w2 = buf_set_byte(buf, 2, c) in
@@ -716,8 +661,7 @@ fn ge_emit_label(buf:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int
   let w7 = buf_set_byte(buf, 7, h) in
   sys_write(1, buf, n) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
 
-effect(mmap, write)
-fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> int =
+effect(mmap, write) fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> int =
   let s0 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
   let v0 = ge_write_u64_dec(num, n) in
   let s1 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
@@ -735,20 +679,17 @@ fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> int =
 // Hot single-shard EWMA burst proof (ew >= 650 -> real 429 shedding + recovery)
 // Uses disjoint scratch arena mem + 67584..69631 (leaves live shard/WAL untouched)
 // =========================================================================
-effect(mmap)
-fn ge_bpb_ew_get(mem:int, sh:int) -> int =
+effect(mmap) fn ge_bpb_ew_get(mem:int, sh:int) -> int =
   ge_get_u64_le(mem + 67584, (sh & 63) * 8);
 
-effect(mmap)
-fn ge_bpb_ew_upd(mem:int, sh:int, cont:int) -> int =
+effect(mmap) fn ge_bpb_ew_upd(mem:int, sh:int, cont:int) -> int =
   let o = (sh & 63) * 8 in
   let old = ge_get_u64_le(mem + 67584, o) in
   let nxt = ((old * 3) + (cont != 0 ? 1000 : 0)) / 4 in
   let _w = ge_put_u64_le(mem + 67584, o, nxt) in
   nxt;
 
-effect(mmap)
-fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
+effect(mmap) fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
   let peak = (st >> 16) & 65535 in
   let shed = st & 65535 in
   let cur = ge_bpb_ew_get(mem, 57) in
@@ -759,12 +700,10 @@ fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
      let np = nx > peak ? nx : peak in
      (np << 16) | shed);
 
-effect(mmap)
-fn ge_bpb_calm_step(acc:int, _i:int, mem:int) -> int =
+effect(mmap) fn ge_bpb_calm_step(acc:int, _i:int, mem:int) -> int =
   ge_bpb_ew_upd(mem, 57, 0) + (acc & 0);
 
-effect(mmap)
-fn ge_bp_burst_selftest(mem:int) -> int =
+effect(mmap) fn ge_bp_burst_selftest(mem:int) -> int =
   let _z0 = ge_put_u64_le(mem + 67584, 57 * 8, 0) in
   let _z1 = ge_put_u64_le(mem + 67584, 12 * 8, 0) in
   let st = iterate(ge_bpb_burst_step, 12, 0, mem) in
@@ -786,36 +725,30 @@ fn ge_bp_burst_selftest(mem:int) -> int =
 //   48..   : rec_cnt * 40 B GWAL records
 // Return codes: 0=OK, 6=BAD_MAGIC/TRUNC/SEQ_GAP, 7=BASE_TH_MISMATCH, 8=TAMPER
 // =========================================================================
-effect(mmap)
-fn ge_s02_hash_step(h:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_s02_hash_step(h:int, i:int, ctx:int) -> int =
   let ptr = ge_get_u64_le(ctx, 0) in
   let b = buf_byte(ptr, i) & 255 in
   ((h ^ b) * 1099511628211) & 18446744073709551615;
 
-effect(mmap)
-fn ge_s02_hash(mem:int, ptr:int, n:int) -> int =
+effect(mmap) fn ge_s02_hash(mem:int, ptr:int, n:int) -> int =
   let ctx = mem + 69632 in
   let _w = ge_put_u64_le(ctx, 0, ptr) in
   iterate(ge_s02_hash_step, n, 14695981039346656037, ctx);
 
-effect(mmap)
-fn ge_s02_write_magic(b:int) -> int =
+effect(mmap) fn ge_s02_write_magic(b:int) -> int =
   let w7 = ge_pack8(b, 0, 3616478742195688263, 8) in
   (w7) & 0;
 
-effect(mmap)
-fn ge_s02_magic_ok(b:int) -> int =
+effect(mmap) fn ge_s02_magic_ok(b:int) -> int =
   (buf_byte(b, 0) == 71 && buf_byte(b, 1) == 83 &&
    buf_byte(b, 2) == 83 && buf_byte(b, 3) == 78 &&
    buf_byte(b, 4) == 65 && buf_byte(b, 5) == 80 &&
    buf_byte(b, 6) == 48 && buf_byte(b, 7) == 50) ? 1 : 0;
 
-effect(mmap)
-fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int =
+effect(mmap) fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int =
   ok == 0 ? 0 : ge_wal_decode_ok(buf + (i * 40), 40);
 
-effect(mmap)
-fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:int) -> int =
+effect(mmap) fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:int) -> int =
   (len < 48 || ge_s02_magic_ok(buf) == 0) ? 6 :
   (let bseq = ge_get_u64_le(buf, 8) in
    let nseq = ge_get_u64_le(buf, 16) in
@@ -827,8 +760,7 @@ fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:int) -> int =
     (ge_s02_hash(mem, buf + 48, rcnt * 40) != csum ? 8 :
      (iterate(ge_s02_verify_recs_step, rcnt, 1, buf + 48) == 1 ? 0 : 8))));
 
-effect(mmap)
-fn ge_snap02_gwal_selftest(mem:int) -> int =
+effect(mmap) fn ge_snap02_gwal_selftest(mem:int) -> int =
   let db = mem + 70000 in
   let r0 = ge_wal_encode_rec(db + 48, 1, 1, 1, 1001) in
   let r1 = ge_wal_encode_rec(db + 88, 2, 1, 1, 1002) in
@@ -862,8 +794,7 @@ fn ge_snap02_gwal_selftest(mem:int) -> int =
 // Uses disjoint arena mem + 74000..78095; verifies byte-exact TREE_HEAD convergence
 // and fail-closed reject (7/6/6/8) leaving replica shard state untouched.
 // =========================================================================
-effect(mmap)
-fn ge_s02_apply_gwal_step(th:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_s02_apply_gwal_step(th:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let rbuf = ge_get_u64_le(ctx, 8) in
   let base = rbuf + 48 + (i * 40) in
@@ -876,15 +807,13 @@ fn ge_s02_apply_gwal_step(th:int, i:int, ctx:int) -> int =
   let wy = ge_put_u64_le(mem + 75024, sh * 8, sym) in
   (((th ^ ((sh << 32) | ver) ^ ((seq << 16) ^ sym)) * 1099511628211) & 18446744073709551615) + ((wv + ws + wy) & 0);
 
-effect(mmap)
-fn ge_s02_apply_and_th(mem:int, rbuf:int, rcnt:int, init_th:int) -> int =
+effect(mmap) fn ge_s02_apply_and_th(mem:int, rbuf:int, rcnt:int, init_th:int) -> int =
   let ctx = mem + 75600 in
   let w0 = ge_put_u64_le(ctx, 0, mem) in
   let w1 = ge_put_u64_le(ctx, 8, rbuf) in
   iterate(ge_s02_apply_gwal_step, rcnt, init_th, ctx + ((w0 + w1) & 0));
 
-effect(mmap, proc, read, write, close, exit_group)
-fn ge_s02_replica_child(mem:int, rfd:int, wfd:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
+effect(mmap, proc, read, write, close, exit_group) fn ge_s02_replica_child(mem:int, rfd:int, wfd:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
   let _cw = sys_close(wfd) in
   let rbuf = mem + 76000 in
   let nr = sys_read(rfd, rbuf, 4096) in
@@ -895,8 +824,7 @@ fn ge_s02_replica_child(mem:int, rfd:int, wfd:int, exp_seq:int, exp_th:int, prim
    let r_th = ge_s02_apply_and_th(mem, rbuf, rcnt, exp_th) in
    sys_exit(r_th == prim_th ? 0 : 9));
 
-effect(mmap, proc, read, write, close, exit_group)
-fn ge_s02_repl_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
+effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
   let pfds = mem + 75700 in
   let prc = sys_pipe2(pfds, 0) in
   prc < 0 ? 99 :
@@ -914,8 +842,7 @@ fn ge_s02_repl_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_
      let ecode = (status >> 8) & 255 in
      (wr == txlen) ? ecode : 97)));
 
-effect(mmap, proc, read, write, close, exit_group)
-fn ge_s02_repl_pipe_selftest(mem:int) -> int =
+effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_pipe_selftest(mem:int) -> int =
   let tx = mem + 77000 in
   let r0 = ge_wal_encode_rec(tx + 48, 1, 1, 1, 2001) in
   let r1 = ge_wal_encode_rec(tx + 88, 2, 1, 1, 2002) in
@@ -951,8 +878,7 @@ fn ge_s02_repl_pipe_selftest(mem:int) -> int =
 // auto catch-up, and optional /tmp/gs_s02_xnode.req standalone daemon mode.
 // Uses disjoint arena mem + 78200..81919 and mem + 98304..131071.
 // =========================================================================
-effect(mmap)
-fn ge_s02_tcp_sa_ip(sa:int, a:int, b:int, c:int, d:int, port:int) -> int =
+effect(mmap) fn ge_s02_tcp_sa_ip(sa:int, a:int, b:int, c:int, d:int, port:int) -> int =
   let w1 = ge_pack8(sa, 0, 2, 2) in
   let w2 = ge_put_u16_be(sa, 2, port) in
   let w3 = buf_set_byte(sa, 4, a) in
@@ -962,12 +888,10 @@ fn ge_s02_tcp_sa_ip(sa:int, a:int, b:int, c:int, d:int, port:int) -> int =
   let w7 = ge_put_u64_le(sa, 8, 0) in
   (w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
-effect(mmap)
-fn ge_s02_tcp_sa(sa:int, port:int) -> int =
+effect(mmap) fn ge_s02_tcp_sa(sa:int, port:int) -> int =
   ge_s02_tcp_sa_ip(sa, 127, 0, 0, 1, port);
 
-effect(mmap, write)
-fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
+effect(mmap, write) fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
   done < 0 ? done :
   (let fd = ge_get_u64_le(ctx, 0) in
    let buf = ge_get_u64_le(ctx, 8) in
@@ -976,15 +900,13 @@ fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
    (let n = sys_write(fd, buf + done, tot - done) in
     n <= 0 ? (0 - 1) : (done + n)));
 
-effect(mmap, write)
-fn ge_s02_write_all(fd:int, buf:int, tot:int, ctx:int) -> int =
+effect(mmap, write) fn ge_s02_write_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let c0 = ge_put_u64_le(ctx, 0, fd) in
   let c1 = ge_put_u64_le(ctx, 8, buf) in
   let c2 = ge_put_u64_le(ctx, 16, tot) in
   iterate(ge_s02_write_all_step, 128, 0, ctx + ((c0 + c1 + c2) & 0));
 
-effect(mmap, net_tcp, read)
-fn ge_s02_read_all_step(got:int, i:int, ctx:int) -> int =
+effect(mmap, net_tcp, read) fn ge_s02_read_all_step(got:int, i:int, ctx:int) -> int =
   let err = ge_get_u64_le(ctx, 40) in
   err != 0 ? got :
   (let maxl = ge_get_u64_le(ctx, 24) in
@@ -1001,8 +923,7 @@ fn ge_s02_read_all_step(got:int, i:int, ctx:int) -> int =
       n == 0 ? (let _e = ge_put_u64_le(ctx, 40, 1) in got + (_e & 0)) :
       (n < 0 ? (let _e = ge_put_u64_le(ctx, 40, 93) in got + (_e & 0)) : (got + n))))));
 
-effect(mmap, net_tcp, read, close)
-fn ge_s02_read_all_timed(mem:int, fd:int, buf:int, maxl:int, tmo_ms:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, close) fn ge_s02_read_all_timed(mem:int, fd:int, buf:int, maxl:int, tmo_ms:int, ctx:int) -> int =
   let ep = sys_epoll_create1(0) in
   ep < 0 ? (0 - 94) :
   (let ev = ctx + 64 in
@@ -1021,8 +942,7 @@ fn ge_s02_read_all_timed(mem:int, fd:int, buf:int, maxl:int, tmo_ms:int, ctx:int
     let _ce = sys_close(ep) in
     err == 95 ? (0 - 95) : (err >= 93 ? (0 - err) : (got + (_ce & 0)))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group)
-fn ge_s02_tcp_replica_child(mem:int, port:int, exp_seq:int, exp_th:int, prim_th:int, tmo_ms:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_tcp_replica_child(mem:int, port:int, exp_seq:int, exp_th:int, prim_th:int, tmo_ms:int) -> int =
   let cfd = sys_socket(2, 1, 0) in
   cfd < 0 ? sys_exit(91) :
   (let sa = mem + 78300 in
@@ -1040,8 +960,7 @@ fn ge_s02_tcp_replica_child(mem:int, port:int, exp_seq:int, exp_th:int, prim_th:
        let r_th = ge_s02_apply_and_th(mem, rbuf, rcnt, exp_th) in
        sys_exit(r_th == prim_th ? 0 : 9))))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group)
-fn ge_s02_repl_tcp_mode(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int, send_mode:int, tmo_ms:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_mode(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int, send_mode:int, tmo_ms:int) -> int =
   let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? 99 :
   (let sa = mem + 78200 in
@@ -1073,19 +992,16 @@ fn ge_s02_repl_tcp_mode(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, 
       let ecode = (ge_get_u32_le(ws, 0) >> 8) & 255 in
       (send_mode == 2 || wr == txlen) ? ecode : 96))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group)
-fn ge_s02_repl_tcp_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
   ge_s02_repl_tcp_mode(mem, txbuf, txlen, exp_seq, exp_th, prim_th, 0, 2000);
 
-effect(mmap)
-fn ge_s02_fill_recs_step(ok:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_s02_fill_recs_step(ok:int, i:int, ctx:int) -> int =
   let base = ge_get_u64_le(ctx, 0) in
   let salt = ge_get_u64_le(ctx, 8) in
   let rc = ge_wal_encode_rec(base + i * 40, (i * 7 + salt) & 63, i + 1, i + 1, salt * 100 + i + 1) in
   rc == 40 ? ok : 0;
 
-effect(mmap)
-fn ge_s02_build_frame(mem:int, tx:int, base_seq:int, rcnt:int, base_th:int, salt:int) -> int =
+effect(mmap) fn ge_s02_build_frame(mem:int, tx:int, base_seq:int, rcnt:int, base_th:int, salt:int) -> int =
   let ctx = mem + 78900 in
   let c0 = ge_put_u64_le(ctx, 0, tx + 48) in
   let c1 = ge_put_u64_le(ctx, 8, salt) in
@@ -1100,8 +1016,7 @@ fn ge_s02_build_frame(mem:int, tx:int, base_seq:int, rcnt:int, base_th:int, salt
   let _s = ge_put_u64_le(tx, 40, h) in
   rok == 1 ? (48 + plen) : 0;
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group)
-fn ge_s02_repl_tcp_selftest(mem:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_selftest(mem:int) -> int =
   let tx = mem + 79000 in
   let tlen = ge_s02_build_frame(mem, tx, 30, 3, 555666777, 30) in
   let prim_th = ge_s02_apply_and_th(mem, tx, 3, 555666777) in
@@ -1128,43 +1043,37 @@ fn ge_s02_repl_tcp_selftest(mem:int) -> int =
 // /tmp/gs_s02_xnode.req exists; 48-byte binary config).
 // Absent during CI gsd-loop-server-gate -> zero side effects.
 // =========================================================================
-effect(mmap)
-fn ge_xnode_write_req_path(buf:int) -> int =
+effect(mmap) fn ge_xnode_write_req_path(buf:int) -> int =
   let b21_u0 = ge_pack8(buf, 0, 6877954509372224559, 8) in
   let b21_u1 = ge_pack8(buf, 8, 7237124589479932019, 8) in
   let b21 = ge_pack8(buf, 16, 487033286245, 6) in
   (b21_u0 + b21_u1 + b21) & 0;
 
-effect(mmap)
-fn ge_xnode_write_wm_path(buf:int) -> int =
+effect(mmap) fn ge_xnode_write_wm_path(buf:int) -> int =
   let b23_u0 = ge_pack8(buf, 0, 6877954509372224559, 8) in
   let b23_u1 = ge_pack8(buf, 8, 7813856895385612403, 8) in
   let b23 = ge_pack8(buf, 16, 31078117844809567, 8) in
   (b23_u0 + b23_u1 + b23) & 0;
 
-effect(mmap)
-fn ge_hex_nibble(n:int) -> int =
+effect(mmap) fn ge_hex_nibble(n:int) -> int =
   let d = n & 15 in
   d < 10 ? (48 + d) : (87 + d);
 
-effect(mmap)
-fn ge_hex_step(dummy:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_hex_step(dummy:int, i:int, ctx:int) -> int =
   let buf = ge_get_u64_le(ctx, 0) in
   let val = ge_get_u64_le(ctx, 8) in
   let sh = (15 - i) * 4 in
   let _w = buf_set_byte(buf, i, ge_hex_nibble(val >> sh)) in
   dummy + (_w & 0);
 
-effect(mmap, write)
-fn ge_write_u64_hex(buf:int, val:int) -> int =
+effect(mmap, write) fn ge_write_u64_hex(buf:int, val:int) -> int =
   let c0 = ge_put_u64_le(buf + 32, 0, buf) in
   let c1 = ge_put_u64_le(buf + 32, 8, val) in
   let _l = iterate(ge_hex_step, 16, 0, (buf + 32) + ((c0 + c1) & 0)) in
   let _w = sys_write(1, buf, 16) in
   (_l + _w) & 0;
 
-effect(mmap, write)
-fn ge_xnode_emit_ok(mem:int, seq:int, th:int, nbytes:int) -> int =
+effect(mmap, write) fn ge_xnode_emit_ok(mem:int, seq:int, th:int, nbytes:int) -> int =
   let msg = mem + 114688 in
   let num = mem + 114816 in
   let nl = buf_set_byte(msg + 64, 0, 10) in
@@ -1179,8 +1088,7 @@ fn ge_xnode_emit_ok(mem:int, seq:int, th:int, nbytes:int) -> int =
   (nl + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _e) & 0;
 
 // Persistent exact-length read with epoll_wait timeout (for framed stream)
-effect(mmap, net_tcp, read, close)
-fn ge_s02_read_exact_timed(fd:int, buf:int, want:int, tmo_ms:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, close) fn ge_s02_read_exact_timed(fd:int, buf:int, want:int, tmo_ms:int, ctx:int) -> int =
   let ep = sys_epoll_create1(0) in
   ep < 0 ? (0 - 94) :
   (let ev = ctx + 64 in
@@ -1200,8 +1108,7 @@ fn ge_s02_read_exact_timed(fd:int, buf:int, want:int, tmo_ms:int, ctx:int) -> in
     err == 95 ? (0 - 95) : (got == want ? got : (0 - 6))));
 
 // Disk watermark persistence (24 B: magic, seq, th)
-effect(mmap, read, write, close, fs_rw)
-fn ge_wm_save(mem:int, seq:int, th:int) -> int =
+effect(mmap, read, write, close, fs_rw) fn ge_wm_save(mem:int, seq:int, th:int) -> int =
   let p = mem + 115200 in
   let _p = ge_xnode_write_wm_path(p) in
   let fd = sys_openat(0 - 100, p, 655937, 420) in
@@ -1215,8 +1122,7 @@ fn ge_wm_save(mem:int, seq:int, th:int) -> int =
    let _cl = sys_close(fd) in
    wn == 24 ? (0 + ((_p + _0 + _1 + _2 + _fs + _cl) & 0)) : (0 - 1));
 
-effect(mmap, read, close, fs_rw)
-fn ge_wm_load(mem:int, out:int) -> int =
+effect(mmap, read, close, fs_rw) fn ge_wm_load(mem:int, out:int) -> int =
   let p = mem + 115200 in
   let _p = ge_xnode_write_wm_path(p) in
   let fd = sys_openat(0 - 100, p, 655360, 0) in
@@ -1227,8 +1133,7 @@ fn ge_wm_load(mem:int, out:int) -> int =
 
 // Long-lived multi-checkpoint streaming primary loop (4-byte len prefix + GSSNAP02 + 8B ACK)
 // state ctx at mem + 115500: [0]=mem [8]=afd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=rcnt [48]=tot_bytes [56]=err [64]=tmo_ms [72]=pause_after
-effect(mmap, net_tcp, read, write, close)
-fn ge_stream_prim_step(done:int, i:int, sctx:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn ge_stream_prim_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
    let tgt_seq = ge_get_u64_le(sctx, 32) in
@@ -1258,8 +1163,7 @@ fn ge_stream_prim_step(done:int, i:int, sctx:int) -> int =
 
 // Long-lived multi-checkpoint streaming replica loop
 // sctx at mem + 115700: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_bytes [48]=err [56]=tmo_ms [64]=persist_wm [72]=pause_ms
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_stream_rep_step(done:int, i:int, sctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_stream_rep_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
    let tgt_seq = ge_get_u64_le(sctx, 32) in
@@ -1302,8 +1206,7 @@ fn ge_stream_rep_step(done:int, i:int, sctx:int) -> int =
          ) : 0 in
          0 + ((_wm + _a0 + _a1 + _s1 + _s2 + _s3 + _sl) & 0))))))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_rw)
-fn ge_stream_loopback_selftest(mem:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_rw) fn ge_stream_loopback_selftest(mem:int) -> int =
   let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? 0 :
   (let sa = mem + 78200 in
@@ -1368,8 +1271,7 @@ fn ge_stream_loopback_selftest(mem:int) -> int =
       let ecode = (ge_get_u32_le(ws, 0) >> 8) & 255 in
       (st == 1 && ecode == 0 && ge_get_u64_le(pctx, 48) == 504) ? 1 : 0))));
 
-effect(mmap, net_tcp, read, write, close, exit_group)
-fn ge_xnode_primary(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_primary(mem:int, req:int) -> int =
   let fault = buf_byte(req, 1) in
   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in
   let a = buf_byte(req, 4) in
@@ -1421,8 +1323,7 @@ fn ge_xnode_primary(mem:int, req:int) -> int =
      let _em = ge_xnode_emit_ok(mem, base_seq + rcnt, prim_th, send_len) in
      sys_exit((fault == 3 || wr == send_len) ? (0 + ((_tam + _em) & 0)) : 96))));
 
-effect(mmap, net_tcp, read, write, close, exit_group)
-fn ge_xnode_replica(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_replica(mem:int, req:int) -> int =
   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in
   let a = buf_byte(req, 4) in
   let b = buf_byte(req, 5) in
@@ -1451,8 +1352,7 @@ fn ge_xnode_replica(mem:int, req:int) -> int =
        (let _em = ge_xnode_emit_ok(mem, exp_seq + rcnt, r_th, nr) in
         sys_exit(0 + (_em & 0))))))));
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_primary_stream(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_primary_stream(mem:int, req:int) -> int =
   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in
   let a = buf_byte(req, 4) in
   let b = buf_byte(req, 5) in
@@ -1499,8 +1399,7 @@ fn ge_xnode_primary_stream(mem:int, req:int) -> int =
      let _em = ge_xnode_emit_ok(mem, fseq, fth, fbytes) in
      sys_exit(st == 1 ? (0 + (_em & 0)) : 96))));
 
-effect(mmap, net_tcp, read, write, close)
-fn ge_connect_retry_step(cfd:int, i:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn ge_connect_retry_step(cfd:int, i:int, ctx:int) -> int =
   cfd >= 0 ? cfd :
   (let sa = ge_get_u64_le(ctx, 0) in
    let s = sys_socket(2, 1, 0) in
@@ -1514,8 +1413,7 @@ fn ge_connect_retry_step(cfd:int, i:int, ctx:int) -> int =
      let _ce = ep >= 0 ? sys_close(ep) : 0 in
      (0 - 1) + ((_cs + _tw + _ce) & 0))));
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_replica_stream(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_replica_stream(mem:int, req:int) -> int =
   let pause_ms = buf_byte(req, 1) * 50 in
   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in
   let a = buf_byte(req, 4) in
@@ -1577,8 +1475,7 @@ fn ge_xnode_write_key_path(buf:int) -> int =
 
 // Load 8-byte secret key from /tmp/gs_s02_auth.key into out_buf
 // Returns 1 on success, 0 on missing/short file
-effect(mmap, net_tcp, fs_rw, read, close)
-fn ge_auth_load_key(mem:int, out_buf:int) -> int =
+effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key(mem:int, out_buf:int) -> int =
   let pbuf = mem + 117100 in
   let _p = ge_xnode_write_key_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
@@ -1588,8 +1485,7 @@ fn ge_auth_load_key(mem:int, out_buf:int) -> int =
    n == 8 ? (1 + (_c & 0)) : 0);
 
 // Parameterized key loader: uses req+48 if non-empty, else default /tmp/gs_s02_auth.key
-effect(mmap, net_tcp, fs_rw, read, close)
-fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
+effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
   buf_byte(req, 48) == 0 ? ge_auth_load_key(mem, out_buf) :
   (let fd = sys_openat(0 - 100, req + 48, 655360, 0) in
    fd < 0 ? 0 :
@@ -1599,8 +1495,7 @@ fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
 
 // Standalone authenticated streaming replica step WITH disk fsync watermark + pause_ms
 // rctx at mem + 117200: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_b [48]=err [56]=tmo_ms [64]=key [72]=chal [80]=persist_wm [88]=pause_ms
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_astream_rep_step_wm(done:int, i:int, rctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_step_wm(done:int, i:int, rctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(rctx, 16) in
    let tgt_seq = ge_get_u64_le(rctx, 32) in
@@ -1648,8 +1543,7 @@ fn ge_astream_rep_step_wm(done:int, i:int, rctx:int) -> int =
           0 + ((_wm + _a0 + _a1 + _s1 + _s2 + _s3 + _pz) & 0)))))))));
 
 // mode == 5: standalone AUTH-PRIMARY-STREAM with key file + term fencing
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_auth_primary_stream(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_primary_stream(mem:int, req:int) -> int =
   let kbuf = mem + 117420 in
   let has_k = ge_auth_load_key(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -1719,8 +1613,7 @@ fn ge_xnode_auth_primary_stream(mem:int, req:int) -> int =
          sys_exit((st == 1 && perr == 0) ? (0 + ((_ca + _cl + _em) & 0)) : (perr != 0 ? perr : 96)))))))));
 
 // mode == 6: standalone AUTH-REPLICA-STREAM with key file, fsync watermark & term fencing
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_auth_replica_stream(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_replica_stream(mem:int, req:int) -> int =
   let kbuf = mem + 117520 in
   let has_k = ge_auth_load_key(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -1845,8 +1738,7 @@ fn ge_quorum_heartbeat_elect_selftest(mem:int) -> int =
 
 
 // Autonomous mesh TCP heartbeat & deterministic leader re-election (mode 7=server, 8=client)
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_mesh_hb_srv_step(done:int, i:int, hctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_hb_srv_step(done:int, i:int, hctx:int) -> int =
   done != 0 ? done :
   (let done_b = ge_get_u64_le(hctx, 72) in
    let max_b = ge_get_u64_le(hctx, 80) in
@@ -1901,8 +1793,7 @@ fn ge_mesh_hb_srv_step(done:int, i:int, hctx:int) -> int =
           let _s4 = ge_put_u64_le(hctx, 104, ge_get_u64_le(hctx, 104) + 64) in
           0 + ((_a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4) & 0)))))))));
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_mesh_hb_server(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb_server(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
   let kok = ge_auth_load_key(mem, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -1961,8 +1852,7 @@ fn ge_xnode_mesh_hb_server(mem:int, req:int) -> int =
          sys_exit(0 + ((_ce + _cl + em) & 0))) :
         sys_exit(err != 0 ? err : 95)))));
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_mesh_hb_client(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb_client(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
   let kok = ge_auth_load_key(mem, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -2025,8 +1915,7 @@ fn ge_mesh_peers_write_path(buf:int) -> int =
   let p2 = ge_put_u64_le(buf, 16, 113689448313714) in
   0 + ((p0 + p1 + p2) & 0);
 
-effect(mmap, net_tcp, fs_rw, read, write, close)
-fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
+effect(mmap, net_tcp, fs_rw, read, write, close) fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
   let req = mem + 120000 in
   let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in
   let fbuf = mem + 119040 in
@@ -2051,8 +1940,7 @@ fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
    let _cl = sys_close(fd) in
    nw == 56 ? (1 + ((_fs + _cl) & 0)) : 0);
 
-effect(mmap, net_tcp, fs_rw, read, close)
-fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
+effect(mmap, net_tcp, fs_rw, read, close) fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
   let req = mem + 120000 in
   let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in
   let fbuf = mem + 119040 in
@@ -2097,8 +1985,7 @@ fn ge_mesh_backoff_fail(boff:int, fails:int, tick:int) -> int =
   let _b1 = ge_put_u64_le(boff, 8, tick + cap) in
   (_b0 + _b1) & 0;
 
-effect(mmap)
-fn ge_mesh_th_at_step(th:int, idx:int, ctx:int) -> int =
+effect(mmap) fn ge_mesh_th_at_step(th:int, idx:int, ctx:int) -> int =
   let tgt = ge_get_u64_le(ctx, 8) in
   let bseq = idx * 3 in
   bseq >= tgt ? th :
@@ -2109,8 +1996,7 @@ fn ge_mesh_th_at_step(th:int, idx:int, ctx:int) -> int =
    let flen = ge_s02_build_frame(mem, tx, bseq, rcnt, th, bseq + 30) in
    flen > 0 ? ge_s02_apply_and_th(mem, tx, rcnt, th) : th);
 
-effect(mmap)
-fn ge_mesh_th_at(mem:int, tgt:int) -> int =
+effect(mmap) fn ge_mesh_th_at(mem:int, tgt:int) -> int =
   tgt <= 0 ? 0 :
   (let ctx = mem + 118900 in
    let _c0 = ge_put_u64_le(ctx, 0, mem) in
@@ -2118,8 +2004,7 @@ fn ge_mesh_th_at(mem:int, tgt:int) -> int =
    let n = (tgt + 2) / 3 in
    iterate(ge_mesh_th_at_step, n, 0, ctx + ((_c0 + _c1) & 0)));
 
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_mesh_pull_one(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_one(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int) -> int =
   let l_seq = ge_get_u64_le(dctx, 72) in
   let l_th = ge_get_u64_le(dctx, 80) in
   let pfd = sys_socket(2, 2049, 0) in
@@ -2172,12 +2057,10 @@ fn ge_mesh_pull_one(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int,
         1 + ((_cc + _ck) & 0)))))));
 
 // Native AF_UNIX listener helpers (mem+121000=path[109B], mem+121160=ctx[24B], mem+121200=sockaddr_un[112B], mem+121320=statbuf[256B])
-effect(mmap)
-fn ge_unix_path_len_step(acc:int, i:int, p:int) -> int =
+effect(mmap) fn ge_unix_path_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 
-effect(mmap)
-fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
   let plen = ge_get_u64_le(ctx, 16) in
   i >= plen ? acc :
   (let src = ge_get_u64_le(ctx, 0) in
@@ -2185,8 +2068,7 @@ fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
    let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
    acc + 1 + (_w & 0));
 
-effect(mmap)
-fn ge_unix_build_sa(sun:int, upath:int, plen:int, ctx:int) -> int =
+effect(mmap) fn ge_unix_build_sa(sun:int, upath:int, plen:int, ctx:int) -> int =
   let _f1 = ge_pack8(sun, 0, 1, 2) in
   let _c0 = ge_put_u64_le(ctx, 0, upath) in
   let _c1 = ge_put_u64_le(ctx, 8, sun + 2) in
@@ -2196,8 +2078,7 @@ fn ge_unix_build_sa(sun:int, upath:int, plen:int, ctx:int) -> int =
   (2 + plen + 1) + ((_cp + _z) & 0);
 
 // Returns >= 0 (listening fd), -1 (disabled), or negative exit code (-91/-92) on fail-closed error
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_unix_open_listen(mem:int, upath:int, umode:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_unix_open_listen(mem:int, upath:int, umode:int) -> int =
   buf_byte(upath, 0) == 0 ? (0 - 1) :
   (let plen = iterate(ge_unix_path_len_step, 108, 0 - 1, upath) in
    (plen <= 0 || plen > 107) ? (0 - 92) :
@@ -2226,8 +2107,7 @@ fn ge_unix_open_listen(mem:int, upath:int, umode:int) -> int =
         ufd))))));
 
 // Bounded burst pull context at mem+119000 (80B): [0]=mem [8]=dctx [16]=sa [24]=key [32]=nid [40]=am [48]=nt [56]=nk [64]=p_seq [72]=done
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_mesh_pull_burst_step(acc:int, idx:int, bctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_burst_step(acc:int, idx:int, bctx:int) -> int =
   ge_get_u64_le(bctx, 72) != 0 ? acc :
   (let dctx = ge_get_u64_le(bctx, 8) in
    let p_seq = ge_get_u64_le(bctx, 64) in
@@ -2243,8 +2123,7 @@ fn ge_mesh_pull_burst_step(acc:int, idx:int, bctx:int) -> int =
     let pr = ge_mesh_pull_one(mem, dctx, sa, key, nid, am, nt, nk) in
     pr == 1 ? (acc + 1) : (let _d = ge_put_u64_le(bctx, 72, 1) in acc + (_d & 0))));
 
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_mesh_pull_burst(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int, p_seq:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_burst(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int, p_seq:int) -> int =
   let bctx = mem + 119000 in
   let _b0 = ge_put_u64_le(bctx, 0, mem) in
   let _b1 = ge_put_u64_le(bctx, 8, dctx) in
@@ -2260,8 +2139,7 @@ fn ge_mesh_pull_burst(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:in
   let eff_cap = (bcap >= 1 && bcap <= 128) ? bcap : 32 in
   iterate(ge_mesh_pull_burst_step, eff_cap, 0, bctx + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9) & 0));
 
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
   let cnt = ge_get_u64_le(pctx, 16) in
   idx >= cnt ? acc :
   (let mem = ge_get_u64_le(pctx, 0) in
@@ -2333,8 +2211,7 @@ fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
            acc + 1 + ((_z0 + _z1 + _u0 + _u1 + _ck + _pl) & 0)) :
           (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + (_bf & 0))))))));
 
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
   let req = mem + 120000 in
   let path = buf_byte(req, 304) != 0 ? (req + 304) : (mem + 119100) in
   let pbuf = mem + 120512 in
@@ -2385,8 +2262,7 @@ effect(mmap) fn gsa_mix62(h:int, v:int) -> int =
 effect(mmap) fn gsa_emit_b(out:int, pos:int, c:int) -> int =
   let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
 
-effect(mmap)
-fn gsa_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
+effect(mmap) fn gsa_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
   let p1 = gsa_emit_b(out, pos, w & 255) in
   let p2 = n > 1 ? gsa_emit_b(out, p1, (w >> 8) & 255) : p1 in
   let p3 = n > 2 ? gsa_emit_b(out, p2, (w >> 16) & 255) : p2 in
@@ -3035,8 +2911,7 @@ effect(mmap, fs_ro, read, write, close) fn gsa_handle_unix(mem:int, afd:int, req
     (let l = gsa_format_err(tx + (_cp & 0)) in let w = sys_write(afd, tx, l) in w & 0)
   );
 
-effect(mmap, net_tcp, read)
-fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int, req_u:int, u_n:int, req_f:int, tmo_ms:int) -> int =
+effect(mmap, net_tcp, read) fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int, req_u:int, u_n:int, req_f:int, tmo_ms:int) -> int =
   is_unix == 1 ? (
     u_n <= 0 ? 0 : (
       let cp_n = u_n > 32 ? 32 : u_n in
@@ -3222,8 +3097,7 @@ effect(mmap) fn gsc_put_keys_path(dst:int) -> int =
   let p = gsa_emit_pack8(dst, p, 29561, 2) in
   gsa_emit_b(dst, p, 0) & 0;
 
-effect(mmap, fs_ro, read, write, close)
-fn gsc_handle_cas_list(mem:int, afd:int) -> int =
+effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list(mem:int, afd:int) -> int =
   let cm = gsc_get_cmem(mem) in
   cm == 0 ? 0 : (
     let path = cm + 6144 in
@@ -3240,8 +3114,7 @@ fn gsc_handle_cas_list(mem:int, afd:int) -> int =
     (w1 + w2) & 0
   );
 
-effect(mmap, fs_ro, read, write, close)
-fn gsc_handle_cas_list_auth(mem:int, afd:int) -> int =
+effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list_auth(mem:int, afd:int) -> int =
   let cm = gsc_get_cmem(mem) in
   cm == 0 ? 0 : (
     let kf = gsc_load_k_eff(cm) in
@@ -3277,8 +3150,7 @@ effect(mmap) fn gsc_is_valid_elf64(buf:int, sz:int) -> int =
   (sz >= 120 && sz <= 1048576 && gsc_ub(buf, 0) == 127 && gsc_ub(buf, 1) == 69 &&
    gsc_ub(buf, 2) == 76 && gsc_ub(buf, 3) == 70 && gsc_ub(buf, 4) == 2) ? 1 : 0;
 
-effect(mmap, fs_ro, read)
-fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap, fs_ro, read) fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int =
   acc < 0 ? acc :
   gsc_ub(ctx, 24) != 0 ? acc :
   let fd = ge_get_u64_le(ctx, 0) in
@@ -3292,8 +3164,7 @@ fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int =
   n == 0 ? (let _d = gsc_sb(ctx, 24, 1) in acc + (_d & 0)) :
   acc + n;
 
-effect(mmap, fs_ro, read, close)
-fn gsc_read_file_all(cm:int, path:int, dst:int, cap:int) -> int =
+effect(mmap, fs_ro, read, close) fn gsc_read_file_all(cm:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = cm + 5568 in
@@ -3324,8 +3195,7 @@ effect(mmap) fn gsc_put_key_path(dst:int, use_auth:int) -> int =
     gsc_sb(dst, p, 0)
   );
 
-effect(mmap, fs_ro, read, close)
-fn gsc_load_k_eff(cm:int) -> int =
+effect(mmap, fs_ro, read, close) fn gsc_load_k_eff(cm:int) -> int =
   let kp = cm + 6144 in
   let rb = cm + 5632 in
   let _p0 = gsc_put_key_path(kp, 0) in
@@ -3351,8 +3221,7 @@ effect(mmap) fn gsc_get_cmem(mem:int) -> int =
     )
   );
 
-effect(mmap, fs_ro, read, write, close)
-fn gsc_handle_cas(mem:int, afd:int, req40:int) -> int =
+effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas(mem:int, afd:int, req40:int) -> int =
   gsc_is_hex32(req40 + 8) != 1 ? 0 : (
     let cm = gsc_get_cmem(mem) in
     cm == 0 ? 0 : (
@@ -3382,8 +3251,7 @@ fn gsc_handle_cas(mem:int, afd:int, req40:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
-fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
   let is_atlas = (u_n >= 11 &&
     (buf_byte(req_u, 0) & 255) == 65 && (buf_byte(req_u, 1) & 255) == 84 &&
     (buf_byte(req_u, 2) & 255) == 76 && (buf_byte(req_u, 3) & 255) == 65 &&
@@ -3401,8 +3269,7 @@ fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
       let _ch = r2 == (40 - u_n) ? gsc_handle_cas(mem, afd, req_f) : 0 in
       let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) : 0))));
 
-effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
-fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done :
   (let mem = ge_get_u64_le(dctx, 0) in
    let lfd = ge_get_u64_le(dctx, 8) in
@@ -3544,12 +3411,10 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
          is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))))))));
 
 // Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
-effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
-fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro)
-fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro) fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
   let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -3622,8 +3487,7 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
          sys_exit(0 + ((_cu + _ce + _cl + em) & 0))) :
         sys_exit(err != 0 ? err : 95)))))));
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
-fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
   let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -3690,8 +3554,7 @@ fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
               (let em = ge_xnode_emit_ok(mem, a2, (a1 >> 8) & 15, 64) in sys_exit(0 + (em & 0))) :
               sys_exit(97)))))));
 
-effect(mmap)
-fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
+effect(mmap) fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
   acc != 0 ? 1 :
   (i + 1 >= argc ? 0 :
     (let p = cli_argv_ptr(i + 1) in
@@ -3701,13 +3564,11 @@ fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
       buf_byte(p, 4) == 111 && buf_byte(p, 5) == 100 &&
       buf_byte(p, 6) == 101 && buf_byte(p, 7) == 0) ? 1 : 0));
 
-effect(mmap)
-fn ge_xnode_has_flag() -> int =
+effect(mmap) fn ge_xnode_has_flag() -> int =
   let argc = cli_argc() in
   argc <= 1 ? 0 : iterate(ge_xnode_flag_step, argc - 1, 0, argc);
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, proc, fs_ro)
-fn ge_xnode_maybe_run(mem:int) -> int =
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, proc, fs_ro) fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in
   let _p = ge_xnode_write_req_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
@@ -3741,8 +3602,7 @@ fn ge_xnode_maybe_run(mem:int) -> int =
 // Authenticated GSSNAP02 Streaming + 1->2 Quorum/Failover (qau=1)
 // ============================================================
 
-effect(mmap)
-fn ge_s02_mix64(x:int) -> int =
+effect(mmap) fn ge_s02_mix64(x:int) -> int =
   let z0 = (x ^ (x >> 30)) * 0 - 0 in
   let a = (x ^ ((x >> 30) & 17179869183)) in
   let b = a * 2654435761 in
@@ -3768,8 +3628,7 @@ fn ge_s02_frame_mac(mctx:int, key:int, challenge:int, seq:int, buf:int, blen:int
 
 // Authenticated streaming primary step
 // sctx at mem + 116100: [0]=mem [8]=afd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=rcnt [48]=tot_b [56]=err [64]=tmo_ms [72]=key [80]=chal [88]=tamper_mac
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_astream_prim_step(done:int, i:int, sctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_prim_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
    let tgt_seq = ge_get_u64_le(sctx, 32) in
@@ -3805,8 +3664,7 @@ fn ge_astream_prim_step(done:int, i:int, sctx:int) -> int =
 
 // Authenticated streaming replica step
 // rctx at mem + 116500: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_b [48]=err [56]=tmo_ms [64]=key [72]=chal
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_astream_rep_step(done:int, i:int, rctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_step(done:int, i:int, rctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(rctx, 16) in
    let tgt_seq = ge_get_u64_le(rctx, 32) in
@@ -3845,8 +3703,7 @@ fn ge_astream_rep_step(done:int, i:int, rctx:int) -> int =
           0 + ((_a0 + _a1 + _s1 + _s2 + _s3) & 0)))))))));
 
 // One authenticated session on an accepted fd (server side)
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_astream_prim_serve(mem:int, afd:int, key:int, chal:int, target_seq:int, rcnt:int, tmac:int, out_bytes:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_prim_serve(mem:int, afd:int, key:int, chal:int, target_seq:int, rcnt:int, tmac:int, out_bytes:int) -> int =
   let cbuf = mem + 116300 in
   let _c0 = ge_put_u64_le(cbuf, 0, chal) in
   let wc = ge_s02_write_all(afd, cbuf, 8, mem + 78500) in
@@ -3878,8 +3735,7 @@ fn ge_astream_prim_serve(mem:int, afd:int, key:int, chal:int, target_seq:int, rc
     (st == 1 && ge_get_u64_le(pctx, 56) == 0) ? (0 + ((_ob + _oth) & 0)) : 96));
 
 // One authenticated replica session over TCP loopback
-effect(mmap, net_tcp, read, write, close, fs_rw)
-fn ge_astream_rep_run(mem:int, sa:int, key:int, sseq:int, sth:int, target_seq:int, out_res:int) -> int =
+effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_run(mem:int, sa:int, key:int, sseq:int, sth:int, target_seq:int, out_res:int) -> int =
   let cfd = sys_socket(2, 1, 0) in
   cfd < 0 ? 91 :
   (let cr = sys_connect(cfd, sa, 16) in
@@ -3913,8 +3769,7 @@ fn ge_astream_rep_run(mem:int, sa:int, key:int, sseq:int, sth:int, target_seq:in
      let _o2 = ge_put_u64_le(out_res, 16, ge_get_u64_le(rctx, 40)) in
      (st == 1 && rerr == 0) ? (0 + ((_o0 + _o1 + _o2) & 0)) : (rerr != 0 ? rerr : 94))));
 
-effect(mmap, net_tcp, proc, read, write, close, fs_rw, exit_group)
-fn ge_quorum_auth_selftest(mem:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, fs_rw, exit_group) fn ge_quorum_auth_selftest(mem:int) -> int =
   let key = 12345678901234567 in
   let bad_key = 98765432109876543 in
   let tx0 = mem + 106496 in
@@ -3994,16 +3849,13 @@ fn ge_quorum_auth_selftest(mem:int) -> int =
 // Encrypt-then-MAC + Epoch Key Rotation (mode 11/12, etm=1)
 // ============================================================
 
-effect(mmap)
-fn ge_s02_enc_subkey(key:int, epoch:int) -> int =
+effect(mmap) fn ge_s02_enc_subkey(key:int, epoch:int) -> int =
   ge_s02_mix64(key ^ (epoch * 2654435761) ^ 20817);
 
-effect(mmap)
-fn ge_s02_mac_subkey(key:int, epoch:int) -> int =
+effect(mmap) fn ge_s02_mac_subkey(key:int, epoch:int) -> int =
   ge_s02_mix64(key ^ (epoch * 2246822519) ^ 29041);
 
-effect(mmap)
-fn ge_s02_xor_step(st:int, i:int, xctx:int) -> int =
+effect(mmap) fn ge_s02_xor_step(st:int, i:int, xctx:int) -> int =
   let len = ge_get_u64_le(xctx, 8) in
   i >= len ? st :
   (let buf = ge_get_u64_le(xctx, 0) in
@@ -4012,15 +3864,13 @@ fn ge_s02_xor_step(st:int, i:int, xctx:int) -> int =
    let _w = buf_set_byte(buf, i, buf_byte(buf, i) ^ ks) in
    0 + ((st + _w) & 0));
 
-effect(mmap)
-fn ge_s02_xor_payload(xctx:int, enc_key:int, chal:int, seq:int, buf:int, blen:int) -> int =
+effect(mmap) fn ge_s02_xor_payload(xctx:int, enc_key:int, chal:int, seq:int, buf:int, blen:int) -> int =
   let _x0 = ge_put_u64_le(xctx, 0, buf) in
   let _x1 = ge_put_u64_le(xctx, 8, blen) in
   let _x2 = ge_put_u64_le(xctx, 16, ge_s02_mix64(enc_key ^ chal ^ (seq * 6364136223846793005))) in
   iterate(ge_s02_xor_step, 4096, 0 + ((_x0 + _x1 + _x2) & 0), xctx);
 
-effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, close)
-fn ge_auth_load_key_epoch(mem:int, out_buf:int) -> int =
+effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, close) fn ge_auth_load_key_epoch(mem:int, out_buf:int) -> int =
   let pbuf = mem + 132000 in
   let _p = ge_xnode_write_key_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 0, 0) in
@@ -4030,8 +3880,7 @@ fn ge_auth_load_key_epoch(mem:int, out_buf:int) -> int =
    n == 16 ? (1 + (_c & 0)) :
    (n == 8 ? (let _e = ge_put_u64_le(out_buf, 8, 1) in 1 + ((_c + _e) & 0)) : 0));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw)
-fn ge_etm_prim_step(done:int, i:int, sctx:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_etm_prim_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
    let tgt_seq = ge_get_u64_le(sctx, 32) in
@@ -4068,8 +3917,7 @@ fn ge_etm_prim_step(done:int, i:int, sctx:int) -> int =
      let _s3 = ge_put_u64_le(sctx, 48, tot_b + tlen) in
      0 + ((_en + _ct_tam + _hl + _hm + _s1 + _s2 + _s3) & 0))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw)
-fn ge_etm_rep_step(done:int, i:int, rctx:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_etm_rep_step(done:int, i:int, rctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(rctx, 16) in
    let tgt_seq = ge_get_u64_le(rctx, 32) in
@@ -4111,8 +3959,7 @@ fn ge_etm_rep_step(done:int, i:int, rctx:int) -> int =
           let _s3 = ge_put_u64_le(rctx, 40, tot_b + flen) in
           0 + ((_de + _wm + _a0 + _a1 + _s1 + _s2 + _s3) & 0)))))))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw)
-fn ge_xnode_etm_primary_stream(mem:int, req:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_xnode_etm_primary_stream(mem:int, req:int) -> int =
   let kbuf = mem + 132700 in
   let has_k = ge_auth_load_key_epoch(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -4186,8 +4033,7 @@ fn ge_xnode_etm_primary_stream(mem:int, req:int) -> int =
          let _em = ge_xnode_emit_ok(mem, fseq, fth, ftot) in
          sys_exit((st == 1 && perr == 0) ? (0 + ((_ca + _cl + _em) & 0)) : (perr != 0 ? perr : 96)))))))));
 
-effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw)
-fn ge_xnode_etm_replica_stream(mem:int, req:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_xnode_etm_replica_stream(mem:int, req:int) -> int =
   let kbuf = mem + 132820 in
   let has_k = ge_auth_load_key_epoch(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -4253,8 +4099,7 @@ fn ge_xnode_etm_replica_stream(mem:int, req:int) -> int =
        let _em = ge_xnode_emit_ok(mem, fseq, fth, ftot) in
        sys_exit((st == 1 && rerr == 0) ? (0 + ((_cc + _em) & 0)) : (rerr != 0 ? rerr : 94)))))));
 
-effect(mmap)
-fn ge_etm_epoch_selftest(mem:int) -> int =
+effect(mmap) fn ge_etm_epoch_selftest(mem:int) -> int =
   let k = 123456789987654321 in
   let ek1 = ge_s02_enc_subkey(k, 1) in
   let mk1 = ge_s02_mac_subkey(k, 1) in
@@ -4276,8 +4121,7 @@ fn ge_etm_epoch_selftest(mem:int) -> int =
    ct0 != 513702418800112233 && m0 != m1 &&
    pt0 == 513702418800112233 && pt1 == 998877665544332211) ? (1 + ((_w0 + _w1 + _e + _f + _u + _d) & 0)) : 0;
 
-effect(mmap, write)
-fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
+effect(mmap, write) fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let msg = mem + 24576 in
   let num = mem + 24704 in
   let nl = buf_set_byte(msg + 33, 0, 10) in
@@ -4308,8 +4152,7 @@ fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let en = sys_write(1, msg + 33, 1) in
   (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + h10 + h11 + h12 + h13 + h14 + h15 + h16 + h17 + en) & 0;
 
-effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
-fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
+effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   let creq = mem + 8192 in
   let cresp = mem + 12288 in
   let rlen = ge_encode_hdr(creq, op, 1, 0) in
@@ -4318,16 +4161,14 @@ fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
   rh == 24 ? (ge_get_u32_be(cresp, 8) + (bm & 0)) : (0 - 2);
 
-effect(mmap, proc)
-fn ge_reap_step(errs:int, i:int, mem:int) -> int =
+effect(mmap, proc) fn ge_reap_step(errs:int, i:int, mem:int) -> int =
   let pid = ge_get_u64_le(mem + 4928, i * 8) in
   let wstat = mem + 4896 in
   let wp = sys_wait4(pid, wstat, 0, 0) in
   let st = ge_get_u32_le(wstat, 0) in
   (wp == pid && st == 0) ? errs : (errs + 1);
 
-effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw)
-fn main() -> int =
+effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw) fn main() -> int =
   let mem = sys_mmap_rw(262144) in
   let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem) : 0 in
   let wp_init = ge_wal_write_path(mem + 56384) in

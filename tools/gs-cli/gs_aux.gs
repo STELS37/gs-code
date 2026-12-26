@@ -2,14 +2,11 @@
 // Hosts check (extracted from gs_main.gs S2 ceiling), lint/audit-tree/audit-tmp/exec-det,
 // canon, target-route, and test dispatch.
 
-effect(mmap)
-fn ga_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+effect(mmap) fn ga_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
-effect(mmap)
-fn ga_sb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
+effect(mmap) fn ga_sb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 
-effect(mmap)
-fn ga_sb_pack8(b:int, off:int, w:int, n:int) -> int =
+effect(mmap) fn ga_sb_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = ga_sb(b, off, w & 255) in
   let z1 = n > 1 ? ga_sb(b, off + 1, (w >> 8) & 255) : z0 in
   let z2 = n > 2 ? ga_sb(b, off + 2, (w >> 16) & 255) : z1 in
@@ -19,8 +16,7 @@ fn ga_sb_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? ga_sb(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? ga_sb(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap)
-fn ga_put_u64_le(p:int, off:int, v:int) -> int =
+effect(mmap) fn ga_put_u64_le(p:int, off:int, v:int) -> int =
   let _0 = ga_sb(p, off, v) in
   let _1 = ga_sb(p, off + 1, v >> 8) in
   let _2 = ga_sb(p, off + 2, v >> 16) in
@@ -31,8 +27,7 @@ fn ga_put_u64_le(p:int, off:int, v:int) -> int =
   let _7 = ga_sb(p, off + 7, v >> 56) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
-effect(mmap)
-fn ga_get_u64_le(p:int, off:int) -> int =
+effect(mmap) fn ga_get_u64_le(p:int, off:int) -> int =
   ga_ub(p, off) |
   (ga_ub(p, off + 1) << 8) |
   (ga_ub(p, off + 2) << 16) |
@@ -42,27 +37,23 @@ fn ga_get_u64_le(p:int, off:int) -> int =
   (ga_ub(p, off + 6) << 48) |
   (ga_ub(p, off + 7) << 56);
 
-effect(mmap)
-fn ga_strlen_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn ga_strlen_step(acc:int, i:int, ctx:int) -> int =
   let p = ga_get_u64_le(ctx, 0) in
   let done = acc < 0 ? 1 : 0 in
   done == 1 ? acc : (ga_ub(p, i) == 0 ? (0 - 1 - i) : 0);
 
-effect(mmap)
-fn ga_strlen(ctx:int, p:int) -> int =
+effect(mmap) fn ga_strlen(ctx:int, p:int) -> int =
   let _s = ga_put_u64_le(ctx, 0, p) in
   let r = iterate(ga_strlen_step, 4096, 0 + (_s & 0), ctx) in
   r < 0 ? (0 - 1 - r) : 4096;
 
-effect(mmap)
-fn ga_copy_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn ga_copy_step(acc:int, i:int, ctx:int) -> int =
   let src = ga_get_u64_le(ctx, 0) in
   let dst = ga_get_u64_le(ctx, 8) in
   let _w = ga_sb(dst, acc + i, ga_ub(src, i)) in
   acc + (_w & 0);
 
-effect(mmap)
-fn gax_ga_join(mem:int, out:int, a:int, b:int) -> int =
+effect(mmap) fn gax_ga_join(mem:int, out:int, a:int, b:int) -> int =
   let na = ga_strlen(mem + 64, a) in
   let nb = ga_strlen(mem + 64, b) in
   let _c1 = ga_put_u64_le(mem + 96, 0, a) + ga_put_u64_le(mem + 96, 8, out) in
@@ -72,26 +63,22 @@ fn gax_ga_join(mem:int, out:int, a:int, b:int) -> int =
   let _z = ga_sb(out, na + nb, 0) in
   (na + nb) + ((_p1 + _p2 + _z) & 0);
 
-effect(mmap)
-fn gax_ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let av = ga_get_u64_le(ctx, 0) in
   let base = ga_get_u64_le(ctx, 8) in
   let _w = ga_put_u64_le(av, i * 8, cli_argv_ptr(base + i)) in
   acc + (_w & 0);
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
-fn gax_ga_exec_vec(mem:int, path:int, av:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_exec_vec(mem:int, path:int, av:int) -> int =
   let _r = sys_execve(path, av, 0) in
   let _w = sys_write(2, "ERR: execve failed\n", 19) in
   sys_exit(127 + ((_r + _w) & 0));
 
-effect(mmap, fs_rw, close)
-fn gax_ga_exists(path:int) -> int =
+effect(mmap, fs_rw, close) fn gax_ga_exists(path:int) -> int =
   let fd = sys_openat((0 - 100), path, 0, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
-effect(mmap)
-fn gax_ga_match_at_step(acc:int, j:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_match_at_step(acc:int, j:int, ctx:int) -> int =
   let p = ga_get_u64_le(ctx, 0) in
   let w = ga_get_u64_le(ctx, 8) in
   let off = ga_get_u64_le(ctx, 16) in
@@ -99,8 +86,7 @@ fn gax_ga_match_at_step(acc:int, j:int, ctx:int) -> int =
   let b = ga_ub(w, j) in
   acc + (a == b ? 0 : 1);
 
-effect(mmap)
-fn gax_ga_contains_outer(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_contains_outer(acc:int, i:int, ctx:int) -> int =
   acc > 0 ? acc : (
     let nw = ga_get_u64_le(ctx, 24) in
     let _o = ga_put_u64_le(ctx, 16, i) in
@@ -108,8 +94,7 @@ fn gax_ga_contains_outer(acc:int, i:int, ctx:int) -> int =
     diff == 0 ? 1 : 0
   );
 
-effect(mmap)
-fn ga_contains(ctx:int, p:int, w:int) -> int =
+effect(mmap) fn ga_contains(ctx:int, p:int, w:int) -> int =
   let np = ga_strlen(ctx + 32, p) in
   let nw = ga_strlen(ctx + 32, w) in
   nw == 0 ? 1 : (
@@ -122,8 +107,7 @@ fn ga_contains(ctx:int, p:int, w:int) -> int =
     )
   );
 
-effect(mmap)
-fn gax_ga_in_list(ctx:int, p:int, list:int) -> int =
+effect(mmap) fn gax_ga_in_list(ctx:int, p:int, list:int) -> int =
   let np = ga_strlen(ctx + 64, p) in
   let nl = ga_strlen(ctx + 64, list) in
   (np == 0 || np + 2 > nl) ? 0 : (
@@ -134,30 +118,26 @@ fn gax_ga_in_list(ctx:int, p:int, list:int) -> int =
     ga_contains(ctx, list, ctx + 128 + ((_p + _r) & 0))
   );
 
-effect(mmap)
-fn gax_ga_w_scripts_gs(dst:int) -> int =
+effect(mmap) fn gax_ga_w_scripts_gs(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8319398009853145903) in
   let _k4 = ga_sb_pack8(dst, 8, 7563055, 4) in
   (_k0 + _k4) & 0;
 
-effect(mmap)
-fn gax_ga_w_canon_bin(dst:int) -> int =
+effect(mmap) fn gax_ga_w_canon_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 3345734093053845363) in
   let _k6 = ga_sb_pack8(dst, 24, 6712421, 4) in
   (_k0 + _k1 + _k2 + _k6) & 0;
 
-effect(mmap)
-fn gax_ga_w_unified_bin(dst:int) -> int =
+effect(mmap) fn gax_ga_w_unified_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 7307484473396125555) in
   let _k8 = ga_sb_pack8(dst, 24, 439905234532, 6) in
   (_k0 + _k1 + _k2 + _k8) & 0;
 
-effect(mmap)
-fn gax_ga_w_rtr_bin(dst:int) -> int =
+effect(mmap) fn gax_ga_w_rtr_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 8030585991949672307) in
@@ -166,56 +146,47 @@ fn gax_ga_w_rtr_bin(dst:int) -> int =
   let _k6 = ga_sb_pack8(dst, 40, 102, 2) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k6) & 0;
 
-effect(mmap)
-fn gax_ga_w_test_all_bin(dst:int) -> int =
+effect(mmap) fn gax_ga_w_test_all_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 7016454783438708595) in
   let _k9 = ga_sb_pack8(dst, 24, 112615740042348, 7) in
   (_k0 + _k1 + _k2 + _k9) & 0;
 
-effect(mmap)
-fn gax_ga_w_self_test_bin(dst:int) -> int =
+effect(mmap) fn gax_ga_w_self_test_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 8385533646931713907) in
   let _k3 = ga_put_u64_le(dst, 24, 28829629451367269) in
   (_k0 + _k1 + _k2 + _k3) & 0;
 
-effect(mmap)
-fn gax_ga_w_canon(dst:int) -> int =
+effect(mmap) fn gax_ga_w_canon(dst:int) -> int =
   let _k5 = ga_sb_pack8(dst, 0, 474315907427, 6) in
   (_k5) & 0;
 
-effect(mmap)
-fn gax_ga_w_check(dst:int) -> int =
+effect(mmap) fn gax_ga_w_check(dst:int) -> int =
   let _k5 = ga_sb_pack8(dst, 0, 461229090915, 6) in
   (_k5) & 0;
 
-effect(mmap)
-fn gax_ga_w_verify(dst:int) -> int =
+effect(mmap) fn gax_ga_w_verify(dst:int) -> int =
   let _k6 = ga_sb_pack8(dst, 0, 133480762729846, 7) in
   (_k6) & 0;
 
-effect(mmap)
-fn ga_w_lint(dst:int) -> int =
+effect(mmap) fn ga_w_lint(dst:int) -> int =
   let _k4 = ga_sb_pack8(dst, 0, 1953393004, 5) in
   (_k4) & 0;
 
-effect(mmap)
-fn gax_ga_w_target_route(dst:int) -> int =
+effect(mmap) fn gax_ga_w_target_route(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8227360073151832436) in
   let _k5 = ga_sb_pack8(dst, 8, 1702131055, 5) in
   (_k0 + _k5) & 0;
 
-effect(mmap)
-fn ga_w_audit_tree(dst:int) -> int =
+effect(mmap) fn ga_w_audit_tree(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8247266795629868385) in
   let _k3 = ga_sb_pack8(dst, 8, 25957, 3) in
   (_k0 + _k3) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_build(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_build(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7308916084695787900) in
   let _k1 = ga_put_u64_le(dst, 8, 7310236610978544759) in
   let _k2 = ga_put_u64_le(dst, 16, 8458459825056609906) in
@@ -232,8 +203,7 @@ fn gax_ga_w_r_build(dst:int) -> int =
   let _k15 = ga_sb_pack8(dst, 104, 31856, 3) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k15) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_run(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_run(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7959393795201921660) in
   let _k1 = ga_put_u64_le(dst, 8, 8678263190454367021) in
   let _k2 = ga_put_u64_le(dst, 16, 7305790164733551717) in
@@ -243,8 +213,7 @@ fn gax_ga_w_r_run(dst:int) -> int =
   let _k8 = ga_sb_pack8(dst, 48, 31865, 3) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k8) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_test(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_test(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7305538385142445180) in
   let _k1 = ga_put_u64_le(dst, 8, 8318272075754660718) in
   let _k2 = ga_put_u64_le(dst, 16, 7161130726890365820) in
@@ -256,8 +225,7 @@ fn gax_ga_w_r_test(dst:int) -> int =
   let _k10 = ga_sb_pack8(dst, 64, 31845, 3) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k10) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_check(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_check(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7817241127855612796) in
   let _k1 = ga_put_u64_le(dst, 8, 7594323933213781609) in
   let _k2 = ga_put_u64_le(dst, 16, 7024601005177449844) in
@@ -309,8 +277,7 @@ fn gax_ga_w_r_check(dst:int) -> int =
   let _k50 = ga_sb_pack8(dst, 384, 31852, 3) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k50) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_land(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_land(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7021248589861055612) in
   let _k1 = ga_put_u64_le(dst, 8, 3273406041083634548) in
   let _k2 = ga_put_u64_le(dst, 16, 8531361856910287216) in
@@ -318,8 +285,7 @@ fn gax_ga_w_r_land(dst:int) -> int =
   let _k7 = ga_sb_pack8(dst, 32, 8157548, 4) in
   (_k0 + _k1 + _k2 + _k3 + _k7) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_query(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_query(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8321659743709262204) in
   let _k1 = ga_put_u64_le(dst, 8, 8751168581018676601) in
   let _k2 = ga_put_u64_le(dst, 16, 7021807244880735612) in
@@ -333,8 +299,7 @@ fn gax_ga_w_r_query(dst:int) -> int =
   let _k12 = ga_sb_pack8(dst, 80, 31841, 3) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k12) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_doctor(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_doctor(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8967352353723212924) in
   let _k1 = ga_put_u64_le(dst, 8, 8964465070766318952) in
   let _k2 = ga_put_u64_le(dst, 16, 8393707416371866925) in
@@ -342,13 +307,11 @@ fn gax_ga_w_r_doctor(dst:int) -> int =
   let _k8 = ga_sb_pack8(dst, 32, 2087023733, 5) in
   (_k0 + _k1 + _k2 + _k3 + _k8) & 0;
 
-effect(mmap)
-fn gax_ga_w_r_mcp(dst:int) -> int =
+effect(mmap) fn gax_ga_w_r_mcp(dst:int) -> int =
   let _k5 = ga_sb_pack8(dst, 0, 534461508988, 6) in
   (_k5) & 0;
 
-effect(mmap)
-fn gax_ga_w_test_all_flags(dst:int) -> int =
+effect(mmap) fn gax_ga_w_test_all_flags(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 3277613841561496956) in
   let _k1 = ga_put_u64_le(dst, 8, 3255394945252550189) in
   let _k2 = ga_put_u64_le(dst, 16, 8966233041390891620) in
@@ -368,96 +331,69 @@ fn gax_ga_w_test_all_flags(dst:int) -> int =
   let _k18 = ga_sb_pack8(dst, 128, 31860, 3) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k18) & 0;
 
-effect(mmap)
-fn gax_ga_is_root(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 111 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_root(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 111 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_help_flag(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 104 && ga_ub(p, 3) == 101 && ga_ub(p, 4) == 108 && ga_ub(p, 5) == 112 && ga_ub(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_help_flag(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 104 && ga_ub(p, 3) == 101 && ga_ub(p, 4) == 108 && ga_ub(p, 5) == 112 && ga_ub(p, 6) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_h_flag(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 104 && ga_ub(p, 2) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_h_flag(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 104 && ga_ub(p, 2) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_help_word(p:int) -> int = (ga_ub(p, 0) == 104 && ga_ub(p, 1) == 101 && ga_ub(p, 2) == 108 && ga_ub(p, 3) == 112 && ga_ub(p, 4) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_help_word(p:int) -> int = (ga_ub(p, 0) == 104 && ga_ub(p, 1) == 101 && ga_ub(p, 2) == 108 && ga_ub(p, 3) == 112 && ga_ub(p, 4) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_check(p:int) -> int = (ga_ub(p, 0) == 99 && ga_ub(p, 1) == 104 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 && ga_ub(p, 4) == 107 && ga_ub(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_check(p:int) -> int = (ga_ub(p, 0) == 99 && ga_ub(p, 1) == 104 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 && ga_ub(p, 4) == 107 && ga_ub(p, 5) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_list_canon(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 108 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 115 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 45 && ga_ub(p, 7) == 99 && ga_ub(p, 8) == 97 && ga_ub(p, 9) == 110 && ga_ub(p, 10) == 111 && ga_ub(p, 11) == 110 && ga_ub(p, 12) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_list_canon(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 108 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 115 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 45 && ga_ub(p, 7) == 99 && ga_ub(p, 8) == 97 && ga_ub(p, 9) == 110 && ga_ub(p, 10) == 111 && ga_ub(p, 11) == 110 && ga_ub(p, 12) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_rtr_st(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 117 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 45 && ga_ub(p, 9) == 115 && ga_ub(p, 10) == 101 && ga_ub(p, 11) == 108 && ga_ub(p, 12) == 102 && ga_ub(p, 13) == 116 && ga_ub(p, 14) == 101 && ga_ub(p, 15) == 115 && ga_ub(p, 16) == 116 && ga_ub(p, 17) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_rtr_st(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 117 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 45 && ga_ub(p, 9) == 115 && ga_ub(p, 10) == 101 && ga_ub(p, 11) == 108 && ga_ub(p, 12) == 102 && ga_ub(p, 13) == 116 && ga_ub(p, 14) == 101 && ga_ub(p, 15) == 115 && ga_ub(p, 16) == 116 && ga_ub(p, 17) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_route(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 117 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_route(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 117 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_canon(p:int) -> int = (ga_ub(p, 0) == 99 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 110 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 110 && ga_ub(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_canon(p:int) -> int = (ga_ub(p, 0) == 99 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 110 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 110 && ga_ub(p, 5) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_verify(p:int) -> int = (ga_ub(p, 0) == 118 && ga_ub(p, 1) == 101 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 102 && ga_ub(p, 5) == 121 && ga_ub(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_verify(p:int) -> int = (ga_ub(p, 0) == 118 && ga_ub(p, 1) == 101 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 102 && ga_ub(p, 5) == 121 && ga_ub(p, 6) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_lint(p:int) -> int = (ga_ub(p, 0) == 108 && ga_ub(p, 1) == 105 && ga_ub(p, 2) == 110 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_lint(p:int) -> int = (ga_ub(p, 0) == 108 && ga_ub(p, 1) == 105 && ga_ub(p, 2) == 110 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_audit_tree(p:int) -> int = (ga_ub(p, 0) == 97 && ga_ub(p, 1) == 117 && ga_ub(p, 2) == 100 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 116 && ga_ub(p, 5) == 45 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 101 && ga_ub(p, 9) == 101 && ga_ub(p, 10) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_audit_tree(p:int) -> int = (ga_ub(p, 0) == 97 && ga_ub(p, 1) == 117 && ga_ub(p, 2) == 100 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 116 && ga_ub(p, 5) == 45 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 101 && ga_ub(p, 9) == 101 && ga_ub(p, 10) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_audit_tmp(p:int) -> int = (ga_ub(p, 0) == 97 && ga_ub(p, 1) == 117 && ga_ub(p, 2) == 100 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 116 && ga_ub(p, 5) == 45 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 109 && ga_ub(p, 8) == 112 && ga_ub(p, 9) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_audit_tmp(p:int) -> int = (ga_ub(p, 0) == 97 && ga_ub(p, 1) == 117 && ga_ub(p, 2) == 100 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 116 && ga_ub(p, 5) == 45 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 109 && ga_ub(p, 8) == 112 && ga_ub(p, 9) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_exec_det(p:int) -> int = (ga_ub(p, 0) == 101 && ga_ub(p, 1) == 120 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 && ga_ub(p, 4) == 45 && ga_ub(p, 5) == 100 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 116 && ga_ub(p, 8) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_exec_det(p:int) -> int = (ga_ub(p, 0) == 101 && ga_ub(p, 1) == 120 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 && ga_ub(p, 4) == 45 && ga_ub(p, 5) == 100 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 116 && ga_ub(p, 8) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_target_route(p:int) -> int = (ga_ub(p, 0) == 116 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 103 && ga_ub(p, 4) == 101 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 45 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 111 && ga_ub(p, 9) == 117 && ga_ub(p, 10) == 116 && ga_ub(p, 11) == 101 && ga_ub(p, 12) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_target_route(p:int) -> int = (ga_ub(p, 0) == 116 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 103 && ga_ub(p, 4) == 101 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 45 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 111 && ga_ub(p, 9) == 117 && ga_ub(p, 10) == 116 && ga_ub(p, 11) == 101 && ga_ub(p, 12) == 0) ? 1 : 0;
 
-effect(mmap)
-fn ga_is_selftest(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 115 && ga_ub(p, 3) == 101 && ga_ub(p, 4) == 108 && ga_ub(p, 5) == 102 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 101 && ga_ub(p, 8) == 115 && ga_ub(p, 9) == 116 && ga_ub(p, 10) == 0) ? 1 : 0;
+effect(mmap) fn ga_is_selftest(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 115 && ga_ub(p, 3) == 101 && ga_ub(p, 4) == 108 && ga_ub(p, 5) == 102 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 101 && ga_ub(p, 8) == 115 && ga_ub(p, 9) == 116 && ga_ub(p, 10) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_matrix(p:int) -> int = (ga_ub(p, 0) == 109 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 116 && ga_ub(p, 3) == 114 && ga_ub(p, 4) == 105 && ga_ub(p, 5) == 120 && ga_ub(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_matrix(p:int) -> int = (ga_ub(p, 0) == 109 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 116 && ga_ub(p, 3) == 114 && ga_ub(p, 4) == 105 && ga_ub(p, 5) == 120 && ga_ub(p, 6) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_route_word(p:int) -> int = (ga_ub(p, 0) == 114 && ga_ub(p, 1) == 111 && ga_ub(p, 2) == 117 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 101 && ga_ub(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_route_word(p:int) -> int = (ga_ub(p, 0) == 114 && ga_ub(p, 1) == 111 && ga_ub(p, 2) == 117 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 101 && ga_ub(p, 5) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_test(p:int) -> int = (ga_ub(p, 0) == 116 && ga_ub(p, 1) == 101 && ga_ub(p, 2) == 115 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_test(p:int) -> int = (ga_ub(p, 0) == 116 && ga_ub(p, 1) == 101 && ga_ub(p, 2) == 115 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_json(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 106 && ga_ub(p, 3) == 115 && ga_ub(p, 4) == 111 && ga_ub(p, 5) == 110 && ga_ub(p, 6) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_json(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 106 && ga_ub(p, 3) == 115 && ga_ub(p, 4) == 111 && ga_ub(p, 5) == 110 && ga_ub(p, 6) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_tap(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 116 && ga_ub(p, 3) == 97 && ga_ub(p, 4) == 112 && ga_ub(p, 5) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_tap(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 116 && ga_ub(p, 3) == 97 && ga_ub(p, 4) == 112 && ga_ub(p, 5) == 0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_starts_jobs_eq(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 106 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 98 && ga_ub(p, 5) == 115 && ga_ub(p, 6) == 61) ? 1 : 0;
+effect(mmap) fn gax_ga_starts_jobs_eq(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 106 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 98 && ga_ub(p, 5) == 115 && ga_ub(p, 6) == 61) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_starts_excl_eq(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 120 && ga_ub(p, 4) == 99 && ga_ub(p, 5) == 108 && ga_ub(p, 6) == 117 && ga_ub(p, 7) == 100 && ga_ub(p, 8) == 101 && ga_ub(p, 9) == 61) ? 1 : 0;
+effect(mmap) fn gax_ga_starts_excl_eq(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 120 && ga_ub(p, 4) == 99 && ga_ub(p, 5) == 108 && ga_ub(p, 6) == 117 && ga_ub(p, 7) == 100 && ga_ub(p, 8) == 101 && ga_ub(p, 9) == 61) ? 1 : 0;
 
 
-effect(mmap)
-fn gax_ga_is_dash(p:int) -> int = ga_ub(p, 0) == 45 ? 1 : 0;
+effect(mmap) fn gax_ga_is_dash(p:int) -> int = ga_ub(p, 0) == 45 ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_test_all_flag(ctx:int, p:int) -> int =
+effect(mmap) fn gax_ga_is_test_all_flag(ctx:int, p:int) -> int =
   (gax_ga_starts_jobs_eq(p) == 1 || gax_ga_starts_excl_eq(p) == 1) ? 1 : (
     let _w = gax_ga_w_test_all_flags(ctx + 512) in
     gax_ga_in_list(ctx, p, ctx + 512 + (_w & 0))
   );
 
-effect(mmap)
-fn gax_ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
   acc > 0 ? acc : (
     let base = ga_get_u64_le(ctx, 0) in
     let p = cli_argv_ptr(base + i) in
     gax_ga_is_dash(p) == 1 ? (i + 1) : 0
   );
 
-effect(mmap)
-fn gax_ga_emit_route(mem:int, sub:int) -> int =
+effect(mmap) fn gax_ga_emit_route(mem:int, sub:int) -> int =
   let sn = ga_strlen(mem + 64, sub) in
   let _wb = gax_ga_w_r_build(mem + 4096) in
   let _wr = gax_ga_w_r_run(mem + 4224) in
@@ -480,8 +416,7 @@ fn gax_ga_emit_route(mem:int, sub:int) -> int =
     (let _x = sys_write(2, "ERR: unknown subcommand '", 25) + sys_write(2, sub, sn) + sys_write(2, "'\n", 2) in 2 + (_x & 0)) in
   r;
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
-fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _ws = gax_ga_w_scripts_gs(mem + 3000) in
     let _j = gax_ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
@@ -548,8 +483,7 @@ fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
-fn gax_ga_do_lint(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_do_lint(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
   let n = argc - base in
   let _cb = ga_put_u64_le(mem + 8000, 0, base) in
   let bad = n > 0 ? iterate(gax_ga_check_no_dash_step, n, 0 + (_cb & 0), mem + 8000) : 0 in
@@ -599,8 +533,7 @@ fn gax_ga_do_lint(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
-fn gax_ga_do_canon(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_do_canon(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   (n > 0 && ga_is_selftest(cli_argv_ptr(base)) == 0 && gax_ga_is_dash(cli_argv_ptr(base)) == 1) ? (
     let p = cli_argv_ptr(base) in
@@ -623,8 +556,7 @@ fn gax_ga_do_canon(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
-fn gax_ga_do_target_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_do_target_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   let ok = n == 0 ? 1 : (
     let p = cli_argv_ptr(base) in
@@ -652,8 +584,7 @@ fn gax_ga_do_target_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap)
-fn gax_ga_check_test_opts_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_check_test_opts_step(acc:int, i:int, ctx:int) -> int =
   acc > 0 ? acc : (
     let base = ga_get_u64_le(ctx, 0) in
     let p = cli_argv_ptr(base + i) in
@@ -662,8 +593,7 @@ fn gax_ga_check_test_opts_step(acc:int, i:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
-fn gax_ga_do_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_do_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   let _cb = ga_put_u64_le(mem + 7000, 0, base) in
   let bad = n > 0 ? iterate(gax_ga_check_test_opts_step, n, 0 + (_cb & 0), mem + 7000) : 0 in
@@ -712,15 +642,12 @@ fn gax_ga_do_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
 
 // --- Phase 5E: pure-GS infer-abi / is-cli / uses-kit ---
 
-effect(mmap)
-fn gax_ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
+effect(mmap) fn gax_ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
-effect(mmap)
-fn ga_is_idch(c:int) -> int =
+effect(mmap) fn ga_is_idch(c:int) -> int =
   ((c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) || c==95) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
   let v = acc >> 16 in
   let n = acc & 255 in
   v == 0 ? acc : (
@@ -728,15 +655,13 @@ fn gax_ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
     ((v / 10) << 16) | ((n + 1) + (_w & 0))
   );
 
-effect(mmap)
-fn gax_ga_rev_copy_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_rev_copy_step(acc:int, i:int, ctx:int) -> int =
   let n = ga_get_u64_le(ctx, 32) in
   let dst = ga_get_u64_le(ctx, 40) in
   let _w = ga_sb(dst, acc + i, ga_ub(ctx, n - 1 - i)) in
   acc + (_w & 0);
 
-effect(mmap)
-fn gax_ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
+effect(mmap) fn gax_ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
   val == 0 ? (let _w = ga_sb(dst, pos, 48) in pos + 1 + (_w & 0)) : (
     let r = iterate(gax_ga_write_dec_step, 20, val << 16, ctx) in
     let n = r & 255 in
@@ -745,8 +670,7 @@ fn gax_ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
     pos + n + (_c & 0)
   );
 
-effect(mmap, fs_rw, read, close)
-fn gax_ga_read_file(path:int, buf:int, cap:int) -> int =
+effect(mmap, fs_rw, read, close) fn gax_ga_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat((0 - 100), path, 0, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, buf, cap - 1) in
@@ -754,16 +678,14 @@ fn gax_ga_read_file(path:int, buf:int, cap:int) -> int =
     n < 0 ? (0 - 1 + (_c & 0)) : (let _z = ga_sb(buf, n, 0) in n + ((_c + _z) & 0))
   );
 
-effect(mmap)
-fn gax_ga_w_abi_kw(dst:int, k:int) -> int =
+effect(mmap) fn gax_ga_w_abi_kw(dst:int, k:int) -> int =
   k == 0 ? (let _a=ga_sb(dst,0,101)+ga_sb(dst,1,102)+ga_sb(dst,2,102)+ga_sb(dst,3,101)+ga_sb(dst,4,99)+ga_sb(dst,5,116)+ga_sb(dst,6,40)+ga_sb(dst,7,0) in _a&0) :
   k == 1 ? (let _a=ga_sb(dst,0,115)+ga_sb(dst,1,121)+ga_sb(dst,2,115)+ga_sb(dst,3,95)+ga_sb(dst,4,119)+ga_sb(dst,5,114)+ga_sb(dst,6,105)+ga_sb(dst,7,116)+ga_sb(dst,8,101)+ga_sb(dst,9,0) in _a&0) :
   k == 2 ? (let _a=ga_sb(dst,0,115)+ga_sb(dst,1,121)+ga_sb(dst,2,115)+ga_sb(dst,3,95)+ga_sb(dst,4,101)+ga_sb(dst,5,120)+ga_sb(dst,6,105)+ga_sb(dst,7,116)+ga_sb(dst,8,0) in _a&0) :
   k == 3 ? (let _a=ga_sb(dst,0,99)+ga_sb(dst,1,108)+ga_sb(dst,2,105)+ga_sb(dst,3,95)+ga_sb(dst,4,97)+ga_sb(dst,5,114)+ga_sb(dst,6,103)+ga_sb(dst,7,99)+ga_sb(dst,8,0) in _a&0) :
   (let _a=ga_sb(dst,0,109)+ga_sb(dst,1,97)+ga_sb(dst,2,105)+ga_sb(dst,3,110)+ga_sb(dst,4,40)+ga_sb(dst,5,97)+ga_sb(dst,6,114)+ga_sb(dst,7,103)+ga_sb(dst,8,99)+ga_sb(dst,9,0) in _a&0);
 
-effect(mmap)
-fn gax_ga_is_cli_buf(ctx:int, buf:int) -> int =
+effect(mmap) fn gax_ga_is_cli_buf(ctx:int, buf:int) -> int =
   let _0 = gax_ga_w_abi_kw(ctx+700, 0) in
   ga_contains(ctx, buf, ctx+700+(_0&0)) == 1 ? 1 : (
     let _1 = gax_ga_w_abi_kw(ctx+700, 1) in
@@ -779,8 +701,7 @@ fn gax_ga_is_cli_buf(ctx:int, buf:int) -> int =
     )
   );
 
-effect(mmap)
-fn gax_ga_abi_find_ch_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_abi_find_ch_step(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let buf = ga_get_u64_le(ctx, 0) in
     let s = ga_get_u64_le(ctx, 8) in
@@ -788,22 +709,19 @@ fn gax_ga_abi_find_ch_step(acc:int, i:int, ctx:int) -> int =
     ga_ub(buf, s + i) == ch ? (s + i) : acc
   );
 
-effect(mmap)
-fn gax_ga_abi_find_ch(ctx:int, buf:int, s:int, e:int, ch:int) -> int =
+effect(mmap) fn gax_ga_abi_find_ch(ctx:int, buf:int, s:int, e:int, ch:int) -> int =
   s >= e ? (0 - 1) : (
     let _p = ga_put_u64_le(ctx + 256, 0, buf) + ga_put_u64_le(ctx + 256, 8, s) + ga_put_u64_le(ctx + 256, 16, ch) in
     iterate(gax_ga_abi_find_ch_step, e - s, (0 - 1) + (_p & 0), ctx + 256)
   );
 
-effect(mmap)
-fn gax_ga_abi_skip_ws_step(acc:int, _i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_abi_skip_ws_step(acc:int, _i:int, ctx:int) -> int =
   let buf = ga_get_u64_le(ctx, 0) in
   let e = ga_get_u64_le(ctx, 8) in
   acc >= e ? acc : (gax_ga_is_ws(ga_ub(buf, acc)) == 1 ? (acc + 1) : acc);
 
 // Count params inside (ps..pe): sets ctx[24]=regions, ctx[32]=scalars, returns 1=ok 0=bad
-effect(mmap)
-fn gax_ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
   acc < 0 ? acc : (
     let buf = ga_get_u64_le(ctx, 0) in
     let pe = ga_get_u64_le(ctx, 8) in
@@ -825,8 +743,7 @@ fn gax_ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
   );
 
 // Scan line [s..e) into state at st (0=solve_n, 8=solve_r, 16=solve_sc, 24=solve_rr, 32=main_n, 40=main_r, 48=main_sc, 56=main_rr, 64=err)
-effect(mmap)
-fn gax_ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
+effect(mmap) fn gax_ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
   (e - s < 14 || ga_ub(buf,s)!=102 || ga_ub(buf,s+1)!=110 || gax_ga_is_ws(ga_ub(buf,s+2))==0) ? 0 : (
     let _p = ga_put_u64_le(ctx+128, 0, buf) + ga_put_u64_le(ctx+128, 8, e) in
     let nm = iterate(gax_ga_abi_skip_ws_step, 16, s + 2 + (_p & 0), ctx+128) in
@@ -856,8 +773,7 @@ fn gax_ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
     )
   );
 
-effect(mmap)
-fn gax_ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
+effect(mmap) fn gax_ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
   let n = ga_get_u64_le(info, 0) in
   pos >= n ? pos : (
     let buf = ga_get_u64_le(info, 8) in
@@ -869,17 +785,14 @@ fn gax_ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
     (nl >= 0 ? (nl + 1) : n) + (_l & 0)
   );
 
-effect(mmap)
-fn gax_ga_is_infer_abi(p:int) -> int =
+effect(mmap) fn gax_ga_is_infer_abi(p:int) -> int =
   (ga_ub(p,0)==105 && ga_ub(p,1)==110 && ga_ub(p,2)==102 && ga_ub(p,3)==101 && ga_ub(p,4)==114 &&
    ga_ub(p,5)==45 && ga_ub(p,6)==97 && ga_ub(p,7)==98 && ga_ub(p,8)==105 && ga_ub(p,9)==0) ? 1 : 0;
 
-effect(mmap)
-fn ga_is_cli_cmd(p:int) -> int =
+effect(mmap) fn ga_is_cli_cmd(p:int) -> int =
   (ga_ub(p,0)==105 && ga_ub(p,1)==115 && ga_ub(p,2)==45 && ga_ub(p,3)==99 && ga_ub(p,4)==108 && ga_ub(p,5)==105 && ga_ub(p,6)==0) ? 1 : 0;
 
-effect(mmap, fs_rw, read, write, close, exit_group)
-fn gax_ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
+effect(mmap, fs_rw, read, write, close, exit_group) fn gax_ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "GS_ABI_FAIL: missing source file\n", 33) in
     sys_exit(2 + (_w & 0))
@@ -929,16 +842,13 @@ fn gax_ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
   );
 
 
-effect(mmap)
-fn gax_ga_is_dx_run(p:int) -> int =
+effect(mmap) fn gax_ga_is_dx_run(p:int) -> int =
   (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==114 && ga_ub(p,4)==117 && ga_ub(p,5)==110 && ga_ub(p,6)==0) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_dx_test(p:int) -> int =
+effect(mmap) fn gax_ga_is_dx_test(p:int) -> int =
   (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==116 && ga_ub(p,4)==101 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==0) ? 1 : 0;
 
-effect(mmap)
-fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
   let done = (acc >> 32) & 1 in
   done == 1 ? acc : (
     let src = ga_get_u64_le(ctx, 0) in
@@ -948,25 +858,21 @@ fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
     b == 0 ? (pos | (1 << 32)) : (let _w = ga_sb(dst, pos, b) in (pos + 1) + (_w & 0))
   );
 
-effect(mmap)
-fn gax_ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
+effect(mmap) fn gax_ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
   let _s = ga_put_u64_le(ctx, 0, src) + ga_put_u64_le(ctx, 8, dst) in
   let r = iterate(ga_copy_cstr_step, 1024, pos + (_s & 0), ctx) in
   let np = r & 65535 in
   let _z = ga_sb(dst, np, 0) in
   np + (_z & 0);
 
-effect(mmap)
-fn gax_ga_fnv_step(acc:int, i:int, buf:int) -> int =
+effect(mmap) fn gax_ga_fnv_step(acc:int, i:int, buf:int) -> int =
   (acc ^ ga_ub(buf, i)) * 1099511628211;
 
-effect(mmap)
-fn ga_hex_nibble(v:int) -> int =
+effect(mmap) fn ga_hex_nibble(v:int) -> int =
   let d = v & 15 in
   d < 10 ? (48 + d) : (87 + d);
 
-effect(mmap)
-fn gax_ga_put_hex64(dst:int, pos:int, val:int) -> int =
+effect(mmap) fn gax_ga_put_hex64(dst:int, pos:int, val:int) -> int =
   let _w = ga_sb(dst, pos + 0, ga_hex_nibble(val >> 60)) + ga_sb(dst, pos + 1, ga_hex_nibble(val >> 56)) +
            ga_sb(dst, pos + 2, ga_hex_nibble(val >> 52)) + ga_sb(dst, pos + 3, ga_hex_nibble(val >> 48)) +
            ga_sb(dst, pos + 4, ga_hex_nibble(val >> 44)) + ga_sb(dst, pos + 5, ga_hex_nibble(val >> 40)) +
@@ -977,13 +883,11 @@ fn gax_ga_put_hex64(dst:int, pos:int, val:int) -> int =
            ga_sb(dst, pos + 14, ga_hex_nibble(val >> 4)) + ga_sb(dst, pos + 15, ga_hex_nibble(val)) in
   pos + 16 + (_w & 0);
 
-effect(mmap, fs_rw, close)
-fn gax_ga_file_exists(path:int) -> int =
+effect(mmap, fs_rw, close) fn gax_ga_file_exists(path:int) -> int =
   let fd = sys_openat((0 - 100), path, 0, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
-effect(mmap, fs_rw, read, write, close)
-fn gax_ga_ensure_zero8(zpath:int, buf:int) -> int =
+effect(mmap, fs_rw, read, write, close) fn gax_ga_ensure_zero8(zpath:int, buf:int) -> int =
   gax_ga_file_exists(zpath) == 1 ? 0 : (
     let _z = ga_put_u64_le(buf, 0, 0) in
     let fd = sys_openat((0 - 100), zpath, 577, 420) in
@@ -994,8 +898,7 @@ fn gax_ga_ensure_zero8(zpath:int, buf:int) -> int =
     )
   );
 
-effect(mmap)
-fn gax_ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> int =
+effect(mmap) fn gax_ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> int =
   gax_ga_is_cli_buf(ctx, buf) == 1 ? (0 - 1) : (
     let _z = ga_put_u64_le(st,0,0)+ga_put_u64_le(st,8,0)+ga_put_u64_le(st,16,0)+ga_put_u64_le(st,24,0)+
              ga_put_u64_le(st,32,0)+ga_put_u64_le(st,40,0)+ga_put_u64_le(st,48,0)+ga_put_u64_le(st,56,0)+ga_put_u64_le(st,64,0) in
@@ -1013,8 +916,7 @@ fn gax_ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> int =
     )
   );
 
-effect(mmap)
-fn gax_ga_w_dx_p(dst:int, k:int) -> int =
+effect(mmap) fn gax_ga_w_dx_p(dst:int, k:int) -> int =
   k == 0 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,46)+ga_sb(dst,2,103)+ga_sb(dst,3,115)+ga_sb(dst,4,45)+ga_sb(dst,5,99)+ga_sb(dst,6,97)+ga_sb(dst,7,99)+ga_sb(dst,8,104)+ga_sb(dst,9,101)+ga_sb(dst,10,0) in _a&0) :
   k == 1 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,98)+ga_sb(dst,2,105)+ga_sb(dst,3,110)+ga_sb(dst,4,0) in _a&0) :
   k == 2 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,98)+ga_sb(dst,2,111)+ga_sb(dst,3,111)+ga_sb(dst,4,116)+ga_sb(dst,5,115)+ga_sb(dst,6,116)+ga_sb(dst,7,114)+ga_sb(dst,8,97)+ga_sb(dst,9,112)+ga_sb(dst,10,47)+ga_sb(dst,11,103)+ga_sb(dst,12,115)+ga_sb(dst,13,45)+ga_sb(dst,14,115)+ga_sb(dst,15,101)+ga_sb(dst,16,101)+ga_sb(dst,17,100)+ga_sb(dst,18,46)+ga_sb(dst,19,120)+ga_sb(dst,20,56)+ga_sb(dst,21,54)+ga_sb(dst,22,95)+ga_sb(dst,23,54)+ga_sb(dst,24,52)+ga_sb(dst,25,46)+ga_sb(dst,26,101)+ga_sb(dst,27,108)+ga_sb(dst,28,102)+ga_sb(dst,29,0) in _a&0) :
@@ -1023,8 +925,7 @@ fn gax_ga_w_dx_p(dst:int, k:int) -> int =
   k == 5 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,46)+ga_sb(dst,2,103)+ga_sb(dst,3,115)+ga_sb(dst,4,45)+ga_sb(dst,5,99)+ga_sb(dst,6,97)+ga_sb(dst,7,99)+ga_sb(dst,8,104)+ga_sb(dst,9,101)+ga_sb(dst,10,47)+ga_sb(dst,11,122)+ga_sb(dst,12,101)+ga_sb(dst,13,114)+ga_sb(dst,14,111)+ga_sb(dst,15,56)+ga_sb(dst,16,0) in _a&0) :
   (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,100)+ga_sb(dst,2,101)+ga_sb(dst,3,118)+ga_sb(dst,4,47)+ga_sb(dst,5,110)+ga_sb(dst,6,117)+ga_sb(dst,7,108)+ga_sb(dst,8,108)+ga_sb(dst,9,0) in _a&0);
 
-effect(mmap)
-fn gax_ga_w_dx_f(dst:int, k:int) -> int =
+effect(mmap) fn gax_ga_w_dx_f(dst:int, k:int) -> int =
   k == 0 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,100)+ga_sb(dst,3,101)+ga_sb(dst,4,116)+ga_sb(dst,5,45)+ga_sb(dst,6,99)+ga_sb(dst,7,111)+ga_sb(dst,8,109)+ga_sb(dst,9,112)+ga_sb(dst,10,105)+ga_sb(dst,11,108)+ga_sb(dst,12,101)+ga_sb(dst,13,0) in _a&0) :
   k == 1 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,99)+ga_sb(dst,3,108)+ga_sb(dst,4,105)+ga_sb(dst,5,0) in _a&0) :
   k == 2 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,114)+ga_sb(dst,3,101)+ga_sb(dst,4,103)+ga_sb(dst,5,105)+ga_sb(dst,6,111)+ga_sb(dst,7,110)+ga_sb(dst,8,115)+ga_sb(dst,9,0) in _a&0) :
@@ -1035,8 +936,7 @@ fn gax_ga_w_dx_f(dst:int, k:int) -> int =
   (let _a=ga_sb(dst,0,70)+ga_sb(dst,1,65)+ga_sb(dst,2,73)+ga_sb(dst,3,76)+ga_sb(dst,4,58)+ga_sb(dst,5,0) in _a&0);
 
 
-effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
-fn gax_ga_dx_build(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int) -> int =
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_dx_build(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int) -> int =
   let n = gax_ga_read_file(src_ptr, src_buf, 262144) in
   n < 0 ? (0 - 1) : (
     let cdir = mem + 13000 in
@@ -1123,8 +1023,7 @@ fn gax_ga_dx_build(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int)
     )
   );
 
-effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
-fn gax_ga_dx_run_one(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int =
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_dx_run_one(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int =
   let zpath = mem + 15100 in
   let stmp = mem + 12400 in
   let _z0 = gax_ga_cat_cstr(mem + 64, zpath, 0, root_ptr) in
@@ -1172,8 +1071,7 @@ fn gax_ga_dx_run_one(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
-fn gax_ga_do_dx_run(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_do_dx_run(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "Usage: gs run <file.gs> [args...]\n", 34) in
     sys_exit(2 + (_w & 0))
@@ -1203,8 +1101,7 @@ fn gax_ga_do_dx_run(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
-fn gax_ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let json = (argc > base && gax_ga_is_json(cli_argv_ptr(base)) == 1) ? 1 : ((argc > base + 1 && gax_ga_is_json(cli_argv_ptr(base + 1)) == 1) ? 1 : 0) in
   let src_idx = (argc > base && (gax_ga_is_json(cli_argv_ptr(base)) == 1 || gax_ga_is_tap(cli_argv_ptr(base)) == 1)) ? (base + 1) : base in
   argc <= src_idx ? (
@@ -1268,8 +1165,7 @@ fn gax_ga_is_opt_guard(p:int) -> int =
 fn gax_ga_opt_guard_step(bad:int, i:int, base:int) -> int =
   bad >= 0 ? bad : (ga_ub(cli_argv_ptr(base + i), 0) == 45 ? i : bad);
 
-effect(mmap, write, exit_group)
-fn gax_ga_do_opt_guard(mem:int, argc:int, base:int) -> int =
+effect(mmap, write, exit_group) fn gax_ga_do_opt_guard(mem:int, argc:int, base:int) -> int =
   argc <= base ? sys_exit(0) : (
     let name = cli_argv_ptr(base) in
     let cnt = argc - base - 1 in
@@ -1296,16 +1192,14 @@ fn gax_ga_is_pins_cmd(p:int) -> int = ((ga_ub(p,0)==112 && ga_ub(p,1)==105 && ga
 fn gax_ga_is_seed_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==99 && ga_ub(p,2)==116 && ga_ub(p,3)==105 && ga_ub(p,4)==118 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==111 && ga_ub(p,2)==108 && ga_ub(p,3)==108 && ga_ub(p,4)==98 && ga_ub(p,5)==97 && ga_ub(p,6)==99 && ga_ub(p,7)==107 && ga_ub(p,8)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==101 && ga_ub(p,11)==105 && ga_ub(p,12)==112 && ga_ub(p,13)==116 && ga_ub(p,14)==115 && ga_ub(p,15)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==99 && ga_ub(p,3)==104 && ga_ub(p,4)==101 && ga_ub(p,5)==45 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==97 && ga_ub(p,9)==116 && ga_ub(p,10)==115 && ga_ub(p,11)==0)) ? 1 : 0;
 fn gax_ga_is_seed_b(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==117 && ga_ub(p,2)==112 && ga_ub(p,3)==112 && ga_ub(p,4)==108 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==99 && ga_ub(p,8)==104 && ga_ub(p,9)==97 && ga_ub(p,10)==105 && ga_ub(p,11)==110 && ga_ub(p,12)==45 && ga_ub(p,13)==118 && ga_ub(p,14)==101 && ga_ub(p,15)==114 && ga_ub(p,16)==105 && ga_ub(p,17)==102 && ga_ub(p,18)==121 && ga_ub(p,19)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==99 && ga_ub(p,3)==101 && ga_ub(p,4)==105 && ga_ub(p,5)==112 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==45 && ga_ub(p,9)==118 && ga_ub(p,10)==101 && ga_ub(p,11)==114 && ga_ub(p,12)==105 && ga_ub(p,13)==102 && ga_ub(p,14)==121 && ga_ub(p,15)==45 && ga_ub(p,16)==97 && ga_ub(p,17)==108 && ga_ub(p,18)==108 && ga_ub(p,19)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==99 && ga_ub(p,3)==104 && ga_ub(p,4)==101 && ga_ub(p,5)==45 && ga_ub(p,6)==103 && ga_ub(p,7)==99 && ga_ub(p,8)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn gax_ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
   let av = ga_get_u64_le(ctx, 0) in
   let out_off = ga_get_u64_le(ctx, 8) in
   let src_base = ga_get_u64_le(ctx, 16) in
   let _w = ga_put_u64_le(av, (out_off + i) * 8, cli_argv_ptr(src_base + i)) in
   acc + 1 + (_w & 0);
 
-effect(mmap, fs_rw, write, execve, exit_group)
-fn gax_ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int =
+effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int =
   let bin = mem + 13000 in
   let _s = ga_sb(bin,0,47) + ga_sb(bin,1,117) + ga_sb(bin,2,115) + ga_sb(bin,3,114) + ga_sb(bin,4,47) + ga_sb(bin,5,108) + ga_sb(bin,6,111) + ga_sb(bin,7,99) + ga_sb(bin,8,97) + ga_sb(bin,9,108) + ga_sb(bin,10,47) + ga_sb(bin,11,108) + ga_sb(bin,12,105) + ga_sb(bin,13,98) + ga_sb(bin,14,101) + ga_sb(bin,15,120) + ga_sb(bin,16,101) + ga_sb(bin,17,99) + ga_sb(bin,18,47) + ga_sb(bin,19,103) + ga_sb(bin,20,115) + ga_sb(bin,21,47) + ga_sb(bin,22,103) + ga_sb(bin,23,115) + ga_sb(bin,24,46) + ga_sb(bin,25,101) + ga_sb(bin,26,108) + ga_sb(bin,27,102) + ga_sb(bin,28,0) in
   let ok1 = gax_ga_file_exists(bin + (_s & 0)) in
@@ -1335,8 +1229,7 @@ fn gax_ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:
     sys_exit(127 + (_ex & 0))
   );
 
-effect(mmap, fs_rw, write, execve, exit_group)
-fn gax_ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int =
+effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int =
   let bin = mem + 13000 in
   let p1 = gax_ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
   let suf = mem + 12400 in
@@ -1365,75 +1258,52 @@ fn gax_ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:
 
 
 // === Phase 5J: full POSIX/git-pipe/multi-file/smoke/leaf native dispatch ===
-effect(mmap)
-fn gax_ga_is_help_skip(p:int) -> int = ((ga_ub(p,0)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==112 && ga_ub(p,4)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==104 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==112 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==104 && ga_ub(p,2)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0) || (ga_ub(p,0)==110 && ga_ub(p,1)==101 && ga_ub(p,2)==119 && ga_ub(p,3)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_help_skip(p:int) -> int = ((ga_ub(p,0)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==112 && ga_ub(p,4)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==104 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==112 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==104 && ga_ub(p,2)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0) || (ga_ub(p,0)==110 && ga_ub(p,1)==101 && ga_ub(p,2)==119 && ga_ub(p,3)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_ci_stats(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==105 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==116 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_ci_stats(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==105 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==116 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_canon_sub_check(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==104 && ga_ub(p,2)==101 && ga_ub(p,3)==99 && ga_ub(p,4)==107 && ga_ub(p,5)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_canon_sub_check(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==104 && ga_ub(p,2)==101 && ga_ub(p,3)==99 && ga_ub(p,4)==107 && ga_ub(p,5)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_replay_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==112 && ga_ub(p,3)==108 && ga_ub(p,4)==97 && ga_ub(p,5)==121 && ga_ub(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_replay_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==112 && ga_ub(p,3)==108 && ga_ub(p,4)==97 && ga_ub(p,5)==121 && ga_ub(p,6)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_selftest_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_selftest_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_run_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_run_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_dx_smoke_cmd(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==109 && ga_ub(p,5)==111 && ga_ub(p,6)==107 && ga_ub(p,7)==101 && ga_ub(p,8)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_dx_smoke_cmd(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==109 && ga_ub(p,5)==111 && ga_ub(p,6)==107 && ga_ub(p,7)==101 && ga_ub(p,8)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_run_sb_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==45 && ga_ub(p,4)==115 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==100 && ga_ub(p,8)==98 && ga_ub(p,9)==111 && ga_ub(p,10)==120 && ga_ub(p,11)==101 && ga_ub(p,12)==100 && ga_ub(p,13)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_run_sb_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==45 && ga_ub(p,4)==115 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==100 && ga_ub(p,8)==98 && ga_ub(p,9)==111 && ga_ub(p,10)==120 && ga_ub(p,11)==101 && ga_ub(p,12)==100 && ga_ub(p,13)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_handoff_cmd(p:int) -> int = ((ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==100 && ga_ub(p,4)==111 && ga_ub(p,5)==102 && ga_ub(p,6)==102 && ga_ub(p,7)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_handoff_cmd(p:int) -> int = ((ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==100 && ga_ub(p,4)==111 && ga_ub(p,5)==102 && ga_ub(p,6)==102 && ga_ub(p,7)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_evolve_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_evolve_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_evolve_apply_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==45 && ga_ub(p,7)==97 && ga_ub(p,8)==112 && ga_ub(p,9)==112 && ga_ub(p,10)==108 && ga_ub(p,11)==121 && ga_ub(p,12)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_evolve_apply_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==45 && ga_ub(p,7)==97 && ga_ub(p,8)==112 && ga_ub(p,9)==112 && ga_ub(p,10)==108 && ga_ub(p,11)==121 && ga_ub(p,12)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_apply_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==112 && ga_ub(p,5)==108 && ga_ub(p,6)==121 && ga_ub(p,7)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_apply_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==112 && ga_ub(p,5)==108 && ga_ub(p,6)==121 && ga_ub(p,7)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_impact_cmd(p:int) -> int = ((ga_ub(p,0)==105 && ga_ub(p,1)==109 && ga_ub(p,2)==112 && ga_ub(p,3)==97 && ga_ub(p,4)==99 && ga_ub(p,5)==116 && ga_ub(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_impact_cmd(p:int) -> int = ((ga_ub(p,0)==105 && ga_ub(p,1)==109 && ga_ub(p,2)==112 && ga_ub(p,3)==97 && ga_ub(p,4)==99 && ga_ub(p,5)==116 && ga_ub(p,6)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_graph_cmd(p:int) -> int = ((ga_ub(p,0)==103 && ga_ub(p,1)==114 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==104 && ga_ub(p,5)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_graph_cmd(p:int) -> int = ((ga_ub(p,0)==103 && ga_ub(p,1)==114 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==104 && ga_ub(p,5)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_impact_ok_opt(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==109 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==116 && ga_ub(p,8)==105 && ga_ub(p,9)==99 && ga_ub(p,10)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==99 && ga_ub(p,3)==111 && ga_ub(p,4)==114 && ga_ub(p,5)==112 && ga_ub(p,6)==117 && ga_ub(p,7)==115 && ga_ub(p,8)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==116 && ga_ub(p,4)==111 && ga_ub(p,5)==114 && ga_ub(p,6)==101 && ga_ub(p,7)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==108 && ga_ub(p,3)==105 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==111 && ga_ub(p,9)==109 && ga_ub(p,10)==97 && ga_ub(p,11)==105 && ga_ub(p,12)==110 && ga_ub(p,13)==115 && ga_ub(p,14)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==100 && ga_ub(p,3)==114 && ga_ub(p,4)==121 && ga_ub(p,5)==45 && ga_ub(p,6)==114 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==108 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0) || (ga_ub(p,0)==115 && ga_ub(p,1)==99 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_impact_ok_opt(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==109 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==116 && ga_ub(p,8)==105 && ga_ub(p,9)==99 && ga_ub(p,10)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==99 && ga_ub(p,3)==111 && ga_ub(p,4)==114 && ga_ub(p,5)==112 && ga_ub(p,6)==117 && ga_ub(p,7)==115 && ga_ub(p,8)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==116 && ga_ub(p,4)==111 && ga_ub(p,5)==114 && ga_ub(p,6)==101 && ga_ub(p,7)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==108 && ga_ub(p,3)==105 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==111 && ga_ub(p,9)==109 && ga_ub(p,10)==97 && ga_ub(p,11)==105 && ga_ub(p,12)==110 && ga_ub(p,13)==115 && ga_ub(p,14)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==100 && ga_ub(p,3)==114 && ga_ub(p,4)==121 && ga_ub(p,5)==45 && ga_ub(p,6)==114 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==108 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0) || (ga_ub(p,0)==115 && ga_ub(p,1)==99 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_json_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_json_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_tap_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==112 && ga_ub(p,5)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_tap_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==112 && ga_ub(p,5)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_unified_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==101 && ga_ub(p,7)==108 && ga_ub(p,8)==102 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==108 && ga_ub(p,5)==111 && ga_ub(p,6)==103 && ga_ub(p,7)==45 && ga_ub(p,8)==118 && ga_ub(p,9)==101 && ga_ub(p,10)==114 && ga_ub(p,11)==105 && ga_ub(p,12)==102 && ga_ub(p,13)==121 && ga_ub(p,14)==0) || (ga_ub(p,0)==109 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==101 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==104 && ga_ub(p,4)==45 && ga_ub(p,5)==102 && ga_ub(p,6)==105 && ga_ub(p,7)==108 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==108 && ga_ub(p,10)==105 && ga_ub(p,11)==115 && ga_ub(p,12)==116 && ga_ub(p,13)==0) || (ga_ub(p,0)==100 && ga_ub(p,1)==105 && ga_ub(p,2)==102 && ga_ub(p,3)==102 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==117 && ga_ub(p,7)==109 && ga_ub(p,8)==109 && ga_ub(p,9)==97 && ga_ub(p,10)==114 && ga_ub(p,11)==121 && ga_ub(p,12)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==97 && ga_ub(p,8)==116 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==97 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_unified_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==101 && ga_ub(p,7)==108 && ga_ub(p,8)==102 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==108 && ga_ub(p,5)==111 && ga_ub(p,6)==103 && ga_ub(p,7)==45 && ga_ub(p,8)==118 && ga_ub(p,9)==101 && ga_ub(p,10)==114 && ga_ub(p,11)==105 && ga_ub(p,12)==102 && ga_ub(p,13)==121 && ga_ub(p,14)==0) || (ga_ub(p,0)==109 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==101 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==104 && ga_ub(p,4)==45 && ga_ub(p,5)==102 && ga_ub(p,6)==105 && ga_ub(p,7)==108 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==108 && ga_ub(p,10)==105 && ga_ub(p,11)==115 && ga_ub(p,12)==116 && ga_ub(p,13)==0) || (ga_ub(p,0)==100 && ga_ub(p,1)==105 && ga_ub(p,2)==102 && ga_ub(p,3)==102 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==117 && ga_ub(p,7)==109 && ga_ub(p,8)==109 && ga_ub(p,9)==97 && ga_ub(p,10)==114 && ga_ub(p,11)==121 && ga_ub(p,12)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==97 && ga_ub(p,8)==116 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==97 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_unified_b(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==45 && ga_ub(p,4)==102 && ga_ub(p,5)==105 && ga_ub(p,6)==108 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==105 && ga_ub(p,7)==122 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==121 && ga_ub(p,2)==116 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==101 && ga_ub(p,6)==113 && ga_ub(p,7)==0) || (ga_ub(p,0)==108 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==116 && ga_ub(p,1)==97 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==119 && ga_ub(p,1)==111 && ga_ub(p,2)==114 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==101 && ga_ub(p,8)==110 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==120 && ga_ub(p,3)==45 && ga_ub(p,4)==101 && ga_ub(p,5)==110 && ga_ub(p,6)==99 && ga_ub(p,7)==111 && ga_ub(p,8)==100 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_unified_b(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==45 && ga_ub(p,4)==102 && ga_ub(p,5)==105 && ga_ub(p,6)==108 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==105 && ga_ub(p,7)==122 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==121 && ga_ub(p,2)==116 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==101 && ga_ub(p,6)==113 && ga_ub(p,7)==0) || (ga_ub(p,0)==108 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==116 && ga_ub(p,1)==97 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==119 && ga_ub(p,1)==111 && ga_ub(p,2)==114 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==101 && ga_ub(p,8)==110 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==120 && ga_ub(p,3)==45 && ga_ub(p,4)==101 && ga_ub(p,5)==110 && ga_ub(p,6)==99 && ga_ub(p,7)==111 && ga_ub(p,8)==100 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_sha_verify_cmd(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==104 && ga_ub(p,2)==97 && ga_ub(p,3)==50 && ga_ub(p,4)==53 && ga_ub(p,5)==54 && ga_ub(p,6)==45 && ga_ub(p,7)==118 && ga_ub(p,8)==101 && ga_ub(p,9)==114 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==121 && ga_ub(p,13)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==109 && ga_ub(p,8)==97 && ga_ub(p,9)==110 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==101 && ga_ub(p,13)==115 && ga_ub(p,14)==116 && ga_ub(p,15)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_sha_verify_cmd(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==104 && ga_ub(p,2)==97 && ga_ub(p,3)==50 && ga_ub(p,4)==53 && ga_ub(p,5)==54 && ga_ub(p,6)==45 && ga_ub(p,7)==118 && ga_ub(p,8)==101 && ga_ub(p,9)==114 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==121 && ga_ub(p,13)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==109 && ga_ub(p,8)==97 && ga_ub(p,9)==110 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==101 && ga_ub(p,13)==115 && ga_ub(p,14)==116 && ga_ub(p,15)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_release_check_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==97 && ga_ub(p,5)==115 && ga_ub(p,6)==101 && ga_ub(p,7)==45 && ga_ub(p,8)==99 && ga_ub(p,9)==104 && ga_ub(p,10)==101 && ga_ub(p,11)==99 && ga_ub(p,12)==107 && ga_ub(p,13)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_release_check_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==97 && ga_ub(p,5)==115 && ga_ub(p,6)==101 && ga_ub(p,7)==45 && ga_ub(p,8)==99 && ga_ub(p,9)==104 && ga_ub(p,10)==101 && ga_ub(p,11)==99 && ga_ub(p,12)==107 && ga_ub(p,13)==0)) ? 1 : 0;
 
-effect(mmap)
-fn gax_ga_is_audit_tree_cmd(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==116 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_audit_tree_cmd(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==116 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
 
 
-effect(mmap, fs_rw, close, proc, execve, exit_group)
-fn gax_ga_fork_exec_wait(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int =
+effect(mmap, fs_rw, close, proc, execve, exit_group) fn gax_ga_fork_exec_wait(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int =
   let pid = sys_fork() in
   pid == 0 ? (
     let _d0 = sin_fd >= 0 ? sys_dup2(sin_fd, 0) : 0 in
@@ -1453,8 +1323,7 @@ fn gax_ga_fork_exec_wait(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, ser
     )
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_run_capture(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_run_capture(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int =
   let pfd = mem + 55040 in
   let _pr = sys_pipe2(pfd, 0) in
   _pr < 0 ? (let _r = ga_put_u64_le(rc_slot, 0, 127) in 0 + (_r & 0)) : (
@@ -1479,13 +1348,11 @@ fn gax_ga_run_capture(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_sl
     )
   );
 
-effect(mmap)
-fn gax_ga_build_rp(mem:int, root_ptr:int, dst:int, suf:int) -> int =
+effect(mmap) fn gax_ga_build_rp(mem:int, root_ptr:int, dst:int, suf:int) -> int =
   let p1 = gax_ga_cat_cstr(mem + 64, dst, 0, root_ptr) in
   gax_ga_cat_cstr(mem + 64, dst, p1, suf);
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_ensure_cas(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d2:int, d3:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_ensure_cas(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d2:int, d3:int) -> int =
   gax_ga_file_exists(out_bin) == 1 ? 0 : (
     let _mw = ga_put_u64_le(mem+56800,0,7161113929356619311) + ga_sb(mem+56800,8,104) + ga_sb(mem+56800,9,101) + ga_sb(mem+56800,10,0) + ga_put_u64_le(mem+56832,0,7161113929356619311) + ga_put_u64_le(mem+56832,8,126862113072488) in
     let _mp = gax_ga_build_rp(mem, root_ptr, mem+56864, mem+56800+(_mw&0)) + gax_ga_build_rp(mem, root_ptr, mem+56928, mem+56832) in
@@ -1508,8 +1375,7 @@ fn gax_ga_ensure_cas(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d
     rc + ((_cd + _cm) & 0)
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_exec_pass(mem:int, bin:int, argc:int, base:int, extra1:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_exec_pass(mem:int, bin:int, argc:int, base:int, extra1:int) -> int =
   let av = mem + 58000 in
   let _a0 = ga_put_u64_le(av, 0, bin) in
   let off = extra1 > 0 ? (let _e = ga_put_u64_le(av, 8, extra1) in 2 + (_e & 0)) : 1 in
@@ -1522,8 +1388,7 @@ fn gax_ga_exec_pass(mem:int, bin:int, argc:int, base:int, extra1:int) -> int =
   let _ex = sys_execve(bin, av + ((_a0 + _cp + _az) & 0), 0) in
   sys_exit(127 + (_ex & 0));
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_canon_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_canon_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let cnt = argc > base ? (argc - base) : 0 in
   let bad = iterate(gax_ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
@@ -1558,15 +1423,13 @@ fn gax_ga_do_canon_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
-fn gax_ga_do_ci_stats(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn gax_ga_do_ci_stats(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,8386093242581737331) + ga_put_u64_le(mem+53500,24,7380385139331656801) + ga_sb(mem+53500,32,0) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,7017557550616769383) + ga_put_u64_le(mem+53600,24,8315666258748793204) + ga_sb(mem+53600,32,0) + ga_put_u64_le(mem+53800,0,8319381564436605283) + ga_sb(mem+53800,8,0) in
   let _b = gax_ga_build_rp(mem, root_ptr, mem+53000, mem+53500+(_ws&0)) + gax_ga_build_rp(mem, root_ptr, mem+53700, mem+53600) in
   let _er = gax_ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
   gax_ga_exec_gs(mem, root_ptr, mem+53800+(_er&0), argc, base, 1);
 
-effect(mmap)
-fn gax_ga_put_dec(dst:int, pos:int, v:int) -> int =
+effect(mmap) fn gax_ga_put_dec(dst:int, pos:int, v:int) -> int =
   v >= 100 ? (
     let h = v / 100 in
     let r = v - (h * 100) in
@@ -1586,8 +1449,7 @@ fn gax_ga_put_dec(dst:int, pos:int, v:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_replay(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_replay(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,8083806718266402152) + ga_put_u64_le(mem+53500,16,7886477448070848309) + ga_put_u64_le(mem+53500,24,6873453405170921065) + ga_put_u64_le(mem+53500,32,7290898306097505650) + ga_sb(mem+53500,40,108) + ga_sb(mem+53500,41,102) + ga_sb(mem+53500,42,0) + ga_put_u64_le(mem+53600,0,3851247749658406959) + ga_put_u64_le(mem+53600,8,7596853926513959983) + ga_put_u64_le(mem+53600,16,8227341398852200814) + ga_put_u64_le(mem+53600,24,3850629879773818981) + ga_put_u64_le(mem+53600,32,7596853926513960031) + ga_put_u64_le(mem+53600,40,8241415147687733614) + ga_put_u64_le(mem+53600,48,8315666335823327333) + ga_sb(mem+53600,56,0) in
   let _b = gax_ga_build_rp(mem, root_ptr, mem+53000, mem+53500+(_ws&0)) + gax_ga_build_rp(mem, root_ptr, mem+53700, mem+53600) in
   let _er = gax_ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
@@ -1628,8 +1490,7 @@ fn gax_ga_do_replay(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
   let fl = first > 0 ? ga_strlen(mem + 64, first) : 0 in
   (first > 0 && (fl >= 3 && ga_ub(first,fl-3)==46 && ga_ub(first,fl-2)==103 && ga_ub(first,fl-1)==115) && gax_ga_file_exists(first) == 1) ? gax_ga_do_dx_run(mem, argc, base, root_ptr) : (
@@ -1639,8 +1500,7 @@ fn gax_ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
     gax_ga_exec_pass(mem, mem+53000+(_er&0), argc, base, 0)
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_handoff(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_handoff(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let cnt = argc > base ? (argc - base) : 0 in
   let bad = iterate(gax_ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
@@ -1654,8 +1514,7 @@ fn gax_ga_do_handoff(mem:int, argc:int, base:int, root_ptr:int) -> int =
     gax_ga_exec_pass(mem, mem+53000+(_er&0), argc, base, mem+53800)
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_evolve_route(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_evolve_route(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int =
   (force_apply == 1 || (argc > base && gax_ga_is_apply_flag(cli_argv_ptr(base)) == 1)) ? (
     let nb = force_apply == 1 ? base : (base + 1) in
     let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7311150271066103667) + ga_put_u64_le(mem+53500,24,7380385139365012319) + ga_sb(mem+53500,32,0) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,8533317948257825639) + ga_put_u64_le(mem+53600,24,8315666267287805797) + ga_sb(mem+53600,32,0) in
@@ -1667,8 +1526,7 @@ fn gax_ga_do_evolve_route(mem:int, argc:int, base:int, root_ptr:int, force_apply
     gax_ga_exec_gs(mem, root_ptr, mem+53800+(_nw&0), argc, base, 1)
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
   (first > 0 && ga_ub(first, 0) == 45 && gax_ga_is_impact_ok_opt(first) == 0) ? (
     let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, " option '", 9) + sys_write(2, first, ga_strlen(mem + 64, first)) + sys_write(2, "'\n", 2) in
@@ -1681,15 +1539,13 @@ fn gax_ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is
     gax_ga_exec_pass(mem, mem+53000+(_er&0), argc, base, 0)
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_unified_route(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_unified_route(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
   let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7307484473396125555) + ga_put_u64_le(mem+53500,24,439905234532) + ga_put_u64_le(mem+53600,0,8319398009853145903) + ga_put_u64_le(mem+53600,8,8315665150698156079) + ga_put_u64_le(mem+53600,16,7379550914814895919) + ga_put_u64_le(mem+53600,24,126886997157225) + ga_put_u64_le(mem+53900,0,8317981825891136303) + ga_put_u64_le(mem+53900,8,7434710102129519988) + ga_put_u64_le(mem+53900,16,7810136083935735667) + ga_put_u64_le(mem+53900,24,8299979573432710005) + ga_put_u64_le(mem+53900,32,7526464287069593960) + ga_put_u64_le(mem+53900,40,8247621846832591457) + ga_put_u64_le(mem+53900,48,1936141925) + ga_put_u64_le(mem+54100,0,7596573318853194543) + ga_put_u64_le(mem+54100,8,495652332899) in
   let _b = gax_ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + gax_ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + gax_ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + gax_ga_build_rp(mem,root_ptr,mem+54000,mem+54100) in
   let _er = gax_ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, 0) in
   gax_ga_exec_pass(mem, mem+53000+(_er&0), argc, base, cmd);
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_release_check(mem:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_release_check(mem:int, root_ptr:int) -> int =
   let _ss = ga_put_u64_le(mem+54500,0,5996038443850289967) + ga_put_u64_le(mem+54500,8,5459285) in
   let _sp = gax_ga_build_rp(mem, root_ptr, mem+54400, mem+54500+(_ss&0)) in
   gax_ga_file_exists(mem+54400+(_sp&0)) == 0 ? (
@@ -1703,23 +1559,20 @@ fn gax_ga_do_release_check(mem:int, root_ptr:int) -> int =
     sys_exit(127 + (_ex & 0))
   );
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_run_sandboxed(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_run_sandboxed(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,8313485983125430131) + ga_put_u64_le(mem+53500,24,7304680735940764517) + ga_put_u64_le(mem+53500,32,7810772726903170668) + ga_put_u64_le(mem+53500,40,28829629450382953) + ga_put_u64_le(mem+53700,0,7435288419375215663) + ga_put_u64_le(mem+53700,8,8299412234289884531) + ga_put_u64_le(mem+53700,16,7435285125134508901) + ga_put_u64_le(mem+53700,24,8313485983125430131) + ga_put_u64_le(mem+53700,32,7304680735940764517) + ga_put_u64_le(mem+53700,40,7810772726903170668) + ga_put_u64_le(mem+53700,48,126886997225065) + ga_put_u64_le(mem+53900,0,7596573318853194543) + ga_put_u64_le(mem+53900,8,495652332899) + ga_put_u64_le(mem+54100,0,7161113929356619311) + ga_put_u64_le(mem+54100,8,7435288371925050728) + ga_put_u64_le(mem+54100,16,8313476010178207603) + ga_put_u64_le(mem+54100,24,7016459164253974113) + ga_put_u64_le(mem+54100,32,7290890626830197092) + ga_sb(mem+54100,40,108) + ga_sb(mem+54100,41,102) + ga_sb(mem+54100,42,0) + ga_put_u64_le(mem+54300,0,7435288419375215663) + ga_put_u64_le(mem+54300,8,8299412234289884531) + ga_put_u64_le(mem+54300,16,7435285125134508901) + ga_put_u64_le(mem+54300,24,8313476010178207603) + ga_put_u64_le(mem+54300,32,7016459164253974113) + ga_put_u64_le(mem+54300,40,7435005814906052964) + ga_sb(mem+54300,48,115) + ga_sb(mem+54300,49,0) + ga_put_u64_le(mem+54400,0,7236828798542312818) + ga_put_u64_le(mem+54400,8,431199121250) in
   let _b = gax_ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + gax_ga_build_rp(mem,root_ptr,mem+53600,mem+53700) + gax_ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + gax_ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + gax_ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
   let _e = gax_ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53600, mem+53800, 0, 0) + gax_ga_ensure_cas(mem, root_ptr, mem+54000, mem+54200, 0, 0, 0) in
   gax_ga_exec_gs(mem, root_ptr, mem+54400+(_e&0), argc, base, 0);
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_test_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_test_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let a0 = argc > base ? cli_argv_ptr(base) : 0 in
   let a1 = argc > (base + 1) ? cli_argv_ptr(base + 1) : 0 in
   let tf = (a0 > 0 && (gax_ga_is_json_flag(a0) == 1 || gax_ga_is_tap_flag(a0) == 1)) ? a1 : a0 in
   let tfl = tf > 0 ? ga_strlen(mem + 64, tf) : 0 in
   (tf > 0 && (tfl >= 3 && ga_ub(tf,tfl-3)==46 && ga_ub(tf,tfl-2)==103 && ga_ub(tf,tfl-1)==115)) ? gax_ga_do_dx_test(mem, argc, base, root_ptr) : gax_ga_do_test(mem, argc, base, root_ptr);
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_smoke_call(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_smoke_call(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int =
   let ab = cli_argv_ptr(0) in
   let _dw = ga_put_u64_le(mem+53000,0,7521983764486121828) + ga_sb(mem+53000,8,0) + ga_put_u64_le(mem+53032,0,128021959945517) + ga_put_u64_le(mem+56752,0,7815273878500238383) + ga_sb(mem+56752,8,108) + ga_sb(mem+56752,9,0) in
   let av = mem + 58000 in
@@ -1732,8 +1585,7 @@ fn gax_ga_smoke_call(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int
   let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
   expect_rc == 999 ? (rc != 0 ? 0 : 1) : (rc == expect_rc ? 0 : 1);
 
-effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
-fn gax_ga_do_dx_smoke(mem:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_dx_smoke(mem:int, root_ptr:int) -> int =
   let _hw = ga_put_u64_le(mem+54400,0,123610860105005) + ga_put_u64_le(mem+54432,0,3275090441139268909) + ga_put_u64_le(mem+54432,8,8825217081212496998) + ga_sb(mem+54432,16,0) + ga_put_u64_le(mem+54464,0,461229090915) + ga_put_u64_le(mem+54500,0,7162245557609128751) + ga_put_u64_le(mem+54500,8,130238242517867) + ga_put_u64_le(mem+54700,0,8083239443319369005) + ga_sb(mem+54700,8,121) + ga_sb(mem+54700,9,0) + ga_put_u64_le(mem+54732,0,8083243785765858605) + ga_sb(mem+54732,8,121) + ga_sb(mem+54732,9,0) in
   let _cp = gax_ga_build_rp(mem, root_ptr, mem+54600, mem+54500+(_hw&0)) in
   let _s1 = gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,125823019609956)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,1953719668)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,474315907427)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8319381564436605283) + ga_sb(mem+54800,8,0)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,127970185342313)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,448562033255)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,133480762729846)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,28823076236845416)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,1953393004)&0),mem+54400,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8227360073151832436) + ga_put_u64_le(mem+54800,8,1702131055)&0),mem+54400,0,0) in
@@ -1755,8 +1607,7 @@ fn gax_ga_do_dx_smoke(mem:int, root_ptr:int) -> int =
     let _w = sys_write(2, mem+54960+(_mw&0), 14) in sys_exit(1 + ((_w+_mk+_fc+_cu)&0))
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
-fn gax_ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn gax_ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let hb = mem + 12368 in
     let _hw = ga_sb(hb,0,104) + ga_sb(hb,1,101) + ga_sb(hb,2,108) + ga_sb(hb,3,112) + ga_sb(hb,4,0) in
@@ -1826,8 +1677,7 @@ fn gax_ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
-fn main(_argc0:int) -> int =
+effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn main(_argc0:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in
   let def_root = (let _u = ga_sb(mem + 600, 0, 46) + ga_sb(mem + 600, 1, 0) in mem + 600 + (_u & 0)) in
