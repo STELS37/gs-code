@@ -580,6 +580,22 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/tcp-opts-guard-pure-gs/tcp_opts_gua
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tcp-opts-guard-pure-gs/tcp_opts_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "0 42 42 0 28 1 1413697615 1" ] && echo "TCP_OPTS_GUARD_PURE_GS_GATE=PASS" || { echo "TCP_OPTS_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dhcpv4-v6-guard-pure-gs/dhcpv4_v6_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dhcpv4-v6-guard-pure-gs/dhcpv4_v6_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1145586484" ] && echo "DHCPV4_V6_GUARD_PURE_GS_GATE=PASS" || { echo "DHCPV4_V6_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/http-conneg-bcp47-pure-gs/http_conneg_bcp47_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/http-conneg-bcp47-pure-gs/http_conneg_bcp47_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1129270855" ] && echo "HTTP_CONNEG_BCP47_PURE_GS_GATE=PASS" || { echo "HTTP_CONNEG_BCP47_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mime-rfc2047-pure-gs/mime_rfc2047_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mime-rfc2047-pure-gs/mime_rfc2047_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1295135799" ] && echo "MIME_RFC2047_PURE_GS_GATE=PASS" || { echo "MIME_RFC2047_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/netflow-sflow-pure-gs/netflow_sflow_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/netflow-sflow-pure-gs/netflow_sflow_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1313231686" ] && echo "NETFLOW_SFLOW_PURE_GS_GATE=PASS" || { echo "NETFLOW_SFLOW_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
