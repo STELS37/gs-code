@@ -190,3 +190,47 @@ Live verified snapshot after Steps 1–4b (`9b470d27`, `f2089a7b`, `998d56d6`, `
 
 All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2e_contract.gs`, `slteshka_e2e_contract.gs`, `frame_abi_triad_verifier.gs`, `office_exact_contract.gs`, `arena_metric.gs`) have `0` stale copies in `std/`, `std/manifest.tsv`, `std/SHA256SUMS`, or `std/` prefixes in `evolution/std-semantic-index.tsv`.
 
+## Step 6: `std/` 2+ Context Reuse Proof & `src/stdlib/service-kit.gs` Canonical Alignment (Phase 1.28)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `33` lines (`<=40`), `.githooks/pre-commit` = `41` lines (`<=45`).
+- **External manifest entry `src/stdlib/service-kit.gs`**:
+  - Exists: `True` (`3001` bytes); `std/manifest.tsv` maps logical module `std/service-kit` to `src/stdlib/service-kit.gs` (tier2 universal thin-service kit).
+  - Live consumers (`5`): `benchmarks/agentic-arena/07_office_http_gate.gs`, `benchmarks/agentic-arena/15_office_grace_gate.gs`, `examples/cap-io-service/main.gs`, `examples/smoke-std-examples.sh`, `examples/std-service-pilot/main.gs`.
+  - Disposition: genuine `2+`-context universal kit (`benchmarks`, `examples`, `scripts/gs`); retained at `src/stdlib/service-kit.gs` for legacy `--dep src/stdlib/service-kit.gs` CLI compatibility rather than moved blindly.
+- **Cross-context reuse summary across `266` `std/*.gs` modules** (scanned `examples`, `integration`, `selfhost-pure-gs`, `benchmarks`, `apps`, `tools` for `std/<name>` references plus internal `std/` imports):
+  - `2+` external contexts: **`199`** (74.8%)
+  - `1` external context: **`40`** (15.0%)
+  - `0` external contexts, imported internally by `std/`: **`5`** (1.9%)
+  - `0` external contexts and `0` internal `std/` imports: **`22`** (8.3%) — sample: `game_loop_contract`, `gs_cli_router`, `ir_core`, `phase24_http_kv_gate`, `probe_proc`, `proof_receipt`, `schema_engine`, `schema_let_ternary_repro`, `schema_selftest_gate`, `service_dispatch`, `service_error`, `service_frame` (many are standalone gates/repros/probes invoked from `scripts/` or `ci/`; none deleted blindly).
+
+### Top Multi-Context Universal Building Blocks
+
+| Module | External Contexts | Internal `std/` Importers |
+|---|---:|---:|
+| `std/sha256.gs` | 4 (`benchmarks,examples,integration,selfhost-pure-gs`) | 8 |
+| `std/json.gs` | 4 (`benchmarks,examples,integration,selfhost-pure-gs`) | 5 |
+| `std/math.gs` | 3 (`apps,benchmarks,integration`) | 27 |
+| `std/frame_envelope_schema.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 6 |
+| `std/utf8.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 4 |
+| `std/base64.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 3 |
+| `std/hmac.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 3 |
+| `std/service_descriptor.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 3 |
+| `std/bindgen_c_ffi.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 2 |
+| `std/bindgen_http_json.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 2 |
+| `std/bindgen_unix_sock.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 2 |
+| `std/bindgen_wasm.gs` | 3 (`benchmarks,integration,selfhost-pure-gs`) | 2 |
+
+### Top Internal `std/` Foundations
+
+| Module | Internal `std/` Importers | External Contexts |
+|---|---:|---|
+| `std/hdr_status.gs` | 134 | 1 (`benchmarks`) |
+| `std/math.gs` | 27 | 3 (`apps,benchmarks,integration`) |
+| `std/bits.gs` | 15 | 2 (`apps,benchmarks`) |
+| `std/binary.gs` | 11 | 2 (`benchmarks,selfhost-pure-gs`) |
+| `std/char-class.gs` | 10 | 1 (`benchmarks`) |
+| `std/sha256.gs` | 8 | 4 (`benchmarks,examples,integration,selfhost-pure-gs`) |
+| `std/frame_envelope_schema.gs` | 6 | 3 (`benchmarks,integration,selfhost-pure-gs`) |
+| `std/chacha20.gs` | 6 | 2 (`benchmarks,selfhost-pure-gs`) |
+| `std/json.gs` | 5 | 4 (`benchmarks,examples,integration,selfhost-pure-gs`) |
+| `std/storage.gs` | 5 | 2 (`benchmarks,examples`) |
