@@ -287,3 +287,9 @@
 .gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_runner.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner.gs	.gs-cache/cas/gs_runner.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_runner_net.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner_net.gs	.gs-cache/cas/gs_runner_net.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_bootstrap_sec_gate.gs	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs
+.gs-cache/cas/p1_bootstrap_sec_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	.gs-cache/cas/p1_bootstrap_sec_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
+.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs
+.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
+.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
+.gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
