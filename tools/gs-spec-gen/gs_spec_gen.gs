@@ -191,7 +191,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w8 = sys_write(1, b + 32, p2) in
     let w9 = sys_write(1, " | tier2: ", 10) in
     let w10 = sys_write(1, b + 48, p3) in
-    let w11 = sys_write(1, "\n- core_tier0: std/math, std/checksum, std/binary, std/utf8, std/base64, std/cli, std/path, std/arena\n", 102) in
+    let w11 = sys_write(1, "\n- core_tier0: std/math, std/checksum, std/binary, std/utf8, std/base64, std/cli, std/path, std/arena\n\n## 8. Canonical std/kit Idioms\n- Stream state: keep accumulators in `st` (`k_get_u64_le`/`k_put_u64_le` + `iterate(step, n, st, buf)`) — no manual bit-packing.\n- Cross-mod: `import \"std/kit\"` auto-enables `--cli --regions 0 --scalars 0 --no-isolate --scalar-result`; add `--dep mod.gs` for shared fns.\n- Pure entry: `fn main() -> int = expr;` needs explicit `--cli --regions 0 --scalars 0` (or `import \"std/kit\"`).\n", 520) in
     (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
   );
 
@@ -229,5 +229,5 @@ fn main(x:int) -> int =
   let ue1 = k_put_u64_le(st, 72, 0) in
   let ue2 = k_put_u64_le(st, 104, eb) in
   let sr2 = iterate(scan_ef_step, nr2 + (cl2 + ue0 + ue1 + ue2) * 0, st, cbuf) in
-  let rc = wr_summary(st, mode, 1039, 1772, 102) + sr2 * 0 in
+  let rc = wr_summary(st, mode, 1039, 1772, 520) + sr2 * 0 in
   sys_exit(rc);
