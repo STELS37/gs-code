@@ -178,17 +178,30 @@ def inspect_elf_static(elf_path):
 
 
 def det_compile(src_path, out_path):
-    cmd = [
-        DRIVER,
-        "--det-compile",
-        src_path,
-        out_path,
-        "--no-isolate",
-        "--regions",
-        "0",
-        "--scalars",
-        "0",
-    ]
+    if DRIVER.endswith(".sh"):
+        cmd = [
+            "bash",
+            DRIVER,
+            src_path,
+            out_path,
+            "--no-isolate",
+            "--regions",
+            "0",
+            "--scalars",
+            "0",
+        ]
+    else:
+        cmd = [
+            DRIVER,
+            "--det-compile",
+            src_path,
+            out_path,
+            "--no-isolate",
+            "--regions",
+            "0",
+            "--scalars",
+            "0",
+        ]
     r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
         return False, 0, "", (r.stdout + r.stderr).strip()
