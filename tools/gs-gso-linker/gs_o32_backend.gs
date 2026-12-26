@@ -537,6 +537,11 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -2 ? emit_u8(emit_u32(emit_b3(b, 72, 141, 133), 0 - 456), 80) : (
   target_sid == -3 ? emit_b4(emit_b3(b, 91, 88, 72), 139, 4, 216, 80) : (
   target_sid == -4 ? emit_b4(emit_b4(b, 89, 91, 88, 72), 137, 12, 216, 81) : (
+  target_sid == -5 ? emit_b5(b, 95, 88, 15, 5, 80) : (
+  target_sid == -6 ? emit_b6(b, 94, 95, 88, 15, 5, 80) : (
+  target_sid == -7 ? emit_b4(emit_b3(b, 90, 94, 95), 88, 15, 5, 80) : (
+  target_sid == -8 ? emit_b5(emit_b4(b, 65, 90, 90, 94), 95, 88, 15, 5, 80) : (
+  target_sid == -9 ? emit_u8(emit_u32(emit_b3(b, 72, 199, 192), 4259840), 80) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
@@ -550,7 +555,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
     let b3 = _rr != 999999999 ? emit_u32(b2, 0) : b2 in
     let b4 = n_stk > 0 ? emit_b4(b3, 72, 131, 196, n_stk * 8) : b3 in
     emit_u8(b4, 80)
-  )));
+  ))))))));
 
 // Operator stack helpers
 effect(mmap)
@@ -614,6 +619,47 @@ fn op_pop_all_step(b:int, i:int) -> int =
     kind == 1 ? (val == 126 ? emit_neg(b1) : emit_binop(b1, val)) : b1
   );
 
+// Emit position-independent .data string literal bytes starting at pos=p1+1 (after '"')
+// Layout: E9 <len:u32> <bytes[0..len-1]> 48 8D 05 <-(len+7):u32> 50
+// Uses scalars: 64=pos, 56=lim, 224=done, 200=str_len
+effect(mmap)
+fn emit_str_step(b:int, i:int) -> int =
+  let done = rd64(b, 224) in
+  let p = rd64(b, 64) in
+  let lim = rd64(b, 56) in
+  (done != 0 || p >= lim) ? b : (
+    let c = gb(b, 8192 + p) in
+    c == 34 ? (
+      let _d = wr64(b, 224, 1) + wr64(b, 64, p + 1) in
+      _d != 999999999 ? b : b
+    ) : (
+      (c == 92 && p + 1 < lim) ? (
+        let e = gb(b, 8192 + p + 1) in
+        let ch = e == 110 ? 10 : (e == 116 ? 9 : (e == 114 ? 13 : (e == 48 ? 0 : e))) in
+        let b1 = emit_u8(b, ch) in
+        let _u = wr64(b1, 64, p + 2) + wr64(b1, 200, rd64(b1, 200) + 1) in
+        _u != 999999999 ? b1 : b1
+      ) : (
+        let b1 = emit_u8(b, c) in
+        let _u = wr64(b1, 64, p + 1) + wr64(b1, 200, rd64(b1, 200) + 1) in
+        _u != 999999999 ? b1 : b1
+      )
+    )
+  );
+
+effect(mmap)
+fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
+  let b1 = emit_u8(b, 233) in
+  let jmp_p = rd64(b1, 128) in
+  let b2 = emit_u32(b1, 0) in
+  let _st = wr64(b2, 64, start_after_q) + wr64(b2, 56, lim) + wr64(b2, 224, 0) + wr64(b2, 200, 0) in
+  let b3 = _st != 999999999 ? iterate(emit_str_step, lim - start_after_q + 1, b2) : b2 in
+  let slen = rd64(b3, 200) in
+  let _pj = wr32(b3, 262144 + jmp_p, slen) in
+  let b4 = _pj != 999999999 ? emit_u8(emit_u32(emit_b3(b3, 72, 141, 5), 0 - (slen + 7)), 80) : b3 in
+  let _out = wr64(b4, 176, rd64(b4, 64)) + wr64(b4, 232, 0) in
+  _out != 999999999 ? b4 : b4;
+
 effect(mmap)
 fn compile_expr_step(b:int, i:int) -> int =
   let p = rd64(b, 176) in
@@ -641,8 +687,13 @@ fn compile_expr_step(b:int, i:int) -> int =
             let sid =
               is_kw8(b, p1, idlen, 97, 114, 114, 95, 98, 97, 115, 101) == 1 ? -2 : (
               is_kw6(b, p1, idlen, 108, 111, 97, 100, 54, 52) == 1 ? -3 : (
-              is_kw7(b, p1, idlen, 115, 116, 111, 114, 101, 54, 52) == 1 ? -4 :
-              lookup_sym(b, p1, idlen))) in
+              is_kw7(b, p1, idlen, 115, 116, 111, 114, 101, 54, 52) == 1 ? -4 : (
+              is_kw8(b, p1, idlen, 115, 121, 115, 99, 97, 108, 108, 49) == 1 ? -5 : (
+              is_kw8(b, p1, idlen, 115, 121, 115, 99, 97, 108, 108, 50) == 1 ? -6 : (
+              is_kw8(b, p1, idlen, 115, 121, 115, 99, 97, 108, 108, 51) == 1 ? -7 : (
+              is_kw8(b, p1, idlen, 115, 121, 115, 99, 97, 108, 108, 52) == 1 ? -8 : (
+              is_kw8(b, p1, idlen, 98, 115, 115, 95, 98, 97, 115, 101) == 1 ? -9 :
+              lookup_sym(b, p1, idlen)))))))) in
             sid == -1 ? (wr64(b, 72, 45) != 999999999 ? b : b) : (
               let p3 = skip_ws(b, p2 + 1, lim) in
               (p3 < lim && gb(b, 8192 + p3) == 41) ? (
@@ -667,6 +718,7 @@ fn compile_expr_step(b:int, i:int) -> int =
             )
           )
         ) : (
+          c == 34 ? emit_str_lit(b, p1 + 1, lim) : (
           c == 40 ? (
             let b1 = op_push(b, 2, 0, 0) in
             let _st = wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
@@ -741,6 +793,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                 ) : (wr64(b, 72, 47) != 999999999 ? b : b)))))
               )
             )
+          )
           )
         )
       )
