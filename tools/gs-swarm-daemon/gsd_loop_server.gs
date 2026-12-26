@@ -2427,7 +2427,822 @@ fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
     let _c3 = ge_put_u64_le(pctx, 24, tk) in
     iterate(ge_mesh_peer_probe_step, 16, 0, pctx + ((_c0 + _c1 + _c2 + _c3 + _tk) & 0))));
 
-effect(mmap, net_tcp, read, write, close, fs_rw)
+// === Embedded Resident RAM Atlas Dispatcher ===
+effect(mmap) fn gsa_put_u32(b:int, off:int, v:int) -> int =
+  let a = buf_set_byte(b, off, v & 255) in
+  let c = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let d = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let e = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  (a + c + d + e) & 0;
+
+effect(mmap) fn gsa_get_u32(b:int, off:int) -> int =
+  (buf_byte(b, off) & 255) |
+  ((buf_byte(b, off + 1) & 255) << 8) |
+  ((buf_byte(b, off + 2) & 255) << 16) |
+  ((buf_byte(b, off + 3) & 255) << 24);
+
+effect(mmap) fn gsa_put_u64(b:int, off:int, v:int) -> int =
+  let lo = gsa_put_u32(b, off, v & 4294967295) in
+  let hi = gsa_put_u32(b, off + 4, (v >> 32) & 4294967295) in
+  (lo + hi) & 0;
+
+effect(mmap) fn gsa_get_u64(b:int, off:int) -> int =
+  (gsa_get_u32(b, off) & 4294967295) |
+  ((gsa_get_u32(b, off + 4) & 4294967295) << 32);
+
+effect(mmap) fn gsa_mix62(h:int, v:int) -> int =
+  let x = ((h ^ (v & 4611686018427387903)) * 1099511628211) & 4611686018427387903 in
+  x == 0 ? 1 : x;
+
+
+effect(mmap) fn gsa_emit_b(out:int, pos:int, c:int) -> int =
+  let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
+
+
+effect(mmap) fn gsa_write_atlas_prefix(dst:int) -> int =
+  // "/srv/projects/gs-code/evolution/atlas-" (38 bytes)
+  let p = gsa_emit_b(dst, 0, 47) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 114) in
+  let p = gsa_emit_b(dst, p, 118) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 112) in
+  let p = gsa_emit_b(dst, p, 114) in
+  let p = gsa_emit_b(dst, p, 111) in
+  let p = gsa_emit_b(dst, p, 106) in
+  let p = gsa_emit_b(dst, p, 101) in
+  let p = gsa_emit_b(dst, p, 99) in
+  let p = gsa_emit_b(dst, p, 116) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 103) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 45) in
+  let p = gsa_emit_b(dst, p, 99) in
+  let p = gsa_emit_b(dst, p, 111) in
+  let p = gsa_emit_b(dst, p, 100) in
+  let p = gsa_emit_b(dst, p, 101) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 101) in
+  let p = gsa_emit_b(dst, p, 118) in
+  let p = gsa_emit_b(dst, p, 111) in
+  let p = gsa_emit_b(dst, p, 108) in
+  let p = gsa_emit_b(dst, p, 117) in
+  let p = gsa_emit_b(dst, p, 116) in
+  let p = gsa_emit_b(dst, p, 105) in
+  let p = gsa_emit_b(dst, p, 111) in
+  let p = gsa_emit_b(dst, p, 110) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 116) in
+  let p = gsa_emit_b(dst, p, 108) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 115) in
+  gsa_emit_b(dst, p, 45);
+
+effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int =
+  let p = gsa_write_atlas_prefix(dst) in
+  kind == 0 ? (
+    let p = gsa_emit_b(dst, p, 98) in
+    let p = gsa_emit_b(dst, p, 111) in
+    let p = gsa_emit_b(dst, p, 111) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 120) in
+    let p = gsa_emit_b(dst, p, 116) in
+    gsa_emit_b(dst, p, 0) & 0
+  ) :
+  kind == 1 ? (
+    let p = gsa_emit_b(dst, p, 114) in
+    let p = gsa_emit_b(dst, p, 111) in
+    let p = gsa_emit_b(dst, p, 97) in
+    let p = gsa_emit_b(dst, p, 100) in
+    let p = gsa_emit_b(dst, p, 109) in
+    let p = gsa_emit_b(dst, p, 97) in
+    let p = gsa_emit_b(dst, p, 112) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 118) in
+    gsa_emit_b(dst, p, 0) & 0
+  ) :
+  kind == 2 ? (
+    let p = gsa_emit_b(dst, p, 100) in
+    let p = gsa_emit_b(dst, p, 101) in
+    let p = gsa_emit_b(dst, p, 98) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 118) in
+    gsa_emit_b(dst, p, 0) & 0
+  ) : kind == 4 ? (
+    let p = gsa_emit_b(dst, p, 99) in
+    let p = gsa_emit_b(dst, p, 97) in
+    let p = gsa_emit_b(dst, p, 108) in
+    let p = gsa_emit_b(dst, p, 108) in
+    let p = gsa_emit_b(dst, p, 101) in
+    let p = gsa_emit_b(dst, p, 114) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 118) in
+    gsa_emit_b(dst, p, 0) & 0
+  ) : (
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 121) in
+    let p = gsa_emit_b(dst, p, 109) in
+    let p = gsa_emit_b(dst, p, 98) in
+    let p = gsa_emit_b(dst, p, 111) in
+    let p = gsa_emit_b(dst, p, 108) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 118) in
+    gsa_emit_b(dst, p, 0) & 0
+  );
+
+effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
+  let fd = gsa_get_u64(mem, 704) in
+  let dst = gsa_get_u64(mem, 712) in
+  let maxl = gsa_get_u64(mem, 720) in
+  let done = gsa_get_u64(mem, 728) in
+  (done == 1 || tot >= maxl) ? tot : (
+    let rem = maxl - tot in
+    let n = sys_read(fd, dst + tot, rem) in
+    n <= 0 ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
+  );
+
+effect(mmap, fs_ro, read, close) fn gsa_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
+  let pbuf = mem + 1408 in
+  let u0 = gsa_write_atlas_path(pbuf, kind) in
+  let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  fd < 0 ? 0 : (
+    let u1 = gsa_put_u64(mem, 704, fd) in
+    let u2 = gsa_put_u64(mem, 712, dst) in
+    let u3 = gsa_put_u64(mem, 720, maxl) in
+    let u4 = gsa_put_u64(mem, 728, 0) in
+    let tot = iterate(gsa_read_loop_step, 16, 0, mem + ((u1 + u2 + u3 + u4) & 0)) in
+    let cl = sys_close(fd) in
+    tot + (cl & 0)
+  );
+
+// --- O(1) 131,072-bucket FNV-1a Hash Index over column 2 (function name) ---
+effect(mmap) fn gsa_ht_clear_step(acc:int, i:int, ht:int) -> int =
+  let u = gsa_put_u64(ht, i * 8, 0) in acc + (u & 0);
+
+
+effect(mmap) fn gsa_ht_insert_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let ht = mem + 8388608 in
+    let b0 = gsa_get_u64(mem, 776) in
+    let packed = gsa_get_u64(mem, 784) in
+    let slot = ((b0 + k) & 131071) * 8 in
+    let cur = gsa_get_u64(ht, slot) in
+    cur == 0 ? (
+      let u0 = gsa_put_u64(ht, slot, packed) in
+      let u1 = gsa_put_u64(mem, 552, gsa_get_u64(mem, 552) + 1) in
+      1 + ((u0 + u1) & 0)
+    ) : 0
+  );
+
+// --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
+effect(mmap) fn gsa_tri_hash(b0:int, b1:int, b2:int) -> int =
+  ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
+
+effect(mmap) fn gsa_tri_set(mem:int, b0:int, b1:int, b2:int) -> int =
+  let h = gsa_tri_hash(b0, b1, b2) in
+  let bm = mem + 16737280 in
+  let off = h >> 3 in
+  let mask = 1 << (h & 7) in
+  buf_set_byte(bm, off, (buf_byte(bm, off) & 255) | mask);
+
+effect(mmap) fn gsa_tri_has(mem:int, b0:int, b1:int, b2:int) -> int =
+  let h = gsa_tri_hash(b0, b1, b2) in
+  let bm = mem + 16737280 in
+  let off = h >> 3 in
+  let mask = 1 << (h & 7) in
+  ((buf_byte(bm, off) & 255) & mask) != 0 ? 1 : 0;
+
+effect(mmap) fn gsa_tri_clear_step(acc:int, i:int, bm:int) -> int =
+  acc + (gsa_put_u64(bm, i << 3, 0) & 0);
+
+effect(mmap) fn gsa_tri_patch_step(acc:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in
+  let u = gsa_tri_set(mem, buf_byte(rx, 12 + i) & 255, buf_byte(rx, 13 + i) & 255, buf_byte(rx, 14 + i) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsa_tri_check_step(ok:int, i:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let rx = mem + 2048 in
+    let qs = gsa_get_u64(mem, 704) + i in
+    gsa_tri_has(mem, buf_byte(rx, qs) & 255, buf_byte(rx, qs + 1) & 255, buf_byte(rx, qs + 2) & 255)
+  );
+
+effect(mmap) fn gsa_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> int =
+  // Inlined trigram Bloom set + fast col-1 hash + line-end HT insert
+  let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 262143 in
+  let bm = mem + 16737280 in
+  let toff = htri >> 3 in
+  let tmask = 1 << (htri & 7) in
+  let utri = buf_set_byte(bm, toff, (buf_byte(bm, toff) & 255) | tmask) in
+  let ls = (st + (utri & 0)) & 16777215 in
+  let col = (st >> 24) & 3 in
+  c == 10 ? (
+    let llen = (i - ls) + 1 in
+    let h = buf_u64(mem, 792) in
+    let syms = mem + 262144 in
+    let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(syms, ls) & 255) != 35) ? (
+      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
+      let u0 = gsa_put_u64(mem, 776, h & 131071) in
+      let u1 = gsa_put_u64(mem, 784, packed) in
+      iterate(gsa_ht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+    ) : 0 in
+    let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
+    ((i + 1) & 16777215) | ((ok + u2) & 0)
+  ) :
+  c == 9 ? (
+    let ncol = col < 2 ? (col + 1) : 2 in
+    ls | (ncol << 24)
+  ) :
+  col == 1 ? (
+    let h = buf_u64(mem, 792) in
+    let nh = gsa_mix62(h, c) in
+    let u = gsa_put_u64(mem, 792, nh) in
+    st + (u & 0)
+  ) : st;
+
+effect(mmap) fn gsa_index_byte_step(st:int, i:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let c = buf_byte(syms, i) & 255 in
+  i >= 2 ? gsa_idx_one(st, i, buf_byte(syms, i - 2) & 255, buf_byte(syms, i - 1) & 255, c, mem) : (
+    let ls = st & 16777215 in
+    let col = (st >> 24) & 3 in
+    c == 10 ? (
+      let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
+      ((i + 1) & 16777215) | (u2 & 0)
+    ) :
+    c == 9 ? (ls | ((col < 2 ? (col + 1) : 2) << 24)) :
+    col == 1 ? (
+      let u = gsa_put_u64(mem, 792, gsa_mix62(buf_u64(mem, 792), c)) in
+      st + (u & 0)
+    ) : st
+  );
+
+/// 8x-unrolled SWAR index step: 1 buf_u64 load per 8 bytes, zero redundant trigram byte loads.
+effect(mmap) fn gsa_index_chunk8_step(st:int, k:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let b = k << 3 in
+  let w = buf_u64(syms, b) in
+  let c0 = w & 255 in
+  let c1 = (w >> 8) & 255 in
+  let c2 = (w >> 16) & 255 in
+  let c3 = (w >> 24) & 255 in
+  let c4 = (w >> 32) & 255 in
+  let c5 = (w >> 40) & 255 in
+  let c6 = (w >> 48) & 255 in
+  let c7 = (w >> 56) & 255 in
+  let p2 = buf_byte(syms, b - 2) & 255 in
+  let p1 = buf_byte(syms, b - 1) & 255 in
+  let s0 = gsa_idx_one(st, b, p2, p1, c0, mem) in
+  let s1 = gsa_idx_one(s0, b + 1, p1, c0, c1, mem) in
+  let s2 = gsa_idx_one(s1, b + 2, c0, c1, c2, mem) in
+  let s3 = gsa_idx_one(s2, b + 3, c1, c2, c3, mem) in
+  let s4 = gsa_idx_one(s3, b + 4, c2, c3, c4, mem) in
+  let s5 = gsa_idx_one(s4, b + 5, c3, c4, c5, mem) in
+  let s6 = gsa_idx_one(s5, b + 6, c4, c5, c6, mem) in
+  gsa_idx_one(s6, b + 7, c5, c6, c7, mem);
+
+effect(mmap) fn gsa_index_tail_step(st:int, j:int, mem:int) -> int =
+  gsa_index_byte_step(st, gsa_get_u64(mem, 720) + j, mem);
+
+effect(mmap) fn gsa_index_chunk8_step_off(st:int, k:int, mem:int) -> int =
+  gsa_index_chunk8_step(st, k + 1, mem);
+
+/// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
+effect(mmap) fn gsa_build_ht(mem:int) -> int =
+  let slen = gsa_get_u64(mem, 584) in
+  let u0 = gsa_put_u64(mem, 552, 0) in
+  let u0d = gsa_put_u64(mem, 592, 0) in
+  let u1a = iterate(gsa_ht_clear_step, 131072, 0, mem + 8388608 + ((u0 + u0d) & 0)) in
+  let u1 = iterate(gsa_tri_clear_step, 4096, 0, mem + 16737280 + (u1a & 0)) in
+  let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
+  slen <= 0 ? ((u1 + u2) & 0) : (
+    let m0 = mem + ((u1 + u2) & 0) in
+    let pre = slen < 8 ? slen : 8 in
+    let s0 = iterate(gsa_index_byte_step, pre, 0, m0) in
+    let rem_all = slen - pre in
+    let chunks = rem_all >> 3 in
+    let tail = rem_all & 7 in
+    let s1 = chunks > 0 ? iterate(gsa_index_chunk8_step_off, chunks, s0, m0) : s0 in
+    let ut = tail > 0 ? gsa_put_u64(m0, 720, pre + (chunks << 3)) : 0 in
+    let s2 = tail > 0 ? iterate(gsa_index_tail_step, tail, s1, m0 + (ut & 0)) : s1 in
+    s2 & 0
+  );
+
+// --- O(1) Incremental Single-Symbol Upsert (GS-V3-WAVE3-GSD-INOTIFY-ATLAS-SYMBOL-SYNC) ---
+
+effect(mmap) fn gsa_format_atlas_stats(mem:int, out:int) -> int =
+  // "OK syms=<S> dead=<D> ht=<H> cap=8126000\n"
+  let p = gsa_emit_b(out, 0, 79) in
+  let p = gsa_emit_b(out, p, 75) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 115) in
+  let p = gsa_emit_b(out, p, 121) in
+  let p = gsa_emit_b(out, p, 109) in
+  let p = gsa_emit_b(out, p, 115) in
+  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 584)) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_b(out, p, 101) in
+  let p = gsa_emit_b(out, p, 97) in
+  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 592)) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 104) in
+  let p = gsa_emit_b(out, p, 116) in
+  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 552)) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 99) in
+  let p = gsa_emit_b(out, p, 97) in
+  let p = gsa_emit_b(out, p, 112) in
+  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_u64_dec(mem, out, p, 8126000) in
+  gsa_emit_b(out, p, 10);
+
+
+effect(mmap) fn gsa_cht_insert_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let cht = mem + 20971520 in
+    let b0 = gsa_get_u64(mem, 776) in
+    let packed = gsa_get_u64(mem, 784) in
+    let slot = ((b0 + k) & 131071) * 8 in
+    let cur = gsa_get_u64(cht, slot) in
+    cur == 0 ? (
+      let u0 = gsa_put_u64(cht, slot, packed) in
+      let u1 = gsa_put_u64(mem, 608, gsa_get_u64(mem, 608) + 1) in
+      1 + ((u0 + u1) & 0)
+    ) : 0
+  );
+
+effect(mmap) fn gsa_cindex_byte_step(st:int, i:int, mem:int) -> int =
+  // st packs: bits[0..23] = line_start, bits[24..25] = col (0=callee, 1+)
+  let cb = mem + 16777216 in
+  let c = buf_byte(cb, i) & 255 in
+  let ls = st & 16777215 in
+  let col = (st >> 24) & 3 in
+  c == 10 ? (
+    let llen = (i - ls) + 1 in
+    let h = gsa_get_u64(mem, 792) in
+    let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(cb, ls) & 255) != 35) ? (
+      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
+      let u0 = gsa_put_u64(mem, 776, h & 131071) in
+      let u1 = gsa_put_u64(mem, 784, packed) in
+      iterate(gsa_cht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+    ) : 0 in
+    let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
+    ((i + 1) & 16777215) | ((ok + u2) & 0)
+  ) :
+  c == 9 ? (
+    let ncol = col < 2 ? (col + 1) : 2 in
+    ls | (ncol << 24)
+  ) :
+  col == 0 ? (
+    let h = gsa_get_u64(mem, 792) in
+    let nh = gsa_mix62(h, c) in
+    let u = gsa_put_u64(mem, 792, nh) in
+    st + (u & 0)
+  ) : st;
+
+effect(mmap) fn gsa_build_cht(mem:int) -> int =
+  let clen = gsa_get_u64(mem, 600) in
+  let u0 = gsa_put_u64(mem, 608, 0) in
+  let u1 = iterate(gsa_ht_clear_step, 131072, 0, mem + 20971520 + (u0 & 0)) in
+  let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
+  clen <= 0 ? ((u1 + u2) & 0) : (
+    let r = iterate(gsa_cindex_byte_step, clen, 0, mem + ((u1 + u2) & 0)) in
+    r & 0
+  );
+
+/// Atomic staging helpers for fail-closed ATLAS_RELOAD (mem+22020096 stg_syms, mem+30146560 stg_callers).
+effect(mmap) fn gsa_copy_u64_step(acc:int, i:int, mem:int) -> int =
+  let dst = gsa_get_u64(mem, 856) in
+  let src = gsa_get_u64(mem, 864) in
+  let off = i * 8 in
+  let u = gsa_put_u64(dst, off, gsa_get_u64(src, off)) in
+  acc + (u & 0);
+
+effect(mmap) fn gsa_copy_b_step(acc:int, i:int, mem:int) -> int =
+  let dst = gsa_get_u64(mem, 856) in
+  let src = gsa_get_u64(mem, 864) in
+  let off = gsa_get_u64(mem, 872) + i in
+  let u = buf_set_byte(dst, off, buf_byte(src, off) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsa_copy_buf(mem:int, dst:int, src:int, len:int) -> int =
+  len <= 0 ? 0 : (
+    let u0 = gsa_put_u64(mem, 856, dst) in
+    let u1 = gsa_put_u64(mem, 864, src) in
+    let words = len >> 3 in
+    let base = words * 8 in
+    let tail = len - base in
+    let u2 = gsa_put_u64(mem, 872, base) in
+    let w = words > 0 ? iterate(gsa_copy_u64_step, words, 0, mem + ((u0 + u1 + u2) & 0)) : 0 in
+    let t = tail > 0 ? iterate(gsa_copy_b_step, tail, 0, mem + (w & 0)) : 0 in
+    t & 0
+  );
+
+/// Bitmask: bit0=tab(9), bit1=nl(10), bit2=NUL(0, fatal).
+effect(mmap) fn gsa_val_tsv_step(acc:int, i:int, mem:int) -> int =
+  let src = gsa_get_u64(mem, 864) in
+  let b = buf_byte(src, i) & 255 in
+  b == 0 ? (acc | 4) : (b == 9 ? (acc | 1) : (b == 10 ? (acc | 2) : acc));
+
+effect(mmap) fn gsa_validate_tsv(mem:int, buf:int, len:int) -> int =
+  len <= 0 ? 0 : (
+    (buf_byte(buf, 0) & 255) != 35 ? 0 : (
+      let scan = len > 65536 ? 65536 : len in
+      let u0 = gsa_put_u64(mem, 864, buf) in
+      let mask = iterate(gsa_val_tsv_step, scan, 0, mem + (u0 & 0)) in
+      mask == 3 ? 1 : 0
+    )
+  );
+
+effect(mmap) fn gsa_format_reload_err(out:int) -> int =
+  // "ERR reload_failed\n"
+  let p = gsa_emit_b(out, 0, 69) in
+  let p = gsa_emit_b(out, p, 82) in
+  let p = gsa_emit_b(out, p, 82) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 114) in
+  let p = gsa_emit_b(out, p, 101) in
+  let p = gsa_emit_b(out, p, 108) in
+  let p = gsa_emit_b(out, p, 111) in
+  let p = gsa_emit_b(out, p, 97) in
+  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_b(out, p, 95) in
+  let p = gsa_emit_b(out, p, 102) in
+  let p = gsa_emit_b(out, p, 97) in
+  let p = gsa_emit_b(out, p, 105) in
+  let p = gsa_emit_b(out, p, 108) in
+  let p = gsa_emit_b(out, p, 101) in
+  let p = gsa_emit_b(out, p, 100) in
+  gsa_emit_b(out, p, 10);
+
+/// Stage & validate symbols + callers before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
+effect(mmap, fs_ro, read, close) fn gsa_reload_atlas_atomic(mem:int) -> int =
+  let b3 = gsa_load_atlas_file(mem, 3, mem + 22020096, 8126000) in
+  let ok3 = gsa_validate_tsv(mem, mem + 22020096, b3) in
+  ok3 == 0 ? 0 : (
+    let b4 = gsa_load_atlas_file(mem, 4, mem + 30146560, 4194000) in
+    let ok4 = b4 > 0 ? gsa_validate_tsv(mem, mem + 30146560, b4) : 1 in
+    ok4 == 0 ? 0 : (
+      let b0 = gsa_load_atlas_file(mem, 0, mem + 65536, 65535) in
+      let u0 = gsa_put_u64(mem, 560, b0) in
+      let b1 = gsa_load_atlas_file(mem, 1, mem + 131072, 65535) in
+      let u1 = gsa_put_u64(mem, 568, b1) in
+      let b2 = gsa_load_atlas_file(mem, 2, mem + 196608, 65535) in
+      let u2 = gsa_put_u64(mem, 576, b2) in
+      let c3 = gsa_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in
+      let u3 = gsa_put_u64(mem, 584, b3 + (c3 & 0)) in
+      let c4 = b4 > 0 ? gsa_copy_buf(mem + (u3 & 0), mem + 16777216, mem + 30146560, b4) : 0 in
+      let u4 = b4 > 0 ? gsa_put_u64(mem, 600, b4 + (c4 & 0)) : 0 in
+      let bh = gsa_build_ht(mem + ((u3 + u4) & 0)) in
+      let bc = gsa_build_cht(mem + (bh & 0)) in
+      1 + (bc & 0)
+    )
+  );
+
+/// Load all Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
+
+effect(mmap) fn gsa_emit_dec_rev_step(st:int, i:int, mem:int) -> int =
+  let n = gsa_get_u64(mem, 624) in
+  let cnt = gsa_get_u64(mem, 632) in
+  (n == 0 && cnt > 0) ? st : (
+    let d = n - ((n / 10) * 10) in
+    let u0 = buf_set_byte(mem + 640, cnt, 48 + d) in
+    let u1 = gsa_put_u64(mem, 624, n / 10) in
+    let u2 = gsa_put_u64(mem, 632, cnt + 1) in
+    st + ((u0 + u1 + u2 + i) & 0)
+  );
+
+effect(mmap) fn gsa_emit_dec_copy_step(pos:int, i:int, mem:int) -> int =
+  let cnt = gsa_get_u64(mem, 632) in
+  let out = gsa_get_u64(mem, 616) in
+  gsa_emit_b(out, pos, buf_byte(mem + 640, (cnt - 1) - i));
+
+effect(mmap) fn gsa_emit_u64_dec(mem:int, out:int, pos:int, val:int) -> int =
+  let u0 = gsa_put_u64(mem, 616, out) in
+  let u1 = gsa_put_u64(mem, 624, val < 0 ? 0 : val) in
+  let u2 = gsa_put_u64(mem, 632, 0) in
+  let r0 = iterate(gsa_emit_dec_rev_step, 20, 0, mem + ((u0 + u1 + u2) & 0)) in
+  let cnt = gsa_get_u64(mem, 632) in
+  iterate(gsa_emit_dec_copy_step, cnt, pos + (r0 & 0), mem);
+
+
+effect(mmap) fn gsa_format_err(out:int) -> int =
+  // "ERR bad_cmd\n"
+  let p = gsa_emit_b(out, 0, 69) in
+  let p = gsa_emit_b(out, p, 82) in
+  let p = gsa_emit_b(out, p, 82) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 98) in
+  let p = gsa_emit_b(out, p, 97) in
+  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_b(out, p, 95) in
+  let p = gsa_emit_b(out, p, 99) in
+  let p = gsa_emit_b(out, p, 109) in
+  let p = gsa_emit_b(out, p, 100) in
+  gsa_emit_b(out, p, 10);
+
+
+effect(mmap) fn gsa_hash_q_step(h:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in
+  let qs = gsa_get_u64(mem, 704) in
+  gsa_mix62(h, buf_byte(rx, qs + i) & 255);
+
+effect(mmap) fn gsa_match_at_step(ok:int, j:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let syms = mem + 262144 in
+    let rx = mem + 2048 in
+    let pos = gsa_get_u64(mem, 760) in
+    let q_start = gsa_get_u64(mem, 704) in
+    (buf_byte(syms, pos + j) & 255) == (buf_byte(rx, q_start + j) & 255) ? 1 : 0
+  );
+
+effect(mmap) fn gsa_copy_line_step(op:int, j:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let tx = mem + 4096 in
+  let ls = gsa_get_u64(mem, 768) in
+  op >= 60000 ? op : gsa_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
+
+
+effect(mmap) fn gsa_find_tab1_step(pos:int, i:int, mem:int) -> int =
+  pos >= 0 ? pos : (
+    let syms = mem + 262144 in
+    let ls = gsa_get_u64(mem, 768) in
+    (buf_byte(syms, ls + i) & 255) == 9 ? (ls + i + 1) : (0 - 1)
+  );
+
+
+effect(mmap) fn gsa_q_copy_def_step(op:int, j:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let tx = mem + 4096 in
+  let ls = gsa_get_u64(mem, 768) in
+  op >= 900 ? op : gsa_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
+
+effect(mmap) fn gsa_q_ht_probe_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let ht = mem + 8388608 in
+    let b0 = gsa_get_u64(mem, 776) in
+    let qtag = gsa_get_u64(mem, 784) in
+    let slot = ((b0 + k) & 131071) * 8 in
+    let v = gsa_get_u64(ht, slot) in
+    v == 0 ? 1 : (
+      let tag = (v >> 34) & 65535 in
+      tag != qtag ? 0 : (
+        let ls = v & 16777215 in
+        let llen = (v >> 24) & 1023 in
+        let qlen = gsa_get_u64(mem, 712) in
+        let u0 = gsa_put_u64(mem, 768, ls) in
+        let fstart = iterate(gsa_find_tab1_step, llen < 192 ? llen : 192, (0 - 1) + (u0 & 0), mem) in
+        fstart < 0 ? 0 : (
+          let syms = mem + 262144 in
+          let after = buf_byte(syms, fstart + qlen) & 255 in
+          after != 9 ? 0 : (
+            let u1 = gsa_put_u64(mem, 760, fstart) in
+            let ok = iterate(gsa_match_at_step, qlen, 1 + (u1 & 0), mem) in
+            ok == 0 ? 0 : (
+              let op = gsa_get_u64(mem, 744) in
+              (op + 4 + llen > 900) ? 1 : (
+                let tx = mem + 4096 in
+                let p0 = gsa_emit_b(tx, op, 68) in
+                let p1 = gsa_emit_b(tx, p0, 69) in
+                let p2 = gsa_emit_b(tx, p1, 70) in
+                let p3 = gsa_emit_b(tx, p2, 32) in
+                let op2 = iterate(gsa_q_copy_def_step, llen, p3, mem) in
+                let u2 = gsa_put_u64(mem, 744, op2) in
+                let u3 = gsa_put_u64(mem, 752, gsa_get_u64(mem, 752) + 1) in
+                (u2 + u3) & 0
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn gsa_q_match_cb_step(ok:int, j:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let rx = mem + 2048 in
+    let cb = mem + 16777216 in
+    let qs = gsa_get_u64(mem, 704) in
+    let ls = gsa_get_u64(mem, 768) in
+    (buf_byte(rx, qs + j) & 255) == (buf_byte(cb, ls + j) & 255) ? 1 : 0
+  );
+
+effect(mmap) fn gsa_q_copy_caller_step(op:int, j:int, mem:int) -> int =
+  let cb = mem + 16777216 in
+  let tx = mem + 4096 in
+  let start = gsa_get_u64(mem, 760) in
+  op >= 1590 ? op : gsa_emit_b(tx, op, buf_byte(cb, start + j) & 255);
+
+effect(mmap) fn gsa_q_cht_probe_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let cht = mem + 20971520 in
+    let b0 = gsa_get_u64(mem, 776) in
+    let qtag = gsa_get_u64(mem, 784) in
+    let slot = ((b0 + k) & 131071) * 8 in
+    let v = gsa_get_u64(cht, slot) in
+    v == 0 ? 1 : (
+      let tag = (v >> 34) & 65535 in
+      tag != qtag ? 0 : (
+        let ls = v & 16777215 in
+        let llen = (v >> 24) & 1023 in
+        let qlen = gsa_get_u64(mem, 712) in
+        let cb = mem + 16777216 in
+        (llen <= qlen + 2 || (buf_byte(cb, ls + qlen) & 255) != 9) ? 0 : (
+          let u0 = gsa_put_u64(mem, 768, ls) in
+          let ok = iterate(gsa_q_match_cb_step, qlen, 1 + (u0 & 0), mem) in
+          ok == 0 ? 0 : (
+            let tot = gsa_get_u64(mem, 808) + 1 in
+            let ut = gsa_put_u64(mem, 808, tot) in
+            let op = gsa_get_u64(mem, 744) in
+            let clen = llen - (qlen + 1) in
+            (op + clen > 1590) ? (ut & 0) : (
+              let us = gsa_put_u64(mem, 760, ls + qlen + 1) in
+              let op2 = iterate(gsa_q_copy_caller_step, clen, op + (us & 0), mem) in
+              let u2 = gsa_put_u64(mem, 744, op2) in
+              let u3 = gsa_put_u64(mem, 816, gsa_get_u64(mem, 816) + 1) in
+              (ut + u2 + u3) & 0
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn gsa_format_not_found(out:int) -> int =
+  // "ERR not_found\n" (14 bytes)
+  let p = gsa_emit_b(out, 0, 69) in
+  let p = gsa_emit_b(out, p, 82) in
+  let p = gsa_emit_b(out, p, 82) in
+  let p = gsa_emit_b(out, p, 32) in
+  let p = gsa_emit_b(out, p, 110) in
+  let p = gsa_emit_b(out, p, 111) in
+  let p = gsa_emit_b(out, p, 116) in
+  let p = gsa_emit_b(out, p, 95) in
+  let p = gsa_emit_b(out, p, 102) in
+  let p = gsa_emit_b(out, p, 111) in
+  let p = gsa_emit_b(out, p, 117) in
+  let p = gsa_emit_b(out, p, 110) in
+  let p = gsa_emit_b(out, p, 100) in
+  gsa_emit_b(out, p, 10);
+
+effect(mmap) fn gsa_q_shift_step(acc:int, i:int, mem:int) -> int =
+  let tx = mem + 4096 in
+  let dst = gsa_get_u64(mem, 824) in
+  let src = gsa_get_u64(mem, 832) in
+  let u = buf_set_byte(tx, dst + i, buf_byte(tx, src + i) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
+  let tx = mem + 4096 in
+  q_len <= 0 ? 0 : (
+    let u0 = gsa_put_u64(mem, 704, q_start) in
+    let u1 = gsa_put_u64(mem, 712, q_len) in
+    let u2 = gsa_put_u64(mem, 744, 0) in
+    let u3 = gsa_put_u64(mem, 752, 0) in
+    let u4 = gsa_put_u64(mem, 808, 0) in
+    let u5 = gsa_put_u64(mem, 816, 0) in
+    let qh = iterate(gsa_hash_q_step, q_len, 1469598103934665603, mem + ((u0 + u1 + u2 + u3 + u4 + u5) & 0)) in
+    let ub = gsa_put_u64(mem, 776, qh & 131071) in
+    let ut = gsa_put_u64(mem, 784, qh & 65535) in
+    let pd = iterate(gsa_q_ht_probe_step, 128, 0, mem + ((ub + ut) & 0)) in
+    let op_def = gsa_get_u64(mem, 744) + (pd & 0) in
+    let ndef = gsa_get_u64(mem, 752) in
+    // Reserve header "CALLERS=X total=Y\n" after defs
+    let ch_off = op_def in
+    let p_hdr = gsa_emit_b(tx, ch_off, 67) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 65) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 76) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 76) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 69) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 82) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 83) in
+    let p_hdr = gsa_emit_b(tx, p_hdr, 61) in
+    // Fixed 32-byte header slot? Emit callers after scanning so counts are exact!
+    let c_body_start = p_hdr + 28 in
+    let uc = gsa_put_u64(mem, 744, c_body_start) in
+    let pc = gsa_get_u64(mem, 600) > 0 ? iterate(gsa_q_cht_probe_step, 128, 0, mem + (uc & 0)) : 0 in
+    let op_end = gsa_get_u64(mem, 744) + (pc & 0) in
+    let c_tot = gsa_get_u64(mem, 808) in
+    let c_shown = gsa_get_u64(mem, 816) in
+    (ndef == 0 && c_tot == 0) ? 0 : (
+      let p1 = gsa_emit_u64_dec(mem, tx, p_hdr, c_shown) in
+      let p1 = gsa_emit_b(tx, p1, 32) in
+      let p1 = gsa_emit_b(tx, p1, 116) in
+      let p1 = gsa_emit_b(tx, p1, 111) in
+      let p1 = gsa_emit_b(tx, p1, 116) in
+      let p1 = gsa_emit_b(tx, p1, 97) in
+      let p1 = gsa_emit_b(tx, p1, 108) in
+      let p1 = gsa_emit_b(tx, p1, 61) in
+      let p1 = gsa_emit_u64_dec(mem, tx, p1, c_tot) in
+      let p1 = gsa_emit_b(tx, p1, 10) in
+      // Compact gap between p1 and c_body_start if any callers were emitted
+      let clen = op_end - c_body_start in
+      clen <= 0 ? p1 : (
+        let u_dst = gsa_put_u64(mem, 824, p1) in
+        let u_src = gsa_put_u64(mem, 832, c_body_start) in
+        let mv = iterate(gsa_q_shift_step, clen, 0, mem + ((u_dst + u_src) & 0)) in
+        p1 + clen + (mv & 0)
+      )
+    )
+  );
+
+effect(mmap) fn gsa_trim_qlen12_step(acc:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in
+  let c = buf_byte(rx, 12 + i) & 255 in
+  (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
+
+effect(mmap) fn gsa_trim_qlen_step(acc:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in
+  let c = buf_byte(rx, 11 + i) & 255 in
+  (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
+
+
+effect(mmap, fs_ro, read, close) fn gsa_get_amem(mem:int) -> int =
+  let cur = ge_get_u64_le(mem, 121600) in
+  cur != 0 ? cur : (
+    let am = sys_mmap_rw(37748736) in
+    am <= 0 ? 0 : (
+      let _s = ge_put_u64_le(mem, 121600, am) in
+      let _r = gsa_reload_atlas_atomic(am + (_s & 0)) in
+      am + (_r & 0)
+    )
+  );
+
+effect(mmap) fn gsa_copy_req_step(acc:int, i:int, ctx:int) -> int =
+  let dst = ge_get_u64_le(ctx, 0) in
+  let src = ge_get_u64_le(ctx, 8) in
+  acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
+
+effect(mmap, fs_ro, read, write, close) fn gsa_handle_unix(mem:int, afd:int, req:int, n:int) -> int =
+  let am = gsa_get_amem(mem) in
+  am == 0 ? (let _w = sys_write(afd, "ERR atlas_init\n", 15) in _w & 0) : (
+    let rx = am + 2048 in
+    let tx = am + 4096 in
+    let _c0 = ge_put_u64_le(mem, 121608, rx) in
+    let _c1 = ge_put_u64_le(mem, 121616, req) in
+    let _cp = iterate(gsa_copy_req_step, n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
+    let b6 = buf_byte(rx, 6) & 255 in
+    let b7 = buf_byte(rx, 7) & 255 in
+    (b6 == 82 && b7 == 69) ? (
+      let ok = gsa_reload_atlas_atomic(am + (_cp & 0)) in
+      let l = ok == 1 ? gsa_format_atlas_stats(am, tx) : gsa_format_reload_err(tx) in
+      let w = sys_write(afd, tx, l) in w & 0
+    ) :
+    (b6 == 83 && n >= 11) ? (
+      let l = gsa_format_atlas_stats(am + (_cp & 0), tx) in
+      let w = sys_write(afd, tx, l) in w & 0
+    ) :
+    (b6 == 81 && b7 == 85 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
+      let raw_ql = n - 12 in
+      let maxq = raw_ql > 128 ? 128 : raw_ql in
+      let qlen = iterate(gsa_trim_qlen12_step, maxq, 0, am + (_cp & 0)) in
+      let l = qlen > 0 ? gsa_atlas_query(am, 12, qlen) : gsa_format_err(tx) in
+      let w = l > 0 ? sys_write(afd, tx, l) : sys_write(afd, "ERR not_found\n", 14) in w & 0
+    ) :
+    (let l = gsa_format_err(tx + (_cp & 0)) in let w = sys_write(afd, tx, l) in w & 0)
+  );
+
+effect(mmap, net_tcp, read)
+fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int, req_u:int, u_n:int, req_f:int, tmo_ms:int) -> int =
+  is_unix == 1 ? (
+    u_n <= 0 ? 0 : (
+      let cp_n = u_n > 32 ? 32 : u_n in
+      let _c0 = ge_put_u64_le(mem, 121608, req_f) in
+      let _c1 = ge_put_u64_le(mem, 121616, req_u) in
+      let _cp = iterate(gsa_copy_req_step, cp_n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
+      cp_n < 32 ? (cp_n + ge_s02_read_exact_timed(afd, req_f + cp_n, 32 - cp_n, tmo_ms, mem + 78600) + (_cp & 0)) : (cp_n + (_cp & 0))
+    )
+  ) : ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600);
+
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
+fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
+  let is_atlas = (u_n >= 11 &&
+    (buf_byte(req_u, 0) & 255) == 65 && (buf_byte(req_u, 1) & 255) == 84 &&
+    (buf_byte(req_u, 2) & 255) == 76 && (buf_byte(req_u, 3) & 255) == 65 &&
+    (buf_byte(req_u, 4) & 255) == 83 && (buf_byte(req_u, 5) & 255) == 95) ? 1 : 0 in
+  is_atlas == 1 ? (let _ah = gsa_handle_unix(mem, afd, req_u, u_n) in let _ca = sys_close(afd) in 1 + ((_ah + _ca) & 0)) : 0;
+
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
 fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done :
   (let mem = ge_get_u64_le(dctx, 0) in
@@ -2447,10 +3262,15 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
    (let _ri = ge_put_u64_le(mem + 120988, 0, 0) in
     let ufd = ge_get_u64_le(dctx, 112) in
     let rfd = ge_get_u64_le(ev, 4) in
-    let acc_fd = (ufd >= 0 && rfd == ufd) ? ufd : lfd in
+    let is_unix = (ufd >= 0 && rfd == ufd) ? 1 : 0 in
+    let acc_fd = is_unix == 1 ? ufd : lfd in
     let afd = sys_accept(acc_fd, 0, 0 + (_ri & 0)) in
     afd < 0 ? 0 :
-    (let key = ge_get_u64_le(dctx, 24) in
+    (let req_u = mem + 121700 in
+     let u_n = is_unix == 1 ? sys_read(afd, req_u, 256) : 0 in
+     let handled_u = is_unix == 1 ? ge_mesh_d_dispatch_unix(mem, afd, req_u, u_n) : 0 in
+     handled_u != 0 ? 0 :
+     (let key = ge_get_u64_le(dctx, 24) in
      let node_id = ge_get_u64_le(dctx, 32) in
      let cur_term = ge_get_u64_le(dctx, 40) in
      let cur_kep = ge_get_u64_le(dctx, 48) in
@@ -2459,7 +3279,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
      let cur_th = ge_get_u64_le(dctx, 80) in
      let req_f = mem + 118700 in
      let ack_f = mem + 118740 in
-     let rr = ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600) in
+     let rr = ge_mesh_d_read_req(mem, afd, is_unix, req_u, u_n, req_f, tmo_ms) in
      rr != 32 ? (let _ca = sys_close(afd) in 0 + (_ca & 0)) :
      (let magic = ge_get_u64_le(req_f, 0) in
       let r_meta = ge_get_u64_le(req_f, 8) in
@@ -2550,10 +3370,10 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
          let _wa = ge_s02_write_all(afd, ack_f, 32, mem + 78500) in
          let _ca = sys_close(afd) in
          let is_stop = (r_val & 128) != 0 ? 1 : 0 in
-         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))));
+         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0))))))))))));
 
 // Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
-effect(mmap, net_tcp, read, write, close, fs_rw)
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
 fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
 

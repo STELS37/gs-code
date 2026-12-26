@@ -43,6 +43,28 @@ effect(mmap) fn gc_write_sock_path(dst:int) -> int =
   let p = gc_em(dst, p, 0) in
   p & 0;
 
+effect(mmap) fn gc_write_main_sock_path(dst:int) -> int =
+  // "/run/gsd/gsd.sock\0" (18 bytes)
+  let p = gc_em(dst, 0, 47) in let p = gc_em(dst, p, 114) in let p = gc_em(dst, p, 117) in
+  let p = gc_em(dst, p, 110) in let p = gc_em(dst, p, 47) in let p = gc_em(dst, p, 103) in
+  let p = gc_em(dst, p, 115) in let p = gc_em(dst, p, 100) in let p = gc_em(dst, p, 47) in
+  let p = gc_em(dst, p, 103) in let p = gc_em(dst, p, 115) in let p = gc_em(dst, p, 100) in
+  let p = gc_em(dst, p, 46) in let p = gc_em(dst, p, 115) in let p = gc_em(dst, p, 111) in
+  let p = gc_em(dst, p, 99) in let p = gc_em(dst, p, 107) in let p = gc_em(dst, p, 0) in
+  p & 0;
+
+effect(mmap, net_tcp, close) fn gc_connect_sock(sa:int) -> int =
+  let u0 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_main_sock_path(sa + 2) in
+  let fd0 = sys_socket(1, 1, 0) in
+  let rc0 = fd0 >= 0 ? sys_connect(fd0, sa + (u0 & 0), 20) : (0 - 1) in
+  (fd0 >= 0 && rc0 == 0) ? fd0 : (
+    let c0 = fd0 >= 0 ? sys_close(fd0) : 0 in
+    let u1 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_sock_path(sa + 2) in
+    let fd1 = sys_socket(1, 1, 0) in
+    let rc1 = fd1 >= 0 ? sys_connect(fd1, sa + ((c0 + u1) & 0), 24) : (0 - 1) in
+    (fd1 >= 0 && rc1 == 0) ? fd1 : (let c1 = fd1 >= 0 ? sys_close(fd1) : 0 in (0 - 1) + (c1 & 0))
+  );
+
 effect(mmap) fn gc_copy_cstr_step(pos:int, i:int, ctx:int) -> int =
   let dst = (gc_ub(ctx, 0) | (gc_ub(ctx, 1) << 8) | (gc_ub(ctx, 2) << 16) | (gc_ub(ctx, 3) << 24) |
             (gc_ub(ctx, 4) << 32) | (gc_ub(ctx, 5) << 40) | (gc_ub(ctx, 6) << 48) | (gc_ub(ctx, 7) << 56)) in
@@ -230,9 +252,9 @@ effect(mmap) fn gc_get64(b:int, o:int) -> int =
 effect(mmap, net_tcp, read, write, close) fn gc_send_one(mem:int, req:int, rlen:int) -> int =
   let sa = mem + 512 in
   let rsp = mem + 4096 in
-  let fd = sys_socket(1, 1, 0) in
+  let fd = gc_connect_sock(sa) in
   fd < 0 ? 1 : (
-    let rc = sys_connect(fd, sa, 24) in
+    let rc = 0 in
     rc != 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (
       let wn = sys_write(fd, req, rlen) in
       let sctx = mem + 320 in
@@ -308,10 +330,9 @@ fn main() -> int =
   let rlen = gc_build_cmd(mem, req) in
   rlen <= 0 ? sys_exit(1) : (
     let sa = mem + 512 in
-    let u0 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_sock_path(sa + 2) in
-    let fd = sys_socket(1, 1, 0) in
-    fd < 0 ? sys_exit(2 + (u0 & 0)) : (
-      let rc = sys_connect(fd, sa + (u0 & 0), 24) in
+    let fd = gc_connect_sock(sa) in
+    fd < 0 ? sys_exit(2) : (
+      let rc = 0 in
       rc != 0 ? (let cl = sys_close(fd) in sys_exit(2 + (cl & 0))) : (
         let wn = sys_write(fd, req, rlen) in
         let sctx = mem + 320 in

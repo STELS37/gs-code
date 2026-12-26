@@ -921,25 +921,36 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_sync(mem:int) -
   let nr = ga_notify_gsd_reload(mem) in
   (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + nr) & 0);
 
-/// Best-effort hot-reload notification to resident gsd-ipc.service (/run/gsd/gsd-ipc.sock).
-effect(mmap, net_tcp, read, write, close) fn ga_notify_gsd_reload(mem:int) -> int =
+/// Try hot-reload notification on one AF_UNIX path (0=/run/gsd/gsd.sock, 1=/run/gsd/gsd-ipc.sock).
+effect(mmap, net_tcp, read, write, close) fn ga_try_reload_sock(mem:int, is_ipc:int) -> int =
   let sa = mem + 2560 in
   let u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
   let p = sa + 2 in
   let u1 = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 114) + buf_set_byte(p, 2, 117) + buf_set_byte(p, 3, 110) +
            buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 103) + buf_set_byte(p, 6, 115) + buf_set_byte(p, 7, 100) +
-           buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) +
+           buf_set_byte(p, 8, 47) + buf_set_byte(p, 9, 103) + buf_set_byte(p, 10, 115) + buf_set_byte(p, 11, 100) in
+  let u2 = is_ipc == 0 ? (
+           buf_set_byte(p, 12, 46) + buf_set_byte(p, 13, 115) + buf_set_byte(p, 14, 111) + buf_set_byte(p, 15, 99) +
+           buf_set_byte(p, 16, 107) + buf_set_byte(p, 17, 0)) : (
            buf_set_byte(p, 12, 45) + buf_set_byte(p, 13, 105) + buf_set_byte(p, 14, 112) + buf_set_byte(p, 15, 99) +
            buf_set_byte(p, 16, 46) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 111) + buf_set_byte(p, 19, 99) +
-           buf_set_byte(p, 20, 107) + buf_set_byte(p, 21, 0) in
+           buf_set_byte(p, 20, 107) + buf_set_byte(p, 21, 0)) in
+  let alen = is_ipc == 0 ? 20 : 24 in
   let fd = sys_socket(1, 1, 0) in
-  fd < 0 ? ((u0 + u1) & 0) : (
-    let rc = sys_connect(fd, sa + ((u0 + u1) & 0), 24) in
+  fd < 0 ? (0 + ((u0 + u1 + u2) & 0)) : (
+    let rc = sys_connect(fd, sa + ((u0 + u1 + u2) & 0), alen) in
     let w = rc == 0 ? sys_write(fd, "ATLAS_RELOAD\n", 13) : 0 in
     let r = (rc == 0 && w > 0) ? sys_read(fd, mem + 2816, 128) : 0 in
+    let ok = (rc == 0 && w > 0 && r >= 2 && (buf_byte(mem + 2816, 0) & 255) != 69) ? 1 : 0 in
     let cl = sys_close(fd) in
-    (w + r + cl) & 0
+    ok + (cl & 0)
   );
+
+/// Best-effort hot-reload notification: primary /run/gsd/gsd.sock, fallback /run/gsd/gsd-ipc.sock.
+effect(mmap, net_tcp, read, write, close) fn ga_notify_gsd_reload(mem:int) -> int =
+  let ok0 = ga_try_reload_sock(mem, 0) in
+  let ok1 = ok0 == 1 ? 1 : ga_try_reload_sock(mem, 1) in
+  ok1 & 0;
 
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn main() -> int =
