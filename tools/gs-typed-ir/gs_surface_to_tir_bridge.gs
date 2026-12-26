@@ -180,6 +180,33 @@ fn out_tmp_decl_open(m:int, tid:int) -> int =
   let _1 = out_b6(m, 58, 32, 105, 54, 52, 32) + out_b2(m, 61, 32) in
   (_0 + _1) & 0;
 
+effect(mmap)
+fn out_tmp_decl_f32(m:int, tid:int) -> int =
+  // "let _t<tid>: f32 = "
+  let _0 = out_b4(m, 108, 101, 116, 32) + out_b2(m, 95, 116) + out_i64(m, tid) in
+  let _1 = out_b6(m, 58, 32, 102, 51, 50, 32) + out_b2(m, 61, 32) in
+  (_0 + _1) & 0;
+
+// f32 struct-field registry in o_f32f() (count stored in st+248)
+effect(mmap)
+fn add_f32_field(m:int, qh:int) -> int =
+  let n = st_g(m, 248) in
+  (n >= 64) ? 0 : (
+    let _0 = p64(m + o_f32f(), n * 8, qh) in
+    (st_s(m, 248, n + 1) + _0) & 0
+  );
+
+effect(mmap)
+fn is_f32_field_s(res:int, i:int, m:int) -> int =
+  (res != 0 || i >= st_g(m, 248)) ? res : (
+    (g64(m + o_f32f(), i * 8) == st_g(m, 80)) ? 1 : res
+  );
+
+effect(mmap)
+fn is_f32_field(m:int, qh:int) -> int =
+  let _0 = st_s(m, 80, qh) in
+  iterate(is_f32_field_s, st_g(m, 248), 0 + (_0 & 0), m);
+
 // === Hashing ===
 effect(mmap)
 fn fnv_byte(h:int, b:int) -> int = (h ^ (b & 255)) * 1099511628211;
@@ -204,6 +231,14 @@ effect(mmap) fn is_kw_set(p:int, l:int) -> int = (l == 3 && ub(p, 0) == 115 && u
 effect(mmap) fn is_kw_int(p:int, l:int) -> int = (l == 3 && ub(p, 0) == 105 && ub(p, 1) == 110 && ub(p, 2) == 116) ? 1 : 0;
 effect(mmap) fn is_kw_i64(p:int, l:int) -> int = (l == 3 && ub(p, 0) == 105 && ub(p, 1) == 54 && ub(p, 2) == 52) ? 1 : 0;
 effect(mmap) fn is_kw_f32(p:int, l:int) -> int = (l == 3 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50) ? 1 : 0;
+effect(mmap) fn is_kw_f32_add(p:int, l:int) -> int = (l == 7 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 97 && ub(p, 5) == 100 && ub(p, 6) == 100) ? 1 : 0;
+effect(mmap) fn is_kw_f32_sub(p:int, l:int) -> int = (l == 7 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 115 && ub(p, 5) == 117 && ub(p, 6) == 98) ? 1 : 0;
+effect(mmap) fn is_kw_f32_mul(p:int, l:int) -> int = (l == 7 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 109 && ub(p, 5) == 117 && ub(p, 6) == 108) ? 1 : 0;
+effect(mmap) fn is_kw_f32_div(p:int, l:int) -> int = (l == 7 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 100 && ub(p, 5) == 105 && ub(p, 6) == 118) ? 1 : 0;
+effect(mmap) fn is_kw_f32_bits(p:int, l:int) -> int = (l == 8 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 98 && ub(p, 5) == 105 && ub(p, 6) == 116 && ub(p, 7) == 115) ? 1 : 0;
+effect(mmap) fn is_kw_f32_from_i64(p:int, l:int) -> int = (l == 12 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 102 && ub(p, 5) == 114 && ub(p, 6) == 111 && ub(p, 7) == 109 && ub(p, 8) == 95 && ub(p, 9) == 105 && ub(p, 10) == 54 && ub(p, 11) == 52) ? 1 : 0;
+effect(mmap) fn is_kw_f32_to_i64(p:int, l:int) -> int = (l == 10 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 116 && ub(p, 5) == 111 && ub(p, 6) == 95 && ub(p, 7) == 105 && ub(p, 8) == 54 && ub(p, 9) == 52) ? 1 : 0;
+effect(mmap) fn is_kw_f32_from_bits(p:int, l:int) -> int = (l == 13 && ub(p, 0) == 102 && ub(p, 1) == 51 && ub(p, 2) == 50 && ub(p, 3) == 95 && ub(p, 4) == 102 && ub(p, 5) == 114 && ub(p, 6) == 111 && ub(p, 7) == 109 && ub(p, 8) == 95 && ub(p, 9) == 98 && ub(p, 10) == 105 && ub(p, 11) == 116 && ub(p, 12) == 115) ? 1 : 0;
 effect(mmap) fn is_kw_ptr(p:int, l:int) -> int = (l == 3 && ub(p, 0) == 112 && ub(p, 1) == 116 && ub(p, 2) == 114) ? 1 : 0;
 effect(mmap) fn is_kw_enum(p:int, l:int) -> int = (l == 4 && ub(p, 0) == 101 && ub(p, 1) == 110 && ub(p, 2) == 117 && ub(p, 3) == 109) ? 1 : 0;
 effect(mmap) fn is_kw_else(p:int, l:int) -> int = (l == 4 && ub(p, 0) == 101 && ub(p, 1) == 108 && ub(p, 2) == 115 && ub(p, 3) == 101) ? 1 : 0;
@@ -496,12 +531,49 @@ fn parse_get_field_expr(m:int) -> int =
   let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
   let _6 = expect_c(m, 41) in
   (st_g(m, 24) != 0) ? 1 : (
+    let _cp1 = copy_bytes(m, m + o_st() + 1024, m + s1, l1) in
+    let _cpd = sb(m + o_st() + 1024, l1, 46) in
+    let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
+    let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
+    let is_f = is_f32_field(m, fqh) in
     let tid = alloc_tmp(m) in
-    let _7 = out_tmp_decl_open(m, tid) in
-    let _8 = out_b4(m, 103, 101, 116, 40) + out_pool(m, poff, plen) + out_b2(m, 44, 32) in
+    let _7 = (is_f != 0) ? out_tmp_decl_f32(m, tid) : out_tmp_decl_open(m, tid) in
+    let _8 = ((_cp1 + _cpd + _cp2) & 0) + out_b4(m, 103, 101, 116, 40) + out_pool(m, poff, plen) + out_b2(m, 44, 32) in
     let _9 = out_slice(m, m + s1, l1) + out_b(m, 46) + out_slice(m, m + s2, l2) + out_b3(m, 41, 59, 10) in
     let _a = pool_set_tmp(m, tid) + st_s(m, 160, 0) in
     (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0
+  );
+
+effect(mmap)
+fn parse_f32_call1(m:int, p1:int, l1:int, ret_f32:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let _1 = parse_simple_arg(m) in
+  let aoff = st_g(m, 144) in let alen = st_g(m, 152) in
+  let _2 = expect_c(m, 41) in
+  (st_g(m, 24) != 0) ? 1 : (
+    let tid = alloc_tmp(m) in
+    let _3 = (ret_f32 != 0) ? out_tmp_decl_f32(m, tid) : out_tmp_decl_open(m, tid) in
+    let _4 = out_slice(m, p1, l1) + out_b(m, 40) + out_pool(m, aoff, alen) + out_b3(m, 41, 59, 10) in
+    let _5 = pool_set_tmp(m, tid) + st_s(m, 160, 0) in
+    (_0 + _1 + _2 + _3 + _4 + _5) & 0
+  );
+
+effect(mmap)
+fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let _1 = parse_simple_arg(m) in
+  let aoff = st_g(m, 144) in let alen = st_g(m, 152) in
+  let _2 = expect_c(m, 44) in
+  let _3 = parse_simple_arg(m) in
+  let boff = st_g(m, 144) in let blen = st_g(m, 152) in
+  let _4 = expect_c(m, 41) in
+  (st_g(m, 24) != 0) ? 1 : (
+    let tid = alloc_tmp(m) in
+    let _5 = out_tmp_decl_f32(m, tid) in
+    let _6 = out_slice(m, p1, l1) + out_b(m, 40) + out_pool(m, aoff, alen) +
+             out_b2(m, 44, 32) + out_pool(m, boff, blen) + out_b3(m, 41, 59, 10) in
+    let _7 = pool_set_tmp(m, tid) + st_s(m, 160, 0) in
+    (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0
   );
 
 effect(mmap)
@@ -546,6 +618,11 @@ fn parse_primary(m:int) -> int =
       ) :
       (is_kw_slice_get(p1, l1) != 0 && peek_c(m) == 40) ? parse_slice_get_expr(m) :
       (is_kw_get(p1, l1) != 0 && peek_c(m) == 40) ? parse_get_field_expr(m) :
+      (is_kw_f32_from_i64(p1, l1) != 0 && peek_c(m) == 40) ? parse_f32_call1(m, p1, l1, 1) :
+      (is_kw_f32_from_bits(p1, l1) != 0 && peek_c(m) == 40) ? parse_f32_call1(m, p1, l1, 1) :
+      (is_kw_f32_to_i64(p1, l1) != 0 && peek_c(m) == 40) ? parse_f32_call1(m, p1, l1, 0) :
+      (is_kw_f32_bits(p1, l1) != 0 && peek_c(m) == 40) ? parse_f32_call1(m, p1, l1, 0) :
+      ((is_kw_f32_add(p1, l1) != 0 || is_kw_f32_sub(p1, l1) != 0 || is_kw_f32_mul(p1, l1) != 0 || is_kw_f32_div(p1, l1) != 0) && peek_c(m) == 40) ? parse_f32_call2(m, p1, l1) :
       (peek_c(m) == 46) ? (
         // Qualified enum: EnumName.Variant
         let _0 = expect_c(m, 46) in
@@ -1049,8 +1126,15 @@ fn parse_struct_body_s(done:int, _i:int, m:int) -> int =
       let _0 = expect_c(m, 58) in
       let _lt = read_id(m) in let ts = st_g(m, 88) in let tl = st_g(m, 96) in
       let _1 = out_slice(m, m + fs, fl) + out_b2(m, 58, 32) in
-      let _2 = (is_kw_int(m + ts, tl) != 0 || is_kw_i64(m + ts, tl) != 0) ? out_b3(m, 105, 54, 52) :
-               out_slice(m, m + ts, tl) in
+      let _freg = (is_kw_f32(m + ts, tl) != 0) ? (
+        let ens = st_g(m, 224) in let enl = st_g(m, 232) in
+        let _c1 = copy_bytes(m, m + o_st() + 1024, m + ens, enl) in
+        let _cd = sb(m + o_st() + 1024, enl, 46) in
+        let _c2 = copy_bytes(m, m + o_st() + 1024 + enl + 1, m + fs, fl) in
+        add_f32_field(m, hash_slice(m, m + o_st() + 1024, enl + 1 + fl)) + ((_c1 + _cd + _c2) & 0)
+      ) : 0 in
+      let _2 = ((_freg & 0) + ((is_kw_int(m + ts, tl) != 0 || is_kw_i64(m + ts, tl) != 0) ? out_b3(m, 105, 54, 52) :
+               out_slice(m, m + ts, tl))) & 0 in
       let _3 = (peek_c(m) == 44) ? (expect_c(m, 44) + out_b2(m, 44, 32)) : 0 in
       0 + ((_lf + _0 + _lt + _1 + _2 + _3) & 0)
     )
@@ -1059,7 +1143,7 @@ fn parse_struct_body_s(done:int, _i:int, m:int) -> int =
 effect(mmap)
 fn parse_struct(m:int) -> int =
   let _ln = read_id(m) in let ns = st_g(m, 88) in let nl = st_g(m, 96) in
-  let _0 = expect_c(m, 123) in
+  let _0 = expect_c(m, 123) + st_s(m, 224, ns) + st_s(m, 232, nl) in
   let _1 = out_b6(m, 115, 116, 114, 117, 99, 116) + out_b(m, 32) +
            out_slice(m, m + ns, nl) + out_b3(m, 32, 123, 32) in
   let _2 = iterate(parse_struct_body_s, 64, (_ln + _0 + _1) & 0, m) in
@@ -1116,6 +1200,8 @@ fn o_loc() -> int = 2662400;
 fn o_p2st() -> int = 2670592;
 fn o_lbuf() -> int = 2678784;
 fn o_p2str() -> int = 2809856;
+fn o_fslen() -> int = 2900000; // 64 * 32B: slice param len[0..3] per fn
+fn o_f32f() -> int = 2904096;  // 64 * 8B: hashes of Struct.field with type f32
 
 effect(mmap) fn p2_g(m:int, o:int) -> int = g64(m + o_p2st(), o);
 effect(mmap) fn p2_s(m:int, o:int, v:int) -> int = p64(m + o_p2st(), o, v);
@@ -1489,6 +1575,15 @@ fn skip_braces_s(done:int, _i:int, m:int) -> int =
   );
 
 effect(mmap)
+fn p2_read_int_s(st:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  (st != 0 || p >= p2_g(m, 96) || is_digit(ub(p2_g(m, 136), p)) == 0) ? 1 : (
+    let d = ub(p2_g(m, 136), p) - 48 in
+    let _0 = p2_s(m, 480, p2_g(m, 480) * 10 + d) + p2_s(m, 88, p + 1) in
+    0 + _0
+  );
+
+effect(mmap)
 fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let c = p2_peek(m) in
@@ -1506,10 +1601,14 @@ fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
             let _a = p2_s(m, 88, p2_g(m, 88) + 1) in
             let _b = p2_read_id(m) in
             let _c = (p2_peek(m) == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
-            let _d = p2_read_id(m) in
+            let _sw = p2_skip_ws(m) in
+            let _ns = p2_g(m, 88) in
+            let _nr = iterate(p2_read_int_s, 16, p2_s(m, 480, 0) & 0, m) in
+            let slen = p2_g(m, 480) in
             let _e = (p2_peek(m) == 62) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
-            (_a + _b + _c + _d + _e) & 0
-          ) : 0 in
+            (slen <= 0 || slen > 256) ? (let _er = p2_err(m, 33) in 1) :
+            (p64(m + o_fslen() + p2_g(m, 184) * 32, p2_g(m, 192) * 8, slen) + ((_a + _b + _c + _sw + _ns + _nr + _e) & 0)) & 0
+          ) : (p64(m + o_fslen() + p2_g(m, 184) * 32, p2_g(m, 192) * 8, 0) & 0) in
           let fi = p2_g(m, 184) in
           let pi = p2_g(m, 192) in
           (pi >= 4) ? (let _e = p2_err(m, 35) in 1) : (
@@ -1618,7 +1717,11 @@ fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
   let idl = p2_read_id(m) in
   let ty = (idl == 0) ? 1 : (
     let ip = ptr + p2_g(m, 104) in
-    (is_kw_arena(ip, idl) != 0) ? 2 : (
+    (is_kw_arena(ip, idl) != 0) ? 2 :
+    (is_kw_f32_from_i64(ip, idl) != 0 || is_kw_f32_from_bits(ip, idl) != 0 ||
+     is_kw_f32_add(ip, idl) != 0 || is_kw_f32_sub(ip, idl) != 0 ||
+     is_kw_f32_mul(ip, idl) != 0 || is_kw_f32_div(ip, idl) != 0) ? 3 :
+    (is_kw_f32_to_i64(ip, idl) != 0 || is_kw_f32_bits(ip, idl) != 0) ? 1 : (
       let _w = p2_skip_ws(m) in
       (p2_g(m, 88) + (_w & 0) >= len) ? (
         let vt = find_vty(m, cid, hash_slice(m, ip, idl)) in
@@ -1732,7 +1835,12 @@ fn emit_param_bind_s(done:int, i:int, m:int) -> int =
       let _reg = add_loc(m, new_cid, ph) + add_vty(m, new_cid, ph, pty) in
       let _0 = src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 102) + src_i64(m, new_cid) +
                src_b(m, 95) + src_slice(m, m + o_merged() + poff, plen) + src_b2(m, 58, 32) in
-      let _1 = (pty == 2) ? src_b3(m, 112, 116, 114) :
+      let pslen = g64(m + o_fslen() + fi * 32, i * 8) in
+      let _1 = (pty == 2 && pslen > 0) ? (
+                 src_b4(m, 115, 108, 105, 99) + src_b3(m, 101, 60, 105) +
+                 src_b4(m, 54, 52, 44, 32) + src_i64(m, pslen) + src_b(m, 62)
+               ) :
+               (pty == 2) ? src_b3(m, 112, 116, 114) :
                (pty == 3) ? src_b3(m, 102, 51, 50) : src_b3(m, 105, 54, 52) in
       let _2 = src_b3(m, 32, 61, 32) + emit_rewritten_span(m, caller_cid, b + ao, al) + src_b2(m, 59, 10) in
       0 + ((_reg + _0 + _1 + _2) & 0)
@@ -1751,18 +1859,29 @@ fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
       let _nc = p2_s(m, 72, new_cid + 1) in
       let _chk = iterate(emit_param_bind_s, expected, ((fi & 0) + (caller_cid & 0) + _nc) & 0, m) in
       (p2_g(m, 0) != 0) ? 1 : (
+        let rty = g64(fe, 16) in
         let _r0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 114) + src_i64(m, new_cid) +
                   src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
         let _d0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
                   src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
-        let _lb = lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) + lbuf_i64(m, sp, new_cid) in
+        let _lb = (rty == 3) ? (
+                    lbuf_b(m, sp, 102) + lbuf_b(m, sp, 51) + lbuf_b(m, sp, 50) + lbuf_b(m, sp, 95) +
+                    lbuf_b(m, sp, 102) + lbuf_b(m, sp, 114) + lbuf_b(m, sp, 111) + lbuf_b(m, sp, 109) +
+                    lbuf_b(m, sp, 95) + lbuf_b(m, sp, 98) + lbuf_b(m, sp, 105) + lbuf_b(m, sp, 116) +
+                    lbuf_b(m, sp, 115) + lbuf_b(m, sp, 40) + lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) +
+                    lbuf_i64(m, sp, new_cid) + lbuf_b(m, sp, 41)
+                  ) : (
+                    lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) + lbuf_i64(m, sp, new_cid)
+                  ) in
         let cf = m + o_cstk() + sp * 64 in
         let _sv = p64(cf, 0, caller_cid) + p64(cf, 8, p2_g(m, 88)) +
                   p64(cf, 16, p2_g(m, 96)) + p64(cf, 24, p2_g(m, 448)) +
                   p64(cf, 32, p2_g(m, 248)) in
         let _ac = p2_s(m, 80, sp + 1) + p2_s(m, 200, new_cid) +
                   p2_s(m, 88, g64(fe, 24)) + p2_s(m, 96, g64(fe, 24) + g64(fe, 32)) +
-                  p2_s(m, 448, 0) + p2_s(m, 248, 0) + p64(m + o_cstk() + (sp + 1) * 64, 40, 0) in
+                  p2_s(m, 448, 0) + p2_s(m, 248, 0) +
+                  p64(m + o_cstk() + (sp + 1) * 64, 40, 0) +
+                  p64(m + o_cstk() + (sp + 1) * 64, 48, rty) in
         (_chk + _r0 + _d0 + _lb + _sv + _ac) & 0
       )
     )
@@ -1778,11 +1897,24 @@ fn flush_lbuf(m:int, sp:int) -> int =
 effect(mmap)
 fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let len = p2_g(m, 448) in
+  let rty = g64(m + o_cstk() + sp * 64, 48) in
+  let rp = p2_g(m, 88) in
   let _0 = src_b3(m, 105, 102, 32) + src_b2(m, 40, 95) + src_b(m, 100) + src_i64(m, cid) +
            src_b4(m, 32, 61, 61, 32) + src_b4(m, 48, 41, 32, 123) + src_b(m, 32) in
-  let _1 = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
-           src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
-           src_slice(m, m + o_lbuf() + sp * 4096, len) + src_b2(m, 41, 59) + src_b(m, 32) in
+  let _1 = (rty == 3) ? (
+             src_b3(m, 108, 101, 116) + src_b4(m, 32, 95, 114, 102) + src_i64(m, cid) +
+             src_b(m, 95) + src_i64(m, rp) + src_b4(m, 58, 32, 102, 51) +
+             src_b4(m, 50, 32, 61, 32) + src_slice(m, m + o_lbuf() + sp * 4096, len) +
+             src_b2(m, 59, 32) + src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
+             src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
+             src_b4(m, 102, 51, 50, 95) + src_b4(m, 98, 105, 116, 115) +
+             src_b4(m, 40, 95, 114, 102) + src_i64(m, cid) + src_b(m, 95) +
+             src_i64(m, rp) + src_b3(m, 41, 41, 59) + src_b(m, 32)
+           ) : (
+             src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
+             src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
+             src_slice(m, m + o_lbuf() + sp * 4096, len) + src_b2(m, 41, 59) + src_b(m, 32)
+           ) in
   let _2 = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
            src_b2(m, 95, 100) + src_i64(m, cid) + src_b4(m, 44, 32, 49, 41) +
            src_b4(m, 59, 32, 125, 10) in
