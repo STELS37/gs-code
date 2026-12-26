@@ -4497,6 +4497,38 @@
       "verified_at": "2026-12-26T14:41:17Z",
       "command": "test -s std/parser_stream_fuzz_guard.gs",
       "run": "test -s std/parser_stream_fuzz_guard.gs"
+    },
+    {
+      "id": "gs-zero-foreign-guard",
+      "source": "tools/gs-spec-gen/gs_zero_foreign_guard.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-spec-gen/gs_zero_foreign_guard.gs",
+        "std/arena.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (GS_ZERO_FOREIGN=PASS, zero non-fenced .c/.h/.py/.sh/.mjs/.js on origin/main, DET zero-libc)"
+      },
+      "real_failures": [
+        "nonfenced_foreign_source_added",
+        "fenced_allowlist_drift",
+        "empty_tracked_list_fail_closed"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_zero_foreign_guard.elf; mkdir -p \"$(dirname \"$OUT\")\"; SRC=tools/gs-spec-gen/gs_zero_foreign_guard.gs; DEP=std/arena.gs; if [ ! -x \"$OUT\" ] || [ \"$SRC\" -nt \"$OUT\" ] || [ \"$DEP\" -nt \"$OUT\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$SRC\" \"$OUT\" --dep \"$DEP\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; LIST=$(mktemp); trap \"rm -f $LIST\" EXIT; git ls-files > \"$LIST\"; env -i PATH=\"\" \"$OUT\" \"$LIST\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "category": "runtime"
     }
   ]
 }
