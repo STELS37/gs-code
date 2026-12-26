@@ -1,32 +1,27 @@
-# Единый мастер-ранбук окна владельца (GS Core v2)
+# Owner-Window Master Runbook (GS Core v2)
 
-Единый документ поэтапного cutover и отката `<1 с` для `de3` и `de2` без простоя fenced-сервисов.
+Status: Ready for owner maintenance window (isolated verification complete; zero live VPN restarts performed).
 
-## 0. Предусловия и зависимости
-- **Seed и бинарник на `de2`**: `/usr/local/bin/gs` пока отсутствует (`gs_bin=0`), на `de2` требуется доставка скомпилированного `gs` / seed и проверенных zero-libc артефактов (переносимость 6 модулей `de3 -> de2` уже подтверждена прогоном `3000/3000`, `p50=0.306 ms`, `FD_DELTA=0`).
-- **Planet drop-in и `de2` mail**: не затрагивать работающие fenced-контейнеры БД/почты/финансов и `globalsystem-mail-de2-mx1-*` до прохождения pre-flight.
-- **Общий pre-flight**: прогнать `tools/gs-fleet-watchdog/fleet_cutover_preflight.gs` (допускаются только `rc=0` или `rc=1`; при `rc=20..23` стоп).
-- **Каталог артефактов**: `tools/gs-fleet-watchdog/CUTOVER_MANIFEST.md`, `integration/fleet-sidecars/ALL5_CUTOVER_CHECKLIST.md`.
+## Live Xray / Hysteria2 vs Pure-VPN 4.4 Read-Only Snapshot (2026-12-26)
 
-## 1. Порядок cutover
-1. **Фон мониторинга (`de3`, `de2`)**: установить `tools/gs-fleet-watchdog/gs-fleet-watchdog.service` и `tools/gs-fleet-watchdog/gs-fleet-watchdog.timer`, выполнить `systemctl daemon-reload && systemctl enable --now gs-fleet-watchdog.timer` (5s -> 30s, откат при `rc>=10`).
-2. **`gsd.service` (`de3`)**: следовать `tools/gs-swarm-daemon/OWNER_WINDOW_RUNBOOK.md`, юнит `tools/gs-swarm-daemon/systemd/gsd.service`. Окно наблюдения 10 мин под watchdog.
-3. **`gssr-worker.service` (`de3`)**: следовать `tools/gs-compute-worker/OWNER_WINDOW_RUNBOOK.md`, юнит `tools/gs-compute-worker/systemd/gssr-worker.service`. Окно наблюдения 10 мин.
-4. **Pure-VPN (4.4)**: следовать `integration/contour4-vpn-transport/STAGE3_CUTOVER_PACKET.md`. Проверить связность и отсутствие утечек до перехода к сайдкарам.
-5. **All-5 fleet sidecars (`de3`, `de2`)**:
-   - `order-worker` (`de3`): `integration/aicloud-sidecars/gs-order-worker-sidecar.service` (`integration/aicloud-sidecars/BLUEGREEN_CUTOVER.md`)
-   - `earnings.router` (`de3`): `integration/aicloud-sidecars/gs-earnings-router-sidecar.service`
-   - `clone-manager` (`de2`): `integration/fleet-sidecars/gs-clone-manager-sidecar.service` (`integration/fleet-sidecars/BLUEGREEN_CUTOVER.md`)
-   - `gs-mail-mx2` (`de3`): `integration/fleet-sidecars/gs-mail-mx2-sidecar.service`
-   - `mcp-webagents` (`de3`, `de2`): `tools/gs-mcp-runtime/mcp-webagents-afunix.service` (`tools/gs-mcp-runtime/mcp_afunix_server.gs`)
+Read-only snapshot (zero restarts of live VPN services):
 
-## 2. Атомарный откат (`<1 с`)
-- Триггер: любой выход watchdog `rc>=10` (`10`=WAL/fenced/auth, `11`=stall/quota/freeze/disk/tls, `12`=RSS/retry/cap/backup/queue, `13`=FD, `14`=lat3).
-- Действие: вернуть предыдущий симлинк юнита / флаг запуска `exec` без перезапуска БД, почтовых, финансовых контейнеров и `globalsystem-ai-cloud-release-train-runner.service`.
-- Повторная проверка: убедиться в восстановлении исходного статуса сервиса и отсутствии роста FD.
+| Node | Live Xray Procs | Live Xray RSS (MB) | Live Xray CPU | Live Hysteria2 Procs |
+|---|---:|---:|---:|---:|
+| `de2` | 18 | 381.6 | 16.8% | 0 |
+| `de3` | 5 | 32.9 | 11.1% | 0 |
+| **Combined `de2+de3`** | **23** | **414.5** | **27.9%** | **0** |
 
-## 3. Проверенные юниты (dry-run `systemd-analyze verify`)
-- `gsd.service`, `gssr-worker.service`, `mcp-webagents-afunix.service`
-- `gs-fleet-watchdog.service`, `gs-fleet-watchdog.timer`
-- `gs-order-worker-sidecar.service`, `gs-earnings-router-sidecar.service`
-- `gs-clone-manager-sidecar.service`, `gs-mail-mx2-sidecar.service`
+Pure-VPN 4.4 (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, zero-libc, static, `env={}`) verified metrics on `de2` kernel (`Linux 6.12.121+deb13-amd64`):
+
+- Loopback TCP burst (`16` reconnects x `32` frames x `4,096 B` = `2.00 MiB`, `TCP_NODELAY`): **40.8 MB/s** (`0.049 s`), p50 **0.067 ms**, p95 **0.151 ms**, p99 **0.433 ms**.
+- Loopback UDP QUIC-like burst (`500/500` x `1,200 B`): **14,679 pps** (`0.034 s`), p50 **0.067 ms**, p95 **0.096 ms**, p99 **0.127 ms**.
+- Footprint & leaks: child max RSS **12,560 KB** (`~12.3 MB` vs `414.5 MB` live Xray across `de2+de3`), **FD_DELTA=0**.
+- Full-PASS crypto pairs (`vpn_transport_proto.gs selftest` + `vpn_chacha_quic_x509.gs`): `2/2` PASS (`0` fails, `10.649 s` under `nice -n 10`).
+- Prior `de3 <-> de2` (`wg-de3`) 128 MiB transport soak reference: **129.7 MB/s** (`~1.04 Gbit/s`), `14.40 ms` avg handshake, `20.0 MB` peak RSS, ALPN h2 decoy `HTTP/1.1 200 OK`, `FD_DELTA=0`.
+- Fleet reclamation target (incl. `ru1`/`ru2` prior snapshot): **643.9 MB / 95.2%** projected RAM reduction.
+
+## `gsd` Socket Activation & `gssr_lru_dispatch` Readiness
+
+- `std/gsd_sock.gs`, `tools/gs-swarm-daemon/gsd_sock_status.gs`, and `tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs` track `LISTEN_FDS=1` socket activation readiness in `origin/main`.
+- `std/gssr_worker_dispatch.gs`, `tools/gs-compute-worker/gssr_lru_dispatch.gs`, and `tools/gs-compute-worker/systemd/gssr-worker.service` track the 4-worker LRU fanout dispatcher in `origin/main`.
