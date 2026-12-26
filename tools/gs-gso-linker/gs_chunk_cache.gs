@@ -1,5 +1,6 @@
 // tools/gs-gso-linker/gs_chunk_cache.gs — Pure-GS zero-libc .o32 Chunk Cache & Incremental ELF64 Relinker
-// Contour 2: <cache_dir>/obj/<ast_sha256>.o32 with fail-closed SHA-256 tamper verification.
+// Contour 2: <cache_dir>/obj/<ast_sha256>.o32 + <cache_dir>/obj/index.o32 sub-10 ms fast-path index.
+// Full SHA-256 verification on cache miss, index/mtime/size mismatch, or `verify` mode (fail-closed).
 // Zero direct recursion (iterate-only), O_NOFOLLOW=0x20000, zero libc, static ELF64 output.
 
 fn ror32(x:int, n:int) -> int =
@@ -9,28 +10,33 @@ fn ror32(x:int, n:int) -> int =
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
-// Memory layout in 16 MB mmap arena (b):
+// Memory layout in 1 MB mmap arena (b):
 //   0..255      : scalar scratch & loop params
-//   256..319    : sha256 h[0..7] (u64 each)
-//   320..383    : sha256 working a..h (u64 each)
-//   384..511    : sha256 params (off, len, nblocks)
-//   512..1023   : sha256 w[0..63] (u64 each)
-//   1024..1055  : sha256 raw digest (32 bytes)
-//   1056..1119  : sha256 hex digest (64 bytes)
-//   1120..1183  : temp digest / ast digest (32 bytes @1120, 64 hex @1152)
-//   2048..2239  : fstat buf (192 bytes)
-//   2240..2255  : clock_gettime timespec (16 bytes)
+//     48=mlen, 56=obj_len, 64=manifest_pos, 96=hits, 104=misses, 112=total,
+//     120=err, 128=code_cursor, 136=force_verify, 144=mfv, 152=fast_ok, 160=t0
+//   256..319    : sha256 h[0..7]
+//   320..383    : sha256 working a..h
+//   384..511    : sha256 params
+//   512..1023   : sha256 w[0..63]
+//   1024..1055  : sha256 raw digest (32 B)
+//   1056..1119  : sha256 hex digest (64 B)
+//   1120..1215  : ast digest (32 B raw @1120, 64 B hex @1152)
+//   2048..2239  : stat/fstat buf (192 B; st_size@+48, mtime_sec@+88, mtime_nsec@+96)
+//   2240..2255  : clock_gettime timespec (16 B)
 //   2272..2335  : decimal scratch
-//   2336..2431  : .o32 chunk scratch (96 bytes)
-//   2432..2527  : .o32 readback scratch (96 bytes)
-//   4096..4607  : cache_dir string (null-term)
+//   2336..2431  : .o32 chunk write scratch (96 B)
+//   2432..2527  : .o32 chunk readback scratch (96 B)
+//   4096..4607  : cache_dir string
 //   4608..5119  : obj_dir string (<cache_dir>/obj)
 //   5120..5631  : manifest_path string
 //   5632..6143  : out_elf string
 //   6144..7167  : chunk_path scratch (<cache_dir>/obj/<64hex>.o32)
 //   7168..7423  : canonical sym hash input scratch
+//   7424..7935  : index_path scratch (<cache_dir>/obj/index.o32)
 //   8192..73727 : manifest file buffer (64 KB)
 //   73728..139263 : linked ELF64 output buffer (64 KB)
+//   139264..262143: sha256 padded copy scratch
+//   262144..294911: index.o32 buffer (96 B header + 128 B * count, max 128 entries)
 
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
@@ -97,7 +103,21 @@ fn ct_eq(b:int, a:int, c:int, n:int) -> int =
   let diff = _p != 999999999 ? iterate(xor_eq_step, n, 0, b) : 1 in
   diff == 0 ? 1 : 0;
 
-// SHA-256 (block buffer at 139264+, up to 128 KB padded copy)
+// Fast 64-bit FNV-1a over manifest bytes for O(1) index lookup
+effect(mmap)
+fn fnv_step(b:int, i:int) -> int =
+  let off = rd64(b, 0) in
+  let h = rd64(b, 16) in
+  let h2 = (h ^ gb(b, off + i)) * 1099511628211 in
+  wr64(b, 16, h2) != 999999999 ? b : b;
+
+effect(mmap)
+fn fnv64_buf(b:int, off:int, len:int) -> int =
+  let _p = wr64(b, 0, off) + wr64(b, 16, -3750763034362895579) in
+  let b1 = _p != 999999999 ? iterate(fnv_step, len, b) : b in
+  rd64(b1, 16);
+
+// SHA-256
 effect(mmap)
 fn sha_load_w(b:int, i:int) -> int =
   let off = rd64(b, 400) + i * 4 in
@@ -213,7 +233,7 @@ fn copy_argv_step(b:int, i:int) -> int =
     let dst = rd64(b, 0) in
     let ch = cli_argv_byte(idx, i) in
     ch <= 0 ? (sb(b, dst + i, 0) + wr64(b, 24, i) + wr64(b, 16, 1) != 999999999 ? b : b) :
-             (sb(b, dst + i, ch) != 999999999 ? b : b)
+              (sb(b, dst + i, ch) != 999999999 ? b : b)
   );
 
 effect(mmap)
@@ -255,12 +275,12 @@ fn now_us(b:int) -> int =
   let nsec = rd64(b, 2248) in
   sec * 1000000 + nsec / 1000;
 
-// Path builder: <obj_dir>/<64hex>.o32 -> written at 6144
+// Path builders
 effect(mmap)
-fn build_chunk_path(b:int, obj_len:int) -> int =
+fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
   let b1 = memcpy_buf(b, 6144, 4608, obj_len) in
   let _sl = sb(b1, 6144 + obj_len, 47) in
-  let b2 = _sl != 999999999 ? memcpy_buf(b1, 6144 + obj_len + 1, 1152, 64) : b1 in
+  let b2 = _sl != 999999999 ? memcpy_buf(b1, 6144 + obj_len + 1, hex_off, 64) : b1 in
   let o = obj_len + 65 in
   let _ext =
     sb(b2, 6144 + o + 0, 46) + sb(b2, 6144 + o + 1, 111) +
@@ -268,7 +288,19 @@ fn build_chunk_path(b:int, obj_len:int) -> int =
     sb(b2, 6144 + o + 4, 0) in
   _ext != 999999999 ? b2 : b2;
 
-// Read whole file with O_RDONLY | O_NOFOLLOW (131072) into dst_off, returning bytes or <0
+effect(mmap)
+fn build_index_path(b:int, obj_len:int) -> int =
+  let b1 = memcpy_buf(b, 7424, 4608, obj_len) in
+  let _nm =
+    sb(b1, 7424 + obj_len + 0, 47) + sb(b1, 7424 + obj_len + 1, 105) +
+    sb(b1, 7424 + obj_len + 2, 110) + sb(b1, 7424 + obj_len + 3, 100) +
+    sb(b1, 7424 + obj_len + 4, 101) + sb(b1, 7424 + obj_len + 5, 120) +
+    sb(b1, 7424 + obj_len + 6, 46) + sb(b1, 7424 + obj_len + 7, 111) +
+    sb(b1, 7424 + obj_len + 8, 51) + sb(b1, 7424 + obj_len + 9, 50) +
+    sb(b1, 7424 + obj_len + 10, 0) in
+  _nm != 999999999 ? b1 : b1;
+
+// Strict ordering on openat -> fstat -> read -> close
 effect(mmap, openat, fstat, read, close)
 fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131072, 0) in
@@ -284,7 +316,6 @@ fn read_nofollow(b:int, path_off:int, dst_off:int, max_b:int) -> int =
     )
   );
 
-// Write whole buffer with O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW (131649)
 effect(mmap, openat, write, close)
 fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, mode) in
@@ -294,7 +325,7 @@ fn write_nofollow(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
     (_c != 999999999 && n == len) ? 0 : -2
   );
 
-// Build 96-byte .o32 chunk at offset 2336 for (sym_id, val_u64) with ast_sha256 already at 1120
+// Build 96-byte .o32 chunk at offset 2336
 effect(mmap)
 fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
   let _h =
@@ -303,7 +334,6 @@ fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
     wr32(b, 2336 + 8, sym_id) +
     wr32(b, 2336 + 12, 16) in
   let b1 = _h != 999999999 ? memcpy_buf(b, 2336 + 16, 1120, 32) : b in
-  // x86-64 payload (16 bytes): movabs rax, imm64; add rbx, rax; nop; nop; nop
   let _code =
     sb(b1, 2336 + 48, 72) + sb(b1, 2336 + 49, 184) +
     wr64(b1, 2336 + 50, val) +
@@ -312,8 +342,6 @@ fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
   let b2 = _code != 999999999 ? sha256_raw_hex(b1, 2336, 64) : b1 in
   memcpy_buf(b2, 2336 + 64, 1024, 32);
 
-// Verify 96-byte .o32 chunk at offset 2432 against sym_id and ast_sha256 at 1120
-// Returns 1 if valid, 0 if tampered/corrupt
 effect(mmap)
 fn verify_o32_chunk(b:int, sym_id:int) -> int =
   let mg = gb(b, 2432) == 71 && gb(b, 2433) == 79 && gb(b, 2434) == 51 && gb(b, 2435) == 50 in
@@ -328,7 +356,6 @@ fn verify_o32_chunk(b:int, sym_id:int) -> int =
     )
   ) : 0;
 
-// Emit canonical symbol hash input: "GS-O32-V1:" (10 bytes) + sym_id (8 LE) + val (8 LE) = 26 bytes @ 7168
 effect(mmap)
 fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
   let _p =
@@ -342,8 +369,6 @@ fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
   let b2 = memcpy_buf(b1, 1120, 1024, 32) in
   memcpy_buf(b2, 1152, 1056, 64);
 
-// Parse unsigned decimal integer starting at 8192 + pos, stopping at non-digit
-// Stores new pos in rd64(b, 64), parsed value in rd64(b, 72), digit count in rd64(b, 80)
 effect(mmap)
 fn parse_num_step(b:int, _i:int) -> int =
   let stop = rd64(b, 88) in
@@ -369,21 +394,31 @@ fn skip_ws_step(b:int, _i:int) -> int =
     (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (wr64(b, 64, pos + 1) != 999999999 ? b : b) : b
   );
 
-// Process one symbol line from manifest.
-// State slots:
-//   48  = mlen
-//   56  = obj_len
-//   64  = manifest pos
-//   96  = hits
-//   104 = misses
-//   112 = total symbols emitted
-//   120 = error code (0=ok, 42=TAMPER, 43=IO)
-//   128 = code_cursor inside ELF64 buffer (starts at 120 + 7 = 127)
+// Write one 128-byte index entry at 262144 + 96 + tot * 128
+effect(mmap, openat, fstat, close)
+fn stat_nofollow(b:int, path_off:int) -> int =
+  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  fd < 0 ? fd : (
+    let fs = sys_fstat(fd, b + 2048) in
+    let _c = fs != 999999999 ? sys_close(fd) : 0 in
+    _c != 999999999 ? fs : fs
+  );
+
+effect(mmap, openat, fstat, close)
+fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
+  let eoff = 262144 + 96 + tot * 128 in
+  let sr = stat_nofollow(b, 6144) in
+  let m_sec = sr == 0 ? rd64(b, 2048 + 88) : 0 in
+  let m_nsec = sr == 0 ? rd64(b, 2048 + 96) : 0 in
+  let b1 = memcpy_buf(b, eoff, 1152, 64) in
+  let _m = wr64(b1, eoff + 64, m_sec) + wr64(b1, eoff + 72, m_nsec) + wr64(b1, eoff + 80, 96) in
+  _m != 999999999 ? memcpy_buf(b1, eoff + 88, code_src, 16) : b1;
+
 effect(mmap, openat, fstat, read, write, close)
 fn process_sym(b:int, sym_id:int, val:int) -> int =
   let b5 = compute_sym_ast_sha(b, sym_id, val) in
   let obj_len = rd64(b5, 56) in
-  let b6 = build_chunk_path(b5, obj_len) in
+  let b6 = build_chunk_path_from(b5, obj_len, 1152) in
   let rsz = read_nofollow(b6, 6144, 2432, 96) in
   let cur = rd64(b6, 128) in
   let tot = rd64(b6, 112) in
@@ -392,16 +427,18 @@ fn process_sym(b:int, sym_id:int, val:int) -> int =
       wr64(b6, 120, 42) != 999999999 ? b6 : b6
     ) : (
       let b7 = memcpy_buf(b6, 73728 + cur, 2432 + 48, 16) in
-      let _u = wr64(b7, 96, rd64(b7, 96) + 1) + wr64(b7, 112, tot + 1) + wr64(b7, 128, cur + 16) in
-      _u != 999999999 ? b7 : b7
+      let b8 = record_idx_entry(b7, tot, 2432 + 48) in
+      let _u = wr64(b8, 96, rd64(b8, 96) + 1) + wr64(b8, 112, tot + 1) + wr64(b8, 128, cur + 16) in
+      _u != 999999999 ? b8 : b8
     )
   ) : (
     let b7 = emit_o32_chunk(b6, sym_id, val) in
     let wrc = write_nofollow(b7, 6144, 2336, 96, 420) in
     wrc < 0 ? (wr64(b7, 120, 43) != 999999999 ? b7 : b7) : (
       let b8 = memcpy_buf(b7, 73728 + cur, 2336 + 48, 16) in
-      let _u = wr64(b8, 104, rd64(b8, 104) + 1) + wr64(b8, 112, tot + 1) + wr64(b8, 128, cur + 16) in
-      _u != 999999999 ? b8 : b8
+      let b9 = record_idx_entry(b8, tot, 2336 + 48) in
+      let _u = wr64(b9, 104, rd64(b9, 104) + 1) + wr64(b9, 112, tot + 1) + wr64(b9, 128, cur + 16) in
+      _u != 999999999 ? b9 : b9
     )
   );
 
@@ -427,101 +464,157 @@ fn sym_line_step(b:int, _i:int) -> int =
     )
   );
 
-// Write minimal static x86-64 ELF64 header (64 bytes) + 1 PT_LOAD (56 bytes) = 120 bytes @ 73728
+// Fast-path: validate each indexed .o32 chunk by openat+fstat (size + mtime_sec + mtime_nsec) and copy 16 B code
+effect(mmap, openat, fstat, close)
+fn fast_entry_step(b:int, i:int) -> int =
+  rd64(b, 152) == 0 ? b : (
+    let obj_len = rd64(b, 56) in
+    let eoff = 262144 + 96 + i * 128 in
+    let b1 = build_chunk_path_from(b, obj_len, eoff) in
+    let sr = stat_nofollow(b1, 6144) in
+    let sz = sr == 0 ? rd64(b1, 2048 + 48) : -1 in
+    let m_sec = sr == 0 ? rd64(b1, 2048 + 88) : -1 in
+    let m_nsec = sr == 0 ? rd64(b1, 2048 + 96) : -1 in
+    (sr == 0 && sz == 96 && m_sec == rd64(b1, eoff + 64) && m_nsec == rd64(b1, eoff + 72)) ? (
+      memcpy_buf(b1, 73728 + 127 + i * 16, eoff + 88, 16)
+    ) : (
+      wr64(b1, 152, 0) != 999999999 ? b1 : b1
+    )
+  );
+
 effect(mmap)
 fn emit_elf64_header(b:int, total_sz:int) -> int =
   let b1 = zero_buf(b, 73728, 120) in
   let _e =
     sb(b1, 73728 + 0, 127) + sb(b1, 73728 + 1, 69) + sb(b1, 73728 + 2, 76) + sb(b1, 73728 + 3, 70) +
     sb(b1, 73728 + 4, 2) + sb(b1, 73728 + 5, 1) + sb(b1, 73728 + 6, 1) +
-    wr16(b1, 73728 + 16, 2) +        // ET_EXEC
-    wr16(b1, 73728 + 18, 62) +       // EM_X86_64
-    wr32(b1, 73728 + 20, 1) +        // EV_CURRENT
-    wr64(b1, 73728 + 24, 4194424) +  // e_entry = 0x400078 (0x400000 + 120)
-    wr64(b1, 73728 + 32, 64) +       // e_phoff = 64
-    wr16(b1, 73728 + 52, 64) +       // e_ehsize = 64
-    wr16(b1, 73728 + 54, 56) +       // e_phentsize = 56
-    wr16(b1, 73728 + 56, 1) +        // e_phnum = 1
-    // Program header PT_LOAD (R E)
-    wr32(b1, 73728 + 64, 1) +        // p_type = PT_LOAD
-    wr32(b1, 73728 + 68, 5) +        // p_flags = PF_R | PF_X
-    wr64(b1, 73728 + 72, 0) +        // p_offset = 0
-    wr64(b1, 73728 + 80, 4194304) +  // p_vaddr = 0x400000
-    wr64(b1, 73728 + 88, 4194304) +  // p_paddr = 0x400000
-    wr64(b1, 73728 + 96, total_sz) + // p_filesz
-    wr64(b1, 73728 + 104, total_sz) +// p_memsz
-    wr64(b1, 73728 + 112, 4096) in   // p_align
+    wr16(b1, 73728 + 16, 2) + wr16(b1, 73728 + 18, 62) + wr32(b1, 73728 + 20, 1) +
+    wr64(b1, 73728 + 24, 4194424) + wr64(b1, 73728 + 32, 64) +
+    wr16(b1, 73728 + 52, 64) + wr16(b1, 73728 + 54, 56) + wr16(b1, 73728 + 56, 1) +
+    wr32(b1, 73728 + 64, 1) + wr32(b1, 73728 + 68, 5) +
+    wr64(b1, 73728 + 72, 0) + wr64(b1, 73728 + 80, 4194304) + wr64(b1, 73728 + 88, 4194304) +
+    wr64(b1, 73728 + 96, total_sz) + wr64(b1, 73728 + 104, total_sz) + wr64(b1, 73728 + 112, 4096) in
   _e != 999999999 ? b1 : b1;
 
+effect(mmap)
+fn emit_pro_epi(b:int, cur:int) -> int =
+  let _pro =
+    sb(b, 73728 + 120, 72) + sb(b, 73728 + 121, 49) + sb(b, 73728 + 122, 219) +
+    sb(b, 73728 + 123, 144) + sb(b, 73728 + 124, 144) + sb(b, 73728 + 125, 144) +
+    sb(b, 73728 + 126, 144) in
+  let _epi =
+    sb(b, 73728 + cur + 0, 72) + sb(b, 73728 + cur + 1, 137) + sb(b, 73728 + cur + 2, 223) +
+    sb(b, 73728 + cur + 3, 72) + sb(b, 73728 + cur + 4, 131) + sb(b, 73728 + cur + 5, 231) +
+    sb(b, 73728 + cur + 6, 127) +
+    sb(b, 73728 + cur + 7, 184) + sb(b, 73728 + cur + 8, 231) + sb(b, 73728 + cur + 9, 0) +
+    sb(b, 73728 + cur + 10, 0) + sb(b, 73728 + cur + 11, 0) +
+    sb(b, 73728 + cur + 12, 15) + sb(b, 73728 + cur + 13, 5) in
+  (_pro + _epi) != 999999999 ? emit_elf64_header(b, cur + 14) : b;
+
+effect(mmap, write, clock_gettime)
+fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0:int) -> int =
+  let t1 = now_us(b) in
+  let dt = t1 > t0 ? (t1 - t0) : 0 in
+  let _w0 = sys_write(1, "O32_CACHE_BUILD hits=", 21) in
+  let _w1 = _w0 != 999999999 ? write_u64_dec(b, hits) : 0 in
+  let _w2 = _w1 != 999999999 ? sys_write(1, " misses=", 8) : 0 in
+  let _w3 = _w2 != 999999999 ? write_u64_dec(b, misses) : 0 in
+  let _w4 = _w3 != 999999999 ? sys_write(1, " total=", 7) : 0 in
+  let _w5 = _w4 != 999999999 ? write_u64_dec(b, tot) : 0 in
+  let _w6 = _w5 != 999999999 ? sys_write(1, " fast=", 6) : 0 in
+  let _w7 = _w6 != 999999999 ? write_u64_dec(b, fast) : 0 in
+  let _w8 = _w7 != 999999999 ? sys_write(1, " out_sha=", 9) : 0 in
+  let _w9 = _w8 != 999999999 ? sys_write(1, b + sha_off, 64) : 0 in
+  let _w10 = _w9 != 999999999 ? sys_write(1, " relink_us=", 11) : 0 in
+  let _w11 = _w10 != 999999999 ? write_u64_dec(b, dt) : 0 in
+  let _w12 = _w11 != 999999999 ? sys_write(1, "\n", 1) : 0 in
+  _w12 != 999999999 ? 0 : 0;
+
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
-fn cmd_build(b:int) -> int =
+fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
+  let _init =
+    wr64(b, 48, mlen) + wr64(b, 56, obj_len) + wr64(b, 64, 0) +
+    wr64(b, 96, 0) + wr64(b, 104, 0) + wr64(b, 112, 0) +
+    wr64(b, 120, 0) + wr64(b, 128, 127) in
+  let b2 = _init != 999999999 ? iterate(sym_line_step, 128, b) : b in
+  let err = rd64(b2, 120) in
+  err != 0 ? (
+    let _w = err == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
+                         sys_write(1, "O32_CACHE_ERR=BUILD_FAIL\n", 25) in
+    _w != 999999999 ? err : err
+  ) : (
+    let cur = rd64(b2, 128) in
+    let tot = rd64(b2, 112) in
+    let total_sz = cur + 14 in
+    let b3 = emit_pro_epi(b2, cur) in
+    let b4 = sha256_raw_hex(b3, 73728, total_sz) in
+    let wrc = write_nofollow(b4, 5632, 73728, total_sz, 493) in
+    wrc < 0 ? (
+      let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+      _w != 999999999 ? 3 : 3
+    ) : (
+      // Persist fast-path index.o32
+      let _ih =
+        sb(b4, 262144 + 0, 71) + sb(b4, 262144 + 1, 73) +
+        sb(b4, 262144 + 2, 51) + sb(b4, 262144 + 3, 50) +
+        wr32(b4, 262144 + 4, 1) +
+        wr32(b4, 262144 + 8, tot) +
+        wr32(b4, 262144 + 12, mlen) +
+        wr64(b4, 262144 + 16, mfv) +
+        wr64(b4, 262144 + 24, total_sz) in
+      let b5 = _ih != 999999999 ? memcpy_buf(b4, 262144 + 32, 1056, 64) : b4 in
+      let _iw = write_nofollow(b5, 7424, 262144, 96 + tot * 128, 420) in
+      _iw != 999999999 ? print_summary(b5, rd64(b5, 96), rd64(b5, 104), tot, 0, 1056, t0) : 0
+    )
+  );
+
+effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+fn cmd_build(b:int, force_verify:int) -> int =
   let t0 = now_us(b) in
-  let cdir_len = cstrlen(b, 4096, 480) in
-  let _mk1 = sys_mkdir(b + 4096, 493) in
-  let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
+  let bt = t0 != 999999999 ? b : b in
+  let _st0 = wr64(bt, 160, t0) + wr64(bt, 136, force_verify) in
+  let b0 = _st0 != 999999999 ? bt : bt in
+  let cdir_len = cstrlen(b0, 4096, 480) in
+  let _mk1 = sys_mkdir(b0 + 4096, 493) in
+  let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
     sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
     sb(b1, 4608 + cdir_len + 4, 0) in
   let _mk2 = _ob != 999999999 ? sys_mkdir(b1 + 4608, 493) : -1 in
   let obj_len = cdir_len + 4 in
-  let mlen = read_nofollow(b1, 5120, 8192, 65000) in
+  let b1d = (_mk1 + _mk2) != 999999999 ? b1 : b1 in
+  let b2 = build_index_path(b1d, obj_len) in
+  let mlen = read_nofollow(b2, 5120, 8192, 65000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
     let _w = sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
-    let _init =
-      wr64(b1, 48, mlen) + wr64(b1, 56, obj_len) + wr64(b1, 64, 0) +
-      wr64(b1, 96, 0) + wr64(b1, 104, 0) + wr64(b1, 112, 0) +
-      wr64(b1, 120, 0) + wr64(b1, 128, 127) in
-    // Prologue at 73728 + 120 (7 bytes): xor rbx, rbx; nop*4
-    let _pro =
-      sb(b1, 73728 + 120, 72) + sb(b1, 73728 + 121, 49) + sb(b1, 73728 + 122, 219) +
-      sb(b1, 73728 + 123, 144) + sb(b1, 73728 + 124, 144) + sb(b1, 73728 + 125, 144) +
-      sb(b1, 73728 + 126, 144) in
-    let b2 = (_init + _pro) != 999999999 ? iterate(sym_line_step, 128, b1) : b1 in
-    let err = rd64(b2, 120) in
-    err != 0 ? (
-      let _w = err == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
-                           sys_write(1, "O32_CACHE_ERR=BUILD_FAIL\n", 25) in
-      _w != 999999999 ? err : err
-    ) : (
-      let cur = rd64(b2, 128) in
-      // Epilogue (14 bytes): mov rdi, rbx; and rdi, 0x7f; mov eax, 231; syscall
-      let _epi =
-        sb(b2, 73728 + cur + 0, 72) + sb(b2, 73728 + cur + 1, 137) + sb(b2, 73728 + cur + 2, 223) +
-        sb(b2, 73728 + cur + 3, 72) + sb(b2, 73728 + cur + 4, 131) + sb(b2, 73728 + cur + 5, 231) +
-        sb(b2, 73728 + cur + 6, 127) +
-        sb(b2, 73728 + cur + 7, 184) + sb(b2, 73728 + cur + 8, 231) + sb(b2, 73728 + cur + 9, 0) +
-        sb(b2, 73728 + cur + 10, 0) + sb(b2, 73728 + cur + 11, 0) +
-        sb(b2, 73728 + cur + 12, 15) + sb(b2, 73728 + cur + 13, 5) in
-      let total_sz = cur + 14 in
-      let b3 = _epi != 999999999 ? emit_elf64_header(b2, total_sz) : b2 in
-      let b4 = sha256_raw_hex(b3, 73728, total_sz) in
-      let wrc = write_nofollow(b4, 5632, 73728, total_sz, 493) in
-      wrc < 0 ? (
-        let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
-        _w != 999999999 ? 3 : 3
-      ) : (
-        let t1 = now_us(b4) in
-        let dt = t1 - t0 in
-        let hits = rd64(b4, 96) in
-        let misses = rd64(b4, 104) in
-        let tot = rd64(b4, 112) in
-        let _w0 = sys_write(1, "O32_CACHE_BUILD hits=", 21) in
-        let _w1 = _w0 != 999999999 ? write_u64_dec(b4, hits) : 0 in
-        let _w2 = _w1 != 999999999 ? sys_write(1, " misses=", 8) : 0 in
-        let _w3 = _w2 != 999999999 ? write_u64_dec(b4, misses) : 0 in
-        let _w4 = _w3 != 999999999 ? sys_write(1, " total=", 7) : 0 in
-        let _w5 = _w4 != 999999999 ? write_u64_dec(b4, tot) : 0 in
-        let _w6 = _w5 != 999999999 ? sys_write(1, " out_sha=", 9) : 0 in
-        let _w7 = _w6 != 999999999 ? sys_write(1, b4 + 1056, 64) : 0 in
-        let _w8 = _w7 != 999999999 ? sys_write(1, " relink_us=", 11) : 0 in
-        let _w9 = _w8 != 999999999 ? write_u64_dec(b4, dt) : 0 in
-        let _w10 = _w9 != 999999999 ? sys_write(1, "\n", 1) : 0 in
-        _w10 != 999999999 ? 0 : 0
-      )
-    )
+    let mfv = fnv64_buf(b2, 8192, mlen) in
+    let _ms = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 144, mfv) in
+    let b3 = _ms != 999999999 ? b2 : b2 in
+    let isz = force_verify != 0 ? -1 : read_nofollow(b3, 7424, 262144, 32768) in
+    (isz >= 96 &&
+     gb(b3, 262144) == 71 && gb(b3, 262144 + 1) == 73 &&
+     gb(b3, 262144 + 2) == 51 && gb(b3, 262144 + 3) == 50 &&
+     rd32(b3, 262144 + 4) == 1 &&
+     rd32(b3, 262144 + 12) == mlen &&
+     rd64(b3, 262144 + 16) == mfv) ? (
+      let tot = rd32(b3, 262144 + 8) in
+      (tot >= 0 && tot <= 128 && isz == 96 + tot * 128) ? (
+        let _fo = wr64(b3, 152, 1) in
+        let b4 = _fo != 999999999 ? iterate(fast_entry_step, tot, b3) : b3 in
+        rd64(b4, 152) == 1 ? (
+          let cur = 127 + tot * 16 in
+          let b5 = emit_pro_epi(b4, cur) in
+          let wrc = write_nofollow(b5, 5632, 73728, cur + 14, 493) in
+          wrc < 0 ? (
+            let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+            _w != 999999999 ? 3 : 3
+          ) : print_summary(b5, tot, 0, tot, 1, 262144 + 32, rd64(b5, 160))
+        ) : cmd_full(b4, mlen, obj_len, mfv, rd64(b4, 160))
+      ) : cmd_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
+    ) : cmd_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
   );
 
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
@@ -529,16 +622,19 @@ fn main() -> int =
   let b0 = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
   argc != 5 ? (
-    let _w = sys_write(1, "O32_CACHE_USAGE build <cache_dir> <manifest> <out_elf>\n", 55) in
+    let _w = sys_write(1, "O32_CACHE_USAGE build|verify <cache_dir> <manifest> <out_elf>\n", 62) in
     sys_exit(_w != 999999999 ? 2 : 2)
   ) : (
     let b1 = copy_argv_z(b0, 1, 2560, 32) in
-    (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
-     gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 0) ? (
+    let is_b = (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
+                gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 0) ? 1 : 0 in
+    let is_v = (gb(b1, 2560) == 118 && gb(b1, 2561) == 101 && gb(b1, 2562) == 114 &&
+                gb(b1, 2563) == 105 && gb(b1, 2564) == 102 && gb(b1, 2565) == 121 && gb(b1, 2566) == 0) ? 1 : 0 in
+    (is_b == 1 || is_v == 1) ? (
       let b2 = copy_argv_z(b1, 2, 4096, 480) in
       let b3 = copy_argv_z(b2, 3, 5120, 480) in
       let b4 = copy_argv_z(b3, 4, 5632, 480) in
-      sys_exit(cmd_build(b4))
+      sys_exit(cmd_build(b4, is_v))
     ) : (
       let _w = sys_write(1, "O32_CACHE_ERR=BAD_CMD\n", 22) in
       sys_exit(_w != 999999999 ? 2 : 2)
