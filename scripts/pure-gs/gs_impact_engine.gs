@@ -1170,30 +1170,28 @@ fn is_valid_target(b:int, t:int) -> int =
   str_eq(st, t, (pool + 728)) == 1 ? 1 :
   str_eq(st, t, (pool + 740)) == 1 ? 1 : 0;
 
-effect(openat, read, write, close, mmap, proc)
-fn do_build(b:int) -> int =
+effect(openat, read, write, close, mmap, proc, exit_group)
+fn do_build_no_proj(b:int, tgt:int) -> int =
+  let pool = b + 8192 in
+  rd_u64_le(b, 7192) == 1 ?
+    (let _0 = ob_s(b, (pool + 3472)) in
+     let _1 = ob_s(b, tgt) in
+     let _2 = ob_s(b, (pool + 3544)) in
+     let _3 = ob_s(b, tgt) in
+     let _4 = ob_s(b, (pool + 3616)) in
+     write_out(1, b + 2883584, rd_u64_le(b, 7280)) + ((_0+_1+_2+_3+_4) & 0)) :
+    (let argv = b + 40960 + 2816 in
+     let _a0 = wr_u64_le(argv, 0, (pool + 460)) in
+     let _a1 = wr_u64_le(argv, 8, (pool + 572)) in
+     let _a2 = wr_u64_le(argv, 16, (pool + 200)) in
+     let _a3 = wr_u64_le(argv, 24, tgt) in
+     let _a4 = wr_u64_le(argv, 32, 0) in
+     sys_exit(run_exec_rc(b + ((_a0+_a1+_a2+_a3+_a4) & 0), (pool + 460), argv)));
+
+effect(openat, read, write, close, mmap, exit_group)
+fn do_build_proj(b:int, tgt:int, proj:int) -> int =
   let pool = b + 8192 in
   let st = b + 659456 + 384 in
-  let tgt = rd_u64_le(b, 7416) in
-  let proj = rd_u64_le(b, 7424) in
-  tgt == 0 ? die_json(b, 2, 1580) :
-  is_valid_target(b, tgt) == 0 ?
-    (proj != 0 ? die_json(b, 3, 1756) : die_json(b, 2, 1580)) :
-  proj == 0 ?
-    (rd_u64_le(b, 7192) == 1 ?
-      (let _0 = ob_s(b, (pool + 3472)) in
-       let _1 = ob_s(b, tgt) in
-       let _2 = ob_s(b, (pool + 3544)) in
-       let _3 = ob_s(b, tgt) in
-       let _4 = ob_s(b, (pool + 3616)) in
-       write_out(1, b + 2883584, rd_u64_le(b, 7280)) + ((_0+_1+_2+_3+_4) & 0)) :
-      (let argv = b + 40960 + 2816 in
-       let _a0 = wr_u64_le(argv, 0, (pool + 460)) in
-       let _a1 = wr_u64_le(argv, 8, (pool + 572)) in
-       let _a2 = wr_u64_le(argv, 16, (pool + 200)) in
-       let _a3 = wr_u64_le(argv, 24, tgt) in
-       let _a4 = wr_u64_le(argv, 32, 0) in
-       sys_exit(run_exec_rc(b + ((_a0+_a1+_a2+_a3+_a4) & 0), (pool + 460), argv)))) :
   let pbuf = b + 786432 in
   let plen = read_file_full(b, (pool + 636), pbuf, 1048500) in
   plen <= 0 ? die_json(b, 2, 1656) :
@@ -1203,7 +1201,7 @@ fn do_build(b:int) -> int =
   let _n1 = cp_b(ndl + 6, proj, pl) in
   let _n2 = buf_set_byte(ndl, 6 + pl, 34) in
   let _n3 = buf_set_byte(ndl, 7 + pl, 0) in
-  let ppos = find_sub_cstr(st, pbuf, plen, ndl) in
+  let ppos = find_sub_cstr(st, pbuf + ((_n0+_n1+_n2+_n3) & 0), plen, ndl) in
   let ppos2 = ppos >= 0 ? ppos :
     (let _m0 = buf_set_byte(ndl, 5, 32) in
      let _m1 = buf_set_byte(ndl, 6, 34) in
@@ -1229,6 +1227,16 @@ fn do_build(b:int) -> int =
    let _10 = ob_s(b, (pool + 3468)) in
    write_out(1, b + 2883584, rd_u64_le(b, 7280)) + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10) & 0));
 
+effect(openat, read, write, close, mmap, proc, exit_group)
+fn do_build(b:int) -> int =
+  let tgt = rd_u64_le(b, 7416) in
+  let proj = rd_u64_le(b, 7424) in
+  tgt == 0 ? die_json(b, 2, 1580) :
+  is_valid_target(b, tgt) == 0 ?
+    (proj != 0 ? die_json(b, 3, 1756) : die_json(b, 2, 1580)) :
+  proj == 0 ? do_build_no_proj(b, tgt) :
+  do_build_proj(b, tgt, proj);
+
 effect(openat, read, write, close, mmap)
 fn do_evolve(b:int) -> int =
   let pool = b + 8192 in
@@ -1236,7 +1244,7 @@ fn do_evolve(b:int) -> int =
   let _lg = load_or_build_graph(b) in
   sym != 0 ?
     (rd_u64_le(b + (_lg & 0), 7352) == 0 ? die_json(b, 2, 1492) :
-     let _0 = ob_s(b, (pool + 3620)) in
+     let _0 = ob_s(b + (_lg & 0), (pool + 3620)) in
      let _1 = ob_s(b, cache_status_ptr(b)) in
      let _2 = ob_s(b, (pool + 3640)) in
      let _3 = ob_bytes(b, b + 4608, 64) in
@@ -1248,7 +1256,7 @@ fn do_evolve(b:int) -> int =
      let _9 = ob_s(b, sym) in
      let _10 = ob_s(b, (pool + 3792)) in
      write_out(1, b + 2883584, rd_u64_le(b, 7280)) + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10) & 0)) :
-    (let _0 = ob_s(b, (pool + 3796)) in
+    (let _0 = ob_s(b + (_lg & 0), (pool + 3796)) in
      let _1 = ob_s(b, cache_status_ptr(b)) in
      let _2 = ob_s(b, (pool + 3816)) in
      let _3 = ob_u64(b, rd_u64_le(b, 7240)) in
