@@ -3591,6 +3591,15 @@ jobs:
       - name: Verify prettier-rc-json-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/prettier-rc-json-hdr-pure-gs/prettier_rc_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "35ab8c8432f6d88fe80748b36d5de2db4b55b7360513ecfabc1486ada591ea38"
+      - name: Verify composer-json-php-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/composer-json-php-hdr-pure-gs/composer_json_php_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "9280c63df8edf667988e5f15a98f8d8628ce98300ac695d72db504b2dd150707"
+      - name: Verify eslint-rc-json-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/eslint-rc-json-hdr-pure-gs/eslint_rc_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "2db56398f91f343cc9498cae305fae8ac903464aeff7cf0cfbe2ff26cb700454"
+      - name: Verify iptables-save-rule-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iptables-save-rule-hdr-pure-gs/iptables_save_rule_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "280f3042a6ad8386af6692f1703eeb70712727aefa8b21d4d9bc40edceb05ee0"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
