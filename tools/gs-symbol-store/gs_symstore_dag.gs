@@ -736,7 +736,17 @@ fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
     (sz == 0 ? (let c3 = sys_close(fd) in (c3 != 999999999 ? 0 : 0)) :
      (let got = read_all(b, fd, dst_off, sz) in
       let c4 = sys_close(fd) in
-      (got < 0 && c4 >= -999999999) ? -1 : sz))));
+      c4 != 999999999 ? (got < 0 ? -1 : sz) : -1))));
+
+// read_ref_fast(b, path_off, dst_off, cap) -> single openat+read+close (no fstat syscall, zero FD leak)
+effect(mmap, openat, read, close)
+fn read_ref_fast(b:int, path_off:int, dst_off:int, cap:int) -> int =
+  let fd = openat_ro_nf(b, path_off) in
+  fd < 0 ? -1 :
+  (let nr = sys_read(fd, b + dst_off, cap) in
+   let z = wr64(b, 3056, nr) in
+   let c0 = sys_close(fd) in
+   (z != 999999999 && c0 != 999999999) ? (let r = rd64(b, 3056) in r <= 0 ? -1 : r) : -1);
 
 // Parse non-negative decimal i64 from b[base+pos..end); returns -1 if empty/non-digit
 // Scalar slots: 3008=base, 3016=pos, 3024=end, 3032=acc, 3040=out_sz, 3048=digits
@@ -763,7 +773,7 @@ fn parse_dec_at(b:int, base:int, pos:int, end:int) -> int =
 effect(mmap, openat, fstat, getdents64, read, close)
 fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
   let z0 = buf_set_byte(b, sha_out, 0) + buf_set_byte(b, name_out, 0) + buf_set_byte(b, sig_out, 0) in
-  let sz = z0 != 999999999 ? read_small_file(b, ref_path, 14352, 1022) : -1 in
+  let sz = z0 != 999999999 ? read_ref_fast(b, ref_path, 14352, 1022) : -1 in
   (sz <= 0) ? -1 :
   (let z1 = buf_set_byte(b, 14352 + sz, 0) in
    let s0 = 0 in
