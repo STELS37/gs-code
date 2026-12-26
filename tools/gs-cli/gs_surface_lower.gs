@@ -1,6 +1,10 @@
 // gs_surface_lower.gs — GS v3 Surface Lowerer (compile-time, zero-libc, iterate-only)
-// Supports: enum, struct (u8|u16|u32|u64|i64, auto-offset, bounds-checked get/set -> -1 OOB),
-//           view <V> on <S> (stride + bounds-checked _at), while_bounded <N> <Max> <StepFn>.
+// Supports: enum, struct (u8|u16|u32|u64|i64 + nested structs, natural alignment, _SIZE/_ALIGN,
+//           bounds-checked get/set/ptr -> -1 OOB), view <V> on <S> (stride + bounds-checked _at),
+//           while_bounded <N> <Max> <StepFn>.
+
+effect(pure)
+fn align_up(off:int, a:int) -> int = a <= 1 ? off : (((off + a - 1) / a) * a);
 
 effect(mmap)
 fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -196,12 +200,22 @@ fn find_struct_step(acc:int, idx:int, b:int) -> int =
   (acc >= 0 || idx >= ns) ? acc : (
     let ent = 2048 + idx * 16 in
     slice_eq(b, rd64(b, 216), rd64(b, 224), rd32(b, ent), rd32(b, ent + 4)) == 1 ?
-      rd32(b, ent + 8) : -1
+      idx : -1
   );
 
 effect(mmap)
-fn find_struct_size(b:int, off:int, len:int) -> int =
+fn find_struct_idx(b:int, off:int, len:int) -> int =
   iterate(find_struct_step, 16, -1, sq(b, wr64(b, 216, off) + wr64(b, 224, len)));
+
+effect(mmap)
+fn find_struct_size(b:int, off:int, len:int) -> int =
+  let idx = find_struct_idx(b, off, len) in
+  idx < 0 ? -1 : rd32(b, 2048 + idx * 16 + 8);
+
+effect(mmap)
+fn find_struct_align(b:int, off:int, len:int) -> int =
+  let idx = find_struct_idx(b, off, len) in
+  idx < 0 ? -1 : rd32(b, 2048 + idx * 16 + 12);
 
 // Type widths: u8=1, u16=2, u32=4, u64=8, i64=8
 effect(mmap)
@@ -245,14 +259,17 @@ fn emit_le_set_step(b:int, k:int) -> int =
   );
 
 effect(mmap, write)
-fn emit_struct_field(b:int, f_off:int, f_len:int, w:int) -> int =
+fn emit_struct_field(b:int, f_off:int, f_len:int, w:int, fa:int) -> int =
   let fd = rd64(b, 192) in
   let sn_off = rd64(b, 40) in
   let sn_len = rd64(b, 48) in
-  let off = rd64(b, 32) in
+  let off = align_up(rd64(b, 32), fa) in
   let end_off = off + w in
+  let cur_a = rd64(b, 136) in
+  let new_a = fa > cur_a ? fa : cur_a in
+  let b0 = sq(b, wr64(b, 32, off) + wr64(b, 136, new_a)) in
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
-  let b1 = emit_slice(sq(b, _0), sn_off, sn_len) in
+  let b1 = emit_slice(sq(b0, _0), sn_off, sn_len) in
   let _1 = sys_write(fd, "_off_", 5) in
   let b2 = emit_slice(sq(b1, _1), f_off, f_len) in
   let _2 = sys_write(fd, "() -> int = ", 12) in
@@ -279,20 +296,53 @@ fn emit_struct_field(b:int, f_off:int, f_len:int, w:int) -> int =
   b_wr64(sq(bb, _d), 32, end_off);
 
 effect(mmap, write)
+fn emit_struct_nested_field(b:int, f_off:int, f_len:int, w:int, fa:int) -> int =
+  let fd = rd64(b, 192) in
+  let sn_off = rd64(b, 40) in
+  let sn_len = rd64(b, 48) in
+  let off = align_up(rd64(b, 32), fa) in
+  let end_off = off + w in
+  let cur_a = rd64(b, 136) in
+  let new_a = fa > cur_a ? fa : cur_a in
+  let b0 = sq(b, wr64(b, 32, end_off) + wr64(b, 136, new_a)) in
+  let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+  let b1 = emit_slice(sq(b0, _0), sn_off, sn_len) in
+  let _1 = sys_write(fd, "_off_", 5) in
+  let b2 = emit_slice(sq(b1, _1), f_off, f_len) in
+  let _2 = sys_write(fd, "() -> int = ", 12) in
+  let b3 = emit_int(sq(b2, _2), off) in
+  let _3 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+  let b4 = emit_slice(sq(b3, _3), sn_off, sn_len) in
+  let _4 = sys_write(fd, "_ptr_", 5) in
+  let b5 = emit_slice(sq(b4, _4), f_off, f_len) in
+  let _5 = sys_write(fd, "(base:int, cap:int) -> int = (base < 0 || base + ", 49) in
+  let b6 = emit_int(sq(b5, _5), end_off) in
+  let _6 = sys_write(fd, " > cap) ? -1 : (base + ", 23) in
+  let b7 = emit_int(sq(b6, _6), off) in
+  sq(b7, sys_write(fd, ");\n", 3));
+
+effect(mmap, write)
 fn emit_struct_end(b:int) -> int =
   let fd = rd64(b, 192) in
   let sn_off = rd64(b, 40) in
   let sn_len = rd64(b, 48) in
-  let sz = rd64(b, 32) in
+  let al = rd64(b, 136) in
+  let eff_al = al > 0 ? al : 1 in
+  let sz = align_up(rd64(b, 32), eff_al) in
   let ns = rd64(b, 128) in
   let ent = 2048 + ns * 16 in
-  let b1 = sq(b, wr32(b, ent, sn_off) + wr32(b, ent + 4, sn_len) + wr32(b, ent + 8, sz) +
+  let b1 = sq(b, wr32(b, ent, sn_off) + wr32(b, ent + 4, sn_len) +
+                 wr32(b, ent + 8, sz) + wr32(b, ent + 12, eff_al) +
                  wr64(b, 128, ns + 1) + wr64(b, 56, 0)) in
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
   let b2 = emit_slice(sq(b1, _0), sn_off, sn_len) in
   let _1 = sys_write(fd, "_SIZE() -> int = ", 17) in
   let b3 = emit_int(sq(b2, _1), sz) in
-  sq(b3, sys_write(fd, ";\n", 2));
+  let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+  let b4 = emit_slice(sq(b3, _2), sn_off, sn_len) in
+  let _3 = sys_write(fd, "_ALIGN() -> int = ", 18) in
+  let b5 = emit_int(sq(b4, _3), eff_al) in
+  sq(b5, sys_write(fd, ";\n", 2));
 
 effect(mmap, write)
 fn emit_enum_end(b:int) -> int =
@@ -332,7 +382,11 @@ fn parse_line(b:int, ls:int, le:int) -> int =
             let t_start = skip_ws(b, p1 + 1, le) in
             let t_end = scan_id(b, t_start, le) in
             let w = type_width(b, t_start, t_end - t_start) in
-            w > 0 ? emit_struct_field(b, p0, f_end - p0, w) : b_wr64(b, 24, 2)
+            w > 0 ? emit_struct_field(b, p0, f_end - p0, w, w) : (
+              let nsz = find_struct_size(b, t_start, t_end - t_start) in
+              let nal = find_struct_align(b, t_start, t_end - t_start) in
+              nsz > 0 ? emit_struct_nested_field(b, p0, f_end - p0, nsz, nal) : b_wr64(b, 24, 2)
+            )
           ) : b_wr64(b, 24, 3)
         ) : (
           rd64(b, 64) == 1 ? (
@@ -361,7 +415,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
             is_kw6(b, p0, klen, 115, 116, 114, 117, 99, 116) == 1 ? (
               let n_s = skip_ws(b, k_end, le) in
               let n_e = scan_id(b, n_s, le) in
-              sq(b, wr64(b, 56, 1) + wr64(b, 32, 0) + wr64(b, 40, n_s) + wr64(b, 48, n_e - n_s))
+              sq(b, wr64(b, 56, 1) + wr64(b, 32, 0) + wr64(b, 136, 1) + wr64(b, 40, n_s) + wr64(b, 48, n_e - n_s))
             ) : (
               is_kw4(b, p0, klen, 101, 110, 117, 109) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
@@ -441,9 +495,9 @@ fn cmd_lower(b:int) -> int =
     fd < 0 ? sq(4, sys_write(1, "ERR: cannot open output\n", 24)) : (
       let _z = wr64(b, 24, 0) + wr64(b, 56, 0) + wr64(b, 64, 0) +
                wr64(b, 112, 0) + wr64(b, 120, n) + wr64(b, 128, 0) +
-               wr64(b, 160, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) +
-               wr64(b, 192, fd) in
-      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, bounds-checked, iterate-only)\n", 75) : 0 in
+               wr64(b, 136, 1) + wr64(b, 160, 0) + wr64(b, 176, 0) +
+               wr64(b, 184, 0) + wr64(b, 192, fd) in
+      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, iterate-only)\n", 76) : 0 in
       let b1 = iterate(lower_line_step, 512, sq(b, _hdr)) in
       let err = rd64(b1, 24) in
       let _c = sys_close(fd) in
@@ -470,7 +524,8 @@ fn main() -> int =
                  gb(b1, 2563) == 102 && gb(b1, 2564) == 116 && gb(b1, 2565) == 101 &&
                  gb(b1, 2566) == 115 && gb(b1, 2567) == 116 && gb(b1, 2568) == 0) ? 1 : 0 in
     is_st == 1 ? (
-      st_find_run(0) == 70 ? (
+      let al_ok = (align_up(1, 4) == 4 && align_up(12, 8) == 16 && align_up(8, 4) == 8 && align_up(3, 1) == 3) ? 1 : 0 in
+      (st_find_run(0) == 70 && al_ok == 1) ? (
         sys_exit(sq(0, sys_write(1, "SURFACE_SELFTEST=PASS\n", 22)))
       ) : (
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
