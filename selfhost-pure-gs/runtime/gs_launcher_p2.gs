@@ -94,6 +94,7 @@ fn S_ERR_OOP(m:int) -> int = m + 9184;
 fn S_ERR_WOP(m:int) -> int = m + 9200;
 fn S_ERR_COP(m:int) -> int = m + 9216;
 fn S_NL(m:int) -> int = m + 9232;
+fn S_ERR_CLI_NO_EFF(m:int) -> int = m + 9248;
 
 effect(mmap)
 fn init_S_USAGE(m:int) -> int =
@@ -470,6 +471,20 @@ effect(mmap)
 fn init_S_NL(m:int) -> int =
   let _w0 = wr_b(m, 9232, 10) in
   let _w1 = wr_b(m, 9233, 0) in m + ((_w0+_w1) & 0);
+effect(mmap)
+fn init_S_ERR_CLI_NO_EFF(m:int) -> int =
+  let _w0 = wr32(m, 9248, 1868767867) in
+  let _w1 = wr32(m, 9252, 975332708) in
+  let _w2 = wr32(m, 9256, 1130317090) in
+  let _w3 = wr32(m, 9260, 1314867532) in
+  let _w4 = wr32(m, 9264, 1178951503) in
+  let _w5 = wr32(m, 9268, 1413694790) in
+  let _w6 = wr32(m, 9272, 1814178850) in
+  let _w7 = wr32(m, 9276, 577072745) in
+  let _w8 = wr32(m, 9280, 573321530) in
+  let _w9 = wr32(m, 9284, 577531747) in
+  let _w10 = wr32(m, 9288, 8204602) in
+  m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10) & 0);
 
 effect(mmap)
 fn init_strings(m:int) -> int =
@@ -521,7 +536,8 @@ fn init_strings(m:int) -> int =
   let _s = init_S_ERR_OOP(_s) in
   let _s = init_S_ERR_WOP(_s) in
   let _s = init_S_ERR_COP(_s) in
-  let _s = init_S_NL(_s) in  _s;
+  let _s = init_S_NL(_s) in
+  let _s = init_S_ERR_CLI_NO_EFF(_s) in  _s;
 
 // ---- String helpers ----
 effect(mmap)
@@ -582,6 +598,64 @@ fn die(msg:int, code:int, m:int) -> int =
   let _w1 = sys_write(2, msg, n) in
   let _w2 = sys_write(2, S_NL(m), 1) in
   sys_exit(code + ((_w1 + _w2) & 0));
+
+
+// ---- Source-buffer effect(...) declaration check (fail-closed for --cli) ----
+effect(mmap)
+fn is_ident_b(ch:int) -> int =
+  ((ch >= 48 && ch <= 57) || (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || ch == 95) ? 1 : 0;
+
+effect(mmap)
+fn match_effect_at(src:int, len:int, i:int) -> int =
+  (i + 7 > len) ? 0 :
+  ((buf_byte(src, i) & 255) != 101) ? 0 :
+  ((buf_byte(src, i + 1) & 255) != 102) ? 0 :
+  ((buf_byte(src, i + 2) & 255) != 102) ? 0 :
+  ((buf_byte(src, i + 3) & 255) != 101) ? 0 :
+  ((buf_byte(src, i + 4) & 255) != 99) ? 0 :
+  ((buf_byte(src, i + 5) & 255) != 116) ? 0 :
+  ((buf_byte(src, i + 6) & 255) != 40) ? 0 :
+  (i > 0 && is_ident_b(buf_byte(src, i - 1) & 255) != 0) ? 0 : 1;
+
+effect(mmap)
+fn eff_scan_b_step(c:int, _i:int) -> int =
+  (rd64(c, 32) != 0) ? c :
+  let i = rd64(c, 16) in
+  let end_i = rd64(c, 40) in
+  (i >= end_i) ? c :
+  let src = rd64(c, 0) in
+  let len = rd64(c, 8) in
+  let in_cmt = rd64(c, 24) in
+  let ch = buf_byte(src, i) & 255 in
+  (in_cmt != 0) ?
+    ((ch == 10) ? wr64(wr64(c, 24, 0), 16, i + 1) : wr64(c, 16, i + 1)) :
+  (ch == 47 && i + 1 < len && (buf_byte(src, i + 1) & 255) == 47) ?
+    wr64(wr64(c, 24, 1), 16, i + 2) :
+  (match_effect_at(src, len, i) != 0) ?
+    wr64(c, 32, 1) :
+  wr64(c, 16, i + 1);
+
+effect(mmap)
+fn eff_scan_chunk_step(c:int, _i:int) -> int =
+  (rd64(c, 32) != 0) ? c :
+  let off = rd64(c, 16) in
+  let tot = rd64(c, 8) in
+  (off >= tot) ? c :
+  let rem = tot - off in
+  let ch = (rem > 4096) ? 4096 : rem in
+  let c0 = wr64(c, 40, off + ch) in
+  let c1 = iterate(eff_scan_b_step, ch, c0) in
+  (rd64(c1, 32) != 0) ? c1 :
+  (rd64(c1, 16) < off + ch) ? wr64(c1, 16, off + ch) : c1;
+
+effect(mmap)
+fn src_has_effect(src:int, len:int, m:int) -> int =
+  (len < 7) ? 0 :
+  let chunks = (len + 4095) / 4096 in
+  let c = o_ctx(m) + 128 in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, src), 8, len), 16, 0), 24, 0), 32, 0), 40, 0) in
+  let c1 = iterate(eff_scan_chunk_step, chunks, c0) in
+  (rd64(c1, 32) != 0) ? 1 : 0;
 
 // ---- Copy helpers (chunked to stay well under S1 iterate cap 524288) ----
 effect(mmap)
@@ -1013,6 +1087,7 @@ fn run_pipeline(m:int) -> int =
   let m7 = m6 + (join_path(o_patl(m6), gd, S_ATLAS(m6), m6) & 0) in
   let src_len = read_all_file(rd64(m7, 112), m7, 144) in
   (src_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
+  (rd64(m7, 64) != 0 && rd64(m7, 56) == 0 && src_has_effect(rd64(m7, 144), src_len, m7) == 0) ? die(S_ERR_CLI_NO_EFF(m7), 52, m7) :
   let atlas_len = read_all_file(o_patl(m7), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
   let _sl = wr64(wr64(m7, 152, src_len), 168, atlas_len) in
