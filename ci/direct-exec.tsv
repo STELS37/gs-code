@@ -45,6 +45,7 @@ gs-schema-gate-pure-gs	default	0	.gs-cache/cas/gs_schema_gate.elf	std/manifest.t
 gs-sha256sums-elf-guard	default	0	.gs-cache/cas/gs_sha256sums_elf_guard.elf
 gs-spec-drift-gate	default	0	.gs-cache/cas/gs_spec_gen.elf	--check
 gs-stage1-combined-driver	default	0	.gs-cache/cas/gs_stage1_combined_driver.elf	--diag=json
+gs-surface-v94-lsp-e2e	default	0	.gs-cache/cas/gs_lsp.elf	--self-e2e
 gs-symbol-store-pure-gs-gate	default	0	.gs-cache/cas/gs_symbol_store.elf	--self-test
 gs-symbol-store-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--self-test
 gs-symstore-repl-gate	default	0	.gs-cache/cas/gs_symstore_repl_gate.elf
@@ -108,6 +109,7 @@ phase24_http_kv_gate	default	2	.gs-cache/cas/phase24_http_kv_gate.elf
 pkg-cli-bootstrap-check	default	0	.gs-cache/cas/gs_pkg_cli.elf	bootstrap:check
 pkg-cli-test	default	0	.gs-cache/cas/gs_pkg_cli.elf	test	--dry-run	--dispatch=bootstrap/gs-seed.x86_64.elf
 pure-gs-apps-6of6-parity	default	0	.gs-cache/cas/pure_gs_apps_parity_check.elf	apps/pure-gs/greenchat/main.gs	apps/pure-gs/slteshka/main.gs	apps/pure-gs/myvpn/main.gs	apps/pure-gs/ledger/main.gs	apps/pure-gs/office-managers-os/main.gs	apps/pure-gs/tender/main.gs	apps/pure-gs/manifest.json	apps/pure-gs/gs.projects.jsonl
+pure-lib-contract-runner	default	0	.gs-cache/cas/pure_lib_contract_runner.elf
 release-seal	default	0	.gs-cache/cas/release_seal.elf	--sha256	bootstrap/gs-seed.x86_64.elf
 release-seal-pqc-level5	default	0	.gs-cache/cas/gs_release_seal.elf	--pqc-level5	.
 release-seal-pqc-trifecta	default	0	.gs-cache/cas/gs_release_seal.elf	--pqc-trifecta	.
