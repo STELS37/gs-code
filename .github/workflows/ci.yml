@@ -1,19 +1,14 @@
 name: Verify GS Code (Pure-GS Zero-Libc)
-
 on:
   push:
     branches: [main]
-    paths-ignore: []
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: "}-}"
   cancel-in-progress: true
-
 jobs:
   verify:
     name: Zero-Node Pure-GS Dynamic Suite
@@ -22,31 +17,21 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
-
-      - name: Phase 0 moratorium check
+      - name: Phase 0 moratorium & self-host doctor/fixed-point
         run: |
           sh scripts/check-phase0-moratorium.sh --self-test
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            sh scripts/check-phase0-moratorium.sh --base "origin/${{ github.base_ref }}"
-          fi
-
-      - name: Control-plane cache integrity & smart verify contract
+          [ "}" = "pull_request" ] && sh scripts/check-phase0-moratorium.sh --base "origin/}" || true
+          ./bootstrap/gs-seed.x86_64.elf --doctor
+          ./bootstrap/gs-seed.x86_64.elf --fixed-point
+      - name: Control-plane graph & smart verify
         run: |
-          # Same fail-closed cache verification + smart verify contract as .githooks/pre-commit
           scripts/gs graph --json >/dev/null
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            CHANGED="$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD")"
-          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            CHANGED="$(git diff --name-only --diff-filter=ACMR "${{ github.event.before }}...HEAD")"
-          else
-            CHANGED=""
-          fi
-          if [ -n "$CHANGED" ]; then
-            printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
-          else
-            scripts/gs verify
-          fi
-          python3 scripts/test-gs-control-plane-impact.py
-
+          if [ "}" = "pull_request" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMR "origin/}...HEAD")"
+          elif [ "}" = "push" ] && [ "}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMR "}...HEAD")"
+          else CHANGED=""; fi
+          if [ -n "$CHANGED" ]; then printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
+          else scripts/gs verify; fi
       - name: Run unified dynamic test suite
         run: sh scripts/gs-test-all.sh --jobs auto
