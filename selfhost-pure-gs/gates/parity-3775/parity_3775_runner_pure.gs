@@ -1,3 +1,4 @@
+import "std/arena.gs"
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/parity-3775/parity_3775_runner.c
 // Built with: gs_driver_p3.elf --det-compile parity_3775_runner_pure.gs parity_3775_runner.elf --cli --no-isolate --regions 0 --scalars 0
 
@@ -295,15 +296,8 @@ fn p3775_eq_step(st:int, i:int) -> int =
 fn p3775_cstr_eq(a:int, b:int, scr:int) -> int =
   (w23_parity_3775_runner_pure_e3a824_rd64le(iterate(p3775_eq_step, 512, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, a), 16, b)), 0) == 1) ? 1 : 0;
 
-fn p3775_parse_u64_step(st:int, _i:int) -> int =
-  (w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) != 0) ? st :
-  (let p = w23_parity_3775_runner_pure_e3a824_rd64le(st, 8) in let idx = w23_parity_3775_runner_pure_e3a824_rd64le(st, 16) in
-   let c = w27_p3775_ub(p, idx) in
-   (c >= 48 && c <= 57) ?
-     w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 16, idx + 1), 24, w23_parity_3775_runner_pure_e3a824_rd64le(st, 24) * 10 + (c - 48)) :
-     w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, 1));
 fn p3775_parse_u64(p:int, scr:int) -> int =
-  w23_parity_3775_runner_pure_e3a824_rd64le(iterate(p3775_parse_u64_step, 32, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, p), 16, 0), 24, 0)), 24);
+  (p <= 0 || w27_p3775_ub(p, 0) == 45) ? 0 : k_parse_i64(p, 0, 32, scr);
 
 fn p3775_join_path(out:int, cap:int, a:int, b:int, scr:int) -> int =
   let la = bslice_cstr_len(a, scr) in

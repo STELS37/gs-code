@@ -142,7 +142,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
   let b0 = _st0 != 999999999 ? bt : bt in
-  let cdir_len = cstrlen(b0, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _ob =
@@ -458,7 +458,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn g
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
   let b0 = _st0 != 999999999 ? bt : bt in
-  let cdir_len = cstrlen(b0, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _ob =
@@ -570,7 +570,7 @@ effect(mmap, openat, fstat, read, close) fn gcc_gc_mark_line_step(b:int, _i:int)
   );
 
 effect(mmap, openat, fstat, read, write, close, getdents64, unlinkat, exit) fn cmd_gc(b:int) -> int =
-  let cdir_len = cstrlen(b, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
@@ -632,7 +632,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
       let t0 = w24_chc_now_us(b) in
       let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, 0) in
       let b0 = _st0 != 999999999 ? b : b in
-      let cdir_len = cstrlen(b0, 4096, 480) in
+      let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
       let obj_len = cdir_len + 4 in
       let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
       mlen <= 0 ? (
@@ -740,7 +740,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let t0 = w24_chc_now_us(b) in
             let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, op == 2 ? 1 : 0) in
             let b0 = _st0 != 999999999 ? b : b in
-            let cdir_len = cstrlen(b0, 4096, 480) in
+            let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
             let obj_len = cdir_len + 4 in
             let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
             mlen <= 0 ? (
@@ -810,7 +810,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
   );
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn gcc_cmd_link_ipc(b:int) -> int =
-  let cdir_len = cstrlen(b, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +

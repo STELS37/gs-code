@@ -133,7 +133,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
   let b0 = _st0 != 999999999 ? bt : bt in
-  let cdir_len = cstrlen(b0, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _ob =
@@ -450,7 +450,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn c
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
   let b0 = _st0 != 999999999 ? bt : bt in
-  let cdir_len = cstrlen(b0, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _ob =
@@ -556,7 +556,7 @@ effect(mmap, openat, fstat, read, close) fn gc_mark_line_step(b:int, _i:int) -> 
   );
 
 effect(mmap, openat, fstat, read, write, close, getdents64, unlinkat, exit) fn cmd_gc(b:int) -> int =
-  let cdir_len = cstrlen(b, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
@@ -618,7 +618,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
       let t0 = w24_chc_now_us(b) in
       let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, 0) in
       let b0 = _st0 != 999999999 ? b : b in
-      let cdir_len = cstrlen(b0, 4096, 480) in
+      let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
       let obj_len = cdir_len + 4 in
       let mlen = read_nofollow(b0, 5120, 8192, 65000) in
       mlen <= 0 ? (
@@ -735,7 +735,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let t0 = w24_chc_now_us(b) in
             let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, op == 2 ? 1 : 0) in
             let b0 = _st0 != 999999999 ? b : b in
-            let cdir_len = cstrlen(b0, 4096, 480) in
+            let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
             let obj_len = cdir_len + 4 in
             let mlen = read_nofollow(b0, 5120, 8192, 65000) in
             mlen <= 0 ? (
@@ -810,7 +810,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
 // Ready-to-flip stream-accept interface hook: binds any connected (in_fd, out_fd)
 // pair (stdin/stdout, socketpair, or future sys_accept4 fd) into the resident loop.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn cmd_link_stream_fd(b:int, in_fd:int, out_fd:int) -> int =
-  let cdir_len = cstrlen(b, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
@@ -844,8 +844,8 @@ effect(mmap, net_unix, socket, connect) fn dg_connect_retry_step(b:int, _i:int) 
   );
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, socket, connect, bind) fn cmd_link_dgram(b:int) -> int =
-  let slen = cstrlen(b, 3401240, 104) in
-  let clen = cstrlen(b, 3401360, 104) in
+  let slen = bslice_cstr_len(b + 3401240, 104) in
+  let clen = bslice_cstr_len(b + 3401360, 104) in
   (slen < 1 || slen > 103 || clen < 1 || clen > 103) ? 2 : (
     let bz = iterate(zero_dg_step, 232, b) in
     let _sf = sb(bz, 3401000, 1) + sb(bz, 3401001, 0) + sb(bz, 3401002, 0) in
@@ -955,7 +955,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
   st_verify_all(b, rc, nr, u0, u1);
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime) fn cmd_selftest(b:int) -> int =
-  let cdir_len = cstrlen(b, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let br0 = st_build_tmp_name(b, 3402000, cdir_len, 113) in
   let br1 = st_build_tmp_name(br0, 3402512, cdir_len, 114) in
   let bf0 = st_pack_frame(br1, 0, 88, 88, 88, 88, 1, 4, 1) in

@@ -112,20 +112,6 @@ fn sha_emit_step(b:int, i:int) -> int =
   _r != 999999999 ? b : b;
 
 effect(mmap)
-fn cstrlen_step(b:int, i:int) -> int =
-  let base = bslice_get_u64_le(b, 0) in
-  let done = bslice_get_u64_le(b, 16) in
-  done != 0 ? b : (
-    gb(b, base + i) == 0 ? (bslice_put_u64_le_ret(b, 24, i) + bslice_put_u64_le_ret(b, 16, 1) != 999999999 ? b : b) : b
-  );
-
-effect(mmap)
-fn cstrlen(b:int, off:int, maxn:int) -> int =
-  let _p = bslice_put_u64_le_ret(b, 0, off) + bslice_put_u64_le_ret(b, 16, 0) + bslice_put_u64_le_ret(b, 24, maxn) in
-  let b1 = _p != 999999999 ? iterate(cstrlen_step, maxn, b) : b in
-  bslice_get_u64_le(b1, 24);
-
-effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 16) in
   done != 0 ? b : (
@@ -339,7 +325,7 @@ fn gc_dirent_step(b:int, _i:int) -> int =
     let reclen = gb(b, base_e + 16) | (gb(b, base_e + 17) << 8) in
     reclen <= 0 ? (bslice_put_u64_le_ret(b, 520032, nread) != 999999999 ? b : b) : (
       let nm = base_e + 19 in
-      let nlen = cstrlen(b, nm, 255) in
+      let nlen = bslice_cstr_len(b + nm, 255) in
       let _np = bslice_put_u64_le_ret(b, 520032, pos + reclen) in
       let b1 = _np != 999999999 ? b : b in
       (nlen == 68 &&
@@ -377,7 +363,7 @@ fn gc_count_dirent_step(b:int, _i:int) -> int =
     let reclen = gb(b, base_e + 16) | (gb(b, base_e + 17) << 8) in
     reclen <= 0 ? (bslice_put_u64_le_ret(b, 520032, nread) != 999999999 ? b : b) : (
       let nm = base_e + 19 in
-      let nlen = cstrlen(b, nm, 255) in
+      let nlen = bslice_cstr_len(b + nm, 255) in
       let _np = bslice_put_u64_le_ret(b, 520032, pos + reclen) in
       let b1 = _np != 999999999 ? b : b in
       (nlen == 68 &&
@@ -821,7 +807,7 @@ fn fast_link_entry_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn derive_slabs_path(b:int) -> int =
-  let mlen = cstrlen(b, 5120, 480) in
+  let mlen = bslice_cstr_len(b + 5120, 480) in
   mlen < 12 ? 0 : (
     let p = 5120 + mlen - 12 in
     (gb(b, p + 0) == 109 && gb(b, p + 1) == 97 && gb(b, p + 2) == 110 &&
@@ -841,7 +827,7 @@ fn derive_slabs_path(b:int) -> int =
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
 fn cmd_link_serve(b:int) -> int =
-  let cdir_len = cstrlen(b, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b + 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
