@@ -1014,6 +1014,28 @@
       "expected_result": "PHASE24_HTTP_KV_GATE=PASS",
       "real_failure_mode": "WAL snapshot/replay crash-recovery regression, monotonic seq gap or version-tamper bypass, HTTP close/keep-alive reset or CL/TE 400 failure, or dynamic libc leak",
       "mandatory": true
+    },
+    {
+      "id": "verify_dns_tls_gate",
+      "source": "std/verify_dns_tls_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/verify_dns_tls_gate.gs",
+        "scripts/gs-ci-catalog.py",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--run-gs-gate",
+        "std/verify_dns_tls_gate.gs"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "DNS RR match regression, X.509 SAN bypass, or dynamic libc leak",
+      "mandatory": true
     }
   ]
 }
