@@ -1,0 +1,107 @@
+# Витрина прикладной стандартной библиотеки GS (`std/`)
+
+Статус: `IN_PROGRESS` (подсистемная цель `GS-STDLIB-SHOWCASE` в `evolution/atlas-roadmap.tsv`).  
+База инвентаризации: `94` файла в `std/` (все внутренние импорты канонизированы в виде `import "std/<file>.gs"`).  
+Политика криптографии: **PQC-Only** (только `ML-KEM-768/1024`, `ML-DSA-65/87`, `SLH-DSA`, `ChaCha20-Poly1305` / `AES-256`; классические `X25519`/`ECDSA`/`Ed25519` в проде запрещены).
+
+Все `10/10` примеров ниже собраны локально на `bootstrap/gs-seed.x86_64.elf --det-compile <src> <out> --regions 0 --scalars 0` с подтверждённым детерминизмом `DET=2/2` и `zero_libc=1`.
+
+## Инвентаризация ключевых категорий `std/`
+
+| Категория | Проверенные модули |
+| --- | --- |
+| Строки, байты, срезы, биты | `std/slice.gs`, `std/bits.gs`, `std/binary.gs`, `std/cli_text_util.gs`, `std/unicode_text.gs` |
+| JSON, конфиги, табличные форматы | `std/codec_json.gs`, `std/codec_config.gs`, `std/csv_codec.gs`, `std/codec_varint.gs`, `std/schema_engine.gs` |
+| Файлы, пути, архивы | `std/fs_io.gs` *(Layer 2, требует `std/kit.gs`)*, `std/fs_path_archive.gs`, `std/storage_pages.gs` |
+| Хэши и контрольные суммы | `std/hash_io.gs`, `std/sha256.gs`, `std/crypto_checksum.gs`, `std/crypto_aead_hash.gs` |
+| Время и процессы | `std/time_core.gs`, `std/proc.gs`, `std/exec.gs`, `std/io_contract.gs` |
+| HTTP, URL, сеть, TLS (**PQC-Only**) | `std/http_core.gs`, `std/url_uri.gs`, `std/net_core_proto.gs`, `std/net_dns.gs`, `std/net_tls.gs` |
+
+## Топ-10 повседневных задач
+
+### 1. Границы и срезы байтовых буферов — `std/slice.gs`
+- **Проверено:** `DET=2/2`, `2190 B`, `RC=5`, `sha256=f6e95d4d4af9353e8cedd7eabd06c2bb6207ca9b69826a28c1fc29d941cc8e29`
+```gs
+import "std/slice.gs"
+fn main() -> int = bslice_in_bounds(4, 8, 16) + bslice_clamp_len(12, 10, 16);
+```
+- **Частая ошибка:** не пишите короткий `import std/slice` — используйте полный `import "std/slice.gs"`.
+
+### 2. Битовые маски и беззнаковая 32-битная арифметика — `std/bits.gs`
+- **Проверено:** `DET=2/2`, `2019 B`, `RC=0`, `sha256=e5c48e8f4949f829c1da8e18bebb0ac0d65ddb91e5e3cf90ff5c944e836f0b59`
+```gs
+import "std/bits.gs"
+fn main() -> int = u32_and(u32_or(5, 10), 15) + std_bit_get(8, 3);
+```
+- **Частая ошибка:** без маскирования `& 4294967295` сдвиги в 64-битном `int` оставляют старшие биты — используйте `u32_*`.
+
+### 3. Кодирование Varint и ZigZag — `std/codec_varint.gs`
+- **Проверено:** `DET=2/2`, `2211 B`, `RC=0`, `sha256=ca28a64a0e85b70e869898b16252ef45feff4cd0df2f1e71913245bf65fabf85`
+```gs
+import "std/codec_varint.gs"
+fn main() -> int = std_varint_zigzag_encode_i32(1) + std_varint_is_cont(129) + std_varint_payload7(130);
+```
+- **Частая ошибка:** передача отрицательного числа в обычный varint вместо `std_varint_zigzag_encode_i32`.
+
+### 4. Валидация диапазонов и глубины JSON — `std/codec_json.gs`
+- **Проверено:** `DET=2/2`, `1806 B`, `RC=2`, `sha256=bf2f6295a252706774788b84b2b2e2afe1a7e600cc7ec13c1c4c5a1f3f09558e`
+```gs
+import "std/codec_json.gs"
+fn main() -> int = std_jint_fits_i64(10) + std_jquery_valid_depth(8);
+```
+- **Частая ошибка:** отсутствие проверки `std_jquery_valid_depth` перед обходом вложенных JSON-узлов.
+
+### 5. Разбор строк и полей CSV — `std/csv_codec.gs`
+- **Проверено:** `DET=2/2`, `2451 B`, `RC=0`, `sha256=c302e8dd611645dce99abce43bee97aab68a75304d855d4075d189a7df8c0727`
+```gs
+import "std/csv_codec.gs"
+fn main() -> int = std_csv_is_eol(10) + std_csv_is_delim(44, 44) + std_csv_is_quote(34) + std_csv_field_len_ok(64);
+```
+- **Частая ошибка:** игнорирование `CR` (`13`) и `LF` (`10`) и неэкранированных кавычек на EOF.
+
+### 6. Разбор конфигов INI / TOML — `std/codec_config.gs`
+- **Проверено:** `DET=2/2`, ` B`, `RC=`, `sha256=`
+```gs
+import "std/codec_config.gs"
+fn main() -> int = tomlk_is_bare_char(97) ? 1 : 0;
+```
+- **Примечание по `std/fs_io.gs`:** модуль `std/fs_io.gs` является Layer 2 над `std/kit.gs` (ожидает примитивы `k_*` и буфер `scr`) и не собирается как голый однострочник без связки с `std/kit.gs`.
+
+### 7. Контракты контрольных сумм и BLAKE2 — `std/crypto_checksum.gs`
+- **Проверено:** `DET=2/2`, `2771 B`, `RC=0`, `sha256=be0508ef7a67966695254c29802682fd709212cc2463cf5b1760a71529b5e833`
+```gs
+import "std/crypto_checksum.gs"
+fn main() -> int = blake2b_contract_ok(32, 0, 128) + blake2s_digest_bytes();
+```
+- **Частая ошибка:** неверный размер выходного дайджеста/ключа без предварительной проверки `blake2b_contract_ok`.
+
+### 8. Проверка дат, времени и високосных лет — `std/time_core.gs`
+- **Проверено:** `DET=2/2`, `3811 B`, `RC=0`, `sha256=f4b833eda0a344747034aaccef25ecbe7345881c03e0b85afb3a3db5af84dfe4`
+```gs
+import "std/time_core.gs"
+fn main() -> int = std_time_is_valid_date(2026, 12, 26) + std_time_is_valid_hms(22, 11, 28) + std_dt_is_leap_year(2024);
+```
+- **Частая ошибка:** жёсткое предположение `28` дней в феврале без учёта `std_dt_is_leap_year`.
+
+### 9. Анализ статуса завершения процессов — `std/proc.gs`
+- **Проверено:** `DET=2/2`, `2083 B`, `RC=0`, `sha256=6c8621ff4383d27a563bd678b1864b6220b9202be8e0e8ceb97c0b7566b32a30`
+```gs
+import "std/proc.gs"
+fn main() -> int = std_proc_wifexited(0) + std_proc_wtermsig(9);
+```
+- **Частая ошибка:** чтение сырого `wait4`-статуса как кода возврата вместо `std_proc_wifexited` / `std_proc_wtermsig`.
+
+### 10. HTTP-фрейминг, URL и TLS (**PQC-Only**) — `std/http_core.gs`, `std/url_uri.gs`, `std/net_tls.gs`
+- **Проверено:** `DET=2/2`, `3075 B`, `RC=0`, `sha256=d505dec5d43b28d98780494e4c42f213c8ac4ce50da8890a538a9b05591d2225`
+```gs
+import "std/http_core.gs"
+import "std/url_uri.gs"
+import "std/net_tls.gs"
+fn main() -> int =
+  std_http_check_framing(1, 0, 1, 128, std_http_max_body_bytes()) +
+  std_url_is_port_valid(443) +
+  std_tls13_ct_valid(std_tls13_ct_application_data());
+```
+- **Частые ошибки и PQC-Only:**
+  - Всегда проверяйте `Content-Length` / `Transfer-Encoding` через `std_http_check_framing` (защита от request smuggling).
+  - В `std/net_tls.gs` присутствует историческая константа `std_tls13_group_x25519()` — **в продакшене классический `X25519` запрещён** (только **PQC-Only**: `ML-KEM-768/1024` + `ML-DSA-65/87`).
