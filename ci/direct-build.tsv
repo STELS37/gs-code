@@ -42,7 +42,7 @@
 .gs-cache/cas/gs_fleet_watchdog_core.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-watchdog/fleet_watchdog_core.gs	.gs-cache/cas/gs_fleet_watchdog_core.elf
 .gs-cache/cas/gs_impact.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_impact.gs	.gs-cache/cas/gs_impact.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_impact_engine.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/impact.gs	.gs-cache/cas/gs_impact_engine.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_land.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_land.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_land.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_land.gs	.gs-cache/cas/gs_land.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_lsp.elf	default	0	@GS_SEED@	--det-compile	tools/gs-lsp/gs_lsp.gs	.gs-cache/cas/gs_lsp.elf
 .gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	--cli	--regions	0	--scalars	0
@@ -58,7 +58,7 @@
 .gs-cache/cas/gs_stage1_combined_driver.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs	.gs-cache/cas/gs_stage1_combined_driver.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_std_dedup_gate_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_std_dedup_gate_policy.gs	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_swarm_occ_lease.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_swarm_occ_lease.gs	.gs-cache/cas/gs_swarm_occ_lease.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_symstore_link.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_link.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_symstore_link.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_link.gs	.gs-cache/cas/gs_symstore_link.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_symstore_repl_gate.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_symstore_repl.gs	.gs-cache/cas/gs_symstore_repl_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_target_router_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_target_router.gs	.gs-cache/cas/gs_target_router_pure_gs.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	--cli	--regions	0	--scalars	0
@@ -185,7 +185,7 @@
 .gs-cache/cas/session_pool_supervisor.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/session_pool_supervisor.gs	.gs-cache/cas/session_pool_supervisor.elf	--cli
 .gs-cache/cas/native_session_supervisor_gate.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/native_session_supervisor_gate.gs	.gs-cache/cas/native_session_supervisor_gate.elf	--cli
 .gs-cache/cas/gs_mcp_gmc_ci_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	--cli
-.gs-cache/cas/gs_mcp_wrap_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-runner/gs_mcp_wrap_gate.gs	.gs-cache/cas/gs_mcp_wrap_gate.elf	--cli
+.gs-cache/cas/gs_mcp_wrap_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_mcp_wrap_gate.gs	.gs-cache/cas/gs_mcp_wrap_gate.elf	--cli
 .gs-cache/cas/gs_projects_paths_check.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_projects_paths_check.gs	.gs-cache/cas/gs_projects_paths_check.elf	--cli
 .gs-cache/cas/gs_http_wallet_client.elf	default	0	@GS_SEED@	--det-compile	integration/http/zero-libc/gs_http_wallet_client.gs	.gs-cache/cas/gs_http_wallet_client.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/pkg-evo.elf	default	0	@GS_SEED@	--det-compile	integration/pkg-cli-gs/pkg-evo.gs	.gs-cache/cas/pkg-evo.elf	--cli
