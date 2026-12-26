@@ -174,3 +174,4 @@
 .gs-cache/cas/gs_sha256sums_guard.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-runner/gs_sha256sums_guard.gs	.gs-cache/cas/gs_sha256sums_guard.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_passport_integrity.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/gs_passport_integrity.gs	.gs-cache/cas/gs_passport_integrity.elf	--cli
 .gs-cache/cas/tls13_p25al_run_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/tls13_p25al_run_gate.gs	.gs-cache/cas/tls13_p25al_run_gate.elf	--dep	std/slice.gs	--cli
+.gs-cache/cas/gs_pqc_policy_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-runner/gs_pqc_policy_gate.gs	.gs-cache/cas/gs_pqc_policy_gate.elf	--cli	--regions	0	--scalars	0

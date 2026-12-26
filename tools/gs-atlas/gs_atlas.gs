@@ -1374,7 +1374,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
              sys_write(fd, " DONE / ", 8) + ga_write_u64(fd, ropen, sc) +
              sys_write(fd, " OPEN | dangling_refs=", 22) + ga_write_u64(fd, dang, sc) +
              sys_write(fd, " | unused=", 10) + ga_write_u64(fd, ga_get64(wctx, 280), sc) in
-    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO RSA/X25519/Ed25519)\n  Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n\nActive Code-Bound Roadmap (evolution/atlas-roadmap.tsv):\n", 362) +
+    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)\n  Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n\nActive Code-Bound Roadmap (evolution/atlas-roadmap.tsv):\n", 355) +
              (rn > 0 ? sys_write(fd, rm_buf, rn > 32768 ? 32768 : rn) : 0) +
              sys_write(fd, "\nExternal projects: run 'gs-atlas sync' in any GS repo root to auto-bootstrap evolution/ and full map.\n", 103) in
     let cl = sys_close(fd) in
