@@ -27,4 +27,4 @@ chmod +x verify.sh
 
 ## Emitter `ints` Handle Status
 - **Fixed (5/6):** `bemit_http_op` and `bemit_http_status_table` (`std/bindgen_emit_http.gs`), plus `bemit_unix_op`, `bemit_cffi_errno_table`, and `bemit_wasm_layout` (`std/bindgen_emit_ipc.gs`) now return the updated `ints` handle (error sentinel `ints_set(out, 0, -err)`), verified directly via non-zero `buf[0]` / payload reads in `frame_envelope_bindings_e2e.gs`.
-- **Remaining (1/6):** `idl_emit_header` (`std/idl_emitter.gs`) was not modified in this pass because the edit to `std/idl_emitter.gs` was blocked by a safety check referencing the prior `std/*.gs` ownership fence; it still discards `_r7` and returns `0` (`buf[0] == 0`).
+- **Completed (6/6):** `idl_emit_header` (`std/idl_emitter.gs`) returns the updated `ints` handle (`out[0]=idl_magic()` on success, `out[0]=-err` on validation failure); `frame_envelope_bindings_e2e.gs` verifies all header fields and fail-closed `-8` error sentinels.
