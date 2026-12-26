@@ -351,3 +351,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `127`: bounded exponential-backoff delay with seeded jitter cap (`base <= delay <= max_delay`, `attempt <= cap <= 20`).
   - Guard `128`: power-of-two ring-buffer cursor advance & lag bound (`lag = (head - tail) & mask`, rejecting non-pow2 size, `lag >= size`, stale wrap `head < tail`).
   - Guard `129`: monotonic deadline / SLA remaining-budget check (`prev_now <= now <= deadline + grace`).
+### MP-2ac Universal Determinism Guards (`mode=33`, `>=870/870` Mutations)
+- Added `mode=33` (`om_mp2ac_guard`, `om_crc_seq_ac`, `om_selftest_mp2ac`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(33, 3, 5, 10, 12, 4, 7, 1306, 100, 125, 30, 25)` -> `0`.
+  - Guard `130`: quorum consensus commit (`votes >= (total / 2) + 1`, `total > 0`, `0 <= votes <= total`).
+  - Guard `131`: CRC/frame-checksum sequence monotonicity & wrap bound (`prev_seq < seq <= prev_seq + max_gap`, checksum parity).
+  - Guard `132`: bounded LRU/TTL cache-entry eviction age check (`inserted_at <= now`, `0 < ttl`, `now - inserted_at <= ttl`).

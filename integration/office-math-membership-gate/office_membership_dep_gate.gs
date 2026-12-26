@@ -658,6 +658,22 @@ fn om_selftest_mp2ab() -> int
      ((om_mp2ab_guard(329828, 25, 1000, 425, 19, 12, 16, 7, 101500, 150, 10) != 129) ? 10 :
      ((om_mp2ab_guard(329828, 25, 1000, 425, 19, 12, 16, 7, 164964, 150, 10) != 129) ? 10 : 0))))));
 
+fn om_crc_seq_ac(crc_in:int, seq:int) -> int
+  = (crc_in * 131 + seq * 31 + 17) % 1000000007;
+
+fn om_mp2ac_guard(votes:int, total:int, prev_seq:int, seq:int, max_gap:int, crc_in:int, crc_out:int, inserted_at:int, now:int, ttl:int, rep_age:int) -> int
+  = (total <= 0 || votes < 0 || votes > total || votes < ((total / 2) + 1)) ? 130 :
+    ((prev_seq < 0 || max_gap <= 0 || seq <= prev_seq || (seq - prev_seq) > max_gap || crc_in < 0 || crc_out != om_crc_seq_ac(crc_in, seq)) ? 131 :
+    ((inserted_at < 0 || now < inserted_at || ttl <= 0 || (now - inserted_at) > ttl || rep_age != (now - inserted_at)) ? 132 : 0));
+
+fn om_selftest_mp2ac() -> int
+  = ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 100, 125, 30, 25) != 0) ? 10 :
+     ((om_mp2ac_guard(2, 5, 10, 12, 4, 7, 1306, 100, 125, 30, 25) != 130) ? 10 :
+     ((om_mp2ac_guard(3, 5, 10, 10, 4, 7, 1244, 100, 125, 30, 25) != 131) ? 10 :
+     ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1305, 100, 125, 30, 25) != 131) ? 10 :
+     ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 126, 125, 30, 0) != 132) ? 10 :
+     ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 100, 131, 30, 31) != 132) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -684,7 +700,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2x() != 0) ? 10 :
     ((om_selftest_mp2y() != 0) ? 10 :
     ((om_selftest_mp2z() != 0) ? 10 :
-    ((om_selftest_mp2aa() != 0) ? 10 : om_selftest_mp2ab())))))))))))))))))))))))));
+    ((om_selftest_mp2aa() != 0) ? 10 :
+    ((om_selftest_mp2ab() != 0) ? 10 : om_selftest_mp2ac()))))))))))))))))))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -719,4 +736,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 29) ? om_mp2y_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 30) ? om_mp2z_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 31) ? om_mp2aa_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))))))))))))))))));
+    ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 33) ? om_mp2ac_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))))))))))))))))));
