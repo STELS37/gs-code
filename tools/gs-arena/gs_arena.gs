@@ -3,10 +3,13 @@ import "std/slice.gs"
 // Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-arena/gs_arena.gs tools/gs-arena/gs_arena.elf --cli --no-isolate --regions 0 --scalars 0
 
+/// Read an unsigned byte from the arena buffer at offset.
 fn w28_arena_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Write a single byte into the arena buffer at offset.
 fn gar_wb(p:int, i:int, v:int) -> int =
   let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 
+/// Pack 8 bytes from an integer word into the arena buffer.
 fn wb_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = gar_wb(b, off, w & 255) in
   let z1 = n > 1 ? gar_wb(b, off + 1, (w >> 8) & 255) : z0 in
@@ -17,185 +20,364 @@ fn wb_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? gar_wb(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? gar_wb(b, off + 7, (w >> 56) & 255) : z6;
 
+/// Return string-pool offset for constant sh path.
 fn O_sh_path() -> int = 0;
+/// Return byte length of string constant sh path.
 fn L_sh_path() -> int = 7;
+/// Return string-pool offset for constant path env.
 fn O_path_env() -> int = 8;
+/// Return byte length of string constant path env.
 fn L_path_env() -> int = 65;
+/// Return string-pool offset for constant gs rel.
 fn O_gs_rel() -> int = 80;
+/// Return byte length of string constant gs rel.
 fn L_gs_rel() -> int = 11;
+/// Return string-pool offset for constant sha rel.
 fn gar_O_sha_rel() -> int = 96;
+/// Return byte length of string constant sha rel.
 fn L_sha_rel() -> int = 35;
+/// Return string-pool offset for constant tasks rel.
 fn O_tasks_rel() -> int = 136;
+/// Return byte length of string constant tasks rel.
 fn L_tasks_rel() -> int = 35;
+/// Return string-pool offset for constant base rel.
 fn O_base_rel() -> int = 176;
+/// Return byte length of string constant base rel.
 fn L_base_rel() -> int = 35;
+/// Return string-pool offset for constant sums rel.
 fn O_sums_rel() -> int = 216;
+/// Return byte length of string constant sums rel.
 fn L_sums_rel() -> int = 42;
+/// Return string-pool offset for constant evo dir rel.
 fn O_evo_dir_rel() -> int = 264;
+/// Return byte length of string constant evo dir rel.
 fn L_evo_dir_rel() -> int = 18;
+/// Return string-pool offset for constant evo tsv name.
 fn O_evo_tsv_name() -> int = 288;
+/// Return byte length of string constant evo tsv name.
 fn L_evo_tsv_name() -> int = 16;
+/// Return string-pool offset for constant usage.
 fn gar_O_usage() -> int = 312;
+/// Return byte length of string constant usage.
 fn L_usage() -> int = 264;
+/// Return string-pool offset for constant hdr tsv.
 fn O_hdr_tsv() -> int = 584;
+/// Return byte length of string constant hdr tsv.
 fn L_hdr_tsv() -> int = 132;
+/// Return string-pool offset for constant f tasks.
 fn O_f_tasks() -> int = 720;
+/// Return byte length of string constant f tasks.
 fn L_f_tasks() -> int = 7;
+/// Return string-pool offset for constant f out.
 fn gar_O_f_out() -> int = 728;
+/// Return byte length of string constant f out.
 fn L_f_out() -> int = 5;
+/// Return string-pool offset for constant f rec.
 fn O_f_rec() -> int = 736;
+/// Return byte length of string constant f rec.
 fn L_f_rec() -> int = 18;
+/// Return string-pool offset for constant f chk.
 fn O_f_chk() -> int = 760;
+/// Return byte length of string constant f chk.
 fn L_f_chk() -> int = 18;
+/// Return string-pool offset for constant f base.
 fn O_f_base() -> int = 784;
+/// Return byte length of string constant f base.
 fn L_f_base() -> int = 10;
+/// Return string-pool offset for constant f sums.
 fn O_f_sums() -> int = 800;
+/// Return byte length of string constant f sums.
 fn L_f_sums() -> int = 15;
+/// Return string-pool offset for constant f cand.
 fn O_f_cand() -> int = 816;
+/// Return byte length of string constant f cand.
 fn L_f_cand() -> int = 11;
+/// Return string-pool offset for constant f mbp.
 fn O_f_mbp() -> int = 832;
+/// Return byte length of string constant f mbp.
 fn L_f_mbp() -> int = 15;
+/// Return string-pool offset for constant f msd.
 fn O_f_msd() -> int = 848;
+/// Return byte length of string constant f msd.
 fn L_f_msd() -> int = 16;
+/// Return string-pool offset for constant f asd.
 fn O_f_asd() -> int = 872;
+/// Return byte length of string constant f asd.
 fn L_f_asd() -> int = 17;
+/// Return string-pool offset for constant f lim.
 fn O_f_lim() -> int = 896;
+/// Return byte length of string constant f lim.
 fn L_f_lim() -> int = 7;
+/// Return string-pool offset for constant f help.
 fn gar_O_f_help() -> int = 904;
+/// Return byte length of string constant f help.
 fn L_f_help() -> int = 6;
+/// Return string-pool offset for constant f h.
 fn gar_O_f_h() -> int = 912;
+/// Return byte length of string constant f h.
 fn L_f_h() -> int = 2;
+/// Return string-pool offset for constant c build.
 fn O_c_build() -> int = 920;
+/// Return byte length of string constant c build.
 fn L_c_build() -> int = 5;
+/// Return string-pool offset for constant c autofix.
 fn O_c_autofix() -> int = 928;
+/// Return byte length of string constant c autofix.
 fn L_c_autofix() -> int = 7;
+/// Return string-pool offset for constant c json.
 fn O_c_json() -> int = 936;
+/// Return byte length of string constant c json.
 fn L_c_json() -> int = 6;
+/// Return string-pool offset for constant c regions.
 fn O_c_regions() -> int = 944;
+/// Return byte length of string constant c regions.
 fn L_c_regions() -> int = 9;
+/// Return string-pool offset for constant c scalars.
 fn O_c_scalars() -> int = 960;
+/// Return byte length of string constant c scalars.
 fn L_c_scalars() -> int = 9;
+/// Return string-pool offset for constant c sres.
 fn O_c_sres() -> int = 976;
+/// Return byte length of string constant c sres.
 fn L_c_sres() -> int = 15;
+/// Return string-pool offset for constant c 0.
 fn O_c_0() -> int = 992;
+/// Return byte length of string constant c 0.
 fn L_c_0() -> int = 1;
+/// Return string-pool offset for constant c 2.
 fn O_c_2() -> int = 1000;
+/// Return byte length of string constant c 2.
 fn L_c_2() -> int = 1;
+/// Return string-pool offset for constant ok true.
 fn O_ok_true() -> int = 1008;
+/// Return byte length of string constant ok true.
 fn L_ok_true() -> int = 9;
+/// Return string-pool offset for constant uptime.
 fn O_uptime() -> int = 1024;
+/// Return byte length of string constant uptime.
 fn L_uptime() -> int = 12;
+/// Return string-pool offset for constant tmp pfx.
 fn gar_O_tmp_pfx() -> int = 1040;
+/// Return byte length of string constant tmp pfx.
 fn L_tmp_pfx() -> int = 14;
+/// Return string-pool offset for constant sfx gs.
 fn O_sfx_gs() -> int = 1056;
+/// Return byte length of string constant sfx gs.
 fn L_sfx_gs() -> int = 3;
+/// Return string-pool offset for constant sfx del.
 fn O_sfx_del() -> int = 1064;
+/// Return byte length of string constant sfx del.
 fn L_sfx_del() -> int = 11;
+/// Return string-pool offset for constant sfx ajs.
 fn O_sfx_ajs() -> int = 1080;
+/// Return byte length of string constant sfx ajs.
 fn L_sfx_ajs() -> int = 13;
+/// Return string-pool offset for constant sfx ags.
 fn O_sfx_ags() -> int = 1096;
+/// Return byte length of string constant sfx ags.
 fn L_sfx_ags() -> int = 11;
+/// Return string-pool offset for constant sfx ael.
 fn O_sfx_ael() -> int = 1112;
+/// Return byte length of string constant sfx ael.
 fn L_sfx_ael() -> int = 12;
+/// Return string-pool offset for constant rep name.
 fn O_rep_name() -> int = 1128;
+/// Return byte length of string constant rep name.
 fn L_rep_name() -> int = 17;
+/// Return string-pool offset for constant bdet name.
 fn O_bdet_name() -> int = 1152;
+/// Return byte length of string constant bdet name.
 fn L_bdet_name() -> int = 13;
+/// Return string-pool offset for constant cdet name.
 fn O_cdet_name() -> int = 1168;
+/// Return byte length of string constant cdet name.
 fn L_cdet_name() -> int = 13;
+/// Return string-pool offset for constant p unk.
 fn O_p_unk() -> int = 1184;
+/// Return byte length of string constant p unk.
 fn L_p_unk() -> int = 26;
+/// Return string-pool offset for constant p inv pct.
 fn O_p_inv_pct() -> int = 1216;
+/// Return byte length of string constant p inv pct.
 fn L_p_inv_pct() -> int = 47;
+/// Return string-pool offset for constant p inv drop.
 fn O_p_inv_drop() -> int = 1264;
+/// Return byte length of string constant p inv drop.
 fn L_p_inv_drop() -> int = 48;
+/// Return string-pool offset for constant p miss tasks.
 fn O_p_miss_tasks() -> int = 1320;
+/// Return byte length of string constant p miss tasks.
 fn L_p_miss_tasks() -> int = 28;
+/// Return string-pool offset for constant p miss src.
 fn O_p_miss_src() -> int = 1352;
+/// Return byte length of string constant p miss src.
 fn L_p_miss_src() -> int = 29;
+/// Return string-pool offset for constant p miss base.
 fn O_p_miss_base() -> int = 1384;
+/// Return byte length of string constant p miss base.
 fn L_p_miss_base() -> int = 54;
+/// Return string-pool offset for constant p miss sums.
 fn O_p_miss_sums() -> int = 1440;
+/// Return byte length of string constant p miss sums.
 fn L_p_miss_sums() -> int = 59;
+/// Return string-pool offset for constant p emp sums.
 fn O_p_emp_sums() -> int = 1504;
+/// Return byte length of string constant p emp sums.
 fn L_p_emp_sums() -> int = 57;
+/// Return string-pool offset for constant p bad sums.
 fn O_p_bad_sums() -> int = 1568;
+/// Return byte length of string constant p bad sums.
 fn L_p_bad_sums() -> int = 66;
+/// Return string-pool offset for constant p act.
 fn O_p_act() -> int = 1640;
+/// Return byte length of string constant p act.
 fn L_p_act() -> int = 8;
+/// Return string-pool offset for constant p miss cand.
 fn O_p_miss_cand() -> int = 1656;
+/// Return byte length of string constant p miss cand.
 fn L_p_miss_cand() -> int = 55;
+/// Return string-pool offset for constant p cnt mm.
 fn O_p_cnt_mm() -> int = 1712;
+/// Return byte length of string constant p cnt mm.
 fn L_p_cnt_mm() -> int = 62;
+/// Return string-pool offset for constant p base eq.
 fn O_p_base_eq() -> int = 1776;
+/// Return byte length of string constant p base eq.
 fn L_p_base_eq() -> int = 10;
+/// Return string-pool offset for constant p pass loss.
 fn O_p_pass_loss() -> int = 1792;
+/// Return byte length of string constant p pass loss.
 fn L_p_pass_loss() -> int = 54;
+/// Return string-pool offset for constant p autofix eq.
 fn O_p_autofix_eq() -> int = 1848;
+/// Return byte length of string constant p autofix eq.
 fn L_p_autofix_eq() -> int = 9;
+/// Return string-pool offset for constant p json eq.
 fn O_p_json_eq() -> int = 1864;
+/// Return byte length of string constant p json eq.
 fn L_p_json_eq() -> int = 6;
+/// Return string-pool offset for constant p det loss.
 fn O_p_det_loss() -> int = 1872;
+/// Return byte length of string constant p det loss.
 fn L_p_det_loss() -> int = 57;
+/// Return string-pool offset for constant p sha drift.
 fn O_p_sha_drift() -> int = 1936;
+/// Return byte length of string constant p sha drift.
 fn L_p_sha_drift() -> int = 52;
+/// Return string-pool offset for constant p bytes gr.
 fn O_p_bytes_gr() -> int = 1992;
+/// Return byte length of string constant p bytes gr.
 fn L_p_bytes_gr() -> int = 59;
+/// Return string-pool offset for constant p lim eq.
 fn O_p_lim_eq() -> int = 2056;
+/// Return byte length of string constant p lim eq.
 fn L_p_lim_eq() -> int = 7;
+/// Return string-pool offset for constant p delta eq.
 fn O_p_delta_eq() -> int = 2064;
+/// Return byte length of string constant p delta eq.
 fn L_p_delta_eq() -> int = 7;
+/// Return string-pool offset for constant p score dr.
 fn O_p_score_dr() -> int = 2072;
+/// Return byte length of string constant p score dr.
 fn L_p_score_dr() -> int = 53;
+/// Return string-pool offset for constant p floor eq.
 fn O_p_floor_eq() -> int = 2128;
+/// Return byte length of string constant p floor eq.
 fn L_p_floor_eq() -> int = 7;
+/// Return string-pool offset for constant p reg ok.
 fn O_p_reg_ok() -> int = 2136;
+/// Return byte length of string constant p reg ok.
 fn L_p_reg_ok() -> int = 31;
+/// Return string-pool offset for constant p dm eq.
 fn O_p_dm_eq() -> int = 2168;
+/// Return byte length of string constant p dm eq.
 fn L_p_dm_eq() -> int = 11;
+/// Return string-pool offset for constant p sc eq.
 fn O_p_sc_eq() -> int = 2184;
+/// Return byte length of string constant p sc eq.
 fn L_p_sc_eq() -> int = 7;
+/// Return string-pool offset for constant p bsc eq.
 fn O_p_bsc_eq() -> int = 2192;
+/// Return byte length of string constant p bsc eq.
 fn L_p_bsc_eq() -> int = 12;
+/// Return string-pool offset for constant p scd eq.
 fn O_p_scd_eq() -> int = 2208;
+/// Return byte length of string constant p scd eq.
 fn L_p_scd_eq() -> int = 13;
+/// Return string-pool offset for constant p eb eq.
 fn O_p_eb_eq() -> int = 2224;
+/// Return byte length of string constant p eb eq.
 fn L_p_eb_eq() -> int = 11;
+/// Return string-pool offset for constant p bb eq.
 fn O_p_bb_eq() -> int = 2240;
+/// Return byte length of string constant p bb eq.
 fn L_p_bb_eq() -> int = 12;
+/// Return string-pool offset for constant p bd eq.
 fn O_p_bd_eq() -> int = 2256;
+/// Return byte length of string constant p bd eq.
 fn L_p_bd_eq() -> int = 13;
+/// Return string-pool offset for constant p sm eq.
 fn O_p_sm_eq() -> int = 2272;
+/// Return byte length of string constant p sm eq.
 fn L_p_sm_eq() -> int = 11;
+/// Return string-pool offset for constant p reg tail.
 fn O_p_reg_tail() -> int = 2288;
+/// Return byte length of string constant p reg tail.
 fn L_p_reg_tail() -> int = 44;
+/// Return string-pool offset for constant p ar ok.
 fn O_p_ar_ok() -> int = 2336;
+/// Return byte length of string constant p ar ok.
 fn L_p_ar_ok() -> int = 20;
+/// Return string-pool offset for constant p ar fail.
 fn O_p_ar_fail() -> int = 2360;
+/// Return byte length of string constant p ar fail.
 fn L_p_ar_fail() -> int = 20;
+/// Return string-pool offset for constant p dp eq.
 fn O_p_dp_eq() -> int = 2384;
+/// Return byte length of string constant p dp eq.
 fn L_p_dp_eq() -> int = 13;
+/// Return string-pool offset for constant p ap eq.
 fn O_p_ap_eq() -> int = 2400;
+/// Return byte length of string constant p ap eq.
 fn L_p_ap_eq() -> int = 14;
+/// Return string-pool offset for constant p dms eq.
 fn O_p_dms_eq() -> int = 2416;
+/// Return byte length of string constant p dms eq.
 fn L_p_dms_eq() -> int = 11;
+/// Return string-pool offset for constant p ams eq.
 fn O_p_ams_eq() -> int = 2432;
+/// Return byte length of string constant p ams eq.
 fn L_p_ams_eq() -> int = 12;
+/// Return string-pool offset for constant p ebs eq.
 fn O_p_ebs_eq() -> int = 2448;
+/// Return byte length of string constant p ebs eq.
 fn L_p_ebs_eq() -> int = 15;
+/// Return string-pool offset for constant p ar tail.
 fn O_p_ar_tail() -> int = 2464;
+/// Return byte length of string constant p ar tail.
 fn L_p_ar_tail() -> int = 25;
+/// Return string-pool offset for constant p sum sep.
 fn O_p_sum_sep() -> int = 2496;
+/// Return byte length of string constant p sum sep.
 fn L_p_sum_sep() -> int = 19;
+/// Return string-pool offset for constant p miss arg.
 fn O_p_miss_arg() -> int = 2520;
+/// Return byte length of string constant p miss arg.
 fn L_p_miss_arg() -> int = 28;
+/// Return string-pool offset for constant dot.
 fn gar_O_dot() -> int = 2552;
+/// Return byte length of string constant dot.
 fn L_dot() -> int = 1;
+/// Return string-pool offset for constant slash.
 fn gar_O_slash() -> int = 2560;
+/// Return byte length of string constant slash.
 fn L_slash() -> int = 1;
+/// Return string-pool offset for constant nl.
 fn gar_O_nl() -> int = 2568;
+/// Return byte length of string constant nl.
 fn L_nl() -> int = 1;
 
+/// Initialize string constant/table for s 0.
 fn init_s_0(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 0, 29400045130965551) in
   let w1 = bslice_put_u64_le_ret(d, 8, 8319607826889851216) in
@@ -210,6 +392,7 @@ fn init_s_0(d:int) -> int =
   let w11 = bslice_put_u64_le_ret(d, 80, 8319398009853145903) in
   let w14 = wb_pack8(d, 88, 7563055, 3) in
   gar_wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
+/// Initialize string constant/table for s 1.
 fn init_s_1(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 96, 8317981825891136303) in
   let w1 = bslice_put_u64_le_ret(d, 104, 7434710102129519988) in
@@ -222,6 +405,7 @@ fn init_s_1(d:int) -> int =
   let w11 = bslice_put_u64_le_ret(d, 160, 3347137091366825825) in
   let w14 = wb_pack8(d, 168, 7762804, 3) in
   gar_wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+/// Initialize string constant/table for s 2.
 fn init_s_2(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 176, 7598827579867817263) in
   let w1 = bslice_put_u64_le_ret(d, 184, 8245933023748386415) in
@@ -235,6 +419,7 @@ fn init_s_2(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 248, 6148317518395164755) in
   let w14 = wb_pack8(d, 256, 21325, 2) in
   gar_wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
+/// Initialize string constant/table for s 3.
 fn init_s_3(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 264, 7598827579867817263) in
   let w1 = bslice_put_u64_le_ret(d, 272, 8245933023748386415) in
@@ -250,6 +435,7 @@ fn init_s_3(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 352, 2338623226871896864) in
   let w14 = bslice_put_u64_le_ret(d, 360, 3347426245995754044) in
   bslice_put_u64_le_ret(d, 368, 3268241539439424372) + ((w0 + w1 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 4.
 fn init_s_4(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 376, 3270865052112351789) in
   let w1 = bslice_put_u64_le_ret(d, 384, 8028075858443859557) in
@@ -267,6 +453,7 @@ fn init_s_4(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 480, 7308332183131812717) in
   let w14 = bslice_put_u64_le_ret(d, 488, 7017502317198990654) in
   bslice_put_u64_le_ret(d, 496, 2334399943506748526) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 5.
 fn init_s_5(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 504, 6566350779562816572) in
   let w1 = bslice_put_u64_le_ret(d, 512, 8746603421360794925) in
@@ -284,6 +471,7 @@ fn init_s_5(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 608, 8458051970868404084) in
   let w14 = bslice_put_u64_le_ret(d, 616, 8027489831580233588) in
   bslice_put_u64_le_ret(d, 624, 8386658473162836340) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 6.
 fn init_s_6(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 632, 8031173095138750303) in
   let w1 = bslice_put_u64_le_ret(d, 640, 7208410804670458214) in
@@ -297,6 +485,7 @@ fn init_s_6(d:int) -> int =
   let w9 = bslice_put_u64_le_ret(d, 704, 7166081543257929269) in
   let w14 = wb_pack8(d, 712, 174420591, 5) in
   bslice_put_u64_le_ret(d, 720, 32487765622140205) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
+/// Initialize string constant/table for s 7.
 fn init_s_7(d:int) -> int =
   let w5 = wb_pack8(d, 728, 500186426669, 6) in
   let w6 = bslice_put_u64_le_ret(d, 736, 7237970023832235309) in
@@ -306,6 +495,7 @@ fn init_s_7(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 768, 7598543875852428658) in
   let w14 = wb_pack8(d, 776, 28271, 2) in
   gar_wb(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
+/// Initialize string constant/table for s 8.
 fn init_s_8(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 784, 7596558217696652589) in
   let w3 = wb_pack8(d, 792, 25966, 3) in
@@ -318,6 +508,7 @@ fn init_s_8(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 848, 7166121427130461485) in
   let w14 = bslice_put_u64_le_ret(d, 856, 8101820029246730863) in
   gar_wb(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 9.
 fn init_s_9(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 872, 3276209765400784173) in
   let w1 = bslice_put_u64_le_ret(d, 880, 7379555239006922867) in
@@ -326,6 +517,7 @@ fn init_s_9(d:int) -> int =
   let w11 = wb_pack8(d, 904, 123610860105005, 7) in
   let w14 = wb_pack8(d, 912, 26669, 3) in
   gar_wb(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
+/// Initialize string constant/table for s 10.
 fn init_s_10(d:int) -> int =
   let w4 = wb_pack8(d, 921, 1684826485, 5) in
   let w5 = bslice_put_u64_le_ret(d, 928, 33892885882762593) in
@@ -333,6 +525,7 @@ fn init_s_10(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 944, 7957694959391485229) in
   let w14 = gar_wb(d, 952, 115) in
   gar_wb(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 11.
 fn init_s_11(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 960, 8241987958600838445) in
   let w2 = wb_pack8(d, 968, 115, 2) in
@@ -345,6 +538,7 @@ fn init_s_11(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 1024, 8103435208641114159) in
   let w14 = wb_pack8(d, 1032, 26996, 2) in
   gar_wb(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
+/// Initialize string constant/table for s 12.
 fn init_s_12(d:int) -> int =
   let w1 = wb_pack8(d, 1035, 101, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1040, 3275074807475827759) in
@@ -352,6 +546,7 @@ fn init_s_12(d:int) -> int =
   let w13 = wb_pack8(d, 1056, 7563054, 4) in
   let w14 = bslice_put_u64_le_ret(d, 1064, 3347409710405477422) in
   gar_wb(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
+/// Initialize string constant/table for s 13.
 fn init_s_13(d:int) -> int =
   let w2 = wb_pack8(d, 1073, 26220, 3) in
   let w3 = bslice_put_u64_le_ret(d, 1080, 8676578785987223854) in
@@ -359,6 +554,7 @@ fn init_s_13(d:int) -> int =
   let w10 = bslice_put_u64_le_ret(d, 1096, 8676578785987223854) in
   let w14 = wb_pack8(d, 1104, 7563054, 4) in
   bslice_put_u64_le_ret(d, 1112, 8676578785987223854) + ((w2 + w3 + w9 + w10 + w14) & 0);
+/// Initialize string constant/table for s 14.
 fn init_s_14(d:int) -> int =
   let w4 = wb_pack8(d, 1120, 1718379822, 5) in
   let w5 = bslice_put_u64_le_ret(d, 1128, 8241412969887588655) in
@@ -367,6 +563,7 @@ fn init_s_14(d:int) -> int =
   let w9 = bslice_put_u64_le_ret(d, 1152, 7306069384833884719) in
   let w14 = wb_pack8(d, 1160, 508743134836, 5) in
   gar_wb(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
+/// Initialize string constant/table for s 15.
 fn init_s_15(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1168, 7306069380455031599) in
   let w6 = wb_pack8(d, 1176, 508743134836, 6) in
@@ -377,6 +574,7 @@ fn init_s_15(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1216, 4705774880235148103) in
   let w14 = bslice_put_u64_le_ret(d, 1224, 6004218947900363359) in
   bslice_put_u64_le_ret(d, 1232, 5496996590114459465) + ((w0 + w6 + w7 + w8 + w9 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 16.
 fn init_s_16(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1240, 7235433442201987360) in
   let w1 = bslice_put_u64_le_ret(d, 1248, 8392847542762696031) in
@@ -393,6 +591,7 @@ fn init_s_16(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 1336, 7022342616816120691) in
   let w14 = wb_pack8(d, 1344, 27507, 2) in
   gar_wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
+/// Initialize string constant/table for s 17.
 fn init_s_17(d:int) -> int =
   let w1 = wb_pack8(d, 1347, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1352, 4705774880235148103) in
@@ -404,6 +603,7 @@ fn init_s_17(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1400, 5496996590114459465) in
   let w14 = bslice_put_u64_le_ret(d, 1408, 4426598025097736736) in
   bslice_put_u64_le_ret(d, 1416, 6874584755391916397) + ((w1 + w2 + w3 + w4 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 18.
 fn init_s_18(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1424, 7308895159548338530) in
   let w7 = wb_pack8(d, 1432, 67518838435872, 7) in
@@ -415,6 +615,7 @@ fn init_s_18(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1480, 7308895159548338530) in
   let w14 = bslice_put_u64_le_ret(d, 1488, 7021147499200344927) in
   gar_wb(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 19.
 fn init_s_19(d:int) -> int =
   let w2 = wb_pack8(d, 1497, 15720, 3) in
   let w3 = bslice_put_u64_le_ret(d, 1504, 4705774880235148103) in
@@ -429,6 +630,7 @@ fn init_s_19(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1576, 6004218947900363359) in
   let w14 = bslice_put_u64_le_ret(d, 1584, 5496996590114459465) in
   bslice_put_u64_le_ret(d, 1592, 4426598025097736736) + ((w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 20.
 fn init_s_20(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1600, 7308895159548338530) in
   let w1 = bslice_put_u64_le_ret(d, 1608, 6860729572844401503) in
@@ -444,6 +646,7 @@ fn init_s_20(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1688, 6874584755391916397) in
   let w14 = bslice_put_u64_le_ret(d, 1696, 8386094384959873379) in
   bslice_put_u64_le_ret(d, 1704, 17284822639583333) + ((w0 + w1 + w2 + w3 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 21.
 fn init_s_21(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1712, 4705774880235148103) in
   let w1 = bslice_put_u64_le_ret(d, 1720, 6004218947900363359) in
@@ -455,6 +658,7 @@ fn init_s_21(d:int) -> int =
   let w13 = wb_pack8(d, 1768, 67505953530985, 7) in
   let w14 = bslice_put_u64_le_ret(d, 1776, 7956009399709950496) in
   gar_wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
+/// Initialize string constant/table for s 22.
 fn init_s_22(d:int) -> int =
   let w1 = wb_pack8(d, 1785, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1792, 4705774880235148103) in
@@ -465,6 +669,7 @@ fn init_s_22(d:int) -> int =
   let w7 = bslice_put_u64_le_ret(d, 1832, 7214893542675341171) in
   let w14 = wb_pack8(d, 1840, 67570093093481, 7) in
   bslice_put_u64_le_ret(d, 1848, 8676578785987223840) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w14) & 0);
+/// Initialize string constant/table for s 23.
 fn init_s_23(d:int) -> int =
   let w1 = wb_pack8(d, 1856, 61, 2) in
   let w8 = wb_pack8(d, 1864, 67544525531680, 7) in
@@ -475,6 +680,7 @@ fn init_s_23(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1904, 7166460029434094948) in
   let w14 = bslice_put_u64_le_ret(d, 1912, 7142835948637413224) in
   bslice_put_u64_le_ret(d, 1920, 7310575179021971041) + ((w1 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 24.
 fn init_s_24(d:int) -> int =
   let w1 = wb_pack8(d, 1928, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1936, 4705774880235148103) in
@@ -487,6 +693,7 @@ fn init_s_24(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 1992, 4705774880235148103) in
   let w14 = bslice_put_u64_le_ret(d, 2000, 6004218947900363359) in
   bslice_put_u64_le_ret(d, 2008, 5496996590114459465) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 25.
 fn init_s_25(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2016, 4426598025097736736) in
   let w1 = bslice_put_u64_le_ret(d, 2024, 7310601558543461477) in
@@ -501,6 +708,7 @@ fn init_s_25(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 2096, 4426598025097736736) in
   let w14 = bslice_put_u64_le_ret(d, 2104, 8242818107311088499) in
   bslice_put_u64_le_ret(d, 2112, 7594316236207452271) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 26.
 fn init_s_26(d:int) -> int =
   let w5 = wb_pack8(d, 2120, 263695130980, 6) in
   let w6 = bslice_put_u64_le_ret(d, 2128, 17295796515661344) in
@@ -511,6 +719,7 @@ fn init_s_26(d:int) -> int =
   let w11 = bslice_put_u64_le_ret(d, 2168, 8386104237882696736) in
   let w14 = wb_pack8(d, 2176, 4024419, 3) in
   gar_wb(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+/// Initialize string constant/table for s 27.
 fn init_s_27(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2184, 17281515748815648) in
   let w1 = bslice_put_u64_le_ret(d, 2192, 7166176321408688672) in
@@ -519,6 +728,7 @@ fn init_s_27(d:int) -> int =
   let w13 = wb_pack8(d, 2216, 263628024933, 6) in
   let w14 = bslice_put_u64_le_ret(d, 2224, 8392847542461424928) in
   gar_wb(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
+/// Initialize string constant/table for s 28.
 fn init_s_28(d:int) -> int =
   let w2 = wb_pack8(d, 2233, 15731, 3) in
   let w3 = bslice_put_u64_le_ret(d, 2240, 8746658315639022112) in
@@ -526,6 +736,7 @@ fn init_s_28(d:int) -> int =
   let w9 = bslice_put_u64_le_ret(d, 2256, 7232626406163309088) in
   let w14 = wb_pack8(d, 2264, 263628024933, 5) in
   gar_wb(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
+/// Initialize string constant/table for s 29.
 fn init_s_29(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2272, 8386104237564130080) in
   let w4 = wb_pack8(d, 2280, 4024419, 4) in
@@ -536,6 +747,7 @@ fn init_s_29(d:int) -> int =
   let w9 = bslice_put_u64_le_ret(d, 2320, 7237124482378392954) in
   let w14 = wb_pack8(d, 2328, 170999141, 5) in
   bslice_put_u64_le_ret(d, 2336, 4705774880235148103) + ((w0 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
+/// Initialize string constant/table for s 30.
 fn init_s_30(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2344, 7022273261228609597) in
   let w5 = wb_pack8(d, 2352, 1030974323, 5) in
@@ -545,6 +757,7 @@ fn init_s_30(d:int) -> int =
   let w13 = bslice_put_u64_le_ret(d, 2384, 6878231818263946272) in
   let w14 = gar_wb(d, 2392, 112) in
   gar_wb(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
+/// Initialize string constant/table for s 31.
 fn init_s_31(d:int) -> int =
   let w3 = wb_pack8(d, 2394, 4027251, 4) in
   let w4 = bslice_put_u64_le_ret(d, 2400, 8676578785987223840) in
@@ -552,6 +765,7 @@ fn init_s_31(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 2416, 6878231818263946272) in
   let w14 = wb_pack8(d, 2424, 29549, 2) in
   gar_wb(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
+/// Initialize string constant/table for s 32.
 fn init_s_32(d:int) -> int =
   let w0 = gar_wb(d, 2427, 0) in
   let w1 = bslice_put_u64_le_ret(d, 2432, 8676578785987223840) in
@@ -564,6 +778,7 @@ fn init_s_32(d:int) -> int =
   let w13 = wb_pack8(d, 2488, 10, 2) in
   let w14 = bslice_put_u64_le_ret(d, 2496, 3270016186437410848) in
   bslice_put_u64_le_ret(d, 2504, 8371756796300517740) + ((w0 + w1 + w6 + w7 + w8 + w9 + w10 + w11 + w13 + w14) & 0);
+/// Initialize string constant/table for s 33.
 fn init_s_33(d:int) -> int =
   let w3 = wb_pack8(d, 2512, 685683, 4) in
   let w4 = bslice_put_u64_le_ret(d, 2520, 4705774880235148103) in
@@ -573,9 +788,11 @@ fn init_s_33(d:int) -> int =
   let w13 = wb_pack8(d, 2552, 46, 2) in
   let w14 = gar_wb(d, 2560, 47) in
   gar_wb(d, 2561, 0) + ((w3 + w4 + w5 + w6 + w11 + w13 + w14) & 0);
+/// Initialize string constant/table for s 34.
 fn init_s_34(d:int) -> int =
   let w0 = gar_wb(d, 2568, 10) in
   gar_wb(d, 2569, 0) + ((w0) & 0);
+/// GS arena helper: init strs.
 fn gar_init_strs(d:int) -> int =
   let s0 = init_s_0(d) in
   let s1 = init_s_1(d) in
@@ -613,55 +830,71 @@ fn gar_init_strs(d:int) -> int =
   let s33 = init_s_33(d) in
   init_s_34(d) + ((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32 + s33) & 0);
 
+/// GS arena helper: cstrlen step.
 fn gar_cstrlen_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st : (w28_arena_ub(p, i) == 0 ? i : (0 - 1));
+/// GS arena helper: cstrlen.
 fn gar_cstrlen(p:int, i:int) -> int =
   let r = iterate(gar_cstrlen_step, 4096, 0 - 1, p) in r < 0 ? 4096 : r;
 
+/// GS arena helper: cstreq step.
 fn gar_cstreq_step(st:int, i:int, a:int, b:int) -> int =
   st >= 0 ? st :
   let ca = w28_arena_ub(a, i) in
   let cb = w28_arena_ub(b, i) in
   ca != cb ? 0 : (ca == 0 ? 1 : (0 - 1));
+/// GS arena helper: cstreq.
 fn gar_cstreq(a:int, b:int, i:int) -> int =
   let r = iterate(gar_cstreq_step, 4096, 0 - 1, a, b) in r < 0 ? 0 : r;
 
+/// GS arena helper: cpy step.
 fn gar_cpy_step(st:int, i:int, dst:int, src:int, n:int) -> int =
   i >= n ? st : (let w = gar_wb(dst, i, w28_arena_ub(src, i)) in st + (w & 0));
+/// GS arena helper: cpy.
 fn gar_cpy(dst:int, src:int, n:int, i:int) -> int =
   n <= 0 ? 0 : iterate(gar_cpy_step, n, n, dst, src, n);
 
+/// NUL-terminated copy helper: step.
 fn cpy0_step(st:int, i:int, dst:int, src:int) -> int =
   st >= 0 ? st :
   let c = w28_arena_ub(src, i) in
   let w = gar_wb(dst, i, c) in
   c == 0 ? (i + (w & 0)) : ((0 - 1) + (w & 0));
+/// GS arena internal helper: cpy0.
 fn cpy0(dst:int, src:int, i:int) -> int =
   let r = iterate(cpy0_step, 4096, 0 - 1, dst, src) in r < 0 ? 4096 : r;
 
+/// GS arena helper: cat c.
 fn gar_cat_c(dst:int, pos:int, src:int) -> int =
   pos + cpy0(dst + pos, src, 0);
+/// GS arena helper: cat n.
 fn gar_cat_n(dst:int, pos:int, src:int, n:int) -> int =
   let w = gar_cpy(dst + pos, src, n, 0) in
   let z = gar_wb(dst + pos, w, 0) in
   (pos + w) + (z & 0);
 
+/// GS arena helper: wr all step.
 effect(read, write) fn gar_wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
   got >= n ? got :
   let w = sys_write(fd, buf + got, n - got) in
   w <= 0 ? n : (got + w);
+/// GS arena helper: wr all.
 fn gar_wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(gar_wr_all_step, 64, 0, fd, buf, n);
+/// GS arena internal helper: w28 arena emit c.
 effect(mmap, fs_ro, fs_rw) fn w28_arena_emit_c(fd:int, p:int) -> int = gar_wr_all(fd, p, gar_cstrlen(p, 0));
 
+/// GS arena helper: rd all step.
 effect(fs_ro) fn gar_rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
   (got < 0 || got >= cap) ? got :
   let n = sys_read(fd, buf + got, cap - got) in
   n <= 0 ? (0 - 1 - got) : (got + n);
+/// GS arena helper: rd all.
 fn gar_rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
   let r = iterate(gar_rd_all_step, 512, got0, fd, buf, cap) in
   r < 0 ? (0 - 1 - r) : r;
 
+/// GS arena helper: read file.
 effect(fs_ro) fn gar_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -669,6 +902,7 @@ effect(fs_ro) fn gar_read_file(path:int, buf:int, cap:int) -> int =
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
 
+/// GS arena helper: write file.
 effect(fs_ro, fs_rw) fn gar_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? (0 - 1) :
@@ -676,10 +910,12 @@ effect(fs_ro, fs_rw) fn gar_write_file(path:int, buf:int, n:int) -> int =
   let c = sys_close(fd + (w & 0)) in
   w + (c & 0);
 
+/// GS arena helper: file exists.
 effect(fs_ro) fn gar_file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
+/// GS arena internal helper: file size.
 effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -688,33 +924,42 @@ effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
   let c = sys_close(fd + (sz & 0)) in
   sz + (c & 0);
 
+/// GS arena helper: is uint step.
 fn gar_is_uint_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st :
   let c = w28_arena_ub(p, i) in
   c == 0 ? (i > 0 ? 1 : 0) :
   ((c >= 48 && c <= 57) ? (0 - 1) : 0);
+/// GS arena helper: is uint s.
 fn gar_is_uint_s(p:int, i:int) -> int =
   let r = iterate(gar_is_uint_step, 64, 0 - 1, p) in r < 0 ? 0 : r;
 
+/// GS arena helper: parse i64 step.
 fn gar_parse_i64_step(acc:int, i:int, p:int) -> int =
   let c = w28_arena_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
+/// Argument/TSV parser helper: i64 go.
 fn parse_i64_go(p:int, i0:int, acc:int) -> int =
   let n = gar_cstrlen(p, 0) in
   iterate(gar_parse_i64_step, n > i0 ? (n - i0) : 0, 0, p + i0);
+/// GS arena helper: parse i64.
 fn gar_parse_i64(p:int) -> int =
   w28_arena_ub(p, 0) == 45 ? (0 - parse_i64_go(p, 1, 0)) : parse_i64_go(p, 0, 0);
 
+/// Argument/TSV parser helper: sl step.
 fn parse_sl_step(acc:int, i:int, p:int, end:int) -> int =
   i >= end ? acc :
   let c = w28_arena_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
+/// Argument/TSV parser helper: i64 slice.
 fn parse_i64_slice(p:int, i0:int, end:int, acc:int) -> int =
   end <= i0 ? 0 : iterate(parse_sl_step, end - i0, 0, p + i0, end - i0);
+/// Argument/TSV parser helper: signed slice.
 fn parse_signed_slice(p:int, i:int, end:int) -> int =
   i >= end ? 0 :
   (w28_arena_ub(p, i) == 45 ? (0 - parse_i64_slice(p, i + 1, end, 0)) : parse_i64_slice(p, i, end, 0));
 
+/// GS arena helper: fmt rev step.
 fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
   let v = st >> 8 in
   let n = st & 255 in
@@ -723,9 +968,11 @@ fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
   let r = v - q * 10 in
   let w = gar_wb(buf, n, 48 + r) in
   ((q << 8) | (n + 1)) + (w & 0);
+/// GS arena internal helper: fmt copy step.
 fn fmt_copy_step(pos:int, i:int, dst:int, rev:int, n:int) -> int =
   let w = gar_wb(dst, pos, w28_arena_ub(rev, n - 1 - i)) in
   pos + 1 + (w & 0);
+/// GS arena internal helper: cat i64.
 fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
   v < 0 ? (
     let w = gar_wb(dst, pos, 45) in
@@ -737,33 +984,43 @@ fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
     let n = st & 255 in
     iterate(fmt_copy_step, n, pos, dst, scratch, n)
   );
+/// GS arena helper: emit i64.
 effect(fs_rw, fs_ro, mmap) fn gar_emit_i64(fd:int, v:int, scratch:int) -> int =
   let n = cat_i64(scratch, 0, v, scratch + 64) in
   gar_wr_all(fd, scratch, n);
 
+/// GS arena helper: find ch step.
 fn gar_find_ch_step(st:int, i:int, p:int, ch:int) -> int =
   st >= 0 ? st : (w28_arena_ub(p, i) == ch ? i : (0 - 1));
+/// GS arena helper: find ch.
 fn gar_find_ch(p:int, i0:int, end:int, ch:int) -> int =
   end <= i0 ? end :
   let r = iterate(gar_find_ch_step, end - i0, 0 - 1, p + i0, ch) in
   r < 0 ? end : (i0 + r);
 
+/// GS arena internal helper: rfind sl step.
 fn rfind_sl_step(st:int, i:int, p:int, n:int) -> int =
   st >= 0 ? st : (w28_arena_ub(p, n - 1 - i) == 47 ? (n - 1 - i) : (0 - 1));
+/// GS arena helper: rfind slash.
 fn gar_rfind_slash(p:int, i0:int) -> int =
   i0 < 0 ? (0 - 1) : iterate(rfind_sl_step, i0 + 1, 0 - 1, p, i0 + 1);
 
+/// GS arena helper: match at step.
 fn gar_match_at_step(ok:int, i:int, hay:int, ndl:int, nlen:int) -> int =
   (ok == 0 || i >= nlen) ? ok : (w28_arena_ub(hay, i) == w28_arena_ub(ndl, i) ? 1 : 0);
+/// GS arena helper: match at.
 fn gar_match_at(hay:int, pos:int, ndl:int, nlen:int, i:int) -> int =
   nlen <= 0 ? 1 : iterate(gar_match_at_step, nlen, 1, hay + pos, ndl, nlen);
 
+/// GS arena helper: find sub step.
 fn gar_find_sub_step(st:int, pos:int, hay:int, ndl:int, nlen:int) -> int =
   st != 0 ? st : gar_match_at(hay, pos, ndl, nlen, 0);
+/// GS arena helper: find sub.
 fn gar_find_sub(hay:int, hlen:int, ndl:int, nlen:int, pos:int) -> int =
   hlen < nlen ? 0 : iterate(gar_find_sub_step, hlen - nlen + 1, 0, hay, ndl, nlen);
 
 // Inlined arena_score_kernel.gs
+/// GS arena helper: arena score.
 fn gar_arena_score(exp_v:int, got_v:int, dms:int, ams:int, ebytes:int) -> int =
   exp_v != got_v ? 0 :
   let lat_b = ams <= dms ? 100 : (ams <= (dms * 2) ? 50 : 0) in
@@ -771,12 +1028,15 @@ fn gar_arena_score(exp_v:int, got_v:int, dms:int, ams:int, ebytes:int) -> int =
   1000 + lat_b + sz_b;
 
 // Inlined ops_policy_oracle_gs.elf (mode 0 = bytes, mode 1 = score)
+/// GS arena internal helper: bytes ok.
 fn bytes_ok(cb:int, bb:int, pct:int) -> int =
   cb <= bb + (bb * pct) / 100 ? 1 : 0;
+/// GS arena internal helper: score ok.
 fn score_ok(cs:int, bs:int, drop:int) -> int =
   cs >= bs - drop ? 1 : 0;
 
 // /proc/uptime -> monotonic centiseconds * 10 = ms
+/// GS arena helper: now ms.
 effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let b = bslice_get_u64_le(ctx, 112) in
@@ -791,6 +1051,7 @@ effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
 
 // run_proc(ctx, argv, envp, in_b, in_len, merge_err)
 // captures stdout (and stderr if merge_err==1) into ctx->out_buf (1MB cap)
+/// Arena runner helper: proc.
 effect(fork, execve, wait4, getpid, fs_ro, read, write, mmap) fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) -> int =
   let pfd = bslice_get_u64_le(ctx, 240) in
   let wstat = bslice_get_u64_le(ctx, 248) in
@@ -830,6 +1091,7 @@ effect(fork, execve, wait4, getpid, fs_ro, read, write, mmap) fn run_proc(ctx:in
   );
 
 // Run gs_sha256.elf on file path, writes 64-byte hex digest + NUL into dst
+/// GS arena helper: sha256 file.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn gar_sha256_file(ctx:int, path:int, dst:int) -> int =
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_e = bslice_get_u64_le(ctx, 152) in
@@ -842,17 +1104,21 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn gar_sha256_file
    let z = gar_wb(dst, 64, 0) in
    64 + ((c + z) & 0));
 
+/// GS arena internal helper: copy file.
 effect(fs_ro, fs_rw) fn copy_file(src:int, dst:int, buf:int, cap:int) -> int =
   let n = gar_read_file(src, buf, cap) in
   n < 0 ? (0 - 1) : gar_write_file(dst, buf, n);
 
+/// Cursor skip helper: tab step.
 effect(mmap, fs_ro, fs_rw) fn skip_tab_step(st:int, k:int, b:int, end:int) -> int =
   st >= end ? end : gar_find_ch(b, st, end, 9) + 1;
+/// Cursor skip helper: tabs.
 fn skip_tabs(b:int, i:int, end:int, rem:int) -> int =
   rem <= 0 ? i :
   let p = rem == 1 ? i : iterate(skip_tab_step, rem - 1, i, b, end) in
   gar_find_ch(b, p, end, 9);
 
+/// Constructor helper: c12 step.
 fn make_c12_step(st:int, k:int, in_b:int, in_len:int, out_b:int) -> int =
   let i = st >> 32 in
   let o = st & 4294967295 in
@@ -862,16 +1128,19 @@ fn make_c12_step(st:int, k:int, in_b:int, in_len:int, out_b:int) -> int =
   let w = gar_cpy(out_b + o, in_b + i, c12_end - i, 0) in
   let z = gar_wb(out_b + o + w, 0, 10) in
   (((nl + 1) << 32) | (o + w + 1)) + (z & 0);
+/// Constructor helper: c12.
 fn make_c12(in_b:int, in_len:int, out_b:int) -> int =
   let st = iterate(make_c12_step, 2048, 0, in_b, in_len, out_b) in
   st & 4294967295;
 
 // Parse TSV report into ctx stats buffer (0:total 8:dok 16:aok 24:ajok 32:det 40:score 48:bytes)
+/// Argument/TSV parser helper: report.
 fn parse_report(b:int, blen:int, stats:int) -> int =
   let z = bslice_put_u64_le_ret(stats, 0, 0) + bslice_put_u64_le_ret(stats, 8, 0) + bslice_put_u64_le_ret(stats, 16, 0) +
           bslice_put_u64_le_ret(stats, 24, 0) + bslice_put_u64_le_ret(stats, 32, 0) + bslice_put_u64_le_ret(stats, 40, 0) + bslice_put_u64_le_ret(stats, 48, 0) in
   let nl = gar_find_ch(b, 0, blen, 10) in
   parse_report_go(b, blen, nl + 1, stats + (z & 0));
+/// Argument/TSV parser helper: report step.
 fn parse_report_step(i:int, k:int, b:int, blen:int, stats:int) -> int =
   i >= blen ? i :
   let nl = gar_find_ch(b, i, blen, 10) in
@@ -896,17 +1165,21 @@ fn parse_report_step(i:int, k:int, b:int, blen:int, stats:int) -> int =
           bslice_put_u64_le_ret(stats, 40, bslice_get_u64_le(stats, 40) + parse_signed_slice(b, t12 + 1, nl)) +
           bslice_put_u64_le_ret(stats, 48, bslice_get_u64_le(stats, 48) + parse_signed_slice(b, t8 + 1, t9)) in
   (nl + 1) + (u & 0);
+/// Argument/TSV parser helper: report go.
 fn parse_report_go(b:int, blen:int, i0:int, stats:int) -> int =
   iterate(parse_report_step, 2048, i0, b, blen, stats);
 
+/// Failure reporting helper: 2.
 fn fail_2(p1:int, p2:int, rc:int) -> int =
   let a = w28_arena_emit_c(2, p1) in
   let b = w28_arena_emit_c(2, p2) in
   let c = gar_wr_all(2, p1 - (p1 & 0), 0) in
   let d = sys_exit(rc + ((a + b + c) & 0)) in d;
 
+/// GS arena internal helper: emit nl.
 fn emit_nl(fd:int, s:int) -> int = gar_wr_all(fd, s + gar_O_nl(), 1);
 
+/// Failure reporting helper: kv.
 fn fail_kv(ctx:int, p1:int, v1:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let a = w28_arena_emit_c(2, p1) in
@@ -914,6 +1187,7 @@ fn fail_kv(ctx:int, p1:int, v1:int) -> int =
   let c = emit_nl(2, s) in
   sys_exit(1 + ((a + b + c) & 0));
 
+/// Failure reporting helper: kv2.
 fn fail_kv2(ctx:int, p1:int, v1:int, rc:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let a = w28_arena_emit_c(2, p1) in
@@ -921,6 +1195,7 @@ fn fail_kv2(ctx:int, p1:int, v1:int, rc:int) -> int =
   let c = emit_nl(2, s) in
   sys_exit(rc + ((a + b + c) & 0));
 
+/// Validation check helper: regression.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_regression(ctx:int, cand_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let bf = bslice_get_u64_le(ctx, 48) in
@@ -950,6 +1225,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_regressio
   gar_file_exists(cand_path) == 0 ? fail_kv(ctx, s + O_p_miss_cand(), cand_path) :
   check_reg_body(ctx, bf, cand_path, st);
 
+/// Validation check helper: reg body.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let b_buf = bslice_get_u64_le(ctx, 112) in
@@ -993,6 +1269,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_body(
   ) :
   check_reg_sha(ctx, bc12n, cc12n, bs_arr, cs_arr, sc);
 
+/// Validation check helper: reg sha.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_sha(ctx:int, bc12n:int, cc12n:int, bs_arr:int, cs_arr:int, sc:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
@@ -1020,6 +1297,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_sha(c
   ) :
   check_reg_limits(ctx, bs_arr, cs_arr, sha_ok, sc);
 
+/// Validation check helper: reg limits.
 fn check_reg_limits(ctx:int, bs_arr:int, cs_arr:int, sha_ok:int, sc:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let bt = bslice_get_u64_le(bs_arr, 0) in
@@ -1055,6 +1333,7 @@ fn check_reg_limits(ctx:int, bs_arr:int, cs_arr:int, sha_ok:int, sc:int) -> int 
   (w & 0);
 
 // Run compiled 2-scalar i64 zero-libc task ELF under empty env
+/// Arena runner helper: task elf.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_task_elf(ctx:int, elf_path:int, a_val:int, b_val:int) -> int =
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_e = bslice_get_u64_le(ctx, 152) in
@@ -1066,6 +1345,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_task_elf(ct
   let n = bslice_get_u64_le(ctx, 224) in
   (rc != 0 || n < 8) ? (0 - 999999999999) : bslice_get_u64_le(out_b, 0);
 
+/// Arena runner helper: gs build.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let argv = bslice_get_u64_le(ctx, 136) in
@@ -1083,6 +1363,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ct
           bslice_put_u64_le_ret(argv, 80, 0) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 1);
 
+/// Arena runner helper: gs autofix.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(ctx:int, src:int, is_json:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let argv = bslice_get_u64_le(ctx, 136) in
@@ -1103,11 +1384,13 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(
   ) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 0);
 
+/// Join two path segments with a slash into a destination buffer.
 fn build_path2(dst:int, p1:int, p2:int, p3:int) -> int =
   let l1 = gar_cat_c(dst, 0, p1) in
   let l2 = gar_cat_c(dst, l1, p2) in
   gar_cat_c(dst, l2, p3);
 
+/// Execute one arena benchmark/evaluation task and record its result.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
@@ -1171,39 +1454,47 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   append_row_tail(ctx, d_ok, a_ok, det, d_bytes, a_bytes) +
   append_row_end(ctx, a_jok, d_sha, sc);
 
+/// Append one character byte to the TSV output buffer.
 fn gar_append_ch(ctx:int, ch:int) -> int =
   let rb = bslice_get_u64_le(ctx, 272) in
   let rl = bslice_get_u64_le(ctx, 280) in
   let w = gar_wb(rb, rl, ch) in
   bslice_put_u64_le_ret(ctx, 280, rl + 1 + (w & 0));
+/// Append a NUL-terminated C-string to the TSV output buffer.
 fn append_c(ctx:int, p:int) -> int =
   let rb = bslice_get_u64_le(ctx, 272) in
   let rl = bslice_get_u64_le(ctx, 280) in
   let n = gar_cat_c(rb, rl, p) in
   bslice_put_u64_le_ret(ctx, 280, n);
+/// Append a signed decimal integer to the TSV output buffer.
 fn append_i(ctx:int, v:int) -> int =
   let rb = bslice_get_u64_le(ctx, 272) in
   let rl = bslice_get_u64_le(ctx, 280) in
   let n = cat_i64(rb, rl, v, bslice_get_u64_le(ctx, 128) + 8192) in
   bslice_put_u64_le_ret(ctx, 280, n);
+/// Append n raw bytes to the TSV output buffer.
 fn append_n(ctx:int, p:int, len:int) -> int =
   let rb = bslice_get_u64_le(ctx, 272) in
   let rl = bslice_get_u64_le(ctx, 280) in
   let n = gar_cat_n(rb, rl, p, len) in
   bslice_put_u64_le_ret(ctx, 280, n);
 
+/// Start formatting one arena TSV result row.
 fn gar_append_row(ctx:int, id_p:int, dom_p:int, exp_v:int, d_got:int, a_got:int) -> int =
   append_c(ctx, id_p) + gar_append_ch(ctx, 9) + append_c(ctx, dom_p) + gar_append_ch(ctx, 9) +
   append_i(ctx, exp_v) + gar_append_ch(ctx, 9) + append_i(ctx, d_got) + gar_append_ch(ctx, 9) +
   append_i(ctx, a_got) + gar_append_ch(ctx, 9);
+/// Append trailing status/metric fields to an arena TSV row.
 fn append_row_tail(ctx:int, d_ok:int, a_ok:int, det:int, d_by:int, a_by:int) -> int =
   append_i(ctx, d_ok) + gar_append_ch(ctx, 9) + append_i(ctx, a_ok) + gar_append_ch(ctx, 9) +
   append_i(ctx, det) + gar_append_ch(ctx, 9) + append_i(ctx, d_by) + gar_append_ch(ctx, 9) +
   append_i(ctx, a_by) + gar_append_ch(ctx, 9);
+/// Terminate an arena TSV result row with a newline.
 fn append_row_end(ctx:int, ajok:int, d_sha:int, sc:int) -> int =
   append_i(ctx, ajok) + gar_append_ch(ctx, 9) + append_n(ctx, d_sha, 12) + gar_append_ch(ctx, 9) +
   append_i(ctx, sc) + gar_append_ch(ctx, 10);
 
+/// Process one task entry step during the arena evaluation loop.
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn tasks_step(pos:int, k:int, ctx:int) -> int =
   let tb = bslice_get_u64_le(ctx, 304) in
   let tl = bslice_get_u64_le(ctx, 312) in
@@ -1227,9 +1518,11 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn tasks_step(pos:
   let exp_v = parse_signed_slice(tb, t4 + 1, nl) in
   let r = run_one_task(ctx + ((w1 + w2) & 0), id_p, dom_p, a_val, b_val, exp_v) in
   (nl + 1) + (r & 0);
+/// Iterate over all loaded arena tasks and emit result rows.
 fn tasks_loop(ctx:int, pos0:int) -> int =
   iterate(tasks_step, 1024, pos0, ctx);
 
+/// Run the full arena benchmark suite and write the TSV report.
 effect(fs_ro, fs_rw, proc, mmap) fn run_arena_report(ctx:int, rep_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let tf = bslice_get_u64_le(ctx, 16) in
@@ -1247,6 +1540,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_arena_report(ctx:int, rep_path:int) -> i
   let lp = tasks_loop(ctx + (h & 0), 0) in
   gar_write_file(rep_path, bslice_get_u64_le(ctx, 272), bslice_get_u64_le(ctx, 280) + (lp & 0));
 
+/// Check whether a CLI argument matches a key-value arena flag.
 fn is_kv_flag(s:int, arg:int) -> int =
   (gar_cstreq(arg, s + O_f_tasks(), 0) == 1 ||
    gar_cstreq(arg, s + gar_O_f_out(), 0) == 1 ||
@@ -1257,6 +1551,7 @@ fn is_kv_flag(s:int, arg:int) -> int =
    gar_cstreq(arg, s + O_f_msd(), 0) == 1 ||
    gar_cstreq(arg, s + O_f_lim(), 0) == 1) ? 1 : 0;
 
+/// Parse a key-value CLI option into the arena configuration.
 fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   is_kv_flag(s, arg) == 0 ? fail_kv2(ctx, s + O_p_unk(), arg, 2) :
@@ -1271,6 +1566,7 @@ fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   gar_cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 80, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
   (let u = bslice_put_u64_le_ret(ctx, 96, gar_parse_i64(v)) in (i + 2) + (u & 0));
 
+/// Check whether a CLI argument is the --selftest flag.
 effect(mmap) fn is_selftest_flag(p:int) -> int =
   (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
   (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 101 &&
@@ -1279,6 +1575,7 @@ effect(mmap) fn is_selftest_flag(p:int) -> int =
   (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 &&
   (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 0 ? 1 : 0;
 
+/// Write the selftest OK status banner into the output buffer.
 effect(mmap) fn put_st_ok(b:int) -> int =
   let u = buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,65)+
           buf_set_byte(b,4,82)+buf_set_byte(b,5,69)+buf_set_byte(b,6,78)+buf_set_byte(b,7,65)+
@@ -1292,6 +1589,7 @@ effect(mmap) fn put_st_ok(b:int) -> int =
           buf_set_byte(b,36,61)+buf_set_byte(b,37,48)+buf_set_byte(b,38,10)+buf_set_byte(b,39,0) in
   39 + (u & 0);
 
+/// Run built-in GS arena self-test checks.
 effect(write, exit_group, fs_ro, fs_rw, proc, mmap) fn run_arena_selftest(ctx:int, arg:int) -> int =
   let b = bslice_get_u64_le(ctx, 128) + 4096 in
   let sc = bslice_get_u64_le(ctx, 128) + 8192 in
@@ -1307,6 +1605,7 @@ effect(write, exit_group, fs_ro, fs_rw, proc, mmap) fn run_arena_selftest(ctx:in
   let pass = c1 + c2 + c3 + c4 + c5 + c6 in
   pass == 6 ? (let n = put_st_ok(b) in let w = gar_wr_all(1, b, n) in sys_exit(w & 0)) : sys_exit(1);
 
+/// Parse one CLI argument token step into arena options.
 fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = bslice_get_u64_le(ctx, 0) in
@@ -1321,9 +1620,11 @@ fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
   gar_cstreq(arg, s + O_f_asd(), 0) == 1 ?
     (let u = bslice_put_u64_le_ret(ctx, 88, 1) in (i + 1) + (u & 0)) :
   parse_arg_kv(ctx, arg, i, ac);
+/// Parse all CLI arguments for gs_arena.
 fn parse_args(ctx:int, i0:int, ac:int) -> int =
   ac <= i0 ? 0 : iterate(gar_parse_args_step, ac - i0, i0, ctx, ac);
 
+/// Append an evolution metrics record to the arena evolution log.
 effect(read, write, fork, execve, wait4, getpid, mmap) fn record_evo(ctx:int, rep_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let ed = bslice_get_u64_le(ctx, 336) in
@@ -1338,6 +1639,7 @@ effect(read, write, fork, execve, wait4, getpid, mmap) fn record_evo(ctx:int, re
   let l2 = gar_cat_c(sb, l1, s + O_p_sum_sep()) in
   gar_write_file(es, sb, l2 + (sr & 0));
 
+/// Derive the repository root path from argv[0].
 fn gar_derive_root(dst:int, argv0:int, s:int) -> int =
   let sl1 = gar_rfind_slash(argv0, gar_cstrlen(argv0, 0) - 1) in
   sl1 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
@@ -1347,6 +1649,7 @@ fn gar_derive_root(dst:int, argv0:int, s:int) -> int =
   sl3 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
   (sl3 == 0 ? gar_cat_c(dst, 0, s + gar_O_slash()) : gar_cat_n(dst, 0, argv0, sl3));
 
+/// Dispatch arena execution in report or selftest mode.
 effect(read, write, fork, execve, wait4, getpid, mmap) fn gar_run_main(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
@@ -1406,6 +1709,7 @@ effect(read, write, fork, execve, wait4, getpid, mmap) fn gar_run_main(ctx:int) 
     )
   );
 
+/// Initialize default repository and report file paths in the arena context.
 effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:int, s:int, paths:int) -> int =
   let root = paths in
   let tf = paths + 512 in
@@ -1434,6 +1738,7 @@ effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:in
   bslice_put_u64_le_ret(ctx, 336, ed) + bslice_put_u64_le_ret(ctx, 344, et) + bslice_put_u64_le_ret(ctx, 352, es) + bslice_put_u64_le_ret(ctx, 360, tdir) +
   ((p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + wdl2) & 0);
 
+/// Initialize arena scratch and output buffer pointers in the context.
 fn init_ctx_bufs(ctx:int, mem:int, s:int) -> int =
   let e1 = bslice_put_u64_le_ret(mem + 3457024, 0, s + O_path_env()) + bslice_put_u64_le_ret(mem + 3457024, 8, 0) + bslice_put_u64_le_ret(mem + 3457536, 0, 0) in
   bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 24, 0) + bslice_put_u64_le_ret(ctx, 32, 0) + bslice_put_u64_le_ret(ctx, 40, 0) +
@@ -1446,6 +1751,7 @@ fn init_ctx_bufs(ctx:int, mem:int, s:int) -> int =
   bslice_put_u64_le_ret(ctx, 296, mem + 2916352) + bslice_put_u64_le_ret(ctx, 304, mem + 3178496) +
   bslice_put_u64_le_ret(ctx, 384, mem + 3458048) + (e1 & 0);
 
+/// GS arena CLI entrypoint initializing context buffers and running arena report or selftest.
 effect(openat, read, write, close, unlinkat, mkdirat, fstat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_in:int) -> int =
   let mem = sys_mmap_rw(4194304) in
   let ctx = mem in
