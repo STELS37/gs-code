@@ -3423,6 +3423,15 @@ jobs:
       - name: Verify pure-GS terraform-hcl2-block-hdr-pure-gs gate (nw=8192, 41ms)
         run: |
           test -x selfhost-pure-gs/integrations/terraform-hcl2-block-hdr-pure-gs/terraform_hcl2_block_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terraform-hcl2-block-hdr-pure-gs/terraform_hcl2_block_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "fb421d27df99ccfb8ba5718cbcc23aa98be6c25f6f482e5c51560b96ee6bd3a4"  # terraform-hcl2-block-hdr-pure-gs (nw=8192, 41ms)
+      - name: Verify pure-GS cap-oasis-alert-xml-hdr-pure-gs gate (nw=8192, 243ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/cap-oasis-alert-xml-hdr-pure-gs/cap_oasis_alert_xml_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cap-oasis-alert-xml-hdr-pure-gs/cap_oasis_alert_xml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "7f09d04c011d10737f2b61050d7e9e36ba2ba6eda7f8db2546d04d904e91d1cc"  # cap-oasis-alert-xml-hdr-pure-gs (nw=8192, 243ms)
+      - name: Verify pure-GS css-grid-flex-subset-hdr-pure-gs gate (nw=8192, 8ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/css-grid-flex-subset-hdr-pure-gs/css_grid_flex_subset_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/css-grid-flex-subset-hdr-pure-gs/css_grid_flex_subset_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f2affe3fad6608328758e8ded096ea591c911d200af87aca4feafa133a6db795"  # css-grid-flex-subset-hdr-pure-gs (nw=8192, 8ms)
+      - name: Verify pure-GS openapi3-yaml-subset-hdr-pure-gs gate (nw=8192, 142ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/openapi3-yaml-subset-hdr-pure-gs/openapi3_yaml_subset_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/openapi3-yaml-subset-hdr-pure-gs/openapi3_yaml_subset_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "ca032c7bb611c6a2bf7f61f9bdb65b592a2ce5a6139e8bf69aaa904ea10d0360"  # openapi3-yaml-subset-hdr-pure-gs (nw=8192, 142ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
