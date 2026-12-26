@@ -1865,7 +1865,8 @@
       "tool": "gs-seed",
       "inputs": [
         "tests/std/phase24_http_kv_gate.gs",
-        "tools/gs-symbol-store/gs_symstore_link.gs",
+        "std/http_core.gs",
+        "std/kv_wal_core.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
@@ -1889,7 +1890,7 @@
       "command": [
         "sh",
         "-c",
-        "TMP=$(mktemp /tmp/phase24_http_kv_gate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/phase24_http_kv_gate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tests/std/phase24-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tests/std/phase24_http_kv_gate.gs -nt \"$OUT\" ] || [ tests/std/phase24_http_kv_gate.gs -nt \"$OUT\" ] || [ tests/std/phase24_http_kv_gate.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null && chmod +x \"$OUT\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\040\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH=\"\" \"$OUT\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 32768 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 228 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1345467463 ] && [ \"$5\" -eq 1 ] && [ \"$6\" -eq 1 ] && [ \"$7\" -eq 1 ]; printf \"PHASE24_HTTP_KV_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
+        "set -e; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/phase24_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tests/std/phase24_http_kv_gate.gs -nt \"$OUT\" ] || [ std/http_core.gs -nt \"$OUT\" ] || [ std/kv_wal_core.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/phase24_http_kv_gate.gs \"$OUT\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null && chmod +x \"$OUT\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\040\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH=\"\" \"$OUT\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 32768 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 228 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1345467463 ] && [ \"$5\" -eq 1 ] && [ \"$6\" -eq 1 ] && [ \"$7\" -eq 1 ]; printf \"PHASE24_HTTP_KV_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
       ],
       "status": "active",
       "category": "net"
@@ -6053,7 +6054,8 @@
         "std/http_core.gs",
         "std/codec_json.gs",
         "std/net_dns.gs",
-        "std/kv_wal_core.gs"
+        "std/kv_wal_core.gs",
+        "std/http_wal_mmap.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6064,7 +6066,7 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "TMP=$(mktemp /tmp/gs_k4c_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs \"$TMP\" --dep std/arena.gs --dep std/slice.gs --dep std/io.gs --dep std/net_core_proto.gs --dep std/http_core.gs --dep std/codec_json.gs --dep std/net_dns.gs --dep std/kv_wal_core.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\"",
+      "command": "TMP=$(mktemp /tmp/gs_k4c_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs \"$TMP\" --dep std/arena.gs --dep std/slice.gs --dep std/io.gs --dep std/net_core_proto.gs --dep std/http_core.gs --dep std/codec_json.gs --dep std/net_dns.gs --dep std/kv_wal_core.gs --dep std/http_wal_mmap.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\"",
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
