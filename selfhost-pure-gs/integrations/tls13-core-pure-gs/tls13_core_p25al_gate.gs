@@ -3462,12 +3462,85 @@ fn run_g40c(s:ints) -> ints =
   // 788: clean non-EOF warning alert (level=1, desc=90 user_canceled)
   wr(c4, 8731, (p25ao_close_alert(2, 1, 90, 0, 0)==0) ? 1 : 0);
 
+// p25ap_alpn_alert: RFC 7301 ALPN protocol_name_list & EE selection invariants
+fn p25ap_alpn_alert(list_len:int, proto_len:int, ee_proto_cnt:int, ee_offered:int, proto_zero_cnt:int) -> int =
+  (list_len < 2 || list_len > 65535) ? 50 :
+  (proto_len < 1 || proto_len > 255) ? 50 :
+  (proto_zero_cnt != 0) ? 50 :
+  (ee_proto_cnt != 1) ? 47 :
+  (ee_offered == 0) ? 120 : 0;
+
+// p25ap_sni_alert: RFC 6066 s3 SNI server_name host_name strictness
+fn p25ap_sni_alert(name_type:int, host_len:int, dup_host_type:int, is_ip_lit:int, has_nul:int) -> int =
+  (name_type != 0) ? 112 :
+  (host_len < 1 || host_len > 255) ? 50 :
+  (dup_host_type != 0) ? 47 :
+  (is_ip_lit != 0) ? 112 :
+  (has_nul != 0) ? 47 : 0;
+
+// p25ap_rec_alert: RFC 8446 s5.1/s5.2/s5.3 record layer framing & seq_num overflow guard
+fn p25ap_rec_alert(ctype:int, legacy_ver:int, ct_len:int, seq_near_max:int, inner_ctype:int) -> int =
+  (ctype != 20 && ctype != 21 && ctype != 22 && ctype != 23) ? 10 :
+  (legacy_ver != 771) ? 47 :
+  (ct_len < 1 || ct_len > 16640) ? 22 :
+  (seq_near_max != 0) ? 80 :
+  (ctype == 23 && inner_ctype != 21 && inner_ctype != 22 && inner_ctype != 23) ? 10 : 0;
+
+// g41a: checks 789..795 -> s[8732..8738] (ALPN RFC 7301)
+fn run_g41a(s:ints) -> ints =
+  // 789: valid ALPN h2 (len=2) and http/1.1 (len=8)
+  let c0 = wr(s, 8732, (p25ap_alpn_alert(3, 2, 1, 1, 0)==0 && p25ap_alpn_alert(9, 8, 1, 1, 0)==0) ? 1 : 0) in
+  // 790: empty/oversized list_len (1, 65536) -> decode_error (50)
+  let c1 = wr(c0, 8733, (p25ap_alpn_alert(1, 2, 1, 1, 0)==50 && p25ap_alpn_alert(65536, 2, 1, 1, 0)==50) ? 1 : 0) in
+  // 791: proto_len out of range (0, 256) -> decode_error (50)
+  let c2 = wr(c1, 8734, (p25ap_alpn_alert(2, 0, 1, 1, 0)==50 && p25ap_alpn_alert(257, 256, 1, 1, 0)==50) ? 1 : 0) in
+  // 792: empty protocol name entry present -> decode_error (50)
+  let c3 = wr(c2, 8735, (p25ap_alpn_alert(4, 2, 1, 1, 1)==50) ? 1 : 0) in
+  // 793: EE selects 0 or 2 protocols -> illegal_parameter (47)
+  let c4 = wr(c3, 8736, (p25ap_alpn_alert(3, 2, 0, 1, 0)==47 && p25ap_alpn_alert(3, 2, 2, 1, 0)==47) ? 1 : 0) in
+  // 794: EE selects unoffered protocol -> no_application_protocol (120)
+  let c5 = wr(c4, 8737, (p25ap_alpn_alert(3, 2, 1, 0, 0)==120) ? 1 : 0) in
+  // 795: valid max proto_len=255
+  wr(c5, 8738, (p25ap_alpn_alert(256, 255, 1, 1, 0)==0) ? 1 : 0);
+
+// g41b: checks 796..802 -> s[8739..8745] (SNI RFC 6066 s3)
+fn run_g41b(s:ints) -> ints =
+  // 796: valid host_name (name_type=0, len=11)
+  let c0 = wr(s, 8739, (p25ap_sni_alert(0, 11, 0, 0, 0)==0) ? 1 : 0) in
+  // 797: valid boundary host_name len=1 and len=255
+  let c1 = wr(c0, 8740, (p25ap_sni_alert(0, 1, 0, 0, 0)==0 && p25ap_sni_alert(0, 255, 0, 0, 0)==0) ? 1 : 0) in
+  // 798: unknown name_type (1) -> unrecognized_name (112)
+  let c2 = wr(c1, 8741, (p25ap_sni_alert(1, 11, 0, 0, 0)==112) ? 1 : 0) in
+  // 799: empty or >255 host_name -> decode_error (50)
+  let c3 = wr(c2, 8742, (p25ap_sni_alert(0, 0, 0, 0, 0)==50 && p25ap_sni_alert(0, 256, 0, 0, 0)==50) ? 1 : 0) in
+  // 800: duplicate host_name entry in SNI list -> illegal_parameter (47)
+  let c4 = wr(c3, 8743, (p25ap_sni_alert(0, 11, 1, 0, 0)==47) ? 1 : 0) in
+  // 801: IP literal in SNI host_name forbidden -> unrecognized_name (112)
+  let c5 = wr(c4, 8744, (p25ap_sni_alert(0, 9, 0, 1, 0)==112) ? 1 : 0) in
+  // 802: embedded NUL byte in SNI host_name -> illegal_parameter (47)
+  wr(c5, 8745, (p25ap_sni_alert(0, 11, 0, 0, 1)==47) ? 1 : 0);
+
+// g41c: checks 803..808 -> s[8746..8751] (Record layer framing & seq_num overflow)
+fn run_g41c(s:ints) -> ints =
+  // 803: valid TLSCiphertext (23, 0x0303=771, len=16640, inner=23)
+  let c0 = wr(s, 8746, (p25ap_rec_alert(23, 771, 16640, 0, 23)==0 && p25ap_rec_alert(22, 771, 128, 0, 0)==0) ? 1 : 0) in
+  // 804: unknown outer content_type (24) -> unexpected_message (10)
+  let c1 = wr(c0, 8747, (p25ap_rec_alert(24, 771, 64, 0, 23)==10) ? 1 : 0) in
+  // 805: invalid legacy_record_version (772, 769) -> illegal_parameter (47)
+  let c2 = wr(c1, 8748, (p25ap_rec_alert(23, 772, 64, 0, 23)==47 && p25ap_rec_alert(23, 769, 64, 0, 23)==47) ? 1 : 0) in
+  // 806: ciphertext length out of bounds (0, 16641) -> record_overflow (22)
+  let c3 = wr(c2, 8749, (p25ap_rec_alert(23, 771, 0, 0, 23)==22 && p25ap_rec_alert(23, 771, 16641, 0, 23)==22) ? 1 : 0) in
+  // 807: 64-bit seq_num wraparound/near-max -> internal_error (80)
+  let c4 = wr(c3, 8750, (p25ap_rec_alert(23, 771, 64, 1, 23)==80) ? 1 : 0) in
+  // 808: invalid inner_ctype (0, 20) inside TLSCiphertext -> unexpected_message (10)
+  wr(c4, 8751, (p25ap_rec_alert(23, 771, 64, 0, 0)==10 && p25ap_rec_alert(23, 771, 64, 0, 20)==10) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 788), 7939, 0) in
-  let s2 = iterate(sum_step, 788, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 808), 7939, 0) in
+  let s2 = iterate(sum_step, 808, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 788 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 808 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3508,7 +3581,8 @@ fn finalize_summary(s:ints) -> ints =
   let s41 = group_all_ok_run(s40, 729, 20, 9250) in
   let s42 = group_all_ok_run(s41, 749, 20, 9251) in
   let s43 = group_all_ok_run(s42, 769, 20, 9252) in
-  wr(s43, 7943, 1412510567); // 0x54313367 "T13g"
+  let s44 = group_all_ok_run(s43, 789, 20, 9253) in
+  wr(s44, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3552,4 +3626,5 @@ fn main(s:ints) -> ints =
   let z18 = run_g38c(run_g38b(run_g38a(z17))) in
   let z19 = run_g39c(run_g39b(run_g39a(z18))) in
   let z20 = run_g40c(run_g40b(run_g40a(z19))) in
-  finalize_summary(z20);
+  let z21 = run_g41c(run_g41b(run_g41a(z20))) in
+  finalize_summary(z21);
