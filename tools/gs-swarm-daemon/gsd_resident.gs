@@ -1,7 +1,7 @@
 // tools/gs-swarm-daemon/gsd_resident.gs
 // Live Resident Zero-Libc Pure-GS Swarm & O(1) Hash-Indexed RAM Atlas Daemon (gsd-ipc.service)
 // Socket: /run/gsd/gsd-ipc.sock (AF_UNIX, SOCK_STREAM; conflict-free from gsd.service --xnode)
-// WAL:    /var/lib/gsd/gsd.wal (32-byte GWL2 framed records: magic_u32, epoch_u32, shard_u32, resv_u32, val_u64, chk_u64)
+// WAL:    /var/lib/gsd/gsd.wal (32-byte GWL2 framed records: magic_u32, epoch_u32, shard_u32, resv_u32, val_u64, shake256_mac64)
 // Commands (ASCII line protocol over persistent AF_UNIX socket):
 //   PING                  -> PONG gsd-v2\n
 //   STATUS                -> OK epoch=<E> tx=<T> head=<H> atlas_syms=<S> ht_entries=<N>\n
@@ -98,14 +98,162 @@ effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
     (u_ep + u0 + u1) & 0
   );
 
-effect(mmap) fn gsd_wal_chk(ep:int, sh:int, val:int) -> int =
-  let h0 = gsd_mix62(1469598103934665603, 843863879) in
-  let h1 = gsd_mix62(h0, ep & 4294967295) in
-  let h2 = gsd_mix62(h1, sh & 4294967295) in
-  gsd_mix62(h2, val);
+// --- PQC-Only FIPS 202 SHAKE256 keyed MAC for GWL2 WAL (aligned with GSCASL2) ---
+// Arena slots:
+//   [1832..1839]        u64 wal_key_loaded (1 if /var/lib/gsd/auth.key loaded >=8 bytes)
+//   [35717120..35717151] wal_key (32 bytes, zero-padded /var/lib/gsd/auth.key)
+//   [35717152..35717215] wal_mac_msg (56 bytes: key32 || GWL2 || ep32 || sh32 || resv32 || val64)
+//   [35717216..35717247] wal_mac_out (32 bytes SHAKE256-256 digest)
+//   [35717280..35717919] Keccak-f1600 state/scratch/RC (same layout as gsd_loop_server.gs)
+effect(mmap) fn gwl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
+effect(mmap) fn gwl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn gwl_p64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
+effect(mmap) fn gwl_rotl64(x:int, n:int) -> int =
+  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+
+effect(mmap) fn gwl_keccak_init_rc(kb:int) -> int =
+  let z0 = gwl_p64(kb, 440, 1) + gwl_p64(kb, 448, 32898) +
+           gwl_p64(kb, 456, -9223372036854742902) + gwl_p64(kb, 464, -9223372034707259392) +
+           gwl_p64(kb, 472, 32907) + gwl_p64(kb, 480, 2147483649) in
+  let z1 = gwl_p64(kb, 488, -9223372034707259263) + gwl_p64(kb, 496, -9223372036854743031) +
+           gwl_p64(kb, 504, 138) + gwl_p64(kb, 512, 136) +
+           gwl_p64(kb, 520, 2147516425) + gwl_p64(kb, 528, 2147483658) in
+  let z2 = gwl_p64(kb, 536, 2147516555) + gwl_p64(kb, 544, -9223372036854775669) +
+           gwl_p64(kb, 552, -9223372036854742903) + gwl_p64(kb, 560, -9223372036854743037) +
+           gwl_p64(kb, 568, -9223372036854743038) + gwl_p64(kb, 576, -9223372036854775680) in
+  let z3 = gwl_p64(kb, 584, 32778) + gwl_p64(kb, 592, -9223372034707292150) +
+           gwl_p64(kb, 600, -9223372034707259263) + gwl_p64(kb, 608, -9223372036854742912) +
+           gwl_p64(kb, 616, 2147483649) + gwl_p64(kb, 624, -9223372034707259384) in
+  (z0 + z1 + z2 + z3) & 0;
+
+effect(mmap) fn gwl_zero_a(acc:int, i:int, kb:int) -> int = acc + gwl_p64(kb, i * 8, 0);
+
+effect(mmap) fn gwl_round_step(acc:int, r:int, kb:int) -> int =
+  let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
+  let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
+  let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in
+  let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
+  let c4 = buf_u64(kb, 32) ^ buf_u64(kb, 72) ^ buf_u64(kb, 112) ^ buf_u64(kb, 152) ^ buf_u64(kb, 192) in
+  let d0 = c4 ^ gwl_rotl64(c1, 1) in
+  let d1 = c0 ^ gwl_rotl64(c2, 1) in
+  let d2 = c1 ^ gwl_rotl64(c3, 1) in
+  let d3 = c2 ^ gwl_rotl64(c4, 1) in
+  let d4 = c3 ^ gwl_rotl64(c0, 1) in
+  let z0 = gwl_p64(kb, 240, buf_u64(kb, 0) ^ d0) +
+           gwl_p64(kb, 320, gwl_rotl64(buf_u64(kb, 8) ^ d1, 1)) +
+           gwl_p64(kb, 400, gwl_rotl64(buf_u64(kb, 16) ^ d2, 62)) +
+           gwl_p64(kb, 280, gwl_rotl64(buf_u64(kb, 24) ^ d3, 28)) +
+           gwl_p64(kb, 360, gwl_rotl64(buf_u64(kb, 32) ^ d4, 27)) +
+           gwl_p64(kb, 368, gwl_rotl64(buf_u64(kb, 40) ^ d0, 36)) +
+           gwl_p64(kb, 248, gwl_rotl64(buf_u64(kb, 48) ^ d1, 44)) +
+           gwl_p64(kb, 328, gwl_rotl64(buf_u64(kb, 56) ^ d2, 6)) +
+           gwl_p64(kb, 408, gwl_rotl64(buf_u64(kb, 64) ^ d3, 55)) +
+           gwl_p64(kb, 288, gwl_rotl64(buf_u64(kb, 72) ^ d4, 20)) +
+           gwl_p64(kb, 296, gwl_rotl64(buf_u64(kb, 80) ^ d0, 3)) +
+           gwl_p64(kb, 376, gwl_rotl64(buf_u64(kb, 88) ^ d1, 10)) +
+           gwl_p64(kb, 256, gwl_rotl64(buf_u64(kb, 96) ^ d2, 43)) +
+           gwl_p64(kb, 336, gwl_rotl64(buf_u64(kb, 104) ^ d3, 25)) +
+           gwl_p64(kb, 416, gwl_rotl64(buf_u64(kb, 112) ^ d4, 39)) +
+           gwl_p64(kb, 424, gwl_rotl64(buf_u64(kb, 120) ^ d0, 41)) +
+           gwl_p64(kb, 304, gwl_rotl64(buf_u64(kb, 128) ^ d1, 45)) +
+           gwl_p64(kb, 384, gwl_rotl64(buf_u64(kb, 136) ^ d2, 15)) +
+           gwl_p64(kb, 264, gwl_rotl64(buf_u64(kb, 144) ^ d3, 21)) +
+           gwl_p64(kb, 344, gwl_rotl64(buf_u64(kb, 152) ^ d4, 8)) +
+           gwl_p64(kb, 352, gwl_rotl64(buf_u64(kb, 160) ^ d0, 18)) +
+           gwl_p64(kb, 432, gwl_rotl64(buf_u64(kb, 168) ^ d1, 2)) +
+           gwl_p64(kb, 312, gwl_rotl64(buf_u64(kb, 176) ^ d2, 61)) +
+           gwl_p64(kb, 392, gwl_rotl64(buf_u64(kb, 184) ^ d3, 56)) +
+           gwl_p64(kb, 272, gwl_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
+  let k2 = kb + (z0 & 0) in
+  let t0 = buf_u64(k2, 240) in let t1 = buf_u64(k2, 248) in let t2 = buf_u64(k2, 256) in let t3 = buf_u64(k2, 264) in let t4 = buf_u64(k2, 272) in
+  let z1 = gwl_p64(k2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(k2, 440 + r * 8)) +
+           gwl_p64(k2, 8,  t1 ^ ((t2 ^ -1) & t3)) + gwl_p64(k2, 16, t2 ^ ((t3 ^ -1) & t4)) +
+           gwl_p64(k2, 24, t3 ^ ((t4 ^ -1) & t0)) + gwl_p64(k2, 32, t4 ^ ((t0 ^ -1) & t1)) in
+  let u0 = buf_u64(k2, 280) in let u1 = buf_u64(k2, 288) in let u2 = buf_u64(k2, 296) in let u3 = buf_u64(k2, 304) in let u4 = buf_u64(k2, 312) in
+  let z2 = gwl_p64(k2, 40, u0 ^ ((u1 ^ -1) & u2)) + gwl_p64(k2, 48, u1 ^ ((u2 ^ -1) & u3)) +
+           gwl_p64(k2, 56, u2 ^ ((u3 ^ -1) & u4)) + gwl_p64(k2, 64, u3 ^ ((u4 ^ -1) & u0)) +
+           gwl_p64(k2, 72, u4 ^ ((u0 ^ -1) & u1)) in
+  let v0 = buf_u64(k2, 320) in let v1 = buf_u64(k2, 328) in let v2 = buf_u64(k2, 336) in let v3 = buf_u64(k2, 344) in let v4 = buf_u64(k2, 352) in
+  let z3 = gwl_p64(k2, 80, v0 ^ ((v1 ^ -1) & v2)) + gwl_p64(k2, 88, v1 ^ ((v2 ^ -1) & v3)) +
+           gwl_p64(k2, 96, v2 ^ ((v3 ^ -1) & v4)) + gwl_p64(k2, 104, v3 ^ ((v4 ^ -1) & v0)) +
+           gwl_p64(k2, 112, v4 ^ ((v0 ^ -1) & v1)) in
+  let w0 = buf_u64(k2, 360) in let w1 = buf_u64(k2, 368) in let w2 = buf_u64(k2, 376) in let w3 = buf_u64(k2, 384) in let w4 = buf_u64(k2, 392) in
+  let z4 = gwl_p64(k2, 120, w0 ^ ((w1 ^ -1) & w2)) + gwl_p64(k2, 128, w1 ^ ((w2 ^ -1) & w3)) +
+           gwl_p64(k2, 136, w2 ^ ((w3 ^ -1) & w4)) + gwl_p64(k2, 144, w3 ^ ((w4 ^ -1) & w0)) +
+           gwl_p64(k2, 152, w4 ^ ((w0 ^ -1) & w1)) in
+  let y0 = buf_u64(k2, 400) in let y1 = buf_u64(k2, 408) in let y2 = buf_u64(k2, 416) in let y3 = buf_u64(k2, 424) in let y4 = buf_u64(k2, 432) in
+  let z5 = gwl_p64(k2, 160, y0 ^ ((y1 ^ -1) & y2)) + gwl_p64(k2, 168, y1 ^ ((y2 ^ -1) & y3)) +
+           gwl_p64(k2, 176, y2 ^ ((y3 ^ -1) & y4)) + gwl_p64(k2, 184, y3 ^ ((y4 ^ -1) & y0)) +
+           gwl_p64(k2, 192, y4 ^ ((y0 ^ -1) & y1)) in
+  acc + ((z1 + z2 + z3 + z4 + z5) & 0);
+
+// Single-block keyed SHAKE256 MAC (56B < 136B rate -> 1 Keccak-f1600 permutation)
+effect(mmap) fn gsd_wal_chk(mem:int, ep:int, sh:int, val:int) -> int =
+  let key = mem + 35717120 in
+  let msg = mem + 35717152 in
+  let kb = mem + 35717280 in
+  let u_m = gwl_p64(msg, 0, buf_u64(key, 0)) +
+            gwl_p64(msg, 8, buf_u64(key, 8)) +
+            gwl_p64(msg, 16, buf_u64(key, 16)) +
+            gwl_p64(msg, 24, buf_u64(key, 24)) +
+            gsd_put_u32(msg, 32, 843863879) +
+            gsd_put_u32(msg, 36, ep & 4294967295) +
+            gsd_put_u32(msg, 40, sh & 4294967295) +
+            gsd_put_u32(msg, 44, 0) +
+            gwl_p64(msg, 48, val) in
+  let z = iterate(gwl_zero_a, 25, 0, kb + (u_m & 0)) in
+  let x = gwl_p64(kb, 0, buf_u64(msg, 0)) +
+          gwl_p64(kb, 8, buf_u64(msg, 8)) +
+          gwl_p64(kb, 16, buf_u64(msg, 16)) +
+          gwl_p64(kb, 24, buf_u64(msg, 24)) +
+          gwl_p64(kb, 32, buf_u64(msg, 32)) +
+          gwl_p64(kb, 40, buf_u64(msg, 40)) +
+          gwl_p64(kb, 48, buf_u64(msg, 48)) in
+  let p0 = gwl_sb(kb, 56, 31) in
+  let p1 = gwl_sb(kb, 135, 128) in
+  let f = iterate(gwl_round_step, 24, 0, kb + ((z + x + p0 + p1) & 0)) in
+  buf_u64(kb + (f & 0), 0);
+
+effect(mmap) fn gsd_write_auth_key_path(dst:int) -> int =
+  // "/var/lib/gsd/auth.key\0" (22 bytes)
+  let p = gsd_emit_b(dst, 0, 47) in
+  let p = gsd_emit_b(dst, p, 118) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 114) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 108) in
+  let p = gsd_emit_b(dst, p, 105) in
+  let p = gsd_emit_b(dst, p, 98) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 103) in
+  let p = gsd_emit_b(dst, p, 115) in
+  let p = gsd_emit_b(dst, p, 100) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 117) in
+  let p = gsd_emit_b(dst, p, 116) in
+  let p = gsd_emit_b(dst, p, 104) in
+  let p = gsd_emit_b(dst, p, 46) in
+  let p = gsd_emit_b(dst, p, 107) in
+  let p = gsd_emit_b(dst, p, 101) in
+  let p = gsd_emit_b(dst, p, 121) in
+  gsd_emit_b(dst, p, 0) & 0;
+
+effect(mmap, fs_ro, read, close) fn gsd_load_wal_key(mem:int) -> int =
+  let key = mem + 35717120 in
+  let z = gwl_p64(key, 0, 0) + gwl_p64(key, 8, 0) + gwl_p64(key, 16, 0) + gwl_p64(key, 24, 0) in
+  let pbuf = mem + 1408 in
+  let u0 = gsd_write_auth_key_path(pbuf + (z & 0)) in
+  let kfd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  kfd < 0 ? gsd_put_u64(mem, 1832, 0) : (
+    let nr = sys_read(kfd, key, 32) in
+    let cl = sys_close(kfd) in
+    let ok = nr >= 8 ? 1 : 0 in
+    gsd_put_u64(mem, 1832, ok) + (cl & 0)
+  );
 
 effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
-  gsd_get_u64(mem, 1824) != 0 ? (mem + (i & 0)) : (
+  (gsd_get_u64(mem, 1824) != 0 || gsd_get_u64(mem, 1832) == 0) ? (mem + (i & 0)) : (
     let off = i * 32 in
     let magic = gsd_get_u32(rbuf, off) in
     let ep = gsd_get_u32(rbuf, off + 4) in
@@ -113,7 +261,7 @@ effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
     let resv = gsd_get_u32(rbuf, off + 12) in
     let val = gsd_get_u64(rbuf, off + 16) in
     let chk = gsd_get_u64(rbuf, off + 24) in
-    let ok = (magic == 843863879 && resv == 0 && ep > 0 && (sh <= 63 || sh == 255) && chk == gsd_wal_chk(ep, sh, val)) ? 1 : 0 in
+    let ok = (magic == 843863879 && resv == 0 && ep > 0 && (sh <= 63 || sh == 255) && chk == gsd_wal_chk(mem, ep, sh, val)) ? 1 : 0 in
     ok == 1 ? (
       let u = gsd_apply_rec(mem, ep, sh, val) in
       mem + (u & 0)
@@ -1268,18 +1416,20 @@ effect(mmap, fs_ro, read, close) fn gsd_apl_delta_replay(mem:int) -> int =
     )
   );
 
-/// Fail-closed 32-byte GWL2 framed append to /var/lib/gsd/gsd.wal.
+/// Fail-closed 32-byte GWL2 framed append with keyed PQC-Only SHAKE256 MAC.
 effect(mmap, write) fn gsd_wal_append(mem:int, ep:int, sh:int, val:int) -> int =
-  let rec = mem + 1568 in
-  let chk = gsd_wal_chk(ep, sh, val) in
-  let u0 = gsd_put_u32(rec, 0, 843863879) in
-  let u1 = gsd_put_u32(rec, 4, ep) in
-  let u2 = gsd_put_u32(rec, 8, sh) in
-  let u3 = gsd_put_u32(rec, 12, 0) in
-  let u4 = gsd_put_u64(rec, 16, val) in
-  let u5 = gsd_put_u64(rec, 24, chk) in
-  let wfd = gsd_get_u64(mem, 536) in
-  wfd >= 0 ? sys_write(wfd, rec + ((u0 + u1 + u2 + u3 + u4 + u5) & 0), 32) : 0;
+  gsd_get_u64(mem, 1832) == 0 ? 0 : (
+    let rec = mem + 1568 in
+    let chk = gsd_wal_chk(mem, ep, sh, val) in
+    let u0 = gsd_put_u32(rec, 0, 843863879) in
+    let u1 = gsd_put_u32(rec, 4, ep) in
+    let u2 = gsd_put_u32(rec, 8, sh) in
+    let u3 = gsd_put_u32(rec, 12, 0) in
+    let u4 = gsd_put_u64(rec, 16, val) in
+    let u5 = gsd_put_u64(rec, 24, chk) in
+    let wfd = gsd_get_u64(mem, 536) in
+    wfd >= 0 ? sys_write(wfd, rec + ((u0 + u1 + u2 + u3 + u4 + u5) & 0), 32) : 0
+  );
 
 // --- Fast O(1) Hash Lookup + O(N) Substring Fallback ---
 effect(mmap) fn gsd_match_at_step(ok:int, j:int, mem:int) -> int =
@@ -1809,7 +1959,9 @@ fn main() -> int =
   let u_sp = gsd_write_sock_path(mem + 1280) in
   let u_wp = gsd_write_wal_path(mem + 1344) in
   let u_ap = gsd_write_apl_path(mem + 1600) in
-  let u_ws = gsd_put_u64(mem, 1824, 0) in
+  let u_rc = gwl_keccak_init_rc(mem + 35717280) in
+  let u_wk = gsd_load_wal_key(mem + (u_rc & 0)) in
+  let u_ws = gsd_put_u64(mem + (u_wk & 0), 1824, 0) in
   let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 0, 0) in
   let r_done = rfd >= 0 ? (
     let u_rfd = gsd_put_u64(mem, 1800, rfd) in
