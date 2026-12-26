@@ -330,6 +330,9 @@ fn sg_copy_bytes(ar:int, dst:int, src:int, n:int) -> int =
   iterate(sg_copy_bytes_step, n, 0, u1);
 
 effect(fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Returns 1 if run_direct_argv scratch [off, off+584) is disjoint from base_argv [256, 784).
+fn sg_scratch_disjoint(off:int) -> int =
+  (off >= 784 || off + 584 <= 256) ? 1 : 0;
 /// [gs-runner] Flushes accumulated batch of .gs paths via direct execve (zero /bin/sh).
 fn sg_flush_batch(ar:int) -> int =
   let bcnt = bslice_get_u32_le(ar, 16) in
@@ -344,7 +347,7 @@ fn sg_flush_batch(ar:int) -> int =
   let u1 = mode != 0 ? bslice_put_u64_le_ret(u0, 8, mode) : u0 in
   let total_argc = 1 + off + bcnt in
   let u2 = bslice_put_u64_le_ret(u1, total_argc * 8, 0) in
-  let rc = run_direct_argv(ar + 64, bin, u2) in
+  let rc = run_direct_argv(ar + 524288, bin, u2) in
   let u3 = bslice_put_u32_le_ret(ar, 16, 0) in
   let u4 = bslice_put_u32_le_ret(u3, 20, 0) in
   let u5 = rc != 0 ? bslice_put_u32_le_ret(u4, 24, rc) : u4 in
@@ -886,8 +889,9 @@ fn run_selftest(st:int) -> int =
   let s28 = w24_rob_st_check(s27, (jl == 6 && ub(s27 + 266400, 4) == 47 && ub(s27 + 266400, 6) == 0) ? 1 : 0) in
   let emp = wr_b(s28 + 262240, 0, 0) in
   let s29 = w24_rob_st_check(s28, pb_rm_tree(s28 + 262400, emp) == (0 - 1) ? 1 : 0) in
-  let pass = w24_rob_sget(s29, 7) in
-  let fail = w24_rob_sget(s29, 8) in
+  let s30 = w24_rob_st_check(s29, (sg_scratch_disjoint(524288) == 1 && sg_scratch_disjoint(64) == 0) ? 1 : 0) in
+  let pass = w24_rob_sget(s30, 7) in
+  let fail = w24_rob_sget(s30, 8) in
   let o0 = w24_rob_ob_put4(w34_rob_sset(s17, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
