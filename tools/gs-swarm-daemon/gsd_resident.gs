@@ -1670,6 +1670,188 @@ effect(mmap) fn gsd_q_cht_probe_step(done:int, k:int, mem:int) -> int =
     )
   );
 
+
+// --- ATLAS_BRIEF <symbol_or_file> (single RAM onboarding brief for agents) ---
+// Strict NUL/delimiter command checks for ATLAS_BRIEF and ATLAS_BOOT (fail-closed).
+effect(mmap) fn gsd_is_brief_cmd(rx:int, n:int) -> int =
+  (n >= 11 &&
+   (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 &&
+   (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 &&
+   (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 &&
+   (buf_byte(rx, 6) & 255) == 66 && (buf_byte(rx, 7) & 255) == 82 &&
+   (buf_byte(rx, 8) & 255) == 73 && (buf_byte(rx, 9) & 255) == 69 &&
+   (buf_byte(rx, 10) & 255) == 70 &&
+   (n == 11 || (buf_byte(rx, 11) & 255) == 32 || (buf_byte(rx, 11) & 255) == 10 ||
+    (buf_byte(rx, 11) & 255) == 13 || (buf_byte(rx, 11) & 255) == 0)) ? 1 : 0;
+
+effect(mmap) fn gsd_is_boot_cmd(rx:int, n:int) -> int =
+  (n >= 10 &&
+   (buf_byte(rx, 6) & 255) == 66 && (buf_byte(rx, 7) & 255) == 79 &&
+   (buf_byte(rx, 8) & 255) == 79 && (buf_byte(rx, 9) & 255) == 84 &&
+   (n == 10 || (buf_byte(rx, 10) & 255) == 10 || (buf_byte(rx, 10) & 255) == 13 ||
+    (buf_byte(rx, 10) & 255) == 0)) ? 1 : 0;
+
+effect(mmap) fn gsd_brief_arglen_step(acc:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in let c = buf_byte(rx, 12 + i) & 255 in
+  (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
+
+effect(mmap) fn gsd_brief_copy_step(acc:int, i:int, mem:int) -> int =
+  let dst = mem + gsd_get_u64(mem, 840) in let src = mem + gsd_get_u64(mem, 848) in
+  let u = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsd_brief_copy_off(mem:int, dst_off:int, src_off:int, len:int) -> int =
+  len <= 0 ? 0 : (
+    let u0 = gsd_put_u64(mem, 840, dst_off) in let u1 = gsd_put_u64(mem, 848, src_off) in
+    let r = iterate(gsd_brief_copy_step, len, 0 + ((u0 + u1) & 0), mem) in
+    len + (r & 0)
+  );
+
+effect(mmap) fn gsd_brief_last_nl_step(last:int, i:int, buf:int) -> int =
+  (buf_byte(buf, i) & 255) == 10 ? (i + 1) : last;
+
+effect(mmap) fn gsd_brief_cap_nl(buf:int, len:int, cap:int) -> int =
+  len <= cap ? len : (
+    let nl = iterate(gsd_brief_last_nl_step, cap, 0, buf) in
+    nl > 0 ? nl : cap
+  );
+
+effect(mmap) fn gsd_brief_find_inv_step(found:int, i:int, mem:int) -> int =
+  found != 0 ? found : (
+    let bb = mem + 65536 in
+    ((buf_byte(bb, i) & 255) == 73 && (buf_byte(bb, i + 1) & 255) == 110 &&
+     (buf_byte(bb, i + 2) & 255) == 118 && (buf_byte(bb, i + 3) & 255) == 97 &&
+     (buf_byte(bb, i + 4) & 255) == 114 && (buf_byte(bb, i + 5) & 255) == 105 &&
+     (buf_byte(bb, i + 6) & 255) == 97 && (buf_byte(bb, i + 7) & 255) == 110 &&
+     (buf_byte(bb, i + 8) & 255) == 116 && (buf_byte(bb, i + 9) & 255) == 115 &&
+     (buf_byte(bb, i + 10) & 255) == 58 && (buf_byte(bb, i + 11) & 255) == 10) ? (i + 1) : 0
+  );
+
+effect(mmap) fn gsd_brief_inv_end_step(end_off:int, i:int, mem:int) -> int =
+  end_off != 0 ? end_off : (
+    let bb = mem + 65536 in let s = gsd_get_u64(mem, 856) in let p = s + i in
+    ((buf_byte(bb, p) & 255) == 10 && (buf_byte(bb, p + 1) & 255) == 10) ? (p + 1) : 0
+  );
+
+effect(mmap) fn gsd_format_brief_err_empty(out:int) -> int =
+  let p = 0 in
+  let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(out, p, 7016460285475906877, 8) in
+  let p = gsd_emit_pack8(out, p, 7871581213295667058, 8) in
+  let p = gsd_emit_pack8(out, p, 8313477161062462313, 8) in
+  let p = gsd_emit_pack8(out, p, 8245914362068495737, 8) in
+  let p = gsd_emit_pack8(out, p, 7594793441589552735, 8) in
+  let p = gsd_emit_pack8(out, p, 6868905652757020024, 8) in
+  let p = gsd_emit_pack8(out, p, 8303547299146584642, 8) in
+  let p = gsd_emit_pack8(out, p, 8245914362068495737, 8) in
+  let p = gsd_emit_pack8(out, p, 2883355098572383, 7) in
+  p;
+
+effect(mmap) fn gsd_format_brief_err_long(out:int) -> int =
+  let p = 0 in
+  let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(out, p, 8029764613731148093, 8) in
+  let p = gsd_emit_pack8(out, p, 7527520930779589727, 8) in
+  let p = gsd_emit_pack8(out, p, 7234299854336638329, 8) in
+  let p = gsd_emit_pack8(out, p, 8746658121271828339, 8) in
+  let p = gsd_emit_pack8(out, p, 4429406120870897012, 8) in
+  let p = gsd_emit_pack8(out, p, 7092458523550118773, 8) in
+  let p = gsd_emit_pack8(out, p, 7594862766706355311, 8) in
+  let p = gsd_emit_pack8(out, p, 4049353154031019372, 8) in
+  let p = gsd_emit_pack8(out, p, 2626, 2) in
+  p;
+
+effect(mmap) fn gsd_brief_emit_hdr(mem:int, tx:int, p:int, q_start:int, q_len:int) -> int =
+  let p = gsd_emit_pack8(tx, p, 4427355394864140866, 8) in
+  let cp = gsd_brief_copy_off(mem, 4096 + p, 2048 + q_start, q_len) in
+  gsd_emit_b(tx, p + cp, 10);
+
+effect(mmap) fn gsd_brief_emit_inv(mem:int, tx:int, p:int) -> int =
+  let bl = gsd_get_u64(mem, 560) in
+  let lim = bl > 12 ? (bl - 12) : 0 in
+  let f = lim > 0 ? iterate(gsd_brief_find_inv_step, lim, 0, mem) : 0 in
+  f <= 0 ? (
+  let p = gsd_emit_pack8(tx, p, 5638868826076892745, 8) in
+  let p = gsd_emit_pack8(tx, p, 7946918339454587732, 8) in
+  let p = gsd_emit_pack8(tx, p, 2338615471172116854, 8) in
+  let p = gsd_emit_pack8(tx, p, 7595160539888629795, 8) in
+  let p = gsd_emit_pack8(tx, p, 2334956330984760686, 8) in
+  let p = gsd_emit_pack8(tx, p, 5701668670420706626, 8) in
+  let p = gsd_emit_pack8(tx, p, 8386118574366356592, 8) in
+  let p = gsd_emit_pack8(tx, p, 8241904227240013673, 8) in
+  let p = gsd_emit_pack8(tx, p, 8463498887131916387, 8) in
+  let p = gsd_emit_pack8(tx, p, 7018134767324128626, 8) in
+  let p = gsd_emit_pack8(tx, p, 7021802786688016498, 8) in
+  let p = gsd_emit_pack8(tx, p, 8243117976458589283, 8) in
+  let p = gsd_emit_pack8(tx, p, 7431067402658275693, 8) in
+  let p = gsd_emit_pack8(tx, p, 7594793501585465717, 8) in
+  let p = gsd_emit_pack8(tx, p, 43729056626, 5) in
+    p
+  ) : (
+    let s = f - 1 in let max_span = (bl - s) > 896 ? 896 : (bl - s) in
+    let u0 = gsd_put_u64(mem, 856, s) in
+    let e0 = max_span > 2 ? iterate(gsd_brief_inv_end_step, max_span - 2, 0 + (u0 & 0), mem) : 0 in
+    let raw_len = e0 > s ? (e0 - s) : max_span in
+    let inv_len = raw_len > 896 ? 896 : raw_len in
+    let cp = gsd_brief_copy_off(mem, 4096 + p, 65536 + s, inv_len) in
+    let p2 = p + cp in
+    (p2 > p && (buf_byte(tx, p2 - 1) & 255) == 10) ? p2 : gsd_emit_b(tx, p2, 10)
+  );
+
+effect(mmap) fn gsd_brief_emit_footer(tx:int, p:int) -> int =
+  let p = gsd_emit_pack8(tx, p, 4995691851707011664, 8) in
+  let p = gsd_emit_pack8(tx, p, 8317145136326785604, 8) in
+  let p = gsd_emit_pack8(tx, p, 8029462264240367407, 8) in
+  let p = gsd_emit_pack8(tx, p, 8388349228760051566, 8) in
+  let p = gsd_emit_pack8(tx, p, 2317717131005751144, 8) in
+  let p = gsd_emit_pack8(tx, p, 8747515698302186849, 8) in
+  let p = gsd_emit_pack8(tx, p, 4204469007853901322, 8) in
+  let p = gsd_emit_pack8(tx, p, 7020113879886948128, 8) in
+  let p = gsd_emit_pack8(tx, p, 2336070118915907699, 8) in
+  let p = gsd_emit_pack8(tx, p, 8241416289925473830, 8) in
+  let p = gsd_emit_pack8(tx, p, 3347421804798505829, 8) in
+  let p = gsd_emit_pack8(tx, p, 7310236291992808549, 8) in
+  let p = gsd_emit_pack8(tx, p, 2942788739294828, 7) in
+  p;
+
+effect(mmap) fn gsd_atlas_brief(mem:int, n:int) -> int =
+  let rx = mem + 2048 in let tx = mem + 4096 in
+  (n <= 12 || (buf_byte(rx, 11) & 255) != 32) ? gsd_format_brief_err_empty(tx) : (
+    let avail = n - 12 in let scan = avail > 140 ? 140 : avail in
+    let raw_len = iterate(gsd_brief_arglen_step, scan, 0, mem) in
+    raw_len <= 0 ? gsd_format_brief_err_empty(tx) :
+    raw_len > 128 ? gsd_format_brief_err_long(tx) : (
+      let ql = raw_len in
+      let q_len0 = gsd_atlas_query(mem, 12, ql) in
+      let q_cap = q_len0 > 0 ? gsd_brief_cap_nl(tx, q_len0, 1200) : 0 in
+      let sq = q_cap > 0 ? gsd_brief_copy_off(mem, 4096 + 16384, 4096, q_cap) : 0 in
+      let o_len0 = gsd_atlas_outgoing(mem, 12, ql) in
+      let o_cap = o_len0 > 0 ? gsd_brief_cap_nl(tx, o_len0, 768) : 0 in
+      let so = o_cap > 0 ? gsd_brief_copy_off(mem, 4096 + 18432, 4096, o_cap) : 0 in
+      let f_len0 = q_cap == 0 ? gsd_atlas_find(mem, 12, ql) : 0 in
+      let f_cap = f_len0 > 0 ? gsd_brief_cap_nl(tx, f_len0, 512) : 0 in
+      let sf = f_cap > 0 ? gsd_brief_copy_off(mem, 4096 + 20480, 4096, f_cap) : 0 in
+      let p = gsd_brief_emit_hdr(mem, tx, 0 + ((sq + so + sf) & 0), 12, ql) in
+      let p = gsd_brief_emit_inv(mem, tx, p) in
+      let p = (q_cap > 0 || f_cap > 0) ? (
+  let p = gsd_emit_pack8(tx, p, 4202779053936361805, 8) in
+  let p = gsd_emit_pack8(tx, p, 10, 1) in
+        q_cap > 0 ? (p + gsd_brief_copy_off(mem, 4096 + p, 4096 + 16384, q_cap)) :
+                    (p + gsd_brief_copy_off(mem, 4096 + p, 4096 + 20480, f_cap))
+      ) : (
+  let p = gsd_emit_pack8(tx, p, 734154119837925709, 8) in
+        p
+      ) in
+      let p = (p > 0 && (buf_byte(tx, p - 1) & 255) == 10) ? p : gsd_emit_b(tx, p, 10) in
+      let p = o_cap > 0 ? (
+        let p_o = p + gsd_brief_copy_off(mem, 4096 + p, 4096 + 18432, o_cap) in
+        (p_o > p && (buf_byte(tx, p_o - 1) & 255) == 10) ? p_o : gsd_emit_b(tx, p_o, 10)
+      ) : p in
+      let p = p < 3400 ? gsd_brief_emit_footer(tx, p) : p in
+      p > 3584 ? 3584 : p
+    )
+  );
+
 effect(mmap) fn gsd_format_not_found(out:int) -> int =
   // "ERR not_found\n" (14 bytes)
   let p = gsd_emit_pack8(out, 0, 6878245049680941637, 8) in let p = gsd_emit_pack8(out, p, 431349919590, 5) in
@@ -1826,7 +2008,11 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
     let b0 = buf_byte(rx, 0) & 255 in let b1 = buf_byte(rx, 1) & 255 in
     (n >= 10 && b0 == 65 && b1 == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 5) & 255) == 95) ? (
       let _rq = gsd_inc_u64(mem, 1936) in let b6 = buf_byte(rx, 6) & 255 in
-      b6 == 66 ? (
+      gsd_is_brief_cmd(rx, n) == 1 ? (
+        let l = gsd_atlas_brief(mem, n) in
+        gsd_write_all(mem + 75497000, cfd, tx, l)
+      ) :
+      gsd_is_boot_cmd(rx, n) == 1 ? (
         let bl = gsd_get_u64(mem, 560) in
         bl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 65536, bl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_err(tx))
       ) :
@@ -2328,9 +2514,66 @@ effect(mmap) fn gsd_st_tri_chunk(mem:int) -> int =
   let ur = buf_set_u64(bm, ha, sa) + buf_set_u64(bm, hb, sb) in
   (ok_hit == 1 && ok_cross == 1 && ok_cbit == 1 ? 1 : 0) + (ur & 0);
 
+
+effect(mmap) fn gsd_st_has_sub_step(found:int, i:int, mem:int) -> int =
+  found != 0 ? found : (
+    let tx = mem + 4096 in let b0 = gsd_get_u64(mem, 864) in let b1 = gsd_get_u64(mem, 872) in
+    let b2 = gsd_get_u64(mem, 880) in let b3 = gsd_get_u64(mem, 888) in
+    ((buf_byte(tx, i) & 255) == b0 && (buf_byte(tx, i + 1) & 255) == b1 &&
+     (buf_byte(tx, i + 2) & 255) == b2 && (buf_byte(tx, i + 3) & 255) == b3) ? 1 : 0
+  );
+
+effect(mmap) fn gsd_st_has4(mem:int, len:int, b0:int, b1:int, b2:int, b3:int) -> int =
+  len < 4 ? 0 : (
+    let u = gsd_put_u64(mem, 864, b0) + gsd_put_u64(mem, 872, b1) + gsd_put_u64(mem, 880, b2) + gsd_put_u64(mem, 888, b3) in
+    iterate(gsd_st_has_sub_step, len - 3, 0 + (u & 0), mem)
+  );
+
+effect(mmap) fn gsd_st_fill_x_step(acc:int, i:int, ptr:int) -> int =
+  acc + (buf_set_byte(ptr, i, 120) & 0);
+
+effect(mmap) fn gsd_st_brief(mem:int) -> int =
+  let rx = mem + 2048 in
+  let sav_bl = gsd_get_u64(mem, 560) in let sav_cl = gsd_get_u64(mem, 600) in
+  let u_clr = gsd_put_u64(mem, 560, 0) + gsd_put_u64(mem, 600, 0) in
+  let p = 0 in
+  let p = gsd_emit_pack8(rx, p, 5927404870755439681, 8) in
+  let p = gsd_emit_pack8(rx, p, 4605257, 3) in
+  let ok_exact1 = gsd_is_brief_cmd(rx + ((u_clr + p) & 0), 11) in
+  let u_x = buf_set_byte(rx, 11, 88) in
+  let ok_exact0 = gsd_is_brief_cmd(rx + (u_x & 0), 12) == 0 ? 1 : 0 in
+  let ok_boot_x = gsd_is_boot_cmd(rx, 12) == 0 ? 1 : 0 in
+  let u_bt = buf_set_byte(rx, 7, 79) + buf_set_byte(rx, 8, 79) + buf_set_byte(rx, 9, 84) in
+  let ok_boot0 = gsd_is_brief_cmd(rx + (u_bt & 0), 10) == 0 ? 1 : 0 in
+  let ok_boot1 = gsd_is_boot_cmd(rx, 10) in
+  let pe = 0 in
+  let pe = gsd_emit_pack8(rx, pe, 5927404870755439681, 8) in
+  let pe = gsd_emit_pack8(rx, pe, 172377417, 4) in
+  let le = gsd_atlas_brief(mem, pe) in
+  let ok_empty = (le > 20 && gsd_st_has4(mem, le, 69, 82, 82, 32) == 1 && gsd_st_has4(mem, le, 102, 105, 120, 61) == 1) ? 1 : 0 in
+  let pl = 0 in
+  let pl = gsd_emit_pack8(rx, pl, 5927404870755439681, 8) in
+  let pl = gsd_emit_pack8(rx, pl, 541476169, 4) in
+  let ul = iterate(gsd_st_fill_x_step, 129, 0, rx + pl) in
+  let ll = gsd_atlas_brief(mem, pl + 129 + (ul & 0)) in
+  let ok_long = (ll > 20 && gsd_st_has4(mem, ll, 69, 82, 82, 32) == 1 && gsd_st_has4(mem, ll, 108, 111, 110, 103) == 1) ? 1 : 0 in
+  let pv = 0 in
+  let pv = gsd_emit_pack8(rx, pv, 5927404870755439681, 8) in
+  let pv = gsd_emit_pack8(rx, pv, 6879946045707928905, 8) in
+  let pv = gsd_emit_pack8(rx, pv, 2935118161211246, 7) in
+  let lv = gsd_atlas_brief(mem, pv) in
+  let ok_val = (lv > 80 && lv <= 3584 &&
+                gsd_st_has4(mem, lv, 66, 82, 73, 69) == 1 &&
+                gsd_st_has4(mem, lv, 77, 65, 84, 67) == 1 &&
+                gsd_st_has4(mem, lv, 80, 82, 79, 84) == 1 &&
+                gsd_st_has4(mem, lv, 86, 69, 82, 73) == 1 &&
+                gsd_st_has4(mem, lv, 35, 56, 32, 40) == 1) ? 1 : 0 in
+  let ur = gsd_put_u64(mem, 560, sav_bl) + gsd_put_u64(mem, 600, sav_cl) in
+  (ok_exact1 == 1 && ok_exact0 == 1 && ok_boot_x == 1 && ok_boot0 == 1 && ok_boot1 == 1 && ok_empty == 1 && ok_long == 1 && ok_val == 1 ? 1 : 0) + (ur & 0);
+
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
