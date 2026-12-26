@@ -4235,6 +4235,17 @@ jobs:
       - name: Verify zipkin-yaml-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/zipkin-yaml-cfg-hdr-pure-gs/zipkin_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "4148a98b27c64b66e1c31ee9f684e57dd0ea4ed8e3e29a1706ec8abb126e07a5" ]
 
+      - name: Verify release-please-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/release-please-json-cfg-hdr-pure-gs/release_please_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "dd088c0a36a34a4bd7a49acc89f59d6f1d74adcd392014901d085e8e1e9d1ac2" ]
+      - name: Verify rhosts-etc-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/rhosts-etc-hdr-pure-gs/rhosts_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "c676386d4c64a50ba418f23b09a3c923934071ef58b7bc7eb7ce870531d7b646" ]
+      - name: Verify systemd-networkd-ip6gre-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-ip6gre-hdr-pure-gs/systemd_networkd_ip6gre_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "accd185ac6181ecc433427b99484f503dbb906a5fb350b0139ed80fa5a518a1b" ]
+      - name: Verify systemd-networkd-ip6tnl-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-ip6tnl-hdr-pure-gs/systemd_networkd_ip6tnl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "14a655aaf2e488f9b484dc648ea3b040f260170b8375e0f33092b4f786717718" ]
+      - name: Verify vector-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vector-yaml-cfg-hdr-pure-gs/vector_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "1ee03fee58d24b99b9f320a6fa1173ab9decc1efd5057841cbfd9725976737f9" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
