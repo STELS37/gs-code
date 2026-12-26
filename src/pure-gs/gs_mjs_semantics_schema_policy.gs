@@ -1,10 +1,10 @@
 // Pure-GS zero-libc policy core for src/{native-semantics,zero-dep-schema}.mjs
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn msem_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
-effect(mmap) fn step_parse_nn(b:int, i:int) -> int =
+effect(mmap) fn msem_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -18,12 +18,12 @@ effect(mmap) fn step_parse_nn(b:int, i:int) -> int =
     )
   );
 
-fn parse_nn(b:int, arg_idx:int) -> int =
+fn msem_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(msem_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-fn step_cmp_str(b:int, i:int) -> int =
+fn msem_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -32,20 +32,20 @@ fn step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
-fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
+fn msem_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(step_cmp_str, 64, z3) in
+  let z4 = iterate(msem_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
-fn emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+fn msem_emit_str(b:int, off:int, len:int, rc:int) -> int =
+  let _w = msem_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
-fn init_strings(b:int) -> int =
+fn msem_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 83) + buf_set_byte(b, 4101, 69) + buf_set_byte(b, 4102, 77) + buf_set_byte(b, 4103, 65) + buf_set_byte(b, 4104, 78) + buf_set_byte(b, 4105, 84) + buf_set_byte(b, 4106, 73) + buf_set_byte(b, 4107, 67) + buf_set_byte(b, 4108, 83) + buf_set_byte(b, 4109, 95) + buf_set_byte(b, 4110, 83) + buf_set_byte(b, 4111, 67) + buf_set_byte(b, 4112, 72) + buf_set_byte(b, 4113, 69) + buf_set_byte(b, 4114, 77) + buf_set_byte(b, 4115, 65) + buf_set_byte(b, 4116, 95) + buf_set_byte(b, 4117, 80) + buf_set_byte(b, 4118, 79) + buf_set_byte(b, 4119, 76) + buf_set_byte(b, 4120, 73) + buf_set_byte(b, 4121, 67) + buf_set_byte(b, 4122, 89) + buf_set_byte(b, 4123, 95) + buf_set_byte(b, 4124, 83) + buf_set_byte(b, 4125, 69) + buf_set_byte(b, 4126, 76) + buf_set_byte(b, 4127, 70) + buf_set_byte(b, 4128, 84) + buf_set_byte(b, 4129, 69) + buf_set_byte(b, 4130, 83) + buf_set_byte(b, 4131, 84) + buf_set_byte(b, 4132, 61) + buf_set_byte(b, 4133, 80) + buf_set_byte(b, 4134, 65) + buf_set_byte(b, 4135, 83) + buf_set_byte(b, 4136, 83) + buf_set_byte(b, 4137, 32) + buf_set_byte(b, 4138, 112) + buf_set_byte(b, 4139, 97) + buf_set_byte(b, 4140, 115) + buf_set_byte(b, 4141, 115) + buf_set_byte(b, 4142, 61) + buf_set_byte(b, 4143, 49) + buf_set_byte(b, 4144, 52) + buf_set_byte(b, 4145, 32) + buf_set_byte(b, 4146, 102) + buf_set_byte(b, 4147, 97) + buf_set_byte(b, 4148, 105) + buf_set_byte(b, 4149, 108) + buf_set_byte(b, 4150, 61) + buf_set_byte(b, 4151, 48) + buf_set_byte(b, 4152, 10) in
   let _s_ok = buf_set_byte(b, 4160, 77) + buf_set_byte(b, 4161, 74) + buf_set_byte(b, 4162, 83) + buf_set_byte(b, 4163, 95) + buf_set_byte(b, 4164, 83) + buf_set_byte(b, 4165, 69) + buf_set_byte(b, 4166, 77) + buf_set_byte(b, 4167, 65) + buf_set_byte(b, 4168, 78) + buf_set_byte(b, 4169, 84) + buf_set_byte(b, 4170, 73) + buf_set_byte(b, 4171, 67) + buf_set_byte(b, 4172, 83) + buf_set_byte(b, 4173, 95) + buf_set_byte(b, 4174, 83) + buf_set_byte(b, 4175, 67) + buf_set_byte(b, 4176, 72) + buf_set_byte(b, 4177, 69) + buf_set_byte(b, 4178, 77) + buf_set_byte(b, 4179, 65) + buf_set_byte(b, 4180, 95) + buf_set_byte(b, 4181, 80) + buf_set_byte(b, 4182, 79) + buf_set_byte(b, 4183, 76) + buf_set_byte(b, 4184, 73) + buf_set_byte(b, 4185, 67) + buf_set_byte(b, 4186, 89) + buf_set_byte(b, 4187, 61) + buf_set_byte(b, 4188, 80) + buf_set_byte(b, 4189, 65) + buf_set_byte(b, 4190, 83) + buf_set_byte(b, 4191, 83) + buf_set_byte(b, 4192, 10) in
   let _s_fail = buf_set_byte(b, 4208, 77) + buf_set_byte(b, 4209, 74) + buf_set_byte(b, 4210, 83) + buf_set_byte(b, 4211, 95) + buf_set_byte(b, 4212, 83) + buf_set_byte(b, 4213, 69) + buf_set_byte(b, 4214, 77) + buf_set_byte(b, 4215, 65) + buf_set_byte(b, 4216, 78) + buf_set_byte(b, 4217, 84) + buf_set_byte(b, 4218, 73) + buf_set_byte(b, 4219, 67) + buf_set_byte(b, 4220, 83) + buf_set_byte(b, 4221, 95) + buf_set_byte(b, 4222, 83) + buf_set_byte(b, 4223, 67) + buf_set_byte(b, 4224, 72) + buf_set_byte(b, 4225, 69) + buf_set_byte(b, 4226, 77) + buf_set_byte(b, 4227, 65) + buf_set_byte(b, 4228, 95) + buf_set_byte(b, 4229, 80) + buf_set_byte(b, 4230, 79) + buf_set_byte(b, 4231, 76) + buf_set_byte(b, 4232, 73) + buf_set_byte(b, 4233, 67) + buf_set_byte(b, 4234, 89) + buf_set_byte(b, 4235, 61) + buf_set_byte(b, 4236, 70) + buf_set_byte(b, 4237, 65) + buf_set_byte(b, 4238, 73) + buf_set_byte(b, 4239, 76) + buf_set_byte(b, 4240, 10) in
@@ -83,50 +83,50 @@ fn sem_selftest() -> int =
 
 effect(write, mmap)
 fn run_cl(b:int) -> int =
-  let t = parse_nn(b, 2) in
-  t < 0 ? emit_str(b, 4256, 15, 2)
+  let t = msem_parse_nn(b, 2) in
+  t < 0 ? msem_emit_str(b, 4256, 15, 2)
         : (clause_valid(t) == 1
-          ? emit_str(b, 4160, 33, 0)
-          : emit_str(b, 4208, 33, 1));
+          ? msem_emit_str(b, 4160, 33, 0)
+          : msem_emit_str(b, 4208, 33, 1));
 
 effect(write, mmap)
 fn run_sch(b:int) -> int =
-  let v = parse_nn(b, 2) in
-  let lo = parse_nn(b, 3) in
-  let hi = parse_nn(b, 4) in
+  let v = msem_parse_nn(b, 2) in
+  let lo = msem_parse_nn(b, 3) in
+  let hi = msem_parse_nn(b, 4) in
   (v < 0 || lo < 0 || hi < 0)
-    ? emit_str(b, 4256, 15, 2)
+    ? msem_emit_str(b, 4256, 15, 2)
     : (schema_bounds_ok(v, lo, hi) == 1
-      ? emit_str(b, 4160, 33, 0)
-      : emit_str(b, 4208, 33, 1));
+      ? msem_emit_str(b, 4160, 33, 0)
+      : msem_emit_str(b, 4208, 33, 1));
 
 effect(write, mmap)
 fn run_lazy(b:int) -> int =
-  let op = parse_nn(b, 2) in
-  let cond = parse_nn(b, 3) in
-  let exp = parse_nn(b, 4) in
+  let op = msem_parse_nn(b, 2) in
+  let cond = msem_parse_nn(b, 3) in
+  let exp = msem_parse_nn(b, 4) in
   (op < 0 || cond < 0 || exp < 0)
-    ? emit_str(b, 4256, 15, 2)
+    ? msem_emit_str(b, 4256, 15, 2)
     : (lazy_select(op, cond) == exp
-      ? emit_str(b, 4160, 33, 0)
-      : emit_str(b, 4208, 33, 1));
+      ? msem_emit_str(b, 4160, 33, 0)
+      : msem_emit_str(b, 4208, 33, 1));
 
 effect(write, mmap)
-fn dispatch(b:int, ac:int) -> int =
-  ac < 2 ? emit_str(b, 4256, 15, 2) : (
-    eq_arg(b, 1, 4288) == 1
-      ? (sem_selftest() == 14 ? emit_str(b, 4096, 57, 0) : 1)
-      : (eq_arg(b, 1, 4320) == 1 && ac == 3
+fn msem_dispatch(b:int, ac:int) -> int =
+  ac < 2 ? msem_emit_str(b, 4256, 15, 2) : (
+    msem_eq_arg(b, 1, 4288) == 1
+      ? (sem_selftest() == 14 ? msem_emit_str(b, 4096, 57, 0) : 1)
+      : (msem_eq_arg(b, 1, 4320) == 1 && ac == 3
         ? run_cl(b)
-        : (eq_arg(b, 1, 4352) == 1 && ac == 5
+        : (msem_eq_arg(b, 1, 4352) == 1 && ac == 5
           ? run_sch(b)
-          : (eq_arg(b, 1, 4384) == 1 && ac == 5
+          : (msem_eq_arg(b, 1, 4384) == 1 && ac == 5
             ? run_lazy(b)
-            : emit_str(b, 4256, 15, 2))))
+            : msem_emit_str(b, 4256, 15, 2))))
   );
 
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
-  let bi = init_strings(b) in
-  bi != 999999999 ? dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
+  let bi = msem_init_strings(b) in
+  bi != 999999999 ? msem_dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;

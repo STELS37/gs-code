@@ -1,10 +1,10 @@
 // Pure-GS zero-libc policy core for src/native-{parser-graph,parser,source-view,primary-directory}.mjs
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn mpview_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
-effect(mmap) fn step_parse_nn(b:int, i:int) -> int =
+effect(mmap) fn mpview_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -18,12 +18,12 @@ effect(mmap) fn step_parse_nn(b:int, i:int) -> int =
     )
   );
 
-fn parse_nn(b:int, arg_idx:int) -> int =
+fn mpview_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(mpview_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-fn step_cmp_str(b:int, i:int) -> int =
+fn mpview_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -32,20 +32,20 @@ fn step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
-fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
+fn mpview_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(step_cmp_str, 64, z3) in
+  let z4 = iterate(mpview_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
-fn emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+fn mpview_emit_str(b:int, off:int, len:int, rc:int) -> int =
+  let _w = mpview_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
-fn init_strings(b:int) -> int =
+fn mpview_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 80) + buf_set_byte(b, 4101, 65) + buf_set_byte(b, 4102, 82) + buf_set_byte(b, 4103, 83) + buf_set_byte(b, 4104, 69) + buf_set_byte(b, 4105, 82) + buf_set_byte(b, 4106, 95) + buf_set_byte(b, 4107, 86) + buf_set_byte(b, 4108, 73) + buf_set_byte(b, 4109, 69) + buf_set_byte(b, 4110, 87) + buf_set_byte(b, 4111, 95) + buf_set_byte(b, 4112, 80) + buf_set_byte(b, 4113, 79) + buf_set_byte(b, 4114, 76) + buf_set_byte(b, 4115, 73) + buf_set_byte(b, 4116, 67) + buf_set_byte(b, 4117, 89) + buf_set_byte(b, 4118, 95) + buf_set_byte(b, 4119, 83) + buf_set_byte(b, 4120, 69) + buf_set_byte(b, 4121, 76) + buf_set_byte(b, 4122, 70) + buf_set_byte(b, 4123, 84) + buf_set_byte(b, 4124, 69) + buf_set_byte(b, 4125, 83) + buf_set_byte(b, 4126, 84) + buf_set_byte(b, 4127, 61) + buf_set_byte(b, 4128, 80) + buf_set_byte(b, 4129, 65) + buf_set_byte(b, 4130, 83) + buf_set_byte(b, 4131, 83) + buf_set_byte(b, 4132, 32) + buf_set_byte(b, 4133, 112) + buf_set_byte(b, 4134, 97) + buf_set_byte(b, 4135, 115) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 61) + buf_set_byte(b, 4138, 49) + buf_set_byte(b, 4139, 52) + buf_set_byte(b, 4140, 32) + buf_set_byte(b, 4141, 102) + buf_set_byte(b, 4142, 97) + buf_set_byte(b, 4143, 105) + buf_set_byte(b, 4144, 108) + buf_set_byte(b, 4145, 61) + buf_set_byte(b, 4146, 48) + buf_set_byte(b, 4147, 10) in
   let _s_ok = buf_set_byte(b, 4168, 77) + buf_set_byte(b, 4169, 74) + buf_set_byte(b, 4170, 83) + buf_set_byte(b, 4171, 95) + buf_set_byte(b, 4172, 80) + buf_set_byte(b, 4173, 65) + buf_set_byte(b, 4174, 82) + buf_set_byte(b, 4175, 83) + buf_set_byte(b, 4176, 69) + buf_set_byte(b, 4177, 82) + buf_set_byte(b, 4178, 95) + buf_set_byte(b, 4179, 86) + buf_set_byte(b, 4180, 73) + buf_set_byte(b, 4181, 69) + buf_set_byte(b, 4182, 87) + buf_set_byte(b, 4183, 95) + buf_set_byte(b, 4184, 80) + buf_set_byte(b, 4185, 79) + buf_set_byte(b, 4186, 76) + buf_set_byte(b, 4187, 73) + buf_set_byte(b, 4188, 67) + buf_set_byte(b, 4189, 89) + buf_set_byte(b, 4190, 61) + buf_set_byte(b, 4191, 80) + buf_set_byte(b, 4192, 65) + buf_set_byte(b, 4193, 83) + buf_set_byte(b, 4194, 83) + buf_set_byte(b, 4195, 10) in
   let _s_fail = buf_set_byte(b, 4208, 77) + buf_set_byte(b, 4209, 74) + buf_set_byte(b, 4210, 83) + buf_set_byte(b, 4211, 95) + buf_set_byte(b, 4212, 80) + buf_set_byte(b, 4213, 65) + buf_set_byte(b, 4214, 82) + buf_set_byte(b, 4215, 83) + buf_set_byte(b, 4216, 69) + buf_set_byte(b, 4217, 82) + buf_set_byte(b, 4218, 95) + buf_set_byte(b, 4219, 86) + buf_set_byte(b, 4220, 73) + buf_set_byte(b, 4221, 69) + buf_set_byte(b, 4222, 87) + buf_set_byte(b, 4223, 95) + buf_set_byte(b, 4224, 80) + buf_set_byte(b, 4225, 79) + buf_set_byte(b, 4226, 76) + buf_set_byte(b, 4227, 73) + buf_set_byte(b, 4228, 67) + buf_set_byte(b, 4229, 89) + buf_set_byte(b, 4230, 61) + buf_set_byte(b, 4231, 70) + buf_set_byte(b, 4232, 65) + buf_set_byte(b, 4233, 73) + buf_set_byte(b, 4234, 76) + buf_set_byte(b, 4235, 10) in
@@ -83,52 +83,52 @@ fn pv_selftest() -> int =
 
 effect(write, mmap)
 fn run_gram(b:int) -> int =
-  let r = parse_nn(b, 2) in
-  let d = parse_nn(b, 3) in
+  let r = mpview_parse_nn(b, 2) in
+  let d = mpview_parse_nn(b, 3) in
   (r < 0 || d < 0)
-    ? emit_str(b, 4248, 15, 2)
+    ? mpview_emit_str(b, 4248, 15, 2)
     : (grammar_slot_ok(r, d) == 1
-      ? emit_str(b, 4168, 28, 0)
-      : emit_str(b, 4208, 28, 1));
+      ? mpview_emit_str(b, 4168, 28, 0)
+      : mpview_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
 fn run_atom(b:int) -> int =
-  let h = parse_nn(b, 2) in
-  let p = parse_nn(b, 3) in
-  let c = parse_nn(b, 4) in
+  let h = mpview_parse_nn(b, 2) in
+  let p = mpview_parse_nn(b, 3) in
+  let c = mpview_parse_nn(b, 4) in
   (h < 0 || p < 0 || c < 0)
-    ? emit_str(b, 4248, 15, 2)
+    ? mpview_emit_str(b, 4248, 15, 2)
     : (parser_atom_ok(h, p, c) == 1
-      ? emit_str(b, 4168, 28, 0)
-      : emit_str(b, 4208, 28, 1));
+      ? mpview_emit_str(b, 4168, 28, 0)
+      : mpview_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
 fn run_span(b:int) -> int =
-  let s = parse_nn(b, 2) in
-  let e = parse_nn(b, 3) in
-  let t = parse_nn(b, 4) in
+  let s = mpview_parse_nn(b, 2) in
+  let e = mpview_parse_nn(b, 3) in
+  let t = mpview_parse_nn(b, 4) in
   (s < 0 || e < 0 || t < 0)
-    ? emit_str(b, 4248, 15, 2)
+    ? mpview_emit_str(b, 4248, 15, 2)
     : (source_span_ok(s, e, t) == 1
-      ? emit_str(b, 4168, 28, 0)
-      : emit_str(b, 4208, 28, 1));
+      ? mpview_emit_str(b, 4168, 28, 0)
+      : mpview_emit_str(b, 4208, 28, 1));
 
 effect(write, mmap)
-fn dispatch(b:int, ac:int) -> int =
-  ac < 2 ? emit_str(b, 4248, 15, 2) : (
-    eq_arg(b, 1, 4280) == 1
-      ? (pv_selftest() == 14 ? emit_str(b, 4096, 52, 0) : 1)
-      : (eq_arg(b, 1, 4304) == 1 && ac == 4
+fn mpview_dispatch(b:int, ac:int) -> int =
+  ac < 2 ? mpview_emit_str(b, 4248, 15, 2) : (
+    mpview_eq_arg(b, 1, 4280) == 1
+      ? (pv_selftest() == 14 ? mpview_emit_str(b, 4096, 52, 0) : 1)
+      : (mpview_eq_arg(b, 1, 4304) == 1 && ac == 4
         ? run_gram(b)
-        : (eq_arg(b, 1, 4336) == 1 && ac == 5
+        : (mpview_eq_arg(b, 1, 4336) == 1 && ac == 5
           ? run_atom(b)
-          : (eq_arg(b, 1, 4368) == 1 && ac == 5
+          : (mpview_eq_arg(b, 1, 4368) == 1 && ac == 5
             ? run_span(b)
-            : emit_str(b, 4248, 15, 2))))
+            : mpview_emit_str(b, 4248, 15, 2))))
   );
 
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
-  let bi = init_strings(b) in
-  bi != 999999999 ? dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
+  let bi = mpview_init_strings(b) in
+  bi != 999999999 ? mpview_dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;

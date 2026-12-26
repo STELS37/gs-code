@@ -1,10 +1,10 @@
 // Pure-GS zero-libc policy core for src/native-{vector,affine,layout,motion,curve,material}.mjs
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn mgeom_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
-effect(mmap) fn step_parse_nn(b:int, i:int) -> int =
+effect(mmap) fn mgeom_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -18,12 +18,12 @@ effect(mmap) fn step_parse_nn(b:int, i:int) -> int =
     )
   );
 
-fn parse_nn(b:int, arg_idx:int) -> int =
+fn mgeom_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(mgeom_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-fn step_cmp_str(b:int, i:int) -> int =
+fn mgeom_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -32,20 +32,20 @@ fn step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
-fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
+fn mgeom_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(step_cmp_str, 64, z3) in
+  let z4 = iterate(mgeom_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
-fn emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+fn mgeom_emit_str(b:int, off:int, len:int, rc:int) -> int =
+  let _w = mgeom_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
-fn init_strings(b:int) -> int =
+fn mgeom_init_strings(b:int) -> int =
   let _s_st = buf_set_byte(b, 4096, 77) + buf_set_byte(b, 4097, 74) + buf_set_byte(b, 4098, 83) + buf_set_byte(b, 4099, 95) + buf_set_byte(b, 4100, 71) + buf_set_byte(b, 4101, 69) + buf_set_byte(b, 4102, 79) + buf_set_byte(b, 4103, 77) + buf_set_byte(b, 4104, 95) + buf_set_byte(b, 4105, 77) + buf_set_byte(b, 4106, 65) + buf_set_byte(b, 4107, 84) + buf_set_byte(b, 4108, 72) + buf_set_byte(b, 4109, 95) + buf_set_byte(b, 4110, 80) + buf_set_byte(b, 4111, 79) + buf_set_byte(b, 4112, 76) + buf_set_byte(b, 4113, 73) + buf_set_byte(b, 4114, 67) + buf_set_byte(b, 4115, 89) + buf_set_byte(b, 4116, 95) + buf_set_byte(b, 4117, 83) + buf_set_byte(b, 4118, 69) + buf_set_byte(b, 4119, 76) + buf_set_byte(b, 4120, 70) + buf_set_byte(b, 4121, 84) + buf_set_byte(b, 4122, 69) + buf_set_byte(b, 4123, 83) + buf_set_byte(b, 4124, 84) + buf_set_byte(b, 4125, 61) + buf_set_byte(b, 4126, 80) + buf_set_byte(b, 4127, 65) + buf_set_byte(b, 4128, 83) + buf_set_byte(b, 4129, 83) + buf_set_byte(b, 4130, 32) + buf_set_byte(b, 4131, 112) + buf_set_byte(b, 4132, 97) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 115) + buf_set_byte(b, 4135, 61) + buf_set_byte(b, 4136, 49) + buf_set_byte(b, 4137, 52) + buf_set_byte(b, 4138, 32) + buf_set_byte(b, 4139, 102) + buf_set_byte(b, 4140, 97) + buf_set_byte(b, 4141, 105) + buf_set_byte(b, 4142, 108) + buf_set_byte(b, 4143, 61) + buf_set_byte(b, 4144, 48) + buf_set_byte(b, 4145, 10) in
   let _s_ok = buf_set_byte(b, 4160, 77) + buf_set_byte(b, 4161, 74) + buf_set_byte(b, 4162, 83) + buf_set_byte(b, 4163, 95) + buf_set_byte(b, 4164, 71) + buf_set_byte(b, 4165, 69) + buf_set_byte(b, 4166, 79) + buf_set_byte(b, 4167, 77) + buf_set_byte(b, 4168, 95) + buf_set_byte(b, 4169, 77) + buf_set_byte(b, 4170, 65) + buf_set_byte(b, 4171, 84) + buf_set_byte(b, 4172, 72) + buf_set_byte(b, 4173, 95) + buf_set_byte(b, 4174, 80) + buf_set_byte(b, 4175, 79) + buf_set_byte(b, 4176, 76) + buf_set_byte(b, 4177, 73) + buf_set_byte(b, 4178, 67) + buf_set_byte(b, 4179, 89) + buf_set_byte(b, 4180, 61) + buf_set_byte(b, 4181, 80) + buf_set_byte(b, 4182, 65) + buf_set_byte(b, 4183, 83) + buf_set_byte(b, 4184, 83) + buf_set_byte(b, 4185, 10) in
   let _s_fail = buf_set_byte(b, 4208, 77) + buf_set_byte(b, 4209, 74) + buf_set_byte(b, 4210, 83) + buf_set_byte(b, 4211, 95) + buf_set_byte(b, 4212, 71) + buf_set_byte(b, 4213, 69) + buf_set_byte(b, 4214, 79) + buf_set_byte(b, 4215, 77) + buf_set_byte(b, 4216, 95) + buf_set_byte(b, 4217, 77) + buf_set_byte(b, 4218, 65) + buf_set_byte(b, 4219, 84) + buf_set_byte(b, 4220, 72) + buf_set_byte(b, 4221, 95) + buf_set_byte(b, 4222, 80) + buf_set_byte(b, 4223, 79) + buf_set_byte(b, 4224, 76) + buf_set_byte(b, 4225, 73) + buf_set_byte(b, 4226, 67) + buf_set_byte(b, 4227, 89) + buf_set_byte(b, 4228, 61) + buf_set_byte(b, 4229, 70) + buf_set_byte(b, 4230, 65) + buf_set_byte(b, 4231, 73) + buf_set_byte(b, 4232, 76) + buf_set_byte(b, 4233, 10) in
@@ -88,55 +88,55 @@ fn geom_selftest() -> int =
   (curve_flat_ok(10, 0) == 0 ? 1 : 0);
 
 effect(write, mmap)
-fn run_grid(b:int) -> int =
-  let c = parse_nn(b, 2) in
-  let mw = parse_nn(b, 3) in
-  let g = parse_nn(b, 4) in
-  let w = parse_nn(b, 5) in
-  let a = parse_nn(b, 6) in
+fn mgeom_run_grid(b:int) -> int =
+  let c = mgeom_parse_nn(b, 2) in
+  let mw = mgeom_parse_nn(b, 3) in
+  let g = mgeom_parse_nn(b, 4) in
+  let w = mgeom_parse_nn(b, 5) in
+  let a = mgeom_parse_nn(b, 6) in
   (c < 0 || mw < 0 || g < 0 || w < 0 || a < 0)
-    ? emit_str(b, 4256, 15, 2)
+    ? mgeom_emit_str(b, 4256, 15, 2)
     : (grid_check(c, mw, g, w, a) == 1
-      ? emit_str(b, 4160, 26, 0)
-      : emit_str(b, 4208, 26, 1));
+      ? mgeom_emit_str(b, 4160, 26, 0)
+      : mgeom_emit_str(b, 4208, 26, 1));
 
 effect(write, mmap)
 fn run_mat(b:int) -> int =
-  let op = parse_nn(b, 2) in
-  let gx = parse_nn(b, 3) in
-  let bd = parse_nn(b, 4) in
+  let op = mgeom_parse_nn(b, 2) in
+  let gx = mgeom_parse_nn(b, 3) in
+  let bd = mgeom_parse_nn(b, 4) in
   (op < 0 || gx < 0 || bd < 0)
-    ? emit_str(b, 4256, 15, 2)
+    ? mgeom_emit_str(b, 4256, 15, 2)
     : (mat_clamp_ok(op, gx, bd) == 1
-      ? emit_str(b, 4160, 26, 0)
-      : emit_str(b, 4208, 26, 1));
+      ? mgeom_emit_str(b, 4160, 26, 0)
+      : mgeom_emit_str(b, 4208, 26, 1));
 
 effect(write, mmap)
 fn run_cur(b:int) -> int =
-  let df = parse_nn(b, 2) in
-  let dn = parse_nn(b, 3) in
+  let df = mgeom_parse_nn(b, 2) in
+  let dn = mgeom_parse_nn(b, 3) in
   (df < 0 || dn < 0)
-    ? emit_str(b, 4256, 15, 2)
+    ? mgeom_emit_str(b, 4256, 15, 2)
     : (curve_flat_ok(df, dn) == 1
-      ? emit_str(b, 4160, 26, 0)
-      : emit_str(b, 4208, 26, 1));
+      ? mgeom_emit_str(b, 4160, 26, 0)
+      : mgeom_emit_str(b, 4208, 26, 1));
 
 effect(write, mmap)
-fn dispatch(b:int, ac:int) -> int =
-  ac < 2 ? emit_str(b, 4256, 15, 2) : (
-    eq_arg(b, 1, 4288) == 1
-      ? (geom_selftest() == 14 ? emit_str(b, 4096, 50, 0) : 1)
-      : (eq_arg(b, 1, 4320) == 1 && ac == 7
-        ? run_grid(b)
-        : (eq_arg(b, 1, 4352) == 1 && ac == 5
+fn mgeom_dispatch(b:int, ac:int) -> int =
+  ac < 2 ? mgeom_emit_str(b, 4256, 15, 2) : (
+    mgeom_eq_arg(b, 1, 4288) == 1
+      ? (geom_selftest() == 14 ? mgeom_emit_str(b, 4096, 50, 0) : 1)
+      : (mgeom_eq_arg(b, 1, 4320) == 1 && ac == 7
+        ? mgeom_run_grid(b)
+        : (mgeom_eq_arg(b, 1, 4352) == 1 && ac == 5
           ? run_mat(b)
-          : (eq_arg(b, 1, 4384) == 1 && ac == 4
+          : (mgeom_eq_arg(b, 1, 4384) == 1 && ac == 4
             ? run_cur(b)
-            : emit_str(b, 4256, 15, 2))))
+            : mgeom_emit_str(b, 4256, 15, 2))))
   );
 
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
-  let bi = init_strings(b) in
-  bi != 999999999 ? dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
+  let bi = mgeom_init_strings(b) in
+  bi != 999999999 ? mgeom_dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
