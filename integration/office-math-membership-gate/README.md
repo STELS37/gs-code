@@ -321,3 +321,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `112`: two-phase commit state fence (`PREPARE -> COMMIT | ABORT`, rejecting direct `INIT -> COMMIT` or post-`ABORT` commit, plus epoch parity).
   - Guard `113`: SLA budget burn check (`burn_bp == used * 10000 / budget`, `budget > 0`, `alert == (burn_bp > warn_bp)`, rejecting inverted thresholds `crit_bp < warn_bp`).
   - Guard `114`: bounded retry backoff schedule (`delay == min(max_delay, base * (1 << attempt))`, `attempt <= max_attempts <= 20`, rejecting zero base or unbounded retry).
+### MP-2x Universal Determinism Guards (`mode=28`, `>=720/720` Mutations)
+- Added `mode=28` (`om_mp2x_guard`, `om_ring_used`, `om_selftest_mp2x`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(28, 3, 5, 100, 150, 200, 120, 2, 6, 8, 1, 4)` -> `0`.
+  - Guard `115`: strict-majority quorum commit threshold (`acks * 2 > total_nodes`, `total_nodes > 0`, `0 <= acks <= total_nodes`).
+  - Guard `116`: monotonic lease renewal (`now < old_exp < new_exp`, `new_exp - now <= max_ttl`, rejecting expired/backward renewal or unbounded TTL).
+  - Guard `117`: ring-buffer occupancy & wraparound guard (`used = (head - tail + cap) % cap`, `cap > 0`, `head < cap`, `tail < cap`, `used + push_n <= cap`).
