@@ -34,7 +34,7 @@ run_step bench                "$GS_CLI" bench
 run_step apps                 "$GS_CLI" apps
 run_step verify-std-imports   "$SCRIPTS_DIR/verify-std-imports.sh"
 run_step doctor               "$GS_CLI" doctor
-run_step std-index-freshness  "$SCRIPTS_DIR/check-std-semantic-index.sh"
+run_step std-index-freshness  "$SCRIPTS_DIR/pure-gs/gs_check_std_semantic_index.elf"
 run_step std-dedup            "$SCRIPTS_DIR/test-gs-std-dedup.sh"
 run_step record-views         "$GS_CLI" record-lower "$ROOT/selfhost-pure-gs/gates/record-views/schema_packet.gs" /dev/null
 run_step effect-seccomp       "$ROOT/selfhost-pure-gs/gates/effect-seccomp/build_and_test.sh"

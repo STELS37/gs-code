@@ -87,7 +87,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/seal-native-runtime.sh" "$@"
     ;;
   verify-deps)
-    exec_target "$SCRIPTS_DIR/verify-zero-deps.sh" "$@"
+    exec "$SCRIPTS_DIR/pure-gs/gs_verify_zero_deps_cli.elf" "$@"
     ;;
   bootstrap)
     exec_target "$SCRIPTS_DIR/gs-selfhost-bootstrap.sh" "$@"
