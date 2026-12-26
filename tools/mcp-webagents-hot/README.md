@@ -1,8 +1,8 @@
-# `mcp_webagents_hot.gs` — Zero-Libc Pure-GS Hot-Path Server (v3: `epoll` + HTTP/1.1 Keep-Alive + `SO_REUSEADDR` + Live Metrics)
+# `mcp_webagents_hot.gs` — Zero-Libc Pure-GS Hot-Path Server (v4: 4/4 Fleet + Split-Packet `Content-Length` Fix)
 
-Monolithic zero-libc pure-GS implementation of the `mcp-webagents` read-only / health / JSON-RPC transport hot path with Linux `epoll`, persistent HTTP/1.1 `Connection: keep-alive`, `SO_REUSEADDR` for instant zero-downtime restarts, fail-closed request-framing / path-traversal / `O_NOFOLLOW` guards, and live read-only status metrics from `/run/gsd/gsd.sock` and `/proc/self/statm`.
+Monolithic zero-libc pure-GS implementation of the `mcp-webagents` read-only / health / JSON-RPC transport hot path with Linux `epoll`, persistent HTTP/1.1 `Connection: keep-alive`, `SO_REUSEADDR` for instant zero-downtime restarts, bounded `Content-Length` read-loop framing (fixing fragmented/split-packet `http.client` requests), fail-closed request-framing / path-traversal / `O_NOFOLLOW` guards, and live read-only status metrics from `/run/gsd/gsd.sock` and `/proc/self/statm`.
 
-## Build & Verify
+## Build & Verify (v4)
 
 ```sh
 ./bootstrap/gs-seed.x86_64.elf --det-compile \
@@ -12,52 +12,46 @@ Monolithic zero-libc pure-GS implementation of the `mcp-webagents` read-only / h
 /tmp/mcp_webagents_hot.elf --selftest
 ```
 
-- Binary size (v3, with `SO_REUSEADDR`): **80,738 B**
-- Cross-host determinism (`de3-netcup` & `de2-netcup`): **`DET=2/2`**, byte-identical SHA-256:
-  `0a22975f3cd7aea9e39b2a1ac5d7b9d3d9f17c0dc2d0f13f3b3389fd38821e32`
+- Binary size (v4, code commit `90452d1`): **86,883 B**
+- Cross-host determinism (`de3-netcup`, `de2-netcup`, `ru2-spaceweb`, `ru-spaceweb` — 4/4 independent builds): **`DET=2/2` on each host**, byte-identical SHA-256:
+  `f8a8a7890b489757c48fc9e2967fb65c9b8cb7d5cd45b37ee0c5165b23fa6045`
 - Linkage: **`INTERP=0 NEEDED=0` (`ZERO_LIBC=OK`)**
-- Selftest: **`MCP_HOT_SELFTEST_OK checks=8`**
-- Instant restart verification (`de3-netcup`): `systemctl restart mcp-webagents-hot.service` immediately after active HTTP traffic succeeds with zero `TIME_WAIT` bind failure (`active`).
+- Selftest: **`MCP_HOT_SELFTEST_OK checks=10`** (includes regression checks for `mh_parse_cl_val` and `mh_need_more` partial-read framing).
 
-## Deployed Shadow-Canary Fleet (`:18411`, live `:8011` untouched)
+## Root Cause & Fix for Cold-Start `invalid_request` (`-32600`)
 
-| Node | Shadow Unit (`127.0.0.1:18411`) | Read-Only Root | Live Unit (`:8011`, untouched) | SHA-256 Parity |
+- **Repro**: Python `http.client.HTTPConnection.request()` sends HTTP headers and body in two separate `send()` calls. Previously `mh_handle_conn` performed a single `sys_read(cfd, rx, 16384)`, so uncoalesced segments delivered `blen=0` and triggered JSON-RPC `-32600 invalid_request`.
+- **Fix (`90452d1`)**: Added `mh_parse_cl_val`, `mh_need_more`, and bounded `iterate`-based `mh_read_http` loop reading until `hdr_end + 4 + Content-Length` bytes arrive (and immediately rejecting `Content-Length > 8192` with HTTP `413` without waiting for oversized payloads).
+- **Verified**: `de3-netcup` `http_client=10/10 split_3part=5/5 oversize_cl=413`; `de2-netcup` `hc=10/10 split3=5/5`; `ru2-spaceweb` `hc=5/5 split3=3/3`; `ru-spaceweb` `hc=5/5 split3=3/3`.
+
+## Deployed Shadow-Canary Fleet (`127.0.0.1:18411`, live `:8011` untouched)
+
+| Node | Shadow Unit (`:18411`) | Live Unit (`:8011`, untouched) | `gsd.service` | SHA-256 Parity |
 | --- | --- | --- | --- | --- |
-| `de3-netcup` | `mcp-webagents-hot.service` (`active`) | `/opt/gs-code-live/docs` | `mcp-webagents-node.service` (`active`) | `0a22975f...1e32` |
-| `de2-netcup` | `mcp-webagents-hot.service` (`active`) | `/opt/gs-code-runtime/docs-ro` (`0555`) | `mcp-webagents.service` (`active`) | `0a22975f...1e32` |
+| `de3-netcup` | `mcp-webagents-hot.service` (`active`) | `mcp-webagents-node.service` (`active`) | `active` | `f8a8a789...6045` |
+| `de2-netcup` | `mcp-webagents-hot.service` (`active`) | `mcp-webagents.service` (`active`) | `active` | `f8a8a789...6045` |
+| `ru2-spaceweb` | `mcp-webagents-hot.service` (`active`) | `mcp-webagents-node.service` (`active`) | `active` | `f8a8a789...6045` |
+| `ru-spaceweb` | `mcp-webagents-hot.service` (`active`) | `mcp-webagents-node.service` (`active`) | `active` | `f8a8a789...6045` |
 
-Both units run under `/opt/gs-code-runtime/bin/mcp_webagents_hot.elf` with strict systemd sandboxing (`MemoryMax=32M`, `TasksMax=16`, `ProtectSystem=strict`, `PrivateTmp=yes`, `NoNewPrivileges=yes`).
+## Verified Keep-Alive Soak Results (v4, `86,883 B`)
 
-## Verified 10,400-Request Keep-Alive Soak Test (v3, `C=16 × 650`)
+| Node | PID | `SOAK_N` | `ERRS` | Wall (ms) | RPS | p50 (ms) | p95 (ms) | p99 (ms) | FDs | `VmRSS` (KiB) | Split/Cold Check |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| `ru2-spaceweb` | `784525` | `10400` | `0` | `26043.72` | `399.3` | `32.905` | `75.444` | `113.328` | `5->5` (`0`) | `124->124` | `hc=5/5 split3=3/3` |
+| `ru-spaceweb` | `672186` | `10400` | `0` | `40358.14` | `257.7` | `47.053` | `136.127` | `220.763` | `5->5` (`0`) | `124->124` | `hc=5/5 split3=3/3` |
+| `de3-netcup` | `703156` | `2000` | `0` | — | `845.4` | `7.166` | `18.069` | `24.511` | `5->5` (`0`) | `124->124` | `hc=10/10 split3=5/5 cl=413` |
+| `de2-netcup` | `2093152` | `2000` | `0` | — | `882.6` | `7.064` | `16.618` | `22.944` | `5->5` (`0`) | `124->124` | `hc=10/10 split3=5/5` |
 
-| Node | PID | `SOAK_N` | `ERRS` | Wall (ms) | RPS | p50 (ms) | p95 (ms) | p99 (ms) | FDs (`before->after`) | `VmRSS` KiB (`before->after`) | `served` |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
-| `de3-netcup` | `106301` | `10400` | `0` | `5960.93` | `1744.7` | `7.479` | `17.798` | `23.840` | `5->5` (`FD_DELTA=0`) | `96->120` (`30` pages) | `10401` |
-| `de2-netcup` | `2033729` | `10400` | `0` | `8299.58` | `1253.1` | `10.365` | `21.729` | `31.123` | `5->5` (`FD_DELTA=0`) | `116->116` (`29` pages) | `10401` |
-
-Live `mcp_status` snapshot post-soak:
-- `de3-netcup`: `{"jsonrpc":"2.0","id":1,"result":{"ok":true,"status":"healthy","transport":"gs-zero-libc-epoll","gsd_sock":1,"rss_pages":30,"served":10401,"version":"0.3.497"}}`
-- `de2-netcup`: `{"jsonrpc":"2.0","id":1,"result":{"ok":true,"status":"healthy","transport":"gs-zero-libc-epoll","gsd_sock":1,"rss_pages":29,"served":10401,"version":"0.3.497"}}`
-
-Note on `de2-netcup`: the initial pre-soak `mcp_status` probe returned `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"invalid_request"}}` once while the post-soak probe returned `healthy` with `served: 10401` (matching `10400` soak requests + `1` probe). Worth investigating in the next slice before moving write-adjacent JSON-RPC traffic.
-
-## Prior v2 Baseline (`45e53fd5`, `de3-netcup`, `80,306 B`)
-
-- Security negative checks: **`NEG_CHECKS=8/8`** (`smuggle_cl_te` 400, `smuggle_dup_cl` 400, `bad_method` 405, `oversize_body` 413, `traversal` -32602, `outside_root` -32602, `dotfile_or_missing` -32001 `open_nofollow_failed`, `o_nofollow_symlink` -32001 `open_nofollow_failed`).
-- Keep-alive stress (`8×50=400`): `errs=0`, `rps=1679.8`, `p50=3.662 ms`, `p95=9.045 ms`, `p99=14.216 ms`, `FD_DELTA=0`.
-- Sequential `GET /health` (`N=200`, `Connection: close`): GS `:18411` `p50=0.653 ms / p95=1.091 ms / p99=1.899 ms` vs Python `:8011` `p50=1.152 ms / p95=3.206 ms / p99=6.608 ms` (**`1.76× / 2.94× / 3.48×`**).
+Prior v3 (`6ecc5681`, `80,738 B`) 10,400-req baseline on `de3`/`de2`:
+- `de3-netcup` (`PID=106301`): `10400`, `ERRS=0`, `1744.7 rps`, `p50=7.479 / p95=17.798 / p99=23.840 ms`, `FD_DELTA=0`, `RSS_KB 96->120`.
+- `de2-netcup` (`PID=2033729`): `10400`, `ERRS=0`, `1253.1 rps`, `p50=10.365 / p95=21.729 / p99=31.123 ms`, `FD_DELTA=0`, `RSS_KB 116->116`.
 
 ## Reversible Split-Route Config & Instant Rollback (`:18411 <-> :8011`)
-
-Shadow units (`127.0.0.1:18411`) never modify or restart `mcp-webagents-node.service` (`de3:8011`) or `mcp-webagents.service` (`de2:8011`).
-
-**Example reverse-proxy split-route snippet (read-only hot path -> `:18411`, all other -> `:8011`):**
 
 ```nginx
 upstream mcp_webagents_py  { server 127.0.0.1:8011; keepalive 16; }
 upstream mcp_webagents_gs  { server 127.0.0.1:18411; keepalive 32; }
 
-# Flip this map value between mcp_webagents_gs (canary) and mcp_webagents_py (rollback)
 map $uri $mcp_ro_upstream {
     default  mcp_webagents_py;
     /health  mcp_webagents_gs;
@@ -66,29 +60,10 @@ map $uri $mcp_ro_upstream {
 
 server {
     listen 127.0.0.1:8010;
-
     location = /health { proxy_pass http://$mcp_ro_upstream; proxy_http_version 1.1; proxy_set_header Connection ""; }
     location = /ready  { proxy_pass http://$mcp_ro_upstream; proxy_http_version 1.1; proxy_set_header Connection ""; }
     location /         { proxy_pass http://mcp_webagents_py; proxy_http_version 1.1; proxy_set_header Connection ""; }
 }
 ```
 
-**One-command canary enable (after proxy approval):**
-
-```sh
-(cd /opt/gs-code-runtime/bin && sha256sum -c mcp_webagents_hot.sha256) && \
-curl -sf http://127.0.0.1:18411/health && \
-sed -i 's/mcp_webagents_py; # RO_TARGET/mcp_webagents_gs; # RO_TARGET/' /etc/nginx/conf.d/mcp-split.conf && \
-nginx -t && systemctl reload nginx
-```
-
-**One-command instant rollback to Python `:8011`:**
-
-```sh
-sed -i 's/mcp_webagents_gs; # RO_TARGET/mcp_webagents_py; # RO_TARGET/' /etc/nginx/conf.d/mcp-split.conf && \
-nginx -t && systemctl reload nginx
-# Optional: disable shadow unit on rollback
-# systemctl disable --now mcp-webagents-hot.service
-```
-
-Note: This README keeps the repository invariant `NEW_NON_GS=0` (no standalone `.sh`/`.conf` files added).
+Rollback: switch `mcp_webagents_gs` back to `mcp_webagents_py` and `nginx -t && systemctl reload nginx` (live `:8011` units remain running untouched). Keeps `NEW_NON_GS=0`.
