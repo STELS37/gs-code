@@ -99,7 +99,17 @@ fn target_sup_mask(p:int) -> int =
   (c0 == 119 && c1 == 101 && c2 == 98) ? 769 :
   (c0 == 97 && c1 == 110 && c2 == 100) ? 545 : (0 - 1);
 
-// Capability string to bitmask (fail-closed: unknown returns -1)
+fn cap_name_mask_ext(ln:int, c0:int, c1:int, c2:int, c4:int) -> int =
+  (ln == 7 && c0 == 101 && c1 == 102 && c2 == 102) ? 1 :       // effects
+  (ln == 9 && c0 == 105 && c1 == 111 && c2 == 95) ? 1 :        // io_framed
+  (ln == 7 && c0 == 115 && c1 == 116 && c2 == 111) ? 4 :       // storage
+  (ln == 7 && c0 == 110 && c1 == 101 && c4 == 111) ? 8 :       // network
+  (ln == 11 && c0 == 116 && c1 == 105 && c2 == 109) ? 32 :     // timers_time
+  (ln == 13 && c0 == 108 && c1 == 105 && c2 == 110) ? 256 :    // linear_memory
+  (ln == 8 && c0 == 103 && c1 == 114 && c2 == 97) ? 512 :      // graphics
+  (0 - 1);
+
+// Capability string to bitmask (passport + ci/platform-capabilities.json; unknown returns -1)
 fn cap_name_mask(buf:int, p:int, ln:int) -> int =
   ln <= 0 ? (0 - 1) :
   let c0 = ub(buf, p) in
@@ -121,7 +131,7 @@ fn cap_name_mask(buf:int, p:int, ln:int) -> int =
   (ln == 16 && c0 == 115 && c1 == 101 && c2 == 99) ? 128 :     // seccomp_landlock
   (ln == 15 && c0 == 119 && c1 == 97 && c2 == 115) ? 256 :     // wasm_linear_mem
   (ln == 13 && c0 == 102 && c1 == 114 && c6 == 115) ? 512 :    // frame_surface
-  (0 - 1);
+  cap_name_mask_ext(ln, c0, c1, c2, c4);
 
 // Read file into st + 8192 (up to 524288 B)
 effect(read)
@@ -145,22 +155,70 @@ fn read_file(st:int, path:int) -> int =
 fn m4(buf:int, pos:int, n:int, a:int, b:int, c:int, d:int) -> int =
   (pos + 4 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c && ub(buf, pos + 3) == d) ? 1 : 0;
 
-// Infer capability mask from .gs source tokens (always includes compute=1)
+fn cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : ub(p, i) == 0 ? i : (0 - 1);
+
+fn cstr_len(p:int) -> int =
+  let r = iterate(cstr_len_step, 128, 0 - 1, p) in r < 0 ? 128 : r;
+
+fn m2(buf:int, pos:int, n:int, a:int, b:int) -> int =
+  (pos + 2 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b) ? 1 : 0;
+
+fn m3(buf:int, pos:int, n:int, a:int, b:int, c:int) -> int =
+  (pos + 3 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c) ? 1 : 0;
+
+fn scan_sys_tok(buf:int, i:int, n:int) -> int =
+  m4(buf, i, n, 115, 121, 115, 95) == 0 ? 0 :
+  (m4(buf, i + 4, n, 111, 112, 101, 110) == 1 ? 2 : 0) |
+  (m4(buf, i + 4, n, 115, 111, 99, 107) == 1 ? 8 : 0) |
+  (m4(buf, i + 4, n, 115, 101, 110, 100) == 1 ? 16 : 0) |
+  (m4(buf, i + 4, n, 99, 108, 111, 99) == 1 ? 32 : 0) |
+  ((m4(buf, i + 4, n, 101, 120, 101, 99) == 1 || m4(buf, i + 4, n, 102, 111, 114, 107) == 1 || m4(buf, i + 4, n, 118, 102, 111, 114) == 1) ? 64 : 0) |
+  (m4(buf, i + 4, n, 115, 101, 99, 99) == 1 ? 128 : 0);
+
+fn scan_gs_tok(buf:int, i:int, n:int) -> int =
+  m3(buf, i, n, 103, 115, 95) == 0 ? 0 :
+  let j = i + 3 in
+  let st_b = ((m4(buf, j, n, 102, 105, 108, 101) == 1 && m4(buf, j + 4, n, 95, 111, 112, 101) == 1) ||
+              (m4(buf, j, n, 109, 109, 97, 112) == 1 && m3(buf, j + 4, n, 95, 107, 118) == 1) ||
+              (m4(buf, j, n, 115, 121, 115, 99) == 1 && m4(buf, j + 4, n, 97, 108, 108, 95) == 1)) ? 4 : 0 in
+  let net_b = ((m4(buf, j, n, 104, 116, 116, 112) == 1 && j + 4 < n && ub(buf, j + 4) == 95) ||
+               m3(buf, j, n, 119, 115, 95) == 1 ||
+               m4(buf, j, n, 116, 99, 112, 95) == 1 ||
+               m4(buf, j, n, 116, 108, 115, 95) == 1) ? 8 : 0 in
+  let tm_b = ((m4(buf, j, n, 99, 108, 111, 99) == 1 && m4(buf, j + 4, n, 107, 95, 110, 115) == 1) ||
+              (m4(buf, j, n, 116, 105, 109, 101) == 1 && m2(buf, j + 4, n, 114, 95) == 1)) ? 32 : 0 in
+  let gr_b = ((m4(buf, j, n, 100, 114, 97, 119) == 1 && j + 4 < n && ub(buf, j + 4) == 95) ||
+              (m4(buf, j, n, 112, 110, 103, 95) == 1 && m4(buf, j + 4, n, 101, 110, 99, 111) == 1) ||
+              (m4(buf, j, n, 114, 97, 115, 116) == 1 && m3(buf, j + 4, n, 101, 114, 95) == 1)) ? 512 : 0 in
+  let au_b = ((m4(buf, j, n, 97, 117, 100, 105) == 1 && m2(buf, j + 4, n, 111, 95) == 1) ||
+              (m4(buf, j, n, 112, 99, 109, 95) == 1 && m4(buf, j + 4, n, 119, 114, 105, 116) == 1)) ? 1024 : 0 in
+  st_b | net_b | tm_b | gr_b | au_b;
+
+fn scan_misc_tok(buf:int, i:int, n:int, c0:int) -> int =
+  c0 == 102 ? (m3(buf, i, n, 102, 115, 95) == 1 && (m4(buf, i + 3, n, 114, 101, 97, 100) == 1 || (m4(buf, i + 3, n, 119, 114, 105, 116) == 1 && i + 7 < n && ub(buf, i + 7) == 101)) ? 4 : 0) :
+  c0 == 110 ? (m4(buf, i, n, 110, 101, 116, 95) == 1 && m4(buf, i + 4, n, 117, 110, 105, 120) == 1 ? 8 : 0) :
+  c0 == 101 ? (m4(buf, i, n, 101, 112, 111, 108) == 1 && m4(buf, i + 4, n, 108, 95, 119, 97) == 1 && m2(buf, i + 8, n, 105, 116) == 1 ? 8 : 0) :
+  c0 == 99  ? (m4(buf, i, n, 99, 108, 111, 99) == 1 && m4(buf, i + 4, n, 107, 95, 103, 101) == 1 && m4(buf, i + 8, n, 116, 116, 105, 109) == 1 ? 32 : 0) : 0;
+
+// Single-pass capability inference: direct syscalls + ALL AUTO_CAP_PATTERNS from gs-multi-target-router.py
 // Slots: 10=n, 11=mask
 fn scan_caps_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 10) in
   i >= n ? acc :
   let buf = st + 8192 in
+  let c0 = ub(buf, i) in
+  (c0 != 115 && c0 != 103 && c0 != 110 && c0 != 101 && c0 != 102 && c0 != 99) ? acc :
   let m = sget(st, 11) in
-  let b1 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 111, 112, 101, 110) == 1) ? 2 : 0 in
-  let b3 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 115, 111, 99, 107) == 1) ? 8 : 0 in
-  let b4 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 115, 101, 110, 100) == 1) ? 16 : 0 in
-  let b5 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 99, 108, 111, 99) == 1) ? 32 : 0 in
-  let b6 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && (m4(buf, i + 4, n, 101, 120, 101, 99) == 1 || m4(buf, i + 4, n, 102, 111, 114, 107) == 1 || m4(buf, i + 4, n, 118, 102, 111, 114) == 1)) ? 64 : 0 in
-  let b7 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 115, 101, 99, 99) == 1) ? 128 : 0 in
-  let nm = m | b1 | b3 | b4 | b5 | b6 | b7 in
+  let add = c0 == 115 ? scan_sys_tok(buf, i, n) : c0 == 103 ? scan_gs_tok(buf, i, n) : scan_misc_tok(buf, i, n, c0) in
+  let nm = m | add in
   let s1 = nm != m ? sset(st, 11, nm) : st in
   acc + (s1 & 0);
+
+fn scan_buf_mask(st:int, len:int) -> int =
+  let s0 = sset(sset(st, 10, len), 11, 1) in
+  let r = iterate(scan_caps_step, len, 0, s0) in
+  sget(s0 + (r & 0), 11);
 
 // === check-projects <gs.projects.jsonl> ===
 // Slots: 20=ls, 21=le, 22=cap_pos, 23=tgt_pos, 24=req_mask, 25=line_err, 26=in_q, 27=q_start
@@ -226,7 +284,7 @@ fn parse_tgts_obj_step(acc:int, i:int, st:int) -> int =
         let s1 = is_ver == 1 ? (
           let sup = target_sup_mask(buf + sget(s0, 29)) in
           let req = sget(s0, 24) in
-          let ok = (sup >= 0 && (req & (1023 - sup)) == 0) ? 1 : 0 in
+          let ok = (sup >= 0 && (req & (2047 - sup)) == 0) ? 1 : 0 in
           let s_a = sset(s0, 30, sget(s0, 30) + 1) in
           ok == 1 ? s_a : sset(s_a, 25, 1)
         ) : s0 in
@@ -295,8 +353,8 @@ fn run_check_projects(st:int, flen:int) -> int =
 
 effect(write)
 fn emit_decision(st:int, sup:int, req:int) -> int =
-  let miss = sup < 0 ? req : (req & (1023 - sup)) in
-  let ok = (sup >= 0 && miss == 0) ? 1 : 0 in
+  let miss = (sup < 0 || req < 0) ? req : (req & (2047 - sup)) in
+  let ok = (sup >= 0 && req >= 0 && miss == 0) ? 1 : 0 in
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 84) in // GS_T
   let o = ob_put4(o, 71, 84, 95, ok == 1 ? 79 : 68) in
   let o = ok == 1 ? ob_put(o, 75) : ob_put4(o, 69, 78, 89, 32) in
@@ -316,12 +374,12 @@ fn p_put4(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
 
 effect(write)
 fn run_selftest(st:int) -> int =
-  let ok1 = ((1 & (1023 - 257)) == 0) ? 1 : 0 in
-  let ok2 = ((8 & (1023 - 257)) == 8) ? 1 : 0 in
-  let ok3 = ((33 & (1023 - 35)) == 0) ? 1 : 0 in
-  let ok4 = ((128 & (1023 - 35)) == 128) ? 1 : 0 in
-  let ok5 = ((512 & (1023 - 255)) == 512) ? 1 : 0 in
-  let ok6 = ((75 & (1023 - 255)) == 0) ? 1 : 0 in
+  let ok1 = ((1 & (2047 - 257)) == 0) ? 1 : 0 in
+  let ok2 = ((8 & (2047 - 257)) == 8) ? 1 : 0 in
+  let ok3 = ((33 & (2047 - 35)) == 0) ? 1 : 0 in
+  let ok4 = ((128 & (2047 - 35)) == 128) ? 1 : 0 in
+  let ok5 = ((512 & (2047 - 255)) == 512) ? 1 : 0 in
+  let ok6 = ((75 & (2047 - 255)) == 0) ? 1 : 0 in
   // 7: Synthetic valid project JSONL: {"targets":{"x86_64":"verified"},"capabilities":["compute","clock"]}
   let b = st + 8192 in
   let o = p_put4(b, 0, 123, 34, 116, 97) in       // {"ta
@@ -357,6 +415,7 @@ fn run_selftest(st:int) -> int =
 
 fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_check_file(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;
+fn is_check_cap(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
 fn is_check_projects(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;
 fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 5) == 0 ? 1 : 0;
 
@@ -380,11 +439,14 @@ fn main(argc_dummy:int) -> int =
     let req = parse_uint(cli_argv_ptr(3)) in
     sys_exit(emit_decision(st, sup, req))
   ) :
+  is_check_cap(a1) == 1 ? (
+    let cp = cli_argv_ptr(3) in
+    let req = cap_name_mask(cp, 0, cstr_len(cp)) in
+    sys_exit(emit_decision(st, sup, req))
+  ) :
   is_check_file(a1) == 1 ? (
     let n = read_file(st, cli_argv_ptr(3)) in
     n <= 0 ? sys_exit(2) :
-    let s0 = sset(sset(st, 10, n), 11, 1) in
-    let r = iterate(scan_caps_step, n, 0, s0) in
-    let req = sget(s0 + (r & 0), 11) in
-    sys_exit(emit_decision(s0, sup, req))
+    let req = scan_buf_mask(st, n) in
+    sys_exit(emit_decision(st, sup, req))
   ) : sys_exit(201);
