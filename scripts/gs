@@ -1,6 +1,0 @@
-#!/bin/sh
-set -eu
-_sd=$(dirname -- "$0"); SCRIPTS_DIR=$(CDPATH= cd -- "$_sd" && pwd); ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
-_b="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_b" ] || _b="$ROOT/.gs-cache/cas/gs.elf"
-[ -x "$_b" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }
-exec "$_b" dispatch --root "$ROOT" "$@"
