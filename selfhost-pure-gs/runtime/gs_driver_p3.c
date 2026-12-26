@@ -4073,9 +4073,8 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                 if (j < in_len && in[j] == ')') j++;
                 while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r')) j++;
                 if (j < in_len && in[j] == '\n') { line++; header_newlines++; j++; }
-                if (!has_lattice_only) {
-                    for (u64 k = i; k < j; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
-                } else {
+                (void)has_lattice_only;
+                {
                     Arena ha;
                     char hdr[320];
                     gs_arena_init(&ha, (u8 *)hdr, sizeof(hdr) - 1);
