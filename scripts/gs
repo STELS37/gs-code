@@ -155,14 +155,62 @@ run_le64_elf() {
   done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
 }
 
+gs_write_cas_sha256() {
+  _w_bin="$1"
+  _w_dir=$(dirname "$_w_bin")
+  chmod 755 "$_w_dir" 2>/dev/null || true
+  if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
+    _w_sha=$(env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --sha256 "$_w_bin" 2>/dev/null | awk '{print $1}' | tr -d '[:space:]')
+  else
+    _w_sha=$(sha256sum "$_w_bin" | awk '{print $1}')
+  fi
+  _w_len=$(printf '%s' "$_w_sha" | wc -c | tr -d '[:space:]')
+  case "$_w_sha" in
+    *[!0-9a-fA-F]*|"") _w_len=0 ;;
+  esac
+  if [ "$_w_len" -eq 64 ]; then
+    printf '%s\n' "$_w_sha" > "$_w_bin.sha256"
+    chmod 644 "$_w_bin.sha256" 2>/dev/null || true
+  fi
+}
+
+exec_gs_sandboxed_cas() {
+  _sc_bin="$1"
+  shift
+  if [ "${GS_SANDBOX:-1}" = "0" ]; then
+    exec env -i PATH="" "$_sc_bin" "$@"
+  fi
+  if [ ! -f "$_sc_bin.sha256" ]; then
+    echo "GS_RUN_SANDBOXED=FAIL missing_sha256_sidecar=$_sc_bin.sha256" >&2
+    exit 52
+  fi
+  _sc_sha=$(tr -d '[:space:]' < "$_sc_bin.sha256")
+  _sc_len=$(printf '%s' "$_sc_sha" | wc -c | tr -d '[:space:]')
+  case "$_sc_sha" in
+    *[!0-9a-fA-F]*|"") _sc_len=0 ;;
+  esac
+  if [ "$_sc_len" -ne 64 ]; then
+    echo "GS_RUN_SANDBOXED=FAIL bad_sha256_sidecar=$_sc_bin.sha256" >&2
+    exit 52
+  fi
+  _sc_mask="${GS_SANDBOX_MASK:-3103}"
+  if [ "$(id -u)" -eq 0 ] || [ "${GS_SANDBOX_STRICT_DIR:-0}" = "1" ]; then
+    exec "$ROOT/scripts/gs" run-sandboxed --mask "$_sc_mask" --sha256 "$_sc_sha" --strict-dir "$_sc_bin" "$@"
+  fi
+  exec "$ROOT/scripts/gs" run-sandboxed --mask "$_sc_mask" --sha256 "$_sc_sha" "$_sc_bin" "$@"
+}
+
 exec_symstore_dag() {
   _dag_bin="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
   if [ ! -x "$_dag_bin" ]; then
     mkdir -p "$ROOT/.gs-cache/cas"
     env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-symbol-store/gs_symstore_dag.gs" "$_dag_bin" --cli --no-isolate >/dev/null || exit 1
     chmod 0755 "$_dag_bin"
+    gs_write_cas_sha256 "$_dag_bin"
+  elif [ ! -f "$_dag_bin.sha256" ]; then
+    gs_write_cas_sha256 "$_dag_bin"
   fi
-  exec env -i PATH="" "$_dag_bin" "$@"
+  exec_gs_sandboxed_cas "$_dag_bin" "$@"
 }
 
 exec_office_math_gate() {
@@ -838,6 +886,9 @@ ensure_gs_canon() {
     }
     chmod 755 "$_canon_tmp"
     mv -f "$_canon_tmp" "$_canon_bin"
+    gs_write_cas_sha256 "$_canon_bin"
+  elif [ ! -f "$_canon_bin.sha256" ]; then
+    gs_write_cas_sha256 "$_canon_bin"
   fi
 }
 
@@ -855,6 +906,9 @@ ensure_gs_land() {
     }
     chmod 755 "$_land_tmp"
     mv -f "$_land_tmp" "$_land_bin"
+    gs_write_cas_sha256 "$_land_bin"
+  elif [ ! -f "$_land_bin.sha256" ]; then
+    gs_write_cas_sha256 "$_land_bin"
   fi
 }
 
@@ -891,6 +945,9 @@ ensure_gs_sym_impact() {
     }
     chmod 755 "$_simp_tmp"
     mv -f "$_simp_tmp" "$_simp_bin"
+    gs_write_cas_sha256 "$_simp_bin"
+  elif [ ! -f "$_simp_bin.sha256" ]; then
+    gs_write_cas_sha256 "$_simp_bin"
   fi
 }
 
@@ -1451,7 +1508,7 @@ case "$CMD" in
         exec_symstore_dag query "$@"
         ;;
     esac
-    ensure_gs_sym_impact; exec env -i PATH="" "$_simp_bin" "$@"
+    ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@"
 
     ;;
   patch)
@@ -1478,7 +1535,7 @@ case "$CMD" in
   build)
     case "${1:-}" in
       --target|--target=*)
-        ensure_gs_canon; exec env -i PATH="" "$_canon_bin" build "$@"
+        ensure_gs_canon; exec_gs_sandboxed_cas "$_canon_bin" build "$@"
         ;;
     esac
     _inc=0
@@ -1629,7 +1686,7 @@ case "$CMD" in
         exit 2
         ;;
     esac
-    ensure_gs_sym_impact; exec env -i PATH="" "$_simp_bin" "$@"
+    ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@"
 
     ;;
   replay)
@@ -1737,7 +1794,7 @@ case "$CMD" in
     ;;
   land)
     ensure_gs_land
-    exec env -i PATH="" "$_land_bin" "$@"
+    exec_gs_sandboxed_cas "$_land_bin" "$@"
     ;;
   graph)
     if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
@@ -1749,7 +1806,7 @@ case "$CMD" in
         ;;
       *.gs)
         if [ -f "$1" ]; then
-          ensure_gs_sym_impact; exec env -i PATH="" "$_simp_bin" "$@"
+          ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@"
         fi
         ;;
       -*)
@@ -1763,7 +1820,7 @@ case "$CMD" in
     case "${1:-}" in
       *.gs)
         ensure_gs_canon
-        exec env -i PATH="" "$_canon_bin" verify "$1" "${2:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
+        exec_gs_sandboxed_cas "$_canon_bin" verify "$1" "${2:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
         ;;
     esac
     case "$1" in
