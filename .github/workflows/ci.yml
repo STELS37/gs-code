@@ -1181,6 +1181,51 @@ jobs:
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/thrift-compact-pure-gs/thrift_compact_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 42 42 0 1 1 1 1414025798" ] && echo "THRIFT_COMPACT_PURE_GS_GATE=PASS" || { echo "THRIFT_COMPACT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 
+      - name: Run pure-GS dali2-frame-pure-gs gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dali2-frame-pure-gs/dali2_frame_pure_gs_gate.elf | sha256sum | awk '{print $1}')
+          [ "$H" = "0adaca5de925f61a9267ce49b90524e6277ba289446b0bd7bc5bd702e9bff41b" ] && echo "DALI2_FRAME_PURE_GS_GATE=PASS" || { echo "DALI2_FRAME_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Run pure-GS edifact-x12-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/edifact-x12-pure-gs/edifact_x12_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 44 44 -1 1 1 1 1162103128" ] && echo "EDIFACT_X12_PURE_GS_GATE=PASS" || { echo "EDIFACT_X12_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS fix-protocol-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/fix-protocol-pure-gs/fix_protocol_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1179211828" ] && echo "FIX_PROTOCOL_PURE_GS_GATE=PASS" || { echo "FIX_PROTOCOL_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS gnmi-proto-pure-gs gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf 'IMNG\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gnmi-proto-pure-gs/gnmi_proto_pure_gs_gate.elf | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1196313929 1 0 0 44 44 0 0" ] && echo "GNMI_PROTO_PURE_GS_GATE=PASS" || { echo "GNMI_PROTO_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS hart-ip-pure-gs gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/hart-ip-pure-gs/hart_ip_pure_gs_gate.elf | sha256sum | awk '{print $1}')
+          [ "$H" = "e0dd835a94a0e39a4ca04a56397ce0059baa46b98b24b4b86e09761c3957a8ba" ] && echo "HART_IP_PURE_GS_GATE=PASS" || { echo "HART_IP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Run pure-GS hl7v2-mllp-pure-gs gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf 'M7LH\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/hl7v2-mllp-pure-gs/hl7v2_mllp_pure_gs_gate.elf | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1212954445 1 0 0 46 46 0 0" ] && echo "HL7V2_MLLP_PURE_GS_GATE=PASS" || { echo "HL7V2_MLLP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS isobmff-mp4-box-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/isobmff-mp4-box-pure-gs/isobmff_mp4_box_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1297101876" ] && echo "ISOBMFF_MP4_BOX_PURE_GS_GATE=PASS" || { echo "ISOBMFF_MP4_BOX_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS j1939-pg-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/j1939-pg-pure-gs/j1939_pg_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1244739909 1 44 44 1 1 1 1" ] && echo "J1939_PG_PURE_GS_GATE=PASS" || { echo "J1939_PG_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS pfcp-29244-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pfcp-29244-pure-gs/pfcp_29244_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1346782032" ] && echo "PFCP_29244_PURE_GS_GATE=PASS" || { echo "PFCP_29244_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS someip-sd-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/someip-sd-pure-gs/someip_sd_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 48 48 0 17 1 1397706053 1" ] && echo "SOMEIP_SD_PURE_GS_GATE=PASS" || { echo "SOMEIP_SD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run pure-GS wasm-section-pure-gs gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wasm-section-pure-gs/wasm_section_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 46 46 0 14 1 1463898957 1" ] && echo "WASM_SECTION_PURE_GS_GATE=PASS" || { echo "WASM_SECTION_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
