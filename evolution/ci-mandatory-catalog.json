@@ -3627,6 +3627,34 @@
       "legacy_obligations": []
     },
     {
+      "id": "effect_net_udp_tcp_sep_e2e",
+      "source": "std/effect_all7_lattices_e2e.gs",
+      "inputs": [
+        "std/effect_all7_lattices_e2e.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Strict seccomp-BPF net_udp/net_tcp separation regression lock (udp_ok=42, udp_deny_tcp=159, tcp_ok=42, tcp_deny_udp=159, all7=42) under --cli --isolate and env -i PATH=\"\""
+      },
+      "real_failures": [
+        "net_udp_tcp_eff_bit_inversion",
+        "seccomp_sock_fprog_len_truncated_einval"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_udp_sep_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_ok.gs\"; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_dt.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_ok.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_du.gs\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_ok.gs\" \"$TMPD/u_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_dt.gs\" \"$TMPD/u_dt.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_ok.gs\" \"$TMPD/t_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_du.gs\" \"$TMPD/t_du.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/u_ok.elf\" >/dev/null 2>&1; r1=$?; env -i PATH=\"\" \"$TMPD/u_dt.elf\" >/dev/null 2>&1; r2=$?; env -i PATH=\"\" \"$TMPD/t_ok.elf\" >/dev/null 2>&1; r3=$?; env -i PATH=\"\" \"$TMPD/t_du.elf\" >/dev/null 2>&1; r4=$?; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; r5=$?; set -e; [ \"$r1\" -eq 42 ] && [ \"$r2\" -eq 159 ] && [ \"$r3\" -eq 42 ] && [ \"$r4\" -eq 159 ] && [ \"$r5\" -eq 42 ]"
+      ],
+      "status": "active",
+      "category": "runtime",
+      "tool": "sh",
+      "legacy_obligations": []
+    },
+    {
       "id": "test-compute-pool-crash-recovery-e2e-pure-gs",
       "source": "std/compute_pool_crash_recovery_e2e.gs",
       "tool": "gs-seed",
