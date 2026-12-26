@@ -6276,6 +6276,27 @@ jobs:
       - name: Verify vault-ssh-hcl-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-ssh-hcl-hdr-pure-gs/vault_ssh_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-ssh-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify coralogix-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/coralogix-exporter-yaml-cfg-hdr-pure-gs/coralogix_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: coralogix-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-apcupsd-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-apcupsd-etc-hdr-pure-gs/default_apcupsd_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-apcupsd-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify mieru-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mieru-json-cfg-hdr-pure-gs/mieru_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: mieru-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-namespace-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-namespace-conf-etc-hdr-pure-gs/pam_namespace_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-namespace-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify redwoodjs-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/redwoodjs-yaml-cfg-hdr-pure-gs/redwoodjs_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: redwoodjs-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify runsvdir-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/runsvdir-conf-hdr-pure-gs/runsvdir_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: runsvdir-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify schematics-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/schematics-toml-hdr-pure-gs/schematics_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: schematics-toml-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
