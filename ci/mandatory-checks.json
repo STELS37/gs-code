@@ -3400,6 +3400,37 @@
       ],
       "status": "active",
       "category": "security-seccomp"
+    },
+    {
+      "id": "gs-topology-guard-pure-gs",
+      "category": "ci-governance",
+      "source": "tools/gs-arena-gate/gs_topology_guard.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-arena-gate/gs_topology_guard.gs",
+        "SHA256SUMS.registry"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Contour 5 topology invariant (<1200 files, <=40 SHA256SUMS) pure-GS selftest returns i64 LE 0"
+      },
+      "real_failures": [
+        "repo_file_count_exceeds_1200",
+        "scattered_sha256sums_manifest_bloat"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_topology_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-arena-gate/gs_topology_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_topology_guard.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\" && FC=$(git ls-files | wc -l | tr -d \" \"); SC=$(git ls-files | grep -E \"(^|/)SHA256SUMS$\" | wc -l | tr -d \" \"); test \"$FC\" -lt 1200 && test \"$SC\" -le 40"
+      ],
+      "status": "active"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
