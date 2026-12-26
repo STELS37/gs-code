@@ -86,3 +86,13 @@ python3 scripts/gs-local-activate.py \
   --idempotency-key <unique-rollback-key> \
   --confirm sh -c 'test "$("$1" --version 2>/dev/null)" = "0.5.0"' _ '{ACTIVE}'
 ```
+
+## GS-PKG-CLI-GSJOB01-AND-MIGRATION-VERIFY (2026-12-26)
+
+- **Closed blocker**: `WORK_ANCHOR_PACKED_STORE_UNSUPPORTED` for arbitrary `work anchor` and read-only/validation `work inspect` via pure-GS zero-libc `GSJOBJ01` packed-store & plain JSON handler in `integration/pkg-cli-gs/gs_pkg_cli.gs`.
+  - Validates `O_NOFOLLOW` / `O_DIRECTORY`, rejects `..` traversal, checks `GSJOBJ01` LE magic (`0x31304a424f4a5347`), header `revision == filename rev`, `count >= 1`, `pageSize` in `1..64`, bounds on `metadataOffset` / `metadataLength`, and streams uncompressed UTF-8 JSON metadata (`kind == "program-objects"`, `revision`, `recordHash`, `payload.semanticHash`) including `> 128 KiB` plain JSON fallback with 256-byte overlap window.
+  - Also fixed `buf_set_byte` return-value chaining in `gso_wr_byte` / `step_gso_wr_u64_rev`, `GSJOBJ01` LE magic constant typo (`3544414555399148359`), and initial window overlap for `> 128 KiB` plain JSON streaming.
+  - Rebuilt deterministically (`2/2` bit-exact under `env -i PATH="/usr/bin:/bin" --cli`): `gs_pkg_cli.elf` **494,909 B**, sha256 `6c8dfef5f308b2c3f7e1ae29a6668c514aab5665e9116bba971a3c75454af6f7`.
+  - Verified: **27/27 PASS** (live `work anchor` & `work status` byte-exact vs Node, live & synthetic `GSJOBJ01` `work inspect`, negative tests for rev mismatch / `pageSize==0` / truncated / symlink `O_NOFOLLOW` / `..` / bad kind / unknown field, `> 128 KiB` streaming JSON, CLI regressions) and **`PKG_CLI_CONTRACTS_PASS checks=9/9`**.
+- **Legacy import note (`scripts/legacy-archive/generated/native-storage-tree.mjs`)**: Commit `207665c0be693ab8b25752045f967f9231d3915a` removed `scripts/legacy-archive/`, leaving stale references in `src/cli.mjs:3` and `src/selfhost/bootstrap-targets.mjs:11`. Per `integration/selfhost-registry-gs/CUTOVER.md`, `scripts/legacy-archive/` is **not** revived and frozen `src/mcp-stdio.mjs` is untouched; pure-GS ELFs bypass Node completely.
+- **Activation status**: `/usr/local/bin/gs-code` intentionally remains on Node (`v0.5.0`) until `work propose`/`review`/`compose` mutation engine and `migration-verify` dynamic backend close.
