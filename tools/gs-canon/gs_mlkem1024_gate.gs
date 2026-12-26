@@ -66,11 +66,14 @@ fn km_put16(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 fn km_get32(b:int, o:int) -> int =
-  buf_u64(b, o) & 4294967295;
+  (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
 
 effect(mmap)
 fn km_put32(b:int, o:int, v:int) -> int =
-  buf_set_u64(b, o, (buf_u64(b, o) & -4294967296) | (v & 4294967295)) & 0;
+  let a = o & -8 in
+  let sh = (o & 7) << 3 in
+  let mask = 4294967295 << sh in
+  buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
 
 effect(mmap)
 fn km_put64(b:int, o:int, lo:int, hi:int) -> int =

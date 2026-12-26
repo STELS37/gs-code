@@ -15,11 +15,14 @@ fn sl_put_u64(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
 effect(mmap)
 fn sl_put32_le(b:int, off:int, v:int) -> int =
-  buf_set_u64(b, off, (buf_u64(b, off) & -4294967296) | (v & 4294967295)) & 0;
+  let a = off & -8 in
+  let sh = (off & 7) << 3 in
+  let mask = 4294967295 << sh in
+  buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
 
 effect(mmap)
 fn sl_get32_le(b:int, off:int) -> int =
-  buf_u64(b, off) & 4294967295;
+  (buf_u64(b, off & -8) >> ((off & 7) << 3)) & 4294967295;
 
 fn sl_bswap32(v:int) -> int =
   (((v & 255) << 24) | ((v & 65280) << 8) | ((v >> 8) & 65280) | ((v >> 24) & 255));
