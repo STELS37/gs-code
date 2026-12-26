@@ -485,9 +485,15 @@ if [ -f "$_rm_f" ] && [ -f "$_rm_b" ]; then
     [ -z "$_sid" ] && continue
     if ! git -C "$ROOT" cat-file -e "$_ssha^{commit}" >/dev/null 2>&1; then
       echo "ROADMAP_CONVERGENCE_GUARD_FAIL" >&2
-      echo "  WHAT: Stage $_sid has invalid/unreachable evidence_sha=$_ssha" >&2
-      echo "  WHY:  Every non-empty evidence_sha in evolution/atlas-roadmap.tsv must resolve to a reachable git commit (Invariant #3/#6)." >&2
-      echo "  FIX:  Replace $_ssha with a reachable commit SHA on origin/main (verify via git cat-file -e <sha>^{commit})." >&2
+      if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
+        echo "  WHAT: Stage $_sid evidence_sha=$_ssha is unreachable in this shallow clone" >&2
+        echo "  WHY:  Fail-closed guard cannot verify commit reachability without enough history (Invariant #3/#6)." >&2
+        echo "  FIX:  Run git fetch --deepen=200 origin main (or --unshallow); only replace $_ssha if missing on full history." >&2
+      else
+        echo "  WHAT: Stage $_sid has invalid/unreachable evidence_sha=$_ssha" >&2
+        echo "  WHY:  Every non-empty evidence_sha in evolution/atlas-roadmap.tsv must resolve to a reachable git commit (Invariant #3/#6)." >&2
+        echo "  FIX:  Replace $_ssha with a reachable commit SHA on origin/main (verify via git cat-file -e <sha>^{commit})." >&2
+      fi
       exit 1
     fi
   done || exit 1
