@@ -32,7 +32,7 @@ fn live_sha_add(b:int, sha_off:int) -> int =
     (let dst = 7864320 + cnt * 72 in
      let b1 = copy_bytes(b, dst, sha_off, 64) in
      let z = buf_set_byte(b1, dst + 64, 0) + wr64(b1, 2184, cnt + 1) in
-     z != 999999999 ? 1 : 1)));
+     1)));
 
 // ---- Directory walker helpers (G_DIR1 at 32768, G_DIR2 at 49152, 16 KiB each) ----
 // Dirent64: d_ino(8), d_off(8), d_reclen(2), d_type(1), d_name(var) -> name at +19
@@ -48,7 +48,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = wr64(b, 2248, pos2 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0) ?
+   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0) ?
      (let cnt = rd64(b, 2176) in
       cnt >= 4096 ? (wr64(b, 2272, -2) + ((wr64(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
@@ -75,14 +75,14 @@ fn cref_outer_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = wr64(b, 2224, pos1 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = wr64(b1, 2232, sfd) + wr64(b1, 2264, 0) in
        let b2 = iterate(cref_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
-       cl >= -999999999 ? b2 : b2)) : b);
+       b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_outer_loop(b:int, _k:int) -> int =
@@ -101,7 +101,7 @@ fn collect_refs(b:int, store:int) -> int =
   (let z1 = wr64(b1, 2208, rfd) in
    let b2 = iterate(cref_outer_loop, 64, b1) + (z1 & 0) in
    let cl = sys_close(rfd) in
-   (cl >= -999999999) ? rd64(b2, 2272) : rd64(b2, 2272));
+   rd64(b2, 2272));
 
 // Shell sort G_REFS[0..g_ref_count) by name (+144)
 // Uses P_REF_OUT(15376) as 320-byte tmp slot!
@@ -156,7 +156,7 @@ fn csf_inner_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = wr64(b, 2248, pos2 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, rd64(b, 2320)) != 0) ?
+   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, rd64(b, 2320)) != 0) ?
      (let tot = rd64(b, 2312) in
       let b1 = rd64(b, 2328) != 0 ?
         (let bp = build_path4(b, 10112, 11136, name_off, 0, 0) in
@@ -196,14 +196,14 @@ fn csf_outer_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = wr64(b, 2224, pos1 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46) ?
+   buf_byte(b, name_off) != 46 ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = wr64(b1, 2232, sfd) in
        let b2 = iterate(csf_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
-       cl >= -999999999 ? b2 : b2)) : b);
+       b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn csf_outer_loop(b:int, _k:int) -> int =
@@ -224,12 +224,12 @@ fn count_suffix_files(b:int, root_sub:int, suf_off:int, emit_refs:int, json_mode
    let b2 = iterate(csf_outer_loop, 64, b1) + (z1 & 0) in
    let cl = sys_close(rfd) in
    let tot = rd64(b2, 2312) in
-   let b3 = (cl >= -999999999 && emit_refs != 0) ?
+   let b3 = emit_refs != 0 ?
      (let x1 = json_mode != 0 ?
         (let y1 = out_cstr(b2, 16834) in
          let y2 = out_i64(y1, tot) in
          out_cstr(y2, 16845)) : b2 in
-      let fl = out_flush(x1, 1) in fl >= -999999999 ? x1 : x1) : b2 in
+      let fl = out_flush(x1, 1) in x1) : b2 in
    b3 >= 0 ? tot : tot);
 
 // pin_snapshot_file(b, snap_path, verify_objects, store_off) -> 0 ok, <0 err
@@ -245,7 +245,7 @@ fn psnap_line_step(b:int, _k:int) -> int =
   (let le = find_nl(b, 1310720, p, sz) in
    let np = (le < sz && buf_byte(b, 1310720 + le) == 10) ? (le + 1) : le in
    let z0 = wr64(b, 2352, np) in
-   (z0 != 999999999 && le == p) ? b :
+   le == p ? b :
    (let t1 = find_ch(b, 1310720, p, le, 9) in
     t1 >= le ? ((wr64(b, 2384, -2) & 0) + b) :
     (let s2 = t1 + 1 in
@@ -254,15 +254,15 @@ fn psnap_line_step(b:int, _k:int) -> int =
      (let b1 = copy_bytes(b, 14096, 1310720 + s2, 64) in
       let z1 = buf_set_byte(b1, 14096 + 64, 0) in
       rd64(b1, 2368) != 0 ?
-        (let b2 = z1 != 999999999 ? make_shard2(b1, 13704, 14096) : b1 in
+        (let b2 = make_shard2(b1, 13704, 14096) in
          let b3 = make_sha_file(b2, 12672, 14096, 16600) in
          let b4 = build_path4(b3, 10112, rd64(b3, 2376), 16398, 13704, 12672) in
          let ofd = openat_ro_nf(b4, 10112) in
          ofd < 0 ? ((wr64(b4, 2384, -3) & 0) + b4) :
          (let c0 = sys_close(ofd) in
           let z2 = wr64(b4, 2344, rd64(b4, 2344) + 1) in
-          (c0 >= -999999999 && z2 != 999999999) ? b4 : b4)) :
-        (let ar = z1 != 999999999 ? live_sha_add(b1, 14096) : -4 in
+          b4)) :
+        (let ar = live_sha_add(b1, 14096) in
          ar < 0 ? ((wr64(b1, 2384, -4) & 0) + b1) :
          ((wr64(b1, 2344, rd64(b1, 2344) + 1) & 0) + b1))))));
 
@@ -285,7 +285,7 @@ fn palls_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = wr64(b, 2416, pos + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0) ?
+   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0) ?
      (let b1 = build_path4(b, 10112, 10624, name_off, 0, 0) in
       let rc = pin_snapshot_file(b1, 10112, 0, rd64(b1, 2376)) in
       rc < 0 ? ((wr64(b1, 2432, -1) & 0) + b1) :
@@ -308,7 +308,7 @@ fn pin_all_snapshots(b:int, store_off:int) -> int =
   (let z1 = wr64(b1, 2400, dfd) in
    let b2 = iterate(palls_loop, 64, b1) + (z1 & 0) in
    let cl = sys_close(dfd) in
-   cl >= -999999999 ? rd64(b2, 2432) : rd64(b2, 2432));
+   rd64(b2, 2432));
 
 // load_have_file(b, path_off) -> 0 ok, -1 read err, -2 overflow
 effect(mmap, openat, fstat, getdents64, read, close)
@@ -321,16 +321,16 @@ fn lhave_step(b:int, _k:int) -> int =
    let le_clean = (le > p && buf_byte(b, 1310720 + le - 1) == 13) ? (le - 1) : le in
    let np = (le < sz && buf_byte(b, 1310720 + le) == 10) ? (le + 1) : le in
    let z0 = wr64(b, 2352, np) in
-   (z0 != 999999999 && le_clean - p == 64 && is_hex64_at(b, 1310720 + p, 64) != 0) ?
+   (le_clean - p == 64 && is_hex64_at(b, 1310720 + p, 64) != 0) ?
      (let b1 = copy_bytes(b, 14096, 1310720 + p, 64) in
       let z1 = buf_set_byte(b1, 14096 + 64, 0) in
-      let ar = z1 != 999999999 ? live_sha_add(b1, 14096) : -2 in
+      let ar = live_sha_add(b1, 14096) in
       ar < 0 ? ((wr64(b1, 2384, -2) & 0) + b1) : b1) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn load_have_file(b:int, path_off:int) -> int =
   let z0 = wr64(b, 2184, 0) in
-  (z0 != 999999999 && (path_off == 0 || buf_byte(b, path_off) == 0)) ? 0 :
+  (path_off == 0 || buf_byte(b, path_off) == 0) ? 0 :
   (let sz = read_small_file(b, path_off, 1310720, 1048575) in
    sz < 0 ? -1 :
    (let z1 = wr64(b, 2352, 0) + wr64(b, 2360, sz) + wr64(b, 2384, 0) in
@@ -357,13 +357,13 @@ fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, dat
    let b3 = data_len > 0 ? copy_bytes(b2, dst + 12 + id_len, data_off, data_len) : b2 in
    let b4 = copy_bytes(b3, dst + 12 + id_len + data_len, 14032, 32) in
    let z1 = wr64(b4, 2440, pos + need) in
-   z1 != 999999999 ? 0 : 0);
+   0);
 
 
 // ---- cmd_put: put <store> <symbol> <file|-> [--expect-sha256 <hex|NONE>] [--json] ----
 // Uses arg0=2048.. -> actually CLI args are copied into 4096 + idx*512
 // Scalar slots: 2448=json_mode, 2456=expect_off, 2464=parse_err, 2472=skip_next
-effect(mmap)
+effect(mmap, write)
 fn put_flag_step(b:int, i:int) -> int =
   let idx = 5 + i in
   let argc = cli_argc() in
@@ -383,7 +383,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 fn cmd_put(b:int) -> int =
   cli_argc() < 5 ?
     (let rc = write_all(b, 2, 16916, 95) in
-     rc >= -999999999 ? 2 : 2) :
+     2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let b3 = copy_argv(b2, 4, 8960) in
@@ -399,12 +399,12 @@ fn cmd_put(b:int) -> int =
       fd < 0 ? (let e = emit_err(b4, 17041, 8960, 17056) in (e >= 0 ? 1 : 1)) :
       (let sz = fstat_size(b4, fd) in
        sz < 0 ?
-         (let c0 = sys_close(fd) in let e = emit_err(b4, 17014, 8960, 17077) in (c0 >= -999999999 && e >= 0 ? 1 : 1)) :
+         (let c0 = sys_close(fd) in let e = emit_err(b4, 17014, 8960, 17077) in 1) :
        (sz > 1048576 ?
-         (let c0 = sys_close(fd) in let e = emit_err(b4, 17090, 8960, 17103) in (c0 >= -999999999 && e >= 0 ? 1 : 1)) :
+         (let c0 = sys_close(fd) in let e = emit_err(b4, 17090, 8960, 17103) in 1) :
         (let got = sz > 0 ? read_all(b4, fd, 262144, sz) : 0 in
          let c0 = sys_close(fd) in
-         (got < 0 && c0 >= -999999999) ?
+         got < 0 ?
            (let e = emit_err(b4, 17014, 8960, 17118) in (e >= 0 ? 1 : 1)) :
            do_cas_put(b4, 8192, 8704, 262144, sz, rd64(b4, 2456), rd64(b4, 2448), 0)))))));
 
@@ -422,7 +422,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close)
 fn cmd_get(b:int) -> int =
   cli_argc() < 4 ?
     (let rc = write_all(b, 2, 17141, 68) in
-     rc >= -999999999 ? 2 : 2) :
+     2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let z0 = wr64(b2, 2448, 0) + wr64(b2, 2456, 0) in
@@ -439,7 +439,7 @@ fn cmd_get(b:int) -> int =
      (let bo = out_reset(b7) in
       let bo1 = out_bytes(bo, 13184, 64) in
       let bo2 = out_byte(bo1, 10) in
-      let fl = out_flush(bo2, 1) in fl >= -999999999 ? 0 : 0) :
+      let fl = out_flush(bo2, 1) in 0) :
     (rd64(b7, 2448) != 0 ?
       (let bo = out_reset(b7) in
        let x1 = out_cstr(bo, 16796) in
@@ -449,14 +449,14 @@ fn cmd_get(b:int) -> int =
        let x5 = out_cstr(x4, 16682) in
        let x6 = out_bytes(x5, 13312, 64) in
        let x7 = out_cstr(x6, 17242) in
-       let fl = out_flush(x7, 1) in fl >= -999999999 ? 0 : 0) :
+       let fl = out_flush(x7, 1) in 0) :
       (let b8 = make_shard2(b7, 13704, 13184) in
        let b9 = make_sha_file(b8, 12672, 13184, 16600) in
        let b10 = build_path4(b9, 9600, 8192, 16398, 13704, 12672) in
        let sz = read_small_file(b10, 9600, 262144, 1048576) in
        sz < 0 ?
          (let e = emit_err(b10, 17246, 9600, 17262) in (e >= 0 ? 1 : 1)) :
-         (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in wr >= -999999999 ? 0 : 0)))));
+         (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in 0)))));
 
 // ---- cmd_objects: objects <store_dir> ----
 effect(mmap, openat, fstat, getdents64, read, write, close)
@@ -468,7 +468,7 @@ fn obj_inner_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = wr64(b, 2248, pos2 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
+   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
     slen_at(b, name_off, 80) == 68 && is_hex64_at(b, name_off, 64) != 0) ?
      (let bf = rd64(b, 0) + 65 > 131070 ? out_flush(b, 1) : b in
       let b1 = out_bytes(bf, name_off, 64) in
@@ -490,14 +490,14 @@ fn obj_outer_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 32768 + pos1 + 16) in
   let name_off = 32768 + pos1 + 19 in
    let z0 = wr64(b, 2224, pos1 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = wr64(b1, 2232, sfd) in
        let b2 = iterate(obj_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
-       cl >= -999999999 ? b2 : b2)) : b);
+       b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close, write)
 fn obj_outer_loop(b:int, _k:int) -> int =
@@ -510,7 +510,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 fn cmd_objects(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 17282, 47) in
-     rc >= -999999999 ? 2 : 2) :
+     2) :
   (let b1 = copy_argv(b, 2, 8192) in
    ensure_store_dirs(b1, 8192) != 0 ?
      (let e = emit_err(b1, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
@@ -521,6 +521,6 @@ fn cmd_objects(b:int) -> int =
      let z1 = wr64(b3, 2208, rfd) in
      let b4 = iterate(obj_outer_loop, 64, b3) + (z1 & 0) in
      let cl = sys_close(rfd) in
-     let fl = (cl >= -999999999) ? out_flush(b4, 1) : b4 in
-     fl >= -999999999 ? 0 : 0)));
+     let fl = out_flush(b4, 1) in
+     0)));
 

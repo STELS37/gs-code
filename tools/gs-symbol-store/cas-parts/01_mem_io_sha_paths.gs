@@ -166,12 +166,12 @@ fn zero_bytes(b:int, dst:int, n:int) -> int =
 // ---- CLI argv helper ----
 effect(mmap)
 fn copy_argv_step(b:int, j:int) -> int =
-  let c = cli_argv_byte(rd64(b, 2024), j) in
-  let dst = rd64(b, 96) in
-  let z = rd64(b, 72) != 0 ? 0 :
-    (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + j, 0)) :
-                        buf_set_byte(b, dst + j, c)) in
-  b + (z & 0);
+  rd64(b, 72) != 0 ? b :
+  (let c = cli_argv_byte(rd64(b, 2024), j) in
+   let dst = rd64(b, 96) in
+   let z = (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + j, 0)) :
+                               buf_set_byte(b, dst + j, c)) in
+   b + (z & 0));
 
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int) -> int =
@@ -235,7 +235,7 @@ fn buf_i64_emit(b:int, i:int) -> int =
 
 effect(mmap)
 fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
-  let p0 = val < 0 ? (buf_set_byte(b, dst + pos, 45) != 999999999 ? (pos + 1) : (pos + 1)) : pos in
+  let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
   let av = val < 0 ? (0 - val) : val in
   let z = wr64(b, 480, av) + wr64(b, 488, 0) + wr64(b, 496, dst + p0) in
   let b1 = iterate(out_u64_rev, 22, b) + (z & 0) in
@@ -270,7 +270,7 @@ fn out_flush(b:int, fd:int) -> int =
   let p = rd64(b, 0) in
   let rc = p > 0 ? write_all(b, fd, 65536, p) : 0 in
   let z = wr64(b, 0, 0) in
-  (rc >= -999999999 && z != 999999999) ? b : b;
+  b;
 
 // ---- Read-all syscall helper ----
 effect(mmap, read)
@@ -406,7 +406,7 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let b3 = iterate(sha_zero_tail, 64, b2) + (z1 & 0) in
   let b4 = (rem + 1) > 56 ?
     (let bc = sha_compress(b3, 1024) in
-     wr64(bc, 168, 0) != 999999999 ? iterate(sha_zero_tail, 64, bc) : bc) : b3 in
+     let _w = wr64(bc, 168, 0) in iterate(sha_zero_tail, 64, bc)) : b3 in
   let bits = slen * 8 in
   let z2 =
     buf_set_byte(b4, 1024 + 56, (bits >> 56) & 255) + buf_set_byte(b4, 1024 + 57, (bits >> 48) & 255) +
@@ -447,7 +447,7 @@ fn hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
 effect(mmap, clock_gettime, nanosleep)
 fn now_ms(b:int) -> int =
   let z0 = wr64(b, 13968, 0) + wr64(b, 13976, 0) in
-  let rc = z0 != 999999999 ? sys_clock_gettime(1, b + 13968) : -1 in
+  let rc = sys_clock_gettime(1, b + 13968) in
   rc < 0 ? 0 : (rd64(b, 13968) * 1000 + rd64(b, 13976) / 1000000);
 
 effect(mmap, clock_gettime, nanosleep)
@@ -455,7 +455,7 @@ fn nanosleep_us(b:int, usec:int) -> int =
   let sec = usec / 1000000 in
   let nsec = (usec - sec * 1000000) * 1000 in
   let z0 = wr64(b, 13968, sec) + wr64(b, 13976, nsec) in
-  let rc = z0 != 999999999 ? sys_nanosleep(b + 13968, 0) : -1 in
+  let rc = sys_nanosleep(b + 13968, 0) in
   (rc >= 0 || rc < 0) ? b : b;
 
 
@@ -467,7 +467,7 @@ fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   n <= 0 ? pos :
   (let b1 = copy_bytes(b, dst + pos, src, n) in
    let z = buf_set_byte(b1, dst + pos + n, 0) in
-   z != 999999999 ? (pos + n) : (pos + n));
+   pos + n);
 
 effect(mmap)
 fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
@@ -478,7 +478,7 @@ effect(mmap)
 fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos :
   (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
-   z != 999999999 ? (pos + 1) : (pos + 1));
+   pos + 1);
 
 // emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
 // Uses P_EBUF at 15952 (cap 510)
@@ -492,7 +492,7 @@ fn emit_err(b:int, code:int, target:int, hint:int) -> int =
   let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
   let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
   let rc = write_all(b, 2, 15952, p6) in
-  rc >= -999999999 ? b : b;
+  b;
 
 // mkdir_ok: 0 on success or -EEXIST (-17), -1 otherwise
 effect(mmap, fsync, mkdir, unlink, rename, getpid)
@@ -504,7 +504,7 @@ fn mkdir_ok(b:int, path_off:int) -> int =
 effect(mmap)
 fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
   let z0 = buf_set_byte(b, dst, 0) in
-  let p0 = (z0 != 999999999 && a != 0 && buf_byte(b, a) != 0) ? buf_app_cstr(b, dst, 0, a, 510) : 0 in
+  let p0 = (a != 0 && buf_byte(b, a) != 0) ? buf_app_cstr(b, dst, 0, a, 510) : 0 in
   let p1 = (bb != 0 && buf_byte(b, bb) != 0) ?
     (let pt = buf_app_u8(b, dst, p0, 47, 510) in buf_app_cstr(b, dst, pt, bb, 510)) : p0 in
   let p2 = (c != 0 && buf_byte(b, c) != 0) ?
@@ -540,16 +540,16 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
   let pid = sys_getpid() in
   let p2 = buf_append_i64(b, 12160, p1, pid) in
   let u0 = p2 >= 0 ? sys_unlink(b + 12160) : -1 in
-  let fd = (u0 >= -999999999) ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
+  let fd = sys_openat(-100, b + 12160, 655553, 384) in
   fd < 0 ? -1 :
   (let wr = write_all(b, fd, data_off, len) in
    wr < 0 ?
-     (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in (c1 + u1 != 999999999 ? -1 : -1)) :
+     (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
      (let fs = sys_fsync(fd) in
       let c2 = sys_close(fd) in
-      let rn = (fs >= -999999999 && c2 >= -999999999) ? sys_rename(b + 12160, b + final_off) : -1 in
+      let rn = sys_rename(b + 12160, b + final_off) in
       rn < 0 ?
-        (let u2 = sys_unlink(b + 12160) in (u2 != 999999999 ? -1 : -1)) :
+        (let u2 = sys_unlink(b + 12160) in -1) :
         (do_dir != 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
@@ -558,19 +558,19 @@ fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
   (let sz = fstat_size(b, fd) in
-   sz < 0 ? (let c1 = sys_close(fd) in (c1 != 999999999 ? -1 : -1)) :
-   (sz > cap ? (let c2 = sys_close(fd) in (c2 != 999999999 ? -2 : -2)) :
-    (sz == 0 ? (let c3 = sys_close(fd) in (c3 != 999999999 ? 0 : 0)) :
+   sz < 0 ? (let c1 = sys_close(fd) in -1) :
+   (sz > cap ? (let c2 = sys_close(fd) in -2) :
+    (sz == 0 ? (let c3 = sys_close(fd) in 0) :
      (let got = read_all(b, fd, dst_off, sz) in
       let c4 = sys_close(fd) in
-      (got < 0 && c4 >= -999999999) ? -1 : sz))));
+      got < 0 ? -1 : sz))));
 
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
 // Uses P_REF_IN at 14352 (cap 1023)
 effect(mmap, openat, fstat, getdents64, read, close)
 fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
   let z0 = buf_set_byte(b, sha_out, 0) + buf_set_byte(b, name_out, 0) + buf_set_byte(b, sig_out, 0) in
-  let sz = z0 != 999999999 ? read_small_file(b, ref_path, 14352, 1022) : -1 in
+  let sz = read_small_file(b, ref_path, 14352, 1022) in
   (sz <= 0) ? -1 :
   (let z1 = buf_set_byte(b, 14352 + sz, 0) in
    let s0 = 0 in
@@ -579,20 +579,20 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
    l0 != 64 ? -1 :
    (let b1 = copy_bytes(b, sha_out, 14352 + s0, 64) in
     let z2 = buf_set_byte(b1, sha_out + 64, 0) in
-    let q1 = (z2 != 999999999 && p1 < sz && buf_byte(b1, 14352 + p1) == 9) ? (p1 + 1) : p1 in
+    let q1 = (p1 < sz && buf_byte(b1, 14352 + p1) == 9) ? (p1 + 1) : p1 in
     let p2 = find_tab_or_nl(b1, 14352, q1, sz) in
     let l1raw = p2 - q1 in
     let l1 = l1raw >= 160 ? 159 : l1raw in
     let b2 = copy_bytes(b1, name_out, 14352 + q1, l1) in
     let z3 = buf_set_byte(b2, name_out + l1, 0) in
-    let q2 = (z3 != 999999999 && p2 < sz && buf_byte(b2, 14352 + p2) == 9) ? (p2 + 1) : p2 in
+    let q2 = (p2 < sz && buf_byte(b2, 14352 + p2) == 9) ? (p2 + 1) : p2 in
     let p3 = find_tab_or_nl(b2, 14352, q2, sz) in
     let l2 = p3 - q2 in
     let b3 = l2 == 64 ?
       copy_bytes(b2, sig_out, 14352 + q2, 64) :
       copy_bytes(b2, sig_out, sha_out, 64) in
     let z4 = buf_set_byte(b3, sig_out + 64, 0) in
-    z4 != 999999999 ? 0 : 0));
+    0));
 
 // Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
 // Scalar slots: 2048=base, 2056=end, 2064=stop, 2072=res
@@ -673,7 +673,7 @@ fn lease_step(b:int, attempt:int) -> int =
      fd >= 0 ?
        (let w = write_all(b, fd, 15888, rd64(b, 2104)) in
         let c = sys_close(fd) in
-        (w >= -999999999 && c >= -999999999) ? wr64(b, 2096, 1) : wr64(b, 2096, 1)) :
+        wr64(b, 2096, 1)) :
      (fd != -17 ? wr64(b, 2096, -1) :
        (let b1 = nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
   b + (z & 0);
@@ -789,18 +789,18 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
      (expect_off != 0 && buf_byte(b12, expect_off) != 0 && seq_at(b12, expect_off, prev_str, 128) == 0) ?
        (let ul = sys_unlink(b12 + 9600) in
         let e = quiet == 0 ? emit_err(b12, 16561, sym, 16576) : b12 in
-        (ul >= -999999999 && e >= 0) ? 3 : 3) :
+        3) :
      (let b13 = make_sha_file(b12, 12672, 12928, 16600) in
       // build obj_path into P_TMP? No, write_file_atomic uses P_TMP. Use P_SRC(8960) for obj_path!
       let b14 = build_path4(b13, 8960, store, 16398, 13704, 12672) in
       let ex = openat_ro_nf(b14, 8960) in
       let ow_rc = ex >= 0 ?
-        (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
+        (let c0 = sys_close(ex) in 0) :
         write_file_atomic(b14, 10624, 8960, body_off, body_len, 1) in
       ow_rc != 0 ?
         (let ul = sys_unlink(b14 + 9600) in
          let e = quiet == 0 ? emit_err(b14, 16605, 8960, 16479) : b14 in
-         (ul >= -999999999 && e >= 0) ? 1 : 1) :
+         1) :
       (let p0 = buf_app_bytes(b14, 15376, 0, 12928, 64, 508) in
        let p1 = buf_app_u8(b14, 15376, p0, 9, 508) in
        let p2 = buf_app_cstr(b14, 15376, p1, sym, 508) in
@@ -808,8 +808,8 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
        let p4 = buf_app_bytes(b14, 15376, p3, 13056, 64, 508) in
        let p5 = buf_app_u8(b14, 15376, p4, 10, 510) in
        let rw_rc = write_file_atomic(b14, 11136, 10112, 15376, p5, 1) in
-       let ul = rw_rc >= -999999999 ? sys_unlink(b14 + 9600) : -1 in
-       (ul >= -999999999 && rw_rc != 0) ?
+       let ul = sys_unlink(b14 + 9600) in
+       rw_rc != 0 ?
          (let e = quiet == 0 ? emit_err(b14, 16617, 10112, 16479) : b14 in (e >= 0 ? 1 : 1)) :
        (quiet != 0 ? 0 :
         (let changed = (has_prev == 0 || seq_at(b14, 13184, 12928, 65) == 0) ? 1 : 0 in
@@ -843,5 +843,5 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
             let x12 = out_i64(x11, abi_changed) in
             out_byte(x12, 10)) in
          let fl = out_flush(bo1, 1) in
-         fl >= -999999999 ? 0 : 0)))))));
+         0)))))));
 

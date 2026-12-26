@@ -14,7 +14,7 @@ fn s1000_fork_step(b:int, k:int) -> int =
      let q3 = buf_append_i64(b, 197248, q2, id) in
      let q4 = buf_app_cstr(b, 197248, q3, 19383, 250) in
      let rc = do_cas_put(b, 8192, 197184, 197248, q4, 16556, 0, 1) in
-     let ex = sys_exit(rc) in ex >= -999999999 ? b : b) :
+     let ex = sys_exit(rc) in b) :
     ((wr64(b, 196608 + k * 8, pid) & 0) + b);
 
 effect(mmap, fork, wait4, getpid, exit_group)
@@ -40,7 +40,7 @@ fn s1000_race_fork_step(b:int, k:int) -> int =
      let q1 = buf_append_i64(b, 197248, q0, k + 100) in
      let q2 = buf_app_cstr(b, 197248, q1, 19383, 250) in
      let rc = do_cas_put(b, 8192, 19426, 197248, q2, 16556, 0, 1) in
-     let ex = sys_exit(rc) in ex >= -999999999 ? b : b) :
+     let ex = sys_exit(rc) in b) :
     ((wr64(b, 196608 + k * 8, pid) & 0) + b);
 
 effect(mmap, fork, wait4, getpid, exit_group)
@@ -57,12 +57,12 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 fn cmd_stress_1000(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 19442, 60) in
-     rc >= -999999999 ? 2 : 2) :
+     2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let json_m = (cli_argc() >= 4) ?
      (let bx = copy_argv(b1, 3, 12672) in seq_at(bx, 12672, 16887, 16) != 0 ? 1 : 0) : 0 in
    let z0 = wr64(b1, 2448, json_m) + wr64(b1, 2728, 0) + wr64(b1, 2752, 0) + wr64(b1, 2760, 0) in
-   (z0 != 999999999 && ensure_store_dirs(b1, 8192) != 0) ?
+   ensure_store_dirs(b1, 8192) != 0 ?
      (let e = emit_err(b1, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
    (let t0 = now_ms(b1) in
     let b2 = iterate(s1000_batch_step, 25, b1) in
@@ -110,7 +110,7 @@ fn cmd_stress_1000(b:int) -> int =
        let x13 = out_i64(x12, elapsed) in
        out_byte(x13, 10)) in
     let fl = out_flush(bo1, 1) in
-    (fl >= -999999999 && pass != 0) ? 0 : 1));
+    pass != 0 ? 0 : 1));
 
 // ---- Pool initializer placeholder (injected by assemble.py) ----
 effect(mmap)

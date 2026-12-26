@@ -19,7 +19,7 @@ fn snap_list_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = wr64(b, 2416, pos + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0 &&
+   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0 &&
     slen_at(b, name_off, 80) == 69 && is_hex64_at(b, name_off, 64) != 0) ?
      (let b1 = rd64(b, 2448) != 0 ?
         (let x0 = rd64(b, 2496) == 0 ? out_byte(b, 44) : b in
@@ -64,11 +64,11 @@ fn cmd_snapshot_list(b:int) -> int =
    let z0 = wr64(b1, 2400, dfd) + wr64(b1, 2488, 0) + wr64(b1, 2496, 1) in
    let b2 = iterate(snap_list_loop, 64, b1) + (z0 & 0) in
    let cl = sys_close(dfd) in
-   let b3 = (cl >= -999999999 && rd64(b2, 2448) != 0) ?
+   let b3 = rd64(b2, 2448) != 0 ?
      (let x1 = out_cstr(b2, 16834) in
       let x2 = out_i64(x1, rd64(b2, 2488)) in
       out_cstr(x2, 16845)) : b2 in
-   let fl = out_flush(b3, 1) in fl >= -999999999 ? 0 : 0);
+   let fl = out_flush(b3, 1) in 0);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_snapshot_verify(b:int) -> int =
@@ -97,7 +97,7 @@ fn cmd_snapshot_verify(b:int) -> int =
          let x3 = out_cstr(x2, 17613) in
          let x4 = out_i64(x3, syms) in
          out_byte(x4, 10)) in
-      let fl = out_flush(bo1, 1) in fl >= -999999999 ? 0 : 0))));
+      let fl = out_flush(bo1, 1) in 0))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_snapshot_create(b:int) -> int =
@@ -115,7 +115,7 @@ fn cmd_snapshot_create(b:int) -> int =
     let b5 = build_path4(b4, 10112, 8192, 16418, 12672, 0) in
     let ex = openat_ro_nf(b5, 10112) in
     let wr_rc = ex >= 0 ?
-      (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
+      (let c0 = sys_close(ex) in 0) :
       write_file_atomic(b5, 11648, 10112, 1310720, slen, 1) in
     wr_rc != 0 ?
       (let e = emit_err(b5, 17701, 10112, 16479) in (e >= 0 ? 1 : 1)) :
@@ -135,13 +135,13 @@ fn cmd_snapshot_create(b:int) -> int =
         let x5 = out_cstr(x4, 17756) in
         let x6 = out_i64(x5, slen) in
         out_byte(x6, 10)) in
-     let fl = out_flush(bo1, 1) in fl >= -999999999 ? 0 : 0)));
+     let fl = out_flush(bo1, 1) in 0)));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_snapshot(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 17764, 85) in
-     rc >= -999999999 ? 2 : 2) :
+     2) :
   (let b1 = copy_argv(b, 2, 12672) in
    let is_mode = (seq_at(b1, 12672, 17850, 16) != 0 ||
                   seq_at(b1, 12672, 17857, 16) != 0 ||
@@ -164,7 +164,7 @@ fn cmd_snapshot(b:int) -> int =
 // ---- cmd_gc: gc <store> [--dry-run] [--ignore-snapshots] [--json] ----
 // Scalar slots: 2448=json, 2520=dry_run, 2528=ignore_snaps, 2536=parse_err
 //               2544=scanned, 2552=live_found, 2560=deleted, 2568=freed_bytes, 2576=shard_dirty
-effect(mmap)
+effect(mmap, write)
 fn gc_flag_step(b:int, i:int) -> int =
   let idx = 3 + i in
   (rd64(b, 2536) != 0 || idx >= cli_argc()) ? b :
@@ -190,17 +190,17 @@ fn gc_inner_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = wr64(b, 2248, pos2 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
+   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
     slen_at(b, name_off, 80) == 68 && is_hex64_at(b, name_off, 64) != 0) ?
      (let z1 = wr64(b, 2544, rd64(b, 2544) + 1) in
       let b1 = (z1 & 0) + (copy_bytes(b, 14096, name_off, 64)) in
       let z2 = buf_set_byte(b1, 14096 + 64, 0) in
-      (z2 != 999999999 && live_sha_contains(b1, 14096) != 0) ?
+      live_sha_contains(b1, 14096) != 0 ?
         ((wr64(b1, 2552, rd64(b1, 2552) + 1) & 0) + b1) :
         (let b2 = build_path4(b1, 10112, 11136, name_off, 0, 0) in
          let ofd = openat_ro_nf(b2, 10112) in
          let sz = ofd >= 0 ?
-           (let s = fstat_size(b2, ofd) in let c0 = sys_close(ofd) in (c0 >= -999999999 && s >= 0 ? s : 0)) : 0 in
+           (let s = fstat_size(b2, ofd) in let c0 = sys_close(ofd) in (s >= 0 ? s : 0)) : 0 in
          rd64(b2, 2520) != 0 ?
            (let z3 = wr64(b2, 2560, rd64(b2, 2560) + 1) + wr64(b2, 2568, rd64(b2, 2568) + sz) in
             b2) :
@@ -224,14 +224,14 @@ fn gc_outer_entry(b:int, _k:int) -> int =
   (let reclen = rd16(b, 32768 + pos1 + 16) in
    let name_off = 32768 + pos1 + 19 in
    let z0 = wr64(b, 2224, pos1 + reclen) in
-   (z0 != 999999999 && buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
+   (buf_byte(b, name_off) != 46 && slen_at(b, name_off, 16) == 2) ?
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = wr64(b1, 2232, sfd) + wr64(b1, 2576, 0) in
        let b2 = iterate(gc_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
-       (cl >= -999999999 && rd64(b2, 2576) != 0) ? fsync_dir(b2, 11136) : b2)) : b);
+       rd64(b2, 2576) != 0 ? fsync_dir(b2, 11136) : b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
 fn gc_outer_loop(b:int, _k:int) -> int =
@@ -244,7 +244,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 fn cmd_gc(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 17987, 80) in
-     rc >= -999999999 ? 2 : 2) :
+     2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let z0 = wr64(b1, 2448, 0) + wr64(b1, 2520, 0) + wr64(b1, 2528, 0) + wr64(b1, 2536, 0) +
             wr64(b1, 2184, 0) + wr64(b1, 2392, 0) +
@@ -268,7 +268,7 @@ fn cmd_gc(b:int) -> int =
         (let z1 = wr64(b4, 2208, rfd) in
          let b5 = iterate(gc_outer_loop, 64, b4) + (z1 & 0) in
          let cl = sys_close(rfd) in
-         let bo = cl >= -999999999 ? out_reset(b5) : out_reset(b5) in
+         let bo = out_reset(b5) in
          let bo1 = rd64(bo, 2448) != 0 ?
            (let x1 = out_cstr(bo, 18147) in
             let x2 = out_i64(x1, rd64(bo, 2552)) in
@@ -300,5 +300,5 @@ fn cmd_gc(b:int) -> int =
             let x13 = out_cstr(x12, 18337) in
             let x14 = out_i64(x13, rd64(bo, 2520)) in
             out_cstr(x14, 18347)) in
-         let fl = out_flush(bo1, 1) in fl >= -999999999 ? 0 : 0)))))));
+         let fl = out_flush(bo1, 1) in 0)))))));
 
