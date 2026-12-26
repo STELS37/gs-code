@@ -841,7 +841,9 @@ fn mh_run_server(mem:int, port:int, max_req:int, root:int, rlen:int) -> int =
   let _i2 = mh_sb(sa, 6, 0) in
   let _i3 = mh_sb(sa, 7, 1) in
   let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i0 + _i1 + _i2 + _i3) & 0)) in
-  let br = lfd >= 0 ? sys_bind(lfd, sa, 16) : (0 - 1) in
+  let _ro = mh_put32_le(mem + 60672, 0, 1) in
+  let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, mem + 60672 + (_ro & 0), 4) : 0 in
+  let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
   let lr = br == 0 ? sys_listen(lfd, 128) : (0 - 1) in
   let efd = lr == 0 ? sys_epoll_create1(524288) : (0 - 1) in
   let ea = efd >= 0 ? mh_epoll_add(efd, lfd, 1, lfd, ev) : (0 - 1) in
