@@ -668,8 +668,16 @@ fn gsd1_encode_frame(b:int,op:int,plen:int)->int=(op<1||op>4)?(0-1):(plen<0||ple
 fn gsd1_validate_frame(b:int,foff:int,tlen:int)->int=tlen<8?(0-1):(ld8(b,foff)!=71||ld8(b,foff+1)!=83||ld8(b,foff+2)!=68||ld8(b,foff+3)!=49)?(0-2):let op=ld8(b,foff+4) in let rsv=ld8(b,foff+5) in let plen=(ld8(b,foff+6)<<8)|ld8(b,foff+7) in (op<1||op>4)?(0-3):rsv!=0?(0-4):plen>4088?(0-5):tlen!=(8+plen)?(0-6):op;
 fn gsd1_fmt_u(b:int,dst:int,v:int)->int=v>=100?st8(b,dst,48+(v/100)%10)+st8(b,dst+1,48+(v/10)%10)+st8(b,dst+2,48+v%10):v>=10?st8(b,dst,48+(v/10)%10)+st8(b,dst+1,48+v%10):st8(b,dst,48+v%10);
 fn gsd1_u_len(v:int)->int=v>=100?3:v>=10?2:1;
-effect(openat,read,write,close) fn run_gsd_rpc(b:int,op:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?send_error(b,1,180,6,230,17):let fv=(av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402027,5):(0-1) in let fok=fv>=0?ext_jstr(b,fv,397576,128):0 in (fv>=0&&(fok==0||gsd1_validate_frame(b,397576,slen(b,397576,128))<0))?send_error(b,1,180,6,402033,20):let z0=st8(b,397448,0) in let pv=(z0!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402019,7):(0-1) in let pok=pv>=0?ext_jstr(b,pv,397448,128):1 in pok==0?send_error(b,1,180,6,402033,20):let plen=slen(b,397448,128) in let s_ok=gsd1_build_sun(b,slen(b,397320,128)) in let flen=s_ok>0?gsd1_encode_frame(b,op,plen):(0-1) in flen<8?send_error(b,1,180,6,402033,20):let act=file_size_rel(b,397320)>=0?1:0 in let n0=44 in let n_op=gsd1_u_len(op) in let n_mid=9 in let n_fl=gsd1_u_len(flen) in let n_suf=act==1?35:36 in let o1=n0+n_op in let o2=o1+n_mid in let o3=o2+n_fl in let w=copy_str(b,12032,402054,64)+gsd1_fmt_u(b,12032+n0,op)+copy_str(b,12032+o1,402099,32)+gsd1_fmt_u(b,12032+o2,flen)+copy_str(b,12032+o3,act==1?402146:402109,64) in w!=999999999?send_tool_text(b,12032,o3+n_suf,0):send_error(b,1,180,6,215,14);
-effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
+
+fn gsd1_tcp_pool(b:int)->int=wr64(b,402320,8390891584172094311)+st8(b,402328,0)+wr64(b,402329,7311146993687011884)+wr64(b,402337,2462454651370617378)+wr64(b,402345,7738135660106375526)+wr64(b,402353,2478508594805488162)+st8(b,402361,125)+st8(b,402362,0);
+fn gsd1_pstep(b:int,i:int)->int=ls(b,98)!=0?b:let ch=ld8(b,ls(b,97)) in (ch>=48&&ch<=57)?(let z=ss(b,96,ls(b,96)*10+(ch-48))+ss(b,97,ls(b,97)+1) in z!=999999999?b:b):(let z=ss(b,98,1) in z!=999999999?b:b);
+fn gsd1_parse_port(b:int,voff:int)->int=let ch0=ld8(b,voff) in (ch0<48||ch0>57)?(0-1):let z0=ss(b,96,0)+ss(b,97,voff)+ss(b,98,0) in let z1=z0!=999999999?iterate(gsd1_pstep,6,b):0 in z1!=999999999?ls(b,96):(0-1);
+fn gsd1_build_sin_lo(b:int,port:int)->int=let z=iterate(gsd1_zero_s,16,b) in let s=st8(b,397736,2)+st8(b,397737,0)+st8(b,397738,(port>>8)&255)+st8(b,397739,port&255)+st8(b,397740,127)+st8(b,397741,0)+st8(b,397742,0)+st8(b,397743,1) in (z!=999999999&&s!=999999999)?16:(0-1);
+fn gsd1_validate_rx(b:int,foff:int,tlen:int)->int=tlen<8?(0-1):(ld8(b,foff)!=71||ld8(b,foff+1)!=83||ld8(b,foff+2)!=68||ld8(b,foff+3)!=49)?(0-2):let op=ld8(b,foff+4)&127 in let rsv=ld8(b,foff+5) in let plen=(ld8(b,foff+6)<<8)|ld8(b,foff+7) in (op<1||op>4)?(0-3):rsv!=0?(0-4):plen>4088?(0-5):tlen!=(8+plen)?(0-6):op;
+effect(net_tcp,read,write,close) fn gsd1_tcp_exchange(b:int,port:int,flen:int)->int=let _=gsd1_build_sin_lo(b,port) in let fd=sys_socket(2,1,0) in fd<0?(0-1):let rc=sys_connect(fd,b+397736,16) in rc!=0?(let _=sys_close(fd) in (0-1)):let wn=sys_write(fd,b+397864,flen) in let rn=wn==flen?sys_read(fd,b+397864,4096):(0-1) in let _=sys_close(fd) in rn<8?(0-2):gsd1_validate_rx(b,397864,rn)<0?(0-2):rn;
+effect(openat,net_tcp,read,write,close) fn gsd1_emit_resp(b:int,op:int,flen:int,act:int,live:int)->int=let n0=44 in let n_op=gsd1_u_len(op) in let n_mid=9 in let n_fl=gsd1_u_len(flen) in let suf_off=live==1?402329:(act==1?402146:402109) in let n_suf=live==1?33:(act==1?35:36) in let o1=n0+n_op in let o2=o1+n_mid in let o3=o2+n_fl in let w=copy_str(b,12032,402054,64)+gsd1_fmt_u(b,12032+n0,op)+copy_str(b,12032+o1,402099,32)+gsd1_fmt_u(b,12032+o2,flen)+copy_str(b,12032+o3,suf_off,64) in w!=999999999?send_tool_text(b,12032,o3+n_suf,0):send_error(b,1,180,6,215,14);
+effect(openat,net_tcp,read,write,close) fn run_gsd_rpc(b:int,op:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?send_error(b,1,180,6,230,17):let fv=(av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402027,5):(0-1) in let fok=fv>=0?ext_jstr(b,fv,397576,128):0 in (fv>=0&&(fok==0||gsd1_validate_frame(b,397576,slen(b,397576,128))<0))?send_error(b,1,180,6,402033,20):let pv_port=(av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402320,8):(0-1) in let port=pv_port>=0?gsd1_parse_port(b,pv_port):0 in (pv_port>=0&&(port<1||port>65535))?send_error(b,1,180,6,230,17):let z0=st8(b,397448,0) in let pv=(z0!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402019,7):(0-1) in let pok=pv>=0?ext_jstr(b,pv,397448,128):1 in pok==0?send_error(b,1,180,6,402033,20):let plen=slen(b,397448,128) in let flen=gsd1_encode_frame(b,op,plen) in flen<8?send_error(b,1,180,6,402033,20):port>0?(let rx=gsd1_tcp_exchange(b,port,flen) in rx==(0-2)?send_error(b,1,180,6,402033,20):rx>=8?gsd1_emit_resp(b,op,rx,1,1):gsd1_emit_resp(b,op,flen,0,0)):(let act=file_size_rel(b,397320)>=0?1:0 in gsd1_emit_resp(b,op,flen,act,0));
+effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
   (pv < 0 || ld8(b, pv) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
   let plen = llen - (pv - lstart) in
@@ -743,7 +751,7 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 402014) == 1 ? run_gsd_rpc(b, 3, av, alen) :
   send_error(b, 1, 180, 6, 309, 12);
 
-effect(openat, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
+effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
   let z0 = ss(b, 90, 114688) + ss(b, 91, raw_len) in
   let z1 = z0 != 999999999 ? iterate(step_trim_l, 256, b) : 0 in
   let z2 = z1 != 999999999 ? iterate(step_trim_r, 256, b) : 0 in
@@ -775,18 +783,18 @@ effect(openat, read, write, close, proc, exit_group) fn handle_line(b:int, raw_l
   send_error(b, 1, 173, 6, 322, 16);
 
 // Main loop: slot 95 = eof
-effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:int) -> int =
+effect(openat, net_tcp, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:int) -> int =
   let z = ls(b, 95) != 0 ? 0 : (
     let n = read_line(b) in
     n < 0 ? ss(b, 95, 1) : handle_line(b, n)
   ) in b;
 
-effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + init_gsd1_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+effect(openat, net_tcp, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + init_gsd1_pool(b) + gsd1_tcp_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 
-effect(mmap, openat, read, write, close, proc, exit_group)
+effect(mmap, openat, net_tcp, read, write, close, proc, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(524288) in
   b <= 0 ? fx_exit(127) : fx_exit(do_main(b));
