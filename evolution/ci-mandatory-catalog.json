@@ -1562,9 +1562,14 @@
     {
       "id": "test-multiarch-gs-lower",
       "source": "tools/gs-canon/verify_multiarch_gs_lower.gs",
-      "tool": "python3",
+      "tool": "bash",
       "inputs": [
-        "tools/gs-canon/verify_multiarch_gs_lower.gs"
+        "tools/gs-canon/verify_multiarch_gs_lower.gs",
+        "ci/platform-capabilities.json",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1582,10 +1587,9 @@
         "std_and_core_compiler_gates"
       ],
       "command": [
-        "python3",
-        "tools/gs-canon/verify_multiarch_gs_lower.gs",
-        "--multi-target-router",
-        "--selftest-multiarch-gs-lower"
+        "bash",
+        "-c",
+        "set -euo pipefail; V=$(mktemp /tmp/verify_vmgl.XXXXXX.elf); trap 'rm -f \"$V\" /tmp/gs_mgl.wasm /tmp/gs_mgl_a64.elf' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_multiarch_gs_lower.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
