@@ -5556,6 +5556,37 @@ jobs:
         run: |
           { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vector-exporter-yaml-cfg-hdr-pure-gs/vector_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vector-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify adonis-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/adonis-yaml-cfg-hdr-pure-gs/adonis_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: adonis-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify alloy-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/alloy-exporter-yaml-cfg-hdr-pure-gs/alloy_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: alloy-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify arrow-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/arrow-json-cfg-hdr-pure-gs/arrow_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: arrow-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify bird2-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bird2-conf-hdr-pure-gs/bird2_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: bird2-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-nfs-common-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-nfs-common-etc-hdr-pure-gs/default_nfs_common_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-nfs-common-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nginx-ingress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nginx-ingress-yaml-cfg-hdr-pure-gs/nginx_ingress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: nginx-ingress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nomad-telemetry-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nomad-telemetry-hcl-hdr-pure-gs/nomad_telemetry_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: nomad-telemetry-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify polipo-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/polipo-conf-hdr-pure-gs/polipo_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: polipo-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-authentication-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-authentication-conf-hdr-pure-gs/splunk_authentication_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-authentication-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-atm-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-atm-hdr-pure-gs/systemd_networkd_atm_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-atm-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
