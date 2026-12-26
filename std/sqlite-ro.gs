@@ -11,8 +11,6 @@ fn std_sqlite_magic1() -> int = 1952784486; // 0x74652066 "te f"
 fn std_sqlite_magic2() -> int = 1869770081; // 0x6f726d61 "orma"
 fn std_sqlite_magic3() -> int = 1948267264; // 0x74203300 "t 3\0"
 
-fn std_sqlite_hdr_bytes() -> int = 100;
-
 fn std_sqlite_magic_ok(m0:int, m1:int, m2:int, m3:int) -> int =
   (m0 == std_sqlite_magic0() &&
    m1 == std_sqlite_magic1() &&

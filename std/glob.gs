@@ -8,4 +8,3 @@ fn std_glob_is_meta(b:int) -> int =
 fn std_glob_in_range(c:int, lo:int, hi:int) -> int =
   (c >= lo && c <= hi) ? 1 : 0;
 
-fn std_glob_err_unclosed_class() -> int = 1;

@@ -15,8 +15,6 @@ import std/math
 import std/char-class
 
 fn std_ini_is_comment(b:int) -> int = (b == 35 || b == 59) ? 1 : 0;
-fn std_ini_err_ok() -> int = 0;
-
 // ---- Byte-stream strict INI / systemd unit-file parser ----
 
 fn std_ini_is_key_char(b:int) -> int =

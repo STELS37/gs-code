@@ -17,8 +17,6 @@ import std/binary
 import std/chacha20
 
 fn std_sha256_workspace_words() -> int = 96;
-fn std_sha256_block_bytes() -> int = 64;
-
 fn std_sha256_padded_bytes(msg_bytes:int) -> int =
   let safe = std_max(0, msg_bytes) in
   ((safe + 72) / 64) * 64;

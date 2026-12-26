@@ -2,8 +2,6 @@
 // Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing.
 import std/math
 
-fn std_diff_max_lines() -> int = 256;
-
 fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
   (a_lines >= 0 && b_lines >= 0 && a_lines <= 256 && b_lines <= 256) ? 1 : 0;
 

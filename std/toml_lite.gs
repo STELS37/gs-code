@@ -17,8 +17,6 @@ import std/math
 import std/char-class
 import std/ini
 
-fn std_toml_err_ok() -> int = 0;
-
 // Pure ints-threaded slice equality (writes result to s[218])
 fn std_toml_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =
   ints_get(s, 218, 0) == 0 ? s :

@@ -4,18 +4,6 @@
 // order/identity-sensitive message digest (catches identical-count/score substitutions),
 // batch integrity & history preservation gates, AND single-call Frame-ABI batch execution (up to 256 messages).
 
-fn gc_schema_version() -> int = 1;
-fn gc_expected_msgs() -> int = 256;
-
-fn gc_err_ok() -> int = 0;
-fn gc_err_channel() -> int = 2;
-fn gc_err_msg_invalid() -> int = 3;
-fn gc_err_membership() -> int = 4;
-fn gc_err_source_id() -> int = 5;
-fn gc_err_policy_version() -> int = 6;
-fn gc_err_export_hash() -> int = 7;
-fn gc_err_history_tamper() -> int = 8;
-
 fn gc_channel_valid(channel_id:int) -> int =
   (channel_id >= 1 && channel_id <= 4) ? 1 : 0;
 
@@ -50,19 +38,19 @@ fn gc_msg_digest(msg_id:int, risk_score:int, channel_id:int, dec:int, src_id:int
   h2 & 2147483647;
 
 fn gc_check_batch_integrity(count_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, chan_ok:int) -> int =
-  chan_ok != 1 ? gc_err_channel() :
-  (count_ok != 1 ? gc_err_msg_invalid() :
-  (member_fp != ref_fp ? gc_err_membership() :
-  (src_fp != ref_src_fp ? gc_err_source_id() : gc_err_ok())));
+  chan_ok != 1 ? 2 :
+  (count_ok != 1 ? 3 :
+  (member_fp != ref_fp ? 4 :
+  (src_fp != ref_src_fp ? 5 : 0)));
 
 fn gc_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
-  (old_ver < 1 || new_ver <= old_ver) ? gc_err_policy_version() :
-  (atomic_ok != 1 ? gc_err_export_hash() :
-  ((old_hash != reread_hash || receipt_linked != 1) ? gc_err_history_tamper() : gc_err_ok()));
+  (old_ver < 1 || new_ver <= old_ver) ? 6 :
+  (atomic_ok != 1 ? 7 :
+  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
 
 fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
-  op == 0 ? gc_schema_version() :
-  (op == 1 ? gc_expected_msgs() :
+  op == 0 ? 1 :
+  (op == 1 ? 256 :
   (op == 2 ? gc_channel_valid(a) :
   (op == 3 ? gc_source_valid(a) :
   (op == 4 ? gc_retention_days(a, b) :
@@ -75,10 +63,8 @@ fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (op == 11 ? gc_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 1296,0,0,0,0,0,0,0 --region-result) ---
-fn gc_f_magic() -> int = 1196639793;
-
 fn gc_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, gc_f_magic()) in
+  let f1 = ints_set(frame, 0, 1196639793) in
   let f2 = ints_set(f1, 1, status) in
   let f3 = ints_set(f2, 2, 0) in
   ints_set(f3, 3, status);
@@ -91,9 +77,9 @@ fn gc_f_validate_step(acc: int, i: int, frame: ints) -> int =
   let ch = ints_get(frame, base + 2, 0) in
   let flg = ints_get(frame, base + 3, -1) in
   let src = ints_get(frame, base + 4, 0) in
-  gc_channel_valid(ch) == 0 ? gc_err_channel() :
-  (gc_source_valid(src) == 0 ? gc_err_source_id() :
-  ((mid < 1 || risk < 0 || risk > 1000 || flg < 0 || flg > 3) ? gc_err_msg_invalid() : 0));
+  gc_channel_valid(ch) == 0 ? 2 :
+  (gc_source_valid(src) == 0 ? 5 :
+  ((mid < 1 || risk < 0 || risk > 1000 || flg < 0 || flg > 3) ? 3 : 0));
 
 fn gc_f_msg_dec(frame: ints, i: int) -> int =
   let base = 8 + i * 5 in
@@ -149,7 +135,7 @@ fn gc_f_commit(frame: ints, nmsgs: int) -> ints =
   let r0 = gc_mix64(pver * 103 + nmsgs * 43 + trisk) in
   let r1 = gc_mix64(r0 ^ (tret * 79 + mfp)) in
   let rcpt = gc_mix64(r1 ^ (sfp * 23 + c0 * 5 + c1 * 7 + c2 * 11 + c3 * 13)) & 2147483647 in
-  let f0 = ints_set(frame, 0, gc_f_magic()) in
+  let f0 = ints_set(frame, 0, 1196639793) in
   let f1 = ints_set(f0, 1, 0) in
   let f2 = ints_set(f1, 2, 14) in
   let f3 = ints_set(f2, 3, rcpt) in
@@ -176,7 +162,7 @@ fn gc_batch_frame(frame: ints) -> ints =
   let pver = ints_get(frame, 4, 0) in
   let thr = ints_get(frame, 5, -1) in
   let base_days = ints_get(frame, 6, 0) in
-  magic != gc_f_magic() || ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :
+  magic != 1196639793 || ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :
   (pver < 1 || thr < 0 || thr > 1000 || base_days < 1 || base_days > 3650 ? gc_f_err(frame, 6) :
   let vrc = iterate(gc_f_validate_step, nmsgs, 0, frame) in
   vrc != 0 ? gc_f_err(frame, vrc) : gc_f_commit(frame, nmsgs));

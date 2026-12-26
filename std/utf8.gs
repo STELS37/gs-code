@@ -5,7 +5,6 @@ import std/hdr_status
 import std/math
 import std/char-class
 
-fn std_utf8_status_malformed() -> int = 2;
 fn std_utf8_valid_scalar(c:int) -> int =
   (c >= 0 && c <= 1114111 && (c < 55296 || c > 57343)) ? 1 : 0;
 

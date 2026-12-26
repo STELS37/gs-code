@@ -12,7 +12,6 @@
 // Error codes (s[193]): 0=ok, 1=bad_len/bounds, 2=bad_byte, 3=bad_region
 import std/hmac
 
-fn std_hkdf_sha256_hash_len() -> int = 32;
 fn std_hkdf_sha256_max_okm_len() -> int = 8160;
 fn std_hkdf_okm_len_ok(l:int) -> int = (l >= 0 && l <= 8160) ? 1 : 0;
 

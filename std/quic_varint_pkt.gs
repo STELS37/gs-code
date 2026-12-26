@@ -3,7 +3,6 @@
 
 import std/hdr_status
 fn quic_min_initial_udp() -> int = 1200;
-fn quic_ok() -> int = 0;
 fn quic_varint_len_from_top2(top2: int) -> int =
   top2 == 0 ? 1 : (top2 == 1 ? 2 : (top2 == 2 ? 4 : (top2 == 3 ? 8 : gs_hdr_err1())));
 
@@ -14,7 +13,7 @@ fn quic_varint_min_bytes(val: int) -> int =
 fn quic_validate_long_hdr(first_byte: int, dcid_len: int, scid_len: int, pkt_type: int, udp_len: int) -> int =
   (first_byte & 192) != 192 ? gs_hdr_err4() :
   (dcid_len < 0 || dcid_len > gs_c_20() || scid_len < 0 || scid_len > gs_c_20() ? gs_hdr_err2() :
-  (pkt_type == 0 && udp_len < quic_min_initial_udp() ? gs_hdr_err3() : quic_ok()));
+  (pkt_type == 0 && udp_len < quic_min_initial_udp() ? gs_hdr_err3() : 0));
 
 // 1-RTT Short Header validator (merged from quic_short_hdr.gs; preserves -1 form/-2 fixed/-3 dcid/-4 pn/-5 len codes).
 fn quic_short_validate(b0: int, dcid_len: int, avail: int) -> int =
@@ -23,4 +22,4 @@ fn quic_short_validate(b0: int, dcid_len: int, avail: int) -> int =
   (((b0 >> 6) & 1) != 1 ? -2 :
   ((dcid_len < 0 || dcid_len > gs_c_20()) ? -3 :
   ((pn_len < 1 || pn_len > 4) ? -4 :
-  (avail < 1 + dcid_len + pn_len ? -5 : quic_ok()))));
+  (avail < 1 + dcid_len + pn_len ? -5 : 0))));

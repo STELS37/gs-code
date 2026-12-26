@@ -5,18 +5,6 @@
 // batch integrity gate (sum, currency, row membership, source identity),
 // atomic history preservation gate, AND single-call Frame-ABI batch execution for all 2,048 rows.
 
-fn o2048_schema_version() -> int = 1;
-fn o2048_expected_rows() -> int = 2048;
-
-fn o2048_err_ok() -> int = 0;
-fn o2048_err_currency() -> int = 2;
-fn o2048_err_row_sum() -> int = 3;
-fn o2048_err_row_membership() -> int = 4;
-fn o2048_err_source_id() -> int = 5;
-fn o2048_err_policy_version() -> int = 6;
-fn o2048_err_export_hash() -> int = 7;
-fn o2048_err_history_tamper() -> int = 8;
-
 fn o2048_currency_valid(curr_code:int) -> int =
   (curr_code == 643 || curr_code == 840 || curr_code == 978 || curr_code == 156) ? 1 : 0;
 
@@ -47,19 +35,19 @@ fn o2048_row_digest(row_id:int, amount_minor:int, curr_code:int, reject_cat:int,
   h2 & 2147483647;
 
 fn o2048_check_batch_integrity(sum_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, curr_ok:int) -> int =
-  curr_ok != 1 ? o2048_err_currency() :
-  (sum_ok != 1 ? o2048_err_row_sum() :
-  (member_fp != ref_fp ? o2048_err_row_membership() :
-  (src_fp != ref_src_fp ? o2048_err_source_id() : o2048_err_ok())));
+  curr_ok != 1 ? 2 :
+  (sum_ok != 1 ? 3 :
+  (member_fp != ref_fp ? 4 :
+  (src_fp != ref_src_fp ? 5 : 0)));
 
 fn o2048_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
-  (old_ver < 1 || new_ver <= old_ver) ? o2048_err_policy_version() :
-  (atomic_ok != 1 ? o2048_err_export_hash() :
-  ((old_hash != reread_hash || receipt_linked != 1) ? o2048_err_history_tamper() : o2048_err_ok()));
+  (old_ver < 1 || new_ver <= old_ver) ? 6 :
+  (atomic_ok != 1 ? 7 :
+  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
 
 fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
-  op == 0 ? o2048_schema_version() :
-  (op == 1 ? o2048_expected_rows() :
+  op == 0 ? 1 :
+  (op == 1 ? 2048 :
   (op == 2 ? o2048_currency_valid(a) :
   (op == 3 ? o2048_source_valid(a) :
   (op == 4 ? o2048_calc_tax_minor(a, b) :
@@ -84,10 +72,8 @@ fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
 //   [11]=rej_sanctions, [12]=rej_kyc, [13]=rej_limit, [14]=approve_std
 //   [15]=policy_ver, [16]=salt, [17]=vat_bps, [18]=limit_minor, [19]=receipt_fp31
 
-fn o2048_f_magic() -> int = 1196639793;
-
 fn o2048_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, o2048_f_magic()) in
+  let f1 = ints_set(frame, 0, 1196639793) in
   let f2 = ints_set(f1, 1, status) in
   let f3 = ints_set(f2, 2, 0) in
   ints_set(f3, 3, status);
@@ -100,9 +86,9 @@ fn o2048_f_validate_step(acc: int, i: int, frame: ints) -> int =
   let cur = ints_get(frame, base + 2, 0) in
   let flg = ints_get(frame, base + 3, -1) in
   let src = ints_get(frame, base + 4, 0) in
-  o2048_currency_valid(cur) == 0 ? o2048_err_currency() :
-  (o2048_source_valid(src) == 0 ? o2048_err_source_id() :
-  ((rid < 1 || amt < 0 || flg < 0 || flg > 3) ? o2048_err_row_sum() : 0));
+  o2048_currency_valid(cur) == 0 ? 2 :
+  (o2048_source_valid(src) == 0 ? 5 :
+  ((rid < 1 || amt < 0 || flg < 0 || flg > 3) ? 3 : 0));
 
 fn o2048_f_total_step(acc: int, i: int, frame: ints) -> int =
   acc + ints_get(frame, 8 + i * 5 + 1, 0);
@@ -162,7 +148,7 @@ fn o2048_f_commit(frame: ints, nrows: int) -> ints =
   let r0 = o2048_mix64(pver * 101 + nrows * 37 + tot_lo) in
   let r1 = o2048_mix64(r0 ^ (tot_hi * 73 + tax_lo)) in
   let rcpt = o2048_mix64(r1 ^ (tax_hi * 19 + mfp ^ sfp)) & 2147483647 in
-  let f0 = ints_set(frame, 0, o2048_f_magic()) in
+  let f0 = ints_set(frame, 0, 1196639793) in
   let f1 = ints_set(f0, 1, 0) in
   let f2 = ints_set(f1, 2, 16) in
   let f3 = ints_set(f2, 3, rcpt) in
@@ -191,7 +177,7 @@ fn o2048_batch_frame(frame: ints) -> ints =
   let pver = ints_get(frame, 4, 0) in
   let lim = ints_get(frame, 5, -1) in
   let bps = ints_get(frame, 6, -1) in
-  magic != o2048_f_magic() || ver != 1 || op != 1 || nrows < 1 || nrows > 2048 ? o2048_f_err(frame, 1) :
+  magic != 1196639793 || ver != 1 || op != 1 || nrows < 1 || nrows > 2048 ? o2048_f_err(frame, 1) :
   (pver < 1 || lim < 0 || bps < 0 || bps > 10000 ? o2048_f_err(frame, 6) :
   let vrc = iterate(o2048_f_validate_step, nrows, 0, frame) in
   vrc != 0 ? o2048_f_err(frame, vrc) : o2048_f_commit(frame, nrows));

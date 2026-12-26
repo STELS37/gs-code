@@ -2,10 +2,8 @@
 // Validates packet_len/avail >= 48, LI in 0..3, VN in 3..4, Mode in 1..6, Stratum in 0..16.
 
 import std/hdr_status
-fn ntp_min_len() -> int = 48;
-
 fn ntp_validate_header(pkt_len: int, li: int, vn: int, mode: int, stratum: int) -> int =
-  pkt_len < ntp_min_len() ? gs_hdr_err1() :
+  pkt_len < 48 ? gs_hdr_err1() :
   (li < 0 || li > 3 ? gs_hdr_err2() :
   (vn != 3 && vn != 4 ? gs_hdr_err3() :
   (mode < 1 || mode > 6 ? gs_hdr_err4() :

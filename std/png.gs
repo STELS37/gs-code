@@ -2,7 +2,6 @@
 // Scalar contract facade matching src/stdlib/png.gs (no duplicated engine).
 import std/binary
 
-fn std_png_sig_bytes() -> int = 8;
 fn std_png_ihdr_bytes() -> int = 13;
 
 fn std_png_row_stride(width:int, bpp:int) -> int =

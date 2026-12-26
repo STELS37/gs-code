@@ -3,10 +3,8 @@
 // non-negative size, and typeflag in ASCII '0'..'7' (48..55) or NUL (0).
 
 import std/hdr_status
-fn tar_block_size() -> int = 512;
-
 fn tar_ustar_validate(magic_ok: int, ver_ok: int, typeflag: int, size_bytes: int, avail: int) -> int =
-  avail < tar_block_size() ? gs_hdr_err1() :
+  avail < 512 ? gs_hdr_err1() :
   (magic_ok != 1 ? gs_hdr_err2() :
   (ver_ok != 1 ? gs_hdr_err3() :
   (size_bytes < 0 ? gs_hdr_err4() :

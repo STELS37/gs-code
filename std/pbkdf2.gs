@@ -32,8 +32,6 @@ fn std_pbkdf2_words(password_bytes:int, salt_bytes:int, length:int) -> int =
   std_max(0, (password_bytes + 3) / 4) +
   std_max(0, (salt_bytes + 3) / 4);
 
-fn std_pbkdf2_sha256_hash_len() -> int = 32;
-
 fn std_pbkdf2_params_ok(iterations:int, out_len:int) -> int =
   (iterations > 0 && out_len > 0 && out_len <= 1048576) ? 1 : 0;
 

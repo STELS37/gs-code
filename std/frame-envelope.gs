@@ -22,7 +22,6 @@ import std/frame-abi
 //   7 = ENV_ERR_AUTH_TAG
 
 fn fenv_magic() -> int = 1196639540;
-fn fenv_err_cap() -> int = 5;
 fn fenv_expected_tag(hdr: ints, req: ints, auth: ints) -> int =
   let op = ints_get(hdr, 2, 0) in
   let rlen = ints_get(hdr, 3, 0) in
