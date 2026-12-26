@@ -27,3 +27,16 @@ fn cc_select(work:ints,module:ints,tokens:ints,units:ints,name:ints)->ints
       n<0||count<0||count>2*n?ints_set(work,0,2):
     cc_select_finish(iterate(cc_select_step,count,
       ints_set(ints_set(ints_set(ints_set(work,0,0),1,0),2,0),3,0),module,tokens,units,name));
+
+// Stage 2.2: --diag=json CLI flag parser and unified JSON diagnostic schema contract.
+fn cc_diag_json_byte(i:int)->int =
+  i==0 ? 45 : i==1 ? 45 : i==2 ? 100 : i==3 ? 105 : i==4 ? 97 :
+  i==5 ? 103 : i==6 ? 61 : i==7 ? 106 : i==8 ? 115 : i==9 ? 111 : i==10 ? 110 : -1;
+fn cc_diag_match_step(ok:int,i:int,units:ints,start:int)->int =
+  ok==1 && ints_get(units,start+i,-1)==cc_diag_json_byte(i) ? 1 : 0;
+fn cc_is_diag_json(units:ints,start:int,end:int)->bool =
+  start>=0 && end-start==11 && end<=ints_len(units) &&
+  iterate(cc_diag_match_step,11,1,units,start)==1;
+fn cc_diag_json_mode(diag_flag:int)->int = diag_flag==1 ? 1 : 0;
+fn cc_diag_json_schema_ver()->int = 1;
+fn cc_diag_json_sev_code(sev:int)->int = sev==0 ? 105 : sev==1 ? 119 : 101;
