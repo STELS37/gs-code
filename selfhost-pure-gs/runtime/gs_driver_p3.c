@@ -5514,28 +5514,37 @@ static int sc_verify_bootstrap_bundle(const char *root, u64 *out_total, int *out
     return (bad == 0 && elf_ok == 7 && total > 0 && total < 1048576ULL) ? 1 : 0;
 }
 
-static void cmd_supply_chain_verify(const char *root, int json_mode) {
+static void cmd_supply_chain_verify(const char *root, int json_mode, int strict_headroom) {
     u64 total = 0;
     int elf_ok = 0;
     int ok = sc_verify_bootstrap_bundle(root, &total, &elf_ok);
     if (total > 1048576ULL) ok = 0;
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    i64 headroom = (i64)1048576 - (i64)total;
+    int headroom_warn = (headroom < 131072) ? 1 : 0;
+    int hr_fail = (strict_headroom && headroom_warn && ok) ? 1 : 0;
+    if (hr_fail) ok = 0;
     if (json_mode) {
         gs_arena_append_cstr(&g_out, "{\"status\":\"");
         gs_arena_append_cstr(&g_out, ok ? "PASS" : "FAIL");
         if (!ok) {
-            gs_arena_append_cstr(&g_out, "\",\"code\":\"SUPPLY_CHAIN_FAIL\",\"detail\":\"bootstrap verification or size cap failed");
+            if (hr_fail) gs_arena_append_cstr(&g_out, "\",\"code\":\"HEADROOM_BELOW_THRESHOLD\",\"detail\":\"bootstrap headroom below 131072 bytes");
+            else gs_arena_append_cstr(&g_out, "\",\"code\":\"SUPPLY_CHAIN_FAIL\",\"detail\":\"bootstrap verification or size cap failed");
         }
         gs_arena_append_cstr(&g_out, "\",\"elf_ok\":"); gs_arena_append_i64_dec(&g_out, elf_ok);
         gs_arena_append_cstr(&g_out, ",\"elf_expected\":7,\"total_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)total);
         gs_arena_append_cstr(&g_out, ",\"cap_bytes\":1048576,\"headroom_bytes\":");
-        gs_arena_append_i64_dec(&g_out, (i64)1048576 - (i64)total);
+        gs_arena_append_i64_dec(&g_out, headroom);
+        gs_arena_append_cstr(&g_out, ",\"headroom_warn\":");
+        gs_arena_append_cstr(&g_out, headroom_warn ? "true" : "false");
         gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
     } else {
         gs_arena_append_cstr(&g_out, ok ? "GS_SUPPLY_CHAIN_VERIFY=PASS" : "GS_SUPPLY_CHAIN_VERIFY=FAIL");
         gs_arena_append_cstr(&g_out, " elf_ok="); gs_arena_append_i64_dec(&g_out, elf_ok);
         gs_arena_append_cstr(&g_out, "/7 total_bytes="); gs_arena_append_i64_dec(&g_out, (i64)total);
-        gs_arena_append_cstr(&g_out, " cap_bytes=1048576 zero_libc=1\n");
+        gs_arena_append_cstr(&g_out, " cap_bytes=1048576 headroom_warn=");
+        gs_arena_append_i64_dec(&g_out, headroom_warn);
+        gs_arena_append_cstr(&g_out, " zero_libc=1\n");
     }
     gs_sys_write_all(1, g_out.base, g_out.pos);
     gs_sys_exit_group(ok ? 0 : 1);
@@ -6257,6 +6266,22 @@ static void cmd_multicall_selftest(const char *self_path) {
             static const char e[] = "ERR[selftest]: cache-stats --json existing failed\n";
             gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
         }
+
+    {
+        char jout[1024];
+        char *rm[] = { (char *)self_path, (char *)"receipts-verify-all", (char *)"/tmp/.gs-selftest-rva-missing", (char *)"--json", 0 };
+        int rcm = selftest_run_self_out(self_path, rm, "/tmp/.gs-selftest-jout7.tmp", jout, sizeof(jout));
+        if (rcm != 0 || !selftest_contains(jout, "\"status\":\"PASS\"") || !selftest_contains(jout, "\"total\":0") || !selftest_contains(jout, "\"fail\":0")) {
+            static const char e[] = "ERR[selftest]: receipts-verify-all missing-dir --json failed\n";
+            gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
+        }
+        char *sr[] = { (char *)self_path, (char *)"supply-chain-verify", (char *)"--json", (char *)"--strict-headroom", (char *)".", 0 };
+        int rcs = selftest_run_self_out(self_path, sr, "/tmp/.gs-selftest-jout8.tmp", jout, sizeof(jout));
+        if (rcs != 0 || !selftest_contains(jout, "\"headroom_warn\":false")) {
+            static const char e[] = "ERR[selftest]: supply-chain-verify --strict-headroom failed\n";
+            gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
+        }
+    }
     }
     }
     gs_sys_write_all(1, ok, sizeof(ok) - 1);
@@ -6373,11 +6398,13 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         const char *ev_sha = ev_override[0] ? ev_override : pos[2];
         cmd_activate(pos[0], pos[1], ev_sha, pos[3], cas_dir, rref, tck, tfp, jm);
     } else if (str_eq(argv[1], "supply-chain-verify") || str_eq(argv[1], "--supply-chain-verify")) {
-        int jm = 0; const char *rdir = ".";
-        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else rdir = argv[i]; }
-        cmd_supply_chain_verify(rdir, jm);
+        int jm = 0, sh = 0; const char *rdir = ".";
+        for (int j = 2; j < argc; j++) if (str_eq(argv[j], "--json")) jm = 1;
+        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (str_eq(argv[i], "--strict-headroom")) sh = 1; else rdir = argv[i]; }
+        cmd_supply_chain_verify(rdir, jm, sh);
     } else if (str_eq(argv[1], "receipts-verify-all") || str_eq(argv[1], "--receipts-verify-all")) {
         int jm = 0, pn = 0; const char *pos[64];
+        for (int j = 2; j < argc; j++) if (str_eq(argv[j], "--json")) jm = 1;
         for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (pn < 64) pos[pn++] = argv[i]; }
         if (pn == 0) cmd_receipts_verify_all_ex(".gs-cache/cas", jm, 0, 0);
         else if (pn == 1 && !rva_has_receipts_file(pos[0])) cmd_receipts_verify_all_ex(pos[0], jm, 0, 0);
@@ -6420,7 +6447,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v22 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v23 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
