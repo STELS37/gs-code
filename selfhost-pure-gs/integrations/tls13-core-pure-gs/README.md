@@ -692,3 +692,17 @@ Extends `tls13_core_p25ad_gate.gs` (`568/568 PASS`, `43647bb3`) with `tls13_core
 - **CAS ELF64** (untracked, zero `.elf` committed): `486,730` B, SHA-256 `479518796f01d599ed1228e557a8ca2ed622a207cbd4985def19e34402e90fdc`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.548s`, `RUN1=0.509s`, 2-run stdout SHA-256 parity `5cdb67288373f614270337f283ab031b11a96565d6cb288128d6f67af57a2ecb`.
 - **Region Result ABI (`s[7936..8558]`)**: `ok=1`, `passed=588/588`, `last_fail=0`, `g1..g30=1`, `magic=0x54313360` (`"T13`"`).
+
+## Phase 2.5af — `key_share` Dup/Order, `downgrade_sentinel` & `compress_certificate` (`608/608 PASS`)
+
+Extends `tls13_core_p25ae_gate.gs` (`588/588 PASS`, `96a27916`) with `tls13_core_p25af_gate.gs` (`608/608 PASS`, `magic=0x54313361` `"T13a"`):
+
+- **Checks 589–595 (`g31a` — `key_share` Duplicate/Order & Membership, RFC 8446 §4.2.8)**: rejects duplicate named groups, groups absent from `supported_groups`, zero/negative key-exchange payload lengths, and unknown group IDs with alert `47`.
+- **Checks 596–601 (`g31b` — `downgrade_sentinel`, RFC 8446 §4.1.3)**: rejects TLS 1.2 (`44 4F 57 4E 47 52 44 01`) and TLS 1.1 (`...00`) downgrade sentinels in `ServerHello.random` with `illegal_parameter` alert `47`.
+- **Checks 602–608 (`g31c` — `compress_certificate`, RFC 8879)**: allows negotiated `zlib`/`brotli`/`zstd` (`1..3`), rejects unoffered algorithms, empty/oversized (`> 2^20`) lengths, and decompression ratios `> 20x` with `bad_certificate` alert `42`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `491,594` B, SHA-256 `e88a9b699622b8bc8460143e449790e8ce0ed2e5dab7d4c9786a486965cf377f`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.439s`, `RUN1=0.451s`, 2-run stdout SHA-256 parity `745d7df3546f7ac83d3db30dab64dfaee89616766a35374e15faa8912d4ab72f`.
+- **Region Result ABI (`s[7936..8579]`)**: `ok=1`, `passed=608/608`, `last_fail=0`, `g1..g31=1`, `magic=0x54313361` (`"T13a"`).
