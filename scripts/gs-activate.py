@@ -446,7 +446,8 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
     if p_probe.returncode != 0 or "LANDLOCK_STATUS=PASS" not in p_probe.stdout:
         return {"status": "FAIL", "reason": "landlock_probe_failed", "rc": p_probe.returncode}
 
-    pos_cmd = build_landlock_exec_cmd(seed, seed, [stages, seed], ["--doctor"])
+    seed_sha = root / "bootstrap" / "gs-seed.x86_64.elf.sha256"
+    pos_cmd = build_landlock_exec_cmd(seed, seed, [stages, seed, seed_sha], ["--doctor"])
     p_pos = subprocess.run(pos_cmd, env=clean_env, cwd=str(root), capture_output=True, text=True, check=False)
     if p_pos.returncode != 0 or "GS_DOCTOR=PASS" not in p_pos.stdout or "stages_ok=5/5" not in p_pos.stdout:
         return {"status": "FAIL", "reason": "landlock_pinned_ro_failed", "rc": p_pos.returncode}
