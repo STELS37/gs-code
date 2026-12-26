@@ -582,8 +582,8 @@ effect(mmap)
 fn pb_pack_argv_step(str_pos:int, i:int, b:int) -> int =
   let src_idx = pb_u64(b, 72) + i in
   let slot = pb_u64(b, 80) + i in
-  let len = pb_copy_argv(b, src_idx, 49152 + str_pos, 1024) in
-  let _wp = pb_put_u64(b, 4096 + slot * 8, b + 49152 + str_pos) in
+  let len = pb_copy_argv(b, src_idx, 21135360 + str_pos, 1024) in
+  let _wp = pb_put_u64(b, 21102592 + slot * 8, b + 21135360 + str_pos) in
   str_pos + len + 1 + (_wp & 0);
 
 effect(mmap, proc, exit_group)
@@ -591,7 +591,7 @@ fn pb_fork_exec_wait(b:int, bin_ptr:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? 1 : (
     pid == 0 ? (
-      let r = sys_execve(bin_ptr, b + 4096, b + 4088) in
+      let r = sys_execve(bin_ptr, b + 21102592, b + 21102584) in
       sys_exit(127 + (r & 0))
     ) : (
       let _w = sys_wait4(pid, b + 40960, 0, 0) in
@@ -601,45 +601,45 @@ fn pb_fork_exec_wait(b:int, bin_ptr:int) -> int =
 effect(mmap, proc, exit_group)
 fn pb_cmd_commit_pack(b:int) -> int =
   let argc = cli_argc() in
-  argc < 7 ? 2 : (
-    let _e0 = pb_put_u64(b, 4088, 0) in
-    let _s0 = pb_copy_argv(b, 2, 49152, 1024) in
+  (argc < 7 || argc >= 4094) ? 2 : (
+    let _e0 = pb_put_u64(b, 21102584, 0) in
+    let _s0 = pb_copy_argv(b, 2, 21135360, 1024) in
     let _s1 = pb_wstr_batch_commit_pack(b, 41556) in
-    let _p0 = pb_put_u64(b, 4096, b + 49152) in
-    let _p1 = pb_put_u64(b, 4104, b + 41556) in
+    let _p0 = pb_put_u64(b, 21102592, b + 21135360) in
+    let _p1 = pb_put_u64(b, 21102600, b + 41556) in
     let _a0 = pb_put_u64(b, 72, 3) in
     let _a1 = pb_put_u64(b, 80, 2) in
     let rem = argc - 3 in
     let b2 = b + ((_e0 + _s1 + _p0 + _p1 + _a0 + _a1) & 0) in
     let _sp = rem > 0 ? iterate(pb_pack_argv_step, rem, _s0 + 1, b2) : _s0 in
-    let _pn = pb_put_u64(b2, 4096 + (2 + rem) * 8, 0) in
-    pb_fork_exec_wait(b2 + ((_sp + _pn) & 0), b2 + 49152));
+    let _pn = pb_put_u64(b2, 21102592 + (2 + rem) * 8, 0) in
+    pb_fork_exec_wait(b2 + ((_sp + _pn) & 0), b2 + 21135360));
 
 effect(mmap, proc, exit_group)
 fn pb_cmd_replay_pack(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
-    let _e0 = pb_put_u64(b, 4088, 0) in
-    let l0 = pb_copy_argv(b, 2, 49152, 1024) in
-    let l1 = pb_copy_argv(b, 3, 49152 + l0 + 1, 1024) in
+    let _e0 = pb_put_u64(b, 21102584, 0) in
+    let l0 = pb_copy_argv(b, 2, 21135360, 1024) in
+    let l1 = pb_copy_argv(b, 3, 21135360 + l0 + 1, 1024) in
     let _s1 = pb_wstr_materialize_pack(b, 41620) in
-    let _p0 = pb_put_u64(b, 4096, b + 49152) in
-    let _p1 = pb_put_u64(b, 4104, b + 41620) in
-    let _p2 = pb_put_u64(b, 4112, b + 49152 + l0 + 1) in
-    let _p3 = pb_put_u64(b, 4120, 0) in
-    pb_fork_exec_wait(b + ((_e0 + l1 + _s1 + _p0 + _p1 + _p2 + _p3) & 0), b + 49152));
+    let _p0 = pb_put_u64(b, 21102592, b + 21135360) in
+    let _p1 = pb_put_u64(b, 21102600, b + 41620) in
+    let _p2 = pb_put_u64(b, 21102608, b + 21135360 + l0 + 1) in
+    let _p3 = pb_put_u64(b, 21102616, 0) in
+    pb_fork_exec_wait(b + ((_e0 + l1 + _s1 + _p0 + _p1 + _p2 + _p3) & 0), b + 21135360));
 
 effect(mmap, proc, exit_group)
 fn pb_cmd_gsd_op(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? 2 : (
-    let _e0 = pb_put_u64(b, 4088, 0) in
-    let l0 = pb_copy_argv(b, 2, 49152, 1024) in
+    let _e0 = pb_put_u64(b, 21102584, 0) in
+    let l0 = pb_copy_argv(b, 2, 21135360, 1024) in
     let _s1 = pb_wstr_xnode(b, 41684) in
-    let _p0 = pb_put_u64(b, 4096, b + 49152) in
-    let _p1 = pb_put_u64(b, 4104, b + 41684) in
-    let _p2 = pb_put_u64(b, 4112, 0) in
-    pb_fork_exec_wait(b + ((_e0 + l0 + _s1 + _p0 + _p1 + _p2) & 0), b + 49152));
+    let _p0 = pb_put_u64(b, 21102592, b + 21135360) in
+    let _p1 = pb_put_u64(b, 21102600, b + 41684) in
+    let _p2 = pb_put_u64(b, 21102608, 0) in
+    pb_fork_exec_wait(b + ((_e0 + l0 + _s1 + _p0 + _p1 + _p2) & 0), b + 21135360));
 
 effect(mmap, openat, read, write, close, proc, exit_group)
 fn main() -> int =
