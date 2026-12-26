@@ -55,11 +55,11 @@ fn put_p_qemu(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
-fn put_arg_e(b:int) -> int =
+fn vtes_put_arg_e(b:int) -> int =
   let o = p2(b, 0, 45, 101) in
   pz(b, o);
 effect(mmap)
-fn put_js(b:int) -> int =
+fn vtes_put_js(b:int) -> int =
   let o = p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
   let o = p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
   let o = p8(b, o, 40, 39, 102, 115, 39, 41, 59, 99) in
@@ -96,11 +96,11 @@ fn put_js(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
-fn put_p_dir(b:int) -> int =
+fn vtes_put_p_dir(b:int) -> int =
   let o = p4(b, 0, 47, 116, 109, 112) in
   pz(b, o);
 effect(mmap)
-fn put_p_wt(b:int) -> int =
+fn vtes_put_p_wt(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
   let o = p8(b, o, 99, 101, 46, 119, 97, 115, 109, 46) in
@@ -109,7 +109,7 @@ fn put_p_wt(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
-fn put_p_w(b:int) -> int =
+fn vtes_put_p_w(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
   let o = p4(b, o, 99, 101, 46, 119) in
@@ -118,13 +118,13 @@ fn put_p_w(b:int) -> int =
   let o = o + 1 + (_z & 0) in
   pz(b, o);
 effect(mmap)
-fn put_p_at(b:int) -> int =
+fn vtes_put_p_at(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
   let o = p8(b, o, 46, 101, 108, 102, 46, 116, 109, 112) in
   pz(b, o);
 effect(mmap)
-fn put_p_a(b:int) -> int =
+fn vtes_put_p_a(b:int) -> int =
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
   let o = p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
   let o = p4(b, o, 46, 101, 108, 102) in
@@ -230,7 +230,7 @@ fn count_divmod(buf:int, len:int, ctx:int) -> int =
   iterate(divmod_s, len, 0, ctx + ((_0+_1+_2) & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
-fn run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -> int =
+fn vtes_run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -> int =
   let av = arena_alloc(a, 64) in
   let wrk = arena_alloc(a, 256) in
   let res = arena_alloc(a, 32) in
@@ -247,7 +247,7 @@ fn run_node_wasm(prog:int, ae:int, js:int, wp:int, sa:int, sb:int, a:int) -> int
   k_get_u32_le(res, 0 + (_ex & 0));
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
-fn run_qemu(prog:int, ep:int, a:int) -> int =
+fn vtes_run_qemu(prog:int, ep:int, a:int) -> int =
   let av = arena_alloc(a, 32) in
   let wrk = arena_alloc(a, 256) in
   let res = arena_alloc(a, 32) in
@@ -294,13 +294,13 @@ fn main() -> int =
   let nm6p = arena_alloc(a, 16) in
   let _0 = put_p_node(p_node) in
   let _1 = put_p_qemu(p_qemu) in
-  let _2 = put_arg_e(p_ae) in
-  let _3 = put_js(p_js) in
-  let _4 = put_p_dir(p_dir) in
-  let _5 = put_p_wt(p_wt) in
-  let _6 = put_p_w(p_w) in
-  let _7 = put_p_at(p_at) in
-  let _8 = put_p_a(p_a) in
+  let _2 = vtes_put_arg_e(p_ae) in
+  let _3 = vtes_put_js(p_js) in
+  let _4 = vtes_put_p_dir(p_dir) in
+  let _5 = vtes_put_p_wt(p_wt) in
+  let _6 = vtes_put_p_w(p_w) in
+  let _7 = vtes_put_p_at(p_at) in
+  let _8 = vtes_put_p_a(p_a) in
   let _9 = put_p_lay(p_lay) in
   let _10 = put_p_abi(p_abi) in
   let _11 = put_p_hdr(p_hdr) in

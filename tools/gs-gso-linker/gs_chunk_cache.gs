@@ -50,7 +50,7 @@ fn zero_q_step(b:int, i:int) -> int =
 
 
 effect(mmap)
-fn zero_buf(b:int, dst:int, n:int) -> int =
+fn gcc_zero_buf(b:int, dst:int, n:int) -> int =
   n <= 0 ? b :
   (let nq = n >> 3 in
    let rem = n & 7 in
@@ -75,10 +75,10 @@ fn zero_buf(b:int, dst:int, n:int) -> int =
 
 
 effect(mmap)
-fn sha256_raw_hex(b:int, src_off:int, len:int) -> int =
+fn gcc_sha256_raw_hex(b:int, src_off:int, len:int) -> int =
   let padded = ((len + 9 + 63) / 64) * 64 in
   let nblk = padded / 64 in
-  let b1 = zero_buf(b, 139264, padded) in
+  let b1 = gcc_zero_buf(b, 139264, padded) in
   let b2 = memcpy_buf(b1, 139264, src_off, len) in
   let _p = sb(b2, 139264 + len, 128) in
   let bits = len * 8 in
@@ -110,7 +110,7 @@ fn sha256_raw_hex(b:int, src_off:int, len:int) -> int =
 
 // Path builders
 effect(mmap)
-fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
+fn gcc_build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
   let b1 = memcpy_buf(b, 6144, 4608, obj_len) in
   let _sl = sb(b1, 6144 + obj_len, 47) in
   let b2 = _sl != 999999999 ? memcpy_buf(b1, 6144 + obj_len + 1, hex_off, 64) : b1 in
@@ -122,7 +122,7 @@ fn build_chunk_path_from(b:int, obj_len:int, hex_off:int) -> int =
   _ext != 999999999 ? b2 : b2;
 
 effect(mmap)
-fn build_index_path(b:int, obj_len:int) -> int =
+fn gcc_build_index_path(b:int, obj_len:int) -> int =
   let b1 = memcpy_buf(b, 7424, 4608, obj_len) in
   let _nm =
     sb(b1, 7424 + obj_len + 0, 47) + sb(b1, 7424 + obj_len + 1, 105) +
@@ -138,7 +138,7 @@ fn build_index_path(b:int, obj_len:int) -> int =
 
 // Build 96-byte .o32 chunk at offset 2336
 effect(mmap)
-fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
+fn gcc_emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
   let _h =
     sb(b, 2336 + 0, 71) + sb(b, 2336 + 1, 79) + sb(b, 2336 + 2, 51) + sb(b, 2336 + 3, 50) +
     bslice_put_u32_le_ret(b, 2336 + 4, 1) +
@@ -150,11 +150,11 @@ fn emit_o32_chunk(b:int, sym_id:int, val:int) -> int =
     bslice_put_u64_le_ret(b1, 2336 + 50, val) +
     sb(b1, 2336 + 58, 72) + sb(b1, 2336 + 59, 1) + sb(b1, 2336 + 60, 195) +
     sb(b1, 2336 + 61, 144) + sb(b1, 2336 + 62, 144) + sb(b1, 2336 + 63, 144) in
-  let b2 = _code != 999999999 ? sha256_raw_hex(b1, 2336, 64) : b1 in
+  let b2 = _code != 999999999 ? gcc_sha256_raw_hex(b1, 2336, 64) : b1 in
   memcpy_buf(b2, 2336 + 64, 1024, 32);
 
 effect(mmap)
-fn verify_o32_chunk(b:int, sym_id:int) -> int =
+fn gcc_verify_o32_chunk(b:int, sym_id:int) -> int =
   let mg = gb(b, 2432) == 71 && gb(b, 2433) == 79 && gb(b, 2434) == 51 && gb(b, 2435) == 50 in
   let ver = bslice_get_u32_le(b, 2436) == 1 in
   let sid = bslice_get_u32_le(b, 2440) == sym_id in
@@ -162,13 +162,13 @@ fn verify_o32_chunk(b:int, sym_id:int) -> int =
   (mg && ver && sid && clen) ? (
     let ast_ok = ct_eq(b, 2448, 1120, 32) in
     ast_ok == 0 ? 0 : (
-      let b1 = sha256_raw_hex(b, 2432, 64) in
+      let b1 = gcc_sha256_raw_hex(b, 2432, 64) in
       ct_eq(b1, 2496, 1024, 32)
     )
   ) : 0;
 
 effect(mmap)
-fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
+fn gcc_compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
   let _p =
     sb(b, 7168 + 0, 71) + sb(b, 7168 + 1, 83) + sb(b, 7168 + 2, 45) +
     sb(b, 7168 + 3, 79) + sb(b, 7168 + 4, 51) + sb(b, 7168 + 5, 50) +
@@ -176,7 +176,7 @@ fn compute_sym_ast_sha(b:int, sym_id:int, val:int) -> int =
     sb(b, 7168 + 9, 58) +
     bslice_put_u64_le_ret(b, 7168 + 10, sym_id) +
     bslice_put_u64_le_ret(b, 7168 + 18, val) in
-  let b1 = _p != 999999999 ? sha256_raw_hex(b, 7168, 26) : b in
+  let b1 = _p != 999999999 ? gcc_sha256_raw_hex(b, 7168, 26) : b in
   let b2 = memcpy_buf(b1, 1120, 1024, 32) in
   memcpy_buf(b2, 1152, 1056, 64);
 
@@ -208,7 +208,7 @@ fn skip_ws_step(b:int, _i:int) -> int =
 // Write one 128-byte index entry at 262144 + 96 + tot * 128
 
 effect(mmap, openat, fstat, close)
-fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
+fn gcc_record_idx_entry(b:int, tot:int, code_src:int) -> int =
   let eoff = 262144 + 96 + tot * 128 in
   let sr = stat_nofollow(b, 6144) in
   let m_sec = sr == 0 ? bslice_get_u64_le(b, 2048 + 88) : 0 in
@@ -218,35 +218,35 @@ fn record_idx_entry(b:int, tot:int, code_src:int) -> int =
   _m != 999999999 ? memcpy_buf(b1, eoff + 88, code_src, 16) : b1;
 
 effect(mmap, openat, fstat, read, write, close)
-fn process_sym(b:int, sym_id:int, val:int) -> int =
-  let b5 = compute_sym_ast_sha(b, sym_id, val) in
+fn gcc_process_sym(b:int, sym_id:int, val:int) -> int =
+  let b5 = gcc_compute_sym_ast_sha(b, sym_id, val) in
   let obj_len = bslice_get_u64_le(b5, 56) in
-  let b6 = build_chunk_path_from(b5, obj_len, 1152) in
+  let b6 = gcc_build_chunk_path_from(b5, obj_len, 1152) in
   let rsz = read_nofollow(b6, 6144, 2432, 96) in
   let cur = bslice_get_u64_le(b6, 128) in
   let tot = bslice_get_u64_le(b6, 112) in
   rsz >= 0 ? (
-    (rsz != 96 || verify_o32_chunk(b6, sym_id) == 0) ? (
+    (rsz != 96 || gcc_verify_o32_chunk(b6, sym_id) == 0) ? (
       bslice_put_u64_le_ret(b6, 120, 42) != 999999999 ? b6 : b6
     ) : (
       let b7 = memcpy_buf(b6, 2228224 + cur, 2432 + 48, 16) in
-      let b8 = record_idx_entry(b7, tot, 2432 + 48) in
+      let b8 = gcc_record_idx_entry(b7, tot, 2432 + 48) in
       let _u = bslice_put_u64_le_ret(b8, 96, bslice_get_u64_le(b8, 96) + 1) + bslice_put_u64_le_ret(b8, 112, tot + 1) + bslice_put_u64_le_ret(b8, 128, cur + 16) in
       _u != 999999999 ? b8 : b8
     )
   ) : (
-    let b7 = emit_o32_chunk(b6, sym_id, val) in
+    let b7 = gcc_emit_o32_chunk(b6, sym_id, val) in
     let wrc = write_nofollow(b7, 6144, 2336, 96, 420) in
     wrc < 0 ? (bslice_put_u64_le_ret(b7, 120, 43) != 999999999 ? b7 : b7) : (
       let b8 = memcpy_buf(b7, 2228224 + cur, 2336 + 48, 16) in
-      let b9 = record_idx_entry(b8, tot, 2336 + 48) in
+      let b9 = gcc_record_idx_entry(b8, tot, 2336 + 48) in
       let _u = bslice_put_u64_le_ret(b9, 104, bslice_get_u64_le(b9, 104) + 1) + bslice_put_u64_le_ret(b9, 112, tot + 1) + bslice_put_u64_le_ret(b9, 128, cur + 16) in
       _u != 999999999 ? b9 : b9
     )
   );
 
 effect(mmap, openat, fstat, read, write, close)
-fn sym_line_step(b:int, _i:int) -> int =
+fn gcc_sym_line_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 120) != 0 ? b : (
     let b1 = iterate(skip_ws_step, 16, b) in
     let pos = bslice_get_u64_le(b1, 64) in
@@ -262,18 +262,18 @@ fn sym_line_step(b:int, _i:int) -> int =
         let b4 = _p2 != 999999999 ? iterate(parse_num_step, 24, b3) : b3 in
         let val = bslice_get_u64_le(b4, 72) in
         let d2 = bslice_get_u64_le(b4, 80) in
-        d2 == 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : process_sym(b4, sym_id, val)
+        d2 == 0 ? (bslice_put_u64_le_ret(b4, 120, 44) != 999999999 ? b4 : b4) : gcc_process_sym(b4, sym_id, val)
       )
     )
   );
 
 // Fast-path: validate each indexed .o32 chunk by openat+fstat (size + mtime_sec + mtime_nsec) and copy 16 B code
 effect(mmap, openat, fstat, close)
-fn fast_entry_step(b:int, i:int) -> int =
+fn gcc_fast_entry_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 152) == 0 ? b : (
     let obj_len = bslice_get_u64_le(b, 56) in
     let eoff = 262144 + 96 + i * 128 in
-    let b1 = build_chunk_path_from(b, obj_len, eoff) in
+    let b1 = gcc_build_chunk_path_from(b, obj_len, eoff) in
     let sr = stat_nofollow(b1, 6144) in
     let sz = sr == 0 ? bslice_get_u64_le(b1, 2048 + 48) : -1 in
     let m_sec = sr == 0 ? bslice_get_u64_le(b1, 2048 + 88) : -1 in
@@ -286,8 +286,8 @@ fn fast_entry_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn emit_elf64_header(b:int, total_sz:int) -> int =
-  let b1 = zero_buf(b, 2228224, 120) in
+fn gcc_emit_elf64_header(b:int, total_sz:int) -> int =
+  let b1 = gcc_zero_buf(b, 2228224, 120) in
   let _e =
     sb(b1, 2228224 + 0, 127) + sb(b1, 2228224 + 1, 69) + sb(b1, 2228224 + 2, 76) + sb(b1, 2228224 + 3, 70) +
     sb(b1, 2228224 + 4, 2) + sb(b1, 2228224 + 5, 1) + sb(b1, 2228224 + 6, 1) +
@@ -300,7 +300,7 @@ fn emit_elf64_header(b:int, total_sz:int) -> int =
   _e != 999999999 ? b1 : b1;
 
 effect(mmap)
-fn emit_pro_epi(b:int, cur:int) -> int =
+fn gcc_emit_pro_epi(b:int, cur:int) -> int =
   let _pro =
     sb(b, 2228224 + 120, 72) + sb(b, 2228224 + 121, 49) + sb(b, 2228224 + 122, 219) +
     sb(b, 2228224 + 123, 144) + sb(b, 2228224 + 124, 144) + sb(b, 2228224 + 125, 144) +
@@ -312,16 +312,16 @@ fn emit_pro_epi(b:int, cur:int) -> int =
     sb(b, 2228224 + cur + 7, 184) + sb(b, 2228224 + cur + 8, 231) + sb(b, 2228224 + cur + 9, 0) +
     sb(b, 2228224 + cur + 10, 0) + sb(b, 2228224 + cur + 11, 0) +
     sb(b, 2228224 + cur + 12, 15) + sb(b, 2228224 + cur + 13, 5) in
-  (_pro + _epi) != 999999999 ? emit_elf64_header(b, cur + 14) : b;
+  (_pro + _epi) != 999999999 ? gcc_emit_elf64_header(b, cur + 14) : b;
 
 
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
-fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
+fn gcc_cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let _init =
     bslice_put_u64_le_ret(b, 48, mlen) + bslice_put_u64_le_ret(b, 56, obj_len) + bslice_put_u64_le_ret(b, 64, 0) +
     bslice_put_u64_le_ret(b, 96, 0) + bslice_put_u64_le_ret(b, 104, 0) + bslice_put_u64_le_ret(b, 112, 0) +
     bslice_put_u64_le_ret(b, 120, 0) + bslice_put_u64_le_ret(b, 128, 127) in
-  let b2 = _init != 999999999 ? iterate(sym_line_step, 128, b) : b in
+  let b2 = _init != 999999999 ? iterate(gcc_sym_line_step, 128, b) : b in
   let err = bslice_get_u64_le(b2, 120) in
   err != 0 ? (
     let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : (err == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
@@ -331,8 +331,8 @@ fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     let cur = bslice_get_u64_le(b2, 128) in
     let tot = bslice_get_u64_le(b2, 112) in
     let total_sz = cur + 14 in
-    let b3 = emit_pro_epi(b2, cur) in
-    let b4 = sha256_raw_hex(b3, 2228224, total_sz) in
+    let b3 = gcc_emit_pro_epi(b2, cur) in
+    let b4 = gcc_sha256_raw_hex(b3, 2228224, total_sz) in
     let wrc = write_nofollow(b4, 5632, 2228224, total_sz, 493) in
     wrc < 0 ? (
       let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
@@ -369,7 +369,7 @@ fn cmd_build(b:int, force_verify:int) -> int =
   let _mk2 = _ob != 999999999 ? sys_mkdir(b1 + 4608, 493) : -1 in
   let obj_len = cdir_len + 4 in
   let b1d = (_mk1 + _mk2) != 999999999 ? b1 : b1 in
-  let b2 = build_index_path(b1d, obj_len) in
+  let b2 = gcc_build_index_path(b1d, obj_len) in
   let mlen = read_nofollow(b2, 5120, 3407872, 262000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
     let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
@@ -388,18 +388,18 @@ fn cmd_build(b:int, force_verify:int) -> int =
       let tot = bslice_get_u32_le(b3, 262144 + 8) in
       (tot >= 0 && tot <= 128 && isz == 96 + tot * 128) ? (
         let _fo = bslice_put_u64_le_ret(b3, 152, 1) in
-        let b4 = _fo != 999999999 ? iterate(fast_entry_step, tot, b3) : b3 in
+        let b4 = _fo != 999999999 ? iterate(gcc_fast_entry_step, tot, b3) : b3 in
         bslice_get_u64_le(b4, 152) == 1 ? (
           let cur = 127 + tot * 16 in
-          let b5 = emit_pro_epi(b4, cur) in
+          let b5 = gcc_emit_pro_epi(b4, cur) in
           let wrc = write_nofollow(b5, 5632, 2228224, cur + 14, 493) in
           wrc < 0 ? (
             let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
           ) : print_summary(b5, tot, 0, tot, 1, 262144 + 32, bslice_get_u64_le(b5, 160))
-        ) : cmd_full(b4, mlen, obj_len, mfv, bslice_get_u64_le(b4, 160))
-      ) : cmd_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
-    ) : cmd_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
+        ) : gcc_cmd_full(b4, mlen, obj_len, mfv, bslice_get_u64_le(b4, 160))
+      ) : gcc_cmd_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
+    ) : gcc_cmd_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
   );
 
 
@@ -419,7 +419,7 @@ fn cmd_build(b:int, force_verify:int) -> int =
 // =====================================================================
 
 effect(mmap)
-fn build_indexr_path(b:int, obj_len:int) -> int =
+fn gcc_build_indexr_path(b:int, obj_len:int) -> int =
   let b1 = memcpy_buf(b, 495616, 4608, obj_len) in
   let _nm =
     sb(b1, 495616 + obj_len + 0, 47) + sb(b1, 495616 + obj_len + 1, 105) +
@@ -449,23 +449,23 @@ fn copy_tok_step(b:int, i:int) -> int =
 
 // Build .o32 v2 chunk at 299008 (hdr 48 B + code + relocs), seal with SHA-256
 effect(mmap)
-fn seal_o32v2_chunk(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
+fn gcc_seal_o32v2_chunk(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let _h =
     sb(b, 299008 + 0, 79) + sb(b, 299008 + 1, 51) +
     sb(b, 299008 + 2, 50) + sb(b, 299008 + 3, 86) +
     bslice_put_u32_le_ret(b, 299008 + 4, sym_id) +
     bslice_put_u32_le_ret(b, 299008 + 8, code_len) +
     bslice_put_u32_le_ret(b, 299008 + 12, n_relocs) in
-  let b1 = _h != 999999999 ? zero_buf(b, 299008 + 16, 32) : b in
+  let b1 = _h != 999999999 ? gcc_zero_buf(b, 299008 + 16, 32) : b in
   // Build contiguous payload for SHA-256 at 139264: hdr[0..16] || code || relocs
   let b2 = memcpy_buf(b1, 500000, 299008, 16) in
   let b3 = memcpy_buf(b2, 500000 + 16, 299008 + 48, code_len + n_relocs * 8) in
-  let b4 = sha256_raw_hex(b3, 500000, 16 + code_len + n_relocs * 8) in
+  let b4 = gcc_sha256_raw_hex(b3, 500000, 16 + code_len + n_relocs * 8) in
   memcpy_buf(b4, 299008 + 16, 1024, 32);
 
 // Verify .o32 v2 chunk at 315392 (size = rsz). Returns 1 if intact, 0 if tampered.
 effect(mmap)
-fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) -> int =
+fn gcc_verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   let exp_sz = 48 + code_len + n_relocs * 8 in
   (rsz != exp_sz ||
    gb(b, 315392 + 0) != 79 || gb(b, 315392 + 1) != 51 ||
@@ -475,12 +475,12 @@ fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) ->
    bslice_get_u32_le(b, 315392 + 12) != n_relocs) ? 0 : (
     let b1 = memcpy_buf(b, 500000, 315392, 16) in
     let b2 = memcpy_buf(b1, 500000 + 16, 315392 + 48, code_len + n_relocs * 8) in
-    let b3 = sha256_raw_hex(b2, 500000, 16 + code_len + n_relocs * 8) in
+    let b3 = gcc_sha256_raw_hex(b2, 500000, 16 + code_len + n_relocs * 8) in
     ct_eq(b3, 315392 + 16, 1024, 32)
   );
 
 effect(mmap, openat, fstat, close)
-fn record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
+fn gcc_record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
   let eoff = 2752512 + 96 + tot * 88 in
   let sr = stat_nofollow(b, 6144) in
   let m_sec = sr == 0 ? bslice_get_u64_le(b, 2048 + 88) : 0 in
@@ -502,35 +502,35 @@ fn link_one_sym(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
     let b1 = _k != 999999999 ? b : b in
     let b2 = memcpy_buf(b1, 500000, 7168, 12) in
     let b3 = memcpy_buf(b2, 500000 + 12, 299008 + 48, code_len + n_relocs * 8) in
-    let b4 = sha256_raw_hex(b3, 500000, 12 + code_len + n_relocs * 8) in
+    let b4 = gcc_sha256_raw_hex(b3, 500000, 12 + code_len + n_relocs * 8) in
     let b5 = memcpy_buf(b4, 1152, 1056, 64) in
     let obj_len = bslice_get_u64_le(b5, 56) in
-    let b6 = build_chunk_path_from(b5, obj_len, 1152) in
+    let b6 = gcc_build_chunk_path_from(b5, obj_len, 1152) in
     let chunk_sz = 48 + code_len + n_relocs * 8 in
     let rsz = read_nofollow(b6, 6144, 315392, 16384) in
     let cur = bslice_get_u64_le(b6, 128) in
     let tot = bslice_get_u64_le(b6, 112) in
     let rt = bslice_get_u64_le(b6, 168) in
     rsz >= 0 ? (
-      verify_o32v2_chunk(b6, rsz, sym_id, code_len, n_relocs) == 0 ? (
+      gcc_verify_o32v2_chunk(b6, rsz, sym_id, code_len, n_relocs) == 0 ? (
         bslice_put_u64_le_ret(b6, 120, 42) != 999999999 ? b6 : b6
       ) : (
         let b7 = memcpy_buf(b6, 2228224 + cur, 315392 + 48, code_len) in
         let _s = bslice_put_u64_le_ret(b7, 2097152 + sym_id * 8, cur) + bslice_put_u64_le_ret(b7, 2109440 + sym_id * 8, 1) + bslice_put_u64_le_ret(b7, 216, code_len) in
         let b8 = _s != 999999999 ? iterate(copy_reloc_rb_step, n_relocs, b7) : b7 in
-        let b9 = record_idxr_entry(b8, tot, chunk_sz) in
+        let b9 = gcc_record_idxr_entry(b8, tot, chunk_sz) in
         let _u = bslice_put_u64_le_ret(b9, 96, bslice_get_u64_le(b9, 96) + 1) + bslice_put_u64_le_ret(b9, 112, tot + 1) +
                  bslice_put_u64_le_ret(b9, 128, cur + code_len) + bslice_put_u64_le_ret(b9, 168, rt + n_relocs) in
         _u != 999999999 ? b9 : b9
       )
     ) : (
-      let b7 = seal_o32v2_chunk(b6, sym_id, code_len, n_relocs) in
+      let b7 = gcc_seal_o32v2_chunk(b6, sym_id, code_len, n_relocs) in
       let wrc = write_nofollow(b7, 6144, 299008, chunk_sz, 420) in
       wrc < 0 ? (bslice_put_u64_le_ret(b7, 120, 43) != 999999999 ? b7 : b7) : (
         let b8 = memcpy_buf(b7, 2228224 + cur, 299008 + 48, code_len) in
         let _s = bslice_put_u64_le_ret(b8, 2097152 + sym_id * 8, cur) + bslice_put_u64_le_ret(b8, 2109440 + sym_id * 8, 1) + bslice_put_u64_le_ret(b8, 216, code_len) in
         let b9 = _s != 999999999 ? iterate(record_reloc_step, n_relocs, b8) : b8 in
-        let b10 = record_idxr_entry(b9, tot, chunk_sz) in
+        let b10 = gcc_record_idxr_entry(b9, tot, chunk_sz) in
         let _u = bslice_put_u64_le_ret(b10, 104, bslice_get_u64_le(b10, 104) + 1) + bslice_put_u64_le_ret(b10, 112, tot + 1) +
                  bslice_put_u64_le_ret(b10, 128, cur + code_len) + bslice_put_u64_le_ret(b10, 168, rt + n_relocs) in
         _u != 999999999 ? b10 : b10
@@ -539,7 +539,7 @@ fn link_one_sym(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, write, close)
-fn link_line_step(b:int, _i:int) -> int =
+fn gcc_link_line_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 120) != 0 ? b : (
     let b1 = iterate(skip_ws_step, 16, b) in
     let pos = bslice_get_u64_le(b1, 64) in
@@ -579,11 +579,11 @@ fn link_line_step(b:int, _i:int) -> int =
 // Pass 2: patch every CALL/JMP rel32 relocation
 
 effect(mmap, openat, fstat, close)
-fn fast_link_entry_step(b:int, i:int) -> int =
+fn gcc_fast_link_entry_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 152) == 0 ? b : (
     let obj_len = bslice_get_u64_le(b, 56) in
     let eoff = 2752512 + 96 + i * 88 in
-    let b1 = build_chunk_path_from(b, obj_len, eoff) in
+    let b1 = gcc_build_chunk_path_from(b, obj_len, eoff) in
     let sr = stat_nofollow(b1, 6144) in
     let sz = sr == 0 ? bslice_get_u64_le(b1, 2048 + 48) : -1 in
     let m_sec = sr == 0 ? bslice_get_u64_le(b1, 2048 + 88) : -1 in
@@ -610,8 +610,8 @@ fn fast_link_entry_step(b:int, i:int) -> int =
 // Threshold auto-GC inside cmd_link_full when misses > 0 and orphan .o32 count >= 5
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, exit)
-fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
-  let bz = zero_buf(b, 2109440, 8448) in
+fn gcc_cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
+  let bz = gcc_zero_buf(b, 2109440, 8448) in
   let _init =
     bslice_put_u64_le_ret(bz, 48, mlen) + bslice_put_u64_le_ret(bz, 56, obj_len) + bslice_put_u64_le_ret(bz, 64, 0) +
     bslice_put_u64_le_ret(bz, 96, 0) + bslice_put_u64_le_ret(bz, 104, 0) + bslice_put_u64_le_ret(bz, 112, 0) +
@@ -628,7 +628,7 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     bslice_put_u64_le_ret(bz, 2228224 + 168, -5116170475042010808) +
     bslice_put_u64_le_ret(bz, 2228224 + 176, 5561982648551) +
     bslice_put_u64_le_ret(bz, 2129920, 164) + bslice_put_u64_le_ret(bz, 2129928, 0) + _stub0 in
-  let b2 = (_init + _stub) != 999999999 ? iterate(link_line_step, 1040, bz) : bz in
+  let b2 = (_init + _stub) != 999999999 ? iterate(gcc_link_line_step, 1040, bz) : bz in
   let err1 = bslice_get_u64_le(b2, 120) in
   err1 != 0 ? (
     let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : (err1 == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
@@ -644,8 +644,8 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     ) : (
       let total_sz = bslice_get_u64_le(b3, 128) in
       let tot = bslice_get_u64_le(b3, 112) in
-      let b4 = emit_elf64_header(b3, total_sz) in
-      let b5 = sha256_raw_hex(b4, 2228224, total_sz) in
+      let b4 = gcc_emit_elf64_header(b3, total_sz) in
+      let b5 = gcc_sha256_raw_hex(b4, 2228224, total_sz) in
       let wrc = write_nofollow(b5, 5632, 2228224, total_sz, 493) in
       wrc < 0 ? (
         let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
@@ -676,7 +676,7 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
 
 
 effect(mmap)
-fn skip_to_nl_step(b:int, _i:int) -> int =
+fn gcc_skip_to_nl_step(b:int, _i:int) -> int =
   let pos = bslice_get_u64_le(b, 64) in
   let mlen = bslice_get_u64_le(b, 48) in
   pos >= mlen ? b : (
@@ -701,7 +701,7 @@ fn skip_to_nl_step2(b:int, _i:int) -> int =
 
 
 effect(mmap, openat, fstat, read, close)
-fn hash_sec_line_step(b:int, _i:int) -> int =
+fn gcc_hash_sec_line_step(b:int, _i:int) -> int =
   (bslice_get_u64_le(b, 120) != 0 || bslice_get_u64_le(b, 64) >= bslice_get_u64_le(b, 48)) ? b : (
     let b1 = iterate(skip_ws_step, 8, b) in
     let pos = bslice_get_u64_le(b1, 64) in
@@ -738,7 +738,7 @@ fn hash_sec_line_step(b:int, _i:int) -> int =
 //   986048..986559  : current slab file path scratch
 //   986560..1183167 : slab read buffer (192 KB)
 effect(mmap)
-fn derive_slabs_path(b:int) -> int =
+fn gcc_derive_slabs_path(b:int) -> int =
   let mlen = cstrlen(b, 5120, 480) in
   mlen < 12 ? 0 : (
     let p = 5120 + mlen - 12 in
@@ -760,7 +760,7 @@ fn derive_slabs_path(b:int) -> int =
 
 
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
-fn cmd_link(b:int, force_verify:int) -> int =
+fn gcc_cmd_link(b:int, force_verify:int) -> int =
   let t0 = now_us(b) in
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
@@ -775,21 +775,21 @@ fn cmd_link(b:int, force_verify:int) -> int =
   let _mk2 = _ob != 999999999 ? sys_mkdir(b1 + 4608, 493) : -1 in
   let obj_len = cdir_len + 4 in
   let b1d = (_mk1 + _mk2) != 999999999 ? b1 : b1 in
-  let b2 = build_indexr_path(b1d, obj_len) in
+  let b2 = gcc_build_indexr_path(b1d, obj_len) in
   let mlen = read_nofollow(b2, 5120, 3407872, 262000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
     let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
     let mfv0 = fnv64_fast_buf(b2, 3407872, mlen) in
-    let has_slabs = derive_slabs_path(b2) in
+    let has_slabs = gcc_derive_slabs_path(b2) in
     let smlen = has_slabs == 1 ? read_nofollow(b2, 920000, 920512, 65000) : -1 in
     let b2s = smlen > 0 ? (
       let _hs0 = bslice_put_u64_le_ret(b2, 48, smlen) + bslice_put_u64_le_ret(b2, 56, obj_len) + bslice_put_u64_le_ret(b2, 64, 0) + bslice_put_u64_le_ret(b2, 120, 0) + bslice_put_u64_le_ret(b2, 256, (mfv0 ^ smlen) * 1099511628211) in
       _hs0 != 999999999 ? iterate(hash_slab_line_step, 128, b2) : b2
     ) : (
       let _hs0 = bslice_put_u64_le_ret(b2, 48, mlen) + bslice_put_u64_le_ret(b2, 56, obj_len) + bslice_put_u64_le_ret(b2, 64, 0) + bslice_put_u64_le_ret(b2, 120, 0) + bslice_put_u64_le_ret(b2, 256, mfv0) in
-      _hs0 != 999999999 ? iterate(hash_sec_line_step, 1040, b2) : b2
+      _hs0 != 999999999 ? iterate(gcc_hash_sec_line_step, 1040, b2) : b2
     ) in
     let mfv = bslice_get_u64_le(b2s, 256) in
     let _ms = bslice_put_u64_le_ret(b2s, 144, mfv) in
@@ -806,10 +806,10 @@ fn cmd_link(b:int, force_verify:int) -> int =
       let reloc_cnt = bslice_get_u32_le(b3, 2752512 + 28) in
       (tot >= 0 && tot <= 1040 && total_sz > 0 && isz == 96 + tot * 88 + total_sz) ? (
         let _fo = bslice_put_u64_le_ret(b3, 152, 1) in
-        let b4 = _fo != 999999999 ? iterate(fast_link_entry_step, tot, b3) : b3 in
+        let b4 = _fo != 999999999 ? iterate(gcc_fast_link_entry_step, tot, b3) : b3 in
         bslice_get_u64_le(b4, 152) == 1 ? (
           let elf_off = 2752512 + 96 + tot * 88 in
-          let b4h = sha256_raw_hex(b4, elf_off, total_sz) in
+          let b4h = gcc_sha256_raw_hex(b4, elf_off, total_sz) in
           ct_eq(b4h, 2752512 + 32, 1056, 64) == 0 ? (
             let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) in
             _w != 999999999 ? 42 : 42
@@ -820,16 +820,16 @@ fn cmd_link(b:int, force_verify:int) -> int =
               _w != 999999999 ? 3 : 3
             ) : print_link_summary(bslice_put_u64_le_ret(b4h, 520016, 0) != 999999999 ? b4h : b4h, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, bslice_get_u64_le(b4h, 160))
           )
-        ) : cmd_link_full(b4, mlen, obj_len, mfv, bslice_get_u64_le(b4, 160))
-      ) : cmd_link_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
-    ) : cmd_link_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
+        ) : gcc_cmd_link_full(b4, mlen, obj_len, mfv, bslice_get_u64_le(b4, 160))
+      ) : gcc_cmd_link_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
+    ) : gcc_cmd_link_full(b3, mlen, obj_len, mfv, bslice_get_u64_le(b3, 160))
   );
 
 
 // =====================================================================
 // Orphaned .o32 Chunk Garbage Collector (gc <cache_dir> <manifest>)
 effect(mmap, openat, fstat, read, close)
-fn gc_mark_line_step(b:int, _i:int) -> int =
+fn gcc_gc_mark_line_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 120) != 0 ? b : (
     let b1 = iterate(skip_ws_step, 16, b) in
     let pos = bslice_get_u64_le(b1, 64) in
@@ -863,7 +863,7 @@ fn gc_mark_line_step(b:int, _i:int) -> int =
                 let _k = bslice_put_u32_le_ret(b7, 7168, sym_id) + bslice_put_u32_le_ret(b7, 7172, cl) + bslice_put_u32_le_ret(b7, 7176, nr) in
                 let b8 = _k != 999999999 ? memcpy_buf(b7, 500000, 7168, 12) : b7 in
                 let b9 = memcpy_buf(b8, 500000 + 12, 299008 + 48, cl + nr * 8) in
-                let b10 = sha256_raw_hex(b9, 500000, 12 + cl + nr * 8) in
+                let b10 = gcc_sha256_raw_hex(b9, 500000, 12 + cl + nr * 8) in
                 let cnt = bslice_get_u64_le(b10, 520000) in
                 cnt >= 1040 ? (bslice_put_u64_le_ret(b10, 120, 44) != 999999999 ? b10 : b10) : (
                   let b11 = memcpy_buf(b10, 3276800 + cnt * 64, 1056, 64) in
@@ -892,7 +892,7 @@ fn cmd_gc(b:int) -> int =
   ) : (
     let _init = bslice_put_u64_le_ret(b1, 48, mlen) + bslice_put_u64_le_ret(b1, 64, 0) + bslice_put_u64_le_ret(b1, 120, 0) +
                 bslice_put_u64_le_ret(b1, 520000, 0) + bslice_put_u64_le_ret(b1, 520008, 0) + bslice_put_u64_le_ret(b1, 520016, 0) in
-    let b2 = _init != 999999999 ? iterate(gc_mark_line_step, 1040, b1) : b1 in
+    let b2 = _init != 999999999 ? iterate(gcc_gc_mark_line_step, 1040, b1) : b1 in
     bslice_get_u64_le(b2, 120) != 0 ? (
       let _w = sys_write(1, "O32_GC_ERR=BAD_MANIFEST\n", 24) in
       _w != 999999999 ? 44 : 44
@@ -951,14 +951,14 @@ fn serve_step(b:int, _i:int) -> int =
         (_w + _rc) != 999999999 ? b0 : b0
       ) : (
         let mfv0 = fnv64_fast_buf(b0, 3407872, mlen) in
-        let has_slabs = derive_slabs_path(b0) in
+        let has_slabs = gcc_derive_slabs_path(b0) in
         let smlen = has_slabs == 1 ? read_nofollow(b0, 920000, 920512, 65000) : -1 in
         let b2s = smlen > 0 ? (
           let _hs0 = bslice_put_u64_le_ret(b0, 48, smlen) + bslice_put_u64_le_ret(b0, 56, obj_len) + bslice_put_u64_le_ret(b0, 64, 0) + bslice_put_u64_le_ret(b0, 120, 0) + bslice_put_u64_le_ret(b0, 256, (mfv0 ^ smlen) * 1099511628211) in
           _hs0 != 999999999 ? iterate(hash_slab_line_step, 128, b0) : b0
         ) : (
           let _hs0 = bslice_put_u64_le_ret(b0, 48, mlen) + bslice_put_u64_le_ret(b0, 56, obj_len) + bslice_put_u64_le_ret(b0, 64, 0) + bslice_put_u64_le_ret(b0, 120, 0) + bslice_put_u64_le_ret(b0, 256, mfv0) in
-          _hs0 != 999999999 ? iterate(hash_sec_line_step, 1040, b0) : b0
+          _hs0 != 999999999 ? iterate(gcc_hash_sec_line_step, 1040, b0) : b0
         ) in
         let mfv = bslice_get_u64_le(b2s, 256) in
         (bslice_get_u64_le(b2s, 3400040) == 1 && bslice_get_u64_le(b2s, 120) == 0 && bslice_get_u64_le(b2s, 3400008) == mlen && bslice_get_u64_le(b2s, 3400000) == mfv) ? (
@@ -977,7 +977,7 @@ fn serve_step(b:int, _i:int) -> int =
             (_ps + bslice_put_u64_le_ret(b2s, 3400056, 0)) != 999999999 ? b2s : b2s
           )
         ) : (
-          let rc = cmd_link(b2s, 0) in
+          let rc = gcc_cmd_link(b2s, 0) in
           let ok = (rc == 0 &&
                     gb(b2s, 2752512) == 71 && gb(b2s, 2752512 + 1) == 82 &&
                     gb(b2s, 2752512 + 2) == 51 && gb(b2s, 2752512 + 3) == 50 &&
@@ -1000,7 +1000,7 @@ fn serve_step(b:int, _i:int) -> int =
   );
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
-fn cmd_link_serve(b:int) -> int =
+fn gcc_cmd_link_serve(b:int) -> int =
   let cdir_len = cstrlen(b, 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
@@ -1008,7 +1008,7 @@ fn cmd_link_serve(b:int) -> int =
     sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
     sb(b1, 4608 + cdir_len + 4, 0) in
   let _init = _ob + bslice_put_u64_le_ret(b1, 3400040, 0) + bslice_put_u64_le_ret(b1, 3400048, 0) + bslice_put_u64_le_ret(b1, 3400056, 0) in
-  let b2 = _init != 999999999 ? build_indexr_path(b1, cdir_len + 4) : b1 in
+  let b2 = _init != 999999999 ? gcc_build_indexr_path(b1, cdir_len + 4) : b1 in
   let b3 = iterate(serve_step, 4096, b2) in
   bslice_get_u64_le(b3, 3400056);
 
@@ -1019,7 +1019,7 @@ fn cmd_link_serve(b:int) -> int =
 // Response (32 B): 'G','3','I','A', status:u32, seq:u32, flags:u32, total:u32, relocs:u32, relink_us:u64
 // Zero dynamic allocations, fail-closed status=90 on malformed frame, status=42 on tamper.
 effect(mmap, write)
-fn emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elapsed_us:int) -> int =
+fn gcc_emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elapsed_us:int) -> int =
   let _h =
     sb(b, 3400128 + 0, 71) + sb(b, 3400128 + 1, 51) +
     sb(b, 3400128 + 2, 73) + sb(b, 3400128 + 3, 65) +
@@ -1032,7 +1032,7 @@ fn emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elap
   _h != 999999999 ? sys_write(1, b + 3400128, 32) : -1;
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
-fn ipc_step(b:int, _i:int) -> int =
+fn gcc_ipc_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 3400048) != 0 ? b : (
     let nr = sys_read(0, b + 3400064, 16) in
     nr == 0 ? (
@@ -1047,17 +1047,17 @@ fn ipc_step(b:int, _i:int) -> int =
       let op = magic_ok == 1 ? bslice_get_u32_le(b, 3400064 + 8) : 0 in
       let seq = magic_ok == 1 ? bslice_get_u32_le(b, 3400064 + 12) : 0 in
       (magic_ok == 0 || op < 1 || op > 4) ? (
-        let _a = emit_ipc_ack(b, 90, seq, 2, 0, 0, 0) in
+        let _a = gcc_emit_ipc_ack(b, 90, seq, 2, 0, 0, 0) in
         let _rc = bslice_put_u64_le_ret(b, 3400056, 90) in
         (_a + _rc) != 999999999 ? b : b
       ) : (
         op == 3 ? (
-          let _a = emit_ipc_ack(b, 0, seq, 0, bslice_get_u64_le(b, 3400016), bslice_get_u64_le(b, 3400032), 0) in
+          let _a = gcc_emit_ipc_ack(b, 0, seq, 0, bslice_get_u64_le(b, 3400016), bslice_get_u64_le(b, 3400032), 0) in
           let _q = bslice_put_u64_le_ret(b, 3400048, 1) + bslice_put_u64_le_ret(b, 3400056, 0) in
           (_a + _q) != 999999999 ? b : b
         ) : (
           op == 4 ? (
-            let _a = emit_ipc_ack(b, 0, seq, 1, bslice_get_u64_le(b, 3400016), bslice_get_u64_le(b, 3400032), 0) in
+            let _a = gcc_emit_ipc_ack(b, 0, seq, 1, bslice_get_u64_le(b, 3400016), bslice_get_u64_le(b, 3400032), 0) in
             let _rc = bslice_put_u64_le_ret(b, 3400056, 0) in
             (_a + _rc) != 999999999 ? b : b
           ) : (
@@ -1068,19 +1068,19 @@ fn ipc_step(b:int, _i:int) -> int =
             let obj_len = cdir_len + 4 in
             let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
             mlen <= 0 ? (
-              let _a = emit_ipc_ack(b0, 2, seq, 0, 0, 0, now_us(b0) - t0) in
+              let _a = gcc_emit_ipc_ack(b0, 2, seq, 0, 0, 0, now_us(b0) - t0) in
               let _rc = bslice_put_u64_le_ret(b0, 3400056, 2) in
               (_a + _rc) != 999999999 ? b0 : b0
             ) : (
               let mfv0 = fnv64_fast_buf(b0, 3407872, mlen) in
-              let has_slabs = derive_slabs_path(b0) in
+              let has_slabs = gcc_derive_slabs_path(b0) in
               let smlen = has_slabs == 1 ? read_nofollow(b0, 920000, 920512, 65000) : -1 in
               let b2s = smlen > 0 ? (
                 let _hs0 = bslice_put_u64_le_ret(b0, 48, smlen) + bslice_put_u64_le_ret(b0, 56, obj_len) + bslice_put_u64_le_ret(b0, 64, 0) + bslice_put_u64_le_ret(b0, 120, 0) + bslice_put_u64_le_ret(b0, 256, (mfv0 ^ smlen) * 1099511628211) in
                 _hs0 != 999999999 ? iterate(hash_slab_line_step, 128, b0) : b0
               ) : (
                 let _hs0 = bslice_put_u64_le_ret(b0, 48, mlen) + bslice_put_u64_le_ret(b0, 56, obj_len) + bslice_put_u64_le_ret(b0, 64, 0) + bslice_put_u64_le_ret(b0, 120, 0) + bslice_put_u64_le_ret(b0, 256, mfv0) in
-                _hs0 != 999999999 ? iterate(hash_sec_line_step, 1040, b0) : b0
+                _hs0 != 999999999 ? iterate(gcc_hash_sec_line_step, 1040, b0) : b0
               ) in
               let mfv = bslice_get_u64_le(b2s, 256) in
               (op == 1 && bslice_get_u64_le(b2s, 3400040) == 1 && bslice_get_u64_le(b2s, 120) == 0 && bslice_get_u64_le(b2s, 3400008) == mlen && bslice_get_u64_le(b2s, 3400000) == mfv) ? (
@@ -1092,11 +1092,11 @@ fn ipc_step(b:int, _i:int) -> int =
                 let wrc = osz == total_sz ? total_sz : write_nofollow(b2s, 5632, elf_off, total_sz, 493) in
                 let dt = now_us(b2s) - t0 in
                 wrc < 0 ? (
-                  let _a = emit_ipc_ack(b2s, 3, seq, 0, tot, reloc_cnt, dt) in
+                  let _a = gcc_emit_ipc_ack(b2s, 3, seq, 0, tot, reloc_cnt, dt) in
                   let _rc = bslice_put_u64_le_ret(b2s, 3400056, 3) in
                   (_a + _rc) != 999999999 ? b2s : b2s
                 ) : (
-                  let _a = emit_ipc_ack(b2s, 0, seq, 1, tot, reloc_cnt, dt) in
+                  let _a = gcc_emit_ipc_ack(b2s, 0, seq, 1, tot, reloc_cnt, dt) in
                   let _rc = bslice_put_u64_le_ret(b2s, 3400056, 0) in
                   (_a + _rc) != 999999999 ? b2s : b2s
                 )
@@ -1104,7 +1104,7 @@ fn ipc_step(b:int, _i:int) -> int =
                 // Redirect stdout summary away from IPC channel by temporarily closing/ignoring?
                 // Instead, use cmd_link with quiet flag at b+3400192!
                 let _qm = bslice_put_u64_le_ret(b2s, 3400192, 1) in
-                let rc = _qm != 999999999 ? cmd_link(b2s, op == 2 ? 1 : 0) : 2 in
+                let rc = _qm != 999999999 ? gcc_cmd_link(b2s, op == 2 ? 1 : 0) : 2 in
                 let _qc = bslice_put_u64_le_ret(b2s, 3400192, 0) in
                 let dt = now_us(b2s) - t0 in
                 let ok = (rc == 0 &&
@@ -1123,7 +1123,7 @@ fn ipc_step(b:int, _i:int) -> int =
                   bslice_put_u64_le_ret(b2s, 3400040, 0) + bslice_put_u64_le_ret(b2s, 3400056, rc)
                 ) in
                 let fl = rc == 42 ? 2 : 0 in
-                let _a = (_qc + _sv) != 999999999 ? emit_ipc_ack(b2s, rc, seq, fl, bslice_get_u64_le(b2s, 3400016), bslice_get_u64_le(b2s, 3400032), dt) : -1 in
+                let _a = (_qc + _sv) != 999999999 ? gcc_emit_ipc_ack(b2s, rc, seq, fl, bslice_get_u64_le(b2s, 3400016), bslice_get_u64_le(b2s, 3400032), dt) : -1 in
                 _a != 999999999 ? b2s : b2s
               )
             )
@@ -1134,7 +1134,7 @@ fn ipc_step(b:int, _i:int) -> int =
   );
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
-fn cmd_link_ipc(b:int) -> int =
+fn gcc_cmd_link_ipc(b:int) -> int =
   let cdir_len = cstrlen(b, 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
@@ -1142,8 +1142,8 @@ fn cmd_link_ipc(b:int) -> int =
     sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
     sb(b1, 4608 + cdir_len + 4, 0) in
   let _init = _ob + bslice_put_u64_le_ret(b1, 3400040, 0) + bslice_put_u64_le_ret(b1, 3400048, 0) + bslice_put_u64_le_ret(b1, 3400056, 0) + bslice_put_u64_le_ret(b1, 3400192, 0) in
-  let b2 = _init != 999999999 ? build_indexr_path(b1, cdir_len + 4) : b1 in
-  let b3 = iterate(ipc_step, 4096, b2) in
+  let b2 = _init != 999999999 ? gcc_build_indexr_path(b1, cdir_len + 4) : b1 in
+  let b3 = iterate(gcc_ipc_step, 4096, b2) in
   bslice_get_u64_le(b3, 3400056);
 
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, exit)
@@ -1187,7 +1187,7 @@ fn main() -> int =
         let b2 = copy_argv_z(b1, 2, 4096, 480) in
         let b3 = copy_argv_z(b2, 3, 5120, 480) in
         let b4 = copy_argv_z(b3, 4, 5632, 480) in
-        is_li == 1 ? sys_exit(cmd_link_ipc(b4)) : (is_ls == 1 ? sys_exit(cmd_link_serve(b4)) : ((is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v))))
+        is_li == 1 ? sys_exit(gcc_cmd_link_ipc(b4)) : (is_ls == 1 ? sys_exit(gcc_cmd_link_serve(b4)) : ((is_l == 1 || is_lv == 1) ? sys_exit(gcc_cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v))))
       ) : (
         let _w = sys_write(1, "O32_CACHE_ERR=BAD_CMD\n", 22) in
         sys_exit(_w != 999999999 ? 2 : 2)

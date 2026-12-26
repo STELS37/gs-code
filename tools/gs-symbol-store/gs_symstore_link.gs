@@ -53,7 +53,7 @@ effect(mmap)
 effect(mmap)
 effect(mmap)
 effect(mmap)
-fn buf_i64_rev(b:int, i:int) -> int =
+fn ssl_buf_i64_rev(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 1976) in
   v == 0 ? b :
   (let d = v % 10 in
@@ -70,12 +70,12 @@ fn buf_i64_emit(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
+fn ssl_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
   val == 0 ? buf_app_u8(b, dst, pos, 48, 65000) :
   (let p0 = val < 0 ? buf_app_u8(b, dst, pos, 45, 65000) : pos in
    let av = val < 0 ? (0 - val) : val in
    let z = bslice_put_u64_le(b, 1944, dst) + bslice_put_u64_le(b, 1952, p0) + bslice_put_u64_le(b, 1976, av) + bslice_put_u64_le(b, 1984, 0) in
-   let b1 = iterate(buf_i64_rev, 20, b + (z & 0)) in
+   let b1 = iterate(ssl_buf_i64_rev, 20, b + (z & 0)) in
    let cnt = bslice_get_u64_le(b1, 1984) in
    let b2 = iterate(buf_i64_emit, cnt, b1) in
    let z2 = buf_set_byte(b2, dst + p0 + cnt, 0) in
@@ -122,7 +122,7 @@ fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let plen = slen_at(b, path_off, 480) in
   let p0 = buf_app_bytes(b, 12160, 0, path_off, plen, 500) in
   let p1 = buf_app_u8(b, 12160, p0, 46, 500) in
-  let p2 = buf_app_i64(b, 12160, p1, sys_getpid()) in
+  let p2 = ssl_buf_app_i64(b, 12160, p1, sys_getpid()) in
   let p3 = buf_app_cstr(b, 12160, p2, 16384, 508) in
   let bp = b + (p3 & 0) in
   let fd = sys_openat(-100, bp + 12160, 524865, 384) in
@@ -151,14 +151,14 @@ fn out_bytes(b:int, s:int, n:int) -> int =
 
 effect(mmap)
 fn out_i64(b:int, v:int) -> int =
-  let pos = buf_app_i64(b, 65536, bslice_get_u64_le(b, 2048), v) in
+  let pos = ssl_buf_app_i64(b, 65536, bslice_get_u64_le(b, 2048), v) in
   let z = bslice_put_u64_le(b, 2048, pos) in
   b + (z & 0);
 
 effect(mmap, write)
 
 effect(mmap, write)
-fn emit_err_json(b:int, msg_off:int, code:int) -> int =
+fn ssl_emit_err_json(b:int, msg_off:int, code:int) -> int =
   let b1 = out_reset(b) in
   let b2 = lnk_out_cstr(b1, 16560) in
   let b3 = lnk_out_cstr(b2, msg_off) in
@@ -208,7 +208,7 @@ fn sha_k_init(b:int, i:int) -> int =
 effect(mmap)
 
 effect(mmap)
-fn sha_w_load(b:int, i:int) -> int =
+fn ssl_sha_w_load(b:int, i:int) -> int =
   let blk = bslice_get_u64_le(b, 896) in
   let o = blk + i * 4 in
   let w = ((buf_byte(b, o) & 255) << 24) |
@@ -219,7 +219,7 @@ fn sha_w_load(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sha_w_ext(b:int, k:int) -> int =
+fn ssl_sha_w_ext(b:int, k:int) -> int =
   let i = k + 16 in
   let w15 = bslice_get_u32_le(b, 576 + (i - 15) * 4) in
   let w2  = bslice_get_u32_le(b, 576 + (i - 2) * 4) in
@@ -230,7 +230,7 @@ fn sha_w_ext(b:int, k:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sha_rnd(b:int, i:int) -> int =
+fn ssl_sha_rnd(b:int, i:int) -> int =
   let a = bslice_get_u32_le(b, 544) in
   let bb = bslice_get_u32_le(b, 548) in
   let c = bslice_get_u32_le(b, 552) in
@@ -252,13 +252,13 @@ fn sha_rnd(b:int, i:int) -> int =
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
   let z0 = bslice_put_u64_le(b, 896, blk_off) in
-  let b1 = iterate(sha_w_load, 16, b + (z0 & 0)) in
-  let b2 = iterate(sha_w_ext, 48, b1) in
+  let b1 = iterate(ssl_sha_w_load, 16, b + (z0 & 0)) in
+  let b2 = iterate(ssl_sha_w_ext, 48, b1) in
   let z1 = bslice_put_u32_le(b2, 544, bslice_get_u32_le(b2, 512)) + bslice_put_u32_le(b2, 548, bslice_get_u32_le(b2, 516)) +
            bslice_put_u32_le(b2, 552, bslice_get_u32_le(b2, 520)) + bslice_put_u32_le(b2, 556, bslice_get_u32_le(b2, 524)) +
            bslice_put_u32_le(b2, 560, bslice_get_u32_le(b2, 528)) + bslice_put_u32_le(b2, 564, bslice_get_u32_le(b2, 532)) +
            bslice_put_u32_le(b2, 568, bslice_get_u32_le(b2, 536)) + bslice_put_u32_le(b2, 572, bslice_get_u32_le(b2, 540)) in
-  let b3 = iterate(sha_rnd, 64, b2 + (z1 & 0)) in
+  let b3 = iterate(ssl_sha_rnd, 64, b2 + (z1 & 0)) in
   let z2 = bslice_put_u32_le(b3, 512, (bslice_get_u32_le(b3, 512) + bslice_get_u32_le(b3, 544)) & 4294967295) +
            bslice_put_u32_le(b3, 516, (bslice_get_u32_le(b3, 516) + bslice_get_u32_le(b3, 548)) & 4294967295) +
            bslice_put_u32_le(b3, 520, (bslice_get_u32_le(b3, 520) + bslice_get_u32_le(b3, 552)) & 4294967295) +
@@ -325,7 +325,7 @@ fn sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
 
 // ---- string table ----
 effect(mmap)
-fn init_strs_a(b:int) -> int =
+fn ssl_init_strs_a(b:int) -> int =
   let z0 = buf_set_byte(b, 16384, 46) + buf_set_byte(b, 16385, 116) + buf_set_byte(b, 16386, 109) + buf_set_byte(b, 16387, 112) + buf_set_byte(b, 16392, 108) + buf_set_byte(b, 16393, 105) + buf_set_byte(b, 16394, 110) + buf_set_byte(b, 16395, 107) + buf_set_byte(b, 16396, 45) + buf_set_byte(b, 16397, 108) + buf_set_byte(b, 16398, 105) + buf_set_byte(b, 16399, 115) + buf_set_byte(b, 16400, 116) + buf_set_byte(b, 16408, 108) + buf_set_byte(b, 16409, 105) + buf_set_byte(b, 16410, 110) + buf_set_byte(b, 16411, 107) + buf_set_byte(b, 16412, 45) + buf_set_byte(b, 16413, 100) + buf_set_byte(b, 16414, 105) + buf_set_byte(b, 16415, 114) + buf_set_byte(b, 16424, 45) + buf_set_byte(b, 16425, 45) + buf_set_byte(b, 16426, 115) in
   let z1 = buf_set_byte(b, 16427, 101) + buf_set_byte(b, 16428, 108) + buf_set_byte(b, 16429, 102) + buf_set_byte(b, 16430, 116) + buf_set_byte(b, 16431, 101) + buf_set_byte(b, 16432, 115) + buf_set_byte(b, 16433, 116) + buf_set_byte(b, 16440, 46) + buf_set_byte(b, 16441, 103) + buf_set_byte(b, 16442, 115) + buf_set_byte(b, 16448, 123) + buf_set_byte(b, 16449, 34) + buf_set_byte(b, 16450, 111) + buf_set_byte(b, 16451, 107) + buf_set_byte(b, 16452, 34) + buf_set_byte(b, 16453, 58) + buf_set_byte(b, 16454, 116) + buf_set_byte(b, 16455, 114) + buf_set_byte(b, 16456, 117) + buf_set_byte(b, 16457, 101) + buf_set_byte(b, 16458, 44) + buf_set_byte(b, 16459, 34) + buf_set_byte(b, 16460, 99) + buf_set_byte(b, 16461, 109) in
   let z2 = buf_set_byte(b, 16462, 100) + buf_set_byte(b, 16463, 34) + buf_set_byte(b, 16464, 58) + buf_set_byte(b, 16465, 34) + buf_set_byte(b, 16472, 34) + buf_set_byte(b, 16473, 44) + buf_set_byte(b, 16474, 34) + buf_set_byte(b, 16475, 112) + buf_set_byte(b, 16476, 97) + buf_set_byte(b, 16477, 114) + buf_set_byte(b, 16478, 116) + buf_set_byte(b, 16479, 115) + buf_set_byte(b, 16480, 34) + buf_set_byte(b, 16481, 58) + buf_set_byte(b, 16488, 44) + buf_set_byte(b, 16489, 34) + buf_set_byte(b, 16490, 98) + buf_set_byte(b, 16491, 121) + buf_set_byte(b, 16492, 116) + buf_set_byte(b, 16493, 101) + buf_set_byte(b, 16494, 115) + buf_set_byte(b, 16495, 34) + buf_set_byte(b, 16496, 58) + buf_set_byte(b, 16504, 44) in
@@ -335,7 +335,7 @@ fn init_strs_a(b:int) -> int =
   b + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
 
 effect(mmap)
-fn init_strs_b(b:int) -> int =
+fn ssl_init_strs_b(b:int) -> int =
   let z6 = buf_set_byte(b, 16611, 110) + buf_set_byte(b, 16612, 95) + buf_set_byte(b, 16613, 102) + buf_set_byte(b, 16614, 97) + buf_set_byte(b, 16615, 105) + buf_set_byte(b, 16616, 108) + buf_set_byte(b, 16617, 101) + buf_set_byte(b, 16618, 100) + buf_set_byte(b, 16624, 114) + buf_set_byte(b, 16625, 101) + buf_set_byte(b, 16626, 97) + buf_set_byte(b, 16627, 100) + buf_set_byte(b, 16628, 95) + buf_set_byte(b, 16629, 102) + buf_set_byte(b, 16630, 97) + buf_set_byte(b, 16631, 105) + buf_set_byte(b, 16632, 108) + buf_set_byte(b, 16633, 101) + buf_set_byte(b, 16634, 100) + buf_set_byte(b, 16640, 119) + buf_set_byte(b, 16641, 114) + buf_set_byte(b, 16642, 105) + buf_set_byte(b, 16643, 116) + buf_set_byte(b, 16644, 101) in
   let z7 = buf_set_byte(b, 16645, 95) + buf_set_byte(b, 16646, 102) + buf_set_byte(b, 16647, 97) + buf_set_byte(b, 16648, 105) + buf_set_byte(b, 16649, 108) + buf_set_byte(b, 16650, 101) + buf_set_byte(b, 16651, 100) + buf_set_byte(b, 16656, 110) + buf_set_byte(b, 16657, 111) + buf_set_byte(b, 16658, 95) + buf_set_byte(b, 16659, 112) + buf_set_byte(b, 16660, 97) + buf_set_byte(b, 16661, 114) + buf_set_byte(b, 16662, 116) + buf_set_byte(b, 16663, 115) + buf_set_byte(b, 16672, 98) + buf_set_byte(b, 16673, 117) + buf_set_byte(b, 16674, 102) + buf_set_byte(b, 16675, 95) + buf_set_byte(b, 16676, 111) + buf_set_byte(b, 16677, 118) + buf_set_byte(b, 16678, 101) + buf_set_byte(b, 16679, 114) + buf_set_byte(b, 16680, 102) in
   let z8 = buf_set_byte(b, 16681, 108) + buf_set_byte(b, 16682, 111) + buf_set_byte(b, 16683, 119) + buf_set_byte(b, 16688, 115) + buf_set_byte(b, 16689, 101) + buf_set_byte(b, 16690, 108) + buf_set_byte(b, 16691, 102) + buf_set_byte(b, 16692, 116) + buf_set_byte(b, 16693, 101) + buf_set_byte(b, 16694, 115) + buf_set_byte(b, 16695, 116) + buf_set_byte(b, 16696, 95) + buf_set_byte(b, 16697, 102) + buf_set_byte(b, 16698, 97) + buf_set_byte(b, 16699, 105) + buf_set_byte(b, 16700, 108) + buf_set_byte(b, 16704, 97) + buf_set_byte(b, 16705, 98) + buf_set_byte(b, 16706, 99) + buf_set_byte(b, 16712, 98) + buf_set_byte(b, 16713, 97) + buf_set_byte(b, 16714, 55) + buf_set_byte(b, 16715, 56) + buf_set_byte(b, 16716, 49) in
@@ -346,7 +346,7 @@ fn init_strs_b(b:int) -> int =
 
 effect(mmap)
 fn init_strs(b:int) -> int =
-  init_strs_b(init_strs_a(b));
+  ssl_init_strs_b(ssl_init_strs_a(b));
 
 // ---- path join ----
 effect(mmap)
@@ -436,25 +436,25 @@ fn link_dir_step(b:int, i:int) -> int =
 
 effect(mmap, openat, getdents64, read, write, close, getpid, rename, unlink)
 fn cmd_link_dir(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 16592, 2) :
+  cli_argc() < 4 ? ssl_emit_err_json(b, 16592, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let fd = sys_openat(-100, b2 + 8192, 589824, 0) in
-   fd < 0 ? emit_err_json(b2, 16608, 1) :
+   fd < 0 ? ssl_emit_err_json(b2, 16608, 1) :
    (let z0 = bslice_put_u64_le(b2, 2100, 0) + bslice_put_u64_le(b2, 2108, 0) + bslice_put_u64_le(b2, 2116, 4194304) + bslice_put_u64_le(b2, 2124, fd) + bslice_put_u64_le(b2, 2164, 0) in
     let b3 = iterate(dir_read_loop, 64, b2 + (z0 & 0)) in
     let cl = sys_close(fd) in
     let cnt = bslice_get_u64_le(b3, 2100) in
-    cnt <= 0 ? emit_err_json(b3, 16656, 3) :
+    cnt <= 0 ? ssl_emit_err_json(b3, 16656, 3) :
     (let z1 = bslice_put_u64_le(b3, 2172, 0) in
      let b4 = iterate(sort_outer_step, 128, b3 + (z1 & 0)) in
      let b5 = iterate(link_dir_step, cnt, b4) in
      let err = bslice_get_u64_le(b5, 2164) in
-     err != 0 ? emit_err_json(b5, err == 5 ? 16672 : 16624, 4) :
+     err != 0 ? ssl_emit_err_json(b5, err == 5 ? 16672 : 16624, 4) :
      (let out_len = bslice_get_u64_le(b5, 2108) in
       let b6 = sha256_hex_at(b5, 262144, out_len, 13184) in
       let wrc = write_file_atomic(b6, 8704, 262144, out_len) in
-      wrc != 0 ? emit_err_json(b6, 16640, 5) :
+      wrc != 0 ? ssl_emit_err_json(b6, 16640, 5) :
       emit_ok_json(b6, 16408, cnt, out_len, 13184)))));
 
 // ---- link-list: read manifest lines -> concatenate ----
@@ -498,21 +498,21 @@ fn link_list_step(b:int, _k:int) -> int =
 
 effect(mmap, openat, read, write, close, getpid, rename, unlink)
 fn cmd_link_list(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 16592, 2) :
+  cli_argc() < 4 ? ssl_emit_err_json(b, 16592, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let mlen = read_file_into(b2, 8192, 131072, 65000) in
-   mlen < 0 ? emit_err_json(b2, 16608, 1) :
+   mlen < 0 ? ssl_emit_err_json(b2, 16608, 1) :
    (let z0 = bslice_put_u64_le(b2, 2100, 0) + bslice_put_u64_le(b2, 2108, 0) + bslice_put_u64_le(b2, 2116, 4194304) + bslice_put_u64_le(b2, 2148, 0) + bslice_put_u64_le(b2, 2156, mlen) + bslice_put_u64_le(b2, 2164, 0) in
     let b3 = iterate(link_list_step, 512, b2 + (z0 & 0)) in
     let err = bslice_get_u64_le(b3, 2164) in
-    err != 0 ? emit_err_json(b3, err == 5 ? 16672 : 16624, 4) :
+    err != 0 ? ssl_emit_err_json(b3, err == 5 ? 16672 : 16624, 4) :
     (let cnt = bslice_get_u64_le(b3, 2100) in
      let out_len = bslice_get_u64_le(b3, 2108) in
-     cnt <= 0 ? emit_err_json(b3, 16656, 3) :
+     cnt <= 0 ? ssl_emit_err_json(b3, 16656, 3) :
      (let b4 = sha256_hex_at(b3, 262144, out_len, 13184) in
       let wrc = write_file_atomic(b4, 8704, 262144, out_len) in
-      wrc != 0 ? emit_err_json(b4, 16640, 5) :
+      wrc != 0 ? ssl_emit_err_json(b4, 16640, 5) :
       emit_ok_json(b4, 16392, cnt, out_len, 13184)))));
 
 // ---- selftest ----
@@ -527,17 +527,17 @@ fn cmd_selftest(b:int) -> int =
      let bo1 = lnk_out_cstr(bo, 16528) in
      let fl = out_flush(bo1, 1) in
      0) :
-    emit_err_json(b1, 16688, 1);
+    ssl_emit_err_json(b1, 16688, 1);
 
 effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
 fn dispatch_main(b:int) -> int =
   let b0 = init_strs(init_sha(b)) in
-  cli_argc() < 2 ? emit_err_json(b0, 16592, 2) :
+  cli_argc() < 2 ? ssl_emit_err_json(b0, 16592, 2) :
   (let b1 = copy_argv(b0, 1, 12672) in
    seq_at(b1, 12672, 16392, 32) != 0 ? cmd_link_list(b1) :
    seq_at(b1, 12672, 16408, 32) != 0 ? cmd_link_dir(b1) :
    seq_at(b1, 12672, 16424, 32) != 0 ? cmd_selftest(b1) :
-   emit_err_json(b1, 16592, 2));
+   ssl_emit_err_json(b1, 16592, 2));
 
 effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
 fn main() -> int =

@@ -10,7 +10,7 @@ import "gs_symstore_cas_common.gs"
 // Streaming chunked reader/writer (64 KiB buffers, up to 256 MiB per file) +
 // 65,536-slot open-addressing dual-64-bit hash table for O(1) dedup.
 
-fn sget_step(acc:int, i:int, st:int, idx:int) -> int =
+fn glnd_sget_step(acc:int, i:int, st:int, idx:int) -> int =
   acc | (buf_byte(st, idx * 8 + i) << (i << 3));
 
 fn sget(st:int, idx:int) -> int =
@@ -66,22 +66,22 @@ fn o_lock_flags() -> int = 655553;
 fn o_tmp_flags() -> int = 655937;
 fn mode_0600() -> int = 384;
 
-fn fnv_init() -> int = 1091234567890123;
+fn glnd_fnv_init() -> int = 1091234567890123;
 fn fnv_prime() -> int = 1099511628211;
 fn fnv_mask() -> int = 1152921504606846975;
 
 fn h2_init() -> int = 587178100656400245;
 fn h2_prime() -> int = 2654435761;
 
-fn fnv_byte(h:int, b:int) -> int =
+fn glnd_fnv_byte(h:int, b:int) -> int =
   ((h ^ (b & 255)) * fnv_prime()) & fnv_mask();
 
 fn fnv_buf_step(h:int, i:int, st:int, base:int, n:int) -> int =
-  i >= n ? h : fnv_byte(h, buf_byte(st, base + i));
+  i >= n ? h : glnd_fnv_byte(h, buf_byte(st, base + i));
 
 fn fnv_buf4_step(h:int, i:int, st:int, base:int) -> int =
   let o = base + (i << 2) in
-  fnv_byte(fnv_byte(fnv_byte(fnv_byte(h, buf_byte(st, o)), buf_byte(st, o + 1)), buf_byte(st, o + 2)), buf_byte(st, o + 3));
+  glnd_fnv_byte(glnd_fnv_byte(glnd_fnv_byte(glnd_fnv_byte(h, buf_byte(st, o)), buf_byte(st, o + 1)), buf_byte(st, o + 2)), buf_byte(st, o + 3));
 
 fn fnv_buf(h:int, st:int, base:int, n:int) -> int =
   let q = n >> 2 in
@@ -111,8 +111,8 @@ fn ht_mask() -> int = 65535;
 fn ht_max_load() -> int = 49152;
 
 fn ht_tag1(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
-  let a = fnv_buf(fnv_init(), st, sym_off, sym_len) in
-  let b = fnv_byte(a, 0) in
+  let a = fnv_buf(glnd_fnv_init(), st, sym_off, sym_len) in
+  let b = glnd_fnv_byte(a, 0) in
   let c = fnv_buf(b, st, sha_off, 64) in
   c == 0 ? 1 : c;
 
@@ -229,27 +229,27 @@ fn copy_argv_at(st:int, idx:int) -> int =
   let z = buf_set_byte(st1, 3584 + 511, 0) in
   iterate(copy_argv_step, 510, st1) + (z & 0);
 
-fn is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
+fn glnd_is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
   (buf_byte(st, off) == b0 && buf_byte(st, off + 1) == b1 &&
    buf_byte(st, off + 2) == b2 && buf_byte(st, off + 3) == b3) ? 1 : 0;
 
 fn is_help_arg(st:int, off:int) -> int =
-  (is_eq4(st, off, 45, 45, 104, 101) != 0 &&
+  (glnd_is_eq4(st, off, 45, 45, 104, 101) != 0 &&
    buf_byte(st, off + 4) == 108 && buf_byte(st, off + 5) == 112 && buf_byte(st, off + 6) == 0) ? 1 :
   ((buf_byte(st, off) == 45 && buf_byte(st, off + 1) == 104 && buf_byte(st, off + 2) == 0) ? 1 : 0);
 
 fn is_selftest_arg(st:int, off:int) -> int =
-  (is_eq4(st, off, 45, 45, 115, 101) != 0 &&
-   is_eq4(st, off + 4, 108, 102, 116, 101) != 0 &&
+  (glnd_is_eq4(st, off, 45, 45, 115, 101) != 0 &&
+   glnd_is_eq4(st, off + 4, 108, 102, 116, 101) != 0 &&
    buf_byte(st, off + 8) == 115 && buf_byte(st, off + 9) == 116 && buf_byte(st, off + 10) == 0) ? 1 : 0;
 
 fn is_dry_run_arg(st:int, off:int) -> int =
-  (is_eq4(st, off, 45, 45, 100, 114) != 0 &&
-   is_eq4(st, off + 4, 121, 45, 114, 117) != 0 &&
+  (glnd_is_eq4(st, off, 45, 45, 100, 114) != 0 &&
+   glnd_is_eq4(st, off + 4, 121, 45, 114, 117) != 0 &&
    buf_byte(st, off + 8) == 110 && buf_byte(st, off + 9) == 0) ? 1 : 0;
 
 fn is_txlog_arg(st:int, off:int) -> int =
-  (is_eq4(st, off, 45, 45, 116, 120) != 0 &&
+  (glnd_is_eq4(st, off, 45, 45, 116, 120) != 0 &&
    buf_byte(st, off + 4) == 108 && buf_byte(st, off + 5) == 111 &&
    buf_byte(st, off + 6) == 103 && buf_byte(st, off + 7) == 0) ? 1 : 0;
 
@@ -380,7 +380,7 @@ fn read_loop_step(st:int, i:int, fd:int, base:int, cap:int) -> int =
     n <= 0 ? sset(st, 0, n < 0 ? 2 : 1) : sset(st, 1, pos + n)));
 
 effect(openat, read, close, mmap)
-fn read_all_file(st:int, path_off:int, dst_off:int, cap:int) -> int =
+fn glnd_read_all_file(st:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = sys_openat(at_fdcwd(), st + path_off, o_rd_flags(), 0) in
   fd < 0 ? (0 - 1) :
   (let st1 = sset(sset(st, 0, 0), 1, 0) in
@@ -518,7 +518,7 @@ fn build_proc_stat_path(st:int, pid:int) -> int =
 
 effect(openat, read, close, mmap)
 fn lock_pid_is_stale(st:int) -> int =
-  let n0 = read_all_file(st, 2048, 5120, 32) in
+  let n0 = glnd_read_all_file(st, 2048, 5120, 32) in
   n0 <= 0 ? 0 :
   (let n1 = trim_dec_len(st, 5120, n0) in
    let n2 = trim_dec_len(st, 5120, n1) in
@@ -582,7 +582,7 @@ fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
          r4 > 0 ? (r4 - 1) : limit)))))));
 
 effect(mmap)
-fn find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
+fn glnd_find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
   sget(st, 0) != 0 ? st :
   (let idx = total - 1 - i in
    buf_byte(st, base + idx) == 10 ? sset(st, 0, idx + 1) : st);
@@ -593,11 +593,11 @@ fn find_last_nl(st:int, base:int, total:int) -> int =
   total <= 0 ? (0 - 1) :
   (let st1 = sset(st, 0, 0) in
    let cap1 = total > 512 ? 512 : total in
-   let st2 = iterate(find_last_nl_step, cap1, st1, base, total) in
+   let st2 = iterate(glnd_find_last_nl_step, cap1, st1, base, total) in
    let r2 = sget(st2, 0) in
    r2 > 0 ? (r2 - 1) :
    (total <= 512 ? (0 - 1) :
-    (let st3 = iterate(find_last_nl_step, total, st1, base, total) in
+    (let st3 = iterate(glnd_find_last_nl_step, total, st1, base, total) in
      sget(st3, 0) - 1)));
 
 fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
@@ -695,13 +695,13 @@ fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
    (sym_ok == 1 && base_ok == 1 && sha_ok == 1) ? 1 : 0);
 
 fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_s:int, tgt_len:int, pay_s:int, pay_len:int) -> int =
-  let h0 = fnv_init() in
+  let h0 = glnd_fnv_init() in
   let h1 = fnv_buf(h0, st, base + seq_s, seq_len) in
-  let h2 = fnv_byte(h1, 9) in
+  let h2 = glnd_fnv_byte(h1, 9) in
   let h3 = fnv_buf(h2, st, base + prev_s, 16) in
-  let h4 = fnv_byte(h3, 9) in
+  let h4 = glnd_fnv_byte(h3, 9) in
   let h5 = fnv_buf(h4, st, base + tgt_s, tgt_len) in
-  let h6 = fnv_byte(h5, 9) in
+  let h6 = glnd_fnv_byte(h5, 9) in
   fnv_buf(h6, st, base + pay_s, pay_len);
 
 effect(openat, read, close, mmap, write)
@@ -804,7 +804,7 @@ fn chunk_line_step(st:int, _i:int, mode:int) -> int =
     nl == pos ? st1 : process_line(st1, pos, nl, mode)));
 
 effect(openat, read, close, mmap, write)
-fn stream_chunk_step(st:int, _i:int, fd:int, mode:int) -> int =
+fn glnd_stream_chunk_step(st:int, _i:int, fd:int, mode:int) -> int =
   (sget(st, 11) == 0 || sget(st, 30) != 0) ? st :
   (let carry = sget(st, 29) in
    let avail = 65536 - carry in
@@ -829,7 +829,7 @@ fn stream_file(st:int, path_off:int, mode:int, missing_ok:int) -> int =
   let fd = sys_openat(at_fdcwd(), st + path_off, o_rd_flags(), 0) in
   fd < 0 ? (missing_ok == 1 ? st : sset(st, 11, 0)) :
   (let st1 = sset(sset(sset(st, 29, 0), 30, 0), 8, 0) in
-   let st2 = iterate(stream_chunk_step, 4096, st1, fd, mode) in
+   let st2 = iterate(glnd_stream_chunk_step, 4096, st1, fd, mode) in
    let cl = sys_close(fd) in
    st2 + (cl & 0));
 
@@ -840,7 +840,7 @@ fn run_txlog(st:int, dry:int) -> int =
   let st1 = build_landed_tmp_path(build_landed_path(build_lock_path(st0b))) in
   let lk = acquire_lock(st1) in
   lk < 0 ? sset(sset(st1, 4, 1), 11, 0) :
-  (let st2 = sset(sset(sset(st1, 9, 0), 10, 1), 19, fnv_init()) in
+  (let st2 = sset(sset(sset(st1, 9, 0), 10, 1), 19, glnd_fnv_init()) in
    let st3 = stream_file(st2, 1024, 0, 0) in
    sget(st3, 11) == 0 ? release_lock(st3) :
    (dry != 0 ? release_lock(st3) :
@@ -850,7 +850,7 @@ fn run_txlog(st:int, dry:int) -> int =
        release_lock(st5t)) :
       (let tmp_fd = sys_openat(at_fdcwd(), st3 + 5632, o_tmp_flags(), mode_0600()) in
        tmp_fd < 0 ? release_lock(sset(st3, 11, 0)) :
-       (let st4a = sset(sset(sset(st3, 26, tmp_fd), 27, 0), 19, fnv_init()) in
+       (let st4a = sset(sset(sset(st3, 26, tmp_fd), 27, 0), 19, glnd_fnv_init()) in
         let st4b = stream_file(st4a, 4608, 2, 1) in
         let st5 = sget(st4b, 11) == 1 ? stream_file(st4b, 1024, 1, 0) : st4b in
         let st6 = sget(st5, 11) == 1 ? wbuf_flush(st5) : st5 in
@@ -934,7 +934,7 @@ fn run_selftest(st:int) -> int =
   let u0 = sys_unlink(p2 + 16384) + sys_unlink(p2 + 16416) + sys_unlink(p2 + 16448) in
   let w0 = write_raw_file(p2 + (u0 & 0), 16384, 8192, 62) in
   let s1 = run_txlog(p2 + (w0 & 0), 1) in
-  let r1 = read_all_file(s1, 16448, 163840, 32768) in
+  let r1 = glnd_read_all_file(s1, 16448, 163840, 32768) in
   let t1_ok = (sget(s1, 11) == 1 && sget(s1, 4) == 0 && sget(s1, 5) == 0 && r1 < 0) ? 1 : 0 in
   let s1b = s1 + ((t1_ok + r1) & 0) in
   let lk1 = sys_openat(at_fdcwd(), s1b + 16416, o_lock_flags(), mode_0600()) in
@@ -943,7 +943,7 @@ fn run_selftest(st:int) -> int =
   let t2_ok = (sget(s2, 11) == 0 && sget(s2, 4) == 1) ? 1 : 0 in
   let lk_rel = sys_unlink(s2 + 16416 + (t2_ok & 0)) in
   let s3 = run_txlog(s2 + (lk_rel & 0), 0) in
-  let rb = read_all_file(s3, 16448, 163840, 32768) in
+  let rb = glnd_read_all_file(s3, 16448, 163840, 32768) in
   let t3_ok = (sget(s3, 11) == 1 && sget(s3, 2) == 1 && rb == 2 &&
                buf_byte(s3, 163840) == 111 && buf_byte(s3, 163841) == 107) ? 1 : 0 in
   let zt = buf_set_byte(s3 + ((t3_ok + rb) & 0), 8251, 88) in

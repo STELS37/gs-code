@@ -28,8 +28,8 @@ import "std/slice.gs"
 //   203 RC_IO
 
 
-fn aget(st:int, base_off:int, idx:int) -> int = bslice_get_u64_le(st, base_off + idx * 8);
-fn aset(st:int, base_off:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);
+fn gcic_aget(st:int, base_off:int, idx:int) -> int = bslice_get_u64_le(st, base_off + idx * 8);
+fn gcic_aset(st:int, base_off:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);
 
 // Memory map inside 1 MiB mmap buffer `st`:
 //   0..511        scalar slots 0..63
@@ -156,23 +156,23 @@ fn record_path(st:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let pn = sget(st, 107) in
   pn >= 2048 ? sset(st, 25, 1) :
-  let u0 = aset(st, off_path_off(), pn, off) in
-  let u1 = aset(u0, off_path_len(), pn, len) in
+  let u0 = gcic_aset(st, off_path_off(), pn, off) in
+  let u1 = gcic_aset(u0, off_path_len(), pn, len) in
   s_inc(u1, 107);
 
 fn record_edge(st:int, from_idx:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let en = sget(st, 10) in
   en >= 2048 ? sset(st, 25, 1) :
-  let u0 = aset(st, off_edge_from(), en, from_idx) in
-  let u1 = aset(u0, off_edge_off(), en, off) in
-  let u2 = aset(u1, off_edge_len(), en, len) in
-  let u3 = aset(u2, off_edge_to(), en, 0 - 1) in
+  let u0 = gcic_aset(st, off_edge_from(), en, from_idx) in
+  let u1 = gcic_aset(u0, off_edge_off(), en, off) in
+  let u2 = gcic_aset(u1, off_edge_len(), en, len) in
+  let u3 = gcic_aset(u2, off_edge_to(), en, 0 - 1) in
   s_inc(u3, 10);
 
 fn on_string(st:int, off:int, len:int) -> int =
   let d = sget(st, 103) in
-  let ek = aget(st, off_stk_ekey(), d) in
+  let ek = gcic_aget(st, off_stk_ekey(), d) in
   let buf = sget(st, 5) in
   d == 1 ? (
     ek == 1 ? (
@@ -196,8 +196,8 @@ fn on_string(st:int, off:int, len:int) -> int =
     let ck = sget(st, 105) in
     ck == 1 ? (
       let ci = sget(st, 17) in
-      let u0 = aset(st, off_chk_off(), ci, off) in
-      let u1 = aset(u0, off_chk_len(), ci, len) in
+      let u0 = gcic_aset(st, off_chk_off(), ci, off) in
+      let u1 = gcic_aset(u0, off_chk_len(), ci, len) in
       sset(u1, 18, 1)
     ) :
     ck == 4 ? record_path(st, off, len) : st
@@ -224,20 +224,20 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
   c == 34 ? (let u = sset(sset(st, 100, 1), 102, i + 1) in acc + (u & 0)) :
   c == 58 ? (
     let d = sget(st, 103) in
-    let u = aset(st, off_stk_ekey(), d, 0) in
+    let u = gcic_aset(st, off_stk_ekey(), d, 0) in
     acc + (u & 0)
   ) :
   c == 44 ? (
     let d = sget(st, 103) in
-    aget(st, off_stk_type(), d) == 1 ?
-      (let u = aset(st, off_stk_ekey(), d, 1) in acc + (u & 0)) : acc
+    gcic_aget(st, off_stk_type(), d) == 1 ?
+      (let u = gcic_aset(st, off_stk_ekey(), d, 1) in acc + (u & 0)) : acc
   ) :
   c == 123 ? (
     let nd = sget(st, 103) + 1 in
     nd >= 64 ? (let u = sset(st, 25, 1) in acc + (u & 0)) :
     let u0 = sset(st, 103, nd) in
-    let u1 = aset(u0, off_stk_type(), nd, 1) in
-    let u2 = aset(u1, off_stk_ekey(), nd, 1) in
+    let u1 = gcic_aset(u0, off_stk_type(), nd, 1) in
+    let u2 = gcic_aset(u1, off_stk_ekey(), nd, 1) in
     let u3 = (nd == 3 && sget(u2, 106) == 1) ? (
       let ci = sget(u2, 8) in
       ci >= 512 ? sset(u2, 25, 1) :
@@ -249,8 +249,8 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
     let nd = sget(st, 103) + 1 in
     nd >= 64 ? (let u = sset(st, 25, 1) in acc + (u & 0)) :
     let u0 = sset(st, 103, nd) in
-    let u1 = aset(u0, off_stk_type(), nd, 2) in
-    let u2 = aset(u1, off_stk_ekey(), nd, 0) in
+    let u1 = gcic_aset(u0, off_stk_type(), nd, 2) in
+    let u2 = gcic_aset(u1, off_stk_ekey(), nd, 0) in
     let u3 = (nd == 2 && sget(u2, 104) == 2) ? sset(sset(u2, 106, 1), 12, 1) : u2 in
     let u4 = (nd == 4 && sget(u3, 106) == 1 && sget(u3, 105) == 2) ? sset(u3, 108, 1) : u3 in
     let u5 = (nd == 4 && sget(u4, 106) == 1 && sget(u4, 105) == 5) ? sset(u4, 109, 1) : u4 in
@@ -260,11 +260,11 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
     let d = sget(st, 103) in
     let u0 = (d == 3 && sget(st, 106) == 1) ? (
       let ci = sget(st, 17) in
-      (sget(st, 18) == 0 || aget(st, off_chk_len(), ci) == 0) ? sset(st, 25, 1) :
+      (sget(st, 18) == 0 || gcic_aget(st, off_chk_len(), ci) == 0) ? sset(st, 25, 1) :
       let m = sget(st, 22) in
-      let w0 = aset(st, off_chk_mand(), ci, m) in
-      let w1 = aset(w0, off_chk_indeg(), ci, 0) in
-      let w2 = aset(w1, off_chk_done(), ci, 0) in
+      let w0 = gcic_aset(st, off_chk_mand(), ci, m) in
+      let w1 = gcic_aset(w0, off_chk_indeg(), ci, 0) in
+      let w2 = gcic_aset(w1, off_chk_done(), ci, 0) in
       let w3 = m == 1 ? s_inc(w2, 9) : w2 in
       let w4 = sget(w3, 23) == 0 ? sset(w3, 24, 1) : w3 in
       s_inc(w4, 8)
@@ -282,76 +282,76 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
     acc + (u2 & 0)
   ) :
   (sget(st, 103) == 3 && sget(st, 106) == 1 && sget(st, 105) == 3
-   && aget(st, off_stk_ekey(), 3) == 0) ? (
+   && gcic_aget(st, off_stk_ekey(), 3) == 0) ? (
     c == 116 ? (let u = sset(st, 22, 1) in acc + (u & 0)) :
     c == 102 ? (let u = sset(st, 22, 0) in acc + (u & 0)) : acc
   ) : acc;
 
 // Validation Step 1: duplicate check IDs
-fn dup_inner_step(acc:int, j:int, st:int) -> int =
+fn gcic_dup_inner_step(acc:int, j:int, st:int) -> int =
   sget(st, 31) != 0 ? acc :
   let i = sget(st, 51) in
   j <= i ? acc :
-  slice_eq(st, aget(st, off_chk_off(), i), aget(st, off_chk_len(), i),
-               aget(st, off_chk_off(), j), aget(st, off_chk_len(), j)) == 1 ?
+  slice_eq(st, gcic_aget(st, off_chk_off(), i), gcic_aget(st, off_chk_len(), i),
+               gcic_aget(st, off_chk_off(), j), gcic_aget(st, off_chk_len(), j)) == 1 ?
     (let u = sset(sset(st, 31, 1), 42, j) in acc + (u & 0)) : acc;
 
-fn dup_outer_step(acc:int, i:int, st:int) -> int =
+fn gcic_dup_outer_step(acc:int, i:int, st:int) -> int =
   sget(st, 31) != 0 ? acc :
   let s0 = sset(st, 51, i) in
-  let r = iterate(dup_inner_step, sget(s0, 8), 0, s0) in
+  let r = iterate(gcic_dup_inner_step, sget(s0, 8), 0, s0) in
   acc + (r & 0);
 
 // Validation Step 2: resolve depends_on edges -> indices + build indegrees
 fn dep_find_step(acc:int, v:int, st:int) -> int =
   acc >= 0 ? acc :
   let e = sget(st, 52) in
-  slice_eq(st, aget(st, off_edge_off(), e), aget(st, off_edge_len(), e),
-               aget(st, off_chk_off(), v), aget(st, off_chk_len(), v)) == 1 ? v : acc;
+  slice_eq(st, gcic_aget(st, off_edge_off(), e), gcic_aget(st, off_edge_len(), e),
+               gcic_aget(st, off_chk_off(), v), gcic_aget(st, off_chk_len(), v)) == 1 ? v : acc;
 
 fn dep_resolve_step(acc:int, e:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let s0 = sset(st, 52, e) in
   let v = iterate(dep_find_step, sget(s0, 8), 0 - 1, s0) in
   v < 0 ? (let u = sset(sset(s0, 32, 1), 43, e) in acc + (u & 0)) :
-  let u0 = aset(s0, off_edge_to(), e, v) in
-  let from = aget(u0, off_edge_from(), e) in
-  let u1 = aset(u0, off_chk_indeg(), from, aget(u0, off_chk_indeg(), from) + 1) in
+  let u0 = gcic_aset(s0, off_edge_to(), e, v) in
+  let from = gcic_aget(u0, off_edge_from(), e) in
+  let u1 = gcic_aset(u0, off_chk_indeg(), from, gcic_aget(u0, off_chk_indeg(), from) + 1) in
   acc + (u1 & 0);
 
 // Validation Step 3: Kahn's iterative topo-sort + cycle detection
 fn kahn_find_step(acc:int, u:int, st:int) -> int =
   acc >= 0 ? acc :
-  (aget(st, off_chk_done(), u) == 0 && aget(st, off_chk_indeg(), u) == 0) ? u : acc;
+  (gcic_aget(st, off_chk_done(), u) == 0 && gcic_aget(st, off_chk_indeg(), u) == 0) ? u : acc;
 
 fn kahn_dec_step(acc:int, e:int, st:int) -> int =
-  aget(st, off_edge_to(), e) != sget(st, 53) ? acc :
-  let from = aget(st, off_edge_from(), e) in
-  let u = aset(st, off_chk_indeg(), from, aget(st, off_chk_indeg(), from) - 1) in
+  gcic_aget(st, off_edge_to(), e) != sget(st, 53) ? acc :
+  let from = gcic_aget(st, off_edge_from(), e) in
+  let u = gcic_aset(st, off_chk_indeg(), from, gcic_aget(st, off_chk_indeg(), from) - 1) in
   acc + (u & 0);
 
 fn kahn_outer_step(acc:int, step:int, st:int) -> int =
   sget(st, 33) != 0 ? acc :
   let u = iterate(kahn_find_step, sget(st, 8), 0 - 1, st) in
   u < 0 ? (let s1 = sset(st, 33, 1) in acc + (s1 & 0)) :
-  let u0 = aset(st, off_chk_done(), u, 1) in
+  let u0 = gcic_aset(st, off_chk_done(), u, 1) in
   let u1 = s_inc(sset(u0, 53, u), 26) in
   let r = iterate(kahn_dec_step, sget(u1, 10), 0, u1) in
   acc + (r & 0);
 
 // Validation Step 4: path existence check (source + inputs[]) via sys_openat
-fn copy_path_step(acc:int, i:int, st:int) -> int =
+fn gcic_copy_path_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, off_path_scr() + i, ub(sget(st, 5), sget(st, 13) + i)) in
   acc + (u & 0);
 
 effect(openat, close, mem)
 fn path_check_step(acc:int, p:int, st:int) -> int =
   sget(st, 110) != 0 ? acc :
-  let off = aget(st, off_path_off(), p) in
-  let len = aget(st, off_path_len(), p) in
+  let off = gcic_aget(st, off_path_off(), p) in
+  let len = gcic_aget(st, off_path_len(), p) in
   (len <= 0 || len >= 1020) ? acc :
   let s0 = sset(st, 13, off) in
-  let cp = iterate(copy_path_step, len, 0, s0) in
+  let cp = iterate(gcic_copy_path_step, len, 0, s0) in
   let z = wr_b(s0 + (cp & 0), off_path_scr() + len, 0) in
   let fd = sys_openat(0 - 100, z + off_path_scr(), 0, 0) in
   fd < 0 ? (let u = sset(sset(st, 110, 1), 111, p) in acc + (u & 0)) :
@@ -359,7 +359,7 @@ fn path_check_step(acc:int, p:int, st:int) -> int =
   acc + (cl & 0);
 
 effect(openat, close, mem)
-fn validate_buf(st:int, in_len:int, check_paths:int) -> int =
+fn gcic_validate_buf(st:int, in_len:int, check_paths:int) -> int =
   let s0 = sset(sset(sset(st, 4, in_len), 5, st + 65536), 8, 0) in
   let s1 = sset(sset(sset(sset(s0, 9, 0), 10, 0), 11, 0), 12, 0) in
   let s2 = sset(sset(sset(sset(sset(sset(s1, 23, 0), 24, 0), 25, 0), 26, 0), 31, 0), 32, 0) in
@@ -372,7 +372,7 @@ fn validate_buf(st:int, in_len:int, check_paths:int) -> int =
     (let f = sset(s6, 41, 1) in 10 + (f & 0)) :
   sget(s6, 9) != sget(s6, 8) ? (let f = sset(s6, 41, 5) in 10 + (f & 0)) :
   sget(s6, 24) != 0 ? (let f = sset(s6, 41, 7) in 10 + (f & 0)) :
-  let rd = iterate(dup_outer_step, sget(s6, 8), 0, s6) in
+  let rd = iterate(gcic_dup_outer_step, sget(s6, 8), 0, s6) in
   let s7 = s6 + (rd & 0) in
   sget(s7, 31) != 0 ? (let f = sset(s7, 41, 2) in 11 + (f & 0)) :
   let re = iterate(dep_resolve_step, sget(s7, 10), 0, s7) in
@@ -490,7 +490,7 @@ fn run_selftest(st:int) -> int =
   let o1 = pb(b, o1, 44) in
   let o1 = put_chk(b, o1, 98, 97) in
   let o1 = pb(b, pb(b, o1, 93), 125) in
-  let r1 = validate_buf(st, o1, 0) in
+  let r1 = gcic_validate_buf(st, o1, 0) in
   let p1 = (r1 == 0 && sget(st, 8) == 2 && sget(st, 9) == 2 && sget(st, 10) == 1 && sget(st, 26) == 2) ? 1 : 0 in
 
   let o2 = put_hdr(b) in
@@ -498,13 +498,13 @@ fn run_selftest(st:int) -> int =
   let o2 = pb(b, o2, 44) in
   let o2 = put_chk(b, o2, 98, 97) in
   let o2 = pb(b, pb(b, o2, 93), 125) in
-  let r2 = validate_buf(st, o2, 0) in
+  let r2 = gcic_validate_buf(st, o2, 0) in
   let p2 = (r2 == 13 && sget(st, 41) == 4) ? 1 : 0 in
 
   let o3 = put_hdr(b) in
   let o3 = put_chk(b, o3, 97, 122) in
   let o3 = pb(b, pb(b, o3, 93), 125) in
-  let r3 = validate_buf(st, o3, 0) in
+  let r3 = gcic_validate_buf(st, o3, 0) in
   let p3 = (r3 == 13 && sget(st, 41) == 3) ? 1 : 0 in
 
   let o4 = put_hdr(b) in
@@ -512,19 +512,19 @@ fn run_selftest(st:int) -> int =
   let o4 = pb(b, o4, 44) in
   let o4 = put_chk(b, o4, 97, 0) in
   let o4 = pb(b, pb(b, o4, 93), 125) in
-  let r4 = validate_buf(st, o4, 0) in
+  let r4 = gcic_validate_buf(st, o4, 0) in
   let p4 = (r4 == 11 && sget(st, 41) == 2) ? 1 : 0 in
 
   let o5 = put_hdr(b) in
   let o5 = put_chk_ex(b, o5, 97, 0, 0, 1) in
   let o5 = pb(b, pb(b, o5, 93), 125) in
-  let r5 = validate_buf(st, o5, 0) in
+  let r5 = gcic_validate_buf(st, o5, 0) in
   let p5 = (r5 == 10 && sget(st, 41) == 5) ? 1 : 0 in
 
   let o6 = put_hdr(b) in
   let o6 = put_chk_ex(b, o6, 97, 0, 1, 0) in
   let o6 = pb(b, pb(b, o6, 93), 125) in
-  let r6 = validate_buf(st, o6, 0) in
+  let r6 = gcic_validate_buf(st, o6, 0) in
   let p6 = (r6 == 10 && sget(st, 41) == 7) ? 1 : 0 in
 
   let passed = p1 + p2 + p3 + p4 + p5 + p6 in
@@ -998,7 +998,7 @@ fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
   n <= 0 ? (let fl = rc_emit_status(st1, path, 203, 3) in 203 + (fl & 0)) :
   (n >= 4 && (buf_byte(st1 + 65536, 0) & 255) == 35 && (buf_byte(st1 + 65536, 1) & 255) == 105
    && (buf_byte(st1 + 65536, 2) & 255) == 100 && (buf_byte(st1 + 65536, 3) & 255) == 9) ? (
-    let rc = validate_tsv_buf(st1, n) in
+    let rc = gcic_validate_tsv_buf(st1, n) in
     rc != 0 ? (let fl = emit_tsv_result(st1, rc) in rc + (fl & 0)) :
     (mode == 1 || mode == 2) ? 0 : (
       let cnt = sget(st1, 115) in
@@ -1076,7 +1076,7 @@ fn is_help(p:int) -> int =
   || (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 : 0;
 
 effect(write, mem)
-fn run_help(st:int) -> int =
+fn gcic_run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put4(o, 103, 115, 95, 99) in
   let o = ob_put4(o, 105, 95, 99, 97) in
@@ -1186,8 +1186,8 @@ fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
   let raw_p = cli_argv_ptr(3 + i) in
   let p = (ub(raw_p, 0) == 46 && ub(raw_p, 1) == 47) ? (raw_p + 2) : raw_p in
   let len = tsv_cstr_len(p) in
-  let s1 = aset(st, 2822152, i, p) in
-  let s2 = aset(s1, 2822664, i, len) in
+  let s1 = gcic_aset(st, 2822152, i, p) in
+  let s2 = gcic_aset(s1, 2822664, i, len) in
   let g = (tsv_is_global_checks(p, len) == 1 || tsv_is_global_seed(p, len) == 1) ? 1 : 0 in
   let s3 = g == 1 ? sset(s2, 116, 1) : s2 in
   acc + (s3 & 0);
@@ -1207,8 +1207,8 @@ fn tsv_tok_matches_one(st:int, off:int, len:int, cp:int, clen:int) -> int =
 
 fn tsv_tok_match_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
-  let cp = aget(st, 2822152, k) in
-  let clen = aget(st, 2822664, k) in
+  let cp = gcic_aget(st, 2822152, k) in
+  let clen = gcic_aget(st, 2822664, k) in
   tsv_tok_matches_one(st, sget(st, 126), sget(st, 127), cp, clen);
 
 fn tsv_tok_matches_any(st:int, off:int, len:int) -> int =
@@ -1371,9 +1371,9 @@ fn tv_eq_id_step(acc:int, i:int, st:int) -> int =
 
 fn tv_find_dup_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
-  let l2 = aget(st, off_chk_len(), k) in
+  let l2 = gcic_aget(st, off_chk_len(), k) in
   l2 != sget(st, 119) ? 0 :
-  let s0 = sset(sset(st, 123, sget(st, 118)), 124, aget(st, off_chk_off(), k)) in
+  let s0 = sset(sset(st, 123, sget(st, 118)), 124, gcic_aget(st, off_chk_off(), k)) in
   iterate(tv_eq_id_step, l2, 1, s0);
 
 fn tv_finish_row(st:int, end_off:int) -> int =
@@ -1389,8 +1389,8 @@ fn tv_finish_row(st:int, end_off:int) -> int =
         let s1 = sset(st, 119, id_len) in
         let dup = iterate(tv_find_dup_step, cnt, 0, s1) in
         dup != 0 ? (let u = sset(s1, 120, 11) in u & 0) : (
-          let u1 = aset(s1, off_chk_off(), cnt, sget(s1, 118)) in
-          let u2 = aset(u1, off_chk_len(), cnt, id_len) in
+          let u1 = gcic_aset(s1, off_chk_off(), cnt, sget(s1, 118)) in
+          let u2 = gcic_aset(u1, off_chk_len(), cnt, id_len) in
           let u3 = sset(u2, 115, cnt + 1) in
           u3 & 0
         )
@@ -1431,7 +1431,7 @@ fn tv_byte_step(acc:int, i:int, st:int) -> int =
     )
   );
 
-fn validate_tsv_buf(st:int, n:int) -> int =
+fn gcic_validate_tsv_buf(st:int, n:int) -> int =
   (n < 4 || (buf_byte(st + 65536, 0) & 255) != 35 || (buf_byte(st + 65536, 1) & 255) != 105
    || (buf_byte(st + 65536, 2) & 255) != 100 || (buf_byte(st + 65536, 3) & 255) != 9) ? 10 :
   let s0 = sset(sset(sset(sset(sset(st, 0, 0), 113, 0), 114, 1), 115, 0), 116, 0) in
@@ -1478,13 +1478,13 @@ fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(4194304) in
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
-  is_help(a1) == 1 ? sys_exit(run_help(st)) :
+  is_help(a1) == 1 ? sys_exit(gcic_run_help(st)) :
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   is_check_tsv(a1) == 1 ? (
     argc < 3 ? sys_exit(201) :
     let n = read_file(st, cli_argv_ptr(2)) in
     n <= 0 ? (let fl = emit_tsv_result(st, 203) in sys_exit(203 + (fl & 0))) :
-    let rc = validate_tsv_buf(st, n) in
+    let rc = gcic_validate_tsv_buf(st, n) in
     let fl = emit_tsv_result(st, rc) in
     sys_exit(rc + (fl & 0))
   ) :
@@ -1520,7 +1520,7 @@ fn main(argc_dummy:int) -> int =
       let fl = emit_result(s0, 203) in
       sys_exit(203 + (fl & 0))
     ) :
-    let rc = validate_buf(st, n, chk_p) in
+    let rc = gcic_validate_buf(st, n, chk_p) in
     let fl = emit_result(st, rc) in
     sys_exit(rc + (fl & 0))
   ) : sys_exit(201);

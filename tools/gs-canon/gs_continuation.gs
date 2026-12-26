@@ -77,7 +77,7 @@ fn ob_copy_cstr_step(acc:int, i:int, st:int) -> int =
   b == 0 ? (let u = sset(st, 32, 1) in acc + (u & 0)) :
   let u = ob_put(st, b) in acc + (u & 0);
 
-fn ob_put_cstr(st:int, ptr:int) -> int =
+fn gcnt_ob_put_cstr(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 31, ptr), 32, 0) in
   let r = iterate(ob_copy_cstr_step, 1024, 0, s0) in
   s0 + (r & 0);
@@ -150,7 +150,7 @@ fn dst_put_uint(st:int, v:int) -> int =
   let r1 = iterate(dst_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-fn build_lock_path(st:int, path:int) -> int =
+fn gcnt_build_lock_path(st:int, path:int) -> int =
   let s0 = aset(aset(st, 9, st + 2278400), 7, 0) in
   let s1 = dst_put_cstr(s0, path) in
   let s2 = dst_put_b(dst_put_b(dst_put_b(dst_put_b(dst_put_b(s1, 46), 108), 111), 99), 107) in
@@ -179,21 +179,21 @@ fn lock_try_step(i:int, acc:int, st:int) -> int =
       0 + (sp & 0);
 
 effect(openat, close, mmap)
-fn acquire_lock(st:int, path:int) -> int =
+fn gcnt_acquire_lock(st:int, path:int) -> int =
   let s0 = aset(st, 0, 0 - 1) in
-  let lp = build_lock_path(s0, path) in
+  let lp = gcnt_build_lock_path(s0, path) in
   let got = iterate(lock_try_step, 2000, 0, s0 + (lp & 0)) in
   aget(s0 + (got & 0), 0);
 
 effect(close, unlink)
-fn release_lock(st:int, fd:int) -> int =
+fn gcnt_release_lock(st:int, fd:int) -> int =
   fd < 0 ? 0 :
     let c = sys_close(fd) in
     let u = sys_unlink(st + 2278400) in
     0 + (c & 0) + (u & 0);
 
 effect(openat, write, close, rename, unlink, getpid, mmap)
-fn atomic_write_file(st:int, path:int) -> int =
+fn gcnt_atomic_write_file(st:int, path:int) -> int =
   let tp = build_tmp_path(st, path) in
   // O_WRONLY | O_CREAT | O_TRUNC = 577, mode = 0644 (420)
   let fd = sys_openat(0 - 100, tp, 577, 420) in
@@ -507,7 +507,7 @@ fn find_id_line_check(st:int, ls:int, le:int) -> int =
   eq_buf_cstr(s1, sget(s1, 13), sget(s1, 14), sget(s1, 60)) == 1 ?
     sset(sset(sset(s1, 61, 1), 62, ls), 63, le) : s1;
 
-fn find_id_step(acc:int, i:int, st:int) -> int =
+fn gcnt_find_id_step(acc:int, i:int, st:int) -> int =
   sget(st, 61) != 0 ? acc :
   let n = sget(st, 29) in
   i >= n ? acc :
@@ -520,7 +520,7 @@ fn find_id_step(acc:int, i:int, st:int) -> int =
 
 fn find_line_by_id(st:int, n:int, id_ptr:int) -> int =
   let s0 = sset(sset(sset(sset(st, 60, id_ptr), 61, 0), 55, 0), 29, n) in
-  let r = iterate(find_id_step, n, 0, s0) in
+  let r = iterate(gcnt_find_id_step, n, 0, s0) in
   let s1 = s0 + (r & 0) in
   sget(s1, 61) == 0 && sget(s1, 55) < n ? find_id_line_check(s1, sget(s1, 55), n) : s1;
 
@@ -569,7 +569,7 @@ fn nget(st:int, idx:int, field:int) -> int = sget(node_base(st, idx), field);
 fn nset(st:int, idx:int, field:int, val:int) -> int =
   let u = sset(node_base(st, idx), field, val) in st + (u & 0);
 
-fn cget(st:int, idx:int) -> int = ub(st + 2260992, idx);
+fn gcnt_cget(st:int, idx:int) -> int = ub(st + 2260992, idx);
 fn cset(st:int, idx:int, val:int) -> int =
   let u = wr_b(st + 2260992, idx, val) in st + (u & 0);
 
@@ -658,7 +658,7 @@ fn dfs_loop_step(acc:int, i:int, st:int) -> int =
     let st_a = st + (u_adv & 0) in
     let v = find_node_by_slice(st_a, q1 + 1, q2 - (q1 + 1)) in
     v < 0 ? acc :
-    let cv = cget(st_a, v) in
+    let cv = gcnt_cget(st_a, v) in
     cv == 1 ? (let s1 = aset(st_a, 2, 1) in acc + (s1 & 0)) :
     cv == 0 ? (
       let s1 = cset(st_a, v, 1) in
@@ -670,7 +670,7 @@ fn dfs_loop_step(acc:int, i:int, st:int) -> int =
 fn dfs_start_step(acc:int, i:int, st:int) -> int =
   aget(st, 2) != 0 ? acc :
   i >= aget(st, 1) ? acc :
-  cget(st, i) != 0 ? acc :
+  gcnt_cget(st, i) != 0 ? acc :
   let s1 = cset(st, i, 1) in
   let s2 = aset(s1, 3, 0) in
   let s3 = stk_push(s2, i, nget(s2, i, 2)) in
@@ -815,29 +815,29 @@ fn run_topo_next(st:int, n:int) -> int =
 
 effect(openat, read, write, close, rename, unlink, getpid, mmap)
 fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
-  let lfd = acquire_lock(st, path) in
+  let lfd = gcnt_acquire_lock(st, path) in
   lfd < 0 ? emit_err(st, 7, 76, 75, 69, 82) :
   let n = read_file(st, path) in
-  n <= 0 ? (let rl = release_lock(st, lfd) in 2 + (rl & 0)) :
+  n <= 0 ? (let rl = gcnt_release_lock(st, lfd) in 2 + (rl & 0)) :
   let sf = find_line_by_id(st, n, tid) in
-  sget(sf, 61) == 0 ? (let rl = release_lock(st, lfd) in emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0)) :
+  sget(sf, 61) == 0 ? (let rl = gcnt_release_lock(st, lfd) in emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0)) :
   let t_ls = sget(sf, 62) in
   let t_le = sget(sf, 63) in
   let fl_line = sget(sf, 12) in
-  ((fl_line & 2048) != 0) ? (let rl = release_lock(st, lfd) in emit_err(sf, 9, 68, 79, 78, 69) + (rl & 0)) :
+  ((fl_line & 2048) != 0) ? (let rl = gcnt_release_lock(st, lfd) in emit_err(sf, 9, 68, 79, 78, 69) + (rl & 0)) :
   let has_obj = sget(sf, 47) in
   let same_owner = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), owner) == 1) ? 1 : 0 in
-  (has_obj == 1 && same_owner == 0) ? (let rl = release_lock(st, lfd) in emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0)) :
+  (has_obj == 1 && same_owner == 0) ? (let rl = gcnt_release_lock(st, lfd) in emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0)) :
   let sw = rewrite_for_done(sf, n, t_ls, t_le, sget(sf, 15), sget(sf, 16), sget(sf, 40), sha_ptr) in
-  let wr = atomic_write_file(sw, path) in
-  let rl = release_lock(st, lfd) in
+  let wr = gcnt_atomic_write_file(sw, path) in
+  let rl = gcnt_release_lock(st, lfd) in
   wr != 0 ? (emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
   let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
   let ob = ob_put4(ob, 79, 78, 84, 95) in
   let ob = ob_put4(ob, 68, 79, 78, 69) in
   let ob = ob_put4(ob, 95, 79, 75, 32) in
-  let ob = ob_put_cstr(ob, tid) in
-  let ob = ob_put(ob_put_cstr(ob_put(ob, 32), sha_ptr), 10) in
+  let ob = gcnt_ob_put_cstr(ob, tid) in
+  let ob = ob_put(gcnt_ob_put_cstr(ob_put(ob, 32), sha_ptr), 10) in
   let fl = ob_flush(ob) in
   0 + (fl & 0) + (rl & 0);
 
@@ -978,7 +978,7 @@ fn cmd_projects_run(st:int, path:int) -> int =
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
-fn main_after_mmap(st:int, argc:int) -> int =
+fn gcnt_main_after_mmap(st:int, argc:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   argc < 3 ? sys_exit(201) :
@@ -1001,31 +1001,31 @@ fn main_after_mmap(st:int, argc:int) -> int =
     let ttl = parse_uint_cstr(st, cli_argv_ptr(5)) in
     let now_ts = parse_uint_cstr(st, cli_argv_ptr(6)) in
     let exp_ts = now_ts + ttl in
-    let lfd = acquire_lock(st, path) in
+    let lfd = gcnt_acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let cyc = detect_dep_cycle(st, n) in
-    cyc != 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(st, 8, 67, 89, 67, 76) + (rl & 0))) :
+    cyc != 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(st, 8, 67, 89, 67, 76) + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) == 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
+    sget(sf, 61) == 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
     let t_ls = sget(sf, 62) in
     let t_le = sget(sf, 63) in
     let has_obj = sget(sf, 47) in
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
-    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
+    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
     let deps_ok = check_target_deps(sf, n, sget(sf, 45), t_le) in
-    deps_ok == 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 5, 68, 69, 80, 83) + (rl & 0))) :
+    deps_ok == 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 5, 68, 69, 80, 83) + (rl & 0))) :
     let sr = scan_line(sf, t_ls, t_le) in
     let sw = rewrite_with_lock(sr, n, t_ls, t_le, sget(sr, 40), 1, agent, exp_ts) in
-    let wr = atomic_write_file(sw, path) in
-    let rl = release_lock(st, lfd) in
+    let wr = gcnt_atomic_write_file(sw, path) in
+    let rl = gcnt_release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ob_put4(ob, 67, 76, 65, 73) in
-    let ob = ob_put_cstr(ob_put(ob_put4(ob, 77, 95, 79, 75), 32), tid) in
+    let ob = gcnt_ob_put_cstr(ob_put(ob_put4(ob, 77, 95, 79, 75), 32), tid) in
     let ob = ob_put(ob_put_int(ob_put(ob, 32), exp_ts), 10) in
     let fl = ob_flush(ob) in
     sys_exit(0 + (fl & 0) + (rl & 0))
@@ -1035,27 +1035,27 @@ fn main_after_mmap(st:int, argc:int) -> int =
     let tid = cli_argv_ptr(3) in
     let agent = cli_argv_ptr(4) in
     let now_ts = parse_uint_cstr(st, cli_argv_ptr(5)) in
-    let lfd = acquire_lock(st, path) in
+    let lfd = gcnt_acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) == 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
+    sget(sf, 61) == 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
     let t_ls = sget(sf, 62) in
     let t_le = sget(sf, 63) in
     let lock_key_off = sget(sf, 40) in
     let has_obj = sget(sf, 47) in
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
-    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
+    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
     let sw = rewrite_with_lock(sf, n, t_ls, t_le, lock_key_off, 0, agent, 0) in
-    let wr = atomic_write_file(sw, path) in
-    let rl = release_lock(st, lfd) in
+    let wr = gcnt_atomic_write_file(sw, path) in
+    let rl = gcnt_release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ob_put4(ob, 82, 69, 76, 95) in
-    let ob = ob_put(ob_put_cstr(ob_put(ob_put(ob_put(ob, 79), 75), 32), tid), 10) in
+    let ob = ob_put(gcnt_ob_put_cstr(ob_put(ob_put(ob_put(ob, 79), 75), 32), tid), 10) in
     let fl = ob_flush(ob) in
     sys_exit(0 + (fl & 0) + (rl & 0))
   ) :
@@ -1064,12 +1064,12 @@ fn main_after_mmap(st:int, argc:int) -> int =
     let tid = cli_argv_ptr(3) in
     let nstep = cli_argv_ptr(4) in
     let ver = cli_argv_ptr(5) in
-    let lfd = acquire_lock(st, path) in
+    let lfd = gcnt_acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) != 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 6, 68, 85, 80, 73) + (rl & 0))) :
+    sget(sf, 61) != 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(emit_err(sf, 6, 68, 85, 80, 73) + (rl & 0))) :
     let a0 = wb_put_buf(sset(sf, 30, 0), 0, n) in
     let a1b = (n > 0 && ub(a0 + 65536, n - 1) != 10) ? wb_put(a0, 10) : a0 in
     let a2 = wb_put(wb_put(wb_put(wb_put4(a1b, 123, 34, 105, 100), 34), 58), 34) in
@@ -1087,27 +1087,27 @@ fn main_after_mmap(st:int, argc:int) -> int =
     let a14 = wb_put4(wb_put4(wb_put4(a13, 58, 91, 93, 44), 34, 97, 99, 99), 101, 112, 116, 97) in
     let a15 = wb_put4(wb_put4(wb_put4(a14, 110, 99, 101, 34), 58, 34, 111, 107), 34, 125, 10, 10) in
     let a16 = sset(a15, 30, sget(a15, 30) - 1) in
-    let wr = atomic_write_file(a16, path) in
-    let rl = release_lock(st, lfd) in
+    let wr = gcnt_atomic_write_file(a16, path) in
+    let rl = gcnt_release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(a16, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(a16, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ob_put4(ob, 65, 68, 68, 95) in
-    let ob = ob_put(ob_put_cstr(ob_put(ob_put(ob_put(ob, 79), 75), 32), tid), 10) in
+    let ob = ob_put(gcnt_ob_put_cstr(ob_put(ob_put(ob_put(ob, 79), 75), 32), tid), 10) in
     let fl = ob_flush(ob) in
     sys_exit(0 + (fl & 0) + (rl & 0))
   ) :
   is_gc_locks(a1) == 1 ? (
     argc < 4 ? sys_exit(201) :
     let now_ts = parse_uint_cstr(st, cli_argv_ptr(3)) in
-    let lfd = acquire_lock(st, path) in
+    let lfd = gcnt_acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = gcnt_release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let sg = run_gc_locks(st, n, now_ts) in
     let cleaned = aget(sg, 4) in
-    let wr = cleaned > 0 ? atomic_write_file(sg, path) : 0 in
-    let rl = release_lock(st, lfd) in
+    let wr = cleaned > 0 ? gcnt_atomic_write_file(sg, path) : 0 in
+    let rl = gcnt_release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sg, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sg, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -1129,4 +1129,4 @@ fn main(argc_dummy:int) -> int =
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(2359296) in
   st <= 0 ? sys_exit(202) :
-  main_after_mmap(st, argc);
+  gcnt_main_after_mmap(st, argc);

@@ -116,18 +116,18 @@ fn scan_lines_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 4096, i) in
   c == 10 ? (let u = classify_line(st, acc, i) in (i + 1) + (u & 0)) : acc;
 
-fn reset_counts(st:int) -> int =
+fn gcn_reset_counts(st:int) -> int =
   let s = sset(sset(sset(sset(st, 4, 0), 5, 0), 6, 0), 7, 0) in
   let s = sset(sset(sset(sset(s, 8, 0), 9, 0), 10, 0), 11, 0) in
   sset(sset(sset(s, 12, 0), 13, 0), 14, 0);
 
-fn audit_tree_buf(st:int, n:int) -> int =
-  let s0 = reset_counts(st) in
+fn gcn_audit_tree_buf(st:int, n:int) -> int =
+  let s0 = gcn_reset_counts(st) in
   let last = iterate(scan_lines_step, n, 0, s0) in
   last < n ? classify_line(s0, last, n) : s0;
 
 effect(read)
-fn read_stdin_step(acc:int, i:int, st:int) -> int =
+fn gcn_read_stdin_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 4190208 - acc in
@@ -258,7 +258,7 @@ fn build_path_prefix(st:int, root:int) -> int =
   let u2 = wr_b(st + 600, rlen + (u & 0), 47) in
   rlen + 1 + (u2 & 0);
 
-fn p_put4(buf:int, o:int, a:int, b:int, c:int, d:int) -> int =
+fn gcn_p_put4(buf:int, o:int, a:int, b:int, c:int, d:int) -> int =
   let u0 = wr_b(buf, o, a) in
   let u1 = wr_b(buf, o + 1, b) in
   let u2 = wr_b(buf, o + 2, c) in
@@ -286,54 +286,54 @@ fn run_doctor(st:int, root:int) -> int =
   let p = st + 600 in
   let base = build_path_prefix(st, root) in
   // 1: bootstrap/gs-seed.x86_64.elf
-  let o = p_put4(p, base, 98, 111, 111, 116) in
-  let o = p_put4(p, o, 115, 116, 114, 97) in
-  let o = p_put4(p, o, 112, 47, 103, 115) in
-  let o = p_put4(p, o, 45, 115, 101, 101) in
-  let o = p_put4(p, o, 100, 46, 120, 56) in
-  let o = p_put4(p, o, 54, 95, 54, 52) in
-  let o = p_put4(p, o, 46, 101, 108, 102) in
+  let o = gcn_p_put4(p, base, 98, 111, 111, 116) in
+  let o = gcn_p_put4(p, o, 115, 116, 114, 97) in
+  let o = gcn_p_put4(p, o, 112, 47, 103, 115) in
+  let o = gcn_p_put4(p, o, 45, 115, 101, 101) in
+  let o = gcn_p_put4(p, o, 100, 46, 120, 56) in
+  let o = gcn_p_put4(p, o, 54, 95, 54, 52) in
+  let o = gcn_p_put4(p, o, 46, 101, 108, 102) in
   let u1 = wr_b(p, o, 0) in
   let c1 = check_file_nonempty(st + (u1 & 0), p, 0) in
   // 2: bootstrap/gs-seed.x86_64.elf.sha256 (64-hex pin!)
-  let o2 = p_put4(p, o, 46, 115, 104, 97) in
-  let o2 = p_put4(p, o2, 50, 53, 54, 0) in
+  let o2 = gcn_p_put4(p, o, 46, 115, 104, 97) in
+  let o2 = gcn_p_put4(p, o2, 50, 53, 54, 0) in
   let c2 = check_file_nonempty(st + (o2 & 0), p, 1) in
   // 3: .githooks/pre-commit
-  let o = p_put4(p, base, 46, 103, 105, 116) in
-  let o = p_put4(p, o, 104, 111, 111, 107) in
-  let o = p_put4(p, o, 115, 47, 112, 114) in
-  let o = p_put4(p, o, 101, 45, 99, 111) in
-  let o = p_put4(p, o, 109, 109, 105, 116) in
+  let o = gcn_p_put4(p, base, 46, 103, 105, 116) in
+  let o = gcn_p_put4(p, o, 104, 111, 111, 107) in
+  let o = gcn_p_put4(p, o, 115, 47, 112, 114) in
+  let o = gcn_p_put4(p, o, 101, 45, 99, 111) in
+  let o = gcn_p_put4(p, o, 109, 109, 105, 116) in
   let u3 = wr_b(p, o, 0) in
   let c3 = check_file_nonempty(st + (u3 & 0), p, 0) in
   // 4: .github/workflows/ci.yml
-  let o = p_put4(p, base, 46, 103, 105, 116) in
-  let o = p_put4(p, o, 104, 117, 98, 47) in
-  let o = p_put4(p, o, 119, 111, 114, 107) in
-  let o = p_put4(p, o, 102, 108, 111, 119) in
-  let o = p_put4(p, o, 115, 47, 99, 105) in
-  let o = p_put4(p, o, 46, 121, 109, 108) in
+  let o = gcn_p_put4(p, base, 46, 103, 105, 116) in
+  let o = gcn_p_put4(p, o, 104, 117, 98, 47) in
+  let o = gcn_p_put4(p, o, 119, 111, 114, 107) in
+  let o = gcn_p_put4(p, o, 102, 108, 111, 119) in
+  let o = gcn_p_put4(p, o, 115, 47, 99, 105) in
+  let o = gcn_p_put4(p, o, 46, 121, 109, 108) in
   let u4 = wr_b(p, o, 0) in
   let c4 = check_file_nonempty(st + (u4 & 0), p, 0) in
   // 5: AGENTS.md
-  let o = p_put4(p, base, 65, 71, 69, 78) in
-  let o = p_put4(p, o, 84, 83, 46, 109) in
+  let o = gcn_p_put4(p, base, 65, 71, 69, 78) in
+  let o = gcn_p_put4(p, o, 84, 83, 46, 109) in
   let u5 = wr_b(p, o, 100) in
   let u5b = wr_b(p, o + 1, 0) in
   let c5 = check_file_nonempty(st + ((u5 + u5b) & 0), p, 0) in
   // 6: std/schema_engine.gs
-  let o = p_put4(p, base, 115, 116, 100, 47) in
-  let o = p_put4(p, o, 115, 99, 104, 101) in
-  let o = p_put4(p, o, 109, 97, 95, 101) in
-  let o = p_put4(p, o, 110, 103, 105, 110) in
-  let o = p_put4(p, o, 101, 46, 103, 115) in
+  let o = gcn_p_put4(p, base, 115, 116, 100, 47) in
+  let o = gcn_p_put4(p, o, 115, 99, 104, 101) in
+  let o = gcn_p_put4(p, o, 109, 97, 95, 101) in
+  let o = gcn_p_put4(p, o, 110, 103, 105, 110) in
+  let o = gcn_p_put4(p, o, 101, 46, 103, 115) in
   let u6 = wr_b(p, o, 0) in
   let c6 = check_file_nonempty(st + (u6 & 0), p, 0) in
   // 7: ci/checks.tsv
-  let o = p_put4(p, base, 99, 105, 47, 99) in
-  let o = p_put4(p, o, 104, 101, 99, 107) in
-  let o = p_put4(p, o, 115, 46, 116, 115) in
+  let o = gcn_p_put4(p, base, 99, 105, 47, 99) in
+  let o = gcn_p_put4(p, o, 104, 101, 99, 107) in
+  let o = gcn_p_put4(p, o, 115, 46, 116, 115) in
   let u7a = wr_b(p, o, 118) in
   let u7 = wr_b(p + (u7a & 0), o + 1, 0) in
   let c7 = check_file_nonempty(st + (u7 & 0), p, 0) in
@@ -480,85 +480,85 @@ fn put_u64_to(st:int, dst:int, off:int, v:int) -> int =
 // SUBSYSTEM 7: PURE-GS ZERO-LIBC PROJECT SCAFFOLDER (new)
 // ============================================================
 fn fill_main_gs_a(b:int) -> int =
-  let o = p_put4(b, 0, 47, 47, 32, 80) in     // // P
-  let o = p_put4(b, o, 117, 114, 101, 45) in  // ure-
-  let o = p_put4(b, o, 71, 83, 32, 122) in    // GS z
-  let o = p_put4(b, o, 101, 114, 111, 45) in  // ero-
-  let o = p_put4(b, o, 108, 105, 98, 99) in   // libc
-  let o = p_put4(b, o, 32, 97, 112, 112) in   //  app
-  let o = p_put4(b, o, 10, 102, 110, 32) in   // \nfn 
-  let o = p_put4(b, o, 97, 112, 112, 95) in   // app_
-  let o = p_put4(b, o, 115, 99, 111, 114) in  // scor
-  let o = p_put4(b, o, 101, 40, 97, 58) in    // e(a:
-  let o = p_put4(b, o, 105, 110, 116, 44) in  // int,
-  let o = p_put4(b, o, 32, 98, 58, 105) in    //  b:i
-  let o = p_put4(b, o, 110, 116, 41, 32) in   // nt) 
-  let o = p_put4(b, o, 45, 62, 32, 105) in    // -> i
-  let o = p_put4(b, o, 110, 116, 32, 61) in   // nt =
-  let o = p_put4(b, o, 32, 97, 32, 42) in     //  a *
-  let o = p_put4(b, o, 32, 49, 51, 49) in     //  131
-  let o = p_put4(b, o, 32, 43, 32, 98) in     //  + b
-  let o = p_put4(b, o, 59, 10, 101, 102) in   // ;\nef
-  p_put4(b, o, 102, 101, 99, 116);            // fect
+  let o = gcn_p_put4(b, 0, 47, 47, 32, 80) in     // // P
+  let o = gcn_p_put4(b, o, 117, 114, 101, 45) in  // ure-
+  let o = gcn_p_put4(b, o, 71, 83, 32, 122) in    // GS z
+  let o = gcn_p_put4(b, o, 101, 114, 111, 45) in  // ero-
+  let o = gcn_p_put4(b, o, 108, 105, 98, 99) in   // libc
+  let o = gcn_p_put4(b, o, 32, 97, 112, 112) in   //  app
+  let o = gcn_p_put4(b, o, 10, 102, 110, 32) in   // \nfn 
+  let o = gcn_p_put4(b, o, 97, 112, 112, 95) in   // app_
+  let o = gcn_p_put4(b, o, 115, 99, 111, 114) in  // scor
+  let o = gcn_p_put4(b, o, 101, 40, 97, 58) in    // e(a:
+  let o = gcn_p_put4(b, o, 105, 110, 116, 44) in  // int,
+  let o = gcn_p_put4(b, o, 32, 98, 58, 105) in    //  b:i
+  let o = gcn_p_put4(b, o, 110, 116, 41, 32) in   // nt) 
+  let o = gcn_p_put4(b, o, 45, 62, 32, 105) in    // -> i
+  let o = gcn_p_put4(b, o, 110, 116, 32, 61) in   // nt =
+  let o = gcn_p_put4(b, o, 32, 97, 32, 42) in     //  a *
+  let o = gcn_p_put4(b, o, 32, 49, 51, 49) in     //  131
+  let o = gcn_p_put4(b, o, 32, 43, 32, 98) in     //  + b
+  let o = gcn_p_put4(b, o, 59, 10, 101, 102) in   // ;\nef
+  gcn_p_put4(b, o, 102, 101, 99, 116);            // fect
 
 fn fill_main_gs_b(b:int, o0:int) -> int =
-  let o = p_put4(b, o0, 40, 101, 120, 105) in // (exi
-  let o = p_put4(b, o, 116, 95, 103, 114) in  // t_gr
-  let o = p_put4(b, o, 111, 117, 112, 41) in  // oup)
-  let o = p_put4(b, o, 10, 102, 110, 32) in   // \nfn 
-  let o = p_put4(b, o, 109, 97, 105, 110) in  // main
-  let o = p_put4(b, o, 40, 120, 58, 105) in   // (x:i
-  let o = p_put4(b, o, 110, 116, 41, 32) in   // nt) 
-  let o = p_put4(b, o, 45, 62, 32, 105) in    // -> i
-  let o = p_put4(b, o, 110, 116, 32, 61) in   // nt =
-  let o = p_put4(b, o, 10, 32, 32, 108) in    // \n  l
-  let o = p_put4(b, o, 101, 116, 32, 111) in  // et o
-  let o = p_put4(b, o, 107, 32, 61, 32) in    // k = 
-  let o = p_put4(b, o, 40, 97, 112, 112) in   // (app
-  let o = p_put4(b, o, 95, 115, 99, 111) in   // _sco
-  let o = p_put4(b, o, 114, 101, 40, 52) in   // re(4
-  let o = p_put4(b, o, 50, 44, 32, 55) in     // 2, 7
-  let o = p_put4(b, o, 41, 32, 61, 61) in     // ) ==
-  let o = p_put4(b, o, 32, 53, 53, 48) in     //  550
-  let o = p_put4(b, o, 57, 41, 32, 105) in    // 9) i
-  p_put4(b, o, 110, 10, 32, 32);              // n\n  
+  let o = gcn_p_put4(b, o0, 40, 101, 120, 105) in // (exi
+  let o = gcn_p_put4(b, o, 116, 95, 103, 114) in  // t_gr
+  let o = gcn_p_put4(b, o, 111, 117, 112, 41) in  // oup)
+  let o = gcn_p_put4(b, o, 10, 102, 110, 32) in   // \nfn 
+  let o = gcn_p_put4(b, o, 109, 97, 105, 110) in  // main
+  let o = gcn_p_put4(b, o, 40, 120, 58, 105) in   // (x:i
+  let o = gcn_p_put4(b, o, 110, 116, 41, 32) in   // nt) 
+  let o = gcn_p_put4(b, o, 45, 62, 32, 105) in    // -> i
+  let o = gcn_p_put4(b, o, 110, 116, 32, 61) in   // nt =
+  let o = gcn_p_put4(b, o, 10, 32, 32, 108) in    // \n  l
+  let o = gcn_p_put4(b, o, 101, 116, 32, 111) in  // et o
+  let o = gcn_p_put4(b, o, 107, 32, 61, 32) in    // k = 
+  let o = gcn_p_put4(b, o, 40, 97, 112, 112) in   // (app
+  let o = gcn_p_put4(b, o, 95, 115, 99, 111) in   // _sco
+  let o = gcn_p_put4(b, o, 114, 101, 40, 52) in   // re(4
+  let o = gcn_p_put4(b, o, 50, 44, 32, 55) in     // 2, 7
+  let o = gcn_p_put4(b, o, 41, 32, 61, 61) in     // ) ==
+  let o = gcn_p_put4(b, o, 32, 53, 53, 48) in     //  550
+  let o = gcn_p_put4(b, o, 57, 41, 32, 105) in    // 9) i
+  gcn_p_put4(b, o, 110, 10, 32, 32);              // n\n  
 
 fn fill_main_gs(b:int) -> int =
   let o = fill_main_gs_b(b, fill_main_gs_a(b)) in
-  let o = p_put4(b, o, 115, 121, 115, 95) in  // sys_
-  let o = p_put4(b, o, 101, 120, 105, 116) in // exit
-  let o = p_put4(b, o, 40, 111, 107, 32) in   // (ok 
-  let o = p_put4(b, o, 63, 32, 48, 32) in     // ? 0 
-  let o = p_put4(b, o, 58, 32, 49, 41) in     // : 1)
-  p_put4(b, o, 59, 10, 10, 0) - 2;
+  let o = gcn_p_put4(b, o, 115, 121, 115, 95) in  // sys_
+  let o = gcn_p_put4(b, o, 101, 120, 105, 116) in // exit
+  let o = gcn_p_put4(b, o, 40, 111, 107, 32) in   // (ok 
+  let o = gcn_p_put4(b, o, 63, 32, 48, 32) in     // ? 0 
+  let o = gcn_p_put4(b, o, 58, 32, 49, 41) in     // : 1)
+  gcn_p_put4(b, o, 59, 10, 10, 0) - 2;
 
 fn fill_manifest(st:int, b:int, name:int) -> int =
-  let m = p_put4(b, 0, 110, 97, 109, 101) in
+  let m = gcn_p_put4(b, 0, 110, 97, 109, 101) in
   let u2 = wr_b(b, m, 61) in
   let m = cpy_cstr(st + (u2 & 0), b, m + 1, name) in
-  let m = p_put4(b, m, 10, 101, 110, 116) in
-  let m = p_put4(b, m, 114, 121, 61, 109) in
-  let m = p_put4(b, m, 97, 105, 110, 46) in
-  let m = p_put4(b, m, 103, 115, 10, 97) in
-  let m = p_put4(b, m, 98, 105, 61, 122) in
-  let m = p_put4(b, m, 101, 114, 111, 45) in
-  let m = p_put4(b, m, 108, 105, 98, 99) in
-  let m = p_put4(b, m, 45, 99, 108, 105) in
-  let m = p_put4(b, m, 10, 100, 101, 116) in
-  p_put4(b, m, 61, 49, 10, 0) - 1;
+  let m = gcn_p_put4(b, m, 10, 101, 110, 116) in
+  let m = gcn_p_put4(b, m, 114, 121, 61, 109) in
+  let m = gcn_p_put4(b, m, 97, 105, 110, 46) in
+  let m = gcn_p_put4(b, m, 103, 115, 10, 97) in
+  let m = gcn_p_put4(b, m, 98, 105, 61, 122) in
+  let m = gcn_p_put4(b, m, 101, 114, 111, 45) in
+  let m = gcn_p_put4(b, m, 108, 105, 98, 99) in
+  let m = gcn_p_put4(b, m, 45, 99, 108, 105) in
+  let m = gcn_p_put4(b, m, 10, 100, 101, 116) in
+  gcn_p_put4(b, m, 61, 49, 10, 0) - 1;
 
 effect(mkdir, openat, write, close)
 fn run_new(st:int, dir:int, name:int) -> int =
   let mk = sys_mkdir(dir, 493) in
   let p = st + 2097152 in
-  let po = p_put4(p, cpy_cstr(st + (mk & 0), p, 0, dir), 47, 109, 97, 105) in
-  let po = p_put4(p, po, 110, 46, 103, 115) in
+  let po = gcn_p_put4(p, cpy_cstr(st + (mk & 0), p, 0, dir), 47, 109, 97, 105) in
+  let po = gcn_p_put4(p, po, 110, 46, 103, 115) in
   let u0 = wr_b(p, po, 0) in
   let b = st + 4096 + (u0 & 0) in
   let w1 = write_file_all(p, b, fill_main_gs(b)) in
-  let po2 = p_put4(p, cpy_cstr(st + (w1 & 0), p, 0, dir), 47, 103, 115, 46) in
-  let po2 = p_put4(p, po2, 109, 97, 110, 105) in
-  let po2 = p_put4(p, po2, 102, 101, 115, 116) in
+  let po2 = gcn_p_put4(p, cpy_cstr(st + (w1 & 0), p, 0, dir), 47, 103, 115, 46) in
+  let po2 = gcn_p_put4(p, po2, 109, 97, 110, 105) in
+  let po2 = gcn_p_put4(p, po2, 102, 101, 115, 116) in
   let u1 = wr_b(p, po2, 0) in
   let w2 = write_file_all(p, b + (u1 & 0), fill_manifest(st, b, name)) in
   (w1 == 1 && w2 == 1) ? 1 : 0;
@@ -567,33 +567,33 @@ fn run_new(st:int, dir:int, name:int) -> int =
 // SUBSYSTEM 8: PURE-GS BUILD & ONE-COMMAND VERIFY ENGINE
 // ============================================================
 fn init_build_strs_a(p:int) -> int =
-  let o = p_put4(p, 0, 45, 45, 100, 101) in
-  let o = p_put4(p, o, 116, 45, 99, 111) in
-  let o = p_put4(p, o, 109, 112, 105, 108) in
-  let o = p_put4(p, o, 101, 0, 0, 0) in
-  let o = p_put4(p + (o & 0), 16, 45, 45, 99, 108) in
-  let o = p_put4(p, o, 105, 0, 0, 0) in
-  let o = p_put4(p + (o & 0), 24, 45, 45, 114, 101) in
-  let o = p_put4(p, o, 103, 105, 111, 110) in
-  let o = p_put4(p, o, 115, 0, 0, 0) in
-  let o = p_put4(p + (o & 0), 36, 48, 0, 0, 0) in
-  let o = p_put4(p + (o & 0), 40, 45, 45, 115, 99) in
-  let o = p_put4(p, o, 97, 108, 97, 114) in
-  p_put4(p, o, 115, 0, 0, 0);
+  let o = gcn_p_put4(p, 0, 45, 45, 100, 101) in
+  let o = gcn_p_put4(p, o, 116, 45, 99, 111) in
+  let o = gcn_p_put4(p, o, 109, 112, 105, 108) in
+  let o = gcn_p_put4(p, o, 101, 0, 0, 0) in
+  let o = gcn_p_put4(p + (o & 0), 16, 45, 45, 99, 108) in
+  let o = gcn_p_put4(p, o, 105, 0, 0, 0) in
+  let o = gcn_p_put4(p + (o & 0), 24, 45, 45, 114, 101) in
+  let o = gcn_p_put4(p, o, 103, 105, 111, 110) in
+  let o = gcn_p_put4(p, o, 115, 0, 0, 0) in
+  let o = gcn_p_put4(p + (o & 0), 36, 48, 0, 0, 0) in
+  let o = gcn_p_put4(p + (o & 0), 40, 45, 45, 115, 99) in
+  let o = gcn_p_put4(p, o, 97, 108, 97, 114) in
+  gcn_p_put4(p, o, 115, 0, 0, 0);
 
 fn init_build_strs(st:int) -> int =
   let p = st + 2097152 in
   let a = init_build_strs_a(p) in
-  let o = p_put4(p + (a & 0), 52, 45, 45, 115, 101) in
-  let o = p_put4(p, o, 108, 102, 116, 101) in
-  let o = p_put4(p, o, 115, 116, 0, 0) in
-  let o = p_put4(p + (o & 0), 64, 98, 111, 111, 116) in
-  let o = p_put4(p, o, 115, 116, 114, 97) in
-  let o = p_put4(p, o, 112, 47, 103, 115) in
-  let o = p_put4(p, o, 45, 115, 101, 101) in
-  let o = p_put4(p, o, 100, 46, 120, 56) in
-  let o = p_put4(p, o, 54, 95, 54, 52) in
-  let o = p_put4(p, o, 46, 101, 108, 102) in
+  let o = gcn_p_put4(p + (a & 0), 52, 45, 45, 115, 101) in
+  let o = gcn_p_put4(p, o, 108, 102, 116, 101) in
+  let o = gcn_p_put4(p, o, 115, 116, 0, 0) in
+  let o = gcn_p_put4(p + (o & 0), 64, 98, 111, 111, 116) in
+  let o = gcn_p_put4(p, o, 115, 116, 114, 97) in
+  let o = gcn_p_put4(p, o, 112, 47, 103, 115) in
+  let o = gcn_p_put4(p, o, 45, 115, 101, 101) in
+  let o = gcn_p_put4(p, o, 100, 46, 120, 56) in
+  let o = gcn_p_put4(p, o, 54, 95, 54, 52) in
+  let o = gcn_p_put4(p, o, 46, 101, 108, 102) in
   let u = wr_b(p, o, 0) in
   st + (u & 0);
 
@@ -630,7 +630,7 @@ fn spawn_argv_rc(st:int, bin:int) -> int =
   );
 
 effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group)
-fn run_build(st:int, seed:int, src:int, out_elf:int) -> int =
+fn gcn_run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   let s0 = init_build_strs(st) in
   let p = s0 + 2097152 in
   let u0 = bslice_put_u64_le_ret(s0, 768, seed) in
@@ -650,7 +650,7 @@ fn run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   elf64_verify_zero_libc(s0, s0 + 4096, n) == 1 ? n : (0 - 1);
 
 effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)
-fn run_verify(st:int, seed:int, src:int) -> int =
+fn gcn_run_verify(st:int, seed:int, src:int) -> int =
   let lok = lint_one_file(st, src) in
   lok != 1 ? (0 - 1) :
   let s0 = init_build_strs(st) in
@@ -658,22 +658,22 @@ fn run_verify(st:int, seed:int, src:int) -> int =
   let p1 = s0 + 2097408 in
   let p2 = s0 + 2097536 in
   // "/tmp/gs-v1-<pid>.elf"
-  let o1 = p_put4(p1, 0, 47, 116, 109, 112) in
-  let o1 = p_put4(p1, o1, 47, 103, 115, 45) in
-  let o1 = p_put4(p1, o1, 118, 49, 45, 0) - 1 in
+  let o1 = gcn_p_put4(p1, 0, 47, 116, 109, 112) in
+  let o1 = gcn_p_put4(p1, o1, 47, 103, 115, 45) in
+  let o1 = gcn_p_put4(p1, o1, 118, 49, 45, 0) - 1 in
   let o1 = put_u64_to(s0, p1, o1, pid) in
-  let o1 = p_put4(p1, o1, 46, 101, 108, 102) in
+  let o1 = gcn_p_put4(p1, o1, 46, 101, 108, 102) in
   let u1 = wr_b(p1, o1, 0) in
   // "/tmp/gs-v2-<pid>.elf"
-  let o2 = p_put4(p2, 0, 47, 116, 109, 112) in
-  let o2 = p_put4(p2, o2, 47, 103, 115, 45) in
-  let o2 = p_put4(p2, o2, 118, 50, 45, 0) - 1 in
+  let o2 = gcn_p_put4(p2, 0, 47, 116, 109, 112) in
+  let o2 = gcn_p_put4(p2, o2, 47, 103, 115, 45) in
+  let o2 = gcn_p_put4(p2, o2, 118, 50, 45, 0) - 1 in
   let o2 = put_u64_to(s0 + (u1 & 0), p2, o2, pid) in
-  let o2 = p_put4(p2, o2, 46, 101, 108, 102) in
+  let o2 = gcn_p_put4(p2, o2, 46, 101, 108, 102) in
   let u2 = wr_b(p2, o2, 0) in
-  let n1 = run_build(s0 + (u2 & 0), seed, src, p1) in
+  let n1 = gcn_run_build(s0 + (u2 & 0), seed, src, p1) in
   n1 < 64 ? (let ul = sys_unlink(p1) in (0 - 1) + (ul & 0)) :
-  let n2 = run_build(s0, seed, src, p2) in
+  let n2 = gcn_run_build(s0, seed, src, p2) in
   n2 != n1 ? (let ul1 = sys_unlink(p1) in let ul2 = sys_unlink(p2 + (ul1 & 0)) in (0 - 1) + (ul2 & 0)) :
   let r1 = read_file_to(s0, p1, s0 + 4096) in
   let r2 = read_file_to(s0, p2, s0 + 2101248) in
@@ -697,25 +697,25 @@ fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
   // Tree sample (10 paths): bootstrap/a.elf, x.elf, a.gs, b.py, c.c, d.mjs, e.sh, f.md, g.bak, h.mcpbackup.1
-  let o = p_put4(b, 0, 98, 111, 111, 116) in
-  let o = p_put4(b, o, 115, 116, 114, 97) in
-  let o = p_put4(b, o, 112, 47, 97, 46) in
-  let o = p_put4(b, o, 101, 108, 102, 10) in
-  let o = p_put4(b, o, 120, 46, 101, 108) in
-  let o = p_put4(b, o, 102, 10, 97, 46) in
-  let o = p_put4(b, o, 103, 115, 10, 98) in
-  let o = p_put4(b, o, 46, 112, 121, 10) in
-  let o = p_put4(b, o, 99, 46, 99, 10) in
-  let o = p_put4(b, o, 100, 46, 109, 106) in
-  let o = p_put4(b, o, 115, 10, 101, 46) in
-  let o = p_put4(b, o, 115, 104, 10, 102) in
-  let o = p_put4(b, o, 46, 109, 100, 10) in
-  let o = p_put4(b, o, 103, 46, 98, 97) in
-  let o = p_put4(b, o, 107, 10, 104, 46) in
-  let o = p_put4(b, o, 109, 99, 112, 98) in
-  let o = p_put4(b, o, 97, 99, 107, 117) in
-  let o = p_put4(b, o, 112, 46, 49, 10) in
-  let s1 = audit_tree_buf(s0, o) in
+  let o = gcn_p_put4(b, 0, 98, 111, 111, 116) in
+  let o = gcn_p_put4(b, o, 115, 116, 114, 97) in
+  let o = gcn_p_put4(b, o, 112, 47, 97, 46) in
+  let o = gcn_p_put4(b, o, 101, 108, 102, 10) in
+  let o = gcn_p_put4(b, o, 120, 46, 101, 108) in
+  let o = gcn_p_put4(b, o, 102, 10, 97, 46) in
+  let o = gcn_p_put4(b, o, 103, 115, 10, 98) in
+  let o = gcn_p_put4(b, o, 46, 112, 121, 10) in
+  let o = gcn_p_put4(b, o, 99, 46, 99, 10) in
+  let o = gcn_p_put4(b, o, 100, 46, 109, 106) in
+  let o = gcn_p_put4(b, o, 115, 10, 101, 46) in
+  let o = gcn_p_put4(b, o, 115, 104, 10, 102) in
+  let o = gcn_p_put4(b, o, 46, 109, 100, 10) in
+  let o = gcn_p_put4(b, o, 103, 46, 98, 97) in
+  let o = gcn_p_put4(b, o, 107, 10, 104, 46) in
+  let o = gcn_p_put4(b, o, 109, 99, 112, 98) in
+  let o = gcn_p_put4(b, o, 97, 99, 107, 117) in
+  let o = gcn_p_put4(b, o, 112, 46, 49, 10) in
+  let s1 = gcn_audit_tree_buf(s0, o) in
   let s = st_check(s1, sget(s1, 4) == 10 ? 1 : 0) in
   let s = st_check(s, sget(s, 6) == 1 ? 1 : 0) in
   let s = st_check(s, sget(s, 7) == 2 ? 1 : 0) in
@@ -727,17 +727,17 @@ fn run_selftest(st:int) -> int =
   let s = st_check(s, sget(s, 13) == 1 ? 1 : 0) in
   let s = st_check(s, sget(s, 14) == 2 ? 1 : 0) in
   // Lint valid GS: "fn f(x:int) = (x+1);"
-  let l = p_put4(b, 0, 102, 110, 32, 102) in
-  let l = p_put4(b, l, 40, 120, 58, 105) in
-  let l = p_put4(b, l, 110, 116, 41, 61) in
-  let l = p_put4(b, l, 40, 120, 43, 49) in
-  let l = p_put4(b, l, 41, 59, 10, 32) in
+  let l = gcn_p_put4(b, 0, 102, 110, 32, 102) in
+  let l = gcn_p_put4(b, l, 40, 120, 58, 105) in
+  let l = gcn_p_put4(b, l, 110, 116, 41, 61) in
+  let l = gcn_p_put4(b, l, 40, 120, 43, 49) in
+  let l = gcn_p_put4(b, l, 41, 59, 10, 32) in
   let ok1 = lint_buf(s, l) in
   let h1 = sget(s, 24) in
   let s = st_check(s, ok1 == 1 ? 1 : 0) in
   let s = st_check(s, h1 > 0 ? 1 : 0) in
   // Lint same GS with comment -> identical FNV-1a token hash!
-  let l2 = p_put4(b, l, 47, 47, 97, 98) in
+  let l2 = gcn_p_put4(b, l, 47, 47, 97, 98) in
   let ok2 = lint_buf(s, l2) in
   let h2 = sget(s, 24) in
   let s = st_check(s, ok2 == 1 ? 1 : 0) in
@@ -813,11 +813,11 @@ effect(openat, read, close)
 fn check_continuation_present(st:int, root:int) -> int =
   let p = st + 600 in
   let o = build_path_prefix(st, root) in
-  let o = p_put4(p, o, 67, 79, 78, 84) in      // CONT
-  let o = p_put4(p, o, 73, 78, 85, 65) in      // INUA
-  let o = p_put4(p, o, 84, 73, 79, 78) in      // TION
-  let o = p_put4(p, o, 46, 106, 115, 111) in   // .jso
-  let o = p_put4(p, o, 110, 108, 0, 0) in      // nl 
+  let o = gcn_p_put4(p, o, 67, 79, 78, 84) in      // CONT
+  let o = gcn_p_put4(p, o, 73, 78, 85, 65) in      // INUA
+  let o = gcn_p_put4(p, o, 84, 73, 79, 78) in      // TION
+  let o = gcn_p_put4(p, o, 46, 106, 115, 111) in   // .jso
+  let o = gcn_p_put4(p, o, 110, 108, 0, 0) in      // nl 
   check_file_nonempty(st + (o & 0), p, 0);
 
 effect(openat, read, close, write, exit_group, proc)
@@ -870,7 +870,7 @@ fn cmd_build(st:int, argc:int) -> int =
   argc < 4 ? sys_exit(201) :
   let s0 = init_build_strs(st) in
   let seed = argc >= 5 ? cli_argv_ptr(4) : (s0 + 2097152 + 64) in
-  let n = run_build(s0, seed, cli_argv_ptr(2), cli_argv_ptr(3)) in
+  let n = gcn_run_build(s0, seed, cli_argv_ptr(2), cli_argv_ptr(3)) in
   let ok = n >= 64 ? 1 : 0 in
   let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 66) in
   let o = ob_put4(o, 85, 73, 76, 68) in
@@ -884,7 +884,7 @@ fn cmd_verify(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let s0 = init_build_strs(st) in
   let seed = argc >= 4 ? cli_argv_ptr(3) : (s0 + 2097152 + 64) in
-  let n = run_verify(s0, seed, cli_argv_ptr(2)) in
+  let n = gcn_run_verify(s0, seed, cli_argv_ptr(2)) in
   let ok = n >= 64 ? 1 : 0 in
   let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 86) in
   let o = ob_put4(o, 69, 82, 73, 70) in
@@ -907,7 +907,7 @@ fn main(argc_dummy:int) -> int =
     let fd = sys_openat(0 - 100, cli_argv_ptr(2), 589824, 0) in
     fd < 0 ? sys_exit(201) :
     let max_gs = parse_uint(cli_argv_ptr(3)) in
-    let s0 = sset(sset(reset_counts(st), 2, fd), 3, 0) in
+    let s0 = sset(sset(gcn_reset_counts(st), 2, fd), 3, 0) in
     let lp = iterate(getdents_loop_step, 512, 0, s0) in
     let cl = sys_close(fd + (lp & 0)) in
     let gs_cnt = sget(s0 + (cl & 0), 5) in
@@ -930,9 +930,9 @@ fn main(argc_dummy:int) -> int =
     let mx_mjs = parse_uint(cli_argv_ptr(5)) in
     let mx_sh = argc >= 7 ? parse_uint(cli_argv_ptr(6)) : 999999 in
     let mx_md = argc >= 8 ? parse_uint(cli_argv_ptr(7)) : 999999 in
-    let s0 = sset(reset_counts(st), 3, 0) in
-    let n = iterate(read_stdin_step, 1024, 0, s0) in
-    let s1 = audit_tree_buf(s0, n) in
+    let s0 = sset(gcn_reset_counts(st), 3, 0) in
+    let n = iterate(gcn_read_stdin_step, 1024, 0, s0) in
+    let s1 = gcn_audit_tree_buf(s0, n) in
     let ok = (sget(s1, 8) == 0 && sget(s1, 14) == 0 &&
               sget(s1, 7) <= mx_elf && sget(s1, 10) <= mx_py &&
               sget(s1, 9) <= mx_c && sget(s1, 11) <= mx_mjs &&

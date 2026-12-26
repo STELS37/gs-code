@@ -28,7 +28,7 @@ fn bp_put8(st:int, v:int) -> int =
 fn bp_put4(st:int, a:int, b:int, c:int, d:int) -> int =
   bp_put(bp_put(bp_put(bp_put(st, a), b), c), d);
 
-fn bp_copy_cstr_step(acc:int, i:int, st:int) -> int =
+fn gcnts_bp_copy_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 32) != 0 ? acc :
   let b = ub(sget(st, 31), i) in
   b == 0 ? (let u = sset(st, 32, 1) in acc + (u & 0)) :
@@ -36,7 +36,7 @@ fn bp_copy_cstr_step(acc:int, i:int, st:int) -> int =
 
 fn bp_put_cstr(st:int, ptr:int) -> int =
   let s0 = sset(sset(st, 31, ptr), 32, 0) in
-  let r = iterate(bp_copy_cstr_step, 4096, 0, s0) in
+  let r = iterate(gcnts_bp_copy_cstr_step, 4096, 0, s0) in
   s0 + (r & 0);
 
 fn rev_digit_step(acc:int, i:int, st:int) -> int =
@@ -52,7 +52,7 @@ fn bp_emit_rev_step(acc:int, i:int, st:int) -> int =
   let u = bp_put(st, ub(st, 512 + (cnt - 1 - i))) in
   acc + (u & 0);
 
-fn bp_put_uint(st:int, v:int) -> int =
+fn gcnts_bp_put_uint(st:int, v:int) -> int =
   v <= 0 ? bp_put(st, 48) :
   let s1 = sset(st, 1, 0) in
   let r0 = iterate(rev_digit_step, 20, v, s1) in
@@ -129,7 +129,7 @@ fn set_arg(st:int, idx:int, ptr:int) -> int =
   let u = (st + (bslice_put_u64_le(st, 1024 + idx * 8, ptr) & 0)) in st + (u & 0);
 
 effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
-fn run_check(st:int, bin:int, out_p:int, cmd:int, path:int, exp_rc:int, needle:int) -> int =
+fn gcnts_run_check(st:int, bin:int, out_p:int, cmd:int, path:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, 0) in
   let rc = run_child(s, bin, out_p) in
   let n = read_out_file(s, out_p) in
@@ -613,7 +613,7 @@ fn mk_tmp_bin(st:int, pid:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put8(p, 6877954509372224559) in
   let p = bp_put4(p, 99, 115, 98, 95) in
-  let p = bp_put_uint(p, pid) in
+  let p = gcnts_bp_put_uint(p, pid) in
   pool_end(bp_put4(p, 46, 101, 108, 102));
 
 effect(openat, close, dup2, fork, execve, wait4, mmap)
@@ -641,14 +641,14 @@ fn main(argc_dummy:int) -> int =
   let bo = sset(sset(s0, 2, s0 + 90000), 3, 0) in
   let bo = bp_put8(bo, 6877954509372224559) in
   let bo = bp_put4(bo, 99, 115, 111, 95) in
-  let bo = bp_put_uint(bo, pid) in
+  let bo = gcnts_bp_put_uint(bo, pid) in
   let bo = bp_put(bp_put4(bo, 46, 116, 120, 116), 0) in
   let out_p = s0 + 90000 + (bo & 0) in
 
   let bf = sset(sset(s0, 2, s0 + 94000), 3, 0) in
   let bf = bp_put8(bf, 6877954509372224559) in
   let bf = bp_put4(bf, 99, 115, 102, 95) in
-  let bf = bp_put_uint(bf, pid) in
+  let bf = gcnts_bp_put_uint(bf, pid) in
   let bf = bp_put4(bf, 46, 106, 115, 111) in
   let bf = bp_put(bp_put(bp_put(bf, 110), 108), 0) in
   let fx_p = s0 + 94000 + (bf & 0) in
@@ -810,21 +810,21 @@ fn main(argc_dummy:int) -> int =
   (r1 != 0 || buf_contains(s0, s0 + 4096, n1, m_stok) == 0) ? fail_code(s0, 11, fx_p, lk_p, out_p) :
 
   // 2. read-only check on CONTINUATION.jsonl
-  run_check(s0, bin_p, out_p, c_chk, live_p, 0, m_ok) != 0 ? fail_code(s0, 12, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_chk, live_p, 0, m_ok) != 0 ? fail_code(s0, 12, fx_p, lk_p, out_p) :
   buf_contains(s0, s0 + 4096, read_out_file(s0, out_p), m_c0) == 0 ? fail_code(s0, 13, fx_p, lk_p, out_p) :
 
   // 3. 3 cycles (self-loop, 2-cycle, 3-cycle) all rc=8
   write_cstr_file(s0, fx_p, fx_cyc1(s0)) != 0 ? fail_code(s0, 20, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 21, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_nxt, fx_p, 8, m_cycl) != 0 ? fail_code(s0, 22, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 21, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_nxt, fx_p, 8, m_cycl) != 0 ? fail_code(s0, 22, fx_p, lk_p, out_p) :
   write_cstr_file(s0, fx_p, fx_cyc2(s0)) != 0 ? fail_code(s0, 23, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 24, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 24, fx_p, lk_p, out_p) :
   write_cstr_file(s0, fx_p, fx_cyc3(s0)) != 0 ? fail_code(s0, 25, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 26, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 8, m_c1) != 0 ? fail_code(s0, 26, fx_p, lk_p, out_p) :
 
   // 4. diamond DAG (no false positive)
   write_cstr_file(s0, fx_p, fx_diamond(s0)) != 0 ? fail_code(s0, 30, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_chk, fx_p, 0, m_c0) != 0 ? fail_code(s0, 31, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 0, m_c0) != 0 ? fail_code(s0, 31, fx_p, lk_p, out_p) :
 
   // 5. gc-locks (2 expired -> 0 idempotent)
   write_cstr_file(s0, fx_p, fx_gc(s0)) != 0 ? fail_code(s0, 40, fx_p, lk_p, out_p) :
@@ -833,11 +833,11 @@ fn main(argc_dummy:int) -> int =
 
   // 6. malformed JSONL (rc=1)
   write_cstr_file(s0, fx_p, fx_bad(s0)) != 0 ? fail_code(s0, 50, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_chk, fx_p, 1, m_fail) != 0 ? fail_code(s0, 51, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_chk, fx_p, 1, m_fail) != 0 ? fail_code(s0, 51, fx_p, lk_p, out_p) :
 
   // 7. topo next + done (pos & neg)
   write_cstr_file(s0, fx_p, fx_topo(s0)) != 0 ? fail_code(s0, 60, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_nxt, fx_p, 0, m_ta) != 0 ? fail_code(s0, 61, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_nxt, fx_p, 0, m_ta) != 0 ? fail_code(s0, 61, fx_p, lk_p, out_p) :
   let nt1 = read_out_file(s0, out_p) in
   (buf_contains(s0, s0 + 4096, nt1, m_tr) == 0 || buf_contains(s0, s0 + 4096, nt1, m_tb) != 0) ? fail_code(s0, 62, fx_p, lk_p, out_p) :
   run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_noid, s_ag1, s_sha, 3, m_noid) != 0 ? fail_code(s0, 63, fx_p, lk_p, out_p) :
@@ -847,7 +847,7 @@ fn main(argc_dummy:int) -> int =
   run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_ta, s_ag1, s_sha, 0, m_dok) != 0 ? fail_code(s0, 67, fx_p, lk_p, out_p) :
   let nf = read_out_file(s0, fx_p) in
   buf_contains(s0, s0 + 4096, nf, m_dsha) == 0 ? fail_code(s0, 68, fx_p, lk_p, out_p) :
-  run_check(s0, bin_p, out_p, c_nxt, fx_p, 0, m_tb) != 0 ? fail_code(s0, 69, fx_p, lk_p, out_p) :
+  gcnts_run_check(s0, bin_p, out_p, c_nxt, fx_p, 0, m_tb) != 0 ? fail_code(s0, 69, fx_p, lk_p, out_p) :
   let nt2 = read_out_file(s0, out_p) in
   (buf_contains(s0, s0 + 4096, nt2, m_tr) == 0 || buf_contains(s0, s0 + 4096, nt2, m_ta) != 0) ? fail_code(s0, 70, fx_p, lk_p, out_p) :
   run_cmd5(s0, bin_p, out_p, c_don, fx_p, s_ta, s_ag1, s_sha, 9, m_donee) != 0 ? fail_code(s0, 71, fx_p, lk_p, out_p) :

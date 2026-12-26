@@ -158,7 +158,7 @@ fn is_dotdot(p:int, n:int) -> int = n == 2 && ub(p, 0) == 46 && ub(p, 1) == 46 ?
 fn ends_gs(p:int, n:int) -> int =
   (n >= 3 && ub(p, n-3) == 46 && ub(p, n-2) == 103 && ub(p, n-1) == 115) ? 1 : 0;
 
-fn build_rel(st:int, nptr:int, nlen:int) -> int =
+fn gpqc_build_rel(st:int, nptr:int, nlen:int) -> int =
   let rlen = sget(st, 7) in
   let dst = st + 3072 in
   rlen == 0 ?
@@ -176,7 +176,7 @@ fn build_abs(st:int, rel_ptr:int, rel_len:int) -> int =
     (let _s = wb(dst, root_len, 47) in let _c2 = copy_b(dst + root_len + 1, rel_ptr, rel_len) in
      let _z = wb(dst, root_len + 1 + rel_len, 0) in root_len + 1 + rel_len + ((_c1+_s+_c2+_z)&0));
 
-fn stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
+fn gpqc_stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
   let top = sget(st, 0) in
   (top >= 2048 || rel_len >= 510) ? 0 :
   let dst = st + 131072 + top * 512 in
@@ -196,10 +196,10 @@ fn dirent_step(acc:int, i:int, st:int) -> int =
   let nlen = cstr_len(nptr) in
   let _np = sset(st, 5, pos + reclen) in
   (is_dot(nptr, nlen) == 1 || is_dotdot(nptr, nlen) == 1) ? (acc + (_np & 0)) :
-  let rel_len = build_rel(st, nptr, nlen) in
+  let rel_len = gpqc_build_rel(st, nptr, nlen) in
   let rel_ptr = st + 3072 in
   let _h =
-    dtype == 4 ? stack_push_rel(st, rel_ptr, rel_len) :
+    dtype == 4 ? gpqc_stack_push_rel(st, rel_ptr, rel_len) :
     (ends_gs(nptr, nlen) == 1 ?
       (let _ab = build_abs(st, rel_ptr, rel_len) in
        let h = scan_file_path(st, st + 4096 + (_ab & 0), 1) in
@@ -207,7 +207,7 @@ fn dirent_step(acc:int, i:int, st:int) -> int =
   acc + ((_np + _h) & 0);
 
 effect(openat, read, getdents64, close, mmap)
-fn getdents_step(acc:int, i:int, st:int) -> int =
+fn gpqc_getdents_step(acc:int, i:int, st:int) -> int =
   sget(st, 4) != 0 ? acc :
   let fd = sget(st, 3) in
   let n = sys_getdents64(fd, st + 8192, 65536) in
@@ -233,7 +233,7 @@ fn walk_step(acc:int, i:int, st:int) -> int =
   fd < 0 ? acc :
   let _f0 = sset(st, 3, fd) in
   let _f1 = sset(st, 4, 0) in
-  let _gd = iterate(getdents_step, 256, 0, st + ((_f0+_f1)&0)) in
+  let _gd = iterate(gpqc_getdents_step, 256, 0, st + ((_f0+_f1)&0)) in
   let _cl = sys_close(fd + (_gd & 0)) in
   acc + (_cl & 0);
 
@@ -242,7 +242,7 @@ fn path_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (let _cl = sys_close(fd) in 1 + (_cl & 0));
 
-fn set_root_arg(st:int) -> int =
+fn gpqc_set_root_arg(st:int) -> int =
   let ap = cli_argv_ptr(1) in
   let al = cstr_len(ap) in
   let _c = copy_b(st + 1024, ap, al) in
@@ -310,7 +310,7 @@ fn main(argc_dummy:int) -> int =
   let _nt = wr_neg_test(st + 6144) in
   let nt_hits = scan_line(st, st + 6144 + (_nt & 0), 0, 18, 0) in
   let neg_fail = nt_hits < 1 ? 1 : 0 in
-  let _rt = cli_argc() >= 2 ? set_root_arg(st) : set_root_tools(st) in
+  let _rt = cli_argc() >= 2 ? gpqc_set_root_arg(st) : set_root_tools(st) in
   let _p0 = wb(st + 131072, 0, 0) in
   let _p1 = sset(st, 0, 1 + ((_rt + _p0) & 0)) in
   let _wk = iterate(walk_step, 4096, 0, st + (_p1 & 0)) in

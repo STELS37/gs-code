@@ -23,7 +23,7 @@ fn wb_u64(b:int, off:int, w:int, n:int) -> int =
   let b6 = n > 6 ? wb(b5, off + 6, (w >> 48) & 255) : b5 in
   n > 7 ? wb(b6, off + 7, (w >> 56) & 255) : b6;
 
-fn init_p0(b:int) -> int =
+fn afpg_init_p0(b:int) -> int =
   let b30_u0 = wb_u64(b, 0, 7431003592361866069, 8) in
   let b30_u1 = wb_u64(b30_u0, 8, 7594880367583125363, 8) in
   let b30_u2 = wb_u64(b30_u1, 16, 8746950815730655096, 8) in
@@ -31,7 +31,7 @@ fn init_p0(b:int) -> int =
   wb(b30, 31, 108);
 
 effect(mmap)
-fn init_p1(b:int) -> int =
+fn afpg_init_p1(b:int) -> int =
   let b30_u0 = wb_u64(b, 32, 8030879302798745702, 8) in
   let b30_u1 = wb_u64(b30_u0, 40, 7521905475464486254, 8) in
   let b30_u2 = wb_u64(b30_u1, 48, 3255358300223136613, 8) in
@@ -39,7 +39,7 @@ fn init_p1(b:int) -> int =
   wb(b30, 63, 32);
 
 effect(mmap)
-fn init_p2(b:int) -> int =
+fn afpg_init_p2(b:int) -> int =
   let b30_u0 = wb_u64(b, 64, 8243122671792762203, 8) in
   let b30_u1 = wb_u64(b30_u0, 72, 7163384721348389229, 8) in
   let b30_u2 = wb_u64(b30_u1, 80, 8674334398094188637, 8) in
@@ -47,7 +47,7 @@ fn init_p2(b:int) -> int =
   wb(b30, 95, 32);
 
 effect(mmap)
-fn init_p3(b:int) -> int =
+fn afpg_init_p3(b:int) -> int =
   let b30_u0 = wb_u64(b, 96, 8458372722980838734, 8) in
   let b30_u1 = wb_u64(b30_u0, 104, 3255358300222680169, 8) in
   let b30_u2 = wb_u64(b30_u1, 112, 8391162081330357619, 8) in
@@ -55,7 +55,7 @@ fn init_p3(b:int) -> int =
   wb(b30, 127, 97);
 
 effect(mmap)
-fn init_p4(b:int) -> int =
+fn afpg_init_p4(b:int) -> int =
   let b30_u0 = wb_u64(b, 128, 6566351032696796019, 8) in
   let b30_u1 = wb_u64(b30_u0, 136, 7810763671989938221, 8) in
   let b30_u2 = wb_u64(b30_u1, 144, 7308332183651900784, 8) in
@@ -63,7 +63,7 @@ fn init_p4(b:int) -> int =
   wb(b30, 159, 0);
 
 effect(mmap)
-fn init_p5(b:int) -> int =
+fn afpg_init_p5(b:int) -> int =
   let b30_u0 = wb_u64(b, 160, 2334956331002456397, 8) in
   let b30_u1 = wb_u64(b30_u0, 168, 8027139005968310646, 8) in
   let b30_u2 = wb_u64(b30_u1, 176, 3276475850449297522, 8) in
@@ -71,7 +71,7 @@ fn init_p5(b:int) -> int =
   wb(b30, 191, 0);
 
 effect(mmap)
-fn init_p6(b:int) -> int =
+fn afpg_init_p6(b:int) -> int =
   let b30_u0 = wb_u64(b, 192, 2334106421097295433, 8) in
   let b30_u1 = wb_u64(b30_u0, 200, 8027139005968310646, 8) in
   let b30_u2 = wb_u64(b30_u1, 208, 3276475850449297522, 8) in
@@ -79,7 +79,7 @@ fn init_p6(b:int) -> int =
   wb(b30, 223, 0);
 
 effect(mmap)
-fn init_p7(b:int) -> int =
+fn afpg_init_p7(b:int) -> int =
   let b16_u0 = wb_u64(b, 224, 2336936577129475669, 8) in
   let b16_u1 = wb_u64(b16_u0, 232, 2322289982652575855, 8) in
   let b16 = wb_u64(b16_u1, 240, 0, 1) in
@@ -88,7 +88,7 @@ fn init_p7(b:int) -> int =
   wb(b30, 262, 102);
 
 effect(mmap)
-fn init_p8(b:int) -> int =
+fn afpg_init_p8(b:int) -> int =
   let b5 = wb_u64(b, 263, 138418678889, 6) in
   let b6 = wb(b5, 272, 10) in
   let b7 = wb(b6, 273, 0) in
@@ -99,7 +99,7 @@ fn init_p8(b:int) -> int =
   wb(b30, 305, 45);
 
 effect(mmap)
-fn init_p9(b:int) -> int =
+fn afpg_init_p9(b:int) -> int =
   let b14_u0 = wb_u64(b, 306, 3255258566887827555, 8) in
   let b14 = wb_u64(b14_u0, 314, 125796931888498, 7) in
   let b30_u0 = wb_u64(b14, 328, 7886477448070835501, 8) in
@@ -107,7 +107,7 @@ fn init_p9(b:int) -> int =
   wb(b30, 344, 45);
 
 effect(mmap)
-fn init_p10(b:int) -> int =
+fn afpg_init_p10(b:int) -> int =
   let b17_u0 = wb_u64(b, 345, 3242702148495303213, 8) in
   let b17_u1 = wb_u64(b17_u0, 353, 8315180270263563053, 8) in
   let b17 = wb_u64(b17_u1, 361, 116, 2) in
@@ -118,7 +118,7 @@ fn init_p10(b:int) -> int =
   wb(b30, 386, 109);
 
 effect(mmap)
-fn init_p11(b:int) -> int =
+fn afpg_init_p11(b:int) -> int =
   let b9_u0 = wb_u64(b, 387, 7310313482483497057, 8) in
   let b9 = wb_u64(b9_u0, 395, 115, 2) in
   let b10 = wb(b9, 400, 45) in
@@ -132,7 +132,7 @@ fn init_p11(b:int) -> int =
   wb(b30, 433, 88);
 
 effect(mmap)
-fn init_p12(b:int) -> int =
+fn afpg_init_p12(b:int) -> int =
   let b18_u0 = wb_u64(b, 434, 4420638491332792415, 8) in
   let b18_u1 = wb_u64(b18_u0, 442, 7237123111812022608, 8) in
   let b18 = wb_u64(b18_u1, 450, 15717, 3) in
@@ -141,7 +141,7 @@ fn init_p12(b:int) -> int =
   wb(b30, 468, 0);
 
 effect(mmap)
-fn init_p13(b:int) -> int =
+fn afpg_init_p13(b:int) -> int =
   let b28_u0 = wb_u64(b, 472, 8315180270263563040, 8) in
   let b28_u1 = wb_u64(b28_u0, 480, 2320534886323207540, 8) in
   let b28_u2 = wb_u64(b28_u1, 488, 7091318245419017594, 8) in
@@ -151,7 +151,7 @@ fn init_p13(b:int) -> int =
   wb(b30, 506, 95);
 
 effect(mmap)
-fn init_p14(b:int) -> int =
+fn afpg_init_p14(b:int) -> int =
   let b30_u0 = wb_u64(b, 507, 6870321797881156929, 8) in
   let b30_u1 = wb_u64(b30_u0, 515, 5061299701761724240, 8) in
   let b30_u2 = wb_u64(b30_u1, 523, 7380385434490915137, 8) in
@@ -159,7 +159,7 @@ fn init_p14(b:int) -> int =
   wb(b30, 538, 115);
 
 effect(mmap)
-fn init_p15(b:int) -> int =
+fn afpg_init_p15(b:int) -> int =
   let b9_u0 = wb_u64(b, 539, 3761120316884280691, 8) in
   let b9 = wb_u64(b9_u0, 547, 10, 2) in
   let b23_u0 = wb_u64(b9, 552, 33892885882762593, 8) in
@@ -168,7 +168,7 @@ fn init_p15(b:int) -> int =
   wb(b30, 576, 98);
 
 effect(mmap)
-fn init_p16(b:int) -> int =
+fn afpg_init_p16(b:int) -> int =
   let b0 = wb(b, 577, 117) in
   let b1 = wb(b0, 578, 105) in
   let b2 = wb(b1, 579, 108) in
@@ -182,7 +182,7 @@ fn init_p16(b:int) -> int =
   wb(b30, 624, 34);
 
 effect(mmap)
-fn init_p17(b:int) -> int =
+fn afpg_init_p17(b:int) -> int =
   let b16_u0 = wb_u64(b, 625, 3180195903920153146, 8) in
   let b16_u1 = wb_u64(b16_u0, 633, 2466321564810833186, 8) in
   let b16 = wb_u64(b16_u1, 641, 0, 1) in
@@ -191,7 +191,7 @@ fn init_p17(b:int) -> int =
   wb(b30, 662, 58);
 
 effect(mmap)
-fn init_p18(b:int) -> int =
+fn afpg_init_p18(b:int) -> int =
   let b10_u0 = wb_u64(b, 663, 8315722355160787968, 8) in
   let b10 = wb_u64(b10_u0, 671, 14882, 3) in
   let b29_u0 = wb_u64(b10, 680, 7809082816003187244, 8) in
@@ -201,25 +201,25 @@ fn init_p18(b:int) -> int =
 
 effect(mmap)
 fn init_pool(b:int) -> int =
-  let p0 = init_p0(b) in
-  let p1 = init_p1(p0) in
-  let p2 = init_p2(p1) in
-  let p3 = init_p3(p2) in
-  let p4 = init_p4(p3) in
-  let p5 = init_p5(p4) in
-  let p6 = init_p6(p5) in
-  let p7 = init_p7(p6) in
-  let p8 = init_p8(p7) in
-  let p9 = init_p9(p8) in
-  let p10 = init_p10(p9) in
-  let p11 = init_p11(p10) in
-  let p12 = init_p12(p11) in
-  let p13 = init_p13(p12) in
-  let p14 = init_p14(p13) in
-  let p15 = init_p15(p14) in
-  let p16 = init_p16(p15) in
-  let p17 = init_p17(p16) in
-  init_p18(p17);
+  let p0 = afpg_init_p0(b) in
+  let p1 = afpg_init_p1(p0) in
+  let p2 = afpg_init_p2(p1) in
+  let p3 = afpg_init_p3(p2) in
+  let p4 = afpg_init_p4(p3) in
+  let p5 = afpg_init_p5(p4) in
+  let p6 = afpg_init_p6(p5) in
+  let p7 = afpg_init_p7(p6) in
+  let p8 = afpg_init_p8(p7) in
+  let p9 = afpg_init_p9(p8) in
+  let p10 = afpg_init_p10(p9) in
+  let p11 = afpg_init_p11(p10) in
+  let p12 = afpg_init_p12(p11) in
+  let p13 = afpg_init_p13(p12) in
+  let p14 = afpg_init_p14(p13) in
+  let p15 = afpg_init_p15(p14) in
+  let p16 = afpg_init_p16(p15) in
+  let p17 = afpg_init_p17(p16) in
+  afpg_init_p18(p17);
 
 
 
@@ -288,7 +288,7 @@ fn dig_step(b:int, _i:int) -> int =
    bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4128, n + 1), 4144, v / 10));
 
 effect(mmap)
-fn buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
+fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
   pos >= cap ? pos :
   (val == 0 ? buf_app_u8(b, dst, pos, 48, cap) :
    (let z0 = bslice_put_u64_le_ret(b, 4120, dst + pos) + bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4144, val) in
@@ -453,7 +453,7 @@ fn dispatch(b:int) -> int =
         1) :
      (let sig = classify_buf(b, 16384, n) in
       let p0 = buf_app_cstr(b, 9216, 0, 280, 256) in
-      let p1 = buf_app_u64(b, 9216, p0, sig, 256) in
+      let p1 = afpg_buf_app_u64(b, 9216, p0, sig, 256) in
       let p2 = buf_app_u8(b, 9216, p1, 10, 256) in
       let w = write_str(b, 1, 9216, p2) in 0)) :
   (flags & 32) != 0 ?
@@ -463,19 +463,19 @@ fn dispatch(b:int) -> int =
          (let p0 = buf_app_cstr(b, 9216, 0, 616, 256) in
           let p1 = buf_app_cstr(b, 9216, p0, 584, 256) in
           let p2 = buf_app_cstr(b, 9216, p1, 648, 256) in
-          let p3 = buf_app_u64(b, 9216, p2, mp, 256) in
+          let p3 = afpg_buf_app_u64(b, 9216, p2, mp, 256) in
           let p4 = buf_app_cstr(b, 9216, p3, 664, 256) in
-          let p5 = buf_app_u64(b, 9216, p4, flags, 256) in
+          let p5 = afpg_buf_app_u64(b, 9216, p4, flags, 256) in
           let p6 = buf_app_cstr(b, 9216, p5, 680, 256) in
           let w = write_str(b, 1, 9216, p6) in 0) :
          (let p0 = buf_app_cstr(b, 9216, 0, 424, 256) in
           let p1 = buf_app_cstr(b, 9216, p0, 584, 256) in
           let p2 = buf_app_cstr(b, 9216, p1, 456, 256) in
-          let p3 = buf_app_u64(b, 9216, p2, mp, 256) in
+          let p3 = afpg_buf_app_u64(b, 9216, p2, mp, 256) in
           let p4 = buf_app_cstr(b, 9216, p3, 472, 256) in
           let w = write_str(b, 1, 9216, p4) in 0)) :
        (let p0 = buf_app_cstr(b, 9216, 0, 504, 256) in
-        let p1 = buf_app_u64(b, 9216, p0, passed, 256) in
+        let p1 = afpg_buf_app_u64(b, 9216, p0, passed, 256) in
         let p2 = buf_app_cstr(b, 9216, p1, 544, 256) in
         let w = write_str(b, 2, 9216, p2) in 1)) :
   (let mo = mode_name_off(flags) in
@@ -483,15 +483,15 @@ fn dispatch(b:int) -> int =
      (let p0 = buf_app_cstr(b, 9216, 0, 616, 256) in
       let p1 = buf_app_cstr(b, 9216, p0, mo, 256) in
       let p2 = buf_app_cstr(b, 9216, p1, 648, 256) in
-      let p3 = buf_app_u64(b, 9216, p2, mp, 256) in
+      let p3 = afpg_buf_app_u64(b, 9216, p2, mp, 256) in
       let p4 = buf_app_cstr(b, 9216, p3, 664, 256) in
-      let p5 = buf_app_u64(b, 9216, p4, flags, 256) in
+      let p5 = afpg_buf_app_u64(b, 9216, p4, flags, 256) in
       let p6 = buf_app_cstr(b, 9216, p5, 680, 256) in
       let w = write_str(b, 1, 9216, p6) in 0) :
      (let p0 = buf_app_cstr(b, 9216, 0, 424, 256) in
       let p1 = buf_app_cstr(b, 9216, p0, mo, 256) in
       let p2 = buf_app_cstr(b, 9216, p1, 456, 256) in
-      let p3 = buf_app_u64(b, 9216, p2, mp, 256) in
+      let p3 = afpg_buf_app_u64(b, 9216, p2, mp, 256) in
       let p4 = buf_app_cstr(b, 9216, p3, 472, 256) in
       let w = write_str(b, 1, 9216, p4) in 0));
 

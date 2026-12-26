@@ -88,7 +88,7 @@ fn sha_ext_w4(b:int, g:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sha_round8(b:int, g:int) -> int =
+fn s256fp_sha_round8(b:int, g:int) -> int =
   let i0 = g * 8 in
   let ko = 19000 + i0 * 8 in
   let wo = 512 + i0 * 8 in
@@ -131,7 +131,7 @@ fn sha_compress(b:int, blk_off:int) -> int =
   let h4 = bslice_get_u64_le(b2, 288) in let h5 = bslice_get_u64_le(b2, 296) in let h6 = bslice_get_u64_le(b2, 304) in let h7 = bslice_get_u64_le(b2, 312) in
   let zc = bslice_put_u64_le_ret(b2, 320, h0) + bslice_put_u64_le_ret(b2, 328, h1) + bslice_put_u64_le_ret(b2, 336, h2) + bslice_put_u64_le_ret(b2, 344, h3) +
            bslice_put_u64_le_ret(b2, 352, h4) + bslice_put_u64_le_ret(b2, 360, h5) + bslice_put_u64_le_ret(b2, 368, h6) + bslice_put_u64_le_ret(b2, 376, h7) in
-  let b4 = iterate(sha_round8, 8, b2) + (zc & 0) in
+  let b4 = iterate(s256fp_sha_round8, 8, b2) + (zc & 0) in
   let za = bslice_put_u64_le_ret(b4, 256, (h0 + bslice_get_u64_le(b4, 320)) & 4294967295) +
            bslice_put_u64_le_ret(b4, 264, (h1 + bslice_get_u64_le(b4, 328)) & 4294967295) +
            bslice_put_u64_le_ret(b4, 272, (h2 + bslice_get_u64_le(b4, 336)) & 4294967295) +

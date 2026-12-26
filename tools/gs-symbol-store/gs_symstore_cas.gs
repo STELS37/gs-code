@@ -26,7 +26,7 @@ import "std/slice.gs"
 //   7864320..8454143: G_LIVE_SHAS (8192 * 72 B)
 
 // Core helper functions
-fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+fn ssca_rd64_step(acc:int, i:int, b:int, off:int) -> int =
   acc | (buf_byte(b, off + i) << (i << 3));
 
 fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
@@ -40,7 +40,7 @@ fn slen_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn slen_q_step(b:int, i:int) -> int =
+fn ssca_slen_q_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 72) != 0 ? b :
   (let w = buf_u64(b, bslice_get_u64_le(b, 88) + (i << 3)) in
    let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
@@ -52,7 +52,7 @@ fn slen_at(b:int, off:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
     (let z0 = bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 88, off) + bslice_put_u64_le_ret(b, 112, 0) in
-     let b1 = iterate(slen_q_step, nq, b) + (z0 & 0) in
+     let b1 = iterate(ssca_slen_q_step, nq, b) + (z0 & 0) in
      let base = bslice_get_u64_le(b1, 112) in
      let rem = cap - base in
      rem <= 0 ? base :
@@ -103,7 +103,7 @@ fn memeq_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn memeq_q_step(b:int, q:int) -> int =
+fn ssca_memeq_q_step(b:int, q:int) -> int =
   bslice_get_u64_le(b, 104) == 0 ? b :
   (buf_u64(b, bslice_get_u64_le(b, 88) + (q << 3)) != buf_u64(b, bslice_get_u64_le(b, 96) + (q << 3)) ?
     ((bslice_put_u64_le_ret(b, 104, 0) & 0) + b) : b);
@@ -113,7 +113,7 @@ fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
   let q = n >> 3 in
   let rem = n & 7 in
   let z = bslice_put_u64_le_ret(b, 88, a) + bslice_put_u64_le_ret(b, 96, bb) + bslice_put_u64_le_ret(b, 104, 1) in
-  let b1 = (z & 0) + (q > 0 ? iterate(memeq_q_step, q, b) : b) in
+  let b1 = (z & 0) + (q > 0 ? iterate(ssca_memeq_q_step, q, b) : b) in
   let ok = bslice_get_u64_le(b1, 104) in
   (ok == 0 || rem <= 0) ? ok :
   (let z2 = bslice_put_u64_le_ret(b1, 88, a + (q << 3)) + bslice_put_u64_le_ret(b1, 96, bb + (q << 3)) in
@@ -149,7 +149,7 @@ fn is_hex8_ok(w:int) -> int =
    is_hex_ch((w >> 48) & 255) & is_hex_ch((w >> 56) & 255));
 
 effect(mmap)
-fn is_hex64_at(b:int, off:int, len:int) -> int =
+fn ssca_is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
   (is_hex8_ok(buf_u64(b, off)) & is_hex8_ok(buf_u64(b, off + 8)) &
    is_hex8_ok(buf_u64(b, off + 16)) & is_hex8_ok(buf_u64(b, off + 24)) &
@@ -215,7 +215,7 @@ fn out_bytes(b:int, src:int, len:int) -> int =
 effect(mmap)
 
 effect(mmap)
-fn out_u64_rev(b:int, i:int) -> int =
+fn ssca_out_u64_rev(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 480) in
   let z = (v == 0 && i > 0) ? 0 :
     (let d = v - (v / 10) * 10 in
@@ -224,7 +224,7 @@ fn out_u64_rev(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn out_u64_emit(b:int, i:int) -> int =
+fn ssca_out_u64_emit(b:int, i:int) -> int =
   let cnt = bslice_get_u64_le(b, 488) in
   i < cnt ? out_byte(b, buf_byte(b, 15888 + cnt - 1 - i)) : b;
 
@@ -233,9 +233,9 @@ fn out_i64(b:int, val:int) -> int =
   let b0 = val < 0 ? out_byte(b, 45) : b in
   let av = val < 0 ? (0 - val) : val in
   let z = bslice_put_u64_le_ret(b0, 480, av) + bslice_put_u64_le_ret(b0, 488, 0) in
-  let b1 = iterate(out_u64_rev, 22, b0) + (z & 0) in
+  let b1 = iterate(ssca_out_u64_rev, 22, b0) + (z & 0) in
   let cnt = bslice_get_u64_le(b1, 488) in
-  iterate(out_u64_emit, cnt, b1);
+  iterate(ssca_out_u64_emit, cnt, b1);
 
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
 effect(mmap)
@@ -250,7 +250,7 @@ fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
   let av = val < 0 ? (0 - val) : val in
   let z = bslice_put_u64_le_ret(b, 480, av) + bslice_put_u64_le_ret(b, 488, 0) + bslice_put_u64_le_ret(b, 496, dst + p0) in
-  let b1 = iterate(out_u64_rev, 22, b) + (z & 0) in
+  let b1 = iterate(ssca_out_u64_rev, 22, b) + (z & 0) in
   let cnt = bslice_get_u64_le(b1, 488) in
   let b2 = iterate(buf_i64_emit, cnt, b1) in
   let z1 = buf_set_byte(b2, dst + p0 + cnt, 0) in
@@ -449,7 +449,7 @@ let b1=nb>0?iterate(sha_full_blk_step,nb,b+(buf_set_u64(b,176,src)&0)):b in
 tl>0?bslice_move_n(b1, 1024, b1, src+(nb<<6), tl)+(buf_set_u64(b1,192,tl)&0):b1;
 
 effect(mmap)
-fn sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
+fn ssca_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let r0 = sha_emit_raw(b1, 0) in
   let r1 = sha_emit_raw(r0, 1) in
@@ -458,7 +458,7 @@ fn sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   bslice_move_n(b2, dst_raw, b2, 1728, 32);
 
 effect(mmap)
-fn hex_encode32_step(b:int, i:int) -> int =
+fn ssca_hex_encode32_step(b:int, i:int) -> int =
   let src = bslice_get_u64_le(b, 88) in
   let dst = bslice_get_u64_le(b, 96) in
   let v = buf_byte(b, src + i) in
@@ -478,7 +478,7 @@ fn hex_u64_be4(q:int) -> int =
   (hex_ch((q >> 24) & 15) << 56);
 
 effect(mmap)
-fn hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
+fn ssca_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   let q0 = buf_u64(b, src_raw) in
   let q1 = buf_u64(b, src_raw + 8) in
   let q2 = buf_u64(b, src_raw + 16) in
@@ -503,7 +503,7 @@ fn now_ms(b:int) -> int =
   rc < 0 ? 0 : (bslice_get_u64_le(b, 13968) * 1000 + bslice_get_u64_le(b, 13976) / 1000000);
 
 effect(mmap, clock_gettime, nanosleep)
-fn nanosleep_us(b:int, usec:int) -> int =
+fn ssca_nanosleep_us(b:int, usec:int) -> int =
   let sec = usec / 1000000 in
   let nsec = (usec - sec * 1000000) * 1000 in
   let z0 = bslice_put_u64_le_ret(b, 13968, sec) + bslice_put_u64_le_ret(b, 13976, nsec) in
@@ -560,7 +560,7 @@ effect(mmap, openat)
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
 effect(mmap, fstat, getdents64)
-fn fstat_size(b:int, fd:int) -> int =
+fn ssca_fstat_size(b:int, fd:int) -> int =
   let rc = sys_fstat(fd, b + 13712) in
   rc < 0 ? -1 : bslice_get_u64_le(b, 13712 + 48);
 
@@ -607,10 +607,10 @@ fn write_file_atomic_len(b:int, final_off:int, final_len:int, data_off:int, len:
 
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
 effect(mmap, openat, fstat, getdents64, read, close)
-fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
+fn ssca_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
-  (let sz = fstat_size(b, fd) in
+  (let sz = ssca_fstat_size(b, fd) in
    sz < 0 ? (let c1 = sys_close(fd) in -1) :
    (sz > cap ? (let c2 = sys_close(fd) in -2) :
     (sz == 0 ? (let c3 = sys_close(fd) in 0) :
@@ -621,9 +621,9 @@ fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
 // Uses P_REF_IN at 14352 (cap 1023)
 effect(mmap, openat, fstat, getdents64, read, close)
-fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
+fn ssca_read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
   let z0 = buf_set_byte(b, sha_out, 0) + buf_set_byte(b, name_out, 0) + buf_set_byte(b, sig_out, 0) in
-  let sz = read_small_file(b, ref_path, 14352, 1022) in
+  let sz = ssca_read_small_file(b, ref_path, 14352, 1022) in
   (sz <= 0) ? -1 :
   (let z1 = buf_set_byte(b, 14352 + sz, 0) in
    let s0 = 0 in
@@ -663,11 +663,11 @@ fn lease_step(b:int, attempt:int) -> int =
         let c = sys_close(fd) in
         bslice_put_u64_le_ret(b, 2096, 1)) :
      (fd != -17 ? bslice_put_u64_le_ret(b, 2096, -1) :
-       (let b1 = nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
+       (let b1 = ssca_nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
   b + (z & 0);
 
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid)
-fn acquire_lease(b:int, lease_path:int) -> int =
+fn ssca_acquire_lease(b:int, lease_path:int) -> int =
   let pid = sys_getpid() in
   let pl0 = buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
@@ -701,7 +701,7 @@ fn trim_r_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sig_scan_step(b:int, _k:int) -> int =
+fn ssca_sig_scan_step(b:int, _k:int) -> int =
   let found = bslice_get_u64_le(b, 2120) in
   let pos = bslice_get_u64_le(b, 2112) in
   let blen = bslice_get_u64_le(b, 2136) in
@@ -724,14 +724,14 @@ fn sig_scan_step(b:int, _k:int) -> int =
       b2));
 
 effect(mmap)
-fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
+fn ssca_compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2112, 0) + bslice_put_u64_le_ret(b, 2120, 0) + bslice_put_u64_le_ret(b, 2128, body_off) + bslice_put_u64_le_ret(b, 2136, body_len) + bslice_put_u64_le_ret(b, 2144, sig_out) in
-  let b1 = iterate(sig_scan_step, 4096, b) + (z0 & 0) in
+  let b1 = iterate(ssca_sig_scan_step, 4096, b) + (z0 & 0) in
   bslice_get_u64_le(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out);
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
-fn make_shard2(b:int, dst:int, sha_off:int) -> int =
+fn ssca_make_shard2(b:int, dst:int, sha_off:int) -> int =
   let z = buf_set_u64(b, dst, buf_u64(b, sha_off) & 65535) in
   b + (z & 0);
 
@@ -752,9 +752,9 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
   (let symlen = slen_at(b, sym, 256) in
    let b1 = sha256_hex_at(b, sym, symlen, 12800) in
    let b2 = sha256_hex_at(b1, body_off, body_len, 12928) in
-   let b3 = compute_sig_sha(b2, body_off, body_len, 13056) in
-   let b4 = make_shard2(b3, 13696, 12800) in
-   let b5 = make_shard2(b4, 13704, 12928) in
+   let b3 = ssca_compute_sig_sha(b2, body_off, body_len, 13056) in
+   let b4 = ssca_make_shard2(b3, 13696, 12800) in
+   let b5 = ssca_make_shard2(b4, 13704, 12928) in
    let b6 = build_path4(b5, 10624, store, 16398, 13704, 0) in
    let b7 = build_path4(b6, 11136, store, 16406, 13696, 0) in
    let b8 = build_path4(b7, 11648, store, 16411, 13696, 0) in
@@ -762,11 +762,11 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
      (let e = quiet == 0 ? emit_err(b8, 16465, store, 16479) : b8 in (e >= 0 ? 1 : 1)) :
    (let b9 = make_sha_file(b8, 12672, 12800, 16506) in
     let b10 = build_path4(b9, 9600, store, 16411, 13696, 12672) in
-    acquire_lease(b10, 9600) != 0 ?
+    ssca_acquire_lease(b10, 9600) != 0 ?
       (let e = quiet == 0 ? emit_err(b10, 16513, sym, 16526) : b10 in (e >= 0 ? 3 : 3)) :
     (let b11 = make_sha_file(b10, 12672, 12800, 16551) in
      let b12 = build_path4(b11, 10112, store, 16406, 13696, 12672) in
-     let has_prev = read_ref_record(b12, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+     let has_prev = ssca_read_ref_record(b12, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
      let prev_str = has_prev != 0 ? 13184 : 16556 in
      (expect_off != 0 && buf_byte(b12, expect_off) != 0 && seq_at(b12, expect_off, prev_str, 128) == 0) ?
        (let ul = sys_unlink(b12 + 9600) in
@@ -848,7 +848,7 @@ fn lsha_check_slot(b:int, t:int, slot:int) -> int =
    (buf_u64(b, e) == buf_u64(b, t) && memeq_at(b, e, t, 64) != 0) ? 1 : 0);
 
 effect(mmap)
-fn lsha_find_step(b:int, _i:int) -> int =
+fn ssca_lsha_find_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 3008) != 0 ? b :
   (let slot = bslice_get_u64_le(b, 3000) in
    let r = lsha_check_slot(b, bslice_get_u64_le(b, 2192), slot) in
@@ -857,7 +857,7 @@ fn lsha_find_step(b:int, _i:int) -> int =
    ((bslice_put_u64_le_ret(b, 3000, (slot + 1) & 16383) & 0) + b));
 
 effect(mmap)
-fn live_sha_contains(b:int, sha_off:int) -> int =
+fn ssca_live_sha_contains(b:int, sha_off:int) -> int =
   let cnt = bslice_get_u64_le(b, 2184) in
   cnt <= 0 ? 0 :
   (let h = lsha_hash(b, sha_off) in
@@ -870,15 +870,15 @@ fn live_sha_contains(b:int, sha_off:int) -> int =
      (let r3 = lsha_check_slot(b, sha_off, (h + 3) & 16383) in
       r3 == 1 ? 1 : r3 == 2 ? 0 :
       (let z = bslice_put_u64_le_ret(b, 2192, sha_off) + bslice_put_u64_le_ret(b, 2200, 0) + bslice_put_u64_le_ret(b, 3000, (h + 4) & 16383) + bslice_put_u64_le_ret(b, 3008, 0) in
-       let b1 = iterate(lsha_find_step, 16384, b) + (z & 0) in
+       let b1 = iterate(ssca_lsha_find_step, 16384, b) + (z & 0) in
        bslice_get_u64_le(b1, 2200))))));
 
 effect(mmap)
-fn live_sha_add(b:int, sha_off:int) -> int =
-  is_hex64_at(b, sha_off, 64) == 0 ? 0 :
+fn ssca_live_sha_add(b:int, sha_off:int) -> int =
+  ssca_is_hex64_at(b, sha_off, 64) == 0 ? 0 :
   (let cnt = bslice_get_u64_le(b, 2184) in
    let b0 = cnt == 0 ? zero_bytes(b, 8527872, 131072) : b in
-   (cnt > 0 && live_sha_contains(b0, sha_off) != 0) ? 0 :
+   (cnt > 0 && ssca_live_sha_contains(b0, sha_off) != 0) ? 0 :
    (cnt >= 8192 ? -1 :
     (let dst = 7864320 + cnt * 72 in
      let b1 = bslice_move_n(b0, dst, b0, sha_off, 64) in
@@ -894,7 +894,7 @@ fn live_sha_add(b:int, sha_off:int) -> int =
 // collect_refs(b, store_off) -> 0 ok, -1 open err, -2 overflow
 // Scalar slots: 2208=rfd, 2216=n1, 2224=pos1, 2232=sfd, 2240=n2, 2248=pos2, 2256=stop1, 2264=stop2, 2272=err
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_inner_entry(b:int, _k:int) -> int =
+fn ssca_cref_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -907,21 +907,21 @@ fn cref_inner_entry(b:int, _k:int) -> int =
       cnt >= 4096 ? ((bslice_put_u64_le_ret(b, 2272, -2) & 0) + ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
        let ent = 11534336 + cnt * 400 in
-       let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
+       let rc = ssca_read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
        let z1 = rc == 0 ? bslice_put_u64_le_ret(b1, 2176, cnt + 1) : 0 in
        b1)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_inner_loop(b:int, _k:int) -> int =
+fn ssca_cref_inner_loop(b:int, _k:int) -> int =
   let err = bslice_get_u64_le(b, 2272) in
   err != 0 ? b :
   (let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b) :
    (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
-    iterate(cref_inner_entry, 512, b)));
+    iterate(ssca_cref_inner_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_outer_entry(b:int, _k:int) -> int =
+fn ssca_cref_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -934,26 +934,26 @@ fn cref_outer_entry(b:int, _k:int) -> int =
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = bslice_put_u64_le_ret(b1, 2232, sfd) + bslice_put_u64_le_ret(b1, 2264, 0) in
-       let b2 = iterate(cref_inner_loop, 64, b1) + (z1 & 0) in
+       let b2 = iterate(ssca_cref_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
        b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_outer_loop(b:int, _k:int) -> int =
+fn ssca_cref_outer_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2272) != 0) ? b :
   (let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
-    iterate(cref_outer_entry, 512, b)));
+    iterate(ssca_cref_outer_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn collect_refs(b:int, store:int) -> int =
+fn ssca_collect_refs(b:int, store:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2176, 0) + bslice_put_u64_le_ret(b, 2272, 0) in
   let b1 = (z0 & 0) + (build_path4(b, 10624, store, 16406, 0, 0)) in
   let rfd = sys_openat(-100, b1 + 10624, 720896, 0) in
   rfd < 0 ? -1 :
   (let z1 = bslice_put_u64_le_ret(b1, 2208, rfd) in
-   let b2 = iterate(cref_outer_loop, 64, b1) + (z1 & 0) in
+   let b2 = iterate(ssca_cref_outer_loop, 64, b1) + (z1 & 0) in
    let cl = sys_close(rfd) in
    bslice_get_u64_le(b2, 2272));
 
@@ -993,7 +993,7 @@ fn sort_gap_step(b:int, _k:int) -> int =
    ((bslice_put_u64_le_ret(b1, 2280, gap / 2) & 0) + b1));
 
 effect(mmap)
-fn sort_refs_by_name(b:int) -> int =
+fn ssca_sort_refs_by_name(b:int) -> int =
   let cnt = bslice_get_u64_le(b, 2176) in
   cnt <= 1 ? b :
   (let z = bslice_put_u64_le_ret(b, 2280, cnt / 2) in
@@ -1014,7 +1014,7 @@ fn csf_inner_entry(b:int, _k:int) -> int =
      (let tot = bslice_get_u64_le(b, 2312) in
       let b1 = bslice_get_u64_le(b, 2328) != 0 ?
         (let bp = build_path4(b, 10112, 11136, name_off, 0, 0) in
-         let rc = read_ref_record(bp, 10112, 13184, 13440, 13312) in
+         let rc = ssca_read_ref_record(bp, 10112, 13184, 13440, 13312) in
          rc != 0 ? bp :
          (let bf = bslice_get_u64_le(bp, 0) + 512 > 131070 ? out_flush(bp, 1) : bp in
           bslice_get_u64_le(bf, 2336) != 0 ?
@@ -1104,11 +1104,11 @@ fn psnap_line_step(b:int, _k:int) -> int =
     t1 >= le ? ((bslice_put_u64_le_ret(b, 2384, -2) & 0) + b) :
     (let s2 = t1 + 1 in
      let t2 = find_ch(b, 1310720, s2, le, 9) in
-     is_hex64_at(b, 1310720 + s2, t2 - s2) == 0 ? ((bslice_put_u64_le_ret(b, 2384, -2) & 0) + b) :
+     ssca_is_hex64_at(b, 1310720 + s2, t2 - s2) == 0 ? ((bslice_put_u64_le_ret(b, 2384, -2) & 0) + b) :
      (let b1 = bslice_move_n(b, 14096, b, 1310720 + s2, 64) in
       let z1 = buf_set_byte(b1, 14096 + 64, 0) in
       bslice_get_u64_le(b1, 2368) != 0 ?
-        (let b2 = make_shard2(b1, 13704, 14096) in
+        (let b2 = ssca_make_shard2(b1, 13704, 14096) in
          let b3 = make_sha_file(b2, 12672, 14096, 16600) in
          let b4 = build_path4(b3, 10112, bslice_get_u64_le(b3, 2376), 16398, 13704, 12672) in
          let ofd = openat_ro_nf(b4, 10112) in
@@ -1116,13 +1116,13 @@ fn psnap_line_step(b:int, _k:int) -> int =
          (let c0 = sys_close(ofd) in
           let z2 = bslice_put_u64_le_ret(b4, 2344, bslice_get_u64_le(b4, 2344) + 1) in
           b4)) :
-        (let ar = live_sha_add(b1, 14096) in
+        (let ar = ssca_live_sha_add(b1, 14096) in
          ar < 0 ? ((bslice_put_u64_le_ret(b1, 2384, -4) & 0) + b1) :
          ((bslice_put_u64_le_ret(b1, 2344, bslice_get_u64_le(b1, 2344) + 1) & 0) + b1))))));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn pin_snapshot_file(b:int, snap_path:int, verify_objects:int, store_off:int) -> int =
-  let sz = read_small_file(b, snap_path, 1310720, 1048575) in
+  let sz = ssca_read_small_file(b, snap_path, 1310720, 1048575) in
   sz < 0 ? -1 :
   (let z0 = bslice_put_u64_le_ret(b, 2344, 0) + bslice_put_u64_le_ret(b, 2352, 0) + bslice_put_u64_le_ret(b, 2360, sz) + bslice_put_u64_le_ret(b, 2368, verify_objects) + bslice_put_u64_le_ret(b, 2376, store_off) + bslice_put_u64_le_ret(b, 2384, 0) in
    let b1 = iterate(psnap_line_step, 8192, b) + (z0 & 0) in
@@ -1178,14 +1178,14 @@ fn lhave_step(b:int, _k:int) -> int =
    (le_clean - p == 64) ?
      (let b1 = bslice_move_n(b, 14096, b, 1310720 + p, 64) in
       let z1 = buf_set_byte(b1, 14096 + 64, 0) in
-      let ar = live_sha_add(b1, 14096) in
+      let ar = ssca_live_sha_add(b1, 14096) in
       ar < 0 ? ((bslice_put_u64_le_ret(b1, 2384, -2) & 0) + b1) : b1) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn load_have_file(b:int, path_off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2184, 0) in
   (path_off == 0 || buf_byte(b, path_off) == 0) ? 0 :
-  (let sz = read_small_file(b, path_off, 1310720, 1048575) in
+  (let sz = ssca_read_small_file(b, path_off, 1310720, 1048575) in
    sz < 0 ? -1 :
    (let z1 = bslice_put_u64_le_ret(b, 2352, 0) + bslice_put_u64_le_ret(b, 2360, sz) + bslice_put_u64_le_ret(b, 2384, 0) in
     let b1 = iterate(lhave_step, 16384, b) + (z1 & 0) in
@@ -1279,7 +1279,7 @@ fn cmd_put(b:int) -> int =
       do_cas_put(b4, 8192, 8704, 262144, blen, bslice_get_u64_le(b4, 2456), bslice_get_u64_le(b4, 2448), 0)) :
      (let fd = openat_ro_nf(b4, 4096) in
       fd < 0 ? (let e = emit_err(b4, 17041, 4096, 17056) in (e >= 0 ? 1 : 1)) :
-      (let sz = fstat_size(b4, fd) in
+      (let sz = ssca_fstat_size(b4, fd) in
        sz < 0 ?
          (let c0 = sys_close(fd) in let e = emit_err(b4, 17014, 4096, 17077) in 1) :
        (sz > 1048576 ?
@@ -1313,10 +1313,10 @@ fn cmd_get(b:int) -> int =
    let symlen = slen_at(b3, 8704, 256) in
    (symlen == 0 || symlen >= 256) ? (let e = emit_sym_len_err(b3) in (e >= 0 ? 2 : 2)) :
    (let b4 = sha256_hex_at(b3, 8704, symlen, 12800) in
-   let b5 = make_shard2(b4, 13696, 12800) in
+   let b5 = ssca_make_shard2(b4, 13696, 12800) in
    let b6 = make_sha_file(b5, 12672, 12800, 16551) in
    let b7 = build_path4(b6, 10112, 8192, 16406, 13696, 12672) in
-   read_ref_record(b7, 10112, 13184, 13440, 13312) != 0 ?
+   ssca_read_ref_record(b7, 10112, 13184, 13440, 13312) != 0 ?
      (let e = emit_err(b7, 17210, 8704, 17222) in (e >= 0 ? 1 : 1)) :
    (bslice_get_u64_le(b7, 2456) != 0 ?
      (let bo = out_reset(b7) in
@@ -1333,10 +1333,10 @@ fn cmd_get(b:int) -> int =
        let x6 = out_bytes(x5, 13312, 64) in
        let x7 = out_cstr(x6, 17242) in
        let fl = out_flush(x7, 1) in 0) :
-      (let b8 = make_shard2(b7, 13704, 13184) in
+      (let b8 = ssca_make_shard2(b7, 13704, 13184) in
        let b9 = make_sha_file(b8, 12672, 13184, 16600) in
        let b10 = build_path4(b9, 9600, 8192, 16398, 13704, 12672) in
-       let sz = read_small_file(b10, 9600, 262144, 1048576) in
+       let sz = ssca_read_small_file(b10, 9600, 262144, 1048576) in
        sz < 0 ?
          (let e = emit_err(b10, 17246, 9600, 17262) in (e >= 0 ? 1 : 1)) :
          (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in 0))))));
@@ -1352,7 +1352,7 @@ fn obj_inner_entry(b:int, _k:int) -> int =
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
-    slen_at(b, name_off, 80) == 68 && is_hex64_at(b, name_off, 64) != 0) ?
+    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let bf = bslice_get_u64_le(b, 0) + 65 > 131070 ? out_flush(b, 1) : b in
       let b1 = out_bytes(bf, name_off, 64) in
       out_byte(b1, 10)) : b);
@@ -1470,7 +1470,7 @@ fn snap_list_entry(b:int, _k:int) -> int =
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0 &&
-    slen_at(b, name_off, 80) == 69 && is_hex64_at(b, name_off, 64) != 0) ?
+    slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let b1 = bslice_get_u64_le(b, 2448) != 0 ?
         (let x0 = bslice_get_u64_le(b, 2496) == 0 ? out_byte(b, 44) : b in
          let z1 = bslice_put_u64_le_ret(x0, 2496, 0) in
@@ -1523,11 +1523,11 @@ fn cmd_snapshot_list(b:int) -> int =
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_snapshot_verify(b:int) -> int =
   let has_v = bslice_get_u64_le(b, 2480) in
-  (has_v == 0 || is_hex64_at(b, 14224, slen_at(b, 14224, 128)) == 0) ?
+  (has_v == 0 || ssca_is_hex64_at(b, 14224, slen_at(b, 14224, 128)) == 0) ?
     (let e = emit_err(b, 17373, has_v != 0 ? 14224 : 17387, 17388) in (e >= 0 ? 2 : 2)) :
   (let b1 = make_sha_file(b, 12672, 14224, 16865) in
    let b2 = build_path4(b1, 10112, 8192, 16418, 12672, 0) in
-   let sz = read_small_file(b2, 10112, 1310720, 1048575) in
+   let sz = ssca_read_small_file(b2, 10112, 1310720, 1048575) in
    sz < 0 ? (let e = emit_err(b2, 17410, 14224, 17425) in (e >= 0 ? 1 : 1)) :
    (let b3 = sha256_hex_at(b2, 1310720, sz, 14096) in
     memeq_at(b3, 14096, 14224, 64) == 0 ?
@@ -1551,9 +1551,9 @@ fn cmd_snapshot_verify(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_snapshot_create(b:int) -> int =
-  collect_refs(b, 8192) != 0 ?
+  ssca_collect_refs(b, 8192) != 0 ?
     (let e = emit_err(b, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
-  (let b1 = sort_refs_by_name(b) in
+  (let b1 = ssca_sort_refs_by_name(b) in
    let cnt = bslice_get_u64_le(b1, 2176) in
    let z0 = bslice_put_u64_le_ret(b1, 2504, 0) + bslice_put_u64_le_ret(b1, 2384, 0) in
    let b2 = (z0 & 0) + ((cnt > 0) ? (iterate(snap_emit_step, cnt, b1)) : (b1)) in
@@ -1629,7 +1629,7 @@ effect(mmap)
 fn gc_pin_refs_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 2536) != 0 ? b :
   (let ent = 11534336 + i * 400 in
-   live_sha_add(b, ent) < 0 ? ((bslice_put_u64_le_ret(b, 2536, 1) & 0) + b) : b);
+   ssca_live_sha_add(b, ent) < 0 ? ((bslice_put_u64_le_ret(b, 2536, 1) & 0) + b) : b);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
 fn gc_inner_entry(b:int, _k:int) -> int =
@@ -1641,16 +1641,16 @@ fn gc_inner_entry(b:int, _k:int) -> int =
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
-    slen_at(b, name_off, 80) == 68 && is_hex64_at(b, name_off, 64) != 0) ?
+    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let z1 = bslice_put_u64_le_ret(b, 2544, bslice_get_u64_le(b, 2544) + 1) in
       let b1 = (z1 & 0) + (bslice_move_n(b, 14096, b, name_off, 64)) in
       let z2 = buf_set_byte(b1, 14096 + 64, 0) in
-      live_sha_contains(b1, 14096) != 0 ?
+      ssca_live_sha_contains(b1, 14096) != 0 ?
         ((bslice_put_u64_le_ret(b1, 2552, bslice_get_u64_le(b1, 2552) + 1) & 0) + b1) :
         (let b2 = build_path4(b1, 10112, 11136, name_off, 0, 0) in
          let ofd = openat_ro_nf(b2, 10112) in
          let sz = ofd >= 0 ?
-           (let s = fstat_size(b2, ofd) in let c0 = sys_close(ofd) in (s >= 0 ? s : 0)) : 0 in
+           (let s = ssca_fstat_size(b2, ofd) in let c0 = sys_close(ofd) in (s >= 0 ? s : 0)) : 0 in
          bslice_get_u64_le(b2, 2520) != 0 ?
            (let z3 = bslice_put_u64_le_ret(b2, 2560, bslice_get_u64_le(b2, 2560) + 1) + bslice_put_u64_le_ret(b2, 2568, bslice_get_u64_le(b2, 2568) + sz) in
             b2) :
@@ -1704,7 +1704,7 @@ fn cmd_gc(b:int) -> int =
    bslice_get_u64_le(b2, 2536) != 0 ? bslice_get_u64_le(b2, 2536) :
    (ensure_store_dirs(b2, 8192) != 0 ?
      (let e = emit_err(b2, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
-    (collect_refs(b2, 8192) != 0 ?
+    (ssca_collect_refs(b2, 8192) != 0 ?
       (let e = emit_err(b2, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
      (let rcnt = bslice_get_u64_le(b2, 2176) in
       let b3 = rcnt > 0 ? iterate(gc_pin_refs_step, rcnt, b2) : b2 in
@@ -1914,7 +1914,7 @@ fn exp_pack_obj_step(b:int, _i:int) -> int =
      (let z0 = buf_set_byte(b, 14096 + 64, 0) in
       let b0 = b + (z0 & 0) in
       let rk = rtype == 79 ? 0 : (rtype == 82 ? 1 : (rtype == 83 ? 2 : -1)) in
-      let keep = (rk >= 0 && is_hex64_at(b0, 14096, 64) != 0 && data_len <= 1048576) ?
+      let keep = (rk >= 0 && ssca_is_hex64_at(b0, 14096, 64) != 0 && data_len <= 1048576) ?
         ((rk == 2 && bslice_get_u64_le(b0, 2592) != 0) ?
           (memeq_at(b0, 14096, 9472, 64) != 0 ? 1 : 0) : 1) : 0 in
       let b1 = keep != 0 ? canon_push(b0, 14096, rk, 1, data_len, scan_off + 76) : b0 in
@@ -1931,7 +1931,7 @@ fn exp_obj_inner_entry(b:int, _k:int) -> int =
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16600) != 0 &&
-    slen_at(b, name_off, 80) == 68 && is_hex64_at(b, name_off, 64) != 0) ?
+    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 0, 0, 0, 0) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
@@ -1978,7 +1978,7 @@ fn exp_ref_inner_entry(b:int, _k:int) -> int =
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0 &&
-    slen_at(b, name_off, 80) == 68 && is_hex64_at(b, name_off, 64) != 0) ?
+    slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 1, 0, 0, 0) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
@@ -2025,7 +2025,7 @@ fn exp_snap_entry(b:int, _k:int) -> int =
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16865) != 0 &&
-    slen_at(b, name_off, 80) == 69 && is_hex64_at(b, name_off, 64) != 0) ?
+    slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 2, 0, 0, 0) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
@@ -2080,7 +2080,7 @@ fn canon_emit_step(b:int, i:int) -> int =
    (let b2 = bslice_move_n(b1, 8667008, b1, 14096, 64) in
     let zm = bslice_put_u64_le_ret(b2, 2808, 1) + bslice_put_u64_le_ret(b2, 2872, rk) in
     let b3 = b2 + (zm & 0) in
-    (rk == 0 && live_sha_contains(b3, 14096) != 0) ?
+    (rk == 0 && ssca_live_sha_contains(b3, 14096) != 0) ?
       ((bslice_put_u64_le_ret(b3, 2616, bslice_get_u64_le(b3, 2616) + 1) & 0) + b3) :
     (let rtype = rk == 0 ? 79 : (rk == 1 ? 82 : 83) in
      let dst_off = rk == 1 ? 14352 : 262144 in
@@ -2093,18 +2093,18 @@ fn canon_emit_step(b:int, i:int) -> int =
          dg < pdlen ? -1 :
          (let zc = bslice_put_u64_le_ret(bp, 2816, poff + pdlen) in (zc & 0) + pdlen)) :
         (rk == 0 ?
-           (let bx = make_shard2(bp, 13696, 14096) in
+           (let bx = ssca_make_shard2(bp, 13696, 14096) in
             let by = make_sha_file(bx, 12672, 14096, 16600) in
             let bz = build_path4(by, 10112, 8192, 16398, 13696, 12672) in
-            read_small_file(bz, 10112, dst_off, cap)) :
+            ssca_read_small_file(bz, 10112, dst_off, cap)) :
          (rk == 1 ?
-           (let bx = make_shard2(bp, 13696, 14096) in
+           (let bx = ssca_make_shard2(bp, 13696, 14096) in
             let by = make_sha_file(bx, 12672, 14096, 16551) in
             let bz = build_path4(by, 10112, 8192, 16406, 13696, 12672) in
-            read_small_file(bz, 10112, dst_off, cap)) :
+            ssca_read_small_file(bz, 10112, dst_off, cap)) :
            (let by = make_sha_file(bp, 12672, 14096, 16865) in
             let bz = build_path4(by, 10112, 8192, 16418, 12672, 0) in
-            read_small_file(bz, 10112, dst_off, cap)))) in
+            ssca_read_small_file(bz, 10112, dst_off, cap)))) in
       dlen < 0 ?
         (let e = emit_err(bp, rk == 0 ? 18418 : (rk == 1 ? 18491 : 18502), 10112, 18429) in
          ((bslice_put_u64_le_ret(e, 2640, 1) & 0) + e)) :
@@ -2173,7 +2173,7 @@ fn exp_v2_stream_fin(b:int, rcnt:int, bpos:int) -> int =
                 (((bits >> 8) & 255) << 48) | ((bits & 255) << 56) in
        let f5 = sha_compress(f4 + (buf_set_u64(f4, 1024 + 56, be) & 0), 1024) in
        let f6 = bslice_move_n(sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5, 0), 1), 2), 3), 14032, sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5, 0), 1), 2), 3), 1728, 32) in
-       let f7 = hex_encode32(f6, 14032, 14096) in
+       let f7 = ssca_hex_encode32(f6, 14032, 14096) in
        let wt = write_all(f7, wfd, 14032, 32) in
        let c2 = sys_close(wfd) in
        let u1 = sys_unlink(f7 + 12160) in
@@ -2220,7 +2220,7 @@ fn cmd_export(b:int) -> int =
          let c2 = sys_close(rfd2) in bx) : br1 in
       let bs1 = build_path4(br2, 11648, 8192, 16418, 0, 0) in
       let bs_loose = bslice_get_u64_le(bs1, 2592) != 0 ?
-        (is_hex64_at(bs1, 9472, slen_at(bs1, 9472, 128)) == 0 ?
+        (ssca_is_hex64_at(bs1, 9472, slen_at(bs1, 9472, 128)) == 0 ?
            (let e = emit_err(bs1, 17373, 9472, 17388) in
             ((bslice_put_u64_le_ret(e, 2640, 2) & 0) + e)) :
          (let bx = make_sha_file(bs1, 12672, 9472, 16865) in
@@ -2265,9 +2265,9 @@ fn cmd_export(b:int) -> int =
           let is_st = bslice_get_u64_le(b_cl, 2656) in
           let st_rc = is_st != 0 ? exp_v2_stream_fin(b_cl, rcnt, bpos) : 0 in
           let zw = is_st == 0 ? bslice_put_u32_le_ret(b_cl, 2359296 + 8, rcnt) : 0 in
-          let bt = is_st == 0 ? ((zw & 0) + (sha256_raw_at(b_cl, 2359296, bpos, 14032))) : b_cl in
+          let bt = is_st == 0 ? ((zw & 0) + (ssca_sha256_raw_at(b_cl, 2359296, bpos, 14032))) : b_cl in
           let bt1 = is_st == 0 ? bslice_move_n(bt, 2359296 + bpos, bt, 14032, 32) : bt in
-          let bt2 = is_st == 0 ? hex_encode32(bt1, 14032, 14096) : bt1 in
+          let bt2 = is_st == 0 ? ssca_hex_encode32(bt1, 14032, 14096) : bt1 in
           let total_len = is_st == 0 ? (bpos + 32) : bslice_get_u64_le(bt2, 2672) in
           let wr_rc = is_st == 0 ? write_file_atomic(bt2, 0, 8704, 2359296, total_len, 0) : st_rc in
           wr_rc != 0 ?
@@ -2332,7 +2332,7 @@ fn imp_val_step(b:int, _i:int) -> int =
       (let e = emit_err(b, 18846, 8704, 18884) in
        ((buf_set_u64(e, 2672, 3) & 0) + e)) :
     (let id_off = 2359296 + p2 in
-     is_hex64_at(b, id_off, 64) == 0 ?
+     ssca_is_hex64_at(b, id_off, 64) == 0 ?
        (let e = emit_err(b, 18846, 8704, 18906) in
         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
      ((rtype != 79 && rtype != 82 && rtype != 83) ?
@@ -2441,7 +2441,7 @@ buf_u64(b,2656)!=0?b:
 read_all(b,fd,2359296,12)<12?((buf_set_u64(b,2656,3)&0)+b):
 (let rt=buf_byte(b,2359296) in let dl=bslice_get_u32_le(b, 2359296+8) in
 (bslice_get_u32_le(b, 2359296+4)!=64||(rt!=79&&rt!=82&&rt!=83))?((buf_set_u64(b,2656,3)&0)+b):
-((read_all(b,fd,2359296+16,64)<64||is_hex64_at(b,2359296+16,64)==0)?((buf_set_u64(b,2656,3)&0)+b):
+((read_all(b,fd,2359296+16,64)<64||ssca_is_hex64_at(b,2359296+16,64)==0)?((buf_set_u64(b,2656,3)&0)+b):
 (let sl=rt==79?2680:(rt==83?2696:2704) in
 iterate(imp_v2_st_step,1024,b+((buf_set_u64(b,sl,buf_u64(b,sl)+1)+buf_set_u64(b,2648,dl+32)+buf_set_u64(b,2672,1))&0))))));
 effect(mmap,openat,fstat,getdents64,fsync,mkdir,unlink,rename,getpid,read,write,close)
@@ -2488,14 +2488,14 @@ fn cmd_import(b:int) -> int =
    let nflags = cli_argc() - 4 in
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(imp_flag_step, nflags, b2)) : (b2)) in
    bslice_get_u64_le(b3, 2464) != 0 ? bslice_get_u64_le(b3, 2464) :
-   (let total_len = read_small_file(b3, 8704, 2359296, 4194304) in
-    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=out_reset(b3) in let bo1=bslice_get_u64_le(bo, 2448)!=0?out_cstr(out_cstr(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19185),bslice_get_u64_le(bo, 2680)),19215),bslice_get_u64_le(bo, 2688)),19231),bslice_get_u64_le(bo, 2704)),19248),bslice_get_u64_le(bo, 2696)),18235),bslice_get_u64_le(bo, 2520)!=0?18247:18252),16845):out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19266),bslice_get_u64_le(bo, 2680)),19301),bslice_get_u64_le(bo, 2688)),19315),bslice_get_u64_le(bo, 2704)),19330),bslice_get_u64_le(bo, 2696)),18337),bslice_get_u64_le(bo, 2520)),18347) in let fl=out_flush(bo1,1) in 0)) :
+   (let total_len = ssca_read_small_file(b3, 8704, 2359296, 4194304) in
+    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?ssca_fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=out_reset(b3) in let bo1=bslice_get_u64_le(bo, 2448)!=0?out_cstr(out_cstr(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19185),bslice_get_u64_le(bo, 2680)),19215),bslice_get_u64_le(bo, 2688)),19231),bslice_get_u64_le(bo, 2704)),19248),bslice_get_u64_le(bo, 2696)),18235),bslice_get_u64_le(bo, 2520)!=0?18247:18252),16845):out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19266),bslice_get_u64_le(bo, 2680)),19301),bslice_get_u64_le(bo, 2688)),19315),bslice_get_u64_le(bo, 2704)),19330),bslice_get_u64_le(bo, 2696)),18337),bslice_get_u64_le(bo, 2520)),18347) in let fl=out_flush(bo1,1) in 0)) :
     total_len < 0 ? (let e = emit_err(b3, 19081, 8704, 19095) in (e >= 0 ? 1 : 1)) :
     ((total_len < 48 || memeq_at(b3, 2359296, 18657, 7) == 0 ||
       (buf_byte(b3, 2359296 + 7) != 49 && buf_byte(b3, 2359296 + 7) != 50)) ?
       (let e = emit_err(b3, 18846, 8704, 19122) in (e >= 0 ? 3 : 3)) :
      (let plen = total_len - 32 in
-      let b4 = sha256_raw_at(b3, 2359296, plen, 14032) in
+      let b4 = ssca_sha256_raw_at(b3, 2359296, plen, 14032) in
       memeq_at(b4, 14032, 2359296 + plen, 32) == 0 ?
         (let e = emit_err(b4, 18846, 8704, 19145) in (e >= 0 ? 3 : 3)) :
       (let rcnt = bslice_get_u32_le(b4, 2359296 + 8) in
