@@ -6150,6 +6150,43 @@
         "-c",
         "test -s std/cli_stdio_path_guard.gs"
       ]
+    },
+    {
+      "id": "gs-repo-invariant-gate",
+      "source": "tools/gs-spec-gen/gs_repo_invariant_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-spec-gen/gs_repo_invariant_gate.gs",
+        "std/arena.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "bootstrap/stages/SHA256SUMS"
+      ],
+      "depends_on": [
+        "gs-zero-foreign-guard"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (GS_INVARIANT=PASS: zero non-fenced foreign files, elf=7, s256=1, bak=0, dups=0, bootstrap SHA256SUMS OK, DET zero-libc)"
+      },
+      "real_failures": [
+        "nonfenced_foreign_source_added",
+        "repo_elf_count_drift",
+        "extra_sha256sums_file",
+        "bak_file_committed",
+        "duplicate_tracked_path"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_repo_invariant_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; SRC=tools/gs-spec-gen/gs_repo_invariant_gate.gs; DEP=std/arena.gs; if [ ! -x \"$OUT\" ] || [ \"$SRC\" -nt \"$OUT\" ] || [ \"$DEP\" -nt \"$OUT\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$SRC\" \"$OUT\" --dep \"$DEP\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; (cd bootstrap/stages && sha256sum -c SHA256SUMS >/dev/null); LIST=$(mktemp); trap \"rm -f $LIST\" EXIT; git ls-files > \"$LIST\"; env -i PATH=\"\" \"$OUT\" \"$LIST\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "category": "runtime"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
