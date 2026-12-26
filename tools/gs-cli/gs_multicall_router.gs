@@ -362,6 +362,58 @@ effect(mmap) fn mc_doctor_msg(dst:int) -> int =
   let c47 = mc_sb(dst, 188, 41) + mc_sb(dst, 189, 10) in
   190 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47) & 0);
 
+effect(mmap) fn mc_eq13(p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, i:int, j:int, k:int, l:int, m:int) -> int =
+  (buf_byte(p, 0) & 255) == a && (buf_byte(p, 1) & 255) == b && (buf_byte(p, 2) & 255) == c &&
+  (buf_byte(p, 3) & 255) == d && (buf_byte(p, 4) & 255) == e && (buf_byte(p, 5) & 255) == f &&
+  (buf_byte(p, 6) & 255) == g && (buf_byte(p, 7) & 255) == h && (buf_byte(p, 8) & 255) == i &&
+  (buf_byte(p, 9) & 255) == j && (buf_byte(p, 10) & 255) == k && (buf_byte(p, 11) & 255) == l &&
+  (buf_byte(p, 12) & 255) == m && (buf_byte(p, 13) & 255) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_routes_msg(dst:int) -> int =
+  let r0 = mc_sb(dst, 0, 49) + mc_sb(dst, 1, 32) + mc_sb(dst, 2, 100) + mc_sb(dst, 3, 111) in
+  let r1 = mc_sb(dst, 4, 99) + mc_sb(dst, 5, 116) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 114) in
+  let r2 = mc_sb(dst, 8, 10) + mc_sb(dst, 9, 50) + mc_sb(dst, 10, 32) + mc_sb(dst, 11, 109) in
+  let r3 = mc_sb(dst, 12, 99) + mc_sb(dst, 13, 112) + mc_sb(dst, 14, 47) + mc_sb(dst, 15, 99) in
+  let r4 = mc_sb(dst, 16, 116) + mc_sb(dst, 17, 108) + mc_sb(dst, 18, 10) + mc_sb(dst, 19, 51) in
+  let r5 = mc_sb(dst, 20, 32) + mc_sb(dst, 21, 104) + mc_sb(dst, 22, 111) + mc_sb(dst, 23, 111) in
+  let r6 = mc_sb(dst, 24, 107) + mc_sb(dst, 25, 10) + mc_sb(dst, 26, 52) + mc_sb(dst, 27, 32) in
+  let r7 = mc_sb(dst, 28, 101) + mc_sb(dst, 29, 109) + mc_sb(dst, 30, 105) + mc_sb(dst, 31, 116) in
+  let r8 = mc_sb(dst, 32, 10) + mc_sb(dst, 33, 53) + mc_sb(dst, 34, 32) + mc_sb(dst, 35, 108) in
+  let r9 = mc_sb(dst, 36, 105) + mc_sb(dst, 37, 110) + mc_sb(dst, 38, 107) + mc_sb(dst, 39, 10) in
+  let r10 = mc_sb(dst, 40, 54) + mc_sb(dst, 41, 32) + mc_sb(dst, 42, 97) + mc_sb(dst, 43, 116) in
+  let r11 = mc_sb(dst, 44, 108) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 115) + mc_sb(dst, 47, 10) in
+  let r12 = mc_sb(dst, 48, 55) + mc_sb(dst, 49, 32) + mc_sb(dst, 50, 115) + mc_sb(dst, 51, 101) in
+  let r13 = mc_sb(dst, 52, 99) + mc_sb(dst, 53, 99) + mc_sb(dst, 54, 111) + mc_sb(dst, 55, 109) in
+  let r14 = mc_sb(dst, 56, 112) + mc_sb(dst, 57, 10) + mc_sb(dst, 58, 56) + mc_sb(dst, 59, 32) in
+  let r15 = mc_sb(dst, 60, 118) + mc_sb(dst, 61, 112) + mc_sb(dst, 62, 110) + mc_sb(dst, 63, 10) in
+  let r16 = mc_sb(dst, 64, 57) + mc_sb(dst, 65, 32) + mc_sb(dst, 66, 97) + mc_sb(dst, 67, 114) in
+  let r17 = mc_sb(dst, 68, 101) + mc_sb(dst, 69, 110) + mc_sb(dst, 70, 97) + mc_sb(dst, 71, 10) in
+  let r18 = mc_sb(dst, 72, 49) + mc_sb(dst, 73, 48) + mc_sb(dst, 74, 32) + mc_sb(dst, 75, 99) in
+  let r19 = mc_sb(dst, 76, 104) + mc_sb(dst, 77, 97) + mc_sb(dst, 78, 111) + mc_sb(dst, 79, 115) in
+  let r20 = mc_sb(dst, 80, 10) + mc_sb(dst, 81, 49) + mc_sb(dst, 82, 49) + mc_sb(dst, 83, 32) in
+  let r21 = mc_sb(dst, 84, 98) + mc_sb(dst, 85, 117) + mc_sb(dst, 86, 105) + mc_sb(dst, 87, 108) in
+  let r22 = mc_sb(dst, 88, 100) + mc_sb(dst, 89, 10) + mc_sb(dst, 90, 49) + mc_sb(dst, 91, 50) in
+  let r23 = mc_sb(dst, 92, 32) + mc_sb(dst, 93, 102) + mc_sb(dst, 94, 51) + mc_sb(dst, 95, 50) in
+  let r24 = mc_sb(dst, 96, 105) + mc_sb(dst, 97, 114) + mc_sb(dst, 98, 10) + mc_sb(dst, 99, 49) in
+  let r25 = mc_sb(dst, 100, 51) + mc_sb(dst, 101, 32) + mc_sb(dst, 102, 98) + mc_sb(dst, 103, 114) in
+  let r26 = mc_sb(dst, 104, 105) + mc_sb(dst, 105, 100) + mc_sb(dst, 106, 103) + mc_sb(dst, 107, 101) in
+  let r27 = mc_sb(dst, 108, 10) + mc_sb(dst, 109, 49) + mc_sb(dst, 110, 52) + mc_sb(dst, 111, 32) in
+  let r28 = mc_sb(dst, 112, 118) + mc_sb(dst, 113, 112) + mc_sb(dst, 114, 110) + mc_sb(dst, 115, 108) in
+  let r29 = mc_sb(dst, 116, 105) + mc_sb(dst, 117, 118) + mc_sb(dst, 118, 101) + mc_sb(dst, 119, 10) in
+  let r30 = mc_sb(dst, 120, 49) + mc_sb(dst, 121, 53) + mc_sb(dst, 122, 32) + mc_sb(dst, 123, 103) in
+  let r31 = mc_sb(dst, 124, 97) + mc_sb(dst, 125, 109) + mc_sb(dst, 126, 101) + mc_sb(dst, 127, 54) in
+  let r32 = mc_sb(dst, 128, 48) + mc_sb(dst, 129, 10) + mc_sb(dst, 130, 49) + mc_sb(dst, 131, 54) in
+  let r33 = mc_sb(dst, 132, 32) + mc_sb(dst, 133, 101) + mc_sb(dst, 134, 118) + mc_sb(dst, 135, 111) in
+  let r34 = mc_sb(dst, 136, 108) + mc_sb(dst, 137, 118) + mc_sb(dst, 138, 101) + mc_sb(dst, 139, 10) in
+  let r35 = mc_sb(dst, 140, 49) + mc_sb(dst, 141, 55) + mc_sb(dst, 142, 32) + mc_sb(dst, 143, 103) in
+  let r36 = mc_sb(dst, 144, 99) + mc_sb(dst, 145, 10) + mc_sb(dst, 146, 49) + mc_sb(dst, 147, 56) in
+  let r37 = mc_sb(dst, 148, 32) + mc_sb(dst, 149, 100) + mc_sb(dst, 150, 101) + mc_sb(dst, 151, 112) in
+  let r38 = mc_sb(dst, 152, 115) + mc_sb(dst, 153, 10) + mc_sb(dst, 154, 49) + mc_sb(dst, 155, 57) in
+  let r39 = mc_sb(dst, 156, 32) + mc_sb(dst, 157, 116) + mc_sb(dst, 158, 117) + mc_sb(dst, 159, 110) in
+  let r40 = mc_sb(dst, 160, 10) + mc_sb(dst, 161, 50) + mc_sb(dst, 162, 48) + mc_sb(dst, 163, 32) in
+  let r41 = mc_sb(dst, 164, 108) + mc_sb(dst, 165, 115) + mc_sb(dst, 166, 112) + mc_sb(dst, 167, 10) in
+  168 + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + r10 + r11 + r12 + r13 + r14 + r15 + r16 + r17 + r18 + r19 + r20 + r21 + r22 + r23 + r24 + r25 + r26 + r27 + r28 + r29 + r30 + r31 + r32 + r33 + r34 + r35 + r36 + r37 + r38 + r39 + r40 + r41) & 0);
+
 effect(mmap) fn mc_route(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
@@ -384,7 +436,8 @@ effect(mmap) fn mc_route(argc:int) -> int =
     mc_eq2(p, 103, 99) == 1 ? 17 :
     mc_eq4(p, 100, 101, 112, 115) == 1 ? 18 :
     mc_eq3(p, 116, 117, 110) == 1 ? 19 :
-    mc_eq3(p, 108, 115, 112) == 1 ? 20 : 0
+    mc_eq3(p, 108, 115, 112) == 1 ? 20 :
+    mc_eq13(p, 45, 45, 108, 105, 115, 116, 45, 114, 111, 117, 116, 101, 115) == 1 ? 21 : 0
   );
 
 effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
@@ -437,6 +490,12 @@ fn main() -> int =
   rt == 1 ? (
     let mb = mem + 256 in
     let ml = mc_doctor_msg(mb) in
+    let w = sys_write(1, mb, ml) in
+    sys_exit(w == ml ? 0 : 1)
+  ) :
+  rt == 21 ? (
+    let mb = mem + 256 in
+    let ml = mc_routes_msg(mb) in
     let w = sys_write(1, mb, ml) in
     sys_exit(w == ml ? 0 : 1)
   ) :

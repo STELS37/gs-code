@@ -8297,7 +8297,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -8326,7 +8326,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
@@ -8795,6 +8795,31 @@
         "-c",
         "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'"
       ]
+    },
+    {
+      "id": "gs-multicall-routes-gate",
+      "category": "cli-router",
+      "source": "tools/gs-cli/gs_multicall_router.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "tools/gs-cli/gs_multicall_router.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "gs_multicall_router.elf --list-routes prints 20 canonical routes (1 doctor .. 20 lsp) and doctor reports routes=20 under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "cli_route_table_drift"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multicall_router.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ tools/gs-cli/gs_multicall_router.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-cli/gs_multicall_router.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; R=\"$(env -i PATH=\"\" \"$OUT\" --list-routes)\"; N=\"$(printf \"%s\\n\" \"$R\" | wc -l | tr -d \" \")\"; [ \"$N\" = \"20\" ] && printf \"%s\\n\" \"$R\" | grep -qx \"1 doctor\" && printf \"%s\\n\" \"$R\" | grep -qx \"2 mcp/ctl\" && printf \"%s\\n\" \"$R\" | grep -qx \"16 evolve\" && printf \"%s\\n\" \"$R\" | grep -qx \"20 lsp\" && env -i PATH=\"\" \"$OUT\" doctor | grep -q \"routes=20\" && echo \"GS_MULTICALL_ROUTES_OK routes=20\""
+      ],
+      "status": "active",
+      "mandatory": true
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
