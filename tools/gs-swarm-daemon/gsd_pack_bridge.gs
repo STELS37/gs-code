@@ -131,6 +131,17 @@ fn pb_out_c(b:int, ch:int) -> int =
   pb_put_u64(b, 48, p + 1 + (_w & 0));
 
 effect(mmap)
+fn pb_sb_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = pb_sb(b, off, w & 255) in
+  let z1 = n > 1 ? pb_sb(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? pb_sb(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? pb_sb(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? pb_sb(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? pb_sb(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? pb_sb(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? pb_sb(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn pb_out_pack8(b:int, w:int, n:int) -> int =
   let z0 = pb_out_c(b, w & 255) in
   let z1 = n > 1 ? pb_out_c(b, (w >> 8) & 255) : z0 in
@@ -894,56 +905,20 @@ fn pb_pqc_emit_json(b:int, is_verify:int, plen:int, ok:int) -> int =
 
 effect(mmap)
 fn pb_wstr_sign_pack(b:int, off:int) -> int =
-  let _0 = pb_sb(b, off + 0, 115) in
-  let _1 = pb_sb(b, off + 1, 105) in
-  let _2 = pb_sb(b, off + 2, 103) in
-  let _3 = pb_sb(b, off + 3, 110) in
-  let _4 = pb_sb(b, off + 4, 45) in
-  let _5 = pb_sb(b, off + 5, 112) in
-  let _6 = pb_sb(b, off + 6, 97) in
-  let _7 = pb_sb(b, off + 7, 99) in
-  let _8 = pb_sb(b, off + 8, 107) in
-  let _9 = pb_sb(b, off + 9, 0) in
+  let _9_u0 = pb_sb_pack8(b, off + 0, 7161128222923909491, 8) in
+  let _9 = pb_sb_pack8(b, off + 8, 107, 2) in
   off + 9;
 
 effect(mmap)
 fn pb_wstr_verify_pack_pqc(b:int, off:int) -> int =
-  let _0 = pb_sb(b, off + 0, 118) in
-  let _1 = pb_sb(b, off + 1, 101) in
-  let _2 = pb_sb(b, off + 2, 114) in
-  let _3 = pb_sb(b, off + 3, 105) in
-  let _4 = pb_sb(b, off + 4, 102) in
-  let _5 = pb_sb(b, off + 5, 121) in
-  let _6 = pb_sb(b, off + 6, 45) in
-  let _7 = pb_sb(b, off + 7, 112) in
-  let _8 = pb_sb(b, off + 8, 97) in
-  let _9 = pb_sb(b, off + 9, 99) in
-  let _10 = pb_sb(b, off + 10, 107) in
-  let _11 = pb_sb(b, off + 11, 45) in
-  let _12 = pb_sb(b, off + 12, 112) in
-  let _13 = pb_sb(b, off + 13, 113) in
-  let _14 = pb_sb(b, off + 14, 99) in
-  let _15 = pb_sb(b, off + 15, 0) in
+  let _15_u0 = pb_sb_pack8(b, off + 0, 8083250386962638198, 8) in
+  let _15 = pb_sb_pack8(b, off + 8, 27990749306643297, 8) in
   off + 15;
 
 effect(mmap)
 fn pb_wstr_dag_pqc(b:int, off:int) -> int =
-  let _0 = pb_sb(b, off + 0, 47) in
-  let _1 = pb_sb(b, off + 1, 116) in
-  let _2 = pb_sb(b, off + 2, 120) in
-  let _3 = pb_sb(b, off + 3, 108) in
-  let _4 = pb_sb(b, off + 4, 111) in
-  let _5 = pb_sb(b, off + 5, 103) in
-  let _6 = pb_sb(b, off + 6, 47) in
-  let _7 = pb_sb(b, off + 7, 112) in
-  let _8 = pb_sb(b, off + 8, 97) in
-  let _9 = pb_sb(b, off + 9, 99) in
-  let _10 = pb_sb(b, off + 10, 107) in
-  let _11 = pb_sb(b, off + 11, 46) in
-  let _12 = pb_sb(b, off + 12, 112) in
-  let _13 = pb_sb(b, off + 13, 113) in
-  let _14 = pb_sb(b, off + 14, 99) in
-  let _15 = pb_sb(b, off + 15, 0) in
+  let _15_u0 = pb_sb_pack8(b, off + 0, 8083793584412193839, 8) in
+  let _15 = pb_sb_pack8(b, off + 8, 27990749323420513, 8) in
   off + 15;
 
 

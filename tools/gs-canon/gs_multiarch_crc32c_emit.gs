@@ -302,25 +302,10 @@ fn gc_path(p:int, arch:int, m:int) -> int =
 
 effect(mmap)
 fn gc_ok_msg(p:int) -> int =
-  let _b0 = gc_sb(p, 0, 71) in
-  let _b1 = gc_sb(p, 1, 83) in
-  let _b2 = gc_sb(p, 2, 69) in
-  let _b3 = gc_sb(p, 3, 52) in
-  let _b4 = gc_sb(p, 4, 95) in
-  let _b5 = gc_sb(p, 5, 67) in
-  let _b6 = gc_sb(p, 6, 82) in
-  let _b7 = gc_sb(p, 7, 67) in
-  let _b8 = gc_sb(p, 8, 51) in
-  let _b9 = gc_sb(p, 9, 50) in
-  let _b10 = gc_sb(p, 10, 67) in
-  let _b11 = gc_sb(p, 11, 61) in
-  let _b12 = gc_sb(p, 12, 80) in
-  let _b13 = gc_sb(p, 13, 65) in
-  let _b14 = gc_sb(p, 14, 83) in
-  let _b15 = gc_sb(p, 15, 83) in
-  let _b16 = gc_sb(p, 16, 10) in
-  let _z = gc_sb(p, 17, 0) in
-  p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _z) & 0);
+  let _z_u0 = gc_sb_pack8(p, 0, 4851013824809358151, 8) in
+  let _z_u1 = gc_sb_pack8(p, 8, 6004214541096006195, 8) in
+  let _z = gc_sb_pack8(p, 16, 10, 2) in
+  p + ((_z_u0 + _z_u1 + _z) & 0);
 
 
 effect(mmap,write)

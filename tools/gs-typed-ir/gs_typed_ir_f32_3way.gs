@@ -43,6 +43,16 @@ import "std/slice.gs"
 fn ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 fn put_b(b:int, o:int, v:int) -> int = b + (buf_set_byte(b, o, v & 255) & 0);
 
+fn put_b_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = put_b(b, off, w & 255) in
+  let z1 = n > 1 ? put_b(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? put_b(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? put_b(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? put_b(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? put_b(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? put_b(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? put_b(b, off + 7, (w >> 56) & 255) : z6;
+
 
 fn ir_begin(ir:int, caps:int) -> int =
   let u0 = bslice_put_u32_le_ret(ir, 0, 827609927) in
@@ -132,13 +142,7 @@ fn ir_verify(base:int, tgt:int) -> int =
 // ---- Shared ELF64 static zero-libc header (120 B: 64 B Ehdr + 56 B Phdr) ----
 fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
   let p = put_b(out, 0, 127) in
-  let p = put_b(p, 1, 69) in
-  let p = put_b(p, 2, 76) in
-  let p = put_b(p, 3, 70) in
-  let p = put_b(p, 4, 2) in
-  let p = put_b(p, 5, 1) in
-  let p = put_b(p, 6, 1) in
-  let p = put_b(p, 7, 0) in
+  let p = put_b_pack8(p, 1, 1103844756549, 7) in
   let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 8, 0), (8) + 4, 0) in
   let p = bslice_put_u16_le_ret(p, 16, 2) in
   let p = bslice_put_u16_le_ret(p, 18, e_machine) in
@@ -366,33 +370,10 @@ fn copy_step(st:int, i:int, base:int) -> int =
 
 fn wasm_hdr_emit(o:int) -> int =
   let p = put_b(o, 0, 0) in
-  let p = put_b(p, 1, 97) in
-  let p = put_b(p, 2, 115) in
-  let p = put_b(p, 3, 109) in
-  let p = put_b(p, 4, 1) in
-  let p = put_b(p, 5, 0) in
-  let p = put_b(p, 6, 0) in
-  let p = put_b(p, 7, 0) in
-  let p = put_b(p, 8, 1) in
-  let p = put_b(p, 9, 5) in
-  let p = put_b(p, 10, 1) in
-  let p = put_b(p, 11, 96) in
-  let p = put_b(p, 12, 0) in
-  let p = put_b(p, 13, 1) in
-  let p = put_b(p, 14, 127) in
-  let p = put_b(p, 15, 3) in
-  let p = put_b(p, 16, 2) in
-  let p = put_b(p, 17, 1) in
-  let p = put_b(p, 18, 0) in
-  let p = put_b(p, 19, 7) in
-  let p = put_b(p, 20, 8) in
-  let p = put_b(p, 21, 1) in
-  let p = put_b(p, 22, 4) in
-  let p = put_b(p, 23, 109) in
-  let p = put_b(p, 24, 97) in
-  let p = put_b(p, 25, 105) in
-  let p = put_b(p, 26, 110) in
-  let p = put_b(p, 27, 0) in
+  let p_u0 = put_b_pack8(p, 1, 72057594061878113, 8) in
+  let p_u1 = put_b_pack8(p, 9, 145099255283974405, 8) in
+  let p_u2 = put_b_pack8(p, 17, 7020271796616626177, 8) in
+  let p = put_b_pack8(p, 25, 28265, 3) in
   put_b(p, 28, 0);
 
 fn compile_wasm32(base:int) -> int =
@@ -510,25 +491,9 @@ fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
 effect(write)
 fn emit_pass_msg(m:int) -> int =
   let p = put_b(m, 0, 71) in
-  let p = put_b(p, 1, 83) in
-  let p = put_b(p, 2, 84) in
-  let p = put_b(p, 3, 73) in
-  let p = put_b(p, 4, 49) in
-  let p = put_b(p, 5, 95) in
-  let p = put_b(p, 6, 83) in
-  let p = put_b(p, 7, 69) in
-  let p = put_b(p, 8, 76) in
-  let p = put_b(p, 9, 70) in
-  let p = put_b(p, 10, 84) in
-  let p = put_b(p, 11, 69) in
-  let p = put_b(p, 12, 83) in
-  let p = put_b(p, 13, 84) in
-  let p = put_b(p, 14, 95) in
-  let p = put_b(p, 15, 80) in
-  let p = put_b(p, 16, 65) in
-  let p = put_b(p, 17, 83) in
-  let p = put_b(p, 18, 83) in
-  let p = put_b(p, 19, 10) in
+  let p_u0 = put_b_pack8(p, 1, 5495890588589446227, 8) in
+  let p_u1 = put_b_pack8(p, 9, 4706366426381112390, 8) in
+  let p = put_b_pack8(p, 17, 676691, 3) in
   sys_write(1, p, 20) == 20 ? 0 : 99;
 
 effect(write)

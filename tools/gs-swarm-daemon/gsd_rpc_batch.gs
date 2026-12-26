@@ -20,6 +20,17 @@ fn gr_put_u32_le(base:int, off:int, v:int) -> int =
   (b0 + b1 + b2 + b3) & 0;
 
 effect(mmap)
+fn gr_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = buf_set_byte(b, off, w & 255) in
+  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn gr_get_u32_le(base:int, off:int) -> int =
   let b0 = buf_byte(base, off + 0) in
   let b1 = buf_byte(base, off + 1) in
@@ -83,16 +94,13 @@ effect(mmap)
 fn gr_frame_encode(out:int, op_id:int, payload_ptr:int, payload_len:int) -> int =
   (op_id < 1 || op_id > 7) ? (0 - 1) :
   (payload_len < 0 || payload_len > 4088) ? (0 - 2) :
-  let f0 = buf_set_byte(out, 0, 71) in
-  let f1 = buf_set_byte(out, 1, 83) in
-  let f2 = buf_set_byte(out, 2, 68) in
-  let f3 = buf_set_byte(out, 3, 49) in
+  let f3 = gr_pack8(out, 0, 826561351, 4) in
   let f4 = buf_set_byte(out, 4, op_id & 255) in
   let f5 = buf_set_byte(out, 5, 0) in
   let f6 = buf_set_byte(out, 6, (payload_len >> 8) & 255) in
   let f7 = buf_set_byte(out, 7, payload_len & 255) in
   let cp = payload_len == 0 ? 0 : (iterate(gr_copy_step, payload_len, out + 8, payload_ptr) & 0) in
-  (8 + payload_len) + ((f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 + cp) & 0);
+  (8 + payload_len) + ((f3 + f4 + f5 + f6 + f7 + cp) & 0);
 
 // Fail-closed GSD1 validator: returns op_id (1..7) on valid frame, negative error otherwise
 effect(mmap)
@@ -336,36 +344,11 @@ fn gr_batch_rollback(mem:int) -> int =
 effect(mmap)
 fn gr_write_path(p:int) -> int =
   // "/tmp/gsd_rpc_batch_txlog.bin\0"
-  let b0 = buf_set_byte(p, 0, 47) in
-  let b1 = buf_set_byte(p, 1, 116) in
-  let b2 = buf_set_byte(p, 2, 109) in
-  let b3 = buf_set_byte(p, 3, 112) in
-  let b4 = buf_set_byte(p, 4, 47) in
-  let b5 = buf_set_byte(p, 5, 103) in
-  let b6 = buf_set_byte(p, 6, 115) in
-  let b7 = buf_set_byte(p, 7, 100) in
-  let b8 = buf_set_byte(p, 8, 95) in
-  let b9 = buf_set_byte(p, 9, 114) in
-  let b10 = buf_set_byte(p, 10, 112) in
-  let b11 = buf_set_byte(p, 11, 99) in
-  let b12 = buf_set_byte(p, 12, 95) in
-  let b13 = buf_set_byte(p, 13, 98) in
-  let b14 = buf_set_byte(p, 14, 97) in
-  let b15 = buf_set_byte(p, 15, 116) in
-  let b16 = buf_set_byte(p, 16, 99) in
-  let b17 = buf_set_byte(p, 17, 104) in
-  let b18 = buf_set_byte(p, 18, 95) in
-  let b19 = buf_set_byte(p, 19, 116) in
-  let b20 = buf_set_byte(p, 20, 120) in
-  let b21 = buf_set_byte(p, 21, 108) in
-  let b22 = buf_set_byte(p, 22, 111) in
-  let b23 = buf_set_byte(p, 23, 103) in
-  let b24 = buf_set_byte(p, 24, 46) in
-  let b25 = buf_set_byte(p, 25, 98) in
-  let b26 = buf_set_byte(p, 26, 105) in
-  let b27 = buf_set_byte(p, 27, 110) in
-  let b28 = buf_set_byte(p, 28, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + b18 + b19 + b20 + b21 + b22 + b23 + b24 + b25 + b26 + b27 + b28) & 0;
+  let b28_u0 = gr_pack8(p, 0, 7238242479561864239, 8) in
+  let b28_u1 = gr_pack8(p, 8, 8386092142970303071, 8) in
+  let b28_u2 = gr_pack8(p, 16, 7453295172925745251, 8) in
+  let b28 = gr_pack8(p, 24, 1852400174, 5) in
+  (b28_u0 + b28_u1 + b28_u2 + b28) & 0;
 
 // Flush micro-batch: 24B chained epoch receipt header (epoch, prev_head, tree_head) + 24B * rec_count txlog, fsync'd
 effect(mmap, openat, write, fsync, close)
@@ -417,9 +400,7 @@ fn gr_tcp_handshake(mem:int) -> int =
   let z0 = gr_put_u64_le(sa, 0, 0) in
   let z1 = gr_put_u64_le(sa, 8, 0) in
   let f0 = buf_set_byte(sa, 0, 2) in
-  let p0 = buf_set_byte(sa, 2, 76) in
-  let p1 = buf_set_byte(sa, 3, 18) in
-  let a0 = buf_set_byte(sa, 4, 127) in
+  let a0 = gr_pack8(sa, 2, 8327756, 3) in
   let a3 = buf_set_byte(sa, 7, 1) in
   let srv = sys_socket(2, 1, 0) in
   srv < 0 ? 0 :
@@ -429,7 +410,7 @@ fn gr_tcp_handshake(mem:int) -> int =
   let rc = cli >= 0 ? sys_connect(cli, sa, 16) : (0 - 1) in
   let cl1 = cli >= 0 ? sys_close(cli) : 0 in
   let cl2 = sys_close(srv) in
-  (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + p0 + p1 + a0 + a3 + cl1 + cl2) & 0);
+  (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
 effect(mmap)
 fn gr_emit_digits_step(st:int, idx:int, extra:int) -> int =
@@ -471,15 +452,9 @@ fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
 effect(mmap, write)
 fn gr_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
-  let b0 = buf_set_byte(buf, 0, 71) in
-  let b1 = buf_set_byte(buf, 1, 82) in
-  let b2 = buf_set_byte(buf, 2, 66) in
-  let b3 = buf_set_byte(buf, 3, 95) in
-  let b4 = buf_set_byte(buf, 4, 79) in
-  let b5 = buf_set_byte(buf, 5, 75) in
-  let b6 = buf_set_byte(buf, 6, 10) in
+  let b6 = gr_pack8(buf, 0, 2897554039788103, 7) in
   let w = sys_write(1, buf, 7) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w) & 0;
+  (b6 + w) & 0;
 
 
 // === Phase 2: Speculative Micro-Batch Bisect O(log K) & Proof-Carry Cache ===

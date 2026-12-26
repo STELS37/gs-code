@@ -7,6 +7,16 @@ fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn wb(p:int, i:int, v:int) -> int =
   let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 
+fn wb_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = wb(b, off, w & 255) in
+  let z1 = n > 1 ? wb(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? wb(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? wb(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? wb(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? wb(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? wb(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? wb(b, off + 7, (w >> 56) & 255) : z6;
+
 fn O_sh_path() -> int = 0;
 fn L_sh_path() -> int = 7;
 fn O_path_env() -> int = 8;
@@ -196,53 +206,39 @@ fn init_s_0(d:int) -> int =
   let w6 = bslice_put_u64_le_ret(d, 48, 8444032072231842607) in
   let w7 = bslice_put_u64_le_ret(d, 56, 3403153867329729139) in
   let w8 = bslice_put_u64_le_ret(d, 64, 7593683849707086451) in
-  let w9 = wb(d, 72, 110) in
-  let w10 = wb(d, 73, 0) in
+  let w10 = wb_pack8(d, 72, 110, 2) in
   let w11 = bslice_put_u64_le_ret(d, 80, 8319398009853145903) in
-  let w12 = wb(d, 88, 47) in
-  let w13 = wb(d, 89, 103) in
-  let w14 = wb(d, 90, 115) in
-  wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 88, 7563055, 3) in
+  wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
 fn init_s_1(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 96, 8317981825891136303) in
   let w1 = bslice_put_u64_le_ret(d, 104, 7434710102129519988) in
   let w2 = bslice_put_u64_le_ret(d, 112, 8315667388223860595) in
   let w3 = bslice_put_u64_le_ret(d, 120, 3329907464985932639) in
-  let w4 = wb(d, 128, 101) in
-  let w5 = wb(d, 129, 108) in
-  let w6 = wb(d, 130, 102) in
-  let w7 = wb(d, 131, 0) in
+  let w7 = wb_pack8(d, 128, 6712421, 4) in
   let w8 = bslice_put_u64_le_ret(d, 136, 7020382170403660335) in
   let w9 = bslice_put_u64_le_ret(d, 144, 7954877983925431154) in
   let w10 = bslice_put_u64_le_ret(d, 152, 7954890078518733172) in
   let w11 = bslice_put_u64_le_ret(d, 160, 3347137091366825825) in
-  let w12 = wb(d, 168, 116) in
-  let w13 = wb(d, 169, 115) in
-  let w14 = wb(d, 170, 118) in
-  wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 168, 7762804, 3) in
+  wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 fn init_s_2(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 176, 7598827579867817263) in
   let w1 = bslice_put_u64_le_ret(d, 184, 8245933023748386415) in
   let w2 = bslice_put_u64_le_ret(d, 192, 7020660411048358772) in
   let w3 = bslice_put_u64_le_ret(d, 200, 3347427302624554029) in
-  let w4 = wb(d, 208, 116) in
-  let w5 = wb(d, 209, 115) in
-  let w6 = wb(d, 210, 118) in
-  let w7 = wb(d, 211, 0) in
+  let w7 = wb_pack8(d, 208, 7762804, 4) in
   let w8 = bslice_put_u64_le_ret(d, 216, 7598827579867817263) in
   let w9 = bslice_put_u64_le_ret(d, 224, 8245933023748386415) in
   let w10 = bslice_put_u64_le_ret(d, 232, 7020660411048358772) in
   let w11 = bslice_put_u64_le_ret(d, 240, 3347427302624554029) in
   let w12 = bslice_put_u64_le_ret(d, 248, 6148317518395164755) in
-  let w13 = wb(d, 256, 77) in
-  let w14 = wb(d, 257, 83) in
-  wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 256, 21325, 2) in
+  wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 fn init_s_3(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 264, 7598827579867817263) in
   let w1 = bslice_put_u64_le_ret(d, 272, 8245933023748386415) in
-  let w2 = wb(d, 280, 116) in
-  let w3 = wb(d, 281, 115) in
-  let w4 = wb(d, 282, 0) in
+  let w4 = wb_pack8(d, 280, 29556, 3) in
   let w5 = bslice_put_u64_le_ret(d, 288, 7020035815650980449) in
   let w6 = bslice_put_u64_le_ret(d, 296, 8535293461668259188) in
   let w7 = wb(d, 304, 0) in
@@ -253,7 +249,7 @@ fn init_s_3(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 344, 6718937932325876587) in
   let w13 = bslice_put_u64_le_ret(d, 352, 2338623226871896864) in
   let w14 = bslice_put_u64_le_ret(d, 360, 3347426245995754044) in
-  bslice_put_u64_le_ret(d, 368, 3268241539439424372) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 368, 3268241539439424372) + ((w0 + w1 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_4(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 376, 3270865052112351789) in
   let w1 = bslice_put_u64_le_ret(d, 384, 8028075858443859557) in
@@ -299,165 +295,88 @@ fn init_s_6(d:int) -> int =
   let w7 = bslice_put_u64_le_ret(d, 688, 7957705967292410214) in
   let w8 = bslice_put_u64_le_ret(d, 696, 3630297617925893983) in
   let w9 = bslice_put_u64_le_ret(d, 704, 7166081543257929269) in
-  let w10 = wb(d, 712, 111) in
-  let w11 = wb(d, 713, 114) in
-  let w12 = wb(d, 714, 101) in
-  let w13 = wb(d, 715, 10) in
-  let w14 = wb(d, 716, 0) in
-  bslice_put_u64_le_ret(d, 720, 32487765622140205) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 712, 174420591, 5) in
+  bslice_put_u64_le_ret(d, 720, 32487765622140205) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
 fn init_s_7(d:int) -> int =
-  let w0 = wb(d, 728, 45) in
-  let w1 = wb(d, 729, 45) in
-  let w2 = wb(d, 730, 111) in
-  let w3 = wb(d, 731, 117) in
-  let w4 = wb(d, 732, 116) in
-  let w5 = wb(d, 733, 0) in
+  let w5 = wb_pack8(d, 728, 500186426669, 6) in
   let w6 = bslice_put_u64_le_ret(d, 736, 7237970023832235309) in
   let w7 = bslice_put_u64_le_ret(d, 744, 7598827579867817261) in
-  let w8 = wb(d, 752, 111) in
-  let w9 = wb(d, 753, 110) in
-  let w10 = wb(d, 754, 0) in
+  let w10 = wb_pack8(d, 752, 28271, 3) in
   let w11 = bslice_put_u64_le_ret(d, 760, 3272818841408974125) in
   let w12 = bslice_put_u64_le_ret(d, 768, 7598543875852428658) in
-  let w13 = wb(d, 776, 111) in
-  let w14 = wb(d, 777, 110) in
-  wb(d, 778, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 776, 28271, 2) in
+  wb(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
 fn init_s_8(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 784, 7596558217696652589) in
-  let w1 = wb(d, 792, 110) in
-  let w2 = wb(d, 793, 101) in
-  let w3 = wb(d, 794, 0) in
+  let w3 = wb_pack8(d, 792, 25966, 3) in
   let w4 = bslice_put_u64_le_ret(d, 800, 7596558217696652589) in
   let w5 = bslice_put_u64_le_ret(d, 808, 32489973532681582) in
   let w6 = bslice_put_u64_le_ret(d, 816, 7235424701590482221) in
-  let w7 = wb(d, 824, 97) in
-  let w8 = wb(d, 825, 116) in
-  let w9 = wb(d, 826, 101) in
-  let w10 = wb(d, 827, 0) in
+  let w10 = wb_pack8(d, 824, 6648929, 4) in
   let w11 = bslice_put_u64_le_ret(d, 832, 8746603421360794925) in
   let w12 = bslice_put_u64_le_ret(d, 840, 32760430748460404) in
   let w13 = bslice_put_u64_le_ret(d, 848, 7166121427130461485) in
   let w14 = bslice_put_u64_le_ret(d, 856, 8101820029246730863) in
-  wb(d, 864, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_9(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 872, 3276209765400784173) in
   let w1 = bslice_put_u64_le_ret(d, 880, 7379555239006922867) in
-  let w2 = wb(d, 888, 116) in
-  let w3 = wb(d, 889, 0) in
+  let w3 = wb_pack8(d, 888, 116, 2) in
   let w4 = bslice_put_u64_le_ret(d, 896, 32767015939484973) in
-  let w5 = wb(d, 904, 45) in
-  let w6 = wb(d, 905, 45) in
-  let w7 = wb(d, 906, 104) in
-  let w8 = wb(d, 907, 101) in
-  let w9 = wb(d, 908, 108) in
-  let w10 = wb(d, 909, 112) in
-  let w11 = wb(d, 910, 0) in
-  let w12 = wb(d, 912, 45) in
-  let w13 = wb(d, 913, 104) in
-  let w14 = wb(d, 914, 0) in
-  wb(d, 920, 98) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w11 = wb_pack8(d, 904, 123610860105005, 7) in
+  let w14 = wb_pack8(d, 912, 26669, 3) in
+  wb(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
 fn init_s_10(d:int) -> int =
-  let w0 = wb(d, 921, 117) in
-  let w1 = wb(d, 922, 105) in
-  let w2 = wb(d, 923, 108) in
-  let w3 = wb(d, 924, 100) in
-  let w4 = wb(d, 925, 0) in
+  let w4 = wb_pack8(d, 921, 1684826485, 5) in
   let w5 = bslice_put_u64_le_ret(d, 928, 33892885882762593) in
-  let w6 = wb(d, 936, 45) in
-  let w7 = wb(d, 937, 45) in
-  let w8 = wb(d, 938, 106) in
-  let w9 = wb(d, 939, 115) in
-  let w10 = wb(d, 940, 111) in
-  let w11 = wb(d, 941, 110) in
-  let w12 = wb(d, 942, 0) in
+  let w12 = wb_pack8(d, 936, 121424956763437, 7) in
   let w13 = bslice_put_u64_le_ret(d, 944, 7957694959391485229) in
   let w14 = wb(d, 952, 115) in
-  wb(d, 953, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
 fn init_s_11(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 960, 8241987958600838445) in
-  let w1 = wb(d, 968, 115) in
-  let w2 = wb(d, 969, 0) in
+  let w2 = wb_pack8(d, 968, 115, 2) in
   let w3 = bslice_put_u64_le_ret(d, 976, 8241987958600838445) in
   let w4 = bslice_put_u64_le_ret(d, 984, 32770349001437741) in
-  let w5 = wb(d, 992, 48) in
-  let w6 = wb(d, 993, 0) in
-  let w7 = wb(d, 1000, 50) in
-  let w8 = wb(d, 1001, 0) in
+  let w6 = wb_pack8(d, 992, 48, 2) in
+  let w8 = wb_pack8(d, 1000, 50, 2) in
   let w9 = bslice_put_u64_le_ret(d, 1008, 8462954442816974626) in
-  let w10 = wb(d, 1016, 101) in
-  let w11 = wb(d, 1017, 0) in
+  let w11 = wb_pack8(d, 1016, 101, 2) in
   let w12 = bslice_put_u64_le_ret(d, 1024, 8103435208641114159) in
-  let w13 = wb(d, 1032, 116) in
-  let w14 = wb(d, 1033, 105) in
-  wb(d, 1034, 109) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 1032, 26996, 2) in
+  wb(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
 fn init_s_12(d:int) -> int =
-  let w0 = wb(d, 1035, 101) in
-  let w1 = wb(d, 1036, 0) in
+  let w1 = wb_pack8(d, 1035, 101, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1040, 3275074807475827759) in
-  let w3 = wb(d, 1048, 97) in
-  let w4 = wb(d, 1049, 114) in
-  let w5 = wb(d, 1050, 101) in
-  let w6 = wb(d, 1051, 110) in
-  let w7 = wb(d, 1052, 97) in
-  let w8 = wb(d, 1053, 45) in
-  let w9 = wb(d, 1054, 0) in
-  let w10 = wb(d, 1056, 46) in
-  let w11 = wb(d, 1057, 103) in
-  let w12 = wb(d, 1058, 115) in
-  let w13 = wb(d, 1059, 0) in
+  let w9 = wb_pack8(d, 1048, 49896487219809, 7) in
+  let w13 = wb_pack8(d, 1056, 7563054, 4) in
   let w14 = bslice_put_u64_le_ret(d, 1064, 3347409710405477422) in
-  wb(d, 1072, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
 fn init_s_13(d:int) -> int =
-  let w0 = wb(d, 1073, 108) in
-  let w1 = wb(d, 1074, 102) in
-  let w2 = wb(d, 1075, 0) in
+  let w2 = wb_pack8(d, 1073, 26220, 3) in
   let w3 = bslice_put_u64_le_ret(d, 1080, 8676578785987223854) in
-  let w4 = wb(d, 1088, 46) in
-  let w5 = wb(d, 1089, 106) in
-  let w6 = wb(d, 1090, 115) in
-  let w7 = wb(d, 1091, 111) in
-  let w8 = wb(d, 1092, 110) in
-  let w9 = wb(d, 1093, 0) in
+  let w9 = wb_pack8(d, 1088, 474316237358, 6) in
   let w10 = bslice_put_u64_le_ret(d, 1096, 8676578785987223854) in
-  let w11 = wb(d, 1104, 46) in
-  let w12 = wb(d, 1105, 103) in
-  let w13 = wb(d, 1106, 115) in
-  let w14 = wb(d, 1107, 0) in
-  bslice_put_u64_le_ret(d, 1112, 8676578785987223854) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 1104, 7563054, 4) in
+  bslice_put_u64_le_ret(d, 1112, 8676578785987223854) + ((w2 + w3 + w9 + w10 + w14) & 0);
 fn init_s_14(d:int) -> int =
-  let w0 = wb(d, 1120, 46) in
-  let w1 = wb(d, 1121, 101) in
-  let w2 = wb(d, 1122, 108) in
-  let w3 = wb(d, 1123, 102) in
-  let w4 = wb(d, 1124, 0) in
+  let w4 = wb_pack8(d, 1120, 1718379822, 5) in
   let w5 = bslice_put_u64_le_ret(d, 1128, 8241412969887588655) in
   let w6 = bslice_put_u64_le_ret(d, 1136, 8319325489331138661) in
-  let w7 = wb(d, 1144, 118) in
-  let w8 = wb(d, 1145, 0) in
+  let w8 = wb_pack8(d, 1144, 118, 2) in
   let w9 = bslice_put_u64_le_ret(d, 1152, 7306069384833884719) in
-  let w10 = wb(d, 1160, 116) in
-  let w11 = wb(d, 1161, 46) in
-  let w12 = wb(d, 1162, 116) in
-  let w13 = wb(d, 1163, 115) in
-  let w14 = wb(d, 1164, 118) in
-  wb(d, 1165, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 1160, 508743134836, 5) in
+  wb(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
 fn init_s_15(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1168, 7306069380455031599) in
-  let w1 = wb(d, 1176, 116) in
-  let w2 = wb(d, 1177, 46) in
-  let w3 = wb(d, 1178, 116) in
-  let w4 = wb(d, 1179, 115) in
-  let w5 = wb(d, 1180, 118) in
-  let w6 = wb(d, 1181, 0) in
+  let w6 = wb_pack8(d, 1176, 508743134836, 6) in
   let w7 = bslice_put_u64_le_ret(d, 1184, 4705774880235148103) in
   let w8 = bslice_put_u64_le_ret(d, 1192, 7959303428465837629) in
   let w9 = bslice_put_u64_le_ret(d, 1200, 8241973721119551083) in
-  let w10 = wb(d, 1208, 103) in
-  let w11 = wb(d, 1209, 61) in
-  let w12 = wb(d, 1210, 0) in
+  let w12 = wb_pack8(d, 1208, 15719, 3) in
   let w13 = bslice_put_u64_le_ret(d, 1216, 4705774880235148103) in
   let w14 = bslice_put_u64_le_ret(d, 1224, 6004218947900363359) in
-  bslice_put_u64_le_ret(d, 1232, 5496996590114459465) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 1232, 5496996590114459465) + ((w0 + w6 + w7 + w8 + w9 + w12 + w13 + w14) & 0);
 fn init_s_16(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1240, 7235433442201987360) in
   let w1 = bslice_put_u64_le_ret(d, 1248, 8392847542762696031) in
@@ -472,35 +391,22 @@ fn init_s_16(d:int) -> int =
   let w10 = bslice_put_u64_le_ret(d, 1320, 4705774880235148103) in
   let w11 = bslice_put_u64_le_ret(d, 1328, 7596763658462512701) in
   let w12 = bslice_put_u64_le_ret(d, 1336, 7022342616816120691) in
-  let w13 = wb(d, 1344, 115) in
-  let w14 = wb(d, 1345, 107) in
-  wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 1344, 27507, 2) in
+  wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 fn init_s_17(d:int) -> int =
-  let w0 = wb(d, 1347, 61) in
-  let w1 = wb(d, 1348, 0) in
+  let w1 = wb_pack8(d, 1347, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1352, 4705774880235148103) in
   let w3 = bslice_put_u64_le_ret(d, 1360, 7596763658462512701) in
   let w4 = bslice_put_u64_le_ret(d, 1368, 8030867458370401139) in
-  let w5 = wb(d, 1376, 117) in
-  let w6 = wb(d, 1377, 114) in
-  let w7 = wb(d, 1378, 99) in
-  let w8 = wb(d, 1379, 101) in
-  let w9 = wb(d, 1380, 61) in
-  let w10 = wb(d, 1381, 0) in
+  let w10 = wb_pack8(d, 1376, 263694021237, 6) in
   let w11 = bslice_put_u64_le_ret(d, 1384, 4705774880235148103) in
   let w12 = bslice_put_u64_le_ret(d, 1392, 6004218947900363359) in
   let w13 = bslice_put_u64_le_ret(d, 1400, 5496996590114459465) in
   let w14 = bslice_put_u64_le_ret(d, 1408, 4426598025097736736) in
-  bslice_put_u64_le_ret(d, 1416, 6874584755391916397) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 1416, 6874584755391916397) + ((w1 + w2 + w3 + w4 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_18(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1424, 7308895159548338530) in
-  let w1 = wb(d, 1432, 32) in
-  let w2 = wb(d, 1433, 112) in
-  let w3 = wb(d, 1434, 97) in
-  let w4 = wb(d, 1435, 116) in
-  let w5 = wb(d, 1436, 104) in
-  let w6 = wb(d, 1437, 61) in
-  let w7 = wb(d, 1438, 0) in
+  let w7 = wb_pack8(d, 1432, 67518838435872, 7) in
   let w8 = bslice_put_u64_le_ret(d, 1440, 4705774880235148103) in
   let w9 = bslice_put_u64_le_ret(d, 1448, 6004218947900363359) in
   let w10 = bslice_put_u64_le_ret(d, 1456, 5496996590114459465) in
@@ -508,11 +414,9 @@ fn init_s_18(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 1472, 6874584755391916397) in
   let w13 = bslice_put_u64_le_ret(d, 1480, 7308895159548338530) in
   let w14 = bslice_put_u64_le_ret(d, 1488, 7021147499200344927) in
-  wb(d, 1496, 116) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_19(d:int) -> int =
-  let w0 = wb(d, 1497, 104) in
-  let w1 = wb(d, 1498, 61) in
-  let w2 = wb(d, 1499, 0) in
+  let w2 = wb_pack8(d, 1497, 15720, 3) in
   let w3 = bslice_put_u64_le_ret(d, 1504, 4705774880235148103) in
   let w4 = bslice_put_u64_le_ret(d, 1512, 6004218947900363359) in
   let w5 = bslice_put_u64_le_ret(d, 1520, 5496996590114459465) in
@@ -520,20 +424,17 @@ fn init_s_19(d:int) -> int =
   let w7 = bslice_put_u64_le_ret(d, 1536, 7017276144645860709) in
   let w8 = bslice_put_u64_le_ret(d, 1544, 8313474962038744435) in
   let w9 = bslice_put_u64_le_ret(d, 1552, 7526748011451608437) in
-  let w10 = wb(d, 1560, 61) in
-  let w11 = wb(d, 1561, 0) in
+  let w11 = wb_pack8(d, 1560, 61, 2) in
   let w12 = bslice_put_u64_le_ret(d, 1568, 4705774880235148103) in
   let w13 = bslice_put_u64_le_ret(d, 1576, 6004218947900363359) in
   let w14 = bslice_put_u64_le_ret(d, 1584, 5496996590114459465) in
-  bslice_put_u64_le_ret(d, 1592, 4426598025097736736) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 1592, 4426598025097736736) + ((w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w11 + w12 + w13 + w14) & 0);
 fn init_s_20(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1600, 7308895159548338530) in
   let w1 = bslice_put_u64_le_ret(d, 1608, 6860729572844401503) in
   let w2 = bslice_put_u64_le_ret(d, 1616, 7521983764435790189) in
   let w3 = bslice_put_u64_le_ret(d, 1624, 7310577382458942752) in
-  let w4 = wb(d, 1632, 100) in
-  let w5 = wb(d, 1633, 61) in
-  let w6 = wb(d, 1634, 0) in
+  let w6 = wb_pack8(d, 1632, 15716, 3) in
   let w7 = bslice_put_u64_le_ret(d, 1640, 4426019690890092832) in
   let w8 = wb(d, 1648, 0) in
   let w9 = bslice_put_u64_le_ret(d, 1656, 4705774880235148103) in
@@ -542,7 +443,7 @@ fn init_s_20(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 1680, 4426598025097736736) in
   let w13 = bslice_put_u64_le_ret(d, 1688, 6874584755391916397) in
   let w14 = bslice_put_u64_le_ret(d, 1696, 8386094384959873379) in
-  bslice_put_u64_le_ret(d, 1704, 17284822639583333) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 1704, 17284822639583333) + ((w0 + w1 + w2 + w3 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_21(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1712, 4705774880235148103) in
   let w1 = bslice_put_u64_le_ret(d, 1720, 6004218947900363359) in
@@ -551,75 +452,47 @@ fn init_s_21(d:int) -> int =
   let w4 = bslice_put_u64_le_ret(d, 1744, 8462091486328217972) in
   let w5 = bslice_put_u64_le_ret(d, 1752, 7020394290784203886) in
   let w6 = bslice_put_u64_le_ret(d, 1760, 7236828729604334452) in
-  let w7 = wb(d, 1768, 105) in
-  let w8 = wb(d, 1769, 100) in
-  let w9 = wb(d, 1770, 97) in
-  let w10 = wb(d, 1771, 116) in
-  let w11 = wb(d, 1772, 101) in
-  let w12 = wb(d, 1773, 61) in
-  let w13 = wb(d, 1774, 0) in
+  let w13 = wb_pack8(d, 1768, 67505953530985, 7) in
   let w14 = bslice_put_u64_le_ret(d, 1776, 7956009399709950496) in
-  wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
 fn init_s_22(d:int) -> int =
-  let w0 = wb(d, 1785, 61) in
-  let w1 = wb(d, 1786, 0) in
+  let w1 = wb_pack8(d, 1785, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1792, 4705774880235148103) in
   let w3 = bslice_put_u64_le_ret(d, 1800, 6004218947900363359) in
   let w4 = bslice_put_u64_le_ret(d, 1808, 5496996590114459465) in
   let w5 = bslice_put_u64_le_ret(d, 1816, 4426598025097736736) in
   let w6 = bslice_put_u64_le_ret(d, 1824, 8314049942229574004) in
   let w7 = bslice_put_u64_le_ret(d, 1832, 7214893542675341171) in
-  let w8 = wb(d, 1840, 105) in
-  let w9 = wb(d, 1841, 114) in
-  let w10 = wb(d, 1842, 101) in
-  let w11 = wb(d, 1843, 99) in
-  let w12 = wb(d, 1844, 116) in
-  let w13 = wb(d, 1845, 61) in
-  let w14 = wb(d, 1846, 0) in
-  bslice_put_u64_le_ret(d, 1848, 8676578785987223840) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 1840, 67570093093481, 7) in
+  bslice_put_u64_le_ret(d, 1848, 8676578785987223840) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w14) & 0);
 fn init_s_23(d:int) -> int =
-  let w0 = wb(d, 1856, 61) in
-  let w1 = wb(d, 1857, 0) in
-  let w2 = wb(d, 1864, 32) in
-  let w3 = wb(d, 1865, 106) in
-  let w4 = wb(d, 1866, 115) in
-  let w5 = wb(d, 1867, 111) in
-  let w6 = wb(d, 1868, 110) in
-  let w7 = wb(d, 1869, 61) in
-  let w8 = wb(d, 1870, 0) in
+  let w1 = wb_pack8(d, 1856, 61, 2) in
+  let w8 = wb_pack8(d, 1864, 67544525531680, 7) in
   let w9 = bslice_put_u64_le_ret(d, 1872, 4705774880235148103) in
   let w10 = bslice_put_u64_le_ret(d, 1880, 6004218947900363359) in
   let w11 = bslice_put_u64_le_ret(d, 1888, 5496996590114459465) in
   let w12 = bslice_put_u64_le_ret(d, 1896, 4426598025097736736) in
   let w13 = bslice_put_u64_le_ret(d, 1904, 7166460029434094948) in
   let w14 = bslice_put_u64_le_ret(d, 1912, 7142835948637413224) in
-  bslice_put_u64_le_ret(d, 1920, 7310575179021971041) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 1920, 7310575179021971041) + ((w1 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_24(d:int) -> int =
-  let w0 = wb(d, 1928, 61) in
-  let w1 = wb(d, 1929, 0) in
+  let w1 = wb_pack8(d, 1928, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1936, 4705774880235148103) in
   let w3 = bslice_put_u64_le_ret(d, 1944, 6004218947900363359) in
   let w4 = bslice_put_u64_le_ret(d, 1952, 5496996590114459465) in
   let w5 = bslice_put_u64_le_ret(d, 1960, 4426598025097736736) in
   let w6 = bslice_put_u64_le_ret(d, 1968, 7379555239845783667) in
   let w7 = bslice_put_u64_le_ret(d, 1976, 7235424701590478964) in
-  let w8 = wb(d, 1984, 97) in
-  let w9 = wb(d, 1985, 116) in
-  let w10 = wb(d, 1986, 101) in
-  let w11 = wb(d, 1987, 61) in
-  let w12 = wb(d, 1988, 0) in
+  let w12 = wb_pack8(d, 1984, 1030059105, 5) in
   let w13 = bslice_put_u64_le_ret(d, 1992, 4705774880235148103) in
   let w14 = bslice_put_u64_le_ret(d, 2000, 6004218947900363359) in
-  bslice_put_u64_le_ret(d, 2008, 5496996590114459465) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 2008, 5496996590114459465) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
 fn init_s_25(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2016, 4426598025097736736) in
   let w1 = bslice_put_u64_le_ret(d, 2024, 7310601558543461477) in
   let w2 = bslice_put_u64_le_ret(d, 2032, 7526772197787393907) in
   let w3 = bslice_put_u64_le_ret(d, 2040, 7017849999419597600) in
-  let w4 = wb(d, 2048, 116) in
-  let w5 = wb(d, 2049, 101) in
-  let w6 = wb(d, 2050, 61) in
-  let w7 = wb(d, 2051, 0) in
+  let w7 = wb_pack8(d, 2048, 4023668, 4) in
   let w8 = bslice_put_u64_le_ret(d, 2056, 17297969735363616) in
   let w9 = bslice_put_u64_le_ret(d, 2064, 17277126242034720) in
   let w10 = bslice_put_u64_le_ret(d, 2072, 4705774880235148103) in
@@ -627,143 +500,79 @@ fn init_s_25(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 2088, 5496996590114459465) in
   let w13 = bslice_put_u64_le_ret(d, 2096, 4426598025097736736) in
   let w14 = bslice_put_u64_le_ret(d, 2104, 8242818107311088499) in
-  bslice_put_u64_le_ret(d, 2112, 7594316236207452271) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 2112, 7594316236207452271) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_26(d:int) -> int =
-  let w0 = wb(d, 2120, 100) in
-  let w1 = wb(d, 2121, 97) in
-  let w2 = wb(d, 2122, 116) in
-  let w3 = wb(d, 2123, 101) in
-  let w4 = wb(d, 2124, 61) in
-  let w5 = wb(d, 2125, 0) in
+  let w5 = wb_pack8(d, 2120, 263695130980, 6) in
   let w6 = bslice_put_u64_le_ret(d, 2128, 17295796515661344) in
   let w7 = bslice_put_u64_le_ret(d, 2136, 4705774880235148103) in
   let w8 = bslice_put_u64_le_ret(d, 2144, 6004218947900363359) in
   let w9 = bslice_put_u64_le_ret(d, 2152, 6004214541096734537) in
   let w10 = bslice_put_u64_le_ret(d, 2160, 17296878913811488) in
   let w11 = bslice_put_u64_le_ret(d, 2168, 8386104237882696736) in
-  let w12 = wb(d, 2176, 99) in
-  let w13 = wb(d, 2177, 104) in
-  let w14 = wb(d, 2178, 61) in
-  wb(d, 2179, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 2176, 4024419, 3) in
+  wb(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 fn init_s_27(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2184, 17281515748815648) in
   let w1 = bslice_put_u64_le_ret(d, 2192, 7166176321408688672) in
-  let w2 = wb(d, 2200, 111) in
-  let w3 = wb(d, 2201, 114) in
-  let w4 = wb(d, 2202, 101) in
-  let w5 = wb(d, 2203, 61) in
-  let w6 = wb(d, 2204, 0) in
+  let w6 = wb_pack8(d, 2200, 1030058607, 5) in
   let w7 = bslice_put_u64_le_ret(d, 2208, 7232611068749771552) in
-  let w8 = wb(d, 2216, 101) in
-  let w9 = wb(d, 2217, 108) in
-  let w10 = wb(d, 2218, 116) in
-  let w11 = wb(d, 2219, 97) in
-  let w12 = wb(d, 2220, 61) in
-  let w13 = wb(d, 2221, 0) in
+  let w13 = wb_pack8(d, 2216, 263628024933, 6) in
   let w14 = bslice_put_u64_le_ret(d, 2224, 8392847542461424928) in
-  wb(d, 2232, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
 fn init_s_28(d:int) -> int =
-  let w0 = wb(d, 2233, 115) in
-  let w1 = wb(d, 2234, 61) in
-  let w2 = wb(d, 2235, 0) in
+  let w2 = wb_pack8(d, 2233, 15731, 3) in
   let w3 = bslice_put_u64_le_ret(d, 2240, 8746658315639022112) in
-  let w4 = wb(d, 2248, 116) in
-  let w5 = wb(d, 2249, 101) in
-  let w6 = wb(d, 2250, 115) in
-  let w7 = wb(d, 2251, 61) in
-  let w8 = wb(d, 2252, 0) in
+  let w8 = wb_pack8(d, 2248, 1030972788, 5) in
   let w9 = bslice_put_u64_le_ret(d, 2256, 7232626406163309088) in
-  let w10 = wb(d, 2264, 101) in
-  let w11 = wb(d, 2265, 108) in
-  let w12 = wb(d, 2266, 116) in
-  let w13 = wb(d, 2267, 97) in
-  let w14 = wb(d, 2268, 61) in
-  wb(d, 2269, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 2264, 263628024933, 5) in
+  wb(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
 fn init_s_29(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2272, 8386104237564130080) in
-  let w1 = wb(d, 2280, 99) in
-  let w2 = wb(d, 2281, 104) in
-  let w3 = wb(d, 2282, 61) in
-  let w4 = wb(d, 2283, 0) in
+  let w4 = wb_pack8(d, 2280, 4024419, 4) in
   let w5 = bslice_put_u64_le_ret(d, 2288, 7956009399709950496) in
   let w6 = bslice_put_u64_le_ret(d, 2296, 3906083645759381349) in
   let w7 = bslice_put_u64_le_ret(d, 2304, 8030592660757237565) in
   let w8 = bslice_put_u64_le_ret(d, 2312, 2319702780134648927) in
   let w9 = bslice_put_u64_le_ret(d, 2320, 7237124482378392954) in
-  let w10 = wb(d, 2328, 101) in
-  let w11 = wb(d, 2329, 61) in
-  let w12 = wb(d, 2330, 49) in
-  let w13 = wb(d, 2331, 10) in
-  let w14 = wb(d, 2332, 0) in
-  bslice_put_u64_le_ret(d, 2336, 4705774880235148103) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 2328, 170999141, 5) in
+  bslice_put_u64_le_ret(d, 2336, 4705774880235148103) + ((w0 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
 fn init_s_30(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2344, 7022273261228609597) in
-  let w1 = wb(d, 2352, 115) in
-  let w2 = wb(d, 2353, 107) in
-  let w3 = wb(d, 2354, 115) in
-  let w4 = wb(d, 2355, 61) in
-  let w5 = wb(d, 2356, 0) in
+  let w5 = wb_pack8(d, 2352, 1030974323, 5) in
   let w6 = bslice_put_u64_le_ret(d, 2360, 4705774880235148103) in
   let w7 = bslice_put_u64_le_ret(d, 2368, 7022273230996063805) in
-  let w8 = wb(d, 2376, 115) in
-  let w9 = wb(d, 2377, 107) in
-  let w10 = wb(d, 2378, 115) in
-  let w11 = wb(d, 2379, 61) in
-  let w12 = wb(d, 2380, 0) in
+  let w12 = wb_pack8(d, 2376, 1030974323, 5) in
   let w13 = bslice_put_u64_le_ret(d, 2384, 6878231818263946272) in
   let w14 = wb(d, 2392, 112) in
-  wb(d, 2393, 97) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
 fn init_s_31(d:int) -> int =
-  let w0 = wb(d, 2394, 115) in
-  let w1 = wb(d, 2395, 115) in
-  let w2 = wb(d, 2396, 61) in
-  let w3 = wb(d, 2397, 0) in
+  let w3 = wb_pack8(d, 2394, 4027251, 4) in
   let w4 = bslice_put_u64_le_ret(d, 2400, 8676578785987223840) in
-  let w5 = wb(d, 2408, 95) in
-  let w6 = wb(d, 2409, 112) in
-  let w7 = wb(d, 2410, 97) in
-  let w8 = wb(d, 2411, 115) in
-  let w9 = wb(d, 2412, 115) in
-  let w10 = wb(d, 2413, 61) in
-  let w11 = wb(d, 2414, 0) in
+  let w11 = wb_pack8(d, 2408, 67566066298975, 7) in
   let w12 = bslice_put_u64_le_ret(d, 2416, 6878231818263946272) in
-  let w13 = wb(d, 2424, 109) in
-  let w14 = wb(d, 2425, 115) in
-  wb(d, 2426, 61) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w14 = wb_pack8(d, 2424, 29549, 2) in
+  wb(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
 fn init_s_32(d:int) -> int =
   let w0 = wb(d, 2427, 0) in
   let w1 = bslice_put_u64_le_ret(d, 2432, 8676578785987223840) in
-  let w2 = wb(d, 2440, 95) in
-  let w3 = wb(d, 2441, 109) in
-  let w4 = wb(d, 2442, 115) in
-  let w5 = wb(d, 2443, 61) in
-  let w6 = wb(d, 2444, 0) in
+  let w6 = wb_pack8(d, 2440, 1030974815, 5) in
   let w7 = bslice_put_u64_le_ret(d, 2448, 8392847542461424928) in
   let w8 = bslice_put_u64_le_ret(d, 2456, 17290324793586533) in
   let w9 = bslice_put_u64_le_ret(d, 2464, 7596551603732445728) in
   let w10 = bslice_put_u64_le_ret(d, 2472, 8243128971655209826) in
   let w11 = bslice_put_u64_le_ret(d, 2480, 3548103563478458223) in
-  let w12 = wb(d, 2488, 10) in
-  let w13 = wb(d, 2489, 0) in
+  let w13 = wb_pack8(d, 2488, 10, 2) in
   let w14 = bslice_put_u64_le_ret(d, 2496, 3270016186437410848) in
-  bslice_put_u64_le_ret(d, 2504, 8371756796300517740) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_put_u64_le_ret(d, 2504, 8371756796300517740) + ((w0 + w1 + w6 + w7 + w8 + w9 + w10 + w11 + w13 + w14) & 0);
 fn init_s_33(d:int) -> int =
-  let w0 = wb(d, 2512, 115) in
-  let w1 = wb(d, 2513, 118) in
-  let w2 = wb(d, 2514, 10) in
-  let w3 = wb(d, 2515, 0) in
+  let w3 = wb_pack8(d, 2512, 685683, 4) in
   let w4 = bslice_put_u64_le_ret(d, 2520, 4705774880235148103) in
   let w5 = bslice_put_u64_le_ret(d, 2528, 7596763658462512701) in
   let w6 = bslice_put_u64_le_ret(d, 2536, 7022905566769542003) in
-  let w7 = wb(d, 2544, 108) in
-  let w8 = wb(d, 2545, 117) in
-  let w9 = wb(d, 2546, 101) in
-  let w10 = wb(d, 2547, 61) in
-  let w11 = wb(d, 2548, 0) in
-  let w12 = wb(d, 2552, 46) in
-  let w13 = wb(d, 2553, 0) in
+  let w11 = wb_pack8(d, 2544, 1030059372, 5) in
+  let w13 = wb_pack8(d, 2552, 46, 2) in
   let w14 = wb(d, 2560, 47) in
-  wb(d, 2561, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  wb(d, 2561, 0) + ((w3 + w4 + w5 + w6 + w11 + w13 + w14) & 0);
 fn init_s_34(d:int) -> int =
   let w0 = wb(d, 2568, 10) in
   wb(d, 2569, 0) + ((w0) & 0);

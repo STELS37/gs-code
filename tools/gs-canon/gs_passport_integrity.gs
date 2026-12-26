@@ -21,6 +21,17 @@ effect(mmap)
 fn st_get(b:int, off:int) -> int = s256_get_u32(b, off);
 
 effect(mmap)
+fn buf_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = buf_set_byte(b, off, w & 255) in
+  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn st_set(b:int, off:int, v:int) -> int = s256_set_u32(b, off, v);
 
 effect(mmap)
@@ -102,115 +113,33 @@ fn write_u64(b:int, v:int) -> int =
 effect(mmap)
 fn init_strs(b:int) -> int =
   // 6144: "-parts/" (7)
-  let _a0 = buf_set_byte(b, 6144, 45) in
-  let _a1 = buf_set_byte(b, 6145, 112) in
-  let _a2 = buf_set_byte(b, 6146, 97) in
-  let _a3 = buf_set_byte(b, 6147, 114) in
-  let _a4 = buf_set_byte(b, 6148, 116) in
-  let _a5 = buf_set_byte(b, 6149, 115) in
-  let _a6 = buf_set_byte(b, 6150, 47) in
+  let _a6 = buf_pack8(b, 6144, 13356267877789741, 7) in
   // 6160: "\"parts\":[\"" (10)
-  let _b0 = buf_set_byte(b, 6160, 34) in
-  let _b1 = buf_set_byte(b, 6161, 112) in
-  let _b2 = buf_set_byte(b, 6162, 97) in
-  let _b3 = buf_set_byte(b, 6163, 114) in
-  let _b4 = buf_set_byte(b, 6164, 116) in
-  let _b5 = buf_set_byte(b, 6165, 115) in
-  let _b6 = buf_set_byte(b, 6166, 34) in
-  let _b7 = buf_set_byte(b, 6167, 58) in
-  let _b8 = buf_set_byte(b, 6168, 91) in
-  let _b9 = buf_set_byte(b, 6169, 34) in
+  let _b9_u0 = buf_pack8(b, 6160, 4189037547380371490, 8) in
+  let _b9 = buf_pack8(b, 6168, 8795, 2) in
   // 6176: "]" (1), 6192: "," (1), 6240: "\"" (1), 6256: ".." (2)
   let _c0 = buf_set_byte(b, 6176, 93) in
   let _c1 = buf_set_byte(b, 6192, 44) in
   let _c2 = buf_set_byte(b, 6240, 34) in
-  let _c3 = buf_set_byte(b, 6256, 46) in
-  let _c4 = buf_set_byte(b, 6257, 46) in
+  let _c4 = buf_pack8(b, 6256, 11822, 2) in
   // 6208: "\"id\":\"" (6)
-  let _d0 = buf_set_byte(b, 6208, 34) in
-  let _d1 = buf_set_byte(b, 6209, 105) in
-  let _d2 = buf_set_byte(b, 6210, 100) in
-  let _d3 = buf_set_byte(b, 6211, 34) in
-  let _d4 = buf_set_byte(b, 6212, 58) in
-  let _d5 = buf_set_byte(b, 6213, 34) in
+  let _d5 = buf_pack8(b, 6208, 37633080453410, 6) in
   // 6224: "\",\"path\":\"" (10)
-  let _e0 = buf_set_byte(b, 6224, 34) in
-  let _e1 = buf_set_byte(b, 6225, 44) in
-  let _e2 = buf_set_byte(b, 6226, 34) in
-  let _e3 = buf_set_byte(b, 6227, 112) in
-  let _e4 = buf_set_byte(b, 6228, 97) in
-  let _e5 = buf_set_byte(b, 6229, 116) in
-  let _e6 = buf_set_byte(b, 6230, 104) in
-  let _e7 = buf_set_byte(b, 6231, 34) in
-  let _e8 = buf_set_byte(b, 6232, 58) in
-  let _e9 = buf_set_byte(b, 6233, 34) in
+  let _e9_u0 = buf_pack8(b, 6224, 2479359556709395490, 8) in
+  let _e9 = buf_pack8(b, 6232, 8762, 2) in
   // 6272: "\"source_bytes\":" (15)
-  let _f0 = buf_set_byte(b, 6272, 34) in
-  let _f1 = buf_set_byte(b, 6273, 115) in
-  let _f2 = buf_set_byte(b, 6274, 111) in
-  let _f3 = buf_set_byte(b, 6275, 117) in
-  let _f4 = buf_set_byte(b, 6276, 114) in
-  let _f5 = buf_set_byte(b, 6277, 99) in
-  let _f6 = buf_set_byte(b, 6278, 101) in
-  let _f7 = buf_set_byte(b, 6279, 95) in
-  let _f8 = buf_set_byte(b, 6280, 98) in
-  let _f9 = buf_set_byte(b, 6281, 121) in
-  let _fa = buf_set_byte(b, 6282, 116) in
-  let _fb = buf_set_byte(b, 6283, 101) in
-  let _fc = buf_set_byte(b, 6284, 115) in
-  let _fd = buf_set_byte(b, 6285, 34) in
-  let _fe = buf_set_byte(b, 6286, 58) in
+  let _fe_u0 = buf_pack8(b, 6272, 6874009749498589986, 8) in
+  let _fe = buf_pack8(b, 6280, 16363427667933538, 7) in
   // 6288: "\"source_sha256\":\"" (17)
-  let _g0 = buf_set_byte(b, 6288, 34) in
-  let _g1 = buf_set_byte(b, 6289, 115) in
-  let _g2 = buf_set_byte(b, 6290, 111) in
-  let _g3 = buf_set_byte(b, 6291, 117) in
-  let _g4 = buf_set_byte(b, 6292, 114) in
-  let _g5 = buf_set_byte(b, 6293, 99) in
-  let _g6 = buf_set_byte(b, 6294, 101) in
-  let _g7 = buf_set_byte(b, 6295, 95) in
-  let _g8 = buf_set_byte(b, 6296, 115) in
-  let _g9 = buf_set_byte(b, 6297, 104) in
-  let _ga = buf_set_byte(b, 6298, 97) in
-  let _gb = buf_set_byte(b, 6299, 50) in
-  let _gc = buf_set_byte(b, 6300, 53) in
-  let _gd = buf_set_byte(b, 6301, 54) in
-  let _ge = buf_set_byte(b, 6302, 34) in
-  let _gf = buf_set_byte(b, 6303, 58) in
-  let _gg = buf_set_byte(b, 6304, 34) in
+  let _gg_u0 = buf_pack8(b, 6288, 6874009749498589986, 8) in
+  let _gg_u1 = buf_pack8(b, 6296, 4188970205514393715, 8) in
+  let _gg = buf_pack8(b, 6304, 34, 1) in
   // 6320: "apps/pure-gs/gs.projects.jsonl\0" (31)
-  let _h0 = buf_set_byte(b, 6320, 97) in
-  let _h1 = buf_set_byte(b, 6321, 112) in
-  let _h2 = buf_set_byte(b, 6322, 112) in
-  let _h3 = buf_set_byte(b, 6323, 115) in
-  let _h4 = buf_set_byte(b, 6324, 47) in
-  let _h5 = buf_set_byte(b, 6325, 112) in
-  let _h6 = buf_set_byte(b, 6326, 117) in
-  let _h7 = buf_set_byte(b, 6327, 114) in
-  let _h8 = buf_set_byte(b, 6328, 101) in
-  let _h9 = buf_set_byte(b, 6329, 45) in
-  let _ha = buf_set_byte(b, 6330, 103) in
-  let _hb = buf_set_byte(b, 6331, 115) in
-  let _hc = buf_set_byte(b, 6332, 47) in
-  let _hd = buf_set_byte(b, 6333, 103) in
-  let _he = buf_set_byte(b, 6334, 115) in
-  let _hf = buf_set_byte(b, 6335, 46) in
-  let _hg = buf_set_byte(b, 6336, 112) in
-  let _hh = buf_set_byte(b, 6337, 114) in
-  let _hi = buf_set_byte(b, 6338, 111) in
-  let _hj = buf_set_byte(b, 6339, 106) in
-  let _hk = buf_set_byte(b, 6340, 101) in
-  let _hl = buf_set_byte(b, 6341, 99) in
-  let _hm = buf_set_byte(b, 6342, 116) in
-  let _hn = buf_set_byte(b, 6343, 115) in
-  let _ho = buf_set_byte(b, 6344, 46) in
-  let _hp = buf_set_byte(b, 6345, 106) in
-  let _hq = buf_set_byte(b, 6346, 115) in
-  let _hr = buf_set_byte(b, 6347, 111) in
-  let _hs = buf_set_byte(b, 6348, 110) in
-  let _ht = buf_set_byte(b, 6349, 108) in
-  let _hu = buf_set_byte(b, 6350, 0) in
-  ((_a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _c0 + _c1 + _c2 + _c3 + _c4 + _d0 + _d1 + _d2 + _d3 + _d4 + _d5 + _e0 + _e1 + _e2 + _e3 + _e4 + _e5 + _e6 + _e7 + _e8 + _e9 + _f0 + _f1 + _f2 + _f3 + _f4 + _f5 + _f6 + _f7 + _f8 + _f9 + _fa + _fb + _fc + _fd + _fe + _g0 + _g1 + _g2 + _g3 + _g4 + _g5 + _g6 + _g7 + _g8 + _g9 + _ga + _gb + _gc + _gd + _ge + _gf + _gg + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _h7 + _h8 + _h9 + _ha + _hb + _hc + _hd + _he + _hf + _hg + _hh + _hi + _hj + _hk + _hl + _hm + _hn + _ho + _hp + _hq + _hr + _hs + _ht + _hu) & 0);
+  let _hu_u0 = buf_pack8(b, 6320, 8247621641701453921, 8) in
+  let _hu_u1 = buf_pack8(b, 6328, 3347132401563676005, 8) in
+  let _hu_u2 = buf_pack8(b, 6336, 8319383698888684144, 8) in
+  let _hu = buf_pack8(b, 6344, 119221572037166, 7) in
+  ((_a6 + _b9_u0 + _b9 + _c0 + _c1 + _c2 + _c4 + _d5 + _e9_u0 + _e9 + _fe_u0 + _fe + _gg_u0 + _gg_u1 + _gg + _hu_u0 + _hu_u1 + _hu_u2 + _hu) & 0);
 
 effect(mmap)
 fn path_is_mp(b:int, plen:int) -> int =
@@ -308,9 +237,8 @@ fn set_dir_from_path(b:int, is_dir:int) -> int =
   let plen = st_get(b, 5976) in
   let dlen = is_dir == 1 ? plen : iterate(last_slash_step, plen, 0, b) in
   dlen <= 0 ? (
-    let _w0 = buf_set_byte(b, 4864, 46) in
-    let _w1 = buf_set_byte(b, 4865, 0) in
-    st_set(b, 5980, 1) + ((_w0 + _w1) & 0)
+    let _w1 = buf_pack8(b, 4864, 46, 2) in
+    st_set(b, 5980, 1) + ((_w1) & 0)
   ) : (
     let _c = iterate(copy_dir_step, dlen, 0, b) in
     let _z = buf_set_byte(b, 4864 + dlen, 0) in
@@ -541,80 +469,27 @@ fn copy_lit(b:int, off:int, s:int, len:int) -> int =
 effect(write, mmap)
 fn run_selftest(b:int) -> int =
   // s1 = "{\"id\":\"a\",\"path\":\"foo/bar.gs\",\"source_bytes\":42}" (46 B at 73728)
-  let _s0 = buf_set_byte(b, 73728, 123) in
-  let _s1 = buf_set_byte(b, 73729, 34) in
-  let _s2 = buf_set_byte(b, 73730, 105) in
-  let _s3 = buf_set_byte(b, 73731, 100) in
-  let _s4 = buf_set_byte(b, 73732, 34) in
-  let _s5 = buf_set_byte(b, 73733, 58) in
-  let _s6 = buf_set_byte(b, 73734, 34) in
-  let _s7 = buf_set_byte(b, 73735, 97) in
-  let _s8 = buf_set_byte(b, 73736, 34) in
-  let _s9 = buf_set_byte(b, 73737, 44) in
-  let _sa = buf_set_byte(b, 73738, 34) in
-  let _sb = buf_set_byte(b, 73739, 112) in
-  let _sc = buf_set_byte(b, 73740, 97) in
-  let _sd = buf_set_byte(b, 73741, 116) in
-  let _se = buf_set_byte(b, 73742, 104) in
-  let _sf = buf_set_byte(b, 73743, 34) in
-  let _sg = buf_set_byte(b, 73744, 58) in
-  let _sh = buf_set_byte(b, 73745, 34) in
-  let _si = buf_set_byte(b, 73746, 102) in
-  let _sj = buf_set_byte(b, 73747, 111) in
-  let _sk = buf_set_byte(b, 73748, 111) in
-  let _sl = buf_set_byte(b, 73749, 47) in
-  let _sm = buf_set_byte(b, 73750, 98) in
-  let _sn = buf_set_byte(b, 73751, 97) in
-  let _so = buf_set_byte(b, 73752, 114) in
-  let _sp = buf_set_byte(b, 73753, 46) in
-  let _sq = buf_set_byte(b, 73754, 103) in
-  let _sr = buf_set_byte(b, 73755, 115) in
-  let _ss = buf_set_byte(b, 73756, 34) in
-  let _st = buf_set_byte(b, 73757, 44) in
-  let _su = buf_set_byte(b, 73758, 34) in
-  let _sv = buf_set_byte(b, 73759, 115) in
-  let _sw = buf_set_byte(b, 73760, 111) in
-  let _sx = buf_set_byte(b, 73761, 117) in
-  let _sy = buf_set_byte(b, 73762, 114) in
-  let _sz = buf_set_byte(b, 73763, 99) in
-  let _t0 = buf_set_byte(b, 73764, 101) in
-  let _t1 = buf_set_byte(b, 73765, 95) in
-  let _t2 = buf_set_byte(b, 73766, 98) in
-  let _t3 = buf_set_byte(b, 73767, 121) in
-  let _t4 = buf_set_byte(b, 73768, 116) in
-  let _t5 = buf_set_byte(b, 73769, 101) in
-  let _t6 = buf_set_byte(b, 73770, 115) in
-  let _t7 = buf_set_byte(b, 73771, 34) in
-  let _t8 = buf_set_byte(b, 73772, 58) in
-  let _t9 = buf_set_byte(b, 73773, 52) in
-  let _ta = buf_set_byte(b, 73774, 50) in
-  let _tb = buf_set_byte(b, 73775, 125) in
+  let _tb_u0 = buf_pack8(b, 73728, 6999220690275082875, 8) in
+  let _tb_u1 = buf_pack8(b, 73736, 2479359556709395490, 8) in
+  let _tb_u2 = buf_pack8(b, 73744, 7017223325053493818, 8) in
+  let _tb_u3 = buf_pack8(b, 73752, 8296241990046527090, 8) in
+  let _tb_u4 = buf_pack8(b, 73760, 8746658315371705711, 8) in
+  let _tb = buf_pack8(b, 73768, 9021330427867260276, 8) in
   let t1 = (extract_path(b, 73728, 73776) == 1 && st_get(b, 5976) == 10 && buf_byte(b, 4352) == 102) ? 1 : 0 in
   let t2 = (extract_source_bytes(b, 73728, 73776) == 1 && st_get(b, 6012) == 42) ? 1 : 0 in
   // s3 = "x-parts/" (8 B at 4352)
-  let _m0 = buf_set_byte(b, 4352, 120) in
-  let _m1 = buf_set_byte(b, 4353, 45) in
-  let _m2 = buf_set_byte(b, 4354, 112) in
-  let _m3 = buf_set_byte(b, 4355, 97) in
-  let _m4 = buf_set_byte(b, 4356, 114) in
-  let _m5 = buf_set_byte(b, 4357, 116) in
-  let _m6 = buf_set_byte(b, 4358, 115) in
-  let _m7 = buf_set_byte(b, 4359, 47) in
+  let _m7 = buf_pack8(b, 4352, 3419204576714173816, 8) in
   let t3 = path_is_mp(b, 8) == 1 ? 1 : 0 in
   // s4 = "../x" (4 B at 4352)
-  let _p0 = buf_set_byte(b, 4352, 46) in
-  let _p1 = buf_set_byte(b, 4353, 46) in
-  let _p2 = buf_set_byte(b, 4354, 47) in
-  let _p3 = buf_set_byte(b, 4355, 120) in
+  let _p3 = buf_pack8(b, 4352, 2016357934, 4) in
   let t4 = path_safe(b, 4) == 0 ? 1 : 0 in
   // s5 = "/x" (2 B at 4352)
-  let _q0 = buf_set_byte(b, 4352, 47) in
-  let _q1 = buf_set_byte(b, 4353, 120) in
+  let _q1 = buf_pack8(b, 4352, 30767, 2) in
   let t5 = path_safe(b, 2) == 0 ? 1 : 0 in
   let _in = s256_init(b) in
   let _fn = s256_final_hex(b) in
   let t6 = (buf_byte(b, 240) == 101 && buf_byte(b, 241) == 51 && buf_byte(b, 242) == 98 && buf_byte(b, 243) == 48) ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _sa + _sb + _sc + _sd + _se + _sf + _sg + _sh + _si + _sj + _sk + _sl + _sm + _sn + _so + _sp + _sq + _sr + _ss + _st + _su + _sv + _sw + _sx + _sy + _sz + _t0 + _t1 + _t2 + _t3 + _t4 + _t5 + _t6 + _t7 + _t8 + _t9 + _ta + _tb + _m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _p0 + _p1 + _p2 + _p3 + _q0 + _q1 + _in + _fn) & 0) in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn) & 0) in
   ok == 6 ? (
     let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 6/6\n", 27) in
     0 + (_w & 0)

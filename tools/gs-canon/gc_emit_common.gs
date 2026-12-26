@@ -5,6 +5,17 @@ effect(mmap) fn gc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+fn gc_sb_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = gc_sb(b, off, w & 255) in
+  let z1 = n > 1 ? gc_sb(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? gc_sb(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? gc_sb(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? gc_sb(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? gc_sb(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? gc_sb(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? gc_sb(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn gc_put16le(b:int, o:int, v:int) -> int =
   let _0 = gc_sb(b, o, v & 255) in
   let _1 = gc_sb(b, o + 1, (v >> 8) & 255) in

@@ -9,6 +9,17 @@ effect(mmap)
 fn ga_sb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 
 effect(mmap)
+fn ga_sb_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = ga_sb(b, off, w & 255) in
+  let z1 = n > 1 ? ga_sb(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? ga_sb(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? ga_sb(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? ga_sb(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? ga_sb(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? ga_sb(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? ga_sb(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn ga_put_u64_le(p:int, off:int, v:int) -> int =
   let _0 = ga_sb(p, off, v) in
   let _1 = ga_sb(p, off + 1, v >> 8) in
@@ -126,35 +137,24 @@ fn ga_in_list(ctx:int, p:int, list:int) -> int =
 effect(mmap)
 fn ga_w_scripts_gs(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8319398009853145903) in
-  let _k1 = ga_sb(dst, 8, 47) in
-  let _k2 = ga_sb(dst, 9, 103) in
-  let _k3 = ga_sb(dst, 10, 115) in
-  let _k4 = ga_sb(dst, 11, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4) & 0;
+  let _k4 = ga_sb_pack8(dst, 8, 7563055, 4) in
+  (_k0 + _k4) & 0;
 
 effect(mmap)
 fn ga_w_canon_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 3345734093053845363) in
-  let _k3 = ga_sb(dst, 24, 101) in
-  let _k4 = ga_sb(dst, 25, 108) in
-  let _k5 = ga_sb(dst, 26, 102) in
-  let _k6 = ga_sb(dst, 27, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0;
+  let _k6 = ga_sb_pack8(dst, 24, 6712421, 4) in
+  (_k0 + _k1 + _k2 + _k6) & 0;
 
 effect(mmap)
 fn ga_w_unified_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 7307484473396125555) in
-  let _k3 = ga_sb(dst, 24, 100) in
-  let _k4 = ga_sb(dst, 25, 46) in
-  let _k5 = ga_sb(dst, 26, 101) in
-  let _k6 = ga_sb(dst, 27, 108) in
-  let _k7 = ga_sb(dst, 28, 102) in
-  let _k8 = ga_sb(dst, 29, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8) & 0;
+  let _k8 = ga_sb_pack8(dst, 24, 439905234532, 6) in
+  (_k0 + _k1 + _k2 + _k8) & 0;
 
 effect(mmap)
 fn ga_w_rtr_bin(dst:int) -> int =
@@ -163,23 +163,16 @@ fn ga_w_rtr_bin(dst:int) -> int =
   let _k2 = ga_put_u64_le(dst, 16, 8030585991949672307) in
   let _k3 = ga_put_u64_le(dst, 24, 7810775982522332277) in
   let _k4 = ga_put_u64_le(dst, 32, 7810700206431106150) in
-  let _k5 = ga_sb(dst, 40, 102) in
-  let _k6 = ga_sb(dst, 41, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0;
+  let _k6 = ga_sb_pack8(dst, 40, 102, 2) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k6) & 0;
 
 effect(mmap)
 fn ga_w_test_all_bin(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7161113929356619311) in
   let _k1 = ga_put_u64_le(dst, 8, 7435288371925050728) in
   let _k2 = ga_put_u64_le(dst, 16, 7016454783438708595) in
-  let _k3 = ga_sb(dst, 24, 108) in
-  let _k4 = ga_sb(dst, 25, 108) in
-  let _k5 = ga_sb(dst, 26, 46) in
-  let _k6 = ga_sb(dst, 27, 101) in
-  let _k7 = ga_sb(dst, 28, 108) in
-  let _k8 = ga_sb(dst, 29, 102) in
-  let _k9 = ga_sb(dst, 30, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9) & 0;
+  let _k9 = ga_sb_pack8(dst, 24, 112615740042348, 7) in
+  (_k0 + _k1 + _k2 + _k9) & 0;
 
 effect(mmap)
 fn ga_w_self_test_bin(dst:int) -> int =
@@ -191,61 +184,35 @@ fn ga_w_self_test_bin(dst:int) -> int =
 
 effect(mmap)
 fn ga_w_canon(dst:int) -> int =
-  let _k0 = ga_sb(dst, 0, 99) in
-  let _k1 = ga_sb(dst, 1, 97) in
-  let _k2 = ga_sb(dst, 2, 110) in
-  let _k3 = ga_sb(dst, 3, 111) in
-  let _k4 = ga_sb(dst, 4, 110) in
-  let _k5 = ga_sb(dst, 5, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0;
+  let _k5 = ga_sb_pack8(dst, 0, 474315907427, 6) in
+  (_k5) & 0;
 
 effect(mmap)
 fn ga_w_check(dst:int) -> int =
-  let _k0 = ga_sb(dst, 0, 99) in
-  let _k1 = ga_sb(dst, 1, 104) in
-  let _k2 = ga_sb(dst, 2, 101) in
-  let _k3 = ga_sb(dst, 3, 99) in
-  let _k4 = ga_sb(dst, 4, 107) in
-  let _k5 = ga_sb(dst, 5, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0;
+  let _k5 = ga_sb_pack8(dst, 0, 461229090915, 6) in
+  (_k5) & 0;
 
 effect(mmap)
 fn ga_w_verify(dst:int) -> int =
-  let _k0 = ga_sb(dst, 0, 118) in
-  let _k1 = ga_sb(dst, 1, 101) in
-  let _k2 = ga_sb(dst, 2, 114) in
-  let _k3 = ga_sb(dst, 3, 105) in
-  let _k4 = ga_sb(dst, 4, 102) in
-  let _k5 = ga_sb(dst, 5, 121) in
-  let _k6 = ga_sb(dst, 6, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0;
+  let _k6 = ga_sb_pack8(dst, 0, 133480762729846, 7) in
+  (_k6) & 0;
 
 effect(mmap)
 fn ga_w_lint(dst:int) -> int =
-  let _k0 = ga_sb(dst, 0, 108) in
-  let _k1 = ga_sb(dst, 1, 105) in
-  let _k2 = ga_sb(dst, 2, 110) in
-  let _k3 = ga_sb(dst, 3, 116) in
-  let _k4 = ga_sb(dst, 4, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4) & 0;
+  let _k4 = ga_sb_pack8(dst, 0, 1953393004, 5) in
+  (_k4) & 0;
 
 effect(mmap)
 fn ga_w_target_route(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8227360073151832436) in
-  let _k1 = ga_sb(dst, 8, 111) in
-  let _k2 = ga_sb(dst, 9, 117) in
-  let _k3 = ga_sb(dst, 10, 116) in
-  let _k4 = ga_sb(dst, 11, 101) in
-  let _k5 = ga_sb(dst, 12, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0;
+  let _k5 = ga_sb_pack8(dst, 8, 1702131055, 5) in
+  (_k0 + _k5) & 0;
 
 effect(mmap)
 fn ga_w_audit_tree(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8247266795629868385) in
-  let _k1 = ga_sb(dst, 8, 101) in
-  let _k2 = ga_sb(dst, 9, 101) in
-  let _k3 = ga_sb(dst, 10, 0) in
-  (_k0 + _k1 + _k2 + _k3) & 0;
+  let _k3 = ga_sb_pack8(dst, 8, 25957, 3) in
+  (_k0 + _k3) & 0;
 
 effect(mmap)
 fn ga_w_r_build(dst:int) -> int =
@@ -262,10 +229,8 @@ fn ga_w_r_build(dst:int) -> int =
   let _k10 = ga_put_u64_le(dst, 80, 7163384699739268467) in
   let _k11 = ga_put_u64_le(dst, 88, 8967918580955374893) in
   let _k12 = ga_put_u64_le(dst, 96, 7021802808247545698) in
-  let _k13 = ga_sb(dst, 104, 112) in
-  let _k14 = ga_sb(dst, 105, 124) in
-  let _k15 = ga_sb(dst, 106, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15) & 0;
+  let _k15 = ga_sb_pack8(dst, 104, 31856, 3) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k15) & 0;
 
 effect(mmap)
 fn ga_w_r_run(dst:int) -> int =
@@ -275,10 +240,8 @@ fn ga_w_r_run(dst:int) -> int =
   let _k3 = ga_put_u64_le(dst, 24, 8969307251255112237) in
   let _k4 = ga_put_u64_le(dst, 32, 8321659670811927922) in
   let _k5 = ga_put_u64_le(dst, 40, 7020109500173348217) in
-  let _k6 = ga_sb(dst, 48, 121) in
-  let _k7 = ga_sb(dst, 49, 124) in
-  let _k8 = ga_sb(dst, 50, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8) & 0;
+  let _k8 = ga_sb_pack8(dst, 48, 31865, 3) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k8) & 0;
 
 effect(mmap)
 fn ga_w_r_test(dst:int) -> int =
@@ -290,10 +253,8 @@ fn ga_w_r_test(dst:int) -> int =
   let _k5 = ga_put_u64_le(dst, 40, 7018628470932598061) in
   let _k6 = ga_put_u64_le(dst, 48, 7953758699409663348) in
   let _k7 = ga_put_u64_le(dst, 56, 8388364918497438068) in
-  let _k8 = ga_sb(dst, 64, 101) in
-  let _k9 = ga_sb(dst, 65, 124) in
-  let _k10 = ga_sb(dst, 66, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10) & 0;
+  let _k10 = ga_sb_pack8(dst, 64, 31845, 3) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k10) & 0;
 
 effect(mmap)
 fn ga_w_r_check(dst:int) -> int =
@@ -345,10 +306,8 @@ fn ga_w_r_check(dst:int) -> int =
   let _k45 = ga_put_u64_le(dst, 360, 8391100444287656291) in
   let _k46 = ga_put_u64_le(dst, 368, 7521962882556458081) in
   let _k47 = ga_put_u64_le(dst, 376, 7018142572407631205) in
-  let _k48 = ga_sb(dst, 384, 108) in
-  let _k49 = ga_sb(dst, 385, 124) in
-  let _k50 = ga_sb(dst, 386, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k48 + _k49 + _k50) & 0;
+  let _k50 = ga_sb_pack8(dst, 384, 31852, 3) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k50) & 0;
 
 effect(mmap)
 fn ga_w_r_land(dst:int) -> int =
@@ -356,11 +315,8 @@ fn ga_w_r_land(dst:int) -> int =
   let _k1 = ga_put_u64_le(dst, 8, 3273406041083634548) in
   let _k2 = ga_put_u64_le(dst, 16, 8531361856910287216) in
   let _k3 = ga_put_u64_le(dst, 24, 8102082577243204719) in
-  let _k4 = ga_sb(dst, 32, 108) in
-  let _k5 = ga_sb(dst, 33, 121) in
-  let _k6 = ga_sb(dst, 34, 124) in
-  let _k7 = ga_sb(dst, 35, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7) & 0;
+  let _k7 = ga_sb_pack8(dst, 32, 8157548, 4) in
+  (_k0 + _k1 + _k2 + _k3 + _k7) & 0;
 
 effect(mmap)
 fn ga_w_r_query(dst:int) -> int =
@@ -374,10 +330,8 @@ fn ga_w_r_query(dst:int) -> int =
   let _k7 = ga_put_u64_le(dst, 56, 7378700918472272244) in
   let _k8 = ga_put_u64_le(dst, 64, 8963700841449416060) in
   let _k9 = ga_put_u64_le(dst, 72, 7954890079844983139) in
-  let _k10 = ga_sb(dst, 80, 97) in
-  let _k11 = ga_sb(dst, 81, 124) in
-  let _k12 = ga_sb(dst, 82, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12) & 0;
+  let _k12 = ga_sb_pack8(dst, 80, 31841, 3) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k12) & 0;
 
 effect(mmap)
 fn ga_w_r_doctor(dst:int) -> int =
@@ -385,22 +339,13 @@ fn ga_w_r_doctor(dst:int) -> int =
   let _k1 = ga_put_u64_le(dst, 8, 8964465070766318952) in
   let _k2 = ga_put_u64_le(dst, 16, 8393707416371866925) in
   let _k3 = ga_put_u64_le(dst, 24, 8030531063495750241) in
-  let _k4 = ga_sb(dst, 32, 117) in
-  let _k5 = ga_sb(dst, 33, 116) in
-  let _k6 = ga_sb(dst, 34, 101) in
-  let _k7 = ga_sb(dst, 35, 124) in
-  let _k8 = ga_sb(dst, 36, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8) & 0;
+  let _k8 = ga_sb_pack8(dst, 32, 2087023733, 5) in
+  (_k0 + _k1 + _k2 + _k3 + _k8) & 0;
 
 effect(mmap)
 fn ga_w_r_mcp(dst:int) -> int =
-  let _k0 = ga_sb(dst, 0, 124) in
-  let _k1 = ga_sb(dst, 1, 109) in
-  let _k2 = ga_sb(dst, 2, 99) in
-  let _k3 = ga_sb(dst, 3, 112) in
-  let _k4 = ga_sb(dst, 4, 124) in
-  let _k5 = ga_sb(dst, 5, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0;
+  let _k5 = ga_sb_pack8(dst, 0, 534461508988, 6) in
+  (_k5) & 0;
 
 effect(mmap)
 fn ga_w_test_all_flags(dst:int) -> int =
@@ -420,10 +365,8 @@ fn ga_w_test_all_flags(dst:int) -> int =
   let _k13 = ga_put_u64_le(dst, 104, 7810775766617845359) in
   let _k14 = ga_put_u64_le(dst, 112, 3255394945252815974) in
   let _k15 = ga_put_u64_le(dst, 120, 8315180025350219123) in
-  let _k16 = ga_sb(dst, 128, 116) in
-  let _k17 = ga_sb(dst, 129, 124) in
-  let _k18 = ga_sb(dst, 130, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18) & 0;
+  let _k18 = ga_sb_pack8(dst, 128, 31860, 3) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k18) & 0;
 
 effect(mmap)
 fn ga_is_root(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 111 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 0) ? 1 : 0;

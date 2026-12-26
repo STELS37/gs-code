@@ -16,6 +16,17 @@ fn gsd_put_u32_le(base:int, off:int, v:int) -> int =
   (b0 + b1 + b2 + b3) & 0;
 
 effect(mmap)
+fn gsd_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = buf_set_byte(b, off, w & 255) in
+  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn gsd_get_u32_le(base:int, off:int) -> int =
   let b0 = buf_byte(base, off + 0) in
   let b1 = buf_byte(base, off + 1) in
@@ -212,31 +223,10 @@ fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
 
 effect(mmap)
 fn gsd_write_path(p:int) -> int =
-  let b0 = buf_set_byte(p, 0, 47) in
-  let b1 = buf_set_byte(p, 1, 116) in
-  let b2 = buf_set_byte(p, 2, 109) in
-  let b3 = buf_set_byte(p, 3, 112) in
-  let b4 = buf_set_byte(p, 4, 47) in
-  let b5 = buf_set_byte(p, 5, 103) in
-  let b6 = buf_set_byte(p, 6, 115) in
-  let b7 = buf_set_byte(p, 7, 100) in
-  let b8 = buf_set_byte(p, 8, 95) in
-  let b9 = buf_set_byte(p, 9, 99) in
-  let b10 = buf_set_byte(p, 10, 111) in
-  let b11 = buf_set_byte(p, 11, 114) in
-  let b12 = buf_set_byte(p, 12, 101) in
-  let b13 = buf_set_byte(p, 13, 95) in
-  let b14 = buf_set_byte(p, 14, 116) in
-  let b15 = buf_set_byte(p, 15, 120) in
-  let b16 = buf_set_byte(p, 16, 108) in
-  let b17 = buf_set_byte(p, 17, 111) in
-  let b18 = buf_set_byte(p, 18, 103) in
-  let b19 = buf_set_byte(p, 19, 46) in
-  let b20 = buf_set_byte(p, 20, 98) in
-  let b21 = buf_set_byte(p, 21, 105) in
-  let b22 = buf_set_byte(p, 22, 110) in
-  let b23 = buf_set_byte(p, 23, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + b18 + b19 + b20 + b21 + b22 + b23) & 0;
+  let b23_u0 = gsd_pack8(p, 0, 7238242479561864239, 8) in
+  let b23_u1 = gsd_pack8(p, 8, 8679667271166026591, 8) in
+  let b23 = gsd_pack8(p, 16, 31078117844414316, 8) in
+  (b23_u0 + b23_u1 + b23) & 0;
 
 effect(mmap, openat, write, fsync, close)
 fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
@@ -273,9 +263,7 @@ fn gsd_tcp_handshake(mem:int) -> int =
   let z0 = gsd_put_u64_le(sa, 0, 0) in
   let z1 = gsd_put_u64_le(sa, 8, 0) in
   let f0 = buf_set_byte(sa, 0, 2) in
-  let p0 = buf_set_byte(sa, 2, 76) in
-  let p1 = buf_set_byte(sa, 3, 17) in
-  let a0 = buf_set_byte(sa, 4, 127) in
+  let a0 = gsd_pack8(sa, 2, 8327500, 3) in
   let a3 = buf_set_byte(sa, 7, 1) in
   let srv = sys_socket(2, 1, 0) in
   srv < 0 ? 0 :
@@ -285,7 +273,7 @@ fn gsd_tcp_handshake(mem:int) -> int =
   let rc = cli >= 0 ? sys_connect(cli, sa, 16) : (0 - 1) in
   let cl1 = cli >= 0 ? sys_close(cli) : 0 in
   let cl2 = sys_close(srv) in
-  (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + p0 + p1 + a0 + a3 + cl1 + cl2) & 0);
+  (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
 effect(mmap)
 fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
@@ -327,15 +315,9 @@ fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
 effect(mmap, write)
 fn gsd_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
-  let b0 = buf_set_byte(buf, 0, 71) in
-  let b1 = buf_set_byte(buf, 1, 83) in
-  let b2 = buf_set_byte(buf, 2, 68) in
-  let b3 = buf_set_byte(buf, 3, 95) in
-  let b4 = buf_set_byte(buf, 4, 79) in
-  let b5 = buf_set_byte(buf, 5, 75) in
-  let b6 = buf_set_byte(buf, 6, 10) in
+  let b6 = gsd_pack8(buf, 0, 2897554039919431, 7) in
   let w = sys_write(1, buf, 7) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w) & 0;
+  (b6 + w) & 0;
 
 effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_group)
 fn main(argc:int) -> int =

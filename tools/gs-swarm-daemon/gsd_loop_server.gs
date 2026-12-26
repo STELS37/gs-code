@@ -14,6 +14,17 @@ fn ge_put_u16_be(b:int, off:int, v:int) -> int =
   (b0 + b1) & 0;
 
 effect(mmap)
+fn ge_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = buf_set_byte(b, off, w & 255) in
+  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap)
 fn ge_get_u16_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
@@ -143,24 +154,9 @@ effect(mmap, proc)
 fn ge_wal_write_path(buf:int) -> int =
   // "/tmp/gsd_loop_wal_XXXXXXXX.bin\0" (31 bytes, PID-isolated for parallel instances)
   let pid = sys_getpid() & 4294967295 in
-  let b0 = buf_set_byte(buf, 0, 47) in
-  let b1 = buf_set_byte(buf, 1, 116) in
-  let b2 = buf_set_byte(buf, 2, 109) in
-  let b3 = buf_set_byte(buf, 3, 112) in
-  let b4 = buf_set_byte(buf, 4, 47) in
-  let b5 = buf_set_byte(buf, 5, 103) in
-  let b6 = buf_set_byte(buf, 6, 115) in
-  let b7 = buf_set_byte(buf, 7, 100) in
-  let b8 = buf_set_byte(buf, 8, 95) in
-  let b9 = buf_set_byte(buf, 9, 108) in
-  let b10 = buf_set_byte(buf, 10, 111) in
-  let b11 = buf_set_byte(buf, 11, 111) in
-  let b12 = buf_set_byte(buf, 12, 112) in
-  let b13 = buf_set_byte(buf, 13, 95) in
-  let b14 = buf_set_byte(buf, 14, 119) in
-  let b15 = buf_set_byte(buf, 15, 97) in
-  let b16 = buf_set_byte(buf, 16, 108) in
-  let b17 = buf_set_byte(buf, 17, 95) in
+  let b17_u0 = ge_pack8(buf, 0, 7238242479561864239, 8) in
+  let b17_u1 = ge_pack8(buf, 8, 7023187080418126943, 8) in
+  let b17 = ge_pack8(buf, 16, 24428, 2) in
   let h0 = buf_set_byte(buf, 18, ge_hex_nib(pid >> 28)) in
   let h1 = buf_set_byte(buf, 19, ge_hex_nib(pid >> 24)) in
   let h2 = buf_set_byte(buf, 20, ge_hex_nib(pid >> 20)) in
@@ -169,25 +165,18 @@ fn ge_wal_write_path(buf:int) -> int =
   let h5 = buf_set_byte(buf, 23, ge_hex_nib(pid >> 8)) in
   let h6 = buf_set_byte(buf, 24, ge_hex_nib(pid >> 4)) in
   let h7 = buf_set_byte(buf, 25, ge_hex_nib(pid)) in
-  let e0 = buf_set_byte(buf, 26, 46) in
-  let e1 = buf_set_byte(buf, 27, 98) in
-  let e2 = buf_set_byte(buf, 28, 105) in
-  let e3 = buf_set_byte(buf, 29, 110) in
-  let e4 = buf_set_byte(buf, 30, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + e0 + e1 + e2 + e3 + e4) & 0;
+  let e4 = ge_pack8(buf, 26, 1852400174, 5) in
+  (b17_u0 + b17_u1 + b17 + h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + e4) & 0;
 
 effect(mmap)
 fn ge_wal_encode_rec(buf:int, sh:int, ver:int, seq:int, sym:int) -> int =
-  let b0 = buf_set_byte(buf, 0, 71) in
-  let b1 = buf_set_byte(buf, 1, 87) in
-  let b2 = buf_set_byte(buf, 2, 65) in
-  let b3 = buf_set_byte(buf, 3, 76) in
+  let b3 = ge_pack8(buf, 0, 1279350599, 4) in
   let w0 = ge_put_u32_le(buf, 4, sh) in
   let w1 = ge_put_u64_le(buf, 8, ver) in
   let w2 = ge_put_u64_le(buf, 16, seq) in
   let w3 = ge_put_u64_le(buf, 24, sym) in
   let w4 = ge_put_u64_le(buf, 32, ge_wal_checksum(sh, ver, seq, sym)) in
-  40 + ((b0 + b1 + b2 + b3 + w0 + w1 + w2 + w3 + w4) & 0);
+  40 + ((b3 + w0 + w1 + w2 + w3 + w4) & 0);
 
 effect(mmap)
 fn ge_wal_decode_ok(buf:int, n:int) -> int =
@@ -275,14 +264,11 @@ fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
 
 effect(mmap)
 fn ge_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
-  let b0 = buf_set_byte(b, 0, 71) in
-  let b1 = buf_set_byte(b, 1, 83) in
-  let b2 = buf_set_byte(b, 2, 68) in
-  let b3 = buf_set_byte(b, 3, 49) in
+  let b3 = ge_pack8(b, 0, 826561351, 4) in
   let b4 = buf_set_byte(b, 4, op & 255) in
   let b5 = buf_set_byte(b, 5, lane & 255) in
   let b6 = ge_put_u16_be(b, 6, plen) in
-  (8 + plen) + ((b0 + b1 + b2 + b3 + b4 + b5 + b6) & 0);
+  (8 + plen) + ((b3 + b4 + b5 + b6) & 0);
 
 effect(mmap)
 fn ge_magic_ok(b:int) -> int =
@@ -293,16 +279,12 @@ fn ge_magic_ok(b:int) -> int =
 
 effect(mmap)
 fn ge_make_sockaddr(sa:int, port:int) -> int =
-  let b0 = buf_set_byte(sa, 0, 2) in
-  let b1 = buf_set_byte(sa, 1, 0) in
+  let b1 = ge_pack8(sa, 0, 2, 2) in
   let b2 = buf_set_byte(sa, 2, (port >> 8) & 255) in
   let b3 = buf_set_byte(sa, 3, port & 255) in
-  let b4 = buf_set_byte(sa, 4, 127) in
-  let b5 = buf_set_byte(sa, 5, 0) in
-  let b6 = buf_set_byte(sa, 6, 0) in
-  let b7 = buf_set_byte(sa, 7, 1) in
+  let b7 = ge_pack8(sa, 4, 16777343, 4) in
   let b8 = ge_put_u64_le(sa, 8, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8) & 0;
+  (b1 + b2 + b3 + b7 + b8) & 0;
 
 effect(mmap)
 fn ge_put_epoll_ev(ev:int, events:int, fd:int) -> int =
@@ -427,10 +409,8 @@ fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
   let req = mem + 28672 in
   let resp = mem + 28800 in
   let h0 = ge_encode_hdr(req, 4, 0, 3) in
-  let c0 = buf_set_byte(req, 8, 0) in
-  let c1 = buf_set_byte(req, 9, 1) in
-  let c2 = buf_set_byte(req, 10, 0) in
-  let wr = sys_write(cfd, req + ((h0 + c0 + c1 + c2) & 0), 11) in
+  let c2 = ge_pack8(req, 8, 256, 3) in
+  let wr = sys_write(cfd, req + ((h0 + c2) & 0), 11) in
   let rr = wr == 11 ? sys_read(cfd, resp, 24) : (0 - 1) in
   let exp_agg = (1 << 32) | (2 << 16) | 3 in
   (rr == 24 && ge_magic_ok(resp) == 1 && (buf_byte(resp, 4) & 255) == 4 &&
@@ -820,15 +800,8 @@ fn ge_s02_hash(mem:int, ptr:int, n:int) -> int =
 
 effect(mmap)
 fn ge_s02_write_magic(b:int) -> int =
-  let w0 = buf_set_byte(b, 0, 71) in
-  let w1 = buf_set_byte(b, 1, 83) in
-  let w2 = buf_set_byte(b, 2, 83) in
-  let w3 = buf_set_byte(b, 3, 78) in
-  let w4 = buf_set_byte(b, 4, 65) in
-  let w5 = buf_set_byte(b, 5, 80) in
-  let w6 = buf_set_byte(b, 6, 48) in
-  let w7 = buf_set_byte(b, 7, 50) in
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
+  let w7 = ge_pack8(b, 0, 3616478742195688263, 8) in
+  (w7) & 0;
 
 effect(mmap)
 fn ge_s02_magic_ok(b:int) -> int =
@@ -980,15 +953,14 @@ fn ge_s02_repl_pipe_selftest(mem:int) -> int =
 // =========================================================================
 effect(mmap)
 fn ge_s02_tcp_sa_ip(sa:int, a:int, b:int, c:int, d:int, port:int) -> int =
-  let w0 = buf_set_byte(sa, 0, 2) in
-  let w1 = buf_set_byte(sa, 1, 0) in
+  let w1 = ge_pack8(sa, 0, 2, 2) in
   let w2 = ge_put_u16_be(sa, 2, port) in
   let w3 = buf_set_byte(sa, 4, a) in
   let w4 = buf_set_byte(sa, 5, b) in
   let w5 = buf_set_byte(sa, 6, c) in
   let w6 = buf_set_byte(sa, 7, d) in
   let w7 = ge_put_u64_le(sa, 8, 0) in
-  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
+  (w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
 effect(mmap)
 fn ge_s02_tcp_sa(sa:int, port:int) -> int =
@@ -1158,57 +1130,17 @@ fn ge_s02_repl_tcp_selftest(mem:int) -> int =
 // =========================================================================
 effect(mmap)
 fn ge_xnode_write_req_path(buf:int) -> int =
-  let b0 = buf_set_byte(buf, 0, 47) in
-  let b1 = buf_set_byte(buf, 1, 116) in
-  let b2 = buf_set_byte(buf, 2, 109) in
-  let b3 = buf_set_byte(buf, 3, 112) in
-  let b4 = buf_set_byte(buf, 4, 47) in
-  let b5 = buf_set_byte(buf, 5, 103) in
-  let b6 = buf_set_byte(buf, 6, 115) in
-  let b7 = buf_set_byte(buf, 7, 95) in
-  let b8 = buf_set_byte(buf, 8, 115) in
-  let b9 = buf_set_byte(buf, 9, 48) in
-  let b10 = buf_set_byte(buf, 10, 50) in
-  let b11 = buf_set_byte(buf, 11, 95) in
-  let b12 = buf_set_byte(buf, 12, 120) in
-  let b13 = buf_set_byte(buf, 13, 110) in
-  let b14 = buf_set_byte(buf, 14, 111) in
-  let b15 = buf_set_byte(buf, 15, 100) in
-  let b16 = buf_set_byte(buf, 16, 101) in
-  let b17 = buf_set_byte(buf, 17, 46) in
-  let b18 = buf_set_byte(buf, 18, 114) in
-  let b19 = buf_set_byte(buf, 19, 101) in
-  let b20 = buf_set_byte(buf, 20, 113) in
-  let b21 = buf_set_byte(buf, 21, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + b18 + b19 + b20 + b21) & 0;
+  let b21_u0 = ge_pack8(buf, 0, 6877954509372224559, 8) in
+  let b21_u1 = ge_pack8(buf, 8, 7237124589479932019, 8) in
+  let b21 = ge_pack8(buf, 16, 487033286245, 6) in
+  (b21_u0 + b21_u1 + b21) & 0;
 
 effect(mmap)
 fn ge_xnode_write_wm_path(buf:int) -> int =
-  let b0 = buf_set_byte(buf, 0, 47) in
-  let b1 = buf_set_byte(buf, 1, 116) in
-  let b2 = buf_set_byte(buf, 2, 109) in
-  let b3 = buf_set_byte(buf, 3, 112) in
-  let b4 = buf_set_byte(buf, 4, 47) in
-  let b5 = buf_set_byte(buf, 5, 103) in
-  let b6 = buf_set_byte(buf, 6, 115) in
-  let b7 = buf_set_byte(buf, 7, 95) in
-  let b8 = buf_set_byte(buf, 8, 115) in
-  let b9 = buf_set_byte(buf, 9, 48) in
-  let b10 = buf_set_byte(buf, 10, 50) in
-  let b11 = buf_set_byte(buf, 11, 95) in
-  let b12 = buf_set_byte(buf, 12, 114) in
-  let b13 = buf_set_byte(buf, 13, 101) in
-  let b14 = buf_set_byte(buf, 14, 112) in
-  let b15 = buf_set_byte(buf, 15, 108) in
-  let b16 = buf_set_byte(buf, 16, 95) in
-  let b17 = buf_set_byte(buf, 17, 119) in
-  let b18 = buf_set_byte(buf, 18, 109) in
-  let b19 = buf_set_byte(buf, 19, 46) in
-  let b20 = buf_set_byte(buf, 20, 98) in
-  let b21 = buf_set_byte(buf, 21, 105) in
-  let b22 = buf_set_byte(buf, 22, 110) in
-  let b23 = buf_set_byte(buf, 23, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + b18 + b19 + b20 + b21 + b22 + b23) & 0;
+  let b23_u0 = ge_pack8(buf, 0, 6877954509372224559, 8) in
+  let b23_u1 = ge_pack8(buf, 8, 7813856895385612403, 8) in
+  let b23 = ge_pack8(buf, 16, 31078117844809567, 8) in
+  (b23_u0 + b23_u1 + b23) & 0;
 
 effect(mmap)
 fn ge_hex_nibble(n:int) -> int =
@@ -1640,12 +1572,8 @@ fn ge_xnode_write_key_path(buf:int) -> int =
   // "/tmp/gs_s02_auth.key\0" (21 bytes)
   let _0 = ge_put_u64_le(buf, 0, 6877954509372224559) in
   let _1 = ge_put_u64_le(buf, 8, 7526769938312343667) in
-  let _2 = buf_set_byte(buf, 16, 46) in
-  let _3 = buf_set_byte(buf, 17, 107) in
-  let _4 = buf_set_byte(buf, 18, 101) in
-  let _5 = buf_set_byte(buf, 19, 121) in
-  let _6 = buf_set_byte(buf, 20, 0) in
-  20 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _6 = ge_pack8(buf, 16, 2036689710, 5) in
+  20 + ((_0 + _1 + _6) & 0);
 
 // Load 8-byte secret key from /tmp/gs_s02_auth.key into out_buf
 // Returns 1 on success, 0 on missing/short file
@@ -2259,12 +2187,11 @@ fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
 
 effect(mmap)
 fn ge_unix_build_sa(sun:int, upath:int, plen:int, ctx:int) -> int =
-  let _f0 = buf_set_byte(sun, 0, 1) in
-  let _f1 = buf_set_byte(sun, 1, 0) in
+  let _f1 = ge_pack8(sun, 0, 1, 2) in
   let _c0 = ge_put_u64_le(ctx, 0, upath) in
   let _c1 = ge_put_u64_le(ctx, 8, sun + 2) in
   let _c2 = ge_put_u64_le(ctx, 16, plen) in
-  let _cp = iterate(ge_unix_copy_step, 107, 0, ctx + ((_f0 + _f1 + _c0 + _c1 + _c2) & 0)) in
+  let _cp = iterate(ge_unix_copy_step, 107, 0, ctx + ((_f1 + _c0 + _c1 + _c2) & 0)) in
   let _z = buf_set_byte(sun, 2 + plen, 0) in
   (2 + plen + 1) + ((_cp + _z) & 0);
 

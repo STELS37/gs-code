@@ -3745,94 +3745,27 @@ fn m65_gc_build_w32(b:int) -> int =
 
 effect(mmap)
 fn gc_path_x64(p:int) -> int =
-  let _b0 = gc_sb(p, 0, 47) in
-  let _b1 = gc_sb(p, 1, 116) in
-  let _b2 = gc_sb(p, 2, 109) in
-  let _b3 = gc_sb(p, 3, 112) in
-  let _b4 = gc_sb(p, 4, 47) in
-  let _b5 = gc_sb(p, 5, 103) in
-  let _b6 = gc_sb(p, 6, 115) in
-  let _b7 = gc_sb(p, 7, 95) in
-  let _b8 = gc_sb(p, 8, 109) in
-  let _b9 = gc_sb(p, 9, 108) in
-  let _b10 = gc_sb(p, 10, 100) in
-  let _b11 = gc_sb(p, 11, 115) in
-  let _b12 = gc_sb(p, 12, 97) in
-  let _b13 = gc_sb(p, 13, 54) in
-  let _b14 = gc_sb(p, 14, 53) in
-  let _b15 = gc_sb(p, 15, 95) in
-  let _b16 = gc_sb(p, 16, 120) in
-  let _b17 = gc_sb(p, 17, 54) in
-  let _b18 = gc_sb(p, 18, 52) in
-  let _b19 = gc_sb(p, 19, 95) in
-  let _b20 = gc_sb(p, 20, 109) in
-  let _b21 = gc_sb(p, 21, 48) in
-  let _b22 = gc_sb(p, 22, 46) in
-  let _b23 = gc_sb(p, 23, 101) in
-  let _b24 = gc_sb(p, 24, 108) in
-  let _b25 = gc_sb(p, 25, 102) in
-  let _b26 = gc_sb(p, 26, 0) in
-  p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26) & 0);
+  let _b26_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
+  let _b26_u1 = gc_sb_pack8(p, 8, 6860449399544507501, 8) in
+  let _b26_u2 = gc_sb_pack8(p, 16, 7290818093066237560, 8) in
+  let _b26 = gc_sb_pack8(p, 24, 26220, 3) in
+  p + ((_b26_u0 + _b26_u1 + _b26_u2 + _b26) & 0);
 
 effect(mmap)
 fn gc_path_a64(p:int) -> int =
-  let _b0 = gc_sb(p, 0, 47) in
-  let _b1 = gc_sb(p, 1, 116) in
-  let _b2 = gc_sb(p, 2, 109) in
-  let _b3 = gc_sb(p, 3, 112) in
-  let _b4 = gc_sb(p, 4, 47) in
-  let _b5 = gc_sb(p, 5, 103) in
-  let _b6 = gc_sb(p, 6, 115) in
-  let _b7 = gc_sb(p, 7, 95) in
-  let _b8 = gc_sb(p, 8, 109) in
-  let _b9 = gc_sb(p, 9, 108) in
-  let _b10 = gc_sb(p, 10, 100) in
-  let _b11 = gc_sb(p, 11, 115) in
-  let _b12 = gc_sb(p, 12, 97) in
-  let _b13 = gc_sb(p, 13, 54) in
-  let _b14 = gc_sb(p, 14, 53) in
-  let _b15 = gc_sb(p, 15, 95) in
-  let _b16 = gc_sb(p, 16, 97) in
-  let _b17 = gc_sb(p, 17, 54) in
-  let _b18 = gc_sb(p, 18, 52) in
-  let _b19 = gc_sb(p, 19, 95) in
-  let _b20 = gc_sb(p, 20, 109) in
-  let _b21 = gc_sb(p, 21, 48) in
-  let _b22 = gc_sb(p, 22, 46) in
-  let _b23 = gc_sb(p, 23, 101) in
-  let _b24 = gc_sb(p, 24, 108) in
-  let _b25 = gc_sb(p, 25, 102) in
-  let _b26 = gc_sb(p, 26, 0) in
-  p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26) & 0);
+  let _b26_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
+  let _b26_u1 = gc_sb_pack8(p, 8, 6860449399544507501, 8) in
+  let _b26_u2 = gc_sb_pack8(p, 16, 7290818093066237537, 8) in
+  let _b26 = gc_sb_pack8(p, 24, 26220, 3) in
+  p + ((_b26_u0 + _b26_u1 + _b26_u2 + _b26) & 0);
 
 effect(mmap)
 fn gc_path_w32(p:int) -> int =
-  let _b0 = gc_sb(p, 0, 47) in
-  let _b1 = gc_sb(p, 1, 116) in
-  let _b2 = gc_sb(p, 2, 109) in
-  let _b3 = gc_sb(p, 3, 112) in
-  let _b4 = gc_sb(p, 4, 47) in
-  let _b5 = gc_sb(p, 5, 103) in
-  let _b6 = gc_sb(p, 6, 115) in
-  let _b7 = gc_sb(p, 7, 95) in
-  let _b8 = gc_sb(p, 8, 109) in
-  let _b9 = gc_sb(p, 9, 108) in
-  let _b10 = gc_sb(p, 10, 100) in
-  let _b11 = gc_sb(p, 11, 115) in
-  let _b12 = gc_sb(p, 12, 97) in
-  let _b13 = gc_sb(p, 13, 54) in
-  let _b14 = gc_sb(p, 14, 53) in
-  let _b15 = gc_sb(p, 15, 95) in
-  let _b16 = gc_sb(p, 16, 119) in
-  let _b17 = gc_sb(p, 17, 51) in
-  let _b18 = gc_sb(p, 18, 50) in
-  let _b19 = gc_sb(p, 19, 46) in
-  let _b20 = gc_sb(p, 20, 119) in
-  let _b21 = gc_sb(p, 21, 97) in
-  let _b22 = gc_sb(p, 22, 115) in
-  let _b23 = gc_sb(p, 23, 109) in
-  let _b24 = gc_sb(p, 24, 0) in
-  p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24) & 0);
+  let _b24_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
+  let _b24_u1 = gc_sb_pack8(p, 8, 6860449399544507501, 8) in
+  let _b24_u2 = gc_sb_pack8(p, 16, 7886754536959914871, 8) in
+  let _b24 = gc_sb_pack8(p, 24, 0, 1) in
+  p + ((_b24_u0 + _b24_u1 + _b24_u2 + _b24) & 0);
 
 effect(mmap)
 fn m65_gc_path(p:int, arch:int, m:int) -> int =
@@ -3843,26 +3776,10 @@ fn m65_gc_path(p:int, arch:int, m:int) -> int =
 
 effect(mmap)
 fn m65_gc_ok_msg(p:int) -> int =
-  let _b0 = gc_sb(p, 0, 71) in
-  let _b1 = gc_sb(p, 1, 83) in
-  let _b2 = gc_sb(p, 2, 69) in
-  let _b3 = gc_sb(p, 3, 52) in
-  let _b4 = gc_sb(p, 4, 95) in
-  let _b5 = gc_sb(p, 5, 77) in
-  let _b6 = gc_sb(p, 6, 76) in
-  let _b7 = gc_sb(p, 7, 68) in
-  let _b8 = gc_sb(p, 8, 83) in
-  let _b9 = gc_sb(p, 9, 65) in
-  let _b10 = gc_sb(p, 10, 54) in
-  let _b11 = gc_sb(p, 11, 53) in
-  let _b12 = gc_sb(p, 12, 61) in
-  let _b13 = gc_sb(p, 13, 80) in
-  let _b14 = gc_sb(p, 14, 65) in
-  let _b15 = gc_sb(p, 15, 83) in
-  let _b16 = gc_sb(p, 16, 83) in
-  let _b17 = gc_sb(p, 17, 10) in
-  let _b18 = gc_sb(p, 18, 0) in
-  p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18) & 0);
+  let _b18_u0 = gc_sb_pack8(p, 0, 4921393564103299911, 8) in
+  let _b18_u1 = gc_sb_pack8(p, 8, 5999164402450186579, 8) in
+  let _b18 = gc_sb_pack8(p, 16, 2643, 3) in
+  p + ((_b18_u0 + _b18_u1 + _b18) & 0);
 
 
 effect(mmap,write)
