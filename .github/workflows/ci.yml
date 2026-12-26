@@ -4405,6 +4405,20 @@ jobs:
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/thermald-conf-xml-hdr-pure-gs/thermald_conf_xml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "d6c20d26d43908e72a42284499b3b3b553a60ca3a633e764f9d9ee4db578a8bc"
       - name: Verify vinxi-json-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vinxi-json-cfg-hdr-pure-gs/vinxi_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "3c7a7e1882534ff549840814e18785379680b928be6f5a93f2b02f2661760c86"
+      - name: Verify filebeat-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/filebeat-yaml-cfg-hdr-pure-gs/filebeat_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "d08377d8de3b809e136b6ec9f028b61ed78d3c32e20c9ee7bd9a5b4e964967b0"
+      - name: Verify hono-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/hono-json-cfg-hdr-pure-gs/hono_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "308ecf87d4e5e79a03149e920157c2e16ff813d859fceac66c8a03ee2853813a"
+      - name: Verify nginx-exporter-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nginx-exporter-yaml-cfg-hdr-pure-gs/nginx_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "76e607f813d28ba8db8fe64e651395cc25ba10de6982da60ccddd3d3e949c178"
+      - name: Verify nvme-cli-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nvme-cli-conf-hdr-pure-gs/nvme_cli_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b16b21044e22183965702ddb26336d156f8fe96f6557370682ae86be9b537ade"
+      - name: Verify ruff-toml-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ruff-toml-hdr-pure-gs/ruff_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "31060563335e62fbdd6f7fc29a23133ac7198eb4a28a0d55497cb3ed95d2785d"
+      - name: Verify systemd-networkd-qdisc-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-qdisc-hdr-pure-gs/systemd_networkd_qdisc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "55d4be3dcaf674c173c3544a1be9091f9834b143c78ccf924b9987c0544902ad"
+      - name: Verify vault-agent-hcl-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-agent-hcl-hdr-pure-gs/vault_agent_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "47171981c9e7ae1fa2a31a36cf0a9d14ed3c46f7b7b61761cc3670ec7ad687e6"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
