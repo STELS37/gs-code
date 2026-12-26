@@ -553,3 +553,17 @@ Extends `tls13_core_p25t_gate.gs` (`368/368 PASS`, `d63e0961`) with `tls13_core_
 
 - **CAS ELF64** (untracked, zero `.elf` committed): `440810` B, SHA-256 `182e6bef94ad042413ee1fa46de45229bb2c27ab2f233c28d9bd4b225b26ebdb`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Region Result ABI (`s[7936..8348]`)**: `ok=1`, `passed=388/388`, `last_fail=0`, `g1..g20=1`, `magic=0x54313356` (`"T13V"`), 2-run SHA-256 parity `PARITY=True`.
+
+## Phase 2.5v — `Finished` MAC, `EndOfEarlyData` & `close_notify` Record Closure (`408/408 PASS`)
+
+Extends `tls13_core_p25u_gate.gs` (`388/388 PASS`, `209a853b`) with `tls13_core_p25v_gate.gs` (`115,036` B, `408/408 PASS`, `magic=0x54313357` `"T13W"`):
+
+- **Checks 389–395 (`g21a` — `Finished` MAC Verification, RFC 8446 §4.4.4)**: enforces exact digest lengths (`32` SHA-256 / `48` SHA-384, else `decode_error` alert `50`), requires prior `CertificateVerify` (else alert `10`), and rejects truncated or 1-bit flipped `verify_data` (incl. live `hmac_to` check) with `decrypt_error` alert `51`.
+- **Checks 396–402 (`g21b` — `EndOfEarlyData`, RFC 8446 §4.5)**: enforces empty body (`len==0`, else alert `50`), allows only once in `0-RTT` accepted state, and rejects unexpected or duplicate `EndOfEarlyData` with `unexpected_message` alert `10`.
+- **Checks 403–408 (`g21c` — `close_notify` & Truncation Defense, RFC 8446 §6.1)**: distinguishes clean `close_notify` (`alert_level=1, desc=0`) from abrupt EOF truncation (`unexpected_eof`) and fatal/non-zero alerts, and rejects post-`close_notify` application data with alert `10`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `445,306` B, SHA-256 `f5136511a5819dcbb307b3c7ce693699adc18b1915077cf991a20bacbf403e7e`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5544`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.455s`, `RUN1=0.432s`, 2-run stdout SHA-256 parity `b264b87d0b9fe9b68976e15f46b009da5b1c7e91e54172969fca8c0bf69f124e`.
+- **Region Result ABI (`s[7936..8369]`)**: `ok=1`, `passed=408/408`, `last_fail=0`, `g1..g21=1`, `magic=0x54313357` (`"T13W"`).
