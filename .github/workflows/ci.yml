@@ -3438,6 +3438,15 @@ jobs:
       - name: Verify pure-GS slsa-provenance-v1-hdr-pure-gs gate (nw=8192, 21ms)
         run: |
           test -x selfhost-pure-gs/integrations/slsa-provenance-v1-hdr-pure-gs/slsa_provenance_v1_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/slsa-provenance-v1-hdr-pure-gs/slsa_provenance_v1_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "9dbeb7be30c81248e8bd365a22b59e3bb902bec95045946cfe3290ef2b744143"  # slsa-provenance-v1-hdr-pure-gs (nw=8192, 21ms)
+      - name: Verify pure-GS docker-compose-yaml-hdr-pure-gs gate (nw=8192, 76ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/docker-compose-yaml-hdr-pure-gs/docker_compose_yaml_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/docker-compose-yaml-hdr-pure-gs/docker_compose_yaml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "263d06e63616dd7bc314e3a20fc2f1f7b696f913358be703cacdced0e4c3daef"  # docker-compose-yaml-hdr-pure-gs (nw=8192, 76ms)
+      - name: Verify pure-GS sarif-v210-json-hdr-pure-gs gate (nw=8192, 4ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/sarif-v210-json-hdr-pure-gs/sarif_v210_json_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sarif-v210-json-hdr-pure-gs/sarif_v210_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "9c9bd4cf37a43f1b489f5660e3445c6fb1c7e68b6c341b05c1ac9f745ceca7a8"  # sarif-v210-json-hdr-pure-gs (nw=8192, 4ms)
+      - name: Verify pure-GS systemd-unit-ini-hdr-pure-gs gate (nw=8192, 32ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/systemd-unit-ini-hdr-pure-gs/systemd_unit_ini_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-unit-ini-hdr-pure-gs/systemd_unit_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "46f5e65d31b2d2a723cd809890398ab48098e181cdb2ad6078696ae5dae17fe7"  # systemd-unit-ini-hdr-pure-gs (nw=8192, 32ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
