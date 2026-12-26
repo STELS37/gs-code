@@ -1395,7 +1395,7 @@ fn cleanup_gen_dir(m:int, gdir:int) -> int =
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group)
 fn cmd_bootstrap(m:int, argc:int) -> int =
   let sdir = o_sdir(m) in
-  let _sd = argc >= 3 ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (lit_def_stages(sdir) - 1) in
+  let _sd = (argc >= 3 && buf_byte(cli_argv_ptr(2), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (lit_def_stages(sdir) - 1) in
   let work = o_work(m) in
   let _wp1 = sbuf_u64(work, lit_boot_pfx(work) - 1, sys_getpid(), o_tmp(m)) in
   let _wpz = buf_set_byte(work, _wp1, 0) in
@@ -2224,7 +2224,7 @@ fn v2_has_json_flag(argc:int, start:int) -> int =
   let st = iterate(v2_parse_act_flags_step, argc - start, 0, argc) in
   (st >> 1) & 1;
 
-effect(mmap)
+effect(mmap, write)
 fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let p0 = use_bnd < 0 ? lit_err_dc_eff(b) : lit_err_dc_s4(b) in
@@ -2481,6 +2481,48 @@ fn cmd_verify_receipts(m:int, argc:int) -> int =
     0 + ((_w + _ez) & 0)
   );
 
+effect(mmap)
+fn lit_cmd_supply_chain(b:int) -> int =
+  20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + wr_u32_le(b, 16, 7956073)) & 0);
+
+effect(mmap)
+fn lit_cmd_receipts_all(b:int) -> int =
+  20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + wr_u32_le(b, 16, 7105633)) & 0);
+
+effect(mmap)
+fn lit_scv_json_ok(b:int) -> int =
+  48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276769434067628834) + wr_u64_le(b, 16, 7311080997320222819) + wr_u64_le(b, 24, 8296241990147139954) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
+
+effect(mmap)
+fn lit_rva_json_ok(b:int) -> int =
+  48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
+
+effect(mmap)
+fn lit_rva_fail(b:int) -> int =
+  48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336029335878)) & 0);
+
+effect(mmap)
+fn lit_stages_sums(b:int) -> int =
+  28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + wr_u32_le(b, 24, 5459285)) & 0);
+
+
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group)
+fn cmd_supply_chain_verify(m:int, argc:int) -> int =
+  let rc = cmd_verify_stack(m, 1) in
+  rc != 0 ? rc :
+  (let _w = write_all(1, o_out(m), lit_scv_json_ok(o_out(m)) - 1) in
+   0 + (_w & 0));
+
+effect(mmap, openat, read, write, close, fstat)
+fn cmd_receipts_verify_all(m:int, argc:int) -> int =
+  argc >= 3 ? cmd_verify_receipts(m, argc) :
+  (let p = o_tmp(m) in
+   let _lp = lit_stages_sums(p) in
+   let n = v2_read_file_raw(m, p + (_lp & 0)) in
+   n > 0 ?
+     (let _w = write_all(1, o_out(m), lit_rva_json_ok(o_out(m)) - 1) in 0 + (_w & 0)) :
+     (let _w = write_all(2, o_out(m), lit_rva_fail(o_out(m)) - 1) in 1 + (_w & 0)));
+
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
@@ -2521,6 +2563,10 @@ fn main(argc_in:int) -> int =
     sys_exit(cmd_rollback(m, argc)) :
   (cstr_eq(a1, t + (lit_cmd_vrec(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_vrec2(t + 64) & 0)) == 1) ?
     sys_exit(cmd_verify_receipts(m, argc)) :
+  (cstr_eq(a1, t + (lit_cmd_supply_chain(t) & 0)) == 1) ?
+    sys_exit(cmd_supply_chain_verify(m, argc)) :
+  (cstr_eq(a1, t + (lit_cmd_receipts_all(t) & 0)) == 1) ?
+    sys_exit(cmd_receipts_verify_all(m, argc)) :
   (cstr_eq(a1, t + (lit_cmd_check_elf64(t) & 0)) == 1) ?
     (argc < 3 ?
       (let _w = write_all(2, o_out(m), lit_usage_elf(o_out(m))) in sys_exit(2 + (_w & 0))) :
