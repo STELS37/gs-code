@@ -327,3 +327,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `115`: strict-majority quorum commit threshold (`acks * 2 > total_nodes`, `total_nodes > 0`, `0 <= acks <= total_nodes`).
   - Guard `116`: monotonic lease renewal (`now < old_exp < new_exp`, `new_exp - now <= max_ttl`, rejecting expired/backward renewal or unbounded TTL).
   - Guard `117`: ring-buffer occupancy & wraparound guard (`used = (head - tail + cap) % cap`, `cap > 0`, `head < cap`, `tail < cap`, `used + push_n <= cap`).
+### MP-2y Universal Determinism Guards (`mode=29`, `>=750/750` Mutations)
+- Added `mode=29` (`om_mp2y_guard`, `om_hyst_y_ok`, `om_selftest_mp2y`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(29, 2, 80, 30, 70, 7171, 100, 30, 70, 12, 19, 16384020)` -> `0`.
+  - Guard `118`: fixed-point hysteresis / debounce state transition (reject switching ON below `high_t`, OFF above `low_t`, or `low_t >= high_t`).
+  - Guard `119`: weighted fair-share / quota split (`alloc_a + alloc_b <= total`, integer floor proportionality, rejecting zero/negative weights).
+  - Guard `120`: Lamport clock merge (`next == max(local, remote) + 1 <= cap`, rejecting backward regression or overflow).
