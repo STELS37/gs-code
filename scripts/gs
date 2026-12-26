@@ -16,7 +16,7 @@ Commands:
   doctor       Run zero-libc project doctor & gates (scripts/gs-doctor.sh)
   test         Run native self-test suite (scripts/gs-self-test.sh)
   bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
-  seal         Verify/emit runtime seal digest (scripts/seal-native-runtime.sh)
+  seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
   verify-deps  Audit zero external dependencies (scripts/verify-zero-deps.sh)
   bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/gs-selfhost-bootstrap.sh)
   compile      Compile .gs -> zero-libc ELF64 (scripts/gs-selfhost-compile.sh)
@@ -26,7 +26,7 @@ Commands:
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
   build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
   run          Run a canonical app, .gs file, or zero-libc ELF64 (scripts/gs-run.sh)
-  new-service  Scaffold & build a thin service over service-kit.gs (scripts/gs-new-service.sh)
+  new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
   release-check Verify aggregate release checksum seal (scripts/pure-gs/gs_release_seal.elf)
@@ -84,7 +84,7 @@ case "$CMD" in
     exec_target "$ROOT/integration/native-bench-zero-libc/run.sh" "$@"
     ;;
   seal)
-    exec_target "$SCRIPTS_DIR/seal-native-runtime.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_seal_native_runtime.elf" "$@"
     ;;
   verify-deps)
     exec "$SCRIPTS_DIR/pure-gs/gs_verify_zero_deps_cli.elf" "$@"
@@ -105,7 +105,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/verify-pure-gs-revolution.sh" "$@"
     ;;
   new-service)
-    exec_target "$SCRIPTS_DIR/gs-new-service.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_new_service.elf" "$@"
     ;;
   contracts)
     exec_target "$SCRIPTS_DIR/gs-contracts.sh" "$@"
@@ -138,7 +138,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-std-dedup-check.sh" "$@"
     ;;
   rebuild-kernels)
-    exec_target "$SCRIPTS_DIR/gs-rebuild-kernels.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then

@@ -1544,8 +1544,8 @@ else
   echo "GS_NATIVE_BENCH_ZERO_LIBC=FAIL (missing run.sh or SHA256SUMS drift)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/pure-gs/gs_verify_zero_deps_cli.elf" ] && [ -x "$ROOT/scripts/seal-native-runtime.sh" ]; then
-  if "$ROOT/scripts/pure-gs/gs_verify_zero_deps_cli.elf" --root "$ROOT" >/dev/null 2>&1 && "$ROOT/scripts/seal-native-runtime.sh" --check >/dev/null 2>&1; then
+if [ -x "$ROOT/scripts/pure-gs/gs_verify_zero_deps_cli.elf" ] && [ -x "$ROOT/scripts/pure-gs/gs_seal_native_runtime.elf" ]; then
+  if "$ROOT/scripts/pure-gs/gs_verify_zero_deps_cli.elf" --root "$ROOT" >/dev/null 2>&1 && "$ROOT/scripts/pure-gs/gs_seal_native_runtime.elf" --check >/dev/null 2>&1; then
     echo "GS_SEAL_AND_ZERO_DEPS_NATIVE=PASS (verify_zero_deps=OK seal_native_runtime=OK)"
   else
     echo "GS_SEAL_AND_ZERO_DEPS_NATIVE=FAIL"
@@ -1583,7 +1583,7 @@ for _up_sub in sha256-protocol base64-url x25519 durable-queue service-scaffold;
   fi
 done
 [ -f "$ROOT/src/stdlib/service-kit.gs" ] || UP_FAIL=$((UP_FAIL + 1))
-[ -x "$ROOT/scripts/gs-new-service.sh" ] || UP_FAIL=$((UP_FAIL + 1))
+[ -x "$ROOT/scripts/pure-gs/gs_new_service.elf" ] || UP_FAIL=$((UP_FAIL + 1))
 [ -f "$ROOT/docs/UNIVERSAL_GS_PLATFORM.md" ] || UP_FAIL=$((UP_FAIL + 1))
 if [ -x "$ROOT/selfhost-pure-gs/bin/gs.elf" ]; then
   if ! "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/selfhost-pure-gs/bin/gs.elf" selftest >/dev/null 2>&1; then
@@ -1713,8 +1713,8 @@ else
   echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (missing integration/native-mcp-zero-libc/verify.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/gs-zero-node-doctor.sh" ]; then
-  if _znd_out="$(sh "$ROOT/scripts/gs-zero-node-doctor.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_zero_node_doctor.elf" ]; then
+  if _znd_out="$("$ROOT/scripts/pure-gs/gs_zero_node_doctor.elf" 2>&1)"; then
     case "$_znd_out" in
       *"GS_ZERO_NODE_DOCTOR=PASS"*)
         echo "$_znd_out"
@@ -1731,7 +1731,7 @@ if [ -x "$ROOT/scripts/gs-zero-node-doctor.sh" ]; then
     exit 1
   fi
 else
-  echo "GS_ZERO_NODE_DOCTOR=FAIL (missing scripts/gs-zero-node-doctor.sh)"
+  echo "GS_ZERO_NODE_DOCTOR=FAIL (missing scripts/pure-gs/gs_zero_node_doctor.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/pure-gs/gs_test_native_authoring.elf" ]; then
@@ -1947,8 +1947,8 @@ else
   echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL (missing scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.elf)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/gs-rebuild-kernels.sh" ]; then
-  if _rk_out="$("$ROOT/scripts/gs-rebuild-kernels.sh" --check 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_rebuild_kernels.elf" ]; then
+  if _rk_out="$("$ROOT/scripts/pure-gs/gs_rebuild_kernels.elf" --check 2>&1)"; then
     case "$_rk_out" in
       *"GS_REBUILD_KERNELS=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1968,7 +1968,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_REBUILD_KERNELS=FAIL (missing scripts/gs-rebuild-kernels.sh)"
+  echo "GS_REBUILD_KERNELS=FAIL (missing scripts/pure-gs/gs_rebuild_kernels.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/gs-anticopy-gate.sh" ]; then

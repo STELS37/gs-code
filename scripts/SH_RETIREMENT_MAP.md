@@ -78,3 +78,10 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 - `GS_ZERO_LIBC_SEC_GATE=PASS files=399 violations=0 sock_fail=0 wx_fail=0 openat_fail=0 o_nofollow=0400000 env=empty`
 - `sha256sum -c selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS` -> **9/9 OK**
 - Live `scripts/*.sh`: **`68 -> 66`** (`2` deleted, `91 LOC` eliminated). Zero `.sh` modified/patched, zero new `.c` files, zero `.bak*`/`.mcpbackup*` clutter.
+
+## Batch 7 (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH7`)
+- #29 `seal-native-runtime.sh` (`79 LOC`, 2 refs) -> `scripts/pure-gs/gs_seal_native_runtime.elf` (`62,605 B`, `sha256=06e0dc5b2e0f`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
+- #30 `gs-rebuild-kernels.sh` (`142 LOC`, 2 refs) -> `scripts/pure-gs/gs_rebuild_kernels.elf` (`141,869 B`, `sha256=1f927d21e9fe`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
+- #31 `gs-zero-node-doctor.sh` (`5 LOC`, 1 ref) -> `scripts/pure-gs/gs_zero_node_doctor.elf` (`7,661 B`, `sha256=bba2c2c98f5a`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, direct `sys_execve`)
+- #32 `gs-new-service.sh` (`78 LOC`, 2 refs) -> `scripts/pure-gs/gs_new_service.elf` (`68,749 B`, `sha256=2db355e27a9a`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
+- Total Batch 7: `SCRIPTS_SH_COUNT`: `44 -> 40` (`-304 LOC`), `SHA256SUMS`: `90 -> 98 OK`.

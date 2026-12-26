@@ -19,5 +19,6 @@ test-skip-abi-wave1-high-arity.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	no	Ported 
 test-modular-inc-s2s4.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	no	Ported to scripts/pure-gs/gs_test_modular_inc_s2s4.elf (gs-doctor.sh repointed)
 gs-symstore-build.sh	1	scripts/gs-doctor.sh	RETIRED_B6	0	no	Ported verify mode to scripts/pure-gs/gs_symstore_build_verify.elf (B6)
 gs-anticopy-gate.sh	2	scripts/gs,scripts/gs-doctor.sh	PREEXIST_RC1	1	no	GS_SEMANTIC_DEDUP=FAIL reason=dup_cap_exceeded files=337 fns=4127 dup_groups=16 dup_count=24
-seal-native-runtime.sh	2	scripts/gs,scripts/gs-doctor.sh	READY_PASS	0	no	GS_SEAL_NATIVE_RUNTIME=PASS (--check); scripts/gs also passes other flags
-gs-rebuild-kernels.sh	2	scripts/gs,scripts/gs-doctor.sh	READY_PASS	0	no	GS_REBUILD_KERNELS=PASS (--check); scripts/gs also passes other flags
+seal-native-runtime.sh	2	scripts/gs,scripts/gs-doctor.sh	RETIRED_B7	0	no	Ported to scripts/pure-gs/gs_seal_native_runtime.elf (B7, full argv fwd)
+gs-rebuild-kernels.sh	2	scripts/gs,scripts/gs-doctor.sh	RETIRED_B7	0	no	Ported to scripts/pure-gs/gs_rebuild_kernels.elf (B7, full argv fwd)
+gs-init.sh	1	scripts/gs	PREEXIST_RC2	2	no	./scripts/gs-init.sh: 34: _dp: parameter not set
