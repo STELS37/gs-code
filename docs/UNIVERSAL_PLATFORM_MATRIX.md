@@ -117,3 +117,18 @@ Exact replacement readiness map before moving the 4 modules out of `std/`:
 | `std/greenchat_e2e_contract.gs` | 168 | `gc_mix64:13`, `gc_f_err:66` | `ci/mandatory-checks.json:803,844`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/test-greenchat-e2e.py`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py` |
 | `std/slteshka_e2e_contract.gs` | 174 | `slt_mix64:9`, `slt_f_err:73` | `ci/mandatory-checks.json:822,845`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/test-slteshka-e2e.py`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py` |
 | `std/frame_abi_triad_verifier.gs` | 203 | `triad_mix64:39`, `triad_f_err:44` | `ci/mandatory-checks.json:841`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `selfhost-pure-gs/runtime/gs_driver_p3.c:5095` (comment only) |
+
+#### Step 2 Completed: `std/frame_abi_contract_core.gs` Extraction (Phase 1.20)
+
+- **Status**: **DONE** in `9b470d27` + `2573c4ec` (branchless fast-forward on `origin/main`).
+- **Module**: `std/frame_abi_contract_core.gs` (`tier0`, deps `-`, registered in `std/manifest.tsv`, `std/SHA256SUMS` 272/272 `PASS`).
+- **Deduplicated helpers**: `frame_abi_mix64(x)` and `frame_abi_f_err(frame, status)` extracted; all 4 contracts (`office_2048_contract.gs`, `greenchat_e2e_contract.gs`, `slteshka_e2e_contract.gs`, `frame_abi_triad_verifier.gs`) import `std/frame_abi_contract_core` and expose 1-line compatibility wrappers.
+- **Verification**: 5/5 modules compile `DET=1 zero_libc=1` via `bootstrap/gs-seed.x86_64.elf --det-compile` (2x identical SHA-256); `scripts/verify-e2e-triad.py` `PASS` (`two_independent_runs_identical: true`, `cross_std_dups: 0`, `zero_libc: {DYNAMIC: 0, INTERP: 0, NEEDED: 0}`).
+
+#### Step 3 Readiness: Relocating App-Specific Contracts Out of `std/`
+
+Ready for atomic cutover (zero compatibility symlinks):
+1. Target layout: move `office_2048_contract.gs`, `greenchat_e2e_contract.gs`, and `slteshka_e2e_contract.gs` to `integration/e2e-contracts/`, and `frame_abi_triad_verifier.gs` to `integration/e2e-triad/` (retaining `import std/frame_abi_contract_core`).
+2. Atomic caller updates: `ci/mandatory-checks.json`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `scripts/test-office-2048-e2e.py`, `scripts/test-greenchat-e2e.py`, `scripts/test-slteshka-e2e.py`, and comment in `selfhost-pure-gs/runtime/gs_driver_p3.c:5095`.
+3. Exit gates: `CATALOG_OK`, `GS_DOCTOR=PASS` (`ELF_TRACKED_COUNT=7`, `ELF_OUTSIDE_BOOTSTRAP=0`), `verify-e2e-triad.py` `PASS` (2x identical), and `std/SHA256SUMS` `PASS`.
+
