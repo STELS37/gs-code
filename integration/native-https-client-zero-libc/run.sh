@@ -12,7 +12,7 @@ CV_GS="$DIR/gs_tls13_cv.elf"
 X25519="$ROOT/selfhost-pure-gs/subsystems/x25519/bin/x25519_protocol.elf"
 PACK="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
 OD="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+ENV_EXEC="env"
 SYS_CA="/etc/ssl/certs/ca-certificates.crt"
 
 # 1. Build standalone binaries if missing

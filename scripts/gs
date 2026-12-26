@@ -29,7 +29,7 @@ Commands:
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
-  release-check Verify aggregate release checksum seal (scripts/pure-gs/gs_release_seal.elf)
+  release-check Verify aggregate release checksum seal (SHA256SUMS / POSIX sha256sum -c)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
   query        Extract one symbol + direct dep signatures from .gs file (scripts/pure-gs/gs_query.elf)
   patch        Atomically patch one symbol (--dedup, --dedup-strict, --rebuild <out.elf>)
@@ -371,7 +371,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_verify_all.elf" "$@"
     ;;
   release-check)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_release_seal.elf" --root "$ROOT" "$@"
+    if [ -f "$ROOT/SHA256SUMS" ]; then (cd "$ROOT" && exec sha256sum -c SHA256SUMS); else echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; fi
     ;;
   mcp)
     exec_target "$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf" "$@"
@@ -535,7 +535,7 @@ case "$CMD" in
       gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
         -Wl,-Ttext-segment=0x1000000 -I"$_sb_dir" "$_sb_src" -o "$_sb_runner"
     fi
-    for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf" "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"; do
+    for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf"; do
       if [ -x "$_sb_env" ]; then
         exec "$_sb_env" "$_sb_runner" "$@"
       fi

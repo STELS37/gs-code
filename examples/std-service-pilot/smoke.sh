@@ -6,7 +6,7 @@ ROOT="${GS_CODE_ROOT:-$(CDPATH= cd -- "$DIR/../.." && pwd)}"
 ELF="$DIR/std-service-pilot.elf"
 PACK="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
 OD="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+ENV_EXEC="env"
 
 if [ ! -f "$ELF" ]; then
   echo "STD_SERVICE_PILOT_SMOKE=FAIL missing_elf=$ELF" >&2

@@ -2,13 +2,13 @@
 # Pure-POSIX Zero-Libc Benchmark Runner
 # (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
 # Verifies SHA256SUMS, executes all 7 ELF64 benchmark kernels deterministically
-# under gs_env_exec.elf, checks 2x determinism, and reports ops/s, bytes, checksums.
+# under POSIX env, checks 2x determinism, and reports ops/s, bytes, checksums.
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 BIN_DIR="$ROOT/selfhost-pure-gs/bin"
-ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+ENV_EXEC="env"
 PACK_LE="$BIN_DIR/gs_pack_le.elf"
 OD_READ="$BIN_DIR/gs_od_read.elf"
 SHA256="$BIN_DIR/gs_sha256.elf"

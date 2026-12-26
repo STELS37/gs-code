@@ -9,7 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 
-REPO = Path("/srv/projects/gs-code")
+REPO = Path(__file__).resolve().parents[1]
 GS_RUN_SRC = Path("/tmp/gs_tcfp_patch/gs-run.sh")
 if not GS_RUN_SRC.exists():
     GS_RUN_SRC = REPO / "scripts" / "gs-run.sh"

@@ -7,7 +7,7 @@ set -eu
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 BIN_DIR="$REPO_ROOT/selfhost-pure-gs/bin"
-ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+ENV_EXEC="env"
 PACK_LE="$BIN_DIR/gs_pack_le.elf"
 GEN="$REPO_ROOT/scripts/gs-cap-bpf-gen.sh"
 MANIFEST="$REPO_ROOT/examples/cap-io-service/manifest.json"

@@ -770,9 +770,6 @@ def _make_isolated_root(tmp_parent: Path, copy_dirs: set[str], ref_files: list[s
         e2e = iso / rel_e2e
         if e2e.is_file() and not e2e.is_symlink():
             txt = e2e.read_text(encoding="utf-8")
-            old_root = 'ROOT = Path("/srv/projects/gs-code")'
-            if old_root in txt:
-                e2e.write_text(txt.replace(old_root, "ROOT = Path(__file__).resolve().parent.parent", 1), encoding="utf-8")
     # Isolate ELF_A/ELF_B in scripts/test-std-office-exact-contract.py to avoid shared /tmp/ races
     oec = iso / "scripts" / "test-std-office-exact-contract.py"
     if oec.is_file() and not oec.is_symlink():

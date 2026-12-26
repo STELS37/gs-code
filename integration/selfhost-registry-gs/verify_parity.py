@@ -17,7 +17,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parents[2]
 BIN = ROOT / "integration" / "selfhost-registry-gs" / "gs_selfhost_registry.elf"
 MANIFEST = ROOT / "std" / "manifest.tsv"
 CLEAN_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp"}

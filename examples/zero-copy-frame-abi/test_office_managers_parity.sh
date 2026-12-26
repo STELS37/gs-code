@@ -6,7 +6,7 @@ set -eu
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 BIN_DIR="$REPO_ROOT/selfhost-pure-gs/bin"
-ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+ENV_EXEC="env"
 PACK_LE="$BIN_DIR/gs_pack_le.elf"
 OM_SRC="$REPO_ROOT/apps/pure-gs/office-managers-os/main.gs"
 WRAP_SRC="$REPO_ROOT/examples/zero-copy-frame-abi/office_managers_frame_wrapper.gs"
