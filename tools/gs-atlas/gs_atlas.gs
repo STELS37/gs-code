@@ -373,12 +373,17 @@ effect(mmap) fn ga_find_fn_step(st:int, i:int, buf:int) -> int =
     ok == 1 ? (let u = ga_put64(st, 0, p) in st + (u & 0)) : st
   );
 
-/// Search line for function declaration keyword "fn ".
+/// Search line for function declaration keyword "fn " (O(1) ')' jump fast path).
 effect(mmap) fn ga_find_fn(buf:int, start:int, end:int, sc:int) -> int =
   let n = (end - start) - 3 in
   n <= 0 ? (0 - 1) : (
-    let u0 = ga_put64(sc, 0, 0 - 1) + ga_put64(sc, 8, start) in let r = iterate(ga_find_fn_step, n, sc + (u0 & 0), buf) in
-    ga_get64(r, 0)
+    let rp = ga_find_ch(buf, start, end, 41, sc) in
+    (rp > start && rp + 4 < end &&
+     ga_ub(buf, rp + 1) == 32 && ga_ub(buf, rp + 2) == 102 &&
+     ga_ub(buf, rp + 3) == 110 && ga_ub(buf, rp + 4) == 32) ? (rp + 2) : (
+      let u0 = ga_put64(sc, 0, 0 - 1) + ga_put64(sc, 8, start) in let r = iterate(ga_find_fn_step, n, sc + (u0 & 0), buf) in
+      ga_get64(r, 0)
+    )
   );
 
 /// Check if comment body begins with an active annotation tag (1=debt, 2=goal, 0=none).
@@ -395,13 +400,22 @@ effect(mmap) fn ga_find_tag_step(st:int, i:int, buf:int) -> int =
     )
   );
 
-/// Detect active annotation tag strictly at start of comment slice.
+/// Detect active annotation tag strictly at start of comment slice (O(1) fast reject).
 effect(mmap) fn ga_find_tag(buf:int, start:int, end:int, sc:int) -> int =
   let n = end - start in
   n < 5 ? 0 : (
-    let u0 = ga_put64(sc, 0, 0) + ga_put64(sc, 8, start) + ga_put64(sc, 16, end) in
-    let r = iterate(ga_find_tag_step, n, sc + (u0 & 0), buf) in let v = ga_get64(r, 0) in
-    v > 0 ? v : 0
+    let c0 = ga_ub(buf, start) in
+    (c0 != 32 && c0 != 9 && c0 != 64) ? 0 :
+    c0 == 64 ? (
+      let ok_d = (ga_ub(buf, start + 1) == 100 && ga_ub(buf, start + 2) == 101 && ga_ub(buf, start + 3) == 98 && ga_ub(buf, start + 4) == 116 && (n == 5 || ga_ub(buf, start + 5) == 32 || ga_ub(buf, start + 5) == 9 || ga_ub(buf, start + 5) == 58)) ? 1 : 0 in
+      ok_d == 1 ? 1 : (
+        (ga_ub(buf, start + 1) == 103 && ga_ub(buf, start + 2) == 111 && ga_ub(buf, start + 3) == 97 && ga_ub(buf, start + 4) == 108 && (n == 5 || ga_ub(buf, start + 5) == 32 || ga_ub(buf, start + 5) == 9 || ga_ub(buf, start + 5) == 58)) ? 2 : 0
+      )
+    ) : (
+      let u0 = ga_put64(sc, 0, 0) + ga_put64(sc, 8, start) + ga_put64(sc, 16, end) in
+      let r = iterate(ga_find_tag_step, n, sc + (u0 & 0), buf) in let v = ga_get64(r, 0) in
+      v > 0 ? v : 0
+    )
   );
 
 /// Write debt/goal prefix bytes into debt_tags_buf without string literals.
@@ -1428,19 +1442,146 @@ effect(mmap) fn ga_filter_bin_step(ctx:int, i:int, raw_buf:int) -> int =
     )
   );
 
-effect(mmap) fn ga_has_lp_w(found:int, wi:int, ptr:int) -> int =
-  found != 0 ? 1 : (
-    let w = buf_u64(ptr, wi * 8) in let ones = 72340172838076673 in
-    let x = w ^ (40 * ones) in
-    ((x - ones) & (0 - 1 - x) & (128 * ones)) != 0 ? 1 : 0
+effect(mmap) fn ga_is_idc(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+effect(mmap) fn ga_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+effect(mmap) fn ga_back_id8(fbuf:int, p:int, s:int) -> int =
+  (p <= s || ga_is_idc(ga_ub(fbuf, p - 1)) == 0) ? p :
+  (p - 1 <= s || ga_is_idc(ga_ub(fbuf, p - 2)) == 0) ? (p - 1) :
+  (p - 2 <= s || ga_is_idc(ga_ub(fbuf, p - 3)) == 0) ? (p - 2) :
+  (p - 3 <= s || ga_is_idc(ga_ub(fbuf, p - 4)) == 0) ? (p - 3) :
+  (p - 4 <= s || ga_is_idc(ga_ub(fbuf, p - 5)) == 0) ? (p - 4) :
+  (p - 5 <= s || ga_is_idc(ga_ub(fbuf, p - 6)) == 0) ? (p - 5) :
+  (p - 6 <= s || ga_is_idc(ga_ub(fbuf, p - 7)) == 0) ? (p - 6) :
+  (p - 7 <= s || ga_is_idc(ga_ub(fbuf, p - 8)) == 0) ? (p - 7) : (p - 8);
+
+effect(mmap) fn ga_skip_dig8(fbuf:int, p:int, e:int) -> int =
+  (p >= e || ga_is_dig(ga_ub(fbuf, p)) == 0) ? p :
+  (p + 1 >= e || ga_is_dig(ga_ub(fbuf, p + 1)) == 0) ? (p + 1) :
+  (p + 2 >= e || ga_is_dig(ga_ub(fbuf, p + 2)) == 0) ? (p + 2) :
+  (p + 3 >= e || ga_is_dig(ga_ub(fbuf, p + 3)) == 0) ? (p + 3) :
+  (p + 4 >= e || ga_is_dig(ga_ub(fbuf, p + 4)) == 0) ? (p + 4) :
+  (p + 5 >= e || ga_is_dig(ga_ub(fbuf, p + 5)) == 0) ? (p + 5) :
+  (p + 6 >= e || ga_is_dig(ga_ub(fbuf, p + 6)) == 0) ? (p + 6) :
+  (p + 7 >= e || ga_is_dig(ga_ub(fbuf, p + 7)) == 0) ? (p + 7) : (p + 8);
+
+effect(mmap) fn ga_back_id_start(fbuf:int, pos:int, s:int) -> int =
+  let p0 = ga_back_id8(fbuf, pos, s) in
+  p0 != pos - 8 ? p0 : (
+    let p1 = ga_back_id8(fbuf, p0, s) in
+    p1 != p0 - 8 ? p1 : (
+      let p2 = ga_back_id8(fbuf, p1, s) in
+      p2 != p1 - 8 ? p2 : (
+        let p3 = ga_back_id8(fbuf, p2, s) in
+        p3 != p2 - 8 ? p3 : (
+          let p4 = ga_back_id8(fbuf, p3, s) in
+          p4 != p3 - 8 ? p4 : (
+            let p5 = ga_back_id8(fbuf, p4, s) in
+            p5 != p4 - 8 ? p5 : (
+              let p6 = ga_back_id8(fbuf, p5, s) in
+              p6 != p5 - 8 ? p6 : (
+                let p7 = ga_back_id8(fbuf, p6, s) in
+                p7 != p6 - 8 ? p7 : (
+                  let p8 = ga_back_id8(fbuf, p7, s) in
+                  p8 != p7 - 8 ? p8 : (
+                    let p9 = ga_back_id8(fbuf, p8, s) in
+                    p9 != p8 - 8 ? p9 : (
+                      let p10 = ga_back_id8(fbuf, p9, s) in
+                      p10 != p9 - 8 ? p10 : (
+                        let p11 = ga_back_id8(fbuf, p10, s) in
+                        p11
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
   );
 
-effect(mmap) fn ga_has_lp_t(found:int, ti:int, ptr:int) -> int = found != 0 ? 1 : (ga_ub(ptr, ti) == 40 ? 1 : 0);
+effect(mmap) fn ga_emit_call_at(ctx:int, pos:int) -> int =
+  let fbuf = ga_get64(ctx, 384) in let s = ga_get64(ctx, 392) in
+  (pos <= s || ga_is_idc(ga_ub(fbuf, pos - 1)) == 0) ? 0 : (
+    let st0 = ga_back_id_start(fbuf, pos, s) in let raw_len = pos - st0 in
+    raw_len > 96 ? (0 - 1) : (
+      let st1 = ga_is_dig(ga_ub(fbuf, st0)) == 1 ? ga_skip_dig8(fbuf, st0, pos) : st0 in
+      let st2 = (st1 < pos && ga_is_dig(ga_ub(fbuf, st1)) == 1) ? ga_skip_dig8(fbuf, st1, pos) : st1 in
+      (st2 < pos && ga_is_dig(ga_ub(fbuf, st2)) == 1) ? (0 - 1) : (
+        let id_len = pos - st2 in
+        id_len >= 2 ? ga_emit_raw_edge(ctx, fbuf + st2, id_len) : 0
+      )
+    )
+  );
 
-effect(mmap) fn ga_has_lparen(buf:int, s:int, n:int) -> int =
-  let ptr = buf + s in let ws = n >> 3 in
-  let tl = n & 7 in let f0 = ws > 0 ? iterate(ga_has_lp_w, ws, 0, ptr) : 0 in
-  (f0 == 1 || tl == 0) ? f0 : iterate(ga_has_lp_t, tl, 0, ptr + (ws * 8));
+effect(mmap) fn ga_line_flags_w(flags:int, wi:int, ptr:int) -> int =
+  let w = buf_u64(ptr, wi * 8) in let ones = 72340172838076673 in let hbit = 128 * ones in
+  let x0 = w ^ (40 * ones) in let f0 = ((x0 - ones) & (0 - 1 - x0) & hbit) != 0 ? 1 : 0 in
+  let x1 = w ^ (34 * ones) in let f1 = ((x1 - ones) & (0 - 1 - x1) & hbit) != 0 ? 2 : 0 in
+  let x2 = w ^ (47 * ones) in let f2 = ((x2 - ones) & (0 - 1 - x2) & hbit) != 0 ? 4 : 0 in
+  flags | f0 | f1 | f2;
+
+effect(mmap) fn ga_line_flags_t(flags:int, ti:int, ptr:int) -> int =
+  let c = ga_ub(ptr, ti) in
+  c == 40 ? (flags | 1) : (c == 34 ? (flags | 2) : (c == 47 ? (flags | 4) : flags));
+
+effect(mmap) fn ga_lp_word_step(ctx:int, wi:int, fbuf:int) -> int =
+  let st = ga_get64(ctx, 648) in
+  st != 0 ? ctx : (
+    let pos = ga_get64(ctx, 392) + (wi * 8) in
+    let w = buf_u64(fbuf, pos) in let ones = 72340172838076673 in
+    let x = w ^ (40 * ones) in let hit = (x - ones) & (0 - 1 - x) & (128 * ones) in
+    hit == 0 ? ctx : (
+      let hlo = hit & 4294967295 in let hhi = hit >> 32 in
+      let r0 = (hlo & 128) != 0 ? ga_emit_call_at(ctx, pos) : 0 in
+      let r1 = (r0 >= 0 && (hlo & 32768) != 0) ? ga_emit_call_at(ctx, pos + 1) : r0 in
+      let r2 = (r1 >= 0 && (hlo & 8388608) != 0) ? ga_emit_call_at(ctx, pos + 2) : r1 in
+      let r3 = (r2 >= 0 && (hlo & 2147483648) != 0) ? ga_emit_call_at(ctx, pos + 3) : r2 in
+      let r4 = (r3 >= 0 && (hhi & 128) != 0) ? ga_emit_call_at(ctx, pos + 4) : r3 in
+      let r5 = (r4 >= 0 && (hhi & 32768) != 0) ? ga_emit_call_at(ctx, pos + 5) : r4 in
+      let r6 = (r5 >= 0 && (hhi & 8388608) != 0) ? ga_emit_call_at(ctx, pos + 6) : r5 in
+      let r7 = (r6 >= 0 && (hhi & 2147483648) != 0) ? ga_emit_call_at(ctx, pos + 7) : r6 in
+      r7 < 0 ? (let u = ga_put64(ctx, 648, 1) in ctx + (u & 0)) : ctx
+    )
+  );
+
+effect(mmap) fn ga_lp_tail_step(ctx:int, ti:int, fbuf:int) -> int =
+  let st = ga_get64(ctx, 648) in
+  st != 0 ? ctx : (
+    let pos = ga_get64(ctx, 392) + ga_get64(ctx, 656) + ti in
+    ga_ub(fbuf, pos) != 40 ? ctx : (
+      let r = ga_emit_call_at(ctx, pos) in
+      r < 0 ? (let u = ga_put64(ctx, 648, 1) in ctx + (u & 0)) : ctx
+    )
+  );
+
+effect(mmap) fn ga_scan_calls_slice(ctx:int, fbuf:int, s:int, n:int) -> int =
+  n <= 0 ? 0 : (
+    let ptr = fbuf + s in let ws = n >> 3 in let tl = n & 7 in
+    let fl0 = ws > 0 ? iterate(ga_line_flags_w, ws, 0, ptr) : 0 in
+    let fl = tl > 0 ? iterate(ga_line_flags_t, tl, fl0, ptr + (ws * 8)) : fl0 in
+    (fl & 1) == 0 ? 0 : (
+      let u3 = ga_put64(ctx, 384, fbuf) + ga_put64(ctx, 392, s) in
+      fl == 1 ? (
+        let cur_saved = ga_get64(ctx, 472) in let rec_saved = ga_get64(ctx, 616) in
+        let hf_saved = ga_get64(ctx, 600) in let hc_saved = ga_get64(ctx, 608) in
+        let u4 = ga_put64(ctx, 648, 0) + ga_put64(ctx, 656, ws * 8) in
+        let r0 = ws > 0 ? iterate(ga_lp_word_step, ws, ctx + ((u3 + u4) & 0), fbuf) : (ctx + ((u3 + u4) & 0)) in
+        let r1 = (tl > 0 && ga_get64(r0, 648) == 0) ? iterate(ga_lp_tail_step, tl, r0, fbuf) : r0 in
+        ga_get64(r1, 648) == 0 ? 0 : (
+          let ur = ga_put64(ctx, 472, cur_saved) + ga_put64(ctx, 616, rec_saved) +
+                   ga_put64(ctx, 600, hf_saved) + ga_put64(ctx, 608, hc_saved) in
+          iterate(ga_call_line_step, n, 0, ctx + (ur & 0)) & 0
+        )
+      ) : (
+        iterate(ga_call_line_step, n, 0, ctx + (u3 & 0)) & 0
+      )
+    )
+  );
 
 effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
   let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 + 4096 in
@@ -1471,10 +1612,7 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
       fn_pos < 0 ? (
         let is_eff_only = (llen >= 7 && c0 == 101 && c1 == 102 && ga_ub(fbuf, s1 + 2) == 102) ? 1 : 0 in
         let ud = is_eff_only == 1 ? 0 : ga_put64(ctx, 176, 0) in
-        let ucf = (is_eff_only == 0 && llen > 0 && ga_get64(ctx, 456) > 0 && ga_has_lparen(fbuf, s1, llen) == 1) ? (
-          let u3 = ga_put64(ctx, 384, fbuf) + ga_put64(ctx, 392, s1) in let r = iterate(ga_call_line_step, llen, 0, ctx + (u3 & 0)) in
-          r & 0
-        ) : 0 in
+        let ucf = (is_eff_only == 0 && llen > 0 && ga_get64(ctx, 456) > 0) ? ga_scan_calls_slice(ctx, fbuf, s1, llen) : 0 in
         (ud + ucf) & 0
       ) : (
         let name_s = fn_pos + 3 in let lp = ga_find_ch(fbuf, name_s, le, 40, sc) in
@@ -1506,11 +1644,7 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
             let fm = mem + 40524288 + (cur_fidx * 32) in
             ga_put64(fm, 0, ga_get64(fm, 0) | 1)
           ) : 0 in
-          let ucb = (eqp > lp && eqp + 1 < le && ga_has_lparen(fbuf, eqp + 1, le - (eqp + 1)) == 1) ? (
-            let u3 = ga_put64(ctx, 384, fbuf) + ga_put64(ctx, 392, eqp + 1) in
-            let r = iterate(ga_call_line_step, le - (eqp + 1), 0, ctx + (u3 & 0)) in
-            r & 0
-          ) : 0 in
+          let ucb = (eqp > lp && eqp + 1 < le) ? ga_scan_calls_slice(ctx, fbuf, eqp + 1, le - (eqp + 1)) : 0 in
           (sym_ov + w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + u0 + u1 + u2 + ufn + uht + ufh + umf + ucb) & 0
         )
       )
