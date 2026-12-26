@@ -1,8 +1,9 @@
 // integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs
 // Pure-GS zero-libc gs mcp v2 unified bus handler bound to:
-//   1) Durable GWAL append-only WAL journal (32B LE records + checksum + crash/replay)
-//   2) Idempotent request-ID dedup ring (256 slots, flags=3 replay, no double-append)
-//   3) Bounded 4-worker scheduler (per-worker q_depth cap=4, fail-closed backpressure)
+//   1) Durable GWAL append-only WAL journal + safe post-checkpoint compaction
+//   2) Idempotent request-ID dedup ring (256 slots, flags=3 replay)
+//   3) Bounded 4-worker scheduler (per-worker q_depth cap=4, backpressure)
+//   4) GSNP on-disk checkpoint + 3-replica quorum failover & split-brain reject
 // Single sys_mmap_rw(65536) arena, zero dynamic alloc, zero external libs.
 
 fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
@@ -31,8 +32,18 @@ fn wchk(sq:int,cid:int,op:int,wid:int,res:int)->int=
   sq*131+cid*37+op*17+wid*13+res*7+1279170375;
 
 fn wapp(wal:int,sq:int,cid:int,op:int,wid:int,res:int)->int=
-  let o=(sq-1)*32 in let c=wchk(sq,cid,op,wid,res) in
+  let o=((sq-1)&1023)*32 in let c=wchk(sq,cid,op,wid,res) in
   (p32(wal,o,1279350599)+p32(wal,o+4,sq)+p32(wal,o+8,cid)+p16(wal,o+12,op)+p16(wal,o+14,wid)+p64(wal,o+16,res)+p64(wal,o+24,c))&0;
+
+fn wclr(i_r:int,acc:int,st:int)->int=
+  let wal=g64(st,0) in let idx=g64(st,8) in
+  let _n=p64(st,8,idx+1) in
+  acc+(p32(wal,(idx&1023)*32+((_n+i_r)&0),0)&0);
+
+fn wcmp(wal:int,st:int,ckok:int,csq:int)->int=
+  ckok!=1?(0-1):(let _i=p64(st,0,wal)+p64(st,8,0) in
+  let _c=iterate(wclr,1024,0,st+(_i&0)) in
+  let _b=p64(st,16,csq) in (g32(wal+((_c+_b)&0),0)==0)?1:(0-1));
 
 fn wrpl(ri_r:int,acc:int,ctx:int)->int=
   let wal=g64(ctx,80) in let hs=g64(ctx,64) in let ri=g64(ctx,104) in
@@ -144,7 +155,7 @@ fn sdec(sb:int,rs:int)->int=
 fn spath(b:int)->int=
   (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,99)+s1(b,10,112)+s1(b,11,50)+s1(b,12,46)+s1(b,13,115)+s1(b,14,110)+s1(b,15,112)+s1(b,16,0))&0;
 
-effect(openat,read,write,close) fn snap_roundtrip(m:int,hs:int,rs:int)->int=
+effect(openat,read,write,close) fn snap_rt(m:int,hs:int,rs:int)->int=
   let pb=m+12800 in let sb=m+13056 in let rb=m+13312 in
   let _p=spath(pb)+senc(sb,hs) in
   let fw=sys_openat(0-100,pb+(_p&0),577,420) in
@@ -153,10 +164,17 @@ effect(openat,read,write,close) fn snap_roundtrip(m:int,hs:int,rs:int)->int=
   let fr=wr==72?sys_openat(0-100,pb+(_cw&0),0,0):(0-1) in
   let rd=fr>=0?sys_read(fr,rb,72):(0-1) in
   let _cr=fr>=0?sys_close(fr+(rd&0)):0 in
-  let ok=(rd==72&&sdec(rb+(_cr&0),rs)==1&&g64(rs,0)==g64(hs,0)&&g64(rs,48)==g64(hs,48))?1:0 in
+  let ok=(rd==72&&sdec(rb+(_cr&0),rs)==1&&sdec(rb,m+13824)==1&&sdec(rb,m+14080)==1&&g64(rs,0)==g64(hs,0)&&g64(rs,48)==g64(hs,48))?1:0 in
   let _tm=p64(rb,64,g64(rb,64)+1) in
   let tneg=sdec(rb+(_tm&0),rs)==(0-1)?1:0 in
   ok+(tneg<<1);
+
+fn qvote(r:int,sq:int,dg:int,pt:int,nt:int)->int=
+  (nt>pt&&g64(r,0)==sq&&g64(r,48)==dg)?1:0;
+
+fn qchk(m:int,sq:int,dg:int,pt:int,nt:int)->int=
+  let v=qvote(m+13568,sq,dg,pt,nt)+qvote(m+13824,sq,dg,pt,nt)+qvote(m+14080,sq,dg,pt,nt) in
+  (nt>pt&&v>=2)?1:(0-1);
 
 fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
   let _w=p64(hs,0,0)+p64(hs,8,0)+p64(hs,16,0)+p64(hs,24,0)+p64(hs,32,0)+p64(hs,40,0)+p64(hs,48,0)+p64(ctx,104,0)+p64(ctx,112,0) in
@@ -178,14 +196,14 @@ effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
 
 effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
   let m=sys_mmap_rw(65536) in
-  let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98) in
+  let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98)+bsa(m+14336,114) in
   let sv=sys_socket(1,2,0) in let bs=sv>=0?sys_bind(sv,m,al):(0-1) in
   let ca=bs==0?sys_socket(1,2,0):(0-1) in let ba=ca>=0?sys_bind(ca,m+128,al+(_a&0)):(0-1) in
   let cca=ba==0?sys_connect(ca,m,al):(0-1) in
   let cb=cca==0?sys_socket(1,2,0):(0-1) in let bb=cb>=0?sys_bind(cb,m+256,al):(0-1) in
   let ccb=bb==0?sys_connect(cb,m,al):(0-1) in let csa=ccb==0?sys_connect(sv,m+128,al):(0-1) in
-  let ctx=m+2752 in let hs=m+3072 in let tx=m+384 in let rx=m+1152 in
-  let _ic=p64(ctx,0,ca)+p64(ctx,8,sv)+p64(ctx,16,tx)+p64(ctx,24,rx)+p64(ctx,32,m+2688)+p64(ctx,40,m+4096)+p64(ctx,48,0)+p64(ctx,56,0)+p64(ctx,64,hs)+p64(ctx,80,m+16384)+p64(ctx,88,m+6144)+p64(ctx,96,m+5120) in
+  let ctx=m+2752 in let hs=m+3072 in let tx=m+384 in let rx=m+1152 in let wal=m+16384 in
+  let _ic=p64(ctx,0,ca)+p64(ctx,8,sv)+p64(ctx,16,tx)+p64(ctx,24,rx)+p64(ctx,32,m+2688)+p64(ctx,40,m+4096)+p64(ctx,48,0)+p64(ctx,56,0)+p64(ctx,64,hs)+p64(ctx,80,wal)+p64(ctx,88,m+6144)+p64(ctx,96,m+5120) in
   let _iA=csa==0?iterate(bstep,128,0,ctx+(_ic&0)):0 in
   let rpl=crpl(ctx,hs,g64(hs+(_iA&0),0),g64(hs+(_iA&0),48)) in
   let csb=csa==0?sys_connect(sv,m+256,al+(rpl&0)):(0-1) in
@@ -194,14 +212,29 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let p50=okc>0?g64(sl,64*8):0 in let p95=okc>0?g64(sl,121*8):0 in
   let p99=okc>0?g64(sl,126*8):0 in let mx0=okc>0?g64(sl,127*8):0 in let mx=mx0>=p99?mx0:p99 in
   let fld=enc(tx+(p64(tx,16,1524)&0),5,8,1024,0,8) in
-  let wd=csb==0?wall(cb,tx,fld):(0-1) in let dd=wd==fld?srv1(sv,rx,hs,m+16384,m+6144,m+5120):0 in
+  let wd=csb==0?wall(cb,tx,fld):(0-1) in let dd=wd==fld?srv1(sv,rx,hs,wal,m+6144,m+5120):0 in
   let rd=dd==1?rfrm(cb,tx,256):(0-1) in let sqf=g64(hs+(dd&0),0) in
   let dup=(cres(tx,rd,5,1024)==1&&g16(tx,12)==3&&g64(tx,24)==1024&&sqf==1024)?1:0 in
-  let sr=snap_roundtrip(m,hs+(dup&0),m+13568) in
+  let sr=snap_rt(m,hs+(dup&0),m+13568) in
   let snok=(sr&1)==1?1:0 in let sntg=(sr>>1)==1?1:0 in
-  let ng=negs(m+1920,m+5120,m+16384,ctx+(snok&0),csb)+sntg in
-  let _cl=sys_close(sv+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
-  let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv?0:1 in let _cp=sys_close(pr) in
-  let ps=(okc==1024&&sqf==1024&&rpl==1&&dup==1&&snok==1&&p99<5000&&ng==8&&fdl==0)?1:0 in
-  let _e=emit(m+3584,okc,sqf,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
+  let wneg=wcmp(wal,m+14464,0,1024)==(0-1)&&g32(wal,0)==1279350599?1:0 in
+  let wck=wcmp(wal+(wneg&0),m+14464,snok,1024)==1?1:0 in
+  let qst=qchk(m,1024,g64(hs,48),1,1)==(0-1)?1:0 in
+  let qok=qchk(m,1024,g64(hs,48),1,2)==1?1:0 in
+  let qsp=qchk(m,1024,g64(hs,48)+1,1,2)==(0-1)?1:0 in
+  let _k=sys_close(sv+(wck+qok+qst+qsp&0)) in
+  let sv2=sys_socket(1+(_k&0),2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
+  let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
+  let cs2=cb2==0?sys_connect(sv2,m+256,al):(0-1) in
+  let fln=enc(tx+(p64(tx,16,1525)&0),1,8,1025,0,8) in
+  let wn=cs2==0?wall(cb,tx,fln):(0-1) in
+  let dn=wn==fln?srv1(sv2,rx,m+13568,wal,m+6144,m+5120):0 in
+  let rn=dn==1?rfrm(cb,tx,256):(0-1) in let sqn=g64(m+13568+(dn&0),0) in
+  let fok=(cres(tx,rn,1,1025)==1&&g16(tx,12)==1&&g64(tx,24)==1025&&sqn==1025&&g32(wal,0)==1279350599)?1:0 in
+  let _cn=p64(ctx,8,sv2+(fok&0)) in
+  let ng=negs(m+1920,m+5120,wal,ctx+(_cn&0),cs2)+sntg+wneg+qst+qsp in
+  let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
+  let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
+  let ps=(okc==1024&&sqn==1025&&rpl==1&&dup==1&&snok==1&&wck==1&&qok==1&&fok==1&&p99<5000&&ng==11&&fdl==0)?1:0 in
+  let _e=emit(m+3584,okc,sqn,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
   sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
