@@ -1829,6 +1829,9 @@ static int scan_first_syntax_issue(const u8 *buf, u64 len,
     int  in_str = 0, in_blk = 0, in_line = 0, at_line_start = 1;
     u64  str_ln = 1, str_co = 1;
     u64  blk_ln = 1, blk_co = 1;
+    int  seen_fn_open = 0;
+    u64  last_stmt_ln = 1, last_stmt_co = 1;
+    int  last_nonws = 0;
 
     for (u64 i = 0; i < len; i++) {
         u8 c = buf[i];
@@ -1878,6 +1881,52 @@ static int scan_first_syntax_issue(const u8 *buf, u64 len,
                 *out_hint = "unresolved_import_remove_no_imports_flag";
                 return 1;
             }
+            if (c == 'e' && i + 7 <= len &&
+                buf[i+1] == 'f' && buf[i+2] == 'f' && buf[i+3] == 'e' &&
+                buf[i+4] == 'c' && buf[i+5] == 't' && buf[i+6] == '(') {
+                *out_line = line;
+                *out_col = col;
+                *out_hint = "unstripped_effect_annotation";
+                return 1;
+            }
+            if (c == 'f' && i + 3 <= len && buf[i+1] == 'n' && (buf[i+2] == ' ' || buf[i+2] == '\t')) {
+                if (seen_fn_open && last_nonws != ';') {
+                    *out_line = last_stmt_ln;
+                    *out_col = last_stmt_co;
+                    *out_hint = "missing_semicolon";
+                    return 1;
+                }
+                u64 j = i + 2;
+                int has_arrow = 0, has_eq = 0;
+                while (j < len && buf[j] != '\n') {
+                    if (buf[j] == '-' && j + 1 < len && buf[j+1] == '>') has_arrow = 1;
+                    if (buf[j] == '=') has_eq = 1;
+                    j++;
+                }
+                if (!has_arrow || !has_eq) {
+                    *out_line = line;
+                    *out_col = col;
+                    *out_hint = "bad_fn_signature";
+                    return 1;
+                }
+                seen_fn_open = 1;
+            }
+        }
+        if (c == 'l' && i + 5 <= len &&
+            buf[i+1] == 'e' && buf[i+2] == 't' && (buf[i+3] == ' ' || buf[i+3] == '\t')) {
+            u64 j = i + 3;
+            while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+            if (j < len && buf[j] == '_' && (j + 1 >= len || buf[j+1] == ' ' || buf[j+1] == '\t' || buf[j+1] == '=' || buf[j+1] == ':')) {
+                *out_line = line;
+                *out_col = col + (j - i);
+                *out_hint = "leading_underscore_ident";
+                return 1;
+            }
+        }
+        if (c != ' ' && c != '\t' && c != '\r') {
+            last_nonws = (int)c;
+            last_stmt_ln = line;
+            last_stmt_co = col;
         }
 
         if (c == '{' || c == '(' || c == '[') {

@@ -201,6 +201,7 @@ fn write_all(b:int, fd:int, src:int, len:int) -> int =
   let b1 = iterate(wr_step, 256, b + (z & 0)) in
   rd64(b1, 1928) == len ? 0 : -1;
 
+effect(fs_rw)
 fn wr_step(b:int, _k:int) -> int =
   let pos = rd64(b, 1928) in
   let len = rd64(b, 1920) in
@@ -209,6 +210,7 @@ fn wr_step(b:int, _k:int) -> int =
      n <= 0 ? wr64(b, 1928, len + 1) : wr64(b, 1928, pos + n)) in
   b + (z & 0);
 
+effect(fs_rw)
 fn rd_step(b:int, _k:int) -> int =
   let pos = rd64(b, 1928) in
   let cap = rd64(b, 1920) in
@@ -335,6 +337,7 @@ fn sha_compress(b:int, blk_off:int) -> int =
            wr32(b3, 284, (rd32(b3, 284) + rd32(b3, 316)) & 4294967295) in
   b3 + (z2 & 0);
 
+effect(mmap)
 fn sha_blk_step(b:int, i:int) -> int =
   sha_compress(b, rd64(b, 680) + (i << 6));
 
@@ -745,7 +748,8 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
     acquire_lease_once(b3, 10624) != 0 ? 3 :
     (let has_prev = read_ref_hash(b3, 10112, 13568) in
      let b3p = b3 + (has_prev & 0) in
-     seq_at(b3p, base_off, 13568, 80) == 0 ?
+     let base_ok = ((has_prev == 0 && buf_byte(b3p, base_off) == 0) || seq_at(b3p, base_off, 13568, 80) != 0) ? 1 : 0 in
+     base_ok == 0 ?
        (let ul = sys_unlink(b3 + 10624) in
         let z = wr64(b3, 2120, has_prev) in
         (ul >= -999999999 && z >= -999999999) ? 3 : 3) :
@@ -858,6 +862,7 @@ fn batch_char_step(b:int, _j:int) -> int =
   (stop != 0) ? b : (b + (z & 0));
 
 // Pass 1: validate parse + lease + OCC base for ALL entries before committing ANY
+effect(fs_ro,fs_rw,mmap)
 fn batch_val_step(b:int, i:int) -> int =
   let err = rd64(b, 2224) in
   let z = err != 0 ? 0 :
@@ -871,6 +876,7 @@ fn batch_val_step(b:int, i:int) -> int =
        seq_at(b1p, rec + 384, 13568, 80) == 0 ? wr64(b1p, 2224, 3) : 0))) in
   b + (z & 0);
 
+effect(time,fs_ro,fs_rw,mmap,proc)
 fn batch_com_step(b:int, i:int) -> int =
   let err = rd64(b, 2224) in
   let z = err != 0 ? 0 :
@@ -927,6 +933,7 @@ fn cmd_batch_commit(b:int) -> int =
 // ---- getdents64 helpers for materialize & gc ----
 // Ref collection: G_REFS (5242880), stride 512: +0 sym(384), +384 sha(65)
 // Scalar slots: 2300=ref_cnt, 2308=d_off, 2316=d_len, 2324=fd
+effect(mmap)
 fn parse_ref_into(b:int, dst_rec:int, buf_off:int, len:int) -> int =
   len < 66 ? -1 :
   (let b1 = copy_bytes(b, dst_rec + 384, buf_off, 64) in
@@ -943,6 +950,7 @@ fn ref_sym_step(b:int, j:int) -> int =
      (buf_set_byte(b, rd64(b, 2356) + j, c) + wr64(b, 2340, j + 1))) in
   b + (z & 0);
 
+effect(mmap,fs_ro,fs_rw)
 fn d_collect_ref_step(b:int, _i:int) -> int =
   let off = rd64(b, 2308) in
   let dlen = rd64(b, 2316) in
@@ -966,6 +974,7 @@ fn d_collect_ref_step(b:int, _i:int) -> int =
      wr64(b, 2308, off + (reclen > 0 ? reclen : dlen)) + (z1 & 0)) in
   b + (z & 0);
 
+effect(fs_ro)
 fn d_collect_loop(b:int, _k:int) -> int =
   let fd = rd64(b, 2324) in
   let n = sys_getdents64(fd, b + 24576, 16384) in
@@ -984,6 +993,7 @@ fn collect_all_refs(b:int, store:int) -> int =
    c >= -999999999 ? rd64(b2, 2300) : rd64(b2, 2300));
 
 // Simple insertion sort of G_REFS by sym name
+effect(mmap)
 fn sort_swap(b:int, i:int, j:int) -> int =
   let ai = 5242880 + (i << 9) in
   let aj = 5242880 + (j << 9) in
@@ -991,6 +1001,7 @@ fn sort_swap(b:int, i:int, j:int) -> int =
   let b2 = copy_bytes(b1, ai, aj, 512) in
   copy_bytes(b2, aj, 15900, 512);
 
+effect(mmap)
 fn sort_inner(b:int, j:int) -> int =
   let i = rd64(b, 2364) in
   let cnt = rd64(b, 2300) in
@@ -1002,6 +1013,7 @@ fn sort_outer(b:int, i:int) -> int =
   iterate(sort_inner, rd64(b, 2300), b + (z & 0));
 
 // Emit one projected symbol into G_PROJ (1310720, pos slot 2372)
+effect(mmap,fs_ro,fs_rw)
 fn proj_emit_step(b:int, i:int) -> int =
   let rec = 5242880 + (i << 9) in
   let b1 = join3(b, 11136, 8192, 16512, rec + 384) in
@@ -1058,12 +1070,14 @@ fn cmd_materialize(b:int) -> int =
 
 // ---- cmd_gc <store> ----
 // Check if 64-byte hash at name_off exists in G_REFS[0..cnt)
+effect(mmap)
 fn gc_find_step(b:int, i:int) -> int =
   let found = rd64(b, 2380) in
   let z = found != 0 ? 0 :
     (memeq_at(b, 5242880 + (i << 9) + 384, rd64(b, 2388), 64) != 0 ? wr64(b, 2380, 1) : 0) in
   b + (z & 0);
 
+effect(mmap,fs_rw)
 fn gc_entry_step(b:int, _i:int) -> int =
   let off = rd64(b, 2308) in
   let dlen = rd64(b, 2316) in
@@ -1082,6 +1096,7 @@ fn gc_entry_step(b:int, _i:int) -> int =
      wr64(b, 2308, off + (reclen > 0 ? reclen : dlen)) + (z1 & 0)) in
   b + (z & 0);
 
+effect(fs_ro)
 fn gc_loop(b:int, _k:int) -> int =
   let fd = rd64(b, 2324) in
   let n = sys_getdents64(fd, b + 40960, 16384) in
@@ -1128,8 +1143,8 @@ fn cmd_land(b:int) -> int =
    let lfd = lock_store(b2, 8192) in
    lfd < 0 ? emit_err_json(b2, 17068, 1) :
    (let b3 = join2(b2 + (lfd & 0), 11648, 8192, 16544) in
-    let tlen = read_file_into(b3, 11648, 2359296, 1048500) in
-    tlen < 0 ? (let un = unlock_store(lfd) in emit_err_json(b3 + (un & 0), 17068, 1)) :
+    let tlen_raw = read_file_into(b3, 11648, 2359296, 1048500) in
+    let tlen = tlen_raw < 0 ? 0 : tlen_raw in
     (let z = wr64(b3, 2404, 0) in
      let b4 = tlen > 0 ? iterate(tx_count_step, tlen, b3 + (z & 0)) : (b3 + (z & 0)) in
      let txc = rd64(b4, 2404) in
