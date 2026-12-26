@@ -1038,7 +1038,7 @@
     {
       "id": "landlock-least-privilege-check",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],

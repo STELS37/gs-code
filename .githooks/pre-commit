@@ -21,7 +21,7 @@ if [ -n "$STAGED_ADDED" ]; then
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|tests/vectors/verify_std_schema\.gs|tests/vectors/std_schema_golden\.tsv)$' && [ -f "$ROOT/tests/vectors/verify_std_schema.gs" ]; then
   VSS_BIN="/tmp/gs-pc-vss-$.elf"
-  "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
+  "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
 fi
 [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
 printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; }
