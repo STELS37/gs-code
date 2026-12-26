@@ -1225,8 +1225,8 @@ gmc_wr_b(p0, off+1, 0);
 
 effect(openat, close, mmap)
 fn gmo_probe_file_ok(st:int, off:int) -> int =
-let fd = gmc_fx_openat(0 - 100, st + off, 0, 0) in
-fd < 0 ? 0 : (let c = gmc_fx_close(fd) in 1 + (c & 0));
+let fd = sys_openat(0 - 100, st + off, 0, 0) in
+fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 effect(openat, close, mmap)
 fn gmo_resolve_seed_path(st:int, off:int) -> int =
 let s1 = gmo_put_seed_rel(st, off) in
@@ -1250,7 +1250,7 @@ fn gmo_write_harness_step(acc:int, i:int, st:int) -> int =
 let total = gmc_get(st, 32) in
 acc >= total ? acc :
 let fd = gmc_get(st, 38) in
-let n = gmc_fx_write(fd, st + 163840 + acc, total - acc) in
+let n = sys_write(fd, st + 163840 + acc, total - acc) in
 n <= 0 ? total : (acc + n);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_bin(st:int, bin_ptr:int, timeout_ms:int) -> int =
@@ -1263,14 +1263,14 @@ let r_fd = gmc_rd32(ep0, 140640) & 4294967295 in
 let w_fd = gmc_rd32(ep0, 140644) & 4294967295 in
 let pid = gmc_fx_fork() in
 pid < 0 ?
-(let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd + (c1 & 0)) in
+(let c1 = sys_close(r_fd) in let c2 = sys_close(w_fd + (c1 & 0)) in
 let s1 = gmc_set(ep0 + (c2 & 0), 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 126)) :
 pid == 0 ?
 (let d1 = gmc_fx_dup2(w_fd, 1) in let d2 = gmc_fx_dup2(w_fd, 2) in
-let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd) in
+let c1 = sys_close(r_fd) in let c2 = sys_close(w_fd) in
 let ex = gmc_fx_execve(bin_ptr, ep0 + 140512, ep0 + 140608 + ((d1 + d2 + c1 + c2) & 0)) in
 gmc_fx_exit(127 + (ex & 0))) :
-(let cw = gmc_fx_close(w_fd) in
+(let cw = sys_close(w_fd) in
 let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
 let s0 = gmc_set(ep0 + (cw & 0), 23, 0) in
 let s1 = gmc_set(s0, 24, pid) in
@@ -1280,7 +1280,7 @@ let s4 = iterate(gmc_watch_step, 500, s3, 0) in
 let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in
 let s6 = gmc_set(s5, 17, r_fd) in
 let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
-let cr = gmc_fx_close(r_fd) in
+let cr = sys_close(r_fd) in
 let to = gmc_get(s6 + (cr & 0), 23) in
 let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
@@ -1308,14 +1308,14 @@ let r_fd = gmc_rd32(ep0, 140640) & 4294967295 in
 let w_fd = gmc_rd32(ep0, 140644) & 4294967295 in
 let pid = gmc_fx_fork() in
 pid < 0 ?
-(let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd + (c1 & 0)) in
+(let c1 = sys_close(r_fd) in let c2 = sys_close(w_fd + (c1 & 0)) in
 let s1 = gmc_set(ep0 + (c2 & 0), 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 126)) :
 pid == 0 ?
 (let d_1 = gmc_fx_dup2(w_fd, 1) in let d_2 = gmc_fx_dup2(w_fd, 2) in
-let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd) in
+let c1 = sys_close(r_fd) in let c2 = sys_close(w_fd) in
 let ex = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608 + ((d_1 + d_2 + c1 + c2) & 0)) in
 gmc_fx_exit(127 + (ex & 0))) :
-(let cw = gmc_fx_close(w_fd) in
+(let cw = sys_close(w_fd) in
 let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
 let s0 = gmc_set(ep0 + (cw & 0), 23, 0) in
 let s1 = gmc_set(s0, 24, pid) in
@@ -1325,7 +1325,7 @@ let s4 = iterate(gmc_watch_step, 500, s3, 0) in
 let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in
 let s6 = gmc_set(s5, 17, r_fd) in
 let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
-let cr = gmc_fx_close(r_fd) in
+let cr = sys_close(r_fd) in
 let to = gmc_get(s6 + (cr & 0), 23) in
 let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
