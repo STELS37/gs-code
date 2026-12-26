@@ -1445,10 +1445,12 @@ fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
   pos >= olen ? st : (
     let nl = iterate(bnd_find_nl_step, 512, pos << 1, obuf, olen) >> 1 in
     let llen = nl - pos in
-    let is_dep = (llen > 7 &&
+    let is_dep = (llen > 10 &&
       buf_byte(obuf, pos) == 45 && buf_byte(obuf, pos + 1) == 45 &&
       buf_byte(obuf, pos + 2) == 100 && buf_byte(obuf, pos + 3) == 101 &&
-      buf_byte(obuf, pos + 4) == 112 && buf_byte(obuf, pos + 5) == 32) ? 1 : 0 in
+      buf_byte(obuf, pos + 4) == 112 && buf_byte(obuf, pos + 5) == 32 &&
+      buf_byte(obuf, pos + 6) == 115 && buf_byte(obuf, pos + 7) == 116 &&
+      buf_byte(obuf, pos + 8) == 100 && buf_byte(obuf, pos + 9) == 47) ? 1 : 0 in
     let na = is_dep == 1 ? (
       let pbuf = m + 7018400 in
       let plen = llen - 6 in
