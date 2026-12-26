@@ -863,6 +863,15 @@ case "$CMD" in
     exit 0
     ;;
   doctor)
+    for _gs_da in "$@"; do
+      case "$_gs_da" in
+        --verify-runtime|--json|--strict-headroom|--help|-h) ;;
+        -*)
+          echo "ERR: unknown doctor option '$_gs_da'" >&2
+          exit 2
+          ;;
+      esac
+    done
     if [ "${1:-}" = "--fast" ]; then
       shift
       ensure_gs_canon
@@ -897,6 +906,15 @@ case "$CMD" in
     exec env -i PATH="" "$_tcr_elf" "$@"
     ;;
   test)
+    for _gs_ta in "$@"; do
+      case "$_gs_ta" in
+        --json|--tap|--help|-h) ;;
+        -*)
+          echo "ERR: unknown test option '$_gs_ta'" >&2
+          exit 2
+          ;;
+      esac
+    done
     case "${1:-}" in --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*) exec_target "$SCRIPTS_DIR/gs-test-all.sh" "$@";; esac
     if [ "$#" -ge 1 ]; then
       dx_tf="$1"
