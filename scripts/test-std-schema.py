@@ -514,8 +514,26 @@ def main() -> None:
         ("rfc-json-bare-nan-err", "json", b'{"x":NaN}\n', 105),
         ("rfc-json-bare-inf-err", "json", b'{"x":Infinity}\n', 105),
         ("rfc-json-bare-neginf-err", "json", b'{"x":-Infinity}\n', 105),
+        ("live-activate-missing-args-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "activate", "--json"], capture_output=True, check=False).stdout, None),
+        ("live-rollback-missing-args-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "rollback", "--json"], capture_output=True, check=False).stdout, None),
+        ("env-empty-key-err", "env", b"=val\n", 105),
+        ("env-digit-start-key-err", "env", b"1BAD=val\n", 105),
+        ("env-missing-eq-err", "env", b"JUST_A_KEY\n", 105),
+        ("env-ctrl-byte-err", "env", b"K=v\x04\n", 106),
+        ("env-unclosed-dquote-err", "env", b'K="unclosed\n', 106),
+        ("env-unclosed-squote-err", "env", b"K='unclosed\n", 106),
+        ("ini-empty-key-err", "ini", b"[s]\n=val\n", 105),
+        ("ini-unclosed-sec-err", "ini", b"[sec\nk=v\n", 105),
+        ("ini-ctrl-byte-err", "ini", b"[s]\nk=v\x05\n", 106),
+        ("ini-dup-sec-ok", "ini", b"[s]\na=1\n[s]\nb=2\n", None),
+        ("toml-empty-key-err", "toml", b'= 1\n', 105),
+        ("toml-unclosed-arr-quote-err", "toml", b'k = "abc\n', 106),
+        ("toml-bad-eq-no-key-err", "toml", b'[s]\n= "x"\n', 105),
+        ("yaml-tab-lead-err", "yaml", b'\ta: 1\n', 105),
+        ("yaml-ctrl-byte-err", "yaml", b'a: v\x07\n', 106),
+        ("yaml-unclosed-dquote-err", "yaml", b'a: "hello\n', 106),
     ]
-    assert len(vectors) >= 263, f"expected >=263 vectors, got {len(vectors)}"
+    assert len(vectors) >= 279, f"expected >=279 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
