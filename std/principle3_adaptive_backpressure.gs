@@ -1,4 +1,4 @@
-// Principle 3: Unified Multi-Shard Adaptive Backpressure, 1,000-Agent Isolation & Replica Failover
+// Principle 3: Multi-Shard Adaptive Backpressure, 1,000-Agent Isolation, Replica Failover & Delta Catch-Up
 // Pure-GS, zero-libc, zero dynamic allocation, deterministic scalar wire protocol.
 
 fn ab_pressure_level(p95_us:int, p99_us:int, warn_us:int, crit_us:int, recovering:int) -> int =
@@ -51,8 +51,6 @@ fn ms_shard_admit(active:int, shard_cap:int, health:int, prio:int) -> int =
 fn ms_healthy_unaffected(other_health:int, healthy_health:int, healthy_active:int, healthy_cap:int) -> int =
   (other_health >= 2 && healthy_health == 0 && ms_shard_admit(healthy_active, healthy_cap, healthy_health, 0) == 1) ? 1 : 0;
 
-// Replica quorum / split-brain protection gate:
-//   1=QUORUM_OK, 121=BAD_INPUT, 122=SPLIT_BRAIN_BLOCKED, 123=NO_QUORUM
 fn rf_quorum_ok(primary_ok:int, replica_ok:int, epoch_match:int) -> int =
   ((primary_ok != 0 && primary_ok != 1) || (replica_ok != 0 && replica_ok != 1) || (epoch_match != 0 && epoch_match != 1)) ? 121 :
   (primary_ok == 1 && replica_ok == 1 && epoch_match == 0) ? 122 :
@@ -60,21 +58,37 @@ fn rf_quorum_ok(primary_ok:int, replica_ok:int, epoch_match:int) -> int =
   (primary_ok == 0 && replica_ok == 1 && epoch_match == 0) ? 122 :
   1;
 
-// Deterministic replica failover routing when dead_shard drops or partitions.
 fn rf_failover_target(agent_id:int, dead_shard:int, num_shards:int) -> int =
   (agent_id < 0 || dead_shard < 0 || num_shards <= 1 || num_shards > 256) ? -1 :
   let home = agent_id & (num_shards - 1) in
   home == dead_shard ? ((dead_shard + 1) & (num_shards - 1)) : home;
 
-// WAL truncation strictly requires confirmed local export AND synced replica epoch.
-//   1=TRUNCATE_ALLOW, 105=LOCAL_NOT_READY, 124=UNSYNCED_REPLICA
 fn rf_can_truncate_wal(wal_ok:int, recovering:int, pending:int, cur_epoch:int, exported:int, replica_epoch:int, wal_recs:int, thresh:int) -> int =
   ab_can_rotate(wal_ok, recovering, pending, cur_epoch, exported, wal_recs, thresh) != 1 ? 105 :
   replica_epoch != cur_epoch ? 124 :
   1;
 
-// 28-check deterministic self-test (returns 0 iff 28/28 PASS).
-fn rf_self_test() -> int =
+// Deterministic lagging-replica delta catch-up step:
+//   returns next replica_epoch (>=0) on OK, or negative error:
+//   -131=BAD_INPUT, -132=DELTA_CORRUPT_CSUM, -133=REPLICA_AHEAD_SPLIT_BRAIN
+fn rc_catchup_step(replica_epoch:int, target_epoch:int, delta_ok:int, csum_ok:int) -> int =
+  (replica_epoch < 0 || target_epoch <= 0) ? -131 :
+  ((delta_ok != 0 && delta_ok != 1) || (csum_ok != 0 && csum_ok != 1)) ? -131 :
+  (delta_ok != 1 || csum_ok != 1) ? -132 :
+  replica_epoch > target_epoch ? -133 :
+  replica_epoch < target_epoch ? (replica_epoch + 1) :
+  replica_epoch;
+
+// Quorum-restoration check (1=QUORUM_RESTORED, 0=DEGRADED_CATCHING_UP, -133=SPLIT_BRAIN_BLOCKED).
+fn rc_quorum_restored(primary_ok:int, replica_ok:int, replica_epoch:int, target_epoch:int) -> int =
+  ((primary_ok != 0 && primary_ok != 1) || (replica_ok != 0 && replica_ok != 1)) ? -131 :
+  (replica_epoch < 0 || target_epoch <= 0) ? -131 :
+  replica_epoch > target_epoch ? -133 :
+  (primary_ok == 1 && replica_ok == 1 && replica_epoch == target_epoch) ? 1 :
+  0;
+
+// 32-check deterministic self-test (returns 0 iff 32/32 PASS).
+fn rc_self_test() -> int =
   let ok =
     (ab_pressure_level(400, 700, 2000, 5000, 0) == 0 ? 1 : 0) +
     (ab_pressure_level(2100, 2500, 2000, 5000, 0) == 1 ? 1 : 0) +
@@ -103,17 +117,20 @@ fn rf_self_test() -> int =
     (rf_failover_target(5, 5, 16) == 6 && rf_failover_target(4, 5, 16) == 4 && rf_failover_target(15, 15, 16) == 0 ? 1 : 0) +
     (rf_can_truncate_wal(1, 0, 0, 2, 2, 2, 16, 8) == 1 ? 1 : 0) +
     (rf_can_truncate_wal(1, 0, 0, 2, 2, 1, 16, 8) == 124 ? 1 : 0) +
-    (rf_can_truncate_wal(1, 0, 1, 2, 2, 2, 16, 8) == 105 ? 1 : 0) in
-  ok == 28 ? 0 : (100 + ok);
+    (rf_can_truncate_wal(1, 0, 1, 2, 2, 2, 16, 8) == 105 ? 1 : 0) +
+    (rc_catchup_step(1, 4, 1, 1) == 2 && rc_catchup_step(4, 4, 1, 1) == 4 ? 1 : 0) +
+    (rc_catchup_step(1, 4, 1, 0) == -132 && rc_catchup_step(5, 4, 1, 1) == -133 ? 1 : 0) +
+    (rc_quorum_restored(1, 1, 4, 4) == 1 && rc_quorum_restored(1, 1, 3, 4) == 0 ? 1 : 0) +
+    (rc_quorum_restored(1, 1, 5, 4) == -133 ? 1 : 0) in
+  ok == 32 ? 0 : (100 + ok);
 
 // Scalar CLI dispatch (4 int64 args via binary stdin, 1 int64 result via stdout).
-//   op=99: 28/28 self-test (returns 0 on PASS)
-//   op=1..8: preserved from prior multi-shard adaptive backpressure interface
-//   op=9:  rf_quorum_ok       (a=primary_ok, b=replica_ok, c=epoch_match)
-//   op=10: rf_failover_target (a=agent_id, b=dead_shard, c=num_shards)
-//   op=11: rf_can_truncate    (a=(wal_recs<<8)+thresh, b=(cur_epoch<<12)+exported, c=(replica_epoch<<12)+(pending<<2)+(wal_ok<<1)+rec)
+//   op=99: 32/32 self-test (returns 0 on PASS)
+//   op=1..11: preserved from prior multi-shard interface
+//   op=12: rc_catchup_step    (a=replica_epoch, b=target_epoch, c=(delta_ok<<1)+csum_ok)
+//   op=13: rc_quorum_restored (a=primary_ok, b=replica_ok, c=(replica_epoch<<12)+target_epoch)
 fn main(op:int, a:int, b:int, c:int) -> int =
-  op == 99 ? rf_self_test() :
+  op == 99 ? rc_self_test() :
   op == 1 ? ab_pressure_level(a, b, (c >> 17) & 32767, (c >> 1) & 65535, c & 1) :
   op == 2 ? ab_eff_cap(a, b) :
   op == 3 ? ab_admit_prio(a, b, (c >> 1) & 7, c & 1) :
@@ -125,4 +142,6 @@ fn main(op:int, a:int, b:int, c:int) -> int =
   op == 9 ? rf_quorum_ok(a, b, c) :
   op == 10 ? rf_failover_target(a, b, c) :
   op == 11 ? rf_can_truncate_wal((c & 2) != 0 ? 1 : 0, c & 1, (c >> 2) & 1023, (b >> 12) & 4095, b & 4095, (c >> 12) & 4095, (a >> 8) & 65535, a & 255) :
-  121;
+  op == 12 ? rc_catchup_step(a, b, (c >> 1) & 1, c & 1) :
+  op == 13 ? rc_quorum_restored(a, b, (c >> 12) & 4095, c & 4095) :
+  131;
