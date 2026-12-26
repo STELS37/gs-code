@@ -1031,7 +1031,7 @@ effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -
     ((cur + 1) | ((out_n + 1) << 16)) + (_w & 0);
 
 effect(mmap) fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
-  // bit 0 = has --cli, bit 1 = has --effect-mask
+  // bit 0 = has --cli, bit 1 = has --effect-mask, bit 2 = has --regions / --region-result
   3 + i >= n ? st :
   let p = rd_u64_le(av, (3 + i) * 8) in
   let h_cli = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
@@ -1041,7 +1041,14 @@ effect(mmap) fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
     buf_byte(p, 6) == 99 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 45 &&
     buf_byte(p, 9) == 109 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 115 &&
     buf_byte(p, 12) == 107 && buf_byte(p, 13) == 0) ? 2 : 0 in
-  st | h_cli | h_eff;
+  let h_reg = (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 &&
+    buf_byte(p, 3) == 101 && buf_byte(p, 4) == 103 && buf_byte(p, 5) == 105 &&
+    buf_byte(p, 6) == 111 && buf_byte(p, 7) == 110 &&
+    ((buf_byte(p, 8) == 115 && buf_byte(p, 9) == 0) ||
+     (buf_byte(p, 8) == 45 && buf_byte(p, 9) == 114 && buf_byte(p, 10) == 101 &&
+      buf_byte(p, 11) == 115 && buf_byte(p, 12) == 117 && buf_byte(p, 13) == 108 &&
+      buf_byte(p, 14) == 116 && buf_byte(p, 15) == 0))) ? 4 : 0 in
+  st | h_cli | h_eff | h_reg;
 
 effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
   let raw_eff = rd_u64_le(m + 6354432, 0) in
@@ -1051,13 +1058,14 @@ effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) ->
   let fl = iterate(bnd_scan_flags_step, next_idx > 3 ? (next_idx - 3) : 0, 0, av, next_idx) in
   let has_cli = fl & 1 in
   let has_eff = fl & 2 in
+  let has_reg = fl & 4 in
   let sb = m + 7021056 in
   let p_em_flag = sb in
   let p_em_val = sb + 128 in
   let elen = gdcc18_sbuf_u64(p_em_val, 0, eff_mask, gdcc18_o_tmp(m)) in
   let _ez = buf_set_byte(p_em_val, elen, 0) in
   let _ef0 = wr_u64_le(p_em_flag, 0, 8386658421572971821) + wr_u64_le(p_em_flag, 8, 461497265453) + (_ez & 0) in
-  (has_cli == 0 && (eff_mask & 1016) != 0) ? (
+  (has_cli == 0 && has_reg == 0 && (eff_mask & 1016) != 0) ? (
     let p_cli = sb + 176 in
     let _sb = wr_u64_le(p_cli, 0, 452790005037) in
     let p_reg = sb + 40 in
