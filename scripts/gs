@@ -368,32 +368,171 @@ exec_pure_gs_tool() {
   exit 1
 }
 
-run_cached_gs() {
-  _rc_src="$1"
-  shift
-  if [ ! -f "$_rc_src" ]; then
-    echo "GS_RUN_CACHE=FAIL missing=$_rc_src" >&2
-    return 1
+_dx_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --sha256 "$1" | cut -d' ' -f1
   fi
-  _rc_bin_dir="$ROOT/.gs-cache/bin"
-  mkdir -p "$_rc_bin_dir"
-  _rc_key="$(sha256sum "$_rc_src" | cut -d' ' -f1)"
-  _rc_elf="$_rc_bin_dir/${_rc_key}.elf"
-  if [ ! -x "$_rc_elf" ]; then
-    _rc_tmp="$_rc_bin_dir/.tmp.${_rc_key}.$$.elf"
-    _rc_flags="--cli"
-    if grep -qE 'sys_openat|sys_getdents64|sys_mkdir|sys_unlink|sys_rmdir|sys_fstat|sys_chdir' "$_rc_src" 2>/dev/null; then
-      _rc_flags="--cli --sys-fs-dir"
-    fi
-    # shellcheck disable=SC2086
-    if ! sh "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$_rc_src" "$_rc_tmp" $_rc_flags; then
-      rm -f "$_rc_tmp"
+}
+
+_dx_is_cli() {
+  grep -qE 'main[[:space:]]*\([[:space:]]*argc|effect[[:space:]]*\(|sys_write|sys_exit|cli_argc' "$1" 2>/dev/null
+}
+
+_dx_build_cached() {
+  dx_src="$1"
+  dx_cdir="$ROOT/.gs-cache/bin"
+  [ -d "$dx_cdir" ] || mkdir -p "$dx_cdir"
+  dx_h="$(_dx_sha256 "$dx_src")"
+  [ -n "$dx_h" ] || return 1
+  dx_bin="$dx_cdir/$dx_h.elf"
+  if [ -x "$dx_bin" ]; then
+    DX_BIN="$dx_bin"
+    DX_HIT=1
+    return 0
+  fi
+  dx_tmp="$dx_bin.tmp.$"
+  if _dx_is_cli "$dx_src"; then
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" --cli >/dev/null || { rm -f "$dx_tmp"; return 1; }
+  else
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" >/dev/null || { rm -f "$dx_tmp"; return 1; }
+  fi
+  chmod 755 "$dx_tmp"
+  mv -f "$dx_tmp" "$dx_bin"
+  DX_BIN="$dx_bin"
+  DX_HIT=0
+  return 0
+}
+
+_dx_run_file() {
+  dx_src="$1"
+  shift
+  _dx_build_cached "$dx_src" || return 1
+  if _dx_is_cli "$dx_src" || [ "$#" -gt 0 ]; then
+    exec env -i PATH="" "$DX_BIN" "$@"
+  fi
+  printf '\000\000\000\000\000\000\000\000' | env -i PATH="" "$DX_BIN" >/dev/null
+  exit $?
+}
+
+_dx_test_target() {
+  dx_json=0
+  dx_targets=""
+  for dx_a in "$@"; do
+    case "$dx_a" in
+      --json) dx_json=1 ;;
+      *) dx_targets="$dx_targets $dx_a" ;;
+    esac
+  done
+  dx_files=""
+  for dx_t in $dx_targets; do
+    if [ -f "$dx_t" ]; then
+      dx_files="$dx_files $dx_t"
+    elif [ -d "$dx_t" ]; then
+      for dx_f in $(find "$dx_t" -maxdepth 2 -type f -name '*.gs' | sort); do
+        dx_files="$dx_files $dx_f"
+      done
+    else
+      echo "GS_TEST=FAIL missing=$dx_t" >&2
       return 1
     fi
-    chmod +x "$_rc_tmp"
-    mv -f "$_rc_tmp" "$_rc_elf"
+  done
+  dx_pass=0
+  dx_fail=0
+  dx_total=0
+  dx_jitems=""
+  [ "$dx_json" -eq 0 ] && echo "TAP version 13"
+  for dx_f in $dx_files; do
+    dx_total=$((dx_total + 1))
+    dx_rc=0
+    if _dx_build_cached "$dx_f" 2>/dev/null; then
+      if _dx_is_cli "$dx_f"; then
+        dx_out="$(env -i PATH="" "$DX_BIN" 0 2>/dev/null)" || dx_rc=$?
+        dx_ok=0
+        if [ "$dx_rc" -eq 0 ] && { [ -z "$dx_out" ] || [ "$dx_out" = "0" ]; }; then
+          dx_ok=1
+        fi
+        [ "$dx_ok" -eq 0 ] && [ "$dx_rc" -eq 0 ] && dx_rc=1
+      else
+        dx_hex="$(printf '\000\000\000\000\000\000\000\000' | env -i PATH="" "$DX_BIN" 2>/dev/null | od -An -tx1 | tr -d ' \n')" || dx_rc=$?
+        dx_ok=0
+        if [ "$dx_rc" -eq 0 ] && [ "$dx_hex" = "0000000000000000" ]; then
+          dx_ok=1
+        fi
+        [ "$dx_ok" -eq 0 ] && [ "$dx_rc" -eq 0 ] && dx_rc=1
+      fi
+      if [ "$dx_ok" -eq 1 ]; then
+        dx_pass=$((dx_pass + 1))
+        [ "$dx_json" -eq 0 ] && echo "ok $dx_total - $dx_f (cache_hit=$DX_HIT)"
+        dx_item="{\"file\":\"$dx_f\",\"status\":\"PASS\",\"rc\":0,\"cache_hit\":$DX_HIT}"
+      else
+        dx_fail=$((dx_fail + 1))
+        [ "$dx_json" -eq 0 ] && echo "not ok $dx_total - $dx_f (rc=$dx_rc cache_hit=$DX_HIT)"
+        dx_item="{\"file\":\"$dx_f\",\"status\":\"FAIL\",\"rc\":$dx_rc,\"cache_hit\":$DX_HIT}"
+      fi
+    else
+      dx_fail=$((dx_fail + 1))
+      [ "$dx_json" -eq 0 ] && echo "not ok $dx_total - $dx_f (build_fail)"
+      dx_item="{\"file\":\"$dx_f\",\"status\":\"FAIL\",\"rc\":-1,\"cache_hit\":0}"
+    fi
+    if [ -z "$dx_jitems" ]; then dx_jitems="$dx_item"; else dx_jitems="$dx_jitems,$dx_item"; fi
+  done
+  if [ "$dx_json" -eq 1 ]; then
+    dx_st="PASS"; [ "$dx_fail" -gt 0 ] && dx_st="FAIL"
+    echo "{\"status\":\"$dx_st\",\"total\":$dx_total,\"pass\":$dx_pass,\"fail\":$dx_fail,\"results\":[$dx_jitems]}"
+  else
+    echo "1..$dx_total"
+    echo "# pass=$dx_pass fail=$dx_fail total=$dx_total"
   fi
-  "$_rc_elf" "$@"
+  [ "$dx_fail" -eq 0 ]
+}
+
+_dx_new_template() {
+  case "$2" in *.gs) dx_out="$2" ;; *) dx_out="$2.gs" ;; esac
+  if [ -e "$dx_out" ]; then
+    echo "GS_NEW=FAIL exists=$dx_out" >&2
+    return 1
+  fi
+  dx_dir="$(dirname "$dx_out")"
+  [ "$dx_dir" != "." ] && mkdir -p "$dx_dir"
+  if [ "$1" = "test" ]; then
+    printf '%s\n' \
+      "// Pure-GS test skeleton (gs-seed compatible, zero-libc)" \
+      "// Run: sh scripts/gs test $dx_out" \
+      "" \
+      "fn check_add(a:int, b:int, expect:int) -> int =" \
+      "  (a + b == expect ? 1 : 0);" \
+      "" \
+      "fn check_mul(a:int, b:int, expect:int) -> int =" \
+      "  (a * b == expect ? 1 : 0);" \
+      "" \
+      "fn main_test(x:int) -> int =" \
+      "  let ok =" \
+      "    check_add(20, 22, 42) +" \
+      "    check_mul(6, 7, 42) +" \
+      "    (x == 0 ? 1 : 1) in" \
+      "  let expected = 3 in" \
+      "  (ok == expected ? 0 : (expected - ok));" \
+      > "$dx_out"
+  else
+    printf '%s\n' \
+      "// Pure-GS script skeleton (gs-seed compatible, zero-libc)" \
+      "// Run: sh scripts/gs run $dx_out" \
+      "" \
+      "fn compute(a:int, b:int) -> int =" \
+      "  a * 2 + b;" \
+      "" \
+      "fn is_valid(v:int) -> int =" \
+      "  (v >= 0 ? 1 : 0);" \
+      "" \
+      "fn main_script(x:int) -> int =" \
+      "  let res = compute(20, 2) + x in" \
+      "  let ok = is_valid(res) in" \
+      "  (ok == 1 ? 0 : 1);" \
+      > "$dx_out"
+  fi
+  echo "GS_NEW=OK kind=$1 file=$dx_out lines=$(wc -l < "$dx_out")"
 }
 
 case "$CMD" in
@@ -406,32 +545,13 @@ case "$CMD" in
     ;;
   test)
     case "${1:-}" in --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*) exec_target "$SCRIPTS_DIR/gs-test-all.sh" "$@";; esac
-    if [ -n "${1:-}" ] && { [ -f "$1" ] || [ -d "$1" ]; }; then
-      _t_target="$1"
-      shift
-      if [ -f "$_t_target" ]; then
-        case "$_t_target" in
-          *.gs)
-            run_cached_gs "$_t_target" "$@"
-            exit $?
-            ;;
-        esac
-      elif [ -d "$_t_target" ]; then
-        _t_pass=0
-        _t_fail=0
-        for _t_f in $(find "$_t_target" -maxdepth 2 -type f -name '*.gs' | sort); do
-          if run_cached_gs "$_t_f" "$@"; then
-            _t_pass=$((_t_pass + 1))
-          else
-            _t_rc=$?
-            echo "FAIL: $_t_f (rc=$_t_rc)" >&2
-            _t_fail=$((_t_fail + 1))
-          fi
-        done
-        echo "GS_TEST_DIR pass=$_t_pass fail=$_t_fail target=$_t_target"
-        [ "$_t_fail" -eq 0 ] || exit 1
-        exit 0
-      fi
+    if [ "$#" -ge 1 ]; then
+      dx_tf="$1"
+      [ "$dx_tf" = "--json" ] && dx_tf="${2:-}"
+      case "$dx_tf" in
+        *.gs) _dx_test_target "$@"; exit $? ;;
+        *) [ -n "$dx_tf" ] && [ -d "$dx_tf" ] && { _dx_test_target "$@"; exit $?; } ;;
+      esac
     fi
     exec_target "$SCRIPTS_DIR/gs-self-test.sh" "$@"
     ;;
@@ -478,9 +598,7 @@ case "$CMD" in
     if [ -n "${1:-}" ] && [ -f "$1" ]; then
       case "$1" in
         *.gs)
-          _r_src="$1"
-          shift
-          run_cached_gs "$_r_src" "$@"
+          _dx_run_file "$@"
           exit $?
           ;;
       esac
@@ -492,58 +610,16 @@ case "$CMD" in
       echo "Usage: scripts/gs new <test|script> <name>" >&2
       exit 2
     fi
-    _n_kind="$1"
-    _n_name="$2"
-    case "$_n_kind" in
-      test|script) ;;
-      *) echo "GS_NEW=FAIL unknown kind '$_n_kind' (expected test or script)" >&2; exit 2 ;;
-    esac
-    case "$_n_name" in
-      */*|*.gs) _n_out="$_n_name" ;;
+    case "$1" in
+      test|script)
+        _dx_new_template "$1" "$2"
+        exit $?
+        ;;
       *)
-        if [ "$_n_kind" = "test" ]; then
-          _n_out="$ROOT/tests/${_n_name}.gs"
-        else
-          _n_out="$ROOT/scripts/pure-gs/${_n_name}.gs"
-        fi
+        echo "GS_NEW=FAIL unknown kind '$1' (expected test or script)" >&2
+        exit 2
         ;;
     esac
-    if [ -e "$_n_out" ]; then
-      echo "GS_NEW=FAIL exists=$_n_out" >&2
-      exit 1
-    fi
-    mkdir -p "$(dirname "$_n_out")"
-    if [ "$_n_kind" = "test" ]; then
-      cat > "$_n_out" << EOF
-// Pure-GS test: $_n_name (run: ./scripts/gs test $_n_out)
-import std/kit
-import std/test
-
-fn check_case(x:int) -> int = (x + 0) == x ? 0 : 1;
-
-effect(write, exit_group)
-fn main(argc_dummy:int) -> int =
-  let fails = check_case(cli_argc() + (argc_dummy & 0)) in
-  let _w = fails == 0
-    ? sys_write(1, "PASS: $_n_name\n", $((6 + ${#_n_name} + 1)))
-    : sys_write(2, "FAIL: $_n_name\n", $((6 + ${#_n_name} + 1))) in
-  sys_exit(fails == 0 ? (0 + (_w & 0)) : (1 + (_w & 0)));
-EOF
-    else
-      cat > "$_n_out" << EOF
-// Pure-GS script: $_n_name (run: ./scripts/gs run $_n_out)
-import std/kit
-
-fn run_script(argc:int) -> int = argc >= 1 ? 0 : 1;
-
-effect(write, exit_group)
-fn main(argc_dummy:int) -> int =
-  let rc = run_script(cli_argc() + (argc_dummy & 0)) in
-  let _w = sys_write(1, "OK: $_n_name\n", $((4 + ${#_n_name} + 1))) in
-  sys_exit(rc + (_w & 0));
-EOF
-    fi
-    echo "GS_NEW=OK kind=$_n_kind path=$_n_out"
     ;;
   query)
     case "${1:-}" in
