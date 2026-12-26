@@ -656,6 +656,19 @@ fn init_gsd_pool(b:int)->int=gsd_p1(b)+gsd_p2(b);
 fn gsd_resolve_sock(b:int,av:int,alen:int)->int=let c0=copy_str(b,397320,397156,128) in let sv=(c0!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,397147,8):(0-1) in let sok=sv>=0?ext_jstr(b,sv,397320,128):1 in (sok==0||is_valid_store_path(b,397320)==0)?0:1;
 effect(openat,read,close) fn gsd_dispatch_state(b:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?(0-1):(file_size_rel(b,397320)>=0?1:0);
 effect(openat,read,write,close) fn run_gsd_status(b:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?send_error(b,1,180,6,230,17):let act=file_size_rel(b,397320)>=0?1:0 in let n0=32 in let n1=slen(b,397320,128) in let n2=act==1?36:37 in let c0=copy_str(b,12032,397175,64)+copy_str(b,12032+n0,397320,128)+copy_str(b,12032+n0+n1,act==1?397208:397245,64) in c0!=999999999?send_tool_text(b,12032,n0+n1+n2,0):send_error(b,1,180,6,215,14);
+
+fn gsd1_p1(b:int)->int=wr64(b,402000,32783474438860643)+st8(b,402008,63)+st8(b,402009,104)+st8(b,402010,111)+st8(b,402011,108)+st8(b,402012,101)+st8(b,402013,0)+st8(b,402014,101)+st8(b,402015,118)+st8(b,402016,97)+st8(b,402017,108)+st8(b,402018,0)+wr64(b,402019,28254628860223856)+st8(b,402027,102)+st8(b,402028,114)+st8(b,402029,97)+st8(b,402030,109)+st8(b,402031,101)+st8(b,402032,0)+wr64(b,402033,7308623593077498189)+wr64(b,402041,7358935960648097892)+st8(b,402049,114)+st8(b,402050,97)+st8(b,402051,109)+st8(b,402052,101)+st8(b,402053,0);
+fn gsd1_p2(b:int)->int=wr64(b,402054,8102941519380750971)+wr64(b,402062,8315652870044414575)+wr64(b,402070,3180222361692757860)+wr64(b,402078,4189033149284642850)+wr64(b,402086,2462380691259868962)+st8(b,402094,111)+st8(b,402095,112)+st8(b,402096,34)+st8(b,402097,58)+st8(b,402098,0)+wr64(b,402099,2482439370538361388)+st8(b,402107,58)+st8(b,402108,0)+wr64(b,402109,7311146993687011884)+wr64(b,402117,3199090019644357154)+wr64(b,402125,7161113100310111778)+wr64(b,402133,7310021023967617643)+st8(b,402141,99)+st8(b,402142,116)+st8(b,402143,34)+st8(b,402144,125)+st8(b,402145,0)+wr64(b,402146,7311146993687011884)+wr64(b,402154,2462454651370617378)+wr64(b,402162,7738135660106375526)+wr64(b,402170,7162256579379739170)+st8(b,402178,116)+st8(b,402179,34)+st8(b,402180,125)+st8(b,402181,0);
+fn init_gsd1_pool(b:int)->int=gsd1_p1(b)+gsd1_p2(b);
+fn gsd1_zero_s(b:int,i:int)->int=let r=st8(b,397736+i,0) in r>=0?b:b;
+fn gsd1_cp_sun(b:int,i:int)->int=let r=st8(b,397738+i,ld8(b,397320+i)) in r>=0?b:b;
+fn gsd1_build_sun(b:int,plen:int)->int=(plen<1||plen>107)?(0-1):let z=iterate(gsd1_zero_s,110,b) in let h=st8(b,397736,1)+st8(b,397737,0) in let c=(z!=999999999&&h!=999999999)?iterate(gsd1_cp_sun,plen,b):0 in let n=c!=999999999?st8(b,397738+plen,0):0 in n!=999999999?110:(0-1);
+fn gsd1_cp_pay(b:int,i:int)->int=let r=st8(b,397872+i,ld8(b,397448+i)) in r>=0?b:b;
+fn gsd1_encode_frame(b:int,op:int,plen:int)->int=(op<1||op>4)?(0-1):(plen<0||plen>4088)?(0-2):let h=st8(b,397864,71)+st8(b,397865,83)+st8(b,397866,68)+st8(b,397867,49)+st8(b,397868,op)+st8(b,397869,0)+st8(b,397870,(plen>>8)&255)+st8(b,397871,plen&255) in let c=(h!=999999999&&plen>0)?iterate(gsd1_cp_pay,plen,b):0 in c!=999999999?(8+plen):(0-3);
+fn gsd1_validate_frame(b:int,foff:int,tlen:int)->int=tlen<8?(0-1):(ld8(b,foff)!=71||ld8(b,foff+1)!=83||ld8(b,foff+2)!=68||ld8(b,foff+3)!=49)?(0-2):let op=ld8(b,foff+4) in let rsv=ld8(b,foff+5) in let plen=(ld8(b,foff+6)<<8)|ld8(b,foff+7) in (op<1||op>4)?(0-3):rsv!=0?(0-4):plen>4088?(0-5):tlen!=(8+plen)?(0-6):op;
+fn gsd1_fmt_u(b:int,dst:int,v:int)->int=v>=100?st8(b,dst,48+(v/100)%10)+st8(b,dst+1,48+(v/10)%10)+st8(b,dst+2,48+v%10):v>=10?st8(b,dst,48+(v/10)%10)+st8(b,dst+1,48+v%10):st8(b,dst,48+v%10);
+fn gsd1_u_len(v:int)->int=v>=100?3:v>=10?2:1;
+effect(openat,read,write,close) fn run_gsd_rpc(b:int,op:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?send_error(b,1,180,6,230,17):let fv=(av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402027,5):(0-1) in let fok=fv>=0?ext_jstr(b,fv,397576,128):0 in (fv>=0&&(fok==0||gsd1_validate_frame(b,397576,slen(b,397576,128))<0))?send_error(b,1,180,6,402033,20):let z0=st8(b,397448,0) in let pv=(z0!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,402019,7):(0-1) in let pok=pv>=0?ext_jstr(b,pv,397448,128):1 in pok==0?send_error(b,1,180,6,402033,20):let plen=slen(b,397448,128) in let s_ok=gsd1_build_sun(b,slen(b,397320,128)) in let flen=s_ok>0?gsd1_encode_frame(b,op,plen):(0-1) in flen<8?send_error(b,1,180,6,402033,20):let act=file_size_rel(b,397320)>=0?1:0 in let n0=44 in let n_op=gsd1_u_len(op) in let n_mid=9 in let n_fl=gsd1_u_len(flen) in let n_suf=act==1?35:36 in let o1=n0+n_op in let o2=o1+n_mid in let o3=o2+n_fl in let w=copy_str(b,12032,402054,64)+gsd1_fmt_u(b,12032+n0,op)+copy_str(b,12032+o1,402099,32)+gsd1_fmt_u(b,12032+o2,flen)+copy_str(b,12032+o3,act==1?402146:402109,64) in w!=999999999?send_tool_text(b,12032,o3+n_suf,0):send_error(b,1,180,6,215,14);
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
   (pv < 0 || ld8(b, pv) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
@@ -725,6 +738,9 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 394230) == 1 ? run_test_direct(b) :
   s_eq(b, 10608, 396848) == 1 ? (gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_sym_commit(b, av, alen)) :
   s_eq(b, 10608, 397136) == 1 ? run_gsd_status(b, av, alen) :
+  s_eq(b, 10608, 402000) == 1 ? run_gsd_rpc(b, 1, av, alen) :
+  s_eq(b, 10608, 402008) == 1 ? run_gsd_rpc(b, 2, av, alen) :
+  s_eq(b, 10608, 402014) == 1 ? run_gsd_rpc(b, 3, av, alen) :
   send_error(b, 1, 180, 6, 309, 12);
 
 effect(openat, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
@@ -766,7 +782,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + init_gsd1_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 
