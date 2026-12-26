@@ -2620,6 +2620,44 @@
       "failure_tags": [
         "compute_plane_e2e_fail"
       ]
+    },
+    {
+      "id": "test-spec-bisect-proof-carry",
+      "source": "tools/gs-symbol-store/gs_spec_bisect.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-symbol-store/gs_spec_bisect.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (single poison in 128-tx <=7 probes, 2-poison isolation, clean 1-probe, proof-carry hit/miss/tamper reject)"
+      },
+      "real_failures": [
+        "spec_bisect_probe_budget_exceeded",
+        "spec_bisect_innocent_tx_dropped",
+        "proof_carry_stale_epoch_accepted",
+        "proof_carry_tampered_proof_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_spec_bisect.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_spec_bisect.gs -nt \"$OUT\" ] && [ ! selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_spec_bisect.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" --self-test"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS speculative micro-batch bisect O(log K) & proof-carry cache gate",
+      "description": "Zero-libc O(log K) batch poison isolation and FIPS 180-4 SHA-256 proof-carry verification cache with fail-closed tamper reject",
+      "failure_tags": [
+        "spec_bisect_fail",
+        "proof_carry_hit_miss_fail",
+        "proof_carry_tamper_fail"
+      ]
     }
   ]
 }

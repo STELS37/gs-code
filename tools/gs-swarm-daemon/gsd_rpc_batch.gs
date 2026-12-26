@@ -481,6 +481,119 @@ fn gr_emit_ok(mem:int) -> int =
   let w = sys_write(1, buf, 7) in
   (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w) & 0;
 
+
+// === Phase 2: Speculative Micro-Batch Bisect O(log K) & Proof-Carry Cache ===
+// Free arena slice inside sys_mmap_rw(262144):
+//   98304 .. 100351  : 64-tx micro-batch table (64 * 32 B)
+//   100352 .. 100479 : bisect state/counters (probes, isolated, lo, hi, done)
+//   106496 .. 110591 : 64-slot proof-carry cache (64 * 64 B)
+
+effect(mmap)
+fn gr_sb_tx(mem:int, idx:int) -> int = mem + 98304 + (idx << 5);
+
+effect(mmap)
+fn gr_sb_init_step(acc:int, i:int, mem:int) -> int =
+  let tp = gr_sb_tx(mem, i) in
+  let w0 = gr_put_u64_le(tp, 0, 100 + i) in
+  let w1 = gr_put_u64_le(tp, 8, i & 7) in
+  let w2 = gr_put_u64_le(tp, 16, 0) in
+  let w3 = gr_put_u64_le(tp, 24, 0) in
+  acc + ((w0 + w1 + w2 + w3) & 0) + 1;
+
+effect(mmap)
+fn gr_sb_probe_step(acc:int, off:int, ctx:int) -> int =
+  acc == 1 ? 1 :
+  (let mem = gr_get_u64_le(ctx, 0) in
+   let lo = gr_get_u64_le(ctx, 8) in
+   let tp = gr_sb_tx(mem, lo + off) in
+   (gr_get_u64_le(tp, 16) != 2 && gr_get_u64_le(tp, 24) == 1) ? 1 : 0);
+
+effect(mmap)
+fn gr_sb_probe(mem:int, lo:int, len:int) -> int =
+  let pr = gr_get_u64_le(mem, 100352) in
+  let wp = gr_put_u64_le(mem, 100352, pr + 1) in
+  let ctx = mem + 100400 in
+  let w0 = gr_put_u64_le(ctx, 0, mem) in
+  let w1 = gr_put_u64_le(ctx, 8, lo) in
+  iterate(gr_sb_probe_step, len, 0, ctx + ((wp + w0 + w1) & 0));
+
+effect(mmap)
+fn gr_sb_bisect_step(acc:int, step:int, mem:int) -> int =
+  gr_get_u64_le(mem, 100384) == 1 ? acc :
+  (let lo = gr_get_u64_le(mem, 100368) in
+   let hi = gr_get_u64_le(mem, 100376) in
+   hi - lo <= 1 ?
+     (let wi = gr_put_u64_le(gr_sb_tx(mem, lo), 16, 2) in
+      let wd = gr_put_u64_le(mem, 100384, 1) in
+      lo + ((wi + wd) & 0)) :
+     (let mid = (lo + hi) >> 1 in
+      gr_sb_probe(mem, lo, mid - lo) == 1 ?
+        (let wh = gr_put_u64_le(mem, 100376, mid) in acc + (wh & 0)) :
+        (let wl = gr_put_u64_le(mem, 100368, mid) in acc + (wl & 0))));
+
+effect(mmap)
+fn gr_sb_commit_step(acc:int, i:int, mem:int) -> int =
+  let tp = gr_sb_tx(mem, i) in
+  gr_get_u64_le(tp, 16) == 0 ?
+    (let w = gr_put_u64_le(tp, 16, 1) in acc + 1 + (w & 0)) : acc;
+
+effect(mmap)
+fn gr_sb_selftest(mem:int) -> int =
+  let wp = gr_put_u64_le(mem, 100352, 0) in
+  let wl = gr_put_u64_le(mem, 100368, 0) in
+  let wh = gr_put_u64_le(mem, 100376, 64) in
+  let wd = gr_put_u64_le(mem, 100384, 0) in
+  let ini = iterate(gr_sb_init_step, 64, 0, mem + ((wp + wl + wh + wd) & 0)) in
+  let pz = gr_put_u64_le(gr_sb_tx(mem + (ini & 0), 41), 24, 1) in
+  let iso = iterate(gr_sb_bisect_step, 12, -1, mem + (pz & 0)) in
+  let probes = gr_get_u64_le(mem, 100352) in
+  let com = iterate(gr_sb_commit_step, 64, 0, mem) in
+  (iso == 41 && probes <= 6 && com == 63 && gr_get_u64_le(gr_sb_tx(mem, 41), 16) == 2) ? 1 : 0;
+
+effect(mmap)
+fn gr_pc_key(sym:int, ep:int, deps:int) -> int =
+  gr_mix64(gr_mix64(sym, ep), deps);
+
+effect(mmap)
+fn gr_pc_proof(key:int, verdict:int) -> int =
+  gr_mix64(key ^ 306340664881, verdict);
+
+effect(mmap)
+fn gr_pc_slot(mem:int, key:int) -> int =
+  mem + 106496 + ((key & 63) << 6);
+
+effect(mmap)
+fn gr_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> int =
+  let k = gr_pc_key(sym, ep, deps) in
+  let sp = gr_pc_slot(mem, k) in
+  let w0 = gr_put_u64_le(sp, 0, 1) in
+  let w1 = gr_put_u64_le(sp, 8, k) in
+  let w2 = gr_put_u64_le(sp, 16, ep) in
+  let w3 = gr_put_u64_le(sp, 24, verdict) in
+  let w4 = gr_put_u64_le(sp, 32, gr_pc_proof(k, verdict)) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+// 0=HIT_PASS, 1=MISS, 2=TAMPER_REJECT
+effect(mmap)
+fn gr_pc_lookup(mem:int, sym:int, ep:int, deps:int) -> int =
+  let k = gr_pc_key(sym, ep, deps) in
+  let sp = gr_pc_slot(mem, k) in
+  gr_get_u64_le(sp, 0) != 1 ? 1 :
+  (gr_get_u64_le(sp, 8) != k || gr_get_u64_le(sp, 16) != ep ? 1 :
+  (let v = gr_get_u64_le(sp, 24) in
+   gr_get_u64_le(sp, 32) != gr_pc_proof(k, v) ? 2 :
+   (v == 1 ? 0 : 1)));
+
+effect(mmap)
+fn gr_pc_selftest(mem:int) -> int =
+  let s0 = gr_pc_store(mem, 77, 3, 555, 1) in
+  let hit = gr_pc_lookup(mem + (s0 & 0), 77, 3, 555) in
+  let miss_ep = gr_pc_lookup(mem, 77, 4, 555) in
+  let sp = gr_pc_slot(mem, gr_pc_key(77, 3, 555)) in
+  let tf = gr_put_u64_le(sp, 32, gr_get_u64_le(sp, 32) ^ 1) in
+  let bad = gr_pc_lookup(mem + (tf & 0), 77, 3, 555) in
+  (hit == 0 && miss_ep == 1 && bad == 2) ? 1 : 0;
+
 effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
@@ -572,6 +685,8 @@ fn main(argc:int) -> int =
   let lex = rl4 == 16 ? gr_get_u64_le(resp, 8) : 1 in
   // 6. Real TCP loopback bind+listen+connect handshake (127.0.0.1:19474)
   let tcp = gr_tcp_handshake(mem) in
+  let bsp = gr_sb_selftest(mem) in
+  let pcv = gr_pc_selftest(mem) in
   // Emit compact status lines
   let e0 = gr_emit_kv3(mem, 66, 77, 71, mg_ok) in
   let e1 = gr_emit_kv3(mem, 66, 76, 78, ln_ok) in
@@ -587,7 +702,9 @@ fn main(argc:int) -> int =
   let eb = gr_emit_kv3(mem, 76, 82, 78, lrn) in
   let ec = gr_emit_kv3(mem, 76, 69, 88, lex) in
   let ed = gr_emit_kv3(mem, 84, 67, 80, tcp) in
-  let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ch_ok == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && rbk_ok == 1 && lac == 1 && own_rej == 2 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1) ? 1 : 0 in
+  let ebsp = gr_emit_kv3(mem, 66, 83, 80, bsp) in
+  let epcv = gr_emit_kv3(mem, 80, 67, 86, pcv) in
+  let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ch_ok == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && rbk_ok == 1 && lac == 1 && own_rej == 2 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1 && bsp == 1 && pcv == 1) ? 1 : 0 in
   let ee = all_ok == 1 ? gr_emit_ok(mem) : 0 in
   let code = all_ok == 1 ? 0 : 1 in
-  sys_exit(code + ((bm0 + bb1 + bb2 + run + rbk_run + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + ea + eb + ec + ed + ee) & 0));
+  sys_exit(code + ((bm0 + bb1 + bb2 + run + rbk_run + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + ea + eb + ec + ed + ebsp + epcv + ee) & 0));
