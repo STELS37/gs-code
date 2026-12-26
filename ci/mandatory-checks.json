@@ -1312,7 +1312,7 @@
       "inputs": [
         "scripts/verify-s4-rs-hop256-full-cutover.py",
         "scripts/cutover-s4-rs-hop256.sh",
-        "scripts/verify-game-session-1200-direct.py",
+        "scripts/verify-universal-game-session.py",
         "src/selfhost/record-emitter.gs",
         "selfhost-pure-gs/gen/SHA256SUMS"
       ],
@@ -1400,6 +1400,32 @@
         "scripts/verify-gs-projects-passport.py",
         "--self-test"
       ]
+    },
+    {
+      "id": "verify-multi-target-router-exam",
+      "category": "cross-platform",
+      "source": "scripts/verify-multi-target-router-exam.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-multi-target-router-exam.py",
+        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "scripts/gs_mini_lower.py",
+        "examples/cross-platform-exam/kv_fnv_core.gs",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-multi-target-router-exam.py"
+      ],
+      "expected_result": "exit 0 and MULTI_TARGET_ROUTER_EXAM_PASS (x86_64==wasm32 4/4 exact, aarch64 QEMU exit_u8 exact, det=2/2 each, fail-closed 5/5)",
+      "real_failure_mode": "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux",
+      "mandatory": true
     }
   ]
 }
