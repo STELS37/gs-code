@@ -2457,7 +2457,7 @@ effect(mmap) fn mc_io_st_ok(dst:int) -> int =
   let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 52) + mc_sb(dst, 74, 61) + mc_sb(dst, 75, 54) in
   let c19 = mc_sb(dst, 76, 32) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 53) + mc_sb(dst, 79, 61) in
   let c20 = mc_sb(dst, 80, 55) + mc_sb(dst, 81, 32) + mc_sb(dst, 82, 105) + mc_sb(dst, 83, 111) in
-  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 55) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
+  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 56) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
   let c22 = mc_sb(dst, 88, 97) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 101) in
   let c23 = mc_sb(dst, 92, 114) + mc_sb(dst, 93, 115) + mc_sb(dst, 94, 61) + mc_sb(dst, 95, 56) in
   let c24 = mc_sb(dst, 96, 10) + mc_sb(dst, 97, 0) in
@@ -2540,6 +2540,102 @@ effect(mmap) fn mc_io_err_meminfo(dst:int) -> int =
   let c27 = mc_sb(dst, 108, 97) + mc_sb(dst, 109, 116) + mc_sb(dst, 110, 104) + mc_sb(dst, 111, 62) in
   let c28 = mc_sb(dst, 112, 10) + mc_sb(dst, 113, 0) in
   113 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28) & 0);
+
+/// Exact NUL-terminated match for --tls-dir flag
+effect(mmap) fn mc_eq_flag_tlsdir(p:int) -> int =
+  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 115 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 0) ? 1 : 0;
+
+/// Default /etc/ssl path for vpn-domain-tls real I/O probe
+effect(mmap) fn mc_io_vdt_def_path(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 101) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 99) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 115) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 108) in
+  let c2 = mc_sb(dst, 8, 0) in
+  8 + ((c0 + c1 + c2) & 0);
+
+/// Real I/O output for vpn-domain-tls when tls dir exists and is not symlink
+effect(mmap) fn mc_io_vdt_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 118) + mc_sb(dst, 9, 112) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 100) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 109) + mc_sb(dst, 15, 97) in
+  let c4 = mc_sb(dst, 16, 105) + mc_sb(dst, 17, 110) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 108) + mc_sb(dst, 25, 115) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 111) in
+  let c7 = mc_sb(dst, 28, 107) + mc_sb(dst, 29, 10) + mc_sb(dst, 30, 0) in
+  30 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0);
+
+/// Real I/O output for vpn-domain-tls when target missing or symlink
+effect(mmap) fn mc_io_vdt_miss(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 118) + mc_sb(dst, 9, 112) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 100) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 109) + mc_sb(dst, 15, 97) in
+  let c4 = mc_sb(dst, 16, 105) + mc_sb(dst, 17, 110) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 108) + mc_sb(dst, 25, 115) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 109) in
+  let c7 = mc_sb(dst, 28, 105) + mc_sb(dst, 29, 115) + mc_sb(dst, 30, 115) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 110) + mc_sb(dst, 33, 103) + mc_sb(dst, 34, 10) + mc_sb(dst, 35, 0) in
+  35 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
+
+/// 3-part fail-closed WHAT/WHY/FIX error when --tls-dir value missing
+effect(mmap) fn mc_io_err_tlsdir(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 87) + mc_sb(dst, 1, 72) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 84) in
+  let c1 = mc_sb(dst, 4, 58) + mc_sb(dst, 5, 32) + mc_sb(dst, 6, 118) + mc_sb(dst, 7, 112) in
+  let c2 = mc_sb(dst, 8, 110) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 100) + mc_sb(dst, 11, 111) in
+  let c3 = mc_sb(dst, 12, 109) + mc_sb(dst, 13, 97) + mc_sb(dst, 14, 105) + mc_sb(dst, 15, 110) in
+  let c4 = mc_sb(dst, 16, 45) + mc_sb(dst, 17, 116) + mc_sb(dst, 18, 108) + mc_sb(dst, 19, 115) in
+  let c5 = mc_sb(dst, 20, 32) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 45) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 108) + mc_sb(dst, 25, 115) + mc_sb(dst, 26, 45) + mc_sb(dst, 27, 100) in
+  let c7 = mc_sb(dst, 28, 105) + mc_sb(dst, 29, 114) + mc_sb(dst, 30, 32) + mc_sb(dst, 31, 109) in
+  let c8 = mc_sb(dst, 32, 105) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 110) + mc_sb(dst, 37, 103) + mc_sb(dst, 38, 32) + mc_sb(dst, 39, 112) in
+  let c10 = mc_sb(dst, 40, 97) + mc_sb(dst, 41, 116) + mc_sb(dst, 42, 104) + mc_sb(dst, 43, 59) in
+  let c11 = mc_sb(dst, 44, 32) + mc_sb(dst, 45, 87) + mc_sb(dst, 46, 72) + mc_sb(dst, 47, 89) in
+  let c12 = mc_sb(dst, 48, 58) + mc_sb(dst, 49, 32) + mc_sb(dst, 50, 102) + mc_sb(dst, 51, 108) in
+  let c13 = mc_sb(dst, 52, 97) + mc_sb(dst, 53, 103) + mc_sb(dst, 54, 32) + mc_sb(dst, 55, 114) in
+  let c14 = mc_sb(dst, 56, 101) + mc_sb(dst, 57, 113) + mc_sb(dst, 58, 117) + mc_sb(dst, 59, 105) in
+  let c15 = mc_sb(dst, 60, 114) + mc_sb(dst, 61, 101) + mc_sb(dst, 62, 115) + mc_sb(dst, 63, 32) in
+  let c16 = mc_sb(dst, 64, 112) + mc_sb(dst, 65, 97) + mc_sb(dst, 66, 116) + mc_sb(dst, 67, 104) in
+  let c17 = mc_sb(dst, 68, 32) + mc_sb(dst, 69, 118) + mc_sb(dst, 70, 97) + mc_sb(dst, 71, 108) in
+  let c18 = mc_sb(dst, 72, 117) + mc_sb(dst, 73, 101) + mc_sb(dst, 74, 59) + mc_sb(dst, 75, 32) in
+  let c19 = mc_sb(dst, 76, 70) + mc_sb(dst, 77, 73) + mc_sb(dst, 78, 88) + mc_sb(dst, 79, 58) in
+  let c20 = mc_sb(dst, 80, 32) + mc_sb(dst, 81, 112) + mc_sb(dst, 82, 97) + mc_sb(dst, 83, 115) in
+  let c21 = mc_sb(dst, 84, 115) + mc_sb(dst, 85, 32) + mc_sb(dst, 86, 45) + mc_sb(dst, 87, 45) in
+  let c22 = mc_sb(dst, 88, 116) + mc_sb(dst, 89, 108) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 45) in
+  let c23 = mc_sb(dst, 92, 100) + mc_sb(dst, 93, 105) + mc_sb(dst, 94, 114) + mc_sb(dst, 95, 32) in
+  let c24 = mc_sb(dst, 96, 60) + mc_sb(dst, 97, 112) + mc_sb(dst, 98, 97) + mc_sb(dst, 99, 116) in
+  let c25 = mc_sb(dst, 100, 104) + mc_sb(dst, 101, 62) + mc_sb(dst, 102, 10) + mc_sb(dst, 103, 0) in
+  103 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25) & 0);
+
+/// Read-only O_RDONLY|O_NOFOLLOW probe for vpn-domain-tls tls=<ok|missing>
+effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_vdt_probe(mem:int, path_ptr:int) -> int =
+  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let exists = fd >= 0 ? 1 : 0 in
+  let uc = fd >= 0 ? sys_close(fd) : 0 in
+  let mb = mem + 256 in
+  let ml = (exists == 1 ? mc_io_vdt_ok(mb) : mc_io_vdt_miss(mb)) + (uc & 0) in
+  let wr = sys_write(1, mb, ml) in
+  sys_exit(wr == ml ? 0 : 1);
+
+/// Fixture string --tls-dir for Step 8 regression guard
+effect(mmap) fn mc_io_vdt_fix_flag(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 108) in
+  let c1 = mc_sb(dst, 4, 115) + mc_sb(dst, 5, 45) + mc_sb(dst, 6, 100) + mc_sb(dst, 7, 105) in
+  let c2 = mc_sb(dst, 8, 114) + mc_sb(dst, 9, 0) in
+  9 + ((c0 + c1 + c2) & 0);
+
+/// Permanent regression guard for Stage 5 Real I/O Parity Step 8 (vpn-domain-tls)
+effect(mmap) fn mc_vdt_io_guard(mem:int) -> int =
+  let buf = mem + 5632 in
+  let ok_l = mc_io_vdt_ok(buf) in
+  let ms_l = mc_io_vdt_miss(buf + 128) in
+  let r0 = (ok_l > 0 && ms_l == ok_l + 5) ? 0 : 1 in
+  let dp_l = mc_io_vdt_def_path(buf + 256) in
+  let r1 = dp_l == 8 ? 0 : 1 in
+  let fl_l = mc_io_vdt_fix_flag(buf + 320) in
+  let r2 = mc_eq_flag_tlsdir(buf + 320 + (fl_l & 0)) == 1 ? 0 : 1 in
+  let r3 = mc_eq_flag_tlsdir(buf + 256) == 0 ? 0 : 1 in
+  r0 + r1 + r2 + r3;
 
 /// Exact NUL-terminated match for --cert-dir flag
 effect(mmap) fn mc_eq_flag_certdir(p:int) -> int =
@@ -3309,9 +3405,11 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
                 mc_ahb_io_guard(mem) != 0 ? sys_exit(14) : (
                 mc_fds_io_guard(mem) != 0 ? sys_exit(15) : (
                 mc_pocs_io_guard(mem) != 0 ? sys_exit(16) : (
+                mc_vdt_io_guard(mem) != 0 ? sys_exit(17) : (
                 let ml = mc_io_st_ok(b) in
                 let w = sys_write(1, b, ml) in
                 sys_exit(w == ml ? 0 : 1)
+                )
                 )
                 )
                 )
@@ -3510,6 +3608,14 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         let wr = sys_write(1, mb, ml) in
         sys_exit(wr == ml ? 0 : 1)
       ) :
+      (mc_eq_s5_vdt(mp) == 1 && argc >= 4 && mc_eq_flag_tlsdir(cli_argv_ptr(3)) == 1) ? (
+        argc < 5 ? (
+          let mb = mem + 256 in
+          let ml = mc_io_err_tlsdir(mb) in
+          let wr = sys_write(2, mb, ml) in
+          sys_exit((wr & 0) + 64)
+        ) : argc > 5 ? mc_s5_fail_flag(mem) : mc_run_vdt_probe(mem, cli_argv_ptr(4))
+      ) :
       (mc_eq_s5_pocs(mp) == 1 && argc >= 4 && mc_eq_flag_certdir(cli_argv_ptr(3)) == 1) ? (
         argc < 5 ? (
           let mb = mem + 256 in
@@ -3590,10 +3696,9 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         mc_run_rrpg_probe(mem + (dl & 0), dp)
       ) :
       mc_eq_s5_vdt(mp) == 1 ? (
-        let mb = mem + 256 in
-        let ml = mc_s5_out_vdt(mb) in
-        let wr = sys_write(1, mb, ml) in
-        sys_exit(wr == ml ? 0 : 1)
+        let dp = mem + 512 in
+        let dl = mc_io_vdt_def_path(dp) in
+        mc_run_vdt_probe(mem + (dl & 0), dp)
       ) :
       mid == 0 ? (
         let mb = mem + 256 in
