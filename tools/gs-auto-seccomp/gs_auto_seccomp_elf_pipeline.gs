@@ -103,7 +103,8 @@ fn count_allowed(mask:int) -> int =
   ((mask & 32) != 0 ? 1 : 0) +
   ((mask & 64) != 0 ? 5 : 0) +
   ((mask & 128) != 0 ? 1 : 0) +
-  ((mask & 256) != 0 ? 3 : 0);
+  ((mask & 256) != 0 ? 3 : 0) +
+  ((mask & 512) != 0 ? 3 : 0);
 
 fn bpf_insn_count(mask:int, arch:int) -> int =
   arch == 2 ? 0 : 4 + count_allowed(mask) * 2 + 1;
@@ -280,7 +281,7 @@ fn emit_raw_bpf(b:int, mask:int, arch:int, deny:int) -> int =
   end_off == nbytes ? (fx_write(1, b, nbytes) == nbytes ? 0 : 1) : 1;
 
 fn validate_bpf(mask:int, arch:int, deny:int) -> int =
-  (mask < 0 || mask > 511 || arch < 0 || arch > 2 || deny < 0 || deny > 1) ? 0 :
+  (mask < 0 || mask > 1023 || arch < 0 || arch > 2 || deny < 0 || deny > 1) ? 0 :
   arch == 2 ? 1 :
   (bpf_insn_count(mask, arch) >= 5 ? 1 : 0);
 
@@ -294,7 +295,7 @@ fn main(argc_dummy:int) -> int =
     let arch = ac > 3 ? parse_arg(3) : 0 in
     let deny = ac > 4 ? parse_arg(4) : 0 in
     let probe = ac > 5 ? parse_arg(5) : 0 in
-    mode < 0 || mask < 0 || mask > 511 || arch < 0 || arch > 2 || deny < 0 || deny > 1 ? 2 :
+    mode < 0 || mask < 0 || mask > 1023 || arch < 0 || arch > 2 || deny < 0 || deny > 1 ? 2 :
     mode == 0 ? (arch == 2 ? 2 : emit_self_sandboxing_elf(b, mask, arch, deny, probe)) :
     mode == 1 ? emit_i64(b, bpf_insn_count(mask, arch)) :
     mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) :

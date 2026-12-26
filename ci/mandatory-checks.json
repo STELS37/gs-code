@@ -5168,13 +5168,14 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "7-lattice multiarch x86_64+aarch64 cBPF policy parity matrix (time, fs_ro, fs_rw, net_tcp, mem, fs_dir, proc + empty + union) passes DET=2/2 under env -i PATH=\"\""
+        "description": "8-lattice multiarch x86_64+aarch64 cBPF policy parity matrix (time, fs_ro, fs_rw, net_tcp SOCK_STREAM, net_udp SOCK_DGRAM, mem, fs_dir, proc + empty + union) passes DET=2/2 under env -i PATH=\"\""
       },
       "real_failures": [
         "lattice_isolation_leak",
         "cross_arch_syscall_mismatch",
         "cbpf_nondeterminism",
-        "canary_syscall_bypass"
+        "canary_syscall_bypass",
+        "udp_tcp_socktype_confusion"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
