@@ -142,7 +142,7 @@
       "id": "local-activation-selftest",
       "category": "activation",
       "source": "tools/gs-canon/gs_local_activate.gs",
-      "tool": "tools/gs-canon/gs_local_activate.gs",
+      "tool": "sh",
       "exec_required": false,
       "inputs": [
         "tools/gs-canon/gs_local_activate.gs",
