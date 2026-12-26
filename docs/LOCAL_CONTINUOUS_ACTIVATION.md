@@ -212,3 +212,22 @@ Deep parity matrix across 22 argumented subcommands (`/usr/local/bin/gs-code` No
 - **`scripts/gs` (`41,421 B`, 1,172 lines) vs `gs_pkg_cli.elf` overlap**:
   - Only **4** subcommand names overlap between the 24-command POSIX wrapper `scripts/gs` and Node-parity `gs_pkg_cli.elf`: `help`, `test`, `run`, `new` (4 names, different semantics: `scripts/gs` drives repo-local build/bootstrap/self-test/doctor/contract pipelines, while `gs_pkg_cli.elf` implements the packaged CLI contract for `work`, `evolution`, `providers`, `guide`, `migration-verify`).
   - Zero safe duplicate read-only wrapper code requires deleting from `scripts/gs` right now; `work`, `evolution`, `providers`, and `guide` exist solely in `gs_pkg_cli.elf`.
+
+## `integration/evolution-core/` Audit & Honest A/B Benchmark (`2026-12-26`)
+
+### `integration/evolution-core/` Audit
+- `gs_evolution_core.gs` (`91,016 B`) / `gs_evolution_core.elf` (`163,981 B`)
+- `gs_evolution_unified_gate.gs` (`38,509 B`) / `gs_evolution_unified_gate.elf` (`69,677 B`, returned `rc=1` when invoked bare without args)
+- `SHA256SUMS` (`366 B`)
+- Already uses FIPS SHA-256 (`count(sha256)=12`, `count(fnv1a)=0`, `count(O_NOFOLLOW)=2`); has **not** yet been upgraded to zero-copy `s256_compress_ptr` / `sha256_feed_fast` (candidate future speedup, left untouched here to avoid altering separate `evolution-core` binaries).
+
+### Honest A/B Benchmark: Node `v0.5.0` vs pure-GS `gs_pkg_cli.elf` (`N=7`, `warmup=1`, regular-file stdout)
+
+| Command | Node `p50` (max) | pure-GS `p50` (max) | Speedup |
+|---|---:|---:|---:|
+| `--version` | `47.33 ms` (`56.32 ms`) | `0.84 ms` (`1.30 ms`) | **`56.1x`** |
+| `--help` | `51.29 ms` (`63.72 ms`) | `1.15 ms` (`9.98 ms`) | **`44.7x`** |
+| `providers` | `457.71 ms` (`472.42 ms`) | `3.76 ms` (`4.57 ms`) | **`121.9x`** |
+| `guide` | `69.76 ms` (`158.05 ms`) | `3.44 ms` (`5.75 ms`) | **`20.3x`** |
+| `work` | `1020.11 ms` (`1239.70 ms`) | `2.85 ms` (`4.93 ms`) | **`357.8x`** |
+| `evolution status` | `407.10 ms` (`443.72 ms`) | `7.35 ms` (`8.64 ms`) | **`55.4x`** |
