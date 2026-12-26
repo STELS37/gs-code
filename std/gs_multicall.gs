@@ -232,6 +232,317 @@ let sfd_enc = gmc_get(s2, 50) in
 let cl = sfd_enc > 0 ? sys_close(sfd_enc - 1) : 0 in
 let s3 = gmc_set(s2 + (cl & 0), 50, 0) in
 gmc_finish(s3 + (processed & 0), 1, 0);
+effect(time, proc)
+effect(time, proc)
+fn gmc_nl_put_comp(buf:int) -> int =
+let p1 = gmc_wr64(buf, 0, 7810774676920234799) in
+let p2 = gmc_wr64(p1, 8, 8315667409632715109) in
+let p3 = gmc_wr64(p2, 16, 8027716249287877421) in
+let p4 = gmc_wr64(p3, 24, 3978145423027434611) in
+let p5 = gmc_wr64(p4, 32, 3846980320749839920) in
+let p6 = gmc_wr64(p5, 40, 3473742302574754104) in
+let p7 = gmc_wr64(p6, 48, 3616497580306228790) in
+let p8 = gmc_wr64(p7, 56, 7306353951076934965) in
+let p9 = gmc_wr64(p8, 64, 3760849162563106402) in
+let p10 = gmc_wr64(p9, 72, 3761409926394897717) in
+let p11 = gmc_wr64(p10, 80, 3978478789745194809) in
+let p12 = gmc_wr64(p11, 88, 8030814663588460386) in
+let p13 = gmc_wr64(p12, 96, 7165916604501553781) in
+let p14 = gmc_wr64(p13, 104, 8386109761109976879) in
+let p15 = gmc_wr64(p14, 112, 8532478930839364709) in
+let p16 = gmc_wr64(p15, 120, 7305808869231635813) in
+let p17 = gmc_wr64(p16, 128, 7308332226908742445) in
+let p18 = gmc_wr64(p17, 136, 3348555440025513330) in
+gmc_wr64(p18, 144, 6712421);
+effect(time, proc)
+effect(time, proc)
+fn gmc_nl_put_link(buf:int) -> int =
+let p1 = gmc_wr64(buf, 256, 7810774676920234799) in
+let p2 = gmc_wr64(p1, 264, 8315667409632715109) in
+let p3 = gmc_wr64(p2, 272, 8027716249287877421) in
+let p4 = gmc_wr64(p3, 280, 3978145423027434611) in
+let p5 = gmc_wr64(p4, 288, 3846980320749839920) in
+let p6 = gmc_wr64(p5, 296, 3473742302574754104) in
+let p7 = gmc_wr64(p6, 304, 3616497580306228790) in
+let p8 = gmc_wr64(p7, 312, 7306353951076934965) in
+let p9 = gmc_wr64(p8, 320, 3760849162563106402) in
+let p10 = gmc_wr64(p9, 328, 3761409926394897717) in
+let p11 = gmc_wr64(p10, 336, 3978478789745194809) in
+let p12 = gmc_wr64(p11, 344, 8030814663588460386) in
+let p13 = gmc_wr64(p12, 352, 7165916604501553781) in
+let p14 = gmc_wr64(p13, 360, 8386109761109976879) in
+let p15 = gmc_wr64(p14, 368, 8532478930839364709) in
+let p16 = gmc_wr64(p15, 376, 7166121350005075301) in
+let p17 = gmc_wr64(p16, 384, 7956009159175007329) in
+let p18 = gmc_wr64(p17, 392, 3348555440025513323) in
+gmc_wr64(p18, 400, 6712421);
+
+// pure-GS zero-libc native-linux route for gs_multicall
+fn gmc_is_native_linux(p:int) -> int =
+(gmc_ub(p, 0) == 110 && gmc_ub(p, 1) == 97 && gmc_ub(p, 2) == 116 &&
+ gmc_ub(p, 3) == 105 && gmc_ub(p, 4) == 118 && gmc_ub(p, 5) == 101 &&
+ gmc_ub(p, 6) == 45 && gmc_ub(p, 7) == 108 && gmc_ub(p, 8) == 105 &&
+ gmc_ub(p, 9) == 110 && gmc_ub(p, 10) == 117 && gmc_ub(p, 11) == 120 &&
+ gmc_ub(p, 12) == 0) ? 1 : 0;
+
+fn gmc_emit_nl_usage(st:int) -> int =
+let s1 = gmc_o4(st, 117, 115, 97, 103) in
+let s2 = gmc_o4(s1, 101, 58, 32, 103) in
+let s3 = gmc_o4(s2, 115, 32, 110, 97) in
+let s4 = gmc_o4(s3, 116, 105, 118, 101) in
+let s5 = gmc_o4(s4, 45, 108, 105, 110) in
+let s6 = gmc_o4(s5, 117, 120, 32, 60) in
+let s7 = gmc_o4(s6, 115, 114, 99, 62) in
+let s8 = gmc_o4(s7, 32, 60, 101, 110) in
+let s9 = gmc_o4(s8, 116, 114, 121, 62) in
+let s10 = gmc_o4(s9, 32, 60, 111, 117) in
+gmc_o3(s10, 116, 62, 10);
+
+fn gmc_emit_nl_err(st:int, code:int) -> int =
+let s1 = gmc_o4(st, 123, 34, 111, 107) in
+let s2 = gmc_o4(s1, 34, 58, 102, 97) in
+let s3 = gmc_o4(s2, 108, 115, 101, 44) in
+let s4 = gmc_o4(s3, 34, 99, 111, 100) in
+let s5 = gmc_o3(s4, 101, 34, 58) in
+let s6 = gmc_emit_u(s5, code) in
+gmc_o2(s6, 125, 10);
+
+fn gmc_nl_emit_u(st:int, v:int) -> int =
+let s1 = v >= 100000 ? gmc_oc(st, 48 + ((v / 100000) % 10)) : st in
+let s2 = v >= 10000 ? gmc_oc(s1, 48 + ((v / 10000) % 10)) : s1 in
+let s3 = v >= 1000 ? gmc_oc(s2, 48 + ((v / 1000) % 10)) : s2 in
+let s4 = v >= 100 ? gmc_oc(s3, 48 + ((v / 100) % 10)) : s3 in
+let s5 = v >= 10 ? gmc_oc(s4, 48 + ((v / 10) % 10)) : s4 in
+gmc_oc(s5, 48 + (v % 10));
+
+fn gmc_emit_nl_ok(st:int, elf_len:int) -> int =
+let s1 = gmc_o4(st, 123, 34, 115, 99) in
+let s2 = gmc_o4(s1, 104, 101, 109, 97) in
+let s3 = gmc_o4(s2, 34, 58, 34, 103) in
+let s4 = gmc_o4(s3, 115, 45, 99, 111) in
+let s5 = gmc_o4(s4, 100, 101, 47, 110) in
+let s6 = gmc_o4(s5, 97, 116, 105, 118) in
+let s7 = gmc_o4(s6, 101, 45, 108, 105) in
+let s8 = gmc_o4(s7, 110, 117, 120, 45) in
+let s9 = gmc_o4(s8, 101, 120, 101, 99) in
+let s10 = gmc_o4(s9, 117, 116, 97, 98) in
+let s11 = gmc_o4(s10, 108, 101, 45, 118) in
+let s12 = gmc_o4(s11, 49, 34, 44, 34) in
+let s13 = gmc_o4(s12, 111, 107, 34, 58) in
+let s14 = gmc_o4(s13, 116, 114, 117, 101) in
+let s15 = gmc_o4(s14, 44, 34, 109, 111) in
+let s16 = gmc_o4(s15, 100, 101, 34, 58) in
+let s17 = gmc_o4(s16, 34, 110, 97, 116) in
+let s18 = gmc_o4(s17, 105, 118, 101, 95) in
+let s19 = gmc_o4(s18, 122, 101, 114, 111) in
+let s20 = gmc_o4(s19, 95, 108, 105, 98) in
+let s21 = gmc_o4(s20, 99, 34, 44, 34) in
+let s22 = gmc_o4(s21, 98, 121, 116, 101) in
+let s23 = gmc_o3(s22, 115, 34, 58) in
+let s24 = gmc_nl_emit_u(s23, elf_len) in
+gmc_o2(s24, 125, 10);
+
+effect(read)
+fn gmc_nl_read_step(acc:int, i:int, ctx:int) -> int =
+let fd = gmc_rd64(ctx, 0) in
+let dst = gmc_rd64(ctx, 8) in
+let cap = gmc_rd64(ctx, 16) in
+let stop = acc >> 40 in
+let n = acc & 1099511627775 in
+(stop == 1 || n >= cap) ? acc :
+let r = sys_read(fd, dst + n, cap - n) in
+r <= 0 ? ((1 << 40) | n) : (n + r);
+
+effect(read)
+fn gmc_nl_read_all(fd:int, dst:int, cap:int, ctx:int) -> int =
+let c0 = gmc_wr64(ctx, 0, fd) in
+let c1 = gmc_wr64(c0, 8, dst) in
+let c2 = gmc_wr64(c1, 16, cap) in
+iterate(gmc_nl_read_step, 128, 0, c2) & 1099511627775;
+
+effect(write)
+fn gmc_nl_write_step(acc:int, i:int, ctx:int) -> int =
+let fd = gmc_rd64(ctx, 0) in
+let src = gmc_rd64(ctx, 8) in
+let total = gmc_rd64(ctx, 16) in
+let stop = acc >> 40 in
+let n = acc & 1099511627775 in
+(stop == 1 || n >= total) ? acc :
+let w = gmc_fx_write(fd, src + n, total - n) in
+w <= 0 ? ((1 << 40) | n) : (n + w);
+
+effect(write)
+fn gmc_nl_write_all(fd:int, src:int, total:int, ctx:int) -> int =
+let c0 = gmc_wr64(ctx, 0, fd) in
+let c1 = gmc_wr64(c0, 8, src) in
+let c2 = gmc_wr64(c1, 16, total) in
+iterate(gmc_nl_write_step, 128, 0, c2) & 1099511627775;
+
+fn gmc_nl_is_idch(c:int) -> int =
+((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+fn gmc_nl_id_end_step(pos:int, i:int, ctx:int) -> int =
+let stop = pos >> 40 in
+let cur = pos & 1099511627775 in
+let src = gmc_rd64(ctx, 0) in
+let slen = gmc_rd64(ctx, 8) in
+(stop == 1 || cur >= slen) ? pos :
+let c = gmc_ub(src, cur) in
+gmc_nl_is_idch(c) == 1 ? (cur + 1) : ((1 << 40) | cur);
+
+fn gmc_nl_ws_step(pos:int, i:int, ctx:int) -> int =
+let stop = pos >> 40 in
+let cur = pos & 1099511627775 in
+let src = gmc_rd64(ctx, 0) in
+let slen = gmc_rd64(ctx, 8) in
+(stop == 1 || cur >= slen) ? pos :
+let c = gmc_ub(src, cur) in
+(c == 32 || c == 9) ? (cur + 1) : ((1 << 40) | cur);
+
+fn gmc_nl_eq_target_step(acc:int, i:int, ctx:int) -> int =
+let stop = acc >> 8 in
+let ok = acc & 1 in
+let src = gmc_rd64(ctx, 0) in
+let ids = gmc_rd64(ctx, 16) in
+let idl = gmc_rd64(ctx, 24) in
+let tgt = gmc_rd64(ctx, 32) in
+stop == 1 ? acc :
+i == idl ? (gmc_ub(tgt, i) == 0 ? 257 : 256) :
+(gmc_ub(src, ids + i) == gmc_ub(tgt, i) && gmc_ub(tgt, i) != 0) ? ok : 256;
+
+fn gmc_nl_count_arity_step(acc:int, i:int, ctx:int) -> int =
+let stop = acc >> 40 in
+let cur = (acc >> 16) & 16777215 in
+let commas = (acc >> 8) & 255 in
+let non_ws = acc & 1 in
+let src = gmc_rd64(ctx, 0) in
+let slen = gmc_rd64(ctx, 8) in
+(stop == 1 || cur >= slen) ? acc :
+let c = gmc_ub(src, cur) in
+c == 41 ? ((1 << 40) | (cur << 16) | (commas << 8) | non_ws) :
+c == 44 ? (((cur + 1) << 16) | ((commas + 1) << 8) | 1) :
+(c == 32 || c == 9 || c == 10 || c == 13) ? (((cur + 1) << 16) | (commas << 8) | non_ws) :
+(((cur + 1) << 16) | (commas << 8) | 1);
+
+fn gmc_nl_to_eol_step(pos:int, i:int, ctx:int) -> int =
+let stop = pos >> 40 in
+let cur = pos & 1099511627775 in
+let src = gmc_rd64(ctx, 0) in
+let slen = gmc_rd64(ctx, 8) in
+(stop == 1 || cur >= slen) ? pos :
+gmc_ub(src, cur) == 10 ? ((1 << 40) | (cur + 1)) : (cur + 1);
+
+fn gmc_nl_scan_line_step(acc:int, i:int, ctx:int) -> int =
+let found = (acc >> 56) & 1 in
+let cur = acc & 1099511627775 in
+let ord = (acc >> 40) & 65535 in
+let src = gmc_rd64(ctx, 0) in
+let slen = gmc_rd64(ctx, 8) in
+(found == 1 || cur >= slen) ? acc :
+let c0 = gmc_wr64(ctx, 40, cur) in
+let p0 = iterate(gmc_nl_ws_step, 128, cur, c0) & 1099511627775 in
+let is_fn = (p0 + 3 <= slen && gmc_ub(src, p0) == 102 && gmc_ub(src, p0 + 1) == 110 && (gmc_ub(src, p0 + 2) == 32 || gmc_ub(src, p0 + 2) == 9)) ? 1 : 0 in
+let next_cur = iterate(gmc_nl_to_eol_step, 1024, p0, c0) & 1099511627775 in
+is_fn == 0 ? ((ord << 40) | next_cur) :
+let p1 = iterate(gmc_nl_ws_step, 64, p0 + 2, c0) & 1099511627775 in
+let p2 = iterate(gmc_nl_id_end_step, 128, p1, c0) & 1099511627775 in
+let idl = p2 - p1 in
+let p3 = iterate(gmc_nl_ws_step, 64, p2, c0) & 1099511627775 in
+(idl <= 0 || p3 >= slen || gmc_ub(src, p3) != 40) ? ((ord << 40) | next_cur) :
+let c1 = gmc_wr64(c0, 16, p1) in
+let c2 = gmc_wr64(c1, 24, idl) in
+let eq = iterate(gmc_nl_eq_target_step, 128, 1, c2) & 1 in
+eq == 0 ? (((ord + 1) << 40) | next_cur) :
+let ar_acc = iterate(gmc_nl_count_arity_step, 512, (p3 + 1) << 16, c2) in
+let arity = (ar_acc & 1) == 0 ? 0 : (((ar_acc >> 8) & 255) + 1) in
+let c3 = gmc_wr64(c2, 48, ord) in
+let c4 = gmc_wr64(c3, 56, arity) in
+((1 << 56) | (ord << 40) | (next_cur + (c4 & 0)));
+
+fn gmc_nl_find_fn(src:int, slen:int, tgt:int, ctx:int) -> int =
+let c0 = gmc_wr64(ctx, 0, src) in
+let c1 = gmc_wr64(c0, 8, slen) in
+let c2 = gmc_wr64(c1, 32, tgt) in
+let c3 = gmc_wr64(c2, 48, 0) in
+let c4 = gmc_wr64(c3, 56, 0) in
+let r = iterate(gmc_nl_scan_line_step, 4096, 0, c4) in
+(r >> 56) & 1;
+
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
+fn gmc_nl_run_pipe(bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int) -> int =
+let av0 = gmc_wr64(st, 140512, bin_ptr) in
+let av1 = gmc_wr64(av0, 140520, 0) in
+let ep0 = gmc_wr64(av1, 140608, 0) in
+let p1 = gmc_fx_pipe2(ep0 + 140640, 0) in
+let p2 = gmc_fx_pipe2(ep0 + 140648, 0) in
+(p1 != 0 || p2 != 0) ? (0 - 1) :
+let in_r = gmc_rd32(ep0, 140640) & 4294967295 in
+let in_w = gmc_rd32(ep0, 140644) & 4294967295 in
+let out_r = gmc_rd32(ep0, 140648) & 4294967295 in
+let out_w = gmc_rd32(ep0, 140652) & 4294967295 in
+let pid = gmc_fx_fork() in
+pid < 0 ? (0 - 2) :
+pid == 0 ? (
+  let d0 = gmc_fx_dup2(in_r, 0) in
+  let d1 = gmc_fx_dup2(out_w, 1) in
+  let c0 = sys_close(in_r) in
+  let c1 = sys_close(in_w) in
+  let c2 = sys_close(out_r) in
+  let c3 = sys_close(out_w) in
+  let ex = gmc_fx_execve(bin_ptr, ep0 + 140512, ep0 + 140608 + ((d0 + d1 + c0 + c1 + c2 + c3) & 0)) in
+  gmc_fx_exit(127 + (ex & 0))
+) : (
+  let c0 = sys_close(in_r) in
+  let c1 = sys_close(out_w) in
+  let wn = gmc_nl_write_all(in_w, in_ptr, in_len, ctx + ((c0 + c1) & 0)) in
+  let c2 = sys_close(in_w) in
+  let olen = gmc_nl_read_all(out_r, out_ptr, out_cap, ctx + ((wn + c2) & 0)) in
+  let c3 = sys_close(out_r) in
+  let w4 = gmc_fx_wait4(pid, ep0 + 140656 + (c3 & 0), 0, 0) in
+  let ws = gmc_rd32(ep0 + (w4 & 0), 140656) in
+  ((ws & 127) == 0 && ((ws >> 8) & 255) == 0) ? olen : (0 - 3)
+);
+
+effect(openat, close, read, write, pipe2, fork, dup2, execve, exit_group, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
+fn gmc_nl_main(st:int, src_path:int, entry_ptr:int, out_path:int) -> int =
+let buf = sys_mmap_rw(524288) in
+let b1 = gmc_nl_put_comp(buf) in
+let b2 = gmc_nl_put_link(b1) in
+let ctx = b2 + 512 in
+let sfd = gmc_fx_openat(0 - 100, src_path, 0, 0) in
+sfd < 0 ? (let e = gmc_emit_nl_err(st, 10) in gmc_finish(e, 2, 2)) :
+let slen = gmc_nl_read_all(sfd, b2 + 65536, 131072, ctx) in
+let sc = gmc_fx_close(sfd) in
+(slen <= 0) ? (let e = gmc_emit_nl_err(st + (sc & 0), 11) in gmc_finish(e, 2, 2)) :
+let found = gmc_nl_find_fn(b2 + 65536, slen, entry_ptr, ctx) in
+found != 1 ? (let e = gmc_emit_nl_err(st, 12) in gmc_finish(e, 2, 2)) :
+let ord = gmc_rd64(ctx, 48) in
+let arity = gmc_rd64(ctx, 56) in
+let h0 = gmc_wr64(b2, 65504, slen) in
+let h1 = gmc_wr64(h0, 65512, ord) in
+let h2 = gmc_wr64(h1, 65520, 0 - 1) in
+let h3 = gmc_wr64(h2, 65528, 1) in
+let code_len = gmc_nl_run_pipe(h3, h3 + 65504, 32 + slen, h3 + 262144, 65536, st, ctx) in
+code_len <= 0 ? (let e = gmc_emit_nl_err(st, 13) in gmc_finish(e, 2, 2)) :
+let cw = (code_len + 3) >> 2 in
+let cap = 10 + ((code_len + 4096 + 3) >> 2) in
+let l0 = gmc_wr64(h3, 262088, cap) in
+let l1 = gmc_wr64(l0, 262096, cw) in
+let l2 = gmc_wr64(l1, 262104, 0) in
+let l3 = gmc_wr64(l2, 262112, arity) in
+let l4 = gmc_wr64(l3, 262120, code_len) in
+let l5 = gmc_wr64(l4, 262128, 0) in
+let l6 = gmc_wr64(l5, 262136, 0) in
+let elf_len = gmc_nl_run_pipe(l6 + 256, l6 + 262088, 56 + (cw * 4), l6 + 393216, 65536, st, ctx) in
+(elf_len < 64 || gmc_ub(l6, 393216) != 127 || gmc_ub(l6, 393217) != 69 || gmc_ub(l6, 393218) != 76 || gmc_ub(l6, 393219) != 70) ? (let e = gmc_emit_nl_err(st, 14) in gmc_finish(e, 2, 2)) :
+let ofd = gmc_fx_openat(0 - 100, out_path, 577, 493) in
+ofd < 0 ? (let e = gmc_emit_nl_err(st, 15) in gmc_finish(e, 2, 2)) :
+let ow = gmc_nl_write_all(ofd, l6 + 393216, elf_len, ctx) in
+let oc = gmc_fx_close(ofd) in
+ow != elf_len ? (let e = gmc_emit_nl_err(st + (oc & 0), 16) in gmc_finish(e, 2, 2)) :
+let ok = gmc_emit_nl_ok(st, elf_len) in
+gmc_finish(ok, 1, 0);
+
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect)
 fn main(argc_dummy:int) -> int =
 let argc = cli_argc() + (argc_dummy & 0) in
@@ -239,6 +550,8 @@ let st = sys_mmap_rw(262144) in
 argc < 2 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
 let cmd_ptr = cli_argv_ptr(1) in
 let slot = gmc_parse_cmd(cmd_ptr) in
+(gmc_is_native_linux(cmd_ptr) == 1 && argc >= 5) ? gmc_nl_main(st, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+(gmc_is_native_linux(cmd_ptr) == 1 && argc < 5) ? (let s1 = gmc_emit_nl_usage(st) in gmc_finish(s1, 2, 2)) :
 slot == 90 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
 slot == 91 ? (let s1 = gmc_emit_version(st) in gmc_finish(s1, 1, 0)) :
 slot == 9 ? (let s_fd = (argc >= 4 && gmc_is_gsd_port_flag(cli_argv_ptr(2)) == 1) ? gmc_gsd_connect_loopback(st, gmc_parse_port(cli_argv_ptr(3))) : (0 - 1) in let s_m = gmc_set(st, 50, s_fd >= 0 ? (s_fd + 1) : 0) in gmc_run_mcp(s_m)) :
