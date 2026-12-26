@@ -142,3 +142,85 @@ fn check_zero_libc_elf(st:int, buf:int, len:int) -> int =
   let d = wr_u64_le(st, 56, 0) in
   let r = iterate(ph_bad_it, phnum, 0, st + ((a + b + c + d) & 0)) in
   rd_u64_le(st + (r & 0), 56) == 0 ? 1 : 0;
+
+fn buf_eq_it(acc:int, i:int, st:int) -> int =
+  rd_u64_le(st, 48) == 0 ? acc :
+  let b1 = rd_u64_le(st, 32) in
+  let b2 = rd_u64_le(st, 40) in
+  ub(b1, i) == ub(b2, i) ? acc :
+  let w = wr_u64_le(st, 48, 0) in
+  acc + (w & 0);
+
+fn fail(st:int, code:int) -> int =
+  let a = print_err(s_fail_p(st)) in
+  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
+  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
+  let c = print_err(s_nl(st + (b & 0))) in
+  code + (c & 0);
+
+fn find_sub(st:int, hay:int, hlen:int, pat:int, plen:int) -> int =
+  (plen <= 0 || plen > hlen) ? (0 - 1) :
+  let a = wr_u64_le(st, 136, hay) in
+  let b = wr_u64_le(st, 144, pat) in
+  let c = wr_u64_le(st, 152, plen) in
+  let d = wr_u64_le(st, 160, hlen) in
+  iterate(find_sub_it, hlen, 0 - 1, st + ((a + b + c + d) & 0));
+
+fn find_sub_it(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let hay = rd_u64_le(st, 136) in
+  let pat = rd_u64_le(st, 144) in
+  let plen = rd_u64_le(st, 152) in
+  let hlen = rd_u64_le(st, 160) in
+  i + plen > hlen ? (0 - 1) :
+  (ub(hay, i) != ub(pat, 0) ? (0 - 1) :
+  (match_at(st, hay + i, pat, plen) == 1 ? i : (0 - 1)));
+
+fn fw_set(st:int, idx:int, val:int) -> int = wr_u32_le(st + 70008, idx * 4, val);
+
+fn magic_gsf1() -> int = 1196639793;
+
+fn mask31() -> int = 2147483647;
+
+fn match_at(st:int, hay:int, pat:int, plen:int) -> int =
+  let a = wr_u64_le(st, 120, hay) in
+  let b = wr_u64_le(st, 128, pat) in
+  let r = iterate(match_at_it, plen, 0, st + ((a + b) & 0)) in
+  r == 0 ? 1 : 0;
+
+fn match_at_it(acc:int, i:int, st:int) -> int =
+  acc != 0 ? acc :
+  let hay = rd_u64_le(st, 120) in
+  let pat = rd_u64_le(st, 128) in
+  ub(hay, i) == ub(pat, i) ? 0 : 1;
+
+fn print_int(st:int, v:int) -> int =
+  let s = pool_end(bp_put_int(pool_begin(st), v)) in
+  print_str(s);
+
+fn rd_i32_le(base:int, off:int) -> int =
+  let u = rd_u32_le(base, off) in
+  u >= 2147483648 ? u - 4294967296 : u;
+
+fn s_flag_geo(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 45, 45, 103, 101) in
+  let p = bp_put(p, 111) in
+  pool_end(p);
+
+fn s_flag_ord(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 45, 45, 111, 114) in
+  let p = bp_put4(p, 100, 105, 110, 97) in
+  let p = bp_put(p, 108) in
+  pool_end(p);
+
+fn s_m1(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put(p, 45) in
+  let p = bp_put(p, 49) in
+  pool_end(p);
+
+fn zero_frame_it(acc:int, i:int, st:int) -> int =
+  let w = fw_set(st, i, 0) in
+  acc + (w & 0);

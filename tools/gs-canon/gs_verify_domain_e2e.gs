@@ -22,8 +22,6 @@ import "gs_verify_io_common.gs"
 //   [400000..1200000) : elf1 read buffer (800 KiB)
 //   [1200000..2000000): elf2 read buffer (800 KiB)
 
-fn magic_gsf1() -> int = 1196639793;
-fn mask31() -> int = 2147483647;
 fn mask30() -> int = 1073741823;
 
 // --- Low-level byte/word memory helpers ---
@@ -35,9 +33,6 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
-fn rd_i32_le(base:int, off:int) -> int =
-  let u = rd_u32_le(base, off) in
-  u >= 2147483648 ? u - 4294967296 : u;
 
 effect(mmap)
 
@@ -89,9 +84,6 @@ effect(read)
 effect(write, mmap)
 effect(write, mmap)
 effect(write, mmap)
-fn print_int(st:int, v:int) -> int =
-  let s = pool_end(bp_put_int(pool_begin(st), v)) in
-  print_str(s);
 
 effect(openat, read, close)
 
@@ -187,23 +179,12 @@ fn s_c_o2048(st:int) -> int =
 effect(mmap)
 
 effect(mmap)
-fn s_flag_ord(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 45, 45, 111, 114) in
-  let p = bp_put4(p, 100, 105, 110, 97) in
-  let p = bp_put(p, 108) in
-  pool_end(p);
 
 effect(mmap)
 
 effect(mmap)
 
 effect(mmap)
-fn s_flag_geo(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 45, 45, 103, 101) in
-  let p = bp_put(p, 111) in
-  pool_end(p);
 
 effect(mmap)
 fn s_flag_rr(st:int) -> int =
@@ -217,11 +198,6 @@ fn s_flag_rr(st:int) -> int =
   pool_end(p);
 
 effect(mmap)
-fn s_m1(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put(p, 45) in
-  let p = bp_put(p, 49) in
-  pool_end(p);
 
 effect(mmap)
 fn s_0(st:int) -> int =
@@ -585,22 +561,9 @@ fn s_sg_ver_pat(st:int, ver:int, kind:int) -> int =
 
 // --- Error reporting ---
 effect(write, mmap)
-fn fail(st:int, code:int) -> int =
-  let a = print_err(s_fail_p(st)) in
-  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
-  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
-  let c = print_err(s_nl(st + (b & 0))) in
-  code + (c & 0);
 
 // --- Byte comparisons & substring search ---
 effect(mmap)
-fn buf_eq_it(acc:int, i:int, st:int) -> int =
-  rd_u64_le(st, 48) == 0 ? acc :
-  let b1 = rd_u64_le(st, 32) in
-  let b2 = rd_u64_le(st, 40) in
-  ub(b1, i) == ub(b2, i) ? acc :
-  let w = wr_u64_le(st, 48, 0) in
-  acc + (w & 0);
 
 effect(mmap)
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
@@ -611,39 +574,13 @@ fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
   rd_u64_le(st + (r & 0), 48);
 
 effect(mmap)
-fn match_at_it(acc:int, i:int, st:int) -> int =
-  acc != 0 ? acc :
-  let hay = rd_u64_le(st, 120) in
-  let pat = rd_u64_le(st, 128) in
-  ub(hay, i) == ub(pat, i) ? 0 : 1;
 
 effect(mmap)
-fn match_at(st:int, hay:int, pat:int, plen:int) -> int =
-  let a = wr_u64_le(st, 120, hay) in
-  let b = wr_u64_le(st, 128, pat) in
-  let r = iterate(match_at_it, plen, 0, st + ((a + b) & 0)) in
-  r == 0 ? 1 : 0;
 
 // Find substring in [hay, hay+hlen). Returns offset >= 0 or -1.
 effect(mmap)
-fn find_sub_it(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = rd_u64_le(st, 136) in
-  let pat = rd_u64_le(st, 144) in
-  let plen = rd_u64_le(st, 152) in
-  let hlen = rd_u64_le(st, 160) in
-  i + plen > hlen ? (0 - 1) :
-  (ub(hay, i) != ub(pat, 0) ? (0 - 1) :
-  (match_at(st, hay + i, pat, plen) == 1 ? i : (0 - 1)));
 
 effect(mmap)
-fn find_sub(st:int, hay:int, hlen:int, pat:int, plen:int) -> int =
-  (plen <= 0 || plen > hlen) ? (0 - 1) :
-  let a = wr_u64_le(st, 136, hay) in
-  let b = wr_u64_le(st, 144, pat) in
-  let c = wr_u64_le(st, 152, plen) in
-  let d = wr_u64_le(st, 160, hlen) in
-  iterate(find_sub_it, hlen, 0 - 1, st + ((a + b + c + d) & 0));
 
 effect(mmap)
 fn count_sub_it(acc:int, i:int, st:int) -> int =
@@ -869,13 +806,9 @@ fn mix64(x:int) -> int =
   (b ^ (b >> 16)) & mask31();
 
 effect(mmap)
-fn fw_set(st:int, idx:int, val:int) -> int = wr_u32_le(st + 70008, idx * 4, val);
 effect(mmap)
 fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 112000, idx * 4);
 effect(mmap)
-fn zero_frame_it(acc:int, i:int, st:int) -> int =
-  let w = fw_set(st, i, 0) in
-  acc + (w & 0);
 
 // Compile twice and verify DET=2/2 + zero-libc ELF64. Returns elf_len or -code.
 effect(fork, execve, wait4, getpid, exit_group, openat, read, close, mmap)

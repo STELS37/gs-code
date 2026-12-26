@@ -83,35 +83,9 @@ effect(mmap)
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
   bslice_eq_n(buf1, 0, buf2, 0, len, st);
 
-fn match_at_it(acc:int, i:int, st:int) -> int =
-  acc != 0 ? acc :
-  let hay = rd_u64_le(st, 120) in
-  let pat = rd_u64_le(st, 128) in
-  ub(hay, i) == ub(pat, i) ? 0 : 1;
 
-fn match_at(st:int, hay:int, pat:int, plen:int) -> int =
-  let a = wr_u64_le(st, 120, hay) in
-  let b = wr_u64_le(st, 128, pat) in
-  let r = iterate(match_at_it, plen, 0, st + ((a + b) & 0)) in
-  r == 0 ? 1 : 0;
 
-fn find_sub_it(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = rd_u64_le(st, 136) in
-  let pat = rd_u64_le(st, 144) in
-  let plen = rd_u64_le(st, 152) in
-  let hlen = rd_u64_le(st, 160) in
-  i + plen > hlen ? (0 - 1) :
-  (ub(hay, i) != ub(pat, 0) ? (0 - 1) :
-  (match_at(st, hay + i, pat, plen) == 1 ? i : (0 - 1)));
 
-fn find_sub(st:int, hay:int, hlen:int, pat:int, plen:int) -> int =
-  (plen <= 0 || plen > hlen) ? (0 - 1) :
-  let a = wr_u64_le(st, 136, hay) in
-  let b = wr_u64_le(st, 144, pat) in
-  let c = wr_u64_le(st, 152, plen) in
-  let d = wr_u64_le(st, 160, hlen) in
-  iterate(find_sub_it, hlen, 0 - 1, st + ((a + b + c + d) & 0));
 
 
 
@@ -532,12 +506,6 @@ fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   pool_end(p);
 
 effect(write, mem, fs_rw)
-fn fail(st:int, code:int) -> int =
-  let a = print_err(s_fail_p(st)) in
-  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
-  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
-  let c = print_err(s_nl(st + (b & 0))) in
-  code + (c & 0);
 
 // Compile src -> out_p with --det-compile --no-isolate --regions 0 --scalars 0 (and optional --cli)
 effect(fork, execve, wait4, exit_group, mem, proc)

@@ -24,11 +24,9 @@ import "gs_verify_io_common.gs"
 //   [80000..524288)  : elf1 read buffer
 //   [524288..968576) : elf2 read buffer
 
-fn magic_gsf1() -> int = 1196639793;
 fn chain_salt() -> int = 2048256;
 fn frame_geo() -> int = 64;
 fn frame_stride() -> int = 14;
-fn mask31() -> int = 2147483647;
 
 // --- Low-level byte/word memory helpers ---
 effect(mmap)
@@ -39,9 +37,6 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
-fn rd_i32_le(base:int, off:int) -> int =
-  let u = rd_u32_le(base, off) in
-  u >= 2147483648 ? u - 4294967296 : u;
 
 effect(mmap)
 
@@ -105,9 +100,6 @@ effect(read)
 effect(write, mmap)
 effect(write, mmap)
 effect(write, mmap)
-fn print_int(st:int, v:int) -> int =
-  let s = pool_end(bp_put_int(pool_begin(st), v)) in
-  print_str(s);
 
 // --- Static string builders ---
 effect(mmap)
@@ -226,23 +218,12 @@ fn s_tmp_elf(st:int, pid:int, idx:int) -> int =
 effect(mmap)
 
 effect(mmap)
-fn s_flag_ord(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 45, 45, 111, 114) in
-  let p = bp_put4(p, 100, 105, 110, 97) in
-  let p = bp_put(p, 108) in
-  pool_end(p);
 
 effect(mmap)
 
 effect(mmap)
 
 effect(mmap)
-fn s_flag_geo(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 45, 45, 103, 101) in
-  let p = bp_put(p, 111) in
-  pool_end(p);
 
 effect(mmap)
 fn s_geo_val(st:int) -> int =
@@ -263,11 +244,6 @@ fn s_flag_rr(st:int) -> int =
   pool_end(p);
 
 effect(mmap)
-fn s_m1(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put(p, 45) in
-  let p = bp_put(p, 49) in
-  pool_end(p);
 effect(mmap)
 fn s_1(st:int) -> int = pool_end(bp_put(pool_begin(st), 49));
 effect(mmap)
@@ -340,13 +316,6 @@ fn file_nonempty(st:int, path:int) -> int =
 effect(openat, read, close)
 
 effect(mmap)
-fn buf_eq_it(acc:int, i:int, st:int) -> int =
-  rd_u64_le(st, 48) == 0 ? acc :
-  let b1 = rd_u64_le(st, 32) in
-  let b2 = rd_u64_le(st, 40) in
-  ub(b1, i) == ub(b2, i) ? acc :
-  let w = wr_u64_le(st, 48, 0) in
-  acc + (w & 0);
 
 effect(mmap)
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
@@ -400,16 +369,12 @@ effect(pure, mmap) fn mix64(x:int) -> int =
 
 // Frame buffer word access at st + 70000 + 8 (skipping 8-byte u64 header)
 effect(mmap)
-fn fw_set(st:int, idx:int, val:int) -> int = wr_u32_le(st + 70008, idx * 4, val);
 effect(mmap)
 fn fw_get(st:int, idx:int) -> int = rd_i32_le(st + 70008, idx * 4);
 effect(mmap)
 fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 71000, idx * 4);
 
 effect(mmap)
-fn zero_frame_it(acc:int, i:int, st:int) -> int =
-  let w = fw_set(st, i, 0) in
-  acc + (w & 0);
 
 effect(mmap)
 fn build_op1_base(st:int, magic:int) -> int =
