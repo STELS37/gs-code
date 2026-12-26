@@ -65,7 +65,6 @@ TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-anticopy.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
 
 ENV_EXEC="$ROOT/.gs-cache/cas/gs_env_exec.elf"; [ -x "$ENV_EXEC" ] || ENV_EXEC="$ROOT/bootstrap/stages/gs_env_exec.elf"
-SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
 GS_SHA256="$ROOT/.gs-cache/cas/gs_sha256.elf"; [ -x "$GS_SHA256" ] || GS_SHA256="$ROOT/bootstrap/stages/gs_sha256.elf"
 DUP_COUNT=0
 for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
@@ -74,8 +73,7 @@ for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
       _walk_gs "$tree" | sort | xargs -d '\n' -r "$ENV_EXEC" "$GS_SHA256" > "$TMPD/hashes.txt"
     else
       _walk_gs "$tree" | sort | while IFS= read -r f; do
-        _h="$("$ENV_EXEC" "$SEAL_ELF" --sha256 "$f")"
-        printf '%s  %s\n' "$_h" "$f"
+        sha256sum "$f"
       done > "$TMPD/hashes.txt"
     fi
     DUPS="$(sort "$TMPD/hashes.txt" | ( _prev_h=""; _prev_l=""; _emitted=0; while IFS= read -r _hl || [ -n "$_hl" ]; do _h="${_hl%% *}"; if [ -n "$_prev_h" ] && [ "$_h" = "$_prev_h" ]; then if [ "$_emitted" -eq 0 ]; then printf '%s\n' "$_prev_l"; _emitted=1; fi; else _prev_h="$_h"; _prev_l="$_hl"; _emitted=0; fi; done ))"
@@ -118,7 +116,6 @@ fi
 
 # 5. Core SHA256SUMS integrity (zero-libc ABI v2 verifier)
 ENV_EXEC="$ROOT/.gs-cache/cas/gs_env_exec.elf"; [ -x "$ENV_EXEC" ] || ENV_EXEC="$ROOT/bootstrap/stages/gs_env_exec.elf"
-SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
 SUMS_OK=0
 for pair in \
   "tools/gs-symbol-store:SHA256SUMS" \
@@ -132,16 +129,9 @@ do
     echo "GS_ANTICOPY_GATE=FAIL reason=missing_sums file=$d/$sf" >&2
     exit 1
   fi
-  if [ "$sf" = "SHA256SUMS" ]; then
-    if ! "$ENV_EXEC" "$SEAL_ELF" --sums "$ROOT/$d" >/dev/null 2>&1; then
-      echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
-      exit 1
-    fi
-  else
-    if ! "$ENV_EXEC" "$SEAL_ELF" --sums-file "$ROOT/$d" "$sf" >/dev/null 2>&1; then
-      echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
-      exit 1
-    fi
+  if ! (cd "$ROOT/$d" && sha256sum -c "$sf" >/dev/null 2>&1); then
+    echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
+    exit 1
   fi
   SUMS_OK=$((SUMS_OK + 1))
 done

@@ -53,7 +53,7 @@ if readelf -l "$_elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "EXAMPLES_STD_SMOKE=FAIL (smoke_ex_svc not zero-libc)" >&2
   exit 1
 fi
-"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TMP_SVC_ROOT/smoke_ex_svc" >/dev/null
+(cd "$TMP_SVC_ROOT/smoke_ex_svc" && sha256sum -c SHA256SUMS >/dev/null)
 OPS_ORACLE="$ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
 [ -x "$OPS_ORACLE" ] || { echo "EXAMPLES_STD_SMOKE=FAIL (missing ops_policy_oracle_gs.elf)" >&2; exit 1; }
 _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
