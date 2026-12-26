@@ -11,8 +11,8 @@ Commands:
   gs-atlas --gc-unused   # grace-period auto-GC (--dry-run default, --apply)
 
 Live Codebase Snapshot:
-  gs_files=658 | std/*.gs=92 | *-parts/=0 | foreign=0
-  symbols=34871 (documented=10977, doc_cov=31.4%) | debt_tags=0 | callers=118376 | dangling_refs=0 | unused=0
+  gs_files=661 | std/*.gs=92 | *-parts/=0 | foreign=0
+  symbols=34968 (documented=12257, doc_cov=35.0%) | debt_tags=0 | callers=118675 | dangling_refs=0 | unused=0
   roadmap: DONE=19 IN_PROGRESS=12 REVIEW=0 BLOCKED=0 OPEN=6 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
 
 Invariants:
