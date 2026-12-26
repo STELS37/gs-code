@@ -390,7 +390,7 @@ fn scan_beq_step(b:int, i:int) -> int =
   );
 effect(mmap)
 fn scan_beq(b:int, pos:int, lim:int) -> int =
-  rd64(iterate(scan_beq_step, 192, sq(b, wr64(b, 64, pos) + wr64(b, 56, lim))), 64);
+  rd64(iterate(scan_beq_step, 1024, sq(b, wr64(b, 64, pos) + wr64(b, 56, lim))), 64);
 
 effect(mmap)
 fn parse_fns_step(b:int, i:int) -> int =
