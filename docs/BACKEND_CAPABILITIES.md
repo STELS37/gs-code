@@ -11,11 +11,12 @@ Explicit, fail-closed capability matrix across the three tested GS compiler targ
 | **Time (`EF_TIME=8`)** | Supported (`clock_gettime`) | Unsupported (fail-closed) | Partial (`clock_time_get` WASI import) |
 | **Filesystem (`EF_FS_RO=16`, `EF_FS_RW=32`)** | Supported (`openat` `0x20643` RO/RW, `O_NOFOLLOW` guards) | Basic `read`/`write`/`exit_group` only; full FS unsupported | `fd_write` only; arbitrary FS mutation unsupported |
 | **Network (`EF_NET_TCP=64`)** | Supported (`socket` `SOCK_STREAM`, `accept`/`poll`/`getsockname`/`getsockopt`, widened `fcntl`/`clock_gettime`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
+| **Network UDP (`EF_NET_UDP=512`)** | Supported (`socket` `AF_INET\|AF_INET6` `SOCK_DGRAM` only, `sendto`/`recvfrom`/`bind`/`getsockname`/`setsockopt`; live `SIGSYS=-31` on `SOCK_STREAM` and DNS loopback `query_parity=True`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
 | **Process (`EF_PROC=256`)** | Supported (`pipe2` `0x80800`, `vfork`/`execve`/`wait4`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
-| **Memory syscall (`EF_MEM=128`)** | Supported (combined effect mask max `504`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
+| **Memory syscall (`EF_MEM=128`)** | Supported (combined effect mask max `1016` with `EF_NET_UDP=512`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
 | **Sandboxing** | seccomp-BPF (`AUDIT_ARCH_X86_64`) + Landlock ABI=6 (`--landlock-ro`) | Optional seccomp-BPF prologue (`AUDIT_ARCH_AARCH64=0xC00000B7`); no Landlock driver | Host WASI capability boundary only (no Linux kernel BPF/Landlock) |
 | **Determinism** | Verified (`--det-compile`, `det=1`, `zero_libc=1`, `gen1==gen2`) | Verified in QEMU smoke (`exit0`, `hello`, `arith`, `std_fnv1a`) | Deterministic LEB128 module emission |
-| **Self-host `S1..S5`** | Supported (canonical `bootstrap/` 7-ELF bundle, `<1 MiB`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
+| **Self-host `S1..S5`** | Supported (canonical `bootstrap/` 7-ELF bundle, `733,320 B / 1,048,576 B`, headroom `315,256 B`) | Unsupported (fail-closed) | Unsupported (fail-closed) |
 | **Committed artifacts** | Strictly 7 minimal `bootstrap/` `.elf` files (`<1 MiB`) | **0** derived `.elf` committed | **0** derived `.wasm` committed |
 | **Verification harness** | `scripts/test-gs-run-ergonomics.py` (`18/18`), `--fixed-point`, `--doctor` | `src/selfhost/aarch64_elf_smoke.py` | `src/selfhost/wasm32_mvp_smoke.py`, `src/selfhost/wasm32_gse4_parity_smoke.py` |
 

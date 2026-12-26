@@ -19,7 +19,7 @@ No roadmap item is marked complete without live runnable support.
 
 | Target | Actual Status | Verified Evidence / Missing Capability |
 | --- | --- | --- |
-| **`x86_64-linux`** | **Production / Primary** | Full `S1–S5` self-host fixpoint (`gen2 == gen3`), zero-libc ELF64, seccomp-BPF + Landlock ABI=6, `gs-seed` multicall CLI, `EF_NET_TCP`/`EF_PROC`/`EF_TIME`. |
+| **`x86_64-linux`** | **Production / Primary** | Full `S1–S5` self-host fixpoint (`gen2 == gen3`), zero-libc ELF64, seccomp-BPF + Landlock ABI=6, `gs-seed` multicall CLI, `EF_NET_TCP`/`EF_NET_UDP=512` (live `SOCK_DGRAM` verified, `SIGSYS=-31` on `SOCK_STREAM`)/`EF_PROC`/`EF_TIME`, S5 `171,071 B`, bundle `733,320 B / 1,048,576 B` (headroom `315,256 B`). |
 | **`aarch64-linux`** | **Prototype / Partial** | Syscall definitions in `src/selfhost/aarch64-elf.gs` (`clock_gettime` 113, `epoll_*` 20/21/22) and `src/selfhost/aarch64_elf_smoke.py` (QEMU smoke); not yet full self-host fixpoint or production runtime. |
 | **`wasm32`** | **Contract / ABI only** | `bindings/gse4/gse4_wasm_abi.wat` and `benchmarks/agentic-arena/*_bwasm_*.gs` guard specs; no production zero-dep `gs -> wasm32` compiler backend wired into `S1–S5`. |
 | **Desktop GUI (Wayland/X11/macOS/Win)** | **Not implemented** | No windowing, input, GPU present, or audio sink bindings in `std/`. |
