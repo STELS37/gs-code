@@ -1296,7 +1296,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_effect_bpf.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_effect_bpf.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_effect_bpf.gs \"$CAS\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --check std/ir_core.gs >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_auto_seccomp_elf_pipeline.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; test \"$(env -i PATH=\"\" \"$CAS\" 2 367 0 0 | od -An -tu8 | tr -d \" \")\" = 1 && test \"$(env -i PATH=\"\" \"$CAS\" 2 367 1 0 | od -An -tu8 | tr -d \" \")\" = 1"
       ],
       "status": "active"
     },
