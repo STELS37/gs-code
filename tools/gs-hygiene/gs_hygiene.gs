@@ -158,22 +158,13 @@ fn ghyg_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 fn ghyg_is_word(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
-/// Step helper for bounded C-string length scan.
-fn ghyg_cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);
-
-/// Return bounded length of NUL-terminated string.
-fn ghyg_cstr_len(p:int) -> int =
-  let r = iterate(ghyg_cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 0 : r;
-
 /// Advance past leading "./" path prefix.
 fn ghyg_skip_dotslash(p:int) -> int =
   (ub(p, 0) == 46 && ub(p, 1) == 47) ? (p + 2) : p;
 
 /// Return 1 if NUL-terminated path ends with ".gs".
 fn ghyg_ends_gs(p:int) -> int =
-  let n = ghyg_cstr_len(p) in
+  let n = bslice_cstr_len(p, 4096) in
   end3(p, n, 46, 103, 115);
 
 /// Return 1 if byte is ASCII horizontal whitespace.
@@ -346,7 +337,7 @@ fn ghyg_oa_scan_buf(st:int, n:int) -> int =
 /// Return 1 if path is in openat-nofollow allowlist.
 fn ghyg_oa_is_excluded(raw_p:int) -> int =
   let p = ghyg_skip_dotslash(raw_p) in
-  let n = ghyg_cstr_len(p) in
+  let n = bslice_cstr_len(p, 4096) in
   (n >= 22 && ub(p,0)==116 && ub(p,1)==111 && ub(p,2)==111 && ub(p,3)==108 && ub(p,4)==115 && ub(p,5)==47 && ub(p,6)==103 && ub(p,7)==115 && ub(p,8)==45 && ub(p,9)==115 && ub(p,10)==121 && ub(p,11)==109 && ub(p,12)==98 && ub(p,13)==111 && ub(p,14)==108 && ub(p,15)==45 && ub(p,16)==115 && ub(p,17)==116 && ub(p,18)==111 && ub(p,19)==114 && ub(p,20)==101 && ub(p,21)==47) ? 1 :
   (n >= 23 && ub(p,0)==116 && ub(p,1)==111 && ub(p,2)==111 && ub(p,3)==108 && ub(p,4)==115 && ub(p,5)==47 && ub(p,6)==115 && ub(p,7)==108 && ub(p,8)==116 && ub(p,9)==101 && ub(p,10)==115 && ub(p,11)==104 && ub(p,12)==107 && ub(p,13)==97 && ub(p,14)==45 && ub(p,15)==103 && ub(p,16)==97 && ub(p,17)==116 && ub(p,18)==101 && ub(p,19)==119 && ub(p,20)==97 && ub(p,21)==121 && ub(p,22)==47) ? 1 :
   0;
@@ -354,7 +345,7 @@ fn ghyg_oa_is_excluded(raw_p:int) -> int =
 /// Return 1 if path is under tools/slteshka-gateway/.
 fn ghyg_is_slteshka_gw(raw_p:int) -> int =
   let p = ghyg_skip_dotslash(raw_p) in
-  let n = ghyg_cstr_len(p) in
+  let n = bslice_cstr_len(p, 4096) in
   (n >= 23 && ub(p,0)==116 && ub(p,1)==111 && ub(p,2)==111 && ub(p,3)==108 && ub(p,4)==115 && ub(p,5)==47 &&
    ub(p,6)==115 && ub(p,7)==108 && ub(p,8)==116 && ub(p,9)==101 && ub(p,10)==115 && ub(p,11)==104 &&
    ub(p,12)==107 && ub(p,13)==97 && ub(p,14)==45 && ub(p,15)==103 && ub(p,16)==97 && ub(p,17)==116 &&
@@ -659,13 +650,6 @@ fn is_scan_slteshka_gw(p:int) -> int =
 /// Exact NUL-terminated match for scan-slteshka-mp subcommand.
 fn is_scan_slteshka_mp(p:int) -> int =
   (ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 45 && ub(p, 5) == 115 && ub(p, 6) == 108 && ub(p, 7) == 116 && ub(p, 8) == 101 && ub(p, 9) == 115 && ub(p, 10) == 104 && ub(p, 11) == 107 && ub(p, 12) == 97 && ub(p, 13) == 45 && ub(p, 14) == 109 && ub(p, 15) == 112 && ub(p, 16) == 0) ? 1 : 0;
-
-/// Compute bounded length (up to 256 bytes) of a NUL-terminated C string.
-fn ghyg_cstr_len_step(acc:int, i:int, p:int) -> int =
-  (acc == i && ub(p, i) != 0) ? i + 1 : acc;
-
-/// Return bounded length of NUL-terminated needle string (max 256 bytes).
-fn ghyg_cstr_len(p:int) -> int = iterate(ghyg_cstr_len_step, 256, 0, p);
 
 /// Compare one byte of needle against haystack buffer at current base offset.
 fn ghyg_exp_eq_step(acc:int, j:int, st:int) -> int =
@@ -1029,7 +1013,7 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
   is_expect_stdin(a1) == 1 ? (
     argc < 3 ? (let w = sys_write(2, "FAIL[expect-stdin]: missing or empty token arg | WHY: needle token is required (1..255 B) | FIX: pass token after expect-stdin\n", 127) in sys_exit(201 + (w & 0))) :
     let tp = cli_argv_ptr(2) in
-    let tl = ghyg_cstr_len(tp) in
+    let tl = bslice_cstr_len(tp, 256) in
     (tl <= 0 || tl >= 256) ? (let w = sys_write(2, "FAIL[expect-stdin]: missing or empty token arg | WHY: needle token is required (1..255 B) | FIX: pass token after expect-stdin\n", 127) in sys_exit(201 + (w & 0))) :
     let s0 = w34_rob_sset(reset_counts(st), 3, 0) in
     let n = iterate(read_stdin_step, 1024, 0, s0) in
