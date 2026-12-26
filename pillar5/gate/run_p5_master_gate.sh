@@ -25,14 +25,22 @@ for d in tools/gs-law-witness pillar5/machine-fsm pillar5/deterministic-replay p
   fi
 done
 
-# 2. Verify zero-libc ELF64 headers across all 5 Pillar 5 ELFs
+# 2. Verify zero-libc ELF64 headers across all 5 Pillar 5 ELFs via pure-GS oracle
+OPS_ORACLE="$ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "FAIL missing ops oracle: $OPS_ORACLE" >&2; exit 36; }
+p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
 ZERO_LIBC=1
 for elf in "$LAW_ELF" "$FSM_ELF" "$REPLAY_ELF" "$ENUM_ELF" "$GATE_ELF"; do
   I=$(readelf -lW "$elf" | grep -c 'INTERP' || true)
   D=$(readelf -SW "$elf" | grep -c 'DYNAMIC' || true)
   N=$(readelf -dW "$elf" | grep -c 'NEEDED' || true)
-  if [ "$I" != "0" ] || [ "$D" != "0" ] || [ "$N" != "0" ]; then
-    echo "FAIL zero-libc header violation: $elf (INTERP=$I DYN=$D NEEDED=$N)" >&2
+  RES=$( { p32 64; p32 0; p32 5; p32 "$I"; p32 "$D"; p32 "$N"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )
+  set -- $RES
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "FAIL zero-libc header violation: $elf (INTERP=$I DYN=$D NEEDED=$N oracle=${1:-?}:${2:-?})" >&2
     ZERO_LIBC=0
   fi
 done

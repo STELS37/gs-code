@@ -189,18 +189,31 @@ if [ -n "$P_SHA" ] && "$DRIVER" patch "$P_SRC" app_main "$P_SHA" "$P_REPL" --out
   fi
 fi
 
+p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
+
+ARENA_ORACLE="$ARENA_DIR/zero-libc/arena_policy_oracle_gs.elf"
+[ -x "$ARENA_ORACLE" ] || { echo "ARENA52_NATIVE=FAIL missing=$ARENA_ORACLE" >&2; exit 2; }
+
 stat_col() {
   _col="$1"
   _pct="$2"
-  tail -n +2 "$TSV_FILE" | cut -d"$TAB" -f"$_col" | sort -n | awk -v p="$_pct" '
-    { a[++n] = $1 }
-    END {
-      if (n == 0) { print 0; exit }
-      idx = int((n * p + 99) / 100)
-      if (idx < 1) idx = 1
-      if (idx > n) idx = n
-      print a[idx]
-    }'
+  _vals="$(tail -n +2 "$TSV_FILE" | cut -d"$TAB" -f"$_col" | sort -n)"
+  _n="$(printf '%s\n' "$_vals" | awk 'NF{c++} END{print c+0}')"
+  if [ "$_n" -eq 0 ]; then
+    echo 0
+    return
+  fi
+  _res="$( { p32 64; p32 0; p32 5; p32 "$_n"; p32 "$_pct"; dd if=/dev/zero bs=244 count=1 2>/dev/null; } | env -i PATH="" "$ARENA_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ]; then
+    echo "ARENA52_NATIVE=FAIL stat_col_oracle rc=${1:-?} n=$_n pct=$_pct" >&2
+    exit 1
+  fi
+  _idx="${2:-1}"
+  printf '%s\n' "$_vals" | sed -n "${_idx}p"
 }
 
 MED_COLD="$(stat_col 9 50)"

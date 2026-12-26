@@ -148,31 +148,39 @@ cmd_check_effect() {
   [ -f "$_src" ] || { echo "GS_CAP_EFFECT=FAIL missing_source=$_src" >&2; exit 1; }
   check_manifest_schema "$_mf"
   _req=0
-  _missing=""
   # Static effect scan over imports & capability-guarded symbols
   if grep -qE '^[[:space:]]*import[[:space:]]+std/http1([[:space:]]|$)' "$_src"; then
     _req=$(( _req | 16 ))
-    [ $(( CAP_MASK & 16 )) -ne 0 ] || _missing="${_missing}cap:http1,"
   fi
   if grep -qE '^[[:space:]]*import[[:space:]]+std/storage([[:space:]]|$)|mmap_kv' "$_src"; then
     _req=$(( _req | 8 ))
-    [ $(( CAP_MASK & 8 )) -ne 0 ] || _missing="${_missing}cap:mmap-kv,"
   fi
   if grep -qE 'epoll_create|epoll_wait|epoll_ctl' "$_src"; then
     _req=$(( _req | 1 ))
-    if [ $(( CAP_MASK & 1 )) -eq 0 ] && [ $(( CAP_MASK & 16 )) -eq 0 ]; then
-      _missing="${_missing}cap:event-loop,"
-    fi
   fi
   if grep -qE 'AF_INET|tcp_listen|tcp_connect' "$_src"; then
     _req=$(( _req | 2 ))
-    [ $(( CAP_MASK & 2 )) -ne 0 ] || _missing="${_missing}cap:net-tcp,"
   fi
   if grep -qE 'AF_UNIX|unix_listen|unix_connect' "$_src"; then
     _req=$(( _req | 4 ))
-    [ $(( CAP_MASK & 4 )) -ne 0 ] || _missing="${_missing}cap:net-unix,"
   fi
-  if [ -n "$_missing" ]; then
+  _ops_oracle="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"
+  [ -x "$_ops_oracle" ] || { echo "GS_CAP_EFFECT=FAIL missing_oracle=$_ops_oracle" >&2; exit 1; }
+  _p32() {
+    _v="$1"
+    printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+  }
+  _res="$( { _p32 64; _p32 0; _p32 3; _p32 "$CAP_MASK"; _p32 "$_req"; dd if=/dev/zero bs=244 count=1 2>/dev/null; } | env -i PATH="" "$_ops_oracle" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  _orc="${1:-2}"
+  _omask="${2:-0}"
+  if [ "$_orc" != "0" ]; then
+    _missing=""
+    [ $(( _omask & 16 )) -ne 0 ] && _missing="${_missing}cap:http1,"
+    [ $(( _omask & 8 )) -ne 0 ] && _missing="${_missing}cap:mmap-kv,"
+    [ $(( _omask & 1 )) -ne 0 ] && _missing="${_missing}cap:event-loop,"
+    [ $(( _omask & 2 )) -ne 0 ] && _missing="${_missing}cap:net-tcp,"
+    [ $(( _omask & 4 )) -ne 0 ] && _missing="${_missing}cap:net-unix,"
     _missing="${_missing%,}"
     echo "GS_CAP_EFFECT=DENY file=$_src required_mask=$_req granted_mask=$CAP_MASK missing=$_missing" >&2
     exit 1
