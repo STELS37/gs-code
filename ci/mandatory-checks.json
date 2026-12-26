@@ -1061,6 +1061,27 @@
       "expected_result": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS",
       "real_failure_mode": "regression in S4 rs_hop256 10/16-term && ternary chain lowering (games & servers_and_db), broken cutover script syntax, missing --confirm-owner-window guard, or dry-run drift",
       "mandatory": true
+    },
+    {
+      "id": "test-symstore-snapshot-ci",
+      "category": "phase3-symbol-store",
+      "source": "scripts/test-symstore-snapshot-ci.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-symstore-snapshot-ci.py",
+        "scripts/gs-symbol-store.py",
+        "tools/gs-symbol-store/gs_symstore_engine.gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-symstore-snapshot-ci.py"
+      ],
+      "expected_result": "SYMSTORE_SNAPSHOT_CI=PASS",
+      "real_failure_mode": "gs_symstore_engine snapshot compaction/rotation regression, missing-ELF fallback silent failure, ERR 313 fail-closed bypass, multi-epoch idempotency break, or >2 MiB streaming WAL cap",
+      "mandatory": true
     }
   ]
 }

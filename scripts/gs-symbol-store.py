@@ -1025,6 +1025,21 @@ def run_self_test():
 DEFAULT_NATIVE_ENGINE = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "gs-symbol-store", "gs_symstore_engine.elf")
 )
+CAS_NATIVE_ENGINE = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".gs-cache", "cas", "gs_symstore_engine.elf")
+)
+
+
+def resolve_native_engine(elf_path=None):
+    """Resolve gs_symstore_engine.elf: explicit arg > env override > CAS > tools path."""
+    if elf_path:
+        return elf_path
+    env_elf = os.environ.get("GS_SYMSTORE_ENGINE_ELF")
+    if env_elf is not None and env_elf != "":
+        return env_elf
+    if os.path.isfile(CAS_NATIVE_ENGINE):
+        return CAS_NATIVE_ENGINE
+    return DEFAULT_NATIVE_ENGINE
 
 
 class NativeShardEngine:
@@ -1032,7 +1047,7 @@ class NativeShardEngine:
 
     def __init__(self, store_root, elf_path=None):
         self.store_root = store_root
-        self.elf_path = elf_path or DEFAULT_NATIVE_ENGINE
+        self.elf_path = resolve_native_engine(elf_path)
         if not os.path.isfile(self.elf_path):
             raise StoreError(ERR_BAD_CLI, f"native engine not found: {self.elf_path}")
         ensure_store_dirs(store_root)
@@ -1077,9 +1092,9 @@ class NativeShardEngine:
         cm = 1 if commit_mode == "global" else 0
         line = (
             f"PATCH {sym_id} {kind} {name_hash} {arity} {eff_mask} {body_hash} "
-            f"{0 if base_sym_hash is None else base_sym_hash} "
-            f"{0 if expected_root is None else expected_root} "
-            f"{0 if expected_shard_root is None else expected_shard_root} "
+            f"{-1 if base_sym_hash is None else base_sym_hash} "
+            f"{-1 if expected_root is None else expected_root} "
+            f"{-1 if expected_shard_root is None else expected_shard_root} "
             f"{-1 if prev_eff_mask is None else prev_eff_mask} "
             f"{tx_hash} {cm}"
         )
@@ -1087,55 +1102,63 @@ class NativeShardEngine:
         if parts[0] == "ERR":
             code = int(parts[1])
             raise StoreError(code, ERROR_NAMES.get(code, f"ERR_{code}"))
-        if parts[0] == "IDEM":
-            sid, sroot, shash, seq = map(int, parts[1:5])
+        if parts[0] == "OK" and len(parts) >= 8:
+            # Protocol: OK <idemp> <sym_id> <sid> <sroot> <sym_hash> <groot> <seq>
+            idemp, r_sym_id, sid, sroot, shash, groot, seq = map(int, parts[1:8])
             return {
                 "status": "ok",
-                "idempotent": True,
-                "sym_id": sym_id,
+                "engine": "native",
+                "idempotent": bool(idemp),
+                "sym_id": r_sym_id,
                 "shard_id": sid,
                 "shard_root": sroot,
                 "sym_hash": shash,
                 "seq": seq,
-                "commit_path": "native_shard_head",
+                "root": None if cm == 0 else groot,
+                "commit_path": "native_global" if cm == 1 else "native_shard_head",
+                "epoch_pending": (cm == 0),
             }
-        sid, sroot, shash, seq, groot = map(int, parts[1:6])
-        return {
-            "status": "ok",
-            "idempotent": False,
-            "sym_id": sym_id,
-            "shard_id": sid,
-            "shard_root": sroot,
-            "sym_hash": shash,
-            "seq": seq,
-            "root": None if cm == 0 else groot,
-            "commit_path": "native_global" if cm == 1 else "native_shard_head",
-            "epoch_pending": (cm == 0),
-        }
+        raise StoreError(ERR_BAD_CLI, f"unexpected PATCH response: {' '.join(parts)}")
 
     def query_root(self):
         parts = self._send("QUERY_ROOT").split()
         if parts[0] == "ERR":
             raise StoreError(int(parts[1]), "query_root failed")
-        return {"status": "ok", "root": int(parts[1]), "epoch_dirty": bool(int(parts[2]))}
+        if parts[0] != "OK" or len(parts) < 2:
+            raise StoreError(ERR_BAD_CLI, f"unexpected QUERY_ROOT response: {' '.join(parts)}")
+        return {"status": "ok", "engine": "native", "root": int(parts[1])}
 
     def query_shard(self, shard_id):
         parts = self._send(f"QUERY_SHARD {shard_id}").split()
         if parts[0] == "ERR":
             raise StoreError(int(parts[1]), "query_shard failed")
-        return {"status": "ok", "shard_id": int(parts[1]), "shard_root": int(parts[2]), "seq": int(parts[3])}
+        if parts[0] != "OK" or len(parts) < 5:
+            raise StoreError(ERR_BAD_CLI, f"unexpected QUERY_SHARD response: {' '.join(parts)}")
+        return {
+            "status": "ok",
+            "engine": "native",
+            "shard_id": int(parts[1]),
+            "shard_root": int(parts[2]),
+            "seq": int(parts[3]),
+            "count": int(parts[4]),
+        }
 
     def query_sym(self, sym_id):
         parts = self._send(f"QUERY_SYM {sym_id}").split()
         if parts[0] == "ERR":
             raise StoreError(int(parts[1]), "query_sym failed")
-        sid, kind, name_h, arity, eff, body_h, sym_h = map(int, parts[1:8])
+        if parts[0] != "OK" or len(parts) < 10:
+            raise StoreError(ERR_BAD_CLI, f"unexpected QUERY_SYM response: {' '.join(parts)}")
+        # Protocol: OK <sym_id> <sid> <sroot> <kind> <name_h> <arity> <eff> <body_h> <sym_h>
+        r_sym_id, sid, sroot, kind, name_h, arity, eff, body_h, sym_h = map(int, parts[1:10])
         return {
             "status": "ok",
-            "sym_id": sym_id,
+            "engine": "native",
+            "sym_id": r_sym_id,
             "shard_id": sid,
+            "shard_root": sroot,
             "symbol": {
-                "sym_id": sym_id,
+                "sym_id": r_sym_id,
                 "kind": kind,
                 "name_hash": name_h,
                 "arity": arity,
@@ -1149,13 +1172,45 @@ class NativeShardEngine:
         parts = self._send("SNAPSHOT").split()
         if parts[0] == "ERR":
             raise StoreError(int(parts[1]), "snapshot failed")
-        return {"status": "ok", "root": int(parts[1]), "dirty_shards_flushed": int(parts[2])}
+        if parts[0] != "OK" or len(parts) < 3:
+            raise StoreError(ERR_BAD_CLI, f"unexpected SNAPSHOT response: {' '.join(parts)}")
+        return {
+            "status": "ok",
+            "engine": "native",
+            "root": int(parts[1]),
+            "dirty_shards_flushed": int(parts[2]),
+        }
+
+    def compact(self):
+        parts = self._send("COMPACT").split()
+        if parts[0] == "ERR":
+            raise StoreError(int(parts[1]), "compact failed")
+        if parts[0] != "OK" or len(parts) < 5:
+            raise StoreError(ERR_BAD_CLI, f"unexpected COMPACT response: {' '.join(parts)}")
+        # Protocol: OK <groot> <epoch> <total_syms> <snap_bytes>
+        return {
+            "status": "ok",
+            "engine": "native",
+            "root": int(parts[1]),
+            "epoch": int(parts[2]),
+            "total_syms": int(parts[3]),
+            "snapshot_bytes": int(parts[4]),
+            "wal_rotated": True,
+        }
 
     def replay(self, rebuild_refs=False):
         parts = self._send(f"REPLAY {1 if rebuild_refs else 0}").split()
         if parts[0] == "ERR":
             raise StoreError(int(parts[1]), "replay failed")
-        return {"status": "ok", "root": int(parts[1]), "replayed_records": int(parts[2]), "rebuilt_refs": rebuild_refs}
+        if parts[0] != "OK" or len(parts) < 3:
+            raise StoreError(ERR_BAD_CLI, f"unexpected REPLAY response: {' '.join(parts)}")
+        return {
+            "status": "ok",
+            "engine": "native",
+            "root": int(parts[1]),
+            "replayed_records": int(parts[2]),
+            "rebuilt_refs": rebuild_refs,
+        }
 
     def close(self):
         if self.proc.poll() is None:
@@ -1183,7 +1238,7 @@ def build_parser():
         "--engine",
         choices=("auto", "native", "python"),
         default="auto",
-        help="Execution engine: auto (prefer zero-libc pure-GS when available for single-shard/epoch ops), native, or python",
+        help="Execution engine: auto (prefer zero-libc pure-GS when available, explicit python_fallback otherwise), native, or python",
     )
     sub = p.add_subparsers(dest="cmd")
 
@@ -1218,7 +1273,10 @@ def build_parser():
     ps = sub.add_parser("snapshot", help="Flush atomic per-shard heads into a refs/main epoch Merkle root snapshot")
     ps.add_argument("--store", required=True)
 
-    pr = sub.add_parser("replay", help="Replay and verify all 64 shard txlogs")
+    pc = sub.add_parser("compact", help="Write GSNP v1 binary snapshot checkpoint and atomically rotate engine.wal")
+    pc.add_argument("--store", required=True)
+
+    pr = sub.add_parser("replay", help="Replay and verify all 64 shard txlogs (or snapshot+delta WAL on native engine)")
     pr.add_argument("--store", required=True)
     pr.add_argument("--rebuild-refs", action="store_true")
     return p
@@ -1233,13 +1291,31 @@ def main(argv=None):
         print(json.dumps({"error": ERR_BAD_CLI, "name": ERROR_NAMES[ERR_BAD_CLI], "detail": "missing subcommand"}), file=sys.stderr)
         return ERR_BAD_CLI
     try:
-        use_native = (
-            args.engine == "native"
-            and args.cmd in ("query", "patch", "snapshot", "replay")
+        native_eligible = (
+            args.cmd in ("query", "patch", "snapshot", "compact", "replay")
             and not (args.cmd == "patch" and (args.shard_locks or args.edge_dsts))
         )
+        elf_candidate = resolve_native_engine()
+        fallback_reason = None
+        if args.engine == "native":
+            use_native = native_eligible
+            if not native_eligible:
+                raise StoreError(ERR_BAD_CLI, f"subcommand/options not supported on native engine: {args.cmd}")
+        elif args.engine == "auto" and native_eligible:
+            if os.path.isfile(elf_candidate):
+                use_native = True
+            else:
+                use_native = False
+                fallback_reason = f"native_engine_missing:{elf_candidate}"
+        else:
+            use_native = False
+            if args.engine == "auto" and not native_eligible:
+                fallback_reason = "multi_shard_or_edge_patch_python_only"
+
         if use_native:
-            with NativeShardEngine(args.store) as eng:
+            with NativeShardEngine(args.store, elf_path=elf_candidate) as eng:
+                if args.cmd != "replay":
+                    eng.replay(rebuild_refs=False)
                 if args.cmd == "query":
                     if args.sym_id is not None:
                         res = eng.query_sym(args.sym_id)
@@ -1264,36 +1340,49 @@ def main(argv=None):
                     )
                 elif args.cmd == "snapshot":
                     res = eng.snapshot()
+                elif args.cmd == "compact":
+                    res = eng.compact()
                 elif args.cmd == "replay":
                     res = eng.replay(rebuild_refs=args.rebuild_refs)
-        elif args.cmd == "query":
-            res = cmd_query(args.store, sym_id=args.sym_id, want_root=args.root, shard_id=args.shard_id)
-        elif args.cmd == "patch":
-            shard_locks = [int(x) for x in args.shard_locks.split(",") if x.strip()] if args.shard_locks else None
-            edge_dsts = [int(x) for x in args.edge_dsts.split(",") if x.strip()] if args.edge_dsts else None
-            res = cmd_patch(
-                args.store,
-                sym_id=args.sym_id,
-                kind=args.kind,
-                name_hash=args.name_hash,
-                arity=args.arity,
-                eff_mask=args.eff_mask,
-                body_hash=args.body_hash,
-                base_sym_hash=args.base_sym_hash,
-                expected_root=args.expected_root,
-                expected_shard_root=args.expected_shard_root,
-                prev_eff_mask=args.prev_eff_mask,
-                tx_hash=args.tx_hash,
-                shard_locks=shard_locks,
-                edge_dsts=edge_dsts,
-                commit_mode=args.commit_mode,
-            )
-        elif args.cmd == "snapshot":
-            res = cmd_snapshot_epoch(args.store)
-        elif args.cmd == "replay":
-            res = cmd_replay(args.store, rebuild_refs=args.rebuild_refs)
         else:
-            raise StoreError(ERR_BAD_CLI, f"unknown subcommand: {args.cmd}")
+            if args.cmd == "query":
+                res = cmd_query(args.store, sym_id=args.sym_id, want_root=args.root, shard_id=args.shard_id)
+            elif args.cmd == "patch":
+                shard_locks = [int(x) for x in args.shard_locks.split(",") if x.strip()] if args.shard_locks else None
+                edge_dsts = [int(x) for x in args.edge_dsts.split(",") if x.strip()] if args.edge_dsts else None
+                res = cmd_patch(
+                    args.store,
+                    sym_id=args.sym_id,
+                    kind=args.kind,
+                    name_hash=args.name_hash,
+                    arity=args.arity,
+                    eff_mask=args.eff_mask,
+                    body_hash=args.body_hash,
+                    base_sym_hash=args.base_sym_hash,
+                    expected_root=args.expected_root,
+                    expected_shard_root=args.expected_shard_root,
+                    prev_eff_mask=args.prev_eff_mask,
+                    tx_hash=args.tx_hash,
+                    shard_locks=shard_locks,
+                    edge_dsts=edge_dsts,
+                    commit_mode=args.commit_mode,
+                )
+            elif args.cmd == "snapshot":
+                res = cmd_snapshot_epoch(args.store)
+            elif args.cmd == "compact":
+                res = cmd_snapshot_epoch(args.store)
+                res["snapshot_bytes"] = 0
+                res["wal_rotated"] = False
+            elif args.cmd == "replay":
+                res = cmd_replay(args.store, rebuild_refs=args.rebuild_refs)
+            else:
+                raise StoreError(ERR_BAD_CLI, f"unknown subcommand: {args.cmd}")
+            if isinstance(res, dict):
+                if fallback_reason is not None:
+                    res["engine"] = "python_fallback"
+                    res["fallback_reason"] = fallback_reason
+                else:
+                    res.setdefault("engine", "python")
         print(json.dumps(res, sort_keys=True))
         return ERR_OK
     except StoreError as exc:
