@@ -3157,3 +3157,18 @@ test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/keepalived-conf-vrrp-hdr-pure-gs/keepalived_conf_vrrp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "1b49fb817f4427f5a80912491f23d83c571c9a4bf7411f9974d3254f9924651a" || exit 1
 # renovate-json-cfg-hdr-pure-gs (nw=8192, 36ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/renovate-json-cfg-hdr-pure-gs/renovate_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5d15b369540ec1d9856cd897aef38ad88251ef0b96fdc400cb073fd5250110fc" || exit 1
+
+# babel-rc-json-hdr-pure-gs (nw=8192, 18ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/babel-rc-json-hdr-pure-gs/babel_rc_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "760d4f7a1bd6906cadee8ba19d2273d779535aa0d66f99957e1d5b15a1328473" || exit 1
+# feed-json-v11-hdr-pure-gs (nw=8192, 58ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/feed-json-v11-hdr-pure-gs/feed_json_v11_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "d14506fc2d15930c3ff28e86ff0aca0d3491f0bd2511101b403de7be146aa403" || exit 1
+# gitattributes-attr-hdr-pure-gs (nw=8192, 9ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/gitattributes-attr-hdr-pure-gs/gitattributes_attr_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "8c6fd81ba2deeb975cbf10fb0bed2c4d7cf386dfb4840351bade47882e1b3e2d" || exit 1
+# markdownlint-json-cfg-hdr-pure-gs (nw=8192, 52ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/markdownlint-json-cfg-hdr-pure-gs/markdownlint_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "9631d5f29f775dabd20b015ff5dd29d3e2082f668db666c459be25b599b4a33c" || exit 1
+# ntp-conf-ntpd-hdr-pure-gs (nw=8192, 808ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/ntp-conf-ntpd-hdr-pure-gs/ntp_conf_ntpd_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "f4f87ea13d831b6617bcca1c54d7334fe6f1d8e99d856e11045f71180ea63c17" || exit 1
+# proc-mounts-hdr-pure-gs (nw=4096, 47ms)
+test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/proc-mounts-hdr-pure-gs/proc_mounts_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "51b9c16041d7100ac44f36d0e3a9fce4250a2a5daf311db9d7b8886f4ee3584c" || exit 1
+# rsyslog-conf-hdr-pure-gs (nw=8192, 17ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/rsyslog-conf-hdr-pure-gs/rsyslog_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "d0907c3a88e473df89ccd5cb917f303584a5e95a57831319f2f5d2884ebcca9e" || exit 1
