@@ -71,6 +71,9 @@ gsd-cutover-canary-cli	default	0	.gs-cache/cas/gsd_cutover_canary_cli.elf	1	1	50
 gsd-e2e-pipeline-gate	net-test	0	.gs-cache/cas/gsd_e2e_pipeline.elf
 gsd-loop-server-gate	net-test	0	.gs-cache/cas/gsd_loop_server.elf
 gsd-rpc-batch-gate	net-test	0	.gs-cache/cas/gsd_rpc_batch.elf
+gsd-sock-burst-p99-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
+gsd-sock-client-selftest	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	client
+gsd-sock-loopback-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	loopback
 gssr-lru-dispatch	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 hygiene-no-bak-clutter	default	0	.gs-cache/cas/gs_test_all.elf	--dry-run
 integration-c-closure-gate	default	0	.gs-cache/cas/integration_c_closure_gate.elf	--selftest
