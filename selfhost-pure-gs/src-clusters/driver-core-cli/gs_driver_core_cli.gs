@@ -1357,6 +1357,125 @@ fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
     next_idx + 2 + ((_ef0 + _we) & 0)
   ) : next_idx;
 
+
+// ---- Wave 3: automatic std/*.gs retry via gs_dep_resolver.elf on E_S1_PARSE ----
+effect(mmap)
+fn v2_lit_dep_resolver_path(b:int) -> int =
+  // "/usr/local/libexec/gs/gs_dep_resolver.elf\0" (41 chars + NUL)
+  let _w =
+    wr_u64_le(b, 0, 7165064483209180463) +
+    wr_u64_le(b, 8, 8675448462125263969) +
+    wr_u64_le(b, 16, 8315667409661813605) +
+    wr_u64_le(b, 24, 8315178041242641503) +
+    wr_u64_le(b, 32, 7810700197607402607) +
+    buf_set_byte(b, 40, 102) + buf_set_byte(b, 41, 0) in
+  41 + (_w & 0);
+
+effect(mmap)
+fn v2_lit_autodep_msg(b:int) -> int =
+  // "AUTO_DEP: resolved " (19 bytes)
+  let _w =
+    wr_u64_le(b, 0, 5784104472570778945) +
+    wr_u64_le(b, 8, 8533317935374147642) +
+    buf_set_byte(b, 16, 101) + buf_set_byte(b, 17, 100) + buf_set_byte(b, 18, 32) in
+  19 + (_w & 0);
+
+effect(mmap)
+fn v2_lit_autodep_suf(b:int) -> int =
+  // " std/*.gs\n" (10 bytes)
+  let _w =
+    wr_u64_le(b, 0, 7434926417872450336) +
+    buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 10) in
+  10 + (_w & 0);
+
+effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group)
+fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
+  let pbin = m + 7014000 in
+  let _pb = v2_lit_dep_resolver_path(pbin) in
+  let av = m + 7014128 in
+  let _a = (wr_u64_le(av, 0, pbin) + wr_u64_le(av, 8, srcp) + wr_u64_le(av, 16, 0) + _pb) & 0 in
+  let pf = o_wst(m) + 16 in
+  let pr = sys_pipe2(pf, 0) in
+  pr < 0 ? 0 : (
+    let rfd = rd_u64_le(pf, 0) & 4294967295 in
+    let wfd = (rd_u64_le(pf, 0) >> 32) & 4294967295 in
+    let pid = sys_fork() in
+    pid < 0 ? (let _c = sys_close(rfd) + sys_close(wfd) in 0 + (_c & 0)) :
+    pid == 0 ? (
+      let _d = sys_dup2(wfd, 1) in
+      let _c = sys_close(rfd) + sys_close(wfd) in
+      let _ex = sys_execve(pbin, av + _a, o_ep(m)) in
+      sys_exit(127 + ((_d + _c + _ex) & 0))
+    ) : (
+      let _cw = sys_close(wfd) in
+      let n = iterate(v2_drain_err_step, 16, 0, rfd, obuf, 4096) in
+      let _cr = sys_close(rfd) in
+      let _z = wr_u64_le(o_wst(m), 0, 0) in
+      let w = sys_wait4(pid, o_wst(m) + ((_cw + _cr + _z) & 0), 0, 0) in
+      w < 0 ? 0 : (
+        let st = rd_u64_le(o_wst(m), 0) & 65535 in
+        ((st & 127) == 0 && ((st >> 8) & 255) == 0) ? n : 0
+      )
+    )
+  );
+
+effect(mmap)
+fn v2_clear_emit_step(acc:int, i:int, m:int, ntot:int) -> int =
+  i >= ntot ? acc : (acc + (wr_u64_le(m + 6352896, i * 8, 0) & 0));
+
+effect(mmap)
+fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
+  let pos = st & 65535 in
+  let added = (st >> 16) & 65535 in
+  pos >= olen ? st : (
+    let nl = iterate(bnd_find_nl_step, 512, pos << 1, obuf, olen) >> 1 in
+    let llen = nl - pos in
+    let is_dep = (llen > 7 &&
+      buf_byte(obuf, pos) == 45 && buf_byte(obuf, pos + 1) == 45 &&
+      buf_byte(obuf, pos + 2) == 100 && buf_byte(obuf, pos + 3) == 101 &&
+      buf_byte(obuf, pos + 4) == 112 && buf_byte(obuf, pos + 5) == 32) ? 1 : 0 in
+    let na = is_dep == 1 ? (
+      let pbuf = m + 7018400 in
+      let plen = llen - 6 in
+      let cp = plen < 255 ? plen : 255 in
+      let _cm = mem_copy(pbuf, obuf + pos + 6, cp) in
+      let _z = buf_set_byte(pbuf, cp, 0) in
+      let _ad = bnd_add_mod(m, pbuf + ((_cm + _z) & 0)) in
+      1 + (_ad & 0)
+    ) : 0 in
+    let nxt = nl < olen ? nl + 1 : olen in
+    nxt | ((added + na) << 16)
+  );
+
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group)
+fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
+  let obuf = m + 7014256 in
+  let olen = v2_run_dep_resolver(m, srcp, obuf) in
+  olen <= 0 ? -1 : (
+    let n_before = rd_u64_le(m + 6320000, 0) in
+    let pst = iterate(v2_parse_autodep_step, 64, 0, m, obuf, olen) in
+    let added = (pst >> 16) & 65535 in
+    let _sc = added > 0 ? iterate(bnd_scan_all_step, 64, 0, m) : 0 in
+    let ntot = rd_u64_le(m + 6320000, 0) + (_sc & 0) in
+    (added == 0 || ntot <= n_before) ? -1 : (
+      let _clm = iterate(v2_clear_emit_step, ntot, 0, m, ntot) in
+      let bp = m + 6353408 in
+      let out_fd = sys_openat(-100, bp, 577, 420) in
+      out_fd < 0 ? -1 : (
+        let _e1 = ntot > 1 ? iterate(bnd_emit_step, ntot - 1, 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
+        let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
+        let _cl = sys_close(out_fd) in
+        let mb = m + 7018800 in
+        let mp0 = v2_lit_autodep_msg(mb) in
+        let mp1 = sbuf_u64(mb, mp0, ntot - n_before, o_tmp(m)) in
+        let mp2 = mp1 + v2_lit_autodep_suf(mb + mp1) in
+        let _wm = write_all(2, mb, mp2) in
+        let _zs = wr_u64_le(o_wst(m) + 32, 0, 0) in
+        run_child_wait_err(m, lbin, av + ((_clm + _e1 + _e2 + _cl + _wm + _zs) & 0), o_ep(m))
+      )
+    )
+  );
+
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, getpid, exit_group)
 fn cmd_det_compile(m:int, argc:int) -> int =
   argc < 4 ? (2 + (write_all(2, o_out(m), lit_usage_det(o_out(m)) - 1) & 0)) :
@@ -1379,7 +1498,9 @@ fn cmd_det_compile(m:int, argc:int) -> int =
   let next_idx = bnd_append_auto_cli(m, av, raw_next, use_bnd) in
   let _an = wr_u64_le(av, next_idx * 8, 0) in
   let _zs = wr_u64_le(o_wst(m) + 32, 0, 0) in
-  let rc1 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait_err(m, lbin, av + (_a + ((_an + _zs) & 0)), o_ep(m)) in
+  let rc1_0 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait_err(m, lbin, av + (_a + ((_an + _zs) & 0)), o_ep(m)) in
+  let rc1 = (rc1_0 != 0 && use_bnd == 1 && rd_u64_le(m + 6489136, 0) == 0 && rd_u64_le(o_wst(m) + 32, 0) == 1) ?
+    (let r_ad = v2_retry_with_autodep(m, cli_argv_ptr(2), lbin, av) in r_ad >= 0 ? r_ad : rc1_0) : rc1_0 in
   let _a2 = wr_u64_le(av, 16, p2 + (_p2 & 0)) in
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
   let _ub = use_bnd == 1 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in

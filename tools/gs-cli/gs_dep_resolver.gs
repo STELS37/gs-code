@@ -218,7 +218,8 @@ effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
   let alen = buf_u64(icfg, 8) in
   let pos = buf_u64(icfg, 16) in
   pos >= alen ? acc : (
-    let nl = dr_find_char(abuf, pos, alen, 10, icfg + 256) in
+    let nl_lim = pos + 512 < alen ? pos + 512 : alen in
+    let nl = dr_find_char(abuf, pos, nl_lim, 10, icfg + 256) in
     let nxt = nl < alen ? nl + 1 : alen in
     let up = buf_set_u64(icfg, 16, nxt) in
     dr_ub(abuf, pos) == 35 ? acc + (up & 0) : (
@@ -428,7 +429,7 @@ fn main() -> int =
         let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
                  buf_set_u64(icfg, 16, 0) + buf_set_u64(icfg, 24, htab) +
                  buf_set_u64(icfg, 32, mtab) + buf_set_u64(icfg, 40, 0) in
-        let up = iterate(dr_parse_atlas_step, 131072, 0, icfg) in
+        let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) in
         let mc_val = buf_u64(icfg, 40) in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, abuf) +
