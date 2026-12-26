@@ -560,8 +560,8 @@ for t in "$ROOT"/scripts/test-std-*.py; do
 done
 
 # 4b. Phase 1 IR core & CLI router verification (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase1-ir-cli.py" ]; then
-  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase1-ir-cli.py"
+if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py --selftest-phase1-ir-cli" ]; then
+  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py --selftest-phase1-ir-cli"
 fi
 
 # 4b2. Phase 3 symbol-native 64-shard Merkle-DAG store & txlog replay recovery (builds into /tmp/ and cleans up in finally:)
