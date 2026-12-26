@@ -522,7 +522,26 @@ fn chk_dns_cname_soa_x509_ver_val() -> int =
            (std_dns_soa_ncache_ttl_ok(-1, 300, 3600) == 0 && std_dns_soa_ncache_ttl_ok(300, 300, 86401) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_dns_srv_caa_x509_bc_eku() -> int =
+  let c1 = (x509_bc_pathlen_depth_ok(0, 0, 0, 0) == 1 ? 1 : 0) +
+           (x509_bc_pathlen_depth_ok(0, 1, 0, 0) == 0 && x509_bc_pathlen_depth_ok(0, 0, 0, 1) == 0 ? 1 : 0) +
+           (x509_bc_pathlen_depth_ok(1, 1, 2, 2) == 1 && x509_bc_pathlen_depth_ok(1, 1, 2, 3) == 0 ? 1 : 0) +
+           (x509_bc_pathlen_depth_ok(1, 0, 0, 4) == 1 && x509_bc_pathlen_depth_ok(1, 1, 17, 1) == 0 ? 1 : 0) in
+  let c2 = (x509_ku_eku_server_auth_ok(128, 1, 0) == 1 ? 1 : 0) +
+           (x509_ku_eku_server_auth_ok(32, 1, 1) == 1 && x509_ku_eku_server_auth_ok(32, 1, 0) == 0 ? 1 : 0) +
+           (x509_ku_eku_server_auth_ok(128, 2, 0) == 0 ? 1 : 0) +
+           (x509_ku_eku_server_auth_ok(0, 1, 1) == 0 ? 1 : 0) in
+  let c3 = (std_dns_srv_weight_port_ok(10, 20, 443, 16) == 1 ? 1 : 0) +
+           (std_dns_srv_weight_port_ok(10, 65536, 443, 16) == 0 && std_dns_srv_weight_port_ok(-1, 20, 443, 16) == 0 ? 1 : 0) +
+           (std_dns_srv_weight_port_ok(10, 20, 0, 16) == 0 && std_dns_srv_weight_port_ok(10, 20, 65536, 16) == 0 ? 1 : 0) +
+           (std_dns_srv_weight_port_ok(10, 20, 443, 0) == 0 && std_dns_srv_weight_port_ok(10, 20, 443, 256) == 0 ? 1 : 0) in
+  let c4 = (std_dns_caa_flag_tag_ok(0, 5, 16, 0) == 1 ? 1 : 0) +
+           (std_dns_caa_flag_tag_ok(128, 5, 16, 1) == 1 && std_dns_caa_flag_tag_ok(128, 5, 16, 0) == 0 ? 1 : 0) +
+           (std_dns_caa_flag_tag_ok(1, 5, 16, 1) == 0 && std_dns_caa_flag_tag_ok(0, 0, 16, 0) == 0 ? 1 : 0) +
+           (std_dns_caa_flag_tag_ok(0, 16, 16, 0) == 0 && std_dns_caa_flag_tag_ok(0, 5, 256, 0) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_dns_cname_soa_x509_ver_val() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 430 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_dns_cname_soa_x509_ver_val() + chk_dns_srv_caa_x509_bc_eku() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 446 in
   sys_exit(total == expected ? 0 : (expected - total));

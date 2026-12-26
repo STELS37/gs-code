@@ -410,3 +410,14 @@ fn std_dns_soa_ncache_ttl_ok(soa_ttl:int, soa_minimum:int, max_ncache:int) -> in
   (soa_ttl < 0 || soa_minimum < 0 || max_ncache < 1 || max_ncache > 86400) ? 0 :
   let eff = (soa_ttl < soa_minimum) ? soa_ttl : soa_minimum in
   (eff <= max_ncache) ? 1 : 0;
+
+// RFC 2782 SRV priority/weight/port & target length bounds.
+fn std_dns_srv_weight_port_ok(priority:int, weight:int, port:int, target_len:int) -> int =
+  (priority < 0 || priority > 65535 || weight < 0 || weight > 65535) ? 0 :
+  (port >= 1 && port <= 65535 && target_len >= 1 && target_len <= 255) ? 1 : 0;
+
+// RFC 8659 CAA flag/tag/value length & critical-known guard.
+fn std_dns_caa_flag_tag_ok(flags:int, tag_len:int, val_len:int, is_crit_known:int) -> int =
+  (flags != 0 && flags != 128) ? 0 :
+  (flags == 128 && is_crit_known != 1) ? 0 :
+  (tag_len >= 1 && tag_len <= 15 && val_len >= 0 && val_len <= 255) ? 1 : 0;

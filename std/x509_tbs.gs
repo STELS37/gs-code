@@ -285,3 +285,15 @@ fn x509_v3_serial_pos_ok(version:int, serial_len:int, serial_msb_neg:int) -> int
 fn x509_validity_strict_ok(not_before:int, not_after:int, now_ts:int) -> int =
   (not_before < 0 || not_after <= not_before) ? 0 :
   (now_ts >= not_before && now_ts <= not_after) ? 1 : 0;
+
+// RFC 5280 BasicConstraints pathLenConstraint vs subordinate CA count check.
+fn x509_bc_pathlen_depth_ok(is_ca:int, has_pathlen:int, pathlen:int, sub_cas:int) -> int =
+  (is_ca == 0) ? ((has_pathlen == 0 && sub_cas == 0) ? 1 : 0) :
+  (has_pathlen == 0) ? ((sub_cas >= 0 && sub_cas <= 16) ? 1 : 0) :
+  (pathlen >= 0 && pathlen <= 16 && sub_cas >= 0 && sub_cas <= pathlen) ? 1 : 0;
+
+// RFC 5280 KeyUsage / ExtKeyUsage serverAuth compatibility (digSig=128, keyEnc=32, serverAuth=1).
+fn x509_ku_eku_server_auth_ok(ku_bits:int, eku_bits:int, is_rsa:int) -> int =
+  ((eku_bits & 1) == 0) ? 0 :
+  ((ku_bits & 128) != 0) ? 1 :
+  (is_rsa == 1 && (ku_bits & 32) != 0) ? 1 : 0;
