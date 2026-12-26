@@ -1082,6 +1082,72 @@
       "expected_result": "SYMSTORE_SNAPSHOT_CI=PASS",
       "real_failure_mode": "gs_symstore_engine snapshot compaction/rotation regression, missing-ELF fallback silent failure, ERR 313 fail-closed bypass, multi-epoch idempotency break, or >2 MiB streaming WAL cap",
       "mandatory": true
+    },
+    {
+      "id": "tls13_core_p25z_gate",
+      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "-c",
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=488 and s[3]==0 and s[7]==1412510555, s; print(f'TLS13_CORE_P25Z_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+      ],
+      "expected_result": "TLS13_CORE_P25Z_GATE=PASS",
+      "real_failure_mode": "TLS 1.3 handshake/0-RTT/KeyUpdate/record protection regression, X.509/HKDF/ChaCha20-Poly1305 mismatch, or dynamic libc leak",
+      "mandatory": true
+    },
+    {
+      "id": "verify-session-loop-all-contexts",
+      "category": "runtime",
+      "source": "scripts/verify-session-loop-all-contexts.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-session-loop-all-contexts.py",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "examples/interactive-session-ui/ui_session.gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-session-loop-all-contexts.py"
+      ],
+      "expected_result": "exit 0 and all_contexts_pass=true (3/3: games, servers_and_db, interactive_apps)",
+      "real_failure_mode": "std/session_loop.gs missing from std/manifest.tsv, nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch in any of the 3 contexts",
+      "mandatory": true
+    },
+    {
+      "id": "test-multiarch-target-emit-caps",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/test-multiarch-target-emit-caps.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-target-emit-caps.py",
+        "scripts/gs-target-emit.py",
+        "ci/platform-capabilities.json",
+        "scripts/verify-platform-capabilities.py",
+        "docs/PHASE5_MULTIARCH_CLOSEOUT.md"
+      ],
+      "dependencies": [
+        "python3",
+        "readelf"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-target-emit-caps.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-MULTIARCH-TARGET-EMIT-AND-CAPS-VERIFY det=2/2 emitter_targets=3/3 planned=4/4",
+      "real_failure_mode": "non-deterministic multi-arch target emission, invalid ELF64/WASM32 header bytes, or dishonest target status in ci/platform-capabilities.json",
+      "mandatory": true
     }
   ]
 }
