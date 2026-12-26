@@ -112,6 +112,85 @@ fn std_crc32c_kat_123456789() -> int = 3808858755;
 /// [crypto checksum] std crc32c step bit. Params: (crc). Returns: int (negative/non-zero signals contract error).
 fn std_crc32c_step_bit(crc:int) -> int =
   ((crc & 1) != 0) ? ((crc >> 1) ^ 2197175160) : (crc >> 1);
+
+/// [crypto checksum] std crc32c t16. Params: (i). Returns: int (4-bit reflected Castagnoli table entry).
+fn std_crc32c_t16(i:int) -> int =
+  let k = i & 15 in
+  k == 0 ? 0 : k == 1 ? 274646895 : k == 2 ? 549293790 : k == 3 ? 820201905 :
+  k == 4 ? 1098587580 : k == 5 ? 1361435347 : k == 6 ? 1640403810 : k == 7 ? 1905808397 :
+  k == 8 ? 2197175160 : k == 9 ? 2460548119 : k == 10 ? 2722870694 : k == 11 ? 2987750089 :
+  k == 12 ? 3280807620 : k == 13 ? 3553878443 : k == 14 ? 3811616794 : 4084100981;
+
+/// [crypto checksum] std crc32c step u32. Params: (crc, b). Returns: int (updated u32 Castagnoli CRC-32C using 2 nibble lookups).
+fn std_crc32c_step_u32(crc:int, b:int) -> int =
+  let c0 = (crc ^ (b & 255)) & 4294967295 in
+  let c1 = (c0 >> 4) ^ std_crc32c_t16(c0 & 15) in
+  ((c1 >> 4) ^ std_crc32c_t16(c1 & 15)) & 4294967295;
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 put u32. Params: (b, o, v). Returns: int (0).
+fn std_crc32c_s8_put_u32(b:int, o:int, v:int) -> int =
+  buf_set_u64(b, o, (buf_u64(b, o) & -4294967296) | (v & 4294967295)) & 0;
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 t0 s. Params: (tbl, i, u). Returns: int (tbl; fills T0[0..255]).
+fn std_crc32c_s8_t0_s(tbl:int, i:int, u:int) -> int =
+  let v = std_crc32c_step_u32(0, i) in
+  let vw = std_crc32c_s8_put_u32(tbl, i << 2, v) in
+  tbl + ((vw + u) & 0);
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 tn s. Params: (tbl, i, t). Returns: int (tbl; fills T[t][0..255] from T[t-1]).
+fn std_crc32c_s8_tn_s(tbl:int, i:int, t:int) -> int =
+  let prev = buf_u64(tbl, ((t - 1) << 10) + (i << 2)) & 4294967295 in
+  let v = std_crc32c_step_u32(prev, 0) in
+  let vw = std_crc32c_s8_put_u32(tbl, (t << 10) + (i << 2), v) in
+  tbl + (vw & 0);
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 slice s. Params: (tbl, k, u). Returns: int (tbl; builds slices T1..T7).
+fn std_crc32c_s8_slice_s(tbl:int, k:int, u:int) -> int =
+  iterate(std_crc32c_s8_tn_s, 256, tbl + (u & 0), k + 1);
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 init. Params: (tbl). Returns: int (0; initializes 8192 B Slice-by-8 table).
+fn std_crc32c_s8_init(tbl:int) -> int =
+  let t0 = iterate(std_crc32c_s8_t0_s, 256, tbl, 0) in
+  iterate(std_crc32c_s8_slice_s, 7, t0, 0) & 0;
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 q s. Params: (crc, i, ctx). Returns: int (Slice-by-8 update over 8-byte word i).
+fn std_crc32c_s8_q_s(crc:int, i:int, ctx:int) -> int =
+  let tbl = buf_u64(ctx, 0) in
+  let ptr = buf_u64(ctx, 8) in
+  let w = buf_u64(ptr, i << 3) ^ (crc & 4294967295) in
+  let r7 = buf_u64(tbl, 7168 + ((w & 255) << 2)) in
+  let r6 = buf_u64(tbl, 6144 + (((w >> 8) & 255) << 2)) in
+  let r5 = buf_u64(tbl, 5120 + (((w >> 16) & 255) << 2)) in
+  let r4 = buf_u64(tbl, 4096 + (((w >> 24) & 255) << 2)) in
+  let r3 = buf_u64(tbl, 3072 + (((w >> 32) & 255) << 2)) in
+  let r2 = buf_u64(tbl, 2048 + (((w >> 40) & 255) << 2)) in
+  let r1 = buf_u64(tbl, 1024 + (((w >> 48) & 255) << 2)) in
+  let r0 = buf_u64(tbl, ((w >> 56) & 255) << 2) in
+  (r7 ^ r6 ^ r5 ^ r4 ^ r3 ^ r2 ^ r1 ^ r0) & 4294967295;
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 b s. Params: (crc, i, ptr). Returns: int (byte tail update).
+fn std_crc32c_s8_b_s(crc:int, i:int, ptr:int) -> int =
+  std_crc32c_step_u32(crc, buf_byte(ptr, i) & 255);
+
+effect(mmap)
+/// [crypto checksum] std crc32c s8 buf. Params: (tbl, ctx, ptr, len). Returns: int (u32 Castagnoli CRC-32C; ctx needs 16 B scratch).
+fn std_crc32c_s8_buf(tbl:int, ctx:int, ptr:int, len:int) -> int =
+  let nq = len <= 0 ? 0 : (len >> 3) in
+  let _0 = buf_set_u64(ctx, 0, tbl) in
+  let _1 = buf_set_u64(ctx, 8, ptr) in
+  let c0 = 4294967295 in
+  let c1 = nq > 0 ? iterate(std_crc32c_s8_q_s, nq, c0, ctx + ((_0 + _1) & 0)) : c0 in
+  let pos = nq << 3 in
+  let rem = len - pos in
+  let c2 = rem > 0 ? iterate(std_crc32c_s8_b_s, rem, c1, ptr + pos) : c1 in
+  (c2 ^ 4294967295) & 4294967295;
 // === end std/crc32c.gs ===
 
 // === begin std/crc64.gs ===

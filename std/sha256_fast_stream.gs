@@ -8,10 +8,8 @@ effect(mmap) fn s256f_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 25
 /// [sha256 fast stream] s256f u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn s256f_u32(x:int) -> int = x & 4294967295;
 
-effect(mmap) fn s256f_zero_s(b:int, i:int, u:int) -> int =
-  let vw = s256f_sb(b, i, 0) in b + ((vw + u) & 0);
 effect(mmap) fn s256f_zero(b:int, n:int) -> int =
-  (n <= 0) ? 0 : (iterate(s256f_zero_s, n, b, 0) & 0);
+  std_bin_zero_u64(b, n);
 
 /// [sha256 fast stream] s256f k32 lo. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32_lo(i:int) -> int =

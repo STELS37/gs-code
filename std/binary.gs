@@ -160,3 +160,58 @@ fn std_bin_swap32_u64(dst:int, src:int, nw:int) -> int =
   let rem = nw & 1 in
   let vr = rem > 0 ? std_bin_put_u32_le(dst, nq << 3, std_bin_bswap32(buf_u64(src, nq << 3))) : 0 in
   (vq + vr) & 0;
+
+effect(mmap)
+/// [binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
+fn std_bin_zero_q_s(dst:int, i:int, u:int) -> int =
+  let vw = buf_set_u64(dst, i << 3, 0) in dst + ((vw + u) & 0);
+
+effect(mmap)
+/// [binary] std bin zero b s. Params: (dst, i, u). Returns: int (dst; zeroes byte at index i).
+fn std_bin_zero_b_s(dst:int, i:int, u:int) -> int =
+  let vw = buf_set_byte(dst, i, 0) in dst + ((vw + u) & 0);
+
+effect(mmap)
+/// [binary] std bin zero u64. Params: (dst, n). Returns: int (0; zeroes n bytes using u64 words + byte tail).
+fn std_bin_zero_u64(dst:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let nq = n >> 3 in
+  let vq = nq > 0 ? (iterate(std_bin_zero_q_s, nq, dst, 0) & 0) : 0 in
+  let pos = nq << 3 in
+  let rem = n - pos in
+  let vr = rem > 0 ? (iterate(std_bin_zero_b_s, rem, dst + pos, 0) & 0) : 0 in
+  (vq + vr) & 0;
+
+effect(mmap)
+/// [binary] std bin eq q s. Params: (ok, i, ctx). Returns: int (1 if u64 words equal so far, else 0).
+fn std_bin_eq_q_s(ok:int, i:int, ctx:int) -> int =
+  ok == 0 ? 0 :
+  let o = i << 3 in
+  let a = buf_u64(ctx, 0) in
+  let b = buf_u64(ctx, 8) in
+  buf_u64(a, o) == buf_u64(b, o) ? 1 : 0;
+
+effect(mmap)
+/// [binary] std bin eq b s. Params: (ok, i, ctx). Returns: int (1 if bytes equal so far, else 0).
+fn std_bin_eq_b_s(ok:int, i:int, ctx:int) -> int =
+  ok == 0 ? 0 :
+  let a = buf_u64(ctx, 0) in
+  let b = buf_u64(ctx, 8) in
+  (buf_byte(a, i) & 255) == (buf_byte(b, i) & 255) ? 1 : 0;
+
+effect(mmap)
+/// [binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
+fn std_bin_eq_u64(a:int, b:int, n:int, ctx:int) -> int =
+  n <= 0 ? 1 :
+  let nq = n >> 3 in
+  let pos = nq << 3 in
+  let rem = n - pos in
+  let _0 = buf_set_u64(ctx, 0, a) in
+  let _1 = buf_set_u64(ctx, 8, b) in
+  let c0 = ctx + ((_0 + _1) & 0) in
+  let q_ok = nq > 0 ? iterate(std_bin_eq_q_s, nq, 1, c0) : 1 in
+  q_ok == 0 ? 0 :
+  rem <= 0 ? 1 :
+  let _2 = buf_set_u64(c0, 0, a + pos) in
+  let _3 = buf_set_u64(c0, 8, b + pos) in
+  iterate(std_bin_eq_b_s, rem, 1, c0 + ((_2 + _3) & 0));

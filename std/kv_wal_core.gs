@@ -361,33 +361,13 @@ fn kw_get_u16_le(s:ints, off:int) -> int =
 fn kw_get_u32_le(s:ints, off:int) -> int =
   std_bin_pack_u32_le(kw_rb(s, off), kw_rb(s, off + 1), kw_rb(s, off + 2), kw_rb(s, off + 3));
 
-// Split-16-bit Castagnoli CRC-32C using std_crc32c_poly_reflected() (0x82F63B78)
-/// KV write-ahead log (WAL) core: kw crc poly lo. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn kw_crc_poly_lo() -> int = std_crc32c_poly_reflected() & 65535;
-/// KV write-ahead log (WAL) core: kw crc poly hi. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn kw_crc_poly_hi() -> int = (std_crc32c_poly_reflected() >> 16) & 65535;
-
-/// KV write-ahead log (WAL) core: kw crc bit lo. params: (lo:int, hi:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kw_crc_bit_lo(lo:int, hi:int) -> int =
-  let nlo = (lo >> 1) | ((hi & 1) << 15) in
-  ((lo & 1) != 0) ? (nlo ^ kw_crc_poly_lo()) : nlo;
-
-/// KV write-ahead log (WAL) core: kw crc bit hi. params: (lo:int, hi:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kw_crc_bit_hi(lo:int, hi:int) -> int =
-  let nhi = hi >> 1 in
-  ((lo & 1) != 0) ? (nhi ^ kw_crc_poly_hi()) : nhi;
-
-/// KV write-ahead log (WAL) core: kw crc step bit. params: (s:ints, i:int, dst_lo:int, dst_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
-fn kw_crc_step_bit(s:ints, i:int, dst_lo:int, dst_hi:int) -> ints =
-  let lo = ints_get(s, dst_lo, 0) in
-  let hi = ints_get(s, dst_hi, 0) in
-  ints_set(ints_set(s, dst_lo, kw_crc_bit_lo(lo, hi)), dst_hi, kw_crc_bit_hi(lo, hi));
-
+// Fast Castagnoli CRC-32C using std_crc32c_step_u32 (2x 4-bit nibble lookup, pure, zero nested iterate).
 /// KV write-ahead log (WAL) core: kw crc step byte. params: (s:ints, i:int, base:int, dst_lo:int, dst_hi:int); returns `ints` (negative/`-1` on error or invalid input).
 fn kw_crc_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
   let b = kw_rb(s, base + i) in
-  let s1 = ints_set(s, dst_lo, ints_get(s, dst_lo, 0) ^ b) in
-  iterate(kw_crc_step_bit, 8, s1, dst_lo, dst_hi);
+  let crc = (ints_get(s, dst_lo, 0) & 65535) | ((ints_get(s, dst_hi, 0) & 65535) << 16) in
+  let nc = std_crc32c_step_u32(crc, b) in
+  ints_set(ints_set(s, dst_lo, nc & 65535), dst_hi, (nc >> 16) & 65535);
 
 // Computes CRC-32C over s[base..base+n-1], writes lo16 to s[dst_lo] and hi16 to s[dst_hi].
 /// KV write-ahead log (WAL) core: wal crc32c. params: (s:ints, base:int, n:int, dst_lo:int, dst_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
