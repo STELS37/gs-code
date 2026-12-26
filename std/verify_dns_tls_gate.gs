@@ -351,7 +351,26 @@ fn chk_dns_ptr_edns_x509_wc_aia() -> int =
            (x509_aia_ocsp_uri_ok(1, 7, 0) == 0 && x509_aia_ocsp_uri_ok(2, 513, 0) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_dns_tsig_alg_x509_pathlen_pol() -> int =
+  let c1 = (std_dns_tsig_time_ok(1700000000, 300, 1700000250, 32) == 1 ? 1 : 0) +
+           (std_dns_tsig_time_ok(1700000000, 300, 1700000301, 32) == 0 ? 1 : 0) +
+           (std_dns_tsig_time_ok(1700000000, 301, 1700000000, 32) == 0 ? 1 : 0) +
+           (std_dns_tsig_time_ok(1700000000, 60, 1700000010, 48) == 1 && std_dns_tsig_time_ok(1700000000, 60, 1700000010, 20) == 0 ? 1 : 0) in
+  let c2 = (std_dns_alg_policy_ok(13, 257, 3) == 1 ? 1 : 0) +
+           (std_dns_alg_policy_ok(15, 256, 3) == 1 ? 1 : 0) +
+           (std_dns_alg_policy_ok(5, 257, 3) == 0 && std_dns_alg_policy_ok(12, 257, 3) == 0 ? 1 : 0) +
+           (std_dns_alg_policy_ok(13, 0, 3) == 0 && std_dns_alg_policy_ok(13, 257, 2) == 0 ? 1 : 0) in
+  let c3 = (x509_pathlen_depth_ok(1, 2, 2) == 1 ? 1 : 0) +
+           (x509_pathlen_depth_ok(1, 1, 2) == 0 ? 1 : 0) +
+           (x509_pathlen_depth_ok(1, 0, 0) == 1 ? 1 : 0) +
+           (x509_pathlen_depth_ok(0, 0, 5) == 1 && x509_pathlen_depth_ok(1, 2, -1) == 0 ? 1 : 0) in
+  let c4 = (x509_policy_crit_ok(1, 1, 1, 1) == 1 ? 1 : 0) +
+           (x509_policy_crit_ok(1, 0, 1, 0) == 0 ? 1 : 0) +
+           (x509_policy_crit_ok(0, 0, 0, 1) == 0 ? 1 : 0) +
+           (x509_policy_crit_ok(0, 0, 0, 0) == 1 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 286 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 302 in
   sys_exit(total == expected ? 0 : (expected - total));

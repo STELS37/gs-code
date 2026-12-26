@@ -192,3 +192,14 @@ fn x509_san_wc_depth_ok(is_wildcard:int, label_count:int, wc_pos:int) -> int =
 fn x509_aia_ocsp_uri_ok(scheme_kind:int, uri_len:int, has_ctrl:int) -> int =
   ((scheme_kind != 1 && scheme_kind != 2) || has_ctrl != 0) ? 0 :
   (uri_len >= 8 && uri_len <= 512) ? 1 : 0;
+
+// RFC 5280 PathLenConstraint depth verification: ca_below intermediate CAs must not exceed pathlen_cap.
+fn x509_pathlen_depth_ok(has_pathlen:int, pathlen_cap:int, ca_below:int) -> int =
+  (ca_below < 0) ? 0 :
+  (has_pathlen == 0) ? 1 :
+  (pathlen_cap >= 0 && ca_below <= pathlen_cap) ? 1 : 0;
+
+// RFC 5280 PolicyConstraints / CertificatePolicies critical-ext fail-closed guard.
+fn x509_policy_crit_ok(is_critical:int, understood:int, has_any_policy:int, require_explicit:int) -> int =
+  (is_critical != 0 && understood == 0) ? 0 :
+  (require_explicit != 0 && has_any_policy == 0) ? 0 : 1;

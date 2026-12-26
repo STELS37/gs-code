@@ -314,3 +314,13 @@ fn std_dns_ptr_backref_ok(cur_off:int, target_off:int, depth:int, max_depth:int)
 fn std_dns_edns0_opt_ver_ok(rtype:int, version:int, udp_payload:int, ext_rcode:int) -> int =
   (rtype != 41 || version != 0) ? 0 :
   (udp_payload >= 512 && udp_payload <= 4096 && ext_rcode >= 0 && ext_rcode <= 255) ? 1 : 0;
+
+// RFC 8945 TSIG time-fudge & HMAC MAC length guard (SHA-256=32B, SHA-384=48B; fudge<=300s).
+fn std_dns_tsig_time_ok(time_signed:int, fudge:int, now_ts:int, mac_len:int) -> int =
+  (fudge < 0 || fudge > 300 || (mac_len != 32 && mac_len != 48)) ? 0 :
+  (now_ts >= (time_signed - fudge) && now_ts <= (time_signed + fudge)) ? 1 : 0;
+
+// RFC 8624 DNSKEY/DS algorithm policy: proto==3, zone-key flag (256), modern algs {8,13,14,15,16} only.
+fn std_dns_alg_policy_ok(alg:int, flags:int, proto:int) -> int =
+  (proto != 3 || (flags & 256) == 0) ? 0 :
+  (alg == 8 || alg == 13 || alg == 14 || alg == 15 || alg == 16) ? 1 : 0;
