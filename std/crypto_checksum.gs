@@ -199,8 +199,17 @@ fn std_crc32_ieee_s8_buf(tbl:int, ctx:int, ptr:int, len:int) -> int =
   let c1 = nq > 0 ? iterate(std_crc32c_s8_q_s, nq, c0, ctx + ((_0 + _1) & 0)) : c0 in
   let pos = nq << 3 in
   let rem = len - pos in
-  let c2 = rem > 0 ? iterate(std_crc32_ieee_s8_b_s, rem, c1, ptr + pos) : c1 in
+  let _2 = buf_set_u64(ctx, 8, ptr + pos) in
+  let c2 = rem > 0 ? iterate(std_crc32_s8_tbl0_b_s, rem, c1, ctx + (_2 & 0)) : c1 in
   (c2 ^ 4294967295) & 4294967295;
+
+effect(mmap)
+/// [crypto checksum] std crc32 s8 tbl0 b s. Params: (crc, i, ctx). Returns: int (table-0 tail byte update shared by CRC-32C & IEEE 802.3).
+fn std_crc32_s8_tbl0_b_s(crc:int, i:int, ctx:int) -> int =
+  let tbl = buf_u64(ctx, 0) in
+  let ptr = buf_u64(ctx, 8) in
+  let idx = ((crc ^ (buf_byte(ptr, i) & 255)) & 255) << 2 in
+  (((crc >> 8) & 16777215) ^ (buf_u64(tbl, idx) & 4294967295)) & 4294967295;
 
 effect(mmap)
 /// [crypto checksum] std crc32c s8 q s. Params: (crc, i, ctx). Returns: int (Slice-by-8 update over 8-byte word i).
@@ -235,7 +244,8 @@ fn std_crc32c_s8_buf(tbl:int, ctx:int, ptr:int, len:int) -> int =
   let c1 = nq > 0 ? iterate(std_crc32c_s8_q_s, nq, c0, ctx + ((_0 + _1) & 0)) : c0 in
   let pos = nq << 3 in
   let rem = len - pos in
-  let c2 = rem > 0 ? iterate(std_crc32c_s8_b_s, rem, c1, ptr + pos) : c1 in
+  let _2 = buf_set_u64(ctx, 8, ptr + pos) in
+  let c2 = rem > 0 ? iterate(std_crc32_s8_tbl0_b_s, rem, c1, ctx + (_2 & 0)) : c1 in
   (c2 ^ 4294967295) & 4294967295;
 // === end std/crc32c.gs ===
 

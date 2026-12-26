@@ -947,8 +947,10 @@ fn std_json_skip_str8_step(st:int, _i:int, ptr:int, len:int) -> int =
   (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
   (pos + 8 <= len ?
     (let w = buf_u64(ptr, pos) in
-     let mq = std_swar_has_byte(w, 2459565876494606882) in
-     let mb = std_swar_has_byte(w, 6655295901103053916) in
+     let xq = w ^ 2459565876494606882 in
+     let xb = w ^ 6655295901103053916 in
+     let mq = (xq - 72340172838076673) & (xq ^ -1) & -9187201950435737472 in
+     let mb = (xb - 72340172838076673) & (xb ^ -1) & -9187201950435737472 in
      let mc = (w - 2314885530818453536) & (w ^ -1) & -9187201950435737472 in
      (mq | mb | mc) != 0 ? (pos | (1 << 32)) : (pos + 8)) :
     (pos | (1 << 32)));
