@@ -1523,6 +1523,73 @@ fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> in
     )
   );
 
+
+// ---- Mission 4.4 Non-Blocking Event-Loop Adapter & Per-Tenant Burst Accounting ----
+// Ready-to-flip into sys_epoll_wait right after owner bootstrap promotion.
+// Arena slots (zero dynamic alloc):
+//   3712..3743 = tenant_burst[0..3]    (u64, cap 384 B per tenant)
+//   3744..3775 = tenant_throttle[0..3] (u64)
+//   3776..3807 = tenant_total[0..3]    (u64)
+//   3808       = ev_ready_mask         (u64, 16-bit ready bitmap)
+//   3816       = ev_ticks              (u64)
+//   3824       = ev_drained_cnt        (u64)
+//   3832       = ev_bp_cnt             (u64)
+//   3840       = ev_state              (u64: 0=IDLE, 1=ACTIVE, 2=DRAINING, 3=CLOSED)
+//   3848..3855 = ev_reply_buf[8]
+effect(mmap)
+fn tenant_zero_step(b:int, i:int) -> int =
+  wr64(wr64(wr64(b, 3712 + i * 8, 0), 3744 + i * 8, 0), 3776 + i * 8, 0);
+
+effect(mmap)
+fn ev_drain_tenant_streams(b:int, i:int) -> int =
+  let tid = rd64(b, 3856) in
+  (i & 3) == tid ? wr64(wr64(b, 2704 + i * 8, 0), 2544 + i * 8, 0) : b;
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_tenant_drain(b:int, sid:int, seq:int) -> int =
+  let tid = sid & 3 in
+  let b1 = wr64(b, 3856, tid) in
+  let b2 = iterate(ev_drain_tenant_streams, 16, b1) in
+  let b3 = wr64(wr64(b2, 3712 + tid * 8, 0), 3824, rd64(b2, 3824) + 1) in
+  let b4 = wr64(b3, 3840, 2) in
+  let r0 = wr16be(b4, 3848, tid) in
+  let r1 = wr16be(r0, 3850, 0) in
+  let r2 = wr16be(r1, 3852, rd64(r1, 3744 + tid * 8) & 65535) in
+  let r3 = wr16be(r2, 3854, rd64(r2, 3776 + tid * 8) & 65535) in
+  mux_send_frame(r3, 15, sid, seq, 8, 3848);
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_status(b:int, sid:int, seq:int) -> int =
+  let r0 = wr16be(b, 3848, rd64(b, 3840) & 65535) in
+  let r1 = wr16be(r0, 3850, rd64(r0, 3816) & 65535) in
+  let r2 = wr16be(r1, 3852, rd64(r1, 3832) & 65535) in
+  let r3 = wr16be(r2, 3854, rd64(r2, 3824) & 65535) in
+  mux_send_frame(r3, 16, sid, seq, 8, 3848);
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
+  let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  ftype == 15 ? ev_handle_tenant_drain(b_ev, sid, seq) : (
+    ftype == 16 ? ev_handle_status(b_ev, sid, seq) : (
+      (ftype == 1 || ftype == 6) ? (
+        let t_sid = (ftype == 6 ? (flags & 15) : sid) in
+        let tid = t_sid & 3 in
+        let tb = rd64(b_ev, 3712 + tid * 8) in
+        tb + plen > 384 ? (
+          let bt = wr64(wr64(b_ev, 3744 + tid * 8, rd64(b_ev, 3744 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
+          mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
+        ) : (
+          let ba = wr64(wr64(b_ev, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(b_ev, 3776 + tid * 8) + plen) in
+          let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
+          ftype == 5 ? wr64(br, 3840, 3) : br
+        )
+      ) : (
+        let br = relay_dispatch(b_ev, ftype, sid, seq, flags, plen) in
+        ftype == 5 ? wr64(br, 3840, 3) : br
+      )
+    )
+  );
+
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
   let ict = rd8(b, 32768 + rct_len - 1) in
@@ -1544,7 +1611,7 @@ fn mux_process_one(b:int, rct_len:int) -> int =
             let b1 = wr64(wr64(b_pad, 2384, rd64(b_pad, 2384) | (1 << sid)), 2408, 0) in
             let b2 = wr64(wr64(b1, 2344, rd64(b1, 2344) + 1), 2352, rd64(b1, 2352) + plen) in
             let b3 = wr64(wr64(b2, 2392, rd64(b2, 2392) + 1), 2400, rd64(b2, 2400) + plen) in
-            relay_dispatch(b3, ftype, sid, seq, flags, plen)
+            ev_dispatch_ready(b3, ftype, sid, seq, flags, plen)
           )
         )
       )
@@ -1584,7 +1651,9 @@ fn run_mux_session(b:int, rct_len:int) -> int =
   let bi2b = wr64(wr64(wr64(wr64(wr64(bi2, 2696, 0), 3088, 0), 3096, 0), 3104, 0), 3112, 0) in
   let bi2c = wr64(wr64(bi2b, 3120, 0), 3128, 0) in
   let bi2d = iterate(fair_zero_step, 16, bi2c) in
-  let bi2e = iterate(tkt_zero_step, 8, bi2d) in
+  let bi2e0 = iterate(tkt_zero_step, 8, bi2d) in
+  let bi2e1 = iterate(tenant_zero_step, 4, bi2e0) in
+  let bi2e = wr64(wr64(wr64(wr64(wr64(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0) in
   let bi3 = sha256_digest(bi2e, 1248, 32, 3472) in
   let bf = mux_process_one(bi3, rct_len) in
   let bend = iterate(mux_step, 64, bf) in
