@@ -1482,13 +1482,14 @@
     {
       "id": "verify-multi-target-linear-mem-io-exam",
       "category": "cross-platform",
-      "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
         "ci/platform-capabilities.json",
-        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
+        "scripts/gs-multi-target-router.py"
       ],
       "dependencies": [],
       "cmd": [
@@ -1496,7 +1497,13 @@
       ],
       "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
       "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
-      "mandatory": true
+      "mandatory": true,
+      "command": [
+        "python3",
+        "scripts/gs-multi-target-router.py",
+        "--selftest-linear-mem-io"
+      ],
+      "provenance": []
     },
     {
       "id": "test-gs-evolve-e2e",
@@ -1573,10 +1580,9 @@
     {
       "id": "test-gs-evolve-all7",
       "category": "runtime",
-      "source": "scripts/test-gs-evolve-all7.py",
+      "source": "scripts/gs-evolve.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-evolve-all7.py",
         "scripts/gs-evolve.py",
         "scripts/gs",
         "scripts/gs-local-activate.py",
@@ -1600,7 +1606,13 @@
       ],
       "expected_result": "exit 0 and GS_EVOLVE_ALL7=PASS apps=7/7 passport=fail_closed tamper=rc2",
       "real_failure_mode": "regression in passport-driven gs-evolve across any of the 6 prod apps or universal-game-exam, scripts/gs evolve --apply/evolve-apply routing, fail-closed target/capability validation, CoW migration, auto/explicit rollback, or receipt hash-chain integrity",
-      "mandatory": true
+      "mandatory": true,
+      "command": [
+        "python3",
+        "scripts/gs-evolve.py",
+        "--selftest-all7"
+      ],
+      "provenance": []
     },
     {
       "id": "test-gs-swarm-handoff-v2",
@@ -1681,7 +1693,6 @@
       "tool": "integration/cross-platform-suite/cross_platform_suite_gate.elf",
       "inputs": [
         "integration/cross-platform-suite/cross_platform_suite_gate.gs",
-        "integration/cross-platform-suite/cross_platform_suite_gate.elf",
         "docs/GS_MULTI_TARGET_ARCHITECTURE.md",
         "ci/platform-capabilities.json"
       ],

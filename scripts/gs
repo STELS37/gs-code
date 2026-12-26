@@ -706,6 +706,10 @@ case "$CMD" in
     exec_office_math_gate "$@"
     ;;
   evolve)
+    if [ "${1:-}" = "--apply" ]; then
+      shift
+      exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
+    fi
     exec_evolve "$@"
     ;;
   evolve-apply)
