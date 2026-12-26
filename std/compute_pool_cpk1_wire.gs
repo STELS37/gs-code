@@ -192,21 +192,71 @@ fn cw_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _5 = k_put_u32_le(rctx, 28, root) in
   iterate(cw_tail_step, 8, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
+effect(mmap)
+fn cw_init_wal_path(dst:int, tag:int) -> int =
+  let _00 = ksb(dst, 0, 47) in
+  let _01 = ksb(dst, 1, 116) in
+  let _02 = ksb(dst, 2, 109) in
+  let _03 = ksb(dst, 3, 112) in
+  let _04 = ksb(dst, 4, 47) in
+  let _05 = ksb(dst, 5, 103) in
+  let _06 = ksb(dst, 6, 115) in
+  let _07 = ksb(dst, 7, 95) in
+  let _08 = ksb(dst, 8, 99) in
+  let _09 = ksb(dst, 9, 112) in
+  let _10 = ksb(dst, 10, 107) in
+  let _11 = ksb(dst, 11, 49) in
+  let _12 = ksb(dst, 12, 95) in
+  tag == 0 ?
+    let _13 = ksb(dst, 13, 119) in
+    let _14 = ksb(dst, 14, 105) in
+    let _15 = ksb(dst, 15, 114) in
+    let _16 = ksb(dst, 16, 101) in
+    let _17 = ksb(dst, 17, 46) in
+    let _18 = ksb(dst, 18, 119) in
+    let _19 = ksb(dst, 19, 97) in
+    let _20 = ksb(dst, 20, 108) in
+    let _21 = ksb(dst, 21, 0) in
+    22 + ((_00+_01+_02+_03+_04+_05+_06+_07+_08+_09+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21) & 0) :
+    let _13 = ksb(dst, 13, 113) in
+    let _14 = ksb(dst, 14, 51) in
+    let _15 = ksb(dst, 15, 95) in
+    let _16 = ksb(dst, 16, 110) in
+    let _17 = ksb(dst, 17, 48 + (tag & 15)) in
+    let _18 = ksb(dst, 18, 46) in
+    let _19 = ksb(dst, 19, 119) in
+    let _20 = ksb(dst, 20, 97) in
+    let _21 = ksb(dst, 21, 108) in
+    let _22 = ksb(dst, 22, 0) in
+    23 + ((_00+_01+_02+_03+_04+_05+_06+_07+_08+_09+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22) & 0);
+
 effect(mmap, openat, write, fsync, close, unlinkat)
-fn cw_save_cold(buf:int, sz:int, ioctx:int) -> int =
-  let _u = sys_unlinkat(0 - 100, "/tmp/gs_cpk1_wire.wal", 0) in
-  let fd = sys_openat(0 - 100, "/tmp/gs_cpk1_wire.wal", 577, 420) in
+fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
+  let _u = sys_unlinkat(0 - 100, path, 0) in
+  let fd = sys_openat(0 - 100, path, 577, 420) in
   let wn = fd >= 0 ? cw_write_all(fd, buf, sz, ioctx) : 0 in
   let fs = fd >= 0 ? sys_fsync(fd) : (0 - 1) in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && wn == sz && fs == 0 && cl == 0) ? 1 + (_u & 0) : 0;
 
 effect(mmap, openat, read, close)
-fn cw_load_cold(buf:int, max_sz:int, ioctx:int) -> int =
-  let fd = sys_openat(0 - 100, "/tmp/gs_cpk1_wire.wal", 0, 0) in
+fn cw_load_cold_path(path:int, buf:int, max_sz:int, ioctx:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
   let rn = fd >= 0 ? cw_read_exact(fd, buf, max_sz, ioctx) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && cl == 0) ? rn : (0 - 1);
+
+effect(mmap, openat, write, fsync, close, unlinkat)
+fn cw_save_cold(buf:int, sz:int, ioctx:int) -> int =
+  let path = ioctx + 512 in
+  let _ip = cw_init_wal_path(path, 0) in
+  cw_save_cold_path(path, buf, sz, ioctx) + (_ip & 0);
+
+effect(mmap, openat, read, close)
+fn cw_load_cold(buf:int, max_sz:int, ioctx:int) -> int =
+  let path = ioctx + 512 in
+  let _ip = cw_init_wal_path(path, 0) in
+  cw_load_cold_path(path, buf, max_sz, ioctx) + (_ip & 0);
 
 effect(mmap, write)
 fn cw_put_hex_step(acc:int, i:int, ctx:int) -> int =
@@ -512,16 +562,254 @@ fn cw_selftest(mem:int) -> int =
   let _cb = sys_close(srv_b) in
   let rc_cb = cw_client_b_addr(addr, mem, 0) in
   let _wb = sys_wait4(pid_b, mem + 1856, 0, 0) in
-  let _ul = sys_unlinkat(0 - 100, "/tmp/gs_cpk1_wire.wal", 0) in
+  let _ip0 = cw_init_wal_path(mem + 2048, 0) in
+  let _ul = sys_unlinkat(0 - 100, mem + 2048, 0) + (_ip0 & 0) in
   let ok = (rc_ca == 0 && rc_cb == 0) in
   let _p = ok ? sys_write(1, "GS_CPK1_WIRE=PASS repl=136B restart_delta=96B trunc=422 crc=422 rev=401 stale=409 mac=401 zero_libc=1\n", 102) : sys_write(1, "GS_CPK1_WIRE=FAIL\n", 18) in
   ok ? 0 + ((_ca + _wa + _cb + _wb + _ul + _p) & 0) : 1;
 
-effect(mmap, fork, wait4, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
+fn cw_q3_f2_srv(srv:int, mem:int, print_out:int) -> int =
+  let hdr = mem + 64 in
+  let pay = mem + 128 in
+  let resp = mem + 512 in
+  let wal = mem + 640 in
+  let state = mem + 1152 in
+  let rctx = mem + 1280 in
+  let fctx = mem + 1408 in
+  let ioctx = mem + 1536 in
+  let hex = mem + 1664 in
+  let path = mem + 2048 in
+  let _ip = cw_init_wal_path(path, 2) in
+  let _s0 = k_put_u32_le(state, 0, 0) in
+  let _s1 = k_put_u32_le(state, 4, 1) in
+  let _s2 = k_put_u32_le(state, 8, 1) in
+  let _s3 = k_put_u32_le(state, 12, 0) in
+  let _s4 = k_put_u32_le(state, 16, 0) in
+  let _s5 = k_put_u32_le(state, 20, 0) in
+  // 1) CPK1 136B (r4)
+  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  // 2) promote(2,2) + d5 + d6 (232B, r6)
+  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  // 3) After N1 SIGKILL: promote(3,3) + rev1(401) + rev2(401) + stale(409) + mac(401) + d7 + d8 (328B, r8)
+  let _h4 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h5 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h6 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h7 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h8 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h9 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _ha = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _cs = sys_close(srv) in
+  let wlen = k_get_u32_le(state, 12) in
+  let ok_cnt = k_get_u32_le(state, 16) in
+  let rej_cnt = k_get_u32_le(state, 20) in
+  let root = k_get_u32_le(state, 0) in
+  let saved = (ok_cnt == 5 && rej_cnt == 4 && wlen == 328) ? cw_save_cold_path(path, wal, wlen, ioctx) : 0 in
+  let _p0 = print_out != 0 ? (saved == 1 ? sys_write(1, "GS_CPK1_Q3_F2=OK tree_head=", 27) : sys_write(1, "GS_CPK1_Q3_F2=FAIL tree_head=", 29)) : 0 in
+  let _p1 = print_out != 0 ? cw_print_hex32(root, hex, rctx) : 0 in
+  let _p2 = print_out != 0 ? sys_write(1, " wal=328B rej=4\n", 17) : 0 in
+  saved == 1 ? 0 + ((_ip + _s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _h7 + _h8 + _h9 + _ha + _cs + _p0 + _p1 + _p2) & 0) : 1;
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
+fn cw_q3_f3_srv(srv:int, mem:int, print_out:int) -> int =
+  let hdr = mem + 64 in
+  let pay = mem + 128 in
+  let resp = mem + 512 in
+  let wal = mem + 640 in
+  let state = mem + 1152 in
+  let rctx = mem + 1280 in
+  let fctx = mem + 1408 in
+  let ioctx = mem + 1536 in
+  let hex = mem + 1664 in
+  let path = mem + 2048 in
+  let _ip = cw_init_wal_path(path, 3) in
+  let _s0 = k_put_u32_le(state, 0, 0) in
+  let _s1 = k_put_u32_le(state, 4, 1) in
+  let _s2 = k_put_u32_le(state, 8, 1) in
+  let _s3 = k_put_u32_le(state, 12, 0) in
+  let _s4 = k_put_u32_le(state, 16, 0) in
+  let _s5 = k_put_u32_le(state, 20, 0) in
+  // 1) CPK1 136B (r4), persist cold snapshot
+  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _sv0 = cw_save_cold_path(path, wal, 136, ioctx) in
+  // 2) Auto-catchup delta: promote(2,2)+d5+d6, promote(3,3)+d7+d8 (total 328B, r8)
+  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h4 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h5 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h6 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _cs = sys_close(srv) in
+  let wlen = k_get_u32_le(state, 12) in
+  let ok_cnt = k_get_u32_le(state, 16) in
+  let rej_cnt = k_get_u32_le(state, 20) in
+  let root = k_get_u32_le(state, 0) in
+  let saved = (_sv0 == 1 && ok_cnt == 5 && rej_cnt == 0 && wlen == 328) ? cw_save_cold_path(path, wal, wlen, ioctx) : 0 in
+  let _p0 = print_out != 0 ? (saved == 1 ? sys_write(1, "GS_CPK1_Q3_F3=OK tree_head=", 27) : sys_write(1, "GS_CPK1_Q3_F3=FAIL tree_head=", 29)) : 0 in
+  let _p1 = print_out != 0 ? cw_print_hex32(root, hex, rctx) : 0 in
+  let _p2 = print_out != 0 ? sys_write(1, " wal=328B catchup=192B\n", 24) : 0 in
+  saved == 1 ? 0 + ((_ip + _s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _sv0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _cs + _p0 + _p1 + _p2) & 0) : 1;
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+fn cw_q3_leader_n1(srv:int, mem:int) -> int =
+  let hdr = mem + 64 in
+  let pay = mem + 128 in
+  let resp = mem + 512 in
+  let wal = mem + 640 in
+  let state = mem + 1152 in
+  let rctx = mem + 1280 in
+  let fctx = mem + 1408 in
+  let ioctx = mem + 1536 in
+  let _s0 = k_put_u32_le(state, 0, 0) in
+  let _s1 = k_put_u32_le(state, 4, 1) in
+  let _s2 = k_put_u32_le(state, 8, 1) in
+  let _s3 = k_put_u32_le(state, 12, 0) in
+  let _s4 = k_put_u32_le(state, 16, 0) in
+  let _s5 = k_put_u32_le(state, 20, 0) in
+  let _h0 = cw_handle_repl_a(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h1 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h2 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  let _h3 = cw_handle_repl_b(srv, state, wal, hdr, pay, resp, rctx, fctx, ioctx) in
+  // Block on accept until coordinator sends real SIGKILL (9)
+  let _h_blk = sys_accept(srv, 0, 0) in
+  sys_exit(0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _h3 + _h_blk) & 0));
+
+effect(mmap, net_tcp, write, read, close)
+fn cw_rpc_promote(addr:int, ep:int, min_gen:int, hdr:int, pay:int, resp:int, ioctx:int) -> int =
+  let _0 = k_put_u32_le(hdr, 0, 2) in
+  let _1 = k_put_u32_le(hdr, 4, 0) in
+  let _2 = k_put_u32_le(hdr, 8, ep) in
+  let _3 = k_put_u32_le(hdr, 12, min_gen) in
+  cw_cli_rpc(addr, hdr, pay, 0, resp, ioctx) + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap, net_tcp, write, read, close)
+fn cw_rpc_append(addr:int, hdr:int, pay:int, resp:int, ioctx:int) -> int =
+  let _0 = k_put_u32_le(hdr, 0, 3) in
+  let _1 = k_put_u32_le(hdr, 4, 48) in
+  cw_cli_rpc(addr, hdr, pay, 48, resp, ioctx) + ((_0 + _1) & 0);
+
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+fn cw_q3_coord(addr_f2:int, addr_f3:int, mem:int, print_out:int) -> int =
+  let addr_n1 = mem + 2176 in
+  let alen = mem + 32 in
+  let hdr = mem + 64 in
+  let pay = mem + 128 in
+  let resp = mem + 512 in
+  let fctx = mem + 1408 in
+  let ioctx = mem + 1536 in
+  let hex = mem + 1664 in
+  let srv_n1 = cw_srv_open(addr_n1, alen, 127, 0, 0, 1, 0) in
+  srv_n1 < 0 ? 1 :
+  let pid_n1 = sys_fork() in
+  pid_n1 == 0 ? cw_q3_leader_n1(srv_n1, mem) :
+  let _cn1 = sys_close(srv_n1) in
+  // 1) Epoch 1: CPK1 136B (r4) -> N1, F2, F3 (quorum 3/3)
+  let r4 = cw_build_cpk1_payload(pay, fctx) in
+  let _h0 = k_put_u32_le(hdr, 0, 1) in
+  let _h1 = k_put_u32_le(hdr, 4, 136) in
+  let _h2 = k_put_u32_le(hdr, 8, 0) in
+  let _h3 = k_put_u32_le(hdr, 12, 0) in
+  let s1_n1 = cw_cli_rpc(addr_n1, hdr, pay, 136, resp, ioctx) in
+  let s1_f2 = cw_cli_rpc(addr_f2, hdr, pay, 136, resp, ioctx) in
+  let r4_f2 = k_get_u32_le(resp, 4) in
+  let s1_f3 = cw_cli_rpc(addr_f3, hdr, pay, 136, resp, ioctx) in
+  let r4_f3 = k_get_u32_le(resp, 4) in
+  // 2) Epoch 2 (min_gen=2): seq 5..6 -> N1 & F2 (quorum 2/3, F3 lags at 136B)
+  let sp2_n1 = cw_rpc_promote(addr_n1, 2, 2, hdr, pay, resp, ioctx) in
+  let sp2_f2 = cw_rpc_promote(addr_f2, 2, 2, hdr, pay, resp, ioctx) in
+  let r5 = cw_wal_append(pay, 0, 5, r4, 105, 1, 2, 2, 15, fctx) in
+  let sd5_n1 = cw_rpc_append(addr_n1, hdr, pay, resp, ioctx) in
+  let sd5_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let r6 = cw_wal_append(pay, 0, 6, r5, 106, 1, 2, 2, 16, fctx) in
+  let sd6_n1 = cw_rpc_append(addr_n1, hdr, pay, resp, ioctx) in
+  let sd6_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let r6_f2 = k_get_u32_le(resp, 4) in
+  // 3) Real SIGKILL of leader N1
+  let krc = sys_kill(pid_n1, 9) in
+  let wrc = sys_wait4(pid_n1, mem + 1856, 0, 0) in
+  let wstat = k_get_u32_le(mem + 1856, 0) in
+  let killed = (krc == 0 && wrc == pid_n1 && (wstat & 127) == 9) ? 1 : 0 in
+  // 4) Promote F2 -> epoch 3, min_gen 3 + fail-closed rejects + seq 7..8
+  let sp3_f2 = cw_rpc_promote(addr_f2, 3, 3, hdr, pay, resp, ioctx) in
+  let _rv1 = cw_wal_append(pay, 0, 7, r6, 107, 1, 1, 3, 17, fctx) in
+  let s_rev1 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let _rv2 = cw_wal_append(pay, 0, 7, r6, 108, 1, 2, 3, 18, fctx) in
+  let s_rev2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let _st = cw_wal_append(pay, 0, 7, r6, 109, 1, 3, 2, 19, fctx) in
+  let s_stale = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let _mc = cw_wal_append(pay, 0, 7, r6, 110, 1, 3, 3, 20, fctx) in
+  let _bm = k_put_u32_le(pay, 28, k_get_u32_le(pay, 28) ^ 255) in
+  let _bc = k_put_u32_le(pay, 40, cw_fnv_buf(pay, 0, 40, fctx)) in
+  let s_mac = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let r7 = cw_wal_append(pay, 0, 7, r6, 111, 2, 3, 3, 21, fctx) in
+  let sd7_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let r8 = cw_wal_append(pay, 0, 8, r7, 112, 2, 3, 3, 22, fctx) in
+  let sd8_f2 = cw_rpc_append(addr_f2, hdr, pay, resp, ioctx) in
+  let r8_f2 = k_get_u32_le(resp, 4) in
+  // 5) Auto-catchup lagging F3: promote(2,2)+d5+d6, promote(3,3)+d7+d8
+  let cp2_f3 = cw_rpc_promote(addr_f3, 2, 2, hdr, pay, resp, ioctx) in
+  let _c5 = cw_wal_append(pay, 0, 5, r4, 105, 1, 2, 2, 15, fctx) in
+  let cd5_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
+  let _c6 = cw_wal_append(pay, 0, 6, r5, 106, 1, 2, 2, 16, fctx) in
+  let cd6_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
+  let cp3_f3 = cw_rpc_promote(addr_f3, 3, 3, hdr, pay, resp, ioctx) in
+  let _c7 = cw_wal_append(pay, 0, 7, r6, 111, 2, 3, 3, 21, fctx) in
+  let cd7_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
+  let _c8 = cw_wal_append(pay, 0, 8, r7, 112, 2, 3, 3, 22, fctx) in
+  let cd8_f3 = cw_rpc_append(addr_f3, hdr, pay, resp, ioctx) in
+  let r8_f3 = k_get_u32_le(resp, 4) in
+  let ok = (s1_n1 == 0 && s1_f2 == 0 && s1_f3 == 0 && r4_f2 == r4 && r4_f3 == r4 &&
+            sp2_n1 == 0 && sp2_f2 == 0 && sd5_n1 == 0 && sd5_f2 == 0 && sd6_n1 == 0 && sd6_f2 == 0 && r6_f2 == r6 &&
+            killed == 1 && sp3_f2 == 0 &&
+            s_rev1 == 401 && s_rev2 == 401 && s_stale == 409 && s_mac == 401 &&
+            sd7_f2 == 0 && sd8_f2 == 0 && r8_f2 == r8 &&
+            cp2_f3 == 0 && cd5_f3 == 0 && cd6_f3 == 0 && cp3_f3 == 0 && cd7_f3 == 0 && cd8_f3 == 0 && r8_f3 == r8) in
+  let _p0 = print_out != 0 ? (ok ? sys_write(1, "GS_CPK1_Q3_COORD=OK tree_head=", 30) : sys_write(1, "GS_CPK1_Q3_COORD=FAIL tree_head=", 32)) : 0 in
+  let _p1 = print_out != 0 ? cw_print_hex32(r8, hex, fctx) : 0 in
+  let _p2 = print_out != 0 ? sys_write(1, " q=3/3->2/3 killed=1 rot=1->2->3 rev1=401 rev2=401 stale=409 mac=401 catchup=192B\n", 82) : 0 in
+  ok ? 0 + ((_cn1 + _h0 + _h1 + _h2 + _h3 + _rv1 + _rv2 + _st + _mc + _bm + _bc + _c5 + _c6 + _c7 + _c8 + _p0 + _p1 + _p2) & 0) : 1;
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+fn cw_q3_child_f2(srv:int, mem:int) -> int =
+  sys_exit(cw_q3_f2_srv(srv, mem, 0));
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+fn cw_q3_child_f3(srv:int, mem:int) -> int =
+  sys_exit(cw_q3_f3_srv(srv, mem, 0));
+
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
+fn cw_q3_selftest(mem:int) -> int =
+  let addr_f2 = mem + 2112 in
+  let addr_f3 = mem + 2144 in
+  let alen = mem + 32 in
+  let srv_f2 = cw_srv_open(addr_f2, alen, 127, 0, 0, 1, 0) in
+  srv_f2 < 0 ? 1 :
+  let pid_f2 = sys_fork() in
+  pid_f2 == 0 ? cw_q3_child_f2(srv_f2, mem) :
+  let _cf2 = sys_close(srv_f2) in
+  let srv_f3 = cw_srv_open(addr_f3, alen, 127, 0, 0, 1, 0) in
+  srv_f3 < 0 ? 1 :
+  let pid_f3 = sys_fork() in
+  pid_f3 == 0 ? cw_q3_child_f3(srv_f3, mem) :
+  let _cf3 = sys_close(srv_f3) in
+  let rc_q = cw_q3_coord(addr_f2, addr_f3, mem, 0) in
+  let _wf2 = sys_wait4(pid_f2, mem + 1856, 0, 0) in
+  let _wf3 = sys_wait4(pid_f3, mem + 1856, 0, 0) in
+  let _ip2 = cw_init_wal_path(mem + 2048, 2) in
+  let _u2 = sys_unlinkat(0 - 100, mem + 2048, 0) in
+  let _ip3 = cw_init_wal_path(mem + 2048, 3) in
+  let _u3 = sys_unlinkat(0 - 100, mem + 2048, 0) in
+  rc_q == 0 ? 0 + ((_cf2 + _cf3 + _wf2 + _wf3 + _ip2 + _u2 + _ip3 + _u3) & 0) : 1;
+
+effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   let _ai = arena_init(mem, 16384) in
   let addr = mem + 0 in
+  let addr2 = mem + 2144 in
   let alen = mem + 32 in
   let cfg = mem + 1920 in
   let n = sys_read(0, cfg, 16) in
@@ -532,6 +820,7 @@ fn main(argc_dummy:int) -> int =
   let ip2 = kb(cfg, 10) in
   let ip3 = kb(cfg, 11) in
   let port = ((kb(cfg, 12) & 255) << 8) | (kb(cfg, 13) & 255) in
+  let port2 = ((kb(cfg, 14) & 255) << 8) | (kb(cfg, 15) & 255) in
   let rc =
     mode == 1 ?
       let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
@@ -545,5 +834,17 @@ fn main(argc_dummy:int) -> int =
     mode == 4 ?
       let _ba = cw_build_addr(addr, ip0, ip1, ip2, ip3, port) in
       cw_client_b_addr(addr, mem, 1) + (_ba & 0) :
-    cw_selftest(mem) in
+    mode == 5 ?
+      let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
+      srv < 0 ? 1 : cw_q3_f2_srv(srv, mem, 1) :
+    mode == 6 ?
+      let srv = cw_srv_open(addr, alen, ip0, ip1, ip2, ip3, port) in
+      srv < 0 ? 1 : cw_q3_f3_srv(srv, mem, 1) :
+    mode == 7 ?
+      let _ba1 = cw_build_addr(addr, ip0, ip1, ip2, ip3, port) in
+      let _ba2 = cw_build_addr(addr2, ip0, ip1, ip2, ip3, port2) in
+      cw_q3_coord(addr, addr2, mem, 1) + ((_ba1 + _ba2) & 0) :
+    let r0 = cw_selftest(mem) in
+    let r1 = cw_q3_selftest(mem) in
+    (r0 == 0 && r1 == 0) ? 0 : 1 in
   rc + ((_ai + argc_dummy) & 0);
