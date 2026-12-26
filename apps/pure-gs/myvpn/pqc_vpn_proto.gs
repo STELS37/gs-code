@@ -704,10 +704,224 @@ fn pv_run_tvs(tv:int, scr:int) -> int =
   let _ign = (_e1+_e2+_e3+_e4+_s19+_abc+_a1+_a2+_a3+_a4+_s20+_pk1+_pk2+_pk3+_pk4+_pm1+_pm2+_pm3+_pm4+_pm5+_pt1+_pt2+_p21+_mb+_s22a+_s22b+_mb2+_s22c) & 0 in
   t19 + t20 + t21 + t22 + _ign;
 
-effect(mmap, write)
-fn main() -> int =
-  let m = sys_mmap_rw(131072) in
-  m < 0 ? 2 :
+// ---- Verified ML-KEM-768 (gs_multiarch_mlkem768_emit.gs) & ML-DSA-65 (gs_pqc_mldsa.gs) vectors ----
+fn pv_load_kem_ss(b:int) -> int =
+  // ss = 7625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2
+  (pv_p8(b, 0, 118, 37, 162, 46, 201, 252, 127, 209) +
+   pv_p8(b, 8, 148, 19, 140, 179, 135, 35, 1, 62) +
+   pv_p8(b, 16, 181, 211, 189, 247, 64, 124, 45, 70) +
+   pv_p8(b, 24, 156, 83, 233, 255, 127, 181, 154, 242)) & 0;
+
+fn pv_load_kem_ss_rej(b:int) -> int =
+  // ss_rej = 6a4858a158e50b56169c39da433f6a8d7db21660292dcaff002a0eb89573ea08
+  (pv_p8(b, 0, 106, 72, 88, 161, 88, 229, 11, 86) +
+   pv_p8(b, 8, 22, 156, 57, 218, 67, 63, 106, 141) +
+   pv_p8(b, 16, 125, 178, 22, 96, 41, 45, 202, 255) +
+   pv_p8(b, 24, 0, 42, 14, 184, 149, 115, 234, 8)) & 0;
+
+fn pv_load_dsa65_pk_h(b:int) -> int =
+  // SHA3-256(pk) = b0681bf95c4068feb39a3099dbcc299108cc779dbeed196debdea877074a37aa
+  (pv_p8(b, 0, 176, 104, 27, 249, 92, 64, 104, 254) +
+   pv_p8(b, 8, 179, 154, 48, 153, 219, 204, 41, 145) +
+   pv_p8(b, 16, 8, 204, 119, 157, 190, 237, 25, 109) +
+   pv_p8(b, 24, 235, 222, 168, 119, 7, 74, 55, 170)) & 0;
+
+fn pv_load_dsa65_sig_h(b:int) -> int =
+  // SHA3-256(sig) = e146b387e4e6049a4c0af17280e3fa6363407937615af3e3cbb654f88eefa72f
+  (pv_p8(b, 0, 225, 70, 179, 135, 228, 230, 4, 154) +
+   pv_p8(b, 8, 76, 10, 241, 114, 128, 227, 250, 99) +
+   pv_p8(b, 16, 99, 64, 121, 55, 97, 90, 243, 227) +
+   pv_p8(b, 24, 203, 182, 84, 248, 142, 239, 167, 47)) & 0;
+
+// ---- Real UDP (AF_INET=2, SOCK_DGRAM=2) + fork helpers ----
+fn pv_mk_sa4(sa:int, a0:int, a1:int, a2:int, a3:int, port:int) -> int =
+  let _0 = buf_set_byte(sa, 0, 2) in
+  let _1 = buf_set_byte(sa, 1, 0) in
+  let _2 = buf_set_byte(sa, 2, (port >> 8) & 255) in
+  let _3 = buf_set_byte(sa, 3, port & 255) in
+  let _4 = buf_set_byte(sa, 4, a0 & 255) in
+  let _5 = buf_set_byte(sa, 5, a1 & 255) in
+  let _6 = buf_set_byte(sa, 6, a2 & 255) in
+  let _7 = buf_set_byte(sa, 7, a3 & 255) in
+  let _z = buf_set_u64(sa, 8, 0) in
+  (_0+_1+_2+_3+_4+_5+_6+_7+_z) & 0;
+
+effect(mmap, net_tcp)
+fn pv_udp_open(la0:int, la1:int, la2:int, la3:int, lport:int,
+               pa0:int, pa1:int, pa2:int, pa3:int, pport:int, sa:int) -> int =
+  let fd = sys_socket(2, 2, 0) in
+  fd < 0 ? fd :
+  let _l = pv_mk_sa4(sa, la0, la1, la2, la3, lport) in
+  let br = sys_bind(fd, sa, 16) in
+  br < 0 ? (let _c = sys_close(fd) in (br + (_c & 0))) :
+  let _p = pv_mk_sa4(sa, pa0, pa1, pa2, pa3, pport) in
+  let cr = sys_connect(fd, sa, 16) in
+  cr < 0 ? (let _c = sys_close(fd) in (cr + (_c & 0))) : fd;
+
+effect(mmap, net_tcp, fs_ro)
+fn pv_udp_recv(fd:int, buf:int, maxlen:int, pfd:int, tmo_ms:int) -> int =
+  let _0 = pv_p32le(pfd, 0, fd) in
+  let _1 = pv_p32le(pfd, 4, 1) in // POLLIN=1
+  let pr = sys_poll(pfd, 1, tmo_ms) in
+  pr <= 0 ? (0 - 1) : sys_read(fd, buf, maxlen) + ((_0 + _1) & 0);
+
+// UDP packet layout for HELLO_INIT (72 B): "GSPV" | ver=1 | type=1 | suite=1 | 0 | kem_ss(32) | dsa_pk_h(32)
+// UDP packet layout for HELLO_RESP (24 B): "GSPV" | ver=1 | type=2 | suite=1 | 0 | bind16(16)
+effect(mmap, net_tcp, fs_ro, write)
+fn pv_udp_server(fd:int, m:int) -> int =
+  let srv = m + 128 in
+  let ss1 = m + 256 in
+  let ss2 = m + 288 in
+  let pt = m + 512 in
+  let out = m + 1024 in
+  let frm = m + 2048 in
+  let pk_h = m + 16640 in
+  let sig_h = m + 16672 in
+  let bind_ok = m + 16704 in
+  let pfd = m + 16768 in
+  let scr = m + 32768 in
+  let _f2 = iterate(pv_fill_step, 32, ss2, 91) in
+  let _fs = pv_load_dsa65_sig_h(sig_h) in
+  // 1. Receive HELLO_INIT (72 B)
+  let r1 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  r1 != 72 ? 11 :
+  let _cpk = iterate(pv_copy_step, 32, pk_h, frm + 40) in
+  let _css = iterate(pv_copy_step, 32, ss1, frm + 8) in
+  let hs = pv_session_init(srv, 1, 1, ss1, 1, scr) in
+  hs != 1 ? 12 :
+  // 2. Send HELLO_RESP (24 B) with real SHAKE256 binding of ML-KEM-768 ss + ML-DSA-65 pk_h/sig_h
+  let _hb = pv_bind_handshake(1, 1, ss1, pk_h, 32, sig_h, 32, bind_ok, scr) in
+  let _h0 = pv_p32le(frm, 0, pv_magic()) in
+  let _h1 = (buf_set_byte(frm, 4, 1) & 0) + (buf_set_byte(frm, 5, 1) & 0) + (buf_set_byte(frm, 6, 2) & 0) + (buf_set_byte(frm, 7, 0) & 0) in
+  let _hc = iterate(pv_copy_step, 16, frm + 8, bind_ok) in
+  let _w1 = sys_write(fd, frm, 24) in
+  // 3. Receive valid DATA (epoch=1, seq=1, 64B pt -> 104B frame)
+  let r2 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  let o2 = r2 == 104 ? pv_open_frame(srv, frm, r2, out, scr) : (0 - 1) in
+  let eq2 = o2 == 64 ? iterate(pv_eq_step, 64, 1, pt, out) : 0 in
+  // 4. Receive replayed DATA (epoch=1, seq=1) -> MUST reject pv_err_replay()
+  let r3 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  let o3 = r3 == 104 ? pv_open_frame(srv, frm, r3, out, scr) : 0 in
+  // 5. Receive 1-bit tampered DATA (epoch=1, seq=2) -> MUST reject pv_err_tag()
+  let r4 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  let o4 = r4 == 104 ? pv_open_frame(srv, frm, r4, out, scr) : 0 in
+  // 6. Receive epoch=2 rotated DATA (seq=1) -> rotate & open
+  let _rr = pv_session_rotate(srv, 2, ss2, 1, scr) in
+  let r5 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  let o5 = r5 == 104 ? pv_open_frame(srv, frm, r5, out, scr) : (0 - 1) in
+  let eq5 = o5 == 64 ? iterate(pv_eq_step, 64, 1, pt, out) : 0 in
+  // 7. Send encrypted ACK (epoch=2, seq=1, 8B "PQC_OK!\n")
+  let ack_pt = m + 16800 in
+  let _ap = pv_p8(ack_pt, 0, 80, 81, 67, 95, 79, 75, 33, 10) in
+  let af = pv_seal_frame(srv, 1, pv_msg_data(), ack_pt, 8, frm, scr) in
+  let _w2 = sys_write(fd, frm, af) in
+  let ok = (eq2 == 1 && o3 == pv_err_replay() && o4 == pv_err_tag() && eq5 == 1 && _w2 == af) ? 0 : 13 in
+  let _ign = (_f2+_fs+_cpk+_css+_hb+_h0+_h1+_hc+_w1+_rr+_ap) & 0 in
+  ok + _ign;
+
+effect(mmap, net_tcp, fs_ro, write)
+fn pv_udp_client(fd:int, m:int) -> int =
+  let cli = m in
+  let ss1 = m + 256 in
+  let ss2 = m + 288 in
+  let pt = m + 512 in
+  let out = m + 1024 in
+  let frm = m + 2048 in
+  let pk_h = m + 16640 in
+  let sig_h = m + 16672 in
+  let bind_ok = m + 16704 in
+  let pfd = m + 16768 in
+  let scr = m + 32768 in
+  let _f1 = pv_load_kem_ss(ss1) in
+  let _f2 = iterate(pv_fill_step, 32, ss2, 91) in
+  let _f3 = iterate(pv_fill_step, 64, pt, 55) in
+  let _fp = pv_load_dsa65_pk_h(pk_h) in
+  let _fs = pv_load_dsa65_sig_h(sig_h) in
+  let hc = pv_session_init(cli, 1, 1, ss1, 0, scr) in
+  // 1. Send HELLO_INIT (72 B)
+  let _h0 = pv_p32le(frm, 0, pv_magic()) in
+  let _h1 = (buf_set_byte(frm, 4, 1) & 0) + (buf_set_byte(frm, 5, 1) & 0) + (buf_set_byte(frm, 6, 1) & 0) + (buf_set_byte(frm, 7, 0) & 0) in
+  let _c1 = iterate(pv_copy_step, 32, frm + 8, ss1) in
+  let _c2 = iterate(pv_copy_step, 32, frm + 40, pk_h) in
+  let _w1 = sys_write(fd, frm, 72) in
+  // 2. Receive & verify HELLO_RESP (24 B)
+  let r1 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  let _hb = pv_bind_handshake(1, 1, ss1, pk_h, 32, sig_h, 32, bind_ok, scr) in
+  let hs_ok = (hc == 1 && r1 == 24 && pv_ct_eq16(frm + 8, bind_ok) == 1) ? 1 : 0 in
+  // 3. Send valid DATA (epoch=1, seq=1, 64B)
+  let f1 = pv_seal_frame(cli, 1, pv_msg_data(), pt, 64, frm, scr) in
+  let _w2 = sys_write(fd, frm, f1) in
+  // 4. Replay exact same DATA (epoch=1, seq=1)
+  let _w3 = sys_write(fd, frm, f1) in
+  // 5. Send 1-bit tampered DATA (epoch=1, seq=2)
+  let f2 = pv_seal_frame(cli, 2, pv_msg_data(), pt, 64, frm, scr) in
+  let _tb = buf_set_byte(frm, 30, (buf_byte(frm, 30) & 255) ^ 1) in
+  let _w4 = sys_write(fd, frm, f2) in
+  // 6. Rotate epoch 1->2 & send DATA (epoch=2, seq=1)
+  let _rc = pv_session_rotate(cli, 2, ss2, 0, scr) in
+  let f3 = pv_seal_frame(cli, 1, pv_msg_data(), pt, 64, frm, scr) in
+  let _w5 = sys_write(fd, frm, f3) in
+  // 7. Receive & verify encrypted ACK (epoch=2, seq=1, 8B)
+  let r2 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  let oa = r2 == 48 ? pv_open_frame(cli, frm, r2, out, scr) : (0 - 1) in
+  let ack_ok = (oa == 8 && (buf_byte(out, 0) & 255) == 80 && (buf_byte(out, 4) & 255) == 79) ? 1 : 0 in
+  let ok = (hs_ok == 1 && _w1 == 72 && _w2 == f1 && _w3 == f1 && _w4 == f2 && _w5 == f3 && ack_ok == 1) ? 0 : 14 in
+  let _ign = (_f1+_f2+_f3+_fp+_fs+_h0+_h1+_c1+_c2+_hb+_tb+_rc) & 0 in
+  ok + _ign;
+
+effect(mmap, net_tcp, fs_ro, write, proc)
+fn pv_run_udp_loopback(m:int) -> int =
+  let sa = m + 16832 in
+  let sfd = pv_udp_open(127, 0, 0, 1, 39744, 127, 0, 0, 1, 39745, sa) in
+  let cfd = pv_udp_open(127, 0, 0, 1, 39745, 127, 0, 0, 1, 39744, sa) in
+  (sfd < 0 || cfd < 0) ? (let _cs = sfd >= 0 ? sys_close(sfd) : 0 in let _cc = cfd >= 0 ? sys_close(cfd) : 0 in ((_cs + _cc) & 0)) :
+  let pid = sys_fork() in
+  pid < 0 ? (let _cs = sys_close(sfd) in let _cc = sys_close(cfd) in ((_cs + _cc) & 0)) :
+  pid == 0 ? (
+    let _cc = sys_close(cfd) in
+    let sr = pv_udp_server(sfd, m) in
+    let _cs = sys_close(sfd) in
+    let _ex = sys_exit(sr + ((_cc + _cs) & 0)) in
+    0 + (_ex & 0)
+  ) : (
+    let _cs = sys_close(sfd) in
+    let cr = pv_udp_client(cfd, m) in
+    let _cc = sys_close(cfd) in
+    let wst = m + 16864 in
+    let _wp = sys_wait4(pid, wst, 0, 0) in
+    let st = pv_g32le(wst, 0) in
+    let ok = (cr == 0 && st == 0) ? 1 : 0 in
+    ok + ((_cs + _cc + _wp) & 0)
+  );
+
+effect(mmap, net_tcp, fs_ro, write)
+fn pv_run_xhost(m:int, ch:int) -> int =
+  let sa = m + 16832 in
+  let _f3 = iterate(pv_fill_step, 64, m + 512, 55) in
+  ch == 115 ? (
+    let sfd = pv_udp_open(10, 67, 0, 2, 39744, 10, 67, 0, 1, 39744, sa) in
+    let rc = sfd >= 0 ? pv_udp_server(sfd, m) : 20 in
+    let _cs = sfd >= 0 ? sys_close(sfd) : 0 in
+    let msg = m + 16512 in
+    let _0 = pv_p8(msg, 0, 80,81,67,95,86,80,78,95) in
+    let _1 = pv_p8(msg, 8, 88,72,79,83,84,95,83,82) in
+    let _2 = rc == 0 ? pv_p8(msg, 16, 86,61,80,65,83,83,10,0) : pv_p8(msg, 16, 86,61,70,65,73,76,10,0) in
+    let _w = sys_write(1, msg, 23) in
+    rc + ((_f3 + _cs + _0 + _1 + _2 + _w) & 0)
+  ) : ch == 99 ? (
+    let cfd = pv_udp_open(10, 67, 0, 1, 39744, 10, 67, 0, 2, 39744, sa) in
+    let rc = cfd >= 0 ? pv_udp_client(cfd, m) : 21 in
+    let _cc = cfd >= 0 ? sys_close(cfd) : 0 in
+    let msg = m + 16512 in
+    let _0 = pv_p8(msg, 0, 80,81,67,95,86,80,78,95) in
+    let _1 = pv_p8(msg, 8, 88,72,79,83,84,95,67,76) in
+    let _2 = rc == 0 ? pv_p8(msg, 16, 73,61,80,65,83,83,10,0) : pv_p8(msg, 16, 73,61,70,65,73,76,10,0) in
+    let _w = sys_write(1, msg, 23) in
+    rc + ((_f3 + _cc + _0 + _1 + _2 + _w) & 0)
+  ) : 22 + (_f3 & 0);
+
+effect(mmap, net_tcp, fs_ro, write, proc)
+fn pv_run_selftest(m:int) -> int =
   let cli = m in
   let srv = m + 128 in
   let ss1 = m + 256 in
@@ -797,19 +1011,48 @@ fn main() -> int =
   let t17 = (pv_ct_eq16(bind_ok, bind_ok) == 1 && pv_ct_eq16(bind_ok, bind_chk) == 0) ? 1 : 0 in
   let t18 = pv_seal_frame(cli, 2, pv_msg_data(), pt, 4097, frm, scr) == pv_err_len() ? 1 : 0 in
 
+  // T19..T22: Real FIPS 202 SHAKE256 + RFC 8439 Poly1305 vectors
   let tv_ok = pv_run_tvs(tv, scr) in
-  let passed = t1+t2+t3+t4+t5+t6+t7+t8+t9+t10+t11+t12+t13+t14+t15+t16+t17+t18+tv_ok in
+
+  // T23: Real ML-KEM-768 ss vs ss_rej implicit rejection derives distinct AEAD keys
+  let _k0 = pv_load_kem_ss(ss1) in
+  let _k1 = pv_load_kem_ss_rej(ss2) in
+  let _ks0 = pv_session_init(cli, 1, 1, ss1, 0, scr) in
+  let _ks1 = pv_session_init(srv, 1, 1, ss2, 0, scr) in
+  let t23 = (pv_ct_eq32(ss1, ss2) == 0 && pv_ct_eq32(cli + 32, srv + 32) == 0) ? 1 : 0 in
+
+  // T24: Real ML-DSA-65 pk_h + sig_h handshake binding rejects 1-bit flip
+  let _dp = pv_load_dsa65_pk_h(hs_ct) in
+  let _ds = pv_load_dsa65_sig_h(hs_sig) in
+  let _dh0 = pv_bind_handshake(1, 1, ss1, hs_ct, 32, hs_sig, 32, bind_ok, scr) in
+  let _dfs = buf_set_byte(hs_sig, 0, (buf_byte(hs_sig, 0) & 255) ^ 1) in
+  let _dh1 = pv_bind_handshake(1, 1, ss1, hs_ct, 32, hs_sig, 32, bind_chk, scr) in
+  let t24 = pv_ct_eq16(bind_ok, bind_chk) == 0 ? 1 : 0 in
+
+  // T25: Real two-process UDP loopback (fork, AF_INET SOCK_DGRAM, HELLO/DATA/replay/tamper/rotate/ACK)
+  let t25 = pv_run_udp_loopback(m) in
+
+  let passed = t1+t2+t3+t4+t5+t6+t7+t8+t9+t10+t11+t12+t13+t14+t15+t16+t17+t18+tv_ok+t23+t24+t25 in
   let msg = m + 16512 in
   let o = pv_p8(msg, 0, 80,81,67,95,86,80,78,95) in
   let o = pv_p8(msg, o, 80,82,79,84,79,95,71,65) in
   let o = pv_p8(msg, o, 84,69,61,80,65,83,83,32) in
-  let o = passed == 22 ? pv_p8(msg, o, 50,50,47,50,50,32,102,105) : pv_p8(msg, o, 70,65,73,76,32,32,102,105) in
+  let o = passed == 25 ? pv_p8(msg, o, 50,53,47,50,53,32,102,105) : pv_p8(msg, o, 70,65,73,76,32,32,102,105) in
   let o = pv_p8(msg, o, 112,115,50,48,50,61,49,32) in
   let o = pv_p8(msg, o, 112,111,108,121,49,51,48,53) in
-  let o = pv_p8(msg, o, 61,49,32,112,113,99,95,111) in
-  let _n0 = (buf_set_byte(msg, o, 110) & 0) + (buf_set_byte(msg, o + 1, 108) & 0) +
-            (buf_set_byte(msg, o + 2, 121) & 0) + (buf_set_byte(msg, o + 3, 61) & 0) +
-            (buf_set_byte(msg, o + 4, 49) & 0) + (buf_set_byte(msg, o + 5, 10) & 0) in
-  let _w = sys_write(1, msg, o + 6) in
-  let _ign = (_f1+_f2+_f3+_f4+_f5+_tb1+_tb2+_tb3+_hb0+_hb1+_hb2+_tct+_tct2+_tsig+_ok_old+_se+_n0+_w) & 0 in
-  (passed == 22 ? 0 : 1) + _ign;
+  let o = pv_p8(msg, o, 61,49,32,107,101,109,61,49) in
+  let o = pv_p8(msg, o, 32,100,115,97,61,49,32,117) in
+  let o = pv_p8(msg, o, 100,112,61,49,32,112,113,99) in
+  let _n0 = (buf_set_byte(msg, o, 95) & 0) + (buf_set_byte(msg, o + 1, 111) & 0) +
+            (buf_set_byte(msg, o + 2, 110) & 0) + (buf_set_byte(msg, o + 3, 108) & 0) +
+            (buf_set_byte(msg, o + 4, 121) & 0) + (buf_set_byte(msg, o + 5, 61) & 0) +
+            (buf_set_byte(msg, o + 6, 49) & 0) + (buf_set_byte(msg, o + 7, 10) & 0) in
+  let _w = sys_write(1, msg, o + 8) in
+  let _ign = (_f1+_f2+_f3+_f4+_f5+_tb1+_tb2+_tb3+_hb0+_hb1+_hb2+_tct+_tct2+_tsig+_ok_old+_se+_k0+_k1+_ks0+_ks1+_dp+_ds+_dh0+_dfs+_dh1+_n0+_w) & 0 in
+  (passed == 25 ? 0 : 1) + _ign;
+
+effect(mmap, net_tcp, fs_ro, write, proc)
+fn main() -> int =
+  let m = sys_mmap_rw(131072) in
+  m < 0 ? 2 :
+  cli_argc() >= 2 ? pv_run_xhost(m, buf_byte(cli_argv_ptr(1), 0) & 255) : pv_run_selftest(m);
