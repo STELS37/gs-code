@@ -3732,7 +3732,7 @@ fn gm_p5c_do_o32(mem:int, argc:int) -> int =
     let sub = cli_argv_ptr(base) in
     (gm_p5c_is_compile(sub) == 1 || gm_p5c_is_cmpv(sub) == 1) ? (
       argc - (base + 1) < 3 ? (
-        let _w = sys_write(2, "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]\n", 88) in
+        let _w = sys_write(2, "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]\n", 87) in
         sys_exit(2 + (_w & 0))
       ) : (
         let _wbs = gm_p5c_w_8(mem + 1280) in
