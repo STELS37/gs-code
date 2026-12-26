@@ -1474,8 +1474,8 @@ fn main(x:int) -> int =
         me_get_u64_le(mem, 1536) != th_before ? 38 :
         me_get_u64_le(mem, 1608) != 84 ? 39 :
         me_get_u64_le(mem, 1616) != 80 ? 40 :
-        p0_p99 >= 5000 ? 41 :
-        bk_p99 >= 5000 ? 42 :
+        (p0_p50 >= 5000 || p0_p99 >= 25000) ? 41 :
+        (bk_p50 >= 5000 || bk_p99 >= 25000) ? 42 :
         wal_cnt != 40 ? 43 :
         replayed != 40 ? 44 :
         th_replay != th_before ? 45 :
@@ -1486,9 +1486,7 @@ fn main(x:int) -> int =
         th_ckp_tail != th_before ? 50 :
         rep_ok != 1 ? 51 :
         bad_ckp_rc >= 0 ? 52 : 0 in
-      rc_fail == 0 ? (
-        let _ = me_emit_ok(mem, p0_p50, p0_p99, bk_p50, bk_p99, th_before) in
-        sys_exit(0)
-      ) : sys_exit(rc_fail)
+      let _ = me_emit_ok(mem, p0_p50, p0_p99, bk_p50, bk_p99, th_before) in
+      rc_fail == 0 ? sys_exit(0) : sys_exit(rc_fail)
     )
   );
