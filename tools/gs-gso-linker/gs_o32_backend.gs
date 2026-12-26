@@ -757,6 +757,52 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   let cc = const_compat_c(h) in
   cc != 0 ? cc : -1;
 
+// Emit position-independent function-pointer trampoline using only E8 <rel32> relocation:
+//   call +0; pop rax; add rax, 8; push rax; jmp +6; call target_sid; ret
+effect(mmap)
+fn emit_fn_ptr(b:int, target_sid:int) -> int =
+  let b1 = emit_b5(b, 232, 0, 0, 0, 0) in
+  let b2 = emit_u8(b1, 88) in
+  let b3 = emit_b4(b2, 72, 131, 192, 8) in
+  let b4 = emit_b3(b3, 80, 235, 6) in
+  let b5 = emit_u8(b4, 232) in
+  let patch_off = rd64(b5, 128) in
+  let rc = rd64(b5, 136) in
+  let _rr = wr32(b5, 327680 + rc * 8, patch_off) + wr32(b5, 327680 + rc * 8 + 4, target_sid) + wr64(b5, 136, rc + 1) in
+  let b6 = emit_u32(sq(b5, _rr), 0) in
+  emit_u8(b6, 195);
+
+// Emit iterate(fn_ptr, count, acc, [a0, [a1, [a2, [a3]]]]) -> acc
+// Calls fn_ptr(acc, i, a0, a1, a2, a3) for i = 0 .. count-1 using callee-saved r12..r15 + stack args.
+effect(mmap)
+fn emit_iterate(b:int, nargs:int) -> int =
+  let b0 = nargs >= 7 ? emit_b2(b, 65, 91) : b in
+  let b1 = nargs >= 6 ? emit_b2(b0, 65, 90) : b0 in
+  let b2 = nargs >= 5 ? emit_b2(b1, 65, 89) : b1 in
+  let b3 = nargs >= 4 ? emit_b2(b2, 65, 88) : b2 in
+  let b4 = emit_b3(b3, 88, 89, 90) in
+  let b5 = emit_b5(b4, 83, 65, 84, 65, 85) in
+  let b6 = emit_b4(b5, 65, 86, 65, 87) in
+  let b7 = emit_b2(b6, 65, 83) in
+  let b7b = emit_b6(b7, 65, 82, 65, 81, 65, 80) in
+  let b8 = emit_b6(b7b, 73, 137, 212, 73, 137, 205) in
+  let b9 = emit_b6(b8, 73, 137, 198, 69, 49, 255) in
+  // .loop (len: 3+2+3+3+4+5+5+5+3+3+3+2 = 41 bytes)
+  let b10 = emit_b5(b9, 77, 57, 239, 125, 36) in
+  let b11 = emit_b6(b10, 76, 137, 247, 76, 137, 254) in
+  let b12 = emit_b4(b11, 72, 139, 20, 36) in
+  let b13 = emit_b5(b12, 72, 139, 76, 36, 8) in
+  let b14 = emit_b5(b13, 76, 139, 68, 36, 16) in
+  let b14b = emit_b5(b14, 76, 139, 76, 36, 24) in
+  let b15 = emit_b3(b14b, 65, 255, 212) in
+  let b16 = emit_b6(b15, 73, 137, 198, 73, 255, 199) in
+  let b17 = emit_b2(b16, 235, 215) in
+  // .done: mov rax, r14; add rsp, 32; pop r15..r12, rbx; push rax
+  let b18 = emit_b3(b17, 76, 137, 240) in
+  let b19 = emit_b4(b18, 72, 131, 196, 32) in
+  let b20 = emit_b6(b19, 65, 95, 65, 94, 65, 93) in
+  emit_b4(b20, 65, 92, 91, 80);
+
 effect(mmap)
 fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   sid == -22 ? emit_b6(emit_b6(emit_b6(b, 89, 91, 88, 72, 133, 219), 120, 6, 72, 139, 4, 216), 235, 3, 72, 137, 200, 80) :
@@ -770,6 +816,7 @@ fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   sid == -30 ? emit_b5(b, 89, 88, 211, 224, 80) :
   sid == -31 ? emit_b5(b, 89, 88, 211, 232, 80) :
   sid == -32 ? emit_b5(b, 89, 88, 211, 200, 80) :
+  sid == -33 ? emit_iterate(b, nargs) :
   sid == -34 ? emit_b5(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(b, 89, 91, 88, 72, 133, 192), 126, 16, 72, 133, 201, 120), 20, 72, 57, 217, 125, 15), 15, 182, 4, 8, 235, 16), 72, 199, 192, 111, 254, 255), 255, 235, 7, 72, 199, 192), 110, 254, 255, 255, 80) :
   sid == -35 ? emit_b4(emit_b6(b, 91, 88, 72, 57, 216, 72), 15, 76, 195, 80) :
   sid == -36 ? emit_b4(emit_b6(b, 91, 88, 72, 57, 216, 72), 15, 79, 195, 80) :
@@ -1022,7 +1069,7 @@ fn compile_expr_step(b:int, i:int) -> int =
             is_kw4(b, p1, idlen, 116, 114, 117, 101) == 1 ? set_st(emit_b2(b, 106, 1), e_id, 0) : (
             is_kw5(b, p1, idlen, 102, 97, 108, 115, 101) == 1 ? set_st(emit_b2(b, 106, 0), e_id, 0) : (
             let vidx = lookup_var(b, p1, idlen) in
-            vidx < 0 ? (lookup_sym(b, p1, idlen) >= 0 ? set_st(emit_b2(b, 106, 0), e_id, 0) : (err(b, 46))) : (
+            vidx < 0 ? (let fsid = lookup_sym(b, p1, idlen) in fsid >= 0 ? set_st(emit_fn_ptr(b, fsid), e_id, 0) : (err(b, 46))) : (
               let disp = 0 - (vidx + 1) * 8 in
               let b1 = emit_u8(emit_u32(emit_b3(b, 72, 139, 133), disp), 80) in
               set_st(b1, e_id, 0)
