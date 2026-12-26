@@ -555,6 +555,12 @@ fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   (buf_set_byte(b3, dst_hex + 64, 0) & 0) + (b3);
 
 effect(mmap)
+fn sha_st_blk(b:int,src:int,slen:int)->int=
+let nb=slen>>6 in let tl=slen&63 in
+let b1=nb>0?iterate(sha_full_blk_step,nb,b+(buf_set_u64(b,176,src)&0)):b in
+tl>0?copy_bytes(b1,1024,src+(nb<<6),tl)+(buf_set_u64(b1,192,tl)&0):b1;
+
+effect(mmap)
 fn sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let r0 = sha_emit_raw(b1, 0) in

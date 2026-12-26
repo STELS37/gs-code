@@ -388,6 +388,59 @@ fn imp_v2_count_step(b:int, _i:int) -> int =
   let z1 = slot != 0 ? buf_set_u64(b, slot, buf_u64(b, slot) + 1) : 0 in
   ((z0 + z1) & 0) + b;
 
+effect(mmap,read,write)
+fn imp_v2_st_step(b:int,_k:int)->int=
+let rem=buf_u64(b,2648) in
+(rem<=0||buf_u64(b,2656)!=0)?b:
+(let ch=rem>262144?262144:rem in
+let md=buf_u64(b,2672) in
+let g=read_all(b,buf_u64(b,2640),2359296,ch) in
+g<ch?((buf_set_u64(b,2656,3)&0)+b):
+(md!=0?((buf_set_u64(b,2648,rem-g)&0)+b):
+(let b1=sha_st_blk(b,2359296,g) in
+let w=buf_u64(b1,2712)==0?write_all(b1,buf_u64(b1,2664),2359296,g):0 in
+w!=0?((buf_set_u64(b1,2656,1)&0)+b1):((buf_set_u64(b1,2648,rem-g)&0)+b1))));
+effect(mmap,read,write)
+fn imp_v2_st_val(b:int,_i:int)->int=
+buf_u64(b,2656)!=0?b:
+(let fd=buf_u64(b,2640) in
+read_all(b,fd,2359296,12)<12?((buf_set_u64(b,2656,3)&0)+b):
+(let rt=buf_byte(b,2359296) in let dl=rd32(b,2359296+8) in
+(rd32(b,2359296+4)!=64||(rt!=79&&rt!=82&&rt!=83))?((buf_set_u64(b,2656,3)&0)+b):
+((read_all(b,fd,2359296+16,64)<64||is_hex64_at(b,2359296+16,64)==0)?((buf_set_u64(b,2656,3)&0)+b):
+(let sl=rt==79?2680:(rt==83?2696:2704) in
+iterate(imp_v2_st_step,1024,b+((buf_set_u64(b,sl,buf_u64(b,sl)+1)+buf_set_u64(b,2648,dl+32)+buf_set_u64(b,2672,1))&0))))));
+effect(mmap,openat,fstat,getdents64,fsync,mkdir,unlink,rename,getpid,read,write,close)
+fn imp_v2_stream(b:int,fsz:int)->int=
+let fd=openat_ro_nf(b,8704) in
+fd<0?1:
+(let h=read_all(b,fd,2359296,64) in
+(h<64||memeq_at(b,2359296,18657,7)==0||buf_byte(b,2359296+7)!=50)?(let c=sys_close(fd) in 3):
+(let rc=rd32(b,2359296+8) in let dry=rd64(b,2520) in
+(dry==0&&ensure_store_dirs(b,8192)!=0)?(let c=sys_close(fd) in 1):
+(let p1=buf_app_u8(b,10112,buf_app_cstr(b,10112,0,8192,470),47,470) in
+let q1=buf_app_u8(b,11136,buf_app_cstr(b,11136,0,8192,470),47,470) in
+let z=buf_set_u64(b,10112+p1,8319106385751269744)+buf_set_u64(b,10112+p1+8,112)+buf_set_u64(b,11136+q1,8319106385751269744)+buf_set_u64(b,11136+q1+8,482872667760) in
+let tfd=dry==0?sys_openat(-100,b+(z&0)+11136,577,420):0 in
+(dry==0&&tfd<0)?(let c=sys_close(fd) in 1):
+(let w0=dry==0?write_all(b,tfd,2359296,64):0 in
+let bi=sha_ensure_k(b) in
+let zi=buf_set_u64(bi,256,1779033703)+buf_set_u64(bi,264,3144134277)+buf_set_u64(bi,272,1013904242)+buf_set_u64(bi,280,2773480762)+buf_set_u64(bi,288,1359893119)+buf_set_u64(bi,296,2600822924)+buf_set_u64(bi,304,528734635)+buf_set_u64(bi,312,1541459225)+buf_set_u64(bi,192,0) in
+let b2=sha_compress(bi+(zi&0),2359296) in
+let b3=iterate(imp_v2_st_step,65536,b2+((buf_set_u64(b2,2640,fd)+buf_set_u64(b2,2664,tfd)+buf_set_u64(b2,2672,0)+buf_set_u64(b2,2712,dry)+buf_set_u64(b2,2648,fsz-96)+buf_set_u64(b2,2656,w0!=0?1:0))&0)) in
+let trl=buf_u64(b3,2656)==0?read_all(b3,fd,14096,32):0 in
+let c1=sys_close(fd) in let c2=dry==0?sys_close(tfd):0 in
+let bad=(buf_u64(b3,2656)!=0||trl<32)?1:0 in
+let b4=bad==0?(let rem=buf_u64(b3,192) in let slen=fsz-32 in let z1=buf_set_byte(b3,1024+rem,128) in let f3=(rem<63?zero_bytes(b3,1024+rem+1,63-rem):b3)+(z1&0) in let f4=rem>=56?zero_bytes(sha_compress(f3,1024),1024,56):f3 in let bits=slen<<3 in let be=(((bits>>56)&255))|(((bits>>48)&255)<<8)|(((bits>>40)&255)<<16)|(((bits>>32)&255)<<24)|(((bits>>24)&255)<<32)|(((bits>>16)&255)<<40)|(((bits>>8)&255)<<48)|((bits&255)<<56) in let f5=sha_compress(f4+(buf_set_u64(f4,1024+56,be)&0),1024) in copy_bytes(sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5,0),1),2),3),14032,1728,32)):b3 in
+(bad!=0||memeq_at(b4,14032,14096,32)==0)?(let u=dry==0?sys_unlink(b4+11136):0 in 3):
+(let vfd=openat_ro_nf(b4,dry==0?11136:8704) in
+vfd<0?(let u=dry==0?sys_unlink(b4+11136):0 in 1):
+(let hv=read_all(b4,vfd,2359296,16) in
+let b5=rc>0?iterate(imp_v2_st_val,rc,b4+((buf_set_u64(b4,2640,vfd)+buf_set_u64(b4,2656,hv<16?3:0))&0)):b4 in
+let cv=sys_close(vfd) in
+buf_u64(b5,2656)!=0?(let u=dry==0?sys_unlink(b5+11136):0 in 3):
+(let rn=dry==0?sys_rename(b5+11136,b5+10112):0 in rn<0?(let u=sys_unlink(b5+11136) in 1):0)))))));
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_import(b:int) -> int =
   cli_argc() < 4 ?
@@ -402,6 +455,7 @@ fn cmd_import(b:int) -> int =
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(imp_flag_step, nflags, b2)) : (b2)) in
    rd64(b3, 2464) != 0 ? rd64(b3, 2464) :
    (let total_len = read_small_file(b3, 8704, 2359296, 4194304) in
+    total_len == -2 ? (let fd_sz=openat_ro_nf(b3,8704) in let fsz=fd_sz>=0?fstat_size(b3,fd_sz):-1 in let c_sz=fd_sz>=0?sys_close(fd_sz):0 in let sr=fsz<96?3:imp_v2_stream(b3+(c_sz&0),fsz) in sr!=0?(let e=emit_err(b3,18846,8704,19122) in (e>=0?sr:sr)):(let bo=out_reset(b3) in let bo1=rd64(bo,2448)!=0?out_cstr(out_cstr(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19185),rd64(bo,2680)),19215),rd64(bo,2688)),19231),rd64(bo,2704)),19248),rd64(bo,2696)),18235),rd64(bo,2520)!=0?18247:18252),16845):out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(out_i64(out_cstr(bo,19266),rd64(bo,2680)),19301),rd64(bo,2688)),19315),rd64(bo,2704)),19330),rd64(bo,2696)),18337),rd64(bo,2520)),18347) in let fl=out_flush(bo1,1) in 0)) :
     total_len < 0 ? (let e = emit_err(b3, 19081, 8704, 19095) in (e >= 0 ? 1 : 1)) :
     ((total_len < 48 || memeq_at(b3, 2359296, 18657, 7) == 0 ||
       (buf_byte(b3, 2359296 + 7) != 49 && buf_byte(b3, 2359296 + 7) != 50)) ?
