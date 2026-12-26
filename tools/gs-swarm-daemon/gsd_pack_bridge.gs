@@ -1036,7 +1036,7 @@ fn pb_cmd_verify_pack_pqc(b:int) -> int =
             let _em = pb_pqc_emit_json(b, 1, plen, ok) in
             (ok == 1 ? 0 : 3) + (_em & 0))))));
 
-effect(mmap, openat, read, write, close, proc, exit_group)
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(33554432) in
   let argc = cli_argc() in

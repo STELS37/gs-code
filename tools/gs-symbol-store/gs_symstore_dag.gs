@@ -5796,7 +5796,7 @@ effect(mmap)
 fn pack_ht_put(b:int, sym_off:int, body_off:int) -> int =
   let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 2047) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, body_off) + buf_set_u64(b, 3688, 0) in
   let b1 = pack_ht_put_s(b + (z & 0), 0) in
-  buf_u64(b1, 3688) != 0 ? b1 : iterate(pack_ht_put_s, 63, b1);
+  buf_u64(b1, 3688) != 0 ? b1 : iterate(pack_ht_put_s, 255, b1);
 
 effect(mmap)
 fn pack_ht_get_s(b:int, i:int) -> int =
@@ -5813,7 +5813,7 @@ effect(mmap)
 fn pack_ht_get(b:int, sym_off:int, out_off:int) -> int =
   let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 2047) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, out_off) + buf_set_u64(b, 3688, 0) in
   let b0 = pack_ht_get_s(b + (z & 0), 0) in
-  let b1 = buf_u64(b0, 3688) != 0 ? b0 : iterate(pack_ht_get_s, 63, b0) in
+  let b1 = buf_u64(b0, 3688) != 0 ? b0 : iterate(pack_ht_get_s, 255, b0) in
   buf_u64(b1, 3688) == 1 ? 1 : 0;
 
 effect(mmap)
@@ -5888,10 +5888,22 @@ fn pack_commit_step(b:int, i:int) -> int =
    let meta = 9000000 + (i << 8) in
    let is_c = (i < 512 && buf_u64(b3, meta) == 1) ? 1 : 0 in
    is_c == 0 ?
-     (let z0 = (buf_set_u64(b3, 3576, i) & 0) in
-      let rc = occ_commit_core(copy_argv(b3 + (z0 & 0), idx + 1, 14480), 0, 0, 1) in
-      let z = rc == 0 ? (buf_set_u64(b3, 3416, buf_u64(b3, 3416) + 1) & 0) : (buf_set_u64(b3, 3424, buf_u64(b3, 3424) + 1) & 0) in
-      b3 + (z & 0)) :
+     (let b4 = copy_argv(b3, idx + 1, 14480) in
+      let pl0 = read_small_file(b4, 14480, 262144, 1048576) in
+      let prop_len = (pl0 >= 0 && pl0 < 1048576) ? pl0 : read_file_into(b4, 14480, 262144, 1048576) in
+      prop_len <= 0 ? (b4 + (buf_set_u64(b4, 3424, buf_u64(b4, 3424) + 1) & 0)) :
+      (let symlen = slen_at(b4, 8500000, 256) in
+       let b5 = sha256_hex_at(b4, 8500000, symlen, 12800) in
+       let b6 = sha256_hex_at(b5, 262144, prop_len, 12928) in
+       let b8 = compute_sig_sha_reuse(b6, 262144, prop_len, 12928, 13056) in
+       let in_ht = pack_ht_get(b8, 12800, 13184) in
+       let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
+       let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
+         (let bs = make_shard2(b8, 13696, 12800) in
+          let br = build_store_file(bs, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+          read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
+       let prev_str = has_prev != 0 ? 13184 : 16683 in
+       pack_commit_emit(b8, 262144, prop_len, prev_str))) :
    (let data_off = buf_u64(b3, meta + 8) in
     let prop_len = buf_u64(b3, meta + 16) in
     let c1 = copy_bytes(b3, 12800, meta + 24, 65) in
