@@ -1560,6 +1560,11 @@ fn compile_expr_step(b:int, i:int) -> int =
     )
   );
 
+effect(mmap)
+fn compile_expr_step16(b:int, i:int) -> int =
+  (bslice_get_u64_le(b, 72) != 0 || bslice_get_u64_le(b, 176) >= bslice_get_u64_le(b, 168)) ? b :
+    iterate(compile_expr_step, 16, b);
+
 // Compile expression slice [start..end) leaving result on top of x86-64 stack
 effect(mmap)
 fn compile_expr_range(b:int, start:int, end_p:int) -> int =
@@ -1577,10 +1582,8 @@ fn compile_expr_range(b:int, start:int, end_p:int) -> int =
       let x3 = iterate(compile_expr_step, c3, x2) in
       (bslice_get_u64_le(x3, 72) != 0 || bslice_get_u64_le(x3, 176) >= end_p || r3 <= 80) ? x3 : (
         let r4 = r3 - 80 in
-        let c4 = r4 < 192 ? r4 : 192 in
-        let x4 = iterate(compile_expr_step, c4, x3) in
-        (bslice_get_u64_le(x4, 72) != 0 || bslice_get_u64_le(x4, 176) >= end_p || r4 <= 192) ? x4 :
-          iterate(compile_expr_step, r4 - 192, x4)
+        let chunks = (r4 + 15) / 16 in
+        iterate(compile_expr_step16, chunks, x3)
       )
     )
   ) in
