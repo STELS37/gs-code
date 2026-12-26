@@ -359,9 +359,13 @@ fn match_brace_step(b:int, i:int) -> int =
   let lim = bslice_get_u64_le(b, 56) in
   let d = bslice_get_u64_le(b, 224) in
   (p >= lim || d == 0) ? b : (
+    (p + 8 <= lim &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 8897841259083430779) == 0 &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 9042521604759584125) == 0) ? b_wr64(b, 64, p + 8) : (
     let c = gb(b, 2621440 + p) in
     let d2 = c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d) in
     sq(b, bslice_put_u64_le(b, 224, d2) + bslice_put_u64_le(b, 64, d2 == 0 ? p : (p + 1)))
+    )
   );
 
 effect(mmap)
@@ -515,10 +519,12 @@ fn scan_beq_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
   p >= lim ? b : (
+    (p + 8 <= lim && swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 4412750543122677053) == 0) ? b_wr64(b, 64, p + 8) : (
     let c = gb(b, 2621440 + p) in
     let pv = p > 0 ? gb(b, 2621440 + p - 1) : 0 in
     let nx = p + 1 < lim ? gb(b, 2621440 + p + 1) : 0 in
     (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? b : b_wr64(b, 64, p + 1)
+    )
   );
 effect(mmap)
 fn is_beq_at(b:int, p:int, lim:int) -> int =
@@ -573,7 +579,10 @@ fn parse_fns_step(b:int, i:int) -> int =
           let _si = bslice_put_u32_le(b, ent + 0, fn_idx) + bslice_put_u32_le(b, ent + 4, nlen) + bslice_put_u32_le(b, ent + 8, p2) + bslice_put_u32_le(b, ent + 12, 0) + bslice_put_u32_le(b, ent + 72, 0) + bslice_put_u32_le(b, ent + 76, 0) + bslice_put_u32_le(b, ent + 80, has_eff) + bslice_put_u64_le(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 2621440 + p3) == 40) ? (
-            let bp = iterate(parse_params_step, 64, sq(b, bslice_put_u64_le(b, 64, p3 + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
+            let _bp0 = sq(b, bslice_put_u64_le(b, 64, p3 + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0)) in
+            let _bp1 = iterate(parse_params_step, 4, _bp0) in
+            let _bp2 = (bslice_get_u64_le(_bp1, 224) != 0 || bslice_get_u64_le(_bp1, 64) >= lim) ? _bp1 : iterate(parse_params_step, 12, _bp1) in
+            let bp = (bslice_get_u64_le(_bp2, 224) != 0 || bslice_get_u64_le(_bp2, 64) >= lim) ? _bp2 : iterate(parse_params_step, 48, _bp2) in
             let p4 = bslice_get_u64_le(bp, 64) in
             let p_eq = scan_beq(bp, p4, lim) in
             let p_lb = scan_until_char(bp, p4, p_eq, 123) in
@@ -678,7 +687,7 @@ effect(mmap)
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
     let vo = 245760 + i * 16 in
-    name_eq(b, bslice_get_u64_le(b, 200), bslice_get_u64_le(b, 192), bslice_get_u32_le(b, vo), bslice_get_u32_le(b, vo + 4)) == 1 ? i : -1
+    (bslice_get_u32_le(b, vo + 4) == bslice_get_u64_le(b, 192) && name_eq(b, bslice_get_u64_le(b, 200), bslice_get_u64_le(b, 192), bslice_get_u32_le(b, vo), bslice_get_u32_le(b, vo + 4)) == 1) ? i : -1
   );
 
 effect(mmap)
@@ -1361,7 +1370,19 @@ fn compile_expr_step(b:int, i:int) -> int =
       let c = gb(b, 2621440 + p1) in
       let c1 = (p1 + 1 < lim) ? gb(b, 2621440 + p1 + 1) : 0 in
       is_digit(c) == 1 ? (
-        let b1 = (c == 48 && (c1 == 120 || c1 == 88)) ? iterate(scan_hex_step, 18, sq(b, bslice_put_u64_le(b, 64, p1 + 2) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) : iterate(scan_num_step, 20, sq(b, bslice_put_u64_le(b, 64, p1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
+        let is_hex = (c == 48 && (c1 == 120 || c1 == 88)) ? 1 : 0 in
+        let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || is_digit(c1) == 0)) ? 1 : 0 in
+        let b1 = is_1dig == 1 ? sq(b, bslice_put_u64_le(b, 64, p1 + 1) + bslice_put_u64_le(b, 224, c - 48)) : (
+          is_hex == 1 ? (
+            let _h0 = iterate(scan_hex_step, 8, sq(b, bslice_put_u64_le(b, 64, p1 + 2) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
+            let _hp = bslice_get_u64_le(_h0, 64) in
+            _hp >= lim ? _h0 : iterate(scan_hex_step, 10, _h0)
+          ) : (
+            let _n0 = iterate(scan_num_step, 4, sq(b, bslice_put_u64_le(b, 64, p1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
+            let _np = bslice_get_u64_le(_n0, 64) in
+            (_np >= lim || is_digit(gb(b, 2621440 + _np)) == 0) ? _n0 : iterate(scan_num_step, 16, _n0)
+          )
+        ) in
         let pe = bslice_get_u64_le(b1, 64) in
         let val = bslice_get_u64_le(b1, 224) in
         let b2 = (val >= 0 && val <= 4294967295) ? emit_u8(emit_u32(emit_u8(b1, 184), val), 80) : emit_u8(emit_u32(emit_u32(emit_b2(b1, 72, 184), val & 4294967295), (val >> 32) & 4294967295), 80) in
@@ -1372,7 +1393,7 @@ fn compile_expr_step(b:int, i:int) -> int =
           let idlen = e_id - p1 in
           let p2 = skip_ws(b, e_id, lim) in
           is_kw3(b, p1, idlen, 108, 101, 116) == 1 ? (
-            let vn_s = skip_ws(b, e_id, lim) in
+            let vn_s = p2 in
             let vn_e = scan_ident_end(b, vn_s, lim) in
             let vidx = add_var(b, vn_s, vn_e - vn_s) in
             let eq_p = scan_until_char(b, vn_e, lim, 61) in
