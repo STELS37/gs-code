@@ -1598,6 +1598,205 @@ fn fg_pub_scan_step(off:int, i:int, cfg:int) -> int =
     )
   );
 
+effect(mmap) fn fg_wr_rel_cand(ob:int, o:int) -> int =
+  let z0 = fg_sb(ob, o + 0, 82) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 76) + fg_sb(ob, o + 3, 69) in
+  let z1 = fg_sb(ob, o + 4, 65) + fg_sb(ob, o + 5, 83) + fg_sb(ob, o + 6, 69) + fg_sb(ob, o + 7, 95) in
+  let z2 = fg_sb(ob, o + 8, 67) + fg_sb(ob, o + 9, 65) + fg_sb(ob, o + 10, 78) + fg_sb(ob, o + 11, 68) in
+  let z3 = fg_sb(ob, o + 12, 73) + fg_sb(ob, o + 13, 68) + fg_sb(ob, o + 14, 65) + fg_sb(ob, o + 15, 84) in
+  let z4 = fg_sb(ob, o + 16, 69) + fg_sb(ob, o + 17, 32) in
+  o + 18 + ((z0 + z1 + z2 + z3 + z4) & 0);
+
+effect(mmap) fn fg_wr_rel_rem(ob:int, o:int) -> int =
+  let z0 = fg_sb(ob, o + 0, 82) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 76) + fg_sb(ob, o + 3, 69) in
+  let z1 = fg_sb(ob, o + 4, 65) + fg_sb(ob, o + 5, 83) + fg_sb(ob, o + 6, 69) + fg_sb(ob, o + 7, 95) in
+  let z2 = fg_sb(ob, o + 8, 82) + fg_sb(ob, o + 9, 69) + fg_sb(ob, o + 10, 77) + fg_sb(ob, o + 11, 79) in
+  let z3 = fg_sb(ob, o + 12, 86) + fg_sb(ob, o + 13, 69) + fg_sb(ob, o + 14, 68) + fg_sb(ob, o + 15, 32) in
+  o + 16 + ((z0 + z1 + z2 + z3) & 0);
+
+effect(mmap) fn fg_wr_rel_def(ob:int, o:int) -> int =
+  let z0 = fg_sb(ob, o + 0, 82) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 76) + fg_sb(ob, o + 3, 69) in
+  let z1 = fg_sb(ob, o + 4, 65) + fg_sb(ob, o + 5, 83) + fg_sb(ob, o + 6, 69) + fg_sb(ob, o + 7, 95) in
+  let z2 = fg_sb(ob, o + 8, 68) + fg_sb(ob, o + 9, 69) + fg_sb(ob, o + 10, 70) + fg_sb(ob, o + 11, 69) in
+  let z3 = fg_sb(ob, o + 12, 82) + fg_sb(ob, o + 13, 82) + fg_sb(ob, o + 14, 69) + fg_sb(ob, o + 15, 68) in
+  let z4 = fg_sb(ob, o + 16, 95) + fg_sb(ob, o + 17, 78) + fg_sb(ob, o + 18, 79) + fg_sb(ob, o + 19, 78) in
+  let z5 = fg_sb(ob, o + 20, 69) + fg_sb(ob, o + 21, 77) + fg_sb(ob, o + 22, 80) + fg_sb(ob, o + 23, 84) in
+  let z6 = fg_sb(ob, o + 24, 89) + fg_sb(ob, o + 25, 32) in
+  o + 26 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+
+effect(mmap) fn fg_wr_gen_cand(ob:int, o:int) -> int =
+  let z0 = fg_sb(ob, o + 0, 71) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 78) + fg_sb(ob, o + 3, 69) in
+  let z1 = fg_sb(ob, o + 4, 82) + fg_sb(ob, o + 5, 65) + fg_sb(ob, o + 6, 84) + fg_sb(ob, o + 7, 73) in
+  let z2 = fg_sb(ob, o + 8, 79) + fg_sb(ob, o + 9, 78) + fg_sb(ob, o + 10, 95) + fg_sb(ob, o + 11, 67) in
+  let z3 = fg_sb(ob, o + 12, 65) + fg_sb(ob, o + 13, 78) + fg_sb(ob, o + 14, 68) + fg_sb(ob, o + 15, 73) in
+  let z4 = fg_sb(ob, o + 16, 68) + fg_sb(ob, o + 17, 65) + fg_sb(ob, o + 18, 84) + fg_sb(ob, o + 19, 69) in
+  let z5 = fg_sb(ob, o + 20, 32) in
+  o + 21 + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
+
+effect(mmap) fn fg_wr_gen_rem(ob:int, o:int) -> int =
+  let z0 = fg_sb(ob, o + 0, 71) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 78) + fg_sb(ob, o + 3, 69) in
+  let z1 = fg_sb(ob, o + 4, 82) + fg_sb(ob, o + 5, 65) + fg_sb(ob, o + 6, 84) + fg_sb(ob, o + 7, 73) in
+  let z2 = fg_sb(ob, o + 8, 79) + fg_sb(ob, o + 9, 78) + fg_sb(ob, o + 10, 95) + fg_sb(ob, o + 11, 82) in
+  let z3 = fg_sb(ob, o + 12, 69) + fg_sb(ob, o + 13, 77) + fg_sb(ob, o + 14, 79) + fg_sb(ob, o + 15, 86) in
+  let z4 = fg_sb(ob, o + 16, 69) + fg_sb(ob, o + 17, 68) + fg_sb(ob, o + 18, 32) in
+  o + 19 + ((z0 + z1 + z2 + z3 + z4) & 0);
+
+effect(mmap) fn fg_wr_gen_def(ob:int, o:int) -> int =
+  let z0 = fg_sb(ob, o + 0, 71) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 78) + fg_sb(ob, o + 3, 69) in
+  let z1 = fg_sb(ob, o + 4, 82) + fg_sb(ob, o + 5, 65) + fg_sb(ob, o + 6, 84) + fg_sb(ob, o + 7, 73) in
+  let z2 = fg_sb(ob, o + 8, 79) + fg_sb(ob, o + 9, 78) + fg_sb(ob, o + 10, 95) + fg_sb(ob, o + 11, 68) in
+  let z3 = fg_sb(ob, o + 12, 69) + fg_sb(ob, o + 13, 70) + fg_sb(ob, o + 14, 69) + fg_sb(ob, o + 15, 82) in
+  let z4 = fg_sb(ob, o + 16, 82) + fg_sb(ob, o + 17, 69) + fg_sb(ob, o + 18, 68) + fg_sb(ob, o + 19, 95) in
+  let z5 = fg_sb(ob, o + 20, 78) + fg_sb(ob, o + 21, 79) + fg_sb(ob, o + 22, 78) + fg_sb(ob, o + 23, 69) in
+  let z6 = fg_sb(ob, o + 24, 77) + fg_sb(ob, o + 25, 80) + fg_sb(ob, o + 26, 84) + fg_sb(ob, o + 27, 89) in
+  let z7 = fg_sb(ob, o + 28, 32) in
+  o + 29 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0);
+
+// Copy trailing 40-hex commit name from symlink target into dst (returns 1 if valid, 0 else).
+effect(mmap, fs_ro) fn fg_read_cur_commit40(link_path:int, lbuf:int, dst:int, sc:int) -> int =
+  let rn = sys_readlink(link_path, lbuf, 511) in
+  rn < 40 ? 0 : (
+    let start = rn - 40 in
+    fg_is_hex40(lbuf + start, 40) == 1 ? (
+      let _c = fg_cp_n(dst, lbuf + start, 40, sc) in
+      let _z = fg_sb(dst, 40, 0) in
+      1 + ((_c + _z) & 0)
+    ) : 0
+  );
+
+// Swap two 64-byte commit-mtime entries at base + i*64 and base + j*64.
+effect(mmap) fn fg_swap_ent64(base:int, i:int, j:int, sc:int) -> int =
+  i == j ? 0 : (
+    let a = base + i * 64 in
+    let b = base + j * 64 in
+    let _c1 = fg_cp_n(sc, a, 41, sc + 64) in
+    let _c2 = fg_cp_n(a, b, 41, sc + 64) in
+    let _c3 = fg_cp_n(b, sc, 41, sc + 64) in
+    let ma = buf_u64(a, 48) in
+    let mb = buf_u64(b, 48) in
+    let _m = buf_set_u64(a, 48, mb) + buf_set_u64(b, 48, ma) in
+    (_c1 + _c2 + _c3 + _m) & 0
+  );
+
+// Inner step: find index of maximum mtime in [i .. n-1]
+effect(mmap) fn fg_sort_inner_step(best:int, k:int, cfg:int) -> int =
+  let base = buf_u64(cfg, 0) in
+  let start = buf_u64(cfg, 8) in
+  let j = start + k in
+  let mj = buf_u64(base + j * 64, 48) in
+  let mb = buf_u64(base + best * 64, 48) in
+  mj > mb ? j : best;
+
+// Outer step: descending selection sort on mtime for n entries at base.
+effect(mmap) fn fg_sort_outer_step(acc:int, i:int, cfg:int) -> int =
+  let base = buf_u64(cfg, 0) in
+  let n = buf_u64(cfg, 16) in
+  let sc = buf_u64(cfg, 24) in
+  let rem = n - i in
+  rem <= 1 ? acc : (
+    let _s = buf_set_u64(cfg, 8, i) in
+    let best = iterate(fg_sort_inner_step, rem, i, cfg) in
+    let _sw = fg_swap_ent64(base, i, best, sc) in
+    acc + ((_s + _sw) & 0)
+  );
+
+effect(mmap) fn fg_sort_desc_mtime(base:int, n:int, cfg:int, sc:int) -> int =
+  n <= 1 ? 0 : (
+    let _z = buf_set_u64(cfg, 0, base) + buf_set_u64(cfg, 16, n) + buf_set_u64(cfg, 24, sc) in
+    iterate(fg_sort_outer_step, n - 1, 0, cfg) + (_z & 0)
+  );
+
+// Collect <40-hex> directories with st_mtime into tbl (max 64 entries, 64B each).
+effect(mmap, fs_ro) fn fg_collect_hex40_step(off:int, i:int, cfg:int) -> int =
+  let nb = buf_u64(cfg, 8) in
+  off + 19 >= nb ? nb : (
+    let db = buf_u64(cfg, 0) in
+    let rl = fg_u16(db, off + 16) in
+    rl < 20 || off + rl > nb ? nb : (
+      let np = db + off + 19 in
+      let nl = fg_cstr_len(np) in
+      let mem = buf_u64(cfg, 16) in
+      let tbl = buf_u64(cfg, 24) in
+      let cnt_off = buf_u64(cfg, 32) in
+      let dirp = buf_u64(cfg, 40) in
+      let dirl = buf_u64(cfg, 48) in
+      let cnt = buf_u64(mem, cnt_off) in
+      let z = (fg_is_hex40(np, nl) == 1 && fg_ub(db, off + 18) == 4 && cnt < 64) ? (
+        let fp = mem + 321408 in
+        let sb = mem + 322688 in
+        let sc = mem + 323456 in
+        let _j = fg_join2(fp, dirp, dirl, np, 40, sc) in
+        let lr = sys_lstat(fp + (_j & 0), sb) in
+        lr == 0 && fg_s_is_dir(sb) == 1 ? (
+          let ent = tbl + cnt * 64 in
+          let _c = fg_cp_n(ent, np, 40, sc) in
+          let _z0 = fg_sb(ent, 40, 0) + buf_set_u64(ent, 48, buf_u64(sb, 88)) in
+          buf_set_u64(mem, cnt_off, cnt + 1) + ((_c + _z0) & 0)
+        ) : 0
+      ) : 0 in
+      off + rl + (z & 0)
+    )
+  );
+
+// Evaluate retention for sorted entries at tbl (kind=0 release, kind=1 generation).
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, fork, execve, wait4, exit_group)
+fn fg_eval_ret_step(acc:int, idx:int, cfg:int) -> int =
+  let mem = buf_u64(cfg, 0) in
+  let tbl = buf_u64(cfg, 8) in
+  let keep = buf_u64(cfg, 16) in
+  let cur_ok = buf_u64(cfg, 24) in
+  let cur_p = buf_u64(cfg, 32) in
+  let dirp = buf_u64(cfg, 40) in
+  let dirl = buf_u64(cfg, 48) in
+  let cutoff = buf_u64(cfg, 56) in
+  let kind = buf_u64(cfg, 64) in
+  let cnt_res_off = buf_u64(cfg, 72) in
+  let ent = tbl + idx * 64 in
+  let mt = buf_u64(ent, 48) in
+  let sc = mem + 323456 in
+  let is_cur = cur_ok == 1 && fg_eq_n(ent, cur_p, 40, sc) == 1 ? 1 : 0 in
+  let old = cutoff == 0 ? 1 : (mt < cutoff ? 1 : 0) in
+  (idx < keep || is_cur == 1 || old == 0) ? acc : (
+    let apply = buf_u64(mem, 217000) in
+    let ob = mem + 153000 in
+    let olen = buf_u64(mem, 152104) in
+    let fp = mem + 321408 in
+    let _j = fg_join2(fp, dirp, dirl, ent, 40, sc) in
+    apply == 0 ? (
+      let p1 = kind == 0 ? fg_wr_rel_cand(ob, olen) : fg_wr_gen_cand(ob, olen) in
+      let _c = fg_cp_n(ob + p1, ent, 40, sc) in
+      let _z = fg_sb(ob, p1 + 40, 32) + fg_sb(ob, p1 + 41, 48) + fg_sb(ob, p1 + 42, 10) in
+      let _u = buf_set_u64(mem, 152104, p1 + 43 + ((_c + _z + _j) & 0)) +
+               buf_set_u64(mem, cnt_res_off, buf_u64(mem, cnt_res_off) + 1) in
+      acc + 1 + (_u & 0)
+    ) : (
+      let grc = fg_check_entrypoint_guard(fp + (_j & 0), mem) in
+      let ok_g = grc == 0 ? 1 : 0 in
+      let ok_m = ok_g == 1 && fg_is_mounted_under(fp, mem) == 0 ? 1 : 0 in
+      let ok_p = ok_m == 1 && fg_is_proc_ref(fp, mem) == 0 ? 1 : 0 in
+      let emp = ok_p == 1 ? fg_is_empty_dir(fp, mem + 149504, mem + 150000) : 0 in
+      emp == 1 ? (
+        let cfd = sys_openat(0 - 100, fp, 196608, 0) in
+        let _ccl = cfd >= 0 ? sys_close(cfd) : 0 in
+        let ur = cfd >= 0 ? sys_unlinkat(0 - 100, fp, 512) : (0 - 1) in
+        ur == 0 ? (
+          let p1 = kind == 0 ? fg_wr_rel_rem(ob, olen) : fg_wr_gen_rem(ob, olen) in
+          let _c = fg_cp_n(ob + p1, ent, 40, sc) in
+          let _z = fg_sb(ob, p1 + 40, 32) + fg_sb(ob, p1 + 41, 48) + fg_sb(ob, p1 + 42, 10) in
+          let _u = buf_set_u64(mem, 152104, p1 + 43 + ((_c + _z + _ccl) & 0)) +
+                   buf_set_u64(mem, cnt_res_off, buf_u64(mem, cnt_res_off) + 1) in
+          acc + 1 + (_u & 0)
+        ) : (acc + (_ccl & 0))
+      ) : (
+        let p1 = kind == 0 ? fg_wr_rel_def(ob, olen) : fg_wr_gen_def(ob, olen) in
+        let _c = fg_cp_n(ob + p1, ent, 40, sc) in
+        let _nl = fg_sb(ob, p1 + 40, 10) in
+        let _u = buf_set_u64(mem, 152104, p1 + 41 + ((_c + _nl) & 0)) +
+                 buf_set_u64(mem, 217008, 78) in
+        acc + (_u & 0)
+      )
+    )
+  );
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group)
 fn fg_do_fsgc(mem:int, apply:int) -> int =
   let sc = mem + 151040 in
@@ -1640,39 +1839,56 @@ fn fg_do_fsgc(mem:int, apply:int) -> int =
       let o4 = fg_wr_bytes(ob, o3) in
       let _z0 = fg_sb(ob, o4, 48) + fg_sb(ob, o4 + 1, 10) in
       let o4b = o4 + 2 + (_z0 & 0) in
-      // Phase 2: release_gc (keep 30 most recent + pinned)
-      let _rc0 = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, rnb > 0 ? rnb : 0) + buf_set_u64(cfg, 16, mem) in
-      let _rc1 = rnb > 0 ? iterate(fg_rel_cnt_step, 128, 0, cfg) : 0 in
-      let rel_cnt = buf_u64(mem, 322880) + ((_rc0 + _rc1) & 0) in
-      let rel_over = rel_cnt > 30 ? 1 : 0 in
-      let o5a = rel_over == 1 ? (
-        let p = fg_wr_rel_over(ob, o4b) in
-        let p2 = fg_wr_dec_f(ob, p, rel_cnt, sc) in
-        let _nl = fg_sb(ob, p2, 10) in
-        let _eo = apply == 1 ? buf_set_u64(mem, 217008, 78) : 0 in
-        p2 + 1 + ((_nl + _eo) & 0)
-      ) : o4b in
-      let o5 = apply == 1 ? fg_wr_rres_app(ob, o5a) : fg_wr_rres(ob, o5a) in
-      // Phase 3: generations_gc (keep 3 most recent + current symlink)
+      // Phase 2: release_gc (sorted descending mtime, keep 30 + current + newer than 30d)
+      let _r0 = buf_set_u64(mem, 152104, o4b) + buf_set_u64(mem, 322936, 0) in
+      let rcur_ok = fg_read_cur_commit40(mem + 321152, mem + 322176, mem + 332288, sc) in
+      let _rc0 = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, rnb > 0 ? rnb : 0) + buf_set_u64(cfg, 16, mem) +
+                 buf_set_u64(cfg, 24, mem + 324096) + buf_set_u64(cfg, 32, 322880) +
+                 buf_set_u64(cfg, 40, rpath) + buf_set_u64(cfg, 48, 27) in
+      let _rc1 = rnb > 0 ? iterate(fg_collect_hex40_step, 128, 0, cfg) : 0 in
+      let rel_cnt = buf_u64(mem, 322880) + ((_r0 + _rc0 + _rc1) & 0) in
+      let _rs = fg_sort_desc_mtime(mem + 324096, rel_cnt, mem + 323200, sc) in
+      let _re0 = buf_set_u64(cfg, 0, mem) + buf_set_u64(cfg, 8, mem + 324096) + buf_set_u64(cfg, 16, 30) +
+                 buf_set_u64(cfg, 24, rcur_ok) + buf_set_u64(cfg, 32, mem + 332288) +
+                 buf_set_u64(cfg, 40, rpath) + buf_set_u64(cfg, 48, 27) +
+                 buf_set_u64(cfg, 56, now - 2592000) + buf_set_u64(cfg, 64, 0) + buf_set_u64(cfg, 72, 322936) in
+      let _re1 = rel_cnt > 30 ? iterate(fg_eval_ret_step, rel_cnt, 0, cfg) : 0 in
+      let o5a = buf_u64(mem, 152104) + ((_rs + _re0 + _re1) & 0) in
+      let rel_res_cnt = buf_u64(mem, 322936) in
+      let o5h = apply == 1 ? fg_wr_rel_hdr_a(ob, o5a) : fg_wr_rel_hdr_d(ob, o5a) in
+      let o5c = fg_wr_dec_f(ob, o5h, rel_res_cnt, sc) in
+      let o5b = fg_wr_sp_bytes_sp(ob, o5c) in
+      let _o5z = fg_sb(ob, o5b, 48) + fg_sb(ob, o5b + 1, 10) in
+      let o5 = o5b + 2 + (_o5z & 0) in
+      // Phase 3: generations_gc (sorted descending mtime, keep 3 + current symlink)
       let gfd = sys_openat(0 - 100, gpath, 65536, 0) in
       let gnb = gfd >= 0 ? sys_getdents64(gfd, db, 16384) : (0 - 1) in
       let _gcl = gfd >= 0 ? sys_close(gfd) : 0 in
-      let _zg = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, gnb > 0 ? gnb : 0) + buf_set_u64(cfg, 16, mem) in
-      let _gn = gnb > 0 ? iterate(fg_gen_buf_step, 64, 0, cfg) : 0 in
-      let gen_cnt = buf_u64(mem, 152112) + ((_gcl + _zg + _gn) & 0) in
-      let gen_over = gen_cnt > 3 ? 1 : 0 in
-      let o6a = gen_over == 1 ? (
-        let p = fg_wr_gen_over(ob, o5) in
-        let p2 = fg_wr_dec_f(ob, p, gen_cnt, sc) in
-        let _nl = fg_sb(ob, p2, 10) in
-        let _eo = apply == 1 ? buf_set_u64(mem, 217008, 78) : 0 in
-        p2 + 1 + ((_nl + _eo) & 0)
-      ) : o5 in
+      let _g0 = buf_set_u64(mem, 152104, o5) + buf_set_u64(mem, 322944, 0) + buf_set_u64(mem, 322888, 0) in
+      let gcur_ok = fg_read_cur_commit40(mem + 321280, mem + 322176, mem + 332352, sc) in
+      let _zg = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, gnb > 0 ? gnb : 0) + buf_set_u64(cfg, 16, mem) +
+                buf_set_u64(cfg, 24, mem + 328192) + buf_set_u64(cfg, 32, 322888) +
+                buf_set_u64(cfg, 40, gpath) + buf_set_u64(cfg, 48, 50) in
+      let _gn = gnb > 0 ? iterate(fg_collect_hex40_step, 64, 0, cfg) : 0 in
+      let gen_cnt = buf_u64(mem, 322888) + ((_gcl + _g0 + _zg + _gn) & 0) in
+      let _gs = fg_sort_desc_mtime(mem + 328192, gen_cnt, mem + 323200, sc) in
+      let _ge0 = buf_set_u64(cfg, 0, mem) + buf_set_u64(cfg, 8, mem + 328192) + buf_set_u64(cfg, 16, 3) +
+                 buf_set_u64(cfg, 24, gcur_ok) + buf_set_u64(cfg, 32, mem + 332352) +
+                 buf_set_u64(cfg, 40, gpath) + buf_set_u64(cfg, 48, 50) +
+                 buf_set_u64(cfg, 56, 0) + buf_set_u64(cfg, 64, 1) + buf_set_u64(cfg, 72, 322944) in
+      let _ge1 = gen_cnt > 3 ? iterate(fg_eval_ret_step, gen_cnt, 0, cfg) : 0 in
+      let o6a = buf_u64(mem, 152104) + ((_gs + _ge0 + _ge1) & 0) in
+      let gen_res_cnt = buf_u64(mem, 322944) in
+      let gen_kept = gen_cnt - gen_res_cnt in
       let o6 = gfd < 0 ? (apply == 1 ? fg_wr_gen_skip_a(ob, o6a) : fg_wr_gen_skip_d(ob, o6a)) : (
-        let p = apply == 1 ? fg_wr_gres_app_p(ob, o6a) : fg_wr_gres_p(ob, o6a) in
-        let p2 = fg_wr_dec_f(ob, p, gen_cnt, sc) in
-        let _nl = fg_sb(ob, p2, 10) in
-        p2 + 1 + (_nl & 0)
+        let p = apply == 1 ? fg_wr_gen_hdr_a(ob, o6a) : fg_wr_gen_hdr_d(ob, o6a) in
+        let p1 = fg_wr_dec_f(ob, p, gen_res_cnt, sc) in
+        let p2 = fg_wr_sp_bytes_sp(ob, p1) in
+        let _z0 = fg_sb(ob, p2, 48) in
+        let p3 = fg_wr_kept_sp(ob, p2 + 1 + (_z0 & 0)) in
+        let p4 = fg_wr_dec_f(ob, p3, gen_kept, sc) in
+        let _nl = fg_sb(ob, p4, 10) in
+        p4 + 1 + (_nl & 0)
       ) in
       // Phase 4: apk_gc (SHA-256 streaming dedup)
       let _upd_o = buf_set_u64(mem, 152104, o6) in
@@ -1745,7 +1961,11 @@ fn main() -> int =
     let _sabc = fg_sb(sm, 0, 97) + fg_sb(sm, 1, 98) + fg_sb(sm, 2, 99) in
     let _sh1 = fg_sha_mem(sm, 3, mem, so2) in
     let ok_a = (fg_ub(so2, 0) == 186 && fg_ub(so2, 1) == 120 && fg_ub(so2, 2) == 22 && fg_ub(so2, 3) == 191 && fg_ub(so2, 31) == 173) ? 1 : 0 in
-    let ok = ok0 == 1 && ok_e == 1 && ok_a == 1 ? (1 + ((_sh0 + _sabc + _sh1) & 0)) : 0 in
+    let stbl = mem + 324096 in
+    let _st0 = buf_set_u64(stbl, 48, 10) + buf_set_u64(stbl + 64, 48, 30) + buf_set_u64(stbl + 128, 48, 20) in
+    let _st1 = fg_sort_desc_mtime(stbl, 3, mem + 323200, mem + 323456) in
+    let ok_s = buf_u64(stbl, 48) == 30 && buf_u64(stbl + 64, 48) == 20 && buf_u64(stbl + 128, 48) == 10 ? 1 : 0 in
+    let ok = ok0 == 1 && ok_e == 1 && ok_a == 1 && ok_s == 1 ? (1 + ((_sh0 + _sabc + _sh1 + _st0 + _st1) & 0)) : 0 in
     let ob = mem + 256 in
     let u0 = fg_sb(ob, 0, 71) + fg_sb(ob, 1, 83) + fg_sb(ob, 2, 95) + fg_sb(ob, 3, 70) +
              fg_sb(ob, 4, 76) + fg_sb(ob, 5, 69) + fg_sb(ob, 6, 69) + fg_sb(ob, 7, 84) +
