@@ -622,19 +622,19 @@ fn ib_find_fn_at(s:ints,src:ints,tp:int,tl:int) -> int =
   r!=-2 ? r : iterate(ib_find_fn_at_step,ints_get(s,5,-1),-1,s,src,tp,tl);
 fn ib_eff_direct_tok(acc:int,k:int,s:ints,src:ints,b0:int) -> int =
   acc!=0 ? 1 :
-  let ti=b0+k, tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1) in
-  tk==1 && ti+1<ints_get(s,2,-1) && ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)==20 ?
-    (let ck=ib_builtin(src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1)) in (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? 1 : 0) : 0;
+  let ti=b0+k, tb=ib_d2(s,520000)+3*ti in
+  ints_get(s,tb,-1)==1 && ti+1<ints_get(s,2,-1) && ints_get(s,tb+3,-1)==20 ?
+    (let ck=ib_builtin(src,ints_get(s,tb+1,-1),ints_get(s,tb+2,-1)) in (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? 1 : 0) : 0;
 fn ib_eff_init_fn(s:ints,fi:int,src:ints) -> ints =
   let fb=ib_fb(s,fi), b0=ints_get(s,fb+4,-1), b1=ints_get(s,fb+5,-1),
       ef=(b0>0&&b1>=b0) ? iterate(ib_eff_direct_tok,b1-b0+1,0,s,src,b0) : 0 in
-  ints_set(s,ib_fe(s,fi),ef);
+  ef!=0 ? ib_set2(s,ib_fe(s,fi),1,ib_d1(s,473280),1) : ints_set(s,ib_fe(s,fi),0);
 fn ib_eff_prop_tok(acc:int,k:int,s:ints,src:ints,b0:int) -> int =
   acc!=0 ? 1 :
-  let ti=b0+k, tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1) in
-  tk==1 && ti+1<ints_get(s,2,-1) && ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)==20 ?
-    (let tp=ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1), tl=ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1), ck=ib_builtin(src,tp,tl) in
-     ck==5||ck==30 ? (ti+2<ints_get(s,2,-1)&&ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)==1 ? (let cfi=ib_find_fn_at(s,src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+2),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+2),-1)) in cfi>=0&&ints_get(s,ib_fe(s,cfi),-1)!=0 ? 1 : 0) : 0) :
+  let ti=b0+k, tb=ib_d2(s,520000)+3*ti in
+  ints_get(s,tb,-1)==1 && ti+1<ints_get(s,2,-1) && ints_get(s,tb+3,-1)==20 ?
+    (let tp=ints_get(s,tb+1,-1), tl=ints_get(s,tb+2,-1), ck=ib_builtin(src,tp,tl) in
+     ck==5||ck==30 ? (ti+2<ints_get(s,2,-1)&&ints_get(s,tb+6,-1)==1 ? (let cfi=ib_find_fn_at(s,src,ints_get(s,tb+7,-1),ints_get(s,tb+8,-1)) in cfi>=0&&ints_get(s,ib_fe(s,cfi),-1)!=0 ? 1 : 0) : 0) :
      ck>=2 ? 0 :
      let cfi=ib_find_fn_at(s,src,tp,tl) in
      cfi>=0 && ints_get(s,ib_fe(s,cfi),-1)!=0 ? 1 : 0) : 0;
@@ -647,7 +647,7 @@ fn ib_eff_prop_pass(s:ints,k:int,src:ints) -> ints =
   ints_get(s,ib_d1(s,473280),-1)==0 ? s :
   iterate(ib_eff_prop_fn,ints_get(s,5,-1),ints_set(s,ib_d1(s,473280),0),src);
 fn ib_eff_prop_all(s:ints,src:ints) -> ints =
-  iterate(ib_eff_prop_pass,16,ints_set(iterate(ib_eff_init_fn,ints_get(s,5,-1),s,src),ib_d1(s,473280),1),src);
+  iterate(ib_eff_prop_pass,16,iterate(ib_eff_init_fn,ints_get(s,5,-1),ints_set(s,ib_d1(s,473280),0),src),src);
 fn ib_arg_eff_step(s:ints,k:int,vb:int,dst:int) -> ints =
   let ar=ints_get(s,vb+k,-1) in
   ar>0&&ar<(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+ar,-1)!=0 ? ints_set(s,dst,1) : s;
