@@ -18,3 +18,7 @@ native-app-checkpoint, native-app-checkpoint-query, native-app-desktop, native-a
 2. Proof check: `gs-code native-linux-check <src> <entry> <out>`
 3. Determinism: two independent builds produce byte-identical outputs.
 4. Hygiene: empty-env fail-closed probes return exit code 2; zero file-descriptor leaks.
+
+## Monolithic `gs` CLI Flags (Live on `gs`, Not `gs-code`)
+- `gs --det-compile <src.gs> <out.elf> [flags...]`: deterministic standalone compilation.
+- `gs --bootstrap`: runs two-generation fixed-point bootstrap verification.
