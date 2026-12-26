@@ -514,3 +514,16 @@ Extends `tls13_core_p25q_gate.gs` (`308/308 PASS`, `c24bab74`) with `tls13_core_
 - **CAS ELF64** (untracked, zero `.elf` committed): `428,682` B, SHA-256 `2d57f6a06264d9638a5f491160bfc679c7e52b761c5731d5dad20197eac8c1c1`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4910`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.509s`, `RUN1=0.788s`, 2-run stdout SHA-256 parity `c445868ad265365a122eeadc25e583e78eaade4d673c5d98ce070e6316f72ce9`.
 - **Region Result ABI (`s[7936..8285]`)**: `ok=1`, `passed=328/328`, `last_fail=0`, `g1..g17=1`, `magic=0x54313353` (`"T13S"`).
+
+## Phase 2.5s — `record_size_limit`, `KeyUpdate` & SNI Canonicalization (`348/348 PASS`)
+
+Extends `tls13_core_p25r_gate.gs` (`328/328 PASS`, `b8886de8`) with `tls13_core_p25s_gate.gs` (`348/348 PASS`, `magic=0x54313354` `"T13T"`):
+
+- **Checks 329–335 (`g18a` — `record_size_limit`, RFC 8449)**: enforces valid range `[64, 16385]` (incl. boundaries); rejects `<64` or `>16385` with `illegal_parameter` alert `47`; enforces plaintext cap on negotiated limit (`record_overflow` alert `22`).
+- **Checks 336–342 (`g18b` — `KeyUpdate`, RFC 8446 §4.6.3)**: allows `request_update` in `{0, 1}`; rejects invalid values with alert `47`; enforces monotonic traffic-secret generation advance and `max_updates` DoS cap (`unexpected_message` alert `10`).
+- **Checks 343–348 (`g18c` — `server_name` / SNI Canonicalization, RFC 6066)**: accepts canonical `1..253B` hostnames; rejects empty, `>253B`, IP literal, and control/CR/LF bytes with alert `47`; rejects trailing-dot mismatch and unrecognized hosts with `unrecognized_name` alert `112`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `432682` B, SHA-256 `8be43d2b046c5cc9f7fa73d4524452e49f7b0033119ce370e40f5e829bce6a4d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Region Result ABI (`s[7936..8306]`)**: `ok=1`, `passed=348/348`, `last_fail=0`, `g1..g18=1`, `magic=0x54313354` (`"T13T"`), 2-run SHA-256 parity `PARITY=True`.
