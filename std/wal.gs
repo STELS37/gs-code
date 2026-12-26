@@ -1,0 +1,126 @@
+// Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)
+// Zero-copy chained GSW1 Write-Ahead Log frame encoder/verifier built on std/slice & std/arena.
+// Frame layout (32-byte header + payload):
+//   [0..3]   magic "GSW1" (0x31575347 LE)
+//   [4..7]   payload_len (u32 LE)
+//   [8..15]  seq (u64 LE, strictly monotonic: seq == prev_seq + 1)
+//   [16..23] prev_tag (u64 LE, chain integrity link)
+//   [24..31] frame_tag (u64 LE, FNV-1a/mix over header[0..23] + payload)
+
+fn std_wal_magic_u32() -> int = 827806535; // 'G','S','W','1' LE
+fn std_wal_hdr_size() -> int = 32;
+fn std_wal_max_payload() -> int = 65536;
+
+fn std_wal_mix(h:int, b:int) -> int =
+  ((h ^ (b & 255)) * 1099511628211) & 9223372036854775807;
+
+effect(mmap)
+fn std_wal_hash_step(h:int, i:int, ptr:int) -> int =
+  std_wal_mix(h, bslice_u8(ptr, i));
+
+effect(mmap)
+fn std_wal_compute_tag(frame_ptr:int, frame_len:int, payload_len:int) -> int =
+  (frame_ptr <= 0 || frame_len < 24) ? 0 :
+  let h0 = 1469598103934665603 & 9223372036854775807 in
+  let h1 = iterate(std_wal_hash_step, 24, h0, frame_ptr) in
+  (payload_len <= 0 || 32 + payload_len > frame_len) ? h1 :
+  iterate(std_wal_hash_step, payload_len, h1, frame_ptr + 32);
+
+effect(mmap)
+fn std_wal_write_u32_le(ptr:int, len:int, off:int, v:int) -> int =
+  let w0 = bslice_write_u8(ptr, len, off, v & 255) in
+  let w1 = bslice_write_u8(ptr, len, off + 1, (v >> 8) & 255) in
+  let w2 = bslice_write_u8(ptr, len, off + 2, (v >> 16) & 255) in
+  let w3 = bslice_write_u8(ptr, len, off + 3, (v >> 24) & 255) in
+  w0 | w1 | w2 | w3;
+
+effect(mmap)
+fn std_wal_read_u32_le(ptr:int, len:int, off:int) -> int =
+  (off < 0 || off + 4 > len) ? (0 - 1) :
+  (bslice_read_u8(ptr, len, off) |
+   (bslice_read_u8(ptr, len, off + 1) << 8) |
+   (bslice_read_u8(ptr, len, off + 2) << 16) |
+   (bslice_read_u8(ptr, len, off + 3) << 24));
+
+effect(mmap)
+fn std_wal_write_u64_le(ptr:int, len:int, off:int, v:int) -> int =
+  let lo = std_wal_write_u32_le(ptr, len, off, v) in
+  let hi = std_wal_write_u32_le(ptr, len, off + 4, v >> 32) in
+  lo | hi;
+
+effect(mmap)
+fn std_wal_read_u64_le(ptr:int, len:int, off:int) -> int =
+  (off < 0 || off + 8 > len) ? (0 - 1) :
+  let lo = std_wal_read_u32_le(ptr, len, off) in
+  let hi = std_wal_read_u32_le(ptr, len, off + 4) in
+  (lo & 4294967295) | ((hi & 2147483647) << 32);
+
+// Encodes a chained GSW1 frame into out_ptr (capacity out_cap).
+// Returns total frame bytes (>0) on OK, or negative error:
+//   -22 invalid args/bounds, -28 buffer too small.
+effect(mmap)
+fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int) -> int =
+  (out_ptr <= 0 || seq <= 0 || pay_len < 0 || pay_len > std_wal_max_payload() || (pay_len > 0 && pay_ptr <= 0)) ? (0 - 22) :
+  let total = std_wal_hdr_size() + pay_len in
+  out_cap < total ? (0 - 28) :
+  let w0 = std_wal_write_u32_le(out_ptr, total, 0, std_wal_magic_u32()) in
+  let w1 = std_wal_write_u32_le(out_ptr, total, 4, pay_len) in
+  let w2 = std_wal_write_u64_le(out_ptr, total, 8, seq) in
+  let w3 = std_wal_write_u64_le(out_ptr, total, 16, prev_tag) in
+  let cp = pay_len > 0 ? bslice_copy_n(out_ptr, 32, pay_ptr, 0, pay_len) : 0 in
+  let dz = (w0 + w1 + w2 + w3 + cp) & 0 in
+  let tag = std_wal_compute_tag(out_ptr + dz, total, pay_len) in
+  let wt = std_wal_write_u64_le(out_ptr, total, 24, tag) in
+  total + (wt & 0);
+
+// Verifies one GSW1 frame fail-closed.
+// Returns 0 on OK, or negative error code:
+//   -22 truncated/invalid args, -71 bad magic, -72 payload out of bounds,
+//   -73 sequence not monotonic, -74 prev_tag chain break, -75 checksum/tamper mismatch.
+effect(mmap)
+fn std_wal_verify_frame(frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int) -> int =
+  (frame_ptr <= 0 || frame_len < std_wal_hdr_size()) ? (0 - 22) :
+  let magic = std_wal_read_u32_le(frame_ptr, frame_len, 0) in
+  magic != std_wal_magic_u32() ? (0 - 71) :
+  let pay_len = std_wal_read_u32_le(frame_ptr, frame_len, 4) in
+  (pay_len < 0 || pay_len > std_wal_max_payload() || std_wal_hdr_size() + pay_len > frame_len) ? (0 - 72) :
+  let seq = std_wal_read_u64_le(frame_ptr, frame_len, 8) in
+  seq != expected_seq ? (0 - 73) :
+  let prev_tag = std_wal_read_u64_le(frame_ptr, frame_len, 16) in
+  prev_tag != expected_prev_tag ? (0 - 74) :
+  let stored = std_wal_read_u64_le(frame_ptr, frame_len, 24) in
+  let calc = std_wal_compute_tag(frame_ptr, frame_len, pay_len) in
+  stored != calc ? (0 - 75) : 0;
+
+// Verifies a contiguous chain of `count` GSW1 frames starting at base_ptr..base_ptr+total_len.
+// Uses a 32-byte scratch header: [0..3]=off, [4..7]=total_len, [8..11]=err, [12..15]=seq, [16..23]=prev_tag.
+// Returns 0 on valid chain, or first negative error code on tamper/truncation.
+effect(mmap)
+fn std_wal_chain_step(base_ptr:int, i:int, scr:int) -> int =
+  let err = std_wal_read_u32_le(scr, 32, 8) in
+  err != 0 ? base_ptr :
+  let off = std_wal_read_u32_le(scr, 32, 0) in
+  let total_len = std_wal_read_u32_le(scr, 32, 4) in
+  let start_seq = std_wal_read_u32_le(scr, 32, 12) in
+  let pt = std_wal_read_u64_le(scr, 32, 16) in
+  let rc = std_wal_verify_frame(base_ptr + off, total_len - off, start_seq + i, pt) in
+  rc != 0 ? (let _w = std_wal_write_u32_le(scr, 32, 8, rc) in base_ptr + (_w & 0)) :
+  let plen = std_wal_read_u32_le(base_ptr + off, total_len - off, 4) in
+  let tag = std_wal_read_u64_le(base_ptr + off, total_len - off, 24) in
+  let _wo = std_wal_write_u32_le(scr, 32, 0, off + 32 + plen) in
+  let _wt = std_wal_write_u64_le(scr, 32, 16, tag) in
+  base_ptr + ((_wo + _wt) & 0);
+
+effect(mmap)
+fn std_wal_verify_chain(base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scratch32:int) -> int =
+  (base_ptr <= 0 || scratch32 <= 0 || count < 0 || total_len < 0) ? (0 - 22) :
+  count == 0 ? 0 :
+  let _w0 = std_wal_write_u32_le(scratch32, 32, 0, 0) in
+  let _w1 = std_wal_write_u32_le(scratch32, 32, 4, total_len) in
+  let _w2 = std_wal_write_u32_le(scratch32, 32, 8, 0) in
+  let _w3 = std_wal_write_u32_le(scratch32, 32, 12, start_seq) in
+  let _w4 = std_wal_write_u64_le(scratch32, 32, 16, genesis_tag) in
+  let dz = (_w0 + _w1 + _w2 + _w3 + _w4) & 0 in
+  let _r = iterate(std_wal_chain_step, count, base_ptr + dz, scratch32) in
+  let err = std_wal_read_u32_le(scratch32 + (_r & 0), 32, 8) in
+  err > 2147483647 ? (err - 4294967296) : err;

@@ -539,3 +539,49 @@ fn std_dns_sshfp_4255_afp_ok(alg:int, fp_type:int, fp_len:int) -> int =
   (alg < 1 || alg > 4) ? 0 :
   (fp_type == 1) ? ((fp_len == 20) ? 1 : 0) :
   (fp_type == 2) ? ((fp_len == 32) ? 1 : 0) : 0;
+
+// --- Mission 4.2: zero-copy DNS packet truncation & QNAME bounds checks (std/slice) ---
+// Validates 12-byte RFC 1035 DNS header presence and bounded section counts.
+// Returns 0 on OK, -22 on invalid ptr/len, -70 on truncated packet (<12 B), -71 on insane counts.
+effect(mmap)
+fn std_dns_pkt_hdr_check(ptr:int, len:int) -> int =
+  ptr <= 0 || len < 0 ? (0 - 22) :
+  len < 12 ? (0 - 70) :
+  let qd = (bslice_read_u8(ptr, len, 4) << 8) | bslice_read_u8(ptr, len, 5) in
+  let an = (bslice_read_u8(ptr, len, 6) << 8) | bslice_read_u8(ptr, len, 7) in
+  let ns = (bslice_read_u8(ptr, len, 8) << 8) | bslice_read_u8(ptr, len, 9) in
+  let ar = (bslice_read_u8(ptr, len, 10) << 8) | bslice_read_u8(ptr, len, 11) in
+  (qd > 64 || an > 256 || ns > 256 || ar > 256) ? (0 - 71) :
+  ((qd + an + ns + ar) * 5 > len) ? (0 - 70) : 0;
+
+// Validates a DNS QNAME starting at `off` in [ptr, ptr+len) against RFC 1035 truncation,
+// label length <= 63, total name length <= 255, and compression pointer bounds.
+// State packed: (pos << 16) | (done << 8) | err
+// Returns end offset (>0) on OK, or negative error (-22, -70 truncated, -72 bad label, -73 bad ptr).
+effect(mmap)
+fn std_dns_qname_step(st:int, i:int, ptr:int, len:int) -> int =
+  let err = st & 255 in
+  let done = (st >> 8) & 1 in
+  (err != 0 || done == 1) ? st :
+  let pos = (st >> 16) & 65535 in
+  pos >= len ? ((pos << 16) | 70) :
+  let lab = bslice_read_u8(ptr, len, pos) in
+  lab == 0 ? (((pos + 1) << 16) | 256) :
+  (lab & 192) == 192 ? (
+    pos + 1 >= len ? ((pos << 16) | 70) :
+    let target = ((lab & 63) << 8) | bslice_read_u8(ptr, len, pos + 1) in
+    (target >= pos || target < 12) ? ((pos << 16) | 73) : (((pos + 2) << 16) | 256)
+  ) :
+  (lab > 63 || pos + 1 + lab > len) ? ((pos << 16) | 72) :
+  (((pos + 1 + lab) << 16));
+
+effect(mmap)
+fn std_dns_qname_bounds_check(ptr:int, len:int, off:int) -> int =
+  (ptr <= 0 || len < 12 || off < 12 || off >= len) ? (0 - 22) :
+  let st = iterate(std_dns_qname_step, 128, off << 16, ptr, len) in
+  let err = st & 255 in
+  let done = (st >> 8) & 1 in
+  let endp = (st >> 16) & 65535 in
+  err != 0 ? (0 - err) :
+  done != 1 ? (0 - 70) :
+  (endp - off > 255) ? (0 - 72) : endp;

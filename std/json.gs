@@ -530,3 +530,36 @@ fn std_json_stream_validate_run(s:ints, in_off:int, in_len:int) -> ints =
   ((in_off < 1024 || in_len < 0 || in_off + in_len > ints_len(s)) ? std_json_fail(s, 2, 0, 9) :
 
   iterate(std_json_stream_step, in_len + 1, std_json_init(s, in_len, 1), in_off, in_len));
+
+// --- Mission 4.2: zero-copy ByteSlice JSON bounds & max-nesting-depth validator ---
+// Packed state integer: (depth << 16) | (in_str << 8) | (esc << 4) | err_flag
+// err codes: 0=ok, 1=depth exceeded, 2=unmatched closer, 3=unclosed string/container, 4=bad arg.
+effect(mmap)
+fn std_json_bs_step(st:int, i:int, ptr:int, len:int, max_depth:int) -> int =
+  let err = st & 15 in
+  err != 0 ? st :
+  let depth = (st >> 16) & 65535 in
+  let in_str = (st >> 8) & 1 in
+  let esc = (st >> 4) & 1 in
+  let c = bslice_read_u8(ptr, len, i) in
+  c < 0 ? 4 :
+  in_str == 1 ? (
+    esc == 1 ? ((depth << 16) | 256) :
+    c == 92 ? ((depth << 16) | 256 | 16) :
+    c == 34 ? (depth << 16) :
+    c < 32 ? 4 :
+    st
+  ) : (
+    c == 34 ? ((depth << 16) | 256) :
+    (c == 123 || c == 91) ? (depth + 1 > max_depth ? 1 : ((depth + 1) << 16)) :
+    (c == 125 || c == 93) ? (depth == 0 ? 2 : ((depth - 1) << 16)) :
+    st
+  );
+
+effect(mmap)
+fn std_json_bslice_validate_depth(ptr:int, len:int, max_depth:int) -> int =
+  (ptr <= 0 || len <= 0 || max_depth <= 0 || max_depth > 1024) ? (0 - 4) :
+  let st = iterate(std_json_bs_step, len, 0, ptr, len, max_depth) in
+  let err = st & 15 in
+  err != 0 ? (0 - err) :
+  (((st >> 16) & 65535) != 0 || ((st >> 8) & 1) != 0) ? (0 - 3) : 0;
