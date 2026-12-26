@@ -1,0 +1,1518 @@
+// asyncapi_yaml_cfg_hdr_pure_gs_gate.gs
+// Standalone pure-GS zero-libc ELF64 validator for AsyncAPI YAML spec root objects.
+// Allowlisted 12 top-level keys, # comments, LF/CRLF, duplicate top-level key rejection
+// (staged slot 572 -> mask slot 560), tab/control-byte rejection.
+
+fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
+fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
+
+fn is_ctrl_bad(c:int) -> int =
+  ((c >= 0 && c < 32 && c != 10 && c != 13) || c == 127) ? 1 : 0;
+
+fn is_key_char(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 45 || c == 95) ? 1 : 0;
+
+fn bit_is_set(mask:int, bit:int) -> int =
+  (bit > 0 && ((mask / bit) % 2) == 1) ? 1 : 0;
+
+fn classify_key(s:ints) -> int =
+  (rd(s, 530) == 8 && rd(s, 540) == 97 && rd(s, 541) == 115 && rd(s, 542) == 121 && rd(s, 543) == 110 && rd(s, 544) == 99 && rd(s, 545) == 97 && rd(s, 546) == 112 && rd(s, 547) == 105) ? 1 :
+  (rd(s, 530) == 2 && rd(s, 540) == 105 && rd(s, 541) == 100) ? 2 :
+  (rd(s, 530) == 4 && rd(s, 540) == 105 && rd(s, 541) == 110 && rd(s, 542) == 102 && rd(s, 543) == 111) ? 4 :
+  (rd(s, 530) == 18 && rd(s, 540) == 100 && rd(s, 541) == 101 && rd(s, 542) == 102 && rd(s, 543) == 97 && rd(s, 544) == 117 && rd(s, 545) == 108 && rd(s, 546) == 116 && rd(s, 547) == 67 && rd(s, 548) == 111 && rd(s, 549) == 110 && rd(s, 550) == 116 && rd(s, 551) == 101 && rd(s, 552) == 110 && rd(s, 553) == 116 && rd(s, 554) == 84 && rd(s, 555) == 121 && rd(s, 556) == 112 && rd(s, 557) == 101) ? 8 :
+  (rd(s, 530) == 7 && rd(s, 540) == 115 && rd(s, 541) == 101 && rd(s, 542) == 114 && rd(s, 543) == 118 && rd(s, 544) == 101 && rd(s, 545) == 114 && rd(s, 546) == 115) ? 16 :
+  (rd(s, 530) == 8 && rd(s, 540) == 99 && rd(s, 541) == 104 && rd(s, 542) == 97 && rd(s, 543) == 110 && rd(s, 544) == 110 && rd(s, 545) == 101 && rd(s, 546) == 108 && rd(s, 547) == 115) ? 32 :
+  (rd(s, 530) == 10 && rd(s, 540) == 111 && rd(s, 541) == 112 && rd(s, 542) == 101 && rd(s, 543) == 114 && rd(s, 544) == 97 && rd(s, 545) == 116 && rd(s, 546) == 105 && rd(s, 547) == 111 && rd(s, 548) == 110 && rd(s, 549) == 115) ? 64 :
+  (rd(s, 530) == 10 && rd(s, 540) == 99 && rd(s, 541) == 111 && rd(s, 542) == 109 && rd(s, 543) == 112 && rd(s, 544) == 111 && rd(s, 545) == 110 && rd(s, 546) == 101 && rd(s, 547) == 110 && rd(s, 548) == 116 && rd(s, 549) == 115) ? 128 :
+  (rd(s, 530) == 4 && rd(s, 540) == 116 && rd(s, 541) == 97 && rd(s, 542) == 103 && rd(s, 543) == 115) ? 256 :
+  (rd(s, 530) == 12 && rd(s, 540) == 101 && rd(s, 541) == 120 && rd(s, 542) == 116 && rd(s, 543) == 101 && rd(s, 544) == 114 && rd(s, 545) == 110 && rd(s, 546) == 97 && rd(s, 547) == 108 && rd(s, 548) == 68 && rd(s, 549) == 111 && rd(s, 550) == 99 && rd(s, 551) == 115) ? 512 :
+  (rd(s, 530) == 8 && rd(s, 540) == 120 && rd(s, 541) == 45 && rd(s, 542) == 112 && rd(s, 543) == 97 && rd(s, 544) == 114 && rd(s, 545) == 115 && rd(s, 546) == 101 && rd(s, 547) == 114) ? 1024 :
+  (rd(s, 530) == 11 && rd(s, 540) == 120 && rd(s, 541) == 45 && rd(s, 542) == 103 && rd(s, 543) == 101 && rd(s, 544) == 110 && rd(s, 545) == 101 && rd(s, 546) == 114 && rd(s, 547) == 97 && rd(s, 548) == 116 && rd(s, 549) == 111 && rd(s, 550) == 114) ? 2048 :
+  0;
+
+fn stage_key_bit(s:ints) -> ints =
+  let bit = classify_key(s) in
+  wr(s, 572, bit);
+
+fn check_key_valid_and_unique(s:ints) -> ints =
+  let bit = rd(s, 572) in
+  let seen = rd(s, 560) in
+  let isdup = bit_is_set(seen, bit) in
+  let ec = (bit == 0) ? 4 : ((isdup == 1) ? 5 : 0) in
+  let cur = rd(s, 521) in
+  wr(s, 521, (cur != 0) ? cur : ec);
+
+fn commit_key_bit(s:ints) -> ints =
+  let bit = rd(s, 572) in
+  let seen = rd(s, 560) in
+  let rc = rd(s, 521) in
+  let s1 = wr(s, 560, (rc == 0 && bit > 0) ? (seen + bit) : seen) in
+  wr(s1, 572, 0);
+
+fn store_key_byte(s:ints, c:int) -> ints =
+  let kl = rd(s, 530) in
+  let s1 = (kl < 20) ? wr(s, 540 + kl, c) : s in
+  wr(s1, 530, kl + 1);
+
+fn fail(s:ints, code:int) -> ints =
+  let cur = rd(s, 521) in
+  wr(s, 521, (cur != 0) ? cur : code);
+
+fn step_bol(s:ints, c:int) -> ints =
+  let anyk = rd(s, 523) in
+  (c == 10 || c == 13) ? s :
+  (c == 35) ? wr(s, 522, 3) :
+  (c == 32) ? ((anyk == 0) ? fail(s, 2) : wr(s, 522, 2)) :
+  (is_key_char(c) == 1) ?
+    store_key_byte(wr(wr(s, 530, 0), 522, 1), c) :
+  fail(s, 8);
+
+fn step_key(s:ints, c:int) -> ints =
+  (c == 58) ?
+    wr(commit_key_bit(check_key_valid_and_unique(stage_key_bit(wr(s, 523, 1)))), 522, 2) :
+  (c == 10 || c == 13) ? fail(s, 3) :
+  (is_key_char(c) == 1) ? store_key_byte(s, c) :
+  fail(s, 8);
+
+fn step_skip(s:ints, c:int) -> ints =
+  (c == 10) ? wr(s, 522, 0) :
+  (c == 13) ? wr(s, 522, 0) :
+  s;
+
+fn step_char_active(s:ints, i:int, ph:int) -> ints =
+  let c = rd(s, i) in
+  (is_ctrl_bad(c) == 1) ? fail(s, 7) :
+  (ph == 0) ? step_bol(s, c) :
+  (ph == 1) ? step_key(s, c) :
+  step_skip(s, c);
+
+fn step_char(s:ints, i:int) -> ints =
+  let n = rd(s, 512) in
+  let rc = rd(s, 521) in
+  let ph = rd(s, 522) in
+  (i >= n || rc != 0) ? s : step_char_active(s, i, ph);
+
+fn finalize_rc(s:ints) -> ints =
+  let rc = rd(s, 521) in
+  let ph = rd(s, 522) in
+  let anyk = rd(s, 523) in
+  (rc != 0) ? s :
+  (ph == 1) ? wr(s, 521, 3) :
+  (anyk == 0) ? wr(s, 521, 1) :
+  s;
+
+fn init_parser(s:ints) -> ints =
+  let a = wr(s, 521, 0) in
+  let b = wr(a, 522, 0) in
+  let c = wr(b, 523, 0) in
+  let d = wr(c, 530, 0) in
+  let e = wr(d, 560, 0) in
+  wr(e, 572, 0);
+
+fn run_validate(s:ints) -> ints =
+  let s0 = init_parser(s) in
+  let s1 = iterate(step_char, 512, s0) in
+  finalize_rc(s1);
+
+fn record_test(s:ints, idx:int, exp_rc:int) -> ints =
+  let rc = rd(s, 521) in
+  let ok = (rc == exp_rc) ? 1 : 0 in
+  let s1 = wr(s, 3000 + idx, ok) in
+  wr(s1, 3100 + idx, rc);
+
+fn load_c0(s:ints) -> ints =
+  let v0 = wr(s, 512, 18) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 39) in
+  let v12 = wr(v11, 11, 51) in
+  let v13 = wr(v12, 12, 46) in
+  let v14 = wr(v13, 13, 48) in
+  let v15 = wr(v14, 14, 46) in
+  let v16 = wr(v15, 15, 48) in
+  let v17 = wr(v16, 16, 39) in
+  wr(v17, 17, 10);
+
+fn load_c1(s:ints) -> ints =
+  let v0 = wr(s, 512, 22) in
+  let v1 = wr(v0, 0, 105) in
+  let v2 = wr(v1, 1, 100) in
+  let v3 = wr(v2, 2, 58) in
+  let v4 = wr(v3, 3, 32) in
+  let v5 = wr(v4, 4, 39) in
+  let v6 = wr(v5, 5, 117) in
+  let v7 = wr(v6, 6, 114) in
+  let v8 = wr(v7, 7, 110) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 101) in
+  let v11 = wr(v10, 10, 120) in
+  let v12 = wr(v11, 11, 97) in
+  let v13 = wr(v12, 12, 109) in
+  let v14 = wr(v13, 13, 112) in
+  let v15 = wr(v14, 14, 108) in
+  let v16 = wr(v15, 15, 101) in
+  let v17 = wr(v16, 16, 58) in
+  let v18 = wr(v17, 17, 97) in
+  let v19 = wr(v18, 18, 112) in
+  let v20 = wr(v19, 19, 105) in
+  let v21 = wr(v20, 20, 39) in
+  wr(v21, 21, 10);
+
+fn load_c2(s:ints) -> ints =
+  let v0 = wr(s, 512, 39) in
+  let v1 = wr(v0, 0, 105) in
+  let v2 = wr(v1, 1, 110) in
+  let v3 = wr(v2, 2, 102) in
+  let v4 = wr(v3, 3, 111) in
+  let v5 = wr(v4, 4, 58) in
+  let v6 = wr(v5, 5, 10) in
+  let v7 = wr(v6, 6, 32) in
+  let v8 = wr(v7, 7, 32) in
+  let v9 = wr(v8, 8, 116) in
+  let v10 = wr(v9, 9, 105) in
+  let v11 = wr(v10, 10, 116) in
+  let v12 = wr(v11, 11, 108) in
+  let v13 = wr(v12, 12, 101) in
+  let v14 = wr(v13, 13, 58) in
+  let v15 = wr(v14, 14, 32) in
+  let v16 = wr(v15, 15, 69) in
+  let v17 = wr(v16, 16, 118) in
+  let v18 = wr(v17, 17, 101) in
+  let v19 = wr(v18, 18, 110) in
+  let v20 = wr(v19, 19, 116) in
+  let v21 = wr(v20, 20, 115) in
+  let v22 = wr(v21, 21, 10) in
+  let v23 = wr(v22, 22, 32) in
+  let v24 = wr(v23, 23, 32) in
+  let v25 = wr(v24, 24, 118) in
+  let v26 = wr(v25, 25, 101) in
+  let v27 = wr(v26, 26, 114) in
+  let v28 = wr(v27, 27, 115) in
+  let v29 = wr(v28, 28, 105) in
+  let v30 = wr(v29, 29, 111) in
+  let v31 = wr(v30, 30, 110) in
+  let v32 = wr(v31, 31, 58) in
+  let v33 = wr(v32, 32, 32) in
+  let v34 = wr(v33, 33, 49) in
+  let v35 = wr(v34, 34, 46) in
+  let v36 = wr(v35, 35, 48) in
+  let v37 = wr(v36, 36, 46) in
+  let v38 = wr(v37, 37, 48) in
+  wr(v38, 38, 10);
+
+fn load_c3(s:ints) -> ints =
+  let v0 = wr(s, 512, 37) in
+  let v1 = wr(v0, 0, 100) in
+  let v2 = wr(v1, 1, 101) in
+  let v3 = wr(v2, 2, 102) in
+  let v4 = wr(v3, 3, 97) in
+  let v5 = wr(v4, 4, 117) in
+  let v6 = wr(v5, 5, 108) in
+  let v7 = wr(v6, 6, 116) in
+  let v8 = wr(v7, 7, 67) in
+  let v9 = wr(v8, 8, 111) in
+  let v10 = wr(v9, 9, 110) in
+  let v11 = wr(v10, 10, 116) in
+  let v12 = wr(v11, 11, 101) in
+  let v13 = wr(v12, 12, 110) in
+  let v14 = wr(v13, 13, 116) in
+  let v15 = wr(v14, 14, 84) in
+  let v16 = wr(v15, 15, 121) in
+  let v17 = wr(v16, 16, 112) in
+  let v18 = wr(v17, 17, 101) in
+  let v19 = wr(v18, 18, 58) in
+  let v20 = wr(v19, 19, 32) in
+  let v21 = wr(v20, 20, 97) in
+  let v22 = wr(v21, 21, 112) in
+  let v23 = wr(v22, 22, 112) in
+  let v24 = wr(v23, 23, 108) in
+  let v25 = wr(v24, 24, 105) in
+  let v26 = wr(v25, 25, 99) in
+  let v27 = wr(v26, 26, 97) in
+  let v28 = wr(v27, 27, 116) in
+  let v29 = wr(v28, 28, 105) in
+  let v30 = wr(v29, 29, 111) in
+  let v31 = wr(v30, 30, 110) in
+  let v32 = wr(v31, 31, 47) in
+  let v33 = wr(v32, 32, 106) in
+  let v34 = wr(v33, 33, 115) in
+  let v35 = wr(v34, 34, 111) in
+  let v36 = wr(v35, 35, 110) in
+  wr(v36, 36, 10);
+
+fn load_c4(s:ints) -> ints =
+  let v0 = wr(s, 512, 46) in
+  let v1 = wr(v0, 0, 115) in
+  let v2 = wr(v1, 1, 101) in
+  let v3 = wr(v2, 2, 114) in
+  let v4 = wr(v3, 3, 118) in
+  let v5 = wr(v4, 4, 101) in
+  let v6 = wr(v5, 5, 114) in
+  let v7 = wr(v6, 6, 115) in
+  let v8 = wr(v7, 7, 58) in
+  let v9 = wr(v8, 8, 10) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 32) in
+  let v12 = wr(v11, 11, 112) in
+  let v13 = wr(v12, 12, 114) in
+  let v14 = wr(v13, 13, 111) in
+  let v15 = wr(v14, 14, 100) in
+  let v16 = wr(v15, 15, 58) in
+  let v17 = wr(v16, 16, 10) in
+  let v18 = wr(v17, 17, 32) in
+  let v19 = wr(v18, 18, 32) in
+  let v20 = wr(v19, 19, 32) in
+  let v21 = wr(v20, 20, 32) in
+  let v22 = wr(v21, 21, 104) in
+  let v23 = wr(v22, 22, 111) in
+  let v24 = wr(v23, 23, 115) in
+  let v25 = wr(v24, 24, 116) in
+  let v26 = wr(v25, 25, 58) in
+  let v27 = wr(v26, 26, 32) in
+  let v28 = wr(v27, 27, 98) in
+  let v29 = wr(v28, 28, 114) in
+  let v30 = wr(v29, 29, 111) in
+  let v31 = wr(v30, 30, 107) in
+  let v32 = wr(v31, 31, 101) in
+  let v33 = wr(v32, 32, 114) in
+  let v34 = wr(v33, 33, 46) in
+  let v35 = wr(v34, 34, 101) in
+  let v36 = wr(v35, 35, 120) in
+  let v37 = wr(v36, 36, 97) in
+  let v38 = wr(v37, 37, 109) in
+  let v39 = wr(v38, 38, 112) in
+  let v40 = wr(v39, 39, 108) in
+  let v41 = wr(v40, 40, 101) in
+  let v42 = wr(v41, 41, 46) in
+  let v43 = wr(v42, 42, 99) in
+  let v44 = wr(v43, 43, 111) in
+  let v45 = wr(v44, 44, 109) in
+  wr(v45, 45, 10);
+
+fn load_c5(s:ints) -> ints =
+  let v0 = wr(s, 512, 43) in
+  let v1 = wr(v0, 0, 99) in
+  let v2 = wr(v1, 1, 104) in
+  let v3 = wr(v2, 2, 97) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 110) in
+  let v6 = wr(v5, 5, 101) in
+  let v7 = wr(v6, 6, 108) in
+  let v8 = wr(v7, 7, 115) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 10) in
+  let v11 = wr(v10, 10, 32) in
+  let v12 = wr(v11, 11, 32) in
+  let v13 = wr(v12, 12, 117) in
+  let v14 = wr(v13, 13, 115) in
+  let v15 = wr(v14, 14, 101) in
+  let v16 = wr(v15, 15, 114) in
+  let v17 = wr(v16, 16, 58) in
+  let v18 = wr(v17, 17, 10) in
+  let v19 = wr(v18, 18, 32) in
+  let v20 = wr(v19, 19, 32) in
+  let v21 = wr(v20, 20, 32) in
+  let v22 = wr(v21, 21, 32) in
+  let v23 = wr(v22, 22, 97) in
+  let v24 = wr(v23, 23, 100) in
+  let v25 = wr(v24, 24, 100) in
+  let v26 = wr(v25, 25, 114) in
+  let v27 = wr(v26, 26, 101) in
+  let v28 = wr(v27, 27, 115) in
+  let v29 = wr(v28, 28, 115) in
+  let v30 = wr(v29, 29, 58) in
+  let v31 = wr(v30, 30, 32) in
+  let v32 = wr(v31, 31, 117) in
+  let v33 = wr(v32, 32, 115) in
+  let v34 = wr(v33, 33, 101) in
+  let v35 = wr(v34, 34, 114) in
+  let v36 = wr(v35, 35, 47) in
+  let v37 = wr(v36, 36, 115) in
+  let v38 = wr(v37, 37, 105) in
+  let v39 = wr(v38, 38, 103) in
+  let v40 = wr(v39, 39, 110) in
+  let v41 = wr(v40, 40, 117) in
+  let v42 = wr(v41, 41, 112) in
+  wr(v42, 42, 10);
+
+fn load_c6(s:ints) -> ints =
+  let v0 = wr(s, 512, 41) in
+  let v1 = wr(v0, 0, 111) in
+  let v2 = wr(v1, 1, 112) in
+  let v3 = wr(v2, 2, 101) in
+  let v4 = wr(v3, 3, 114) in
+  let v5 = wr(v4, 4, 97) in
+  let v6 = wr(v5, 5, 116) in
+  let v7 = wr(v6, 6, 105) in
+  let v8 = wr(v7, 7, 111) in
+  let v9 = wr(v8, 8, 110) in
+  let v10 = wr(v9, 9, 115) in
+  let v11 = wr(v10, 10, 58) in
+  let v12 = wr(v11, 11, 10) in
+  let v13 = wr(v12, 12, 32) in
+  let v14 = wr(v13, 13, 32) in
+  let v15 = wr(v14, 14, 115) in
+  let v16 = wr(v15, 15, 101) in
+  let v17 = wr(v16, 16, 110) in
+  let v18 = wr(v17, 17, 100) in
+  let v19 = wr(v18, 18, 85) in
+  let v20 = wr(v19, 19, 115) in
+  let v21 = wr(v20, 20, 101) in
+  let v22 = wr(v21, 21, 114) in
+  let v23 = wr(v22, 22, 58) in
+  let v24 = wr(v23, 23, 10) in
+  let v25 = wr(v24, 24, 32) in
+  let v26 = wr(v25, 25, 32) in
+  let v27 = wr(v26, 26, 32) in
+  let v28 = wr(v27, 27, 32) in
+  let v29 = wr(v28, 28, 97) in
+  let v30 = wr(v29, 29, 99) in
+  let v31 = wr(v30, 30, 116) in
+  let v32 = wr(v31, 31, 105) in
+  let v33 = wr(v32, 32, 111) in
+  let v34 = wr(v33, 33, 110) in
+  let v35 = wr(v34, 34, 58) in
+  let v36 = wr(v35, 35, 32) in
+  let v37 = wr(v36, 36, 115) in
+  let v38 = wr(v37, 37, 101) in
+  let v39 = wr(v38, 38, 110) in
+  let v40 = wr(v39, 39, 100) in
+  wr(v40, 40, 10);
+
+fn load_c7(s:ints) -> ints =
+  let v0 = wr(s, 512, 37) in
+  let v1 = wr(v0, 0, 99) in
+  let v2 = wr(v1, 1, 111) in
+  let v3 = wr(v2, 2, 109) in
+  let v4 = wr(v3, 3, 112) in
+  let v5 = wr(v4, 4, 111) in
+  let v6 = wr(v5, 5, 110) in
+  let v7 = wr(v6, 6, 101) in
+  let v8 = wr(v7, 7, 110) in
+  let v9 = wr(v8, 8, 116) in
+  let v10 = wr(v9, 9, 115) in
+  let v11 = wr(v10, 10, 58) in
+  let v12 = wr(v11, 11, 10) in
+  let v13 = wr(v12, 12, 32) in
+  let v14 = wr(v13, 13, 32) in
+  let v15 = wr(v14, 14, 109) in
+  let v16 = wr(v15, 15, 101) in
+  let v17 = wr(v16, 16, 115) in
+  let v18 = wr(v17, 17, 115) in
+  let v19 = wr(v18, 18, 97) in
+  let v20 = wr(v19, 19, 103) in
+  let v21 = wr(v20, 20, 101) in
+  let v22 = wr(v21, 21, 115) in
+  let v23 = wr(v22, 22, 58) in
+  let v24 = wr(v23, 23, 10) in
+  let v25 = wr(v24, 24, 32) in
+  let v26 = wr(v25, 25, 32) in
+  let v27 = wr(v26, 26, 32) in
+  let v28 = wr(v27, 27, 32) in
+  let v29 = wr(v28, 28, 85) in
+  let v30 = wr(v29, 29, 115) in
+  let v31 = wr(v30, 30, 101) in
+  let v32 = wr(v31, 31, 114) in
+  let v33 = wr(v32, 32, 58) in
+  let v34 = wr(v33, 33, 32) in
+  let v35 = wr(v34, 34, 123) in
+  let v36 = wr(v35, 35, 125) in
+  wr(v36, 36, 10);
+
+fn load_c8(s:ints) -> ints =
+  let v0 = wr(s, 512, 22) in
+  let v1 = wr(v0, 0, 116) in
+  let v2 = wr(v1, 1, 97) in
+  let v3 = wr(v2, 2, 103) in
+  let v4 = wr(v3, 3, 115) in
+  let v5 = wr(v4, 4, 58) in
+  let v6 = wr(v5, 5, 10) in
+  let v7 = wr(v6, 6, 32) in
+  let v8 = wr(v7, 7, 32) in
+  let v9 = wr(v8, 8, 45) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 110) in
+  let v12 = wr(v11, 11, 97) in
+  let v13 = wr(v12, 12, 109) in
+  let v14 = wr(v13, 13, 101) in
+  let v15 = wr(v14, 14, 58) in
+  let v16 = wr(v15, 15, 32) in
+  let v17 = wr(v16, 16, 117) in
+  let v18 = wr(v17, 17, 115) in
+  let v19 = wr(v18, 18, 101) in
+  let v20 = wr(v19, 19, 114) in
+  let v21 = wr(v20, 20, 115) in
+  wr(v21, 21, 10);
+
+fn load_c9(s:ints) -> ints =
+  let v0 = wr(s, 512, 46) in
+  let v1 = wr(v0, 0, 101) in
+  let v2 = wr(v1, 1, 120) in
+  let v3 = wr(v2, 2, 116) in
+  let v4 = wr(v3, 3, 101) in
+  let v5 = wr(v4, 4, 114) in
+  let v6 = wr(v5, 5, 110) in
+  let v7 = wr(v6, 6, 97) in
+  let v8 = wr(v7, 7, 108) in
+  let v9 = wr(v8, 8, 68) in
+  let v10 = wr(v9, 9, 111) in
+  let v11 = wr(v10, 10, 99) in
+  let v12 = wr(v11, 11, 115) in
+  let v13 = wr(v12, 12, 58) in
+  let v14 = wr(v13, 13, 10) in
+  let v15 = wr(v14, 14, 32) in
+  let v16 = wr(v15, 15, 32) in
+  let v17 = wr(v16, 16, 117) in
+  let v18 = wr(v17, 17, 114) in
+  let v19 = wr(v18, 18, 108) in
+  let v20 = wr(v19, 19, 58) in
+  let v21 = wr(v20, 20, 32) in
+  let v22 = wr(v21, 21, 104) in
+  let v23 = wr(v22, 22, 116) in
+  let v24 = wr(v23, 23, 116) in
+  let v25 = wr(v24, 24, 112) in
+  let v26 = wr(v25, 25, 115) in
+  let v27 = wr(v26, 26, 58) in
+  let v28 = wr(v27, 27, 47) in
+  let v29 = wr(v28, 28, 47) in
+  let v30 = wr(v29, 29, 100) in
+  let v31 = wr(v30, 30, 111) in
+  let v32 = wr(v31, 31, 99) in
+  let v33 = wr(v32, 32, 115) in
+  let v34 = wr(v33, 33, 46) in
+  let v35 = wr(v34, 34, 101) in
+  let v36 = wr(v35, 35, 120) in
+  let v37 = wr(v36, 36, 97) in
+  let v38 = wr(v37, 37, 109) in
+  let v39 = wr(v38, 38, 112) in
+  let v40 = wr(v39, 39, 108) in
+  let v41 = wr(v40, 40, 101) in
+  let v42 = wr(v41, 41, 46) in
+  let v43 = wr(v42, 42, 99) in
+  let v44 = wr(v43, 43, 111) in
+  let v45 = wr(v44, 44, 109) in
+  wr(v45, 45, 10);
+
+fn load_c10(s:ints) -> ints =
+  let v0 = wr(s, 512, 13) in
+  let v1 = wr(v0, 0, 120) in
+  let v2 = wr(v1, 1, 45) in
+  let v3 = wr(v2, 2, 112) in
+  let v4 = wr(v3, 3, 97) in
+  let v5 = wr(v4, 4, 114) in
+  let v6 = wr(v5, 5, 115) in
+  let v7 = wr(v6, 6, 101) in
+  let v8 = wr(v7, 7, 114) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 118) in
+  let v12 = wr(v11, 11, 49) in
+  wr(v12, 12, 10);
+
+fn load_c11(s:ints) -> ints =
+  let v0 = wr(s, 512, 16) in
+  let v1 = wr(v0, 0, 120) in
+  let v2 = wr(v1, 1, 45) in
+  let v3 = wr(v2, 2, 103) in
+  let v4 = wr(v3, 3, 101) in
+  let v5 = wr(v4, 4, 110) in
+  let v6 = wr(v5, 5, 101) in
+  let v7 = wr(v6, 6, 114) in
+  let v8 = wr(v7, 7, 97) in
+  let v9 = wr(v8, 8, 116) in
+  let v10 = wr(v9, 9, 111) in
+  let v11 = wr(v10, 10, 114) in
+  let v12 = wr(v11, 11, 58) in
+  let v13 = wr(v12, 12, 32) in
+  let v14 = wr(v13, 13, 103) in
+  let v15 = wr(v14, 14, 115) in
+  wr(v15, 15, 10);
+
+fn load_c12(s:ints) -> ints =
+  let v0 = wr(s, 512, 33) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 10) in
+  let v17 = wr(v16, 16, 105) in
+  let v18 = wr(v17, 17, 110) in
+  let v19 = wr(v18, 18, 102) in
+  let v20 = wr(v19, 19, 111) in
+  let v21 = wr(v20, 20, 58) in
+  let v22 = wr(v21, 21, 10) in
+  let v23 = wr(v22, 22, 32) in
+  let v24 = wr(v23, 23, 32) in
+  let v25 = wr(v24, 24, 116) in
+  let v26 = wr(v25, 25, 105) in
+  let v27 = wr(v26, 26, 116) in
+  let v28 = wr(v27, 27, 108) in
+  let v29 = wr(v28, 28, 101) in
+  let v30 = wr(v29, 29, 58) in
+  let v31 = wr(v30, 30, 32) in
+  let v32 = wr(v31, 31, 65) in
+  wr(v32, 32, 10);
+
+fn load_c13(s:ints) -> ints =
+  let v0 = wr(s, 512, 34) in
+  let v1 = wr(v0, 0, 35) in
+  let v2 = wr(v1, 1, 32) in
+  let v3 = wr(v2, 2, 108) in
+  let v4 = wr(v3, 3, 101) in
+  let v5 = wr(v4, 4, 97) in
+  let v6 = wr(v5, 5, 100) in
+  let v7 = wr(v6, 6, 105) in
+  let v8 = wr(v7, 7, 110) in
+  let v9 = wr(v8, 8, 103) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 99) in
+  let v12 = wr(v11, 11, 111) in
+  let v13 = wr(v12, 12, 109) in
+  let v14 = wr(v13, 13, 109) in
+  let v15 = wr(v14, 14, 101) in
+  let v16 = wr(v15, 15, 110) in
+  let v17 = wr(v16, 16, 116) in
+  let v18 = wr(v17, 17, 10) in
+  let v19 = wr(v18, 18, 97) in
+  let v20 = wr(v19, 19, 115) in
+  let v21 = wr(v20, 20, 121) in
+  let v22 = wr(v21, 21, 110) in
+  let v23 = wr(v22, 22, 99) in
+  let v24 = wr(v23, 23, 97) in
+  let v25 = wr(v24, 24, 112) in
+  let v26 = wr(v25, 25, 105) in
+  let v27 = wr(v26, 26, 58) in
+  let v28 = wr(v27, 27, 32) in
+  let v29 = wr(v28, 28, 51) in
+  let v30 = wr(v29, 29, 46) in
+  let v31 = wr(v30, 30, 48) in
+  let v32 = wr(v31, 31, 46) in
+  let v33 = wr(v32, 32, 48) in
+  wr(v33, 33, 10);
+
+fn load_c14(s:ints) -> ints =
+  let v0 = wr(s, 512, 33) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 32) in
+  let v17 = wr(v16, 16, 35) in
+  let v18 = wr(v17, 17, 32) in
+  let v19 = wr(v18, 18, 105) in
+  let v20 = wr(v19, 19, 110) in
+  let v21 = wr(v20, 20, 108) in
+  let v22 = wr(v21, 21, 105) in
+  let v23 = wr(v22, 22, 110) in
+  let v24 = wr(v23, 23, 101) in
+  let v25 = wr(v24, 24, 32) in
+  let v26 = wr(v25, 25, 99) in
+  let v27 = wr(v26, 26, 111) in
+  let v28 = wr(v27, 27, 109) in
+  let v29 = wr(v28, 28, 109) in
+  let v30 = wr(v29, 29, 101) in
+  let v31 = wr(v30, 30, 110) in
+  let v32 = wr(v31, 31, 116) in
+  wr(v32, 32, 10);
+
+fn load_c15(s:ints) -> ints =
+  let v0 = wr(s, 512, 39) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 13) in
+  let v17 = wr(v16, 16, 10) in
+  let v18 = wr(v17, 17, 105) in
+  let v19 = wr(v18, 18, 110) in
+  let v20 = wr(v19, 19, 102) in
+  let v21 = wr(v20, 20, 111) in
+  let v22 = wr(v21, 21, 58) in
+  let v23 = wr(v22, 22, 13) in
+  let v24 = wr(v23, 23, 10) in
+  let v25 = wr(v24, 24, 32) in
+  let v26 = wr(v25, 25, 32) in
+  let v27 = wr(v26, 26, 116) in
+  let v28 = wr(v27, 27, 105) in
+  let v29 = wr(v28, 28, 116) in
+  let v30 = wr(v29, 29, 108) in
+  let v31 = wr(v30, 30, 101) in
+  let v32 = wr(v31, 31, 58) in
+  let v33 = wr(v32, 32, 32) in
+  let v34 = wr(v33, 33, 67) in
+  let v35 = wr(v34, 34, 82) in
+  let v36 = wr(v35, 35, 76) in
+  let v37 = wr(v36, 36, 70) in
+  let v38 = wr(v37, 37, 13) in
+  wr(v38, 38, 10);
+
+fn load_c16(s:ints) -> ints =
+  let v0 = wr(s, 512, 28) in
+  let v1 = wr(v0, 0, 10) in
+  let v2 = wr(v1, 1, 10) in
+  let v3 = wr(v2, 2, 97) in
+  let v4 = wr(v3, 3, 115) in
+  let v5 = wr(v4, 4, 121) in
+  let v6 = wr(v5, 5, 110) in
+  let v7 = wr(v6, 6, 99) in
+  let v8 = wr(v7, 7, 97) in
+  let v9 = wr(v8, 8, 112) in
+  let v10 = wr(v9, 9, 105) in
+  let v11 = wr(v10, 10, 58) in
+  let v12 = wr(v11, 11, 32) in
+  let v13 = wr(v12, 12, 50) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 54) in
+  let v16 = wr(v15, 15, 46) in
+  let v17 = wr(v16, 16, 48) in
+  let v18 = wr(v17, 17, 10) in
+  let v19 = wr(v18, 18, 10) in
+  let v20 = wr(v19, 19, 116) in
+  let v21 = wr(v20, 20, 97) in
+  let v22 = wr(v21, 21, 103) in
+  let v23 = wr(v22, 22, 115) in
+  let v24 = wr(v23, 23, 58) in
+  let v25 = wr(v24, 24, 32) in
+  let v26 = wr(v25, 25, 91) in
+  let v27 = wr(v26, 26, 93) in
+  wr(v27, 27, 10);
+
+fn load_c17(s:ints) -> ints =
+  let v0 = wr(s, 512, 46) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 10) in
+  let v17 = wr(v16, 16, 105) in
+  let v18 = wr(v17, 17, 100) in
+  let v19 = wr(v18, 18, 58) in
+  let v20 = wr(v19, 19, 32) in
+  let v21 = wr(v20, 20, 117) in
+  let v22 = wr(v21, 21, 10) in
+  let v23 = wr(v22, 22, 100) in
+  let v24 = wr(v23, 23, 101) in
+  let v25 = wr(v24, 24, 102) in
+  let v26 = wr(v25, 25, 97) in
+  let v27 = wr(v26, 26, 117) in
+  let v28 = wr(v27, 27, 108) in
+  let v29 = wr(v28, 28, 116) in
+  let v30 = wr(v29, 29, 67) in
+  let v31 = wr(v30, 30, 111) in
+  let v32 = wr(v31, 31, 110) in
+  let v33 = wr(v32, 32, 116) in
+  let v34 = wr(v33, 33, 101) in
+  let v35 = wr(v34, 34, 110) in
+  let v36 = wr(v35, 35, 116) in
+  let v37 = wr(v36, 36, 84) in
+  let v38 = wr(v37, 37, 121) in
+  let v39 = wr(v38, 38, 112) in
+  let v40 = wr(v39, 39, 101) in
+  let v41 = wr(v40, 40, 58) in
+  let v42 = wr(v41, 41, 32) in
+  let v43 = wr(v42, 42, 97) in
+  let v44 = wr(v43, 43, 47) in
+  let v45 = wr(v44, 44, 98) in
+  wr(v45, 45, 10);
+
+fn load_c18(s:ints) -> ints =
+  let v0 = wr(s, 512, 55) in
+  let v1 = wr(v0, 0, 115) in
+  let v2 = wr(v1, 1, 101) in
+  let v3 = wr(v2, 2, 114) in
+  let v4 = wr(v3, 3, 118) in
+  let v5 = wr(v4, 4, 101) in
+  let v6 = wr(v5, 5, 114) in
+  let v7 = wr(v6, 6, 115) in
+  let v8 = wr(v7, 7, 58) in
+  let v9 = wr(v8, 8, 32) in
+  let v10 = wr(v9, 9, 123) in
+  let v11 = wr(v10, 10, 125) in
+  let v12 = wr(v11, 11, 10) in
+  let v13 = wr(v12, 12, 99) in
+  let v14 = wr(v13, 13, 104) in
+  let v15 = wr(v14, 14, 97) in
+  let v16 = wr(v15, 15, 110) in
+  let v17 = wr(v16, 16, 110) in
+  let v18 = wr(v17, 17, 101) in
+  let v19 = wr(v18, 18, 108) in
+  let v20 = wr(v19, 19, 115) in
+  let v21 = wr(v20, 20, 58) in
+  let v22 = wr(v21, 21, 32) in
+  let v23 = wr(v22, 22, 123) in
+  let v24 = wr(v23, 23, 125) in
+  let v25 = wr(v24, 24, 10) in
+  let v26 = wr(v25, 25, 111) in
+  let v27 = wr(v26, 26, 112) in
+  let v28 = wr(v27, 27, 101) in
+  let v29 = wr(v28, 28, 114) in
+  let v30 = wr(v29, 29, 97) in
+  let v31 = wr(v30, 30, 116) in
+  let v32 = wr(v31, 31, 105) in
+  let v33 = wr(v32, 32, 111) in
+  let v34 = wr(v33, 33, 110) in
+  let v35 = wr(v34, 34, 115) in
+  let v36 = wr(v35, 35, 58) in
+  let v37 = wr(v36, 36, 32) in
+  let v38 = wr(v37, 37, 123) in
+  let v39 = wr(v38, 38, 125) in
+  let v40 = wr(v39, 39, 10) in
+  let v41 = wr(v40, 40, 99) in
+  let v42 = wr(v41, 41, 111) in
+  let v43 = wr(v42, 42, 109) in
+  let v44 = wr(v43, 43, 112) in
+  let v45 = wr(v44, 44, 111) in
+  let v46 = wr(v45, 45, 110) in
+  let v47 = wr(v46, 46, 101) in
+  let v48 = wr(v47, 47, 110) in
+  let v49 = wr(v48, 48, 116) in
+  let v50 = wr(v49, 49, 115) in
+  let v51 = wr(v50, 50, 58) in
+  let v52 = wr(v51, 51, 32) in
+  let v53 = wr(v52, 52, 123) in
+  let v54 = wr(v53, 53, 125) in
+  wr(v54, 54, 10);
+
+fn load_c19(s:ints) -> ints =
+  let v0 = wr(s, 512, 53) in
+  let v1 = wr(v0, 0, 116) in
+  let v2 = wr(v1, 1, 97) in
+  let v3 = wr(v2, 2, 103) in
+  let v4 = wr(v3, 3, 115) in
+  let v5 = wr(v4, 4, 58) in
+  let v6 = wr(v5, 5, 32) in
+  let v7 = wr(v6, 6, 91) in
+  let v8 = wr(v7, 7, 93) in
+  let v9 = wr(v8, 8, 10) in
+  let v10 = wr(v9, 9, 101) in
+  let v11 = wr(v10, 10, 120) in
+  let v12 = wr(v11, 11, 116) in
+  let v13 = wr(v12, 12, 101) in
+  let v14 = wr(v13, 13, 114) in
+  let v15 = wr(v14, 14, 110) in
+  let v16 = wr(v15, 15, 97) in
+  let v17 = wr(v16, 16, 108) in
+  let v18 = wr(v17, 17, 68) in
+  let v19 = wr(v18, 18, 111) in
+  let v20 = wr(v19, 19, 99) in
+  let v21 = wr(v20, 20, 115) in
+  let v22 = wr(v21, 21, 58) in
+  let v23 = wr(v22, 22, 32) in
+  let v24 = wr(v23, 23, 123) in
+  let v25 = wr(v24, 24, 125) in
+  let v26 = wr(v25, 25, 10) in
+  let v27 = wr(v26, 26, 120) in
+  let v28 = wr(v27, 27, 45) in
+  let v29 = wr(v28, 28, 112) in
+  let v30 = wr(v29, 29, 97) in
+  let v31 = wr(v30, 30, 114) in
+  let v32 = wr(v31, 31, 115) in
+  let v33 = wr(v32, 32, 101) in
+  let v34 = wr(v33, 33, 114) in
+  let v35 = wr(v34, 34, 58) in
+  let v36 = wr(v35, 35, 32) in
+  let v37 = wr(v36, 36, 112) in
+  let v38 = wr(v37, 37, 10) in
+  let v39 = wr(v38, 38, 120) in
+  let v40 = wr(v39, 39, 45) in
+  let v41 = wr(v40, 40, 103) in
+  let v42 = wr(v41, 41, 101) in
+  let v43 = wr(v42, 42, 110) in
+  let v44 = wr(v43, 43, 101) in
+  let v45 = wr(v44, 44, 114) in
+  let v46 = wr(v45, 45, 97) in
+  let v47 = wr(v46, 46, 116) in
+  let v48 = wr(v47, 47, 111) in
+  let v49 = wr(v48, 48, 114) in
+  let v50 = wr(v49, 49, 58) in
+  let v51 = wr(v50, 50, 32) in
+  let v52 = wr(v51, 51, 103) in
+  wr(v52, 52, 10);
+
+fn load_c20(s:ints) -> ints =
+  let v0 = wr(s, 512, 15) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  wr(v14, 14, 48);
+
+fn load_c21(s:ints) -> ints =
+  let v0 = wr(s, 512, 50) in
+  let v1 = wr(v0, 0, 105) in
+  let v2 = wr(v1, 1, 110) in
+  let v3 = wr(v2, 2, 102) in
+  let v4 = wr(v3, 3, 111) in
+  let v5 = wr(v4, 4, 58) in
+  let v6 = wr(v5, 5, 10) in
+  let v7 = wr(v6, 6, 32) in
+  let v8 = wr(v7, 7, 32) in
+  let v9 = wr(v8, 8, 116) in
+  let v10 = wr(v9, 9, 105) in
+  let v11 = wr(v10, 10, 116) in
+  let v12 = wr(v11, 11, 108) in
+  let v13 = wr(v12, 12, 101) in
+  let v14 = wr(v13, 13, 58) in
+  let v15 = wr(v14, 14, 32) in
+  let v16 = wr(v15, 15, 78) in
+  let v17 = wr(v16, 16, 111) in
+  let v18 = wr(v17, 17, 84) in
+  let v19 = wr(v18, 18, 97) in
+  let v20 = wr(v19, 19, 105) in
+  let v21 = wr(v20, 20, 108) in
+  let v22 = wr(v21, 21, 76) in
+  let v23 = wr(v22, 22, 70) in
+  let v24 = wr(v23, 23, 10) in
+  let v25 = wr(v24, 24, 32) in
+  let v26 = wr(v25, 25, 32) in
+  let v27 = wr(v26, 26, 118) in
+  let v28 = wr(v27, 27, 101) in
+  let v29 = wr(v28, 28, 114) in
+  let v30 = wr(v29, 29, 115) in
+  let v31 = wr(v30, 30, 105) in
+  let v32 = wr(v31, 31, 111) in
+  let v33 = wr(v32, 32, 110) in
+  let v34 = wr(v33, 33, 58) in
+  let v35 = wr(v34, 34, 32) in
+  let v36 = wr(v35, 35, 50) in
+  let v37 = wr(v36, 36, 10) in
+  let v38 = wr(v37, 37, 35) in
+  let v39 = wr(v38, 38, 32) in
+  let v40 = wr(v39, 39, 101) in
+  let v41 = wr(v40, 40, 110) in
+  let v42 = wr(v41, 41, 100) in
+  let v43 = wr(v42, 42, 32) in
+  let v44 = wr(v43, 43, 99) in
+  let v45 = wr(v44, 44, 111) in
+  let v46 = wr(v45, 45, 109) in
+  let v47 = wr(v46, 46, 109) in
+  let v48 = wr(v47, 47, 101) in
+  let v49 = wr(v48, 48, 110) in
+  wr(v49, 49, 116);
+
+fn load_c22(s:ints) -> ints =
+  wr(s, 512, 0);
+
+fn load_c23(s:ints) -> ints =
+  let v0 = wr(s, 512, 15) in
+  let v1 = wr(v0, 0, 35) in
+  let v2 = wr(v1, 1, 32) in
+  let v3 = wr(v2, 2, 111) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 108) in
+  let v6 = wr(v5, 5, 121) in
+  let v7 = wr(v6, 6, 32) in
+  let v8 = wr(v7, 7, 99) in
+  let v9 = wr(v8, 8, 111) in
+  let v10 = wr(v9, 9, 109) in
+  let v11 = wr(v10, 10, 109) in
+  let v12 = wr(v11, 11, 101) in
+  let v13 = wr(v12, 12, 110) in
+  let v14 = wr(v13, 13, 116) in
+  wr(v14, 14, 10);
+
+fn load_c24(s:ints) -> ints =
+  let v0 = wr(s, 512, 4) in
+  let v1 = wr(v0, 0, 10) in
+  let v2 = wr(v1, 1, 10) in
+  let v3 = wr(v2, 2, 13) in
+  wr(v3, 3, 10);
+
+fn load_c25(s:ints) -> ints =
+  let v0 = wr(s, 512, 18) in
+  let v1 = wr(v0, 0, 32) in
+  let v2 = wr(v1, 1, 32) in
+  let v3 = wr(v2, 2, 97) in
+  let v4 = wr(v3, 3, 115) in
+  let v5 = wr(v4, 4, 121) in
+  let v6 = wr(v5, 5, 110) in
+  let v7 = wr(v6, 6, 99) in
+  let v8 = wr(v7, 7, 97) in
+  let v9 = wr(v8, 8, 112) in
+  let v10 = wr(v9, 9, 105) in
+  let v11 = wr(v10, 10, 58) in
+  let v12 = wr(v11, 11, 32) in
+  let v13 = wr(v12, 12, 51) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 46) in
+  let v17 = wr(v16, 16, 48) in
+  wr(v17, 17, 10);
+
+fn load_c26(s:ints) -> ints =
+  let v0 = wr(s, 512, 22) in
+  let v1 = wr(v0, 0, 32) in
+  let v2 = wr(v1, 1, 32) in
+  let v3 = wr(v2, 2, 32) in
+  let v4 = wr(v3, 3, 105) in
+  let v5 = wr(v4, 4, 110) in
+  let v6 = wr(v5, 5, 102) in
+  let v7 = wr(v6, 6, 111) in
+  let v8 = wr(v7, 7, 58) in
+  let v9 = wr(v8, 8, 10) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 32) in
+  let v12 = wr(v11, 11, 116) in
+  let v13 = wr(v12, 12, 105) in
+  let v14 = wr(v13, 13, 116) in
+  let v15 = wr(v14, 14, 108) in
+  let v16 = wr(v15, 15, 101) in
+  let v17 = wr(v16, 16, 58) in
+  let v18 = wr(v17, 17, 32) in
+  let v19 = wr(v18, 18, 66) in
+  let v20 = wr(v19, 19, 97) in
+  let v21 = wr(v20, 20, 100) in
+  wr(v21, 21, 10);
+
+fn load_c27(s:ints) -> ints =
+  let v0 = wr(s, 512, 9) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  wr(v8, 8, 10);
+
+fn load_c28(s:ints) -> ints =
+  let v0 = wr(s, 512, 15) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 32) in
+  let v10 = wr(v9, 9, 51) in
+  let v11 = wr(v10, 10, 46) in
+  let v12 = wr(v11, 11, 48) in
+  let v13 = wr(v12, 12, 46) in
+  let v14 = wr(v13, 13, 48) in
+  wr(v14, 14, 10);
+
+fn load_c29(s:ints) -> ints =
+  let v0 = wr(s, 512, 4) in
+  let v1 = wr(v0, 0, 105) in
+  let v2 = wr(v1, 1, 110) in
+  let v3 = wr(v2, 2, 102) in
+  wr(v3, 3, 111);
+
+fn load_c30(s:ints) -> ints =
+  let v0 = wr(s, 512, 17) in
+  let v1 = wr(v0, 0, 117) in
+  let v2 = wr(v1, 1, 110) in
+  let v3 = wr(v2, 2, 107) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 111) in
+  let v6 = wr(v5, 5, 119) in
+  let v7 = wr(v6, 6, 110) in
+  let v8 = wr(v7, 7, 75) in
+  let v9 = wr(v8, 8, 101) in
+  let v10 = wr(v9, 9, 121) in
+  let v11 = wr(v10, 10, 58) in
+  let v12 = wr(v11, 11, 32) in
+  let v13 = wr(v12, 12, 116) in
+  let v14 = wr(v13, 13, 114) in
+  let v15 = wr(v14, 14, 117) in
+  let v16 = wr(v15, 15, 101) in
+  wr(v16, 16, 10);
+
+fn load_c31(s:ints) -> ints =
+  let v0 = wr(s, 512, 15) in
+  let v1 = wr(v0, 0, 111) in
+  let v2 = wr(v1, 1, 112) in
+  let v3 = wr(v2, 2, 101) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 97) in
+  let v6 = wr(v5, 5, 112) in
+  let v7 = wr(v6, 6, 105) in
+  let v8 = wr(v7, 7, 58) in
+  let v9 = wr(v8, 8, 32) in
+  let v10 = wr(v9, 9, 51) in
+  let v11 = wr(v10, 10, 46) in
+  let v12 = wr(v11, 11, 49) in
+  let v13 = wr(v12, 12, 46) in
+  let v14 = wr(v13, 13, 48) in
+  wr(v14, 14, 10);
+
+fn load_c32(s:ints) -> ints =
+  let v0 = wr(s, 512, 16) in
+  let v1 = wr(v0, 0, 65) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 65) in
+  let v7 = wr(v6, 6, 80) in
+  let v8 = wr(v7, 7, 73) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  wr(v15, 15, 10);
+
+fn load_c33(s:ints) -> ints =
+  let v0 = wr(s, 512, 26) in
+  let v1 = wr(v0, 0, 100) in
+  let v2 = wr(v1, 1, 101) in
+  let v3 = wr(v2, 2, 102) in
+  let v4 = wr(v3, 3, 97) in
+  let v5 = wr(v4, 4, 117) in
+  let v6 = wr(v5, 5, 108) in
+  let v7 = wr(v6, 6, 116) in
+  let v8 = wr(v7, 7, 95) in
+  let v9 = wr(v8, 8, 99) in
+  let v10 = wr(v9, 9, 111) in
+  let v11 = wr(v10, 10, 110) in
+  let v12 = wr(v11, 11, 116) in
+  let v13 = wr(v12, 12, 101) in
+  let v14 = wr(v13, 13, 110) in
+  let v15 = wr(v14, 14, 116) in
+  let v16 = wr(v15, 15, 95) in
+  let v17 = wr(v16, 16, 116) in
+  let v18 = wr(v17, 17, 121) in
+  let v19 = wr(v18, 18, 112) in
+  let v20 = wr(v19, 19, 101) in
+  let v21 = wr(v20, 20, 58) in
+  let v22 = wr(v21, 21, 32) in
+  let v23 = wr(v22, 22, 97) in
+  let v24 = wr(v23, 23, 47) in
+  let v25 = wr(v24, 24, 98) in
+  wr(v25, 25, 10);
+
+fn load_c34(s:ints) -> ints =
+  let v0 = wr(s, 512, 32) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 50) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 54) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 10) in
+  let v17 = wr(v16, 16, 97) in
+  let v18 = wr(v17, 17, 115) in
+  let v19 = wr(v18, 18, 121) in
+  let v20 = wr(v19, 19, 110) in
+  let v21 = wr(v20, 20, 99) in
+  let v22 = wr(v21, 21, 97) in
+  let v23 = wr(v22, 22, 112) in
+  let v24 = wr(v23, 23, 105) in
+  let v25 = wr(v24, 24, 58) in
+  let v26 = wr(v25, 25, 32) in
+  let v27 = wr(v26, 26, 51) in
+  let v28 = wr(v27, 27, 46) in
+  let v29 = wr(v28, 28, 48) in
+  let v30 = wr(v29, 29, 46) in
+  let v31 = wr(v30, 30, 48) in
+  wr(v31, 31, 10);
+
+fn load_c35(s:ints) -> ints =
+  let v0 = wr(s, 512, 12) in
+  let v1 = wr(v0, 0, 105) in
+  let v2 = wr(v1, 1, 100) in
+  let v3 = wr(v2, 2, 58) in
+  let v4 = wr(v3, 3, 32) in
+  let v5 = wr(v4, 4, 97) in
+  let v6 = wr(v5, 5, 10) in
+  let v7 = wr(v6, 6, 105) in
+  let v8 = wr(v7, 7, 100) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 98) in
+  wr(v11, 11, 10);
+
+fn load_c36(s:ints) -> ints =
+  let v0 = wr(s, 512, 18) in
+  let v1 = wr(v0, 0, 105) in
+  let v2 = wr(v1, 1, 110) in
+  let v3 = wr(v2, 2, 102) in
+  let v4 = wr(v3, 3, 111) in
+  let v5 = wr(v4, 4, 58) in
+  let v6 = wr(v5, 5, 32) in
+  let v7 = wr(v6, 6, 123) in
+  let v8 = wr(v7, 7, 125) in
+  let v9 = wr(v8, 8, 10) in
+  let v10 = wr(v9, 9, 105) in
+  let v11 = wr(v10, 10, 110) in
+  let v12 = wr(v11, 11, 102) in
+  let v13 = wr(v12, 12, 111) in
+  let v14 = wr(v13, 13, 58) in
+  let v15 = wr(v14, 14, 32) in
+  let v16 = wr(v15, 15, 123) in
+  let v17 = wr(v16, 16, 125) in
+  wr(v17, 17, 10);
+
+fn load_c37(s:ints) -> ints =
+  let v0 = wr(s, 512, 26) in
+  let v1 = wr(v0, 0, 99) in
+  let v2 = wr(v1, 1, 104) in
+  let v3 = wr(v2, 2, 97) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 110) in
+  let v6 = wr(v5, 5, 101) in
+  let v7 = wr(v6, 6, 108) in
+  let v8 = wr(v7, 7, 115) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 123) in
+  let v12 = wr(v11, 11, 125) in
+  let v13 = wr(v12, 12, 10) in
+  let v14 = wr(v13, 13, 99) in
+  let v15 = wr(v14, 14, 104) in
+  let v16 = wr(v15, 15, 97) in
+  let v17 = wr(v16, 16, 110) in
+  let v18 = wr(v17, 17, 110) in
+  let v19 = wr(v18, 18, 101) in
+  let v20 = wr(v19, 19, 108) in
+  let v21 = wr(v20, 20, 115) in
+  let v22 = wr(v21, 21, 58) in
+  let v23 = wr(v22, 22, 32) in
+  let v24 = wr(v23, 23, 123) in
+  let v25 = wr(v24, 24, 125) in
+  wr(v25, 25, 10);
+
+fn load_c38(s:ints) -> ints =
+  let v0 = wr(s, 512, 24) in
+  let v1 = wr(v0, 0, 120) in
+  let v2 = wr(v1, 1, 45) in
+  let v3 = wr(v2, 2, 112) in
+  let v4 = wr(v3, 3, 97) in
+  let v5 = wr(v4, 4, 114) in
+  let v6 = wr(v5, 5, 115) in
+  let v7 = wr(v6, 6, 101) in
+  let v8 = wr(v7, 7, 114) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 49) in
+  let v12 = wr(v11, 11, 10) in
+  let v13 = wr(v12, 12, 120) in
+  let v14 = wr(v13, 13, 45) in
+  let v15 = wr(v14, 14, 112) in
+  let v16 = wr(v15, 15, 97) in
+  let v17 = wr(v16, 16, 114) in
+  let v18 = wr(v17, 17, 115) in
+  let v19 = wr(v18, 18, 101) in
+  let v20 = wr(v19, 19, 114) in
+  let v21 = wr(v20, 20, 58) in
+  let v22 = wr(v21, 21, 32) in
+  let v23 = wr(v22, 22, 50) in
+  wr(v23, 23, 10);
+
+fn load_c39(s:ints) -> ints =
+  let v0 = wr(s, 512, 16) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 9) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  wr(v15, 15, 10);
+
+fn load_c40(s:ints) -> ints =
+  let v0 = wr(s, 512, 25) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 48) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  let v16 = wr(v15, 15, 10) in
+  let v17 = wr(v16, 16, 9) in
+  let v18 = wr(v17, 17, 105) in
+  let v19 = wr(v18, 18, 110) in
+  let v20 = wr(v19, 19, 102) in
+  let v21 = wr(v20, 20, 111) in
+  let v22 = wr(v21, 21, 58) in
+  let v23 = wr(v22, 22, 32) in
+  let v24 = wr(v23, 23, 97) in
+  wr(v24, 24, 10);
+
+fn load_c41(s:ints) -> ints =
+  let v0 = wr(s, 512, 16) in
+  let v1 = wr(v0, 0, 97) in
+  let v2 = wr(v1, 1, 115) in
+  let v3 = wr(v2, 2, 121) in
+  let v4 = wr(v3, 3, 110) in
+  let v5 = wr(v4, 4, 99) in
+  let v6 = wr(v5, 5, 97) in
+  let v7 = wr(v6, 6, 112) in
+  let v8 = wr(v7, 7, 105) in
+  let v9 = wr(v8, 8, 58) in
+  let v10 = wr(v9, 9, 32) in
+  let v11 = wr(v10, 10, 51) in
+  let v12 = wr(v11, 11, 46) in
+  let v13 = wr(v12, 12, 1) in
+  let v14 = wr(v13, 13, 46) in
+  let v15 = wr(v14, 14, 48) in
+  wr(v15, 15, 10);
+
+fn load_c42(s:ints) -> ints =
+  let v0 = wr(s, 512, 11) in
+  let v1 = wr(v0, 0, 64) in
+  let v2 = wr(v1, 1, 98) in
+  let v3 = wr(v2, 2, 97) in
+  let v4 = wr(v3, 3, 100) in
+  let v5 = wr(v4, 4, 107) in
+  let v6 = wr(v5, 5, 101) in
+  let v7 = wr(v6, 6, 121) in
+  let v8 = wr(v7, 7, 58) in
+  let v9 = wr(v8, 8, 32) in
+  let v10 = wr(v9, 9, 49) in
+  wr(v10, 10, 10);
+
+fn load_c43(s:ints) -> ints =
+  let v0 = wr(s, 512, 8) in
+  let v1 = wr(v0, 0, 58) in
+  let v2 = wr(v1, 1, 32) in
+  let v3 = wr(v2, 2, 118) in
+  let v4 = wr(v3, 3, 97) in
+  let v5 = wr(v4, 4, 108) in
+  let v6 = wr(v5, 5, 117) in
+  let v7 = wr(v6, 6, 101) in
+  wr(v7, 7, 10);
+
+fn run_all_tests(s:ints) -> ints =
+  let l0 = load_c0(s) in
+  let w0 = run_validate(l0) in
+  let r0 = record_test(w0, 0, 0) in
+  let l1 = load_c1(r0) in
+  let w1 = run_validate(l1) in
+  let r1 = record_test(w1, 1, 0) in
+  let l2 = load_c2(r1) in
+  let w2 = run_validate(l2) in
+  let r2 = record_test(w2, 2, 0) in
+  let l3 = load_c3(r2) in
+  let w3 = run_validate(l3) in
+  let r3 = record_test(w3, 3, 0) in
+  let l4 = load_c4(r3) in
+  let w4 = run_validate(l4) in
+  let r4 = record_test(w4, 4, 0) in
+  let l5 = load_c5(r4) in
+  let w5 = run_validate(l5) in
+  let r5 = record_test(w5, 5, 0) in
+  let l6 = load_c6(r5) in
+  let w6 = run_validate(l6) in
+  let r6 = record_test(w6, 6, 0) in
+  let l7 = load_c7(r6) in
+  let w7 = run_validate(l7) in
+  let r7 = record_test(w7, 7, 0) in
+  let l8 = load_c8(r7) in
+  let w8 = run_validate(l8) in
+  let r8 = record_test(w8, 8, 0) in
+  let l9 = load_c9(r8) in
+  let w9 = run_validate(l9) in
+  let r9 = record_test(w9, 9, 0) in
+  let l10 = load_c10(r9) in
+  let w10 = run_validate(l10) in
+  let r10 = record_test(w10, 10, 0) in
+  let l11 = load_c11(r10) in
+  let w11 = run_validate(l11) in
+  let r11 = record_test(w11, 11, 0) in
+  let l12 = load_c12(r11) in
+  let w12 = run_validate(l12) in
+  let r12 = record_test(w12, 12, 0) in
+  let l13 = load_c13(r12) in
+  let w13 = run_validate(l13) in
+  let r13 = record_test(w13, 13, 0) in
+  let l14 = load_c14(r13) in
+  let w14 = run_validate(l14) in
+  let r14 = record_test(w14, 14, 0) in
+  let l15 = load_c15(r14) in
+  let w15 = run_validate(l15) in
+  let r15 = record_test(w15, 15, 0) in
+  let l16 = load_c16(r15) in
+  let w16 = run_validate(l16) in
+  let r16 = record_test(w16, 16, 0) in
+  let l17 = load_c17(r16) in
+  let w17 = run_validate(l17) in
+  let r17 = record_test(w17, 17, 0) in
+  let l18 = load_c18(r17) in
+  let w18 = run_validate(l18) in
+  let r18 = record_test(w18, 18, 0) in
+  let l19 = load_c19(r18) in
+  let w19 = run_validate(l19) in
+  let r19 = record_test(w19, 19, 0) in
+  let l20 = load_c20(r19) in
+  let w20 = run_validate(l20) in
+  let r20 = record_test(w20, 20, 0) in
+  let l21 = load_c21(r20) in
+  let w21 = run_validate(l21) in
+  let r21 = record_test(w21, 21, 0) in
+  let l22 = load_c22(r21) in
+  let w22 = run_validate(l22) in
+  let r22 = record_test(w22, 22, 1) in
+  let l23 = load_c23(r22) in
+  let w23 = run_validate(l23) in
+  let r23 = record_test(w23, 23, 1) in
+  let l24 = load_c24(r23) in
+  let w24 = run_validate(l24) in
+  let r24 = record_test(w24, 24, 1) in
+  let l25 = load_c25(r24) in
+  let w25 = run_validate(l25) in
+  let r25 = record_test(w25, 25, 2) in
+  let l26 = load_c26(r25) in
+  let w26 = run_validate(l26) in
+  let r26 = record_test(w26, 26, 2) in
+  let l27 = load_c27(r26) in
+  let w27 = run_validate(l27) in
+  let r27 = record_test(w27, 27, 3) in
+  let l28 = load_c28(r27) in
+  let w28 = run_validate(l28) in
+  let r28 = record_test(w28, 28, 8) in
+  let l29 = load_c29(r28) in
+  let w29 = run_validate(l29) in
+  let r29 = record_test(w29, 29, 3) in
+  let l30 = load_c30(r29) in
+  let w30 = run_validate(l30) in
+  let r30 = record_test(w30, 30, 4) in
+  let l31 = load_c31(r30) in
+  let w31 = run_validate(l31) in
+  let r31 = record_test(w31, 31, 4) in
+  let l32 = load_c32(r31) in
+  let w32 = run_validate(l32) in
+  let r32 = record_test(w32, 32, 4) in
+  let l33 = load_c33(r32) in
+  let w33 = run_validate(l33) in
+  let r33 = record_test(w33, 33, 4) in
+  let l34 = load_c34(r33) in
+  let w34 = run_validate(l34) in
+  let r34 = record_test(w34, 34, 5) in
+  let l35 = load_c35(r34) in
+  let w35 = run_validate(l35) in
+  let r35 = record_test(w35, 35, 5) in
+  let l36 = load_c36(r35) in
+  let w36 = run_validate(l36) in
+  let r36 = record_test(w36, 36, 5) in
+  let l37 = load_c37(r36) in
+  let w37 = run_validate(l37) in
+  let r37 = record_test(w37, 37, 5) in
+  let l38 = load_c38(r37) in
+  let w38 = run_validate(l38) in
+  let r38 = record_test(w38, 38, 5) in
+  let l39 = load_c39(r38) in
+  let w39 = run_validate(l39) in
+  let r39 = record_test(w39, 39, 7) in
+  let l40 = load_c40(r39) in
+  let w40 = run_validate(l40) in
+  let r40 = record_test(w40, 40, 7) in
+  let l41 = load_c41(r40) in
+  let w41 = run_validate(l41) in
+  let r41 = record_test(w41, 41, 7) in
+  let l42 = load_c42(r41) in
+  let w42 = run_validate(l42) in
+  let r42 = record_test(w42, 42, 8) in
+  let l43 = load_c43(r42) in
+  let w43 = run_validate(l43) in
+  record_test(w43, 43, 8);
+
+fn sum_pass(s:ints, i:int) -> ints =
+  let acc = rd(s, 4002) in
+  let v = rd(s, 3000 + i) in
+  wr(s, 4002, acc + v);
+
+fn write_header(s:ints) -> ints =
+  let a = wr(s, 4000, 1096371532) in
+  let b = wr(a, 4001, 44) in
+  wr(b, 4003, 1);
+
+fn main(s:ints) -> ints =
+  let s1 = run_all_tests(s) in
+  let s2 = wr(s1, 4002, 0) in
+  let s3 = iterate(sum_pass, 44, s2) in
+  write_header(s3);
