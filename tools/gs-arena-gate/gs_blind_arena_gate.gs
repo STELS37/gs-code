@@ -15,7 +15,7 @@ fn count_friction(gs_chars:int, rs_chars:int, py_chars:int) -> int =
 fn api_honest_ok(has_key:int, api_score_reported:int) -> int =
   (has_key == 0 && api_score_reported != 0) ? 0 : 1;
 
-fn eval_negatives() -> int =
+fn gbagw16_eval_negatives() -> int =
   let neg_cold = task_ok(250, 3, 114, 1602, 285, 1007, 1) in
   let neg_warm = task_ok(68, 12, 114, 1602, 285, 1007, 1) in
   let neg_det  = task_ok(68, 3, 114, 1602, 285, 1007, 0) in
@@ -35,7 +35,7 @@ fn eval_suite() -> int =
              count_friction(190, 160, 117) + count_friction(163, 138, 99) +
              count_friction(113, 110, 67) + count_friction(193, 132, 95) in
   let api_ok = api_honest_ok(0, 0) in
-  let neg_ok = eval_negatives() in
+  let neg_ok = gbagw16_eval_negatives() in
   (pass_cnt == 6 && fric <= 11 && api_ok == 1 && neg_ok == 1) ? 0 : 1;
 
 fn main() -> int = eval_suite();

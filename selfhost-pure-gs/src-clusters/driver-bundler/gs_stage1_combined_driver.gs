@@ -143,12 +143,12 @@ fn wr_u64_le(b:int, o:int, v:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 ----
 effect(mmap)
-fn s256_init_k_step(st:int, i:int, c:int) -> int =
+fn gscdw16_s256_init_k_step(st:int, i:int, c:int) -> int =
   s256_set_u32(c, 320 + i * 4, std_sha256_k(i)) + (st & 0);
 
 effect(mmap)
 fn s256_init(c:int) -> int =
-  let _k0 = iterate(s256_init_k_step, 64, 0, c) in
+  let _k0 = iterate(gscdw16_s256_init_k_step, 64, 0, c) in
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
   let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in

@@ -321,7 +321,7 @@ fn step_seq(b:int, i:int) -> int =
     let ca = ld8(b, ls(b, 0) + i), cb = ld8(b, ls(b, 1) + i) in
     ca != cb ? ss(b, 2, 2) : ca == 0 ? ss(b, 2, 1) : 0
   ) in b;
-fn s_eq(b:int, oa:int, ob:int) -> int =
+fn gmsw16_s_eq(b:int, oa:int, ob:int) -> int =
   let z = ss(b, 0, oa) + ss(b, 1, ob) + ss(b, 2, 0) in
   let z1 = z != 999999999 ? iterate(step_seq, 512, b) : 0 in
   (z1 != 999999999 && ls(b, 2) == 1) ? 1 : 0;
@@ -687,7 +687,7 @@ effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
       let is_dot = (c0 == 46 && (c1 == 0 || (c1 == 46 && c2 == 0))) ? 1 : 0 in
       (np == 999999999 || is_dot == 1) ? 0 :
       dtype == 4 ? (
-        (ls(b, 61) == 1 && d < 6 && s_eq(b, nm, 3169) == 0) ? (
+        (ls(b, 61) == 1 && d < 6 && gmsw16_s_eq(b, nm, 3169) == 0) ? (
           let dst = 16128 + (d + 1) * 512 in
           let p0 = copy_str(b, dst, 16128 + d * 512, 510) in
           let p1 = p0 < 509 ? (st8(b, dst + p0, 47) + copy_str(b, dst + p0 + 1, nm, 510 - p0)) : 0 in
@@ -858,8 +858,8 @@ effect(openat, read, write, close, proc, exit_group) fn run_spec_direct(b:int, a
   let zf = st8(b, 11008, 0) in
   let fv = (zf != 999999999 && av >= 0 && ld8(b, av) == 123) ? find_key(b, av, alen, 396145, 6) : (0 - 1) in
   let fok = fv >= 0 ? ext_jstr(b, fv, 11008, 128) : 1 in
-  let is_j = (fok != 0 && s_eq(b, 11008, 396152) == 1) ? 1 : 0 in
-  let is_c = (fok != 0 && s_eq(b, 11008, 396157) == 1) ? 1 : 0 in
+  let is_j = (fok != 0 && gmsw16_s_eq(b, 11008, 396152) == 1) ? 1 : 0 in
+  let is_c = (fok != 0 && gmsw16_s_eq(b, 11008, 396157) == 1) ? 1 : 0 in
   let z0 = bslice_put_u64_le_ret(b, 10272, b + 396100) in
   let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, is_j == 1 ? (b + 396130) : (is_c == 1 ? (b + 396137) : 0)) : 0 in
   let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, 0) : 0 in
@@ -882,8 +882,8 @@ effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, a
   let zm = st8(b, 11008, 0) in
   let mv = (zm != 999999999 && av >= 0 && ld8(b, av) == 123) ? find_key(b, av, alen, 396481, 4) : (0 - 1) in
   let mok = mv >= 0 ? ext_jstr(b, mv, 11008, 128) : 1 in
-  let is_st = (mok != 0 && s_eq(b, 11008, 396486) == 1) ? 1 : 0 in
-  let is_ap = (mok != 0 && s_eq(b, 11008, 396495) == 1) ? 1 : 0 in
+  let is_st = (mok != 0 && gmsw16_s_eq(b, 11008, 396486) == 1) ? 1 : 0 in
+  let is_ap = (mok != 0 && gmsw16_s_eq(b, 11008, 396495) == 1) ? 1 : 0 in
   is_st == 1 ? (
     let z0 = bslice_put_u64_le_ret(b, 10272, b + 396420) in
     let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 396464) : 0 in
@@ -921,8 +921,8 @@ fn gsd_p2(b:int)->int=bslice_put_u64_le_ret(b, 397175, 8102941519380750971)+bsli
 fn init_gsd_pool(b:int)->int=gsd_p1(b)+gsd_p2(b);
 fn gsd_resolve_sock(b:int,av:int,alen:int)->int=let c0=copy_str(b,397320,397156,128) in let sv=(c0!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,397147,8):(0-1) in let sok=sv>=0?ext_jstr(b,sv,397320,128):1 in (sok==0||is_valid_store_path(b,397320)==0)?0:1;
 effect(openat, read, close, proc) fn gsd_dispatch_state(b:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?(0-1):(file_size_rel(b,397320)>=0?1:0);
-fn gsd_mix64(x:int)->int=let a=(x^((x>>30)&17179869183)) in let b1=a*2654435761 in let c=(b1^((b1>>27)&137438953471)) in let d=c*2246822519 in (d^((d>>31)&8589934591));
-fn gsd_auth_tag(key:int,chal:int,val:int)->int=gsd_mix64(gsd_mix64(key^chal)^(val+9973));
+fn gmsw16_gsd_mix64(x:int)->int=let a=(x^((x>>30)&17179869183)) in let b1=a*2654435761 in let c=(b1^((b1>>27)&137438953471)) in let d=c*2246822519 in (d^((d>>31)&8589934591));
+fn gsd_auth_tag(key:int,chal:int,val:int)->int=gmsw16_gsd_mix64(gmsw16_gsd_mix64(key^chal)^(val+9973));
 fn gsd_wr_key_path(b:int)->int=let a=st8(b,403080,47)+st8(b,403081,118)+st8(b,403082,97)+st8(b,403083,114) in let b1=st8(b,403084,47)+st8(b,403085,108)+st8(b,403086,105)+st8(b,403087,98) in let c=st8(b,403088,47)+st8(b,403089,103)+st8(b,403090,115)+st8(b,403091,100) in let d=st8(b,403092,47)+st8(b,403093,97)+st8(b,403094,117)+st8(b,403095,116) in let e=st8(b,403096,104)+st8(b,403097,46)+st8(b,403098,107)+st8(b,403099,101) in let f=st8(b,403100,121)+st8(b,403101,0) in (a+b1+c+d+e+f)&0;
 fn gsd_wr_prod_sock(b:int)->int=let a=st8(b,397320,47)+st8(b,397321,114)+st8(b,397322,117)+st8(b,397323,110) in let b1=st8(b,397324,47)+st8(b,397325,103)+st8(b,397326,115)+st8(b,397327,100) in let c=st8(b,397328,47)+st8(b,397329,103)+st8(b,397330,115)+st8(b,397331,100) in let d=st8(b,397332,46)+st8(b,397333,115)+st8(b,397334,111)+st8(b,397335,99) in let e=st8(b,397336,107)+st8(b,397337,0) in 17+((a+b1+c+d+e)&0);
 fn gsd_resolve_status_sock(b:int,av:int,alen:int)->int=let sv=(av>=0&&ld8(b,av)==123)?find_key(b,av,alen,397147,8):(0-1) in sv>=0?(let sok=ext_jstr(b,sv,397320,128) in (sok==0||is_valid_store_path(b,397320)==0)?0:1):(let _w=gsd_wr_prod_sock(b) in 1+(_w&0));
@@ -963,30 +963,30 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_tcall(b:
   let av = nok != 999999999 ? find_key(b, pv, plen, 361, 9) : (0 - 1) in
   (av >= 0 && ld8(b, av) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
   let alen = av >= 0 ? (llen - (av - lstart)) : 0 in
-  s_eq(b, 10608, 2417) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2417) == 1 ? (
     read_file_rel(b, 2563, 2590) == 0 ? send_tool_text(b, 229376, ls(b, 54), 0) :
     send_tool_text(b, 2623, 36, 1)
   ) :
-  s_eq(b, 10608, 2430) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2430) == 1 ? (
     read_file_rel(b, 2660, 2690) == 0 ? send_tool_text(b, 229376, ls(b, 54), 0) :
     send_tool_text(b, 2726, 39, 1)
   ) :
-  s_eq(b, 10608, 2445) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2445) == 1 ? (
     read_file_rel(b, 2766, 2799) == 0 ? (
       let sl = build_dedup_summary(b, ls(b, 54)) in
       send_tool_text(b, 12032, sl, 0)
     ) : send_tool_text(b, 2838, 42, 1)
   ) :
-  s_eq(b, 10608, 2464) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2464) == 1 ? (
     let sl = build_znode_summary(b) in
     send_tool_text(b, 12032, sl, 0)
   ) :
-  s_eq(b, 10608, 2484) == 1 ? run_doctor_direct(b) :
-  s_eq(b, 10608, 2494) == 1 ? run_verify_direct(b) :
-  s_eq(b, 10608, 2504) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2484) == 1 ? run_doctor_direct(b) :
+  gmsw16_s_eq(b, 10608, 2494) == 1 ? run_verify_direct(b) :
+  gmsw16_s_eq(b, 10608, 2504) == 1 ? (
     run_impact_query(b, av, alen)
   ) :
-  s_eq(b, 10608, 2520) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2520) == 1 ? (
     (av < 0 || ld8(b, av) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
     let fv = find_key(b, av, alen, 371, 4) in
     let fok = fv >= 0 ? ext_jstr(b, fv, 10752, 256) : 0 in
@@ -994,7 +994,7 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_tcall(b:
     is_valid_qfile(b, 10752) == 0 ? send_error(b, 1, 180, 6, 230, 17) :
     send_tool_text(b, 395773, 62, 1)
   ) :
-  s_eq(b, 10608, 2543) == 1 ? (
+  gmsw16_s_eq(b, 10608, 2543) == 1 ? (
     let c0 = copy_str(b, 11136, 3085, 256) in
     let mv = (av >= 0 && c0 != 999999999) ? find_key(b, av, alen, 383, 8) : (0 - 1) in
     let mok = mv >= 0 ? ext_jstr(b, mv, 11136, 256) : 1 in
@@ -1003,28 +1003,28 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_tcall(b:
     read_file_rel(b, 11136, 0) != 0 ? send_error(b, 1, 180, 6, 290, 18) :
     send_tool_text(b, 229376, ls(b, 54), 0)
   ) :
-  s_eq(b, 10608, 394235) == 1 ? run_verify_direct(b) :
-  s_eq(b, 10608, 394252) == 1 ? run_doctor_direct(b) :
-  s_eq(b, 10608, 394246) == 1 ? (
+  gmsw16_s_eq(b, 10608, 394235) == 1 ? run_verify_direct(b) :
+  gmsw16_s_eq(b, 10608, 394252) == 1 ? run_doctor_direct(b) :
+  gmsw16_s_eq(b, 10608, 394246) == 1 ? (
     gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_impact_query(b, av, alen)
   ) :
-  s_eq(b, 10608, 395644) == 1 ? (
+  gmsw16_s_eq(b, 10608, 395644) == 1 ? (
     gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_sym_query(b, av, alen)
   ) :
-  s_eq(b, 10608, 396163) == 1 ? (
+  gmsw16_s_eq(b, 10608, 396163) == 1 ? (
     run_spec_direct(b, av, alen)
   ) :
-  s_eq(b, 10608, 394241) == 1 ? (
+  gmsw16_s_eq(b, 10608, 394241) == 1 ? (
     gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_land_direct(b, av, alen)
   ) :
-  s_eq(b, 10608, 394220) == 1 ? run_build_direct(b, av, alen) :
-  s_eq(b, 10608, 394226) == 1 ? run_run_direct(b) :
-  s_eq(b, 10608, 394230) == 1 ? run_test_direct(b) :
-  s_eq(b, 10608, 396848) == 1 ? (gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_sym_commit(b, av, alen)) :
-  s_eq(b, 10608, 397136) == 1 ? run_gsd_status(b, av, alen) :
-  s_eq(b, 10608, 402000) == 1 ? run_gsd_rpc(b, 1, av, alen) :
-  s_eq(b, 10608, 402008) == 1 ? run_gsd_rpc(b, 2, av, alen) :
-  s_eq(b, 10608, 402014) == 1 ? run_gsd_rpc(b, 3, av, alen) :
+  gmsw16_s_eq(b, 10608, 394220) == 1 ? run_build_direct(b, av, alen) :
+  gmsw16_s_eq(b, 10608, 394226) == 1 ? run_run_direct(b) :
+  gmsw16_s_eq(b, 10608, 394230) == 1 ? run_test_direct(b) :
+  gmsw16_s_eq(b, 10608, 396848) == 1 ? (gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_sym_commit(b, av, alen)) :
+  gmsw16_s_eq(b, 10608, 397136) == 1 ? run_gsd_status(b, av, alen) :
+  gmsw16_s_eq(b, 10608, 402000) == 1 ? run_gsd_rpc(b, 1, av, alen) :
+  gmsw16_s_eq(b, 10608, 402008) == 1 ? run_gsd_rpc(b, 2, av, alen) :
+  gmsw16_s_eq(b, 10608, 402014) == 1 ? run_gsd_rpc(b, 3, av, alen) :
   send_error(b, 1, 180, 6, 309, 12);
 
 effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
@@ -1040,22 +1040,22 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_line(b:i
   let mv = has_id != 999999999 ? find_key(b, lstart, llen, 342, 6) : (0 - 1) in
   let mok = mv >= 0 ? ext_jstr(b, mv, 10480, 128) : 0 in
   mok == 0 ? send_error(b, has_id, 166, 6, 199, 15) :
-  s_eq(b, 10480, 392) == 1 ? 0 :
+  gmsw16_s_eq(b, 10480, 392) == 1 ? 0 :
   has_id == 0 ? 0 :
-  s_eq(b, 10480, 418) == 1 ? (
+  gmsw16_s_eq(b, 10480, 418) == 1 ? (
     let w0 = fx_write(1, b + 0, 22) in
     let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
     let w2 = w1 != 999999999 ? fx_write(1, b + 456, 136) : 0 in
     w2 != 999999999 ? 1 : 0
   ) :
-  s_eq(b, 10480, 429) == 1 ? (
+  gmsw16_s_eq(b, 10480, 429) == 1 ? (
     let w0 = fx_write(1, b + 0, 22) in
     let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
     let w2 = w1 != 999999999 ? fx_write(1, b + 593, 14) : 0 in
     w2 != 999999999 ? 1 : 0
   ) :
-  s_eq(b, 10480, 434) == 1 ? write_tools_list(b) :
-  s_eq(b, 10480, 445) == 1 ? handle_tcall(b, lstart, llen) :
+  gmsw16_s_eq(b, 10480, 434) == 1 ? write_tools_list(b) :
+  gmsw16_s_eq(b, 10480, 445) == 1 ? handle_tcall(b, lstart, llen) :
   send_error(b, 1, 173, 6, 322, 16);
 
 // Main loop: slot 95 = eof

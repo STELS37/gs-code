@@ -169,12 +169,12 @@ fn fnv_step(h:int, i:int, _u:int) -> int =
 fn fnv1a_stream(n:int) -> int =
   iterate(fnv_step, n, (0 - 3750763034362895579), 0);
 
-fn crc_bit(crc:int, _k:int, _u:int) -> int =
+fn vmglw16_crc_bit(crc:int, _k:int, _u:int) -> int =
   ((crc & 1) != 0) ? ((crc >> 1) ^ 3988292384) : (crc >> 1);
 
 fn crc_byte_step(crc:int, i:int, _u:int) -> int =
   let b = (i * 19 + 5) & 255 in
-  iterate(crc_bit, 8, (crc ^ b) & 4294967295, 0) & 4294967295;
+  iterate(vmglw16_crc_bit, 8, (crc ^ b) & 4294967295, 0) & 4294967295;
 
 fn crc32_stream(n:int) -> int =
   let c = iterate(crc_byte_step, n, 4294967295, 0) in

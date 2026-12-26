@@ -16,7 +16,7 @@ import "std/sha256.gs"
 
 fn s256_m32(x:int) -> int = x & 4294967295;
 fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
-fn s256_bswap32(x:int) -> int =
+fn sspw16_s256_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
@@ -47,7 +47,7 @@ fn wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // ---- Fast packed u32-pair helpers for K/W inside c ----
 effect(mmap)
-fn s256_ld_w32(b:int, base:int, idx:int) -> int =
+fn sspw16_s256_ld_w32(b:int, base:int, idx:int) -> int =
   let q = buf_u64(b, base + ((idx >> 1) << 3)) in
   ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
 
@@ -70,24 +70,24 @@ fn s256_init(c:int) -> int =
   (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap)
-fn s256_exp_2x_s(acc:int, i:int, c:int) -> int =
+fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
   let idx0 = 16 + i * 2 in
   let idx1 = idx0 + 1 in
-  let w15a = s256_ld_w32(c, 640, idx0 - 15) in
-  let w2a = s256_ld_w32(c, 640, idx0 - 2) in
+  let w15a = sspw16_s256_ld_w32(c, 640, idx0 - 15) in
+  let w2a = sspw16_s256_ld_w32(c, 640, idx0 - 2) in
   let s0a = (((w15a >> 7) | (w15a << 25)) ^ ((w15a >> 18) | (w15a << 14)) ^ (w15a >> 3)) & 4294967295 in
   let s1a = (((w2a >> 17) | (w2a << 15)) ^ ((w2a >> 19) | (w2a << 13)) ^ (w2a >> 10)) & 4294967295 in
-  let w0 = (s256_ld_w32(c, 640, idx0 - 16) + s0a + s256_ld_w32(c, 640, idx0 - 7) + s1a) & 4294967295 in
-  let w15b = s256_ld_w32(c, 640, idx1 - 15) in
-  let w2b = (idx1 - 2 == idx0) ? w0 : s256_ld_w32(c, 640, idx1 - 2) in
+  let w0 = (sspw16_s256_ld_w32(c, 640, idx0 - 16) + s0a + sspw16_s256_ld_w32(c, 640, idx0 - 7) + s1a) & 4294967295 in
+  let w15b = sspw16_s256_ld_w32(c, 640, idx1 - 15) in
+  let w2b = (idx1 - 2 == idx0) ? w0 : sspw16_s256_ld_w32(c, 640, idx1 - 2) in
   let s0b = (((w15b >> 7) | (w15b << 25)) ^ ((w15b >> 18) | (w15b << 14)) ^ (w15b >> 3)) & 4294967295 in
   let s1b = (((w2b >> 17) | (w2b << 15)) ^ ((w2b >> 19) | (w2b << 13)) ^ (w2b >> 10)) & 4294967295 in
-  let w1 = (s256_ld_w32(c, 640, idx1 - 16) + s0b + s256_ld_w32(c, 640, idx1 - 7) + s1b) & 4294967295 in
+  let w1 = (sspw16_s256_ld_w32(c, 640, idx1 - 16) + s0b + sspw16_s256_ld_w32(c, 640, idx1 - 7) + s1b) & 4294967295 in
   let _s = buf_set_u64(c, 640 + (idx0 >> 1) * 8, w0 | (w1 << 32)) in
   acc + (_s & 0);
 
 effect(mmap)
-fn s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
+fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
   let o = i * 32 in
   let k01 = buf_u64(c, 320 + o) in let k23 = buf_u64(c, 328 + o) in
   let k45 = buf_u64(c, 336 + o) in let k67 = buf_u64(c, 344 + o) in
@@ -133,15 +133,15 @@ fn s256_compress_ptr(c:int, src:int) -> int =
   let q4 = buf_u64(src, 32) in let q5 = buf_u64(src, 40) in
   let q6 = buf_u64(src, 48) in let q7 = buf_u64(src, 56) in
   let _l =
-    buf_set_u64(c, 640, s256_bswap32(q0 & 4294967295) | (s256_bswap32((q0 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 648, s256_bswap32(q1 & 4294967295) | (s256_bswap32((q1 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 656, s256_bswap32(q2 & 4294967295) | (s256_bswap32((q2 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 664, s256_bswap32(q3 & 4294967295) | (s256_bswap32((q3 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 672, s256_bswap32(q4 & 4294967295) | (s256_bswap32((q4 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 680, s256_bswap32(q5 & 4294967295) | (s256_bswap32((q5 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 688, s256_bswap32(q6 & 4294967295) | (s256_bswap32((q6 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 696, s256_bswap32(q7 & 4294967295) | (s256_bswap32((q7 >> 32) & 4294967295) << 32)) in
-  let _e = iterate(s256_exp_2x_s, 24, 0, c + (_l & 0)) in
+    buf_set_u64(c, 640, sspw16_s256_bswap32(q0 & 4294967295) | (sspw16_s256_bswap32((q0 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 648, sspw16_s256_bswap32(q1 & 4294967295) | (sspw16_s256_bswap32((q1 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 656, sspw16_s256_bswap32(q2 & 4294967295) | (sspw16_s256_bswap32((q2 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 664, sspw16_s256_bswap32(q3 & 4294967295) | (sspw16_s256_bswap32((q3 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 672, sspw16_s256_bswap32(q4 & 4294967295) | (sspw16_s256_bswap32((q4 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 680, sspw16_s256_bswap32(q5 & 4294967295) | (sspw16_s256_bswap32((q5 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 688, sspw16_s256_bswap32(q6 & 4294967295) | (sspw16_s256_bswap32((q6 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 696, sspw16_s256_bswap32(q7 & 4294967295) | (sspw16_s256_bswap32((q7 >> 32) & 4294967295) << 32)) in
+  let _e = iterate(sspw16_s256_exp_2x_s, 24, 0, c + (_l & 0)) in
   let h0 = s256_get_u32(c, 0) in let h1 = s256_get_u32(c, 4) in
   let h2 = s256_get_u32(c, 8) in let h3 = s256_get_u32(c, 12) in
   let h4 = s256_get_u32(c, 16) in let h5 = s256_get_u32(c, 20) in
@@ -151,7 +151,7 @@ fn s256_compress_ptr(c:int, src:int) -> int =
     buf_set_u64(c, 144, h2) + buf_set_u64(c, 152, h3) +
     buf_set_u64(c, 160, h4) + buf_set_u64(c, 168, h5) +
     buf_set_u64(c, 176, h6) + buf_set_u64(c, 184, h7) in
-  let _r = iterate(s256_rnd_8x_s, 8, 0, c + ((_e + _cp) & 0)) in
+  let _r = iterate(sspw16_s256_rnd_8x_s, 8, 0, c + ((_e + _cp) & 0)) in
   let _ad =
     s256_set_u32(c, 0, s256_m32(h0 + buf_u64(c, 128))) +
     s256_set_u32(c, 4, s256_m32(h1 + buf_u64(c, 136))) +
@@ -167,7 +167,7 @@ effect(mmap)
 fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
 
 effect(mmap)
-fn s256_blk_step(acc:int, i:int, c:int) -> int =
+fn sspw16_s256_blk_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let _cm = s256_compress_ptr(c, src + (i << 6)) in
   src + (_cm & 0);
@@ -192,7 +192,7 @@ fn s256_update(c:int, src:int, n:int) -> int =
   let bl = buf_u64(c, 104) in
   (bl == 0 && n >= 64) ? (
     let nblk = n >> 6 in
-    let _fb = iterate(s256_blk_step, nblk, src, c + (_wt & 0)) in
+    let _fb = iterate(sspw16_s256_blk_step, nblk, src, c + (_wt & 0)) in
     let off = nblk << 6 in
     let rem = n - off in
     let _fr = rem > 0 ? iterate(s256_feed_step, rem, src + off, c + (_fb & 0)) : 0 in

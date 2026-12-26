@@ -417,7 +417,7 @@ fn put_ch(b:int, pos:int, ch:int) -> int =
   pos + 1 + z * 0;
 
 effect(mmap)
-fn put_2d(b:int, pos:int, v:int) -> int =
+fn gaetw16_put_2d(b:int, pos:int, v:int) -> int =
   let d0 = v / 10 in
   let d1 = v % 10 in
   let p1 = put_ch(b, pos, 48 + d0) in
@@ -529,7 +529,7 @@ fn emit_tlm_stream(b:int, off:int) -> int =
   let p = put_ch(b, p, 58) in   // :
   let p = put_ch(b, p, 83) in   // S=
   let p = put_ch(b, p, 61) in
-  let p = put_2d(b, p, seq) in
+  let p = gaetw16_put_2d(b, p, seq) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 77) in   // M=
   let p = put_ch(b, p, 61) in
@@ -537,16 +537,16 @@ fn emit_tlm_stream(b:int, off:int) -> int =
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 81) in   // Q=
   let p = put_ch(b, p, 61) in
-  let p = put_2d(b, p, qd) in
+  let p = gaetw16_put_2d(b, p, qd) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 80) in   // PK=
   let p = put_ch(b, p, 75) in
   let p = put_ch(b, p, 61) in
-  let p = put_2d(b, p, pk) in
+  let p = gaetw16_put_2d(b, p, pk) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 82) in   // R=
   let p = put_ch(b, p, 61) in
-  let p = put_2d(b, p, rej) in
+  let p = gaetw16_put_2d(b, p, rej) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 70) in   // F=
   let p = put_ch(b, p, 61) in
@@ -593,25 +593,25 @@ fn emit_summary(b:int, p50:int, p95:int, p99:int) -> int =
   let p = put_ch(b, p, 75) in   // K
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 67) in   // C
-  let p = put_2d(b, p, ok_rpc) in
+  let p = gaetw16_put_2d(b, p, ok_rpc) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 66) in   // B
-  let p = put_2d(b, p, bad_rpc) in
+  let p = gaetw16_put_2d(b, p, bad_rpc) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 86) in   // V
-  let p = put_2d(b, p, clients_ok) in
+  let p = gaetw16_put_2d(b, p, clients_ok) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 69) in   // E
-  let p = put_2d(b, p, eofs) in
+  let p = gaetw16_put_2d(b, p, eofs) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 65) in   // A
-  let p = put_2d(b, p, active) in
+  let p = gaetw16_put_2d(b, p, active) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 80) in   // P
-  let p = put_2d(b, p, peak) in
+  let p = gaetw16_put_2d(b, p, peak) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 78) in   // N
-  let p = put_2d(b, p, lcnt) in
+  let p = gaetw16_put_2d(b, p, lcnt) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 80) in   // P50=
   let p = put_ch(b, p, 53) in

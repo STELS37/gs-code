@@ -222,7 +222,7 @@ fn serve_one_conn(s:int, b:int, seq:int, prev_crc:int) -> int =
   (cfd >= 0 && w == rlen && cl == 0 && crc >= 0) ? crc : -1;
 
 effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
-fn run_serve(b:int, port:int) -> int =
+fn gesdw16_run_serve(b:int, port:int) -> int =
   let wp = iterate(copy_wal_path_step, 200, 0, b) in
   let zterm = buf_set_byte(b, 256 + 200, 0) in
   let a0 = (wp > 0 && zterm != 999999) ? mk_lo_addr(b, 0, port) : -1 in
@@ -262,5 +262,5 @@ fn main(argc_dummy:int) -> int =
   argv_eq_selftest(1) == 1 ? run_selftest(b) :
   (argv_eq_serve(1) == 1 && argc == 4) ? (
     let port = iterate(parse_port_step, 6, 0, b) in
-    (port > 0 && port <= 65535) ? run_serve(b, port) : 2
+    (port > 0 && port <= 65535) ? gesdw16_run_serve(b, port) : 2
   ) : 2;

@@ -26,7 +26,7 @@ effect(mmap)
 fn sq(b:int, x:int) -> int = x != 999999999 ? b : b;
 
 effect(mmap)
-fn b_wr64(b:int, o:int, v:int) -> int = sq(b, buf_set_u64(b, o, v));
+fn gslw16_b_wr64(b:int, o:int, v:int) -> int = sq(b, buf_set_u64(b, o, v));
 
 effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =
@@ -35,7 +35,7 @@ fn copy_argv_step(b:int, i:int) -> int =
     let p = buf_u64(b, 0) in
     let dst = buf_u64(b, 16) in
     let c = buf_byte(p, i) & 255 in
-    c == 0 ? b_wr64(sq(b, sb(b, dst + i, 0)), 8, 1) : sq(b, sb(b, dst + i, c))
+    c == 0 ? gslw16_b_wr64(sq(b, sb(b, dst + i, 0)), 8, 1) : sq(b, sb(b, dst + i, c))
   );
 
 effect(mmap)
@@ -83,7 +83,7 @@ fn emit_int(b:int, v:int) -> int =
     let b1 = sq(b0, buf_set_u64(b0, 240, av) + buf_set_u64(b0, 248, 0)) in
     let b2 = iterate(dec_rev_step, 20, b1) in
     let n = buf_u64(b2, 248) in
-    let b3 = iterate(dec_emit_step, 20, b_wr64(b2, 240, 0)) in
+    let b3 = iterate(dec_emit_step, 20, gslw16_b_wr64(b2, 240, 0)) in
     sq(b3, sys_write(fd, b3 + 288, n))
   );
 
@@ -99,7 +99,7 @@ effect(mmap)
 fn skip_ws_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_ws(gb(b, 3407872 + p)) == 1) ? b_wr64(b, 200, p + 1) : b;
+  (p < e && is_ws(gb(b, 3407872 + p)) == 1) ? gslw16_b_wr64(b, 200, p + 1) : b;
 
 effect(mmap)
 fn skip_ws(b:int, p:int, e:int) -> int =
@@ -109,14 +109,14 @@ effect(mmap)
 fn scan_id_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_ident(gb(b, 3407872 + p)) == 1) ? b_wr64(b, 200, p + 1) : b;
+  (p < e && is_ident(gb(b, 3407872 + p)) == 1) ? gslw16_b_wr64(b, 200, p + 1) : b;
 
 effect(mmap)
 fn scan_id(b:int, p:int, e:int) -> int =
   buf_u64(iterate(scan_id_step, 64, sq(b, buf_set_u64(b, 200, p) + buf_set_u64(b, 208, e))), 200);
 
 effect(mmap)
-fn scan_num_step(b:int, i:int) -> int =
+fn gslw16_scan_num_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
   (p < e && is_digit(gb(b, 3407872 + p)) == 1) ? (
@@ -126,14 +126,14 @@ fn scan_num_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn scan_int(b:int, p:int, e:int) -> int =
-  let b1 = iterate(scan_num_step, 20, sq(b, buf_set_u64(b, 200, p) + buf_set_u64(b, 208, e) + buf_set_u64(b, 224, 0))) in
+  let b1 = iterate(gslw16_scan_num_step, 20, sq(b, buf_set_u64(b, 200, p) + buf_set_u64(b, 208, e) + buf_set_u64(b, 224, 0))) in
   buf_u64(b1, 224);
 
 effect(mmap)
 fn scan_nl_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && gb(b, 3407872 + p) != 10) ? b_wr64(b, 200, p + 1) : b;
+  (p < e && gb(b, 3407872 + p) != 10) ? gslw16_b_wr64(b, 200, p + 1) : b;
 
 effect(mmap)
 fn scan_nl(b:int, p:int, e:int) -> int =
@@ -215,10 +215,10 @@ fn emit_lut_end(b:int) -> int =
   let cnt = buf_u64(b, 712) in
   let n_off = buf_u64(b, 720) in
   let n_len = buf_u64(b, 728) in
-  let b0 = b_wr64(b, 704, 0) in
+  let b0 = gslw16_b_wr64(b, 704, 0) in
   cnt <= 0 ? (
     let _z = sys_write(fd, "-1;\n", 4) in
-    b_wr64(sq(b0, _z), 24, 15)
+    gslw16_b_wr64(sq(b0, _z), 24, 15)
   ) : (
     let _0 = sys_write(fd, "-1", 2) in
     let b1 = iterate(emit_lut_paren_step, 64, sq(b0, _0)) in
@@ -241,13 +241,13 @@ fn parse_lut_entry(b:int, p0:int, le:int, fd:int) -> int =
   (p1 < le && gb(b, 3407872 + p1) == 61) ? (
     let v_s = skip_ws(b, p1 + 1, le) in
     let val = scan_int(b, v_s, le) in
-    let b1 = b_wr64(b, 712, buf_u64(b, 712) + 1) in
+    let b1 = gslw16_b_wr64(b, 712, buf_u64(b, 712) + 1) in
     let _0 = sys_write(fd, "  k == ", 7) in
     let b2 = emit_int(sq(b1, _0), key) in
     let _1 = sys_write(fd, " ? ", 3) in
     let b3 = emit_int(sq(b2, _1), val) in
     sq(b3, sys_write(fd, " : (\n", 5))
-  ) : b_wr64(b, 24, 16);
+  ) : gslw16_b_wr64(b, 24, 16);
 
 effect(mmap, write)
 fn parse_lut_decl(b:int, k_end:int, le:int, fd:int) -> int =
@@ -269,10 +269,10 @@ fn emit_fsm_end(b:int) -> int =
   let ec = buf_u64(b, 752) in
   let n_off = buf_u64(b, 760) in
   let n_len = buf_u64(b, 768) in
-  let b0 = b_wr64(b, 736, 0) in
+  let b0 = gslw16_b_wr64(b, 736, 0) in
   ec <= 0 ? (
     let _z = sys_write(fd, "-1;\n", 4) in
-    b_wr64(sq(b0, _z), 24, 19)
+    gslw16_b_wr64(sq(b0, _z), 24, 19)
   ) : (
     let _0 = sys_write(fd, "-1", 2) in
     let b1 = iterate(emit_fsm_paren_step, 64, sq(b0, _0)) in
@@ -295,7 +295,7 @@ effect(mmap)
 fn dup_fsm_edge_step(b:int, i:int) -> int =
   let cnt = buf_u64(b, 896) in
   (buf_u64(b, 920) == 1 || i >= cnt) ? b : (
-    (buf_u64(b, 82000 + i * 16) == buf_u64(b, 904) && buf_u64(b, 82008 + i * 16) == buf_u64(b, 912)) ? b_wr64(b, 920, 1) : b
+    (buf_u64(b, 82000 + i * 16) == buf_u64(b, 904) && buf_u64(b, 82008 + i * 16) == buf_u64(b, 912)) ? gslw16_b_wr64(b, 920, 1) : b
   );
 
 effect(mmap)
@@ -303,7 +303,7 @@ fn check_dup_fsm_edge(b:int, fr:int, ev:int) -> int =
   let cnt = buf_u64(b, 896) in
   let b1 = sq(b, buf_set_u64(b, 904, fr) + buf_set_u64(b, 912, ev) + buf_set_u64(b, 920, 0)) in
   let b2 = iterate(dup_fsm_edge_step, 64, b1) in
-  buf_u64(b2, 920) == 1 ? b_wr64(b2, 24, 22) : (
+  buf_u64(b2, 920) == 1 ? gslw16_b_wr64(b2, 24, 22) : (
     cnt >= 64 ? b2 : sq(b2, buf_set_u64(b2, 82000 + cnt * 16, fr) + buf_set_u64(b2, 82008 + cnt * 16, ev) + buf_set_u64(b2, 896, cnt + 1))
   );
 
@@ -318,10 +318,10 @@ fn parse_fsm_edge(b:int, p0:int, le:int, fd:int) -> int =
   let c_e = scan_id(b, c_s, le) in
   let to = scan_int(b, c_s, c_e) in
   let ns = buf_u64(b, 744) in
-  (fr < 0 || fr >= ns || to < 0 || to >= ns || ev < 0) ? b_wr64(b, 24, 18) : (
+  (fr < 0 || fr >= ns || to < 0 || to >= ns || ev < 0) ? gslw16_b_wr64(b, 24, 18) : (
     let b_d = check_dup_fsm_edge(b, fr, ev) in
     buf_u64(b_d, 24) != 0 ? b_d : (
-      let b1 = b_wr64(b_d, 752, buf_u64(b_d, 752) + 1) in
+      let b1 = gslw16_b_wr64(b_d, 752, buf_u64(b_d, 752) + 1) in
       let _0 = sys_write(fd, "  (st == ", 9) in
       let b2 = emit_int(sq(b1, _0), fr) in
       let _1 = sys_write(fd, " && ev == ", 10) in
@@ -339,7 +339,7 @@ fn parse_fsm_decl(b:int, k_end:int, le:int, fd:int) -> int =
   let s_s = skip_ws(b, n_e, le) in
   let s_e = scan_id(b, s_s, le) in
   let ns = scan_int(b, s_s, s_e) in
-  (ns <= 0 || ns > 64) ? b_wr64(b, 24, 17) : (
+  (ns <= 0 || ns > 64) ? gslw16_b_wr64(b, 24, 17) : (
     let b0 = check_dup_decl(b, n_s, n_e - n_s) in
     buf_u64(b0, 24) != 0 ? b0 : (
     let b1 = sq(b0, buf_set_u64(b0, 736, 1) + buf_set_u64(b, 744, ns) + buf_set_u64(b, 752, 0) + buf_set_u64(b, 760, n_s) + buf_set_u64(b, 768, n_e - n_s) + buf_set_u64(b, 896, 0)) in
@@ -357,7 +357,7 @@ effect(mmap, write)
 fn emit_for_range(b:int, n_s:int, n_e:int, st:int, en:int, mx:int, f_s:int, f_e:int) -> int =
   let fd = buf_u64(b, 192) in
   let span = en - st in
-  (st < 0 || en < st || mx <= 0 || span > mx) ? b_wr64(b, 24, 14) : (
+  (st < 0 || en < st || mx <= 0 || span > mx) ? gslw16_b_wr64(b, 24, 14) : (
     let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
     let b1 = emit_slice(sq(b, _0), n_s, n_e - n_s) in
     let _1 = sys_write(fd, "_START() -> int = ", 18) in
@@ -397,7 +397,7 @@ fn emit_result_err_end(b:int) -> int =
   let e_len = buf_u64(b, 696) in
   let mn = buf_u64(b, 672) in
   let mx = buf_u64(b, 680) in
-  let b1 = b_wr64(b, 656, 0) in
+  let b1 = gslw16_b_wr64(b, 656, 0) in
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
   let b2 = emit_slice(sq(b1, _0), e_off, e_len) in
   let _1 = sys_write(fd, "_OK() -> int = 0;\neffect(pure)\nfn ", 34) in
@@ -426,8 +426,8 @@ fn emit_match_end(b:int) -> int =
   let b1 = sq(b, sys_write(fd, "-1", 2)) in
   let b2 = iterate(emit_match_paren_step, 64, b1) in
   let b3 = sq(b2, sys_write(fd, ";\n", 2)) in
-  let b4 = b_wr64(b3, 600, 0) in
-  (exp > 0 && arms < exp) ? b_wr64(b4, 24, 8) : b4;
+  let b4 = gslw16_b_wr64(b3, 600, 0) in
+  (exp > 0 && arms < exp) ? gslw16_b_wr64(b4, 24, 8) : b4;
 
 // Type widths: u8=1, u16=2, u32=4, u64=8, i64=8
 effect(mmap)
@@ -533,7 +533,7 @@ fn emit_struct_field(b:int, f_off:int, f_len:int, w:int, fa:int) -> int =
   let _c = sys_write(fd, " > cap) ? -1 : ((", 17) in
   let bb = iterate(emit_le_set_step, w, sq(ba, _c)) in
   let _d = sys_write(fd, ") & 0);\n", 8) in
-  b_wr64(sq(bb, _d), 32, end_off);
+  gslw16_b_wr64(sq(bb, _d), 32, end_off);
 
 effect(mmap, write)
 fn emit_struct_nested_field(b:int, f_off:int, f_len:int, w:int, fa:int) -> int =
@@ -614,7 +614,7 @@ fn emit_flagset_end(b:int) -> int =
   let fs_off = buf_u64(b, 96) in
   let fs_len = buf_u64(b, 104) in
   let mask = buf_u64(b, 152) in
-  let b1 = b_wr64(b, 144, 0) in
+  let b1 = gslw16_b_wr64(b, 144, 0) in
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
   let b2 = emit_slice(sq(b1, _0), fs_off, fs_len) in
   let _1 = sys_write(fd, "_ALL() -> int = ", 16) in
@@ -682,7 +682,7 @@ fn emit_int_fd(b:int, fd:int, v:int) -> int =
     let b1 = sq(b0, buf_set_u64(b0, 240, av) + buf_set_u64(b0, 248, 0)) in
     let b2 = iterate(dec_rev_step, 20, b1) in
     let n = buf_u64(b2, 248) in
-    let b3 = iterate(dec_emit_step, 20, b_wr64(b2, 240, 0)) in
+    let b3 = iterate(dec_emit_step, 20, gslw16_b_wr64(b2, 240, 0)) in
     sq(b3, sys_write(fd, b3 + 288, n))
   );
 
@@ -692,7 +692,7 @@ fn find_byte_step(b:int, i:int) -> int =
   let cur = buf_u64(b, 792) in
   let lim = buf_u64(b, 800) in
   (found >= 0 || cur >= lim) ? b : (
-    gb(b, 3407872 + cur) == buf_u64(b, 784) ? b_wr64(b, 808, cur) : b_wr64(b, 792, cur + 1)
+    gb(b, 3407872 + cur) == buf_u64(b, 784) ? gslw16_b_wr64(b, 808, cur) : gslw16_b_wr64(b, 792, cur + 1)
   );
 
 effect(mmap)
@@ -705,7 +705,7 @@ effect(mmap)
 fn dup_eq_step(b:int, i:int) -> int =
   let len = buf_u64(b, 880) in
   (buf_u64(b, 888) == 0 || i >= len) ? b : (
-    gb(b, 3407872 + buf_u64(b, 864) + i) == gb(b, 3407872 + buf_u64(b, 872) + i) ? b : b_wr64(b, 888, 0)
+    gb(b, 3407872 + buf_u64(b, 864) + i) == gb(b, 3407872 + buf_u64(b, 872) + i) ? b : gslw16_b_wr64(b, 888, 0)
   );
 
 effect(mmap)
@@ -720,7 +720,7 @@ fn dup_name_step(b:int, i:int) -> int =
   (buf_u64(b, 856) == 1 || i >= cnt) ? b : (
     let e_off = buf_u64(b, 80000 + i * 16) in
     let e_len = buf_u64(b, 80008 + i * 16) in
-    (e_len == buf_u64(b, 848) && dup_eq_in(b, e_off, buf_u64(b, 840), e_len) == 1) ? b_wr64(b, 856, 1) : b
+    (e_len == buf_u64(b, 848) && dup_eq_in(b, e_off, buf_u64(b, 840), e_len) == 1) ? gslw16_b_wr64(b, 856, 1) : b
   );
 
 effect(mmap)
@@ -729,7 +729,7 @@ fn check_dup_name(b:int, off:int, len:int) -> int =
     let cnt = buf_u64(b, 832) in
     let b1 = sq(b, buf_set_u64(b, 840, off) + buf_set_u64(b, 848, len) + buf_set_u64(b, 856, 0)) in
     let b2 = iterate(dup_name_step, 64, b1) in
-    buf_u64(b2, 856) == 1 ? b_wr64(b2, 24, 21) : (
+    buf_u64(b2, 856) == 1 ? gslw16_b_wr64(b2, 24, 21) : (
       cnt >= 64 ? b2 : sq(b2, buf_set_u64(b2, 80000 + cnt * 16, off) + buf_set_u64(b2, 80008 + cnt * 16, len) + buf_set_u64(b2, 832, cnt + 1))
     )
   );
@@ -740,7 +740,7 @@ fn dup_decl_step(b:int, i:int) -> int =
   (buf_u64(b, 952) == 1 || i >= cnt) ? b : (
     let e_off = buf_u64(b, 84000 + i * 16) in
     let e_len = buf_u64(b, 84008 + i * 16) in
-    (e_len == buf_u64(b, 944) && dup_eq_in(b, e_off, buf_u64(b, 936), e_len) == 1) ? b_wr64(b, 952, 1) : b
+    (e_len == buf_u64(b, 944) && dup_eq_in(b, e_off, buf_u64(b, 936), e_len) == 1) ? gslw16_b_wr64(b, 952, 1) : b
   );
 
 effect(mmap)
@@ -767,7 +767,7 @@ fn imp_hz_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 104056) in
   done == 1 ? b : (
     let ch = gb(b, pos) in
-    ch == 0 ? b_wr64(b, 104072, 1) : (
+    ch == 0 ? gslw16_b_wr64(b, 104072, 1) : (
       let h = buf_u64(b, 104032) in
       let nh = ((h * 131) + ch) & 4611686018427387903 in
       sq(b, buf_set_u64(b, 104032, nh) + buf_set_u64(b, 104056, pos + 1))
@@ -786,7 +786,7 @@ fn imp_find_h_step(b:int, i:int) -> int =
   let cnt = buf_u64(b, 104136) in
   let base = buf_u64(b, 104144) in
   (found == 1 || i >= cnt) ? b : (
-    buf_u64(b, base + i * 8) == buf_u64(b, 104032) ? b_wr64(b, 104040, 1) : b
+    buf_u64(b, base + i * 8) == buf_u64(b, 104032) ? gslw16_b_wr64(b, 104040, 1) : b
   );
 
 effect(mmap)
@@ -798,7 +798,7 @@ fn imp_find_h(b:int, base:int, cnt:int, h:int) -> int =
 effect(mmap)
 fn imp_decl_hash_add(b:int, h:int) -> int =
   let cnt = buf_u64(b, 104016) in
-  imp_find_h(b, 102000, cnt, h) == 1 ? b_wr64(b, 24, 26) : (
+  imp_find_h(b, 102000, cnt, h) == 1 ? gslw16_b_wr64(b, 24, 26) : (
     cnt >= 128 ? b : sq(b, buf_set_u64(b, 102000 + cnt * 8, h) + buf_set_u64(b, 104016, cnt + 1))
   );
 
@@ -808,7 +808,7 @@ fn check_dup_decl(b:int, off:int, len:int) -> int =
     let cnt = buf_u64(b, 928) in
     let b1 = sq(b, buf_set_u64(b, 936, off) + buf_set_u64(b, 944, len) + buf_set_u64(b, 952, 0)) in
     let b2 = iterate(dup_decl_step, 64, b1) in
-    buf_u64(b2, 952) == 1 ? b_wr64(b2, 24, 26) : (
+    buf_u64(b2, 952) == 1 ? gslw16_b_wr64(b2, 24, 26) : (
       let dh = imp_hash_slice(b2, 3407872 + off, len) in
       let b3 = imp_decl_hash_add(b2, dh) in
       buf_u64(b3, 24) != 0 ? b3 : (
@@ -819,7 +819,7 @@ fn check_dup_decl(b:int, off:int, len:int) -> int =
 
 effect(mmap, write)
 fn close_block(b:int) -> int =
-  let b0 = b_wr64(b, 832, 0) in
+  let b0 = gslw16_b_wr64(b, 832, 0) in
   buf_u64(b0, 56) == 1 ? emit_struct_end(b0) : (
     buf_u64(b0, 64) == 1 ? emit_enum_end(b0) : (
       buf_u64(b0, 144) == 1 ? emit_flagset_end(b0) : (
@@ -858,9 +858,9 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
           w > 0 ? emit_struct_field(b_d, p0, id_e - p0, w, w) : (
             let nsz = find_struct_size(b_d, t_start, t_end - t_start) in
             let nal = find_struct_align(b_d, t_start, t_end - t_start) in
-            nsz > 0 ? emit_struct_nested_field(b_d, p0, id_e - p0, nsz, nal) : b_wr64(b_d, 24, 2)
+            nsz > 0 ? emit_struct_nested_field(b_d, p0, id_e - p0, nsz, nal) : gslw16_b_wr64(b_d, 24, 2)
           )
-        ) : b_wr64(b_d, 24, 3)
+        ) : gslw16_b_wr64(b_d, 24, 3)
       ) : (
         buf_u64(b_d, 64) == 1 ? (
           let p1 = skip_ws(b_d, id_e, le) in
@@ -874,7 +874,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
             let en_len = buf_u64(b_d, 104) in
             let b1 = sq(b_d, buf_set_u64(b_d, 72, cnt + 1) + buf_set_u64(b_d, 80, mn) + buf_set_u64(b_d, 88, mx)) in
             emit_pure_const_fn(b1, fd, en_off, en_len, p0, id_e - p0, val)
-          ) : b_wr64(b_d, 24, 4)
+          ) : gslw16_b_wr64(b_d, 24, 4)
         ) : (
           buf_u64(b_d, 144) == 1 ? (
             let p1 = skip_ws(b_d, id_e, le) in
@@ -884,9 +884,9 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
               let m = bit_mask(bit) in
               let fs_off = buf_u64(b_d, 96) in
               let fs_len = buf_u64(b_d, 104) in
-              let b1 = b_wr64(b_d, 152, buf_u64(b_d, 152) | m) in
+              let b1 = gslw16_b_wr64(b_d, 152, buf_u64(b_d, 152) | m) in
               emit_pure_const_fn(b1, fd, fs_off, fs_len, p0, id_e - p0, m)
-            ) : b_wr64(b_d, 24, 6)
+            ) : gslw16_b_wr64(b_d, 24, 6)
           ) : (
             buf_u64(b_d, 704) == 1 ? parse_lut_entry(b_d, p0, le, fd) : (
               buf_u64(b_d, 656) == 1 ? (
@@ -894,7 +894,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
                 (p1 < le && gb(b_d, 3407872 + p1) == 61) ? (
                   let n_start = skip_ws(b_d, p1 + 1, le) in
                   let code = scan_int(b_d, n_start, le) in
-                  code == 0 ? b_wr64(b_d, 24, 12) : (
+                  code == 0 ? gslw16_b_wr64(b_d, 24, 12) : (
                     let cnt = buf_u64(b_d, 664) in
                     let mn = cnt == 0 ? code : (code < buf_u64(b_d, 672) ? code : buf_u64(b_d, 672)) in
                     let mx = cnt == 0 ? code : (code > buf_u64(b_d, 680) ? code : buf_u64(b_d, 680)) in
@@ -903,7 +903,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
                     let b1 = sq(b_d, buf_set_u64(b_d, 664, cnt + 1) + buf_set_u64(b_d, 672, mn) + buf_set_u64(b_d, 680, mx)) in
                     emit_pure_const_fn(b1, fd, e_off, e_len, p0, id_e - p0, code)
                   )
-                ) : b_wr64(b_d, 24, 13)
+                ) : gslw16_b_wr64(b_d, 24, 13)
               ) : (
                 let p1 = skip_ws(b_d, id_e, le) in
                 (p1 < le && gb(b_d, 3407872 + p1) == 61) ? (
@@ -911,7 +911,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
                   let val = scan_int(b_d, n_start, le) in
                   let en_off = buf_u64(b_d, 616) in
                   let en_len = buf_u64(b_d, 624) in
-                  let b1 = b_wr64(b_d, 608, buf_u64(b_d, 608) + 1) in
+                  let b1 = gslw16_b_wr64(b_d, 608, buf_u64(b_d, 608) + 1) in
                   let _0 = sys_write(fd, "  v == ", 7) in
                   let b2 = emit_slice(sq(b1, _0), en_off, en_len) in
                   let _1 = sys_write(fd, "_", 1) in
@@ -919,7 +919,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
                   let _2 = sys_write(fd, "() ? ", 5) in
                   let b4 = emit_int(sq(b3, _2), val) in
                   sq(b4, sys_write(fd, " : (\n", 5))
-                ) : b_wr64(b_d, 24, 9)
+                ) : gslw16_b_wr64(b_d, 24, 9)
               )
             )
           )
@@ -934,12 +934,12 @@ fn parse_inline_item_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 824) in
   (buf_u64(b, 24) != 0 || cur >= lim) ? b : (
     let p0 = skip_ws(b, cur, lim) in
-    p0 >= lim ? b_wr64(b, 816, lim) : (
+    p0 >= lim ? gslw16_b_wr64(b, 816, lim) : (
       let cm = find_byte(b, p0, lim, 44) in
       let ie = cm < 0 ? lim : cm in
       let nx = cm < 0 ? lim : (cm + 1) in
       let b1 = parse_block_item(b, p0, ie, buf_u64(b, 192)) in
-      b_wr64(b1, 816, nx)
+      gslw16_b_wr64(b1, 816, nx)
     )
   );
 
@@ -980,7 +980,7 @@ fn emit_or_skip_p5(b:int, p0:int, k_end:int, le:int, fd:int) -> int =
   is_p5_hdr(b, p0, klen) == 1 ? (
     let ob = find_byte(b, k_end, le, 123) in
     let cb = ob >= 0 ? find_byte(b, ob + 1, le, 125) : -1 in
-    cb >= 0 ? b : b_wr64(b, 1008, 1)
+    cb >= 0 ? b : gslw16_b_wr64(b, 1008, 1)
   ) : (
     (is_kw_u(b, p0, klen, 4, 4294967295, 1701080942) == 1 && k_end < le && gb(b, 3407872 + k_end) == 40) ? b : (
       let b1 = emit_slice(b, p0, le - p0) in
@@ -994,7 +994,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
   p0 >= le ? b : (
     let c0 = gb(b, 3407872 + p0) in
     (c0 == 47 && p0 + 1 < le && gb(b, 3407872 + p0 + 1) == 47) ? b : (
-      buf_u64(b, 1008) == 1 ? (c0 == 125 ? b_wr64(b, 1008, 0) : b) : (
+      buf_u64(b, 1008) == 1 ? (c0 == 125 ? gslw16_b_wr64(b, 1008, 0) : b) : (
       (c0 == 125 && (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1)) ? close_block(b) : (
         (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1) ? parse_block_item(b, p0, le, fd) : (
               let k_end = scan_id(b, p0, le) in
@@ -1006,7 +1006,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                let n_e = scan_id(b, n_s, le) in
                let b0 = check_dup_decl(b, n_s, n_e - n_s) in
                buf_u64(b0, 24) != 0 ? b0 : (
-               let b1 = parse_lut_decl(b_wr64(b0, 832, 0), k_end, le, fd) in
+               let b1 = parse_lut_decl(gslw16_b_wr64(b0, 832, 0), k_end, le, fd) in
                maybe_inline_block(b1, n_e, le, fd))
              ) : (
               is_for_range(b, p0, klen) == 1 ? (
@@ -1045,7 +1045,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                   let _1 = sys_write(fd, "() -> int = ", 12) in
                   let b2 = emit_int(sq(b1, _1), val) in
                   sq(b2, sys_write(fd, ";\n", 2))
-                ) : b_wr64(b, 24, 11)
+                ) : gslw16_b_wr64(b, 24, 11)
               ) : (
               is_result_err(b, p0, klen) == 1 ? (
                 let b_e0 = sq(b, buf_set_u64(b, 672, 0) + buf_set_u64(b, 680, 0)) in
@@ -1057,7 +1057,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                 let en_s = skip_ws(b, fn_e, le) in
                 let en_e = scan_id(b, en_s, le) in
                 let ecnt = find_enum_count(b, en_s, en_e - en_s) in
-                ecnt <= 0 ? b_wr64(b, 24, 10) : (
+                ecnt <= 0 ? gslw16_b_wr64(b, 24, 10) : (
                   let b0 = check_dup_decl(b, fn_s, fn_e - fn_s) in
                   buf_u64(b0, 24) != 0 ? b0 : (
                   let b1 = sq(b0, buf_set_u64(b0, 600, 1) + buf_set_u64(b, 608, 0) + buf_set_u64(b, 616, en_s) + buf_set_u64(b, 624, en_e - en_s) + buf_set_u64(b, 632, ecnt) + buf_set_u64(b, 832, 0)) in
@@ -1085,13 +1085,13 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                       let c_s = skip_ws(b, t_e, le) in
                       let c_e = scan_id(b, c_s, le) in
                       let cnt = scan_int(b, c_s, c_e) in
-                      (n_e <= n_s || t_e <= t_s || c_e <= c_s || cnt <= 0) ? b_wr64(b, 24, 23) : (
+                      (n_e <= n_s || t_e <= t_s || c_e <= c_s || cnt <= 0) ? gslw16_b_wr64(b, 24, 23) : (
                         let b_d = check_dup_decl(b, n_s, n_e - n_s) in
                         buf_u64(b_d, 24) != 0 ? b_d : (
                           let sw = type_width(b_d, t_s, t_e - t_s) in
                           sw > 0 ? emit_array_decl(b_d, n_s, n_e, sw, 1, cnt) : (
                             let ssz = find_struct_size(b_d, t_s, t_e - t_s) in
-                            ssz > 0 ? emit_array_decl(b_d, n_s, n_e, ssz, 0, cnt) : b_wr64(b_d, 24, 7)
+                            ssz > 0 ? emit_array_decl(b_d, n_s, n_e, ssz, 0, cnt) : gslw16_b_wr64(b_d, 24, 7)
                           )
                         )
                       )
@@ -1103,12 +1103,12 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                         let on_e = scan_id(b, on_s, le) in
                         let st_s = skip_ws(b, on_e, le) in
                         let st_e = scan_id(b, st_s, le) in
-                        (v_e <= v_s || is_kw_u(b, on_s, on_e - on_s, 2, 65535, 28271) != 1 || st_e <= st_s) ? b_wr64(b, 24, 24) : (
+                        (v_e <= v_s || is_kw_u(b, on_s, on_e - on_s, 2, 65535, 28271) != 1 || st_e <= st_s) ? gslw16_b_wr64(b, 24, 24) : (
                           let b_d = check_dup_decl(b, v_s, v_e - v_s) in
                           buf_u64(b_d, 24) != 0 ? b_d : (
                             let sz = find_struct_size(b_d, st_s, st_e - st_s) in
-                            sz < 0 ? b_wr64(b_d, 24, 5) : (
-                              let b1 = b_wr64(b_d, 176, buf_u64(b_d, 176) + 1) in
+                            sz < 0 ? gslw16_b_wr64(b_d, 24, 5) : (
+                              let b1 = gslw16_b_wr64(b_d, 176, buf_u64(b_d, 176) + 1) in
                               let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
                               let b2 = emit_slice(sq(b1, _0), v_s, v_e - v_s) in
                               let _1 = sys_write(fd, "_STRIDE() -> int = ", 19) in
@@ -1130,10 +1130,10 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                           let max_it = scan_int(b, m_s, m_e) in
                           let f_s = skip_ws(b, m_e, le) in
                           let f_e = scan_id(b, f_s, le) in
-                          (n_e <= n_s || m_e <= m_s || max_it <= 0 || f_e <= f_s) ? b_wr64(b, 24, 25) : (
+                          (n_e <= n_s || m_e <= m_s || max_it <= 0 || f_e <= f_s) ? gslw16_b_wr64(b, 24, 25) : (
                             let b_d = check_dup_decl(b, n_s, n_e - n_s) in
                             buf_u64(b_d, 24) != 0 ? b_d : (
-                              let b1 = b_wr64(b_d, 184, buf_u64(b_d, 184) + 1) in
+                              let b1 = gslw16_b_wr64(b_d, 184, buf_u64(b_d, 184) + 1) in
                               let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
                               let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
                               let _1 = sys_write(fd, "_step(s:int, i:int) -> int = s < 0 ? s : ", 41) in
@@ -1167,13 +1167,13 @@ fn parse_line(b:int, ls:int, le:int) -> int =
   )));
 
 effect(mmap)
-fn imp_scan_step(b:int, i:int) -> int =
+fn gslw16_imp_scan_step(b:int, i:int) -> int =
   let done = buf_u64(b, 984) in
   let pos = buf_u64(b, 976) in
   let le = buf_u64(b, 968) in
   (done == 1 || pos >= le) ? b : (
     let ch = gb(b, 3407872 + pos) in
-    (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? b_wr64(b, 984, 1) : b_wr64(b, 976, pos + 1)
+    (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? gslw16_b_wr64(b, 984, 1) : gslw16_b_wr64(b, 976, pos + 1)
   );
 
 effect(mmap)
@@ -1193,7 +1193,7 @@ fn imp_last_slash_step(b:int, i:int) -> int =
   let done = buf_u64(b, 984) in
   done == 1 ? b : (
     let ch = gb(b, 4096 + i) in
-    ch == 0 ? b_wr64(b, 984, 1) : (ch == 47 ? b_wr64(b, 960, i + 1) : b)
+    ch == 0 ? gslw16_b_wr64(b, 984, 1) : (ch == 47 ? gslw16_b_wr64(b, 960, i + 1) : b)
   );
 
 effect(mmap, openat, write, close)
@@ -1202,10 +1202,10 @@ fn parse_import_decl(b:int, k_end:int, le:int, fd:int) -> int =
   let is_q = (s0 < le && gb(b, 3407872 + s0) == 34) ? 1 : 0 in
   let p_s = is_q == 1 ? s0 + 1 : s0 in
   let b0 = sq(b, buf_set_u64(b, 968, le) + buf_set_u64(b, 976, p_s) + buf_set_u64(b, 984, 0) + buf_set_u64(b, 992, p_s)) in
-  let b0a = iterate(imp_scan_step, 240, b0) in
+  let b0a = iterate(gslw16_imp_scan_step, 240, b0) in
   let p_e = buf_u64(b0a, 976) in
   let plen = p_e - p_s in
-  (plen <= 0 || plen >= 200) ? b_wr64(b0a, 24, 28) : (
+  (plen <= 0 || plen >= 200) ? gslw16_b_wr64(b0a, 24, 28) : (
     let is_abs = gb(b0a, 3407872 + p_s) == 47 ? 1 : 0 in
     let b1 = sq(b0a, buf_set_u64(b0a, 960, 0) + buf_set_u64(b0a, 976, plen) + buf_set_u64(b0a, 984, 0)) in
     let b2 = is_abs == 1 ? b1 : iterate(imp_last_slash_step, 400, b1) in
@@ -1230,7 +1230,7 @@ fn v86_copy_z_step(b:int, i:int) -> int =
     let d = buf_u64(b, 875008) in
     let c = gb(b, s + i) in
     let b1 = sq(b, sb(b, d + i, c)) in
-    c == 0 ? b_wr64(b1, 875016, 1) : b1
+    c == 0 ? gslw16_b_wr64(b1, 875016, 1) : b1
   );
 
 effect(mmap)
@@ -1244,7 +1244,7 @@ fn v86_reg_file(b:int, path_off:int) -> int =
   let fc = buf_u64(b, 104256) in
   fc >= 64 ? b : (
     let b1 = v86_copy_z(b, path_off, 800000 + fc * 512) in
-    b_wr64(b1, 104256, fc + 1)
+    gslw16_b_wr64(b1, 104256, fc + 1)
   );
 
 effect(mmap)
@@ -1282,7 +1282,7 @@ fn v86_emit_z_fd_step(b:int, i:int) -> int =
     let off = buf_u64(b, 875024) in
     let fd = buf_u64(b, 875040) in
     let c = gb(b, off + i) in
-    c == 0 ? b_wr64(b, 875032, 1) : sq(b, sys_write(fd, b + off + i, 1))
+    c == 0 ? gslw16_b_wr64(b, 875032, 1) : sq(b, sys_write(fd, b + off + i, 1))
   );
 
 effect(mmap, write)
@@ -1296,7 +1296,7 @@ fn v86_emit_json_str_step(b:int, i:int) -> int =
     let off = buf_u64(b, 875024) in
     let fd = buf_u64(b, 875040) in
     let c = gb(b, off + i) in
-    c == 0 ? b_wr64(b, 875032, 1) : (
+    c == 0 ? gslw16_b_wr64(b, 875032, 1) : (
       (c == 34 || c == 92) ? sq(b, sys_write(fd, b + 875048, 1) + sys_write(fd, b + off + i, 1)) :
       sq(b, sys_write(fd, b + off + i, 1))
     )
@@ -1317,7 +1317,7 @@ fn v86_resolve_err_loc(b:int) -> int =
       let fidx = buf_u64(b, 840000 + idx * 16) in
       let fln = buf_u64(b, 840000 + idx * 16 + 8) in
       let b1 = fidx < 64 ? v86_copy_z(b, 800000 + fidx * 512, 776000) : b in
-      b_wr64(b1, 104264, fln > 0 ? fln : ml)
+      gslw16_b_wr64(b1, 104264, fln > 0 ? fln : ml)
     )
   );
 
@@ -1505,7 +1505,7 @@ fn idfs_merge_append_step(b:int, i:int) -> int =
   let n = buf_u64(b, 104176) in
   let src = buf_u64(b, 104184) in
   let mpos = buf_u64(b, 104168) in
-  i >= n ? b : ((mpos + i) >= 262000 ? b_wr64(b, 24, 27) : sq(b, sb(b, 3145728 + mpos + i, gb(b, src + i))));
+  i >= n ? b : ((mpos + i) >= 262000 ? gslw16_b_wr64(b, 24, 27) : sq(b, sb(b, 3145728 + mpos + i, gb(b, src + i))));
 
 
 effect(mmap)
@@ -1519,14 +1519,14 @@ fn idfs_dep_record(b:int, ph:int, buf_off:int, buf_len:int) -> int =
   cnt >= 64 ? b : (
     let b1 = shake256_bytes(b, buf_off, buf_len) in
     let ent = 701000 + cnt * 40 in
-    let b2 = b_wr64(b1, ent, ph) in
+    let b2 = gslw16_b_wr64(b1, ent, ph) in
     let b3 = sq(b2,
       buf_set_u64(b2, ent + 8, buf_u64(b2, 880000)) +
       buf_set_u64(b2, ent + 16, buf_u64(b2, 880008)) +
       buf_set_u64(b2, ent + 24, buf_u64(b2, 880016)) +
       buf_set_u64(b2, ent + 32, buf_u64(b2, 880024))
     ) in
-    b_wr64(b3, 104192, cnt + 1)
+    gslw16_b_wr64(b3, 104192, cnt + 1)
   );
 
 effect(mmap)
@@ -1551,7 +1551,7 @@ fn idfs_sort_inner_step(b:int, j:int) -> int =
 effect(mmap)
 fn idfs_sort_outer_step(b:int, i:int) -> int =
   let cnt = buf_u64(b, 104192) in
-  i >= cnt ? b : iterate(idfs_sort_inner_step, cnt - i, b_wr64(b, 700760, i));
+  i >= cnt ? b : iterate(idfs_sort_inner_step, cnt - i, gslw16_b_wr64(b, 700760, i));
 
 effect(mmap)
 fn idfs_nl_step(b:int, i:int) -> int =
@@ -1559,7 +1559,7 @@ fn idfs_nl_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 104056) in
   let lim = buf_u64(b, 104064) in
   (done == 1 || pos >= lim) ? b : (
-    gb(b, pos) == 10 ? b_wr64(b, 104072, 1) : b_wr64(b, 104056, pos + 1)
+    gb(b, pos) == 10 ? gslw16_b_wr64(b, 104072, 1) : gslw16_b_wr64(b, 104056, pos + 1)
   );
 
 effect(mmap)
@@ -1574,7 +1574,7 @@ fn idfs_ws_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 104056) in
   let lim = buf_u64(b, 104064) in
   (done == 1 || pos >= lim) ? b : (
-    is_ws(gb(b, pos)) == 1 ? b_wr64(b, 104056, pos + 1) : b_wr64(b, 104072, 1)
+    is_ws(gb(b, pos)) == 1 ? gslw16_b_wr64(b, 104056, pos + 1) : gslw16_b_wr64(b, 104072, 1)
   );
 
 effect(mmap)
@@ -1589,7 +1589,7 @@ fn idfs_id_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 104056) in
   let lim = buf_u64(b, 104064) in
   (done == 1 || pos >= lim) ? b : (
-    is_ident(gb(b, pos)) == 1 ? b_wr64(b, 104056, pos + 1) : b_wr64(b, 104072, 1)
+    is_ident(gb(b, pos)) == 1 ? gslw16_b_wr64(b, 104056, pos + 1) : gslw16_b_wr64(b, 104072, 1)
   );
 
 effect(mmap)
@@ -1605,7 +1605,7 @@ fn idfs_q_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 104064) in
   (done == 1 || pos >= lim) ? b : (
     let ch = gb(b, pos) in
-    (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? b_wr64(b, 104072, 1) : b_wr64(b, 104056, pos + 1)
+    (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? gslw16_b_wr64(b, 104072, 1) : gslw16_b_wr64(b, 104056, pos + 1)
   );
 
 effect(mmap)
@@ -1615,7 +1615,7 @@ fn idfs_copy_z_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 104152) in
   done == 1 ? b : (
     let ch = gb(b, src + i) in
-    ch == 0 ? b_wr64(sq(b, sb(b, dst + i, 0)), 104072, 1) : sq(b, sb(b, dst + i, ch))
+    ch == 0 ? gslw16_b_wr64(sq(b, sb(b, dst + i, 0)), 104072, 1) : sq(b, sb(b, dst + i, ch))
   );
 
 effect(mmap)
@@ -1631,7 +1631,7 @@ fn idfs_last_slash_step(b:int, i:int) -> int =
   let p = buf_u64(b, 104144) in
   done == 1 ? b : (
     let ch = gb(b, p + i) in
-    ch == 0 ? b_wr64(b, 104072, 1) : (ch == 47 ? b_wr64(b, 104096, i + 1) : b)
+    ch == 0 ? gslw16_b_wr64(b, 104072, 1) : (ch == 47 ? gslw16_b_wr64(b, 104096, i + 1) : b)
   );
 
 
@@ -1711,18 +1711,18 @@ fn v9_ns_append_step(b:int, i:int) -> int =
 effect(mmap)
 fn v9_merge_line_ns(b:int, line_off:int, line_len:int) -> int =
   let mpos = buf_u64(b, 104168) in
-  (mpos + line_len + 1) >= 262000 ? b_wr64(b, 24, 27) : (
+  (mpos + line_len + 1) >= 262000 ? gslw16_b_wr64(b, 24, 27) : (
     let ml = buf_u64(b, 104248) in
     let fidx = buf_u64(b, 104240) in
     let cln = buf_u64(b, 104272) in
     let b0 = ml < 2048 ? sq(b, buf_set_u64(b, 840000 + ml * 16, fidx) + buf_set_u64(b, 840000 + ml * 16 + 8, cln) + buf_set_u64(b, 104248, ml + 1)) : b in
     let b1 = sq(b0, buf_set_u64(b0, 875944, line_off) + buf_set_u64(b0, 875960, line_off) + buf_set_u64(b0, 875968, line_off + line_len) + buf_set_u64(b0, 875976, mpos) + buf_set_u64(b0, 875984, 800000 + fidx * 512)) in
     let b2 = iterate(v9_ns_append_step, 8192, b1) in
-    (buf_u64(b2, 24) == 0 && buf_u64(b2, 875960) < buf_u64(b2, 875968)) ? b_wr64(b2, 24, 27) :
+    (buf_u64(b2, 24) == 0 && buf_u64(b2, 875960) < buf_u64(b2, 875968)) ? gslw16_b_wr64(b2, 24, 27) :
     buf_u64(b2, 24) != 0 ? b2 : (
       let mp2 = buf_u64(b2, 104168) in
       let b3 = sq(b2, sb(b2, 3145728 + mp2, 10)) in
-      b_wr64(b3, 104168, mp2 + 1)
+      gslw16_b_wr64(b3, 104168, mp2 + 1)
     )
   );
 
@@ -1745,7 +1745,7 @@ effect(mmap)
 fn idfs_emit_nonimport_file(b:int, buf_off:int, buf_len:int, fidx:int) -> int =
   let b1 = sq(b, buf_set_u64(b, 104200, buf_off) + buf_set_u64(b, 104208, buf_off + buf_len) + buf_set_u64(b, 104240, fidx) + buf_set_u64(b, 104272, 0)) in
   let b2 = iterate(idfs_emit_line_step, 4096, b1) in
-  buf_u64(b2, 104200) < buf_u64(b2, 104208) ? b_wr64(b2, 24, 27) : b2;
+  buf_u64(b2, 104200) < buf_u64(b2, 104208) ? gslw16_b_wr64(b2, 24, 27) : b2;
 
 /// Copy raw import path and optionally append ".gs" for bare module fallback.
 effect(mmap)
@@ -1807,8 +1807,8 @@ fn imp_dfs_step(b:int, i:int) -> int =
           let b0a = iterate(idfs_q_step, 240, b0) in
           let p_e = buf_u64(b0a, 104056) in
           let plen = p_e - p_s in
-          (plen <= 0 || plen >= 200) ? v86_fail_at(b_wr64(b0a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (
-            d >= 7 ? v86_fail_at(b_wr64(b0a, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
+          (plen <= 0 || plen >= 200) ? v86_fail_at(gslw16_b_wr64(b0a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (
+            d >= 7 ? v86_fail_at(gslw16_b_wr64(b0a, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
               let ch_p = 110000 + (d + 1) * 512 in
               let is_abs = gb(b0a, p_s) == 47 ? 1 : 0 in
               let b1 = sq(b0a, buf_set_u64(b0a, 104096, 0) + buf_set_u64(b0a, 104144, par_p) + buf_set_u64(b0a, 104072, 0)) in
@@ -1820,13 +1820,13 @@ fn imp_dfs_step(b:int, i:int) -> int =
               let ch_h = imp_hash_z(b5, ch_p) in
               let ac = buf_u64(b5, 104008) in
               let vc = buf_u64(b5, 104000) in
-              imp_find_h(b5, 101024, ac, ch_h) == 1 ? v86_fail_at(b_wr64(b5, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
+              imp_find_h(b5, 101024, ac, ch_h) == 1 ? v86_fail_at(gslw16_b_wr64(b5, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
                 let b5a = v9_parse_as_alias(b5, p_e, abs_le, par_p, cur_ln) in
                 buf_u64(b5a, 24) != 0 ? b5a : (
                   imp_find_h(b5a, 100000, vc, ch_h) == 1 ? (buf_u64(b5a, 882000) == 1 ? bg_mix_visited_child(b5a, d, ch_h) : b5a) : (
                     let ch_buf = 1048576 + (d + 1) * 262144 in
                     let rn = v91_read_imp_fb(b5a, ch_p, dlen, p_s, plen, is_abs, ch_buf) in
-                    rn < 0 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (rn >= 262143 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 27, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d))
+                    rn < 0 ? v86_fail_at(gslw16_b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (rn >= 262143 ? v86_fail_at(gslw16_b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 27, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d))
                   )
                 )
               )
@@ -1854,7 +1854,7 @@ fn run_imp_dfs(b:int, root_len:int) -> int =
     let b2d = idfs_dep_record(b2r, rh, 1048576, rn0) in
     let b3 = sq(b2d, buf_set_u64(b2d, 100000, rh) + buf_set_u64(b2d, 104000, 1) + buf_set_u64(b2d, 101024, rh) + buf_set_u64(b2d, 104008, 1) + buf_set_u64(b2d, 105000, 0) + buf_set_u64(b2d, 105008, rn0) + buf_set_u64(b2d, 105016, rh) + buf_set_u64(b2d, 105024, 0) + buf_set_u64(b2d, 105032, 1)) in
     let b4 = iterate(imp_dfs_step, 8192, b3) in
-    (buf_u64(b4, 24) == 0 && buf_u64(b4, 104048) >= 0) ? b_wr64(b4, 24, 27) : b4
+    (buf_u64(b4, 24) == 0 && buf_u64(b4, 104048) >= 0) ? gslw16_b_wr64(b4, 24, 27) : b4
   ));
 
 effect(mmap, openat, write, close)
@@ -1865,8 +1865,8 @@ fn lower_line_step(b:int, i:int) -> int =
   (p >= total || err != 0) ? b : (
     let le = scan_nl(b, p, total) in
     let b1 = parse_line(b, p, le) in
-    let b2 = b_wr64(b1, 112, le + 1) in
-    buf_u64(b2, 24) == 0 ? b_wr64(b2, 776, buf_u64(b2, 776) + 1) : b2
+    let b2 = gslw16_b_wr64(b1, 112, le + 1) in
+    buf_u64(b2, 24) == 0 ? gslw16_b_wr64(b2, 776, buf_u64(b2, 776) + 1) : b2
   );
 
 effect(mmap, openat, read, write, close)
@@ -1883,7 +1883,7 @@ fn cmd_lower(b:int, jmode:int) -> int =
       let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match, const, result_err, for_range, lookup_table, fsm)\n", 140) : 0 in
       let b0d = run_imp_dfs(sq(b, _hdr + buf_set_u64(b, 875952, 1)), n) in
       let mlen = buf_u64(b0d, 104168) in
-      let b0m = (buf_u64(b0d, 24) != 0 || mlen <= 0) ? b0d : mlen >= 262000 ? b_wr64(b0d, 24, 27) : sq(iterate(idfs_copy_merged_step, 262000, b0d), buf_set_u64(b0d, 112, 0) + buf_set_u64(b0d, 120, mlen) + buf_set_u64(b0d, 104016, 0)) in
+      let b0m = (buf_u64(b0d, 24) != 0 || mlen <= 0) ? b0d : mlen >= 262000 ? gslw16_b_wr64(b0d, 24, 27) : sq(iterate(idfs_copy_merged_step, 262000, b0d), buf_set_u64(b0d, 112, 0) + buf_set_u64(b0d, 120, mlen) + buf_set_u64(b0d, 104016, 0)) in
       let b1 = buf_u64(b0m, 24) != 0 ? b0m : iterate(lower_line_step, 4096, b0m) in
       let unclosed = (buf_u64(b1, 56) != 0 || buf_u64(b1, 64) != 0 || buf_u64(b1, 144) != 0 || buf_u64(b1, 600) != 0 || buf_u64(b1, 656) != 0 || buf_u64(b1, 704) != 0 || buf_u64(b1, 736) != 0 || buf_u64(b1, 1008) != 0) ? 1 : 0 in
       let trunc = buf_u64(b1, 112) < buf_u64(b1, 120) ? 1 : 0 in
@@ -1975,11 +1975,11 @@ fn st_fsm_demo(st:int, ev:int) -> int = (st == 0 && ev == 1) ? 1 : ((st == 1 && 
 /// --- GS Surface v9.7: incremental post-order DAG build-graph ---
 effect(mmap)
 fn bg_cstr_len_step(b:int, i:int) -> int =
-  buf_u64(b, 882056) != 0 ? b : (gb(b, 882200 + i) == 0 ? b_wr64(b, 882056, i + 1) : b);
+  buf_u64(b, 882056) != 0 ? b : (gb(b, 882200 + i) == 0 ? gslw16_b_wr64(b, 882056, i + 1) : b);
 
 effect(mmap)
 fn bg_cstr_len(b:int) -> int =
-  let b1 = iterate(bg_cstr_len_step, 250, b_wr64(b, 882056, 0)) in
+  let b1 = iterate(bg_cstr_len_step, 250, gslw16_b_wr64(b, 882056, 0)) in
   let v = buf_u64(b1, 882056) in
   v > 0 ? v - 1 : 0;
 
@@ -2040,7 +2040,7 @@ fn bg_emit_line_step(b:int, i:int) -> int =
       idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : (
         let llen = le - p in
         let wp = buf_u64(b1, 882048) in
-        (wp + llen + 1 >= 262000 || llen > 8192) ? b_wr64(b1, 24, 27) : (
+        (wp + llen + 1 >= 262000 || llen > 8192) ? gslw16_b_wr64(b1, 24, 27) : (
           let b2 = iterate(bg_copy_bytes_step, 8192,
             sq(b1, buf_set_u64(b1, 882056, 3670016 + wp) + buf_set_u64(b1, 882064, p) + buf_set_u64(b1, 882072, llen))) in
           sq(b2, sb(b2, 3670016 + wp + llen, 10) + buf_set_u64(b2, 882048, wp + llen + 1))
@@ -2053,7 +2053,7 @@ effect(mmap, openat, write, close)
 fn bg_write_cache_file(b:int, buf_off:int, total:int) -> int =
   let b1 = sq(b, buf_set_u64(b, 104200, buf_off) + buf_set_u64(b, 104208, buf_off + total) + buf_set_u64(b, 882048, 0)) in
   let b2 = iterate(bg_emit_line_step, 8192, b1) in
-  (buf_u64(b2, 24) == 0 && buf_u64(b2, 104200) < buf_u64(b2, 104208)) ? b_wr64(b2, 24, 27) :
+  (buf_u64(b2, 24) == 0 && buf_u64(b2, 104200) < buf_u64(b2, 104208)) ? gslw16_b_wr64(b2, 24, 27) :
   buf_u64(b2, 24) != 0 ? b2 : (
     let out_len = buf_u64(b2, 882048) in
     let fd = sys_openat(-100, b2 + 882700, 577, 420) in
@@ -2068,16 +2068,16 @@ effect(mmap)
 fn bg_cache_store_digest(b:int, ph:int, digest_off:int) -> int =
   let cnt = buf_u64(b, 882080) in
   cnt >= 64 ? b : (
-    let b1 = b_wr64(b, 884500 + cnt * 8, ph) in
+    let b1 = gslw16_b_wr64(b, 884500 + cnt * 8, ph) in
     let b2 = bg_copy_32(b1, digest_off, 885000 + cnt * 32) in
-    b_wr64(b2, 882080, cnt + 1)
+    gslw16_b_wr64(b2, 882080, cnt + 1)
   );
 
 effect(mmap)
 fn bg_find_digest_step(b:int, i:int) -> int =
   let cnt = buf_u64(b, 882080) in
   (i >= cnt || buf_u64(b, 882088) >= 0) ? b : (
-    buf_u64(b, 884500 + i * 8) == buf_u64(b, 882096) ? b_wr64(b, 882088, i) : b
+    buf_u64(b, 884500 + i * 8) == buf_u64(b, 882096) ? gslw16_b_wr64(b, 882088, i) : b
   );
 
 effect(mmap)
@@ -2179,7 +2179,7 @@ fn v86_emit_err_msg(b:int, err:int) -> int =
 
 effect(mmap, openat, read, write, close)
 fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
-  let b0 = b_wr64(b, 24, 0) in
+  let b0 = gslw16_b_wr64(b, 24, 0) in
   let b1 = run_imp_dfs(sq(b0, buf_set_u64(b0, 875952, 0) + buf_set_u64(b0, 882000, 0)), 0) in
   let err = buf_u64(b1, 24) in
   err != 0 ? (
@@ -2268,7 +2268,7 @@ fn main() -> int =
           let b2 = copy_argv_z(b1, 2, 4096, 480) in
           let b3 = copy_argv_z(b2, 3, 882200, 250) in
           let dlen = bg_cstr_len(b3) in
-          let b3l = b_wr64(b3, 882008, dlen) in
+          let b3l = gslw16_b_wr64(b3, 882008, dlen) in
           let b4 = argc >= 5 ? copy_argv_z(b3l, 4, 2600, 16) : b3l in
           let b5 = argc >= 6 ? copy_argv_z(b4, 5, 2624, 16) : b4 in
           let f4_j = (argc >= 5 && (buf_u64(b5, 2600) & 72057594037927935) == 121424956763437) ? 1 : 0 in

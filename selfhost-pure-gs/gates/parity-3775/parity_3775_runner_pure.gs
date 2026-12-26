@@ -321,7 +321,7 @@ fn digits_step(st:int, _i:int) -> int =
   (v <= 0) ? st :
   (let _w = wr_b(rd64le(st, 16), r, 48 + (v % 10)) in
    wr64le(wr64le(st, 0, v / 10), 8, r + 1) + (_w & 0));
-fn rev_copy_step(st:int, i:int) -> int =
+fn p3rpw16_rev_copy_step(st:int, i:int) -> int =
   let r = rd64le(st, 0) in
   (i >= r) ? st :
   (let _w = wr_b(rd64le(st, 16), i, ub(rd64le(st, 8), r - 1 - i)) in st + (_w & 0));
@@ -330,7 +330,7 @@ fn fmt_u64(dst:int, v:int, rev:int, scr:int) -> int =
   (v == 0) ? (let _a = wr_b(dst, 0, 48) in let _b = wr_b(dst, 1, 0) in 1 + ((_a + _b) & 0)) :
   (let df = iterate(digits_step, 24, wr64le(wr64le(wr64le(scr, 0, v), 8, 0), 16, rev)) in
    let r = rd64le(df, 8) in
-   let cf = iterate(rev_copy_step, r, wr64le(wr64le(wr64le(scr, 0, r), 8, rev), 16, dst)) in
+   let cf = iterate(p3rpw16_rev_copy_step, r, wr64le(wr64le(wr64le(scr, 0, r), 8, rev), 16, dst)) in
    let _z = wr_b(dst, r, 0) in
    r + ((cf + _z) & 0));
 

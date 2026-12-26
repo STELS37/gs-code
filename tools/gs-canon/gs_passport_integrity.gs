@@ -91,7 +91,7 @@ fn find_nl(b:int, start:int, end:int) -> int =
   iterate(find_nl_step, span, 0 - 1, b) + (_a & 0);
 
 effect(mmap)
-fn fmt_u64_step(v:int, i:int, b:int) -> int =
+fn gpiw16_fmt_u64_step(v:int, i:int, b:int) -> int =
   v == 0 ? 0 :
   let _w = buf_set_byte(b, 6131 - i, 48 + (v % 10)) in
   (v / 10) + (_w & 0);
@@ -106,7 +106,7 @@ fn write_u64(b:int, v:int) -> int =
   let _z0 = wr_u64_le(b, 6112, 0) in
   let _z1 = wr_u64_le(b, 6120, 0) in
   let _z2 = wr_u64_le(b, 6128, 0) in
-  let _f = iterate(fmt_u64_step, 20, v, b) in
+  let _f = iterate(gpiw16_fmt_u64_step, 20, v, b) in
   let dlen = iterate(fmt_u64_len_step, 20, 0, b) in
   sys_write(1, b + 6132 - dlen, dlen) + ((_z0 + _z1 + _z2 + _f) & 0);
 

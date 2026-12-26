@@ -47,13 +47,13 @@ fn rd_i32(b:int, idx:int) -> int =
   u >= 2147483648 ? (u - 4294967296) : u;
 
 effect(mmap)
-fn zero_s(acc:int, i:int, b:int) -> int =
+fn vgeasw16_zero_s(acc:int, i:int, b:int) -> int =
   let _0 = k_put_u64_le(b, i * 8, 0) in
   acc + (_0 & 0);
 
 effect(mmap)
 fn zero_buf256(b:int) -> int =
-  iterate(zero_s, 32, 0, b);
+  iterate(vgeasw16_zero_s, 32, 0, b);
 
 effect(mmap)
 fn pack_frame(hdr_buf:int, slots:int) -> int =

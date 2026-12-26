@@ -627,7 +627,7 @@ effect(write, mmap)
 fn write_cstr(fd:int, p:int) -> int = write_all(fd, p, cstrlen(p));
 
 effect(mmap)
-fn u64_rev_step(st:int, i:int, b:int) -> int =
+fn gsdw16_u64_rev_step(st:int, i:int, b:int) -> int =
   let v = (st >> 8) in
   let cnt = st & 255 in
   v == 0 ? st :
@@ -645,7 +645,7 @@ fn rev_step(st:int, i:int, b:int, cnt:int) -> int =
 effect(mmap)
 fn wr_u64_fmt(b:int, v:int) -> int =
   v == 0 ? (let _0 = buf_set_byte(b, 0, 48) in 1 + (_0 & 0)) :
-  let r = iterate(u64_rev_step, 24, v << 8, b) in
+  let r = iterate(gsdw16_u64_rev_step, 24, v << 8, b) in
   let cnt = r & 255 in
   let _rv = iterate(rev_step, cnt >> 1, 0, b, cnt) in
   cnt + (_rv & 0);

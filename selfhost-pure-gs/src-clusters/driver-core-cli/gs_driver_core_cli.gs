@@ -1899,17 +1899,17 @@ fn lit_doc_j11(b:int) -> int =
   13 + ((wr_u64_le(b, 0, 7809082816003187244) + buf_set_byte(b, 8, 105) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 99) + buf_set_byte(b, 11, 34) + buf_set_byte(b, 12, 58)) & 0);
 
 effect(mmap)
-fn lit_true(b:int) -> int =
+fn gdccw16_lit_true(b:int) -> int =
   4 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 114) + buf_set_byte(b, 2, 117) + buf_set_byte(b, 3, 101)) & 0);
 
 effect(mmap)
-fn lit_false(b:int) -> int =
+fn gdccw16_lit_false(b:int) -> int =
   5 + ((buf_set_byte(b, 0, 102) + buf_set_byte(b, 1, 97) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 115) + buf_set_byte(b, 4, 101)) & 0);
 
 
 effect(mmap, write)
 fn sbuf_bool(b:int, pos:int, v:int) -> int =
-  pos + (v == 1 ? lit_true(b + pos) : lit_false(b + pos));
+  pos + (v == 1 ? gdccw16_lit_true(b + pos) : gdccw16_lit_false(b + pos));
 
 effect(mmap, openat, read, write, close, fstat)
 fn cmd_doctor(m:int, json_mode:int) -> int =

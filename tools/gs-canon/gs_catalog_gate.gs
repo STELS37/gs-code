@@ -58,7 +58,7 @@ fn set_root(st:int, root_ptr:int) -> int =
   let len = iterate(cstr_copy_step, 1000, 0, s2 + 560) in
   sset(s2, 20, len);
 
-fn set_root_dot(st:int) -> int =
+fn gctg_set_root_dot(st:int) -> int =
   let u = wr_b(st, 1133000, 46) in
   sset(st + (u & 0), 20, 1);
 
@@ -609,7 +609,7 @@ fn run_check(st:int, cat_path:int) -> int =
 
 effect(write, fs_ro)
 fn run_default(st:int) -> int =
-  let p = set_root_dot(st) in
+  let p = gctg_set_root_dot(st) in
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in
   2 + (fl & 0);
 
@@ -1093,6 +1093,6 @@ fn main(argc_dummy:int) -> int =
    && ub(a1, 5) == 45 && ub(a1, 6) == 114 && ub(a1, 7) == 117 && ub(a1, 8) == 110 && ub(a1, 9) == 45
    && ub(a1, 10) == 99 && ub(a1, 11) == 97 && ub(a1, 12) == 99 && ub(a1, 13) == 104 && ub(a1, 14) == 101
    && ub(a1, 15) == 100 && ub(a1, 16) == 0) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_run_cached(st, argc))) :
-  argc < 3 ? sys_exit(run_check(set_root_dot(st), a1)) :
-  let s1 = argc >= 4 ? set_root(st, cli_argv_ptr(3)) : set_root_dot(st) in
+  argc < 3 ? sys_exit(run_check(gctg_set_root_dot(st), a1)) :
+  let s1 = argc >= 4 ? set_root(st, cli_argv_ptr(3)) : gctg_set_root_dot(st) in
   sys_exit(run_check(s1, cli_argv_ptr(2)));

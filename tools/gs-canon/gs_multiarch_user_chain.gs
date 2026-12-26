@@ -30,7 +30,7 @@ fn bs_oracle_user_finalize(x:int, local:int) -> int =
   (y ^ (y >> 16)) & 4294967295;
 
 effect(mmap)
-fn bs_oracle_user_mix(acc:int, ch:int, mult:int, local:int) -> int =
+fn gmucw16_bs_oracle_user_mix(acc:int, ch:int, mult:int, local:int) -> int =
   let mx = ((acc ^ ch) * mult) & 4294967295 in
   bs_oracle_user_finalize(mx, local);
 
@@ -44,7 +44,7 @@ fn bs_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let b = (act != 0) ? bs_u8(data, idx) : 0 in
   let _wl = (act != 0) ? bs_sb(local, 0, b) : 0 in
   let lb = (act != 0) ? bs_u8(local, 0 + (_wl & 0)) : 0 in
-  let nh = (act != 0) ? bs_oracle_user_mix(h, lb, prime, local) : h in
+  let nh = (act != 0) ? gmucw16_bs_oracle_user_mix(h, lb, prime, local) : h in
   let nidx = (act != 0) ? (idx + 1) : idx in
   let nerr = (oob != 0) ? 11 : err in
   let _0 = bs_p32(st, 0, nh) in let _1 = bs_p32(st, 4, nidx) in let _2 = bs_p32(st, 12, nerr) in

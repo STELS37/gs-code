@@ -218,7 +218,7 @@ fn set_root_arg(st:int) -> int =
   let _z = wb(st + 1024, al, 0) in
   sset(st, 11, al + ((_c + _z) & 0));
 
-fn set_root_dot(st:int) -> int =
+fn s256g_set_root_dot(st:int) -> int =
   let _d0 = wb(st + 1024, 0, 46) in
   let _d1 = wb(st + 1024, 1, 0) in
   sset(st, 11, 1 + ((_d0 + _d1) & 0));
@@ -227,7 +227,7 @@ effect(openat, getdents64, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(2097152) in
   let _lit = init_literals(st) in
-  let _rt = cli_argc() >= 2 ? set_root_arg(st) : set_root_dot(st) in
+  let _rt = cli_argc() >= 2 ? set_root_arg(st) : s256g_set_root_dot(st) in
   let _p0 = wb(st + 131072, 0, 0) in
   let _p1 = sset(st, 0, 1 + ((_lit + _rt + _p0) & 0)) in
   let _wk = iterate(walk_step, 8192, 0, st + (_p1 & 0)) in

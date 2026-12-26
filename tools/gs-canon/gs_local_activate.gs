@@ -171,7 +171,7 @@ fn infer_version(st:int, target:int) -> int =
   len == 0 ? s_none(st) :
   let d = dirname_pool(st, target) in
   let b = basename_ptr(st, d) in
-  (b == 0 || ub(b, 0) == 0 || cstr_eq(st, b, s_slash(st)) == 1 || cstr_eq(st, b, s_bin(st)) == 1 || cstr_eq(st, b, s_src(st)) == 1) ?
+  (b == 0 || ub(b, 0) == 0 || cstr_eq(st, b, gla_s_slash(st)) == 1 || cstr_eq(st, b, s_bin(st)) == 1 || cstr_eq(st, b, s_src(st)) == 1) ?
     basename_ptr(st, target) : b;
 
 // Check substring in buffer
@@ -485,7 +485,7 @@ fn s_none(st:int) -> int =
   pool_end(p);
 
 effect(mmap)
-fn s_slash(st:int) -> int =
+fn gla_s_slash(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 47) in
   pool_end(p);

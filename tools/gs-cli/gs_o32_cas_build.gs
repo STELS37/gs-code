@@ -96,7 +96,7 @@ fn read_loop_step(acc:int, i:int, base:int) -> int =
   acc + r;
 
 effect(mmap, fs_ro, read)
-fn read_file_all(base:int, path:int, dst:int, cap:int) -> int =
+fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let u0 = wr64(base, 32, 0) in
@@ -372,7 +372,7 @@ fn main(unused:int) -> int =
   let cdir_path = cli_argv_ptr(2) in
   let out_path = cli_argv_ptr(3) in
   let src_buf = base + 65536 in
-  let slen = read_file_all(base, src_path, src_buf, 524288) in
+  let slen = gocbw16_read_file_all(base, src_path, src_buf, 524288) in
   slen <= 0 ? sys_exit(2) :
   let key_ptr = base + 512 in
   let uk = compute_cas_key(base, src_buf, slen, key_ptr) in
@@ -385,7 +385,7 @@ fn main(unused:int) -> int =
            sb(cpath, cdir_len + 35, 108) + sb(cpath, cdir_len + 36, 102) +
            sb(cpath, cdir_len + 37, 0) in
   let elf_buf = base + 589824 in
-  let hit_sz = read_file_all(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), elf_buf, 1048576) in
+  let hit_sz = gocbw16_read_file_all(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), elf_buf, 1048576) in
   is_valid_elf64(elf_buf, hit_sz) == 1 ? (
     let wr = write_file_all(out_path, elf_buf, hit_sz, 493) in
     wr != 0 ? sys_exit(3) :
@@ -401,7 +401,7 @@ fn main(unused:int) -> int =
     let peer_kfile = argc >= 8 ? cli_argv_ptr(7) : (argc == 7 ? cli_argv_ptr(6) : (dkfile + (udp & 0))) in
     let prc = has_peer == 1 ? spawn_peer_fetch(base + (mk & 0), cli_argv_ptr(5), peer_port, key_ptr, cpath, peer_kfile) : (0 - 1) in
     (prc == 24 || prc == 25) ? sys_exit(prc) :
-    let rsz = prc == 0 ? read_file_all(base, cpath, elf_buf, 1048576) : 0 in
+    let rsz = prc == 0 ? gocbw16_read_file_all(base, cpath, elf_buf, 1048576) : 0 in
     is_valid_elf64(elf_buf, rsz) == 1 ? (
       let wr = write_file_all(out_path, elf_buf, rsz, 493) in
       wr != 0 ? sys_exit(3) :
@@ -410,7 +410,7 @@ fn main(unused:int) -> int =
     ) : (
       let rc = spawn_seed_compile(base + (mk & 0), src_path, cpath) in
       rc != 0 ? sys_exit(4) :
-      let miss_sz = read_file_all(base, cpath, elf_buf, 1048576) in
+      let miss_sz = gocbw16_read_file_all(base, cpath, elf_buf, 1048576) in
       is_valid_elf64(elf_buf, miss_sz) != 1 ? sys_exit(5) :
       let wr = write_file_all(out_path, elf_buf, miss_sz, 493) in
       wr != 0 ? sys_exit(6) :

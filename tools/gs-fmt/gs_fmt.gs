@@ -38,7 +38,7 @@ fn fnv_step(h:int, b:int) -> int =
 fn is_ident_start(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
-fn is_ident_char(c:int) -> int =
+fn gfw16_is_ident_char(c:int) -> int =
   (is_ident_start(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 fn flush_ident(st:int) -> int =
@@ -103,7 +103,7 @@ fn lint_byte(st:int, c:int) -> int =
   let s5 = sset(s4, 18, 0) in
   let s6 = sset(s5, 17, fnv_step(sget(s5, 17), c)) in
   c == 34 ? (let s7 = flush_ident(s6) in sset(s7, 7, 1)) :
-  (is_ident_char(c) == 1 && (sget(s6, 20) > 0 || is_ident_start(c) == 1)) ? push_ident_char(s6, c) :
+  (gfw16_is_ident_char(c) == 1 && (sget(s6, 20) > 0 || is_ident_start(c) == 1)) ? push_ident_char(s6, c) :
   let s7 = flush_ident(s6) in
   c == 40 ? sset(s7, 4, sget(s7, 4) + 1) :
   c == 41 ? (let d = sget(s7, 4) - 1 in let s8 = d < 0 ? set_err(s7, 12) : s7 in sset(s8, 4, d)) :

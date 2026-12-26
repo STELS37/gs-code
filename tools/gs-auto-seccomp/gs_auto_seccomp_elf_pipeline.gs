@@ -244,7 +244,7 @@ fn a64_mz(rd:int, imm16:int, hw:int) -> int =
 fn a64_mk(rd:int, imm16:int, hw:int) -> int =
   4068474880 + (hw * 2097152) + (imm16 * 32) + rd;
 
-fn a64_cbnz(rt:int, off_i:int) -> int =
+fn gasepw16_a64_cbnz(rt:int, off_i:int) -> int =
   3036676096 + (off_i * 32) + rt;
 
 fn a64_cbz(rt:int, off_i:int) -> int =
@@ -258,7 +258,7 @@ fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   let o4 = bslice_put_u32_le_ret(b, o3, a64_mz(3, 0, 0)) in
   let o5 = bslice_put_u32_le_ret(b, o4, a64_mz(4, 0, 0)) in
   let o6 = bslice_put_u32_le_ret(b, o5, 3556769793) in
-  let o7 = bslice_put_u32_le_ret(b, o6, a64_cbnz(0, 13)) in
+  let o7 = bslice_put_u32_le_ret(b, o6, gasepw16_a64_cbnz(0, 13)) in
   let o8 = bslice_put_u32_le_ret(b, o7, a64_mz(8, 277, 0)) in
   let o9 = bslice_put_u32_le_ret(b, o8, a64_mz(0, 1, 0)) in
   let o10 = bslice_put_u32_le_ret(b, o9, a64_mz(1, 0, 0)) in

@@ -796,7 +796,7 @@ fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, hash_off:int
   n0 + 26 + (w0 + w1 + w2) * 0;
 
 effect(fs_ro, read, write, close, mem)
-fn verify_step(acc:int, k:int, b:int) -> int =
+fn geew16_verify_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 393728) in
   let rlen = bslice_get_u64_le(b, 393736) in
   pos >= rlen ? acc :
@@ -849,7 +849,7 @@ fn cmd_verify(b:int, store_len:int) -> int =
   rlen < 0 ? (10 + rp * 0) :
   let w0 = bslice_put_u64_le_ret(b, 393728, 0) + bslice_put_u64_le_ret(b, 393736, rlen) + bslice_put_u64_le_ret(b, 393744, store_len) in
   let w1 = bslice_put_u64_le_ret(b, 393760, 0) + bslice_put_u64_le_ret(b, 393768, 0) + bslice_put_u64_le_ret(b, 393792, 0) in
-  let it = iterate(verify_step, 1024, 0, b) in
+  let it = iterate(geew16_verify_step, 1024, 0, b) in
   let ef = bslice_get_u64_le(b, 393792) in
   ef != 0 ? (ef + (w0 + w1 + it) * 0) :
   let rows = bslice_get_u64_le(b, 393760) in

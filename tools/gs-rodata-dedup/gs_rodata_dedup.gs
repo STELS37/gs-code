@@ -59,7 +59,7 @@ fn eq_step(b:int, i:int) -> int =
   z >= 0 ? b : b;
 
 effect(mmap)
-fn cp_step(b:int, i:int) -> int =
+fn grdw16_cp_step(b:int, i:int) -> int =
   let c = buf_byte(b, bslice_get_u32_le(b, 76) + i) & 255 in
   let w = buf_set_byte(b, bslice_get_u32_le(b, 72) + i, c) in
   w >= 0 ? b : b;
@@ -106,7 +106,7 @@ fn intern_new(b:int, lc:int, s_off:int, s_len:int) -> int =
   let dst = 1052672 + plen in
   let z0 = bslice_put_u32_le_ret(b, 72, dst) in
   let z1 = bslice_put_u32_le_ret(b, 76, s_off) in
-  let z2 = iterate(cp_step, s_len, b) in
+  let z2 = iterate(grdw16_cp_step, s_len, b) in
   let z3 = buf_set_byte(b, dst + s_len, 0) in
   let hoff = 2101248 + (slot * 8) in
   let z4 = bslice_put_u32_le_ret(b, hoff, plen + 1) in
@@ -157,7 +157,7 @@ fn rt_step(b:int, i:int) -> int =
   let z0 = bslice_put_u32_le_ret(b, 60, s_len) in
   let z1 = bslice_put_u32_le_ret(b, 72, 2887680 + oc) in
   let z2 = bslice_put_u32_le_ret(b, 76, 1052672 + p_off) in
-  let z3 = iterate(cp_step, s_len, b) in
+  let z3 = iterate(grdw16_cp_step, s_len, b) in
   let z4 = buf_set_byte(b, 2887680 + oc + s_len, 0) in
   let z5 = bslice_put_u32_le_ret(b, 88, oc + s_len + 1) in
   (z0 + z1 + z2 + z3 + z4 + z5 >= 0) ? b : b;

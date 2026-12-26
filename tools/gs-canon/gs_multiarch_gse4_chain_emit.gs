@@ -142,14 +142,14 @@ fn gc_x64_body(b:int) -> int =
   let _k2 = gc_x64_c2(b) in
   352;
 effect(mmap)
-fn gc_x64_patch(c:int, mode:int) -> int =
+fn mg4c_gc_x64_patch(c:int, mode:int) -> int =
   (mode == 1) ? (gc_sb(c, 72, 3)) : ((mode == 2) ? (gc_sb(c, 72, 1)) : ((mode == 3) ? (gc_sb(c, 118, 50)) : ((mode == 4) ? (gc_sb(c, 48, 81)) : ((mode == 5) ? (gc_sb(c, 64, 88)) : (0)))));
 effect(mmap)
 fn gc_build_x64(buf:int, mode:int) -> int =
   let _h = gc_elf64_hdr(buf, 62, 472) in
   let c = buf + 120 + (_h & 0) in
   let _b = gc_x64_body(c) in
-  let _p = gc_x64_patch(c + (_b & 0), mode) in
+  let _p = mg4c_gc_x64_patch(c + (_b & 0), mode) in
   472 + (_p & 0);
 
 effect(mmap)
@@ -221,14 +221,14 @@ fn gc_a64_body(b:int) -> int =
   let _k2 = gc_a64_c2(b) in
   420;
 effect(mmap)
-fn gc_a64_patch(c:int, mode:int) -> int =
+fn mg4c_gc_a64_patch(c:int, mode:int) -> int =
   (mode == 1) ? (gc_sb(c, 100, 105)) : ((mode == 2) ? (gc_sb(c, 100, 41)) : ((mode == 3) ? (gc_sb(c, 172, 76) + gc_sb(c, 173, 6)) : ((mode == 4) ? (gc_sb(c, 64, 41)) : ((mode == 5) ? (gc_sb(c, 88, 9) + gc_sb(c, 89, 107)) : (0)))));
 effect(mmap)
 fn gc_build_a64(buf:int, mode:int) -> int =
   let _h = gc_elf64_hdr(buf, 183, 540) in
   let c = buf + 120 + (_h & 0) in
   let _b = gc_a64_body(c) in
-  let _p = gc_a64_patch(c + (_b & 0), mode) in
+  let _p = mg4c_gc_a64_patch(c + (_b & 0), mode) in
   540 + (_p & 0);
 
 effect(mmap)

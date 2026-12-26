@@ -253,7 +253,7 @@ fn emit_ok(st:int) -> int =
   ob_flush(o);
 
 effect(write, mem)
-fn emit_fail(st:int, code:int) -> int =
+fn gsgw16_emit_fail(st:int, code:int) -> int =
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 83) in // GS_S
   let o = ob_put4(o, 67, 72, 69, 77) in              // CHEM
   let o = ob_put4(o, 65, 95, 70, 65) in              // A_FA
@@ -271,24 +271,24 @@ fn main(argc_dummy:int) -> int =
   let _ik = s256_init(st + 8192) in
   let s0 = sset(sset(sset(sset(st + (_ik & 0), 5, 0), 6, 0), 7, 0), 29, 0) in
   let mlen = read_file(s0, cli_argv_ptr(1), 131072, 262144) in
-  mlen < 0 ? (let f = emit_fail(s0, 1) in sys_exit(1 + (f & 0))) :
+  mlen < 0 ? (let f = gsgw16_emit_fail(s0, 1) in sys_exit(1 + (f & 0))) :
   let s1 = sset(sset(s0, 4, mlen), 22, 131072) in
   let r1 = iterate(manifest_line_step, mlen + 1, 0, s1) in
   let err1 = sget(s1 + (r1 & 0), 7) in
-  err1 != 0 ? (let f = emit_fail(s1, err1) in sys_exit(err1 + (f & 0))) :
+  err1 != 0 ? (let f = gsgw16_emit_fail(s1, err1) in sys_exit(err1 + (f & 0))) :
   let sums_path = cli_argv_ptr(2) in
   let slen = read_file(s1, sums_path, 393216, 262144) in
-  slen < 0 ? (let f = emit_fail(s1, 1) in sys_exit(1 + (f & 0))) :
+  slen < 0 ? (let f = gsgw16_emit_fail(s1, 1) in sys_exit(1 + (f & 0))) :
   let s2 = sset(sset(sset(s1, 4, slen), 22, 393216), 25, sums_path) in
   let r2 = iterate(sums_line_step, slen + 1, 0, s2) in
   let err2 = sget(s2 + (r2 & 0), 7) in
-  err2 != 0 ? (let f = emit_fail(s2, err2) in sys_exit(err2 + (f & 0))) :
+  err2 != 0 ? (let f = gsgw16_emit_fail(s2, err2) in sys_exit(err2 + (f & 0))) :
   let sp_len = cstrlen(sums_path) in
   let dlen = iterate(last_slash_step, sp_len, 0, s2) in
   let s3 = sset(s2, 26, dlen) in
   let scnt = sget(s3, 6) in
   let r3 = iterate(verify_hash_step, scnt, 0, s3) in
   let err3 = sget(s3 + (r3 & 0), 7) in
-  err3 != 0 ? (let f = emit_fail(s3, err3) in sys_exit(err3 + (f & 0))) :
+  err3 != 0 ? (let f = gsgw16_emit_fail(s3, err3) in sys_exit(err3 + (f & 0))) :
   let fl = emit_ok(s3) in
   sys_exit(0 + (fl & 0));

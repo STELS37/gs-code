@@ -45,7 +45,7 @@ fn fnv64_buf(b:int, off:int, len:int) -> int =
   bslice_get_u64_le(b1, 16);
 
 effect(mmap)
-fn sha_load_w(b:int, i:int) -> int =
+fn gccm_sha_load_w(b:int, i:int) -> int =
   let off = bslice_get_u64_le(b, 400) + i * 4 in
   let w = (gb(b, off) << 24) | (gb(b, off + 1) << 16) | (gb(b, off + 2) << 8) | gb(b, off + 3) in
   bslice_put_u64_le_ret(b, 512 + i * 8, w & 4294967295) != 999999999 ? b : b;
@@ -75,7 +75,7 @@ fn sha_round(b:int, i:int) -> int =
   z != 999999999 ? b : b;
 
 effect(mmap)
-fn sha_add_h(b:int, i:int) -> int =
+fn gccm_sha_add_h(b:int, i:int) -> int =
   bslice_put_u64_le_ret(b, 256 + i * 8, (bslice_get_u64_le(b, 256 + i * 8) + bslice_get_u64_le(b, 320 + i * 8)) & 4294967295) != 999999999 ? b : b;
 
 effect(mmap)
@@ -86,11 +86,11 @@ effect(mmap)
 fn sha_block_step(b:int, blk:int) -> int =
   let off = 139264 + blk * 64 in
   let _o = bslice_put_u64_le_ret(b, 400, off) in
-  let b1 = _o != 999999999 ? iterate(sha_load_w, 16, b) : b in
+  let b1 = _o != 999999999 ? iterate(gccm_sha_load_w, 16, b) : b in
   let b2 = iterate(sha_ext_w, 48, b1) in
   let b3 = iterate(sha_copy_h_to_w, 8, b2) in
   let b4 = iterate(sha_round, 64, b3) in
-  iterate(sha_add_h, 8, b4);
+  iterate(gccm_sha_add_h, 8, b4);
 
 effect(mmap)
 fn hex_char(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
@@ -154,7 +154,7 @@ fn dec_digit_step(b:int, _i:int) -> int =
   );
 
 effect(mmap)
-fn dec_rev_step(b:int, i:int) -> int =
+fn gccm_dec_rev_step(b:int, i:int) -> int =
   let n = bslice_get_u64_le(b, 40) in
   sb(b, 2304 + i, gb(b, 2272 + (n - 1 - i))) != 999999999 ? b : b;
 
@@ -164,7 +164,7 @@ fn write_u64_dec(b:int, v:int) -> int =
     let _p = bslice_put_u64_le_ret(b, 32, v) + bslice_put_u64_le_ret(b, 40, 0) in
     let b1 = _p != 999999999 ? iterate(dec_digit_step, 20, b) : b in
     let n = bslice_get_u64_le(b1, 40) in
-    let b2 = iterate(dec_rev_step, n, b1) in
+    let b2 = iterate(gccm_dec_rev_step, n, b1) in
     sys_write(1, b2 + 2304, n)
   );
 

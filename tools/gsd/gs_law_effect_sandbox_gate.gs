@@ -13,7 +13,7 @@ import "gsd_common.gs"
 
 fn norm_mask(m:int) -> int = m & 63;
 
-fn effect_allow(declared:int, required:int) -> int =
+fn glesgw16_effect_allow(declared:int, required:int) -> int =
   let ok_range = ((declared >= 0 ? 1 : 0) + (declared <= 63 ? 1 : 0) + (required >= 0 ? 1 : 0) + (required <= 63 ? 1 : 0)) == 4 ? 1 : 0 in
   let subset = (declared & required) == required ? 1 : 0 in
   (ok_range + subset) == 2 ? 1 : 0;
@@ -30,50 +30,50 @@ fn bpf_ret_ok(act:int) -> int =
 
 // 1,024 deterministic fuzz cases:
 //   - law 1: norm_mask(norm_mask(h)) == norm_mask(h)
-//   - law 2: effect_allow(decl, decl & req) == 1
+//   - law 2: glesgw16_effect_allow(decl, decl & req) == 1
 //   - law 3: shard = h & 63 marked in b[256 + shard] = 1
 effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let h = mix64((i + 1) * 1000003 ^ 1337) in
   let decl = h & 63 in
   let req = (h >> 7) & 63 in
   let law1 = norm_mask(norm_mask(h)) == norm_mask(h) ? 1 : 0 in
-  let law2 = effect_allow(decl, decl & req) == 1 ? 1 : 0 in
+  let law2 = glesgw16_effect_allow(decl, decl & req) == 1 ? 1 : 0 in
   let _w = buf_set_byte(b, 256 + (h & 63), 1) in
   acc + (((law1 + law2) == 2 ? 1 : 0) + (_w & 0));
 
 // 16 injected law counterexamples: each attempts a missing capability or out-of-range bit
 fn check_cx_all() -> int =
-  (effect_allow(0, 1) == 0 ? 1 : 0) +
-  (effect_allow(0, 2) == 0 ? 1 : 0) +
-  (effect_allow(0, 4) == 0 ? 1 : 0) +
-  (effect_allow(0, 8) == 0 ? 1 : 0) +
-  (effect_allow(0, 16) == 0 ? 1 : 0) +
-  (effect_allow(1, 3) == 0 ? 1 : 0) +
-  (effect_allow(1, 5) == 0 ? 1 : 0) +
-  (effect_allow(1, 9) == 0 ? 1 : 0) +
-  (effect_allow(1, 17) == 0 ? 1 : 0) +
-  (effect_allow(3, 7) == 0 ? 1 : 0) +
-  (effect_allow(7, 15) == 0 ? 1 : 0) +
-  (effect_allow(15, 31) == 0 ? 1 : 0) +
-  (effect_allow(63, 64) == 0 ? 1 : 0) +
-  (effect_allow(64, 1) == 0 ? 1 : 0) +
-  (effect_allow(0 - 1, 1) == 0 ? 1 : 0) +
-  (effect_allow(32, 33) == 0 ? 1 : 0);
+  (glesgw16_effect_allow(0, 1) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(0, 2) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(0, 4) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(0, 8) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(0, 16) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(1, 3) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(1, 5) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(1, 9) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(1, 17) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(3, 7) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(7, 15) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(15, 31) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(63, 64) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(64, 1) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(0 - 1, 1) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(32, 33) == 0 ? 1 : 0);
 
 // 12 effect policy matrix checks (6 positive allows + 6 negative fail-closed rejects)
 fn check_effect_matrix() -> int =
-  (effect_allow(0, 0) == 1 ? 1 : 0) +
-  (effect_allow(1, 1) == 1 ? 1 : 0) +
-  (effect_allow(3, 3) == 1 ? 1 : 0) +
-  (effect_allow(5, 4) == 1 ? 1 : 0) +
-  (effect_allow(9, 8) == 1 ? 1 : 0) +
-  (effect_allow(17, 16) == 1 ? 1 : 0) +
-  (effect_allow(3, 4) == 0 ? 1 : 0) +
-  (effect_allow(3, 8) == 0 ? 1 : 0) +
-  (effect_allow(3, 16) == 0 ? 1 : 0) +
-  (effect_allow(34, 1) == 0 ? 1 : 0) +
-  (effect_allow(33, 2) == 0 ? 1 : 0) +
-  (effect_allow(63, 99) == 0 ? 1 : 0);
+  (glesgw16_effect_allow(0, 0) == 1 ? 1 : 0) +
+  (glesgw16_effect_allow(1, 1) == 1 ? 1 : 0) +
+  (glesgw16_effect_allow(3, 3) == 1 ? 1 : 0) +
+  (glesgw16_effect_allow(5, 4) == 1 ? 1 : 0) +
+  (glesgw16_effect_allow(9, 8) == 1 ? 1 : 0) +
+  (glesgw16_effect_allow(17, 16) == 1 ? 1 : 0) +
+  (glesgw16_effect_allow(3, 4) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(3, 8) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(3, 16) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(34, 1) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(33, 2) == 0 ? 1 : 0) +
+  (glesgw16_effect_allow(63, 99) == 0 ? 1 : 0);
 
 // 10 Seccomp-BPF contract checks (5 positive + 5 negative rejects)
 fn check_bpf_matrix() -> int =
@@ -118,7 +118,7 @@ effect(write, mmap, exit_group) fn run_full() -> int =
 
 effect(write, mmap, exit_group) fn run_tamper() -> int =
   let b = sys_mmap_rw(4096) in
-  let allowed = effect_allow(1, 8) in
+  let allowed = glesgw16_effect_allow(1, 8) in
   let _e = emit_result(b, 0) in
   (allowed == 0 ? 3 : 1) + (_e & 0);
 

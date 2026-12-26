@@ -142,7 +142,7 @@ fn ob_put_int(st:int, v:int) -> int =
 effect(write, mmap)
 
 // Selftest
-fn buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
+fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p0 = wr_b(buf, off, a) in
   let p1 = wr_b(p0, off + 1, b) in
   let p2 = wr_b(p1, off + 2, c) in
@@ -158,24 +158,24 @@ fn run_selftest(st:int) -> int =
   let b = s0 + 4096 in
   // Build sample tree list:
   // "bootstrap/a.elf\nx.elf\na.gs\nb.py\nc.c\nd.mjs\ne.sh\nf.md\ng.bak\nh.mcpbackup.1\n"
-  let o = buf_put4(b, 0, 98, 111, 111, 116) in     // boot
-  let o = buf_put4(b, o, 115, 116, 114, 97) in     // stra
-  let o = buf_put4(b, o, 112, 47, 97, 46) in       // p/a.
-  let o = buf_put4(b, o, 101, 108, 102, 10) in     // elf\n
-  let o = buf_put4(b, o, 120, 46, 101, 108) in     // x.el
-  let o = buf_put4(b, o, 102, 10, 97, 46) in       // f\na.
-  let o = buf_put4(b, o, 103, 115, 10, 98) in      // gs\nb
-  let o = buf_put4(b, o, 46, 112, 121, 10) in      // .py\n
-  let o = buf_put4(b, o, 99, 46, 99, 10) in        // c.c\n
-  let o = buf_put4(b, o, 100, 46, 109, 106) in     // d.mj
-  let o = buf_put4(b, o, 115, 10, 101, 46) in      // s\ne.
-  let o = buf_put4(b, o, 115, 104, 10, 102) in     // sh\nf
-  let o = buf_put4(b, o, 46, 109, 100, 10) in      // .md\n
-  let o = buf_put4(b, o, 103, 46, 98, 97) in       // g.ba
-  let o = buf_put4(b, o, 107, 10, 104, 46) in      // k\nh.
-  let o = buf_put4(b, o, 109, 99, 112, 98) in      // mcpb
-  let o = buf_put4(b, o, 97, 99, 107, 117) in      // acku
-  let o = buf_put4(b, o, 112, 46, 49, 10) in       // p.1\n
+  let o = ghyg_buf_put4(b, 0, 98, 111, 111, 116) in     // boot
+  let o = ghyg_buf_put4(b, o, 115, 116, 114, 97) in     // stra
+  let o = ghyg_buf_put4(b, o, 112, 47, 97, 46) in       // p/a.
+  let o = ghyg_buf_put4(b, o, 101, 108, 102, 10) in     // elf\n
+  let o = ghyg_buf_put4(b, o, 120, 46, 101, 108) in     // x.el
+  let o = ghyg_buf_put4(b, o, 102, 10, 97, 46) in       // f\na.
+  let o = ghyg_buf_put4(b, o, 103, 115, 10, 98) in      // gs\nb
+  let o = ghyg_buf_put4(b, o, 46, 112, 121, 10) in      // .py\n
+  let o = ghyg_buf_put4(b, o, 99, 46, 99, 10) in        // c.c\n
+  let o = ghyg_buf_put4(b, o, 100, 46, 109, 106) in     // d.mj
+  let o = ghyg_buf_put4(b, o, 115, 10, 101, 46) in      // s\ne.
+  let o = ghyg_buf_put4(b, o, 115, 104, 10, 102) in     // sh\nf
+  let o = ghyg_buf_put4(b, o, 46, 109, 100, 10) in      // .md\n
+  let o = ghyg_buf_put4(b, o, 103, 46, 98, 97) in       // g.ba
+  let o = ghyg_buf_put4(b, o, 107, 10, 104, 46) in      // k\nh.
+  let o = ghyg_buf_put4(b, o, 109, 99, 112, 98) in      // mcpb
+  let o = ghyg_buf_put4(b, o, 97, 99, 107, 117) in      // acku
+  let o = ghyg_buf_put4(b, o, 112, 46, 49, 10) in       // p.1\n
   let s1 = audit_tree_buf(s0, o) in
   let s2 = st_check(s1, sget(s1, 4) == 10 ? 1 : 0) in
   let s3 = st_check(s2, sget(s2, 6) == 1 ? 1 : 0) in

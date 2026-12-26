@@ -128,7 +128,7 @@ fn emit_st_ok(st:int) -> int =
   st + ((z + w) & 0);
 
 effect(openat, read, close, mem)
-fn read_file_step(st:int, i:int) -> int =
+fn gsegw16_read_file_step(st:int, i:int) -> int =
   let pos = sget(st, 5) in
   let rem = 131000 - pos in
   (sget(st, 0) != 0 || rem <= 0) ? st :
@@ -217,7 +217,7 @@ fn scan_manifest_file(st:int) -> int =
   let fd = sys_openat(0 - 100, st1 + 1024, 0, 0) in
   fd < 0 ? (0 - 1) :
   (let st2 = sset(sset(sset(st1, 0, 0), 4, fd), 5, 0) in
-   let st3 = iterate(read_file_step, 64, st2) in
+   let st3 = iterate(gsegw16_read_file_step, 64, st2) in
    let cl = sys_close(fd) in
    let st4 = scan_manifest_buf(st3 + (cl & 0), sget(st3, 5)) in
    let refs = sget(st4, 2) in

@@ -31,7 +31,7 @@ effect(mmap)
 fn md64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
 
 effect(mmap)
-fn md_init_rc(b:int) -> int =
+fn mld_md_init_rc(b:int) -> int =
   let _0 = md64_put_u64(b, 440, 1) in
   let _1 = md64_put_u64(b, 448, 32898) in
   let _2 = md64_put_u64(b, 456, -9223372036854742902) in
@@ -60,7 +60,7 @@ fn md_init_rc(b:int) -> int =
 
 effect(mmap)
 
-fn md_round_step(acc:int, r:int, kb:int) -> int =
+fn mld_md_round_step(acc:int, r:int, kb:int) -> int =
   // Theta: C[x] = A[x,0] ^ A[x,1] ^ A[x,2] ^ A[x,3] ^ A[x,4]
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
   let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
@@ -136,10 +136,10 @@ fn md_round_step(acc:int, r:int, kb:int) -> int =
 effect(mmap)
 fn md_round_4x(acc:int, r4:int, b:int) -> int =
   let r = r4 * 4 in
-  let a0 = md_round_step(acc, r, b) in
-  let a1 = md_round_step(a0, r + 1, b) in
-  let a2 = md_round_step(a1, r + 2, b) in
-  md_round_step(a2, r + 3, b);
+  let a0 = mld_md_round_step(acc, r, b) in
+  let a1 = mld_md_round_step(a0, r + 1, b) in
+  let a2 = mld_md_round_step(a1, r + 2, b) in
+  mld_md_round_step(a2, r + 3, b);
 
 
 // Streaming sponge using control regs:
@@ -251,7 +251,7 @@ effect(mmap)
 
 
 
-fn mldsa_sign(b:int) -> int =
+fn mld_mldsa_sign(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
   let _0 = md_copy(b, 3168, 9216, 32) in
@@ -288,7 +288,7 @@ effect(mmap)
 
 
 
-fn mldsa_verify(b:int) -> int =
+fn mld_mldsa_verify(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
   let beta = md_rc(b, 5) in
@@ -399,17 +399,17 @@ fn md_run_set(b:int, pset:int) -> int =
   let _kg = mldsa_keygen(b) in
   let _ek = pset == 65 ? md_exp_65_pk(b) : md_exp_87_pk(b) in
   let pk_ok = md_check_sha3(b, 6144, md_rc(b, 9)) in
-  let _sg = mldsa_sign(b) in
+  let _sg = mld_mldsa_sign(b) in
   let _es = pset == 65 ? md_exp_65_sig(b) : md_exp_87_sig(b) in
   let sig_ok = md_check_sha3(b, 14336, md_rc(b, 11)) in
-  let v_ok = mldsa_verify(b) in
+  let v_ok = mld_mldsa_verify(b) in
   // Negative test 1: flip 1 bit in signature
   let _fs = md_sb(b, 14336, md_u8(b, 14336) ^ 1) in
-  let bad_s = mldsa_verify(b) == 0 ? 1 : 0 in
+  let bad_s = mld_mldsa_verify(b) == 0 ? 1 : 0 in
   let _rs = md_sb(b, 14336, md_u8(b, 14336) ^ 1) in
   // Negative test 2: flip 1 bit in message
   let _fm = md_sb(b, 3138, md_u8(b, 3138) ^ 1) in
-  let bad_m = mldsa_verify(b) == 0 ? 1 : 0 in
+  let bad_m = mld_mldsa_verify(b) == 0 ? 1 : 0 in
   let _rm = md_sb(b, 3138, md_u8(b, 3138) ^ 1) in
   (pk_ok & sig_ok & v_ok) + bad_s + bad_m;
 
@@ -424,7 +424,7 @@ fn md_emit_report(b:int, pass:int) -> int =
 effect(mmap, write, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(262144) in
-  let _rc = md_init_rc(b) in
+  let _rc = mld_md_init_rc(b) in
   let _zt = md_init_zetas(b) in
   let p65 = md_run_set(b, 65) in
   let p87 = md_run_set(b, 87) in

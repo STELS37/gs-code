@@ -31,7 +31,7 @@ fn find_step(acc:int, i:int, ctx:int) -> int =
   k_memeq(k_get_u64_le(ctx, 0), i, k_get_u64_le(ctx, 8), 0, nlen, ctx + 32);
 
 effect(mmap)
-fn bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
+fn vmrg_bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
   hlen < nlen ? 0 :
   let _0 = k_put_u64_le(scr, 0, hay) in
   let _1 = k_put_u64_le(scr, 8, needle) in
@@ -240,10 +240,10 @@ fn main() -> int =
   let _n7 = nm_s(nm7, 115, 116, 107, 95, 111, 107) in // stk_ok
   let _d = (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_n1+_n2+_n3+_n4+_n5+_n6+_n7) & 0 in
   let clen = fs_read_all(p_caps + _d, cbuf, 65536, scr) in
-  let c1 = assert_eq(st, out, bytes_contains(cbuf, clen, n_x86, 18, scr), 1, nm1) in
-  let c2 = assert_eq(st + (c1 & 0), out, bytes_contains(cbuf, clen, n_arm, 19, scr), 1, nm2) in
-  let c3 = assert_eq(st + (c2 & 0), out, bytes_contains(cbuf, clen, n_wasm, 10, scr), 1, nm3) in
-  let c4 = assert_eq(st + (c3 & 0), out, bytes_contains(cbuf, clen, n_ev, 21, scr), 1, nm4) in
+  let c1 = assert_eq(st, out, vmrg_bytes_contains(cbuf, clen, n_x86, 18, scr), 1, nm1) in
+  let c2 = assert_eq(st + (c1 & 0), out, vmrg_bytes_contains(cbuf, clen, n_arm, 19, scr), 1, nm2) in
+  let c3 = assert_eq(st + (c2 & 0), out, vmrg_bytes_contains(cbuf, clen, n_wasm, 10, scr), 1, nm3) in
+  let c4 = assert_eq(st + (c3 & 0), out, vmrg_bytes_contains(cbuf, clen, n_ev, 21, scr), 1, nm4) in
   let c5 = check_bin_readable(st + (c4 & 0), out, scr, p_node, nm5) in
   let c6 = check_bin_readable(st + (c5 & 0), out, scr, p_qemu, nm6) in
   let c7 = check_stk_or_boot(st + (c6 & 0), out, a, scr, p_drv, p_vs, nm7) in

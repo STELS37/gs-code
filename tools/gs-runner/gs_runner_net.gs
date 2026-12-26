@@ -76,7 +76,7 @@ effect(fs_rw)
 
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
-fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
+fn grn_run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr == 0 || is_net_or_ipc_prof(prof_ptr, pl) != 1) ? 2 :
   let _mk = ensure_cas_dirs(st) in
@@ -190,7 +190,7 @@ fn main(argc_dummy:int) -> int =
     let seed_p = cli_argv_ptr(2) in
     (ub(seed_p, 0) == 0 || has_shell_meta(seed_p, 256) != 0 || is_sh_tok_cstr(seed_p) != 0) ? sys_exit(2) :
     let st1 = sset(st, 44, seed_p) in
-    is_run_tsv_arg(cli_argv_ptr(3)) == 1 ? sys_exit(run_tsv_cli(st1, cli_argv_ptr(4), cli_argv_ptr(5))) :
+    is_run_tsv_arg(cli_argv_ptr(3)) == 1 ? sys_exit(grn_run_tsv_cli(st1, cli_argv_ptr(4), cli_argv_ptr(5))) :
     sys_exit(2)
   ) :
   is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
@@ -202,7 +202,7 @@ fn main(argc_dummy:int) -> int =
     sys_exit(rc)
   ) :
   is_run_tsv_arg(cli_argv_ptr(1)) == 1 ? (
-    argc == 4 ? sys_exit(run_tsv_cli(st, cli_argv_ptr(2), cli_argv_ptr(3))) :
+    argc == 4 ? sys_exit(grn_run_tsv_cli(st, cli_argv_ptr(2), cli_argv_ptr(3))) :
     sys_exit(2)
   ) :
   is_prebuild_cas_arg(cli_argv_ptr(1)) == 1 ? (

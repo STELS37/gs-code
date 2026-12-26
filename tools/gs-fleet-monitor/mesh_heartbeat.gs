@@ -115,7 +115,7 @@ fn mh_copy_step(b:int, i:int) -> int =
   b + ((z0 + z1) & 0);
 
 effect(mmap)
-fn mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
+fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   let z0 = mh_wr64(b, 13368, src) in
   let z1 = mh_wr64(b, 13336, dst) in
   let z2 = mh_wr64(b, 13352, 0) in
@@ -128,7 +128,7 @@ effect(mmap)
 fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
   let n = mh_rd64(b, 13376) in
   let l = mh_cstr_len(b, src, max_len) in
-  n + l >= 1000 ? 0 : (let z0 = mh_copy_bytes(b, src, 12288 + n, l) in let z1 = mh_wr64(b, 13376, n + l) in (z0 + z1) & 0);
+  n + l >= 1000 ? 0 : (let z0 = mhb_mh_copy_bytes(b, src, 12288 + n, l) in let z1 = mh_wr64(b, 13376, n + l) in (z0 + z1) & 0);
 
 effect(mmap, write)
 fn mh_out_flush(b:int, fd:int) -> int =
@@ -329,8 +329,8 @@ effect(mmap)
 fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
   let la = mh_cstr_len(b, a, 256) in
   let lc = mh_cstr_len(b, c, 256) in
-  let z0 = mh_copy_bytes(b, a, dst, la) in
-  let z1 = mh_copy_bytes(b, c, dst + la, lc) in
+  let z0 = mhb_mh_copy_bytes(b, a, dst, la) in
+  let z1 = mhb_mh_copy_bytes(b, c, dst + la, lc) in
   let z2 = mh_sb(b, dst + la + lc, 0) in
   la + lc + ((z0 + z1 + z2) & 0);
 
@@ -338,9 +338,9 @@ effect(mmap)
 fn mh_cat3(b:int, a:int, sep:int, c:int, dst:int) -> int =
   let la = mh_cstr_len(b, a, 128) in
   let lc = mh_cstr_len(b, c, 128) in
-  let z0 = mh_copy_bytes(b, a, dst, la) in
+  let z0 = mhb_mh_copy_bytes(b, a, dst, la) in
   let z1 = mh_sb(b, dst + la, sep) in
-  let z2 = mh_copy_bytes(b, c, dst + la + 1, lc) in
+  let z2 = mhb_mh_copy_bytes(b, c, dst + la + 1, lc) in
   let z3 = mh_sb(b, dst + la + 1 + lc, 0) in
   la + 1 + lc + ((z0 + z1 + z2 + z3) & 0);
 
@@ -426,7 +426,7 @@ fn mh_run_config_json(b:int, jlen:int) -> int =
                   mh_emit_ok(b, 9216, 9472, 11008))))))));
 
 effect(mmap, write)
-fn mh_selftest(b:int) -> int =
+fn mhb_mh_selftest(b:int) -> int =
   let c1 = mh_valid_node(b, 14336) in
   let c2 = mh_valid_node(b, 14360) in
   let c3 = mh_valid_node(b, 14656) == 0 ? 1 : 0 in
@@ -758,7 +758,7 @@ fn main() -> int =
   argc == 2 ? (
     let a1 = mh_copy_argv(b0, 1, 0, 255) in
     mh_cstr_eq(b0, 0, 14720, 64) == 1 ?
-      mh_selftest(b0) + (a1 & 0) :
+      mhb_mh_selftest(b0) + (a1 & 0) :
       mh_emit_err(b0, 16128, 16160) + (a1 & 0)
   ) : (
     argc == 3 ? (

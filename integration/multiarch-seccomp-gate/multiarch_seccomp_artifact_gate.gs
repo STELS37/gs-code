@@ -14,7 +14,7 @@ import "multiarch_seccomp_common.gs";
 fn ma_bpf_bytes() -> int = 392;           // mask=127 auto-BPF: 49 insns * 8 B
 
 effect(mmap)
-fn ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
+fn msagw16_ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
   let fsz = 136 + bpf_len in
   let em = (arch == 0) ? 62 : 183 in
   let _0  = ma_p32(buf, 0, 1179403647) in
@@ -104,10 +104,10 @@ fn main(argc_dummy:int) -> int =
     (rx != ma_bpf_bytes() || ra != ma_bpf_bytes() || tr != 0) ? 52 : (
       let _cx = ma_copy(ex2 + 136, ex1 + 136, ma_bpf_bytes()) in
       let _ca = ma_copy(ea2 + 136, ea1 + 136, ma_bpf_bytes()) in
-      let sx1 = ma_wrap_elf64(ex1, 0, rx) in
-      let sa1 = ma_wrap_elf64(ea1, 1, ra) in
-      let sx2 = ma_wrap_elf64(ex2, 0, rx) in
-      let sa2 = ma_wrap_elf64(ea2, 1, ra) in
+      let sx1 = msagw16_ma_wrap_elf64(ex1, 0, rx) in
+      let sa1 = msagw16_ma_wrap_elf64(ea1, 1, ra) in
+      let sx2 = msagw16_ma_wrap_elf64(ex2, 0, rx) in
+      let sa2 = msagw16_ma_wrap_elf64(ea2, 1, ra) in
       let nins = rx / 8 in
       let hdr_err = ((sx1 != sa1) || (sx1 != sx2) || (sa1 != sa2)
                   || (ma_g32(ex1, 0) != 1179403647) || (ma_g32(ea1, 0) != 1179403647)
