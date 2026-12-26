@@ -3936,6 +3936,21 @@ jobs:
       - name: Verify vitest-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
         run: |
           h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/vitest-json-cfg-hdr-pure-gs/vitest_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "bb238ddfe4c9c73c922d1adcb62244a5c8da50c3220148703c1d5bc604b1ec24" ]
+      - name: Verify nyc-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nyc-json-cfg-hdr-pure-gs/nyc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "34b857ac00178ebc14cd2a71e11a6e29f08950c08ffbc99fe1f1a8c389903b9c" ]
+      - name: Verify releaserc-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/releaserc-json-cfg-hdr-pure-gs/releaserc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "666830e83954a2e2c5c9b0992bfd2e9d840a5a2389bf55b2591b2aa232033e9e" ]
+      - name: Verify systemd-machine-id-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-machine-id-hdr-pure-gs/systemd_machine_id_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "1cd8ca0e59c74984c981bd462cb376ea056881b91a630a466b351824b8298b9b" ]
+      - name: Verify systemd-portable-ini-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-portable-ini-hdr-pure-gs/systemd_portable_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "69c3a1ecdfba293e5b2807fb8f8d991209b37846a72da2fabed629f36cadddbb" ]
+      - name: Verify yamllint-yaml-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/yamllint-yaml-cfg-hdr-pure-gs/yamllint_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "f743085a42dd31ce397fb8c9732fd9eeb664f9898193a6842506eb9dccb61628" ]
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
