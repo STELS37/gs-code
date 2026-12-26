@@ -110,17 +110,18 @@
     {
       "id": "mandatory-catalog-selftest",
       "category": "ci-governance",
-      "source": "scripts/verify-mandatory-catalog.py",
-      "tool": "scripts/verify-mandatory-catalog.py",
+      "source": "tools/gs-canon/gs_catalog_gate.gs",
+      "tool": "sh",
       "exec_required": false,
       "inputs": [
         "ci/mandatory-checks.json",
-        "scripts/verify-mandatory-catalog.py"
+        "tools/gs-canon/gs_catalog_gate.gs",
+        "tests/vectors/mandatory_catalog_golden.tsv"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and CATALOG_VALIDATOR_SELFTEST fail=0"
+        "description": "exit 0 and GS_CATALOG_SELFTEST=PASS 6/6"
       },
       "real_failures": [
         "validator fails to reject missing check, duplicate id, stale input, or uncatalogued script"
@@ -132,9 +133,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-mandatory-catalog.py",
-        "--self-test"
+        "sh",
+        "-c",
+        "ELF=/tmp/gs_catalog_gate_selftest.$.elf; trap 'rm -f \"$ELF\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i \"$ELF\" --self-test"
       ],
       "status": "active"
     },

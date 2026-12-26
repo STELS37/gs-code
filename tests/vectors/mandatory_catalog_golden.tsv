@@ -1,0 +1,7 @@
+case_id	expected_rc	description
+valid_minimal	0	Single check with all 13 canonical fields, empty depends_on and inputs, builtin tool sh
+missing_field	11	Check missing required field status fails closed
+duplicate_id	12	Two checks sharing identical id a fail closed
+missing_dep	13	Check a depends_on nonexistent id z fails closed
+dep_cycle	14	Checks a->b and b->a form a dependency cycle and fail closed
+bad_json	15	Truncated or non-array checks payload fails closed
