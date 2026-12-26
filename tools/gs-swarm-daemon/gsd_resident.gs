@@ -368,7 +368,7 @@ effect(mmap) fn gsd_patch_trim_step(len:int, i:int, mem:int) -> int =
   len <= 0 ? 0 : (
     let rx = mem + 2048 in
     let c = buf_byte(rx, 12 + (len - 1)) & 255 in
-    (c == 10 || c == 13 || c == 0) ? (len - 1) : (len + (i & 0))
+    (c == 10 || c == 13) ? (len - 1) : (len + (i & 0))
   );
 
 effect(mmap) fn gsd_ht_upsert_step(done:int, k:int, mem:int) -> int =
@@ -506,10 +506,25 @@ effect(mmap) fn gsd_format_atlas_stats(mem:int, out:int) -> int =
 effect(mmap) fn gsd_cmp_copy_to_scratch_step(acc:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in
   let scr = mem + 9437184 in
-  let src_off = gsd_get_u64(mem, 720) in
-  let dst_off = gsd_get_u64(mem, 728) in
-  let u = buf_set_byte(scr, dst_off + j, buf_byte(syms, src_off + j) & 255) in
+  let s = gsd_get_u64(mem, 720) + j in
+  let d = gsd_get_u64(mem, 728) + j in
+  let u = buf_set_byte(scr, d, buf_byte(syms, s) & 255) in
   acc + (u & 0);
+
+effect(mmap) fn gsd_cmp_copy_to_scratch8_step(acc:int, k:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let scr = mem + 9437184 in
+  let base_s = gsd_get_u64(mem, 720) + (k << 3) in
+  let base_d = gsd_get_u64(mem, 728) + (k << 3) in
+  let u0 = buf_set_byte(scr, base_d, buf_byte(syms, base_s) & 255) in
+  let u1 = buf_set_byte(scr, base_d + 1, buf_byte(syms, base_s + 1) & 255) in
+  let u2 = buf_set_byte(scr, base_d + 2, buf_byte(syms, base_s + 2) & 255) in
+  let u3 = buf_set_byte(scr, base_d + 3, buf_byte(syms, base_s + 3) & 255) in
+  let u4 = buf_set_byte(scr, base_d + 4, buf_byte(syms, base_s + 4) & 255) in
+  let u5 = buf_set_byte(scr, base_d + 5, buf_byte(syms, base_s + 5) & 255) in
+  let u6 = buf_set_byte(scr, base_d + 6, buf_byte(syms, base_s + 6) & 255) in
+  let u7 = buf_set_byte(scr, base_d + 7, buf_byte(syms, base_s + 7) & 255) in
+  acc + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0);
 
 effect(mmap) fn gsd_cmp_slot_step(dst_off:int, i:int, mem:int) -> int =
   let ht = mem + 8388608 in
@@ -520,31 +535,55 @@ effect(mmap) fn gsd_cmp_slot_step(dst_off:int, i:int, mem:int) -> int =
     let llen = (cur >> 24) & 1023 in
     let tag = (cur >> 34) & 65535 in
     (dst_off + llen > 7300000) ? dst_off : (
+      let q = llen >> 3 in
+      let rem = llen & 7 in
       let u0 = gsd_put_u64(mem, 720, ls) in
       let u1 = gsd_put_u64(mem, 728, dst_off) in
-      let cp = iterate(gsd_cmp_copy_to_scratch_step, llen, 0, mem + ((u0 + u1) & 0)) in
+      let c8 = q > 0 ? iterate(gsd_cmp_copy_to_scratch8_step, q, 0, mem + ((u0 + u1) & 0)) : 0 in
+      let u2 = rem > 0 ? gsd_put_u64(mem, 720, ls + (q << 3)) : 0 in
+      let u3 = rem > 0 ? gsd_put_u64(mem, 728, dst_off + (q << 3)) : 0 in
+      let ct = rem > 0 ? iterate(gsd_cmp_copy_to_scratch_step, rem, 0, mem + ((u2 + u3 + c8) & 0)) : 0 in
       let packed = (dst_off & 16777215) | ((llen & 1023) << 24) | (tag << 34) in
-      let u2 = gsd_put_u64(ht, slot, packed + (cp & 0)) in
-      dst_off + llen + (u2 & 0)
+      let u4 = gsd_put_u64(ht, slot, packed + ((c8 + ct) & 0)) in
+      dst_off + llen + (u4 & 0)
     )
   );
 
 effect(mmap) fn gsd_cmp_copy_back_step(acc:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in
   let scr = mem + 9437184 in
-  let u = buf_set_byte(syms, j, buf_byte(scr, j) & 255) in
+  let base = gsd_get_u64(mem, 720) + j in
+  let u = buf_set_byte(syms, base, buf_byte(scr, base) & 255) in
   acc + (u & 0);
 
-/// Deterministic live-only compaction of syms_buf using arena scratch [9437184..16737184].
+effect(mmap) fn gsd_cmp_copy_back8_step(acc:int, k:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let scr = mem + 9437184 in
+  let b = k << 3 in
+  let u0 = buf_set_byte(syms, b, buf_byte(scr, b) & 255) in
+  let u1 = buf_set_byte(syms, b + 1, buf_byte(scr, b + 1) & 255) in
+  let u2 = buf_set_byte(syms, b + 2, buf_byte(scr, b + 2) & 255) in
+  let u3 = buf_set_byte(syms, b + 3, buf_byte(scr, b + 3) & 255) in
+  let u4 = buf_set_byte(syms, b + 4, buf_byte(scr, b + 4) & 255) in
+  let u5 = buf_set_byte(syms, b + 5, buf_byte(scr, b + 5) & 255) in
+  let u6 = buf_set_byte(syms, b + 6, buf_byte(scr, b + 6) & 255) in
+  let u7 = buf_set_byte(syms, b + 7, buf_byte(scr, b + 7) & 255) in
+  acc + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0);
+
+/// Deterministic 8x-unrolled live-only compaction of syms_buf using arena scratch [9437184..16737184].
 effect(mmap) fn gsd_atlas_compact(mem:int) -> int =
   let dead = gsd_get_u64(mem, 592) in
   let slen = gsd_get_u64(mem, 584) in
   (dead == 0 || slen == 0 || slen > 7300000) ? 0 : (
     let new_len = iterate(gsd_cmp_slot_step, 131072, 0, mem) in
-    let cb = new_len > 0 ? iterate(gsd_cmp_copy_back_step, new_len, 0, mem) : 0 in
+    let q = new_len >> 3 in
+    let rem = new_len & 7 in
+    let c8 = q > 0 ? iterate(gsd_cmp_copy_back8_step, q, 0, mem) : 0 in
+    let ut = rem > 0 ? gsd_put_u64(mem, 720, q << 3) : 0 in
+    let ct = rem > 0 ? iterate(gsd_cmp_copy_back_step, rem, 0, mem + ((c8 + ut) & 0)) : 0 in
     let u0 = gsd_put_u64(mem, 584, new_len) in
     let u1 = gsd_put_u64(mem, 592, 0) in
-    (cb + u0 + u1) & 0
+    (c8 + ct + u0 + u1) & 0
   );
 
 /// Load all 4 Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
