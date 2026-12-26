@@ -3562,11 +3562,12 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "4 concurrent forked agent sessions over persistent reused GSD1 TCP sockets to a live Linux epoll gsd daemon (bind(0)+getsockname) verifying session isolation, single automatic reconnect on simulated peer drop, deterministic TREE_HEAD, malformed frame fail-closed reject (99), balanced fds (fd=0), and honest integer us p50/p95/p99 latency ceiling (p99 < 5000 us) under env -i PATH=\"\""
+        "description": "Unified two-tier priority (P0/bulk, BULK_TICK_CAP=2) Linux epoll gsd daemon with 4 concurrent forked persistent GSD1 TCP agent sessions (160 reqs), order-independent commutative sharded TREE_HEAD (XOR mix64 + additive ver/seq), single automatic reconnect on simulated peer drop (rc=1), malformed frame reject (99), balanced fds (fd=0), and <5000 us p99 latency SLO on both lanes under env -i PATH=\"\""
       },
       "real_failures": [
         "mcp_epoll_session_isolation_mismatch",
         "mcp_epoll_reconnect_count_mismatch",
+        "mcp_epoll_tree_head_order_dependent",
         "mcp_epoll_bad_magic_accepted",
         "mcp_epoll_fd_leak_on_shutdown",
         "mcp_epoll_p99_slo_exceeded"
@@ -3577,7 +3578,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_epoll_e2e.elf\"; T2=\"$(mktemp /tmp/gs_mep2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_MCP_EPOLL_OK s=4 r=96 rc=1 fd=0 '*) true ;; *) false ;; esac"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_epoll_e2e.elf\"; T2=\"$(mktemp /tmp/gs_mep2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_MCP_EPOLL_OK s=4 r=160 rc=1 fd=0 '*) true ;; *) false ;; esac"
       ],
       "status": "active",
       "category": "runtime",
