@@ -728,7 +728,7 @@ gmo_tool_eq_hole(st) == 1 ? (has_query == 0 ? gmc_emit_err_params(st) : (let s1 
 gmo_tool_eq_normalize(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_normalize_mcp(st, st + 145120)) :
 gmo_tool_eq_verify_laws(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_verify_laws_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
 gmo_tool_eq_eval(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_eval_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
-gmc_tool_eq_impact(st) == 1 ? ((has_sym == 0 || has_path == 0) ? gmc_emit_err_params(st) : gmc_emit_cap_response(gmc_capture_impact(st, has_store, 5000))) :
+gmc_tool_eq_impact(st) == 1 ? ((has_sym == 0 || has_path == 0) ? gmc_emit_err_params(st) : gmo_handle_impact_batch_mcp(st, has_store)) :
 gmc_emit_err_params(st);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =

@@ -263,3 +263,184 @@ effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, 
 fn gmo_handle_check_auto_mcp(st:int, path_ptr:int) -> int =
 gmo_is_gs_ext(path_ptr) == 1 ? gmc_emit_cap_response(gmo_run_check_json(st, path_ptr)) :
 (let s0 = gmc_put_flag_check(st, 140128) in gmc_emit_cap_response(gmc_capture_driver3(s0, s0 + 140128, path_ptr, 0, 5000)));
+
+fn gmo_agg_step(acc:int, i:int, codes_buf:int) -> int =
+let c = gmc_ub(codes_buf, i) in
+let passed = (acc >> 16) & 65535 in
+let failed = (acc >> 32) & 65535 in
+let total = acc & 65535 in
+c == 0 ? ((failed << 32) | ((passed + 1) << 16) | (total + 1)) :
+         (((failed + 1) << 32) | (passed << 16) | (total + 1));
+fn gmo_batch_impact_aggregate(codes_buf:int, count:int) -> int =
+(count < 0 || count > 256) ? (0 - 1) :
+iterate(gmo_agg_step, count, 0, codes_buf);
+fn gmo_copy_bytes_step(st:int, i:int, spec:int) -> int =
+let dst = spec >> 32 in
+let src = spec & 4294967295 in
+gmc_wr_b(st, dst + i, gmc_ub(st, src + i));
+fn gmo_copy_cstr_step(st:int, i:int, spec:int) -> int =
+let dst = spec >> 32 in
+let src = spec & 4294967295 in
+let b = gmc_ub(st, src + i) in
+b == 0 ? st : gmc_wr_b(st, dst + i, b);
+fn gmo_imp_find_nl_step(acc:int, i:int, st:int) -> int =
+acc >= 0 ? acc :
+let p = gmc_get(st, 45) + i in
+gmc_ub(st, 163840 + p) == 10 ? p : acc;
+fn gmo_imp_is_summary(st:int, pos:int, llen:int) -> int =
+(llen >= 9 &&
+ gmc_ub(st, 163840 + pos + 0) == 71 &&
+ gmc_ub(st, 163840 + pos + 1) == 83 &&
+ gmc_ub(st, 163840 + pos + 2) == 95 &&
+ gmc_ub(st, 163840 + pos + 3) == 73 &&
+ gmc_ub(st, 163840 + pos + 4) == 77 &&
+ gmc_ub(st, 163840 + pos + 5) == 80 &&
+ gmc_ub(st, 163840 + pos + 6) == 95 &&
+ gmc_ub(st, 163840 + pos + 7) == 79 &&
+ gmc_ub(st, 163840 + pos + 8) == 75) ? 1 : 0;
+fn gmo_imp_tok_step(acc:int, i:int, st:int) -> int =
+let stop = acc >> 32 in
+stop == 1 ? acc :
+let pos = gmc_get(st, 45) in
+let b = gmc_ub(st, 163840 + pos + i) in
+(b == 0 || b == 32 || b == 9 || b == 10 || b == 13) ? ((1 << 32) | (acc & 65535)) :
+let w = gmc_wr_b(st, 168320 + i, b) in
+((0 << 32) | (i + 1)) + (w & 0);
+fn gmo_imp_eq_step(acc:int, i:int, st:int) -> int =
+acc == 0 ? 0 : (gmc_ub(st, 168320 + i) == gmc_ub(st, 168640 + i) ? 1 : 0);
+fn gmo_imp_paths_eq(st:int, dlen:int, tlen:int) -> int =
+dlen != tlen ? 0 : iterate(gmo_imp_eq_step, dlen, 1, st);
+effect(openat, read, write, close)
+fn gmo_imp_copy_fd_step(st:int, i:int, fd_in:int) -> int =
+let fd_out = gmc_get(st, 49) in
+let n = gmc_fx_read(fd_in, st + 172032, 4096) in
+n <= 0 ? st :
+let w = gmc_fx_write(fd_out, st + 172032, n) in
+st + (w & 0);
+effect(openat, read, write, close)
+fn gmo_imp_append_file(st:int, fd_out:int, path_ptr:int) -> int =
+let fd_in = gmc_fx_openat(0 - 100, path_ptr, 0, 0) in
+fd_in < 0 ? (0 - 1) :
+let s0 = gmc_set(st, 49, fd_out) in
+let s1 = iterate(gmo_imp_copy_fd_step, 32, s0, fd_in) in
+let cl = gmc_fx_close(fd_in) in
+0 + ((s1 + cl) & 0);
+effect(openat, read, write, close, unlinkat)
+fn gmo_imp_build_pair(st:int, tgt_ptr:int, dep_ptr:int, out_ptr:int) -> int =
+let fd = gmc_fx_openat(0 - 100, out_ptr, 577, 420) in
+fd < 0 ? (0 - 1) :
+let r1 = gmo_imp_append_file(st, fd, tgt_ptr) in
+let nl = gmc_wr_b(st, 172032, 10) in
+let wn = gmc_fx_write(fd, nl + 172032, 1) in
+let r2 = gmo_imp_append_file(nl, fd, dep_ptr) in
+let cl = gmc_fx_close(fd) in
+(r1 < 0 || r2 < 0) ? (let u = gmo_wipe_file(nl, out_ptr) in (0 - 1) + ((wn + cl + u) & 0)) : (0 + ((wn + cl) & 0));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
+fn gmo_imp_check_one(st:int, dlen:int) -> int =
+let tlen = gmc_get(st, 47) in
+let is_self = gmo_imp_paths_eq(st, dlen, tlen) in
+is_self == 1 ? (let cs = gmo_run_check_json(st, st + 168320) in gmc_get(cs, 18) == 0 ? 0 : 1) :
+let s_chk = gmo_put_harness_chk_gs(st, 152560) in
+let pr = gmo_imp_build_pair(s_chk, s_chk + 168640, s_chk + 168320, s_chk + 152560) in
+pr < 0 ? 1 :
+let cs = gmo_run_check_json(s_chk, s_chk + 152560) in
+let rc = gmc_get(cs, 18) in
+let w = gmo_wipe_file(cs, cs + 152560) in
+(rc == 0 ? 0 : 1) + (w & 0);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
+fn gmo_imp_batch_step(st:int, i:int, dummy:int) -> int =
+let pos = gmc_get(st, 45) in
+let total = gmc_get(st, 44) in
+pos >= total ? st :
+let rem = total - pos in
+let cap = rem > 512 ? 512 : rem in
+let nl = iterate(gmo_imp_find_nl_step, cap, 0 - 1, st) in
+let endp = nl < 0 ? (pos + cap) : nl in
+let llen = endp - pos in
+let nextp = (endp < total && gmc_ub(st, 163840 + endp) == 10) ? (endp + 1) : endp in
+let skip = (llen == 0 || gmo_imp_is_summary(st, pos, llen) == 1) ? 1 : 0 in
+skip == 1 ? gmc_set(st, 45, nextp) :
+let cnt = gmc_get(st, 46) in
+cnt >= 64 ? gmc_set(st, 45, nextp) :
+let tcap = llen > 255 ? 255 : llen in
+let tok = iterate(gmo_imp_tok_step, tcap, 0, st) in
+let dlen = tok & 65535 in
+let s0 = gmc_wr_b(st, 168320 + dlen, 0) in
+dlen == 0 ? gmc_set(s0, 45, nextp) :
+let code = gmo_imp_check_one(s0, dlen) in
+let s1 = gmc_wr_b(s0, 168000 + cnt, code) in
+let s2 = gmc_set(s1, 46, cnt + 1) in
+gmc_set(s2, 45, nextp);
+fn gmo_imp_emit_u_cap(st:int, pos:int, v:int) -> int =
+v == 0 ? (let s1 = gmc_wr_b(st, 141024 + pos, 48) in pos + 1 + (s1 & 0)) :
+v >= 100 ? (let d0 = v / 100 in let r0 = v - d0 * 100 in let d1 = r0 / 10 in let d2 = r0 - d1 * 10 in let s1 = gmc_wr_b(st, 141024 + pos, 48 + d0) in let s2 = gmc_wr_b(s1, 141024 + pos + 1, 48 + d1) in let s3 = gmc_wr_b(s2, 141024 + pos + 2, 48 + d2) in pos + 3 + (s3 & 0)) :
+v >= 10 ? (let d0 = v / 10 in let d1 = v - d0 * 10 in let s1 = gmc_wr_b(st, 141024 + pos, 48 + d0) in let s2 = gmc_wr_b(s1, 141024 + pos + 1, 48 + d1) in pos + 2 + (s2 & 0)) :
+(let s1 = gmc_wr_b(st, 141024 + pos, 48 + v) in pos + 1 + (s1 & 0));
+fn gmo_imp_append_summary(st:int, base:int, tot:int, pass:int, fail:int) -> int =
+let p = 141024 + base in
+let s0 = gmc_wr_b(st, p+0, 71) in
+let s1 = gmc_wr_b(s0, p+1, 83) in
+let s2 = gmc_wr_b(s1, p+2, 95) in
+let s3 = gmc_wr_b(s2, p+3, 66) in
+let s4 = gmc_wr_b(s3, p+4, 65) in
+let s5 = gmc_wr_b(s4, p+5, 84) in
+let s6 = gmc_wr_b(s5, p+6, 67) in
+let s7 = gmc_wr_b(s6, p+7, 72) in
+let s8 = gmc_wr_b(s7, p+8, 95) in
+let s9 = gmc_wr_b(s8, p+9, 73) in
+let s10 = gmc_wr_b(s9, p+10, 77) in
+let s11 = gmc_wr_b(s10, p+11, 80) in
+let s12 = gmc_wr_b(s11, p+12, 32) in
+let s13 = gmc_wr_b(s12, p+13, 116) in
+let s14 = gmc_wr_b(s13, p+14, 111) in
+let s15 = gmc_wr_b(s14, p+15, 116) in
+let s16 = gmc_wr_b(s15, p+16, 61) in
+let k1 = gmo_imp_emit_u_cap(s16, base + 17, tot) in
+let q1 = 141024 + k1 in
+let t0 = gmc_wr_b(s16, q1+0, 32) in
+let t1 = gmc_wr_b(t0, q1+1, 112) in
+let t2 = gmc_wr_b(t1, q1+2, 97) in
+let t3 = gmc_wr_b(t2, q1+3, 115) in
+let t4 = gmc_wr_b(t3, q1+4, 115) in
+let t5 = gmc_wr_b(t4, q1+5, 61) in
+let k2 = gmo_imp_emit_u_cap(t5, k1 + 6, pass) in
+let q2 = 141024 + k2 in
+let u0 = gmc_wr_b(t5, q2+0, 32) in
+let u1 = gmc_wr_b(u0, q2+1, 102) in
+let u2 = gmc_wr_b(u1, q2+2, 97) in
+let u3 = gmc_wr_b(u2, q2+3, 105) in
+let u4 = gmc_wr_b(u3, q2+4, 108) in
+let u5 = gmc_wr_b(u4, q2+5, 61) in
+let k3 = gmo_imp_emit_u_cap(u5, k2 + 6, fail) in
+let q3 = 141024 + k3 in
+let f0 = gmc_wr_b(u5, q3, 10) in
+(k3 + 1) + (f0 & 0);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
+fn gmo_handle_impact_batch_mcp(st:int, has_store:int) -> int =
+let s0 = gmc_capture_impact(st, has_store, 5000) in
+gmc_get(s0, 18) != 0 ? gmc_emit_cap_response(s0) :
+let clen0 = gmc_get(s0, 15) in
+let clen = clen0 > 4096 ? 4096 : clen0 in
+let s1 = iterate(gmo_copy_bytes_step, clen, s0, (163840 << 32) | 141024) in
+let tlen0 = gmc_clen(s1 + 145120) in
+let tlen = tlen0 > 255 ? 255 : tlen0 in
+let s2 = iterate(gmo_copy_cstr_step, tlen, s1, (168640 << 32) | 145120) in
+let s3 = gmc_wr_b(s2, 168640 + tlen, 0) in
+let s4 = gmc_set(s3, 44, clen) in
+let s5 = gmc_set(s4, 45, 0) in
+let s6 = gmc_set(s5, 46, 0) in
+let s7 = gmc_set(s6, 47, tlen) in
+let s8 = iterate(gmo_imp_batch_step, 64, s7, 0) in
+let cnt = gmc_get(s8, 46) in
+let agg = gmo_batch_impact_aggregate(s8 + 168000, cnt) in
+let tot = agg < 0 ? 0 : (agg & 65535) in
+let pass = agg < 0 ? 0 : ((agg >> 16) & 65535) in
+let fail = agg < 0 ? 1 : ((agg >> 32) & 65535) in
+let s_elf = gmo_put_tmp_chk_elf(s8, 147616) in
+let s_w = gmo_wipe_file(s_elf, s_elf + 147616) in
+let s9 = iterate(gmo_copy_bytes_step, clen, s_w, (141024 << 32) | 163840) in
+let nlen = gmo_imp_append_summary(s9, clen, tot, pass, fail) in
+let s10 = gmc_set(s9, 15, nlen) in
+let s11 = gmc_set(s10, 18, fail == 0 ? 0 : 1) in
+let s12 = gmc_set(s11, 23, 0) in
+gmc_emit_cap_response(s12);
