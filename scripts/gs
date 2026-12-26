@@ -2451,8 +2451,7 @@ case "$CMD" in
           }
           mv -f "$_sl_tmp" "$_sl_out"
         fi
-        ensure_gs_canon
-        exec_gs_sandboxed_cas "$_canon_bin" verify "$_sl_out" "${2:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
+        exec "$0" verify --two-phase "$_sl_out"
         ;;
     esac
     case "$1" in
