@@ -801,7 +801,15 @@ fn pb_pk_round_step(acc:int, r:int, kb:int) -> int =
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
-fn pb_keccak_f1600(kb:int) -> int = iterate(pb_pk_round_step, 24, 0, kb);
+fn pb_pk_round_4x(acc:int, r4:int, b:int) -> int =
+  let r = r4 * 4 in
+  let a0 = pb_pk_round_step(acc, r, b) in
+  let a1 = pb_pk_round_step(a0, r + 1, b) in
+  let a2 = pb_pk_round_step(a1, r + 2, b) in
+  pb_pk_round_step(a2, r + 3, b);
+
+effect(mmap)
+fn pb_keccak_f1600(kb:int) -> int = iterate(pb_pk_round_4x, 6, 0, kb);
 
 effect(mmap)
 fn pb_pqc_abs_byte(b:int, v:int) -> int =
@@ -1238,8 +1246,12 @@ fn keccak_f1600(b:int) -> int = pb_keccak_f1600(b);
 // Streaming sponge using control regs:
 // 12=sp_rate, 13=sp_pos, 14=sp_src, 15=sp_dst, 16=sp_len, 17=sp_suffix
 effect(mmap)
+fn sp_zero200_step(acc:int, w:int, b:int) -> int =
+  acc + (buf_set_u64(b, w * 8, 0) & 0);
+
+effect(mmap)
 fn sp_init(b:int, rate:int, suffix:int) -> int =
-  let z = iterate(md_zero_step, 200, 0, b) in
+  let z = iterate(sp_zero200_step, 25, 0, b) in
   let _0 = md_wc(b, 12, rate) in
   let _1 = md_wc(b, 13, 0) in
   let _2 = md_wc(b, 17, suffix) in
@@ -1262,9 +1274,33 @@ fn sp_absorb_step(acc:int, i:int, b:int) -> int =
   acc + (_a & 0);
 
 effect(mmap)
+fn sp_xor_u64_step(acc:int, w:int, b:int, src:int) -> int =
+  let o = w * 8 in
+  acc + (buf_set_u64(b, o, buf_u64(b, o) ^ buf_u64(b, src + o)) & 0);
+
+effect(mmap)
+fn sp_abs_blk_step(acc:int, blk:int, b:int, src:int, rate:int) -> int =
+  let _x = iterate(sp_xor_u64_step, rate >> 3, acc, b, src + blk * rate) in
+  let _f = keccak_f1600(b + (_x & 0)) in
+  acc + ((_x + _f) & 0);
+
+effect(mmap)
 fn sp_absorb(b:int, src:int, len:int) -> int =
-  let _0 = md_wc(b, 14, src) in
-  iterate(sp_absorb_step, len, _0 & 0, b);
+  let rate = md_rc(b, 12) in
+  let pos = md_rc(b, 13) in
+  (pos == 0 && len >= rate && (rate & 7) == 0) ? (
+    let nblk = len / rate in
+    let done = nblk * rate in
+    let _b = iterate(sp_abs_blk_step, nblk, 0, b, src, rate) in
+    let rem = len - done in
+    rem == 0 ? (_b & 0) : (
+      let _0 = md_wc(b + (_b & 0), 14, src + done) in
+      iterate(sp_absorb_step, rem, _0 & 0, b)
+    )
+  ) : (
+    let _0 = md_wc(b, 14, src) in
+    iterate(sp_absorb_step, len, _0 & 0, b)
+  );
 
 effect(mmap)
 fn sp_finalize(b:int) -> int =
@@ -1288,9 +1324,33 @@ fn sp_squeeze_step(acc:int, i:int, b:int) -> int =
   acc + ((_s + _u) & 0);
 
 effect(mmap)
+fn sp_copy_u64_step(acc:int, w:int, b:int, dst:int) -> int =
+  let o = w * 8 in
+  acc + (buf_set_u64(b, dst + o, buf_u64(b, o)) & 0);
+
+effect(mmap)
+fn sp_sq_blk_step(acc:int, blk:int, b:int, dst:int, rate:int) -> int =
+  let _c = iterate(sp_copy_u64_step, rate >> 3, acc, b, dst + blk * rate) in
+  let _f = keccak_f1600(b + (_c & 0)) in
+  acc + ((_c + _f) & 0);
+
+effect(mmap)
 fn sp_squeeze(b:int, dst:int, olen:int) -> int =
-  let _0 = md_wc(b, 15, dst) in
-  iterate(sp_squeeze_step, olen, _0 & 0, b);
+  let rate = md_rc(b, 12) in
+  let pos = md_rc(b, 13) in
+  (pos == 0 && olen >= rate && (rate & 7) == 0) ? (
+    let nblk = olen / rate in
+    let done = nblk * rate in
+    let _b = iterate(sp_sq_blk_step, nblk, 0, b, dst, rate) in
+    let rem = olen - done in
+    rem == 0 ? (_b & 0) : (
+      let _0 = md_wc(b + (_b & 0), 15, dst + done) in
+      iterate(sp_squeeze_step, rem, _0 & 0, b)
+    )
+  ) : (
+    let _0 = md_wc(b, 15, dst) in
+    iterate(sp_squeeze_step, olen, _0 & 0, b)
+  );
 
 effect(mmap)
 fn sp_copy_step(acc:int, i:int, b:int) -> int =
