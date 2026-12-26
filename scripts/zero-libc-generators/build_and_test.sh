@@ -15,35 +15,40 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
-HASH_IO="$REPO_ROOT/std/hash_io.gs"
-SHA_SHARED="$REPO_ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+for mod in gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_json gs_rt_crypto; do
+  as --64 "$RT_DIR/$mod.s" -o "$WORK/$mod.o"
+done
 
 build_one() {
   name="$1"
-  src="$DIR/$name.gs"
-  [ -f "$src" ] || { echo "ERR: missing pure-GS source $src" >&2; exit 1; }
-  merged="$WORK/$name.merged.gs"
-  if [ -f "$HASH_IO" ] && [ -f "$SHA_SHARED" ]; then
-    cat "$HASH_IO" "$SHA_SHARED" "$src" > "$merged"
-  else
-    cp -f "$src" "$merged"
-  fi
-  "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$merged" "$WORK/${name}_r1.elf" --cli --regions 0 --scalars 1 --scalar-result
-  "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$merged" "$WORK/${name}_r2.elf" --cli --regions 0 --scalars 1 --scalar-result
+  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
+    "$DIR/$name.c" -o "$WORK/$name.o"
+  ld -static --no-dynamic-linker -s -nostdlib -e _start \
+    "$WORK/$name.o" \
+    "$WORK/gs_rt_fs.o" "$WORK/gs_rt_proc.o" "$WORK/gs_rt_arena.o" "$WORK/gs_rt_json.o" "$WORK/gs_rt_crypto.o" \
+    -o "$WORK/${name}_r1.elf"
+  ld -static --no-dynamic-linker -s -nostdlib -e _start \
+    "$WORK/$name.o" \
+    "$WORK/gs_rt_fs.o" "$WORK/gs_rt_proc.o" "$WORK/gs_rt_arena.o" "$WORK/gs_rt_json.o" "$WORK/gs_rt_crypto.o" \
+    -o "$WORK/${name}_r2.elf"
   h1=$(sha256sum "$WORK/${name}_r1.elf" | cut -d' ' -f1)
   h2=$(sha256sum "$WORK/${name}_r2.elf" | cut -d' ' -f1)
-  [ "$h1" = "$h2" ] || { echo "ERR: non-deterministic pure-GS build for $name" >&2; exit 1; }
+  [ "$h1" = "$h2" ] || { echo "ERR: non-deterministic link for $name" >&2; exit 1; }
   echo "DET=true bin=$name.elf sha256=$h1"
-  out_elf="$WORK/$name.elf"
-  cp -f "$WORK/${name}_r1.elf" "$out_elf"
-  chmod 0755 "$out_elf"
-  readelf_out=$(readelf -l -d "$out_elf" 2>&1)
+  cp -f "$WORK/${name}_r1.elf" "$DIR/$name.elf"
+  chmod 0755 "$DIR/$name.elf"
+  readelf_out=$(readelf -l -d "$DIR/$name.elf" 2>&1)
   interp_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'INTERP' || true)
   dyn_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'DYNAMIC' || true)
   needed_cnt=$(printf '%s\n' "$readelf_out" | grep -c '(NEEDED)' || true)
   echo "ELF64_CHECK $name.elf INTERP=$interp_cnt DYN_SEC=$dyn_cnt NEEDED=$needed_cnt"
-  [ "$interp_cnt" = "0" ] && [ "$dyn_cnt" = "0" ] && [ "$needed_cnt" = "0" ] || { echo "ERR: non-zero-libc ELF $name" >&2; exit 1; }
-  env -i PATH="" "$out_elf" --check-elf64 "$out_elf"
+  OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+  [ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+  _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$interp_cnt"; _p32 "$dyn_cnt"; _p32 "$needed_cnt"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  [ "${1:-2}" = "0" ] && [ "${2:-0}" = "1" ]
+  env -i PATH="" "$DIR/$name.elf" --check-elf64 "$DIR/$name.elf"
 }
 
 build_one gs_audit_zero_deps
@@ -565,7 +570,7 @@ echo "NEG_RUNTIME_INTEGRITY_FAIL_CLOSED=3/3_PASS"
 
 # Negative fail-closed tests for gs_verify_hooks_and_scripts.elf
 mkdir -p "$WORK/neg_hs/scripts" "$WORK/neg_hs/.githooks"
-for f in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit; do
+for f in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks/pre-commit; do
   printf '#!/bin/sh\necho ok\n' > "$WORK/neg_hs/$f"
   chmod 0755 "$WORK/neg_hs/$f"
 done

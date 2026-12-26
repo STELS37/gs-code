@@ -296,7 +296,16 @@ else
 fi
 
 # 6. Real pure-GS guest ELF parity (flatten import std/* since gs_launcher_p2.elf expects flattened input)
-if [ -x "$REPO_ROOT/scripts/build-pure-gs.sh" ] && [ -x "$REPO_ROOT/scripts/pure-gs/gs_build.elf" ] && [ -f "$REPO_ROOT/examples/cap-io-service/main.gs" ]; then
+_BPG_ELF="$REPO_ROOT/.gs-cache/cas/gs_build_pure_gs.elf"
+if [ ! -x "$_BPG_ELF" ] || [ "$REPO_ROOT/scripts/pure-gs/gs_build_pure_gs.gs" -nt "$_BPG_ELF" ]; then
+  if [ -x "$REPO_ROOT/scripts/pure-gs/gs_build_pure_gs.elf" ]; then
+    _BPG_ELF="$REPO_ROOT/scripts/pure-gs/gs_build_pure_gs.elf"
+  elif [ -x "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$REPO_ROOT/scripts/pure-gs/gs_build_pure_gs.gs" ]; then
+    mkdir -p "$REPO_ROOT/.gs-cache/cas"
+    "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$REPO_ROOT/scripts/pure-gs/gs_build_pure_gs.gs" "$_BPG_ELF" --no-isolate --cli --regions 0 --scalars 0 >/dev/null 2>&1 || true
+  fi
+fi
+if [ -x "$_BPG_ELF" ] && [ -x "$REPO_ROOT/scripts/pure-gs/gs_build.elf" ] && [ -f "$REPO_ROOT/examples/cap-io-service/main.gs" ]; then
   APP_SRC="$REPO_ROOT/examples/cap-io-service/main.gs"
   APP_SNAP="$WORK/cap_io_service.snap.gs"
   APP_DEPS="$WORK/cap_io_service.deps"
@@ -309,7 +318,7 @@ if [ -x "$REPO_ROOT/scripts/build-pure-gs.sh" ] && [ -x "$REPO_ROOT/scripts/pure
   done < "$APP_DEPS"
 
   set +e
-  "$REPO_ROOT/scripts/build-pure-gs.sh" \
+  "$_BPG_ELF" \
     "$APP_SNAP" \
     "$WORK/cap_io_service.elf" \
     --regions 0 --scalars 3 --scalar-result >/dev/null 2>&1

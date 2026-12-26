@@ -19,7 +19,7 @@ Commands:
   bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
   seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
   verify-deps  Audit zero external dependencies (scripts/pure-gs/gs_verify_zero_deps_cli.elf)
-  bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/gs-selfhost-bootstrap.sh)
+  bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/pure-gs/gs_selfhost_bootstrap.elf)
   compile      Compile .gs -> zero-libc ELF64 (scripts/gs-selfhost-compile.sh)
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
@@ -988,7 +988,16 @@ case "$CMD" in
     exec "$SCRIPTS_DIR/pure-gs/gs_verify_zero_deps_cli.elf" "$@"
     ;;
   bootstrap)
-    exec_target "$SCRIPTS_DIR/gs-selfhost-bootstrap.sh" "$@"
+    _bs_elf="$ROOT/.gs-cache/cas/gs_selfhost_bootstrap.elf"
+    if [ ! -x "$_bs_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.gs" -nt "$_bs_elf" ]; then
+      if [ -x "$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.elf" ]; then
+        _bs_elf="$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.elf"
+      else
+        mkdir -p "$ROOT/.gs-cache/cas"
+        "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.gs" "$_bs_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+      fi
+    fi
+    exec_target "$_bs_elf" "$@"
     ;;
   compile)
     exec_target "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$@"
