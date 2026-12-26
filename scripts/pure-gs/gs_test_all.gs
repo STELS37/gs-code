@@ -83,7 +83,7 @@ effect(mmap) fn emit_probe_elf(e:int) -> int =
   let _c = wr_u32(e, 120, 113848) + wr_u32(e, 124, 838807808) + wr_u32(e, 128, 113398) + wr_u32(e, 132, 84869120) + wr_u32(e, 136, 4286957449) + wr_u32(e, 140, 4290708857) + wr_u32(e, 144, 3087007744) + wr_u32(e, 148, 231) + buf_set_byte(e, 152, 15) + buf_set_byte(e, 153, 5) in
   154 + (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _c) * 0;
 
-effect(proc, fs_rw, mmap, close, exit_group) fn run_landlock_probe(b:int) -> int =
+effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landlock_probe(b:int) -> int =
   let _em = emit_probe_elf(b) in
   let _p0 = wr_u32(b, 1024, 1886221359) + wr_u32(b, 1028, 1601398575) + wr_u32(b, 1032, 1818190196) + buf_set_byte(b, 1036, 108) + buf_set_byte(b, 1037, 95) in
   let pid = sys_getpid() in
@@ -108,13 +108,13 @@ effect(proc, fs_rw, mmap, close, exit_group) fn run_landlock_probe(b:int) -> int
   let status = rd_u32(b, 2080 + (_w + _u) * 0) in
   (status & 127) != 0 ? -1 : ((status >> 8) & 255);
 
-effect(fs_ro, close) fn file_exists(path:int) -> int =
+effect(openat, read, close) fn file_exists(path:int) -> int =
   let fd = sys_openat(-100, path, 0, 0) in
   fd < 0 ? 0 :
   let _cl = sys_close(fd) in
   1 + _cl * 0;
 
-effect(proc, mmap, exit_group) fn exec_child(b:int, bin:int, arg1:int, has_arg1:int, arg2:int, has_arg2:int) -> int =
+effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1:int, has_arg1:int, arg2:int, has_arg2:int) -> int =
   let _a0 = wr_u64(b, 3072, bin) in
   let _a1 = wr_u64(b, 3080, has_arg1 == 1 ? arg1 : 0) in
   let _a2 = wr_u64(b, 3088, has_arg2 == 1 ? arg2 : 0) in
@@ -132,7 +132,7 @@ effect(proc, mmap, exit_group) fn exec_child(b:int, bin:int, arg1:int, has_arg1:
 fn match_flag(p:int, c0:int, c1:int, c2:int, len:int) -> int =
   (cstr_len(p) == len && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == c0 && buf_byte(p, 3) == c1 && buf_byte(p, 4) == c2) ? 1 : 0;
 
-effect(proc, fs_ro, fs_rw, mmap, close, write, exit_group) fn run_main(b:int) -> int =
+effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run_main(b:int) -> int =
   let argc = cli_argc() in
   let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in
   let is_dry = argc >= 2 ? match_flag(a1, 100, 114, 121, 9) : 0 in        // --dry-run
@@ -253,6 +253,6 @@ effect(proc, fs_ro, fs_rw, mmap, close, write, exit_group) fn run_main(b:int) ->
     )
   );
 
-effect(proc, fs_ro, fs_rw, mmap, close, write, exit_group) fn main() -> int =
+effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn main() -> int =
   let b = sys_mmap_rw(16384) in
   run_main(b);

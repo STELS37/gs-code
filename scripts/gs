@@ -1123,7 +1123,7 @@ case "$CMD" in
         _ta_elf="$ROOT/.gs-cache/cas/gs_test_all.elf"
         if [ ! -x "$_ta_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_test_all.gs" -nt "$_ta_elf" ]; then
           mkdir -p "$ROOT/.gs-cache/cas"
-          sh "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$SCRIPTS_DIR/pure-gs/gs_test_all.gs" "$_ta_elf" --regions 0 --scalars 0 --no-isolate >/dev/null
+          "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_test_all.gs" "$_ta_elf" --cli --regions 0 --scalars 0 --no-isolate >/dev/null
         fi
         exec env -i PATH="" "$_ta_elf" "$@"
         ;;
