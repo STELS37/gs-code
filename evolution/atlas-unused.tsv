@@ -8,7 +8,6 @@ apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs	179832600
 benchmarks/agentic-arena/blind_arena_launcher.gs	1798326000	0	1	dynamic_keep
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs	1798326000	0	1	entry_main
 scripts/pure-gs/gs_verify_std_imports.gs	1798326000	0	1	entry_main
-src/selfhost/unicode_nfc.gs	1798315113	0	0	zero_ref
 src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
 tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
 tools/gs-auto-seccomp/gs_selfhost_autoseccomp_cutover_gate.gs	1798315113	0	1	entry_main
@@ -21,9 +20,7 @@ tools/gs-canon/gs_multiarch_user_chain.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_user_fn_lower.gs	1798315113	0	1	entry_main
 tools/gs-canon/verify_sha256_wx_integration.gs	1798315113	0	1	entry_main
 tools/gs-canon/verify_x86_crypto_parity.gs	1798315113	0	1	entry_main
-tools/gs-cli/gs_ints_lower.gs	1798326000	0	0	zero_ref
 tools/gs-cli/gs_multicall_router.gs	1798315113	0	1	entry_main
-tools/gs-cli/gs_precommit_hook_spec.gs	1798315113	0	0	zero_ref
 tools/gs-evolution/gs_evolution_engine.gs	1798317125	0	1	entry_main
 tools/gs-fleet-monitor/forensics.gs	1798315113	0	1	entry_main
 tools/gs-fleet-monitor/gs_egress_exec.gs	1798326000	0	1	entry_main
