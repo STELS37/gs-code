@@ -2186,6 +2186,142 @@ jobs:
         run: |
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ym-atarist-hdr-pure-gs/ym_atarist_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "0 48 48 0 47 1 1498232353 1" ] && echo "YM_ATARIST_HDR_PURE_GS_GATE=PASS" || { echo "YM_ATARIST_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify 3do-opera-fs-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/3do-opera-fs-pure-gs/3do_opera_fs_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "f6a17e56627a4ebfd7706da4e94317ce381be7d375c3ffc32ceb52e28e53c9f6" ] && echo "3DO_OPERA_FS_PURE_GS_GATE=PASS" || { echo "3DO_OPERA_FS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify a78-atari7800-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/a78-atari7800-hdr-pure-gs/a78_atari7800_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "c0c2da8151b33124fa78954365ee0d23f9965368c9717739c84455c16d2c425c" ] && echo "A78_ATARI7800_HDR_PURE_GS_GATE=PASS" || { echo "A78_ATARI7800_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify adf-amiga-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/adf-amiga-disk-pure-gs/adf_amiga_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "de668a6af84955f4bd157512c76dbe84291804e6824570e6e09198779ae80871" ] && echo "ADF_AMIGA_DISK_PURE_GS_GATE=PASS" || { echo "ADF_AMIGA_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify cdi-discjuggler-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cdi-discjuggler-hdr-pure-gs/cdi_discjuggler_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "a170eda1e10d3878c5a10946191d18ca8c1a86857b04c849cc16cb1b95fe3d28" ] && echo "CDI_DISCJUGGLER_HDR_PURE_GS_GATE=PASS" || { echo "CDI_DISCJUGGLER_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify chd-mame-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/chd-mame-hdr-pure-gs/chd_mame_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "1d1922515b31275ae62deda94412e2bfdd9db1c5efc4a4df2a146cffd6eeee55" ] && echo "CHD_MAME_HDR_PURE_GS_GATE=PASS" || { echo "CHD_MAME_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify cso-psp-iso-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cso-psp-iso-pure-gs/cso_psp_iso_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "46f0a83792eca4e8647f60be18833b90b66a9fbc797eca71e5441421e559581a" ] && echo "CSO_PSP_ISO_PURE_GS_GATE=PASS" || { echo "CSO_PSP_ISO_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify gb-gameboy-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gb-gameboy-rom-pure-gs/gb_gameboy_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "cfd344517e167b2afd772fb3286744a76726412ba976f6f732609e80704b2b96" ] && echo "GB_GAMEBOY_ROM_PURE_GS_GATE=PASS" || { echo "GB_GAMEBOY_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify gba-rom-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gba-rom-hdr-pure-gs/gba_rom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "67ab19195ead25fbeb99b7513270da63a975c732a67dc779b7de534a5ef079a0" ] && echo "GBA_ROM_HDR_PURE_GS_GATE=PASS" || { echo "GBA_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify gcn-dol-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gcn-dol-hdr-pure-gs/gcn_dol_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "e7948012ddea613676f7a9176a8d34d0272f1fb7326759b45b3c9a7c2930450d" ] && echo "GCN_DOL_HDR_PURE_GS_GATE=PASS" || { echo "GCN_DOL_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify gcz-dolphin-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gcz-dolphin-hdr-pure-gs/gcz_dolphin_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "fca397d68300140a4c86f5a7a3e1db55a748ae3a2bb29349415da8e769bf292e" ] && echo "GCZ_DOLPHIN_HDR_PURE_GS_GATE=PASS" || { echo "GCZ_DOLPHIN_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify gdi-dreamcast-toc-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gdi-dreamcast-toc-pure-gs/gdi_dreamcast_toc_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "16de9e050880963c0fdd3264c26396fac71b2b57ab917efbde87c344e589506e" ] && echo "GDI_DREAMCAST_TOC_PURE_GS_GATE=PASS" || { echo "GDI_DREAMCAST_TOC_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify ipf-sps-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ipf-sps-disk-pure-gs/ipf_sps_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "38cc9c2839518de5917f575e4f3d98c5be02d45290b43d5c0aff59130a3802af" ] && echo "IPF_SPS_DISK_PURE_GS_GATE=PASS" || { echo "IPF_SPS_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify jags-jaguar-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/jags-jaguar-hdr-pure-gs/jags_jaguar_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "47dc24f5cac0b4932cd15787dbce34b9dd964f5554db5734fcba12185185da28" ] && echo "JAGS_JAGUAR_HDR_PURE_GS_GATE=PASS" || { echo "JAGS_JAGUAR_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify lnx-atari-lynx-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/lnx-atari-lynx-pure-gs/lnx_atari_lynx_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "a8f814df24dc38c42793bc6115988660f4fe80c11b3d2f3b715584b2af1e24b9" ] && echo "LNX_ATARI_LYNX_PURE_GS_GATE=PASS" || { echo "LNX_ATARI_LYNX_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify n64-z64-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/n64-z64-rom-pure-gs/n64_z64_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "06c904f56266bc1648edabbb7a6462269e8db2eeb3afbc1a185812713ffa8ba7" ] && echo "N64_Z64_ROM_PURE_GS_GATE=PASS" || { echo "N64_Z64_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify nds-rom-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/nds-rom-hdr-pure-gs/nds_rom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "cc50efb92d07388eb996381db36ca028de01b61ff6709c5a46b0b3bb701c3a5b" ] && echo "NDS_ROM_HDR_PURE_GS_GATE=PASS" || { echo "NDS_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify nes-fds-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/nes-fds-disk-pure-gs/nes_fds_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "f11f3c4004becef109f9be1d25e0ade0db2fa094fa728176439f2485fd71af64" ] && echo "NES_FDS_DISK_PURE_GS_GATE=PASS" || { echo "NES_FDS_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify ngp-neogeo-pocket-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ngp-neogeo-pocket-pure-gs/ngp_neogeo_pocket_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "c266d86b29bc235dd32af869875e30716be2e550050a36265f24b34d6b553a6d" ] && echo "NGP_NEOGEO_POCKET_PURE_GS_GATE=PASS" || { echo "NGP_NEOGEO_POCKET_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify pbp-psp-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pbp-psp-hdr-pure-gs/pbp_psp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "7a6fa5fb712f8893bad9238fc05cc1a9121a21bd7415ec27c4bb414959b5e896" ] && echo "PBP_PSP_HDR_PURE_GS_GATE=PASS" || { echo "PBP_PSP_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify psx-exe-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/psx-exe-hdr-pure-gs/psx_exe_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "3ac80d017468f8d47272dde5e2dd7d545298236d490e68379714d444bb01632d" ] && echo "PSX_EXE_HDR_PURE_GS_GATE=PASS" || { echo "PSX_EXE_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify psx-tim-tex-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/psx-tim-tex-pure-gs/psx_tim_tex_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "bd99c315bb784245247f5e46cbc8cf7f9d79ba36266dcf6f670a01523171eb77" ] && echo "PSX_TIM_TEX_PURE_GS_GATE=PASS" || { echo "PSX_TIM_TEX_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify rvz-dolphin-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/rvz-dolphin-hdr-pure-gs/rvz_dolphin_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "bfc9270de007ff8548570846231be156e3d8bf4a17142f3e8c3f19de1f9b3553" ] && echo "RVZ_DOLPHIN_HDR_PURE_GS_GATE=PASS" || { echo "RVZ_DOLPHIN_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify sfc-smc-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sfc-smc-hdr-pure-gs/sfc_smc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "824742a4487db487669c8b0f004e1fb3cc8e8b2f6e33d84a4d98ad8fe9542d56" ] && echo "SFC_SMC_HDR_PURE_GS_GATE=PASS" || { echo "SFC_SMC_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify smd-genesis-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/smd-genesis-rom-pure-gs/smd_genesis_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "d366106a9e305004799258ce37031393c1c5e1aca6fb138e2dea77588215be5d" ] && echo "SMD_GENESIS_ROM_PURE_GS_GATE=PASS" || { echo "SMD_GENESIS_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify sms-gg-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sms-gg-rom-pure-gs/sms_gg_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "94ffd7c4061609a28241cea8b95784bd90a4c8a4632d630422d06d8d9b5f6821" ] && echo "SMS_GG_ROM_PURE_GS_GATE=PASS" || { echo "SMS_GG_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify sna-zxspectrum-snap-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sna-zxspectrum-snap-pure-gs/sna_zxspectrum_snap_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "8ba58b8deb1f62540ba00ff77e71ca9ea99061fecf410cab33a643076c13ab4f" ] && echo "SNA_ZXSPECTRUM_SNAP_PURE_GS_GATE=PASS" || { echo "SNA_ZXSPECTRUM_SNAP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify stx-atarist-pasti-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/stx-atarist-pasti-pure-gs/stx_atarist_pasti_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "c4242bcc97a17b679914dd4177195ed34799c664608a6b0f86dd678a91040056" ] && echo "STX_ATARIST_PASTI_PURE_GS_GATE=PASS" || { echo "STX_ATARIST_PASTI_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify t64-c64-tape-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/t64-c64-tape-pure-gs/t64_c64_tape_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "87807f7d39f38a5b38c41fe5e2743d9e7180842adbd765ddd3c1055cfa9c39ed" ] && echo "T64_C64_TAPE_PURE_GS_GATE=PASS" || { echo "T64_C64_TAPE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify trd-zxspectrum-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/trd-zxspectrum-disk-pure-gs/trd_zxspectrum_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "ac67c6aa06d81c7add6bf3ce7b391303046876098e50c3a63c7c49bbdf570cd1" ] && echo "TRD_ZXSPECTRUM_DISK_PURE_GS_GATE=PASS" || { echo "TRD_ZXSPECTRUM_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify vb-virtualboy-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vb-virtualboy-rom-pure-gs/vb_virtualboy_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "0c47f362497c886b5055722d5b7c17aad580876fd42fcd86039ffcea5f34f4fd" ] && echo "VB_VIRTUALBOY_ROM_PURE_GS_GATE=PASS" || { echo "VB_VIRTUALBOY_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify wbfs-wii-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wbfs-wii-hdr-pure-gs/wbfs_wii_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "74a2f0c88bb63c4b8a9a74fb173d473bcead1061f4e2fe624c8833e5df2ad6bf" ] && echo "WBFS_WII_HDR_PURE_GS_GATE=PASS" || { echo "WBFS_WII_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify ws-wonderswan-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ws-wonderswan-rom-pure-gs/ws_wonderswan_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "39f03e0f1ef7903fe2dfa789316aa948bca74b66894a4d27ffc932630788aca4" ] && echo "WS_WONDERSWAN_ROM_PURE_GS_GATE=PASS" || { echo "WS_WONDERSWAN_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify xiso-xbox-xdvdfs-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/xiso-xbox-xdvdfs-pure-gs/xiso_xbox_xdvdfs_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "3e2719dffc2ea3f34e2442f7015ab65c2e5b2ea59f3f385f4ed98eefcfaf55f3" ] && echo "XISO_XBOX_XDVDFS_PURE_GS_GATE=PASS" || { echo "XISO_XBOX_XDVDFS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify z80-zxspectrum-snap-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/z80-zxspectrum-snap-pure-gs/z80_zxspectrum_snap_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "15d624ccea0d641601c6e01415b5ff52f506667be3a28eb17d9393517ccee269" ] && echo "Z80_ZXSPECTRUM_SNAP_PURE_GS_GATE=PASS" || { echo "Z80_ZXSPECTRUM_SNAP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
