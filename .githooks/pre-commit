@@ -2724,6 +2724,22 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/spectrum-trd-scl-pure-gs/spectrum_t
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/spectrum-trd-scl-pure-gs/spectrum_trd_scl_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "687d9c7756cbf735d78f26d4d463fd7935bb439dd49cdaeba99fb02338fd0c7e" ] && echo "SPECTRUM_TRD_SCL_PURE_GS_GATE=PASS" || { echo "SPECTRUM_TRD_SCL_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rom-patch-ips-pure-gs/rom_patch_ips_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rom-patch-ips-pure-gs/rom_patch_ips_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "3bfdd7d2bd489acf25c224d906f148033eaeed9283c765b3298719e2b89c3ba3" ] && echo "ROM_PATCH_IPS_PURE_GS_GATE=PASS" || { echo "ROM_PATCH_IPS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sega-md-smd-copier-pure-gs/sega_md_smd_copier_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sega-md-smd-copier-pure-gs/sega_md_smd_copier_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "e4635e1597982a3c470a18af6ea03504c2ad884f0414d0b95035c560db6a4ecc" ] && echo "SEGA_MD_SMD_COPIER_PURE_GS_GATE=PASS" || { echo "SEGA_MD_SMD_COPIER_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sharp-x68k-dim-pure-gs/sharp_x68k_dim_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sharp-x68k-dim-pure-gs/sharp_x68k_dim_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "775e4b5621b85639e240890b0b0705f54296bfcafd3c56a10f44f50380681460" ] && echo "SHARP_X68K_DIM_PURE_GS_GATE=PASS" || { echo "SHARP_X68K_DIM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/snes-smw-msu1-pure-gs/snes_smw_msu1_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/snes-smw-msu1-pure-gs/snes_smw_msu1_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "2c5a170eae85d9b096af94baacae49f5234a888427f6541d5ced58dfa05f57a9" ] && echo "SNES_SMW_MSU1_PURE_GS_GATE=PASS" || { echo "SNES_SMW_MSU1_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
