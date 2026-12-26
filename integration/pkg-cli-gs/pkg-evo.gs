@@ -70,26 +70,6 @@ fn init_ext2_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool(b:int) -> int =
-  let _q0 = init_ext2_pool_0(b) in
-  let _q1 = init_ext2_pool_1(b) in
-  let _q2 = init_ext2_pool_2(b) in
-  let _q3 = init_ext2_pool_3(b) in
-  let _q4 = init_ext2_pool_4(b) in
-  let _q5 = init_ext2_pool_5(b) in
-  let _q6 = init_ext2_pool_6(b) in
-  let _q7 = init_ext2_pool_7(b) in
-  let _q8 = init_ext2_pool_8(b) in
-  let _ht0 = init_help_tail_0(b) in
-  let _ht1 = init_help_tail_1(b) in
-  let _ht2 = init_help_tail_2(b) in
-  let _ht3 = init_help_tail_3(b) in
-  let _ht4 = init_help_tail_4(b) in
-  let _ht5 = init_help_tail_5(b) in
-  let _ht6 = init_help_tail_6(b) in
-  let _ht7 = init_help_tail_7(b) in
-  (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _ht0 + _ht1 + _ht2 + _ht3 + _ht4 + _ht5 + _ht6 + _ht7) != 999999999 ? b : b;
-
 // --- Core runtime link helpers (zero-libc pure-GS) ---
 effect(mmap, proc, openat, fstat, read, write, close)
 fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, err_len:int) -> int =
@@ -162,27 +142,6 @@ fn init_stateful_pool_17(b:int) -> int =
   (w0) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_stateful_all(b:int) -> int =
-  let _s0 = init_stateful_pool_0(b) in
-  let _s1 = init_stateful_pool_1(b) in
-  let _s2 = init_stateful_pool_2(b) in
-  let _s3 = init_stateful_pool_3(b) in
-  let _s4 = init_stateful_pool_4(b) in
-  let _s5 = init_stateful_pool_5(b) in
-  let _s6 = init_stateful_pool_6(b) in
-  let _s7 = init_stateful_pool_7(b) in
-  let _s8 = init_stateful_pool_8(b) in
-  let _s9 = init_stateful_pool_9(b) in
-  let _s10 = init_stateful_pool_10(b) in
-  let _s11 = init_stateful_pool_11(b) in
-  let _s12 = init_stateful_pool_12(b) in
-  let _s13 = init_stateful_pool_13(b) in
-  let _s14 = init_stateful_pool_14(b) in
-  let _s15 = init_stateful_pool_15(b) in
-  let _s16 = init_stateful_pool_16(b) in
-  let _s17 = init_stateful_pool_17(b) in
-  (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17) != 999999999 ? b : b;
-
 effect(mmap)
 fn step_ev_dir_inner(b:int, step:int) -> int =
   let pos = bslice_get_u64_le(b, 198056) in
@@ -262,25 +221,6 @@ fn init_evj_pool_12(b:int) -> int =
   let w23 = bslice_put_u64_le_ret(b, 330168, 2466321577946466404) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool(b:int) -> int =
-  let p0 = init_evj_pool_0(b) in
-  let p1 = init_evj_pool_1(b) in
-  let p2 = init_evj_pool_2(b) in
-  let p3 = init_evj_pool_3(b) in
-  let p4 = init_evj_pool_4(b) in
-  let p5 = init_evj_pool_5(b) in
-  let p6 = init_evj_pool_6(b) in
-  let p7 = init_evj_pool_7(b) in
-  let p8 = init_evj_pool_8(b) in
-  let p9 = init_evj_pool_9(b) in
-  let p10 = init_evj_pool_10(b) in
-  let p11 = init_evj_pool_11(b) in
-  let p12 = init_evj_pool_12(b) in
-  let p13 = init_evj_pool_13(b) in
-  let p14 = init_evj_pool_14(b) in
-  let p15 = init_evj_pool_15(b) in
-  (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15) != 999999999 ? b : b;
-
 effect(mmap)
 fn evj_wr_reset(b:int, dst:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 342016, dst) in
