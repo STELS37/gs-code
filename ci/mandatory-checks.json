@@ -6369,9 +6369,11 @@
       "max_age_days": 30,
       "mandatory": true,
       "command": [
-        "sh",
-        "-c",
-        "./bootstrap/gs-seed.x86_64.elf --det-compile std/stdlib_barrier_epoch_core.gs /tmp/gs_cat_be.elf --cli"
+        "bootstrap/gs-seed.x86_64.elf",
+        "--det-compile",
+        "std/stdlib_barrier_epoch_core.gs",
+        "/tmp/gs_cat_be.elf",
+        "--cli"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -6394,9 +6396,11 @@
       "max_age_days": 30,
       "mandatory": true,
       "command": [
-        "sh",
-        "-c",
-        "./bootstrap/gs-seed.x86_64.elf --det-compile std/frame_abi_eof_strict_contract.gs /tmp/gs_cat_fe.elf --cli"
+        "bootstrap/gs-seed.x86_64.elf",
+        "--det-compile",
+        "std/frame_abi_eof_strict_contract.gs",
+        "/tmp/gs_cat_fe.elf",
+        "--cli"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -6419,9 +6423,11 @@
       "max_age_days": 30,
       "mandatory": true,
       "command": [
-        "sh",
-        "-c",
-        "./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/bootstrap_abi_6arg_guard.gs /tmp/gs_cat_ab.elf --cli"
+        "bootstrap/gs-seed.x86_64.elf",
+        "--det-compile",
+        "tests/std/bootstrap_abi_6arg_guard.gs",
+        "/tmp/gs_cat_ab.elf",
+        "--cli"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -7608,9 +7614,8 @@
       "source": "tools/gs-atlas/gs_atlas.gs",
       "tool": "gs-seed",
       "command": [
-        "sh",
-        "-c",
-        "env -i PATH=\"\" /usr/local/bin/gs-atlas check >/dev/null"
+        "/usr/local/bin/gs-atlas",
+        "check"
       ],
       "inputs": [
         "tools/gs-atlas/gs_atlas.gs",
