@@ -240,3 +240,33 @@ fn std_bin_fill_u64(dst:int, b:int, n:int) -> int =
   let rem = n - pos in
   let vr = rem > 0 ? (iterate(std_bin_fill_b_s, rem, dst + pos, bv) & 0) : 0 in
   (vq + vr) & 0;
+
+// === Reusable 8-byte SWAR filters (pure int->int, zero unary ~) ===
+/// [binary] std swar has zero. Params: (w). Returns: int (non-zero if any byte of w is 0x00).
+fn std_swar_has_zero(w:int) -> int =
+  (w - 72340172838076673) & (w ^ -1) & -9187201950435737472;
+
+/// [binary] std swar eq mask. Params: (x). Returns: int (0x80 in each lane where byte==0, zero cross-lane carry).
+fn std_swar_eq_mask(x:int) -> int =
+  ((((x & 9187201950435737471) + 9187201950435737471) | x) ^ -1) & -9187201950435737472;
+
+/// [binary] std swar has byte. Params: (w, rep). Returns: int (non-zero if any byte matches replicated byte rep).
+fn std_swar_has_byte(w:int, rep:int) -> int =
+  std_swar_has_zero(w ^ rep);
+
+/// [binary] std swar has crlf. Params: (w). Returns: int (non-zero if any byte is CR 0x0D or LF 0x0A).
+fn std_swar_has_crlf(w:int) -> int =
+  std_swar_has_byte(w, 723401728380766730) | std_swar_has_byte(w, 940422246894996749);
+
+/// [binary] std swar ascii lower u64. Params: (w). Returns: int (ASCII 'A'..'Z' lowercased to 'a'..'z', MSB>=128 safe).
+fn std_swar_ascii_lower_u64(w:int) -> int =
+  let m7 = w & 9187201950435737471 in
+  w | (((((m7 + 4557430888798830399) & ((m7 + 2676586395008836901) ^ -1)) & (w ^ -1)) >> 2) & 2314885530818453536);
+
+/// [binary] std swar all json ws. Params: (w). Returns: int (1 if all 8 bytes are in {' ','\t','\n','\r'}, else 0).
+fn std_swar_all_json_ws(w:int) -> int =
+  let m = std_swar_eq_mask(w ^ 2314885530818453536) |
+          std_swar_eq_mask(w ^ 651061555542690057) |
+          std_swar_eq_mask(w ^ 723401728380766730) |
+          std_swar_eq_mask(w ^ 940422246894996749) in
+  m == -9187201950435737472 ? 1 : 0;

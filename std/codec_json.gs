@@ -1,5 +1,6 @@
 // Consolidated pure-GS domain module: std/codec_json.gs
 // Members: std/json-integer.gs, std/json-query.gs, std/json.gs, std/json_io.gs, std/json_patch.gs, std/json_pointer.gs, std/validate.gs
+import "std/binary.gs"
 
 // === begin std/json-integer.gs ===
 // Canonical GS Standard Library: std/json-integer (ABI v1)
@@ -872,8 +873,11 @@ fn std_json_skip_ws8_step(st:int, _i:int, ptr:int, len:int) -> int =
   let stop = st >> 32 in
   let pos = st & 4294967295 in
   (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
-  (pos + 8 <= len && buf_u64(ptr, pos) == 2314885530818453536 ? (pos + 8) :
-   (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32))));
+  (pos + 8 <= len ?
+    (let w = buf_u64(ptr, pos) in
+     (w == 2314885530818453536 || std_swar_all_json_ws(w) == 1) ? (pos + 8) :
+     (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32)))) :
+    (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32))));
 
 effect(mmap)
 /// [JSON codec] std json skip ws tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
@@ -934,10 +938,8 @@ fn std_json_skip_str8_step(st:int, _i:int, ptr:int, len:int) -> int =
   (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
   (pos + 8 <= len ?
     (let w = buf_u64(ptr, pos) in
-     let xq = w ^ 2459565876494606882 in
-     let mq = (xq - 72340172838076673) & (xq ^ -1) & -9187201950435737472 in
-     let xb = w ^ 6655295901103053916 in
-     let mb = (xb - 72340172838076673) & (xb ^ -1) & -9187201950435737472 in
+     let mq = std_swar_has_byte(w, 2459565876494606882) in
+     let mb = std_swar_has_byte(w, 6655295901103053916) in
      let mc = (w - 2314885530818453536) & (w ^ -1) & -9187201950435737472 in
      (mq | mb | mc) != 0 ? (pos | (1 << 32)) : (pos + 8)) :
     (pos | (1 << 32)));
