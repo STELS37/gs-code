@@ -779,8 +779,7 @@ fn batch_val_step(b:int, i:int) -> int =
   let idx = 3 + i * 3 in
   (err != 0 || (idx + 2) >= argc) ? b :
   (let b1 = copy_argv(b, idx, 8500000) in
-   let b2 = copy_argv(b1, idx + 1, 14480) in
-   let b3 = copy_argv(b2, idx + 2, 15104) in
+   let b3 = copy_argv(b1, idx + 1, 14480) in
    let cur = rd64(b3, 3560) in
    let avail = 16700000 - cur in
    let use_c = (i < 512 && avail > 0) ? 1 : 0 in
@@ -897,7 +896,8 @@ fn pack_ht_put_s(b:int, i:int) -> int =
 effect(mmap)
 fn pack_ht_put(b:int, sym_off:int, body_off:int) -> int =
   let z = wr64(b, 3664, rd64(b, sym_off) & 2047) + wr64(b, 3672, sym_off) + wr64(b, 3680, body_off) + wr64(b, 3688, 0) in
-  iterate(pack_ht_put_s, 64, b + (z & 0));
+  let b1 = pack_ht_put_s(b + (z & 0), 0) in
+  rd64(b1, 3688) != 0 ? b1 : iterate(pack_ht_put_s, 63, b1);
 
 effect(mmap)
 fn pack_ht_get_s(b:int, i:int) -> int =
@@ -913,7 +913,8 @@ fn pack_ht_get_s(b:int, i:int) -> int =
 effect(mmap)
 fn pack_ht_get(b:int, sym_off:int, out_off:int) -> int =
   let z = wr64(b, 3664, rd64(b, sym_off) & 2047) + wr64(b, 3672, sym_off) + wr64(b, 3680, out_off) + wr64(b, 3688, 0) in
-  let b1 = iterate(pack_ht_get_s, 64, b + (z & 0)) in
+  let b0 = pack_ht_get_s(b + (z & 0), 0) in
+  let b1 = rd64(b0, 3688) != 0 ? b0 : iterate(pack_ht_get_s, 63, b0) in
   rd64(b1, 3688) == 1 ? 1 : 0;
 
 effect(mmap)

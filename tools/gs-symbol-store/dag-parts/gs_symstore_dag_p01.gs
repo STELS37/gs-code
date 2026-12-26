@@ -990,7 +990,16 @@ fn find_nl_chunk(b:int, k:int) -> int =
 
 effect(mmap)
 fn find_nl(b:int, base:int, pos:int, end:int) -> int =
-  find_ch(b, base, pos, end, 10);
+  let e1 = (pos + 64) < end ? (pos + 64) : end in
+  let r1 = find_ch(b, base, pos, e1, 10) in
+  (r1 < e1 || e1 >= end) ? r1 :
+  (let e2 = (pos + 256) < end ? (pos + 256) : end in
+   let r2 = find_ch(b, base, e1, e2, 10) in
+   (r2 < e2 || e2 >= end) ? r2 :
+   (let e3 = (pos + 1024) < end ? (pos + 1024) : end in
+    let r3 = find_ch(b, base, e2, e3, 10) in
+    (r3 < e3 || e3 >= end) ? r3 :
+    find_ch(b, base, e3, end, 10)));
 
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
 effect(mmap, fsync, mkdir, unlink, rename, getpid)
@@ -1105,11 +1114,14 @@ fn compute_sig_sha_reuse(b:int, body_off:int, body_len:int, body_sha_off:int, si
   let b1 = sig_scan_step(b + (z0 & 0), 0) in
   (rd64(b1, 2120) != 0 || rd64(b1, 2112) >= body_len) ?
     (rd64(b1, 2120) != 0 ? b1 : copy_bytes(b1, sig_out, body_sha_off, 65)) :
-    (let b2 = iterate(sig_scan_step, 7, b1) in
-     (rd64(b2, 2120) != 0 || rd64(b2, 2112) >= body_len) ?
-       (rd64(b2, 2120) != 0 ? b2 : copy_bytes(b2, sig_out, body_sha_off, 65)) :
-       (let b3 = iterate(sig_scan_step, 4088, b2) in
-        rd64(b3, 2120) != 0 ? b3 : copy_bytes(b3, sig_out, body_sha_off, 65)));
+    (let b1b = sig_scan_step(b1, 1) in
+     (rd64(b1b, 2120) != 0 || rd64(b1b, 2112) >= body_len) ?
+       (rd64(b1b, 2120) != 0 ? b1b : copy_bytes(b1b, sig_out, body_sha_off, 65)) :
+       (let b2 = iterate(sig_scan_step, 6, b1b) in
+        (rd64(b2, 2120) != 0 || rd64(b2, 2112) >= body_len) ?
+          (rd64(b2, 2120) != 0 ? b2 : copy_bytes(b2, sig_out, body_sha_off, 65)) :
+          (let b3 = iterate(sig_scan_step, 4088, b2) in
+           rd64(b3, 2120) != 0 ? b3 : copy_bytes(b3, sig_out, body_sha_off, 65))));
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
