@@ -2669,7 +2669,7 @@ fn read_and_verify_file(b:int, use_sha:int, exp_off:int) -> int =
       (let _c = sys_close(fd) in
        let _r = _c != 999999999 ? set_reason(b, 16665, 14) : b in
        _r != 999999999 ? 0 : 0) :
-    (sz <= 0 || sz > 131072) ?
+    (sz <= 0 || sz > 262144) ?
       (let _c = sys_close(fd) in
        let _r = _c != 999999999 ? set_reason(b, 16680, 17) : b in
        _r != 999999999 ? 0 : 0) :
