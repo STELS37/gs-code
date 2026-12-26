@@ -621,9 +621,54 @@ fn run_frame_checks(s:ints) -> ints =
   let t34a = write_le32(lz4_frame_encode(s33, 0, 128, 1024, 512), 1024 + 6, 99) in
   chk_fr_err(t34_hc_dec(xxh32_run(t34a, 1024 + 4, 10, 0)), 34, 7);
 
+// ---------------------------------------------------------------------------
+// Checks 35..44: Skippable Frames & Extended Security Guards (BL-051)
+// ---------------------------------------------------------------------------
+fn lz4_skip_check(s:ints, off:int, blen:int) -> int =
+  blen < 8 ? 0 :
+  (u8(s, off + 3) != 24 || u8(s, off + 2) != 77 || u8(s, off + 1) != 42 ||
+   u8(s, off) < 80 || u8(s, off) > 95) ? 0 :
+  u8(s, off + 7) > 127 ? 0 :
+  (8 + u8(s, off + 4) + u8(s, off + 5) * 256 + u8(s, off + 6) * 65536 + u8(s, off + 7) * 16777216) == blen ? 1 : 0;
+
+fn csize_guard_ok(hi32:int, lo32:int) -> int =
+  (hi32 == 0 && lo32 >= 0 && lo32 <= 16777216) ? 1 : 0;
+
+fn put_skip_hdr(s:ints, b:int, m0:int, sz_b0:int, sz_b3:int) -> ints =
+  w(w(w(w(w(w(w(w(s, b, m0), b+1, 42), b+2, 77), b+3, 24), b+4, sz_b0), b+5, 0), b+6, 0), b+7, sz_b3);
+
+fn endmark_ok(s:ints, off:int, blen:int, has_cchk:int) -> int =
+  (off + 4) > blen ? 0 :
+  (u8(s, off) != 0 || u8(s, off + 1) != 0 || u8(s, off + 2) != 0 || u8(s, off + 3) != 0) ? 0 :
+  ((off + 4 + (has_cchk == 1 ? 4 : 0)) == blen) ? 1 : 0;
+
+fn blk_sz_guard_ok(bms_id:int, bsz:int) -> int =
+  bms_id == 4 ? (bsz <= 65536 ? 1 : 0) :
+  bms_id == 5 ? (bsz <= 262144 ? 1 : 0) :
+  bms_id == 6 ? (bsz <= 1048576 ? 1 : 0) :
+  bms_id == 7 ? (bsz <= 4194304 ? 1 : 0) : 0;
+
+fn chk_skip(s:ints, idx:int, blen:int, want_ok:int) -> ints =
+  rec(s, idx, (want_ok == 1 ? lz4_skip_check(s, 0, blen) : (lz4_skip_check(s, 0, blen) == 0 ? 1 : 0)));
+
+fn chk_endm(s:ints, idx:int, off:int, blen:int, has_cchk:int, want_ok:int) -> ints =
+  rec(s, idx, (want_ok == 1 ? endmark_ok(s, off, blen, has_cchk) : (endmark_ok(s, off, blen, has_cchk) == 0 ? 1 : 0)));
+
+fn run_sec_checks(s:ints) -> ints =
+  let s35 = chk_skip(put_skip_hdr(s, 0, 80, 0, 0), 35, 8, 1) in
+  let s36 = chk_skip(put_skip_hdr(s35, 0, 95, 4, 0), 36, 12, 1) in
+  let s37 = chk_skip(put_skip_hdr(s36, 0, 80, 10, 0), 37, 12, 0) in
+  let s38 = chk_skip(put_skip_hdr(s37, 0, 80, 0, 128), 38, 8, 0) in
+  let s39 = rec(s38, 39, csize_guard_ok(0, 16777217) == 0 ? 1 : 0) in
+  let s40 = rec(s39, 40, csize_guard_ok(1, 0) == 0 ? 1 : 0) in
+  let s41 = chk_endm(zero_range(s40, 0, 12), 41, 7, 12, 0, 0) in
+  let s42 = chk_endm(zero_range(s41, 0, 10), 42, 7, 10, 0, 0) in
+  let s43 = rec(s42, 43, blk_sz_guard_ok(4, 65537) == 0 ? 1 : 0) in
+  chk_hdr_err(lz4_parse_header(mk_min_hdr(s43, 0, 96, 0), 0, 7), 44, 6);
+
 fn finalize_gate(s:ints) -> ints =
-  let ok = (r(s, 7937) == 34 && r(s, 7938) == 34 && r(s, 7939) == 0) ? 1 : 0 in
+  let ok = (r(s, 7937) == 44 && r(s, 7938) == 44 && r(s, 7939) == 0) ? 1 : 0 in
   w(w(s, 7936, ok), 7943, 1280980038);
 
 fn main(s:ints) -> ints =
-  finalize_gate(run_frame_checks(run_blk_checks(run_hdr_checks(run_xxh_checks(zero_range(s, 7936, 48))))));
+  finalize_gate(run_sec_checks(run_frame_checks(run_blk_checks(run_hdr_checks(run_xxh_checks(zero_range(s, 7936, 56)))))));
