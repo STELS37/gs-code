@@ -92,6 +92,12 @@ fn op_store_i32() -> int = 35;
 fn op_v128_add_i32x4() -> int = 40;
 fn op_v128_add_f32x4() -> int = 41;
 fn op_ret() -> int = 50;
+fn op_assign() -> int = 51;
+fn op_if() -> int = 52;
+fn op_else() -> int = 53;
+fn op_end_if() -> int = 54;
+fn op_while_begin() -> int = 55;
+fn op_while_end() -> int = 56;
 
 // === Low-level memory helpers ===
 effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
@@ -180,6 +186,10 @@ fn kw_struct() -> int = h6(115, 116, 114, 117, 99, 116); // struct
 fn kw_fn() -> int = h2(102, 110); // fn
 fn kw_let() -> int = h3(108, 101, 116); // let
 fn kw_return() -> int = h6(114, 101, 116, 117, 114, 110); // return
+fn kw_assign() -> int = 0 - 8095376746590842388; // assign
+fn kw_if() -> int = 628023482707099174; // if
+fn kw_else() -> int = 9163537027783908656; // else
+fn kw_while_bounded() -> int = 3335861388042377808; // while_bounded
 fn kw_i64() -> int = h3(105, 54, 52); // i64
 fn kw_int() -> int = h3(105, 110, 116); // int
 fn kw_f32() -> int = h3(102, 51, 50); // f32
@@ -605,7 +615,39 @@ effect(mmap)
 fn parse_stmt_s(done:int, _i:int, m:int) -> int =
   (done != 0 || st_g(m, 48) != 0) ? 1 : (
     let c = peek_c(m) in
-    (c == 125) ? (let _0 = expect_c(m, 125) in 1) : (
+    (c == 125) ? (
+      let _0 = expect_c(m, 125) in
+      let sp = st_g(m, 144) in
+      (sp <= 0) ? (1 + (_0 & 0)) : (
+        let pbase = m + o_st() + 10240 + (sp - 1) * 16 in
+        let kind = g64(pbase, 0) in
+        let cslot = g64(pbase, 8) in
+        (kind == 1) ? (
+          let saved_pos = st_g(m, 56) in
+          let nh = read_id(m) in
+          (nh == kw_else()) ? (
+            let _1 = expect_c(m, 123) in
+            let _2 = emit_ir(m, op_else(), ty_void(), 0, 0, 0, 0, 0) in
+            let _3 = p64(pbase, 0, 2) + p64(pbase, 8, 0) in
+            (st_g(m, 48) != 0) ? 1 : (0 + ((_0 + _1 + _2 + _3) & 0))
+          ) : (
+            let _1 = st_s(m, 56, saved_pos) in
+            let _2 = emit_ir(m, op_end_if(), ty_void(), 0, 0, 0, 0, 0) in
+            let _3 = st_s(m, 144, sp - 1) in
+            0 + ((_0 + _1 + _2 + _3) & 0)
+          )
+        ) :
+        (kind == 2) ? (
+          let _1 = emit_ir(m, op_end_if(), ty_void(), 0, 0, 0, 0, 0) in
+          let _2 = st_s(m, 144, sp - 1) in
+          0 + ((_0 + _1 + _2) & 0)
+        ) : (
+          let _1 = emit_ir(m, op_while_end(), ty_void(), 0, cslot, 0, 0, 0) in
+          let _2 = st_s(m, 144, sp - 1) in
+          0 + ((_0 + _1 + _2) & 0)
+        )
+      )
+    ) : (
       let h = read_id(m) in
       (h == 0) ? (let _e = st_s(m, 48, 23) in 1) :
       (h == kw_let()) ? (
@@ -697,6 +739,63 @@ fn parse_stmt_s(done:int, _i:int, m:int) -> int =
           let _1 = emit_ir(m, op_ret(), ty_i64(), 0, s, 0, 0, 0) in
           let _2 = st_s(m, 64, 1) in
           0 + ((_0 + _1 + _2) & 0)
+        )
+      ) :
+      (h == kw_assign()) ? (
+        let _0 = expect_c(m, 40) in
+        let dst_h = read_id(m) in
+        let si = find_sym(m, dst_h) in
+        let _1 = expect_c(m, 44) in
+        let vs = parse_expr(m) in let tvs = st_g(m, 112) in
+        let _2 = expect_c(m, 41) in
+        let _3 = expect_c(m, 59) in
+        (st_g(m, 48) != 0) ? 1 :
+        (si < 0) ? (let _e = st_s(m, 48, 22) in 1) : (
+          let symp = m + o_syms() + si * 32 in
+          let dst_ty = g64(symp, 8) in
+          let dst_slot = g64(symp, 16) in
+          (dst_ty != ty_i64() || tvs != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) : (
+            let _4 = emit_ir(m, op_assign(), ty_i64(), dst_slot, vs, 0, 0, 0) in
+            let _5 = st_s(m, 136, 1) in
+            0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+          )
+        )
+      ) :
+      (h == kw_if()) ? (
+        let _0 = expect_c(m, 40) in
+        let cs = parse_expr(m) in let cty = st_g(m, 112) in
+        let _1 = expect_c(m, 41) in
+        let _2 = expect_c(m, 123) in
+        let sp = st_g(m, 144) in
+        (st_g(m, 48) != 0) ? 1 :
+        (cty != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) :
+        (sp >= 32) ? (let _e = st_s(m, 48, 23) in 1) : (
+          let pbase = m + o_st() + 10240 + sp * 16 in
+          let _3 = p64(pbase, 0, 1) + p64(pbase, 8, 0) + st_s(m, 144, sp + 1) in
+          let _4 = emit_ir(m, op_if(), ty_void(), 0, cs, 0, 0, 0) in
+          let _5 = st_s(m, 136, 1) in
+          0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+        )
+      ) :
+      (h == kw_while_bounded()) ? (
+        let _0 = expect_c(m, 40) in
+        let ok = read_int(m) in let lim = st_g(m, 120) in
+        let _1 = expect_c(m, 44) in
+        let cs = parse_expr(m) in let cty = st_g(m, 112) in
+        let _2 = expect_c(m, 41) in
+        let _3 = expect_c(m, 123) in
+        let sp = st_g(m, 144) in
+        (st_g(m, 48) != 0) ? 1 :
+        (ok == 0 || lim <= 0 || lim > 1000000) ? (let _e = st_s(m, 48, 23) in 1) :
+        (cty != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) :
+        (sp >= 32) ? (let _e = st_s(m, 48, 23) in 1) : (
+          let cslot = alloc_slot(m) in
+          let _4 = emit_ir(m, op_const_i64(), ty_i64(), cslot, 0, 0, 0, 0) in
+          let _5 = emit_ir(m, op_while_begin(), ty_void(), 0, cs, cslot, 0, lim) in
+          let pbase = m + o_st() + 10240 + sp * 16 in
+          let _6 = p64(pbase, 0, 3) + p64(pbase, 8, cslot) + st_s(m, 144, sp + 1) in
+          let _7 = st_s(m, 136, 1) in
+          0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
         )
       ) :
       (let _e = st_s(m, 48, 23) in 1)
@@ -797,6 +896,7 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
 
 effect(mmap)
 fn run_optimize(m:int) -> int =
+  (st_g(m, 136) != 0) ? 0 :
   let _0 = zero_mem(m + o_optc(), 4096) + zero_mem(m + o_live(), 1024) in
   let n = st_g(m, 32) in
   let _1 = iterate(opt_fold_s, n, _0, m) in
@@ -917,12 +1017,89 @@ fn x86_emit_s(st:int, i:int, m:int) -> int =
                eb2(m, 49, 255) +                   // xor edi, edi
                eb2(m, 15, 5) in                    // syscall
       st + _0
+    ) :
+    (op == op_assign()) ? (
+      let _0 = x_ld_rax(m, a) in
+      let _1 = x_st_rax(m, dst) in
+      st + ((_0 + _1) & 0)
+    ) :
+    (op == op_if()) ? (
+      let _0 = x_ld_rax(m, a) in
+      let _1 = eb3(m, 72, 133, 192) in
+      let _2 = eb2(m, 15, 132) in
+      let ppos = st_g(m, 88) in
+      let _3 = ew32(m, 0) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + sp * 32 in
+      let _4 = p64(bbase, 0, 1) in
+      let _5 = p64(bbase, 8, ppos) in
+      let _6 = st_s(m, 128, sp + 1) in
+      st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)
+    ) :
+    (op == op_else()) ? (
+      let _0 = eb(m, 233) in
+      let jpos = st_g(m, 88) in
+      let _1 = ew32(m, 0) in
+      let cur = st_g(m, 88) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + (sp - 1) * 32 in
+      let ppos = g64(bbase, 8) in
+      let _2 = p32(m + o_out(), ppos, cur - (ppos + 4)) in
+      let _3 = p64(bbase, 0, 2) in
+      let _4 = p64(bbase, 8, jpos) in
+      st + ((_0 + _1 + _2 + _3 + _4) & 0)
+    ) :
+    (op == op_end_if()) ? (
+      let cur = st_g(m, 88) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + (sp - 1) * 32 in
+      let ppos = g64(bbase, 8) in
+      let _0 = p32(m + o_out(), ppos, cur - (ppos + 4)) in
+      let _1 = st_s(m, 128, sp - 1) in
+      st + ((_0 + _1) & 0)
+    ) :
+    (op == op_while_begin()) ? (
+      let lstart = st_g(m, 88) in
+      let _0 = x_ld_rax(m, b) in
+      let _1 = eb2(m, 72, 185) in
+      let _2 = ew64(m, imm) in
+      let _3 = eb3(m, 72, 57, 200) in
+      let _4 = eb2(m, 15, 141) in
+      let p1 = st_g(m, 88) in
+      let _5 = ew32(m, 0) in
+      let _6 = x_ld_rax(m, a) in
+      let _7 = eb3(m, 72, 133, 192) in
+      let _8 = eb2(m, 15, 132) in
+      let p2 = st_g(m, 88) in
+      let _9 = ew32(m, 0) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + sp * 32 in
+      let _a = p64(bbase, 0, 3) + p64(bbase, 8, lstart) + p64(bbase, 16, p1) + p64(bbase, 24, p2) + st_s(m, 128, sp + 1) in
+      st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0)
+    ) :
+    (op == op_while_end()) ? (
+      let _0 = x_ld_rax(m, a) in
+      let _1 = eb4(m, 72, 131, 192, 1) in
+      let _2 = x_st_rax(m, a) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + (sp - 1) * 32 in
+      let lstart = g64(bbase, 8) in
+      let p1 = g64(bbase, 16) in
+      let p2 = g64(bbase, 24) in
+      let _3 = eb(m, 233) in
+      let jpos = st_g(m, 88) in
+      let _4 = ew32(m, lstart - (jpos + 4)) in
+      let cur = st_g(m, 88) in
+      let _5 = p32(m + o_out(), p1, cur - (p1 + 4)) in
+      let _6 = p32(m + o_out(), p2, cur - (p2 + 4)) in
+      let _7 = st_s(m, 128, sp - 1) in
+      st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
     ) : st
   );
 
 effect(mmap)
 fn emit_x86_64(m:int) -> int =
-  let _0 = st_s(m, 88, 120) in
+  let _0 = st_s(m, 88, 120) + st_s(m, 128, 0) in
   // Prologue: push rbp; mov rbp, rsp; sub rsp, 4096; lea r12, [rbp - 4096]
   let _1 = eb4(m, 85, 72, 137, 229) +
            eb3(m, 72, 129, 236) + ew32(m, 4096) +
@@ -1037,12 +1214,85 @@ fn a64_emit_s(st:int, i:int, m:int) -> int =
                ew32(m, 3531603968) + // movz x0, #0
                ew32(m, 3556769793) in // svc #0
       st + _0
+    ) :
+    (op == op_assign()) ? (
+      let _0 = a_ld_x0(m, a) in
+      let _1 = a_st_x0(m, dst) in
+      st + ((_0 + _1) & 0)
+    ) :
+    (op == op_if()) ? (
+      let _0 = a_ld_x0(m, a) in
+      let ppos = st_g(m, 88) in
+      let _1 = ew32(m, 3019898880) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + sp * 32 in
+      let _2 = p64(bbase, 0, 1) + p64(bbase, 8, ppos) + st_s(m, 128, sp + 1) in
+      st + ((_0 + _1 + _2) & 0)
+    ) :
+    (op == op_else()) ? (
+      let jpos = st_g(m, 88) in
+      let _0 = ew32(m, 335544320) in
+      let cur = st_g(m, 88) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + (sp - 1) * 32 in
+      let ppos = g64(bbase, 8) in
+      let imm19 = ((cur - ppos) >> 2) & 524287 in
+      let _1 = p32(m + o_out(), ppos, 3019898880 | (imm19 << 5)) in
+      let _2 = p64(bbase, 0, 2) + p64(bbase, 8, jpos) in
+      st + ((_0 + _1 + _2) & 0)
+    ) :
+    (op == op_end_if()) ? (
+      let cur = st_g(m, 88) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + (sp - 1) * 32 in
+      let kind = g64(bbase, 0) in
+      let ppos = g64(bbase, 8) in
+      let off = (cur - ppos) >> 2 in
+      let ins = (kind == 1) ? (3019898880 | ((off & 524287) << 5)) : (335544320 | (off & 67108863)) in
+      let _0 = p32(m + o_out(), ppos, ins) + st_s(m, 128, sp - 1) in
+      st + (_0 & 0)
+    ) :
+    (op == op_while_begin()) ? (
+      let lstart = st_g(m, 88) in
+      let _0 = a_ld_x0(m, b) in
+      let _1 = ew32(m, 2852127713) in
+      let _2 = a_mov64_x0(m, imm) in
+      let _3 = ew32(m, 3942645823) in
+      let p1 = st_g(m, 88) in
+      let _4 = ew32(m, 1409286154) in
+      let _5 = a_ld_x0(m, a) in
+      let p2 = st_g(m, 88) in
+      let _6 = ew32(m, 3019898880) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + sp * 32 in
+      let _7 = p64(bbase, 0, 3) + p64(bbase, 8, lstart) + p64(bbase, 16, p1) + p64(bbase, 24, p2) + st_s(m, 128, sp + 1) in
+      st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
+    ) :
+    (op == op_while_end()) ? (
+      let _0 = a_ld_x0(m, a) in
+      let _1 = ew32(m, 2432697344) in
+      let _2 = a_st_x0(m, a) in
+      let sp = st_g(m, 128) in
+      let bbase = m + o_st() + 8192 + (sp - 1) * 32 in
+      let lstart = g64(bbase, 8) in
+      let p1 = g64(bbase, 16) in
+      let p2 = g64(bbase, 24) in
+      let jpos = st_g(m, 88) in
+      let boff = ((lstart - jpos) >> 2) & 67108863 in
+      let _3 = ew32(m, 335544320 | boff) in
+      let cur = st_g(m, 88) in
+      let off1 = ((cur - p1) >> 2) & 524287 in
+      let off2 = ((cur - p2) >> 2) & 524287 in
+      let _4 = p32(m + o_out(), p1, 1409286154 | (off1 << 5)) in
+      let _5 = p32(m + o_out(), p2, 3019898880 | (off2 << 5)) in
+      let _6 = st_s(m, 128, sp - 1) in
+      st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)
     ) : st
   );
 
 effect(mmap)
 fn emit_aarch64(m:int) -> int =
-  let _0 = st_s(m, 88, 120) in
+  let _0 = st_s(m, 88, 120) + st_s(m, 128, 0) in
   // Prologue: sub sp, sp, #4096 (0xD14007FF); add x19, sp, #2048 (0x912003F3)
   let _1 = ew32(m, 3510634495) + ew32(m, 2434794483) in
   let _2 = iterate(a64_emit_s, st_g(m, 32), (_0 + _1) & 0, m) in
@@ -1134,7 +1384,28 @@ fn wasm_emit_s(st:int, i:int, m:int) -> int =
                eb3(m, 253, vop, 1) +
                eb4(m, 253, 11, 0, 0) in st + _0
     ) :
-    (op == op_ret()) ? (let _0 = w_get(m, a) + eb(m, 15) in st + _0) : st
+    (op == op_ret()) ? (let _0 = w_get(m, a) in let _1 = eb(m, 15) in st + ((_0 + _1) & 0)) :
+    (op == op_assign()) ? (let _0 = w_get(m, a) in let _1 = w_set(m, dst) in st + ((_0 + _1) & 0)) :
+    (op == op_if()) ? (let _0 = w_get(m, a) in let _1 = eb4(m, 66, 0, 82, 4) in let _2 = eb(m, 64) in st + ((_0 + _1 + _2) & 0)) :
+    (op == op_else()) ? (let _0 = eb(m, 5) in st + _0) :
+    (op == op_end_if()) ? (let _0 = eb(m, 11) in st + _0) :
+    (op == op_while_begin()) ? (
+      let _0 = eb4(m, 2, 64, 3, 64) in
+      let _1 = w_get(m, b) in
+      let _2 = eb(m, 66) in
+      let _3 = e_sleb(m, imm) in
+      let _4 = eb3(m, 89, 13, 1) in
+      let _5 = w_get(m, a) in
+      let _6 = eb3(m, 80, 13, 1) in
+      st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)
+    ) :
+    (op == op_while_end()) ? (
+      let _0 = w_get(m, a) in
+      let _1 = eb3(m, 66, 1, 124) in
+      let _2 = w_set(m, a) in
+      let _3 = eb4(m, 12, 0, 11, 11) in
+      st + ((_0 + _1 + _2 + _3) & 0)
+    ) : st
   );
 
 effect(mmap)
