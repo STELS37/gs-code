@@ -7,7 +7,7 @@ import "gs_verify_bin_common.gs"
 //   3. std/sha256_fast_stream.gs exports pure-GS s256f_rnd_8x_s/s256f_bswap32 without PROT_EXEC (ASM_S=0)
 //   4. tools/gs-canon/sha256_fastpath_gate.gs exports all 4 canonical ABI functions + bounds
 //      (-22 EINVAL, 67108864 B cap) with zero PROT_EXEC calls
-//   5. docs/CRYPTO_FASTPATH_ABI.md documents the ABI contract and migration map
+//   5. tools/gs-canon/sha256_fastpath_gate.gs carries the inline ABI contract (gs_sha256_compress_block, RWE_SEGMENTS)
 //
 // Zero libc, zero external tools, deterministic under env -i PATH="".
 
@@ -128,11 +128,13 @@ fn main() -> int =
   let l2 = p4(pat, l1, 116,101,99,116) in
   let c_fg5 = n_fg > 0 ? chk_absent(buf, n_fg, pat, l2) : 0 in
 
-  // 5) docs/CRYPTO_FASTPATH_ABI.md
-  let o = p8(path, 0, 100,111,99,115,47,67,82,89) in
-  let o = p8(path, o, 80,84,79,95,70,65,83,84) in
-  let o = p8(path, o, 80,65,84,72,95,65,66,73) in
-  let o = p4(path, o, 46,109,100,0) in
+  // 5) inline ABI contract in tools/gs-canon/sha256_fastpath_gate.gs
+  let o = p8(path, 0, 116,111,111,108,115,47,103,115) in
+  let o = p8(path, o, 45,99,97,110,111,110,47,115) in
+  let o = p8(path, o, 104,97,50,53,54,95,102,97) in
+  let o = p8(path, o, 115,116,112,97,116,104,95,103) in
+  let o = p4(path, o, 97,116,101,46) in
+  let o = p4(path, o, 103,115,0,0) in
   let n_doc = load_file(path, buf, cap) in
   let l1 = p8(pat, 0, 103,115,95,115,104,97,50,53) in
   let l2 = p8(pat, l1, 54,95,99,111,109,112,114,101) in

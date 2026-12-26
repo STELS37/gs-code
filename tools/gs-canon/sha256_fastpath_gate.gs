@@ -1,7 +1,10 @@
 import "gs_verify_bin_common.gs"
 // tools/gs-canon/sha256_fastpath_gate.gs
 // Isolated zero-libc pure-GS SHA-256 fast-path ABI dispatcher & live verification gate.
-// Strictly implements docs/CRYPTO_FASTPATH_ABI.md without touching gs_driver_p3.c,
+// Strictly implements the inline SHA-256 fast-path ABI contract without touching gs_driver_p3.c,
+/// ABI Contract (inline spec; markdown retired):
+/// - Entrypoint: gs_sha256_compress_block(state_ptr, blk_ptr, nblocks) -> int (0 ok, -22 EINVAL, 67108864 B cap)
+/// - W^X policy: RWE_SEGMENTS and runtime PROT_EXEC mmap/mprotect are strictly forbidden.
 // S1-S5, ci/checks.tsv, or tools/gs-symbol-store/.
 //
 // W^X note: PROT_EXEC (0x4) is forbidden in pure-GS mmap (src/selfhost/cap-io-policy.gs:18),
@@ -23,7 +26,7 @@ import "gs_verify_bin_common.gs"
 //   24576..57343:    /proc/cpuinfo read buffer (32 KiB)
 //   65536..1114111:  1 MiB input buffer
 
-// ABI constants (docs/CRYPTO_FASTPATH_ABI.md §3.2)
+// ABI constants (inline contract §3.2)
 import "std/slice.gs"
 fn abi_cap_shani() -> int = 1;
 fn abi_cap_scalar_asm() -> int = 2;

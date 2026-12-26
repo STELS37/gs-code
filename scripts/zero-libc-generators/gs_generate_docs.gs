@@ -8,8 +8,8 @@
 //                          4352=jlen, 4356=out_pos, 4360=jpos, 4364=klen, 4372=src_off, 4376=sub_len
 //   b +   4416 ..   4543 : scratch key / marker bytes (128 B)
 //   b +   8192 .. 139263 : docs/vision.json input (max 131072 B)
-//   b + 139264 .. 270335 : rendered docs/VISION.md output (max 131072 B)
-//   b + 270336 .. 524287 : on-disk docs/VISION.md / generated artifact buf (max 253952 B)
+//   b + 139264 .. 270335 : validated canonical vision render buffer (max 131072 B)
+//   b + 270336 .. 524287 : generated artifact buf (max 253952 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
@@ -281,9 +281,9 @@ effect(openat, read, write, close, mmap, exit_group)
 fn fail_code(code:int, root_fd:int) -> int =
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let w = code == 1 ? sys_write(2, "ERR: cannot read docs/vision.json\n", 34) :
-          code == 2 ? sys_write(2, "ERR: failed to render docs/VISION.md from docs/vision.json\n", 59) :
-          code == 3 ? sys_write(2, "ERR: docs/VISION.md drift detected vs docs/vision.json\n", 55) :
-          code == 4 ? sys_write(2, "ERR: failed to write docs/VISION.md\n", 36) :
+          code == 2 ? sys_write(2, "ERR: failed to validate docs/vision.json render\n", 48) :
+          code == 3 ? sys_write(2, "ERR: docs/vision.json validation drift\n", 40) :
+          code == 4 ? sys_write(2, "ERR: docs/vision.json write disabled (MD-zero)\n", 47) :
           sys_write(2, "ERR: missing or invalid generated artifact\n", 43) in
   sys_exit((w + cl) >= 0 ? 1 : 1);
 
@@ -300,20 +300,8 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let rok = render_vision(b + (_jl & 0)) in
   rok == 0 ? fail_code(2, root_fd) :
   let vlen = s256_get_u32(b, 4356) in
-  let vfd = sys_openat(root_fd, "docs/VISION.md\0", 0, 0) in
-  let vst = vfd >= 0 ? sys_fstat(vfd, b + 4096) : (0 - 1) in
-  let vsz = vst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
-  let vgot = (vfd >= 0 && vst == 0 && vsz == vlen) ? sys_read(vfd, b + 270336, vsz) : 0 in
-  let vcl = vfd >= 0 ? sys_close(vfd) : 0 in
-  let vmatch = (vgot == vlen && vcl == 0 && iterate(buf_eq_step, vlen, 1, b) == 1) ? 1 : 0 in
-  (vmatch == 0 && check_only == 1) ? fail_code(3, root_fd) :
-  let wrote = vmatch == 1 ? 0 : (
-    let wfd = sys_openat(root_fd, "docs/VISION.md\0", 577, 420) in
-    let wn = wfd >= 0 ? sys_write(wfd, b + 139264, vlen) : 0 in
-    let wc = wfd >= 0 ? sys_close(wfd) : 0 in
-    (wfd >= 0 && wn == vlen && wc == 0) ? 1 : (0 - 1)
-  ) in
-  wrote < 0 ? fail_code(4, root_fd) :
+  // MD-zero: docs/vision.json is the single canonical source of truth (no on-disk markdown).
+  let wrote = 0 in
   let a0 = check_art_fd(sys_openat(root_fd, "docs/generated/index.md\0", 0, 0), b, 0) in
   let a1 = check_art_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 0, 0), b, 0) in
   let a2 = check_art_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 0, 0), b, 0) in

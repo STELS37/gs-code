@@ -1,6 +1,6 @@
 GSBUNDLE
 COUNT 741
-TOTAL_BYTES 12356338
+TOTAL_BYTES 12356340
 integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.gs	29935	b2f630e2625be5bd3f13412cb5d997e99f3c8d352b97c7d5374819bb63e08a5f
 // Pure-GS zero-libc port of integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.c
 
@@ -184469,13 +184469,13 @@ fn gs_replay_store_engine_eval(mode:int, seq:int, op_code:int, payload:int, expe
     ((mode == 3) ? rp_check_trunc(seq, snap_or_len) :
     ((mode == 4) ? rp_rollback_decision(seq, snap_or_len, expected_hash) : 11)))));
 
-integration/pkg-cli-gs/guide.json	75826	38989f9ecd5f098ff68b533ea59bbcb7aae0e4cbc7eae79091f3166567c64034
+integration/pkg-cli-gs/guide.json	75828	e2d7cb15ca53bad45e1b08d4c2b77bdf4f9bfd20fcc11ec86cfcc30d89caa9b6
 {
   "schema": "gs-code/agent-guide-v1",
   "version": "0.5.0",
   "mission": "Enable AI agents to design, implement, verify, execute and evolve complete software systems with lower total engineering and computation cost, on a self-hosting GS-owned foundation with no mandatory third-party software dependencies in the target core.",
   "vision": {
-    "documentation": "docs/VISION.md",
+    "documentation": "docs/vision.json",
     "source": "docs/vision.json",
     "summary": "Reason from first principles, not inherited software conventions. Prefer shared canonical semantics, goal-directed construction, independently checked evidence and reuse over repeated work. Prioritize agent authoring effectiveness alongside self-hosting and runnable native application slices. Reduce model work through typed, goal-directed construction and shared verified knowledge; treat recurring agent failures as language-design evidence. Preserve behavior and measure total cost; retire mandatory host dependencies. The target is a self-hosting, dependency-independent GS core; current host tools are transitional or optional compatibility and independent verification instruments. MCP is optional compatibility for the hosted prototype, not a required interaction protocol. Derive operational knowledge from actual GS declarations, types, contracts, semantic identities and verified evidence; strategic guidance is advisory, not a runtime prerequisite.",
     "milestones": [
