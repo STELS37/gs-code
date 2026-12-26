@@ -4038,6 +4038,15 @@ jobs:
       - name: Verify varnish-vcl-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/varnish-vcl-hdr-pure-gs/varnish_vcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'aa095a5e8b6842f759565d630b45aab70c2d5d621bc9cf29e87093a1acd056f7'
 
+      - name: Verify htmlhint-json-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/htmlhint-json-cfg-hdr-pure-gs/htmlhint_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '24f3f00c7e635cf56e1083214ae7aa574646fadba1cd23037b06f90aacfc60f8'
+      - name: Verify iproute2-rt-dsfield-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iproute2-rt-dsfield-hdr-pure-gs/iproute2_rt_dsfield_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '02cdd7a77f7683e7847d57e4310ed0c68095f2eec6e14f1f454d27fb2e04b470'
+      - name: Verify loki-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/loki-yaml-cfg-hdr-pure-gs/loki_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'a197c67a52362779b3c691e4478345299899f20f18b5c5655d1445fecff88719'
+      - name: Verify proftpd-conf-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/proftpd-conf-hdr-pure-gs/proftpd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '1677ed70d17227587faa188efd71ca59a5488ae138cb1f7467cf4485284fa3aa'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
