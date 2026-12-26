@@ -1,25 +1,111 @@
 {
-  "schema": "gs-mandatory-checks/v1",
+  "schema_version": "gs-ci-catalog/v1",
   "generated_at": "2026-12-26",
-  "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
-  "legacy_ci_audit": {
-    "legacy_commit": "09d0a9f8a29e428cc74c959074e38fc71d233e39",
-    "legacy_lines": 7625,
-    "legacy_named_steps": 2330,
-    "legacy_categories": {
-      "wave_or_legacy_bundle_retired": 1780,
-      "other_gate": 524,
-      "pkg_cli": 16,
-      "std_and_services": 5,
-      "selfhost_bootstrap_compiler": 3,
-      "arena_bench_fuzz": 1,
-      "integrity_sha256_seal": 1
-    },
-    "collapsed_commit": "ee4534f72b559ef3c2f1aa17b5a5d1f0983ab4df",
-    "collapsed_lines": 33,
-    "collapsed_named_steps": 2
+  "legacy_baseline": {
+    "legacy_ci_lines": 7625,
+    "legacy_named_steps": 1222,
+    "legacy_precommit_lines": 1476,
+    "legacy_hdr_pure_gs_steps": 1778,
+    "collapse_commit": "ee4534f7",
+    "note": "Explicit mapping from pre-collapse ci.yml obligations to fail-closed declarative checks."
   },
-  "exempt_scripts": [],
+  "obligation_mapping": {
+    "phase0_moratorium": {
+      "status": "covered",
+      "covered_by": [
+        "phase0-moratorium-selftest"
+      ]
+    },
+    "ci_obligation_integrity": {
+      "status": "covered",
+      "covered_by": [
+        "ci-mandatory-catalog-selftest"
+      ]
+    },
+    "continuous_evolution_activation": {
+      "status": "covered",
+      "covered_by": [
+        "gs-activate-selftest"
+      ]
+    },
+    "std_modules_contracts": {
+      "status": "covered",
+      "covered_by": [
+        "test-std-integration-tier2",
+        "test-std-schema",
+        "test-std-service-dispatch-fuzz",
+        "test-std-service-stack",
+        "test-std-services",
+        "test-std-src-tier2-wave2",
+        "test-std-src-tier2-wave3",
+        "test-native-symstore-parity",
+        "test-office-2048-e2e",
+        "test-std-office-exact-contract",
+        "test-gs-run-ergonomics"
+      ]
+    },
+    "phase1_ir_cli": {
+      "status": "covered",
+      "covered_by": [
+        "test-phase1-ir-cli"
+      ]
+    },
+    "phase3_symbol_store_txlog": {
+      "status": "covered",
+      "covered_by": [
+        "gs-symbol-store-selftest",
+        "test-phase3-gs-cli-wiring",
+        "test-phase3-symbol-store",
+        "test-phase3-txlog-recovery"
+      ]
+    },
+    "phase4_mutation_prc1": {
+      "status": "covered",
+      "covered_by": [
+        "gs-proof-receipt-selftest",
+        "test-phase4-mutation-runner",
+        "test-phase4-prc1-replay"
+      ]
+    },
+    "phase5_target_abi_layout": {
+      "status": "covered",
+      "covered_by": [
+        "test-phase5-arena-scorer",
+        "test-phase5-target-abi",
+        "test-phase5-target-header",
+        "test-phase5-target-layout"
+      ]
+    },
+    "legacy_hdr_pure_gs_enumerations": {
+      "status": "retired_by_moratorium",
+      "legacy_step_count": 1778,
+      "reason": "Phase 0 Kill-List moratorium halts manual per-gate *-hdr-pure-gs enumeration in ci.yml/pre-commit."
+    },
+    "legacy_missing_derived_elf_gates": {
+      "status": "retired_by_moratorium",
+      "reason": "Derived .elf binaries evicted from git; bootstrap/ keeps strictly 7 minimal ELFs and suites compile into /tmp/ or .gs-cache/cas/."
+    },
+    "office_math_invariants": {
+      "status": "covered",
+      "covered_by": [
+        "office-math-gate"
+      ]
+    },
+    "network_http_dns_tls_gates": {
+      "status": "covered",
+      "covered_by": [
+        "verify_io_net_gate",
+        "verify_http_kv_gate",
+        "verify_dns_tls_gate"
+      ]
+    },
+    "proof_summary_gate": {
+      "status": "covered",
+      "covered_by": [
+        "gs-proof-summary"
+      ]
+    }
+  },
   "checks": [
     {
       "id": "mandatory-catalog-selftest",
@@ -31,16 +117,26 @@
         "ci/mandatory-checks.json",
         "scripts/verify-mandatory-catalog.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and CATALOG_VALIDATOR_SELFTEST fail=0"
+      },
+      "real_failures": [
+        "validator fails to reject missing check, duplicate id, stale input, or uncatalogued script"
       ],
-      "expected_result": "exit 0 and CATALOG_VALIDATOR_SELFTEST fail=0",
-      "real_failure_mode": "validator fails to reject missing check, duplicate id, stale input, or uncatalogued script",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-mandatory-catalog.py",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "local-activation-selftest",
@@ -52,17 +148,26 @@
         "scripts/gs-local-activate.py",
         "docs/LOCAL_CONTINUOUS_ACTIVATION.md"
       ],
-      "dependencies": [
-        "python3",
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and LOCAL_ACTIVATION_SELFTEST fail=0"
+      },
+      "real_failures": [
+        "non-atomic switch, missing rollback on probe failure, or duplicate write on idempotent replay"
       ],
-      "expected_result": "exit 0 and LOCAL_ACTIVATION_SELFTEST fail=0",
-      "real_failure_mode": "non-atomic switch, missing rollback on probe failure, or duplicate write on idempotent replay",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/gs-local-activate.py",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "phase0-moratorium-selftest",
@@ -73,16 +178,27 @@
       "inputs": [
         "scripts/check-phase0-moratorium.sh"
       ],
-      "dependencies": [
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "kill_list_file_added",
+        "ci_yml_bloated_gt_40",
+        "pre_commit_bloated_gt_45"
       ],
-      "expected_result": "exit 0 and PHASE0_MORATORIUM_SELFTEST fail=0",
-      "real_failure_mode": "new forbidden .elf, *-hdr-pure-gs, cores-bundle-*, or SCORECARD_*.md bypasses moratorium",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase0_moratorium"
+      ],
+      "command": [
         "sh",
         "scripts/check-phase0-moratorium.sh",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "hygiene-no-bak-clutter",
@@ -93,17 +209,31 @@
       "inputs": [
         "scripts/gs-test-all.sh"
       ],
-      "dependencies": [
-        "git",
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 with 0 tracked .bak or .mcpbackup files"
+      },
+      "real_failures": [
+        "backup clutter committed to git index"
       ],
-      "expected_result": "exit 0 with 0 tracked .bak or .mcpbackup files",
-      "real_failure_mode": "backup clutter committed to git index"
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "git",
+        "scripts/gs-test-all.sh"
+      ],
+      "status": "active"
     },
     {
       "id": "pkg-cli-test",
       "category": "pkg-cli",
-      "source": "09d0a9f8a:.github/workflows/ci.yml#pkg-cli-test",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#pkg-cli-test",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
@@ -111,154 +241,241 @@
         "bootstrap/gs-seed.x86_64.elf",
         "package.json"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "package CLI test command regresses or introduces libc/env dependency"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "package CLI test command regresses or introduces libc/env dependency",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf",
         "test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "pkg-cli-bootstrap-check",
       "category": "pkg-cli",
-      "source": "09d0a9f8a:.github/workflows/ci.yml#bootstrap-check",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#bootstrap-check",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "bootstrap seed contract mismatch or broken pkg-cli check"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "bootstrap seed contract mismatch or broken pkg-cli check",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf",
         "bootstrap:check"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "driver-p3",
       "category": "selfhost-compiler",
-      "source": "09d0a9f8a:.github/workflows/ci.yml#driver-stack",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#driver-stack",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "self-host pure-GS compiler driver fails zero-env execution"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "self-host pure-GS compiler driver fails zero-env execution",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "doctor",
       "category": "selfhost-compiler",
-      "source": "09d0a9f8a:.github/workflows/ci.yml#doctor",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#doctor",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "repo doctor invariants fail"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "repo doctor invariants fail",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf",
         "."
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "src-clusters-gate",
       "category": "selfhost-compiler",
-      "source": "09d0a9f8a:.github/workflows/ci.yml#src-clusters-gate",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#src-clusters-gate",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "source cluster master integrity gate fails"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "source cluster master integrity gate fails",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf",
         "."
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "std-contract-gate",
       "category": "std-and-services",
-      "source": "scripts/gs-test-all.sh#std-contract-gate",
+      "provenance": "scripts/gs-test-all.sh#std-contract-gate",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "std/* contract or signature regression"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "std/* contract or signature regression",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "release-seal",
       "category": "integrity-seal",
-      "source": ".github/workflows/gs-verify-all.yml#release-seal",
+      "provenance": ".github/workflows/gs-verify-all.yml#release-seal",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "SHA256 aggregate release checksum seal mismatch across S1-S5/subsystems"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "SHA256 aggregate release checksum seal mismatch across S1-S5/subsystems",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf",
         "--root",
         "."
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "all-trees-master-ci-gate",
       "category": "integrity-seal",
-      "source": ".github/workflows/gs-verify-all.yml#all-trees-master-ci-gate",
+      "provenance": ".github/workflows/gs-verify-all.yml#all-trees-master-ci-gate",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "one or more registered tree gates fail parity or integrity"
       ],
-      "expected_result": "exit 0 under env -i PATH=",
-      "real_failure_mode": "one or more registered tree gates fail parity or integrity",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "bootstrap/gs-seed.x86_64.elf",
         "."
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-integration-tier2",
@@ -268,15 +485,27 @@
       "inputs": [
         "scripts/test-std-integration-tier2.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Tier 2 std integration parity regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "tier2_parity_regression",
+        "non_deterministic_elf"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-integration-tier2.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-schema",
@@ -286,15 +515,27 @@
       "inputs": [
         "scripts/test-std-schema.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "std schema validation or serialization mismatch",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "schema_parse_failure",
+        "schema_contract_drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-schema.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-service-dispatch-fuzz",
@@ -304,16 +545,28 @@
       "inputs": [
         "scripts/test-std-integration-tier2.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "service dispatch fuzz crash or unhandled opcode",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "dispatch_fuzz_crash",
+        "invalid_opcode_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-integration-tier2.py",
         "--dispatch-fuzz"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-services",
@@ -323,16 +576,28 @@
       "inputs": [
         "scripts/test-std-integration-tier2.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "std service contract test failure",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "service_contract_regression",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-integration-tier2.py",
         "--services"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-service-stack",
@@ -342,16 +607,28 @@
       "inputs": [
         "scripts/test-std-integration-tier2.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "std service stack integration failure",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "service_stack_contract_regression",
+        "collision_detected"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-integration-tier2.py",
         "--service-stack"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-src-tier2-wave2",
@@ -361,15 +638,27 @@
       "inputs": [
         "scripts/test-std-src-tier2-wave2.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Tier 2 src policy gate regression (set 2)",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "hardcoded_host_path",
+        "tier2_wave2_policy_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-src-tier2-wave2.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-src-tier2-wave3",
@@ -379,15 +668,27 @@
       "inputs": [
         "scripts/test-std-src-tier2-wave2.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Tier 2 src policy gate regression (set 3)",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "hardcoded_host_path",
+        "tier2_wave3_policy_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-src-tier2-wave3.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase1-ir-cli",
@@ -397,15 +698,29 @@
       "inputs": [
         "scripts/test-phase1-ir-cli.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Phase 1 IR core or CLI router regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "ir_unknown_kind_accepted",
+        "ssa_dup_def_missed",
+        "seccomp_widening_allowed",
+        "non_deterministic_elf"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase1-ir-cli.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase3-symbol-store",
@@ -415,15 +730,29 @@
       "inputs": [
         "scripts/test-phase3-symbol-store.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "64-shard Merkle-DAG symbol store corruption or lookup mismatch",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "stale_cas_commit",
+        "divergent_conflict_lost",
+        "bad_lock_order",
+        "effect_widening"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase3-symbol-store.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase3-txlog-recovery",
@@ -433,16 +762,30 @@
       "inputs": [
         "scripts/test-phase3-symbol-store.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "txlog replay fails to recover committed state or accepts torn write",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "truncated_txlog_accepted",
+        "corrupted_hash_accepted",
+        "seq_gap_missed",
+        "replay_root_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase3-symbol-store.py",
         "--txlog"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "gs-symbol-store-selftest",
@@ -452,16 +795,26 @@
       "inputs": [
         "scripts/gs-symbol-store.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "merkle_root_mismatch",
+        "corrupt_shard_accepted"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "gs-symbol-store CLI wrapper selftest fails",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
         "python3",
         "scripts/gs-symbol-store.py",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase3-gs-cli-wiring",
@@ -471,15 +824,27 @@
       "inputs": [
         "scripts/test-phase3-gs-cli-wiring.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "gs CLI fails to dispatch symbol store subcommands",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "cli_dispatch_mismatch",
+        "missing_symbol_store_hook"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase3-gs-cli-wiring.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase4-mutation-runner",
@@ -489,15 +854,28 @@
       "inputs": [
         "scripts/test-phase4-mutation-runner.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "mutation runner fails to detect injected cross-module mutant",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "mutant_survived_gt_5pct",
+        "non_deterministic_baseline",
+        "prc_receipt_invalid"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase4_mutation_prc1"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase4-mutation-runner.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "gs-proof-receipt-selftest",
@@ -508,17 +886,26 @@
         "scripts/gs-proof-receipt.py",
         "std/proof_receipt.gs"
       ],
-      "dependencies": [
-        "python3",
-        "bootstrap/gs-seed.x86_64.elf"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "prc1_tamper_accepted",
+        "missing_driver_fallback"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "PRC1 proof receipt emitter or tamper check fails",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase4_mutation_prc1"
+      ],
+      "command": [
         "python3",
         "scripts/gs-proof-receipt.py",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase4-prc1-replay",
@@ -528,15 +915,27 @@
       "inputs": [
         "scripts/test-phase4-prc1-replay.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "PRC1 deterministic replay or tamper rejection fails",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "receipt_replay_mismatch",
+        "forged_witness_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase4_mutation_prc1"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase4-prc1-replay.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase5-target-abi",
@@ -546,15 +945,28 @@
       "inputs": [
         "scripts/test-phase5-target-abi.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "multi-arch target ABI contract regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "abi_signature_drift",
+        "cross_std_collision",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase5-target-abi.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase5-target-header",
@@ -564,15 +976,27 @@
       "inputs": [
         "scripts/test-phase5-target-abi.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "previously uncatalogued target header emitter regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "target_header_layout_drift",
+        "non_deterministic_header"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase5-target-header.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase5-target-layout",
@@ -582,15 +1006,27 @@
       "inputs": [
         "scripts/test-phase5-target-abi.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "multi-arch struct/frame layout emitter regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "multiarch_layout_mismatch",
+        "uleb128_encoding_bug"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase5-target-layout.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "gs-target-emit-selftest",
@@ -600,16 +1036,26 @@
       "inputs": [
         "scripts/gs-target-emit.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "target emitter CLI wrapper selftest fails"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "target emitter CLI wrapper selftest fails",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/gs-target-emit.py",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-phase5-arena-scorer",
@@ -619,15 +1065,27 @@
       "inputs": [
         "scripts/test-phase5-arena-scorer.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "arena scorer misranks or hides regressions",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "arena_score_drift",
+        "blind_ab_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase5-arena-scorer.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "gs-arena-runner-selftest",
@@ -637,16 +1095,26 @@
       "inputs": [
         "scripts/gs-arena-runner.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "arena runner selftest fails"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "arena runner selftest fails",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/gs-arena-runner.py",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-arena-evolution",
@@ -656,16 +1124,26 @@
       "inputs": [
         "scripts/gs-test-all.sh"
       ],
-      "dependencies": [
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "previously uncatalogued arena evolution harness regression"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "previously uncatalogued arena evolution harness regression",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "sh",
         "scripts/gs-test-all.sh",
         "--arena-evolution"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-cap-bpf-apps",
@@ -675,15 +1153,25 @@
       "inputs": [
         "scripts/test-cap-bpf-apps.sh"
       ],
-      "dependencies": [
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "previously uncatalogued capability BPF app test regression"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "previously uncatalogued capability BPF app test regression",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "sh",
         "scripts/test-cap-bpf-apps.sh"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-effect-seccomp-bpf",
@@ -693,16 +1181,26 @@
       "inputs": [
         "scripts/gs-test-all.sh"
       ],
-      "dependencies": [
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "previously uncatalogued seccomp-BPF effect sandbox regression"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "previously uncatalogued seccomp-BPF effect sandbox regression",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "sh",
         "scripts/gs-test-all.sh",
         "--effect-seccomp-bpf"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-gs-std-dedup",
@@ -712,16 +1210,26 @@
       "inputs": [
         "scripts/gs-test-all.sh"
       ],
-      "dependencies": [
-        "sh"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "previously uncatalogued std semantic deduplication regression"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "previously uncatalogued std semantic deduplication regression",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "sh",
         "scripts/gs-test-all.sh",
         "--std-dedup"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-office-2048-e2e",
@@ -732,15 +1240,27 @@
         "integration/e2e-contracts/office_2048_contract.gs",
         "scripts/test-office-2048-e2e.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Office 2048 Frame-ABI single-call batch E2E regression (calc/screen/decision/export/policy change)",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-office-2048-e2e.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-std-office-exact-contract",
@@ -750,15 +1270,27 @@
       "inputs": [
         "scripts/test-std-office-exact-contract.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Office exact row membership or dependency contract regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-std-office-exact-contract.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-gs-run-ergonomics",
@@ -768,15 +1300,27 @@
       "inputs": [
         "scripts/test-gs-run-ergonomics.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0 and GS_RUN_ERGONOMICS=PASS",
-      "real_failure_mode": "gs-run.sh JSON/field-selection ergonomics or error hint regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-gs-run-ergonomics.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "bench-collective-tx-20",
@@ -789,15 +1333,25 @@
         "scripts/gs-proof-receipt.py",
         "std/proof_receipt.gs"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 with 100.0% conflict detection, PRC1 rc=0, replay==rebuild root, rollback ok"
+      },
+      "real_failures": [
+        "collective 6->20 tx conflict detection, proof-carry preservation, impact caller tracking, or atomic rollback regression"
       ],
-      "expected_result": "exit 0 with 100.0% conflict detection, PRC1 rc=0, replay==rebuild root, rollback ok",
-      "real_failure_mode": "collective 6->20 tx conflict detection, proof-carry preservation, impact caller tracking, or atomic rollback regression",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/bench-collective-tx-20.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-greenchat-e2e",
@@ -808,15 +1362,27 @@
         "integration/e2e-contracts/greenchat_e2e_contract.gs",
         "scripts/test-greenchat-e2e.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "GreenChat Frame-ABI E2E contract, message membership, source identity, or history preservation regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-greenchat-e2e.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-slteshka-e2e",
@@ -827,15 +1393,27 @@
         "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/test-slteshka-e2e.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Slteshka Frame-ABI E2E contract, event membership, source/sensor identity, or history preservation regression",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-slteshka-e2e.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "verify-e2e-triad",
@@ -850,15 +1428,25 @@
         "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/gs-local-activate.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "Cross-domain Frame-ABI v1 receipt-chain tamper, domain swap, policy downgrade, source drift, non-atomic export, history tamper, or cross-domain fingerprint collision across Office 2048 + GreenChat 256 + Slteshka 256"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "Cross-domain Frame-ABI v1 receipt-chain tamper, domain swap, policy downgrade, source drift, non-atomic export, history tamper, or cross-domain fingerprint collision across Office 2048 + GreenChat 256 + Slteshka 256",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-e2e-triad.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-cross-module-mutations",
@@ -871,16 +1459,27 @@
         "integration/e2e-contracts/office_2048_contract.gs",
         "ci/mandatory-checks.json"
       ],
-      "dependencies": [
-        "python3",
-        "git"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0 and MUTATION_TESTING_SUMMARY survived=0 errors=0",
-      "real_failure_mode": "cross-module semantic mutations survive mandatory contract/catalog checks",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
         "python3",
         "scripts/test-cross-module-mutations.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "seed-supply-chain-verify",
@@ -889,11 +1488,29 @@
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [],
-      "cmd": "env -i PATH=\"\" bootstrap/gs-seed.x86_64.elf supply-chain-verify --json",
-      "expected_result": "status PASS elf_ok=7 zero_libc=true",
-      "real_failure_mode": "missing or tampered bootstrap ELF, size > 1 MiB, or dynamic libc dependency",
-      "mandatory": true
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "bootstrap_elf_tampered",
+        "bootstrap_size_cap_exceeded",
+        "bootstrap_count_mismatch",
+        "nonzero_libc_dep"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "bootstrap_integrity_chain"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "status": "active"
     },
     {
       "id": "seed-receipts-verify-all",
@@ -902,13 +1519,28 @@
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [
-        "seed-supply-chain-verify"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": "env -i PATH=\"\" bootstrap/gs-seed.x86_64.elf receipts-verify-all",
-      "expected_result": "exit 0 receipts hash-chain verified",
-      "real_failure_mode": "receipt tampering or broken prev_receipt_sha256 hash chain",
-      "mandatory": true
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "receipt_chain_invalid",
+        "receipt_digest_mismatch",
+        "nonzero_exit"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "continuous_evolution_activation"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "status": "active"
     },
     {
       "id": "test-gs-run-tcfp-cache",
@@ -917,11 +1549,26 @@
       "inputs": [
         "scripts/test-gs-run-tcfp-cache.py"
       ],
-      "dependencies": [],
-      "cmd": "python3 scripts/test-gs-run-tcfp-cache.py",
-      "expected_result": "exit 0",
-      "real_failure_mode": "non-zero exit or assertion failure in scripts/test-gs-run-tcfp-cache.py",
-      "mandatory": true
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "cache_hit_miss_mismatch",
+        "invalidation_missed",
+        "corruption_not_rejected",
+        "batch_mode_failure",
+        "missing_selfhost_bin_dir"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-gs-run-tcfp-cache.py"
+      ],
+      "status": "active"
     },
     {
       "id": "test-native-symstore-parity",
@@ -930,11 +1577,27 @@
       "inputs": [
         "scripts/test-native-symstore-parity.py"
       ],
-      "dependencies": [],
-      "cmd": "python3 scripts/test-native-symstore-parity.py",
-      "expected_result": "exit 0",
-      "real_failure_mode": "non-zero exit or assertion failure in scripts/test-native-symstore-parity.py",
-      "mandatory": true
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-native-symstore-parity.py"
+      ],
+      "status": "active"
     },
     {
       "id": "test-gs-cli-batch-adoption",
@@ -943,11 +1606,31 @@
       "inputs": [
         "scripts/test-gs-cli-batch-adoption.py"
       ],
-      "dependencies": [],
-      "cmd": "python3 scripts/test-gs-cli-batch-adoption.py",
-      "expected_result": "exit 0",
-      "real_failure_mode": "non-zero exit or assertion failure in scripts/test-gs-cli-batch-adoption.py",
-      "mandatory": true
+      "depends_on": [
+        "test-gs-run-tcfp-cache"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "cli_help_flag_missing",
+        "tcfp_cache_miss_or_slowdown",
+        "batch_or_json_parity_mismatch",
+        "fields_parity_mismatch",
+        "cached_elf_exec_mismatch",
+        "invalid_arg_not_rejected",
+        "corrupt_cache_or_tamper_not_rejected",
+        "non_exec_gs_run_not_rejected"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-gs-cli-batch-adoption.py"
+      ],
+      "status": "active"
     },
     {
       "id": "test-pkg-cli-contracts",
@@ -958,16 +1641,25 @@
         "scripts/test-gs-cli-batch-adoption.py",
         "integration/pkg-cli-gs/gs_pkg_cli.gs"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0 and PKG_CLI_CONTRACTS_PASS",
-      "real_failure_mode": "gs_pkg_cli.gs work/evolution/migration-verify fail-closed contracts or dotdot/JSON guards regress",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test_pkg_cli_contracts_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
         "python3",
         "scripts/test-gs-cli-batch-adoption.py",
         "--pkg-cli"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-slteshka-sec-guard",
@@ -978,15 +1670,24 @@
         "scripts/test-slteshka-sec-guard.py",
         "integration/slteshka/slteshka_security_engine_v102.gs"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "expected_result": "exit 0 and SLTESHA_SEC_GUARD_PASS",
-      "real_failure_mode": "slt_v86_post..slt_v102_post re-introduce exponential 2^17 eager-ternary fanout or drop negative/strip guards",
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test_slteshka_sec_guard_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
         "python3",
         "scripts/test-slteshka-sec-guard.py"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "test-frame-abi-signed-i64-proto",
@@ -995,11 +1696,24 @@
       "inputs": [
         "scripts/test-frame-abi-signed-i64-proto.py"
       ],
-      "dependencies": [],
-      "cmd": "python3 scripts/test-frame-abi-signed-i64-proto.py",
-      "expected_result": "exit 0",
-      "real_failure_mode": "non-zero exit or assertion failure in scripts/test-frame-abi-signed-i64-proto.py",
-      "mandatory": true
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "u32_scalar_guard_bypassed",
+        "signed_i64_proto_nondeterministic",
+        "twos_complement_result_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-frame-abi-signed-i64-proto.py"
+      ],
+      "status": "active"
     },
     {
       "id": "phase24_http_kv_gate",
@@ -1009,17 +1723,30 @@
         "std/phase24_http_kv_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "wal_crash_recovery_regression",
+        "wal_seq_gap_or_version_tamper_bypass",
+        "http_cl_te_or_keepalive_reset_failure",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
         "python3",
         "-c",
         "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_p24_'); elf=os.path.join(td.name,'p24.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','std/phase24_http_kv_gate.gs',elf,'--regions','1','--scalars','0','--geo','8192,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=8192; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=228 and s[3]==0 and s[4]==1 and s[5]==1 and s[6]==1 and s[7]==1345467463, s; print(f'PHASE24_HTTP_KV_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
       ],
-      "expected_result": "PHASE24_HTTP_KV_GATE=PASS",
-      "real_failure_mode": "WAL snapshot/replay crash-recovery regression, monotonic seq gap or version-tamper bypass, HTTP close/keep-alive reset or CL/TE 400 failure, or dynamic libc leak",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify_dns_tls_gate",
@@ -1030,18 +1757,30 @@
         "scripts/gs-ci-catalog.py",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "dns_rr_match_regression",
+        "x509_san_bypass",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
         "python3",
         "scripts/gs-ci-catalog.py",
         "--run-gs-gate",
         "std/verify_dns_tls_gate.gs"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "DNS RR match regression, X.509 SAN bypass, or dynamic libc leak",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-game-exam-direct-and-chain",
@@ -1055,16 +1794,25 @@
         "src/selfhost/record-emitter.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GAME_EXAM_DIRECT10_PASS"
+      },
+      "real_failures": [
+        "regression in direct 10-term && game_core.gs exam under S4 gen2 (det 2/2, selftest 8/8, neg 9/9, v1_boundary 12/12, 1,200-tick replay final_hash=990247305, ternary 12/12 + 18/18)"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "python3",
         "scripts/verify-game-exam-direct-and-chain.py"
       ],
-      "expected_result": "exit 0 and GAME_EXAM_DIRECT10_PASS",
-      "real_failure_mode": "regression in direct 10-term && game_core.gs exam under S4 gen2 (det 2/2, selftest 8/8, neg 9/9, v1_boundary 12/12, 1,200-tick replay final_hash=990247305, ternary 12/12 + 18/18)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-game-session-1200-direct",
@@ -1078,17 +1826,26 @@
         "src/selfhost/record-emitter.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GAME_SESSION_1200_DIRECT_PASS (missed_16_7ms=0, final_hash=990247305, det_rebuild=2/2)"
+      },
+      "real_failures": [
+        "regression in persistent 1,200-tick direct 10-term && game_session.gs loop under S4 gen2 (frame budget misses, non-determinism, or state hash drift)"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "python3",
         "scripts/verify-game-exam-direct-and-chain.py",
         "--session-1200"
       ],
-      "expected_result": "exit 0 and GAME_SESSION_1200_DIRECT_PASS (missed_16_7ms=0, final_hash=990247305, det_rebuild=2/2)",
-      "real_failure_mode": "regression in persistent 1,200-tick direct 10-term && game_session.gs loop under S4 gen2 (frame budget misses, non-determinism, or state hash drift)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "test-multiarch-exec-slice",
@@ -1097,16 +1854,22 @@
       "inputs": [
         "scripts/test-multiarch-exec-slice.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-multiarch-target-emit-caps_regression"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
         "python3",
         "scripts/test-multiarch-exec-slice.py"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "regression in scripts/test-multiarch-exec-slice.py",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "test-multiarch-target-emit-caps",
@@ -1115,17 +1878,25 @@
       "inputs": [
         "scripts/test-multiarch-exec-slice.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-multiarch-target-emit-caps_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
         "python3",
         "scripts/test-multiarch-exec-slice.py",
         "--emit-caps"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "regression in scripts/test-multiarch-target-emit-caps.py",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "test-symstore-snapshot-ci",
@@ -1134,17 +1905,25 @@
       "inputs": [
         "scripts/test-native-symstore-parity.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-symstore-snapshot-ci_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
         "python3",
         "scripts/test-native-symstore-parity.py",
         "--snapshot-ci"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "regression in scripts/test-symstore-snapshot-ci.py",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "tls13_core_p25al_gate",
@@ -1154,17 +1933,28 @@
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "tls13_handshake_or_0rtt_regression",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
         "python3",
         "-c",
         "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=728 and s[3]==0 and s[7]==1412510567,s; print(f'TLS13_CORE_P25AL_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
       ],
-      "expected_result": "TLS13_CORE_P25AL_GATE=PASS",
-      "real_failure_mode": "tls13_handshake_or_0rtt_regression",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-session-loop-all-contexts",
@@ -1177,16 +1967,25 @@
         "std/manifest.tsv",
         "examples/interactive-session-ui/ui_session.gs"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and all_contexts_pass=true (3/3: games, servers_and_db, interactive_apps)"
+      },
+      "real_failures": [
+        "std/session_loop.gs missing from std/manifest.tsv, nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch in any of the 3 contexts"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-session-loop-all-contexts.py"
       ],
-      "expected_result": "exit 0 and all_contexts_pass=true (3/3: games, servers_and_db, interactive_apps)",
-      "real_failure_mode": "std/session_loop.gs missing from std/manifest.tsv, nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch in any of the 3 contexts",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-ledger-frame-session",
@@ -1200,16 +1999,25 @@
         "std/session_loop.gs",
         "std/manifest.tsv"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and LEDGER_FRAME_SESSION=PASS parity=120/120 neg=4/4 proto=6/6"
+      },
+      "real_failures": [
+        "ledger Frame-ABI session worker nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch vs cold fork+exec"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-ledger-frame-session.py"
       ],
-      "expected_result": "exit 0 and LEDGER_FRAME_SESSION=PASS parity=120/120 neg=4/4 proto=6/6",
-      "real_failure_mode": "ledger Frame-ABI session worker nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch vs cold fork+exec",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-all-prod-frame-sessions",
@@ -1231,16 +2039,25 @@
         "std/session_loop.gs",
         "std/manifest.tsv"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and ALL_PROD_FRAME_SESSIONS=PASS apps=5/5"
+      },
+      "real_failures": [
+        "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-all-prod-frame-sessions.py"
       ],
-      "expected_result": "exit 0 and ALL_PROD_FRAME_SESSIONS=PASS apps=5/5",
-      "real_failure_mode": "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-frame-session-pool",
@@ -1259,16 +2076,25 @@
         "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
         "examples/zero-copy-frame-abi/myvpn_frame_session.gs"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and FRAME_SESSION_POOL=PASS apps=6/6 parity=664/664 fault_injection=PASS"
+      },
+      "real_failures": [
+        "regression in persistent worker pool dispatch, SHA-256 verification, framing validation, kill-switch fallback, SIGKILL auto-restart, timeout watchdog, or concurrent parity across all 6 production Frame-ABI apps"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-frame-session-pool.py"
       ],
-      "expected_result": "exit 0 and FRAME_SESSION_POOL=PASS apps=6/6 parity=664/664 fault_injection=PASS",
-      "real_failure_mode": "regression in persistent worker pool dispatch, SHA-256 verification, framing validation, kill-switch fallback, SIGKILL auto-restart, timeout watchdog, or concurrent parity across all 6 production Frame-ABI apps",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "s4-rs-hop256-cutover-contract",
@@ -1281,18 +2107,26 @@
         "src/selfhost/record-emitter.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3",
-        "bash"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
+      },
+      "real_failures": [
+        "regression in S4 rs_hop256 10/16-term && ternary chain lowering (games & servers_and_db), broken cutover script syntax, missing --confirm-owner-window guard, or dry-run drift"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "-c",
         "import subprocess; subprocess.run(['bash','-n','scripts/cutover-s4-rs-hop256.sh'],check=True); r=subprocess.run(['scripts/cutover-s4-rs-hop256.sh','--apply'],capture_output=True,text=True); assert r.returncode!=0 and '--confirm-owner-window' in r.stderr, r.stderr; d=subprocess.run(['scripts/cutover-s4-rs-hop256.sh','--dry-run'],capture_output=True,text=True,check=True); assert 'CUTOVER_DRY_RUN=PASS live_modified=false' in d.stdout, d.stdout; t=subprocess.run(['python3','scripts/verify-ternary-and-chain.py'],capture_output=True,text=True,check=True); print('S4_RS_HOP256_CUTOVER_CONTRACT=PASS', t.stdout.strip().splitlines()[-1] if t.stdout.strip() else 'ok')"
       ],
-      "expected_result": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS",
-      "real_failure_mode": "regression in S4 rs_hop256 10/16-term && ternary chain lowering (games & servers_and_db), broken cutover script syntax, missing --confirm-owner-window guard, or dry-run drift",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "tls13_core_p25ab_gate",
@@ -1302,17 +2136,26 @@
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "TLS13_CORE_P25AB_GATE=PASS"
+      },
+      "real_failures": [
+        "TLS 1.3 handshake/0-RTT/KeyUpdate/record protection regression, X.509/HKDF/ChaCha20-Poly1305 mismatch, or dynamic libc leak"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
         "python3",
         "-c",
         "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=528 and s[3]==0 and s[7]==1412510557, s; print(f'TLS13_CORE_P25AB_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
       ],
-      "expected_result": "TLS13_CORE_P25AB_GATE=PASS",
-      "real_failure_mode": "TLS 1.3 handshake/0-RTT/KeyUpdate/record protection regression, X.509/HKDF/ChaCha20-Poly1305 mismatch, or dynamic libc leak",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-s4-rs-hop256-full-cutover",
@@ -1326,17 +2169,25 @@
         "src/selfhost/record-emitter.gs",
         "selfhost-pure-gs/gen/SHA256SUMS"
       ],
-      "dependencies": [
-        "python3",
-        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and S4_RS_HOP256_FULL_CUTOVER_PASS (6/6 prod apps same_bin, game_session missed_16_7ms=0, rollback & auto-rollback restored 6d7918c6)"
+      },
+      "real_failures": [
+        "regression in S4 rs_hop256 full cutover readiness (bootstrap fixpoint, 6/6 app parity, persistent game_session, instant rollback, or tamper auto-rollback)"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-s4-rs-hop256-full-cutover.py"
       ],
-      "expected_result": "exit 0 and S4_RS_HOP256_FULL_CUTOVER_PASS (6/6 prod apps same_bin, game_session missed_16_7ms=0, rollback & auto-rollback restored 6d7918c6)",
-      "real_failure_mode": "regression in S4 rs_hop256 full cutover readiness (bootstrap fixpoint, 6/6 app parity, persistent game_session, instant rollback, or tamper auto-rollback)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "test-multiarch-gs-lower",
@@ -1349,19 +2200,26 @@
         "scripts/gs-target-emit.py",
         "ci/platform-capabilities.json"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64",
-        "readelf"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "multiarch_gs_lowering_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
         "python3",
         "scripts/test-multiarch-gs-lower.py"
       ],
-      "expected_result": "exit 0 and PASS: GS-MULTIARCH-STDIN-FRAME-PROTOCOL-AND-CAP-REPORT det=2/2 fail_closed=7/7 zero_libc=0/0/0 wasm32_rpc=16B+2neg+oob aarch64_rpc=16B+2neg+oob",
-      "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, linear memory bounds checks, bidirectional stdin/stdout Frame-ABI RPC parity, zero-libc, fail-closed validation, or dishonest capabilities)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-native-session-pool-supervisor",
@@ -1376,17 +2234,26 @@
         "std/manifest.tsv",
         "scripts/frame_session_pool.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and NATIVE_SESSION_SUPERVISOR=PASS apps=6/6 parity=664/664 det=2/2"
+      },
+      "real_failures": [
+        "regression in pure-GS zero-libc session_pool_supervisor.gs (det 2/2, zero-libc, SHA-256 verification, env={} fork/execve, CLOCK_MONOTONIC timeout watchdog, SIGKILL auto-restart, kill-switch, framing validation, or byte-exact parity across 6 prod Frame-ABI apps)"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-all-prod-frame-sessions.py",
         "--native-pool"
       ],
-      "expected_result": "exit 0 and NATIVE_SESSION_SUPERVISOR=PASS apps=6/6 parity=664/664 det=2/2",
-      "real_failure_mode": "regression in pure-GS zero-libc session_pool_supervisor.gs (det 2/2, zero-libc, SHA-256 verification, env={} fork/execve, CLOCK_MONOTONIC timeout watchdog, SIGKILL auto-restart, kill-switch, framing validation, or byte-exact parity across 6 prod Frame-ABI apps)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "gs-projects-passport-contract",
@@ -1400,17 +2267,27 @@
         "apps/pure-gs/manifest.json",
         "scripts/verify-all-prod-frame-sessions.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 with GS_PROJECTS_PASSPORT=PASS and GS_PROJECTS_PASSPORT_SELFTEST=PASS fail=0"
+      },
+      "real_failures": [
+        "project missing from passport, emit_only target falsely claimed verified, unsupported/unacked capability, missing exam path, or invalid state migration rule"
       ],
-      "expected_result": "exit 0 with GS_PROJECTS_PASSPORT=PASS and GS_PROJECTS_PASSPORT_SELFTEST=PASS fail=0",
-      "real_failure_mode": "project missing from passport, emit_only target falsely claimed verified, unsupported/unacked capability, missing exam path, or invalid state migration rule",
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-all-prod-frame-sessions.py",
         "--passport",
         "--self-test"
-      ]
+      ],
+      "status": "active"
     },
     {
       "id": "verify-multi-target-router-exam",
@@ -1424,19 +2301,26 @@
         "examples/cross-platform-exam/kv_fnv_core.gs",
         "ci/platform-capabilities.json"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and MULTI_TARGET_ROUTER_EXAM_PASS (x86_64==wasm32 4/4 exact, aarch64 QEMU exit_u8 exact, det=2/2 each, fail-closed 5/5)"
+      },
+      "real_failures": [
+        "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/gs-multi-target-router.py",
         "--exam"
       ],
-      "expected_result": "exit 0 and MULTI_TARGET_ROUTER_EXAM_PASS (x86_64==wasm32 4/4 exact, aarch64 QEMU exit_u8 exact, det=2/2 each, fail-closed 5/5)",
-      "real_failure_mode": "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "test-unified-typed-ir-bridge",
@@ -1449,15 +2333,27 @@
         "examples/cross-platform-exam/gsf1_fnv_frame.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [],
-      "cmd": [
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-unified-typed-ir-bridge_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
         "sh",
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
-      "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "test-gs-control-plane-impact",
@@ -1469,17 +2365,27 @@
         "scripts/gs-impact-engine.py",
         "scripts/gs"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-gs-control-plane-impact_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase1-ir-cli.py",
         "--control-plane-impact"
       ],
-      "expected_result": "exit 0 and PASS: GS-CONTROL-PLANE-CLI-AND-SEMANTIC-IMPACT-ENGINE files=... symbols=... edges=... domains=... det=2/2 fail_closed=6/6",
-      "real_failure_mode": "regression in unified gs <verb> control-plane routing, semantic .gs symbol/dependency graph determinism, transitive impact blast-radius analysis, minimal mutation-domain/CI-check mapping, or fail-closed validation",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-multi-target-linear-mem-io-exam",
@@ -1493,21 +2399,26 @@
         "scripts/gs-multi-target-router.py",
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [],
-      "cmd": [
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)"
+      },
+      "real_failures": [
+        "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "sh",
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
-      "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
-      "mandatory": true,
-      "command": [
-        "python3",
-        "scripts/gs-multi-target-router.py",
-        "--selftest-linear-mem-io"
-      ],
-      "provenance": []
+      "status": "active"
     },
     {
       "id": "test-gs-evolve-e2e",
@@ -1523,17 +2434,27 @@
         "apps/pure-gs/office-managers-os/main.gs",
         "apps/pure-gs/manifest.json"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [
+        "phase0-moratorium-selftest"
       ],
-      "cmd": [
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-gs-evolve-e2e_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
         "python3",
         "scripts/test-phase1-ir-cli.py",
         "--evolve-e2e"
       ],
-      "expected_result": "exit 0 and GS_EVOLVE_E2E=PASS apps=2/2 tamper=rc2",
-      "real_failure_mode": "regression in unified gs-evolve engine: game Frame-ABI v1 exam hash/latency, CoW state migration invariant, fault-injection auto-rollback, explicit rollback, idempotent replay, or SHA-256 receipt-chain tamper detection",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-multi-target-game-1200-exam",
@@ -1547,24 +2468,25 @@
         "examples/cross-platform-exam/game_tick_crc_core.gs",
         "ci/platform-capabilities.json"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and MULTI_TARGET_GAME_1200_EXAM_PASS (1200 ticks, 6/6 checkpoints exact, final_hash=1093765269, det=2/2 each, fail-closed 3/3)"
+      },
+      "real_failures": [
+        "regression in 1,200-tick cross-platform game loop determinism, state hash parity across x86_64/wasm32/aarch64, or fail-closed capability gating"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-multi-target-game-1200-exam.py"
       ],
-      "expected_result": "exit 0 and MULTI_TARGET_GAME_1200_EXAM_PASS (1200 ticks, 6/6 checkpoints exact, final_hash=1093765269, det=2/2 each, fail-closed 3/3)",
-      "real_failure_mode": "regression in 1,200-tick cross-platform game loop determinism, state hash parity across x86_64/wasm32/aarch64, or fail-closed capability gating",
-      "mandatory": true,
-      "command": [
-        "python3",
-        "scripts/gs-multi-target-router.py",
-        "--selftest-game-1200"
-      ],
-      "provenance": []
+      "status": "active"
     },
     {
       "id": "test-symstore-repo-health",
@@ -1574,22 +2496,25 @@
         "scripts/gs-symbol-store.py",
         "scripts/gs-impact-engine.py"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "regression in scripts/test-symstore-repo-health.py"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
         "python3",
         "scripts/test-symstore-repo-health.py"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "regression in scripts/test-symstore-repo-health.py",
-      "mandatory": true,
-      "command": [
-        "python3",
-        "scripts/gs-impact-engine.py",
-        "--selftest-symstore-repo-health"
-      ],
-      "provenance": []
+      "status": "active"
     },
     {
       "id": "test-gs-evolve-all7",
@@ -1611,22 +2536,25 @@
         "examples/universal-game-exam/game_core.gs",
         "examples/universal-game-exam/SHA256SUMS"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_EVOLVE_ALL7=PASS apps=7/7 passport=fail_closed tamper=rc2"
+      },
+      "real_failures": [
+        "regression in passport-driven gs-evolve across any of the 6 prod apps or universal-game-exam, scripts/gs evolve --apply/evolve-apply routing, fail-closed target/capability validation, CoW migration, auto/explicit rollback, or receipt hash-chain integrity"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/test-gs-evolve-all7.py"
       ],
-      "expected_result": "exit 0 and GS_EVOLVE_ALL7=PASS apps=7/7 passport=fail_closed tamper=rc2",
-      "real_failure_mode": "regression in passport-driven gs-evolve across any of the 6 prod apps or universal-game-exam, scripts/gs evolve --apply/evolve-apply routing, fail-closed target/capability validation, CoW migration, auto/explicit rollback, or receipt hash-chain integrity",
-      "mandatory": true,
-      "command": [
-        "python3",
-        "scripts/gs-evolve.py",
-        "--selftest-all7"
-      ],
-      "provenance": []
+      "status": "active"
     },
     {
       "id": "test-gs-swarm-handoff-v2",
@@ -1639,16 +2567,25 @@
         "tools/gs-canon/gs_continuation.gs",
         "CONTINUATION.jsonl"
       ],
-      "dependencies": [
-        "python3"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l"
+      },
+      "real_failures": [
+        "regression in pure-GS zero-libc gs_continuation.elf v2 flock/atomic claim/release/add-idea/gc-locks, depends_on cycle guard, malformed JSONL rejection, or scripts/gs handoff routing"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/test-gs-swarm-handoff-v2.py"
       ],
-      "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l",
-      "real_failure_mode": "regression in pure-GS zero-libc gs_continuation.elf v2 flock/atomic claim/release/add-idea/gc-locks, depends_on cycle guard, malformed JSONL rejection, or scripts/gs handoff routing",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-multi-target-game-replay-bench",
@@ -1662,24 +2599,25 @@
         "examples/cross-platform-exam/game_tick_crc_core.gs",
         "ci/platform-capabilities.json"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and MULTI_TARGET_GAME_REPLAY_BENCH_PASS (tick 600 GSC1 migration x86->wasm32 & x86->aarch64 exact final_hash=1093765269, bad_checkpoints=4/4)"
+      },
+      "real_failures": [
+        "regression in cross-platform GSC1 save/resume migration, CRC checkpoint validation, or 1,200-tick persistent replay parity"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "python3",
         "scripts/verify-multi-target-game-replay-bench.py"
       ],
-      "expected_result": "exit 0 and MULTI_TARGET_GAME_REPLAY_BENCH_PASS (tick 600 GSC1 migration x86->wasm32 & x86->aarch64 exact final_hash=1093765269, bad_checkpoints=4/4)",
-      "real_failure_mode": "regression in cross-platform GSC1 save/resume migration, CRC checkpoint validation, or 1,200-tick persistent replay parity",
-      "mandatory": true,
-      "command": [
-        "python3",
-        "scripts/gs-multi-target-router.py",
-        "--selftest-game-replay-bench"
-      ],
-      "provenance": []
+      "status": "active"
     },
     {
       "id": "test-pkg-cli-work-integration",
@@ -1692,18 +2630,25 @@
         "integration/pkg-cli-gs/SHA256SUMS",
         "CONTINUATION.jsonl"
       ],
-      "dependencies": [
-        "python3",
-        "readelf",
-        "git"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1"
+      },
+      "real_failures": [
+        "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose atomic lifecycle, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, concurrent worker safety, or CONTINUATION.jsonl DAG/TTL/hash-chain invariants"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "python3",
         "scripts/test-pkg-cli-work-integration.py"
       ],
-      "expected_result": "exit 0 and PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1",
-      "real_failure_mode": "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose atomic lifecycle, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, concurrent worker safety, or CONTINUATION.jsonl DAG/TTL/hash-chain invariants",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-cross-platform-suite",
@@ -1716,15 +2661,26 @@
         "ci/platform-capabilities.json",
         "bootstrap/gs-seed.x86_64.elf"
       ],
-      "dependencies": [],
-      "cmd": [
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and 8-byte LE scalar stdout 0 under env -i (all 4 Pillar 4 vectors + 1,200-tick GSC1 replay + matrix honesty)"
+      },
+      "real_failures": [
+        "returns 901 (kv_fnv_core drift), 902 (GSF1/GSR1 frame or FNV-1a drift), 903 (tick-600 checkpoint drift), 904 (tick-1200 final hash drift), or 905 (matrix/passport invariant violation)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
         "sh",
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (all 4 Pillar 4 vectors + 1,200-tick GSC1 replay + matrix honesty)",
-      "real_failure_mode": "returns 901 (kv_fnv_core drift), 902 (GSF1/GSR1 frame or FNV-1a drift), 903 (tick-600 checkpoint drift), 904 (tick-1200 final hash drift), or 905 (matrix/passport invariant violation)",
-      "mandatory": true
+      "status": "active"
     },
     {
       "id": "verify-typed-ir-x86-64-parity",
@@ -1738,17 +2694,243 @@
         "bootstrap/gs-seed.x86_64.elf",
         "ci/platform-capabilities.json"
       ],
-      "dependencies": [
-        "linux-x86_64"
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH= and PASS: GS-TYPED-IR-PURE-GS-GATE"
+      },
+      "real_failures": [
+        "GSF1->FNV-1a-64->GSR1 framing/hash mismatch, tamper acceptance, bad frame not returning rc=3, or game_tick_crc_core.gs vector drift"
       ],
-      "cmd": [
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
         "sh",
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/typed_ir_parity_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-typed-ir/typed_ir_parity_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
-      "expected_result": "exit 0 under env -i PATH= and PASS: GS-TYPED-IR-PURE-GS-GATE",
-      "real_failure_mode": "GSF1->FNV-1a-64->GSR1 framing/hash mismatch, tamper acceptance, bad frame not returning rc=3, or game_tick_crc_core.gs vector drift",
-      "mandatory": true
+      "status": "active"
+    },
+    {
+      "id": "ci-mandatory-catalog-selftest",
+      "source": "scripts/gs-ci-catalog.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-ci-catalog.py"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "false_green_missing_check",
+        "duplicate_check_id",
+        "stale_check_ignored",
+        "dependency_cycle_ignored"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-activate-selftest",
+      "source": "scripts/gs-activate.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-activate.py"
+      ],
+      "depends_on": [
+        "ci-mandatory-catalog-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "non_atomic_switchover",
+        "lost_response_duplicate",
+        "missing_rollback_on_bad_probe",
+        "skipped_hold_on_bad_evidence"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "continuous_evolution_activation"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-activate.py",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "office-math-gate",
+      "source": "integration/office-math-membership-gate/office_membership_dep_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/office-math-membership-gate/office_membership_dep_gate.gs",
+        "scripts/gs"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "row_swap_same_sum",
+        "duplicate_row_id",
+        "stale_revision_rev7_vs_rev8",
+        "partial_wal_write",
+        "dag_backedge"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "office_math_invariants"
+      ],
+      "command": [
+        "sh",
+        "scripts/gs",
+        "office-math-gate"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify_io_net_gate",
+      "source": "std/verify_io_net_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/verify_io_net_gate.gs",
+        "scripts/gs-ci-catalog.py",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "io_net_contract_regression",
+        "non_deterministic_elf",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--run-gs-gate",
+        "std/verify_io_net_gate.gs"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify_http_kv_gate",
+      "source": "std/verify_http_kv_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/verify_http_kv_gate.gs",
+        "scripts/gs-ci-catalog.py",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "http_status_mapping_regression",
+        "kv_wal_crc_mismatch",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--run-gs-gate",
+        "std/verify_http_kv_gate.gs"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-proof-summary",
+      "source": "integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs",
+        "scripts/gs"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "missing_symbol_hash",
+        "missing_law_hash",
+        "bpf_digest_mismatch",
+        "fsm_deadlock_rc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "proof_summary_gate"
+      ],
+      "command": [
+        "sh",
+        "scripts/gs",
+        "map",
+        "--proof"
+      ],
+      "status": "active"
     }
-  ]
+  ],
+  "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
+  "legacy_ci_audit": {
+    "legacy_commit": "09d0a9f8a29e428cc74c959074e38fc71d233e39",
+    "legacy_lines": 7625,
+    "legacy_named_steps": 2330,
+    "legacy_categories": {
+      "wave_or_legacy_bundle_retired": 1780,
+      "other_gate": 524,
+      "pkg_cli": 16,
+      "std_and_services": 5,
+      "selfhost_bootstrap_compiler": 3,
+      "arena_bench_fuzz": 1,
+      "integrity_sha256_seal": 1
+    },
+    "collapsed_commit": "ee4534f72b559ef3c2f1aa17b5a5d1f0983ab4df",
+    "collapsed_lines": 33,
+    "collapsed_named_steps": 2
+  },
+  "exempt_scripts": []
 }

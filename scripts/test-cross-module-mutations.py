@@ -317,11 +317,11 @@ def _build_mutants() -> list[Mutant]:
             domain="catalog",
             target_rel="ci/mandatory-checks.json",
             category="catalog_schema",
-            description="Drop required field real_failure_mode from pkg-cli-test",
+            description="Drop required field real_failures from pkg-cli-test",
             search="",
             replace="",
             check_id="mandatory-catalog-validate",
-            expected_marker="MISSING_FIELD[pkg-cli-test]: real_failure_mode",
+            expected_marker="MISSING_FIELD[pkg-cli-test]: real_failures",
             use_json_mutator="drop_field",
         ),
         Mutant(
@@ -1425,7 +1425,7 @@ def _apply_json_mutator(path: Path, kind: str) -> None:
     elif kind == "drop_field":
         for c in checks:
             if c.get("id") == "pkg-cli-test":
-                c.pop("real_failure_mode", None)
+                c.pop("real_failures", None)
                 break
     elif kind == "bad_input":
         for c in checks:

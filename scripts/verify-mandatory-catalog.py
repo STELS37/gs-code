@@ -3,8 +3,9 @@
 
 Eliminates silent-skip false greens (e.g. `[ -x foo ] && run_step ...`).
 Fails (non-zero exit) if ANY mandatory check in `ci/mandatory-checks.json` is:
-  - missing required fields (id, source, tool, inputs, dependencies,
-    expected_result, real_failure_mode)
+  - missing required canonical gs-ci-catalog/v1 fields (id, source, tool,
+    inputs, depends_on, expected, real_failures, verified_at, max_age_days,
+    mandatory, legacy_obligations, command, status)
   - duplicated by id
   - pointing to a missing/non-executable tool or missing input path
   - omitting an on-disk scripts/test-*.{py,sh} file not in exempt_scripts
@@ -50,7 +51,7 @@ def repair_entry_paths(entry, remap=None):
     changed = 0
     out = dict(entry)
     inputs = out.get("inputs")
-    deps = list(out.get("dependencies") or []) if isinstance(out.get("dependencies"), list) else []
+    deps = list(out.get("runtime_dependencies") or []) if isinstance(out.get("runtime_dependencies"), list) else []
     if isinstance(inputs, list):
         new_inputs = []
         seen = set()
@@ -70,8 +71,8 @@ def repair_entry_paths(entry, remap=None):
                 seen.add(mapped)
                 new_inputs.append(mapped)
         out["inputs"] = new_inputs
-    if deps and isinstance(out.get("dependencies"), list):
-        out["dependencies"] = deps
+    if deps:
+        out["runtime_dependencies"] = deps
     return out, changed
 
 
@@ -153,10 +154,19 @@ REQUIRED_FIELDS = (
     "source",
     "tool",
     "inputs",
-    "dependencies",
-    "expected_result",
-    "real_failure_mode",
+    "depends_on",
+    "expected",
+    "real_failures",
+    "verified_at",
+    "max_age_days",
+    "mandatory",
+    "legacy_obligations",
+    "command",
+    "status",
 )
+
+LIST_FIELDS = ("inputs", "depends_on", "real_failures", "legacy_obligations", "command")
+NONEMPTY_LIST_FIELDS = ("real_failures", "command")
 
 BUILTIN_TOOLS = {"sh", "bash", "python3", "git", "env"}
 
@@ -225,9 +235,11 @@ def validate_catalog(catalog_path, root, check_discovery=True):
         for field in REQUIRED_FIELDS:
             if field not in entry:
                 errors.append(f"MISSING_FIELD[{cid}]: {field}")
-            elif field in ("inputs", "dependencies"):
+            elif field in LIST_FIELDS:
                 if not isinstance(entry[field], list):
                     errors.append(f"BAD_TYPE[{cid}]: {field} must be list")
+                elif field in NONEMPTY_LIST_FIELDS and len(entry[field]) == 0:
+                    errors.append(f"EMPTY_FIELD[{cid}]: {field}")
             elif not _is_nonempty(entry[field]):
                 errors.append(f"EMPTY_FIELD[{cid}]: {field}")
 
@@ -307,7 +319,7 @@ def run_check(catalog_path, root, check_id):
         sys.stderr.write(f"CHECK_NOT_FOUND: {check_id}\n")
         return 2
     entry = match[0]
-    cmd = entry.get("cmd")
+    cmd = entry.get("command")
     if not cmd or not isinstance(cmd, list):
         sys.stderr.write(f"NO_RUNNABLE_CMD: {check_id}\n")
         return 2
@@ -342,9 +354,15 @@ def run_self_test():
                 "source": "scripts/test-good.py",
                 "tool": "scripts/test-good.py",
                 "inputs": ["scripts/test-good.py"],
-                "dependencies": ["python3"],
-                "expected_result": "exit 0",
-                "real_failure_mode": "regression in good-check",
+                "depends_on": [],
+                "expected": {"exit_code": 0},
+                "real_failures": ["regression in good-check"],
+                "verified_at": "2026-12-26",
+                "max_age_days": 30,
+                "mandatory": True,
+                "legacy_obligations": ["ci_obligation_integrity"],
+                "command": ["python3", "scripts/test-good.py"],
+                "status": "active",
             }
             e.update(overrides)
             return e
@@ -373,7 +391,7 @@ def run_self_test():
 
         # 4. Missing required field fails closed
         bad_entry = make_entry()
-        del bad_entry["real_failure_mode"]
+        del bad_entry["real_failures"]
         c4 = write_cat({"checks": [bad_entry]}, "c4.json")
         expect("missing_field", validate_catalog(c4, tmp), False)
 
@@ -411,14 +429,14 @@ def run_self_test():
                 "selfhost-pure-gs/bin/gs_driver_p3.elf",
                 "scripts/test-good.py",
             ],
-            dependencies=["python3"],
+            depends_on=[],
         )
         repaired, n_rep = repair_entry_paths(stale_entry)
         if (
             n_rep == 2
             and "integration/e2e-contracts/office_2048_contract.gs" in repaired["inputs"]
             and "selfhost-pure-gs/bin/gs_driver_p3.elf" not in repaired["inputs"]
-            and "selfhost-pure-gs/bin/gs_driver_p3.elf" in repaired["dependencies"]
+            and "selfhost-pure-gs/bin/gs_driver_p3.elf" in repaired.get("runtime_dependencies", [])
         ):
             passed += 1
         else:
