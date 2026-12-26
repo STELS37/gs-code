@@ -328,3 +328,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `318,090` B, SHA-256 `1a36102f4c337aa4a4eca5c1d0099a4bd54232f7b6fa8e5981453773e6640379`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4045`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.418s`), `RUN1_RC=0` (`0.383s`), 2-run stdout SHA-256 parity `fb9ae63038c2fa373031e5f59c3a7ab6e17e45698da5afa05fe19dceb3743d33`.
 - **Region Result ABI (`s[7936..8096]`)**: `ok=1`, `passed=148/148`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `g8=1`, `magic=0x5431334a` (`"T13J"`).
+
+## Phase 2.5j — 0-RTT Anti-Replay Strike Window, Bidirectional `KeyUpdate` & Inner Plaintext Padding
+
+`tls13_core_p25j_gate.gs` extends `tls13_core_p25i_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **168/168** checks:
+
+- **Checks 1–148 (`g1`–`g8`)**: Full Phase 2.5i suite (0-RTT `early_data`, `KeyUpdate`, ticket rotation, HRR + X.509 validity, fragment reassembly, PSK binder matrix, `edge-proxy` session table/alert-storm/ALPN/downgrade sentinel, sequence/nonce exhaustion, post-handshake auth).
+- **Checks 149–155 (`g9a` — 0-RTT `EarlyData` Anti-Replay Strike Register/Window)**: First accept, exact replay reject, aged ticket reject (`age > max_age` and negative), `max_early_data` cap boundary (`16384` vs `16385`), out-of-window stale/future sequence rejection, bitset strike-register advance, and live `hmac_to` binder-key distinctness across ticket IDs.
+- **Checks 156–162 (`g9b` — Bidirectional `KeyUpdate` Epoch Rollover & Zeroization)**: `update_not_requested (0)` sender-only bump, `update_requested (1)` bidirectional bump, invalid flag rejection, stale-epoch out-of-order record rejection, old-key forward-secrecy zeroization (`is_zero_n_run == 1`) & tamper detect (`== 0`), and live `hmac_to` rollover yielding distinct `c_ap_1` vs `s_ap_1`.
+- **Checks 163–168 (`g9c` — Inner Plaintext Padding Edge Cases, RFC 8446 §5.4)**: Unpadded `[msg, 23]`, trailing zero padding stripped safely, all-zero content-type=0 invalid reject, exact `16384+1 = 16385` inner limit, valid (`21/22/23`) vs invalid (`20/24/255`) inner content types, and zero-length AppData with padding (`[23, 0, 0]`).
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25j_gate.gs \
+  .gs-cache/cas/tls13_core_p25j_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `379,578` B, SHA-256 `a75510210222f26aa02bc5887b5b8d533a4f01bc5865f114718ebe385aa9f45e`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4889`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.520s`), `RUN1_RC=0` (`0.582s`), 2-run stdout SHA-256 parity `1c356a5155cc1158e67273760368f6dd3d2a9b137ce3971a94d1ab6566691122`.
+- **Region Result ABI (`s[7936..8117]`)**: `ok=1`, `passed=168/168`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `g8=1`, `g9=1`, `magic=0x5431334b` (`"T13K"`).
