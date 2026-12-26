@@ -11,15 +11,11 @@ effect(mmap) fn md_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
 fn md_g32(b:int, o:int) -> int =
-  md_u8(b, o) | (md_u8(b, o + 1) << 8) | (md_u8(b, o + 2) << 16) | (md_u8(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 
 effect(mmap)
 fn md_p32(b:int, o:int, v:int) -> int =
-  let _0 = md_sb(b, o, v & 255) in
-  let _1 = md_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = md_sb(b, o + 2, (v >> 16) & 255) in
-  let _3 = md_sb(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) & 0;
+  buf_set_u64(b, o, (buf_u64(b, o) & -4294967296) | (v & 4294967295)) & 0;
 
 effect(mmap)
 fn md_p64(b:int, o:int, lo:int, hi:int) -> int =
@@ -34,7 +30,17 @@ fn md_q() -> int = 8380417;
 fn md_q_add(a:int, c:int) -> int = let s = a + c in s >= 8380417 ? s - 8380417 : s;
 fn md_q_sub(a:int, c:int) -> int = let s = a - c in s < 0 ? s + 8380417 : s;
 fn md_q_mod(x:int) -> int = let r = x % 8380417 in r < 0 ? r + 8380417 : r;
-fn md_q_mul(a:int, c:int) -> int = (a * c) % 8380417;
+fn sol_q(x:int) -> int =
+  let t1 = x >> 23 in
+  let x1 = (x & 8388607) + (t1 << 13) - t1 in
+  let t2 = x1 >> 23 in
+  let x2 = (x1 & 8388607) + (t2 << 13) - t2 in
+  let t3 = x2 >> 23 in
+  let x3 = (x2 & 8388607) + (t3 << 13) - t3 in
+  let x4 = x3 >= 8380417 ? x3 - 8380417 : (x3 < 0 ? x3 + 8380417 : x3) in
+  x4 >= 8380417 ? x4 - 8380417 : (x4 < 0 ? x4 + 8380417 : x4);
+
+fn md_q_mul(a:int, c:int) -> int = sol_q(a * c);
 fn md_center(a:int) -> int = a > 4190208 ? a - 8380417 : a;
 fn md_abs_c(a:int) -> int = a > 4190208 ? 8380417 - a : a;
 fn md_iabs(a:int) -> int = a < 0 ? 0 - a : a;
@@ -280,138 +286,213 @@ fn md_init_zeta_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 fn md_init_zetas(b:int) -> int = iterate(md_init_zeta_step, 256, 0, b);
 
-// ---- Polynomial arithmetic (each poly is 256 x 4B = 1024 B LE) ----
+// ---- Polynomial arithmetic (each poly is 256 x 4B = 1024 B LE, u64 paired + Solinas) ----
 effect(mmap)
 fn poly_zero_step(acc:int, i:int, b:int) -> int =
-  let dst = md_rc(b, 18) in
-  let _p = md_p32(b, dst + i * 4, 0) in
-  acc + (_p & 0);
+  let _p = buf_set_u64(b, acc + i * 8, 0) & 0 in
+  acc + _p;
 
 effect(mmap)
 fn poly_zero(b:int, dst:int) -> int =
-  let _0 = md_wc(b, 18, dst) in
-  iterate(poly_zero_step, 256, _0 & 0, b);
+  iterate(poly_zero_step, 128, dst, b) & 0;
 
 effect(mmap)
 fn poly_add_step(acc:int, i:int, b:int) -> int =
   let pa = md_rc(b, 18) in
   let pb = md_rc(b, 19) in
   let pc = md_rc(b, 20) in
-  let _p = md_p32(b, pc + i * 4, md_q_add(md_g32(b, pa + i * 4), md_g32(b, pb + i * 4))) in
-  acc + (_p & 0);
+  let o = i * 8 in
+  let aw = buf_u64(b, pa + o) in
+  let bw = buf_u64(b, pb + o) in
+  let r0 = md_q_add(aw & 4294967295, bw & 4294967295) in
+  let r1 = md_q_add((aw >> 32) & 4294967295, (bw >> 32) & 4294967295) in
+  let _p = buf_set_u64(b, pc + o, r0 | (r1 << 32)) & 0 in
+  acc + _p;
 
 effect(mmap)
 fn poly_add(b:int, dst:int, pa:int, pb:int) -> int =
   let _0 = md_wc(b, 18, pa) in
   let _1 = md_wc(b, 19, pb) in
   let _2 = md_wc(b, 20, dst) in
-  iterate(poly_add_step, 256, (_0 + _1 + _2) & 0, b);
+  iterate(poly_add_step, 128, (_0 + _1 + _2) & 0, b);
 
 effect(mmap)
 fn poly_sub_step(acc:int, i:int, b:int) -> int =
   let pa = md_rc(b, 18) in
   let pb = md_rc(b, 19) in
   let pc = md_rc(b, 20) in
-  let _p = md_p32(b, pc + i * 4, md_q_sub(md_g32(b, pa + i * 4), md_g32(b, pb + i * 4))) in
-  acc + (_p & 0);
+  let o = i * 8 in
+  let aw = buf_u64(b, pa + o) in
+  let bw = buf_u64(b, pb + o) in
+  let r0 = md_q_sub(aw & 4294967295, bw & 4294967295) in
+  let r1 = md_q_sub((aw >> 32) & 4294967295, (bw >> 32) & 4294967295) in
+  let _p = buf_set_u64(b, pc + o, r0 | (r1 << 32)) & 0 in
+  acc + _p;
 
 effect(mmap)
 fn poly_sub(b:int, dst:int, pa:int, pb:int) -> int =
   let _0 = md_wc(b, 18, pa) in
   let _1 = md_wc(b, 19, pb) in
   let _2 = md_wc(b, 20, dst) in
-  iterate(poly_sub_step, 256, (_0 + _1 + _2) & 0, b);
+  iterate(poly_sub_step, 128, (_0 + _1 + _2) & 0, b);
 
 effect(mmap)
 fn poly_ntt_mul_acc_step(acc:int, i:int, b:int) -> int =
   let pa = md_rc(b, 18) in
   let pb = md_rc(b, 19) in
   let pc = md_rc(b, 20) in
-  let prod = md_q_mul(md_g32(b, pa + i * 4), md_g32(b, pb + i * 4)) in
-  let _p = md_p32(b, pc + i * 4, md_q_add(md_g32(b, pc + i * 4), prod)) in
-  acc + (_p & 0);
+  let o = i * 8 in
+  let aw = buf_u64(b, pa + o) in
+  let bw = buf_u64(b, pb + o) in
+  let cw = buf_u64(b, pc + o) in
+  let r0 = md_q_add(cw & 4294967295, sol_q((aw & 4294967295) * (bw & 4294967295))) in
+  let r1 = md_q_add((cw >> 32) & 4294967295, sol_q(((aw >> 32) & 4294967295) * ((bw >> 32) & 4294967295))) in
+  let _p = buf_set_u64(b, pc + o, r0 | (r1 << 32)) & 0 in
+  acc + _p;
 
 effect(mmap)
 fn poly_ntt_mul_acc(b:int, dst:int, pa:int, pb:int) -> int =
   let _0 = md_wc(b, 18, pa) in
   let _1 = md_wc(b, 19, pb) in
   let _2 = md_wc(b, 20, dst) in
-  iterate(poly_ntt_mul_acc_step, 256, (_0 + _1 + _2) & 0, b);
+  iterate(poly_ntt_mul_acc_step, 128, (_0 + _1 + _2) & 0, b);
 
 effect(mmap)
 fn poly_ntt_mul_step(acc:int, i:int, b:int) -> int =
   let pa = md_rc(b, 18) in
   let pb = md_rc(b, 19) in
   let pc = md_rc(b, 20) in
-  let _p = md_p32(b, pc + i * 4, md_q_mul(md_g32(b, pa + i * 4), md_g32(b, pb + i * 4))) in
-  acc + (_p & 0);
+  let o = i * 8 in
+  let aw = buf_u64(b, pa + o) in
+  let bw = buf_u64(b, pb + o) in
+  let r0 = sol_q((aw & 4294967295) * (bw & 4294967295)) in
+  let r1 = sol_q(((aw >> 32) & 4294967295) * ((bw >> 32) & 4294967295)) in
+  let _p = buf_set_u64(b, pc + o, r0 | (r1 << 32)) & 0 in
+  acc + _p;
 
 effect(mmap)
 fn poly_ntt_mul(b:int, dst:int, pa:int, pb:int) -> int =
   let _0 = md_wc(b, 18, pa) in
   let _1 = md_wc(b, 19, pb) in
   let _2 = md_wc(b, 20, dst) in
-  iterate(poly_ntt_mul_step, 256, (_0 + _1 + _2) & 0, b);
+  iterate(poly_ntt_mul_step, 128, (_0 + _1 + _2) & 0, b);
 
-// NTT forward (Cooley-Tukey, 8 stages, 128 butterflies per stage)
+// NTT forward (Cooley-Tukey, 8 stages, packed meta + 2x u64 butterflies)
 effect(mmap)
-fn ntt_bf_step(acc:int, i:int, b:int) -> int =
+fn ntt_bf2_step(acc:int, p_off:int, b:int) -> int =
+  let pa = acc & 262143 in
+  let start = (acc >> 18) & 255 in
+  let width = (acc >> 26) & 255 in
+  let z = (acc >> 34) & 8388607 in
+  let o0 = pa + (start + p_off * 2) * 4 in
+  let o1 = o0 + width * 4 in
+  let uw = buf_u64(b, o0) in
+  let vw = buf_u64(b, o1) in
+  let u0 = uw & 4294967295 in
+  let u1 = (uw >> 32) & 4294967295 in
+  let t0 = sol_q(z * (vw & 4294967295)) in
+  let t1 = sol_q(z * ((vw >> 32) & 4294967295)) in
+  let _0 = buf_set_u64(b, o0, md_q_add(u0, t0) | (md_q_add(u1, t1) << 32)) & 0 in
+  let _1 = buf_set_u64(b, o1, md_q_sub(u0, t0) | (md_q_sub(u1, t1) << 32)) & 0 in
+  acc + ((_0 + _1) & 0);
+
+effect(mmap)
+fn ntt_grp_step(acc:int, grp:int, b:int) -> int =
   let pa = md_rc(b, 18) in
   let stage = md_rc(b, 21) in
   let width = 128 >> stage in
-  let group = i >> (7 - stage) in
-  let j = 2 * width * group + (i & (width - 1)) in
-  let z = md_g32(b, 2048 + ((1 << stage) + group) * 4) in
-  let u = md_g32(b, pa + j * 4) in
-  let v = md_q_mul(z, md_g32(b, pa + (j + width) * 4)) in
-  let _0 = md_p32(b, pa + j * 4, md_q_add(u, v)) in
-  let _1 = md_p32(b, pa + (j + width) * 4, md_q_sub(u, v)) in
-  acc + ((_0 + _1) & 0);
+  let z = md_g32(b, 2048 + ((1 << stage) + grp) * 4) in
+  let meta = pa | ((2 * width * grp) << 18) | (width << 26) | (z << 34) in
+  let _r = iterate(ntt_bf2_step, width >> 1, meta, b) in
+  acc + (_r & 0);
 
 effect(mmap)
 fn ntt_stage_step(acc:int, stage:int, b:int) -> int =
   let _w = md_wc(b, 21, stage) in
-  iterate(ntt_bf_step, 128, acc + (_w & 0), b);
+  iterate(ntt_grp_step, 1 << stage, acc + (_w & 0), b);
+
+effect(mmap)
+fn ntt_bf1_step(acc:int, grp:int, b:int) -> int =
+  let pa = acc in
+  let z = md_g32(b, 2048 + (128 + grp) * 4) in
+  let o = pa + grp * 8 in
+  let w = buf_u64(b, o) in
+  let u = w & 4294967295 in
+  let t = sol_q(z * ((w >> 32) & 4294967295)) in
+  let _0 = buf_set_u64(b, o, md_q_add(u, t) | (md_q_sub(u, t) << 32)) & 0 in
+  acc + _0;
 
 effect(mmap)
 fn poly_ntt(b:int, dst:int, src:int) -> int =
   let _c = dst == src ? 0 : md_copy(b, dst, src, 1024) in
   let _0 = md_wc(b, 18, dst) in
-  iterate(ntt_stage_step, 8, (_c + _0) & 0, b);
+  let _1 = iterate(ntt_stage_step, 7, (_c + _0) & 0, b) in
+  iterate(ntt_bf1_step, 128, dst, b) & 0;
 
-// NTT inverse (Gentleman-Sande, 8 stages + N_INV=8347681 scale)
+// NTT inverse (Gentleman-Sande, 8 stages, packed meta + 2x u64 butterflies + N_INV=8347681)
 effect(mmap)
-fn intt_bf_step(acc:int, i:int, b:int) -> int =
-  let pa = md_rc(b, 18) in
-  let stage = md_rc(b, 21) in
-  let width = 1 << stage in
-  let group = i >> stage in
-  let j = 2 * width * group + (i & (width - 1)) in
-  let zi = (256 >> stage) - 1 - group in
-  let z = md_g32(b, 2048 + zi * 4) in
-  let u = md_g32(b, pa + j * 4) in
-  let v = md_g32(b, pa + (j + width) * 4) in
-  let _0 = md_p32(b, pa + j * 4, md_q_add(u, v)) in
-  let _1 = md_p32(b, pa + (j + width) * 4, md_q_mul(z, md_q_sub(v, u))) in
+fn intt_bf1_step(acc:int, grp:int, b:int) -> int =
+  let pa = acc in
+  let z = md_g32(b, 2048 + (255 - grp) * 4) in
+  let o = pa + grp * 8 in
+  let w = buf_u64(b, o) in
+  let u = w & 4294967295 in
+  let v = (w >> 32) & 4294967295 in
+  let _0 = buf_set_u64(b, o, md_q_add(u, v) | (sol_q(z * md_q_sub(v, u)) << 32)) & 0 in
+  acc + _0;
+
+effect(mmap)
+fn intt_bf2_step(acc:int, p_off:int, b:int) -> int =
+  let pa = acc & 262143 in
+  let start = (acc >> 18) & 255 in
+  let width = (acc >> 26) & 255 in
+  let z = (acc >> 34) & 8388607 in
+  let o0 = pa + (start + p_off * 2) * 4 in
+  let o1 = o0 + width * 4 in
+  let uw = buf_u64(b, o0) in
+  let vw = buf_u64(b, o1) in
+  let u0 = uw & 4294967295 in
+  let u1 = (uw >> 32) & 4294967295 in
+  let v0 = vw & 4294967295 in
+  let v1 = (vw >> 32) & 4294967295 in
+  let d0 = sol_q(z * md_q_sub(v0, u0)) in
+  let d1 = sol_q(z * md_q_sub(v1, u1)) in
+  let _0 = buf_set_u64(b, o0, md_q_add(u0, v0) | (md_q_add(u1, v1) << 32)) & 0 in
+  let _1 = buf_set_u64(b, o1, d0 | (d1 << 32)) & 0 in
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
-fn intt_stage_step(acc:int, stage:int, b:int) -> int =
-  let _w = md_wc(b, 21, stage) in
-  iterate(intt_bf_step, 128, acc + (_w & 0), b);
+fn intt_grp_step(acc:int, grp:int, b:int) -> int =
+  let pa = md_rc(b, 18) in
+  let stage = md_rc(b, 21) in
+  let width = 1 << stage in
+  let zi = (256 >> stage) - 1 - grp in
+  let z = md_g32(b, 2048 + zi * 4) in
+  let meta = pa | ((2 * width * grp) << 18) | (width << 26) | (z << 34) in
+  let _r = iterate(intt_bf2_step, width >> 1, meta, b) in
+  acc + (_r & 0);
+
+effect(mmap)
+fn intt_stage_step(acc:int, s:int, b:int) -> int =
+  let _w = md_wc(b, 21, s + 1) in
+  iterate(intt_grp_step, 64 >> s, acc + (_w & 0), b);
 
 effect(mmap)
 fn intt_scale_step(acc:int, i:int, b:int) -> int =
-  let pa = md_rc(b, 18) in
-  let _p = md_p32(b, pa + i * 4, md_q_mul(md_g32(b, pa + i * 4), 8347681)) in
-  acc + (_p & 0);
+  let o = acc + i * 8 in
+  let w = buf_u64(b, o) in
+  let c0 = sol_q((w & 4294967295) * 8347681) in
+  let c1 = sol_q(((w >> 32) & 4294967295) * 8347681) in
+  let _p = buf_set_u64(b, o, c0 | (c1 << 32)) & 0 in
+  acc + _p;
 
 effect(mmap)
 fn poly_intt(b:int, dst:int, src:int) -> int =
   let _c = dst == src ? 0 : md_copy(b, dst, src, 1024) in
   let _0 = md_wc(b, 18, dst) in
-  let a1 = iterate(intt_stage_step, 8, (_c + _0) & 0, b) in
-  iterate(intt_scale_step, 256, a1, b);
+  let _1 = iterate(intt_bf1_step, 128, dst, b) in
+  let _2 = iterate(intt_stage_step, 7, (_c + _0 + _1) & 0, b) in
+  iterate(intt_scale_step, 128, dst, b) & 0;
 
 // ---- Rounding / Decomposition / Hints (gamma2 = 261888 for ML-DSA-65/87) ----
 fn md_p2r_r0(r:int) -> int =
