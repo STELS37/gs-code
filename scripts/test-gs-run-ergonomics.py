@@ -442,7 +442,43 @@ def main():
             assert br.returncode != 0, (bad_args, br.returncode, br.stdout, br.stderr)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/23 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #24: native doctor --json + supply-chain-verify --json --strict-headroom parity (env -i PATH="")
+        empty_env = {"PATH": ""}
+        dr = subprocess.run([DRIVER, "doctor", "--json"], cwd=repo_root, env=empty_env, capture_output=True, text=True)
+        assert dr.returncode == 0, (dr.returncode, dr.stderr, dr.stdout)
+        dj = json.loads(dr.stdout.strip())
+        assert dj.get("status") == "PASS" and dj.get("elf_ok") == 7 and dj.get("elf_expected") == 7 and dj.get("zero_libc") is True, dj
+        assert dj.get("stages_ok") == 5 and dj.get("supply_chain") == "PASS" and int(dj.get("total_bytes", 9999999)) < 1048576, dj
+        sh_s = subprocess.run([DRIVER, "supply-chain-verify", "--json", "--strict-headroom"], cwd=repo_root, env=empty_env, capture_output=True, text=True)
+        assert sh_s.returncode == 0, (sh_s.returncode, sh_s.stderr, sh_s.stdout)
+        sh_j = json.loads(sh_s.stdout.strip())
+        assert sh_j.get("status") == "PASS" and sh_j.get("elf_ok") == 7 and sh_j.get("headroom_warn") is False and sh_j.get("zero_libc") is True, sh_j
+        sh_w = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs"), "supply-chain-verify", "--json", "--strict-headroom"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        assert sh_w.returncode == 0 and sh_w.stdout == sh_s.stdout and sh_w.stderr == sh_s.stderr, (sh_w.returncode, sh_w.stdout, sh_s.stdout)
+        passed += 1
+
+        # Check #25: std/phase24_http_kv_gate.gs 2-run deterministic zero-libc ELF compile + 248/248 smoke (env -i PATH="")
+        p24_src = os.path.join(repo_root, "std", "phase24_http_kv_gate.gs")
+        assert os.path.isfile(p24_src), p24_src
+        p24_shas = []
+        p24_elf = os.path.join(tmp, "p24_1.elf")
+        for ri in (1, 2):
+            po = os.path.join(tmp, f"p24_{ri}.elf")
+            pc = subprocess.run([DRIVER, "--det-compile", p24_src, po, "--no-isolate", "--regions", "1", "--scalars", "0", "--geo", "8192,0,0", "--region-result"], cwd=repo_root, env=empty_env, capture_output=True, text=True)
+            assert pc.returncode == 0, (ri, pc.returncode, pc.stderr, pc.stdout)
+            pj = json.loads(pc.stdout.strip().splitlines()[-1])
+            assert pj.get("status") == "PASS" and pj.get("det") == 1 and pj.get("zero_libc") == 1, pj
+            p24_shas.append(pj["sha256"])
+        assert p24_shas[0] == p24_shas[1], p24_shas
+        os.chmod(p24_elf, 0o755)
+        n_w = 8192
+        pr = subprocess.run([p24_elf], input=struct.pack("<Q", n_w) + bytes(n_w * 4), env={}, capture_output=True, check=True)
+        assert len(pr.stdout) == n_w * 4, len(pr.stdout)
+        pt = struct.unpack_from(f"<{n_w}i", pr.stdout, 0)[7936:7944]
+        assert pt[0] == 1 and pt[1] == pt[2] and pt[2] >= 248 and pt[3] == 0 and pt[4] == 1 and pt[5] == 1 and pt[6] == 1 and pt[7] == 1345467463, pt
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/25 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
