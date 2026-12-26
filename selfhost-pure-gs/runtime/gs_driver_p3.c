@@ -4918,26 +4918,134 @@ static void cmd_pins_prune(const char *cas_dir, int dry_run) {
     gs_sys_exit_group(0);
 }
 
+static int selftest_run_self(const char *self_path, char *const argv[]) {
+    char *const empty_env[] = { 0 };
+    i64 pid = gs_sys_fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", 1, 0);
+        if (devnull >= 0) { gs_sys_dup2(devnull, 1); gs_sys_dup2(devnull, 2); if (devnull > 2) gs_sys_close(devnull); }
+        gs_sys_execve(self_path, argv, empty_env);
+        gs_sys_exit_group(127);
+    }
+    i32 st = 0;
+    if (gs_sys_wait4(pid, &st, 0, 0) < 0) return -1;
+    return ((st & 0x7f) == 0) ? ((st >> 8) & 0xff) : -1;
+}
+
+static int selftest_write_blob(const char *path, const char *data, u64 len) {
+    gs_sys_unlink(path);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, 0xA0241, 0600);
+    if (fd < 0) return -1;
+    gs_sys_write_all(fd, data, len);
+    gs_sys_close(fd);
+    return 0;
+}
+
+static void selftest_rm_consumer(const char *dir, const char *pins_dir, const char *hash_hex) {
+    char f[640];
+    join_path(f, sizeof(f), dir, "current"); gs_sys_unlink(f);
+    join_path(f, sizeof(f), dir, "receipts.jsonl"); gs_sys_unlink(f);
+    sys_rmdir(dir);
+    if (pins_dir && hash_hex) {
+        char pn[72]; copy_cstr_lim(pn, sizeof(pn), hash_hex);
+        pn[64] = '.'; pn[65] = 'p'; pn[66] = 'i'; pn[67] = 'n'; pn[68] = '\0';
+        join_path(f, sizeof(f), pins_dir, pn); gs_sys_unlink(f);
+    }
+}
+
 static void cmd_multicall_selftest(const char *self_path) {
-    static const char ok[] = "GS_MULTICALL_SELFTEST=PASS checks=sha256,check-elf64,verify\n";
+    static const char ok[] = "GS_MULTICALL_SELFTEST=PASS checks=sha256,check-elf64,verify,activate,receipts,tamper,rollback,pins-list,pins-prune\n";
     u8 d[32]; char hex[65]; u64 sz = 0;
     if (read_file_and_hash(self_path, g_file_buf, MAX_FILE_BYTES, &sz, d, hex) < 0) {
         static const char e[] = "ERR[selftest]: self read failed\n";
-        gs_sys_write_all(2, e, sizeof(e) - 1);
-        gs_sys_exit_group(1);
+        gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
     if (!verify_elf64_zero_libc(g_file_buf, sz)) {
         static const char e[] = "ERR[selftest]: self elf64 check failed\n";
-        gs_sys_write_all(2, e, sizeof(e) - 1);
-        gs_sys_exit_group(1);
+        gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
     gs_arena_append_cstr(&g_out, "GS_MULTICALL_SELFTEST=START bytes=");
     gs_arena_append_i64_dec(&g_out, (i64)sz);
-    gs_arena_append_cstr(&g_out, " sha256=");
-    gs_arena_append_cstr(&g_out, hex);
+    gs_arena_append_cstr(&g_out, " sha256="); gs_arena_append_cstr(&g_out, hex);
     gs_arena_append_cstr(&g_out, " zero_libc=1\n");
     gs_sys_write_all(1, g_out.base, g_out.pos);
+
+    u8 wb[96]; Arena wa; gs_arena_init(&wa, wb, sizeof(wb));
+    gs_arena_append_cstr(&wa, "/tmp/gs-st-act-"); gs_arena_append_i64_dec(&wa, gs_sys_getpid()); gs_arena_append_u8(&wa, 0);
+    const char *root = (const char *)wb;
+    char cas_d[256], pins_d[256], ca[256], cb[256], fv1[512], fv2[512], rec_a[512];
+    join_path(cas_d, sizeof(cas_d), root, "cas");
+    join_path(pins_d, sizeof(pins_d), root, "pins");
+    join_path(ca, sizeof(ca), root, "ca");
+    join_path(cb, sizeof(cb), root, "cb");
+    gs_sys_mkdir(root, 0700); gs_sys_mkdir(cas_d, 0700);
+
+    static const char pv1[] = "st-v1\n"; static const char pv2[] = "st-v2\n";
+    u8 dv1[32], dv2[32], dev[32], drr[32], dca[32], dcb[32];
+    char hv1[65], hv2[65], hev[65], hrr[65], hca[65], hcb[65];
+    gs_sha256((const u8 *)pv1, sizeof(pv1) - 1, dv1); act_bytes_to_hex(dv1, hv1);
+    gs_sha256((const u8 *)pv2, sizeof(pv2) - 1, dv2); act_bytes_to_hex(dv2, hv2);
+    gs_sha256((const u8 *)"ev", 2, dev); act_bytes_to_hex(dev, hev);
+    gs_sha256((const u8 *)"rr", 2, drr); act_bytes_to_hex(drr, hrr);
+    u64 lca = 0; while (ca[lca]) lca++;
+    u64 lcb = 0; while (cb[lcb]) lcb++;
+    gs_sha256((const u8 *)ca, lca, dca); act_bytes_to_hex(dca, hca);
+    gs_sha256((const u8 *)cb, lcb, dcb); act_bytes_to_hex(dcb, hcb);
+
+    join_path(fv1, sizeof(fv1), cas_d, hv1);
+    join_path(fv2, sizeof(fv2), cas_d, hv2);
+    selftest_write_blob(fv1, pv1, sizeof(pv1) - 1);
+    selftest_write_blob(fv2, pv2, sizeof(pv2) - 1);
+
+    int fail = 0;
+    char *av1[] = { (char *)self_path, (char *)"activate", hv1, ca, hev, (char *)"r1", (char *)"--cas-dir", cas_d, (char *)"--receipt-ref", hrr, 0 };
+    char *av2[] = { (char *)self_path, (char *)"activate", hv2, ca, hev, (char *)"r2", (char *)"--cas-dir", cas_d, (char *)"--receipt-ref", hrr, 0 };
+    char *avb[] = { (char *)self_path, (char *)"activate", hv1, cb, hev, (char *)"rb", (char *)"--cas-dir", cas_d, 0 };
+    char *avr[] = { (char *)self_path, (char *)"verify-receipts", ca, 0 };
+    char *arb[] = { (char *)self_path, (char *)"rollback", ca, 0 };
+    char *apl[] = { (char *)self_path, (char *)"pins-list", cas_d, 0 };
+    char *appd[] = { (char *)self_path, (char *)"pins-prune", (char *)"--dry-run", cas_d, 0 };
+    char *appl[] = { (char *)self_path, (char *)"pins-prune", cas_d, 0 };
+
+    if (selftest_run_self(self_path, av1) != 0) fail = 1;
+    if (!fail && selftest_run_self(self_path, av2) != 0) fail = 2;
+    if (!fail && selftest_run_self(self_path, av2) != 0) fail = 3;
+    if (!fail && selftest_run_self(self_path, avb) != 0) fail = 4;
+    if (!fail && selftest_run_self(self_path, avr) != 0) fail = 5;
+
+    join_path(rec_a, sizeof(rec_a), ca, "receipts.jsonl");
+    if (!fail) {
+        i64 rfd = gs_sys_openat_ro_nofollow(AT_FDCWD, rec_a);
+        i64 rn = (rfd >= 0) ? gs_sys_read_all(rfd, g_file_buf2, MAX_FILE_BYTES - 1) : -1;
+        if (rfd >= 0) gs_sys_close(rfd);
+        if (rn <= 10) { fail = 6; }
+        else {
+            g_file_buf2[8] ^= 1;
+            selftest_write_blob(rec_a, (const char *)g_file_buf2, (u64)rn);
+            if (selftest_run_self(self_path, avr) == 0) fail = 7;
+            g_file_buf2[8] ^= 1;
+            selftest_write_blob(rec_a, (const char *)g_file_buf2, (u64)rn);
+        }
+    }
+    if (!fail && selftest_run_self(self_path, arb) != 0) fail = 8;
+    if (!fail && selftest_run_self(self_path, apl) != 0) fail = 9;
+    selftest_rm_consumer(cb, 0, 0);
+    if (!fail && selftest_run_self(self_path, appd) != 0) fail = 10;
+    if (!fail && selftest_run_self(self_path, appl) != 0) fail = 11;
+
+    selftest_rm_consumer(ca, pins_d, hca);
+    selftest_rm_consumer(cb, pins_d, hcb);
+    gs_sys_unlink(fv1); gs_sys_unlink(fv2);
+    sys_rmdir(cas_d); sys_rmdir(pins_d); sys_rmdir(root);
+
+    if (fail) {
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        gs_arena_append_cstr(&g_out, "ERR[selftest]: lifecycle step failed code=");
+        gs_arena_append_i64_dec(&g_out, fail); gs_arena_append_u8(&g_out, '\n');
+        gs_sys_write_all(2, g_out.base, g_out.pos); gs_sys_exit_group(1);
+    }
     gs_sys_write_all(1, ok, sizeof(ok) - 1);
     gs_sys_exit_group(0);
 }
@@ -5037,7 +5145,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v13 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/selftest)\n";
+        static const char v[] = "gs multicall v14 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
