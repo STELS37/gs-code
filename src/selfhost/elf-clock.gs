@@ -39,3 +39,8 @@ fn clock_calendar_header()->ints ensures result==ints(72,199,4,36,40,0,0,0);
 fn clock_plan(mode:int)->ints ensures result==
   (mode==0 ? ints(0,1,2,3,4,5,6,7,8) :
    mode==3 ? ints(0,20,21,22,5,6,7,8) : ints(0,10,11,12,13,14,5,6,7,8));
+
+fn clock_relocate_eof_probe(s:ints,i:int)->ints =
+  let word=elf_eof_probe_at(i) in ints_concat(s,ints(word== -1 ? -2 : word));
+fn clock_eof_probe()->ints =
+  iterate(clock_relocate_eof_probe,elf_eof_probe_len(),ints());

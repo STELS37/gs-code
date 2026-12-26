@@ -122,3 +122,7 @@ fn elink_scalar(s:ints,code:ints,admission:ints,n:int,c:int,g:int,isolate:bool)-
   = ints_len(s)<10||n<0||n>6||c<=0||c>4*ints_len(code)||g<0||g>4*ints_len(admission) ? elink_fail(s):
     elink_finish(iterate(elink_copy_step,c,
       iterate(elink_copy_step,g,elink_emit(elink_prefix(elink_init(s),n,g,c,isolate),n,g,isolate),admission),code),n,g,c,isolate);
+
+fn elink_eof_probe_len()->int = elf_eof_probe_len();
+fn elink_eof_probe_at(i:int)->int = elf_eof_probe_at(i);
+fn elink_eof_probe_width()->int = elf_eof_probe_width();

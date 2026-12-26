@@ -234,3 +234,11 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
 
 fn gs_link_record_elf(s:ints,g:ints) -> ints =
  el_link_go(s,g,ints_get(g, 0, 0),ints_get(g, 1, 0),ints_get(g, 2, 0),ints_get(g, 3, 0),ints_get(g, 4, 0),ints_get(g, 5, 0),ints_get(g, 6, 0));
+
+fn el_eof_probe(s:ints) -> ints =
+ let s1=el_b4(s,72,131,236,8),
+     s2=el_b5(el_b3(s1,72,137,230),186,1,0,0,0),
+     s3=el_b4(el_b2(s2,49,255),49,192,15,5),
+     s4=el_b4(el_b2(s3,72,131,248,252),116,241),
+     s5=el_b4(el_b3(s4,72,131,196,8),72,133,192) in
+ el_rel(el_b2(s5,15,133),0);
