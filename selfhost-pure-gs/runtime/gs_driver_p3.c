@@ -766,6 +766,10 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
 
 static int          g_saw_std_kit = 0;
 
+static i64 read_file_raw(const char *path, u8 *buf, u64 cap, u64 *out_len);
+static int gs_src_has_pure_main(const u8 *buf, u64 len);
+static int gs_src_has_cli_trigger(const u8 *buf, u64 len);
+
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n";
@@ -832,6 +836,16 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--isolate") || str_eq(argv[i], "--no-isolate")) det_exp_iso = 1;
         else if (str_eq(argv[i], "--scalar-result") || str_eq(argv[i], "--region-result")) det_exp_res = 1;
         av1[n] = argv[i]; av2[n] = argv[i]; n++;
+    }
+    u64 _det_slen = 0;
+    if (!g_saw_std_kit && !det_exp_cli && !det_exp_regions &&
+        read_file_raw(compile_src, g_file_buf, sizeof(g_file_buf), &_det_slen) == 0 &&
+        !gs_src_has_cli_trigger(g_file_buf, _det_slen) &&
+        gs_src_has_pure_main(g_file_buf, _det_slen)) {
+        static const char dnote[] =
+            "note: pure fn main() compiled in frame-ABI mode (--no-cli); "
+            "pass --cli --regions 0 --scalars 0 (or import \"std/kit\") for standalone execution\n";
+        gs_sys_write_all(2, dnote, sizeof(dnote) - 1);
     }
     if (g_saw_std_kit) {
         if (!det_exp_cli && n < 31) { av1[n] = (char *)"--cli"; av2[n] = (char *)"--cli"; n++; }
@@ -4331,6 +4345,40 @@ static int gs_span_list_has_ident(const u8 *buf, u64 s, u64 e, const char *lit) 
     return 0;
 }
 
+static int gs_src_has_pure_main(const u8 *buf, u64 len) {
+    if (!buf || len == 0) return 0;
+    u64 i = 0;
+    while (i < len) {
+        if (buf[i] == '/' && i + 1 < len && buf[i + 1] == '/') {
+            while (i < len && buf[i] != '\n') i++;
+            continue;
+        }
+        if (buf[i] == '/' && i + 1 < len && buf[i + 1] == '*') {
+            i += 2;
+            while (i + 1 < len && !(buf[i] == '*' && buf[i + 1] == '/')) i++;
+            i = (i + 1 < len) ? i + 2 : len;
+            continue;
+        }
+        if (ef_is_ident_ch(buf[i])) {
+            u64 ws = i;
+            while (i < len && ef_is_ident_ch(buf[i])) i++;
+            if (ef_span_eq(buf, ws, i - ws, "fn")) {
+                u64 j = i;
+                while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+                u64 ns = j;
+                while (j < len && ef_is_ident_ch(buf[j])) j++;
+                if (j > ns && ef_span_eq(buf, ns, j - ns, "main")) {
+                    while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+                    if (j < len && buf[j] == '(') return 1;
+                }
+            }
+            continue;
+        }
+        i++;
+    }
+    return 0;
+}
+
 static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
     if (!buf || len == 0) return 0;
     u64 i = 0;
@@ -4600,6 +4648,13 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         gs_src_has_cli_trigger(g_bundle_buf, g_bundle_len)) {
         if (!explicit_cli) cli_entry = 1;
         if (!explicit_isolate) isolate = 0;
+    }
+    if (!explicit_cli && !cli_entry && !explicit_regions &&
+        gs_src_has_pure_main(g_bundle_buf, g_bundle_len)) {
+        static const char note[] =
+            "note: pure fn main() compiled in frame-ABI mode (--no-cli); "
+            "pass --cli --regions 0 --scalars 0 (or import \"std/kit\") for standalone execution\n";
+        gs_sys_write_all(2, note, sizeof(note) - 1);
     }
     char effect_mask_str[16];
     {
