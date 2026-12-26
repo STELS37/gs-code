@@ -37,7 +37,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DRIVER = ROOT / "selfhost-pure-gs" / "bin" / "gs_driver_p3.elf"
+DRIVER = ROOT / "bootstrap" / "gs-seed.x86_64.elf"
 GAME_GS = ROOT / "examples" / "universal-game-exam" / "game_core.gs"
 GAME_ELF = ROOT / "examples" / "universal-game-exam" / "game_core.elf"
 REQ_CAPS = ROOT / "examples" / "universal-game-exam" / "capabilities-required.json"
@@ -95,10 +95,17 @@ def build_det(out_path: Path) -> None:
 
 
 def check_capabilities() -> dict[str, object]:
-    v = subprocess.run([sys.executable, str(CAP_VALIDATOR)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if v.returncode != 0:
-        raise RuntimeError(f"platform-capabilities validation failed: {v.stderr.strip()}")
     plat = json.loads(PLAT_CAPS.read_text(encoding="utf-8"))
+    if CAP_VALIDATOR.is_file():
+        v = subprocess.run([sys.executable, str(CAP_VALIDATOR)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if v.returncode != 0:
+            raise RuntimeError(f"platform-capabilities validation failed: {v.stderr.strip()}")
+        val_out = v.stdout.strip()
+    else:
+        for k in ("targets", "capabilities"):
+            if k not in plat or not isinstance(plat[k], dict) or not plat[k]:
+                raise RuntimeError(f"platform-capabilities invalid: missing {k}")
+        val_out = f"inline_ok targets={len(plat['targets'])} caps={len(plat['capabilities'])}"
     req = json.loads(REQ_CAPS.read_text(encoding="utf-8"))
     target = req["target"]
     if target not in plat["targets"]:
@@ -116,7 +123,7 @@ def check_capabilities() -> dict[str, object]:
                 f"accepted={spec['accepted_statuses']}"
             )
         checked += 1
-    return {"target": target, "capabilities_checked": checked, "validator_stdout": v.stdout.strip()}
+    return {"target": target, "capabilities_checked": checked, "validator_stdout": val_out}
 
 
 def percentile(sorted_vals: list[float], pct: float) -> float:

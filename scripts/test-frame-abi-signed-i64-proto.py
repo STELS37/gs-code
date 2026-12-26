@@ -52,7 +52,7 @@ def run_add2(elf_path: str, a: int, b: int):
 
 def main() -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    drv = os.path.join(root, "selfhost-pure-gs", "bin", "gs_driver_p3.elf")
+    drv = os.path.join(root, "bootstrap", "gs-seed.x86_64.elf")
     if not os.path.isfile(drv):
         print(f"FAIL: missing {drv}", file=sys.stderr)
         return 1
