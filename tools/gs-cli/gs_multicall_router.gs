@@ -2457,7 +2457,7 @@ effect(mmap) fn mc_io_st_ok(dst:int) -> int =
   let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 52) + mc_sb(dst, 74, 61) + mc_sb(dst, 75, 54) in
   let c19 = mc_sb(dst, 76, 32) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 53) + mc_sb(dst, 79, 61) in
   let c20 = mc_sb(dst, 80, 55) + mc_sb(dst, 81, 32) + mc_sb(dst, 82, 105) + mc_sb(dst, 83, 111) in
-  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 53) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
+  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 54) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
   let c22 = mc_sb(dst, 88, 97) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 101) in
   let c23 = mc_sb(dst, 92, 114) + mc_sb(dst, 93, 115) + mc_sb(dst, 94, 61) + mc_sb(dst, 95, 56) in
   let c24 = mc_sb(dst, 96, 10) + mc_sb(dst, 97, 0) in
@@ -2540,6 +2540,111 @@ effect(mmap) fn mc_io_err_meminfo(dst:int) -> int =
   let c27 = mc_sb(dst, 108, 97) + mc_sb(dst, 109, 116) + mc_sb(dst, 110, 104) + mc_sb(dst, 111, 62) in
   let c28 = mc_sb(dst, 112, 10) + mc_sb(dst, 113, 0) in
   113 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28) & 0);
+
+/// Exact NUL-terminated match for --sync-dir flag
+effect(mmap) fn mc_eq_flag_syncdir(p:int) -> int =
+  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 115 && mc_ub(p, 3) == 121 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 100 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 0) ? 1 : 0;
+
+/// Default /usr/local/libexec/gs path for fleet-direct-sync real I/O probe
+effect(mmap) fn mc_io_fds_def_path(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 47) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 105) + mc_sb(dst, 13, 98) + mc_sb(dst, 14, 101) + mc_sb(dst, 15, 120) in
+  let c4 = mc_sb(dst, 16, 101) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 0) in
+  21 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+/// Real I/O output for fleet-direct-sync when sync dir exists and is not symlink
+effect(mmap) fn mc_io_fds_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 102) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 101) + mc_sb(dst, 11, 101) in
+  let c3 = mc_sb(dst, 12, 116) + mc_sb(dst, 13, 45) + mc_sb(dst, 14, 100) + mc_sb(dst, 15, 105) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 101) + mc_sb(dst, 18, 99) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 45) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 121) + mc_sb(dst, 23, 110) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 32) + mc_sb(dst, 26, 115) + mc_sb(dst, 27, 121) in
+  let c7 = mc_sb(dst, 28, 110) + mc_sb(dst, 29, 99) + mc_sb(dst, 30, 100) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 61) + mc_sb(dst, 34, 111) + mc_sb(dst, 35, 107) in
+  let c9 = mc_sb(dst, 36, 10) + mc_sb(dst, 37, 0) in
+  37 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+/// Real I/O output for fleet-direct-sync when target missing or symlink
+effect(mmap) fn mc_io_fds_miss(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 102) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 101) + mc_sb(dst, 11, 101) in
+  let c3 = mc_sb(dst, 12, 116) + mc_sb(dst, 13, 45) + mc_sb(dst, 14, 100) + mc_sb(dst, 15, 105) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 101) + mc_sb(dst, 18, 99) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 45) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 121) + mc_sb(dst, 23, 110) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 32) + mc_sb(dst, 26, 115) + mc_sb(dst, 27, 121) in
+  let c7 = mc_sb(dst, 28, 110) + mc_sb(dst, 29, 99) + mc_sb(dst, 30, 100) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 61) + mc_sb(dst, 34, 109) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 115) + mc_sb(dst, 37, 115) + mc_sb(dst, 38, 105) + mc_sb(dst, 39, 110) in
+  let c10 = mc_sb(dst, 40, 103) + mc_sb(dst, 41, 10) + mc_sb(dst, 42, 0) in
+  42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
+
+/// 3-part fail-closed WHAT/WHY/FIX error when --sync-dir value missing
+effect(mmap) fn mc_io_err_syncdir(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 87) + mc_sb(dst, 1, 72) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 84) in
+  let c1 = mc_sb(dst, 4, 58) + mc_sb(dst, 5, 32) + mc_sb(dst, 6, 102) + mc_sb(dst, 7, 108) in
+  let c2 = mc_sb(dst, 8, 101) + mc_sb(dst, 9, 101) + mc_sb(dst, 10, 116) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 100) + mc_sb(dst, 13, 105) + mc_sb(dst, 14, 114) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 99) + mc_sb(dst, 17, 116) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 115) in
+  let c5 = mc_sb(dst, 20, 121) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 99) + mc_sb(dst, 23, 32) in
+  let c6 = mc_sb(dst, 24, 45) + mc_sb(dst, 25, 45) + mc_sb(dst, 26, 115) + mc_sb(dst, 27, 121) in
+  let c7 = mc_sb(dst, 28, 110) + mc_sb(dst, 29, 99) + mc_sb(dst, 30, 45) + mc_sb(dst, 31, 100) in
+  let c8 = mc_sb(dst, 32, 105) + mc_sb(dst, 33, 114) + mc_sb(dst, 34, 32) + mc_sb(dst, 35, 109) in
+  let c9 = mc_sb(dst, 36, 105) + mc_sb(dst, 37, 115) + mc_sb(dst, 38, 115) + mc_sb(dst, 39, 105) in
+  let c10 = mc_sb(dst, 40, 110) + mc_sb(dst, 41, 103) + mc_sb(dst, 42, 32) + mc_sb(dst, 43, 112) in
+  let c11 = mc_sb(dst, 44, 97) + mc_sb(dst, 45, 116) + mc_sb(dst, 46, 104) + mc_sb(dst, 47, 59) in
+  let c12 = mc_sb(dst, 48, 32) + mc_sb(dst, 49, 87) + mc_sb(dst, 50, 72) + mc_sb(dst, 51, 89) in
+  let c13 = mc_sb(dst, 52, 58) + mc_sb(dst, 53, 32) + mc_sb(dst, 54, 102) + mc_sb(dst, 55, 108) in
+  let c14 = mc_sb(dst, 56, 97) + mc_sb(dst, 57, 103) + mc_sb(dst, 58, 32) + mc_sb(dst, 59, 114) in
+  let c15 = mc_sb(dst, 60, 101) + mc_sb(dst, 61, 113) + mc_sb(dst, 62, 117) + mc_sb(dst, 63, 105) in
+  let c16 = mc_sb(dst, 64, 114) + mc_sb(dst, 65, 101) + mc_sb(dst, 66, 115) + mc_sb(dst, 67, 32) in
+  let c17 = mc_sb(dst, 68, 112) + mc_sb(dst, 69, 97) + mc_sb(dst, 70, 116) + mc_sb(dst, 71, 104) in
+  let c18 = mc_sb(dst, 72, 32) + mc_sb(dst, 73, 118) + mc_sb(dst, 74, 97) + mc_sb(dst, 75, 108) in
+  let c19 = mc_sb(dst, 76, 117) + mc_sb(dst, 77, 101) + mc_sb(dst, 78, 59) + mc_sb(dst, 79, 32) in
+  let c20 = mc_sb(dst, 80, 70) + mc_sb(dst, 81, 73) + mc_sb(dst, 82, 88) + mc_sb(dst, 83, 58) in
+  let c21 = mc_sb(dst, 84, 32) + mc_sb(dst, 85, 112) + mc_sb(dst, 86, 97) + mc_sb(dst, 87, 115) in
+  let c22 = mc_sb(dst, 88, 115) + mc_sb(dst, 89, 32) + mc_sb(dst, 90, 45) + mc_sb(dst, 91, 45) in
+  let c23 = mc_sb(dst, 92, 115) + mc_sb(dst, 93, 121) + mc_sb(dst, 94, 110) + mc_sb(dst, 95, 99) in
+  let c24 = mc_sb(dst, 96, 45) + mc_sb(dst, 97, 100) + mc_sb(dst, 98, 105) + mc_sb(dst, 99, 114) in
+  let c25 = mc_sb(dst, 100, 32) + mc_sb(dst, 101, 60) + mc_sb(dst, 102, 112) + mc_sb(dst, 103, 97) in
+  let c26 = mc_sb(dst, 104, 116) + mc_sb(dst, 105, 104) + mc_sb(dst, 106, 62) + mc_sb(dst, 107, 10) in
+  let c27 = mc_sb(dst, 108, 0) in
+  108 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
+
+/// Read-only O_RDONLY|O_NOFOLLOW probe for fleet-direct-sync syncdir=<ok|missing>
+effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_fds_probe(mem:int, path_ptr:int) -> int =
+  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let exists = fd >= 0 ? 1 : 0 in
+  let uc = fd >= 0 ? sys_close(fd) : 0 in
+  let mb = mem + 256 in
+  let ml = (exists == 1 ? mc_io_fds_ok(mb) : mc_io_fds_miss(mb)) + (uc & 0) in
+  let wr = sys_write(1, mb, ml) in
+  sys_exit(wr == ml ? 0 : 1);
+
+/// Fixture string --sync-dir for Step 6 regression guard
+effect(mmap) fn mc_io_fds_fix_flag(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 121) in
+  let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 100) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 114) + mc_sb(dst, 10, 0) in
+  10 + ((c0 + c1 + c2) & 0);
+
+/// Permanent regression guard for Stage 5 Real I/O Parity Step 6 (fleet-direct-sync)
+effect(mmap) fn mc_fds_io_guard(mem:int) -> int =
+  let buf = mem + 5632 in
+  let ok_l = mc_io_fds_ok(buf) in
+  let ms_l = mc_io_fds_miss(buf + 128) in
+  let r0 = (ok_l > 0 && ms_l == ok_l + 5) ? 0 : 1 in
+  let dp_l = mc_io_fds_def_path(buf + 256) in
+  let r1 = dp_l == 21 ? 0 : 1 in
+  let fl_l = mc_io_fds_fix_flag(buf + 320) in
+  let r2 = mc_eq_flag_syncdir(buf + 320 + (fl_l & 0)) == 1 ? 0 : 1 in
+  let r3 = mc_eq_flag_syncdir(buf + 256) == 0 ? 0 : 1 in
+  r0 + r1 + r2 + r3;
 
 /// Exact NUL-terminated match for --backup-dir flag
 effect(mmap) fn mc_eq_flag_bkdir(p:int) -> int =
@@ -3096,9 +3201,11 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
                 mc_cs_io_guard(mem) != 0 ? sys_exit(12) : (
                 mc_sc_io_guard(mem) != 0 ? sys_exit(13) : (
                 mc_ahb_io_guard(mem) != 0 ? sys_exit(14) : (
+                mc_fds_io_guard(mem) != 0 ? sys_exit(15) : (
                 let ml = mc_io_st_ok(b) in
                 let w = sys_write(1, b, ml) in
                 sys_exit(w == ml ? 0 : 1)
+                )
                 )
                 )
                 )
@@ -3295,6 +3402,14 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         let wr = sys_write(1, mb, ml) in
         sys_exit(wr == ml ? 0 : 1)
       ) :
+      (mc_eq_s5_fds(mp) == 1 && argc >= 4 && mc_eq_flag_syncdir(cli_argv_ptr(3)) == 1) ? (
+        argc < 5 ? (
+          let mb = mem + 256 in
+          let ml = mc_io_err_syncdir(mb) in
+          let wr = sys_write(2, mb, ml) in
+          sys_exit((wr & 0) + 64)
+        ) : argc > 5 ? mc_s5_fail_flag(mem) : mc_run_fds_probe(mem, cli_argv_ptr(4))
+      ) :
       (mc_eq_s5_ahb(mp) == 1 && argc >= 4 && mc_eq_flag_bkdir(cli_argv_ptr(3)) == 1) ? (
         argc < 5 ? (
           let mb = mem + 256 in
@@ -3344,10 +3459,9 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         mc_run_ahb_probe(mem + (dl & 0), dp)
       ) :
       mc_eq_s5_fds(mp) == 1 ? (
-        let mb = mem + 256 in
-        let ml = mc_s5_out_fds(mb) in
-        let wr = sys_write(1, mb, ml) in
-        sys_exit(wr == ml ? 0 : 1)
+        let dp = mem + 512 in
+        let dl = mc_io_fds_def_path(dp) in
+        mc_run_fds_probe(mem + (dl & 0), dp)
       ) :
       mc_eq_s5_pocs(mp) == 1 ? (
         let mb = mem + 256 in
