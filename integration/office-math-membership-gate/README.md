@@ -79,3 +79,18 @@ Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), 
 - **Missing-dir structured `--json` envelope** (`env -i PATH=""`):
   - `verify-receipts --json <missing>`: `rc=1`, `{"status":"FAIL","code":"RECEIPTS_MISSING","detail":"missing receipts.jsonl"}`.
   - `receipts-verify-all --json <missing>`: `rc=0`, `{"status":"PASS","total":0,"pass":0,"fail":0,"consumers":[]}` (0 consumers found in nonexistent root).
+
+### MP-6r `mode=15` (`324/324`) Re-Attestation & Generalized Evolution/Receipts Contract
+- **Verified at**: `09e669d98a057ebec2ec949edefcf30bf78f6898` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=34`; live prod `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **`tender_offer_authority_contract.gs` (2× `DET=1`, `zero_libc=1`, Landlock ABI=6 `--landlock-ro`)**: `33,959 B`, `sha256=03ffd22d6090d27660f83a27fd3fca47884eee8583d92c861ab4596075e2cdda`, `OUT_SHA=923c2215bbed35bc80e9c26eb739e7938f2a2a5f562a9b7bdebfe56d566f95fc` (`LANDLOCK_ABI=6 LANDLOCK_STATUS=PASS`).
+- **Zero-Python `env -i PATH=/usr/local/bin:/usr/bin:/bin sh scripts/gs activate|rollback|verify-receipts`**:
+  - `verify-receipts`: `GS_VERIFY_RECEIPTS=PASS lines=3 head=67375d08123dda672745a5859bf9202c638a50a5453b72b96edabc5f2fc8b402`.
+  - Tamper reject: `rc=1` (`ERR[verify-receipts]: chain break at line 3`).
+- **Supply-chain headroom**: `elf_ok=7/7`, `total_bytes=850720`, `cap_bytes=1048576`, `headroom_bytes=197856`, `zero_libc=true`.
+
+#### Domain-Agnostic Evolution Core (Zero Office-Only Coupling)
+The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `request_id` + atomic `rollback` engine operates strictly on opaque `(cas_sha256, consumer_dir, evidence_sha256, request_id)` tuples:
+- **Games**: `cas_sha256` = immutable save snapshot or frame state; `evidence_sha256` = deterministic input-log digest; `activate` with duplicate `request_id` = idempotent replay; `rollback` = instant checkpoint restore with tamper-evident chain verification.
+- **Servers**: `cas_sha256` = service release/state bundle; `evidence_sha256` = preflight/migration proof digest; `activate` = atomic swap with idempotent retry across flaky RPCs; `rollback` = fail-closed revert on health/canary breach.
+- **Web / Interactive Sessions**: `cas_sha256` = serialized session/document revision; `evidence_sha256` = validation/auth proof digest; `verify-receipts` = client- or edge-verifiable audit chain rejecting any out-of-order or tampered state mutation.
