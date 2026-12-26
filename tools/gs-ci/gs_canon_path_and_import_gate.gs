@@ -156,7 +156,13 @@ fn init_needles(mem:int) -> int =
   // ".gs-cache/" (10 B) at mem+35584
   let g = mem + 35584 in
   let u8 = wb(g,0,46)+wb(g,1,103)+wb(g,2,115)+wb(g,3,45)+wb(g,4,99)+wb(g,5,97)+wb(g,6,99)+wb(g,7,104)+wb(g,8,101)+wb(g,9,47) in
-  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0;
+  // "gs-seed.x86_64.elf" (18 B) at mem+35840
+  let sd = mem + 35840 in
+  let u9 = wb(sd,0,103)+wb(sd,1,115)+wb(sd,2,45)+wb(sd,3,115)+wb(sd,4,101)+wb(sd,5,101)+wb(sd,6,100)+wb(sd,7,46)+wb(sd,8,120)+wb(sd,9,56)+wb(sd,10,54)+wb(sd,11,95)+wb(sd,12,54)+wb(sd,13,52)+wb(sd,14,46)+wb(sd,15,101)+wb(sd,16,108)+wb(sd,17,102) in
+  // "fn main" (7 B) at mem+36096
+  let fm = mem + 36096 in
+  let u10 = wb(fm,0,102)+wb(fm,1,110)+wb(fm,2,32)+wb(fm,3,109)+wb(fm,4,97)+wb(fm,5,105)+wb(fm,6,110) in
+  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10) & 0;
 
 effect(mmap)
 fn skip_ws_step(i:int, k:int, s:int, n:int) -> int =
@@ -253,25 +259,70 @@ fn emit_db_issue(mem:int, kind:int, tok:int, tlen:int) -> int =
   let u1 = st_inc(st, 16) in
   let u2 = kind == 1 ? sys_write(2, "FAIL E_DB_MISSING_SRC ", 22) :
            (kind == 2 ? sys_write(2, "FAIL E_DB_MISSING_DEP ", 22) :
-                        sys_write(2, "FAIL E_DB_BAD_ROW ", 18)) in
+           (kind == 4 ? sys_write(2, "FAIL E_DB_HARDCODED_SEED ", 25) :
+           (kind == 5 ? sys_write(2, "FAIL E_DB_SIBLING_SHADOW ", 25) :
+                        sys_write(2, "FAIL E_DB_BAD_ROW ", 18)))) in
   let u3 = tlen > 0 ? fx_write(2, tok, tlen) : 0 in
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
-effect(openat, write, close, mmap)
+effect(openat, read, close, mmap)
+fn file_has_fn_main(mem:int, path:int) -> int =
+  let fd = fx_open_ro(path) in
+  fd < 0 ? 0 :
+  let fbuf = mem + 262144 in
+  let n = fx_read(fd, fbuf, 524280) in
+  let uc = fx_close(fd) in
+  (n >= 7 && find_sub(fbuf, n, mem + 36096, 7) >= 0) ? (1 + (uc & 0)) : (uc & 0);
+
+effect(openat, read, close, mmap)
+fn check_db_shadow(mem:int, src_ptr:int, src_len:int) -> int =
+  let st = mem + 32768 in
+  let tgt_ptr = st_get(st, 128) in
+  let tgt_len = st_get(st, 136) in
+  (tgt_len <= 0 || src_len < 4) ? 0 :
+  let is_gs = (cb(src_ptr, src_len - 3) == 46 && cb(src_ptr, src_len - 2) == 103 && cb(src_ptr, src_len - 1) == 115) ? 1 : 0 in
+  is_gs == 0 ? 0 :
+  let t_slash = iterate(last_slash_step, tgt_len + 1, 0, tgt_ptr, tgt_len) >> 16 in
+  let tb_ptr = tgt_ptr + t_slash in
+  let tb_raw = tgt_len - t_slash in
+  let is_elf = (tb_raw > 4 && cb(tb_ptr, tb_raw - 4) == 46 && cb(tb_ptr, tb_raw - 3) == 101 && cb(tb_ptr, tb_raw - 2) == 108 && cb(tb_ptr, tb_raw - 1) == 102) ? 1 : 0 in
+  let tb_len = is_elf == 1 ? (tb_raw - 4) : tb_raw in
+  let s_slash = iterate(last_slash_step, src_len + 1, 0, src_ptr, src_len) >> 16 in
+  let sb_ptr = src_ptr + s_slash in
+  let sb_len = src_len - s_slash - 3 in
+  (tb_len <= 0 || (tb_len == sb_len && eq_mem(tb_ptr, sb_ptr, tb_len) == 1)) ? 0 :
+  let cand = mem + 16384 in
+  let u1 = (s_slash > 0 ? copy_bytes(cand, src_ptr, s_slash) : 0) +
+           copy_bytes(cand + s_slash, tb_ptr, tb_len) +
+           wb(cand, s_slash + tb_len, 46) +
+           wb(cand, s_slash + tb_len + 1, 103) +
+           wb(cand, s_slash + tb_len + 2, 115) +
+           wb(cand, s_slash + tb_len + 3, 0) in
+  file_has_fn_main(mem, cand) + (u1 & 0);
+
+effect(openat, read, write, close, mmap)
 fn check_db_token(mem:int, tok:int, tlen:int) -> int =
   let st = mem + 32768 in
   let prev = st_get(st, 72) in
   let check_fs = st_get(st, 104) in
+  let cur_col = st_get(st, 80) in
+  let utgt = cur_col == 0 ? (st_set(st, 128, tok) + st_set(st, 136, tlen)) : 0 in
   let ucol = st_inc(st, 80) in
+  let is_seed = (tlen >= 18 && find_sub(tok, tlen, mem + 35840, 18) >= 0) ? 1 : 0 in
+  let seed_rc = is_seed == 1 ? (let ue = st_set(st, 96, 4) + emit_db_issue(mem, 4, tok, tlen) in 4 + (ue & 0)) : 0 in
   let err_rc =
+    seed_rc != 0 ? seed_rc :
     (prev == 1 && tlen > 0) ? (
       let us = st_inc(st, 64) in
       let is_cache = (tlen >= 10 && eq_mem(tok, mem + 35584, 10) == 1) ? 1 : 0 in
       (is_cache == 1 || check_fs == 0) ? (us & 0) :
       let uc = copy_bytes(mem + 8192, tok, tlen) + wb(mem + 8192, tlen, 0) in
-      file_exists(mem + 8192) == 1 ? ((us + uc) & 0) :
-      (let ue = st_set(st, 96, 1) + emit_db_issue(mem, 1, tok, tlen) in 1 + ((us + uc + ue) & 0))
+      file_exists(mem + 8192) == 0 ?
+        (let ue = st_set(st, 96, 1) + emit_db_issue(mem, 1, tok, tlen) in 1 + ((us + uc + ue) & 0)) :
+        (check_db_shadow(mem, tok, tlen) == 1 ?
+          (let ue = st_set(st, 96, 5) + emit_db_issue(mem, 5, tok, tlen) in 5 + ((us + uc + ue) & 0)) :
+          ((us + uc) & 0))
     ) :
     (prev == 2 && tlen > 0) ? (
       let ud = st_inc(st, 8) in
@@ -284,9 +335,9 @@ fn check_db_token(mem:int, tok:int, tlen:int) -> int =
     (tlen == 13 && eq_mem(tok, mem + 35072, 13) == 1) ? 1 :
     (tlen == 5 && eq_mem(tok, mem + 35328, 5) == 1) ? 2 : 0 in
   let up = st_set(st, 72, next_prev) in
-  (ucol + up + err_rc) & 0;
+  (utgt + ucol + up + err_rc) & 0;
 
-effect(openat, write, close, mmap)
+effect(openat, read, write, close, mmap)
 fn db_tok_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let lbuf = st_get(st, 112) in
@@ -301,14 +352,15 @@ fn db_tok_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
-effect(openat, write, close, mmap)
+effect(openat, read, write, close, mmap)
 fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let st = mem + 32768 in
   llen <= 0 ? 0 :
   cb(ls, 0) == 35 ? 0 :
   let u0 = st_set(st, 72, 0) + st_set(st, 80, 0) + st_set(st, 88, 0) +
            st_set(st, 96, 0) + st_set(st, 104, check_fs) +
-           st_set(st, 112, ls) + st_set(st, 120, llen) in
+           st_set(st, 112, ls) + st_set(st, 120, llen) +
+           st_set(st, 128, 0) + st_set(st, 136, 0) in
   let ur = iterate(db_tok_step, llen, 0, mem) in
   let cols = st_get(st, 80) in
   let lrc = st_get(st, 96) in
@@ -316,7 +368,7 @@ fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   cols < 4 ? (let ue = check_fs == 1 ? emit_db_issue(mem, 3, ls, llen) : 0 in 3 + ((u0 + ur + ur_row + ue) & 0)) :
   lrc + ((u0 + ur + ur_row) & 0);
 
-effect(openat, write, close, mmap)
+effect(openat, read, write, close, mmap)
 fn db_line_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let llen = st_get(st, 40) in
@@ -331,7 +383,7 @@ fn db_line_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
-effect(openat, write, close, mmap)
+effect(openat, read, write, close, mmap)
 fn do_selftest(mem:int) -> int =
   let tb = mem + 36864 in
   let u1 = st_set(mem + 32768, 32, 0) in
@@ -353,8 +405,12 @@ fn do_selftest(mem:int) -> int =
            copy_bytes(tb+6, mem+35328, 5)+wb(tb,11,9)+
            wb(tb,12,95)+wb(tb,13,95)+wb(tb,14,122)+wb(tb,15,46)+wb(tb,16,103)+wb(tb,17,115) in
   let r_f = scan_db_line(mem, tb, 18, 1) + (uf & 0) in
-  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2) ? (
-    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=6/6 salt=121401\n", 57) in (u1 + u2) & 0
+  // Case G: direct-build.tsv row with hardcoded gs-seed.x86_64.elf -> 4
+  let ug = wb(tb,0,97)+wb(tb,1,9)+wb(tb,2,98)+wb(tb,3,9)+wb(tb,4,48)+wb(tb,5,9)+
+           copy_bytes(tb+6, mem+35840, 18) in
+  let r_g = scan_db_line(mem, tb, 24, 0) + (ug & 0) in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=7/7 salt=131211\n", 57) in (u1 + u2) & 0
   ) : (
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );
