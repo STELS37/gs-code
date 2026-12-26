@@ -6902,7 +6902,7 @@
       "inputs": [
         "tools/gs-fleet-watchdog/fleet_cutover_preflight.gs",
         "tools/gs-fleet-watchdog/CUTOVER_MANIFEST.md",
-        "src/generated/gs-native-linux.elf"
+        "tools/gs-fleet-watchdog/AICLOUD_HOTPATH_SHADOW_SPEC.md"
       ],
       "depends_on": [],
       "expected": {
