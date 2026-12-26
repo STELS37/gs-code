@@ -11,7 +11,7 @@ GS-PURE-VPN-44	OPEN	std/net_tls.gs	gs-atlas check	Live Pure-GS VPN transport pro
 GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de3 and de2	CPU de3 <60%
 GS-MULTIARCH-LIVE	OPEN	std/target_emit.gs	gs-atlas check	Real execution verification for aarch64 and wasm32 (beyond emit_only)	live exec PASS
 GS-BLIND-ARENA	OPEN	docs/LLM_SPEC.md	gs-spec --check	Honest Blind Agent Arena CI gate comparing <2K-token GS spec vs Rust/Go	CI green
-GS-V3-WAVE1	OPEN	std/	gs-atlas check	Wave 1: 100% /// doc coverage audit & core std/ modules documentation (codec_json, gmc_oracle, http_core, crypto_aead_hash, net_dns)	doc_pct=100%, TRACKED<790
+GS-V3-WAVE1	DONE	std/	gs-atlas check	Wave 1: 100% /// doc coverage audit & core std/ modules documentation (codec_json, gmc_oracle, http_core, crypto_aead_hash, net_dns)	doc_pct=100%, TRACKED<790
 GS-V3-WAVE2	OPEN	tools/gs-gso-linker	gs --det-compile	Wave 2: Enable incremental .o32 CAS linking by default in gs build and retire *-parts/ directories	warm_link<10ms, parts_dirs=0
 GS-V3-WAVE3	DONE	tools/gs-spec-gen/gs_zero_foreign_guard.gs	gs-atlas debt	Wave 3: Retire final 2 foreign files (src/native-tensor-cpu.c, tools/common/gs_tool_rt.h) to pure-GS zero-libc	foreign_files=0
 GS-V3-WAVE4	OPEN	std/target_emit.gs	gs-atlas check	Wave 4: Live execution verification for aarch64/wasm32 backends and resident gsd RAM atlas queries	live exec PASS, p95<5ms
