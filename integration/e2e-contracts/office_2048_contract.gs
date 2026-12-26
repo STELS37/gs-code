@@ -5,7 +5,7 @@
 // batch integrity gate (sum, currency, row membership, source identity),
 // atomic history preservation gate, AND single-call Frame-ABI batch execution for all 2,048 rows.
 
-import std/frame_abi_contract_core
+import "std/frame_abi_contract_core.gs"
 
 fn o2048_currency_valid(curr_code:int) -> int =
   (curr_code == 643 || curr_code == 840 || curr_code == 978 || curr_code == 156) ? 1 : 0;

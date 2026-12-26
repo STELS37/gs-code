@@ -1,8 +1,8 @@
-import "../../../std/sha256.gs";
-import "../../../std/hash_io.gs";
+import "std/sha256.gs";
+import "std/hash_io.gs";
 import "../shared_sha256_pure.gs";
-import "../../../std/arena.gs";
-import "../../../std/codec_json.gs";
+import "std/arena.gs";
+import "std/codec_json.gs";
 // ---- FIPS 180-4 SHA-256 ----
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 

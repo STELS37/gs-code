@@ -6,7 +6,7 @@
 
 
 
-import std/frame_abi_contract_core
+import "std/frame_abi_contract_core.gs"
 
 fn slt_mix64(x: int) -> int = frame_abi_mix64(x);
 

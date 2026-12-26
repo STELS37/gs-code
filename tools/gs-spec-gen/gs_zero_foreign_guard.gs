@@ -1,4 +1,4 @@
-import "std/arena"
+import "std/arena.gs"
 import "gs_spec_common.gs"
 // Pure-GS zero-libc policy guard enforcing ZERO non-fenced foreign source files.
 // Reads newline-delimited tracked file list from argv[1].

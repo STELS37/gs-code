@@ -23,7 +23,7 @@
 //   - non-zero triad domain fingerprint bindings d0, d1, d2 (rc=17)
 //   - non-zero consumer_fp31, idem_key_fp31 & valid prev_version_ok (rc=18)
 
-import std/frame_abi_contract_core
+import "std/frame_abi_contract_core.gs"
 
 fn triad_total_expected_items() -> int = 2560;
 

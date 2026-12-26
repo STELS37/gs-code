@@ -4,7 +4,7 @@
 // order/identity-sensitive message digest (catches identical-count/score substitutions),
 // batch integrity & history preservation gates, AND single-call Frame-ABI batch execution (up to 256 messages).
 
-import std/frame_abi_contract_core
+import "std/frame_abi_contract_core.gs"
 
 fn gc_channel_valid(channel_id:int) -> int =
   (channel_id >= 1 && channel_id <= 4) ? 1 : 0;

@@ -1,8 +1,8 @@
 // Pure-GS zero-libc gs_mcp_stdio.gs (replaces gs_mcp_stdio.c)
 // Zero recursion, zero DCE, DET=true, INTERP=0 DYN_SEC=0 NEEDED=0.
 // pool_bytes=3643 chunks=152
-import "../../std/arena.gs";
-import "../../std/codec_json.gs";
+import "std/arena.gs";
+import "std/codec_json.gs";
 
 /// Opens file at path read-only with O_RDONLY and O_NOFOLLOW.
 effect(openat)     fn w27_mcps_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
