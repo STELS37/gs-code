@@ -400,6 +400,99 @@ effect(mmap) fn lsp_index_doc(src:int, slen:int, cfg:int, mem:int) -> int =
   let _ds = lsp_scan_doc_syms(doc, ulen, cfg, mem) in
   nimp + ((_cc + _ds) & 0);
 
+/// Fast pure-GS 64-bit domain-separated PQC-style mixing hash (zero classic asymmetry).
+effect(mmap) fn lsp_hash_step(h:int, i:int, cfg:int) -> int =
+  let b = buf_u64(cfg, 0) in
+  let c = lsp_ub(b, i) in
+  let x = h ^ (c + 2862933555777941757) in
+  ((x * 1099511628211) ^ (x >> 29)) + (i & 0);
+
+effect(mmap) fn lsp_hash64(src:int, len:int, seed:int, cfg:int) -> int =
+  len <= 0 ? seed : (
+    let _u = buf_set_u64(cfg, 0, src) in
+    iterate(lsp_hash_step, len, seed ^ 1469598103934665, cfg) + (_u & 0)
+  );
+
+/// Compute digest over all indexed alias+path entries in mem+20480 (count mem+20472).
+effect(mmap) fn lsp_imp_hash_step(h:int, i:int, cfg:int) -> int =
+  let mem = buf_u64(cfg, 48) in
+  let cnt = buf_u64(mem, 20472) in
+  i >= cnt ? h : (
+    let ent = mem + 20480 + i * 256 in
+    let alen = buf_u64(ent, 0) in
+    let plen = buf_u64(ent, 8) in
+    let h1 = lsp_hash64(ent + 16, alen, h, cfg) in
+    lsp_hash64(ent + 80, plen, h1 ^ 2862933555777941757, cfg)
+  );
+
+effect(mmap) fn lsp_imp_digest(mem:int, cfg:int) -> int =
+  let cnt = buf_u64(mem, 20472) in
+  let _c = buf_set_u64(cfg, 48, mem) in
+  cnt <= 0 ? 0 : (iterate(lsp_imp_hash_step, cnt, 1469598103934665, cfg) + (_c & 0));
+
+/// Scan symbols into an arbitrary table (dst_tbl, cnt_slot) from buf[0..lim-1].
+/// Entry layout (128 B): +0 kind (3=fn,23=struct,13=enum), +8 line0, +16 col0, +24 nlen, +32 name.
+effect(mmap) fn lsp_scan_tbl_step(acc:int, i:int, cfg:int) -> int =
+  let src = buf_u64(cfg, 32) in
+  let lim = buf_u64(cfg, 40) in
+  let tbl = buf_u64(cfg, 48) in
+  let cnt_addr = buf_u64(cfg, 56) in
+  let line0 = acc & 65535 in
+  let lstart = acc >> 16 in
+  i >= lim ? acc : (
+    let c = lsp_ub(src, i) in
+    c == 10 ? (((i + 1) << 16) | (line0 + 1)) : (
+      let cnt = buf_u64(cnt_addr, 0) in
+      let prev_ok = (i == 0 || lsp_ub(src, i - 1) == 10 || lsp_is_ws(lsp_ub(src, i - 1)) == 1) ? 1 : 0 in
+      (cnt >= 32 || prev_ok == 0) ? acc : (
+        let is_fn = (i + 3 < lim && c == 102 && lsp_ub(src, i + 1) == 110 && lsp_is_ws(lsp_ub(src, i + 2)) == 1) ? 1 : 0 in
+        let is_st = (i + 7 < lim && c == 115 && lsp_ub(src, i + 1) == 116 && lsp_ub(src, i + 2) == 114 && lsp_ub(src, i + 3) == 117 && lsp_ub(src, i + 4) == 99 && lsp_ub(src, i + 5) == 116 && lsp_is_ws(lsp_ub(src, i + 6)) == 1) ? 1 : 0 in
+        let is_en = (i + 5 < lim && c == 101 && lsp_ub(src, i + 1) == 110 && lsp_ub(src, i + 2) == 117 && lsp_ub(src, i + 3) == 109 && lsp_is_ws(lsp_ub(src, i + 4)) == 1) ? 1 : 0 in
+        (is_fn == 0 && is_st == 0 && is_en == 0) ? acc : (
+          let kwlen = is_fn == 1 ? 3 : (is_st == 1 ? 7 : 5) in
+          let kind = is_fn == 1 ? 3 : (is_st == 1 ? 23 : 13) in
+          let ns = lsp_skip_ws(src, i + kwlen, lim, cfg) in
+          let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 16, lim) in
+          let ne = (iterate(lsp_scan_id_step, 87, ns << 1, cfg) + (_u & 0)) >> 1 in
+          let nlen = ne - ns in
+          (nlen <= 0 || nlen > 87) ? acc : (
+            let se = tbl + cnt * 128 in
+            let col0 = ns >= lstart ? (ns - lstart) : 0 in
+            let _w0 = buf_set_u64(se, 0, kind) + buf_set_u64(se, 8, line0) + buf_set_u64(se, 16, col0) + buf_set_u64(se, 24, nlen) in
+            let _w1 = lsp_copy_bytes(se + 32, src + ns, nlen, cfg) in
+            let _w2 = buf_set_u64(cnt_addr, 0, cnt + 1) in
+            acc + ((_w0 + _w1 + _w2) & 0)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn lsp_scan_doc_syms(doc:int, ulen:int, cfg:int, mem:int) -> int =
+  let _r = buf_set_u64(mem, 24696, 0) in
+  let _c = buf_set_u64(cfg, 32, doc) + buf_set_u64(cfg, 40, ulen) + buf_set_u64(cfg, 48, mem + 73728) + buf_set_u64(cfg, 56, mem + 24696) in
+  let _s = ulen > 0 ? iterate(lsp_scan_tbl_step, ulen, 0, cfg) : 0 in
+  buf_u64(mem, 24696) + ((_r + _c + _s) & 0);
+
+/// Rebuild unified alias/import index, scan documentSymbol table, and keep PQC cache on body-only didChange.
+effect(mmap) fn lsp_index_doc(src:int, slen:int, cfg:int, mem:int) -> int =
+  let doc = mem + 26624 in
+  let _u0 = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, doc) + buf_set_u64(cfg, 16, slen) in
+  let ulen = (iterate(lsp_unesc_step, slen, 0, cfg) + (_u0 & 0)) >> 1 in
+  let _s0 = buf_set_u64(mem, 26608, ulen) + buf_set_u64(mem, 20472, 0) in
+  let _s2 = buf_set_u64(cfg, 32, doc) + buf_set_u64(cfg, 40, ulen) + buf_set_u64(cfg, 48, mem) in
+  let nimp = iterate(lsp_idx_step, ulen, 0, cfg) + ((_s0 + _s2) & 0) in
+  let cur_h = lsp_imp_digest(mem, cfg) in
+  let cv = buf_u64(mem, 65536) in
+  let ch = buf_u64(mem, 65544) in
+  let _cc = (cv == 1 && cur_h != 0 && cur_h == ch) ? (
+    buf_set_u64(mem, 65560, buf_u64(mem, 65560) + 1)
+  ) : (
+    buf_set_u64(mem, 65536, 0) + buf_set_u64(mem, 65544, cur_h)
+  ) in
+  let _ds = lsp_scan_doc_syms(doc, ulen, cfg, mem) in
+  nimp + ((_cc + _ds) & 0);
+
 /// Scan module buffer at mem+32768 (len in mod_len) for struct/enum/fn declarations.
 /// Stores up to 32 entries (128 B each) at mem+49152: +0 kind (3=fn,23=struct,13=enum), +8 line0, +16 col0, +24 nlen, +32 name.
 effect(mmap) fn lsp_scan_sym_step(acc:int, i:int, cfg:int) -> int =
@@ -640,6 +733,24 @@ effect(mmap) fn lsp_find_trans_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -
     iterate(lsp_find_trans_sym_step, cnt, -1, cfg) + (_f & 0)
   );
 
+/// Write ,"character":<c> and return next offset.
+effect(mmap) fn lsp_wr_pos(dst:int, p:int, l0:int, c0:int, sc:int) -> int =
+  let _a = buf_set_u64(dst,p,4189022128297484923) in
+  let p1 = lsp_wr_dec(dst, p + 8, l0, sc) in
+  let _b = buf_set_u64(dst,p1,7161130645184520748)+lsp_sb(dst,p1+8,116)+lsp_sb(dst,p1+9,101)+lsp_sb(dst,p1+10,114)+lsp_sb(dst,p1+11,34)+lsp_sb(dst,p1+12,58) in
+  let p2 = lsp_wr_dec(dst, p1 + 13, c0, sc) in
+  let _c = lsp_sb(dst, p2, 125) in
+  p2 + 1 + ((_a + _b + _c) & 0);
+
+/// Write {"start":<pos>,"end":<pos>} and return next offset.
+effect(mmap) fn lsp_wr_range(dst:int, p:int, l0:int, c0:int, c1:int, sc:int) -> int =
+  let _a = buf_set_u64(dst,p,2482735057479082619)+lsp_sb(dst,p+8,58) in
+  let p1 = lsp_wr_pos(dst, p + 9, l0, c0, sc) in
+  let _b = lsp_sb(dst,p1,44)+lsp_sb(dst,p1+1,34)+lsp_sb(dst,p1+2,101)+lsp_sb(dst,p1+3,110)+lsp_sb(dst,p1+4,100)+lsp_sb(dst,p1+5,34)+lsp_sb(dst,p1+6,58) in
+  let p2 = lsp_wr_pos(dst, p1 + 7, l0, c1, sc) in
+  let _c = lsp_sb(dst, p2, 125) in
+  p2 + 1 + ((_a + _b + _c) & 0);
+
 /// Append DocumentSymbol JSON into mem+110592 (16 KiB scratch).
 effect(mmap) fn lsp_docsym_item_step(pos:int, i:int, cfg:int) -> int =
   let mem = buf_u64(cfg, 48) in
@@ -648,41 +759,21 @@ effect(mmap) fn lsp_docsym_item_step(pos:int, i:int, cfg:int) -> int =
   let sc = mem + 384 in
   (i >= cnt || pos >= 15000) ? pos : (
     let se = mem + 73728 + i * 128 in
-    let kind = buf_u64(se, 0) in
     let l0 = buf_u64(se, 8) in
     let c0 = buf_u64(se, 16) in
     let nlen = buf_u64(se, 24) in
-    let c1 = c0 + nlen in
     let p0 = i > 0 ? (let _u = lsp_sb(dst, pos, 44) in pos + 1 + (_u & 0)) : pos in
-    let _k0 = lsp_sb(dst,p0,123)+lsp_sb(dst,p0+1,34)+lsp_sb(dst,p0+2,110)+lsp_sb(dst,p0+3,97)+lsp_sb(dst,p0+4,109)+lsp_sb(dst,p0+5,101)+lsp_sb(dst,p0+6,34)+lsp_sb(dst,p0+7,58)+lsp_sb(dst,p0+8,34) in
+    let _k0 = buf_set_u64(dst,p0,4189022123868430971)+lsp_sb(dst,p0+8,34) in
     let _cp = lsp_copy_bytes(dst + p0 + 9, se + 32, nlen, cfg) in
     let p1 = p0 + 9 + nlen in
-    let _k1 = lsp_sb(dst,p1,34)+lsp_sb(dst,p1+1,44)+lsp_sb(dst,p1+2,34)+lsp_sb(dst,p1+3,107)+lsp_sb(dst,p1+4,105)+lsp_sb(dst,p1+5,110)+lsp_sb(dst,p1+6,100)+lsp_sb(dst,p1+7,34)+lsp_sb(dst,p1+8,58) in
-    let p2 = lsp_wr_dec(dst, p1 + 9, kind, sc) in
-    // ,"range":{"start":{"line":
-    let _k2 = lsp_sb(dst,p2,44)+lsp_sb(dst,p2+1,34)+lsp_sb(dst,p2+2,114)+lsp_sb(dst,p2+3,97)+lsp_sb(dst,p2+4,110)+lsp_sb(dst,p2+5,103)+lsp_sb(dst,p2+6,101)+lsp_sb(dst,p2+7,34)+lsp_sb(dst,p2+8,58)+lsp_sb(dst,p2+9,123)+lsp_sb(dst,p2+10,34)+lsp_sb(dst,p2+11,115)+lsp_sb(dst,p2+12,116)+lsp_sb(dst,p2+13,97)+lsp_sb(dst,p2+14,114)+lsp_sb(dst,p2+15,116)+lsp_sb(dst,p2+16,34)+lsp_sb(dst,p2+17,58)+lsp_sb(dst,p2+18,123)+lsp_sb(dst,p2+19,34)+lsp_sb(dst,p2+20,108)+lsp_sb(dst,p2+21,105)+lsp_sb(dst,p2+22,110)+lsp_sb(dst,p2+23,101)+lsp_sb(dst,p2+24,34)+lsp_sb(dst,p2+25,58) in
-    let p3 = lsp_wr_dec(dst, p2 + 26, l0, sc) in
-    // ,"character":
-    let _k3 = lsp_sb(dst,p3,44)+lsp_sb(dst,p3+1,34)+lsp_sb(dst,p3+2,99)+lsp_sb(dst,p3+3,104)+lsp_sb(dst,p3+4,97)+lsp_sb(dst,p3+5,114)+lsp_sb(dst,p3+6,97)+lsp_sb(dst,p3+7,99)+lsp_sb(dst,p3+8,116)+lsp_sb(dst,p3+9,101)+lsp_sb(dst,p3+10,114)+lsp_sb(dst,p3+11,34)+lsp_sb(dst,p3+12,58) in
-    let p4 = lsp_wr_dec(dst, p3 + 13, c0, sc) in
-    // },"end":{"line":
-    let _k4 = lsp_sb(dst,p4,125)+lsp_sb(dst,p4+1,44)+lsp_sb(dst,p4+2,34)+lsp_sb(dst,p4+3,101)+lsp_sb(dst,p4+4,110)+lsp_sb(dst,p4+5,100)+lsp_sb(dst,p4+6,34)+lsp_sb(dst,p4+7,58)+lsp_sb(dst,p4+8,123)+lsp_sb(dst,p4+9,34)+lsp_sb(dst,p4+10,108)+lsp_sb(dst,p4+11,105)+lsp_sb(dst,p4+12,110)+lsp_sb(dst,p4+13,101)+lsp_sb(dst,p4+14,34)+lsp_sb(dst,p4+15,58) in
-    let p5 = lsp_wr_dec(dst, p4 + 16, l0, sc) in
-    // ,"character":
-    let _k5 = lsp_sb(dst,p5,44)+lsp_sb(dst,p5+1,34)+lsp_sb(dst,p5+2,99)+lsp_sb(dst,p5+3,104)+lsp_sb(dst,p5+4,97)+lsp_sb(dst,p5+5,114)+lsp_sb(dst,p5+6,97)+lsp_sb(dst,p5+7,99)+lsp_sb(dst,p5+8,116)+lsp_sb(dst,p5+9,101)+lsp_sb(dst,p5+10,114)+lsp_sb(dst,p5+11,34)+lsp_sb(dst,p5+12,58) in
-    let p6 = lsp_wr_dec(dst, p5 + 13, c1, sc) in
-    // }},"selectionRange":{"start":{"line":
-    let _k6 = lsp_sb(dst,p6,125)+lsp_sb(dst,p6+1,125)+lsp_sb(dst,p6+2,44)+lsp_sb(dst,p6+3,34)+lsp_sb(dst,p6+4,115)+lsp_sb(dst,p6+5,101)+lsp_sb(dst,p6+6,108)+lsp_sb(dst,p6+7,101)+lsp_sb(dst,p6+8,99)+lsp_sb(dst,p6+9,116)+lsp_sb(dst,p6+10,105)+lsp_sb(dst,p6+11,111)+lsp_sb(dst,p6+12,110)+lsp_sb(dst,p6+13,82)+lsp_sb(dst,p6+14,97)+lsp_sb(dst,p6+15,110)+lsp_sb(dst,p6+16,103)+lsp_sb(dst,p6+17,101)+lsp_sb(dst,p6+18,34)+lsp_sb(dst,p6+19,58)+lsp_sb(dst,p6+20,123)+lsp_sb(dst,p6+21,34)+lsp_sb(dst,p6+22,115)+lsp_sb(dst,p6+23,116)+lsp_sb(dst,p6+24,97)+lsp_sb(dst,p6+25,114)+lsp_sb(dst,p6+26,116)+lsp_sb(dst,p6+27,34)+lsp_sb(dst,p6+28,58)+lsp_sb(dst,p6+29,123)+lsp_sb(dst,p6+30,34)+lsp_sb(dst,p6+31,108)+lsp_sb(dst,p6+32,105)+lsp_sb(dst,p6+33,110)+lsp_sb(dst,p6+34,101)+lsp_sb(dst,p6+35,34)+lsp_sb(dst,p6+36,58) in
-    let p7 = lsp_wr_dec(dst, p6 + 37, l0, sc) in
-    let _k7 = lsp_sb(dst,p7,44)+lsp_sb(dst,p7+1,34)+lsp_sb(dst,p7+2,99)+lsp_sb(dst,p7+3,104)+lsp_sb(dst,p7+4,97)+lsp_sb(dst,p7+5,114)+lsp_sb(dst,p7+6,97)+lsp_sb(dst,p7+7,99)+lsp_sb(dst,p7+8,116)+lsp_sb(dst,p7+9,101)+lsp_sb(dst,p7+10,114)+lsp_sb(dst,p7+11,34)+lsp_sb(dst,p7+12,58) in
-    let p8 = lsp_wr_dec(dst, p7 + 13, c0, sc) in
-    let _k8 = lsp_sb(dst,p8,125)+lsp_sb(dst,p8+1,44)+lsp_sb(dst,p8+2,34)+lsp_sb(dst,p8+3,101)+lsp_sb(dst,p8+4,110)+lsp_sb(dst,p8+5,100)+lsp_sb(dst,p8+6,34)+lsp_sb(dst,p8+7,58)+lsp_sb(dst,p8+8,123)+lsp_sb(dst,p8+9,34)+lsp_sb(dst,p8+10,108)+lsp_sb(dst,p8+11,105)+lsp_sb(dst,p8+12,110)+lsp_sb(dst,p8+13,101)+lsp_sb(dst,p8+14,34)+lsp_sb(dst,p8+15,58) in
-    let p9 = lsp_wr_dec(dst, p8 + 16, l0, sc) in
-    let _k9 = lsp_sb(dst,p9,44)+lsp_sb(dst,p9+1,34)+lsp_sb(dst,p9+2,99)+lsp_sb(dst,p9+3,104)+lsp_sb(dst,p9+4,97)+lsp_sb(dst,p9+5,114)+lsp_sb(dst,p9+6,97)+lsp_sb(dst,p9+7,99)+lsp_sb(dst,p9+8,116)+lsp_sb(dst,p9+9,101)+lsp_sb(dst,p9+10,114)+lsp_sb(dst,p9+11,34)+lsp_sb(dst,p9+12,58) in
-    let p10 = lsp_wr_dec(dst, p9 + 13, c1, sc) in
-    // }}}
-    let _k10 = lsp_sb(dst,p10,125)+lsp_sb(dst,p10+1,125)+lsp_sb(dst,p10+2,125) in
-    p10 + 3 + ((_k0+_cp+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_k8+_k9+_k10) & 0)
+    let _k1 = buf_set_u64(dst,p1,2478227094008638498)+lsp_sb(dst,p1+8,58) in
+    let p2 = lsp_wr_dec(dst, p1 + 9, buf_u64(se, 0), sc) in
+    let _k2 = buf_set_u64(dst,p2,2478500893716259372)+lsp_sb(dst,p2+8,58) in
+    let p3 = lsp_wr_range(dst, p2 + 9, l0, c0, c0 + nlen, sc) in
+    let _k3 = buf_set_u64(dst,p3,8386658447326913068)+buf_set_u64(dst,p3+8,7306930284705771369)+lsp_sb(dst,p3+16,34)+lsp_sb(dst,p3+17,58) in
+    let p4 = lsp_wr_range(dst, p3 + 18, l0, c0, c0 + nlen, sc) in
+    let _k4 = lsp_sb(dst, p4, 125) in
+    p4 + 1 + ((_k0 + _cp + _k1 + _k2 + _k3 + _k4) & 0)
   );
 
 /// Handle textDocument/documentSymbol for currently open document.
@@ -885,15 +976,13 @@ effect(mmap) fn lsp_comp_item_step(pos:int, i:int, cfg:int) -> int =
   let sc = mem + 384 in
   (i >= cnt || pos >= 15000) ? pos : (
     let te = mem + 77824 + i * 256 in
-    let kind = buf_u64(te, 0) in
     let nlen = buf_u64(te, 24) in
     let p0 = i > 0 ? (let _u = lsp_sb(dst, pos, 44) in pos + 1 + (_u & 0)) : pos in
-    let _k0 = lsp_sb(dst,p0,123)+lsp_sb(dst,p0+1,34)+lsp_sb(dst,p0+2,108)+lsp_sb(dst,p0+3,97)+lsp_sb(dst,p0+4,98)+lsp_sb(dst,p0+5,101)+lsp_sb(dst,p0+6,108)+lsp_sb(dst,p0+7,34)+lsp_sb(dst,p0+8,58)+lsp_sb(dst,p0+9,34) in
-    let p1 = p0 + 10 in
-    let _cp = lsp_copy_bytes(dst + p1, te + 40, nlen, cfg) in
-    let p2 = p1 + nlen in
-    let _k1 = lsp_sb(dst,p2,34)+lsp_sb(dst,p2+1,44)+lsp_sb(dst,p2+2,34)+lsp_sb(dst,p2+3,107)+lsp_sb(dst,p2+4,105)+lsp_sb(dst,p2+5,110)+lsp_sb(dst,p2+6,100)+lsp_sb(dst,p2+7,34)+lsp_sb(dst,p2+8,58) in
-    let p3 = lsp_wr_dec(dst, p2 + 9, kind, sc) in
+    let _k0 = buf_set_u64(dst,p0,2480468967989977723)+lsp_sb(dst,p0+8,58)+lsp_sb(dst,p0+9,34) in
+    let _cp = lsp_copy_bytes(dst + p0 + 10, te + 40, nlen, cfg) in
+    let p2 = p0 + 10 + nlen in
+    let _k1 = buf_set_u64(dst,p2,2478227094008638498)+lsp_sb(dst,p2+8,58) in
+    let p3 = lsp_wr_dec(dst, p2 + 9, buf_u64(te, 0), sc) in
     let _k2 = lsp_sb(dst, p3, 125) in
     p3 + 1 + ((_k0 + _cp + _k1 + _k2) & 0)
   );
@@ -1061,49 +1150,32 @@ effect(mmap, read) fn lsp_read_all_step(off:int, i:int, buf:int) -> int =
   );
 
 effect(mmap) fn lsp_seed_e2e_doc(b:int) -> int =
-  let _s0 = lsp_sb(b,0,105)+lsp_sb(b,1,109)+lsp_sb(b,2,112)+lsp_sb(b,3,111)+lsp_sb(b,4,114)+lsp_sb(b,5,116)+lsp_sb(b,6,32)+lsp_sb(b,7,34)+lsp_sb(b,8,98)+lsp_sb(b,9,46)+lsp_sb(b,10,103)+lsp_sb(b,11,115)+lsp_sb(b,12,115)+lsp_sb(b,13,34)+lsp_sb(b,14,32)+lsp_sb(b,15,97) in
-  let _s1 = lsp_sb(b,16,115)+lsp_sb(b,17,32)+lsp_sb(b,18,109)+lsp_sb(b,19,59)+lsp_sb(b,20,10)+lsp_sb(b,21,102)+lsp_sb(b,22,110)+lsp_sb(b,23,32)+lsp_sb(b,24,109)+lsp_sb(b,25,97)+lsp_sb(b,26,105)+lsp_sb(b,27,110)+lsp_sb(b,28,40)+lsp_sb(b,29,41)+lsp_sb(b,30,32)+lsp_sb(b,31,45) in
-  let _s2 = lsp_sb(b,32,62)+lsp_sb(b,33,32)+lsp_sb(b,34,105)+lsp_sb(b,35,110)+lsp_sb(b,36,116)+lsp_sb(b,37,32)+lsp_sb(b,38,61)+lsp_sb(b,39,32)+lsp_sb(b,40,109)+lsp_sb(b,41,46)+lsp_sb(b,42,100)+lsp_sb(b,43,101)+lsp_sb(b,44,101)+lsp_sb(b,45,112)+lsp_sb(b,46,95)+lsp_sb(b,47,102) in
-  let _s3 = lsp_sb(b,48,110)+lsp_sb(b,49,40)+lsp_sb(b,50,49)+lsp_sb(b,51,41)+lsp_sb(b,52,59)+lsp_sb(b,53,10)+lsp_sb(b,54,115)+lsp_sb(b,55,116)+lsp_sb(b,56,114)+lsp_sb(b,57,117)+lsp_sb(b,58,99)+lsp_sb(b,59,116)+lsp_sb(b,60,32)+lsp_sb(b,61,65)+lsp_sb(b,62,112)+lsp_sb(b,63,112) in
-  let _s4 = lsp_sb(b,64,32)+lsp_sb(b,65,123)+lsp_sb(b,66,32)+lsp_sb(b,67,120)+lsp_sb(b,68,58)+lsp_sb(b,69,105)+lsp_sb(b,70,110)+lsp_sb(b,71,116)+lsp_sb(b,72,32)+lsp_sb(b,73,125)+lsp_sb(b,74,10) in
-  75 + ((_s0+_s1+_s2+_s3+_s4) & 0);
+  let _w = buf_set_u64(b,0,2459093431389023593)+buf_set_u64(b,8,6998631700186476130)+buf_set_u64(b,16,2336917450784579699)+buf_set_u64(b,24,3251644184589328749)+buf_set_u64(b,32,2323048667233722430)+buf_set_u64(b,40,7376738295451233901)+buf_set_u64(b,48,8391061779931801710)+buf_set_u64(b,56,8102047337286956402)+buf_set_u64(b,64,8389758855682226976)+lsp_sb(b,72,32)+lsp_sb(b,73,125)+lsp_sb(b,74,10) in
+  75 + (_w & 0);
 
 effect(mmap) fn lsp_seed_e2e_doc2(b:int) -> int =
-  let _s0 = lsp_sb(b,0,105)+lsp_sb(b,1,109)+lsp_sb(b,2,112)+lsp_sb(b,3,111)+lsp_sb(b,4,114)+lsp_sb(b,5,116)+lsp_sb(b,6,32)+lsp_sb(b,7,34)+lsp_sb(b,8,98)+lsp_sb(b,9,46)+lsp_sb(b,10,103)+lsp_sb(b,11,115)+lsp_sb(b,12,115)+lsp_sb(b,13,34)+lsp_sb(b,14,32)+lsp_sb(b,15,97) in
-  let _s1 = lsp_sb(b,16,115)+lsp_sb(b,17,32)+lsp_sb(b,18,109)+lsp_sb(b,19,59)+lsp_sb(b,20,10)+lsp_sb(b,21,102)+lsp_sb(b,22,110)+lsp_sb(b,23,32)+lsp_sb(b,24,109)+lsp_sb(b,25,97)+lsp_sb(b,26,105)+lsp_sb(b,27,110)+lsp_sb(b,28,40)+lsp_sb(b,29,41)+lsp_sb(b,30,32)+lsp_sb(b,31,45) in
-  let _s2 = lsp_sb(b,32,62)+lsp_sb(b,33,32)+lsp_sb(b,34,105)+lsp_sb(b,35,110)+lsp_sb(b,36,116)+lsp_sb(b,37,32)+lsp_sb(b,38,61)+lsp_sb(b,39,32)+lsp_sb(b,40,109)+lsp_sb(b,41,46)+lsp_sb(b,42,100)+lsp_sb(b,43,101)+lsp_sb(b,44,101)+lsp_sb(b,45,112)+lsp_sb(b,46,95)+lsp_sb(b,47,102) in
-  let _s3 = lsp_sb(b,48,110)+lsp_sb(b,49,40)+lsp_sb(b,50,50)+lsp_sb(b,51,41)+lsp_sb(b,52,59)+lsp_sb(b,53,10)+lsp_sb(b,54,115)+lsp_sb(b,55,116)+lsp_sb(b,56,114)+lsp_sb(b,57,117)+lsp_sb(b,58,99)+lsp_sb(b,59,116)+lsp_sb(b,60,32)+lsp_sb(b,61,65)+lsp_sb(b,62,112)+lsp_sb(b,63,112) in
-  let _s4 = lsp_sb(b,64,32)+lsp_sb(b,65,123)+lsp_sb(b,66,32)+lsp_sb(b,67,120)+lsp_sb(b,68,58)+lsp_sb(b,69,105)+lsp_sb(b,70,110)+lsp_sb(b,71,116)+lsp_sb(b,72,32)+lsp_sb(b,73,125)+lsp_sb(b,74,10) in
-  75 + ((_s0+_s1+_s2+_s3+_s4) & 0);
+  let _w = buf_set_u64(b,0,2459093431389023593)+buf_set_u64(b,8,6998631700186476130)+buf_set_u64(b,16,2336917450784579699)+buf_set_u64(b,24,3251644184589328749)+buf_set_u64(b,32,2323048667233722430)+buf_set_u64(b,40,7376738295451233901)+buf_set_u64(b,48,8391061779931867246)+buf_set_u64(b,56,8102047337286956402)+buf_set_u64(b,64,8389758855682226976)+lsp_sb(b,72,32)+lsp_sb(b,73,125)+lsp_sb(b,74,10) in
+  75 + (_w & 0);
 
 effect(mmap) fn lsp_seed_e2e_modb(b:int) -> int =
-  let _s0 = lsp_sb(b,0,105)+lsp_sb(b,1,109)+lsp_sb(b,2,112)+lsp_sb(b,3,111)+lsp_sb(b,4,114)+lsp_sb(b,5,116)+lsp_sb(b,6,32)+lsp_sb(b,7,34)+lsp_sb(b,8,99)+lsp_sb(b,9,46)+lsp_sb(b,10,103)+lsp_sb(b,11,115)+lsp_sb(b,12,115)+lsp_sb(b,13,34)+lsp_sb(b,14,59)+lsp_sb(b,15,10) in
-  let _s1 = lsp_sb(b,16,115)+lsp_sb(b,17,116)+lsp_sb(b,18,114)+lsp_sb(b,19,117)+lsp_sb(b,20,99)+lsp_sb(b,21,116)+lsp_sb(b,22,32)+lsp_sb(b,23,77)+lsp_sb(b,24,105)+lsp_sb(b,25,100)+lsp_sb(b,26,32)+lsp_sb(b,27,123)+lsp_sb(b,28,32)+lsp_sb(b,29,121)+lsp_sb(b,30,58)+lsp_sb(b,31,105) in
-  let _s2 = lsp_sb(b,32,110)+lsp_sb(b,33,116)+lsp_sb(b,34,32)+lsp_sb(b,35,125)+lsp_sb(b,36,10)+lsp_sb(b,37,102)+lsp_sb(b,38,110)+lsp_sb(b,39,32)+lsp_sb(b,40,109)+lsp_sb(b,41,105)+lsp_sb(b,42,100)+lsp_sb(b,43,95)+lsp_sb(b,44,102)+lsp_sb(b,45,110)+lsp_sb(b,46,40)+lsp_sb(b,47,41) in
-  let _s3 = lsp_sb(b,48,32)+lsp_sb(b,49,45)+lsp_sb(b,50,62)+lsp_sb(b,51,32)+lsp_sb(b,52,105)+lsp_sb(b,53,110)+lsp_sb(b,54,116)+lsp_sb(b,55,32)+lsp_sb(b,56,61)+lsp_sb(b,57,32)+lsp_sb(b,58,49)+lsp_sb(b,59,59)+lsp_sb(b,60,10) in
-  61 + ((_s0+_s1+_s2+_s3) & 0);
+  let _w = buf_set_u64(b,0,2459093431389023593)+buf_set_u64(b,8,737220843257933411)+buf_set_u64(b,16,5557569910696211571)+buf_set_u64(b,24,7582506103043286121)+buf_set_u64(b,32,2336917451886851182)+buf_set_u64(b,40,2965741740589607277)+buf_set_u64(b,48,2338615504303697184)+lsp_sb(b,56,61)+lsp_sb(b,57,32)+lsp_sb(b,58,49)+lsp_sb(b,59,59)+lsp_sb(b,60,10) in
+  61 + (_w & 0);
 
 effect(mmap) fn lsp_seed_e2e_modc(b:int) -> int =
-  let _s0 = lsp_sb(b,0,105)+lsp_sb(b,1,109)+lsp_sb(b,2,112)+lsp_sb(b,3,111)+lsp_sb(b,4,114)+lsp_sb(b,5,116)+lsp_sb(b,6,32)+lsp_sb(b,7,34)+lsp_sb(b,8,98)+lsp_sb(b,9,46)+lsp_sb(b,10,103)+lsp_sb(b,11,115)+lsp_sb(b,12,115)+lsp_sb(b,13,34)+lsp_sb(b,14,59)+lsp_sb(b,15,10) in
-  let _s1 = lsp_sb(b,16,101)+lsp_sb(b,17,110)+lsp_sb(b,18,117)+lsp_sb(b,19,109)+lsp_sb(b,20,32)+lsp_sb(b,21,68)+lsp_sb(b,22,101)+lsp_sb(b,23,101)+lsp_sb(b,24,112)+lsp_sb(b,25,75)+lsp_sb(b,26,105)+lsp_sb(b,27,110)+lsp_sb(b,28,100)+lsp_sb(b,29,32)+lsp_sb(b,30,123)+lsp_sb(b,31,32) in
-  let _s2 = lsp_sb(b,32,79)+lsp_sb(b,33,107)+lsp_sb(b,34,32)+lsp_sb(b,35,125)+lsp_sb(b,36,10)+lsp_sb(b,37,102)+lsp_sb(b,38,110)+lsp_sb(b,39,32)+lsp_sb(b,40,100)+lsp_sb(b,41,101)+lsp_sb(b,42,101)+lsp_sb(b,43,112)+lsp_sb(b,44,95)+lsp_sb(b,45,102)+lsp_sb(b,46,110)+lsp_sb(b,47,40) in
-  let _s3 = lsp_sb(b,48,97)+lsp_sb(b,49,58)+lsp_sb(b,50,105)+lsp_sb(b,51,110)+lsp_sb(b,52,116)+lsp_sb(b,53,41)+lsp_sb(b,54,32)+lsp_sb(b,55,45)+lsp_sb(b,56,62)+lsp_sb(b,57,32)+lsp_sb(b,58,105)+lsp_sb(b,59,110)+lsp_sb(b,60,116)+lsp_sb(b,61,32)+lsp_sb(b,62,61)+lsp_sb(b,63,32) in
-  let _s4 = lsp_sb(b,64,97)+lsp_sb(b,65,59)+lsp_sb(b,66,10) in
-  67 + ((_s0+_s1+_s2+_s3+_s4) & 0);
+  let _w = buf_set_u64(b,0,2459093431389023593)+buf_set_u64(b,8,737220843257933410)+buf_set_u64(b,16,7306320876544552549)+buf_set_u64(b,24,2340500047070317424)+buf_set_u64(b,32,2336917451886848847)+buf_set_u64(b,40,2913378569048909156)+buf_set_u64(b,48,3251644511006833249)+buf_set_u64(b,56,2323048667233722430)+lsp_sb(b,64,97)+lsp_sb(b,65,59)+lsp_sb(b,66,10) in
+  67 + (_w & 0);
 
 effect(mmap) fn lsp_seed_e2e_pb(b:int) -> int =
-  let _s0 = lsp_sb(b,0,98)+lsp_sb(b,1,46)+lsp_sb(b,2,103)+lsp_sb(b,3,115)+lsp_sb(b,4,115) in
-  5 + ((_s0) & 0);
+  let _w = lsp_sb(b,0,98)+lsp_sb(b,1,46)+lsp_sb(b,2,103)+lsp_sb(b,3,115)+lsp_sb(b,4,115) in
+  5 + (_w & 0);
 
 effect(mmap) fn lsp_seed_e2e_pc(b:int) -> int =
-  let _s0 = lsp_sb(b,0,99)+lsp_sb(b,1,46)+lsp_sb(b,2,103)+lsp_sb(b,3,115)+lsp_sb(b,4,115) in
-  5 + ((_s0) & 0);
+  let _w = lsp_sb(b,0,99)+lsp_sb(b,1,46)+lsp_sb(b,2,103)+lsp_sb(b,3,115)+lsp_sb(b,4,115) in
+  5 + (_w & 0);
 
 effect(mmap) fn lsp_seed_e2e_q(b:int) -> int =
-  let _s0 = lsp_sb(b,0,123)+lsp_sb(b,1,34)+lsp_sb(b,2,105)+lsp_sb(b,3,100)+lsp_sb(b,4,34)+lsp_sb(b,5,58)+lsp_sb(b,6,49)+lsp_sb(b,7,48)+lsp_sb(b,8,44)+lsp_sb(b,9,34)+lsp_sb(b,10,112)+lsp_sb(b,11,111)+lsp_sb(b,12,115)+lsp_sb(b,13,105)+lsp_sb(b,14,116)+lsp_sb(b,15,105) in
-  let _s1 = lsp_sb(b,16,111)+lsp_sb(b,17,110)+lsp_sb(b,18,34)+lsp_sb(b,19,58)+lsp_sb(b,20,123)+lsp_sb(b,21,34)+lsp_sb(b,22,108)+lsp_sb(b,23,105)+lsp_sb(b,24,110)+lsp_sb(b,25,101)+lsp_sb(b,26,34)+lsp_sb(b,27,58)+lsp_sb(b,28,49)+lsp_sb(b,29,44)+lsp_sb(b,30,34)+lsp_sb(b,31,99) in
-  let _s2 = lsp_sb(b,32,104)+lsp_sb(b,33,97)+lsp_sb(b,34,114)+lsp_sb(b,35,97)+lsp_sb(b,36,99)+lsp_sb(b,37,116)+lsp_sb(b,38,101)+lsp_sb(b,39,114)+lsp_sb(b,40,34)+lsp_sb(b,41,58)+lsp_sb(b,42,50)+lsp_sb(b,43,49)+lsp_sb(b,44,125)+lsp_sb(b,45,125) in
-  46 + ((_s0+_s1+_s2) & 0);
+  let _w = buf_set_u64(b,0,3472620707067273851)+buf_set_u64(b,8,7598814415792644652)+buf_set_u64(b,16,7596484584118840943)+buf_set_u64(b,24,7143320548903380334)+buf_set_u64(b,32,8243122663157031272)+lsp_sb(b,40,34)+lsp_sb(b,41,58)+lsp_sb(b,42,50)+lsp_sb(b,43,49)+lsp_sb(b,44,125)+lsp_sb(b,45,125) in
+  46 + (_w & 0);
 
 /// Built-in zero-libc --self-e2e exercising init->didOpen->transitive_def->hover->completion->documentSymbol->didChange_cache->didSave->cycle_guard->shutdown.
 effect(mmap, write) fn lsp_run_self_e2e(mem:int) -> int =

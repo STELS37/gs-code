@@ -1485,7 +1485,8 @@ fn imp_push_frame(b:int, ch_p:int, ch_buf:int, ch_h:int, rn:int, vc:int, ac:int,
   let b5r = v86_reg_file(b, ch_p) in
   let b6 = vc < 64 ? sq(b5r, buf_set_u64(b5r, 100000 + vc * 8, ch_h) + buf_set_u64(b5r, 104000, vc + 1)) : b5r in
   let b7 = ac < 64 ? sq(b6, buf_set_u64(b6, 101024 + ac * 8, ch_h) + buf_set_u64(b6, 104008, ac + 1)) : b6 in
-  let b8 = idfs_dep_record(b7, ch_h, ch_buf, rn) in
+  let b8a = idfs_dep_record(b7, ch_h, ch_buf, rn) in
+  let b8 = buf_u64(b8a, 882000) == 1 ? bg_zero_acc(b8a, d + 1) : b8a in
   sq(b8,
     buf_set_u64(b8, ch_st, 0) +
     buf_set_u64(b8, ch_st + 8, rn) +
@@ -2014,7 +2015,8 @@ fn imp_dfs_step(b:int, i:int) -> int =
     let buf_off = 120000 + d * 65536 in
     pos >= total ? (
       let fidx = buf_u64(b, st_off + 24) in
-      let b_m = buf_u64(b, 875952) == 0 ? b : idfs_emit_nonimport_file(b, buf_off, total, fidx) in
+      let b_m0 = buf_u64(b, 875952) == 0 ? b : idfs_emit_nonimport_file(b, buf_off, total, fidx) in
+      let b_m = buf_u64(b_m0, 882000) == 1 ? bg_postorder_node(b_m0, d, buf_off, total, buf_u64(b_m0, st_off + 16)) : b_m0 in
       let ac = buf_u64(b_m, 104008) in
       sq(b_m, buf_set_u64(b_m, 104008, ac > 0 ? ac - 1 : 0) + buf_set_u64(b_m, 104048, d - 1))
     ) : (
@@ -2052,7 +2054,7 @@ fn imp_dfs_step(b:int, i:int) -> int =
               imp_find_h(b5, 101024, ac, ch_h) == 1 ? v86_fail_at(b_wr64(b5, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
                 let b5a = v9_parse_as_alias(b5, p_e, abs_le, par_p, cur_ln) in
                 buf_u64(b5a, 24) != 0 ? b5a : (
-                  imp_find_h(b5a, 100000, vc, ch_h) == 1 ? b5a : (
+                  imp_find_h(b5a, 100000, vc, ch_h) == 1 ? (buf_u64(b5a, 882000) == 1 ? bg_mix_visited_child(b5a, d, ch_h) : b5a) : (
                     let ch_buf = 120000 + (d + 1) * 65536 in
                     let rn = v91_read_imp_fb(b5a, ch_p, dlen, p_s, plen, is_abs, ch_buf) in
                     rn < 0 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d)
@@ -2251,10 +2253,196 @@ fn st_lut_demo(k:int) -> int = k == 100 ? 1 : (k == 403 ? 9 : -1);
 effect(pure)
 fn st_fsm_demo(st:int, ev:int) -> int = (st == 0 && ev == 1) ? 1 : ((st == 1 && ev == 2) ? 2 : -1);
 
+
+/// --- GS Surface v9.7: incremental post-order DAG build-graph ---
+effect(mmap)
+fn bg_cstr_len_step(b:int, i:int) -> int =
+  buf_u64(b, 882056) != 0 ? b : (gb(b, 882200 + i) == 0 ? b_wr64(b, 882056, i + 1) : b);
+
+effect(mmap)
+fn bg_cstr_len(b:int) -> int =
+  let b1 = iterate(bg_cstr_len_step, 250, b_wr64(b, 882056, 0)) in
+  let v = buf_u64(b1, 882056) in
+  v > 0 ? v - 1 : 0;
+
+effect(mmap)
+fn bg_zero_acc_step(b:int, i:int) -> int =
+  sq(b, buf_set_u64(b, buf_u64(b, 882056) + i * 8, 0));
+
+effect(mmap)
+fn bg_zero_acc(b:int, d:int) -> int =
+  iterate(bg_zero_acc_step, 4, sq(b, buf_set_u64(b, 882056, 883300 + d * 32)));
+
+effect(mmap)
+fn bg_mix_digest_step(b:int, i:int) -> int =
+  let dst = buf_u64(b, 882056) + i * 8 in
+  let src = buf_u64(b, 882064) + i * 8 in
+  sq(b, buf_set_u64(b, dst, buf_u64(b, dst) ^ buf_u64(b, src)));
+
+effect(mmap)
+fn bg_mix_to_parent(b:int, parent_d:int, digest_off:int) -> int =
+  parent_d < 0 ? b :
+  iterate(bg_mix_digest_step, 4,
+    sq(b, buf_set_u64(b, 882056, 883300 + parent_d * 32) + buf_set_u64(b, 882064, digest_off)));
+
+effect(mmap)
+fn bg_copy_32_step(b:int, i:int) -> int =
+  sq(b, buf_set_u64(b, buf_u64(b, 882056) + i * 8, buf_u64(b, buf_u64(b, 882064) + i * 8)));
+
+effect(mmap)
+fn bg_copy_32(b:int, src_off:int, dst_off:int) -> int =
+  iterate(bg_copy_32_step, 4,
+    sq(b, buf_set_u64(b, 882056, dst_off) + buf_set_u64(b, 882064, src_off)));
+
+effect(mmap)
+fn bg_copy_bytes_step(b:int, i:int) -> int =
+  let n = buf_u64(b, 882072) in
+  i >= n ? b : sq(b, sb(b, buf_u64(b, 882056) + i, gb(b, buf_u64(b, 882064) + i)));
+
+effect(mmap)
+fn bg_build_cache_path(b:int) -> int =
+  let dlen = buf_u64(b, 882008) in
+  let b1 = iterate(bg_copy_bytes_step, 256,
+    sq(b, buf_set_u64(b, 882056, 882700) + buf_set_u64(b, 882064, 882200) + buf_set_u64(b, 882072, dlen))) in
+  let b2 = sq(b1, sb(b1, 882700 + dlen, 47)) in
+  let b3 = iterate(bg_copy_bytes_step, 64,
+    sq(b2, buf_set_u64(b2, 882056, 882700 + dlen + 1) + buf_set_u64(b2, 882064, 880664) + buf_set_u64(b2, 882072, 64))) in
+  sq(b3, sb(b3, 882700 + dlen + 65, 46) + sb(b3, 882700 + dlen + 66, 103) + sb(b3, 882700 + dlen + 67, 115) + sb(b3, 882700 + dlen + 68, 0));
+
+effect(mmap)
+fn bg_emit_line_step(b:int, i:int) -> int =
+  let p = buf_u64(b, 104200) in
+  let lim = buf_u64(b, 104208) in
+  p >= lim ? b : (
+    let le = idfs_scan_nl(b, p, lim) in
+    let b1 = sq(b, buf_set_u64(b, 104200, le + 1)) in
+    let p0 = idfs_skip_ws(b1, p, le) in
+    p0 >= le ? b1 : (
+      let k_end = idfs_scan_id(b1, p0, le) in
+      idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : (
+        let llen = le - p in
+        let wp = buf_u64(b1, 882048) in
+        (wp + llen + 1 >= 65500) ? b1 : (
+          let b2 = iterate(bg_copy_bytes_step, 512,
+            sq(b1, buf_set_u64(b1, 882056, 890000 + wp) + buf_set_u64(b1, 882064, p) + buf_set_u64(b1, 882072, llen))) in
+          sq(b2, sb(b2, 890000 + wp + llen, 10) + buf_set_u64(b2, 882048, wp + llen + 1))
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, write, close)
+fn bg_write_cache_file(b:int, buf_off:int, total:int) -> int =
+  let b1 = sq(b, buf_set_u64(b, 104200, buf_off) + buf_set_u64(b, 104208, buf_off + total) + buf_set_u64(b, 882048, 0)) in
+  let b2 = iterate(bg_emit_line_step, 512, b1) in
+  let out_len = buf_u64(b2, 882048) in
+  let fd = sys_openat(-100, b2 + 882700, 577, 420) in
+  fd < 0 ? b2 : (
+    let _w = sys_write(fd, b2 + 890000, out_len) in
+    let _c = sys_close(fd) in
+    sq(b2, _w + _c)
+  );
+
+effect(mmap)
+fn bg_cache_store_digest(b:int, ph:int, digest_off:int) -> int =
+  let cnt = buf_u64(b, 882080) in
+  cnt >= 64 ? b : (
+    let b1 = b_wr64(b, 884500 + cnt * 8, ph) in
+    let b2 = bg_copy_32(b1, digest_off, 885000 + cnt * 32) in
+    b_wr64(b2, 882080, cnt + 1)
+  );
+
+effect(mmap)
+fn bg_find_digest_step(b:int, i:int) -> int =
+  let cnt = buf_u64(b, 882080) in
+  (i >= cnt || buf_u64(b, 882088) >= 0) ? b : (
+    buf_u64(b, 884500 + i * 8) == buf_u64(b, 882096) ? b_wr64(b, 882088, i) : b
+  );
+
+effect(mmap)
+fn bg_mix_visited_child(b:int, parent_d:int, ch_h:int) -> int =
+  let b1 = iterate(bg_find_digest_step, 64,
+    sq(b, buf_set_u64(b, 882088, -1) + buf_set_u64(b, 882096, ch_h))) in
+  let idx = buf_u64(b1, 882088) in
+  idx >= 0 ? bg_mix_to_parent(b1, parent_d, 885000 + idx * 32) : b1;
+
+effect(mmap, openat, read, write, close)
+fn bg_postorder_node(b:int, d:int, buf_off:int, total:int, ph:int) -> int =
+  let b1 = shake256_bytes(b, buf_off, total) in
+  let b2 = bg_copy_32(b1, 883300 + d * 32, 884000) in
+  let b3 = bg_copy_32(b2, 880000, 884032) in
+  let b4 = shake256_bytes(b3, 884000, 64) in
+  let b5 = iterate(shake_to_hex_step, 32, b4) in
+  let b6 = bg_cache_store_digest(b5, ph, 880000) in
+  let b7 = bg_mix_to_parent(b6, d - 1, 880000) in
+  let b8 = bg_build_cache_path(b7) in
+  let fd = sys_openat(-100, b8 + 882700, 131072, 0) in
+  let hit = fd >= 0 ? 1 : 0 in
+  let b9 = fd >= 0 ? sq(b8, sys_close(fd)) : bg_write_cache_file(b8, buf_off, total) in
+  let nodes = buf_u64(b9, 882016) + 1 in
+  let rebuilt = buf_u64(b9, 882024) + (hit == 1 ? 0 : 1) in
+  let cached = buf_u64(b9, 882032) + hit in
+  let b10 = bg_copy_32(b9, 880000, 883800) in
+  sq(b10, buf_set_u64(b10, 882016, nodes) + buf_set_u64(b10, 882024, rebuilt) + buf_set_u64(b10, 882032, cached));
+
+effect(mmap, openat, read, write, close)
+fn cmd_build_graph(b:int, jmode:int) -> int =
+  let b_cl = sq(b,
+    buf_set_u64(b, 24, 0) +
+    buf_set_u64(b, 875952, 0) +
+    buf_set_u64(b, 882000, 1) +
+    buf_set_u64(b, 882016, 0) +
+    buf_set_u64(b, 882024, 0) +
+    buf_set_u64(b, 882032, 0) +
+    buf_set_u64(b, 882080, 0)
+  ) in
+  let b_z0 = bg_zero_acc(b_cl, 0) in
+  let b1 = run_imp_dfs(b_z0, 0) in
+  let err = buf_u64(b1, 24) in
+  err != 0 ? (
+    let b1e = v86_resolve_err_loc(b1) in
+    let eln = buf_u64(b1e, 104264) in
+    let bj0 = sq(b1e, sys_write(1, "{\"ok\":false,\"code\":", 19)) in
+    let bj1 = emit_int_fd(bj0, 1, err) in
+    let bj2 = sq(bj1, sys_write(1, ",\"line\":", 8)) in
+    let bj3 = emit_int_fd(bj2, 1, eln) in
+    let bj4 = sq(bj3, sys_write(1, "}\n", 2)) in
+    (10 + err) + (bj4 & 0)
+  ) : (
+    let b2 = bg_copy_32(b1, 883800, 880000) in
+    let b3 = iterate(shake_to_hex_step, 32, b2) in
+    let nodes = buf_u64(b3, 882016) in
+    let rebuilt = buf_u64(b3, 882024) in
+    let cached = buf_u64(b3, 882032) in
+    jmode == 1 ? (
+      let j0 = sq(b3, sys_write(1, "{\"ok\":true,\"algo\":\"shake256\",\"nodes\":", 37)) in
+      let j1 = emit_int_fd(j0, 1, nodes) in
+      let j2 = sq(j1, sys_write(1, ",\"rebuilt\":", 11)) in
+      let j3 = emit_int_fd(j2, 1, rebuilt) in
+      let j4 = sq(j3, sys_write(1, ",\"cached\":", 10)) in
+      let j5 = emit_int_fd(j4, 1, cached) in
+      let j6 = sq(j5, sys_write(1, ",\"hash\":\"", 9)) in
+      let j7 = sq(j6, sys_write(1, j6 + 880664, 64)) in
+      let j8 = sq(j7, sys_write(1, "\"}\n", 3)) in
+      (j8 & 0)
+    ) : (
+      let p0 = sq(b3, sys_write(1, "BUILD_GRAPH nodes=", 18)) in
+      let p1 = emit_int_fd(p0, 1, nodes) in
+      let p2 = sq(p1, sys_write(1, " rebuilt=", 9)) in
+      let p3 = emit_int_fd(p2, 1, rebuilt) in
+      let p4 = sq(p3, sys_write(1, " cached=", 8)) in
+      let p5 = emit_int_fd(p4, 1, cached) in
+      let p6 = sq(p5, sys_write(1, " hash=", 6)) in
+      let p7 = sq(p6, sys_write(1, p6 + 880664, 64)) in
+      let p8 = sq(p7, sys_write(1, "\n", 1)) in
+      (p8 & 0)
+    )
+  );
+
 effect(mmap, openat, read, write, close)
 fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
   let b0 = b_wr64(b, 24, 0) in
-  let b1 = run_imp_dfs(sq(b0, buf_set_u64(b0, 875952, 0)), 0) in
+  let b1 = run_imp_dfs(sq(b0, buf_set_u64(b0, 875952, 0) + buf_set_u64(b0, 882000, 0)), 0) in
   let err = buf_u64(b1, 24) in
   err != 0 ? (
     let b1e = v86_resolve_err_loc(b1) in
@@ -2337,6 +2525,23 @@ fn main() -> int =
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
       )
     ) : (
+      let is_bg = (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
+                   gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 45 &&
+                   gb(b1, 2566) == 103 && gb(b1, 2567) == 114 && gb(b1, 2568) == 97 &&
+                   gb(b1, 2569) == 112 && gb(b1, 2570) == 104 && gb(b1, 2571) == 0) ? 1 : 0 in
+      is_bg == 1 ? (
+        argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower build-graph <in.gss> <cache_dir> [--pqc] [--json]\n", 75))) : (
+          let b2 = copy_argv_z(b1, 2, 4096, 480) in
+          let b3 = copy_argv_z(b2, 3, 882200, 250) in
+          let dlen = bg_cstr_len(b3) in
+          let b3l = b_wr64(b3, 882008, dlen) in
+          let b4 = argc >= 5 ? copy_argv_z(b3l, 4, 2600, 16) : b3l in
+          let b5 = argc >= 6 ? copy_argv_z(b4, 5, 2624, 16) : b4 in
+          let f4_j = (argc >= 5 && gb(b5, 2600) == 45 && gb(b5, 2601) == 45 && gb(b5, 2602) == 106 && gb(b5, 2603) == 115 && gb(b5, 2604) == 111 && gb(b5, 2605) == 110 && gb(b5, 2606) == 0) ? 1 : 0 in
+          let f5_j = (argc >= 6 && gb(b5, 2624) == 45 && gb(b5, 2625) == 45 && gb(b5, 2626) == 106 && gb(b5, 2627) == 115 && gb(b5, 2628) == 111 && gb(b5, 2629) == 110 && gb(b5, 2630) == 0) ? 1 : 0 in
+          sys_exit(cmd_build_graph(b5, (f4_j == 1 || f5_j == 1) ? 1 : 0))
+        )
+      ) : (
       let is_dh = (gb(b1, 2560) == 100 && gb(b1, 2561) == 101 && gb(b1, 2562) == 112 &&
                    gb(b1, 2563) == 45 && gb(b1, 2564) == 104 && gb(b1, 2565) == 97 &&
                    gb(b1, 2566) == 115 && gb(b1, 2567) == 104 && gb(b1, 2568) == 0) ? 1 : 0 in
@@ -2358,6 +2563,7 @@ fn main() -> int =
         let b4 = argc >= 5 ? copy_argv_z(b3, 4, 2600, 16) : b3 in
         let jmode = (argc >= 5 && gb(b4, 2600) == 45 && gb(b4, 2601) == 45 && gb(b4, 2602) == 106 && gb(b4, 2603) == 115 && gb(b4, 2604) == 111 && gb(b4, 2605) == 110 && gb(b4, 2606) == 0) ? 1 : 0 in
         sys_exit(cmd_lower(b4, jmode))
+      )
       )
       )
     )
