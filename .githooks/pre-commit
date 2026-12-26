@@ -1000,6 +1000,26 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/s7comm-cotp-pure-gs/s7comm_cotp_pur
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/s7comm-cotp-pure-gs/s7comm_cotp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 42 42 0 1 1 1 1396130637" ] && echo "S7COMM_COTP_PURE_GS_GATE=PASS" || { echo "S7COMM_COTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cip-enip-pure-gs/cip_enip_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cip-enip-pure-gs/cip_enip_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1162758480" ] && echo "CIP_ENIP_PURE_GS_GATE=PASS" || { echo "CIP_ENIP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/knxnet-ip-pure-gs/knxnet_ip_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/knxnet-ip-pure-gs/knxnet_ip_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1263425609" ] && echo "KNXNET_IP_PURE_GS_GATE=PASS" || { echo "KNXNET_IP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/orc-postscript-pure-gs/orc_postscript_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/orc-postscript-pure-gs/orc_postscript_pure_gs_gate.elf" | sha256sum | awk '{print $1}')
+  [ "$H" = "bb880bafcfcbb5d7fe5dcf0b2e522de0cd0315881a3cf74e40e9a8ee370050e2" ] && echo "ORC_POSTSCRIPT_PURE_GS_GATE=PASS" || { echo "ORC_POSTSCRIPT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rtsp-interleaved-pure-gs/rtsp_interleaved_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rtsp-interleaved-pure-gs/rtsp_interleaved_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1381258064" ] && echo "RTSP_INTERLEAVED_PURE_GS_GATE=PASS" || { echo "RTSP_INTERLEAVED_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/thrift-compact-pure-gs/thrift_compact_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/thrift-compact-pure-gs/thrift_compact_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1414025798" ] && echo "THRIFT_COMPACT_PURE_GS_GATE=PASS" || { echo "THRIFT_COMPACT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
