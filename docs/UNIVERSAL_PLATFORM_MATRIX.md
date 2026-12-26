@@ -234,3 +234,38 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
 | `std/chacha20.gs` | 6 | 2 (`benchmarks,selfhost-pure-gs`) |
 | `std/json.gs` | 5 | 4 (`benchmarks,examples,integration,selfhost-pure-gs`) |
 | `std/storage.gs` | 5 | 2 (`benchmarks,examples`) |
+
+## Step 7: Classification of the 22 Standalone `std/*.gs` Modules & `service-kit.gs` `--dep` Verification (Phase 1.29)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `33` lines (`<=40`), `.githooks/pre-commit` = `41` lines (`<=45`).
+- **`src/stdlib/service-kit.gs` `--dep` resolution**: `gs-selfhost-compile.sh` result = **`PASS`** (ELF bytes=`4391`).
+- **Classification summary across `22` standalone `std/*.gs` modules** (`0` `import std/` matches across the 6 Phase 1.28 external contexts, `0` internal `std/` imports):
+  - Active CI/gate or core contract (referenced in `ci/`, `evolution/`, or `scripts/`): **`17`** — keep; many (`schema_engine`, `session_loop`, `symbol_store`, `target_abi`, `target_header`, `target_layout`, `proof_receipt`, `ir_core`, `gs_cli_router`, `service_dispatch`, `service_error`, `service_frame`) are core contracts loaded via `--dep` or script harnesses.
+  - Active runtime probe/audit gate (referenced in `STD_AUDIT.tsv` / repo): **`3`** — keep.
+  - Unwired standalone selftest gate (in `std/manifest.tsv`, `0` external refs): **`1`** — keep pending catalog wiring decision.
+  - Superseded repro (not in `std/manifest.tsv`, `0` refs): **`1`** — safe candidate for explicit cleanup in a follow-up (zero deletions performed in Phase 1.29).
+
+| Module | Bytes | Manifest | Classification | Refs |
+|---|---:|---|---|---|
+| `std/game_loop_contract.gs` | 37378 | yes | active CI/gate or core contract | scripts:1 |
+| `std/gs_cli_router.gs` | 6493 | yes | active CI/gate or core contract | scripts:1 |
+| `std/ir_core.gs` | 6990 | yes | active CI/gate or core contract | scripts:1, repo:5 |
+| `std/phase24_http_kv_gate.gs` | 149715 | yes | active CI/gate or core contract | CI:2, scripts:1 |
+| `std/probe_proc.gs` | 11171 | yes | active runtime probe/audit gate | repo:1 |
+| `std/proof_receipt.gs` | 2784 | yes | active CI/gate or core contract | CI:2, scripts:6 |
+| `std/schema_engine.gs` | 36174 | yes | active CI/gate or core contract | scripts:1, repo:2 |
+| `std/schema_let_ternary_repro.gs` | 1665 | no | superseded repro (not in manifest) | none |
+| `std/schema_selftest_gate.gs` | 2412 | yes | unwired standalone selftest gate | none |
+| `std/service_dispatch.gs` | 13243 | yes | active CI/gate or core contract | scripts:1 |
+| `std/service_error.gs` | 5072 | yes | active CI/gate or core contract | scripts:1 |
+| `std/service_frame.gs` | 4999 | yes | active CI/gate or core contract | scripts:1 |
+| `std/session_loop.gs` | 4917 | yes | active CI/gate or core contract | CI:1, scripts:6, repo:11 |
+| `std/symbol_store.gs` | 11296 | yes | active CI/gate or core contract | CI:1, scripts:8, repo:7 |
+| `std/target_abi.gs` | 4504 | yes | active CI/gate or core contract | CI:1, scripts:4, repo:1 |
+| `std/target_header.gs` | 8428 | yes | active CI/gate or core contract | CI:1, scripts:3 |
+| `std/target_layout.gs` | 13609 | yes | active CI/gate or core contract | scripts:2 |
+| `std/verify_dns_tls_gate.gs` | 50061 | yes | active CI/gate or core contract | CI:2, scripts:1, repo:1 |
+| `std/verify_http_kv_gate.gs` | 4698 | yes | active CI/gate or core contract | CI:1 |
+| `std/verify_io_net_gate.gs` | 4626 | yes | active CI/gate or core contract | CI:1 |
+| `std/verify_stdlib_p3_gate.gs` | 3826 | yes | active runtime probe/audit gate | repo:1 |
+| `std/verify_stdlib_p4_gate.gs` | 6841 | yes | active runtime probe/audit gate | repo:1 |
