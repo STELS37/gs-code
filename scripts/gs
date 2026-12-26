@@ -859,6 +859,23 @@ ensure_gs_land() {
   fi
 }
 
+ensure_gs_sym_impact() {
+  _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"
+  _simp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"
+  if [ ! -x "$_simp_bin" ] || [ "$_simp_src" -nt "$_simp_bin" ]; then
+    mkdir -p "$(dirname "$_simp_bin")"
+    _simp_tmp="$_simp_bin.tmp.$"
+    env -i PATH="" "$_simp_seed" --det-compile "$_simp_src" "$_simp_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+      rm -f "$_simp_tmp"
+      echo "GS_IMPACT=FAIL reason=COMPILE_ERROR" >&2
+      exit 1
+    }
+    chmod 755 "$_simp_tmp"
+    mv -f "$_simp_tmp" "$_simp_bin"
+  fi
+}
+
 ensure_gs_impact() {
   _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"
   _imp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
@@ -1160,7 +1177,8 @@ case "$CMD" in
         exec_symstore_dag query "$@"
         ;;
     esac
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_query.elf" "$@"
+    ensure_gs_sym_impact; exec env -i PATH="" "$_simp_bin" "$@"
+
     ;;
   patch)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_patch.elf" "$@"
@@ -1318,7 +1336,8 @@ case "$CMD" in
         exit 2
         ;;
     esac
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
+    ensure_gs_sym_impact; exec env -i PATH="" "$_simp_bin" "$@"
+
     ;;
   replay)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_replay_cli.elf" "$@"
@@ -1405,6 +1424,11 @@ case "$CMD" in
     case "$1" in
       ""|--list-domains|--dry-run|plan|scan|--selftest)
         ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
+        ;;
+      *.gs)
+        if [ -f "$1" ]; then
+          ensure_gs_sym_impact; exec env -i PATH="" "$_simp_bin" "$@"
+        fi
         ;;
       -*)
         echo "ERR: unknown graph option '$1'" >&2
