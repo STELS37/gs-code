@@ -1,52 +1,34 @@
 #!/bin/sh
 set -eu
-
-# GS Code pre-commit hook (pure POSIX sh, Phase 0 collapsed).
-# Enforces Phase 0 moratorium, C-FREEZE, clutter hygiene, and fast contract checks.
-
+# GS Code pre-commit hook (pure POSIX sh, Phase 0 <=45 L): moratorium, C-FREEZE, schema, doctor, hygiene ratchet.
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
-
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
-
 # 1. Phase 0 moratorium on newly added files (blocks .elf, *-hdr-pure-gs, cores-bundle-*, etc.)
 if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   printf '%s\n' "$STAGED_ADDED" | sh "$ROOT/scripts/check-phase0-moratorium.sh" --check-list
 fi
-
 # 2. C-FREEZE: block newly added .c files and backup clutter
 if [ -n "$STAGED_ADDED" ]; then
   BAD_FILES=$(printf '%s\n' "$STAGED_ADDED" | grep -E '\.(c|bak|mcpbackup)' || true)
   if [ -n "$BAD_FILES" ]; then
-    echo "PRE-COMMIT FAIL (C-FREEZE / clutter):" >&2
-    printf '%s\n' "$BAD_FILES" >&2
-    exit 1
+    echo "PRE-COMMIT FAIL (C-FREEZE / clutter):" >&2; printf '%s\n' "$BAD_FILES" >&2; exit 1
   fi
 fi
-
 # 3. Fast std/schema contract check when schema or its test is staged
 STAGED_ALL="$(git diff --cached --name-only)"
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|scripts/test-std-schema\.py)$'; then
-  if [ -f "$ROOT/scripts/test-std-schema.py" ]; then
-    python3 "$ROOT/scripts/test-std-schema.py"
-  fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|scripts/test-std-schema\.py)$' && [ -f "$ROOT/scripts/test-std-schema.py" ]; then
+  python3 "$ROOT/scripts/test-std-schema.py"
 fi
-
 # 4. Fast zero-libc doctor check when available
 if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
 fi
-
 # 5. Pure-GS zero-libc canonical hygiene ratchet (elf<=7, eo=0, c<=9, py<=63, mjs<=2, junk=0)
 if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-hygiene/gs_hygiene.gs" ]; then
-  HYG_BIN="/tmp/gs-precommit-hyg-$$.elf"
-  trap 'rm -f "$HYG_BIN"' EXIT
+  HYG_BIN="/tmp/gs-precommit-hyg-$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
   if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-hygiene/gs_hygiene.gs" "$HYG_BIN" --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
-    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 63 9 2) || {
-      echo "PRE-COMMIT FAIL (GS_HYGIENE ratchet: max elf=7 py=63 c=9 mjs=2, eo=0, jk=0): $HYG_OUT" >&2
-      exit 1
-    }
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 63 9 2) || { echo "PRE-COMMIT FAIL (GS_HYGIENE ratchet): $HYG_OUT" >&2; exit 1; }
   fi
 fi
-
 exit 0
