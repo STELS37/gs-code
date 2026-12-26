@@ -5,6 +5,33 @@ set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
 SCRIPTS_DIR=$(CDPATH= cd -- "$_sd" && pwd)
+_gs_gss_dep_sha() {
+  _root_f="$1"
+  python3 - "$_root_f" << 'GSPYT'
+import sys, pathlib, hashlib, re
+start = pathlib.Path(sys.argv[1]).resolve()
+seen = set()
+items = []
+stack = [start]
+pat = re.compile(r'^\s*import\s+"?([^"\s;]+)"?', re.M)
+while stack:
+    cur = stack.pop()
+    if cur in seen or not cur.is_file():
+        continue
+    seen.add(cur)
+    data = cur.read_bytes()
+    h = hashlib.sha256(data).hexdigest()
+    items.append(f"{cur}:{h}")
+    for m in pat.finditer(data.decode("utf-8", "ignore")):
+        rel = m.group(1)
+        nxt = pathlib.Path(rel) if rel.startswith("/") else (cur.parent / rel)
+        nxt = nxt.resolve()
+        if nxt not in seen:
+            stack.append(nxt)
+items.sort()
+print(hashlib.sha256("\n".join(items).encode("utf-8")).hexdigest())
+GSPYT
+}
 ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
 
 usage() {
@@ -1605,8 +1632,9 @@ case "$CMD" in
           fi
           mkdir -p "$ROOT/.gs-cache/cas"
           _sl_in_sha="$(sha256sum "$_b_entry" | awk '{print $1}')"
+          _sl_dep_sha="$(_gs_gss_dep_sha "$_b_entry")"
           _sl_bin_sha="$(sha256sum "$_sl_bin" | awk '{print $1}')"
-          _sl_key="$(printf '%s:%s' "$_sl_in_sha" "$_sl_bin_sha" | sha256sum | awk '{print $1}')"
+          _sl_key="$(printf '%s:%s:%s' "$_sl_in_sha" "$_sl_dep_sha" "$_sl_bin_sha" | sha256sum | awk '{print $1}')"
           _sl_out="$ROOT/.gs-cache/cas/surface_${_sl_key}.gs"
           if [ -s "$_sl_out" ]; then
             echo "SURFACE_LOWER=CACHE_HIT"
@@ -1981,8 +2009,9 @@ case "$CMD" in
         fi
         mkdir -p "$ROOT/.gs-cache/cas"
         _sl_in_sha="$(sha256sum "$_sl_in" | awk '{print $1}')"
+        _sl_dep_sha="$(_gs_gss_dep_sha "$_sl_in")"
         _sl_bin_sha="$(sha256sum "$_sl_bin" | awk '{print $1}')"
-        _sl_key="$(printf '%s:%s' "$_sl_in_sha" "$_sl_bin_sha" | sha256sum | awk '{print $1}')"
+        _sl_key="$(printf '%s:%s:%s' "$_sl_in_sha" "$_sl_dep_sha" "$_sl_bin_sha" | sha256sum | awk '{print $1}')"
         _sl_out="$ROOT/.gs-cache/cas/surface_${_sl_key}.gs"
         if [ -s "$_sl_out" ]; then
           echo "SURFACE_LOWER=CACHE_HIT"

@@ -816,13 +816,76 @@ fn dup_decl_step(b:int, i:int) -> int =
   );
 
 effect(mmap)
+fn imp_h_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let pos = rd64(b, 104056) in
+  let lim = rd64(b, 104064) in
+  (done == 1 || pos >= lim) ? b : (
+    let ch = gb(b, pos) in
+    let h = rd64(b, 104032) in
+    let nh = ((h * 131) + ch) & 4611686018427387903 in
+    sq(b, wr64(b, 104032, nh) + wr64(b, 104056, pos + 1))
+  );
+
+effect(mmap)
+fn imp_hash_slice(b:int, off:int, len:int) -> int =
+  let b1 = sq(b, wr64(b, 104032, 14695981) + wr64(b, 104056, off) + wr64(b, 104064, off + len) + wr64(b, 104072, 0)) in
+  let b2 = iterate(imp_h_step, 256, b1) in
+  rd64(b2, 104032);
+
+effect(mmap)
+fn imp_hz_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let pos = rd64(b, 104056) in
+  done == 1 ? b : (
+    let ch = gb(b, pos) in
+    ch == 0 ? b_wr64(b, 104072, 1) : (
+      let h = rd64(b, 104032) in
+      let nh = ((h * 131) + ch) & 4611686018427387903 in
+      sq(b, wr64(b, 104032, nh) + wr64(b, 104056, pos + 1))
+    )
+  );
+
+effect(mmap)
+fn imp_hash_z(b:int, off:int) -> int =
+  let b1 = sq(b, wr64(b, 104032, 14695981) + wr64(b, 104056, off) + wr64(b, 104072, 0)) in
+  let b2 = iterate(imp_hz_step, 400, b1) in
+  rd64(b2, 104032);
+
+effect(mmap)
+fn imp_find_h_step(b:int, i:int) -> int =
+  let found = rd64(b, 104040) in
+  let cnt = rd64(b, 104136) in
+  let base = rd64(b, 104144) in
+  (found == 1 || i >= cnt) ? b : (
+    rd64(b, base + i * 8) == rd64(b, 104032) ? b_wr64(b, 104040, 1) : b
+  );
+
+effect(mmap)
+fn imp_find_h(b:int, base:int, cnt:int, h:int) -> int =
+  let b1 = sq(b, wr64(b, 104144, base) + wr64(b, 104136, cnt) + wr64(b, 104032, h) + wr64(b, 104040, 0)) in
+  let b2 = iterate(imp_find_h_step, 128, b1) in
+  rd64(b2, 104040);
+
+effect(mmap)
+fn imp_decl_hash_add(b:int, h:int) -> int =
+  let cnt = rd64(b, 104016) in
+  imp_find_h(b, 102000, cnt, h) == 1 ? b_wr64(b, 24, 26) : (
+    cnt >= 128 ? b : sq(b, wr64(b, 102000 + cnt * 8, h) + wr64(b, 104016, cnt + 1))
+  );
+
+effect(mmap)
 fn check_dup_decl(b:int, off:int, len:int) -> int =
   len <= 0 ? b : (
     let cnt = rd64(b, 928) in
     let b1 = sq(b, wr64(b, 936, off) + wr64(b, 944, len) + wr64(b, 952, 0)) in
     let b2 = iterate(dup_decl_step, 64, b1) in
     rd64(b2, 952) == 1 ? b_wr64(b2, 24, 26) : (
-      cnt >= 64 ? b2 : sq(b2, wr64(b2, 84000 + cnt * 16, off) + wr64(b2, 84008 + cnt * 16, len) + wr64(b2, 928, cnt + 1))
+      let dh = imp_hash_slice(b2, 8192 + off, len) in
+      let b3 = imp_decl_hash_add(b2, dh) in
+      rd64(b3, 24) != 0 ? b3 : (
+        cnt >= 64 ? b3 : sq(b3, wr64(b3, 84000 + cnt * 16, off) + wr64(b3, 84008 + cnt * 16, len) + wr64(b3, 928, cnt + 1))
+      )
     )
   );
 
@@ -1218,11 +1281,188 @@ fn parse_import_decl(b:int, k_end:int, le:int, fd:int) -> int =
     let b3 = is_abs == 1 ? b2 : iterate(imp_copy_dir_step, 400, b2) in
     let b4 = iterate(imp_copy_rel_step, 240, b3) in
     let b5 = sq(b4, sb(b4, 2700 + dlen + plen, 0)) in
-    let ifd = sys_openat(-100, b5 + 2700, 0, 0) in
-    ifd < 0 ? b_wr64(b5, 24, 28) : (
-      let _cl = sys_close(ifd) in
-      sq(b5, sys_write(fd, "// import ok\n", 13) + (_cl & 0))
+    sq(b5, sys_write(fd, "// import ok\n", 13))
+  );
+
+effect(mmap)
+fn idfs_nl_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let pos = rd64(b, 104056) in
+  let lim = rd64(b, 104064) in
+  (done == 1 || pos >= lim) ? b : (
+    gb(b, pos) == 10 ? b_wr64(b, 104072, 1) : b_wr64(b, 104056, pos + 1)
+  );
+
+effect(mmap)
+fn idfs_scan_nl(b:int, s:int, lim:int) -> int =
+  let b1 = sq(b, wr64(b, 104056, s) + wr64(b, 104064, lim) + wr64(b, 104072, 0)) in
+  let b2 = iterate(idfs_nl_step, 512, b1) in
+  rd64(b2, 104056);
+
+effect(mmap)
+fn idfs_ws_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let pos = rd64(b, 104056) in
+  let lim = rd64(b, 104064) in
+  (done == 1 || pos >= lim) ? b : (
+    is_ws(gb(b, pos)) == 1 ? b_wr64(b, 104056, pos + 1) : b_wr64(b, 104072, 1)
+  );
+
+effect(mmap)
+fn idfs_skip_ws(b:int, s:int, lim:int) -> int =
+  let b1 = sq(b, wr64(b, 104056, s) + wr64(b, 104064, lim) + wr64(b, 104072, 0)) in
+  let b2 = iterate(idfs_ws_step, 128, b1) in
+  rd64(b2, 104056);
+
+effect(mmap)
+fn idfs_id_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let pos = rd64(b, 104056) in
+  let lim = rd64(b, 104064) in
+  (done == 1 || pos >= lim) ? b : (
+    is_ident(gb(b, pos)) == 1 ? b_wr64(b, 104056, pos + 1) : b_wr64(b, 104072, 1)
+  );
+
+effect(mmap)
+fn idfs_scan_id(b:int, s:int, lim:int) -> int =
+  let b1 = sq(b, wr64(b, 104056, s) + wr64(b, 104064, lim) + wr64(b, 104072, 0)) in
+  let b2 = iterate(idfs_id_step, 128, b1) in
+  rd64(b2, 104056);
+
+effect(mmap)
+fn idfs_q_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let pos = rd64(b, 104056) in
+  let lim = rd64(b, 104064) in
+  (done == 1 || pos >= lim) ? b : (
+    let ch = gb(b, pos) in
+    (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? b_wr64(b, 104072, 1) : b_wr64(b, 104056, pos + 1)
+  );
+
+effect(mmap)
+fn idfs_copy_z_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let src = rd64(b, 104144) in
+  let dst = rd64(b, 104152) in
+  done == 1 ? b : (
+    let ch = gb(b, src + i) in
+    ch == 0 ? b_wr64(sq(b, sb(b, dst + i, 0)), 104072, 1) : sq(b, sb(b, dst + i, ch))
+  );
+
+effect(mmap)
+fn idfs_copy_n_step(b:int, i:int) -> int =
+  let n = rd64(b, 104080) in
+  let src = rd64(b, 104144) in
+  let dst = rd64(b, 104152) in
+  i >= n ? b : sq(b, sb(b, dst + i, gb(b, src + i)));
+
+effect(mmap)
+fn idfs_last_slash_step(b:int, i:int) -> int =
+  let done = rd64(b, 104072) in
+  let p = rd64(b, 104144) in
+  done == 1 ? b : (
+    let ch = gb(b, p + i) in
+    ch == 0 ? b_wr64(b, 104072, 1) : (ch == 47 ? b_wr64(b, 104096, i + 1) : b)
+  );
+
+effect(mmap)
+fn idfs_kw_eq2(b:int, o:int, l:int, c0:int, c1:int) -> int =
+  (l == 2 && gb(b, o) == c0 && gb(b, o + 1) == c1) ? 1 : 0;
+
+effect(mmap)
+fn idfs_kw_is_decl(b:int, o:int, l:int) -> int =
+  (l == 6 && gb(b, o) == 115 && gb(b, o + 1) == 116 && gb(b, o + 2) == 114 && gb(b, o + 3) == 117 && gb(b, o + 4) == 99 && gb(b, o + 5) == 116) ? 1 : (
+  (l == 4 && gb(b, o) == 101 && gb(b, o + 1) == 110 && gb(b, o + 2) == 117 && gb(b, o + 3) == 109) ? 1 : (
+  (l == 7 && gb(b, o) == 102 && gb(b, o + 1) == 108 && gb(b, o + 2) == 97 && gb(b, o + 3) == 103 && gb(b, o + 4) == 115 && gb(b, o + 5) == 101 && gb(b, o + 6) == 116) ? 1 : (
+  (l == 3 && gb(b, o) == 102 && gb(b, o + 1) == 115 && gb(b, o + 2) == 109) ? 1 : (
+  (l == 5 && gb(b, o) == 109 && gb(b, o + 1) == 97 && gb(b, o + 2) == 116 && gb(b, o + 3) == 99 && gb(b, o + 4) == 104) ? 1 : (
+  (l == 5 && gb(b, o) == 97 && gb(b, o + 1) == 114 && gb(b, o + 2) == 114 && gb(b, o + 3) == 97 && gb(b, o + 4) == 121) ? 1 : (
+  (l == 4 && gb(b, o) == 118 && gb(b, o + 1) == 105 && gb(b, o + 2) == 101 && gb(b, o + 3) == 119) ? 1 : (
+  (l == 10 && gb(b, o) == 114 && gb(b, o + 1) == 101 && gb(b, o + 2) == 115 && gb(b, o + 3) == 117 && gb(b, o + 4) == 108 && gb(b, o + 5) == 116 && gb(b, o + 6) == 95 && gb(b, o + 7) == 101 && gb(b, o + 8) == 114 && gb(b, o + 9) == 114) ? 1 : (
+  (l == 12 && gb(b, o) == 108 && gb(b, o + 1) == 111 && gb(b, o + 2) == 111 && gb(b, o + 3) == 107 && gb(b, o + 4) == 117 && gb(b, o + 5) == 112 && gb(b, o + 6) == 95 && gb(b, o + 7) == 116 && gb(b, o + 8) == 97 && gb(b, o + 9) == 98 && gb(b, o + 10) == 108 && gb(b, o + 11) == 101) ? 1 : (
+  (l == 13 && gb(b, o) == 119 && gb(b, o + 1) == 104 && gb(b, o + 2) == 105 && gb(b, o + 3) == 108 && gb(b, o + 4) == 101 && gb(b, o + 5) == 95 && gb(b, o + 6) == 98 && gb(b, o + 7) == 111 && gb(b, o + 8) == 117 && gb(b, o + 9) == 110 && gb(b, o + 10) == 100 && gb(b, o + 11) == 101 && gb(b, o + 12) == 100) ? 1 : 0)))))))));
+
+effect(mmap)
+fn idfs_kw_is_import(b:int, o:int, l:int) -> int =
+  (l == 6 && gb(b, o) == 105 && gb(b, o + 1) == 109 && gb(b, o + 2) == 112 && gb(b, o + 3) == 111 && gb(b, o + 4) == 114 && gb(b, o + 5) == 116) ? 1 : 0;
+
+effect(mmap, openat, read, close)
+fn imp_dfs_step(b:int, i:int) -> int =
+  let d = rd64(b, 104048) in
+  let err = rd64(b, 24) in
+  (d < 0 || err != 0) ? b : (
+    let st_off = 105000 + d * 64 in
+    let pos = rd64(b, st_off) in
+    let total = rd64(b, st_off + 8) in
+    let buf_off = 120000 + d * 65536 in
+    pos >= total ? (
+      let ac = rd64(b, 104008) in
+      sq(b, wr64(b, 104008, ac > 0 ? ac - 1 : 0) + wr64(b, 104048, d - 1))
+    ) : (
+      let abs_pos = buf_off + pos in
+      let abs_lim = buf_off + total in
+      let abs_le = idfs_scan_nl(b, abs_pos, abs_lim) in
+      let b_adv = b_wr64(b, st_off, (abs_le - buf_off) + 1) in
+      let p0 = idfs_skip_ws(b_adv, abs_pos, abs_le) in
+      p0 >= abs_le ? b_adv : (
+        let k_end = idfs_scan_id(b_adv, p0, abs_le) in
+        let klen = k_end - p0 in
+        idfs_kw_is_import(b_adv, p0, klen) == 1 ? (
+          let s0 = idfs_skip_ws(b_adv, k_end, abs_le) in
+          let is_q = (s0 < abs_le && gb(b_adv, s0) == 34) ? 1 : 0 in
+          let p_s = is_q == 1 ? s0 + 1 : s0 in
+          let b0 = sq(b_adv, wr64(b_adv, 104056, p_s) + wr64(b_adv, 104064, abs_le) + wr64(b_adv, 104072, 0)) in
+          let b0a = iterate(idfs_q_step, 240, b0) in
+          let p_e = rd64(b0a, 104056) in
+          let plen = p_e - p_s in
+          (plen <= 0 || plen >= 200) ? b_wr64(b0a, 24, 28) : (
+            d >= 7 ? b_wr64(b0a, 24, 29) : (
+              let par_p = 110000 + d * 512 in
+              let ch_p = 110000 + (d + 1) * 512 in
+              let is_abs = gb(b0a, p_s) == 47 ? 1 : 0 in
+              let b1 = sq(b0a, wr64(b0a, 104096, 0) + wr64(b0a, 104144, par_p) + wr64(b0a, 104072, 0)) in
+              let b2 = is_abs == 1 ? b1 : iterate(idfs_last_slash_step, 400, b1) in
+              let dlen = rd64(b2, 104096) in
+              let b3 = is_abs == 1 ? b2 : iterate(idfs_copy_n_step, 400, sq(b2, wr64(b2, 104080, dlen) + wr64(b2, 104144, par_p) + wr64(b2, 104152, ch_p))) in
+              let b4 = iterate(idfs_copy_n_step, 240, sq(b3, wr64(b3, 104080, plen) + wr64(b3, 104144, p_s) + wr64(b3, 104152, ch_p + dlen))) in
+              let b5 = sq(b4, sb(b4, ch_p + dlen + plen, 0)) in
+              let ch_h = imp_hash_z(b5, ch_p) in
+              let ac = rd64(b5, 104008) in
+              let vc = rd64(b5, 104000) in
+              imp_find_h(b5, 101024, ac, ch_h) == 1 ? b_wr64(b5, 24, 29) : (
+                imp_find_h(b5, 100000, vc, ch_h) == 1 ? b5 : (
+                  let ch_buf = 120000 + (d + 1) * 65536 in
+                  let rn = read_nofollow(b5, ch_p, ch_buf, 65535) in
+                  rn < 0 ? b_wr64(b5, 24, 28) : (
+                    let ch_st = 105000 + (d + 1) * 64 in
+                    let b6 = vc < 64 ? sq(b5, wr64(b5, 100000 + vc * 8, ch_h) + wr64(b5, 104000, vc + 1)) : b5 in
+                    let b7 = ac < 64 ? sq(b6, wr64(b6, 101024 + ac * 8, ch_h) + wr64(b6, 104008, ac + 1)) : b6 in
+                    sq(b7, wr64(b7, ch_st, 0) + wr64(b7, ch_st + 8, rn) + wr64(b7, ch_st + 16, ch_h) + wr64(b7, 104048, d + 1))
+                  )
+                )
+              )
+            )
+          )
+        ) : (
+          (d >= 1 && idfs_kw_is_decl(b_adv, p0, klen) == 1) ? (
+            let n_s = idfs_skip_ws(b_adv, k_end, abs_le) in
+            let n_e = idfs_scan_id(b_adv, n_s, abs_le) in
+            n_e > n_s ? imp_decl_hash_add(b_adv, imp_hash_slice(b_adv, n_s, n_e - n_s)) : b_adv
+          ) : b_adv
+        )
+      )
     )
+  );
+
+effect(mmap, openat, read, close)
+fn run_imp_dfs(b:int, root_len:int) -> int =
+  let b1 = sq(b, wr64(b, 104000, 0) + wr64(b, 104008, 0) + wr64(b, 104016, 0) + wr64(b, 104048, 0) + wr64(b, 104072, 0)) in
+  let b2 = iterate(idfs_copy_z_step, 400, sq(b1, wr64(b1, 104144, 4096) + wr64(b1, 104152, 110000))) in
+  let rn0 = read_nofollow(b2, 110000, 120000, 65535) in
+  rn0 < 0 ? b_wr64(b2, 24, 28) : (
+    let rh = imp_hash_z(b2, 110000) in
+    let b3 = sq(b2, wr64(b2, 100000, rh) + wr64(b2, 104000, 1) + wr64(b2, 101024, rh) + wr64(b2, 104008, 1) + wr64(b2, 105000, 0) + wr64(b2, 105008, rn0) + wr64(b2, 105016, rh)) in
+    iterate(imp_dfs_step, 512, b3)
   );
 
 effect(mmap, openat, write, close)
@@ -1249,7 +1489,8 @@ fn cmd_lower(b:int, jmode:int) -> int =
                wr64(b, 160, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) +
                wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) + wr64(b, 656, 0) + wr64(b, 664, 0) + wr64(b, 704, 0) + wr64(b, 712, 0) + wr64(b, 736, 0) + wr64(b, 744, 0) + wr64(b, 752, 0) + wr64(b, 776, 1) + wr64(b, 832, 0) + wr64(b, 928, 0) in
       let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match, const, result_err, for_range, lookup_table, fsm)\n", 140) : 0 in
-      let b1 = iterate(lower_line_step, 2048, sq(b, _hdr)) in
+      let b0d = run_imp_dfs(sq(b, _hdr), n) in
+      let b1 = rd64(b0d, 24) != 0 ? b0d : iterate(lower_line_step, 2048, b0d) in
       let unclosed = (rd64(b1, 56) != 0 || rd64(b1, 64) != 0 || rd64(b1, 144) != 0 || rd64(b1, 600) != 0 || rd64(b1, 656) != 0 || rd64(b1, 704) != 0 || rd64(b1, 736) != 0) ? 1 : 0 in
       let trunc = rd64(b1, 112) < rd64(b1, 120) ? 1 : 0 in
       let err = rd64(b1, 24) != 0 ? rd64(b1, 24) : (unclosed == 1 ? 20 : (trunc == 1 ? 27 : 0)) in
@@ -1286,8 +1527,9 @@ fn cmd_lower(b:int, jmode:int) -> int =
                     err == 26 ? sq(bj4, sys_write(1, "duplicate declaration name", 26)) : (
                       err == 27 ? sq(bj4, sys_write(1, "input line limit exceeded", 25)) : (
                       err == 28 ? sq(bj4, sys_write(1, "missing imported file", 21)) : (
+                      err == 29 ? sq(bj4, sys_write(1, "cyclic import", 13)) : (
                         sq(bj4, sys_write(1, "surface error", 13))
-                      ))
+                      )))
                     )
                   )
                 )
@@ -1307,10 +1549,11 @@ fn cmd_lower(b:int, jmode:int) -> int =
                     err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
                       err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
                       err == 28 ? sq(b2, sys_write(1, ": missing imported file (code=28)\n", 35)) : (
+                      err == 29 ? sq(b2, sys_write(1, ": cyclic import (code=29)\n", 26)) : (
                         let _e1 = sys_write(1, ": surface error code=", 21) in
                         let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
                         sq(b2a, sys_write(1, "\n", 1))
-                      ))
+                      )))
                     )
                   )
                 )
