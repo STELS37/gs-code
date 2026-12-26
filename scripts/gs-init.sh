@@ -37,12 +37,12 @@ set -eu
 DIR="\$(cd "\$(_dp="\$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 if [ -n "\${GS_CODE_ROOT:-}" ]; then
   ROOT="\$GS_CODE_ROOT"
-elif [ -x "\$DIR/../../scripts/gs-build.sh" ]; then
+elif [ -x "\$DIR/../../scripts/pure-gs/gs_build.elf" ]; then
   ROOT="\$(cd "\$DIR/../.." && pwd)"
 else
   ROOT="$ROOT_DIR"
 fi
-"\$ROOT/scripts/gs-build.sh" "\$DIR/main.gs" "\$DIR/${NAME}.elf" --regions 0 --scalars 2 --scalar-result
+"\$ROOT/scripts/pure-gs/gs_build.elf" "\$DIR/main.gs" "\$DIR/${NAME}.elf" --regions 0 --scalars 2 --scalar-result
 BEOF
 chmod +x "$TARGET/build.sh"
 
@@ -52,7 +52,7 @@ set -eu
 DIR="\$(cd "\$(_dp="\$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 if [ -n "\${GS_CODE_ROOT:-}" ]; then
   ROOT="\$GS_CODE_ROOT"
-elif [ -x "\$DIR/../../scripts/gs-build.sh" ]; then
+elif [ -x "\$DIR/../../scripts/pure-gs/gs_build.elf" ]; then
   ROOT="\$(cd "\$DIR/../.." && pwd)"
 else
   ROOT="$ROOT_DIR"

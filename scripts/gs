@@ -24,7 +24,7 @@ Commands:
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
-  build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
+  build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
   run          Run a canonical app, .gs file, or zero-libc ELF64 (scripts/gs-run.sh)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
@@ -135,7 +135,7 @@ case "$CMD" in
     exec_target "$ROOT/tools/gs-arena/gs-arena.sh" "$@"
     ;;
   dedup)
-    exec_target "$SCRIPTS_DIR/gs-std-dedup-check.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_std_dedup_check.elf" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
@@ -161,16 +161,16 @@ case "$CMD" in
       _entry="$1"
       _out="$2"
       shift 2
-      if [ -x "$SCRIPTS_DIR/gs-incremental-build.sh" ]; then
-        exec "$SCRIPTS_DIR/gs-incremental-build.sh" "$_entry" "$_out" --resolve-imports "$@"
+      if [ -x "$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf" ]; then
+        exec "$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf" "$_entry" "$_out" --resolve-imports "$@"
       fi
-      echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/gs-incremental-build.sh)" >&2
+      echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/gs_incremental_build.elf)" >&2
       exit 1
     fi
-    if [ -x "$SCRIPTS_DIR/gs-build.sh" ]; then
-      exec "$SCRIPTS_DIR/gs-build.sh" "$@"
+    if [ -x "$SCRIPTS_DIR/pure-gs/gs_build.elf" ]; then
+      exec "$SCRIPTS_DIR/pure-gs/gs_build.elf" "$@"
     fi
-    echo "GS_UNIFIED_CLI: 'build' is not installed yet (expected scripts/gs-build.sh from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
+    echo "GS_UNIFIED_CLI: 'build' is not installed yet (expected scripts/pure-gs/gs_build.elf from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
     exit 2
     ;;
   anticopy)

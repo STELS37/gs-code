@@ -98,7 +98,7 @@ for spec in $APPS; do
   _hi=0; while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in "import "*) _hi=1; break ;; esac; done < "$src"
   if [ "$_hi" -eq 1 ]; then
     deps="$WORK/$app.deps"
-    sh "$ROOT_DIR/scripts/gs-build.sh" --list-deps "$src" > "$deps"
+    "$ROOT_DIR/scripts/pure-gs/gs_build.elf" --list-deps "$src" > "$deps"
     printf '%s\n' "$src" >> "$deps"
     : > "$snap"
     while IFS= read -r df || [ -n "$df" ]; do

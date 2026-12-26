@@ -109,3 +109,6 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 | 51 | `scripts/gs-machine-prove.sh` (300 LOC) | `scripts/pure-gs/gs_machine_prove.elf` (197,373 B, `fa40b6ea4798`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
 | 52 | `scripts/gs-cap-bpf-gen.sh` (341 LOC) | `scripts/pure-gs/gs_cap_bpf_gen.elf` (248,605 B, `00d2313f0b28`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
 | 53 | `scripts/gs-map.sh` (397 LOC) | `scripts/pure-gs/gs_map.elf` (268,797 B, `98682a44d228`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
+| 54 | `scripts/gs-build.sh` (220 LOC) | `scripts/pure-gs/gs_build.elf` (187,053 B, `e28eb1a4d6b6`) | Batch 12 (`DET=true`, `env -i PATH=""`, `--list-std` DIFF=0) |
+| 55 | `scripts/gs-std-dedup-check.sh` (314 LOC) | `scripts/pure-gs/gs_std_dedup_check.elf` (247,133 B, `8f34dc56b5d2`) | Batch 12 (`DET=true`, `env -i PATH=""`, DIFF=0) |
+| 56 | `scripts/gs-incremental-build.sh` (790 LOC) | `scripts/pure-gs/gs_incremental_build.elf` (259,933 B, `7429103d67df`) | Batch 12 (`DET=true`, `env -i PATH=""`, lossless gzip+b64) |

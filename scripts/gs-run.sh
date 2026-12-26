@@ -90,7 +90,7 @@ resolve_app_elf() {
   if [ "$_has_imp" = "1" ]; then
     : > "$snap"
     _dep_file=$("$MKTEMP" "$TMP_DIR/deps.XXXXXX")
-    "$ROOT/scripts/gs-build.sh" --list-deps "$gs_src" > "$_dep_file" || { "$FS_OPS" rm -f "$_dep_file" "$snap"; echo "ERR: import resolution failed" >&2; return 1; }
+    "$ROOT/scripts/pure-gs/gs_build.elf" --list-deps "$gs_src" > "$_dep_file" || { "$FS_OPS" rm -f "$_dep_file" "$snap"; echo "ERR: import resolution failed" >&2; return 1; }
     printf '%s\n' "$gs_src" >> "$_dep_file"
     while IFS= read -r _df || [ -n "$_df" ]; do
       [ -n "$_df" ] || continue

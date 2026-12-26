@@ -9,7 +9,7 @@ _has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
-DEDUP="$SCRIPT_DIR/gs-std-dedup-check.sh"
+DEDUP="$SCRIPT_DIR/pure-gs/gs_std_dedup_check.elf"
 
 [ -f "$DEDUP" ] || { echo "GS_STD_DEDUP_GATE=FAIL missing=$DEDUP" >&2; exit 1; }
 

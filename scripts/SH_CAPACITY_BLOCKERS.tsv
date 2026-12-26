@@ -23,3 +23,11 @@ seal-native-runtime.sh	2	scripts/gs,scripts/gs-doctor.sh	RETIRED_B7	0	no	Ported 
 gs-rebuild-kernels.sh	2	scripts/gs,scripts/gs-doctor.sh	RETIRED_B7	0	no	Ported to scripts/pure-gs/gs_rebuild_kernels.elf (B7, full argv fwd)
 gs-init.sh	1	scripts/gs	PREEXIST_RC2	2	no	./scripts/gs-init.sh: 34: _dp: parameter not set
 gs-contracts.sh	1	scripts/gs	PREEXIST_RC1	1	no	GS_NATIVE_CONTRACTS_ZERO_NODE=FAIL sha_fail=0 run_fail=1 count=10
+gs-selfhost-bootstrap.sh	1	scripts/gs-doctor.sh	FENCED_SCANNED	0	no	Directly scanned by gs-doctor.sh:1467
+build-pure-gs.sh	2	scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Fenced; directly scanned by gs-doctor.sh & gs_verify_hooks_and_scripts.gs:167
+gs-run.sh	3	scripts/gs-land.sh,scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,481 & gs-doctor.sh:88 & gs_verify_hooks_and_scripts.gs:163
+gs-selfhost-compile.sh	1	scripts/gs-doctor.sh	FENCED_SCANNED	0	no	Directly scanned by gs-doctor.sh:1467
+gs-land.sh	0	fenced	FENCED_SCANNED	0	no	Fenced landing driver
+verify-pure-gs-revolution.sh	3	scripts/gs-land.sh,scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,466,481 & gs-doctor.sh:88 & gs_verify_hooks_and_scripts.gs:162
+gs-self-test.sh	3	scripts/gs-land.sh,scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,468,481 & gs-doctor.sh:88 & gs_verify_hooks_and_scripts.gs:165
+gs-doctor.sh	2	scripts/gs-land.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,481 & gs_verify_hooks_and_scripts.gs

@@ -396,7 +396,7 @@ for app_dir in "$APPS_DIR"/*; do
     if [ "$_has_imp" = "1" ]; then
       : > "$snap_gs"
       _dep_file="$TMP_DIR/$app_name.deps.txt"
-      "$ROOT/scripts/gs-build.sh" --list-deps "$gs_file" > "$_dep_file" || { echo "ERR: $app_name import resolution failed" >&2; exit 1; }
+      "$ROOT/scripts/pure-gs/gs_build.elf" --list-deps "$gs_file" > "$_dep_file" || { echo "ERR: $app_name import resolution failed" >&2; exit 1; }
       printf '%s\n' "$gs_file" >> "$_dep_file"
       while IFS= read -r _df || [ -n "$_df" ]; do
         [ -n "$_df" ] || continue
