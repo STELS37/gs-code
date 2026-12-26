@@ -1092,8 +1092,8 @@ fn run_s5_and_write(m:int) -> int =
   let entry_off = rd64(m, 288) in
   let sys_fs_dir = rd64(m, 80) in
   let eff = rd64(m, 56) in
-  (sys_fs_dir != 0 && (eff & 48) == 0) ? die(S_ERR_205(m), 51, m) :
-  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) in
+  let eff_eff = (sys_fs_dir != 0 && (eff & 48) == 0) ? (eff | 16) : eff in
+  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff_eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) in
   let s5_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s5_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr = o_ctx(m) + 512 in
@@ -1250,7 +1250,6 @@ fn run_pipeline(m:int) -> int =
   let raw_len = read_all_file(rd64(m7, 112), m7, 144) in
   (raw_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
   let src_len = (src_has_import(rd64(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, rd64(m7, 112)) : raw_len in
-  (rd64(m7, 64) != 0 && rd64(m7, 56) == 0 && src_has_effect(rd64(m7, 144), src_len, m7) == 0) ? die(S_ERR_CLI_NO_EFF(m7), 52, m7) :
   let atlas_len = read_all_file(o_patl(m7), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
   let _sl = wr64(wr64(m7, 152, src_len), 168, atlas_len) in
