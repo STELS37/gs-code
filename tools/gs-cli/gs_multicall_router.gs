@@ -2047,6 +2047,288 @@ effect(mmap) fn mc_ring_make_name_gs(base:int, blen:int, idx:int, dst:int, cfg:i
     (safe_len + 2) + ((u0 + u1 + u2 + ud + d1 + d2) & 0)
   ));
 
+/// Exact NUL-terminated match for container-scan mode
+effect(mmap) fn mc_eq_s5_cs(p:int) -> int =
+  (mc_ub(p, 0) == 99 && mc_ub(p, 1) == 111 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 116 && mc_ub(p, 4) == 97 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 110 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 99 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 110 && mc_ub(p, 14) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for safe-cleanup mode
+effect(mmap) fn mc_eq_s5_sc(p:int) -> int =
+  (mc_ub(p, 0) == 115 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 102 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 108 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 97 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 117 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for auth-ha-backup mode
+effect(mmap) fn mc_eq_s5_ahb(p:int) -> int =
+  (mc_ub(p, 0) == 97 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 104 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 98 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 107 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 112 && mc_ub(p, 14) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for fleet-direct-sync mode
+effect(mmap) fn mc_eq_s5_fds(p:int) -> int =
+  (mc_ub(p, 0) == 102 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 101 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 121 && mc_ub(p, 15) == 110 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for public-origin-cert-sync mode
+effect(mmap) fn mc_eq_s5_pocs(p:int) -> int =
+  (mc_ub(p, 0) == 112 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 105 && mc_ub(p, 10) == 103 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 110 && mc_ub(p, 13) == 45 && mc_ub(p, 14) == 99 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 115 && mc_ub(p, 20) == 121 && mc_ub(p, 21) == 110 && mc_ub(p, 22) == 99 && mc_ub(p, 23) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for ru-resource-policy-guard mode
+effect(mmap) fn mc_eq_s5_rrpg(p:int) -> int =
+  (mc_ub(p, 0) == 114 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 101 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 99 && mc_ub(p, 10) == 101 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 112 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 108 && mc_ub(p, 15) == 105 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 121 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 103 && mc_ub(p, 20) == 117 && mc_ub(p, 21) == 97 && mc_ub(p, 22) == 114 && mc_ub(p, 23) == 100 && mc_ub(p, 24) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for vpn-domain-tls mode
+effect(mmap) fn mc_eq_s5_vdt(p:int) -> int =
+  (mc_ub(p, 0) == 118 && mc_ub(p, 1) == 112 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 45 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 109 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 0) ? 1 : 0;
+
+/// Dry-run output for container-scan mode
+effect(mmap) fn mc_s5_out_cs(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 99) + mc_sb(dst, 9, 111) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 116) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 105) + mc_sb(dst, 14, 110) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 45) + mc_sb(dst, 18, 115) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 97) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 108) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 49) in
+  let c7 = mc_sb(dst, 28, 56) + mc_sb(dst, 29, 48) + mc_sb(dst, 30, 48) + mc_sb(dst, 31, 32) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 116) + mc_sb(dst, 34, 97) + mc_sb(dst, 35, 109) in
+  let c9 = mc_sb(dst, 36, 112) + mc_sb(dst, 37, 61) + mc_sb(dst, 38, 47) + mc_sb(dst, 39, 114) in
+  let c10 = mc_sb(dst, 40, 117) + mc_sb(dst, 41, 110) + mc_sb(dst, 42, 47) + mc_sb(dst, 43, 114) in
+  let c11 = mc_sb(dst, 44, 117) + mc_sb(dst, 45, 45) + mc_sb(dst, 46, 105) + mc_sb(dst, 47, 110) in
+  let c12 = mc_sb(dst, 48, 103) + mc_sb(dst, 49, 114) + mc_sb(dst, 50, 101) + mc_sb(dst, 51, 115) in
+  let c13 = mc_sb(dst, 52, 115) + mc_sb(dst, 53, 45) + mc_sb(dst, 54, 103) + mc_sb(dst, 55, 115) in
+  let c14 = mc_sb(dst, 56, 47) + mc_sb(dst, 57, 99) + mc_sb(dst, 58, 111) + mc_sb(dst, 59, 110) in
+  let c15 = mc_sb(dst, 60, 116) + mc_sb(dst, 61, 97) + mc_sb(dst, 62, 105) + mc_sb(dst, 63, 110) in
+  let c16 = mc_sb(dst, 64, 101) + mc_sb(dst, 65, 114) + mc_sb(dst, 66, 45) + mc_sb(dst, 67, 115) in
+  let c17 = mc_sb(dst, 68, 99) + mc_sb(dst, 69, 97) + mc_sb(dst, 70, 110) + mc_sb(dst, 71, 46) in
+  let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 116) + mc_sb(dst, 74, 97) + mc_sb(dst, 75, 109) in
+  let c19 = mc_sb(dst, 76, 112) + mc_sb(dst, 77, 10) + mc_sb(dst, 78, 0) in
+  78 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
+
+/// Dry-run output for safe-cleanup mode
+effect(mmap) fn mc_s5_out_sc(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 115) + mc_sb(dst, 9, 97) + mc_sb(dst, 10, 102) + mc_sb(dst, 11, 101) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 99) + mc_sb(dst, 14, 108) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 97) + mc_sb(dst, 17, 110) + mc_sb(dst, 18, 117) + mc_sb(dst, 19, 112) in
+  let c5 = mc_sb(dst, 20, 32) + mc_sb(dst, 21, 116) + mc_sb(dst, 22, 116) + mc_sb(dst, 23, 108) in
+  let c6 = mc_sb(dst, 24, 61) + mc_sb(dst, 25, 49) + mc_sb(dst, 26, 56) + mc_sb(dst, 27, 48) in
+  let c7 = mc_sb(dst, 28, 48) + mc_sb(dst, 29, 32) + mc_sb(dst, 30, 115) + mc_sb(dst, 31, 116) in
+  let c8 = mc_sb(dst, 32, 97) + mc_sb(dst, 33, 109) + mc_sb(dst, 34, 112) + mc_sb(dst, 35, 61) in
+  let c9 = mc_sb(dst, 36, 47) + mc_sb(dst, 37, 114) + mc_sb(dst, 38, 117) + mc_sb(dst, 39, 110) in
+  let c10 = mc_sb(dst, 40, 47) + mc_sb(dst, 41, 114) + mc_sb(dst, 42, 117) + mc_sb(dst, 43, 45) in
+  let c11 = mc_sb(dst, 44, 105) + mc_sb(dst, 45, 110) + mc_sb(dst, 46, 103) + mc_sb(dst, 47, 114) in
+  let c12 = mc_sb(dst, 48, 101) + mc_sb(dst, 49, 115) + mc_sb(dst, 50, 115) + mc_sb(dst, 51, 45) in
+  let c13 = mc_sb(dst, 52, 103) + mc_sb(dst, 53, 115) + mc_sb(dst, 54, 47) + mc_sb(dst, 55, 115) in
+  let c14 = mc_sb(dst, 56, 97) + mc_sb(dst, 57, 102) + mc_sb(dst, 58, 101) + mc_sb(dst, 59, 45) in
+  let c15 = mc_sb(dst, 60, 99) + mc_sb(dst, 61, 108) + mc_sb(dst, 62, 101) + mc_sb(dst, 63, 97) in
+  let c16 = mc_sb(dst, 64, 110) + mc_sb(dst, 65, 117) + mc_sb(dst, 66, 112) + mc_sb(dst, 67, 46) in
+  let c17 = mc_sb(dst, 68, 115) + mc_sb(dst, 69, 116) + mc_sb(dst, 70, 97) + mc_sb(dst, 71, 109) in
+  let c18 = mc_sb(dst, 72, 112) + mc_sb(dst, 73, 10) + mc_sb(dst, 74, 0) in
+  74 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
+
+/// Dry-run output for auth-ha-backup mode
+effect(mmap) fn mc_s5_out_ahb(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 116) + mc_sb(dst, 11, 104) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 104) + mc_sb(dst, 14, 97) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 98) + mc_sb(dst, 17, 97) + mc_sb(dst, 18, 99) + mc_sb(dst, 19, 107) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 112) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 108) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 56) in
+  let c7 = mc_sb(dst, 28, 50) + mc_sb(dst, 29, 56) + mc_sb(dst, 30, 48) + mc_sb(dst, 31, 48) in
+  let c8 = mc_sb(dst, 32, 32) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 116) + mc_sb(dst, 35, 97) in
+  let c9 = mc_sb(dst, 36, 109) + mc_sb(dst, 37, 112) + mc_sb(dst, 38, 61) + mc_sb(dst, 39, 47) in
+  let c10 = mc_sb(dst, 40, 114) + mc_sb(dst, 41, 117) + mc_sb(dst, 42, 110) + mc_sb(dst, 43, 47) in
+  let c11 = mc_sb(dst, 44, 114) + mc_sb(dst, 45, 117) + mc_sb(dst, 46, 45) + mc_sb(dst, 47, 105) in
+  let c12 = mc_sb(dst, 48, 110) + mc_sb(dst, 49, 103) + mc_sb(dst, 50, 114) + mc_sb(dst, 51, 101) in
+  let c13 = mc_sb(dst, 52, 115) + mc_sb(dst, 53, 115) + mc_sb(dst, 54, 45) + mc_sb(dst, 55, 103) in
+  let c14 = mc_sb(dst, 56, 115) + mc_sb(dst, 57, 47) + mc_sb(dst, 58, 97) + mc_sb(dst, 59, 117) in
+  let c15 = mc_sb(dst, 60, 116) + mc_sb(dst, 61, 104) + mc_sb(dst, 62, 45) + mc_sb(dst, 63, 104) in
+  let c16 = mc_sb(dst, 64, 97) + mc_sb(dst, 65, 45) + mc_sb(dst, 66, 98) + mc_sb(dst, 67, 97) in
+  let c17 = mc_sb(dst, 68, 99) + mc_sb(dst, 69, 107) + mc_sb(dst, 70, 117) + mc_sb(dst, 71, 112) in
+  let c18 = mc_sb(dst, 72, 46) + mc_sb(dst, 73, 115) + mc_sb(dst, 74, 116) + mc_sb(dst, 75, 97) in
+  let c19 = mc_sb(dst, 76, 109) + mc_sb(dst, 77, 112) + mc_sb(dst, 78, 10) + mc_sb(dst, 79, 0) in
+  79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
+
+/// Dry-run output for fleet-direct-sync mode
+effect(mmap) fn mc_s5_out_fds(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 102) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 101) + mc_sb(dst, 11, 101) in
+  let c3 = mc_sb(dst, 12, 116) + mc_sb(dst, 13, 45) + mc_sb(dst, 14, 100) + mc_sb(dst, 15, 105) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 101) + mc_sb(dst, 18, 99) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 45) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 121) + mc_sb(dst, 23, 110) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 32) + mc_sb(dst, 26, 116) + mc_sb(dst, 27, 116) in
+  let c7 = mc_sb(dst, 28, 108) + mc_sb(dst, 29, 61) + mc_sb(dst, 30, 49) + mc_sb(dst, 31, 56) in
+  let c8 = mc_sb(dst, 32, 48) + mc_sb(dst, 33, 48) + mc_sb(dst, 34, 32) + mc_sb(dst, 35, 115) in
+  let c9 = mc_sb(dst, 36, 116) + mc_sb(dst, 37, 97) + mc_sb(dst, 38, 109) + mc_sb(dst, 39, 112) in
+  let c10 = mc_sb(dst, 40, 61) + mc_sb(dst, 41, 47) + mc_sb(dst, 42, 114) + mc_sb(dst, 43, 117) in
+  let c11 = mc_sb(dst, 44, 110) + mc_sb(dst, 45, 47) + mc_sb(dst, 46, 114) + mc_sb(dst, 47, 117) in
+  let c12 = mc_sb(dst, 48, 45) + mc_sb(dst, 49, 105) + mc_sb(dst, 50, 110) + mc_sb(dst, 51, 103) in
+  let c13 = mc_sb(dst, 52, 114) + mc_sb(dst, 53, 101) + mc_sb(dst, 54, 115) + mc_sb(dst, 55, 115) in
+  let c14 = mc_sb(dst, 56, 45) + mc_sb(dst, 57, 103) + mc_sb(dst, 58, 115) + mc_sb(dst, 59, 47) in
+  let c15 = mc_sb(dst, 60, 102) + mc_sb(dst, 61, 108) + mc_sb(dst, 62, 101) + mc_sb(dst, 63, 101) in
+  let c16 = mc_sb(dst, 64, 116) + mc_sb(dst, 65, 45) + mc_sb(dst, 66, 100) + mc_sb(dst, 67, 105) in
+  let c17 = mc_sb(dst, 68, 114) + mc_sb(dst, 69, 101) + mc_sb(dst, 70, 99) + mc_sb(dst, 71, 116) in
+  let c18 = mc_sb(dst, 72, 45) + mc_sb(dst, 73, 115) + mc_sb(dst, 74, 121) + mc_sb(dst, 75, 110) in
+  let c19 = mc_sb(dst, 76, 99) + mc_sb(dst, 77, 46) + mc_sb(dst, 78, 115) + mc_sb(dst, 79, 116) in
+  let c20 = mc_sb(dst, 80, 97) + mc_sb(dst, 81, 109) + mc_sb(dst, 82, 112) + mc_sb(dst, 83, 10) in
+  let c21 = mc_sb(dst, 84, 0) in
+  84 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21) & 0);
+
+/// Dry-run output for public-origin-cert-sync mode
+effect(mmap) fn mc_s5_out_pocs(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 112) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 98) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 105) + mc_sb(dst, 13, 99) + mc_sb(dst, 14, 45) + mc_sb(dst, 15, 111) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 105) + mc_sb(dst, 18, 103) + mc_sb(dst, 19, 105) in
+  let c5 = mc_sb(dst, 20, 110) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 99) + mc_sb(dst, 23, 101) in
+  let c6 = mc_sb(dst, 24, 114) + mc_sb(dst, 25, 116) + mc_sb(dst, 26, 45) + mc_sb(dst, 27, 115) in
+  let c7 = mc_sb(dst, 28, 121) + mc_sb(dst, 29, 110) + mc_sb(dst, 30, 99) + mc_sb(dst, 31, 32) in
+  let c8 = mc_sb(dst, 32, 116) + mc_sb(dst, 33, 116) + mc_sb(dst, 34, 108) + mc_sb(dst, 35, 61) in
+  let c9 = mc_sb(dst, 36, 49) + mc_sb(dst, 37, 56) + mc_sb(dst, 38, 48) + mc_sb(dst, 39, 48) in
+  let c10 = mc_sb(dst, 40, 32) + mc_sb(dst, 41, 115) + mc_sb(dst, 42, 116) + mc_sb(dst, 43, 97) in
+  let c11 = mc_sb(dst, 44, 109) + mc_sb(dst, 45, 112) + mc_sb(dst, 46, 61) + mc_sb(dst, 47, 47) in
+  let c12 = mc_sb(dst, 48, 114) + mc_sb(dst, 49, 117) + mc_sb(dst, 50, 110) + mc_sb(dst, 51, 47) in
+  let c13 = mc_sb(dst, 52, 114) + mc_sb(dst, 53, 117) + mc_sb(dst, 54, 45) + mc_sb(dst, 55, 105) in
+  let c14 = mc_sb(dst, 56, 110) + mc_sb(dst, 57, 103) + mc_sb(dst, 58, 114) + mc_sb(dst, 59, 101) in
+  let c15 = mc_sb(dst, 60, 115) + mc_sb(dst, 61, 115) + mc_sb(dst, 62, 45) + mc_sb(dst, 63, 103) in
+  let c16 = mc_sb(dst, 64, 115) + mc_sb(dst, 65, 47) + mc_sb(dst, 66, 112) + mc_sb(dst, 67, 117) in
+  let c17 = mc_sb(dst, 68, 98) + mc_sb(dst, 69, 108) + mc_sb(dst, 70, 105) + mc_sb(dst, 71, 99) in
+  let c18 = mc_sb(dst, 72, 45) + mc_sb(dst, 73, 111) + mc_sb(dst, 74, 114) + mc_sb(dst, 75, 105) in
+  let c19 = mc_sb(dst, 76, 103) + mc_sb(dst, 77, 105) + mc_sb(dst, 78, 110) + mc_sb(dst, 79, 45) in
+  let c20 = mc_sb(dst, 80, 99) + mc_sb(dst, 81, 101) + mc_sb(dst, 82, 114) + mc_sb(dst, 83, 116) in
+  let c21 = mc_sb(dst, 84, 45) + mc_sb(dst, 85, 115) + mc_sb(dst, 86, 121) + mc_sb(dst, 87, 110) in
+  let c22 = mc_sb(dst, 88, 99) + mc_sb(dst, 89, 46) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 116) in
+  let c23 = mc_sb(dst, 92, 97) + mc_sb(dst, 93, 109) + mc_sb(dst, 94, 112) + mc_sb(dst, 95, 10) in
+  let c24 = mc_sb(dst, 96, 0) in
+  96 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24) & 0);
+
+/// Dry-run output for ru-resource-policy-guard mode
+effect(mmap) fn mc_s5_out_rrpg(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 114) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 45) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 111) + mc_sb(dst, 15, 117) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 101) + mc_sb(dst, 19, 45) in
+  let c5 = mc_sb(dst, 20, 112) + mc_sb(dst, 21, 111) + mc_sb(dst, 22, 108) + mc_sb(dst, 23, 105) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 121) + mc_sb(dst, 26, 45) + mc_sb(dst, 27, 103) in
+  let c7 = mc_sb(dst, 28, 117) + mc_sb(dst, 29, 97) + mc_sb(dst, 30, 114) + mc_sb(dst, 31, 100) in
+  let c8 = mc_sb(dst, 32, 32) + mc_sb(dst, 33, 116) + mc_sb(dst, 34, 116) + mc_sb(dst, 35, 108) in
+  let c9 = mc_sb(dst, 36, 61) + mc_sb(dst, 37, 51) + mc_sb(dst, 38, 48) + mc_sb(dst, 39, 48) in
+  let c10 = mc_sb(dst, 40, 32) + mc_sb(dst, 41, 115) + mc_sb(dst, 42, 116) + mc_sb(dst, 43, 97) in
+  let c11 = mc_sb(dst, 44, 109) + mc_sb(dst, 45, 112) + mc_sb(dst, 46, 61) + mc_sb(dst, 47, 47) in
+  let c12 = mc_sb(dst, 48, 114) + mc_sb(dst, 49, 117) + mc_sb(dst, 50, 110) + mc_sb(dst, 51, 47) in
+  let c13 = mc_sb(dst, 52, 114) + mc_sb(dst, 53, 117) + mc_sb(dst, 54, 45) + mc_sb(dst, 55, 105) in
+  let c14 = mc_sb(dst, 56, 110) + mc_sb(dst, 57, 103) + mc_sb(dst, 58, 114) + mc_sb(dst, 59, 101) in
+  let c15 = mc_sb(dst, 60, 115) + mc_sb(dst, 61, 115) + mc_sb(dst, 62, 45) + mc_sb(dst, 63, 103) in
+  let c16 = mc_sb(dst, 64, 115) + mc_sb(dst, 65, 47) + mc_sb(dst, 66, 114) + mc_sb(dst, 67, 117) in
+  let c17 = mc_sb(dst, 68, 45) + mc_sb(dst, 69, 114) + mc_sb(dst, 70, 101) + mc_sb(dst, 71, 115) in
+  let c18 = mc_sb(dst, 72, 111) + mc_sb(dst, 73, 117) + mc_sb(dst, 74, 114) + mc_sb(dst, 75, 99) in
+  let c19 = mc_sb(dst, 76, 101) + mc_sb(dst, 77, 45) + mc_sb(dst, 78, 112) + mc_sb(dst, 79, 111) in
+  let c20 = mc_sb(dst, 80, 108) + mc_sb(dst, 81, 105) + mc_sb(dst, 82, 99) + mc_sb(dst, 83, 121) in
+  let c21 = mc_sb(dst, 84, 45) + mc_sb(dst, 85, 103) + mc_sb(dst, 86, 117) + mc_sb(dst, 87, 97) in
+  let c22 = mc_sb(dst, 88, 114) + mc_sb(dst, 89, 100) + mc_sb(dst, 90, 46) + mc_sb(dst, 91, 115) in
+  let c23 = mc_sb(dst, 92, 116) + mc_sb(dst, 93, 97) + mc_sb(dst, 94, 109) + mc_sb(dst, 95, 112) in
+  let c24 = mc_sb(dst, 96, 10) + mc_sb(dst, 97, 0) in
+  97 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24) & 0);
+
+/// Dry-run output for vpn-domain-tls mode
+effect(mmap) fn mc_s5_out_vdt(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 118) + mc_sb(dst, 9, 112) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 100) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 109) + mc_sb(dst, 15, 97) in
+  let c4 = mc_sb(dst, 16, 105) + mc_sb(dst, 17, 110) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 108) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 56) in
+  let c7 = mc_sb(dst, 28, 50) + mc_sb(dst, 29, 56) + mc_sb(dst, 30, 48) + mc_sb(dst, 31, 48) in
+  let c8 = mc_sb(dst, 32, 32) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 116) + mc_sb(dst, 35, 97) in
+  let c9 = mc_sb(dst, 36, 109) + mc_sb(dst, 37, 112) + mc_sb(dst, 38, 61) + mc_sb(dst, 39, 47) in
+  let c10 = mc_sb(dst, 40, 114) + mc_sb(dst, 41, 117) + mc_sb(dst, 42, 110) + mc_sb(dst, 43, 47) in
+  let c11 = mc_sb(dst, 44, 114) + mc_sb(dst, 45, 117) + mc_sb(dst, 46, 45) + mc_sb(dst, 47, 105) in
+  let c12 = mc_sb(dst, 48, 110) + mc_sb(dst, 49, 103) + mc_sb(dst, 50, 114) + mc_sb(dst, 51, 101) in
+  let c13 = mc_sb(dst, 52, 115) + mc_sb(dst, 53, 115) + mc_sb(dst, 54, 45) + mc_sb(dst, 55, 103) in
+  let c14 = mc_sb(dst, 56, 115) + mc_sb(dst, 57, 47) + mc_sb(dst, 58, 118) + mc_sb(dst, 59, 112) in
+  let c15 = mc_sb(dst, 60, 110) + mc_sb(dst, 61, 45) + mc_sb(dst, 62, 100) + mc_sb(dst, 63, 111) in
+  let c16 = mc_sb(dst, 64, 109) + mc_sb(dst, 65, 97) + mc_sb(dst, 66, 105) + mc_sb(dst, 67, 110) in
+  let c17 = mc_sb(dst, 68, 45) + mc_sb(dst, 69, 116) + mc_sb(dst, 70, 108) + mc_sb(dst, 71, 115) in
+  let c18 = mc_sb(dst, 72, 46) + mc_sb(dst, 73, 115) + mc_sb(dst, 74, 116) + mc_sb(dst, 75, 97) in
+  let c19 = mc_sb(dst, 76, 109) + mc_sb(dst, 77, 112) + mc_sb(dst, 78, 10) + mc_sb(dst, 79, 0) in
+  79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
+
+/// Stage 5 regression fixture for container-scan dry-run
+effect(mmap) fn mc_s5_exp_cs(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 99) + mc_sb(dst, 9, 111) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 116) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 105) + mc_sb(dst, 14, 110) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 45) + mc_sb(dst, 18, 115) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 97) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 108) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 49) in
+  let c7 = mc_sb(dst, 28, 56) + mc_sb(dst, 29, 48) + mc_sb(dst, 30, 48) + mc_sb(dst, 31, 32) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 116) + mc_sb(dst, 34, 97) + mc_sb(dst, 35, 109) in
+  let c9 = mc_sb(dst, 36, 112) + mc_sb(dst, 37, 61) + mc_sb(dst, 38, 47) + mc_sb(dst, 39, 114) in
+  let c10 = mc_sb(dst, 40, 117) + mc_sb(dst, 41, 110) + mc_sb(dst, 42, 47) + mc_sb(dst, 43, 114) in
+  let c11 = mc_sb(dst, 44, 117) + mc_sb(dst, 45, 45) + mc_sb(dst, 46, 105) + mc_sb(dst, 47, 110) in
+  let c12 = mc_sb(dst, 48, 103) + mc_sb(dst, 49, 114) + mc_sb(dst, 50, 101) + mc_sb(dst, 51, 115) in
+  let c13 = mc_sb(dst, 52, 115) + mc_sb(dst, 53, 45) + mc_sb(dst, 54, 103) + mc_sb(dst, 55, 115) in
+  let c14 = mc_sb(dst, 56, 47) + mc_sb(dst, 57, 99) + mc_sb(dst, 58, 111) + mc_sb(dst, 59, 110) in
+  let c15 = mc_sb(dst, 60, 116) + mc_sb(dst, 61, 97) + mc_sb(dst, 62, 105) + mc_sb(dst, 63, 110) in
+  let c16 = mc_sb(dst, 64, 101) + mc_sb(dst, 65, 114) + mc_sb(dst, 66, 45) + mc_sb(dst, 67, 115) in
+  let c17 = mc_sb(dst, 68, 99) + mc_sb(dst, 69, 97) + mc_sb(dst, 70, 110) + mc_sb(dst, 71, 46) in
+  let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 116) + mc_sb(dst, 74, 97) + mc_sb(dst, 75, 109) in
+  let c19 = mc_sb(dst, 76, 112) + mc_sb(dst, 77, 10) + mc_sb(dst, 78, 0) in
+  78 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
+
+/// Stage 5 regression fixture for vpn-domain-tls dry-run
+effect(mmap) fn mc_s5_exp_vdt(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 118) + mc_sb(dst, 9, 112) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 100) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 109) + mc_sb(dst, 15, 97) in
+  let c4 = mc_sb(dst, 16, 105) + mc_sb(dst, 17, 110) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 116) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 108) + mc_sb(dst, 26, 61) + mc_sb(dst, 27, 56) in
+  let c7 = mc_sb(dst, 28, 50) + mc_sb(dst, 29, 56) + mc_sb(dst, 30, 48) + mc_sb(dst, 31, 48) in
+  let c8 = mc_sb(dst, 32, 32) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 116) + mc_sb(dst, 35, 97) in
+  let c9 = mc_sb(dst, 36, 109) + mc_sb(dst, 37, 112) + mc_sb(dst, 38, 61) + mc_sb(dst, 39, 47) in
+  let c10 = mc_sb(dst, 40, 114) + mc_sb(dst, 41, 117) + mc_sb(dst, 42, 110) + mc_sb(dst, 43, 47) in
+  let c11 = mc_sb(dst, 44, 114) + mc_sb(dst, 45, 117) + mc_sb(dst, 46, 45) + mc_sb(dst, 47, 105) in
+  let c12 = mc_sb(dst, 48, 110) + mc_sb(dst, 49, 103) + mc_sb(dst, 50, 114) + mc_sb(dst, 51, 101) in
+  let c13 = mc_sb(dst, 52, 115) + mc_sb(dst, 53, 115) + mc_sb(dst, 54, 45) + mc_sb(dst, 55, 103) in
+  let c14 = mc_sb(dst, 56, 115) + mc_sb(dst, 57, 47) + mc_sb(dst, 58, 118) + mc_sb(dst, 59, 112) in
+  let c15 = mc_sb(dst, 60, 110) + mc_sb(dst, 61, 45) + mc_sb(dst, 62, 100) + mc_sb(dst, 63, 111) in
+  let c16 = mc_sb(dst, 64, 109) + mc_sb(dst, 65, 97) + mc_sb(dst, 66, 105) + mc_sb(dst, 67, 110) in
+  let c17 = mc_sb(dst, 68, 45) + mc_sb(dst, 69, 116) + mc_sb(dst, 70, 108) + mc_sb(dst, 71, 115) in
+  let c18 = mc_sb(dst, 72, 46) + mc_sb(dst, 73, 115) + mc_sb(dst, 74, 116) + mc_sb(dst, 75, 97) in
+  let c19 = mc_sb(dst, 76, 109) + mc_sb(dst, 77, 112) + mc_sb(dst, 78, 10) + mc_sb(dst, 79, 0) in
+  79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
+
+/// Stage 5 ingress selftest PASS banner
+effect(mmap) fn mc_s5_st_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 83) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 70) in
+  let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 69) + mc_sb(dst, 6, 83) + mc_sb(dst, 7, 84) in
+  let c2 = mc_sb(dst, 8, 95) + mc_sb(dst, 9, 79) + mc_sb(dst, 10, 75) + mc_sb(dst, 11, 32) in
+  let c3 = mc_sb(dst, 12, 103) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 95) + mc_sb(dst, 15, 109) in
+  let c4 = mc_sb(dst, 16, 117) + mc_sb(dst, 17, 108) + mc_sb(dst, 18, 116) + mc_sb(dst, 19, 105) in
+  let c5 = mc_sb(dst, 20, 99) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 108) + mc_sb(dst, 23, 108) in
+  let c6 = mc_sb(dst, 24, 95) + mc_sb(dst, 25, 114) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 116) + mc_sb(dst, 29, 101) + mc_sb(dst, 30, 114) + mc_sb(dst, 31, 32) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 117) + mc_sb(dst, 34, 95) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 110) + mc_sb(dst, 37, 103) + mc_sb(dst, 38, 114) + mc_sb(dst, 39, 101) in
+  let c10 = mc_sb(dst, 40, 115) + mc_sb(dst, 41, 115) + mc_sb(dst, 42, 95) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 103) + mc_sb(dst, 47, 101) in
+  let c12 = mc_sb(dst, 48, 53) + mc_sb(dst, 49, 32) + mc_sb(dst, 50, 109) + mc_sb(dst, 51, 111) in
+  let c13 = mc_sb(dst, 52, 100) + mc_sb(dst, 53, 101) + mc_sb(dst, 54, 115) + mc_sb(dst, 55, 61) in
+  let c14 = mc_sb(dst, 56, 49) + mc_sb(dst, 57, 50) + mc_sb(dst, 58, 32) + mc_sb(dst, 59, 115) in
+  let c15 = mc_sb(dst, 60, 50) + mc_sb(dst, 61, 61) + mc_sb(dst, 62, 51) + mc_sb(dst, 63, 32) in
+  let c16 = mc_sb(dst, 64, 115) + mc_sb(dst, 65, 51) + mc_sb(dst, 66, 61) + mc_sb(dst, 67, 51) in
+  let c17 = mc_sb(dst, 68, 32) + mc_sb(dst, 69, 115) + mc_sb(dst, 70, 52) + mc_sb(dst, 71, 61) in
+  let c18 = mc_sb(dst, 72, 54) + mc_sb(dst, 73, 32) + mc_sb(dst, 74, 115) + mc_sb(dst, 75, 53) in
+  let c19 = mc_sb(dst, 76, 61) + mc_sb(dst, 77, 55) + mc_sb(dst, 78, 32) + mc_sb(dst, 79, 112) in
+  let c20 = mc_sb(dst, 80, 97) + mc_sb(dst, 81, 114) + mc_sb(dst, 82, 115) + mc_sb(dst, 83, 101) in
+  let c21 = mc_sb(dst, 84, 114) + mc_sb(dst, 85, 115) + mc_sb(dst, 86, 61) + mc_sb(dst, 87, 56) in
+  let c22 = mc_sb(dst, 88, 10) + mc_sb(dst, 89, 0) in
+  89 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22) & 0);
+
 effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
   let b = mem + 3072 in
   let t = mem + 3328 in
@@ -2133,9 +2415,17 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
         let rn = mc_ring_make_name_gs(s2a, rf, 3, s2o, s2c) in
         let fs5 = (rn == re && mc_cstr_eq(s2o, s2b, s2c) == 1) ? 0 : 1 in
         fs5 != 0 ? sys_exit(7) : (
-          let ml = mc_s4_st_ok(b) in
-          let w = sys_write(1, b, ml) in
-          sys_exit(w == ml ? 0 : 1)
+          let csa = mc_s5_out_cs(s2a) in
+          let csb = mc_s5_exp_cs(s2b) in
+          let f6a = (csa == csb && mc_cstr_eq(s2a, s2b, s2c) == 1) ? 0 : 1 in
+          let vda = mc_s5_out_vdt(s2a) in
+          let vdb = mc_s5_exp_vdt(s2b) in
+          let f6b = (vda == vdb && mc_cstr_eq(s2a, s2b, s2c) == 1) ? 0 : 1 in
+          (f6a + f6b) != 0 ? sys_exit(8) : (
+            let ml = mc_s5_st_ok(b) in
+            let w = sys_write(1, b, ml) in
+            sys_exit(w == ml ? 0 : 1)
+          )
         )
       )
     )
@@ -2314,6 +2604,48 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
       mc_eq_s4_gcg(mp) == 1 ? (
         let mb = mem + 256 in
         let ml = mc_s4_out_gcg(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_cs(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_cs(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_sc(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_sc(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_ahb(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_ahb(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_fds(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_fds(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_pocs(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_pocs(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_rrpg(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_rrpg(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(wr == ml ? 0 : 1)
+      ) :
+      mc_eq_s5_vdt(mp) == 1 ? (
+        let mb = mem + 256 in
+        let ml = mc_s5_out_vdt(mb) in
         let wr = sys_write(1, mb, ml) in
         sys_exit(wr == ml ? 0 : 1)
       ) :
