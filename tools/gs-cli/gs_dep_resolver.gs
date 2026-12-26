@@ -20,12 +20,31 @@ effect(mmap) fn dr_wr_hex64(b:int, o:int, v:int, scratch:int) -> int =
   let u1 = iterate(dr_wr_hex64_step, 16, 0, scratch) in
   o + 16 + ((u0 + u1) & 0);
 
+effect(mmap) fn dr_dec_len(v:int) -> int =
+  v < 10 ? 1 : v < 100 ? 2 : v < 1000 ? 3 : v < 10000 ? 4 :
+  v < 100000 ? 5 : v < 1000000 ? 6 : v < 10000000 ? 7 : v < 100000000 ? 8 :
+  v < 1000000000 ? 9 : v < 10000000000 ? 10 : v < 100000000000 ? 11 :
+  v < 1000000000000 ? 12 : v < 10000000000000 ? 13 : v < 100000000000000 ? 14 :
+  v < 1000000000000000 ? 15 : v < 10000000000000000 ? 16 :
+  v < 100000000000000000 ? 17 : v < 1000000000000000000 ? 18 : 19;
+
+effect(mmap) fn dr_dec_put_step(acc:int, _i:int, b:int) -> int =
+  acc <= 0 ? 0 : (
+    let pos = acc & 1048575 in
+    let val = acc >> 20 in
+    let q = val / 10 in
+    let d = val - q * 10 in
+    let u = dr_sb(b, pos - 1, 48 + d) in
+    q > 0 ? ((q << 20) | (pos - 1) + (u & 0)) : 0 + (u & 0)
+  );
+
 effect(mmap) fn dr_wr_dec(b:int, o:int, v:int) -> int =
-  v < 10 ? (o + 1 + (dr_sb(b, o, 48 + v) & 0)) :
-  v < 100 ? (o + 2 + ((dr_sb(b, o, 48 + (v / 10)) + dr_sb(b, o + 1, 48 + (v - (v / 10) * 10))) & 0)) :
-  (let h = v / 100 in
-   let r = v - h * 100 in
-   o + 3 + ((dr_sb(b, o, 48 + h) + dr_sb(b, o + 1, 48 + (r / 10)) + dr_sb(b, o + 2, 48 + (r - (r / 10) * 10))) & 0));
+  v <= 0 ? (o + 1 + (dr_sb(b, o, 48) & 0)) : (
+    let l = dr_dec_len(v) in
+    let endp = o + l in
+    let u = iterate(dr_dec_put_step, l, (v << 20) | endp, b) in
+    endp + (u & 0)
+  );
 
 effect(mmap) fn dr_match7_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
@@ -527,6 +546,8 @@ effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, 
     let ok = dr_read_exact(fd, hdr, 606256, cfg) in
     let cl = sys_close(fd) in
     let mc = (ok == 1 &&
+              sz > 0 &&
+              ino > 0 &&
               buf_u64(hdr, 0) == 15015224075899719 &&
               buf_u64(hdr, 8) == sz &&
               buf_u64(hdr, 16) == ms &&
@@ -600,9 +621,100 @@ effect(mmap) fn dr_explain_step(acc:int, _i:int, cfg:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, openat, write, close) fn dr_cache_save_v2(cpath:int, sz:int, ms:int, mns:int, th:int, mc:int, hdr:int, cfg:int) -> int =
-  mc <= 0 || mc > 510 ? 0 : (
-    let fd = sys_openat(0 - 100, cpath, 577, 420) in
+effect(mmap) fn dr_eq_stats_flag(p:int) -> int =
+  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 &&
+  dr_ub(p, 3) == 116 && dr_ub(p, 4) == 97 && dr_ub(p, 5) == 116 &&
+  dr_ub(p, 6) == 115 && dr_ub(p, 7) == 0 ? 1 : 0;
+
+effect(mmap) fn dr_eq_coll_flag(p:int) -> int =
+  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 99 &&
+  dr_ub(p, 3) == 111 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 108 &&
+  dr_ub(p, 6) == 105 && dr_ub(p, 7) == 115 && dr_ub(p, 8) == 105 &&
+  dr_ub(p, 9) == 111 && dr_ub(p, 10) == 110 && dr_ub(p, 11) == 115 &&
+  dr_ub(p, 12) == 0 ? 1 : 0;
+
+effect(mmap) fn dr_ht_stats_step(acc:int, i:int, cfg:int) -> int =
+  let htab = buf_u64(cfg, 0) in
+  let slot = htab + i * 16 in
+  let meta = buf_u64(slot, 8) in
+  let occ = (meta >> 32) & 4294967295 in
+  occ == 0 ? acc : (
+    let tier = (meta >> 16) & 3 in
+    let amb = (meta >> 18) & 1 in
+    let u0 = buf_set_u64(cfg, 8, buf_u64(cfg, 8) + 1) in
+    let u1 = amb == 1 ? (
+      tier == 3 ? buf_set_u64(cfg, 40, buf_u64(cfg, 40) + 1) :
+      tier == 2 ? buf_set_u64(cfg, 48, buf_u64(cfg, 48) + 1) :
+      (
+        let ma = buf_u64(cfg, 64) in
+        let mi = occ - 1 in
+        let um = (ma > 0 && mi >= 0 && mi < 510) ? buf_set_u64(ma, mi * 8, buf_u64(ma, mi * 8) + 1) : 0 in
+        buf_set_u64(cfg, 56, buf_u64(cfg, 56) + 1) + (um & 0)
+      )
+    ) : (
+      tier == 3 ? buf_set_u64(cfg, 16, buf_u64(cfg, 16) + 1) :
+      tier == 2 ? buf_set_u64(cfg, 24, buf_u64(cfg, 24) + 1) :
+      buf_set_u64(cfg, 32, buf_u64(cfg, 32) + 1)
+    ) in
+    acc + ((u0 + u1) & 0)
+  );
+
+effect(mmap) fn dr_zero_u64_step(acc:int, i:int, b:int) -> int =
+  let u = buf_set_u64(b, i * 8, 0) in acc + (u & 0);
+
+effect(mmap) fn dr_pick_top_step(acc:int, i:int, cfg:int) -> int =
+  let ma = buf_u64(cfg, 0) in
+  let v = buf_u64(ma, i * 8) in
+  v > buf_u64(cfg, 8) ? (
+    let u = buf_set_u64(cfg, 8, v) + buf_set_u64(cfg, 16, i) in acc + (u & 0)
+  ) : acc;
+
+effect(mmap) fn dr_emit_top_coll_step(acc:int, _k:int, cfg:int) -> int =
+  let ma = buf_u64(cfg, 0) in
+  let mc = buf_u64(cfg, 24) in
+  let u0 = buf_set_u64(cfg, 8, 0) + buf_set_u64(cfg, 16, 0) in
+  let up = iterate(dr_pick_top_step, mc, 0, cfg) in
+  let bv = buf_u64(cfg, 8) in
+  bv <= 0 ? acc + ((u0 + up) & 0) : (
+    let bi = buf_u64(cfg, 16) in
+    let uz = buf_set_u64(ma, bi * 8, 0) in
+    let mtab = buf_u64(cfg, 32) in
+    let mstr = buf_u64(cfg, 40) in
+    let ob = buf_u64(cfg, 48) in
+    let e = mtab + bi * 32 in
+    let mo = buf_u64(e, 0) in
+    let ml = buf_u64(e, 8) in
+    let p = acc in
+    let uw = dr_sb(ob, p, 67) + dr_sb(ob, p + 1, 79) + dr_sb(ob, p + 2, 76) + dr_sb(ob, p + 3, 76) +
+             dr_sb(ob, p + 4, 95) + dr_sb(ob, p + 5, 77) + dr_sb(ob, p + 6, 79) + dr_sb(ob, p + 7, 68) +
+             dr_sb(ob, p + 8, 32) + dr_sb(ob, p + 9, 99) + dr_sb(ob, p + 10, 111) + dr_sb(ob, p + 11, 117) +
+             dr_sb(ob, p + 12, 110) + dr_sb(ob, p + 13, 116) + dr_sb(ob, p + 14, 61) in
+    let p1 = dr_wr_dec(ob, p + 15, bv) in
+    let us = dr_sb(ob, p1, 32) in
+    let p2 = dr_wr_cstr(ob, p1 + 1, mstr + mo, ml, cfg + 64) in
+    let un = dr_sb(ob, p2, 10) in
+    p2 + 1 + ((u0 + up + uz + uw + us + un) & 0)
+  );
+
+effect(mmap) fn dr_wr_lit_sp(ob:int, p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
+  let u = dr_sb(ob, p, a) + dr_sb(ob, p + 1, b) + dr_sb(ob, p + 2, c) +
+          dr_sb(ob, p + 3, d) + dr_sb(ob, p + 4, e) + dr_sb(ob, p + 5, f) in
+  p + 6 + (u & 0);
+
+effect(mmap) fn dr_cache_tmp_path(tpath:int, pid:int) -> int =
+  let u = buf_set_u64(tpath, 0, 8315666018247472175) +
+          buf_set_u64(tpath, 8, 6879358834544108639) +
+          dr_sb(tpath, 16, 118) + dr_sb(tpath, 17, 53) + dr_sb(tpath, 18, 46) +
+          dr_sb(tpath, 19, 98) + dr_sb(tpath, 20, 105) + dr_sb(tpath, 21, 110) +
+          dr_sb(tpath, 22, 46) in
+  let p = dr_wr_dec(tpath, 23, pid > 0 ? pid : 0) in
+  let u2 = dr_sb(tpath, p, 0) in
+  tpath + ((u + u2) & 0);
+
+effect(mmap, fs_rw, openat, write, close, rename, unlink, getpid) fn dr_cache_save_v2(cpath:int, sz:int, ms:int, mns:int, th:int, mc:int, hdr:int, cfg:int) -> int =
+  (mc <= 0 || mc > 510 || sz <= 0 || th <= 0) ? 0 : (
+    let tpath = dr_cache_tmp_path(cfg + 128, sys_getpid()) in
+    let fd = sys_openat(0 - 100, tpath, 577, 420) in
     fd < 0 ? 0 : (
       let u0 = buf_set_u64(hdr, 0, 15015224075899719) +
                buf_set_u64(hdr, 8, sz) +
@@ -612,16 +724,24 @@ effect(mmap, fs_rw, openat, write, close) fn dr_cache_save_v2(cpath:int, sz:int,
                buf_set_u64(hdr, 40, mc) in
       let ok = dr_write_exact(fd, hdr, 606256, cfg) in
       let cl = sys_close(fd) in
-      ok + ((u0 + cl) & 0)
+      (ok == 1 && cl == 0) ? (
+        let rn = sys_rename(tpath, cpath) in
+        rn == 0 ? 1 + (u0 & 0) : (let ul = sys_unlink(tpath) in 0 + ((u0 + ul) & 0))
+      ) : (
+        let ul = sys_unlink(tpath) in
+        0 + ((u0 + ul) & 0)
+      )
     )
   );
 
-effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, exit_group)
+effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, getpid, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(2097152) in
   let argc = cli_argc() in
   let is_exp = argc >= 3 ? dr_eq_explain_flag(cli_argv_ptr(1)) : 0 in
-  let is_st = is_exp == 1 ? 0 : (argc >= 2 ? dr_eq_st(cli_argv_ptr(1)) : 1) in
+  let is_stats = (is_exp == 0 && argc >= 2) ? dr_eq_stats_flag(cli_argv_ptr(1)) : 0 in
+  let is_coll = (is_exp == 0 && is_stats == 0 && argc >= 2) ? dr_eq_coll_flag(cli_argv_ptr(1)) : 0 in
+  let is_st = (is_exp == 1 || is_stats == 1 || is_coll == 1) ? 0 : (argc >= 2 ? dr_eq_st(cli_argv_ptr(1)) : 1) in
   is_exp == 1 ? (
     let sym_p = cli_argv_ptr(2) in
     let syml = dr_cstr_len(sym_p) in
@@ -658,6 +778,98 @@ fn main() -> int =
       let u2 = dr_sb(ob, p2, 10) in
       let w = sys_write(1, ob + ((u0 + ux + u1 + u2) & 0), p2 + 1) in
       sys_exit(cnt == 0 ? 1 : (w == p2 + 1 ? 0 : 1))
+    )
+  ) : (is_stats == 1 || is_coll == 1) ? (
+    let idx_path = (argc >= 4 && dr_eq_idx_flag(cli_argv_ptr(2)) == 1) ? cli_argv_ptr(3) : dr_def_atlas(mem + 4096) in
+    let chdr = mem + 65488 in
+    let htab = mem + 65536 in
+    let mtab = mem + 589824 in
+    let mstr = mem + 606208 in
+    let icfg = mem + 24576 in
+    let st_buf = mem + 49664 in
+    let cpath = dr_cache_path(mem + 49152) in
+    let ccfg = mem + 49280 in
+    let st_ok = dr_stat_tsv(idx_path, st_buf) in
+    let tsz = st_ok == 1 ? buf_u64(st_buf, 48) : 0 in
+    let tms = st_ok == 1 ? buf_u64(st_buf, 88) : 0 in
+    let tmns = st_ok == 1 ? buf_u64(st_buf, 96) : 0 in
+    let tino = st_ok == 1 ? buf_u64(st_buf, 8) : 0 in
+    (st_ok != 1 || tsz <= 0 || tino <= 0) ? sys_exit(2) : (
+      let mc_hit = dr_cache_load_v2(cpath, tsz, tms, tmns, tino, chdr, ccfg) in
+      let atl_cfg = mem + 16384 in
+      let mc = mc_hit > 0 ? mc_hit : (
+        let an = dr_read_all(idx_path, 4194304, atl_cfg) in
+        an <= 0 ? 0 : (
+          let abuf = buf_u64(atl_cfg, 8) in
+          let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
+                   buf_set_u64(icfg, 16, 0) + buf_set_u64(icfg, 24, htab) +
+                   buf_set_u64(icfg, 32, mtab) + buf_set_u64(icfg, 40, 0) in
+          let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) in
+          let m = buf_u64(icfg, 40) in
+          let pcfg = mem + 50000 in
+          let upk = buf_set_u64(pcfg, 0, mtab) + buf_set_u64(pcfg, 8, abuf) + buf_set_u64(pcfg, 16, mstr) in
+          let pm = m > 0 ? iterate(dr_pack_mstr_step, m, 0, pcfg) : 0 in
+          let sv = dr_cache_save_v2(cpath, an, tms, tmns, tino, m, chdr, ccfg) in
+          m + ((ui + up + upk + pm + sv) & 0)
+        )
+      ) in
+      mc <= 0 ? sys_exit(2) : (
+        let ma = mem + 851968 in
+        let uz = is_coll == 1 ? iterate(dr_zero_u64_step, 512, 0, ma) : 0 in
+        let scfg = mem + 32768 in
+        let u0 = buf_set_u64(scfg, 0, htab) + buf_set_u64(scfg, 8, 0) +
+                 buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, 0) +
+                 buf_set_u64(scfg, 32, 0) + buf_set_u64(scfg, 40, 0) +
+                 buf_set_u64(scfg, 48, 0) + buf_set_u64(scfg, 56, 0) +
+                 buf_set_u64(scfg, 64, is_coll == 1 ? ma : 0) in
+        let hs = iterate(dr_ht_stats_step, 32768, 0, scfg) in
+        let ob = mem + 720896 in
+        let hit = mc_hit > 0 ? 1 : 0 in
+        let p0 = dr_sb(ob, 0, 71) + dr_sb(ob, 1, 83) + dr_sb(ob, 2, 68) + dr_sb(ob, 3, 73) +
+                 dr_sb(ob, 4, 68) + dr_sb(ob, 5, 88) + dr_sb(ob, 6, 53) + dr_sb(ob, 7, 95) in
+        let p1 = is_coll == 1 ? (
+          let u = dr_sb(ob, 8, 67) + dr_sb(ob, 9, 79) + dr_sb(ob, 10, 76) + dr_sb(ob, 11, 76) +
+                  dr_sb(ob, 12, 73) + dr_sb(ob, 13, 83) + dr_sb(ob, 14, 73) + dr_sb(ob, 15, 79) +
+                  dr_sb(ob, 16, 78) + dr_sb(ob, 17, 83) in
+          18 + (u & 0)
+        ) : (
+          let u = dr_sb(ob, 8, 83) + dr_sb(ob, 9, 84) + dr_sb(ob, 10, 65) +
+                  dr_sb(ob, 11, 84) + dr_sb(ob, 12, 83) in
+          13 + (u & 0)
+        ) in
+        let p2 = dr_sb(ob, p1, 32) + dr_sb(ob, p1 + 1, 104) + dr_sb(ob, p1 + 2, 105) + dr_sb(ob, p1 + 3, 116) + dr_sb(ob, p1 + 4, 61) + dr_sb(ob, p1 + 5, 48 + hit) in
+        let q0 = dr_wr_lit_sp(ob, p1 + 6, 32, 109, 111, 100, 115, 61) in
+        let q1 = dr_wr_dec(ob, q0, mc) in
+        let q2 = dr_wr_lit_sp(ob, q1, 32, 117, 115, 101, 100, 61) in
+        let q3 = dr_wr_dec(ob, q2, buf_u64(scfg, 8)) in
+        let q4 = dr_wr_lit_sp(ob, q3, 32, 116, 51, 95, 117, 61) in
+        let q5 = dr_wr_dec(ob, q4, buf_u64(scfg, 16)) in
+        let q6 = dr_wr_lit_sp(ob, q5, 32, 116, 50, 95, 117, 61) in
+        let q7 = dr_wr_dec(ob, q6, buf_u64(scfg, 24)) in
+        let q8 = dr_wr_lit_sp(ob, q7, 32, 116, 49, 95, 117, 61) in
+        let q9 = dr_wr_dec(ob, q8, buf_u64(scfg, 32)) in
+        let r0 = dr_wr_lit_sp(ob, q9, 32, 116, 49, 95, 97, 61) in
+        let r1 = dr_wr_dec(ob, r0, buf_u64(scfg, 56)) in
+        let r2 = dr_wr_lit_sp(ob, r1, 32, 116, 50, 95, 97, 61) in
+        let r3 = dr_wr_dec(ob, r2, buf_u64(scfg, 48)) in
+        let r4 = dr_wr_lit_sp(ob, r3, 32, 116, 51, 95, 97, 61) in
+        let r5 = dr_wr_dec(ob, r4, buf_u64(scfg, 40)) in
+        let r6 = dr_sb(ob, r5, 32) + dr_sb(ob, r5 + 1, 105) + dr_sb(ob, r5 + 2, 110) + dr_sb(ob, r5 + 3, 111) + dr_sb(ob, r5 + 4, 61) in
+        let r7 = dr_wr_dec(ob, r5 + 5, tino) in
+        let r8 = dr_sb(ob, r7, 32) + dr_sb(ob, r7 + 1, 115) + dr_sb(ob, r7 + 2, 122) + dr_sb(ob, r7 + 3, 61) in
+        let r9 = dr_wr_dec(ob, r7 + 4, tsz) in
+        let un = dr_sb(ob, r9, 10) in
+        let ml0 = r9 + 1 + ((uz + u0 + hs + p0 + p2 + r6 + r8 + un) & 0) in
+        let ml = is_coll == 1 ? (
+          let tcfg = mem + 860160 in
+          let ut = buf_set_u64(tcfg, 0, ma) + buf_set_u64(tcfg, 24, mc) +
+                   buf_set_u64(tcfg, 32, mtab) + buf_set_u64(tcfg, 40, mstr) +
+                   buf_set_u64(tcfg, 48, ob) in
+          iterate(dr_emit_top_coll_step, 20, ml0, tcfg) + (ut & 0)
+        ) : ml0 in
+        let w = sys_write(1, ob, ml) in
+        sys_exit(w == ml ? 0 : 1)
+      )
     )
   ) : is_st == 1 ? (
     let tb = mem in
