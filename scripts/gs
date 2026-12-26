@@ -1667,6 +1667,20 @@ case "$CMD" in
       rm -f "$_o32_man"
       exit "$_o32_rc"
     fi
+    if [ "${1:-}" = "link-sec" ] && [ "$#" -ge 4 ]; then
+      shift
+      _o32_cdir="$1"; _o32_out="$2"; shift 2
+      _o32_man="/tmp/gs-o32-man-$.txt"
+      trap 'rm -f "$_o32_man"' EXIT INT TERM
+      : > "$_o32_man"
+      for _o32_spec in "$@"; do
+        printf '%s\n' "$_o32_spec" >> "$_o32_man"
+      done
+      env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_man" "$_o32_out"
+      _o32_rc=$?
+      rm -f "$_o32_man"
+      exit "$_o32_rc"
+    fi
     exec env -i PATH="" "$_o32_bin" "$@"
     ;;
   handoff)
