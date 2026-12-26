@@ -4643,6 +4643,33 @@ jobs:
       - name: Verify yadifa-conf-hdr-pure-gs
         run: |
           h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/yadifa-conf-hdr-pure-gs/yadifa_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "fb6978c914b1302d4af1e9f3988a92a5a307cfdbb80503709e185391c1937175" || { echo "FAIL: yadifa-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify atlas-hcl-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/atlas-hcl-hdr-pure-gs/atlas_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "409773e58c5d82ec571ff3d5a137390344db505f8aad863603a0ae398089d03b" || { echo "FAIL: atlas-hcl-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify djbdns-tinydns-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/djbdns-tinydns-hdr-pure-gs/djbdns_tinydns_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "c79ad5c2deae3fde70e97718162fbcefc78c0d602d2955859a1745e671fb9e38" || { echo "FAIL: djbdns-tinydns-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify isort-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/isort-toml-hdr-pure-gs/isort_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "7b5eeb39c676d6a459da465b5ca3dd002e9893ff4d6bbdf4ba161d50f3ab029b" || { echo "FAIL: isort-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify journalbeat-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/journalbeat-yaml-cfg-hdr-pure-gs/journalbeat_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "d4571d95b7fb317b9749666e631ef5e920e54717db44f1baf7365c98016cce06" || { echo "FAIL: journalbeat-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify kysely-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kysely-json-cfg-hdr-pure-gs/kysely_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "22a5ebb30b44641bd36067d15eb064d89167d78874fc7cec62bda517f6c2d758" || { echo "FAIL: kysely-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify ripd-conf-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ripd-conf-hdr-pure-gs/ripd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "bcb4d3cb3624899441204fbabcab886f8b25fea9df9ca7c04c74b24061c625d7" || { echo "FAIL: ripd-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify spectral-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/spectral-json-cfg-hdr-pure-gs/spectral_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "e66caf35f7cacfb28d61fdb17b33582c9a17952d2391ca8f074881e9381fda41" || { echo "FAIL: spectral-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-tc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-tc-hdr-pure-gs/systemd_networkd_tc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b2f1d6c74d9836315c8ea84ab5483869245f131ec8491f25e674e4af5bee4b45" || { echo "FAIL: systemd-networkd-tc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify typeorm-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/typeorm-json-cfg-hdr-pure-gs/typeorm_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b53db081aa7e404869b1000aa3a71143bf17f38ea44f45b7e13b78e8418f7617" || { echo "FAIL: typeorm-json-cfg-hdr-pure-gs" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
