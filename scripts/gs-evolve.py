@@ -5,11 +5,11 @@ Pipeline:
   1. resolve/build artifact (or reuse prebuilt zero-libc ELF64)
   2. independent behavioural exam (old + new scenarios) before switching
   3. optional copy-on-write state migration
-  4. atomic POSIX symlink CAS switch via scripts/gs-local-activate.py
+  4. atomic POSIX symlink CAS switch via tools/gs-canon/gs_local_activate.gs
   5. append-only SHA-256 hash-chained receipts.jsonl (with fsync + flock)
   6. automatic rollback on confirm failure + explicit `rollback` + `verify-chain`
 
-Reuses scripts/gs-local-activate.py without duplicating activation/rollback logic.
+Reuses tools/gs-canon/gs_local_activate.gs without duplicating activation/rollback logic.
 """
 from __future__ import annotations
 
@@ -26,16 +26,75 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ACTIVATE_MOD_PATH = REPO_ROOT / "scripts" / "gs-local-activate.py"
+def _ensure_activate_elf(repo_root: Path) -> Path:
+    src = repo_root / "tools" / "gs-canon" / "gs_local_activate.gs"
+    if not src.is_file():
+        raise RuntimeError(f"missing pure-GS activator source: {src}")
+    cas_dir = Path(os.environ.get("GS_CAS_DIR", str(repo_root / ".gs-cache" / "cas")))
+    elf = cas_dir / "gs_local_activate.elf"
+    if (not elf.is_file()) or (not os.access(elf, os.X_OK)) or (src.stat().st_mtime > elf.stat().st_mtime):
+        cas_dir.mkdir(parents=True, exist_ok=True)
+        seed = repo_root / "bootstrap" / "gs-seed.x86_64.elf"
+        r = subprocess.run(
+            [str(seed), "--det-compile", str(src), str(elf), "--no-isolate", "--cli", "--regions", "0", "--scalars", "0"],
+            capture_output=True, text=True,
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"failed compiling gs_local_activate.gs: {r.stderr or r.stdout}")
+        os.chmod(elf, 0o755)
+    return elf
+
+
+class _ActivateElf:
+    def __init__(self, elf: Path):
+        self._elf = elf
+
+    def activate(self, state_dir, consumer, artifact_path, new_version, source_ref, proof_digest, idempotency_key, confirm_cmd, dry_run=False, link_path=None):
+        cmd = [
+            str(self._elf), "activate",
+            "--state-dir", str(state_dir),
+            "--consumer", str(consumer),
+            "--artifact", str(artifact_path),
+            "--version", str(new_version),
+            "--source", str(source_ref),
+            "--proof", str(proof_digest),
+            "--idempotency-key", str(idempotency_key),
+        ]
+        if link_path:
+            cmd.extend(["--link", str(link_path)])
+        if dry_run:
+            cmd.append("--dry-run")
+        cmd.extend(["--confirm", *[str(x) for x in confirm_cmd]])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode not in (0, 1):
+            raise RuntimeError(f"gs_local_activate activate failed rc={r.returncode}: {r.stderr.strip()}")
+        rec = json.loads(r.stdout)
+        rec.setdefault("active_target", rec.get("active_target_after"))
+        return rec
+
+    def rollback(self, state_dir, consumer, rollback_of, idempotency_key, confirm_cmd, link_path=None, source_ref="rollback", proof_digest="rollback"):
+        cmd = [
+            str(self._elf), "rollback",
+            "--state-dir", str(state_dir),
+            "--consumer", str(consumer),
+            "--rollback-of", str(rollback_of),
+            "--idempotency-key", str(idempotency_key),
+            "--source", str(source_ref),
+            "--proof", str(proof_digest),
+        ]
+        if link_path:
+            cmd.extend(["--link", str(link_path)])
+        cmd.extend(["--confirm", *[str(x) for x in confirm_cmd]])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode not in (0, 1):
+            raise ValueError(r.stderr.strip() or f"gs_local_activate rollback failed rc={r.returncode}")
+        rec = json.loads(r.stdout)
+        rec.setdefault("active_target", rec.get("active_target_after"))
+        return rec
 
 
 def _load_activate():
-    spec = importlib.util.spec_from_file_location("gs_local_activate", ACTIVATE_MOD_PATH)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load {ACTIVATE_MOD_PATH}")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _ActivateElf(_ensure_activate_elf(REPO_ROOT))
 
 
 def sha256_file(path: str | Path) -> str:

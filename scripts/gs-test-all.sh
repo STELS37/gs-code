@@ -492,11 +492,11 @@ if [ ! -f "$ROOT/scripts/verify-mandatory-catalog.py" ] || [ ! -f "$ROOT/ci/mand
 fi
 run_step "mandatory-catalog-validate" python3 "$ROOT/scripts/verify-mandatory-catalog.py" --root "$ROOT" --catalog "$ROOT/ci/mandatory-checks.json"
 run_step "mandatory-catalog-selftest" python3 "$ROOT/scripts/verify-mandatory-catalog.py" --self-test
-if [ ! -f "$ROOT/scripts/gs-local-activate.py" ]; then
+if [ ! -f "$ROOT/tools/gs-canon/gs_local_activate.gs" ]; then
   echo "FAIL: local activation engine missing (fail-closed)" >&2
   exit 1
 fi
-run_step "local-activation-selftest" python3 "$ROOT/scripts/gs-local-activate.py" --self-test
+run_step "local-activation-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_local_activate.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_local_activate.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_local_activate.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" --self-test' 
 
 # 1. Phase 0 moratorium self-test and repo check
 if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
@@ -560,8 +560,8 @@ for t in "$ROOT"/scripts/test-std-*.py; do
 done
 
 # 4b. Phase 1 IR core & CLI router verification (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py --selftest-phase1-ir-cli" ]; then
-  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py --selftest-phase1-ir-cli"
+if [ -f "$ROOT/scripts/test-phase1-ir-cli.py" ]; then
+  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase1-ir-cli.py"
 fi
 
 # 4b2. Phase 3 symbol-native 64-shard Merkle-DAG store & txlog replay recovery (builds into /tmp/ and cleans up in finally:)

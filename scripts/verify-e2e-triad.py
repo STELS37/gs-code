@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VERIFIER_GS = ROOT / "integration" / "e2e-triad" / "frame_abi_triad_verifier.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
-ACTIVATE_PY = ROOT / "scripts" / "gs-local-activate.py"
+ACTIVATE_GS = ROOT / "tools" / "gs-canon" / "gs_local_activate.gs"
 GS_SEED_BIN = Path(os.environ.get("GS_SEED_BIN", str(ROOT / "bootstrap" / "gs-seed.x86_64.elf")))
 
 DOMAINS = [
@@ -95,12 +95,75 @@ PROOF_RE = re.compile(r"^triad-fp31:(\d+):d0=(\d+):d1=(\d+):d2=(\d+)$")
 PROD_PATH_DENY = ("/srv/office", "/srv/greenchat", "/srv/slteshka", "/var/lib/postgresql")
 
 
+def _ensure_activate_elf(repo_root: Path) -> Path:
+    src = repo_root / "tools" / "gs-canon" / "gs_local_activate.gs"
+    if not src.is_file():
+        raise RuntimeError(f"missing pure-GS activator source: {src}")
+    cas_dir = Path(os.environ.get("GS_CAS_DIR", str(repo_root / ".gs-cache" / "cas")))
+    elf = cas_dir / "gs_local_activate.elf"
+    if (not elf.is_file()) or (not os.access(elf, os.X_OK)) or (src.stat().st_mtime > elf.stat().st_mtime):
+        cas_dir.mkdir(parents=True, exist_ok=True)
+        seed = repo_root / "bootstrap" / "gs-seed.x86_64.elf"
+        r = subprocess.run(
+            [str(seed), "--det-compile", str(src), str(elf), "--no-isolate", "--cli", "--regions", "0", "--scalars", "0"],
+            capture_output=True, text=True,
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"failed compiling gs_local_activate.gs: {r.stderr or r.stdout}")
+        os.chmod(elf, 0o755)
+    return elf
+
+
+class _ActivateElf:
+    def __init__(self, elf: Path):
+        self._elf = elf
+
+    def activate(self, state_dir, consumer, artifact_path, new_version, source_ref, proof_digest, idempotency_key, confirm_cmd, dry_run=False, link_path=None):
+        cmd = [
+            str(self._elf), "activate",
+            "--state-dir", str(state_dir),
+            "--consumer", str(consumer),
+            "--artifact", str(artifact_path),
+            "--version", str(new_version),
+            "--source", str(source_ref),
+            "--proof", str(proof_digest),
+            "--idempotency-key", str(idempotency_key),
+        ]
+        if link_path:
+            cmd.extend(["--link", str(link_path)])
+        if dry_run:
+            cmd.append("--dry-run")
+        cmd.extend(["--confirm", *[str(x) for x in confirm_cmd]])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode not in (0, 1):
+            raise RuntimeError(f"gs_local_activate activate failed rc={r.returncode}: {r.stderr.strip()}")
+        rec = json.loads(r.stdout)
+        rec.setdefault("active_target", rec.get("active_target_after"))
+        return rec
+
+    def rollback(self, state_dir, consumer, rollback_of, idempotency_key, confirm_cmd, link_path=None, source_ref="rollback", proof_digest="rollback"):
+        cmd = [
+            str(self._elf), "rollback",
+            "--state-dir", str(state_dir),
+            "--consumer", str(consumer),
+            "--rollback-of", str(rollback_of),
+            "--idempotency-key", str(idempotency_key),
+            "--source", str(source_ref),
+            "--proof", str(proof_digest),
+        ]
+        if link_path:
+            cmd.extend(["--link", str(link_path)])
+        cmd.extend(["--confirm", *[str(x) for x in confirm_cmd]])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode not in (0, 1):
+            raise ValueError(r.stderr.strip() or f"gs_local_activate rollback failed rc={r.returncode}")
+        rec = json.loads(r.stdout)
+        rec.setdefault("active_target", rec.get("active_target_after"))
+        return rec
+
+
 def _load_activate_module():
-    spec = importlib.util.spec_from_file_location("gs_local_activate", str(ACTIVATE_PY))
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _ActivateElf(_ensure_activate_elf(ROOT))
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -453,7 +516,7 @@ def verify_staging_activation_receipts(
     chain: dict[str, int],
     work: Path,
 ) -> dict[str, Any]:
-    """Exercise real gs-local-activate.py v2 staging receipts & verify via op==2 + 8 neg gates."""
+    """Exercise real gs_local_activate.gs v2 staging receipts & verify via op==2 + 8 neg gates."""
     act_mod = _load_activate_module()
     state_dir = str(work / "staging_state")
     link_path = str(work / "staging_bin" / "gs-triad-verifier")
