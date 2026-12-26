@@ -1640,7 +1640,7 @@ effect(mmap)
 fn zero_dg_step(b:int, i:int) -> int =
   sb(b, 3401000 + i, 0) != 999999999 ? b : b;
 
-effect(mmap, net_unix)
+effect(mmap, connect)
 fn dg_connect_retry_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 3400240) == 1 ? b : (
     let fd = bslice_get_u64_le(b, 3400200) in
@@ -1650,7 +1650,7 @@ fn dg_connect_retry_step(b:int, _i:int) -> int =
     cr == 0 ? (bslice_put_u64_le_ret(b, 3400240, 1) != 999999999 ? b : b) : b
   );
 
-effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix)
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, socket, bind, connect)
 fn cmd_link_dgram(b:int) -> int =
   let slen = cstrlen(b, 3401240, 104) in
   let clen = cstrlen(b, 3401360, 104) in
