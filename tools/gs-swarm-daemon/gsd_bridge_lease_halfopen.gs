@@ -2,7 +2,7 @@
 // Canonical pure-GS zero-libc port-lease & half-open connection contract
 // for reverse-WS / revSSH bridge daemons.
 //
-// Invariants self-tested (BL=8/8, exit 0):
+// Invariants self-tested (BL=9/9, exit 0):
 //   1. superseded_release  : old cid lease released on session supersede
 //   2. public_port_taken   : active port owned by another cid -> -409
 //   3. first_byte_timeout  : 0 rx bytes past 5000 ms -> CLOSE_FIRST_BYTE (2)
@@ -10,7 +10,8 @@
 //   5. half_open_bridge    : active keepalive >= 3 missed probes -> CLOSE_HALF_OPEN (4)
 //   6. unknown_device_drop : dev_id<=0 or has_auth==0 -> fast-drop (0 slots allocated)
 //   7. valid_device_life   : valid dev_id acquires, handles rx, keeps alive, releases
-//   8. loopback_ws_upgrade : real AF_INET TCP accept -> HTTP/1.1 101 -> fast-drop vs lease
+//   8. loopback_ws_upgrade : real AF_INET TCP accept -> HTTP/1.1 101 -> fast-drop vs lease (SO_REUSEADDR)
+//   9. loopback_proxy_slice: client -> GS bridge -> echo upstream -> client (byte-exact)
 //
 // Action codes: 0=KEEP, 2=CLOSE_FIRST_BYTE, 3=CLOSE_IDLE, 4=CLOSE_HALF_OPEN
 // Error codes:  0=OK, -404=NOT_FOUND, -409=PUBLIC_PORT_TAKEN, -507=TABLE_FULL
@@ -295,6 +296,11 @@ effect(mmap, read, write, close) fn bl_handle_ws_conn(tbl:int, cfd:int, buf:int,
     )
   );
 
+// Enable SO_REUSEADDR (SOL_SOCKET=1, SO_REUSEADDR=2) before bind to avoid TIME_WAIT EADDRINUSE.
+effect(mmap, net_tcp) fn bl_enable_reuseaddr(fd:int, scratch:int) -> int =
+  let o = bl_set_u32(scratch, 0, 1) in
+  sys_setsockopt(fd, 1, 2, scratch + (o & 0), 4);
+
 // 8. loopback_ws_upgrade: real AF_INET TCP socket accept -> fast-drop probe -> valid lease
 effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -> int =
   let sa = tbl + 2048 in
@@ -303,6 +309,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -
   let rxbuf = tbl + 2368 in
   let zsa = bl_fill_sa_loopback(sa, 19317) in
   let srv = sys_socket(2, 1, 0) in
+  let _ra = srv >= 0 ? bl_enable_reuseaddr(srv, tbl + 2560) : -1 in
   let rb = srv >= 0 ? sys_bind(srv, sa + (zsa & 0), 16) : -1 in
   let rl = rb == 0 ? sys_listen(srv, 4) : -1 in
   // Case A: unauthenticated healthcheck probe -> HTTP 101 + fast-drop (0 slots used)
@@ -328,10 +335,56 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -
   let ok_101 = (rr1 == 36 && rr2 == 36 && bl_ub(rxbuf, 9) == 49 && bl_ub(rxbuf, 10) == 48 && bl_ub(rxbuf, 11) == 49) ? 1 : 0 in
   (h1 == 0 && free_after_probe == 0 && h2 == 1 && ok_101 == 1) ? (1 + ((cl1 + cl2 + clsrv) & 0)) : 0;
 
+// 9. loopback_proxy_slice: client -> GS bridge (:19317) -> echo upstream (:19318) -> client
+effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) -> int =
+  let sa_br = tbl + 2048 in
+  let sa_up = tbl + 2064 in
+  let one = tbl + 2560 in
+  let pbuf = tbl + 2688 in
+  let b1 = bl_fill_sa_loopback(sa_br, 19317) in
+  let b2 = bl_fill_sa_loopback(sa_up, 19318) in
+  // Bind bridge (:19317) and upstream echo (:19318) with SO_REUSEADDR
+  let br_srv = sys_socket(2, 1, 0) in
+  let ra1 = br_srv >= 0 ? bl_enable_reuseaddr(br_srv, one) : -1 in
+  let rb1 = br_srv >= 0 ? sys_bind(br_srv, sa_br + ((b1 + ra1) & 0), 16) : -1 in
+  let rl1 = rb1 == 0 ? sys_listen(br_srv, 4) : -1 in
+  let up_srv = sys_socket(2, 1, 0) in
+  let ra2 = up_srv >= 0 ? bl_enable_reuseaddr(up_srv, one) : -1 in
+  let rb2 = up_srv >= 0 ? sys_bind(up_srv, sa_up + ((b2 + ra2) & 0), 16) : -1 in
+  let rl2 = rb2 == 0 ? sys_listen(up_srv, 4) : -1 in
+  // Client sends "PING" to bridge
+  let pw = bl_sb(pbuf, 0, 80) + bl_sb(pbuf, 1, 73) + bl_sb(pbuf, 2, 78) + bl_sb(pbuf, 3, 71) in
+  let cli = (rl1 == 0 && rl2 == 0) ? sys_socket(2, 1, 0) : -1 in
+  let cc = cli >= 0 ? sys_connect(cli, sa_br, 16) : -1 in
+  let cw = cc == 0 ? sys_write(cli, pbuf + (pw & 0), 4) : -1 in
+  // Bridge accepts client, reads "PING", connects to upstream, forwards
+  let br_c = cw == 4 ? sys_accept(br_srv, 0, 0) : -1 in
+  let br_rn = br_c >= 0 ? sys_read(br_c, pbuf + 16, 16) : -1 in
+  let up_c = br_rn == 4 ? sys_socket(2, 1, 0) : -1 in
+  let uc = up_c >= 0 ? sys_connect(up_c, sa_up, 16) : -1 in
+  let uw = uc == 0 ? sys_write(up_c, pbuf + 16, 4) : -1 in
+  // Upstream accepts, echoes "PING" back
+  let up_a = uw == 4 ? sys_accept(up_srv, 0, 0) : -1 in
+  let ua_rn = up_a >= 0 ? sys_read(up_a, pbuf + 32, 16) : -1 in
+  let ua_wn = ua_rn == 4 ? sys_write(up_a, pbuf + 32, 4) : -1 in
+  // Bridge reads echo from upstream and writes back to client
+  let br_er = ua_wn == 4 ? sys_read(up_c, pbuf + 48, 16) : -1 in
+  let br_ew = br_er == 4 ? sys_write(br_c, pbuf + 48, 4) : -1 in
+  // Client reads echoed "PING" and verifies byte-exact match
+  let cr = br_ew == 4 ? sys_read(cli, pbuf + 64, 16) : -1 in
+  let ok = (cr == 4 && bl_ub(pbuf, 64) == 80 && bl_ub(pbuf, 65) == 73 && bl_ub(pbuf, 66) == 78 && bl_ub(pbuf, 67) == 71) ? 1 : 0 in
+  let cl0 = up_a >= 0 ? sys_close(up_a) : 0 in
+  let cl1 = up_c >= 0 ? sys_close(up_c) : 0 in
+  let cl2 = br_c >= 0 ? sys_close(br_c) : 0 in
+  let cl3 = cli >= 0 ? sys_close(cli) : 0 in
+  let cl4 = up_srv >= 0 ? sys_close(up_srv) : 0 in
+  let cl5 = br_srv >= 0 ? sys_close(br_srv) : 0 in
+  ok + ((cl0 + cl1 + cl2 + cl3 + cl4 + cl5) & 0);
+
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
-  // "BL=<d>/8\n"
+  // "BL=<d>/9\n"
   let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
-  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 56) + bl_sb(out, 6, 10) in
+  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 57) + bl_sb(out, 6, 10) in
   sys_write(1, out + ((z0 + z1) & 0), 7);
 
 effect(mmap, net_tcp, read, write, close, exit_group)
@@ -346,7 +399,8 @@ fn main() -> int =
   let p6 = test_unknown_device_fast_drop(tbl) in
   let p7 = test_valid_device_lifecycle(tbl) in
   let p8 = test_loopback_ws_upgrade(tbl) in
-  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 in
+  let p9 = test_loopback_proxy_slice(tbl) in
+  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 in
   let w = bl_emit_result(out, passed) in
-  let rc = passed == 8 ? 0 : 1 in
+  let rc = passed == 9 ? 0 : 1 in
   sys_exit(rc + (w & 0));
