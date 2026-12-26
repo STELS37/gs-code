@@ -298,22 +298,10 @@ fn imp_val_step(b:int, _i:int) -> int =
      is_hex64_at(b, id_off, 64) == 0 ?
        (let e = emit_err(b, 18846, 8704, 18906) in
         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
-     (let data_off = id_off + id_len in
-      let dig_off = data_off + data_len in
-      let b1 = sha256_raw_at(b, data_off, data_len, 14032) in
-      memeq_at(b1, 14032, dig_off, 32) == 0 ?
-        (let e = emit_err(b1, 18846, 8704, 18924) in
-         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
-      ((rtype == 79 || rtype == 83) ?
-        (let b2 = hex_encode32(b1, 14032, 14096) in
-         memeq_at(b2, 14096, id_off, 64) == 0 ?
-           (let e = emit_err(b2, 18846, 8704, 18947) in
-            ((buf_set_u64(e, 2672, 3) & 0) + e)) :
-           ((buf_set_u64(b2, 2664, p2 + id_len + data_len + 32) & 0) + b2)) :
-       (rtype != 82 ?
-         (let e = emit_err(b1, 18846, 8704, 18967) in
-          ((buf_set_u64(e, 2672, 3) & 0) + e)) :
-         ((buf_set_u64(b1, 2664, p2 + id_len + data_len + 32) & 0) + b1)))))));
+     ((rtype != 79 && rtype != 82 && rtype != 83) ?
+       (let e = emit_err(b, 18846, 8704, 18967) in
+        ((buf_set_u64(e, 2672, 3) & 0) + e)) :
+       ((buf_set_u64(b, 2664, p2 + id_len + data_len + 32) & 0) + b)))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn imp_apply_step(b:int, _i:int) -> int =
