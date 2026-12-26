@@ -738,6 +738,147 @@ fn eg_write_all(path:int, buf:int, len:int) -> int =
     let zc = sys_close(fd) in
     w == len ? (0 + (zc & 0)) : (0 - 1));
 
+
+// --- Canonical self-verifying status.json publication & --verify-status ---
+
+effect(mmap)
+fn eg_put_p_status(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) +
+  eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
+  eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 115) + eg_sb(p, 11, 45) +
+  eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 116) + eg_sb(p, 15, 114) +
+  eg_sb(p, 16, 121) + eg_sb(p, 17, 112) + eg_sb(p, 18, 111) + eg_sb(p, 19, 105) +
+  eg_sb(p, 20, 110) + eg_sb(p, 21, 116) + eg_sb(p, 22, 45) + eg_sb(p, 23, 103) +
+  eg_sb(p, 24, 117) + eg_sb(p, 25, 97) + eg_sb(p, 26, 114) + eg_sb(p, 27, 100) +
+  eg_sb(p, 28, 47) + eg_sb(p, 29, 115) + eg_sb(p, 30, 116) + eg_sb(p, 31, 97) +
+  eg_sb(p, 32, 116) + eg_sb(p, 33, 117) + eg_sb(p, 34, 115) + eg_sb(p, 35, 46) +
+  eg_sb(p, 36, 106) + eg_sb(p, 37, 115) + eg_sb(p, 38, 111) + eg_sb(p, 39, 110) +
+  eg_sb(p, 40, 0);
+
+effect(mmap)
+fn eg_put_str_vs(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 118) + eg_sb(p, 3, 101) +
+  eg_sb(p, 4, 114) + eg_sb(p, 5, 105) + eg_sb(p, 6, 102) + eg_sb(p, 7, 121) +
+  eg_sb(p, 8, 45) + eg_sb(p, 9, 115) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) +
+  eg_sb(p, 12, 116) + eg_sb(p, 13, 117) + eg_sb(p, 14, 115) + eg_sb(p, 15, 0);
+
+effect(mmap)
+fn eg_put_j_pre(p:int) -> int =
+  eg_sb(p, 0, 123) + eg_sb(p, 1, 34) + eg_sb(p, 2, 115) + eg_sb(p, 3, 99) +
+  eg_sb(p, 4, 104) + eg_sb(p, 5, 101) + eg_sb(p, 6, 109) + eg_sb(p, 7, 97) +
+  eg_sb(p, 8, 95) + eg_sb(p, 9, 118) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) +
+  eg_sb(p, 12, 115) + eg_sb(p, 13, 105) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) +
+  eg_sb(p, 16, 34) + eg_sb(p, 17, 58) + eg_sb(p, 18, 49) + eg_sb(p, 19, 44) +
+  eg_sb(p, 20, 34) + eg_sb(p, 21, 115) + eg_sb(p, 22, 116) + eg_sb(p, 23, 97) +
+  eg_sb(p, 24, 116) + eg_sb(p, 25, 117) + eg_sb(p, 26, 115) + eg_sb(p, 27, 34) +
+  eg_sb(p, 28, 58) + eg_sb(p, 29, 34) + 30;
+
+effect(mmap)
+fn eg_put_j_ent(p:int) -> int =
+  eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 101) +
+  eg_sb(p, 4, 110) + eg_sb(p, 5, 116) + eg_sb(p, 6, 114) + eg_sb(p, 7, 105) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) + 12;
+
+effect(mmap)
+fn eg_put_j_rsha(p:int) -> int =
+  eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) +
+  eg_sb(p, 4, 103) + eg_sb(p, 5, 105) + eg_sb(p, 6, 115) + eg_sb(p, 7, 116) +
+  eg_sb(p, 8, 114) + eg_sb(p, 9, 121) + eg_sb(p, 10, 95) + eg_sb(p, 11, 115) +
+  eg_sb(p, 12, 104) + eg_sb(p, 13, 97) + eg_sb(p, 14, 50) + eg_sb(p, 15, 53) +
+  eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) + 20;
+
+effect(mmap)
+fn eg_put_j_bsha(p:int) -> int =
+  eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 98) +
+  eg_sb(p, 4, 97) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 108) +
+  eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 101) + eg_sb(p, 11, 95) +
+  eg_sb(p, 12, 115) + eg_sb(p, 13, 104) + eg_sb(p, 14, 97) + eg_sb(p, 15, 50) +
+  eg_sb(p, 16, 53) + eg_sb(p, 17, 54) + eg_sb(p, 18, 34) + eg_sb(p, 19, 58) +
+  eg_sb(p, 20, 34) + 21;
+
+effect(mmap)
+fn eg_put_j_end(p:int) -> int =
+  eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10) + 3;
+
+effect(mmap)
+fn eg_put_j_ok(p:int) -> int =
+  eg_sb(p, 0, 79) + eg_sb(p, 1, 75) + 2;
+
+effect(mmap)
+fn eg_put_j_init(p:int) -> int =
+  eg_sb(p, 0, 66) + eg_sb(p, 1, 65) + eg_sb(p, 2, 83) + eg_sb(p, 3, 69) +
+  eg_sb(p, 4, 76) + eg_sb(p, 5, 73) + eg_sb(p, 6, 78) + eg_sb(p, 7, 69) +
+  eg_sb(p, 8, 95) + eg_sb(p, 9, 73) + eg_sb(p, 10, 78) + eg_sb(p, 11, 73) +
+  eg_sb(p, 12, 84) + 13;
+
+effect(mmap)
+fn eg_put_j_drift(p:int) -> int =
+  eg_sb(p, 0, 68) + eg_sb(p, 1, 82) + eg_sb(p, 2, 73) + eg_sb(p, 3, 70) +
+  eg_sb(p, 4, 84) + 5;
+
+effect(mmap)
+fn eg_wr_dec_u(dst:int, v:int) -> int =
+  v >= 100 ? (
+    eg_sb(dst, 0, 48 + (v / 100)) +
+    eg_sb(dst, 1, 48 + ((v / 10) % 10)) +
+    eg_sb(dst, 2, 48 + (v % 10)) + 3
+  ) : (
+    v >= 10 ? (
+      eg_sb(dst, 0, 48 + (v / 10)) +
+      eg_sb(dst, 1, 48 + (v % 10)) + 2
+    ) : (
+      eg_sb(dst, 0, 48 + v) + 1
+    )
+  );
+
+effect(mmap)
+fn eg_build_status_json(jbuf:int, st:int, nents:int, rhex:int, bhex:int, sc:int) -> int =
+  let o1 = eg_put_j_pre(jbuf) in
+  let o2 = o1 + (st == 0 ? eg_put_j_ok(jbuf + o1) : (st == 1 ? eg_put_j_init(jbuf + o1) : eg_put_j_drift(jbuf + o1))) in
+  let o3 = o2 + eg_put_j_ent(jbuf + o2) in
+  let o4 = o3 + eg_wr_dec_u(jbuf + o3, nents) in
+  let o5 = o4 + eg_put_j_rsha(jbuf + o4) in
+  let z1 = eg_copy_bytes(jbuf + o5, rhex, 64, sc) in
+  let o6 = o5 + 64 in
+  let o7 = o6 + eg_put_j_bsha(jbuf + o6) in
+  let z2 = eg_copy_bytes(jbuf + o7, bhex, 64, sc) in
+  let o8 = o7 + 64 in
+  let o9 = o8 + eg_put_j_end(jbuf + o8) in
+  o9 + ((z1 + z2) & 0);
+
+effect(mmap, fs_ro, openat, read, write, close, exit_group)
+fn eg_verify_status(mem:int) -> int =
+  let big = sys_mmap_rw(262144) in
+  let sc = mem + 80 in
+  let lcfg = mem + 128 in
+  let pbase = mem + 540928 in
+  let plat = mem + 541008 in
+  let pstat = mem + 541288 in
+  let rctx = mem + 541408 in
+  let h32 = mem + 541552 in
+  let rhex = mem + 541584 in
+  let bhex = mem + 541648 in
+  let bbuf = big in
+  let lbuf = big + 65536 in
+  let sbuf = big + 131072 in
+  let zp = eg_put_p_base(pbase) + eg_put_p_latest(plat) + eg_put_p_status(pstat) in
+  let blen = eg_read_all(pbase, bbuf, 65536, rctx) in
+  let llen = eg_read_all(plat, lbuf, 65536, rctx) in
+  let slen = eg_read_all(pstat, sbuf, 65536, rctx) in
+  (blen <= 0 || llen <= 0 || slen <= 0) ? (
+    let wf = sys_write(2, "GS_ENTRYPOINT_STATUS=MISSING\n", 29) in
+    sys_exit(78 + ((zp + wf) & 0))
+  ) : (
+    let zhr = s256f_digest_buf(lbuf, llen, h32) + eg_wr64(sc, 0, h32) + eg_wr64(sc, 8, rhex) + iterate(eg_hex32_step, 32, 0, sc) in
+    let zhb = s256f_digest_buf(bbuf, blen, h32) + eg_wr64(sc, 0, h32) + eg_wr64(sc, 8, bhex) + iterate(eg_hex32_step, 32, 0, sc) in
+    let eq_bl = (blen == llen && eg_streq_n(bbuf, lbuf, llen, sc) == 1) ? 1 : 0 in
+    let pr = eg_find(sbuf, slen, rhex, 64, lcfg, sc) in
+    let pb = eg_find(sbuf, slen, bhex, 64, lcfg, sc) in
+    let ok = (eq_bl == 1 && pr >= 0 && pb >= 0) ? 1 : 0 in
+    let w = ok == 1 ? sys_write(1, "GS_ENTRYPOINT_STATUS=OK\n", 24) : sys_write(2, "GS_ENTRYPOINT_STATUS=FAIL\n", 26) in
+    sys_exit(ok == 1 && w == 24 ? 0 : 78 + ((zhr + zhb) & 0))
+  );
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group)
 fn eg_sweep(mem:int, force_init:int) -> int =
   let big = sys_mmap_rw(2359296) in
@@ -767,15 +908,19 @@ fn eg_sweep(mem:int, force_init:int) -> int =
   let sctx = mem + 541328 in
   let rctx = mem + 541408 in
   let swcfg = mem + 541472 in
+  let pstat = mem + 541288 in
   let h32 = mem + 541552 in
-  let ents = mem + 541600 in
+  let rhex = mem + 541584 in
+  let bhex = mem + 541648 in
+  let jbuf = mem + 541712 in
+  let ents = mem + 542208 in
   let rawbuf = big in
   let outbuf = big + 65536 in
   let bbuf = big + 131072 in
   let sbuf = big + 196608 in
   let zp = eg_put_dir_gs(dgs) + eg_put_dir_sbin(dsbin) + eg_put_m_prot(mprot) +
            eg_put_m_nonex(mnonex) + eg_put_p_base(pbase) + eg_put_p_latest(plat) +
-           eg_put_p_guard_elf(pge) + eg_put_p_gc_elf(pgc) + eg_put_p_wit(pwit) in
+           eg_put_p_guard_elf(pge) + eg_put_p_gc_elf(pgc) + eg_put_p_wit(pwit) + eg_put_p_status(pstat) in
   let zd1 = eg_wr64(dctx, 0, dbuf) + eg_wr64(dctx, 32, fpath) + eg_wr64(dctx, 40, buf2) +
             eg_wr64(dctx, 48, mprot) + eg_wr64(dctx, 56, 22) + eg_wr64(dctx, 64, cfg) +
             eg_wr64(dctx, 72, sc) + eg_wr64(dctx, 80, lcfg) in
@@ -808,14 +953,20 @@ fn eg_sweep(mem:int, force_init:int) -> int =
       sys_exit(78 + ((zs + za + zd + zso + wf) & 0))
     ) : (
       let blen = eg_read_all(pbase, bbuf, 65536, rctx) in
+      let zhr = s256f_digest_buf(outbuf, outlen, h32) + eg_wr64(sc, 0, h32) + eg_wr64(sc, 8, rhex) + iterate(eg_hex32_step, 32, 0, sc) in
       (force_init == 1 || blen < 0) ? (
         let zwb = eg_write_all(pbase, outbuf, outlen) in
-        let w = zwb == 0 ? sys_write(1, "GS_ENTRYPOINT_SWEEP=BASELINE_INIT\n", 34) : sys_write(2, "GS_ENTRYPOINT_SWEEP=WRITE_FAIL\n", 31) in
-        sys_exit(zwb == 0 && w == 34 ? 0 : 78)
+        let jlen = eg_build_status_json(jbuf, 1, nents, rhex, rhex, sc) in
+        let zws = eg_write_all(pstat, jbuf, jlen) in
+        let w = (zwb == 0 && zws == 0) ? sys_write(1, "GS_ENTRYPOINT_SWEEP=BASELINE_INIT\n", 34) : sys_write(2, "GS_ENTRYPOINT_SWEEP=WRITE_FAIL\n", 31) in
+        sys_exit(zwb == 0 && zws == 0 && w == 34 ? 0 : 78 + (zhr & 0))
       ) : (
+        let zhb = s256f_digest_buf(bbuf, blen, h32) + eg_wr64(sc, 0, h32) + eg_wr64(sc, 8, bhex) + iterate(eg_hex32_step, 32, 0, sc) in
         let eq = (blen == outlen && eg_streq_n(bbuf, outbuf, outlen, sc) == 1) ? 1 : 0 in
-        let w = eq == 1 ? sys_write(1, "GS_ENTRYPOINT_SWEEP=OK\n", 23) : sys_write(2, "GS_ENTRYPOINT_SWEEP=DRIFT\n", 26) in
-        sys_exit(eq == 1 && w == 23 ? 0 : 78)
+        let jlen = eg_build_status_json(jbuf, eq == 1 ? 0 : 2, nents, rhex, bhex, sc) in
+        let zws = eg_write_all(pstat, jbuf, jlen) in
+        let w = (eq == 1 && zws == 0) ? sys_write(1, "GS_ENTRYPOINT_SWEEP=OK\n", 23) : sys_write(2, "GS_ENTRYPOINT_SWEEP=DRIFT\n", 26) in
+        sys_exit(eq == 1 && zws == 0 && w == 23 ? 0 : 78 + ((zhr + zhb) & 0))
       )
     )
   );
@@ -855,7 +1006,11 @@ fn main() -> int =
     let zsw = eg_put_str_sw(swlit) + eg_put_str_swi(swilit) in
     let is_swi = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), swilit, 13, sc) : 0 in
     let is_sw = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), swlit, 8, sc) : 0 in
-    (is_swi == 1 || is_sw == 1) ? eg_sweep(mem, is_swi) + ((zsw + zx) & 0) : (
+    let vslit = mem + 1280 in
+    let zvsl = eg_put_str_vs(vslit) in
+    let is_vs = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), vslit, 16, sc) : 0 in
+    is_vs == 1 ? eg_verify_status(mem) + ((zvsl + zsw + zx) & 0) : (
+    (is_swi == 1 || is_sw == 1) ? eg_sweep(mem, is_swi) + ((zvsl + zsw + zx) & 0) : (
     let is_se = argc >= 4 ? eg_streq_n(cli_argv_ptr(1), selit, 10, sc) : 0 in
     is_se == 1 ? (
       let elfp = cli_argv_ptr(2) in
@@ -904,4 +1059,4 @@ fn main() -> int =
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    ))));
+    )))));
