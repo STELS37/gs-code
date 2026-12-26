@@ -1,8 +1,8 @@
 # Pure-GS Cap-IO Seccomp Sandbox Prototype & Cutover Plan
 
-**Task:** `GS-MASTER-CAP-IO-SECCOMP-PURE-GS`  
-**Status:** Isolated prototype complete & verified (`28/28 PASS`, `DET=2/2`, `INTERP=0 DYN_SEC=0 NEEDED=0`, 100% parity with `examples/cap-io-service/gs_cap_bpf_run.c`).  
-**`examples/cap-io-service/gs_cap_bpf_run.c`:** **RETAINED** (referenced by mandatory check `test-cap-bpf-apps` in `ci/mandatory-checks.json`, plus 4 scripts & 2 docs; active `gs_driver_p3.elf` runtime fence untouched).
+**Task:** `GS-MASTER-CAP-IO-SECCOMP-PURE-GS` → `GS-MASTER-CAP-IO-REAL-PARITY-AND-SWITCHOVER`  
+**Status:** Isolated prototype complete & real-app parity verified (`29/29 PASS` in `build_and_test.sh`, `DET=2/2`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `GS_CAP_BPF_RUN_BIN` override wired in `scripts/test-cap-bpf-apps.sh` (passes `ops_policy_oracle_gs.elf` zero-libc check; pre-existing `ERR S1` on `greenchat` `law` block blocks full `6/6`)).  
+**`examples/cap-io-service/gs_cap_bpf_run.c`:** **RETAINED** (default C reference for mandatory check `test-cap-bpf-apps` in `ci/mandatory-checks.json`, plus 4 caller scripts & 2 docs; active `gs_driver_p3.elf` runtime fence untouched). Opt-in prototype testing is now wired via `GS_CAP_BPF_RUN_BIN`.
 
 ## 1. Delivered Prototype (`integration/cap-io-seccomp-pure-gs/`)
 
@@ -25,7 +25,9 @@
 - Build: `as --64` + `ld -static --no-dynamic-linker -s -nostdlib -e _start -Ttext-segment=0x1000000` (zero `.c`, zero libc).
 - Binary: `8,984 B` (696 B smaller than the `9,680 B` C reference), `INTERP=0 DYN_SEC=0 NEEDED=0`, `LOAD` vaddr `0x0000000001000000`.
 - Reproducibility: `2/2` bit-exact (`5f874d439a28cc3d5a2ed62066e15eaf64a603b7c1f100eb58e0d09c0ecb1d3f`).
-- Tests: `28/28 PASS, FAIL=0` (positive `guest_ok`, `guest_mmap_rw`; negative fail-closed seccomp `getpid`→`-EPERM`/`rc=42`, `mmap(PROT_EXEC)`→`-EPERM`/`rc=43`, `openat`→`-EPERM`/`rc=44`; negative loader codes `2/10/11/12/13/18`; `env -i PATH=""`; 1:1 parity on rc/stdout/stderr with `gs_cap_bpf_run.c`).
+- Tests: `29/29 PASS, FAIL=0` (positive `guest_ok`, `guest_mmap_rw`; negative fail-closed seccomp `getpid`→`-EPERM`/`rc=42`, `mmap(PROT_EXEC)`→`-EPERM`/`rc=43`, `openat`→`-EPERM`/`rc=44`; negative loader codes `2/10/11/12/13/18`; `env -i PATH=""`; 1:1 parity on rc/stdout/stderr with `gs_cap_bpf_run.c`; `real_cap_io_service_parity` **4/4** binary `u64` vectors `405/65929/403/403`).
+- `scripts/build-pure-gs.sh` root cause on `examples/cap-io-service/main.gs`: returns `ERR S1` (`rc=1`) solely because `gs_launcher_p2.elf` does not flatten `import std/*` directives (10 transitive deps via `scripts/pure-gs/gs_build.elf --list-deps`). Once flattened (or built via `scripts/gs build --incremental`), `scripts/build-pure-gs.sh`, `gs_driver_p3.elf --det-compile`, and `scripts/gs build --incremental` all produce the identical zero-libc `4,387 B` ELF64 (`sha256=dab7f0b02c5be6c79fa4ef76013cede7d708c19731c4ec0540b51eb2dfa8b823`, `INTERP=0`, `DYNAMIC=0`, `LOAD=0x400000`). No blocker in fenced `gs_driver_p3.elf`.
+- `GS_CAP_BPF_RUN_BIN` switchover check: `GS_CAP_BPF_RUN_BIN` override is wired in `scripts/test-cap-bpf-apps.sh` (`runner_mode=prebuilt` vs `gcc_ref`); `gs_cap_bpf_run_proto.elf` passes the `ops_policy_oracle_gs.elf` zero-libc check, and `scripts/test-cap-bpf-apps.sh` now invokes `gs_cap_bpf_gen.elf` directly (fixing `sh "$GEN"`). Full `6/6` run is currently blocked in both `prebuilt` and `gcc_ref` modes by a pre-existing `ERR S1` when `gs_driver_p3.elf` compiles `apps/pure-gs/greenchat/main.gs` (`law gc_zero_baseline_contract`).
 
 ## 3. Cutover Plan (When `gs_driver_p3.elf` Fence Lifts)
 

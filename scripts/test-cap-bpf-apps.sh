@@ -6,28 +6,26 @@ set -eu
 
 SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-CAS_DIR="${GS_CAS_DIR:-$ROOT_DIR/.gs-cache/cas}"
-resolve_elf() {
-  for _c in "$CAS_DIR/$1" "$ROOT_DIR/.gs-cache/$1" "$ROOT_DIR/bootstrap/stages/$1"; do
-    [ -x "$_c" ] && { printf '%s\n' "$_c"; return 0; }
-  done
-  printf '%s\n' "$CAS_DIR/$1"
-}
-ENV_EXEC="$(resolve_elf gs_env_exec.elf)"
-DRIVER_ELF="$(resolve_elf gs_driver_p3.elf)"
-[ -x "$DRIVER_ELF" ] || DRIVER_ELF="$ROOT_DIR/bootstrap/gs-seed.x86_64.elf"
-PACK="$(resolve_elf gs_pack_le.elf)"
-OD="$(resolve_elf gs_od_read.elf)"
+BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
+ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
+DRIVER_ELF="$BIN_DIR/gs_driver_p3.elf"
+PACK="$BIN_DIR/gs_pack_le.elf"
+OD="$BIN_DIR/gs_od_read.elf"
 GEN="$SCRIPT_DIR/pure-gs/gs_cap_bpf_gen.elf"
 MANIFEST="$ROOT_DIR/examples/cap-io-service/manifest.json"
 RUN_SRC="$ROOT_DIR/examples/cap-io-service/gs_cap_bpf_run.c"
 
-for f in "$ENV_EXEC" "$DRIVER_ELF" "$PACK" "$OD" "$GEN" "$MANIFEST" "$RUN_SRC"; do
+for f in "$ENV_EXEC" "$DRIVER_ELF" "$PACK" "$OD" "$GEN" "$MANIFEST"; do
   [ -f "$f" ] || { echo "GS_CAP_BPF_APPS=FAIL missing=$f" >&2; exit 1; }
 done
-if ! command -v gcc >/dev/null 2>&1; then
-  echo "GS_CAP_BPF_APPS=FAIL reason=missing_gcc" >&2
-  exit 1
+if [ -n "${GS_CAP_BPF_RUN_BIN:-}" ]; then
+  [ -x "$GS_CAP_BPF_RUN_BIN" ] || { echo "GS_CAP_BPF_APPS=FAIL missing_or_nonexec=$GS_CAP_BPF_RUN_BIN" >&2; exit 1; }
+else
+  [ -f "$RUN_SRC" ] || { echo "GS_CAP_BPF_APPS=FAIL missing=$RUN_SRC" >&2; exit 1; }
+  if ! command -v gcc >/dev/null 2>&1; then
+    echo "GS_CAP_BPF_APPS=FAIL reason=missing_gcc" >&2
+    exit 1
+  fi
 fi
 
 now_ms() {
@@ -63,14 +61,22 @@ first_i64() {
   printf '%s\n' "${1:-}"
 }
 
-# 1. Generate pure-kv classic BPF header from manifest.json and compile freestanding runner
-sh "$GEN" "$MANIFEST" "$WORK/gs_cap_bpf_gen.h" --profile pure-kv --allow-stack-seccomp
+# 1. Generate pure-kv classic BPF header from manifest.json and select runner
+#    (optional GS_CAP_BPF_RUN_BIN override allows verifying a prebuilt zero-libc runner
+#     such as integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.elf without deleting gs_cap_bpf_run.c)
+"$GEN" "$MANIFEST" "$WORK/gs_cap_bpf_gen.h" --profile pure-kv --allow-stack-seccomp
 BPF_INSNS="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_INSNS)"
 BPF_BYTES="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_BYTES)"
 
-RUNNER="$WORK/gs_cap_bpf_run.elf"
-gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
-  -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"
+if [ -n "${GS_CAP_BPF_RUN_BIN:-}" ]; then
+  RUNNER="$GS_CAP_BPF_RUN_BIN"
+  RUNNER_MODE="prebuilt"
+else
+  RUNNER="$WORK/gs_cap_bpf_run.elf"
+  RUNNER_MODE="gcc_ref"
+  gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
+    -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"
+fi
 
 OPS_ORACLE="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"
 [ -x "$OPS_ORACLE" ] || { echo "GS_CAP_BPF_APPS=FAIL reason=missing_oracle" >&2; exit 1; }
@@ -176,5 +182,5 @@ for spec in $APPS; do
     "$app" "$scalars" "$elf_sz" "$bpf_z" "$bpf_nz" "$RUNS" "$raw_ms" "$RUNS" "$bpf_ms"
 done
 
-printf 'GS_CAP_BPF_APPS=PASS apps=%d/%d zero_parity=%d/%d nz_parity=%d/%d runner=%sB bpf=%sinsns/%sB runs=%d total_raw_ms=%d total_bpf_ms=%d zero_libc=1\n' \
-  "$TOTAL" "$TOTAL" "$ZERO_OK" "$TOTAL" "$NZ_OK" "$TOTAL" "$RUNNER_BYTES" "$BPF_INSNS" "$BPF_BYTES" "$RUNS" "$SUM_RAW_MS" "$SUM_BPF_MS"
+printf 'GS_CAP_BPF_APPS=PASS apps=%d/%d zero_parity=%d/%d nz_parity=%d/%d runner_mode=%s runner=%sB bpf=%sinsns/%sB runs=%d total_raw_ms=%d total_bpf_ms=%d zero_libc=1\n' \
+  "$TOTAL" "$TOTAL" "$ZERO_OK" "$TOTAL" "$NZ_OK" "$TOTAL" "$RUNNER_MODE" "$RUNNER_BYTES" "$BPF_INSNS" "$BPF_BYTES" "$RUNS" "$SUM_RAW_MS" "$SUM_BPF_MS"

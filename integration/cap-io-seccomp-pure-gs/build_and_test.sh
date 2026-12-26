@@ -295,29 +295,57 @@ else
   fail "neg_reject_dynamic_bin_true (rc=$dyn_rc)"
 fi
 
-# 6. Check real pure-GS guest ELF parity if scripts/build-pure-gs.sh works
-if [ -x "$REPO_ROOT/scripts/build-pure-gs.sh" ] && [ -f "$REPO_ROOT/examples/cap-io-service/main.gs" ]; then
+# 6. Real pure-GS guest ELF parity (flatten import std/* since gs_launcher_p2.elf expects flattened input)
+if [ -x "$REPO_ROOT/scripts/build-pure-gs.sh" ] && [ -x "$REPO_ROOT/scripts/pure-gs/gs_build.elf" ] && [ -f "$REPO_ROOT/examples/cap-io-service/main.gs" ]; then
+  APP_SRC="$REPO_ROOT/examples/cap-io-service/main.gs"
+  APP_SNAP="$WORK/cap_io_service.snap.gs"
+  APP_DEPS="$WORK/cap_io_service.deps"
+  "$REPO_ROOT/scripts/pure-gs/gs_build.elf" --list-deps "$APP_SRC" > "$APP_DEPS"
+  printf '%s\n' "$APP_SRC" >> "$APP_DEPS"
+  : > "$APP_SNAP"
+  while IFS= read -r df || [ -n "$df" ]; do
+    [ -n "$df" ] || continue
+    grep -v '^[[:space:]]*import ' "$df" >> "$APP_SNAP" || true
+  done < "$APP_DEPS"
+
   set +e
   "$REPO_ROOT/scripts/build-pure-gs.sh" \
-    "$REPO_ROOT/examples/cap-io-service/main.gs" \
+    "$APP_SNAP" \
     "$WORK/cap_io_service.elf" \
     --regions 0 --scalars 3 --scalar-result >/dev/null 2>&1
   b_rc=$?
   set -e
   if [ "$b_rc" -eq 0 ] && [ -f "$WORK/cap_io_service.elf" ]; then
-    set +e
-    printf '1 128 27\n' | "$PROTO" "$WORK/cap_io_service.elf" >"$WORK/app_p.out" 2>/dev/null
-    ap_rc=$?
-    printf '1 128 27\n' | "$REF" "$WORK/cap_io_service.elf" >"$WORK/app_r.out" 2>/dev/null
-    ar_rc=$?
-    set -e
-    if [ "$ap_rc" -eq "$ar_rc" ] && cmp -s "$WORK/app_p.out" "$WORK/app_r.out"; then
-      ok "real_cap_io_service_parity (rc=$ap_rc out=$(tr -d '\n' < "$WORK/app_p.out"))"
-    else
-      fail "real_cap_io_service_parity (proto_rc=$ap_rc ref_rc=$ar_rc)"
+    PACK="$REPO_ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
+    OD="$REPO_ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
+    APP_ELF="$WORK/cap_io_service.elf"
+    APP_SHA="$(sha256sum "$APP_ELF" | awk '{print $1}')"
+    APP_OK=1
+    for vec in "1:128:27:405" "2:64:24:65929" "1:128:16:403" "1:128:0:403"; do
+      m="$(printf '%s' "$vec" | cut -d: -f1)"
+      p="$(printf '%s' "$vec" | cut -d: -f2)"
+      c="$(printf '%s' "$vec" | cut -d: -f3)"
+      exp="$(printf '%s' "$vec" | cut -d: -f4)"
+      "$PACK" u64 "$m" "$p" "$c" > "$WORK/app.in"
+      set +e
+      raw_v="$("$APP_ELF" < "$WORK/app.in" 2>/dev/null | "$OD" i64 | awk '{print $1}')"
+      ap_v="$("$PROTO" "$APP_ELF" < "$WORK/app.in" 2>"$WORK/app_p.err" | "$OD" i64 | awk '{print $1}')"
+      ap_rc=$?
+      ar_v="$("$REF" "$APP_ELF" < "$WORK/app.in" 2>"$WORK/app_r.err" | "$OD" i64 | awk '{print $1}')"
+      ar_rc=$?
+      set -e
+      if [ "$ap_rc" -eq 0 ] && [ "$ar_rc" -eq 0 ] && [ "$ap_v" = "$ar_v" ] && [ "$ap_v" = "$raw_v" ] && [ "$ap_v" = "$exp" ] && cmp -s "$WORK/app_p.err" "$WORK/app_r.err"; then
+        :
+      else
+        APP_OK=0
+        fail "real_cap_io_service_parity vec=$m,$p,$c raw=$raw_v proto=$ap_v/rc=$ap_rc ref=$ar_v/rc=$ar_rc exp=$exp"
+      fi
+    done
+    if [ "$APP_OK" -eq 1 ]; then
+      ok "real_cap_io_service_parity (4/4 vectors sha256=$APP_SHA)"
     fi
   else
-    printf 'SKIP: real_cap_io_service_parity (build rc=%s)\n' "$b_rc"
+    fail "real_cap_io_service_parity (flattened build rc=$b_rc)"
   fi
 fi
 
