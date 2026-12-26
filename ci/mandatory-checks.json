@@ -513,7 +513,8 @@
       "source": "scripts/test-std-schema.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-schema.py"
+        "scripts/test-std-schema.py",
+        "std/schema_core.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -523,7 +524,8 @@
       },
       "real_failures": [
         "schema_parse_failure",
-        "schema_contract_drift"
+        "schema_contract_drift",
+        "schema_core_contract_regression"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
@@ -2299,7 +2301,8 @@
         "scripts/gs-target-emit.py",
         "scripts/gs_mini_lower.py",
         "examples/cross-platform-exam/kv_fnv_core.gs",
-        "ci/platform-capabilities.json"
+        "ci/platform-capabilities.json",
+        "std/target_cap_router.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -2307,7 +2310,8 @@
         "description": "exit 0 and MULTI_TARGET_ROUTER_EXAM_PASS (x86_64==wasm32 4/4 exact, aarch64 QEMU exit_u8 exact, det=2/2 each, fail-closed 5/5)"
       },
       "real_failures": [
-        "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux"
+        "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux",
+        "target_cap_router_regression"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
@@ -2518,7 +2522,8 @@
       "tool": "python3",
       "inputs": [
         "scripts/gs-symbol-store.py",
-        "scripts/gs-impact-engine.py"
+        "scripts/gs-impact-engine.py",
+        "tools/gs-symbol-store/gs_symstore_dag.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -2526,7 +2531,8 @@
         "description": "exit 0"
       },
       "real_failures": [
-        "regression in scripts/test-symstore-repo-health.py"
+        "regression in scripts/test-symstore-repo-health.py",
+        "symstore_dag_refs_index_refresh_regression"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
