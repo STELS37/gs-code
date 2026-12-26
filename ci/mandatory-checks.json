@@ -8796,6 +8796,61 @@
       "depends_on": [],
       "command": "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multicall_router.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ tools/gs-cli/gs_multicall_router.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-cli/gs_multicall_router.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; R=\"$(env -i PATH=\"\" \"$OUT\" --list-routes)\"; D=\"$(env -i PATH=\"\" \"$OUT\" doctor)\"; N=\"$(printf \"%s\\n\" \"$R\" | wc -l | tr -d \" \")\"; EXP=\"$(printf \"%s\\n\" \"1 doctor\" \"2 mcp/ctl\" \"3 hook\" \"4 emit\" \"5 link\" \"6 atlas\" \"7 seccomp\" \"8 vpn\" \"9 arena\" \"10 chaos\" \"11 build\" \"12 f32ir\" \"13 bridge\" \"14 vpnlive\" \"15 game60\" \"16 evolve\" \"17 gc\" \"18 deps\" \"19 tun\" \"20 lsp\")\"; [ \"$N\" = \"20\" ] && [ \"$R\" = \"$EXP\" ] && printf \"%s\" \"$D\" | grep -q \"routes=20\" && for tok in $(printf \"%s\\n\" \"$R\" | awk '{print $2}' | tr \"/\" \" \"); do printf \"%s\" \"$D\" | grep -q \"$tok\" || { echo \"MISSING_IN_DOCTOR=$tok\"; exit 1; }; done && echo \"GS_MULTICALL_ROUTES_OK routes=20 ssot=parity\"",
       "description": "Verify multicall router --list-routes SSOT (all 20 exact routes 1..20) and dynamic parity with doctor output under env -i PATH=\"\"."
+    },
+    {
+      "id": "gs-surface-v94-lsp-e2e",
+      "source": "tools/gs-lsp/gs_lsp.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-lsp/gs_lsp.gs",
+        "tools/gs-cli/gs_surface_lower.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: native zero-libc gs_lsp.elf --self-e2e (8 steps: init,didOpen,def,hover,completion,didChange,didSave,shutdown) + --self under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gs_surface_lsp_e2e_or_col_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "cmd": "LSP=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_lsp.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$LSP\" ] || [ tools/gs-lsp/gs_lsp.gs -nt \"$LSP\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-lsp/gs_lsp.gs \"$LSP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$LSP\"; fi; env -i PATH=\"\" \"$LSP\" --self | grep -q \"GS_LSP_SELFTEST_PASS\" && env -i PATH=\"\" \"$LSP\" --self-e2e | grep -q \"GS_LSP_SELF_E2E=PASS steps=8\"",
+      "command": [
+        "sh",
+        "-c",
+        "LSP=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_lsp.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$LSP\" ] || [ tools/gs-lsp/gs_lsp.gs -nt \"$LSP\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-lsp/gs_lsp.gs \"$LSP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$LSP\"; fi; env -i PATH=\"\" \"$LSP\" --self | grep -q \"GS_LSP_SELFTEST_PASS\" && env -i PATH=\"\" \"$LSP\" --self-e2e | grep -q \"GS_LSP_SELF_E2E=PASS steps=8\""
+      ]
+    },
+    {
+      "id": "gs-surface-dep-hash-pqc-bench",
+      "source": "tools/gs-cli/gs_surface_lower.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-cli/gs_surface_lower.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: 36-module dep-hash --pqc --json (SHAKE256 PQC-Only) median < 50 ms under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gs_surface_dep_hash_pqc_latency_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "cmd": "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'",
+      "command": [
+        "sh",
+        "-c",
+        "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
