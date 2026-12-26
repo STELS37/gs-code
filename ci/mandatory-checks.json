@@ -4146,6 +4146,43 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime"
+    },
+    {
+      "id": "test-compute-plane-queue-gate-pure-gs",
+      "source": "std/compute_plane_queue_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_plane_queue_gate.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CP_QUEUE=PASS preempt=OK timeout_cancel=OK burst=64/64 zero_libc=1"
+      },
+      "real_failures": [
+        "cp_queue_p0_preemption_failed",
+        "cp_queue_bulk_not_throttled",
+        "cp_queue_timeout_cancel_missed",
+        "cp_queue_burst_accounting_drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_plane_queue_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_plane_queue_gate.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_queue_gate.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc Phase 3 Compute Plane priority queue & burst gate",
+      "description": "Bounded 16-slot priority queue with P0 preemption, monotonic deadline/timeout cancellation, and 64-request burst stress accounting (DET=2/2)",
+      "failure_tags": [
+        "compute_plane_queue_gate_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
