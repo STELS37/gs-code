@@ -12,7 +12,7 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..8091] : Per-check PASS(1)/FAIL(0) flags for checks 1..148
+//   s[7944..8111] : Per-check PASS(1)/FAIL(0) flags for checks 1..168
 //   s[5800..6099] : MP-KV5 tombstone compaction & trailer-smuggling scratch
 //   s[5600..5799] : MP-KV4 compacted WAL & chunked-smuggling scratch
 //   s[5200..5263] : MP-KV3 rev9 payload & migration checksum scratch
@@ -1461,6 +1461,186 @@ fn c148(s:ints) -> ints =
   hkr_chk_put(http_kv_dispatch(put_kv_req(s, 56, 48, 50), 0, 44), 148, 802, 1, 5, 8, 7, 9);
 
 // ---------------------------------------------------------------------------
+// MP-KV6: HTTP Smuggling Matrix, Torn-Header Compaction & Snapshot Rollback
+// Scratch: s[6100..6599]
+// ---------------------------------------------------------------------------
+
+// Helper: write raw ASCII string bytes via p4 blocks or he_wr
+fn v6_h1_chk(a:ints, id:int, e_ok:int, e_err:int, e_cl:int) -> ints =
+  rec(a, id, (he_rd(a, 1024) == e_ok &&
+              (e_ok == 0 ? he_rd(a, 1025) == e_err : he_rd(a, 1032) == e_cl)) ? 1 : 0);
+
+// 149: TE before CL -> err=-3
+fn c149(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6100, 80, 79, 83, 84), 6104, 32, 47, 32, 72), 6108, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 6112, 49, 46, 49, 13), 6116, 10, 84, 114, 97), 6120, 110, 115, 102, 101) in
+  let s3 = p4(p4(p4(s2, 6124, 114, 45, 69, 110), 6128, 99, 111, 100, 105), 6132, 110, 103, 58, 32) in
+  let s4 = p4(p4(p4(s3, 6136, 99, 104, 117, 110), 6140, 107, 101, 100, 13), 6144, 10, 67, 111, 110) in
+  let s5 = p4(p4(p4(s4, 6148, 116, 101, 110, 116), 6152, 45, 76, 101, 110), 6156, 103, 116, 104, 58) in
+  let s6 = p4(p4(s5, 6160, 32, 52, 13, 10), 6164, 13, 10, 0, 0) in
+  v6_h1_chk(http1_parse(s6, 6100, 66), 149, 0, -3, 0);
+
+// 150: Duplicate conflicting Content-Length (5 vs 9) -> err=-6
+fn c150(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6100, 80, 79, 83, 84), 6104, 32, 47, 32, 72), 6108, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 6112, 49, 46, 49, 13), 6116, 10, 67, 111, 110), 6120, 116, 101, 110, 116) in
+  let s3 = p4(p4(p4(s2, 6124, 45, 76, 101, 110), 6128, 103, 116, 104, 58), 6132, 32, 53, 13, 10) in
+  let s4 = p4(p4(p4(s3, 6136, 67, 111, 110, 116), 6140, 101, 110, 116, 45), 6144, 76, 101, 110, 103) in
+  let s5 = p4(p4(p4(s4, 6148, 116, 104, 58, 32), 6152, 57, 13, 10, 13), 6156, 10, 0, 0, 0) in
+  v6_h1_chk(http1_parse(s5, 6100, 57), 150, 0, -6, 0);
+
+// 151: Obfuscated case/OWS TE (tRaNsFeR-eNcOdInG:   ChUnKeD) + CL -> err=-3
+fn c151(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6100, 80, 79, 83, 84), 6104, 32, 47, 32, 72), 6108, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 6112, 49, 46, 49, 13), 6116, 10, 116, 82, 97), 6120, 78, 115, 70, 101) in
+  let s3 = p4(p4(p4(s2, 6124, 82, 45, 101, 78), 6128, 99, 79, 100, 73), 6132, 110, 71, 58, 32) in
+  let s4 = p4(p4(p4(s3, 6136, 32, 32, 67, 104), 6140, 85, 110, 75, 101), 6144, 68, 13, 10, 67) in
+  let s5 = p4(p4(p4(s4, 6148, 111, 110, 116, 101), 6152, 110, 116, 45, 76), 6156, 101, 110, 103, 116) in
+  let s6 = p4(p4(s5, 6160, 104, 58, 32, 51), 6164, 13, 10, 13, 10) in
+  v6_h1_chk(http1_parse(s6, 6100, 68), 151, 0, -3, 0);
+
+// 152: Duplicate identical Content-Length (5 and 5) -> ok=1, cl=5
+fn c152(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6100, 80, 79, 83, 84), 6104, 32, 47, 32, 72), 6108, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 6112, 49, 46, 49, 13), 6116, 10, 67, 111, 110), 6120, 116, 101, 110, 116) in
+  let s3 = p4(p4(p4(s2, 6124, 45, 76, 101, 110), 6128, 103, 116, 104, 58), 6132, 32, 53, 13, 10) in
+  let s4 = p4(p4(p4(s3, 6136, 67, 111, 110, 116), 6140, 101, 110, 116, 45), 6144, 76, 101, 110, 103) in
+  let s5 = p4(p4(p4(s4, 6148, 116, 104, 58, 32), 6152, 53, 13, 10, 13), 6156, 10, 0, 0, 0) in
+  v6_h1_chk(http1_parse(s5, 6100, 57), 152, 1, 0, 5);
+
+// 153: std_http1_framing_conflict 6-case truth table
+fn c153(s:ints) -> ints =
+  rec(s, 153,
+    (std_http1_framing_conflict(1, 2, 0, 0) == 1 &&
+     std_http1_framing_conflict(1, 1, 1, 1) == 1 &&
+     std_http1_framing_conflict(1, 1, 1, 0) == 1 &&
+     std_http1_framing_conflict(1, 1, 0, 0) == 0 &&
+     std_http1_framing_conflict(0, 0, 1, 1) == 0 &&
+     std_http1_framing_conflict(0, 0, 0, 0) == 0) ? 1 : 0);
+
+// 154: Oversized chunk-size hex overflow 100000000
+// -> err=-3
+fn c154(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6170, 49, 48, 48, 48), 6174, 48, 48, 48, 48), 6178, 48, 13, 10, 0) in
+  chk_rc(chk_chunk_body(s1, 6170, 11), 154, -3);
+
+// 155: Premature EOF before terminator 3
+// abc
+// -> err=-5
+fn c155(s:ints) -> ints =
+  let s1 = p4(p4(s, 6170, 51, 13, 10, 97), 6174, 98, 99, 13, 10) in
+  chk_rc(chk_chunk_body(s1, 6170, 8), 155, -5);
+
+// 156: Clean single-chunk body 3
+// abc
+// 0
+
+// -> err=0
+fn c156(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6170, 51, 13, 10, 97), 6174, 98, 99, 13, 10), 6178, 48, 13, 10, 13) in
+  let a = chk_chunk_body(he_wr(s1, 6182, 10), 6170, 13) in
+  rec(a, 156, (he_rd(a, 5762) == 0 && he_rd(a, 5761) == 2) ? 1 : 0);
+
+// Group B: WAL Compaction Torn-Header Recovery (s[6200..6399])
+fn v6_wal_step(s:ints, dst:int, op:int, seq:int, klen:int, vlen:int) -> ints =
+  wal_append_record(s, dst, 200 - (dst - 6200), op, 3, seq, 3072, klen, 3074, vlen);
+
+// 157: Append 3 records at s[6200..] (28B + 28B + 24B = 80B) & clean scan
+fn c157(s:ints) -> ints =
+  let s0 = v6_wal_step(s, 6200, 1, 1, 2, 2) in
+  let p1 = 6200 + he_rd(s0, 1133) in
+  let s1 = v6_wal_step(s0, p1, 1, 2, 2, 2) in
+  let p2 = p1 + he_rd(s1, 1133) in
+  let s2 = he_wr(s1, 6391, p2) in
+  let s3 = v6_wal_step(s2, p2, 3, 3, 0, 0) in
+  let tot = (p2 + he_rd(s3, 1133)) - 6200 in
+  let s4 = he_wr(s3, 6390, tot) in
+  wal_chk_scan(wal_recover_scan(s4, 6200, tot, 8), 157, 1, 0, 3, tot, 0);
+
+// 158: Corrupted length prefix (klen += 100) in rec 3 -> torn stop at rec 2 (err=-7, cnt=2, torn=1)
+fn c158(s:ints) -> ints =
+  let p2 = he_rd(s, 6391) in
+  let tot = he_rd(s, 6390) in
+  let old_k = he_rb(s, p2 + 16) in
+  let a = wal_recover_scan(he_wr(s, p2 + 16, old_k + 100), 6200, tot, 8) in
+  let r = wal_chk_scan(a, 158, 1, -7, 2, p2 - 6200, 1) in
+  he_wr(r, p2 + 16, old_k);
+
+// 159: Truncated CRC trailer (tot - 2) -> torn stop at rec 2 (err=-7, cnt=2, torn=1)
+fn c159(s:ints) -> ints =
+  let p2 = he_rd(s, 6391) in
+  let tot = he_rd(s, 6390) in
+  wal_chk_scan(wal_recover_scan(s, 6200, tot - 2, 8), 159, 1, -7, 2, p2 - 6200, 1);
+
+// 160: Bit-flip in rec 3 CRC trailer -> fail-closed (ok=0, err=-5, cnt=2, torn=0)
+fn c160(s:ints) -> ints =
+  let p2 = he_rd(s, 6391) in
+  let tot = he_rd(s, 6390) in
+  let tail = 6200 + tot - 1 in
+  let old_b = he_rb(s, tail) in
+  let a = wal_recover_scan(he_wr(s, tail, old_b ^ 1), 6200, tot, 8) in
+  let r = wal_chk_scan(a, 160, 0, -5, 2, p2 - 6200, 0) in
+  he_wr(r, tail, old_b);
+
+// 161: Partial checkpoint swap (invalid op=9 in rec 3) -> fail-closed (ok=0, err=-6, cnt=2, torn=0)
+fn c161(s:ints) -> ints =
+  let p2 = he_rd(s, 6391) in
+  let tot = he_rd(s, 6390) in
+  let old_op = he_rb(s, p2 + 6) in
+  let a = wal_recover_scan(he_wr(s, p2 + 6, 9), 6200, tot, 8) in
+  let r = wal_chk_scan(a, 161, 0, -6, 2, p2 - 6200, 0) in
+  he_wr(r, p2 + 6, old_op);
+
+// 162: Corrupted magic byte in rec 3 -> fail-closed (ok=0, err=-1, cnt=2, torn=0)
+fn c162(s:ints) -> ints =
+  let p2 = he_rd(s, 6391) in
+  let tot = he_rd(s, 6390) in
+  let old_m = he_rb(s, p2) in
+  let a = wal_recover_scan(he_wr(s, p2, old_m ^ 255), 6200, tot, 8) in
+  let r = wal_chk_scan(a, 162, 0, -1, 2, p2 - 6200, 0) in
+  he_wr(r, p2, old_m);
+
+// Group C: Multi-Epoch rev8 -> rev9 -> rollback Snapshot Isolation (s[6400..6499])
+// 163: Reset snap, store rev8=v8! (slot 0) & rev9=v9! (slot 1), set active=8
+fn c163(s:ints) -> ints =
+  let s0 = p4(p4(s, 6400, 118, 56, 33, 0), 6404, 118, 57, 33, 0) in
+  let s1 = kv_snap_init(s0) in
+  let s2 = kv_snap_store_slot(s1, 0, 8, 6400, 3) in
+  let s3 = kv_snap_store_slot(s2, 1, 9, 6404, 3) in
+  let a = kv_snap_set_active(s3, 8) in
+  rec(a, 163, (he_rd(a, 4364) == 8 && he_rd(a, 4369) == 0 && he_rd(a, 4374) == 0) ? 1 : 0);
+
+fn v6_snap_done(a:ints, id:int, e_act:int, e_p0:int, e_p1:int) -> ints =
+  rec(a, id, (he_rd(a, 4364) == e_act && he_rd(a, 4369) == e_p0 && he_rd(a, 4374) == e_p1) ? 1 : 0);
+
+// 164: Pin 2 concurrent readers on rev8, switch active -> rev9
+fn c164(s:ints) -> ints =
+  v6_snap_done(kv_snap_set_active(kv_snap_pin(kv_snap_pin(s, 8), 8), 9), 164, 9, 2, 0);
+
+// 165: Pin 1 reader on rev9; pinned rev8 reads v8!, active reads v9!
+fn c165_done(a:ints) -> ints =
+  rec(a, 165, (he_rd(a, 4374) == 1 &&
+               he_rb(a, 6410) == 118 && he_rb(a, 6411) == 56 && he_rb(a, 6412) == 33 &&
+               he_rb(a, 6420) == 118 && he_rb(a, 6421) == 57 && he_rb(a, 6422) == 33) ? 1 : 0);
+fn c165(s:ints) -> ints =
+  c165_done(kv_snap_read_active(kv_snap_read(kv_snap_pin(s, 9), 8, 6410), 6420));
+
+// 166: Rollback active -> rev8; active reads v8!, rev9 pin preserved (1)
+fn c166_done(a:ints) -> ints =
+  rec(a, 166, (he_rd(a, 4364) == 8 && he_rd(a, 4374) == 1 &&
+               he_rb(a, 6430) == 118 && he_rb(a, 6431) == 56 && he_rb(a, 6432) == 33) ? 1 : 0);
+fn c166(s:ints) -> ints =
+  c166_done(kv_snap_read_active(kv_snap_set_active(s, 8), 6430));
+
+// 167: Unpin both rev8 readers & rev9 reader -> pin0=0, pin1=0
+fn c167(s:ints) -> ints =
+  v6_snap_done(kv_snap_unpin(kv_snap_unpin(kv_snap_unpin(s, 8), 8), 9), 167, 8, 0, 0);
+
+// 168: Unpin underflow guard on rev8 & rev9 -> clamped at 0, active=8
+fn c168(s:ints) -> ints =
+  v6_snap_done(kv_snap_unpin(kv_snap_unpin(s, 8), 9), 168, 8, 0, 0);
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -1486,19 +1666,22 @@ fn run_v4_c(s:ints) -> ints  = c128(c127(c126(c125(c124(c123(c122(s)))))));
 fn run_v5_a(s:ints) -> ints  = c135(c134(c133(c132(c131(c130(c129(s)))))));
 fn run_v5_b(s:ints) -> ints  = c142(c141(c140(c139(c138(c137(c136(s)))))));
 fn run_v5_c(s:ints) -> ints  = c148(c147(c146(c145(c144(c143(s))))));
+fn run_v6_a(s:ints) -> ints  = c156(c155(c154(c153(c152(c151(c150(c149(s))))))));
+fn run_v6_b(s:ints) -> ints  = c162(c161(c160(c159(c158(c157(s))))));
+fn run_v6_c(s:ints) -> ints  = c168(c167(c166(c165(c164(c163(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 116, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 136, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 116 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 136 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 148 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 168 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 148), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 168), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 160) in
+  let s0 = he_zero_range(s, 7936, 180) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -1507,4 +1690,5 @@ fn main(s:ints) -> ints =
   let s6 = run_v3_c(run_v3_b(run_v3_a(s5))) in
   let s7 = run_v4_c(run_v4_b(run_v4_a(s6))) in
   let s8 = run_v5_c(run_v5_b(run_v5_a(s7))) in
-  finish(s8);
+  let s9 = run_v6_c(run_v6_b(run_v6_a(s8))) in
+  finish(s9);
