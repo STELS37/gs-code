@@ -122,6 +122,17 @@ for spec in $APPS; do
     cp -f "$src" "$snap"
   fi
 
+  # Lower Zero-MD semantic blocks (enum/machine/topology/law/node) via pure-GS semantic lowerer
+  _has_sem=0
+  while IFS= read -r _sl || [ -n "$_sl" ]; do
+    _slt="${_sl#"${_sl%%[![:space:]]*}"}"
+    case "$_slt" in "enum "*|"machine "*|"topology "*|"law "*|"node("*) _has_sem=1; break ;; esac
+  done < "$snap"
+  if [ "$_has_sem" -eq 1 ] && [ -x "$SCRIPT_DIR/pure-gs/gs_semantic_lower_cli.elf" ]; then
+    "$SCRIPT_DIR/pure-gs/gs_semantic_lower_cli.elf" "$snap" "$snap.sem" || { echo "GS_CAP_BPF_APPS=FAIL app=$app reason=semantic_lower_failed" >&2; exit 1; }
+    mv -f "$snap.sem" "$snap"
+  fi
+
   elf="$WORK/$app.elf"
   "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap" "$elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result >/dev/null
   elf_sz="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$elf")"
