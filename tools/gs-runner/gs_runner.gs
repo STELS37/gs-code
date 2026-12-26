@@ -27,8 +27,17 @@ fn fnv_step_cb(h:int, i:int, buf:int) -> int =
   let x = h ^ ub(buf, i) in
   (x * 1099511628211) & 4611686018427387903;
 
+// V22: 8-byte word hashing (8x fewer iterate steps, full byte coverage, deterministic)
+fn fnv_w8_step(h:int, i:int, buf:int) -> int =
+  let w = buf_u64(buf, i * 8) in
+  let x = h ^ w in
+  (x * 1099511628211) & 4611686018427387903;
+
 fn fnv_buf(buf:int, n:int) -> int =
-  iterate(fnv_step_cb, n, 1469598103934665603, buf);
+  let wcnt = n / 8 in
+  let h0 = iterate(fnv_w8_step, wcnt, 1469598103934665603, buf) in
+  let rem = n - wcnt * 8 in
+  rem == 0 ? h0 : iterate(fnv_step_cb, rem, h0, buf + wcnt * 8);
 
 fn init_selftest_str(st:int) -> int =
   let p = st + 600 in
@@ -344,7 +353,7 @@ fn ob_flush(st:int) -> int =
   sset(st + (w & 0), 0, 0);
 
 
-// V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX001", n, cat_fnv, key_fnv, count; then count*8B offsets)
+// V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX002", n, cat_fnv, key_fnv, count; then count*8B offsets)
 fn init_idx_cache_path(st:int) -> int =
   let p = st + 106496 in
   // ".gs-cache/cas/.gs_runner_idx.bin" (32 bytes + NUL)
@@ -356,7 +365,7 @@ fn init_idx_cache_path(st:int) -> int =
   st + 106496 + (p & 0);
 
 fn idx_magic_u64() -> int =
-  71 + (83 << 8) + (73 << 16) + (68 << 24) + (88 << 32) + (48 << 40) + (48 << 48) + (49 << 56);
+  71 + (83 << 8) + (73 << 16) + (68 << 24) + (88 << 32) + (48 << 40) + (48 << 48) + (50 << 56);
 
 effect(mem)
 fn idx_record_offset(st:int, off:int) -> int =
