@@ -196,149 +196,18 @@ fn has_dotdot(b:int, off:int) -> int =
     z1 != 999999999 ? rd64(b, 38176 + 24) : 1
   );
 
-// --- SHA-256 streaming (zero recursion) ---
-fn sha_init(b:int) -> int =
-  wr64(b, 37344 + 0, 1779033703) +
-  wr64(b, 37344 + 8, 3144134277) +
-  wr64(b, 37344 + 16, 1013904242) +
-  wr64(b, 37344 + 24, 2773480762) +
-  wr64(b, 37344 + 32, 1359893119) +
-  wr64(b, 37344 + 40, 2600822924) +
-  wr64(b, 37344 + 48, 528734635) +
-  wr64(b, 37344 + 56, 1541459225) +
-  wr64(b, 38048, 0) +
-  wr64(b, 38048 + 8, 0);
-
-fn sha_load_step(b:int, i:int) -> int =
-  let blk = rd64(b, 38048 + 16) in
-  let _w = wr64(b, 37472 + i * 8, rd32be(b, blk + i * 4)) in
-  _w != 999999999 ? b : b;
-
-fn sha_ext_step(b:int, i:int) -> int =
-  let k = i + 16 in
-  let w15 = rd64(b, 37472 + (k - 15) * 8) in
-  let w2  = rd64(b, 37472 + (k - 2) * 8) in
-  let w16 = rd64(b, 37472 + (k - 16) * 8) in
-  let w7  = rd64(b, 37472 + (k - 7) * 8) in
-  let s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ ((w15 & 4294967295) >> 3) in
-  let s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ ((w2 & 4294967295) >> 10) in
-  let _w = wr64(b, 37472 + k * 8, (w16 + s0 + w7 + s1) & 4294967295) in
-  _w != 999999999 ? b : b;
-
-fn sha_round_step(b:int, i:int) -> int =
-  let a  = rd64(b, 37344 + 64) in
-  let bv = rd64(b, 37344 + 72) in
-  let c  = rd64(b, 37344 + 80) in
-  let d  = rd64(b, 37344 + 88) in
-  let e  = rd64(b, 37344 + 96) in
-  let f  = rd64(b, 37344 + 104) in
-  let g  = rd64(b, 37344 + 112) in
-  let h  = rd64(b, 37344 + 120) in
-  let s1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25) in
-  let ch = (e & f) ^ (((e ^ 4294967295) & 4294967295) & g) in
-  let ki = rd32(b, 37040 + i * 4) in
-  let wi = rd64(b, 37472 + i * 8) in
-  let t1 = (h + s1 + ch + ki + wi) & 4294967295 in
-  let s0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22) in
-  let maj = (a & bv) ^ (a & c) ^ (bv & c) in
-  let t2 = (s0 + maj) & 4294967295 in
-  let _w =
-    wr64(b, 37344 + 64,  (t1 + t2) & 4294967295) +
-    wr64(b, 37344 + 72,  a) +
-    wr64(b, 37344 + 80,  bv) +
-    wr64(b, 37344 + 88,  c) +
-    wr64(b, 37344 + 96,  (d + t1) & 4294967295) +
-    wr64(b, 37344 + 104, e) +
-    wr64(b, 37344 + 112, f) +
-    wr64(b, 37344 + 120, g)
-  in _w != 999999999 ? b : b;
-
-fn sha_compress(b:int, blk:int) -> int =
-  let _sb = wr64(b, 38048 + 16, blk) in
-  let _l = _sb != 999999999 ? iterate(sha_load_step, 16, b) : 0 in
-  let _e = _l != 999999999 ? iterate(sha_ext_step, 48, b) : 0 in
-  let _cp = _e != 999999999 ? (
-    wr64(b, 37344 + 64,  rd64(b, 37344 + 0)) +
-    wr64(b, 37344 + 72,  rd64(b, 37344 + 8)) +
-    wr64(b, 37344 + 80,  rd64(b, 37344 + 16)) +
-    wr64(b, 37344 + 88,  rd64(b, 37344 + 24)) +
-    wr64(b, 37344 + 96,  rd64(b, 37344 + 32)) +
-    wr64(b, 37344 + 104, rd64(b, 37344 + 40)) +
-    wr64(b, 37344 + 112, rd64(b, 37344 + 48)) +
-    wr64(b, 37344 + 120, rd64(b, 37344 + 56))
-  ) : 0 in
-  let _rn = _cp != 999999999 ? iterate(sha_round_step, 64, b) : 0 in
-  _rn != 999999999 ? (
-    wr64(b, 37344 + 0,  (rd64(b, 37344 + 0)  + rd64(b, 37344 + 64))  & 4294967295) +
-    wr64(b, 37344 + 8,  (rd64(b, 37344 + 8)  + rd64(b, 37344 + 72))  & 4294967295) +
-    wr64(b, 37344 + 16, (rd64(b, 37344 + 16) + rd64(b, 37344 + 80))  & 4294967295) +
-    wr64(b, 37344 + 24, (rd64(b, 37344 + 24) + rd64(b, 37344 + 88))  & 4294967295) +
-    wr64(b, 37344 + 32, (rd64(b, 37344 + 32) + rd64(b, 37344 + 96))  & 4294967295) +
-    wr64(b, 37344 + 40, (rd64(b, 37344 + 40) + rd64(b, 37344 + 104)) & 4294967295) +
-    wr64(b, 37344 + 48, (rd64(b, 37344 + 48) + rd64(b, 37344 + 112)) & 4294967295) +
-    wr64(b, 37344 + 56, (rd64(b, 37344 + 56) + rd64(b, 37344 + 120)) & 4294967295)
-  ) : 0;
-
-fn step_sha_upd_byte(b:int, i:int) -> int =
-  let _r = i >= rd64(b, 38176 + 32) ? 0 : (
-    let blen = rd64(b, 38048 + 8) in
-    let src = rd64(b, 38176) + i in
-    let _w = buf_set_byte(b, 37984 + blen, buf_byte(b, src)) in
-    let nblen = blen + 1 in
-    let _m = _w != 999999999 ? wr64(b, 38048 + 8, nblen == 64 ? 0 : nblen) : 0 in
-    (_m != 999999999 && nblen == 64) ? sha_compress(b, 37984) : _m
-  ) in _r != 999999999 ? b : b;
-
-fn sha_update(b:int, src:int, len:int) -> int =
-  let _t = wr64(b, 38048, rd64(b, 38048) + len) in
-  let _s = _t != 999999999 ? (wr64(b, 38176, src) + wr64(b, 38176 + 32, len)) : 0 in
-  _s != 999999999 ? iterate(step_sha_upd_byte, len, b) : 0;
-
-fn step_sha_pad(b:int, i:int) -> int =
-  let _r = rd64(b, 38176 + 64) != 0 ? 0 : (
-    let blen = rd64(b, 38048 + 8) in
-    blen == 56 ? wr64(b, 38176 + 64, 1) : (
-      let _w = buf_set_byte(b, 37984 + blen, 0) in
-      let nblen = blen + 1 in
-      let _m = _w != 999999999 ? wr64(b, 38048 + 8, nblen == 64 ? 0 : nblen) : 0 in
-      (_m != 999999999 && nblen == 64) ? sha_compress(b, 37984) : _m
-    )
-  ) in _r != 999999999 ? b : b;
-
-fn step_sha_hex(b:int, i:int) -> int =
+// --- SHA-256 streaming (reuses shared_sha256_pure.gs at b + 983040) ---
+fn sha_init(b:int) -> int = s256_init(b + 983040);
+fn sha_update(b:int, src:int, len:int) -> int = s256_update(b + 983040, b + src, len);
+fn step_sha_copy_hex(b:int, i:int) -> int =
   let out = rd64(b, 38176 + 64) in
-  let v = buf_byte(b, 38080 + i) in
-  let _w = buf_set_byte(b, out + i * 2, buf_byte(b, 299 + ((v >> 4) & 15))) +
-           buf_set_byte(b, out + i * 2 + 1, buf_byte(b, 299 + (v & 15))) in
+  let _w = buf_set_byte(b, out + i, buf_byte(b, 983040 + 240 + i)) in
   _w != 999999999 ? b : b;
-
 fn sha_final_hex(b:int, out:int) -> int =
-  let bits = rd64(b, 38048) * 8 in
-  let blen0 = rd64(b, 38048 + 8) in
-  let _w1 = buf_set_byte(b, 37984 + blen0, 128) in
-  let nblen1 = blen0 + 1 in
-  let _m1 = _w1 != 999999999 ? wr64(b, 38048 + 8, nblen1 == 64 ? 0 : nblen1) : 0 in
-  let _c1 = (_m1 != 999999999 && nblen1 == 64) ? sha_compress(b, 37984) : 0 in
-  let _sp = _c1 != 999999999 ? wr64(b, 38176 + 64, 0) : 0 in
-  let _p = _sp != 999999999 ? iterate(step_sha_pad, 65, b) : 0 in
-  let _l = _p != 999999999 ? (
-    wr32be(b, 37984 + 56, (bits >> 32) & 4294967295) +
-    wr32be(b, 37984 + 60, bits & 4294967295)
-  ) : 0 in
-  let _cf = _l != 999999999 ? sha_compress(b, 37984) : 0 in
-  let _d = _cf != 999999999 ? (
-    wr32be(b, 38080 + 0,  rd64(b, 37344 + 0)) +
-    wr32be(b, 38080 + 4,  rd64(b, 37344 + 8)) +
-    wr32be(b, 38080 + 8,  rd64(b, 37344 + 16)) +
-    wr32be(b, 38080 + 12, rd64(b, 37344 + 24)) +
-    wr32be(b, 38080 + 16, rd64(b, 37344 + 32)) +
-    wr32be(b, 38080 + 20, rd64(b, 37344 + 40)) +
-    wr32be(b, 38080 + 24, rd64(b, 37344 + 48)) +
-    wr32be(b, 38080 + 28, rd64(b, 37344 + 56))
-  ) : 0 in
-  let _so = _d != 999999999 ? wr64(b, 38176 + 64, out) : 0 in
-  let _hx = _so != 999999999 ? iterate(step_sha_hex, 32, b) : 0 in
-  _hx != 999999999 ? buf_set_byte(b, out + 64, 0) : 0;
+  let _f = s256_final_hex(b + 983040) in
+  let _s = _f != 999999999 ? wr64(b, 38176 + 64, out) : 0 in
+  let _c = _s != 999999999 ? iterate(step_sha_copy_hex, 64, b) : 0 in
+  _c != 999999999 ? buf_set_byte(b, out + 64, 0) : 0;
 
 // Hash file up to 16384 * 512 = 8 MiB per file (uses dedicated OFF_HF so sha_update cannot clobber fd/done)
 fn step_hash_read(b:int, i:int) -> int =

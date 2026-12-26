@@ -212,79 +212,15 @@ effect(mmap)
 fn init_all_strs(b:int) -> int =
   let _s0 = init_str_hrr_magic(b) in ((let _s1 = init_str_derived(b) in ((let _s2 = init_str_c_hs(b) in ((let _s3 = init_str_s_hs(b) in ((let _s4 = init_str_c_ap(b) in ((let _s5 = init_str_s_ap(b) in ((let _s6 = init_str_key(b) in ((let _s7 = init_str_iv(b) in ((let _s8 = init_str_finished(b) in ((let _s9 = init_str_tls13_pfx(b) in ((let _s10 = init_str_msg0(b) in ((let _s11 = init_str_msg1(b) in ((let _s12 = init_str_out_pfx(b) in ((let _s13 = init_str_out_pass(b) in ((let _s14 = init_str_out_fail(b) in ((let _s15 = init_str_exp_empty(b) in ((let _s16 = init_str_exp_hrr(b) in ((let _s17 = init_str_exp_early(b) in ((let _s18 = init_str_exp_derived(b) in ((let _s19 = init_str_exp_aes_blk(b) in ((let _s20 = init_str_exp_ct14(b) in ((let _s21 = init_str_exp_tag14(b) in ((b) + (_s21 & 0))) + (_s20 & 0))) + (_s19 & 0))) + (_s18 & 0))) + (_s17 & 0))) + (_s16 & 0))) + (_s15 & 0))) + (_s14 & 0))) + (_s13 & 0))) + (_s12 & 0))) + (_s11 & 0))) + (_s10 & 0))) + (_s9 & 0))) + (_s8 & 0))) + (_s7 & 0))) + (_s6 & 0))) + (_s5 & 0))) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0));
 
-effect(mmap)
-fn sha_load_w_step(b:int, _iter_i:int) -> int =
-  let i = rd64(b, 16320) in
-  let off = rd64(b, 16352) in
-  let w = rd32be(b, 1024 + off + i * 4) in
-  let _s0 = wr32(b, 3072 + i * 4, w) in ((let _s1 = wr64(b, 16320, i + 1) in ((b) + (_s1 & 0))) + (_s0 & 0));
-
-effect(mmap)
-fn sha_ext_w_step(b:int, _iter_i:int) -> int =
-  let i = rd64(b, 16320) in
-  let w15 = rd32(b, 3072 + (i - 15) * 4) in
-  let w2 = rd32(b, 3072 + (i - 2) * 4) in
-  let s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ (w15 >> 3) in
-  let s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ (w2 >> 10) in
-  let val = u32(rd32(b, 3072 + (i - 16) * 4) + s0 + rd32(b, 3072 + (i - 7) * 4) + s1) in
-  let _s0 = wr32(b, 3072 + i * 4, val) in ((let _s1 = wr64(b, 16320, i + 1) in ((b) + (_s1 & 0))) + (_s0 & 0));
-
-effect(mmap)
-fn sha_round_step(b:int, _iter_i:int) -> int =
-  let i = rd64(b, 16320) in
-  let va = rd32(b, 3360 + 0) in
-  let vd = rd32(b, 3360 + 12) in
-  let ve = rd32(b, 3360 + 16) in
-  let vf = rd32(b, 3360 + 20) in
-  let vg = rd32(b, 3360 + 24) in
-  let vh = rd32(b, 3360 + 28) in
-  let s1 = rotr32(ve, 6) ^ rotr32(ve, 11) ^ rotr32(ve, 25) in
-  let ch = (ve & vf) ^ ((ve ^ 4294967295) & vg) in
-  let t1 = u32(vh + s1 + ch + rd32(b, 256 + i * 4) + rd32(b, 3072 + i * 4)) in
-  let s0 = rotr32(va, 2) ^ rotr32(va, 13) ^ rotr32(va, 22) in
-  let vb = rd32(b, 3360 + 4) in
-  let vc = rd32(b, 3360 + 8) in
-  let maj = (va & vb) ^ (va & vc) ^ (vb & vc) in
-  let t2 = u32(s0 + maj) in
-  let _t0 = wr32(b, 16528, u32(vd + t1)) in
-  let _t1 = (wr32(b, 16532, u32(t1 + t2)) + (_t0 & 0)) in
-  let _s0 = (wr32(b, 3360 + 28, rd32(b, 3360 + 24)) + (_t1 & 0)) in
-  let _s1 = (wr32(b, 3360 + 24, rd32(b, 3360 + 20)) + (_s0 & 0)) in
-  let _s2 = (wr32(b, 3360 + 20, rd32(b, 3360 + 16)) + (_s1 & 0)) in
-  let _s3 = (wr32(b, 3360 + 16, rd32(b, 16528)) + (_s2 & 0)) in
-  let _s4 = (wr32(b, 3360 + 12, rd32(b, 3360 + 8)) + (_s3 & 0)) in
-  let _s5 = (wr32(b, 3360 + 8, rd32(b, 3360 + 4)) + (_s4 & 0)) in
-  let _s6 = (wr32(b, 3360 + 4, rd32(b, 3360 + 0)) + (_s5 & 0)) in
-  let _s7 = (wr32(b, 3360 + 0, rd32(b, 16532)) + (_s6 & 0)) in
-  (wr64(b, 16320, rd64(b, 16320) + 1) + (_s7 & 0));
-
-effect(mmap)
-fn sha_add_state_step(b:int, _iter_i:int) -> int =
-  let i = rd64(b, 16320) in
-  let s = u32(rd32(b, 3328 + i * 4) + rd32(b, 3360 + i * 4)) in
-  let _s0 = wr32(b, 3328 + i * 4, s) in ((let _s1 = wr64(b, 16320, i + 1) in ((b) + (_s1 & 0))) + (_s0 & 0));
-
-effect(mmap)
-fn sha_block_step(b:int, _iter_i:int) -> int =
-  let blk = rd64(b, 16328) in
-  let nblk = rd64(b, 16344) in
-  (blk < nblk ? (
-  let _s0 = wr64(b, 16352, blk * 64) in ((let _s1 = wr64(b, 16320, 0) in ((let _s2 = iterate(sha_load_w_step, 16, b) in ((let _s3 = wr64(b, 16320, 16) in ((let _s4 = iterate(sha_ext_w_step, 48, b) in ((let _s5 = mem_copy(b, 3360, 3328, 32) in ((let _s6 = wr64(b, 16320, 0) in ((let _s7 = iterate(sha_round_step, 64, b) in ((let _s8 = wr64(b, 16320, 0) in ((let _s9 = iterate(sha_add_state_step, 8, b) in ((let _s10 = wr64(b, 16328, blk + 1) in ((b) + (_s10 & 0))) + (_s9 & 0))) + (_s8 & 0))) + (_s7 & 0))) + (_s6 & 0))) + (_s5 & 0))) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0))
-  ) : b);
-
-effect(mmap)
-fn sha_emit_be_step(b:int, _iter_i:int) -> int =
-  let i = rd64(b, 16320) in
-  let out = rd64(b, 16024) in
-  let v = rd32(b, 3328 + i * 4) in
-  let _s0 = wr32be(b, out + i * 4, v) in ((let _s1 = wr64(b, 16320, i + 1) in ((b) + (_s1 & 0))) + (_s0 & 0));
-
+// Reuses shared_sha256_pure.gs context at b + 24576 (1024 B inside 32 KB scratchpad)
 effect(mmap)
 fn sha256_once(b:int, msg_off:int, msg_len:int, out_off:int) -> int =
-  let pad_total = ((msg_len + 9 + 63) / 64) * 64 in
-  let nblk = pad_total / 64 in
-  let bits = msg_len * 8 in
-  let _s0 = mem_zero(b, 1024, pad_total) in ((let _s1 = (msg_len > 0 ? mem_copy(b, 1024, msg_off, msg_len) : 0) in ((let _s2 = wr8(b, 1024 + msg_len, 128) in ((let _s3 = wr32be(b, 1024 + pad_total - 8, (bits >> 32) & 4294967295) in ((let _s4 = wr32be(b, 1024 + pad_total - 4, bits & 4294967295) in ((let _s5 = mem_copy(b, 3328, 560, 32) in ((let _s6 = wr64(b, 16344, nblk) in ((let _s7 = wr64(b, 16328, 0) in ((let _s8 = iterate(sha_block_step, 32, b) in ((let _s9 = wr64(b, 16024, out_off) in ((let _s10 = wr64(b, 16320, 0) in ((let _s11 = iterate(sha_emit_be_step, 8, b) in ((b) + (_s11 & 0))) + (_s10 & 0))) + (_s9 & 0))) + (_s8 & 0))) + (_s7 & 0))) + (_s6 & 0))) + (_s5 & 0))) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0));
+  let c = b + 24576 in
+  let _i = s256_init(c) in
+  let _u = s256_update(c + (_i & 0), b + msg_off, msg_len) in
+  let _f = s256_final_hex(c + ((_i + _u) & 0)) in
+  let _cp = mem_copy(b + (_f & 0), out_off, 24576, 32) in
+  b + (_cp & 0);
 
 effect(mmap)
 fn hmac_pad_step(b:int, _iter_i:int) -> int =
@@ -678,7 +614,7 @@ fn test_part5_records(b:int) -> int =
   let r1_len = (rd64(b, 16360) + (_s1 & 0)) in
   let _s0 = chk(b, r1_len == 26 ? 1 : 0) in ((let _s1 = tls13_open_record(b, 10864, 10896, 1, 11392, r1_len, 11904) in ((let _s2 = chk(b, (rd64(b, 16360) == 1 && rd64(b, 16192) == 22 && rd64(b, 16200) == 4 && mem_eq(b, 11904, 13152, 4) == 1) ? 1 : 0) in ((let _s3 = tls13_open_record(b, 10816, 10848, 1, 11136, r0_len, 11904) in ((let _s4 = chk(b, rd64(b, 16360) == 0 ? 1 : 0) in ((let _s5 = mem_copy(b, 11648, 11136, r0_len) in ((let _s6 = wr8(b, 11648 + r0_len - 1, rd8(b, 11648 + r0_len - 1) ^ 1) in ((let _s7 = tls13_open_record(b, 10816, 10848, 0, 11648, r0_len, 11904) in ((let _s8 = chk(b, rd64(b, 16360) == 0 ? 1 : 0) in ((let _s9 = mem_copy(b, 11648, 11136, r0_len) in ((let _s10 = wr8(b, 11648, 22) in ((let _s11 = tls13_open_record(b, 10816, 10848, 0, 11648, r0_len, 11904) in ((let _s12 = chk(b, rd64(b, 16360) == 0 ? 1 : 0) in ((b) + (_s12 & 0))) + (_s11 & 0))) + (_s10 & 0))) + (_s9 & 0))) + (_s8 & 0))) + (_s7 & 0))) + (_s6 & 0))) + (_s5 & 0))) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0));
 
-effect(mmap, fs_rw)
+effect(mmap, write, exit_group)
 fn run_tests(b:int) -> int =
   let _all = (
   let _s0 = test_part1_kats(b) in ((let _s1 = test_part2_hello(b) in ((let _s2 = test_part3_keysched(b) in ((let _s3 = test_part4_aes_gcm(b) in ((let _s4 = test_part5_records(b) in ((b) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0))
@@ -693,7 +629,7 @@ fn run_tests(b:int) -> int =
   let _ex = (_w != 999999999 ? sys_exit(fails == 0 ? 0 : 1) : sys_exit(1)) in
   (_ex != 999999999 ? 0 : 1);
 
-effect(mmap, fs_rw)
+effect(mmap, write, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(32768) in
   run_tests(b);
