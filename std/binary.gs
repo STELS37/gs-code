@@ -376,8 +376,13 @@ fn std_swar_ascii_lower_u64(w:int) -> int =
 
 /// [binary] std swar all json ws. Params: (w). Returns: int (1 if all 8 bytes are in {' ','\t','\n','\r'}, else 0).
 fn std_swar_all_json_ws(w:int) -> int =
-  let m = std_swar_eq_mask(w ^ 2314885530818453536) |
-          std_swar_eq_mask(w ^ 651061555542690057) |
-          std_swar_eq_mask(w ^ 723401728380766730) |
-          std_swar_eq_mask(w ^ 940422246894996749) in
-  m == -9187201950435737472 ? 1 : 0;
+  w == 2314885530818453536 ? 1 :
+  let x0 = w ^ 2314885530818453536 in
+  let x1 = w ^ 651061555542690057 in
+  let x2 = w ^ 723401728380766730 in
+  let x3 = w ^ 940422246894996749 in
+  let m = ((x0 + 9187201950435737471) | x0) &
+          ((x1 + 9187201950435737471) | x1) &
+          ((x2 + 9187201950435737471) | x2) &
+          ((x3 + 9187201950435737471) | x3) in
+  ((w | m) & -9187201950435737472) == 0 ? 1 : 0;
