@@ -206,6 +206,110 @@ fn gp_is_quit(b:int, n:int) -> int =
   (n >= 4 && gp_get_u8(b,0)==81 && gp_get_u8(b,1)==85 && gp_get_u8(b,2)==73 && gp_get_u8(b,3)==84) ? 1 : 0;
 
 effect(mmap)
+fn gp_is_compact(b:int, n:int) -> int =
+  (n >= 7 && gp_get_u8(b,0)==67 && gp_get_u8(b,1)==79 && gp_get_u8(b,2)==77 &&
+   gp_get_u8(b,3)==80 && gp_get_u8(b,4)==65 && gp_get_u8(b,5)==67 && gp_get_u8(b,6)==84) ? 1 : 0;
+
+effect(mmap)
+fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int =
+  acc + (gp_put_u8(gp_get_u64_le(ctx, 0), idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
+
+effect(mmap)
+fn gp_make_tmp_path(dst:int, src:int, slen:int, tctx:int) -> int =
+  let c = (gp_put_u64_le(tctx, 0, dst) + gp_put_u64_le(tctx, 8, src)) & 0 in
+  let cp = iterate(gp_tmp_cpy_step, slen, 0, tctx + c) in
+  let sfx = gp_put_u8(dst, slen, 46) + gp_put_u8(dst, slen+1, 116) +
+            gp_put_u8(dst, slen+2, 109) + gp_put_u8(dst, slen+3, 112) +
+            gp_put_u8(dst, slen+4, 0) in
+  (cp + sfx) & 0;
+
+effect(mmap)
+fn gp_fmt_compact_line(out:int, off:int, seq:int, tmp:int, dctx:int) -> int =
+  let h = gp_put_u8(out, off, 84) + gp_put_u8(out, off+1, 88) + gp_put_u8(out, off+2, 58) in
+  let c = (gp_put_u64_le(dctx, 0, tmp) + gp_put_u64_le(dctx, 8, 0) +
+           gp_put_u64_le(dctx, 16, out) + gp_put_u64_le(dctx, 24, off + 3)) & 0 in
+  let k = seq == 0 ? (1 + ((gp_put_u8(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
+    let rv = iterate(gp_digit_rev_step, 16, seq, dctx + c) in
+    gp_get_u64_le(dctx, 8) + (rv & 0)
+  ) in
+  let cp = iterate(gp_digit_cpy_step, k, 0, dctx) in
+  let t = gp_put_u8(out, off + 3 + k, 58) + gp_put_u8(out, off + 4 + k, 67) + gp_put_u8(out, off + 5 + k, 10) in
+  6 + k + ((h + cp + t) & 0);
+
+effect(mmap)
+fn gp_fmt_compact_reply(out:int, cnt:int, tmp:int, dctx:int) -> int =
+  let h = gp_put_u8(out,0,79)+gp_put_u8(out,1,75)+gp_put_u8(out,2,58)+
+          gp_put_u8(out,3,67)+gp_put_u8(out,4,79)+gp_put_u8(out,5,77)+
+          gp_put_u8(out,6,80)+gp_put_u8(out,7,65)+gp_put_u8(out,8,67)+
+          gp_put_u8(out,9,84)+gp_put_u8(out,10,58) in
+  let c = (gp_put_u64_le(dctx, 0, tmp) + gp_put_u64_le(dctx, 8, 0) +
+           gp_put_u64_le(dctx, 16, out) + gp_put_u64_le(dctx, 24, 11)) & 0 in
+  let k = cnt == 0 ? (1 + ((gp_put_u8(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
+    let rv = iterate(gp_digit_rev_step, 16, cnt, dctx + c) in
+    gp_get_u64_le(dctx, 8) + (rv & 0)
+  ) in
+  let cp = iterate(gp_digit_cpy_step, k, 0, dctx) in
+  12 + k + ((h + cp + gp_put_u8(out, 11 + k, 10)) & 0);
+
+effect(mmap, write)
+fn gp_compact_bit_step(acc:int, bit:int, cctx:int) -> int =
+  let bval = gp_get_u64_le(cctx, 40) in
+  ((bval >> bit) & 1) == 0 ? acc : (
+    let tfd = gp_get_u64_le(cctx, 0) in
+    let out = gp_get_u64_le(cctx, 8) in
+    let tmp = gp_get_u64_le(cctx, 16) in
+    let dctx = gp_get_u64_le(cctx, 24) in
+    let off = gp_get_u64_le(cctx, 32) in
+    let byte_idx = gp_get_u64_le(cctx, 48) in
+    let seq = byte_idx * 8 + bit in
+    let wlen = gp_fmt_compact_line(out, off, seq, tmp, dctx) in
+    let noff = off + wlen in
+    noff >= 59000 ? (
+      let wr = sys_write(tfd, out, noff) in
+      let z = gp_put_u64_le(cctx, 32, 0) in
+      (acc + 1) + ((wr + z) & 0)
+    ) : (
+      (acc + 1) + (gp_put_u64_le(cctx, 32, noff) & 0)
+    )
+  );
+
+effect(mmap, write)
+fn gp_compact_byte_step(acc:int, byte_idx:int, cctx:int) -> int =
+  let bmap = gp_get_u64_le(cctx, 56) in
+  let bval = gp_get_u8(bmap, byte_idx) in
+  bval == 0 ? acc : (
+    let s = (gp_put_u64_le(cctx, 40, bval) + gp_put_u64_le(cctx, 48, byte_idx)) & 0 in
+    let got = iterate(gp_compact_bit_step, 8, 0, cctx + s) in
+    acc + got
+  );
+
+effect(mmap, fs_rw, read, write, close, rename)
+fn gp_compact_wal(sctx:int, out:int, cctx:int) -> int =
+  let old_wfd = gp_get_u64_le(sctx, 16) in
+  let wal_path = gp_get_u64_le(sctx, 96) in
+  let wal_tmp = gp_get_u64_le(sctx, 104) in
+  let bmap = gp_get_u64_le(sctx, 80) in
+  let tmp = gp_get_u64_le(sctx, 48) in
+  let dctx = gp_get_u64_le(sctx, 56) in
+  let tfd = sys_openat(0 - 100, wal_tmp, 577, 384) in
+  tfd < 0 ? (0 - 1) : (
+    let c = (gp_put_u64_le(cctx,0,tfd) + gp_put_u64_le(cctx,8,out) +
+             gp_put_u64_le(cctx,16,tmp) + gp_put_u64_le(cctx,24,dctx) +
+             gp_put_u64_le(cctx,32,0) + gp_put_u64_le(cctx,40,0) +
+             gp_put_u64_le(cctx,48,0) + gp_put_u64_le(cctx,56,bmap)) & 0 in
+    let cnt = iterate(gp_compact_byte_step, 32768, 0, cctx + c) in
+    let rem = gp_get_u64_le(cctx, 32) in
+    let fw = rem > 0 ? sys_write(tfd, out, rem) : 0 in
+    let fs = sys_fsync(tfd) in
+    let cl = sys_close(tfd) in
+    let rn = sys_rename(wal_tmp, wal_path) in
+    let c_old = sys_close(old_wfd) in
+    let nwfd = sys_openat(0 - 100, wal_path, 656449, 384) in
+    let upd = gp_put_u64_le(sctx, 16, nwfd) + gp_put_u64_le(sctx, 112, gp_get_u64_le(sctx, 112) + 1) in
+    cnt + ((fw + fs + cl + rn + c_old + upd) & 0)
+  );
+
+effect(mmap)
 fn gp_replay_byte_step(acc:int, idx:int, rctx:int) -> int =
   let ch = gp_get_u8(gp_get_u64_le(rctx, 0), idx) in
   let _nl = ch == 10 ? (gp_put_u64_le(rctx, 64, gp_get_u64_le(rctx, 8) + idx + 1) & 0) : 0 in
@@ -213,9 +317,11 @@ fn gp_replay_byte_step(acc:int, idx:int, rctx:int) -> int =
   st == 5 ? (
     ch == 10 ? (
       let seq = gp_get_u64_le(rctx, 40) in
-      let mk = gp_seen_set(gp_get_u64_le(rctx, 16), seq) in
+      let bm = gp_get_u64_le(rctx, 16) in
+      let was = gp_seen_get(bm, seq) in
+      let mk = was == 1 ? 0 : gp_seen_set(bm, seq) in
       let ns = gp_put_u64_le(rctx, 32, 0) in
-      (acc + 1) + ((mk + ns) & 0)
+      (acc + (was == 1 ? 0 : 1)) + ((mk + ns) & 0)
     ) : acc
   ) :
   st == 4 ? (ch == 10 ? (acc + (gp_put_u64_le(rctx, 32, 0) & 0)) : acc) :
@@ -276,7 +382,7 @@ fn gp_replay_wal(wal_path:int, buf:int, bmap:int, rctx:int, tctx:int) -> int =
     total_seen + ((tr + cc) & 0)
   );
 
-effect(mmap, net_tcp, fs_rw, read, write, close)
+effect(mmap, net_tcp, fs_rw, read, write, close, rename)
 fn gp_loop_step(stopped:int, iter:int, sctx:int) -> int =
   gp_get_u64_le(sctx, 72) != 0 ? 1 : (
     let ep = gp_get_u64_le(sctx, 0) in
@@ -300,6 +406,13 @@ fn gp_loop_step(stopped:int, iter:int, sctx:int) -> int =
               let qc = sys_close(cfd) in
               let sf = gp_put_u64_le(sctx, 72, 1) in
               1 + ((qw + qc + sf) & 0)
+            ) :
+            gp_is_compact(req_buf, rn) == 1 ? (
+              let ccnt = gp_compact_wal(sctx, gp_get_u64_le(sctx, 128), gp_get_u64_le(sctx, 136)) in
+              let rlen = gp_fmt_compact_reply(rep_buf, ccnt, num_tmp, aux_ctx) in
+              let cw = sys_write(cfd, rep_buf, rlen) in
+              let cc = sys_close(cfd) in
+              (cw + cc) & 0
             ) : (
               let pseq = gp_parse_tx_seq_at(req_buf, 0, rn, aux_ctx) in
               let bad_frame = (rn >= 4000 || gp_get_u8(req_buf, rn - 1) != 10 || pseq < 0) ? 1 : 0 in
@@ -312,9 +425,13 @@ fn gp_loop_step(stopped:int, iter:int, sctx:int) -> int =
                 let is_dup = gp_seen_get(bmap, pseq) == 1 ? 1 : 0 in
                 let wr_wal = is_dup == 1 ? 0 : (
                   let mk = gp_seen_set(bmap, pseq) in
+                  let ucnt = gp_get_u64_le(sctx, 88) + 1 in
+                  let us = gp_put_u64_le(sctx, 88, ucnt) in
                   let ww = sys_write(wfd, req_buf, rn) in
                   let fs = sys_fsync(wfd) in
-                  (mk + ww + fs) & 0
+                  let ac = (ucnt >= gp_get_u64_le(sctx, 120) && gp_get_u64_le(sctx, 112) == 0) ?
+                           gp_compact_wal(sctx, gp_get_u64_le(sctx, 128), gp_get_u64_le(sctx, 136)) : 0 in
+                  (mk + us + ww + fs + ac) & 0
                 ) in
                 let seq = gp_get_u64_le(sctx, 64) + 1 in
                 let sqw = gp_put_u64_le(sctx, 64, seq) in
@@ -334,7 +451,7 @@ effect(mmap)
 fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int =
   acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
 
-effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, time, exit_group)
+effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename, time, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   mem <= 0 ? sys_exit(10) : (
@@ -342,6 +459,7 @@ fn main() -> int =
     let cmd_buf = mem + 128 in
     let sock_path = mem + 8192 in
     let wal_path = mem + 8512 in
+    let wal_tmp = mem + 8800 in
     let sa = mem + 9216 in
     let ev_add = mem + 9600 in
     let ev_out = mem + 9728 in
@@ -373,6 +491,8 @@ fn main() -> int =
         (sock_len <= 0 || wal_len <= 0 || bad == 99) ? sys_exit(11 + (pr & 0)) : (
           let sp_rc = gp_ignore_sigpipe(sig_act) in
           sp_rc != 0 ? sys_exit(18) : (
+            let _tmpp = gp_make_tmp_path(wal_tmp, wal_path, wal_len, aux_ctx) in
+            let _ut = sys_unlinkat(0 - 100, wal_tmp, 0) in
             let _rp = gp_replay_wal(wal_path, replay_buf, bmap, rctx, aux_ctx) in
             let wfd = sys_openat(0 - 100, wal_path, 656449, 384) in
             wfd < 0 ? sys_exit(12) : (
@@ -392,14 +512,18 @@ fn main() -> int =
                         let s = (gp_put_u64_le(sctx,0,ep)+gp_put_u64_le(sctx,8,lfd)+gp_put_u64_le(sctx,16,wfd)+
                                  gp_put_u64_le(sctx,24,ev_out)+gp_put_u64_le(sctx,32,req_buf)+gp_put_u64_le(sctx,40,rep_buf)+
                                  gp_put_u64_le(sctx,48,num_tmp)+gp_put_u64_le(sctx,56,aux_ctx)+
-                                 gp_put_u64_le(sctx,64,0)+gp_put_u64_le(sctx,72,0)+gp_put_u64_le(sctx,80,bmap)) & 0 in
+                                 gp_put_u64_le(sctx,64,0)+gp_put_u64_le(sctx,72,0)+gp_put_u64_le(sctx,80,bmap)+
+                                 gp_put_u64_le(sctx,88,_rp)+gp_put_u64_le(sctx,96,wal_path)+
+                                 gp_put_u64_le(sctx,104,wal_tmp)+gp_put_u64_le(sctx,112,0)+
+                                 gp_put_u64_le(sctx,120,200000)+gp_put_u64_le(sctx,128,replay_buf)+
+                                 gp_put_u64_le(sctx,136,rctx)) & 0 in
                         let lr = iterate(gp_loop_step, 1000000, 0, sctx + s) in
                         let ce = sys_close(ep) in
                         let cl = sys_close(lfd) in
                         let u2 = sys_unlinkat(0 - 100, sock_path, 0) in
                         let fsf = sys_fsync(wfd) in
                         let cw = sys_close(wfd) in
-                        sys_exit(0 + ((_rp + _u1 + lr + ce + cl + u2 + fsf + cw) & 0))
+                        sys_exit(0 + ((_tmpp + _ut + _rp + _u1 + lr + ce + cl + u2 + fsf + cw) & 0))
                       )
                     )
                   )
