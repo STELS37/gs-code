@@ -1187,8 +1187,12 @@ fn cmd_lower(b:int, jmode:int) -> int =
         jmode == 1 ? (
           let bj0 = sq(b1, sys_write(1, "{\"ok\":true,\"code\":0,\"line\":0,\"bytes\":", 37)) in
           let bj1 = emit_int_fd(bj0, 1, rd64(bj0, 120)) in
-          let bj2 = sq(bj1, sys_write(1, "}\n", 2)) in
-          (bj2 & 0)
+          let bj2 = sq(bj1, sys_write(1, ",\"lines\":", 9)) in
+          let bj3 = emit_int_fd(bj2, 1, rd64(bj2, 776)) in
+          let bj4 = sq(bj3, sys_write(1, ",\"decls\":", 9)) in
+          let bj5 = emit_int_fd(bj4, 1, rd64(bj4, 928)) in
+          let bj6 = sq(bj5, sys_write(1, "}\n", 2)) in
+          (bj6 & 0)
         ) : sq(0, sys_write(1, "SURFACE_LOWER=PASS\n", 19))
       ) : (
         jmode == 1 ? (
@@ -1196,7 +1200,13 @@ fn cmd_lower(b:int, jmode:int) -> int =
           let bj1 = emit_int_fd(bj0, 1, err) in
           let bj2 = sq(bj1, sys_write(1, ",\"line\":", 8)) in
           let bj3 = emit_int_fd(bj2, 1, rd64(bj2, 776)) in
-          let bj4 = sq(bj3, sys_write(1, ",\"error\":\"", 10)) in
+          let bj3b = sq(bj3, sys_write(1, ",\"bytes\":", 9)) in
+          let bj3c = emit_int_fd(bj3b, 1, rd64(bj3b, 120)) in
+          let bj3d = sq(bj3c, sys_write(1, ",\"lines\":", 9)) in
+          let bj3e = emit_int_fd(bj3d, 1, rd64(bj3d, 776)) in
+          let bj3f = sq(bj3e, sys_write(1, ",\"decls\":", 9)) in
+          let bj3g = emit_int_fd(bj3f, 1, rd64(bj3f, 928)) in
+          let bj4 = sq(bj3g, sys_write(1, ",\"error\":\"", 10)) in
           let bj5 = err == 21 ? sq(bj4, sys_write(1, "duplicate field/variant", 23)) : (
             err == 22 ? sq(bj4, sys_write(1, "duplicate fsm transition", 24)) : (
               err == 23 ? sq(bj4, sys_write(1, "invalid array count or syntax", 29)) : (
