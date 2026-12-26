@@ -59,7 +59,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-arena-gate/gs_fleet_cutover
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/arena_service_stack\.gs$' && [ -x "$SEED" ]; then
   ASS_BIN="/tmp/gs-pc-ass-$.elf"
-  env -i PATH="" "$SEED" --compile "$ROOT/std/arena_service_stack.gs" "$ASS_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; rm -f "$ASS_BIN"; exit 1; }
+  env -i PATH="" "$SEED" --det-compile "$ROOT/std/arena_service_stack.gs" "$ASS_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; rm -f "$ASS_BIN"; exit 1; }
   rm -f "$ASS_BIN"
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then

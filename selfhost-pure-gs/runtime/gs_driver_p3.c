@@ -770,6 +770,10 @@ static i64 read_file_raw(const char *path, u8 *buf, u64 cap, u64 *out_len);
 static int gs_src_has_pure_main(const u8 *buf, u64 len);
 static int gs_src_has_cli_trigger(const u8 *buf, u64 len);
 
+static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
+                                          char *bundle_path, u64 bundle_cap,
+                                          int *has_temp);
+
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n";
@@ -811,6 +815,8 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     const char *compile_src = bundle_stage_source(src, deps, dep_cnt, resolve_imports,
                                                   gen_dir, envp, bundle_path,
                                                   sizeof(bundle_path), &has_temp, -1);
+    compile_src = ef_apply_to_det_bundle(src, compile_src, bundle_path,
+                                         sizeof(bundle_path), &has_temp);
     char r1[512], r2[512];
     append_suffix(r1, sizeof(r1), out, ".det_r1");
     append_suffix(r2, sizeof(r2), out, ".det_r2");
@@ -4486,6 +4492,63 @@ static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
         i++;
     }
     return 0;
+}
+
+static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
+                                          char *bundle_path, u64 bundle_cap,
+                                          int *has_temp) {
+    const u8 *ef_in = 0;
+    u64 ef_in_len = 0;
+    if (*has_temp) {
+        ef_in = g_bundle_buf;
+        ef_in_len = g_bundle_len;
+    } else if (read_file_raw(src, g_bundle_buf, IMP_BUNDLE_CAP, &ef_in_len) == 0) {
+        ef_in = g_bundle_buf;
+        g_bundle_len = ef_in_len;
+    }
+    if (!ef_in || ef_in_len == 0) return compile_src;
+    u64 ef_out_len = 0;
+    i32 ef_mask = 0;
+    g_ef_saw_getdents64 = 0;
+    int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, &ef_mask);
+    if (ef_rc < 0) {
+        if (*has_temp) gs_sys_unlink(bundle_path);
+        gs_sys_exit_group(1);
+    }
+    if (ef_rc == 1) {
+        if (!*has_temp) {
+            i64 pid = gs_sys_getpid();
+            Arena pa;
+            gs_arena_init(&pa, (u8 *)bundle_path, bundle_cap - 1);
+            i64 mk = gs_sys_mkdir(CACHE_DIR, 0700);
+            if (mk == 0 || mk == -17) {
+                gs_arena_append_cstr(&pa, ".gs-cache/.driver_ef_");
+            } else {
+                gs_arena_append_cstr(&pa, "/tmp/.gs_driver_ef_");
+            }
+            gs_arena_append_i64_dec(&pa, pid);
+            gs_arena_append_cstr(&pa, ".gs");
+            bundle_path[pa.pos] = 0;
+        }
+        gs_sys_unlink(bundle_path);
+        i64 bfd = gs_sys_openat_safe_create(AT_FDCWD, bundle_path, 0600);
+        if (bfd < 0) {
+            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_cache_dir_permissions");
+            gs_sys_exit_group(1);
+        }
+        i64 wr = gs_sys_write_all(bfd, g_rv_out_buf, ef_out_len);
+        gs_sys_close(bfd);
+        if (wr < 0) {
+            gs_sys_unlink(bundle_path);
+            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_disk_space");
+            gs_sys_exit_group(1);
+        }
+        gs_mem_copy(g_bundle_buf, g_rv_out_buf, ef_out_len);
+        g_bundle_len = ef_out_len;
+        *has_temp = 1;
+        return bundle_path;
+    }
+    return compile_src;
 }
 
 static void cmd_compile(int argc, char **argv, char **envp) {
