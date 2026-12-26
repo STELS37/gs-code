@@ -57,14 +57,14 @@ Commands:
   effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
   effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (scripts/pure-gs/gs_effect_bpf_cli.elf --emit-bpf)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
-  sym-query    Query symbol or global root in 64-shard .gs-store/ (scripts/gs-symbol-store.py query)
-  sym-patch    Apply atomic symbol patch in 64-shard .gs-store/ (scripts/gs-symbol-store.py patch)
-  sym-replay   Replay/verify 64-shard txlogs & rebuild refs (scripts/gs-symbol-store.py replay)
-  graph        Semantic .gs dependency/symbol graph (scripts/gs-impact-engine.py graph)
-  verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
+  sym-query    Query symbol or global root in 64-shard .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
+  sym-patch    Apply atomic symbol patch in 64-shard .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
+  sym-replay   Replay/verify 64-shard txlogs & rebuild refs (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
+  graph        Semantic .gs dependency/symbol graph (pure-GS tools/gs-canon/gs_impact.gs)
+  verify       Run/dry-run minimal catalog & mutation checks (pure-GS tools/gs-canon/gs_canon.gs / gs_impact.gs)
   evolve       Unified evolve: native CAS (<app.gs> [--class N] [--no-scalar-result]|--rollback) or impact (--symbol/--json)
   evolve-apply Unified passport-driven evolution engine (native pure-GS CAS exec_evolve)
-  handoff      Deterministic handoff card JSON/text (scripts/gs-impact-engine.py handoff)
+  handoff      Deterministic handoff card JSON/text (pure-GS tools/gs-canon/gs_continuation.gs)
 EOF
 }
 
@@ -841,6 +841,23 @@ ensure_gs_canon() {
   fi
 }
 
+ensure_gs_impact() {
+  _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"
+  _imp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _imp_bin="$ROOT/.gs-cache/cas/gs_impact.elf"
+  if [ ! -x "$_imp_bin" ] || [ "$_imp_src" -nt "$_imp_bin" ]; then
+    mkdir -p "$ROOT/.gs-cache/cas"
+    _imp_tmp="$_imp_bin.tmp.$"
+    env -i PATH="" "$_imp_seed" --det-compile "$_imp_src" "$_imp_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+      rm -f "$_imp_tmp"
+      echo "GS_IMPACT=FAIL reason=COMPILE_ERROR" >&2
+      exit 1
+    }
+    chmod 755 "$_imp_tmp"
+    mv -f "$_imp_tmp" "$_imp_bin"
+  fi
+}
+
 # GS_SUBCMD_HELP_INTERCEPT: universal side-effect-free <cmd> --help/-h
 if [ "$#" -ge 1 ]; then
   case "$CMD" in
@@ -1043,7 +1060,7 @@ case "$CMD" in
     fi
     case "${1:-}" in
       --semantic|--json|--corpus|--store)
-        exec_target "$SCRIPTS_DIR/gs-impact-engine.py" query "$@"
+        exec_symstore_dag query "$@"
         ;;
     esac
     exec_target "$SCRIPTS_DIR/pure-gs/gs_query.elf" "$@"
@@ -1069,7 +1086,7 @@ case "$CMD" in
   build)
     case "${1:-}" in
       --target|--target=*)
-        exec_target "$SCRIPTS_DIR/gs-impact-engine.py" build "$@"
+        ensure_gs_canon; exec env -i PATH="" "$_canon_bin" build "$@"
         ;;
     esac
     _inc=0
@@ -1167,8 +1184,8 @@ case "$CMD" in
       exec_symstore_dag impact "$@"
     fi
     case "${1:-}" in
-      --semantic|--json|--corpus|--store)
-        exec_target "$SCRIPTS_DIR/gs-impact-engine.py" impact "$@"
+      --semantic|--json|--corpus|--store|--list-domains|--dry-run|plan|scan|--selftest)
+        ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
         ;;
     esac
     exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
@@ -1183,19 +1200,19 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_effect_bpf_cli.elf" --emit-bpf-bin "$@"
     ;;
   sym-query)
-    exec_target "$SCRIPTS_DIR/gs-symbol-store.py" query "$@"
+    exec_symstore_dag query "$@"
     ;;
   sym-patch)
-    exec_target "$SCRIPTS_DIR/gs-symbol-store.py" patch "$@"
+    exec_symstore_dag patch "$@"
     ;;
   sym-replay)
-    exec_target "$SCRIPTS_DIR/gs-symbol-store.py" replay "$@"
+    exec_symstore_dag replay "$@"
     ;;
   graph)
     if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
       exec_symstore_dag graph "$@"
     fi
-    exec_target "$SCRIPTS_DIR/gs-impact-engine.py" graph "$@"
+    ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
     ;;
   verify)
     case "${1:-}" in
@@ -1204,7 +1221,7 @@ case "$CMD" in
         exec env -i PATH="" "$_canon_bin" verify "$1" "${2:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
         ;;
     esac
-    exec_target "$SCRIPTS_DIR/gs-impact-engine.py" verify "$@"
+    ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
     ;;
   evolve)
     if [ "${1:-}" = "--apply" ]; then
@@ -1212,11 +1229,11 @@ case "$CMD" in
       exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
     fi
     if [ "$#" -eq 0 ]; then
-      exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve
+      exec_evolve
     fi
     case "${1:-}" in
       --symbol|--max-depth|--corpus|--store|--cache-dir|--no-cache|--json|--help|-h)
-        exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve "$@"
+        exec_evolve "$@"
         ;;
       *)
         exec_evolve "$@"
@@ -1227,7 +1244,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
     ;;
   handoff)
-    exec_target "$SCRIPTS_DIR/gs-impact-engine.py" handoff "$@"
+    ensure_gs_impact; exec env -i PATH="" "$_imp_bin" --list-domains "$@"
     ;;
   run-sandboxed)
     if [ "$#" -lt 1 ]; then

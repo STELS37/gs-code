@@ -24,13 +24,13 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|
 fi
 # 4. Fast zero-libc doctor check when available
 [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
-# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=3, mjs<=2, sh<=138, md<=416, junk=0)
+# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=1, mjs<=2, sh<=138, md<=416, junk=0)
 if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
   HYG_BIN="/tmp/gs-precommit-canon-$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
   if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
     env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
-    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 3 8 2 138 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 1 8 2 138 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
   fi
 fi
 # 6. Pure-GS Control Plane check (continuation + passport + target router + impact) when staged
