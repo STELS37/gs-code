@@ -1611,7 +1611,8 @@
       ],
       "command": [
         "bootstrap/gs-seed.x86_64.elf",
-        "bootstrap/gs-seed.x86_64.elf"
+        "supply-chain-verify",
+        "--json"
       ],
       "status": "active"
     },
@@ -1641,7 +1642,7 @@
       ],
       "command": [
         "bootstrap/gs-seed.x86_64.elf",
-        "bootstrap/gs-seed.x86_64.elf"
+        "receipts-verify-all"
       ],
       "status": "active"
     },

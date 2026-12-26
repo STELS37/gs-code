@@ -617,7 +617,11 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-std-integration",
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-std-integration"
+      ],
       "status": "active"
     },
     {
@@ -674,7 +678,11 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-dispatch-fuzz",
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-dispatch-fuzz"
+      ],
       "status": "active"
     },
     {
@@ -700,7 +708,11 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-service-stack",
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-service-stack"
+      ],
       "status": "active"
     },
     {
@@ -726,7 +738,11 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-services",
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-services"
+      ],
       "status": "active"
     },
     {
@@ -752,7 +768,11 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-src-wave2",
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-src-wave2"
+      ],
       "status": "active"
     },
     {
@@ -1032,7 +1052,11 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-office-exact",
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-office-exact"
+      ],
       "status": "active"
     },
     {
