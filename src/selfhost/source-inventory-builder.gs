@@ -557,8 +557,13 @@ fn ib_eff_prop_pass(s:ints,k:int,src:ints) -> ints =
   iterate(ib_eff_prop_fn,ints_get(s,5,-1),ints_set(s,353280,0),src);
 fn ib_eff_prop_all(s:ints,src:ints) -> ints =
   iterate(ib_eff_prop_pass,16,ints_set(iterate(ib_eff_init_fn,ints_get(s,5,-1),s,src),353280,1),src);
-fn ib_emit_call_mark_eff(s:ints,callee:int) -> ints =
-  callee>=0&&callee<1024&&ints_get(s,352256+callee,-1)!=0 ? ints_set(s,353300+ints_get(s,17,-1),1) : s;
+fn ib_arg_eff_step(s:ints,k:int,vb:int,dst:int) -> ints =
+  let ar=ints_get(s,vb+k,-1) in
+  ar>0&&ar<8192&&ints_get(s,353300+ar,-1)!=0 ? ints_set(s,dst,1) : s;
+fn ib_emit_call_mark_eff(s:ints,callee:int,argc:int,vb:int) -> ints =
+  let dst=353300+ints_get(s,17,-1),
+      s1=callee>=0&&callee<1024&&ints_get(s,352256+callee,-1)!=0 ? ints_set(s,dst,1) : s in
+  argc>0 ? iterate(ib_arg_eff_step,argc,s1,vb,dst) : s1;
 fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,need:int) -> ints =
   need>0 ? (argc!=need ? ints_set(s,0,0) : (ck==2&&ints_get(s,0,-1)!=1 ? s :
   let a0=ints_get(s,vb,-1) in
@@ -572,7 +577,7 @@ fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,ne
   argc!=2 ? ints_set(s,0,0) : ib_ck18_go(s,ck,vsp,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,17,-1)+1)) :
   ck>=25&&ck<=26||ck==28 ? (argc!=2 ? ints_set(s,0,0) : ib_emit_ck2568(s,ck,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,17,-1)+1,vsp)) :
   ck==27 ? (argc!=3 ? ints_set(s,0,0) : ib_emit_ck27(s,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,17,-1)+1,vsp)) :
-  (ib_emit_call_go(ib_emit_call_mark_eff(ib_row_alloc(ints_set(s,14,(vsp)-(argc)),ck==5 ? 61 : ck==30 ? 46 : 19,ints_get(s,380000+48*callee+7,-1),argc,ints_get(s,vb,-1),0),callee),argc,oc,vb)));
+  (ib_emit_call_go(ib_emit_call_mark_eff(ib_row_alloc(ints_set(s,14,(vsp)-(argc)),ck==5 ? 61 : ck==30 ? 46 : 19,ints_get(s,380000+48*callee+7,-1),argc,ints_get(s,vb,-1),0),callee,argc,vb),argc,oc,vb)));
 fn ib_emit_cli(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints =
   let eff=ints_get(s,915010,-1) in
   ck==31 ? (argc!=0 ? ints_set(s,0,0) : ib_row_alloc(s,62,0,0,0,0)) :
