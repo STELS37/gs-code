@@ -558,6 +558,9 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -16 ? emit_b4(emit_b6(emit_b6(b, 95, 72, 49, 192, 128, 60), 7, 0, 116, 5, 72, 255), 192, 235, 245, 80) : (
   target_sid == -17 ? emit_u8(emit_b4(emit_b6(emit_b6(b, 94, 95, 137, 242, 190, 65), 2, 0, 0, 184, 2, 0), 0, 0, 15, 5), 80) : (
   target_sid == -18 ? emit_b4(emit_b5(emit_b6(emit_b6(b, 91, 88, 129, 227, 255, 0), 0, 0, 72, 49, 216, 185), 147, 1, 0, 1, 72), 15, 175, 193, 80) : (
+  target_sid == -19 ? emit_b3(emit_b6(b, 91, 88, 72, 49, 210, 72), 247, 243, 80) : (
+  target_sid == -20 ? emit_b3(emit_b6(b, 91, 88, 72, 49, 210, 72), 247, 243, 82) : (
+  target_sid == -21 ? emit_b6(b, 89, 88, 72, 211, 232, 80) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
@@ -571,7 +574,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
     let b3 = _rr != 999999999 ? emit_u32(b2, 0) : b2 in
     let b4 = n_stk > 0 ? emit_b4(b3, 72, 131, 196, n_stk * 8) : b3 in
     emit_u8(b4, 80)
-  )))))))))))))))));
+  ))))))))))))))))))));
 
 // Operator stack helpers
 effect(mmap)
@@ -692,7 +695,7 @@ fn compile_expr_step(b:int, i:int) -> int =
         let b1 = _ns != 999999999 ? iterate(scan_num_step, 20, b) : b in
         let pe = rd64(b1, 64) in
         let val = rd64(b1, 224) in
-        let b2 = emit_u8(emit_u32(emit_b3(b1, 72, 199, 192), val), 80) in
+        let b2 = emit_u8(emit_u32(emit_u8(b1, 184), val), 80) in
         let _st = wr64(b2, 176, pe) + wr64(b2, 232, 0) in
         _st != 999999999 ? b2 : b2
       ) : (
@@ -718,8 +721,11 @@ fn compile_expr_step(b:int, i:int) -> int =
               is_kw5(b, p1, idlen, 99, 108, 111, 115, 101) == 1 ? -15 : (
               is_kw8(b, p1, idlen, 99, 115, 116, 114, 95, 108, 101, 110) == 1 ? -16 : (
               is_kw10(b, p1, idlen, 111, 112, 101, 110, 95, 99, 114, 101, 97, 116) == 1 ? -17 : (
-              is_kw10(b, p1, idlen, 102, 110, 118, 49, 97, 95, 98, 121, 116, 101) == 1 ? -18 :
-              lookup_sym(b, p1, idlen))))))))))))))))) in
+              is_kw10(b, p1, idlen, 102, 110, 118, 49, 97, 95, 98, 121, 116, 101) == 1 ? -18 : (
+              is_kw4(b, p1, idlen, 117, 100, 105, 118) == 1 ? -19 : (
+              is_kw4(b, p1, idlen, 117, 109, 111, 100) == 1 ? -20 : (
+              is_kw3(b, p1, idlen, 115, 104, 114) == 1 ? -21 :
+              lookup_sym(b, p1, idlen)))))))))))))))))))) in
             sid == -1 ? (wr64(b, 72, 45) != 999999999 ? b : b) : (
               let p3 = skip_ws(b, p2 + 1, lim) in
               (p3 < lim && gb(b, 8192 + p3) == 41) ? (
