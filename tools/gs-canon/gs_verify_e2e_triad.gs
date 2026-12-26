@@ -299,12 +299,19 @@ fn s_activate_gs(st:int) -> int =
   let p = bp_put4(p, 116, 111, 111, 108) in
   let p = bp_put4(p, 115, 47, 103, 115) in
   let p = bp_put4(p, 45, 99, 97, 110) in
-  let p = bp_put4(p, 111, 110, 47, 103) in
-  let p = bp_put4(p, 115, 95, 108, 111) in
-  let p = bp_put4(p, 99, 97, 108, 95) in
-  let p = bp_put4(p, 97, 99, 116, 105) in
-  let p = bp_put4(p, 118, 97, 116, 101) in
-  let p = bp_put4(p, 46, 103, 115, 0) in
+  let p = bp_put4(p, 111, 110, 47, 108) in
+  let p = bp_put4(p, 111, 99, 97, 108) in
+  let p = bp_put4(p, 45, 97, 99, 116) in
+  let p = bp_put4(p, 105, 118, 97, 116) in
+  let p = bp_put4(p, 101, 45, 112, 97) in
+  let p = bp_put4(p, 114, 116, 115, 47) in
+  let p = bp_put4(p, 103, 115, 95, 108) in
+  let p = bp_put4(p, 111, 99, 97, 108) in
+  let p = bp_put4(p, 95, 97, 99, 116) in
+  let p = bp_put4(p, 105, 118, 97, 116) in
+  let p = bp_put4(p, 101, 95, 112, 48) in
+  let p = bp_put4(p, 49, 46, 103, 115) in
+  let p = bp_put(p, 0) in
   pool_end(p);
 
 effect(mmap)
@@ -715,7 +722,7 @@ fn fail_clean(st:int, e1:int, e2:int, code:int) -> int =
   let w = print_err(s_err(st, code)) in
   1 + ((u1 + u2 + w) & 0);
 
-effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap, exit_group)
+effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 fn main() -> int =
   let st = sys_mmap_rw(1048576) in
   let pr = pool_reset(st) in

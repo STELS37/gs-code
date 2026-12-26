@@ -370,7 +370,7 @@ fn atomic_symlink_switch(st:int, link_path:int, target:int) -> int =
   sys_rename(tmp + (sy & 0), link_path) + ((mk + u0) & 0);
 
 // Read file into buffer (O_NOFOLLOW), returns bytes read or -1
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn read_file_nf(path:int, buf:int, max_n:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
