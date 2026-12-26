@@ -288,82 +288,72 @@ effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
   );
 
 // --- Response writer ---
-effect(net_tcp, write) fn md_send_resp(cfd:int, code:int) -> int =
+// write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
+effect(net_tcp, write, mmap) fn md_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let done = md_g64_le(wctx, 24) in
+  let total = md_g64_le(wctx, 16) in
+  (done != 0 || acc >= total) ? acc : (
+    let cfd = md_g64_le(wctx, 0) in
+    let buf = md_g64_le(wctx, 8) in
+    let nw = sys_write(cfd, buf + acc, total - acc) in
+    (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
+    nw <= 0 ? (let _d = md_p64_le(wctx, 24, 1) in acc + (_d & 0)) :
+    (acc + nw)
+  );
+
+effect(net_tcp, write, mmap) fn md_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
+  let _w = md_p64_le(wctx, 0, cfd) + md_p64_le(wctx, 8, buf) + md_p64_le(wctx, 16, total) + md_p64_le(wctx, 24, 0) in
+  let sent = iterate(md_write_all_step, 64, 0 + (_w & 0), wctx) in
+  sent == total ? 0 : 1;
+
+effect(net_tcp, write, mmap) fn md_send_resp(cfd:int, code:int, mem:int) -> int =
+  let wctx = mem + 65024 in
+  let out = mem + 65536 in
   code == 2003 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) : w1 in
-    w1f == 118 ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 957946345412375072) + md_p64_le(out, 16, 8389754706581209866) + md_p64_le(out, 24, 6998658028286858285) + md_p64_le(out, 32, 7598805550879240304) + md_p64_le(out, 40, 8299681588882402927) + md_p64_le(out, 48, 8026027408184930928) + md_p64_le(out, 56, 7022647164135175279) + md_p64_le(out, 64, 7650264974697328500) + md_p64_le(out, 72, 7957652777041031027) + md_p64_le(out, 80, 4210425200352912750) + md_p64_le(out, 88, 724346661541536544) + md_p64_le(out, 96, 3275364211029339971) + md_p64_le(out, 104, 2322283407023695180) + buf_set_byte(out, 112, 52) + buf_set_byte(out, 113, 57) + buf_set_byte(out, 114, 13) + buf_set_byte(out, 115, 10) + buf_set_byte(out, 116, 13) + buf_set_byte(out, 117, 10) in
+    md_write_all(cfd, out + (_p & 0), 118, wctx)
   ) :
   code == 2002 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) : w1 in
-    let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) : w2 in
-    (w1f == 118 && w2f == 49) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 957946345412375072) + md_p64_le(out, 16, 8389754706581209866) + md_p64_le(out, 24, 6998658028286858285) + md_p64_le(out, 32, 7598805550879240304) + md_p64_le(out, 40, 8299681588882402927) + md_p64_le(out, 48, 8026027408184930928) + md_p64_le(out, 56, 7022647164135175279) + md_p64_le(out, 64, 7650264974697328500) + md_p64_le(out, 72, 7957652777041031027) + md_p64_le(out, 80, 4210425200352912750) + md_p64_le(out, 88, 724346661541536544) + md_p64_le(out, 96, 3275364211029339971) + md_p64_le(out, 104, 2322283407023695180) + md_p64_le(out, 112, 2484590670544451892) + md_p64_le(out, 120, 4189037551708894323) + md_p64_le(out, 128, 8243595215874577698) + md_p64_le(out, 136, 2475636339810268527) + md_p64_le(out, 144, 8319104461506505068) + md_p64_le(out, 152, 7594301959987932194) + buf_set_byte(out, 160, 110) + buf_set_byte(out, 161, 101) + buf_set_byte(out, 162, 115) + buf_set_byte(out, 163, 115) + buf_set_byte(out, 164, 34) + buf_set_byte(out, 165, 93) + buf_set_byte(out, 166, 125) in
+    md_write_all(cfd, out + (_p & 0), 167, wctx)
   ) :
   code == 2001 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 77\r\n\r\n", 104) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 77\r\n\r\n", 104) : w1 in
-    let w2 = sys_write(cfd, "{\"service\":\"mail-service\",\"engine\":\"gs-zero-libc\",\"status\":\"up\",\"routes\":36}\n", 77) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"service\":\"mail-service\",\"engine\":\"gs-zero-libc\",\"status\":\"up\",\"routes\":36}\n", 77) : w2 in
-    (w1f == 104 && w2f == 77) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 957946345412375072) + md_p64_le(out, 16, 8389754706581209866) + md_p64_le(out, 24, 6998658028286858285) + md_p64_le(out, 32, 7598805550879240304) + md_p64_le(out, 40, 4282482837169335919) + md_p64_le(out, 48, 4428275880126670947) + md_p64_le(out, 56, 4830688085237191765) + md_p64_le(out, 64, 8028075781016940143) + md_p64_le(out, 72, 7310309131462654574) + md_p64_le(out, 80, 7954892334481738253) + md_p64_le(out, 88, 7526754601086496116) + md_p64_le(out, 96, 724246166953730106) + md_p64_le(out, 104, 7163386916009878139) + md_p64_le(out, 112, 7811882150004400741) + md_p64_le(out, 120, 7305798977971385133) + md_p64_le(out, 128, 7956003940567493666) + md_p64_le(out, 136, 8803819733372248677) + md_p64_le(out, 144, 7161402270812172901) + md_p64_le(out, 152, 8463496752511724578) + md_p64_le(out, 160, 3180227935264711283) + md_p64_le(out, 168, 2482439370472124962) + buf_set_byte(out, 176, 58) + buf_set_byte(out, 177, 51) + buf_set_byte(out, 178, 54) + buf_set_byte(out, 179, 125) + buf_set_byte(out, 180, 10) in
+    md_write_all(cfd, out + (_p & 0), 181, wctx)
   ) :
   code == 200 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 40\r\n\r\n", 104) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 40\r\n\r\n", 104) : w1 in
-    let w2 = sys_write(cfd, "{\"status\":\"ok\",\"engine\":\"gs-zero-libc\"}\n", 40) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"status\":\"ok\",\"engine\":\"gs-zero-libc\"}\n", 40) : w2 in
-    (w1f == 104 && w2f == 40) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 957946345412375072) + md_p64_le(out, 16, 8389754706581209866) + md_p64_le(out, 24, 6998658028286858285) + md_p64_le(out, 32, 7598805550879240304) + md_p64_le(out, 40, 4282482837169335919) + md_p64_le(out, 48, 4428275880126670947) + md_p64_le(out, 56, 4830688085237191765) + md_p64_le(out, 64, 8028075781016940143) + md_p64_le(out, 72, 7310309131462654574) + md_p64_le(out, 80, 7954892334481738253) + md_p64_le(out, 88, 7526754601086496116) + md_p64_le(out, 96, 724246166836092986) + md_p64_le(out, 104, 8319683848551211643) + md_p64_le(out, 112, 2462380941086177826) + md_p64_le(out, 120, 4189022128297176677) + md_p64_le(out, 128, 8030592660977968930) + md_p64_le(out, 136, 755798122716294189) in
+    md_write_all(cfd, out + (_p & 0), 144, wctx)
   ) :
   code == 400 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 113) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 113) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"bad_request\"}\n", 24) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"bad_request\"}\n", 24) : w2 in
-    (w1f == 113 && w2f == 24) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 7233135182548579360) + md_p64_le(out, 16, 8391162085809410592) + md_p64_le(out, 24, 7954892334481738253) + md_p64_le(out, 32, 2322280091609214324) + md_p64_le(out, 40, 8386093285582598241) + md_p64_le(out, 48, 7957705966486450025) + md_p64_le(out, 56, 8387236816145113915) + md_p64_le(out, 64, 724296882181133629) + md_p64_le(out, 72, 7598807758576447299) + md_p64_le(out, 80, 8317986209774857839) + md_p64_le(out, 88, 7310589519274315109) + md_p64_le(out, 96, 8387794212349637742) + md_p64_le(out, 104, 939577990090603112) + md_p64_le(out, 112, 8245935278387264266) + md_p64_le(out, 120, 8241416212532312610) + md_p64_le(out, 128, 9016897442921410917) + buf_set_byte(out, 136, 10) in
+    md_write_all(cfd, out + (_p & 0), 137, wctx)
   ) :
   code == 401 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 25\r\n\r\n", 114) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 25\r\n\r\n", 114) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"unauthorized\"}\n", 25) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"unauthorized\"}\n", 25) : w2 in
-    (w1f == 114 && w2f == 25) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 7020642465869739040) + md_p64_le(out, 16, 7312272885205726325) + md_p64_le(out, 24, 7310589519274315108) + md_p64_le(out, 32, 4207893093253215342) + md_p64_le(out, 40, 7017568558837162272) + md_p64_le(out, 48, 8030879312480528756) + md_p64_le(out, 56, 7310312382841174894) + md_p64_le(out, 64, 952561101274692980) + md_p64_le(out, 72, 8386658456067588874) + md_p64_le(out, 80, 8028901225765171049) + md_p64_le(out, 88, 8389765489559954803) + md_p64_le(out, 96, 7453005811199274597) + md_p64_le(out, 104, 724293604481853556) + md_p64_le(out, 112, 8030606864250767885) + md_p64_le(out, 120, 8458163024542966386) + md_p64_le(out, 128, 7234322969750628468) + buf_set_byte(out, 136, 34) + buf_set_byte(out, 137, 125) + buf_set_byte(out, 138, 10) in
+    md_write_all(cfd, out + (_p & 0), 139, wctx)
   ) :
   code == 403 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 111) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 111) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) : w2 in
-    (w1f == 111 && w2f == 22) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 8245886546850362400) + md_p64_le(out, 16, 724356496831572322) + md_p64_le(out, 24, 3275364211029339971) + md_p64_le(out, 32, 8097789040170924372) + md_p64_le(out, 40, 8028075772393122928) + md_p64_le(out, 48, 7150430258337558382) + md_p64_le(out, 56, 6142193445880619368) + md_p64_le(out, 64, 8017262813542958676) + md_p64_le(out, 72, 7957695015191670382) + md_p64_le(out, 80, 965304617537839162) + md_p64_le(out, 88, 8389754706581209866) + md_p64_le(out, 96, 4208741839360314413) + md_p64_le(out, 104, 8865913153254470176) + md_p64_le(out, 112, 4189036426395018530) + md_p64_le(out, 120, 7234022773011473954) + buf_set_byte(out, 128, 101) + buf_set_byte(out, 129, 110) + buf_set_byte(out, 130, 34) + buf_set_byte(out, 131, 125) + buf_set_byte(out, 132, 10) in
+    md_write_all(cfd, out + (_p & 0), 133, wctx)
   ) :
   code == 404 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 111) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 111) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"not_found\"}\n", 22) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"not_found\"}\n", 22) : w2 in
-    (w1f == 111 && w2f == 22) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 8390010531036017696) + md_p64_le(out, 16, 724345540655924768) + md_p64_le(out, 24, 3275364211029339971) + md_p64_le(out, 32, 8097789040170924372) + md_p64_le(out, 40, 8028075772393122928) + md_p64_le(out, 48, 7150430258337558382) + md_p64_le(out, 56, 6142193445880619368) + md_p64_le(out, 64, 8017262813542958676) + md_p64_le(out, 72, 7957695015191670382) + md_p64_le(out, 80, 965304617537839162) + md_p64_le(out, 88, 8389754706581209866) + md_p64_le(out, 96, 4208741839360314413) + md_p64_le(out, 104, 8865913153254470176) + md_p64_le(out, 112, 4189036426395018530) + md_p64_le(out, 120, 8462094785013837346) + buf_set_byte(out, 128, 110) + buf_set_byte(out, 129, 100) + buf_set_byte(out, 130, 34) + buf_set_byte(out, 131, 125) + buf_set_byte(out, 132, 10) in
+    md_write_all(cfd, out + (_p & 0), 133, wctx)
   ) :
   code == 405 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 31\r\n\r\n", 120) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 31\r\n\r\n", 120) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"method_not_allowed\"}\n", 31) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"method_not_allowed\"}\n", 31) : w2 in
-    (w1f == 120 && w2f == 31) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 8387194681774060576) + md_p64_le(out, 16, 2338616487853715304) + md_p64_le(out, 24, 965007783809018945) + md_p64_le(out, 32, 8389754706581209866) + md_p64_le(out, 40, 6998658028286858285) + md_p64_le(out, 48, 7598805550879240304) + md_p64_le(out, 56, 4282482837169335919) + md_p64_le(out, 64, 4428275880126670947) + md_p64_le(out, 72, 4830688085237191765) + md_p64_le(out, 80, 8028075781016940143) + md_p64_le(out, 88, 7310309131462654574) + md_p64_le(out, 96, 7954892334481738253) + md_p64_le(out, 104, 7526754601086496116) + md_p64_le(out, 112, 724246166852804666) + md_p64_le(out, 120, 2482168881970750075) + md_p64_le(out, 128, 7237117975334822458) + md_p64_le(out, 136, 7812726516184215135) + buf_set_byte(out, 144, 111) + buf_set_byte(out, 145, 119) + buf_set_byte(out, 146, 101) + buf_set_byte(out, 147, 100) + buf_set_byte(out, 148, 34) + buf_set_byte(out, 149, 125) + buf_set_byte(out, 150, 10) in
+    md_write_all(cfd, out + (_p & 0), 151, wctx)
   ) :
   code == 408 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 408 Request Timeout\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 28\r\n\r\n", 117) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 408 Request Timeout\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 28\r\n\r\n", 117) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"request_timeout\"}\n", 28) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"request_timeout\"}\n", 28) : w2 in
-    (w1f == 117 && w2f == 28) ? 0 : 1
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 8171027397268747296) + md_p64_le(out, 16, 7883925121058170229) + md_p64_le(out, 24, 8017262814554320741) + md_p64_le(out, 32, 8742662754724574318) + md_p64_le(out, 40, 7813868915942647152) + md_p64_le(out, 48, 3417791665935573865) + md_p64_le(out, 56, 7018969126163936106) + md_p64_le(out, 64, 5067769203132822386) + md_p64_le(out, 72, 7957419925332375597) + md_p64_le(out, 80, 2322289982652572517) + md_p64_le(out, 88, 4830688279687818339) + md_p64_le(out, 96, 5489171538331856495) + md_p64_le(out, 104, 3611951121455083109) + md_p64_le(out, 112, 7287522430137535800) + md_p64_le(out, 120, 8224199789155152498) + md_p64_le(out, 128, 8385549070159409509) + md_p64_le(out, 136, 9016897451678068073) + buf_set_byte(out, 144, 10) in
+    md_write_all(cfd, out + (_p & 0), 145, wctx)
   ) :
   code == 413 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 30\r\n\r\n", 119) in
-    let w1f = w1 == md_eintr() ? sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 30\r\n\r\n", 119) : w1 in
-    let w2 = sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) in
-    let w2f = w2 == md_eintr() ? sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) : w2 in
-    (w1f == 119 && w2f == 30) ? 0 : 1
-  ) : 1;
+    let _p = md_p64_le(out, 0, 3543824036068086856) + md_p64_le(out, 8, 8746360050558252064) + md_p64_le(out, 16, 8029729158724677484) + md_p64_le(out, 24, 724346610051533856) + md_p64_le(out, 32, 3275364211029339971) + md_p64_le(out, 40, 8097789040170924372) + md_p64_le(out, 48, 8028075772393122928) + md_p64_le(out, 56, 7150430258337558382) + md_p64_le(out, 64, 6142193445880619368) + md_p64_le(out, 72, 8017262813542958676) + md_p64_le(out, 80, 7957695015191670382) + md_p64_le(out, 88, 965304617537839162) + md_p64_le(out, 96, 8389754706581209866) + md_p64_le(out, 104, 4208741839360314413) + md_p64_le(out, 112, 8865913153254339360) + md_p64_le(out, 120, 4189036426395018530) + md_p64_le(out, 128, 7233184988217307170) + md_p64_le(out, 136, 8241987950211986527) + buf_set_byte(out, 144, 103) + buf_set_byte(out, 145, 101) + buf_set_byte(out, 146, 34) + buf_set_byte(out, 147, 125) + buf_set_byte(out, 148, 10) in
+    md_write_all(cfd, out + (_p & 0), 149, wctx)
+  ) :
+  1;
 
 // --- Request decision ---
 effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
@@ -411,7 +401,7 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
   let rlen = iterate(md_read_hdr_s, 64, 0 + ((_to + _rc) & 0), rctx) in
   let done = md_g64_le(rctx, 16) in
   let code = (done != 1 || rlen <= 0) ? 408 : md_decide(req, rlen, mem) in
-  let _sr = md_send_resp(cfd, code) in
+  let _sr = md_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
 
 effect(net_tcp, read, write, close, mmap)

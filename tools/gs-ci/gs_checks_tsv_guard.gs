@@ -58,7 +58,12 @@ effect(mmap) fn cg_check_req(st:int, ko:int, kl:int) -> int =
   let m13 = (kl == 40 && cg_r64(buf, ko + 0) == 7019819289019706483 && cg_r64(buf, ko + 8) == 8746403228958156589 && cg_r64(buf, ko + 16) == 8443520825146305837 && cg_r64(buf, ko + 24) == 3273379592508044144 && cg_r64(buf, ko + 32) == 8391162081330357619) ? (m12 | 4096) : m12 in
   let m14 = (kl == 30 && cg_r64(buf, ko + 0) == 7310584035480402291 && cg_r64(buf, ko + 8) == 3275354340909347629 && cg_r64(buf, ko + 16) == 7809573142605165175 && cg_ub(buf, ko + 24) == 108 && cg_ub(buf, ko + 25) == 45 && cg_ub(buf, ko + 26) == 103 && cg_ub(buf, ko + 27) == 97 && cg_ub(buf, ko + 28) == 116 && cg_ub(buf, ko + 29) == 101) ? (m13 | 8192) : m13 in
   let m15 = (kl == 31 && cg_r64(buf, ko + 0) == 8319324342318887783 && cg_r64(buf, ko + 8) == 7236833184827125110 && cg_r64(buf, ko + 16) == 8299400130737825581 && cg_ub(buf, ko + 24) == 101 && cg_ub(buf, ko + 25) == 108 && cg_ub(buf, ko + 26) == 102 && cg_ub(buf, ko + 27) == 116 && cg_ub(buf, ko + 28) == 101 && cg_ub(buf, ko + 29) == 115 && cg_ub(buf, ko + 30) == 116) ? (m14 | 16384) : m14 in
-  cg_w64(st, 56, m15);
+  let m16 = (kl == 34 && cg_r64(buf, ko + 0) == 8389206844948833652 && cg_r64(buf, ko + 8) == 7020317290577556325 && cg_r64(buf, ko + 16) == 8029185179638393961 && cg_r64(buf, ko + 24) == 7310580710873705838 && cg_ub(buf, ko + 32) == 115 && cg_ub(buf, ko + 33) == 116) ? (m15 | 32768) : m15 in
+  let m17 = (kl == 44 && cg_r64(buf, ko + 0) == 8389206844948833652 && cg_r64(buf, ko + 8) == 7810136075227657061 && cg_r64(buf, ko + 16) == 8171062638486119785 && cg_r64(buf, ko + 24) == 7305230216961680757 && cg_r64(buf, ko + 32) == 7380385434711256941 && cg_ub(buf, ko + 40) == 116 && cg_ub(buf, ko + 41) == 101 && cg_ub(buf, ko + 42) == 115 && cg_ub(buf, ko + 43) == 116) ? (m16 | 65536) : m16 in
+  let m18 = (kl == 28 && cg_r64(buf, ko + 0) == 7019819289019706483 && cg_r64(buf, ko + 8) == 8246140844351253805 && cg_r64(buf, ko + 16) == 7380385434710663791 && cg_ub(buf, ko + 24) == 116 && cg_ub(buf, ko + 25) == 101 && cg_ub(buf, ko + 26) == 115 && cg_ub(buf, ko + 27) == 116) ? (m17 | 131072) : m17 in
+  let m19 = (kl == 30 && cg_r64(buf, ko + 0) == 7867057885643109746 && cg_r64(buf, ko + 8) == 7378429390640149349 && cg_r64(buf, ko + 16) == 7310236598143510892 && cg_ub(buf, ko + 24) == 108 && cg_ub(buf, ko + 25) == 102 && cg_ub(buf, ko + 26) == 116 && cg_ub(buf, ko + 27) == 101 && cg_ub(buf, ko + 28) == 115 && cg_ub(buf, ko + 29) == 116) ? (m18 | 262144) : m18 in
+  let m20 = (kl == 30 && cg_r64(buf, ko + 0) == 7867057885643175282 && cg_r64(buf, ko + 8) == 7378429390640149349 && cg_r64(buf, ko + 16) == 7310236598143510892 && cg_ub(buf, ko + 24) == 108 && cg_ub(buf, ko + 25) == 102 && cg_ub(buf, ko + 26) == 116 && cg_ub(buf, ko + 27) == 101 && cg_ub(buf, ko + 28) == 115 && cg_ub(buf, ko + 29) == 116) ? (m19 | 524288) : m19 in
+  cg_w64(st, 56, m20);
 
 effect(mmap) fn cg_find_nl_step(pos:int, _i:int, st:int) -> int =
   let n = cg_r64(st, 8) in
@@ -223,7 +228,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
       ) : bad == 3 ? (
         let _1 = sys_write(1, "CHECKS_TSV_GUARD=FAIL reason=too_many_rows\n", 43) in
         sys_exit(1 + (_1 & 0))
-      ) : mask != 32767 ? (
+      ) : mask != 1048575 ? (
         let _1 = sys_write(1, "CHECKS_TSV_GUARD=FAIL reason=missing_required mask=", 51) in
         let _2 = cg_write_dec(1, tmp, mask) in
         let _3 = sys_write(1, "\n", 1) in
@@ -231,7 +236,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
       ) : (
         let _1 = sys_write(1, "CHECKS_TSV_GUARD=PASS rows=", 27) in
         let _2 = cg_write_dec(1, tmp, rows) in
-        let _3 = sys_write(1, " cols=8 dups=0 required=15/15\n", 30) in
+        let _3 = sys_write(1, " cols=8 dups=0 required=20/20\n", 30) in
         sys_exit(0 + ((_1 + _2 + _3) & 0))
       )
     )
