@@ -19,17 +19,14 @@ effect(mmap) fn ga_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn ga_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
 /// Store 64-bit little-endian integer into buffer (native u64 intrinsic).
-effect(mmap) fn ga_put64(b:int, o:int, v:int) -> int =
-  buf_set_u64(b, o, v) & 0;
+effect(mmap) fn ga_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Load 64-bit little-endian integer from buffer (native u64 intrinsic).
-effect(mmap) fn ga_get64(b:int, o:int) -> int =
-  buf_u64(b, o);
+effect(mmap) fn ga_get64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Copy 8-byte word step for iterate (u64 fast path).
 effect(mmap) fn ga_cpy8_step(dst:int, i:int, src:int) -> int =
-  let o = i * 8 in
-  let u = buf_set_u64(dst, o, buf_u64(src, o)) in
+  let o = i * 8 in let u = buf_set_u64(dst, o, buf_u64(src, o)) in
   dst + (u & 0);
 
 /// Copy byte step for iterate.
@@ -39,10 +36,8 @@ effect(mmap) fn ga_cpy_step(dst:int, i:int, src:int) -> int =
 /// Copy n bytes from src to dst using u64 words + 0..7B tail.
 effect(mmap) fn ga_memcpy(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (
-    let words = n >> 3 in
-    let tail = n & 7 in
-    let r0 = words > 0 ? iterate(ga_cpy8_step, words, dst, src) : dst in
-    let base = words * 8 in
+    let words = n >> 3 in let tail = n & 7 in
+    let r0 = words > 0 ? iterate(ga_cpy8_step, words, dst, src) : dst in let base = words * 8 in
     let r1 = tail > 0 ? iterate(ga_cpy_step, tail, dst + base + (r0 & 0), src + base) : r0 in
     r1 & 0
   );
@@ -51,8 +46,7 @@ effect(mmap) fn ga_memcpy(dst:int, src:int, n:int) -> int =
 effect(mmap) fn ga_append(buf:int, len_ptr:int, cap:int, src:int, n:int) -> int =
   let cur = ga_get64(len_ptr, 0) in
   (n <= 0 || cur + n >= cap) ? 0 : (
-    let u0 = ga_memcpy(buf + cur, src, n) in
-    let u1 = ga_put64(len_ptr, 0, cur + n) in
+    let u0 = ga_memcpy(buf + cur, src, n) in let u1 = ga_put64(len_ptr, 0, cur + n) in
     (u0 + u1) & 0
   );
 
@@ -60,8 +54,7 @@ effect(mmap) fn ga_append(buf:int, len_ptr:int, cap:int, src:int, n:int) -> int 
 effect(mmap) fn ga_append_b(buf:int, len_ptr:int, cap:int, ch:int) -> int =
   let cur = ga_get64(len_ptr, 0) in
   cur + 1 >= cap ? 0 : (
-    let u0 = ga_sb(buf, cur, ch) in
-    let u1 = ga_put64(len_ptr, 0, cur + 1) in
+    let u0 = ga_sb(buf, cur, ch) in let u1 = ga_put64(len_ptr, 0, cur + 1) in
     (u0 + u1) & 0
   );
 
@@ -75,28 +68,23 @@ effect(mmap) fn ga_slen_step(st:int, i:int, s:int) -> int =
 
 /// Compute NUL-terminated string length using 16B scratch slot.
 effect(mmap) fn ga_strlen(s:int, max_n:int, st:int) -> int =
-  let u0 = ga_put64(st, 0, 0) in
-  let u1 = ga_put64(st, 8, 0) in
+  let u0 = ga_put64(st, 0, 0) in let u1 = ga_put64(st, 8, 0) in
   let r = iterate(ga_slen_step, max_n, st + ((u0 + u1) & 0), s) in
   ga_get64(r, 0);
 
 /// Decimal digit extraction step.
 effect(mmap) fn ga_u64_div_step(st:int, i:int, tmp:int) -> int =
-  let v = ga_get64(st, 0) in
-  let cnt = ga_get64(st, 8) in
+  let v = ga_get64(st, 0) in let cnt = ga_get64(st, 8) in
   (v == 0 && cnt > 0) ? st : (
-    let d = v % 10 in
-    let nv = v / 10 in
-    let u0 = ga_sb(tmp, cnt, 48 + d) in
-    let u1 = ga_put64(st, 0, nv) in
+    let d = v % 10 in let nv = v / 10 in
+    let u0 = ga_sb(tmp, cnt, 48 + d) in let u1 = ga_put64(st, 0, nv) in
     let u2 = ga_put64(st, 8, cnt + 1) in
     st + ((u0 + u1 + u2) & 0)
   );
 
 /// Reverse decimal digits into destination buffer.
 effect(mmap) fn ga_u64_rev_step(st:int, i:int, tmp:int) -> int =
-  let cnt = ga_get64(st, 8) in
-  let dst = ga_get64(st, 16) in
+  let cnt = ga_get64(st, 8) in let dst = ga_get64(st, 16) in
   let u = ga_sb(dst, i, ga_ub(tmp, (cnt - 1) - i)) in
   st + (u & 0);
 
@@ -104,34 +92,25 @@ effect(mmap) fn ga_u64_rev_step(st:int, i:int, tmp:int) -> int =
 effect(mmap) fn ga_append_u64(buf:int, len_ptr:int, cap:int, v:int, sc:int) -> int =
   let cur = ga_get64(len_ptr, 0) in
   cur + 24 >= cap ? 0 : (
-    let st = sc in
-    let tmp = sc + 32 in
-    let nv = v < 0 ? 0 : v in
-    let u0 = ga_put64(st, 0, nv) in
-    let u1 = ga_put64(st, 8, 0) in
-    let r = iterate(ga_u64_div_step, 20, st + ((u0 + u1) & 0), tmp) in
-    let cnt = ga_get64(r, 8) in
-    let u2 = ga_put64(r, 16, buf + cur) in
-    let r2 = iterate(ga_u64_rev_step, cnt, r + (u2 & 0), tmp) in
-    let u3 = ga_put64(len_ptr, 0, cur + cnt) in
+    let st = sc in let tmp = sc + 32 in
+    let nv = v < 0 ? 0 : v in let u0 = ga_put64(st, 0, nv) in
+    let u1 = ga_put64(st, 8, 0) in let r = iterate(ga_u64_div_step, 20, st + ((u0 + u1) & 0), tmp) in
+    let cnt = ga_get64(r, 8) in let u2 = ga_put64(r, 16, buf + cur) in
+    let r2 = iterate(ga_u64_rev_step, cnt, r + (u2 & 0), tmp) in let u3 = ga_put64(len_ptr, 0, cur + cnt) in
     (r2 + u3) & 0
   );
 
 /// Write non-negative integer v as decimal ASCII directly to fd.
 effect(mmap, fs_rw) fn ga_write_u64(fd:int, v:int, sc:int) -> int =
-  let lp = sc + 64 in
-  let ob = sc + 80 in
-  let u0 = ga_put64(lp, 0, 0) in
-  let u1 = ga_append_u64(ob, lp, 32, v, sc) in
-  let n = ga_get64(lp, 0) in
-  let w = sys_write(fd, ob, n) in
+  let lp = sc + 64 in let ob = sc + 80 in
+  let u0 = ga_put64(lp, 0, 0) in let u1 = ga_append_u64(ob, lp, 32, v, sc) in
+  let n = ga_get64(lp, 0) in let w = sys_write(fd, ob, n) in
   (u0 + u1 + w) & 0;
 
 /// Print already-opened fd to stdout and close it.
 effect(mmap, fs_ro, fs_rw) fn ga_cat_fd(fd:int, buf:int, cap:int) -> int =
   fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, cap) in
-    let cl = sys_close(fd) in
+    let n = sys_read(fd, buf, cap) in let cl = sys_close(fd) in
     n <= 0 ? (1 + (cl & 0)) : (
       let w = sys_write(1, buf, n) in
       w < 0 ? 1 : 0
@@ -172,8 +151,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_fd_exists(fd:int) -> int =
 /// Subcommand dispatch: 0=boot, 1=roadmap, 2=debt, 3=summary, 4=find, 5=check, 6=sync, 7=unused, 8=--gc-unused, 9=unknown.
 effect(mmap) fn ga_cmd_id(ac:int) -> int =
   ac < 2 ? 0 : (
-    let p = cli_argv_ptr(1) in
-    let c0 = ga_ub(p, 0) in
+    let p = cli_argv_ptr(1) in let c0 = ga_ub(p, 0) in
     let c1 = ga_ub(p, 1) in
     (c0 == 98 && c1 == 111) ? 0 :
     (c0 == 114 && c1 == 111) ? 1 :
@@ -188,62 +166,44 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
 
 // --- Roadmap check step (reused by check and sync) ---
 effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
-  let c = ga_ub(buf, i) in
-  let lstart = ga_get64(st, 40) in
-  let is_c = lstart == 1 ? ((c == 35 || c == 10) ? 1 : 0) : ga_get64(st, 24) in
-  let col = lstart == 1 ? 0 : ga_get64(st, 8) in
-  let tlen = lstart == 1 ? 0 : ga_get64(st, 16) in
-  let tbuf = ga_get64(st, 48) in
-  let dangling = ga_get64(st, 32) in
-  let dcnt = ga_get64(st, 56) in
-  let ocnt = ga_get64(st, 64) in
-  let st_c0 = lstart == 1 ? 0 : ga_get64(st, 72) in
+  let c = ga_ub(buf, i) in let lstart = ga_get64(st, 40) in
+  let is_c = lstart == 1 ? ((c == 35 || c == 10) ? 1 : 0) : ga_get64(st, 24) in let col = lstart == 1 ? 0 : ga_get64(st, 8) in
+  let tlen = lstart == 1 ? 0 : ga_get64(st, 16) in let tbuf = ga_get64(st, 48) in
+  let dangling = ga_get64(st, 32) in let dcnt = ga_get64(st, 56) in
+  let ocnt = ga_get64(st, 64) in let st_c0 = lstart == 1 ? 0 : ga_get64(st, 72) in
   let n_stc0 = (is_c == 0 && col == 1 && st_c0 == 0 && c != 9 && c != 10) ? c : st_c0 in
   let u_cap = (is_c == 0 && col == 2 && c != 9 && c != 10 && tlen < 240) ? ga_sb(tbuf, tlen, c) : 0 in
   let ntlen = (is_c == 0 && col == 2 && c != 9 && c != 10 && tlen < 240) ? (tlen + 1) : tlen in
-  let do_chk = (is_c == 0 && col == 2 && (c == 9 || c == 10) && ntlen > 0) ? 1 : 0 in
-  let u_nul = do_chk == 1 ? ga_sb(tbuf, ntlen, 0) : 0 in
-  let fd = do_chk == 1 ? sys_openat(0 - 100, tbuf, 0, 0) : 0 in
-  let bad = (do_chk == 1 && fd < 0) ? 1 : 0 in
+  let do_chk = (is_c == 0 && col == 2 && (c == 9 || c == 10) && ntlen > 0) ? 1 : 0 in let u_nul = do_chk == 1 ? ga_sb(tbuf, ntlen, 0) : 0 in
+  let fd = do_chk == 1 ? sys_openat(0 - 100, tbuf, 0, 0) : 0 in let bad = (do_chk == 1 && fd < 0) ? 1 : 0 in
   let u_cl = (do_chk == 1 && fd >= 0) ? sys_close(fd) : 0 in
   let u_err = bad == 1 ? (
-    let e0 = sys_write(2, "E_ATLAS_DANGLING_REF ", 21) in
-    let e1 = sys_write(2, tbuf, ntlen) in
+    let e0 = sys_write(2, "E_ATLAS_DANGLING_REF ", 21) in let e1 = sys_write(2, tbuf, ntlen) in
     let e2 = sys_write(2, "\n", 1) in
     (e0 + e1 + e2) & 0
   ) : 0 in
-  let nl = c == 10 ? 1 : 0 in
-  let add_done = (nl == 1 && is_c == 0 && n_stc0 == 68) ? 1 : 0 in
+  let nl = c == 10 ? 1 : 0 in let add_done = (nl == 1 && is_c == 0 && n_stc0 == 68) ? 1 : 0 in
   let add_open = (nl == 1 && is_c == 0 && n_stc0 != 68 && n_stc0 != 0) ? 1 : 0 in
-  let u0 = ga_put64(st, 8, nl == 1 ? 0 : (c == 9 ? (col + 1) : col)) in
-  let u1 = ga_put64(st, 16, nl == 1 ? 0 : ntlen) in
-  let u2 = ga_put64(st, 24, is_c) in
-  let u3 = ga_put64(st, 32, dangling + bad) in
-  let u4 = ga_put64(st, 40, nl) in
-  let u5 = ga_put64(st, 56, dcnt + add_done) in
-  let u6 = ga_put64(st, 64, ocnt + add_open) in
-  let u7 = ga_put64(st, 72, nl == 1 ? 0 : n_stc0) in
+  let u0 = ga_put64(st, 8, nl == 1 ? 0 : (c == 9 ? (col + 1) : col)) in let u1 = ga_put64(st, 16, nl == 1 ? 0 : ntlen) in
+  let u2 = ga_put64(st, 24, is_c) in let u3 = ga_put64(st, 32, dangling + bad) in
+  let u4 = ga_put64(st, 40, nl) in let u5 = ga_put64(st, 56, dcnt + add_done) in
+  let u6 = ga_put64(st, 64, ocnt + add_open) in let u7 = ga_put64(st, 72, nl == 1 ? 0 : n_stc0) in
   st + ((u_cap + u_nul + u_cl + u_err + u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0);
 
 /// Verify all atlas files exist and every roadmap target path resolves on disk.
 effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
-  let p = mem + 2048 in
-  let e0 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 0), 0, 0)) in
+  let p = mem + 2048 in let e0 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 0), 0, 0)) in
   let e1 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 2), 0, 0)) in
   let e2 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 3), 0, 0)) in
-  let e3 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 4), 0, 0)) in
-  let fd = sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0) in
+  let e3 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 4), 0, 0)) in let fd = sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0) in
   fd < 0 ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n", 21) in 1 + (w & 0)) : (
-    let n = sys_read(fd, buf, 65535) in
-    let cl = sys_close(fd) in
+    let n = sys_read(fd, buf, 65535) in let cl = sys_close(fd) in
     let miss = e0 + e1 + e2 + e3 in
     (n <= 0 || miss > 0) ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n", 21) in 1 + ((cl + w) & 0)) : (
-      let st = mem + 512 in
-      let tbuf = mem + 768 in
+      let st = mem + 512 in let tbuf = mem + 768 in
       let u0 = ga_put64(st, 0, n) + ga_put64(st, 8, 0) + ga_put64(st, 16, 0) + ga_put64(st, 24, 0) in
       let u1 = ga_put64(st, 32, 0) + ga_put64(st, 40, 1) + ga_put64(st, 48, tbuf) + ga_put64(st, 56, 0) in
-      let u2 = ga_put64(st, 64, 0) + ga_put64(st, 72, 0) in
-      let sr = iterate(ga_check_step, n, st + ((u0 + u1 + u2) & 0), buf) in
+      let u2 = ga_put64(st, 64, 0) + ga_put64(st, 72, 0) in let sr = iterate(ga_check_step, n, st + ((u0 + u1 + u2) & 0), buf) in
       let dang = ga_get64(sr, 32) in
       dang > 0 ? 1 : (
         let w = sys_write(1, "GS_ATLAS=PASS\n", 14) in
@@ -254,41 +214,30 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
 
 // --- Live substring search over evolution/atlas-symbols.tsv ---
 effect(mmap, fs_rw) fn ga_find_step(st:int, i:int, buf:int) -> int =
-  let c = ga_ub(buf, i) in
-  let qptr = ga_get64(st, 0) in
-  let qlen = ga_get64(st, 8) in
-  let lstart = ga_get64(st, 16) in
-  let matches = ga_get64(st, 24) in
-  let mpos = ga_get64(st, 32) in
-  let lhit = ga_get64(st, 40) in
-  let qc = (mpos < qlen) ? ga_ub(qptr, mpos) : 0 in
+  let c = ga_ub(buf, i) in let qptr = ga_get64(st, 0) in
+  let qlen = ga_get64(st, 8) in let lstart = ga_get64(st, 16) in
+  let matches = ga_get64(st, 24) in let mpos = ga_get64(st, 32) in
+  let lhit = ga_get64(st, 40) in let qc = (mpos < qlen) ? ga_ub(qptr, mpos) : 0 in
   let nmpos = (lhit == 1) ? qlen : (c == qc ? (mpos + 1) : (c == ga_ub(qptr, 0) ? 1 : 0)) in
-  let nhit = (lhit == 1 || nmpos >= qlen) ? 1 : 0 in
-  let is_nl = c == 10 ? 1 : 0 in
+  let nhit = (lhit == 1 || nmpos >= qlen) ? 1 : 0 in let is_nl = c == 10 ? 1 : 0 in
   let do_out = (is_nl == 1 && nhit == 1 && matches < 50) ? 1 : 0 in
-  let u_w = do_out == 1 ? sys_write(1, buf + lstart, (i - lstart) + 1) : 0 in
-  let u0 = ga_put64(st, 16, is_nl == 1 ? (i + 1) : lstart) in
-  let u1 = ga_put64(st, 24, matches + do_out) in
-  let u2 = ga_put64(st, 32, is_nl == 1 ? 0 : nmpos) in
+  let u_w = do_out == 1 ? sys_write(1, buf + lstart, (i - lstart) + 1) : 0 in let u0 = ga_put64(st, 16, is_nl == 1 ? (i + 1) : lstart) in
+  let u1 = ga_put64(st, 24, matches + do_out) in let u2 = ga_put64(st, 32, is_nl == 1 ? 0 : nmpos) in
   let u3 = ga_put64(st, 40, is_nl == 1 ? 0 : nhit) in
   st + ((u_w + u0 + u1 + u2 + u3) & 0);
 
 /// Search evolution/atlas-symbols.tsv for matching functions, signatures, effects, or docs.
 effect(mmap, fs_ro, fs_rw) fn ga_do_find(ac:int, mem:int, buf:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas find <substr>\n", 30) in 2 + (w & 0)) : (
-    let q = cli_argv_ptr(2) in
-    let qlen = ga_strlen(q, 128, mem + 256) in
+    let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
       let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 0, 0) in
       fd < 0 ? 1 : (
-        let n = sys_read(fd, buf, 8388608) in
-        let cl = sys_close(fd) in
+        let n = sys_read(fd, buf, 8388608) in let cl = sys_close(fd) in
         n <= 0 ? (1 + (cl & 0)) : (
-          let st = mem + 512 in
-          let u0 = ga_put64(st, 0, q) + ga_put64(st, 8, qlen) + ga_put64(st, 16, 0) in
+          let st = mem + 512 in let u0 = ga_put64(st, 0, q) + ga_put64(st, 8, qlen) + ga_put64(st, 16, 0) in
           let u1 = ga_put64(st, 24, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, 0) in
-          let sr = iterate(ga_find_step, n, st + ((u0 + u1) & 0), buf) in
-          let m = ga_get64(sr, 24) in
+          let sr = iterate(ga_find_step, n, st + ((u0 + u1) & 0), buf) in let m = ga_get64(sr, 24) in
           m >= 0 ? (0 + (cl & 0)) : 1
         )
       )
@@ -319,8 +268,7 @@ effect(mmap) fn ga_is_parts_dir(name:int, nlen:int) -> int =
   ga_ub(name, nlen - 2) == 116 && ga_ub(name, nlen - 1) == 115 ? 1 : 0;
 
 /// Check if filename ends with ".gs".
-effect(mmap) fn ga_is_gs_file(name:int, nlen:int) -> int =
-  nlen >= 4 && ga_ub(name, nlen - 3) == 46 && ga_ub(name, nlen - 2) == 103 && ga_ub(name, nlen - 1) == 115 ? 1 : 0;
+effect(mmap) fn ga_is_gs_file(name:int, nlen:int) -> int = nlen >= 4 && ga_ub(name, nlen - 3) == 46 && ga_ub(name, nlen - 2) == 103 && ga_ub(name, nlen - 1) == 115 ? 1 : 0;
 
 /// Check if filename is a foreign-language source (.c/.h/.py/.sh/.js/.ts/.mjs/.cjs).
 effect(mmap) fn ga_is_foreign_file(name:int, nlen:int) -> int =
@@ -337,35 +285,27 @@ effect(mmap) fn ga_is_foreign_file(name:int, nlen:int) -> int =
   (e2 + e3 + e4) > 0 ? 1 : 0;
 
 /// Check if relpath is top-level "std".
-effect(mmap) fn ga_is_top_std(dir_ptr:int, dlen:int) -> int =
-  dlen == 3 && ga_ub(dir_ptr, 0) == 115 && ga_ub(dir_ptr, 1) == 116 && ga_ub(dir_ptr, 2) == 100 ? 1 : 0;
+effect(mmap) fn ga_is_top_std(dir_ptr:int, dlen:int) -> int = dlen == 3 && ga_ub(dir_ptr, 0) == 115 && ga_ub(dir_ptr, 1) == 116 && ga_ub(dir_ptr, 2) == 100 ? 1 : 0;
 
 /// Copy sanitized doc/slice (replacing tabs/CR/LF with space) into dst using SWAR u64 fast path.
 effect(mmap) fn ga_san_step(dst:int, i:int, src:int) -> int =
-  let c = ga_ub(src, i) in
-  let nc = (c == 9 || c == 10 || c == 13) ? 32 : c in
+  let c = ga_ub(src, i) in let nc = (c == 9 || c == 10 || c == 13) ? 32 : c in
   let u = ga_sb(dst, i, nc) in
   dst + (u & 0);
 
 effect(mmap) fn ga_san_word_step(dst:int, wi:int, src:int) -> int =
-  let o = wi * 8 in
-  let w = buf_u64(src, o) in
-  let ones = 72340172838076673 in
-  let hi = 128 * ones in
-  let x9 = w ^ (9 * ones) in
-  let x10 = w ^ (10 * ones) in
+  let o = wi * 8 in let w = buf_u64(src, o) in
+  let ones = 72340172838076673 in let hi = 128 * ones in
+  let x9 = w ^ (9 * ones) in let x10 = w ^ (10 * ones) in
   let x13 = w ^ (13 * ones) in
   let hit = (((x9 - ones) & (0 - 1 - x9)) | ((x10 - ones) & (0 - 1 - x10)) | ((x13 - ones) & (0 - 1 - x13))) & hi in
   hit == 0 ? (
     let u = buf_set_u64(dst, o, w) in
     dst + (u & 0)
   ) : (
-    let c0 = ga_san_step(dst, o, src) in
-    let c1 = ga_san_step(c0, o + 1, src) in
-    let c2 = ga_san_step(c1, o + 2, src) in
-    let c3 = ga_san_step(c2, o + 3, src) in
-    let c4 = ga_san_step(c3, o + 4, src) in
-    let c5 = ga_san_step(c4, o + 5, src) in
+    let c0 = ga_san_step(dst, o, src) in let c1 = ga_san_step(c0, o + 1, src) in
+    let c2 = ga_san_step(c1, o + 2, src) in let c3 = ga_san_step(c2, o + 3, src) in
+    let c4 = ga_san_step(c3, o + 4, src) in let c5 = ga_san_step(c4, o + 5, src) in
     let c6 = ga_san_step(c5, o + 6, src) in
     ga_san_step(c6, o + 7, src)
   );
@@ -374,35 +314,28 @@ effect(mmap) fn ga_san_word_step(dst:int, wi:int, src:int) -> int =
 effect(mmap) fn ga_append_san(buf:int, len_ptr:int, cap:int, src:int, n:int) -> int =
   let cur = ga_get64(len_ptr, 0) in
   (n <= 0 || cur + n >= cap) ? 0 : (
-    let dst = buf + cur in
-    let ws = n >> 3 in
-    let tl = n & 7 in
-    let r0 = ws > 0 ? iterate(ga_san_word_step, ws, dst, src) : dst in
-    let r1 = tl > 0 ? iterate(ga_san_step, tl, r0 + (ws * 8), src + (ws * 8)) : r0 in
-    let u = ga_put64(len_ptr, 0, cur + n) in
+    let dst = buf + cur in let ws = n >> 3 in
+    let tl = n & 7 in let r0 = ws > 0 ? iterate(ga_san_word_step, ws, dst, src) : dst in
+    let r1 = tl > 0 ? iterate(ga_san_step, tl, r0 + (ws * 8), src + (ws * 8)) : r0 in let u = ga_put64(len_ptr, 0, cur + n) in
     (r1 + u) & 0
   );
 
 /// Set fail-closed overflow bit in ctx+584.
-effect(mmap) fn ga_mark_ovf(ctx:int, bit:int) -> int =
-  ga_put64(ctx, 584, ga_get64(ctx, 584) | bit);
+effect(mmap) fn ga_mark_ovf(ctx:int, bit:int) -> int = ga_put64(ctx, 584, ga_get64(ctx, 584) | bit);
 
 /// Scan for char target in buf[pos..end]; returns offset or -1.
 effect(mmap) fn ga_find_ch_step(st:int, i:int, buf:int) -> int =
   let found = ga_get64(st, 0) in
   found >= 0 ? st : (
-    let start = ga_get64(st, 8) in
-    let tgt = ga_get64(st, 16) in
+    let start = ga_get64(st, 8) in let tgt = ga_get64(st, 16) in
     ga_ub(buf, start + i) == tgt ? (let u = ga_put64(st, 0, start + i) in st + (u & 0)) : st
   );
 
 effect(mmap) fn ga_find_ch_w(st:int, wi:int, buf:int) -> int =
   let found = ga_get64(st, 0) in
   found >= 0 ? st : (
-    let p = ga_get64(st, 8) + (wi * 8) in
-    let tgt = ga_get64(st, 16) in
-    let ones = 72340172838076673 in
-    let x = buf_u64(buf, p) ^ (tgt * ones) in
+    let p = ga_get64(st, 8) + (wi * 8) in let tgt = ga_get64(st, 16) in
+    let ones = 72340172838076673 in let x = buf_u64(buf, p) ^ (tgt * ones) in
     let hit = (x - ones) & (0 - 1 - x) & (128 * ones) in
     hit == 0 ? st : (
       let c0 = (hit & 128) != 0 ? p :
@@ -421,14 +354,11 @@ effect(mmap) fn ga_find_ch_w(st:int, wi:int, buf:int) -> int =
 effect(mmap) fn ga_find_ch(buf:int, start:int, end:int, tgt:int, sc:int) -> int =
   let n = end - start in
   n <= 0 ? (0 - 1) : (
-    let ws = n >> 3 in
-    let tl = n & 7 in
+    let ws = n >> 3 in let tl = n & 7 in
     let u0 = ga_put64(sc, 0, 0 - 1) + ga_put64(sc, 8, start) + ga_put64(sc, 16, tgt) in
-    let r0 = ws > 0 ? iterate(ga_find_ch_w, ws, sc + (u0 & 0), buf) : (sc + (u0 & 0)) in
-    let f0 = ga_get64(r0, 0) in
+    let r0 = ws > 0 ? iterate(ga_find_ch_w, ws, sc + (u0 & 0), buf) : (sc + (u0 & 0)) in let f0 = ga_get64(r0, 0) in
     (f0 >= 0 || tl == 0) ? f0 : (
-      let u1 = ga_put64(r0, 8, start + (ws * 8)) in
-      let r1 = iterate(ga_find_ch_step, tl, r0 + (u1 & 0), buf) in
+      let u1 = ga_put64(r0, 8, start + (ws * 8)) in let r1 = iterate(ga_find_ch_step, tl, r0 + (u1 & 0), buf) in
       ga_get64(r1, 0)
     )
   );
@@ -447,8 +377,7 @@ effect(mmap) fn ga_find_fn_step(st:int, i:int, buf:int) -> int =
 effect(mmap) fn ga_find_fn(buf:int, start:int, end:int, sc:int) -> int =
   let n = (end - start) - 3 in
   n <= 0 ? (0 - 1) : (
-    let u0 = ga_put64(sc, 0, 0 - 1) + ga_put64(sc, 8, start) in
-    let r = iterate(ga_find_fn_step, n, sc + (u0 & 0), buf) in
+    let u0 = ga_put64(sc, 0, 0 - 1) + ga_put64(sc, 8, start) in let r = iterate(ga_find_fn_step, n, sc + (u0 & 0), buf) in
     ga_get64(r, 0)
   );
 
@@ -456,14 +385,12 @@ effect(mmap) fn ga_find_fn(buf:int, start:int, end:int, sc:int) -> int =
 effect(mmap) fn ga_find_tag_step(st:int, i:int, buf:int) -> int =
   let done = ga_get64(st, 0) in
   done != 0 ? st : (
-    let p = ga_get64(st, 8) + i in
-    let c = ga_ub(buf, p) in
+    let p = ga_get64(st, 8) + i in let c = ga_ub(buf, p) in
     (c == 32 || c == 9) ? st : (
       let rem = ga_get64(st, 16) - p in
       let ok_d = (c == 64 && rem >= 5 && ga_ub(buf, p + 1) == 100 && ga_ub(buf, p + 2) == 101 && ga_ub(buf, p + 3) == 98 && ga_ub(buf, p + 4) == 116 && (rem == 5 || ga_ub(buf, p + 5) == 32 || ga_ub(buf, p + 5) == 9 || ga_ub(buf, p + 5) == 58)) ? 1 : 0 in
       let ok_g = (c == 64 && rem >= 5 && ga_ub(buf, p + 1) == 103 && ga_ub(buf, p + 2) == 111 && ga_ub(buf, p + 3) == 97 && ga_ub(buf, p + 4) == 108 && (rem == 5 || ga_ub(buf, p + 5) == 32 || ga_ub(buf, p + 5) == 9 || ga_ub(buf, p + 5) == 58)) ? 2 : 0 in
-      let res = ok_d > 0 ? 1 : (ok_g > 0 ? 2 : (0 - 1)) in
-      let u = ga_put64(st, 0, res) in
+      let res = ok_d > 0 ? 1 : (ok_g > 0 ? 2 : (0 - 1)) in let u = ga_put64(st, 0, res) in
       st + (u & 0)
     )
   );
@@ -473,8 +400,7 @@ effect(mmap) fn ga_find_tag(buf:int, start:int, end:int, sc:int) -> int =
   let n = end - start in
   n < 5 ? 0 : (
     let u0 = ga_put64(sc, 0, 0) + ga_put64(sc, 8, start) + ga_put64(sc, 16, end) in
-    let r = iterate(ga_find_tag_step, n, sc + (u0 & 0), buf) in
-    let v = ga_get64(r, 0) in
+    let r = iterate(ga_find_tag_step, n, sc + (u0 & 0), buf) in let v = ga_get64(r, 0) in
     v > 0 ? v : 0
   );
 
@@ -493,41 +419,32 @@ effect(mmap) fn ga_append_tag_prefix(buf:int, lp:int, cap:int, tag:int) -> int =
 /// Process one line [ls..le) of current .gs file inside file_buf.
 // --- Pure-GS Two-Pass Direct-Caller Graph Builder (evolution/atlas-callers.tsv) ---
 // Arena (96 MiB): def_ht=mem+25559040 (1 MiB, 131072xu64), raw_call_buf=mem+50331648 (32 MiB), call_buf=mem+83886080 (16 MiB)
-effect(mmap) fn ga_is_ident(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+effect(mmap) fn ga_is_ident(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
-effect(mmap) fn ga_is_ident_start(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
+effect(mmap) fn ga_is_ident_start(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 
 effect(mmap) fn ga_mix62(h:int, c:int) -> int =
   let x = ((h ^ (c & 255)) * 1099511628211) & 4611686018427387903 in
   x == 0 ? 1 : x;
 
-effect(mmap) fn ga_hash_step(h:int, i:int, buf:int) -> int =
-  ga_mix62(h, ga_ub(buf, i));
+effect(mmap) fn ga_hash_step(h:int, i:int, buf:int) -> int = ga_mix62(h, ga_ub(buf, i));
 
 effect(mmap) fn ga_hash_wstep(h:int, wi:int, buf:int) -> int =
-  let w = buf_u64(buf, wi * 8) in
-  let x = (h ^ w) * 1099511628211 in
-  let y = x ^ (x >> 29) in
-  let z = y & 4611686018427387903 in
+  let w = buf_u64(buf, wi * 8) in let x = (h ^ w) * 1099511628211 in
+  let y = x ^ (x >> 29) in let z = y & 4611686018427387903 in
   z == 0 ? 1 : z;
 
 effect(mmap) fn ga_hash_slice(buf:int, n:int) -> int =
-  let words = n >> 3 in
-  let tail = n & 7 in
+  let words = n >> 3 in let tail = n & 7 in
   let h0 = words > 0 ? iterate(ga_hash_wstep, words, 1469598103934665603, buf) : 1469598103934665603 in
   tail > 0 ? iterate(ga_hash_step, tail, h0, buf + (words * 8)) : h0;
 
-effect(mmap) fn ga_def_ht_clear_step(acc:int, i:int, ht:int) -> int =
-  acc + (ga_put64(ht, i * 8, 0) & 0);
+effect(mmap) fn ga_def_ht_clear_step(acc:int, i:int, ht:int) -> int = acc + (ga_put64(ht, i * 8, 0) & 0);
 
 effect(mmap) fn ga_def_ht_ins_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let mem = ga_get64(ctx, 144) in
-    let ht = mem + 25559040 in
-    let h = ga_get64(ctx, 240) in
-    let slot = ((h + k) & 131071) * 8 in
+    let mem = ga_get64(ctx, 144) in let ht = mem + 25559040 in
+    let h = ga_get64(ctx, 240) in let slot = ((h + k) & 131071) * 8 in
     let cur = ga_get64(ht, slot) in
     cur == h ? 1 :
     cur == 0 ? (let u = ga_put64(ht, slot, h) in 1 + (u & 0)) : 0
@@ -535,22 +452,16 @@ effect(mmap) fn ga_def_ht_ins_step(done:int, k:int, ctx:int) -> int =
 
 effect(mmap) fn ga_def_ht_insert(ctx:int, name_ptr:int, nlen:int) -> int =
   (nlen < 2 || nlen > 96) ? 0 : (
-    let h = ga_hash_slice(name_ptr, nlen) in
-    let ht = ga_get64(ctx, 144) + 25559040 in
-    let s0 = (h & 131071) * 8 in
-    let c0 = ga_get64(ht, s0) in
+    let h = ga_hash_slice(name_ptr, nlen) in let ht = ga_get64(ctx, 144) + 25559040 in
+    let s0 = (h & 131071) * 8 in let c0 = ga_get64(ht, s0) in
     c0 == h ? 0 : c0 == 0 ? (ga_put64(ht, s0, h) & 0) : (
-      let s1 = ((h + 1) & 131071) * 8 in
-      let c1 = ga_get64(ht, s1) in
+      let s1 = ((h + 1) & 131071) * 8 in let c1 = ga_get64(ht, s1) in
       c1 == h ? 0 : c1 == 0 ? (ga_put64(ht, s1, h) & 0) : (
-        let s2 = ((h + 2) & 131071) * 8 in
-        let c2 = ga_get64(ht, s2) in
+        let s2 = ((h + 2) & 131071) * 8 in let c2 = ga_get64(ht, s2) in
         c2 == h ? 0 : c2 == 0 ? (ga_put64(ht, s2, h) & 0) : (
-          let s3 = ((h + 3) & 131071) * 8 in
-          let c3 = ga_get64(ht, s3) in
+          let s3 = ((h + 3) & 131071) * 8 in let c3 = ga_get64(ht, s3) in
           c3 == h ? 0 : c3 == 0 ? (ga_put64(ht, s3, h) & 0) : (
-            let u0 = ga_put64(ctx, 240, h) in
-            let ins = iterate(ga_def_ht_ins_step, 64, 0, ctx + (u0 & 0)) in
+            let u0 = ga_put64(ctx, 240, h) in let ins = iterate(ga_def_ht_ins_step, 64, 0, ctx + (u0 & 0)) in
             ins == 0 ? (ga_mark_ovf(ctx, 32) & 0) : 0
           )
         )
@@ -560,18 +471,15 @@ effect(mmap) fn ga_def_ht_insert(ctx:int, name_ptr:int, nlen:int) -> int =
 
 effect(mmap) fn ga_def_ht_has_step(st:int, k:int, ctx:int) -> int =
   st != 0 ? st : (
-    let mem = ga_get64(ctx, 144) in
-    let ht = mem + 25559040 in
-    let h = ga_get64(ctx, 240) in
-    let slot = ((h + k) & 131071) * 8 in
+    let mem = ga_get64(ctx, 144) in let ht = mem + 25559040 in
+    let h = ga_get64(ctx, 240) in let slot = ((h + k) & 131071) * 8 in
     let cur = ga_get64(ht, slot) in
     cur == 0 ? 2 : (cur == h ? 1 : 0)
   );
 
 effect(mmap) fn ga_def_ht_has(ctx:int, name_ptr:int, nlen:int) -> int =
   (nlen < 2 || nlen > 96) ? 0 : (
-    let h = ga_hash_slice(name_ptr, nlen) in
-    let ht = ga_get64(ctx, 144) + 25559040 in
+    let h = ga_hash_slice(name_ptr, nlen) in let ht = ga_get64(ctx, 144) + 25559040 in
     let c0 = ga_get64(ht, (h & 131071) * 8) in
     c0 == 0 ? 0 : c0 == h ? h : (
       let c1 = ga_get64(ht, ((h + 1) & 131071) * 8) in
@@ -601,8 +509,7 @@ effect(mmap) fn ga_eq_step(ok:int, i:int, ctx:int) -> int =
   );
 
 effect(mmap) fn ga_slices_eq(ctx:int, a:int, b:int, n:int) -> int =
-  let words = n >> 3 in
-  let tail = n & 7 in
+  let words = n >> 3 in let tail = n & 7 in
   let u0 = ga_put64(ctx, 240, a) + ga_put64(ctx, 248, b) + ga_put64(ctx, 256, words * 8) in
   let ok8 = words > 0 ? iterate(ga_eq8_step, words, 1 + (u0 & 0), ctx) : (1 + (u0 & 0)) in
   (ok8 == 1 && tail > 0) ? iterate(ga_eq_step, tail, 1, ctx) : ok8;
@@ -610,30 +517,22 @@ effect(mmap) fn ga_slices_eq(ctx:int, a:int, b:int, n:int) -> int =
 effect(mmap) fn ga_emit_raw_edge(ctx:int, name_ptr:int, nlen:int) -> int =
   let cflen = ga_get64(ctx, 456) in
   (cflen <= 0 || nlen < 2 || nlen > 96) ? 0 : (
-    let mem = ga_get64(ctx, 144) in
-    let self_eq = (nlen == cflen) ? ga_slices_eq(ctx, name_ptr, mem + 21363000, nlen) : 0 in
+    let mem = ga_get64(ctx, 144) in let self_eq = (nlen == cflen) ? ga_slices_eq(ctx, name_ptr, mem + 21363000, nlen) : 0 in
     self_eq == 1 ? 0 : (
-      let raw_buf = mem + 50331648 in
-      let cur0 = ga_get64(ctx, 472) in
+      let raw_buf = mem + 50331648 in let cur0 = ga_get64(ctx, 472) in
       (cur0 + 16 + cflen + nlen >= 32000000) ? (ga_mark_ovf(ctx, 1) & 0) : (
-        let fidx = ga_get64(ctx, 272) in
-        let cln = ga_get64(ctx, 464) in
+        let fidx = ga_get64(ctx, 272) in let cln = ga_get64(ctx, 464) in
         let need_hdr = (fidx != ga_get64(ctx, 600) || cln != ga_get64(ctx, 608)) ? 1 : 0 in
         let cur1 = need_hdr == 1 ? (
-          let h0 = ga_sb(raw_buf, cur0, 255) in
-          let h1 = ga_sb(raw_buf, cur0 + 1, fidx & 255) in
-          let h2 = ga_sb(raw_buf, cur0 + 2, (fidx >> 8) & 255) in
-          let h3 = ga_sb(raw_buf, cur0 + 3, cln & 255) in
-          let h4 = ga_sb(raw_buf, cur0 + 4, (cln >> 8) & 255) in
-          let h5 = ga_sb(raw_buf, cur0 + 5, (cln >> 16) & 255) in
-          let h6 = ga_sb(raw_buf, cur0 + 6, (cln >> 24) & 255) in
-          let h7 = ga_sb(raw_buf, cur0 + 7, cflen) in
+          let h0 = ga_sb(raw_buf, cur0, 255) in let h1 = ga_sb(raw_buf, cur0 + 1, fidx & 255) in
+          let h2 = ga_sb(raw_buf, cur0 + 2, (fidx >> 8) & 255) in let h3 = ga_sb(raw_buf, cur0 + 3, cln & 255) in
+          let h4 = ga_sb(raw_buf, cur0 + 4, (cln >> 8) & 255) in let h5 = ga_sb(raw_buf, cur0 + 5, (cln >> 16) & 255) in
+          let h6 = ga_sb(raw_buf, cur0 + 6, (cln >> 24) & 255) in let h7 = ga_sb(raw_buf, cur0 + 7, cflen) in
           let h8 = ga_memcpy(raw_buf + cur0 + 8, mem + 21363000, cflen) in
           let uh = ga_put64(ctx, 600, fidx) + ga_put64(ctx, 608, cln) + ga_put64(ctx, 616, ga_get64(ctx, 616) + 1) in
           cur0 + 8 + cflen + ((h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + h8 + uh) & 0)
         ) : cur0 in
-        let e0 = ga_sb(raw_buf, cur1, nlen) in
-        let e1 = ga_memcpy(raw_buf + cur1 + 1, name_ptr, nlen) in
+        let e0 = ga_sb(raw_buf, cur1, nlen) in let e1 = ga_memcpy(raw_buf + cur1 + 1, name_ptr, nlen) in
         let ue = ga_put64(ctx, 472, cur1 + 1 + nlen) + ga_put64(ctx, 616, ga_get64(ctx, 616) + 1) in
         (e0 + e1 + ue) & 0
       )
@@ -643,12 +542,9 @@ effect(mmap) fn ga_emit_raw_edge(ctx:int, name_ptr:int, nlen:int) -> int =
 effect(mmap) fn ga_call_line_step(st:int, i:int, ctx:int) -> int =
   let stop = (st >> 17) & 1 in
   stop == 1 ? st : (
-    let fbuf = ga_get64(ctx, 384) in
-    let pos = ga_get64(ctx, 392) + i in
-    let c = ga_ub(fbuf, pos) in
-    let in_str = (st >> 16) & 1 in
-    let id_len = st & 65535 in
-    let id_s = (st >> 20) & 16777215 in
+    let fbuf = ga_get64(ctx, 384) in let pos = ga_get64(ctx, 392) + i in
+    let c = ga_ub(fbuf, pos) in let in_str = (st >> 16) & 1 in
+    let id_len = st & 65535 in let id_s = (st >> 20) & 16777215 in
     in_str == 1 ? (
       (c == 34 && ga_ub(fbuf, pos - 1) != 92) ? 0 : st
     ) :
@@ -681,30 +577,23 @@ effect(mmap) fn ga_call_line_step(st:int, i:int, ctx:int) -> int =
 
 /// Clear 16B hash table entries.
 effect(mmap) fn ga_ht16_clear_step(acc:int, i:int, ht:int) -> int =
-  let o = i * 16 in
-  let u = ga_put64(ht, o, 0) + ga_put64(ht, o + 8, 0) in
+  let o = i * 16 in let u = ga_put64(ht, o, 0) + ga_put64(ht, o + 8, 0) in
   acc + (u & 0);
 
 /// Find basename offset inside path[0..plen).
-effect(mmap) fn ga_base_off_step(last:int, i:int, p:int) -> int =
-  ga_ub(p, i) == 47 ? (i + 1) : last;
+effect(mmap) fn ga_base_off_step(last:int, i:int, p:int) -> int = ga_ub(p, i) == 47 ? (i + 1) : last;
 
-effect(mmap) fn ga_base_off(p:int, plen:int) -> int =
-  iterate(ga_base_off_step, plen, 0, p);
+effect(mmap) fn ga_base_off(p:int, plen:int) -> int = iterate(ga_base_off_step, plen, 0, p);
 
 /// Check if byte is valid filename token char for .gs reference scan.
-effect(mmap) fn ga_is_fn_tok(c:int) -> int =
-  (ga_is_ident(c) == 1 || c == 45 || c == 46) ? 1 : 0;
+effect(mmap) fn ga_is_fn_tok(c:int) -> int = (ga_is_ident(c) == 1 || c == 45 || c == 46) ? 1 : 0;
 
 /// Insert (hash, fidx+1) into base_ht (65536 slots x 16B).
 effect(mmap) fn ga_base_ht_ins_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let mem = ga_get64(ctx, 144) in
-    let ht = mem + 40589824 in
-    let h = ga_get64(ctx, 240) in
-    let fidx1 = ga_get64(ctx, 248) in
-    let slot = ((h + k) & 65535) * 16 in
-    let cur = ga_get64(ht, slot) in
+    let mem = ga_get64(ctx, 144) in let ht = mem + 40589824 in
+    let h = ga_get64(ctx, 240) in let fidx1 = ga_get64(ctx, 248) in
+    let slot = ((h + k) & 65535) * 16 in let cur = ga_get64(ht, slot) in
     cur == 0 ? (
       let u = ga_put64(ht, slot, h) + ga_put64(ht, slot + 8, fidx1) in
       1 + (u & 0)
@@ -714,12 +603,9 @@ effect(mmap) fn ga_base_ht_ins_step(done:int, k:int, ctx:int) -> int =
 /// Credit all files in base_ht whose basename hash matches h (except excl_fidx).
 effect(mmap) fn ga_base_ht_hit_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let mem = ga_get64(ctx, 144) in
-    let ht = mem + 40589824 in
-    let h = ga_get64(ctx, 240) in
-    let excl = ga_get64(ctx, 248) in
-    let slot = ((h + k) & 65535) * 16 in
-    let cur = ga_get64(ht, slot) in
+    let mem = ga_get64(ctx, 144) in let ht = mem + 40589824 in
+    let h = ga_get64(ctx, 240) in let excl = ga_get64(ctx, 248) in
+    let slot = ((h + k) & 65535) * 16 in let cur = ga_get64(ht, slot) in
     cur == 0 ? 1 : (
       let u = cur == h ? (
         let fidx = ga_get64(ht, slot + 8) - 1 in
@@ -735,12 +621,9 @@ effect(mmap) fn ga_base_ht_hit_step(done:int, k:int, ctx:int) -> int =
 /// Insert (fn_name_hash, fidx+1) into def_file_ht (131072 slots x 16B).
 effect(mmap) fn ga_def_file_ins_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let mem = ga_get64(ctx, 144) in
-    let ht = mem + 41638400 in
-    let h = ga_get64(ctx, 240) in
-    let fidx1 = ga_get64(ctx, 248) in
-    let slot = ((h + k) & 131071) * 16 in
-    let cur = ga_get64(ht, slot) in
+    let mem = ga_get64(ctx, 144) in let ht = mem + 41638400 in
+    let h = ga_get64(ctx, 240) in let fidx1 = ga_get64(ctx, 248) in
+    let slot = ((h + k) & 131071) * 16 in let cur = ga_get64(ht, slot) in
     cur == 0 ? (
       let u = ga_put64(ht, slot, h) + ga_put64(ht, slot + 8, fidx1) in
       1 + (u & 0)
@@ -749,15 +632,12 @@ effect(mmap) fn ga_def_file_ins_step(done:int, k:int, ctx:int) -> int =
 
 effect(mmap) fn ga_def_file_insert(ctx:int, name_ptr:int, nlen:int, fidx:int) -> int =
   (nlen < 2 || nlen > 96 || fidx < 0) ? 0 : (
-    let h = ga_hash_slice(name_ptr, nlen) in
-    let ht = ga_get64(ctx, 144) + 41638400 in
-    let s0 = (h & 131071) * 16 in
-    let c0 = ga_get64(ht, s0) in
+    let h = ga_hash_slice(name_ptr, nlen) in let ht = ga_get64(ctx, 144) + 41638400 in
+    let s0 = (h & 131071) * 16 in let c0 = ga_get64(ht, s0) in
     c0 == h ? 0 : c0 == 0 ? (
       (ga_put64(ht, s0, h) + ga_put64(ht, s0 + 8, fidx + 1)) & 0
     ) : (
-      let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, fidx + 1) in
-      let ins = iterate(ga_def_file_ins_step, 64, 0, ctx + (u0 & 0)) in
+      let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, fidx + 1) in let ins = iterate(ga_def_file_ins_step, 64, 0, ctx + (u0 & 0)) in
       ins == 0 ? (ga_mark_ovf(ctx, 64) & 0) : 0
     )
   );
@@ -765,19 +645,15 @@ effect(mmap) fn ga_def_file_insert(ctx:int, name_ptr:int, nlen:int, fidx:int) ->
 /// Credit cross-file call edges in def_file_ht (skip self-file callers).
 effect(mmap) fn ga_credit_callee_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let mem = ga_get64(ctx, 144) in
-    let ht = mem + 41638400 in
-    let h = ga_get64(ctx, 240) in
-    let slot = ((h + k) & 131071) * 16 in
+    let mem = ga_get64(ctx, 144) in let ht = mem + 41638400 in
+    let h = ga_get64(ctx, 240) in let slot = ((h + k) & 131071) * 16 in
     let cur = ga_get64(ht, slot) in
     cur == 0 ? 1 : (
       let u = cur == h ? (
         let fidx = ga_get64(ht, slot + 8) - 1 in
         fidx >= 0 ? (
-          let fm = mem + 40524288 + (fidx * 32) in
-          let callee_plen = ga_get64(fm, 16) in
-          let callee_p = mem + 40000000 + (fidx * 256) in
-          let caller_p = ga_get64(ctx, 248) in
+          let fm = mem + 40524288 + (fidx * 32) in let callee_plen = ga_get64(fm, 16) in
+          let callee_p = mem + 40000000 + (fidx * 256) in let caller_p = ga_get64(ctx, 248) in
           let caller_plen = ga_get64(ctx, 256) in
           let same = (caller_plen == callee_plen && ga_slices_eq(ctx, caller_p, callee_p, caller_plen) == 1) ? 1 : 0 in
           same == 0 ? ga_put64(fm, 8, ga_get64(fm, 8) + 1) : 0
@@ -788,16 +664,13 @@ effect(mmap) fn ga_credit_callee_step(done:int, k:int, ctx:int) -> int =
   );
 
 effect(mmap) fn ga_credit_callee_h(ctx:int, h:int, caller_p:int, caller_plen:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let ht = mem + 41638400 in
-  let s0 = (h & 131071) * 16 in
-  let c0 = ga_get64(ht, s0) in
+  let mem = ga_get64(ctx, 144) in let ht = mem + 41638400 in
+  let s0 = (h & 131071) * 16 in let c0 = ga_get64(ht, s0) in
   c0 == 0 ? 0 :
   c0 == h ? (
     let fidx = ga_get64(ht, s0 + 8) - 1 in
     fidx < 0 ? 0 : (
-      let fm = mem + 40524288 + (fidx * 32) in
-      let callee_plen = ga_get64(fm, 16) in
+      let fm = mem + 40524288 + (fidx * 32) in let callee_plen = ga_get64(fm, 16) in
       let same = (caller_plen == callee_plen && ga_slices_eq(ctx, caller_p, mem + 40000000 + (fidx * 256), caller_plen) == 1) ? 1 : 0 in
       same == 0 ? (ga_put64(fm, 8, ga_get64(fm, 8) + 1) & 0) : 0
     )
@@ -812,17 +685,12 @@ effect(mmap) fn ga_register_gs_file(ctx:int, cpath:int, clen:int) -> int =
   let fcnt = ga_get64(ctx, 264) in
   fcnt >= 2048 ? (let um = ga_mark_ovf(ctx, 128) in (0 - 1) + (um & 0)) :
   (clen <= 0 || clen >= 248) ? (0 - 1) : (
-    let mem = ga_get64(ctx, 144) in
-    let dst = mem + 40000000 + (fcnt * 256) in
-    let fm = mem + 40524288 + (fcnt * 32) in
-    let u0 = ga_memcpy(dst, cpath, clen) + ga_sb(dst, clen, 0) in
-    let bo = ga_base_off(dst, clen) in
-    let blen = clen - bo in
+    let mem = ga_get64(ctx, 144) in let dst = mem + 40000000 + (fcnt * 256) in
+    let fm = mem + 40524288 + (fcnt * 32) in let u0 = ga_memcpy(dst, cpath, clen) + ga_sb(dst, clen, 0) in
+    let bo = ga_base_off(dst, clen) in let blen = clen - bo in
     let u1 = ga_put64(fm, 0, 0) + ga_put64(fm, 8, 0) + ga_put64(fm, 16, clen) + ga_put64(fm, 24, bo) in
-    let h = ga_hash_slice(dst + bo, blen) in
-    let u2 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, fcnt + 1) in
-    let u3 = iterate(ga_base_ht_ins_step, 64, 0, ctx + ((u0 + u1 + u2) & 0)) in
-    let uov = u3 == 0 ? ga_mark_ovf(ctx, 16) : 0 in
+    let h = ga_hash_slice(dst + bo, blen) in let u2 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, fcnt + 1) in
+    let u3 = iterate(ga_base_ht_ins_step, 64, 0, ctx + ((u0 + u1 + u2) & 0)) in let uov = u3 == 0 ? ga_mark_ovf(ctx, 16) : 0 in
     let u4 = ga_put64(ctx, 264, fcnt + 1) + ga_put64(ctx, 272, fcnt) in
     fcnt + ((u3 + uov + u4) & 0)
   );
@@ -841,23 +709,18 @@ effect(mmap) fn ga_tok_back_step(st:int, k:int, buf:int) -> int =
 /// Helper: check if hash h is already in current bundle hit slice (dedup for compact cache).
 effect(mmap) fn ga_bc_has_hash_step(found:int, i:int, ctx:int) -> int =
   found == 1 ? 1 : (
-    let mem = ga_get64(ctx, 144) in
-    let bcs = mem + 48062144 in
-    let pool = mem + 47931072 + 3104 in
-    let start = ga_get64(bcs, 40) in
+    let mem = ga_get64(ctx, 144) in let bcs = mem + 48062144 in
+    let pool = mem + 47931072 + 3104 in let start = ga_get64(bcs, 40) in
     let h = ga_get64(ctx, 240) in
     ga_get64(pool, (start + i) * 8) == h ? 1 : 0
   );
 
 effect(mmap) fn ga_bc_record_hit(ctx:int, h:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let bcs = mem + 48062144 in
+  let mem = ga_get64(ctx, 144) in let bcs = mem + 48062144 in
   ga_get64(bcs, 32) == 0 ? 0 : (
-    let cnt = ga_get64(bcs, 48) in
-    let used = ga_get64(bcs, 24) in
+    let cnt = ga_get64(bcs, 48) in let used = ga_get64(bcs, 24) in
     used >= 16000 ? 0 : (
-      let u0 = ga_put64(ctx, 240, h) in
-      let dup = cnt > 0 ? iterate(ga_bc_has_hash_step, cnt, 0, ctx + (u0 & 0)) : 0 in
+      let u0 = ga_put64(ctx, 240, h) in let dup = cnt > 0 ? iterate(ga_bc_has_hash_step, cnt, 0, ctx + (u0 & 0)) : 0 in
       dup == 1 ? 0 : (
         let pool = mem + 47931072 + 3104 in
         let u1 = ga_put64(pool, used * 8, h) + ga_put64(bcs, 24, used + 1) + ga_put64(bcs, 48, cnt + 1) in
@@ -870,10 +733,8 @@ effect(mmap) fn ga_bc_record_hit(ctx:int, h:int) -> int =
 effect(mmap) fn ga_hit_base_ht(ctx:int, h:int) -> int =
   let ht = ga_get64(ctx, 144) + 40589824 in
   ga_get64(ht, (h & 65535) * 16) == 0 ? 0 : (
-    let excl = ga_get64(ctx, 376) in
-    let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, excl) in
-    let r = iterate(ga_base_ht_hit_step, 64, 0, ctx + (u0 & 0)) in
-    let ur = ga_bc_record_hit(ctx, h) in
+    let excl = ga_get64(ctx, 376) in let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, excl) in
+    let r = iterate(ga_base_ht_hit_step, 64, 0, ctx + (u0 & 0)) in let ur = ga_bc_record_hit(ctx, h) in
     1 + ((r + ur) & 0)
   );
 
@@ -886,14 +747,12 @@ effect(mmap) fn ga_hash_stem_gs(stem:int, slen:int) -> int =
 effect(mmap) fn ga_mention_byte(ctx:int, i:int, buf:int) -> int =
   let n = ga_get64(ctx, 368) in
   (i < 1 || i + 2 >= n || ga_ub(buf, i) != 46) ? ctx : (
-    let c1 = ga_ub(buf, i + 1) in
-    let c2 = ga_ub(buf, i + 2) in
+    let c1 = ga_ub(buf, i + 1) in let c2 = ga_ub(buf, i + 2) in
     let is_gs = (c1 == 103 && c2 == 115 && (i + 3 >= n || ga_is_ident(ga_ub(buf, i + 3)) == 0)) ? 1 : 0 in
     let is_elf = (is_gs == 0 && i + 3 < n && c1 == 101 && c2 == 108 && ga_ub(buf, i + 3) == 102 &&
                   (i + 4 >= n || ga_is_ident(ga_ub(buf, i + 4)) == 0)) ? 1 : 0 in
     (is_gs == 0 && is_elf == 0) ? ctx : (
-      let st0 = iterate(ga_tok_back_step, 96, i, buf) in
-      let ts = st0 & 16777215 in
+      let st0 = iterate(ga_tok_back_step, 96, i, buf) in let ts = st0 & 16777215 in
       is_gs == 1 ? (
         let tlen = (i + 3) - ts in
         (tlen < 4 || tlen > 96) ? ctx : (
@@ -914,16 +773,12 @@ effect(mmap) fn ga_mention_byte(ctx:int, i:int, buf:int) -> int =
   );
 
 effect(mmap) fn ga_mention_word_step(ctx:int, wi:int, buf:int) -> int =
-  let o = wi * 8 in
-  let w = buf_u64(buf, o) in
-  let ones = 72340172838076673 in
-  let x = w ^ (46 * ones) in
+  let o = wi * 8 in let w = buf_u64(buf, o) in
+  let ones = 72340172838076673 in let x = w ^ (46 * ones) in
   let hit = (x - ones) & (0 - 1 - x) & (128 * ones) in
   hit == 0 ? ctx : (
-    let hlo = hit & 4294967295 in
-    let hhi = hit >> 32 in
-    let c0 = (hlo & 128) != 0 ? ga_mention_byte(ctx, o, buf) : ctx in
-    let c1 = (hlo & 32768) != 0 ? ga_mention_byte(c0, o + 1, buf) : c0 in
+    let hlo = hit & 4294967295 in let hhi = hit >> 32 in
+    let c0 = (hlo & 128) != 0 ? ga_mention_byte(ctx, o, buf) : ctx in let c1 = (hlo & 32768) != 0 ? ga_mention_byte(c0, o + 1, buf) : c0 in
     let c2 = (hlo & 8388608) != 0 ? ga_mention_byte(c1, o + 2, buf) : c1 in
     let c3 = (hlo & 2147483648) != 0 ? ga_mention_byte(c2, o + 3, buf) : c2 in
     let c4 = (hhi & 128) != 0 ? ga_mention_byte(c3, o + 4, buf) : c3 in
@@ -932,13 +787,11 @@ effect(mmap) fn ga_mention_word_step(ctx:int, wi:int, buf:int) -> int =
     (hhi & 2147483648) != 0 ? ga_mention_byte(c6, o + 7, buf) : c6
   );
 
-effect(mmap) fn ga_mention_tail_step(ctx:int, ti:int, buf:int) -> int =
-  ga_mention_byte(ctx, ga_get64(ctx, 480) + ti, buf);
+effect(mmap) fn ga_mention_tail_step(ctx:int, ti:int, buf:int) -> int = ga_mention_byte(ctx, ga_get64(ctx, 480) + ti, buf);
 
 effect(mmap) fn ga_scan_mentions(ctx:int, buf:int, n:int, excl_fidx:int) -> int =
   n < 4 ? 0 : (
-    let words = n >> 3 in
-    let tail = n & 7 in
+    let words = n >> 3 in let tail = n & 7 in
     let u0 = ga_put64(ctx, 368, n) + ga_put64(ctx, 376, excl_fidx) + ga_put64(ctx, 480, words * 8) in
     let r0 = words > 0 ? iterate(ga_mention_word_step, words, ctx + (u0 & 0), buf) : (ctx + (u0 & 0)) in
     let r1 = tail > 0 ? iterate(ga_mention_tail_step, tail, r0, buf) : r0 in
@@ -949,15 +802,11 @@ effect(mmap) fn ga_scan_mentions(ctx:int, buf:int, n:int, excl_fidx:int) -> int 
 effect(mmap, fs_ro, fs_rw) fn ga_ref_chunk_step(st:int, ci:int, rbuf:int) -> int =
   let done = ga_get64(st, 24) in
   done != 0 ? st : (
-    let fd = ga_get64(st, 0) in
-    let ov = ga_get64(st, 8) in
-    let ctx = ga_get64(st, 16) in
-    let n = sys_read(fd, rbuf + ov, 2097000 - ov) in
+    let fd = ga_get64(st, 0) in let ov = ga_get64(st, 8) in
+    let ctx = ga_get64(st, 16) in let n = sys_read(fd, rbuf + ov, 2097000 - ov) in
     n <= 0 ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) : (
-      let tot = ov + n in
-      let u0 = ga_scan_mentions(ctx, rbuf, tot, 0 - 1) in
-      let nov = tot > 128 ? 128 : tot in
-      let u1 = (n == (2097000 - ov)) ? ga_memcpy(rbuf, rbuf + (tot - nov), nov) : 0 in
+      let tot = ov + n in let u0 = ga_scan_mentions(ctx, rbuf, tot, 0 - 1) in
+      let nov = tot > 128 ? 128 : tot in let u1 = (n == (2097000 - ov)) ? ga_memcpy(rbuf, rbuf + (tot - nov), nov) : 0 in
       let u2 = ga_put64(st, 8, nov) + (n < (2097000 - ov) ? ga_put64(st, 24, 1) : 0) in
       st + ((u0 + u1 + u2) & 0)
     )
@@ -983,17 +832,14 @@ effect(mmap) fn ga_is_gsbundle(p:int, n:int) -> int =
 
 /// Compute names_fp over all sorted .gs relpaths (independent of file mtimes).
 effect(mmap) fn ga_bc_names_fp_step(h:int, i:int, mem:int) -> int =
-  let p = mem + 40000000 + (i * 256) in
-  let fm = mem + 40524288 + (i * 32) in
+  let p = mem + 40000000 + (i * 256) in let fm = mem + 40524288 + (i * 32) in
   let plen = ga_get64(fm, 16) in
   ga_mix62(ga_mix62(h, plen), ga_hash_slice(p, plen));
 
 /// Initialize fail-closed .git/gs-atlas-bundle.cache state before ref walk.
 effect(mmap, fs_ro) fn ga_bc_init(ctx:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let fcnt = ga_get64(ctx, 264) in
-  let bcs = mem + 48062144 in
-  let bc_old = mem + 47800000 in
+  let mem = ga_get64(ctx, 144) in let fcnt = ga_get64(ctx, 264) in
+  let bcs = mem + 48062144 in let bc_old = mem + 47800000 in
   let bc_new = mem + 47931072 in
   let nfp = fcnt > 0 ? iterate(ga_bc_names_fp_step, fcnt, 1469598103934665603 ^ fcnt, mem) : 1469598103934665603 in
   let u0 = ga_put64(bcs, 0, 0) + ga_put64(bcs, 8, 0) + ga_put64(bcs, 16, 0) + ga_put64(bcs, 24, 0) +
@@ -1003,12 +849,9 @@ effect(mmap, fs_ro) fn ga_bc_init(ctx:int) -> int =
            ga_put64(bc_new, 16, 0) + ga_put64(bc_new, 24, 0) in
   let fd = sys_openat(0 - 100, ga_bc_path(bcs + 224), 0, 0) in
   fd < 0 ? ((u0 + u1) & 0) : (
-    let n = sys_read(fd, bc_old, 131072) in
-    let cl = sys_close(fd) in
-    let magic = n >= 3104 ? ga_get64(bc_old, 0) : 0 in
-    let ofp = n >= 3104 ? ga_get64(bc_old, 8) : 0 in
-    let ocnt = n >= 3104 ? ga_get64(bc_old, 16) : 999 in
-    let opool = n >= 3104 ? ga_get64(bc_old, 24) : 99999 in
+    let n = sys_read(fd, bc_old, 131072) in let cl = sys_close(fd) in
+    let magic = n >= 3104 ? ga_get64(bc_old, 0) : 0 in let ofp = n >= 3104 ? ga_get64(bc_old, 8) : 0 in
+    let ocnt = n >= 3104 ? ga_get64(bc_old, 16) : 999 in let opool = n >= 3104 ? ga_get64(bc_old, 24) : 99999 in
     let ok = (magic == 5139525221647025714 && ofp == nfp && ocnt <= 64 && opool <= 16000 &&
               n == 3104 + (opool * 8)) ? 1 : 0 in
     let u2 = ok == 1 ? (ga_put64(bcs, 0, 1) + ga_put64(bcs, 8, ocnt)) : 0 in
@@ -1018,8 +861,7 @@ effect(mmap, fs_ro) fn ga_bc_init(ctx:int) -> int =
 /// Lookup (path_hash, size, mtime_sec, mtime_nsec) in BC_OLD; returns entry index or -1.
 effect(mmap) fn ga_bc_find_step(found:int, i:int, bcs:int) -> int =
   found >= 0 ? found : (
-    let bc_old = bcs - 262144 in
-    let e = bc_old + 32 + (i * 48) in
+    let bc_old = bcs - 262144 in let e = bc_old + 32 + (i * 48) in
     let st = bcs + 80 in
     (ga_get64(e, 0) == ga_get64(bcs, 72) &&
      ga_get64(e, 8) == ga_get64(st, 48) &&
@@ -1029,71 +871,52 @@ effect(mmap) fn ga_bc_find_step(found:int, i:int, bcs:int) -> int =
 
 /// Replay hit hashes from BC_OLD entry into base_ht and copy them into BC_NEW.
 effect(mmap) fn ga_bc_replay_step(ctx:int, i:int, off:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let bcs = mem + 48062144 in
-  let old_pool = mem + 47800000 + 3104 in
-  let new_pool = mem + 47931072 + 3104 in
-  let h = ga_get64(old_pool, (off + i) * 8) in
-  let used = ga_get64(bcs, 24) in
-  let u0 = ga_hit_base_ht(ctx, h) in
-  let u1 = used < 16000 ? (ga_put64(new_pool, used * 8, h) + ga_put64(bcs, 24, used + 1)) : 0 in
+  let mem = ga_get64(ctx, 144) in let bcs = mem + 48062144 in
+  let old_pool = mem + 47800000 + 3104 in let new_pool = mem + 47931072 + 3104 in
+  let h = ga_get64(old_pool, (off + i) * 8) in let used = ga_get64(bcs, 24) in
+  let u0 = ga_hit_base_ht(ctx, h) in let u1 = used < 16000 ? (ga_put64(new_pool, used * 8, h) + ga_put64(bcs, 24, used + 1)) : 0 in
   ctx + ((u0 + u1) & 0);
 
 /// Save .git/gs-atlas-bundle.cache if any bundle missed or count changed.
 effect(mmap, fs_rw) fn ga_bc_save(ctx:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let bcs = mem + 48062144 in
+  let mem = ga_get64(ctx, 144) in let bcs = mem + 48062144 in
   let bc_new = mem + 47931072 in
   let need = (ga_get64(bcs, 64) == 1 || ga_get64(bcs, 0) == 0 ||
               ga_get64(bcs, 16) != ga_get64(bcs, 8)) ? 1 : 0 in
   need == 0 ? 0 : (
-    let ncnt = ga_get64(bcs, 16) in
-    let npool = ga_get64(bcs, 24) in
-    let u0 = ga_put64(bc_new, 16, ncnt) + ga_put64(bc_new, 24, npool) in
-    let bp = ga_bc_path(bcs + 224) in
+    let ncnt = ga_get64(bcs, 16) in let npool = ga_get64(bcs, 24) in
+    let u0 = ga_put64(bc_new, 16, ncnt) + ga_put64(bc_new, 24, npool) in let bp = ga_bc_path(bcs + 224) in
     let umk = ga_sb(bp, 9, 0) + sys_mkdirat(0 - 100, bp, 493) + ga_sb(bp, 9, 47) in
     let fd = sys_openat(0 - 100, bp + (umk & 0), 577, 420) in
     fd < 0 ? (u0 & 0) : (
-      let w = sys_write(fd, bc_new, 3104 + (npool * 8)) in
-      let cl = sys_close(fd) in
+      let w = sys_write(fd, bc_new, 3104 + (npool * 8)) in let cl = sys_close(fd) in
       (u0 + w + cl) & 0
     )
   );
 
 /// Raw streaming scan of a text file (including multi-MB .gsbundle) at relpath.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file_raw(ctx:int, relpath:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let rbuf = mem + 44784128 in
+  let mem = ga_get64(ctx, 144) in let rbuf = mem + 44784128 in
   let fd = sys_openat(0 - 100, relpath, 0, 0) in
   fd < 0 ? 0 : (
-    let st = mem + 46881280 + 192 in
-    let u0 = ga_put64(st, 0, fd) + ga_put64(st, 8, 0) + ga_put64(st, 16, ctx) + ga_put64(st, 24, 0) in
-    let r = iterate(ga_ref_chunk_step, 32, st + (u0 & 0), rbuf) in
-    let cl = sys_close(fd) in
+    let st = mem + 46881280 + 192 in let u0 = ga_put64(st, 0, fd) + ga_put64(st, 8, 0) + ga_put64(st, 16, ctx) + ga_put64(st, 24, 0) in
+    let r = iterate(ga_ref_chunk_step, 32, st + (u0 & 0), rbuf) in let cl = sys_close(fd) in
     (r + cl) & 0
   );
 
 /// Scan a text file at relpath; .gsbundle files use fail-closed (size, mtime) hit cache.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int, rlen:int) -> int =
   ga_is_gsbundle(relpath, rlen) == 0 ? ga_scan_ref_file_raw(ctx, relpath) : (
-    let mem = ga_get64(ctx, 144) in
-    let bcs = mem + 48062144 in
-    let bc_old = mem + 47800000 in
-    let bc_new = mem + 47931072 in
-    let st = bcs + 80 in
-    let src = sys_stat(relpath, st) in
+    let mem = ga_get64(ctx, 144) in let bcs = mem + 48062144 in
+    let bc_old = mem + 47800000 in let bc_new = mem + 47931072 in
+    let st = bcs + 80 in let src = sys_stat(relpath, st) in
     src != 0 ? ga_scan_ref_file_raw(ctx, relpath) : (
-      let ph = ga_hash_slice(relpath, rlen) in
-      let uph = ga_put64(bcs, 72, ph) in
-      let ov = ga_get64(bcs, 0) in
-      let ocnt = ga_get64(bcs, 8) in
-      let idx = (ov == 1 && ocnt > 0) ? iterate(ga_bc_find_step, ocnt, 0 - 1, bcs + (uph & 0)) : (0 - 1) in
-      let ncnt = ga_get64(bcs, 16) in
+      let ph = ga_hash_slice(relpath, rlen) in let uph = ga_put64(bcs, 72, ph) in
+      let ov = ga_get64(bcs, 0) in let ocnt = ga_get64(bcs, 8) in
+      let idx = (ov == 1 && ocnt > 0) ? iterate(ga_bc_find_step, ocnt, 0 - 1, bcs + (uph & 0)) : (0 - 1) in let ncnt = ga_get64(bcs, 16) in
       idx >= 0 ? (
-        let oe = bc_old + 32 + (idx * 48) in
-        let off = ga_get64(oe, 32) in
-        let hcnt = ga_get64(oe, 40) in
-        let nstart = ga_get64(bcs, 24) in
+        let oe = bc_old + 32 + (idx * 48) in let off = ga_get64(oe, 32) in
+        let hcnt = ga_get64(oe, 40) in let nstart = ga_get64(bcs, 24) in
         let ur = hcnt > 0 ? iterate(ga_bc_replay_step, hcnt, ctx, off) : ctx in
         let ue = ncnt < 64 ? (
           let ne = bc_new + 32 + (ncnt * 48) in
@@ -1106,8 +929,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int, rlen:int) -
         let nstart = ga_get64(bcs, 24) in
         let u0 = ga_put64(bcs, 64, 1) + ga_put64(bcs, 32, 1) +
                  ga_put64(bcs, 40, nstart) + ga_put64(bcs, 48, 0) in
-        let us = ga_scan_ref_file_raw(ctx + (u0 & 0), relpath) in
-        let hcnt = ga_get64(bcs, 48) in
+        let us = ga_scan_ref_file_raw(ctx + (u0 & 0), relpath) in let hcnt = ga_get64(bcs, 48) in
         let u1 = ga_put64(bcs, 32, 0) in
         let ue = ncnt < 64 ? (
           let ne = bc_new + 32 + (ncnt * 48) in
@@ -1124,8 +946,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int, rlen:int) -
 effect(mmap) fn ga_contains_step(st:int, i:int, hay:int) -> int =
   let found = ga_get64(st, 0) in
   found == 1 ? st : (
-    let nlen = ga_get64(st, 8) in
-    let needle = ga_get64(st, 16) in
+    let nlen = ga_get64(st, 8) in let needle = ga_get64(st, 16) in
     let ctx = ga_get64(st, 24) in
     ga_ub(hay, i) == ga_ub(needle, 0) ? (
       ga_slices_eq(ctx, hay + i, needle, nlen) == 1 ? (let u = ga_put64(st, 0, 1) in st + (u & 0)) : st
@@ -1140,8 +961,7 @@ effect(mmap) fn ga_contains(ctx:int, hay:int, hlen:int, needle:int, nlen:int) ->
     ga_get64(r, 0)
   );
 
-effect(mmap) fn ga_starts_with(ctx:int, p:int, plen:int, pre:int, prelen:int) -> int =
-  plen < prelen ? 0 : ga_slices_eq(ctx, p, pre, prelen);
+effect(mmap) fn ga_starts_with(ctx:int, p:int, plen:int, pre:int, prelen:int) -> int = plen < prelen ? 0 : ga_slices_eq(ctx, p, pre, prelen);
 
 /// Fail-closed protected-path classifier (pure byte checks, zero string literals).
 /// Returns: 0=unprotected, 1=entry_main, 2=ci_path, 3=bootstrap_path, 4=github_path,
@@ -1220,16 +1040,13 @@ effect(mmap) fn ga_parse_u64_step(acc:int, i:int, s:int) -> int =
   let c = ga_ub(s, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
-effect(mmap) fn ga_parse_u64(s:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(ga_parse_u64_step, n, 0, s);
+effect(mmap) fn ga_parse_u64(s:int, n:int) -> int = n <= 0 ? 0 : iterate(ga_parse_u64_step, n, 0, s);
 
 /// O(1) hash index for previous first_seen_unused_ts (prev_ht = mem + 47000000, 4096 x 16B: h, ts).
 effect(mmap) fn ga_prev_ht_ins_step(done:int, k:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let ht = ga_get64(ctx, 144) + 47000000 in
-    let h = ga_get64(ctx, 240) in
-    let ts = ga_get64(ctx, 248) in
-    let slot = ((h + k) & 4095) * 16 in
+    let ht = ga_get64(ctx, 144) + 47000000 in let h = ga_get64(ctx, 240) in
+    let ts = ga_get64(ctx, 248) in let slot = ((h + k) & 4095) * 16 in
     let cur = ga_get64(ht, slot) in
     (cur == 0 || cur == h) ? (
       let u = ga_put64(ht, slot, h) + ga_put64(ht, slot + 8, ts) in
@@ -1238,22 +1055,17 @@ effect(mmap) fn ga_prev_ht_ins_step(done:int, k:int, ctx:int) -> int =
   );
 
 effect(mmap) fn ga_prev_ht_build_step(st:int, i:int, buf:int) -> int =
-  let c = ga_ub(buf, i) in
-  let ls = ga_get64(st, 8) in
-  let t1 = ga_get64(st, 16) in
-  let t2 = ga_get64(st, 24) in
+  let c = ga_ub(buf, i) in let ls = ga_get64(st, 8) in
+  let t1 = ga_get64(st, 16) in let t2 = ga_get64(st, 24) in
   let u_t = c == 9 ? (
     t1 == 0 ? ga_put64(st, 16, i) : (t2 == 0 ? ga_put64(st, 24, i) : 0)
   ) : 0 in
   let u_nl = c == 10 ? (
-    let nt1 = t1 in
-    let nt2 = t2 > nt1 ? t2 : i in
+    let nt1 = t1 in let nt2 = t2 > nt1 ? t2 : i in
     let ok = (nt1 > ls && nt2 > nt1 + 1 && ga_ub(buf, ls) != 35) ? 1 : 0 in
     let u_i = ok == 1 ? (
-      let ctx = ga_get64(st, 48) in
-      let h = ga_hash_slice(buf + ls, nt1 - ls) in
-      let ts = ga_parse_u64(buf + nt1 + 1, nt2 - (nt1 + 1)) in
-      let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, ts) in
+      let ctx = ga_get64(st, 48) in let h = ga_hash_slice(buf + ls, nt1 - ls) in
+      let ts = ga_parse_u64(buf + nt1 + 1, nt2 - (nt1 + 1)) in let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, ts) in
       let r = iterate(ga_prev_ht_ins_step, 32, 0, ctx + (u0 & 0)) in
       r & 0
     ) : 0 in
@@ -1263,8 +1075,7 @@ effect(mmap) fn ga_prev_ht_build_step(st:int, i:int, buf:int) -> int =
   st + ((u_t + u_nl) & 0);
 
 effect(mmap) fn ga_build_prev_ht(ctx:int, ulen:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let ic = iterate(ga_ht16_clear_step, 4096, 0, mem + 47000000) in
+  let mem = ga_get64(ctx, 144) in let ic = iterate(ga_ht16_clear_step, 4096, 0, mem + 47000000) in
   ulen <= 0 ? (ic & 0) : (
     let st = mem + 46881280 + 512 in
     let u0 = ga_put64(st, 0, 0) + ga_put64(st, 8, 0) + ga_put64(st, 16, 0) + ga_put64(st, 24, 0) + ga_put64(st, 48, ctx) in
@@ -1274,49 +1085,40 @@ effect(mmap) fn ga_build_prev_ht(ctx:int, ulen:int) -> int =
 
 effect(mmap) fn ga_prev_ht_get_step(res:int, k:int, ctx:int) -> int =
   res != 0 ? res : (
-    let ht = ga_get64(ctx, 144) + 47000000 in
-    let h = ga_get64(ctx, 240) in
-    let slot = ((h + k) & 4095) * 16 in
-    let cur = ga_get64(ht, slot) in
+    let ht = ga_get64(ctx, 144) + 47000000 in let h = ga_get64(ctx, 240) in
+    let slot = ((h + k) & 4095) * 16 in let cur = ga_get64(ht, slot) in
     cur == 0 ? (0 - 1) : (cur == h ? ga_get64(ht, slot + 8) : 0)
   );
 
 effect(mmap) fn ga_lookup_prev_ts(ctx:int, p:int, plen:int) -> int =
   let ulen = ga_get64(ctx, 296) in
   (ulen <= 0 || plen <= 0) ? 0 : (
-    let h = ga_hash_slice(p, plen) in
-    let u0 = ga_put64(ctx, 240, h) in
+    let h = ga_hash_slice(p, plen) in let u0 = ga_put64(ctx, 240, h) in
     let r = iterate(ga_prev_ht_get_step, 32, 0, ctx + (u0 & 0)) in
     r > 0 ? r : 0
   );
 
 /// Read Unix epoch seconds from CLOCK_REALTIME.
 effect(mmap, clock_gettime) fn ga_now_epoch(mem:int) -> int =
-  let ts = mem + 46881280 in
-  let r = sys_clock_gettime(0, ts) in
+  let ts = mem + 46881280 in let r = sys_clock_gettime(0, ts) in
   r == 0 ? ga_get64(ts, 0) : 0;
 
 /// Fail-closed per-file git dirty check (only called in --gc-unused --apply).
 /// Returns 0 if clean (or not a git repo), 1 if dirty or git check failed.
 effect(mmap, fs_ro, fs_rw, read, write, close, proc, exit_group) fn ga_check_file_dirty_git(mem:int, path:int) -> int =
-  let gsc = mem + 46881280 + 1024 in
-  let gp = gsc + 480 in
+  let gsc = mem + 46881280 + 1024 in let gp = gsc + 480 in
   let ugp = ga_sb(gp, 0, 46) + ga_sb(gp, 1, 103) + ga_sb(gp, 2, 105) + ga_sb(gp, 3, 116) + ga_sb(gp, 4, 0) in
   let gfd = sys_openat(0 - 100, gp + (ugp & 0), 0, 0) in
   gfd < 0 ? 0 : (
-    let gcl = sys_close(gfd) in
-    let fds = gsc in
+    let gcl = sys_close(gfd) in let fds = gsc in
     let pr = sys_pipe2(fds, 0) in
     pr < 0 ? (1 + (gcl & 0)) : (
       let rfd = ga_ub(fds, 0) | (ga_ub(fds, 1) << 8) | (ga_ub(fds, 2) << 16) | (ga_ub(fds, 3) << 24) in
-      let wfd = ga_ub(fds, 4) | (ga_ub(fds, 5) << 8) | (ga_ub(fds, 6) << 16) | (ga_ub(fds, 7) << 24) in
-      let pid = sys_fork() in
+      let wfd = ga_ub(fds, 4) | (ga_ub(fds, 5) << 8) | (ga_ub(fds, 6) << 16) | (ga_ub(fds, 7) << 24) in let pid = sys_fork() in
       pid < 0 ? (let c0 = sys_close(rfd) + sys_close(wfd) in 1 + ((gcl + c0) & 0)) :
       pid == 0 ? (
-        let d0 = sys_dup2(wfd, 1) in
-        let d1 = sys_close(rfd) + sys_close(wfd) in
-        let av = gsc + 64 in
-        let ep = gsc + 128 in
+        let d0 = sys_dup2(wfd, 1) in let d1 = sys_close(rfd) + sys_close(wfd) in
+        let av = gsc + 64 in let ep = gsc + 128 in
         let sb = gsc + 512 in
         let us0 = ga_sb(sb, 0, 47) + ga_sb(sb, 1, 117) + ga_sb(sb, 2, 115) + ga_sb(sb, 3, 114) + ga_sb(sb, 4, 47) + ga_sb(sb, 5, 98) + ga_sb(sb, 6, 105) + ga_sb(sb, 7, 110) + ga_sb(sb, 8, 47) + ga_sb(sb, 9, 103) + ga_sb(sb, 10, 105) + ga_sb(sb, 11, 116) + ga_sb(sb, 12, 0) in
         let us1 = ga_sb(sb, 16, 115) + ga_sb(sb, 17, 116) + ga_sb(sb, 18, 97) + ga_sb(sb, 19, 116) + ga_sb(sb, 20, 117) + ga_sb(sb, 21, 115) + ga_sb(sb, 22, 0) in
@@ -1328,12 +1130,9 @@ effect(mmap, fs_ro, fs_rw, read, write, close, proc, exit_group) fn ga_check_fil
         let ex = sys_execve(sb, av, ep + ((d0 + d1 + us0 + us1 + us2 + us3 + u0) & 0)) in
         sys_exit(127 + (ex & 0))
       ) : (
-        let cw = sys_close(wfd) in
-        let ob = gsc + 256 in
-        let nr = sys_read(rfd, ob, 512) in
-        let cr = sys_close(rfd) in
-        let stp = gsc + 16 in
-        let w = sys_wait4(pid, stp, 0, 0) in
+        let cw = sys_close(wfd) in let ob = gsc + 256 in
+        let nr = sys_read(rfd, ob, 512) in let cr = sys_close(rfd) in
+        let stp = gsc + 16 in let w = sys_wait4(pid, stp, 0, 0) in
         let wst = ga_ub(stp, 0) | (ga_ub(stp, 1) << 8) | (ga_ub(stp, 2) << 16) | (ga_ub(stp, 3) << 24) in
         let exc = (wst & 127) == 0 ? ((wst >> 8) & 255) : 127 in
         (w < 0 || exc != 0 || nr > 0) ? (1 + ((gcl + cw + cr) & 0)) : (0 + ((gcl + cw + cr) & 0))
@@ -1374,8 +1173,7 @@ effect(mmap) fn ga_is_self_atlas_report(dir_p:int, dlen:int, name_p:int, nlen:in
 /// Check if file is in root (.), .githooks, .github, ci/, or scripts/ where extensionless text/hooks live.
 effect(mmap) fn ga_is_ref_dir_special(dir_p:int, dlen:int) -> int =
   dlen == 1 ? 1 : (
-    let o = (dlen >= 2 && ga_ub(dir_p, 0) == 46 && ga_ub(dir_p, 1) == 47) ? 2 : 0 in
-    let rem = dlen - o in
+    let o = (dlen >= 2 && ga_ub(dir_p, 0) == 46 && ga_ub(dir_p, 1) == 47) ? 2 : 0 in let rem = dlen - o in
     (rem == 2 && ga_ub(dir_p, o) == 99 && ga_ub(dir_p, o + 1) == 105) ? 1 :
     (rem == 7 && ga_ub(dir_p, o) == 115 && ga_ub(dir_p, o + 1) == 99 && ga_ub(dir_p, o + 2) == 114 &&
      ga_ub(dir_p, o + 3) == 105 && ga_ub(dir_p, o + 4) == 112 && ga_ub(dir_p, o + 5) == 116 &&
@@ -1407,10 +1205,8 @@ effect(mmap) fn ga_is_ref_text_file(dir_p:int, dlen:int, name:int, nlen:int) -> 
   (ga_is_gs_file(name, nlen) == 1 || ga_is_self_atlas_report(dir_p, dlen, name, nlen) == 1 ||
    ga_is_bin_ref_ext(name, nlen) == 1) ? 0 : (
     ga_is_ref_dir_special(dir_p, dlen) == 1 ? 1 : (
-      let c1 = ga_ub(name, nlen - 1) in
-      let c2 = ga_ub(name, nlen - 2) in
-      let c3 = ga_ub(name, nlen - 3) in
-      let c4 = nlen >= 4 ? ga_ub(name, nlen - 4) : 0 in
+      let c1 = ga_ub(name, nlen - 1) in let c2 = ga_ub(name, nlen - 2) in
+      let c3 = ga_ub(name, nlen - 3) in let c4 = nlen >= 4 ? ga_ub(name, nlen - 4) : 0 in
       let c5 = nlen >= 5 ? ga_ub(name, nlen - 5) : 0 in
       let e2 = nlen >= 4 && c3 == 46 && (
         (c2 == 106 && c1 == 115) || (c2 == 112 && c1 == 121) || (c2 == 115 && c1 == 104)
@@ -1440,26 +1236,20 @@ effect(mmap) fn ga_is_ref_text_file(dir_p:int, dlen:int, name:int, nlen:int) -> 
 
 /// Process one linux_dirent64 entry during non-.gs reference walk.
 effect(mmap, fs_ro, fs_rw) fn ga_ref_dent_step(ctx:int, i:int, dbuf:int) -> int =
-  let off = ga_get64(ctx, 192) in
-  let dn = ga_get64(ctx, 200) in
+  let off = ga_get64(ctx, 192) in let dn = ga_get64(ctx, 200) in
   off >= dn ? ctx : (
     let reclen = ga_ub(dbuf, off + 16) | (ga_ub(dbuf, off + 17) << 8) in
     reclen <= 19 ? (let u = ga_put64(ctx, 192, dn) in ctx + (u & 0)) : (
-      let dtype = ga_ub(dbuf, off + 18) in
-      let name_p = dbuf + off + 19 in
-      let mem = ga_get64(ctx, 144) in
-      let sc = mem + 1052672 in
-      let nlen = ga_strlen(name_p, 240, sc) in
-      let head = ga_get64(ctx, 0) in
-      let dir_p = mem + 4096 + (head * 256) in
-      let dlen = ga_get64(ctx, 208) in
+      let dtype = ga_ub(dbuf, off + 18) in let name_p = dbuf + off + 19 in
+      let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 in
+      let nlen = ga_strlen(name_p, 240, sc) in let head = ga_get64(ctx, 0) in
+      let dir_p = mem + 4096 + (head * 256) in let dlen = ga_get64(ctx, 208) in
       let u_act =
         dtype == 4 ? (
           ga_ref_skip_dir(name_p, nlen) == 1 ? 0 : (
             let tail = ga_get64(ctx, 8) in
             (tail < 4095 && dlen + 1 + nlen < 250) ? (
-              let slot = mem + 4096 + (tail * 256) in
-              let clen = ga_join_path(slot, dir_p, dlen, name_p, nlen) in
+              let slot = mem + 4096 + (tail * 256) in let clen = ga_join_path(slot, dir_p, dlen, name_p, nlen) in
               let ut = ga_put64(ctx, 8, tail + 1) in
               (clen + ut) & 0
             ) : 0
@@ -1467,8 +1257,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_dent_step(ctx:int, i:int, dbuf:int) -> int 
         ) : (
           dtype == 8 ? (
             ga_is_ref_text_file(dir_p, dlen, name_p, nlen) == 1 ? (
-              let cpath = sc + 256 in
-              let clen = (dlen + 1 + nlen < 250) ? ga_join_path(cpath, dir_p, dlen, name_p, nlen) : 0 in
+              let cpath = sc + 256 in let clen = (dlen + 1 + nlen < 250) ? ga_join_path(cpath, dir_p, dlen, name_p, nlen) : 0 in
               clen > 0 ? ga_scan_ref_file(ctx, cpath, clen) : 0
             ) : 0
           ) : 0
@@ -1491,17 +1280,13 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_dir_batch_step(ctx:int, i:int, dbuf:int) ->
 
 /// Pop one directory from BFS queue and scan non-.gs reference files inside it.
 effect(mmap, fs_ro, fs_rw) fn ga_ref_walk_step(ctx:int, i:int, dbuf:int) -> int =
-  let head = ga_get64(ctx, 0) in
-  let tail = ga_get64(ctx, 8) in
+  let head = ga_get64(ctx, 0) in let tail = ga_get64(ctx, 8) in
   head >= tail ? ctx : (
-    let mem = ga_get64(ctx, 144) in
-    let sc = mem + 1052672 in
-    let dir_p = mem + 4096 + (head * 256) in
-    let dlen = ga_strlen(dir_p, 250, sc) in
+    let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 in
+    let dir_p = mem + 4096 + (head * 256) in let dlen = ga_strlen(dir_p, 250, sc) in
     let fd = sys_openat(0 - 100, dir_p, 65536, 0) in
     let u0 = fd < 0 ? 0 : (
-      let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in
-      let r = iterate(ga_ref_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
+      let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in let r = iterate(ga_ref_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
       let cl = sys_close(fd) in
       (r + cl) & 0
     ) in
@@ -1511,43 +1296,32 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_walk_step(ctx:int, i:int, dbuf:int) -> int 
 
 /// Scan reference files outside .gs (.mjs/.js/.py/.sh/.tsv/.json/.jsonl/.toml/.yml/.yaml/.txt, root, hooks, ci/).
 effect(mmap, fs_ro, fs_rw) fn ga_scan_all_ref_files(ctx:int, rm_buf:int, rn:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let u0 = rn > 0 ? ga_scan_mentions(ctx, rm_buf, rn, 0 - 1) : 0 in
-  let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in
-  let ubc0 = ga_bc_init(ctx) in
+  let mem = ga_get64(ctx, 144) in let u0 = rn > 0 ? ga_scan_mentions(ctx, rm_buf, rn, 0 - 1) : 0 in
+  let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in let ubc0 = ga_bc_init(ctx) in
   let uq = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) in
-  let rw = iterate(ga_ref_walk_step, 4096, ctx + ((u0 + iq + ubc0 + uq) & 0), mem + 1118208) in
-  let ubc1 = ga_bc_save(ctx) in
+  let rw = iterate(ga_ref_walk_step, 4096, ctx + ((u0 + iq + ubc0 + uq) & 0), mem + 1118208) in let ubc1 = ga_bc_save(ctx) in
   (rw + ubc1) & 0;
 
 /// Process one file for unused detection & optional grace-period auto-GC.
 effect(mmap, fs_ro, fs_rw, read, write, close, proc, unlinkat, exit_group) fn ga_unused_file_step(ctx:int, i:int, out_buf:int) -> int =
   let fcnt = ga_get64(ctx, 264) in
   i >= fcnt ? ctx : (
-    let mem = ga_get64(ctx, 144) in
-    let fm = mem + 40524288 + (i * 32) in
+    let mem = ga_get64(ctx, 144) in let fm = mem + 40524288 + (i * 32) in
     let refs = ga_get64(fm, 8) in
     refs > 0 ? ctx : (
-      let flags = ga_get64(fm, 0) in
-      let plen = ga_get64(fm, 16) in
-      let p = mem + 40000000 + (i * 256) in
-      let pr = ga_protected_reason(ctx, p, plen, flags) in
-      let now_ts = ga_get64(ctx, 288) in
-      let prev_ts = ga_lookup_prev_ts(ctx, p, plen) in
-      let fs_ts = prev_ts > 0 ? prev_ts : now_ts in
-      let age = now_ts >= fs_ts ? (now_ts - fs_ts) : 0 in
-      let gc_mode = ga_get64(ctx, 312) in
-      let grace = ga_get64(ctx, 320) in
+      let flags = ga_get64(fm, 0) in let plen = ga_get64(fm, 16) in
+      let p = mem + 40000000 + (i * 256) in let pr = ga_protected_reason(ctx, p, plen, flags) in
+      let now_ts = ga_get64(ctx, 288) in let prev_ts = ga_lookup_prev_ts(ctx, p, plen) in
+      let fs_ts = prev_ts > 0 ? prev_ts : now_ts in let age = now_ts >= fs_ts ? (now_ts - fs_ts) : 0 in
+      let gc_mode = ga_get64(ctx, 312) in let grace = ga_get64(ctx, 320) in
       let sc = mem + 1052672 + 16384 in
       let u_cnt = pr == 0 ? ga_put64(ctx, 280, ga_get64(ctx, 280) + 1) : ga_put64(ctx, 344, ga_get64(ctx, 344) + 1) in
       let dirty = (gc_mode == 2 && pr == 0 && age >= grace) ? ga_check_file_dirty_git(mem, p) : 0 in
       let deleted = (gc_mode == 2 && pr == 0 && age >= grace && dirty == 0) ? (sys_unlinkat(0 - 100, p, 0) == 0 ? 1 : 0) : 0 in
       let u_gc = gc_mode == 0 ? 0 : (
         pr != 0 ? (
-          let w0 = sys_write(1, "PROTECTED path=", 15) + sys_write(1, p, plen) + sys_write(1, " reason=", 8) in
-          let rlp = sc + 128 in
-          let u_rl = ga_put64(rlp, 0, 0) in
-          let u_rb = ga_append_reason(sc + 144, rlp, 32, pr) in
+          let w0 = sys_write(1, "PROTECTED path=", 15) + sys_write(1, p, plen) + sys_write(1, " reason=", 8) in let rlp = sc + 128 in
+          let u_rl = ga_put64(rlp, 0, 0) in let u_rb = ga_append_reason(sc + 144, rlp, 32, pr) in
           let w1 = sys_write(1, sc + 144, ga_get64(rlp, 0)) + sys_write(1, "\n", 1) in
           (w0 + u_rl + u_rb + w1) & 0
         ) :
@@ -1582,16 +1356,11 @@ effect(mmap, fs_ro, fs_rw, read, write, close, proc, unlinkat, exit_group) fn ga
         )
       ) in
       let u_row = deleted == 1 ? 0 : (
-        let olp = ctx + 304 in
-        let a0 = ga_append(out_buf, olp, 524000, p, plen) in
-        let a1 = ga_append_b(out_buf, olp, 524000, 9) in
-        let a2 = ga_append_u64(out_buf, olp, 524000, fs_ts, sc) in
-        let a3 = ga_append_b(out_buf, olp, 524000, 9) in
-        let a4 = ga_append_u64(out_buf, olp, 524000, refs, sc) in
-        let a5 = ga_append_b(out_buf, olp, 524000, 9) in
-        let a6 = ga_append_b(out_buf, olp, 524000, pr > 0 ? 49 : 48) in
-        let a7 = ga_append_b(out_buf, olp, 524000, 9) in
-        let a8 = ga_append_reason(out_buf, olp, 524000, pr) in
+        let olp = ctx + 304 in let a0 = ga_append(out_buf, olp, 524000, p, plen) in
+        let a1 = ga_append_b(out_buf, olp, 524000, 9) in let a2 = ga_append_u64(out_buf, olp, 524000, fs_ts, sc) in
+        let a3 = ga_append_b(out_buf, olp, 524000, 9) in let a4 = ga_append_u64(out_buf, olp, 524000, refs, sc) in
+        let a5 = ga_append_b(out_buf, olp, 524000, 9) in let a6 = ga_append_b(out_buf, olp, 524000, pr > 0 ? 49 : 48) in
+        let a7 = ga_append_b(out_buf, olp, 524000, 9) in let a8 = ga_append_reason(out_buf, olp, 524000, pr) in
         let a9 = ga_append_b(out_buf, olp, 524000, 10) in
         (a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9) & 0
       ) in
@@ -1603,15 +1372,12 @@ effect(mmap, fs_ro, fs_rw, read, write, close, proc, unlinkat, exit_group) fn ga
 effect(mmap) fn ga_parse_gc_arg_step(ctx:int, i:int, ac:int) -> int =
   let idx = i + 2 in
   idx >= ac ? ctx : (
-    let p = cli_argv_ptr(idx) in
-    let c0 = ga_ub(p, 0) in
-    let c1 = ga_ub(p, 1) in
-    let c2 = ga_ub(p, 2) in
+    let p = cli_argv_ptr(idx) in let c0 = ga_ub(p, 0) in
+    let c1 = ga_ub(p, 1) in let c2 = ga_ub(p, 2) in
     let u = (c0 == 45 && c1 == 45 && c2 == 100) ? ga_put64(ctx, 312, 1) :
             (c0 == 45 && c1 == 45 && c2 == 97) ? ga_put64(ctx, 312, 2) :
             (c0 == 45 && c1 == 45 && c2 == 103 && idx + 1 < ac) ? (
-              let np = cli_argv_ptr(idx + 1) in
-              let nlen = ga_strlen(np, 16, ga_get64(ctx, 144) + 46881280 + 768) in
+              let np = cli_argv_ptr(idx + 1) in let nlen = ga_strlen(np, 16, ga_get64(ctx, 144) + 46881280 + 768) in
               let hrs = ga_parse_u64(np, nlen) in
               ga_put64(ctx, 320, hrs * 3600)
             ) : 0 in
@@ -1625,49 +1391,35 @@ effect(mmap) fn ga_parse_gc_args(ac:int, ctx:int) -> int =
 
 /// Filter compact binary raw call stream (header t=255, edge 1<=t<=96).
 effect(mmap) fn ga_filter_bin_step(ctx:int, i:int, raw_buf:int) -> int =
-  let pos = ga_get64(ctx, 400) in
-  let rlen = ga_get64(ctx, 416) in
+  let pos = ga_get64(ctx, 400) in let rlen = ga_get64(ctx, 416) in
   pos >= rlen ? ctx : (
-    let t = ga_ub(raw_buf, pos) in
-    let mem = ga_get64(ctx, 144) in
+    let t = ga_ub(raw_buf, pos) in let mem = ga_get64(ctx, 144) in
     t == 255 ? (
       let fidx = ga_ub(raw_buf, pos + 1) | (ga_ub(raw_buf, pos + 2) << 8) in
       let cln = ga_ub(raw_buf, pos + 3) | (ga_ub(raw_buf, pos + 4) << 8) | (ga_ub(raw_buf, pos + 5) << 16) | (ga_ub(raw_buf, pos + 6) << 24) in
-      let cflen = ga_ub(raw_buf, pos + 7) in
-      let fm = mem + 40524288 + (fidx * 32) in
-      let cp = mem + 40000000 + (fidx * 256) in
-      let cpl = ga_get64(fm, 16) in
-      let suf = mem + 21363200 in
-      let suf_lp = ctx + 624 in
-      let sc = mem + 1052672 + 16384 in
-      let u0 = ga_put64(suf_lp, 0, 0) in
-      let w0 = ga_append_b(suf, suf_lp, 512, 9) in
-      let w1 = ga_append(suf, suf_lp, 512, cp, cpl) in
-      let w2 = ga_append_b(suf, suf_lp, 512, 58) in
-      let w3 = ga_append_u64(suf, suf_lp, 512, cln, sc + 64) in
-      let w4 = ga_append_b(suf, suf_lp, 512, 9) in
-      let w5 = ga_append(suf, suf_lp, 512, raw_buf + pos + 8, cflen) in
+      let cflen = ga_ub(raw_buf, pos + 7) in let fm = mem + 40524288 + (fidx * 32) in
+      let cp = mem + 40000000 + (fidx * 256) in let cpl = ga_get64(fm, 16) in
+      let suf = mem + 21363200 in let suf_lp = ctx + 624 in
+      let sc = mem + 1052672 + 16384 in let u0 = ga_put64(suf_lp, 0, 0) in
+      let w0 = ga_append_b(suf, suf_lp, 512, 9) in let w1 = ga_append(suf, suf_lp, 512, cp, cpl) in
+      let w2 = ga_append_b(suf, suf_lp, 512, 58) in let w3 = ga_append_u64(suf, suf_lp, 512, cln, sc + 64) in
+      let w4 = ga_append_b(suf, suf_lp, 512, 9) in let w5 = ga_append(suf, suf_lp, 512, raw_buf + pos + 8, cflen) in
       let w6 = ga_append_b(suf, suf_lp, 512, 10) in
       let up = ga_put64(ctx, 400, pos + 8 + cflen) + ga_put64(ctx, 424, 0) + ga_put64(ctx, 632, cp) + ga_put64(ctx, 640, cpl) in
       ctx + ((u0 + w0 + w1 + w2 + w3 + w4 + w5 + w6 + up) & 0)
     ) : (
-      let nlen = t in
-      let name_ptr = raw_buf + pos + 1 in
-      let def_h = ga_def_ht_has(ctx, name_ptr, nlen) in
-      let dup = (def_h != 0 && def_h == ga_get64(ctx, 424)) ? 1 : 0 in
+      let nlen = t in let name_ptr = raw_buf + pos + 1 in
+      let def_h = ga_def_ht_has(ctx, name_ptr, nlen) in let dup = (def_h != 0 && def_h == ga_get64(ctx, 424)) ? 1 : 0 in
       let u_w = (def_h != 0 && dup == 0) ? (
-        let call_buf = mem + 83886080 in
-        let c_cur = ga_get64(ctx, 448) in
-        let suf_len = ga_get64(ctx, 624) in
-        let tot = nlen + suf_len in
+        let call_buf = mem + 83886080 in let c_cur = ga_get64(ctx, 448) in
+        let suf_len = ga_get64(ctx, 624) in let tot = nlen + suf_len in
         let ov = (c_cur + tot >= 16000000) ? ga_mark_ovf(ctx, 2) : 0 in
         let a = ov == 0 ? (
           ga_memcpy(call_buf + c_cur, name_ptr, nlen) +
           ga_memcpy(call_buf + c_cur + nlen, mem + 21363200, suf_len) +
           ga_put64(ctx, 448, c_cur + tot)
         ) : 0 in
-        let b = ga_put64(ctx, 424, def_h) in
-        let d = ga_put64(ctx, 432, ga_get64(ctx, 432) + 1) in
+        let b = ga_put64(ctx, 424, def_h) in let d = ga_put64(ctx, 432, ga_get64(ctx, 432) + 1) in
         let cr = ga_credit_callee_h(ctx, def_h, ga_get64(ctx, 632), ga_get64(ctx, 640)) in
         (ov + a + b + d + cr) & 0
       ) : 0 in
@@ -1678,55 +1430,37 @@ effect(mmap) fn ga_filter_bin_step(ctx:int, i:int, raw_buf:int) -> int =
 
 effect(mmap) fn ga_has_lp_w(found:int, wi:int, ptr:int) -> int =
   found != 0 ? 1 : (
-    let w = buf_u64(ptr, wi * 8) in
-    let ones = 72340172838076673 in
+    let w = buf_u64(ptr, wi * 8) in let ones = 72340172838076673 in
     let x = w ^ (40 * ones) in
     ((x - ones) & (0 - 1 - x) & (128 * ones)) != 0 ? 1 : 0
   );
 
-effect(mmap) fn ga_has_lp_t(found:int, ti:int, ptr:int) -> int =
-  found != 0 ? 1 : (ga_ub(ptr, ti) == 40 ? 1 : 0);
+effect(mmap) fn ga_has_lp_t(found:int, ti:int, ptr:int) -> int = found != 0 ? 1 : (ga_ub(ptr, ti) == 40 ? 1 : 0);
 
 effect(mmap) fn ga_has_lparen(buf:int, s:int, n:int) -> int =
-  let ptr = buf + s in
-  let ws = n >> 3 in
-  let tl = n & 7 in
-  let f0 = ws > 0 ? iterate(ga_has_lp_w, ws, 0, ptr) : 0 in
+  let ptr = buf + s in let ws = n >> 3 in
+  let tl = n & 7 in let f0 = ws > 0 ? iterate(ga_has_lp_w, ws, 0, ptr) : 0 in
   (f0 == 1 || tl == 0) ? f0 : iterate(ga_has_lp_t, tl, 0, ptr + (ws * 8));
 
 effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let sc = mem + 1052672 + 4096 in
-  let lno = ga_get64(ctx, 160) in
-  let s0 = (ls < le && ga_ub(fbuf, ls) == 32) ? (ls + 1) : ls in
-  let s1 = (s0 < le && ga_ub(fbuf, s0) == 32) ? (s0 + 1) : s0 in
-  let llen = le - s1 in
+  let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 + 4096 in
+  let lno = ga_get64(ctx, 160) in let s0 = (ls < le && ga_ub(fbuf, ls) == 32) ? (ls + 1) : ls in
+  let s1 = (s0 < le && ga_ub(fbuf, s0) == 32) ? (s0 + 1) : s0 in let llen = le - s1 in
   llen <= 0 ? (let u = ga_put64(ctx, 176, 0) in (u & 0)) : (
-    let c0 = ga_ub(fbuf, s1) in
-    let c1 = llen > 1 ? ga_ub(fbuf, s1 + 1) : 0 in
+    let c0 = ga_ub(fbuf, s1) in let c1 = llen > 1 ? ga_ub(fbuf, s1 + 1) : 0 in
     (c0 == 47 && c1 == 47) ? (
-      let c2 = llen > 2 ? ga_ub(fbuf, s1 + 2) : 0 in
-      let p0 = c2 == 47 ? (s1 + 3) : (s1 + 2) in
-      let p1 = (p0 < le && ga_ub(fbuf, p0) == 32) ? (p0 + 1) : p0 in
-      let dlen0 = le - p1 in
-      let dlen = dlen0 > 140 ? 140 : dlen0 in
-      let fc = dlen > 0 ? ga_ub(fbuf, p1) : 0 in
-      let keep = (dlen > 2 && fc != 61 && fc != 45) ? 1 : 0 in
-      let u0 = ga_put64(ctx, 168, p1) + ga_put64(ctx, 176, keep == 1 ? dlen : 0) in
+      let c2 = llen > 2 ? ga_ub(fbuf, s1 + 2) : 0 in let p0 = c2 == 47 ? (s1 + 3) : (s1 + 2) in
+      let p1 = (p0 < le && ga_ub(fbuf, p0) == 32) ? (p0 + 1) : p0 in let dlen0 = le - p1 in
+      let dlen = dlen0 > 140 ? 140 : dlen0 in let fc = dlen > 0 ? ga_ub(fbuf, p1) : 0 in
+      let keep = (dlen > 2 && fc != 61 && fc != 45) ? 1 : 0 in let u0 = ga_put64(ctx, 168, p1) + ga_put64(ctx, 176, keep == 1 ? dlen : 0) in
       let tag = ga_find_tag(fbuf, p1, le, sc) in
       let u1 = tag > 0 ? (
-        let dt_buf = mem + 3543040 in
-        let dt_lp = ctx + 88 in
-        let dt_ov = ga_get64(dt_lp, 0) + 512 >= 524000 ? ga_mark_ovf(ctx, 8) : 0 in
-        let cp = ga_get64(ctx, 96) in
-        let cpl = ga_get64(ctx, 104) in
-        let a0 = ga_append_tag_prefix(dt_buf, dt_lp, 524000, tag) in
-        let a1 = ga_append(dt_buf, dt_lp, 524000, cp, cpl) in
-        let a2 = ga_append_b(dt_buf, dt_lp, 524000, 58) in
-        let a3 = ga_append_u64(dt_buf, dt_lp, 524000, lno, sc + 64) in
-        let a4 = ga_append_b(dt_buf, dt_lp, 524000, 9) in
-        let a5 = ga_append_san(dt_buf, dt_lp, 524000, fbuf + p1, dlen) in
-        let a6 = ga_append_b(dt_buf, dt_lp, 524000, 10) in
+        let dt_buf = mem + 3543040 in let dt_lp = ctx + 88 in
+        let dt_ov = ga_get64(dt_lp, 0) + 512 >= 524000 ? ga_mark_ovf(ctx, 8) : 0 in let cp = ga_get64(ctx, 96) in
+        let cpl = ga_get64(ctx, 104) in let a0 = ga_append_tag_prefix(dt_buf, dt_lp, 524000, tag) in
+        let a1 = ga_append(dt_buf, dt_lp, 524000, cp, cpl) in let a2 = ga_append_b(dt_buf, dt_lp, 524000, 58) in
+        let a3 = ga_append_u64(dt_buf, dt_lp, 524000, lno, sc + 64) in let a4 = ga_append_b(dt_buf, dt_lp, 524000, 9) in
+        let a5 = ga_append_san(dt_buf, dt_lp, 524000, fbuf + p1, dlen) in let a6 = ga_append_b(dt_buf, dt_lp, 524000, 10) in
         let a7 = tag == 1 ? ga_put64(ctx, 64, ga_get64(ctx, 64) + 1) : ga_put64(ctx, 72, ga_get64(ctx, 72) + 1) in
         (dt_ov + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0
       ) : 0 in
@@ -1738,49 +1472,33 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
         let is_eff_only = (llen >= 7 && c0 == 101 && c1 == 102 && ga_ub(fbuf, s1 + 2) == 102) ? 1 : 0 in
         let ud = is_eff_only == 1 ? 0 : ga_put64(ctx, 176, 0) in
         let ucf = (is_eff_only == 0 && llen > 0 && ga_get64(ctx, 456) > 0 && ga_has_lparen(fbuf, s1, llen) == 1) ? (
-          let u3 = ga_put64(ctx, 384, fbuf) + ga_put64(ctx, 392, s1) in
-          let r = iterate(ga_call_line_step, llen, 0, ctx + (u3 & 0)) in
+          let u3 = ga_put64(ctx, 384, fbuf) + ga_put64(ctx, 392, s1) in let r = iterate(ga_call_line_step, llen, 0, ctx + (u3 & 0)) in
           r & 0
         ) : 0 in
         (ud + ucf) & 0
       ) : (
-        let name_s = fn_pos + 3 in
-        let lp = ga_find_ch(fbuf, name_s, le, 40, sc) in
+        let name_s = fn_pos + 3 in let lp = ga_find_ch(fbuf, name_s, le, 40, sc) in
         lp <= name_s ? 0 : (
-          let nlen = lp - name_s in
-          let eqp = ga_find_ch(fbuf, lp, le, 61, sc) in
-          let sig_e0 = eqp > lp ? eqp : le in
-          let sig_e = (sig_e0 > lp && ga_ub(fbuf, sig_e0 - 1) == 32) ? (sig_e0 - 1) : sig_e0 in
-          let slen0 = sig_e - lp in
-          let slen = slen0 > 180 ? 180 : slen0 in
+          let nlen = lp - name_s in let eqp = ga_find_ch(fbuf, lp, le, 61, sc) in
+          let sig_e0 = eqp > lp ? eqp : le in let sig_e = (sig_e0 > lp && ga_ub(fbuf, sig_e0 - 1) == 32) ? (sig_e0 - 1) : sig_e0 in
+          let slen0 = sig_e - lp in let slen = slen0 > 180 ? 180 : slen0 in
           let has_eff = (llen >= 8 && c0 == 101 && c1 == 102 && ga_ub(fbuf, s1 + 6) == 40) ? 1 : 0 in
-          let eff_end = has_eff == 1 ? ga_find_ch(fbuf, s1 + 7, fn_pos, 41, sc) : (0 - 1) in
-          let sym_buf = mem + 4591616 in
-          let sym_lp = ctx + 80 in
-          let sym_ov = ga_get64(sym_lp, 0) + 600 >= 16770000 ? ga_mark_ovf(ctx, 4) : 0 in
-          let cp = ga_get64(ctx, 96) in
-          let cpl = ga_get64(ctx, 104) in
-          let d_off = ga_get64(ctx, 168) in
-          let d_len = ga_get64(ctx, 176) in
-          let w0 = ga_append(sym_buf, sym_lp, 16770000, cp, cpl) in
-          let w1 = ga_append_b(sym_buf, sym_lp, 16770000, 58) in
-          let w2 = ga_append_u64(sym_buf, sym_lp, 16770000, lno, sc + 64) in
-          let w3 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
-          let w4 = ga_append_san(sym_buf, sym_lp, 16770000, fbuf + name_s, nlen) in
-          let w5 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
-          let w6 = ga_append_san(sym_buf, sym_lp, 16770000, fbuf + lp, slen) in
-          let w7 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
+          let eff_end = has_eff == 1 ? ga_find_ch(fbuf, s1 + 7, fn_pos, 41, sc) : (0 - 1) in let sym_buf = mem + 4591616 in
+          let sym_lp = ctx + 80 in let sym_ov = ga_get64(sym_lp, 0) + 600 >= 16770000 ? ga_mark_ovf(ctx, 4) : 0 in
+          let cp = ga_get64(ctx, 96) in let cpl = ga_get64(ctx, 104) in
+          let d_off = ga_get64(ctx, 168) in let d_len = ga_get64(ctx, 176) in
+          let w0 = ga_append(sym_buf, sym_lp, 16770000, cp, cpl) in let w1 = ga_append_b(sym_buf, sym_lp, 16770000, 58) in
+          let w2 = ga_append_u64(sym_buf, sym_lp, 16770000, lno, sc + 64) in let w3 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
+          let w4 = ga_append_san(sym_buf, sym_lp, 16770000, fbuf + name_s, nlen) in let w5 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
+          let w6 = ga_append_san(sym_buf, sym_lp, 16770000, fbuf + lp, slen) in let w7 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
           let w8 = (has_eff == 1 && eff_end > s1 + 7) ? ga_append_san(sym_buf, sym_lp, 16770000, fbuf + s1 + 7, eff_end - (s1 + 7)) : ga_append_b(sym_buf, sym_lp, 16770000, 45) in
           let w9 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
           let w10 = d_len > 0 ? ga_append_san(sym_buf, sym_lp, 16770000, fbuf + d_off, d_len) : ga_append_b(sym_buf, sym_lp, 16770000, 45) in
-          let w11 = ga_append_b(sym_buf, sym_lp, 16770000, 10) in
-          let u0 = ga_put64(ctx, 48, ga_get64(ctx, 48) + 1) in
-          let u1 = d_len > 0 ? ga_put64(ctx, 56, ga_get64(ctx, 56) + 1) : 0 in
-          let u2 = ga_put64(ctx, 176, 0) in
+          let w11 = ga_append_b(sym_buf, sym_lp, 16770000, 10) in let u0 = ga_put64(ctx, 48, ga_get64(ctx, 48) + 1) in
+          let u1 = d_len > 0 ? ga_put64(ctx, 56, ga_get64(ctx, 56) + 1) : 0 in let u2 = ga_put64(ctx, 176, 0) in
           let cflen = nlen > 96 ? 96 : nlen in
           let ufn = ga_memcpy(mem + 21363000, fbuf + name_s, cflen) + ga_put64(ctx, 456, cflen) + ga_put64(ctx, 464, lno) in
-          let uht = ga_def_ht_insert(ctx, fbuf + name_s, nlen) in
-          let cur_fidx = ga_get64(ctx, 272) in
+          let uht = ga_def_ht_insert(ctx, fbuf + name_s, nlen) in let cur_fidx = ga_get64(ctx, 272) in
           let ufh = ga_def_file_insert(ctx, fbuf + name_s, nlen, cur_fidx) in
           let is_m = (nlen == 4 && ga_ub(fbuf, name_s) == 109 && ga_ub(fbuf, name_s + 1) == 97 &&
                       ga_ub(fbuf, name_s + 2) == 105 && ga_ub(fbuf, name_s + 3) == 110) ? 1 : 0 in
@@ -1801,39 +1519,28 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
 
 /// SWAR u64 line scanner over file_buf: skips 8 bytes at a time when no '\n' is present.
 effect(mmap) fn ga_file_byte_step(ctx:int, i:int, fbuf:int) -> int =
-  let c = ga_ub(fbuf, i) in
-  let flen = ga_get64(ctx, 152) in
+  let c = ga_ub(fbuf, i) in let flen = ga_get64(ctx, 152) in
   (c != 10 && i + 1 < flen) ? ctx : (
-    let ls = ga_get64(ctx, 184) in
-    let le0 = c == 10 ? i : (i + 1) in
-    let le = (le0 > ls && ga_ub(fbuf, le0 - 1) == 13) ? (le0 - 1) : le0 in
-    let u0 = ga_process_line(ctx, fbuf, ls, le) in
-    let u1 = ga_put64(ctx, 184, i + 1) in
-    let u2 = ga_put64(ctx, 160, ga_get64(ctx, 160) + 1) in
+    let ls = ga_get64(ctx, 184) in let le0 = c == 10 ? i : (i + 1) in
+    let le = (le0 > ls && ga_ub(fbuf, le0 - 1) == 13) ? (le0 - 1) : le0 in let u0 = ga_process_line(ctx, fbuf, ls, le) in
+    let u1 = ga_put64(ctx, 184, i + 1) in let u2 = ga_put64(ctx, 160, ga_get64(ctx, 160) + 1) in
     ctx + ((u0 + u1 + u2) & 0)
   );
 
 effect(mmap) fn ga_file_word_step(ctx:int, wi:int, fbuf:int) -> int =
-  let o = wi * 8 in
-  let flen = ga_get64(ctx, 152) in
-  let w = buf_u64(fbuf, o) in
-  let ones = 72340172838076673 in
-  let x = w ^ (10 * ones) in
-  let hit = (x - ones) & (0 - 1 - x) & (128 * ones) in
+  let o = wi * 8 in let flen = ga_get64(ctx, 152) in
+  let w = buf_u64(fbuf, o) in let ones = 72340172838076673 in
+  let x = w ^ (10 * ones) in let hit = (x - ones) & (0 - 1 - x) & (128 * ones) in
   let at_end = o + 8 >= flen ? 1 : 0 in
   (hit == 0 && at_end == 0) ? ctx :
   at_end == 1 ? (
-    let c0 = ga_file_byte_step(ctx, o, fbuf) in
-    let c1 = ga_file_byte_step(c0, o + 1, fbuf) in
-    let c2 = ga_file_byte_step(c1, o + 2, fbuf) in
-    let c3 = ga_file_byte_step(c2, o + 3, fbuf) in
-    let c4 = ga_file_byte_step(c3, o + 4, fbuf) in
-    let c5 = ga_file_byte_step(c4, o + 5, fbuf) in
+    let c0 = ga_file_byte_step(ctx, o, fbuf) in let c1 = ga_file_byte_step(c0, o + 1, fbuf) in
+    let c2 = ga_file_byte_step(c1, o + 2, fbuf) in let c3 = ga_file_byte_step(c2, o + 3, fbuf) in
+    let c4 = ga_file_byte_step(c3, o + 4, fbuf) in let c5 = ga_file_byte_step(c4, o + 5, fbuf) in
     let c6 = ga_file_byte_step(c5, o + 6, fbuf) in
     ga_file_byte_step(c6, o + 7, fbuf)
   ) : (
-    let hlo = hit & 4294967295 in
-    let hhi = hit >> 32 in
+    let hlo = hit & 4294967295 in let hhi = hit >> 32 in
     let c0 = (hlo & 128) != 0 ? ga_file_byte_step(ctx, o, fbuf) : ctx in
     let c1 = (hlo & 32768) != 0 ? ga_file_byte_step(c0, o + 1, fbuf) : c0 in
     let c2 = (hlo & 8388608) != 0 ? ga_file_byte_step(c1, o + 2, fbuf) : c1 in
@@ -1844,26 +1551,21 @@ effect(mmap) fn ga_file_word_step(ctx:int, wi:int, fbuf:int) -> int =
     (hhi & 2147483648) != 0 ? ga_file_byte_step(c6, o + 7, fbuf) : c6
   );
 
-effect(mmap) fn ga_file_tail_step(ctx:int, ti:int, fbuf:int) -> int =
-  ga_file_byte_step(ctx, ga_get64(ctx, 480) + ti, fbuf);
+effect(mmap) fn ga_file_tail_step(ctx:int, ti:int, fbuf:int) -> int = ga_file_byte_step(ctx, ga_get64(ctx, 480) + ti, fbuf);
 
 /// Open and scan a single .gs file at relpath in strict O(N) time with SWAR u64 line skip.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int, fidx:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let fbuf = mem + 1183744 in
+  let mem = ga_get64(ctx, 144) in let fbuf = mem + 1183744 in
   let fd = sys_openat(0 - 100, relpath, 0, 0) in
   fd < 0 ? 0 : (
-    let n = sys_read(fd, fbuf, 2097000) in
-    let cl = sys_close(fd) in
+    let n = sys_read(fd, fbuf, 2097000) in let cl = sys_close(fd) in
     n <= 0 ? (cl & 0) : (
-      let uf = ga_put64(ctx, 272, fidx) in
-      let words = n >> 3 in
+      let uf = ga_put64(ctx, 272, fidx) in let words = n >> 3 in
       let tail = n & 7 in
       let u0 = ga_put64(ctx, 96, relpath) + ga_put64(ctx, 104, rlen) + ga_put64(ctx, 152, n) + ga_put64(ctx, 480, words * 8) in
       let u1 = ga_put64(ctx, 160, 1) + ga_put64(ctx, 176, 0) + ga_put64(ctx, 184, 0) + ga_put64(ctx, 456, 0) in
       let r0 = words > 0 ? iterate(ga_file_word_step, words, ctx + ((uf + u0 + u1) & 0), fbuf) : (ctx + ((uf + u0 + u1) & 0)) in
-      let r = tail > 0 ? iterate(ga_file_tail_step, tail, r0, fbuf) : r0 in
-      let um = ga_scan_mentions(ctx, fbuf, n, fidx) in
+      let r = tail > 0 ? iterate(ga_file_tail_step, tail, r0, fbuf) : r0 in let um = ga_scan_mentions(ctx, fbuf, n, fidx) in
       (r + um + cl) & 0
     )
   );
@@ -1871,14 +1573,11 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int, fi
 /// Build child path into dst: if dir is "." then name, else dir + "/" + name. Returns child len.
 effect(mmap) fn ga_join_path(dst:int, dir_p:int, dlen:int, name_p:int, nlen:int) -> int =
   (dlen == 1 && ga_ub(dir_p, 0) == 46) ? (
-    let u0 = ga_memcpy(dst, name_p, nlen) in
-    let u1 = ga_sb(dst, nlen, 0) in
+    let u0 = ga_memcpy(dst, name_p, nlen) in let u1 = ga_sb(dst, nlen, 0) in
     nlen + ((u0 + u1) & 0)
   ) : (
-    let u0 = ga_memcpy(dst, dir_p, dlen) in
-    let u1 = ga_sb(dst, dlen, 47) in
-    let u2 = ga_memcpy(dst + dlen + 1, name_p, nlen) in
-    let tot = dlen + 1 + nlen in
+    let u0 = ga_memcpy(dst, dir_p, dlen) in let u1 = ga_sb(dst, dlen, 47) in
+    let u2 = ga_memcpy(dst + dlen + 1, name_p, nlen) in let tot = dlen + 1 + nlen in
     let u3 = ga_sb(dst, tot, 0) in
     tot + ((u0 + u1 + u2 + u3) & 0)
   );
@@ -1886,16 +1585,14 @@ effect(mmap) fn ga_join_path(dst:int, dir_p:int, dlen:int, name_p:int, nlen:int)
 /// Compare two NUL-terminated path strings using u64 words: returns 1 if a > b, 0 otherwise.
 effect(mmap) fn ga_path_gt_b(st:int, k:int, ctx:int) -> int =
   st != 0 ? st : (
-    let o = ga_get64(ctx, 512) + k in
-    let ca = ga_ub(ga_get64(ctx, 496), o) in
+    let o = ga_get64(ctx, 512) + k in let ca = ga_ub(ga_get64(ctx, 496), o) in
     let cb = ga_ub(ga_get64(ctx, 504), o) in
     ca == cb ? (ca == 0 ? 2 : 0) : (ca > cb ? 1 : 2)
   );
 
 effect(mmap) fn ga_path_gt_w(st:int, wi:int, ctx:int) -> int =
   st != 0 ? st : (
-    let o = wi * 8 in
-    let wa = buf_u64(ga_get64(ctx, 496), o) in
+    let o = wi * 8 in let wa = buf_u64(ga_get64(ctx, 496), o) in
     let wb = buf_u64(ga_get64(ctx, 504), o) in
     wa == wb ? (
       let ones = 72340172838076673 in
@@ -1907,22 +1604,17 @@ effect(mmap) fn ga_path_gt_w(st:int, wi:int, ctx:int) -> int =
   );
 
 effect(mmap) fn ga_path_gt(ctx:int, pa:int, pb:int) -> int =
-  let u0 = ga_put64(ctx, 496, pa) + ga_put64(ctx, 504, pb) in
-  let r = iterate(ga_path_gt_w, 32, 0, ctx + (u0 & 0)) in
+  let u0 = ga_put64(ctx, 496, pa) + ga_put64(ctx, 504, pb) in let r = iterate(ga_path_gt_w, 32, 0, ctx + (u0 & 0)) in
   r == 1 ? 1 : 0;
 
 /// Bottom-up merge sort step writing one merged element from src into dst.
 effect(mmap) fn ga_mrg_el(ctx:int, k:int, dst:int) -> int =
-  let src = ga_get64(ctx, 520) in
-  let l = ga_get64(ctx, 528) in
-  let m = ga_get64(ctx, 536) in
-  let r = ga_get64(ctx, 544) in
-  let p = ga_get64(ctx, 552) in
-  let q = ga_get64(ctx, 560) in
+  let src = ga_get64(ctx, 520) in let l = ga_get64(ctx, 528) in
+  let m = ga_get64(ctx, 536) in let r = ga_get64(ctx, 544) in
+  let p = ga_get64(ctx, 552) in let q = ga_get64(ctx, 560) in
   let pbase = ga_get64(ctx, 144) + 47100000 in
   let take_r = p >= m ? 1 : q >= r ? 0 : (
-    let ia = ga_get64(src, p * 8) in
-    let ib = ga_get64(src, q * 8) in
+    let ia = ga_get64(src, p * 8) in let ib = ga_get64(src, q * 8) in
     ga_path_gt(ctx, pbase + (ia * 256), pbase + (ib * 256))
   ) in
   let idx = take_r == 1 ? ga_get64(src, q * 8) : ga_get64(src, p * 8) in
@@ -1931,14 +1623,11 @@ effect(mmap) fn ga_mrg_el(ctx:int, k:int, dst:int) -> int =
   ctx + (u & 0);
 
 effect(mmap) fn ga_mrg_run(ctx:int, ri:int, dst:int) -> int =
-  let pcnt = ga_get64(ctx, 568) in
-  let w = ga_get64(ctx, 576) in
+  let pcnt = ga_get64(ctx, 568) in let w = ga_get64(ctx, 576) in
   let l = ri * w * 2 in
   l >= pcnt ? ctx : (
-    let m0 = l + w in
-    let m = m0 < pcnt ? m0 : pcnt in
-    let r0 = l + w * 2 in
-    let r = r0 < pcnt ? r0 : pcnt in
+    let m0 = l + w in let m = m0 < pcnt ? m0 : pcnt in
+    let r0 = l + w * 2 in let r = r0 < pcnt ? r0 : pcnt in
     let u = ga_put64(ctx, 528, l) + ga_put64(ctx, 536, m) + ga_put64(ctx, 544, r) +
             ga_put64(ctx, 552, l) + ga_put64(ctx, 560, m) in
     iterate(ga_mrg_el, r - l, ctx + (u & 0), dst)
@@ -1946,24 +1635,17 @@ effect(mmap) fn ga_mrg_run(ctx:int, ri:int, dst:int) -> int =
 
 effect(mmap) fn ga_msort_pass(ctx:int, src:int, dst:int, pcnt:int, w:int) -> int =
   w >= pcnt ? ctx : (
-    let runs = (pcnt + w * 2 - 1) / (w * 2) in
-    let u = ga_put64(ctx, 520, src) + ga_put64(ctx, 568, pcnt) + ga_put64(ctx, 576, w) in
+    let runs = (pcnt + w * 2 - 1) / (w * 2) in let u = ga_put64(ctx, 520, src) + ga_put64(ctx, 568, pcnt) + ga_put64(ctx, 576, w) in
     iterate(ga_mrg_run, runs, ctx + (u & 0), dst)
   );
 
 effect(mmap) fn ga_msort_all(ctx:int, ord:int, tmp:int, pcnt:int) -> int =
-  let c0 = ga_msort_pass(ctx, ord, tmp, pcnt, 1) in
-  let c1 = ga_msort_pass(c0, tmp, ord, pcnt, 2) in
-  let c2 = ga_msort_pass(c1, ord, tmp, pcnt, 4) in
-  let c3 = ga_msort_pass(c2, tmp, ord, pcnt, 8) in
-  let c4 = ga_msort_pass(c3, ord, tmp, pcnt, 16) in
-  let c5 = ga_msort_pass(c4, tmp, ord, pcnt, 32) in
-  let c6 = ga_msort_pass(c5, ord, tmp, pcnt, 64) in
-  let c7 = ga_msort_pass(c6, tmp, ord, pcnt, 128) in
-  let c8 = ga_msort_pass(c7, ord, tmp, pcnt, 256) in
-  let c9 = ga_msort_pass(c8, tmp, ord, pcnt, 512) in
-  let c10 = ga_msort_pass(c9, ord, tmp, pcnt, 1024) in
-  let c11 = ga_msort_pass(c10, tmp, ord, pcnt, 2048) in
+  let c0 = ga_msort_pass(ctx, ord, tmp, pcnt, 1) in let c1 = ga_msort_pass(c0, tmp, ord, pcnt, 2) in
+  let c2 = ga_msort_pass(c1, ord, tmp, pcnt, 4) in let c3 = ga_msort_pass(c2, tmp, ord, pcnt, 8) in
+  let c4 = ga_msort_pass(c3, ord, tmp, pcnt, 16) in let c5 = ga_msort_pass(c4, tmp, ord, pcnt, 32) in
+  let c6 = ga_msort_pass(c5, ord, tmp, pcnt, 64) in let c7 = ga_msort_pass(c6, tmp, ord, pcnt, 128) in
+  let c8 = ga_msort_pass(c7, ord, tmp, pcnt, 256) in let c9 = ga_msort_pass(c8, tmp, ord, pcnt, 512) in
+  let c10 = ga_msort_pass(c9, ord, tmp, pcnt, 1024) in let c11 = ga_msort_pass(c10, tmp, ord, pcnt, 2048) in
   let need_cp = (pcnt <= 2 || (pcnt > 4 && pcnt <= 8) || (pcnt > 16 && pcnt <= 32) ||
                  (pcnt > 64 && pcnt <= 128) || (pcnt > 256 && pcnt <= 512) || (pcnt > 1024 && pcnt <= 2048)) ? 1 : 0 in
   let uc = need_cp == 1 ? buf_copy(ord, tmp, pcnt * 8) : 0 in
@@ -1971,19 +1653,15 @@ effect(mmap) fn ga_msort_all(ctx:int, ord:int, tmp:int, pcnt:int) -> int =
 
 /// Pass 1: register the i-th sorted .gs file into files_buf/file_meta/base_ht BEFORE mention scanning.
 effect(mmap) fn ga_register_sorted_step(ctx:int, i:int, ord:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let idx = ga_get64(ord, i * 8) in
-  let cpath = mem + 47100000 + (idx * 256) in
-  let clen = ga_strlen(cpath, 250, mem + 1052672) in
+  let mem = ga_get64(ctx, 144) in let idx = ga_get64(ord, i * 8) in
+  let cpath = mem + 47100000 + (idx * 256) in let clen = ga_strlen(cpath, 250, mem + 1052672) in
   let u = clen > 0 ? ga_register_gs_file(ctx, cpath, clen) : 0 in
   ctx + (u & 0);
 
 /// Pass 2: scan the i-th sorted .gs path from pending_paths[order[i]] with complete base_ht.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_sorted_step(ctx:int, i:int, ord:int) -> int =
-  let mem = ga_get64(ctx, 144) in
-  let idx = ga_get64(ord, i * 8) in
-  let cpath = mem + 47100000 + (idx * 256) in
-  let clen = ga_strlen(cpath, 250, mem + 1052672) in
+  let mem = ga_get64(ctx, 144) in let idx = ga_get64(ord, i * 8) in
+  let cpath = mem + 47100000 + (idx * 256) in let clen = ga_strlen(cpath, 250, mem + 1052672) in
   let u = clen > 0 ? ga_scan_gs_file(ctx, cpath, clen, i) : 0 in
   ctx + (u & 0);
 
@@ -1991,38 +1669,29 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_sorted_step(ctx:int, i:int, ord:int) -> in
 effect(mmap) fn ga_collect_gs_path(ctx:int, cpath:int, clen:int) -> int =
   let pcnt = ga_get64(ctx, 488) in
   (pcnt >= 2048 || clen <= 0 || clen >= 250) ? 0 : (
-    let mem = ga_get64(ctx, 144) in
-    let dst = mem + 47100000 + (pcnt * 256) in
-    let ord = mem + 47630000 in
-    let u0 = ga_memcpy(dst, cpath, clen) + ga_sb(dst, clen, 0) in
+    let mem = ga_get64(ctx, 144) in let dst = mem + 47100000 + (pcnt * 256) in
+    let ord = mem + 47630000 in let u0 = ga_memcpy(dst, cpath, clen) + ga_sb(dst, clen, 0) in
     let u1 = ga_put64(ord, pcnt * 8, pcnt) + ga_put64(ctx, 488, pcnt + 1) in
     (u0 + u1) & 0
   );
 
 /// Process one linux_dirent64 entry inside dent_buf.
 effect(mmap, fs_ro, fs_rw) fn ga_dent_entry_step(ctx:int, i:int, dbuf:int) -> int =
-  let off = ga_get64(ctx, 192) in
-  let dn = ga_get64(ctx, 200) in
+  let off = ga_get64(ctx, 192) in let dn = ga_get64(ctx, 200) in
   off >= dn ? ctx : (
     let reclen = ga_ub(dbuf, off + 16) | (ga_ub(dbuf, off + 17) << 8) in
     reclen <= 19 ? (let u = ga_put64(ctx, 192, dn) in ctx + (u & 0)) : (
-      let dtype = ga_ub(dbuf, off + 18) in
-      let name_p = dbuf + off + 19 in
-      let mem = ga_get64(ctx, 144) in
-      let sc = mem + 1052672 in
-      let nlen = ga_strlen(name_p, 240, sc) in
-      let head = ga_get64(ctx, 0) in
-      let dir_p = mem + 4096 + (head * 256) in
-      let dlen = ga_get64(ctx, 208) in
+      let dtype = ga_ub(dbuf, off + 18) in let name_p = dbuf + off + 19 in
+      let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 in
+      let nlen = ga_strlen(name_p, 240, sc) in let head = ga_get64(ctx, 0) in
+      let dir_p = mem + 4096 + (head * 256) in let dlen = ga_get64(ctx, 208) in
       let u_act =
         dtype == 4 ? (
           ga_skip_dir(name_p, nlen) == 1 ? 0 : (
-            let is_p = ga_is_parts_dir(name_p, nlen) in
-            let up = is_p == 1 ? ga_put64(ctx, 32, ga_get64(ctx, 32) + 1) : 0 in
+            let is_p = ga_is_parts_dir(name_p, nlen) in let up = is_p == 1 ? ga_put64(ctx, 32, ga_get64(ctx, 32) + 1) : 0 in
             let tail = ga_get64(ctx, 8) in
             (tail < 4095 && dlen + 1 + nlen < 250) ? (
-              let slot = mem + 4096 + (tail * 256) in
-              let clen = ga_join_path(slot, dir_p, dlen, name_p, nlen) in
+              let slot = mem + 4096 + (tail * 256) in let clen = ga_join_path(slot, dir_p, dlen, name_p, nlen) in
               let ut = ga_put64(ctx, 8, tail + 1) in
               (up + clen + ut) & 0
             ) : (up & 0)
@@ -2032,8 +1701,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_dent_entry_step(ctx:int, i:int, dbuf:int) -> in
             let is_gs = ga_is_gs_file(name_p, nlen) in
             is_gs == 1 ? (
               let ug = ga_put64(ctx, 16, ga_get64(ctx, 16) + 1) in
-              let us = ga_is_top_std(dir_p, dlen) == 1 ? ga_put64(ctx, 24, ga_get64(ctx, 24) + 1) : 0 in
-              let cpath = sc + 256 in
+              let us = ga_is_top_std(dir_p, dlen) == 1 ? ga_put64(ctx, 24, ga_get64(ctx, 24) + 1) : 0 in let cpath = sc + 256 in
               let clen = (dlen + 1 + nlen < 250) ? ga_join_path(cpath, dir_p, dlen, name_p, nlen) : 0 in
               let ucol = clen > 0 ? ga_collect_gs_path(ctx, cpath, clen) : 0 in
               (ug + us + ucol) & 0
@@ -2053,25 +1721,20 @@ effect(mmap, fs_ro, fs_rw) fn ga_dir_batch_step(ctx:int, i:int, dbuf:int) -> int
   fd < 0 ? ctx : (
     let n = sys_getdents64(fd, dbuf, 65536) in
     n <= 0 ? (let u = ga_put64(ctx, 216, 0 - 1) in ctx + (u & 0)) : (
-      let u0 = ga_put64(ctx, 192, 0) + ga_put64(ctx, 200, n) in
-      let r = iterate(ga_dent_entry_step, (n >> 4) + 2, ctx + (u0 & 0), dbuf) in
+      let u0 = ga_put64(ctx, 192, 0) + ga_put64(ctx, 200, n) in let r = iterate(ga_dent_entry_step, (n >> 4) + 2, ctx + (u0 & 0), dbuf) in
       r
     )
   );
 
 /// Pop one directory from BFS queue and scan it completely.
 effect(mmap, fs_ro, fs_rw) fn ga_walk_step(ctx:int, i:int, dbuf:int) -> int =
-  let head = ga_get64(ctx, 0) in
-  let tail = ga_get64(ctx, 8) in
+  let head = ga_get64(ctx, 0) in let tail = ga_get64(ctx, 8) in
   head >= tail ? ctx : (
-    let mem = ga_get64(ctx, 144) in
-    let sc = mem + 1052672 in
-    let dir_p = mem + 4096 + (head * 256) in
-    let dlen = ga_strlen(dir_p, 250, sc) in
+    let mem = ga_get64(ctx, 144) in let sc = mem + 1052672 in
+    let dir_p = mem + 4096 + (head * 256) in let dlen = ga_strlen(dir_p, 250, sc) in
     let fd = sys_openat(0 - 100, dir_p, 65536, 0) in
     let u0 = fd < 0 ? 0 : (
-      let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in
-      let r = iterate(ga_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
+      let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in let r = iterate(ga_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
       let cl = sys_close(fd) in
       (r + cl) & 0
     ) in
@@ -2081,8 +1744,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_walk_step(ctx:int, i:int, dbuf:int) -> int =
 
 /// Write evolution/atlas-summary.tsv directly from live counters.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, dang:int, sc:int) -> int =
-  let mem = ga_get64(wctx, 144) in
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 3), 577, 420) in
+  let mem = ga_get64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 3), 577, 420) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, "# key\tvalue\n", 12) +
              sys_write(fd, "gs_files\t", 9) + ga_write_u64(fd, ga_get64(wctx, 16), sc) + sys_write(fd, "\n", 1) +
@@ -2103,13 +1765,10 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, da
 
 /// Write evolution/atlas-debt.tsv directly from live counters + active debt tags.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:int) -> int =
-  let mem = ga_get64(wctx, 144) in
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 2), 577, 420) in
+  let mem = ga_get64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 2), 577, 420) in
   fd < 0 ? 1 : (
-    let for_f = ga_get64(wctx, 40) in
-    let parts_d = ga_get64(wctx, 32) in
-    let std_f = ga_get64(wctx, 24) in
-    let dt_len = ga_get64(wctx, 88) in
+    let for_f = ga_get64(wctx, 40) in let parts_d = ga_get64(wctx, 32) in
+    let std_f = ga_get64(wctx, 24) in let dt_len = ga_get64(wctx, 88) in
     let w0 = sys_write(fd, "# kind\tseverity\tvalue\tdetail\n", 29) +
              sys_write(fd, "foreign_files\t", 14) + (for_f > 0 ? sys_write(fd, "P1\t", 3) : sys_write(fd, "OK\t", 3)) +
              ga_write_u64(fd, for_f, sc) + sys_write(fd, "\tlive scanned foreign source files (.c/.h/.py/.sh/.js/.ts/.mjs)\n", 64) +
@@ -2126,8 +1785,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:in
 
 /// Write compact auto-synced evolution/atlas-boot.txt directly from live scan + roadmap.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int) -> int =
-  let mem = ga_get64(wctx, 144) in
-  let sc = mem + 1052672 + 16384 in
+  let mem = ga_get64(wctx, 144) in let sc = mem + 1052672 + 16384 in
   let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 0), 577, 420) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, "=== GS LIVING ATLAS (AUTO-SYNCED BOOT CAPSULE) ===\n", 51) +
@@ -2168,30 +1826,24 @@ effect(mmap) fn ga_has_flag_step(found:int, i:int, c2:int) -> int =
   );
 
 /// Check whether --full flag was passed anywhere in argv[2..ac-1].
-effect(mmap) fn ga_has_full_flag(ac:int) -> int =
-  ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 102);
+effect(mmap) fn ga_has_full_flag(ac:int) -> int = ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 102);
 
 /// Check whether --no-reload flag was passed anywhere in argv[2..ac-1].
-effect(mmap) fn ga_has_no_reload_flag(ac:int) -> int =
-  ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 110);
+effect(mmap) fn ga_has_no_reload_flag(ac:int) -> int = ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 110);
 
 /// Mix 64-bit value into FNV-1a accumulator.
-fn ga_fp_mix1(acc:int, v:int) -> int =
-  (acc ^ v) * 1099511628211;
+fn ga_fp_mix1(acc:int, v:int) -> int = (acc ^ v) * 1099511628211;
 
 /// Mix 64-bit value into independent secondary accumulator.
-fn ga_fp_mix2(acc:int, v:int) -> int =
-  ((acc ^ v) * 2685821657736338717) & 4611686018427387903;
+fn ga_fp_mix2(acc:int, v:int) -> int = ((acc ^ v) * 2685821657736338717) & 4611686018427387903;
 
 /// Stat one path and mix (plen, size, mtime_sec, mtime_nsec) into fp state at st (mem+4770000).
 /// Layout at st: +0 sb(256), +384 h1, +392 h2, +400 miss.
 effect(mmap, fs_ro) fn ga_fp_stat_mix(st:int, path_ptr:int, plen:int) -> int =
   let rc = sys_stat(path_ptr, st) in
   rc != 0 ? (let u = ga_put64(st, 400, 1) in (u & 0)) : (
-    let sz = ga_get64(st, 48) in
-    let mt_s = ga_get64(st, 88) in
-    let mt_ns = ga_get64(st, 96) in
-    let ph = ga_hash_slice(path_ptr, plen) in
+    let sz = ga_get64(st, 48) in let mt_s = ga_get64(st, 88) in
+    let mt_ns = ga_get64(st, 96) in let ph = ga_hash_slice(path_ptr, plen) in
     let h1 = ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_fp_mix1(ga_get64(st, 384), ph), sz), mt_s), mt_ns) in
     let h2 = ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_fp_mix2(ga_get64(st, 392), plen), mt_ns), sz), mt_s ^ ph) in
     (ga_put64(st, 384, h1) + ga_put64(st, 392, h2)) & 0
@@ -2200,10 +1852,8 @@ effect(mmap, fs_ro) fn ga_fp_stat_mix(st:int, path_ptr:int, plen:int) -> int =
 /// Mix i-th sorted .gs file into fingerprint state at st.
 effect(mmap, fs_ro) fn ga_fp_file_step(st:int, i:int, ord:int) -> int =
   ga_get64(st, 400) != 0 ? st : (
-    let mem = ga_get64(st, 408) in
-    let idx = ga_get64(ord, i * 8) in
-    let cpath = mem + 47100000 + (idx * 256) in
-    let clen = ga_strlen(cpath, 250, mem + 1052672) in
+    let mem = ga_get64(st, 408) in let idx = ga_get64(ord, i * 8) in
+    let cpath = mem + 47100000 + (idx * 256) in let clen = ga_strlen(cpath, 250, mem + 1052672) in
     let u = clen > 0 ? ga_fp_stat_mix(st, cpath, clen) : ga_put64(st, 400, 1) in
     st + (u & 0)
   );
@@ -2233,8 +1883,7 @@ effect(mmap, fs_ro) fn ga_fp_compute(mem:int, ord:int, pcnt:int) -> int =
   let st = mem + 47700000 in
   let u0 = ga_put64(st, 384, 1469598103934665603) + ga_put64(st, 392, 1469598103934665603 ^ pcnt) +
            ga_put64(st, 400, 0) + ga_put64(st, 408, mem) in
-  let u1 = ga_fp_stat_mix(st, ga_fp_self_path(mem + 4770320), 14) in
-  let u2 = ga_fp_stat_mix(st, ga_path_kind(mem + 2048, 1), 27) in
+  let u1 = ga_fp_stat_mix(st, ga_fp_self_path(mem + 4770320), 14) in let u2 = ga_fp_stat_mix(st, ga_path_kind(mem + 2048, 1), 27) in
   let r = pcnt > 0 ? iterate(ga_fp_file_step, pcnt, st + ((u0 + u1 + u2) & 0), ord) : (st + ((u0 + u1 + u2) & 0)) in
   ga_get64(r, 400) == 0 ? 1 : 0;
 
@@ -2245,8 +1894,7 @@ effect(mmap, fs_ro) fn ga_fp_one_ok(st:int, p:int, kind:int) -> int =
 
 /// Verify all 6 generated atlas outputs exist and are non-empty.
 effect(mmap, fs_ro) fn ga_fp_outputs_ok(mem:int) -> int =
-  let st = mem + 47700000 in
-  let p = mem + 2048 in
+  let st = mem + 47700000 in let p = mem + 2048 in
   (ga_fp_one_ok(st, p, 0) == 1 && ga_fp_one_ok(st, p, 2) == 1 &&
    ga_fp_one_ok(st, p, 3) == 1 && ga_fp_one_ok(st, p, 4) == 1 &&
    ga_fp_one_ok(st, p, 5) == 1 && ga_fp_one_ok(st, p, 6) == 1) ? 1 : 0;
@@ -2268,13 +1916,10 @@ effect(mmap, fs_rw) fn ga_print_sync_vals(vals:int, sc:int) -> int =
 /// Try loading and matching .gs-cache/gs-atlas-sync.fp (112B). On hit, prints cached summary line and returns 1.
 effect(mmap, fs_ro, fs_rw) fn ga_fp_try_hit(mem:int, pcnt:int) -> int =
   ga_fp_outputs_ok(mem) == 0 ? 0 : (
-    let st = mem + 47700000 in
-    let rbuf = mem + 4770512 in
-    let sc = mem + 1052672 + 16384 in
-    let fd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 0, 0) in
+    let st = mem + 47700000 in let rbuf = mem + 4770512 in
+    let sc = mem + 1052672 + 16384 in let fd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 0, 0) in
     fd < 0 ? 0 : (
-      let n = sys_read(fd, rbuf, 128) in
-      let cl = sys_close(fd) in
+      let n = sys_read(fd, rbuf, 128) in let cl = sys_close(fd) in
       let ok = (n == 112 && ga_get64(rbuf, 0) == 5139525221647025713 &&
                 ga_get64(rbuf, 8) == pcnt &&
                 ga_get64(rbuf, 16) == ga_get64(st, 384) &&
@@ -2285,8 +1930,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_fp_try_hit(mem:int, pcnt:int) -> int =
 
 /// Save snapshot fingerprint and 10 u64 counters into .gs-cache/gs-atlas-sync.fp (112B).
 effect(mmap, fs_ro, fs_rw) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, uctx:int, dang:int) -> int =
-  let st = mem + 47700000 in
-  let rbuf = mem + 4770512 in
+  let st = mem + 47700000 in let rbuf = mem + 4770512 in
   let u0 = ga_put64(rbuf, 0, 5139525221647025713) + ga_put64(rbuf, 8, pcnt) +
            ga_put64(rbuf, 16, ga_get64(st, 384)) + ga_put64(rbuf, 24, ga_get64(st, 392)) in
   let u1 = ga_put64(rbuf, 32, ga_get64(wctx, 16)) + ga_put64(rbuf, 40, ga_get64(wctx, 24)) +
@@ -2295,28 +1939,21 @@ effect(mmap, fs_ro, fs_rw) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, 
   let u2 = ga_put64(rbuf, 72, ga_get64(wctx, 56)) + ga_put64(rbuf, 80, ga_get64(wctx, 64)) +
            ga_put64(rbuf, 88, ga_get64(fctx, 432)) + ga_put64(rbuf, 96, ga_get64(uctx, 280)) +
            ga_put64(rbuf, 104, dang) in
-  let fp_p = ga_fp_cache_path(mem + 4770256) in
-  let umk = ga_sb(fp_p, 9, 0) + sys_mkdirat(0 - 100, fp_p, 493) + ga_sb(fp_p, 9, 47) in
+  let fp_p = ga_fp_cache_path(mem + 4770256) in let umk = ga_sb(fp_p, 9, 0) + sys_mkdirat(0 - 100, fp_p, 493) + ga_sb(fp_p, 9, 47) in
   let fd = sys_openat(0 - 100, fp_p + (umk & 0), 577, 420) in
   fd < 0 ? (0 + ((u0 + u1 + u2) & 0)) : (
-    let w = sys_write(fd, rbuf, 112) in
-    let cl = sys_close(fd) in
+    let w = sys_write(fd, rbuf, 112) in let cl = sys_close(fd) in
     (u0 + u1 + u2 + w + cl) & 0
   );
 
 /// Execute full live self-syncing scan and regenerate all Living Atlas artifacts.
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
-  let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in
-  let no_reload = ga_has_no_reload_flag(cli_argc()) in
-  let ctx = mem in
-  let sc = mem + 1052672 + 16384 in
-  let dbuf = mem + 1118208 in
-  let sym_buf = mem + 4591616 in
-  let dt_buf = mem + 3543040 in
-  let rm_buf = mem + 3280896 in
-  let now_ts = ga_now_epoch(mem) in
-  let i0 = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) + ga_put64(ctx, 16, 0) + ga_put64(ctx, 24, 0) in
+  let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
+  let ctx = mem in let sc = mem + 1052672 + 16384 in
+  let dbuf = mem + 1118208 in let sym_buf = mem + 4591616 in
+  let dt_buf = mem + 3543040 in let rm_buf = mem + 3280896 in
+  let now_ts = ga_now_epoch(mem) in let i0 = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) + ga_put64(ctx, 16, 0) + ga_put64(ctx, 24, 0) in
   let i1 = ga_put64(ctx, 32, 0) + ga_put64(ctx, 40, 0) + ga_put64(ctx, 48, 0) + ga_put64(ctx, 56, 0) in
   let i2 = ga_put64(ctx, 64, 0) + ga_put64(ctx, 72, 0) + ga_put64(ctx, 80, 0) + ga_put64(ctx, 88, 0) in
   let i3 = ga_put64(ctx, 112, 0) + ga_put64(ctx, 120, 0) + ga_put64(ctx, 128, 0) + ga_put64(ctx, 144, mem) in
@@ -2325,69 +1962,49 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
   let i7 = ga_put64(ctx, 264, 0) + ga_put64(ctx, 272, 0 - 1) + ga_put64(ctx, 280, 0) + ga_put64(ctx, 288, now_ts) in
   let i8 = ga_put64(ctx, 296, 0) + ga_put64(ctx, 304, 0) + ga_put64(ctx, 328, 0) + ga_put64(ctx, 336, 0) in
   let i9 = ga_put64(ctx, 344, 0) + ga_put64(ctx, 352, 0) + ga_put64(ctx, 360, 0) + ga_put64(ctx, 488, 0) + ga_put64(ctx, 584, 0) + ga_put64(ctx, 600, 0 - 1) + ga_put64(ctx, 608, 0 - 1) + ga_put64(ctx, 616, 0) + ga_put64(ctx, 624, 0) + ga_put64(ctx, 632, 0) + ga_put64(ctx, 640, 0) + (is_gc == 0 ? ga_put64(ctx, 312, 0) : 0) in
-  let i6 = (i4 + i5 + i7 + i8 + i9) & 0 in
-  let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in
-  let wctx0 = iterate(ga_walk_step, 4096, ctx + ((i0 + i1 + i2 + i3 + i6 + iq) & 0), dbuf) in
-  let pcnt = ga_get64(wctx0, 488) in
-  let ord = mem + 47630000 in
-  let wctx1 = pcnt > 1 ? ga_msort_all(wctx0, ord, mem + 47664000, pcnt) : wctx0 in
+  let i6 = (i4 + i5 + i7 + i8 + i9) & 0 in let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in
+  let wctx0 = iterate(ga_walk_step, 4096, ctx + ((i0 + i1 + i2 + i3 + i6 + iq) & 0), dbuf) in let pcnt = ga_get64(wctx0, 488) in
+  let ord = mem + 47630000 in let wctx1 = pcnt > 1 ? ga_msort_all(wctx0, ord, mem + 47664000, pcnt) : wctx0 in
   let fp_ok = is_gc == 0 ? ga_fp_compute(mem, ord, pcnt) : 0 in
   let fp_hit = (force_full == 0 && fp_ok == 1) ? ga_fp_try_hit(mem, pcnt) : 0 in
   fp_hit == 1 ? 0 : (
     let wctx2 = pcnt > 0 ? iterate(ga_register_sorted_step, pcnt, wctx1, ord) : wctx1 in
-    let wctx = pcnt > 0 ? iterate(ga_scan_sorted_step, pcnt, wctx2, ord) : wctx2 in
-    let p = mem + 2048 in
-    let umk = sys_mkdirat(0 - 100, ga_path_evo_dir(p), 493) in
-    let rchk = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0)) in
+    let wctx = pcnt > 0 ? iterate(ga_scan_sorted_step, pcnt, wctx2, ord) : wctx2 in let p = mem + 2048 in
+    let umk = sys_mkdirat(0 - 100, ga_path_evo_dir(p), 493) in let rchk = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0)) in
     let urinit = rchk == 1 ? (
       let rfd0 = sys_openat(0 - 100, ga_path_kind(p, 1), 577, 420) in
       rfd0 < 0 ? 1 : (let rw = sys_write(rfd0, "# id\tstatus\ttarget_path\tgate\tgoal\tmetric_target\n", 48) in let rc0 = sys_close(rfd0) in (rw + rc0) & 0)
     ) : 0 in
-    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0) in
-    let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
-    let rcl = rfd >= 0 ? sys_close(rfd) : 0 in
-    let rst = mem + 512 in
-    let rtbuf = mem + 768 in
-    let ru0 = ga_put64(rst, 0, rn) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) + ga_put64(rst, 24, 0) in
+    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
+    let rcl = rfd >= 0 ? sys_close(rfd) : 0 in let rst = mem + 512 in
+    let rtbuf = mem + 768 in let ru0 = ga_put64(rst, 0, rn) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) + ga_put64(rst, 24, 0) in
     let ru1 = ga_put64(rst, 32, 0) + ga_put64(rst, 40, 1) + ga_put64(rst, 48, rtbuf) + ga_put64(rst, 56, 0) in
     let ru2 = ga_put64(rst, 64, 0) + ga_put64(rst, 72, 0) in
-    let rres = rn > 0 ? iterate(ga_check_step, rn, rst + ((ru0 + ru1 + ru2) & 0), rm_buf) : rst in
-    let dang = ga_get64(rres, 32) in
-    let rdone = ga_get64(rres, 56) in
-    let ropen = ga_get64(rres, 64) in
+    let rres = rn > 0 ? iterate(ga_check_step, rn, rst + ((ru0 + ru1 + ru2) & 0), rm_buf) : rst in let dang = ga_get64(rres, 32) in
+    let rdone = ga_get64(rres, 56) in let ropen = ga_get64(rres, 64) in
     let sfd = sys_openat(0 - 100, ga_path_kind(p, 4), 577, 420) in
     let ws = sfd < 0 ? 1 : (
-      let wh = sys_write(sfd, "# location\tfunction\tsignature\teffect\tdoc\n", 41) in
-      let sl = ga_get64(wctx, 80) in
-      let wb = sl > 0 ? sys_write(sfd, sym_buf, sl) : 0 in
-      let scl = sys_close(sfd) in
+      let wh = sys_write(sfd, "# location\tfunction\tsignature\teffect\tdoc\n", 41) in let sl = ga_get64(wctx, 80) in
+      let wb = sl > 0 ? sys_write(sfd, sym_buf, sl) : 0 in let scl = sys_close(sfd) in
       (wh + wb + scl) & 0
     ) in
-    let raw_len = ga_get64(wctx, 472) in
-    let raw_rec_cnt = ga_get64(wctx, 616) in
+    let raw_len = ga_get64(wctx, 472) in let raw_rec_cnt = ga_get64(wctx, 616) in
     let ur = ga_put64(wctx, 416, raw_len) + ga_put64(wctx, 400, 0) + ga_put64(wctx, 424, 0) in
     let fctx = raw_rec_cnt > 0 ? iterate(ga_filter_bin_step, raw_rec_cnt, wctx + (ur & 0), mem + 50331648) : (wctx + (ur & 0)) in
     let cfd = sys_openat(0 - 100, ga_path_kind(p, 5), 577, 420) in
     let wc = cfd < 0 ? 1 : (
-      let whc = sys_write(cfd, "# callee\tcaller_loc\tcaller_fn\n", 30) in
-      let cl = ga_get64(fctx, 448) in
-      let wbc = cl > 0 ? sys_write(cfd, mem + 83886080, cl) : 0 in
-      let ccl = sys_close(cfd) in
+      let whc = sys_write(cfd, "# callee\tcaller_loc\tcaller_fn\n", 30) in let cl = ga_get64(fctx, 448) in
+      let wbc = cl > 0 ? sys_write(cfd, mem + 83886080, cl) : 0 in let ccl = sys_close(cfd) in
       (whc + wbc + ccl) & 0
     ) in
-    let usref = ga_scan_all_ref_files(fctx, rm_buf, rn) in
-    let pufd = sys_openat(0 - 100, ga_path_kind(p, 6), 0, 0) in
-    let pulen = pufd >= 0 ? sys_read(pufd, mem + 43735552, 524000) : 0 in
-    let pucl = pufd >= 0 ? sys_close(pufd) : 0 in
+    let usref = ga_scan_all_ref_files(fctx, rm_buf, rn) in let pufd = sys_openat(0 - 100, ga_path_kind(p, 6), 0, 0) in
+    let pulen = pufd >= 0 ? sys_read(pufd, mem + 43735552, 524000) : 0 in let pucl = pufd >= 0 ? sys_close(pufd) : 0 in
     let pulen_ok = pulen > 0 ? pulen : 0 in
     let upul = ga_put64(fctx, 296, pulen_ok) + ga_put64(fctx, 304, 0) + ga_build_prev_ht(fctx, pulen_ok) in
     let uctx = iterate(ga_unused_file_step, ga_get64(fctx, 264), fctx + ((usref + pucl + upul) & 0), mem + 44259840) in
-    let wu = ga_write_unused_tsv(mem, p, uctx) in
-    let wsum = ga_emit_summary(uctx, rdone, ropen, dang, sc) in
-    let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in
-    let wboot = ga_emit_boot(uctx, rdone, ropen, dang, rm_buf, rn) in
-    let wout = ga_print_sync_or_gc(is_gc, wctx, fctx, uctx, dang, sc) in
-    let ovf = ga_get64(uctx, 584) in
+    let wu = ga_write_unused_tsv(mem, p, uctx) in let wsum = ga_emit_summary(uctx, rdone, ropen, dang, sc) in
+    let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in let wboot = ga_emit_boot(uctx, rdone, ropen, dang, rm_buf, rn) in
+    let wout = ga_print_sync_or_gc(is_gc, wctx, fctx, uctx, dang, sc) in let ovf = ga_get64(uctx, 584) in
     let uov_msg = ovf != 0 ? (
       sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n", 1)
     ) : 0 in
@@ -2401,10 +2018,8 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
 effect(mmap, fs_ro, fs_rw) fn ga_write_unused_tsv(mem:int, p:int, uctx:int) -> int =
   let ufd = sys_openat(0 - 100, ga_path_kind(p, 6), 577, 420) in
   ufd < 0 ? 1 : (
-    let whu = sys_write(ufd, "# path\tfirst_seen_unused_ts\trefs\tprotected\treason\n", 50) in
-    let ul = ga_get64(uctx, 304) in
-    let wbu = ul > 0 ? sys_write(ufd, mem + 44259840, ul) : 0 in
-    let ucl = sys_close(ufd) in
+    let whu = sys_write(ufd, "# path\tfirst_seen_unused_ts\trefs\tprotected\treason\n", 50) in let ul = ga_get64(uctx, 304) in
+    let wbu = ul > 0 ? sys_write(ufd, mem + 44259840, ul) : 0 in let ucl = sys_close(ufd) in
     (whu + wbu + ucl) & 0
   );
 
@@ -2438,8 +2053,7 @@ effect(mmap, fs_rw) fn ga_print_sync_or_gc(is_gc:int, wctx:int, fctx:int, uctx:i
 
 /// Try hot-reload notification on one AF_UNIX path (0=/run/gsd/gsd.sock, 1=/run/gsd/gsd-ipc.sock).
 effect(mmap, net_tcp, read, write, close) fn ga_try_reload_sock(mem:int, is_ipc:int) -> int =
-  let sa = mem + 2560 in
-  let u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
+  let sa = mem + 2560 in let u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
   let p = sa + 2 in
   let u1 = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 114) + buf_set_byte(p, 2, 117) + buf_set_byte(p, 3, 110) +
            buf_set_byte(p, 4, 47) + buf_set_byte(p, 5, 103) + buf_set_byte(p, 6, 115) + buf_set_byte(p, 7, 100) +
@@ -2450,29 +2064,23 @@ effect(mmap, net_tcp, read, write, close) fn ga_try_reload_sock(mem:int, is_ipc:
            buf_set_byte(p, 12, 45) + buf_set_byte(p, 13, 105) + buf_set_byte(p, 14, 112) + buf_set_byte(p, 15, 99) +
            buf_set_byte(p, 16, 46) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 111) + buf_set_byte(p, 19, 99) +
            buf_set_byte(p, 20, 107) + buf_set_byte(p, 21, 0)) in
-  let alen = is_ipc == 0 ? 20 : 24 in
-  let fd = sys_socket(1, 1, 0) in
+  let alen = is_ipc == 0 ? 20 : 24 in let fd = sys_socket(1, 1, 0) in
   fd < 0 ? (0 + ((u0 + u1 + u2) & 0)) : (
-    let rc = sys_connect(fd, sa + ((u0 + u1 + u2) & 0), alen) in
-    let w = rc == 0 ? sys_write(fd, "ATLAS_RELOAD\n", 13) : 0 in
+    let rc = sys_connect(fd, sa + ((u0 + u1 + u2) & 0), alen) in let w = rc == 0 ? sys_write(fd, "ATLAS_RELOAD\n", 13) : 0 in
     let r = (rc == 0 && w > 0) ? sys_read(fd, mem + 2816, 128) : 0 in
-    let ok = (rc == 0 && w > 0 && r >= 2 && (buf_byte(mem + 2816, 0) & 255) != 69) ? 1 : 0 in
-    let cl = sys_close(fd) in
+    let ok = (rc == 0 && w > 0 && r >= 2 && (buf_byte(mem + 2816, 0) & 255) != 69) ? 1 : 0 in let cl = sys_close(fd) in
     ok + (cl & 0)
   );
 
 /// Best-effort hot-reload notification: primary /run/gsd/gsd.sock, fallback /run/gsd/gsd-ipc.sock.
 effect(mmap, net_tcp, read, write, close) fn ga_notify_gsd_reload(mem:int) -> int =
-  let ok0 = ga_try_reload_sock(mem, 0) in
-  let ok1 = ok0 == 1 ? 1 : ga_try_reload_sock(mem, 1) in
+  let ok0 = ga_try_reload_sock(mem, 0) in let ok1 = ok0 == 1 ? 1 : ga_try_reload_sock(mem, 1) in
   ok1 & 0;
 
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn main() -> int =
-  let mem = sys_mmap_rw(100663296) in
-  let buf = mem + 4096 in
-  let p = mem + 2048 in
-  let ac = cli_argc() in
+  let mem = sys_mmap_rw(100663296) in let buf = mem + 4096 in
+  let p = mem + 2048 in let ac = cli_argc() in
   let cmd = ga_cmd_id(ac) in
   let rc =
     cmd == 0 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 0), 0, 0), buf, 65535) :
