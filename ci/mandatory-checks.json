@@ -871,10 +871,10 @@
     {
       "id": "test-phase4-mutation-runner",
       "category": "phase4-proof-mutation",
-      "source": "scripts/test-cross-module-mutations.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-cross-module-mutations.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -895,7 +895,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-cross-module-mutations.py",
+        "scripts/verify-e2e-triad.py",
+        "--cross-module-mutations",
         "--selftest-phase4-mutation-runner"
       ],
       "status": "active"
@@ -1537,10 +1538,10 @@
     {
       "id": "test-cross-module-mutations",
       "category": "mutation-testing",
-      "source": "scripts/test-cross-module-mutations.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-cross-module-mutations.py",
+        "scripts/verify-e2e-triad.py",
         "integration/e2e-contracts/office_exact_contract.gs",
         "integration/e2e-contracts/office_2048_contract.gs",
         "ci/mandatory-checks.json"
@@ -1563,7 +1564,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-cross-module-mutations.py"
+        "scripts/verify-e2e-triad.py",
+        "--cross-module-mutations"
       ],
       "status": "active"
     },
@@ -2509,7 +2511,7 @@
       "tool": "python3",
       "inputs": [
         "scripts/verify-e2e-triad.py",
-        "scripts/gs-impact-engine.py",
+        "scripts/gs-symbol-store.py",
         "scripts/gs"
       ],
       "depends_on": [
@@ -2658,11 +2660,10 @@
     },
     {
       "id": "test-symstore-repo-health",
-      "source": "scripts/gs-impact-engine.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
         "scripts/gs-symbol-store.py",
-        "scripts/gs-impact-engine.py",
         "tools/gs-symbol-store/gs_symstore_dag.gs"
       ],
       "depends_on": [],
@@ -2948,10 +2949,10 @@
     },
     {
       "id": "gs-activate-selftest",
-      "source": "scripts/gs-activate.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-activate.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "ci-mandatory-catalog-selftest"
@@ -2973,7 +2974,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-activate.py",
+        "scripts/gs-symbol-store.py",
+        "--gs-activate",
         "--self-test"
       ],
       "status": "active"

@@ -168,10 +168,10 @@
     },
     {
       "id": "gs-activate-selftest",
-      "source": "scripts/gs-activate.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-activate.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "ci-mandatory-catalog-selftest"
@@ -193,7 +193,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-activate.py",
+        "scripts/gs-symbol-store.py",
+        "--gs-activate",
         "--self-test"
       ],
       "status": "active"
@@ -389,10 +390,10 @@
     },
     {
       "id": "test-phase4-mutation-runner",
-      "source": "scripts/test-cross-module-mutations.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-cross-module-mutations.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -413,7 +414,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-cross-module-mutations.py",
+        "scripts/verify-e2e-triad.py",
+        "--cross-module-mutations",
         "--selftest-phase4-mutation-runner"
       ],
       "status": "active"
@@ -1068,10 +1070,10 @@
     },
     {
       "id": "landlock-least-privilege-check",
-      "source": "scripts/gs-activate.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-activate.py",
+        "scripts/gs-symbol-store.py",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
@@ -1094,7 +1096,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-activate.py",
+        "scripts/gs-symbol-store.py",
+        "--gs-activate",
         "--landlock-check"
       ],
       "status": "active"
@@ -1131,10 +1134,10 @@
     },
     {
       "id": "test-cross-module-mutations",
-      "source": "scripts/test-cross-module-mutations.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-cross-module-mutations.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1154,7 +1157,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-cross-module-mutations.py"
+        "scripts/verify-e2e-triad.py",
+        "--cross-module-mutations"
       ],
       "status": "active"
     },
