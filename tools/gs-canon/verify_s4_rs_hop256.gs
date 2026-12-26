@@ -1,5 +1,3 @@
-import std/kit
-
 // tools/gs-canon/verify_s4_rs_hop256.gs — Standalone pure-GS zero-libc verifier
 // for S4 rs_hop256 cutover readiness (replaces verify-s4-rs-hop256-full-cutover.py).
 // Uses std/kit (arena, fs_io, exec, hash_io, test) + shared_sha256_pure.gs.
