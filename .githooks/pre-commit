@@ -1,5 +1,10 @@
 #!/bin/sh
 set -eu
+
+# GS-CHIEF-REV-1: zero-libc pure-GS pre-commit fast-gate (foreign-lang, ELF-zero-new, SHA256SUMS, std/*_gate.gs)
+if [ -x /usr/local/bin/gs-pre-commit ]; then
+  git diff --cached --name-only --diff-filter=ACM | /usr/local/bin/gs-pre-commit || exit 1
+fi
 # GS Code pre-commit hook (Phase 0 v2.0): content-addressed SHA-256 binary cache (<20ms warm).
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
