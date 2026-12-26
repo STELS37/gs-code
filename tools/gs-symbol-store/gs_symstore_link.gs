@@ -1,5 +1,6 @@
 import "std/slice.gs"
 import "gs_symstore_io_common.gs"
+import "gs_symstore_cas_common.gs"
 
 // Pure-GS zero-libc deterministic multi-part symstore linker
 // Migrated rd64/wr64/rd32/wr32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
@@ -8,10 +9,6 @@ import "gs_symstore_io_common.gs"
 //   link-dir  <parts_dir>    <out_src.gs>
 //   --selftest
 
-
-fn ror32(x:int, n:int) -> int =
-  let v = x & 4294967295 in
-  ((v >> n) | (v << (32 - n))) & 4294967295;
 
 // ---- byte / string helpers ----
 effect(mmap)
@@ -53,24 +50,8 @@ fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
   bslice_get_u64_le(b1, 1968);
 
 effect(mmap)
-fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
-  let avail = cap - pos in
-  let n = len < avail ? len : avail in
-  let b1 = n > 0 ? (b + (bslice_copy_n(b, dst + pos, b, src, n) & 0)) : b in
-  let np = pos + n in
-  let z = buf_set_byte(b1, dst + np, 0) in
-  np + (z & 0);
-
 effect(mmap)
-fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
-  buf_app_bytes(b, dst, pos, src, slen_at(b, src, cap), cap);
-
 effect(mmap)
-fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
-  pos >= cap ? pos :
-  (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
-   pos + 1 + (z & 0));
-
 effect(mmap)
 fn buf_i64_rev(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 1976) in
@@ -157,7 +138,7 @@ fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
 effect(mmap)
 
 effect(mmap)
-fn out_cstr(b:int, s:int) -> int =
+fn lnk_out_cstr(b:int, s:int) -> int =
   let pos = buf_app_cstr(b, 65536, bslice_get_u64_le(b, 2048), s, 65000) in
   let z = bslice_put_u64_le(b, 2048, pos) in
   b + (z & 0);
@@ -179,24 +160,24 @@ effect(mmap, write)
 effect(mmap, write)
 fn emit_err_json(b:int, msg_off:int, code:int) -> int =
   let b1 = out_reset(b) in
-  let b2 = out_cstr(b1, 16560) in
-  let b3 = out_cstr(b2, msg_off) in
-  let b4 = out_cstr(b3, 16584) in
+  let b2 = lnk_out_cstr(b1, 16560) in
+  let b3 = lnk_out_cstr(b2, msg_off) in
+  let b4 = lnk_out_cstr(b3, 16584) in
   let fl = out_flush(b4, 2) in
   code;
 
 effect(mmap, write)
 fn emit_ok_json(b:int, cmd_off:int, parts:int, bytes:int, sha_off:int) -> int =
   let b1 = out_reset(b) in
-  let b2 = out_cstr(b1, 16448) in
-  let b3 = out_cstr(b2, cmd_off) in
-  let b4 = out_cstr(b3, 16472) in
+  let b2 = lnk_out_cstr(b1, 16448) in
+  let b3 = lnk_out_cstr(b2, cmd_off) in
+  let b4 = lnk_out_cstr(b3, 16472) in
   let b5 = out_i64(b4, parts) in
-  let b6 = out_cstr(b5, 16488) in
+  let b6 = lnk_out_cstr(b5, 16488) in
   let b7 = out_i64(b6, bytes) in
-  let b8 = out_cstr(b7, 16504) in
+  let b8 = lnk_out_cstr(b7, 16504) in
   let b9 = out_bytes(b8, sha_off, 64) in
-  let b10 = out_cstr(b9, 16520) in
+  let b10 = lnk_out_cstr(b9, 16520) in
   let fl = out_flush(b10, 1) in
   0;
 
@@ -543,7 +524,7 @@ fn cmd_selftest(b:int) -> int =
   let e_ok = ends_with_gs(b1, 16784) == 1 ? 1 : 0 in
   (h_ok == 1 && c_ok == 1 && e_ok == 1) ?
     (let bo = out_reset(b1) in
-     let bo1 = out_cstr(bo, 16528) in
+     let bo1 = lnk_out_cstr(bo, 16528) in
      let fl = out_flush(bo1, 1) in
      0) :
     emit_err_json(b1, 16688, 1);

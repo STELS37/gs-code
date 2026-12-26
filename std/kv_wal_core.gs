@@ -18,6 +18,7 @@
 //   s[16..143] : up to 64 recorded (key_off, key_len) pairs for exact dup-key detection
 //   s[144..152]: parser state scratch
 import "std/math.gs"
+import "std/binary.gs"
 /// KV write-ahead log (WAL) core: kv cc is ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_ctrl(b:int) -> int = (b < 32 && b != 9) || b == 127 ? 1 : 0;
 /// KV write-ahead log (WAL) core: kv cc is ws. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -354,11 +355,11 @@ fn kw_put_u32_halves_le(s:ints, dst:int, lo16:int, hi16:int) -> ints =
 
 /// KV write-ahead log (WAL) core: kw get u16 le. params: (s:ints, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_get_u16_le(s:ints, off:int) -> int =
-  kw_rb(s, off) | (kw_rb(s, off + 1) << 8);
+  std_bin_pack_u16_le(kw_rb(s, off), kw_rb(s, off + 1));
 
 /// KV write-ahead log (WAL) core: kw get u32 le. params: (s:ints, off:int); returns `int` (negative/`-1` on error or invalid input).
 fn kw_get_u32_le(s:ints, off:int) -> int =
-  kw_rb(s, off) | (kw_rb(s, off + 1) << 8) | (kw_rb(s, off + 2) << 16) | (kw_rb(s, off + 3) << 24);
+  std_bin_pack_u32_le(kw_rb(s, off), kw_rb(s, off + 1), kw_rb(s, off + 2), kw_rb(s, off + 3));
 
 // Split-16-bit Castagnoli CRC-32C using std_crc32c_poly_reflected() (0x82F63B78)
 /// KV write-ahead log (WAL) core: kw crc poly lo. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

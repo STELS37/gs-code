@@ -50,7 +50,6 @@ fn out_flush(b:int, fd:int) -> int =
   write_all(b, fd, 65536, bslice_get_u64_le(b, 2048));
 fn init_sha(b:int) -> int =
   iterate(sha_k_init, 64, b);
-fn hex_ch(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
 fn join2(b:int, dst:int, a:int, bb:int) -> int =
   let p0 = buf_app_cstr(b, dst, 0, a, 508) in
   let p1 = buf_app_u8(b, dst, p0, 47, 508) in

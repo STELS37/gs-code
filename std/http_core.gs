@@ -174,7 +174,7 @@ fn he_get_u24_be(s:ints, off:int) -> int =
 
 /// [HTTP core] he get u32 be masked. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn he_get_u32_be_masked(s:ints, off:int) -> int =
-  ((he_rb(s, off) & 127) << 24) | (he_rb(s, off + 1) << 16) | (he_rb(s, off + 2) << 8) | he_rb(s, off + 3);
+  std_bin_pack_u32_be(he_rb(s, off) & 127, he_rb(s, off + 1), he_rb(s, off + 2), he_rb(s, off + 3));
 
 /// [HTTP core] he put u24 be. Params: (s, dst, v). Returns: ints (fail-closed on invalid input).
 fn he_put_u24_be(s:ints, dst:int, v:int) -> ints =

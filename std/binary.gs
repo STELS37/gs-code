@@ -90,3 +90,15 @@ fn std_bin_put_u64_be(b:int, o:int, v:int) -> int =
   let vh = (v >> 32) & 4294967295 in
   let hi = ((vh & 255) << 24) | ((vh & 65280) << 8) | ((vh >> 8) & 65280) | ((vh >> 24) & 255) in
   buf_set_u64(b, o, (lo << 32) | hi) & 0;
+
+/// [binary] std bin pack u16 le. Params: (b0, b1). Returns: int (unsigned 16-bit LE value).
+fn std_bin_pack_u16_le(b0:int, b1:int) -> int =
+  (b0 & 255) | ((b1 & 255) << 8);
+
+/// [binary] std bin pack u32 le. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit LE value).
+fn std_bin_pack_u32_le(b0:int, b1:int, b2:int, b3:int) -> int =
+  (b0 & 255) | ((b1 & 255) << 8) | ((b2 & 255) << 16) | ((b3 & 255) << 24);
+
+/// [binary] std bin pack u32 be. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit BE value).
+fn std_bin_pack_u32_be(b0:int, b1:int, b2:int, b3:int) -> int =
+  ((b0 & 255) << 24) | ((b1 & 255) << 16) | ((b2 & 255) << 8) | (b3 & 255);

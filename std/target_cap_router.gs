@@ -1,3 +1,4 @@
+import "std/binary.gs"
 // Pure-GS zero-libc Unified Multi-Target Capability Router (ARCH-2)
 // Connects single typed IR frontend to pluggable backends (x86_64-elf, aarch64-elf, wasm32)
 // with an explicit 7-bit capability mask and fail-closed pre-codegen validation.
@@ -56,22 +57,14 @@ fn cstrlen(p:int) -> int =
 // Copy C-string at ptr stored in buf[2048..2055] via iterate
 /// [target cap router] put cstr step. Params: (pos, i, b). Returns: int (negative/non-zero signals contract error).
 fn put_cstr_step(pos:int, i:int, b:int) -> int =
-  let p = buf_byte(b, 2048) | (buf_byte(b, 2049) << 8) | (buf_byte(b, 2050) << 16) | (buf_byte(b, 2051) << 24) |
-          (buf_byte(b, 2052) << 32) | (buf_byte(b, 2053) << 40) | (buf_byte(b, 2054) << 48) | (buf_byte(b, 2055) << 56) in
+  let p = std_bin_get_u64_le(b, 2048) in
   let c = tcr_ub(p, i) in
   (pos < 0) ? pos :
   (c == 0) ? (0 - pos - 1) : tcr_wr_b(b, pos, c);
 
 /// [target cap router] save ptr. Params: (b, off, p). Returns: int (negative/non-zero signals contract error).
 fn save_ptr(b:int, off:int, p:int) -> int =
-  let o1 = tcr_wr_b(b, off, p) in
-  let o2 = tcr_wr_b(b, o1, p >> 8) in
-  let o3 = tcr_wr_b(b, o2, p >> 16) in
-  let o4 = tcr_wr_b(b, o3, p >> 24) in
-  let o5 = tcr_wr_b(b, o4, p >> 32) in
-  let o6 = tcr_wr_b(b, o5, p >> 40) in
-  let o7 = tcr_wr_b(b, o6, p >> 48) in
-  tcr_wr_b(b, o7, p >> 56);
+  off + 8 + (std_bin_put_u64_le(b, off, p) & 0);
 
 /// [target cap router] put cstr. Params: (b, pos, p). Returns: int (negative/non-zero signals contract error).
 fn put_cstr(b:int, pos:int, p:int) -> int =
