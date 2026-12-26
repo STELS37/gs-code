@@ -91,6 +91,23 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
    - `green-chat-play-console.service.mcpbackup.12a64d8fb33d44498b9ced9d860356b4` (1,193 B)
 4. **Restore Play Console owner browser session** for `green-chat-play-owner-alpha-ensure.service` (`PLAY_ALPHA_TESTERS: owner_browser_not_proven` in `scripts/play-owner-testers.mjs:40-45`).
 5. **Owner-window cutover & `<1 min` rollback**: selectively `chattr -i` only the `112` manifest paths, deploy verified prototypes (`116` non-test + `8` test scripts), re-lock `chattr +i`, verify `green_chat` drift gate returns `0`. Rollback: `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`.
+
+### Step 8 Detailed Checklist (`de2` Mail Owner-Window Verification Kit & Runbook, verified 2026-12-26)
+
+- **Verified pure-GS zero-libc suite (`DET=2/2`, `FD_DELTA=0`, `env={}` fail-closed matrices PASS; zero live DB/container/credential edits)**:
+  - `de2_mail_unified_acceptance_gate` (`6,286 B`, SHA `a6654fcc77f78c5a`): combines `imap_combined_preflight_gate`, `imap_retry_backoff_gate`, and 24h replay; green target -> `0`, live `de2` (`58 35 33 288 1 8065 41 8 1 2 10`) -> `255` (all 8 bits), receipt-only -> `8`, spam-alias-only -> `32`, storm-only -> `2`, `sslivin` dup+recon -> `192`, bad argc -> `127`.
+  - `mail_auth_backoff_scheduler` (`5,838 B`, SHA `571e3df8f808c709`): 24h storm replay (`36` failing mailboxes * `8/h` * `24h` = `6,912` baseline) -> **`26` probes** (`-99.62%` redundant logins, `288/h -> ~1.08/h`, `3` discovery + `23` hourly canary); matrix `ALLOW_PROBE=0`, `SKIP_BACKOFF_15M=1`, `SKIP_QUARANTINE_60M=2`, `SKIP_CIRCUIT_OPEN=3`, `BAD_MODE=127`.
+  - `seccomp_clone3_verify` (`6,301 B`, SHA `da131ecae5f56145`): `selftest_rc=159`, `denied=28`, `clone3_enosys=1`, `db_fail=0`, `fd_delta=0` -> `0`; fail-closed bitmask `1/2/4/8/16`, all-bad `31`, argc/NaN `1`.
+  - `routing_quota_patch_verify` (`6,525 B`, SHA `75343747c5f3e7bc`): `mailbox_match=1`, `semantics_match=1`, `quota_only=1`, `delivery_changed=0`, `production_authorized=0`, `blockers=4` -> `0`; fail-closed bitmask `1/2/4/8/16/32`, all-bad `63`, argc `1`.
+  - `db_hygiene_dryrun_sim` (`6,525 B`, SHA `40de1649c228b50f`): `sslivin75@gmail.com` active rows `2 -> 1`, `12` `Spam -> Junk` aliases (`uid_validity_match=12/12`), `archived_touched=0`, `legacy_not_listed=34` -> `0`; fail-closed bitmask `1/2/4/8/16/32`, all-bad `63`, argc `1`.
+- **Owner-window sequence (`de2`)**:
+  1. Apply 2-line `gsmail_seccomp.h` patch (`clone3 -> ENOSYS`, `0x00050026U`), validate with `seccomp_clone3_verify` (`rc=0`).
+  2. Re-sync SpaceWeb passwords for `35` `ERROR` `@globalsystem.cc` mailboxes (canary `admin@globalsystem.cc`).
+  3. Re-run `provider-receipt-verify` (`1xhRn2-0001vn-BY`, row `52`).
+  4. Apply dry-run SQL: soft-deactivate stale `sslivin75@gmail.com` `GMAIL/ADAPTER` row + transition `12` frozen `Spam` rows (`Junk` alias); verify with `db_hygiene_dryrun_sim` (`rc=0`). **SQL rollback `<1 s`** via saved transaction/restore statement.
+  5. Update `reference.v1.json` `routing_sha256` (`QUOTA_ONLY`, keep `production_authorized=false`, `4` pre-existing safety blockers untouched); verify with `routing_quota_patch_verify` (`rc=0`).
+  6. Land `MailProviderVerificationScheduler` AuthBackoff + DomainCircuit spec (`288/h -> ~1.08/h`, `-99.62%`); re-run `de2_mail_unified_acceptance_gate` expecting `rc=0`.
+
 ### Step 9 Detailed Checklist (`de2` / `de3`, `transport-accounting-gs` v2 & `ta_shadow_cmp`, verified 2026-12-26)
 
 - **Shadow-mirror comparator (`ta_shadow_cmp`, pure-GS zero-libc)**: `29 334 B` ELF, `DET=2/2`, `ZERO_LIBC=1`, fixed `128 KiB` arena (`64 KiB` stream buffer + `201`-bucket latency histogram, SLA `p95_us <= 2000`), bit-exact on `de2`.
