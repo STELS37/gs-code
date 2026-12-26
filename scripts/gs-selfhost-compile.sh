@@ -144,17 +144,33 @@ if [ -f "$SRC" ] && grep -qE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_i
   grep -vE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_io|exec|hash_io|json_io|args|test)([[:space:]]|$|;)' "$SRC" > "$KIT_TMP_SRC"
   SRC="$KIT_TMP_SRC"
   _kit_deps=""
-  for _kd in \
-    "$_GS_ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" \
-    "$_GS_ROOT/std/arena.gs" \
-    "$_GS_ROOT/std/fs_io.gs" \
-    "$_GS_ROOT/std/exec.gs" \
-    "$_GS_ROOT/std/hash_io.gs" \
-    "$_GS_ROOT/std/json_io.gs" \
-    "$_GS_ROOT/std/args.gs" \
-    "$_GS_ROOT/std/test.gs"; do
-    case "${NL}${DEPS}${NL}" in
-      *"${NL}${_kd}${NL}"*) ;;
+  _gs_abs_root="$(cd "$_GS_ROOT" 2>/dev/null && pwd || printf "%s" "$_GS_ROOT")"
+  _gs_norm_deps=""
+  if [ -n "$DEPS" ]; then
+    _oi="$IFS"; IFS="$NL"
+    for _ed in $DEPS; do
+      _ep="_ed#./}"
+      case "$_ep" in
+        /*) _en="$_ep" ;;
+        *)  _en="$_gs_abs_root/$_ep" ;;
+      esac
+      [ -f "$_ep" ] && _en="$(cd "$(dirname "$_ep")" && pwd)/$(basename "$_ep")"
+      _gs_norm_deps="_gs_norm_deps}NL}_en}"
+    done
+    IFS="$_oi"
+  fi
+  for _kd_rel in \
+    "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" \
+    "std/arena.gs" \
+    "std/fs_io.gs" \
+    "std/exec.gs" \
+    "std/hash_io.gs" \
+    "std/json_io.gs" \
+    "std/args.gs" \
+    "std/test.gs"; do
+    _kd="$_gs_abs_root/$_kd_rel"
+    case "_gs_norm_deps}NL}" in
+      *"NL}_kd}NL}"*) ;;
       *)
         if [ -n "$_kit_deps" ]; then
           _kit_deps="${_kit_deps}${NL}${_kd}"

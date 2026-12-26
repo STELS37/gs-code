@@ -17,18 +17,18 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GEN_DIR="$REPO_ROOT/selfhost-pure-gs/gen"
+GEN_DIR="$REPO_ROOT/bootstrap/stages"
 TARGET_ELF="$GEN_DIR/native-record-emitter-linux.elf"
 SHA_FILE="$GEN_DIR/SHA256SUMS"
 S4_SRC="$REPO_ROOT/src/selfhost/record-emitter.gs"
 COMPILE_SH="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
-DRIVER_BIN="$REPO_ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-DRIVER_RT="$REPO_ROOT/selfhost-pure-gs/runtime/gs_driver_p3.elf"
+DRIVER_BIN="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
+DRIVER_RT="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
 
-EXPECTED_DRIVER_SHA="dd7b224a8450ae926c139768a91bf15de72f8ba9f16ae31ab1109869c865f8e7"
-EXPECTED_BASE_S4_SHA="6d7918c6408899c0fc924c700656c32703db9fa90b834bf8785bf0da9c03d24b"
-EXPECTED_NEW_S4_SHA="0e22e5e2f799969140ab68e151397aac0af6e68043e6e5785efa8526c0de435b"
-EXPECTED_NEW_S4_BYTES="82239"
+EXPECTED_DRIVER_SHA="e4091159fb3c907fd30544c3a4af9b082e8509de6eeb2abe7c5ff3c048d02b7d"
+EXPECTED_BASE_S4_SHA="3130c6f249eb3d1717e84493d516c60598f99c1904d8484cfceaf7347b119bad"
+EXPECTED_NEW_S4_SHA="3130c6f249eb3d1717e84493d516c60598f99c1904d8484cfceaf7347b119bad"
+EXPECTED_NEW_S4_BYTES="106911"
 
 MODE=""
 CONFIRM_OWNER_WINDOW=0
@@ -110,7 +110,7 @@ verify_live_invariants() {
   [ "$db_sha" = "$EXPECTED_DRIVER_SHA" ] || die "bin gs_driver_p3.elf sha mismatch: $db_sha != $EXPECTED_DRIVER_SHA"
   [ "$rt_sha" = "$EXPECTED_DRIVER_SHA" ] || die "runtime gs_driver_p3.elf sha mismatch: $rt_sha != $EXPECTED_DRIVER_SHA"
 
-  (cd "$GEN_DIR" && sha256sum -c SHA256SUMS >/dev/null) || die "live selfhost-pure-gs/gen/SHA256SUMS check failed"
+  (cd "$GEN_DIR" && sha256sum -c SHA256SUMS >/dev/null) || die "live bootstrap/stages/SHA256SUMS check failed"
 }
 
 stage_s4_fixpoint() {
@@ -221,7 +221,7 @@ run_rollback() {
   local rb_elf="$STAGE_DIR/baseline_s4.elf"
   local rb_sha_file="$STAGE_DIR/baseline_SHA256SUMS"
 
-  git -C "$REPO_ROOT" show "${FROM_REF}:selfhost-pure-gs/gen/native-record-emitter-linux.elf" > "$rb_elf" \
+  git -C "$REPO_ROOT" show "${FROM_REF}:bootstrap/stages/native-record-emitter-linux.elf" > "$rb_elf" \
     || die "failed to read baseline S4 from git ref $FROM_REF"
   local rb_sha
   rb_sha="$(sha256_of "$rb_elf")"
