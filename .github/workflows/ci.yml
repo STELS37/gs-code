@@ -3324,6 +3324,12 @@ jobs:
         run: test -x selfhost-pure-gs/integrations/microsoft-msp-paint-hdr-pure-gs/microsoft_msp_paint_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/microsoft-msp-paint-hdr-pure-gs/microsoft_msp_paint_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f99ed13ae5395c9e81ef7e87a56e9ecb66d65cbc1d64482b5e48c1e113a75368"
       - name: Verify pure-GS zero-libc sgi-inventor-ascii-hdr-pure-gs gate
         run: test -x selfhost-pure-gs/integrations/sgi-inventor-ascii-hdr-pure-gs/sgi_inventor_ascii_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sgi-inventor-ascii-hdr-pure-gs/sgi_inventor_ascii_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "03aca644c19ef64182fa21229a825528151857e1f7e134c4195279fa3f7b24ac"
+      - name: Verify pure-GS zero-libc autodesk-3ds-chunk-hdr-pure-gs gate
+        run: test -x selfhost-pure-gs/integrations/autodesk-3ds-chunk-hdr-pure-gs/autodesk_3ds_chunk_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/autodesk-3ds-chunk-hdr-pure-gs/autodesk_3ds_chunk_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b3337cfb598b9eaf10f1a555b7ddbd7a315f6d6bb92df7e58fba1fb9789ad094"
+      - name: Verify pure-GS zero-libc id-quake-pak-hdr-pure-gs gate
+        run: test -x selfhost-pure-gs/integrations/id-quake-pak-hdr-pure-gs/id_quake_pak_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/id-quake-pak-hdr-pure-gs/id_quake_pak_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f37da8397e639a58ae9962da4dab290473f90212683f079ab01aacf1408e2eef"
+      - name: Verify pure-GS zero-libc quake2-bsp-ibsp-hdr-pure-gs gate
+        run: test -x selfhost-pure-gs/integrations/quake2-bsp-ibsp-hdr-pure-gs/quake2_bsp_ibsp_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/quake2-bsp-ibsp-hdr-pure-gs/quake2_bsp_ibsp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "343f1553f840f93023865b425bad8be22a669e56d67fd475ed9d07fb7e663c84"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
