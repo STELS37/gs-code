@@ -1258,20 +1258,27 @@
     {
       "id": "test-gs-cli-batch-adoption",
       "source": "scripts/test-gs-cli-batch-adoption.py",
-      "tool": "python3",
+      "tool": "scripts/gs",
       "inputs": [
+        "scripts/gs",
+        "scripts/gs-run.sh",
         "scripts/test-gs-cli-batch-adoption.py"
       ],
       "depends_on": [
-        "phase0-moratorium-selftest"
+        "test-gs-run-tcfp-cache"
       ],
       "expected": {
         "exit_code": 0
       },
       "real_failures": [
-        "test_failure",
-        "regression",
-        "nonzero_exit"
+        "cli_help_flag_missing",
+        "tcfp_cache_miss_or_slowdown",
+        "batch_or_json_parity_mismatch",
+        "fields_parity_mismatch",
+        "cached_elf_exec_mismatch",
+        "invalid_arg_not_rejected",
+        "corrupt_cache_or_tamper_not_rejected",
+        "non_exec_gs_run_not_rejected"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
