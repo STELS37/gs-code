@@ -682,7 +682,12 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
     )
   );
 
-// Local/param variable table helpers (max 16 slots at 245760 + idx*16)
+// Local/param variable table helpers (max 1024 slots at 3809280 + idx*16)
+// O(1) bloom filter at 3825984, per-fn epoch at 3825992, 256-slot cache at 3826000
+effect(mmap)
+fn var_hash(b:int, off:int, len:int) -> int =
+  len <= 0 ? 0 : ((gb(b, 2621440 + off) * 33 + gb(b, 2621440 + off + len - 1) * 7 + len) & 255);
+
 effect(mmap)
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
@@ -693,8 +698,23 @@ fn lookup_var_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 fn lookup_var(b:int, off:int, len:int) -> int =
   let nv = bslice_get_u64_le(b, 184) in
-  let _s = bslice_put_u64_le(b, 200, off) + bslice_put_u64_le(b, 192, len) in
-  _s != 999999999 ? iterate(lookup_var_step, nv, -1, b) : -1;
+  nv <= 0 ? -1 : (
+    let h = var_hash(b, off, len) in
+    let bit = 1 << (h & 63) in
+    (bslice_get_u64_le(b, 3825984) & bit) == 0 ? -1 : (
+      let ep = bslice_get_u64_le(b, 3825992) in
+      let ce = bslice_get_u64_le(b, 3826000 + h * 8) in
+      let c_ok = (ce >> 16) == ep ? (
+        let ci = (ce & 65535) - 1 in
+        let cvo = 3809280 + ci * 16 in
+        (ci >= 0 && ci < nv && bslice_get_u32_le(b, cvo + 4) == len && name_eq(b, off, len, bslice_get_u32_le(b, cvo), len) == 1) ? ci : -1
+      ) : -1 in
+      c_ok >= 0 ? c_ok : (
+        let _s = bslice_put_u64_le(b, 200, off) + bslice_put_u64_le(b, 192, len) in
+        _s != 999999999 ? iterate(lookup_var_step, nv, -1, b) : -1
+      )
+    )
+  );
 
 effect(mmap)
 fn add_var(b:int, off:int, len:int) -> int =
@@ -703,7 +723,10 @@ fn add_var(b:int, off:int, len:int) -> int =
     let nv = bslice_get_u64_le(b, 184) in
     nv >= 1024 ? -1 : (
       let vo = 3809280 + nv * 16 in
-      sq(nv, bslice_put_u32_le(b, vo, off) + bslice_put_u32_le(b, vo + 4, len) + bslice_put_u64_le(b, 184, nv + 1))
+      let h = var_hash(b, off, len) in
+      let ep = bslice_get_u64_le(b, 3825992) in
+      let bm = bslice_get_u64_le(b, 3825984) | (1 << (h & 63)) in
+      sq(nv, bslice_put_u32_le(b, vo, off) + bslice_put_u32_le(b, vo + 4, len) + bslice_put_u64_le(b, 184, nv + 1) + bslice_put_u64_le(b, 3825984, bm) + bslice_put_u64_le(b, 3826000 + h * 8, (ep << 16) | (nv + 1)))
     )
   );
 
@@ -714,7 +737,10 @@ fn init_param_var_step(b:int, i:int) -> int =
   let st = 2320000 + bslice_get_u64_le(b, 120) * 256 in
   let po = bslice_get_u32_le(b, st + i * 4) in
   let pl = bslice_get_u32_le(b, st + 128 + i * 4) in
-  sq(b, bslice_put_u32_le(b, vo, po) + bslice_put_u32_le(b, vo + 4, pl));
+  let h = var_hash(b, po, pl) in
+  let ep = bslice_get_u64_le(b, 3825992) in
+  let bm = bslice_get_u64_le(b, 3825984) | (1 << (h & 63)) in
+  sq(b, bslice_put_u32_le(b, vo, po) + bslice_put_u32_le(b, vo + 4, pl) + bslice_put_u64_le(b, 3825984, bm) + bslice_put_u64_le(b, 3826000 + h * 8, (ep << 16) | (i + 1)));
 
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
 // Supports + - * & | ^ == ('=') != ('!') < ('<') <= ('L') > ('>') >= ('G')
@@ -1941,7 +1967,9 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       bslice_put_u64_le(b, 144, 0) +
       bslice_put_u64_le(b, 152, 0) +
       bslice_put_u64_le(b, 184, nparams) +
-      bslice_put_u64_le(b, 216, 0) in
+      bslice_put_u64_le(b, 216, 0) +
+      bslice_put_u64_le(b, 3825984, 0) +
+      bslice_put_u64_le(b, 3825992, bslice_get_u64_le(b, 3825992) + 1) in
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 8704 (1024 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 8704) in
