@@ -46,3 +46,11 @@ jobs:
           ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_fleet_cutover_guard.gs .gs-cache/cas/gs_fleet_cutover_guard.elf
           FVAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" .gs-cache/cas/gs_fleet_cutover_guard.elf | od -An -t u1 -N8 | tr -d ' \n')"
           [ "$FVAL" = "00000000" ]
+      - name: Arena service stack (HTTP/JSON/DNS/TLS/WAL + TCP loopback)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --compile std/arena_service_stack.gs .gs-cache/cas/arena_service_stack.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --compile std/arena_service_stack.gs .gs-cache/cas/arena_service_stack.r2.elf --no-isolate --cli --regions 0 --scalars 0
+          cmp -s .gs-cache/cas/arena_service_stack.elf .gs-cache/cas/arena_service_stack.r2.elf
+          ./bootstrap/gs-seed.x86_64.elf --check-elf64 .gs-cache/cas/arena_service_stack.elf
+          env -i PATH="" .gs-cache/cas/arena_service_stack.elf

@@ -184,26 +184,91 @@ fn ass_pack_bad_body(mem:int) -> int =
   let _bbz = ksb(mem + 512, 18, 0) in
   (_bb0 + _bb1 + _bb2 + _bb3 + _bbz) & 0;
 
+// Byte-for-byte slice compare accumulator
 effect(mmap)
+fn ass_eq_step(acc:int, i:int, ctx:int) -> int =
+  let a = k_get_u64_le(ctx, 0) in
+  let b = k_get_u64_le(ctx, 8) in
+  kb(a, i) == kb(b, i) ? acc : 0;
+
+effect(mmap)
+fn ass_bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
+  let _p0 = k_put_u64_le(ctx, 0, a) in
+  let _p1 = k_put_u64_le(ctx, 8, b) in
+  let ok = n > 0 ? iterate(ass_eq_step, n, 1, ctx) : 1 in
+  ok + ((_p0 + _p1) & 0);
+
+// Zero-libc single-process TCP loopback round-trip over 127.0.0.1:0.
+// Layout inside mem:
+//   512..608  : tx HTTP request (93 B)
+//   8192..8208: struct sockaddr_in (16 B)
+//   8224..8228: addrlen (u32 = 16)
+//   8256..8512: rx HTTP request (read from accepted socket)
+//   8704..8768: rx HTTP response (read by client socket)
+//   8832..8848: compare ctx
+effect(mmap, net_tcp, write, read, close)
+fn ass_tcp_loopback_open(mem:int) -> int =
+  let _z0 = k_put_u64_le(mem + 8192, 0, 0) in
+  let _z1 = k_put_u64_le(mem + 8192, 8, 0) in
+  let _f0 = ksb(mem + 8192, 0, 2) in
+  let _a0 = ksb(mem + 8192, 4, 127) in
+  let _a3 = ksb(mem + 8192, 7, 1) in
+  let _al = k_put_u32_le(mem + 8224, 0, 16) in
+  let srv = sys_socket(2, 1, 0) in
+  srv < 0 ? 0 :
+  let rb = sys_bind(srv, mem + 8192, 16) in
+  let rl = rb == 0 ? sys_listen(srv, 1) : (0 - 1) in
+  let rg = rl == 0 ? sys_getsockname(srv, mem + 8192, mem + 8224) : (0 - 1) in
+  let cli = rg == 0 ? sys_socket(2, 1, 0) : (0 - 1) in
+  let rc = cli >= 0 ? sys_connect(cli, mem + 8192, 16) : (0 - 1) in
+  let acc = rc == 0 ? sys_accept(srv, 0, 0) : (0 - 1) in
+  let _s0 = k_put_u32_le(mem + 8228, 0, srv) in
+  let _s1 = k_put_u32_le(mem + 8232, 0, cli) in
+  let _s2 = k_put_u32_le(mem + 8236, 0, acc) in
+  (acc >= 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0 + _s1 + _s2) & 0);
+
+effect(mmap, close)
+fn ass_tcp_loopback_close(mem:int) -> int =
+  let srv = k_get_u32_le(mem + 8228, 0) in
+  let cli = k_get_u32_le(mem + 8232, 0) in
+  let acc = k_get_u32_le(mem + 8236, 0) in
+  let c1 = acc >= 0 ? sys_close(acc) : 0 in
+  let c2 = cli >= 0 ? sys_close(cli) : 0 in
+  let c3 = srv >= 0 ? sys_close(srv) : 0 in
+  (c1 + c2 + c3) & 0;
+
+effect(mmap, net_tcp, write, read, close)
 fn ass_run_pos(mem:int) -> int =
   let _rq = ass_pack_req(mem) in
-  let _rs = slice_make(mem + 1536, mem + 512, 93) in
-  let http_rc = std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 0, 0, 65536) in
-  let body_len = ass_http_body_slice(mem + 1536, mem + 1568, mem + 64) in
-  let op_val = ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) in
+  let tcp_ok = ass_tcp_loopback_open(mem) in
+  let cli = k_get_u32_le(mem + 8232, 0) in
+  let acc = k_get_u32_le(mem + 8236, 0) in
+  let wn = tcp_ok == 1 ? sys_write(cli, mem + 512, 93) : 0 in
+  let rn = wn == 93 ? sys_read(acc, mem + 8256, 256) : 0 in
+  let _rs = slice_make(mem + 1536, mem + 8256, rn) in
+  let http_rc = rn == 93 ? std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 0, 0, 65536) : 1 in
+  let body_len = rn == 93 ? ass_http_body_slice(mem + 1536, mem + 1568, mem + 64) : 0 in
+  let op_val = body_len == 36 ? ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) : 0 in
   let klen = k_get_u32_le(mem + 64, 32) in
   let vlen = k_get_u32_le(mem + 64, 36) in
   let tg_ok = (ass_check_dns_guard(8, 12, 24, 12, 1) == 0 && ass_check_tls_guard(23, 771, 64, 69, 1, 2) == 0) ? 1 : 0 in
   let _ks = slice_make(mem + 1600, mem + 1728, klen) in
   let _vs = slice_make(mem + 1632, mem + 1856, vlen) in
-  let wal_sz = ass_wal_append(mem + 1664, op_val, 1, mem + 1600, mem + 1632) in
+  let wal_sz = op_val == 2 ? ass_wal_append(mem + 1664, op_val, 1, mem + 1600, mem + 1632) : 0 in
   let v_rc = wal_sz > 0 ? ass_wal_verify_one(mem + 4096, 0, wal_sz, 0) : 999 in
   let r_step = std_kv_wal_replay_step(0, v_rc, 0, 0, wal_sz, wal_sz) in
   let _sbi = sb_init(mem + 1984, mem + 2016, 512) in
   let resp_len = ass_write_resp(mem + 1984, mem + 2608, mem + 2624, mem + 2640, 1, mem + 64) in
-  let ok = (http_rc == 0 && body_len == 36 && op_val == 2 && klen == 3 && vlen == 7 &&
-            tg_ok == 1 && wal_sz > 0 && v_rc == 0 && r_step == 1 && resp_len == 23) ? 1 : 0 in
-  ok == 1 ? wal_sz + ((_rq + _rs + _ks + _vs + _sbi) & 0) : 0;
+  let rw = (tcp_ok == 1 && resp_len == 23) ? sys_write(acc, mem + 2016, 23) : 0 in
+  let rr = rw == 23 ? sys_read(cli, mem + 8704, 64) : 0 in
+  let req_eq = rn == 93 ? ass_bytes_eq(mem + 512, mem + 8256, 93, mem + 8832) : 0 in
+  let resp_eq = rr == 23 ? ass_bytes_eq(mem + 2016, mem + 8704, 23, mem + 8832) : 0 in
+  let _cl = ass_tcp_loopback_close(mem) in
+  let ok = (tcp_ok == 1 && wn == 93 && rn == 93 && req_eq == 1 &&
+            http_rc == 0 && body_len == 36 && op_val == 2 && klen == 3 && vlen == 7 &&
+            tg_ok == 1 && wal_sz > 0 && v_rc == 0 && r_step == 1 &&
+            resp_len == 23 && rw == 23 && rr == 23 && resp_eq == 1) ? 1 : 0 in
+  ok == 1 ? wal_sz + ((_rq + _rs + _ks + _vs + _sbi + _cl) & 0) : 0;
 
 effect(mmap)
 fn ass_run_neg(mem:int, wal_sz:int) -> int =
@@ -219,7 +284,7 @@ fn ass_run_neg(mem:int, wal_sz:int) -> int =
   let n5 = ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) < 0 ? 1 : 0 in
   (n1 + n2 + n3 + n4 + n5) + ((_cor + _res + _bb + _bs) & 0);
 
-effect(mmap, write, exit_group)
+effect(mmap, net_tcp, write, read, close, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
@@ -228,7 +293,7 @@ fn main(argc_dummy:int) -> int =
   let wal_sz = ass_run_pos(mem + ((_ai + _ik) & 0)) in
   let neg = wal_sz > 0 ? ass_run_neg(mem, wal_sz) : 0 in
   (wal_sz > 0 && neg == 5) ?
-    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=OK neg_tamper=5/5 zero_libc=1\n", 108) in
+    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=OK tcp_loopback=OK neg_tamper=5/5 zero_libc=1\n", 124) in
     0 + (_w & 0) :
   let _f = sys_write(1, "GS_STACK42=FAIL\n", 16) in
   1 + (_f & 0);
