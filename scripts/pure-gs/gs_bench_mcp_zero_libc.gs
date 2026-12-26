@@ -103,7 +103,7 @@ fn rev_digits_step(acc:int, i:int, st:int) -> int =
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
-fn emit_u64(fd:int, st:int, sz:int) -> int =
+effect(fs_rw) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
@@ -116,11 +116,11 @@ fn emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
-fn emit_cstr(fd:int, s:int) -> int =
+effect(fs_rw) fn emit_cstr(fd:int, s:int) -> int =
   let n = cstr_len(s) in
   sys_write(fd, s, n);
 
-fn read_all_step(acc:int, i:int, st:int) -> int =
+effect(fs_ro) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
   let fd = rd_u64(st, 8) in
@@ -137,21 +137,21 @@ fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 256 + u * 0, 0, st);
 
-fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+effect(fs_ro) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-fn write_file(path:int, src:int, len:int) -> int =
+effect(fs_ro, fs_rw) fn write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
   let c = sys_close(fd + w * 0) in
   w + c * 0;
 
-fn run_ctx(ctx:int) -> int =
+effect(proc, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 8) in
   let pfd = rd_u64(ctx, 16) in
   let wstat = rd_u64(ctx, 24) in
@@ -198,7 +198,7 @@ fn run_ctx(ctx:int) -> int =
     rc + u * 0
   );
 
-fn fail_msg(msg:int, rc:int) -> int =
+effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
@@ -270,7 +270,7 @@ fn now_ms(ts:int) -> int =
   let nsec = rd_u64(ts + r * 0, 8) in
   sec * 1000 + nsec / 1000000;
 
-fn bench_once(ctx:int) -> int =
+effect(fs_ro, fs_rw, proc) fn bench_once(ctx:int) -> int =
   let ts = rd_u64(ctx, 120) in
   let t0 = now_ms(ts) in
   let rc = run_ctx(ctx + t0 * 0) in
@@ -278,7 +278,7 @@ fn bench_once(ctx:int) -> int =
   let u = wr_u64(ctx, 112, t1 - t0) in
   rc + u * 0;
 
-fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
+effect(fs_ro, fs_rw, proc) fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
   let rc = bench_once(ctx) in
   let dt = rd_u64(ctx, 112) + rc * 0 in
   let sum = rd_u64(ctx, 128) + dt in
@@ -289,7 +289,7 @@ fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
   let u = wr_u64(ctx, 128, sum) + wr_u64(ctx, 136, nmn) + wr_u64(ctx, 144, nmx) in
   acc + 1 + u * 0;
 
-fn run_series(ctx:int, lbl:int, in_b:int, in_l:int, runs:int) -> int =
+effect(fs_ro, fs_rw, proc) fn run_series(ctx:int, lbl:int, in_b:int, in_l:int, runs:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let st = rd_u64(ctx, 8) in
   let ui = wr_u64(ctx, 64, in_b) + wr_u64(ctx, 72, in_l) in
