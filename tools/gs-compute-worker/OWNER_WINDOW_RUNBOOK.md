@@ -3,7 +3,7 @@
 Stage 3.2 rollout guide for the stateless pure-GS zero-libc compute worker (`gssr_lru_dispatch`) offloaded from `de3` to `de2`.
 
 ## 1. Pre-flight Checks
-- Verify both nodes run Debian 13 `amd64` (`uname -r`) and confirm `systemd` 257 is active on `de2`.
+- Verify both nodes run Debian 13 `amd64` (`uname -r`: `de3` `6.12.117+deb13-amd64`, `de2` `6.12.121+deb13-amd64`) and `systemd` 257 is active on `de2`.
 - Confirm `tools/gs-compute-worker/gssr_lru_dispatch.gs` passes deterministic build (`DET=2/2`, `INTERP=0`, `DYNAMIC=0`) on `de3` using `bootstrap/gs-seed.x86_64.elf`.
 - Confirm `tools/gs-compute-worker/systemd/gssr-worker.service` passes `systemd-analyze verify` on `de2` with no errors.
 - Do not rely on `de2`'s older pinned `gs-seed.x86_64.elf` (schema21d); always deliver the `de3`-built binary.
