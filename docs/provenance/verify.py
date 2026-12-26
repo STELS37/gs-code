@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent cold-start harness. Never exposes Python or the checkout to GS.
-Usage: python3 -B verify.py /srv/projects/gs-code SIBLING_LANE_ROOT EMPTY_OUTPUT"""
+Usage: python3 -B verify.py REPO_ROOT SIBLING_LANE_ROOT EMPTY_OUTPUT"""
 import calendar,hashlib,json,random,shutil,struct,subprocess,sys
 from pathlib import Path
 if len(sys.argv)!=4:raise SystemExit(__doc__)

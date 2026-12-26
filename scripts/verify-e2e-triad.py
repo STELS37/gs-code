@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unified Frame-ABI v1 Triad Dispatcher & Receipt-Chain Verifier (LOCAL / TRAINING ONLY).
 
-Covers the completed Master Plan §5 triad on de3:/srv/projects/gs-code:
+Covers the completed Master Plan §5 triad in this repo:
   1. Office 2048     (std/office_2048_contract.gs,  domain_id=1, n=2048)
   2. GreenChat 256   (std/greenchat_e2e_contract.gs, domain_id=2, n=256)
   3. Slteshka 256    (std/slteshka_e2e_contract.gs,  domain_id=3, n=256)
@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 VERIFIER_GS = ROOT / "std" / "frame_abi_triad_verifier.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"

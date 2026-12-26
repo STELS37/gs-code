@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_GS = ROOT / "std" / "slteshka_e2e_contract.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"

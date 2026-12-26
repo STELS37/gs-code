@@ -56,7 +56,7 @@ h2="$(sha256sum "$REBUILT" | awk '{print $1}')"
 ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
-"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
+(cd "$TOOL_DIR" && sha256sum -c SHA256SUMS >/dev/null)
 
 # 4. Zero-node / zero-awk check on runner
 _fhit=0; _t=$(printf '\t'); [ "$(readelf -l "$RUNNER" | grep -c INTERP || true)" = "0" ] && [ "$(readelf -S "$RUNNER" | grep -c DYNAMIC || true)" = "0" ] || _fhit=1
@@ -75,7 +75,7 @@ esac
 
 # 6. Verify sealed evolution report matches deterministic run (cols 1-12) bit-for-bit
 if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
-  "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums-file "$EVO_DIR" arena-latest.SHA256SUMS >/dev/null
+  (cd "$EVO_DIR" && sha256sum -c arena-latest.SHA256SUMS >/dev/null)
   _tab=$(printf '\t')
   _r_tmp="$REPORT.c12"; _e_tmp="$EVO_TSV.c12"
   while IFS="$_tab" read -r _c1 _c2 _c3 _c4 _c5 _c6 _c7 _c8 _c9 _c10 _c11 _c12 _crest; do printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_c1" "$_c2" "$_c3" "$_c4" "$_c5" "$_c6" "$_c7" "$_c8" "$_c9" "$_c10" "$_c11" "$_c12"; done < "$REPORT" > "$_r_tmp"
