@@ -527,6 +527,22 @@ let v = gmc_match_args_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147952) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+fn gmc_match_mock_key(st:int, p:int, endp:int) -> int =
+p + 15 > endp ? 0 :
+(gmc_b(st, p) == 34 && gmc_b(st, p+1) == 109 && gmc_b(st, p+2) == 111 &&
+gmc_b(st, p+3) == 99 && gmc_b(st, p+4) == 107 && gmc_b(st, p+5) == 95 &&
+gmc_b(st, p+6) == 101 && gmc_b(st, p+7) == 102 && gmc_b(st, p+8) == 102 &&
+gmc_b(st, p+9) == 101 && gmc_b(st, p+10) == 99 && gmc_b(st, p+11) == 116 &&
+gmc_b(st, p+12) == 115 && gmc_b(st, p+13) == 34 && gmc_b(st, p+14) == 58) ?
+(let q = (p + 15 < endp && gmc_b(st, p+15) == 32) ? (p + 16) : (p + 15) in
+(q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+fn gmc_find_mock_step(found:int, i:int, st:int) -> int =
+found != 0 ? found :
+let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
+let v = gmc_match_mock_key(st, loff + i, loff + llen) in
+v == 0 ? 0 :
+let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 148448) in
+let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
 let has_name = iterate(gmc_find_name_step, tlen, 0, st) in
@@ -539,6 +555,7 @@ let has_base = iterate(gmc_find_base_step, tlen, 0, st) in
 let has_obj = iterate(gmc_find_obj_step, tlen, 0, st) in
 let has_query = iterate(gmc_find_query_step, tlen, 0, st) in
 let has_args = iterate(gmc_find_args_step, tlen, 0, st) in
+let has_mock = iterate(gmc_find_mock_step, tlen, 0, st) in
 gmc_tool_eq_doctor(st) == 1 ? (let s0 = gmc_put_flag_doctor(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_repo_path(s0, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_emit_cap_response(gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 2000))) :
 gmc_tool_eq_check(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_seed_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_check_auto_mcp(s1, p_arg)) :
 gmc_tool_eq_test(st) == 1 ? (let s0 = gmc_put_flag_check(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_seed_path(s0, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_emit_cap_response(gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 5000))) :
@@ -553,8 +570,8 @@ gmo_tool_eq_spec(st) == 1 ? gmo_handle_spec_mcp(st) :
 gmo_tool_eq_context(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_context_mcp(s1, p_arg)) :
 gmo_tool_eq_hole(st) == 1 ? (has_query == 0 ? gmc_emit_err_params(st) : (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_hole_mcp(s1, p_arg))) :
 gmo_tool_eq_normalize(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_normalize_mcp(st, st + 145120)) :
-gmo_tool_eq_verify_laws(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_verify_laws_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952)) :
-gmo_tool_eq_eval(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_eval_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952)) :
+gmo_tool_eq_verify_laws(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_verify_laws_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
+gmo_tool_eq_eval(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_eval_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
 gmc_emit_err_params(st);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =
