@@ -1,6 +1,6 @@
 # Local Continuous Evolution Activation Path
 
-Status: **CLI SURFACE PARITY 10/10 PASS / LIVE SWITCH HELD FAIL-CLOSED ON CORE COMMAND RUNTIMES** (`GS-MASTER-PKG-CLI-PARITY-EXTENSION`).
+Status: **CLI + STATEFUL PARITY 75/75 PASS / LIVE SWITCH HELD FAIL-CLOSED ON REMAINING JOURNAL & EXECUTION ENGINES** (`GS-MASTER-PKG-CLI-STATEFUL-WORK-MIGRATION`).
 Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs` or fenced services.
 
 ## 1. Verified Current State on `de3` (2026-12-26)
@@ -10,7 +10,7 @@ Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs
 | Installed CLI | `/usr/local/bin/gs-code` | Symlink -> `../lib/node_modules/gs-code/src/cli.mjs` (resolves to `/srv/releases/gs-code-hosted/6570f648.../source/src/cli.mjs`, v`0.5.0`) |
 | Installed MCP | `/usr/local/bin/gs-code-mcp` | Symlink -> `../lib/node_modules/gs-code/src/mcp-stdio.mjs` (untouched) |
 | Repo `src/cli.mjs` | `/srv/projects/gs-code/src/cli.mjs` | Fails with `ERR_MODULE_NOT_FOUND` for `scripts/legacy-archive/generated/native-storage-tree.mjs` (file absent in both repo and hosted release); live hosted release intentionally kept untouched |
-| Repo `package.json` scripts | `/srv/projects/gs-code/package.json` | v`0.5.0`, scripts wired to `./integration/pkg-cli-gs/gs_pkg_cli.elf` (200,285 B, sha256 `0a31773949fc2d313ee8ae0778810c730f40b19d4dafe7374e1bb0e14b6a6ca0`, DET=true) |
+| Repo `package.json` scripts | `/srv/projects/gs-code/package.json` | v`0.5.0`, scripts wired to `./integration/pkg-cli-gs/gs_pkg_cli.elf` (328,333 B, sha256 `80f216a2178794b34e7fd46a20ca1d34aae048994f632eb396d8cd51de65576a`, 2/2 DET=true under `env -i`) |
 | Activation state dir | `/srv/releases/gs-code-local-activation/` | Receipt `gs-code-activate-pkg-cli-gs-20261226-v2.json` (`state: "ROLLBACK"`, `rolled_back: true`) |
 
 ## 2. CLI Parity Matrix (`/usr/local/bin/gs-code` vs `integration/pkg-cli-gs/gs_pkg_cli.elf`)
@@ -18,7 +18,20 @@ Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs
 | Command | Live `/usr/local/bin/gs-code` (`cli.mjs`) | `gs_pkg_cli.elf` | Parity |
 | :--- | :--- | :--- | :--- |
 | (no args) | `rc=0`, JSON output | `rc=0`, exact anchored JSON | PASS (byte-exact) |
-| `--help` | `rc=0`, full CLI usage (6,961 B) | `rc=0`, full CLI usage (6,961 B) | PASS (byte-exact) |
+| `--help` | `rc=0`, full CLI usage (8,827 B) | `rc=0`, full CLI usage (8,827 B) | PASS (byte-exact) |
+| `work {status,inspect,propose,review,compose}` | `rc=1` usage/unknown-fields error | `rc=1` exact error, `O_NOFOLLOW`, `validate_json_object`, fail-closed `WORK_OP_PENDING_ENGINE` on schema requests | PASS (28/28) |
+| `evolution` (17 core ops) | `gs_evolution_core.elf` | direct zero-libc `execve` to `gs_evolution_core.elf` (`O_NOFOLLOW` + `S_ISREG` + ELF magic) | PASS (8/8) |
+| `evolution <store> {find,research,agenda,quality,advance}` | `rc=0`, exact JSON on empty store | `rc=0`, byte-exact empty-store JSON (`getdents64`); fail-closed `EVOLUTION_OP_NONEMPTY_STORE_PENDING_JOURNAL` on non-empty store; exact 761 B usage on bad op/arity | PASS (16/16) |
+| `migration-{plan,file,verify}` | `rc=1` on non-`project-v1`, `rc=3` on verify | exact `Expected gs-code/project-v1 manifest`, structured JSON on valid `project-v1` & `migration-file`, `rc=3` + `symbolFound` on `migration-verify`, `INVALID_CASES_JSON` & `O_NOFOLLOW` fail-closed | PASS (10/10) |
+| `native-dispatch` | `gs_nr_dispatch.elf` | direct zero-libc `execve` to `gs_nr_dispatch.elf` | PASS (1/1) |
+
+All **75/75** parity and fail-closed negative checks pass under `env -i` (including 8/8 core CLI surface checks, full 8,827 B `--help`, 3/3 pkg script routes, 28/28 `work`, 24/24 `evolution` core+store, 10/10 `migration-*`, and 1/1 `native-dispatch`).
+
+**Remaining Cutover Blockers (keeping `/usr/local/bin/gs-code` safely on Node):**
+1. Non-empty evolution store journal reader/writer (`EVOLUTION_OP_NONEMPTY_STORE_PENDING_JOURNAL` / `EVOLUTION_OP_PENDING_STORE_RUNTIME`).
+2. Stateful `work` execution engine for schema-valid `gs-code/work-v1` requests (`WORK_OP_PENDING_ENGINE`).
+3. Dynamic case execution backend for `migration-verify` (`EXECUTION_BACKEND_REQUIRED`, `rc=3`).
+4. Missing `scripts/legacy-archive/generated/native-storage-tree.mjs` import in repo `src/cli.mjs` (`ERR_MODULE_NOT_FOUND`).
 | `-h` | `rc=1`, usage to stderr (6,961 B) | `rc=1`, usage to stderr (6,961 B) | PASS (byte-exact) |
 | `help` | `rc=0`, full CLI usage (6,961 B) | `rc=0`, full CLI usage (6,961 B) | PASS (byte-exact) |
 | `--version` | `rc=0`, `0.5.0` | `rc=0`, `0.5.0` | PASS (byte-exact) |
