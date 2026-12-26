@@ -935,7 +935,7 @@ fn init_p26(b:int) -> int =
   let w13 = wr64(w12, 4264, 6866102959148059472) in
   let w14 = wr64(w13, 4272, 6071212247283289943) in
   let w15 = wr64(w14, 4280, 7142800626052783941) in
-  let w16 = wr64(w15, 4288, 3616739541687428456) in
+  let w16 = wr64(w15, 4288, 3760854729763284328) in
   let w17 = wr64(w16, 4296, 7596551603732445728) in
   let w18 = wr64(w17, 4304, 7018986601359172450) in
   let w19 = wr64(w18, 4312, 11206596638002) in
@@ -960,6 +960,39 @@ fn init_p28(b:int) -> int =
   let w6 = wr64(w5, 4448, 3344323372357479280) in
   let w7 = wr64(w6, 4456, 6712421) in
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7;
+
+effect(mmap)
+fn init_p29(b:int) -> int =
+  let q0 = wr64(b, 4464, 8028075772644649325) in
+  let q1 = wr64(q0, 4472, 8747795266263199086) in
+  let q2 = wr64(q1, 4480, 0) in
+  let q3 = wr64(q2, 4488, 6877954509372224559) in
+  let q4 = wr64(q3, 4496, 8391162081212594032) in
+  let q5 = wr64(q4, 4504, 126942832913711) in
+  let q6 = wr64(q5, 4520, 6877954509372224559) in
+  let q7 = wr64(q6, 4528, 8391162081212594032) in
+  let q8 = wr64(q7, 4536, 7310293699583700271) in
+  let q9 = wr64(q8, 4544, 121424956763763) in
+  let q10 = wr64(q9, 4560, 6579297) in
+  let q11 = wr64(q10, 4568, 7359009825968126053) in
+  let q12 = wr64(q11, 4576, 2336927755366788725) in
+  let q13 = wr64(q12, 4584, 8461764938839647329) in
+  let q14 = wr64(q13, 4592, 7942768835858621037) in
+  let q15 = wr64(q14, 4600, 8249232713763155317) in
+  let q16 = wr64(q15, 4608, 3125815275110626405) in
+  let q17 = wr64(q16, 4616, 175979362) in
+  let q18 = wr64(q17, 4624, 2482441560564857691) in
+  let q19 = wr64(q18, 4632, 2462445570631031610) in
+  let q20 = wr64(q19, 4640, 7234316346693023845) in
+  let q21 = wr64(q20, 4648, 11396648876578) in
+  let q22 = wr64(q21, 4664, 5074553348673860386) in
+  let q23 = wr64(q22, 4672, 8367752027042641263) in
+  let q24 = wr64(q23, 4680, 6649202) in
+  let q25 = wr64(q24, 4688, 5713190327473756229) in
+  let q26 = wr64(q25, 4696, 5639996860581175118) in
+  let q27 = wr64(q26, 4704, 5929364191953706820) in
+  let q28 = wr64(q27, 4712, 17477) in
+  q0 + q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8 + q9 + q10 + q11 + q12 + q13 + q14 + q15 + q16 + q17 + q18 + q19 + q20 + q21 + q22 + q23 + q24 + q25 + q26 + q27 + q28;
 
 effect(mmap)
 fn init_pool(b:int) -> int =
@@ -992,7 +1025,8 @@ fn init_pool(b:int) -> int =
   let p26 = init_p26(b) in
   let p27 = init_p27(b) in
   let p28 = init_p28(b) in
-  p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28;
+  let p29 = init_p29(b) in
+  p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29;
 
 
 // --- Helpers ---
@@ -1072,6 +1106,41 @@ fn sha256_domain(b:int, tag:int, rev:int, req_off:int, req_len:int, dst_off:int)
   let _u2 = s256_update(c + (_u1 & 0), h1 + req_off, req_len) in
   let _f = s256_final_hex(c + (_u2 & 0)) in
   cp_bytes(h1 + (_f & 0), dst_off, 83440, 64);
+
+effect(mmap)
+fn sha256_raw(b:int, src_off:int, src_len:int, dst_off:int) -> int =
+  let c = b + 83200 in
+  let _i = s256_init(c) in
+  let _u = s256_update(c + (_i & 0), b + src_off, src_len) in
+  let _f = s256_final_hex(c + (_u & 0)) in
+  cp_bytes(b + (_f & 0), dst_off, 83440, 64);
+
+effect(mmap, openat, close, proc, exit_group)
+fn run_mv(b:int, full:int) -> int =
+  let a0 = wr64(b, 81920, b + 4400) in
+  let a1 = wr64(a0, 81928, b + 4464) in
+  let a2 = wr64(a1, 81936, full == 1 ? (b + 4488) : 0) in
+  let a3 = wr64(a2, 81944, full == 1 ? (b + 4560) : 0) in
+  let a4 = wr64(a3, 81952, full == 1 ? (b + 4520) : 0) in
+  let a5 = wr64(a4, 81960, 0) in
+  let e0 = wr64(a5, 82000, b + 88) in
+  let e1 = wr64(e0, 82008, 0) in
+  let pid = fx_fork() in
+  pid < 0 ? 126 : (
+    pid == 0 ? (
+      let ofd = fx_open_w(e1 + 480) in
+      let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
+      let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
+      let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
+      let ch = fx_chdir(e1 + (cl & 0) + 224) in
+      let ex = fx_execve(e1 + (ch & 0) + 4400, e1 + 81920, e1 + 82000) in
+      fx_exit(ex >= 0 ? 127 : 127)
+    ) : (
+      let _wr = fx_wait4(pid, e1 + 82944) in
+      let st = rd32(e1 + (_wr & 0), 82944) in
+      (st >> 8) & 255
+    )
+  );
 
 effect(mmap, openat, write, close)
 fn write_gsobj01(b:int, path_off:int, rev:int, meta_off:int, meta_len:int) -> int =
@@ -1206,8 +1275,25 @@ fn run_all(b:int) -> int =
                       rc10 == 0 ? fail_step(c4, 11) : (
                         // 11. owner_lock TTL & depends_on DAG cycle check
                         check_dag_and_ttl(0) != 1 ? fail_step(c4, 12) : (
-                          let ok = fx_write(1, c4 + 4264, 54) in
-                          fx_exit(ok >= 0 ? 0 : 1)
+                          // 12. migration-verify no-args fail-closed (rc==1)
+                          let rc13 = run_mv(c4, 0) in
+                          rc13 != 1 ? fail_step(c4, 13) : (
+                            // 13. migration-verify FIPS 180-4 SHA-256 parity + rc==3 fail-closed
+                            let wms = write_file(c4, 4488, 4568, 52) in
+                            let wmc = write_file(c4 + (wms & 0), 4520, 4624, 30) in
+                            let mh1 = sha256_raw(c4 + (wmc & 0), 4568, 52, 83024) in
+                            let mh2 = sha256_raw(mh1, 4624, 30, 83088) in
+                            let rc14 = run_mv(mh2, 1) in
+                            let o14 = read_out(mh2) in
+                            (rc14 != 3 || o14 <= 0 ||
+                             buf_contains(mh2, 73728, o14, 83024, 64) != 1 ||
+                             buf_contains(mh2, 73728, o14, 83088, 64) != 1 ||
+                             buf_contains(mh2, 73728, o14, 4664, 19) != 1 ||
+                             buf_contains(mh2, 73728, o14, 4688, 26) != 1) ? fail_step(mh2, 14) : (
+                              let ok = fx_write(1, mh2 + 4264, 54) in
+                              fx_exit(ok >= 0 ? 0 : 1)
+                            )
+                          )
                         )
                       )
                     )

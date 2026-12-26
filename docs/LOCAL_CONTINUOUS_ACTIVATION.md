@@ -127,3 +127,26 @@ python3 scripts/gs-local-activate.py \
   - Rebuilt deterministically (`2/2` bit-exact under `env -i PATH="/usr/bin:/bin" --cli`): `gs_pkg_cli.elf` **558,621 B**, sha256 `7e751d4223d410785e64599eaf674c22c5f6168a400437f244523cc186e906f4`; `gs_pkg_cli.gs` sha256 `7c9ad4d1564ca5b530cd1fcd102435739938f56b25b27621894877ecd9907d5d` (`PT_INTERP=0`, `PT_DYNAMIC=0`).
   - Verified bit-exact `hashlib.sha256` parity for `handoffId`, `reviewId`, and `semanticHash` in `scripts/test-pkg-cli-work-integration.py`: **`PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1`** and **`PKG_CLI_CONTRACTS_PASS checks=9/9`**.
 - **Activation status**: Production `gs_driver_p3.elf` and `native-record-emitter-linux.elf` untouched; `/usr/local/bin/gs-code` intentionally remains on Node (`v0.5.0`) until `migration-verify` dynamic backend cutover closes.
+
+## GS-PKG-CLI-DYNAMIC-MIGRATION-VERIFY-AND-RETIRE-PY (2026-12-26)
+
+- **Upgraded `migration-verify` cryptographic hashing to FIPS 180-4 SHA-256**: Replaced the temporary 64-bit `fnv1a_64` hashes for `sourceHash` and `casesHash` in `integration/pkg-cli-gs/gs_pkg_cli.gs` (`cmd_migration_verify`, via `mv_sha256_to` reusing `s256_init`/`s256_update`/`s256_final_hex` inside existing `786,432 B` `mmap`; fenced `src/selfhost/sha256.gs` untouched).
+  - Preserves strict fail-closed semantics: no-args returns `rc=1`; valid input returns exact FIPS 180-4 SHA-256 `sourceHash` / `casesHash` (verified bit-exact vs `hashlib.sha256` / Node `digest(source)`), `symbolFound`, `"status": "failed"`, `"reason": "EXECUTION_BACKEND_REQUIRED"`, `rc=3` (no fabricated passes for arbitrary TS/Python runtime execution).
+  - Rebuilt deterministically (`DET=2/2` under `env -i PATH=/usr/bin:/bin --cli`):
+    - `gs_pkg_cli.elf`: **559,373 B**, sha256 `3193e6d2a8fc91d075fa8e7bf5daea7fd92656ef6d932caa8eab2aee7292f896` (`PT_INTERP=0`, `PT_DYNAMIC=0`, `DT_NEEDED=0`).
+    - `gs_pkg_cli_work_gate.elf`: **102,669 B**, sha256 `377b6f3be75a7c1fd681e4258aa5d62d32b1c991a5d25cd42d2d4493ab223300` (`PT_INTERP=0`, `PT_DYNAMIC=0`, `DT_NEEDED=0`).
+  - Extended pure-GS zero-libc gate `integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs` with `migration-verify` no-args (`rc=1`) and FIPS 180-4 SHA-256 + `rc=3` fail-closed checks: **`PKG_CLI_WORK_GATE_PASS checks=14 zero_libc=1 sha256=1`**, **`MV_SHA256_PARITY_PASS`**, and **`PKG_CLI_CONTRACTS_PASS checks=9/9`**.
+  - Note on `scripts/test-pkg-cli-contracts.py`: retained intentionally because its checks #1..#8 assert exact `.gs` source substrings (`is_json_container(b, 262144, csz) == 0 ?`, `p != 999999999 ? 3 : 3`, etc.); `NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0`.
+- **Owner-window cutover command (NOT executed live — `/usr/local/bin/gs-code` intentionally remains on Node `v0.5.0`)**:
+  ```sh
+  python3 scripts/gs-local-activate.py \
+    --state-dir /srv/releases/gs-code-local-activation \
+    --consumer gs-code \
+    --link-path /usr/local/bin/gs-code \
+    --artifact /srv/projects/gs-code/integration/pkg-cli-gs/gs_pkg_cli.elf \
+    --version 0.5.0-pure-gs \
+    --source git:<commit-sha> \
+    --proof sha256:3193e6d2a8fc91d075fa8e7bf5daea7fd92656ef6d932caa8eab2aee7292f896 \
+    --idempotency-key gs-code-pure-gs-cutover-<date> \
+    --confirm sh -c 'test "$("$1" --version 2>/dev/null)" = "0.5.0"' _ '{ACTIVE}'
+  ```

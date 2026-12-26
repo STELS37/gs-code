@@ -6947,6 +6947,16 @@ fn cmd_migration_file(b:int, argc:int) -> int =
     )
   );
 
+effect(mmap)
+fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
+  let c = b + 771072 in
+  let _i = s256_init(c) in
+  let _u = s256_update(c + (_i & 0), b + src_off, src_len) in
+  let _f = s256_final_hex(c + (_u & 0)) in
+  let _s0 = wr64(b + (_f & 0), 772112, 771312) in
+  let _s1 = wr64(_s0, 772120, dst_off) in
+  iterate(step_s256_cp64, 64, _s1);
+
 effect(mmap, openat, read, write, close)
 fn cmd_migration_verify(b:int, argc:int) -> int =
   argc < 5 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
@@ -6969,17 +6979,17 @@ fn cmd_migration_verify(b:int, argc:int) -> int =
           ) : (
             let sym_len = st_len(b, 151552) in
             let found = sym_len > 0 ? find_sub(b, 0, ssz, 151552, sym_len) : 0 in
-            let sh = fnv1a_64(b, 0, ssz) in
-            let ch = fnv1a_64(b, 262144, csz) in
-            let p = put_s(b, 202896, 92) + put_cstr(b, 150528) +
-                    put_s(b, 202992, 16) + put_cstr(b, 151552) +
-                    put_s(b, 203016, 20) +
-                    (found == 1 ? put_s(b, 203208, 4) : put_s(b, 203216, 5)) +
-                    put_s(b, 203040, 19) + put_u64(b, ssz) +
-                    put_s(b, 203064, 18) + put_u64(b, csz) +
-                    put_s(b, 203088, 19) + put_hex64(b, sh) +
-                    put_s(b, 203112, 19) + put_hex64(b, ch) +
-                    put_s(b, 203136, 68) in
+            let b1 = mv_sha256_to(b, 0, ssz, 772160) in
+            let b2 = mv_sha256_to(b1, 262144, csz, 772224) in
+            let p = put_s(b2, 202896, 92) + put_cstr(b2, 150528) +
+                    put_s(b2, 202992, 16) + put_cstr(b2, 151552) +
+                    put_s(b2, 203016, 20) +
+                    (found == 1 ? put_s(b2, 203208, 4) : put_s(b2, 203216, 5)) +
+                    put_s(b2, 203040, 19) + put_u64(b2, ssz) +
+                    put_s(b2, 203064, 18) + put_u64(b2, csz) +
+                    put_s(b2, 203088, 19) + put_s(b2, 772160, 64) +
+                    put_s(b2, 203112, 19) + put_s(b2, 772224, 64) +
+                    put_s(b2, 203136, 68) in
             p != 999999999 ? 3 : 3
           )
         )
