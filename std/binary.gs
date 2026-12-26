@@ -201,14 +201,32 @@ fn std_bin_swap32_q_s(dst:int, i:int, src:int) -> int =
   let vw = buf_set_u64(dst, o, sw) in dst + (vw & 0);
 
 effect(mmap)
+/// [binary] std bin swap32 q4 s. Params: (dst, i, src). Returns: int (dst; bswap32 8 u32 words at 32-byte chunk i).
+fn std_bin_swap32_q4_s(dst:int, i:int, src:int) -> int =
+  let o = i << 5 in
+  let w0 = buf_u64(src, o) in
+  let v0 = buf_set_u64(dst, o, std_bin_bswap32(w0) | (std_bin_bswap32(w0 >> 32) << 32)) in
+  let w1 = buf_u64(src, o + 8) in
+  let v1 = buf_set_u64(dst, o + 8, std_bin_bswap32(w1) | (std_bin_bswap32(w1 >> 32) << 32)) in
+  let w2 = buf_u64(src, o + 16) in
+  let v2 = buf_set_u64(dst, o + 16, std_bin_bswap32(w2) | (std_bin_bswap32(w2 >> 32) << 32)) in
+  let w3 = buf_u64(src, o + 24) in
+  let v3 = buf_set_u64(dst, o + 24, std_bin_bswap32(w3) | (std_bin_bswap32(w3 >> 32) << 32)) in
+  dst + ((v0 + v1 + v2 + v3) & 0);
+
+effect(mmap)
 /// [binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
 fn std_bin_swap32_u64(dst:int, src:int, nw:int) -> int =
   nw <= 0 ? 0 :
-  let nq = nw >> 1 in
-  let vq = nq > 0 ? (iterate(std_bin_swap32_q_s, nq, dst, src) & 0) : 0 in
+  let n4 = nw >> 3 in
+  let v4 = n4 > 0 ? (iterate(std_bin_swap32_q4_s, n4, dst, src) & 0) : 0 in
+  let p4 = n4 << 5 in
+  let rq = (nw - (n4 << 3)) >> 1 in
+  let vq = rq > 0 ? (iterate(std_bin_swap32_q_s, rq, dst + p4, src + p4) & 0) : 0 in
+  let pos = p4 + (rq << 3) in
   let rem = nw & 1 in
-  let vr = rem > 0 ? std_bin_put_u32_le(dst, nq << 3, std_bin_bswap32(buf_u64(src, nq << 3))) : 0 in
-  (vq + vr) & 0;
+  let vr = rem > 0 ? std_bin_put_u32_le(dst, pos, std_bin_bswap32(buf_u64(src, pos))) : 0 in
+  (v4 + vq + vr) & 0;
 
 effect(mmap)
 /// [binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
@@ -262,21 +280,39 @@ fn std_bin_eq_b_s(ok:int, i:int, ctx:int) -> int =
   (buf_byte(a, i) & 255) == (buf_byte(b, i) & 255) ? 1 : 0;
 
 effect(mmap)
+/// [binary] std bin eq q4 s. Params: (ok, i, ctx). Returns: int (1 if 32-byte chunk i matches, else 0).
+fn std_bin_eq_q4_s(ok:int, i:int, ctx:int) -> int =
+  ok == 0 ? 0 :
+  let o = i << 5 in
+  let a = buf_u64(ctx, 0) in
+  let b = buf_u64(ctx, 8) in
+  ((buf_u64(a, o) ^ buf_u64(b, o)) |
+   (buf_u64(a, o + 8) ^ buf_u64(b, o + 8)) |
+   (buf_u64(a, o + 16) ^ buf_u64(b, o + 16)) |
+   (buf_u64(a, o + 24) ^ buf_u64(b, o + 24))) == 0 ? 1 : 0;
+
+effect(mmap)
 /// [binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
 fn std_bin_eq_u64(a:int, b:int, n:int, ctx:int) -> int =
   n <= 0 ? 1 :
-  let nq = n >> 3 in
-  let pos = nq << 3 in
+  let n4 = n >> 5 in
+  let p4 = n4 << 5 in
+  let rq = (n - p4) >> 3 in
+  let pos = p4 + (rq << 3) in
   let rem = n - pos in
   let _0 = buf_set_u64(ctx, 0, a) in
   let _1 = buf_set_u64(ctx, 8, b) in
   let c0 = ctx + ((_0 + _1) & 0) in
-  let q_ok = nq > 0 ? iterate(std_bin_eq_q_s, nq, 1, c0) : 1 in
+  let q4_ok = n4 > 0 ? iterate(std_bin_eq_q4_s, n4, 1, c0) : 1 in
+  q4_ok == 0 ? 0 :
+  let _2 = rq > 0 ? buf_set_u64(c0, 0, a + p4) : 0 in
+  let _3 = rq > 0 ? buf_set_u64(c0, 8, b + p4) : 0 in
+  let q_ok = rq > 0 ? iterate(std_bin_eq_q_s, rq, 1, c0 + ((_2 + _3) & 0)) : 1 in
   q_ok == 0 ? 0 :
   rem <= 0 ? 1 :
-  let _2 = buf_set_u64(c0, 0, a + pos) in
-  let _3 = buf_set_u64(c0, 8, b + pos) in
-  iterate(std_bin_eq_b_s, rem, 1, c0 + ((_2 + _3) & 0));
+  let _4 = buf_set_u64(c0, 0, a + pos) in
+  let _5 = buf_set_u64(c0, 8, b + pos) in
+  iterate(std_bin_eq_b_s, rem, 1, c0 + ((_4 + _5) & 0));
 
 effect(mmap)
 /// [binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
