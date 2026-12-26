@@ -57,7 +57,8 @@ Commands:
   pins-list    List consumer pin-set entries via native gs-seed (0 Python)
   pins-prune   Prune unpinned CAS entries via native gs-seed (0 Python)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (pure-GS scripts/pure-gs/gs_impact.gs)
-  replay       Deterministic execution trace replay verifier (pure-GS scripts/pure-gs/gs_replay_cli.gs)
+  replay       Deterministic execution trace replay verifier (pure-GS pillar5/deterministic-replay)
+  spec         Emit canonical <2K-token GS spec from live std/manifest.tsv (--check)
   effect-check Static call-graph effect(...) verification (pure-GS scripts/pure-gs/gs_effect_bpf.gs --check)
   effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (pure-GS scripts/pure-gs/gs_effect_bpf.gs --emit-bpf-bin)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
@@ -1495,7 +1496,10 @@ case "$CMD" in
 ' "$_rp_mrc" "$_rp_trc"
       exit 0
     fi
-    ensure_gs_cas_tool gs_replay_cli "$SCRIPTS_DIR/pure-gs/gs_replay_cli.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
+    ensure_gs_cas_tool p5_deterministic_replay "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs"; exec env -i PATH="" "$_ct_bin" "$@"
+    ;;
+  spec)
+    ensure_gs_cas_tool gs_spec_gen "$ROOT/tools/gs-spec-gen/gs_spec_gen.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   effect-check)
     ensure_gs_cas_tool gs_effect_bpf "$SCRIPTS_DIR/pure-gs/gs_effect_bpf.gs"; exec env -i PATH="" "$_ct_bin" --check "$@"
