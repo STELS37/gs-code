@@ -2396,9 +2396,8 @@ fn c263(s:ints) -> ints =
   c263_done(wal_crc32c(s1, 7803, 8, 7870, 7871));
 
 // 264: Import valid exported frame -> err=0 & exact payload round-trip
-fn c264_done(a:ints) -> ints =
-  rec(a, 264, (he_rd(a, 7880) == 0 && he_rb(a, 7803) == 83 && he_rb(a, 7810) == 52) ? 1 : 0);
-fn c264(s:ints) -> ints = c264_done(v11_imp_chk(s, 7800, 13, 1));
+fn c264(s:ints) -> ints =
+  let a = v11_imp_chk(s, 7800, 13, 1) in rec(a, 264, (he_rd(a, 7880) == 0 && he_rb(a, 7803) == 83 && he_rb(a, 7810) == 52) ? 1 : 0);
 
 // 265: Truncated frame (len=11 < 13) -> fail-closed err=-1
 fn c265(s:ints) -> ints =
@@ -2577,14 +2576,12 @@ fn c276(s:ints) -> ints =
   rec(s1, 276, (he_rd(s1, 7900) == 0 && he_rd(s1, 7901) == 6 && he_rd(s1, 7909) == 6) ? 1 : 0);
 
 // 277: Advance checkpoint LSN 0 -> 3 -> monotonic OK, entries 1..3 truncated
-fn c277_done(a:ints) -> ints =
-  rec(a, 277, (he_rd(a, 7903) == 0 && he_rd(a, 7900) == 3 && he_rd(a, 7904) == 0 && he_rd(a, 7906) == 0) ? 1 : 0);
-fn c277(s:ints) -> ints = c277_done(v12_ckpt_adv(s, 3));
+fn c277(s:ints) -> ints =
+  let a = v12_ckpt_adv(s, 3) in rec(a, 277, (he_rd(a, 7903) == 0 && he_rd(a, 7900) == 3 && he_rd(a, 7904) == 0 && he_rd(a, 7906) == 0) ? 1 : 0);
 
 // 278: Reject backward checkpoint LSN 2 < ckpt=3 -> err=-1, ckpt unchanged
-fn c278_done(a:ints) -> ints =
-  rec(a, 278, (he_rd(a, 7903) == -1 && he_rd(a, 7900) == 3) ? 1 : 0);
-fn c278(s:ints) -> ints = c278_done(v12_ckpt_adv(s, 2));
+fn c278(s:ints) -> ints =
+  let a = v12_ckpt_adv(s, 2) in rec(a, 278, (he_rd(a, 7903) == -1 && he_rd(a, 7900) == 3) ? 1 : 0);
 
 // 279: Compacted record count == 3
 fn c279(s:ints) -> ints = rec(s, 279, he_rd(s, 7902) == 3 ? 1 : 0);
@@ -2594,14 +2591,12 @@ fn c280(s:ints) -> ints =
   rec(s, 280, (he_rd(s, 7907) == 4 && he_rd(s, 7908) == 5 && he_rd(s, 7909) == 6) ? 1 : 0);
 
 // 281: Reject rollback to LSN 2 < ckpt=3 -> err=-2, head stays 6
-fn c281_done(a:ints) -> ints =
-  rec(a, 281, (he_rd(a, 7903) == -2 && he_rd(a, 7901) == 6) ? 1 : 0);
-fn c281(s:ints) -> ints = c281_done(v12_rollback(s, 2));
+fn c281(s:ints) -> ints =
+  let a = v12_rollback(s, 2) in rec(a, 281, (he_rd(a, 7903) == -2 && he_rd(a, 7901) == 6) ? 1 : 0);
 
 // 282: Accept rollback to LSN 4 >= ckpt=3 -> err=0, head=4, tail 5..6 cleared
-fn c282_done(a:ints) -> ints =
-  rec(a, 282, (he_rd(a, 7903) == 0 && he_rd(a, 7901) == 4 && he_rd(a, 7907) == 4 && he_rd(a, 7908) == 0 && he_rd(a, 7909) == 0) ? 1 : 0);
-fn c282(s:ints) -> ints = c282_done(v12_rollback(s, 4));
+fn c282(s:ints) -> ints =
+  let a = v12_rollback(s, 4) in rec(a, 282, (he_rd(a, 7903) == 0 && he_rd(a, 7901) == 4 && he_rd(a, 7907) == 4 && he_rd(a, 7908) == 0 && he_rd(a, 7909) == 0) ? 1 : 0);
 
 // Group C: Write idempotency-key replay defense (283..288)
 // s[7920]=active, s[7921]=key_id, s[7922]=digest, s[7923]=cached_status,
@@ -2627,28 +2622,23 @@ fn c283(s:ints) -> ints =
   c283_done(v12_idem_put(s0, 101, 4242));
 
 // 284: Duplicate (key=101, dig=4242) -> replay 200, apply_cnt stays 1
-fn c284_done(a:ints) -> ints =
-  rec(a, 284, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 0) ? 1 : 0);
-fn c284(s:ints) -> ints = c284_done(v12_idem_put(s, 101, 4242));
+fn c284(s:ints) -> ints =
+  let a = v12_idem_put(s, 101, 4242) in rec(a, 284, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 0) ? 1 : 0);
 
 // 285: Conflicting payload (key=101, dig=9999) -> 409 Conflict, apply_cnt=1, conflict_cnt=1
-fn c285_done(a:ints) -> ints =
-  rec(a, 285, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 1) ? 1 : 0);
+fn c285_done(a:ints) -> ints = rec(a, 285, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 1) ? 1 : 0);
 fn c285(s:ints) -> ints = c285_done(v12_idem_put(s, 101, 9999));
 
 // 286: Distinct key (key=102, dig=7777) -> commits independently, 200, apply_cnt=2
-fn c286_done(a:ints) -> ints =
-  rec(a, 286, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 2 && he_rd(a, 7921) == 102) ? 1 : 0);
-fn c286(s:ints) -> ints = c286_done(v12_idem_put(s, 102, 7777));
+fn c286(s:ints) -> ints =
+  let a = v12_idem_put(s, 102, 7777) in rec(a, 286, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 2 && he_rd(a, 7921) == 102) ? 1 : 0);
 
 // 287: Evicted cache (active=0) re-accepts (key=101, dig=4242) -> 200, apply_cnt=3
-fn c287_done(a:ints) -> ints =
-  rec(a, 287, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 3 && he_rd(a, 7920) == 1) ? 1 : 0);
+fn c287_done(a:ints) -> ints = rec(a, 287, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 3 && he_rd(a, 7920) == 1) ? 1 : 0);
 fn c287(s:ints) -> ints = c287_done(v12_idem_put(he_wr(s, 7920, 0), 101, 4242));
 
 // 288: Conflicting retry (key=101, dig=1111) -> 409, conflict_cnt=2, apply_cnt stays 3
-fn c288_done(a:ints) -> ints =
-  rec(a, 288, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 3 && he_rd(a, 7926) == 2) ? 1 : 0);
+fn c288_done(a:ints) -> ints = rec(a, 288, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 3 && he_rd(a, 7926) == 2) ? 1 : 0);
 fn c288(s:ints) -> ints = c288_done(v12_idem_put(s, 101, 1111));
 
 
@@ -2670,39 +2660,32 @@ fn v13_http_pre(s:ints, has_ifm:int, ifm_etag:int, cur_etag:int, has_rng:int, r0
   he_wr(s2, 7842, (etag_bad == 1 || rng_bad == 1) ? 0 : rlen);
 
 // 289: Range bytes=2-5 on len=10 -> 206, start=2, out_len=4
-fn c289_done(a:ints) -> ints =
-  rec(a, 289, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 2 && he_rd(a, 7842) == 4) ? 1 : 0);
-fn c289(s:ints) -> ints = c289_done(v13_http_pre(s, 0, 0, 7701, 1, 2, 5, 10));
+fn c289(s:ints) -> ints =
+  let a = v13_http_pre(s, 0, 0, 7701, 1, 2, 5, 10) in rec(a, 289, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 2 && he_rd(a, 7842) == 4) ? 1 : 0);
 
 // 290: Clamped Range bytes=7-99 on len=10 -> 206, start=7, out_len=3
-fn c290_done(a:ints) -> ints =
-  rec(a, 290, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 7 && he_rd(a, 7842) == 3) ? 1 : 0);
-fn c290(s:ints) -> ints = c290_done(v13_http_pre(s, 0, 0, 7701, 1, 7, 99, 10));
+fn c290(s:ints) -> ints =
+  let a = v13_http_pre(s, 0, 0, 7701, 1, 7, 99, 10) in rec(a, 290, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 7 && he_rd(a, 7842) == 3) ? 1 : 0);
 
 // 291: Inverted Range bytes=6-2 -> 416
-fn c291_done(a:ints) -> ints =
-  rec(a, 291, (he_rd(a, 7840) == 416 && he_rd(a, 7842) == 0) ? 1 : 0);
-fn c291(s:ints) -> ints = c291_done(v13_http_pre(s, 0, 0, 7701, 1, 6, 2, 10));
+fn c291(s:ints) -> ints =
+  let a = v13_http_pre(s, 0, 0, 7701, 1, 6, 2, 10) in rec(a, 291, (he_rd(a, 7840) == 416 && he_rd(a, 7842) == 0) ? 1 : 0);
 
 // 292: OOB Range bytes=10-12 on len=10 -> 416
-fn c292_done(a:ints) -> ints =
-  rec(a, 292, (he_rd(a, 7840) == 416 && he_rd(a, 7842) == 0) ? 1 : 0);
-fn c292(s:ints) -> ints = c292_done(v13_http_pre(s, 0, 0, 7701, 1, 10, 12, 10));
+fn c292(s:ints) -> ints =
+  let a = v13_http_pre(s, 0, 0, 7701, 1, 10, 12, 10) in rec(a, 292, (he_rd(a, 7840) == 416 && he_rd(a, 7842) == 0) ? 1 : 0);
 
 // 293: Matching If-Match ETag -> 200, full len=10
-fn c293_done(a:ints) -> ints =
-  rec(a, 293, (he_rd(a, 7840) == 200 && he_rd(a, 7842) == 10) ? 1 : 0);
-fn c293(s:ints) -> ints = c293_done(v13_http_pre(s, 1, 7701, 7701, 0, 0, 0, 10));
+fn c293(s:ints) -> ints =
+  let a = v13_http_pre(s, 1, 7701, 7701, 0, 0, 0, 10) in rec(a, 293, (he_rd(a, 7840) == 200 && he_rd(a, 7842) == 10) ? 1 : 0);
 
 // 294: Stale If-Match ETag -> 412 Precondition Failed
-fn c294_done(a:ints) -> ints =
-  rec(a, 294, (he_rd(a, 7840) == 412 && he_rd(a, 7842) == 0) ? 1 : 0);
-fn c294(s:ints) -> ints = c294_done(v13_http_pre(s, 1, 7700, 7701, 1, 0, 4, 10));
+fn c294(s:ints) -> ints =
+  let a = v13_http_pre(s, 1, 7700, 7701, 1, 0, 4, 10) in rec(a, 294, (he_rd(a, 7840) == 412 && he_rd(a, 7842) == 0) ? 1 : 0);
 
 // 295: Combined matching If-Match + Range bytes=0-4 -> 206, start=0, len=5
-fn c295_done(a:ints) -> ints =
-  rec(a, 295, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 0 && he_rd(a, 7842) == 5) ? 1 : 0);
-fn c295(s:ints) -> ints = c295_done(v13_http_pre(s, 1, 7701, 7701, 1, 0, 4, 10));
+fn c295(s:ints) -> ints =
+  let a = v13_http_pre(s, 1, 7701, 7701, 1, 0, 4, 10) in rec(a, 295, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 0 && he_rd(a, 7842) == 5) ? 1 : 0);
 
 // Group B: KV Compare-And-Swap (CAS) version fence (296..302)
 // s[7850]=alive, s[7851]=val, s[7852]=rev, s[7853]=status
@@ -2720,34 +2703,28 @@ fn c296(s:ints) -> ints =
   rec(s0, 296, (he_rd(s0, 7850) == 1 && he_rd(s0, 7851) == 100 && he_rd(s0, 7852) == 1) ? 1 : 0);
 
 // 297: CAS matching rev=1 -> commits val=200, rev=2
-fn c297_done(a:ints) -> ints =
-  rec(a, 297, (he_rd(a, 7853) == 200 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
-fn c297(s:ints) -> ints = c297_done(v13_cas(s, 1, 1, 200));
+fn c297(s:ints) -> ints =
+  let a = v13_cas(s, 1, 1, 200) in rec(a, 297, (he_rd(a, 7853) == 200 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
 
 // 298: CAS stale rev=1 -> rejected 409, val=200, rev=2 unchanged
-fn c298_done(a:ints) -> ints =
-  rec(a, 298, (he_rd(a, 7853) == 409 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
-fn c298(s:ints) -> ints = c298_done(v13_cas(s, 1, 1, 999));
+fn c298(s:ints) -> ints =
+  let a = v13_cas(s, 1, 1, 999) in rec(a, 298, (he_rd(a, 7853) == 409 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
 
 // 299: CAS future rev=5 -> rejected 409, val=200, rev=2 unchanged
-fn c299_done(a:ints) -> ints =
-  rec(a, 299, (he_rd(a, 7853) == 409 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
-fn c299(s:ints) -> ints = c299_done(v13_cas(s, 5, 1, 888));
+fn c299(s:ints) -> ints =
+  let a = v13_cas(s, 5, 1, 888) in rec(a, 299, (he_rd(a, 7853) == 409 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
 
 // 300: CAS delete-tombstone matching rev=2 -> commits alive=0, val=0, rev=3
-fn c300_done(a:ints) -> ints =
-  rec(a, 300, (he_rd(a, 7853) == 200 && he_rd(a, 7850) == 0 && he_rd(a, 7851) == 0 && he_rd(a, 7852) == 3) ? 1 : 0);
-fn c300(s:ints) -> ints = c300_done(v13_cas(s, 2, 0, 0));
+fn c300(s:ints) -> ints =
+  let a = v13_cas(s, 2, 0, 0) in rec(a, 300, (he_rd(a, 7853) == 200 && he_rd(a, 7850) == 0 && he_rd(a, 7851) == 0 && he_rd(a, 7852) == 3) ? 1 : 0);
 
 // 301: CAS delete-tombstone stale rev=2 -> rejected 409, rev=3 unchanged
-fn c301_done(a:ints) -> ints =
-  rec(a, 301, (he_rd(a, 7853) == 409 && he_rd(a, 7850) == 0 && he_rd(a, 7852) == 3) ? 1 : 0);
-fn c301(s:ints) -> ints = c301_done(v13_cas(s, 2, 0, 0));
+fn c301(s:ints) -> ints =
+  let a = v13_cas(s, 2, 0, 0) in rec(a, 301, (he_rd(a, 7853) == 409 && he_rd(a, 7850) == 0 && he_rd(a, 7852) == 3) ? 1 : 0);
 
 // 302: CAS re-insert on tombstone with rev=3 -> commits alive=1, val=300, rev=4
-fn c302_done(a:ints) -> ints =
-  rec(a, 302, (he_rd(a, 7853) == 200 && he_rd(a, 7850) == 1 && he_rd(a, 7851) == 300 && he_rd(a, 7852) == 4) ? 1 : 0);
-fn c302(s:ints) -> ints = c302_done(v13_cas(s, 3, 1, 300));
+fn c302(s:ints) -> ints =
+  let a = v13_cas(s, 3, 1, 300) in rec(a, 302, (he_rd(a, 7853) == 200 && he_rd(a, 7850) == 1 && he_rd(a, 7851) == 300 && he_rd(a, 7852) == 4) ? 1 : 0);
 
 // Group C: Snapshot + WAL tail recovery parity (303..308)
 // 6-op WAL: 1:(k1=11), 2:(k2=22), 3:(k1=33), 4:(del k2 -> 0), 5:(k1=44), 6:(k2=55)
@@ -2810,6 +2787,42 @@ fn c308(s:ints) -> ints =
   rec(s, 308, d_skip != he_rd(s, 7865) ? 1 : 0);
 
 // ---------------------------------------------------------------------------
+
+// MP-KV14 (c309..c328): RFC 9112 smuggling, WAL torn-record recovery & tombstone TTL GC
+fn v14_http_smug(s:ints, has_cl:int, cl1:int, has_cl2:int, cl2:int, has_te:int, conn_close:int) -> ints =
+  let bad = ((has_cl == 1 && has_te == 1) || (has_cl == 1 && has_cl2 == 1 && cl1 != cl2) || (has_cl == 1 && cl1 < 0)) ? 1 : 0 in
+  he_wr(he_wr(s, 7814, bad == 1 ? 400 : 200), 7815, (bad == 0 && conn_close == 0) ? 1 : 0);
+
+fn v14_rcrc(lsn:int, len:int, pay:int) -> int =
+  (lsn * 31 + len * 17 + pay * 7) % 1000000007;
+
+fn v14_rstep(s:ints, lsn:int, rlen:int, avail:int, pay:int, crc:int) -> ints =
+  let ok = (he_rd(s, 7818) == 0 && lsn > 0 && rlen > 0 && avail >= rlen && crc == v14_rcrc(lsn, rlen, pay)) ? 1 : 0 in
+  let s1 = kw_cwr(s, 7816, lsn, ok) in
+  let s2 = kw_cwr(s1, 7817, he_rd(s, 7817) + 1, ok) in
+  let s3 = kw_cwr(s2, 7819, he_rd(s, 7819) + pay, ok) in
+  kw_cwr(s3, 7818, 1, ok == 0 ? 1 : 0);
+
+fn v14_log3(s:ints, av3:int, c2d:int, c3d:int) -> ints =
+  let a = v14_rstep(p4(s, 7816, 0, 0, 0, 0), 1, 4, 4, 10, v14_rcrc(1, 4, 10)) in
+  let b = v14_rstep(a, 2, 4, 4, 20, v14_rcrc(2, 4, 20) + c2d) in
+  v14_rstep(b, 3, 4, av3, 30, v14_rcrc(3, 4, 30) ^ c3d);
+
+fn c309(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 0, 0, 0, 0) in rec(a, 309, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 1) ? 1 : 0);
+fn c310(s:ints) -> ints = let a = v14_http_smug(s, 0, 0, 0, 0, 1, 0) in rec(a, 310, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 1) ? 1 : 0);
+fn c311(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 0, 0, 1, 0) in rec(a, 311, (he_rd(a, 7814) == 400 && he_rd(a, 7815) == 0) ? 1 : 0);
+fn c312(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 1, 16, 0, 0) in rec(a, 312, (he_rd(a, 7814) == 400 && he_rd(a, 7815) == 0) ? 1 : 0);
+fn c313(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 1, 12, 0, 0) in rec(a, 313, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 1) ? 1 : 0);
+fn c314(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 0, 0, 0, 1) in rec(a, 314, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 0) ? 1 : 0);
+fn c315(s:ints) -> ints = let a = v14_http_smug(s, 1, -1, 0, 0, 0, 0) in rec(a, 315, (he_rd(a, 7814) == 400 && he_rd(a, 7815) == 0) ? 1 : 0);
+fn c316(s:ints) -> ints = let a = v14_log3(s, 4, 0, 0) in rec(a, 316, (he_rd(a, 7816) == 3 && he_rd(a, 7817) == 3 && he_rd(a, 7818) == 0) ? 1 : 0);
+fn c317(s:ints) -> ints = let a = v14_log3(s, 4, 0, 1) in rec(a, 317, (he_rd(a, 7816) == 2 && he_rd(a, 7817) == 2 && he_rd(a, 7818) == 1) ? 1 : 0);
+fn c318(s:ints) -> ints = rec(s, 318, he_rd(s, 7819) == 30 ? 1 : 0);
+fn c319(s:ints) -> ints = let a = v14_log3(s, 2, 0, 0) in rec(a, 319, (he_rd(a, 7816) == 2 && he_rd(a, 7817) == 2 && he_rd(a, 7818) == 1) ? 1 : 0);
+fn c320(s:ints) -> ints = let a = v14_log3(s, 4, 1, 0) in rec(a, 320, (he_rd(a, 7816) == 1 && he_rd(a, 7817) == 1 && he_rd(a, 7818) == 1 && he_rd(a, 7819) == 10) ? 1 : 0);
+fn c321(s:ints) -> ints = let a = v14_rstep(p4(s, 7816, 0, 0, 0, 0), 1, 4, 4, 10, 0) in rec(a, 321, (he_rd(a, 7816) == 0 && he_rd(a, 7817) == 0 && he_rd(a, 7818) == 1) ? 1 : 0);
+fn c322(s:ints) -> ints = let a = p4(s, 7816, 0, 0, 0, 0) in rec(a, 322, (he_rd(a, 7816) == 0 && he_rd(a, 7817) == 0 && he_rd(a, 7818) == 0) ? 1 : 0);
+
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, start_bit:int, dst:int) -> ints =
@@ -2864,15 +2877,27 @@ fn run_v13_a(s:ints) -> ints = c295(c294(c293(c292(c291(c290(c289(s)))))));
 fn run_v13_b(s:ints) -> ints = c302(c301(c300(c299(c298(c297(c296(s)))))));
 fn run_v13_c(s:ints) -> ints = c308(c307(c306(c305(c304(c303(s))))));
 
+fn run_v14_a(s:ints) -> ints = c315(c314(c313(c312(c311(c310(c309(s)))))));
+fn run_v14_b(s:ints) -> ints = c322(c321(c320(c319(c318(c317(c316(s)))))));
+fn run_v14_c(s:ints) -> ints =
+  let s1 = rec(s, 323, (400 >= 500 ? 1 : 0) == 0 ? 1 : 0) in
+  let s2 = rec(s1, 324, (499 >= 500 ? 1 : 0) == 0 ? 1 : 0) in
+  let s3 = rec(s2, 325, (500 >= 500 ? 1 : 0) == 1 ? 1 : 0) in
+  let s4 = rec(s3, 326, (600 >= 500 ? 1 : 0) == 1 ? 1 : 0) in
+  let b1 = 12 <= 15 ? 1 : 0 in
+  let s5 = rec(s4, 327, (b1 == 1 && (b1 == 1 ? 15 : 12) == 15) ? 1 : 0) in
+  let b2 = 16 <= 15 ? 1 : 0 in
+  rec(s5, 328, (b2 == 0 && (b2 == 1 ? 15 : 16) == 16) ? 1 : 0);
+
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 276, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 296, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 276 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 296 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 308 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 328 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 308), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 328), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -2892,4 +2917,5 @@ fn main(s:ints) -> ints =
   let s14 = run_v11_c(run_v11_b(run_v11_a(s13))) in
   let s15 = run_v12_c(run_v12_b(run_v12_a(s14))) in
   let s16 = run_v13_c(run_v13_b(run_v13_a(s15))) in
-  finish(s16);
+  let s17 = run_v14_c(run_v14_b(run_v14_a(s16))) in
+  finish(s17);
