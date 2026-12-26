@@ -2367,7 +2367,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
      let req_f = mem + 118700 in
      let ack_f = mem + 118740 in
      let rr = ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600) in
-     rr != 32 ? (let _ca = sys_close(afd) in let _e = ge_put_u64_le(dctx, 96, 95) in 2 + ((_ca + _e) & 0)) :
+     rr != 32 ? (let _ca = sys_close(afd) in 0 + (_ca & 0)) :
      (let magic = ge_get_u64_le(req_f, 0) in
       let r_meta = ge_get_u64_le(req_f, 8) in
       let r_term = ge_get_u64_le(req_f, 16) in
@@ -2377,9 +2377,9 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
       let exp_tag = ge_s02_auth_tag(key, r_term ^ r_kep, r_meta) in
       let valid_m = (magic == 1212697415 || magic == 1212697416 || magic == 1212697417 || magic == 1212697418) ? 1 : 0 in
       (valid_m == 0 || r_tag != exp_tag) ?
-        (let _ca = sys_close(afd) in let _e = ge_put_u64_le(dctx, 96, 97) in 2 + ((_ca + _e) & 0)) :
+        (let _ca = sys_close(afd) in 0 + (_ca & 0)) :
       (let qok = ge_qkr_accept(cur_term, cur_kep, r_term, r_kep, 1, ge_hb_count(alive_mask)) in
-       (qok == 94 && magic != 1212697415) ? (let _ca = sys_close(afd) in let _e = ge_put_u64_le(dctx, 96, 94) in 2 + ((_ca + _e) & 0)) :
+       (qok == 94 && magic != 1212697415) ? (let _ca = sys_close(afd) in 0 + (_ca & 0)) :
        (let nt = r_term >= cur_term ? r_term : cur_term in
         let nk = r_kep >= cur_kep ? r_kep : cur_kep in
         magic == 1212697415 ?
