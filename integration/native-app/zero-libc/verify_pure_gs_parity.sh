@@ -65,8 +65,9 @@ DN="./integration/native-dns-zero-libc/native_dns_contract_gate_gs.elf"
 ST="./integration/native-storage-zero-libc/native_storage_contract_gate_gs.elf"
 JC="./integration/native-json/zero-libc/gs_json_runtime_codec_gs.elf"
 RL="./integration/native-app/zero-libc/native_app_runtime_logic_gs.elf"
+MI="./integration/native-app/zero-libc/native_app_model_invariants_gs.elf"
 
-for e in "$VA" "$KO" "$DN" "$ST" "$JC" "$RL"; do
+for e in "$VA" "$KO" "$DN" "$ST" "$JC" "$RL" "$MI"; do
   [ -x "$e" ] || { echo "FAIL missing $e" >&2; exit 1; }
   _interp="$(readelf -l "$e" 2>/dev/null | grep -c 'INTERP' || true)"
   _dyn="$(readelf -l "$e" 2>/dev/null | grep -c 'DYNAMIC' || true)"
@@ -151,4 +152,18 @@ chk "rl_vr_bad_w"      8 "$RL" "0 0"               7 0 1001 4
 chk "rl_selftest"      8 "$RL" "0 10"              8
 chk "rl_bad_mode"      8 "$RL" "2 -1"              99
 
-echo "PASS checks=$PASS/$PASS elfs=6/6 zero_libc=true"
+# 7. native_app_model_invariants_gs.elf (desktop.mjs, desktop.py, keyed.mjs, browser.mjs)
+chk "mi_ledger_ok"    16 "$MI" "0 117000 83000 200000" 0 120000 80000 3000 0
+chk "mi_ledger_frz"   16 "$MI" "1 120000 80000 200000" 0 120000 80000 3000 1
+chk "mi_ledger_insuf" 16 "$MI" "3 120000 80000 200000" 0 120000 80000 130000 0
+chk "mi_vector_ok"     8 "$MI" "0 1"                   1 100 1
+chk "mi_affine_bad"    8 "$MI" "0 0"                   2 130 120 0
+chk "mi_material_ok"   8 "$MI" "0 1"                   3 999 40 160
+chk "mi_curve_bad"     8 "$MI" "0 0"                   4 180 20 256
+chk "mi_path_ok"       8 "$MI" "0 1"                   5 180 128 8
+chk "mi_rev_step"      8 "$MI" "0 1"                   6 2 3
+chk "mi_reopen_ok"     8 "$MI" "0 1"                   7 3 3 117000 117000
+chk "mi_selftest"      8 "$MI" "0 10"                  8
+chk "mi_bad_mode"      8 "$MI" "2 -1"                  99
+
+echo "PASS checks=$PASS/$PASS elfs=7/7 zero_libc=true"
