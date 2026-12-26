@@ -4144,6 +4144,13 @@ jobs:
       - name: Verify waypoint-hcl-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/waypoint-hcl-cfg-hdr-pure-gs/waypoint_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "1e53fbd8ec206059819b2d9916e9d18df691cc994adef10cd19303b2beea94ae" ]
 
+      - name: Verify boundary-hcl-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/boundary-hcl-cfg-hdr-pure-gs/boundary_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "3516417633cc61e49d50cb30cdc1a5cfae02ed893a8cc08cfd896248c124bd18" ]
+      - name: Verify karma-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/karma-json-cfg-hdr-pure-gs/karma_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "411a2ec7bbd117bf8c3e00bb59ea3292c79aa7518f2b342dbc4e414b36e5e558" ]
+      - name: Verify systemd-networkd-l2tp-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-l2tp-hdr-pure-gs/systemd_networkd_l2tp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "57455279df433e72430eaf541de00a385ae6e2d6d063be1459b1e684d25ab1d2" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
