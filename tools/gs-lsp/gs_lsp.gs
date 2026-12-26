@@ -542,6 +542,28 @@ effect(mmap) fn lsp_find_trans_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -
     iterate(lsp_find_trans_sym_step, cnt, -1, cfg) + (_f & 0)
   );
 
+effect(mmap) fn lsp_find_doc_sym_step(found:int, i:int, cfg:int) -> int =
+  found >= 0 ? found : (
+    let mem = buf_u64(cfg, 48) in
+    let cnt = buf_u64(mem, 24696) in
+    i >= cnt ? -1 : (
+      let se = mem + 73728 + i * 128 in
+      let nlen = buf_u64(se, 24) in
+      let tlen = buf_u64(cfg, 40) in
+      nlen != tlen ? -1 : (
+        let _u = buf_set_u64(cfg, 0, se + 32) + buf_set_u64(cfg, 8, buf_u64(cfg, 32)) + buf_set_u64(cfg, 24, 0) in
+        iterate(lsp_match_at_step, nlen, 1, cfg) == 1 ? (i + (_u & 0)) : (-1 + (_u & 0))
+      )
+    )
+  );
+
+effect(mmap) fn lsp_find_doc_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -> int =
+  let cnt = buf_u64(mem, 24696) in
+  (sym_len <= 0 || cnt <= 0) ? -1 : (
+    let _f = lsp_p2(cfg, 32, sym_ptr, sym_len) + buf_set_u64(cfg, 48, mem) in
+    iterate(lsp_find_doc_sym_step, cnt, -1, cfg) + (_f & 0)
+  );
+
 /// Write ,"character":<c> and return next offset.
 effect(mmap) fn lsp_wr_pos(dst:int, p:int, l0:int, c0:int, sc:int) -> int =
   let _a = buf_set_u64(dst,p,4189022128297484923) in
@@ -660,7 +682,7 @@ effect(mmap) fn lsp_is_gs_kw(p:int, l:int) -> int =
 effect(mmap) fn lsp_validate_rename(mem:int, cfg:int, sym_ptr:int, slen:int, nn_ptr:int, nn_len:int) -> int =
   (slen <= 0 || nn_len <= 0) ? 1 : (
     (lsp_is_gs_kw(sym_ptr, slen) == 1 || lsp_is_gs_kw(nn_ptr, nn_len) == 1) ? 2 : (
-      lsp_find_trans_sym(nn_ptr, nn_len, cfg, mem) >= 0 ? 3 : 0
+      (lsp_find_trans_sym(nn_ptr, nn_len, cfg, mem) >= 0 || lsp_find_doc_sym(nn_ptr, nn_len, cfg, mem) >= 0) ? 3 : 0
     )
   );
 
@@ -1775,9 +1797,17 @@ effect(mmap, write) fn lsp_run_self_e2e(mem:int) -> int =
   let csl = ci_hit >= 0 ? (mem + 327680 + ci_hit * 4096) : mem in
   let _ccl = iterate(lsp_cache_clear_step, 32, 0, mem) in
   let cm_ok = (ci_hit >= 0 && buf_u64(csl, 24) == 16 && lsp_ub(csl + 128, 0) == 65 && lsp_ub(csl + 128, 15) == 75 && lsp_cache_find(mem, cfg, 7, mem + 56700, 7, 77) == -1 && (_ccl & 0) == 0) ? 1 : 0 in
-  let ok = (dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=38 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,shutdown)
-", 467) : 0 in
+  let _ld0 = lsp_p2(mem + 56800, 0, 7376724044862746214, 7575122936771192942) + buf_set_u64(mem + 56800, 16, 737236978539459694) in
+  let _lds = lsp_scan_doc_syms(mem + 56800, 24, cfg, mem) + (_ld0 & 0) in
+  let _ls0 = buf_set_u64(mem + 56840, 0, 121385966071660) + buf_set_u64(mem + 56848, 0, 121385967379822) in
+  let ldi = lsp_find_doc_sym(mem + 56840, 6, cfg, mem) + ((_lds + _ls0) & 0) in
+  let prl_ok = (ldi >= 0 && lsp_build_prep_rename_at(mem, cfg, mem + 56840, 6, 0, 3) > 50) ? 1 : 0 in
+  let rnl_ok = (ldi >= 0 && lsp_validate_rename(mem, cfg, mem + 56840, 6, mem + 56848, 6) == 0 && lsp_validate_rename(mem, cfg, mem + 56840, 6, mem + 56840, 6) == 3 && lsp_build_local_rename_body(mem, cfg, 6, mem + 56848, 6, 0, 3) > 50) ? 1 : 0 in
+  let _vb0 = lsp_p2(mem + 56880, 0, 3905519393220740438, 2877633242609203) in
+  let ver_ok = ((iterate(lsp_ver_parse_step, 15, 0, mem + 56880) + (_vb0 & 0)) & 4294967295) == 2136368319 ? 1 : 0 in
+  let ok = (prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=41 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,shutdown)
+", 507) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
@@ -1893,12 +1923,9 @@ effect(mmap) fn lsp_build_rename_body(mem:int, cfg:int, q_ptr:int, qlen:int, nn_
   let _tl = buf_set_u64(dst,inner,32125) in
   (inner + 2) + ((_hd + _c0 + _tl) & 0);
 
-effect(mmap) fn lsp_build_prep_rename_body(mem:int, cfg:int, sym_ptr:int, slen:int, si:int) -> int =
+effect(mmap) fn lsp_build_prep_rename_at(mem:int, cfg:int, sym_ptr:int, slen:int, line:int, col:int) -> int =
   let dst = mem + 110592 in
   let sc = mem + 384 in
-  let ent = mem + 77824 + si * 256 in
-  let line = buf_u64(ent, 8) in
-  let col = buf_u64(ent, 16) in
   let _k0 = buf_set_u64(dst,0,2478500893716259451)+buf_set_byte(dst,8,58) in
   let p1 = lsp_wr_range(dst, 9, line, col, col + slen, sc) in
   let _k1 = lsp_p2(dst, p1, 7522528022674547244, 2466321620661464175) in
@@ -1906,6 +1933,21 @@ effect(mmap) fn lsp_build_prep_rename_body(mem:int, cfg:int, sym_ptr:int, slen:i
   let p2 = p1 + 16 + slen in
   let _k2 = buf_set_u64(dst,p2,32034) in
   (p2 + 2) + ((_k0 + _k1 + _cs + _k2) & 0);
+
+effect(mmap) fn lsp_build_prep_rename_body(mem:int, cfg:int, sym_ptr:int, slen:int, si:int) -> int =
+  let ent = mem + 77824 + si * 256 in
+  lsp_build_prep_rename_at(mem, cfg, sym_ptr, slen, buf_u64(ent, 8), buf_u64(ent, 16));
+
+effect(mmap) fn lsp_build_local_rename_body(mem:int, cfg:int, slen:int, nn_ptr:int, nn_len:int, line:int, col:int) -> int =
+  let dst = mem + 110592 in
+  let sc = mem + 384 in
+  let _h = lsp_p4(dst, 0, 7306930285074129531, 7165055631428821619, 2484679924669179694, 16363367571546482) in
+  let p1 = lsp_wr_range(dst, 31, line, col, col + slen, sc) in
+  let _m = lsp_p2(dst, p1, 8675433128978686508, 574235252) in
+  let _cn = lsp_copy_bytes(dst + p1 + 12, nn_ptr, nn_len, cfg) in
+  let p2 = p1 + 12 + nn_len in
+  let _t = buf_set_u64(dst, p2, 538974190882) in
+  (p2 + 5) + ((_h + _m + _cn + _t) & 0);
 
 effect(mmap) fn lsp_build_code_action_body(mem:int) -> int =
   let dst = mem + 110592 in
@@ -1917,16 +1959,19 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_rename_or_ca(buf
   let cfg = mem + 256 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in
   let aidx = lsp_resolve_at(buf, n, cfg, mem) in
-  let slen = aidx >= 0 ? buf_u64(mem, 24648) : 0 in
+  let slen = buf_u64(mem, 24648) in
   let sym_ptr = mem + 24584 in
   mode == 2 ? (
     let si = (slen > 0 && lsp_is_gs_kw(sym_ptr, slen) == 0) ? lsp_find_trans_sym(sym_ptr, slen, cfg, mem) : -1 in
-    (si < 0
-      ? lsp_emit_json_err(mem, req_id, 0)
-      : lsp_emit_json_resp(mem, req_id, lsp_build_prep_rename_body(mem, cfg, sym_ptr, slen, si), 0))
+    let di = (si < 0 && slen > 0 && lsp_is_gs_kw(sym_ptr, slen) == 0) ? lsp_find_doc_sym(sym_ptr, slen, cfg, mem) : -1 in
+    (si >= 0
+      ? lsp_emit_json_resp(mem, req_id, lsp_build_prep_rename_body(mem, cfg, sym_ptr, slen, si), 0)
+      : (di >= 0
+        ? (let se = mem + 73728 + di * 128 in lsp_emit_json_resp(mem, req_id, lsp_build_prep_rename_at(mem, cfg, sym_ptr, slen, buf_u64(se, 8), buf_u64(se, 16)), 0))
+        : lsp_emit_json_err(mem, req_id, 0)))
   ) : (
     mode == 1 ? (
-      let body_len = aidx >= 0 ? lsp_build_code_action_body(mem) : 0 in
+      let body_len = (aidx >= 0 || slen > 0) ? lsp_build_code_action_body(mem) : 0 in
       lsp_emit_json_resp(mem, req_id, body_len, 1)
     ) : (
       let p_nn = mem + 1680 in
@@ -1936,8 +1981,14 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_rename_or_ca(buf
       let nn_ptr = kn_pos >= 0 ? (buf + kn_pos) : mem in
       let v0 = lsp_validate_rename(mem, cfg, sym_ptr, slen, nn_ptr, nn_len) in
       let v = (v0 == 0 && nn_len > 0 && lsp_ipc_query_atlas(mem, cfg, nn_ptr, nn_len, 0) > 0) ? 3 : v0 in
+      let si = v == 0 ? lsp_find_trans_sym(sym_ptr, slen, cfg, mem) : -1 in
+      let di = (v == 0 && si < 0) ? lsp_find_doc_sym(sym_ptr, slen, cfg, mem) : -1 in
       (v != 0 ? lsp_emit_json_err(mem, req_id, v) :
-        lsp_emit_json_resp(mem, req_id, lsp_build_rename_body(mem, cfg, sym_ptr, slen, nn_ptr, nn_len), 0)) + (_kn & 0)
+        (si >= 0
+          ? lsp_emit_json_resp(mem, req_id, lsp_build_rename_body(mem, cfg, sym_ptr, slen, nn_ptr, nn_len), 0)
+          : (di >= 0
+            ? (let se = mem + 73728 + di * 128 in lsp_emit_json_resp(mem, req_id, lsp_build_local_rename_body(mem, cfg, slen, nn_ptr, nn_len, buf_u64(se, 8), buf_u64(se, 16)), 0))
+            : lsp_emit_json_err(mem, req_id, 0)))) + (_kn & 0)
     )
   );
 
