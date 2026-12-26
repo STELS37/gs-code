@@ -206,42 +206,67 @@ fn gp_is_quit(b:int, n:int) -> int =
   (n >= 4 && gp_get_u8(b,0)==81 && gp_get_u8(b,1)==85 && gp_get_u8(b,2)==73 && gp_get_u8(b,3)==84) ? 1 : 0;
 
 effect(mmap)
-fn gp_find_nl_step(found:int, idx:int, ctx:int) -> int =
-  found >= 0 ? found : (
-    let pos = gp_get_u64_le(ctx, 8) + idx in
-    let len = gp_get_u64_le(ctx, 16) in
-    pos >= len ? len : (gp_get_u8(gp_get_u64_le(ctx, 0), pos) == 10 ? pos : (0 - 1))
+fn gp_replay_byte_step(acc:int, idx:int, rctx:int) -> int =
+  let ch = gp_get_u8(gp_get_u64_le(rctx, 0), idx) in
+  let st = gp_get_u64_le(rctx, 32) in
+  st == 5 ? (
+    ch == 10 ? (
+      let seq = gp_get_u64_le(rctx, 40) in
+      let mk = gp_seen_set(gp_get_u64_le(rctx, 16), seq) in
+      let ns = gp_put_u64_le(rctx, 32, 0) in
+      (acc + 1) + ((mk + ns) & 0)
+    ) : acc
+  ) :
+  st == 4 ? (ch == 10 ? (acc + (gp_put_u64_le(rctx, 32, 0) & 0)) : acc) :
+  st == 3 ? (
+    (ch >= 48 && ch <= 57) ? (
+      let ns = gp_put_u64_le(rctx, 40, gp_get_u64_le(rctx, 40) * 10 + (ch - 48)) in
+      let sd = gp_put_u64_le(rctx, 48, 1) in
+      acc + ((ns + sd) & 0)
+    ) :
+    ch == 58 ? (
+      gp_get_u64_le(rctx, 48) == 1 ? (acc + (gp_put_u64_le(rctx, 32, 5) & 0)) :
+      (acc + (gp_put_u64_le(rctx, 32, 4) & 0))
+    ) :
+    ch == 10 ? (acc + (gp_put_u64_le(rctx, 32, 0) & 0)) :
+    (acc + (gp_put_u64_le(rctx, 32, 4) & 0))
+  ) :
+  st == 2 ? (
+    ch == 58 ? (acc + ((gp_put_u64_le(rctx, 32, 3) + gp_put_u64_le(rctx, 40, 0) + gp_put_u64_le(rctx, 48, 0)) & 0)) :
+    ch == 10 ? (acc + (gp_put_u64_le(rctx, 32, 0) & 0)) :
+    (acc + (gp_put_u64_le(rctx, 32, 4) & 0))
+  ) :
+  st == 1 ? (
+    ch == 88 ? (acc + (gp_put_u64_le(rctx, 32, 2) & 0)) :
+    ch == 10 ? (acc + (gp_put_u64_le(rctx, 32, 0) & 0)) :
+    (acc + (gp_put_u64_le(rctx, 32, 4) & 0))
+  ) : (
+    ch == 84 ? (acc + (gp_put_u64_le(rctx, 32, 1) & 0)) :
+    ch == 10 ? acc :
+    (acc + (gp_put_u64_le(rctx, 32, 4) & 0))
   );
 
-effect(mmap)
-fn gp_replay_line_step(acc:int, iter:int, rctx:int) -> int =
-  let pos = gp_get_u64_le(rctx, 32) in
-  let len = gp_get_u64_le(rctx, 8) in
-  pos >= len ? acc : (
-    let b = gp_get_u64_le(rctx, 0) in
-    let bmap = gp_get_u64_le(rctx, 16) in
-    let tctx = gp_get_u64_le(rctx, 24) in
-    let sctx = tctx + 64 in
-    let sc = (gp_put_u64_le(sctx, 0, b) + gp_put_u64_le(sctx, 8, pos) + gp_put_u64_le(sctx, 16, len)) & 0 in
-    let nl_raw = iterate(gp_find_nl_step, 512, 0 - 1, sctx + sc) in
-    let nl = nl_raw < 0 ? len : nl_raw in
-    let seq = gp_parse_tx_seq_at(b, pos, nl, tctx) in
-    let mark = seq >= 0 ? gp_seen_set(bmap, seq) : 0 in
-    let adv = gp_put_u64_le(rctx, 32, nl + 1) in
-    (acc + (seq >= 0 ? 1 : 0)) + ((mark + adv) & 0)
+effect(mmap, fs_ro, read)
+fn gp_replay_chunk_step(acc:int, iter:int, rctx:int) -> int =
+  gp_get_u64_le(rctx, 56) != 0 ? acc : (
+    let n = sys_read(gp_get_u64_le(rctx, 24), gp_get_u64_le(rctx, 0), 60000) in
+    n <= 0 ? (acc + (gp_put_u64_le(rctx, 56, 1) & 0)) : (
+      let got = iterate(gp_replay_byte_step, n, 0, rctx) in
+      acc + got
+    )
   );
 
 effect(mmap, fs_ro, read, close)
 fn gp_replay_wal(wal_path:int, buf:int, bmap:int, rctx:int, tctx:int) -> int =
   let fd = sys_openat(0 - 100, wal_path, 0, 0) in
   fd < 0 ? 0 : (
-    let n = sys_read(fd, buf, 65000) in
+    let c = (gp_put_u64_le(rctx,0,buf) + gp_put_u64_le(rctx,8,0) +
+             gp_put_u64_le(rctx,16,bmap) + gp_put_u64_le(rctx,24,fd) +
+             gp_put_u64_le(rctx,32,0) + gp_put_u64_le(rctx,40,0) +
+             gp_put_u64_le(rctx,48,0) + gp_put_u64_le(rctx,56,0)) & 0 in
+    let total_seen = iterate(gp_replay_chunk_step, 1024, 0, rctx + c) in
     let cc = sys_close(fd) in
-    n <= 0 ? (cc & 0) : (
-      let c = (gp_put_u64_le(rctx,0,buf) + gp_put_u64_le(rctx,8,n) +
-               gp_put_u64_le(rctx,16,bmap) + gp_put_u64_le(rctx,24,tctx) + gp_put_u64_le(rctx,32,0)) & 0 in
-      iterate(gp_replay_line_step, 4096, 0, rctx + c) + (cc & 0)
-    )
+    total_seen + (cc & 0)
   );
 
 effect(mmap, net_tcp, fs_rw, read, write, close)
