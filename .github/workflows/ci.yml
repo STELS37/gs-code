@@ -1797,6 +1797,42 @@ jobs:
         run: |
           V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wv-wavpack-hdr-pure-gs/wv_wavpack_hdr_pure_gs_gate.elf | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1465274475 1 0 44 44" ] && echo "WV_WAVPACK_HDR_PURE_GS_GATE=PASS" || { echo "WV_WAVPACK_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify ape-mac-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ape-mac-hdr-pure-gs/ape_mac_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "f60191412b1f4d467fff36890bef52611674376d5189af8cdf3a211ba96a215a" ] && echo "APE_MAC_HDR_PURE_GS_GATE=PASS" || { echo "APE_MAC_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify beos-bfs-sb-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/beos-bfs-sb-pure-gs/beos_bfs_sb_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "a382f3a5d434491caa78d2fa15c029cd58cbb5206205eb95cd23a6563683b862" ] && echo "BEOS_BFS_SB_PURE_GS_GATE=PASS" || { echo "BEOS_BFS_SB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify cur-ani-riff-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cur-ani-riff-pure-gs/cur_ani_riff_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 44 44 0 16 14 14 1094930254" ] && echo "CUR_ANI_RIFF_PURE_GS_GATE=PASS" || { echo "CUR_ANI_RIFF_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify mpc-musepack-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/mpc-musepack-hdr-pure-gs/mpc_musepack_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 48 48 0 47 1 1297105739 1" ] && echo "MPC_MUSEPACK_HDR_PURE_GS_GATE=PASS" || { echo "MPC_MUSEPACK_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pak-quake-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pak-quake-hdr-pure-gs/pak_quake_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1346456372 1 44 44 1 1 1 1" ] && echo "PAK_QUAKE_HDR_PURE_GS_GATE=PASS" || { echo "PAK_QUAKE_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify s3m-tracker-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/s3m-tracker-hdr-pure-gs/s3m_tracker_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "c7a242a1a5402053e29e4afaf6e576a1a3e8b7ce0f519f96398ea287d28dee67" ] && echo "S3M_TRACKER_HDR_PURE_GS_GATE=PASS" || { echo "S3M_TRACKER_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify vcd-waveform-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vcd-waveform-hdr-pure-gs/vcd_waveform_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1447249457" ] && echo "VCD_WAVEFORM_HDR_PURE_GS_GATE=PASS" || { echo "VCD_WAVEFORM_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify vtf-valve-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vtf-valve-hdr-pure-gs/vtf_valve_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 45 45 0 1 1 1 1448363575" ] && echo "VTF_VALVE_HDR_PURE_GS_GATE=PASS" || { echo "VTF_VALVE_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify xm-fasttracker-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/xm-fasttracker-hdr-pure-gs/xm_fasttracker_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1481453617" ] && echo "XM_FASTTRACKER_HDR_PURE_GS_GATE=PASS" || { echo "XM_FASTTRACKER_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
