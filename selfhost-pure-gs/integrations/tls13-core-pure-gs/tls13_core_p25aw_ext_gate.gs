@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh/bi/bj TLS 1.3 Extension Gate (g48..g60: 260/260 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1188/1188 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh/bi/bj/bk TLS 1.3 Extension Gate (g48..g61: 280/280 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1208/1208 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (260), s[2] = total (260), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1), s[116..117] = g59..g60_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (280), s[2] = total (280), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1), s[116..118] = g59..g61_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -787,8 +787,69 @@ fn run_g60b(s:ints) -> ints =
   // 1188: valid psk_dhe_ke with hybrid X25519MLKEM768 (4588) -> 0
   acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 4588, 1, 0)==0) ? 1 : 0);
 
+// certificate_authorities / oid_filters / signature_algorithms_cert bounds & downgrade (RFC 8446 §4.2.3-§4.2.5)
+fn p25bk_ca_oid_sac_alert(ca_len:int, oid_len:int, sac_len:int, sac_dup:int, sac_has_weak:int, in_cert_req:int) -> int =
+  (ca_len < 0 || ca_len > 65535 || oid_len < 0 || oid_len > 65535) ? 50 :
+  (oid_len > 0 && in_cert_req == 0) ? 110 :
+  (sac_len < 2 || sac_len > 64 || (sac_len % 2) != 0) ? 50 :
+  (sac_dup != 0) ? 47 :
+  (sac_has_weak != 0) ? 71 : 0;
+
+// status_request (OCSP) & signed_certificate_timestamp replay/truncation checks (RFC 6066 §8, RFC 6962/9162)
+fn p25bk_ocsp_sct_alert(sr_offered:int, sr_type:int, ocsp_len:int, sct_offered:int, sct_len:int, sct_count:int, sct_dup:int) -> int =
+  (sr_offered == 0 && ocsp_len > 0) ? 110 :
+  (sr_offered == 1 && sr_type != 1) ? 47 :
+  (ocsp_len < 0 || ocsp_len > 16384) ? 50 :
+  (sct_offered == 0 && sct_len > 0) ? 110 :
+  (sct_len < 0 || sct_len > 8192 || sct_count < 0 || (sct_len > 0 && sct_count < 1)) ? 50 :
+  (sct_dup != 0) ? 47 : 0;
+
+fn run_g61a(s:ints) -> ints =
+  // 1189: valid ca_len=128, oid_len=32 (in CertReq), sac_len=8, no dup, no weak
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(128, 32, 8, 0, 0, 1)==0) ? 1 : 0) in
+  // 1190: valid max bounds (ca_len=65535, oid_len=65535, sac_len=64)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(65535, 65535, 64, 0, 0, 1)==0) ? 1 : 0) in
+  // 1191: ca_len out of bounds (-1, 65536) -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(-1, 0, 4, 0, 0, 1)==50 && p25bk_ca_oid_sac_alert(65536, 0, 4, 0, 0, 1)==50) ? 1 : 0) in
+  // 1192: oid_len out of bounds (-1, 65536) -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(0, -1, 4, 0, 0, 1)==50 && p25bk_ca_oid_sac_alert(0, 65536, 4, 0, 0, 1)==50) ? 1 : 0) in
+  // 1193: oid_filters outside CertificateRequest -> unsupported_extension (110)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(64, 16, 4, 0, 0, 0)==110) ? 1 : 0) in
+  // 1194: sac_len below 2 or above 64 -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(0, 0, 0, 0, 0, 1)==50 && p25bk_ca_oid_sac_alert(0, 0, 66, 0, 0, 1)==50) ? 1 : 0) in
+  // 1195: odd sac_len (3, 7) -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(0, 0, 3, 0, 0, 1)==50 && p25bk_ca_oid_sac_alert(0, 0, 7, 0, 0, 1)==50) ? 1 : 0) in
+  // 1196: duplicate signature_algorithms_cert entry -> illegal_parameter (47)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(0, 0, 4, 1, 0, 1)==47) ? 1 : 0) in
+  // 1197: weak hash scheme (SHA-1/MD5) in signature_algorithms_cert -> insufficient_security (71)
+  let s = acc(s, 118, (p25bk_ca_oid_sac_alert(0, 0, 4, 0, 1, 1)==71) ? 1 : 0) in
+  // 1198: valid min sac_len=2 outside CertReq with no oid_filters -> 0
+  acc(s, 118, (p25bk_ca_oid_sac_alert(0, 0, 2, 0, 0, 0)==0) ? 1 : 0);
+
+fn run_g61b(s:ints) -> ints =
+  // 1199: valid OCSP status_request (type=1, 512B) + 2 SCTs (256B)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 512, 1, 256, 2, 0)==0) ? 1 : 0) in
+  // 1200: valid no-OCSP, no-SCT
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(0, 0, 0, 0, 0, 0, 0)==0) ? 1 : 0) in
+  // 1201: unsolicited OCSP response -> unsupported_extension (110)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(0, 1, 256, 0, 0, 0, 0)==110) ? 1 : 0) in
+  // 1202: non-OCSP status_request type (0 or 2) -> illegal_parameter (47)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 0, 0, 0, 0, 0, 0)==47 && p25bk_ocsp_sct_alert(1, 2, 0, 0, 0, 0, 0)==47) ? 1 : 0) in
+  // 1203: OCSP response bounds (-1, 16385) -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, -1, 0, 0, 0, 0)==50 && p25bk_ocsp_sct_alert(1, 1, 16385, 0, 0, 0, 0)==50) ? 1 : 0) in
+  // 1204: unsolicited SCT list -> unsupported_extension (110)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 0, 0, 128, 1, 0)==110) ? 1 : 0) in
+  // 1205: SCT list length bounds (-1, 8193) -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 0, 1, -1, 0, 0)==50 && p25bk_ocsp_sct_alert(1, 1, 0, 1, 8193, 1, 0)==50) ? 1 : 0) in
+  // 1206: non-empty SCT list with 0 entries (truncation) -> decode_error (50)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 0, 1, 128, 0, 0)==50) ? 1 : 0) in
+  // 1207: duplicate SCT log_id replay -> illegal_parameter (47)
+  let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 0, 1, 256, 2, 1)==47) ? 1 : 0) in
+  // 1208: max valid OCSP (16384B) & SCT (8192B) -> 0
+  acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 16384, 1, 8192, 4, 0)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 260), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 280), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -803,5 +864,6 @@ fn main(s:ints) -> ints =
   let s = run_g58b(run_g58a(s)) in
   let s = run_g59b(run_g59a(s)) in
   let s = run_g60b(run_g60a(s)) in
-  let all_ok = (rd(s, 1) == 260 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1) ? 1 : 0 in
+  let s = run_g61b(run_g61a(s)) in
+  let all_ok = (rd(s, 1) == 280 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
