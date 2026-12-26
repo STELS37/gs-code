@@ -313,7 +313,7 @@ effect(mmap)
 fn sha_k_init_step(b:int, i:int) -> int =
   wr64(b, 19000 + i * 8, sha256_k(i)) != 999999999 ? b : b;
 
-// Phase 3.5: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564
+// Phase 3.5/3.6: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564, ".scache\0" at 19576
 effect(mmap)
 fn p35_put_strs(b:int) -> int =
   let z =
@@ -323,7 +323,10 @@ fn p35_put_strs(b:int) -> int =
     buf_set_byte(b, 19559, 0) +
     buf_set_byte(b, 19564, 46) + buf_set_byte(b, 19565, 109) + buf_set_byte(b, 19566, 99) +
     buf_set_byte(b, 19567, 97) + buf_set_byte(b, 19568, 99) + buf_set_byte(b, 19569, 104) +
-    buf_set_byte(b, 19570, 101) + buf_set_byte(b, 19571, 0) in
+    buf_set_byte(b, 19570, 101) + buf_set_byte(b, 19571, 0) +
+    buf_set_byte(b, 19576, 46) + buf_set_byte(b, 19577, 115) + buf_set_byte(b, 19578, 99) +
+    buf_set_byte(b, 19579, 97) + buf_set_byte(b, 19580, 99) + buf_set_byte(b, 19581, 104) +
+    buf_set_byte(b, 19582, 101) + buf_set_byte(b, 19583, 0) in
   z != 999999999 ? b : b;
 
 effect(mmap)
@@ -1512,25 +1515,35 @@ fn cmd_dag_commit(b:int) -> int =
       let b11 = build_path4(b10, 10112, 8192, 16693, 12672, 0) in
       let dw_rc = write_file_atomic(b11, 11648, 10112, 8500000, d6, 1) in
       dw_rc != 0 ? (let e = emit_err(b11, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
-      // Update HEAD and TREE_HEAD atomically
+      // Update HEAD and TREE_HEAD atomically + pre-compute SHA256SUMS digest (.scache)
       (let z1 = buf_set_byte(b11, 14096 + 64, 10) + buf_set_byte(b11, 13968 + 64, 10) in
        let b12 = z1 != 999999999 ? build_path4(b11, 10112, 8192, 16688, 0, 0) : b11 in
        let hw_rc = write_file_atomic(b12, 8192, 10112, 14096, 65, 1) in
-       let b12t = build_path4(b12, 10112, 8192, 19550, 0, 0) in
+       let b12t = hw_rc != 999999999 ? build_path4(b12, 10112, 8192, 19550, 0, 0) : b12 in
        let tw_rc = write_file_atomic(b12t, 8192, 10112, 13968, 65, 1) in
        (hw_rc != 0 || tw_rc != 0) ? (let e = emit_err(b12t, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
-       (let bo = out_reset(b12t) in
-        let bo1 = out_cstr(bo, 17630) in
-        let bo2 = out_bytes(bo1, 14096, 64) in
-        let bo3 = out_cstr(bo2, 17664) in
-        let bo4 = out_cstr(bo3, 13840) in
-        let bo5 = out_cstr(bo4, 17677) in
-        let bo6 = out_bytes(bo5, 13968, 64) in
-        let bo7 = out_cstr(bo6, 17693) in
-        let bo8 = out_i64(bo7, cnt) in
-        let bo9 = out_cstr(bo8, 17336) in
-        let fl = out_flush(bo9, 1) in
-        fl >= -999999999 ? 0 : 0))))));
+       (let z_sc = buf_set_byte(b12t, 13968 + 64, 0) + wr64(b12t, 2504, 0) in
+        let b_s1 = (z_sc != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b12t) : b12t in
+        let s_len = rd64(b_s1, 2504) in
+        let b_s2 = sha256_hex_at(b_s1, 1310720, s_len, 14224) in
+        let z_sn = buf_set_byte(b_s2, 14224 + 64, 10) in
+        let b_s3 = z_sn != 999999999 ? make_sha_file(b_s2, 12672, 13968, 19576) : b_s2 in
+        let b_s4 = build_path4(b_s3, 11648, 8192, 16693, 0, 0) in
+        let b_s5 = build_path4(b_s4, 10112, 8192, 16693, 12672, 0) in
+        let sc_rc = write_file_atomic(b_s5, 11648, 10112, 14224, 65, 0) in
+        sc_rc != 0 ? (let e = emit_err(b_s5, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+        (let bo = out_reset(b_s5) in
+         let bo1 = out_cstr(bo, 17630) in
+         let bo2 = out_bytes(bo1, 14096, 64) in
+         let bo3 = out_cstr(bo2, 17664) in
+         let bo4 = out_cstr(bo3, 13840) in
+         let bo5 = out_cstr(bo4, 17677) in
+         let bo6 = out_bytes(bo5, 13968, 64) in
+         let bo7 = out_cstr(bo6, 17693) in
+         let bo8 = out_i64(bo7, cnt) in
+         let bo9 = out_cstr(bo8, 17336) in
+         let fl = out_flush(bo9, 1) in
+         fl >= -999999999 ? 0 : 0)))))));
 
 // materialize <store> <out_dir> [--json]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
@@ -1571,11 +1584,17 @@ fn cmd_materialize(b:int) -> int =
      let b_c1 = mc_hit == 1 ? copy_bytes(b_mp, 14224, 14480, 64) : b_mp in
      let b_c2 = mc_hit == 1 ? copy_bytes(b_c1, 14352, 14480 + 65, 64) : b_c1 in
      let z_c = mc_hit == 1 ? (buf_set_byte(b_c2, 14224 + 64, 0) + buf_set_byte(b_c2, 14352 + 64, 0)) : 0 in
+     // Check pre-computed SHA256SUMS digest (.scache) from dag-commit when cold
+     let b_sc = (z_c != 999999999 && snap_hit == 1 && mc_hit == 0) ? make_sha_file(b_c2, 12672, 13968, 19576) : b_c2 in
+     let b_sp2 = (snap_hit == 1 && mc_hit == 0) ? build_path4(b_sc, 10624, 8192, 16693, 12672, 0) : b_sc in
+     let sc_len = (snap_hit == 1 && mc_hit == 0) ? read_small_file(b_sp2, 10624, 14224, 80) : -1 in
+     let sc_hit = (mc_hit == 1 || sc_len == 65) ? 1 : 0 in
+     let z_sc0 = sc_len == 65 ? buf_set_byte(b_sp2, 14224 + 64, 0) : 0 in
      // 2. SHA256SUMS
-     let z2 = z_c != 999999999 ? wr64(b_c2, 2504, 0) : 0 in
-     let b7 = (z2 != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b_c2) : b_c2 in
+     let z2 = z_sc0 != 999999999 ? wr64(b_sp2, 2504, 0) : 0 in
+     let b7 = (z2 != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b_sp2) : b_sp2 in
      let sums_len = rd64(b7, 2504) in
-     let b8 = mc_hit == 1 ? b7 : sha256_hex_at(b7, 1310720, sums_len, 14224) in
+     let b8 = sc_hit == 1 ? b7 : sha256_hex_at(b7, 1310720, sums_len, 14224) in
      let b9 = build_path4(b8, 10112, 8501000, 16720, 0, 0) in
      let sm_rc = write_file_atomic(b9, 8501000, 10112, 1310720, sums_len, 1) in
      sm_rc != 0 ? (let e = emit_err(b9, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
