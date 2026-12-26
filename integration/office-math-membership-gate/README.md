@@ -315,3 +315,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
 - **Moratorium & Drift Check**:
   - `ELF_COUNT=7`, `WASM_COUNT=0`, `PY_COUNT=65`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
   - Stray ELFs seen at verification base: `none`.
+### MP-2w Universal Determinism Guards (`mode=27`, `>=690/690` Mutations)
+- Added `mode=27` (`om_mp2w_guard`, `om_2pc_ok`, `om_pow2_w`, `om_backoff_capped`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(27, 1, 2, 7, 7, 75, 100, 147463000, 7500, 1, 330852, 13108200)` -> `0`.
+  - Guard `112`: two-phase commit state fence (`PREPARE -> COMMIT | ABORT`, rejecting direct `INIT -> COMMIT` or post-`ABORT` commit, plus epoch parity).
+  - Guard `113`: SLA budget burn check (`burn_bp == used * 10000 / budget`, `budget > 0`, `alert == (burn_bp > warn_bp)`, rejecting inverted thresholds `crit_bp < warn_bp`).
+  - Guard `114`: bounded retry backoff schedule (`delay == min(max_delay, base * (1 << attempt))`, `attempt <= max_attempts <= 20`, rejecting zero base or unbounded retry).

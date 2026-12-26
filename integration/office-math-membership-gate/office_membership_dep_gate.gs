@@ -533,6 +533,42 @@ fn om_selftest_mp2v() -> int
      ((om_mp2v_guard(102420, 5, 4, 35, 120, 110, 209766415, 9, 17, 3, 1771) != 0) ? 10 :
      ((om_mp2v_guard(102420, 5, 4, 35, 120, 110, 209766415, 17, 9, 3, 1770) != 111) ? 10 : 0))))));
 
+fn om_2pc_ok(prev_state:int, next_state:int) -> int
+  = ((prev_state == 0 && (next_state == 1 || next_state == 3)) ||
+     (prev_state == 1 && (next_state == 2 || next_state == 3))) ? 1 : 0;
+
+fn om_pow2_w(attempt:int) -> int
+  = (attempt <= 0) ? 1 :
+    ((attempt == 1) ? 2 :
+    ((attempt == 2) ? 4 :
+    ((attempt == 3) ? 8 :
+    ((attempt == 4) ? 16 :
+    ((attempt == 5) ? 32 :
+    ((attempt == 6) ? 64 :
+    ((attempt == 7) ? 128 :
+    ((attempt == 8) ? 256 :
+    ((attempt == 9) ? 512 :
+    ((attempt == 10) ? 1024 :
+    ((attempt == 11) ? 2048 :
+    ((attempt == 12) ? 4096 : 8192))))))))))));
+
+fn om_backoff_capped(base:int, attempt:int, max_delay:int) -> int
+  = (attempt >= 14) ? max_delay :
+    (((base * om_pow2_w(attempt)) >= max_delay) ? max_delay : (base * om_pow2_w(attempt)));
+
+fn om_mp2w_guard(prev_state:int, next_state:int, tx_epoch:int, exp_epoch:int, used:int, budget:int, thr_cfg:int, rep_burn:int, alert_flag:int, bo_cfg:int, dl_cfg:int) -> int
+  = (tx_epoch <= 0 || tx_epoch != exp_epoch || om_2pc_ok(prev_state, next_state) == 0) ? 112 :
+    ((used < 0 || budget <= 0 || (thr_cfg % 16384) <= 0 || (thr_cfg / 16384) < (thr_cfg % 16384) || (thr_cfg / 16384) > 10000 || rep_burn != ((used * 10000) / budget) || alert_flag != (((used * 10000) / budget) > (thr_cfg % 16384) ? 1 : 0)) ? 113 :
+    (((bo_cfg % 1024) <= 0 || ((bo_cfg / 1024) % 64) < 0 || (bo_cfg / 65536) < 0 || (bo_cfg / 65536) > 20 || ((bo_cfg / 1024) % 64) > (bo_cfg / 65536) || (dl_cfg % 16384) <= 0 || (dl_cfg / 16384) != om_backoff_capped(bo_cfg % 1024, (bo_cfg / 1024) % 64, dl_cfg % 16384)) ? 114 : 0));
+
+fn om_selftest_mp2w() -> int
+  = ((om_mp2w_guard(1, 2, 7, 7, 75, 100, 147463000, 7500, 1, 330852, 13108200) != 0) ? 10 :
+     ((om_mp2w_guard(0, 2, 7, 7, 75, 100, 147463000, 7500, 1, 330852, 13108200) != 112) ? 10 :
+     ((om_mp2w_guard(3, 2, 7, 7, 75, 100, 147463000, 7500, 1, 330852, 13108200) != 112) ? 10 :
+     ((om_mp2w_guard(1, 2, 7, 7, 75, 100, 114697000, 7500, 1, 330852, 13108200) != 113) ? 10 :
+     ((om_mp2w_guard(1, 2, 7, 7, 75, 100, 147463000, 7500, 0, 330852, 13108200) != 113) ? 10 :
+     ((om_mp2w_guard(1, 2, 7, 7, 75, 100, 147463000, 7500, 1, 330852, 13124584) != 114) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -553,7 +589,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2r() != 0) ? 10 :
     ((om_selftest_mp2s() != 0) ? 10 :
     ((om_selftest_mp2t() != 0) ? 10 :
-    ((om_selftest_mp2u() != 0) ? 10 : om_selftest_mp2v())))))))))))))))))));
+    ((om_selftest_mp2u() != 0) ? 10 :
+    ((om_selftest_mp2v() != 0) ? 10 : om_selftest_mp2w()))))))))))))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -582,4 +619,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 23) ? om_mp2s_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 24) ? om_mp2t_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 25) ? om_mp2u_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 26) ? om_mp2v_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))))))))))));
+    ((mode == 26) ? om_mp2v_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 27) ? om_mp2w_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))))))))))));
