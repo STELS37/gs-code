@@ -332,9 +332,30 @@ effect(net_tcp, write, close, mmap) fn connect_send_step(b:int, step_i:int) -> i
     let w1 = gr_wr64(b, tx_off + 16, 0) in
     24 + (h + w0 + w1) * 0
   ) in
-  let wr = (cfd >= 0 && (cr == 0 || cr == -115)) ? sys_write(cfd, b + tx_off, flen) : -1 in
+  let wr = (cfd >= 0 && (cr == 0 || cr == -115)) ? gr_write_all(b + 36000, cfd, b + tx_off, flen) : -1 in
   let zs = gr_wr64(b, 1536 + i * 8, cfd) in
   b + (z_next + wr + zs) * 0;
+
+effect(mmap, write) fn gr_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = gr_rd64(wctx, 32) in
+  let off = gr_rd64(wctx, 24) in
+  let total = gr_rd64(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = gr_rd64(wctx, 0) in
+    let buf = gr_rd64(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = gr_wr64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gr_wr64(wctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn gr_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = gr_wr64(wctx, 0, fd) + gr_wr64(wctx, 8, buf) + gr_wr64(wctx, 16, total) + gr_wr64(wctx, 24, 0) + gr_wr64(wctx, 32, 0) in
+    let _n = iterate(gr_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = gr_rd64(wctx, 32) in
+    let off = gr_rd64(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
 
 effect(net_tcp, clock_gettime, read, write, close, mmap) fn reactor_pump_step(b:int, step_i:int) -> int =
   let efd = gr_rd64(b, 2696) in

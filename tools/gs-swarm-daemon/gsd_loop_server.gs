@@ -225,9 +225,30 @@ effect(mmap) fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, p
     ge_encode_hdr(resp, 4, lane, 16) + ((w0 + w1 + w2) & 0)
   );
 
+effect(mmap, write) fn ge_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = ge_get_u64_le(wctx, 32) in
+  let off = ge_get_u64_le(wctx, 24) in
+  let total = ge_get_u64_le(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = ge_get_u64_le(wctx, 0) in
+    let buf = ge_get_u64_le(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = ge_put_u64_le(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = ge_put_u64_le(wctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn ge_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = ge_put_u64_le(wctx, 0, fd) + ge_put_u64_le(wctx, 8, buf) + ge_put_u64_le(wctx, 16, total) + ge_put_u64_le(wctx, 24, 0) + ge_put_u64_le(wctx, 32, 0) in
+    let _n = iterate(ge_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = ge_get_u64_le(wctx, 32) in
+    let off = ge_get_u64_le(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
+
 effect(mmap, read, write) fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
   let req = mem + 28672 in let resp = mem + 28800 in let h0 = ge_encode_hdr(req, 4, 0, 3) in let c2 = gsd_c_pack8(req, 8, 256, 3) in
-  let wr = sys_write(cfd, req + ((h0 + c2) & 0), 11) in let rr = wr == 11 ? sys_read(cfd, resp, 24) : (0 - 1) in let exp_agg = (1 << 32) | (2 << 16) | 3 in
+  let wr = ge_write_all(mem + 261000, cfd, req + ((h0 + c2) & 0), 11) in let rr = wr == 11 ? sys_read(cfd, resp, 24) : (0 - 1) in let exp_agg = (1 << 32) | (2 << 16) | 3 in
   (rr == 24 && ge_magic_ok(resp) == 1 && (buf_byte(resp, 4) & 255) == 4 &&
    gsd_c_get_u32_be(resp, 8) == 0 && gsd_c_get_u32_be(resp, 12) == 3 &&
    ge_get_u64_le(resp, 16) == exp_agg) ? 1 : 0;
@@ -257,7 +278,7 @@ effect(mmap, fs_rw) fn ge_dispatch(mem:int, req:int, resp:int) -> int =
 effect(mmap, net_tcp, read, write, close, time) fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in let lane = ge_get_u64_le(ctx, 8) in let cid = ge_get_u64_le(ctx, 16) in let pipe_w = ge_get_u64_le(ctx, 24) in let cfd = ge_get_u64_le(ctx, 32) in let ts = mem + 4160 in
   let creq = mem + 8192 in let cresp = mem + 12288 in let sym = ((cid * 100) + i + 1) in let ws = ge_put_u64_le(creq, 8, sym) in let wv = ge_put_u64_le(creq, 16, 0) in let rlen = ge_encode_hdr(creq, 5, lane, 16) in
-  let t0 = ge_now_us(ts) in let wr = sys_write(cfd, creq, rlen) in let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in let t1 = ge_now_us(ts) in
+  let t0 = ge_now_us(ts) in let wr = ge_write_all(mem + 261000, cfd, creq, rlen) in let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in let t1 = ge_now_us(ts) in
   let rtt = t1 >= t0 ? (t1 - t0) : 0 in let st_code = rh == 24 ? gsd_c_get_u32_be(cresp, 8) : 999 in let wp_buf = mem + 49152 in let w0 = ge_put_u64_le(wp_buf, 0, rtt) in
   let w1 = ge_put_u64_le(wp_buf, 8, st_code) in let pw = sys_write(pipe_w, wp_buf, 16) in let ok = (wr == rlen && rh == 24 && pw == 16 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
   ok == 1 ? (errs + ((ws + wv + w0 + w1) & 0)) : (errs + 1);
@@ -2602,7 +2623,7 @@ effect(mmap, write) fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   let creq = mem + 8192 in let cresp = mem + 12288 in let rlen = ge_encode_hdr(creq, op, 1, 0) in let bm = bad_magic == 1 ? buf_set_byte(creq, 0, 88) : 0 in
-  let wr = sys_write(cfd, creq, rlen) in let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
+  let wr = ge_write_all(mem + 261000, cfd, creq, rlen) in let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
   rh == 24 ? (gsd_c_get_u32_be(cresp, 8) + (bm & 0)) : (0 - 2);
 
 effect(mmap, proc) fn ge_reap_step(errs:int, i:int, mem:int) -> int =
