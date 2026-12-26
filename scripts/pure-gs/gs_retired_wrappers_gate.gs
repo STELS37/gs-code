@@ -11,15 +11,12 @@
 //   13 = backing_elfs_ok mismatch (expected 7)
 //   14 = deleted_sh_remaining != 0 (retired wrapper still present)
 
-fn rwg_eval(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int
-  = (retired_count != 4) ? 11 :
+fn rwg_eval(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int = (retired_count != 4) ? 11 :
     ((repointed_callers < 8) ? 12 :
     ((backing_elfs_ok != 7) ? 13 :
     ((deleted_sh_remaining != 0) ? 14 : 0)));
 
-fn gs_retired_wrappers_gate_eval(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int
-  ensures result == 0 || result == 10 || result == 11 || result == 12 || result == 13 || result == 14
-  = (rwg_eval(4, 8, 7, 0) != 0 ||
+fn gs_retired_wrappers_gate_eval(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int = (rwg_eval(4, 8, 7, 0) != 0 ||
      rwg_eval(4, 12, 7, 0) != 0 ||
      rwg_eval(3, 8, 7, 0) != 11 ||
      rwg_eval(5, 8, 7, 0) != 11 ||

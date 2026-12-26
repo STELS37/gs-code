@@ -6211,6 +6211,29 @@
         "-c",
         "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ]
+    },
+    {
+      "id": "pure-lib-contract-runner",
+      "source": "integration/pure_lib_contract_runner.gs",
+      "inputs": [],
+      "depends_on": [
+        "examples/pure-gs/examples_bench_master_gate.gs",
+        "scripts/pure-gs/gs_retired_wrappers_gate.gs",
+        "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc contract runner for 3 pure library gates (14 positive + fail-closed runtime checks + region-ABI det-compile gate)"
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "T1=$(mktemp /tmp/gs_plr_XXXXXX.elf); T2=$(mktemp /tmp/gs_ex_XXXXXX.elf); trap 'rm -f \"$T1\" \"$T2\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pure_lib_contract_runner.gs \"$T1\" --dep scripts/pure-gs/gs_retired_wrappers_gate.gs --dep benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$T1\" && ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/examples_bench_master_gate.gs \"$T2\" --cli --regions 1 --scalars 0",
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "pure-lib-contracts"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

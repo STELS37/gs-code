@@ -79,10 +79,3 @@ fn httpc_selftest(seed: int) -> int =
   let e7 = (httpc_check_status(200, 1, 0) == 0 && httpc_check_status(204, 0, 0) == 0 && httpc_check_status(204, 1, 0) == 408 && httpc_check_status(200, 1, 1) == 408) ? 0 : 64 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7;
 
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  (op == 1) ? httpc_check_request_line(a, b, c, d) :
-  (op == 2) ? httpc_check_headers(a, b, c) :
-  (op == 3) ? httpc_check_framing(a, b, c, d, e) :
-  (op == 4) ? httpc_check_body(a, b, c, d) :
-  (op == 5) ? httpc_check_status(a, b, c) :
-  (op == 6) ? httpc_selftest(a) : 499;
