@@ -819,6 +819,18 @@ fn gsvt_init_crypto(b:int) -> int =
   let b6 = x25519_base(b5, 20896, 20864) in
   x25519_base(b6, 21280, 21248);
 effect(mmap)
+fn gsvt_init_crypto_srv(b:int) -> int =
+  let b0 = zero_bytes(b, 1344, 32) in
+  let b1 = iterate(gsvt_init_keys_step, 32, b0) in
+  let b2 = wr8(wr8(b1, 20640, rd8(b1, 20640) & 248), 20671, (rd8(b1, 20671) & 127) | 64) in
+  x25519_base(b2, 20672, 20640);
+effect(mmap)
+fn gsvt_init_crypto_cli(b:int) -> int =
+  let b0 = zero_bytes(b, 1344, 32) in
+  let b1 = iterate(gsvt_init_keys_step, 32, b0) in
+  let b2 = wr8(wr8(b1, 20864, rd8(b1, 20864) & 248), 20895, (rd8(b1, 20895) & 127) | 64) in
+  x25519_base(b2, 20896, 20864);
+effect(mmap)
 fn gsvt_build_decoy(b:int) -> int =
   let o = 28672 in
   let b0 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b, o+0, 72), o+1, 84), o+2, 84), o+3, 80), o+4, 47), o+5, 49), o+6, 46), o+7, 49) in
@@ -1038,7 +1050,7 @@ fn gsvt_run_probe(b:int, port:int) -> int =
 // ---- Net TCP Encrypted Tunnel Client ----
 effect(net_tcp, read, write, close, mmap)
 fn gsvt_run_client(b:int, port:int, prof:int) -> int =
-  let b0 = gsvt_init_crypto(b) in
+  let b0 = gsvt_init_crypto_cli(b) in
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 6 : (
     let b1 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b0, 20480, 2), 20481, 0), 20482, (port >> 8) & 255), 20483, port & 255), 20484, 127), 20485, 0), 20486, 0), 20487, 1) in
@@ -1076,7 +1088,105 @@ fn gsvt_run_client(b:int, port:int, prof:int) -> int =
   );
 
 
-// ---- Net TCP Epoll Server (HTTP/1.1 Decoy + X25519/HKDF/AES-256-GCM Echo) ----
+// ---- Keep-Alive Multi-Record Data-Plane Helpers (512 KiB arena) ----
+// High non-overlapping slots:
+//   65536..147455: KA_PACK_OFF (80 KiB)
+//  147456..229375: KA_SEAL_OFF (80 KiB)
+//  229376..311295: KA_RX_OFF   (80 KiB)
+//  311296..393215: KA_DEC_OFF  (80 KiB)
+//  393216..475135: KA_PAY_OFF  (80 KiB)
+//  475136..475263: KA/IO state scratch
+
+effect(read, mmap)
+fn gsvt_read_exact_step(b:int, _i:int) -> int =
+  let rem = rd64(b, 475152) in
+  let err = rd64(b, 475160) in
+  (rem <= 0 || err != 0) ? b : (
+    let fd = rd64(b, 475136) in
+    let ptr = rd64(b, 475144) in
+    let n = sys_read(fd, b + ptr, rem) in
+    n <= 0 ? wr64(b, 475160, 1) :
+      wr64(wr64(b, 475144, ptr + n), 475152, rem - n)
+  );
+
+effect(read, mmap)
+fn gsvt_read_exact(b:int, fd:int, off:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let b0 = wr64(wr64(wr64(wr64(b, 475136, fd), 475144, off), 475152, total), 475160, 0) in
+    let b1 = iterate(gsvt_read_exact_step, 256, b0) in
+    (rd64(b1, 475160) == 0 && rd64(b1, 475152) == 0) ? total : (0 - 1)
+  );
+
+effect(write, mmap)
+fn gsvt_write_all_step(b:int, _i:int) -> int =
+  let rem = rd64(b, 475152) in
+  let err = rd64(b, 475160) in
+  (rem <= 0 || err != 0) ? b : (
+    let fd = rd64(b, 475136) in
+    let ptr = rd64(b, 475144) in
+    let n = sys_write(fd, b + ptr, rem) in
+    n <= 0 ? wr64(b, 475160, 1) :
+      wr64(wr64(b, 475144, ptr + n), 475152, rem - n)
+  );
+
+effect(write, mmap)
+fn gsvt_write_all(b:int, fd:int, off:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let b0 = wr64(wr64(wr64(wr64(b, 475136, fd), 475144, off), 475152, total), 475160, 0) in
+    let b1 = iterate(gsvt_write_all_step, 256, b0) in
+    (rd64(b1, 475160) == 0 && rd64(b1, 475152) == 0) ? total : (0 - 1)
+  );
+
+effect(mmap)
+fn gsvt_ka_seal_record(b:int, key_off:int, iv_off:int, seq:int, pay_off:int, pl:int, out_off:int) -> int =
+  let tot = pl + 2 in
+  let b0 = copy_bytes(b, pay_off, 65536, pl) in
+  let b1 = wr8(wr8(b0, 65536 + pl, 0), 65536 + pl + 1, 23) in
+  let b2 = gsvt_wr64be(b1, out_off, seq) in
+  let b3 = make_tls13_nonce_from(b2, iv_off, seq) in
+  let b4 = aes256_gcm_seal(b3, key_off, 1328, 65536, tot, out_off + 8) in
+  (29 + tot) + b4 * 0;
+
+effect(mmap)
+fn gsvt_ka_open_record(b:int, key_off:int, iv_off:int, expected_seq:int, rec_off:int, wire_len:int, out_off:int) -> int =
+  wire_len < 31 ? (0 - 9) : (
+    let seq = gsvt_rd64be(b, rec_off) in
+    seq != expected_seq ? (0 - 12) : (
+      let tls_off = rec_off + 8 in
+      (rd8(b, tls_off) != 23 || rd8(b, tls_off + 1) != 3 || rd8(b, tls_off + 2) != 3) ? (0 - 9) : (
+        let rlen = rd16be(b, tls_off + 3) in
+        (rlen < 18 || rlen + 13 != wire_len) ? (0 - 9) : (
+          let ct_len = rlen - 16 in
+          let b0 = make_tls13_nonce_from(b, iv_off, seq) in
+          let ok = aes256_gcm_open(b0, key_off, 1328, tls_off, tls_off + 5, ct_len, 311296) in
+          ok != 1 ? (0 - 11) : (
+            let pl = gsvt_unpack_inner_pt(b0, 311296, ct_len, out_off) in
+            pl < 0 ? (0 - 12) : pl
+          )
+        )
+      )
+    )
+  );
+
+// Read one framed record (13-byte header + rlen payload) using exact I/O
+effect(read, mmap)
+fn gsvt_ka_recv_rec(b:int, fd:int, rx_off:int) -> int =
+  let h = gsvt_read_exact(b, fd, rx_off, 13) in
+  h != 13 ? (0 - 1) : (
+    (rd8(b, rx_off + 8) != 23 || rd8(b, rx_off + 9) != 3 || rd8(b, rx_off + 10) != 3) ? (0 - 1) : (
+      let rlen = rd16be(b, rx_off + 11) in
+      (rlen < 18 || rlen > 65535) ? (0 - 1) : (
+        let rn = gsvt_read_exact(b, fd, rx_off + 13, rlen) in
+        rn != rlen ? (0 - 1) : (13 + rlen)
+      )
+    )
+  );
+
+effect(mmap)
+fn gsvt_fill_pattern_step(b:int, i:int) -> int =
+  wr8(b, 393216 + i, (i * 37 + 17) & 255);
+
+// ---- Net TCP Epoll Server (HTTP/1.1 Decoy + Keep-Alive X25519/AES-256-GCM Echo) ----
 effect(mmap)
 fn gsvt_ipv4_step(b:int, i:int) -> int =
   let st = rd64(b, 41648) in
@@ -1114,6 +1224,25 @@ fn gsvt_send_decoy_and_close(b:int, cfd:int) -> int =
   let _c = sys_close(cfd) in
   0;
 
+// State slots for keep-alive conn loop:
+//   475168 = cfd, 475176 = seq, 475184 = done, 475192 = prof
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_ka_srv_step(b:int, _i:int) -> int =
+  rd64(b, 475184) != 0 ? b : (
+    let cfd = rd64(b, 475168) in
+    let seq = rd64(b, 475176) in
+    let wlen_rx = gsvt_ka_recv_rec(b, cfd, 229376) in
+    wlen_rx < 31 ? wr64(b, 475184, 1) : (
+      let pl = gsvt_ka_open_record(b, 20736, 20768, seq, 229376, wlen_rx, 393216) in
+      pl < 0 ? wr64(b, 475184, 1) : (
+        let wlen_tx = gsvt_ka_seal_record(b, 20800, 20832, seq, 393216, pl, 147456) in
+        let sw = gsvt_write_all(b, cfd, 147456, wlen_tx) in
+        sw != wlen_tx ? wr64(b, 475184, 1) :
+          wr64(b, 475176, seq + 1)
+      )
+    )
+  );
+
 effect(net_tcp, read, write, close, mmap)
 fn gsvt_handle_conn(b:int, cfd:int) -> int =
   let n = sys_read(cfd, b + 34816, 54) in
@@ -1121,23 +1250,17 @@ fn gsvt_handle_conn(b:int, cfd:int) -> int =
     gsvt_verify_client_hello(b, 34816, n) != 1 ? gsvt_send_decoy_and_close(b, cfd) : (
       let prof = rd8(b, 34816 + 5) in
       let b0 = gsvt_build_server_hello(b, 34880, 34816, prof, 20672) in
-      let sw1 = sys_write(cfd, b0 + 34880, 54) in
+      let sw1 = gsvt_write_all(b0, cfd, 34880, 54) in
       sw1 != 54 ? (let _c = sys_close(cfd) in 0) : (
         let b1 = x25519_scalarmult(b0, 21184, 20640, 34816 + 6) in
         gsvt_is_zero32(b1, 21184) == 1 ? (let _c = sys_close(cfd) in 0) : (
           let b2 = copy_bytes(b1, 34816, 20992, 54) in
           let b3 = copy_bytes(b2, 34880, 21046, 42) in
           let b4 = gsvt_derive_keys(b3, 21184, 20992, 96) in
-          let rn = sys_read(cfd, b4 + 21504, 1024) in
-          rn < 31 ? (let _c = sys_close(cfd) in 0) : (
-            let pl = gsvt_open_record(b4, 20736, 20768, 0, 21504, rn, 44400) in
-            pl < 0 ? (let _c = sys_close(cfd) in 0) : (
-              let wlen = gsvt_seal_record(b4, 20800, 20832, 0, 44400, pl, prof, 22528) in
-              let _sw2 = sys_write(cfd, b4 + 22528, wlen) in
-              let _c = sys_close(cfd) in
-              0
-            )
-          )
+          let b5 = wr64(wr64(wr64(wr64(b4, 475168, cfd), 475176, 0), 475184, 0), 475192, prof) in
+          let _bf = iterate(gsvt_ka_srv_step, 1024, b5) in
+          let _c = sys_close(cfd) in
+          0
         )
       )
     )
@@ -1165,7 +1288,7 @@ fn gsvt_srv_step(b:int, _i:int) -> int =
 
 effect(net_tcp, read, write, close, mmap)
 fn gsvt_run_server(b:int, port:int, max_c:int) -> int =
-  let b0 = gsvt_init_crypto(b) in
+  let b0 = gsvt_init_crypto_srv(b) in
   let b1 = gsvt_build_decoy(b0) in
   let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? 6 : (
@@ -1193,6 +1316,110 @@ fn gsvt_run_server(b:int, port:int, max_c:int) -> int =
         )
       )
     )
+  );
+
+// ---- Keep-Alive Data-Plane Benchmark Client: bench <port> <prof> <frame_len> <n_frames> ----
+// State slots: 475200=fd, 475208=seq, 475216=frame_len, 475224=err
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_ka_cli_step(b:int, _i:int) -> int =
+  rd64(b, 475224) != 0 ? b : (
+    let fd = rd64(b, 475200) in
+    let seq = rd64(b, 475208) in
+    let flen = rd64(b, 475216) in
+    let wlen_tx = gsvt_ka_seal_record(b, 20736, 20768, seq, 393216, flen, 147456) in
+    let sw = gsvt_write_all(b, fd, 147456, wlen_tx) in
+    sw != wlen_tx ? wr64(b, 475224, 7) : (
+      let wlen_rx = gsvt_ka_recv_rec(b, fd, 229376) in
+      wlen_rx < 31 ? wr64(b, 475224, 9) : (
+        let pl = gsvt_ka_open_record(b, 20800, 20832, seq, 229376, wlen_rx, 311296) in
+        (pl != flen || ct_eq(b, 393216, 311296, flen) != 1) ? wr64(b, 475224, 12) :
+          wr64(b, 475208, seq + 1)
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_run_bench(b:int, port:int, prof:int, flen:int, n_frames:int) -> int =
+  let b0 = gsvt_init_crypto_cli(b) in
+  let b1 = iterate(gsvt_fill_pattern_step, flen, b0) in
+  let fd = sys_socket(2, 1, 0) in
+  fd < 0 ? 6 : (
+    let b2 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b1, 20480, 2), 20481, 0), 20482, (port >> 8) & 255), 20483, port & 255), 20484, 127), 20485, 0), 20486, 0), 20487, 1) in
+    let b3 = wr64(b2, 20488, 0) in
+    let cr = sys_connect(fd, b3 + 20480, 16) in
+    cr < 0 ? (let _c = sys_close(fd) in 6) : (
+      let b4 = gsvt_build_client_hello(b3, 34816, prof, 20896) in
+      let sw1 = gsvt_write_all(b4, fd, 34816, 54) in
+      sw1 != 54 ? (let _c = sys_close(fd) in 7) : (
+        let shn = gsvt_read_exact(b4, fd, 34880, 54) in
+        gsvt_verify_server_hello(b4, 34880, shn, 34816, prof) != 1 ? (let _c = sys_close(fd) in 8) : (
+          let b5 = x25519_scalarmult(b4, 21184, 20864, 34880 + 6) in
+          gsvt_is_zero32(b5, 21184) == 1 ? (let _c = sys_close(fd) in 10) : (
+            let b6 = copy_bytes(b5, 34816, 20992, 54) in
+            let b7 = copy_bytes(b6, 34880, 21046, 42) in
+            let b8 = gsvt_derive_keys(b7, 21184, 20992, 96) in
+            let b9 = wr64(wr64(wr64(wr64(b8, 475200, fd), 475208, 0), 475216, flen), 475224, 0) in
+            let bf = iterate(gsvt_ka_cli_step, n_frames, b9) in
+            let _c = sys_close(fd) in
+            let err = rd64(bf, 475224) in
+            err != 0 ? err : (
+              let w = gsvt_emit_pass_str(bf) in
+              w == 10 ? 0 : 12
+            )
+          )
+        )
+      )
+    )
+  );
+
+// ---- Warm Handshake Benchmark Client: warm_hs <port> <n_hs> ----
+// Calls gsvt_init_crypto_cli ONCE, then runs n_hs sequential TCP handshakes.
+// State slots: 475232=port, 475240=err
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_warm_hs_step(b:int, _i:int) -> int =
+  rd64(b, 475240) != 0 ? b : (
+    let port = rd64(b, 475232) in
+    let fd = sys_socket(2, 1, 0) in
+    fd < 0 ? wr64(b, 475240, 6) : (
+      let b1 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b, 20480, 2), 20481, 0), 20482, (port >> 8) & 255), 20483, port & 255), 20484, 127), 20485, 0), 20486, 0), 20487, 1) in
+      let b2 = wr64(b1, 20488, 0) in
+      let cr = sys_connect(fd, b2 + 20480, 16) in
+      cr < 0 ? (let _c = sys_close(fd) in wr64(b2, 475240, 6)) : (
+        let b3 = gsvt_build_client_hello(b2, 34816, 2, 20896) in
+        let sw1 = gsvt_write_all(b3, fd, 34816, 54) in
+        sw1 != 54 ? (let _c = sys_close(fd) in wr64(b3, 475240, 7)) : (
+          let shn = gsvt_read_exact(b3, fd, 34880, 54) in
+          gsvt_verify_server_hello(b3, 34880, shn, 34816, 2) != 1 ? (let _c = sys_close(fd) in wr64(b3, 475240, 8)) : (
+            let b4 = x25519_scalarmult(b3, 21184, 20864, 34880 + 6) in
+            gsvt_is_zero32(b4, 21184) == 1 ? (let _c = sys_close(fd) in wr64(b4, 475240, 10)) : (
+              let b5 = copy_bytes(b4, 34816, 20992, 54) in
+              let b6 = copy_bytes(b5, 34880, 21046, 42) in
+              let b7 = gsvt_derive_keys(b6, 21184, 20992, 96) in
+              let b8 = gsvt_set_payload(b7, 393216) in
+              let wlen = gsvt_ka_seal_record(b8, 20736, 20768, 0, 393216, 16, 147456) in
+              let sw2 = gsvt_write_all(b8, fd, 147456, wlen) in
+              sw2 != wlen ? (let _c = sys_close(fd) in wr64(b8, 475240, 7)) : (
+                let rxn = gsvt_ka_recv_rec(b8, fd, 229376) in
+                let _c = sys_close(fd) in
+                let pl = gsvt_ka_open_record(b8, 20800, 20832, 0, 229376, rxn, 311296) in
+                (pl != 16 || ct_eq(b8, 393216, 311296, 16) != 1) ? wr64(b8, 475240, 12) : b8
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_run_warm_hs(b:int, port:int, n_hs:int) -> int =
+  let b0 = gsvt_init_crypto_cli(b) in
+  let b1 = wr64(wr64(b0, 475232, port), 475240, 0) in
+  let bf = iterate(gsvt_warm_hs_step, n_hs, b1) in
+  let err = rd64(bf, 475240) in
+  err != 0 ? err : (
+    let w = gsvt_emit_pass_str(bf) in
+    w == 10 ? 0 : 12
   );
 
 // ---- CLI Argument Parsers ----
@@ -1234,9 +1461,18 @@ fn gsvt_is_server() -> int =
   cli_argv_byte(1, 3) == 118 && cli_argv_byte(1, 4) == 101 && cli_argv_byte(1, 5) == 114 &&
   cli_argv_byte(1, 6) == 0 ? 1 : 0;
 
+fn gsvt_is_bench() -> int =
+  cli_argv_byte(1, 0) == 98 && cli_argv_byte(1, 1) == 101 && cli_argv_byte(1, 2) == 110 &&
+  cli_argv_byte(1, 3) == 99 && cli_argv_byte(1, 4) == 104 && cli_argv_byte(1, 5) == 0 ? 1 : 0;
+
+fn gsvt_is_warm_hs() -> int =
+  cli_argv_byte(1, 0) == 119 && cli_argv_byte(1, 1) == 97 && cli_argv_byte(1, 2) == 114 &&
+  cli_argv_byte(1, 3) == 109 && cli_argv_byte(1, 4) == 95 && cli_argv_byte(1, 5) == 104 &&
+  cli_argv_byte(1, 6) == 115 && cli_argv_byte(1, 7) == 0 ? 1 : 0;
+
 effect(net_tcp, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
-  let b = sys_mmap_rw(65536) in
+  let b = sys_mmap_rw(524288) in
   let ac = cli_argc() in
   (ac == 2 && gsvt_is_selftest() == 1) ? gsvt_run_selftest(b) : (
     (ac == 3 && gsvt_is_probe() == 1) ? (
@@ -1253,7 +1489,21 @@ fn main(argc_dummy:int) -> int =
           let port = gsvt_parse_uint(b, 3) in
           let max_c = gsvt_parse_uint(b, 4) in
           (ok_ip != 1 || port < 1 || port > 65535 || max_c < 1 || max_c > 1000000) ? 2 : gsvt_run_server(b, port, max_c)
-        ) : 2
+        ) : (
+          (ac == 6 && gsvt_is_bench() == 1) ? (
+            let port = gsvt_parse_uint(b, 2) in
+            let prof = gsvt_parse_uint(b, 3) in
+            let flen = gsvt_parse_uint(b, 4) in
+            let n_frames = gsvt_parse_uint(b, 5) in
+            (port < 1 || port > 65535 || gsvt_profile_valid(prof) != 1 || flen < 1 || flen > 65500 || n_frames < 1 || n_frames > 1024) ? 2 : gsvt_run_bench(b, port, prof, flen, n_frames)
+          ) : (
+            (ac == 4 && gsvt_is_warm_hs() == 1) ? (
+              let port = gsvt_parse_uint(b, 2) in
+              let n_hs = gsvt_parse_uint(b, 3) in
+              (port < 1 || port > 65535 || n_hs < 1 || n_hs > 1024) ? 2 : gsvt_run_warm_hs(b, port, n_hs)
+            ) : 2
+          )
+        )
       )
     )
   );
