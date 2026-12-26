@@ -130,6 +130,34 @@ effect(write) fn emit(out:int,okc:int,seq:int,rpl:int,p50:int,p95:int,p99:int,mx
   let o11=dec(out,o10+5+((s1(out,o10,32)+s1(out,o10+1,102)+s1(out,o10+2,100)+s1(out,o10+3,108)+s1(out,o10+4,61))&0),fdl) in
   sys_write(1,out,o11+1+(s1(out,o11,10)&0));
 
+fn sck(hs:int)->int=
+  g64(hs,0)*131+g64(hs,8)*37+g64(hs,16)*29+g64(hs,24)*23+g64(hs,32)*19+g64(hs,40)*17+g64(hs,48)*7+1347310407;
+
+fn senc(sb:int,hs:int)->int=
+  (p32(sb,0,1347310407)+p32(sb,4,1)+p64(sb,8,g64(hs,0))+p64(sb,16,g64(hs,8))+p64(sb,24,g64(hs,16))+p64(sb,32,g64(hs,24))+p64(sb,40,g64(hs,32))+p64(sb,48,g64(hs,40))+p64(sb,56,g64(hs,48))+p64(sb,64,sck(hs)))&0;
+
+fn sdec(sb:int,rs:int)->int=
+  (g32(sb,0)!=1347310407||g32(sb,4)!=1)?(0-1):
+  (let _w=p64(rs,0,g64(sb,8))+p64(rs,8,g64(sb,16))+p64(rs,16,g64(sb,24))+p64(rs,24,g64(sb,32))+p64(rs,32,g64(sb,40))+p64(rs,40,g64(sb,48))+p64(rs,48,g64(sb,56)) in
+   g64(sb,64)==sck(rs+(_w&0))?1:(0-1));
+
+fn spath(b:int)->int=
+  (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,99)+s1(b,10,112)+s1(b,11,50)+s1(b,12,46)+s1(b,13,115)+s1(b,14,110)+s1(b,15,112)+s1(b,16,0))&0;
+
+effect(openat,read,write,close) fn snap_roundtrip(m:int,hs:int,rs:int)->int=
+  let pb=m+12800 in let sb=m+13056 in let rb=m+13312 in
+  let _p=spath(pb)+senc(sb,hs) in
+  let fw=sys_openat(0-100,pb+(_p&0),577,420) in
+  let wr=fw>=0?sys_write(fw,sb,72):(0-1) in
+  let _cw=fw>=0?sys_close(fw+(wr&0)):0 in
+  let fr=wr==72?sys_openat(0-100,pb+(_cw&0),0,0):(0-1) in
+  let rd=fr>=0?sys_read(fr,rb,72):(0-1) in
+  let _cr=fr>=0?sys_close(fr+(rd&0)):0 in
+  let ok=(rd==72&&sdec(rb+(_cr&0),rs)==1&&g64(rs,0)==g64(hs,0)&&g64(rs,48)==g64(hs,48))?1:0 in
+  let _tm=p64(rb,64,g64(rb,64)+1) in
+  let tneg=sdec(rb+(_tm&0),rs)==(0-1)?1:0 in
+  ok+(tneg<<1);
+
 fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
   let _w=p64(hs,0,0)+p64(hs,8,0)+p64(hs,16,0)+p64(hs,24,0)+p64(hs,32,0)+p64(hs,40,0)+p64(hs,48,0)+p64(ctx,104,0)+p64(ctx,112,0) in
   let _i=iterate(wrpl,512,0,ctx+(_w&0)) in
@@ -148,7 +176,7 @@ effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
   let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
   n1+n2+n3+n4+n5+n6+n7;
 
-effect(net_tcp,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
+effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
   let m=sys_mmap_rw(65536) in
   let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98) in
   let sv=sys_socket(1,2,0) in let bs=sv>=0?sys_bind(sv,m,al):(0-1) in
@@ -169,9 +197,11 @@ effect(net_tcp,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
   let wd=csb==0?wall(cb,tx,fld):(0-1) in let dd=wd==fld?srv1(sv,rx,hs,m+16384,m+6144,m+5120):0 in
   let rd=dd==1?rfrm(cb,tx,256):(0-1) in let sqf=g64(hs+(dd&0),0) in
   let dup=(cres(tx,rd,5,1024)==1&&g16(tx,12)==3&&g64(tx,24)==1024&&sqf==1024)?1:0 in
-  let ng=negs(m+1920,m+5120,m+16384,ctx+(dup&0),csb) in
+  let sr=snap_roundtrip(m,hs+(dup&0),m+13568) in
+  let snok=(sr&1)==1?1:0 in let sntg=(sr>>1)==1?1:0 in
+  let ng=negs(m+1920,m+5120,m+16384,ctx+(snok&0),csb)+sntg in
   let _cl=sys_close(sv+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
   let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv?0:1 in let _cp=sys_close(pr) in
-  let ps=(okc==1024&&sqf==1024&&rpl==1&&dup==1&&p99<5000&&ng==7&&fdl==0)?1:0 in
+  let ps=(okc==1024&&sqf==1024&&rpl==1&&dup==1&&snok==1&&p99<5000&&ng==8&&fdl==0)?1:0 in
   let _e=emit(m+3584,okc,sqf,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
   sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
