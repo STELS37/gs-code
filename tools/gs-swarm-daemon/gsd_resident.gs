@@ -324,17 +324,19 @@ effect(mmap) fn gsd_tri_check_step(ok:int, i:int, mem:int) -> int =
     gsd_tri_has(mem, buf_byte(rx, qs) & 255, buf_byte(rx, qs + 1) & 255, buf_byte(rx, qs + 2) & 255)
   );
 
-effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
-  // st packs: bits[0..23] = line_start, bits[24..25] = col (0,1,2)
-  // mem[792] holds current col-1 FNV-1a hash
-  let syms = mem + 262144 in
-  let c = buf_byte(syms, i) & 255 in
-  let utri = i >= 2 ? gsd_tri_set(mem, buf_byte(syms, i - 2) & 255, buf_byte(syms, i - 1) & 255, c) : 0 in
+effect(mmap) fn gsd_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> int =
+  // Inlined trigram Bloom set + fast col-1 hash + line-end HT insert
+  let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 262143 in
+  let bm = mem + 16737280 in
+  let toff = htri >> 3 in
+  let tmask = 1 << (htri & 7) in
+  let utri = buf_set_byte(bm, toff, (buf_byte(bm, toff) & 255) | tmask) in
   let ls = (st + (utri & 0)) & 16777215 in
   let col = (st >> 24) & 3 in
   c == 10 ? (
     let llen = (i - ls) + 1 in
-    let h = gsd_get_u64(mem, 792) in
+    let h = buf_u64(mem, 792) in
+    let syms = mem + 262144 in
     let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(syms, ls) & 255) != 35) ? (
       let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
       let u0 = gsd_put_u64(mem, 776, h & 131071) in
@@ -349,11 +351,58 @@ effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
     ls | (ncol << 24)
   ) :
   col == 1 ? (
-    let h = gsd_get_u64(mem, 792) in
+    let h = buf_u64(mem, 792) in
     let nh = gsd_mix62(h, c) in
     let u = gsd_put_u64(mem, 792, nh) in
     st + (u & 0)
   ) : st;
+
+effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let c = buf_byte(syms, i) & 255 in
+  i >= 2 ? gsd_idx_one(st, i, buf_byte(syms, i - 2) & 255, buf_byte(syms, i - 1) & 255, c, mem) : (
+    let ls = st & 16777215 in
+    let col = (st >> 24) & 3 in
+    c == 10 ? (
+      let u2 = gsd_put_u64(mem, 792, 1469598103934665603) in
+      ((i + 1) & 16777215) | (u2 & 0)
+    ) :
+    c == 9 ? (ls | ((col < 2 ? (col + 1) : 2) << 24)) :
+    col == 1 ? (
+      let u = gsd_put_u64(mem, 792, gsd_mix62(buf_u64(mem, 792), c)) in
+      st + (u & 0)
+    ) : st
+  );
+
+/// 8x-unrolled SWAR index step: 1 buf_u64 load per 8 bytes, zero redundant trigram byte loads.
+effect(mmap) fn gsd_index_chunk8_step(st:int, k:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let b = k << 3 in
+  let w = buf_u64(syms, b) in
+  let c0 = w & 255 in
+  let c1 = (w >> 8) & 255 in
+  let c2 = (w >> 16) & 255 in
+  let c3 = (w >> 24) & 255 in
+  let c4 = (w >> 32) & 255 in
+  let c5 = (w >> 40) & 255 in
+  let c6 = (w >> 48) & 255 in
+  let c7 = (w >> 56) & 255 in
+  let p2 = buf_byte(syms, b - 2) & 255 in
+  let p1 = buf_byte(syms, b - 1) & 255 in
+  let s0 = gsd_idx_one(st, b, p2, p1, c0, mem) in
+  let s1 = gsd_idx_one(s0, b + 1, p1, c0, c1, mem) in
+  let s2 = gsd_idx_one(s1, b + 2, c0, c1, c2, mem) in
+  let s3 = gsd_idx_one(s2, b + 3, c1, c2, c3, mem) in
+  let s4 = gsd_idx_one(s3, b + 4, c2, c3, c4, mem) in
+  let s5 = gsd_idx_one(s4, b + 5, c3, c4, c5, mem) in
+  let s6 = gsd_idx_one(s5, b + 6, c4, c5, c6, mem) in
+  gsd_idx_one(s6, b + 7, c5, c6, c7, mem);
+
+effect(mmap) fn gsd_index_tail_step(st:int, j:int, mem:int) -> int =
+  gsd_index_byte_step(st, gsd_get_u64(mem, 720) + j, mem);
+
+effect(mmap) fn gsd_index_chunk8_step_off(st:int, k:int, mem:int) -> int =
+  gsd_index_chunk8_step(st, k + 1, mem);
 
 /// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
 effect(mmap) fn gsd_build_ht(mem:int) -> int =
@@ -364,8 +413,16 @@ effect(mmap) fn gsd_build_ht(mem:int) -> int =
   let u1 = iterate(gsd_tri_clear_step, 4096, 0, mem + 16737280 + (u1a & 0)) in
   let u2 = gsd_put_u64(mem, 792, 1469598103934665603) in
   slen <= 0 ? ((u1 + u2) & 0) : (
-    let r = iterate(gsd_index_byte_step, slen, 0, mem + ((u1 + u2) & 0)) in
-    r & 0
+    let m0 = mem + ((u1 + u2) & 0) in
+    let pre = slen < 8 ? slen : 8 in
+    let s0 = iterate(gsd_index_byte_step, pre, 0, m0) in
+    let rem_all = slen - pre in
+    let chunks = rem_all >> 3 in
+    let tail = rem_all & 7 in
+    let s1 = chunks > 0 ? iterate(gsd_index_chunk8_step_off, chunks, s0, m0) : s0 in
+    let ut = tail > 0 ? gsd_put_u64(m0, 720, pre + (chunks << 3)) : 0 in
+    let s2 = tail > 0 ? iterate(gsd_index_tail_step, tail, s1, m0 + (ut & 0)) : s1 in
+    s2 & 0
   );
 
 // --- O(1) Incremental Single-Symbol Upsert (GS-V3-WAVE3-GSD-INOTIFY-ATLAS-SYMBOL-SYNC) ---
