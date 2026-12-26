@@ -1681,6 +1681,34 @@ case "$CMD" in
       rm -f "$_o32_man"
       exit "$_o32_rc"
     fi
+    if [ "${1:-}" = "link-dir" ] && [ "$#" -eq 4 ]; then
+      shift
+      _o32_cdir="$1"; _o32_out="$2"; _o32_sdir="$3"
+      _o32_man="/tmp/gs-o32-man-$$.txt"
+      trap 'rm -f "$_o32_man"' EXIT INT TERM
+      : > "$_o32_man"
+      for _o32_f in "$_o32_sdir"/*.bin; do
+        [ -f "$_o32_f" ] || continue
+        _o32_base=$(basename "$_o32_f" .bin)
+        _o32_id="${_o32_base%%_*}"
+        while [ "${_o32_id#0}" != "$_o32_id" ] && [ -n "${_o32_id#0}" ]; do _o32_id="${_o32_id#0}"; done
+        _o32_relf="$_o32_sdir/$_o32_base.rel"
+        _o32_pairs=""
+        _o32_cnt=0
+        if [ -f "$_o32_relf" ]; then
+          while read -r _o32_ro _o32_ts; do
+            [ -n "${_o32_ro:-}" ] && [ -n "${_o32_ts:-}" ] || continue
+            _o32_pairs="$_o32_pairs $_o32_ro $_o32_ts"
+            _o32_cnt=$((_o32_cnt + 1))
+          done < "$_o32_relf"
+        fi
+        printf '%s %s %s%s\n' "$_o32_id" "$_o32_f" "$_o32_cnt" "$_o32_pairs" >> "$_o32_man"
+      done
+      env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_man" "$_o32_out"
+      _o32_rc=$?
+      rm -f "$_o32_man"
+      exit "$_o32_rc"
+    fi
     exec env -i PATH="" "$_o32_bin" "$@"
     ;;
   handoff)

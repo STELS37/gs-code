@@ -707,7 +707,7 @@ fn cmd_build(b:int, force_verify:int) -> int =
 //   331776..339967  : sym_off[0..1023] (u64)
 //   339968..348159  : sym_present[0..1023] (u64)
 //   348160..364543  : reloc_table (max 1024 * 16 B: abs_patch_off:u64, target_sym:u64)
-//   364544..495615  : index.o32r fast-path buffer (96 B hdr + 88 B*tot + linked ELF64)
+//   786432..1114111 : index.o32r fast-path buffer (96 B hdr + 88 B*tot + linked ELF64, max 512 entries)
 //   495616..496127  : indexr_path scratch (<cache_dir>/obj/index.o32r)
 // =====================================================================
 
@@ -805,7 +805,7 @@ fn verify_o32v2_chunk(b:int, rsz:int, sym_id:int, code_len:int, n_relocs:int) ->
 
 effect(mmap, openat, fstat, close)
 fn record_idxr_entry(b:int, tot:int, chunk_sz:int) -> int =
-  let eoff = 364544 + 96 + tot * 88 in
+  let eoff = 786432 + 96 + tot * 88 in
   let sr = stat_nofollow(b, 6144) in
   let m_sec = sr == 0 ? rd64(b, 2048 + 88) : 0 in
   let m_nsec = sr == 0 ? rd64(b, 2048 + 96) : 0 in
@@ -835,43 +835,49 @@ fn copy_reloc_rb_step(b:int, i:int) -> int =
   let _w = wr64(b, dst, cur + roff) + wr64(b, dst + 8, tsym) in
   _w != 999999999 ? b : b;
 
-// O(1) open-addressing AST-hash table for v2 variable-length index.o32r
-// Layout (above v1 hash table):
-//   589824..720895 : previous index.o32r snapshot (131,072 B)
-//   720896..722943 : 256-slot hash table (u64: idx+1, 0=empty)
-//   722944         : link_old_tot
-//   722952         : link_h
-//   722960         : link_done
-//   722968         : link_ent
+// Scaled O(1) 1024-slot open-addressing AST-hash table for v2 variable-length index.o32r (up to 512 entries)
+// Layout (well above v1 hash table):
+//   786432..1114111  : active index.o32r buffer (327,680 B)
+//   1114112..1441791 : previous index.o32r snapshot (327,680 B)
+//   1441792..1449983 : 1024-slot hash table (u64: idx+1, 0=empty)
+//   1449984          : link_old_tot
+//   1449992          : link_h
+//   1450000          : link_done
+//   1450008          : link_ent
+effect(mmap)
+fn ast_sha_bucket1024(b:int, off:int) -> int =
+  ((gb(b, off) * 131) + (gb(b, off + 1) * 31) + (gb(b, off + 2) * 17) + (gb(b, off + 3) * 7) +
+   (gb(b, off + 4) * 3) + gb(b, off + 5)) & 1023;
+
 effect(mmap)
 fn hashr_ins_probe(b:int, k:int) -> int =
-  let done = rd64(b, 722960) in
+  let done = rd64(b, 1450000) in
   done != 0 ? b : (
-    let slot = (rd64(b, 722952) + k) & 255 in
-    let cur = rd64(b, 720896 + slot * 8) in
+    let slot = (rd64(b, 1449992) + k) & 1023 in
+    let cur = rd64(b, 1441792 + slot * 8) in
     cur == 0 ? (
-      let _w = wr64(b, 720896 + slot * 8, rd64(b, 722968) + 1) + wr64(b, 722960, 1) in
+      let _w = wr64(b, 1441792 + slot * 8, rd64(b, 1450008) + 1) + wr64(b, 1450000, 1) in
       _w != 999999999 ? b : b
     ) : b
   );
 
 effect(mmap)
 fn hashr_idx_insert_step(b:int, i:int) -> int =
-  let eoff = 589824 + 96 + i * 88 in
-  let h = ast_sha_bucket(b, eoff) in
-  let _s = wr64(b, 722952, h) + wr64(b, 722960, 0) + wr64(b, 722968, i) in
-  _s != 999999999 ? iterate(hashr_ins_probe, 256, b) : b;
+  let eoff = 1114112 + 96 + i * 88 in
+  let h = ast_sha_bucket1024(b, eoff) in
+  let _s = wr64(b, 1449992, h) + wr64(b, 1450000, 0) + wr64(b, 1450008, i) in
+  _s != 999999999 ? iterate(hashr_ins_probe, 1024, b) : b;
 
 effect(mmap)
 fn hashr_find_probe(b:int, k:int) -> int =
-  let done = rd64(b, 722960) in
+  let done = rd64(b, 1450000) in
   done != 0 ? b : (
-    let slot = (rd64(b, 722952) + k) & 255 in
-    let ent = rd64(b, 720896 + slot * 8) in
-    ent == 0 ? (wr64(b, 722960, 1) != 999999999 ? b : b) : (
-      let old_eoff = 589824 + 96 + (ent - 1) * 88 in
+    let slot = (rd64(b, 1449992) + k) & 1023 in
+    let ent = rd64(b, 1441792 + slot * 8) in
+    ent == 0 ? (wr64(b, 1450000, 1) != 999999999 ? b : b) : (
+      let old_eoff = 1114112 + 96 + (ent - 1) * 88 in
       ct_eq(b, 1152, old_eoff, 64) == 1 ? (
-        let _w = wr64(b, 722968, ent) + wr64(b, 722960, 1) in
+        let _w = wr64(b, 1450008, ent) + wr64(b, 1450000, 1) in
         _w != 999999999 ? b : b
       ) : b
     )
@@ -880,14 +886,14 @@ fn hashr_find_probe(b:int, k:int) -> int =
 // Verify chunk matches previous index.o32r snapshot via O(1) AST-hash lookup + stat
 effect(mmap, openat, fstat, close)
 fn try_old_idxr_hit(b:int, chunk_sz:int) -> int =
-  let old_tot = rd64(b, 722944) in
+  let old_tot = rd64(b, 1449984) in
   old_tot <= 0 ? 0 : (
-    let h = ast_sha_bucket(b, 1152) in
-    let _s = wr64(b, 722952, h) + wr64(b, 722960, 0) + wr64(b, 722968, 0) in
-    let b0 = _s != 999999999 ? iterate(hashr_find_probe, 256, b) : b in
-    let ent = rd64(b0, 722968) in
+    let h = ast_sha_bucket1024(b, 1152) in
+    let _s = wr64(b, 1449992, h) + wr64(b, 1450000, 0) + wr64(b, 1450008, 0) in
+    let b0 = _s != 999999999 ? iterate(hashr_find_probe, 1024, b) : b in
+    let ent = rd64(b0, 1450008) in
     ent == 0 ? 0 : (
-      let old_eoff = 589824 + 96 + (ent - 1) * 88 in
+      let old_eoff = 1114112 + 96 + (ent - 1) * 88 in
       let sr = stat_nofollow(b0, 6144) in
       let sz = sr == 0 ? rd64(b0, 2048 + 48) : -1 in
       let m_sec = sr == 0 ? rd64(b0, 2048 + 88) : -1 in
@@ -1000,7 +1006,7 @@ effect(mmap, openat, fstat, close)
 fn fast_link_entry_step(b:int, i:int) -> int =
   rd64(b, 152) == 0 ? b : (
     let obj_len = rd64(b, 56) in
-    let eoff = 364544 + 96 + i * 88 in
+    let eoff = 786432 + 96 + i * 88 in
     let b1 = build_chunk_path_from(b, obj_len, eoff) in
     let sr = stat_nofollow(b1, 6144) in
     let sz = sr == 0 ? rd64(b1, 2048 + 48) : -1 in
@@ -1050,7 +1056,7 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     sb(bz, 73728 + 135, 0) + sb(bz, 73728 + 136, 0) +
     sb(bz, 73728 + 137, 15) + sb(bz, 73728 + 138, 5) +
     wr64(bz, 348160, 121) + wr64(bz, 348168, 0) in
-  let b2 = (_init + _stub) != 999999999 ? iterate(link_line_step, 128, bz) : bz in
+  let b2 = (_init + _stub) != 999999999 ? iterate(link_line_step, 512, bz) : bz in
   let err1 = rd64(b2, 120) in
   err1 != 0 ? (
     let _w = err1 == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
@@ -1074,17 +1080,17 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
         _w != 999999999 ? 3 : 3
       ) : (
         let _ih =
-          sb(b5, 364544 + 0, 71) + sb(b5, 364544 + 1, 82) +
-          sb(b5, 364544 + 2, 51) + sb(b5, 364544 + 3, 50) +
-          wr32(b5, 364544 + 4, 2) +
-          wr32(b5, 364544 + 8, tot) +
-          wr32(b5, 364544 + 12, mlen) +
-          wr64(b5, 364544 + 16, mfv) +
-          wr32(b5, 364544 + 24, total_sz) +
-          wr32(b5, 364544 + 28, reloc_cnt) in
-        let b6 = _ih != 999999999 ? memcpy_buf(b5, 364544 + 32, 1056, 64) : b5 in
-        let b7 = memcpy_buf(b6, 364544 + 96 + tot * 88, 73728, total_sz) in
-        let _iw = write_nofollow(b7, 495616, 364544, 96 + tot * 88 + total_sz, 420) in
+          sb(b5, 786432 + 0, 71) + sb(b5, 786432 + 1, 82) +
+          sb(b5, 786432 + 2, 51) + sb(b5, 786432 + 3, 50) +
+          wr32(b5, 786432 + 4, 2) +
+          wr32(b5, 786432 + 8, tot) +
+          wr32(b5, 786432 + 12, mlen) +
+          wr64(b5, 786432 + 16, mfv) +
+          wr32(b5, 786432 + 24, total_sz) +
+          wr32(b5, 786432 + 28, reloc_cnt) in
+        let b6 = _ih != 999999999 ? memcpy_buf(b5, 786432 + 32, 1056, 64) : b5 in
+        let b7 = memcpy_buf(b6, 786432 + 96 + tot * 88, 73728, total_sz) in
+        let _iw = write_nofollow(b7, 495616, 786432, 96 + tot * 88 + total_sz, 420) in
         _iw != 999999999 ? print_link_summary(b7, rd64(b7, 96), rd64(b7, 104), tot, reloc_cnt, 0, 1056, t0) : 0
       )
     )
@@ -1115,37 +1121,37 @@ fn cmd_link(b:int, force_verify:int) -> int =
     let mfv = fnv64_buf(b2, 8192, mlen) in
     let _ms = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 144, mfv) in
     let b3 = _ms != 999999999 ? b2 : b2 in
-    let _rst = wr64(b3, 722944, 0) in
+    let _rst = wr64(b3, 1449984, 0) in
     let b3r = _rst != 999999999 ? b3 : b3 in
-    let isz = force_verify != 0 ? -1 : read_nofollow(b3r, 495616, 364544, 130000) in
+    let isz = force_verify != 0 ? -1 : read_nofollow(b3r, 495616, 786432, 320000) in
     let prev_ok = (isz >= 96 &&
-      gb(b3r, 364544) == 71 && gb(b3r, 364544 + 1) == 82 &&
-      gb(b3r, 364544 + 2) == 51 && gb(b3r, 364544 + 3) == 50 &&
-      rd32(b3r, 364544 + 4) == 2 &&
-      rd32(b3r, 364544 + 8) >= 0 && rd32(b3r, 364544 + 8) <= 128 &&
-      rd32(b3r, 364544 + 24) > 0 &&
-      isz == 96 + rd32(b3r, 364544 + 8) * 88 + rd32(b3r, 364544 + 24)) ? 1 : 0 in
-    let b3s = prev_ok == 1 ? memcpy_buf(b3r, 589824, 364544, isz) : b3r in
-    let old_cnt = prev_ok == 1 ? rd32(b3s, 364544 + 8) : 0 in
-    let _ot = wr64(b3s, 722944, old_cnt) in
-    let b3z = (_ot != 999999999 && old_cnt > 0) ? zero_buf(b3s, 720896, 2048) : b3s in
+      gb(b3r, 786432) == 71 && gb(b3r, 786432 + 1) == 82 &&
+      gb(b3r, 786432 + 2) == 51 && gb(b3r, 786432 + 3) == 50 &&
+      rd32(b3r, 786432 + 4) == 2 &&
+      rd32(b3r, 786432 + 8) >= 0 && rd32(b3r, 786432 + 8) <= 512 &&
+      rd32(b3r, 786432 + 24) > 0 &&
+      isz == 96 + rd32(b3r, 786432 + 8) * 88 + rd32(b3r, 786432 + 24)) ? 1 : 0 in
+    let b3s = prev_ok == 1 ? memcpy_buf(b3r, 1114112, 786432, isz) : b3r in
+    let old_cnt = prev_ok == 1 ? rd32(b3s, 786432 + 8) : 0 in
+    let _ot = wr64(b3s, 1449984, old_cnt) in
+    let b3z = (_ot != 999999999 && old_cnt > 0) ? zero_buf(b3s, 1441792, 8192) : b3s in
     let b3 = old_cnt > 0 ? iterate(hashr_idx_insert_step, old_cnt, b3z) : b3z in
     (prev_ok == 1 &&
-     rd32(b3, 364544 + 12) == mlen &&
-     rd64(b3, 364544 + 16) == mfv) ? (
-      let tot = rd32(b3, 364544 + 8) in
-      let total_sz = rd32(b3, 364544 + 24) in
-      let reloc_cnt = rd32(b3, 364544 + 28) in
-      (tot >= 0 && tot <= 128 && total_sz > 0 && isz == 96 + tot * 88 + total_sz) ? (
+     rd32(b3, 786432 + 12) == mlen &&
+     rd64(b3, 786432 + 16) == mfv) ? (
+      let tot = rd32(b3, 786432 + 8) in
+      let total_sz = rd32(b3, 786432 + 24) in
+      let reloc_cnt = rd32(b3, 786432 + 28) in
+      (tot >= 0 && tot <= 512 && total_sz > 0 && isz == 96 + tot * 88 + total_sz) ? (
         let _fo = wr64(b3, 152, 1) in
         let b4 = _fo != 999999999 ? iterate(fast_link_entry_step, tot, b3) : b3 in
         rd64(b4, 152) == 1 ? (
-          let elf_off = 364544 + 96 + tot * 88 in
+          let elf_off = 786432 + 96 + tot * 88 in
           let wrc = write_nofollow(b4, 5632, elf_off, total_sz, 493) in
           wrc < 0 ? (
             let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
-          ) : print_link_summary(b4, tot, 0, tot, reloc_cnt, 1, 364544 + 32, rd64(b4, 160))
+          ) : print_link_summary(b4, tot, 0, tot, reloc_cnt, 1, 786432 + 32, rd64(b4, 160))
         ) : cmd_link_full(b4, mlen, obj_len, mfv, rd64(b4, 160))
       ) : cmd_link_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
     ) : cmd_link_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
