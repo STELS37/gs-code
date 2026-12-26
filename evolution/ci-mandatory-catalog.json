@@ -229,15 +229,17 @@
     },
     {
       "id": "gs-proof-receipt-selftest",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py",
-        "std/proof_receipt.gs"
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
       ],
       "depends_on": [],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYM_P= PASS5/5"
       },
       "real_failures": [
         "prc1_tamper_accepted",
@@ -250,11 +252,9 @@
         "phase4_mutation_prc1"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--arena-runner",
-        "--selftest-proof-receipt",
-        "--self-test"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-proof-receipt"
       ],
       "status": "active"
     },
@@ -325,16 +325,19 @@
     },
     {
       "id": "test-phase3-symbol-store",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYM_3= PASS12/12"
       },
       "real_failures": [
         "stale_cas_commit",
@@ -349,24 +352,27 @@
         "phase3_symbol_store_txlog"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--selftest-phase3-symbol-store"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-phase3"
       ],
       "status": "active"
     },
     {
       "id": "test-phase3-txlog-recovery",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYM_T= PASS9/9"
       },
       "real_failures": [
         "truncated_txlog_accepted",
@@ -381,10 +387,9 @@
         "phase3_symbol_store_txlog"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--txlog",
-        "--selftest-phase3-symbol-store"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-txlog"
       ],
       "status": "active"
     },
@@ -422,16 +427,19 @@
     },
     {
       "id": "test-phase4-prc1-replay",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYM_R= PASS7/7"
       },
       "real_failures": [
         "receipt_replay_mismatch",
@@ -444,10 +452,9 @@
         "phase4_mutation_prc1"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--arena-runner",
-        "--selftest-phase4-prc1-replay"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-prc1-replay"
       ],
       "status": "active"
     },
@@ -943,16 +950,19 @@
     },
     {
       "id": "test-native-symstore-parity",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYM_N= PASS8/8"
       },
       "real_failures": [
         "script_nonzero_exit",
@@ -965,10 +975,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--selftest-native-symstore-parity",
-        "--selftest-phase3-symbol-store"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-native-parity"
       ],
       "status": "active"
     },
@@ -1030,17 +1039,17 @@
     },
     {
       "id": "landlock-least-privilege-check",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and LANDLOCK_STATUS=PASS with LANDLOCK_ABI>=6"
       },
       "real_failures": [
         "landlock_abi_unsupported",
@@ -1055,10 +1064,9 @@
         "continuous_evolution_activation"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--gs-activate",
-        "--landlock-check"
+        "sh",
+        "-c",
+        "out=$(env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --sandbox-landlock 2>&1) || exit 1; printf '%s\\n' \"$out\"; case \"$out\" in *'LANDLOCK_STATUS=PASS'*) ;; *) exit 1;; esac; abi=$(printf '%s\\n' \"$out\" | sed -n 's/.*LANDLOCK_ABI=\\([0-9][0-9]*\\).*/\\1/p'); [ -n \"$abi\" ] && [ \"$abi\" -ge 6 ]"
       ],
       "status": "active"
     },
