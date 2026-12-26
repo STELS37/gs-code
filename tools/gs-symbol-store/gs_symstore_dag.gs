@@ -313,7 +313,7 @@ effect(mmap)
 fn sha_k_init_step(b:int, i:int) -> int =
   wr64(b, 19000 + i * 8, sha256_k(i)) != 999999999 ? b : b;
 
-// Phase 3.5/3.6: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564, ".scache\0" at 19576
+// Phase 3.5/3.6/3.11: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564, ".scache\0" at 19576, "REFS_INDEX\0" at 19584
 effect(mmap)
 fn p35_put_strs(b:int) -> int =
   let z =
@@ -326,7 +326,11 @@ fn p35_put_strs(b:int) -> int =
     buf_set_byte(b, 19570, 101) + buf_set_byte(b, 19571, 0) +
     buf_set_byte(b, 19576, 46) + buf_set_byte(b, 19577, 115) + buf_set_byte(b, 19578, 99) +
     buf_set_byte(b, 19579, 97) + buf_set_byte(b, 19580, 99) + buf_set_byte(b, 19581, 104) +
-    buf_set_byte(b, 19582, 101) + buf_set_byte(b, 19583, 0) in
+    buf_set_byte(b, 19582, 101) + buf_set_byte(b, 19583, 0) +
+    buf_set_byte(b, 19584, 82) + buf_set_byte(b, 19585, 69) + buf_set_byte(b, 19586, 70) +
+    buf_set_byte(b, 19587, 83) + buf_set_byte(b, 19588, 95) + buf_set_byte(b, 19589, 73) +
+    buf_set_byte(b, 19590, 78) + buf_set_byte(b, 19591, 68) + buf_set_byte(b, 19592, 69) +
+    buf_set_byte(b, 19593, 88) + buf_set_byte(b, 19594, 0) in
   z != 999999999 ? b : b;
 
 effect(mmap)
@@ -1443,7 +1447,9 @@ fn cmd_cas_put(b:int) -> int =
          let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
          let rw_rc = write_file_atomic(b19, 11136, 10112, 15376, p5, 1) in
          let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
-         (ul >= -999999999 && rw_rc != 0) ?
+         let b_ri = (ul >= -999999999 && rw_rc == 0) ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
+         let ul_ri = (ul >= -999999999 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
+         (ul_ri >= -999999999 && rw_rc != 0) ?
            (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
          (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
           let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
@@ -1600,6 +1606,74 @@ fn idx_emit_row(b:int, i:int) -> int =
   wr64(b4, 2512, p10) != 999999999 ? b4 : b4;
 
 // dag-commit <store> [--parent <sha|HEAD|NONE>] [--json]
+// Phase 3.11: Sorted flat Ref Bundle Cache (<store>/dag/REFS_INDEX)
+// Format: <sha64>\t<name>\t<sig64>\t<obj_size_or_empty>\n
+// Scalar slots: 3064=pos, 3072=len, 3080=cnt, 3088=ok, 3096=ridx_verified
+effect(mmap)
+fn ridx_emit_row(b:int, i:int) -> int =
+  let pos = rd64(b, 2504) in
+  let ent = 6553600 + i * 320 in
+  let p1 = buf_app_sha64_fast(b, 1310720, pos, ent, 1048000) in
+  let p2 = buf_app_u8(b, 1310720, p1, 9, 1048000) in
+  let p3 = buf_app_cstr_fast(b, 1310720, p2, ent + 144, 1048000) in
+  let p4 = buf_app_u8(b, 1310720, p3, 9, 1048000) in
+  let p5 = buf_app_sha64_fast(b, 1310720, p4, ent + 72, 1048000) in
+  let p6 = buf_app_u8(b, 1310720, p5, 9, 1048000) in
+  let csz = rd64(b, ent + 304) in
+  let p7 = csz >= 0 ? buf_append_i64(b, 1310720, p6, csz) : p6 in
+  let p8 = buf_app_u8(b, 1310720, p7, 10, 1048570) in
+  wr64(b, 2504, p8) != 999999999 ? b : b;
+
+effect(mmap)
+fn ridx_parse_step(b:int, iter_i:int) -> int =
+  let ok = rd64(b, 3088) in
+  let pos = rd64(b, 3064) in
+  let len = rd64(b, 3072) in
+  (ok == 0 || pos >= len) ? b :
+  ((pos + 132 >= len || buf_byte(b, 1310720 + pos + 64) != 9) ?
+     (wr64(b, 3088, 0) != 999999999 ? b : b) :
+   (let q1 = pos + 65 in
+    let lim2 = (q1 + 161) < len ? (q1 + 161) : len in
+    let p2 = find_tab_or_nl(b, 1310720, q1, lim2) in
+    let l1 = p2 - q1 in
+    (l1 <= 0 || l1 >= 160 || p2 >= len || buf_byte(b, 1310720 + p2) != 9) ?
+      (wr64(b, 3088, 0) != 999999999 ? b : b) :
+    (let q2 = p2 + 1 in
+     let p3 = q2 + 64 in
+     (p3 >= len) ?
+       (wr64(b, 3088, 0) != 999999999 ? b : b) :
+     (let t3 = buf_byte(b, 1310720 + p3) in
+      (t3 != 9 && t3 != 10) ?
+        (wr64(b, 3088, 0) != 999999999 ? b : b) :
+      (let q3 = t3 == 9 ? (p3 + 1) : -1 in
+       let lim4 = q3 >= 0 ? (((q3 + 22) < len) ? (q3 + 22) : len) : p3 in
+       let p4 = q3 >= 0 ? find_tab_or_nl(b, 1310720, q3, lim4) : p3 in
+       (p4 >= len || buf_byte(b, 1310720 + p4) != 10) ?
+         (wr64(b, 3088, 0) != 999999999 ? b : b) :
+       (let cnt = rd64(b, 3080) in
+        cnt >= 5000 ? (wr64(b, 3088, 0) != 999999999 ? b : b) :
+        (let csz = q3 >= 0 ? parse_dec_at(b, 1310720, q3, p4) : -1 in
+         let ent = 6553600 + cnt * 320 in
+         let b1 = copy_bytes(b, ent, 1310720 + pos, 64) in
+         let z1 = buf_set_byte(b1, ent + 64, 0) in
+         let b2 = z1 != 999999999 ? copy_bytes(b1, ent + 144, 1310720 + q1, l1) : b1 in
+         let z2 = buf_set_byte(b2, ent + 144 + l1, 0) in
+         let b3 = z2 != 999999999 ? copy_bytes(b2, ent + 72, 1310720 + q2, 64) : b2 in
+         let z3 = buf_set_byte(b3, ent + 136, 0) + wr64(b3, ent + 304, csz) + wr64(b3, 3080, cnt + 1) + wr64(b3, 3064, p4 + 1) in
+         z3 != 999999999 ? b3 : b3)))))));
+
+effect(mmap, openat, read, close)
+fn load_refs_index(b:int, store:int) -> int =
+  let b1 = build_path4(b, 10112, store, 16693, 19584, 0) in
+  let sz = read_ref_fast(b1, 10112, 1310720, 1048000) in
+  (sz <= 0 || sz >= 1048000 || buf_byte(b1, 1310720 + sz - 1) != 10) ? -1 :
+  (let z0 = buf_set_byte(b1, 1310720 + sz, 0) + wr64(b1, 3064, 0) + wr64(b1, 3072, sz) + wr64(b1, 3080, 0) + wr64(b1, 3088, 1) in
+   let b2 = z0 != 999999999 ? iterate(ridx_parse_step, 5000, b1) : b1 in
+   let ok = rd64(b2, 3088) in
+   let pos = rd64(b2, 3064) in
+   let cnt = rd64(b2, 3080) in
+   (ok == 1 && pos == sz && cnt > 0) ? (wr64(b2, 2176, cnt) != 999999999 ? 0 : 0) : -1);
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_dag_commit(b:int) -> int =
   let argc = cli_argc() in
@@ -1664,6 +1738,12 @@ fn cmd_dag_commit(b:int) -> int =
         let b_s5 = build_path4(b_s4, 10112, 8192, 16693, 12672, 0) in
         let sc_rc = write_file_atomic(b_s5, 11648, 10112, 14224, 82, 0) in
         sc_rc != 0 ? (let e = emit_err(b_s5, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+        (let z_ri = wr64(b_s5, 2504, 0) in
+         let b_ri1 = (z_ri != 999999999 && cnt > 0) ? iterate(ridx_emit_row, cnt, b_s5) : b_s5 in
+         let ri_len = rd64(b_ri1, 2504) in
+         let b_ri2 = build_path4(b_ri1, 10112, 8192, 16693, 19584, 0) in
+         let ri_rc = ri_len > 0 ? write_file_atomic(b_ri2, 11648, 10112, 1310720, ri_len, 0) : 0 in
+         ri_rc < -999999999 ? 1 :
         (let bo = out_reset(b_s5) in
          let bo1 = out_cstr(bo, 17630) in
          let bo2 = out_bytes(bo1, 14096, 64) in
@@ -1675,7 +1755,7 @@ fn cmd_dag_commit(b:int) -> int =
          let bo8 = out_i64(bo7, cnt) in
          let bo9 = out_cstr(bo8, 17336) in
          let fl = out_flush(bo9, 1) in
-         fl >= -999999999 ? 0 : 0)))))));
+         fl >= -999999999 ? 0 : 0))))))));
 
 // materialize <store> <out_dir> [--json]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
@@ -1686,23 +1766,41 @@ fn cmd_materialize(b:int) -> int =
    let b2 = copy_argv(b1, 3, 8501000) in
    mkdir_ok(b2, 8501000) != 0 ?
      (let e = emit_err(b2, 16762, 8501000, 16820) in (e >= 0 ? 1 : 1)) :
-   (collect_refs(b2, 8192) != 0 ?
-     (let e = emit_err(b2, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
-   (let b3 = sort_refs_by_name(b2) in
-    let cnt = rd64(b3, 2176) in
-    // 1. Canonical snapshot merkle root (skip redundant SHA-256 when byte-identical to TREE_HEAD snapshot)
-    let z0 = wr64(b3, 2504, 0) in
-    let b4 = (z0 != 999999999 && cnt > 0) ? iterate(snap_emit_row, cnt, b3) : b3 in
-    let snap_len = rd64(b4, 2504) in
-    let b_th = build_path4(b4, 10112, 8192, 19550, 0, 0) in
-    let th_len = read_small_file(b_th, 10112, 13968, 80) in
-    let snap_hit = (th_len >= 64) ?
-      (let zt = buf_set_byte(b_th, 13968 + 64, 0) in
-       let b_sf = zt != 999999999 ? make_sha_file(b_th, 12672, 13968, 16709) : b_th in
-       let b_sp = build_path4(b_sf, 10112, 8192, 16418, 12672, 0) in
-       let clen = read_file_into(b_sp, 10112, 2359296, 1048576) in
-       (clen == snap_len && memeq_fast(b_sp, 1310720, 2359296, snap_len) == 1) ? 1 : 0) : 0 in
-    let b5 = snap_hit == 1 ? b_th : sha256_hex_at(b_th, 1310720, snap_len, 13968) in
+   (let ridx_rc = load_refs_index(b2, 8192) in
+    let b_ri = ridx_rc == 0 ?
+      (let z_r0 = wr64(b2, 2504, 0) in
+       let rcnt = rd64(b2, 2176) in
+       let b_rs = (z_r0 != 999999999 && rcnt > 0) ? iterate(snap_emit_row, rcnt, b2) : b2 in
+       let rsl = rd64(b_rs, 2504) in
+       let b_rt = build_path4(b_rs, 10112, 8192, 19550, 0, 0) in
+       let rthl = read_ref_fast(b_rt, 10112, 13968, 80) in
+       let rhit = (rthl >= 64) ?
+         (let zrt = buf_set_byte(b_rt, 13968 + 64, 0) in
+          let b_rsf = zrt != 999999999 ? make_sha_file(b_rt, 12672, 13968, 16709) : b_rt in
+          let b_rsp = build_path4(b_rsf, 10112, 8192, 16418, 12672, 0) in
+          let rcl = read_file_into(b_rsp, 10112, 2359296, 1048576) in
+          (rcl == rsl && memeq_fast(b_rsp, 1310720, 2359296, rsl) == 1) ? 1 : 0) : 0 in
+       wr64(b_rt, 3096, rhit) != 999999999 ? b_rt : b_rt) :
+      (wr64(b2, 3096, 0) != 999999999 ? b2 : b2) in
+    let fast_ok = rd64(b_ri, 3096) in
+    let fb_err = fast_ok == 1 ? 0 : collect_refs(b_ri, 8192) in
+    fb_err != 0 ?
+      (let e = emit_err(b_ri, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+    (let b3 = fast_ok == 1 ? b_ri : sort_refs_by_name(b_ri) in
+     let cnt = rd64(b3, 2176) in
+     // 1. Canonical snapshot merkle root (skip redundant SHA-256 when byte-identical to TREE_HEAD snapshot)
+     let z0 = fast_ok == 1 ? 0 : wr64(b3, 2504, 0) in
+     let b4 = fast_ok == 1 ? b3 : ((z0 != 999999999 && cnt > 0) ? iterate(snap_emit_row, cnt, b3) : b3) in
+     let snap_len = rd64(b4, 2504) in
+     let b_th = fast_ok == 1 ? b4 : build_path4(b4, 10112, 8192, 19550, 0, 0) in
+     let th_len = fast_ok == 1 ? 64 : read_ref_fast(b_th, 10112, 13968, 80) in
+     let snap_hit = fast_ok == 1 ? 1 : ((th_len >= 64) ?
+       (let zt = buf_set_byte(b_th, 13968 + 64, 0) in
+        let b_sf = zt != 999999999 ? make_sha_file(b_th, 12672, 13968, 16709) : b_th in
+        let b_sp = build_path4(b_sf, 10112, 8192, 16418, 12672, 0) in
+        let clen = read_file_into(b_sp, 10112, 2359296, 1048576) in
+        (clen == snap_len && memeq_fast(b_sp, 1310720, 2359296, snap_len) == 1) ? 1 : 0) : 0) in
+     let b5 = snap_hit == 1 ? b_th : sha256_hex_at(b_th, 1310720, snap_len, 13968) in
     let z1 = buf_set_byte(b5, 13968 + 64, 10) in
     let b6 = z1 != 999999999 ? build_path4(b5, 10112, 8501000, 16750, 0, 0) : b5 in
     let mr_rc = write_file_atomic(b6, 8501000, 10112, 13968, 65, 1) in
@@ -3136,7 +3234,9 @@ fn serve_cas_put(b:int) -> int =
        let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
        let rw_rc = write_file_atomic_fast(b19, 11136, 10112, 15376, p5, do_sync) in
        let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
-       (ul >= -999999999 && rw_rc != 0) ?
+       let b_ri = (ul >= -999999999 && rw_rc == 0) ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
+       let ul_ri = (ul >= -999999999 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
+       (ul_ri >= -999999999 && rw_rc != 0) ?
          (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
        (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
         let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
