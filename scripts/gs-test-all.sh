@@ -536,10 +536,11 @@ else
      && P_OUT="$(env -i PATH="" "$CP_C" projects "$ROOT/gs.projects.jsonl")" \
      && env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_target_router.gs" "$CP_R" --cli --regions 0 --scalars 0 >/dev/null \
      && R_OUT="$(env -i PATH="" "$CP_R" --selftest)" \
+     && RP_OUT="$(env -i PATH="" "$CP_R" check-projects "$ROOT/gs.projects.jsonl")" \
      && env -i PATH="" "$CP_R" check-file wasm32 "$ROOT/std/fnv1a.gs" >/dev/null \
      && env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_impact.gs" "$CP_I" --cli --regions 0 --scalars 0 >/dev/null \
      && I_OUT="$(env -i PATH="" "$CP_I" --selftest)"; then
-    echo "PASS: pure-gs-control-plane ($C_OUT | $P_OUT | $R_OUT | $I_OUT)"
+    echo "PASS: pure-gs-control-plane ($C_OUT | $P_OUT | $R_OUT | $RP_OUT | $I_OUT)"
     PASS=$((PASS + 1))
   else
     echo "FAIL: pure-gs-control-plane" >&2

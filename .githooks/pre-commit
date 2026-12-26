@@ -27,20 +27,20 @@ fi
 if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
 fi
-# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=63, mjs<=2, sh<=143, md<=416, junk=0)
+# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=42, mjs<=2, sh<=139, md<=416, junk=0)
 if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
   HYG_BIN="/tmp/gs-precommit-canon-$$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
   if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
     env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
-    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 63 8 2 143 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 42 8 2 139 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
   fi
 fi
 # 6. Pure-GS Control Plane check (continuation + passport + target router + impact) when staged
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.jsonl|tools/gs-canon/gs_(continuation|target_router|impact)\.gs)$' && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
   CB="/tmp/gs-pc-cont-$$.elf"; RB="/tmp/gs-pc-rtr-$$.elf"; IB="/tmp/gs-pc-imp-$$.elf"; trap 'rm -f "${HYG_BIN:-}" "$CB" "$RB" "$IB"' EXIT
   env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_continuation.gs" "$CB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$CB" --selftest >/dev/null && env -i PATH="" "$CB" check "$ROOT/CONTINUATION.jsonl" >/dev/null && env -i PATH="" "$CB" projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CONTINUATION)" >&2; exit 1; }
-  env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_target_router.gs" "$RB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$RB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_TARGET_ROUTER)" >&2; exit 1; }
+  env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_target_router.gs" "$RB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$RB" --selftest >/dev/null && env -i PATH="" "$RB" check-projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_TARGET_ROUTER)" >&2; exit 1; }
   env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_impact.gs" "$IB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
 fi
 exit 0

@@ -1,13 +1,13 @@
 // tools/gs-canon/gs_target_router.gs
 // Pure-GS Zero-Libc Multi-Target Capability Router (DET=1, zero_libc=1)
-// Enforces fail-closed platform capability contracts before codegen.
+// Enforces fail-closed platform capability contracts before codegen and across gs.projects.jsonl.
 // Capability bitmask:
-//   bit 0 (  1): compute          (pure deterministic math/state)
+//   bit 0 (  1): compute          (pure deterministic math/state, audio buffer synthesis)
 //   bit 1 (  2): fs_ro            (openat/read/close)
-//   bit 2 (  4): fs_rw            (write/rename/unlink)
+//   bit 2 (  4): fs_rw            (write/rename/unlink; storage_cas = fs_ro|fs_rw = 6)
 //   bit 3 (  8): net_tcp          (socket/connect/bind/accept)
 //   bit 4 ( 16): net_udp          (sendto/recvfrom)
-//   bit 5 ( 32): clock            (clock_gettime/timers)
+//   bit 5 ( 32): clock            (clock_gettime/timers, frame_budget_ms)
 //   bit 6 ( 64): proc_exec        (vfork/execve/wait4/pipe2)
 //   bit 7 (128): seccomp_landlock (prctl/seccomp/landlock)
 //   bit 8 (256): wasm_linear_mem  (WASM linear memory host)
@@ -16,6 +16,7 @@
 //   --selftest
 //   check <target> <req_mask>
 //   check-file <target> <file.gs>
+//   check-projects <gs.projects.jsonl>
 
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
@@ -98,6 +99,30 @@ fn target_sup_mask(p:int) -> int =
   (c0 == 119 && c1 == 101 && c2 == 98) ? 769 :
   (c0 == 97 && c1 == 110 && c2 == 100) ? 545 : (0 - 1);
 
+// Capability string to bitmask (fail-closed: unknown returns -1)
+fn cap_name_mask(buf:int, p:int, ln:int) -> int =
+  ln <= 0 ? (0 - 1) :
+  let c0 = ub(buf, p) in
+  let c1 = ln > 1 ? ub(buf, p + 1) : 0 in
+  let c2 = ln > 2 ? ub(buf, p + 2) : 0 in
+  let c3 = ln > 3 ? ub(buf, p + 3) : 0 in
+  let c4 = ln > 4 ? ub(buf, p + 4) : 0 in
+  let c6 = ln > 6 ? ub(buf, p + 6) : 0 in
+  (ln == 7 && c0 == 99 && c1 == 111 && c2 == 109) ? 1 :        // compute
+  (ln == 5 && c0 == 97 && c1 == 117 && c2 == 100) ? 1 :        // audio (deterministic buf)
+  (ln == 5 && c0 == 102 && c1 == 115 && c3 == 114) ? 2 :       // fs_ro
+  (ln == 5 && c0 == 102 && c1 == 115 && c3 == 119) ? 4 :       // fs_rw
+  (ln == 11 && c0 == 115 && c1 == 116 && c2 == 111) ? 6 :      // storage_cas (fs_ro|fs_rw)
+  (ln == 7 && c0 == 110 && c1 == 101 && c4 == 116) ? 8 :       // net_tcp
+  (ln == 7 && c0 == 110 && c1 == 101 && c4 == 117) ? 16 :      // net_udp
+  (ln == 5 && c0 == 99 && c1 == 108 && c2 == 111) ? 32 :       // clock
+  (ln == 15 && c0 == 102 && c1 == 114 && c6 == 98) ? 32 :      // frame_budget_ms
+  (ln == 9 && c0 == 112 && c1 == 114 && c2 == 111) ? 64 :      // proc_exec
+  (ln == 16 && c0 == 115 && c1 == 101 && c2 == 99) ? 128 :     // seccomp_landlock
+  (ln == 15 && c0 == 119 && c1 == 97 && c2 == 115) ? 256 :     // wasm_linear_mem
+  (ln == 13 && c0 == 102 && c1 == 114 && c6 == 115) ? 512 :    // frame_surface
+  (0 - 1);
+
 // Read file into st + 8192 (up to 524288 B)
 effect(read)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
@@ -127,22 +152,148 @@ fn scan_caps_step(acc:int, i:int, st:int) -> int =
   i >= n ? acc :
   let buf = st + 8192 in
   let m = sget(st, 11) in
-  // sys_openat -> fs_ro (2)
   let b1 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 111, 112, 101, 110) == 1) ? 2 : 0 in
-  // sys_socket -> net_tcp (8)
   let b3 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 115, 111, 99, 107) == 1) ? 8 : 0 in
-  // sys_sendto -> net_udp (16)
   let b4 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 115, 101, 110, 100) == 1) ? 16 : 0 in
-  // sys_clock -> clock (32)
   let b5 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 99, 108, 111, 99) == 1) ? 32 : 0 in
-  // sys_execve / sys_fork / sys_vfork -> proc_exec (64)
   let b6 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && (m4(buf, i + 4, n, 101, 120, 101, 99) == 1 || m4(buf, i + 4, n, 102, 111, 114, 107) == 1 || m4(buf, i + 4, n, 118, 102, 111, 114) == 1)) ? 64 : 0 in
-  // sys_seccomp / landlock -> seccomp_landlock (128)
   let b7 = (m4(buf, i, n, 115, 121, 115, 95) == 1 && m4(buf, i + 4, n, 115, 101, 99, 99) == 1) ? 128 : 0 in
   let nm = m | b1 | b3 | b4 | b5 | b6 | b7 in
   let s1 = nm != m ? sset(st, 11, nm) : st in
   acc + (s1 & 0);
 
+// === check-projects <gs.projects.jsonl> ===
+// Slots: 20=ls, 21=le, 22=cap_pos, 23=tgt_pos, 24=req_mask, 25=line_err, 26=in_q, 27=q_start
+//        28=kv_stage(0=key,1=colon,2=val), 29=key_start, 30=v_cnt, 31=total_n, 32=total_v, 33=total_f, 34=cur_pos, 35=file_len
+fn find_keys_step(acc:int, i:int, st:int) -> int =
+  let ls = sget(st, 20) in
+  let le = sget(st, 21) in
+  let p = ls + i in
+  p >= le ? acc :
+  let buf = st + 8192 in
+  // Match "capabilities":[  -> "cap + abil + itie + s":[
+  let is_cap = (sget(st, 22) < 0 && m4(buf, p, le, 34, 99, 97, 112) == 1 && m4(buf, p + 4, le, 97, 98, 105, 108) == 1 && m4(buf, p + 12, le, 115, 34, 58, 91) == 1) ? 1 : 0 in
+  let s1 = is_cap == 1 ? sset(st, 22, p + 16) : st in
+  // Match "targets":{ -> "tar + gets + ":{
+  let is_tgt = (sget(s1, 23) < 0 && m4(buf, p, le, 34, 116, 97, 114) == 1 && m4(buf, p + 4, le, 103, 101, 116, 115) == 1 && ub(buf, p + 8) == 34 && ub(buf, p + 9) == 58 && ub(buf, p + 10) == 123) ? 1 : 0 in
+  let s2 = is_tgt == 1 ? sset(s1, 23, p + 11) : s1 in
+  acc + (s2 & 0);
+
+fn parse_caps_arr_step(acc:int, i:int, st:int) -> int =
+  acc != 0 ? acc :
+  let le = sget(st, 21) in
+  let p = sget(st, 22) + i in
+  p >= le ? 1 :
+  let buf = st + 8192 in
+  let c = ub(buf, p) in
+  let in_q = sget(st, 26) in
+  in_q == 0 ? (
+    c == 93 ? 1 : // ']' end of array
+    c == 34 ? (let u = sset(sset(st, 26, 1), 27, p + 1) in 0 + (u & 0)) : 0
+  ) : (
+    c == 34 ? (
+      let qs = sget(st, 27) in
+      let cm = cap_name_mask(buf, qs, p - qs) in
+      let s1 = cm < 0 ? sset(st, 25, 1) : sset(st, 24, sget(st, 24) | cm) in
+      let s2 = sset(s1, 26, 0) in
+      0 + (s2 & 0)
+    ) : 0
+  );
+
+fn parse_tgts_obj_step(acc:int, i:int, st:int) -> int =
+  acc != 0 ? acc :
+  let le = sget(st, 21) in
+  let p = sget(st, 23) + i in
+  p >= le ? 1 :
+  let buf = st + 8192 in
+  let c = ub(buf, p) in
+  let in_q = sget(st, 26) in
+  let stg = sget(st, 28) in
+  in_q == 0 ? (
+    c == 125 ? 1 : // '}' end of targets object
+    c == 34 ? (let u = sset(sset(st, 26, 1), 27, p + 1) in 0 + (u & 0)) : 0
+  ) : (
+    c == 34 ? (
+      let qs = sget(st, 27) in
+      let s0 = sset(st, 26, 0) in
+      stg == 0 ? (
+        // Finished key string -> save key_start, expect value next
+        let s1 = sset(sset(s0, 29, qs), 28, 1) in
+        0 + (s1 & 0)
+      ) : (
+        // Finished value string -> if "verified" (v,e,r), verify target capability mask!
+        let is_ver = (p - qs == 8 && ub(buf, qs) == 118 && ub(buf, qs + 1) == 101 && ub(buf, qs + 2) == 114) ? 1 : 0 in
+        let s1 = is_ver == 1 ? (
+          let sup = target_sup_mask(buf + sget(s0, 29)) in
+          let req = sget(s0, 24) in
+          let ok = (sup >= 0 && (req & (1023 - sup)) == 0) ? 1 : 0 in
+          let s_a = sset(s0, 30, sget(s0, 30) + 1) in
+          ok == 1 ? s_a : sset(s_a, 25, 1)
+        ) : s0 in
+        let s2 = sset(s1, 28, 0) in
+        0 + (s2 & 0)
+      )
+    ) : 0
+  );
+
+// Verify single JSONL line [ls, le) in st+8192. Returns 1 if PASS, 0 if FAIL.
+fn check_project_line(st:int, ls:int, le:int) -> int =
+  let s0 = sset(sset(sset(sset(st, 20, ls), 21, le), 22, 0 - 1), 23, 0 - 1) in
+  let s1 = sset(sset(sset(sset(s0, 24, 0), 25, 0), 26, 0), 30, 0) in
+  let r0 = iterate(find_keys_step, le - ls, 0, s1) in
+  let s2 = s1 + (r0 & 0) in
+  let cp = sget(s2, 22) in
+  let tp = sget(s2, 23) in
+  (cp < 0 || tp < 0) ? 0 :
+  let r1 = iterate(parse_caps_arr_step, le - cp, 0, sset(s2, 26, 0)) in
+  let s3 = s2 + (r1 & 0) in
+  let r2 = iterate(parse_tgts_obj_step, le - tp, 0, sset(sset(s3, 26, 0), 28, 0)) in
+  let s4 = s3 + (r2 & 0) in
+  (sget(s4, 25) == 0 && sget(s4, 24) > 0 && sget(s4, 30) > 0) ? 1 : 0;
+
+fn find_nl_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let flen = sget(st, 35) in
+  let p = sget(st, 34) + i in
+  p >= flen ? flen :
+  ub(st + 8192, p) == 10 ? p : (0 - 1);
+
+fn projects_line_step(acc:int, i:int, st:int) -> int =
+  let pos = sget(st, 34) in
+  let flen = sget(st, 35) in
+  pos >= flen ? acc :
+  let nl = iterate(find_nl_step, 4096, 0 - 1, st) in
+  let le = nl < 0 ? flen : nl in
+  let nxt = le < flen ? (le + 1) : flen in
+  let s_n = sset(st, 34, nxt) in
+  le <= pos ? (acc + (s_n & 0)) :
+  let ok = check_project_line(s_n, pos, le) in
+  let s1 = sset(s_n, 31, sget(s_n, 31) + 1) in
+  let s2 = sset(s1, 32, sget(s1, 32) + sget(s1, 30)) in
+  let s3 = ok == 1 ? s2 : sset(s2, 33, sget(s2, 33) + 1) in
+  acc + (s3 & 0);
+
+effect(write)
+fn run_check_projects(st:int, flen:int) -> int =
+  let s0 = sset(sset(sset(sset(sset(st, 31, 0), 32, 0), 33, 0), 34, 0), 35, flen) in
+  let r = iterate(projects_line_step, 512, 0, s0) in
+  let s1 = s0 + (r & 0) in
+  let tn = sget(s1, 31) in
+  let tv = sget(s1, 32) in
+  let tf = sget(s1, 33) in
+  let ok = (tn > 0 && tf == 0) ? 1 : 0 in
+  let o = ob_put4(sset(s1, 0, 0), 71, 83, 95, 84) in // GS_T
+  let o = ob_put4(o, 71, 84, 95, 80) in              // GT_P
+  let o = ob_put4(o, 82, 79, 74, 95) in              // ROJ_
+  let o = ok == 1 ? ob_put(ob_put(o, 79), 75) : ob_put4(o, 70, 65, 73, 76) in
+  let o = ob_put_int(ob_put4(o, 32, 110, 61, 32), tn) in
+  let o = ob_put_int(ob_put4(o, 32, 118, 61, 32), tv) in
+  let o = ob_put_int(ob_put4(o, 32, 102, 61, 32), tf) in
+  let o = ob_put(o, 10) in
+  let fl = ob_flush(o) in
+  (ok == 1 ? 0 : 1) + (fl & 0);
+
+effect(write)
 fn emit_decision(st:int, sup:int, req:int) -> int =
   let miss = sup < 0 ? req : (req & (1023 - sup)) in
   let ok = (sup >= 0 && miss == 0) ? 1 : 0 in
@@ -156,30 +307,57 @@ fn emit_decision(st:int, sup:int, req:int) -> int =
   let fl = ob_flush(o) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+fn p_put4(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  let p1 = wr_b(b, off, c0) in
+  let p2 = wr_b(p1, off + 1, c1) in
+  let p3 = wr_b(p2, off + 2, c2) in
+  let p4 = wr_b(p3, off + 3, c3) in
+  off + 4 + (p4 & 0);
+
 effect(write)
 fn run_selftest(st:int) -> int =
-  // 1: wasm32 (257) + compute (1) -> allow
   let ok1 = ((1 & (1023 - 257)) == 0) ? 1 : 0 in
-  // 2: wasm32 (257) + net_tcp (8) -> deny missing=8
   let ok2 = ((8 & (1023 - 257)) == 8) ? 1 : 0 in
-  // 3: aarch64 (35) + compute|clock (33) -> allow
   let ok3 = ((33 & (1023 - 35)) == 0) ? 1 : 0 in
-  // 4: aarch64 (35) + seccomp (128) -> deny missing=128
   let ok4 = ((128 & (1023 - 35)) == 128) ? 1 : 0 in
-  // 5: x86_64 (255) + frame_surface (512) -> deny missing=512 (headless!)
   let ok5 = ((512 & (1023 - 255)) == 512) ? 1 : 0 in
-  // 6: x86_64 (255) + compute|fs_ro|net_tcp|proc_exec (75) -> allow
   let ok6 = ((75 & (1023 - 255)) == 0) ? 1 : 0 in
-  let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1 && ok5 == 1 && ok6 == 1) ? 1 : 0 in
-  let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 84) in
-  let o = ob_put4(o, 71, 84, 95, 83) in
-  let o = ob_put4(o, 84, 95, ok == 1 ? 79 : 70, ok == 1 ? 75 : 65) in
-  let o = ob_put(o, 10) in
-  let fl = ob_flush(o) in
+  // 7: Synthetic valid project JSONL: {"targets":{"x86_64":"verified"},"capabilities":["compute","clock"]}
+  let b = st + 8192 in
+  let o = p_put4(b, 0, 123, 34, 116, 97) in       // {"ta
+  let o = p_put4(b, o, 114, 103, 101, 116) in     // rget
+  let o = p_put4(b, o, 115, 34, 58, 123) in       // s":{
+  let o = p_put4(b, o, 34, 120, 56, 54) in        // "x86
+  let o = p_put4(b, o, 95, 54, 52, 34) in         // _64"
+  let o = p_put4(b, o, 58, 34, 118, 101) in       // :"ve
+  let o = p_put4(b, o, 114, 105, 102, 105) in     // rifi
+  let o = p_put4(b, o, 101, 100, 34, 125) in      // ed"}
+  let o = p_put4(b, o, 44, 34, 99, 97) in         // ,"ca
+  let o = p_put4(b, o, 112, 97, 98, 105) in       // pabi
+  let o = p_put4(b, o, 108, 105, 116, 105) in     // liti
+  let o = p_put4(b, o, 101, 115, 34, 58) in       // es":
+  let o = p_put4(b, o, 91, 34, 99, 111) in        // ["co
+  let o = p_put4(b, o, 109, 112, 117, 116) in     // mput
+  let o = p_put4(b, o, 101, 34, 44, 34) in        // e","
+  let o = p_put4(b, o, 99, 108, 111, 99) in       // cloc
+  let o = p_put4(b, o, 107, 34, 93, 125) in       // k"]}
+  let ok7 = check_project_line(st, 0, o) in
+  // 8: Change target "x86_64" -> "wasm32" (clock=32 unsupported on wasm32=257 -> MUST FAIL!)
+  let u1 = wr_b(b, 13, 119) in
+  let u2 = wr_b(b + (u1 & 0), 14, 97) in
+  let u3 = wr_b(b + (u2 & 0), 15, 115) in
+  let ok8 = check_project_line(st + (u3 & 0), 0, o) == 0 ? 1 : 0 in
+  let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1 && ok5 == 1 && ok6 == 1 && ok7 == 1 && ok8 == 1) ? 1 : 0 in
+  let o0 = ob_put4(sset(st, 0, 0), 71, 83, 95, 84) in
+  let o1 = ob_put4(o0, 71, 84, 95, 83) in
+  let o2 = ob_put4(o1, 84, 95, ok == 1 ? 79 : 70, ok == 1 ? 75 : 65) in
+  let o3 = ob_put(o2, 10) in
+  let fl = ob_flush(o3) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
 fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_check_file(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;
+fn is_check_projects(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;
 fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 5) == 0 ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
@@ -190,6 +368,12 @@ fn main(argc_dummy:int) -> int =
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  is_check_projects(a1) == 1 ? (
+    argc < 3 ? sys_exit(201) :
+    let n = read_file(st, cli_argv_ptr(2)) in
+    n <= 0 ? sys_exit(2) :
+    sys_exit(run_check_projects(st, n))
+  ) :
   argc < 4 ? sys_exit(201) :
   let sup = target_sup_mask(cli_argv_ptr(2)) in
   is_check(a1) == 1 ? (
