@@ -40,3 +40,9 @@ Verified under `env -i PATH=""` with `180/180 (100.0%)` negative mutations.
     python3 scripts/gs-activate.py --self-test && \
     sh scripts/gs office-math-gate
   ```
+
+### MP-6n Stage-2 Shadow Cutover Verification (`rev7 -> rev8 -> rev9`) & Rollback Triggers
+- **Landlock ABI=6 `--landlock-ro` 2× parity**: `toa_contract.elf` (`33,927 B`, `74/74 PASS`) executed cleanly under `bootstrap/gs-seed.x86_64.elf --sandbox-landlock --landlock-ro` (`OUT_SHA=af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc`).
+- **Shadow lifecycle `rev7 -> rev8 -> rev9`**: deterministic `public_packet`, `reply_plan`, and PDF-1.4 digests verified with `gs-seed activate --receipt-ref` + `verify-receipts PASS` (`lines=3`).
+- **Read-only live prod check (`de3-netcup`)**: `/opt/office-internal-managers/current -> /opt/office-internal-managers/releases/902e6305cc228f395408f5fdbc5c772d17cb885` and `tender_offer_authority.py` (`54,238 B`, `04f8808f54e6977a3e97683eb359a8ade822470afe71e0815b77056d3e7f1c1d`) — zero drift, zero mutations.
+- **Rollback trigger criteria**: any `101..604` mismatch in shadow diff, any `verify-receipts` failure, any non-zero `safety_flags_mask`, or any PostgreSQL/PDF/SMTP divergence during canary soak triggers immediate `gs-seed rollback` back to the pinned previous SHA.
