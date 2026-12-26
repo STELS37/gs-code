@@ -105,7 +105,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.j
   IB="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_impact.gs" "--cli --regions 0 --scalars 0")" && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
-  CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
+  CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
   env -i PATH="" "$CAT_BIN" check-tsv "$ROOT/ci/checks.tsv" >/dev/null || { echo "PRE-COMMIT FAIL (ci/checks.tsv)" >&2; exit 1; }
   if [ -n "$STAGED_ALL" ]; then
     _aff_args="$(printf '%s\n' "$STAGED_ALL" | head -n 64 | tr '\n' ' ')"
