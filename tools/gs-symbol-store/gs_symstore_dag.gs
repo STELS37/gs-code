@@ -3911,7 +3911,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let p4v = buf_app_u8(b_ex, 15376, p4e, 9, 508) in
          let p4m = buf_app_bytes(b_ex, 15376, p4v, 36512848, 64, 508) in
          let p5 = buf_app_u8(b_ex, 15376, p4m, 10, 510) in
-         let rw_rc = (prechecked != 0 && has_prev == 0) ? write_obj_excl_lazy(b_txw, 11136, 10112, 15376, p5, do_sync, 0, 8999000) : write_file_atomic_fast(b_txw, 11136, 10112, 15376, p5, do_sync) in
+         let rw_rc = buf_u64(b_ex, 3760) != 0 ? 1 : ((prechecked != 0 && has_prev == 0) ? write_obj_excl_lazy(b_ex, 11136, 10112, 15376, p5, do_sync, 0, 8999000) : write_file_atomic_fast(b_ex, 11136, 10112, 15376, p5, do_sync)) in
          let z_rb = (prechecked != 0 && rw_rc != 0) ? buf_set_u64(b_txw, 3584, tx_base) : 0 in
          let ul = buf_u64(b_txw, 3608) != 0 ? (z_rb & 0) : sys_unlink(b_txw + 9600 + (z_rb & 0)) in
          let b_ri = (prechecked == 0 && rw_rc == 0) ? build_path4(b_txw, 12160, 8192, 16693, 19584, 0) : b_txw in
@@ -4305,7 +4305,7 @@ effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, get
      let bo3 = out_cstr(bo2, 21400) in let bo4 = out_i64(bo3, buf_u64(b2, 3656)) in
      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in 0)));
 
-/// Normalize one source line into exec buffer skipping blank and // comment lines.
+/// Normalize one source line into exec/meta buffers, flagging scalar 3760=1 on overflow instead of dropping lines.
 effect(mmap) fn ssd_exec_norm_step(b:int, _k:int) -> int =
   let pos = buf_u64(b, 3704) in
   let slen = buf_u64(b, 3728) in
@@ -4334,21 +4334,29 @@ effect(mmap) fn ssd_exec_norm_step(b:int, _k:int) -> int =
    let m_fit = (is_meta != 0 && (mlen + llen + 1) <= 131000) ? 1 : 0 in
    let b4 = m_fit != 0 ? bslice_move_n(b3, 36520000 + mlen, b3, src + ls, llen) : b3 in
    let zm = m_fit != 0 ? (buf_set_byte(b4, 36520000 + mlen + llen, 10) + buf_set_u64(b4, 3752, mlen + llen + 1)) : 0 in
+   let z_ov = ((is_exec != 0 && can_fit == 0) || (is_meta != 0 && m_fit == 0)) ? buf_set_u64(b4, 3760, 1) : 0 in
    let z3 = buf_set_u64(b4, 3704, npos) in
-   b4 + ((z2 | zm | z3) & 0));
+   b4 + ((z2 | zm | z_ov | z3) & 0));
 
-/// Compute SHA-256 hex digest of normalized executable source lines (and meta_sha at 36512848).
+/// Fill a single newline byte into the selftest scratch buffer at 36500000 + i.
+effect(mmap) fn ssd_fill_nl_step(b:int, i:int) -> int =
+  let z = buf_set_byte(b, 36500000 + i, 10) in b + (z & 0);
+
+/// Compute exec_sha and meta_sha (36512848); sets scalar 3760=1 and clears digests on >4096 lines or buffer overflow.
 effect(mmap) fn ssd_exec_sha256_at(b:int, src:int, slen:int, dst_hex:int) -> int =
-  let z0 = buf_set_u64(b, 3704, 0) + buf_set_u64(b, 3712, 0) + buf_set_u64(b, 3752, 0) + buf_set_u64(b, 3720, src) + buf_set_u64(b, 3728, slen) + buf_set_u64(b, 3736, 1048000) in
+  let z0 = buf_set_u64(b, 3704, 0) + buf_set_u64(b, 3712, 0) + buf_set_u64(b, 3752, 0) + buf_set_u64(b, 3760, 0) + buf_set_u64(b, 3720, src) + buf_set_u64(b, 3728, slen) + buf_set_u64(b, 3736, 1048000) in
   let b1 = iterate(ssd_exec_norm_step, 4096, b + (z0 & 0)) in
-  let b2 = sha256_hex_at(b1, 36520000, buf_u64(b1, 3752), 36512848) in
-  sha256_hex_at(b2, 36700160, buf_u64(b2, 3712), dst_hex);
+  let ovf = (buf_u64(b1, 3704) < slen || buf_u64(b1, 3760) != 0) ? 1 : 0 in
+  ovf != 0 ?
+    (let zf = buf_set_u64(b1, 3760, 1) + buf_set_byte(b1, dst_hex, 0) + buf_set_byte(b1, 36512848, 0) in b1 + (zf & 0)) :
+  (let b2 = sha256_hex_at(b1, 36520000, buf_u64(b1, 3752), 36512848) in
+   sha256_hex_at(b2, 36700160, buf_u64(b2, 3712), dst_hex));
 
 /// Check whether CLI argv[1] equals --exec-sha-selftest with strict NUL termination.
 effect(mmap) fn ssd_is_exec_sha_st(b:int) -> int =
   (bsb_p8(b, 36513024, 8299398975776435501) & 0) + (bsb_p8(b, 36513032, 8387510539003978088) & 0) + (buf_set_byte(b, 36513040, 101) & 0) + (buf_set_byte(b, 36513041, 115) & 0) + (buf_set_byte(b, 36513042, 116) & 0) + (buf_set_byte(b, 36513043, 0) & 0) + seq_at(b, 12672, 36513024, 24);
 
-/// Verify doc-only edits keep exec_sha unchanged while raw_sha changes and code edits change exec_sha.
+/// Verify doc-only edits keep exec_sha unchanged, code edits change it, and >4096 lines fail closed (3760=1).
 effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
   let z = (bsb_p8(b, 36500000, 4404565689057177190) & 0) + (buf_set_byte(b, 36500008, 32) & 0) + (buf_set_byte(b, 36500009, 49) & 0) + (buf_set_byte(b, 36500010, 59) & 0) + (buf_set_byte(b, 36500011, 10) & 0) + (buf_set_byte(b, 36500012, 0) & 0) + (bsb_p8(b, 36504096, 7352700766788726575) & 0) + (bsb_p8(b, 36504104, 2323048343936573550) & 0) + (buf_set_byte(b, 36504112, 49) & 0) + (buf_set_byte(b, 36504113, 59) & 0) + (buf_set_byte(b, 36504114, 32) & 0) + (buf_set_byte(b, 36504115, 32) & 0) + (buf_set_byte(b, 36504116, 10) & 0) + (buf_set_byte(b, 36504117, 0) & 0) + (bsb_p8(b, 36508192, 4404565689057177190) & 0) + (buf_set_byte(b, 36508200, 32) & 0) + (buf_set_byte(b, 36508201, 50) & 0) + (buf_set_byte(b, 36508202, 59) & 0) + (buf_set_byte(b, 36508203, 10) & 0) + (buf_set_byte(b, 36508204, 0) & 0) in
   let b1 = sha256_hex_at(b + (z & 0), 36500000, 12, 36512288) in
@@ -4359,7 +4367,10 @@ effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
   let raw_diff = memeq_at(b5, 36512288, 36512384, 64) == 0 ? 1 : 0 in
   let exec_same = memeq_at(b5, 36512480, 36512576, 64) != 0 ? 1 : 0 in
   let code_diff = memeq_at(b5, 36512480, 36512672, 64) == 0 ? 1 : 0 in
-  (raw_diff == 1 && exec_same == 1 && code_diff == 1) ? 0 : 1;
+  let b6 = iterate(ssd_fill_nl_step, 4097, b5) in
+  let b7 = ssd_exec_sha256_at(b6, 36500000, 4097, 36512768) in
+  let ovf_ok = (buf_u64(b7, 3760) != 0 && buf_byte(b7, 36512768) == 0) ? 1 : 0 in
+  (raw_diff == 1 && exec_same == 1 && code_diff == 1 && ovf_ok == 1) ? 0 : 1;
 
 /// Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
 fn ssd_dispatch_main(b:int) -> int =
