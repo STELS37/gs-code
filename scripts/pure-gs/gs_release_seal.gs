@@ -40,10 +40,12 @@ import "std/hash_io.gs"
 
 // ---- String / Path helpers ----
 effect(mmap)
+/// Strips trailing '/' characters from path buffer p of length len.
 fn trim_slash(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
 effect(mmap)
+/// Joins NUL-terminated paths a and b with '/' into destination buffer dst.
 fn w22_gs_release_seal_5bb55a_join_into(dst:int, a:int, b:int) -> int =
   let la = trim_slash(a, bslice_cstr_len(a, 512)) in
   let lb = bslice_cstr_len(b, 512) in
@@ -56,16 +58,19 @@ fn w22_gs_release_seal_5bb55a_join_into(dst:int, a:int, b:int) -> int =
   (_0+_1+_2+_3) >= 0 ? (la + ns + lb) : (0 - 1);
 
 effect(mmap)
+/// Compares one byte pair and clears equality state on mismatch.
 fn w22_gs_release_seal_5bb55a_eq_bytes_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 : (buf_byte(b, i) == buf_byte(b + 240, i) ? 1 : 0);
 
 effect(mmap)
+/// Returns 1 if n-byte path p ends with the ".elf" extension.
 fn w22_gs_release_seal_5bb55a_ends_with_elf(p:int, n:int) -> int =
   (n >= 4 && buf_byte(p, n - 4) == 46 && buf_byte(p, n - 3) == 101 &&
    buf_byte(p, n - 2) == 108 && buf_byte(p, n - 1) == 102) ? 1 : 0;
 
 // ---- Streaming file SHA-256 -> hex64 at b+240 ----
 effect(openat, read, close, mmap)
+/// Reads one file chunk and feeds it into the streaming SHA-256 context.
 fn hash_chunk_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let rem = rd_u64_le(b, 8456) in
@@ -79,6 +84,7 @@ fn hash_chunk_step(acc:int, i:int, b:int) -> int =
   (_u + _r) & 0;
 
 effect(openat, read, close, mmap)
+/// Computes lowercase SHA-256 hex digest of file path using buffer b.
 fn sha256_file_hex(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
@@ -97,6 +103,7 @@ fn sha256_file_hex(b:int, path:int) -> int =
 
 // ---- Append canonical line "<hex64>  <full_path>\n" to seal buf (b + 262144) ----
 effect(mmap)
+/// Appends a "<sha256>  <path>" seal manifest line for path.
 fn append_seal_line(b:int, path:int) -> int =
   let plen = bslice_cstr_len(path, 512) in
   let slen = rd_u64_le(b, 8480) in
@@ -109,6 +116,7 @@ fn append_seal_line(b:int, path:int) -> int =
   wr_u64_le(b + ((_0+_1+_2+_3+_4) & 0), 8480, slen + 67 + plen);
 
 effect(openat, read, close, write, mmap)
+/// Hashes and verifies one bootstrap stage artifact at name_off.
 fn check_s1s5_one(b:int, name_off:int) -> int =
   let _jd = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 8720, name_off) in
   _jd < 0 ? wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) :
@@ -124,6 +132,7 @@ fn check_s1s5_one(b:int, name_off:int) -> int =
 
 // ---- Read SHA256SUMS file into b+98304 (max 131071 B) ----
 effect(openat, read, close, mmap)
+/// Reads a SHA256SUMS manifest file into buffer b.
 fn read_sums_file(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -137,16 +146,19 @@ fn read_sums_file(b:int, path:int) -> int =
   (got == sz && _cl == 0) ? (let _z = buf_set_byte(b, 98304 + got, 0) in got + (_z & 0)) : (0 - 1);
 
 effect(mmap)
+/// Scans forward for the next newline byte inside manifest buffer p.
 fn w22_gs_release_seal_5bb55a_find_nl_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 10 ? i : acc);
 
 effect(mmap)
+/// Validates one byte in a 64-character lowercase hex digest.
 fn is_hex64_at_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 :
   let c = buf_byte(p, i) in
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(mmap)
+/// Compares one byte of two 64-character hex digests.
 fn w22_gs_release_seal_5bb55a_cmp_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let e0 = buf_byte(b, 11280 + i) in
@@ -155,6 +167,7 @@ fn w22_gs_release_seal_5bb55a_cmp_hex64_step(acc:int, i:int, b:int) -> int =
 
 // ---- Verify one SHA256SUMS line ----
 effect(openat, read, close, write, mmap)
+/// Parses and verifies one SHA256SUMS line against its file on disk.
 fn w22_gs_release_seal_5bb55a_sums_line_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let len = rd_u64_le(b, 8560) in
@@ -201,6 +214,7 @@ fn w22_gs_release_seal_5bb55a_sums_line_step(acc:int, i:int, b:int) -> int =
 
 // ---- Verify <full_dir>/<sums_name> ----
 effect(openat, read, close, write, mmap)
+/// Verifies all checksum entries listed in manifest sname under current directory.
 fn verify_dir_sums_named(b:int, sname:int) -> int =
   let _js = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 9744, sname) in
   let sz = _js >= 0 ? read_sums_file(b, b + 10256) : (0 - 1) in
@@ -223,6 +237,7 @@ fn verify_dir_sums_named(b:int, sname:int) -> int =
 
 // ---- Verify <root>/<cur_dir>/SHA256SUMS (or absolute <full_dir>/SHA256SUMS) ----
 effect(openat, read, close, write, mmap)
+/// Verifies SHA256SUMS inside the staged absolute directory path in b.
 fn verify_dir_sums_abs(b:int) -> int =
   let _s0 = buf_set_byte(b + 11536, 0, 83) in let _s1 = buf_set_byte(b + 11536, 1, 72) in
   let _s2 = buf_set_byte(b + 11536, 2, 65) in let _s3 = buf_set_byte(b + 11536, 3, 50) in
@@ -233,6 +248,7 @@ fn verify_dir_sums_abs(b:int) -> int =
   verify_dir_sums_named(b + ((_s0+_s1+_s2+_s3+_s4+_s5+_s6+_s7+_s8+_s9+_sa) & 0), b + 11536);
 
 effect(openat, read, close, write, mmap)
+/// Verifies SHA256SUMS inside repository-relative directory rel.
 fn verify_rel_dir(b:int, rel:int) -> int =
   let rl = bslice_cstr_len(rel, 512) in
   let _cr = bslice_copy_n(b + 9232, 0, rel, 0, rl) in
@@ -242,6 +258,7 @@ fn verify_rel_dir(b:int, rel:int) -> int =
 
 // ---- Write string helpers for fixed paths ----
 effect(mmap)
+/// Writes up to 8 literal ASCII bytes at dst+off for fixed string staging.
 fn set_str_at(dst:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   let _0 = buf_set_byte(dst, off, c0) in let _1 = buf_set_byte(dst, off + 1, c1) in
   let _2 = buf_set_byte(dst, off + 2, c2) in let _3 = buf_set_byte(dst, off + 3, c3) in
@@ -251,6 +268,7 @@ fn set_str_at(dst:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, 
 
 // ---- Discover & lexicographically sort selfhost-pure-gs/subsystems/*/SHA256SUMS ----
 effect(mmap)
+/// Compares one byte pair of two subsystem directory names for sorting.
 fn cmp_sub_names_step(acc:int, i:int, b:int) -> int =
   // acc: bits 0..15=a_idx, bits 16..31=b_idx, bits 32..33=res(0=eq,1=lt,2=gt)
   ((acc >> 32) & 3) != 0 ? acc :
@@ -264,6 +282,7 @@ fn cmp_sub_names_step(acc:int, i:int, b:int) -> int =
   ca < cb ? (acc | (1 << 32)) : (acc | (2 << 32));
 
 effect(mmap)
+/// Swaps one byte pair while exchanging two subsystem table entries.
 fn swap_sub_step(acc:int, i:int, b:int) -> int =
   let ai = acc & 65535 in
   let bi = (acc >> 16) & 65535 in
@@ -276,6 +295,7 @@ fn swap_sub_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
+/// Performs one inner comparison/swap pass over subsystem directory names.
 fn w22_gs_release_seal_5bb55a_sort_inner_step(acc:int, j:int, b:int) -> int =
   let n = rd_u64_le(b, 8592) in
   let si = rd_u64_le(b, 8600) in
@@ -287,6 +307,7 @@ fn w22_gs_release_seal_5bb55a_sort_inner_step(acc:int, j:int, b:int) -> int =
     acc;
 
 effect(mmap)
+/// Performs one outer sorting pass over subsystem directory names.
 fn w22_gs_release_seal_5bb55a_sort_outer_step(acc:int, i:int, b:int) -> int =
   let n = rd_u64_le(b, 8592) in
   i >= n ? acc :
@@ -295,11 +316,13 @@ fn w22_gs_release_seal_5bb55a_sort_outer_step(acc:int, i:int, b:int) -> int =
   acc + ((_wi + _in) & 0);
 
 effect(openat, read, close, mmap)
+/// Returns 1 if file at path exists and opens read-only.
 fn w22_gs_release_seal_5bb55a_file_exists(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
 effect(openat, read, close, mmap)
+/// Processes one directory entry record while enumerating subsystems.
 fn sub_dent_step(acc:int, i:int, b:int) -> int =
   let nr = rd_u64_le(b, 8576) in
   let pos = rd_u64_le(b, 8584) in
@@ -331,6 +354,7 @@ fn sub_dent_step(acc:int, i:int, b:int) -> int =
   acc + (_wc & 0);
 
 effect(openat, read, close, write, mmap)
+/// Verifies checksum manifest for discovered subsystem index i.
 fn verify_sub_one_step(acc:int, i:int, b:int) -> int =
   let n = rd_u64_le(b, 8592) in
   i >= n ? acc :
@@ -345,6 +369,7 @@ fn verify_sub_one_step(acc:int, i:int, b:int) -> int =
   acc + ((_wt + _wo) & 0);
 
 effect(openat, getdents64, read, close, write, mmap)
+/// Iterates over one getdents64 buffer chunk of subsystem directories.
 fn scan_sub_chunk_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let fd = rd_u64_le(b, 8448) in
@@ -357,6 +382,7 @@ fn scan_sub_chunk_step(acc:int, i:int, b:int) -> int =
 
 // ---- Main Release Check ----
 effect(mmap)
+/// Writes the generated-artifact relative directory prefix into buffer p.
 fn put_gen_pfx(p:int) -> int =
   let _0 = set_str_at(p, 0, 115, 101, 108, 102, 104, 111, 115, 116) in   // selfhost
   let _1 = set_str_at(p, 8, 45, 112, 117, 114, 101, 45, 103, 115) in     // -pure-gs
@@ -365,6 +391,7 @@ fn put_gen_pfx(p:int) -> int =
   (_0+_1+_2+_3) & 0;
 
 effect(mmap)
+/// Writes the integration relative directory prefix into buffer p.
 fn put_int_pfx(p:int) -> int =
   let _0 = set_str_at(p, 0, 105, 110, 116, 101, 103, 114, 97, 116) in    // integrat
   let _1 = set_str_at(p, 8, 105, 111, 110, 47, 110, 97, 116, 105) in     // ion/nati
@@ -372,6 +399,7 @@ fn put_int_pfx(p:int) -> int =
   (_0+_1+_2) & 0;
 
 effect(openat, read, close, write, mmap)
+/// Verifies existence and digest contract for one named release artifact.
 fn check_contract(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   let _wt = wr_u64_le(b, 8536, rd_u64_le(b, 8536) + 1) in
   let ok = verify_rel_dir(b + (_wt & 0), b + 11792) in
@@ -379,6 +407,7 @@ fn check_contract(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int,
   (_wt + _wo) & 0;
 
 effect(openat, read, write, close, mmap)
+/// Runs bootstrap S1..S5 integrity and benchmark seal checks.
 fn run_s1s5_and_bench(b0:int, p:int) -> int =
   let _gp = put_gen_pfx(p) in
   let _s1a = set_str_at(p, 28, 115, 111, 117, 114, 99, 101, 45, 105) in
@@ -423,6 +452,7 @@ fn run_s1s5_and_bench(b0:int, p:int) -> int =
   (_wb3+_wb4+_wb5+_wb6+_wb7) & 0;
 
 effect(openat, read, write, close, mmap)
+/// Runs release contract verification checks under root path p.
 fn run_contracts(b2:int, p:int) -> int =
   let _k0a = set_str_at(p, 19, 106, 115, 111, 110, 45, 122, 101, 114) in
   let _k0b = set_str_at(p, 27, 111, 45, 108, 105, 98, 99, 0, 0) in
@@ -471,6 +501,7 @@ fn run_contracts(b2:int, p:int) -> int =
      (_wc1+_wc2+_wc3+_wc4+_wc5) & 0);
 
 effect(openat, getdents64, read, write, close, mmap)
+/// Enumerates and verifies SHA256SUMS across all release subsystems under p.
 fn run_subsystems(b3:int, p:int) -> int =
   let _sb0 = set_str_at(p, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
   let _sb1 = set_str_at(p, 8, 45, 112, 117, 114, 101, 45, 103, 115) in
@@ -497,6 +528,7 @@ fn run_subsystems(b3:int, p:int) -> int =
      (_wu1+_wu2+_wu3+_wu4+_wu5) & 0);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Executes the full release seal verification pipeline under root.
 fn run_release_seal(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
@@ -544,6 +576,7 @@ fn run_release_seal(b:int, root:int) -> int =
      sys_exit((_p0+_p1+_p2+_p3+_p4+_p5+_p6+_p7+_p8+_p9+_pa+_pb+_pc) >= 0 ? 0 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Verifies SHA256SUMS inside directory dir.
 fn run_sums_dir(b:int, dir:int) -> int =
   let ld = bslice_cstr_len(dir, 512) in
   let _cp = bslice_copy_n(b + 9744, 0, dir, 0, ld) in
@@ -561,22 +594,26 @@ fn run_sums_dir(b:int, dir:int) -> int =
      let _2 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2) & 0) + 1));
 
+/// Returns 1 if CLI argument a equals "--root".
 fn w22_gs_release_seal_5bb55a_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
+/// Returns 1 if CLI argument a equals "--sums".
 fn eq_sums_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 109 && buf_byte(a, 5) == 115 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
+/// Returns 1 if CLI argument a equals "--sha".
 fn w22_gs_release_seal_5bb55a_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
 effect(openat, read, close, write, mmap)
+/// Computes and appends seal entry for generated artifact at name_off.
 fn check_gen_one(b:int, name_off:int) -> int =
   let _jd = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 8720, name_off) in
   _jd < 0 ? wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) :
@@ -592,6 +629,7 @@ fn check_gen_one(b:int, name_off:int) -> int =
   _ok & 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Generates a complete release seal manifest from root into out_path.
 fn run_gen_seal(b:int, root:int, out_path:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
@@ -653,6 +691,7 @@ fn run_gen_seal(b:int, root:int, out_path:int) -> int =
   sys_exit((_p0+_p1+_p2+_p3+_p4+_p5+_p6) >= 0 ? 0 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Runs only the contract verification subset under root.
 fn run_contracts_only(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
@@ -678,6 +717,7 @@ fn run_contracts_only(b:int, root:int) -> int =
      sys_exit(((_0+_1+_2+_3+_4) & 0) + 1));
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Runs only the subsystem checksum verification subset under root.
 fn run_subsystems_only(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
@@ -701,6 +741,7 @@ fn run_subsystems_only(b:int, root:int) -> int =
      let _4 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2+_3+_4) & 0) + 1));
 
+/// Returns 1 if CLI argument a equals "--subsystems".
 fn eq_subsystems_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 98 && buf_byte(a, 5) == 115 &&
@@ -709,6 +750,7 @@ fn eq_subsystems_flag(a:int) -> int =
    buf_byte(a, 12) == 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Verifies named checksum file sname inside directory dir.
 fn run_sums_file(b:int, dir:int, sname:int) -> int =
   let ld = bslice_cstr_len(dir, 512) in
   let _cp = bslice_copy_n(b + 9744, 0, dir, 0, ld) in
@@ -726,28 +768,33 @@ fn run_sums_file(b:int, dir:int, sname:int) -> int =
      let _2 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2) & 0) + 1));
 
+/// Returns 1 if CLI argument a equals "--contracts".
 fn eq_contracts_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 110 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 114 && buf_byte(a, 7) == 97 && buf_byte(a, 8) == 99 &&
    buf_byte(a, 9) == 116 && buf_byte(a, 10) == 115 && buf_byte(a, 11) == 0) ? 1 : 0;
 
+/// Returns 1 if CLI argument a equals "--gen-seal".
 fn eq_gen_seal_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 103 &&
    buf_byte(a, 3) == 101 && buf_byte(a, 4) == 110 && buf_byte(a, 5) == 45 &&
    buf_byte(a, 6) == 115 && buf_byte(a, 7) == 101 && buf_byte(a, 8) == 97 &&
    buf_byte(a, 9) == 108 && buf_byte(a, 10) == 0) ? 1 : 0;
 
+/// Returns 1 if CLI argument a equals "--sums-file".
 fn eq_sums_file_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 109 && buf_byte(a, 5) == 115 &&
    buf_byte(a, 6) == 45 && buf_byte(a, 7) == 102 && buf_byte(a, 8) == 105 &&
    buf_byte(a, 9) == 108 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 0) ? 1 : 0;
 
+/// Returns 1 if CLI argument a equals "--out".
 fn eq_out_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 111 &&
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 116 && buf_byte(a, 5) == 0) ? 1 : 0;
 
+/// Returns 1 if CLI argument a equals "--stat-sig".
 fn eq_stat_sig_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 116 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 116 &&
@@ -755,6 +802,7 @@ fn eq_stat_sig_flag(a:int) -> int =
    buf_byte(a, 9) == 103 && buf_byte(a, 10) == 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap)
+/// Reads and summarizes metadata for one file in stat-sig mode.
 fn stat_sig_step(acc:int, i:int, b:int) -> int =
   let idx = i + 2 in
   idx >= cli_argc() ? acc :
@@ -775,15 +823,18 @@ fn stat_sig_step(acc:int, i:int, b:int) -> int =
    acc + 1 + ((_cl + _w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Emits deterministic file metadata signature report from CLI paths.
 fn run_stat_sig(b:int) -> int =
   let n = cli_argc() - 2 in
   let ok = n > 0 ? iterate(stat_sig_step, n, 0, b) : 0 in
   sys_exit(ok > 0 ? 0 : 1);
 
 
+/// Returns 1 if CLI argument a equals "--pqc-level5".
 fn eq_pqc_l5_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 && buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 108 && buf_byte(a, 7) == 101 && buf_byte(a, 8) == 118 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 108 && buf_byte(a, 11) == 53 && buf_byte(a, 12) == 0) ? 1 : 0;
 
+/// Writes the PQC Level-5 KEM artifact relative path into buffer p.
 fn put_pqc_l5_kem(p:int) -> int =
   let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
   let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
@@ -792,6 +843,7 @@ fn put_pqc_l5_kem(p:int) -> int =
   let _s4 = set_str_at(p, 32, 46, 103, 115, 0, 0, 0, 0, 0) in
   (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
 
+/// Writes the PQC Level-5 DSA artifact relative path into buffer p.
 fn put_pqc_l5_dsa(p:int) -> int =
   let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
   let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
@@ -801,6 +853,7 @@ fn put_pqc_l5_dsa(p:int) -> int =
   (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Verifies PQC Level-5 KEM and DSA release artifacts under root.
 fn run_pqc_level5(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
@@ -824,9 +877,11 @@ fn run_pqc_level5(b:int, root:int) -> int =
   let _w4 = sys_write(1, "\n", 1) in
   sys_exit((_w0 + _w1 + _w2 + _w3 + _w4) >= 0 ? 0 : 1);
 
+/// Returns 1 if CLI argument a equals "--pqc-trifecta".
 fn eq_pqc_trifecta_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 && buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 116 && buf_byte(a, 7) == 114 && buf_byte(a, 8) == 105 && buf_byte(a, 9) == 102 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 99 && buf_byte(a, 12) == 116 && buf_byte(a, 13) == 97 && buf_byte(a, 14) == 0) ? 1 : 0;
 
+/// Writes the PQC SLH-DSA artifact relative path into buffer p.
 fn put_pqc_slhdsa(p:int) -> int =
   let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
   let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
@@ -836,6 +891,7 @@ fn put_pqc_slhdsa(p:int) -> int =
   (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Verifies the PQC trifecta (KEM, DSA, SLH-DSA) artifacts under root.
 fn run_pqc_trifecta(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
@@ -868,6 +924,7 @@ fn run_pqc_trifecta(b:int, root:int) -> int =
   sys_exit((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) >= 0 ? 0 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Computes and prints SHA-256 hex digest of a single file path.
 fn run_sha_file(b:int, path:int) -> int =
   sha256_file_hex(b, path) == 0 ? sys_exit(1) :
   (let _0 = sys_write(1, b + 240, 64) in
@@ -875,6 +932,7 @@ fn run_sha_file(b:int, path:int) -> int =
    sys_exit((_0 + _1) >= 0 ? 0 : 1));
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Entrypoint dispatching release seal generation, checksum verification, and PQC modes.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(2097152) in
   b <= 0 ? sys_exit(1) :
