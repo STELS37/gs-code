@@ -1,35 +1,13 @@
 // tools/gs-compute-worker/gs_cutover_dryrun.gs — Pure-GS Zero-Libc
-// Unified 3-Node Cutover, Split-Brain Fence & Instant-Rollback Dry-Run Harness.
-// Combines cross-node pre-flight probe + compute-plane acceptance gate across
-// de3 (0) <-> de2-netcup (1) <-> ru-spaceweb (2) staged cutover, fault injection,
-// single-node loss, minority-partition split-brain rejection, stale-epoch/lease
-// refusal, narrow-MTU fallback guard, and clean full-quorum rejoin.
+// Unified 3-Node Cutover, Split-Brain Fence, MTU-Safe Route & One-Shot Acceptance Matrix.
+// Consolidates cutover/rollback, single-node loss, minority-partition split-brain
+// fencing, stale-epoch/lease refusal, narrow-MTU fallback guard, and clean rejoin
+// into one deterministic zero-allocation acceptance pass across de3/de2-netcup/ru-spaceweb.
 //
-// stage:
-//   0 = LOCAL_ONLY
-//   1 = PREFLIGHT
-//   2 = CANARY_DE2
-//   3 = CANARY_RU
-//   4 = FULL_MESH
-//   5 = ROLLBACK
-//
-// cutover_step return codes:
-//   0 = CO_HOLD_LOCAL
-//   1 = CO_INVALID
-//   2 = CO_ADVANCE
-//   3 = CO_ROLLBACK_TRIGGER (instant fail-closed rollback on fault/reject/drop)
-//   4 = CO_FULL_MESH_LIVE
-//   5 = CO_ROLLBACK_COMPLETE
-//
-// quorum_fault_step return codes:
-//   0 = QF_QUORUM_OK (3/3 quorum healthy, full MTU, zero drops, valid epoch & lease)
-//   1 = QF_INVALID (out-of-range input)
-//   2 = QF_DEGRADED_MAJORITY (2/3 alive: single-node loss tolerated under majority quorum)
-//   3 = QF_SPLITBRAIN_FENCE (<=1 alive: minority partition fenced fail-closed)
-//   4 = QF_REJECT_STALE_EPOCH (stale epoch or invalid lease refused fail-closed)
-//   5 = QF_REJECT_NARROW_MTU (narrow tunnel only with no full-MTU fallback)
-//   6 = QF_ROLLBACK_DROP (dropped_frames > 0: instant rollback triggered)
-//   7 = QF_REJOIN_HOLD (3/3 alive but rejoin state sync incomplete)
+// cutover_step: 0=HOLD_LOCAL, 1=INVALID, 2=ADVANCE, 3=ROLLBACK_TRIGGER, 4=FULL_MESH_LIVE, 5=ROLLBACK_COMPLETE
+// quorum_fault_step: 0=QUORUM_OK, 1=INVALID, 2=DEGRADED_MAJORITY, 3=SPLITBRAIN_FENCE,
+//                    4=REJECT_STALE_EPOCH, 5=REJECT_NARROW_MTU, 6=ROLLBACK_DROP, 7=REJOIN_HOLD
+// p3_oneshot_accept: 0=ACCEPT_OK, 1=INVALID, 2=REJECT_PIN, 3=REJECT_SKEW, 4=REJECT_MTU, 5=REJECT_MATRIX
 
 fn cutover_step(stage: int, pf_ok: int, gate_ok: int,
                 fault_injected: int, dropped_frames: int, active_node: int) -> int =
@@ -56,6 +34,27 @@ fn quorum_fault_step(alive_nodes: int, epoch_ok: int, narrow_mtu_only: int,
       (alive_nodes == 2 ? 2 :
        (rejoin_sync_ok == 1 ? 0 : 7))))));
 
+fn p3_oneshot_accept(de3_ov_mtu: int, de2_ov_mtu: int, ru_ov_mtu: int,
+                     primary_mtu: int, clock_skew_s: int, pin_ok: int) -> int =
+  (de3_ov_mtu < 0 || de2_ov_mtu < 0 || ru_ov_mtu < 0 || primary_mtu < 0 ||
+   pin_ok < 0 || pin_ok > 1) ? 1 :
+  (pin_ok != 1 ? 2 :
+   ((clock_skew_s < 0 || clock_skew_s > 1) ? 3 :
+    ((primary_mtu < 1280 || primary_mtu > 9000 ||
+      de3_ov_mtu < 1280 || de2_ov_mtu < 1280 || ru_ov_mtu > 9000) ? 4 :
+     ((cutover_step(0, 1, 1, 0, 0, 0) == 2 &&
+       cutover_step(4, 1, 1, 0, 0, 2) == 4 &&
+       cutover_step(2, 1, 1, 1, 0, 1) == 3 &&
+       cutover_step(5, 0, 0, 0, 0, 0) == 5 &&
+       quorum_fault_step(3, 1, 0, 1, 1, 0) == 0 &&
+       quorum_fault_step(2, 1, 0, 1, 1, 0) == 2 &&
+       quorum_fault_step(1, 1, 0, 1, 1, 0) == 3 &&
+       quorum_fault_step(3, 0, 0, 1, 1, 0) == 4 &&
+       quorum_fault_step(3, 1, 0, 0, 1, 0) == 4 &&
+       quorum_fault_step(3, 1, 1, 1, 1, 0) == 5 &&
+       quorum_fault_step(3, 1, 0, 1, 1, 1) == 6 &&
+       quorum_fault_step(3, 1, 0, 1, 0, 0) == 7) ? 0 : 5))));
+
 fn cutover_selftest() -> int =
   (cutover_step(0, 1, 1, 0, 0, 0) == 2 &&
    cutover_step(0, 0, 1, 0, 0, 0) == 0 &&
@@ -80,6 +79,13 @@ fn cutover_selftest() -> int =
    quorum_fault_step(3, 1, 0, 1, 1, 1) == 6 &&
    quorum_fault_step(3, 1, 0, 1, 0, 0) == 7 &&
    quorum_fault_step(4, 1, 0, 1, 1, 0) == 1 &&
-   quorum_fault_step(3, 1, 0, 1, 1, -1) == 1) ? 0 : 1;
+   quorum_fault_step(3, 1, 0, 1, 1, -1) == 1 &&
+   p3_oneshot_accept(1420, 1420, 1200, 1500, 1, 1) == 0 &&
+   p3_oneshot_accept(1420, 1420, 1420, 1500, 0, 1) == 0 &&
+   p3_oneshot_accept(1420, 1420, 1200, 1500, 1, 0) == 2 &&
+   p3_oneshot_accept(1420, 1420, 1200, 1500, 2, 1) == 3 &&
+   p3_oneshot_accept(1420, 1420, 1200, 1200, 0, 1) == 4 &&
+   p3_oneshot_accept(1200, 1420, 1200, 1500, 0, 1) == 4 &&
+   p3_oneshot_accept(-1, 1420, 1200, 1500, 0, 1) == 1) ? 0 : 1;
 
 fn main() -> int = cutover_selftest();
