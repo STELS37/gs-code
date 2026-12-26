@@ -5540,6 +5540,46 @@
         "dep_file_line_regression"
       ],
       "category": "test"
+    },
+    {
+      "id": "test-compute-pool-cpk1-wire-pure-gs",
+      "source": "std/compute_pool_cpk1_wire.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_pool_cpk1_wire.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CPK1_WIRE=PASS repl=136B restart_delta=96B trunc=422 crc=422 rev=401 stale=409 mac=401 zero_libc=1"
+      },
+      "real_failures": [
+        "cpk1_wire_repl_or_restart_failed",
+        "cpk1_wire_trunc_accepted",
+        "cpk1_wire_crc_corrupt_accepted",
+        "cpk1_wire_revoked_key_accepted",
+        "cpk1_wire_stale_gen_accepted",
+        "cpk1_wire_forged_mac_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cpk1_wire.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cpk1_wire.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_wire.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" </dev/null"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc cross-host CPK1 wire replication & cold-restart auto-catchup",
+      "description": "Cross-host configurable IPv4/port wire protocol for CPK1+WAL tail replication (136B), cold WAL restart + tail delta auto-catchup (96B), key rotation (1->2), and fail-closed rejects (422 trunc/crc, 401 rev/mac, 409 stale) (DET=2/2)",
+      "failure_tags": [
+        "compute_pool_cpk1_wire_fail"
+      ],
+      "category": "gate"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
