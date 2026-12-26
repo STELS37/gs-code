@@ -162,3 +162,12 @@ jobs:
             echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in mandatory catalog(s)" >&2
             exit 1
           fi
+      - name: Validate mandatory catalogs with gs_catalog_gate
+        run: |
+          _cg_tmp="$(mktemp /tmp/gs-cg-ci-XXXXXX.elf)"
+          trap 'rm -f "$_cg_tmp"' EXIT
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs "$_cg_tmp" --cli --regions 0 --scalars 0 >/dev/null
+          chmod 755 "$_cg_tmp"
+          env -i PATH="" "$_cg_tmp" --self-test
+          env -i PATH="" "$_cg_tmp" ci/mandatory-checks.json
+          env -i PATH="" "$_cg_tmp" evolution/ci-mandatory-catalog.json

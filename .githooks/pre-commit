@@ -72,6 +72,12 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/mandatory-checks\.json|evolution
   env -i PATH="" "$CAT_BIN" check "$ROOT/ci/mandatory-checks.json" >/dev/null || { echo "PRE-COMMIT FAIL (ci/mandatory-checks.json)" >&2; exit 1; }
   env -i PATH="" "$CAT_BIN" check "$ROOT/evolution/ci-mandatory-catalog.json" >/dev/null || { echo "PRE-COMMIT FAIL (evolution/ci-mandatory-catalog.json)" >&2; exit 1; }
 fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/mandatory-checks\.json|evolution/ci-mandatory-catalog\.json|tools/gs-canon/gs_catalog_gate\.gs)$' && [ -x "$SEED" ]; then
+  CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
+  env -i PATH="" "$CG_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE selftest)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/mandatory-checks.json >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE ci)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$CG_BIN" evolution/ci-mandatory-catalog.json >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE evolution)" >&2; exit 1; }
+fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gs-arena-gate/gs_blind_arena_gate\.gs|benchmarks/agentic-arena/blind-v2/)' && [ -x "$SEED" ]; then
   ARENA_BIN="$(gs_cached_bin "$ROOT/tools/gs-arena-gate/gs_blind_arena_gate.gs" "")" || { echo "PRE-COMMIT FAIL (GS_BLIND_ARENA_GATE compile)" >&2; exit 1; }
   ARENA_VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" "$ARENA_BIN" | od -An -t u1 -N8 | tr -d ' \n')"
