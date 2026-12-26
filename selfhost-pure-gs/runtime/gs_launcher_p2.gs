@@ -781,73 +781,29 @@ fn m_copy(dst:int, src:int, n:int, m:int) -> int =
   let _c1 = iterate(copy_chunk_step, chunks, c0) in
   (_c1 & 0);
 
-// ---- Byte-to-u32 expand (for S1 source) ----
+// ---- Byte-to-u32 expand (for S1 source; dst is fresh zeroed anonymous mmap) ----
 effect(mmap)
-fn exp_b_step(c:int, _i:int) -> int =
-  let i = rd64(c, 16) in
-  let n = rd64(c, 24) in
-  (i >= n) ? c :
-  let src = rd64(c, 0) in
-  let dst = rd64(c, 8) in
-  let _w = wr32(dst, i * 4, buf_byte(src, i) & 255) in
-  wr64(c, 16, i + 1 + (_w & 0));
-
-effect(mmap)
-fn exp_chunk_step(c:int, _i:int) -> int =
-  let off = rd64(c, 16) in
-  let tot = rd64(c, 24) in
-  (off >= tot) ? c :
-  let rem = tot - off in
-  let ch = (rem > 4096) ? 4096 : rem in
-  let src = rd64(c, 0) + off in
-  let dst = rd64(c, 8) + off * 4 in
-  let sc = c + 64 in
-  let sc0 = wr64(wr64(wr64(wr64(sc, 0, src), 8, dst), 16, 0), 24, ch) in
-  let _s1 = iterate(exp_b_step, ch, sc0) in
-  wr64(c, 16, off + ch + (_s1 & 0));
+fn exp_b_fast(dst:int, i:int, src:int) -> int =
+  let _w = buf_set_byte(dst, i * 4, buf_byte(src, i) & 255) in
+  dst + (_w & 0);
 
 effect(mmap)
 fn expand_src_u32(dst:int, src:int, n:int, m:int) -> int =
   (n <= 0) ? 0 :
-  let chunks = (n + 4095) / 4096 in
-  let c = o_ctx(m) + 128 in
-  let c0 = wr64(wr64(wr64(wr64(c, 0, src), 8, dst), 16, 0), 24, n) in
-  let _c1 = iterate(exp_chunk_step, chunks, c0) in
-  (_c1 & 0);
+  let _r = iterate(exp_b_fast, n, dst, src) in
+  (_r + m) & 0;
 
 // ---- Unpack S5 words -> bytes (elf_buf[i] = s5_out[0x100 + i*4]) ----
 effect(mmap)
-fn unp_b_step(c:int, _i:int) -> int =
-  let i = rd64(c, 16) in
-  let n = rd64(c, 24) in
-  (i >= n) ? c :
-  let src = rd64(c, 0) in
-  let dst = rd64(c, 8) in
-  let _w = wr_b(dst, i, buf_byte(src, i * 4)) in
-  wr64(c, 16, i + 1 + (_w & 0));
-
-effect(mmap)
-fn unp_chunk_step(c:int, _i:int) -> int =
-  let off = rd64(c, 16) in
-  let tot = rd64(c, 24) in
-  (off >= tot) ? c :
-  let rem = tot - off in
-  let ch = (rem > 4096) ? 4096 : rem in
-  let src = rd64(c, 0) + off * 4 in
-  let dst = rd64(c, 8) + off in
-  let sc = c + 64 in
-  let sc0 = wr64(wr64(wr64(wr64(sc, 0, src), 8, dst), 16, 0), 24, ch) in
-  let _s1 = iterate(unp_b_step, ch, sc0) in
-  wr64(c, 16, off + ch + (_s1 & 0));
+fn unp_b_fast(dst:int, i:int, src:int) -> int =
+  let _w = buf_set_byte(dst, i, buf_byte(src, i * 4) & 255) in
+  dst + (_w & 0);
 
 effect(mmap)
 fn unpack_s5_elf(dst:int, src:int, n:int, m:int) -> int =
   (n <= 0) ? 0 :
-  let chunks = (n + 4095) / 4096 in
-  let c = o_ctx(m) + 128 in
-  let c0 = wr64(wr64(wr64(wr64(c, 0, src), 8, dst), 16, 0), 24, n) in
-  let _c1 = iterate(unp_chunk_step, chunks, c0) in
-  (_c1 & 0);
+  let _r = iterate(unp_b_fast, n, dst, src) in
+  (_r + m) & 0;
 
 effect(fs_rw, mmap, exit_group)
 fn join_path(dst:int, dir:int, name:int, m:int) -> int =
