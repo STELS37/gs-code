@@ -1640,6 +1640,32 @@
       "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l",
       "real_failure_mode": "regression in pure-GS zero-libc gs_continuation.elf v2 flock/atomic claim/release/add-idea/gc-locks, depends_on cycle guard, malformed JSONL rejection, or scripts/gs handoff routing",
       "mandatory": true
+    },
+    {
+      "id": "verify-multi-target-game-replay-bench",
+      "category": "cross-platform",
+      "source": "scripts/verify-multi-target-game-replay-bench.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-multi-target-game-replay-bench.py",
+        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "scripts/gs_mini_lower.py",
+        "examples/cross-platform-exam/game_tick_crc_core.gs",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-multi-target-game-replay-bench.py"
+      ],
+      "expected_result": "exit 0 and MULTI_TARGET_GAME_REPLAY_BENCH_PASS (tick 600 GSC1 migration x86->wasm32 & x86->aarch64 exact final_hash=1093765269, bad_checkpoints=4/4)",
+      "real_failure_mode": "regression in cross-platform GSC1 save/resume migration, CRC checkpoint validation, or 1,200-tick persistent replay parity",
+      "mandatory": true
     }
   ]
 }
