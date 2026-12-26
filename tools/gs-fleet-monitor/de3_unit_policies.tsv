@@ -2,13 +2,13 @@
 # Salt: 132091 (GS-UNIT-DRIFT-FLEET-SWEEP-AND-REMEDIATION-V1)
 # Columns: unit	unit_source	ProtectSystem	ProtectHome	MemoryMax	LimitNOFILE	RuntimeDirectoryPreserve
 gsd.service	tools/gs-swarm-daemon/systemd/gsd.service	strict	true	512M	65536	yes
-office-tender-gpb-egress.service	-	strict	yes	256M	65536	no
+office-tender-gpb-egress.service	-	strict	read-only	256M	65536	no
 logistics-ati-carrier-refresh.service	-	strict	yes	512M	65536	no
 logistics-ati-messenger-poll.service	-	strict	yes	512M	65536	no
 logistics-ati-publication.service	-	strict	yes	512M	65536	no
 mcp-secret-replica.service	-	strict	yes	256M	65536	no
-1c-sweb-reverse-tunnel-de3.service	-	strict	yes	128M	65536	no
+1c-sweb-reverse-tunnel-de3.service	-	strict	read-only	128M	65536	no
 office-manager-smtp-egress-tunnel.service	-	strict	yes	128M	65536	no
 slteshka-empty-row-buffer-preview-tunnel.service	-	strict	yes	128M	65536	no
-ssgc-mail-pg16-backup-tunnel.service	-	strict	yes	128M	65536	no
-mcp-webagents-peer-tunnel@de2.service	-	strict	yes	128M	65536	no
+ssgc-mail-pg16-backup-tunnel.service	-	strict	read-only	128M	65536	no
+mcp-webagents-peer-tunnel@de2.service	-	strict	read-only	128M	65536	no
