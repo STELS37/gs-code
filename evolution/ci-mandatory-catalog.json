@@ -4560,6 +4560,51 @@
       "verified_at": "2026-12-26T14:42:21Z",
       "command": "test -s std/ipc_error_boundary_guard.gs",
       "run": "test -s std/ipc_error_boundary_guard.gs"
+    },
+    {
+      "id": "multiarch-emit-matrix-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs",
+        "src/selfhost/riscv64-elf.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc 4-target multi-arch emission parity & negative-boundary matrix gate (DET=2/2, POS=16/16, NEG=10/10, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:43:19Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch",
+      "run": "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+    },
+    {
+      "id": "fenced-wrapper-eof-fix-spec",
+      "source": "std/fenced_wrapper_eof_fix_spec.gs",
+      "inputs": [
+        "std/fenced_wrapper_eof_fix_spec.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc minimal fix contract for fenced wrapper +1 trailing-byte EOF guard (DET=2/2, EOF_SPEC=6/6, ZERO_LIBC=1, zero live edits to fenced binaries)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:43:19Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "runtime",
+      "run": "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\""
     }
   ]
 }
