@@ -109,3 +109,16 @@ fn x509_san_wildcard_strict_ok(is_wildcard:int, is_tld:int, has_embedded_star:in
 // ASCII uppercase ('A'..'Z') to lowercase normalization for DNS/SAN matching.
 fn x509_ascii_lower_byte(b:int) -> int =
   (b >= 65 && b <= 90) ? (b + 32) : b;
+// RFC 5280 KeyUsage / ExtKeyUsage policy check.
+// ku_bits: 1=digitalSignature, 4=keyEncipherment, 32=keyCertSign.
+// eku_bits: 1=serverAuth, 2=clientAuth.
+fn x509_ku_eku_ok(ku_bits:int, eku_bits:int, require_server_auth:int, require_client_auth:int) -> int =
+  ((ku_bits & 1) == 0 && (ku_bits & 4) == 0) ? 0 :
+  (require_server_auth == 1 && (eku_bits & 1) == 0) ? 0 :
+  (require_client_auth == 1 && (eku_bits & 2) == 0) ? 0 : 1;
+
+// RFC 5280 §4.2.1.10 NameConstraints permitted/excluded subtree check.
+// Excluded subtrees always take precedence (fail-closed).
+fn x509_name_constraints_ok(in_permitted:int, in_excluded:int, has_permitted_list:int) -> int =
+  (in_excluded != 0) ? 0 :
+  (has_permitted_list != 0 && in_permitted == 0) ? 0 : 1;

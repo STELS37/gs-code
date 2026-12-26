@@ -187,3 +187,20 @@ fn std_dns_edns0_strict_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:
 fn std_dns_tcp_fallback_txid_pair_ok(udp_txid:int, tcp_txid:int, udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int) -> int =
   (udp_txid != tcp_txid) ? 0 :
   std_dns_tcp_fallback_pair_ok(udp_flags, tcp_prefix_len, tcp_avail, tcp_flags, tcp_ancount);
+// Prerequisite for retiring integration/native-https-client-zero-libc/gs_dns_x509.c:
+//   Add dedicated effect(net_udp) seccomp-BPF allowlist permitting:
+//   - socket(AF_INET|AF_INET6, SOCK_DGRAM, 0)  [currently blocked: net_tcp allows SOCK_STREAM only]
+//   - sendto(44), recvfrom(45), close(3)
+//   Then prove live pure-GS UDP loopback parity across all 7 cases before removing .c.
+
+// Adversarial RFC 1035 compression-pointer guard: rejects forward, self-loop, 2-node cycle,
+// out-of-bounds target, truncated pointer bytes, and hop exhaustion.
+fn std_dns_ptr_cycle2_guard(cur_off:int, next_off:int, prev_off:int, hops:int, max_hops:int, pkt_len:int) -> int =
+  (next_off == prev_off || next_off == cur_off) ? 0 :
+  std_dns_ptr_loop_guard(cur_off, next_off, hops, max_hops, pkt_len);
+
+// RFC 1035 §2.3.3 case-insensitive ASCII label byte comparison.
+fn std_dns_label_case_eq(b0:int, b1:int) -> int =
+  let l0 = (b0 >= 65 && b0 <= 90) ? (b0 + 32) : b0 in
+  let l1 = (b1 >= 65 && b1 <= 90) ? (b1 + 32) : b1 in
+  (l0 == l1) ? 1 : 0;
