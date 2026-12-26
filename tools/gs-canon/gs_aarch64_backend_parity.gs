@@ -1,3 +1,4 @@
+import "gs_a64_enc_common.gs"
 // tools/gs-canon/gs_aarch64_backend_parity.gs
 // Contour 4 Multi-Arch native backend parity gate (pure-GS, zero-libc).
 // Emits static zero-libc binaries implementing compute(10) with:
@@ -106,20 +107,11 @@ fn mp_elf64_hdr(b:int, mach:int, vaddr:int, entry_off:int, filesz:int, page:int)
   120 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m + _n) & 0);
 
 // AArch64 instruction encoders
-fn a64_add_imm(rd:int, rn:int, imm:int) -> int = 285212672 | ((imm & 4095) << 10) | (rn << 5) | rd;
-fn a64_add64_imm(rd:int, rn:int, imm:int) -> int = 2432696320 | ((imm & 4095) << 10) | (rn << 5) | rd;
-fn a64_sub64_imm(rd:int, rn:int, imm:int) -> int = 3506438144 | ((imm & 4095) << 10) | (rn << 5) | rd;
 fn a64_add_reg(rd:int, rn:int, rm:int) -> int = 184549376 | (rm << 16) | (rn << 5) | rd;
 fn a64_add_lsl(rd:int, rn:int, rm:int, sh:int) -> int = 184549376 | (rm << 16) | ((sh & 31) << 10) | (rn << 5) | rd;
-fn a64_eor_reg(rd:int, rn:int, rm:int) -> int = 1241513984 | (rm << 16) | (rn << 5) | rd;
-fn a64_mul_reg(rd:int, rn:int, rm:int) -> int = 453016576 | (rm << 16) | (rn << 5) | rd;
-fn a64_movz(rd:int, imm:int) -> int = 1384120320 | ((imm & 65535) << 5) | rd;
-fn a64_movz64(rd:int, imm:int) -> int = 3531603968 | ((imm & 65535) << 5) | rd;
 fn a64_mov_reg(rd:int, rm:int) -> int = 704644064 | (rm << 16) | rd;
 fn a64_and_imm1(rd:int, rn:int) -> int = 301989888 | (rn << 5) | rd;
-fn a64_cmp_reg(rn:int, rm:int) -> int = 1795162143 | (rm << 16) | (rn << 5);
 fn a64_cbnz(rt:int, off:int) -> int = 889192448 | ((off & 524287) << 5) | rt;
-fn a64_bl(off:int) -> int = 2483027968 | (off & 67108863);
 fn a64_b_lt(off:int) -> int = 1409286155 | ((off & 524287) << 5);
 fn a64_str_w_sc(rt:int, rn:int, rm:int) -> int = 3089135616 | (rm << 16) | (rn << 5) | rt;
 fn a64_ldr_w_sc(rt:int, rn:int, rm:int) -> int = 3093329920 | (rm << 16) | (rn << 5) | rt;
