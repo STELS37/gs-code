@@ -11,8 +11,8 @@ fn ib_p2(src:ints,p:int) -> int = ib_c(src,p)+128*ib_c(src,p+1);
 fn ib_p3(src:ints,p:int) -> int = ib_p2(src,p)+16384*ib_c(src,p+2);
 fn ib_kw_go(src:ints,p:int,l:int,a:int,a2:int) -> int =
   l==2 ? (a2==14182 ? 10 : a2==14185 ? 12 : 1) :
-  l==3 ? (a==1913580 ? 11 : a==1914729 ? 15 : 1) :
-  l==4 ? (let c=ib_c(src,p+3) in a==1931636&&c==101 ? 13 : a==1832930&&c==108 ? 16 : a==1914729&&c==115 ? 17 : a==1668342&&c==119 ? 50 : 1) :
+  l==3 ? (a==1913580 ? 11 : a==1914729 ? 15 : a==1962220 ? 54 : 1) :
+  l==4 ? (let c=ib_c(src,p+3) in a==1931636&&c==101 ? 13 : a==1832930&&c==108 ? 16 : a==1914729&&c==115 ? 17 : a==1668342&&c==119 ? 50 : a==1931109&&c==109 ? 55 : 1) :
   l==5&&a==1781990&&ib_p2(src,p+3)==13043 ? 14 :
   l==6&&a==1635058&&ib_p3(src,p+3)==1653103 ? 51 :
   l==6&&a==1684325&&ib_p3(src,p+3)==1913317 ? 53 :
@@ -316,10 +316,16 @@ fn ib_scan_eff(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints =
   st==31 ? (tk==21 ? ib_st(s,0) : tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ib_fail(s) : ib_st(ints_set(s,915010,ib_g(s,915010)|b),32)) : ib_fail(s)) :
   st==33 ? (tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ib_fail(s) : ib_st(ints_set(s,915010,ib_g(s,915010)|b),32)) : ib_fail(s)) :
   tk==22 ? ib_st(s,33) : tk==21 ? ib_st(s,0) : ib_fail(s);
+fn ib_scan_decl(s:ints,st:int,tk:int) -> ints =
+  let d=ib_g(s,21) in
+  st==40 ? (tk==20 ? ints_set(s,21,d+1) : tk==21 ? ints_set(s,21,d>0 ? d-1 : 0) : tk==24&&d==0 ? ib_st(s,0) : s) :
+  st==41 ? (tk==61 ? ib_st(ints_set(s,21,0),42) : tk==24 ? ib_st(s,0) : s) :
+  tk==61 ? ints_set(s,21,d+1) : tk==62 ? (d>0 ? ints_set(s,21,d-1) : ib_st(s,0)) : s;
 fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int) -> ints =
+  st>=40 ? ib_scan_decl(s,st,tk) :
   st>=30 ? ib_scan_eff(s,src,st,tk,tp,tl) :
   st>=20 ? ib_scan_rec(s,src,st,tk,tp,tl) :
-  st==0 ? (tk==10&&fc<1024 ? ib_st(ib_set2(s,fb+2,0,fb+6,0),1) : tk>=50&&tk<=52 ? ib_st(ib_s4(s,915000,tk-49,ib_g(s,915001)+1,1,0),20) : tk==53 ? ib_st(s,30) : ib_fail(s)) :
+  st==0 ? (tk==10&&fc<1024 ? ib_st(ib_set2(s,fb+2,0,fb+6,0),1) : tk>=50&&tk<=52 ? ib_st(ib_s4(s,915000,tk-49,ib_g(s,915001)+1,1,0),20) : tk==53 ? ib_st(s,30) : tk==54 ? ib_st(ints_set(s,21,0),40) : tk==55 ? ib_st(ints_set(s,21,0),41) : tk==24 ? s : ib_fail(s)) :
   st==1 ? (tk==1 ? ib_fn_reg(s,src,fc,fb,tp,tl) : ib_fail(s)) :
   ib_scan_lo(s,src,ti,st,tk,tp,tl,fc,fb,ib_g(s,fb+2));
 
