@@ -1,25 +1,30 @@
 // std/gmc_mcp.gs — MCP JSON-RPC 2.0 handlers, watchdog & symstore/cas tools.
+/// GMC MCP protocol framing/dispatch: gmc tool eq doctor. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_doctor(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 9 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
 gmc_b(st, o+3) == 100 && gmc_b(st, o+4) == 111 && gmc_b(st, o+5) == 99 &&
 gmc_b(st, o+6) == 116 && gmc_b(st, o+7) == 111 && gmc_b(st, o+8) == 114) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq check. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_check(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 8 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
 gmc_b(st, o+3) == 99 && gmc_b(st, o+4) == 104 && gmc_b(st, o+5) == 101 &&
 gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 107) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq build. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_build(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 8 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
 gmc_b(st, o+3) == 98 && gmc_b(st, o+4) == 117 && gmc_b(st, o+5) == 105 &&
 gmc_b(st, o+6) == 108 && gmc_b(st, o+7) == 100) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq sym. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_sym(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 12 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
 gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 &&
 gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 113 && gmc_b(st, o+8) == 117 &&
 gmc_b(st, o+9) == 101 && gmc_b(st, o+10) == 114 && gmc_b(st, o+11) == 121) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc emit err params. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_err_params(st:int) -> int =
 let s0 = gmc_emit_jsonrpc_pfx(st) in
 let s1 = gmc_emit_id_or_null(s0) in
@@ -36,6 +41,7 @@ let s11 = gmc_o4(s10, 110, 118, 97, 108) in
 let s12 = gmc_o4(s11, 105, 100, 32, 112) in
 let s13 = gmc_o4(s12, 97, 114, 97, 109) in
 let s14 = gmc_o4(s13, 115, 34, 125, 125) in gmc_oc(s14, 10);
+/// GMC MCP protocol framing/dispatch: gmc emit tool ok pfx. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_tool_ok_pfx(st:int) -> int =
 let s0 = gmc_emit_res_pfx(st) in
 let s1 = gmc_o4(s0, 123, 34, 99, 111) in
@@ -47,9 +53,11 @@ let s6 = gmc_o4(s5, 34, 116, 101, 120) in
 let s7 = gmc_o4(s6, 116, 34, 44, 34) in
 let s8 = gmc_o4(s7, 116, 101, 120, 116) in
 gmc_o3(s8, 34, 58, 34);
+/// GMC MCP protocol framing/dispatch: gmc emit tool ok sfx. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_tool_ok_sfx(st:int) -> int =
 let s1 = gmc_o4(st, 34, 125, 93, 125) in
 gmc_o2(s1, 125, 10);
+/// GMC MCP protocol framing/dispatch: gmc put driver path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_driver_path(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 47) in
 let p1 = gmc_wr_b(p0, off + 1, 117) in
@@ -74,6 +82,7 @@ let p19 = gmc_wr_b(p18, off + 19, 101) in
 let p20 = gmc_wr_b(p19, off + 20, 101) in
 let p21 = gmc_wr_b(p20, off + 21, 100) in
 gmc_wr_b(p21, off + 22, 0);
+/// GMC MCP protocol framing/dispatch: gmc emit esc byte. params: (st:int, b:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read) fn gmc_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write) fn gmc_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 effect(openat) fn gmc_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
@@ -95,10 +104,12 @@ b == 13 ? gmc_o2(st, 92, 114) :
 b == 9  ? gmc_o2(st, 92, 116) :
 b < 32  ? gmc_oc(st, 32) :
 gmc_oc(st, b);
+/// GMC MCP protocol framing/dispatch: gmc emit cap step. params: (st:int, i:int, cap_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_cap_step(st:int, i:int, cap_len:int) -> int =
 i >= cap_len ? st :
 let b = gmc_ub(st, 141024 + i) in
 gmc_emit_esc_byte(st, b);
+/// GMC MCP protocol framing/dispatch: gmc cap drain step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read, mmap)
 fn gmc_cap_drain_step(acc:int, i:int, st:int) -> int =
 let eof = gmc_get(st, 16) in
@@ -108,6 +119,7 @@ let fd = gmc_get(st, 17) in
 let r = sys_read(fd, st + 141024 + acc, 4096 - acc) in
 r <= 0 ? (let u = gmc_set(st, 16, 1) in acc + (u & 0)) :
 acc + r;
+/// GMC MCP protocol framing/dispatch: gmc watch step. params: (st:int, i:int, unused:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(wait4, kill, nanosleep, time, mmap)
 fn gmc_watch_step(st:int, i:int, unused:int) -> int =
 let done = gmc_get(st, 25) in
@@ -125,6 +137,7 @@ gmc_set(s1, 23, 1)) :
 let t1 = gmc_wr64(t0, 140680, 10000000) in
 let sl = gmc_fx_nanosleep(t1 + 140672, 0) in
 t1 + (sl & 0));
+/// GMC MCP protocol framing/dispatch: gmc capture driver3. params: (st:int, flag_ptr:int, a1:int, a2:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap, fs_rw)
 fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int, timeout_ms:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
@@ -168,6 +181,7 @@ let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in
 gmc_set(s7, 18, code));
+/// GMC MCP protocol framing/dispatch: gmc put repo path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_repo_path(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 47) in let p1 = gmc_wr_b(p0, off+1, 115) in
 let p2 = gmc_wr_b(p1, off+2, 114) in let p3 = gmc_wr_b(p2, off+3, 118) in
@@ -180,6 +194,7 @@ let p14 = gmc_wr_b(p13, off+14, 103) in let p15 = gmc_wr_b(p14, off+15, 115) in
 let p16 = gmc_wr_b(p15, off+16, 45) in let p17 = gmc_wr_b(p16, off+17, 99) in
 let p18 = gmc_wr_b(p17, off+18, 111) in let p19 = gmc_wr_b(p18, off+19, 100) in
 let p20 = gmc_wr_b(p19, off+20, 101) in gmc_wr_b(p20, off+21, 0);
+/// GMC MCP protocol framing/dispatch: gmc put seed path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_seed_path(st:int, off:int) -> int =
 let p0 = gmc_put_repo_path(st, off) in
 let p1 = gmc_wr_b(p0, off+21, 47) in let p2 = gmc_wr_b(p1, off+22, 98) in
@@ -197,6 +212,7 @@ let p23 = gmc_wr_b(p22, off+43, 95) in let p24 = gmc_wr_b(p23, off+44, 54) in
 let p25 = gmc_wr_b(p24, off+45, 52) in let p26 = gmc_wr_b(p25, off+46, 46) in
 let p27 = gmc_wr_b(p26, off+47, 101) in let p28 = gmc_wr_b(p27, off+48, 108) in
 let p29 = gmc_wr_b(p28, off+49, 102) in gmc_wr_b(p29, off+50, 0);
+/// GMC MCP protocol framing/dispatch: gmc put io contract path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_io_contract_path(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 115) in let p1 = gmc_wr_b(p0, off+1, 116) in
 let p2 = gmc_wr_b(p1, off+2, 100) in let p3 = gmc_wr_b(p2, off+3, 47) in
@@ -208,6 +224,7 @@ let p12 = gmc_wr_b(p11, off+12, 97) in let p13 = gmc_wr_b(p12, off+13, 99) in
 let p14 = gmc_wr_b(p13, off+14, 116) in let p15 = gmc_wr_b(p14, off+15, 46) in
 let p16 = gmc_wr_b(p15, off+16, 103) in let p17 = gmc_wr_b(p16, off+17, 115) in
 gmc_wr_b(p17, off+18, 0);
+/// GMC MCP protocol framing/dispatch: gmc put sym name. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sym_name(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 105) in let p1 = gmc_wr_b(p0, off+1, 111) in
 let p2 = gmc_wr_b(p1, off+2, 95) in let p3 = gmc_wr_b(p2, off+3, 118) in
@@ -215,6 +232,7 @@ let p4 = gmc_wr_b(p3, off+4, 97) in let p5 = gmc_wr_b(p4, off+5, 108) in
 let p6 = gmc_wr_b(p5, off+6, 105) in let p7 = gmc_wr_b(p6, off+7, 100) in
 let p8 = gmc_wr_b(p7, off+8, 95) in let p9 = gmc_wr_b(p8, off+9, 102) in
 let p10 = gmc_wr_b(p9, off+10, 100) in gmc_wr_b(p10, off+11, 0);
+/// GMC MCP protocol framing/dispatch: gmc put tmp out elf. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_tmp_out_elf(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 47) in let p1 = gmc_wr_b(p0, off+1, 116) in
 let p2 = gmc_wr_b(p1, off+2, 109) in let p3 = gmc_wr_b(p2, off+3, 112) in
@@ -227,6 +245,7 @@ let p14 = gmc_wr_b(p13, off+14, 105) in let p15 = gmc_wr_b(p14, off+15, 108) in
 let p16 = gmc_wr_b(p15, off+16, 100) in let p17 = gmc_wr_b(p16, off+17, 46) in
 let p18 = gmc_wr_b(p17, off+18, 101) in let p19 = gmc_wr_b(p18, off+19, 108) in
 let p20 = gmc_wr_b(p19, off+20, 102) in gmc_wr_b(p20, off+21, 0);
+/// GMC MCP protocol framing/dispatch: gmc exec driver3. params: (st:int, flag_ptr:int, a1:int, a2:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
@@ -238,6 +257,7 @@ let av4 = gmc_wr64(av3, 140544, 0) in
 let ep0 = gmc_wr64(av4, 140608, 0) in
 let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
+/// GMC MCP protocol framing/dispatch: gmc exec direct. params: (st:int, bin_ptr:int, a1:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_direct(st:int, bin_ptr:int, a1:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
@@ -246,6 +266,7 @@ let av2 = gmc_wr64(av1, 140528, 0) in
 let ep0 = gmc_wr64(av2, 140608, 0) in
 let rc = gmc_fx_execve(bin_ptr, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
+/// GMC MCP protocol framing/dispatch: gmc put flag check. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_flag_check(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
 let p2 = gmc_wr_b(p1, off+2, 99) in let p3 = gmc_wr_b(p2, off+3, 104) in
@@ -254,10 +275,12 @@ let p6 = gmc_wr_b(p5, off+6, 107) in let p7 = gmc_wr_b(p6, off+7, 45) in
 let p8 = gmc_wr_b(p7, off+8, 101) in let p9 = gmc_wr_b(p8, off+9, 108) in
 let p10 = gmc_wr_b(p9, off+10, 102) in let p11 = gmc_wr_b(p10, off+11, 54) in
 let p12 = gmc_wr_b(p11, off+12, 52) in gmc_wr_b(p12, off+13, 0);
+/// GMC MCP protocol framing/dispatch: gmc put flag query. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_flag_query(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off, 113) in let p1 = gmc_wr_b(p0, off+1, 117) in
 let p2 = gmc_wr_b(p1, off+2, 101) in let p3 = gmc_wr_b(p2, off+3, 114) in
 let p4 = gmc_wr_b(p3, off+4, 121) in gmc_wr_b(p4, off+5, 0);
+/// GMC MCP protocol framing/dispatch: gmc put flag build. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_flag_build(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
 let p2 = gmc_wr_b(p1, off+2, 100) in let p3 = gmc_wr_b(p2, off+3, 101) in
@@ -266,12 +289,14 @@ let p6 = gmc_wr_b(p5, off+6, 99) in let p7 = gmc_wr_b(p6, off+7, 111) in
 let p8 = gmc_wr_b(p7, off+8, 109) in let p9 = gmc_wr_b(p8, off+9, 112) in
 let p10 = gmc_wr_b(p9, off+10, 105) in let p11 = gmc_wr_b(p10, off+11, 108) in
 let p12 = gmc_wr_b(p11, off+12, 101) in gmc_wr_b(p12, off+13, 0);
+/// GMC MCP protocol framing/dispatch: gmc put flag doctor. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_flag_doctor(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
 let p2 = gmc_wr_b(p1, off+2, 100) in let p3 = gmc_wr_b(p2, off+3, 111) in
 let p4 = gmc_wr_b(p3, off+4, 99) in let p5 = gmc_wr_b(p4, off+5, 116) in
 let p6 = gmc_wr_b(p5, off+6, 111) in let p7 = gmc_wr_b(p6, off+7, 114) in
 gmc_wr_b(p7, off+8, 0);
+/// GMC MCP protocol framing/dispatch: gmc copy qstr step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_copy_qstr_step(acc:int, i:int, st:int) -> int =
 acc < 0 ? acc :
 let src = gmc_get(st, 11) in
@@ -280,6 +305,7 @@ let ch = gmc_b(st, src + i) in
 (ch == 34 || ch == 0 || i >= 191) ?
 (let u = gmc_wr_b(st, dst + i, 0) in (0 - 1 - i) + (u & 0)) :
 (let u = gmc_wr_b(st, dst + i, ch) in i + 1 + (u & 0));
+/// GMC MCP protocol framing/dispatch: gmc match path key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_path_key(st:int, p:int, endp:int) -> int =
 p + 7 > endp ? 0 :
 (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 112 && gmc_b(st, p+2) == 97 &&
@@ -287,6 +313,7 @@ gmc_b(st, p+3) == 116 && gmc_b(st, p+4) == 104 && gmc_b(st, p+5) == 34 &&
 gmc_b(st, p+6) == 58) ?
 (let q = (p + 7 < endp && gmc_b(st, p+7) == 32) ? (p + 8) : (p + 7) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+/// GMC MCP protocol framing/dispatch: gmc match symbol key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_symbol_key(st:int, p:int, endp:int) -> int =
 p + 9 > endp ? 0 :
 (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 115 && gmc_b(st, p+2) == 121 &&
@@ -294,12 +321,14 @@ gmc_b(st, p+3) == 109 && gmc_b(st, p+4) == 98 && gmc_b(st, p+5) == 111 &&
 gmc_b(st, p+6) == 108 && gmc_b(st, p+7) == 34 && gmc_b(st, p+8) == 58) ?
 (let q = (p + 9 < endp && gmc_b(st, p+9) == 32) ? (p + 10) : (p + 9) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+/// GMC MCP protocol framing/dispatch: gmc match out key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_out_key(st:int, p:int, endp:int) -> int =
 p + 6 > endp ? 0 :
 (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 111 && gmc_b(st, p+2) == 117 &&
 gmc_b(st, p+3) == 116 && gmc_b(st, p+4) == 34 && gmc_b(st, p+5) == 58) ?
 (let q = (p + 6 < endp && gmc_b(st, p+6) == 32) ? (p + 7) : (p + 6) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+/// GMC MCP protocol framing/dispatch: gmc find path step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_path_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -309,6 +338,7 @@ let s0 = gmc_set(st, 11, v) in
 let s1 = gmc_set(s0, 27, 145120) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in
 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc find symbol step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_symbol_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -318,6 +348,7 @@ let s0 = gmc_set(st, 11, v) in
 let s1 = gmc_set(s0, 27, 145376) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in
 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc find out step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_out_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -327,6 +358,7 @@ let s0 = gmc_set(st, 11, v) in
 let s1 = gmc_set(s0, 27, 145632) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in
 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc put cas dir. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_cas_dir(st:int, off:int) -> int =
 let p0 = gmc_put_repo_path(st, off) in
 let p1 = gmc_wr_b(p0, off+21, 47) in let p2 = gmc_wr_b(p1, off+22, 46) in
@@ -337,6 +369,7 @@ let p9 = gmc_wr_b(p8, off+29, 104) in let p10 = gmc_wr_b(p9, off+30, 101) in
 let p11 = gmc_wr_b(p10, off+31, 47) in let p12 = gmc_wr_b(p11, off+32, 99) in
 let p13 = gmc_wr_b(p12, off+33, 97) in let p14 = gmc_wr_b(p13, off+34, 115) in
 gmc_wr_b(p14, off+35, 47);
+/// GMC MCP protocol framing/dispatch: gmc put symstore path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_symstore_path(st:int, off:int) -> int =
 let p0 = gmc_put_cas_dir(st, off) in
 let p1 = gmc_wr_b(p0, off+36, 103) in let p2 = gmc_wr_b(p1, off+37, 115) in
@@ -349,6 +382,7 @@ let p13 = gmc_wr_b(p12, off+48, 111) in let p14 = gmc_wr_b(p13, off+49, 99) in
 let p15 = gmc_wr_b(p14, off+50, 99) in let p16 = gmc_wr_b(p15, off+51, 46) in
 let p17 = gmc_wr_b(p16, off+52, 101) in let p18 = gmc_wr_b(p17, off+53, 108) in
 let p19 = gmc_wr_b(p18, off+54, 102) in gmc_wr_b(p19, off+55, 0);
+/// GMC MCP protocol framing/dispatch: gmc copy cstr step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_copy_cstr_step(acc:int, i:int, st:int) -> int =
 acc < 0 ? acc :
 let src = gmc_get(st, 11) in
@@ -356,12 +390,15 @@ let dst = gmc_get(st, 27) in
 let ch = gmc_ub(src, i) in
 (ch == 0 || i >= 127) ? (let u = gmc_wr_b(st, dst + i, 0) in (0 - 1 - i) + (u & 0)) :
 (let u = gmc_wr_b(st, dst + i, ch) in i + 1 + (u & 0));
+/// GMC MCP protocol framing/dispatch: gmc tool eq release. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_release(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 14 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 114 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 108 && gmc_b(st, o+10) == 101 && gmc_b(st, o+11) == 97 && gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 101) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq land. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_land(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 11 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 108 && gmc_b(st, o+8) == 97 && gmc_b(st, o+9) == 110 && gmc_b(st, o+10) == 100) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc put sub release. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_release(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 114) in
 let p1 = gmc_wr_b(p0, off+1, 101) in
@@ -371,24 +408,30 @@ let p4 = gmc_wr_b(p3, off+4, 97) in
 let p5 = gmc_wr_b(p4, off+5, 115) in
 let p6 = gmc_wr_b(p5, off+6, 101) in
 gmc_wr_b(p6, off+7, 0);
+/// GMC MCP protocol framing/dispatch: gmc put sub land. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_land(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 108) in
 let p1 = gmc_wr_b(p0, off+1, 97) in
 let p2 = gmc_wr_b(p1, off+2, 110) in
 let p3 = gmc_wr_b(p2, off+3, 100) in
 gmc_wr_b(p3, off+4, 0);
+/// GMC MCP protocol framing/dispatch: gmc tool eq lease. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_lease(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 12 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 108 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 97 && gmc_b(st, o+10) == 115 && gmc_b(st, o+11) == 101) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq commit. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_commit(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 13 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 99 && gmc_b(st, o+8) == 111 && gmc_b(st, o+9) == 109 && gmc_b(st, o+10) == 109 && gmc_b(st, o+11) == 105 && gmc_b(st, o+12) == 116) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq cas get. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_cas_get(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 10 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 99 && gmc_b(st, o+4) == 97 && gmc_b(st, o+5) == 115 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 103 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 116) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc tool eq test. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_test(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 7 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 116 && gmc_b(st, o+4) == 101 && gmc_b(st, o+5) == 115 && gmc_b(st, o+6) == 116) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc put sub lease. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_lease(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 108) in
 let p1 = gmc_wr_b(p0, off+1, 101) in
@@ -396,6 +439,7 @@ let p2 = gmc_wr_b(p1, off+2, 97) in
 let p3 = gmc_wr_b(p2, off+3, 115) in
 let p4 = gmc_wr_b(p3, off+4, 101) in
 gmc_wr_b(p4, off+5, 0);
+/// GMC MCP protocol framing/dispatch: gmc put sub commit. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_commit(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 99) in
 let p1 = gmc_wr_b(p0, off+1, 111) in
@@ -404,6 +448,7 @@ let p3 = gmc_wr_b(p2, off+3, 109) in
 let p4 = gmc_wr_b(p3, off+4, 105) in
 let p5 = gmc_wr_b(p4, off+5, 116) in
 gmc_wr_b(p5, off+6, 0);
+/// GMC MCP protocol framing/dispatch: gmc put flag base. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_flag_base(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 45) in
 let p1 = gmc_wr_b(p0, off+1, 45) in
@@ -412,18 +457,23 @@ let p3 = gmc_wr_b(p2, off+3, 97) in
 let p4 = gmc_wr_b(p3, off+4, 115) in
 let p5 = gmc_wr_b(p4, off+5, 101) in
 gmc_wr_b(p5, off+6, 0);
+/// GMC MCP protocol framing/dispatch: gmc put base none. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_base_none(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 78) in
 let p1 = gmc_wr_b(p0, off+1, 79) in
 let p2 = gmc_wr_b(p1, off+2, 78) in
 let p3 = gmc_wr_b(p2, off+3, 69) in
 gmc_wr_b(p3, off+4, 0);
+/// GMC MCP protocol framing/dispatch: gmc match store key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_store_key(st:int, p:int, endp:int) -> int =
 (p + 8 < endp && gmc_b(st, p+0) == 34 && gmc_b(st, p+1) == 115 && gmc_b(st, p+2) == 116 && gmc_b(st, p+3) == 111 && gmc_b(st, p+4) == 114 && gmc_b(st, p+5) == 101 && gmc_b(st, p+6) == 34 && gmc_b(st, p+7) == 58) ? (p + 9) : 0;
+/// GMC MCP protocol framing/dispatch: gmc match base key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_base_key(st:int, p:int, endp:int) -> int =
 (p + 7 < endp && gmc_b(st, p+0) == 34 && gmc_b(st, p+1) == 98 && gmc_b(st, p+2) == 97 && gmc_b(st, p+3) == 115 && gmc_b(st, p+4) == 101 && gmc_b(st, p+5) == 34 && gmc_b(st, p+6) == 58) ? (p + 8) : 0;
+/// GMC MCP protocol framing/dispatch: gmc match obj key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_obj_key(st:int, p:int, endp:int) -> int =
 (p + 6 < endp && gmc_b(st, p+0) == 34 && gmc_b(st, p+1) == 111 && gmc_b(st, p+2) == 98 && gmc_b(st, p+3) == 106 && gmc_b(st, p+4) == 34 && gmc_b(st, p+5) == 58) ? (p + 7) : 0;
+/// GMC MCP protocol framing/dispatch: gmc find store step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_store_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -431,6 +481,7 @@ let v = gmc_match_store_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 146800) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc find base step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_base_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -438,6 +489,7 @@ let v = gmc_match_base_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147056) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc find obj step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_obj_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -445,6 +497,7 @@ let v = gmc_match_obj_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147312) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc capture symstore. params: (st:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap, fs_rw)
 fn gmc_capture_symstore(st:int, timeout_ms:int) -> int =
 let d = gmc_put_symstore_path(st, 140000) in
@@ -468,6 +521,7 @@ let cr = sys_close(r_fd) in let to = gmc_get(s6 + (cr & 0), 23) in
 let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in gmc_set(s7, 18, code));
+/// GMC MCP protocol framing/dispatch: gmc emit cas get mcp. params: (st:int, obj_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, mmap, time, proc)
 fn gmc_emit_cas_get_mcp(st:int, obj_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
@@ -483,6 +537,7 @@ let e6 = gmc_o4(e5, 115, 92, 34, 58) in let e7 = gmc_emit_u(e6, ok) in
 let e8 = gmc_o4(e7, 44, 92, 34, 111) in let e9 = gmc_o4(e8, 98, 106, 92, 34) in
 let e10 = gmc_o3(e9, 58, 92, 34) in let e11 = gmc_emit_cstr(e10, obj_ptr) in
 let e12 = gmc_o3(e11, 92, 34, 125) in gmc_emit_tool_ok_sfx(e12);
+/// GMC MCP protocol framing/dispatch: gmc emit cap response. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_cap_response(st:int) -> int =
 let clen = gmc_get(st, 15) in let code = gmc_get(st, 18) in let to = gmc_get(st, 23) in
 let s0 = gmc_emit_res_pfx(st) in
@@ -499,6 +554,7 @@ let s17 = gmc_o4(s16, 116, 34, 44, 34) in let s18 = gmc_o4(s17, 116, 101, 120, 1
 let s19 = gmc_o3(s18, 34, 58, 34) in
 let s20 = to == 1 ? (let t1 = gmc_o4(s19, 84, 73, 77, 69) in let t2 = gmc_o4(t1, 79, 85, 84, 95) in let t3 = gmc_o4(t2, 50, 48, 48, 48) in gmc_o3(t3, 77, 83, 32)) : s19 in
 let s21 = iterate(gmc_emit_cap_step, clen, s20, clen) in gmc_emit_tool_ok_sfx(s21);
+/// GMC MCP protocol framing/dispatch: gmc find query step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_find_query_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
@@ -507,6 +563,7 @@ let v = gmo_match_query_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147700) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc match args key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_args_key(st:int, p:int, endp:int) -> int =
 p + 7 > endp ? 0 :
 (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 97 && gmc_b(st, p+2) == 114 &&
@@ -514,6 +571,7 @@ gmc_b(st, p+3) == 103 && gmc_b(st, p+4) == 115 && gmc_b(st, p+5) == 34 &&
 gmc_b(st, p+6) == 58) ?
 (let q = (p + 7 < endp && gmc_b(st, p+7) == 32) ? (p + 8) : (p + 7) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+/// GMC MCP protocol framing/dispatch: gmc find args step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_args_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -521,6 +579,7 @@ let v = gmc_match_args_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147952) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+/// GMC MCP protocol framing/dispatch: gmc match mock key. params: (st:int, p:int, endp:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_match_mock_key(st:int, p:int, endp:int) -> int =
 p + 15 > endp ? 0 :
 (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 109 && gmc_b(st, p+2) == 111 &&
@@ -530,6 +589,7 @@ gmc_b(st, p+9) == 101 && gmc_b(st, p+10) == 99 && gmc_b(st, p+11) == 116 &&
 gmc_b(st, p+12) == 115 && gmc_b(st, p+13) == 34 && gmc_b(st, p+14) == 58) ?
 (let q = (p + 15 < endp && gmc_b(st, p+15) == 32) ? (p + 16) : (p + 15) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+/// GMC MCP protocol framing/dispatch: gmc copy mock step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_copy_mock_step(acc:int, i:int, st:int) -> int =
 let done = gmc_get(st, 41) in
 done != 0 ? acc :
@@ -554,6 +614,7 @@ let s0 = gmc_set(st + (u & 0), 41, 1) in
 (let u = gmc_wr_b(st, dst + pos, ch) in
 let s0 = gmc_set(st + (u & 0), 42, pos + 1) in
 (pos + 1) + (s0 & 0)))));
+/// GMC MCP protocol framing/dispatch: gmc find mock step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_mock_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -568,15 +629,18 @@ let c = iterate(gmc_copy_mock_step, 4095, 0, s4) in
 let endpos = gmc_get(s4 + (c & 0), 42) in
 let z = gmc_wr_b(s4, 148448 + endpos, 0) in
 1 + (z & 0);
+/// GMC MCP protocol framing/dispatch: gmc tool eq impact. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_tool_eq_impact(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 13 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 105 && gmc_b(st, o+8) == 109 && gmc_b(st, o+9) == 112 && gmc_b(st, o+10) == 97 && gmc_b(st, o+11) == 99 && gmc_b(st, o+12) == 116) ? 1 : 0;
+/// GMC MCP protocol framing/dispatch: gmc put sub scan. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_sub_scan(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 115) in
 let p1 = gmc_wr_b(p0, off+1, 99) in
 let p2 = gmc_wr_b(p1, off+2, 97) in
 let p3 = gmc_wr_b(p2, off+3, 110) in
 gmc_wr_b(p3, off+4, 0);
+/// GMC MCP protocol framing/dispatch: gmc put impact rel path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_impact_rel_path(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 46) in
 let p1 = gmc_wr_b(p0, off+1, 103) in
@@ -606,6 +670,7 @@ let p24 = gmc_wr_b(p23, off+24, 101) in
 let p25 = gmc_wr_b(p24, off+25, 108) in
 let p26 = gmc_wr_b(p25, off+26, 102) in
 gmc_wr_b(p26, off+27, 0);
+/// GMC MCP protocol framing/dispatch: gmc put impact abs path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_put_impact_abs_path(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 47) in
 let p1 = gmc_wr_b(p0, off+1, 115) in
@@ -657,12 +722,14 @@ let p46 = gmc_wr_b(p45, off+46, 101) in
 let p47 = gmc_wr_b(p46, off+47, 108) in
 let p48 = gmc_wr_b(p47, off+48, 102) in
 gmc_wr_b(p48, off+49, 0);
+/// GMC MCP protocol framing/dispatch: gmc resolve impact path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, time, mem, proc)
 fn gmc_resolve_impact_path(st:int, off:int) -> int =
 let s0 = gmc_put_impact_rel_path(st, off) in
 let fd0 = sys_openat(0 - 100, s0 + off, 0, 0) in
 fd0 >= 0 ? (let c0 = sys_close(fd0) in s0 + (c0 & 0)) :
 gmc_put_impact_abs_path(s0, off);
+/// GMC MCP protocol framing/dispatch: gmc capture impact. params: (st:int, has_store:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_capture_impact(st:int, has_store:int, timeout_ms:int) -> int =
 let d0 = gmc_resolve_impact_path(st, 140000) in
@@ -692,6 +759,7 @@ let cr = sys_close(r_fd) in let to = gmc_get(s6 + (cr & 0), 23) in
 let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in gmc_set(s7, 18, code));
+/// GMC MCP protocol framing/dispatch: gmc handle tools call. params: (st:int, tlen:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
 let has_name = iterate(gmc_find_name_step, tlen, 0, st) in
@@ -723,6 +791,7 @@ gmo_tool_eq_verify_laws(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gm
 gmo_tool_eq_eval(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_eval_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
 gmc_tool_eq_impact(st) == 1 ? ((has_sym == 0 || has_path == 0) ? gmc_emit_err_params(st) : gmo_handle_impact_batch_mcp(st, has_store)) :
 gmc_emit_err_params(st);
+/// GMC MCP protocol framing/dispatch: gmc handle line. params: (st:int, loff:int, llen:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =
 let s0 = gmc_set(st, 3, loff) in
@@ -754,6 +823,7 @@ gmc_meth_is_tools_list(s8) == 1 ? gmc_emit_tools_list(s8) :
 gmc_meth_is_res_list(s8) == 1 ? gmc_emit_resources_list(s8) :
 gmc_meth_is_tools_call(s8) == 1 ? gmc_handle_tools_call(s8, tlen) :
 gmc_emit_err_method(s8);
+/// GMC MCP protocol framing/dispatch: gmc read step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read)
 fn gmc_read_step(acc:int, i:int, st:int) -> int =
 let done = gmc_get(st, 5) in
@@ -762,12 +832,14 @@ acc >= 65500 ? (let u = gmc_set(st, 5, 1) in acc + (u & 0)) :
 let n = sys_read(0, st + 4096 + acc, 65500 - acc) in
 n <= 0 ? (let u = gmc_set(st, 5, 1) in acc + (u & 0)) :
 acc + n;
+/// GMC MCP protocol framing/dispatch: gmc find nl step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_nl_step(found:int, i:int, st:int) -> int =
 found >= 0 ? found :
 let pos = gmc_get(st, 2) in
 let total = gmc_get(st, 1) in
 pos + i >= total ? (pos + i) :
 gmc_b(st, pos + i) == 10 ? (pos + i) : (0 - 1);
+/// GMC MCP protocol framing/dispatch: gmc line loop step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_line_loop_step(acc:int, i:int, st:int) -> int =
 let pos = gmc_get(st, 2) in

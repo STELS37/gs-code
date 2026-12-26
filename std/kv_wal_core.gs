@@ -18,22 +18,29 @@
 //   s[16..143] : up to 64 recorded (key_off, key_len) pairs for exact dup-key detection
 //   s[144..152]: parser state scratch
 import std/math
+/// KV write-ahead log (WAL) core: kv cc is ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_ctrl(b:int) -> int = (b < 32 && b != 9) || b == 127 ? 1 : 0;
+/// KV write-ahead log (WAL) core: kv cc is ws. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
+/// KV write-ahead log (WAL) core: kv cc is bad ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_bad_ctrl(b:int) -> int = (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
 import std/toml_key_scan
 
+/// KV write-ahead log (WAL) core: std kv is key char. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_is_key_char(b:int) -> int =
   (dotenv_key_start_ok(b) == 1 || (b >= 48 && b <= 57)) ? 1 : 0;
+/// KV write-ahead log (WAL) core: std kv fail. params: (s:ints, err:int, pos:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn std_kv_fail(s:ints, err:int, pos:int) -> ints =
   ints_set(ints_set(ints_set(s, 0, 0), 1, err), 4, pos);
 
 // Pure ints-threaded slice equality (writes result to s[149])
+/// KV write-ahead log (WAL) core: std kv eq step. params: (s:ints, i:int, off:int, a:int, b:int); returns `ints` (negative/`-1` on error or invalid input).
 fn std_kv_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =
   ints_get(s, 149, 0) == 0 ? s :
   ints_get(s, off + a + i, -1) == ints_get(s, off + b + i, -2) ? s : ints_set(s, 149, 0);
 
 // Pure ints-threaded dup check (writes found flag to s[148])
+/// KV write-ahead log (WAL) core: std kv dup step. params: (s:ints, idx:int, off:int, kstart:int, klen:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn std_kv_dup_step(s:ints, idx:int, off:int, kstart:int, klen:int) -> ints =
   ints_get(s, 148, 0) == 1 ? s :
   let a = ints_get(s, 16 + idx * 2, 0) in
@@ -42,10 +49,12 @@ fn std_kv_dup_step(s:ints, idx:int, off:int, kstart:int, klen:int) -> ints =
   let s1 = iterate(std_kv_eq_step, klen, ints_set(s, 149, 1), off, a, kstart) in
   ints_get(s1, 149, 0) == 1 ? ints_set(s1, 148, 1) : s1;
 
+/// KV write-ahead log (WAL) core: std kv do record. params: (s:ints, n:int, kstart:int, klen:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn std_kv_do_record(s:ints, n:int, kstart:int, klen:int) -> ints =
   let s1 = ints_set(ints_set(s, 16 + n * 2, kstart), 16 + n * 2 + 1, klen) in
   ints_set(ints_set(s1, 2, n + 1), 144, 3);
 
+/// KV write-ahead log (WAL) core: std kv record key. params: (s:ints, off:int, kstart:int, klen:int, pos:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn std_kv_record_key(s:ints, off:int, kstart:int, klen:int, pos:int) -> ints =
   let n = ints_get(s, 2, 0) in
   let s0 = ints_set(s, 148, 0) in
@@ -54,6 +63,7 @@ fn std_kv_record_key(s:ints, off:int, kstart:int, klen:int, pos:int) -> ints =
   dup == 1 ? std_kv_fail(s1, 4, pos) :
   (n >= 64 ? std_kv_fail(s1, 6, pos) : std_kv_do_record(s1, n, kstart, klen));
 
+/// KV write-ahead log (WAL) core: std kv step. params: (s:ints, i:int, off:int); returns `ints` (negative/`-1` on error or invalid input).
 fn std_kv_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
@@ -107,6 +117,7 @@ fn std_kv_step(s:ints, i:int, off:int) -> ints =
     std_kv_fail(s, 1, i)
   ) : std_kv_fail(s, 1, i);
 
+/// KV write-ahead log (WAL) core: std kv finalize. params: (s:ints, len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn std_kv_finalize(s:ints, len:int) -> ints =
   let st = ints_get(s, 144, 0) in
   ints_get(s, 147, 0) == 1 ? std_kv_fail(s, 2, len) :
@@ -114,11 +125,13 @@ fn std_kv_finalize(s:ints, len:int) -> ints =
   st == 2 ? std_kv_fail(s, 1, len) :
   ints_set(s, 0, 1);
 
+/// KV write-ahead log (WAL) core: std kv parse run. params: (s:ints, off:int, len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn std_kv_parse_run(s:ints, off:int, len:int) -> ints =
   (ints_len(s) < 512 || off < 512 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 5, 0) :
   let s0 = ints_set(iterate(std_ini_zero_step, 160, s), 3, 1) in
   let s1 = iterate(std_kv_step, len, s0, off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_kv_finalize(s1, len);
+/// KV write-ahead log (WAL) core: std kv is ctrl. params: (b:int); returns `int` (`1`/true on match, `0`/false otherwise).
 fn std_kv_is_ctrl(b:int) -> int =
   kv_cc_is_ctrl(b);
 // === end std/kv.gs ===
@@ -142,14 +155,18 @@ fn std_kv_is_ctrl(b:int) -> int =
 //   599 = unknown op
 
 // ---- Constants ----
+/// KV write-ahead log (WAL) core: kvc magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_magic() -> int = 1196641110;
+/// KV write-ahead log (WAL) core: kvc max scan limit. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_max_scan_limit() -> int = 10000;
 
 // ---- Operations ----
+/// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_valid_op(op_type: int) -> int =
   ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
 
 // ---- Frame header validator ----
+/// KV write-ahead log (WAL) core: kvc check frame header. params: (magic: int, version: int, op_type: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
   (magic != kvc_magic()) ? 501 :
   (version != 1) ? 502 :
@@ -157,6 +174,7 @@ fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) ->
   (flags != 0) ? 503 : 0;
 
 // ---- Frame bounds & truncation validator ----
+/// KV write-ahead log (WAL) core: kvc check frame bounds. params: (op_type: int, key_len: int, val_len: int, avail_bytes: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
   (kvc_valid_op(op_type) == 0) ? 503 :
   ((key_len <= 0) || (key_len > 4096)) ? 504 :
@@ -165,11 +183,13 @@ fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes:
   (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
 
 // ---- CRC & sequence monotonicity validator ----
+/// KV write-ahead log (WAL) core: kvc check crc and seq. params: (expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
   ((expected_crc == 0) || (actual_crc == 0) || (expected_crc != actual_crc)) ? 505 :
   ((prev_seq < 0) || (next_seq <= prev_seq)) ? 508 : 0;
 
 // ---- SCAN range bounds validator ----
+/// KV write-ahead log (WAL) core: kvc check scan. params: (key_len: int, limit: int, max_bytes: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_check_scan(key_len: int, limit: int, max_bytes: int, flags: int) -> int =
   (flags != 0) ? 503 :
   ((key_len < 0) || (key_len > 4096)) ? 504 :
@@ -178,9 +198,11 @@ fn kvc_check_scan(key_len: int, limit: int, max_bytes: int, flags: int) -> int =
 
 // ---- Compaction / recovery state machine ----
 // 0=IDLE, 1=RECOVERING, 2=REPLAYING, 3=ACTIVE, 4=COMPACTING, 5=FLUSHING, 6=CORRUPT, 7=CLOSED
+/// KV write-ahead log (WAL) core: kvc valid state. params: (st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_valid_state(st: int) -> int =
   ((st >= 0) && (st <= 7)) ? 1 : 0;
 
+/// KV write-ahead log (WAL) core: kvc check state transition. params: (from_st: int, to_st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_check_state_transition(from_st: int, to_st: int) -> int =
   ((kvc_valid_state(from_st) == 0) || (kvc_valid_state(to_st) == 0)) ? 507 :
   ((from_st == 0) && ((to_st == 1) || (to_st == 7))) ? 0 :
@@ -193,6 +215,7 @@ fn kvc_check_state_transition(from_st: int, to_st: int) -> int =
   ((from_st == 7) && (to_st == 0)) ? 0 : 507;
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// KV write-ahead log (WAL) core: kvc selftest. params: (seed: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_selftest(seed: int) -> int =
   let z = seed & 0 in
   let e1 = (kvc_check_frame_header(1196641110, 1, 2, z) == 0 && kvc_check_frame_header(1, 1, 2, 0) == 501 && kvc_check_frame_header(1196641110, 2, 2, 0) == 502) ? 0 : 1 in
@@ -212,6 +235,7 @@ import std/hdr_status;
 
 // WAL geometry constants
 // Returns -1 on invalid op/bounds or overflow past max key+val+header.
+/// KV write-ahead log (WAL) core: std kv wal rec total bytes. params: (op_type:int, key_len:int, val_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_rec_total_bytes(op_type:int, key_len:int, val_len:int) -> int =
   kvc_valid_op(op_type) == 0 ? (0 - 1) :
   (key_len < 0 || key_len > 4096) ? (0 - 1) :
@@ -219,21 +243,25 @@ fn std_kv_wal_rec_total_bytes(op_type:int, key_len:int, val_len:int) -> int =
   (24 + key_len + val_len);
 
 // Round record size up to 8-byte boundary for aligned mmap scanning.
+/// KV write-ahead log (WAL) core: std kv wal rec aligned bytes. params: (total_bytes:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_rec_aligned_bytes(total_bytes:int) -> int =
   total_bytes <= 0 ? (0 - 1) :
   (((total_bytes + 7) / 8) * 8);
 
 // Deterministic pure-GS rolling checksum step (positive 31-bit safe fold).
+/// KV write-ahead log (WAL) core: std kv wal checksum step. params: (acc:int, word:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_checksum_step(acc:int, word:int) -> int =
   ((acc * 1315423911 + word + 17) & 2147483647);
 
 // Check whether an mmap slice [offset, offset + rec_bytes) stays within file_size bounds.
+/// KV write-ahead log (WAL) core: std kv wal mmap offset valid. params: (offset:int, rec_bytes:int, file_size:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_mmap_offset_valid(offset:int, rec_bytes:int, file_size:int) -> int =
   (offset < 0 || rec_bytes <= 0 || file_size <= 0 || file_size > 1073741824) ? 0 :
   (offset + rec_bytes <= file_size) ? 1 : 0;
 
 // Fail-closed single-record WAL verifier composing std/kv_contract.gs guards.
 // Returns 0 on valid record, non-zero contract error code on rejection.
+/// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
   let e1 = kvc_check_frame_header(magic, version, op_type, flags) in
   e1 != 0 ? e1 :
@@ -246,6 +274,7 @@ fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_
 // If verify_rc==0 -> APPLY(1).
 // If verify_rc!=0 and remaining bytes after offset <= page_size -> TRUNCATE_TAIL(3) (torn tail write).
 // Otherwise (mid-file corruption) -> CORRUPT(5).
+/// KV write-ahead log (WAL) core: std kv wal replay step. params: (state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_replay_step(state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int) -> int =
   (state < 0 || state > 5) ? 5 :
   state == 5 ? 5 :
@@ -254,6 +283,7 @@ fn std_kv_wal_replay_step(state:int, verify_rc:int, eof:int, offset:int, rec_byt
   std_kv_wal_mmap_offset_valid(offset, rec_bytes, file_size) == 1 ? 1 : 5;
 
 // Checkpoint trigger predicate based on dirty byte budget or record count threshold.
+/// KV write-ahead log (WAL) core: std kv wal should checkpoint. params: (dirty_bytes:int, max_dirty_bytes:int, rec_count:int, max_recs:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_should_checkpoint(dirty_bytes:int, max_dirty_bytes:int, rec_count:int, max_recs:int) -> int =
   (max_dirty_bytes <= 0 || max_recs <= 0) ? 1 :
   (dirty_bytes >= max_dirty_bytes || rec_count >= max_recs) ? 1 : 0;
@@ -301,50 +331,65 @@ fn std_kv_wal_should_checkpoint(dirty_bytes:int, max_dirty_bytes:int, rec_count:
 //   +15 reserved
 import std/crc8
 
+/// KV write-ahead log (WAL) core: kw rb. params: (s:ints, i:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_rb(s:ints, i:int) -> int = ints_get(s, i, 0) & 255;
 
+/// KV write-ahead log (WAL) core: kw zero step. params: (s:ints, i:int, base:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_zero_step(s:ints, i:int, base:int) -> ints = ints_set(s, base + i, 0);
+/// KV write-ahead log (WAL) core: kw zero range. params: (s:ints, base:int, n:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_zero_range(s:ints, base:int, n:int) -> ints = iterate(kw_zero_step, n, s, base);
 
+/// KV write-ahead log (WAL) core: kw put u16 le. params: (s:ints, dst:int, v:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_put_u16_le(s:ints, dst:int, v:int) -> ints =
   ints_set(ints_set(s, dst, v & 255), dst + 1, (v >> 8) & 255);
 
+/// KV write-ahead log (WAL) core: kw put u32 le. params: (s:ints, dst:int, v:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_put_u32_le(s:ints, dst:int, v:int) -> ints =
   let s1 = ints_set(ints_set(s, dst, v & 255), dst + 1, (v >> 8) & 255) in
   ints_set(ints_set(s1, dst + 2, (v >> 16) & 255), dst + 3, (v >> 24) & 255);
 
+/// KV write-ahead log (WAL) core: kw put u32 halves le. params: (s:ints, dst:int, lo16:int, hi16:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_put_u32_halves_le(s:ints, dst:int, lo16:int, hi16:int) -> ints =
   kw_put_u16_le(kw_put_u16_le(s, dst, lo16), dst + 2, hi16);
 
+/// KV write-ahead log (WAL) core: kw get u16 le. params: (s:ints, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_get_u16_le(s:ints, off:int) -> int =
   kw_rb(s, off) | (kw_rb(s, off + 1) << 8);
 
+/// KV write-ahead log (WAL) core: kw get u32 le. params: (s:ints, off:int); returns `int` (negative/`-1` on error or invalid input).
 fn kw_get_u32_le(s:ints, off:int) -> int =
   kw_rb(s, off) | (kw_rb(s, off + 1) << 8) | (kw_rb(s, off + 2) << 16) | (kw_rb(s, off + 3) << 24);
 
 // Split-16-bit Castagnoli CRC-32C using std_crc32c_poly_reflected() (0x82F63B78)
+/// KV write-ahead log (WAL) core: kw crc poly lo. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_crc_poly_lo() -> int = std_crc32c_poly_reflected() & 65535;
+/// KV write-ahead log (WAL) core: kw crc poly hi. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_crc_poly_hi() -> int = (std_crc32c_poly_reflected() >> 16) & 65535;
 
+/// KV write-ahead log (WAL) core: kw crc bit lo. params: (lo:int, hi:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_crc_bit_lo(lo:int, hi:int) -> int =
   let nlo = (lo >> 1) | ((hi & 1) << 15) in
   ((lo & 1) != 0) ? (nlo ^ kw_crc_poly_lo()) : nlo;
 
+/// KV write-ahead log (WAL) core: kw crc bit hi. params: (lo:int, hi:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_crc_bit_hi(lo:int, hi:int) -> int =
   let nhi = hi >> 1 in
   ((lo & 1) != 0) ? (nhi ^ kw_crc_poly_hi()) : nhi;
 
+/// KV write-ahead log (WAL) core: kw crc step bit. params: (s:ints, i:int, dst_lo:int, dst_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_crc_step_bit(s:ints, i:int, dst_lo:int, dst_hi:int) -> ints =
   let lo = ints_get(s, dst_lo, 0) in
   let hi = ints_get(s, dst_hi, 0) in
   ints_set(ints_set(s, dst_lo, kw_crc_bit_lo(lo, hi)), dst_hi, kw_crc_bit_hi(lo, hi));
 
+/// KV write-ahead log (WAL) core: kw crc step byte. params: (s:ints, i:int, base:int, dst_lo:int, dst_hi:int); returns `ints` (negative/`-1` on error or invalid input).
 fn kw_crc_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
   let b = kw_rb(s, base + i) in
   let s1 = ints_set(s, dst_lo, ints_get(s, dst_lo, 0) ^ b) in
   iterate(kw_crc_step_bit, 8, s1, dst_lo, dst_hi);
 
 // Computes CRC-32C over s[base..base+n-1], writes lo16 to s[dst_lo] and hi16 to s[dst_hi].
+/// KV write-ahead log (WAL) core: wal crc32c. params: (s:ints, base:int, n:int, dst_lo:int, dst_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn wal_crc32c(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
   let s0 = ints_set(ints_set(s, dst_lo, 65535), dst_hi, 65535) in
   let s1 = iterate(kw_crc_step_byte, n, s0, base, dst_lo, dst_hi) in
@@ -352,14 +397,17 @@ fn wal_crc32c(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
   let hi = ints_get(s1, dst_hi, 0) ^ 65535 in
   ints_set(ints_set(s1, dst_lo, lo), dst_hi, hi);
 
+/// KV write-ahead log (WAL) core: kw copy step. params: (s:ints, i:int, src:int, dst:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
   ints_set(s, dst + i, kw_rb(s, src + i));
 
+/// KV write-ahead log (WAL) core: wal append after crc. params: (s:ints, dst:int, body_len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn wal_append_after_crc(s:ints, dst:int, body_len:int) -> ints =
   let lo = ints_get(s, 1132, 0) in
   let hi = ints_get(s, 1134, 0) in
   ints_set(kw_put_u32_halves_le(s, dst + body_len, lo, hi), 1133, body_len + 4);
 
+/// KV write-ahead log (WAL) core: wal append record. params: (s:ints, dst:int, cap:int, op:int, epoch:int, seq:int, k_off:int, k_len:int, v_off:int, v_len:int); returns `ints` (negative/`-1` on error or invalid input).
 fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int, k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
   let total = 20 + k_len + v_len + 4 in
   (k_len < 0 || v_len < 0 || op < 1 || op > 3 || total > cap) ?
@@ -374,12 +422,15 @@ fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int, k_off
   wal_append_after_crc(wal_crc32c(s6, dst, body_len, 1132, 1134), dst, body_len);
 
 // Recovery scanner: verifies magic, version, op, monotonic (epoch, seq), CRC-32C
+/// KV write-ahead log (WAL) core: kw stop. params: (s:ints, err:int, is_trunc:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_stop(s:ints, err:int, is_trunc:int) -> ints =
   ints_set(ints_set(ints_set(ints_set(s, 1121, err), 1129, is_trunc), 1131, 1), 1120, is_trunc);
 
+/// KV write-ahead log (WAL) core: kw inc slot. params: (s:ints, slot:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_inc_slot(s:ints, slot:int) -> ints =
   ints_set(s, slot, ints_get(s, slot, 0) + 1);
 
+/// KV write-ahead log (WAL) core: kw commit rec. params: (s:ints, rec_total:int, op:int, epoch:int, seq:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_commit_rec(s:ints, rec_total:int, op:int, epoch:int, seq:int) -> ints =
   let pos = ints_get(s, 1130, 0) + rec_total in
   let cnt = ints_get(s, 1122, 0) + 1 in
@@ -392,6 +443,7 @@ fn kw_commit_rec(s:ints, rec_total:int, op:int, epoch:int, seq:int) -> ints =
   op == 2 ? kw_inc_slot(s1, 1127) :
   kw_inc_slot(s1, 1128);
 
+/// KV write-ahead log (WAL) core: kw check rec. params: (s:ints, off:int, magic:int, op:int, epoch:int, seq:int, plen:int, rec_total:int, stored_lo:int, stored_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int, plen:int, rec_total:int, stored_lo:int, stored_hi:int) -> ints =
   let exp_lo = ints_get(s, 1132, 0) in
   let exp_hi = ints_get(s, 1134, 0) in
@@ -404,6 +456,7 @@ fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int, plen:int
   (epoch == prev_ep && seq <= prev_sq) ? kw_stop(s, -2, 0) :
   kw_commit_rec(s, rec_total, op, epoch, seq);
 
+/// KV write-ahead log (WAL) core: kw scan body. params: (s:ints, base:int, buf_len:int, pos:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_scan_body(s:ints, base:int, buf_len:int, pos:int) -> ints =
   let rem = buf_len - pos in
   rem == 0 ? ints_set(ints_set(s, 1131, 1), 1120, 1) :
@@ -426,10 +479,12 @@ fn kw_scan_body(s:ints, base:int, buf_len:int, pos:int) -> ints =
   let stored_hi = kw_get_u16_le(s, off + body_len + 2) in
   kw_check_rec(wal_crc32c(s, off, body_len, 1132, 1134), off, magic, op, epoch, seq, plen, rec_total, stored_lo, stored_hi);
 
+/// KV write-ahead log (WAL) core: kw scan step. params: (s:ints, i:int, base:int, buf_len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_scan_step(s:ints, i:int, base:int, buf_len:int) -> ints =
   ints_get(s, 1131, 0) != 0 ? s :
   kw_scan_body(s, base, buf_len, ints_get(s, 1130, 0));
 
+/// KV write-ahead log (WAL) core: wal recover scan. params: (s:ints, base:int, buf_len:int, max_records:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn wal_recover_scan(s:ints, base:int, buf_len:int, max_records:int) -> ints =
   let s0 = kw_zero_range(s, 1120, 16) in
   buf_len == 0 ? ints_set(ints_set(s0, 1120, 1), 1131, 1) :
@@ -450,6 +505,7 @@ fn wal_recover_scan(s:ints, base:int, buf_len:int, max_records:int) -> ints =
 // ===========================================================================
 
 // Split-16-bit FNV-1a (offset 0x811c9dc5, prime 0x01000193), overflow-free in i31.
+/// KV write-ahead log (WAL) core: kw fnv step byte. params: (s:ints, i:int, base:int, dst_lo:int, dst_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_fnv_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
   let b = kw_rb(s, base + i) in
   let lo = ints_get(s, dst_lo, 0) ^ b in
@@ -459,20 +515,24 @@ fn kw_fnv_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
   let nhi = (hi * 403 + (t0 >> 16) + ((lo & 255) << 8)) & 65535 in
   ints_set(ints_set(s, dst_lo, nlo), dst_hi, nhi);
 
+/// KV write-ahead log (WAL) core: wal fnv1a. params: (s:ints, base:int, n:int, dst_lo:int, dst_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn wal_fnv1a(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
   let s0 = ints_set(ints_set(s, dst_lo, 40389), dst_hi, 33052) in
   iterate(kw_fnv_step_byte, n, s0, base, dst_lo, dst_hi);
 
 // Conditional write helper: writes v only when en != 0, else preserves existing cell.
+/// KV write-ahead log (WAL) core: kw cwr. params: (s:ints, idx:int, v:int, en:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_cwr(s:ints, idx:int, v:int, en:int) -> ints =
   let cur = ints_get(s, idx, 0) in
   ints_set(s, idx, en != 0 ? v : cur);
 
+/// KV write-ahead log (WAL) core: kw cwr from. params: (s:ints, dst:int, src:int, en:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_cwr_from(s:ints, dst:int, src:int, en:int) -> ints =
   let cur = ints_get(s, dst, 0) in
   let val = ints_get(s, src, 0) in
   ints_set(s, dst, en != 0 ? val : cur);
 
+/// KV write-ahead log (WAL) core: kw cadd. params: (s:ints, idx:int, delta:int, en:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_cadd(s:ints, idx:int, delta:int, en:int) -> ints =
   let cur = ints_get(s, idx, 0) in
   ints_set(s, idx, en != 0 ? (cur + delta) : cur);
@@ -483,23 +543,28 @@ fn kw_cadd(s:ints, idx:int, delta:int, en:int) -> ints =
 //   4272: wal_base, 4273: req_id, 4274: epoch, 4275: rev,
 //   4276: k_off, 4277: k_len, 4278: v_off, 4279: v_len
 // ---------------------------------------------------------------------------
+/// KV write-ahead log (WAL) core: kv idemp init. params: (s:ints, wal_cap:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_init(s:ints, wal_cap:int) -> ints =
   let s1 = kw_zero_range(s, 4096, 128) in
   let s2 = kw_zero_range(s1, 4256, 24) in
   ints_set(s2, 4265, wal_cap);
 
+/// KV write-ahead log (WAL) core: kv idemp set kv. params: (s:ints, k_off:int, k_len:int, v_off:int, v_len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_set_kv(s:ints, k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
   ints_set(ints_set(ints_set(ints_set(s, 4276, k_off), 4277, k_len), 4278, v_off), 4279, v_len);
 
+/// KV write-ahead log (WAL) core: kv rcpt find step. params: (s:ints, i:int, req_id:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_rcpt_find_step(s:ints, i:int, req_id:int) -> ints =
   let cur = ints_get(s, 4267, 0) in
   let base = 4096 + i * 8 in
   let hit = (cur < 0 && ints_get(s, base, 0) == 1 && ints_get(s, base + 1, 0) == req_id) ? 1 : 0 in
   ints_set(s, 4267, hit != 0 ? i : cur);
 
+/// KV write-ahead log (WAL) core: kv rcpt find. params: (s:ints, req_id:int); returns `ints` (negative/`-1` on error or invalid input).
 fn kv_rcpt_find(s:ints, req_id:int) -> ints =
   iterate(kv_rcpt_find_step, 16, ints_set(s, 4267, -1), req_id);
 
+/// KV write-ahead log (WAL) core: kv idemp replay if. params: (s:ints, idx:int, en:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_replay_if(s:ints, idx:int, en:int) -> ints =
   let base = 4096 + (en != 0 ? idx : 0) * 8 in
   let s1 = kw_cwr(s, 4257, 1, en) in
@@ -511,6 +576,7 @@ fn kv_idemp_replay_if(s:ints, idx:int, en:int) -> ints =
   let s7 = kw_cwr_from(s6, 4263, base + 7, en) in
   kw_cadd(s7, 4270, 1, en);
 
+/// KV write-ahead log (WAL) core: kv idemp commit if. params: (s:ints, seq:int, wal_off:int, slot:int, en:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_commit_if(s:ints, seq:int, wal_off:int, slot:int, en:int) -> ints =
   let written = ints_get(s, 1133, 0) in
   let ok = (en != 0 && written >= 0) ? 1 : 0 in
@@ -536,6 +602,7 @@ fn kv_idemp_commit_if(s:ints, seq:int, wal_off:int, slot:int, en:int) -> ints =
   let s17 = kw_cadd(s16, 4264, written, ok) in
   kw_cadd(s17, 4266, 1, ok);
 
+/// KV write-ahead log (WAL) core: kv idemp wal if. params: (s:ints, slot:int, en:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_wal_if(s:ints, slot:int, en:int) -> ints =
   let wal_base = ints_get(s, 4272, 0) in
   let epoch = ints_get(s, 4274, 0) in
@@ -550,6 +617,7 @@ fn kv_idemp_wal_if(s:ints, slot:int, en:int) -> ints =
   let s2 = wal_append_record(s1, wal_base + pos, en != 0 ? cap_rem : 0, 1, epoch, seq, k_off, k_len, v_off, v_len) in
   kv_idemp_commit_if(s2, seq, pos, slot, en);
 
+/// KV write-ahead log (WAL) core: kv idemp dispatch. params: (s:ints, req_id:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_dispatch(s:ints, req_id:int) -> ints =
   let bad_id = req_id <= 0 ? 1 : 0 in
   let idx = ints_get(s, 4267, 0) in
@@ -562,6 +630,7 @@ fn kv_idemp_dispatch(s:ints, req_id:int) -> ints =
   let s3 = kv_idemp_replay_if(s2, idx, is_dup) in
   kv_idemp_wal_if(s3, slot, is_new);
 
+/// KV write-ahead log (WAL) core: kv idemp put. params: (s:ints, wal_base:int, req_id:int, epoch:int, rev:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_idemp_put(s:ints, wal_base:int, req_id:int, epoch:int, rev:int) -> ints =
   let s0 = ints_set(ints_set(ints_set(ints_set(s, 4272, wal_base), 4273, req_id), 4274, epoch), 4275, rev) in
   kv_idemp_dispatch(kv_rcpt_find(s0, req_id), req_id);
@@ -569,11 +638,13 @@ fn kv_idemp_put(s:ints, wal_base:int, req_id:int, epoch:int, rev:int) -> ints =
 // ---------------------------------------------------------------------------
 // (b) Dual-Version Snapshot Isolation (rev7 / rev8)
 // ---------------------------------------------------------------------------
+/// KV write-ahead log (WAL) core: kv snap init. params: (s:ints); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_snap_init(s:ints) -> ints =
   let s1 = kw_zero_range(s, 4364, 16) in
   kw_zero_range(s1, 4920, 24);
 
 
+/// KV write-ahead log (WAL) core: kv snap store slot. params: (s:ints, slot:int, rev:int, src:int, len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_snap_store_slot(s:ints, slot:int, rev:int, src:int, len:int) -> ints =
   let ok = (len >= 0 && len <= 256 && rev > 0) ? 1 : 0 in
   let dst = slot == 0 ? 4400 : 4656 in
@@ -586,13 +657,16 @@ fn kv_snap_store_slot(s:ints, slot:int, rev:int, src:int, len:int) -> ints =
   let s5 = kw_cwr(s4, id_off + 4, 0, ok) in
   ints_set(s5, 4375, ok != 0 ? 0 : -4);
 
+/// KV write-ahead log (WAL) core: kv snap set active. params: (s:ints, rev:int); returns `ints` (negative/`-1` on error or invalid input).
 fn kv_snap_set_active(s:ints, rev:int) -> ints =
   ints_set(s, 4364, rev);
 
+/// KV write-ahead log (WAL) core: kv snap slot for. params: (s:ints, rev:int); returns `int` (negative/`-1` on error or invalid input).
 fn kv_snap_slot_for(s:ints, rev:int) -> int =
   (rev > 0 && ints_get(s, 4365, 0) == rev) ? 0 :
   (rev > 0 && ints_get(s, 4370, 0) == rev) ? 1 : -1;
 
+/// KV write-ahead log (WAL) core: kv snap pin. params: (s:ints, rev:int); returns `ints` (negative/`-1` on error or invalid input).
 fn kv_snap_pin(s:ints, rev:int) -> ints =
   let slot = kv_snap_slot_for(s, rev) in
   let ok = slot >= 0 ? 1 : 0 in
@@ -600,6 +674,7 @@ fn kv_snap_pin(s:ints, rev:int) -> ints =
   let s1 = kw_cadd(s, p_off, 1, ok) in
   ints_set(s1, 4375, ok != 0 ? 0 : -1);
 
+/// KV write-ahead log (WAL) core: kv snap unpin. params: (s:ints, rev:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_snap_unpin(s:ints, rev:int) -> ints =
   let slot = kv_snap_slot_for(s, rev) in
   let ok = slot >= 0 ? 1 : 0 in
@@ -609,6 +684,7 @@ fn kv_snap_unpin(s:ints, rev:int) -> ints =
   let s1 = kw_cwr(s, p_off, nxt, ok) in
   ints_set(s1, 4375, ok != 0 ? 0 : -1);
 
+/// KV write-ahead log (WAL) core: kv snap read. params: (s:ints, rev:int, dst_off:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_snap_read(s:ints, rev:int, dst_off:int) -> ints =
   let slot = kv_snap_slot_for(s, rev) in
   let ok = slot >= 0 ? 1 : 0 in
@@ -624,6 +700,7 @@ fn kv_snap_read(s:ints, rev:int, dst_off:int) -> ints =
   let s5 = kw_cwr(s4, 4379, chi, ok) in
   ints_set(s5, 4375, ok != 0 ? 0 : -1);
 
+/// KV write-ahead log (WAL) core: kv snap read active. params: (s:ints, dst_off:int); returns `ints` (negative/`-1` on error or invalid input).
 fn kv_snap_read_active(s:ints, dst_off:int) -> ints =
   let active = ints_get(s, 4364, 0) in
   let ok = active > 0 ? 1 : 0 in
@@ -637,6 +714,7 @@ fn kv_snap_read_active(s:ints, dst_off:int) -> ints =
 //   4928: exp_crc_lo, 4929: exp_crc_hi, 4930: exp_fnv_lo, 4931: exp_fnv_hi,
 //   4932: cand_len,   4933: exp_len
 // ---------------------------------------------------------------------------
+/// KV write-ahead log (WAL) core: kv mig set manifest. params: (s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int, exp_fnv_lo:int, exp_fnv_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_mig_set_manifest(s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int, exp_fnv_lo:int, exp_fnv_hi:int) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(s,
     4933, exp_len),
@@ -644,6 +722,7 @@ fn kv_mig_set_manifest(s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int, exp_
     4929, exp_crc_hi),
     4930, exp_fnv_lo), 4931, exp_fnv_hi);
 
+/// KV write-ahead log (WAL) core: kv mig apply. params: (s:ints, slot:int, target_rev:int, len:int, err:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_mig_apply(s:ints, slot:int, target_rev:int, len:int, err:int) -> ints =
   let ok = err == 0 ? 1 : 0 in
   let fail = err != 0 ? 1 : 0 in
@@ -663,6 +742,7 @@ fn kv_mig_apply(s:ints, slot:int, target_rev:int, len:int, err:int) -> ints =
   let s8 = kw_cadd(s7, 4922, 1, fail) in
   kw_cadd(s8, 4923, 1, ok);
 
+/// KV write-ahead log (WAL) core: kv migrate activate. params: (s:ints, slot:int, target_rev:int, src:int, cand_len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kv_migrate_activate(s:ints, slot:int, target_rev:int, src:int, cand_len:int) -> ints =
   let bad_tgt = (slot < 0 || slot > 1 || target_rev <= 0) ? 1 : 0 in
   let bad_len = (bad_tgt == 0 && (cand_len <= 0 || cand_len > 256)) ? 1 : 0 in
@@ -699,17 +779,23 @@ fn kv_migrate_activate(s:ints, slot:int, target_rev:int, src:int, cand_len:int) 
 //   [16..23] prev_tag (u64 LE, chain integrity link)
 //   [24..31] frame_tag (u64 LE, FNV-1a/mix over header[0..23] + payload)
 
+/// KV write-ahead log (WAL) core: std wal magic u32. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_wal_magic_u32() -> int = 827806535; // 'G','S','W','1' LE
+/// KV write-ahead log (WAL) core: std wal hdr size. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_wal_hdr_size() -> int = 32;
+/// KV write-ahead log (WAL) core: std wal max payload. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_wal_max_payload() -> int = 65536;
 
+/// KV write-ahead log (WAL) core: std wal mix. params: (h:int, b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_wal_mix(h:int, b:int) -> int =
   ((h ^ (b & 255)) * 1099511628211) & 9223372036854775807;
 
+/// KV write-ahead log (WAL) core: std wal hash step. params: (h:int, i:int, ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_hash_step(h:int, i:int, ptr:int) -> int =
   std_wal_mix(h, bslice_u8(ptr, i));
 
+/// KV write-ahead log (WAL) core: std wal compute tag. params: (frame_ptr:int, frame_len:int, payload_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_compute_tag(frame_ptr:int, frame_len:int, payload_len:int) -> int =
   (frame_ptr <= 0 || frame_len < 24) ? 0 :
@@ -718,6 +804,7 @@ fn std_wal_compute_tag(frame_ptr:int, frame_len:int, payload_len:int) -> int =
   (payload_len <= 0 || 32 + payload_len > frame_len) ? h1 :
   iterate(std_wal_hash_step, payload_len, h1, frame_ptr + 32);
 
+/// KV write-ahead log (WAL) core: std wal write u32 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_write_u32_le(ptr:int, len:int, off:int, v:int) -> int =
   let w0 = bslice_write_u8(ptr, len, off, v & 255) in
@@ -726,6 +813,7 @@ fn std_wal_write_u32_le(ptr:int, len:int, off:int, v:int) -> int =
   let w3 = bslice_write_u8(ptr, len, off + 3, (v >> 24) & 255) in
   w0 | w1 | w2 | w3;
 
+/// KV write-ahead log (WAL) core: std wal read u32 le. params: (ptr:int, len:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_read_u32_le(ptr:int, len:int, off:int) -> int =
   (off < 0 || off + 4 > len) ? (0 - 1) :
@@ -734,12 +822,14 @@ fn std_wal_read_u32_le(ptr:int, len:int, off:int) -> int =
    (bslice_read_u8(ptr, len, off + 2) << 16) |
    (bslice_read_u8(ptr, len, off + 3) << 24));
 
+/// KV write-ahead log (WAL) core: std wal write u64 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_write_u64_le(ptr:int, len:int, off:int, v:int) -> int =
   let lo = std_wal_write_u32_le(ptr, len, off, v) in
   let hi = std_wal_write_u32_le(ptr, len, off + 4, v >> 32) in
   lo | hi;
 
+/// KV write-ahead log (WAL) core: std wal read u64 le. params: (ptr:int, len:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_read_u64_le(ptr:int, len:int, off:int) -> int =
   (off < 0 || off + 8 > len) ? (0 - 1) :
@@ -750,6 +840,7 @@ fn std_wal_read_u64_le(ptr:int, len:int, off:int) -> int =
 // Encodes a chained GSW1 frame into out_ptr (capacity out_cap).
 // Returns total frame bytes (>0) on OK, or negative error:
 //   -22 invalid args/bounds, -28 buffer too small.
+/// KV write-ahead log (WAL) core: std wal encode frame. params: (out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int) -> int =
   (out_ptr <= 0 || seq <= 0 || pay_len < 0 || pay_len > std_wal_max_payload() || (pay_len > 0 && pay_ptr <= 0)) ? (0 - 22) :
@@ -769,6 +860,7 @@ fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr
 // Returns 0 on OK, or negative error code:
 //   -22 truncated/invalid args, -71 bad magic, -72 payload out of bounds,
 //   -73 sequence not monotonic, -74 prev_tag chain break, -75 checksum/tamper mismatch.
+/// KV write-ahead log (WAL) core: std wal verify frame. params: (frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_verify_frame(frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int) -> int =
   (frame_ptr <= 0 || frame_len < std_wal_hdr_size()) ? (0 - 22) :
@@ -787,6 +879,7 @@ fn std_wal_verify_frame(frame_ptr:int, frame_len:int, expected_seq:int, expected
 // Verifies a contiguous chain of `count` GSW1 frames starting at base_ptr..base_ptr+total_len.
 // Uses a 32-byte scratch header: [0..3]=off, [4..7]=total_len, [8..11]=err, [12..15]=seq, [16..23]=prev_tag.
 // Returns 0 on valid chain, or first negative error code on tamper/truncation.
+/// KV write-ahead log (WAL) core: std wal chain step. params: (base_ptr:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_chain_step(base_ptr:int, i:int, scr:int) -> int =
   let err = std_wal_read_u32_le(scr, 32, 8) in
@@ -803,6 +896,7 @@ fn std_wal_chain_step(base_ptr:int, i:int, scr:int) -> int =
   let _wt = std_wal_write_u64_le(scr, 32, 16, tag) in
   base_ptr + ((_wo + _wt) & 0);
 
+/// KV write-ahead log (WAL) core: std wal verify chain. params: (base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scratch32:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn std_wal_verify_chain(base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scratch32:int) -> int =
   (base_ptr <= 0 || scratch32 <= 0 || count < 0 || total_len < 0) ? (0 - 22) :
@@ -822,7 +916,9 @@ fn std_wal_verify_chain(base_ptr:int, total_len:int, count:int, start_seq:int, g
 // std/wal_frame.gs — Write-Ahead Log (WAL) Frame Header & Monotonic Sequence Contract (Pure-GS)
 // Enforces magic "WAL1", strict monotonic sequence/epoch, bounded payload, and checksum match.
 
+/// KV write-ahead log (WAL) core: wal magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn wal_magic() -> int = 1463897137; // "WAL1"
+/// KV write-ahead log (WAL) core: wal validate header. params: (magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: int, expected_crc: int, stored_crc: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn wal_validate_header(magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: int, expected_crc: int, stored_crc: int) -> int =
   magic != wal_magic() ? gs_hdr_err1() :
   (epoch < prev_epoch ? gs_hdr_err3() :
