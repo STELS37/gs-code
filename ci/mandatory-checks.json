@@ -4319,7 +4319,11 @@
       "failure_tags": [
         "arena_service_stack_fail"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/arena_service_stack.elf"
+      ]
     },
     {
       "id": "selfhost-fixed-point-sync",
@@ -4417,7 +4421,11 @@
       "failure_tags": [
         "compute_worker_daemon_e2e_fail"
       ],
-      "category": "test"
+      "category": "test",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/compute_worker_daemon_e2e.elf"
+      ]
     },
     {
       "id": "gsd-sock-burst-p99-e2e",
@@ -4488,7 +4496,11 @@
       "failure_tags": [
         "compute_pool_merkle_e2e_fail"
       ],
-      "category": "test"
+      "category": "test",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/compute_pool_merkle_e2e.elf"
+      ]
     },
     {
       "id": "gsd-loop-server-gate",
@@ -4704,7 +4716,11 @@
       "failure_tags": [
         "compute_pool_multiproc_e2e_fail"
       ],
-      "category": "test"
+      "category": "test",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/compute_pool_multiproc_e2e.elf"
+      ]
     },
     {
       "id": "aarch64-seccomp-prologue-gate",
@@ -5124,7 +5140,11 @@
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
-      "category": "test"
+      "category": "test",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/compute_pool_crash_recovery_e2e.elf"
+      ]
     },
     {
       "id": "test-compute-pool-cascade-wal-e2e-pure-gs",
@@ -5164,7 +5184,11 @@
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
-      "category": "test"
+      "category": "test",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/compute_pool_cascade_wal_e2e.elf"
+      ]
     },
     {
       "id": "gs-mcp-v2-pipeline-gate",
@@ -5432,7 +5456,11 @@
       "failure_tags": [
         "compute_pool_cpk1_repl_e2e_fail"
       ],
-      "category": "gate"
+      "category": "gate",
+      "profile": "net-test",
+      "net_test_argv": [
+        ".gs-cache/cas/compute_pool_cpk1_repl_e2e.elf"
+      ]
     },
     {
       "id": "gsd-gmc-slot50-e2e",
@@ -8070,6 +8098,104 @@
         "--scalars",
         "0"
       ],
+      "checks_covered": 1
+    },
+    {
+      "name": "arena_service_stack.elf",
+      "out": ".gs-cache/cas/arena_service_stack.elf",
+      "sources": [
+        "std/arena_service_stack.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_worker_daemon_e2e.elf",
+      "out": ".gs-cache/cas/compute_worker_daemon_e2e.elf",
+      "sources": [
+        "tests/std/compute_worker_daemon_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_pool_merkle_e2e.elf",
+      "out": ".gs-cache/cas/compute_pool_merkle_e2e.elf",
+      "sources": [
+        "tests/std/compute_pool_merkle_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_pool_multiproc_e2e.elf",
+      "out": ".gs-cache/cas/compute_pool_multiproc_e2e.elf",
+      "sources": [
+        "tests/std/compute_pool_multiproc_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_pool_crash_recovery_e2e.elf",
+      "out": ".gs-cache/cas/compute_pool_crash_recovery_e2e.elf",
+      "sources": [
+        "tests/std/compute_pool_crash_recovery_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_pool_cascade_wal_e2e.elf",
+      "out": ".gs-cache/cas/compute_pool_cascade_wal_e2e.elf",
+      "sources": [
+        "tests/std/compute_pool_cascade_wal_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_pool_cpk1_repl_e2e.elf",
+      "out": ".gs-cache/cas/compute_pool_cpk1_repl_e2e.elf",
+      "sources": [
+        "tests/std/compute_pool_cpk1_repl_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "profile": "net-test",
       "checks_covered": 1
     }
   ]
