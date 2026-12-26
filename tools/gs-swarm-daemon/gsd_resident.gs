@@ -759,21 +759,98 @@ effect(mmap) fn gsd_build_cht(mem:int) -> int =
     r & 0
   );
 
-/// Load all 4 Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
+/// Atomic staging helpers for fail-closed ATLAS_RELOAD (mem+22020096 stg_syms, mem+30146560 stg_callers).
+effect(mmap) fn gsd_copy_u64_step(acc:int, i:int, mem:int) -> int =
+  let dst = gsd_get_u64(mem, 856) in
+  let src = gsd_get_u64(mem, 864) in
+  let off = i * 8 in
+  let u = gsd_put_u64(dst, off, gsd_get_u64(src, off)) in
+  acc + (u & 0);
+
+effect(mmap) fn gsd_copy_b_step(acc:int, i:int, mem:int) -> int =
+  let dst = gsd_get_u64(mem, 856) in
+  let src = gsd_get_u64(mem, 864) in
+  let off = gsd_get_u64(mem, 872) + i in
+  let u = buf_set_byte(dst, off, buf_byte(src, off) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsd_copy_buf(mem:int, dst:int, src:int, len:int) -> int =
+  len <= 0 ? 0 : (
+    let u0 = gsd_put_u64(mem, 856, dst) in
+    let u1 = gsd_put_u64(mem, 864, src) in
+    let words = len >> 3 in
+    let base = words * 8 in
+    let tail = len - base in
+    let u2 = gsd_put_u64(mem, 872, base) in
+    let w = words > 0 ? iterate(gsd_copy_u64_step, words, 0, mem + ((u0 + u1 + u2) & 0)) : 0 in
+    let t = tail > 0 ? iterate(gsd_copy_b_step, tail, 0, mem + (w & 0)) : 0 in
+    t & 0
+  );
+
+/// Bitmask: bit0=tab(9), bit1=nl(10), bit2=NUL(0, fatal).
+effect(mmap) fn gsd_val_tsv_step(acc:int, i:int, mem:int) -> int =
+  let src = gsd_get_u64(mem, 864) in
+  let b = buf_byte(src, i) & 255 in
+  b == 0 ? (acc | 4) : (b == 9 ? (acc | 1) : (b == 10 ? (acc | 2) : acc));
+
+effect(mmap) fn gsd_validate_tsv(mem:int, buf:int, len:int) -> int =
+  len <= 0 ? 0 : (
+    (buf_byte(buf, 0) & 255) != 35 ? 0 : (
+      let scan = len > 65536 ? 65536 : len in
+      let u0 = gsd_put_u64(mem, 864, buf) in
+      let mask = iterate(gsd_val_tsv_step, scan, 0, mem + (u0 & 0)) in
+      mask == 3 ? 1 : 0
+    )
+  );
+
+effect(mmap) fn gsd_format_reload_err(out:int) -> int =
+  // "ERR reload_failed\n"
+  let p = gsd_emit_b(out, 0, 69) in
+  let p = gsd_emit_b(out, p, 82) in
+  let p = gsd_emit_b(out, p, 82) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 114) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 108) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 100) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 102) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 105) in
+  let p = gsd_emit_b(out, p, 108) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 100) in
+  gsd_emit_b(out, p, 10);
+
+/// Stage & validate symbols + callers before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
+effect(mmap, fs_ro, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
+  let b3 = gsd_load_atlas_file(mem, 3, mem + 22020096, 8126000) in
+  let ok3 = gsd_validate_tsv(mem, mem + 22020096, b3) in
+  ok3 == 0 ? 0 : (
+    let b4 = gsd_load_atlas_file(mem, 4, mem + 30146560, 4194000) in
+    let ok4 = b4 > 0 ? gsd_validate_tsv(mem, mem + 30146560, b4) : 1 in
+    ok4 == 0 ? 0 : (
+      let b0 = gsd_load_atlas_file(mem, 0, mem + 65536, 65535) in
+      let u0 = gsd_put_u64(mem, 560, b0) in
+      let b1 = gsd_load_atlas_file(mem, 1, mem + 131072, 65535) in
+      let u1 = gsd_put_u64(mem, 568, b1) in
+      let b2 = gsd_load_atlas_file(mem, 2, mem + 196608, 65535) in
+      let u2 = gsd_put_u64(mem, 576, b2) in
+      let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in
+      let u3 = gsd_put_u64(mem, 584, b3 + (c3 & 0)) in
+      let c4 = b4 > 0 ? gsd_copy_buf(mem + (u3 & 0), mem + 16777216, mem + 30146560, b4) : 0 in
+      let u4 = b4 > 0 ? gsd_put_u64(mem, 600, b4 + (c4 & 0)) : 0 in
+      let bh = gsd_build_ht(mem + ((u3 + u4) & 0)) in
+      let bc = gsd_build_cht(mem + (bh & 0)) in
+      1 + (bc & 0)
+    )
+  );
+
+/// Load all Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
 effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int =
-  let b0 = gsd_load_atlas_file(mem, 0, mem + 65536, 65535) in
-  let u0 = gsd_put_u64(mem, 560, b0) in
-  let b1 = gsd_load_atlas_file(mem, 1, mem + 131072, 65535) in
-  let u1 = gsd_put_u64(mem, 568, b1) in
-  let b2 = gsd_load_atlas_file(mem, 2, mem + 196608, 65535) in
-  let u2 = gsd_put_u64(mem, 576, b2) in
-  let b3 = gsd_load_atlas_file(mem, 3, mem + 262144, 8126000) in
-  let u3 = gsd_put_u64(mem, 584, b3) in
-  let b4 = gsd_load_atlas_file(mem, 4, mem + 16777216, 4194000) in
-  let u4 = gsd_put_u64(mem, 600, b4) in
-  let bh = gsd_build_ht(mem + ((u0 + u1 + u2 + u3 + u4) & 0)) in
-  let bc = gsd_build_cht(mem + (bh & 0)) in
-  bc & 0;
+  gsd_reload_atlas_atomic(mem);
 
 effect(mmap) fn gsd_emit_hex_nib(out:int, pos:int, nib:int) -> int =
   let n = nib & 15 in
@@ -786,9 +863,9 @@ effect(mmap) fn gsd_emit_hex16_step(pos:int, i:int, ctx:int) -> int =
   gsd_emit_hex_nib(out, pos, (val >> shift) & 15);
 
 effect(mmap) fn gsd_emit_hex16(mem:int, out:int, pos:int, val:int) -> int =
-  let u0 = gsd_put_u64(mem, 600, out) in
-  let u1 = gsd_put_u64(mem, 608, val) in
-  iterate(gsd_emit_hex16_step, 16, pos + ((u0 + u1) & 0), mem + 600);
+  let u0 = gsd_put_u64(mem, 840, out) in
+  let u1 = gsd_put_u64(mem, 848, val) in
+  iterate(gsd_emit_hex16_step, 16, pos + ((u0 + u1) & 0), mem + 840);
 
 effect(mmap) fn gsd_emit_dec_rev_step(st:int, i:int, mem:int) -> int =
   let n = gsd_get_u64(mem, 624) in
@@ -1381,9 +1458,9 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
-        let u = gsd_reload_atlas(mem) in
-        let up = gsd_apl_replay(mem + (u & 0)) in
-        let l = gsd_format_status(mem + (up & 0), tx) in
+        let ok = gsd_reload_atlas_atomic(mem) in
+        let up = ok == 1 ? gsd_apl_replay(mem) : 0 in
+        let l = ok == 1 ? gsd_format_status(mem + (up & 0), tx) : gsd_format_reload_err(tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
@@ -1460,7 +1537,7 @@ effect(mmap, net_tcp, fs_ro, read, write, close) fn gsd_accept_step(acc:int, i:i
 
 effect(mmap, net_tcp, read, write, close, fs_ro, fs_rw, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(25165824) in
+  let mem = sys_mmap_rw(37748736) in
   let u_ep = gsd_put_u64(mem, 512, 1) in
   let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in
