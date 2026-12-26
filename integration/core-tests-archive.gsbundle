@@ -1,0 +1,808 @@
+GSBUNDLE
+COUNT 44
+TOTAL_BYTES 37638
+integration/core-tests-p121-130/gate/gs_core_tests_p121_130_gate.gs	1062	f9c7714900ed5697a58afdead4d6068247ede0718d9b862d725638b642600d9e
+// Pure-GS gate contract for core-tests-p121-130 (replaces gs_core_tests_p121_130_gate.c)
+fn p121_130_gate_ok(suites:int, sha_entries:int) -> bool =
+  suites == 10 && sha_entries >= 20 && (sha_entries == 40 || sha_entries == 24);
+
+fn p121_130_verify_code(suites:int, sha_entries:int) -> int
+  ensures result == 0 || result == 3
+  = p121_130_gate_ok(suites, sha_entries) ? 0 : 3;
+
+fn gs_core_tests_p121_130_gate() -> int =
+  let c0 = p121_130_verify_code(10, 40) == 0 ? 1 : 0 in
+  let c1 = c0 + (p121_130_verify_code(10, 24) == 0 ? 1 : 0) in
+  let c2 = c1 + (p121_130_verify_code(9, 40) == 3 ? 1 : 0) in
+  let c3 = c2 + (p121_130_verify_code(11, 24) == 3 ? 1 : 0) in
+  let c4 = c3 + (p121_130_verify_code(10, 19) == 3 ? 1 : 0) in
+  let c5 = c4 + (p121_130_verify_code(10, 25) == 3 ? 1 : 0) in
+  let c6 = c5 + (p121_130_verify_code(10, 39) == 3 ? 1 : 0) in
+  let c7 = c6 + (p121_130_verify_code(10, 41) == 3 ? 1 : 0) in
+  let c8 = c7 + (p121_130_verify_code(0, 0) == 3 ? 1 : 0) in
+  let c9 = c8 + (p121_130_verify_code(10, 20) == 3 ? 1 : 0) in
+  c9 == 10 ? 0 : 3;
+
+integration/core-tests-p121-130/p121_behavior/gs_p121_behavior.gs	1068	2a51d23ee41fbe36986a1ee18931fb0b0d3c34df345ed87f3635d4dab7df80cd
+// Pure-GS contract for p121_behavior (replaces gs_p121_behavior.c)
+// returns: 0=passed, 1=incomplete, 2=failed, 3=ERR_FINGERPRINT/ERR_SNAPSHOT
+fn p121_verify_behavior(snap_eq:int, rec_eq:int, bad_fp:int, bE:int, bO:int, dE:int, dO:int, pE:int, pO:int, hD:int, hP:int) -> int =
+  bad_fp == 1 ? 3 :
+  (snap_eq == 0 || rec_eq == 0) ? 3 :
+  (hD == 0 && hP == 0) ? 1 :
+  let f_bal = bE != bO ? 1 : 0 in
+  let f_debit = hD == 1 && dE != dO ? 1 : 0 in
+  let f_prev = hP == 1 && pE != pO ? 1 : 0 in
+  (f_bal == 0 && f_debit == 0 && f_prev == 0) ? 0 : 2;
+
+fn gs_p121_behavior() -> int =
+  let c0 = p121_verify_behavior(1, 1, 0, 100, 100, 50, 50, 25, 25, 1, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p121_verify_behavior(1, 1, 0, 100, 100, 0, 0, 0, 0, 0, 0) == 1 ? 1 : 0) in
+  let c2 = c1 + (p121_verify_behavior(1, 1, 0, 100, 100, 50, 49, 25, 25, 1, 1) == 2 ? 1 : 0) in
+  let c3 = c2 + (p121_verify_behavior(1, 1, 1, 100, 100, 50, 50, 25, 25, 1, 1) == 3 ? 1 : 0) in
+  let c4 = c3 + (p121_verify_behavior(0, 1, 0, 100, 100, 50, 50, 25, 25, 1, 1) == 3 ? 1 : 0) in
+  c4 == 5 ? 0 : 3;
+
+integration/core-tests-p121-130/p122_greenchat_native/gs_p122_greenchat_native.gs	1625	fe112b38715fd3f4398b7668ca038b3f1e0a7717f55fe242e2ebd5fb395a2363
+// Pure-GS contract for p122_greenchat_native (replaces gs_p122_greenchat_native.c)
+fn p122_clamp_fee_bps(bps:int) -> int =
+  bps < 0 ? 0 : bps > 500 ? 500 : bps;
+
+fn p122_escrow_fee_scaled(a:int, bps:int) -> int =
+  a * p122_clamp_fee_bps(bps);
+
+fn p122_escrow_net_scaled(a:int, bps:int) -> int =
+  a * 10000 - p122_escrow_fee_scaled(a, bps);
+
+fn p122_can_lock_escrow(avail:int, amt:int, frozen:int) -> int =
+  (frozen == 0 && amt > 0 && avail >= amt) ? 1 : 0;
+
+fn p122_abs(x:int) -> int = x < 0 ? 0 - x : x;
+
+fn p122_fill_within_slippage(q:int, ep:int, max_bps:int) -> int =
+  (q <= 0 || max_bps < 0) ? 0 :
+  p122_abs(ep - q) * 10000 <= q * max_bps ? 1 : 0;
+
+fn p122_bounded_fill_amount(req:int, liq:int) -> int =
+  (req <= 0 || liq <= 0) ? 0 : req < liq ? req : liq;
+
+fn p122_valid_message_len(len:int, mx:int) -> int =
+  (len > 0 && len <= mx) ? 1 : 0;
+
+fn gs_p122_greenchat_native() -> int =
+  let c0 = p122_clamp_fee_bps(-10) == 0 && p122_clamp_fee_bps(250) == 250 && p122_clamp_fee_bps(999) == 500 ? 1 : 0 in
+  let c1 = c0 + (p122_escrow_fee_scaled(100, 200) == 20000 && p122_escrow_net_scaled(100, 200) == 980000 ? 1 : 0) in
+  let c2 = c1 + (p122_can_lock_escrow(500, 200, 0) == 1 && p122_can_lock_escrow(500, 200, 1) == 0 && p122_can_lock_escrow(100, 200, 0) == 0 ? 1 : 0) in
+  let c3 = c2 + (p122_fill_within_slippage(1000, 1005, 100) == 1 && p122_fill_within_slippage(1000, 1020, 100) == 0 ? 1 : 0) in
+  let c4 = c3 + (p122_bounded_fill_amount(300, 200) == 200 && p122_bounded_fill_amount(100, 200) == 100 && p122_valid_message_len(12, 64) == 1 && p122_valid_message_len(0, 64) == 0 ? 1 : 0) in
+  c4 == 5 ? 0 : 3;
+
+integration/core-tests-p121-130/p123_migration_elf_scanner/gs_p123_migration_elf_scanner.gs	1210	402560cf66ad64660fa6fbfc2442bafe69babcd8704f9f4c9f0dad2ff26adf8e
+// Pure-GS contract for p123_migration_elf_scanner (replaces gs_p123_migration_elf_scanner.c)
+// 17 entries: 15 verified-elf (1), 2 retained-host (2); entry 4 inferred=1; entry 12 record_inputs=1
+fn p123_entry_kind(idx:int) -> int =
+  (idx == 4 || idx == 12) ? 2 : (idx >= 0 && idx < 17) ? 1 : 3;
+
+fn p123_is_kind(idx:int, target:int) -> int =
+  p123_entry_kind(idx) == target ? 1 : 0;
+
+fn p123_count_kind(t:int) -> int =
+  p123_is_kind(0, t) + p123_is_kind(1, t) + p123_is_kind(2, t) + p123_is_kind(3, t) +
+  p123_is_kind(4, t) + p123_is_kind(5, t) + p123_is_kind(6, t) + p123_is_kind(7, t) +
+  p123_is_kind(8, t) + p123_is_kind(9, t) + p123_is_kind(10, t) + p123_is_kind(11, t) +
+  p123_is_kind(12, t) + p123_is_kind(13, t) + p123_is_kind(14, t) + p123_is_kind(15, t) +
+  p123_is_kind(16, t);
+
+fn p123_inferred(idx:int) -> int = idx == 4 ? 1 : 0;
+fn p123_record_inputs(idx:int) -> int = idx == 12 ? 1 : 0;
+
+fn gs_p123_migration_elf_scanner() -> int =
+  let c0 = p123_count_kind(1) == 15 && p123_count_kind(2) == 2 ? 1 : 0 in
+  let c1 = c0 + (p123_inferred(4) == 1 && p123_inferred(12) == 0 ? 1 : 0) in
+  let c2 = c1 + (p123_record_inputs(12) == 1 && p123_record_inputs(4) == 0 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p124_migration_host_bridge/gs_p124_migration_host_bridge.gs	1249	00af753c00d789abfd98ce4324ed00e4fc94255aed0f1206ce142f59db7e57d6
+// Pure-GS contract for p124_migration_host_bridge (replaces gs_p124_migration_host_bridge.c)
+fn p124_payout_net(a:int, f:int, c:int) -> int =
+  (a < 0 || a > 100000000 || f < 0 || f > 10000000 || c < 0 || c > 10000000) ? -1 :
+  (a < f || a > f + c) ? -1 :
+  let net = a - f in
+  net < 0 ? 0 : net > c ? c : net;
+
+fn p124_abs(x:int) -> int = x < 0 ? 0 - x : x;
+
+fn p124_risk_delta(a:int, b:int) -> int =
+  (a < 0 || a > 1000000 || b < 0 || b > 1000000) ? -1 : p124_abs(a - b);
+
+fn p124_transfer_allowed(a:int, bal:int, kyc:int) -> int =
+  (a < 0 || a > 100000000 || bal < 0 || bal > 100000000 || (kyc != 0 && kyc != 1)) ? -1 :
+  kyc == 0 ? ((a <= 10000 && a <= bal) ? 1 : 0) : (a <= bal ? 1 : 0);
+
+fn gs_p124_migration_host_bridge() -> int =
+  let c0 = p124_payout_net(1000, 100, 2000) == 900 && p124_payout_net(50, 100, 2000) == -1 && p124_payout_net(5000, 100, 1000) == -1 ? 1 : 0 in
+  let c1 = c0 + (p124_risk_delta(500, 120) == 380 && p124_risk_delta(120, 500) == 380 && p124_risk_delta(-1, 5) == -1 ? 1 : 0) in
+  let c2 = c1 + (p124_transfer_allowed(10000, 20000, 0) == 1 && p124_transfer_allowed(10001, 20000, 0) == 0 && p124_transfer_allowed(15000, 20000, 1) == 1 && p124_transfer_allowed(25000, 20000, 1) == 0 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p125_migration_native_elf/gs_p125_migration_native_elf.gs	842	7699cea802e5a5ddf1c9de30ea08ab4b407aa041525e560165e85198d497d49b
+// Pure-GS contract for p125_migration_native_elf (replaces gs_p125_migration_native_elf.c)
+fn p125_abs(x:int) -> int = x < 0 ? 0 - x : x;
+
+fn p125_clamp_abs(x:int, lim:int) -> int =
+  (x < -1000 || x > 1000 || lim < 0 || lim > 1000) ? -1 :
+  let mag = p125_abs(x) + 1 in
+  mag > lim ? lim : mag;
+
+fn p125_read_total(a:int) -> int =
+  (a < 0 || a > 100000) ? -1 : a;
+
+fn p125_inspect(fn_code:int) -> int =
+  (fn_code == 1 || fn_code == 2) ? 0 : 3;
+
+fn gs_p125_migration_native_elf() -> int =
+  let c0 = p125_clamp_abs(-5, 10) == 6 && p125_clamp_abs(50, 10) == 10 && p125_clamp_abs(2000, 10) == -1 ? 1 : 0 in
+  let c1 = c0 + (p125_read_total(42) == 42 && p125_read_total(-1) == -1 && p125_read_total(100001) == -1 ? 1 : 0) in
+  let c2 = c1 + (p125_inspect(1) == 0 && p125_inspect(2) == 0 && p125_inspect(9) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p126_migration_text_region_elf/gs_p126_migration_text_region_elf.gs	833	a89f8fef98a3e5b86b2228da380373741a76a2d210ffc2eccdb24ed2a1cd7499
+// Pure-GS contract for p126_migration_text_region_elf (replaces gs_p126_migration_text_region_elf.c)
+fn p126_same_tag(a:int, b:int) -> int = a == b ? 1 : 0;
+
+// badge: 1=VIP, 0=STD, 3=ERR
+fn p126_badge_label(vip:int) -> int =
+  (vip < 0 || vip > 1) ? 3 : vip;
+
+// bounded_tag: 0..3 -> >=2 returns HIGH (2), else LOW (1), else 3
+fn p126_bounded_tag(lvl:int) -> int =
+  (lvl < 0 || lvl > 3) ? 3 : lvl >= 2 ? 2 : 1;
+
+fn gs_p126_migration_text_region_elf() -> int =
+  let c0 = p126_same_tag(7, 7) == 1 && p126_same_tag(7, 8) == 0 ? 1 : 0 in
+  let c1 = c0 + (p126_badge_label(1) == 1 && p126_badge_label(0) == 0 && p126_badge_label(2) == 3 ? 1 : 0) in
+  let c2 = c1 + (p126_bounded_tag(0) == 1 && p126_bounded_tag(1) == 1 && p126_bounded_tag(2) == 2 && p126_bounded_tag(3) == 2 && p126_bounded_tag(4) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p127_evolution_agenda/gs_p127_evolution_agenda.gs	1189	58e8729f58b6f3083b646585eb5b0143416bbc2347aceb0eb70ad4bfe00f4884
+// Pure-GS contract for p127_evolution_agenda (replaces gs_p127_evolution_agenda.c)
+// agenda_step: linked==0 -> 3; st 0..3 -> 0 (design-experiment), 1 (verify), 0 (measure), 0 (closed)
+fn p127_agenda_step(st:int, linked:int) -> int =
+  linked == 0 ? 3 :
+  st == 0 ? 0 :
+  st == 1 ? 1 :
+  st == 2 ? 0 :
+  st == 3 ? 0 : 3;
+
+// area_matches: filter 0=all, 1=compiler, 2=proof, 3=storage, 4=agent
+fn p127_area_matches(filter:int, mask:int) -> int =
+  filter == 0 ? (mask != 0 ? 1 : 0) :
+  filter == 1 ? ((mask % 2) == 1 ? 1 : 0) :
+  filter == 2 ? (((mask / 2) % 2) == 1 ? 1 : 0) :
+  filter == 3 ? (((mask / 4) % 2) == 1 ? 1 : 0) :
+  filter == 4 ? (((mask / 8) % 2) == 1 ? 1 : 0) : 0;
+
+fn gs_p127_evolution_agenda() -> int =
+  let c0 = p127_agenda_step(0, 1) == 0 && p127_agenda_step(1, 1) == 1 && p127_agenda_step(2, 1) == 0 && p127_agenda_step(3, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p127_agenda_step(1, 0) == 3 && p127_agenda_step(9, 1) == 3 ? 1 : 0) in
+  let c2 = c1 + (p127_area_matches(0, 1) == 1 && p127_area_matches(0, 0) == 0 && p127_area_matches(1, 5) == 1 && p127_area_matches(2, 5) == 0 && p127_area_matches(3, 4) == 1 && p127_area_matches(4, 8) == 1 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p128_evolution_generalize_structural/gs_p128_evolution_generalize_structural.gs	788	d7d1f20d59b12504b3bd8dad4718fcd4e307090f178a1ef1397edaecf025820a
+// Pure-GS contract for p128_evolution_generalize_structural (replaces gs_p128_evolution_generalize_structural.c)
+fn p128_family_fp(dom:int, op:int, lit:int, guard:int) -> int =
+  (dom < 1 || dom > 3 || op < 1 || op > 3 || guard < 0 || guard > 2) ? -1 :
+  (((dom * 10 + op) * 10 + guard) * 1000000) + (lit % 1000000);
+
+fn gs_p128_evolution_generalize_structural() -> int =
+  let f1 = p128_family_fp(1, 2, 42, 1) in
+  let f2 = p128_family_fp(1, 2, 42, 1) in
+  let f3 = p128_family_fp(1, 2, 43, 1) in
+  let f4 = p128_family_fp(2, 2, 42, 1) in
+  let c0 = f1 > 0 && f1 == f2 ? 1 : 0 in
+  let c1 = c0 + (f1 != f3 && f1 != f4 ? 1 : 0) in
+  let c2 = c1 + (p128_family_fp(0, 2, 42, 1) == -1 && p128_family_fp(1, 4, 42, 1) == -1 && p128_family_fp(1, 2, 42, 3) == -1 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p129_evolution_parametric/gs_p129_evolution_parametric.gs	539	17690424d25b830890d7b8d32acd066ec238741fe4bfa4b33ad4a04caac37505
+// Pure-GS contract for p129_evolution_parametric (replaces gs_p129_evolution_parametric.c)
+// rop: 1=mul, iop: 2=add
+fn p129_verify_transition(rop:int, iop:int, p1:int, p2:int) -> int =
+  (rop == 1 && iop == 2 && p1 == p2) ? 1 : 0;
+
+fn gs_p129_evolution_parametric() -> int =
+  let c0 = p129_verify_transition(1, 2, 7, 7) == 1 ? 1 : 0 in
+  let c1 = c0 + (p129_verify_transition(1, 2, 7, 8) == 0 ? 1 : 0) in
+  let c2 = c1 + (p129_verify_transition(2, 2, 7, 7) == 0 && p129_verify_transition(1, 1, 7, 7) == 0 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p121-130/p130_evolution_economy/gs_p130_evolution_economy.gs	925	c9de055e7884536e83192dd4306d0b3a35436248e1538dcdf58cafd496bf07d0
+// Pure-GS contract for p130_evolution_economy (replaces gs_p130_evolution_economy.c)
+// mode: 1=first, 2=reuse, 3=fresh
+fn p130_observe(mode:int, wall_ns:int, ev_bytes:int) -> int =
+  (mode < 1 || mode > 3 || wall_ns <= 0 || ev_bytes <= 0) ? 3 : 0;
+
+// kind: 0=timing(excluded->0), 1=proposal|2=experiment|3=evidence(included->1), else 3
+fn p130_bundle_check(kind:int) -> int =
+  kind == 0 ? 0 :
+  (kind == 1 || kind == 2 || kind == 3) ? 1 : 3;
+
+fn gs_p130_evolution_economy() -> int =
+  let c0 = p130_observe(1, 1000, 128) == 0 && p130_observe(2, 500, 64) == 0 && p130_observe(3, 900, 256) == 0 ? 1 : 0 in
+  let c1 = c0 + (p130_observe(0, 1000, 128) == 3 && p130_observe(1, 0, 128) == 3 && p130_observe(1, 1000, -1) == 3 ? 1 : 0) in
+  let c2 = c1 + (p130_bundle_check(0) == 0 && p130_bundle_check(1) == 1 && p130_bundle_check(2) == 1 && p130_bundle_check(3) == 1 && p130_bundle_check(9) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p131-140/gate/gs_core_tests_p131_140_gate.gs	1016	5f1f04ad202d56f466e3dcfdebc20c5b821d0fddc8a2c27e1066d3de8340c1fc
+// Pure-GS gate contract for core-tests-p131-140 (replaces gs_core_tests_p131_140_gate.c)
+fn p131_140_gate_ok(suites:int, sha_entries:int) -> bool =
+  suites == 10 && sha_entries == 24;
+
+fn p131_140_verify_code(suites:int, sha_entries:int) -> int
+  ensures result == 0 || result == 3
+  = p131_140_gate_ok(suites, sha_entries) ? 0 : 3;
+
+fn gs_core_tests_p131_140_gate() -> int =
+  let c0 = p131_140_verify_code(10, 24) == 0 ? 1 : 0 in
+  let c1 = c0 + (p131_140_verify_code(9, 24) == 3 ? 1 : 0) in
+  let c2 = c1 + (p131_140_verify_code(11, 24) == 3 ? 1 : 0) in
+  let c3 = c2 + (p131_140_verify_code(10, 23) == 3 ? 1 : 0) in
+  let c4 = c3 + (p131_140_verify_code(10, 25) == 3 ? 1 : 0) in
+  let c5 = c4 + (p131_140_verify_code(0, 0) == 3 ? 1 : 0) in
+  let c6 = c5 + (p131_140_verify_code(10, 40) == 3 ? 1 : 0) in
+  let c7 = c6 + (p131_140_verify_code(1, 24) == 3 ? 1 : 0) in
+  let c8 = c7 + (p131_140_verify_code(10, 0) == 3 ? 1 : 0) in
+  let c9 = c8 + (p131_140_verify_code(-1, 24) == 3 ? 1 : 0) in
+  c9 == 10 ? 0 : 3;
+
+integration/core-tests-p131-140/p131_evolution_composition/gs_p131_evolution_composition.gs	871	ffdc24a1dc359edb22b8482f966d2cb065bacfaa1478de70a9486c129c9839cd
+// Pure-GS contract for p131_evolution_composition (replaces gs_p131_evolution_composition.c)
+// rule codes: 1=ring_mul_add, 2=closed_clamp, 3=param_scale
+fn p131_valid_rule(r:int) -> bool = r >= 1 && r <= 3;
+
+// Order-independent canonical pair identity (converges for (a,b) and (b,a))
+fn p131_compose(r1:int, r2:int, reviewed_out:int) -> int =
+  (!p131_valid_rule(r1) || !p131_valid_rule(r2) || reviewed_out != 0) ? -1 :
+  let a = r1 <= r2 ? r1 : r2 in
+  let b = r1 <= r2 ? r2 : r1 in
+  a * 16 + b;
+
+fn gs_p131_evolution_composition() -> int =
+  let a = p131_compose(1, 3, 0) in
+  let b = p131_compose(3, 1, 0) in
+  let c = p131_compose(2, 3, 0) in
+  let c0 = (a >= 0 && a == b) ? 1 : 0 in
+  let c1 = c0 + (c >= 0 && c != a ? 1 : 0) in
+  let c2 = c1 + (p131_compose(1, 3, 1) == -1 ? 1 : 0) in
+  let c3 = c2 + (p131_compose(9, 3, 0) == -1 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p132_evolution_quality/gs_p132_evolution_quality.gs	789	c3d737c9d639ba6f56577ee1de36eff8a8c7da4d1b98c8028285d14924236fad
+// Pure-GS contract for p132_evolution_quality (replaces gs_p132_evolution_quality.c)
+// Return: 0=consistent, 1=reopen(conflict), 2=stale_proof, 3=independent_goal, -1=ERR_BOOL
+fn p132_classify(c:int, s:int, ind:int) -> int =
+  (c < 0 || c > 1 || s < 0 || s > 1 || ind < 0 || ind > 1) ? -1 :
+  c == 1 ? 1 : s == 1 ? 2 : ind == 1 ? 3 : 0;
+
+fn p132_metric_cmp(decl:int, calc:int) -> int =
+  decl == calc ? 1 : 0;
+
+fn gs_p132_evolution_quality() -> int =
+  let c0 = p132_classify(1, 0, 0) == 1 && p132_classify(0, 1, 0) == 2 ? 1 : 0 in
+  let c1 = c0 + (p132_classify(0, 0, 1) == 3 && p132_classify(0, 0, 0) == 0 ? 1 : 0) in
+  let c2 = c1 + (p132_classify(2, 0, 0) == -1 ? 1 : 0) in
+  let c3 = c2 + (p132_metric_cmp(42, 42) == 1 && p132_metric_cmp(42, 43) == 0 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p133_evolution_retention/gs_p133_evolution_retention.gs	998	99e88da9cab98e1299753801d1a0878fd090de93c4e17215b1c7b568090ec88e
+// Pure-GS contract for p133_evolution_retention (replaces gs_p133_evolution_retention.c)
+// state: 1=live, 2=obsolete, 3=retired, 4=recalled
+fn p133_cas_access(st:int, is_write:int, has_dep:int) -> int =
+  (is_write < 0 || is_write > 1 || has_dep < 0 || has_dep > 1) ? 3 :
+  st == 1 ? 0 :
+  st == 2 ? (has_dep == 1 ? 0 : (is_write == 1 ? 3 : 0)) :
+  (st == 3 || st == 4) ? (is_write == 1 ? 3 : 0) : 3;
+
+// mode: 1=pre_checkpoint, 2=clean
+fn p133_recover(mode:int) -> int =
+  (mode == 1 || mode == 2) ? 0 : 3;
+
+fn gs_p133_evolution_retention() -> int =
+  let c0 = p133_cas_access(1, 0, 0) == 0 && p133_cas_access(1, 1, 0) == 0 ? 1 : 0 in
+  let c1 = c0 + (p133_cas_access(2, 1, 1) == 0 && p133_cas_access(2, 1, 0) == 3 ? 1 : 0) in
+  let c2 = c1 + (p133_cas_access(2, 0, 0) == 0 ? 1 : 0) in
+  let c3 = c2 + (p133_cas_access(3, 1, 0) == 3 && p133_cas_access(4, 0, 0) == 0 ? 1 : 0) in
+  let c4 = c3 + (p133_recover(1) == 0 && p133_recover(2) == 0 && p133_recover(9) == 3 ? 1 : 0) in
+  c4 == 5 ? 0 : 3;
+
+integration/core-tests-p131-140/p134_evolution_friction/gs_p134_evolution_friction.gs	688	1d2e411dc943f9e57ef9742365ec39b2734e302cd43bce611e0d267ab19310ae
+// Pure-GS contract for p134_evolution_friction (replaces gs_p134_evolution_friction.c)
+// kind: 1=unknown_obligation, 2=ordinary_error, 3=unreachable_domain, 4=observer_write_fail
+fn p134_classify_defect(kind:int) -> int =
+  (kind >= 1 && kind <= 4) ? 0 : 3;
+
+fn p134_coalesce(count:int) -> int =
+  count <= 0 ? 3 : 0;
+
+fn gs_p134_evolution_friction() -> int =
+  let c0 = p134_classify_defect(1) == 0 && p134_classify_defect(2) == 0 ? 1 : 0 in
+  let c1 = c0 + (p134_classify_defect(3) == 0 && p134_classify_defect(4) == 0 ? 1 : 0) in
+  let c2 = c1 + (p134_classify_defect(9) == 3 ? 1 : 0) in
+  let c3 = c2 + (p134_coalesce(0) == 3 && p134_coalesce(3) == 0 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p135_evolution_exchange/gs_p135_evolution_exchange.gs	783	c13ed28ed3305c92611899cf06fd8366eca31e31107fa188723c94ed95bfdf6f
+// Pure-GS contract for p135_evolution_exchange (replaces gs_p135_evolution_exchange.c)
+fn p135_admit_record(pub:int, prf:int, dep:int) -> int =
+  (pub < 0 || pub > 1 || prf < 0 || prf > 1 || dep < 0 || dep > 1) ? 3 :
+  (pub == 1 && prf == 1 && dep == 1) ? 0 : 3;
+
+fn p135_retry_pull(total:int, imported:int) -> int =
+  (total < 0 || total > 9 || imported < 0 || imported > 9 || imported > total) ? -1 :
+  total - imported;
+
+fn gs_p135_evolution_exchange() -> int =
+  let c0 = p135_admit_record(1, 1, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p135_admit_record(0, 1, 1) == 3 && p135_admit_record(1, 0, 1) == 3 ? 1 : 0) in
+  let c2 = c1 + (p135_admit_record(1, 1, 0) == 3 ? 1 : 0) in
+  let c3 = c2 + (p135_retry_pull(5, 2) == 3 && p135_retry_pull(3, 4) == -1 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p136_evolution_reuse/gs_p136_evolution_reuse.gs	974	19f538e052e0618f69e8ad81777dde82f0579d514c9e64174cea961456d3ce31
+// Pure-GS contract for p136_evolution_reuse (replaces gs_p136_evolution_reuse.c)
+// Return: 0=admit, 1=neg_ev, 2=goal_mismatch, 3=contract_changed, 4=callee_invalidated, -1=err
+fn p136_admit_patch(pos:int, gm:int, cs:int, cl:int) -> int =
+  (pos < 0 || pos > 1 || gm < 0 || gm > 1 || cs < 0 || cs > 1 || cl < 0 || cl > 1) ? -1 :
+  pos == 0 ? 1 : gm == 0 ? 2 : cs == 0 ? 3 : cl == 0 ? 4 : 0;
+
+// scope: 1=local (unauthorized), 2=reproved (authorized), else 3
+fn p136_foreign_caller(scope:int) -> int =
+  scope == 1 ? 0 : scope == 2 ? 1 : 3;
+
+fn gs_p136_evolution_reuse() -> int =
+  let c0 = p136_admit_patch(1, 1, 1, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p136_admit_patch(0, 1, 1, 1) == 1 && p136_admit_patch(1, 0, 1, 1) == 2 ? 1 : 0) in
+  let c2 = c1 + (p136_admit_patch(1, 1, 0, 1) == 3 && p136_admit_patch(1, 1, 1, 0) == 4 ? 1 : 0) in
+  let c3 = c2 + (p136_foreign_caller(1) == 0 && p136_foreign_caller(2) == 1 && p136_foreign_caller(9) == 3 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p137_evolution_algorithm/gs_p137_evolution_algorithm.gs	849	90ef0ee8ef40b898dffa41bde39e985cc971b74ad13754a6e72d5402693e6a24
+// Pure-GS contract for p137_evolution_algorithm (replaces gs_p137_evolution_algorithm.c)
+fn p137_pos_id(arity:int, ops_sig:int) -> int =
+  (arity <= 0 || ops_sig <= 0) ? -1 : arity * 1000003 + ops_sig * 1009;
+
+fn p137_check_apply(closed:int, univ:int, contract_ok:int) -> int =
+  (closed < 0 || closed > 1 || univ < 0 || univ > 1 || contract_ok < 0 || contract_ok > 1) ? 3 :
+  closed == 0 ? 3 : univ == 0 ? 3 : contract_ok == 0 ? 3 : 0;
+
+fn gs_p137_evolution_algorithm() -> int =
+  let c0 = p137_pos_id(2, 17) == p137_pos_id(2, 17) && p137_pos_id(2, 17) != p137_pos_id(3, 17) ? 1 : 0 in
+  let c1 = c0 + (p137_pos_id(0, 17) == -1 ? 1 : 0) in
+  let c2 = c1 + (p137_check_apply(1, 1, 1) == 0 ? 1 : 0) in
+  let c3 = c2 + (p137_check_apply(0, 1, 1) == 3 && p137_check_apply(1, 0, 1) == 3 && p137_check_apply(1, 1, 0) == 3 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p138_fragment_snapshot/gs_p138_fragment_snapshot.gs	784	cbc925c39d96f09b3532f70fed5fe6fefdd55e297864ee169924a2c985e769cd
+// Pure-GS contract for p138_fragment_snapshot (replaces gs_p138_fragment_snapshot.c)
+// Return: 0=retained, 1=invalidate_domain, 3=ERR
+fn p138_admit_fragment(bs:int, ep:int, sd:int) -> int =
+  (bs < 0 || bs > 1 || ep < 0 || ep > 1 || sd < 0 || sd > 1) ? 3 :
+  bs == 0 ? 3 : ep == 0 ? 3 : sd == 0 ? 1 : 0;
+
+// mode: 1=deferred, 2=eager
+fn p138_refresh(mode:int) -> int =
+  (mode == 1 || mode == 2) ? 0 : 3;
+
+fn gs_p138_fragment_snapshot() -> int =
+  let c0 = p138_admit_fragment(1, 1, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p138_admit_fragment(1, 1, 0) == 1 ? 1 : 0) in
+  let c2 = c1 + (p138_admit_fragment(0, 1, 1) == 3 && p138_admit_fragment(1, 0, 1) == 3 ? 1 : 0) in
+  let c3 = c2 + (p138_refresh(1) == 0 && p138_refresh(2) == 0 && p138_refresh(9) == 3 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p139_migration_records_and_inference/gs_p139_migration_records_and_inference.gs	864	81614a44146a150e60f29e9c5a47d5936b72d350b4f5fdb4d3c16e04ee6d677e
+// Pure-GS contract for p139_migration_records_and_inference (replaces gs_p139_migration_records_and_inference.c)
+// Return: 0=STD, 1=VIP, 3=ERR_DOMAIN/ERR_BOOL
+fn p139_nested_order(amt:int, vip:int) -> int =
+  (amt < 0 || amt > 100000000) ? 3 :
+  (vip != 0 && vip != 1) ? 3 : vip;
+
+// case: 1=unannotated_int_add -> 0 (verified-elf), 2=ambiguous_union -> 1 (rejected), else 3
+fn p139_infer_sig(k:int) -> int =
+  k == 1 ? 0 : k == 2 ? 1 : 3;
+
+fn gs_p139_migration_records_and_inference() -> int =
+  let c0 = p139_nested_order(100, 1) == 1 && p139_nested_order(100, 0) == 0 ? 1 : 0 in
+  let c1 = c0 + (p139_nested_order(-1, 0) == 3 && p139_nested_order(100000001, 0) == 3 ? 1 : 0) in
+  let c2 = c1 + (p139_nested_order(5, 2) == 3 ? 1 : 0) in
+  let c3 = c2 + (p139_infer_sig(1) == 0 && p139_infer_sig(2) == 1 && p139_infer_sig(9) == 3 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p131-140/p140_migration_safeint_and_pure_gs/gs_p140_migration_safeint_and_pure_gs.gs	920	5f8163d58a31790f6d6c8effed056d79c2d684de53bffc587cc5a6385bef3715
+// Pure-GS contract for p140_migration_safeint_and_pure_gs (replaces gs_p140_migration_safeint_and_pure_gs.c)
+fn p140_in_safeint(x:int) -> bool = x >= -9007199254740991 && x <= 9007199254740991;
+
+fn p140_safe_clamp(x:int, lo:int, hi:int) -> int =
+  (!p140_in_safeint(x) || !p140_in_safeint(lo) || !p140_in_safeint(hi) || lo > hi) ? -1 :
+  x < lo ? lo : (x > hi ? hi : x);
+
+fn p140_nullish(is_null:int, v:int) -> int =
+  is_null != 0 ? 10 : v;
+
+fn p140_bool_truth(v:int) -> int = v != 0 ? 1 : 0;
+
+fn gs_p140_migration_safeint_and_pure_gs() -> int =
+  let c0 = p140_safe_clamp(42, 0, 100) == 42 && p140_safe_clamp(-5, 0, 100) == 0 && p140_safe_clamp(200, 0, 100) == 100 ? 1 : 0 in
+  let c1 = c0 + (p140_safe_clamp(5, 10, 2) == -1 ? 1 : 0) in
+  let c2 = c1 + (p140_nullish(1, 0) == 10 && p140_nullish(0, 7) == 7 ? 1 : 0) in
+  let c3 = c2 + (p140_bool_truth(0) == 0 && p140_bool_truth(3) == 1 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p151-160/gate/gs_core_tests_p151_160_gate.gs	1016	1251f918b737dbbef358a96428f0a7a021a20d2080cacbe4c28c01cab6f1256e
+// Pure-GS gate contract for core-tests-p151-160 (replaces gs_core_tests_p151_160_gate.c)
+fn p151_160_gate_ok(suites:int, sha_entries:int) -> bool =
+  suites == 10 && sha_entries == 24;
+
+fn p151_160_verify_code(suites:int, sha_entries:int) -> int
+  ensures result == 0 || result == 3
+  = p151_160_gate_ok(suites, sha_entries) ? 0 : 3;
+
+fn gs_core_tests_p151_160_gate() -> int =
+  let c0 = p151_160_verify_code(10, 24) == 0 ? 1 : 0 in
+  let c1 = c0 + (p151_160_verify_code(9, 24) == 3 ? 1 : 0) in
+  let c2 = c1 + (p151_160_verify_code(11, 24) == 3 ? 1 : 0) in
+  let c3 = c2 + (p151_160_verify_code(10, 23) == 3 ? 1 : 0) in
+  let c4 = c3 + (p151_160_verify_code(10, 25) == 3 ? 1 : 0) in
+  let c5 = c4 + (p151_160_verify_code(0, 0) == 3 ? 1 : 0) in
+  let c6 = c5 + (p151_160_verify_code(10, 40) == 3 ? 1 : 0) in
+  let c7 = c6 + (p151_160_verify_code(1, 24) == 3 ? 1 : 0) in
+  let c8 = c7 + (p151_160_verify_code(10, 0) == 3 ? 1 : 0) in
+  let c9 = c8 + (p151_160_verify_code(-1, 24) == 3 ? 1 : 0) in
+  c9 == 10 ? 0 : 3;
+
+integration/core-tests-p151-160/p151_native_formula_checker_greenchat/gs_p151_native_formula_checker_greenchat.gs	732	da2e1ef4a8242cdac5dc87a0e161275450f15bfd397f1c96544d7ed3be70ddc0
+// Pure-GS contract for p151_native_formula_checker_greenchat (replaces gs_p151_native_formula_checker_greenchat.c)
+// returns: 0=verified, 1=rejected, 3=err
+fn p151_check_contract(contracts:int, src_mod:int, changed:int) -> int =
+  (contracts != 4 || src_mod != 0) ? 3 :
+  changed == 1 ? 1 : 0;
+
+fn p151_branch_count(n:int) -> int = n <= 0 ? 3 : 0;
+
+fn gs_p151_native_formula_checker_greenchat() -> int =
+  let c0 = p151_check_contract(4, 0, 0) == 0 && p151_check_contract(4, 0, 1) == 1 ? 1 : 0 in
+  let c1 = c0 + (p151_check_contract(3, 0, 0) == 3 && p151_check_contract(4, 1, 0) == 3 ? 1 : 0) in
+  let c2 = c1 + (p151_branch_count(1) == 0 && p151_branch_count(0) == 3 && p151_branch_count(-2) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p152_native_greenchat_wallet_settlement/gs_p152_native_greenchat_wallet_settlement.gs	907	78e877f0bfb30dfabb4340ea1a3fe43940ac79cdd92f29b84dccb9620c1b0299
+// Pure-GS contract for p152_native_greenchat_wallet_settlement (replaces gs_p152_native_greenchat_wallet_settlement.c)
+fn p152_settle(avail:int, escrow:int, amount:int) -> int =
+  (avail < 0 || escrow < 0 || amount <= 0 || amount > escrow) ? 3 : 0;
+
+fn p152_elf_budget(count:int, max_bytes:int) -> int =
+  (count != 7 || max_bytes <= 0 || max_bytes >= 4096) ? 3 : 0;
+
+fn p152_conserved(bal:int, esc:int, amt:int) -> int =
+  (bal - amt + esc + amt) == (bal + esc) ? 1 : 0;
+
+fn gs_p152_native_greenchat_wallet_settlement() -> int =
+  let c0 = p152_settle(1000, 200, 150) == 0 && p152_settle(1000, 200, 250) == 3 ? 1 : 0 in
+  let c1 = c0 + (p152_settle(-1, 200, 10) == 3 && p152_settle(10, 200, 0) == 3 ? 1 : 0) in
+  let c2 = c1 + (p152_elf_budget(7, 3000) == 0 && p152_elf_budget(6, 3000) == 3 && p152_elf_budget(7, 4096) == 3 ? 1 : 0) in
+  let c3 = c2 + p152_conserved(1000, 200, 150) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p151-160/p153_native_timezone_evidence/gs_p153_native_timezone_evidence.gs	485	0032c7cda37af9f60ee5c0ffa985087bab865c731bf7473f78087ea3c523ed89
+// Pure-GS contract for p153_native_timezone_evidence (replaces gs_p153_native_timezone_evidence.c)
+fn p153_emit_evidence(corpus_zones:int, oracle_ok:int) -> int =
+  corpus_zones <= 0 ? 3 : oracle_ok != 1 ? 3 : 0;
+
+fn gs_p153_native_timezone_evidence() -> int =
+  let c0 = p153_emit_evidence(5, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p153_emit_evidence(0, 1) == 3 && p153_emit_evidence(-1, 1) == 3 ? 1 : 0) in
+  let c2 = c1 + (p153_emit_evidence(5, 0) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p154_native_timezone_proof/gs_p154_native_timezone_proof.gs	631	987c072245847ee1b92900af0b1e91eb0e0f7c04d2f1069b495ff9c5b5c63ea5
+// Pure-GS contract for p154_native_timezone_proof (replaces gs_p154_native_timezone_proof.c)
+fn p154_check_ws_len(in_len:int, out_len:int) -> int =
+  (in_len < 0 || out_len < 0 || in_len != out_len) ? 3 : 0;
+
+// status: 1=unknown, 2=proven
+fn p154_cert_status(st:int) -> int =
+  (st == 1 || st == 2) ? 0 : 3;
+
+fn gs_p154_native_timezone_proof() -> int =
+  let c0 = p154_check_ws_len(12, 12) == 0 && p154_check_ws_len(12, 11) == 3 ? 1 : 0 in
+  let c1 = c0 + (p154_check_ws_len(-1, -1) == 3 ? 1 : 0) in
+  let c2 = c1 + (p154_cert_status(1) == 0 && p154_cert_status(2) == 0 && p154_cert_status(9) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p155_test_coverage/gs_p155_test_coverage.gs	624	84d89bf24fd562347eb1d6d087115f3ff3c225371d8d25ed52165f155d75cf30
+// Pure-GS contract for p155_test_coverage (replaces gs_p155_test_coverage.c)
+fn p155_bind_decl(snap_ok:int, hash_ok:int, file_code:int, line:int) -> int =
+  (snap_ok != 1 || hash_ok != 1 || line <= 0) ? 3 :
+  (file_code == 1 && line == 2) ? 0 :
+  (file_code == 2 && line == 5) ? 0 : 3;
+
+fn gs_p155_test_coverage() -> int =
+  let c0 = p155_bind_decl(1, 1, 1, 2) == 0 && p155_bind_decl(1, 1, 2, 5) == 0 ? 1 : 0 in
+  let c1 = c0 + (p155_bind_decl(0, 1, 1, 2) == 3 && p155_bind_decl(1, 0, 1, 2) == 3 ? 1 : 0) in
+  let c2 = c1 + (p155_bind_decl(1, 1, 1, 0) == 3 && p155_bind_decl(1, 1, 3, 2) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p156_zero_dep_ts_migration_smoke/gs_p156_zero_dep_ts_migration_smoke.gs	655	3169e74406759df3ae1919dbcde34ae7687688d862c15e2b0566173fde334a1d
+// Pure-GS contract for p156_zero_dep_ts_migration_smoke (replaces gs_p156_zero_dep_ts_migration_smoke.c)
+fn p156_remaining(cap:int, exp:int) -> int =
+  cap <= exp ? 0 : cap - exp;
+
+fn p156_threshold_bump(x:int) -> int =
+  x == 123456789 ? x + 1 : x;
+
+fn p156_inline_total(mode:int) -> int =
+  mode == 2 ? 0 : 3;
+
+fn gs_p156_zero_dep_ts_migration_smoke() -> int =
+  let c0 = p156_remaining(100, 40) == 60 && p156_remaining(40, 100) == 0 ? 1 : 0 in
+  let c1 = c0 + (p156_threshold_bump(123456789) == 123456790 && p156_threshold_bump(7) == 7 ? 1 : 0) in
+  let c2 = c1 + (p156_inline_total(2) == 0 && p156_inline_total(1) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p157_native_bootstrap_module_admission/gs_p157_native_bootstrap_module_admission.gs	625	764260d982642b41befc92a473aa08ba98963c56af63dd68a03165782d0cce87
+// Pure-GS contract for p157_native_bootstrap_module_admission (replaces gs_p157_native_bootstrap_module_admission.c)
+fn p157_check_target(rev:int, tgt_code:int) -> int =
+  tgt_code == 1 ? 0 :
+  (tgt_code == 2 || tgt_code == 3) ? (rev == 1 ? 0 : 3) : 3;
+
+fn gs_p157_native_bootstrap_module_admission() -> int =
+  let c0 = p157_check_target(0, 1) == 0 && p157_check_target(1, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p157_check_target(1, 2) == 0 && p157_check_target(0, 2) == 3 ? 1 : 0) in
+  let c2 = c1 + (p157_check_target(1, 3) == 0 && p157_check_target(0, 3) == 3 && p157_check_target(1, 9) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p158_graph/gs_p158_graph.gs	647	e58a16051b08ed30703f60cc55d86b676d9669bc02bfe61bd282a05e63fa9c71
+// Pure-GS contract for p158_graph (replaces gs_p158_graph.c)
+// returns: 1=full-project, 2=affected, 3=err
+fn p158_impact(file_code:int, d:int, e:int) -> int =
+  (d < 0 || d > 1 || e < 0 || e > 1) ? 3 :
+  (file_code == 3 || d == 1 || e == 1) ? 1 :
+  (file_code == 1 || file_code == 2) ? 2 : 3;
+
+fn gs_p158_graph() -> int =
+  let c0 = p158_impact(3, 0, 0) == 1 && p158_impact(1, 1, 0) == 1 && p158_impact(2, 0, 1) == 1 ? 1 : 0 in
+  let c1 = c0 + (p158_impact(1, 0, 0) == 2 && p158_impact(2, 0, 0) == 2 ? 1 : 0) in
+  let c2 = c1 + (p158_impact(9, 0, 0) == 3 && p158_impact(1, 2, 0) == 3 && p158_impact(1, 0, -1) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p159_native_difference/gs_p159_native_difference.gs	1038	ec3459aee5a9520a4016b55f32ca591be1d8a819ee9e6038f646f4b087ef396c
+// Pure-GS contract for p159_native_difference (replaces gs_p159_native_difference.c)
+// Transitive 96-var chain: dist[95]=100 propagated back -> dist[0]==100
+fn p159_step1(d:int) -> int = d;
+fn p159_step5(d:int) -> int = p159_step1(p159_step1(p159_step1(p159_step1(p159_step1(d)))));
+fn p159_step25(d:int) -> int = p159_step5(p159_step5(p159_step5(p159_step5(p159_step5(d)))));
+fn p159_chain95(d:int) -> int = p159_step25(p159_step25(p159_step25(p159_step5(p159_step5(p159_step5(p159_step5(d)))))));
+
+// 3-cycle negative weight check: 1=unsat, 0=sat
+fn p159_cycle3(w1:int, w2:int, w3:int) -> int =
+  (w1 + w2 + w3) < 0 ? 1 : 0;
+
+// row code: 1=(1,-1)->0, 2=(2,1)->3, else 3
+fn p159_is_diff_row(code:int) -> int =
+  code == 1 ? 0 : 3;
+
+fn gs_p159_native_difference() -> int =
+  let c0 = p159_chain95(100) == 100 ? 1 : 0 in
+  let c1 = c0 + (p159_cycle3(-1, -2, 2) == 1 && p159_cycle3(1, 2, 3) == 0 ? 1 : 0) in
+  let c2 = c1 + (p159_is_diff_row(1) == 0 && p159_is_diff_row(2) == 3 && p159_is_diff_row(9) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p151-160/p160_native_integer_linux/gs_p160_native_integer_linux.gs	563	afe505dbaadc6c3554af17fbce7ef131138b044a1f57e9831f4895c5716b517e
+// Pure-GS contract for p160_native_integer_linux (replaces gs_p160_native_integer_linux.c)
+fn p160_mul(x:int, y:int) -> int = x * y;
+
+fn p160_check_arena_hdr(exp:int, act:int) -> int =
+  (exp <= 0 || exp != act) ? 3 : 0;
+
+fn gs_p160_native_integer_linux() -> int =
+  let c0 = p160_mul(-7, 3) == -21 && (0 - -7) == 7 && (49 + 9) == 58 ? 1 : 0 in
+  let c1 = c0 + (p160_check_arena_hdr(64, 64) == 0 && p160_check_arena_hdr(64, 32) == 3 ? 1 : 0) in
+  let c2 = c1 + (p160_check_arena_hdr(0, 0) == 3 && p160_check_arena_hdr(-1, -1) == 3 ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p161-170/gate/gs_core_tests_p161_170_gate.gs	1028	3db32a3a64617c025f06919d77fce8e3ed3bf194c006e93a1b27b377630318c6
+// Pure-GS gate contract for GS-CODE-CORE-TEST-WAVE-P161-170 (replaces gs_core_tests_p161_170_gate.c)
+fn p161_170_gate_ok(suites:int, sha_entries:int) -> bool =
+  suites == 10 && sha_entries == 25;
+
+fn p161_170_verify_code(suites:int, sha_entries:int) -> int
+  ensures result == 0 || result == 3
+  = p161_170_gate_ok(suites, sha_entries) ? 0 : 3;
+
+fn gs_core_tests_p161_170_gate() -> int =
+  let c0 = p161_170_verify_code(10, 25) == 0 ? 1 : 0 in
+  let c1 = c0 + (p161_170_verify_code(9, 25) == 3 ? 1 : 0) in
+  let c2 = c1 + (p161_170_verify_code(11, 25) == 3 ? 1 : 0) in
+  let c3 = c2 + (p161_170_verify_code(10, 24) == 3 ? 1 : 0) in
+  let c4 = c3 + (p161_170_verify_code(10, 26) == 3 ? 1 : 0) in
+  let c5 = c4 + (p161_170_verify_code(0, 0) == 3 ? 1 : 0) in
+  let c6 = c5 + (p161_170_verify_code(10, 40) == 3 ? 1 : 0) in
+  let c7 = c6 + (p161_170_verify_code(1, 25) == 3 ? 1 : 0) in
+  let c8 = c7 + (p161_170_verify_code(10, 0) == 3 ? 1 : 0) in
+  let c9 = c8 + (p161_170_verify_code(-1, 25) == 3 ? 1 : 0) in
+  c9 == 10 ? 0 : 3;
+
+integration/core-tests-p161-170/p161_native_module_admission_mcp/gs_p161_native_module_admission_mcp.gs	793	a842f4d527ee129e49c84f03b0715392de61d0463c1820924b57304752287fdb
+// Pure-GS contract for p161_native_module_admission_mcp (replaces gs_p161_native_module_admission_mcp.c)
+// Return codes: 0 = accepted (modules=1 base=0 | modules=2 base=1 deps=1), 3 = rejected
+fn p161_export_modules(rev:int, base:int, refreshed:int) -> int =
+  (rev == 0 && base == 0) ? 0 :
+  (rev == 1 && refreshed == 0) ? 3 :
+  (rev == 1 && base != 1) ? 3 :
+  (rev == 1 && refreshed != 0 && base == 1) ? 0 : 3;
+
+fn gs_p161_native_module_admission_mcp() -> int =
+  let c0 = p161_export_modules(0, 0, 0) == 0 ? 1 : 0 in
+  let c1 = c0 + (p161_export_modules(1, 1, 0) == 3 ? 1 : 0) in
+  let c2 = c1 + (p161_export_modules(1, 0, 1) == 3 ? 1 : 0) in
+  let c3 = c2 + (p161_export_modules(1, 1, 1) == 0 ? 1 : 0) in
+  let c4 = c3 + (p161_export_modules(2, 0, 0) == 3 ? 1 : 0) in
+  c4 == 5 ? 0 : 3;
+
+integration/core-tests-p161-170/p162_native_tensor_attention/gs_p162_native_tensor_attention.gs	838	8488afd1ed6debf424d0db38c8ccc6795a15e528a044366d7bda45421f7b252d
+// Pure-GS contract for p162_native_tensor_attention (replaces gs_p162_native_tensor_attention.c)
+// causal_mask: -1 on invalid arg, 1 masked, 0 unmasked
+fn p162_causal_mask(i:int, j:int, off:int) -> int =
+  (i < 0 || j < 0) ? -1 : (j - i > off ? 1 : 0);
+
+// fuse_eligible: demand 1=y_only -> 1, 2=with_weights -> 0, else 3 (ERR_DEMAND)
+fn p162_fuse_eligible(demand:int) -> int =
+  demand == 1 ? 1 : demand == 2 ? 0 : 3;
+
+fn gs_p162_native_tensor_attention() -> int =
+  let c0 = p162_causal_mask(0, 2, 1) == 1 ? 1 : 0 in
+  let c1 = c0 + (p162_causal_mask(2, 2, 0) == 0 ? 1 : 0) in
+  let c2 = c1 + (p162_causal_mask(3, 1, 0) == 0 ? 1 : 0) in
+  let c3 = c2 + (p162_causal_mask(-1, 0, 0) == -1 ? 1 : 0) in
+  let c4 = c3 + (p162_fuse_eligible(1) == 1 && p162_fuse_eligible(2) == 0 && p162_fuse_eligible(9) == 3 ? 1 : 0) in
+  c4 == 5 ? 0 : 3;
+
+integration/core-tests-p161-170/p163_native_timezone_component/gs_p163_native_timezone_component.gs	635	cf1e19cdcb83b56dfe3b2c8751a2d5b6c243555057bd77e61fa0a84b6806ae48
+// Pure-GS contract for p163_native_timezone_component (replaces gs_p163_native_timezone_component.c)
+fn p163_link_reuse(reused:int, added:int) -> int =
+  reused <= 0 ? 3 : added != 1 ? 3 : 0;
+
+// name_code: 1 = tz_next_daily (ERR_SRC_LEAK), else canonical
+fn p163_check_name(name_code:int) -> int =
+  name_code == 1 ? 3 : 0;
+
+fn gs_p163_native_timezone_component() -> int =
+  let c0 = p163_link_reuse(1, 1) == 0 ? 1 : 0 in
+  let c1 = c0 + (p163_link_reuse(0, 1) == 3 ? 1 : 0) in
+  let c2 = c1 + (p163_link_reuse(2, 2) == 3 ? 1 : 0) in
+  let c3 = c2 + (p163_check_name(1) == 3 && p163_check_name(2) == 0 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p161-170/p164_native_syntax/gs_p164_native_syntax.gs	1074	f4669221e07763adc7a5d42211fa91d53c9bfe3aa24cc64e068fe244fad572d9
+// Pure-GS contract for p164_native_syntax (replaces gs_p164_native_syntax.c)
+// op codes: 1=||, 2=&&, 3===, 4=!=, 5=<, 6=<=, 7=>, 8=>=, 9=+, 10=-, 11=*
+fn p164_prec(op:int) -> int =
+  op == 1 ? 1 : op == 2 ? 2 : (op == 3 || op == 4) ? 3 :
+  (op >= 5 && op <= 8) ? 4 : (op == 9 || op == 10) ? 5 : op == 11 ? 6 : 0;
+
+fn p164_is_chain(op:int) -> bool = op >= 5 && op <= 8;
+
+fn p164_proof_status(s:int) -> int =
+  s == 1 ? 1 : s == 2 ? 2 : s == 3 ? 3 : 0;
+
+fn gs_p164_native_syntax() -> int =
+  let c0 = p164_prec(1) == 1 && !p164_is_chain(1) ? 1 : 0 in
+  let c1 = c0 + (p164_prec(2) == 2 && !p164_is_chain(2) ? 1 : 0) in
+  let c2 = c1 + (p164_prec(3) == 3 && p164_prec(4) == 3 ? 1 : 0) in
+  let c3 = c2 + (p164_prec(5) == 4 && p164_is_chain(5) && p164_is_chain(8) ? 1 : 0) in
+  let c4 = c3 + (p164_prec(9) == 5 && p164_prec(10) == 5 && p164_prec(11) == 6 ? 1 : 0) in
+  let c5 = c4 + (p164_prec(99) == 0 ? 1 : 0) in
+  let c6 = c5 + (p164_proof_status(1) == 1 && p164_proof_status(2) == 2 && p164_proof_status(3) == 3 && p164_proof_status(0) == 0 ? 1 : 0) in
+  c6 == 7 ? 0 : 3;
+
+integration/core-tests-p161-170/p165_native_fused_c5_shared/gs_p165_native_fused_c5_shared.gs	953	5688e10b5706e23e05aaebda4337c67c0ffa37dbb76eca49e3c30bea9adfaec2
+// Pure-GS contract for p165_native_fused_c5_shared (replaces gs_p165_native_fused_c5_shared.c)
+fn p165_fused_shared(base_c:int, sep:int, f_raw:int) -> int =
+  let factor = (f_raw >= 0 && f_raw <= 32000) ? f_raw : 10000 in
+  let eligible = base_c - sep in
+  base_c + (eligible * (factor - 10000) + 5000) / 10000;
+
+fn p165_fused_direct_reuse(r0:int, sep:int, f_raw:int) -> int =
+  let base_c = r0 + 1 in
+  let factor = (f_raw >= 10000 && f_raw <= 32000) ? f_raw : 10000 in
+  let eligible = base_c - sep in
+  (eligible * (factor - 10000) + 5000) / 10000 + eligible + base_c;
+
+fn gs_p165_native_fused_c5_shared() -> int =
+  let c0 = p165_fused_shared(100000, 20000, 14500) == 136000 ? 1 : 0 in
+  let c1 = c0 + (p165_fused_shared(2000000000, 0, 14500) == 2900000000 ? 1 : 0) in
+  let c2 = c1 + (p165_fused_direct_reuse(100000, 20000, 14500) == 216002 ? 1 : 0) in
+  let c3 = c2 + (p165_fused_shared(100000, 0, 99999) == 100000 ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p161-170/p166_test_runner/gs_p166_test_runner.gs	635	800700f51f6d5361aeb4c5dac9e87485612b6a2212d680395dcbe626ee5887d6
+// Pure-GS contract for p166_test_runner (replaces gs_p166_test_runner.c)
+// path_kind: 1=integration/vscode*, 2=test/*, 3=other
+fn p166_selected(path_kind:int) -> bool = path_kind == 2;
+
+// opt_kind: 1=--test-concurrency=1, 2=--test-reporter=tap, other=invalid
+fn p166_opt_valid(opt_kind:int) -> bool = opt_kind == 1 || opt_kind == 2;
+
+fn gs_p166_test_runner() -> int =
+  let c0 = !p166_selected(1) ? 1 : 0 in
+  let c1 = c0 + (p166_selected(2) ? 1 : 0) in
+  let c2 = c1 + (!p166_selected(3) ? 1 : 0) in
+  let c3 = c2 + (p166_opt_valid(1) && p166_opt_valid(2) && !p166_opt_valid(0) && !p166_opt_valid(3) ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p161-170/p167_zero_dep_mcp_client/gs_p167_zero_dep_mcp_client.gs	619	5c4b9ee05792ddaa6663f52a562e1755d90cbb16a0f2d1bf94cc3fa0f42512d7
+// Pure-GS contract for p167_zero_dep_mcp_client (replaces gs_p167_zero_dep_mcp_client.c)
+// env_kind: 1=starts_with_"() {", 0=normal
+fn p167_env_kept(is_shellshock_fn:int) -> bool = is_shellshock_fn == 0;
+
+// method_id: 1=initialize, 2=tools/list, 3=tools/call, other=not_found
+fn p167_rpc_ok(method_id:int) -> bool = method_id >= 1 && method_id <= 3;
+
+fn gs_p167_zero_dep_mcp_client() -> int =
+  let c0 = !p167_env_kept(1) && p167_env_kept(0) ? 1 : 0 in
+  let c1 = c0 + (p167_rpc_ok(1) && p167_rpc_ok(2) && p167_rpc_ok(3) ? 1 : 0) in
+  let c2 = c1 + (!p167_rpc_ok(0) && !p167_rpc_ok(4) ? 1 : 0) in
+  c2 == 3 ? 0 : 3;
+
+integration/core-tests-p161-170/p168_zero_dep_adapters/gs_p168_zero_dep_adapters.gs	610	4de63dc8ef72b52c7857e9d04dd5172879e10a00aba2173c24480bc750224023
+// Pure-GS contract for p168_zero_dep_adapters (replaces gs_p168_zero_dep_adapters.c)
+// ext_kind: 1=.d.ts, 2=.ts, 3=.tsx, 4=other
+fn p168_is_mig_ts(ext_kind:int) -> bool = ext_kind == 2 || ext_kind == 3;
+
+fn p168_static_ts_imports_ok(count:int) -> bool = count == 0;
+
+fn gs_p168_zero_dep_adapters() -> int =
+  let c0 = !p168_is_mig_ts(1) ? 1 : 0 in
+  let c1 = c0 + (p168_is_mig_ts(2) && p168_is_mig_ts(3) ? 1 : 0) in
+  let c2 = c1 + (!p168_is_mig_ts(4) ? 1 : 0) in
+  let c3 = c2 + (p168_static_ts_imports_ok(0) && !p168_static_ts_imports_ok(1) && !p168_static_ts_imports_ok(-1) ? 1 : 0) in
+  c3 == 4 ? 0 : 3;
+
+integration/core-tests-p161-170/p169_native_program_object_reuse_apps/gs_p169_native_program_object_reuse_apps.gs	837	a937ff05d02f953660e6375242b8ffadba5c050664a6b083f6c610f2591ca49a
+// Pure-GS contract for p169_native_program_object_reuse_apps (replaces gs_p169_native_program_object_reuse_apps.c)
+// transport: 1=dag, 2=objects, 3=source, other=invalid
+fn p169_verify_ctx_ok(tr:int, req_expr:int, tampered:int) -> bool =
+  (req_expr == 0 || req_expr == 1) &&
+  (tampered == 0 || tampered == 1) &&
+  tampered == 0 &&
+  !(tr == 3 && req_expr == 1) &&
+  (tr >= 1 && tr <= 3);
+
+fn gs_p169_native_program_object_reuse_apps() -> int =
+  let c0 = p169_verify_ctx_ok(1, 1, 0) ? 1 : 0 in
+  let c1 = c0 + (p169_verify_ctx_ok(2, 1, 0) ? 1 : 0) in
+  let c2 = c1 + (p169_verify_ctx_ok(3, 0, 0) ? 1 : 0) in
+  let c3 = c2 + (!p169_verify_ctx_ok(3, 1, 0) ? 1 : 0) in
+  let c4 = c3 + (!p169_verify_ctx_ok(1, 0, 1) ? 1 : 0) in
+  let c5 = c4 + (!p169_verify_ctx_ok(4, 0, 0) && !p169_verify_ctx_ok(1, 2, 0) ? 1 : 0) in
+  c5 == 6 ? 0 : 3;
+
+integration/core-tests-p161-170/p170_test_priority/gs_p170_test_priority.gs	827	d2f3df55b3ce616831fbfff3699147e253b1ec7b95c4500f3127d8d9feea725d
+// Pure-GS contract for p170_test_priority (replaces gs_p170_test_priority.c)
+// kind: 1=changed, 2=deleted, 3=ambiguous, 4=missing, 5=unbound, 6=file, 7=sibling, 8=other
+fn p170_rank(kind:int) -> int =
+  (kind == 1 || kind == 2) ? 1 :
+  (kind >= 3 && kind <= 5) ? 2 :
+  (kind == 6 || kind == 7) ? 3 :
+  kind == 8 ? 4 : 0;
+
+fn p170_catalog_valid(snap_a:int, snap_b:int) -> bool = snap_a == snap_b;
+
+fn gs_p170_test_priority() -> int =
+  let c0 = p170_rank(1) == 1 && p170_rank(2) == 1 ? 1 : 0 in
+  let c1 = c0 + (p170_rank(3) == 2 && p170_rank(4) == 2 && p170_rank(5) == 2 ? 1 : 0) in
+  let c2 = c1 + (p170_rank(6) == 3 && p170_rank(7) == 3 ? 1 : 0) in
+  let c3 = c2 + (p170_rank(8) == 4 && p170_rank(9) == 0 ? 1 : 0) in
+  let c4 = c3 + (p170_catalog_valid(42, 42) && !p170_catalog_valid(42, 43) ? 1 : 0) in
+  c4 == 5 ? 0 : 3;
+

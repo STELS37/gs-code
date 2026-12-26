@@ -1,0 +1,8422 @@
+GSBUNDLE
+COUNT 48
+TOTAL_BYTES 148406
+selfhost-pure-gs/legacy-convergence/b1/src/gs_linear_checker_format.s	4273	8bfd8708684680972177dcd8e3dd7aa7ef0d2710e3c5c52eaeec0cebaf98ff93
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_linear_checker_format <limits|encode <workspaceCells> [i32 ...]>\n"
+s_cmd_lim:   .asciz "limits"
+s_cmd_enc:   .asciz "encode"
+s_lim_json:  .asciz "{\"coefficient\":2147483647,\"width\":1024,\"rows\":65536,\"rowCells\":262144,\"maxWork\":2000000,\"defaultWork\":200000,\"memoryPages\":128}\n"
+s_err_ws:    .asciz "ERROR: Expected nonnegative workspace length\n"
+s_err_i32:   .asciz "ERROR: Expected signed 32-bit integer cell\n"
+
+.section .bss
+.align 16
+hdr_buf: .skip 16
+i32_buf: .skip 4
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+parse_u64:
+    # rdi = cstr -> rax = value, edx = 1 if ok else 0
+    xor rax, rax
+    xor r8d, r8d            # digit count
+.pu_l:
+    movzx ecx, byte ptr [rdi]
+    test cl, cl
+    jz .pu_done
+    sub ecx, '0'
+    cmp ecx, 9
+    ja .pu_bad
+    # overflow guard: rax <= (2^53-1)/10 for safe integer (max 9007199254740991)
+    mov r9, rax
+    imul r9, r9, 10
+    jo .pu_bad
+    movzx ecx, byte ptr [rdi]
+    sub ecx, '0'
+    add r9, rcx
+    jc .pu_bad
+    mov r11, 9007199254740991
+    cmp r9, r11
+    ja .pu_bad
+    mov rax, r9
+    inc rdi
+    inc r8d
+    jmp .pu_l
+.pu_done:
+    test r8d, r8d
+    jz .pu_bad
+    mov edx, 1
+    ret
+.pu_bad:
+    xor edx, edx
+    ret
+
+parse_i32:
+    # rdi = cstr -> eax = i32 value, edx = 1 if ok else 0
+    xor r10d, r10d          # neg flag
+    movzx ecx, byte ptr [rdi]
+    cmp cl, '-'
+    jne .pi_pos
+    mov r10d, 1
+    inc rdi
+.pi_pos:
+    xor rax, rax
+    xor r8d, r8d
+.pi_l:
+    movzx ecx, byte ptr [rdi]
+    test cl, cl
+    jz .pi_done
+    sub ecx, '0'
+    cmp ecx, 9
+    ja .pi_bad
+    imul rax, rax, 10
+    movzx ecx, byte ptr [rdi]
+    sub ecx, '0'
+    add rax, rcx
+    mov r11, 2147483648
+    cmp rax, r11
+    ja .pi_bad
+    inc rdi
+    inc r8d
+    jmp .pi_l
+.pi_done:
+    test r8d, r8d
+    jz .pi_bad
+    test r10d, r10d
+    jnz .pi_neg
+    cmp rax, 2147483647
+    ja .pi_bad
+    mov edx, 1
+    ret
+.pi_neg:
+    neg rax
+    mov edx, 1
+    ret
+.pi_bad:
+    xor edx, edx
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]      # cmd
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_lim]
+    call eq_cstr
+    test eax, eax
+    jz .chk_enc
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_lim_json]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.chk_enc:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_enc]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jl .usage
+
+    # Parse workspaceCells
+    mov rdi, [r13 + 16]
+    call parse_u64
+    test edx, edx
+    jz .bad_ws
+    mov qword ptr [rip + hdr_buf], rax
+
+    # count = argc - 3
+    mov r14, r12
+    sub r14, 3
+    mov qword ptr [rip + hdr_buf + 8], r14
+
+    # Validate all i32 args BEFORE writing header (fail-closed)
+    xor rbx, rbx
+.val_loop:
+    cmp rbx, r14
+    je .val_done
+    mov rdi, [r13 + 24 + rbx * 8]
+    call parse_i32
+    test edx, edx
+    jz .bad_i32
+    inc rbx
+    jmp .val_loop
+
+.val_done:
+    # Write 16-byte LE header
+    mov edi, 1
+    lea rsi, [rip + hdr_buf]
+    mov edx, 16
+    call gs_sys_write_all
+
+    # Write each int32 LE cell
+    xor rbx, rbx
+.wr_loop:
+    cmp rbx, r14
+    je .done
+    mov rdi, [r13 + 24 + rbx * 8]
+    call parse_i32
+    mov dword ptr [rip + i32_buf], eax
+    mov edi, 1
+    lea rsi, [rip + i32_buf]
+    mov edx, 4
+    call gs_sys_write_all
+    inc rbx
+    jmp .wr_loop
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_ws:
+    mov edi, 2
+    lea rsi, [rip + s_err_ws]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.bad_i32:
+    mov edi, 2
+    lea rsi, [rip + s_err_i32]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b1/src/gs_native_local_paths.s	3865	102a2eca448832866db64c4f8a3cd76e3c242cb29b135e8f6610847a0759762c
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_local_paths <platform> <home> <store_override|-> <xdg_data_home|-> <localappdata|->\n"
+s_win32:     .asciz "win32"
+s_darwin:    .asciz "darwin"
+s_dash:      .asciz "-"
+s_win_suf:   .asciz "/AppData/Local"
+s_mac_suf:   .asciz "/Library/Application Support"
+s_lin_suf:   .asciz "/.local/share"
+s_tail:      .asciz "/gs-code/evolution\n"
+s_nl:        .asciz "\n"
+s_err_empty: .asciz "ERROR: home required when base is unset\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+is_unset:
+    # rdi = cstr -> eax=1 if "" or "-"
+    mov al, [rdi]
+    test al, al
+    jz .iu_yes
+    cmp al, '-'
+    jne .iu_no
+    cmp byte ptr [rdi + 1], 0
+    jne .iu_no
+.iu_yes:
+    mov eax, 1
+    ret
+.iu_no:
+    xor eax, eax
+    ret
+
+print_no_trail_slash:
+    # prints cstr on fd=1 stripping trailing '/' (unless single "/")
+    push rbx
+    push r12
+    mov rbx, rdi
+    call gs_cstr_len
+    mov r12, rax
+.pt_l:
+    cmp r12, 1
+    jle .pt_go
+    cmp byte ptr [rbx + r12 - 1], '/'
+    jne .pt_go
+    dec r12
+    jmp .pt_l
+.pt_go:
+    mov edi, 1
+    mov rsi, rbx
+    mov rdx, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 6
+    jne .usage
+
+    mov r14, [r13 + 8]      # platform
+    mov r15, [r13 + 16]     # home
+    mov rbx, [r13 + 24]     # store_override
+
+    # 1. If GS_CODE_EVOLUTION_STORE override is set, emit it directly
+    mov rdi, rbx
+    call is_unset
+    test eax, eax
+    jnz .no_override
+    mov rdi, rbx
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.no_override:
+    # 2. Check win32
+    mov rdi, r14
+    lea rsi, [rip + s_win32]
+    call eq_cstr
+    test eax, eax
+    jz .chk_darwin
+    mov rbp, [r13 + 40]     # localappdata
+    mov rdi, rbp
+    call is_unset
+    test eax, eax
+    jnz .win_home
+    mov rdi, rbp
+    call print_no_trail_slash
+    jmp .emit_tail
+.win_home:
+    mov rdi, r15
+    call is_unset
+    test eax, eax
+    jnz .bad_empty
+    mov rdi, r15
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_win_suf]
+    call print_fd
+    jmp .emit_tail
+
+.chk_darwin:
+    # 3. Check darwin
+    mov rdi, r14
+    lea rsi, [rip + s_darwin]
+    call eq_cstr
+    test eax, eax
+    jz .linux
+    mov rdi, r15
+    call is_unset
+    test eax, eax
+    jnz .bad_empty
+    mov rdi, r15
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_mac_suf]
+    call print_fd
+    jmp .emit_tail
+
+.linux:
+    # 4. Linux/POSIX: use XDG_DATA_HOME only if set and absolute (starts with '/')
+    mov rbp, [r13 + 32]     # xdg_data_home
+    mov rdi, rbp
+    call is_unset
+    test eax, eax
+    jnz .lin_home
+    cmp byte ptr [rbp], '/'
+    jne .lin_home
+    mov rdi, rbp
+    call print_no_trail_slash
+    jmp .emit_tail
+.lin_home:
+    mov rdi, r15
+    call is_unset
+    test eax, eax
+    jnz .bad_empty
+    mov rdi, r15
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_lin_suf]
+    call print_fd
+
+.emit_tail:
+    mov edi, 1
+    lea rsi, [rip + s_tail]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_empty:
+    mov edi, 2
+    lea rsi, [rip + s_err_empty]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b1/src/gs_native_storage_backend.s	4509	b2bbdc9ca41a250dd4363f5cffeded4f7dcd666f8b07a51aa37e0b4f922e1843
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_storage_backend <path> [native|sqlite]\n"
+s_err_be:    .asciz "ERROR: Unknown native store backend\n"
+s_err_stat:  .asciz "ERROR: stat failed\n"
+s_native:    .asciz "native\n"
+s_sqlite:    .asciz "sqlite\n"
+s_native_c:  .asciz "native"
+s_sqlite_c:  .asciz "sqlite"
+s_memory_c:  .asciz ":memory:"
+s_ext_sq:    .asciz ".sqlite"
+s_ext_sq3:   .asciz ".sqlite3"
+s_ext_db:    .asciz ".db"
+
+.section .bss
+.align 16
+stat_buf: .skip 256
+
+.section .text
+
+print_fd:
+    # rdi = fd, rsi = cstr
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+    # rdi = a, rsi = b -> eax=1 if equal
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+ends_with_ci:
+    # rdi = str, rsi = suffix -> eax=1 if case-insensitive suffix match
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov r12, rdi
+    mov r13, rsi
+    call gs_cstr_len
+    mov rbx, rax
+    mov rdi, r13
+    call gs_cstr_len
+    mov r14, rax
+    cmp rbx, r14
+    jl .ew_no
+    sub rbx, r14
+    lea rdi, [r12 + rbx]
+    mov rsi, r13
+.ew_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    test cl, cl
+    jz .ew_yes
+    cmp al, 'A'
+    jl .ew_a
+    cmp al, 'Z'
+    jg .ew_a
+    add al, 32
+.ew_a:
+    cmp cl, 'A'
+    jl .ew_c
+    cmp cl, 'Z'
+    jg .ew_c
+    add cl, 32
+.ew_c:
+    cmp al, cl
+    jne .ew_no
+    inc rdi
+    inc rsi
+    jmp .ew_l
+.ew_yes:
+    mov eax, 1
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.ew_no:
+    xor eax, eax
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 2
+    jl .usage
+    cmp r12, 3
+    jg .usage
+
+    mov r14, [r13 + 8]      # path
+    xor r15d, r15d          # explicit backend: 0=none, 1=native, 2=sqlite
+    cmp r12, 3
+    jne .no_be
+
+    mov rdi, [r13 + 16]
+    lea rsi, [rip + s_native_c]
+    call eq_cstr
+    test eax, eax
+    jz .chk_sq_be
+    mov r15d, 1
+    jmp .no_be
+.chk_sq_be:
+    mov rdi, [r13 + 16]
+    lea rsi, [rip + s_sqlite_c]
+    call eq_cstr
+    test eax, eax
+    jz .bad_be
+    mov r15d, 2
+
+.no_be:
+    # Check :memory:
+    mov rdi, r14
+    lea rsi, [rip + s_memory_c]
+    call eq_cstr
+    test eax, eax
+    jnz .is_memory
+
+    # Try openat(AT_FDCWD, path, O_RDONLY|O_CLOEXEC, 0)
+    mov rdi, -100
+    mov rsi, r14
+    mov edx, 0x80000
+    xor ecx, ecx
+    call gs_sys_openat
+    test rax, rax
+    js .open_err
+
+    # Opened successfully -> fstat
+    mov rbp, rax
+    mov rdi, rbp
+    lea rsi, [rip + stat_buf]
+    call gs_sys_fstat
+    push rax
+    mov rdi, rbp
+    call gs_sys_close
+    pop rax
+    test rax, rax
+    js .stat_err
+
+    # If explicit backend was provided, return it
+    cmp r15d, 1
+    je .out_native
+    cmp r15d, 2
+    je .out_sqlite
+
+    mov eax, dword ptr [rip + stat_buf + 24]
+    and eax, 0xF000
+    cmp eax, 0x4000         # S_IFDIR
+    je .out_native
+    cmp eax, 0x8000         # S_IFREG
+    je .out_sqlite
+    jmp .check_ext
+
+.open_err:
+    cmp rax, -2             # -ENOENT allowed
+    jne .stat_err
+    # Not existing: if explicit backend given, return it
+    cmp r15d, 1
+    je .out_native
+    cmp r15d, 2
+    je .out_sqlite
+    jmp .check_ext
+
+.is_memory:
+    cmp r15d, 1
+    je .out_native
+    jmp .out_sqlite
+
+.check_ext:
+    mov rdi, r14
+    lea rsi, [rip + s_ext_sq]
+    call ends_with_ci
+    test eax, eax
+    jnz .out_sqlite
+    mov rdi, r14
+    lea rsi, [rip + s_ext_sq3]
+    call ends_with_ci
+    test eax, eax
+    jnz .out_sqlite
+    mov rdi, r14
+    lea rsi, [rip + s_ext_db]
+    call ends_with_ci
+    test eax, eax
+    jnz .out_sqlite
+    jmp .out_native
+
+.out_native:
+    mov edi, 1
+    lea rsi, [rip + s_native]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.out_sqlite:
+    mov edi, 1
+    lea rsi, [rip + s_sqlite]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_be:
+    mov edi, 2
+    lea rsi, [rip + s_err_be]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.stat_err:
+    mov edi, 2
+    lea rsi, [rip + s_err_stat]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b10/src/gs_contracts.s	3332	2fac274220503eac3c1238de286041f098d949f8e66abed3b9028c0db9e245d4
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_contracts <types|max-depth|is-id <s>|is-type <s>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_types:      .asciz "types"
+c_max_depth:  .asciz "max-depth"
+c_is_id:      .asciz "is-id"
+c_is_type:    .asciz "is-type"
+
+v_types:      .asciz "int\nbool\nstring\n"
+v_max_depth:  .asciz "128\n"
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+
+t_int:        .asciz "int"
+t_bool:       .asciz "bool"
+t_string:     .asciz "string"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+# Matches /^[A-Za-z_][A-Za-z0-9_.-]*$/
+is_id:
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .id_no
+    cmp al, '_'
+    je .id_rest
+    cmp al, 'A'
+    jb .id_no
+    cmp al, 'Z'
+    jbe .id_rest
+    cmp al, 'a'
+    jb .id_no
+    cmp al, 'z'
+    ja .id_no
+.id_rest:
+    inc rdi
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .id_yes
+    cmp al, '_'
+    je .id_rest
+    cmp al, '.'
+    je .id_rest
+    cmp al, '-'
+    je .id_rest
+    cmp al, '0'
+    jb .id_no
+    cmp al, '9'
+    jbe .id_rest
+    cmp al, 'A'
+    jb .id_no
+    cmp al, 'Z'
+    jbe .id_rest
+    cmp al, 'a'
+    jb .id_no
+    cmp al, 'z'
+    ja .id_no
+    jmp .id_rest
+.id_yes:
+    mov eax, 1
+    ret
+.id_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_types]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_types
+
+    mov rdi, r14
+    lea rsi, [rip + c_max_depth]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_max_depth
+
+    mov rdi, r14
+    lea rsi, [rip + c_is_id]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_is_id
+
+    mov rdi, r14
+    lea rsi, [rip + c_is_type]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_is_type
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_types:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_types]
+    jmp .ok_print
+.do_max_depth:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_max_depth]
+    jmp .ok_print
+
+.do_is_id:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call is_id
+    test rax, rax
+    jnz .print_one
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+
+.do_is_type:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+
+    mov rdi, r15
+    lea rsi, [rip + t_int]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    mov rdi, r15
+    lea rsi, [rip + t_bool]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    mov rdi, r15
+    lea rsi, [rip + t_string]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+
+.print_one:
+    lea rsi, [rip + v_one]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b10/src/gs_native_affine.s	2828	3a1950c8a1d8b833f359d19ab1959ba956fc5273cd94bdc2d3a727878d402d51
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_affine <slots|unit|grid|is-exact-int <s>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_slots:      .asciz "slots"
+c_unit:       .asciz "unit"
+c_grid:       .asciz "grid"
+c_is_exact:   .asciz "is-exact-int"
+
+v_slots:      .asciz "m11\nm12\nm21\nm22\ntx\nty\n"
+v_unit:       .asciz "1024\n"
+v_grid:       .asciz "1048576\n"
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+# Matches /^(0|-?[1-9][0-9]*)$/
+is_exact_int:
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .ex_no
+    cmp al, '0'
+    jne .ex_nonzero
+    cmp byte ptr [rdi + 1], 0
+    je .ex_yes
+    jmp .ex_no
+.ex_nonzero:
+    cmp al, '-'
+    jne .ex_first_digit
+    inc rdi
+    movzx eax, byte ptr [rdi]
+.ex_first_digit:
+    cmp al, '1'
+    jb .ex_no
+    cmp al, '9'
+    ja .ex_no
+.ex_rest:
+    inc rdi
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .ex_yes
+    cmp al, '0'
+    jb .ex_no
+    cmp al, '9'
+    ja .ex_no
+    jmp .ex_rest
+.ex_yes:
+    mov eax, 1
+    ret
+.ex_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_slots]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_slots
+
+    mov rdi, r14
+    lea rsi, [rip + c_unit]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_unit
+
+    mov rdi, r14
+    lea rsi, [rip + c_grid]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_grid
+
+    mov rdi, r14
+    lea rsi, [rip + c_is_exact]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_is_exact
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_slots:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_slots]
+    jmp .ok_print
+.do_unit:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_unit]
+    jmp .ok_print
+.do_grid:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_grid]
+    jmp .ok_print
+
+.do_is_exact:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call is_exact_int
+    test rax, rax
+    jnz .print_one
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+.print_one:
+    lea rsi, [rip + v_one]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b10/src/gs_native_append.s	1968	73230ba0ef3aee8ca13ca27266edf09712d828155223961f450037114a52eeb7
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_append <result-type|ops|guard-op|indexed-reads>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_res_type:   .asciz "result-type"
+c_ops:        .asciz "ops"
+c_guard_op:   .asciz "guard-op"
+c_idx_reads:  .asciz "indexed-reads"
+
+v_res_type:   .asciz "ints\n"
+v_ops:        .asciz "ints_concat\nints_set\n"
+v_guard_op:   .asciz "if\n"
+v_idx_reads:  .asciz "ints_get\nints_len\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_res_type]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_res
+
+    mov rdi, r14
+    lea rsi, [rip + c_ops]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_ops
+
+    mov rdi, r14
+    lea rsi, [rip + c_guard_op]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_guard
+
+    mov rdi, r14
+    lea rsi, [rip + c_idx_reads]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_idx
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_res:
+    lea rsi, [rip + v_res_type]
+    jmp .ok_print
+.do_ops:
+    lea rsi, [rip + v_ops]
+    jmp .ok_print
+.do_guard:
+    lea rsi, [rip + v_guard_op]
+    jmp .ok_print
+.do_idx:
+    lea rsi, [rip + v_idx_reads]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b11/src/gs_native_arithmetic_cost.s	2763	90c85517734a14cea72199581ba1db386923ab97212cd06c2fa29edd9c12d019
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_arithmetic_cost <schema|target|ops|limb-bits|check-limb <bits>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_schema:     .asciz "schema"
+c_target:     .asciz "target"
+c_ops:        .asciz "ops"
+c_limbs:      .asciz "limb-bits"
+c_check_limb: .asciz "check-limb"
+
+v_schema:     .asciz "gs-code/arithmetic-cost-profile-v1\n"
+v_target:     .asciz "javascript-bigint\n"
+v_ops:        .asciz "add\nsub\nneg\nsquare\nmultiply\n"
+v_limbs:      .asciz "32\n64\n"
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+
+l_32:         .asciz "32"
+l_64:         .asciz "64"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_schema
+
+    mov rdi, r14
+    lea rsi, [rip + c_target]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_target
+
+    mov rdi, r14
+    lea rsi, [rip + c_ops]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_ops
+
+    mov rdi, r14
+    lea rsi, [rip + c_limbs]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_limbs
+
+    mov rdi, r14
+    lea rsi, [rip + c_check_limb]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_check_limb
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_schema:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_schema]
+    jmp .ok_print
+.do_target:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_target]
+    jmp .ok_print
+.do_ops:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_ops]
+    jmp .ok_print
+.do_limbs:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_limbs]
+    jmp .ok_print
+
+.do_check_limb:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+
+    mov rdi, r15
+    lea rsi, [rip + l_32]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    mov rdi, r15
+    lea rsi, [rip + l_64]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+
+.print_one:
+    lea rsi, [rip + v_one]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b11/src/gs_native_checkpoint_query.s	3447	d3ca33b0321bab74586e0f1ab6045ea67d517f6dc1a5018a0c9db3801640599f
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_checkpoint_query <field-types|check-field-type <t>|commit-name <n>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+s_err_num:    .asciz "invalid-commit-number\n"
+
+c_ftypes:     .asciz "field-types"
+c_check_ft:   .asciz "check-field-type"
+c_commit:     .asciz "commit-name"
+
+v_ftypes:     .asciz "ints\nseq(text)\n"
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+v_suffix:     .asciz ".json\n"
+
+t_ints:       .asciz "ints"
+t_seq_text:   .asciz "seq(text)"
+
+.section .bss
+out_buf: .space 32
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_ftypes]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_ftypes
+
+    mov rdi, r14
+    lea rsi, [rip + c_check_ft]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_check_ft
+
+    mov rdi, r14
+    lea rsi, [rip + c_commit]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_commit
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_ftypes:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_ftypes]
+    jmp .ok_print
+
+.do_check_ft:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+
+    mov rdi, r15
+    lea rsi, [rip + t_ints]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    mov rdi, r15
+    lea rsi, [rip + t_seq_text]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .print_one
+
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+
+.do_commit:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call gs_cstr_len
+    mov rcx, rax          # len
+    test rcx, rcx
+    jz .bad_num
+    cmp rcx, 16
+    ja .bad_num
+
+    # Validate all chars are ASCII digits '0'..'9'
+    mov rsi, [r13 + 16]
+    xor r8d, r8d
+.dig_loop:
+    cmp r8, rcx
+    jae .dig_ok
+    movzx eax, byte ptr [rsi + r8]
+    cmp al, '0'
+    jb .bad_num
+    cmp al, '9'
+    ja .bad_num
+    inc r8
+    jmp .dig_loop
+
+.dig_ok:
+    # Fill 16 bytes with '0'
+    lea rdi, [rip + out_buf]
+    mov r8d, 16
+.zero_fill:
+    dec r8d
+    mov byte ptr [rdi + r8], '0'
+    jnz .zero_fill
+
+    # Copy digits right-aligned at offset (16 - len)
+    mov r9d, 16
+    sub r9, rcx
+    xor r8d, r8d
+.copy_dig:
+    cmp r8, rcx
+    jae .copy_suf
+    mov al, [rsi + r8]
+    mov [rdi + r9], al
+    inc r8
+    inc r9
+    jmp .copy_dig
+
+.copy_suf:
+    # Append ".json\n\0" (7 bytes)
+    lea rsi, [rip + v_suffix]
+    mov r8d, 16
+    xor ecx, ecx
+.suf_l:
+    mov al, [rsi + rcx]
+    mov [rdi + r8], al
+    inc rcx
+    inc r8
+    test al, al
+    jnz .suf_l
+
+    mov rsi, rdi
+    jmp .ok_print
+
+.bad_num:
+    mov edi, 2
+    lea rsi, [rip + s_err_num]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.print_one:
+    lea rsi, [rip + v_one]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b11/src/gs_native_chunk_membership.s	2019	1bca75d25c53a18e674e976326ca2160798c199aed6bc3339c5832b5793a9964
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_chunk_membership <header-bytes|entry-bytes|cell-bytes|stats-fields>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_hdr:        .asciz "header-bytes"
+c_ent:        .asciz "entry-bytes"
+c_cell:       .asciz "cell-bytes"
+c_stats:      .asciz "stats-fields"
+
+v_hdr:        .asciz "256\n"
+v_ent:        .asciz "192\n"
+v_cell:       .asciz "128\n"
+v_stats:      .asciz "revisions\nloadedBlocks\nloadedCells\naffectedKeys\nrebuiltChunks\nretainedChunks\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_hdr]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_hdr
+
+    mov rdi, r14
+    lea rsi, [rip + c_ent]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_ent
+
+    mov rdi, r14
+    lea rsi, [rip + c_cell]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_cell
+
+    mov rdi, r14
+    lea rsi, [rip + c_stats]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_stats
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_hdr:
+    lea rsi, [rip + v_hdr]
+    jmp .ok_print
+.do_ent:
+    lea rsi, [rip + v_ent]
+    jmp .ok_print
+.do_cell:
+    lea rsi, [rip + v_cell]
+    jmp .ok_print
+.do_stats:
+    lea rsi, [rip + v_stats]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b12/src/gs_native_active_goal_index.s	1525	fb49931fcd3ec0584236f5801f3930b005e51797d08dc355eecfe42f73e4cfa1
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_active_goal_index <schema|index-maps>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_schema:     .asciz "schema"
+c_maps:       .asciz "index-maps"
+
+v_schema:     .asciz "gs-code/native-active-goal-execution-v1\n"
+v_maps:       .asciz "byFunction\nbyTask\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_schema
+
+    mov rdi, r14
+    lea rsi, [rip + c_maps]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_maps
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_schema:
+    lea rsi, [rip + v_schema]
+    jmp .ok_print
+.do_maps:
+    lea rsi, [rip + v_maps]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b12/src/gs_native_agent_memory.s	2993	04b1dd43e540f9d8cbc9036a8a6362a3c43b7c39a14e0d08b87f2f7d7b2f51c0
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_agent_memory <index-schema|retention-schema|handoff-schema|kinds|is-hash <v>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_index:      .asciz "index-schema"
+c_ret:        .asciz "retention-schema"
+c_handoff:    .asciz "handoff-schema"
+c_kinds:      .asciz "kinds"
+c_is_hash:    .asciz "is-hash"
+
+v_index:      .asciz "gs-code/native-agent-memory-index-v1\n"
+v_ret:        .asciz "gs-code/native-agent-memory-retained-v1\n"
+v_handoff:    .asciz "gs-code/native-handoff-v1\n"
+v_kinds:      .asciz "task\nhandoff\n"
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+is_hex64:
+    xor ecx, ecx
+.h_loop:
+    movzx eax, byte ptr [rdi + rcx]
+    test al, al
+    jz .h_end
+    cmp ecx, 64
+    jae .h_no
+    cmp al, '0'
+    jb .h_no
+    cmp al, '9'
+    jbe .h_next
+    cmp al, 'a'
+    jb .h_no
+    cmp al, 'f'
+    ja .h_no
+.h_next:
+    inc ecx
+    jmp .h_loop
+.h_end:
+    cmp ecx, 64
+    jne .h_no
+    mov eax, 1
+    ret
+.h_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_index]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_index
+
+    mov rdi, r14
+    lea rsi, [rip + c_ret]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_ret
+
+    mov rdi, r14
+    lea rsi, [rip + c_handoff]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_handoff
+
+    mov rdi, r14
+    lea rsi, [rip + c_kinds]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_kinds
+
+    mov rdi, r14
+    lea rsi, [rip + c_is_hash]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_is_hash
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_index:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_index]
+    jmp .ok_print
+.do_ret:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_ret]
+    jmp .ok_print
+.do_handoff:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_handoff]
+    jmp .ok_print
+.do_kinds:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_kinds]
+    jmp .ok_print
+
+.do_is_hash:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call is_hex64
+    test rax, rax
+    jnz .print_one
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+.print_one:
+    lea rsi, [rip + v_one]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b12/src/gs_native_application_demand.s	1542	14a732061339e3ab4877d3cc9d58314ac5b2d71b03ef0e597686f72552500d06
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_application_demand <binding-prefixes|orders>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_prefixes:   .asciz "binding-prefixes"
+c_orders:     .asciz "orders"
+
+v_prefixes:   .asciz "state.\nview.\n"
+v_orders:     .asciz "ascending\ndescending\nunordered\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_prefixes]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_prefixes
+
+    mov rdi, r14
+    lea rsi, [rip + c_orders]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_orders
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_prefixes:
+    lea rsi, [rip + v_prefixes]
+    jmp .ok_print
+.do_orders:
+    lea rsi, [rip + v_orders]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b13/src/gs_native_binary_store.s	2510	1ddfad23f195cbeb0f3471a4da20215129e2399347814bd6a4693c7a5f7095da
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_binary_store <is-digest <v>|is-size <v>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_digest:     .asciz "is-digest"
+c_size:       .asciz "is-size"
+
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+is_hex64:
+    xor ecx, ecx
+.h_loop:
+    movzx eax, byte ptr [rdi + rcx]
+    test al, al
+    jz .h_end
+    cmp ecx, 64
+    jae .h_no
+    cmp al, '0'
+    jb .h_no
+    cmp al, '9'
+    jbe .h_next
+    cmp al, 'a'
+    jb .h_no
+    cmp al, 'f'
+    ja .h_no
+.h_next:
+    inc ecx
+    jmp .h_loop
+.h_end:
+    cmp ecx, 64
+    jne .h_no
+    mov eax, 1
+    ret
+.h_no:
+    xor eax, eax
+    ret
+
+# Matches /^(0|[1-9][0-9]*)$/
+is_size:
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .sz_no
+    cmp al, '0'
+    jne .sz_nz
+    cmp byte ptr [rdi + 1], 0
+    je .sz_yes
+    jmp .sz_no
+.sz_nz:
+    cmp al, '1'
+    jb .sz_no
+    cmp al, '9'
+    ja .sz_no
+.sz_rest:
+    inc rdi
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .sz_yes
+    cmp al, '0'
+    jb .sz_no
+    cmp al, '9'
+    ja .sz_no
+    jmp .sz_rest
+.sz_yes:
+    mov eax, 1
+    ret
+.sz_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 3
+    jne .usage
+
+    mov r14, [r13 + 8]
+    mov r15, [r13 + 16]
+
+    mov rdi, r14
+    lea rsi, [rip + c_digest]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_digest
+
+    mov rdi, r14
+    lea rsi, [rip + c_size]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_size
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_digest:
+    mov rdi, r15
+    call is_hex64
+    jmp .done_bool
+
+.do_size:
+    mov rdi, r15
+    call is_size
+
+.done_bool:
+    test rax, rax
+    jnz .print_one
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+.print_one:
+    lea rsi, [rip + v_one]
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b13/src/gs_native_binding_trace.s	1740	760eae8756ef079e328303a77140d9146514e81be344d51d05ed2b824f3bdf6f
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_binding_trace <default-section|trace-mode|param-kind>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_section:    .asciz "default-section"
+c_mode:       .asciz "trace-mode"
+c_param:      .asciz "param-kind"
+
+v_section:    .asciz "body\n"
+v_mode:       .asciz "structure\n"
+v_param:      .asciz "parameter\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_section]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_section
+
+    mov rdi, r14
+    lea rsi, [rip + c_mode]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_mode
+
+    mov rdi, r14
+    lea rsi, [rip + c_param]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_param
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_section:
+    lea rsi, [rip + v_section]
+    jmp .ok_print
+.do_mode:
+    lea rsi, [rip + v_mode]
+    jmp .ok_print
+.do_param:
+    lea rsi, [rip + v_param]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b13/src/gs_native_collaboration.s	1868	6e134c5a861bec2f600b6899d2453c21210e0e8614761b7f7750e8c0d98282b6
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_collaboration <search-fields|max-iterations|brief-statuses>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_fields:     .asciz "search-fields"
+c_max_iter:   .asciz "max-iterations"
+c_statuses:   .asciz "brief-statuses"
+
+v_fields:     .asciz "synthesize\nmaxCandidates\nmaxSites\nmaxTopologySteps\nmaxIterations\noffset\nlimit\n"
+v_max_iter:   .asciz "64\n"
+v_statuses:   .asciz "composed\ncomposition-preview\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_fields]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_fields
+
+    mov rdi, r14
+    lea rsi, [rip + c_max_iter]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_max_iter
+
+    mov rdi, r14
+    lea rsi, [rip + c_statuses]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_statuses
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_fields:
+    lea rsi, [rip + v_fields]
+    jmp .ok_print
+.do_max_iter:
+    lea rsi, [rip + v_max_iter]
+    jmp .ok_print
+.do_statuses:
+    lea rsi, [rip + v_statuses]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b14/src/gs_native_collection_opt.s	2592	44d2a278780741deee9cbcb2a62d3a1f136da33d69106b166dafde3d8a61effa
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_collection_opt <key-type <t>|pred-op <op>|fold-kind <k>>\n"
+s_err_cmd:   .asciz "unknown-command\n"
+s_true:      .asciz "true\n"
+s_false:     .asciz "false\n"
+
+c_key_type:  .asciz "key-type"
+c_pred_op:   .asciz "pred-op"
+c_fold_kind: .asciz "fold-kind"
+
+k_int:       .asciz "int"
+k_bool:      .asciz "bool"
+k_text:      .asciz "text"
+
+p_eq:        .asciz "eq"
+p_ne:        .asciz "ne"
+
+f_count:     .asciz "count"
+f_first:     .asciz "first"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 3
+    jne .usage
+
+    mov r14, [r13 + 8]
+    mov r15, [r13 + 16]
+
+    mov rdi, r14
+    lea rsi, [rip + c_key_type]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_key_type
+
+    mov rdi, r14
+    lea rsi, [rip + c_pred_op]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_pred_op
+
+    mov rdi, r14
+    lea rsi, [rip + c_fold_kind]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_fold_kind
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_key_type:
+    mov rdi, r15
+    lea rsi, [rip + k_int]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + k_bool]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + k_text]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.do_pred_op:
+    mov rdi, r15
+    lea rsi, [rip + p_eq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + p_ne]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.do_fold_kind:
+    mov rdi, r15
+    lea rsi, [rip + f_count]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + f_first]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.yes:
+    lea rsi, [rip + s_true]
+    jmp .ok_print
+.no:
+    lea rsi, [rip + s_false]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b14/src/gs_native_components.s	2655	71a600a165236813b0c516dcafba63b3a0e47c7d10a63ac23437c704b0f39e19
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:          .asciz "USAGE: gs_native_components <schema|binding-schema|slot <n>>\n"
+s_err_cmd:        .asciz "unknown-command\n"
+s_err_slot:       .asciz "invalid-slot\n"
+
+c_schema:         .asciz "schema"
+c_binding_schema: .asciz "binding-schema"
+c_slot:           .asciz "slot"
+
+v_schema:         .asciz "gs-code/native-component-v1\n"
+v_binding_schema: .asciz "gs-code/native-component-bindings-v1\n"
+s_dollar:         .asciz "$"
+s_nl:             .asciz "\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+is_digits:
+    mov al, [rdi]
+    test al, al
+    jz .id_no
+.id_l:
+    mov al, [rdi]
+    test al, al
+    jz .id_yes
+    cmp al, '0'
+    jb .id_no
+    cmp al, '9'
+    ja .id_no
+    inc rdi
+    jmp .id_l
+.id_yes:
+    mov eax, 1
+    ret
+.id_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_schema
+
+    mov rdi, r14
+    lea rsi, [rip + c_binding_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_binding_schema
+
+    mov rdi, r14
+    lea rsi, [rip + c_slot]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_slot
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_schema:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_schema]
+    jmp .ok_print
+
+.do_binding_schema:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_binding_schema]
+    jmp .ok_print
+
+.do_slot:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    call is_digits
+    test rax, rax
+    jz .bad_slot
+    mov edi, 1
+    lea rsi, [rip + s_dollar]
+    call print_fd
+    mov edi, 1
+    mov rsi, r15
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_slot:
+    mov edi, 2
+    lea rsi, [rip + s_err_slot]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b14/src/gs_native_compose_repair.s	4985	1a94065b85ae465430d6812bf0817cb60f940d1461b1848c2393897f236ad03d
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_compose_repair <bin-op <op>|flip-op <op>>\n"
+s_err_cmd:   .asciz "unknown-command\n"
+s_err_op:    .asciz "unknown-op\n"
+
+c_bin_op:    .asciz "bin-op"
+c_flip_op:   .asciz "flip-op"
+
+o_add:       .asciz "add"
+o_sub:       .asciz "sub"
+o_mul:       .asciz "mul"
+o_eq:        .asciz "eq"
+o_ne:        .asciz "ne"
+o_neq:       .asciz "neq"
+o_lt:        .asciz "lt"
+o_le:        .asciz "le"
+o_lte:       .asciz "lte"
+o_gt:        .asciz "gt"
+o_ge:        .asciz "ge"
+o_gte:       .asciz "gte"
+o_and:       .asciz "and"
+o_or:        .asciz "or"
+
+s_plus:      .asciz "+\n"
+s_minus:     .asciz "-\n"
+s_star:      .asciz "*\n"
+s_eqeq:      .asciz "==\n"
+s_bang_eq:   .asciz "!=\n"
+s_lt:        .asciz "<\n"
+s_le:        .asciz "<=\n"
+s_gt:        .asciz ">\n"
+s_ge:        .asciz ">=\n"
+s_and:       .asciz "&&\n"
+s_or:        .asciz "||\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 3
+    jne .usage
+
+    mov r14, [r13 + 8]
+    mov r15, [r13 + 16]
+
+    mov rdi, r14
+    lea rsi, [rip + c_bin_op]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_bin
+
+    mov rdi, r14
+    lea rsi, [rip + c_flip_op]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_flip
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_bin:
+    mov rdi, r15
+    lea rsi, [rip + o_add]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_plus
+    mov rdi, r15
+    lea rsi, [rip + o_sub]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_minus
+    mov rdi, r15
+    lea rsi, [rip + o_mul]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_star
+    mov rdi, r15
+    lea rsi, [rip + o_eq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_eqeq
+    mov rdi, r15
+    lea rsi, [rip + o_ne]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_bang_eq
+    mov rdi, r15
+    lea rsi, [rip + o_neq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_bang_eq
+    mov rdi, r15
+    lea rsi, [rip + o_lt]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_lt
+    mov rdi, r15
+    lea rsi, [rip + o_le]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_le
+    mov rdi, r15
+    lea rsi, [rip + o_lte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_le
+    mov rdi, r15
+    lea rsi, [rip + o_gt]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_gt
+    mov rdi, r15
+    lea rsi, [rip + o_ge]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_ge
+    mov rdi, r15
+    lea rsi, [rip + o_gte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_ge
+    mov rdi, r15
+    lea rsi, [rip + o_and]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_and
+    mov rdi, r15
+    lea rsi, [rip + o_or]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_or
+    jmp .bad_op
+
+.do_flip:
+    mov rdi, r15
+    lea rsi, [rip + o_lt]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_ge
+    mov rdi, r15
+    lea rsi, [rip + o_le]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_gt
+    mov rdi, r15
+    lea rsi, [rip + o_lte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_gt
+    mov rdi, r15
+    lea rsi, [rip + o_gt]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_le
+    mov rdi, r15
+    lea rsi, [rip + o_ge]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_lt
+    mov rdi, r15
+    lea rsi, [rip + o_gte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_lt
+    mov rdi, r15
+    lea rsi, [rip + o_eq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_bang_eq
+    mov rdi, r15
+    lea rsi, [rip + o_ne]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_eqeq
+    mov rdi, r15
+    lea rsi, [rip + o_neq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .r_eqeq
+    jmp .bad_op
+
+.r_plus:    lea rsi, [rip + s_plus]
+    jmp .ok_print
+.r_minus:   lea rsi, [rip + s_minus]
+    jmp .ok_print
+.r_star:    lea rsi, [rip + s_star]
+    jmp .ok_print
+.r_eqeq:    lea rsi, [rip + s_eqeq]
+    jmp .ok_print
+.r_bang_eq: lea rsi, [rip + s_bang_eq]
+    jmp .ok_print
+.r_lt:      lea rsi, [rip + s_lt]
+    jmp .ok_print
+.r_le:      lea rsi, [rip + s_le]
+    jmp .ok_print
+.r_gt:      lea rsi, [rip + s_gt]
+    jmp .ok_print
+.r_ge:      lea rsi, [rip + s_ge]
+    jmp .ok_print
+.r_and:     lea rsi, [rip + s_and]
+    jmp .ok_print
+.r_or:      lea rsi, [rip + s_or]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_op:
+    mov edi, 2
+    lea rsi, [rip + s_err_op]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b15/src/gs_native_computation.s	2785	116746b7b5bab0c60955518f003bd13aca4df48335c984eac86ee68155f370c7
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:        .asciz "USAGE: gs_native_computation <var-proj|call-proj|is-bool-cmp <op>|is-region-cmp <op>>\n"
+s_err_cmd:      .asciz "unknown-command\n"
+s_true:         .asciz "true\n"
+s_false:        .asciz "false\n"
+s_3:            .asciz "3\n"
+s_7:            .asciz "7\n"
+
+c_var_proj:     .asciz "var-proj"
+c_call_proj:    .asciz "call-proj"
+c_bool_cmp:     .asciz "is-bool-cmp"
+c_region_cmp:   .asciz "is-region-cmp"
+
+o_eq:           .asciz "eq"
+o_ne:           .asciz "ne"
+o_gte:          .asciz "gte"
+o_lte:          .asciz "lte"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_var_proj]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_var
+
+    mov rdi, r14
+    lea rsi, [rip + c_call_proj]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_call
+
+    mov rdi, r14
+    lea rsi, [rip + c_bool_cmp]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_bool_cmp
+
+    mov rdi, r14
+    lea rsi, [rip + c_region_cmp]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_region_cmp
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_var:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_3]
+    jmp .ok_print
+
+.do_call:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_7]
+    jmp .ok_print
+
+.do_bool_cmp:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + o_eq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_ne]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.do_region_cmp:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + o_ne]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_gte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_lte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.yes:
+    lea rsi, [rip + s_true]
+    jmp .ok_print
+.no:
+    lea rsi, [rip + s_false]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b15/src/gs_native_condition_opt.s	3941	99d27f87966fdf862bfc3aa355153332cdb7731d95f0aab39d641ade5566cc8f
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:        .asciz "USAGE: gs_native_condition_opt <is-numeric <t>|is-comparison <op>|weight <op>|max-work>\n"
+s_err_cmd:      .asciz "unknown-command\n"
+s_err_op:       .asciz "unknown-op\n"
+s_true:         .asciz "true\n"
+s_false:        .asciz "false\n"
+s_1:            .asciz "1\n"
+s_3:            .asciz "3\n"
+s_30000:        .asciz "30000\n"
+
+c_numeric:      .asciz "is-numeric"
+c_comparison:   .asciz "is-comparison"
+c_weight:       .asciz "weight"
+c_max_work:     .asciz "max-work"
+
+t_int:          .asciz "int"
+t_bool:         .asciz "bool"
+
+o_eq:           .asciz "eq"
+o_ne:           .asciz "ne"
+o_lt:           .asciz "lt"
+o_lte:          .asciz "lte"
+o_gt:           .asciz "gt"
+o_gte:          .asciz "gte"
+o_add:          .asciz "add"
+o_sub:          .asciz "sub"
+o_neg:          .asciz "neg"
+o_mul:          .asciz "mul"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_numeric]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_numeric
+
+    mov rdi, r14
+    lea rsi, [rip + c_comparison]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_comparison
+
+    mov rdi, r14
+    lea rsi, [rip + c_weight]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_weight
+
+    mov rdi, r14
+    lea rsi, [rip + c_max_work]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_max_work
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_max_work:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_30000]
+    jmp .ok_print
+
+.do_numeric:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + t_int]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + t_bool]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.do_comparison:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + o_eq]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_ne]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_lt]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_lte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_gt]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    mov rdi, r15
+    lea rsi, [rip + o_gte]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .yes
+    jmp .no
+
+.do_weight:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + o_add]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .w1
+    mov rdi, r15
+    lea rsi, [rip + o_sub]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .w1
+    mov rdi, r15
+    lea rsi, [rip + o_neg]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .w1
+    mov rdi, r15
+    lea rsi, [rip + o_mul]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .w3
+    mov edi, 2
+    lea rsi, [rip + s_err_op]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.w1:
+    lea rsi, [rip + s_1]
+    jmp .ok_print
+.w3:
+    lea rsi, [rip + s_3]
+    jmp .ok_print
+.yes:
+    lea rsi, [rip + s_true]
+    jmp .ok_print
+.no:
+    lea rsi, [rip + s_false]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b15/src/gs_native_constructive_affine.s	1734	202e9e117ddd34424283be3ec90efabd2b4199589cb8ce1dfca74ddacd218c28
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_constructive_affine <max-component-vars|max-constraints|max-new-pairs>\n"
+s_err_cmd:   .asciz "unknown-command\n"
+
+c_vars:      .asciz "max-component-vars"
+c_cons:      .asciz "max-constraints"
+c_pairs:     .asciz "max-new-pairs"
+
+v_vars:      .asciz "16\n"
+v_cons:      .asciz "192\n"
+v_pairs:     .asciz "128\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_vars]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_vars
+
+    mov rdi, r14
+    lea rsi, [rip + c_cons]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_cons
+
+    mov rdi, r14
+    lea rsi, [rip + c_pairs]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_pairs
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_vars:
+    lea rsi, [rip + v_vars]
+    jmp .ok_print
+.do_cons:
+    lea rsi, [rip + v_cons]
+    jmp .ok_print
+.do_pairs:
+    lea rsi, [rip + v_pairs]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b16/src/gs_native_constructive.s	3434	4b7ce028e87d8e1969500b0360bac297ebbb06dce211dcf6971be4be981097c3
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_constructive <min-fields|is-bool-lit <v>|invert <v>|both <a> <b>|either <a> <b>>\n"
+s_err_cmd:   .asciz "unknown-command\n"
+s_err_bool:  .asciz "invalid-bool\n"
+s_true:      .asciz "true\n"
+s_false:     .asciz "false\n"
+s_2:         .asciz "2\n"
+
+c_min_f:     .asciz "min-fields"
+c_is_bool:   .asciz "is-bool-lit"
+c_invert:    .asciz "invert"
+c_both:      .asciz "both"
+c_either:    .asciz "either"
+
+l_true:      .asciz "true"
+l_false:     .asciz "false"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+parse_bool:
+    push rbx
+    mov rbx, rdi
+    lea rsi, [rip + l_true]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .pb_t
+    mov rdi, rbx
+    lea rsi, [rip + l_false]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .pb_f
+    xor eax, eax
+    xor edx, edx
+    pop rbx
+    ret
+.pb_t:
+    mov eax, 1
+    mov edx, 1
+    pop rbx
+    ret
+.pb_f:
+    xor eax, eax
+    mov edx, 1
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_min_f]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_min_f
+
+    mov rdi, r14
+    lea rsi, [rip + c_is_bool]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_is_bool
+
+    mov rdi, r14
+    lea rsi, [rip + c_invert]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_invert
+
+    mov rdi, r14
+    lea rsi, [rip + c_both]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_both
+
+    mov rdi, r14
+    lea rsi, [rip + c_either]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_either
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_min_f:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_2]
+    jmp .ok_print
+
+.do_is_bool:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call parse_bool
+    test edx, edx
+    jnz .yes
+    jmp .no
+
+.do_invert:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call parse_bool
+    test edx, edx
+    jz .bad_bool
+    test eax, eax
+    jz .yes
+    jmp .no
+
+.do_both:
+    cmp r12, 4
+    jne .usage
+    mov rdi, [r13 + 16]
+    call parse_bool
+    test edx, edx
+    jz .bad_bool
+    mov r15d, eax
+    mov rdi, [r13 + 24]
+    call parse_bool
+    test edx, edx
+    jz .bad_bool
+    and eax, r15d
+    jnz .yes
+    jmp .no
+
+.do_either:
+    cmp r12, 4
+    jne .usage
+    mov rdi, [r13 + 16]
+    call parse_bool
+    test edx, edx
+    jz .bad_bool
+    mov r15d, eax
+    mov rdi, [r13 + 24]
+    call parse_bool
+    test edx, edx
+    jz .bad_bool
+    or eax, r15d
+    jnz .yes
+    jmp .no
+
+.yes:
+    lea rsi, [rip + s_true]
+    jmp .ok_print
+.no:
+    lea rsi, [rip + s_false]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_bool:
+    mov edi, 2
+    lea rsi, [rip + s_err_bool]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b16/src/gs_native_constructive_difference.s	3573	518fa7ae5a92cb598516d0b2b56ff9f7761e7e4cce979df65110febe0ced2510
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:   .asciz "USAGE: gs_native_constructive_difference <min <a> <b>|add <a> <b>|sub <a> <b>|neg <a>>\n"
+s_err_cmd: .asciz "unknown-command\n"
+s_err_int: .asciz "invalid-int\n"
+s_nl:      .asciz "\n"
+
+c_min:     .asciz "min"
+c_add:     .asciz "add"
+c_sub:     .asciz "sub"
+c_neg:     .asciz "neg"
+
+.section .bss
+buf: .space 32
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+parse_i64:
+    xor eax, eax
+    xor ecx, ecx
+    mov r8, rdi
+    mov dl, [r8]
+    test dl, dl
+    jz .pi_fail
+    cmp dl, '-'
+    jne .pi_loop
+    mov ecx, 1
+    inc r8
+    mov dl, [r8]
+    test dl, dl
+    jz .pi_fail
+.pi_loop:
+    mov dl, [r8]
+    test dl, dl
+    jz .pi_done
+    cmp dl, '0'
+    jb .pi_fail
+    cmp dl, '9'
+    ja .pi_fail
+    sub dl, '0'
+    imul rax, rax, 10
+    movzx r9d, dl
+    add rax, r9
+    inc r8
+    jmp .pi_loop
+.pi_done:
+    test ecx, ecx
+    jz .pi_ok
+    neg rax
+.pi_ok:
+    mov edx, 1
+    ret
+.pi_fail:
+    xor edx, edx
+    ret
+
+print_i64:
+    push rbx
+    lea rbx, [rip + buf + 31]
+    mov byte ptr [rbx], 0
+    mov rcx, rdi
+    xor r8d, r8d
+    test rcx, rcx
+    jns .p_pos
+    mov r8d, 1
+    neg rcx
+.p_pos:
+    test rcx, rcx
+    jnz .p_digits
+    dec rbx
+    mov byte ptr [rbx], '0'
+    jmp .p_sign
+.p_digits:
+    mov rax, rcx
+    mov r9, 10
+.p_dl:
+    xor edx, edx
+    div r9
+    add dl, '0'
+    dec rbx
+    mov [rbx], dl
+    test rax, rax
+    jnz .p_dl
+.p_sign:
+    test r8d, r8d
+    jz .p_out
+    dec rbx
+    mov byte ptr [rbx], '-'
+.p_out:
+    mov edi, 1
+    mov rsi, rbx
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 3
+    jb .usage
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_neg]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_neg
+
+    cmp r12, 4
+    jne .usage
+
+    mov rdi, [r13 + 16]
+    call parse_i64
+    test edx, edx
+    jz .bad_int
+    mov r15, rax
+
+    mov rdi, [r13 + 24]
+    call parse_i64
+    test edx, edx
+    jz .bad_int
+    mov rbx, rax
+
+    mov rdi, r14
+    lea rsi, [rip + c_min]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_min
+
+    mov rdi, r14
+    lea rsi, [rip + c_add]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_add
+
+    mov rdi, r14
+    lea rsi, [rip + c_sub]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_sub
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_neg:
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call parse_i64
+    test edx, edx
+    jz .bad_int
+    neg rax
+    mov rdi, rax
+    call print_i64
+    xor edi, edi
+    call gs_sys_exit_group
+
+.do_min:
+    mov rdi, r15
+    cmp r15, rbx
+    jle .out
+    mov rdi, rbx
+    jmp .out
+.do_add:
+    mov rdi, r15
+    add rdi, rbx
+    jmp .out
+.do_sub:
+    mov rdi, r15
+    sub rdi, rbx
+.out:
+    call print_i64
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_int:
+    mov edi, 2
+    lea rsi, [rip + s_err_int]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b16/src/gs_native_constructive_linear.s	3719	d62531773f191a0798a23fe9c2c4097ee026428ba87c5fe27ee681c03a85837f
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:   .asciz "USAGE: gs_native_constructive_linear <gcd <a> <b>|floor-div <a> <b>|max <a> <b>>\n"
+s_err_cmd: .asciz "unknown-command\n"
+s_err_int: .asciz "invalid-int\n"
+s_err_div: .asciz "invalid-divisor\n"
+s_nl:      .asciz "\n"
+
+c_gcd:     .asciz "gcd"
+c_fdiv:    .asciz "floor-div"
+c_max:     .asciz "max"
+
+.section .bss
+buf: .space 32
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+parse_i64:
+    xor eax, eax
+    xor ecx, ecx
+    mov r8, rdi
+    mov dl, [r8]
+    test dl, dl
+    jz .pi_fail
+    cmp dl, '-'
+    jne .pi_loop
+    mov ecx, 1
+    inc r8
+    mov dl, [r8]
+    test dl, dl
+    jz .pi_fail
+.pi_loop:
+    mov dl, [r8]
+    test dl, dl
+    jz .pi_done
+    cmp dl, '0'
+    jb .pi_fail
+    cmp dl, '9'
+    ja .pi_fail
+    sub dl, '0'
+    imul rax, rax, 10
+    movzx r9d, dl
+    add rax, r9
+    inc r8
+    jmp .pi_loop
+.pi_done:
+    test ecx, ecx
+    jz .pi_ok
+    neg rax
+.pi_ok:
+    mov edx, 1
+    ret
+.pi_fail:
+    xor edx, edx
+    ret
+
+print_i64:
+    push rbx
+    lea rbx, [rip + buf + 31]
+    mov byte ptr [rbx], 0
+    mov rcx, rdi
+    xor r8d, r8d
+    test rcx, rcx
+    jns .p_pos
+    mov r8d, 1
+    neg rcx
+.p_pos:
+    test rcx, rcx
+    jnz .p_digits
+    dec rbx
+    mov byte ptr [rbx], '0'
+    jmp .p_sign
+.p_digits:
+    mov rax, rcx
+    mov r9, 10
+.p_dl:
+    xor edx, edx
+    div r9
+    add dl, '0'
+    dec rbx
+    mov [rbx], dl
+    test rax, rax
+    jnz .p_dl
+.p_sign:
+    test r8d, r8d
+    jz .p_out
+    dec rbx
+    mov byte ptr [rbx], '-'
+.p_out:
+    mov edi, 1
+    mov rsi, rbx
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 4
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, [r13 + 16]
+    call parse_i64
+    test edx, edx
+    jz .bad_int
+    mov r15, rax
+
+    mov rdi, [r13 + 24]
+    call parse_i64
+    test edx, edx
+    jz .bad_int
+    mov rbx, rax
+
+    mov rdi, r14
+    lea rsi, [rip + c_gcd]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_gcd
+
+    mov rdi, r14
+    lea rsi, [rip + c_fdiv]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_fdiv
+
+    mov rdi, r14
+    lea rsi, [rip + c_max]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_max
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_gcd:
+    mov rax, r15
+    test rax, rax
+    jns .g1
+    neg rax
+.g1:
+    mov rcx, rbx
+    test rcx, rcx
+    jns .g_loop
+    neg rcx
+.g_loop:
+    test rcx, rcx
+    jz .g_done
+    xor edx, edx
+    div rcx
+    mov rax, rcx
+    mov rcx, rdx
+    jmp .g_loop
+.g_done:
+    mov rdi, rax
+    jmp .out
+
+.do_fdiv:
+    test rbx, rbx
+    jle .bad_div
+    mov rax, r15
+    cqo
+    idiv rbx
+    test rdx, rdx
+    jns .f_ok
+    dec rax
+.f_ok:
+    mov rdi, rax
+    jmp .out
+
+.do_max:
+    mov rdi, r15
+    cmp r15, rbx
+    jge .out
+    mov rdi, rbx
+.out:
+    call print_i64
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_div:
+    mov edi, 2
+    lea rsi, [rip + s_err_div]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.bad_int:
+    mov edi, 2
+    lea rsi, [rip + s_err_int]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b2/src/gs_auth_modules.s	2807	691a7ba437668e816b2fd747579218196477e021e2333553ea7c7c2556773762
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_auth_modules <list|deps <source>>\n"
+s_cmd_list: .asciz "list"
+s_cmd_deps: .asciz "deps"
+s_err_unk:  .asciz "ERROR: Unknown authentication module\n"
+s_nl:       .asciz "\n"
+
+m_sha:      .asciz "selfhost/sha256.gs"
+m_pbkdf2:   .asciz "stdlib/pbkdf2.gs"
+m_scram:    .asciz "stdlib/scram.gs"
+m_wire:     .asciz "stdlib/wire.gs"
+m_pg:       .asciz "stdlib/postgres.gs"
+m_pg_scram: .asciz "stdlib/postgres-scram.gs"
+m_example:  .asciz "../examples/native-scram.gs"
+
+.align 8
+list_tbl:
+    .quad m_sha
+    .quad m_pbkdf2
+    .quad m_scram
+    .quad m_pg
+    .quad m_pg_scram
+    .quad m_example
+    .quad 0
+
+d_pbkdf2:
+    .quad m_sha, 0
+d_scram:
+    .quad m_pbkdf2, m_wire, 0
+d_pg_scram:
+    .quad m_scram, m_pg, 0
+d_example:
+    .quad m_pg_scram, 0
+d_empty:
+    .quad 0
+
+.align 8
+deps_tbl:
+    .quad m_sha, d_empty
+    .quad m_pbkdf2, d_pbkdf2
+    .quad m_scram, d_scram
+    .quad m_pg, d_empty
+    .quad m_pg_scram, d_pg_scram
+    .quad m_example, d_example
+    .quad 0, 0
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_list]
+    call eq_cstr
+    test eax, eax
+    jz .chk_deps
+    cmp r12, 2
+    jne .usage
+    lea rbx, [rip + list_tbl]
+.ll:
+    mov rsi, [rbx]
+    test rsi, rsi
+    jz .done
+    mov edi, 1
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    add rbx, 8
+    jmp .ll
+
+.chk_deps:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_deps]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    lea rbx, [rip + deps_tbl]
+.dl:
+    mov rsi, [rbx]
+    test rsi, rsi
+    jz .bad_unk
+    mov rdi, r15
+    call eq_cstr
+    test eax, eax
+    jnz .d_hit
+    add rbx, 16
+    jmp .dl
+.d_hit:
+    mov rbx, [rbx + 8]
+.dp:
+    mov rsi, [rbx]
+    test rsi, rsi
+    jz .done
+    mov edi, 1
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    add rbx, 8
+    jmp .dp
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_unk:
+    mov edi, 2
+    lea rsi, [rip + s_err_unk]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b2/src/gs_native_dataflow.s	5276	08b76b4336f83f02b852c8c612ee711555ac316d1baa68f7dd5c1cf634dd4f85
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_native_dataflow <id:rank> [id:rank ...]\n"
+s_err_fmt:  .asciz "ERROR: Expected id:rank pair\n"
+s_err_cap:  .asciz "ERROR: Queue capacity exceeded (max 256)\n"
+s_nl:       .asciz "\n"
+
+.section .bss
+.align 16
+# Each heap node: 8 bytes ptr to id cstr, 8 bytes int64 rank
+heap_nodes: .skip 256 * 16
+# Seen id strings (pointers)
+seen_ptrs:  .skip 256 * 8
+# Storage for null-terminated id copies (256 * 64 B)
+id_store:   .skip 256 * 64
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+parse_i64:
+    # rdi = cstr -> rax = value, edx = 1 ok / 0 fail
+    xor r10d, r10d
+    movzx ecx, byte ptr [rdi]
+    cmp cl, '-'
+    jne .pi_p
+    mov r10d, 1
+    inc rdi
+.pi_p:
+    xor rax, rax
+    xor r8d, r8d
+.pi_l:
+    movzx ecx, byte ptr [rdi]
+    test cl, cl
+    jz .pi_done
+    sub ecx, '0'
+    cmp ecx, 9
+    ja .pi_bad
+    imul rax, rax, 10
+    jo .pi_bad
+    movzx ecx, byte ptr [rdi]
+    sub ecx, '0'
+    add rax, rcx
+    jo .pi_bad
+    inc rdi
+    inc r8d
+    jmp .pi_l
+.pi_done:
+    test r8d, r8d
+    jz .pi_bad
+    test r10d, r10d
+    jz .pi_ok
+    neg rax
+.pi_ok:
+    mov edx, 1
+    ret
+.pi_bad:
+    xor edx, edx
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 2
+    jl .usage
+
+    xor r14, r14            # heap_len
+    xor r15, r15            # seen_len
+    mov rbx, 1              # argv index
+
+.in_loop:
+    cmp rbx, r12
+    je .pop_loop
+    mov rsi, [r13 + rbx * 8]
+    # split on ':'
+    cmp r15, 256
+    jge .bad_cap
+    imul rcx, r15, 64
+    lea rdi, [rip + id_store]
+    add rdi, rcx
+    mov rbp, rdi            # id_ptr
+    xor r8d, r8d            # len
+.cp_id:
+    mov al, [rsi]
+    test al, al
+    jz .bad_fmt
+    cmp al, ':'
+    je .got_colon
+    cmp r8d, 63
+    jge .bad_fmt
+    mov [rdi], al
+    inc rdi
+    inc rsi
+    inc r8d
+    jmp .cp_id
+.got_colon:
+    test r8d, r8d
+    jz .bad_fmt
+    mov byte ptr [rdi], 0
+    inc rsi                 # points to rank
+    mov rdi, rsi
+    call parse_i64
+    test edx, edx
+    jz .bad_fmt
+    push rax                # save rank
+
+    # check seen
+    xor r9, r9
+    lea r10, [rip + seen_ptrs]
+.seen_l:
+    cmp r9, r15
+    je .not_seen
+    mov rdi, [r10 + r9 * 8]
+    mov rsi, rbp
+    call eq_cstr
+    test eax, eax
+    jnz .already_seen
+    inc r9
+    jmp .seen_l
+
+.already_seen:
+    pop rax
+    inc rbx
+    jmp .in_loop
+
+.not_seen:
+    pop rax                 # rax = rank
+    # record seen
+    lea r10, [rip + seen_ptrs]
+    mov [r10 + r15 * 8], rbp
+    inc r15
+
+    # heap push (sift up)
+    lea r10, [rip + heap_nodes]
+    mov rcx, r14            # i = heap_len
+    inc r14
+.sift_up:
+    test rcx, rcx
+    jz .sift_up_done
+    mov rdx, rcx
+    dec rdx
+    shr rdx, 1              # parent = (i - 1) >> 1
+    mov r8, rdx
+    shl r8, 4
+    mov r9, [r10 + r8 + 8]  # parent.rank
+    cmp r9, rax
+    jle .sift_up_done
+    # heap[i] = heap[parent]
+    mov r11, [r10 + r8]
+    mov rdi, rcx
+    shl rdi, 4
+    mov [r10 + rdi], r11
+    mov [r10 + rdi + 8], r9
+    mov rcx, rdx
+    jmp .sift_up
+.sift_up_done:
+    shl rcx, 4
+    mov [r10 + rcx], rbp
+    mov [r10 + rcx + 8], rax
+    inc rbx
+    jmp .in_loop
+
+.pop_loop:
+    test r14, r14
+    jz .done
+    lea r10, [rip + heap_nodes]
+    mov rbx, [r10]          # first.id
+    # print first.id + "\n"
+    mov edi, 1
+    mov rsi, rbx
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+
+    # pop last
+    dec r14
+    test r14, r14
+    jz .done
+    lea r10, [rip + heap_nodes]
+    mov r8, r14
+    shl r8, 4
+    mov rbp, [r10 + r8]     # last.id
+    mov rax, [r10 + r8 + 8] # last.rank
+
+    # sift down from 0
+    xor rcx, rcx            # i = 0
+.sift_dn:
+    mov rdx, rcx
+    shl rdx, 1
+    inc rdx                 # j = 2*i + 1
+    cmp rdx, r14
+    jge .sift_dn_done
+    # check right child j+1
+    mov r9, rdx
+    inc r9
+    cmp r9, r14
+    jge .no_right
+    mov r8, r9
+    shl r8, 4
+    mov rdi, [r10 + r8 + 8] # rank[j+1]
+    mov r8, rdx
+    shl r8, 4
+    mov rsi, [r10 + r8 + 8] # rank[j]
+    cmp rdi, rsi
+    jge .no_right
+    mov rdx, r9
+.no_right:
+    mov r8, rdx
+    shl r8, 4
+    mov r9, [r10 + r8 + 8]  # rank[j]
+    cmp rax, r9
+    jle .sift_dn_done
+    mov r11, [r10 + r8]     # id[j]
+    mov rdi, rcx
+    shl rdi, 4
+    mov [r10 + rdi], r11
+    mov [r10 + rdi + 8], r9
+    mov rcx, rdx
+    jmp .sift_dn
+.sift_dn_done:
+    shl rcx, 4
+    mov [r10 + rcx], rbp
+    mov [r10 + rcx + 8], rax
+    jmp .pop_loop
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_fmt:
+    mov edi, 2
+    lea rsi, [rip + s_err_fmt]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_cap:
+    mov edi, 2
+    lea rsi, [rip + s_err_cap]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b2/src/gs_native_path.s	6861	e001a9e271baf36f715983443614366b04f2f5ff05ebcf57d05c51d448621885
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_path <arity <kind>|coord-key <idx>|topology <seg ...>>\n"
+s_cmd_arity: .asciz "arity"
+s_cmd_ckey:  .asciz "coord-key"
+s_cmd_topo:  .asciz "topology"
+s_move:      .asciz "move"
+s_line:      .asciz "line"
+s_cubic:     .asciz "cubic"
+s_close:     .asciz "close"
+s_colon:     .asciz ":"
+s_nl:        .asciz "\n"
+s_err_seg:   .asciz "ERROR: Invalid path segment\n"
+s_err_idx:   .asciz "ERROR: Invalid coordinate index\n"
+s_err_empty: .asciz "ERROR: Expected nonempty path topology\n"
+s_err_cl_mv: .asciz "ERROR: Expected close before move\n"
+s_err_cl_em: .asciz "ERROR: Expected a nonempty contour before close\n"
+s_err_no_mv: .asciz "ERROR: Expected move before segment\n"
+s_err_open:  .asciz "ERROR: Expected closed path contour\n"
+
+.section .bss
+.align 16
+num_buf: .skip 32
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+print_u64:
+    # rdi = fd, rsi = value
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov rax, rsi
+    lea r12, [rip + num_buf + 31]
+    mov byte ptr [r12], 0
+    mov ecx, 10
+    test rax, rax
+    jnz .pu_l
+    dec r12
+    mov byte ptr [r12], '0'
+    jmp .pu_out
+.pu_l:
+    test rax, rax
+    jz .pu_out
+    xor edx, edx
+    div rcx
+    add dl, '0'
+    dec r12
+    mov byte ptr [r12], dl
+    jmp .pu_l
+.pu_out:
+    mov rdi, rbx
+    mov rsi, r12
+    call print_fd
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+parse_u64:
+    # rdi = cstr -> rax = val, edx = 1 ok / 0 fail
+    xor rax, rax
+    xor r8d, r8d
+.p_l:
+    movzx ecx, byte ptr [rdi]
+    test cl, cl
+    jz .p_done
+    sub ecx, '0'
+    cmp ecx, 9
+    ja .p_bad
+    imul rax, rax, 10
+    jo .p_bad
+    movzx ecx, byte ptr [rdi]
+    sub ecx, '0'
+    add rax, rcx
+    jc .p_bad
+    inc rdi
+    inc r8d
+    jmp .p_l
+.p_done:
+    test r8d, r8d
+    jz .p_bad
+    mov edx, 1
+    ret
+.p_bad:
+    xor edx, edx
+    ret
+
+seg_arity:
+    # rdi = kind -> eax = count (0,2,6) or -1, ecx = type (0=move,1=close,2=draw)
+    push rbx
+    mov rbx, rdi
+    lea rsi, [rip + s_move]
+    call eq_cstr
+    test eax, eax
+    jnz .sa_move
+    mov rdi, rbx
+    lea rsi, [rip + s_line]
+    call eq_cstr
+    test eax, eax
+    jnz .sa_line
+    mov rdi, rbx
+    lea rsi, [rip + s_cubic]
+    call eq_cstr
+    test eax, eax
+    jnz .sa_cubic
+    mov rdi, rbx
+    lea rsi, [rip + s_close]
+    call eq_cstr
+    test eax, eax
+    jnz .sa_close
+    mov eax, -1
+    pop rbx
+    ret
+.sa_move:
+    mov eax, 2
+    xor ecx, ecx
+    pop rbx
+    ret
+.sa_line:
+    mov eax, 2
+    mov ecx, 2
+    pop rbx
+    ret
+.sa_cubic:
+    mov eax, 6
+    mov ecx, 2
+    pop rbx
+    ret
+.sa_close:
+    xor eax, eax
+    mov ecx, 1
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+
+    # arity <kind>
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_arity]
+    call eq_cstr
+    test eax, eax
+    jz .chk_ckey
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call seg_arity
+    test eax, eax
+    js .bad_seg
+    mov edi, 1
+    mov esi, eax
+    call print_u64
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.chk_ckey:
+    # coord-key <index>
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_ckey]
+    call eq_cstr
+    test eax, eax
+    jz .chk_topo
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call parse_u64
+    test edx, edx
+    jz .bad_idx
+    mov rbx, rax
+    mov byte ptr [rip + num_buf], 'p'
+    mov edi, 1
+    lea rsi, [rip + num_buf]
+    mov edx, 1
+    call gs_sys_write_all
+    mov rsi, rbx
+    shr rsi, 1
+    mov edi, 1
+    call print_u64
+    test rbx, 1
+    jnz .ck_y
+    mov byte ptr [rip + num_buf], 'x'
+    jmp .ck_xy
+.ck_y:
+    mov byte ptr [rip + num_buf], 'y'
+.ck_xy:
+    mov byte ptr [rip + num_buf + 1], 10
+    mov edi, 1
+    lea rsi, [rip + num_buf]
+    mov edx, 2
+    call gs_sys_write_all
+    xor edi, edi
+    call gs_sys_exit_group
+
+.chk_topo:
+    # topology <seg1> [seg2 ...]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_topo]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jl .bad_empty
+
+    # Pass 1: validate entire topology before emitting output (fail-closed)
+    xor rbx, rbx            # open=0
+    xor rbp, rbp            # drawing=0
+    mov r14, 2              # argv index
+.v_loop:
+    cmp r14, r12
+    je .v_done
+    mov rdi, [r13 + r14 * 8]
+    call seg_arity
+    test eax, eax
+    js .bad_seg
+    test ecx, ecx
+    jz .v_move
+    cmp ecx, 1
+    je .v_close
+    # draw (line/cubic)
+    test rbx, rbx
+    jz .bad_no_mv
+    mov rbp, 1
+    jmp .v_next
+.v_move:
+    test rbx, rbx
+    jnz .bad_cl_mv
+    mov rbx, 1
+    xor rbp, rbp
+    jmp .v_next
+.v_close:
+    test rbx, rbx
+    jz .bad_cl_em
+    test rbp, rbp
+    jz .bad_cl_em
+    xor rbx, rbx
+.v_next:
+    inc r14
+    jmp .v_loop
+.v_done:
+    test rbx, rbx
+    jnz .bad_open
+
+    # Pass 2: emit "<kind>:<offset>:<count>\n"
+    xor r15, r15            # offset
+    mov r14, 2
+.e_loop:
+    cmp r14, r12
+    je .done
+    mov rbx, [r13 + r14 * 8]
+    mov rdi, rbx
+    call seg_arity
+    mov rbp, rax            # count
+    mov edi, 1
+    mov rsi, rbx
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_colon]
+    call print_fd
+    mov edi, 1
+    mov rsi, r15
+    call print_u64
+    mov edi, 1
+    lea rsi, [rip + s_colon]
+    call print_fd
+    mov edi, 1
+    mov rsi, rbp
+    call print_u64
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    add r15, rbp
+    inc r14
+    jmp .e_loop
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_seg:
+    mov edi, 2
+    lea rsi, [rip + s_err_seg]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_idx:
+    mov edi, 2
+    lea rsi, [rip + s_err_idx]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_empty:
+    mov edi, 2
+    lea rsi, [rip + s_err_empty]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_cl_mv:
+    mov edi, 2
+    lea rsi, [rip + s_err_cl_mv]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_cl_em:
+    mov edi, 2
+    lea rsi, [rip + s_err_cl_em]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_no_mv:
+    mov edi, 2
+    lea rsi, [rip + s_err_no_mv]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.bad_open:
+    mov edi, 2
+    lea rsi, [rip + s_err_open]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b3/src/gs_native_decision.s	4583	365c7758c1486096ee8866d6c8113972e74f6756db9c5890972294a48a4bbcc7
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_native_decision <side <branch|leaf> <guard> <yes_val> <no_val> <qguard> <yes|no> | ite <c> <a> <b>>\n"
+s_cmd_side: .asciz "side"
+s_cmd_ite:  .asciz "ite"
+s_branch:   .asciz "branch"
+s_leaf:     .asciz "leaf"
+s_yes:      .asciz "yes"
+s_no:       .asciz "no"
+s_true:     .asciz "true"
+s_false:    .asciz "false"
+s_ite_pre:  .asciz "branch("
+s_comma:    .asciz ","
+s_rparen:   .asciz ")\n"
+s_nl:       .asciz "\n"
+s_err_arg:  .asciz "ERROR: Invalid decision argument\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+    # side <branch|leaf> <guard> <yes_val> <no_val> <qguard> <yes|no>
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_side]
+    call eq_cstr
+    test eax, eax
+    jz .chk_ite
+    cmp r12, 8
+    jne .usage
+
+    # validate direction (yes/no)
+    mov rdi, [r13 + 56]
+    lea rsi, [rip + s_yes]
+    call eq_cstr
+    test eax, eax
+    jnz .dir_yes
+    mov rdi, [r13 + 56]
+    lea rsi, [rip + s_no]
+    call eq_cstr
+    test eax, eax
+    jz .bad_arg
+    xor rbx, rbx            # dir=0 (no)
+    jmp .dir_ok
+.dir_yes:
+    mov rbx, 1              # dir=1 (yes)
+.dir_ok:
+    # check kind
+    mov rdi, [r13 + 16]
+    lea rsi, [rip + s_leaf]
+    call eq_cstr
+    test eax, eax
+    jnz .side_leaf
+    mov rdi, [r13 + 16]
+    lea rsi, [rip + s_branch]
+    call eq_cstr
+    test eax, eax
+    jz .bad_arg
+    # kind==branch: if guard==qguard return yes_val/no_val, else return branch(guard,yes_val,no_val)
+    mov rdi, [r13 + 24]     # guard
+    mov rsi, [r13 + 48]     # qguard
+    call eq_cstr
+    test eax, eax
+    jz .side_keep_branch
+    test rbx, rbx
+    jz .side_no
+    mov rsi, [r13 + 32]     # yes_val
+    jmp .emit_line
+.side_no:
+    mov rsi, [r13 + 40]     # no_val
+    jmp .emit_line
+.side_leaf:
+    mov rsi, [r13 + 32]     # leaf value in yes_val slot
+    jmp .emit_line
+.side_keep_branch:
+    mov edi, 1
+    lea rsi, [rip + s_ite_pre]
+    call print_fd
+    mov edi, 1
+    mov rsi, [r13 + 24]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_comma]
+    call print_fd
+    mov edi, 1
+    mov rsi, [r13 + 32]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_comma]
+    call print_fd
+    mov edi, 1
+    mov rsi, [r13 + 40]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_rparen]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.chk_ite:
+    # ite <c> <a> <b>
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_ite]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 5
+    jne .usage
+
+    mov rdi, [r13 + 16]     # c
+    lea rsi, [rip + s_true]
+    call eq_cstr
+    test eax, eax
+    jnz .ite_a
+    mov rdi, [r13 + 16]
+    lea rsi, [rip + s_false]
+    call eq_cstr
+    test eax, eax
+    jnz .ite_b
+    # a == b -> a
+    mov rdi, [r13 + 24]
+    mov rsi, [r13 + 32]
+    call eq_cstr
+    test eax, eax
+    jnz .ite_a
+    # a==true && b==false -> c
+    mov rdi, [r13 + 24]
+    lea rsi, [rip + s_true]
+    call eq_cstr
+    test eax, eax
+    jz .ite_br
+    mov rdi, [r13 + 32]
+    lea rsi, [rip + s_false]
+    call eq_cstr
+    test eax, eax
+    jz .ite_br
+    mov rsi, [r13 + 16]
+    jmp .emit_line
+
+.ite_a:
+    mov rsi, [r13 + 24]
+    jmp .emit_line
+.ite_b:
+    mov rsi, [r13 + 32]
+    jmp .emit_line
+.ite_br:
+    mov edi, 1
+    lea rsi, [rip + s_ite_pre]
+    call print_fd
+    mov edi, 1
+    mov rsi, [r13 + 16]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_comma]
+    call print_fd
+    mov edi, 1
+    mov rsi, [r13 + 24]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_comma]
+    call print_fd
+    mov edi, 1
+    mov rsi, [r13 + 32]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_rparen]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.emit_line:
+    mov edi, 1
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_arg:
+    mov edi, 2
+    lea rsi, [rip + s_err_arg]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b3/src/gs_native_proof_space.s	3658	8e8149934f4597b696da2ded7740373e1d24b8f0e6f8fdd8d74117aa41d9cca5
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_proof_space <false|true|path> <platform> <home> <env_proof_space|-> <cache_or_localappdata|->\n"
+s_false:     .asciz "false"
+s_true:      .asciz "true"
+s_win32:     .asciz "win32"
+s_cache_suf: .asciz "/.cache"
+s_tail:      .asciz "/gs-code/proof-space-v1\n"
+s_nl:        .asciz "\n"
+s_err_abs_s: .asciz "ERROR: Expected an absolute native proof space path\n"
+s_err_abs_e: .asciz "ERROR: GS_CODE_PROOF_SPACE must be an absolute directory\n"
+s_err_empty: .asciz "ERROR: home required when cache base is unset\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+is_unset:
+    mov al, [rdi]
+    test al, al
+    jz .iu_yes
+    cmp al, '-'
+    jne .iu_no
+    cmp byte ptr [rdi + 1], 0
+    jne .iu_no
+.iu_yes:
+    mov eax, 1
+    ret
+.iu_no:
+    xor eax, eax
+    ret
+
+print_no_trail_slash:
+    push rbx
+    push r12
+    mov rbx, rdi
+    call gs_cstr_len
+    mov r12, rax
+.pt_l:
+    cmp r12, 1
+    jle .pt_go
+    cmp byte ptr [rbx + r12 - 1], '/'
+    jne .pt_go
+    dec r12
+    jmp .pt_l
+.pt_go:
+    mov edi, 1
+    mov rsi, rbx
+    mov rdx, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]          # argc
+    lea r13, [rsp + 8]      # argv
+    cmp r12, 6
+    jne .usage
+
+    mov r14, [r13 + 8]      # space
+    # false -> disabled (empty output, rc=0)
+    mov rdi, r14
+    lea rsi, [rip + s_false]
+    call eq_cstr
+    test eax, eax
+    jnz .exit_ok
+
+    # true -> inspect env_proof_space and cache base
+    mov rdi, r14
+    lea rsi, [rip + s_true]
+    call eq_cstr
+    test eax, eax
+    jnz .mode_true
+
+    # explicit string path -> must start with '/'
+    cmp byte ptr [r14], '/'
+    jne .bad_abs_space
+    mov rdi, r14
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    jmp .exit_ok
+
+.mode_true:
+    mov rbx, [r13 + 32]     # env_proof_space
+    mov rdi, rbx
+    call is_unset
+    test eax, eax
+    jnz .no_env_space
+    cmp byte ptr [rbx], '/'
+    jne .bad_abs_env
+    mov rdi, rbx
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    jmp .exit_ok
+
+.no_env_space:
+    mov r15, [r13 + 40]     # cache_or_localappdata
+    mov rdi, r15
+    call is_unset
+    test eax, eax
+    jnz .use_home
+    cmp byte ptr [r15], '/'
+    jne .use_home
+    mov rdi, r15
+    call print_no_trail_slash
+    jmp .emit_tail
+
+.use_home:
+    mov rbp, [r13 + 24]     # home
+    mov rdi, rbp
+    call is_unset
+    test eax, eax
+    jnz .bad_empty
+    mov rdi, rbp
+    call print_no_trail_slash
+    mov edi, 1
+    lea rsi, [rip + s_cache_suf]
+    call print_fd
+
+.emit_tail:
+    mov edi, 1
+    lea rsi, [rip + s_tail]
+    call print_fd
+
+.exit_ok:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_abs_space:
+    mov edi, 2
+    lea rsi, [rip + s_err_abs_s]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.bad_abs_env:
+    mov edi, 2
+    lea rsi, [rip + s_err_abs_e]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.bad_empty:
+    mov edi, 2
+    lea rsi, [rip + s_err_empty]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b3/src/gs_wire_targets.s	2819	4f6b054c9869782583273665ecc1d0c103d88e38dc438dcdda473ed38e162f45
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_wire_targets <modules|targets|deps <source>>\n"
+s_cmd_mods:  .asciz "modules"
+s_cmd_targs: .asciz "targets"
+s_cmd_deps:  .asciz "deps"
+s_err_unk:   .asciz "ERROR: Unknown wire source module\n"
+s_nl:        .asciz "\n"
+
+m_wire: .asciz "stdlib/wire.gs"
+m_http: .asciz "stdlib/http.gs"
+
+t_0: .asciz "native-wire-linux:stdlib/wire.gs:wire_transform:0:1:2:1\n"
+t_1: .asciz "native-http-request-linux:stdlib/http.gs:http_request:30:29:31:1\n"
+t_2: .asciz "native-http-feed-linux:stdlib/http.gs:http_feed:30:29:31:0\n"
+t_3: .asciz "native-http-body-linux:stdlib/http.gs:http_body:0:1:2:1\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_mods]
+    call eq_cstr
+    test eax, eax
+    jz .chk_targs
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + m_wire]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + m_http]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.chk_targs:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_targs]
+    call eq_cstr
+    test eax, eax
+    jz .chk_deps
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + t_0]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + t_1]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + t_2]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + t_3]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.chk_deps:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_deps]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + m_wire]
+    call eq_cstr
+    test eax, eax
+    jnz .done
+    mov rdi, r15
+    lea rsi, [rip + m_http]
+    call eq_cstr
+    test eax, eax
+    jz .bad_unk
+    mov edi, 1
+    lea rsi, [rip + m_wire]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_unk:
+    mov edi, 2
+    lea rsi, [rip + s_err_unk]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b4/src/gs_compression_targets.s	2738	26a0816512720db2b4ee4e1952917585bd8965dedecfc936f1d024e4d6f9445a
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_compression_targets <modules|domains|targets|deps <source>>\n"
+s_cmd_mods:  .asciz "modules"
+s_cmd_doms:  .asciz "domains"
+s_cmd_targs: .asciz "targets"
+s_cmd_deps:  .asciz "deps"
+s_err_unk:   .asciz "ERROR: Unknown compression source module\n"
+s_nl:        .asciz "\n"
+
+m_comp: .asciz "stdlib/compression.gs"
+m_png:  .asciz "stdlib/png.gs"
+
+s_mods:  .asciz "stdlib/compression.gs\nstdlib/png.gs\n"
+s_doms:  .asciz "compression.n:0:4294967295\ncompression.operation:0:2\ncompression.format:0:2\npng.width:1:1073741823\npng.height:1:1073741823\n"
+s_targs: .asciz "native-compression-linux:stdlib/compression.gs:compression_transform:0:1:2:1\nnative-png-linux:stdlib/png.gs:png_encode:0:1:2:1\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_mods]
+    call eq_cstr
+    test eax, eax
+    jz .chk_doms
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_mods]
+    call print_fd
+    jmp .done
+
+.chk_doms:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_doms]
+    call eq_cstr
+    test eax, eax
+    jz .chk_targs
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_doms]
+    call print_fd
+    jmp .done
+
+.chk_targs:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_targs]
+    call eq_cstr
+    test eax, eax
+    jz .chk_deps
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_targs]
+    call print_fd
+    jmp .done
+
+.chk_deps:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_deps]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + m_comp]
+    call eq_cstr
+    test eax, eax
+    jnz .done
+    mov rdi, r15
+    lea rsi, [rip + m_png]
+    call eq_cstr
+    test eax, eax
+    jz .bad_unk
+    mov edi, 1
+    lea rsi, [rip + m_comp]
+    call print_fd
+    mov edi, 1
+    lea rsi, [rip + s_nl]
+    call print_fd
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.bad_unk:
+    mov edi, 2
+    lea rsi, [rip + s_err_unk]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b4/src/gs_png_decode_targets.s	2229	e4d851363bc0516a71303aeb7947d588f203632eab626c8dbc6c5ac24666563c
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_png_decode_targets <modules|domains|targets|record-entries>\n"
+s_cmd_mods:  .asciz "modules"
+s_cmd_doms:  .asciz "domains"
+s_cmd_targs: .asciz "targets"
+s_cmd_rec:   .asciz "record-entries"
+
+s_mods:  .asciz "stdlib/png-decode.gs\n"
+s_doms:  .asciz "n:0:4294967295\nstart:0:4294967295\noutputDepth:8:16\nformat:0:2\n"
+s_targs: .asciz "native-png-inspect-linux:stdlib/png-decode.gs:pngd_inspect:0\nnative-png-extract-linux:stdlib/png-decode.gs:pngd_extract:0\nnative-png-plan-linux:stdlib/png-decode.gs:pngd_plan:0\nnative-png-finish-linux:stdlib/png-decode.gs:pngd_finish:1\n"
+s_rec:   .asciz "pngd_inspect\npngd_extract\npngd_plan\npngd_expand\npngd_expand_at\npngd_finish\ncompression_inflate\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_mods]
+    call eq_cstr
+    test eax, eax
+    jz .chk_doms
+    mov edi, 1
+    lea rsi, [rip + s_mods]
+    call print_fd
+    jmp .done
+
+.chk_doms:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_doms]
+    call eq_cstr
+    test eax, eax
+    jz .chk_targs
+    mov edi, 1
+    lea rsi, [rip + s_doms]
+    call print_fd
+    jmp .done
+
+.chk_targs:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_targs]
+    call eq_cstr
+    test eax, eax
+    jz .chk_rec
+    mov edi, 1
+    lea rsi, [rip + s_targs]
+    call print_fd
+    jmp .done
+
+.chk_rec:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_rec]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    mov edi, 1
+    lea rsi, [rip + s_rec]
+    call print_fd
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b4/src/gs_raster_image_targets.s	2439	86b2f42004c83412953c29587ec68a1d9442c8a90e623d0c31eda77c5a0a1275
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_raster_image_targets <modules|domains|targets|record-entries>\n"
+s_cmd_mods:  .asciz "modules"
+s_cmd_doms:  .asciz "domains"
+s_cmd_targs: .asciz "targets"
+s_cmd_rec:   .asciz "record-entries"
+
+s_mods:  .asciz "selfhost/raster-pixels.gs\nstdlib/raster-image.gs\n"
+s_doms:  .asciz "sw:0:1073741823\nsh:0:1073741823\ndw:0:1073741823\ndh:0:1073741823\ntw:0:1073741823\nth:0:1073741823\nbase:0:1073741823\ncx:0:1073741823\ncy:0:1073741823\ncw:0:1073741823\nch:0:1073741823\norientation:0:8\nfilter:0:1\nleft:-2147483648:2147483647\ntop:-2147483648:2147483647\nopacity:0:255\n"
+s_targs: .asciz "native-image-transform-linux:stdlib/raster-image.gs:image_transform:0:1:2:1\nnative-image-resize-linux:stdlib/raster-image.gs:image_resize:0:1:2:1\nnative-image-composite-linux:stdlib/raster-image.gs:image_composite:0:1:2:1\n"
+s_rec:   .asciz "image_transform\nimage_transform_values\nimage_resize\nimage_composite\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_mods]
+    call eq_cstr
+    test eax, eax
+    jz .chk_doms
+    mov edi, 1
+    lea rsi, [rip + s_mods]
+    call print_fd
+    jmp .done
+
+.chk_doms:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_doms]
+    call eq_cstr
+    test eax, eax
+    jz .chk_targs
+    mov edi, 1
+    lea rsi, [rip + s_doms]
+    call print_fd
+    jmp .done
+
+.chk_targs:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_targs]
+    call eq_cstr
+    test eax, eax
+    jz .chk_rec
+    mov edi, 1
+    lea rsi, [rip + s_targs]
+    call print_fd
+    jmp .done
+
+.chk_rec:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_rec]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    mov edi, 1
+    lea rsi, [rip + s_rec]
+    call print_fd
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b5/src/gs_native_cohort_kernel.s	2144	7a45b013d707acef060cb429c1da99df40ee8ea93b77598099ce16d431b6e33f
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_cohort_kernel <path|hash|verify <hash>>\n"
+s_err_hash:  .asciz "ERROR: GS module cohort: pinned GS policy identity differs\n"
+s_cmd_path:  .asciz "path"
+s_cmd_hash:  .asciz "hash"
+s_cmd_ver:   .asciz "verify"
+
+s_path_out:  .asciz "selfhost/module-cohort-policy.gs\n"
+s_hash_out:  .asciz "70550af04fd3c942de691a1bcb2ef3505e3d33640e78090c71f018a0f76dfa0a\n"
+s_hash_ref:  .asciz "70550af04fd3c942de691a1bcb2ef3505e3d33640e78090c71f018a0f76dfa0a"
+s_ok_out:    .asciz "OK\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_path]
+    call eq_cstr
+    test eax, eax
+    jz .chk_hash
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_path_out]
+    call print_fd
+    jmp .done
+
+.chk_hash:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_hash]
+    call eq_cstr
+    test eax, eax
+    jz .chk_ver
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_hash_out]
+    call print_fd
+    jmp .done
+
+.chk_ver:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_ver]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    lea rsi, [rip + s_hash_ref]
+    call eq_cstr
+    test eax, eax
+    jz .mismatch
+    mov edi, 1
+    lea rsi, [rip + s_ok_out]
+    call print_fd
+
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.mismatch:
+    mov edi, 2
+    lea rsi, [rip + s_err_hash]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b5/src/gs_native_machine_targets.s	4000	3cd5f0f0b3ecdf621bc734970fa94ab65ebc5553d0a92e4cbc981638a77300b0
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_machine_targets <targets|args <target>|regs <target>|info <target>>\n"
+s_err_unk:    .asciz "ERROR: Unknown machine target\n"
+s_cmd_tgts:   .asciz "targets"
+s_cmd_args:   .asciz "args"
+s_cmd_regs:   .asciz "regs"
+s_cmd_info:   .asciz "info"
+
+s_t_x64:      .asciz "x86_64-sysv"
+s_t_arm:      .asciz "armv7m-thumb"
+s_t_rv:       .asciz "riscv32-ilp32"
+
+s_tgts_out:   .asciz "x86_64-sysv\narmv7m-thumb\nriscv32-ilp32\n"
+
+s_args_x64:   .asciz "7,6,2,1,8,9\n"
+s_args_arm:   .asciz "0,1,2,3\n"
+s_args_rv:    .asciz "10,11,12,13,14,15,16,17\n"
+
+s_regs_x64:   .asciz "0,1,2,6,7,8,9,10,11\n"
+s_regs_arm:   .asciz "0,1,2,3,12\n"
+s_regs_rv:    .asciz "10,11,12,13,14,15,16,17,5,6,7,28,29,30,31\n"
+
+s_info_x64:   .asciz "x86_64-sysv:0:64:64:1:16:8:8:2147483632:sysv-amd64-signed-i64-arguments/conditional-on-gs-requires\n"
+s_info_arm:   .asciz "armv7m-thumb:0:32:32:2:8:0:0:4096:aapcs32-signed-i32-arguments/word-result/conditional-on-gs-requires\n"
+s_info_rv:    .asciz "riscv32-ilp32:10:32:32:4:16:0:0:2032:riscv-rv32im-ilp32-signed-i32-arguments/word-result/conditional-on-gs-requires\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+resolve_target:
+    push rbx
+    mov rbx, rdi
+    lea rsi, [rip + s_t_x64]
+    call eq_cstr
+    test eax, eax
+    jz .rt_arm
+    mov eax, 0
+    pop rbx
+    ret
+.rt_arm:
+    mov rdi, rbx
+    lea rsi, [rip + s_t_arm]
+    call eq_cstr
+    test eax, eax
+    jz .rt_rv
+    mov eax, 1
+    pop rbx
+    ret
+.rt_rv:
+    mov rdi, rbx
+    lea rsi, [rip + s_t_rv]
+    call eq_cstr
+    test eax, eax
+    jz .rt_bad
+    mov eax, 2
+    pop rbx
+    ret
+.rt_bad:
+    mov eax, -1
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_tgts]
+    call eq_cstr
+    test eax, eax
+    jz .chk_args
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_tgts_out]
+    call print_fd
+    jmp .done
+
+.chk_args:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_args]
+    call eq_cstr
+    test eax, eax
+    jz .chk_regs
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call resolve_target
+    cmp eax, 0
+    jl .unknown
+    je .a_x64
+    cmp eax, 1
+    je .a_arm
+    lea rsi, [rip + s_args_rv]
+    jmp .out_ok
+.a_x64:
+    lea rsi, [rip + s_args_x64]
+    jmp .out_ok
+.a_arm:
+    lea rsi, [rip + s_args_arm]
+    jmp .out_ok
+
+.chk_regs:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_regs]
+    call eq_cstr
+    test eax, eax
+    jz .chk_info
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call resolve_target
+    cmp eax, 0
+    jl .unknown
+    je .r_x64
+    cmp eax, 1
+    je .r_arm
+    lea rsi, [rip + s_regs_rv]
+    jmp .out_ok
+.r_x64:
+    lea rsi, [rip + s_regs_x64]
+    jmp .out_ok
+.r_arm:
+    lea rsi, [rip + s_regs_arm]
+    jmp .out_ok
+
+.chk_info:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_info]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call resolve_target
+    cmp eax, 0
+    jl .unknown
+    je .i_x64
+    cmp eax, 1
+    je .i_arm
+    lea rsi, [rip + s_info_rv]
+    jmp .out_ok
+.i_x64:
+    lea rsi, [rip + s_info_x64]
+    jmp .out_ok
+.i_arm:
+    lea rsi, [rip + s_info_arm]
+
+.out_ok:
+    mov edi, 1
+    call print_fd
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.unknown:
+    mov edi, 2
+    lea rsi, [rip + s_err_unk]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b5/src/gs_native_machine_values.s	6841	566b06512faeae0781051c5f81a6c7ecd32b9467cf57707f9beb0c25e7167a6f
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:     .asciz "USAGE: gs_native_machine_values <width:1..64> <add|sub|mul|and|or|xor|shl|lshr|ashr|ult|slt|neg|not> <a> [b]\n"
+s_op_add:    .asciz "add"
+s_op_sub:    .asciz "sub"
+s_op_mul:    .asciz "mul"
+s_op_and:    .asciz "and"
+s_op_or:     .asciz "or"
+s_op_xor:    .asciz "xor"
+s_op_shl:    .asciz "shl"
+s_op_lshr:   .asciz "lshr"
+s_op_ashr:   .asciz "ashr"
+s_op_ult:    .asciz "ult"
+s_op_slt:    .asciz "slt"
+s_op_neg:    .asciz "neg"
+s_op_not:    .asciz "not"
+s_zero:      .asciz "0\n"
+s_one:       .asciz "1\n"
+
+.section .bss
+out_buf: .space 32
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+# parse_u64(rdi=cstr) -> rax=value, edx=1 if valid non-empty decimal uint64 else 0
+parse_u64:
+    xor rax, rax
+    xor edx, edx
+    movzx ecx, byte ptr [rdi]
+    test cl, cl
+    jz .pu_fail
+.pu_loop:
+    movzx ecx, byte ptr [rdi]
+    test cl, cl
+    jz .pu_ok
+    sub ecx, '0'
+    cmp ecx, 9
+    ja .pu_fail
+    # rax = rax * 10 + ecx, check overflow
+    mov r8, rax
+    mov r9, 10
+    mul r9
+    test rdx, rdx
+    jnz .pu_fail
+    mov r10d, ecx
+    add rax, r10
+    jc .pu_fail
+    inc rdi
+    jmp .pu_loop
+.pu_ok:
+    mov edx, 1
+    ret
+.pu_fail:
+    xor eax, eax
+    xor edx, edx
+    ret
+
+# print_u64_nl(rdi=value)
+print_u64_nl:
+    lea rsi, [rip + out_buf + 31]
+    mov byte ptr [rsi], 0
+    dec rsi
+    mov byte ptr [rsi], 10
+    mov rax, rdi
+    mov rcx, 10
+    test rax, rax
+    jnz .p_loop
+    dec rsi
+    mov byte ptr [rsi], '0'
+    jmp .p_write
+.p_loop:
+    test rax, rax
+    jz .p_write
+    xor rdx, rdx
+    div rcx
+    add dl, '0'
+    dec rsi
+    mov [rsi], dl
+    jmp .p_loop
+.p_write:
+    mov edi, 1
+    call print_fd
+    ret
+
+# make_mask(rdi=width 1..64) -> rax=mask
+make_mask:
+    cmp rdi, 64
+    je .mm_64
+    mov rcx, rdi
+    mov rax, 1
+    shl rax, cl
+    dec rax
+    ret
+.mm_64:
+    mov rax, -1
+    ret
+
+# make_signed(rdi=unsigned_masked, rsi=width 1..64) -> rax=sign-extended i64
+make_signed:
+    mov rcx, rsi
+    dec rcx
+    mov r8, 1
+    shl r8, cl         # sign bit
+    test rdi, r8
+    jz .ms_pos
+    mov rax, rsi
+    cmp rax, 64
+    je .ms_pos
+    mov rax, rdi
+    mov r9, r8
+    neg r9             # upper sign fill
+    or rax, r9
+    ret
+.ms_pos:
+    mov rax, rdi
+    ret
+
+_start:
+    mov r12, [rsp]     # argc
+    lea r13, [rsp + 8] # argv
+    cmp r12, 4
+    jl .usage
+    cmp r12, 5
+    jg .usage
+
+    # width
+    mov rdi, [r13 + 8]
+    call parse_u64
+    test edx, edx
+    jz .usage
+    cmp rax, 1
+    jl .usage
+    cmp rax, 64
+    jg .usage
+    mov rbx, rax       # rbx = width (1..64)
+
+    # mask -> r15
+    mov rdi, rbx
+    call make_mask
+    mov r15, rax
+
+    # op -> r14
+    mov r14, [r13 + 16]
+
+    # parse a -> rbp (masked)
+    mov rdi, [r13 + 24]
+    call parse_u64
+    test edx, edx
+    jz .usage
+    and rax, r15
+    mov rbp, rax
+
+    # unary ops: neg, not (require argc == 4)
+    mov rdi, r14
+    lea rsi, [rip + s_op_neg]
+    call eq_cstr
+    test eax, eax
+    jz .chk_not
+    cmp r12, 4
+    jne .usage
+    mov rdi, rbp
+    neg rdi
+    and rdi, r15
+    jmp .emit_u64
+
+.chk_not:
+    mov rdi, r14
+    lea rsi, [rip + s_op_not]
+    call eq_cstr
+    test eax, eax
+    jz .binary_ops
+    cmp r12, 4
+    jne .usage
+    mov rdi, rbp
+    not rdi
+    and rdi, r15
+    jmp .emit_u64
+
+.binary_ops:
+    cmp r12, 5
+    jne .usage
+    # parse b -> r11 (masked)
+    mov rdi, [r13 + 32]
+    call parse_u64
+    test edx, edx
+    jz .usage
+    and rax, r15
+    mov r11, rax       # save b in r11 (use callee-saved? push/pop around eq_cstr!)
+    push r11
+
+    mov rdi, r14
+    lea rsi, [rip + s_op_add]
+    call eq_cstr
+    test eax, eax
+    jz .chk_sub
+    pop r11
+    mov rdi, rbp
+    add rdi, r11
+    and rdi, r15
+    jmp .emit_u64
+
+.chk_sub:
+    mov rdi, r14
+    lea rsi, [rip + s_op_sub]
+    call eq_cstr
+    test eax, eax
+    jz .chk_mul
+    pop r11
+    mov rdi, rbp
+    sub rdi, r11
+    and rdi, r15
+    jmp .emit_u64
+
+.chk_mul:
+    mov rdi, r14
+    lea rsi, [rip + s_op_mul]
+    call eq_cstr
+    test eax, eax
+    jz .chk_and
+    pop r11
+    mov rax, rbp
+    mul r11
+    and rax, r15
+    mov rdi, rax
+    jmp .emit_u64
+
+.chk_and:
+    mov rdi, r14
+    lea rsi, [rip + s_op_and]
+    call eq_cstr
+    test eax, eax
+    jz .chk_or
+    pop r11
+    mov rdi, rbp
+    and rdi, r11
+    jmp .emit_u64
+
+.chk_or:
+    mov rdi, r14
+    lea rsi, [rip + s_op_or]
+    call eq_cstr
+    test eax, eax
+    jz .chk_xor
+    pop r11
+    mov rdi, rbp
+    or rdi, r11
+    jmp .emit_u64
+
+.chk_xor:
+    mov rdi, r14
+    lea rsi, [rip + s_op_xor]
+    call eq_cstr
+    test eax, eax
+    jz .chk_shl
+    pop r11
+    mov rdi, rbp
+    xor rdi, r11
+    jmp .emit_u64
+
+.chk_shl:
+    mov rdi, r14
+    lea rsi, [rip + s_op_shl]
+    call eq_cstr
+    test eax, eax
+    jz .chk_lshr
+    pop r11
+    cmp r11, rbx
+    jae .ret_zero
+    mov rcx, r11
+    mov rdi, rbp
+    shl rdi, cl
+    and rdi, r15
+    jmp .emit_u64
+
+.chk_lshr:
+    mov rdi, r14
+    lea rsi, [rip + s_op_lshr]
+    call eq_cstr
+    test eax, eax
+    jz .chk_ashr
+    pop r11
+    cmp r11, rbx
+    jae .ret_zero
+    mov rcx, r11
+    mov rdi, rbp
+    shr rdi, cl
+    jmp .emit_u64
+
+.chk_ashr:
+    mov rdi, r14
+    lea rsi, [rip + s_op_ashr]
+    call eq_cstr
+    test eax, eax
+    jz .chk_ult
+    pop r11
+    mov rdi, rbp
+    mov rsi, rbx
+    call make_signed
+    cmp r11, rbx
+    jae .ashr_overshift
+    mov rcx, r11
+    sar rax, cl
+    and rax, r15
+    mov rdi, rax
+    jmp .emit_u64
+.ashr_overshift:
+    test rax, rax
+    js .ashr_neg
+    xor edi, edi
+    jmp .emit_u64
+.ashr_neg:
+    mov rdi, r15
+    jmp .emit_u64
+
+.chk_ult:
+    mov rdi, r14
+    lea rsi, [rip + s_op_ult]
+    call eq_cstr
+    test eax, eax
+    jz .chk_slt
+    pop r11
+    cmp rbp, r11
+    jb .ret_one
+    jmp .ret_zero
+
+.chk_slt:
+    mov rdi, r14
+    lea rsi, [rip + s_op_slt]
+    call eq_cstr
+    test eax, eax
+    jz .bad_pop
+    pop r11
+    mov rdi, rbp
+    mov rsi, rbx
+    call make_signed
+    push rax
+    mov rdi, r11
+    mov rsi, rbx
+    call make_signed
+    mov r8, rax
+    pop rax
+    cmp rax, r8
+    jl .ret_one
+    jmp .ret_zero
+
+.bad_pop:
+    pop r11
+    jmp .usage
+
+.ret_zero:
+    mov edi, 1
+    lea rsi, [rip + s_zero]
+    call print_fd
+    jmp .done
+
+.ret_one:
+    mov edi, 1
+    lea rsi, [rip + s_one]
+    call print_fd
+    jmp .done
+
+.emit_u64:
+    call print_u64_nl
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b6/src/gs_capture_receipt.s	1902	499b6d981c4a8b9ff9823bdb708ed445e6de6f4568c6ab1486683447f88d57a4
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:   .asciz "USAGE: gs_capture_receipt <schema|kernel-files|manifest-readers>\n"
+s_cmd_sch: .asciz "schema"
+s_cmd_kf:  .asciz "kernel-files"
+s_cmd_mr:  .asciz "manifest-readers"
+
+s_sch:
+    .asciz "gs-code/capture-receipt-v1\n"
+
+s_kf:
+    .ascii "engine.mjs\n"
+    .ascii "capture-receipt.mjs\n"
+    .ascii "observations.mjs\n"
+    .ascii "workspace.mjs\n"
+    .ascii "snapshot.mjs\n"
+    .ascii "snapshot-merkle.mjs\n"
+    .ascii "fragment-snapshot.mjs\n"
+    .ascii "flow-model.mjs\n"
+    .ascii "interfaces.mjs\n"
+    .ascii "http-shapes.mjs\n"
+    .ascii "traversal.mjs\n"
+    .asciz "ordered-records.mjs\n"
+
+s_mr:
+    .ascii "gs.manifest\n"
+    .asciz "gs.realpath\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_sch]
+    call eq_cstr
+    test eax, eax
+    jz .chk_kf
+    lea rsi, [rip + s_sch]
+    jmp .ok
+
+.chk_kf:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_kf]
+    call eq_cstr
+    test eax, eax
+    jz .chk_mr
+    lea rsi, [rip + s_kf]
+    jmp .ok
+
+.chk_mr:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_mr]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    lea rsi, [rip + s_mr]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b6/src/gs_native_semantics.s	2120	9ad4e03c73a3fb7a4bfea202faeb5245a5ae92712cf5c2061ae97f7007a3ce77
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_native_semantics <construct|signatures|reductions|lazy>\n"
+s_cmd_con:  .asciz "construct"
+s_cmd_sig:  .asciz "signatures"
+s_cmd_red:  .asciz "reductions"
+s_cmd_lazy: .asciz "lazy"
+
+s_con:
+    .ascii "prefix:0:0:0:1\n"
+    .ascii "infix:1:0:0:1\n"
+    .asciz "conditional:1:1:1:1,2,1\n"
+
+s_sig:
+    .ascii "call:0:0:0:0:0:\n"
+    .ascii "map_ints:1:4:4:1:4:1,1\n"
+    .ascii "iterate:2:1:1:-1:-1:-1,1\n"
+    .asciz "fold:2:3:4:-1:-1:-1,1,1\n"
+
+s_red:
+    .ascii "sum:1:0:1:1\n"
+    .ascii "count:1:0:2:2\n"
+    .ascii "all:2:1:2:3\n"
+    .ascii "any:2:0:2:4\n"
+    .ascii "filter_ints:4:0:2:5\n"
+    .asciz "find_index:1:-1:2:6\n"
+
+s_lazy:
+    .ascii "if:2:1\n"
+    .ascii "and:0:1\n"
+    .asciz "or:1:0\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_con]
+    call eq_cstr
+    test eax, eax
+    jz .chk_sig
+    lea rsi, [rip + s_con]
+    jmp .ok
+
+.chk_sig:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_sig]
+    call eq_cstr
+    test eax, eax
+    jz .chk_red
+    lea rsi, [rip + s_sig]
+    jmp .ok
+
+.chk_red:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_red]
+    call eq_cstr
+    test eax, eax
+    jz .chk_lazy
+    lea rsi, [rip + s_red]
+    jmp .ok
+
+.chk_lazy:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_lazy]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    lea rsi, [rip + s_lazy]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b6/src/gs_native_syntax.s	1907	27c03e4aaef2c9795d9efe8f1dc0853406e81c665bfd6d19692787236561d5bc
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_native_syntax <infix|prefix|conditional>\n"
+s_cmd_inf:  .asciz "infix"
+s_cmd_pre:  .asciz "prefix"
+s_cmd_cond: .asciz "conditional"
+
+s_inf:
+    .ascii "infix:or:||:1:2:0:\n"
+    .ascii "infix:and:&&:2:3:0:\n"
+    .ascii "infix:eq:==:3:4:0:\n"
+    .ascii "infix:ne:!=:3:4:0:\n"
+    .ascii "infix:lt:<:4:5:1:\n"
+    .ascii "infix:lte:<=:4:5:1:\n"
+    .ascii "infix:gt:>:4:5:1:\n"
+    .ascii "infix:gte:>=:4:5:1:\n"
+    .ascii "infix:add:+:5:6:0:\n"
+    .ascii "infix:sub:-:5:6:0:\n"
+    .asciz "infix:mul:*:6:7:0:\n"
+
+s_pre:
+    .ascii "prefix:not:!:7:7:0:\n"
+    .asciz "prefix:neg:-:7:7:0:\n"
+
+s_cond:
+    .asciz "conditional:if:?:0:0:0::\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_inf]
+    call eq_cstr
+    test eax, eax
+    jz .chk_pre
+    lea rsi, [rip + s_inf]
+    jmp .ok
+
+.chk_pre:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_pre]
+    call eq_cstr
+    test eax, eax
+    jz .chk_cond
+    lea rsi, [rip + s_pre]
+    jmp .ok
+
+.chk_cond:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_cond]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    lea rsi, [rip + s_cond]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b7/src/gs_agent_guide.s	2455	3cda301f8b9f40bbf90fd776d06a369728428afe761144a2b78b9e6561f62b7d
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_agent_guide <topics|has <topic>>\n"
+s_cmd_topics: .asciz "topics"
+s_cmd_has:    .asciz "has"
+s_yes:        .asciz "YES\n"
+s_no:         .asciz "NO\n"
+
+s_topics:
+    .ascii "all\n"
+    .ascii "start\n"
+    .ascii "develop\n"
+    .ascii "contribute\n"
+    .ascii "native\n"
+    .ascii "physical\n"
+    .ascii "tensor\n"
+    .ascii "language\n"
+    .ascii "language-gguf\n"
+    .ascii "state\n"
+    .ascii "relations\n"
+    .ascii "interop\n"
+    .ascii "research\n"
+    .asciz "selfhost\n"
+
+t0:  .asciz "all"
+t1:  .asciz "start"
+t2:  .asciz "develop"
+t3:  .asciz "contribute"
+t4:  .asciz "native"
+t5:  .asciz "physical"
+t6:  .asciz "tensor"
+t7:  .asciz "language"
+t8:  .asciz "language-gguf"
+t9:  .asciz "state"
+t10: .asciz "relations"
+t11: .asciz "interop"
+t12: .asciz "research"
+t13: .asciz "selfhost"
+
+.section .data
+topic_ptrs:
+    .quad t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, 0
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_topics]
+    call eq_cstr
+    test eax, eax
+    jz .chk_has
+    cmp r12, 2
+    jne .usage
+    mov edi, 1
+    lea rsi, [rip + s_topics]
+    call print_fd
+    jmp .done
+
+.chk_has:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_has]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+
+    mov r15, [r13 + 16]
+    lea rbx, [rip + topic_ptrs]
+.loop:
+    mov rsi, [rbx]
+    test rsi, rsi
+    jz .not_found
+    mov rdi, r15
+    call eq_cstr
+    test eax, eax
+    jnz .found
+    add rbx, 8
+    jmp .loop
+
+.found:
+    mov edi, 1
+    lea rsi, [rip + s_yes]
+    call print_fd
+.done:
+    xor edi, edi
+    call gs_sys_exit_group
+
+.not_found:
+    mov edi, 1
+    lea rsi, [rip + s_no]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b7/src/gs_native_tensor_backend.s	3117	6dd8b4fc8d4adaeec86631c7c2d38a3e66edf8fec3c771d2e80ca1797053a8f2
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_native_tensor_backend <backends|flags|is-linear <name>>\n"
+s_err_unk:  .asciz "ERROR: GS unknown tensor backend\n"
+s_cmd_bk:   .asciz "backends"
+s_cmd_fl:   .asciz "flags"
+s_cmd_lin:  .asciz "is-linear"
+s_yes:      .asciz "YES\n"
+s_no:       .asciz "NO\n"
+
+s_backends:
+    .ascii "auto\n"
+    .ascii "js\n"
+    .ascii "wasm-simd\n"
+    .ascii "cpu-scalar\n"
+    .ascii "cpu-avx2\n"
+    .ascii "cpu-avx512\n"
+    .asciz "wasm-hybrid\n"
+
+s_flags:
+    .ascii "-std=c11\n"
+    .ascii "-O3\n"
+    .ascii "-fPIC\n"
+    .ascii "-shared\n"
+    .ascii "-fno-fast-math\n"
+    .ascii "-ffp-contract=off\n"
+    .ascii "-fno-tree-vectorize\n"
+    .ascii "-fexcess-precision=standard\n"
+    .asciz "-fopenmp\n"
+
+b_auto:   .asciz "auto"
+b_js:     .asciz "js"
+b_wsimd:  .asciz "wasm-simd"
+b_cscal:  .asciz "cpu-scalar"
+b_cavx2:  .asciz "cpu-avx2"
+b_cavx5:  .asciz "cpu-avx512"
+b_whyb:   .asciz "wasm-hybrid"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_bk]
+    call eq_cstr
+    test eax, eax
+    jz .chk_fl
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_backends]
+    jmp .ok
+
+.chk_fl:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_fl]
+    call eq_cstr
+    test eax, eax
+    jz .chk_lin
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_flags]
+    jmp .ok
+
+.chk_lin:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_lin]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+
+    mov r15, [r13 + 16]
+
+    mov rdi, r15
+    lea rsi, [rip + b_wsimd]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_yes
+
+    mov rdi, r15
+    lea rsi, [rip + b_whyb]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_yes
+
+    mov rdi, r15
+    lea rsi, [rip + b_auto]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_no
+
+    mov rdi, r15
+    lea rsi, [rip + b_js]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_no
+
+    mov rdi, r15
+    lea rsi, [rip + b_cscal]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_no
+
+    mov rdi, r15
+    lea rsi, [rip + b_cavx2]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_no
+
+    mov rdi, r15
+    lea rsi, [rip + b_cavx5]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_no
+
+    mov edi, 2
+    lea rsi, [rip + s_err_unk]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.ret_yes:
+    lea rsi, [rip + s_yes]
+    jmp .ok
+.ret_no:
+    lea rsi, [rip + s_no]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b7/src/gs_snapshot_access.s	3797	3f20b109b0ed5498e21cb0bceff5ca071a3a2adb500dc8e2e0e0bf0a267e3932
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_snapshot_access <collections|fields <collection>>\n"
+s_err_unk:  .asciz "ERROR: Unknown snapshot collection\n"
+s_cmd_cols: .asciz "collections"
+s_cmd_flds: .asciz "fields"
+
+s_cols:
+    .ascii "inputs\n"
+    .ascii "nodes\n"
+    .ascii "edges\n"
+    .ascii "effects\n"
+    .ascii "boundaries\n"
+    .ascii "flow.ports\n"
+    .ascii "flow.edges\n"
+    .ascii "flow.boundaries\n"
+    .ascii "interfaces.facts\n"
+    .ascii "interfaces.links\n"
+    .asciz "interfaces.checks\n"
+
+c_inputs:   .asciz "inputs"
+c_nodes:    .asciz "nodes"
+c_edges:    .asciz "edges"
+c_effects:  .asciz "effects"
+c_bounds:   .asciz "boundaries"
+c_fports:   .asciz "flow.ports"
+c_fedges:   .asciz "flow.edges"
+c_fbounds:  .asciz "flow.boundaries"
+c_ifacts:   .asciz "interfaces.facts"
+c_ilinks:   .asciz "interfaces.links"
+c_ichecks:  .asciz "interfaces.checks"
+
+f_inputs:   .asciz "file\n"
+f_nodes:    .asciz "id\nname\nfile\nowner\n"
+f_edges:    .asciz "from\nto\n"
+f_owner:    .asciz "owner\n"
+f_fports:   .asciz "id\nowner\n"
+f_ifacts:   .asciz "owner\nid\n"
+f_endp:     .asciz "endpoint\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_cols]
+    call eq_cstr
+    test eax, eax
+    jz .chk_flds
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_cols]
+    jmp .ok
+
+.chk_flds:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_flds]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+
+    mov r15, [r13 + 16]
+
+    mov rdi, r15
+    lea rsi, [rip + c_inputs]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_inputs
+
+    mov rdi, r15
+    lea rsi, [rip + c_nodes]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_nodes
+
+    mov rdi, r15
+    lea rsi, [rip + c_edges]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_edges
+
+    mov rdi, r15
+    lea rsi, [rip + c_effects]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_owner
+
+    mov rdi, r15
+    lea rsi, [rip + c_bounds]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_owner
+
+    mov rdi, r15
+    lea rsi, [rip + c_fports]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_fports
+
+    mov rdi, r15
+    lea rsi, [rip + c_fedges]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_edges
+
+    mov rdi, r15
+    lea rsi, [rip + c_fbounds]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_owner
+
+    mov rdi, r15
+    lea rsi, [rip + c_ifacts]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_ifacts
+
+    mov rdi, r15
+    lea rsi, [rip + c_ilinks]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_endp
+
+    mov rdi, r15
+    lea rsi, [rip + c_ichecks]
+    call eq_cstr
+    test eax, eax
+    jnz .ret_endp
+
+    mov edi, 2
+    lea rsi, [rip + s_err_unk]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.ret_inputs: lea rsi, [rip + f_inputs]; jmp .ok
+.ret_nodes:  lea rsi, [rip + f_nodes];  jmp .ok
+.ret_edges:  lea rsi, [rip + f_edges];  jmp .ok
+.ret_owner:  lea rsi, [rip + f_owner];  jmp .ok
+.ret_fports: lea rsi, [rip + f_fports]; jmp .ok
+.ret_ifacts: lea rsi, [rip + f_ifacts]; jmp .ok
+.ret_endp:   lea rsi, [rip + f_endp]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b8/src/gs_native_program_codec.s	2258	96969979eb5a9f21a11b4fa8bef62b92e4c1ae23157f0fa8f76a86d6fc0fbaa7
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_native_program_codec <graph-schema|wire-schema|is-hash <value>>\n"
+s_cmd_graph:  .asciz "graph-schema"
+s_cmd_wire:   .asciz "wire-schema"
+s_cmd_hash:   .asciz "is-hash"
+s_graph:      .asciz "gs-code/native-v1\n"
+s_wire:       .asciz "gs-code/native-program-dag-v1\n"
+s_yes:        .asciz "YES\n"
+s_no:         .asciz "NO\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+is_hex64:
+    xor ecx, ecx
+.h_loop:
+    movzx eax, byte ptr [rdi + rcx]
+    test al, al
+    jz .h_end
+    cmp ecx, 64
+    jae .h_no
+    cmp al, '0'
+    jb .h_no
+    cmp al, '9'
+    jbe .h_next
+    cmp al, 'a'
+    jb .h_no
+    cmp al, 'f'
+    ja .h_no
+.h_next:
+    inc ecx
+    jmp .h_loop
+.h_end:
+    cmp ecx, 64
+    jne .h_no
+    mov eax, 1
+    ret
+.h_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jl .usage
+
+    mov r14, [r13 + 8]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_graph]
+    call eq_cstr
+    test eax, eax
+    jz .chk_wire
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_graph]
+    jmp .ok
+
+.chk_wire:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_wire]
+    call eq_cstr
+    test eax, eax
+    jz .chk_hash
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + s_wire]
+    jmp .ok
+
+.chk_hash:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_hash]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    cmp r12, 3
+    jne .usage
+    mov rdi, [r13 + 16]
+    call is_hex64
+    test eax, eax
+    jz .not_hash
+    lea rsi, [rip + s_yes]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.not_hash:
+    mov edi, 1
+    lea rsi, [rip + s_no]
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b8/src/gs_native_tensor_dispatch.s	2423	e8058b417d3310fb6fbc37091f23e33b67acd23c6fdc0d953b3f8bb2813d3250
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:   .asciz "USAGE: gs_native_tensor_dispatch <schema|cpu-modes|formats|objectives|omp-env>\n"
+s_cmd_sch: .asciz "schema"
+s_cmd_cpu: .asciz "cpu-modes"
+s_cmd_fmt: .asciz "formats"
+s_cmd_obj: .asciz "objectives"
+s_cmd_omp: .asciz "omp-env"
+
+s_sch:
+    .asciz "gs-code/native-tensor-dispatch-v1\n"
+
+s_cpu:
+    .ascii "cpu-scalar\n"
+    .ascii "cpu-avx2\n"
+    .asciz "cpu-avx512\n"
+
+s_fmt:
+    .ascii "fp16\n"
+    .ascii "bf16\n"
+    .ascii "int8\n"
+    .ascii "int4\n"
+    .ascii "ggml-f32\n"
+    .ascii "ggml-f16\n"
+    .ascii "ggml-q8_0\n"
+    .ascii "ggml-q4_k\n"
+    .ascii "ggml-iq4_nl\n"
+    .asciz "ggml-bf16\n"
+
+s_obj:
+    .ascii "latency\n"
+    .asciz "cpu-time\n"
+
+s_omp:
+    .ascii "OMP_DYNAMIC\n"
+    .ascii "OMP_THREAD_LIMIT\n"
+    .ascii "OMP_PROC_BIND\n"
+    .ascii "OMP_PLACES\n"
+    .ascii "OMP_WAIT_POLICY\n"
+    .ascii "GOMP_SPINCOUNT\n"
+    .asciz "GOMP_CPU_AFFINITY\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+eq_cstr:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_sch]
+    call eq_cstr
+    test eax, eax
+    jz .chk_cpu
+    lea rsi, [rip + s_sch]
+    jmp .ok
+
+.chk_cpu:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_cpu]
+    call eq_cstr
+    test eax, eax
+    jz .chk_fmt
+    lea rsi, [rip + s_cpu]
+    jmp .ok
+
+.chk_fmt:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_fmt]
+    call eq_cstr
+    test eax, eax
+    jz .chk_obj
+    lea rsi, [rip + s_fmt]
+    jmp .ok
+
+.chk_obj:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_obj]
+    call eq_cstr
+    test eax, eax
+    jz .chk_omp
+    lea rsi, [rip + s_obj]
+    jmp .ok
+
+.chk_omp:
+    mov rdi, r14
+    lea rsi, [rip + s_cmd_omp]
+    call eq_cstr
+    test eax, eax
+    jz .usage
+    lea rsi, [rip + s_omp]
+
+.ok:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b8/src/gs_zero_dep_elf_audit.s	3317	e11e6b1bda317006ed8ae874aab2717c3fa7439a418352e9ab599f499c757c72
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:    .asciz "USAGE: gs_zero_dep_elf_audit <elf-path>\n"
+s_ok:       .asciz "OK\n"
+s_err_open: .asciz "open-error\n"
+s_err_elf:  .asciz "not-an-elf\n"
+s_err_cls:  .asciz "not-elf64-le\n"
+s_err_type: .asciz "not-et-exec\n"
+s_err_intp: .asciz "has-interp\n"
+s_err_dyn:  .asciz "has-dynamic\n"
+s_err_ph:   .asciz "bad-phdr\n"
+
+.section .bss
+hdr_buf: .space 64
+ph_buf:  .space 1024
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    # open(path, O_RDONLY=0, 0) via syscall 2
+    mov eax, 2
+    mov rdi, [r13 + 8]
+    xor esi, esi
+    xor edx, edx
+    syscall
+    test rax, rax
+    js .fail_open
+    mov r14, rax       # fd
+
+    # read 64-byte ELF header via syscall 0
+    xor eax, eax
+    mov rdi, r14
+    lea rsi, [rip + hdr_buf]
+    mov edx, 64
+    syscall
+    cmp rax, 64
+    jne .fail_elf_close
+
+    lea rbx, [rip + hdr_buf]
+    # Magic 7f 45 4c 46
+    cmp dword ptr [rbx], 0x464c457f
+    jne .fail_elf_close
+
+    # ELFCLASS64=2, ELFDATA2LSB=1
+    cmp byte ptr [rbx + 4], 2
+    jne .fail_cls_close
+    cmp byte ptr [rbx + 5], 1
+    jne .fail_cls_close
+
+    # e_type == ET_EXEC (2)
+    cmp word ptr [rbx + 16], 2
+    jne .fail_type_close
+
+    # e_phoff (u64 @ +32), e_phentsize (u16 @ +54), e_phnum (u16 @ +56)
+    mov r15, [rbx + 32]
+    movzx r12d, word ptr [rbx + 54]
+    movzx r13d, word ptr [rbx + 56]
+    cmp r12d, 56
+    jb .fail_ph_close
+    cmp r13d, 16
+    ja .fail_ph_close
+    imul r12d, r13d    # total ph bytes
+    cmp r12d, 1024
+    ja .fail_ph_close
+
+    # pread(fd, ph_buf, total, e_phoff) via syscall 17
+    mov eax, 17
+    mov rdi, r14
+    lea rsi, [rip + ph_buf]
+    mov edx, r12d
+    mov r10, r15
+    syscall
+    cmp rax, r12
+    jne .fail_ph_close
+
+    # close(fd) via syscall 3
+    mov eax, 3
+    mov rdi, r14
+    syscall
+
+    # Scan program headers
+    lea rbx, [rip + ph_buf]
+    movzx r12d, word ptr [rip + hdr_buf + 54]
+    xor ecx, ecx
+.ph_loop:
+    cmp ecx, r13d
+    jge .all_ok
+    mov eax, dword ptr [rbx]
+    cmp eax, 3         # PT_INTERP
+    je .fail_intp
+    cmp eax, 2         # PT_DYNAMIC
+    je .fail_dyn
+    add rbx, r12
+    inc ecx
+    jmp .ph_loop
+
+.all_ok:
+    mov edi, 1
+    lea rsi, [rip + s_ok]
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.fail_open:
+    lea rsi, [rip + s_err_open]
+    jmp .fail1
+.fail_elf_close:
+    mov eax, 3
+    mov rdi, r14
+    syscall
+    lea rsi, [rip + s_err_elf]
+    jmp .fail1
+.fail_cls_close:
+    mov eax, 3
+    mov rdi, r14
+    syscall
+    lea rsi, [rip + s_err_cls]
+    jmp .fail1
+.fail_type_close:
+    mov eax, 3
+    mov rdi, r14
+    syscall
+    lea rsi, [rip + s_err_type]
+    jmp .fail1
+.fail_ph_close:
+    mov eax, 3
+    mov rdi, r14
+    syscall
+    lea rsi, [rip + s_err_ph]
+    jmp .fail1
+.fail_intp:
+    lea rsi, [rip + s_err_intp]
+    jmp .fail1
+.fail_dyn:
+    lea rsi, [rip + s_err_dyn]
+.fail1:
+    mov edi, 2
+    call print_fd
+    mov edi, 1
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b9/src/gs_coverage_catalog.s	2320	7e1829c9941f9c7661017203c6b508580188786ee9803adb08bd5661a7d668a2
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:        .asciz "USAGE: gs_coverage_catalog <input-schema|output-schema|receipt-keys|test-keys|file-keys>\n"
+s_err_cmd:      .asciz "unknown-command\n"
+
+c_in_schema:    .asciz "input-schema"
+c_out_schema:   .asciz "output-schema"
+c_rec_keys:     .asciz "receipt-keys"
+c_test_keys:    .asciz "test-keys"
+c_file_keys:    .asciz "file-keys"
+
+v_in_schema:    .asciz "gs-code/test-coverage-v1\n"
+v_out_schema:   .asciz "gs-code/test-catalog-v1\n"
+v_rec_keys:     .asciz "schema\nsnapshotHash\ntests\n"
+v_test_keys:    .asciz "id\nfiles\n"
+v_file_keys:    .asciz "file\nhash\nlines\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_in_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_in
+
+    mov rdi, r14
+    lea rsi, [rip + c_out_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_out
+
+    mov rdi, r14
+    lea rsi, [rip + c_rec_keys]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_rec
+
+    mov rdi, r14
+    lea rsi, [rip + c_test_keys]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_test
+
+    mov rdi, r14
+    lea rsi, [rip + c_file_keys]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_file
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_in:
+    lea rsi, [rip + v_in_schema]
+    jmp .ok_print
+.do_out:
+    lea rsi, [rip + v_out_schema]
+    jmp .ok_print
+.do_rec:
+    lea rsi, [rip + v_rec_keys]
+    jmp .ok_print
+.do_test:
+    lea rsi, [rip + v_test_keys]
+    jmp .ok_print
+.do_file:
+    lea rsi, [rip + v_file_keys]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b9/src/gs_http_shapes.s	3464	6929cc6ca624e451014f19597fe433923fbdbb7e647b301b5c5650de91f02de6
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:      .asciz "USAGE: gs_http_shapes <schema|types|kinds|check-type <t>|check-role <r>>\n"
+s_err_cmd:    .asciz "unknown-command\n"
+
+c_schema:     .asciz "schema"
+c_types:      .asciz "types"
+c_kinds:      .asciz "kinds"
+c_check_type: .asciz "check-type"
+c_check_role: .asciz "check-role"
+
+v_schema:     .asciz "gs-code/http-shapes-v1\n"
+v_types:      .asciz "string\nnumber\nboolean\nnull\nunknown\n"
+v_kinds:      .asciz "expected\nobserved\n"
+v_expected:   .asciz "expected\n"
+v_observed:   .asciz "observed\n"
+v_one:        .asciz "1\n"
+v_zero:       .asciz "0\n"
+
+t_string:     .asciz "string"
+t_number:     .asciz "number"
+t_boolean:    .asciz "boolean"
+t_null:       .asciz "null"
+t_unknown:    .asciz "unknown"
+r_consume:    .asciz "consume"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jb .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_schema
+
+    mov rdi, r14
+    lea rsi, [rip + c_types]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_types
+
+    mov rdi, r14
+    lea rsi, [rip + c_kinds]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_kinds
+
+    mov rdi, r14
+    lea rsi, [rip + c_check_type]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_check_type
+
+    mov rdi, r14
+    lea rsi, [rip + c_check_role]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_check_role
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_schema:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_schema]
+    jmp .ok_print
+.do_types:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_types]
+    jmp .ok_print
+.do_kinds:
+    cmp r12, 2
+    jne .usage
+    lea rsi, [rip + v_kinds]
+    jmp .ok_print
+
+.do_check_type:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+
+    mov rdi, r15
+    lea rsi, [rip + t_string]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .type_yes
+
+    mov rdi, r15
+    lea rsi, [rip + t_number]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .type_yes
+
+    mov rdi, r15
+    lea rsi, [rip + t_boolean]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .type_yes
+
+    mov rdi, r15
+    lea rsi, [rip + t_null]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .type_yes
+
+    mov rdi, r15
+    lea rsi, [rip + t_unknown]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .type_yes
+
+    lea rsi, [rip + v_zero]
+    jmp .ok_print
+.type_yes:
+    lea rsi, [rip + v_one]
+    jmp .ok_print
+
+.do_check_role:
+    cmp r12, 3
+    jne .usage
+    mov r15, [r13 + 16]
+    mov rdi, r15
+    lea rsi, [rip + r_consume]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .role_exp
+    lea rsi, [rip + v_observed]
+    jmp .ok_print
+.role_exp:
+    lea rsi, [rip + v_expected]
+    jmp .ok_print
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+selfhost-pure-gs/legacy-convergence/b9/src/gs_native_call_admission.s	2331	f8fe2585537b1a7a444adbe139a654e03415b7f534275b6232bd3dc1cf061bcc
+.intel_syntax noprefix
+.global _start
+
+.section .rodata
+s_usage:        .asciz "USAGE: gs_native_call_admission <method|composition-schema|claim|default-max-work|verify-max-work>\n"
+s_err_cmd:      .asciz "unknown-command\n"
+
+c_method:       .asciz "method"
+c_schema:       .asciz "composition-schema"
+c_claim:        .asciz "claim"
+c_def_work:     .asciz "default-max-work"
+c_ver_work:     .asciz "verify-max-work"
+
+v_method:       .asciz "checked-native-call-safety-v1\n"
+v_schema:       .asciz "gs-code/admitted-call-composition-v1\n"
+v_claim:        .asciz "call-safe\n"
+v_def_work:     .asciz "100000\n"
+v_ver_work:     .asciz "200000\n"
+
+.section .text
+
+print_fd:
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    mov rdi, rbx
+    mov rsi, r12
+    call gs_sys_write_all
+    pop r12
+    pop rbx
+    ret
+
+gs_cstr_eq:
+.eq_l:
+    mov al, [rdi]
+    mov cl, [rsi]
+    cmp al, cl
+    jne .eq_no
+    test al, al
+    jz .eq_yes
+    inc rdi
+    inc rsi
+    jmp .eq_l
+.eq_yes:
+    mov eax, 1
+    ret
+.eq_no:
+    xor eax, eax
+    ret
+
+_start:
+    mov r12, [rsp]
+    lea r13, [rsp + 8]
+    cmp r12, 2
+    jne .usage
+
+    mov r14, [r13 + 8]
+
+    mov rdi, r14
+    lea rsi, [rip + c_method]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_method
+
+    mov rdi, r14
+    lea rsi, [rip + c_schema]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_schema
+
+    mov rdi, r14
+    lea rsi, [rip + c_claim]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_claim
+
+    mov rdi, r14
+    lea rsi, [rip + c_def_work]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_def_work
+
+    mov rdi, r14
+    lea rsi, [rip + c_ver_work]
+    call gs_cstr_eq
+    test rax, rax
+    jnz .do_ver_work
+
+    mov edi, 2
+    lea rsi, [rip + s_err_cmd]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
+.do_method:
+    lea rsi, [rip + v_method]
+    jmp .ok_print
+.do_schema:
+    lea rsi, [rip + v_schema]
+    jmp .ok_print
+.do_claim:
+    lea rsi, [rip + v_claim]
+    jmp .ok_print
+.do_def_work:
+    lea rsi, [rip + v_def_work]
+    jmp .ok_print
+.do_ver_work:
+    lea rsi, [rip + v_ver_work]
+
+.ok_print:
+    mov edi, 1
+    call print_fd
+    xor edi, edi
+    call gs_sys_exit_group
+
+.usage:
+    mov edi, 2
+    lea rsi, [rip + s_usage]
+    call print_fd
+    mov edi, 2
+    call gs_sys_exit_group
+
