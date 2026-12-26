@@ -340,7 +340,7 @@ fn imp_apply_step(b:int, _i:int) -> int =
        (let ex = openat_ro_nf(b4, 10112) in
         ex >= 0 ?
           (let c0 = sys_close(ex) in let _w = wr64(b4, 2688, rd64(b4, 2688) + 1) in b4) :
-          (write_file_atomic(b4, 10624, 10112, data_off, data_len, 1) != 0 ?
+          (write_file_atomic(b4, 10624, 10112, data_off, data_len, -1) != 0 ?
             (let e = emit_err(b4, 16605, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
             ((wr64(b4, 2680, rd64(b4, 2680) + 1) & 0) + b4))))) :
    ((phase == 0 && rtype == 83) ?
@@ -351,7 +351,7 @@ fn imp_apply_step(b:int, _i:int) -> int =
        let ex = openat_ro_nf(b3, 10112) in
        ex >= 0 ?
          (let c0 = sys_close(ex) in b3) :
-         (write_file_atomic(b3, 11648, 10112, data_off, data_len, 1) != 0 ?
+         (write_file_atomic(b3, 11648, 10112, data_off, data_len, -1) != 0 ?
            (let e = emit_err(b3, 17701, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
            ((wr64(b3, 2696, rd64(b3, 2696) + 1) & 0) + b3)))) :
    ((phase == 1 && rtype == 82) ?
@@ -362,7 +362,7 @@ fn imp_apply_step(b:int, _i:int) -> int =
        let b4 = build_path4(b3, 10112, 11136, 12672, 0, 0) in
        mkdir_ok(b4, 11136) != 0 ?
          (let e = emit_err(b4, 16465, 11136, 18987) in ((wr64(e, 2672, 1) & 0) + e)) :
-       (write_file_atomic(b4, 11136, 10112, data_off, data_len, 1) != 0 ?
+       (write_file_atomic(b4, 11136, 10112, data_off, data_len, -1) != 0 ?
          (let e = emit_err(b4, 16617, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
          ((wr64(b4, 2704, rd64(b4, 2704) + 1) & 0) + b4)))) : b0)));
 
@@ -398,10 +398,12 @@ fn cmd_import(b:int) -> int =
         (let z2 = wr64(b5, 2712, 0) + wr64(b5, 2664, 16) in
          let b6 = (z2 & 0) + ((rcnt > 0) ? (iterate(imp_apply_step, rcnt, b5)) : (b5)) in
          rd64(b6, 2672) != 0 ? rd64(b6, 2672) :
-         (let z3 = wr64(b6, 2712, 1) + wr64(b6, 2664, 16) in
-          let b7 = (z3 & 0) + ((rcnt > 0) ? (iterate(imp_apply_step, rcnt, b6)) : (b6)) in
+         (let bs0 = rd64(b6, 2520) == 0 ? fsync_dir(b6, 8192) : b6 in
+          let z3 = wr64(bs0, 2712, 1) + wr64(bs0, 2664, 16) in
+          let b7 = (z3 & 0) + ((rcnt > 0) ? (iterate(imp_apply_step, rcnt, bs0)) : (bs0)) in
           rd64(b7, 2672) != 0 ? rd64(b7, 2672) :
-          (let bo = out_reset(b7) in
+          (let bs1 = rd64(b7, 2520) == 0 ? fsync_dir(b7, 8192) : b7 in
+           let bo = out_reset(bs1) in
            let bo1 = rd64(bo, 2448) != 0 ?
              (let x1 = out_cstr(bo, 19185) in
               let x2 = out_i64(x1, rd64(bo, 2680)) in

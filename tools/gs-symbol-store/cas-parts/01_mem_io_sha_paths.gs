@@ -545,12 +545,12 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
   (let wr = write_all(b, fd, data_off, len) in
    wr < 0 ?
      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
-     (let fs = sys_fsync(fd) in
+     (let fs = do_dir >= 0 ? sys_fsync(fd) : 0 in
       let c2 = sys_close(fd) in
       let rn = sys_rename(b + 12160, b + final_off) in
       rn < 0 ?
         (let u2 = sys_unlink(b + 12160) in -1) :
-        (do_dir != 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
+        (do_dir > 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
 effect(mmap, openat, fstat, getdents64, read, close)
