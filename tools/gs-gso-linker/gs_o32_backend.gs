@@ -730,6 +730,13 @@ effect(mmap)
 effect(mmap)
 fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   let h = sym_hash(b, p1, idlen) in
+  h == 4226788127 ? -13 :
+  h == 2194446366 ? -14 :
+  h == 1138020337 ? -15 :
+  h == 2921056187 ? -37 :
+  h == 1276332610 ? -38 :
+  h == 1119530972 ? -39 :
+  h == 2152277394 ? -40 :
   h == 1471461080 ? -2 :
   h == 3549849531 ? -3 :
   h == 2850023348 ? -4 :
@@ -890,6 +897,12 @@ fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   sid == -36 ? emit_b4(emit_b6(b, 91, 88, 72, 57, 216, 72), 15, 79, 195, 80) :
   emit_u8(emit_u32(emit_b3(emit_u32(emit_b4(b, 72, 139, 132, 36), (nargs >= 3 ? nargs - 3 : 0) * 8), 72, 129, 196), nargs * 8), 80);
 
+fn emit_sys_ext(b:int, sid:int) -> int =
+  sid == -37 ? emit_b4(emit_b5(b, 95, 184, 60, 0, 0), 0, 15, 5, 80) :
+  sid == -38 ? emit_b4(emit_b5(emit_b4(b, 65, 90, 90, 94), 95, 184, 1, 1, 0), 0, 15, 5, 80) :
+  sid == -39 ? emit_b5(emit_b6(emit_b6(b, 65, 89, 65, 88, 65, 90), 90, 94, 95, 184, 9, 0), 0, 0, 15, 5, 80) :
+  emit_b4(emit_b4(emit_b6(emit_b6(emit_b6(emit_b6(b, 94, 49, 255, 186, 3, 0), 0, 0, 65, 186, 34, 0), 0, 0, 73, 199, 192, 255), 255, 255, 255, 69, 49, 201), 184, 9, 0, 0), 0, 15, 5, 80);
+
 fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -2 ? emit_u8(emit_u32(emit_b3(b, 72, 141, 133), 0 - 456), 80) : (
   target_sid == -3 ? emit_b4(emit_b3(b, 91, 88, 72), 139, 4, 216, 80) : (
@@ -913,6 +926,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -21 ? emit_b6(b, 89, 88, 72, 211, 232, 80) : (
   target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
   (target_sid <= -22 && target_sid >= -36) ? emit_ext_builtin(b, target_sid, nargs) : (
+  (target_sid <= -37 && target_sid >= -40) ? emit_sys_ext(b, target_sid) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
@@ -925,7 +939,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
     let b3 = emit_u32(sq(b2, _rr), 0) in
     let b4 = n_stk > 0 ? emit_b4(b3, 72, 131, 196, n_stk * 8) : b3 in
     emit_u8(b4, 80)
-  ))))))))))))))))))))));
+  )))))))))))))))))))))));
 
 // Operator stack helpers
 effect(mmap)
