@@ -70,14 +70,14 @@ fn dig_step(b:int, _i:int) -> int =
   let z = st != 0 ? 0 :
     (let p = sg(b, 16) in
      buf_set_byte(b, 69632 + p, 48 + r) + ss(b, 16, p + 1) + ss(b, 24, q) + (q == 0 ? ss(b, 32, 1) : 0)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn out_i64(b:int, v:int) -> int =
   let b0 = v < 0 ? out_ch(b, 45) : b in
   let uv = v < 0 ? (0 - v) : v in
   let z = ss(b0, 24, uv) + ss(b0, 16, 0) + ss(b0, 32, 0) in
-  let b1 = z != 999999999 ? iterate(dig_step, 24, b0) : b0 in
+  let b1 = iterate(dig_step, 24, b0) in
   iterate(rev_step, sg(b1, 16), b1);
 
 effect(mmap, write)
@@ -634,7 +634,7 @@ fn copy_path_step(b:int, i:int) -> int =
 effect(mmap)
 fn copy_path(b:int, a:int) -> int =
   let z = ss(b, 240, a) + ss(b, 32, 0) in
-  z != 999999999 ? iterate(copy_path_step, 511, b) : b;
+  iterate(copy_path_step, 511, b);
 
 // --- DB lookup helpers ---
 effect(mmap)
@@ -645,7 +645,7 @@ fn fc_step(b:int, i:int) -> int =
 effect(mmap)
 fn find_chat(b:int, id:int) -> int =
   let z = ss(b, 184, 0 - 1) + ss(b, 192, id) in
-  let b1 = z != 999999999 ? iterate(fc_step, sg(b, 40), b) : b in
+  let b1 = iterate(fc_step, sg(b, 40), b) in
   sg(b1, 184);
 
 effect(mmap)
@@ -657,7 +657,7 @@ fn fm_step(b:int, i:int) -> int =
 effect(mmap)
 fn find_member(b:int, cid:int, uid:int) -> int =
   let z = ss(b, 184, 0 - 1) + ss(b, 192, cid) + ss(b, 200, uid) in
-  let b1 = z != 999999999 ? iterate(fm_step, sg(b, 48), b) : b in
+  let b1 = iterate(fm_step, sg(b, 48), b) in
   sg(b1, 184);
 
 effect(mmap)
@@ -668,7 +668,7 @@ fn fg_step(b:int, i:int) -> int =
 effect(mmap)
 fn find_msg(b:int, id:int) -> int =
   let z = ss(b, 184, 0 - 1) + ss(b, 192, id) in
-  let b1 = z != 999999999 ? iterate(fg_step, sg(b, 56), b) : b in
+  let b1 = iterate(fg_step, sg(b, 56), b) in
   sg(b1, 184);
 
 effect(mmap)
@@ -679,7 +679,7 @@ fn fclk_step(b:int, i:int) -> int =
 effect(mmap)
 fn find_clock(b:int, uid:int) -> int =
   let z = ss(b, 184, 0 - 1) + ss(b, 192, uid) in
-  let b1 = z != 999999999 ? iterate(fclk_step, sg(b, 72), b) : b in
+  let b1 = iterate(fclk_step, sg(b, 72), b) in
   sg(b1, 184);
 
 effect(mmap)
@@ -691,7 +691,7 @@ fn dup_men_step(b:int, i:int) -> int =
 effect(mmap)
 fn has_mention(b:int, mid:int, uid:int) -> int =
   let z = ss(b, 264, 0) + ss(b, 192, mid) + ss(b, 200, uid) in
-  let b1 = z != 999999999 ? iterate(dup_men_step, sg(b, 64), b) : b in
+  let b1 = iterate(dup_men_step, sg(b, 64), b) in
   sg(b1, 264);
 
 // --- Core unread / mentions / badge calculations ---
@@ -716,7 +716,7 @@ fn unread_msg_step(b:int, i:int) -> int =
    (is_svc != 0 && is_miss == 0) || del != 0 || sch != 0 || sil != 0) ? b :
   (alb == 0 ? (ss(b, 256, sg(b, 256) + 1) != 999999999 ? b : b) :
    (let z = ss(b, 264, 0) + ss(b, 208, alb) in
-    let b1 = z != 999999999 ? iterate(album_dup_step, sg(b, 176), b) : b in
+    let b1 = iterate(album_dup_step, sg(b, 176), b) in
     sg(b1, 264) != 0 ? b1 :
     (let na = sg(b1, 176) in
      (wr64(b1, 203072 + na * 8, alb) + ss(b1, 176, na + 1) + ss(b1, 256, sg(b1, 256) + 1)) != 999999999 ? b1 : b1)));
@@ -724,7 +724,7 @@ fn unread_msg_step(b:int, i:int) -> int =
 effect(mmap)
 fn calc_chat_unread(b:int, cid:int, uid:int, lr:int) -> int =
   let z = ss(b, 280, cid) + ss(b, 288, uid) + ss(b, 296, lr) + ss(b, 176, 0) + ss(b, 256, 0) in
-  let b1 = z != 999999999 ? iterate(unread_msg_step, sg(b, 56), b) : b in
+  let b1 = iterate(unread_msg_step, sg(b, 56), b) in
   sg(b1, 256);
 
 effect(mmap)
@@ -746,7 +746,7 @@ fn chat_men_step(b:int, i:int) -> int =
 effect(mmap)
 fn calc_chat_mentions(b:int, cid:int, uid:int, lr:int) -> int =
   let z = ss(b, 280, cid) + ss(b, 288, uid) + ss(b, 296, lr) + ss(b, 256, 0) in
-  let b1 = z != 999999999 ? iterate(chat_men_step, sg(b, 64), b) : b in
+  let b1 = iterate(chat_men_step, sg(b, 64), b) in
   sg(b1, 256);
 
 effect(mmap)
@@ -782,9 +782,9 @@ fn badge_mem_step(b:int, i:int) -> int =
    (let b1 = (arch == 0 && mut_u <= sg(b, 304)) ?
       (let u = calc_chat_unread(b, cid, uid, lr) in
        let z = ss(b, 216, sg(b, 216) + u) + ((u > 0 || mark != 0) ? ss(b, 224, sg(b, 224) + 1) : 0) in
-       z != 999999999 ? b : b) : b in
+       b) : b in
     let z2 = ss(b1, 280, cid) + ss(b1, 296, lr) in
-    z2 != 999999999 ? iterate(badge_men_step, sg(b1, 64), b1) : b1));
+    iterate(badge_men_step, sg(b1, 64), b1)));
 
 effect(mmap)
 fn calc_badge(b:int, uid:int) -> int =
@@ -792,7 +792,7 @@ fn calc_badge(b:int, uid:int) -> int =
   ci < 0 ? (0 - 1) :
   (let now = rd64(b, 201024 + ci * 16 + 8) in
    let z = ss(b, 288, uid) + ss(b, 304, now) + ss(b, 216, 0) + ss(b, 224, 0) + ss(b, 232, 0) in
-   let b1 = z != 999999999 ? iterate(badge_mem_step, sg(b, 48), b) : b in
+   let b1 = iterate(badge_mem_step, sg(b, 48), b) in
    sg(b1, 216) >= 0 ? 0 : 0);
 
 // --- Tokenize & parse helpers for --eval ---
@@ -821,12 +821,12 @@ fn tok_loop_step(b:int, _i:int) -> int =
     (let b2 = iterate(scan_tok_step, sg(b1, 96), b1) in
      let p1 = sg(b2, 112) in
      let z = wr64(b2, 70656 + nt * 8, p0) + wr64(b2, 70752 + nt * 8, p1 - p0) + ss(b2, 104, nt + 1) in
-     z != 999999999 ? b2 : b2)));
+     b2)));
 
 effect(mmap)
 fn tokenize_line(b:int) -> int =
   let z = ss(b, 104, 0) + ss(b, 112, 0) + ss(b, 120, 1) in
-  z != 999999999 ? iterate(tok_loop_step, 13, b) : b;
+  iterate(tok_loop_step, 13, b);
 
 fn tok_eq1(b:int, c0:int) -> int =
   (rd64(b, 70752) == 1 && buf_byte(b, 70000 + rd64(b, 70656)) == c0) ? 1 : 0;
@@ -859,7 +859,7 @@ fn parse_tok_i64(b:int, idx:int) -> int =
    let sl = neg == 1 ? (ln - 1) : ln in
    sl == 0 ? (ss(b, 136, 0) != 999999999 ? b : b) :
    (let z = ss(b, 152, st) + ss(b, 128, 0) + ss(b, 136, 1) in
-    let b1 = z != 999999999 ? iterate(parse_tok_step, sl, b) : b in
+    let b1 = iterate(parse_tok_step, sl, b) in
     (sg(b1, 136) == 1 && neg == 1) ? (ss(b1, 128, 0 - sg(b1, 128)) != 999999999 ? b1 : b1) : b1));
 
 effect(mmap)
@@ -887,7 +887,7 @@ fn handle_C(b:int) -> int =
    sg(b2, 40) >= 128 ? fail_code(b2, 10) :
    (let n = sg(b2, 40) in
     let z = wr64(b2, 72000 + n * 16, id) + wr64(b2, 72000 + n * 16 + 8, del) + ss(b2, 40, n + 1) in
-    z != 999999999 ? b2 : b2));
+    b2));
 
 effect(mmap)
 fn p_pos(b:int, idx:int) -> int =
@@ -926,7 +926,7 @@ fn handle_M(b:int) -> int =
            let z = wr64(b7,o,cid) + wr64(b7,o+8,uid) + wr64(b7,o+16,rd64(b7,70848+24)) +
                    wr64(b7,o+24,rd64(b7,70848+32)) + wr64(b7,o+32,rd64(b7,70848+40)) +
                    wr64(b7,o+40,rd64(b7,70848+48)) + wr64(b7,o+48,rd64(b7,70848+56)) + ss(b7,48,n+1) in
-           z != 999999999 ? b7 : b7)))))))));
+           b7)))))))));
 
 effect(mmap)
 fn handle_G(b:int) -> int =
@@ -949,7 +949,7 @@ fn handle_G(b:int) -> int =
                      wr64(b9,o+24,rd64(b9,70848+32)) + wr64(b9,o+32,rd64(b9,70848+40)) +
                      wr64(b9,o+40,rd64(b9,70848+48)) + wr64(b9,o+48,rd64(b9,70848+56)) +
                      wr64(b9,o+56,rd64(b9,70848+64)) + wr64(b9,o+64,rd64(b9,70848+72)) + ss(b9,56,n+1) in
-             z != 999999999 ? b9 : b9)))))))))));
+             b9)))))))))));
 
 effect(mmap)
 fn handle_N(b:int) -> int =
@@ -965,7 +965,7 @@ fn handle_N(b:int) -> int =
       (let n = sg(b3, 64) in
        let o = 176448 + n * 24 in
        let z = wr64(b3,o,mid) + wr64(b3,o+8,uid) + wr64(b3,o+16,cid) + ss(b3,64,n+1) in
-       z != 999999999 ? b3 : b3)))));
+       b3)))));
 
 effect(mmap)
 fn handle_T(b:int) -> int =
@@ -979,7 +979,7 @@ fn handle_T(b:int) -> int =
      sg(b2, 72) >= 128 ? fail_code(b2, 25) :
      (let n = sg(b2, 72) in
       let z = wr64(b2, 201024 + n * 16, uid) + wr64(b2, 201024 + n * 16 + 8, now) + ss(b2, 72, n + 1) in
-      z != 999999999 ? b2 : b2))));
+      b2))));
 
 effect(mmap)
 fn handle_QCHAT(b:int) -> int =
@@ -1011,7 +1011,7 @@ fn scan_nl_step(b:int, _i:int) -> int =
 
 effect(mmap)
 fn copy_line_step(b:int, i:int) -> int =
-  buf_set_byte(b, 70000 + i, buf_byte(b, 220000 + sg(b, 312) + i)) != 999999999 ? b : b;
+  buf_set_byte(b, 70000 + i, buf_byte(b, 220000 + sg(b, 312) + i));
 
 effect(mmap)
 fn eval_line_step(b:int, _i:int) -> int =
@@ -1026,7 +1026,7 @@ fn eval_line_step(b:int, _i:int) -> int =
    (let ll = en - st in
     ll >= 512 ? fail_code(b1, 4) :
     (let z1 = ss(b1, 312, st) + ss(b1, 96, ll) in
-     let b2 = z1 != 999999999 ? iterate(copy_line_step, ll, b1) : b1 in
+     let b2 = iterate(copy_line_step, ll, b1) in
      buf_byte(b2, 70000) == 35 ? b2 :
      (let b3 = tokenize_line(b2) in
       sg(b3, 104) <= 0 ? b3 :
@@ -1053,7 +1053,7 @@ fn read_all_step(b:int, _i:int) -> int =
 effect(mmap)
 fn st_reset(b:int) -> int =
   let z = ss(b,40,0)+ss(b,48,0)+ss(b,56,0)+ss(b,64,0)+ss(b,72,0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, write)
 fn run_selftest(b:int) -> int =
@@ -1073,13 +1073,13 @@ fn run_eval(b:int) -> int =
     (let bp = copy_path(b, 2) in sys_openat(0 - 100, bp + 352000, 0, 0)) in
   fd < 0 ? emit_fail(b, 1) :
   (let z = ss(b, 160, fd) + ss(b, 80, 0) + ss(b, 168, 0) in
-   let b1 = z != 999999999 ? iterate(read_all_step, 128, b) : b in
+   let b1 = iterate(read_all_step, 128, b) in
    let cl = fd != 0 ? sys_close(fd) : 0 in
    (cl >= (0 - 1000) && sg(b1, 168) == 2) ? emit_fail(b1, 2) :
    sg(b1, 168) == 3 ? emit_fail(b1, 3) :
    (let z2 = ss(b1, 88, 0) + ss(b1, 272, 0) + ss(b1, 40, 0) + ss(b1, 48, 0) +
              ss(b1, 56, 0) + ss(b1, 64, 0) + ss(b1, 72, 0) in
-    let b2 = z2 != 999999999 ? iterate(eval_line_step, 4096, b1) : b1 in
+    let b2 = iterate(eval_line_step, 4096, b1) in
     sg(b2, 272) != 0 ? emit_fail(b2, sg(b2, 272)) :
     flush_exit(b2, 0)));
 

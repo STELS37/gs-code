@@ -47,7 +47,7 @@ fn copy_argv_step(b:int, i:int) -> int =
 effect(mmap)
 fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, maxn) + wr64(b, 1816, idx) + wr64(b, 1824, dst) + buf_set_byte(b, dst + maxn, 0) in
-  z != 999999999 ? iterate(copy_argv_step, maxn, b) : b;
+  iterate(copy_argv_step, maxn, b);
 
 effect(mmap)
 fn cmp_eq_step(b:int, i:int) -> int =
@@ -57,7 +57,7 @@ fn cmp_eq_step(b:int, i:int) -> int =
 effect(mmap)
 fn cmp_buf_eq(b:int, a_off:int, b_off:int, n:int) -> int =
   let z = wr64(b, 1840, 1) + wr64(b, 1848, a_off) + wr64(b, 1856, b_off) in
-  let b1 = z != 999999999 ? iterate(cmp_eq_step, n, b) : b in
+  let b1 = iterate(cmp_eq_step, n, b) in
   rd64(b1, 1840);
 
 effect(mmap)
@@ -78,7 +78,7 @@ fn fmt_rev_step(b:int, i:int) -> int =
 effect(mmap, write)
 fn put_u64_pos(fd:int, b:int, v:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1864, v) + wr64(b, 1872, 0) in
-  let b1 = z != 999999999 ? iterate(fmt_step, 24, b) : b in
+  let b1 = iterate(fmt_step, 24, b) in
   let n = rd64(b1, 1872) in
   let b2 = iterate(fmt_rev_step, n, b1) in
   sys_write(fd, b2 + 1920, n);
@@ -659,7 +659,7 @@ fn dotdot_step(b:int, i:int) -> int =
 effect(mmap)
 fn has_dotdot(b:int, p:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, 0) + wr64(b, 1816, p) in
-  let b1 = z != 999999999 ? iterate(dotdot_step, 1020, b) : b in
+  let b1 = iterate(dotdot_step, 1020, b) in
   rd64(b1, 1808);
 
 fn fnv_step(h:int, v:int) -> int =
