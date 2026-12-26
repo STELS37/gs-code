@@ -45,17 +45,17 @@ effect(mmap)
 
 effect(mmap)
 
-fn memeq_step(b:int, i:int) -> int =
+fn sso_memeq_step(b:int, i:int) -> int =
   let z = buf_byte(b, bslice_get_u64_le(b, 1928) + i) != buf_byte(b, bslice_get_u64_le(b, 1936) + i) ? bslice_put_u64_le(b, 1912, 0) : 0 in
   b + (z & 0);
 
 effect(mmap)
-fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
+fn sso_memeq_at(b:int, a:int, bb:int, n:int) -> int =
   let z = bslice_put_u64_le(b, 1928, a) + bslice_put_u64_le(b, 1936, bb) + bslice_put_u64_le(b, 1912, 1) in
-  let b1 = n > 0 ? iterate(memeq_step, n, b + (z & 0)) : (b + (z & 0)) in
+  let b1 = n > 0 ? iterate(sso_memeq_step, n, b + (z & 0)) : (b + (z & 0)) in
   bslice_get_u64_le(b1, 1912);
 
-fn scmp_step(b:int, i:int) -> int =
+fn sso_scmp_step(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 1920) in
   let z = done != 0 ? 0 :
     (let ca = buf_byte(b, bslice_get_u64_le(b, 1928) + i) in
@@ -65,9 +65,9 @@ fn scmp_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
+fn sso_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1928, a) + bslice_put_u64_le(b, 1936, bb) + bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 0) in
-  let b1 = iterate(scmp_step, cap, b + (z & 0)) in
+  let b1 = iterate(sso_scmp_step, cap, b + (z & 0)) in
   bslice_get_u64_le(b1, 1912);
 
 fn zero_step(b:int, i:int) -> int =
@@ -94,7 +94,7 @@ fn ssoc_buf_i64_rev(b:int, i:int) -> int =
      buf_set_byte(b, 1968 + c, 48 + d) + bslice_put_u64_le(b, 1952, c + 1) + bslice_put_u64_le(b, 1944, q)) in
   b + (z & 0);
 
-fn buf_i64_emit(b:int, i:int) -> int =
+fn sso_buf_i64_emit(b:int, i:int) -> int =
   let dst = bslice_get_u64_le(b, 1928) in
   let pos = bslice_get_u64_le(b, 1936) in
   let c = bslice_get_u64_le(b, 1952) in
@@ -108,12 +108,12 @@ fn ssoc_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
   (let z = bslice_put_u64_le(b, 1944, val) + bslice_put_u64_le(b, 1952, 0) + bslice_put_u64_le(b, 1928, dst) + bslice_put_u64_le(b, 1936, pos) in
    let b1 = iterate(ssoc_buf_i64_rev, 24, b + (z & 0)) in
    let c = bslice_get_u64_le(b1, 1952) in
-   let b2 = iterate(buf_i64_emit, c, b1) in
+   let b2 = iterate(sso_buf_i64_emit, c, b1) in
    let z2 = buf_set_byte(b2, dst + pos + c, 0) in
    pos + c);
 
 // ---- CLI argv helper ----
-fn cp_argv_step(b:int, j:int) -> int =
+fn sso_cp_argv_step(b:int, j:int) -> int =
   let done = bslice_get_u64_le(b, 1920) in
   let c = done != 0 ? 0 : cli_argv_byte(bslice_get_u64_le(b, 1904), j) in
   let z = done != 0 ? 0 :
@@ -122,9 +122,9 @@ fn cp_argv_step(b:int, j:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn copy_argv(b:int, idx:int, dst:int) -> int =
+fn sso_copy_argv(b:int, idx:int, dst:int) -> int =
   let z = bslice_put_u64_le(b, 1904, idx) + bslice_put_u64_le(b, 1928, dst) + bslice_put_u64_le(b, 1920, 0) in
-  iterate(cp_argv_step, 510, b + (z & 0));
+  iterate(sso_cp_argv_step, 510, b + (z & 0));
 
 // ---- Low-level I/O helpers ----
 effect(mmap, write)
@@ -155,22 +155,22 @@ fn occ_out_cstr(b:int, s:int) -> int =
   let z = bslice_put_u64_le(b, 2048, p) in
   b + (z & 0);
 effect(mmap)
-fn out_bytes(b:int, s:int, n:int) -> int =
+fn sso_out_bytes(b:int, s:int, n:int) -> int =
   let p = buf_app_bytes(b, 65536, bslice_get_u64_le(b, 2048), s, n, 130000) in
   let z = bslice_put_u64_le(b, 2048, p) in
   b + (z & 0);
 effect(mmap)
-fn out_i64(b:int, v:int) -> int =
+fn sso_out_i64(b:int, v:int) -> int =
   let p = ssoc_buf_app_i64(b, 65536, bslice_get_u64_le(b, 2048), v) in
   let z = bslice_put_u64_le(b, 2048, p) in
   b + (z & 0);
 effect(mmap, write)
 
 // ---- FIPS 180-4 SHA-256 (K table at 0..255, state at 256..287, W at 320..575, blk at 600..663) ----
-fn sha_k(i:int) -> int = sha256_k(i);
+fn sso_sha_k(i:int) -> int = sha256_k(i);
 
 fn sha_k_init(b:int, i:int) -> int =
-  let _w = bslice_put_u32_le(b, i << 2, sha_k(i)) in b;
+  let _w = bslice_put_u32_le(b, i << 2, sso_sha_k(i)) in b;
 
 effect(mmap)
 
@@ -203,7 +203,7 @@ fn ssoc_sha_rnd(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sha_compress(b:int, blk_off:int) -> int =
+fn sso_sha_compress(b:int, blk_off:int) -> int =
   let z0 = bslice_put_u64_le(b, 672, blk_off) in
   let b1 = iterate(ssoc_sha_w_load, 16, b + (z0 & 0)) in
   let b2 = iterate(ssoc_sha_w_ext, 48, b1) in
@@ -223,11 +223,11 @@ fn sha_compress(b:int, blk_off:int) -> int =
   b3 + (z2 & 0);
 
 effect(mmap)
-fn sha_blk_step(b:int, i:int) -> int =
-  sha_compress(b, bslice_get_u64_le(b, 680) + (i << 6));
+fn sso_sha_blk_step(b:int, i:int) -> int =
+  sso_sha_compress(b, bslice_get_u64_le(b, 680) + (i << 6));
 
 
-fn sha_hex_step(b:int, i:int) -> int =
+fn sso_sha_hex_step(b:int, i:int) -> int =
   let w = bslice_get_u32_le(b, 256 + ((i >> 3) << 2)) in
   let sh = (7 - (i & 7)) << 2 in
   let nib = (w >> sh) & 15 in
@@ -235,20 +235,20 @@ fn sha_hex_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
+fn sso_sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
   let z0 = bslice_put_u32_le(b, 256, 1779033703) + bslice_put_u32_le(b, 260, 3144134277) +
            bslice_put_u32_le(b, 264, 1013904242) + bslice_put_u32_le(b, 268, 2773480762) +
            bslice_put_u32_le(b, 272, 1359893119) + bslice_put_u32_le(b, 276, 2600822924) +
            bslice_put_u32_le(b, 280, 528734635)  + bslice_put_u32_le(b, 284, 1541459225) +
            bslice_put_u64_le(b, 680, src) + bslice_put_u64_le(b, 688, dst) in
   let nblk = len >> 6 in
-  let b1 = nblk > 0 ? iterate(sha_blk_step, nblk, b + (z0 & 0)) : (b + (z0 & 0)) in
+  let b1 = nblk > 0 ? iterate(sso_sha_blk_step, nblk, b + (z0 & 0)) : (b + (z0 & 0)) in
   let rem = len & 63 in
   let bz = zero_bytes(b1, 600, 64) in
   let bc = rem > 0 ? (bz + (bslice_copy_n(bz, 600, bz, src + (nblk << 6), rem) & 0)) : bz in
   let z1 = buf_set_byte(bc, 600 + rem, 128) in
   let b2 = (rem >= 56) ?
-    (let bx = sha_compress(bc + (z1 & 0), 600) in zero_bytes(bx, 600, 64)) :
+    (let bx = sso_sha_compress(bc + (z1 & 0), 600) in zero_bytes(bx, 600, 64)) :
     (bc + (z1 & 0)) in
   let bitlen = len << 3 in
   let z2 = buf_set_byte(b2, 656, (bitlen >> 56) & 255) +
@@ -259,8 +259,8 @@ fn sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
            buf_set_byte(b2, 661, (bitlen >> 16) & 255) +
            buf_set_byte(b2, 662, (bitlen >> 8) & 255) +
            buf_set_byte(b2, 663, bitlen & 255) in
-  let b3 = sha_compress(b2 + (z2 & 0), 600) in
-  let b4 = iterate(sha_hex_step, 64, b3) in
+  let b3 = sso_sha_compress(b2 + (z2 & 0), 600) in
+  let b4 = iterate(sso_sha_hex_step, 64, b3) in
   b4 + (buf_set_byte(b4, dst + 64, 0) & 0);
 
 // ---- Fail-closed parse/effect/signature verification for .gs source ----
@@ -336,7 +336,7 @@ fn write_obj_excl(b:int, path_off:int, src_off:int, len:int) -> int =
   fd == -17 ? 0 : (fd < 0 ? -1 : (let w = write_all(b, fd, src_off, len) in let cl = sys_close(fd) in (w == 0 && cl == 0) ? 0 : -1));
 
 effect(mmap, openat, write, close, rename, unlink, getpid)
-fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
+fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let plen = slen_at(b, path_off, 480) in
   let p0 = buf_app_bytes(b, 12160, 0, path_off, plen, 500) in
   let p1 = buf_app_u8(b, 12160, p0, 46, 500) in
@@ -403,7 +403,7 @@ fn now_mono_sec(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 12544) in
   rc < 0 ? 0 : bslice_get_u64_le(b, 12544);
 
-fn parse_u64_step(b:int, i:int) -> int =
+fn sso_parse_u64_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 2428) != 0 ? b :
   (let c = buf_byte(b, bslice_get_u64_le(b, 2420) + i) in
    (c < 48 || c > 57) ?
@@ -411,12 +411,12 @@ fn parse_u64_step(b:int, i:int) -> int =
      (let z = bslice_put_u64_le(b, 2412, bslice_get_u64_le(b, 2412) * 10 + (c - 48)) in b + (z & 0)));
 
 effect(mmap)
-fn parse_u64_at(b:int, off:int, cap:int) -> int =
+fn sso_parse_u64_at(b:int, off:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 2412, 0) + bslice_put_u64_le(b, 2420, off) + bslice_put_u64_le(b, 2428, 0) in
-  let b1 = iterate(parse_u64_step, cap, b + (z & 0)) in
+  let b1 = iterate(sso_parse_u64_step, cap, b + (z & 0)) in
   bslice_get_u64_le(b1, 2412);
 
-fn find_tab_step(b:int, i:int) -> int =
+fn sso_find_tab_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 2436) >= 0 ? b :
   (let c = buf_byte(b, bslice_get_u64_le(b, 2420) + i) in
    c == 9 ?
@@ -446,7 +446,7 @@ fn find_tab_at(b:int, off:int, cap:int) -> int =
   let off_w = bslice_get_u64_le(b0, 2420) in
   let done = off_w - off in
   let rem = cap - done in
-  let b1 = rem > 0 ? iterate(find_tab_step, rem < 8 ? rem : 8, b0) : b0 in
+  let b1 = rem > 0 ? iterate(sso_find_tab_step, rem < 8 ? rem : 8, b0) : b0 in
   let pos = bslice_get_u64_le(b1, 2436) in
   (pos >= 0 && pos < rem) ? (done + pos) : -1;
 
@@ -461,9 +461,9 @@ fn lease_is_stale(b:int, lease_path:int, now_s:int) -> int =
    t1 < 0 ? 0 :
    (let off1 = 12736 + t1 + 1 in
     let rem1 = n - (t1 + 1) in
-    let lease_ts = parse_u64_at(b1, off1, rem1) in
+    let lease_ts = sso_parse_u64_at(b1, off1, rem1) in
     let t2 = find_tab_at(b1, off1, rem1) in
-    let lease_ttl = t2 >= 0 ? parse_u64_at(b1, off1 + t2 + 1, rem1 - (t2 + 1)) : 90 in
+    let lease_ttl = t2 >= 0 ? sso_parse_u64_at(b1, off1 + t2 + 1, rem1 - (t2 + 1)) : 90 in
     (lease_ts > 0 && now_s >= lease_ts && (now_s - lease_ts) >= lease_ttl) ? 1 : 0));
 
 effect(mmap, openat, write, close, getpid)
@@ -681,7 +681,7 @@ fn init_strs_10(b:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn init_strs(b:int) -> int =
+fn sso_init_strs(b:int) -> int =
   let b0 = init_strs_0(b) in
   let b1 = init_strs_1(b0) in
   let b2 = init_strs_2(b1) in
@@ -710,7 +710,7 @@ fn ssoc_emit_err_json(b:int, err_off:int, code:int) -> int =
 effect(mmap)
 fn make_sym_paths(b:int, store:int, sym_off:int) -> int =
   let sl = slen_at(b, sym_off, 256) in
-  let b1 = sha256_hex_at(b, sym_off, sl, 13056) in
+  let b1 = sso_sha256_hex_at(b, sym_off, sl, 13056) in
   let p0 = buf_app_bytes(b1, 13312, 0, 13056, 64, 80) in
   let p1 = buf_app_cstr(b1, 13312, p0, 16560, 80) in
   let p2 = buf_app_bytes(b1, 13440, 0, 13056, 64, 80) in
@@ -722,7 +722,7 @@ fn make_sym_paths(b:int, store:int, sym_off:int) -> int =
 effect(mmap, mkdir, write)
 fn ssoc_cmd_init(b:int) -> int =
   cli_argc() < 3 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
    occ_ensure_store_dirs(b1, 8192) != 0 ? ssoc_emit_err_json(b1, 17068, 1) :
    (let bo = out_reset(b1) in
     let bo1 = occ_out_cstr(bo, 16808) in
@@ -736,10 +736,10 @@ fn ssoc_cmd_init(b:int) -> int =
 effect(mmap, mkdir, openat, read, write, close, unlink, getpid, clock_gettime)
 fn ssoc_cmd_lease(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8704) in
-   let b2t = cli_argc() >= 5 ? copy_argv(b2, 4, 12560) : b2 in
-   let ttl_s = cli_argc() >= 5 ? parse_u64_at(b2t, 12560, 16) : 90 in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
+   let b2t = cli_argc() >= 5 ? sso_copy_argv(b2, 4, 12560) : b2 in
+   let ttl_s = cli_argc() >= 5 ? sso_parse_u64_at(b2t, 12560, 16) : 90 in
    occ_ensure_store_dirs(b2t, 8192) != 0 ? ssoc_emit_err_json(b2t, 17068, 1) :
    (let b3 = make_sym_paths(b2t, 8192, 8704) in
     acquire_lease_ttl(b3, 10624, ttl_s) != 0 ? ssoc_emit_err_json(b3, 17020, 3) :
@@ -758,8 +758,8 @@ fn ssoc_cmd_lease(b:int) -> int =
 effect(mmap, unlink, write)
 fn cmd_release(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8704) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
    let b3 = make_sym_paths(b2, 8192, 8704) in
    let u = sys_unlink(b3 + 10624) in
    let bo = out_reset(b3 + (u & 0)) in
@@ -780,7 +780,7 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
   src_len < 0 ? 1 :
   (ssoc_verify_gs_source(b, 262144, src_len) != 0 ? 4 :
    (let b1 = make_sym_paths(b, store_off, sym_off) in
-    let b2 = sha256_hex_at(b1, 262144, src_len, 13184) in
+    let b2 = sso_sha256_hex_at(b1, 262144, src_len, 13184) in
     let b3 = join3(b2, 11136, store_off, 16512, 13184) in
     acquire_lease_once(b3, 10624) != 0 ? 3 :
     (let has_prev = read_ref_hash(b3, 10112, 13568) in
@@ -799,7 +799,7 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
        let p3 = buf_app_u8(b3, 13824, p2, 9, 500) in
        let p4 = ssoc_buf_app_i64(b3, 13824, p3, src_len) in
        let p5 = buf_app_u8(b3, 13824, p4, 10, 508) in
-       let rw = write_file_atomic(b3 + (p5 & 0), 10112, 13824, p5) in
+       let rw = sso_write_file_atomic(b3 + (p5 & 0), 10112, 13824, p5) in
        let b4 = join2(b3, 11648, store_off, 16544) in
        let t0 = buf_app_cstr(b4, 14336, 0, 16808, 600) in
        let t1 = buf_app_cstr(b4, 14336, t0, 16840, 600) in
@@ -819,12 +819,12 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn cmd_commit(b:int) -> int =
   cli_argc() < 7 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8704) in
-   let b3 = copy_argv(b2, 4, 9216) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
+   let b3 = sso_copy_argv(b2, 4, 9216) in
    seq_at(b3, 9216, 16588, 32) == 0 ? ssoc_emit_err_json(b3, 17052, 2) :
-   (let b4 = copy_argv(b3, 5, 14960) in
-    let b5 = copy_argv(b4, 6, 15472) in
+   (let b4 = sso_copy_argv(b3, 5, 14960) in
+    let b5 = sso_copy_argv(b4, 6, 15472) in
     occ_ensure_store_dirs(b5, 8192) != 0 ? ssoc_emit_err_json(b5, 17068, 1) :
     (let rc = commit_one(b5, 8192, 8704, 14960, 15472) in
      rc == 0 ?
@@ -837,7 +837,7 @@ fn cmd_commit(b:int) -> int =
         let bo6 = occ_out_cstr(bo5, 8704) in
         let bo7 = occ_out_cstr(bo6, 17124) in
         let bo8 = occ_out_cstr(bo7, 16856) in
-        let bo9 = out_bytes(bo8, 13184, 64) in
+        let bo9 = sso_out_bytes(bo8, 13184, 64) in
         let bo10 = occ_out_cstr(bo9, 16904) in
         let fl = out_flush(bo10, 1) in
         0) :
@@ -926,8 +926,8 @@ fn batch_com_step(b:int, i:int) -> int =
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, flock, getpid, clock_gettime)
 fn ssoc_cmd_batch_commit(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8704) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
    occ_ensure_store_dirs(b2, 8192) != 0 ? ssoc_emit_err_json(b2, 17068, 1) :
    (let blen = read_file_into(b2, 8704, 3407872, 1048500) in
     blen < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
@@ -961,7 +961,7 @@ fn ssoc_cmd_batch_commit(b:int) -> int =
         let bo3 = occ_out_cstr(bo2, 16640) in
         let bo4 = occ_out_cstr(bo3, 17124) in
         let bo5 = occ_out_cstr(bo4, 16936) in
-        let bo6 = out_i64(bo5, cnt) in
+        let bo6 = sso_out_i64(bo5, cnt) in
         let bo7 = occ_out_cstr(bo6, 17312) in
         let bo8 = occ_out_cstr(bo7, 16912) in
         let fl = out_flush(bo8, 1) in
@@ -1043,7 +1043,7 @@ fn sort_inner(b:int, j:int) -> int =
   let i = bslice_get_u64_le(b, 2364) in
   let cnt = bslice_get_u64_le(b, 2300) in
   (j <= i || j >= cnt) ? b :
-  (scmp_at(b, 5242880 + (j << 9), 5242880 + (i << 9), 380) < 0 ? sort_swap(b, i, j) : b);
+  (sso_scmp_at(b, 5242880 + (j << 9), 5242880 + (i << 9), 380) < 0 ? sort_swap(b, i, j) : b);
 
 fn sort_outer(b:int, i:int) -> int =
   let z = bslice_put_u64_le(b, 2364, i) in
@@ -1076,20 +1076,20 @@ fn do_materialize(b:int, store_off:int, out_off:int) -> int =
     let z = bslice_put_u64_le(b1, 2372, 0) in
     let b2 = cnt > 0 ? iterate(proj_emit_step, cnt, b1 + (z & 0)) : (b1 + (z & 0)) in
     let plen = bslice_get_u64_le(b2, 2372) in
-    let b3 = sha256_hex_at(b2, 1310720, plen, 13696) in
+    let b3 = sso_sha256_hex_at(b2, 1310720, plen, 13696) in
     let b4 = join2(b3, 10112, out_off, 16704) in
-    let w1 = write_file_atomic(b4, 10112, 1310720, plen) in
+    let w1 = sso_write_file_atomic(b4, 10112, 1310720, plen) in
     let m0 = buf_app_bytes(b4, 14848, 0, 13696, 64, 120) in
     let m1 = buf_app_cstr(b4, 14848, m0, 16776, 120) in
     let b5 = join2(b4 + (m1 & 0), 10624, out_off, 16736) in
-    let w2 = write_file_atomic(b5, 10624, 14848, m1) in
+    let w2 = sso_write_file_atomic(b5, 10624, 14848, m1) in
     (w1 == 0 && w2 == 0) ? cnt : -1));
 
 effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
 fn ssoc_cmd_materialize(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8704) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
    let cnt = do_materialize(b2, 8192, 8704) in
    cnt < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
    (let bo = out_reset(b2) in
@@ -1098,9 +1098,9 @@ fn ssoc_cmd_materialize(b:int) -> int =
     let bo3 = occ_out_cstr(bo2, 16656) in
     let bo4 = occ_out_cstr(bo3, 17124) in
     let bo5 = occ_out_cstr(bo4, 16936) in
-    let bo6 = out_i64(bo5, cnt) in
+    let bo6 = sso_out_i64(bo5, cnt) in
     let bo7 = occ_out_cstr(bo6, 16856) in
-    let bo8 = out_bytes(bo7, 13696, 64) in
+    let bo8 = sso_out_bytes(bo7, 13696, 64) in
     let bo9 = occ_out_cstr(bo8, 16904) in
     let fl = out_flush(bo9, 1) in
     0));
@@ -1111,7 +1111,7 @@ effect(mmap)
 fn gc_find_step(b:int, i:int) -> int =
   let found = bslice_get_u64_le(b, 2380) in
   let z = found != 0 ? 0 :
-    (memeq_at(b, 5242880 + (i << 9) + 384, bslice_get_u64_le(b, 2388), 64) != 0 ? bslice_put_u64_le(b, 2380, 1) : 0) in
+    (sso_memeq_at(b, 5242880 + (i << 9) + 384, bslice_get_u64_le(b, 2388), 64) != 0 ? bslice_put_u64_le(b, 2380, 1) : 0) in
   b + (z & 0);
 
 effect(mmap,fs_rw)
@@ -1142,9 +1142,9 @@ fn gc_loop(b:int, _k:int) -> int =
    iterate(gc_entry_step, 512, b + (z & 0)));
 
 effect(mmap, openat, getdents64, read, write, close, unlink)
-fn cmd_gc(b:int) -> int =
+fn sso_cmd_gc(b:int) -> int =
   cli_argc() < 3 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
    let live = collect_all_refs(b1, 8192) in
    live < 0 ? ssoc_emit_err_json(b1, 17068, 1) :
    (let b2 = join2(b1, 9600, 8192, 16512) in
@@ -1159,9 +1159,9 @@ fn cmd_gc(b:int) -> int =
      let bo3 = occ_out_cstr(bo2, 16672) in
      let bo4 = occ_out_cstr(bo3, 17124) in
      let bo5 = occ_out_cstr(bo4, 16948) in
-     let bo6 = out_i64(bo5, live) in
+     let bo6 = sso_out_i64(bo5, live) in
      let bo7 = occ_out_cstr(bo6, 16964) in
-     let bo8 = out_i64(bo7, bslice_get_u64_le(b3, 2396)) in
+     let bo8 = sso_out_i64(bo7, bslice_get_u64_le(b3, 2396)) in
      let bo9 = occ_out_cstr(bo8, 16912) in
      let fl = out_flush(bo9, 1) in
      0)));
@@ -1175,8 +1175,8 @@ fn tx_count_step(b:int, i:int) -> int =
 effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, flock, getpid)
 fn cmd_land(b:int) -> int =
   cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8704) in
+  (let b1 = sso_copy_argv(b, 2, 8192) in
+   let b2 = sso_copy_argv(b1, 3, 8704) in
    let lfd = lock_store(b2, 8192) in
    lfd < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
    (let b3 = join2(b2 + (lfd & 0), 11648, 8192, 16544) in
@@ -1195,11 +1195,11 @@ fn cmd_land(b:int) -> int =
       let bo3 = occ_out_cstr(bo2, 16680) in
       let bo4 = occ_out_cstr(bo3, 17124) in
       let bo5 = occ_out_cstr(bo4, 16980) in
-      let bo6 = out_i64(bo5, txc) in
+      let bo6 = sso_out_i64(bo5, txc) in
       let bo7 = occ_out_cstr(bo6, 16936) in
-      let bo8 = out_i64(bo7, cnt) in
+      let bo8 = sso_out_i64(bo7, cnt) in
       let bo9 = occ_out_cstr(bo8, 16856) in
-      let bo10 = out_bytes(bo9, 13696, 64) in
+      let bo10 = sso_out_bytes(bo9, 13696, 64) in
       let bo11 = occ_out_cstr(bo10, 17124) in
       let bo12 = occ_out_cstr(bo11, 17312) in
       let bo13 = occ_out_cstr(bo12, 16912) in
@@ -1209,8 +1209,8 @@ fn cmd_land(b:int) -> int =
 // ---- cmd_selftest ----
 effect(mmap, write)
 fn cmd_selftest(b:int) -> int =
-  let b1 = sha256_hex_at(b, 17140, 3, 13056) in
-  let h_ok = memeq_at(b1, 13056, 17148, 64) in
+  let b1 = sso_sha256_hex_at(b, 17140, 3, 13056) in
+  let h_ok = sso_memeq_at(b1, 13056, 17148, 64) in
   let p_ok = ssoc_verify_gs_source(b1, 17220, slen_at(b1, 17220, 64)) == 0 ? 1 : 0 in
   let p_bad = ssoc_verify_gs_source(b1, 17256, slen_at(b1, 17256, 64)) != 0 ? 1 : 0 in
   (h_ok == 1 && p_ok == 1 && p_bad == 1) ?
@@ -1224,17 +1224,17 @@ fn cmd_selftest(b:int) -> int =
     ssoc_emit_err_json(b1, 17036, 1);
 
 effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
-fn dispatch_main(b:int) -> int =
-  let b0 = init_strs(init_sha(b)) in
+fn sso_dispatch_main(b:int) -> int =
+  let b0 = sso_init_strs(init_sha(b)) in
   cli_argc() < 2 ? ssoc_emit_err_json(b0, 17052, 2) :
-  (let b1 = copy_argv(b0, 1, 12672) in
+  (let b1 = sso_copy_argv(b0, 1, 12672) in
    seq_at(b1, 12672, 16600, 32) != 0 ? ssoc_cmd_init(b1) :
    seq_at(b1, 12672, 16608, 32) != 0 ? ssoc_cmd_lease(b1) :
    seq_at(b1, 12672, 16616, 32) != 0 ? cmd_release(b1) :
    seq_at(b1, 12672, 16628, 32) != 0 ? cmd_commit(b1) :
    seq_at(b1, 12672, 16640, 32) != 0 ? ssoc_cmd_batch_commit(b1) :
    seq_at(b1, 12672, 16656, 32) != 0 ? ssoc_cmd_materialize(b1) :
-   seq_at(b1, 12672, 16672, 32) != 0 ? cmd_gc(b1) :
+   seq_at(b1, 12672, 16672, 32) != 0 ? sso_cmd_gc(b1) :
    seq_at(b1, 12672, 16680, 32) != 0 ? cmd_land(b1) :
    seq_at(b1, 12672, 16688, 32) != 0 ? cmd_selftest(b1) :
    ssoc_emit_err_json(b1, 17052, 2));
@@ -1242,4 +1242,4 @@ fn dispatch_main(b:int) -> int =
 effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(8388608) in
-  dispatch_main(b);
+  sso_dispatch_main(b);

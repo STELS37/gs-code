@@ -36,13 +36,13 @@ fn cat_ch(dst:int, off:int, ch:int) -> int =
   let z = wb(dst, off + 1, 0) in
   off + 1 + ((w + z) & 0);
 
-fn cstreq_step(st:int, k:int, a:int, b:int) -> int =
+fn gcap_cstreq_step(st:int, k:int, a:int, b:int) -> int =
   st < 0 ? st :
   let ca = c_b(a, st) in
   let cb = c_b(b, st) in
   ca != cb ? (0 - 1) : (ca == 0 ? st : st + 1);
-fn cstreq(a:int, b:int) -> int =
-  let r = iterate(cstreq_step, 4096, 0, a, b) in
+fn gcap_cstreq(a:int, b:int) -> int =
+  let r = iterate(gcap_cstreq_step, 4096, 0, a, b) in
   (r >= 0 && c_b(a, r) == 0 && c_b(b, r) == 0) ? 1 : 0;
 
 fn streq_n_step(i:int, k:int, a:int, b:int, n:int) -> int =
@@ -52,28 +52,28 @@ fn streq_n(a:int, al:int, b:int, bl:int) -> int =
   let r = iterate(streq_n_step, al + 1, 0, a, b, al) in
   r == al ? 1 : 0;
 
-fn find_ch_step(i:int, k:int, p:int, lim:int, ch:int) -> int =
+fn gcap_find_ch_step(i:int, k:int, p:int, lim:int, ch:int) -> int =
   i >= lim ? lim : (c_b(p, i) == ch ? i : i + 1);
 fn find_ch(p:int, start:int, lim:int, ch:int) -> int =
-  start >= lim ? lim : iterate(find_ch_step, lim - start, start, p, lim, ch);
+  start >= lim ? lim : iterate(gcap_find_ch_step, lim - start, start, p, lim, ch);
 
 fn rfind_slash_step(i:int, k:int, p:int) -> int =
   i < 0 ? i : (c_b(p, i) == 47 ? i : i - 1);
 fn gcap_rfind_slash(p:int, start:int) -> int =
   start < 0 ? (0 - 1) : iterate(rfind_slash_step, start + 1, start, p);
 
-fn match_at_step(i:int, k:int, hay:int, pos:int, ndl:int, nl:int) -> int =
+fn gcap_match_at_step(i:int, k:int, hay:int, pos:int, ndl:int, nl:int) -> int =
   (i < 0 || i >= nl) ? i : (c_b(hay, pos + i) == c_b(ndl, i) ? i + 1 : (0 - 1));
 fn match_at(hay:int, pos:int, hl:int, ndl:int, nl:int) -> int =
-  (pos + nl > hl) ? 0 : (iterate(match_at_step, nl + 1, 0, hay, pos, ndl, nl) == nl ? 1 : 0);
+  (pos + nl > hl) ? 0 : (iterate(gcap_match_at_step, nl + 1, 0, hay, pos, ndl, nl) == nl ? 1 : 0);
 
-fn find_sub_step(i:int, k:int, hay:int, hl:int, ndl:int, nl:int) -> int =
+fn gcap_find_sub_step(i:int, k:int, hay:int, hl:int, ndl:int, nl:int) -> int =
   (i < 0 || i + nl > hl) ? (0 - 1) :
   match_at(hay, i, hl, ndl, nl) == 1 ? i : (i + 1);
 fn find_sub(hay:int, start:int, hl:int, ndl:int) -> int =
   let nl = cstrlen(ndl) in
   (nl == 0 || start + nl > hl) ? (0 - 1) :
-  iterate(find_sub_step, (hl - start) + 1, start, hay, hl, ndl, nl);
+  iterate(gcap_find_sub_step, (hl - start) + 1, start, hay, hl, ndl, nl);
 
 // ---- Integer formatting & parsing ----
 fn gcap_is_uint_step(st:int, k:int, p:int) -> int =
@@ -83,7 +83,7 @@ fn gcap_is_uint_step(st:int, k:int, p:int) -> int =
 fn gcap_is_uint_s(p:int) -> int =
   c_b(p, 0) == 0 ? 0 : (iterate(gcap_is_uint_step, 32, 0, p) > 0 ? 1 : 0);
 
-fn parse_u64_step(st:int, k:int, p:int, lim:int, out:int) -> int =
+fn gcap_parse_u64_step(st:int, k:int, p:int, lim:int, out:int) -> int =
   st >= lim ? st :
   let c = c_b(p, st) in
   (c < 48 || c > 57) ? lim :
@@ -91,7 +91,7 @@ fn parse_u64_step(st:int, k:int, p:int, lim:int, out:int) -> int =
   (st + 1) + (w & 0);
 fn parse_u64_slice(p:int, start:int, lim:int, tmp:int) -> int =
   let z = bslice_put_u64_le_ret(tmp, 0, 0) in
-  let r = iterate(parse_u64_step, 32, start, p, lim, tmp + (z & 0)) in
+  let r = iterate(gcap_parse_u64_step, 32, start, p, lim, tmp + (z & 0)) in
   bslice_get_u64_le(tmp + (r & 0), 0);
 fn parse_u64_c(p:int, tmp:int) -> int = parse_u64_slice(p, 0, cstrlen(p), tmp);
 
@@ -164,17 +164,17 @@ fn put_b(s:int, off:int, b:int) -> int = wb(s, off, b);
 fn put_s(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
 
-fn O_nl() -> int = 0;
+fn gcap_O_nl() -> int = 0;
 fn O_tab() -> int = 2;
 fn gcap_O_dot() -> int = 4;
 fn gcap_O_slash() -> int = 6;
 fn O_comma() -> int = 8;
 fn O_pipe() -> int = 10;
 fn gcap_O_sha_rel() -> int = 16;
-fn O_tmp_pfx() -> int = 64;
-fn O_usage() -> int = 96;
-fn O_f_help() -> int = 384;
-fn O_f_h() -> int = 392;
+fn gcap_O_tmp_pfx() -> int = 64;
+fn gcap_O_usage() -> int = 96;
+fn gcap_O_f_help() -> int = 384;
+fn gcap_O_f_h() -> int = 392;
 fn O_f_help_w() -> int = 396;
 fn O_sub_ver() -> int = 404;
 fn O_sub_chk() -> int = 416;
@@ -255,24 +255,24 @@ fn O_p_uxc() -> int = 2064;
 fn wr_str_bytes(buf:int, off:int, a:int) -> int = wb(buf, off, a);
 
 // Helper: copy ASCII string using packed byte writer via python-generated init below
-fn init_strs(s:int) -> int =
-  let a = init_s1(s) in
-  let b = init_s2(s + (a & 0)) in
-  let c = init_s3(s + (b & 0)) in
-  let d = init_s4(s + (c & 0)) in
+fn gcap_init_strs(s:int) -> int =
+  let a = gcap_init_s1(s) in
+  let b = gcap_init_s2(s + (a & 0)) in
+  let c = gcap_init_s3(s + (b & 0)) in
+  let d = gcap_init_s4(s + (c & 0)) in
   (a + b + c + d) & 0;
 
 fn w8(s:int, o:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
   wb(s, o, b0) + wb(s, o+1, b1) + wb(s, o+2, b2) + wb(s, o+3, b3) +
   wb(s, o+4, b4) + wb(s, o+5, b5) + wb(s, o+6, b6) + wb(s, o+7, b7);
 
-fn w4(s:int, o:int, b0:int, b1:int, b2:int, b3:int) -> int =
+fn gcap_w4(s:int, o:int, b0:int, b1:int, b2:int, b3:int) -> int =
   wb(s, o, b0) + wb(s, o+1, b1) + wb(s, o+2, b2) + wb(s, o+3, b3);
 
 fn w1(s:int, o:int, b0:int) -> int = wb(s, o, b0);
 
-fn init_s1(s:int) -> int =
-  wb(s, O_nl(), 10) + wb(s, O_nl()+1, 0) +
+fn gcap_init_s1(s:int) -> int =
+  wb(s, gcap_O_nl(), 10) + wb(s, gcap_O_nl()+1, 0) +
   wb(s, O_tab(), 9) + wb(s, O_tab()+1, 0) +
   wb(s, gcap_O_dot(), 46) + wb(s, gcap_O_dot()+1, 0) +
   wb(s, gcap_O_slash(), 47) + wb(s, gcap_O_slash()+1, 0) +
@@ -283,10 +283,10 @@ fn init_s1(s:int) -> int =
   w8(s, gcap_O_sha_rel()+8, 116,45,112,117,114,101,45,103) +
   w8(s, gcap_O_sha_rel()+16, 115,47,98,105,110,47,103,115) +
   w8(s, gcap_O_sha_rel()+24, 95,115,104,97,50,53,54,46) +
-  w4(s, gcap_O_sha_rel()+32, 101,108,102,0) +
+  gcap_w4(s, gcap_O_sha_rel()+32, 101,108,102,0) +
   // /tmp/.gs_cap_
-  w8(s, O_tmp_pfx(), 47,116,109,112,47,46,103,115) +
-  w8(s, O_tmp_pfx()+8, 95,99,97,112,95,0,0,0) +
+  w8(s, gcap_O_tmp_pfx(), 47,116,109,112,47,46,103,115) +
+  w8(s, gcap_O_tmp_pfx()+8, 95,99,97,112,95,0,0,0) +
   // Usage:
   //   gs-cap.sh verify <manifest.json>
   //   gs-cap.sh check-effect <file.gs> --manifest <manifest.json>
@@ -295,7 +295,7 @@ fn init_s1(s:int) -> int =
   init_usage(s);
 
 fn init_usage(s:int) -> int =
-  let o = O_usage() in
+  let o = gcap_O_usage() in
   w8(s, o, 85,115,97,103,101,58,10,32) +
   w8(s, o+8, 32,103,115,45,99,97,112,46) +
   w8(s, o+16, 115,104,32,118,101,114,105,102) +
@@ -328,31 +328,31 @@ fn init_usage(s:int) -> int =
   w8(s, o+232, 62,32,60,115,121,115,99,97) +
   w8(s, o+240, 108,108,95,110,114,62,32,91) +
   w8(s, o+248, 97,114,103,95,102,108,97,103) +
-  w4(s, o+256, 115,93,10,0);
+  gcap_w4(s, o+256, 115,93,10,0);
 
-fn init_s2(s:int) -> int =
+fn gcap_init_s2(s:int) -> int =
   // --help, -h, help
-  w8(s, O_f_help(), 45,45,104,101,108,112,0,0) +
-  w4(s, O_f_h(), 45,104,0,0) +
+  w8(s, gcap_O_f_help(), 45,45,104,101,108,112,0,0) +
+  gcap_w4(s, gcap_O_f_h(), 45,104,0,0) +
   w8(s, O_f_help_w(), 104,101,108,112,0,0,0,0) +
   // verify, check-effect, mint-token, verify-token
   w8(s, O_sub_ver(), 118,101,114,105,102,121,0,0) +
   w8(s, O_sub_chk(), 99,104,101,99,107,45,101,102) +
   w8(s, O_sub_chk()+8, 102,101,99,116,0,0,0,0) +
   w8(s, O_sub_mint(), 109,105,110,116,45,116,111,107) +
-  w4(s, O_sub_mint()+8, 101,110,0,0) +
+  gcap_w4(s, O_sub_mint()+8, 101,110,0,0) +
   w8(s, O_sub_vtok(), 118,101,114,105,102,121,45,116) +
   w8(s, O_sub_vtok()+8, 111,107,101,110,0,0,0,0) +
   // --manifest, --caps, --ttl, --out
   w8(s, O_f_man(), 45,45,109,97,110,105,102,101) +
-  w4(s, O_f_man()+8, 115,116,0,0) +
+  gcap_w4(s, O_f_man()+8, 115,116,0,0) +
   w8(s, O_f_caps(), 45,45,99,97,112,115,0,0) +
   w8(s, O_f_ttl(), 45,45,116,116,108,0,0,0) +
   w8(s, gcap_O_f_out(), 45,45,111,117,116,0,0,0) +
   // "name", "version", "entry", "caps"
   w8(s, O_k_name(), 34,110,97,109,101,34,0,0) +
   w8(s, O_k_ver(), 34,118,101,114,115,105,111,110) +
-  w4(s, O_k_ver()+8, 34,0,0,0) +
+  gcap_w4(s, O_k_ver()+8, 34,0,0,0) +
   w8(s, O_k_entry(), 34,101,110,116,114,121,34,0) +
   w8(s, O_k_caps(), 34,99,97,112,115,34,0,0) +
   // cap: strings
@@ -361,23 +361,23 @@ fn init_s2(s:int) -> int =
   w8(s, O_cap_ev(), 99,97,112,58,101,118,101,110) +
   w8(s, O_cap_ev()+8, 116,45,108,111,111,112,0,0) +
   w8(s, O_cap_tcp(), 99,97,112,58,110,101,116,45) +
-  w4(s, O_cap_tcp()+8, 116,99,112,0) +
+  gcap_w4(s, O_cap_tcp()+8, 116,99,112,0) +
   w8(s, O_cap_unix(), 99,97,112,58,110,101,116,45) +
   w8(s, O_cap_unix()+8, 117,110,105,120,0,0,0,0) +
   w8(s, O_cap_mmap(), 99,97,112,58,109,109,97,112) +
-  w4(s, O_cap_mmap()+8, 45,107,118,0) +
+  gcap_w4(s, O_cap_mmap()+8, 45,107,118,0) +
   w8(s, O_cap_http(), 99,97,112,58,104,116,116,112) +
-  w4(s, O_cap_http()+8, 49,0,0,0) +
+  gcap_w4(s, O_cap_http()+8, 49,0,0,0) +
   // gs-cap-tok-v1|
   w8(s, O_tok_hdr(), 103,115,45,99,97,112,45,116) +
   w8(s, O_tok_hdr()+8, 111,107,45,118,49,124,0,0) +
   // version\tv1\n
   w8(s, O_t_ver(), 118,101,114,115,105,111,110,9) +
-  w4(s, O_t_ver()+8, 118,49,10,0) +
+  gcap_w4(s, O_t_ver()+8, 118,49,10,0) +
   // cap_mask\t
-  w8(s, O_t_cm(), 99,97,112,95,109,97,115,107) + w4(s, O_t_cm()+8, 9,0,0,0) +
+  w8(s, O_t_cm(), 99,97,112,95,109,97,115,107) + gcap_w4(s, O_t_cm()+8, 9,0,0,0) +
   // scope_mask\t
-  w8(s, O_t_sm(), 115,99,111,112,101,95,109,97) + w4(s, O_t_sm()+8, 115,107,9,0) +
+  w8(s, O_t_sm(), 115,99,111,112,101,95,109,97) + gcap_w4(s, O_t_sm()+8, 115,107,9,0) +
   // ttl_s\t
   w8(s, O_t_ttl(), 116,116,108,95,115,9,0,0) +
   // manifest_sha256\t
@@ -387,7 +387,7 @@ fn init_s2(s:int) -> int =
   w8(s, O_t_tsha(), 116,111,107,101,110,95,115,104) +
   w8(s, O_t_tsha()+8, 97,50,53,54,9,0,0,0);
 
-fn init_s3(s:int) -> int =
+fn gcap_init_s3(s:int) -> int =
   // GS_CAP=FAIL unknown_subcommand=
   w8(s, O_m_unk_sub(), 71,83,95,67,65,80,61,70) +
   w8(s, O_m_unk_sub()+8, 65,73,76,32,117,110,107,110) +
@@ -399,7 +399,7 @@ fn init_s3(s:int) -> int =
   w8(s, O_m_miss_man()+16, 111,110,61,109,105,115,115,105) +
   w8(s, O_m_miss_man()+24, 110,103,95,109,97,110,105,102) +
   w8(s, O_m_miss_man()+32, 101,115,116,32,112,97,116,104) +
-  w4(s, O_m_miss_man()+40, 61,0,0,0) +
+  gcap_w4(s, O_m_miss_man()+40, 61,0,0,0) +
   // GS_CAP=FAIL reason=schema_missing_field field=
   w8(s, O_m_miss_fld(), 71,83,95,67,65,80,61,70) +
   w8(s, O_m_miss_fld()+8, 65,73,76,32,114,101,97,115) +
@@ -409,7 +409,7 @@ fn init_s3(s:int) -> int =
   w8(s, O_m_miss_fld()+40, 102,105,101,108,100,61,0,0) +
   // " manifest="
   w8(s, O_m_man_eq(), 32,109,97,110,105,102,101,115) +
-  w4(s, O_m_man_eq()+8, 116,61,0,0) +
+  gcap_w4(s, O_m_man_eq()+8, 116,61,0,0) +
   // GS_CAP=FAIL reason=empty_or_missing_caps manifest=
   w8(s, O_m_empty_caps(), 71,83,95,67,65,80,61,70) +
   w8(s, O_m_empty_caps()+8, 65,73,76,32,114,101,97,115) +
@@ -417,7 +417,7 @@ fn init_s3(s:int) -> int =
   w8(s, O_m_empty_caps()+24, 95,111,114,95,109,105,115,115) +
   w8(s, O_m_empty_caps()+32, 105,110,103,95,99,97,112,115) +
   w8(s, O_m_empty_caps()+40, 32,109,97,110,105,102,101,115) +
-  w4(s, O_m_empty_caps()+48, 116,61,0,0) +
+  gcap_w4(s, O_m_empty_caps()+48, 116,61,0,0) +
   // GS_CAP=FAIL reason=forbidden_or_unknown_cap cap=
   w8(s, O_m_bad_cap(), 71,83,95,67,65,80,61,70) +
   w8(s, O_m_bad_cap()+8, 65,73,76,32,114,101,97,115) +
@@ -432,7 +432,7 @@ fn init_s3(s:int) -> int =
   w8(s, O_m_hd_fail()+24, 110,61,104,97,114,100,95,100) +
   w8(s, O_m_hd_fail()+32, 101,110,121,95,118,105,111,108) +
   w8(s, O_m_hd_fail()+40, 97,116,105,111,110,32,109,97) +
-  w4(s, O_m_hd_fail()+48, 115,107,61,0) +
+  gcap_w4(s, O_m_hd_fail()+48, 115,107,61,0) +
   // " nr=", " flags="
   w8(s, O_m_nr_eq(), 32,110,114,61,0,0,0,0) +
   w8(s, O_m_fl_eq(), 32,102,108,97,103,115,61,0) +
@@ -447,9 +447,9 @@ fn init_s3(s:int) -> int =
   w8(s, O_m_ver_tail(), 32,104,97,114,100,95,100,101) +
   w8(s, O_m_ver_tail()+8, 110,121,61,56,47,56,32,122) +
   w8(s, O_m_ver_tail()+16, 101,114,111,95,108,105,98,99) +
-  w4(s, O_m_ver_tail()+24, 61,49,10,0);
+  gcap_w4(s, O_m_ver_tail()+24, 61,49,10,0);
 
-fn init_s4(s:int) -> int =
+fn gcap_init_s4(s:int) -> int =
   // GS_CAP_EFFECT=FAIL unknown_arg=
   w8(s, O_m_eff_unk(), 71,83,95,67,65,80,95,69) +
   w8(s, O_m_eff_unk()+8, 70,70,69,67,84,61,70,65) +
@@ -460,7 +460,7 @@ fn init_s4(s:int) -> int =
   w8(s, O_m_eff_msrc()+8, 70,70,69,67,84,61,70,65) +
   w8(s, O_m_eff_msrc()+16, 73,76,32,109,105,115,115,105) +
   w8(s, O_m_eff_msrc()+24, 110,103,95,115,111,117,114,99) +
-  w4(s, O_m_eff_msrc()+32, 101,61,0,0) +
+  gcap_w4(s, O_m_eff_msrc()+32, 101,61,0,0) +
   // GS_CAP_EFFECT=DENY file=
   w8(s, O_m_eff_deny(), 71,83,95,67,65,80,95,69) +
   w8(s, O_m_eff_deny()+8, 70,70,69,67,84,61,68,69) +
@@ -474,7 +474,7 @@ fn init_s4(s:int) -> int =
   w8(s, O_m_req_eq()+8, 100,95,109,97,115,107,61,0) +
   w8(s, O_m_gr_eq(), 32,103,114,97,110,116,101,100) +
   w8(s, O_m_gr_eq()+8, 95,109,97,115,107,61,0,0) +
-  w8(s, O_m_miss_eq(), 32,109,105,115,115,105,110,103) + w4(s, O_m_miss_eq()+8, 61,0,0,0) +
+  w8(s, O_m_miss_eq(), 32,109,105,115,115,105,110,103) + gcap_w4(s, O_m_miss_eq()+8, 61,0,0,0) +
   // GS_CAP_TOKEN=FAIL unknown_arg=
   w8(s, O_m_tok_unk(), 71,83,95,67,65,80,95,84) +
   w8(s, O_m_tok_unk()+8, 79,75,69,78,61,70,65,73) +
@@ -499,8 +499,8 @@ fn init_s4(s:int) -> int =
   w8(s, O_m_sm_eq(), 32,115,99,111,112,101,95,109) +
   w8(s, O_m_sm_eq()+8, 97,115,107,61,0,0,0,0) +
   w8(s, O_m_ttl_eq(), 32,116,116,108,95,115,61,0) +
-  w8(s, O_m_cm_eq(), 32,99,97,112,95,109,97,115) + w4(s, O_m_cm_eq()+8, 107,61,0,0) +
-  w8(s, O_m_tsha_eq(), 32,116,111,107,101,110,95,115) + w4(s, O_m_tsha_eq()+8, 104,97,61,0) +
+  w8(s, O_m_cm_eq(), 32,99,97,112,95,109,97,115) + gcap_w4(s, O_m_cm_eq()+8, 107,61,0,0) +
+  w8(s, O_m_tsha_eq(), 32,116,111,107,101,110,95,115) + gcap_w4(s, O_m_tsha_eq()+8, 104,97,61,0) +
   // GS_CAP_TOKEN=MINTED out=
   w8(s, O_m_tok_mint(), 71,83,95,67,65,80,95,84) +
   w8(s, O_m_tok_mint()+8, 79,75,69,78,61,77,73,78) +
@@ -523,28 +523,28 @@ fn init_s4(s:int) -> int =
   w8(s, O_m_tc_ok(), 71,83,95,67,65,80,95,84) +
   w8(s, O_m_tc_ok()+8, 79,75,69,78,95,67,72,69) +
   w8(s, O_m_tc_ok()+16, 67,75,61,65,76,76,79,87) +
-  w4(s, O_m_tc_ok()+24, 32,99,97,112) + w8(s, O_m_tc_ok()+28, 95,109,97,115,107,61,0,0) +
+  gcap_w4(s, O_m_tc_ok()+24, 32,99,97,112) + w8(s, O_m_tc_ok()+28, 95,109,97,115,107,61,0,0) +
   // GS_CAP_TOKEN_CHECK=DENY cap_mask=
   w8(s, O_m_tc_no(), 71,83,95,67,65,80,95,84) +
   w8(s, O_m_tc_no()+8, 79,75,69,78,95,67,72,69) +
   w8(s, O_m_tc_no()+16, 67,75,61,68,69,78,89,32) +
-  w8(s, O_m_tc_no()+24, 99,97,112,95,109,97,115,107) + w4(s, O_m_tc_no()+32, 61,0,0,0) +
+  w8(s, O_m_tc_no()+24, 99,97,112,95,109,97,115,107) + gcap_w4(s, O_m_tc_no()+32, 61,0,0,0) +
   init_pats(s);
 
 fn init_pats(s:int) -> int =
   // std/http1, std/storage, mmap_kv, epoll_create, epoll_wait, epoll_ctl
-  w8(s, O_p_http1(), 115,116,100,47,104,116,116,112) + w4(s, O_p_http1()+8, 49,0,0,0) +
-  w8(s, O_p_stor(), 115,116,100,47,115,116,111,114) + w4(s, O_p_stor()+8, 97,103,101,0) +
+  w8(s, O_p_http1(), 115,116,100,47,104,116,116,112) + gcap_w4(s, O_p_http1()+8, 49,0,0,0) +
+  w8(s, O_p_stor(), 115,116,100,47,115,116,111,114) + gcap_w4(s, O_p_stor()+8, 97,103,101,0) +
   w8(s, O_p_mkv(), 109,109,97,112,95,107,118,0) +
   w8(s, O_p_epc(), 101,112,111,108,108,95,99,114) + w8(s, O_p_epc()+8, 101,97,116,101,0,0,0,0) +
-  w8(s, O_p_epw(), 101,112,111,108,108,95,119,97) + w4(s, O_p_epw()+8, 105,116,0,0) +
-  w8(s, O_p_epctl(), 101,112,111,108,108,95,99,116) + w4(s, O_p_epctl()+8, 108,0,0,0) +
+  w8(s, O_p_epw(), 101,112,111,108,108,95,119,97) + gcap_w4(s, O_p_epw()+8, 105,116,0,0) +
+  w8(s, O_p_epctl(), 101,112,111,108,108,95,99,116) + gcap_w4(s, O_p_epctl()+8, 108,0,0,0) +
   // AF_INET, tcp_listen, tcp_connect, AF_UNIX, unix_listen, unix_connect
   w8(s, O_p_afi(), 65,70,95,73,78,69,84,0) +
-  w8(s, O_p_tcpl(), 116,99,112,95,108,105,115,116) + w4(s, O_p_tcpl()+8, 101,110,0,0) +
-  w8(s, O_p_tcpc(), 116,99,112,95,99,111,110,110) + w4(s, O_p_tcpc()+8, 101,99,116,0) +
+  w8(s, O_p_tcpl(), 116,99,112,95,108,105,115,116) + gcap_w4(s, O_p_tcpl()+8, 101,110,0,0) +
+  w8(s, O_p_tcpc(), 116,99,112,95,99,111,110,110) + gcap_w4(s, O_p_tcpc()+8, 101,99,116,0) +
   w8(s, O_p_afu(), 65,70,95,85,78,73,88,0) +
-  w8(s, O_p_uxl(), 117,110,105,120,95,108,105,115) + w4(s, O_p_uxl()+8, 116,101,110,0) +
+  w8(s, O_p_uxl(), 117,110,105,120,95,108,105,115) + gcap_w4(s, O_p_uxl()+8, 116,101,110,0) +
   w8(s, O_p_uxc(), 117,110,105,120,95,99,111,110) + w8(s, O_p_uxc()+8, 110,101,99,116,0,0,0,0);
 
 // ---- Manifest parsing ----
@@ -573,12 +573,12 @@ fn scan_cap_end_step(i:int, k:int, b:int, lim:int) -> int =
   i >= lim ? lim : (c_b(b, i) == 34 ? i : i + 1);
 
 fn cap_bit_for(s:int, tok:int) -> int =
-  cstreq(tok, s + O_cap_pure()) == 1 ? 0 :
-  cstreq(tok, s + O_cap_ev()) == 1 ? 1 :
-  cstreq(tok, s + O_cap_tcp()) == 1 ? 2 :
-  cstreq(tok, s + O_cap_unix()) == 1 ? 4 :
-  cstreq(tok, s + O_cap_mmap()) == 1 ? 8 :
-  cstreq(tok, s + O_cap_http()) == 1 ? 16 : (0 - 1);
+  gcap_cstreq(tok, s + O_cap_pure()) == 1 ? 0 :
+  gcap_cstreq(tok, s + O_cap_ev()) == 1 ? 1 :
+  gcap_cstreq(tok, s + O_cap_tcp()) == 1 ? 2 :
+  gcap_cstreq(tok, s + O_cap_unix()) == 1 ? 4 :
+  gcap_cstreq(tok, s + O_cap_mmap()) == 1 ? 8 :
+  gcap_cstreq(tok, s + O_cap_http()) == 1 ? 16 : (0 - 1);
 
 fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let pos = st & 1048575 in
@@ -594,7 +594,7 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let bit = cap_bit_for(s, tok + (cw & 0)) in
   bit < 0 ? (
     let w = emit_c(2, s + O_m_bad_cap()) + emit_c(2, tok) +
-            emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
+            emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let m0 = bslice_get_u64_le(ctx, 80) in
@@ -609,13 +609,13 @@ fn check_manifest_field(ctx:int, b:int, blen:int, field_off:int, mf:int) -> int 
   let s = bslice_get_u64_le(ctx, 0) in
   find_sub(b, 0, blen, s + field_off) >= 0 ? 0 :
   let w = emit_c(2, s + O_m_miss_fld()) + emit_c(2, s + field_off) +
-          emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
+          emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
 
 fn check_manifest_schema(ctx:int, mf:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   file_exists(mf) == 0 ? (
-    let w = emit_c(2, s + O_m_miss_man()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
+    let w = emit_c(2, s + O_m_miss_man()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let b = bslice_get_u64_le(ctx, 8) in
@@ -631,7 +631,7 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
   let st = iterate(parse_caps_step, 128, p_arr + (z & 0), ctx, b, p_end, mf) in
   let cnt = st >> 20 in
   cnt == 0 ? (
-    let w = emit_c(2, s + O_m_empty_caps()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
+    let w = emit_c(2, s + O_m_empty_caps()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   cnt;
@@ -643,12 +643,12 @@ fn hd_pair_check(ctx:int, mask:int, nr:int, fl:int) -> int =
   cap_token_check(mask, mask, 60, nr, fl) == 0 ? 0 :
   let w = emit_c(2, s + O_m_hd_fail()) + emit_u64(2, mask, sc) +
           emit_c(2, s + O_m_nr_eq()) + emit_u64(2, nr, sc) +
-          emit_c(2, s + O_m_fl_eq()) + emit_u64(2, fl, sc) + emit_c(2, s + O_nl()) in
+          emit_c(2, s + O_m_fl_eq()) + emit_u64(2, fl, sc) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
 
-fn cmd_verify(ctx:int, ac:int) -> int =
+fn gcap_cmd_verify(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  ac < 3 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
+  ac < 3 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
   let mf = cli_argv_ptr(2) in
   let cm = check_manifest_schema(ctx, mf) in
   let mask = bslice_get_u64_le(ctx + (cm & 0), 80) in
@@ -686,22 +686,22 @@ fn parse_eff_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = bslice_get_u64_le(ctx, 0) in
   let a = cli_argv_ptr(i) in
-  cstreq(a, s + O_f_man()) == 1 ? (
-    let v = i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1) in
+  gcap_cstreq(a, s + O_f_man()) == 1 ? (
+    let v = i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1) in
     let u = bslice_put_u64_le_ret(ctx, 128, v) in (i + 2) + (u & 0)
   ) :
-  let w = emit_c(2, s + O_m_eff_unk()) + emit_c(2, a) + emit_c(2, s + O_nl()) in
+  let w = emit_c(2, s + O_m_eff_unk()) + emit_c(2, a) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(2 + (w & 0));
 
 fn cmd_check_effect(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  ac < 5 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
+  ac < 5 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
   let src = cli_argv_ptr(2) in
-  let z = bslice_put_u64_le_ret(ctx, 128, s + O_nl() + 1) in
+  let z = bslice_put_u64_le_ret(ctx, 128, s + gcap_O_nl() + 1) in
   let pa = iterate(parse_eff_step, ac - 3, 3, ctx + (z & 0), ac) in
   let mf = bslice_get_u64_le(ctx + (pa & 0), 128) in
   file_exists(src) == 0 ? (
-    let w = emit_c(2, s + O_m_eff_msrc()) + emit_c(2, src) + emit_c(2, s + O_nl()) in
+    let w = emit_c(2, s + O_m_eff_msrc()) + emit_c(2, src) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let cm = check_manifest_schema(ctx, mf) in
@@ -717,12 +717,12 @@ fn cmd_check_effect(ctx:int, ac:int) -> int =
     let w = emit_c(2, s + O_m_eff_deny()) + emit_c(2, src) +
             emit_c(2, s + O_m_req_eq()) + emit_u64(2, req, sc) +
             emit_c(2, s + O_m_gr_eq()) + emit_u64(2, granted, sc) +
-            emit_c(2, s + O_m_miss_eq()) + emit_c(2, ms + (ml & 0)) + emit_c(2, s + O_nl()) in
+            emit_c(2, s + O_m_miss_eq()) + emit_c(2, ms + (ml & 0)) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let w = emit_c(1, s + O_m_eff_pass()) + emit_c(1, src) +
           emit_c(1, s + O_m_req_eq()) + emit_u64(1, req, sc) +
-          emit_c(1, s + O_m_gr_eq()) + emit_u64(1, granted, sc) + emit_c(1, s + O_nl()) in
+          emit_c(1, s + O_m_gr_eq()) + emit_u64(1, granted, sc) + emit_c(1, s + gcap_O_nl()) in
   w & 0;
 
 // ---- mint-token ----
@@ -759,15 +759,15 @@ fn parse_mint_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = bslice_get_u64_le(ctx, 0) in
   let a = cli_argv_ptr(i) in
-  cstreq(a, s + O_f_caps()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 136, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1)) in (i + 2) + (u & 0)) :
-  cstreq(a, s + O_f_ttl()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 144, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1)) in (i + 2) + (u & 0)) :
-  cstreq(a, s + gcap_O_f_out()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 152, i + 1 < ac ? cli_argv_ptr(i + 1) : 0) in (i + 2) + (u & 0)) :
-  let w = emit_c(2, s + O_m_tok_unk()) + emit_c(2, a) + emit_c(2, s + O_nl()) in
+  gcap_cstreq(a, s + O_f_caps()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 136, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1)) in (i + 2) + (u & 0)) :
+  gcap_cstreq(a, s + O_f_ttl()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 144, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1)) in (i + 2) + (u & 0)) :
+  gcap_cstreq(a, s + gcap_O_f_out()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 152, i + 1 < ac ? cli_argv_ptr(i + 1) : 0) in (i + 2) + (u & 0)) :
+  let w = emit_c(2, s + O_m_tok_unk()) + emit_c(2, a) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(2 + (w & 0));
 
 fn cmd_mint_token(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  ac < 3 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
+  ac < 3 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
   let mf = cli_argv_ptr(2) in
   let cm_n = check_manifest_schema(ctx, mf) in
   let scope = bslice_get_u64_le(ctx + (cm_n & 0), 80) in
@@ -786,7 +786,7 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
   cap_token_check(req_m, scope, ttl_v, 0, 0) != 1 ? (
     let w = emit_c(2, s + O_m_tok_deny()) + emit_u64(2, req_m, sc) +
             emit_c(2, s + O_m_sm_eq()) + emit_u64(2, scope, sc) +
-            emit_c(2, s + O_m_ttl_eq()) + emit_u64(2, ttl_v, sc) + emit_c(2, s + O_nl()) in
+            emit_c(2, s + O_m_ttl_eq()) + emit_u64(2, ttl_v, sc) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let h1 = bslice_get_u64_le(ctx, 104) in
@@ -804,7 +804,7 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
             emit_c(1, s + O_m_cm_eq()) + emit_u64(1, req_m, sc) +
             emit_c(1, s + O_m_sm_eq()) + emit_u64(1, scope, sc) +
             emit_c(1, s + O_m_ttl_eq()) + emit_u64(1, ttl_v, sc) +
-            emit_c(1, s + O_m_tsha_eq()) + emit_c(1, h2 + (z2 & 0)) + emit_c(1, s + O_nl()) in
+            emit_c(1, s + O_m_tsha_eq()) + emit_c(1, h2 + (z2 & 0)) + emit_c(1, s + gcap_O_nl()) in
     w & 0
   ) :
   (wr_all(1, tsv, tl) & 0);
@@ -819,12 +819,12 @@ fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
 
 fn cmd_verify_token(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  ac < 4 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
+  ac < 4 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
   let tok_p = cli_argv_ptr(2) in
   let nr_s = cli_argv_ptr(3) in
   let fl_s = ac >= 5 ? cli_argv_ptr(4) : 0 in
   file_exists(tok_p) == 0 ? (
-    let w = emit_c(2, s + O_m_tc_miss()) + emit_c(2, tok_p) + emit_c(2, s + O_nl()) in
+    let w = emit_c(2, s + O_m_tc_miss()) + emit_c(2, tok_p) + emit_c(2, s + gcap_O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let b = bslice_get_u64_le(ctx, 8) in
@@ -849,7 +849,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
   let pl = build_tok_payload(s, pay, cm, sm, ttl, ms_s, sc) in
   let h1 = bslice_get_u64_le(ctx, 104) in
   let sr = sha256_str(ctx, pay, pl, h1) in
-  cstreq(ts_s, h1 + (sr & 0)) == 0 ? (
+  gcap_cstreq(ts_s, h1 + (sr & 0)) == 0 ? (
     let w = emit_c(2, s + O_m_tc_tamp()) in sys_exit(1 + (w & 0))
   ) :
   cap_token_check(cm, sm, ttl, nr, fl) == 1 ? (
@@ -857,14 +857,14 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
             emit_c(1, s + O_m_sm_eq()) + emit_u64(1, sm, sc) +
             emit_c(1, s + O_m_ttl_eq()) + emit_u64(1, ttl, sc) +
             emit_c(1, s + O_m_nr_eq()) + emit_u64(1, nr, sc) +
-            emit_c(1, s + O_m_fl_eq()) + emit_u64(1, fl, sc) + emit_c(1, s + O_nl()) in
+            emit_c(1, s + O_m_fl_eq()) + emit_u64(1, fl, sc) + emit_c(1, s + gcap_O_nl()) in
     w & 0
   ) :
   let w = emit_c(2, s + O_m_tc_no()) + emit_u64(2, cm, sc) +
           emit_c(2, s + O_m_sm_eq()) + emit_u64(2, sm, sc) +
           emit_c(2, s + O_m_ttl_eq()) + emit_u64(2, ttl, sc) +
           emit_c(2, s + O_m_nr_eq()) + emit_u64(2, nr, sc) +
-          emit_c(2, s + O_m_fl_eq()) + emit_u64(2, fl, sc) + emit_c(2, s + O_nl()) in
+          emit_c(2, s + O_m_fl_eq()) + emit_u64(2, fl, sc) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
 
 fn derive_root(dst:int, argv0:int, s:int) -> int =
@@ -876,17 +876,17 @@ fn derive_root(dst:int, argv0:int, s:int) -> int =
   sl3 < 0 ? gcap_cat_c(dst, 0, s + gcap_O_dot()) :
   (sl3 == 0 ? gcap_cat_c(dst, 0, s + gcap_O_slash()) : gcap_cat_n(dst, 0, argv0, sl3));
 
-fn dispatch(ctx:int, ac:int) -> int =
+fn gcap_dispatch(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  ac < 2 ? (let w = emit_c(1, s + O_usage()) in sys_exit(w & 0)) :
+  ac < 2 ? (let w = emit_c(1, s + gcap_O_usage()) in sys_exit(w & 0)) :
   let sub = cli_argv_ptr(1) in
-  (cstreq(sub, s + O_f_help()) == 1 || cstreq(sub, s + O_f_h()) == 1 || cstreq(sub, s + O_f_help_w()) == 1) ?
-    (let w = emit_c(1, s + O_usage()) in sys_exit(w & 0)) :
-  cstreq(sub, s + O_sub_ver()) == 1 ? cmd_verify(ctx, ac) :
-  cstreq(sub, s + O_sub_chk()) == 1 ? cmd_check_effect(ctx, ac) :
-  cstreq(sub, s + O_sub_mint()) == 1 ? cmd_mint_token(ctx, ac) :
-  cstreq(sub, s + O_sub_vtok()) == 1 ? cmd_verify_token(ctx, ac) :
-  let w = emit_c(2, s + O_m_unk_sub()) + emit_c(2, sub) + emit_c(2, s + O_nl()) + emit_c(2, s + O_usage()) in
+  (gcap_cstreq(sub, s + gcap_O_f_help()) == 1 || gcap_cstreq(sub, s + gcap_O_f_h()) == 1 || gcap_cstreq(sub, s + O_f_help_w()) == 1) ?
+    (let w = emit_c(1, s + gcap_O_usage()) in sys_exit(w & 0)) :
+  gcap_cstreq(sub, s + O_sub_ver()) == 1 ? gcap_cmd_verify(ctx, ac) :
+  gcap_cstreq(sub, s + O_sub_chk()) == 1 ? cmd_check_effect(ctx, ac) :
+  gcap_cstreq(sub, s + O_sub_mint()) == 1 ? cmd_mint_token(ctx, ac) :
+  gcap_cstreq(sub, s + O_sub_vtok()) == 1 ? cmd_verify_token(ctx, ac) :
+  let w = emit_c(2, s + O_m_unk_sub()) + emit_c(2, sub) + emit_c(2, s + gcap_O_nl()) + emit_c(2, s + gcap_O_usage()) in
   sys_exit(2 + (w & 0));
 
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
@@ -894,14 +894,14 @@ fn main(argc_in:int) -> int =
   let mem = sys_mmap_rw(1048576) in
   let ctx = mem in
   let s = mem + 512 in
-  let is = init_strs(s) in
+  let is = gcap_init_strs(s) in
   let root = mem + 4096 in
   let rl = derive_root(root + (is & 0), cli_argv_ptr(0), s) in
   let sha_p = mem + 4608 in
   let sp1 = gcap_cat_c(sha_p, 0, root + (rl & 0)) in
   let sp2 = gcap_cat_c(sha_p, sp1, s + gcap_O_sha_rel()) in
   let tmp_p = mem + 5120 in
-  let tp1 = gcap_cat_c(tmp_p, 0, s + O_tmp_pfx()) in
+  let tp1 = gcap_cat_c(tmp_p, 0, s + gcap_O_tmp_pfx()) in
   let tp2 = fmt_u64(tmp_p, tp1, sys_getpid(), mem + 6000) in
   let u = bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 8, mem + 16384) +
           bslice_put_u64_le_ret(ctx, 16, mem + 5632) + bslice_put_u64_le_ret(ctx, 24, mem + 5664) +
@@ -912,4 +912,4 @@ fn main(argc_in:int) -> int =
           bslice_put_u64_le_ret(ctx, 96, mem + 294912) + bslice_put_u64_le_ret(ctx, 104, mem + 6656) +
           bslice_put_u64_le_ret(ctx, 112, mem + 6912) + bslice_put_u64_le_ret(ctx, 120, mem + 7168) +
           ((sp2 + tp2) & 0) in
-  dispatch(ctx + (u & 0), cli_argc());
+  gcap_dispatch(ctx + (u & 0), cli_argc());

@@ -168,7 +168,7 @@ effect(mmap) fn ssd_is_hex64_at(b:int, off:int, len:int) -> int =
 effect(mmap)
 
 // Zero-fill n bytes
-fn zero_q_step(b:int, i:int) -> int =
+fn ssd_zero_q_step(b:int, i:int) -> int =
   (buf_set_u64(b, buf_u64(b, 96) + (i << 3), 0) & 0) + b;
 
 effect(mmap) fn zero_step(b:int, i:int) -> int =
@@ -179,7 +179,7 @@ effect(mmap) fn zero_bytes(b:int, dst:int, n:int) -> int =
   (let nq = n >> 3 in
    let rem = n & 7 in
    let z = (buf_set_u64(b, 96, dst) & 0) in
-   let b1 = (z & 0) + (nq > 0 ? iterate(zero_q_step, nq, b) : b) in
+   let b1 = (z & 0) + (nq > 0 ? iterate(ssd_zero_q_step, nq, b) : b) in
    rem > 0 ?
      (let z2 = (buf_set_u64(b1, 96, dst + (nq << 3)) & 0) in
       (z2 & 0) + iterate(zero_step, rem, b1)) : b1);
@@ -280,7 +280,7 @@ effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
    let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 1808));
 
-fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =
+fn ssd_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
   let ls = slen_at(b, s_off, 512) in
   let lf = slen_at(b, suf_off, 64) in
   lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
@@ -328,7 +328,7 @@ effect(mmap, read) fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
 effect(mmap)
 
-fn sha_k_init_step(b:int, i:int) -> int =
+fn ssd_sha_k_init_step(b:int, i:int) -> int =
   (buf_set_u64(b, 19000 + i * 8, sha256_k(i)) & 0) + (b);
 
 // Phase 3.5/3.6/3.11: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564, ".scache\0" at 19576, "REFS_INDEX\0" at 19584
@@ -338,7 +338,7 @@ effect(mmap) fn p35_put_strs(b:int) -> int =
   b + (z & 0);
 
 effect(mmap) fn init_sha256_k(b:int) -> int =
-  p35_put_strs(iterate(sha_k_init_step, 64, b));
+  p35_put_strs(iterate(ssd_sha_k_init_step, 64, b));
 
 // Fast 8-byte equality check (scalars: 2960=a, 2968=b, 2976=ok)
 effect(mmap) fn memeq8_q_step(b:int, q:int) -> int =
@@ -471,7 +471,7 @@ effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
            buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
   b4 + (za & 0);
 
-fn sha_full_blk_step(b:int, i:int) -> int =
+fn ssd_sha_full_blk_step(b:int, i:int) -> int =
   sha_compress(b, buf_u64(b, 176) + (i << 6));
 
 effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
@@ -512,7 +512,7 @@ effect(mmap) fn sha256_core_at(b:int, src:int, slen:int) -> int =
            buf_set_u64(b, 176, src) + buf_set_u64(b, 184, slen) in
   let nblk = slen >> 6 in
   let rem = slen & 63 in
-  let b1 = (z0 & 0) + (nblk > 0 ? iterate(sha_full_blk_step, nblk, b) : b) in
+  let b1 = (z0 & 0) + (nblk > 0 ? iterate(ssd_sha_full_blk_step, nblk, b) : b) in
   let zt = buf_set_u64(b1, 176, src + (nblk << 6)) in
   let z0b = buf_set_u64(b1, 1024, 0) + buf_set_u64(b1, 1032, 0) + buf_set_u64(b1, 1040, 0) + buf_set_u64(b1, 1048, 0) +
             buf_set_u64(b1, 1056, 0) + buf_set_u64(b1, 1064, 0) + buf_set_u64(b1, 1072, 0) + buf_set_u64(b1, 1080, 0) in
@@ -913,7 +913,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_entry(b:i
   (let reclen = (buf_byte(b, 49152 + pos2 + 16) | (buf_byte(b, 49152 + pos2 + 16 + 1) << 8)) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0) ?
+   (buf_byte(b, name_off) != 46 && ssd_ends_with_at(b, name_off, 16551) != 0) ?
      (let cnt = buf_u64(b, 2176) in
       cnt >= 4096 ? (buf_set_u64(b, 2272, -2) + ((buf_set_u64(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
@@ -3972,7 +3972,7 @@ effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, get
      let bo3 = out_cstr(bo2, 21400) in let bo4 = out_i64(bo3, buf_u64(b2, 3656)) in
      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in 0)));
 
-fn dispatch_main(b:int) -> int =
+fn ssd_dispatch_main(b:int) -> int =
   let b0 = init_pack_strs(init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))))) in
   let argc = cli_argc() in
   argc < 2 ?
@@ -4005,4 +4005,4 @@ fn dispatch_main(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(37748736) in
-  dispatch_main(b);
+  ssd_dispatch_main(b);
