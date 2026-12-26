@@ -592,20 +592,28 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
-  let prop_len = read_file_into(b, 14480, 262144, 1048576) in
+  let bi = prechecked != 0 ? rd64(b, 3576) : 128 in
+  let meta = 9000000 + (bi << 8) in
+  let is_c = (prechecked != 0 && bi < 128 && rd64(b, meta) == 1) ? 1 : 0 in
+  let data_off = is_c != 0 ? rd64(b, meta + 8) : 262144 in
+  let prop_len = is_c != 0 ? rd64(b, meta + 16) : read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
     (emit_json != 0 ? (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-  ((prechecked == 0 && verify_gs_source(b, 262144, prop_len) != 0) ?
+  ((prechecked == 0 && verify_gs_source(b, data_off, prop_len) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
   ((prechecked == 0 && ensure_dag_dirs(b, 8192) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
   (let b_txd = build_path4(b, 12160, 8192, 20784, 0, 0) in
-   mkdir_ok(b_txd, 12160) != 0 ?
+   (prechecked == 0 && mkdir_ok(b_txd, 12160) != 0) ?
      (emit_json != 0 ? (let e = emit_err(b_txd, 16762, 12160, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-   (let symlen = slen_at(b_txd, 8500000, 256) in
-    let b6 = sha256_hex_at(b_txd, 8500000, symlen, 12800) in
-    let b7 = sha256_hex_at(b6, 262144, prop_len, 12928) in
-    let b8 = compute_sig_sha(b7, 262144, prop_len, 13056) in
+   (let b8 = is_c != 0 ?
+      (let c1 = copy_bytes(b_txd, 12800, meta + 24, 65) in
+       let c2 = copy_bytes(c1, 12928, meta + 88, 65) in
+       copy_bytes(c2, 13056, meta + 152, 65)) :
+      (let symlen = slen_at(b_txd, 8500000, 256) in
+       let b6 = sha256_hex_at(b_txd, 8500000, symlen, 12800) in
+       let b7 = sha256_hex_at(b6, data_off, prop_len, 12928) in
+       compute_sig_sha(b7, data_off, prop_len, 13056)) in
     let b9 = make_shard2(b8, 13696, 12800) in
     let b10 = make_shard2(b9, 13704, 12928) in
     let b11 = build_path4(b10, 10624, 8192, 16398, 13704, 0) in
@@ -636,7 +644,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
        let ex = openat_ro_nf(b19, 8704) in
        let ow_rc = ex >= 0 ?
          (let c0 = sys_close(ex) in 0) :
-         write_file_atomic_fast(b19, 10624, 8704, 262144, prop_len, do_sync) in
+         write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
        ow_rc != 0 ? (let ul = sys_unlink(b19 + 9600) in 1) :
        (let t_ok0 = buf_app_u8(b19, 15376, 0, 123, 500) in
         let t_ok1 = buf_app_u8(b19, 15376, t_ok0, 34, 500) in
@@ -747,9 +755,14 @@ fn batch_val_step(b:int, i:int) -> int =
   (let b1 = copy_argv(b, idx, 8500000) in
    let b2 = copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
-   let prop_len = read_file_into(b3, 14480, 262144, 1048576) in
+   let cur = rd64(b3, 3560) in
+   let avail = 12000000 - cur in
+   let use_c = (i < 128 && avail > 0) ? 1 : 0 in
+   let dst_off = use_c != 0 ? cur : 262144 in
+   let cap = use_c != 0 ? (avail > 1048576 ? 1048576 : avail) : 1048576 in
+   let prop_len = read_file_into(b3, 14480, dst_off, cap) in
    prop_len <= 0 ? (b3 + (wr64(b3, 3424, 1) & 0)) :
-   (verify_gs_source(b3, 262144, prop_len) != 0 ? (b3 + (wr64(b3, 3424, 4) & 0)) :
+   (verify_gs_source(b3, dst_off, prop_len) != 0 ? (b3 + (wr64(b3, 3424, 4) & 0)) :
     (let symlen = slen_at(b3, 8500000, 256) in
      let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
      let b5 = make_shard2(b4, 13696, 12800) in
@@ -757,7 +770,15 @@ fn batch_val_step(b:int, i:int) -> int =
      let b7 = build_path4(b6, 10112, 8192, 16406, 13696, 12672) in
      let has_prev = read_ref_record(b7, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
      let prev_str = has_prev != 0 ? 13184 : 16683 in
-     seq_at(b7, 15104, prev_str, 128) == 0 ? (b7 + (wr64(b7, 3424, 3) & 0)) : b7)));
+     seq_at(b7, 15104, prev_str, 128) == 0 ? (b7 + (wr64(b7, 3424, 3) & 0)) :
+     (use_c == 0 ? b7 :
+      (let b8 = sha256_hex_at(b7, dst_off, prop_len, 12928) in
+       let b9 = compute_sig_sha(b8, dst_off, prop_len, 13056) in
+       let meta = 9000000 + (i << 8) in
+       let z = wr64(b9, meta, 1) + wr64(b9, meta + 8, dst_off) + wr64(b9, meta + 16, prop_len) + wr64(b9, 3560, cur + prop_len) in
+       let c1 = copy_bytes(b9 + (z & 0), meta + 24, 12800, 65) in
+       let c2 = copy_bytes(c1, meta + 88, 12928, 65) in
+       copy_bytes(c2, meta + 152, 13056, 65))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn batch_commit_step(b:int, i:int) -> int =
@@ -767,7 +788,8 @@ fn batch_commit_step(b:int, i:int) -> int =
   (let b1 = copy_argv(b, idx, 8500000) in
    let b2 = copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
-   let rc = occ_commit_core(b3, 0, 0, 1) in
+   let z0 = wr64(b3, 3576, i) in
+   let rc = occ_commit_core(b3 + (z0 & 0), 0, 0, 1) in
    let z = rc == 0 ? wr64(b3, 3416, rd64(b3, 3416) + 1) : wr64(b3, 3424, rd64(b3, 3424) + 1) in
    b3 + (z & 0));
 
@@ -777,7 +799,7 @@ fn cmd_batch_commit(b:int) -> int =
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let n = (argc - 3) / 3 in
-   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) in
+   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9040000) in
    let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
    let val_err = rd64(bv, 3424) in
    val_err != 0 ?
@@ -786,7 +808,7 @@ fn cmd_batch_commit(b:int) -> int =
       let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, n) in
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
       val_err) :
-     (ensure_dag_dirs(bv, 8192) != 0 ?
+     ((ensure_dag_dirs(bv, 8192) != 0 || mkdir_ok(build_path4(bv, 12160, 8192, 20784, 0, 0), 12160) != 0) ?
         (let e = emit_err(bv, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
       (let b2 = n > 0 ? iterate(batch_commit_step, n, bv) : bv in
       let ok_c = rd64(b2, 3416) in

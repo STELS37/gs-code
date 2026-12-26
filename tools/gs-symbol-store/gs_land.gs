@@ -642,23 +642,41 @@ fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 7) == 58 &&
      buf_byte(st, base + p + 8) == 34) ? sset(st, 0, p + 1) : st));
 
+// Single-pass JSONL key scanner: finds ,"sym":", ,"base":", ,"sha":" into slots 35, 36, 37
+effect(mmap)
+fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
+  (sget(st, 35) != 0 && sget(st, 36) != 0 && sget(st, 37) != 0) ? st :
+  (let p = sget(st, 1) + i in
+   p + 8 > le ? st :
+   (buf_byte(st, base + p) != 44 || buf_byte(st, base + p + 1) != 34 ? st :
+    (let c2 = buf_byte(st, base + p + 2) in
+     c2 == 115 ?
+       (let c3 = buf_byte(st, base + p + 3) in
+        (sget(st, 35) == 0 && c3 == 121 && buf_byte(st, base + p + 4) == 109 &&
+         buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
+         buf_byte(st, base + p + 7) == 34) ? sset(st, 35, p + 1) :
+        ((sget(st, 37) == 0 && c3 == 104 && buf_byte(st, base + p + 4) == 97 &&
+          buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
+          buf_byte(st, base + p + 7) == 34) ? sset(st, 37, p + 1) : st)) :
+     ((sget(st, 36) == 0 && c2 == 98 && p + 9 <= le &&
+       buf_byte(st, base + p + 3) == 97 && buf_byte(st, base + p + 4) == 115 &&
+       buf_byte(st, base + p + 5) == 101 && buf_byte(st, base + p + 6) == 34 &&
+       buf_byte(st, base + p + 7) == 58 && buf_byte(st, base + p + 8) == 34) ?
+        sset(st, 36, p + 1) : st))));
+
 effect(mmap)
 fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
   jsonl_has_ok_true(st, base, ls, le) == 0 ? 0 :
   (let rem = le - ls in
-   let st1 = sset(sset(st, 0, 0), 1, ls) in
-   let s_sym = iterate(match_sym_key_step, rem, st1, base, le) in
-   let r_sym = sget(s_sym, 0) in
-   let sym_ok = (r_sym > 0 && r_sym - 1 < le && buf_byte(s_sym, base + r_sym - 1 + 8) != 34) ? 1 : 0 in
-   let st2 = sset(sset(s_sym, 0, 0), 1, ls) in
-   let s_base = iterate(match_base_key_step, rem, st2, base, le) in
-   let r_base = sget(s_base, 0) in
-   let base_ok = (r_base > 0 && r_base - 1 < le && buf_byte(s_base, base + r_base - 1 + 9) != 34) ? 1 : 0 in
-   let st3 = sset(sset(s_base, 0, 0), 1, ls) in
-   let s_sha = iterate(match_sha_key_step, rem, st3, base, le) in
-   let r_sha = sget(s_sha, 0) in
+   let st0 = sset(sset(sset(sset(st, 35, 0), 36, 0), 37, 0), 1, ls) in
+   let sc = iterate(jsonl_scan_keys_step, rem, st0, base, le) in
+   let r_sym = sget(sc, 35) in
+   let r_base = sget(sc, 36) in
+   let r_sha = sget(sc, 37) in
+   let sym_ok = (r_sym > 0 && r_sym - 1 < le && buf_byte(sc, base + r_sym - 1 + 8) != 34) ? 1 : 0 in
+   let base_ok = (r_base > 0 && r_base - 1 < le && buf_byte(sc, base + r_base - 1 + 9) != 34) ? 1 : 0 in
    let sha_s = r_sha > 0 ? (r_sha - 1 + 8) : le in
-   let sha_ok = (sha_s + 65 <= le && check_hex64(s_sha, base + sha_s) == 1 && buf_byte(s_sha, base + sha_s + 64) == 34) ? 1 : 0 in
+   let sha_ok = (sha_s + 65 <= le && check_hex64(sc, base + sha_s) == 1 && buf_byte(sc, base + sha_s + 64) == 34) ? 1 : 0 in
    (sym_ok == 1 && base_ok == 1 && sha_ok == 1) ? 1 : 0);
 
 fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_s:int, tgt_len:int, pay_s:int, pay_len:int) -> int =
@@ -726,16 +744,12 @@ effect(mmap, write)
 fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
   let base = 32768 in
   let rem = le - ls in
-  let st1 = sset(sset(st, 0, 0), 1, ls) in
-  let s_sym = iterate(match_sym_key_step, rem, st1, base, le) in
-  let sym_s = sget(s_sym, 0) - 1 + 8 in
-  let sym_e = find_byte(s_sym, base, sym_s, le, 34) in
+  let sym_s = sget(st, 35) - 1 + 8 in
+  let sym_e = find_byte(st, base, sym_s, le, 34) in
   let sym_len = sym_e - sym_s in
-  let st2 = sset(sset(s_sym, 0, 0), 1, ls) in
-  let s_sha = iterate(match_sha_key_step, rem, st2, base, le) in
-  let sha_s = sget(s_sha, 0) - 1 + 8 in
-  let ch = fnv_buf(sget(s_sha, 19), s_sha, base + ls, rem) in
-  let s_ch = sset(s_sha, 19, ch) in
+  let sha_s = sget(st, 37) - 1 + 8 in
+  let ch = fnv_buf(sget(st, 19), st, base + ls, rem) in
+  let s_ch = sset(st, 19, ch) in
   (sym_len <= 0 || sym_len >= 256 || sha_s + 64 > le) ?
     sset(sset(s_ch, 11, 0), 5, 1) :
   (let h1 = ht_tag1(s_ch, base + sym_s, sym_len, base + sha_s) in
