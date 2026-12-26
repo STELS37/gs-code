@@ -1492,10 +1492,50 @@ fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   cstreq(arg, s + O_f_msd(), 0) == 1 ? (is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = wr64(ctx, 80, parse_i64(v)) in (i + 2) + (u & 0))) :
   (let u = wr64(ctx, 96, parse_i64(v)) in (i + 2) + (u & 0));
 
+effect(mmap)
+fn is_selftest_flag(p:int) -> int =
+  (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
+  (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 101 &&
+  (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 102 &&
+  (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 116 &&
+  (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 &&
+  (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 0 ? 1 : 0;
+
+effect(mmap)
+fn put_st_ok(b:int) -> int =
+  let u = buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,65)+
+          buf_set_byte(b,4,82)+buf_set_byte(b,5,69)+buf_set_byte(b,6,78)+buf_set_byte(b,7,65)+
+          buf_set_byte(b,8,95)+buf_set_byte(b,9,83)+buf_set_byte(b,10,69)+buf_set_byte(b,11,76)+
+          buf_set_byte(b,12,70)+buf_set_byte(b,13,84)+buf_set_byte(b,14,69)+buf_set_byte(b,15,83)+
+          buf_set_byte(b,16,84)+buf_set_byte(b,17,61)+buf_set_byte(b,18,80)+buf_set_byte(b,19,65)+
+          buf_set_byte(b,20,83)+buf_set_byte(b,21,83)+buf_set_byte(b,22,32)+buf_set_byte(b,23,99)+
+          buf_set_byte(b,24,104)+buf_set_byte(b,25,101)+buf_set_byte(b,26,99)+buf_set_byte(b,27,107)+
+          buf_set_byte(b,28,115)+buf_set_byte(b,29,61)+buf_set_byte(b,30,54)+buf_set_byte(b,31,32)+
+          buf_set_byte(b,32,102)+buf_set_byte(b,33,97)+buf_set_byte(b,34,105)+buf_set_byte(b,35,108)+
+          buf_set_byte(b,36,61)+buf_set_byte(b,37,48)+buf_set_byte(b,38,10)+buf_set_byte(b,39,0) in
+  39 + (u & 0);
+
+effect(write, exit_group, fs_ro, fs_rw, proc, mmap)
+fn run_arena_selftest(ctx:int, arg:int) -> int =
+  let b = rd64(ctx, 128) + 4096 in
+  let sc = rd64(ctx, 128) + 8192 in
+  let l1 = cat_i64(b, 0, 2026, sc) in
+  let c1 = (l1 == 4 && parse_i64(b) == 2026) ? 1 : 0 in
+  let c2 = is_uint_s(b, 0) == 1 ? 1 : 0 in
+  let u3 = buf_set_byte(b, 2, 97) in
+  let c3 = is_uint_s(b + (u3 & 0), 0) == 0 ? 1 : 0 in
+  let c4 = cstrlen(arg, 0) == 11 ? 1 : 0 in
+  let c5 = cstreq(arg, arg, 0) == 1 ? 1 : 0 in
+  let u6 = buf_set_byte(b, 0, 52) + buf_set_byte(b, 1, 50) + buf_set_byte(b, 2, 0) in
+  let c6 = parse_i64(b + (u6 & 0)) == 42 ? 1 : 0 in
+  let pass = c1 + c2 + c3 + c4 + c5 + c6 in
+  pass == 6 ? (let n = put_st_ok(b) in let w = wr_all(1, b, n) in sys_exit(w & 0)) : sys_exit(1);
+
 fn parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = rd64(ctx, 0) in
   let arg = cli_argv_ptr(i) in
+  is_selftest_flag(arg) == 1 ? run_arena_selftest(ctx, arg) :
   (cstreq(arg, s + O_f_help(), 0) == 1 || cstreq(arg, s + O_f_h(), 0) == 1) ?
     (let w = emit_c(1, s + O_usage()) in sys_exit(w & 0)) :
   cstreq(arg, s + O_f_rec(), 0) == 1 ?

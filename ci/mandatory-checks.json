@@ -1235,7 +1235,7 @@
       "command": [
         "sh",
         "-c",
-        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-arena/gs_arena.gs \"$t/a1.elf\"; ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-arena/gs_arena.gs \"$t/a2.elf\"; cmp -s \"$t/a1.elf\" \"$t/a2.elf\"; echo GS_ARENA_DET_BUILD_OK"
+        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena/gs_arena.gs \"$t/a1.elf\"; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena/gs_arena.gs \"$t/a2.elf\"; cmp -s \"$t/a1.elf\" \"$t/a2.elf\"; chmod +x \"$t/a1.elf\"; env -i PATH=\"\" \"$t/a1.elf\" --self-test | grep -q \"^GS_ARENA_SELFTEST=PASS checks=6 fail=0$\"; rc=0; env -i PATH=\"\" \"$t/a1.elf\" --unknown-flag >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 2; echo GS_ARENA_DET_SELFTEST_OK"
       ],
       "status": "active"
     },
