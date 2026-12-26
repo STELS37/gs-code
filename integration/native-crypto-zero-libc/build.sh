@@ -2,22 +2,23 @@
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-RT_DIR="$DIR/../../selfhost-pure-gs/runtime"
+REPO="$DIR/../.."
 BUILD_DIR=$(mktemp -d /tmp/gs-crypto-contract-build.XXXXXX)
 trap 'rm -rf "$BUILD_DIR"' EXIT
 
-cd "$DIR"
+cd "$REPO"
+./scripts/gs-selfhost-compile.sh "$DIR/native_crypto_contract_gate.gs" "$BUILD_DIR/b1.elf" --cli --no-isolate
+./scripts/gs-selfhost-compile.sh "$DIR/native_crypto_contract_gate.gs" "$BUILD_DIR/b2.elf" --cli --no-isolate
 
-as --64 "$RT_DIR/gs_rt_fs.s" -o "$BUILD_DIR/gs_rt_fs.o"
-as --64 "$RT_DIR/gs_rt_arena.s" -o "$BUILD_DIR/gs_rt_arena.o"
+H1=$(sha256sum "$BUILD_DIR/b1.elf" | awk '{print $1}')
+H2=$(sha256sum "$BUILD_DIR/b2.elf" | awk '{print $1}')
+if [ "$H1" != "$H2" ]; then
+  echo "DET=false ($H1 != $H2)"
+  exit 1
+fi
+echo "DET=true"
 
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
-  -Os -Wall -Wextra -Werror \
-  native_crypto_contract_gate.c -o "$BUILD_DIR/gate.o"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$BUILD_DIR/gate.o" "$BUILD_DIR/gs_rt_fs.o" "$BUILD_DIR/gs_rt_arena.o" \
-  -o "$DIR/native_crypto_contract_gate.elf"
+cp "$BUILD_DIR/b1.elf" "$DIR/native_crypto_contract_gate.elf"
 chmod 0755 "$DIR/native_crypto_contract_gate.elf"
 
 READELF_OUT=$(readelf -l -d "$DIR/native_crypto_contract_gate.elf" 2>&1)
@@ -29,5 +30,6 @@ test "$INTERP_CNT" -eq 0
 test "$DYN_CNT" -eq 0
 test "$NEEDED_CNT" -eq 0
 
-sha256sum native_crypto_contract_gate.c native_crypto_contract_gate.elf build.sh > "$DIR/SHA256SUMS"
+cd "$DIR"
+sha256sum native_crypto_contract_gate.gs native_crypto_contract_gate.elf build.sh > "$DIR/SHA256SUMS"
 echo "CRYPTO_BUILD_OK"
