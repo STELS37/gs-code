@@ -1077,12 +1077,29 @@ fn fnv_w8_step(b:int, i:int) -> int =
   wr64(b, 16, h2) != 999999999 ? b : b;
 
 effect(mmap)
+fn fnv_w64_step(b:int, i:int) -> int =
+  let o = rd64(b, 0) + i * 64 in
+  let h0 = (rd64(b, 16) ^ (rd32(b, o + 0) | (rd32(b, o + 4) << 32))) * 1099511628211 in
+  let h1 = (h0 ^ (rd32(b, o + 8) | (rd32(b, o + 12) << 32))) * 1099511628211 in
+  let h2 = (h1 ^ (rd32(b, o + 16) | (rd32(b, o + 20) << 32))) * 1099511628211 in
+  let h3 = (h2 ^ (rd32(b, o + 24) | (rd32(b, o + 28) << 32))) * 1099511628211 in
+  let h4 = (h3 ^ (rd32(b, o + 32) | (rd32(b, o + 36) << 32))) * 1099511628211 in
+  let h5 = (h4 ^ (rd32(b, o + 40) | (rd32(b, o + 44) << 32))) * 1099511628211 in
+  let h6 = (h5 ^ (rd32(b, o + 48) | (rd32(b, o + 52) << 32))) * 1099511628211 in
+  let h7 = (h6 ^ (rd32(b, o + 56) | (rd32(b, o + 60) << 32))) * 1099511628211 in
+  wr64(b, 16, h7) != 999999999 ? b : b;
+
+effect(mmap)
 fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
-  let nw = len >> 3 in
-  let rem = len & 7 in
+  let nb = len >> 6 in
+  let rem_b = len & 63 in
+  let nw = rem_b >> 3 in
+  let rem = rem_b & 7 in
   let _p = wr64(b, 0, off) + wr64(b, 16, -3750763034362895579) in
-  let b1 = (_p != 999999999 && nw > 0) ? iterate(fnv_w8_step, nw, b) : b in
-  let _pt = wr64(b1, 0, off + (nw << 3)) in
+  let b0 = (_p != 999999999 && nb > 0) ? iterate(fnv_w64_step, nb, b) : b in
+  let _pw = wr64(b0, 0, off + (nb << 6)) in
+  let b1 = (_pw != 999999999 && nw > 0) ? iterate(fnv_w8_step, nw, b0) : b0 in
+  let _pt = wr64(b1, 0, off + (nb << 6) + (nw << 3)) in
   let b2 = (_pt != 999999999 && rem > 0) ? iterate(fnv_step, rem, b1) : b1 in
   rd64(b2, 16);
 
@@ -1154,6 +1171,75 @@ fn hash_sec_line_step(b:int, _i:int) -> int =
     )
   );
 
+
+// Fast-index v3 slab path helpers (arena >= 920000):
+//   920000..920511  : slabs_man_path scratch
+//   920512..986047  : slabs.o32 manifest contents (64 KB)
+//   986048..986559  : current slab file path scratch
+//   986560..1183167 : slab read buffer (192 KB)
+effect(mmap)
+fn derive_slabs_path(b:int) -> int =
+  let mlen = cstrlen(b, 5120, 480) in
+  mlen < 12 ? 0 : (
+    let p = 5120 + mlen - 12 in
+    (gb(b, p + 0) == 109 && gb(b, p + 1) == 97 && gb(b, p + 2) == 110 &&
+     gb(b, p + 3) == 105 && gb(b, p + 4) == 102 && gb(b, p + 5) == 101 &&
+     gb(b, p + 6) == 115 && gb(b, p + 7) == 116 && gb(b, p + 8) == 46 &&
+     gb(b, p + 9) == 111 && gb(b, p + 10) == 51 && gb(b, p + 11) == 50) ? (
+      let b1 = memcpy_buf(b, 920000, 5120, mlen - 12) in
+      let q = 920000 + mlen - 12 in
+      let _s =
+        sb(b1, q + 0, 115) + sb(b1, q + 1, 108) + sb(b1, q + 2, 97) +
+        sb(b1, q + 3, 98) + sb(b1, q + 4, 115) + sb(b1, q + 5, 46) +
+        sb(b1, q + 6, 111) + sb(b1, q + 7, 51) + sb(b1, q + 8, 50) +
+        sb(b1, q + 9, 0) in
+      _s != 999999999 ? 1 : 0
+    ) : 0
+  );
+
+effect(mmap)
+fn copy_slab_line_step(b:int, _i:int) -> int =
+  let pos = rd64(b, 64) in
+  let slen = rd64(b, 48) in
+  let lp = rd64(b, 184) in
+  pos >= slen ? b : (
+    let c = gb(b, 920512 + pos) in
+    (c == 10 || c == 13) ? b : (
+      let _w = sb(b, 986048 + lp, c) + wr64(b, 64, pos + 1) + wr64(b, 184, lp + 1) in
+      _w != 999999999 ? b : b
+    )
+  );
+
+effect(mmap, openat, read, close)
+fn hash_slab_line_step(b:int, _i:int) -> int =
+  rd64(b, 120) != 0 ? b : (
+    let pos = rd64(b, 64) in
+    let slen = rd64(b, 48) in
+    pos >= slen ? b : (
+      let _z = wr64(b, 184, 0) in
+      let b1 = _z != 999999999 ? iterate(copy_slab_line_step, 128, b) : b in
+      let plen = rd64(b1, 184) in
+      let _p0 = sb(b1, 986048 + plen, 0) in
+      let p2 = rd64(b1, 64) in
+      let _sk = (p2 < slen && gb(b1, 920512 + p2) == 10) ? wr64(b1, 64, p2 + 1) : 0 in
+      plen <= 0 ? ((_p0 + _sk) != 999999999 ? b1 : b1) : (
+        let fd = (_p0 + _sk) != 999999999 ? sys_openat(0 - 100, b1 + 986048, 131072, 0) : -1 in
+        fd < 0 ? (wr64(b1, 120, 44) != 999999999 ? b1 : b1) : (
+          let n = sys_read(fd, b1 + 986560, 196000) in
+          let _cl = sys_close(fd) in
+          n <= 0 ? (wr64(b1, 120, 44) != 999999999 ? b1 : b1) : (
+            let hprev = rd64(b1, 256) in
+            let sfv = fnv64_fast_buf(b1, 986560, n) in
+            let h1 = (hprev ^ n) * 1099511628211 in
+            let h2 = (h1 ^ sfv) * 1099511628211 in
+            let _hs = wr64(b1, 256, h2) in
+            (_cl + _hs) != 999999999 ? b1 : b1
+          )
+        )
+      )
+    )
+  );
+
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_link(b:int, force_verify:int) -> int =
   let t0 = now_us(b) in
@@ -1177,8 +1263,15 @@ fn cmd_link(b:int, force_verify:int) -> int =
     _w != 999999999 ? 2 : 2
   ) : (
     let mfv0 = fnv64_fast_buf(b2, 8192, mlen) in
-    let _hs0 = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 64, 0) + wr64(b2, 120, 0) + wr64(b2, 256, mfv0) in
-    let b2s = _hs0 != 999999999 ? iterate(hash_sec_line_step, 260, b2) : b2 in
+    let has_slabs = derive_slabs_path(b2) in
+    let smlen = has_slabs == 1 ? read_nofollow(b2, 920000, 920512, 65000) : -1 in
+    let b2s = smlen > 0 ? (
+      let _hs0 = wr64(b2, 48, smlen) + wr64(b2, 56, obj_len) + wr64(b2, 64, 0) + wr64(b2, 120, 0) + wr64(b2, 256, (mfv0 ^ smlen) * 1099511628211) in
+      _hs0 != 999999999 ? iterate(hash_slab_line_step, 64, b2) : b2
+    ) : (
+      let _hs0 = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 64, 0) + wr64(b2, 120, 0) + wr64(b2, 256, mfv0) in
+      _hs0 != 999999999 ? iterate(hash_sec_line_step, 260, b2) : b2
+    ) in
     let mfv = rd64(b2s, 256) in
     let _ms = wr64(b2s, 144, mfv) in
     let b3 = _ms != 999999999 ? b2s : b2s in
@@ -1194,7 +1287,7 @@ fn cmd_link(b:int, force_verify:int) -> int =
       let reloc_cnt = rd32(b3, 655360 + 28) in
       (tot >= 0 && tot <= 256 && total_sz > 0 && isz == 96 + tot * 88 + total_sz) ? (
         let _fo = wr64(b3, 152, 1) in
-        let b4 = _fo != 999999999 ? iterate(fast_link_entry_step, tot, b3) : b3 in
+        let b4 = (_fo != 999999999 && smlen <= 0) ? iterate(fast_link_entry_step, tot, b3) : b3 in
         rd64(b4, 152) == 1 ? (
           let elf_off = 655360 + 96 + tot * 88 in
           let wrc = write_nofollow(b4, 5632, elf_off, total_sz, 493) in

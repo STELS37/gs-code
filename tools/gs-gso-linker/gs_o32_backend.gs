@@ -1034,6 +1034,88 @@ fn append_reloc_step(b:int, i:int) -> int =
   let p2 = _s2 != 999999999 ? append_dec(b, p1 + 1, rtid) : (p1 + 1) in
   wr64(b, 112, p2 - 393216) != 999999999 ? b : b;
 
+
+// Per-module binary slab helpers (arena >= 720000):
+//   720000=n_mods, 720008=cur_mod, 720016=slab_payload_len, 720024=slabs_man_len, 720032=slab_nfns
+//   720896..721919: mod_end[0..127] (u64)
+//   786432..983039: active module slab buffer (16 B hdr + payload)
+//   983040..1048575: slabs.o32 manifest buffer (64 KB)
+effect(mmap)
+fn build_slab_path(b:int, mid:int) -> int =
+  let slen = rd64(b, 104) in
+  let b1 = memcpy_buf(b, 5120, 4608, slen) in
+  let _m = sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 109) in
+  let p1 = _m != 999999999 ? append_dec(b1, 5120 + slen + 2, mid) : (5120 + slen + 2) in
+  let _t =
+    sb(b1, p1 + 0, 46) + sb(b1, p1 + 1, 111) + sb(b1, p1 + 2, 51) +
+    sb(b1, p1 + 3, 50) + sb(b1, p1 + 4, 115) + sb(b1, p1 + 5, 0) in
+  let _ln = wr64(b1, 224, p1 + 5 - 5120) in
+  (_t + _ln) != 999999999 ? b1 : b1;
+
+effect(mmap)
+fn build_slabs_man_path(b:int) -> int =
+  let slen = rd64(b, 104) in
+  let b1 = memcpy_buf(b, 5120, 4608, slen) in
+  let _t =
+    sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 115) +
+    sb(b1, 5120 + slen + 2, 108) + sb(b1, 5120 + slen + 3, 97) +
+    sb(b1, 5120 + slen + 4, 98) + sb(b1, 5120 + slen + 5, 115) +
+    sb(b1, 5120 + slen + 6, 46) + sb(b1, 5120 + slen + 7, 111) +
+    sb(b1, 5120 + slen + 8, 51) + sb(b1, 5120 + slen + 9, 50) +
+    sb(b1, 5120 + slen + 10, 0) in
+  _t != 999999999 ? b1 : b1;
+
+effect(mmap, openat, write, close)
+fn flush_mod_slab(b:int, mid:int) -> int =
+  let nf = rd64(b, 720032) in
+  let plen = rd64(b, 720016) in
+  (mid < 0 || nf <= 0) ? b : (
+    let _h =
+      sb(b, 786432 + 0, 71) + sb(b, 786432 + 1, 83) +
+      sb(b, 786432 + 2, 51) + sb(b, 786432 + 3, 83) +
+      wr32(b, 786432 + 4, 1) +
+      wr32(b, 786432 + 8, nf) +
+      wr32(b, 786432 + 12, plen) in
+    let b1 = _h != 999999999 ? build_slab_path(b, mid) : b in
+    let sp_len = rd64(b1, 224) in
+    let _w = write_nofollow(b1, 5120, 786432, 16 + plen, 420) in
+    let sm = rd64(b1, 720024) in
+    let b2 = _w >= 0 ? memcpy_buf(b1, 983040 + sm, 5120, sp_len) : b1 in
+    let _up = _w >= 0 ? (sb(b2, 983040 + sm + sp_len, 10) + wr64(b2, 720024, sm + sp_len + 1)) : 0 in
+    let _rs = wr64(b2, 720016, 0) + wr64(b2, 720032, 0) in
+    (_up + _rs) != 999999999 ? b2 : b2
+  );
+
+effect(mmap)
+fn find_mod_step(b:int, i:int) -> int =
+  let rel = rd64(b, 720040) in
+  let found = rd64(b, 720048) in
+  found >= 0 ? b : (
+    rel < rd64(b, 720896 + i * 8) ? (wr64(b, 720048, i) != 999999999 ? b : b) : b
+  );
+
+effect(mmap, openat, write, close)
+fn append_fn_to_slab(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int =
+  let rel = body_off in
+  let n_mods = rd64(b, 720000) in
+  let _f0 = wr64(b, 720040, rel) + wr64(b, 720048, -1) in
+  let bf = _f0 != 999999999 ? iterate(find_mod_step, n_mods, b) : b in
+  let fmod = rd64(bf, 720048) in
+  let tmod = fmod < 0 ? 0 : fmod in
+  let cur_mod = rd64(bf, 720008) in
+  let b1 = (cur_mod >= 0 && tmod != cur_mod) ? flush_mod_slab(bf, cur_mod) : bf in
+  let _sm = wr64(b1, 720008, tmod) in
+  let plen = rd64(b1, 720016) in
+  let need = 12 + code_len + n_rel * 8 in
+  (plen + need > 196000) ? b1 : (
+    let dst = 786432 + 16 + plen in
+    let _hdr = wr32(b1, dst, sid) + wr32(b1, dst + 4, code_len) + wr32(b1, dst + 8, n_rel) in
+    let b2 = (_sm + _hdr) != 999999999 ? memcpy_buf(b1, dst + 12, 262144, code_len) : b1 in
+    let b3 = n_rel > 0 ? memcpy_buf(b2, dst + 12 + code_len, 327680, n_rel * 8) : b2 in
+    let _u = wr64(b3, 720016, plen + need) + wr64(b3, 720032, rd64(b3, 720032) + 1) in
+    _u != 999999999 ? b3 : b3
+  );
+
 effect(mmap, openat, write, close)
 fn emit_fn_step(b:int, fn_idx:int) -> int =
   rd64(b, 72) != 0 ? b : (
@@ -1072,10 +1154,12 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       let path_len = rd64(b6, 224) in
       let wrc = write_nofollow(b6, 5120, 262144, code_len, 420) in
       wrc < 0 ? (wr64(b6, 72, 48) != 999999999 ? b6 : b6) : (
-        let mp = rd64(b6, 112) in
-        let p1 = append_dec(b6, 393216 + mp, sid) in
-        let _s1 = sb(b6, p1, 32) in
-        let b7 = _s1 != 999999999 ? memcpy_buf(b6, p1 + 1, 5120, path_len) : b6 in
+        let b6s = append_fn_to_slab(b6, body_off, sid, code_len, n_rel) in
+        let b6p = build_sym_path(b6s, sid) in
+        let mp = rd64(b6p, 112) in
+        let p1 = append_dec(b6p, 393216 + mp, sid) in
+        let _s1 = sb(b6p, p1, 32) in
+        let b7 = _s1 != 999999999 ? memcpy_buf(b6p, p1 + 1, 5120, path_len) : b6p in
         let p2 = p1 + 1 + path_len in
         let _s2 = sb(b7, p2, 32) in
         let p3 = _s2 != 999999999 ? append_dec(b7, p2 + 1, n_rel) : (p2 + 1) in
@@ -1101,7 +1185,8 @@ fn load_mod_step(b:int, i:int) -> int =
     avail <= 0 ? (wr64(b1, 72, 49) != 999999999 ? b1 : b1) : (
       let n = read_nofollow(b1, 5632, 8192 + cur, avail) in
       n <= 0 ? (wr64(b1, 72, 50) != 999999999 ? b1 : b1) : (
-        let _nl = sb(b1, 8192 + cur + n, 10) + wr64(b1, 56, cur + n + 1) in
+        let end_off = cur + n + 1 in
+        let _nl = sb(b1, 8192 + cur + n, 10) + wr64(b1, 56, end_off) + wr64(b1, 720896 + i * 8, end_off) in
         _nl != 999999999 ? b1 : b1
       )
     )
@@ -1142,7 +1227,9 @@ fn cmd_emit(b:int, n_mods:int) -> int =
   let _in =
     wr64(b1, 48, 0) + wr64(b1, 56, 0) + wr64(b1, 72, 0) +
     wr64(b1, 80, 0) + wr64(b1, 88, 0) + wr64(b1, 96, cdir_len) +
-    wr64(b1, 104, sec_len) + wr64(b1, 112, 0) + wr64(b1, 208, -1) in
+    wr64(b1, 104, sec_len) + wr64(b1, 112, 0) + wr64(b1, 208, -1) +
+    wr64(b1, 720000, n_mods) + wr64(b1, 720008, -1) +
+    wr64(b1, 720016, 0) + wr64(b1, 720024, 0) + wr64(b1, 720032, 0) in
   let b2 = (_mk1 + _mk2 + _in) != 999999999 ? iterate(load_mod_step, n_mods, b1) : b1 in
   rd64(b2, 72) != 0 ? (
     let _w = sys_write(1, "O32_EMIT_ERR=MOD_IO\n", 20) in
@@ -1164,7 +1251,11 @@ fn cmd_emit(b:int, n_mods:int) -> int =
         let _w = sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21) in
         _w != 999999999 ? err : err
       ) : (
-        let b6 = build_manifest_path(b5) in
+        let b5f = flush_mod_slab(b5, rd64(b5, 720008)) in
+        let b5s = build_slabs_man_path(b5f) in
+        let sm_len = rd64(b5s, 720024) in
+        let _ws = sm_len > 0 ? write_nofollow(b5s, 5120, 983040, sm_len, 420) : 0 in
+        let b6 = _ws != 999999999 ? build_manifest_path(b5s) : b5s in
         let man_len = rd64(b6, 112) in
         let wrm = write_nofollow(b6, 5120, 393216, man_len, 420) in
         wrm < 0 ? (
