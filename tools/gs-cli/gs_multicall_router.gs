@@ -411,6 +411,576 @@ effect(mmap) fn mc_routes_msg(dst:int) -> int =
   let r41 = mc_sb(dst, 164, 108) + mc_sb(dst, 165, 115) + mc_sb(dst, 166, 112) + mc_sb(dst, 167, 10) in
   168 + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 + r10 + r11 + r12 + r13 + r14 + r15 + r16 + r17 + r18 + r19 + r20 + r21 + r22 + r23 + r24 + r25 + r26 + r27 + r28 + r29 + r30 + r31 + r32 + r33 + r34 + r35 + r36 + r37 + r38 + r39 + r40 + r41) & 0);
 
+
+// === RU-INGRESS STAGE 1: MODES[], gs_find_mode, stamp I/O, --ingress-selftest ===
+effect(mmap) fn mc_eq_flag_mode(p:int) -> int =
+  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 109 && mc_ub(p, 3) == 111 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 101 && mc_ub(p, 6) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_eq_flag_dryrun(p:int) -> int =
+  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 100 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 121 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 110 && mc_ub(p, 9) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_eq_flag_iselftest(p:int) -> int =
+  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 110 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 115 && mc_ub(p, 8) == 115 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 101 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 102 && mc_ub(p, 14) == 116 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 115 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_eq_flag_ilist(p:int) -> int =
+  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 110 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 115 && mc_ub(p, 8) == 115 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 108 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 115 && mc_ub(p, 13) == 116 && mc_ub(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_eq_im_1(p:int) -> int =
+  mc_ub(p, 0) == 99 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 111 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 99 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 108 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 112 && mc_ub(p, 11) == 117 && mc_ub(p, 12) == 98 && mc_ub(p, 13) == 108 && mc_ub(p, 14) == 105 && mc_ub(p, 15) == 99 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 104 && mc_ub(p, 18) == 101 && mc_ub(p, 19) == 97 && mc_ub(p, 20) == 108 && mc_ub(p, 21) == 116 && mc_ub(p, 22) == 104 && mc_ub(p, 23) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_1(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 111) in
+  let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 97) in
+  let c2 = mc_sb(dst, 8, 108) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 112) + mc_sb(dst, 11, 117) in
+  let c3 = mc_sb(dst, 12, 98) + mc_sb(dst, 13, 108) + mc_sb(dst, 14, 105) + mc_sb(dst, 15, 99) in
+  let c4 = mc_sb(dst, 16, 45) + mc_sb(dst, 17, 104) + mc_sb(dst, 18, 101) + mc_sb(dst, 19, 97) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 116) + mc_sb(dst, 22, 104) + mc_sb(dst, 23, 0) in
+  23 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+effect(mmap) fn mc_im_stamp_1(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 97) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 111) + mc_sb(dst, 23, 110) in
+  let c6 = mc_sb(dst, 24, 105) + mc_sb(dst, 25, 99) + mc_sb(dst, 26, 97) + mc_sb(dst, 27, 108) in
+  let c7 = mc_sb(dst, 28, 45) + mc_sb(dst, 29, 112) + mc_sb(dst, 30, 117) + mc_sb(dst, 31, 98) in
+  let c8 = mc_sb(dst, 32, 108) + mc_sb(dst, 33, 105) + mc_sb(dst, 34, 99) + mc_sb(dst, 35, 45) in
+  let c9 = mc_sb(dst, 36, 104) + mc_sb(dst, 37, 101) + mc_sb(dst, 38, 97) + mc_sb(dst, 39, 108) in
+  let c10 = mc_sb(dst, 40, 116) + mc_sb(dst, 41, 104) + mc_sb(dst, 42, 46) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 109) + mc_sb(dst, 47, 112) in
+  let c12 = mc_sb(dst, 48, 0) in
+  48 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
+
+effect(mmap) fn mc_eq_im_2(p:int) -> int =
+  mc_ub(p, 0) == 114 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 121 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 117 && mc_ub(p, 9) == 117 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 100 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 98 && mc_ub(p, 15) == 115 && mc_ub(p, 16) == 101 && mc_ub(p, 17) == 114 && mc_ub(p, 18) == 118 && mc_ub(p, 19) == 101 && mc_ub(p, 20) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_2(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 114) + mc_sb(dst, 1, 101) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 108) in
+  let c1 = mc_sb(dst, 4, 105) + mc_sb(dst, 5, 116) + mc_sb(dst, 6, 121) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 117) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 105) + mc_sb(dst, 11, 100) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 98) + mc_sb(dst, 15, 115) in
+  let c4 = mc_sb(dst, 16, 101) + mc_sb(dst, 17, 114) + mc_sb(dst, 18, 118) + mc_sb(dst, 19, 101) in
+  let c5 = mc_sb(dst, 20, 0) in
+  20 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+effect(mmap) fn mc_im_stamp_2(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 114) in
+  let c5 = mc_sb(dst, 20, 101) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 108) + mc_sb(dst, 23, 105) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 121) + mc_sb(dst, 26, 45) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 117) + mc_sb(dst, 29, 105) + mc_sb(dst, 30, 100) + mc_sb(dst, 31, 45) in
+  let c8 = mc_sb(dst, 32, 111) + mc_sb(dst, 33, 98) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 101) in
+  let c9 = mc_sb(dst, 36, 114) + mc_sb(dst, 37, 118) + mc_sb(dst, 38, 101) + mc_sb(dst, 39, 46) in
+  let c10 = mc_sb(dst, 40, 115) + mc_sb(dst, 41, 116) + mc_sb(dst, 42, 97) + mc_sb(dst, 43, 109) in
+  let c11 = mc_sb(dst, 44, 112) + mc_sb(dst, 45, 0) in
+  45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
+
+effect(mmap) fn mc_eq_im_3(p:int) -> int =
+  mc_ub(p, 0) == 120 && mc_ub(p, 1) == 114 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 121 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 103 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 100 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 116 && mc_ub(p, 11) == 97 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 101 && mc_ub(p, 15) == 102 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 101 && mc_ub(p, 18) == 115 && mc_ub(p, 19) == 104 && mc_ub(p, 20) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_3(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 120) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 121) in
+  let c1 = mc_sb(dst, 4, 45) + mc_sb(dst, 5, 103) + mc_sb(dst, 6, 101) + mc_sb(dst, 7, 111) in
+  let c2 = mc_sb(dst, 8, 100) + mc_sb(dst, 9, 97) + mc_sb(dst, 10, 116) + mc_sb(dst, 11, 97) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 114) + mc_sb(dst, 14, 101) + mc_sb(dst, 15, 102) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 101) + mc_sb(dst, 18, 115) + mc_sb(dst, 19, 104) in
+  let c5 = mc_sb(dst, 20, 0) in
+  20 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+effect(mmap) fn mc_im_stamp_3(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 120) in
+  let c5 = mc_sb(dst, 20, 114) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 121) + mc_sb(dst, 23, 45) in
+  let c6 = mc_sb(dst, 24, 103) + mc_sb(dst, 25, 101) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 100) in
+  let c7 = mc_sb(dst, 28, 97) + mc_sb(dst, 29, 116) + mc_sb(dst, 30, 97) + mc_sb(dst, 31, 45) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 101) + mc_sb(dst, 34, 102) + mc_sb(dst, 35, 114) in
+  let c9 = mc_sb(dst, 36, 101) + mc_sb(dst, 37, 115) + mc_sb(dst, 38, 104) + mc_sb(dst, 39, 46) in
+  let c10 = mc_sb(dst, 40, 115) + mc_sb(dst, 41, 116) + mc_sb(dst, 42, 97) + mc_sb(dst, 43, 109) in
+  let c11 = mc_sb(dst, 44, 112) + mc_sb(dst, 45, 0) in
+  45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
+
+effect(mmap) fn mc_eq_im_4(p:int) -> int =
+  mc_ub(p, 0) == 99 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 114 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 120 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 97 && mc_ub(p, 15) == 121 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 112 && mc_ub(p, 18) == 111 && mc_ub(p, 19) == 108 && mc_ub(p, 20) == 105 && mc_ub(p, 21) == 99 && mc_ub(p, 22) == 121 && mc_ub(p, 23) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_4(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 108) + mc_sb(dst, 2, 105) + mc_sb(dst, 3, 101) in
+  let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 116) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 112) in
+  let c2 = mc_sb(dst, 8, 101) + mc_sb(dst, 9, 101) + mc_sb(dst, 10, 114) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 120) + mc_sb(dst, 13, 114) + mc_sb(dst, 14, 97) + mc_sb(dst, 15, 121) in
+  let c4 = mc_sb(dst, 16, 45) + mc_sb(dst, 17, 112) + mc_sb(dst, 18, 111) + mc_sb(dst, 19, 108) in
+  let c5 = mc_sb(dst, 20, 105) + mc_sb(dst, 21, 99) + mc_sb(dst, 22, 121) + mc_sb(dst, 23, 0) in
+  23 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+effect(mmap) fn mc_im_stamp_4(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 105) + mc_sb(dst, 22, 101) + mc_sb(dst, 23, 110) in
+  let c6 = mc_sb(dst, 24, 116) + mc_sb(dst, 25, 45) + mc_sb(dst, 26, 112) + mc_sb(dst, 27, 101) in
+  let c7 = mc_sb(dst, 28, 101) + mc_sb(dst, 29, 114) + mc_sb(dst, 30, 45) + mc_sb(dst, 31, 120) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 97) + mc_sb(dst, 34, 121) + mc_sb(dst, 35, 45) in
+  let c9 = mc_sb(dst, 36, 112) + mc_sb(dst, 37, 111) + mc_sb(dst, 38, 108) + mc_sb(dst, 39, 105) in
+  let c10 = mc_sb(dst, 40, 99) + mc_sb(dst, 41, 121) + mc_sb(dst, 42, 46) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 109) + mc_sb(dst, 47, 112) in
+  let c12 = mc_sb(dst, 48, 0) in
+  48 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
+
+effect(mmap) fn mc_eq_im_5(p:int) -> int =
+  mc_ub(p, 0) == 103 && mc_ub(p, 1) == 115 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 99 && mc_ub(p, 4) == 108 && mc_ub(p, 5) == 117 && mc_ub(p, 6) == 115 && mc_ub(p, 7) == 116 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 103 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 97 && mc_ub(p, 14) == 114 && mc_ub(p, 15) == 100 && mc_ub(p, 16) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_5(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 103) + mc_sb(dst, 1, 115) + mc_sb(dst, 2, 45) + mc_sb(dst, 3, 99) in
+  let c1 = mc_sb(dst, 4, 108) + mc_sb(dst, 5, 117) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 116) in
+  let c2 = mc_sb(dst, 8, 101) + mc_sb(dst, 9, 114) + mc_sb(dst, 10, 45) + mc_sb(dst, 11, 103) in
+  let c3 = mc_sb(dst, 12, 117) + mc_sb(dst, 13, 97) + mc_sb(dst, 14, 114) + mc_sb(dst, 15, 100) in
+  let c4 = mc_sb(dst, 16, 0) in
+  16 + ((c0 + c1 + c2 + c3 + c4) & 0);
+
+effect(mmap) fn mc_im_stamp_5(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 99) + mc_sb(dst, 23, 108) in
+  let c6 = mc_sb(dst, 24, 117) + mc_sb(dst, 25, 115) + mc_sb(dst, 26, 116) + mc_sb(dst, 27, 101) in
+  let c7 = mc_sb(dst, 28, 114) + mc_sb(dst, 29, 45) + mc_sb(dst, 30, 103) + mc_sb(dst, 31, 117) in
+  let c8 = mc_sb(dst, 32, 97) + mc_sb(dst, 33, 114) + mc_sb(dst, 34, 100) + mc_sb(dst, 35, 46) in
+  let c9 = mc_sb(dst, 36, 115) + mc_sb(dst, 37, 116) + mc_sb(dst, 38, 97) + mc_sb(dst, 39, 109) in
+  let c10 = mc_sb(dst, 40, 112) + mc_sb(dst, 41, 0) in
+  41 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
+
+effect(mmap) fn mc_eq_im_6(p:int) -> int =
+  mc_ub(p, 0) == 99 && mc_ub(p, 1) == 111 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 116 && mc_ub(p, 4) == 97 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 110 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 99 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 110 && mc_ub(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_6(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 111) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 116) in
+  let c1 = mc_sb(dst, 4, 97) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 110) + mc_sb(dst, 7, 101) in
+  let c2 = mc_sb(dst, 8, 114) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 115) + mc_sb(dst, 11, 99) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 110) + mc_sb(dst, 14, 0) in
+  14 + ((c0 + c1 + c2 + c3) & 0);
+
+effect(mmap) fn mc_im_stamp_6(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 111) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 116) + mc_sb(dst, 23, 97) in
+  let c6 = mc_sb(dst, 24, 105) + mc_sb(dst, 25, 110) + mc_sb(dst, 26, 101) + mc_sb(dst, 27, 114) in
+  let c7 = mc_sb(dst, 28, 45) + mc_sb(dst, 29, 115) + mc_sb(dst, 30, 99) + mc_sb(dst, 31, 97) in
+  let c8 = mc_sb(dst, 32, 110) + mc_sb(dst, 33, 46) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 116) in
+  let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 0) in
+  39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+effect(mmap) fn mc_eq_im_7(p:int) -> int =
+  mc_ub(p, 0) == 115 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 102 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 108 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 97 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 117 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_7(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 115) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 102) + mc_sb(dst, 3, 101) in
+  let c1 = mc_sb(dst, 4, 45) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 108) + mc_sb(dst, 7, 101) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 117) + mc_sb(dst, 11, 112) in
+  let c3 = mc_sb(dst, 12, 0) in
+  12 + ((c0 + c1 + c2 + c3) & 0);
+
+effect(mmap) fn mc_im_stamp_7(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 115) in
+  let c5 = mc_sb(dst, 20, 97) + mc_sb(dst, 21, 102) + mc_sb(dst, 22, 101) + mc_sb(dst, 23, 45) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 108) + mc_sb(dst, 26, 101) + mc_sb(dst, 27, 97) in
+  let c7 = mc_sb(dst, 28, 110) + mc_sb(dst, 29, 117) + mc_sb(dst, 30, 112) + mc_sb(dst, 31, 46) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 116) + mc_sb(dst, 34, 97) + mc_sb(dst, 35, 109) in
+  let c9 = mc_sb(dst, 36, 112) + mc_sb(dst, 37, 0) in
+  37 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+effect(mmap) fn mc_eq_im_8(p:int) -> int =
+  mc_ub(p, 0) == 97 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 104 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 98 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 107 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 112 && mc_ub(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_8(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 97) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 104) in
+  let c1 = mc_sb(dst, 4, 45) + mc_sb(dst, 5, 104) + mc_sb(dst, 6, 97) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 98) + mc_sb(dst, 9, 97) + mc_sb(dst, 10, 99) + mc_sb(dst, 11, 107) in
+  let c3 = mc_sb(dst, 12, 117) + mc_sb(dst, 13, 112) + mc_sb(dst, 14, 0) in
+  14 + ((c0 + c1 + c2 + c3) & 0);
+
+effect(mmap) fn mc_im_stamp_8(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 97) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 116) + mc_sb(dst, 22, 104) + mc_sb(dst, 23, 45) in
+  let c6 = mc_sb(dst, 24, 104) + mc_sb(dst, 25, 97) + mc_sb(dst, 26, 45) + mc_sb(dst, 27, 98) in
+  let c7 = mc_sb(dst, 28, 97) + mc_sb(dst, 29, 99) + mc_sb(dst, 30, 107) + mc_sb(dst, 31, 117) in
+  let c8 = mc_sb(dst, 32, 112) + mc_sb(dst, 33, 46) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 116) in
+  let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 0) in
+  39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+effect(mmap) fn mc_eq_im_9(p:int) -> int =
+  mc_ub(p, 0) == 102 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 101 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 121 && mc_ub(p, 15) == 110 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_9(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 102) + mc_sb(dst, 1, 108) + mc_sb(dst, 2, 101) + mc_sb(dst, 3, 101) in
+  let c1 = mc_sb(dst, 4, 116) + mc_sb(dst, 5, 45) + mc_sb(dst, 6, 100) + mc_sb(dst, 7, 105) in
+  let c2 = mc_sb(dst, 8, 114) + mc_sb(dst, 9, 101) + mc_sb(dst, 10, 99) + mc_sb(dst, 11, 116) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 121) + mc_sb(dst, 15, 110) in
+  let c4 = mc_sb(dst, 16, 99) + mc_sb(dst, 17, 0) in
+  17 + ((c0 + c1 + c2 + c3 + c4) & 0);
+
+effect(mmap) fn mc_im_stamp_9(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 102) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 101) + mc_sb(dst, 22, 101) + mc_sb(dst, 23, 116) in
+  let c6 = mc_sb(dst, 24, 45) + mc_sb(dst, 25, 100) + mc_sb(dst, 26, 105) + mc_sb(dst, 27, 114) in
+  let c7 = mc_sb(dst, 28, 101) + mc_sb(dst, 29, 99) + mc_sb(dst, 30, 116) + mc_sb(dst, 31, 45) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 121) + mc_sb(dst, 34, 110) + mc_sb(dst, 35, 99) in
+  let c9 = mc_sb(dst, 36, 46) + mc_sb(dst, 37, 115) + mc_sb(dst, 38, 116) + mc_sb(dst, 39, 97) in
+  let c10 = mc_sb(dst, 40, 109) + mc_sb(dst, 41, 112) + mc_sb(dst, 42, 0) in
+  42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
+
+effect(mmap) fn mc_eq_im_10(p:int) -> int =
+  mc_ub(p, 0) == 112 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 105 && mc_ub(p, 10) == 103 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 110 && mc_ub(p, 13) == 45 && mc_ub(p, 14) == 99 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 115 && mc_ub(p, 20) == 121 && mc_ub(p, 21) == 110 && mc_ub(p, 22) == 99 && mc_ub(p, 23) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_10(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 112) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 98) + mc_sb(dst, 3, 108) in
+  let c1 = mc_sb(dst, 4, 105) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 111) in
+  let c2 = mc_sb(dst, 8, 114) + mc_sb(dst, 9, 105) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 105) in
+  let c3 = mc_sb(dst, 12, 110) + mc_sb(dst, 13, 45) + mc_sb(dst, 14, 99) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 116) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 115) in
+  let c5 = mc_sb(dst, 20, 121) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 99) + mc_sb(dst, 23, 0) in
+  23 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+effect(mmap) fn mc_im_stamp_10(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 112) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 98) + mc_sb(dst, 22, 108) + mc_sb(dst, 23, 105) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 45) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 114) in
+  let c7 = mc_sb(dst, 28, 105) + mc_sb(dst, 29, 103) + mc_sb(dst, 30, 105) + mc_sb(dst, 31, 110) in
+  let c8 = mc_sb(dst, 32, 45) + mc_sb(dst, 33, 99) + mc_sb(dst, 34, 101) + mc_sb(dst, 35, 114) in
+  let c9 = mc_sb(dst, 36, 116) + mc_sb(dst, 37, 45) + mc_sb(dst, 38, 115) + mc_sb(dst, 39, 121) in
+  let c10 = mc_sb(dst, 40, 110) + mc_sb(dst, 41, 99) + mc_sb(dst, 42, 46) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 109) + mc_sb(dst, 47, 112) in
+  let c12 = mc_sb(dst, 48, 0) in
+  48 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
+
+effect(mmap) fn mc_eq_im_11(p:int) -> int =
+  mc_ub(p, 0) == 114 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 101 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 99 && mc_ub(p, 10) == 101 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 112 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 108 && mc_ub(p, 15) == 105 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 121 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 103 && mc_ub(p, 20) == 117 && mc_ub(p, 21) == 97 && mc_ub(p, 22) == 114 && mc_ub(p, 23) == 100 && mc_ub(p, 24) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_11(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 114) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 45) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 101) + mc_sb(dst, 5, 115) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 117) in
+  let c2 = mc_sb(dst, 8, 114) + mc_sb(dst, 9, 99) + mc_sb(dst, 10, 101) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 112) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 108) + mc_sb(dst, 15, 105) in
+  let c4 = mc_sb(dst, 16, 99) + mc_sb(dst, 17, 121) + mc_sb(dst, 18, 45) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 114) + mc_sb(dst, 23, 100) in
+  let c6 = mc_sb(dst, 24, 0) in
+  24 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
+
+effect(mmap) fn mc_im_stamp_11(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 114) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 114) + mc_sb(dst, 23, 101) in
+  let c6 = mc_sb(dst, 24, 115) + mc_sb(dst, 25, 111) + mc_sb(dst, 26, 117) + mc_sb(dst, 27, 114) in
+  let c7 = mc_sb(dst, 28, 99) + mc_sb(dst, 29, 101) + mc_sb(dst, 30, 45) + mc_sb(dst, 31, 112) in
+  let c8 = mc_sb(dst, 32, 111) + mc_sb(dst, 33, 108) + mc_sb(dst, 34, 105) + mc_sb(dst, 35, 99) in
+  let c9 = mc_sb(dst, 36, 121) + mc_sb(dst, 37, 45) + mc_sb(dst, 38, 103) + mc_sb(dst, 39, 117) in
+  let c10 = mc_sb(dst, 40, 97) + mc_sb(dst, 41, 114) + mc_sb(dst, 42, 100) + mc_sb(dst, 43, 46) in
+  let c11 = mc_sb(dst, 44, 115) + mc_sb(dst, 45, 116) + mc_sb(dst, 46, 97) + mc_sb(dst, 47, 109) in
+  let c12 = mc_sb(dst, 48, 112) + mc_sb(dst, 49, 0) in
+  49 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
+
+effect(mmap) fn mc_eq_im_12(p:int) -> int =
+  mc_ub(p, 0) == 118 && mc_ub(p, 1) == 112 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 45 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 109 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn mc_im_name_12(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 118) + mc_sb(dst, 1, 112) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 45) in
+  let c1 = mc_sb(dst, 4, 100) + mc_sb(dst, 5, 111) + mc_sb(dst, 6, 109) + mc_sb(dst, 7, 97) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 45) + mc_sb(dst, 11, 116) in
+  let c3 = mc_sb(dst, 12, 108) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 0) in
+  14 + ((c0 + c1 + c2 + c3) & 0);
+
+effect(mmap) fn mc_im_stamp_12(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 103) + mc_sb(dst, 17, 115) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 118) in
+  let c5 = mc_sb(dst, 20, 112) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 45) + mc_sb(dst, 23, 100) in
+  let c6 = mc_sb(dst, 24, 111) + mc_sb(dst, 25, 109) + mc_sb(dst, 26, 97) + mc_sb(dst, 27, 105) in
+  let c7 = mc_sb(dst, 28, 110) + mc_sb(dst, 29, 45) + mc_sb(dst, 30, 116) + mc_sb(dst, 31, 108) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 46) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 116) in
+  let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 0) in
+  39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+effect(mmap) fn mc_im_err_unknown(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 69) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 82) + mc_sb(dst, 3, 32) in
+  let c1 = mc_sb(dst, 4, 117) + mc_sb(dst, 5, 110) + mc_sb(dst, 6, 107) + mc_sb(dst, 7, 110) in
+  let c2 = mc_sb(dst, 8, 111) + mc_sb(dst, 9, 119) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 32) in
+  let c3 = mc_sb(dst, 12, 109) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 100) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 10) + mc_sb(dst, 17, 0) in
+  17 + ((c0 + c1 + c2 + c3 + c4) & 0);
+
+effect(mmap) fn mc_im_selftest_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 83) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 70) in
+  let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 69) + mc_sb(dst, 6, 83) + mc_sb(dst, 7, 84) in
+  let c2 = mc_sb(dst, 8, 95) + mc_sb(dst, 9, 79) + mc_sb(dst, 10, 75) + mc_sb(dst, 11, 32) in
+  let c3 = mc_sb(dst, 12, 103) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 95) + mc_sb(dst, 15, 109) in
+  let c4 = mc_sb(dst, 16, 117) + mc_sb(dst, 17, 108) + mc_sb(dst, 18, 116) + mc_sb(dst, 19, 105) in
+  let c5 = mc_sb(dst, 20, 99) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 108) + mc_sb(dst, 23, 108) in
+  let c6 = mc_sb(dst, 24, 95) + mc_sb(dst, 25, 114) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 116) + mc_sb(dst, 29, 101) + mc_sb(dst, 30, 114) + mc_sb(dst, 31, 32) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 117) + mc_sb(dst, 34, 95) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 110) + mc_sb(dst, 37, 103) + mc_sb(dst, 38, 114) + mc_sb(dst, 39, 101) in
+  let c10 = mc_sb(dst, 40, 115) + mc_sb(dst, 41, 115) + mc_sb(dst, 42, 95) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 103) + mc_sb(dst, 47, 101) in
+  let c12 = mc_sb(dst, 48, 49) + mc_sb(dst, 49, 32) + mc_sb(dst, 50, 109) + mc_sb(dst, 51, 111) in
+  let c13 = mc_sb(dst, 52, 100) + mc_sb(dst, 53, 101) + mc_sb(dst, 54, 115) + mc_sb(dst, 55, 61) in
+  let c14 = mc_sb(dst, 56, 49) + mc_sb(dst, 57, 50) + mc_sb(dst, 58, 10) + mc_sb(dst, 59, 0) in
+  59 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14) & 0);
+
+effect(mmap) fn mc_im_dryrun_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 82) in
+  let c1 = mc_sb(dst, 4, 85) + mc_sb(dst, 5, 78) + mc_sb(dst, 6, 95) + mc_sb(dst, 7, 79) in
+  let c2 = mc_sb(dst, 8, 75) + mc_sb(dst, 9, 32) + mc_sb(dst, 10, 114) + mc_sb(dst, 11, 117) in
+  let c3 = mc_sb(dst, 12, 95) + mc_sb(dst, 13, 105) + mc_sb(dst, 14, 110) + mc_sb(dst, 15, 103) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 101) + mc_sb(dst, 18, 115) + mc_sb(dst, 19, 115) in
+  let c5 = mc_sb(dst, 20, 95) + mc_sb(dst, 21, 115) + mc_sb(dst, 22, 116) + mc_sb(dst, 23, 97) in
+  let c6 = mc_sb(dst, 24, 103) + mc_sb(dst, 25, 101) + mc_sb(dst, 26, 49) + mc_sb(dst, 27, 10) in
+  let c7 = mc_sb(dst, 28, 0) in
+  28 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0);
+
+effect(mmap) fn mc_im_list_msg(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 111) in
+  let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 97) in
+  let c2 = mc_sb(dst, 8, 108) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 112) + mc_sb(dst, 11, 117) in
+  let c3 = mc_sb(dst, 12, 98) + mc_sb(dst, 13, 108) + mc_sb(dst, 14, 105) + mc_sb(dst, 15, 99) in
+  let c4 = mc_sb(dst, 16, 45) + mc_sb(dst, 17, 104) + mc_sb(dst, 18, 101) + mc_sb(dst, 19, 97) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 116) + mc_sb(dst, 22, 104) + mc_sb(dst, 23, 10) in
+  let c6 = mc_sb(dst, 24, 114) + mc_sb(dst, 25, 101) + mc_sb(dst, 26, 97) + mc_sb(dst, 27, 108) in
+  let c7 = mc_sb(dst, 28, 105) + mc_sb(dst, 29, 116) + mc_sb(dst, 30, 121) + mc_sb(dst, 31, 45) in
+  let c8 = mc_sb(dst, 32, 117) + mc_sb(dst, 33, 117) + mc_sb(dst, 34, 105) + mc_sb(dst, 35, 100) in
+  let c9 = mc_sb(dst, 36, 45) + mc_sb(dst, 37, 111) + mc_sb(dst, 38, 98) + mc_sb(dst, 39, 115) in
+  let c10 = mc_sb(dst, 40, 101) + mc_sb(dst, 41, 114) + mc_sb(dst, 42, 118) + mc_sb(dst, 43, 101) in
+  let c11 = mc_sb(dst, 44, 10) + mc_sb(dst, 45, 120) + mc_sb(dst, 46, 114) + mc_sb(dst, 47, 97) in
+  let c12 = mc_sb(dst, 48, 121) + mc_sb(dst, 49, 45) + mc_sb(dst, 50, 103) + mc_sb(dst, 51, 101) in
+  let c13 = mc_sb(dst, 52, 111) + mc_sb(dst, 53, 100) + mc_sb(dst, 54, 97) + mc_sb(dst, 55, 116) in
+  let c14 = mc_sb(dst, 56, 97) + mc_sb(dst, 57, 45) + mc_sb(dst, 58, 114) + mc_sb(dst, 59, 101) in
+  let c15 = mc_sb(dst, 60, 102) + mc_sb(dst, 61, 114) + mc_sb(dst, 62, 101) + mc_sb(dst, 63, 115) in
+  let c16 = mc_sb(dst, 64, 104) + mc_sb(dst, 65, 10) + mc_sb(dst, 66, 99) + mc_sb(dst, 67, 108) in
+  let c17 = mc_sb(dst, 68, 105) + mc_sb(dst, 69, 101) + mc_sb(dst, 70, 110) + mc_sb(dst, 71, 116) in
+  let c18 = mc_sb(dst, 72, 45) + mc_sb(dst, 73, 112) + mc_sb(dst, 74, 101) + mc_sb(dst, 75, 101) in
+  let c19 = mc_sb(dst, 76, 114) + mc_sb(dst, 77, 45) + mc_sb(dst, 78, 120) + mc_sb(dst, 79, 114) in
+  let c20 = mc_sb(dst, 80, 97) + mc_sb(dst, 81, 121) + mc_sb(dst, 82, 45) + mc_sb(dst, 83, 112) in
+  let c21 = mc_sb(dst, 84, 111) + mc_sb(dst, 85, 108) + mc_sb(dst, 86, 105) + mc_sb(dst, 87, 99) in
+  let c22 = mc_sb(dst, 88, 121) + mc_sb(dst, 89, 10) + mc_sb(dst, 90, 103) + mc_sb(dst, 91, 115) in
+  let c23 = mc_sb(dst, 92, 45) + mc_sb(dst, 93, 99) + mc_sb(dst, 94, 108) + mc_sb(dst, 95, 117) in
+  let c24 = mc_sb(dst, 96, 115) + mc_sb(dst, 97, 116) + mc_sb(dst, 98, 101) + mc_sb(dst, 99, 114) in
+  let c25 = mc_sb(dst, 100, 45) + mc_sb(dst, 101, 103) + mc_sb(dst, 102, 117) + mc_sb(dst, 103, 97) in
+  let c26 = mc_sb(dst, 104, 114) + mc_sb(dst, 105, 100) + mc_sb(dst, 106, 10) + mc_sb(dst, 107, 99) in
+  let c27 = mc_sb(dst, 108, 111) + mc_sb(dst, 109, 110) + mc_sb(dst, 110, 116) + mc_sb(dst, 111, 97) in
+  let c28 = mc_sb(dst, 112, 105) + mc_sb(dst, 113, 110) + mc_sb(dst, 114, 101) + mc_sb(dst, 115, 114) in
+  let c29 = mc_sb(dst, 116, 45) + mc_sb(dst, 117, 115) + mc_sb(dst, 118, 99) + mc_sb(dst, 119, 97) in
+  let c30 = mc_sb(dst, 120, 110) + mc_sb(dst, 121, 10) + mc_sb(dst, 122, 115) + mc_sb(dst, 123, 97) in
+  let c31 = mc_sb(dst, 124, 102) + mc_sb(dst, 125, 101) + mc_sb(dst, 126, 45) + mc_sb(dst, 127, 99) in
+  let c32 = mc_sb(dst, 128, 108) + mc_sb(dst, 129, 101) + mc_sb(dst, 130, 97) + mc_sb(dst, 131, 110) in
+  let c33 = mc_sb(dst, 132, 117) + mc_sb(dst, 133, 112) + mc_sb(dst, 134, 10) + mc_sb(dst, 135, 97) in
+  let c34 = mc_sb(dst, 136, 117) + mc_sb(dst, 137, 116) + mc_sb(dst, 138, 104) + mc_sb(dst, 139, 45) in
+  let c35 = mc_sb(dst, 140, 104) + mc_sb(dst, 141, 97) + mc_sb(dst, 142, 45) + mc_sb(dst, 143, 98) in
+  let c36 = mc_sb(dst, 144, 97) + mc_sb(dst, 145, 99) + mc_sb(dst, 146, 107) + mc_sb(dst, 147, 117) in
+  let c37 = mc_sb(dst, 148, 112) + mc_sb(dst, 149, 10) + mc_sb(dst, 150, 102) + mc_sb(dst, 151, 108) in
+  let c38 = mc_sb(dst, 152, 101) + mc_sb(dst, 153, 101) + mc_sb(dst, 154, 116) + mc_sb(dst, 155, 45) in
+  let c39 = mc_sb(dst, 156, 100) + mc_sb(dst, 157, 105) + mc_sb(dst, 158, 114) + mc_sb(dst, 159, 101) in
+  let c40 = mc_sb(dst, 160, 99) + mc_sb(dst, 161, 116) + mc_sb(dst, 162, 45) + mc_sb(dst, 163, 115) in
+  let c41 = mc_sb(dst, 164, 121) + mc_sb(dst, 165, 110) + mc_sb(dst, 166, 99) + mc_sb(dst, 167, 10) in
+  let c42 = mc_sb(dst, 168, 112) + mc_sb(dst, 169, 117) + mc_sb(dst, 170, 98) + mc_sb(dst, 171, 108) in
+  let c43 = mc_sb(dst, 172, 105) + mc_sb(dst, 173, 99) + mc_sb(dst, 174, 45) + mc_sb(dst, 175, 111) in
+  let c44 = mc_sb(dst, 176, 114) + mc_sb(dst, 177, 105) + mc_sb(dst, 178, 103) + mc_sb(dst, 179, 105) in
+  let c45 = mc_sb(dst, 180, 110) + mc_sb(dst, 181, 45) + mc_sb(dst, 182, 99) + mc_sb(dst, 183, 101) in
+  let c46 = mc_sb(dst, 184, 114) + mc_sb(dst, 185, 116) + mc_sb(dst, 186, 45) + mc_sb(dst, 187, 115) in
+  let c47 = mc_sb(dst, 188, 121) + mc_sb(dst, 189, 110) + mc_sb(dst, 190, 99) + mc_sb(dst, 191, 10) in
+  let c48 = mc_sb(dst, 192, 114) + mc_sb(dst, 193, 117) + mc_sb(dst, 194, 45) + mc_sb(dst, 195, 114) in
+  let c49 = mc_sb(dst, 196, 101) + mc_sb(dst, 197, 115) + mc_sb(dst, 198, 111) + mc_sb(dst, 199, 117) in
+  let c50 = mc_sb(dst, 200, 114) + mc_sb(dst, 201, 99) + mc_sb(dst, 202, 101) + mc_sb(dst, 203, 45) in
+  let c51 = mc_sb(dst, 204, 112) + mc_sb(dst, 205, 111) + mc_sb(dst, 206, 108) + mc_sb(dst, 207, 105) in
+  let c52 = mc_sb(dst, 208, 99) + mc_sb(dst, 209, 121) + mc_sb(dst, 210, 45) + mc_sb(dst, 211, 103) in
+  let c53 = mc_sb(dst, 212, 117) + mc_sb(dst, 213, 97) + mc_sb(dst, 214, 114) + mc_sb(dst, 215, 100) in
+  let c54 = mc_sb(dst, 216, 10) + mc_sb(dst, 217, 118) + mc_sb(dst, 218, 112) + mc_sb(dst, 219, 110) in
+  let c55 = mc_sb(dst, 220, 45) + mc_sb(dst, 221, 100) + mc_sb(dst, 222, 111) + mc_sb(dst, 223, 109) in
+  let c56 = mc_sb(dst, 224, 97) + mc_sb(dst, 225, 105) + mc_sb(dst, 226, 110) + mc_sb(dst, 227, 45) in
+  let c57 = mc_sb(dst, 228, 116) + mc_sb(dst, 229, 108) + mc_sb(dst, 230, 115) + mc_sb(dst, 231, 10) in
+  let c58 = mc_sb(dst, 232, 0) in
+  232 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47 + c48 + c49 + c50 + c51 + c52 + c53 + c54 + c55 + c56 + c57 + c58) & 0);
+
+effect(mmap) fn mc_im_bad_prefix(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 111) in
+  let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 97) in
+  let c2 = mc_sb(dst, 8, 108) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 112) + mc_sb(dst, 11, 117) in
+  let c3 = mc_sb(dst, 12, 98) + mc_sb(dst, 13, 108) + mc_sb(dst, 14, 105) + mc_sb(dst, 15, 99) in
+  let c4 = mc_sb(dst, 16, 45) + mc_sb(dst, 17, 104) + mc_sb(dst, 18, 101) + mc_sb(dst, 19, 97) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 116) + mc_sb(dst, 22, 104) + mc_sb(dst, 23, 45) in
+  let c6 = mc_sb(dst, 24, 120) + mc_sb(dst, 25, 0) in
+  25 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
+
+effect(mmap) fn mc_im_bad_unknown(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 110) + mc_sb(dst, 1, 111) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 101) in
+  let c1 = mc_sb(dst, 4, 120) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 116) in
+  let c2 = mc_sb(dst, 8, 101) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 116) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 109) + mc_sb(dst, 13, 111) + mc_sb(dst, 14, 100) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 0) in
+  16 + ((c0 + c1 + c2 + c3 + c4) & 0);
+
+effect(mmap) fn mc_im_bad_digits(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 49) + mc_sb(dst, 1, 50) + mc_sb(dst, 2, 51) + mc_sb(dst, 3, 97) in
+  let c1 = mc_sb(dst, 4, 98) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 0) in
+  6 + ((c0 + c1) & 0);
+
+
+effect(mmap) fn mc_ingress_mode_id(p:int) -> int =
+  mc_eq_im_1(p) == 1 ? 1 :
+  mc_eq_im_2(p) == 1 ? 2 :
+  mc_eq_im_3(p) == 1 ? 3 :
+  mc_eq_im_4(p) == 1 ? 4 :
+  mc_eq_im_5(p) == 1 ? 5 :
+  mc_eq_im_6(p) == 1 ? 6 :
+  mc_eq_im_7(p) == 1 ? 7 :
+  mc_eq_im_8(p) == 1 ? 8 :
+  mc_eq_im_9(p) == 1 ? 9 :
+  mc_eq_im_10(p) == 1 ? 10 :
+  mc_eq_im_11(p) == 1 ? 11 :
+  mc_eq_im_12(p) == 1 ? 12 : 0;
+
+effect(mmap) fn mc_ingress_ttl(mid:int) -> int =
+  mid == 1 ? 300 : mid == 2 ? 300 : mid == 3 ? 1800 : mid == 4 ? 300 :
+  mid == 5 ? 300 : mid == 6 ? 1800 : mid == 7 ? 1800 : mid == 8 ? 82800 :
+  mid == 9 ? 1800 : mid == 10 ? 1800 : mid == 11 ? 300 : mid == 12 ? 82800 : 0;
+
+effect(mmap) fn mc_im_fill_stamp(dst:int, mid:int) -> int =
+  mid == 1 ? mc_im_stamp_1(dst) : mid == 2 ? mc_im_stamp_2(dst) :
+  mid == 3 ? mc_im_stamp_3(dst) : mid == 4 ? mc_im_stamp_4(dst) :
+  mid == 5 ? mc_im_stamp_5(dst) : mid == 6 ? mc_im_stamp_6(dst) :
+  mid == 7 ? mc_im_stamp_7(dst) : mid == 8 ? mc_im_stamp_8(dst) :
+  mid == 9 ? mc_im_stamp_9(dst) : mid == 10 ? mc_im_stamp_10(dst) :
+  mid == 11 ? mc_im_stamp_11(dst) : mid == 12 ? mc_im_stamp_12(dst) : 0;
+
+effect(mmap) fn mc_fmt_u64_step(acc:int, i:int, cfg:int) -> int =
+  let pos = acc & 63 in
+  let v = acc >> 6 in
+  (i > 0 && v == 0) ? acc : (
+    let q = v / 10 in
+    let d = v - q * 10 in
+    let u = mc_sb(cfg, pos, 48 + d) in
+    ((q << 6) | (pos + 1 + (u & 0)))
+  );
+
+effect(mmap) fn mc_rev_step(acc:int, i:int, cfg:int) -> int =
+  let src = cfg in
+  let dst = cfg + 256 in
+  let u = mc_sb(dst, i, mc_ub(src, acc - 1 - i)) in
+  acc + (u & 0);
+
+effect(mmap) fn mc_fmt_u64(v:int, tmp:int, dst:int) -> int =
+  let vv = v < 0 ? 0 : v in
+  let st = iterate(mc_fmt_u64_step, 20, vv << 6, tmp) in
+  let n = st & 63 in
+  let u = n > 0 ? iterate(mc_rev_step, n, n, tmp) : 0 in
+  let z = mc_sb(dst, n, 0) in
+  n + ((u + z) & 0);
+
+effect(mmap) fn mc_parse_u64_step(acc:int, i:int, cfg:int) -> int =
+  acc < 0 ? acc : (
+    let c = mc_ub(cfg, i) in
+    (c == 10 || c == 13 || c == 0) ? (0 - 2 - acc) :
+    (c < 48 || c > 57) ? (0 - 1) :
+    acc * 10 + (c - 48)
+  );
+
+effect(mmap) fn mc_parse_u64(b:int, n:int) -> int =
+  n <= 0 ? (0 - 1) : (
+    let c0 = mc_ub(b, 0) in
+    (c0 < 48 || c0 > 57) ? (0 - 1) : (
+      let lim = n > 20 ? 20 : n in
+      let r = iterate(mc_parse_u64_step, lim, 0, b) in
+      r == (0 - 1) ? (0 - 1) : r < (0 - 1) ? (0 - 2 - r) : r
+    )
+  );
+
+effect(mmap, openat, read, close, fs_ro) fn mc_read_stamp(path_ptr:int, buf:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+  fd < 0 ? (0 - 1) : (
+    let n = sys_read(fd, buf, 31) in
+    let cl = sys_close(fd) in
+    n <= 0 ? (0 - 1) : mc_parse_u64(buf, n)
+  );
+
+effect(mmap, openat, write, close, fs_rw) fn mc_write_stamp(path_ptr:int, ts:int, tmp:int, dst:int) -> int =
+  let n = mc_fmt_u64(ts, tmp, tmp + 256) in
+  let u = mc_sb(dst, n, 10) in
+  let fd = sys_openat(0 - 100, path_ptr, 131649, 420) in
+  fd < 0 ? (0 - 1) : (
+    let w = sys_write(fd, dst, n + 1 + (u & 0)) in
+    let cl = sys_close(fd) in
+    w == n + 1 ? 0 : (0 - 1)
+  );
+
+effect(mmap) fn mc_chk_im(b:int, mid:int, nlen:int) -> int =
+  mc_ingress_mode_id(b) == mid && mc_ingress_ttl(mid) > 0 && nlen > 0 ? 0 : 1;
+
+effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
+  let b = mem + 3072 in
+  let t = mem + 3328 in
+  let d = mem + 3584 in
+  let e1 = mc_chk_im(b, 1, mc_im_name_1(b)) in
+  let e2 = mc_chk_im(b, 2, mc_im_name_2(b)) in
+  let e3 = mc_chk_im(b, 3, mc_im_name_3(b)) in
+  let e4 = mc_chk_im(b, 4, mc_im_name_4(b)) in
+  let e5 = mc_chk_im(b, 5, mc_im_name_5(b)) in
+  let e6 = mc_chk_im(b, 6, mc_im_name_6(b)) in
+  let e7 = mc_chk_im(b, 7, mc_im_name_7(b)) in
+  let e8 = mc_chk_im(b, 8, mc_im_name_8(b)) in
+  let e9 = mc_chk_im(b, 9, mc_im_name_9(b)) in
+  let e10 = mc_chk_im(b, 10, mc_im_name_10(b)) in
+  let e11 = mc_chk_im(b, 11, mc_im_name_11(b)) in
+  let e12 = mc_chk_im(b, 12, mc_im_name_12(b)) in
+  let ez = mc_sb(b, 0, 0) in
+  let n0 = mc_ingress_mode_id(b) == 0 ? 0 : 1 in
+  let l1 = mc_im_bad_prefix(b) in
+  let n1 = mc_ingress_mode_id(b + (l1 & 0)) == 0 ? 0 : 1 in
+  let l2 = mc_im_bad_unknown(b) in
+  let n2 = mc_ingress_mode_id(b + (l2 & 0)) == 0 ? 0 : 1 in
+  let sl = mc_fmt_u64(1735252000, t, t + 256) in
+  let sv = mc_parse_u64(d, sl) in
+  let ns = sv == 1735252000 ? 0 : 1 in
+  let bl = mc_im_bad_digits(b) in
+  let nb = mc_parse_u64(b, bl) == (0 - 1) ? 0 : 1 in
+  let bad = e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + e10 + e11 + e12 + (ez & 0) + n0 + n1 + n2 + ns + nb in
+  bad != 0 ? sys_exit(4) : (
+    let ml = mc_im_selftest_ok(b) in
+    let w = sys_write(1, b, ml) in
+    sys_exit(w == ml ? 0 : 1)
+  );
+
 effect(mmap) fn mc_route(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
@@ -434,7 +1004,10 @@ effect(mmap) fn mc_route(argc:int) -> int =
     mc_eq4(p, 100, 101, 112, 115) == 1 ? 18 :
     mc_eq3(p, 116, 117, 110) == 1 ? 19 :
     mc_eq3(p, 108, 115, 112) == 1 ? 20 :
-    mc_eq13(p, 45, 45, 108, 105, 115, 116, 45, 114, 111, 117, 116, 101, 115) == 1 ? 21 : 0
+    mc_eq13(p, 45, 45, 108, 105, 115, 116, 45, 114, 111, 117, 116, 101, 115) == 1 ? 21 :
+    mc_eq_flag_mode(p) == 1 ? 22 :
+    mc_eq_flag_iselftest(p) == 1 ? 23 :
+    mc_eq_flag_ilist(p) == 1 ? 24 : 0
   );
 
 effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
@@ -491,6 +1064,34 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
   rt == 21 ? (
     let mb = mem + 256 in
     let ml = mc_routes_msg(mb) in
+    let w = sys_write(1, mb, ml) in
+    sys_exit(w == ml ? 0 : 1)
+  ) :
+  rt == 22 ? (
+    argc < 3 ? (
+      let mb = mem + 256 in
+      let ml = mc_im_err_unknown(mb) in
+      let wr = sys_write(2, mb, ml) in
+      sys_exit(64)
+    ) : (
+      let mid = mc_ingress_mode_id(cli_argv_ptr(2)) in
+      mid == 0 ? (
+        let mb = mem + 256 in
+        let ml = mc_im_err_unknown(mb) in
+        let wr = sys_write(2, mb, ml) in
+        sys_exit(64)
+      ) : (
+        let mb = mem + 256 in
+        let ml = mc_im_dryrun_ok(mb) in
+        let wr = sys_write(1, mb, ml) in
+        sys_exit(0)
+      )
+    )
+  ) :
+  rt == 23 ? mc_ingress_selftest(mem) :
+  rt == 24 ? (
+    let mb = mem + 256 in
+    let ml = mc_im_list_msg(mb) in
     let w = sys_write(1, mb, ml) in
     sys_exit(w == ml ? 0 : 1)
   ) :
