@@ -2779,7 +2779,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/impact.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/impact.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null && env -i PATH=\"\" \"$OUT\" verify ."
       ],
       "status": "active"
     },
@@ -8257,7 +8257,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -8286,7 +8286,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"

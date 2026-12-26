@@ -569,7 +569,7 @@ fn push_file(b:int, path:int) -> int =
   let _z = buf_set_byte(dst, ln, 0) in
   wr_u64_le(b + ((_c + _z) & 0), 7240, n + 1);
 
-effect(openat, close, mmap)
+effect(openat, close, mmap, fstat)
 fn handle_entry(b:int, dir_path:int, name:int, dtype:int) -> int =
   is_skip_dir(b, name) == 1 ? 0 :
   let jp = b + 5632 in
@@ -599,7 +599,7 @@ fn process_dents_s(acc:int, i:int, b:int) -> int =
   let _p = wr_u64_le(b + (_h & 0), 7320, pos + reclen) in
   0 + (_p & 0);
 
-effect(openat, close, mmap)
+effect(openat, close, mmap, fs_dir)
 fn read_dir_loop_s(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let fd = rd_u64_le(b, 7328) in
@@ -656,7 +656,7 @@ fn sort_outer_s(acc:int, i:int, b:int) -> int =
   let _wi = wr_u64_le(b, 7568, i) in
   iterate(sort_inner_s, n - i - 1, acc + (_wi & 0), b);
 
-effect(openat, close, mmap)
+effect(openat, close, mmap, fstat)
 fn stat_one_s(acc:int, i:int, b:int) -> int =
   let p = b + 131072 + i * 256 in
   let fd = sys_openat(0 - 100, p, 524288, 0) in
@@ -912,7 +912,7 @@ fn try_read_cache(b:int, cpath:int) -> int =
   let _4 = wr_u64_le(b, 7272, parse_u64_at(b, cbuf + obj_start + sep + 17)) in
   1 + ((_cl0 + _cp + _gz + _0 + _1 + _2 + _3 + _4) & 0);
 
-effect(openat, write, close, mmap)
+effect(openat, write, close, mmap, fs_rw)
 fn write_cache_file(b:int, cdir:int, cpath:int) -> int =
   let _mk = sys_mkdir(cdir, 493) in
   let pool = b + 8192 in
