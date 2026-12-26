@@ -295,7 +295,7 @@ fn parse_tgts_obj_step(acc:int, i:int, st:int) -> int =
   );
 
 // Verify single JSONL line [ls, le) in st+8192. Returns 1 if PASS, 0 if FAIL.
-fn check_project_line(st:int, ls:int, le:int) -> int =
+effect(pure) fn check_project_line(st:int, ls:int, le:int) -> int =
   let s0 = sset(sset(sset(sset(st, 20, ls), 21, le), 22, 0 - 1), 23, 0 - 1) in
   let s1 = sset(sset(sset(sset(s0, 24, 0), 25, 0), 26, 0), 30, 0) in
   let r0 = iterate(find_keys_step, le - ls, 0, s1) in

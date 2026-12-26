@@ -161,8 +161,8 @@ fn read_file(st:int, path:int) -> int =
 //     6=gc_ls, 7=path_off, 8=src_ptr, 9=dst_ptr, 10=match_idx, 11=match_off,
 //     12=match_len, 13=saved_ls, 14=saved_le, 15=build_ls, 16=file_n, 17=done_flag
 
-fn aget(st:int, idx:int) -> int = sget(st + 2286592, idx);
-fn aset(st:int, idx:int, val:int) -> int =
+effect(pure) fn aget(st:int, idx:int) -> int = sget(st + 2286592, idx);
+effect(pure) fn aset(st:int, idx:int, val:int) -> int =
   let u = sset(st + 2286592, idx, val) in
   st + (u & 0);
 
@@ -271,7 +271,7 @@ fn eq_cstr_step(acc:int, i:int, st:int) -> int =
   let b2 = ub(st + 65536, sget(st, 33) + i) in
   (b1 == b2 && b1 != 0) ? 1 : 0;
 
-fn eq_buf_cstr(st:int, off:int, len:int, ptr:int) -> int =
+effect(pure) fn eq_buf_cstr(st:int, off:int, len:int, ptr:int) -> int =
   ub(ptr, len) != 0 ? 0 :
   let s0 = sset(sset(st, 31, ptr), 33, off) in
   iterate(eq_cstr_step, len, 1, s0);
@@ -281,7 +281,7 @@ fn eq_slice_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(st + 65536, sget(st, 33) + i) == ub(st + 65536, sget(st, 34) + i) ? 1 : 0;
 
-fn eq_buf_slice(st:int, o1:int, l1:int, o2:int, l2:int) -> int =
+effect(pure) fn eq_buf_slice(st:int, o1:int, l1:int, o2:int, l2:int) -> int =
   l1 != l2 ? 0 :
   let s0 = sset(sset(st, 33, o1), 34, o2) in
   iterate(eq_slice_step, l1, 1, s0);
@@ -403,7 +403,7 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
   let s10 = is_ac == 1 ? sset(s9, 12, fl9 | 1024) : s9 in
   acc + (s10 & 0);
 
-fn scan_line(st:int, lstart:int, lend:int) -> int =
+effect(pure) fn scan_line(st:int, lstart:int, lend:int) -> int =
   let trimmed_end = (lend > lstart && ub(st + 65536, lend - 1) == 13) ? (lend - 1) : lend in
   let s0 = sset(sset(sset(st, 10, lstart), 11, trimmed_end), 12, 0) in
   let s1 = sset(sset(sset(s0, 14, 0), 16, 0), 18, 0) in
@@ -437,7 +437,7 @@ fn ob_put_slice(st:int, off:int, len:int) -> int =
   s0 + (r & 0);
 
 // Counters: 21=total, 22=active, 23=queued, 24=ideas, 25=fail_line, 26=line_no, 28=tmp, 50=v2_count
-fn process_line(st:int, lstart:int, lend:int) -> int =
+effect(pure) fn process_line(st:int, lstart:int, lend:int) -> int =
   let buf = st + 65536 in
   let trimmed_end = (lend > lstart && ub(buf, lend - 1) == 13) ? (lend - 1) : lend in
   trimmed_end <= lstart ? st :
@@ -475,7 +475,7 @@ fn scan_file_step(acc:int, i:int, st:int) -> int =
     acc + (s2 & 0)
   ) : acc;
 
-fn run_scan(st:int, n:int, mode:int) -> int =
+effect(pure) fn run_scan(st:int, n:int, mode:int) -> int =
   let s0 = sset(sset(sset(sset(st, 20, mode), 21, 0), 22, 0), 23, 0) in
   let s1 = sset(sset(sset(sset(s0, 24, 0), 25, 0), 26, 0), 27, 0) in
   let s2 = sset(sset(s1, 29, n), 50, 0) in
@@ -889,9 +889,9 @@ fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   0 + (fl & 0) + (rl & 0);
 
 // Self-test helper
-fn put_st_b(st:int, off:int, b:int) -> int =
+effect(pure) fn put_st_b(st:int, off:int, b:int) -> int =
   let u = wr_b(st + 65536, off, b) in off + 1 + (u & 0);
-fn put_st_4(st:int, off:int, a:int, b:int, c:int, d:int) -> int =
+effect(pure) fn put_st_4(st:int, off:int, a:int, b:int, c:int, d:int) -> int =
   put_st_b(st, put_st_b(st, put_st_b(st, put_st_b(st, off, a), b), c), d);
 
 effect(write)
@@ -985,34 +985,53 @@ fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   let fl = ob_flush(ob) in
   code + (fl & 0);
 
+effect(openat, read, close, write)
+fn cmd_check_run(st:int, path:int) -> int =
+  let n = read_file(st, path) in
+  n <= 0 ? 2 :
+  let s1 = run_scan(st, n, 0) in
+  let fail = sget(s1, 25) in
+  let tot = sget(s1, 21) in
+  let cyc = detect_dep_cycle(s1, n) in
+  let ok = (fail == 0 && tot > 0 && cyc == 0) ? 1 : 0 in
+  let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 67) in
+  let ob = ob_put4(ob, 79, 78, 84, 95) in
+  let ob = ok == 1 ? ob_put(ob_put(ob, 79), 75) : ob_put4(ob, 70, 65, 73, 76) in
+  let ob = ob_put_int(ob_put4(ob, 32, 116, 61, 32), tot) in
+  let ob = ob_put_int(ob_put4(ob, 32, 97, 61, 32), sget(s1, 22)) in
+  let ob = ob_put_int(ob_put4(ob, 32, 113, 61, 32), sget(s1, 23)) in
+  let ob = ob_put_int(ob_put4(ob, 32, 105, 61, 32), sget(s1, 24)) in
+  let ob = ob_put_int(ob_put4(ob, 32, 102, 61, 32), fail) in
+  let ob = ob_put_int(ob_put4(ob, 32, 118, 50, 61), sget(s1, 50)) in
+  let ob = ob_put_int(ob_put(ob_put(ob_put(ob, 32), 99), 61), cyc) in
+  let ob = ob_put(ob, 10) in
+  let fl = ob_flush(ob) in
+  (ok == 1 ? 0 : (cyc == 1 ? 8 : 1)) + (fl & 0);
+
+effect(openat, read, close, write)
+fn cmd_projects_run(st:int, path:int) -> int =
+  let n = read_file(st, path) in
+  n <= 0 ? 2 :
+  let s1 = run_scan(st, n, 9) in
+  let fail = sget(s1, 25) in
+  let tot = sget(s1, 21) in
+  let ok = (fail == 0 && tot > 0) ? 1 : 0 in
+  let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 80) in
+  let ob = ob_put4(ob, 82, 79, 74, 95) in
+  let ob = ok == 1 ? ob_put(ob_put(ob, 79), 75) : ob_put4(ob, 70, 65, 73, 76) in
+  let ob = ob_put_int(ob_put4(ob, 32, 110, 61, 32), tot) in
+  let ob = ob_put_int(ob_put4(ob, 32, 102, 61, 32), fail) in
+  let ob = ob_put(ob, 10) in
+  let fl = ob_flush(ob) in
+  (ok == 1 ? 0 : 1) + (fl & 0);
+
 effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 fn main_after_mmap(st:int, argc:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   argc < 3 ? sys_exit(201) :
   let path = cli_argv_ptr(2) in
-  is_check(a1) == 1 ? (
-    let n = read_file(st, path) in
-    n <= 0 ? sys_exit(2) :
-    let s1 = run_scan(st, n, 0) in
-    let fail = sget(s1, 25) in
-    let tot = sget(s1, 21) in
-    let cyc = detect_dep_cycle(s1, n) in
-    let ok = (fail == 0 && tot > 0 && cyc == 0) ? 1 : 0 in
-    let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 67) in
-    let ob = ob_put4(ob, 79, 78, 84, 95) in
-    let ob = ok == 1 ? ob_put(ob_put(ob, 79), 75) : ob_put4(ob, 70, 65, 73, 76) in
-    let ob = ob_put_int(ob_put4(ob, 32, 116, 61, 32), tot) in
-    let ob = ob_put_int(ob_put4(ob, 32, 97, 61, 32), sget(s1, 22)) in
-    let ob = ob_put_int(ob_put4(ob, 32, 113, 61, 32), sget(s1, 23)) in
-    let ob = ob_put_int(ob_put4(ob, 32, 105, 61, 32), sget(s1, 24)) in
-    let ob = ob_put_int(ob_put4(ob, 32, 102, 61, 32), fail) in
-    let ob = ob_put_int(ob_put4(ob, 32, 118, 50, 61), sget(s1, 50)) in
-    let ob = ob_put_int(ob_put(ob_put(ob_put(ob, 32), 99), 61), cyc) in
-    let ob = ob_put(ob, 10) in
-    let fl = ob_flush(ob) in
-    sys_exit((ok == 1 ? 0 : (cyc == 1 ? 8 : 1)) + (fl & 0))
-  ) :
+  is_check(a1) == 1 ? sys_exit(cmd_check_run(st, path)) :
   is_next(a1) == 1 ? (
     let n = read_file(st, path) in
     n <= 0 ? sys_exit(2) :
@@ -1150,22 +1169,7 @@ fn main_after_mmap(st:int, argc:int) -> int =
     argc < 6 ? sys_exit(201) :
     sys_exit(cmd_done(st, path, cli_argv_ptr(3), cli_argv_ptr(4), cli_argv_ptr(5)))
   ) :
-  is_projects(a1) == 1 ? (
-    let n = read_file(st, path) in
-    n <= 0 ? sys_exit(2) :
-    let s1 = run_scan(st, n, 9) in
-    let fail = sget(s1, 25) in
-    let tot = sget(s1, 21) in
-    let ok = (fail == 0 && tot > 0) ? 1 : 0 in
-    let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 80) in
-    let ob = ob_put4(ob, 82, 79, 74, 95) in
-    let ob = ok == 1 ? ob_put(ob_put(ob, 79), 75) : ob_put4(ob, 70, 65, 73, 76) in
-    let ob = ob_put_int(ob_put4(ob, 32, 110, 61, 32), tot) in
-    let ob = ob_put_int(ob_put4(ob, 32, 102, 61, 32), fail) in
-    let ob = ob_put(ob, 10) in
-    let fl = ob_flush(ob) in
-    sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
-  ) : sys_exit(201);
+  is_projects(a1) == 1 ? sys_exit(cmd_projects_run(st, path)) : sys_exit(201);
 
 effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 fn main(argc_dummy:int) -> int =
