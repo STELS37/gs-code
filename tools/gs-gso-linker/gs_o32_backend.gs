@@ -1036,9 +1036,9 @@ fn init_param_var_step(b:int, i:int) -> int =
 // Supports + - * & | ^ == ('=') != ('!') < ('<') <= ('L') > ('>') >= ('G')
 effect(mmap)
 fn emit_cmp(b:int, setcc:int) -> int =
-  // 5B 58 48 39 D8 (pop rbx; pop rax; cmp rax, rbx)
-  // 0F <setcc> C0 48 0F B6 C0 50 (setcc al; movzx rax, al; push rax)
-  emit_b4(emit_b4(emit_b5(b, 91, 88, 72, 57, 216), 15, setcc, 192, 72), 15, 182, 192, 80);
+  let pos = bslice_get_u64_le(b, 128) in
+  let o = 262144 + pos in
+  sq(b, bslice_put_u32_le(b, o, 961042523) + bslice_put_u32_le(b, o + 4, 3221229528 | ((setcc & 255) << 16)) + bslice_put_u32_le(b, o + 8, 3233156936) + sb(b, o + 12, 80) + bslice_put_u64_le(b, 128, pos + 13));
 
 effect(mmap)
 fn emit_binop(b:int, ch:int) -> int =
@@ -1379,12 +1379,11 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
 //   call +0; pop rax; add rax, 8; push rax; jmp +6; call target_sid; ret
 effect(mmap)
 fn emit_fn_ptr(b:int, target_sid:int) -> int =
-  let b1 = emit_b5(b, 232, 0, 0, 0, 0) in
-  let b2 = emit_u8(b1, 88) in
-  let b3 = emit_b4(b2, 72, 131, 192, 8) in
-  let b4 = emit_b3(b3, 80, 235, 6) in
-  let b5 = emit_u8(b4, 232) in
-  let patch_off = bslice_get_u64_le(b5, 128) in
+  let _fp = bslice_get_u64_le(b, 128) in
+  let _fo = 262144 + _fp in
+  let _fw = bslice_put_u32_le(b, _fo, 232) + bslice_put_u32_le(b, _fo + 4, 2202556416) + bslice_put_u32_le(b, _fo + 8, 3947890880) + sb(b, _fo + 12, 6) + sb(b, _fo + 13, 232) + bslice_put_u64_le(b, 128, _fp + 14) in
+  let b5 = sq(b, _fw) in
+  let patch_off = _fp + 14 in
   let rc = bslice_get_u64_le(b5, 136) in
   let _rr = bslice_put_u32_le(b5, 327680 + rc * 8, patch_off) + bslice_put_u32_le(b5, 327680 + rc * 8 + 4, target_sid) + bslice_put_u64_le(b5, 136, rc + 1) in
   let b6 = emit_u32(sq(b5, _rr), 0) in
@@ -1638,7 +1637,9 @@ fn push_binop(b:int, prec:int, op:int, next_p:int) -> int =
 effect(mmap)
 fn emit_store_var(b:int, vidx:int) -> int =
   let disp = 0 - (vidx + 1) * 8 in
-  emit_u32(emit_b4(b,88,72,137,133), disp);
+  let pos = bslice_get_u64_le(b, 128) in
+  let o = 262144 + pos in
+  sq(b, bslice_put_u32_le(b, o, 2240366680) + bslice_put_u32_le(b, o + 4, disp) + bslice_put_u64_le(b, 128, pos + 8));
 
 effect(mmap)
 fn op_pop_colon_step(b:int, i:int) -> int =
@@ -1755,13 +1756,18 @@ fn compile_expr_step(b:int, i:int) -> int =
         ) in
         let pe = bslice_get_u64_le(b1, 64) in
         let val = bslice_get_u64_le(b1, 224) in
-        let b2 = (val >= 0 && val <= 4294967295) ? emit_u8(emit_u32(emit_u8(b1, 184), val), 80) : emit_u8(emit_u32(emit_u32(emit_b2(b1, 72, 184), val & 4294967295), (val >> 32) & 4294967295), 80) in
+        let _np = bslice_get_u64_le(b1, 128) in
+        let _no = 262144 + _np in
+        let b2 = (val >= 0 && val <= 4294967295) ?
+          sq(b1, sb(b1, _no, 184) + bslice_put_u32_le(b1, _no + 1, val) + sb(b1, _no + 5, 80) + bslice_put_u64_le(b1, 128, _np + 6)) :
+          sq(b1, sb(b1, _no, 72) + sb(b1, _no + 1, 184) + bslice_put_u32_le(b1, _no + 2, val & 4294967295) + bslice_put_u32_le(b1, _no + 6, (val >> 32) & 4294967295) + sb(b1, _no + 10, 80) + bslice_put_u64_le(b1, 128, _np + 11)) in
         set_st(b2, pe, 0)
       ) : (
         ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? (
           let e_id = scan_ident_end(b, p1, lim) in
           let idlen = e_id - p1 in
-          let p2 = w22_gs_o32_backend_3631be_skip_ws(b, e_id, lim) in
+          let _ce = e_id < lim ? gb(b, 2621440 + e_id) : 0 in
+          let p2 = (_ce == 32 || _ce == 9 || _ce == 10 || _ce == 13 || _ce == 47) ? w22_gs_o32_backend_3631be_skip_ws(b, e_id, lim) : e_id in
           is_kw3(b, p1, idlen, 108, 101, 116) == 1 ? (
             let vn_s = p2 in
             let vn_e = scan_ident_end(b, vn_s, lim) in
@@ -1809,7 +1815,9 @@ fn compile_expr_step(b:int, i:int) -> int =
             let vidx = lookup_var(b, p1, idlen) in
             vidx < 0 ? (let fsid = lookup_sym(b, p1, idlen) in fsid >= 0 ? set_st(emit_fn_ptr(b, fsid), e_id, 0) : (err(b, 46))) : (
               let disp = 0 - (vidx + 1) * 8 in
-              let b1 = emit_u8(emit_u32(emit_b3(b, 72, 139, 133), disp), 80) in
+              let _vp = bslice_get_u64_le(b, 128) in
+              let _vo = 262144 + _vp in
+              let b1 = sq(b, bslice_put_u32_le(b, _vo, 8751944 | ((disp & 255) << 24)) + bslice_put_u32_le(b, _vo + 4, ((disp >> 8) & 16777215) | 1342177280) + bslice_put_u64_le(b, 128, _vp + 8)) in
               set_st(b1, e_id, 0)
             )))))
           )
