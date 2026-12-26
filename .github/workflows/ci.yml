@@ -3224,6 +3224,28 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/trs80-cmd-load-hdr-pure-gs/trs80_cmd_load_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/trs80-cmd-load-hdr-pure-gs/trs80_cmd_load_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "9b6036f714a399ad855fd82e5028fc09f35fe5d15c31f01694e3e0fa3464f517"
 
+      - name: Verify atari-st-degas-pi1-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/atari-st-degas-pi1-pure-gs/atari_st_degas_pi1_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/atari-st-degas-pi1-pure-gs/atari_st_degas_pi1_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "d65f5e7da883c28536d5198388ab7b85b5da808bb8b89ff32cab9d545c14340a"
+      - name: Verify cisco-cdp-tlv-hdr-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/cisco-cdp-tlv-hdr-pure-gs/cisco_cdp_tlv_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cisco-cdp-tlv-hdr-pure-gs/cisco_cdp_tlv_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6bc20f47989bb21d9edcc7d05beb0bcd23f0591a1a9bee74ac7de328dc35d2af"
+      - name: Verify dec-ultrix-ecoff-hdr-pure-gs pure-GS gate (nw=4096, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dec-ultrix-ecoff-hdr-pure-gs/dec_ultrix_ecoff_hdr_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dec-ultrix-ecoff-hdr-pure-gs/dec_ultrix_ecoff_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "4ca406f6c27ea86ebe9a92f7fe791429b0a81bad0d574f3a74c13655c130eb95"
+      - name: Verify ieee-695-omf-hdr-pure-gs pure-GS gate (nw=8192, 11ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ieee-695-omf-hdr-pure-gs/ieee_695_omf_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ieee-695-omf-hdr-pure-gs/ieee_695_omf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "d0f803d4e9fe54cc65a368c114bed51610471f16673dd0b39ddc2e3da2b71ccc"
+      - name: Verify microsoft-hlp-winhelp-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/microsoft-hlp-winhelp-pure-gs/microsoft_hlp_winhelp_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/microsoft-hlp-winhelp-pure-gs/microsoft_hlp_winhelp_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "18831606a723915c3357dd7e86df4578b5a043116a35e74b41c3221268204b1b"
+      - name: Verify tektronix-hex-tek-pure-gs pure-GS gate (nw=8192, 1157ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/tektronix-hex-tek-pure-gs/tektronix_hex_tek_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tektronix-hex-tek-pure-gs/tektronix_hex_tek_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "8e74f0fa78065d213ccc1dcecf08f78d5f26b68a21e95b5f5c566f19cf691ddb"
+      - name: Verify win32-res-hdr-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/win32-res-hdr-pure-gs/win32_res_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/win32-res-hdr-pure-gs/win32_res_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "4b6ac4ddf16548cc677304f007727f3a9bc95e1919e08fee1573dd3cccf9feed"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
