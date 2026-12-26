@@ -178,44 +178,11 @@ if grep -qF 'selfhost-pure-gs/runtime/gs_driver_p3.elf' "$ROOT/ci/mandatory-chec
   echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in mandatory catalog(s)" >&2
   exit 1
 fi
-# PASSPORT_INTEGRITY_GUARD: verify single-file & multi-part entries in apps/pure-gs/gs.projects.jsonl
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bootstrap/gs-seed\.x86_64\.elf|tools/gs-symbol-store/(dag|cas)-parts/.*\.gs|\.githooks/pre-commit)$'; then
-  _pp_n=0; _pp_m=0; _pp_d=0
-  while IFS= read -r _pp_line; do
-    [ -n "$_pp_line" ] || continue
-    _pp_n=$((_pp_n+1))
-    _pp_p=$(printf '%s\n' "$_pp_line" | sed -n 's/.*"id":"[^"]*","path":"\([^"]*\)".*/\1/p')
-    if [ -z "$_pp_p" ] || [ ! -e "$ROOT/$_pp_p" ]; then
-      echo "PASSPORT_GUARD_MISSING:$_pp_n:$_pp_p" >&2; _pp_m=$((_pp_m+1)); continue
-    fi
-    _pp_eb=$(printf '%s\n' "$_pp_line" | sed -n 's/.*"source_bytes":\([0-9][0-9]*\).*/\1/p')
-    _pp_mp=0
-    case "$_pp_p" in *-parts/*) _pp_mp=1 ;; esac
-    if [ -d "$ROOT/$_pp_p" ]; then _pp_mp=1; fi
-    case "$_pp_line" in *'"parts":["'*','*) _pp_mp=1 ;; esac
-    if [ "$_pp_mp" -eq 1 ]; then
-      _pp_dir="$ROOT/$_pp_p"; [ -d "$_pp_dir" ] || _pp_dir=$(dirname "$_pp_dir")
-      if [ -n "$_pp_eb" ]; then
-        _pp_ab=$(cat "$_pp_dir"/*.gs 2>/dev/null | wc -c | tr -d '[:space:]')
-        if [ "$_pp_ab" != "$_pp_eb" ]; then
-          echo "PASSPORT_GUARD_DRIFT_MP:$_pp_n:$_pp_p:exp=$_pp_eb:got=$_pp_ab" >&2; _pp_d=$((_pp_d+1))
-        fi
-      fi
-    elif [ -f "$ROOT/$_pp_p" ]; then
-      _pp_es=$(printf '%s\n' "$_pp_line" | sed -n 's/.*"source_sha256":"\([0-9a-f][0-9a-f]*\)".*/\1/p')
-      if [ -n "$_pp_eb" ] && [ -n "$_pp_es" ]; then
-        _pp_ab=$(wc -c < "$ROOT/$_pp_p" | tr -d '[:space:]')
-        _pp_as=$(sha256sum "$ROOT/$_pp_p" | cut -d' ' -f1)
-        if [ "$_pp_ab" != "$_pp_eb" ] || [ "$_pp_as" != "$_pp_es" ]; then
-          echo "PASSPORT_GUARD_DRIFT:$_pp_n:$_pp_p:exp=$_pp_eb:got=$_pp_ab" >&2; _pp_d=$((_pp_d+1))
-        fi
-      fi
-    fi
-  done < "$ROOT/apps/pure-gs/gs.projects.jsonl"
-  if [ "$_pp_n" -eq 0 ] || [ "$_pp_m" -ne 0 ] || [ "$_pp_d" -ne 0 ]; then
-    echo "PASSPORT_INTEGRITY_GUARD_FAIL entries=$_pp_n missing=$_pp_m drift=$_pp_d" >&2
-    exit 1
-  fi
+# PASSPORT_INTEGRITY_GUARD: pure-GS zero-libc verifier for single-file & any *-parts/ modular entries
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bootstrap/gs-seed\.x86_64\.elf|tools/gs-canon/gs_passport_integrity\.gs|selfhost-pure-gs/src-clusters/shared_sha256_pure\.gs|\.githooks/pre-commit)$|(^|/)[^/]+-parts/.*\.gs$' && [ -x "$SEED" ]; then
+  PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; exit 1; }
+  env -i PATH="" "$PI_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY selftest)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; exit 1; }
 fi
 
 exit 0
