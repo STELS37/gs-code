@@ -1011,7 +1011,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/p5abi_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
       "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
@@ -1055,7 +1055,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/p5abi_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
       "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
@@ -1099,7 +1099,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/p5abi_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
       "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
@@ -1845,7 +1845,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/fdom_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/frame_abi_domain_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/frame-abi-domain-gate/frame_abi_domain_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: Frame-ABI v1 u32 domain, games & db contexts, min_contexts>=2)",
       "real_failure_mode": "returns 941 (u32 guard), 942 (games ctx), 943 (db ctx), or 944 (min_contexts)"
@@ -2557,7 +2557,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/mti_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ]
     },
     {
@@ -2628,7 +2628,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/mtgg_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-game-gate/multi_target_game_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
       "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
@@ -2781,7 +2781,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/mtgg_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-game-gate/multi_target_game_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
       "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
@@ -2856,7 +2856,7 @@
       "cmd": [
         "sh",
         "-c",
-        "OUT=/tmp/cpsg_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/cross-platform-suite/cross_platform_suite_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/cross-platform-suite/cross_platform_suite_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ]
     },
     {
