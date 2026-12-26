@@ -33,16 +33,10 @@ fn c_len(b:int, off:int, maxn:int) -> int =
   let b1 = iterate(clen_step, maxn, b) + (z & 0) in
   rd64(b1, 1808);
 
-effect(mmap)
-fn copy_bytes_step(b:int, i:int) -> int =
-  let c = buf_byte(b, rd64(b, 1816) + i) in
-  let z = buf_set_byte(b, rd64(b, 1824) + i, c) in
-  b + (z & 0);
-
+// Migrated onto std/slice.gs zero-copy primitive (--dep std/slice.gs).
 effect(mmap)
 fn copy_bytes(b:int, src:int, dst:int, n:int) -> int =
-  let z = wr64(b, 1816, src) + wr64(b, 1824, dst) in
-  n <= 0 ? 0 : (let b1 = z != 999999999 ? iterate(copy_bytes_step, n, b) : b in 0 + (b1 & 0));
+  bslice_copy_n(b, dst, b, src, n);
 
 effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =

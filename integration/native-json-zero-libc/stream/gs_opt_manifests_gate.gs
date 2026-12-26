@@ -717,21 +717,11 @@ fn is_target_prefix(b:int, off:int) -> int =
    starts_with_lit(b, off, 4464, 8) != 0 ||
    starts_with_lit(b, off, 4480, 6) != 0) ? 1 : 0;
 
-effect(mmap)
-fn cstr_len_step(b:int, i:int) -> int =
-  rd64(b, 280) != 0 ? b : (
-    buf_byte(b, rd64(b, 288) + i) == 0 ? (
-      let b1 = wr64(b, 272, i) in wr64(b1, 280, 1)
-    ) : b
-  );
-
+// Migrated onto std/slice.gs zero-copy primitive (--dep std/slice.gs).
 effect(mmap)
 fn cstr_len(b:int, off:int, maxn:int) -> int =
-  let b1 = wr64(b, 288, off) in
-  let b2 = wr64(b1, 272, maxn) in
-  let b3 = wr64(b2, 280, 0) in
-  let b4 = iterate(cstr_len_step, maxn, b3) in
-  rd64(b4, 272);
+  let idx = bslice_find_u8(b, off, maxn, 0) in
+  idx < 0 ? maxn : idx;
 
 effect(mmap)
 fn cstr_copy_step(b:int, i:int) -> int =
