@@ -3,8 +3,7 @@
 // Zero /bin/sh: spawns bootstrap/gs-seed.x86_64.elf and child ELFs via vfork/execve/wait4.
 
 
-effect(mmap)
-fn bsb_p8(b:int, o:int, v:int) -> int =
+effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
   (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
 
 effect(mmap) fn lit_seed(b:int, o:int) -> int =
@@ -13,8 +12,7 @@ effect(mmap) fn lit_seed(b:int, o:int) -> int =
 effect(mmap) fn lit_det(b:int, o:int) -> int =
   (bsb_p8(b,o+0,8026308938844876077)+buf_set_byte(b,o+8,109)+buf_set_byte(b,o+9,112)+buf_set_byte(b,o+10,105)+buf_set_byte(b,o+11,108)+buf_set_byte(b,o+12,101)+buf_set_byte(b,o+13,0)) & 0;
 
-effect(mmap) fn lit_bundle(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7308326720894020909)+buf_set_byte(b,o+8,0)) & 0;
+effect(mmap) fn lit_bundle(b:int, o:int) -> int = (bsb_p8(b,o+0,7308326720894020909)+buf_set_byte(b,o+8,0)) & 0;
 
 effect(mmap) fn lit_bpath(b:int, o:int) -> int =
   (bsb_p8(b,o+0,7310520268050621812)+bsb_p8(b,o+8,7521981564338795635)+bsb_p8(b,o+16,8458449937152439913)+buf_set_byte(b,o+24,110)+buf_set_byte(b,o+25,100)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,101)+buf_set_byte(b,o+28,0)) & 0;
@@ -25,20 +23,15 @@ effect(mmap) fn lit_all7_src(b:int, o:int) -> int =
 effect(mmap) fn lit_cli(b:int, o:int) -> int =
   (buf_set_byte(b,o+0,45)+buf_set_byte(b,o+1,45)+buf_set_byte(b,o+2,99)+buf_set_byte(b,o+3,108)+buf_set_byte(b,o+4,105)+buf_set_byte(b,o+5,0)) & 0;
 
-effect(mmap) fn lit_iso(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8386103207074016557)+buf_set_byte(b,o+8,101)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_iso(b:int, o:int) -> int = (bsb_p8(b,o+0,8386103207074016557)+buf_set_byte(b,o+8,101)+buf_set_byte(b,o+9,0)) & 0;
 
-effect(mmap) fn lit_reg(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7957694959391485229)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_reg(b:int, o:int) -> int = (bsb_p8(b,o+0,7957694959391485229)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
 
-effect(mmap) fn lit_sca(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8241987958600838445)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_sca(b:int, o:int) -> int = (bsb_p8(b,o+0,8241987958600838445)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
 
-effect(mmap) fn lit_zero(b:int, o:int) -> int =
-  (buf_set_byte(b,o+0,48)+buf_set_byte(b,o+1,0)) & 0;
+effect(mmap) fn lit_zero(b:int, o:int) -> int = (buf_set_byte(b,o+0,48)+buf_set_byte(b,o+1,0)) & 0;
 
-effect(mmap) fn lit_devnull(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7815273878500238383)+buf_set_byte(b,o+8,108)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_devnull(b:int, o:int) -> int = (bsb_p8(b,o+0,7815273878500238383)+buf_set_byte(b,o+8,108)+buf_set_byte(b,o+9,0)) & 0;
 
 effect(mmap) fn lit_p_uok_gs(b:int, o:int) -> int =
   (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
@@ -91,15 +84,13 @@ effect(mmap) fn lit_s_tdu(b:int, o:int) -> int =
 effect(mmap) fn lit_s_ind(b:int, o:int) -> int =
   (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2317427675924295270)+bsb_p8(b,o+24,4404648453127290413)+bsb_p8(b,o+32,7306640029604589856)+bsb_p8(b,o+40,2982916176921261155)+bsb_p8(b,o+48,7955997338050127370)+bsb_p8(b,o+56,7955925668143835432)+bsb_p8(b,o+64,2338605621583880308)+bsb_p8(b,o+72,8320808368845382758)+bsb_p8(b,o+80,2915066370719707999)+bsb_p8(b,o+88,2967907528628775986)+bsb_p8(b,o+96,2334102829413591328)+bsb_p8(b,o+104,3544649837212344380)+bsb_p8(b,o+112,737228259604838944)+buf_set_byte(b,o+120,0)) & 0;
 
-effect(mmap) fn lit_pass(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5781865755295306821)+bsb_p8(b,o+16,735827498638725953)+buf_set_byte(b,o+24,0)) & 0;
+effect(mmap) fn lit_pass(b:int, o:int) -> int = (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5781865755295306821)+bsb_p8(b,o+16,735827498638725953)+buf_set_byte(b,o+24,0)) & 0;
 
 effect(mmap) fn lit_fail(b:int, o:int) -> int =
   (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5061289814916027461)+buf_set_byte(b,o+16,65)+buf_set_byte(b,o+17,73)+buf_set_byte(b,o+18,76)+buf_set_byte(b,o+19,32)+buf_set_byte(b,o+20,109)+buf_set_byte(b,o+21,61)+buf_set_byte(b,o+22,0)) & 0;
 
 effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
-effect(mmap) fn rd32(b:int, o:int) -> int =
-  buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24);
+effect(mmap) fn rd32(b:int, o:int) -> int = buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24);
 
 effect(fs_rw, mmap) fn write_file(path:int, data:int, n:int) -> int =
   let fd = sys_openat(-100, path, 577, 420) in
@@ -174,8 +165,7 @@ effect(fs_rw, mmap) fn cleanup_tmp(m:int) -> int =
   let c = sys_unlinkat(-100, m + 3584, 0) + sys_unlinkat(-100, m + 3648, 0) + sys_unlinkat(-100, m + 3712, 0) + sys_unlinkat(-100, m + 3776, 0) in
   (a + b + c) & 0;
 
-effect(fs_rw, mmap)
-fn emit_res(m:int, mask:int) -> int =
+effect(fs_rw, mmap) fn emit_res(m:int, mask:int) -> int =
   let _b =
     buf_set_byte(m + 6240, 0, 48 + ((mask >> 5) & 1)) +
     buf_set_byte(m + 6240, 1, 48 + ((mask >> 4) & 1)) +
@@ -187,14 +177,12 @@ fn emit_res(m:int, mask:int) -> int =
   let _w = mask == 63 ? sys_write(1, m + 6144, 24) : (sys_write(1, m + 6208, 22) + sys_write(1, m + 6240, 7)) in
   (mask == 63 ? 0 : 1) + ((_b + _w) & 0);
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn write_all_src(m:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn write_all_src(m:int) -> int =
   let a = write_file(m + 3072, m + 4096, 87) + write_file(m + 3200, m + 4352, 87) in
   let b = write_file(m + 3328, m + 4608, 87) + write_file(m + 3456, m + 4864, 87) in
   (a + b + write_file(m + 3584, m + 5120, 120)) & 0;
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn main(argc_dummy:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
   let m = sys_mmap_rw(65536) in
   m <= 0 ? 90 :
   let _i = init_lits_a(m) + init_lits_b(m) + init_lits_c(m) + wr64(m + 8704, 0, 0) in

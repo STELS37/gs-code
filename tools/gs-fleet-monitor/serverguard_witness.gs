@@ -37,8 +37,7 @@
 effect(mmap) fn sw_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sw_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap) fn sw_wr64(b:int, o:int, v:int) -> int =
-  buf_set_u64(b, o, v) & 0;
+effect(mmap) fn sw_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 effect(mmap) fn sw_rd64(b:int, o:int) -> int =
   sw_gb(b, o) | (sw_gb(b, o + 1) << 8) | (sw_gb(b, o + 2) << 16) | (sw_gb(b, o + 3) << 24)
@@ -316,8 +315,7 @@ effect(mmap) fn sw_put_s_ru1(b:int, o:int) -> int =
 effect(mmap) fn sw_put_s_ru2(b:int, o:int) -> int =
   let z0 = sw_sb(b, o, 114) in let z1 = sw_sb(b, o + 1, 117) in let z2 = sw_sb(b, o + 2, 50) in let z3 = sw_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
-effect(mmap) fn sw_put_cstr(b:int, o:int, s:int, len:int) -> int =
-  sw_put_cstr_impl(b, o, s, len);
+effect(mmap) fn sw_put_cstr(b:int, o:int, s:int, len:int) -> int = sw_put_cstr_impl(b, o, s, len);
 
 effect(mmap) fn sw_put_cstr_impl(b:int, o:int, s:int, len:int) -> int =
   let z = sw_wr64(b, 28680, o) in
@@ -386,14 +384,11 @@ effect(mmap) fn sw_w_ip_ru2_wg(b:int, o:int) -> int = // "10.66.3.6"
   let p = sw_put_str_byte(b, o, p, 51) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 54) in
   sw_sb(b, o + p, 0) & 0;
 
-effect(mmap) fn sw_node_name_off(idx:int) -> int =
-  idx == 0 ? 28928 : (idx == 1 ? 28936 : (idx == 2 ? 28944 : 28952));
+effect(mmap) fn sw_node_name_off(idx:int) -> int = idx == 0 ? 28928 : (idx == 1 ? 28936 : (idx == 2 ? 28944 : 28952));
 
-effect(mmap) fn sw_node_pub_off(idx:int) -> int =
-  idx == 0 ? 28960 : (idx == 1 ? 29024 : (idx == 2 ? 29088 : 29152));
+effect(mmap) fn sw_node_pub_off(idx:int) -> int = idx == 0 ? 28960 : (idx == 1 ? 29024 : (idx == 2 ? 29088 : 29152));
 
-effect(mmap) fn sw_node_wg_off(idx:int) -> int =
-  idx == 0 ? 28992 : (idx == 1 ? 29056 : (idx == 2 ? 29120 : 29184));
+effect(mmap) fn sw_node_wg_off(idx:int) -> int = idx == 0 ? 28992 : (idx == 1 ? 29056 : (idx == 2 ? 29120 : 29184));
 
 effect(mmap) fn sw_node_id(b:int, off:int) -> int =
   sw_streq(b, off, 28928, 16) != 0 ? 0 : (
@@ -502,8 +497,7 @@ effect(mmap) fn sw_ipv4_to_bytes(b:int, off:int, dst:int) -> int =
   sw_sb(b1, dst + 3, sw_rd64(b1, 28752)) & 0;
 
 // Fail-closed hard_down policy matching Python 1:1
-effect(mmap) fn sw_calc_hard_down(ports_hard_down:int, hb_known:int, hb_fresh:int) -> int =
-  (ports_hard_down != 0 && hb_known != 0 && hb_fresh == 0) ? 1 : 0;
+effect(mmap) fn sw_calc_hard_down(ports_hard_down:int, hb_known:int, hb_fresh:int) -> int = (ports_hard_down != 0 && hb_known != 0 && hb_fresh == 0) ? 1 : 0;
 
 // Read /proc/self/environ into 0..16383
 effect(mmap, openat, read, close) fn sw_read_environ(b:int) -> int =

@@ -22,8 +22,7 @@ effect(mmap) fn ge_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap) fn ge_get_u16_be(b:int, off:int) -> int =
-  ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
+effect(mmap) fn ge_get_u16_be(b:int, off:int) -> int = ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
 effect(mmap) fn ge_put_u32_be(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, (v >> 24) & 255) in
@@ -61,11 +60,9 @@ effect(mmap) fn ge_get_u64_le(b:int, off:int) -> int =
   let hi = ge_get_u32_le(b, off + 4) in
   lo | (hi << 32);
 
-fn ge_fib_shard(sym:int) -> int =
-  ((sym * 11400714819323198485) >> 56) & 63;
+fn ge_fib_shard(sym:int) -> int = ((sym * 11400714819323198485) >> 56) & 63;
 
-fn ge_hash_step(h:int, x:int) -> int =
-  ((h ^ x) * 1099511628211) & 9223372036854775807;
+fn ge_hash_step(h:int, x:int) -> int = ((h ^ x) * 1099511628211) & 9223372036854775807;
 
 fn ge_leaf_hash(sh:int, ver:int, seq:int, sym:int) -> int =
   let h0 = ge_hash_step(1469598103934665603, sh) in
@@ -113,12 +110,10 @@ effect(mmap) fn ge_full_th_step(acc:int, sh:int, mem:int) -> int =
   let sym = ge_get_u64_le(mem, 1024 + sh * 8) in
   acc ^ ge_leaf_hash(sh, ver, seq, sym);
 
-effect(mmap) fn ge_full_recompute_th(mem:int) -> int =
-  iterate(ge_full_th_step, 64, 0, mem);
+effect(mmap) fn ge_full_recompute_th(mem:int) -> int = iterate(ge_full_th_step, 64, 0, mem);
 
 // Reusable lane router for gs mcp clients: P0 (contract-bump/urgent) -> dedicated P0 port, bulk -> bulk port.
-fn ge_mcp_route_lane(is_p0:int, port_p0:int, port_bk:int) -> int =
-  is_p0 != 0 ? port_p0 : port_bk;
+fn ge_mcp_route_lane(is_p0:int, port_p0:int, port_bk:int) -> int = is_p0 != 0 ? port_p0 : port_bk;
 
 // 40B GWAL binary record layout:
 //   0..3   magic 'GWAL' (71, 87, 65, 76)
@@ -127,8 +122,7 @@ fn ge_mcp_route_lane(is_p0:int, port_p0:int, port_bk:int) -> int =
 //   16..23 u64_le new_seq
 //   24..31 u64_le sym
 //   32..39 u64_le checksum
-fn ge_wal_checksum(sh:int, ver:int, seq:int, sym:int) -> int =
-  ((sh * 1099511628211) ^ (ver * 1315423911) ^ (seq * 2654435761) ^ (sym * 40503) ^ 1469598103934665603) & 4294967295;
+fn ge_wal_checksum(sh:int, ver:int, seq:int, sym:int) -> int = ((sh * 1099511628211) ^ (ver * 1315423911) ^ (seq * 2654435761) ^ (sym * 40503) ^ 1469598103934665603) & 4294967295;
 
 fn ge_hex_nib(n:int) -> int =
   let v = n & 15 in
@@ -266,19 +260,16 @@ effect(mmap) fn ge_put_epoll_ev(ev:int, events:int, fd:int) -> int =
   let w1 = ge_put_u64_le(ev, 4, fd) in
   (w0 + w1) & 0;
 
-effect(mmap) fn ge_set_fd_lane(mem:int, fd:int, lane:int) -> int =
-  (fd >= 0 && fd < 256) ? ge_put_u32_le(mem + 2048, fd * 4, lane) : 0;
+effect(mmap) fn ge_set_fd_lane(mem:int, fd:int, lane:int) -> int = (fd >= 0 && fd < 256) ? ge_put_u32_le(mem + 2048, fd * 4, lane) : 0;
 
-effect(mmap) fn ge_get_fd_lane(mem:int, fd:int) -> int =
-  (fd >= 0 && fd < 256) ? ge_get_u32_le(mem + 2048, fd * 4) : 0;
+effect(mmap) fn ge_get_fd_lane(mem:int, fd:int) -> int = (fd >= 0 && fd < 256) ? ge_get_u32_le(mem + 2048, fd * 4) : 0;
 
 // Live per-shard EWMA 429 shedding tracker (matches gs_swarm_occ_lease.gs 0013):
 //   mem + 65536..66047 : bp_ewma[64] (u64 LE, fixed-point 0..1000)
 //   mem + 66048..66559 : bp_shed_cnt[64] (u64 LE)
 //   mem + 66560        : bp_total_shed (u64 LE)
 //   mem + 66568        : bp_max_ewma (u64 LE)
-effect(mmap) fn ge_bp_get_ewma(mem:int, sh:int) -> int =
-  ge_get_u64_le(mem + 65536, (sh & 63) * 8);
+effect(mmap) fn ge_bp_get_ewma(mem:int, sh:int) -> int = ge_get_u64_le(mem + 65536, (sh & 63) * 8);
 
 effect(mmap) fn ge_bp_update(mem:int, sh:int, contended:int) -> int =
   let o = (sh & 63) * 8 in
@@ -679,8 +670,7 @@ effect(mmap, write) fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> in
 // Hot single-shard EWMA burst proof (ew >= 650 -> real 429 shedding + recovery)
 // Uses disjoint scratch arena mem + 67584..69631 (leaves live shard/WAL untouched)
 // =========================================================================
-effect(mmap) fn ge_bpb_ew_get(mem:int, sh:int) -> int =
-  ge_get_u64_le(mem + 67584, (sh & 63) * 8);
+effect(mmap) fn ge_bpb_ew_get(mem:int, sh:int) -> int = ge_get_u64_le(mem + 67584, (sh & 63) * 8);
 
 effect(mmap) fn ge_bpb_ew_upd(mem:int, sh:int, cont:int) -> int =
   let o = (sh & 63) * 8 in
@@ -700,8 +690,7 @@ effect(mmap) fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
      let np = nx > peak ? nx : peak in
      (np << 16) | shed);
 
-effect(mmap) fn ge_bpb_calm_step(acc:int, _i:int, mem:int) -> int =
-  ge_bpb_ew_upd(mem, 57, 0) + (acc & 0);
+effect(mmap) fn ge_bpb_calm_step(acc:int, _i:int, mem:int) -> int = ge_bpb_ew_upd(mem, 57, 0) + (acc & 0);
 
 effect(mmap) fn ge_bp_burst_selftest(mem:int) -> int =
   let _z0 = ge_put_u64_le(mem + 67584, 57 * 8, 0) in
@@ -745,8 +734,7 @@ effect(mmap) fn ge_s02_magic_ok(b:int) -> int =
    buf_byte(b, 4) == 65 && buf_byte(b, 5) == 80 &&
    buf_byte(b, 6) == 48 && buf_byte(b, 7) == 50) ? 1 : 0;
 
-effect(mmap) fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int =
-  ok == 0 ? 0 : ge_wal_decode_ok(buf + (i * 40), 40);
+effect(mmap) fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int = ok == 0 ? 0 : ge_wal_decode_ok(buf + (i * 40), 40);
 
 effect(mmap) fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:int) -> int =
   (len < 48 || ge_s02_magic_ok(buf) == 0) ? 6 :
@@ -888,8 +876,7 @@ effect(mmap) fn ge_s02_tcp_sa_ip(sa:int, a:int, b:int, c:int, d:int, port:int) -
   let w7 = ge_put_u64_le(sa, 8, 0) in
   (w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
-effect(mmap) fn ge_s02_tcp_sa(sa:int, port:int) -> int =
-  ge_s02_tcp_sa_ip(sa, 127, 0, 0, 1, port);
+effect(mmap) fn ge_s02_tcp_sa(sa:int, port:int) -> int = ge_s02_tcp_sa_ip(sa, 127, 0, 0, 1, port);
 
 effect(mmap, write) fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
   done < 0 ? done :
@@ -1709,8 +1696,7 @@ fn ge_quorum_kep_health_selftest(mem:int) -> int =
   (q3 == 1 && q2 == 1 && q1 == 92 && g1 == 1 && r1 == 93 && r2 == 93 && f1 == 94 && e1 == 1 && m1 != m2 && m2 != m3 && m1 != m3 && _m == 0) ? 1 : 0;
 
 // Autonomous heartbeat quorum & deterministic leader re-election verifier (emits qhb=1)
-fn ge_hb_count(mask:int) -> int =
-  (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
+fn ge_hb_count(mask:int) -> int = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
 
 fn ge_hb_elect(cur_leader:int, cur_term:int, alive_mask:int) -> int =
   let cnt = ge_hb_count(alive_mask) in
@@ -2057,8 +2043,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_one(mem:int, dc
         1 + ((_cc + _ck) & 0)))))));
 
 // Native AF_UNIX listener helpers (mem+121000=path[109B], mem+121160=ctx[24B], mem+121200=sockaddr_un[112B], mem+121320=statbuf[256B])
-effect(mmap) fn ge_unix_path_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn ge_unix_path_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 
 effect(mmap) fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
   let plen = ge_get_u64_le(ctx, 16) in
@@ -2323,8 +2308,7 @@ effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
     n <= 0 ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
   );
 
-effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int =
-  gsa_write_atlas_suffix(dst, gsa_write_atlas_prefix(dst), kind);
+effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int = gsa_write_atlas_suffix(dst, gsa_write_atlas_prefix(dst), kind);
 
 effect(mmap, fs_ro, read, close) fn gsa_open_atlas_file(pbuf:int, kind:int) -> int =
   let p0 = gsa_write_atlas_prefix_primary(pbuf) in
@@ -2368,8 +2352,7 @@ effect(mmap) fn gsa_ht_insert_step(done:int, k:int, mem:int) -> int =
   );
 
 // --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
-effect(mmap) fn gsa_tri_hash(b0:int, b1:int, b2:int) -> int =
-  ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
+effect(mmap) fn gsa_tri_hash(b0:int, b1:int, b2:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
 
 effect(mmap) fn gsa_tri_set(mem:int, b0:int, b1:int, b2:int) -> int =
   let h = gsa_tri_hash(b0, b1, b2) in
@@ -2385,8 +2368,7 @@ effect(mmap) fn gsa_tri_has(mem:int, b0:int, b1:int, b2:int) -> int =
   let mask = 1 << (h & 7) in
   ((buf_byte(bm, off) & 255) & mask) != 0 ? 1 : 0;
 
-effect(mmap) fn gsa_tri_clear_step(acc:int, i:int, bm:int) -> int =
-  acc + (gsa_put_u64(bm, i << 3, 0) & 0);
+effect(mmap) fn gsa_tri_clear_step(acc:int, i:int, bm:int) -> int = acc + (gsa_put_u64(bm, i << 3, 0) & 0);
 
 effect(mmap) fn gsa_tri_patch_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in
@@ -2474,11 +2456,9 @@ effect(mmap) fn gsa_index_chunk8_step(st:int, k:int, mem:int) -> int =
   let s6 = gsa_idx_one(s5, b + 6, c4, c5, c6, mem) in
   gsa_idx_one(s6, b + 7, c5, c6, c7, mem);
 
-effect(mmap) fn gsa_index_tail_step(st:int, j:int, mem:int) -> int =
-  gsa_index_byte_step(st, gsa_get_u64(mem, 720) + j, mem);
+effect(mmap) fn gsa_index_tail_step(st:int, j:int, mem:int) -> int = gsa_index_byte_step(st, gsa_get_u64(mem, 720) + j, mem);
 
-effect(mmap) fn gsa_index_chunk8_step_off(st:int, k:int, mem:int) -> int =
-  gsa_index_chunk8_step(st, k + 1, mem);
+effect(mmap) fn gsa_index_chunk8_step_off(st:int, k:int, mem:int) -> int = gsa_index_chunk8_step(st, k + 1, mem);
 
 /// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
 effect(mmap) fn gsa_build_ht(mem:int) -> int =
@@ -2926,8 +2906,7 @@ effect(mmap, net_tcp, read) fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int,
 effect(mmap) fn gsc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gsc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 effect(mmap) fn gsc_pk64_put(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
-effect(mmap) fn gsc_rotl64(x:int, n:int) -> int =
-  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+effect(mmap) fn gsc_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 effect(mmap) fn gsc_pk_init_rc(kb:int) -> int =
   let _0 = gsc_pk64_put(kb, 440, 1) + gsc_pk64_put(kb, 448, 32898) +
@@ -3411,8 +3390,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_step(done:i
          is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))))))));
 
 // Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
-effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int =
-  done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
+effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int = done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
 
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro) fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
@@ -3617,8 +3595,7 @@ fn ge_s02_mac_byte_step(acc:int, i:int, mctx:int) -> int =
   (let b = buf_byte(ge_get_u64_le(mctx, 0), i) in
    ge_s02_mix64(acc ^ (b + (i * 131) + 17)));
 
-fn ge_s02_auth_tag(key:int, challenge:int, state_val:int) -> int =
-  ge_s02_mix64(ge_s02_mix64(key ^ challenge) ^ (state_val + 9973));
+fn ge_s02_auth_tag(key:int, challenge:int, state_val:int) -> int = ge_s02_mix64(ge_s02_mix64(key ^ challenge) ^ (state_val + 9973));
 
 fn ge_s02_frame_mac(mctx:int, key:int, challenge:int, seq:int, buf:int, blen:int) -> int =
   let _m0 = ge_put_u64_le(mctx, 0, buf) in
@@ -3849,11 +3826,9 @@ effect(mmap, net_tcp, proc, read, write, close, fs_rw, exit_group) fn ge_quorum_
 // Encrypt-then-MAC + Epoch Key Rotation (mode 11/12, etm=1)
 // ============================================================
 
-effect(mmap) fn ge_s02_enc_subkey(key:int, epoch:int) -> int =
-  ge_s02_mix64(key ^ (epoch * 2654435761) ^ 20817);
+effect(mmap) fn ge_s02_enc_subkey(key:int, epoch:int) -> int = ge_s02_mix64(key ^ (epoch * 2654435761) ^ 20817);
 
-effect(mmap) fn ge_s02_mac_subkey(key:int, epoch:int) -> int =
-  ge_s02_mix64(key ^ (epoch * 2246822519) ^ 29041);
+effect(mmap) fn ge_s02_mac_subkey(key:int, epoch:int) -> int = ge_s02_mix64(key ^ (epoch * 2246822519) ^ 29041);
 
 effect(mmap) fn ge_s02_xor_step(st:int, i:int, xctx:int) -> int =
   let len = ge_get_u64_le(xctx, 8) in

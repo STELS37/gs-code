@@ -15,15 +15,12 @@ fn class_min_mask(cid:int) -> int =
   cid == 4 ? 103 :
   cid == 5 ? 43 :
   0 - 1;
-effect(mmap) fn compute_tree_head(b:int) -> int =
-  iterate(fold_head_step, 64, 1469598103934665603, b);
+effect(mmap) fn compute_tree_head(b:int) -> int = iterate(fold_head_step, 64, 1469598103934665603, b);
 effect(mmap, clock_gettime) fn now_sec(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 56000) in
   rd_u64(b + (_r & 0), 56000);
-effect(mmap) fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-effect(mmap) fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
+effect(mmap) fn rd_u32(b:int, off:int) -> int = buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+effect(mmap) fn rd_u64(b:int, off:int) -> int = rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 effect(mmap) fn reset_shards_step(acc:int, sh:int, b:int) -> int =
   let b1 = wr_u64(b, sh * 8, 0) in
   let b2 = wr_u64(b1, 512 + sh * 8, 0) in
@@ -32,8 +29,7 @@ effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c & 255) in
   off + 1 + (w & 0);
 
-effect(mmap)
-fn wr_c_pack8(out:int, pos:int, w:int, n:int) -> int =
+effect(mmap) fn wr_c_pack8(out:int, pos:int, w:int, n:int) -> int =
   let p1 = wr_c(out, pos, w & 255) in
   let p2 = n > 1 ? wr_c(out, p1, (w >> 8) & 255) : p1 in
   let p3 = n > 2 ? wr_c(out, p2, (w >> 16) & 255) : p2 in
@@ -59,12 +55,9 @@ fn mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
   let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
   (h2 ^ (h2 >> 31)) & 9223372036854775807;
-effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int =
-  mix64(acc ^ rd_u64(b, 512 + sh * 8) ^ sh);
-effect(mmap) fn count_sh_step(i:int, acc:int, b:int) -> int =
-  acc + (buf_byte(b, 256 + i) != 0 ? 1 : 0);
-effect(mmap) fn count_shards_step(acc:int, sh:int, b:int) -> int =
-  acc + rd_u64(b, 1024 + sh * 8);
+effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int = mix64(acc ^ rd_u64(b, 512 + sh * 8) ^ sh);
+effect(mmap) fn count_sh_step(i:int, acc:int, b:int) -> int = acc + (buf_byte(b, 256 + i) != 0 ? 1 : 0);
+effect(mmap) fn count_shards_step(acc:int, sh:int, b:int) -> int = acc + rd_u64(b, 1024 + sh * 8);
 fn desc_ver() -> int = 1;
 fn frame_ver() -> int = 2;
 

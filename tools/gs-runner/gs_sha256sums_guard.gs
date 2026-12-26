@@ -50,8 +50,7 @@ fn copy_b_step(dst:int, i:int, src:int) -> int =
   let u = wb(dst, i, ub(src, i)) in
   dst + (u & 0);
 
-fn copy_b(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(copy_b_step, n, dst, src) & 0);
+fn copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(copy_b_step, n, dst, src) & 0);
 
 fn eq_b_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
@@ -65,11 +64,9 @@ fn eq_b(st:int, a:int, b:int, n:int) -> int =
   let r = iterate(eq_b_step, n, 0, st + 160 + ((_0 + _1) & 0)) in
   r == 0 ? 1 : 0;
 
-fn is_dot(p:int, n:int) -> int =
-  n == 1 && ub(p, 0) == 46 ? 1 : 0;
+fn is_dot(p:int, n:int) -> int = n == 1 && ub(p, 0) == 46 ? 1 : 0;
 
-fn is_dotdot(p:int, n:int) -> int =
-  n == 2 && ub(p, 0) == 46 && ub(p, 1) == 46 ? 1 : 0;
+fn is_dotdot(p:int, n:int) -> int = n == 2 && ub(p, 0) == 46 && ub(p, 1) == 46 ? 1 : 0;
 
 fn is_skip_dir(p:int, n:int) -> int =
   (n == 4 && ub(p, 0) == 46 && ub(p, 1) == 103 && ub(p, 2) == 105 && ub(p, 3) == 116) ? 1 : // .git
@@ -77,8 +74,7 @@ fn is_skip_dir(p:int, n:int) -> int =
              ub(p, 4) == 99 && ub(p, 5) == 97 && ub(p, 6) == 99 && ub(p, 7) == 104 && ub(p, 8) == 101) ? 1 : // .gs-cache
   0;
 
-fn is_sha256sums(st:int, p:int, n:int) -> int =
-  n != 10 ? 0 : eq_b(st, p, st + 6144, 10);
+fn is_sha256sums(st:int, p:int, n:int) -> int = n != 10 ? 0 : eq_b(st, p, st + 6144, 10);
 
 fn build_rel(st:int, name_ptr:int, name_len:int) -> int =
   let rlen = sget(st, 7) in
@@ -138,8 +134,7 @@ fn dirent_step(acc:int, i:int, st:int) -> int =
          (_fc + _me) & 0) : 0) in
   acc + ((_np + _h) & 0);
 
-effect(getdents64, mmap)
-fn getdents_step(acc:int, i:int, st:int) -> int =
+effect(getdents64, mmap) fn getdents_step(acc:int, i:int, st:int) -> int =
   sget(st, 4) != 0 ? acc :
   let fd = sget(st, 3) in
   let n = sys_getdents64(fd, st + 8192, 65536) in
@@ -149,8 +144,7 @@ fn getdents_step(acc:int, i:int, st:int) -> int =
   let _lp = iterate(dirent_step, 4096, 0, st + ((_s0 + _s1) & 0)) in
   acc + (_lp & 0);
 
-effect(openat, getdents64, close, mmap)
-fn walk_step(acc:int, i:int, st:int) -> int =
+effect(openat, getdents64, close, mmap) fn walk_step(acc:int, i:int, st:int) -> int =
   let top = sget(st, 0) in
   top <= 0 ? acc :
   let ntop = top - 1 in
@@ -184,8 +178,7 @@ fn init_literals(st:int) -> int =
   let v1 = wb(s, 5, 54) + wb(s, 6, 83) + wb(s, 7, 85) + wb(s, 8, 77) + wb(s, 9, 83) + wb(s, 10, 0) in
   (u0 + u1 + u2 + u3 + u4 + u5 + v0 + v1) & 0;
 
-effect(write, mmap)
-fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
+effect(write, mmap) fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = sget(st, 22) in
   let _w = wb(st + 7200, cnt, 48 + (acc % 10)) in
@@ -193,14 +186,12 @@ fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
   let nxt = acc / 10 in
   nxt == 0 ? ((0 - 1) + (_c & 0)) : (nxt + (_c & 0));
 
-effect(write, mmap)
-fn put_uint_emit_step(acc:int, i:int, st:int) -> int =
+effect(write, mmap) fn put_uint_emit_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 22) in
   let _w = wb(st + 7232, i, ub(st + 7200, cnt - 1 - i)) in
   acc + (_w & 0);
 
-effect(write, mmap)
-fn emit_count_line(st:int, fc:int) -> int =
+effect(write, mmap) fn emit_count_line(st:int, fc:int) -> int =
   let _c0 = sset(st, 22, 0) in
   let _r = iterate(put_uint_rev_step, 20, fc, st + (_c0 & 0)) in
   let cnt = sget(st + (_r & 0), 22) in
@@ -210,8 +201,7 @@ fn emit_count_line(st:int, fc:int) -> int =
   let _w2 = sys_write(1, st + 7232, cnt + 1 + ((_e + _nl + _w1) & 0)) in
   _w2 & 0;
 
-effect(openat, getdents64, close, write, mmap, exit_group)
-fn set_root_arg(st:int) -> int =
+effect(openat, getdents64, close, write, mmap, exit_group) fn set_root_arg(st:int) -> int =
   let ap = cli_argv_ptr(1) in
   let al = cstr_len(ap) in
   let _c = copy_b(st + 1024, ap, al) in
@@ -223,8 +213,7 @@ fn s256g_set_root_dot(st:int) -> int =
   let _d1 = wb(st + 1024, 1, 0) in
   sset(st, 11, 1 + ((_d0 + _d1) & 0));
 
-effect(openat, getdents64, close, write, mmap, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(2097152) in
   let _lit = init_literals(st) in
   let _rt = cli_argc() >= 2 ? set_root_arg(st) : s256g_set_root_dot(st) in

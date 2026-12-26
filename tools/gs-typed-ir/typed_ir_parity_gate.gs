@@ -4,10 +4,8 @@
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn poke_byte(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn peek32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn peek64(p:int, off:int) -> int =
-  (peek32(p, off) & 4294967295) | ((peek32(p, off + 4) & 4294967295) << 32);
+fn peek32(p:int, off:int) -> int = ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
+fn peek64(p:int, off:int) -> int = (peek32(p, off) & 4294967295) | ((peek32(p, off + 4) & 4294967295) << 32);
 fn poke32(p:int, off:int, v:int) -> int =
   let p1 = poke_byte(p, off, v) in
   let p2 = poke_byte(p1, off + 1, v >> 8) in
@@ -16,10 +14,8 @@ fn poke32(p:int, off:int, v:int) -> int =
 fn poke64(p:int, off:int, v:int) -> int =
   let p1 = poke32(p, off, v) in poke32(p1, off + 4, v >> 32);
 
-fn fnv64_step(h:int, i:int, addr:int) -> int =
-  (h ^ ub(addr, i)) * 1099511628211;
-fn fnv1a_slice(addr:int, n:int) -> int =
-  iterate(fnv64_step, n, (0 - 3750763034362895579), addr);
+fn fnv64_step(h:int, i:int, addr:int) -> int = (h ^ ub(addr, i)) * 1099511628211;
+fn fnv1a_slice(addr:int, n:int) -> int = iterate(fnv64_step, n, (0 - 3750763034362895579), addr);
 
 fn handle_frame_mem(in_p:int, in_len:int, out_p:int) -> int =
   in_len < 8 ? 3 :
@@ -54,8 +50,7 @@ fn check_gsf1(base:int, plen:int, exp_h:int) -> int =
 
 fn u32(x:int) -> int = x & 4294967295;
 fn fnv1a_byte(h:int, b:int) -> int = u32((u32(h) ^ (b & 255)) * 16777619);
-fn fnv1a_u32(h:int, v:int) -> int =
-  fnv1a_byte(fnv1a_byte(fnv1a_byte(fnv1a_byte(h, v & 255), (v >> 8) & 255), (v >> 16) & 255), (v >> 24) & 255);
+fn fnv1a_u32(h:int, v:int) -> int = fnv1a_byte(fnv1a_byte(fnv1a_byte(fnv1a_byte(h, v & 255), (v >> 8) & 255), (v >> 16) & 255), (v >> 24) & 255);
 fn step_coord(pos:int, delta:int) -> int = (pos + 1000 + (delta % 1000)) % 1000;
 fn game_tick_step(sh:int, dir:int, dt:int) -> int =
   fnv1a_u32(fnv1a_u32(fnv1a_u32(fnv1a_u32(sh,
@@ -63,16 +58,14 @@ fn game_tick_step(sh:int, dir:int, dt:int) -> int =
     step_coord((sh >> 10) % 1000, (((dir >> 2) & 3) - 1) * (dt & 63))),
     (sh >> 20) & 4095), dt & 255);
 
-effect(write, mem)
-fn emit_pass(base:int) -> int =
+effect(write, mem) fn emit_pass(base:int) -> int =
   let p = poke64(base + 2048, 0, 6000800463372632400) in
   let p = poke64(p, 8, 5272945803212182573) in
   let p = poke64(p, 16, 5128831770565815634) in
   let p = poke_byte(poke_byte(poke_byte(poke_byte(poke_byte(poke_byte(poke_byte(p, 24, 83), 25, 45), 26, 71), 27, 65), 28, 84), 29, 69), 30, 10) in
   sys_write(1, p, 31) != 31 ? 4 : 0;
 
-effect(mmap, write, exit_group, mem)
-fn main(argc:int) -> int =
+effect(mmap, write, exit_group, mem) fn main(argc:int) -> int =
   let base = sys_mmap_rw(8192) in
   base <= 0 ? sys_exit(1) :
   check_gsf1(base, 0, (0 - 3750763034362895579)) != 0 ? sys_exit(11) :

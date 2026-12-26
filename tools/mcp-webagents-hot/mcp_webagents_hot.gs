@@ -22,8 +22,7 @@ effect(mmap) fn mh_put16_le(b:int, o:int, v:int) -> int =
   (_0 + _1) & 0;
 
 
-effect(mmap) fn mh_get32_le(b:int, o:int) -> int =
-  mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
+effect(mmap) fn mh_get32_le(b:int, o:int) -> int = mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
 
 effect(mmap) fn mh_put32_le(b:int, o:int, v:int) -> int =
   let _0 = mh_sb(b, o, v & 255) in
@@ -337,11 +336,9 @@ effect(mmap) fn mh_init_pool(sp:int) -> int =
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8) & 0;
 
 // ---- String & decimal helpers ----
-effect(mmap) fn mh_strlen_step(acc:int, i:int, ptr:int) -> int =
-  acc != i ? acc : (mh_gb(ptr, i) == 0 ? acc : (acc + 1));
+effect(mmap) fn mh_strlen_step(acc:int, i:int, ptr:int) -> int = acc != i ? acc : (mh_gb(ptr, i) == 0 ? acc : (acc + 1));
 
-effect(mmap) fn mh_strlen(ptr:int, maxn:int) -> int =
-  ptr == 0 ? 0 : iterate(mh_strlen_step, maxn, 0, ptr);
+effect(mmap) fn mh_strlen(ptr:int, maxn:int) -> int = ptr == 0 ? 0 : iterate(mh_strlen_step, maxn, 0, ptr);
 
 effect(mmap) fn mh_d(p:int, i:int) -> int =
   let c = mh_gb(p, i) in (c >= 48 && c <= 57) ? (c - 48) : (0 - 1);
@@ -408,8 +405,7 @@ effect(mmap) fn mh_put_dec(dst:int, pos:int, v:int, ctx:int) -> int =
   let w0 = mh_sb(dst, pos + dl - 1, 48 + d0) in
   pos + dl + ((w6 + w5 + w4 + w3 + w2 + w1 + w0 + (ctx & 0)) & 0);
 
-effect(mmap) fn mh_mb(b:int, off:int, p:int, plen:int, i:int) -> int =
-  i >= plen ? 1 : (mh_gb(b, off + i) == mh_gb(p, i) ? 1 : 0);
+effect(mmap) fn mh_mb(b:int, off:int, p:int, plen:int, i:int) -> int = i >= plen ? 1 : (mh_gb(b, off + i) == mh_gb(p, i) ? 1 : 0);
 
 effect(mmap) fn mh_eq_n(b:int, off:int, blen:int, p:int, plen:int) -> int =
   off < 0 || off + plen > blen || plen > 24 ? 0 :
@@ -420,8 +416,7 @@ effect(mmap) fn mh_eq_n(b:int, off:int, blen:int, p:int, plen:int) -> int =
    & mh_mb(b, off, p, plen, 16) & mh_mb(b, off, p, plen, 17) & mh_mb(b, off, p, plen, 18) & mh_mb(b, off, p, plen, 19)
    & mh_mb(b, off, p, plen, 20) & mh_mb(b, off, p, plen, 21) & mh_mb(b, off, p, plen, 22) & mh_mb(b, off, p, plen, 23));
 
-effect(mmap) fn mh_eq(b:int, off:int, blen:int, pat:int, plen:int, ctx:int) -> int =
-  mh_eq_n(b, off, blen, pat, plen) + (ctx & 0);
+effect(mmap) fn mh_eq(b:int, off:int, blen:int, pat:int, plen:int, ctx:int) -> int = mh_eq_n(b, off, blen, pat, plen) + (ctx & 0);
 
 effect(mmap) fn mh_find_step(acc:int, i:int, ctx:int) -> int =
   let prev = mh_get64(ctx, 64) in
@@ -450,8 +445,7 @@ effect(mmap) fn mh_find(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) 
 
 fn mh_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
-effect(mmap) fn mh_ieq_b(b:int, off:int, blen:int, p:int, i:int) -> int =
-  off + i >= blen ? 0 : (mh_lower(mh_gb(b, off + i)) == mh_lower(mh_gb(p, i)) ? 1 : 0);
+effect(mmap) fn mh_ieq_b(b:int, off:int, blen:int, p:int, i:int) -> int = off + i >= blen ? 0 : (mh_lower(mh_gb(b, off + i)) == mh_lower(mh_gb(p, i)) ? 1 : 0);
 
 effect(mmap) fn mh_ieq_te(b:int, off:int, blen:int, p:int) -> int =
   off + 18 > blen ? 0 :
@@ -532,8 +526,7 @@ effect(mmap) fn mh_ifind(b:int, start:int, blen:int, pat:int, plen:int, ctx:int)
    mh_get64(ctx, 56 + (_it & 0)));
 
 // RFC 9112 smuggling conflict check (mirrors std_http1_framing_conflict)
-fn mh_http_smuggling(has_cl:int, cl_count:int, has_te:int) -> int =
-  ((has_cl == 1 && has_te == 1) || cl_count > 1 || has_te == 1) ? 1 : 0;
+fn mh_http_smuggling(has_cl:int, cl_count:int, has_te:int) -> int = ((has_cl == 1 && has_te == 1) || cl_count > 1 || has_te == 1) ? 1 : 0;
 
 
 effect(mmap) fn mh_cl_step(acc:int, i:int, ctx:int) -> int =
@@ -706,8 +699,7 @@ effect(net_tcp, close, mmap) fn mh_probe_gsd(mem:int, sp:int, ctx:int) -> int =
    let _cl = sys_close(ufd + (rc & 0)) in
    rc == 0 ? (1 + (_cl & 0)) : (0 + (_cl & 0)));
 
-effect(write) fn mh_write_all(fd:int, buf:int, total:int) -> int =
-  total <= 0 ? 0 : sys_write(fd, buf, total);
+effect(write) fn mh_write_all(fd:int, buf:int, total:int) -> int = total <= 0 ? 0 : sys_write(fd, buf, total);
 
 effect(mmap) fn mh_jrpc_head(jbuf:int, idv:int, ctx:int, sp:int) -> int =
   let p0 = mh_append(jbuf, 0, sp + 544, 22, ctx) in
@@ -718,8 +710,7 @@ effect(write) fn mh_send_ret(cfd:int, tx:int, hl:int, rv:int) -> int =
   let _w = mh_write_all(cfd, tx, hl) in rv + (_w & 0);
 
 
-fn mh_query_safe(qlen:int) -> int =
-  (qlen > 0 && qlen <= 128) ? 1 : 0;
+fn mh_query_safe(qlen:int) -> int = (qlen > 0 && qlen <= 128) ? 1 : 0;
 
 effect(mmap) fn mh_extract_pattern(body:int, blen:int, dst:int, maxd:int, ctx:int, sp:int) -> int =
   let kp = mh_find(body, 0, blen, sp + 1920, 9, ctx) in

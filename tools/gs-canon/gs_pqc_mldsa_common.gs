@@ -5,8 +5,7 @@ effect(mmap) fn md_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
 effect(mmap) fn md_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-fn md_g32(b:int, o:int) -> int =
-  (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
+fn md_g32(b:int, o:int) -> int = (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
 
 fn md_p32(b:int, o:int, v:int) -> int =
   let a = o & -8 in
@@ -14,8 +13,7 @@ fn md_p32(b:int, o:int, v:int) -> int =
   let mask = 4294967295 << sh in
   buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
 
-fn md_p64(b:int, o:int, lo:int, hi:int) -> int =
-  (md_p32(b, o, lo) + md_p32(b, o + 4, hi)) & 0;
+fn md_p64(b:int, o:int, lo:int, hi:int) -> int = (md_p32(b, o, lo) + md_p32(b, o + 4, hi)) & 0;
 
 effect(mmap) fn md_rc(b:int, idx:int) -> int = md_g32(b, 1024 + idx * 4);
 
@@ -46,8 +44,7 @@ fn md_abs_c(a:int) -> int = a > 4190208 ? 8380417 - a : a;
 
 fn md_iabs(a:int) -> int = a < 0 ? 0 - a : a;
 
-fn md_shr32(x:int, n:int) -> int =
-  n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
+fn md_shr32(x:int, n:int) -> int = n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
 
 fn md_rotl_lo(lo:int, hi:int, n:int) -> int =
   let a = lo & 4294967295 in
@@ -75,8 +72,7 @@ fn md_zero_step(acc:int, i:int, ptr:int) -> int =
   let _z = md_sb(ptr, i, 0) in
   acc + (_z & 0);
 
-fn sp_zero200_step(acc:int, w:int, b:int) -> int =
-  acc + (buf_set_u64(b, w * 8, 0) & 0);
+fn sp_zero200_step(acc:int, w:int, b:int) -> int = acc + (buf_set_u64(b, w * 8, 0) & 0);
 
 fn sp_init(b:int, rate:int, suffix:int) -> int =
   let z = iterate(sp_zero200_step, 25, 0, b) in
@@ -211,8 +207,7 @@ fn poly_zero_step(acc:int, i:int, b:int) -> int =
   let _p = buf_set_u64(b, acc + i * 8, 0) & 0 in
   acc + _p;
 
-fn poly_zero(b:int, dst:int) -> int =
-  iterate(poly_zero_step, 128, dst, b) & 0;
+fn poly_zero(b:int, dst:int) -> int = iterate(poly_zero_step, 128, dst, b) & 0;
 
 fn poly_add_step(acc:int, i:int, b:int) -> int =
   let pa = md_rc(b, 18) in
@@ -409,8 +404,7 @@ fn md_decomp_r1(r:int) -> int =
   let s0 = r0 > 261888 ? r0 - a : r0 in
   (r - s0) == 8380416 ? 0 : (r - s0) / a;
 
-fn md_make_hint(z:int, r:int) -> int =
-  md_decomp_r1(r) != md_decomp_r1(md_q_add(r, z)) ? 1 : 0;
+fn md_make_hint(z:int, r:int) -> int = md_decomp_r1(r) != md_decomp_r1(md_q_add(r, z)) ? 1 : 0;
 
 fn md_use_hint(h:int, r:int) -> int =
   let r1 = md_decomp_r1(r) in
@@ -850,8 +844,7 @@ fn sg_attempt_body(b:int) -> int =
       let _ok = md_wc(b, 31, 1) in
       (_es + _ok) & 0))));
 
-fn sg_try_step(acc:int, _it:int, b:int) -> int =
-  md_rc(b, 31) != 0 ? acc : (acc + (sg_attempt_body(b) & 0));
+fn sg_try_step(acc:int, _it:int, b:int) -> int = md_rc(b, 31) != 0 ? acc : (acc + (sg_attempt_body(b) & 0));
 
 fn vf_unp_t1_step(acc:int, r:int, b:int) -> int =
   let _0 = md_bitunpack(b, 57344 + r * 1024, 6144 + 32 + r * 320, 10, 0) in
@@ -924,6 +917,5 @@ fn vf_row_step(acc:int, row:int, b:int) -> int =
   let _9 = md_bitpack(b, 4096 + row * 128, 21504, 4, 0) in
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
-fn vf_cmp_c_step(acc:int, i:int, b:int) -> int =
-  acc | (md_u8(b, 14336 + i) ^ md_u8(b, 3552 + i));
+fn vf_cmp_c_step(acc:int, i:int, b:int) -> int = acc | (md_u8(b, 14336 + i) ^ md_u8(b, 3552 + i));
 

@@ -37,8 +37,7 @@ fn ge_mix64(a:int, b:int) -> int =
   let h1 = h0 ^ (h0 >> 30) in
   h1 * 2685821657736338717;
 
-fn ge_shard_id(key:int) -> int =
-  ((key * 11400714819323198485) >> 56) & 63;
+fn ge_shard_id(key:int) -> int = ((key * 11400714819323198485) >> 56) & 63;
 
 // --- Layer 1: GCRA admission (P0 priority lane=1 bypasses bulk throttle) ---
 // state at mem + 49472: tat (u64)
@@ -329,17 +328,13 @@ effect(mmap) fn ge_sb_selftest(mem:int) -> int =
   let com = iterate(ge_sb_commit_step, 64, 0, mem) in
   (iso == 37 && probes <= 6 && com == 63 && gepw16_ge_get_u64_le(ge_sb_tx(mem, 37), 16) == 2 && gepw16_ge_get_u64_le(ge_sb_tx(mem, 0), 16) == 1) ? 1 : 0;
 
-effect(mmap) fn ge_pc_mix(a:int, b:int) -> int =
-  ((a ^ b) * 1099511628211) + 1469598103934665603;
+effect(mmap) fn ge_pc_mix(a:int, b:int) -> int = ((a ^ b) * 1099511628211) + 1469598103934665603;
 
-effect(mmap) fn ge_pc_key(sym:int, ep:int, deps:int) -> int =
-  ge_pc_mix(ge_pc_mix(sym, ep), deps);
+effect(mmap) fn ge_pc_key(sym:int, ep:int, deps:int) -> int = ge_pc_mix(ge_pc_mix(sym, ep), deps);
 
-effect(mmap) fn ge_pc_proof(key:int, verdict:int) -> int =
-  ge_pc_mix(key ^ 306340664881, verdict);
+effect(mmap) fn ge_pc_proof(key:int, verdict:int) -> int = ge_pc_mix(key ^ 306340664881, verdict);
 
-effect(mmap) fn ge_pc_slot(mem:int, key:int) -> int =
-  mem + 139264 + ((key & 63) << 6);
+effect(mmap) fn ge_pc_slot(mem:int, key:int) -> int = mem + 139264 + ((key & 63) << 6);
 
 effect(mmap) fn ge_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> int =
   let k = ge_pc_key(sym, ep, deps) in

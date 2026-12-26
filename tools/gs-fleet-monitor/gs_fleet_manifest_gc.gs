@@ -29,8 +29,7 @@ effect(mmap) fn fg_wr_dec(b:int, o:int, v:int) -> int =
     o + nd + ((u0 + u1) & 0)
   );
 
-effect(mmap) fn fg_cstr_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (fg_ub(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn fg_cstr_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (fg_ub(p, i) == 0 ? i : (0 - 1));
 
 effect(mmap) fn fg_cstr_len(p:int) -> int =
   let r = iterate(fg_cstr_step, 256, 0 - 1, p) in
@@ -89,8 +88,7 @@ effect(mmap) fn fg_put_dir_path(dst:int) -> int =
   let c5 = fg_sb(dst, 20, 115) + fg_sb(dst, 21, 0) in
   21 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
-effect(mmap) fn fg_is_dot(name:int) -> int =
-  fg_ub(name, 0) == 46 && (fg_ub(name, 1) == 0 || (fg_ub(name, 1) == 46 && fg_ub(name, 2) == 0)) ? 1 : 0;
+effect(mmap) fn fg_is_dot(name:int) -> int = fg_ub(name, 0) == 46 && (fg_ub(name, 1) == 0 || (fg_ub(name, 1) == 46 && fg_ub(name, 2) == 0)) ? 1 : 0;
 
 // State layout in st:
 // +0: entries, +8: files, +16: dirs, +24: symlinks, +32: elf_cnt, +40: junk_elf, +48: junk_dirs
@@ -523,17 +521,13 @@ effect(mmap) fn fg_wr_zero_nl(ob:int, o:int) -> int =
   let z0 = fg_sb(ob, o + 0, 32) + fg_sb(ob, o + 1, 48) + fg_sb(ob, o + 2, 10) in
   o + 3 + ((z0) & 0);
 
-effect(mmap) fn fg_is_hex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+effect(mmap) fn fg_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
-effect(mmap) fn fg_is_dig(c:int) -> int =
-  (c >= 48 && c <= 57) ? 1 : 0;
+effect(mmap) fn fg_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
-effect(mmap) fn fg_hex40_step(acc:int, i:int, p:int) -> int =
-  acc == 0 ? 0 : fg_is_hex(fg_ub(p, i));
+effect(mmap) fn fg_hex40_step(acc:int, i:int, p:int) -> int = acc == 0 ? 0 : fg_is_hex(fg_ub(p, i));
 
-effect(mmap) fn fg_is_hex40(p:int, len:int) -> int =
-  len == 40 ? iterate(fg_hex40_step, 40, 1, p) : 0;
+effect(mmap) fn fg_is_hex40(p:int, len:int) -> int = len == 40 ? iterate(fg_hex40_step, 40, 1, p) : 0;
 
 effect(mmap) fn fg_dig_step(acc:int, i:int, cfg:int) -> int =
   let p = buf_u64(cfg, 0) in
@@ -600,8 +594,7 @@ effect(mmap, fs_ro, openat, close, getdents64) fn fg_is_empty_dir(path:int, dbuf
     )
   );
 
-effect(mmap) fn fg_s_is_dir(st:int) -> int =
-  ((buf_u64(st, 24) & 65535) & 61440) == 16384 ? 1 : 0;
+effect(mmap) fn fg_s_is_dir(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440) == 16384 ? 1 : 0;
 
 effect(mmap) fn fg_eq_apply_flag(p:int) -> int =
   (fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 97 && fg_ub(p, 3) == 112 && fg_ub(p, 4) == 112 && fg_ub(p, 5) == 108 && fg_ub(p, 6) == 121 && fg_ub(p, 7) == 0) ? 1 : 0;
@@ -703,8 +696,7 @@ effect(mmap) fn fg_wr_ares_app(ob:int, o:int) -> int =
   o + 35 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
 
 
-effect(mmap) fn fg_s_is_lnk(st:int) -> int =
-  ((buf_u64(st, 24) & 65535) & 61440) == 40960 ? 1 : 0;
+effect(mmap) fn fg_s_is_lnk(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440) == 40960 ? 1 : 0;
 
 effect(mmap) fn fg_eq_n_step(acc:int, i:int, cfg:int) -> int =
   let a = buf_u64(cfg, 0) in
@@ -1180,8 +1172,7 @@ effect(mmap) fn fg_sha_init_k(k:int) -> int =
   let z15 = buf_set_u64(k, 480, 2428436474) + buf_set_u64(k, 488, 2756734187) + buf_set_u64(k, 496, 3204031479) + buf_set_u64(k, 504, 3329325298) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
 
-effect(mmap) fn fg_u32_be(b:int, o:int) -> int =
-  (fg_ub(b, o) << 24) | (fg_ub(b, o + 1) << 16) | (fg_ub(b, o + 2) << 8) | fg_ub(b, o + 3);
+effect(mmap) fn fg_u32_be(b:int, o:int) -> int = (fg_ub(b, o) << 24) | (fg_ub(b, o + 1) << 16) | (fg_ub(b, o + 2) << 8) | fg_ub(b, o + 3);
 
 effect(mmap) fn fg_put_u32_be(b:int, o:int, v:int) -> int =
   (fg_sb(b, o, (v >> 24) & 255) + fg_sb(b, o + 1, (v >> 16) & 255) +
@@ -1250,8 +1241,7 @@ effect(mmap) fn fg_sha_init_h(h:int) -> int =
            buf_set_u64(h, 48, 528734635) + buf_set_u64(h, 56, 1541459225) in
   (z0 + z1) & 0;
 
-effect(mmap) fn fg_sha_zero_step(acc:int, i:int, b:int) -> int =
-  fg_sb(b, i, 0) + (acc & 0);
+effect(mmap) fn fg_sha_zero_step(acc:int, i:int, b:int) -> int = fg_sb(b, i, 0) + (acc & 0);
 
 effect(mmap) fn fg_sha_finish(h:int, blk:int, blen:int, total_bytes:int, w:int, k:int, t:int, cfg:int, out:int) -> int =
   let bits = total_bytes * 8 in
@@ -1344,14 +1334,11 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sha256_file(path:int, mem:int, ou
     )
   );
 
-effect(mmap) fn fg_is_hex_char(c:int) -> int =
-  (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
+effect(mmap) fn fg_is_hex_char(c:int) -> int = (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
 
-effect(mmap) fn fg_is_hex_n_step(acc:int, i:int, p:int) -> int =
-  acc == 0 ? 0 : fg_is_hex_char(fg_ub(p, i));
+effect(mmap) fn fg_is_hex_n_step(acc:int, i:int, p:int) -> int = acc == 0 ? 0 : fg_is_hex_char(fg_ub(p, i));
 
-effect(mmap) fn fg_is_hex_n(p:int, n:int) -> int =
-  iterate(fg_is_hex_n_step, n, 1, p);
+effect(mmap) fn fg_is_hex_n(p:int, n:int) -> int = iterate(fg_is_hex_n_step, n, 1, p);
 
 effect(mmap) fn fg_is_sha64_apk(p:int, len:int) -> int =
   len != 68 ? 0 : (
@@ -1383,8 +1370,7 @@ effect(mmap) fn fg_match_versioned_apk(p:int, len:int) -> int =
     ) : (0 - 1)
   );
 
-effect(mmap) fn fg_s_is_reg(st:int) -> int =
-  ((buf_u64(st, 24) & 65535) & 61440) == 32768 ? 1 : 0;
+effect(mmap) fn fg_s_is_reg(st:int) -> int = ((buf_u64(st, 24) & 65535) & 61440) == 32768 ? 1 : 0;
 
 effect(mmap) fn fg_hex_byte(hi:int, lo:int) -> int =
   let hv = hi >= 97 ? hi - 87 : hi - 48 in
@@ -1402,8 +1388,7 @@ effect(mmap) fn fg_sha_eq_hex64(raw:int, hexp:int, cfg:int) -> int =
   let z = buf_set_u64(cfg, 0, raw) + buf_set_u64(cfg, 8, hexp) in
   iterate(fg_sha_eq_hex64_step, 32, 1, cfg) + (z & 0);
 
-effect(mmap) fn fg_sha_eq_32_step(acc:int, i:int, cfg:int) -> int =
-  acc == 0 ? 0 : (fg_ub(buf_u64(cfg, 0), i) == fg_ub(buf_u64(cfg, 8), i) ? 1 : 0);
+effect(mmap) fn fg_sha_eq_32_step(acc:int, i:int, cfg:int) -> int = acc == 0 ? 0 : (fg_ub(buf_u64(cfg, 0), i) == fg_ub(buf_u64(cfg, 8), i) ? 1 : 0);
 
 effect(mmap) fn fg_rel_cnt_step(off:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
@@ -1955,8 +1940,7 @@ effect(mmap) fn fg_tm_arg_step(st:int, i:int, argc:int) -> int =
     )
   );
 
-effect(mmap) fn fg_tm_s_is_reg(sb:int) -> int =
-  (buf_u64(sb, 24) & 61440) == 32768 ? 1 : 0;
+effect(mmap) fn fg_tm_s_is_reg(sb:int) -> int = (buf_u64(sb, 24) & 61440) == 32768 ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_tm_check_path(path:int, mem:int) -> int =
   let ref = mem + 350000 in
@@ -3395,8 +3379,7 @@ effect(mmap) fn fg_ugrd_cp(dst:int, off:int, src:int, nbytes:int, cfg:int) -> in
   let _c = buf_set_u64(cfg, 0, dst) + buf_set_u64(cfg, 8, src) + buf_set_u64(cfg, 16, nbytes) in
   iterate(fg_ugrd_cp_step, nbytes, off, cfg + (_c & 0));
 
-effect(mmap) fn fg_ugrd_cstr_step(st:int, i:int, p:int) -> int =
-  st >= 0 ? st : (fg_ub(p, i) == 0 ? i : st);
+effect(mmap) fn fg_ugrd_cstr_step(st:int, i:int, p:int) -> int = st >= 0 ? st : (fg_ub(p, i) == 0 ? i : st);
 
 effect(mmap) fn fg_ugrd_cstr_len(p:int) -> int =
   let r = iterate(fg_ugrd_cstr_step, 4096, 0 - 1, p) in

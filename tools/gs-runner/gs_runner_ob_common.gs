@@ -5,8 +5,7 @@ fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
-fn ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
-  ob_put(ob_put(ob_put(ob_put(st, a), b), c), d);
+fn ob_put4(st:int, a:int, b:int, c:int, d:int) -> int = ob_put(ob_put(ob_put(ob_put(st, a), b), c), d);
 fn parse_uint_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
   let c = ub(p, i) in
@@ -47,11 +46,9 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-fn st_check(st:int, cond:int) -> int =
-  cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);
+fn st_check(st:int, cond:int) -> int = cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);
 
-fn is_selftest_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101) ? 1 : 0;
+fn is_selftest_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101) ? 1 : 0;
 
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
   let x = h ^ ub(buf, i) in
@@ -156,8 +153,7 @@ fn scan_meta_step(found:int, i:int, p:int) -> int =
   let c = ub(p, i) in
   c == 0 ? 0 : (is_shell_meta(c) != 0 ? 1 : 0);
 
-fn has_shell_meta(p:int, max_len:int) -> int =
-  iterate(scan_meta_step, max_len, 0, p);
+fn has_shell_meta(p:int, max_len:int) -> int = iterate(scan_meta_step, max_len, 0, p);
 
 fn is_sh_tok_cstr(p:int) -> int =
   (ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 :
@@ -282,15 +278,13 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let s1 = sset(sset(sf + (ap & 0), 17, argc + 1), 18, spos + flen + 1) in
   next_p + (s1 & 0);
 
-fn is_cat_bin(p:int) -> int =
-  (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 116 && ub(p, 4) == 0) ? 1 : 0;
+fn is_cat_bin(p:int) -> int = (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 116 && ub(p, 4) == 0) ? 1 : 0;
 
 fn is_bundle_flag(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 117 &&
    ub(p, 4) == 110 && ub(p, 5) == 100 && ub(p, 6) == 108 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
 
-effect(read, write, fs_ro, fs_rw)
-fn cat_copy_fd_step(acc:int, i:int, st:int) -> int =
+effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let in_fd = sget(st, 42) in
   let out_fd = sget(st, 43) in
@@ -301,8 +295,7 @@ fn cat_copy_fd_step(acc:int, i:int, st:int) -> int =
   let nw = sys_write(out_fd, buf, nr) in
   nw == nr ? (acc + nr) : (0 - 2);
 
-effect(openat, read, write, close, fs_ro, fs_rw)
-fn cat_arg_step(acc:int, i:int, st:int) -> int =
+effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
   let path = bslice_get_u64_le(st, 16384 + (i + 2) * 8) in
   let ifd = sys_openat(0 - 100, path, 0, 0) in
@@ -312,8 +305,7 @@ fn cat_arg_step(acc:int, i:int, st:int) -> int =
   let cl = sys_close(ifd) in
   (cr == (0 - 2) ? 1 : 0) + (cl & 0);
 
-effect(openat, read, write, close, fs_ro, fs_rw)
-fn run_cat_argv(st:int, argc:int) -> int =
+effect(openat, read, write, close, fs_ro, fs_rw) fn run_cat_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
   let outp = bslice_get_u64_le(st, 16384 + 8) in
   let ofd = sys_openat(0 - 100, outp, 577, 420) in
@@ -323,8 +315,7 @@ fn run_cat_argv(st:int, argc:int) -> int =
   let cl = sys_close(ofd) in
   (rc != 0 ? 1 : 0) + (cl & 0);
 
-effect(openat, read, write, close, fs_ro, fs_rw)
-fn tsv_line_step(pos:int, lidx:int, st:int) -> int =
+effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:int, st:int) -> int =
   let n = sget(st, 14) in
   pos >= n ? pos :
   let buf = st + 131072 in
@@ -377,8 +368,7 @@ fn ensure_cas_dirs(st:int) -> int =
   let r2 = sys_mkdirat(0 - 100, w4, 493) in
   (r1 & 0) + (r2 & 0);
 
-fn is_elf_magic(p:int) -> int =
-  (ub(p, 0) == 127 && ub(p, 1) == 69 && ub(p, 2) == 76 && ub(p, 3) == 70) ? 1 : 0;
+fn is_elf_magic(p:int) -> int = (ub(p, 0) == 127 && ub(p, 1) == 69 && ub(p, 2) == 76 && ub(p, 3) == 70) ? 1 : 0;
 
 fn copy_cstr_step(pos:int, i:int, st:int) -> int =
   let done = sget(st, 22) in
@@ -490,11 +480,9 @@ fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
   let fl = emit_cas_status(st1, ok, tot) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-fn is_prebuild_cas_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101) ? 1 : 0;
+fn is_prebuild_cas_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101) ? 1 : 0;
 
-fn is_verify_cas_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114) ? 1 : 0;
+fn is_verify_cas_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114) ? 1 : 0;
 
 fn verify_bin_2run(st:int, bin:int) -> int =
   let rc1 = run_once(st, bin) in
@@ -513,8 +501,7 @@ fn verify_arg_step(acc:int, idx:int, st:int) -> int =
   let bin = cli_argv_ptr(idx + 2) in
   let u = verify_bin_2run(st, bin) in acc + (u & 0);
 
-fn is_direct_exec_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114) ? 1 : 0;
+fn is_direct_exec_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114) ? 1 : 0;
 
 fn is_run_tsv_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 &&

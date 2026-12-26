@@ -15,25 +15,21 @@ effect(mmap) fn m_u8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 25
 
 effect(mmap) fn m_g8(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
-effect(mmap) fn m_u16(b:int, off:int, v:int) -> int =
-  (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255)) & 0;
+effect(mmap) fn m_u16(b:int, off:int, v:int) -> int = (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255)) & 0;
 
 effect(mmap) fn m_u32(b:int, off:int, v:int) -> int =
   (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255) +
    buf_set_byte(b, off + 2, (v >> 16) & 255) + buf_set_byte(b, off + 3, (v >> 24) & 255)) & 0;
 
-effect(mmap) fn m_u64(b:int, off:int, v:int) -> int =
-  (m_u32(b, off, v) + m_u32(b, off + 4, v >> 32)) & 0;
+effect(mmap) fn m_u64(b:int, off:int, v:int) -> int = (m_u32(b, off, v) + m_u32(b, off + 4, v >> 32)) & 0;
 
 effect(mmap) fn m_g64(b:int, off:int) -> int =
   m_g8(b, off) | (m_g8(b, off+1) << 8) | (m_g8(b, off+2) << 16) | (m_g8(b, off+3) << 24) |
   (m_g8(b, off+4) << 32) | (m_g8(b, off+5) << 40) | (m_g8(b, off+6) << 48) | (m_g8(b, off+7) << 56);
 
-effect(mmap) fn m_put_ev(ev:int, events:int, fd:int) -> int =
-  (m_u32(ev, 0, events) + m_u64(ev, 4, fd)) & 0;
+effect(mmap) fn m_put_ev(ev:int, events:int, fd:int) -> int = (m_u32(ev, 0, events) + m_u64(ev, 4, fd)) & 0;
 
-effect(mmap) fn m_get_ev_fd(ev:int) -> int =
-  m_g8(ev, 4) | (m_g8(ev, 5) << 8) | (m_g8(ev, 6) << 16) | (m_g8(ev, 7) << 24);
+effect(mmap) fn m_get_ev_fd(ev:int) -> int = m_g8(ev, 4) | (m_g8(ev, 5) << 8) | (m_g8(ev, 6) << 16) | (m_g8(ev, 7) << 24);
 
 effect(mmap) fn m_write_cmdline_path(b:int) -> int =
   (m_u8(b,0,47)+m_u8(b,1,112)+m_u8(b,2,114)+m_u8(b,3,111)+m_u8(b,4,99)+
@@ -45,11 +41,9 @@ effect(mmap, proc) fn m_ignore_sigpipe(act:int) -> int =
   let a = (m_u64(act, 0, 1) + m_u64(act, 8, 0) + m_u64(act, 16, 0) + m_u64(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
-effect(mmap) fn m_sa_copy_step(acc:int, idx:int, ctx:int) -> int =
-  acc + (m_u8(m_g64(ctx, 0), 2 + idx, m_g8(m_g64(ctx, 8), idx)) & 0);
+effect(mmap) fn m_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (m_u8(m_g64(ctx, 0), 2 + idx, m_g8(m_g64(ctx, 8), idx)) & 0);
 
-effect(mmap) fn m_copy_step(acc:int, idx:int, ctx:int) -> int =
-  acc + (m_u8(m_g64(ctx, 8), idx, m_g8(m_g64(ctx, 0), m_g64(ctx, 16) + idx)) & 0);
+effect(mmap) fn m_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (m_u8(m_g64(ctx, 8), idx, m_g8(m_g64(ctx, 0), m_g64(ctx, 16) + idx)) & 0);
 
 effect(mmap) fn m_is_selftest(b:int, off:int, len:int) -> int =
   (len == 10 && m_g8(b,off)==45 && m_g8(b,off+1)==45 && m_g8(b,off+2)==115 &&

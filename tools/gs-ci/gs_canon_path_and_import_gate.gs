@@ -59,10 +59,8 @@ effect(mmap) fn argv_copy_step(i:int, k:int, idx:int, dst:int) -> int =
   c == 0 ? i : i + 1 + u;
 effect(mmap) fn argv_copy(idx:int, dst:int) -> int = iterate(argv_copy_step, 4096, 0, idx, dst);
 
-effect(mmap) fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int =
-  st < 0 || st >= n ? st : (cb(a, st) == cb(b, st) ? st + 1 : 0 - 1);
-effect(mmap) fn eq_mem(a:int, b:int, n:int) -> int =
-  n <= 0 ? 1 : (iterate(eq_mem_step, n + 1, 0, a, b, n) == n ? 1 : 0);
+effect(mmap) fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int = st < 0 || st >= n ? st : (cb(a, st) == cb(b, st) ? st + 1 : 0 - 1);
+effect(mmap) fn eq_mem(a:int, b:int, n:int) -> int = n <= 0 ? 1 : (iterate(eq_mem_step, n + 1, 0, a, b, n) == n ? 1 : 0);
 
 effect(mmap) fn find_sub_step(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   pos < 0 ? pos :
@@ -75,8 +73,7 @@ effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int) -> int =
 
 effect(mmap) fn copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = wb(dst, i, cb(src, i)) in i + 1 + u);
-effect(mmap) fn copy_bytes(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(copy_step, n + 1, 0, dst, src, n);
+effect(mmap) fn copy_bytes(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(copy_step, n + 1, 0, dst, src, n);
 
 effect(mmap) fn fmt_u64_rev(acc:int, k:int, tmp:int) -> int =
   let cur = acc >> 16 in
@@ -151,12 +148,10 @@ effect(mmap) fn init_needles(mem:int) -> int =
   let u10 = wb(fm,0,102)+wb(fm,1,110)+wb(fm,2,32)+wb(fm,3,109)+wb(fm,4,97)+wb(fm,5,105)+wb(fm,6,110) in
   (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10) & 0;
 
-effect(mmap) fn skip_ws_step(i:int, k:int, s:int, n:int) -> int =
-  i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
+effect(mmap) fn skip_ws_step(i:int, k:int, s:int, n:int) -> int = i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
 effect(mmap) fn skip_ws(s:int, n:int) -> int = iterate(skip_ws_step, n + 1, 0, s, n);
 
-effect(mmap) fn find_q_step(i:int, k:int, s:int, n:int) -> int =
-  i < 0 ? i : (i >= n ? 0 - 1 : (cb(s, i) == 34 ? (0 - 100 - i) : i + 1));
+effect(mmap) fn find_q_step(i:int, k:int, s:int, n:int) -> int = i < 0 ? i : (i >= n ? 0 - 1 : (cb(s, i) == 34 ? (0 - 100 - i) : i + 1));
 effect(mmap) fn find_q(s:int, n:int) -> int =
   let r = iterate(find_q_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;

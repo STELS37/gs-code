@@ -2,8 +2,7 @@
 // Replaces bash + python3 secrets.token_urlsafe(48) wrapper for codex-topics-opencode.service.
 import "std/slice.gs"
 
-effect(mmap) fn oc_sb(dst:int, off:int, v:int) -> int =
-  buf_set_byte(dst, off, v);
+effect(mmap) fn oc_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 effect(mmap) fn oc_put64(buf:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(buf, off, v & 255) in
@@ -57,8 +56,7 @@ effect(mmap) fn oc_is_b64u_step(acc:int, i:int, ptr:int) -> int =
   let ok = ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45 || b == 95) ? 1 : 0 in
   acc + ok;
 
-effect(mmap) fn oc_check_b64u_64(ptr:int) -> int =
-  iterate(oc_is_b64u_step, 64, 0, ptr) == 64 ? 1 : 0;
+effect(mmap) fn oc_check_b64u_64(ptr:int) -> int = iterate(oc_is_b64u_step, 64, 0, ptr) == 64 ? 1 : 0;
 
 effect(mmap) fn oc_cstr_len_step(acc:int, i:int, p:int) -> int =
   let done = acc >> 32 in
@@ -66,8 +64,7 @@ effect(mmap) fn oc_cstr_len_step(acc:int, i:int, p:int) -> int =
     (buf_byte(p, i) & 255) == 0 ? ((1 << 32) | i) : (i + 1)
   );
 
-effect(mmap) fn oc_cstr_len(p:int) -> int =
-  iterate(oc_cstr_len_step, 512, 0, p) & 4294967295;
+effect(mmap) fn oc_cstr_len(p:int) -> int = iterate(oc_cstr_len_step, 512, 0, p) & 4294967295;
 
 // Check if env entry starts with "OPENCODE_USERNAME=", "OPENCODE_PASSWORD=",
 // "OPENCODE_SERVER_USERNAME=", or "OPENCODE_SERVER_PASSWORD=".
@@ -199,8 +196,7 @@ effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let x5 = oc_sb(a5, 0, 52) + oc_sb(a5, 1, 48) + oc_sb(a5, 2, 57) + oc_sb(a5, 3, 54) + oc_sb(a5, 4, 0) in
   (x1 + x2 + x3 + x4 + x5) & 0;
 
-effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group)
-fn oc_run_selftest(mem:int, cfg:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group) fn oc_run_selftest(mem:int, cfg:int) -> int =
   let raw = mem + 256 in
   let pw = mem + 512 in
   let path = mem + 1024 in
@@ -229,8 +225,7 @@ fn oc_run_selftest(mem:int, cfg:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group)
-fn oc_run_exec(mem:int, cfg:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group) fn oc_run_exec(mem:int, cfg:int) -> int =
   let raw = mem + 256 in
   let pw = mem + 512 in
   let dir = mem + 1024 in
@@ -303,8 +298,7 @@ fn oc_run_exec(mem:int, cfg:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group)
-fn main() -> int =
+effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in
   let argc = cli_argc() in

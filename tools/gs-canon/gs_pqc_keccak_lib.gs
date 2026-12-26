@@ -19,8 +19,7 @@
 effect(mmap) fn pk_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn pk_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap) fn pk_get32(b:int, o:int) -> int =
-  pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
+effect(mmap) fn pk_get32(b:int, o:int) -> int = pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
 
 effect(mmap) fn pk_put32(b:int, o:int, v:int) -> int =
   let _0 = pk_sb(b, o, v & 255) in
@@ -29,11 +28,9 @@ effect(mmap) fn pk_put32(b:int, o:int, v:int) -> int =
   let _3 = pk_sb(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap) fn pk_put64(b:int, o:int, lo:int, hi:int) -> int =
-  (pk_put32(b, o, lo) + pk_put32(b, o + 4, hi)) & 0;
+effect(mmap) fn pk_put64(b:int, o:int, lo:int, hi:int) -> int = (pk_put32(b, o, lo) + pk_put32(b, o + 4, hi)) & 0;
 
-fn pk_shr32(x:int, n:int) -> int =
-  n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
+fn pk_shr32(x:int, n:int) -> int = n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
 
 /// Rotate a 64-bit lane (lo, hi) left by n bits; returns low 32-bit word.
 fn pk_rotl_lo(lo:int, hi:int, n:int) -> int =
@@ -60,8 +57,7 @@ fn pk_pi_lane(x:int, y:int) -> int =
   let ny = raw - 5 * (raw >= 20 ? 4 : raw >= 15 ? 3 : raw >= 10 ? 2 : raw >= 5 ? 1 : 0) in
   ny * 5 + nx;
 
-fn pk64_rotl64(x:int, n:int) -> int =
-  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+fn pk64_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 effect(mmap) fn pk64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
 
@@ -388,8 +384,7 @@ effect(mmap) fn pk_zero_state_u64(b:int) -> int =
   let _24 = pk64_put_u64(b, 192, 0) in
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24) & 0;
 
-effect(mmap) fn pk_zero_u64_step(acc:int, i:int, ptr:int) -> int =
-  acc + pk64_put_u64(ptr, i * 8, 0);
+effect(mmap) fn pk_zero_u64_step(acc:int, i:int, ptr:int) -> int = acc + pk64_put_u64(ptr, i * 8, 0);
 
 effect(mmap) fn pk_copy_msg_step(acc:int, i:int, b:int) -> int =
   let _s = pk_sb(b, 640 + i, pk_u8(b, 1096 + i)) in
@@ -422,6 +417,5 @@ effect(mmap) fn fips202_one(b:int, mlen:int, rate:int, suffix:int, olen:int) -> 
     iterate(pk_copy_out_u64_step, olen >> 3, x + (f & 0), b) :
     iterate(pk_copy_out_step, olen, x + (f & 0), b);
 
-effect(mmap) fn pk_eq_step(acc:int, i:int, b:int) -> int =
-  acc | (pk_u8(b, 840 + i) ^ pk_u8(b, 968 + i));
+effect(mmap) fn pk_eq_step(acc:int, i:int, b:int) -> int = acc | (pk_u8(b, 840 + i) ^ pk_u8(b, 968 + i));
 

@@ -3,8 +3,7 @@
 // from /proc/self/environ, and execve()s ./externals/node24/bin/node ./bin/RunnerService.js.
 import "std/slice.gs"
 
-effect(mmap) fn ar_sb(dst:int, off:int, v:int) -> int =
-  buf_set_byte(dst, off, v);
+effect(mmap) fn ar_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 effect(mmap) fn ar_put64(buf:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(buf, off, v & 255) in
@@ -51,8 +50,7 @@ effect(mmap) fn ar_trim_step(len:int, i:int, buf:int) -> int =
     c == 10 || c == 13 ? len - 1 : len
   );
 
-effect(mmap) fn ar_trim_len(buf:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(ar_trim_step, 16, n, buf);
+effect(mmap) fn ar_trim_len(buf:int, n:int) -> int = n <= 0 ? 0 : iterate(ar_trim_step, 16, n, buf);
 
 effect(mmap) fn ar_env_next_nul_step(acc:int, i:int, cfg:int) -> int =
   let done = acc >> 32 in
@@ -84,8 +82,7 @@ effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
     (nrep << 48) | ((cnt + 1) << 32) | (nul + 1)
   );
 
-effect(mmap) fn ar_w_dotpath(d:int) -> int =
-  (ar_sb(d,0,46) + ar_sb(d,1,112) + ar_sb(d,2,97) + ar_sb(d,3,116) + ar_sb(d,4,104) + ar_sb(d,5,0)) & 0;
+effect(mmap) fn ar_w_dotpath(d:int) -> int = (ar_sb(d,0,46) + ar_sb(d,1,112) + ar_sb(d,2,97) + ar_sb(d,3,116) + ar_sb(d,4,104) + ar_sb(d,5,0)) & 0;
 
 effect(mmap) fn ar_w_ep(d:int) -> int =
   let c0 = ar_sb(d,0,47) + ar_sb(d,1,112) + ar_sb(d,2,114) + ar_sb(d,3,111) + ar_sb(d,4,99) + ar_sb(d,5,47) + ar_sb(d,6,115) + ar_sb(d,7,101) in
@@ -106,11 +103,9 @@ effect(mmap) fn ar_w_script(d:int) -> int =
   let c2 = ar_sb(d,16,105) + ar_sb(d,17,99) + ar_sb(d,18,101) + ar_sb(d,19,46) + ar_sb(d,20,106) + ar_sb(d,21,115) + ar_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
-effect(mmap) fn ar_w_path_prefix(d:int) -> int =
-  (ar_sb(d,0,80) + ar_sb(d,1,65) + ar_sb(d,2,84) + ar_sb(d,3,72) + ar_sb(d,4,61)) & 0;
+effect(mmap) fn ar_w_path_prefix(d:int) -> int = (ar_sb(d,0,80) + ar_sb(d,1,65) + ar_sb(d,2,84) + ar_sb(d,3,72) + ar_sb(d,4,61)) & 0;
 
-effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group)
-fn ar_run_selftest(mem:int) -> int =
+effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_run_selftest(mem:int) -> int =
   let b = mem + 256 in
   let w0 = ar_sb(b,0,47) + ar_sb(b,1,98) + ar_sb(b,2,105) + ar_sb(b,3,110) + ar_sb(b,4,13) + ar_sb(b,5,10) in
   let tl = ar_trim_len(b, 6 + (w0 & 0)) in
@@ -122,8 +117,7 @@ fn ar_run_selftest(mem:int) -> int =
     sys_exit(ow == 37 ? 0 : 16)
   );
 
-effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group)
-fn ar_run_exec(mem:int, cfg:int) -> int =
+effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_run_exec(mem:int, cfg:int) -> int =
   let dp = mem + 256 in
   let ep = mem + 320 in
   let node = mem + 384 in
@@ -168,8 +162,7 @@ fn ar_run_exec(mem:int, cfg:int) -> int =
   let ew = sys_write(2, "actions_runner_wrapper: execve node failed\n", 43) in
   sys_exit(ex != 0 ? 127 + (ew & 0) : 0);
 
-effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group)
-fn main() -> int =
+effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in
   let argc = cli_argc() in

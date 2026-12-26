@@ -12,25 +12,21 @@ effect(mmap) fn gp_put_u8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v
 
 effect(mmap) fn gp_get_u8(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
-effect(mmap) fn gp_put_u16_le(b:int, off:int, v:int) -> int =
-  (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255)) & 0;
+effect(mmap) fn gp_put_u16_le(b:int, off:int, v:int) -> int = (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255)) & 0;
 
 effect(mmap) fn gp_put_u32_le(b:int, off:int, v:int) -> int =
   (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255) +
    buf_set_byte(b, off + 2, (v >> 16) & 255) + buf_set_byte(b, off + 3, (v >> 24) & 255)) & 0;
 
-effect(mmap) fn gp_put_u64_le(b:int, off:int, v:int) -> int =
-  (gp_put_u32_le(b, off, v) + gp_put_u32_le(b, off + 4, v >> 32)) & 0;
+effect(mmap) fn gp_put_u64_le(b:int, off:int, v:int) -> int = (gp_put_u32_le(b, off, v) + gp_put_u32_le(b, off + 4, v >> 32)) & 0;
 
 effect(mmap) fn gp_get_u64_le(b:int, off:int) -> int =
   gp_get_u8(b, off) | (gp_get_u8(b, off+1) << 8) | (gp_get_u8(b, off+2) << 16) | (gp_get_u8(b, off+3) << 24) |
   (gp_get_u8(b, off+4) << 32) | (gp_get_u8(b, off+5) << 40) | (gp_get_u8(b, off+6) << 48) | (gp_get_u8(b, off+7) << 56);
 
-effect(mmap) fn gp_put_epoll_ev(ev:int, events:int, fd:int) -> int =
-  (gp_put_u32_le(ev, 0, events) + gp_put_u64_le(ev, 4, fd)) & 0;
+effect(mmap) fn gp_put_epoll_ev(ev:int, events:int, fd:int) -> int = (gp_put_u32_le(ev, 0, events) + gp_put_u64_le(ev, 4, fd)) & 0;
 
-effect(mmap) fn gp_get_epoll_fd(ev:int) -> int =
-  gp_get_u8(ev, 4) | (gp_get_u8(ev, 5) << 8) | (gp_get_u8(ev, 6) << 16) | (gp_get_u8(ev, 7) << 24);
+effect(mmap) fn gp_get_epoll_fd(ev:int) -> int = gp_get_u8(ev, 4) | (gp_get_u8(ev, 5) << 8) | (gp_get_u8(ev, 6) << 16) | (gp_get_u8(ev, 7) << 24);
 
 effect(mmap) fn gp_write_cmdline_path(b:int) -> int =
   (gp_put_u8(b,0,47)+gp_put_u8(b,1,112)+gp_put_u8(b,2,114)+gp_put_u8(b,3,111)+gp_put_u8(b,4,99)+
@@ -43,8 +39,7 @@ effect(mmap, proc) fn gp_ignore_sigpipe(act:int) -> int =
            gp_put_u64_le(act, 16, 0) + gp_put_u64_le(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
-effect(mmap) fn gp_seen_get(bmap:int, seq:int) -> int =
-  (seq < 0 || seq >= 262144) ? 0 : ((gp_get_u8(bmap, seq >> 3) >> (seq & 7)) & 1);
+effect(mmap) fn gp_seen_get(bmap:int, seq:int) -> int = (seq < 0 || seq >= 262144) ? 0 : ((gp_get_u8(bmap, seq >> 3) >> (seq & 7)) & 1);
 
 effect(mmap) fn gp_seen_set(bmap:int, seq:int) -> int =
   (seq < 0 || seq >= 262144) ? 0 : (
@@ -52,8 +47,7 @@ effect(mmap) fn gp_seen_set(bmap:int, seq:int) -> int =
     gp_put_u8(bmap, off, gp_get_u8(bmap, off) | (1 << (seq & 7)))
   );
 
-effect(mmap) fn gp_copy_step(acc:int, idx:int, ctx:int) -> int =
-  acc + (gp_put_u8(gp_get_u64_le(ctx, 8), idx, gp_get_u8(gp_get_u64_le(ctx, 0), gp_get_u64_le(ctx, 16) + idx)) & 0);
+effect(mmap) fn gp_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 8), idx, gp_get_u8(gp_get_u64_le(ctx, 0), gp_get_u64_le(ctx, 16) + idx)) & 0);
 
 effect(mmap) fn gp_copy_z(dst:int, src:int, off:int, len:int, tctx:int) -> int =
   let c = (gp_put_u64_le(tctx, 0, src) + gp_put_u64_le(tctx, 8, dst) + gp_put_u64_le(tctx, 16, off)) & 0 in
@@ -174,15 +168,13 @@ effect(mmap) fn gp_fmt_bad_frame(out:int) -> int =
    gp_put_u8(out,8,70)+gp_put_u8(out,9,82)+gp_put_u8(out,10,65)+gp_put_u8(out,11,77)+
    gp_put_u8(out,12,69)+gp_put_u8(out,13,10)) & 0;
 
-effect(mmap) fn gp_is_quit(b:int, n:int) -> int =
-  (n >= 4 && gp_get_u8(b,0)==81 && gp_get_u8(b,1)==85 && gp_get_u8(b,2)==73 && gp_get_u8(b,3)==84) ? 1 : 0;
+effect(mmap) fn gp_is_quit(b:int, n:int) -> int = (n >= 4 && gp_get_u8(b,0)==81 && gp_get_u8(b,1)==85 && gp_get_u8(b,2)==73 && gp_get_u8(b,3)==84) ? 1 : 0;
 
 effect(mmap) fn gp_is_compact(b:int, n:int) -> int =
   (n >= 7 && gp_get_u8(b,0)==67 && gp_get_u8(b,1)==79 && gp_get_u8(b,2)==77 &&
    gp_get_u8(b,3)==80 && gp_get_u8(b,4)==65 && gp_get_u8(b,5)==67 && gp_get_u8(b,6)==84) ? 1 : 0;
 
-effect(mmap) fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int =
-  acc + (gp_put_u8(gp_get_u64_le(ctx, 0), idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
+effect(mmap) fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
 
 effect(mmap) fn gp_make_tmp_path(dst:int, src:int, slen:int, tctx:int) -> int =
   let c = (gp_put_u64_le(tctx, 0, dst) + gp_put_u64_le(tctx, 8, src)) & 0 in
@@ -407,8 +399,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
     )
   );
 
-effect(mmap) fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int =
-  acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
+effect(mmap) fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
 
 effect(mmap) fn gp_write_environ_path(b:int) -> int =
   (gp_put_u8(b,0,47)+gp_put_u8(b,1,112)+gp_put_u8(b,2,114)+gp_put_u8(b,3,111)+gp_put_u8(b,4,99)+

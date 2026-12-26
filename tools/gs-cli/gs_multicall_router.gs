@@ -12,14 +12,11 @@ effect(mmap) fn mc_put64(b:int, o:int, v:int) -> int =
           mc_sb(b, o + 6, (v >> 48) & 255) + mc_sb(b, o + 7, (v >> 56) & 255) in
   (a + c) & 0;
 
-effect(mmap) fn mc_eq2(p:int, a:int, b:int) -> int =
-  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == 0 ? 1 : 0;
+effect(mmap) fn mc_eq2(p:int, a:int, b:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == 0 ? 1 : 0;
 
-effect(mmap) fn mc_eq3(p:int, a:int, b:int, c:int) -> int =
-  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == 0 ? 1 : 0;
+effect(mmap) fn mc_eq3(p:int, a:int, b:int, c:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == 0 ? 1 : 0;
 
-effect(mmap) fn mc_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
-  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == 0 ? 1 : 0;
+effect(mmap) fn mc_eq4(p:int, a:int, b:int, c:int, d:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == 0 ? 1 : 0;
 
 effect(mmap) fn mc_eq5(p:int, a:int, b:int, c:int, d:int, e:int) -> int =
   mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == 0 ? 1 : 0;
@@ -466,8 +463,7 @@ effect(mmap) fn mc_fill_argv_step(acc:int, i:int, cfg:int) -> int =
   let u = mc_put64(cfg, (i + 1) * 8, cli_argv_ptr(acc + i)) in
   acc + (u & 0);
 
-effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group)
-fn mc_dispatch(mem:int, rt:int, argc:int, shift:int) -> int =
+effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group) fn mc_dispatch(mem:int, rt:int, argc:int, shift:int) -> int =
   let bp = mem + 256 in
   let plen = mc_fill_path(bp, rt) in
   let av = mem + 1024 in
@@ -482,8 +478,7 @@ fn mc_dispatch(mem:int, rt:int, argc:int, shift:int) -> int =
   let ex = sys_execve(bp + ((plen + u0 + u1 + u2 + u3 + ug) & 0), av, ev) in
   sys_exit(ex != 0 ? 127 : 0);
 
-effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group)
-fn main() -> int =
+effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(8192) in
   let argc = cli_argc() in
   let rt = mc_route(argc) in

@@ -5,8 +5,7 @@
 //      (native gs.elf serves MCP directly without materializing $GS_CAS_DIR copy).
 
 
-effect(mmap)
-fn bsb_p8(b:int, o:int, v:int) -> int =
+effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
   (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
 
 fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
@@ -24,14 +23,11 @@ fn sset(st:int, slot:int, v:int) -> int =
 
 effect(mmap) fn lit_gs_elf(b:int, o:int) -> int =
   ((bsb_p8(b,o+0,7165064483209180463)+bsb_p8(b,o+8,8675448462125263969)+bsb_p8(b,o+16,8315667409661813605)+buf_set_byte(b,o+24,46)+buf_set_byte(b,o+25,101)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,102)+buf_set_byte(b,o+28,0)) & 0) + 28;
-effect(mmap) fn lit_dispatch(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,7521983764486121828)+buf_set_byte(b,o+8,0)) & 0) + 8;
+effect(mmap) fn lit_dispatch(b:int, o:int) -> int = ((bsb_p8(b,o+0,7521983764486121828)+buf_set_byte(b,o+8,0)) & 0) + 8;
 effect(mmap) fn lit_root_flag(b:int, o:int) -> int =
   ((buf_set_byte(b,o+0,45)+buf_set_byte(b,o+1,45)+buf_set_byte(b,o+2,114)+buf_set_byte(b,o+3,111)+buf_set_byte(b,o+4,111)+buf_set_byte(b,o+5,116)+buf_set_byte(b,o+6,0)) & 0) + 6;
-effect(mmap) fn lit_dot(b:int, o:int) -> int =
-  ((buf_set_byte(b,o+0,46)+buf_set_byte(b,o+1,0)) & 0) + 1;
-effect(mmap) fn lit_mcp(b:int, o:int) -> int =
-  ((buf_set_byte(b,o+0,109)+buf_set_byte(b,o+1,99)+buf_set_byte(b,o+2,112)+buf_set_byte(b,o+3,0)) & 0) + 3;
+effect(mmap) fn lit_dot(b:int, o:int) -> int = ((buf_set_byte(b,o+0,46)+buf_set_byte(b,o+1,0)) & 0) + 1;
+effect(mmap) fn lit_mcp(b:int, o:int) -> int = ((buf_set_byte(b,o+0,109)+buf_set_byte(b,o+1,99)+buf_set_byte(b,o+2,112)+buf_set_byte(b,o+3,0)) & 0) + 3;
 effect(mmap) fn lit_bad_env(b:int, o:int) -> int =
   ((bsb_p8(b,o+0,4782629579281879879)+bsb_p8(b,o+8,3418352462950387273)+bsb_p8(b,o+16,7308901765107377966)+bsb_p8(b,o+24,6878243912926062968)+bsb_p8(b,o+32,7881139297878372208)+buf_set_byte(b,o+40,99)+buf_set_byte(b,o+41,112)+buf_set_byte(b,o+42,46)+buf_set_byte(b,o+43,101)+buf_set_byte(b,o+44,108)+buf_set_byte(b,o+45,102)+buf_set_byte(b,o+46,0)) & 0) + 46;
 effect(mmap) fn lit_req1(b:int, o:int) -> int =
@@ -42,43 +38,32 @@ effect(mmap) fn lit_id1(b:int, o:int) -> int =
   ((buf_set_byte(b,o+0,34)+buf_set_byte(b,o+1,105)+buf_set_byte(b,o+2,100)+buf_set_byte(b,o+3,34)+buf_set_byte(b,o+4,58)+buf_set_byte(b,o+5,49)) & 0) + 6;
 effect(mmap) fn lit_id2(b:int, o:int) -> int =
   ((buf_set_byte(b,o+0,34)+buf_set_byte(b,o+1,105)+buf_set_byte(b,o+2,100)+buf_set_byte(b,o+3,34)+buf_set_byte(b,o+4,58)+buf_set_byte(b,o+5,50)) & 0) + 6;
-effect(mmap) fn lit_sock(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,7738151126064984935)) & 0) + 8;
+effect(mmap) fn lit_sock(b:int, o:int) -> int = ((bsb_p8(b,o+0,7738151126064984935)) & 0) + 8;
 effect(mmap) fn lit_pass(b:int, o:int) -> int =
   ((bsb_p8(b,o+0,5782993931735155533)+bsb_p8(b,o+8,4706328978577770335)+buf_set_byte(b,o+16,83)+buf_set_byte(b,o+17,83)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,53)+buf_set_byte(b,o+20,47)+buf_set_byte(b,o+21,53)+buf_set_byte(b,o+22,10)) & 0) + 23;
 effect(mmap) fn lit_fail_pre(b:int, o:int) -> int =
   ((bsb_p8(b,o+0,5782993931735155533)+bsb_p8(b,o+8,4703514228810663775)+buf_set_byte(b,o+16,73)+buf_set_byte(b,o+17,76)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,109)+buf_set_byte(b,o+20,61)) & 0) + 21;
 
-fn match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int =
-  (ok == 0 || i >= nlen) ? ok : (ub(hay, off + i) == ub(needle, i) ? 1 : 0);
+fn match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (ub(hay, off + i) == ub(needle, i) ? 1 : 0);
 
-fn match_at(hay:int, off:int, needle:int, nlen:int) -> int =
-  iterate(match_at_step, 32, 1, hay, off, needle, nlen);
+fn match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(match_at_step, 32, 1, hay, off, needle, nlen);
 
-fn find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int =
-  (found == 1 || pos + nlen > hlen) ? found : match_at(hay, pos, needle, nlen);
+fn find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int = (found == 1 || pos + nlen > hlen) ? found : match_at(hay, pos, needle, nlen);
 
-fn find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int =
-  iterate(find_sub_step, 2048, 0, hay, hlen, needle, nlen);
+fn find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(find_sub_step, 2048, 0, hay, hlen, needle, nlen);
 
-fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int =
-  i >= n ? acc : (ub(buf, i) == 0 ? acc + 1 : acc);
+fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (ub(buf, i) == 0 ? acc + 1 : acc);
 
-fn count_nul(buf:int, n:int) -> int =
-  iterate(count_nul_step, 2048, 0, buf, n);
+fn count_nul(buf:int, n:int) -> int = iterate(count_nul_step, 2048, 0, buf, n);
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn drain_fd_step(pos:int, i:int, fd:int, out:int, cap:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn drain_fd_step(pos:int, i:int, fd:int, out:int, cap:int) -> int =
   pos >= cap ? pos :
   let n = sys_read(fd, out + pos, cap - pos) in
   n <= 0 ? pos : (pos + n);
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn drain_fd(fd:int, out:int, cap:int) -> int =
-  iterate(drain_fd_step, 32, 0, fd, out, cap);
+effect(fs_ro, fs_rw, proc, mmap) fn drain_fd(fd:int, out:int, cap:int) -> int = iterate(drain_fd_step, 32, 0, fd, out, cap);
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn run_mcp(b:int, req:int, rlen:int, out:int, cap:int, envp:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn run_mcp(b:int, req:int, rlen:int, out:int, cap:int, envp:int) -> int =
   let p_in = b + 256 in
   let p_out = b + 320 in
   let _r1 = sys_pipe2(p_in, 0) in
@@ -107,8 +92,7 @@ fn run_mcp(b:int, req:int, rlen:int, out:int, cap:int, envp:int) -> int =
     n + ((_c0 + _wr + _cw + _cr + _z + _w4) & 0)
   );
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn main(argc_dummy:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(65536) in
   b <= 0 ? 90 :
   let _l0 = lit_gs_elf(b + 1024, 0) + lit_dispatch(b + 1088, 0) + lit_root_flag(b + 1120, 0) + lit_dot(b + 1152, 0) + lit_mcp(b + 1184, 0) + lit_bad_env(b + 1216, 0) in

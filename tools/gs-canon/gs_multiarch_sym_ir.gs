@@ -26,11 +26,9 @@ effect(mmap) fn si_p64(b:int, o:int, v:int) -> int =
   let t1 = si_p32(b, o + 4, v >> 32) in
   (t0 + t1) & 0;
 
-effect(mmap) fn si_g32(b:int, o:int) -> int =
-  si_gb(b, o) | (si_gb(b, o + 1) << 8) | (si_gb(b, o + 2) << 16) | (si_gb(b, o + 3) << 24);
+effect(mmap) fn si_g32(b:int, o:int) -> int = si_gb(b, o) | (si_gb(b, o + 1) << 8) | (si_gb(b, o + 2) << 16) | (si_gb(b, o + 3) << 24);
 
-effect(mmap) fn si_g64(b:int, o:int) -> int =
-  (si_g32(b, o) & 4294967295) | ((si_g32(b, o + 4) & 4294967295) << 32);
+effect(mmap) fn si_g64(b:int, o:int) -> int = (si_g32(b, o) & 4294967295) | ((si_g32(b, o + 4) & 4294967295) << 32);
 
 effect(mmap) fn si_ew(b:int, o:int, v:int) -> int =
   let t0 = si_p32(b, o, v) in o + 4 + (t0 & 0);
@@ -38,20 +36,16 @@ effect(mmap) fn si_ew(b:int, o:int, v:int) -> int =
 effect(mmap) fn si_eb(b:int, o:int, v:int) -> int =
   let t0 = si_sb(b, o, v) in o + 1 + (t0 & 0);
 
-effect(mmap) fn si_b2(b:int, o:int, v0:int, v1:int) -> int =
-  si_eb(b, si_eb(b, o, v0), v1);
+effect(mmap) fn si_b2(b:int, o:int, v0:int, v1:int) -> int = si_eb(b, si_eb(b, o, v0), v1);
 
-effect(mmap) fn si_b3(b:int, o:int, v0:int, v1:int, v2:int) -> int =
-  si_eb(b, si_b2(b, o, v0, v1), v2);
+effect(mmap) fn si_b3(b:int, o:int, v0:int, v1:int, v2:int) -> int = si_eb(b, si_b2(b, o, v0, v1), v2);
 
-effect(mmap) fn si_b4(b:int, o:int, v0:int, v1:int, v2:int, v3:int) -> int =
-  si_b2(b, si_b2(b, o, v0, v1), v2, v3);
+effect(mmap) fn si_b4(b:int, o:int, v0:int, v1:int, v2:int, v3:int) -> int = si_b2(b, si_b2(b, o, v0, v1), v2, v3);
 
 effect(mmap) fn si_zero_s(dst:int, i:int, u:int) -> int =
   let t0 = si_sb(dst, i, 0) in dst + ((t0 + u) & 0);
 
-effect(mmap) fn si_zero(b:int, n:int) -> int =
-  (n <= 0) ? 0 : (iterate(si_zero_s, n, b, 0) & 0);
+effect(mmap) fn si_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(si_zero_s, n, b, 0) & 0);
 
 fn si_align16(x:int) -> int = (x + 15) & (0 - 16);
 
@@ -246,8 +240,7 @@ effect(read, fs_ro, mmap) fn si_rd_s(got:int, i:int, dst:int) -> int =
     let n = sys_read(0, dst + got, rem) in
     n <= 0 ? got : got + n + (i & 0)
   );
-effect(read, fs_ro, mmap) fn si_read_auto_bpf(dst:int) -> int =
-  iterate(si_rd_s, 104, 0, dst);
+effect(read, fs_ro, mmap) fn si_read_auto_bpf(dst:int) -> int = iterate(si_rd_s, 104, 0, dst);
 effect(mmap) fn si_cp_s(st:int, i:int, dst:int) -> int =
   let _w = si_sb(dst, i, si_ub(st, i)) in
   st + (_w & 0);

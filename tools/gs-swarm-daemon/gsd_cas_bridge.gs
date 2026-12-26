@@ -26,8 +26,7 @@ effect(mmap) fn mix64(x:int) -> int =
   let d = c * 2246822519 in
   d ^ ((d >> 31) & 8589934591);
 
-effect(mmap) fn auth_tag(key:int, chal:int, val:int) -> int =
-  mix64(mix64(key ^ chal) ^ (val + 9973));
+effect(mmap) fn auth_tag(key:int, chal:int, val:int) -> int = mix64(mix64(key ^ chal) ^ (val + 9973));
 
 effect(mmap) fn write_sock_path(dst:int) -> int =
   let a = sb(dst, 0, 47) + sb(dst, 1, 114) + sb(dst, 2, 117) + sb(dst, 3, 110) in
@@ -72,8 +71,7 @@ effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
 
 // ---- Native 64-bit FIPS 202 Keccak-f[1600] / SHAKE256 (rate = 136 B, suffix = 31) ----
 // Arena at kb: 0..199 A[25], 240..439 B[25], 440..639 RC[24], 640..775 block[136]
-fn pk64_rotl64(x:int, n:int) -> int =
-  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+fn pk64_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 effect(mmap) fn pk64_put(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
@@ -223,8 +221,7 @@ effect(mmap) fn compute_pqc_tag(mem:int, k_eff:int, size:int, key_hex:int, elf_s
   let _4 = copy_b(cp, mb + 80, elf_shake, 32) in
   shake256_32(mem, mb + ((_0 + _1 + _1b + _2 + _3 + _4) & 0), 112, dst);
 
-effect(mmap) fn eq32_step(acc:int, i:int, ctx:int) -> int =
-  acc | (ub(rd64(ctx, 0), i) ^ ub(rd64(ctx, 8), i));
+effect(mmap) fn eq32_step(acc:int, i:int, ctx:int) -> int = acc | (ub(rd64(ctx, 0), i) ^ ub(rd64(ctx, 8), i));
 
 effect(mmap) fn ct_eq32(ctx:int, a:int, b:int) -> int =
   let _u = wr64(ctx, 0, a) + wr64(ctx, 8, b) in
@@ -241,8 +238,7 @@ effect(mmap) fn is_valid_elf64(buf:int, sz:int) -> int =
   (sz >= 120 && sz <= 1048576 && ub(buf, 0) == 127 && ub(buf, 1) == 69 &&
    ub(buf, 2) == 76 && ub(buf, 3) == 70 && ub(buf, 4) == 2) ? 1 : 0;
 
-effect(mmap) fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (ub(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn cstr_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (ub(p, i) == 0 ? i : (0 - 1));
 
 effect(mmap) fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_step, 512, 0 - 1, p) in r < 0 ? 512 : r;
@@ -320,11 +316,9 @@ effect(mmap, fs_rw, write) fn write_file_all(mem:int, path:int, buf:int, n:int, 
   );
 
 // Magic constants: "GSCASQ1\0" and "GSCASR1\0"
-effect(mmap) fn write_q_magic(p:int) -> int =
-  (wr64(p, 0, 13881691877888839)) & 0;
+effect(mmap) fn write_q_magic(p:int) -> int = (wr64(p, 0, 13881691877888839)) & 0;
 
-effect(mmap) fn write_r_magic(p:int) -> int =
-  (wr64(p, 0, 13882791389516615)) & 0;
+effect(mmap) fn write_r_magic(p:int) -> int = (wr64(p, 0, 13882791389516615)) & 0;
 
 effect(mmap) fn eq_q_magic(p:int) -> int =
   (ub(p, 0) == 71 && ub(p, 1) == 83 && ub(p, 2) == 67 && ub(p, 3) == 65 &&
@@ -708,8 +702,7 @@ effect(mmap) fn is_fetch_arg(a:int) -> int =
    ub(a, 4) == 116 && ub(a, 5) == 99 && ub(a, 6) == 104 && ub(a, 7) == 0) ? 1 : 0;
 
 // ---- Mode 3: Safe CAS GC (--gc <cas_dir> <manifest_jsonl> [--dry-run|--apply]) ----
-effect(mmap) fn is_gc_arg(a:int) -> int =
-  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 103 && ub(a, 3) == 99 && ub(a, 4) == 0) ? 1 : 0;
+effect(mmap) fn is_gc_arg(a:int) -> int = (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 103 && ub(a, 3) == 99 && ub(a, 4) == 0) ? 1 : 0;
 
 effect(mmap) fn is_apply_arg(a:int) -> int =
   (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 97 && ub(a, 3) == 112 &&
@@ -848,8 +841,7 @@ effect(mmap) fn sync_copy_step(acc:int, i:int, ctx:int) -> int =
   let src = rd64(ctx, 8) in
   acc + sb(dst, i, ub(src, i));
 
-effect(mmap) fn sync_cstr_len_step(acc:int, i:int, p:int) -> int =
-  ub(p + i, 0) == 0 ? acc : (acc == i ? acc + 1 : acc);
+effect(mmap) fn sync_cstr_len_step(acc:int, i:int, p:int) -> int = ub(p + i, 0) == 0 ? acc : (acc == i ? acc + 1 : acc);
 
 effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
   pos >= 0 ? pos : (
@@ -945,8 +937,7 @@ effect(mmap) fn is_rk_arg(a:int) -> int =
    ub(a, 8) == 104 && ub(a, 9) == 45 && ub(a, 10) == 107 && ub(a, 11) == 101 &&
    ub(a, 12) == 121 && ub(a, 13) == 115 && ub(a, 14) == 0) ? 1 : 0;
 
-effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int =
-  acc == 0 ? 0 : (ub(rd64(ctx, 0), i) == ub(rd64(ctx, 8), i) ? 1 : 0);
+effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int = acc == 0 ? 0 : (ub(rd64(ctx, 0), i) == ub(rd64(ctx, 8), i) ? 1 : 0);
 
 effect(mmap) fn rk_has_key_step(found:int, i:int, ctx:int) -> int =
   found != 0 ? 1 : (

@@ -30,14 +30,11 @@ fn has_prefix_bootstrap(p:int, off:int, len:int) -> int =
    ub(p, off + 6) == 114 && ub(p, off + 7) == 97  && ub(p, off + 8) == 112 &&
    ub(p, off + 9) == 47) ? 1 : 0;
 
-fn end2(p:int, e:int, a:int, b:int) -> int =
-  (e >= 2 && ub(p, e - 2) == a && ub(p, e - 1) == b) ? 1 : 0;
+fn end2(p:int, e:int, a:int, b:int) -> int = (e >= 2 && ub(p, e - 2) == a && ub(p, e - 1) == b) ? 1 : 0;
 
-fn end3(p:int, e:int, a:int, b:int, c:int) -> int =
-  (e >= 3 && ub(p, e - 3) == a && ub(p, e - 2) == b && ub(p, e - 1) == c) ? 1 : 0;
+fn end3(p:int, e:int, a:int, b:int, c:int) -> int = (e >= 3 && ub(p, e - 3) == a && ub(p, e - 2) == b && ub(p, e - 1) == c) ? 1 : 0;
 
-fn end4(p:int, e:int, a:int, b:int, c:int, d:int) -> int =
-  (e >= 4 && ub(p, e - 4) == a && ub(p, e - 3) == b && ub(p, e - 2) == c && ub(p, e - 1) == d) ? 1 : 0;
+fn end4(p:int, e:int, a:int, b:int, c:int, d:int) -> int = (e >= 4 && ub(p, e - 4) == a && ub(p, e - 3) == b && ub(p, e - 2) == c && ub(p, e - 1) == d) ? 1 : 0;
 
 // Detect ".bak" or ".mcpbackup" or ".orig" anywhere in path
 fn is_junk_at(p:int, i:int, end_p:int) -> int =
@@ -105,8 +102,7 @@ fn dirent_step(acc:int, i:int, st:int) -> int =
   let s2 = sset(s1, 16, pos + reclen) in
   acc + (s2 & 0);
 
-effect(getdents64, mmap)
-fn getdents_loop_step(acc:int, i:int, st:int) -> int =
+effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let fd = sget(st, 2) in
   let n = sys_getdents64(fd, st + 4096, 65536) in
@@ -148,12 +144,10 @@ fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p2 = wr_b(p1, off + 2, c) in
   let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
-fn st_check(st:int, cond:int) -> int =
-  cond == 1 ? sset(st, 18, sget(st, 18) + 1) : sset(st, 19, sget(st, 19) + 1);
+fn st_check(st:int, cond:int) -> int = cond == 1 ? sset(st, 18, sget(st, 18) + 1) : sset(st, 19, sget(st, 19) + 1);
 
 effect(write)
-effect(fs_ro, fs_rw, mmap)
-fn run_selftest(st:int) -> int =
+effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
   // Build sample tree list:
@@ -197,8 +191,7 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
-effect(read, mmap)
-fn read_stdin_step(acc:int, i:int, st:int) -> int =
+effect(read, mmap) fn read_stdin_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 4190208 - acc in
@@ -206,18 +199,14 @@ fn read_stdin_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(0, st + 4096 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-fn is_selftest_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115) ? 1 : 0;
+fn is_selftest_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115) ? 1 : 0;
 
 // "audit-tmp" -> byte 6 == 't' (116); "audit-tree" -> byte 6 == 't' & byte 7 == 'r' (114)
-fn is_audit_tmp(p:int) -> int =
-  (ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109) ? 1 : 0;
+fn is_audit_tmp(p:int) -> int = (ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109) ? 1 : 0;
 
-fn is_audit_tree(p:int) -> int =
-  (ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114) ? 1 : 0;
+fn is_audit_tree(p:int) -> int = (ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114) ? 1 : 0;
 
-effect(openat, read, getdents64, close, write, mmap, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(4194304) in

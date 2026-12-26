@@ -22,8 +22,7 @@ effect(mmap) fn wr64(b:int, o:int, v:int) -> int =
    sb(b, o + 4, (v >> 32) & 255) + sb(b, o + 5, (v >> 40) & 255) +
    sb(b, o + 6, (v >> 48) & 255) + sb(b, o + 7, (v >> 56) & 255)) & 0;
 
-effect(mmap) fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (ub(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn cstr_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (ub(p, i) == 0 ? i : (0 - 1));
 
 effect(mmap) fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_step, 512, 0 - 1, p) in
@@ -79,8 +78,7 @@ effect(mmap) fn is_valid_elf64(buf:int, sz:int) -> int =
    ub(buf, 2) == 76 && ub(buf, 3) == 70 && ub(buf, 4) == 2) ? 1 : 0;
 
 // Read entire file into buf (up to cap bytes, returns bytes read or <0 on error)
-effect(mmap, fs_ro, read)
-fn read_loop_step(acc:int, i:int, base:int) -> int =
+effect(mmap, fs_ro, read) fn read_loop_step(acc:int, i:int, base:int) -> int =
   acc < 0 ? acc :
   let done = rd64(base, 32) in
   done != 0 ? acc :
@@ -95,8 +93,7 @@ fn read_loop_step(acc:int, i:int, base:int) -> int =
   r == 0 ? (let u = wr64(base, 32, 1) in acc + (u & 0)) :
   acc + r;
 
-effect(mmap, fs_ro, read)
-fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
+effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let u0 = wr64(base, 32, 0) in
@@ -107,8 +104,7 @@ fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
   let uc = sys_close(fd) in
   n + ((u0 + u1 + u2 + u3 + uc) & 0);
 
-effect(mmap, fs_rw, write)
-fn write_file_all(path:int, buf:int, n:int, mode:int) -> int =
+effect(mmap, fs_rw, write) fn write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, mode) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, buf, n) in
@@ -116,8 +112,7 @@ fn write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   (w == n ? 0 : (0 - 2)) + (uc & 0);
 
 // Monotonic clock in microseconds
-effect(mmap, time)
-fn now_us(ts:int) -> int =
+effect(mmap, time) fn now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   let sec = rd64(ts, 0) in
   let nsec = rd64(ts, 8) in
@@ -170,8 +165,7 @@ effect(mmap) fn put_seed_flags(base:int) -> int =
   let u5 = wr64(f5, 0, 8241987958600838445) + sb(f5, 8, 115) + sb(f5, 9, 0) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
-effect(mmap, proc, fork, execve, wait4, exit_group)
-fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
+effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
   let sp = base + 1024 in
   let u0 = put_seed_path(sp) in
   let u1 = put_seed_flags(base) in
@@ -201,8 +195,7 @@ fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
     (wp > 0 && st == 0) ? 0 : (0 - 11)
   );
 
-effect(mmap, write)
-fn print_result(base:int, hit:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
+effect(mmap, write) fn print_result(base:int, hit:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
   let p0 = wr64(m, 0, 4782632869059056455) + wr64(m, 8, 7022364301399443797) + sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
   let p1 = hit == 1 ?
@@ -223,8 +216,7 @@ fn print_result(base:int, hit:int, elapsed_us:int, nbytes:int, key_ptr:int) -> i
   let w = sys_write(1, m + ((p0 + p2 + p4 + p6 + p8) & 0), total) in
   w == total ? 0 : 1;
 
-effect(mmap, write)
-fn run_selftest(base:int) -> int =
+effect(mmap, write) fn run_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let b2 = base + 4224 in
   let u0 = sb(b1, 0, 102) + sb(b1, 1, 110) + sb(b1, 2, 32) + sb(b1, 3, 109) in
@@ -259,8 +251,7 @@ effect(mmap) fn put_bridge_path(p:int) -> int =
   let c = wr64(p, 24, 8242255217201209188) + wr64(p, 32, 7380385139297576041) + sb(p, 40, 0) in
   (a + b + c) & 0;
 
-effect(mmap) fn put_fetch_flag(p:int) -> int =
-  (wr64(p, 0, 29382749146459437)) & 0;
+effect(mmap) fn put_fetch_flag(p:int) -> int = (wr64(p, 0, 29382749146459437)) & 0;
 
 // Static writers for embedded gsd.service defaults: port "39418" and "/var/lib/gsd/auth.key"
 effect(mmap) fn put_default_port(p:int) -> int =
@@ -274,8 +265,7 @@ effect(mmap) fn put_default_key_path(p:int) -> int =
 
 // Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
 // Note: net_tcp/socket/connect must be in effect() so inherited seccomp-BPF allows AF_INET in child.
-effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group)
-fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, kfile_ptr:int) -> int =
+effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group) fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, kfile_ptr:int) -> int =
   let bp = base + 3072 in
   let ff = base + 3136 in
   let u0 = put_bridge_path(bp) + put_fetch_flag(ff) + sb(key_ptr, 32, 0) in
@@ -297,8 +287,7 @@ fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, 
     wp <= 0 ? (0 - 11) : sig != 0 ? (128 + sig) : code
   );
 
-effect(mmap, write)
-fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
+effect(mmap, write) fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
   let p0 = wr64(m, 0, 4782632869059056455) + wr64(m, 8, 7022364301399443797) + sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
   let p1 = wr64(m, 20, 5214963121928357202) + sb(m, 28, 73) + sb(m, 29, 84) in
@@ -318,8 +307,7 @@ fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let w = sys_write(1, m + ((p0 + p1 + p2 + p4 + p6 + p8) & 0), total) in
   w == total ? 0 : 1;
 
-effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, mkdirat, proc, fork, execve, wait4, time, clock_gettime, exit_group)
-fn main(unused:int) -> int =
+effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, mkdirat, proc, fork, execve, wait4, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
   let base = sys_mmap_rw(2097152) in
   base <= 0 ? sys_exit(1) :

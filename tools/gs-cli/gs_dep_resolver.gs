@@ -67,21 +67,17 @@ effect(mmap) fn dr_match7(b:int, len:int, sc:int, a0:int, a1:int, a2:int, a3:int
     iterate(dr_match7_step, len - 6, 0, sc) + (u0 & 0)
   );
 
-effect(mmap) fn dr_needs_slice(b:int, len:int, sc:int) -> int =
-  dr_match7(b, len, sc, 98, 115, 108, 105, 99, 101, 95);
+effect(mmap) fn dr_needs_slice(b:int, len:int, sc:int) -> int = dr_match7(b, len, sc, 98, 115, 108, 105, 99, 101, 95);
 
-effect(mmap) fn dr_needs_sha(b:int, len:int, sc:int) -> int =
-  dr_match7(b, len, sc, 115, 104, 97, 50, 53, 54, 95);
+effect(mmap) fn dr_needs_sha(b:int, len:int, sc:int) -> int = dr_match7(b, len, sc, 115, 104, 97, 50, 53, 54, 95);
 
 effect(mmap) fn dr_fnv_step(acc:int, i:int, b:int) -> int =
   let x = acc ^ dr_ub(b, i) in
   x * 1099511628211;
 
-effect(mmap) fn dr_fnv64(b:int, len:int) -> int =
-  iterate(dr_fnv_step, len, 2166136261, b);
+effect(mmap) fn dr_fnv64(b:int, len:int) -> int = iterate(dr_fnv_step, len, 2166136261, b);
 
-effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int =
-  (acc ^ dr_ub(b, i)) * 1099511628211;
+effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ dr_ub(b, i)) * 1099511628211;
 
 effect(mmap) fn dr_eq_st(p:int) -> int =
   dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 &&
@@ -129,14 +125,11 @@ effect(mmap, fs_ro, openat, read, close) fn dr_read_all(path:int, init_cap:int, 
     )
   );
 
-effect(mmap) fn dr_is_id_start(c:int) -> int =
-  (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 ? 1 : 0;
+effect(mmap) fn dr_is_id_start(c:int) -> int = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 ? 1 : 0;
 
-effect(mmap) fn dr_is_id(c:int) -> int =
-  (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
+effect(mmap) fn dr_is_id(c:int) -> int = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
 
-effect(mmap) fn dr_eq_bytes_step(acc:int, i:int, cfg:int) -> int =
-  acc != 0 ? 1 : (dr_ub(buf_u64(cfg, 0), i) != dr_ub(buf_u64(cfg, 8), i) ? 1 : 0);
+effect(mmap) fn dr_eq_bytes_step(acc:int, i:int, cfg:int) -> int = acc != 0 ? 1 : (dr_ub(buf_u64(cfg, 0), i) != dr_ub(buf_u64(cfg, 8), i) ? 1 : 0);
 
 effect(mmap) fn dr_eq_bytes(a:int, b:int, n:int, sc:int) -> int =
   let u = buf_set_u64(sc, 0, a) + buf_set_u64(sc, 8, b) in
@@ -174,8 +167,7 @@ effect(mmap) fn dr_mod_tier(abuf:int, mo:int, ml:int) -> int =
   dr_is_shared_mod(abuf, mo, ml) == 1 ? 2 :
   dr_is_local_mod(abuf, mo, ml) == 1 ? 1 : 0;
 
-effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int =
-  dr_mod_tier(abuf, mo, ml);
+effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int = dr_mod_tier(abuf, mo, ml);
 
 effect(mmap) fn dr_is_slice_mod(abuf:int, mo:int, ml:int) -> int =
   ml == 12 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 108 &&
@@ -403,8 +395,7 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
     )
   );
 
-effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int =
-  acc + (buf_u64(mtab + i * 32, 16) != 0 ? 1 : 0);
+effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) != 0 ? 1 : 0);
 
 effect(mmap) fn dr_copy_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
@@ -451,8 +442,7 @@ effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:
   p1 + 1 + ((u0 + u1 + u2 + u4) & 0);
 
 
-effect(mmap) fn dr_fnv64_u64_step(acc:int, i:int, b:int) -> int =
-  (acc ^ buf_u64(b, i * 8)) * 1099511628211;
+effect(mmap) fn dr_fnv64_u64_step(acc:int, i:int, b:int) -> int = (acc ^ buf_u64(b, i * 8)) * 1099511628211;
 
 effect(mmap) fn dr_fnv64_fast(b:int, len:int) -> int =
   let nw = len >> 3 in
@@ -564,8 +554,7 @@ effect(mmap) fn dr_eq_explain_flag(p:int) -> int =
   dr_ub(p, 6) == 97 && dr_ub(p, 7) == 105 && dr_ub(p, 8) == 110 &&
   dr_ub(p, 9) == 0 ? 1 : 0;
 
-effect(mmap) fn dr_cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (dr_ub(p, i) == 0 ? i : -1);
+effect(mmap) fn dr_cstr_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (dr_ub(p, i) == 0 ? i : -1);
 
 effect(mmap) fn dr_cstr_len(p:int) -> int =
   let r = iterate(dr_cstr_len_step, 128, -1, p) in r >= 0 ? r : 128;
@@ -734,8 +723,7 @@ effect(mmap, fs_rw, openat, write, close, rename, unlink, getpid) fn dr_cache_sa
     )
   );
 
-effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, getpid, exit_group)
-fn main() -> int =
+effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, getpid, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(2097152) in
   let argc = cli_argc() in
   let is_exp = argc >= 3 ? dr_eq_explain_flag(cli_argv_ptr(1)) : 0 in

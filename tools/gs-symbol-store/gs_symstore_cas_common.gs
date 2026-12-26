@@ -4,8 +4,7 @@
 fn ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u >> n) | (u << (32 - n))) & 4294967295;
-fn is_hex_ch(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+fn is_hex_ch(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
@@ -71,8 +70,7 @@ fn fsync_dir(b:int, dir_off:int) -> int =
   let fd = sys_openat(-100, b + dir_off, 720896, 0) in
   let z = fd >= 0 ? (let r1 = sys_fsync(fd) in let r2 = sys_close(fd) in r1 + r2) : 0 in
   b + (z & 0);
-fn openat_ro_nf(b:int, path_off:int) -> int =
-  sys_openat(-100, b + path_off, 655360, 0);
+fn openat_ro_nf(b:int, path_off:int) -> int = sys_openat(-100, b + path_off, 655360, 0);
 fn ensure_store_dirs(b:int, store:int) -> int =
   mkdir_ok(b, store) != 0 ? -1 :
   (let b1 = build_path4(b, 9600, store, 16398, 0, 0) in
@@ -193,8 +191,7 @@ effect(mmap) fn find_nl(b:int, base:int, pos:int, end:int) -> int =
     (r3 < e3 || e3 >= end) ? r3 :
     find_ch(b, base, e3, end, 10)));
 
-effect(mmap) fn find_eq(b:int, base:int, pos:int, end:int) -> int =
-  find_ch(b, base, pos, end, 61);
+effect(mmap) fn find_eq(b:int, base:int, pos:int, end:int) -> int = find_ch(b, base, pos, end, 61);
 
 effect(mmap) fn find_ws_wstep(b:int, _i:int) -> int =
   buf_u64(b, 2064) != 0 ? b :
@@ -279,11 +276,9 @@ effect(mmap) fn find_ch_scr(b:int, scr:int, base:int, pos:int, end:int, ch:int) 
    let r0 = find_ch_scr_range(b, scr, base, pos, lim, ch) in
    (r0 < lim || lim == end) ? r0 : find_ch_scr_range(b, scr, base, lim, end, ch));
 
-effect(mmap) fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
-  find_ch_scr(b, scr, base, pos, end, 10);
+effect(mmap) fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int = find_ch_scr(b, scr, base, pos, end, 10);
 
-effect(mmap) fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
-  find_ch_scr(b, scr, base, pos, end, 61);
+effect(mmap) fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int = find_ch_scr(b, scr, base, pos, end, 61);
 
 effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
   (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;

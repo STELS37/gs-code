@@ -15,11 +15,9 @@
 //   flags  : 0=padded (RFC 4648 default), 1=unpadded (for url_encode / url_decode)
 //   rsv0, rsv1 : reserved (must be 0)
 
-fn b64_fail(s:ints, err:int)->ints =
-  ints_set(ints_set(ints_set(s, 2040, 0), 2041, 0), 2042, err);
+fn b64_fail(s:ints, err:int)->ints = ints_set(ints_set(ints_set(s, 2040, 0), 2041, 0), 2042, err);
 
-fn b64_ok(s:ints, out_len:int)->ints =
-  ints_set(ints_set(ints_set(s, 2040, 1), 2041, out_len), 2042, 0);
+fn b64_ok(s:ints, out_len:int)->ints = ints_set(ints_set(ints_set(s, 2040, 1), 2041, out_len), 2042, 0);
 
 fn b64_enc_char(v:int, url:int)->int =
   v < 26 ? 65 + v :
@@ -36,8 +34,7 @@ fn b64_dec_char(c:int, url:int)->int =
   (url == 0 && c == 47) || (url == 1 && c == 95) ? 63 :
   -1;
 
-fn b64_byte_ok(b:int)->int =
-  b >= 0 && b <= 255 ? 1 : 0;
+fn b64_byte_ok(b:int)->int = b >= 0 && b <= 255 ? 1 : 0;
 
 fn b64_encode_triple(s:ints, k:int, url:int)->ints =
   ints_get(s, 2042, 0) != 0 ? s :
@@ -193,14 +190,11 @@ fn base64_url_protocol(s:ints, mode:int, in_len:int, flags:int, rsv0:int, rsv1:i
 //     mode=4 FAIL     : a=slot, b=err_code, c=now_sec, d=retry_after_sec (0=exp backoff)
 //     mode=5 STATS    : a=now_sec, b=0, c=0, d=0
 
-fn dq_fail(s:ints, err:int)->ints =
-  ints_set(ints_set(ints_set(ints_set(s, 2000, 0), 2001, err), 2002, -1), 2003, 0);
+fn dq_fail(s:ints, err:int)->ints = ints_set(ints_set(ints_set(ints_set(s, 2000, 0), 2001, err), 2002, -1), 2003, 0);
 
-fn dq_ok(s:ints, slot:int, item_id:int, aux0:int)->ints =
-  ints_set(ints_set(ints_set(ints_set(ints_set(s, 2000, 1), 2001, 0), 2002, slot), 2003, item_id), 2004, aux0);
+fn dq_ok(s:ints, slot:int, item_id:int, aux0:int)->ints = ints_set(ints_set(ints_set(ints_set(ints_set(s, 2000, 1), 2001, 0), 2002, slot), 2003, item_id), 2004, aux0);
 
-fn dq_clamp(v:int, lo:int, hi:int)->int =
-  v < lo ? lo : v > hi ? hi : v;
+fn dq_clamp(v:int, lo:int, hi:int)->int = v < lo ? lo : v > hi ? hi : v;
 
 fn dq_exp_backoff(attempts:int)->int =
   let p = dq_clamp(attempts, 1, 9) in

@@ -117,20 +117,15 @@ fn op_while_end() -> int = 56;
 effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
-effect(mmap) fn g32(p:int, o:int) -> int =
-  ub(p, o) | (ub(p, o + 1) << 8) | (ub(p, o + 2) << 16) | (ub(p, o + 3) << 24);
+effect(mmap) fn g32(p:int, o:int) -> int = ub(p, o) | (ub(p, o + 1) << 8) | (ub(p, o + 2) << 16) | (ub(p, o + 3) << 24);
 
-effect(mmap) fn g64(p:int, o:int) -> int =
-  (g32(p, o) & 4294967295) | ((g32(p, o + 4) & 4294967295) << 32);
+effect(mmap) fn g64(p:int, o:int) -> int = (g32(p, o) & 4294967295) | ((g32(p, o + 4) & 4294967295) << 32);
 
-effect(mmap) fn p16(p:int, o:int, v:int) -> int =
-  (sb(p, o, v) + sb(p, o + 1, v >> 8)) & 0;
+effect(mmap) fn p16(p:int, o:int, v:int) -> int = (sb(p, o, v) + sb(p, o + 1, v >> 8)) & 0;
 
-effect(mmap) fn p32(p:int, o:int, v:int) -> int =
-  (p16(p, o, v) + p16(p, o + 2, v >> 16)) & 0;
+effect(mmap) fn p32(p:int, o:int, v:int) -> int = (p16(p, o, v) + p16(p, o + 2, v >> 16)) & 0;
 
-effect(mmap) fn p64(p:int, o:int, v:int) -> int =
-  (p32(p, o, v) + p32(p, o + 4, v >> 32)) & 0;
+effect(mmap) fn p64(p:int, o:int, v:int) -> int = (p32(p, o, v) + p32(p, o + 4, v >> 32)) & 0;
 
 effect(mmap) fn st_g(m:int, off:int) -> int = g64(m + o_st(), off);
 effect(mmap) fn st_s(m:int, off:int, v:int) -> int = p64(m + o_st(), off, v);
@@ -213,16 +208,11 @@ fn kw_f32_sub() -> int = fnv_step(h6(102, 51, 50, 95, 115, 117), 98);  // f32_su
 fn kw_f32_mul() -> int = fnv_step(h6(102, 51, 50, 95, 109, 117), 108); // f32_mul
 fn kw_f32_div() -> int = fnv_step(h6(102, 51, 50, 95, 100, 105), 118); // f32_div
 fn kw_f32_bits() -> int = fnv_step(fnv_step(h6(102, 51, 50, 95, 98, 105), 116), 115); // f32_bits
-fn kw_f32_from_i64() -> int =
-  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 105), 54), 52);
-fn kw_f32_to_i64() -> int =
-  fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 116, 111), 95), 105), 54), 52);
-fn kw_f32_from_bits() -> int =
-  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 98), 105), 116), 115);
-fn kw_v128_add_i32x4() -> int =
-  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 105), 51), 50), 120), 52);
-fn kw_v128_add_f32x4() -> int =
-  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 102), 51), 50), 120), 52);
+fn kw_f32_from_i64() -> int = fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 105), 54), 52);
+fn kw_f32_to_i64() -> int = fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 116, 111), 95), 105), 54), 52);
+fn kw_f32_from_bits() -> int = fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 98), 105), 116), 115);
+fn kw_v128_add_i32x4() -> int = fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 105), 51), 50), 120), 52);
+fn kw_v128_add_f32x4() -> int = fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 102), 51), 50), 120), 52);
 
 // === Character classification ===
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
@@ -975,8 +965,7 @@ effect(mmap) fn opt_copy_s(st:int, i:int, m:int) -> int =
   );
 
 
-fn pow2_step(st:int, k:int, m:int) -> int =
-  ((m >> k) == 1 && (m == (1 << k))) ? k : st;
+fn pow2_step(st:int, k:int, m:int) -> int = ((m >> k) == 1 && (m == (1 << k))) ? k : st;
 
 fn magic_u31_s(acc:int, sh:int, d:int) -> int =
   (acc != 0 || sh < 32 || sh > 47) ? acc : (
@@ -988,11 +977,9 @@ fn magic_u31_s(acc:int, sh:int, d:int) -> int =
     )
   );
 
-fn magic_u31_pack(d:int) -> int =
-  (d < 3 || d > 65535 || (d & (d - 1)) == 0) ? 0 : iterate(magic_u31_s, 48, 0, d);
+fn magic_u31_pack(d:int) -> int = (d < 3 || d > 65535 || (d & (d - 1)) == 0) ? 0 : iterate(magic_u31_s, 48, 0, d);
 
-fn pow2_log(v:int) -> int =
-  (v >= 4 && (v & (v - 1)) == 0) ? iterate(pow2_step, 62, 0, v) : 0;
+fn pow2_log(v:int) -> int = (v >= 4 && (v & (v - 1)) == 0) ? iterate(pow2_step, 62, 0, v) : 0;
 
 fn mask_bits(v:int) -> int =
   (v == 1) ? 1 :
@@ -1491,11 +1478,9 @@ effect(mmap) fn opt_dstore_s(st:int, i:int, m:int) -> int =
 // Reuses o_lastdef() (256 * 8 B) as per-loop write count table.
 // Only hoists instructions at if_depth == 0 whose dst has global defc == 1 and
 // loop write count == 1, and whose source operands have loop write count == 0.
-effect(mmap) fn is_licm_pure(op:int) -> int =
-  (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm()) || op == op_mul_shr_u() || op == op_rem_magic()) ? 1 : 0;
+effect(mmap) fn is_licm_pure(op:int) -> int = (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm()) || op == op_mul_shr_u() || op == op_rem_magic()) ? 1 : 0;
 
-effect(mmap) fn is_licm_memw(op:int) -> int =
-  (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
+effect(mmap) fn is_licm_memw(op:int) -> int = (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
 
 effect(mmap) fn licm_writes_dst(op:int) -> int =
   (op != op_nop() && op != op_ret() && op != op_if() && op != op_else() &&
@@ -2271,8 +2256,7 @@ effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int =
   );
 
 // === CLI helpers ===
-effect(mmap) fn streq_c(p:int, q:int, n:int) -> int =
-  (n <= 0) ? 1 : (ub(p, n - 1) == ub(q, n - 1) ? streq_c(p, q, n - 1) : 0);
+effect(mmap) fn streq_c(p:int, q:int, n:int) -> int = (n <= 0) ? 1 : (ub(p, n - 1) == ub(q, n - 1) ? streq_c(p, q, n - 1) : 0);
 
 effect(mmap) fn is_flag_selftest(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&

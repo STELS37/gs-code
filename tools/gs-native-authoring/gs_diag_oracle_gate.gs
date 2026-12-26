@@ -8,13 +8,11 @@
 effect(mmap) fn dg_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn dg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn dg_get64(b:int, o:int) -> int =
+effect(mmap) fn dg_get64(b:int, o:int) -> int =
   dg_u8(b, o) | (dg_u8(b, o + 1) << 8) | (dg_u8(b, o + 2) << 16) | (dg_u8(b, o + 3) << 24)
   | (dg_u8(b, o + 4) << 32) | (dg_u8(b, o + 5) << 40) | (dg_u8(b, o + 6) << 48) | (dg_u8(b, o + 7) << 56);
 
-effect(mmap)
-fn dg_put64(b:int, o:int, v:int) -> int =
+effect(mmap) fn dg_put64(b:int, o:int, v:int) -> int =
   let _0 = dg_sb(b, o, v & 255) in
   let _1 = dg_sb(b, o + 1, (v >> 8) & 255) in
   let _2 = dg_sb(b, o + 2, (v >> 16) & 255) in
@@ -110,8 +108,7 @@ fn dg_classify_hash(h:int) -> int =
             (h == 4326473158684192029 ? 12 : 0)))))));
 
 // FNV-1a-62 step over GS_ERR|<code>| line starting at offset 7 until '|' (124) or end
-effect(mmap)
-fn dg_hash_step(st:int, i:int, buf:int) -> int =
+effect(mmap) fn dg_hash_step(st:int, i:int, buf:int) -> int =
   let h = st & 4611686018427387903 in
   let done = (st >> 62) & 1 in
   let c = done == 1 ? 0 : dg_u8(buf, 7 + i) in
@@ -120,8 +117,7 @@ fn dg_hash_step(st:int, i:int, buf:int) -> int =
   nh | (nd << 62);
 
 // Parse "GS_ERR|<code>|<file>:<line>:<col>|<hint>" -> fix class (0 if malformed or unknown code)
-effect(mmap)
-fn dg_classify_line(buf:int, len:int) -> int =
+effect(mmap) fn dg_classify_line(buf:int, len:int) -> int =
   let hdr = (len >= 9
     && dg_u8(buf, 0) == 71 && dg_u8(buf, 1) == 83 && dg_u8(buf, 2) == 95
     && dg_u8(buf, 3) == 69 && dg_u8(buf, 4) == 82 && dg_u8(buf, 5) == 82
@@ -133,15 +129,13 @@ fn dg_classify_line(buf:int, len:int) -> int =
   (hdr == 1 && done == 1) ? dg_classify_hash(h) : 0;
 
 // Check all 41 canonical hashes stored in table return non-zero unique-class mapping
-effect(mmap)
-fn dg_check_one_hash(acc:int, i:int, tbl:int) -> int =
+effect(mmap) fn dg_check_one_hash(acc:int, i:int, tbl:int) -> int =
   let h = dg_get64(tbl, i * 8) in
   let fc = dg_classify_hash(h) in
   acc + (fc >= 1 && fc <= 12 ? 1 : 0);
 
 // Store all 41 hashes in memory table
-effect(mmap)
-fn dg_fill_table(tbl:int) -> int =
+effect(mmap) fn dg_fill_table(tbl:int) -> int =
   let _0 = dg_put64(tbl, 0, 135105772066731236) in
   let _1 = dg_put64(tbl, 8, 152433188463499725) in
   let _2 = dg_put64(tbl, 16, 233847572783609846) in
@@ -186,8 +180,7 @@ fn dg_fill_table(tbl:int) -> int =
   tbl + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39 + _40) & 0);
 
 // Write ASCII "DIAG_ORACLE=PASS codes=41 neg_ok=2\n" or FAIL
-effect(write, mmap)
-fn dg_emit(out:int, pass:int) -> int =
+effect(write, mmap) fn dg_emit(out:int, pass:int) -> int =
   let _0 = dg_sb(out, 0, 68) in let _1 = dg_sb(out, 1, 73) in let _2 = dg_sb(out, 2, 65) in
   let _3 = dg_sb(out, 3, 71) in let _4 = dg_sb(out, 4, 95) in let _5 = dg_sb(out, 5, 79) in
   let _6 = dg_sb(out, 6, 82) in let _7 = dg_sb(out, 7, 65) in let _8 = dg_sb(out, 8, 67) in
@@ -210,8 +203,7 @@ fn dg_emit(out:int, pass:int) -> int =
 
 // Positive round-trip: read GS_ERR|<code>|... from stdin (after Frame-ABI 8B header) when len > 0;
 // otherwise run full 41/41 table + 2 fail-closed negative self-tests.
-effect(read, write, mmap, exit_group)
-fn main(x:int) -> int =
+effect(read, write, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let tbl = mem in
   let out = mem + 512 in

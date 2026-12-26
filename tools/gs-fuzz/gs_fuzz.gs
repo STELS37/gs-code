@@ -139,8 +139,7 @@ fn w_signaled(ws:int) -> int =
   (s > 0 && s < 127) ? 1 : 0;
 fn w_exitcode(ws:int) -> int = (ws & 65280) / 256;
 
-effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap)
-fn exec_mutant(st:int, target:int, fmt_arg:int, n:int) -> int =
+effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) fn exec_mutant(st:int, target:int, fmt_arg:int, n:int) -> int =
   let pin = st + 512 in
   let pout = st + 528 in
   let r0 = sys_pipe2(pin, 0) in
@@ -185,8 +184,7 @@ fn exec_mutant(st:int, target:int, fmt_arg:int, n:int) -> int =
   let wp = sys_wait4(pid + (zw & 0), st + 544, 0, 0) in
   wp < 0 ? (0 - 3) : bslice_get_u32_le(st, 544);
 
-effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap)
-fn fuzz_iter_step(acc:int, i:int, st:int) -> int =
+effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) fn fuzz_iter_step(acc:int, i:int, st:int) -> int =
   let target = sget(st, 10) in
   let fmt_arg = sget(st, 11) in
   let n = gen_mutant(st, i) in
@@ -210,13 +208,11 @@ fn ob1_put(st:int, c:int) -> int =
 
 
 
-effect(write, mmap)
-fn ob1_flush(st:int) -> int =
+effect(write, mmap) fn ob1_flush(st:int) -> int =
   let n = sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 1, 0);
-fn ob1_put4(st:int, a:int, b:int, c:int, d:int) -> int =
-  ob1_put(ob1_put(ob1_put(ob1_put(st, a), b), c), d);
+fn ob1_put4(st:int, a:int, b:int, c:int, d:int) -> int = ob1_put(ob1_put(ob1_put(ob1_put(st, a), b), c), d);
 fn ob1_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 9) in
   let ch = ub(st + 1536, cnt - 1 - i) in
@@ -232,8 +228,7 @@ fn ob1_put_int(st:int, v:int) -> int =
 
 
 effect(write)
-effect(fs_ro, fs_rw, proc, mmap)
-fn run_selftest(st:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 7, 0), 8, 0) in
   let r1 = rng_next(sset(s0, 0, 123456789)) in
   let r2 = rng_next(s0) in
@@ -261,8 +256,7 @@ fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 
-effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(1048576) in

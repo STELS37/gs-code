@@ -31,28 +31,21 @@ fn sset(st:int, slot:int, v:int) -> int =
 //   1179648..    : file read buffer (2 MiB max)
 
 fn lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
-fn is_word(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
+fn is_word(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
-fn cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (ub(p, i) == 0 ? (0 - 1 - i) : i);
+fn cstr_len_s(acc:int, i:int, p:int) -> int = acc < 0 ? acc : (ub(p, i) == 0 ? (0 - 1 - i) : i);
 fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_s, 512, 0, p) in r < 0 ? (0 - 1 - r) : 512;
 
 fn copy_b_s(dst:int, i:int, src:int) -> int =
   let u = wb(dst, i, ub(src, i)) in dst + (u & 0);
-fn copy_b(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(copy_b_s, n, dst, src) & 0);
+fn copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(copy_b_s, n, dst, src) & 0);
 
 // Token matchers (case-insensitive, word-bounded)
-fn m3(p:int, i:int, a:int, b:int, c:int) -> int =
-  (lower(ub(p, i)) == a && lower(ub(p, i+1)) == b && lower(ub(p, i+2)) == c) ? 1 : 0;
-fn m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int =
-  (m3(p, i, a, b, c) == 1 && lower(ub(p, i+3)) == d) ? 1 : 0;
-fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int =
-  (m4(p, i, a, b, c, d) == 1 && lower(ub(p, i+4)) == e) ? 1 : 0;
-fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  (m5(p, i, a, b, c, d, e) == 1 && lower(ub(p, i+5)) == f) ? 1 : 0;
+fn m3(p:int, i:int, a:int, b:int, c:int) -> int = (lower(ub(p, i)) == a && lower(ub(p, i+1)) == b && lower(ub(p, i+2)) == c) ? 1 : 0;
+fn m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (m3(p, i, a, b, c) == 1 && lower(ub(p, i+3)) == d) ? 1 : 0;
+fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (m4(p, i, a, b, c, d) == 1 && lower(ub(p, i+4)) == e) ? 1 : 0;
+fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && lower(ub(p, i+5)) == f) ? 1 : 0;
 
 // Check if (ML|SLH|FN)[-_ ]?DSA precedes position i (where "dsa" ends)
 fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
@@ -136,8 +129,7 @@ fn scan_buf_next(pos:int, i:int, st:int) -> int =
      pos + 1 + (_ls & 0)) :
     (pos + 1);
 
-effect(openat, read, close, mmap)
-fn scan_file_path(st:int, path:int, skip_comments:int) -> int =
+effect(openat, read, close, mmap) fn scan_file_path(st:int, path:int, skip_comments:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 :
   let buf = st + 1179648 in
@@ -155,8 +147,7 @@ fn scan_file_path(st:int, path:int, skip_comments:int) -> int =
 
 fn is_dot(p:int, n:int) -> int = n == 1 && ub(p, 0) == 46 ? 1 : 0;
 fn is_dotdot(p:int, n:int) -> int = n == 2 && ub(p, 0) == 46 && ub(p, 1) == 46 ? 1 : 0;
-fn ends_gs(p:int, n:int) -> int =
-  (n >= 3 && ub(p, n-3) == 46 && ub(p, n-2) == 103 && ub(p, n-1) == 115) ? 1 : 0;
+fn ends_gs(p:int, n:int) -> int = (n >= 3 && ub(p, n-3) == 46 && ub(p, n-2) == 103 && ub(p, n-1) == 115) ? 1 : 0;
 
 fn gpqc_build_rel(st:int, nptr:int, nlen:int) -> int =
   let rlen = sget(st, 7) in
@@ -183,8 +174,7 @@ fn gpqc_stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
   let _c = copy_b(dst, rel_ptr, rel_len) in let _z = wb(dst, rel_len, 0) in
   sset(st, 0, top + 1 + ((_c+_z)&0));
 
-effect(openat, read, close, mmap)
-fn dirent_step(acc:int, i:int, st:int) -> int =
+effect(openat, read, close, mmap) fn dirent_step(acc:int, i:int, st:int) -> int =
   let pos = sget(st, 5) in
   let dlen = sget(st, 6) in
   pos >= dlen ? acc :
@@ -206,8 +196,7 @@ fn dirent_step(acc:int, i:int, st:int) -> int =
        h > 0 ? sset(st, 1, sget(st, 1) + h) : 0) : 0) in
   acc + ((_np + _h) & 0);
 
-effect(openat, read, getdents64, close, mmap)
-fn gpqc_getdents_step(acc:int, i:int, st:int) -> int =
+effect(openat, read, getdents64, close, mmap) fn gpqc_getdents_step(acc:int, i:int, st:int) -> int =
   sget(st, 4) != 0 ? acc :
   let fd = sget(st, 3) in
   let n = sys_getdents64(fd, st + 8192, 65536) in
@@ -217,8 +206,7 @@ fn gpqc_getdents_step(acc:int, i:int, st:int) -> int =
   let _lp = iterate(dirent_step, 4096, 0, st + ((_s0+_s1)&0)) in
   acc + (_lp & 0);
 
-effect(openat, read, getdents64, close, mmap)
-fn walk_step(acc:int, i:int, st:int) -> int =
+effect(openat, read, getdents64, close, mmap) fn walk_step(acc:int, i:int, st:int) -> int =
   let top = sget(st, 0) in
   top <= 0 ? acc :
   let ntop = top - 1 in
@@ -237,8 +225,7 @@ fn walk_step(acc:int, i:int, st:int) -> int =
   let _cl = sys_close(fd + (_gd & 0)) in
   acc + (_cl & 0);
 
-effect(openat, close, mmap)
-fn path_exists(path:int) -> int =
+effect(openat, close, mmap) fn path_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (let _cl = sys_close(fd) in 1 + (_cl & 0));
 
@@ -249,8 +236,7 @@ fn gpqc_set_root_arg(st:int) -> int =
   let _z = wb(st + 1024, al, 0) in
   sset(st, 10, al + ((_c + _z) & 0));
 
-fn wr_tools(p:int) -> int =
-  (wb(p, 0, 116) + wb(p, 1, 111) + wb(p, 2, 111) + wb(p, 3, 108) + wb(p, 4, 115) + wb(p, 5, 0)) & 0;
+fn wr_tools(p:int) -> int = (wb(p, 0, 116) + wb(p, 1, 111) + wb(p, 2, 111) + wb(p, 3, 108) + wb(p, 4, 115) + wb(p, 5, 0)) & 0;
 
 fn wr_neg_test(p:int) -> int =
   let u0 = wb(p, 0, 108) + wb(p, 1, 101) + wb(p, 2, 103) + wb(p, 3, 97) + wb(p, 4, 99) + wb(p, 5, 121) in
@@ -304,8 +290,7 @@ fn set_root_tools(st:int) -> int =
   let _c = wr_tools(st + 1024) in
   sset(st, 10, 5 + (_c & 0));
 
-effect(openat, read, getdents64, close, write, mmap, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(4194304) in
   let _nt = wr_neg_test(st + 6144) in
   let nt_hits = scan_line(st, st + 6144 + (_nt & 0), 0, 18, 0) in

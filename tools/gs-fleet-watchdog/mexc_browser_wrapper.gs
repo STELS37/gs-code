@@ -3,8 +3,7 @@
 // preserves caller environment from /proc/self/environ, and execve()s Chromium directly.
 import "std/slice.gs"
 
-effect(mmap) fn mb_sb(dst:int, off:int, v:int) -> int =
-  buf_set_byte(dst, off, v);
+effect(mmap) fn mb_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 effect(mmap) fn mb_put64(buf:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(buf, off, v & 255) in
@@ -277,8 +276,7 @@ effect(mmap) fn mb_copy_tail_step(acc:int, i:int, cfg:int) -> int =
     acc + (w & 0)
   );
 
-effect(mmap, read, fs_ro, proc)
-fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:int) -> int =
   let state = acc >> 32 in
   state != 0 ? acc : (
     let carry = acc & 4294967295 in
@@ -299,8 +297,7 @@ fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close, fs_ro, proc)
-fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
+effect(mmap, openat, read, close, fs_ro, proc) fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (
     let c16 = mb_put64(cfg, 16, fd) in
@@ -315,8 +312,7 @@ effect(mmap) fn mb_fill_pad_step(acc:int, i:int, cfg:int) -> int =
   let w = buf_set_byte(tbuf, i, 32) in
   acc + (w & 0);
 
-effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
-fn mb_run_selftest(mem:int, cfg:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_run_selftest(mem:int, cfg:int) -> int =
   let tbuf = mem + 8192 in
   let w0 = mb_sb(tbuf, 0, 58) + mb_sb(tbuf, 1, 52) + mb_sb(tbuf, 2, 66) + mb_sb(tbuf, 3, 49) + mb_sb(tbuf, 4, 56) + mb_sb(tbuf, 5, 32) in
   let w1 = mb_sb(tbuf, 6, 48) + mb_sb(tbuf, 7, 48) + mb_sb(tbuf, 8, 58) + mb_sb(tbuf, 9, 48) + mb_sb(tbuf, 10, 48) + mb_sb(tbuf, 11, 32) in
@@ -339,8 +335,7 @@ fn mb_run_selftest(mem:int, cfg:int) -> int =
     sys_exit(ow == 46 ? 0 : 16)
   );
 
-effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
-fn mb_pick_bin(b0:int, b1:int, b2:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_pick_bin(b0:int, b1:int, b2:int) -> int =
   let f0 = sys_openat(0 - 100, b0, 0, 0) in
   f0 >= 0 ? (let c0 = sys_close(f0) in b0 + (c0 & 0)) : (
     let f1 = sys_openat(0 - 100, b1, 0, 0) in
@@ -350,8 +345,7 @@ fn mb_pick_bin(b0:int, b1:int, b2:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
-fn mb_fill_argv(argv:int, abuf:int, bin:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_fill_argv(argv:int, abuf:int, bin:int) -> int =
   let s1 = mb_w_a1(abuf + 0) in let s2 = mb_w_a2(abuf + 96) in let s3 = mb_w_a3(abuf + 192) in
   let s4 = mb_w_a4(abuf + 288) in let s5 = mb_w_a5(abuf + 384) in let s6 = mb_w_a6(abuf + 480) in
   let s7 = mb_w_a7(abuf + 576) in let s8 = mb_w_a8(abuf + 672) in let s9 = mb_w_a9(abuf + 768) in
@@ -368,8 +362,7 @@ fn mb_fill_argv(argv:int, abuf:int, bin:int) -> int =
   let p16 = mb_put64(argv, 128, abuf + 1440) in let p17 = mb_put64(argv, 136, abuf + 1536) in let p18 = mb_put64(argv, 144, 0) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18) & 0;
 
-effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
-fn mb_exec_chromium(mem:int, cfg:int, bin:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_exec_chromium(mem:int, cfg:int, bin:int) -> int =
   let epath = mem + 512 in
   let argv = mem + 1280 in
   let envp = mem + 1536 in
@@ -390,8 +383,7 @@ fn mb_exec_chromium(mem:int, cfg:int, bin:int) -> int =
   let ex = sys_execve(bin + ((pe_end + af) & 0), argv, envp) in
   sys_exit(ex != 0 ? 127 : 0);
 
-effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
-fn mb_run_exec(mem:int, cfg:int) -> int =
+effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_run_exec(mem:int, cfg:int) -> int =
   let prof = mem + 256 in
   let tcp4 = mem + 384 in
   let tcp6 = mem + 448 in
@@ -419,8 +411,7 @@ fn mb_run_exec(mem:int, cfg:int) -> int =
     ) : mb_exec_chromium(mem, cfg, bin)
   );
 
-effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
-fn main() -> int =
+effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in
   let argc = cli_argc() in

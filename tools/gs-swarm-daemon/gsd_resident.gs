@@ -79,8 +79,7 @@ effect(mmap) fn gsd_mix62(h:int, v:int) -> int =
   let x = ((h ^ (v & 4611686018427387903)) * 1099511628211) & 4611686018427387903 in
   x == 0 ? 1 : x;
 
-effect(mmap) fn gsd_head_step(h:int, i:int, mem:int) -> int =
-  gsd_mix62(h, gsd_get_u64(mem, i * 8));
+effect(mmap) fn gsd_head_step(h:int, i:int, mem:int) -> int = gsd_mix62(h, gsd_get_u64(mem, i * 8));
 
 effect(mmap) fn gsd_recompute_head(mem:int) -> int =
   let h = iterate(gsd_head_step, 64, 1469598103934665603, mem) in
@@ -108,8 +107,7 @@ effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
 effect(mmap) fn gwl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 effect(mmap) fn gwl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gwl_p64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
-effect(mmap) fn gwl_rotl64(x:int, n:int) -> int =
-  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+effect(mmap) fn gwl_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 effect(mmap) fn gwl_keccak_init_rc(kb:int) -> int =
   let z0 = gwl_p64(kb, 440, 1) + gwl_p64(kb, 448, 32898) +
@@ -224,14 +222,11 @@ effect(mmap) fn gsd_wal_chk_k(mem:int, key:int, ep:int, sh:int, val:int) -> int 
   let f = iterate(gwl_round_step, 24, 0, kb + ((z + x + p0 + p1) & 0)) in
   buf_u64(kb + (f & 0), 0);
 
-effect(mmap) fn gsd_wal_chk(mem:int, ep:int, sh:int, val:int) -> int =
-  gsd_wal_chk_k(mem, mem + 35717120, ep, sh, val);
+effect(mmap) fn gsd_wal_chk(mem:int, ep:int, sh:int, val:int) -> int = gsd_wal_chk_k(mem, mem + 35717120, ep, sh, val);
 
-effect(mmap) fn gwl_xor_block136_step(acc:int, i:int, kb:int) -> int =
-  acc;
+effect(mmap) fn gwl_xor_block136_step(acc:int, i:int, kb:int) -> int = acc;
 
-effect(mmap) fn gwl_xor_byte(kb:int, off:int, b:int) -> int =
-  gwl_sb(kb, off, (gwl_ub(kb, off) ^ (b & 255)));
+effect(mmap) fn gwl_xor_byte(kb:int, off:int, b:int) -> int = gwl_sb(kb, off, (gwl_ub(kb, off) ^ (b & 255)));
 
 effect(mmap) fn gwl_absorb_ckp_step(kb:int, i:int, src:int) -> int =
   let b = gwl_ub(src, i) in
@@ -399,8 +394,7 @@ effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
 effect(mmap) fn gsd_emit_b(out:int, pos:int, c:int) -> int =
   let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
 
-effect(mmap)
-fn gsd_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
+effect(mmap) fn gsd_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
   let p1 = gsd_emit_b(out, pos, w & 255) in
   let p2 = n > 1 ? gsd_emit_b(out, p1, (w >> 8) & 255) : p1 in
   let p3 = n > 2 ? gsd_emit_b(out, p2, (w >> 16) & 255) : p2 in
@@ -474,8 +468,7 @@ effect(mmap, read) fn gsd_read_loop_step(tot:int, i:int, mem:int) -> int =
     n <= 0 ? (let u = gsd_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
   );
 
-effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
-  gsd_write_atlas_suffix(dst, gsd_write_atlas_prefix(dst), kind);
+effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int = gsd_write_atlas_suffix(dst, gsd_write_atlas_prefix(dst), kind);
 
 effect(mmap, fs_ro, read, close) fn gsd_open_atlas_file(pbuf:int, kind:int) -> int =
   let p0 = gsd_write_atlas_prefix_primary(pbuf) in
@@ -518,8 +511,7 @@ effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
   );
 
 // --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
-effect(mmap) fn gsd_tri_hash(b0:int, b1:int, b2:int) -> int =
-  ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
+effect(mmap) fn gsd_tri_hash(b0:int, b1:int, b2:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
 
 effect(mmap) fn gsd_tri_set(mem:int, b0:int, b1:int, b2:int) -> int =
   let h = gsd_tri_hash(b0, b1, b2) in
@@ -535,8 +527,7 @@ effect(mmap) fn gsd_tri_has(mem:int, b0:int, b1:int, b2:int) -> int =
   let mask = 1 << (h & 7) in
   ((buf_byte(bm, off) & 255) & mask) != 0 ? 1 : 0;
 
-effect(mmap) fn gsd_tri_clear_step(acc:int, i:int, bm:int) -> int =
-  acc + (gsd_put_u64(bm, i << 3, 0) & 0);
+effect(mmap) fn gsd_tri_clear_step(acc:int, i:int, bm:int) -> int = acc + (gsd_put_u64(bm, i << 3, 0) & 0);
 
 effect(mmap) fn gsd_tri_patch_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in
@@ -624,11 +615,9 @@ effect(mmap) fn gsd_index_chunk8_step(st:int, k:int, mem:int) -> int =
   let s6 = gsd_idx_one(s5, b + 6, c4, c5, c6, mem) in
   gsd_idx_one(s6, b + 7, c5, c6, c7, mem);
 
-effect(mmap) fn gsd_index_tail_step(st:int, j:int, mem:int) -> int =
-  gsd_index_byte_step(st, gsd_get_u64(mem, 720) + j, mem);
+effect(mmap) fn gsd_index_tail_step(st:int, j:int, mem:int) -> int = gsd_index_byte_step(st, gsd_get_u64(mem, 720) + j, mem);
 
-effect(mmap) fn gsd_index_chunk8_step_off(st:int, k:int, mem:int) -> int =
-  gsd_index_chunk8_step(st, k + 1, mem);
+effect(mmap) fn gsd_index_chunk8_step_off(st:int, k:int, mem:int) -> int = gsd_index_chunk8_step(st, k + 1, mem);
 
 /// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
 effect(mmap) fn gsd_build_ht(mem:int) -> int =
@@ -1114,11 +1103,9 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas5_fp(mem:int) -> int =
   let h4 = gsd_fp_atlas_kind(mem, h3, ap, 3) in
   gsd_fp_atlas_kind(mem, h4, ap, 4);
 
-effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int =
-  gsd_fp_path(mem, 1469598103934665603, mem + 1600);
+effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int = gsd_fp_path(mem, 1469598103934665603, mem + 1600);
 
-effect(mmap, fs_ro, read, close) fn gsd_atlas_fp(mem:int) -> int =
-  gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
+effect(mmap, fs_ro, read, close) fn gsd_atlas_fp(mem:int) -> int = gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
 
 
 // --- Binary Atlas Snapshot Cache (/var/lib/gsd/atlas.bin) ---
@@ -1321,8 +1308,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, 
     )
   );
 
-effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int =
-  gsd_reload_atlas_atomic(mem);
+effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int = gsd_reload_atlas_atomic(mem);
 
 effect(mmap) fn gsd_emit_hex_nib(out:int, pos:int, nib:int) -> int =
   let n = nib & 15 in
@@ -1423,8 +1409,7 @@ effect(mmap) fn gsd_write_apl_path(dst:int) -> int =
   gsd_emit_b(dst, p, 0);
 
 /// Compute 62-bit FNV-1a/mix62 checksum over payload len + rx_buf[0..len-1].
-effect(mmap) fn gsd_apl_chk_step(h:int, i:int, mem:int) -> int =
-  gsd_mix62(h, buf_byte(mem + 2048, i) & 255);
+effect(mmap) fn gsd_apl_chk_step(h:int, i:int, mem:int) -> int = gsd_mix62(h, buf_byte(mem + 2048, i) & 255);
 
 effect(mmap) fn gsd_apl_chk(mem:int, n:int) -> int =
   let h0 = gsd_mix62(1469598103934665603, n & 1023) in
@@ -1449,11 +1434,9 @@ effect(mmap, write) fn gsd_apl_append(mem:int, n:int) -> int =
 // Incremental APL WAL state at mem+1728..1799:
 // [1728] last_atlas5_fp, [1736] last_apl_off, [1744] last_apl_pre_h, [1752] last_apl_tot_fp,
 // [1760] apl_delta_ok, [1768] apl_cur_off, [1776] apl_cur_h, [1784] apl_rem, [1792] apl_applied.
-effect(mmap) fn gsd_apl_hbuf_step(h:int, i:int, ptr:int) -> int =
-  gsd_mix62(h, buf_byte(ptr, i) & 255);
+effect(mmap) fn gsd_apl_hbuf_step(h:int, i:int, ptr:int) -> int = gsd_mix62(h, buf_byte(ptr, i) & 255);
 
-effect(mmap) fn gsd_apl_hbuf(h:int, ptr:int, n:int) -> int =
-  n <= 0 ? h : iterate(gsd_apl_hbuf_step, n, h, ptr);
+effect(mmap) fn gsd_apl_hbuf(h:int, ptr:int, n:int) -> int = n <= 0 ? h : iterate(gsd_apl_hbuf_step, n, h, ptr);
 
 effect(mmap, read) fn gsd_apl_skip_step(st:int, i:int, rfd:int) -> int =
   let mem = st in
@@ -1996,8 +1979,7 @@ effect(mmap) fn gsd_trim_qlen_step(acc:int, i:int, mem:int) -> int =
   let c = buf_byte(rx, 11 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
-effect(mmap) fn gsd_buf_has_nl_step(found:int, i:int, ptr:int) -> int =
-  found != 0 ? found : (((buf_byte(ptr, i) & 255) == 10) ? 1 : 0);
+effect(mmap) fn gsd_buf_has_nl_step(found:int, i:int, ptr:int) -> int = found != 0 ? found : (((buf_byte(ptr, i) & 255) == 10) ? 1 : 0);
 
 effect(mmap, read) fn gsd_read_frame_step(pos:int, i:int, mem:int) -> int =
   let done = gsd_get_u64(mem, 1808) in
@@ -2177,8 +2159,7 @@ effect(mmap, net_tcp, fs_ro, fs_rw, read, write, close) fn gsd_accept_step(acc:i
   let cfd = sys_accept(srv, 0, 0) in
   cfd >= 0 ? (acc + gsd_handle_client(mem, cfd) + (i & 0)) : acc;
 
-effect(mmap, proc)
-fn gsd_ignore_sigpipe(act:int) -> int =
+effect(mmap, proc) fn gsd_ignore_sigpipe(act:int) -> int =
   let a = (gsd_put_u64(act, 0, 1) + gsd_put_u64(act, 8, 0) +
            gsd_put_u64(act, 16, 0) + gsd_put_u64(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
@@ -2498,8 +2479,7 @@ effect(mmap, fs_ro, read, close) fn gsd_detect_listen_fd(mem:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group)
-fn main() -> int =
+effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(37748736) in
   let u_sig = gsd_ignore_sigpipe(mem + 1024) in
   let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in
