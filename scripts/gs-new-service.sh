@@ -12,7 +12,7 @@ fi
 
 SVC_NAME="$1"
 PARENT_DIR="${2:-/tmp/gs-services}"
-ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 SVC_DIR="$PARENT_DIR/$SVC_NAME"
 BIN_DIR="$SVC_DIR/bin"
 SRC_FILE="$SVC_DIR/service.gs"

@@ -7,7 +7,7 @@ _has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) re
 _has_line() { while IFS= read -r _l || [ -n "$_l" ]; do [ "$_l" = "$1" ] && return 0; done < "$2"; return 1; }
 _has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 DEDUP="$SCRIPT_DIR/gs-std-dedup-check.sh"
 

@@ -5,7 +5,7 @@
 #   - integration/final-zero-legacy/gs_agentic_arena.elf
 set -eu
 
-ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 ARENA_DIR="$ROOT/benchmarks/agentic-arena"
 TASKS_TSV="$ARENA_DIR/tasks.tsv"
 SEM_INDEX="$ROOT/evolution/std-semantic-index.tsv"

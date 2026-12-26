@@ -16,7 +16,7 @@
 # Exit codes: 0 = PASS, 1 = VIOLATION, 2 = USAGE/PARSE ERROR.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(_dp="${BASH_SOURCE[0]}"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 LAW_ELF="$SCRIPT_DIR/pure-gs/gs_law_check.elf"
 
 if [ ! -x "$LAW_ELF" ]; then

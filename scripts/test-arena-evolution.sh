@@ -12,7 +12,7 @@
 # Emits: GS_ARENA_EVOLUTION=PASS ...
 set -eu
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-arena"
 KERNEL_SRC="$TOOL_DIR/arena_score_kernel.gs"
 KERNEL_ELF="$TOOL_DIR/gs_arena_score_kernel.elf"

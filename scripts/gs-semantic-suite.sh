@@ -28,7 +28,7 @@ done
 
 [ -d "$DIR" ] || { echo "GS_SEMANTIC_SUITE_ERROR: missing directory: $DIR" >&2; exit 1; }
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 PURE_DIR="$ROOT_DIR/selfhost-pure-gs"
 SEM_GATE="$PURE_DIR/gates/zero-md-semantic/semantic_policy_gate.elf"

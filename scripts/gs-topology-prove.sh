@@ -37,7 +37,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 VERIFIER="$ROOT_DIR/selfhost-pure-gs/gates/zero-md-semantic/topology_reachability_verifier.elf"
 PACK_LE="$ROOT_DIR/selfhost-pure-gs/bin/gs_pack_le.elf"

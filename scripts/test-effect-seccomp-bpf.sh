@@ -5,7 +5,7 @@
 # (0 python3, 0 grep, 0 cmp, 0 awk, 0 sed, 0 node).
 set -eu
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 DRV="${GS_DRIVER:-$REPO_ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf}"
 LP2="${GS_LAUNCHER:-$REPO_ROOT/selfhost-pure-gs/bin/gs_launcher_p2.elf}"
 HEX_ELF="$REPO_ROOT/scripts/pure-gs/gs_replay_hex.elf"
@@ -30,9 +30,10 @@ bad() {
 # 0. Zero-libc verification on toolchain binaries
 for bin in "$DRV" "$LP2" "$HEX_ELF" "$BPF_VERIFY_ELF"; do
   out="$(readelf -l -d "$bin" 2>/dev/null || true)"
-  case "$out" in *INTERP*) bad "INTERP in $bin" ;; *) ok "INTERP=0 $(basename "$bin")" ;; esac
-  case "$out" in *"(NEEDED)"*) bad "NEEDED in $bin" ;; *) ok "NEEDED=0 $(basename "$bin")" ;; esac
-  case "$out" in *DYNAMIC*) bad "DYNAMIC in $bin" ;; *) ok "DYNAMIC=0 $(basename "$bin")" ;; esac
+  _bn="${bin%/}"; _bn="${_bn##*/}"; _bn="${_bn:-/}"
+  case "$out" in *INTERP*) bad "INTERP in $bin" ;; *) ok "INTERP=0 $_bn" ;; esac
+  case "$out" in *"(NEEDED)"*) bad "NEEDED in $bin" ;; *) ok "NEEDED=0 $_bn" ;; esac
+  case "$out" in *DYNAMIC*) bad "DYNAMIC in $bin" ;; *) ok "DYNAMIC=0 $_bn" ;; esac
 done
 
 # 1. Positive compile + DET=true + runtime execution under auto-installed seccomp-BPF

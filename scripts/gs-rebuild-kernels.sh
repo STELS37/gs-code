@@ -27,7 +27,7 @@ if [ "$#" -eq 1 ]; then
   esac
 fi
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-rebuild-kernels.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT HUP INT TERM

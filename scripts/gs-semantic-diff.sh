@@ -18,7 +18,7 @@ HEAD="$2"
 [ -f "$BASE" ] || { echo "GS_SEMANTIC_DIFF_ERROR: missing base file: $BASE" >&2; exit 1; }
 [ -f "$HEAD" ] || { echo "GS_SEMANTIC_DIFF_ERROR: missing head file: $HEAD" >&2; exit 1; }
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 PURE_DIR="$ROOT_DIR/selfhost-pure-gs"
 GATE="$PURE_DIR/gates/zero-md-semantic/semantic_diff_gate.elf"

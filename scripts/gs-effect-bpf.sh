@@ -78,7 +78,7 @@ if [ "$MODE" = "--strip" ]; then
   exit 0
 fi
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 EFFECT_ELF="$SCRIPT_DIR/pure-gs/gs_effect_bpf.elf"
 if [ ! -x "$EFFECT_ELF" ]; then
   echo "GS_EFFECT_ERROR: missing elf: $EFFECT_ELF" >&2

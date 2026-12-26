@@ -18,7 +18,7 @@
 # Emits: GS_MODULAR_INC_S2S4=PASS ...
 set -eu
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 INC="$SCRIPT_DIR/gs-incremental-build.sh"
 MYVPN_SRC="$ROOT_DIR/apps/pure-gs/myvpn/main.gs"

@@ -10,7 +10,7 @@
 
 set -eu
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 BIN_DIR="$REPO_ROOT/selfhost-pure-gs/bin"
 ENV_EXEC="$BIN_DIR/gs_env_exec.elf"

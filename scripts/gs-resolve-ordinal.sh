@@ -6,5 +6,5 @@
 # Zero node/python/awk/perl/libc dependencies.
 set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 exec "$SCRIPT_DIR/pure-gs/gs_resolve_ordinal.elf" "$@"

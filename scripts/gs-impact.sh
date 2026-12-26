@@ -89,7 +89,7 @@ if [ ! -f "$FILE" ]; then
 fi
 
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 IMPACT_ELF="$SCRIPT_DIR/pure-gs/gs_impact.elf"
 if [ ! -x "$IMPACT_ELF" ]; then
   echo "GS_IMPACT=FAIL reason=missing_elf path=$IMPACT_ELF" >&2

@@ -6,7 +6,7 @@
 
 set -eu
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 mkdir -p "$REPO_ROOT/.gs-cache"
 TMPDIR_WAVE1="$REPO_ROOT/.gs-cache/.gs-skip-abi-wave1-$$"

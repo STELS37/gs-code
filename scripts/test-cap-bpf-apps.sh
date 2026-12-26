@@ -4,7 +4,7 @@
 # Verifies 6/6 exact output parity on zero and nz vectors and measures BPF overhead (ms/call).
 set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
 ENV_EXEC="$BIN_DIR/gs_env_exec.elf"

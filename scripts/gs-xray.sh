@@ -36,7 +36,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 
 if [ "$MODE" = "audit" ]; then
   [ -e "$ENTRY" ] || { echo "GS_XRAY_ERROR: missing path: $ENTRY" >&2; exit 1; }

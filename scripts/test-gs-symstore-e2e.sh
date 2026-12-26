@@ -7,7 +7,7 @@ set -eu
 _has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) return 0 ;; esac; done < "$2"; return 1; }
 _has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-symbol-store"
 CORE_SH="$TOOL_DIR/gs-symbol-store.sh"
 CORE_ELF="$TOOL_DIR/gs_symbol_store_core.elf"

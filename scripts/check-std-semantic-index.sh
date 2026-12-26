@@ -6,7 +6,7 @@
 set -eu
 export LC_ALL=C
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 DEDUP_ELF="$ROOT/tools/gs-std-dedup/gs_std_dedup.elf"
 VERIFY_ELF="$SCRIPT_DIR/pure-gs/gs_std_index_verify.elf"

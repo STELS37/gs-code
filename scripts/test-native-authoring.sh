@@ -11,7 +11,7 @@ _has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) re
 _has_line() { while IFS= read -r _l || [ -n "$_l" ]; do [ "$_l" = "$1" ] && return 0; done < "$2"; return 1; }
 _has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-native-authoring"
 CORE_DIR="$REPO_ROOT/selfhost-pure-gs/gates/native-authoring-kernel-v2"
 KERNEL_SRC="$TOOL_DIR/authoring_kernel.gs"

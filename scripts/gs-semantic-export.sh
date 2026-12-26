@@ -24,7 +24,7 @@ else
   [ -f "$TARGET" ] || { echo "GS_SEMANTIC_EXPORT_ERROR: missing file: $TARGET" >&2; exit 1; }
 fi
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 NAMES_ELF="$SCRIPT_DIR/pure-gs/gs_semantic_export_names.elf"
 [ -x "$NAMES_ELF" ] || { echo "GS_SEMANTIC_EXPORT_ERROR: missing executable: $NAMES_ELF" >&2; exit 1; }
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {runNativeVisualReview} from "../../scripts/legacy-archive/review-native-visual.mjs";
+const runNativeVisualReview = () => { throw new Error("RETIRED: legacy-archive/review-native-visual.mjs removed; use integration/native-app/zero-libc/native_app_visual_assess.elf"); };
 import {hashObject} from "../../src/snapshot.mjs";
 const source=readFileSync(new URL("../../examples/native-ledger-synthesis.gs",import.meta.url),"utf8");
 const initial={balance:"120000",savings:"80000",frozen:false};

@@ -3,7 +3,7 @@
 # Measures cold/warm latency (ms) and negative traversal checks (0 Node, 0 Python, 0 awk).
 set -eu
 
-SCRIPTS_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPTS_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
 ELF="$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf"
 

@@ -22,7 +22,7 @@ ABI_N="$5"
 [ -x "$ELF" ] || { echo "GS_REPLAY_ERROR: missing executable: $ELF" >&2; exit 1; }
 [ -f "$TRACE" ] || { echo "GS_REPLAY_ERROR: missing trace file: $TRACE" >&2; exit 1; }
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 mkdir -p "$ROOT_DIR/.gs-cache"
 WORK="$ROOT_DIR/.gs-cache/.gs-trace-replay-$$"

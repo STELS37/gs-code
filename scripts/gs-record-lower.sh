@@ -58,7 +58,7 @@ if [ "$MODE" = "0" ] && [ -z "$SCHEMAS" ]; then
   fi
 fi
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ELF="$SCRIPT_DIR/pure-gs/gs_record_lower.elf"
 [ -x "$ELF" ] || { echo "GS_RECORD_ERROR: missing $ELF" >&2; exit 1; }
 

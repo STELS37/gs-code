@@ -11,8 +11,8 @@
 
 set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
+ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)"
 MANIFEST="$ROOT_DIR/std/manifest.tsv"
 COMPILER="$SCRIPT_DIR/gs-selfhost-compile.sh"
 RECORD_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
@@ -73,8 +73,8 @@ trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
 canon_path() {
   _cp="$1"
-  _cd="$(cd "$(dirname "$_cp")" && pwd)"
-  printf '%s/%s\n' "$_cd" "$(basename "$_cp")"
+  _cd="$(cd "$(_dp="$_cp"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
+  _cb="${_cp%/}"; _cb="${_cb##*/}"; printf '%s/%s\n' "$_cd" "${_cb:-/}"
 }
 
 ENTRY_CANON="$(canon_path "$ENTRY")"

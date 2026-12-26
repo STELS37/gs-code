@@ -5,7 +5,7 @@
 # (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
 set -eu
 
-REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-symbol-store"
 KERNEL_SRC="$TOOL_DIR/symbol_store_kernel.gs"
 KERNEL_ELF="$TOOL_DIR/gs_symbol_store_kernel.elf"

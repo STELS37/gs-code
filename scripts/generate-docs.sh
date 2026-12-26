@@ -6,7 +6,7 @@
 #   - gs_generate_docs.elf (byte-exact docs/vision.json -> docs/VISION.md + artifact verification)
 set -eu
 
-DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/.." && pwd)
 GEN_DIR="$ROOT/scripts/zero-libc-generators"
 

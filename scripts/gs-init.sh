@@ -10,10 +10,10 @@ if [ "$#" -lt 1 ]; then
 fi
 
 TARGET="$1"
-NAME="${2:-$(basename "$TARGET")}"
+_tb="${TARGET%/}"; _tb="${_tb##*/}"; NAME="${2:-${_tb:-/}}"
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
+ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)"
 
 if [ -e "$TARGET" ] && [ -n "$(ls -A "$TARGET" 2>/dev/null || true)" ]; then
   echo "GS_INIT_ERROR: target directory is not empty: $TARGET" >&2
@@ -34,7 +34,7 @@ GSEOF
 cat > "$TARGET/build.sh" << BEOF
 #!/bin/sh
 set -eu
-DIR="\$(cd "\$(dirname "\$0")" && pwd)"
+DIR="\$(cd "\$(_dp="\$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 if [ -n "\${GS_CODE_ROOT:-}" ]; then
   ROOT="\$GS_CODE_ROOT"
 elif [ -x "\$DIR/../../scripts/gs-build.sh" ]; then
@@ -49,7 +49,7 @@ chmod +x "$TARGET/build.sh"
 cat > "$TARGET/smoke.sh" << SEOF
 #!/bin/sh
 set -eu
-DIR="\$(cd "\$(dirname "\$0")" && pwd)"
+DIR="\$(cd "\$(_dp="\$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 if [ -n "\${GS_CODE_ROOT:-}" ]; then
   ROOT="\$GS_CODE_ROOT"
 elif [ -x "\$DIR/../../scripts/gs-build.sh" ]; then

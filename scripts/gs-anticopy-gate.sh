@@ -78,7 +78,7 @@ for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
         printf '%s  %s\n' "$_h" "$f"
       done > "$TMPD/hashes.txt"
     fi
-    DUPS="$(sort "$TMPD/hashes.txt" | uniq -d -w 64)"
+    DUPS="$(sort "$TMPD/hashes.txt" | ( _prev_h=""; _prev_l=""; _emitted=0; while IFS= read -r _hl || [ -n "$_hl" ]; do _h="${_hl%% *}"; if [ -n "$_prev_h" ] && [ "$_h" = "$_prev_h" ]; then if [ "$_emitted" -eq 0 ]; then printf '%s\n' "$_prev_l"; _emitted=1; fi; else _prev_h="$_h"; _prev_l="$_hl"; _emitted=0; fi; done ))"
     if [ -n "$DUPS" ]; then
       echo "GS_ANTICOPY_GATE=FAIL reason=dup_gs_in_tree tree=$tree" >&2
       echo "$DUPS" >&2

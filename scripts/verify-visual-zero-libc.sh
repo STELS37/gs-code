@@ -2,7 +2,7 @@
 # Wave B zero-libc visual parity gate (0 Node.js dependencies).
 set -eu
 
-ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
 SRC="$ROOT/integration/native-visual-zero-libc/gs_visual_parity.gs"
 PACK="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
 OD="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"

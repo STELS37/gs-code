@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {hashObject} from "../../src/snapshot.mjs";
 import {describeNativeVisualRevision} from "../../src/native-visual-revision.mjs";
-import {runNativeVisualRevision} from "../../scripts/legacy-archive/revise-native-visual.mjs";
+const runNativeVisualRevision = () => { throw new Error("RETIRED: legacy-archive/revise-native-visual.mjs removed; use selfhost-pure-gs/cores-bundle-29/bin/gs_visual_revision_core.elf"); };
 import {createNativeHttpServer} from "../../src/native-http.mjs";
 import {createChromiumSession} from "./chromium.mjs";
 const source=readFileSync(new URL("../../examples/native-visual-repair.gs",import.meta.url),"utf8");

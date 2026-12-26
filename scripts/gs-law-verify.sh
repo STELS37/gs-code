@@ -21,7 +21,7 @@ if [ "$1" = "--dir" ]; then
   [ "$#" -ge 2 ] || { echo "GS_LAW_ERROR: --dir requires <directory>" >&2; exit 2; }
   DIR_TARGET="$2"
   [ -d "$DIR_TARGET" ] || { echo "GS_LAW_ERROR: missing directory: $DIR_TARGET" >&2; exit 1; }
-  _sdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  _sdir=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
   _rdir=$(CDPATH= cd -- "$_sdir/.." && pwd)
   mkdir -p "$_rdir/.gs-cache"
   _dwork="$_rdir/.gs-cache/.gs-law-dir-$$"
@@ -92,7 +92,7 @@ fi
 ENTRY="$1"
 [ -f "$ENTRY" ] || { echo "GS_LAW_ERROR: missing file: $ENTRY" >&2; exit 1; }
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 SEM_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
 REC_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
