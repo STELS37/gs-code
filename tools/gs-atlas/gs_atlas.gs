@@ -810,16 +810,35 @@ effect(mmap) fn ga_scan_mentions(ctx:int, buf:int, n:int, excl_fidx:int) -> int 
     r1 & 0
   );
 
-/// Scan a text file at relpath for .gs basename mentions (for ci/, .githooks/, AGENTS.md, etc.).
+/// Streaming chunk step for ga_scan_ref_file (handles multi-MB .gsbundle files up to 64 MiB).
+effect(mmap, fs_ro, fs_rw) fn ga_ref_chunk_step(st:int, ci:int, rbuf:int) -> int =
+  let done = ga_get64(st, 24) in
+  done != 0 ? st : (
+    let fd = ga_get64(st, 0) in
+    let ov = ga_get64(st, 8) in
+    let ctx = ga_get64(st, 16) in
+    let n = sys_read(fd, rbuf + ov, 2097000 - ov) in
+    n <= 0 ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) : (
+      let tot = ov + n in
+      let u0 = ga_scan_mentions(ctx, rbuf, tot, 0 - 1) in
+      let nov = tot > 128 ? 128 : tot in
+      let u1 = (n == (2097000 - ov)) ? ga_memcpy(rbuf, rbuf + (tot - nov), nov) : 0 in
+      let u2 = ga_put64(st, 8, nov) + (n < (2097000 - ov) ? ga_put64(st, 24, 1) : 0) in
+      st + ((u0 + u1 + u2) & 0)
+    )
+  );
+
+/// Scan a text file (including multi-MB .gsbundle) at relpath for .gs basename mentions.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int) -> int =
   let mem = ga_get64(ctx, 144) in
   let rbuf = mem + 44784128 in
   let fd = sys_openat(0 - 100, relpath, 0, 0) in
   fd < 0 ? 0 : (
-    let n = sys_read(fd, rbuf, 2097000) in
+    let st = mem + 46881280 + 192 in
+    let u0 = ga_put64(st, 0, fd) + ga_put64(st, 8, 0) + ga_put64(st, 16, ctx) + ga_put64(st, 24, 0) in
+    let r = iterate(ga_ref_chunk_step, 32, st + (u0 & 0), rbuf) in
     let cl = sys_close(fd) in
-    let u = n > 0 ? ga_scan_mentions(ctx, rbuf, n, 0 - 1) : 0 in
-    (cl + u) & 0
+    (r + cl) & 0
   );
 
 /// Check if haystack[0..hlen) contains needle[0..nlen) (case-sensitive).
@@ -1129,7 +1148,11 @@ effect(mmap) fn ga_is_ref_text_file(dir_p:int, dlen:int, name:int, nlen:int) -> 
       ) ? 1 : 0 in
       let e5 = nlen >= 7 && ga_ub(name, nlen - 6) == 46 &&
                c5 == 106 && c4 == 115 && c3 == 111 && c2 == 110 && c1 == 108 ? 1 : 0 in
-      (e2 + e3 + e4 + e5) > 0 ? 1 : 0
+      let e9 = nlen >= 10 && ga_ub(name, nlen - 9) == 46 &&
+               ga_ub(name, nlen - 8) == 103 && ga_ub(name, nlen - 7) == 115 &&
+               ga_ub(name, nlen - 6) == 98 && c5 == 117 && c4 == 110 &&
+               c3 == 100 && c2 == 108 && c1 == 101 ? 1 : 0 in
+      (e2 + e3 + e4 + e5 + e9) > 0 ? 1 : 0
     )
   );
 
@@ -1551,7 +1574,7 @@ effect(mmap) fn ga_file_tail_step(ctx:int, ti:int, fbuf:int) -> int =
   ga_file_byte_step(ctx, ga_get64(ctx, 480) + ti, fbuf);
 
 /// Open and scan a single .gs file at relpath in strict O(N) time with SWAR u64 line skip.
-effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int) -> int =
+effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int, fidx:int) -> int =
   let mem = ga_get64(ctx, 144) in
   let fbuf = mem + 1183744 in
   let fd = sys_openat(0 - 100, relpath, 0, 0) in
@@ -1559,12 +1582,12 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int) ->
     let n = sys_read(fd, fbuf, 2097000) in
     let cl = sys_close(fd) in
     n <= 0 ? (cl & 0) : (
-      let fidx = ga_register_gs_file(ctx, relpath, rlen) in
+      let uf = ga_put64(ctx, 272, fidx) in
       let words = n >> 3 in
       let tail = n & 7 in
       let u0 = ga_put64(ctx, 96, relpath) + ga_put64(ctx, 104, rlen) + ga_put64(ctx, 152, n) + ga_put64(ctx, 480, words * 8) in
       let u1 = ga_put64(ctx, 160, 1) + ga_put64(ctx, 176, 0) + ga_put64(ctx, 184, 0) + ga_put64(ctx, 456, 0) in
-      let r0 = words > 0 ? iterate(ga_file_word_step, words, ctx + ((u0 + u1) & 0), fbuf) : (ctx + ((u0 + u1) & 0)) in
+      let r0 = words > 0 ? iterate(ga_file_word_step, words, ctx + ((uf + u0 + u1) & 0), fbuf) : (ctx + ((uf + u0 + u1) & 0)) in
       let r = tail > 0 ? iterate(ga_file_tail_step, tail, r0, fbuf) : r0 in
       let um = ga_scan_mentions(ctx, fbuf, n, fidx) in
       (r + um + cl) & 0
@@ -1672,13 +1695,22 @@ effect(mmap) fn ga_msort_all(ctx:int, ord:int, tmp:int, pcnt:int) -> int =
   let uc = need_cp == 1 ? buf_copy(ord, tmp, pcnt * 8) : 0 in
   c11 + (uc & 0);
 
-/// Scan the i-th sorted .gs path from pending_paths[order[i]].
+/// Pass 1: register the i-th sorted .gs file into files_buf/file_meta/base_ht BEFORE mention scanning.
+effect(mmap) fn ga_register_sorted_step(ctx:int, i:int, ord:int) -> int =
+  let mem = ga_get64(ctx, 144) in
+  let idx = ga_get64(ord, i * 8) in
+  let cpath = mem + 47100000 + (idx * 256) in
+  let clen = ga_strlen(cpath, 250, mem + 1052672) in
+  let u = clen > 0 ? ga_register_gs_file(ctx, cpath, clen) : 0 in
+  ctx + (u & 0);
+
+/// Pass 2: scan the i-th sorted .gs path from pending_paths[order[i]] with complete base_ht.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_sorted_step(ctx:int, i:int, ord:int) -> int =
   let mem = ga_get64(ctx, 144) in
   let idx = ga_get64(ord, i * 8) in
   let cpath = mem + 47100000 + (idx * 256) in
   let clen = ga_strlen(cpath, 250, mem + 1052672) in
-  let u = clen > 0 ? ga_scan_gs_file(ctx, cpath, clen) : 0 in
+  let u = clen > 0 ? ga_scan_gs_file(ctx, cpath, clen, i) : 0 in
   ctx + (u & 0);
 
 /// Collect a .gs file path into pending_paths (sorted after BFS walk for cross-host determinism).
@@ -1854,12 +1886,20 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
     (w0 + w1 + w2 + cl) & 0
   );
 
-/// Check whether --full flag was passed as argv[2].
-effect(mmap) fn ga_has_full_flag(ac:int) -> int =
-  ac < 3 ? 0 : (
-    let p = cli_argv_ptr(2) in
-    (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 102) ? 1 : 0
+/// Check whether argv[2..ac-1] contains a "--<c2>..." flag.
+effect(mmap) fn ga_has_flag_step(found:int, i:int, c2:int) -> int =
+  found != 0 ? 1 : (
+    let p = cli_argv_ptr(i + 2) in
+    (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == c2) ? 1 : 0
   );
+
+/// Check whether --full flag was passed anywhere in argv[2..ac-1].
+effect(mmap) fn ga_has_full_flag(ac:int) -> int =
+  ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 102);
+
+/// Check whether --no-reload flag was passed anywhere in argv[2..ac-1].
+effect(mmap) fn ga_has_no_reload_flag(ac:int) -> int =
+  ac < 3 ? 0 : iterate(ga_has_flag_step, ac - 2, 0, 110);
 
 /// Mix 64-bit value into FNV-1a accumulator.
 fn ga_fp_mix1(acc:int, v:int) -> int =
@@ -1991,6 +2031,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, 
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in
+  let no_reload = ga_has_no_reload_flag(cli_argc()) in
   let ctx = mem in
   let sc = mem + 1052672 + 16384 in
   let dbuf = mem + 1118208 in
@@ -2016,7 +2057,8 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
   let fp_ok = is_gc == 0 ? ga_fp_compute(mem, ord, pcnt) : 0 in
   let fp_hit = (force_full == 0 && fp_ok == 1) ? ga_fp_try_hit(mem, pcnt) : 0 in
   fp_hit == 1 ? 0 : (
-    let wctx = pcnt > 0 ? iterate(ga_scan_sorted_step, pcnt, wctx1, ord) : wctx1 in
+    let wctx2 = pcnt > 0 ? iterate(ga_register_sorted_step, pcnt, wctx1, ord) : wctx1 in
+    let wctx = pcnt > 0 ? iterate(ga_scan_sorted_step, pcnt, wctx2, ord) : wctx2 in
     let p = mem + 2048 in
     let umk = sys_mkdirat(0 - 100, ga_path_evo_dir(p), 493) in
     let rchk = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0)) in
@@ -2072,7 +2114,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     let wout = ga_print_sync_or_gc(is_gc, wctx, fctx, uctx, dang, sc) in
     let err = ws + wc + wu + wsum + wdebt + wboot + (dang > 0 ? 1 : 0) in
     let ufp = (is_gc == 0 && err == 0 && fp_ok == 1) ? ga_fp_save(mem, pcnt, wctx, fctx, uctx, dang) : 0 in
-    let nr = ga_notify_gsd_reload(mem) in
+    let nr = no_reload == 1 ? 0 : ga_notify_gsd_reload(mem) in
     (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + ufp + nr) & 0)
   );
 
