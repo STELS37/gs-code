@@ -1,5 +1,5 @@
 fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
-    (writers < 8 || writers > 512) ? 101
+    (writers < 8 || writers > 1024) ? 101
     : ((writers > max_writers) ? 102
     : ((lock_conflicts != 0) ? 103
     : ((retries_exhausted != 0) ? 104
@@ -93,6 +93,16 @@ fn gc_crash_fuzz_check(writers: int, committed: int, dupes: int, merkle_match: i
     : ((max_wait_ms > 3000) ? 207
     : 0))))));
 
+fn swarm1024_merkle_proof_check(writers: int, committed: int, dupes: int, proofs_ok: int, proofs_total: int, gc_reclaimed: int, max_wait_ms: int) -> int =
+    (writers < 1024) ? 211
+    : ((committed != writers) ? 212
+    : ((dupes != 0) ? 213
+    : ((proofs_total < 16) ? 214
+    : ((proofs_ok != proofs_total) ? 215
+    : ((gc_reclaimed < 8) ? 216
+    : ((max_wait_ms > 5000) ? 217
+    : 0))))));
+
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
     (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
     : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
@@ -105,4 +115,5 @@ fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int
     : ((mode == 9) ? storm_checkpoint_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 10) ? wal_rotation_replay_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 11) ? gc_crash_fuzz_check(a1, a2, a3, a4, a5, a6, a7)
-    : 250))))))))));
+    : ((mode == 12) ? swarm1024_merkle_proof_check(a1, a2, a3, a4, a5, a6, a7)
+    : 250)))))))))));
