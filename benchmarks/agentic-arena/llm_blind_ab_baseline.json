@@ -1,0 +1,180 @@
+{
+  "arms": {
+    "arm_A": {
+      "context_tokens": null,
+      "deterministic_baseline": {
+        "approx_source_tokens_heuristic": 85,
+        "binary_bytes": 0,
+        "checksum": "809134000",
+        "compile_ms": 0.0,
+        "latency_p50_us": 111298.3,
+        "latency_p95_us": 144699.1,
+        "peak_rss_kb": 68992,
+        "runtime": "node v22.23.5 (strip-types)",
+        "source_bytes": 337,
+        "status": "PASS",
+        "time_to_green_ms": 144.699
+      },
+      "pass_at_1": null,
+      "pass_at_3": null,
+      "regressions": null
+    },
+    "arm_B": {
+      "context_tokens": null,
+      "deterministic_baseline": {
+        "approx_source_tokens_heuristic": 166,
+        "binary_bytes": 2233688,
+        "checksum": "809134000",
+        "compile_ms": 313.42,
+        "latency_p50_us": 2353.0,
+        "latency_p95_us": 2882.2,
+        "peak_rss_kb": 11908,
+        "runtime": "go version go1.24.4 linux/amd64",
+        "source_bytes": 662,
+        "status": "PASS",
+        "time_to_green_ms": 315.928
+      },
+      "pass_at_1": null,
+      "pass_at_3": null,
+      "regressions": null
+    },
+    "arm_C": {
+      "context_tokens": null,
+      "deterministic_baseline": {
+        "approx_source_tokens_heuristic": 63,
+        "binary_bytes": 0,
+        "checksum": "809134000",
+        "compile_ms": 0.0,
+        "latency_p50_us": 61503.4,
+        "latency_p95_us": 69965.5,
+        "peak_rss_kb": 12916,
+        "runtime": "Python 3.13.5",
+        "source_bytes": 252,
+        "status": "PASS",
+        "time_to_green_ms": 57.551
+      },
+      "pass_at_1": null,
+      "pass_at_3": null,
+      "regressions": null
+    },
+    "arm_D": {
+      "context_tokens": null,
+      "deterministic_baseline": {
+        "rc": 3,
+        "runtime": "zero-libc-elf64",
+        "status": "FAIL"
+      },
+      "pass_at_1": null,
+      "pass_at_3": null,
+      "regressions": null
+    },
+    "arm_E": {
+      "context_tokens": null,
+      "deterministic_baseline": {
+        "approx_source_tokens_heuristic": 139,
+        "binary_bytes": 4363504,
+        "checksum": "809134000",
+        "compile_ms": 349.212,
+        "latency_p50_us": 1336.6,
+        "latency_p95_us": 1712.5,
+        "peak_rss_kb": 11908,
+        "runtime": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+        "source_bytes": 556,
+        "status": "PASS",
+        "time_to_green_ms": 350.711
+      },
+      "pass_at_1": null,
+      "pass_at_3": null,
+      "regressions": null
+    }
+  },
+  "baseline_tasks_count": 30,
+  "bench_iters": 1000,
+  "blind_commitment_sha256": "ac73fb676581f50ecafc183eea216e91e469650f82f5a7fb0b6f83ebca92a1cc",
+  "cross_lang_checksum_parity": true,
+  "cross_lang_checksum_value": "809134000",
+  "languages": {
+    "go": {
+      "approx_source_tokens_heuristic": 166,
+      "binary_bytes": 2233688,
+      "checksum": "809134000",
+      "compile_ms": 313.42,
+      "latency_p50_us": 2353.0,
+      "latency_p95_us": 2882.2,
+      "peak_rss_kb": 11908,
+      "runtime": "go version go1.24.4 linux/amd64",
+      "source_bytes": 662,
+      "status": "PASS",
+      "time_to_green_ms": 315.928
+    },
+    "gs_v2": {
+      "rc": 3,
+      "runtime": "zero-libc-elf64",
+      "status": "FAIL"
+    },
+    "python": {
+      "approx_source_tokens_heuristic": 63,
+      "binary_bytes": 0,
+      "checksum": "809134000",
+      "compile_ms": 0.0,
+      "latency_p50_us": 61503.4,
+      "latency_p95_us": 69965.5,
+      "peak_rss_kb": 12916,
+      "runtime": "Python 3.13.5",
+      "source_bytes": 252,
+      "status": "PASS",
+      "time_to_green_ms": 57.551
+    },
+    "rust": {
+      "approx_source_tokens_heuristic": 139,
+      "binary_bytes": 4363504,
+      "checksum": "809134000",
+      "compile_ms": 349.212,
+      "latency_p50_us": 1336.6,
+      "latency_p95_us": 1712.5,
+      "peak_rss_kb": 11908,
+      "runtime": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+      "source_bytes": 556,
+      "status": "PASS",
+      "time_to_green_ms": 350.711
+    },
+    "typescript": {
+      "approx_source_tokens_heuristic": 85,
+      "binary_bytes": 0,
+      "checksum": "809134000",
+      "compile_ms": 0.0,
+      "latency_p50_us": 111298.3,
+      "latency_p95_us": 144699.1,
+      "peak_rss_kb": 68992,
+      "runtime": "node v22.23.5 (strip-types)",
+      "source_bytes": 337,
+      "status": "PASS",
+      "time_to_green_ms": 144.699
+    }
+  },
+  "llm_evaluation": {
+    "api_keys_checked": [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "OPENROUTER_API_KEY",
+      "DEEPSEEK_API_KEY",
+      "XAI_API_KEY",
+      "GROQ_API_KEY",
+      "MISTRAL_API_KEY"
+    ],
+    "api_keys_present": [],
+    "context_tokens": null,
+    "llm_mode": "UNCONFIGURED_NO_API_KEY",
+    "note": "No external LLM API keys configured; all LLM metrics honestly left null (zero fabrication).",
+    "pass_at_1": null,
+    "pass_at_3": null,
+    "regressions": null
+  },
+  "panel_size": 52,
+  "panel_unique_domains": 52,
+  "schema": "gs-llm-blind-ab-harness-v1",
+  "seed": 20261226,
+  "v2_corpus_count": 1000
+}
