@@ -788,6 +788,522 @@ fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
   let u0 = wr_u32(b, 272, sz) in
   sz > 0 ? iterate(emit_src_lines_step, 16384 + u0 * 0, 0, b) : acc;
 
+
+// =====================================================================
+// Sound Reachability Slicing & Witness-Aware Dead-Branch Pruning
+// (zero recursion, pure-GS, mmap arena at b+2097152..b+3145727)
+//   2097152..2621439 : src_all (concatenated non-import source, <=512 KiB)
+//   2621440..2883583 : out_all (pruned fn bodies, <=256 KiB)
+//   2883584..2949119 : sfn_tbl (512 entries * 48 B)
+//   2949120..3014655 : sfn_wvals (512 entries * 16 signed i64 = 128 B/fn)
+//   3014656..3015679 : slicer state
+// =====================================================================
+
+fn sl_wr_u32(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, v & 255) in
+  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  w0 + w1 + w2 + w3;
+
+fn sl_wr_i64(b:int, off:int, v:int) -> int =
+  let w0 = sl_wr_u32(b, off, v & 4294967295) in
+  let w1 = sl_wr_u32(b, off + 4, (v >> 32) & 4294967295) in
+  w0 + w1;
+
+fn sl_rd_i64(b:int, off:int) -> int =
+  let lo = rd_u32(b, off) in
+  let hi = rd_u32(b, off + 4) in
+  lo + (hi << 32);
+
+fn sl_is_digit(c:int) -> int =
+  (c >= 48 && c <= 57) ? 1 : 0;
+
+// Emit non-import line from b+147456 into src_all (b+2097152)
+fn sl_append_line_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let sz = rd_u32(b, 272) in
+  p >= sz ? (1048576 + p) :
+  let u0 = wr_u32(b, 296, 147456) in
+  let u1 = wr_u32(b, 308, sz) in
+  let le = (iterate(find_nl_step, 4096 + (u0 + u1) * 0, p, b)) % 1048576 in
+  let le2 = (le > p && buf_byte(b, 147456 + le - 1) == 13) ? (le - 1) : le in
+  let u2 = wr_u32(b, 308, le2) in
+  let s0 = (iterate(trim_l_step, 512 + u2 * 0, p, b)) % 1048576 in
+  let is_imp = match_kw_import(b, 147456 + s0, le2 - s0) in
+  let r = is_imp == 1 ? 0 : (
+    let dst = rd_u32(b, 3014656) in
+    let llen = le2 - p in
+    (dst + llen + 1) >= 524280 ? 0 :
+    let wc = copy_bb(b, 2097152 + dst, 147456 + p, llen) in
+    let wn = buf_set_byte(b, 2097152 + dst + llen, 10) in
+    sl_wr_u32(b, 3014656, dst + llen + 1 + (wc + wn) * 0)
+  ) in
+  (le < sz ? (le + 1) : sz) + r * 0;
+
+effect(openat, read, write, close, exit_group)
+fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
+  let fp = cli_argv_ptr(4 + idx) in
+  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  fd < 0 ? die_code(13) :
+  let fst = sys_fstat(fd, b) in
+  let sz = fst == 0 ? rd_u64(b, 48) : 0 in
+  let got = sz > 0 ? sys_read(fd, b + 147456, sz) : 0 in
+  let cl = sys_close(fd) in
+  (fst != 0 || got != sz || cl != 0) ? die_code(14) :
+  let u0 = wr_u32(b, 272, sz) in
+  sz > 0 ? iterate(sl_append_line_step, 16384 + u0 * 0, 0, b) : acc;
+
+// Scan to matching ';' outside strings/comments starting at p in src_all
+fn sl_find_semi_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014656) in
+  p >= endp ? (1048576 + endp) :
+  buf_byte(b, 2097152 + p) == 59 ? (1048576 + p) : (p + 1);
+
+// Find '=' after ')' at depth 0 starting at p in src_all
+fn sl_find_eq_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014656) in
+  p >= endp ? (1048576 + endp) :
+  buf_byte(b, 2097152 + p) == 61 ? (1048576 + p) : (p + 1);
+
+// Skip horizontal/any whitespace in src_all starting at p (bounded by endp in 3014672)
+fn sl_skip_ws_src_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014672) in
+  (p < endp && is_ws(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
+
+fn sl_skip_ws_src(b:int, p:int, endp:int) -> int =
+  let u0 = sl_wr_u32(b, 3014672, endp) in
+  (iterate(sl_skip_ws_src_step, 256 + u0 * 0, p, b)) % 1048576;
+
+// Scan identifier in src_all
+fn sl_scan_id_src_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014672) in
+  (p < endp && is_alnum(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
+
+fn sl_scan_id_src(b:int, p:int, endp:int) -> int =
+  let u0 = sl_wr_u32(b, 3014672, endp) in
+  (iterate(sl_scan_id_src_step, 256 + u0 * 0, p, b)) % 1048576;
+
+// Index all top-level `fn <name>(<p0>...) ... = ...;` entries in src_all
+fn sl_index_fn_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let slen = rd_u32(b, 3014656) in
+  p >= slen ? (1048576 + p) :
+  let at_bol = (p == 0 || buf_byte(b, 2097152 + p - 1) == 10) ? 1 : 0 in
+  let is_fn = (at_bol == 1 && match_kw_fn(b, 2097152 + p, slen - p) == 1) ? 1 : 0 in
+  is_fn == 0 ? (
+    let u0 = wr_u32(b, 296, 2097152) in
+    let u1 = wr_u32(b, 308, slen) in
+    let le = (iterate(find_nl_step, 65536 + (u0 + u1) * 0, p, b)) % 1048576 in
+    le < slen ? (le + 1) : (1048576 + slen)
+  ) : (
+    let ns0 = sl_skip_ws_src(b, p + 2, slen) in
+    let ns1 = sl_scan_id_src(b, ns0, slen) in
+    let u0 = wr_u32(b, 296, 2097152) in
+    let u1 = wr_u32(b, 308, slen) in
+    let u2 = wr_u32(b, 312, 40) in
+    let lp = (iterate(find_char_step, 256 + (u0 + u1 + u2) * 0, ns1, b)) % 1048576 in
+    let p0s = sl_skip_ws_src(b, lp + 1, slen) in
+    let p0e = sl_scan_id_src(b, p0s, slen) in
+    let eqp = (iterate(sl_find_eq_step, 4096, p0e, b)) % 1048576 in
+    let semi = (iterate(sl_find_semi_step, 65536, eqp + 1, b)) % 1048576 in
+    let fcnt = rd_u32(b, 3014664) in
+    (fcnt >= 512 || eqp >= slen || semi >= slen) ? (1048576 + slen) : (
+      let eb = 2883584 + fcnt * 48 in
+      let w0 = sl_wr_u32(b, eb + 0, ns0) in
+      let w1 = sl_wr_u32(b, eb + 4, ns1 - ns0) in
+      let w2 = sl_wr_u32(b, eb + 8, p) in
+      let w3 = sl_wr_u32(b, eb + 12, eqp + 1) in
+      let w4 = sl_wr_u32(b, eb + 16, semi + 1) in
+      let w5 = sl_wr_u32(b, eb + 20, p0s) in
+      let w6 = sl_wr_u32(b, eb + 24, p0e - p0s) in
+      let w7 = sl_wr_u32(b, eb + 28, 0) in
+      let w8 = sl_wr_u32(b, eb + 32, 0) in
+      let w9 = sl_wr_u32(b, eb + 36, 0) in
+      let w10 = sl_wr_u32(b, eb + 40, 0) in
+      let w11 = sl_wr_u32(b, eb + 44, 0) in
+      let wc = sl_wr_u32(b, 3014664, fcnt + 1 + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11)*0) in
+      (semi + 1) + wc * 0
+    )
+  );
+
+// Lookup sfn index by name at absolute offset qoff, len qlen
+fn sl_find_sfn_step(acc:int, i:int, b:int) -> int =
+  acc >= 0 ? acc :
+  let qoff = rd_u32(b, 3014744) in
+  let qlen = rd_u32(b, 3014748) in
+  let eb = 2883584 + i * 48 in
+  let noff = rd_u32(b, eb + 0) in
+  let nlen = rd_u32(b, eb + 4) in
+  eq_bb(b, qoff, qlen, 2097152 + noff, nlen) == 1 ? i : acc;
+
+fn sl_find_sfn(b:int, qoff:int, qlen:int) -> int =
+  let fcnt = rd_u32(b, 3014664) in
+  let u0 = sl_wr_u32(b, 3014744, qoff) in
+  let u1 = sl_wr_u32(b, 3014748, qlen) in
+  iterate(sl_find_sfn_step, fcnt + (u0 + u1) * 0, 0 - 1, b);
+
+// Parse signed integer at b + base + [p, endp), storing result in 3014700, next_p in 3014708, ok in 3014696
+fn sl_parse_int_digits_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let base = rd_u32(b, 3014716) in
+  let endp = rd_u32(b, 3014672) in
+  p >= endp ? (1048576 + p) :
+  let ch = buf_byte(b, base + p) in
+  sl_is_digit(ch) == 0 ? (1048576 + p) :
+  let cur = sl_rd_i64(b, 3014700) in
+  let u = sl_wr_i64(b, 3014700, cur * 10 + (ch - 48)) in
+  (p + 1) + u * 0;
+
+fn sl_parse_sint(b:int, base:int, p0:int, endp:int) -> int =
+  let u0 = sl_wr_u32(b, 3014716, base) in
+  let u1 = sl_wr_u32(b, 3014672, endp) in
+  let neg = (p0 < endp && buf_byte(b, base + p0) == 45) ? 1 : 0 in
+  let ds = p0 + neg + (u0 + u1) * 0 in
+  let u2 = sl_wr_i64(b, 3014700, 0) in
+  let de = (iterate(sl_parse_int_digits_step, 32 + u2 * 0, ds, b)) % 1048576 in
+  de == ds ? sl_wr_u32(b, 3014696, 0) : (
+    let v = sl_rd_i64(b, 3014700) in
+    let sv = neg == 1 ? (0 - v) : v in
+    let w0 = sl_wr_i64(b, 3014700, sv) in
+    let w1 = sl_wr_u32(b, 3014708, de) in
+    let w2 = sl_wr_u32(b, 3014696, 1) in
+    (w0 + w1 + w2) * 0 + 1
+  );
+
+// Seed witness value sets for law.binds functions
+fn sl_add_wval(b:int, sid:int, v:int) -> int =
+  let eb = 2883584 + sid * 48 in
+  let wc = rd_u32(b, eb + 44) in
+  wc >= 16 ? 0 :
+  let w0 = sl_wr_i64(b, 2949120 + sid * 128 + wc * 8, v) in
+  let w1 = sl_wr_u32(b, eb + 44, wc + 1) in
+  let w2 = sl_wr_u32(b, eb + 40, 1) in
+  (w0 + w1 + w2) * 0 + 1;
+
+fn sl_seed_witness_step(acc:int, wi:int, b:int) -> int =
+  let wb = 98304 + wi * 48 in
+  let lid = rd_u32(b, wb + 0) in
+  let lb = 16384 + lid * 64 in
+  let binds_o = rd_u32(b, lb + 16) in
+  let binds_l = rd_u32(b, lb + 20) in
+  let sid = sl_find_sfn(b, binds_o, binds_l) in
+  sid < 0 ? acc :
+  let eb = 2883584 + sid * 48 in
+  let wm = sl_wr_u32(b, eb + 36, 1) in
+  let ioff = rd_u32(b, wb + 8) in
+  let ilen = rd_u32(b, wb + 12) in
+  let pok = sl_parse_sint(b, ioff, 0, ilen) in
+  pok == 0 ? (sl_wr_u32(b, eb + 40, 2) * 0 + acc + wm * 0) :
+  let np = rd_u32(b, 3014708) in
+  let ok_end = (np >= ilen || buf_byte(b, ioff + np) == 44 || is_ws(buf_byte(b, ioff + np)) == 1) ? 1 : 0 in
+  let st = rd_u32(b, eb + 40) in
+  (ok_end == 0 || st == 2) ? (sl_wr_u32(b, eb + 40, 2) * 0 + acc + wm * 0) :
+  let v = sl_rd_i64(b, 3014700) in
+  sl_add_wval(b, sid, v) * 0 + acc + wm * 0;
+
+// Check if integer v is in sfn[sid]'s witness set
+fn sl_in_wset_step(acc:int, i:int, b:int) -> int =
+  acc == 1 ? 1 :
+  let sid = rd_u32(b, 3014676) in
+  let v = sl_rd_i64(b, 3014700) in
+  sl_rd_i64(b, 2949120 + sid * 128 + i * 8) == v ? 1 : 0;
+
+fn sl_in_wset(b:int, sid:int, v:int) -> int =
+  let eb = 2883584 + sid * 48 in
+  let wc = rd_u32(b, eb + 44) in
+  let u0 = sl_wr_u32(b, 3014676, sid) in
+  let u1 = sl_wr_i64(b, 3014700, v) in
+  iterate(sl_in_wset_step, wc + (u0 + u1) * 0, 0, b);
+
+// Check if ANY w in sfn[sid]'s witness set satisfies lo <= w <= hi
+fn sl_range_hit_step(acc:int, i:int, b:int) -> int =
+  acc == 1 ? 1 :
+  let sid = rd_u32(b, 3014676) in
+  let lo = sl_rd_i64(b, 3014700) in
+  let hi = sl_rd_i64(b, 3014704) in
+  let w = sl_rd_i64(b, 2949120 + sid * 128 + i * 8) in
+  (w >= lo && w <= hi) ? 1 : 0;
+
+fn sl_range_hit(b:int, sid:int, lo:int, hi:int) -> int =
+  let eb = 2883584 + sid * 48 in
+  let wc = rd_u32(b, eb + 44) in
+  let u0 = sl_wr_u32(b, 3014676, sid) in
+  let u1 = sl_wr_i64(b, 3014700, lo) in
+  let u2 = sl_wr_i64(b, 3014704, hi) in
+  iterate(sl_range_hit_step, wc + (u0 + u1 + u2) * 0, 0, b);
+
+// Find matching ':' at ternary/paren depth 0 after '?' in src_all[p..endp)
+// acc encodes: (done << 30) | (tdepth << 20) | p   — Wait: use state slots for clarity!
+fn sl_find_colon_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014672) in
+  p >= endp ? (1048576 + endp) :
+  let ch = buf_byte(b, 2097152 + p) in
+  let pb = rd_u32(b, 3014728) in
+  let td = rd_u32(b, 3014732) in
+  ch == 40 ? (sl_wr_u32(b, 3014728, pb + 1) * 0 + (p + 1)) :
+  ch == 41 ? (pb == 0 ? (1048576 + endp) : (sl_wr_u32(b, 3014728, pb - 1) * 0 + (p + 1))) :
+  (pb == 0 && ch == 63) ? (sl_wr_u32(b, 3014732, td + 1) * 0 + (p + 1)) :
+  (pb == 0 && ch == 58) ? (
+    td == 0 ? (1048576 + p) : (sl_wr_u32(b, 3014732, td - 1) * 0 + (p + 1))
+  ) : (p + 1);
+
+fn sl_find_colon(b:int, p:int, endp:int) -> int =
+  let u0 = sl_wr_u32(b, 3014672, endp) in
+  let u1 = sl_wr_u32(b, 3014728, 0) in
+  let u2 = sl_wr_u32(b, 3014732, 0) in
+  (iterate(sl_find_colon_step, 32768 + (u0 + u1 + u2) * 0, p, b)) % 1048576;
+
+// Try match dead guard at src_all[p..endp) for sfn[sid]:
+//   <p0> == <K> ?  OR  <p0> >= <LO> && <p0> <= <HI> ?
+// Returns new position after ':' if dead, else 0.
+fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
+  let eb = 2883584 + sid * 48 in
+  let p0o = rd_u32(b, eb + 20) in
+  let p0l = rd_u32(b, eb + 24) in
+  (p0l == 0 || p + p0l + 3 >= endp) ? 0 :
+  (eq_bb(b, 2097152 + p, p0l, 2097152 + p0o, p0l) == 0 || is_alnum(buf_byte(b, 2097152 + p + p0l)) == 1) ? 0 :
+  let op = sl_skip_ws_src(b, p + p0l, endp) in
+  (op + 2 >= endp) ? 0 :
+  let c0 = buf_byte(b, 2097152 + op) in
+  let c1 = buf_byte(b, 2097152 + op + 1) in
+  // Case 1: == <K> ?
+  (c0 == 61 && c1 == 61) ? (
+    let vp = sl_skip_ws_src(b, op + 2, endp) in
+    let pok = sl_parse_sint(b, 2097152, vp, endp) in
+    pok == 0 ? 0 :
+    let val = sl_rd_i64(b, 3014700) in
+    let np = sl_skip_ws_src(b, rd_u32(b, 3014708), endp) in
+    (np >= endp || buf_byte(b, 2097152 + np) != 63) ? 0 :
+    sl_in_wset(b, sid, val) == 1 ? 0 :
+    let col = sl_find_colon(b, np + 1, endp) in
+    col >= endp ? 0 : (col + 1)
+  ) :
+  // Case 2: >= <LO> && <p0> <= <HI> ?
+  (c0 == 62 && c1 == 61) ? (
+    let lp = sl_skip_ws_src(b, op + 2, endp) in
+    let lok = sl_parse_sint(b, 2097152, lp, endp) in
+    lok == 0 ? 0 :
+    let lo = sl_rd_i64(b, 3014700) in
+    let a0 = sl_skip_ws_src(b, rd_u32(b, 3014708), endp) in
+    (a0 + 2 >= endp || buf_byte(b, 2097152 + a0) != 38 || buf_byte(b, 2097152 + a0 + 1) != 38) ? 0 :
+    let q0 = sl_skip_ws_src(b, a0 + 2, endp) in
+    (q0 + p0l + 2 >= endp || eq_bb(b, 2097152 + q0, p0l, 2097152 + p0o, p0l) == 0 || is_alnum(buf_byte(b, 2097152 + q0 + p0l)) == 1) ? 0 :
+    let op2 = sl_skip_ws_src(b, q0 + p0l, endp) in
+    (op2 + 2 >= endp || buf_byte(b, 2097152 + op2) != 60 || buf_byte(b, 2097152 + op2 + 1) != 61) ? 0 :
+    let hp = sl_skip_ws_src(b, op2 + 2, endp) in
+    let hok = sl_parse_sint(b, 2097152, hp, endp) in
+    hok == 0 ? 0 :
+    let hi = sl_rd_i64(b, 3014700) in
+    let np = sl_skip_ws_src(b, rd_u32(b, 3014708), endp) in
+    (np >= endp || buf_byte(b, 2097152 + np) != 63) ? 0 :
+    sl_range_hit(b, sid, lo, hi) == 1 ? 0 :
+    let col = sl_find_colon(b, np + 1, endp) in
+    col >= endp ? 0 : (col + 1)
+  ) : 0;
+
+// Emit byte into out_all
+fn sl_emit_b(b:int, ch:int) -> int =
+  let op = rd_u32(b, 3014660) in
+  op >= 262140 ? 0 :
+  let w0 = buf_set_byte(b, 2621440 + op, ch) in
+  sl_wr_u32(b, 3014660, op + 1 + w0 * 0);
+
+// Prune a single filtered fn body in src_all[p..endp) into out_all
+fn sl_prune_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014672) in
+  p >= endp ? (1048576 + p) :
+  let sid = rd_u32(b, 3014676) in
+  let p_ws = sl_skip_ws_src(b, p, endp) in
+  let ch = p_ws < endp ? buf_byte(b, 2097152 + p_ws) : 0 in
+  // Check dead guard directly at p_ws OR after '(' (emitting the '(' to keep balance!)
+  let dg = p_ws < endp ? sl_try_dead_guard(b, sid, p_ws, endp) : 0 in
+  dg > 0 ? dg :
+  (ch == 40 && p_ws + 1 < endp) ? (
+    let p_in = sl_skip_ws_src(b, p_ws + 1, endp) in
+    let dg2 = sl_try_dead_guard(b, sid, p_in, endp) in
+    dg2 > 0 ? (sl_emit_b(b, 40) * 0 + dg2) : (
+      // copy byte p verbatim and advance by 1
+      sl_emit_b(b, buf_byte(b, 2097152 + p)) * 0 + (p + 1)
+    )
+  ) : (
+    sl_emit_b(b, buf_byte(b, 2097152 + p)) * 0 + (p + 1)
+  );
+
+// Propagate witness set from marked/filtered caller sfn[sid] to callee called as callee(p0, ...)
+fn sl_copy_wset_step(acc:int, i:int, b:int) -> int =
+  let src_id = rd_u32(b, 3014676) in
+  let dst_id = rd_u32(b, 3014720) in
+  let v = sl_rd_i64(b, 2949120 + src_id * 128 + i * 8) in
+  sl_wr_i64(b, 2949120 + dst_id * 128 + i * 8, v);
+
+fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014672) in
+  p >= endp ? (1048576 + p) :
+  let ch = buf_byte(b, 2097152 + p) in
+  is_alpha(ch) == 0 ? (p + 1) :
+  let id_e = sl_scan_id_src(b, p, endp) in
+  let lp = sl_skip_ws_src(b, id_e, endp) in
+  (lp >= endp || buf_byte(b, 2097152 + lp) != 40) ? id_e :
+  let cid = sl_find_sfn(b, 2097152 + p, id_e - p) in
+  let sid = rd_u32(b, 3014676) in
+  (cid < 0 || cid == sid) ? id_e :
+  let ceb = 2883584 + cid * 48 in
+  let seb = 2883584 + sid * 48 in
+  let p0o = rd_u32(b, seb + 20) in
+  let p0l = rd_u32(b, seb + 24) in
+  let a0 = sl_skip_ws_src(b, lp + 1, endp) in
+  let a0e = sl_scan_id_src(b, a0, endp) in
+  let same_p0 = (p0l > 0 && eq_bb(b, 2097152 + a0, a0e - a0, 2097152 + p0o, p0l) == 1) ? 1 : 0 in
+  let cst = rd_u32(b, ceb + 40) in
+  (same_p0 == 1 && cst == 0) ? (
+    let wc = rd_u32(b, seb + 44) in
+    let u0 = sl_wr_u32(b, 3014720, cid) in
+    let cp = iterate(sl_copy_wset_step, wc + u0 * 0, 0, b) in
+    let w0 = sl_wr_u32(b, ceb + 44, wc) in
+    let w1 = sl_wr_u32(b, ceb + 40, 1) in
+    id_e + (cp + w0 + w1) * 0
+  ) : id_e;
+
+fn sl_prop_fn_step(acc:int, i:int, b:int) -> int =
+  let eb = 2883584 + i * 48 in
+  let st = rd_u32(b, eb + 40) in
+  st != 1 ? acc :
+  let bs = rd_u32(b, eb + 12) in
+  let fe = rd_u32(b, eb + 16) in
+  let u0 = sl_wr_u32(b, 3014676, i) in
+  let u1 = sl_wr_u32(b, 3014672, fe) in
+  let r = iterate(sl_prop_scan_step, 32768 + (u0 + u1) * 0, bs, b) in
+  acc + r * 0;
+
+fn sl_prop_pass_step(acc:int, pass:int, b:int) -> int =
+  let fcnt = rd_u32(b, 3014664) in
+  iterate(sl_prop_fn_step, fcnt, acc, b);
+
+// Prune all sfn bodies into out_all
+fn sl_prune_all_step(acc:int, i:int, b:int) -> int =
+  let eb = 2883584 + i * 48 in
+  let bs = rd_u32(b, eb + 12) in
+  let fe = rd_u32(b, eb + 16) in
+  let out_s = rd_u32(b, 3014660) in
+  let st = rd_u32(b, eb + 40) in
+  let r = st == 1 ? (
+    let u0 = sl_wr_u32(b, 3014676, i) in
+    let u1 = sl_wr_u32(b, 3014672, fe) in
+    iterate(sl_prune_step, 65536 + (u0 + u1) * 0, bs, b)
+  ) : (
+    let blen = fe - bs in
+    let cp = copy_bb(b, 2621440 + out_s, 2097152 + bs, blen) in
+    sl_wr_u32(b, 3014660, out_s + blen + cp * 0)
+  ) in
+  let out_e = rd_u32(b, 3014660 + r * 0) in
+  let w0 = sl_wr_u32(b, eb + 28, out_s) in
+  let w1 = sl_wr_u32(b, eb + 32, out_e - out_s) in
+  acc + (w0 + w1) * 0;
+
+// Mark callees found in out_all[p..endp) for marked sfn
+fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let p = acc % 1048576 in
+  done == 1 ? acc :
+  let endp = rd_u32(b, 3014672) in
+  p >= endp ? (1048576 + p) :
+  let ch = buf_byte(b, 2621440 + p) in
+  is_alpha(ch) == 0 ? (p + 1) :
+  let u0 = wr_u32(b, 296, 2621440) in
+  let u1 = wr_u32(b, 308, endp) in
+  let id_e = (iterate(scan_ident_step, 128 + (u0 + u1) * 0, p, b)) % 1048576 in
+  let cid = sl_find_sfn(b, 2621440 + p, id_e - p) in
+  let mk = cid < 0 ? 0 : (
+    let ceb = 2883584 + cid * 48 in
+    rd_u32(b, ceb + 36) == 1 ? 0 : (sl_wr_u32(b, 3014724, 1) * 0 + sl_wr_u32(b, ceb + 36, 1))
+  ) in
+  id_e + mk * 0;
+
+fn sl_mark_fn_step(acc:int, i:int, b:int) -> int =
+  let eb = 2883584 + i * 48 in
+  rd_u32(b, eb + 36) == 0 ? acc :
+  let os = rd_u32(b, eb + 28) in
+  let ol = rd_u32(b, eb + 32) in
+  let u0 = sl_wr_u32(b, 3014672, os + ol) in
+  let r = iterate(sl_mark_scan_step, 65536 + u0 * 0, os, b) in
+  acc + r * 0;
+
+fn sl_mark_pass_step(acc:int, pass:int, b:int) -> int =
+  (pass > 0 && rd_u32(b, 3014724) == 0) ? acc :
+  let u0 = sl_wr_u32(b, 3014724, 0) in
+  let fcnt = rd_u32(b, 3014664) in
+  iterate(sl_mark_fn_step, fcnt + u0 * 0, acc, b);
+
+// Emit non-fn gaps and marked (pruned) fn blocks to harness fd (b[344])
+effect(write)
+fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
+  let hfd = rd_u32(b, 344) in
+  let eb = 2883584 + i * 48 in
+  let fs = rd_u32(b, eb + 8) in
+  let bs = rd_u32(b, eb + 12) in
+  let fe = rd_u32(b, eb + 16) in
+  let gap = fs > acc ? sys_write(hfd, b + 2097152 + acc, fs - acc) : 0 in
+  let mk = rd_u32(b, eb + 36) in
+  let fnw = mk == 0 ? 0 : (
+    let os = rd_u32(b, eb + 28) in
+    let ol = rd_u32(b, eb + 32) in
+    let w0 = sys_write(hfd, b + 2097152 + fs, bs - fs) in
+    let w1 = sys_write(hfd, b + 2621440 + os, ol) in
+    let w2 = sys_write(hfd, "\n", 1) in
+    w0 + w1 + w2
+  ) in
+  fe + (gap + fnw) * 0;
+
+effect(openat, read, write, close, exit_group)
+fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
+  let u0 = sl_wr_u32(b, 3014656, 0) in
+  let u1 = sl_wr_u32(b, 3014660, 0) in
+  let u2 = sl_wr_u32(b, 3014664, 0) in
+  let ld = iterate(sl_load_file_step, nfiles + (u0 + u1 + u2) * 0, 0, b) in
+  let slen = rd_u32(b, 3014656 + ld * 0) in
+  slen <= 65536 ? (
+    // Small source: emit verbatim (zero regression risk)
+    sys_write(rd_u32(b, 344), b + 2097152, slen)
+  ) : (
+    let idx = iterate(sl_index_fn_step, 16384, 0, b) in
+    let fcnt = rd_u32(b, 3014664 + idx * 0) in
+    let sd = iterate(sl_seed_witness_step, tw, 0, b) in
+    let pp = iterate(sl_prop_pass_step, 8 + sd * 0, 0, b) in
+    let pr = iterate(sl_prune_all_step, fcnt + pp * 0, 0, b) in
+    let mk = iterate(sl_mark_pass_step, 256 + pr * 0, 0, b) in
+    let last_p = iterate(sl_emit_gaps_and_fns_step, fcnt + mk * 0, 0, b) in
+    let hfd = rd_u32(b, 344) in
+    slen > last_p ? sys_write(hfd, b + 2097152 + last_p, slen - last_p) : 0
+  );
+
 effect(openat, read, write, close, mmap, exit_group)
 fn run_extract(ac:int, b:int) -> int =
   let nfiles = ac - 4 in
@@ -807,7 +1323,7 @@ fn run_extract(ac:int, b:int) -> int =
     (hfd < 0 || mfd < 0) ? die_code(21) :
     let u0 = wr_u32(b, 344, hfd) in
     let u1 = wr_u32(b, 348, mfd) in
-    let p2 = iterate(emit_file_arg_step, nfiles + (u0 + u1) * 0, 0, b) in
+    let p2 = sl_run_slice_and_emit(nfiles + (u0 + u1) * 0, tw, b) in
     let hdr = sys_write(hfd, "\n// [synthesized by gs-law-verify.sh]\n", 38 + p2 * 0) in
     let ew = iterate(emit_witness_fn_step, tw + hdr * 0, 0, b) in
     let rh = sys_write(hfd, "fn __gs_law_runner(r: ints) -> ints =\n", 38 + ew * 0) in
@@ -826,6 +1342,6 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let ac = cli_argc() in
   ac < 5 ? sys_exit(2) :
-  let b = sys_mmap_rw(2097152) in
+  let b = sys_mmap_rw(3145728) in
   b <= 0 ? sys_exit(1) :
   run_extract(ac, b);
