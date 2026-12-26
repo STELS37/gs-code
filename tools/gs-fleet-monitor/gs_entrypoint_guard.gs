@@ -764,70 +764,73 @@ fn eg_put_str_vs(p:int) -> int =
 
 effect(mmap)
 fn eg_put_j_pre(p:int) -> int =
-  eg_sb(p, 0, 123) + eg_sb(p, 1, 34) + eg_sb(p, 2, 115) + eg_sb(p, 3, 99) +
+  let z = eg_sb(p, 0, 123) + eg_sb(p, 1, 34) + eg_sb(p, 2, 115) + eg_sb(p, 3, 99) +
   eg_sb(p, 4, 104) + eg_sb(p, 5, 101) + eg_sb(p, 6, 109) + eg_sb(p, 7, 97) +
   eg_sb(p, 8, 95) + eg_sb(p, 9, 118) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) +
   eg_sb(p, 12, 115) + eg_sb(p, 13, 105) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) +
   eg_sb(p, 16, 34) + eg_sb(p, 17, 58) + eg_sb(p, 18, 49) + eg_sb(p, 19, 44) +
   eg_sb(p, 20, 34) + eg_sb(p, 21, 115) + eg_sb(p, 22, 116) + eg_sb(p, 23, 97) +
   eg_sb(p, 24, 116) + eg_sb(p, 25, 117) + eg_sb(p, 26, 115) + eg_sb(p, 27, 34) +
-  eg_sb(p, 28, 58) + eg_sb(p, 29, 34) + 30;
+  eg_sb(p, 28, 58) + eg_sb(p, 29, 34) in 30 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_ent(p:int) -> int =
-  eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 101) +
+  let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 101) +
   eg_sb(p, 4, 110) + eg_sb(p, 5, 116) + eg_sb(p, 6, 114) + eg_sb(p, 7, 105) +
-  eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) + 12;
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 115) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) in 12 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_rsha(p:int) -> int =
-  eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) +
+  let z = eg_sb(p, 0, 44) + eg_sb(p, 1, 34) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) +
   eg_sb(p, 4, 103) + eg_sb(p, 5, 105) + eg_sb(p, 6, 115) + eg_sb(p, 7, 116) +
   eg_sb(p, 8, 114) + eg_sb(p, 9, 121) + eg_sb(p, 10, 95) + eg_sb(p, 11, 115) +
   eg_sb(p, 12, 104) + eg_sb(p, 13, 97) + eg_sb(p, 14, 50) + eg_sb(p, 15, 53) +
-  eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) + 20;
+  eg_sb(p, 16, 54) + eg_sb(p, 17, 34) + eg_sb(p, 18, 58) + eg_sb(p, 19, 34) in 20 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_bsha(p:int) -> int =
-  eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 98) +
+  let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 44) + eg_sb(p, 2, 34) + eg_sb(p, 3, 98) +
   eg_sb(p, 4, 97) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 108) +
   eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 101) + eg_sb(p, 11, 95) +
   eg_sb(p, 12, 115) + eg_sb(p, 13, 104) + eg_sb(p, 14, 97) + eg_sb(p, 15, 50) +
   eg_sb(p, 16, 53) + eg_sb(p, 17, 54) + eg_sb(p, 18, 34) + eg_sb(p, 19, 58) +
-  eg_sb(p, 20, 34) + 21;
+  eg_sb(p, 20, 34) in 21 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_end(p:int) -> int =
-  eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10) + 3;
+  let z = eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10) in 3 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_ok(p:int) -> int =
-  eg_sb(p, 0, 79) + eg_sb(p, 1, 75) + 2;
+  let z = eg_sb(p, 0, 79) + eg_sb(p, 1, 75) in 2 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_init(p:int) -> int =
-  eg_sb(p, 0, 66) + eg_sb(p, 1, 65) + eg_sb(p, 2, 83) + eg_sb(p, 3, 69) +
+  let z = eg_sb(p, 0, 66) + eg_sb(p, 1, 65) + eg_sb(p, 2, 83) + eg_sb(p, 3, 69) +
   eg_sb(p, 4, 76) + eg_sb(p, 5, 73) + eg_sb(p, 6, 78) + eg_sb(p, 7, 69) +
   eg_sb(p, 8, 95) + eg_sb(p, 9, 73) + eg_sb(p, 10, 78) + eg_sb(p, 11, 73) +
-  eg_sb(p, 12, 84) + 13;
+  eg_sb(p, 12, 84) in 13 + (z & 0);
 
 effect(mmap)
 fn eg_put_j_drift(p:int) -> int =
-  eg_sb(p, 0, 68) + eg_sb(p, 1, 82) + eg_sb(p, 2, 73) + eg_sb(p, 3, 70) +
-  eg_sb(p, 4, 84) + 5;
+  let z = eg_sb(p, 0, 68) + eg_sb(p, 1, 82) + eg_sb(p, 2, 73) + eg_sb(p, 3, 70) +
+  eg_sb(p, 4, 84) in 5 + (z & 0);
 
 effect(mmap)
 fn eg_wr_dec_u(dst:int, v:int) -> int =
   v >= 100 ? (
-    eg_sb(dst, 0, 48 + (v / 100)) +
-    eg_sb(dst, 1, 48 + ((v / 10) % 10)) +
-    eg_sb(dst, 2, 48 + (v % 10)) + 3
+    let z = eg_sb(dst, 0, 48 + (v / 100)) +
+            eg_sb(dst, 1, 48 + ((v / 10) % 10)) +
+            eg_sb(dst, 2, 48 + (v % 10)) in
+    3 + (z & 0)
   ) : (
     v >= 10 ? (
-      eg_sb(dst, 0, 48 + (v / 10)) +
-      eg_sb(dst, 1, 48 + (v % 10)) + 2
+      let z = eg_sb(dst, 0, 48 + (v / 10)) +
+              eg_sb(dst, 1, 48 + (v % 10)) in
+      2 + (z & 0)
     ) : (
-      eg_sb(dst, 0, 48 + v) + 1
+      let z = eg_sb(dst, 0, 48 + v) in
+      1 + (z & 0)
     )
   );
 
