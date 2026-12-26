@@ -1442,20 +1442,18 @@ effect(mmap) fn ga_filter_bin_step(ctx:int, i:int, raw_buf:int) -> int =
     )
   );
 
-effect(mmap) fn ga_is_idc(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
 effect(mmap) fn ga_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 effect(mmap) fn ga_back_id8(fbuf:int, p:int, s:int) -> int =
-  (p <= s || ga_is_idc(ga_ub(fbuf, p - 1)) == 0) ? p :
-  (p - 1 <= s || ga_is_idc(ga_ub(fbuf, p - 2)) == 0) ? (p - 1) :
-  (p - 2 <= s || ga_is_idc(ga_ub(fbuf, p - 3)) == 0) ? (p - 2) :
-  (p - 3 <= s || ga_is_idc(ga_ub(fbuf, p - 4)) == 0) ? (p - 3) :
-  (p - 4 <= s || ga_is_idc(ga_ub(fbuf, p - 5)) == 0) ? (p - 4) :
-  (p - 5 <= s || ga_is_idc(ga_ub(fbuf, p - 6)) == 0) ? (p - 5) :
-  (p - 6 <= s || ga_is_idc(ga_ub(fbuf, p - 7)) == 0) ? (p - 6) :
-  (p - 7 <= s || ga_is_idc(ga_ub(fbuf, p - 8)) == 0) ? (p - 7) : (p - 8);
+  (p <= s || ga_is_ident(ga_ub(fbuf, p - 1)) == 0) ? p :
+  (p - 1 <= s || ga_is_ident(ga_ub(fbuf, p - 2)) == 0) ? (p - 1) :
+  (p - 2 <= s || ga_is_ident(ga_ub(fbuf, p - 3)) == 0) ? (p - 2) :
+  (p - 3 <= s || ga_is_ident(ga_ub(fbuf, p - 4)) == 0) ? (p - 3) :
+  (p - 4 <= s || ga_is_ident(ga_ub(fbuf, p - 5)) == 0) ? (p - 4) :
+  (p - 5 <= s || ga_is_ident(ga_ub(fbuf, p - 6)) == 0) ? (p - 5) :
+  (p - 6 <= s || ga_is_ident(ga_ub(fbuf, p - 7)) == 0) ? (p - 6) :
+  (p - 7 <= s || ga_is_ident(ga_ub(fbuf, p - 8)) == 0) ? (p - 7) : (p - 8);
 
 effect(mmap) fn ga_skip_dig8(fbuf:int, p:int, e:int) -> int =
   (p >= e || ga_is_dig(ga_ub(fbuf, p)) == 0) ? p :
@@ -1506,7 +1504,7 @@ effect(mmap) fn ga_back_id_start(fbuf:int, pos:int, s:int) -> int =
 
 effect(mmap) fn ga_emit_call_at(ctx:int, pos:int) -> int =
   let fbuf = ga_get64(ctx, 384) in let s = ga_get64(ctx, 392) in
-  (pos <= s || ga_is_idc(ga_ub(fbuf, pos - 1)) == 0) ? 0 : (
+  (pos <= s || ga_is_ident(ga_ub(fbuf, pos - 1)) == 0) ? 0 : (
     let st0 = ga_back_id_start(fbuf, pos, s) in let raw_len = pos - st0 in
     raw_len > 96 ? (0 - 1) : (
       let st1 = ga_is_dig(ga_ub(fbuf, st0)) == 1 ? ga_skip_dig8(fbuf, st0, pos) : st0 in

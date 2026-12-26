@@ -684,55 +684,53 @@ fn rc_has_slash(st:int, p:int) -> int =
 fn rc_is_sh(p:int) -> int =
   ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 0 ? 1 : 0;
 
-fn rc_put_cstr_byte(base:int, off:int, b:int) -> int =
-  let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
 fn rc_setup_const_strs(st:int) -> int =
   let b1 = st + 2898152 in
-  let o = rc_put_cstr_byte(b1, 0, 80) in let o = rc_put_cstr_byte(b1, o, 65) in
-  let o = rc_put_cstr_byte(b1, o, 84) in let o = rc_put_cstr_byte(b1, o, 72) in
-  let o = rc_put_cstr_byte(b1, o, 61) in let o = rc_put_cstr_byte(b1, o, 47) in
-  let o = rc_put_cstr_byte(b1, o, 117) in let o = rc_put_cstr_byte(b1, o, 115) in
-  let o = rc_put_cstr_byte(b1, o, 114) in let o = rc_put_cstr_byte(b1, o, 47) in
-  let o = rc_put_cstr_byte(b1, o, 108) in let o = rc_put_cstr_byte(b1, o, 111) in
-  let o = rc_put_cstr_byte(b1, o, 99) in let o = rc_put_cstr_byte(b1, o, 97) in
-  let o = rc_put_cstr_byte(b1, o, 108) in let o = rc_put_cstr_byte(b1, o, 47) in
-  let o = rc_put_cstr_byte(b1, o, 98) in let o = rc_put_cstr_byte(b1, o, 105) in
-  let o = rc_put_cstr_byte(b1, o, 110) in let o = rc_put_cstr_byte(b1, o, 58) in
-  let o = rc_put_cstr_byte(b1, o, 47) in let o = rc_put_cstr_byte(b1, o, 117) in
-  let o = rc_put_cstr_byte(b1, o, 115) in let o = rc_put_cstr_byte(b1, o, 114) in
-  let o = rc_put_cstr_byte(b1, o, 47) in let o = rc_put_cstr_byte(b1, o, 98) in
-  let o = rc_put_cstr_byte(b1, o, 105) in let o = rc_put_cstr_byte(b1, o, 110) in
-  let o = rc_put_cstr_byte(b1, o, 58) in let o = rc_put_cstr_byte(b1, o, 47) in
-  let o = rc_put_cstr_byte(b1, o, 98) in let o = rc_put_cstr_byte(b1, o, 105) in
-  let o = rc_put_cstr_byte(b1, o, 110) in let o = rc_put_cstr_byte(b1, o, 0) in
+  let o = pb(b1, 0, 80) in let o = pb(b1, o, 65) in
+  let o = pb(b1, o, 84) in let o = pb(b1, o, 72) in
+  let o = pb(b1, o, 61) in let o = pb(b1, o, 47) in
+  let o = pb(b1, o, 117) in let o = pb(b1, o, 115) in
+  let o = pb(b1, o, 114) in let o = pb(b1, o, 47) in
+  let o = pb(b1, o, 108) in let o = pb(b1, o, 111) in
+  let o = pb(b1, o, 99) in let o = pb(b1, o, 97) in
+  let o = pb(b1, o, 108) in let o = pb(b1, o, 47) in
+  let o = pb(b1, o, 98) in let o = pb(b1, o, 105) in
+  let o = pb(b1, o, 110) in let o = pb(b1, o, 58) in
+  let o = pb(b1, o, 47) in let o = pb(b1, o, 117) in
+  let o = pb(b1, o, 115) in let o = pb(b1, o, 114) in
+  let o = pb(b1, o, 47) in let o = pb(b1, o, 98) in
+  let o = pb(b1, o, 105) in let o = pb(b1, o, 110) in
+  let o = pb(b1, o, 58) in let o = pb(b1, o, 47) in
+  let o = pb(b1, o, 98) in let o = pb(b1, o, 105) in
+  let o = pb(b1, o, 110) in let o = pb(b1, o, 0) in
   let b2 = st + 2898252 in
-  let o = rc_put_cstr_byte(b2, 0, 47) in let o = rc_put_cstr_byte(b2, o, 117) in
-  let o = rc_put_cstr_byte(b2, o, 115) in let o = rc_put_cstr_byte(b2, o, 114) in
-  let o = rc_put_cstr_byte(b2, o, 47) in let o = rc_put_cstr_byte(b2, o, 98) in
-  let o = rc_put_cstr_byte(b2, o, 105) in let o = rc_put_cstr_byte(b2, o, 110) in
-  let o = rc_put_cstr_byte(b2, o, 47) in let o = rc_put_cstr_byte(b2, o, 101) in
-  let o = rc_put_cstr_byte(b2, o, 110) in let o = rc_put_cstr_byte(b2, o, 118) in
-  let o = rc_put_cstr_byte(b2, o, 0) in
+  let o = pb(b2, 0, 47) in let o = pb(b2, o, 117) in
+  let o = pb(b2, o, 115) in let o = pb(b2, o, 114) in
+  let o = pb(b2, o, 47) in let o = pb(b2, o, 98) in
+  let o = pb(b2, o, 105) in let o = pb(b2, o, 110) in
+  let o = pb(b2, o, 47) in let o = pb(b2, o, 101) in
+  let o = pb(b2, o, 110) in let o = pb(b2, o, 118) in
+  let o = pb(b2, o, 0) in
   let b3 = st + 2898272 in
-  let o = rc_put_cstr_byte(b3, 0, 47) in let o = rc_put_cstr_byte(b3, o, 98) in
-  let o = rc_put_cstr_byte(b3, o, 105) in let o = rc_put_cstr_byte(b3, o, 110) in
-  let o = rc_put_cstr_byte(b3, o, 47) in let o = rc_put_cstr_byte(b3, o, 115) in
-  let o = rc_put_cstr_byte(b3, o, 104) in let o = rc_put_cstr_byte(b3, o, 0) in
+  let o = pb(b3, 0, 47) in let o = pb(b3, o, 98) in
+  let o = pb(b3, o, 105) in let o = pb(b3, o, 110) in
+  let o = pb(b3, o, 47) in let o = pb(b3, o, 115) in
+  let o = pb(b3, o, 104) in let o = pb(b3, o, 0) in
   let b4 = st + 2898288 in
-  let o = rc_put_cstr_byte(b4, 0, 99) in let o = rc_put_cstr_byte(b4, o, 105) in
-  let o = rc_put_cstr_byte(b4, o, 47) in let o = rc_put_cstr_byte(b4, o, 109) in
-  let o = rc_put_cstr_byte(b4, o, 97) in let o = rc_put_cstr_byte(b4, o, 110) in
-  let o = rc_put_cstr_byte(b4, o, 100) in let o = rc_put_cstr_byte(b4, o, 97) in
-  let o = rc_put_cstr_byte(b4, o, 116) in let o = rc_put_cstr_byte(b4, o, 111) in
-  let o = rc_put_cstr_byte(b4, o, 114) in let o = rc_put_cstr_byte(b4, o, 121) in
-  let o = rc_put_cstr_byte(b4, o, 45) in let o = rc_put_cstr_byte(b4, o, 99) in
-  let o = rc_put_cstr_byte(b4, o, 104) in let o = rc_put_cstr_byte(b4, o, 101) in
-  let o = rc_put_cstr_byte(b4, o, 99) in let o = rc_put_cstr_byte(b4, o, 107) in
-  let o = rc_put_cstr_byte(b4, o, 115) in let o = rc_put_cstr_byte(b4, o, 46) in
-  let o = rc_put_cstr_byte(b4, o, 106) in let o = rc_put_cstr_byte(b4, o, 115) in
-  let o = rc_put_cstr_byte(b4, o, 111) in let o = rc_put_cstr_byte(b4, o, 110) in
-  let o = rc_put_cstr_byte(b4, o, 0) in
+  let o = pb(b4, 0, 99) in let o = pb(b4, o, 105) in
+  let o = pb(b4, o, 47) in let o = pb(b4, o, 109) in
+  let o = pb(b4, o, 97) in let o = pb(b4, o, 110) in
+  let o = pb(b4, o, 100) in let o = pb(b4, o, 97) in
+  let o = pb(b4, o, 116) in let o = pb(b4, o, 111) in
+  let o = pb(b4, o, 114) in let o = pb(b4, o, 121) in
+  let o = pb(b4, o, 45) in let o = pb(b4, o, 99) in
+  let o = pb(b4, o, 104) in let o = pb(b4, o, 101) in
+  let o = pb(b4, o, 99) in let o = pb(b4, o, 107) in
+  let o = pb(b4, o, 115) in let o = pb(b4, o, 46) in
+  let o = pb(b4, o, 106) in let o = pb(b4, o, 115) in
+  let o = pb(b4, o, 111) in let o = pb(b4, o, 110) in
+  let o = pb(b4, o, 0) in
   let u1 = bslice_put_u64_le_ret(st, 2897664, st + 2898152) in
   let u2 = bslice_put_u64_le_ret(st, 2897672, 0) in
   let u3 = bslice_put_u64_le_ret(st, 2898652, 0) in
