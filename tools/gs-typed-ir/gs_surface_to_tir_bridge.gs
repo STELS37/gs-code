@@ -2769,7 +2769,7 @@ fn op_cf_parse_int(m:int, off:int, len:int, val_slot:int) -> int =
     )
   );
 
-// op_kind: 1=+, 2=-, 3=*, 4=&, 5=|, 6=^, 7=<<, 8=>>
+// op_kind: 1=+, 2=-, 3=*, 4=&, 5=|, 6=^, 7=<<, 8=>>, 9===, 10=!=, 11=<, 12=<=, 13=>, 14=>=
 effect(mmap)
 fn op_cf_eval(ok:int, a:int, b:int) -> int =
   (ok == 1) ? (a + b) :
@@ -2779,7 +2779,13 @@ fn op_cf_eval(ok:int, a:int, b:int) -> int =
   (ok == 5) ? (a | b) :
   (ok == 6) ? (a ^ b) :
   (ok == 7 && b >= 0 && b < 64) ? (a << b) :
-  (ok == 8 && b >= 0 && b < 64) ? (a >> b) : 0;
+  (ok == 8 && b >= 0 && b < 64) ? (a >> b) :
+  (ok == 9) ? ((a == b) ? 1 : 0) :
+  (ok == 10) ? ((a != b) ? 1 : 0) :
+  (ok == 11) ? ((a < b) ? 1 : 0) :
+  (ok == 12) ? ((a <= b) ? 1 : 0) :
+  (ok == 13) ? ((a > b) ? 1 : 0) :
+  (ok == 14) ? ((a >= b) ? 1 : 0) : 0;
 
 // Phase 6H: reuse existing out_i64(m, v)
 
@@ -2815,9 +2821,15 @@ fn op_cfold_match(m:int, lo:int, ll:int) -> int =
             (c1 == 124 && c2 == 32) ? 5 :
             (c1 == 94 && c2 == 32) ? 6 :
             (c1 == 60 && c2 == 60 && c3 == 32) ? 7 :
-            (c1 == 62 && c2 == 62 && c3 == 32) ? 8 : 0 in
+            (c1 == 62 && c2 == 62 && c3 == 32) ? 8 :
+            (c1 == 61 && c2 == 61 && c3 == 32) ? 9 :
+            (c1 == 33 && c2 == 61 && c3 == 32) ? 10 :
+            (c1 == 60 && c2 == 32) ? 11 :
+            (c1 == 60 && c2 == 61 && c3 == 32) ? 12 :
+            (c1 == 62 && c2 == 32) ? 13 :
+            (c1 == 62 && c2 == 61 && c3 == 32) ? 14 : 0 in
           (ok == 0) ? 0 : (
-            let op_len = (ok >= 7) ? 2 : 1 in
+            let op_len = (ok == 7 || ok == 8 || ok == 9 || ok == 10 || ok == 12 || ok == 14) ? 2 : 1 in
             let r2_s = lhs_e2 + 1 + op_len + 1 in
             let r2_e = iterate(op_skip_id_s, rhs_e - r2_s, r2_s, m) in
             let r2_e2 = (r2_e == r2_s && r2_s < rhs_e && ub(bp, r2_s) == 45) ? iterate(op_skip_id_s, rhs_e - r2_s - 1, r2_s + 1, m) : r2_e in
@@ -2829,7 +2841,7 @@ fn op_cfold_match(m:int, lo:int, ll:int) -> int =
               let lv = op_g(m, 376) in
               let rv = op_g(m, 392) in
               // Constant folding (both i64 literals, avoiding shift >= 64)
-              (l_is_i != 0 && r_is_i != 0 && (ok < 7 || (rv >= 0 && rv < 64))) ? (
+              (l_is_i != 0 && r_is_i != 0 && ((ok != 7 && ok != 8) || (rv >= 0 && rv < 64))) ? (
                 let _v = op_s(m, 408, op_cf_eval(ok, lv, rv)) in
                 1 + (_v & 0)
               ) :
@@ -2893,6 +2905,89 @@ fn op_emit_hoisted_s(j:int, _i:int, m:int) -> int =
     (j + 1) + (_0 & 0)
   );
 
+// Phase 6I: constant branch folding for `if (<int_lit>) { ... } [else { ... }]`
+// Strictly preserves all side-effects and slice bounds-checks inside the taken branch.
+effect(mmap)
+fn op_mark_dead_s(j:int, _i:int, m:int) -> int =
+  let end_j = op_g(m, 472) in
+  (j > end_j) ? j : (
+    let le = m + o_opt_ln() + j * 32 in
+    let _0 = p64(le, 16, 1) in
+    (j + 1) + (_0 & 0)
+  );
+
+effect(mmap)
+fn op_mark_dead_range(m:int, lo_i:int, hi_i:int) -> int =
+  (hi_i < lo_i) ? 0 : (
+    let _0 = op_s(m, 472, hi_i) in
+    let _1 = iterate(op_mark_dead_s, (hi_i - lo_i) + 1, lo_i + (_0 & 0), m) in
+    _1 & 0
+  );
+
+// Returns 1 if line is `else {` (6 bytes)
+effect(mmap)
+fn op_is_else_open(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll == 6 && ub(bp, lo) == 101 && ub(bp, lo+1) == 108 &&
+   ub(bp, lo+2) == 115 && ub(bp, lo+3) == 101 &&
+   ub(bp, lo+4) == 32 && ub(bp, lo+5) == 123) ? 1 : 0;
+
+// Returns 1 if line is `if (<signed_int_lit>) {` and stores value in st+480
+effect(mmap)
+fn op_is_const_if(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  // Minimum `if (0) {` is 8 bytes
+  (ll < 8 || ub(bp, lo) != 105 || ub(bp, lo+1) != 102 || ub(bp, lo+2) != 32 ||
+   ub(bp, lo+3) != 40 || ub(bp, lo + ll - 3) != 41 || ub(bp, lo + ll - 2) != 32 ||
+   ub(bp, lo + ll - 1) != 123) ? 0 :
+    op_cf_parse_int(m, lo + 4, ll - 7, 480);
+
+effect(mmap)
+fn op_bfold_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0) ? (idx + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      (op_is_const_if(m, lo, ll) == 0) ? (idx + 1) : (
+        let cv = op_g(m, 480) in
+        let c1 = op_find_close_brace(m, idx + 1) in
+        (c1 <= idx || c1 >= n) ? (idx + 1) : (
+          let ce1 = m + o_opt_ln() + c1 * 32 in
+          let has_else = (c1 + 1 < n) ? (
+            let e_ln = m + o_opt_ln() + (c1 + 1) * 32 in
+            (g64(e_ln, 16) == 0) ? op_is_else_open(m, g64(e_ln, 0), g64(e_ln, 8)) : 0
+          ) : 0 in
+          (has_else != 0) ? (
+            let c2 = op_find_close_brace(m, c1 + 2) in
+            (c2 <= c1 + 1 || c2 >= n) ? (idx + 1) : (
+              (cv != 0) ? (
+                // if (1) { A }\nelse { B } -> keep A, drop `if (1) {` and `}\nelse { B }`
+                let _0 = p64(le, 16, 1) + op_mark_dead_range(m, c1, c2) + op_s(m, 8, 1) in
+                (c2 + 1) + (_0 & 0)
+              ) : (
+                // if (0) { A }\nelse { B } -> drop `if (0) { A }\nelse {` and `}`, keep B
+                let ce2 = m + o_opt_ln() + c2 * 32 in
+                let _0 = op_mark_dead_range(m, idx, c1 + 1) + p64(ce2, 16, 1) + op_s(m, 8, 1) in
+                (c2 + 1) + (_0 & 0)
+              )
+            )
+          ) : (
+            (cv != 0) ? (
+              // if (1) { A } -> keep A, drop `if (1) {` and `}`
+              let _0 = p64(le, 16, 1) + p64(ce1, 16, 1) + op_s(m, 8, 1) in
+              (c1 + 1) + (_0 & 0)
+            ) : (
+              // if (0) { A } -> drop entire block
+              let _0 = op_mark_dead_range(m, idx, c1) + op_s(m, 8, 1) in
+              (c1 + 1) + (_0 & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(mmap)
 fn opt_tir_round(m:int) -> int =
   let blen = st_g(m, 16) in
@@ -2902,7 +2997,8 @@ fn opt_tir_round(m:int) -> int =
     let _s0 = op_s(m, 8, 0) + op_s(m, 16, 0 - 1) + op_s(m, 32, 0) + op_s(m, 64, 0) in
     let _a = iterate(op_unreach_s, n, _s0 & 0, m) in
     let _g = iterate(op_unwrap_guard_s, n, _a & 0, m) in
-    let _c = iterate(op_cp_collect_s, n, _g & 0, m) in
+    let _b = iterate(op_bfold_s, n, _g & 0, m) in
+    let _c = iterate(op_cp_collect_s, n, _b & 0, m) in
     let _d = iterate(op_dce_s, n, _c & 0, m) in
     let _l = iterate(op_licm_s, n, _d & 0, m) in
     let _rs = st_s(m, 16, 0) in
