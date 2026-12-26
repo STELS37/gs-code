@@ -203,7 +203,7 @@
       "source": "tools/gs-symbol-store/gs_symstore_engine.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -592,10 +592,10 @@
     },
     {
       "id": "test-std-integration-tier2",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -613,12 +613,7 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
-      ],
+      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-std-integration",
       "status": "active"
     },
     {
@@ -654,10 +649,10 @@
     },
     {
       "id": "test-std-service-dispatch-fuzz",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -675,21 +670,15 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--dispatch-fuzz",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
-      ],
+      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-dispatch-fuzz",
       "status": "active"
     },
     {
       "id": "test-std-service-stack",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -707,21 +696,15 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--service-stack",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
-      ],
+      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-service-stack",
       "status": "active"
     },
     {
       "id": "test-std-services",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -739,21 +722,15 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--services",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
-      ],
+      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-services",
       "status": "active"
     },
     {
       "id": "test-std-src-tier2-wave2",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -771,13 +748,7 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--selftest-src-wave2",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
-      ],
+      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-src-wave2",
       "status": "active"
     },
     {
@@ -785,7 +756,7 @@
       "source": "scripts/gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1033,10 +1004,10 @@
     },
     {
       "id": "test-std-office-exact-contract",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1054,13 +1025,7 @@
       "legacy_obligations": [
         "std_modules_contracts"
       ],
-      "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--selftest-office-exact",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
-      ],
+      "command": "sh -c ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-office-exact",
       "status": "active"
     },
     {
@@ -1509,7 +1474,7 @@
       "source": "tools/gs-symbol-store/gs_symstore_dag.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py"
+        "tools/gs-canon/gs_symbol_store.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1864,7 +1829,7 @@
     {
       "id": "tls13_core_p25aw_ext_gate",
       "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -1885,11 +1850,7 @@
       "legacy_obligations": [
         "network_http_dns_tls_gates"
       ],
-      "command": [
-        "python3",
-        "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13x_'); elf=os.path.join(td.name,'t13x.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs',elf,'--regions','1','--scalars','0','--geo','128,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=128; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); w=struct.unpack_from(f'<{n}i',r.stdout,0); assert w[0]==1 and w[1]==w[2] and w[2]>=40 and w[3]==0 and w[4]==1 and w[5]==1412510568 and w[6]==1,w[:8]; print(f'TLS13_CORE_P25AW_EXT_GATE=PASS {w[1]}/{w[2]} magic=0x{w[5]:08x}'); td.cleanup()"
-      ],
+      "command": "sh -c 'set -eu; TD=$(mktemp -d); trap \"rm -rf \\\"$TD\\\"\" EXIT; ELF=\"$TD/g.elf\"; sh scripts/gs-selfhost-compile.sh selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs \"$ELF\" --regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result >/dev/null; chmod +x \"$ELF\"; { printf \"\\200\\000\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=512 count=1 2>/dev/null; } | env -i PATH=\"\" \"$ELF\" > \"$TD/out\"; SZ=$(wc -c < \"$TD/out\"); [ \"$SZ\" -eq 512 ]; set -- $(od -An -t d4 -j 0 -N 32 \"$TD/out\"); W0=$1 W1=$2 W2=$3 W3=$4 W4=$5 W5=$6 W6=$7 W7=$8; [ \"$W0\" -eq 1 ] && [ \"$W1\" -eq \"$W2\" ] && [ \"$W2\" -ge 40 ] && [ \"$W3\" -eq 0 ] && [ \"$W5\" -eq 1412510568 ] && [ \"$W4\" -eq 1 ] && [ \"$W6\" -eq 1 ]; printf \"TLS13_CORE_P25AW_EXT_GATE=PASS %s/%s\\n\" \"$W1\" \"$W2\"'",
       "status": "active"
     },
     {

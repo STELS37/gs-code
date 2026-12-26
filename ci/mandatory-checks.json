@@ -483,7 +483,7 @@
       "id": "test-std-integration-tier2",
       "category": "std-and-services",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -547,7 +547,7 @@
       "id": "test-std-service-dispatch-fuzz",
       "category": "std-and-services",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -578,7 +578,7 @@
       "id": "test-std-services",
       "category": "std-and-services",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -609,7 +609,7 @@
       "id": "test-std-service-stack",
       "category": "std-and-services",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -640,7 +640,7 @@
       "id": "test-std-src-tier2-wave2",
       "category": "std-and-services",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -1183,7 +1183,7 @@
       "id": "gs-arena-runner-selftest",
       "category": "phase5-multiarch-arena",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -1359,7 +1359,7 @@
       "id": "test-std-office-exact-contract",
       "category": "office-e2e",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -1421,7 +1421,7 @@
       "id": "bench-collective-tx-20",
       "category": "phase3-symbol-store",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs",
         "std/proof_receipt.gs"
@@ -1850,7 +1850,7 @@
     {
       "id": "phase24_http_kv_gate",
       "source": "std/phase24_http_kv_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "std/phase24_http_kv_gate.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -1873,11 +1873,7 @@
       "legacy_obligations": [
         "network_http_dns_tls_gates"
       ],
-      "command": [
-        "python3",
-        "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_p24_'); elf=os.path.join(td.name,'p24.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','std/phase24_http_kv_gate.gs',elf,'--regions','1','--scalars','0','--geo','8192,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=8192; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=228 and s[3]==0 and s[4]==1 and s[5]==1 and s[6]==1 and s[7]==1345467463, s; print(f'PHASE24_HTTP_KV_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
-      ],
+      "command": "sh -c 'set -eu; TD=$(mktemp -d); trap \"rm -rf \\\"$TD\\\"\" EXIT; ELF=\"$TD/g.elf\"; sh scripts/gs-selfhost-compile.sh std/phase24_http_kv_gate.gs \"$ELF\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null; chmod +x \"$ELF\"; { printf \"\\000\\040\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH=\"\" \"$ELF\" > \"$TD/out\"; SZ=$(wc -c < \"$TD/out\"); [ \"$SZ\" -eq 32768 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); W0=$1 W1=$2 W2=$3 W3=$4 W4=$5 W5=$6 W6=$7 W7=$8; [ \"$W0\" -eq 1 ] && [ \"$W1\" -eq \"$W2\" ] && [ \"$W2\" -ge 228 ] && [ \"$W3\" -eq 0 ] && [ \"$W7\" -eq 1345467463 ] && [ \"$W4\" -eq 1 ] && [ \"$W5\" -eq 1 ] && [ \"$W6\" -eq 1 ]; printf \"PHASE24_HTTP_KV_GATE=PASS %s/%s\\n\" \"$W1\" \"$W2\"'",
       "status": "active"
     },
     {
@@ -2083,7 +2079,7 @@
     {
       "id": "tls13_core_p25al_gate",
       "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -2104,11 +2100,7 @@
       "legacy_obligations": [
         "network_http_dns_tls_gates"
       ],
-      "command": [
-        "python3",
-        "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=728 and s[3]==0 and s[7]==1412510567,s; print(f'TLS13_CORE_P25AL_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
-      ],
+      "command": "sh -c 'set -eu; TD=$(mktemp -d); trap \"rm -rf \\\"$TD\\\"\" EXIT; ELF=\"$TD/g.elf\"; sh scripts/gs-selfhost-compile.sh selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs \"$ELF\" --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result >/dev/null; chmod +x \"$ELF\"; { printf \"\\000\\050\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=40960 count=1 2>/dev/null; } | env -i PATH=\"\" \"$ELF\" > \"$TD/out\"; SZ=$(wc -c < \"$TD/out\"); [ \"$SZ\" -eq 40960 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); W0=$1 W1=$2 W2=$3 W3=$4 W4=$5 W5=$6 W6=$7 W7=$8; [ \"$W0\" -eq 1 ] && [ \"$W1\" -eq \"$W2\" ] && [ \"$W2\" -ge 728 ] && [ \"$W3\" -eq 0 ] && [ \"$W7\" -eq 1412510567 ]; printf \"TLS13_CORE_P25AL_GATE=PASS %s/%s\\n\" \"$W1\" \"$W2\"'",
       "status": "active"
     },
     {
@@ -2290,7 +2282,7 @@
     {
       "id": "tls13_core_p25ab_gate",
       "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -2309,11 +2301,7 @@
       "legacy_obligations": [
         "network_http_dns_tls_gates"
       ],
-      "command": [
-        "python3",
-        "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=528 and s[3]==0 and s[7]==1412510557, s; print(f'TLS13_CORE_P25AB_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
-      ],
+      "command": "sh -c 'set -eu; TD=$(mktemp -d); trap \"rm -rf \\\"$TD\\\"\" EXIT; ELF=\"$TD/g.elf\"; sh scripts/gs-selfhost-compile.sh selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs \"$ELF\" --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result >/dev/null; chmod +x \"$ELF\"; { printf \"\\000\\050\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=40960 count=1 2>/dev/null; } | env -i PATH=\"\" \"$ELF\" > \"$TD/out\"; SZ=$(wc -c < \"$TD/out\"); [ \"$SZ\" -eq 40960 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); W0=$1 W1=$2 W2=$3 W3=$4 W4=$5 W5=$6 W6=$7 W7=$8; [ \"$W0\" -eq 1 ] && [ \"$W1\" -eq \"$W2\" ] && [ \"$W2\" -ge 528 ] && [ \"$W3\" -eq 0 ] && [ \"$W7\" -eq 1412510557 ]; printf \"TLS13_CORE_P25AB_GATE=PASS %s/%s\\n\" \"$W1\" \"$W2\"'",
       "status": "active"
     },
     {
@@ -2977,7 +2965,7 @@
     {
       "id": "gs-activate-selftest",
       "source": "tools/gs-canon/gs_symbol_store.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
       ],
@@ -3324,7 +3312,7 @@
     {
       "id": "tls13_core_p25aw_ext_gate",
       "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -3345,11 +3333,7 @@
       "legacy_obligations": [
         "network_http_dns_tls_gates"
       ],
-      "command": [
-        "python3",
-        "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13x_'); elf=os.path.join(td.name,'t13x.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs',elf,'--regions','1','--scalars','0','--geo','128,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=128; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); w=struct.unpack_from(f'<{n}i',r.stdout,0); assert w[0]==1 and w[1]==w[2] and w[2]>=40 and w[3]==0 and w[4]==1 and w[5]==1412510568 and w[6]==1,w[:8]; print(f'TLS13_CORE_P25AW_EXT_GATE=PASS {w[1]}/{w[2]} magic=0x{w[5]:08x}'); td.cleanup()"
-      ],
+      "command": "sh -c 'set -eu; TD=$(mktemp -d); trap \"rm -rf \\\"$TD\\\"\" EXIT; ELF=\"$TD/g.elf\"; sh scripts/gs-selfhost-compile.sh selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs \"$ELF\" --regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result >/dev/null; chmod +x \"$ELF\"; { printf \"\\200\\000\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=512 count=1 2>/dev/null; } | env -i PATH=\"\" \"$ELF\" > \"$TD/out\"; SZ=$(wc -c < \"$TD/out\"); [ \"$SZ\" -eq 512 ]; set -- $(od -An -t d4 -j 0 -N 32 \"$TD/out\"); W0=$1 W1=$2 W2=$3 W3=$4 W4=$5 W5=$6 W6=$7 W7=$8; [ \"$W0\" -eq 1 ] && [ \"$W1\" -eq \"$W2\" ] && [ \"$W2\" -ge 40 ] && [ \"$W3\" -eq 0 ] && [ \"$W5\" -eq 1412510568 ] && [ \"$W4\" -eq 1 ] && [ \"$W6\" -eq 1 ]; printf \"TLS13_CORE_P25AW_EXT_GATE=PASS %s/%s\\n\" \"$W1\" \"$W2\"'",
       "status": "active"
     },
     {
