@@ -130,7 +130,7 @@
 .gs-cache/cas/verify_dns_tls_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/verify_dns_tls_gate.gs	.gs-cache/cas/verify_dns_tls_gate.elf	--regions	0	--scalars	0
 .gs-cache/cas/verify_multi_target_golden.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/verify_multi_target_golden.gs	.gs-cache/cas/verify_multi_target_golden.elf
 .gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf	default	0	@GS_SEED@	--det-compile	integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs	.gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf
-.gs-cache/cas/verify_phase5_arena_scorer.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/verify_phase5_arena_scorer.elf
+.gs-cache/cas/verify_phase5_arena_scorer.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/verify_phase5_arena_scorer.gs	.gs-cache/cas/verify_phase5_arena_scorer.elf	--dep	std/arena.gs	--dep	std/fs_io.gs	--dep	std/exec.gs	--dep	std/test.gs	--cli	--scalar-result
 .gs-cache/cas/wal_cold_restart_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/wal_cold_restart_gate.gs	.gs-cache/cas/wal_cold_restart_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/aarch64_kernel_61_runner_gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs	.gs-cache/cas/aarch64_kernel_61_runner_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/aarch64_kernel_sigsys_harness.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs	.gs-cache/cas/aarch64_kernel_sigsys_harness.elf	--cli	--regions	0	--scalars	0
@@ -283,3 +283,4 @@
 .gs-cache/cas/gs_test_gs_symstore_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symstore_e2e.gs	.gs-cache/cas/gs_test_gs_symstore_e2e.elf	--cli
 .gs-cache/cas/gs_test_modular_inc_s2s4.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_modular_inc_s2s4.gs	.gs-cache/cas/gs_test_modular_inc_s2s4.elf	--cli
 .gs-cache/cas/gs_unit_drift.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_unit_drift.gs	.gs-cache/cas/gs_unit_drift.elf	--cli
+.gs-cache/cas/gs_driver_core_cli.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	.gs-cache/cas/gs_driver_core_cli.elf	--dep	std/sha256.gs	--dep	std/hash_io.gs	--dep	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	--cli
