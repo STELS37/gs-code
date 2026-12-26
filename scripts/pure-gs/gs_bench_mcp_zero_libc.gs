@@ -1,20 +1,5 @@
 
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
-
-fn wr_u64(b:int, off:int, v:int) -> int =
-  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
-
+// Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
 fn cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc :
   (buf_byte(p, i) == 0 ? i : acc);
@@ -23,95 +8,95 @@ fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
   r < 0 ? 4096 : r;
 
-fn cpy_step(acc:int, i:int, st:int) -> int =
-  let src = rd_u64(st, 0) in
-  let dst = rd_u64(st, 8) in
+effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
+  let src = k_get_u64_le(st, 0) in
+  let dst = k_get_u64_le(st, 8) in
   let w = buf_set_byte(dst, i, buf_byte(src, i)) in
   acc + w * 0 + 1;
 
-fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
+effect(mmap) fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
-  let u = wr_u64(tmp, 0, src) + wr_u64(tmp, 8, dst) in
+  let u = k_put_u64_le(tmp, 0, src) + k_put_u64_le(tmp, 8, dst) in
   iterate(cpy_step, n + u * 0, 0, tmp);
 
-fn eq_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
-  let a = rd_u64(st, 0) in
-  let b = rd_u64(st, 8) in
+  let a = k_get_u64_le(st, 0) in
+  let b = k_get_u64_le(st, 8) in
   buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
 
-fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = wr_u64(tmp, 0, a) + wr_u64(tmp, 8, b) in
+effect(mmap) fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
+  let u = k_put_u64_le(tmp, 0, a) + k_put_u64_le(tmp, 8, b) in
   iterate(eq_step, n + u * 0, 1, tmp);
 
-fn find_sub_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
-  let hay = rd_u64(st, 0) in
-  let hlen = rd_u64(st, 8) in
-  let ndl = rd_u64(st, 16) in
-  let nlen = rd_u64(st, 24) in
-  let off = rd_u64(st, 32) in
-  let pos = rd_u64(st, 40) in
+  let hay = k_get_u64_le(st, 0) in
+  let hlen = k_get_u64_le(st, 8) in
+  let ndl = k_get_u64_le(st, 16) in
+  let nlen = k_get_u64_le(st, 24) in
+  let off = k_get_u64_le(st, 32) in
+  let pos = k_get_u64_le(st, 40) in
   pos + nlen > hlen ? (0 - 1) :
   let ch = buf_byte(hay, pos + off) in
   let cn = buf_byte(ndl, off) in
   ch == cn ? (
     off + 1 == nlen ? pos :
-    let u = wr_u64(st, 32, off + 1) in
+    let u = k_put_u64_le(st, 32, off + 1) in
     acc + u * 0
   ) : (
-    let u = wr_u64(st, 32, 0) + wr_u64(st, 40, pos + 1) in
+    let u = k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, pos + 1) in
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
-  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) + wr_u64(st, 40, 0) in
+  let u = k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) + k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
-fn count_sub_step(acc:int, i:int, st:int) -> int =
-  let done = rd_u64(st, 48) in
+effect(mmap) fn count_sub_step(acc:int, i:int, st:int) -> int =
+  let done = k_get_u64_le(st, 48) in
   done != 0 ? acc :
-  let hay = rd_u64(st, 0) in
-  let hlen = rd_u64(st, 8) in
-  let ndl = rd_u64(st, 16) in
-  let nlen = rd_u64(st, 24) in
-  let cur = rd_u64(st, 56) in
-  cur + nlen > hlen ? (let u = wr_u64(st, 48, 1) in acc + u * 0) :
+  let hay = k_get_u64_le(st, 0) in
+  let hlen = k_get_u64_le(st, 8) in
+  let ndl = k_get_u64_le(st, 16) in
+  let nlen = k_get_u64_le(st, 24) in
+  let cur = k_get_u64_le(st, 56) in
+  cur + nlen > hlen ? (let u = k_put_u64_le(st, 48, 1) in acc + u * 0) :
   let p = find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
-  p < 0 ? (let u = wr_u64(st, 48, 1) in acc + u * 0) :
-  let u = wr_u64(st, 56, cur + p + nlen) in
+  p < 0 ? (let u = k_put_u64_le(st, 48, 1) in acc + u * 0) :
+  let u = k_put_u64_le(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
 
-fn count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  let u0 = wr_u64(st, 48, 0) + wr_u64(st, 56, 0) + wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) in
+effect(mmap) fn count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+  let u0 = k_put_u64_le(st, 48, 0) + k_put_u64_le(st, 56, 0) + k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) in
   iterate(count_sub_step, 32 + u0 * 0, 0, st);
 
-fn fmt_digits_step(acc:int, i:int, st:int) -> int =
-  let v = rd_u64(st, 16) in
+effect(mmap) fn fmt_digits_step(acc:int, i:int, st:int) -> int =
+  let v = k_get_u64_le(st, 16) in
   v == 0 ? acc :
   let d = v % 10 in
   let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
-  let u = wr_u64(st, 16, v / 10) in
+  let u = k_put_u64_le(st, 16, v / 10) in
   (acc + 1) + (w + u) * 0;
 
-fn rev_digits_step(acc:int, i:int, st:int) -> int =
-  let cnt = rd_u64(st, 24) in
+effect(mmap) fn rev_digits_step(acc:int, i:int, st:int) -> int =
+  let cnt = k_get_u64_le(st, 24) in
   let c = buf_byte(st, 32 + (cnt - 1 - i)) in
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
-effect(fs_rw) fn emit_u64(fd:int, st:int, sz:int) -> int =
+effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
     0 + r * 0
   ) :
-  let u0 = wr_u64(st, 16, sz) in
+  let u0 = k_put_u64_le(st, 16, sz) in
   let cnt = iterate(fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = wr_u64(st, 24, cnt) in
+  let u1 = k_put_u64_le(st, 24, cnt) in
   let u2 = iterate(rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
@@ -120,24 +105,24 @@ effect(fs_rw) fn emit_cstr(fd:int, s:int) -> int =
   let n = cstr_len(s) in
   sys_write(fd, s, n);
 
-effect(fs_ro) fn read_all_step(acc:int, i:int, st:int) -> int =
-  let done = rd_u64(st, 0) in
+effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
+  let done = k_get_u64_le(st, 0) in
   done != 0 ? acc :
-  let fd = rd_u64(st, 8) in
-  let dst = rd_u64(st, 16) in
-  let cap = rd_u64(st, 24) in
+  let fd = k_get_u64_le(st, 8) in
+  let dst = k_get_u64_le(st, 16) in
+  let cap = k_get_u64_le(st, 24) in
   let rem = cap - acc in
-  rem <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
+  rem <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   let chunk = rem > 8192 ? 8192 : rem in
   let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
+  n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
-fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
-  let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
+effect(mmap) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
+  let u = k_put_u64_le(st, 0, 0) + k_put_u64_le(st, 8, fd) + k_put_u64_le(st, 16, dst) + k_put_u64_le(st, 24, cap) in
   iterate(read_all_step, 256 + u * 0, 0, st);
 
-effect(fs_ro) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+effect(fs_ro, mmap) fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = read_all_fd(fd, dst, cap, st) in
@@ -151,26 +136,26 @@ effect(fs_ro, fs_rw) fn write_file(path:int, src:int, len:int) -> int =
   let c = sys_close(fd + w * 0) in
   w + c * 0;
 
-effect(proc, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
-  let st = rd_u64(ctx, 8) in
-  let pfd = rd_u64(ctx, 16) in
-  let wstat = rd_u64(ctx, 24) in
-  let argv = rd_u64(ctx, 32) in
-  let envp0 = rd_u64(ctx, 88) in
-  let envp = envp0 != 0 ? envp0 : rd_u64(ctx, 40) in
-  let out_b = rd_u64(ctx, 48) in
-  let out_cap = rd_u64(ctx, 56) in
-  let in_b = rd_u64(ctx, 64) in
-  let in_len = rd_u64(ctx, 72) in
-  let cwd_opt = rd_u64(ctx, 80) in
-  let argv0 = rd_u64(argv, 0) in
+effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
+  let st = k_get_u64_le(ctx, 8) in
+  let pfd = k_get_u64_le(ctx, 16) in
+  let wstat = k_get_u64_le(ctx, 24) in
+  let argv = k_get_u64_le(ctx, 32) in
+  let envp0 = k_get_u64_le(ctx, 88) in
+  let envp = envp0 != 0 ? envp0 : k_get_u64_le(ctx, 40) in
+  let out_b = k_get_u64_le(ctx, 48) in
+  let out_cap = k_get_u64_le(ctx, 56) in
+  let in_b = k_get_u64_le(ctx, 64) in
+  let in_len = k_get_u64_le(ctx, 72) in
+  let cwd_opt = k_get_u64_le(ctx, 80) in
+  let argv0 = k_get_u64_le(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
   let r1 = in_len > 0 ? sys_pipe2(pfd + r0 * 0 + 8, 0) : (0 + r0 * 0) in
-  let pr = rd_u32(pfd + (r0 + r1) * 0, 0) in
-  let pw = rd_u32(pfd + (r0 + r1) * 0, 4) in
-  let ir = in_len > 0 ? rd_u32(pfd + (r0 + r1) * 0, 8) : (0 - 1) in
-  let iw = in_len > 0 ? rd_u32(pfd + (r0 + r1) * 0, 12) : (0 - 1) in
+  let pr = k_get_u32_le(pfd + (r0 + r1) * 0, 0) in
+  let pw = k_get_u32_le(pfd + (r0 + r1) * 0, 4) in
+  let ir = in_len > 0 ? k_get_u32_le(pfd + (r0 + r1) * 0, 8) : (0 - 1) in
+  let iw = in_len > 0 ? k_get_u32_le(pfd + (r0 + r1) * 0, 12) : (0 - 1) in
   let pid = sys_fork() + (pr + pw + ir + iw) * 0 in
   pid < 0 ? (0 - 2) :
   pid == 0 ? (
@@ -192,9 +177,9 @@ effect(proc, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
     let n = read_all_fd(pr + c3 * 0, out_b, out_cap, st) in
     let c0 = sys_close(pr + n * 0) in
     let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
-    let raw_st = rd_u32(wstat + wp * 0, 0) in
+    let raw_st = k_get_u32_le(wstat + wp * 0, 0) in
     let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
-    let u = wr_u64(ctx, 96, n) + wr_u64(ctx, 104, rc) in
+    let u = k_put_u64_le(ctx, 96, n) + k_put_u64_le(ctx, 104, rc) in
     rc + u * 0
   );
 
@@ -202,8 +187,8 @@ effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
-fn has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(rd_u64(ctx, 48), rd_u64(ctx, 96), tok, tlen, rd_u64(ctx, 8) + 64);
+effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
+  find_sub(k_get_u64_le(ctx, 48), k_get_u64_le(ctx, 96), tok, tlen, k_get_u64_le(ctx, 8) + 64);
 fn set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 fn init_c_0(p:int) -> int = set_b(p, 0, 47) + set_b(p, 1, 115) + set_b(p, 2, 114) + set_b(p, 3, 118) + set_b(p, 4, 47) + set_b(p, 5, 112) + set_b(p, 6, 114) + set_b(p, 7, 111) + set_b(p, 8, 106) + set_b(p, 9, 101) + set_b(p, 10, 99) + set_b(p, 11, 116) + set_b(p, 12, 115) + set_b(p, 13, 47) + set_b(p, 14, 103) + set_b(p, 15, 115) + set_b(p, 16, 45) + set_b(p, 17, 99) + set_b(p, 18, 111) + set_b(p, 19, 100) + set_b(p, 20, 101) + set_b(p, 21, 0) + set_b(p, 22, 47) + set_b(p, 23, 115) + set_b(p, 24, 114) + set_b(p, 25, 118) + set_b(p, 26, 47) + set_b(p, 27, 112) + set_b(p, 28, 114) + set_b(p, 29, 111) + set_b(p, 30, 106) + set_b(p, 31, 101);
 fn init_c_1(p:int) -> int = set_b(p, 32, 99) + set_b(p, 33, 116) + set_b(p, 34, 115) + set_b(p, 35, 47) + set_b(p, 36, 103) + set_b(p, 37, 115) + set_b(p, 38, 45) + set_b(p, 39, 99) + set_b(p, 40, 111) + set_b(p, 41, 100) + set_b(p, 42, 101) + set_b(p, 43, 47) + set_b(p, 44, 105) + set_b(p, 45, 110) + set_b(p, 46, 116) + set_b(p, 47, 101) + set_b(p, 48, 103) + set_b(p, 49, 114) + set_b(p, 50, 97) + set_b(p, 51, 116) + set_b(p, 52, 105) + set_b(p, 53, 111) + set_b(p, 54, 110) + set_b(p, 55, 47) + set_b(p, 56, 110) + set_b(p, 57, 97) + set_b(p, 58, 116) + set_b(p, 59, 105) + set_b(p, 60, 118) + set_b(p, 61, 101) + set_b(p, 62, 45) + set_b(p, 63, 109);
@@ -264,42 +249,42 @@ fn init_g_2(p:int) -> int = init_c_32(p) + init_c_33(p) + init_c_34(p) + init_c_
 fn init_g_3(p:int) -> int = init_c_48(p) + init_c_49(p) + init_c_50(p) + init_c_51(p) + init_c_52(p);
 fn init_pool(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p);
 
-fn now_ms(ts:int) -> int =
+effect(mmap) fn now_ms(ts:int) -> int =
   let r = 0 in
-  let sec = rd_u64(ts + r * 0, 0) in
-  let nsec = rd_u64(ts + r * 0, 8) in
+  let sec = k_get_u64_le(ts + r * 0, 0) in
+  let nsec = k_get_u64_le(ts + r * 0, 8) in
   sec * 1000 + nsec / 1000000;
 
-effect(fs_ro, fs_rw, proc) fn bench_once(ctx:int) -> int =
-  let ts = rd_u64(ctx, 120) in
+effect(fs_ro, fs_rw, proc, mmap) fn bench_once(ctx:int) -> int =
+  let ts = k_get_u64_le(ctx, 120) in
   let t0 = now_ms(ts) in
   let rc = run_ctx(ctx + t0 * 0) in
   let t1 = now_ms(ts + rc * 0) in
-  let u = wr_u64(ctx, 112, t1 - t0) in
+  let u = k_put_u64_le(ctx, 112, t1 - t0) in
   rc + u * 0;
 
-effect(fs_ro, fs_rw, proc) fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
   let rc = bench_once(ctx) in
-  let dt = rd_u64(ctx, 112) + rc * 0 in
-  let sum = rd_u64(ctx, 128) + dt in
-  let mn = rd_u64(ctx, 136) in
-  let mx = rd_u64(ctx, 144) in
+  let dt = k_get_u64_le(ctx, 112) + rc * 0 in
+  let sum = k_get_u64_le(ctx, 128) + dt in
+  let mn = k_get_u64_le(ctx, 136) in
+  let mx = k_get_u64_le(ctx, 144) in
   let nmn = dt < mn ? dt : mn in
   let nmx = dt > mx ? dt : mx in
-  let u = wr_u64(ctx, 128, sum) + wr_u64(ctx, 136, nmn) + wr_u64(ctx, 144, nmx) in
+  let u = k_put_u64_le(ctx, 128, sum) + k_put_u64_le(ctx, 136, nmn) + k_put_u64_le(ctx, 144, nmx) in
   acc + 1 + u * 0;
 
-effect(fs_ro, fs_rw, proc) fn run_series(ctx:int, lbl:int, in_b:int, in_l:int, runs:int) -> int =
-  let pool = rd_u64(ctx, 0) in
-  let st = rd_u64(ctx, 8) in
-  let ui = wr_u64(ctx, 64, in_b) + wr_u64(ctx, 72, in_l) in
+effect(fs_ro, fs_rw, proc, mmap) fn run_series(ctx:int, lbl:int, in_b:int, in_l:int, runs:int) -> int =
+  let pool = k_get_u64_le(ctx, 0) in
+  let st = k_get_u64_le(ctx, 8) in
+  let ui = k_put_u64_le(ctx, 64, in_b) + k_put_u64_le(ctx, 72, in_l) in
   let rc0 = bench_once(ctx + ui * 0) in
-  let cold_ms = rd_u64(ctx, 112) + rc0 * 0 in
-  let us = wr_u64(ctx, 128, 0) + wr_u64(ctx, 136, 999999) + wr_u64(ctx, 144, 0) in
+  let cold_ms = k_get_u64_le(ctx, 112) + rc0 * 0 in
+  let us = k_put_u64_le(ctx, 128, 0) + k_put_u64_le(ctx, 136, 999999) + k_put_u64_le(ctx, 144, 0) in
   let wi = iterate(bench_warm_step, runs + us * 0, 0, ctx) in
-  let sum = rd_u64(ctx, 128) + wi * 0 in
-  let mn = rd_u64(ctx, 136) in
-  let mx = rd_u64(ctx, 144) in
+  let sum = k_get_u64_le(ctx, 128) + wi * 0 in
+  let mn = k_get_u64_le(ctx, 136) in
+  let mx = k_get_u64_le(ctx, 144) in
   let avg = sum / runs in
   let w0 = emit_cstr(1, pool + 1440) in
   let w1 = emit_cstr(1, lbl + w0 * 0) in
@@ -333,8 +318,8 @@ fn main(argc_dummy:int) -> int =
   let out_b = mem + 32768 in
   let elf_b = mem + 131072 in
   let elf = pool + 22 in
-  let uc = wr_u64(ctx, 0, pool) + wr_u64(ctx, 8, st) + wr_u64(ctx, 16, pfd) + wr_u64(ctx, 24, wstat) + wr_u64(ctx, 32, argv) + wr_u64(ctx, 40, envp) + wr_u64(ctx, 48, out_b) + wr_u64(ctx, 56, 65536) + wr_u64(ctx, 80, pool + 0) + wr_u64(ctx, 88, 0) + wr_u64(ctx, 120, ts) in
-  let ua = wr_u64(argv, 0, elf) + wr_u64(argv, 8, 0) + wr_u64(envp, 0, 0) in
+  let uc = k_put_u64_le(ctx, 0, pool) + k_put_u64_le(ctx, 8, st) + k_put_u64_le(ctx, 16, pfd) + k_put_u64_le(ctx, 24, wstat) + k_put_u64_le(ctx, 32, argv) + k_put_u64_le(ctx, 40, envp) + k_put_u64_le(ctx, 48, out_b) + k_put_u64_le(ctx, 56, 65536) + k_put_u64_le(ctx, 80, pool + 0) + k_put_u64_le(ctx, 88, 0) + k_put_u64_le(ctx, 120, ts) in
+  let ua = k_put_u64_le(argv, 0, elf) + k_put_u64_le(argv, 8, 0) + k_put_u64_le(envp, 0, 0) in
   let fd = sys_openat(0 - 100, elf + (uc + ua) * 0, 0, 0) in
   fd < 0 ? fail_msg(pool + 1567, 1) :
   let elf_sz = read_all_fd(fd, elf_b, 800000, st) in
@@ -349,7 +334,7 @@ fn main(argc_dummy:int) -> int =
   let r4 = run_series(ctx + r3 * 0, pool + 1335, pool + 558, 145, 2) in
   let r5 = run_series(ctx + r4 * 0, pool + 1359, pool + 704, 152, 1) in
   let r6 = run_series(ctx + r5 * 0, pool + 1380, pool + 857, 407, 5) in
-  let neg_cnt = count_sub(out_b + r6 * 0, rd_u64(ctx, 96), pool + 94, 13, st + 64) in
+  let neg_cnt = count_sub(out_b + r6 * 0, k_get_u64_le(ctx, 96), pool + 94, 13, st + 64) in
   let n0 = emit_cstr(1, pool + 1513) in
   let n1 = emit_u64(1, st + n0 * 0, neg_cnt) in
   let n2 = emit_cstr(1, pool + 1537 + n1 * 0) in

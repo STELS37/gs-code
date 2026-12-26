@@ -2,18 +2,7 @@
 // Usage: gs_build_pure_gs.elf <input.gs> <output.elf> [extra gs_launcher_p2 flags...]
 //        gs_build_pure_gs.elf --self-test | --dry-run [args...]
 
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-
-fn wr_u64(b:int, off:int, v:int) -> int =
-  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
+// Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u32_le, k_put_u64_le)
 
 fn cstr_len_step(acc:int, k:int, p:int) -> int =
   let done = acc / 65536 in
@@ -24,43 +13,43 @@ fn cstr_len_step(acc:int, k:int, p:int) -> int =
 fn cstr_len(p:int) -> int =
   (iterate(cstr_len_step, 4096, 0, p)) % 65536;
 
-fn copy_ptr_step(acc:int, i:int, b:int) -> int =
-  let dst = rd_u32(b, 0) in
-  let aidx = rd_u32(b, 4) in
+effect(mmap) fn copy_ptr_step(acc:int, i:int, b:int) -> int =
+  let dst = k_get_u32_le(b, 0) in
+  let aidx = k_get_u32_le(b, 4) in
   let p = cli_argv_ptr(aidx) in
   buf_set_byte(b, dst + i, buf_byte(p, i)) + acc * 0;
 
-fn copy_from_buf_step(acc:int, i:int, b:int) -> int =
-  let dst = rd_u32(b, 0) in
-  let src = rd_u32(b, 4) in
+effect(mmap) fn copy_from_buf_step(acc:int, i:int, b:int) -> int =
+  let dst = k_get_u32_le(b, 0) in
+  let src = k_get_u32_le(b, 4) in
   buf_set_byte(b, dst + i, buf_byte(b, src + i)) + acc * 0;
 
-fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
+effect(mmap) fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = wr_u32(b, 0, dst_off) in
-  let u1 = wr_u32(b, 4, src_off) in
+  let u0 = k_put_u32_le(b, 0, dst_off) in
+  let u1 = k_put_u32_le(b, 4, src_off) in
   iterate(copy_from_buf_step, len + (u0 + u1) * 0, 0, b);
 
-fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
+effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let p = cli_argv_ptr(aidx) in
   let n = cstr_len(p) in
   let cn = n > max_len ? max_len : n in
-  let u0 = wr_u32(b, 0, dst_off) in
-  let u1 = wr_u32(b, 4, aidx) in
+  let u0 = k_put_u32_le(b, 0, dst_off) in
+  let u1 = k_put_u32_le(b, 4, aidx) in
   let r = iterate(copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
-fn cmp_buf_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn cmp_buf_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  let o1 = rd_u32(b, 0) in
-  let o2 = rd_u32(b, 4) in
+  let o1 = k_get_u32_le(b, 0) in
+  let o2 = k_get_u32_le(b, 4) in
   buf_byte(b, o1 + i) == buf_byte(b, o2 + i) ? 1 : 0;
 
-fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
+effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
-  let u0 = wr_u32(b, 0, o1) in
-  let u1 = wr_u32(b, 4, o2) in
+  let u0 = k_put_u32_le(b, 0, o1) in
+  let u1 = k_put_u32_le(b, 4, o2) in
   iterate(cmp_buf_step, len + (u0 + u1) * 0, 1, b);
 
 fn emit_c(b:int, off:int, c:int) -> int =
@@ -168,7 +157,7 @@ fn write_lit_dryrun(b:int, off:int) -> int =
   let o = emit_c(b, o, 45) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 110) in
   o - off;
 
-fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
+effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
   let l1 = write_suf_scripts(b, 81920) in
   let l2 = write_suf_cas(b, 82000) in
   let m1 = (a0len >= l1 && buf_eq_slice(b, arg0_off + a0len - l1, 81920, l1) == 1) ? 1 : 0 in
@@ -188,12 +177,12 @@ fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
     1 + (w0 + w1) * 0
   );
 
-fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
+effect(mmap) fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
   let st = acc / 1048576 in
   let pos = acc % 1048576 in
   (st == 1 || st == 3) ? acc :
-  let elen = rd_u32(b, 12) in
-  let klen = rd_u32(b, 16) in
+  let elen = k_get_u32_le(b, 12) in
+  let klen = k_get_u32_le(b, 16) in
   pos >= elen ? (3145728 + pos) :
   st == 2 ? (
     buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
@@ -204,15 +193,14 @@ fn scan_env_entry_step(acc:int, k:int, b:int) -> int =
     buf_byte(b, 16384 + pos) == 0 ? (pos + 1) : (2097152 + pos + 1)
   );
 
-effect(openat, read, close)
-fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
+effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(0 - 100, "/proc/self/environ\0", 0, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, b + 16384, 65000) in
     let cl = sys_close(fd) in
     n <= 0 ? (0 + cl * 0) : (
-      let u0 = wr_u32(b, 12, n) in
-      let u1 = wr_u32(b, 16, klen) in
+      let u0 = k_put_u32_le(b, 12, n) in
+      let u1 = k_put_u32_le(b, 16, klen) in
       let r = iterate(scan_env_entry_step, n + 1 + (u0 + u1 + cl) * 0, 0, b) in
       let st = r / 1048576 in
       let vpos = r % 1048576 in
@@ -228,18 +216,17 @@ fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
     )
   );
 
-fn arg1_is(b:int, lit:int, llen:int) -> int =
+effect(mmap) fn arg1_is(b:int, lit:int, llen:int) -> int =
   let n = copy_cli_to(b, 82200, 1, 64) in
   (n == llen && buf_eq_slice(b, 82200, lit, llen) == 1) ? 1 : 0;
 
-fn pack_fwd_step(acc:int, i:int, b:int) -> int =
-  let base_idx = rd_u32(b, 20) in
+effect(mmap) fn pack_fwd_step(acc:int, i:int, b:int) -> int =
+  let base_idx = k_get_u32_le(b, 20) in
   let p = cli_argv_ptr(base_idx + i) in
-  let w = wr_u64(b, 4352 + (4 + i) * 8, p) in
+  let w = k_put_u64_le(b, 4352 + (4 + i) * 8, p) in
   acc + 1 + w * 0;
 
-effect(write, exit_group)
-fn do_selftest(b:int) -> int =
+effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   let o = emit_c(b, 6000, 47) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 101) in
   let o = emit_c(b, o, 112) in let o = emit_c(b, o, 111) in
   let slen = write_suf_scripts(b, o) in
@@ -316,16 +303,16 @@ fn main(x:int) -> int =
         let ef0 = buf_set_byte(b, 5600, 45) in
         let ef1 = buf_set_byte(b, 5601, 101) in
         let ef2 = buf_set_byte(b, 5602, 0) in
-        let u0 = wr_u64(b, 4352, b + 1280) in
-        let u1 = wr_u64(b, 4360, b + 5600) in
-        let u2 = wr_u64(b, 4368, b + 5632) in
-        let u3 = wr_u64(b, 4376, b + 3328) in
+        let u0 = k_put_u64_le(b, 4352, b + 1280) in
+        let u1 = k_put_u64_le(b, 4360, b + 5600) in
+        let u2 = k_put_u64_le(b, 4368, b + 5632) in
+        let u3 = k_put_u64_le(b, 4376, b + 3328) in
         let fwd_n = ac - 1 in
         let fwd_cap = fwd_n > 60 ? 60 : fwd_n in
-        let ub = wr_u32(b, 20, 1) in
+        let ub = k_put_u32_le(b, 20, 1) in
         let pk = iterate(pack_fwd_step, fwd_cap + (ub + ef0 + ef1 + ef2) * 0, 0, b) in
-        let un = wr_u64(b, 4352 + (4 + fwd_cap) * 8, 0) in
-        let e0 = wr_u64(b, 5376, 0) in
+        let un = k_put_u64_le(b, 4352 + (4 + fwd_cap) * 8, 0) in
+        let e0 = k_put_u64_le(b, 5376, 0) in
         let ex = sys_execve(b + 1280 + (u0 + u1 + u2 + u3 + pk + un + e0 + x) * 0, b + 4352, b + 5376) in
         let we = sys_write(2, "ERR: execve gs_env_exec.elf failed\n", 35) in
         sys_exit((ex < 0 && we >= 0) ? 127 : 127)
