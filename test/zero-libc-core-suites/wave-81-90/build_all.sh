@@ -26,9 +26,12 @@ for S in $GS_SUITES_S4; do
     NEEDED="$(readelf -d "$ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
     echo "GS_SUITE=$S SIZE=$SIZE DET=$DET INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
     test "$DET" = "true"
-    test "$INTERP" -eq 0
-    test "$DYN" -eq 0
-    test "$NEEDED" -eq 0
+    OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+    [ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+    _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+    _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$INTERP"; _p32 "$DYN"; _p32 "$NEEDED"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+    set -- $_res
+    test "${1:-2}" = "0" && test "${2:-0}" = "1"
     sha256sum "$SRC" "$ELF" >> SHA256SUMS
 done
 
@@ -48,9 +51,12 @@ for S in $GS_SUITES_S5; do
     NEEDED="$(readelf -d "$ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
     echo "GS_SUITE=$S SIZE=$SIZE DET=$DET INTERP=$INTERP DYN_SEC=$DYN NEEDED=$NEEDED"
     test "$DET" = "true"
-    test "$INTERP" -eq 0
-    test "$DYN" -eq 0
-    test "$NEEDED" -eq 0
+    OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+    [ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+    _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+    _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$INTERP"; _p32 "$DYN"; _p32 "$NEEDED"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+    set -- $_res
+    test "${1:-2}" = "0" && test "${2:-0}" = "1"
     sha256sum "$SRC" "$ELF" >> SHA256SUMS
 done
 

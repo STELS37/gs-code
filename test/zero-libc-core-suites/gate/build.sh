@@ -50,7 +50,13 @@ INTERP="$(readelf -lW "$OUT" | grep -c 'INTERP' || true)"
 DYN_SEC="$(readelf -SW "$OUT" | grep -c '\.dynamic' || true)"
 NEEDED="$(readelf -dW "$OUT" 2>/dev/null | grep -c 'NEEDED' || true)"
 echo "INTERP=$INTERP DYN_SEC=$DYN_SEC NEEDED=$NEEDED"
-if [[ "$INTERP" != "0" || "$DYN_SEC" != "0" || "$NEEDED" != "0" ]]; then
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_res="$( { _p32 64; _p32 0; _p32 5; _p32 "$INTERP"; _p32 "$DYN_SEC"; _p32 "$NEEDED"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_res
+if [[ "${1:-2}" != "0" || "${2:-0}" != "1" ]]; then
+    echo "ERR: zero-libc oracle rejected $OUT (rc=${1:-?} ok=${2:-?})" >&2
     exit 1
 fi
 
