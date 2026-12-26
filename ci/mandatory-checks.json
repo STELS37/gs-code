@@ -930,6 +930,19 @@
       "expected_result": "exit 0",
       "real_failure_mode": "non-zero exit or assertion failure in scripts/test-native-symstore-parity.py",
       "mandatory": true
+    },
+    {
+      "id": "test-gs-cli-batch-adoption",
+      "source": "scripts/test-gs-cli-batch-adoption.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-cli-batch-adoption.py"
+      ],
+      "dependencies": [],
+      "cmd": "python3 scripts/test-gs-cli-batch-adoption.py",
+      "expected_result": "exit 0",
+      "real_failure_mode": "non-zero exit or assertion failure in scripts/test-gs-cli-batch-adoption.py",
+      "mandatory": true
     }
   ]
 }

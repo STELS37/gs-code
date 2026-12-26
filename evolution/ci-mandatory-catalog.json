@@ -1254,6 +1254,34 @@
         "scripts/test-gs-run-tcfp-cache.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "test-gs-cli-batch-adoption",
+      "source": "scripts/test-gs-cli-batch-adoption.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-cli-batch-adoption.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test_failure",
+        "regression",
+        "nonzero_exit"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-gs-cli-batch-adoption.py"
+      ],
+      "status": "active"
     }
   ]
 }
