@@ -463,5 +463,65 @@
     "runtime_parity_arena": true,
     "runtime_parity_ship": true,
     "llm_api_scores": null
+  },
+  "mp4i_rbp_disp8_rax_peephole": {
+    "description": "Exact-length 4B->4B peephole in S4 record-emitter.gs: op==32 (x=4..15, push disp8(%rbp)) + pop %rax -> mov disp8(%rbp), %rax (48 8b 45 disp8) for safe nop subset (4,13,34,40,69,80,172,173); excluded nop=26,167,305 after bisect",
+    "mirror_symlink_verified": true,
+    "selfhost_fixed_point": "5/5_PASS",
+    "arena_before": {
+      "wall_med_ms": 3256.46,
+      "utime_med_ms": 2851.88,
+      "elf_bytes": 256874,
+      "sha256": "1ef85ae6e77f33230e8f4509007bcdf11fd3f1daf1dec8763e0a77e00f82e4ac",
+      "rbp_push_pop_rax": 223,
+      "rbp_mov_rax": 0,
+      "wall_runs_ms": [
+        3085.0,
+        3256.5,
+        3516.3
+      ]
+    },
+    "arena_after": {
+      "wall_med_ms": 3292.75,
+      "utime_med_ms": 2877.22,
+      "elf_bytes": 257242,
+      "sha256": "9b81667b0efe3655f2ed8e3d50f5c490f797be54307dbe2d155e2f2c10e4eb48",
+      "rbp_push_pop_rax": 122,
+      "rbp_mov_rax": 101,
+      "wall_runs_ms": [
+        3292.8,
+        3444.6,
+        3241.4
+      ]
+    },
+    "ship_before": {
+      "wall_med_ms": 41.84,
+      "utime_med_ms": 32.43,
+      "elf_bytes": 2391,
+      "sha256": "e0fa10071e206fcc34364d77ca2cef7b9bdf053076be2ed5514aa38435b75865",
+      "rbp_push_pop_rax": 3,
+      "rbp_mov_rax": 0,
+      "wall_runs_ms": [
+        41.8,
+        54.0,
+        41.0
+      ]
+    },
+    "ship_after": {
+      "wall_med_ms": 43.97,
+      "utime_med_ms": 30.26,
+      "elf_bytes": 2407,
+      "sha256": "bcbae8edfac3e6bc7cd0caae7405597014f7daf2abbd50f6d73eefc53df4b02b",
+      "rbp_push_pop_rax": 2,
+      "rbp_mov_rax": 1,
+      "wall_runs_ms": [
+        39.2,
+        48.2,
+        44.0
+      ]
+    },
+    "runtime_parity_arena": true,
+    "runtime_parity_ship": true,
+    "llm_api_scores": null
   }
 }
