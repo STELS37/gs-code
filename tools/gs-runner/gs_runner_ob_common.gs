@@ -220,7 +220,7 @@ fn is_gs_seed_tok(p:int, n:int) -> int =
    ub(p, 7) == 68 && ub(p, 8) == 64) ? 1 : 0;
 
 fn init_default_seed_str(st:int) -> int =
-  let d = st + 2704 in
+  let d = st + 1032192 in
   let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 47), 2, 98), 3, 111), 4, 111), 5, 116) in
   let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 6, 115), 7, 116), 8, 114), 9, 97), 10, 112), 11, 47) in
   let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 12, 103), 13, 115), 14, 45), 15, 115), 16, 101), 17, 101) in
