@@ -388,7 +388,9 @@ effect(mmap, fs_ro, read, close) fn gsd_load_atlas_file(mem:int, kind:int, dst:i
 
 // --- O(1) 131,072-bucket FNV-1a Hash Index over column 2 (function name) ---
 effect(mmap) fn gsd_ht_clear_step(acc:int, i:int, ht:int) -> int =
-  let u = buf_set_u64(ht, i * 8, 0) in acc + (u & 0);
+  let o = i << 5 in
+  let u = buf_set_u64(ht, o, 0) + buf_set_u64(ht, o + 8, 0) + buf_set_u64(ht, o + 16, 0) + buf_set_u64(ht, o + 24, 0) in
+  acc + (u & 0);
 
 effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
@@ -400,37 +402,69 @@ effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
   );
 
 // --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
-effect(mmap) fn gsd_tri_hash(b0:int, b1:int, b2:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
+// 128 KiB 64-chunk 3g+4g bitmask (16384 x u64 at mem[16737280..16868352), shift=17 -> 128 KiB chunks across 8 MiB syms_buf)
+effect(mmap) fn gsd_tri_hash(b0:int, b1:int, b2:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 16383;
 
-effect(mmap) fn gsd_tri_set(mem:int, b0:int, b1:int, b2:int) -> int =
-  let h = gsd_tri_hash(b0, b1, b2) in let bm = mem + 16737280 in let off = h >> 3 in let mask = 1 << (h & 7) in
-  buf_set_byte(bm, off, (buf_byte(bm, off) & 255) | mask);
+effect(mmap) fn gsd_quad_hash(b0:int, b1:int, b2:int, b3:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677) ^ (b3 * 2246822519)) & 16383;
 
-effect(mmap) fn gsd_tri_has(mem:int, b0:int, b1:int, b2:int) -> int =
-  let h = gsd_tri_hash(b0, b1, b2) in let bm = mem + 16737280 in let off = h >> 3 in let mask = 1 << (h & 7) in
-  ((buf_byte(bm, off) & 255) & mask) != 0 ? 1 : 0;
+effect(mmap) fn gsd_tri_cbit(ls:int) -> int = 1 << ((ls >> 17) & 63);
 
-effect(mmap) fn gsd_tri_clear_step(acc:int, i:int, bm:int) -> int = acc + (buf_set_u64(bm, i << 3, 0) & 0);
+effect(mmap) fn gsd_tri_set_cbit(mem:int, b0:int, b1:int, b2:int, cbit:int) -> int =
+  let bm = mem + 16737280 in let off = gsd_tri_hash(b0, b1, b2) << 3 in let cur = buf_u64(bm, off) in
+  (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, off, cur | cbit) & 0);
+
+effect(mmap) fn gsd_quad_set_cbit(mem:int, b0:int, b1:int, b2:int, b3:int, cbit:int) -> int =
+  let bm = mem + 16737280 in let off = gsd_quad_hash(b0, b1, b2, b3) << 3 in let cur = buf_u64(bm, off) in
+  (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, off, cur | cbit) & 0);
+
+effect(mmap) fn gsd_tri_mask(mem:int, b0:int, b1:int, b2:int) -> int =
+  buf_u64(mem + 16737280, gsd_tri_hash(b0, b1, b2) << 3);
+
+effect(mmap) fn gsd_quad_mask(mem:int, b0:int, b1:int, b2:int, b3:int) -> int =
+  buf_u64(mem + 16737280, gsd_quad_hash(b0, b1, b2, b3) << 3);
+
+effect(mmap) fn gsd_tri_clear_step(acc:int, i:int, bm:int) -> int =
+  let o = i << 5 in
+  acc + ((buf_set_u64(bm, o, 0) + buf_set_u64(bm, o + 8, 0) + buf_set_u64(bm, o + 16, 0) + buf_set_u64(bm, o + 24, 0)) & 0);
 
 effect(mmap) fn gsd_tri_patch_step(acc:int, i:int, mem:int) -> int =
-  let rx = mem + 2048 in let u = gsd_tri_set(mem, buf_byte(rx, 12 + i) & 255, buf_byte(rx, 13 + i) & 255, buf_byte(rx, 14 + i) & 255) in
-  acc + (u & 0);
+  let rx = mem + 2048 in let cbit = buf_u64(mem, 792) in
+  let b0 = buf_byte(rx, 12 + i) & 255 in let b1 = buf_byte(rx, 13 + i) & 255 in let b2 = buf_byte(rx, 14 + i) & 255 in
+  let u = gsd_tri_set_cbit(mem, b0, b1, b2, cbit) in
+  let u2 = (i > 0) ? gsd_quad_set_cbit(mem, buf_byte(rx, 11 + i) & 255, b0, b1, b2, cbit) : 0 in
+  acc + ((u + u2) & 0);
 
-effect(mmap) fn gsd_tri_check_step(ok:int, i:int, mem:int) -> int =
-  ok == 0 ? 0 : (
-    let rx = mem + 2048 in let qs = gsd_get_u64(mem, 704) + i in
-    gsd_tri_has(mem, buf_byte(rx, qs) & 255, buf_byte(rx, qs + 1) & 255, buf_byte(rx, qs + 2) & 255)
+effect(mmap) fn gsd_tri_check_step(cmask:int, i:int, mem:int) -> int =
+  cmask == 0 ? 0 : (
+    let rx = mem + 2048 in let qs = gsd_get_u64(mem, 704) in let qlen = gsd_get_u64(mem, 712) in let p = qs + i in
+    let b0 = buf_byte(rx, p) & 255 in let b1 = buf_byte(rx, p + 1) & 255 in let b2 = buf_byte(rx, p + 2) & 255 in
+    let m1 = cmask & gsd_tri_mask(mem, b0, b1, b2) in
+    (m1 == 0 || i + 3 >= qlen) ? m1 : (m1 & gsd_quad_mask(mem, b0, b1, b2, buf_byte(rx, p + 3) & 255))
   );
 
 effect(mmap) fn gsd_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> int =
-  // Inlined trigram Bloom set + fast col-1 hash + line-end HT insert
-  let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 262143 in let bm = mem + 16737280 in let toff = htri >> 3 in let tmask = 1 << (htri & 7) in
-  let utri = buf_set_byte(bm, toff, (buf_byte(bm, toff) & 255) | tmask) in let ls = (st + (utri & 0)) & 16777215 in let col = (st >> 24) & 3 in
+  let ls = st & 16777215 in let cbit = gsd_tri_cbit(ls) in let bm = mem + 16737280 in
+  let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 16383 in let toff = htri << 3 in
+  let tcur = buf_u64(bm, toff) in
+  let utri = (tcur & cbit) == cbit ? 0 : buf_set_u64(bm, toff, tcur | cbit) in
+  let uq = i >= 3 ? (
+    let b_1 = buf_byte(mem + 262144, i - 3) & 255 in
+    let hq = ((b_1 * 40503) ^ (b0 * 2654435761) ^ (b1 * 1597334677) ^ (c * 2246822519)) & 16383 in let qoff = hq << 3 in
+    let qcur = buf_u64(bm, qoff) in
+    (qcur & cbit) == cbit ? 0 : buf_set_u64(bm, qoff, qcur | cbit)
+  ) : 0 in
+  let col = ((st + ((utri + uq) & 0)) >> 24) & 3 in
   c == 10 ? (
     let llen = (i - ls) + 1 in let h = buf_u64(mem, 792) in let syms = mem + 262144 in
     let ok = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(syms, ls) & 255) != 35) ? (
-      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in let u0 = buf_set_u64(mem, 776, h & 131071) in let u1 = buf_set_u64(mem, 784, packed) in
-      iterate(gsd_ht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+      let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in
+      let b0s = h & 131071 in let ht = mem + 8388608 in let sl0 = b0s << 3 in
+      buf_u64(ht, sl0) == 0 ? (
+        (buf_set_u64(ht, sl0, packed) + buf_set_u64(mem, 552, buf_u64(mem, 552) + 1)) & 0
+      ) : (
+        let u0 = buf_set_u64(mem, 776, b0s) in let u1 = buf_set_u64(mem, 784, packed) in
+        iterate(gsd_ht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+      )
     ) : 0 in
     let u2 = buf_set_u64(mem, 792, 1469598103934665603) in
     ((i + 1) & 16777215) | ((ok + u2) & 0)
@@ -464,9 +498,15 @@ effect(mmap) fn gsd_swar_has_byte(w:int, pat:int) -> int =
   ((x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472));
 
 /// SWAR zero-branch trigram Bloom set helper (exact parity with gsd_idx_one).
-effect(mmap) fn gsd_tri_set_inline(bm:int, b0:int, b1:int, c:int) -> int =
-  let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 262143 in let toff = htri >> 3 in let tmask = 1 << (htri & 7) in
-  buf_set_byte(bm, toff, (buf_byte(bm, toff) & 255) | tmask) & 0;
+effect(mmap) fn gsd_tri_set_inline(bm:int, b0:int, b1:int, c:int, cbit:int) -> int =
+  let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 16383 in let toff = htri << 3 in
+  let cur = buf_u64(bm, toff) in
+  (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, toff, cur | cbit) & 0);
+
+effect(mmap) fn gsd_quad_set_inline(bm:int, b0:int, b1:int, b2:int, c:int, cbit:int) -> int =
+  let hq = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677) ^ (c * 2246822519)) & 16383 in let qoff = hq << 3 in
+  let cur = buf_u64(bm, qoff) in
+  (cur & cbit) == cbit ? 0 : (buf_set_u64(bm, qoff, cur | cbit) & 0);
 
 /// 8x-unrolled SWAR index step: 1 buf_u64 load per 8 bytes + SWAR tab/nl skip + single-store col-1 hash.
 effect(mmap) fn gsd_index_chunk8_step(st:int, k:int, mem:int) -> int =
@@ -478,8 +518,15 @@ effect(mmap) fn gsd_index_chunk8_step(st:int, k:int, mem:int) -> int =
     let s4 = gsd_idx_one(s3, b + 4, c2, c3, c4, mem) in let s5 = gsd_idx_one(s4, b + 5, c3, c4, c5, mem) in let s6 = gsd_idx_one(s5, b + 6, c4, c5, c6, mem) in
     gsd_idx_one(s6, b + 7, c5, c6, c7, mem)
   ) : (
-    let bm = mem + 16737280 in let u0 = gsd_tri_set_inline(bm, p2, p1, c0) in let u1 = gsd_tri_set_inline(bm, p1, c0, c1) in let u2 = gsd_tri_set_inline(bm, c0, c1, c2) in let u3 = gsd_tri_set_inline(bm, c1, c2, c3) in
-    let u4 = gsd_tri_set_inline(bm, c2, c3, c4) in let u5 = gsd_tri_set_inline(bm, c3, c4, c5) in let u6 = gsd_tri_set_inline(bm, c4, c5, c6) in let u7 = gsd_tri_set_inline(bm, c5, c6, c7) in let col = (st >> 24) & 3 in
+    let bm = mem + 16737280 in let cb = gsd_tri_cbit(st & 16777215) in let p3 = buf_byte(syms, b - 3) & 255 in
+    let u0 = gsd_tri_set_inline(bm, p2, p1, c0, cb) + gsd_quad_set_inline(bm, p3, p2, p1, c0, cb) in
+    let u1 = gsd_tri_set_inline(bm, p1, c0, c1, cb) + gsd_quad_set_inline(bm, p2, p1, c0, c1, cb) in
+    let u2 = gsd_tri_set_inline(bm, c0, c1, c2, cb) + gsd_quad_set_inline(bm, p1, c0, c1, c2, cb) in
+    let u3 = gsd_tri_set_inline(bm, c1, c2, c3, cb) + gsd_quad_set_inline(bm, c0, c1, c2, c3, cb) in
+    let u4 = gsd_tri_set_inline(bm, c2, c3, c4, cb) + gsd_quad_set_inline(bm, c1, c2, c3, c4, cb) in
+    let u5 = gsd_tri_set_inline(bm, c3, c4, c5, cb) + gsd_quad_set_inline(bm, c2, c3, c4, c5, cb) in
+    let u6 = gsd_tri_set_inline(bm, c4, c5, c6, cb) + gsd_quad_set_inline(bm, c3, c4, c5, c6, cb) in
+    let u7 = gsd_tri_set_inline(bm, c5, c6, c7, cb) + gsd_quad_set_inline(bm, c4, c5, c6, c7, cb) in let col = (st >> 24) & 3 in
     let uh = col == 1 ? (
       let h = buf_u64(mem, 792) in let h = gsd_mix62(h, c0) in let h = gsd_mix62(h, c1) in let h = gsd_mix62(h, c2) in let h = gsd_mix62(h, c3) in let h = gsd_mix62(h, c4) in let h = gsd_mix62(h, c5) in
       let h = gsd_mix62(h, c6) in let h = gsd_mix62(h, c7) in
@@ -494,7 +541,7 @@ effect(mmap) fn gsd_index_chunk8_step_off(st:int, k:int, mem:int) -> int = gsd_i
 
 /// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
 effect(mmap) fn gsd_build_ht(mem:int) -> int =
-  let slen = buf_u64(mem, 584) in let u0 = buf_set_u64(mem, 552, 0) in let u0d = buf_set_u64(mem, 592, 0) in let u1a = iterate(gsd_ht_clear_step, 131072, 0, mem + 8388608 + ((u0 + u0d) & 0)) in
+  let slen = buf_u64(mem, 584) in let u0 = buf_set_u64(mem, 552, 0) in let u0d = buf_set_u64(mem, 592, 0) in let u1a = iterate(gsd_ht_clear_step, 32768, 0, mem + 8388608 + ((u0 + u0d) & 0)) in
   let u1 = iterate(gsd_tri_clear_step, 4096, 0, mem + 16737280 + (u1a & 0)) in let u2 = buf_set_u64(mem, 792, 1469598103934665603) in
   slen <= 0 ? ((u1 + u2) & 0) : (
     let m0 = mem + ((u1 + u2) & 0) in let pre = slen < 8 ? slen : 8 in let s0 = iterate(gsd_index_byte_step, pre, 0, m0) in let rem_all = slen - pre in let chunks = rem_all >> 3 in let tail = rem_all & 7 in
@@ -624,7 +671,8 @@ effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
                 let qh = iterate(gsd_hash_q_step, qlen, 1469598103934665603, mem + ((u_q0 + u_q1 + u_bl) & 0)) in let u_b = gsd_put_u64(mem, 776, qh & 131071) in let u_t = gsd_put_u64(mem, 784, qh & 65535) in
                 let pok = iterate(gsd_ht_upsert_step, 64, 0, mem + ((u_b + u_t) & 0)) in
                 (pok == 1 && body_len >= 3) ? (
-                  let pt = iterate(gsd_tri_patch_step, body_len - 2, 0, mem) in
+                  let uc = buf_set_u64(mem, 792, gsd_tri_cbit(slen)) in
+                  let pt = iterate(gsd_tri_patch_step, body_len - 2, 0, mem + (uc & 0)) in
                   1 + (pt & 0)
                 ) : pok
               )
@@ -817,8 +865,8 @@ effect(mmap) fn gsd_cindex_word_step(st:int, wi:int, mem:int) -> int =
 effect(mmap) fn gsd_cindex_tail_step(st:int, j:int, mem:int) -> int = gsd_cindex_byte_step(st, buf_u64(mem, 872) + j, mem);
 
 effect(mmap) fn gsd_build_cht(mem:int) -> int =
-  let clen = gsd_get_u64(mem, 600) in let u0 = gsd_put_u64(mem, 608, 0) in let u1 = iterate(gsd_ht_clear_step, 262144, 0, mem + 71303168 + (u0 & 0)) in
-  let u1o = iterate(gsd_ht_clear_step, 262144, 0, mem + 73400320 + (u1 & 0)) in let u2 = buf_set_u64(mem, 792, 1469598103934665603) in let u3 = buf_set_u64(mem, 800, 1469598103934665603) in
+  let clen = gsd_get_u64(mem, 600) in let u0 = gsd_put_u64(mem, 608, 0) in let u1 = iterate(gsd_ht_clear_step, 65536, 0, mem + 71303168 + (u0 & 0)) in
+  let u1o = iterate(gsd_ht_clear_step, 65536, 0, mem + 73400320 + (u1 & 0)) in let u2 = buf_set_u64(mem, 792, 1469598103934665603) in let u3 = buf_set_u64(mem, 800, 1469598103934665603) in
   clen <= 0 ? ((u1o + u2 + u3) & 0) : (
     let words = clen >> 3 in let base = words * 8 in let tail = clen - base in let s1 = words > 0 ? iterate(gsd_cindex_word_step, words, 0, mem + ((u1o + u2 + u3) & 0)) : 0 in
     let ub = tail > 0 ? buf_set_u64(mem, 872, base) : 0 in let s2 = tail > 0 ? iterate(gsd_cindex_tail_step, tail, s1 + (ub & 0), mem) : s1 in
@@ -859,6 +907,118 @@ effect(mmap) fn gsd_format_reload_err(out:int) -> int =
   let p = gsd_emit_pack8(out, 0, 8028903776537694789, 8) in let p = gsd_emit_pack8(out, p, 7308332162365744225, 8) in let p = gsd_emit_pack8(out, p, 100, 1) in
   gsd_emit_b(out, p, 10);
 
+// --- Exact single-line mid-file in-place delta patch (Knuth backward-shift HT delete, zero tombstones) ---
+// ctx at mem + 880: [0] old_buf, [8] new_buf, [16] len_or_base
+effect(mmap) fn gsd_diff_first_step(pos:int, i:int, ctx:int) -> int =
+  pos >= 0 ? pos : (
+    let off = i << 3 in
+    buf_u64(buf_u64(ctx, 0), off) != buf_u64(buf_u64(ctx, 8), off) ? off : (0 - 1)
+  );
+
+effect(mmap) fn gsd_diff_last_step(pos:int, i:int, ctx:int) -> int =
+  let words = buf_u64(ctx, 16) in let wi = (words - 1) - i in
+  pos >= 0 ? pos : (
+    let off = wi << 3 in
+    buf_u64(buf_u64(ctx, 0), off) != buf_u64(buf_u64(ctx, 8), off) ? (off + 7) : (0 - 1)
+  );
+
+effect(mmap) fn gsd_sym_lh_step(st:int, i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in let ls = buf_u64(ctx, 8) in let c = buf_byte(buf, ls + i) & 255 in
+  c == 9 ? (st < 2 ? (st + 1) : 2) :
+  st == 1 ? (
+    let u = buf_set_u64(ctx, 16, gsd_mix62(buf_u64(ctx, 16), c)) in
+    st + (u & 0)
+  ) : st;
+
+effect(mmap) fn gsd_sym_line_hash(mem:int, buf:int, ls:int, llen:int) -> int =
+  let ctx = mem + 912 in
+  let u = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, ls) + buf_set_u64(ctx, 16, 1469598103934665603) in
+  let _s = llen > 0 ? iterate(gsd_sym_lh_step, llen, u & 0, ctx) : 0 in
+  buf_u64(ctx, 16) + (_s & 0);
+
+effect(mmap) fn gsd_find_ls_back_step(pos:int, i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in let start = buf_u64(ctx, 8) in
+  pos >= 0 ? pos : (
+    let idx = start - i in
+    idx <= 0 ? 0 : ((buf_byte(buf, idx - 1) & 255) == 10 ? idx : (0 - 1))
+  );
+
+effect(mmap) fn gsd_find_le_fwd_step(pos:int, i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in let start = buf_u64(ctx, 8) in let lim = buf_u64(ctx, 16) in
+  pos >= 0 ? pos : (
+    let idx = start + i in
+    idx >= lim ? (0 - 2) : ((buf_byte(buf, idx) & 255) == 10 ? idx : (0 - 1))
+  );
+
+effect(mmap) fn gsd_ht_find_exact_step(pos:int, k:int, ctx:int) -> int =
+  pos >= 0 ? pos : (
+    let ht = buf_u64(ctx, 0) in let b0 = buf_u64(ctx, 8) in let want = buf_u64(ctx, 16) in
+    let idx = (b0 + k) & 131071 in let cur = buf_u64(ht, idx << 3) in
+    cur == 0 ? (0 - 2) : (cur == want ? idx : (0 - 1))
+  );
+
+effect(mmap) fn gsd_ht_bshift_step(hole:int, k:int, ctx:int) -> int =
+  hole < 0 ? hole : (
+    let ht = buf_u64(ctx, 0) in let mem = buf_u64(ctx, 8) in
+    let syms = mem + 262144 in
+    let idx = (hole + 1 + k) & 131071 in let cur = buf_u64(ht, idx << 3) in
+    cur == 0 ? (0 - 1) : (
+      let cls = cur & 16777215 in let clen = (cur >> 24) & 1023 in
+      let ch = gsd_sym_line_hash(mem, syms, cls, clen) & 131071 in
+      let d_cur = (idx - ch) & 131071 in let d_hol = (hole - ch) & 131071 in
+      d_hol < d_cur ? (
+        let u = buf_set_u64(ht, hole << 3, cur) + buf_set_u64(ht, idx << 3, 0) in
+        idx + (u & 0)
+      ) : hole
+    )
+  );
+
+effect(mmap) fn gsd_tri_buf_step(acc:int, i:int, ctx:int) -> int =
+  let bm = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let ls = buf_u64(ctx, 16) in let p = ls + i in let cb = gsd_tri_cbit(ls) in
+  p < 2 ? acc : (
+    let b0 = buf_byte(buf, p - 2) & 255 in let b1 = buf_byte(buf, p - 1) & 255 in let b2 = buf_byte(buf, p) & 255 in
+    acc + gsd_tri_set_inline(bm, b0, b1, b2, cb) + (p >= 3 ? gsd_quad_set_inline(bm, buf_byte(buf, p - 3) & 255, b0, b1, b2, cb) : 0)
+  );
+
+effect(mmap) fn gsd_sym_try_inplace_patch(mem:int, old_buf:int, new_buf:int, len:int) -> int =
+  let ctx = mem + 880 in let words = len >> 3 in
+  (len <= 0 || words <= 0) ? 0 : (
+    let u0 = buf_set_u64(ctx, 0, old_buf) + buf_set_u64(ctx, 8, new_buf) + buf_set_u64(ctx, 16, words) in
+    let d_lo = iterate(gsd_diff_first_step, words, (0 - 1) + (u0 & 0), ctx) in
+    let d_hi = d_lo < 0 ? (0 - 1) : iterate(gsd_diff_last_step, words, 0 - 1, ctx) in
+    (d_lo < 0 || d_hi < d_lo || (d_hi - d_lo) > 1000) ? 0 : (
+      let hi_end = d_hi >= len ? (len - 1) : d_hi in
+      let u1 = buf_set_u64(ctx, 0, old_buf) + buf_set_u64(ctx, 8, d_lo) in
+      let ls = iterate(gsd_find_ls_back_step, 1024, (0 - 1) + (u1 & 0), ctx) in
+      let u2 = buf_set_u64(ctx, 0, old_buf) + buf_set_u64(ctx, 8, hi_end) + buf_set_u64(ctx, 16, len) in
+      let le = ls < 0 ? (0 - 1) : iterate(gsd_find_le_fwd_step, 1024, (0 - 1) + (u2 & 0), ctx) in
+      let llen = (le - ls) + 1 in
+      (ls < 0 || le < ls || llen <= 2 || llen >= 1024 || (buf_byte(old_buf, ls) & 255) == 35 || (buf_byte(new_buf, ls) & 255) == 35 || (buf_byte(new_buf, le) & 255) != 10) ? 0 : (
+        let h_old = gsd_sym_line_hash(mem, old_buf, ls, llen) in
+        let pk_old = (ls & 16777215) | ((llen & 1023) << 24) | ((h_old & 65535) << 34) in
+        let ht = mem + 8388608 in
+        let u3 = buf_set_u64(ctx, 0, ht) + buf_set_u64(ctx, 8, h_old & 131071) + buf_set_u64(ctx, 16, pk_old) in
+        let slot = iterate(gsd_ht_find_exact_step, 64, (0 - 1) + (u3 & 0), ctx) in
+        slot < 0 ? 0 : (
+          let u4 = buf_set_u64(ht, slot << 3, 0) + buf_set_u64(ctx, 0, ht) + buf_set_u64(ctx, 8, mem) in
+          let _bs = iterate(gsd_ht_bshift_step, 64, slot + (u4 & 0), ctx) in
+          let _cp = gsd_copy_buf(mem + (_bs & 0), old_buf + ls, new_buf + ls, llen) in
+          let h_new = gsd_sym_line_hash(mem + (_cp & 0), old_buf, ls, llen) in
+          let pk_new = (ls & 16777215) | ((llen & 1023) << 24) | ((h_new & 65535) << 34) in
+          let b0n = h_new & 131071 in let sln = b0n << 3 in
+          let _in = buf_u64(ht, sln) == 0 ? (buf_set_u64(ht, sln, pk_new) & 0) : (
+            let ui = buf_set_u64(mem, 776, b0n) + buf_set_u64(mem, 784, pk_new) in
+            let _di = buf_set_u64(mem, 552, buf_u64(mem, 552) - 1) in
+            iterate(gsd_ht_insert_step, 64, 0, mem + ((ui + _di) & 0)) & 0
+          ) in
+          let ut = buf_set_u64(ctx, 0, mem + 16737280) + buf_set_u64(ctx, 8, old_buf) + buf_set_u64(ctx, 16, ls) in
+          let _tr = iterate(gsd_tri_buf_step, llen, _in + (ut & 0), ctx) in
+          1 + (_tr & 0)
+        )
+      )
+    )
+  );
+
 /// Stage & validate changed shards (GSATLS1 v4 per-shard delta) before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
 /// Live shard fingerprints: mem[1992] = sym_fp (kind 3), mem[2000] = cal_fp (kind 4).
 effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
@@ -879,20 +1039,23 @@ effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas_atomic(mem:int) -> i
       let c1 = b1 > 0 ? gsd_copy_buf(mem + (u0 & 0), mem + 131072, mem + 34471936, b1) : 0 in let u1 = b1 > 0 ? gsd_put_u64(mem, 568, b1 + (c1 & 0)) : 0 in
       let c2 = b2 > 0 ? gsd_copy_buf(mem + (u1 & 0), mem + 196608, mem + 34537472, b2) : 0 in let u2 = b2 > 0 ? gsd_put_u64(mem, 576, b2 + (c2 & 0)) : 0 in
       let sym_app = (same_sym == 0 && gsd_sym_is_append(mem + ((u0 + u1 + u2) & 0), mem + 262144, prev_b3, mem + 22020096, b3) == 1) ? 1 : 0 in
+      let sym_inp = (same_sym == 0 && sym_app == 0 && b3 == prev_b3 && gsd_sym_try_inplace_patch(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) == 1) ? 1 : 0 in
       let u3 = same_sym == 1 ? (u0 + u1 + u2) : (
-        sym_app == 1 ? (
-          let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144 + prev_b3, mem + 22020096 + prev_b3, b3 - prev_b3) in
-          gsd_put_u64(mem, 584, b3 + (c3 & 0)) + gsd_put_u64(mem, 1992, sym_fp)
-        ) : (
-          let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in
-          gsd_put_u64(mem, 584, b3 + (c3 & 0)) + gsd_put_u64(mem, 1992, sym_fp)
+        sym_inp == 1 ? gsd_put_u64(mem, 1992, sym_fp) : (
+          sym_app == 1 ? (
+            let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144 + prev_b3, mem + 22020096 + prev_b3, b3 - prev_b3) in
+            gsd_put_u64(mem, 584, b3 + (c3 & 0)) + gsd_put_u64(mem, 1992, sym_fp)
+          ) : (
+            let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in
+            gsd_put_u64(mem, 584, b3 + (c3 & 0)) + gsd_put_u64(mem, 1992, sym_fp)
+          )
         )
       ) in
       let u4 = same_cal == 1 ? u3 : (
         let c4 = b4 > 0 ? gsd_copy_buf(mem + (u3 & 0), mem + 37748736, mem + 54525952, b4) : 0 in
         gsd_put_u64(mem, 600, b4 + (c4 & 0)) + gsd_put_u64(mem, 2000, cal_fp)
       ) in
-      let bh = same_sym == 1 ? (u4 & 0) : (
+      let bh = (same_sym == 1 || sym_inp == 1) ? (u4 & 0) : (
         sym_app == 1 ? gsd_build_ht_append(mem + (u4 & 0), prev_b3, b3) : gsd_build_ht(mem + (u4 & 0))
       ) in
       let bc = same_cal == 1 ? (bh & 0) : gsd_build_cht(mem + (bh & 0)) in
@@ -1047,8 +1210,8 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
     let hdr = mem + 35718848 in let okh = gsd_read_exact(mem, fd, hdr, 128) in
     let valid = okh == 1 ? (
       let mag = gsd_get_u64(hdr, 0) in let ver = gsd_get_u64(hdr, 8) in let fp = gsd_get_u64(hdr, 16) in let b0 = gsd_get_u64(hdr, 24) in let b1 = gsd_get_u64(hdr, 32) in let b2 = gsd_get_u64(hdr, 40) in
-      let b3 = gsd_get_u64(hdr, 48) in let b4 = gsd_get_u64(hdr, 56) in let pay = gsd_get_u64(hdr, 88) in let chk = gsd_get_u64(hdr, 96) in let expect_pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 32768 + 2097152 + 2097152 in
-      (mag == 13883861155009351 && ver == 4 && fp == a5fp &&
+      let b3 = gsd_get_u64(hdr, 48) in let b4 = gsd_get_u64(hdr, 56) in let pay = gsd_get_u64(hdr, 88) in let chk = gsd_get_u64(hdr, 96) in let expect_pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 131072 + 2097152 + 2097152 in
+      (mag == 13883861155009351 && ver == 5 && fp == a5fp &&
        b0 >= 0 && b0 <= 65535 &&
        b1 >= 0 && b1 <= 65535 &&
        b2 >= 0 && b2 <= 65535 &&
@@ -1060,7 +1223,7 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
     let res = valid == 0 ? 0 : (
       let b0 = gsd_get_u64(hdr, 24) in let b1 = gsd_get_u64(hdr, 32) in let b2 = gsd_get_u64(hdr, 40) in let b3 = gsd_get_u64(hdr, 48) in let b4 = gsd_get_u64(hdr, 56) in let r0 = gsd_read_exact(mem, fd, mem + 65536, b0) in
       let r1 = r0 == 1 ? gsd_read_exact(mem, fd, mem + 131072, b1) : 0 in let r2 = r1 == 1 ? gsd_read_exact(mem, fd, mem + 196608, b2) : 0 in let r3 = r2 == 1 ? gsd_read_exact(mem, fd, mem + 262144, b3) : 0 in
-      let r4 = r3 == 1 ? gsd_read_exact(mem, fd, mem + 37748736, b4) : 0 in let r5 = r4 == 1 ? gsd_read_exact(mem, fd, mem + 8388608, 1048576) : 0 in let r6 = r5 == 1 ? gsd_read_exact(mem, fd, mem + 16737280, 32768) : 0 in
+      let r4 = r3 == 1 ? gsd_read_exact(mem, fd, mem + 37748736, b4) : 0 in let r5 = r4 == 1 ? gsd_read_exact(mem, fd, mem + 8388608, 1048576) : 0 in let r6 = r5 == 1 ? gsd_read_exact(mem, fd, mem + 16737280, 131072) : 0 in
       let r7 = r6 == 1 ? gsd_read_exact(mem, fd, mem + 71303168, 2097152) : 0 in let r8 = r7 == 1 ? gsd_read_exact(mem, fd, mem + 73400320, 2097152) : 0 in let eof_nr = r8 == 1 ? sys_read(fd, hdr, 1) : 1 in
       eof_nr == 0 ? (
         let s0 = gsd_put_u64(mem, 560, b0) in let s1 = gsd_put_u64(mem, 568, b1) in let s2 = gsd_put_u64(mem, 576, b2) in let s3 = gsd_put_u64(mem, 584, b3) in
@@ -1076,7 +1239,7 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
 effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, a5fp:int) -> int =
   let pb = mem + 35718720 in let pt = mem + 35718784 in let ub = gsd_write_atlas_bin_path(pb) in let ut = gsd_write_atlas_bin_tmp_path(pt) in let b0 = gsd_get_u64(mem, 560) in let b1 = gsd_get_u64(mem, 568) in
   let b2 = gsd_get_u64(mem, 576) in let b3 = gsd_get_u64(mem, 584) in let b4 = gsd_get_u64(mem, 600) in let ht = gsd_get_u64(mem, 552) in let cht = gsd_get_u64(mem, 608) in let dead = gsd_get_u64(mem, 592) in
-  let pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 32768 + 2097152 + 2097152 in let hdr = mem + 35718848 in let h0 = gsd_put_u64(hdr, 0, 13883861155009351) + gsd_put_u64(hdr, 8, 4) + gsd_put_u64(hdr, 16, a5fp) in
+  let pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 131072 + 2097152 + 2097152 in let hdr = mem + 35718848 in let h0 = gsd_put_u64(hdr, 0, 13883861155009351) + gsd_put_u64(hdr, 8, 5) + gsd_put_u64(hdr, 16, a5fp) in
   let h1 = gsd_put_u64(hdr, 24, b0) + gsd_put_u64(hdr, 32, b1) + gsd_put_u64(hdr, 40, b2) in let h2 = gsd_put_u64(hdr, 48, b3) + gsd_put_u64(hdr, 56, b4) + gsd_put_u64(hdr, 64, ht) in
   let h3 = gsd_put_u64(hdr, 72, cht) + gsd_put_u64(hdr, 80, dead) + gsd_put_u64(hdr, 88, pay) + gsd_put_u64(hdr, 104, gsd_get_u64(mem, 1992)) + gsd_put_u64(hdr, 112, gsd_get_u64(mem, 2000)) + gsd_put_u64(hdr, 120, 0) in
   let chk = gsd_atlas_hdr_chk(hdr + ((h0 + h1 + h2 + h3) & 0)) in
@@ -1084,7 +1247,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, 
   fd < 0 ? 0 : (
     let w0 = gsd_write_exact(mem, fd, hdr, 128) in let w1 = w0 == 1 ? gsd_write_exact(mem, fd, mem + 65536, b0) : 0 in let w2 = w1 == 1 ? gsd_write_exact(mem, fd, mem + 131072, b1) : 0 in
     let w3 = w2 == 1 ? gsd_write_exact(mem, fd, mem + 196608, b2) : 0 in let w4 = w3 == 1 ? gsd_write_exact(mem, fd, mem + 262144, b3) : 0 in let w5 = w4 == 1 ? gsd_write_exact(mem, fd, mem + 37748736, b4) : 0 in
-    let w6 = w5 == 1 ? gsd_write_exact(mem, fd, mem + 8388608, 1048576) : 0 in let w7 = w6 == 1 ? gsd_write_exact(mem, fd, mem + 16737280, 32768) : 0 in
+    let w6 = w5 == 1 ? gsd_write_exact(mem, fd, mem + 8388608, 1048576) : 0 in let w7 = w6 == 1 ? gsd_write_exact(mem, fd, mem + 16737280, 131072) : 0 in
     let w8 = w7 == 1 ? gsd_write_exact(mem, fd, mem + 71303168, 2097152) : 0 in let w9 = w8 == 1 ? gsd_write_exact(mem, fd, mem + 73400320, 2097152) : 0 in let fs = w9 == 1 ? sys_fsync(fd) : (0 - 1) in
     let cl = sys_close(fd) in
     fs == 0 ? (
@@ -1354,25 +1517,79 @@ effect(mmap) fn gsd_swar_has_byte(w:int, mask:int) -> int =
   let x = w ^ mask in
   ((x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472)) != 0 ? 1 : 0;
 
-effect(mmap) fn gsd_find_chunk8_step(st:int, k:int, mem:int) -> int =
-  let hits = (st >> 25) & 127 in
-  hits >= 50 ? st : (
-    let syms = mem + 262144 in let b = k << 3 in let matched = (st >> 24) & 1 in let w = buf_u64(syms, b) in let any_nl = gsd_swar_has_byte(w, 723401728380766730) in
-    (matched == 1 && any_nl == 0) ? st : (
-      let any_q0 = gsd_swar_has_byte(w, buf_u64(mem, 728)) in
-      (matched == 0 && any_nl == 0 && any_q0 == 0) ? st : (
-        let s0 = gsd_find_byte_step(st, b, mem) in let s1 = gsd_find_byte_step(s0, b + 1, mem) in let s2 = gsd_find_byte_step(s1, b + 2, mem) in let s3 = gsd_find_byte_step(s2, b + 3, mem) in
-        let s4 = gsd_find_byte_step(s3, b + 4, mem) in let s5 = gsd_find_byte_step(s4, b + 5, mem) in let s6 = gsd_find_byte_step(s5, b + 6, mem) in
-        gsd_find_byte_step(s6, b + 7, mem)
+// Match-first chunked SWAR scan: scratch [736]=c_lo [752]=c_hi [776]=q_last [784]=last_ls [792]=scan_base [800]=cmask [808]=scan_end
+effect(mmap) fn gsd_find_emit_at(hits:int, pos:int, mem:int) -> int =
+  hits >= 50 ? hits : (
+    let qlen = buf_u64(mem, 712) in let slen = buf_u64(mem, 584) in
+    (pos + qlen > slen) ? hits : (
+      let syms = mem + 262144 in
+      let qlast = buf_u64(mem, 776) in
+      (buf_byte(syms, pos + qlen - 1) & 255) != qlast ? hits : (
+        let u2 = buf_set_u64(mem, 760, pos) in
+        let ok = qlen <= 1 ? (1 + (u2 & 0)) : iterate(gsd_match_at_step, qlen, 1 + (u2 & 0), mem) in
+        ok == 0 ? hits : (
+          let ctx = mem + 912 in
+          let u_b = buf_set_u64(ctx, 0, syms) + buf_set_u64(ctx, 8, pos) in
+          let ls = iterate(gsd_find_ls_back_step, 1024, (0 - 1) + (u_b & 0), ctx) in
+          let c_lo = buf_u64(mem, 736) in let c_hi = buf_u64(mem, 752) in let last_ls = buf_u64(mem, 784) in
+          (ls < 0 || ls < c_lo || ls >= c_hi || (last_ls != (0 - 1) && ls <= last_ls)) ? hits : (
+            let u_f = buf_set_u64(ctx, 0, syms) + buf_set_u64(ctx, 8, pos + qlen - 1) + buf_set_u64(ctx, 16, slen) in
+            let le = iterate(gsd_find_le_fwd_step, 1024, (0 - 1) + (u_f & 0), ctx) in
+            let llen = (le - ls) + 1 in
+            let op = buf_u64(mem, 744) in
+            let u0 = buf_set_u64(mem, 768, ls) in
+            let op2 = (le >= ls && llen > 0 && llen < 1024 && op + llen < 60000) ?
+              iterate(gsd_copy_line_step, llen, op + (u0 & 0), mem) : op in
+            let u1 = buf_set_u64(mem, 744, op2) + buf_set_u64(mem, 784, ls) in
+            hits + 1 + (u1 & 0)
+          )
+        )
       )
     )
   );
 
-effect(mmap) fn gsd_find_tail_step(st:int, i:int, mem:int) -> int =
-  let base = gsd_get_u64(mem, 584) & (0 - 8) in
-  gsd_find_byte_step(st, base + i, mem);
+effect(mmap) fn gsd_find_mask_lanes(hits:int, msk:int, b:int, mem:int) -> int =
+  let h0 = (msk & 128) != 0 ? gsd_find_emit_at(hits, b, mem) : hits in
+  let h1 = (msk & 32768) != 0 ? gsd_find_emit_at(h0, b + 1, mem) : h0 in
+  let h2 = (msk & 8388608) != 0 ? gsd_find_emit_at(h1, b + 2, mem) : h1 in
+  let h3 = (msk & 2147483648) != 0 ? gsd_find_emit_at(h2, b + 3, mem) : h2 in
+  let h4 = (msk & 549755813888) != 0 ? gsd_find_emit_at(h3, b + 4, mem) : h3 in
+  let h5 = (msk & 140737488355328) != 0 ? gsd_find_emit_at(h4, b + 5, mem) : h4 in
+  let h6 = (msk & 36028797018963968) != 0 ? gsd_find_emit_at(h5, b + 6, mem) : h5 in
+  (msk & (0 - 9223372036854775808)) != 0 ? gsd_find_emit_at(h6, b + 7, mem) : h6;
 
-/// Search resident RAM symbols: O(1) hash lookup, O(q) trigram Bloom reject, 8x-unrolled O(N) fallback.
+effect(mmap) fn gsd_find_fast_w8_step(hits:int, k:int, mem:int) -> int =
+  hits >= 50 ? hits : (
+    let syms = mem + 262144 in let b = buf_u64(mem, 792) + (k << 3) in let w = buf_u64(syms, b) in
+    let x = w ^ buf_u64(mem, 728) in
+    let msk = (x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472) in
+    msk == 0 ? hits : gsd_find_mask_lanes(hits, msk, b, mem)
+  );
+
+effect(mmap) fn gsd_find_fast_tail_step(hits:int, i:int, mem:int) -> int =
+  hits >= 50 ? hits : (
+    let b = buf_u64(mem, 792) + i in
+    (buf_byte(mem + 262144, b) & 255) == buf_u64(mem, 720) ? gsd_find_emit_at(hits, b, mem) : hits
+  );
+
+effect(mmap) fn gsd_find_chunk_iter_step(hits:int, c:int, mem:int) -> int =
+  hits >= 50 ? hits : (
+    let cmask = buf_u64(mem, 800) in
+    ((cmask >> c) & 1) == 0 ? hits : (
+      let slen = buf_u64(mem, 584) in let c_lo = c << 17 in
+      c_lo >= slen ? hits : (
+        let c_hi_raw = c_lo + 131072 in let c_hi = c_hi_raw > slen ? slen : c_hi_raw in
+        let se_raw = c_hi + 1024 in let se = se_raw > slen ? slen : se_raw in
+        let span = se - c_lo in let chunks = span >> 3 in let rem = span & 7 in
+        let us = buf_set_u64(mem, 736, c_lo) + buf_set_u64(mem, 752, c_hi) + buf_set_u64(mem, 792, c_lo) + buf_set_u64(mem, 808, se) in
+        let h1 = chunks > 0 ? iterate(gsd_find_fast_w8_step, chunks, hits + (us & 0), mem) : hits in
+        let ut = rem > 0 ? buf_set_u64(mem, 792, c_lo + (chunks << 3)) : 0 in
+        rem > 0 ? iterate(gsd_find_fast_tail_step, rem, h1 + (ut & 0), mem) : h1
+      )
+    )
+  );
+
+/// Search resident RAM symbols: O(1) hash lookup, O(q) 64-chunk trigram bitmask, match-first SWAR chunk scan.
 effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
   let slen = gsd_get_u64(mem, 584) in
   (q_len <= 0 || slen <= 0) ? 0 : (
@@ -1381,9 +1598,11 @@ effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
     let qh = iterate(gsd_hash_q_step, q_len, 1469598103934665603, mem + ((u0 + u1 + u2 + u2m + u3) & 0)) in let u4 = gsd_put_u64(mem, 776, qh & 131071) in let u5 = gsd_put_u64(mem, 784, qh & 65535) in
     let pr = iterate(gsd_ht_probe_step, 128, 0, mem + ((u4 + u5) & 0)) in let exact_len = gsd_get_u64(mem, 744) + (pr & 0) in
     exact_len > 0 ? exact_len : (
-      let tri_ok = q_len >= 3 ? iterate(gsd_tri_check_step, q_len - 2, 1, mem) : 1 in
-      tri_ok == 0 ? 0 : (
-        let chunks = slen >> 3 in let st1 = chunks > 0 ? iterate(gsd_find_chunk8_step, chunks, 0, mem) : 0 in let rem = slen & 7 in let r = rem > 0 ? iterate(gsd_find_tail_step, rem, st1, mem) : st1 in
+      let cmask = q_len >= 3 ? iterate(gsd_tri_check_step, q_len - 2, 0 - 1, mem) : (0 - 1) in
+      cmask == 0 ? 0 : (
+        let qlast = buf_byte(rx, q_start + q_len - 1) & 255 in
+        let uc = buf_set_u64(mem, 776, qlast) + buf_set_u64(mem, 784, 0 - 1) + buf_set_u64(mem, 800, cmask) in
+        let r = iterate(gsd_find_chunk_iter_step, 64, uc & 0, mem) in
         gsd_get_u64(mem, 744) + (r & 0)
       )
     )
@@ -2042,8 +2261,8 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
             gsd_st_disjoint(4096, 65536, 65536, 262144, lim) &
             gsd_st_disjoint(65536, 262144, 262144, 8388608, lim) &
             gsd_st_disjoint(262144, 8388608, 8388608, 9437184, lim) &
-            gsd_st_disjoint(8388608, 9437184, 16737280, 16770048, lim) &
-            gsd_st_disjoint(16737280, 16770048, 34603008, 34603072, lim) &
+            gsd_st_disjoint(8388608, 9437184, 16737280, 16868352, lim) &
+            gsd_st_disjoint(16737280, 16868352, 34603008, 34603072, lim) &
             gsd_st_disjoint(34603008, 34603072, 35717120, 35718720, lim)) in
   let r1 = (gsd_st_disjoint(35717120, 35718720, 35718720, 52495936, lim) &
             gsd_st_disjoint(52495936, 54593088, 54593088, 56690240, lim) &
@@ -2092,9 +2311,26 @@ effect(mmap) fn gsd_st_sym_delta(mem:int) -> int =
   let ok_div = gsd_sym_is_append(mem + (ud & 0), ob, 4, nb, 8) in
   (ok_hit == 1 && ok_shrk == 0 && ok_nonl == 0 && ok_div == 0) ? 1 : 0;
 
+effect(mmap) fn gsd_st_sock_contract(mem:int) -> int =
+  let b = mem + 63360 in let u = gsd_write_sock_path(b) in let n = 21 + (u & 0) in
+  let ok = (n == 21 && (buf_byte(b, 21) & 255) == 0 && (buf_byte(b, 0) & 255) == 47 && (buf_byte(b, 20) & 255) == 107) ? 1 : 0 in
+  ok;
+
+effect(mmap) fn gsd_st_tri_chunk(mem:int) -> int =
+  let bm = mem + 16737280 in
+  let ha = gsd_tri_hash(97, 98, 99) << 3 in let hb = gsd_tri_hash(120, 121, 122) << 3 in
+  let sa = buf_u64(bm, ha) in let sb = buf_u64(bm, hb) in
+  let u0 = buf_set_u64(bm, ha, 1) + buf_set_u64(bm, hb, 2) in
+  let ma = gsd_tri_mask(mem + (u0 & 0), 97, 98, 99) in let mb = gsd_tri_mask(mem, 120, 121, 122) in
+  let ok_hit = ((ma & 1) == 1 && (mb & 2) == 2) ? 1 : 0 in
+  let ok_cross = (ma & mb) == 0 ? 1 : 0 in
+  let ok_cbit = (gsd_tri_cbit(0) == 1 && gsd_tri_cbit(131072) == 2) ? 1 : 0 in
+  let ur = buf_set_u64(bm, ha, sa) + buf_set_u64(bm, hb, sb) in
+  (ok_hit == 1 && ok_cross == 1 && ok_cbit == 1 ? 1 : 0) + (ur & 0);
+
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
