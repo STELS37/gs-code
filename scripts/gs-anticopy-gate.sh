@@ -170,6 +170,8 @@ if "$SEM_DEDUP_BIN" --alpha-dups --quiet --max-dups 0 "$TMPD/alpha_a.gs" "$TMPD/
   exit 1
 fi
 SEM_OUT="$("$SEM_DEDUP_BIN" --alpha-dups --skip-const --quiet --max-dups "$SEM_MAX_DUPS" src/selfhost/*.gs std/*.gs apps/pure-gs/*/main.gs)"
-SEM_SUMMARY="$(printf '%s\n' "$SEM_OUT" | tail -n 1)"
+SEM_SUMMARY=""; while IFS= read -r _tl || [ -n "$_tl" ]; do SEM_SUMMARY="$_tl"; done <<EOF_SEM
+$SEM_OUT
+EOF_SEM
 
 echo "GS_ANTICOPY_GATE=PASS stray=0 scripts_mjs=0 dup_gs=0 mirror_drift=0 sums=${SUMS_OK}/4 neg_alpha_dup=PASS ${SEM_SUMMARY}"

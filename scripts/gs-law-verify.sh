@@ -66,7 +66,7 @@ if [ "$1" = "--dir" ]; then
     [ -f "$_dwork/$_idx.rc" ] && IFS= read -r _rc < "$_dwork/$_idx.rc"
     if [ "$_rc" -eq 0 ]; then
       _passed=$((_passed + 1))
-      _line=$(tail -n 1 "$_dwork/$_idx.out")
+      _line=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _line="$_tl"; done < "$_dwork/$_idx.out"
       _fl=0; _fw=0
       for _tok in $_line; do
         case "$_tok" in

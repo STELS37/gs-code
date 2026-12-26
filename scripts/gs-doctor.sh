@@ -1496,7 +1496,6 @@ for _drv in "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/scripts/gs-selfhost-bo
 done
 SMOKE_DEFAULT_OK=0
 SMOKE_SRC="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.c"
-SMOKE_GS="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.gs"
 SMOKE_ELF="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.elf"
 if [ -f "$SMOKE_SRC" ] && [ -x "$SMOKE_ELF" ]; then
   _sm_canon=0
@@ -1507,17 +1506,6 @@ if [ -f "$SMOKE_SRC" ] && [ -x "$SMOKE_ELF" ]; then
       *'src/generated'*) _sm_legacy=1 ;;
     esac
   done < "$SMOKE_SRC"
-elif [ -f "$SMOKE_GS" ] && [ -x "$SMOKE_ELF" ]; then
-  SMOKE_SRC="$SMOKE_GS"
-  _sm_b0=0; _sm_b19=0; _sm_b20=0; _sm_legacy=0
-  while IFS= read -r _sl || [ -n "$_sl" ]; do
-    case "$_sl" in *'buf_set_byte(b, dst + 0, 115)'*|*'buf_set_byte(b, dst+0, 115)'*) _sm_b0=1 ;; esac
-    case "$_sl" in *'buf_set_byte(b, dst + 19, 110)'*|*'buf_set_byte(b, dst+19, 110)'*) _sm_b19=1 ;; esac
-    case "$_sl" in *'buf_set_byte(b, dst + 20, 0)'*|*'buf_set_byte(b, dst+20, 0)'*) _sm_b20=1 ;; esac
-    case "$_sl" in *'src/generated'*) _sm_legacy=1 ;; esac
-  done < "$SMOKE_GS"
-  _sm_canon=0
-  [ "$_sm_b0" -eq 1 ] && [ "$_sm_b19" -eq 1 ] && [ "$_sm_b20" -eq 1 ] && _sm_canon=1
   if [ "$_sm_canon" -eq 1 ] && [ "$_sm_legacy" -eq 0 ] && "$ENV_EXEC" "$SMOKE_ELF" --check-elf64 "$SMOKE_ELF" >/dev/null 2>&1; then
     SMOKE_DEFAULT_OK=1
   else
@@ -1771,7 +1759,10 @@ if [ -x "$ROOT/scripts/test-symbol-store.sh" ]; then
   if _ss_out="$("$ROOT/scripts/test-symbol-store.sh" 2>&1)"; then
     case "$_ss_out" in
       *"GS_SYMBOL_STORE=PASS"*)
-        echo "$_ss_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_ss_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_ss_out"
@@ -1792,7 +1783,10 @@ if [ -x "$ROOT/scripts/test-gs-symstore-e2e.sh" ]; then
   if _sse_out="$(sh "$ROOT/scripts/test-gs-symstore-e2e.sh" 2>&1)"; then
     case "$_sse_out" in
       *"GS_SYMSTORE_E2E=PASS"*)
-        echo "$_sse_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_sse_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_sse_out"
@@ -1813,7 +1807,10 @@ if [ -x "$ROOT/scripts/test-gs-symstore-repl.sh" ] && [ -x "$ROOT/tools/gs-symbo
   if _ssr_out="$(sh "$ROOT/scripts/test-gs-symstore-repl.sh" 2>&1)"; then
     case "$_ssr_out" in
       *"GS_SYMSTORE_REPL=PASS"*)
-        echo "$_ssr_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_ssr_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_ssr_out"
@@ -1834,7 +1831,10 @@ if [ -x "$ROOT/scripts/gs-symstore-build.sh" ]; then
   if _ssb_out="$(sh "$ROOT/scripts/gs-symstore-build.sh" verify 2>&1)"; then
     case "$_ssb_out" in
       *"GS_SYMSTORE_E2E_BUILD=PASS"*)
-        echo "$_ssb_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_ssb_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_ssb_out"
@@ -1855,7 +1855,10 @@ if [ -x "$ROOT/scripts/test-modular-inc-s2s4.sh" ]; then
   if _mi_out="$("$ROOT/scripts/test-modular-inc-s2s4.sh" 2>&1)"; then
     case "$_mi_out" in
       *"GS_MODULAR_INC_S2S4=PASS"*)
-        echo "$_mi_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_mi_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_mi_out"
@@ -1876,7 +1879,10 @@ if [ -x "$ROOT/scripts/test-cap-runtime-full.sh" ]; then
   if _cr_out="$("$ROOT/scripts/test-cap-runtime-full.sh" 2>&1)"; then
     case "$_cr_out" in
       *"GS_CAP_RUNTIME_FULL=PASS"*)
-        echo "$_cr_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_cr_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_cr_out"
@@ -1897,7 +1903,10 @@ if [ -x "$ROOT/scripts/test-arena-evolution.sh" ]; then
   if _ar_out="$("$ROOT/scripts/test-arena-evolution.sh" 2>&1)"; then
     case "$_ar_out" in
       *"GS_ARENA_EVOLUTION=PASS"*)
-        echo "$_ar_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_ar_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_ar_out"
@@ -1918,7 +1927,10 @@ if [ -x "$ROOT/scripts/test-shift1-bitwise-frame-abi.sh" ]; then
   if _s1_out="$("$ROOT/scripts/test-shift1-bitwise-frame-abi.sh" 2>&1)"; then
     case "$_s1_out" in
       *"GS_SHIFT1_BITWISE_FRAME_ABI=PASS"*)
-        echo "$_s1_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_s1_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_s1_out"
@@ -1939,7 +1951,10 @@ if [ -x "$ROOT/scripts/gs-rebuild-kernels.sh" ]; then
   if _rk_out="$("$ROOT/scripts/gs-rebuild-kernels.sh" --check 2>&1)"; then
     case "$_rk_out" in
       *"GS_REBUILD_KERNELS=PASS"*)
-        echo "$_rk_out" | tail -n 1
+        _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_rk_out
+EOF_TL
+        printf '%s\n' "$_tl_l"
         ;;
       *)
         echo "$_rk_out"
@@ -1959,7 +1974,10 @@ fi
 if [ -x "$ROOT/scripts/gs-anticopy-gate.sh" ]; then
   if _ac_out="$("$ROOT/scripts/gs-anticopy-gate.sh" 2>&1)"; then
     case "$_ac_out" in
-      *"GS_ANTICOPY_GATE=PASS"*) echo "$_ac_out" | tail -n 1 ;;
+      *"GS_ANTICOPY_GATE=PASS"*) _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
+$_ac_out
+EOF_TL
+        printf '%s\n' "$_tl_l" ;;
       *) echo "$_ac_out"; echo "GS_ANTICOPY_GATE=FAIL"; exit 1 ;;
     esac
   else

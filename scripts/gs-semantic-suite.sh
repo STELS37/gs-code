@@ -44,7 +44,9 @@ printf '%s\n' "$LAW_OUT"
 # Layer 2: Whole-fleet call-graph audit & uncovered detector
 AUD_OUT=$(sh "$SCRIPT_DIR/gs-xray.sh" audit "$DIR")
 printf '%s\n' "$AUD_OUT"
-AUD_SUM=$(printf '%s\n' "$AUD_OUT" | tail -n 1)
+AUD_SUM=""; while IFS= read -r _tl || [ -n "$_tl" ]; do AUD_SUM="$_tl"; done <<EOF_AUD
+$AUD_OUT
+EOF_AUD
 
 SG_FILES=0; SG_SEM=0; SG_TOPO=0; SG_MACH=0; SG_LAWS=0; SG_WIT=0; SG_FNS=0; SG_ACOV=0; SG_VIOL=0
 for _tok in $AUD_SUM; do

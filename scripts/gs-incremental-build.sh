@@ -302,7 +302,7 @@ if [ "$NO_CACHE" -eq 0 ] && [ "$FORCE_COLD" -eq 0 ]; then
   if [ -f "$_tc_stamp_file" ]; then
     IFS= read -r _saved_sig < "$_tc_stamp_file" || _saved_sig=""
     if [ "$_saved_sig" = "$_tc_sig" ]; then
-      _TC_OUT="$(tail -n +2 "$_tc_stamp_file")"
+      _TC_OUT="$({ IFS= read -r _skip || true; while IFS= read -r _tl || [ -n "$_tl" ]; do printf '%s\n' "$_tl"; done; } < "$_tc_stamp_file")"
     else
       _TC_OUT=""
     fi

@@ -556,7 +556,9 @@ if [ -x "$SEM_GATE_ELF" ] && [ -f "$ROOT/scripts/gs-xray.sh" ]; then
   check_zero_libc_elf64 "$SEM_GATE_ELF" || { echo "ERR: semantic_policy_gate.elf invalid ELF64" >&2; exit 1; }
   SEM_LINE=$(sh "$ROOT/scripts/gs-xray.sh" audit "$APPS_DIR")
   printf '%s\n' "$SEM_LINE"
-  SEM_SUMMARY=$(printf '%s\n' "$SEM_LINE" | tail -n 1)
+  SEM_SUMMARY=""; while IFS= read -r _tl || [ -n "$_tl" ]; do SEM_SUMMARY="$_tl"; done <<EOF_SEM
+$SEM_LINE
+EOF_SEM
   SG_FILES=0; SG_SEM=0; SG_TOPO=0; SG_MACH=0; SG_LAWS=0; SG_WIT=0; SG_FNS=0; SG_ACOV=0; SG_VIOL=0
   for _stok in $SEM_SUMMARY; do
     case "$_stok" in

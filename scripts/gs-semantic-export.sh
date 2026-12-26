@@ -31,7 +31,9 @@ NAMES_ELF="$SCRIPT_DIR/pure-gs/gs_semantic_export_names.elf"
 export_one() {
   _f="$1"
   _aud=$(sh "$SCRIPT_DIR/gs-xray.sh" audit "$_f" 2>/dev/null || true)
-  _sum=$(printf '%s\n' "$_aud" | tail -n 1)
+  _sum=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _sum="$_tl"; done <<EOF_SUM
+$_aud
+EOF_SUM
   _topo=0; _enum=0; _mach=0; _laws=0; _wit=0; _fns=0; _ex=0; _acov=0; _viol=0
   for _t in $_sum; do
     case "$_t" in
