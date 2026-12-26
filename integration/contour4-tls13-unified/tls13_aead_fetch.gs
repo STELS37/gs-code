@@ -1588,23 +1588,79 @@ fn ev_handle_accept_gate(b:int, sid:int, seq:int, flags:int) -> int =
   let r3 = wr16be(r2, 3854, rd64(r2, 3824) & 65535) in
   mux_send_frame(r3, 17, sid, seq, 8, 3848);
 
+
+// ---- Mission 4.4 Priority-Lane Congestion Control & Adaptive Padding Policy Matrix ----
+// Arena slots (zero dynamic alloc):
+//   3880..3911 = lane_used[0..3]   (priority lane bytes: 0=CRIT, 1=HIGH, 2=NORM, 3=BULK)
+//   3912..3943 = lane_drop[0..3]   (per-lane congestion drop/throttle counts)
+//   3944       = pad_budget_bytes  (session adaptive padding budget, nominal 256 B)
+//   3952       = pad_used_bytes    (cumulative padding bytes accepted)
+//   3960       = pad_drop_cnt      (padding-budget throttle events)
+//   3968       = degraded_mode     (0=NOMINAL, 1=DEGRADED_FALLBACK)
+//   3976       = degraded_ev_cnt   (number of degraded-link transitions)
+//   3984       = policy_mask       (bit0=lane_cc, bit1=pad_budget, bit2=degraded_seen)
+effect(mmap)
+fn policy_zero_step(b:int, i:int) -> int =
+  wr64(wr64(b, 3880 + i * 8, 0), 3912 + i * 8, 0);
+
+effect(mmap)
+fn policy_lane_cap(lane:int, degraded:int) -> int =
+  degraded == 1 ? (
+    lane == 0 ? 384 : (lane == 1 ? 256 : (lane == 2 ? 128 : 64))
+  ) : (
+    lane == 0 ? 512 : (lane == 1 ? 384 : (lane == 2 ? 256 : 192))
+  );
+
+effect(mmap)
+fn policy_total_drops(b:int) -> int =
+  rd64(b, 3912) + rd64(b, 3920) + rd64(b, 3928) + rd64(b, 3936) + rd64(b, 3960);
+
+effect(mmap)
+fn policy_enter_degraded(b:int) -> int =
+  rd64(b, 3968) == 1 ? b :
+  wr64(wr64(wr64(b, 3968, 1), 3976, rd64(b, 3976) + 1), 3984, rd64(b, 3984) | 4);
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_policy_matrix(b:int, sid:int, seq:int, flags:int) -> int =
+  let b1 = (flags & 1) != 0 ? wr64(b, 3984, rd64(b, 3984) | 3) : b in
+  let b2 = (flags & 2) != 0 ? policy_enter_degraded(b1) : b1 in
+  let b3 = (flags & 4) != 0 ? wr64(b2, 3968, 0) : b2 in
+  let b4 = (flags & 8) != 0 ? iterate(policy_zero_step, 4, wr64(wr64(b3, 3952, 0), 3960, 0)) : b3 in
+  let r0 = wr16be(b4, 3848, rd64(b4, 3968) & 65535) in
+  let r1 = wr16be(r0, 3850, rd64(r0, 3984) & 65535) in
+  let r2 = wr16be(r1, 3852, rd64(r1, 3952) & 65535) in
+  let r3 = wr16be(r2, 3854, policy_total_drops(r2) & 65535) in
+  mux_send_frame(r3, 18, sid, seq, 8, 3848);
+
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  ftype == 18 ? ev_handle_policy_matrix(b_ev, sid, seq, flags) : (
   ftype == 17 ? ev_handle_accept_gate(b_ev, sid, seq, flags) : (
   ftype == 15 ? ev_handle_tenant_drain(ev_mark_mask(b_ev, 16), sid, seq) : (
     ftype == 16 ? ev_handle_status(b_ev, sid, seq) : (
       (ftype == 1 || ftype == 6) ? (
         let t_sid = (ftype == 6 ? (flags & 15) : sid) in
         let tid = t_sid & 3 in
-        let tb = rd64(b_ev, 3712 + tid * 8) in
-        tb + plen > 384 ? (
-          let bt = wr64(wr64(b_ev, 3744 + tid * 8, rd64(b_ev, 3744 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
-          mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
+        let l_on = (rd64(b_ev, 3984) & 1) != 0 ? 1 : 0 in
+        let l_deg = rd64(b_ev, 3968) in
+        let l_cap = policy_lane_cap(tid, l_deg) in
+        let l_used = rd64(b_ev, 3880 + tid * 8) in
+        (l_on == 1 && l_used + plen > l_cap) ? (
+          let bd0 = wr64(wr64(b_ev, 3912 + tid * 8, rd64(b_ev, 3912 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
+          let bd1 = policy_total_drops(bd0) >= 2 ? policy_enter_degraded(bd0) : bd0 in
+          mux_send_frame(bd1, 8, t_sid, seq, 0, 32780)
         ) : (
-          let ba = ev_mark_mask(wr64(wr64(b_ev, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(b_ev, 3776 + tid * 8) + plen), 8) in
-          let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
-          ftype == 5 ? wr64(br, 3840, 3) : br
+          let tb = rd64(b_ev, 3712 + tid * 8) in
+          (l_on == 0 && tb + plen > 384) ? (
+            let bt = wr64(wr64(b_ev, 3744 + tid * 8, rd64(b_ev, 3744 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
+            mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
+          ) : (
+            let bl = wr64(b_ev, 3880 + tid * 8, l_used + plen) in
+            let ba = ev_mark_mask(wr64(wr64(bl, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(bl, 3776 + tid * 8) + plen), 8) in
+            let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
+            ftype == 5 ? wr64(br, 3840, 3) : br
+          )
         )
       ) : (
         let bm = ftype == 12 ? ev_mark_mask(b_ev, 2) : ((ftype == 13 || ftype == 14) ? ev_mark_mask(b_ev, 8) : b_ev) in
@@ -1612,7 +1668,7 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
         ftype == 5 ? wr64(br, 3840, 3) : br
       )
     )
-  ));
+  )));
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
@@ -1631,11 +1687,22 @@ fn mux_process_one(b:int, rct_len:int) -> int =
         (sid > 15 || plen > 1024 || len_ok != 1) ? mux_fail(b, 18) : (
           let br = mux_replay_update(b, seq) in
           rd64(br, 2368) != 0 ? br : (
-            let b_pad = (is_pad == 1 ? wr64(br, 2696, rd64(br, 2696) + 1) : br) in
-            let b1 = wr64(wr64(b_pad, 2384, rd64(b_pad, 2384) | (1 << sid)), 2408, 0) in
-            let b2 = wr64(wr64(b1, 2344, rd64(b1, 2344) + 1), 2352, rd64(b1, 2352) + plen) in
-            let b3 = wr64(wr64(b2, 2392, rd64(b2, 2392) + 1), 2400, rd64(b2, 2400) + plen) in
-            ev_dispatch_ready(b3, ftype, sid, seq, flags, plen)
+            let pad_len = (is_pad == 1 ? plen_tot - (12 + plen) : 0) in
+            let pad_on = ((rd64(br, 3984) & 2) != 0 ? 1 : 0) in
+            let pad_cap = (rd64(br, 3968) == 1 ? rd64(br, 3944) / 2 : rd64(br, 3944)) in
+            let pad_used = rd64(br, 3952) in
+            (is_pad == 1 && pad_on == 1 && pad_used + pad_len > pad_cap) ? (
+              let bp0 = wr64(wr64(br, 3960, rd64(br, 3960) + 1), 3832, rd64(br, 3832) + 1) in
+              let bp1 = policy_enter_degraded(bp0) in
+              mux_send_frame(bp1, 8, sid, seq, 0, 32780)
+            ) : (
+              let b_pu = (is_pad == 1 ? wr64(br, 3952, pad_used + pad_len) : br) in
+              let b_pad = (is_pad == 1 ? wr64(b_pu, 2696, rd64(b_pu, 2696) + 1) : b_pu) in
+              let b1 = wr64(wr64(b_pad, 2384, rd64(b_pad, 2384) | (1 << sid)), 2408, 0) in
+              let b2 = wr64(wr64(b1, 2344, rd64(b1, 2344) + 1), 2352, rd64(b1, 2352) + plen) in
+              let b3 = wr64(wr64(b2, 2392, rd64(b2, 2392) + 1), 2400, rd64(b2, 2400) + plen) in
+              ev_dispatch_ready(b3, ftype, sid, seq, flags, plen)
+            )
           )
         )
       )
@@ -1677,7 +1744,9 @@ fn run_mux_session(b:int, rct_len:int) -> int =
   let bi2d = iterate(fair_zero_step, 16, bi2c) in
   let bi2e0 = iterate(tkt_zero_step, 8, bi2d) in
   let bi2e1 = iterate(tenant_zero_step, 4, bi2e0) in
-  let bi2e = wr64(wr64(wr64(wr64(wr64(wr64(wr64(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0), 3864, 0), 3872, 33) in
+  let bi2e2 = wr64(wr64(wr64(wr64(wr64(wr64(wr64(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0), 3864, 0), 3872, 33) in
+  let bi2e3 = iterate(policy_zero_step, 4, bi2e2) in
+  let bi2e = wr64(wr64(wr64(wr64(wr64(wr64(bi2e3, 3944, 256), 3952, 0), 3960, 0), 3968, 0), 3976, 0), 3984, 0) in
   let bi3 = sha256_digest(bi2e, 1248, 32, 3472) in
   let bf = mux_process_one(bi3, rct_len) in
   let bend = iterate(mux_step, 64, bf) in
