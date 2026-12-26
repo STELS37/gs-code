@@ -210,6 +210,16 @@ effect(mmap) fn ma_write_ok(outb:int) -> int =
   let _14 = ma_sb(outb, 14, 10) in // \n
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14) & 0);
 
+effect(fs_ro, mmap) fn ma_read_gsbf1(dst:int, want_arch:int, want_bytes:int, hdr:int, st:int, ctx:int) -> int =
+  let rh = ma_read_exact(hdr, 64, st, ctx) in
+  (rh != 64) ? (0 - 1) :
+  let ok_m = (ma_ub(hdr, 0) == 71 && ma_ub(hdr, 1) == 83 && ma_ub(hdr, 2) == 66 && ma_ub(hdr, 3) == 70) ? 1 : 0 in
+  let ok_v = (ma_g16(hdr, 4) == 1 && ma_g16(hdr, 6) == 1 && ma_g32(hdr, 8) == want_arch) ? 1 : 0 in
+  let tot = ma_g32(hdr, 12) in
+  let n0 = ma_g16(hdr, 16) in
+  (ok_m != 1 || ok_v != 1 || tot != want_bytes || n0 * 8 != want_bytes) ? (0 - 1) :
+  ma_read_exact(dst, tot, st, ctx);
+
 effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
@@ -225,9 +235,11 @@ fn main(argc_dummy:int) -> int =
     let _za = ma_zero(ea1, 1024) in
     let _zx2 = ma_zero(ex2, 1024) in
     let _za2 = ma_zero(ea2, 1024) in
-    let rx = ma_read_exact(ex1 + 136, ma_bpf_bytes(), st, ctx) in
-    let ra = (rx == ma_bpf_bytes()) ? ma_read_exact(ea1 + 136, ma_bpf_bytes(), st, ctx) : (0 - 1) in
-    (rx != ma_bpf_bytes() || ra != ma_bpf_bytes()) ? 19 : (
+    let hdr = mem + 4352 in
+    let rx = ma_read_gsbf1(ex1 + 136, 0, ma_bpf_bytes(), hdr, st, ctx) in
+    let ra = (rx == ma_bpf_bytes()) ? ma_read_gsbf1(ea1 + 136, 1, ma_bpf_bytes(), hdr, st, ctx) : (0 - 1) in
+    let tr = (rx == ma_bpf_bytes() && ra == ma_bpf_bytes()) ? ma_read_exact(hdr, 1, st, ctx) : (0 - 1) in
+    (rx != ma_bpf_bytes() || ra != ma_bpf_bytes() || tr != 0) ? 52 : (
       let _cx = ma_copy(ex2 + 136, ex1 + 136, ma_bpf_bytes()) in
       let _ca = ma_copy(ea2 + 136, ea1 + 136, ma_bpf_bytes()) in
       let sx1 = ma_wrap_elf64(ex1, 0, rx) in

@@ -96,13 +96,34 @@ effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
   let _al = ap_p64(b, 112, 65536) in
   (_e0 + _e1 + _e2 + _e3 + _e4 + _e5 + _e6 + _et + _em + _ev + _en + _ph + _eh + _pe + _pn + _pt + _pf + _po + _pv + _pp + _fs + _ms + _al) & 0;
 
+effect(mmap) fn ap_copy_step(acc:int, i:int, b:int) -> int =
+  let dst = b + ap_entry_off() + ap_prologue_bytes() + ap_payload_bytes() + ap_fprog_bytes() in
+  let src = b + 4224 in
+  let _w = ap_sb(dst, i, ap_ub(src, i)) in
+  acc + (_w & 0);
+
+effect(fs_ro, mmap) fn ap_read_gsbf_p0(b:int, hdr:int, scratch:int, want_n0:int) -> int =
+  let rh = ap_read_bpf(hdr, 0, 64) in
+  (rh != 64) ? (0 - 1) :
+  let ok_m = (ap_ub(hdr, 0) == 71 && ap_ub(hdr, 1) == 83 && ap_ub(hdr, 2) == 66 && ap_ub(hdr, 3) == 70) ? 1 : 0 in
+  let ok_v = (ap_g16(hdr, 4) == 1 && ap_g16(hdr, 6) == 10 && ap_g32(hdr, 8) == 1) ? 1 : 0 in
+  let tot = ap_g32(hdr, 12) in
+  let n0 = ap_g16(hdr, 16) in
+  (ok_m != 1 || ok_v != 1 || tot <= 0 || tot > 4096 || n0 != want_n0) ? (0 - 1) :
+  let rp = ap_read_bpf(scratch, 0, tot) in
+  (rp != tot) ? (0 - 1) :
+  let tr = ap_read_bpf(hdr, 0, 1) in
+  (tr != 0) ? (0 - 1) :
+  let _c = iterate(ap_copy_step, n0 * 8, 0, b) in
+  n0 + (_c & 0);
+
 effect(fs_ro, mmap) fn ap_emit_elf(b:int) -> int =
   let _z = ap_zero(b, 1024) in
   let fprog_off = ap_entry_off() + ap_prologue_bytes() + ap_payload_bytes() in
   let filt_off = fprog_off + ap_fprog_bytes() in
   let fprog_va = ap_base_va() + fprog_off in
   let filt_va = ap_base_va() + filt_off in
-  let insn_cnt = ap_read_bpf(b, filt_off, 104) in
+  let insn_cnt = ap_read_gsbf_p0(b, b + 4096, b + 4224, 13) in
   (insn_cnt != 13) ? (0 - 1) :
   let total = filt_off + insn_cnt * 8 in
   let _h = ap_emit_hdr(b, total) in
@@ -150,10 +171,10 @@ effect(mmap) fn ap_write_ok(b:int) -> int =
 
 effect(fs_ro, read, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
-  let mem = sys_mmap_rw(4096) in
+  let mem = sys_mmap_rw(12288) in
   let outb = mem + 2048 in
   let total = ap_emit_elf(mem) in
-  (total < 0) ? 19 :
+  (total < 0) ? 52 :
   let score = ap_verify(mem, total) in
   (score == 7 && argc_dummy >= 0) ? (
     let olen = ap_write_ok(outb) in

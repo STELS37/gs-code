@@ -378,6 +378,9 @@ fn bundle_mask(v:int, p:int) -> int =
   v == 1 ? (
     p == 0 ? 7 : p == 1 ? 135 : p == 2 ? 23 : p == 3 ? 39 : p == 4 ? 71 :
     p == 5 ? 519 : p == 6 ? 15 : p == 7 ? 1031 : p == 8 ? 2055 : 3839
+  ) : v == 2 ? 127 : v == 3 ? (
+    p == 0 ? 7 : p == 1 ? 135 : p == 2 ? 23 : p == 3 ? 39 : p == 4 ? 71 :
+    p == 5 ? 15 : p == 6 ? 1031 : p == 7 ? 2055 : 3327
   ) : (
     p == 0 ? 4 : p == 1 ? 12 : p == 2 ? 20 : p == 3 ? 52 : p == 4 ? 68 :
     p == 5 ? 132 : p == 6 ? 260 : p == 7 ? 367 : p == 8 ? 516 : p == 9 ? 580 :
@@ -409,7 +412,7 @@ fn bundle_emit_step(cur:int, p:int, b:int) -> int =
 
 effect(write)
 fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
-  let nprof = var == 1 ? 10 : 13 in
+  let nprof = var == 1 ? 10 : var == 2 ? 1 : var == 3 ? 9 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
   let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
   let _v = bundle_p16(b, 4, 1) + bundle_p16(b, 6, nprof) + bundle_p32(b, 8, arch) in
@@ -437,5 +440,5 @@ fn main(argc_dummy:int) -> int =
     mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) :
     mode == 4 ? emit_a64_failclosed_elf(b, mask, deny, probe) :
     mode == 5 ? emit_manifest(b, mask, arch, deny) :
-    mode == 6 ? ((arch == 2 || (mask != 0 && mask != 1)) ? 2 : emit_bpf_bundle(b, mask, arch, deny)) : 2
+    mode == 6 ? ((arch == 2 || (mask < 0 || mask > 3)) ? 2 : emit_bpf_bundle(b, mask, arch, deny)) : 2
   );

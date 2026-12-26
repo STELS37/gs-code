@@ -143,11 +143,19 @@ effect(mmap) fn ms_fnv32(p:int, n:int, st:int, ctx:int) -> int =
   ms_g32(st2, 0);
 
 effect(read, fs_ro, mmap)
+effect(fs_ro, mmap) fn ms_read_gsbf9(hdr:int, payload:int, want_arch:int, st:int, ctx:int) -> int =
+  let rh = ms_read_exact(hdr, 64, st, ctx) in
+  (rh != 64) ? (0 - 1) :
+  let ok_m = (ms_ub(hdr, 0) == 71 && ms_ub(hdr, 1) == 83 && ms_ub(hdr, 2) == 66 && ms_ub(hdr, 3) == 70) ? 1 : 0 in
+  let ok_v = (ms_g16(hdr, 4) == 1 && ms_g16(hdr, 6) == 9 && ms_g32(hdr, 8) == want_arch) ? 1 : 0 in
+  let tot = ms_g32(hdr, 12) in
+  let sum_n = ms_g16(hdr, 16) + ms_g16(hdr, 18) + ms_g16(hdr, 20) + ms_g16(hdr, 22) + ms_g16(hdr, 24) + ms_g16(hdr, 26) + ms_g16(hdr, 28) + ms_g16(hdr, 30) + ms_g16(hdr, 32) in
+  (ok_m != 1 || ok_v != 1 || tot <= 0 || tot > 4096 || sum_n * 8 != tot) ? (0 - 1) :
+  ms_read_exact(payload, tot, st, ctx);
+
 fn ms_verify_profile(px:int, pa:int, exp_bytes:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_mem:int, e_dir:int, e_proc:int, st:int, ctx:int) -> int =
-  let rx = ms_read_exact(px, exp_bytes, st, ctx) in
-  let ra = (rx == exp_bytes) ? ms_read_exact(pa, exp_bytes, st, ctx) : (0 - 1) in
-  (rx != exp_bytes || ra != exp_bytes) ? 19 : (
-    let nins = rx / 8 in
+  (exp_bytes <= 0 || (exp_bytes & 7) != 0) ? 52 : (
+    let nins = exp_bytes / 8 in
     let sp1 = (ms_vm_eval(px, nins, ms_arch_a64(), 0, 0, 0, 0, st, ctx) == ms_ret_kill()) ? 0 : 1 in
     let sp2 = (ms_vm_eval(pa, nins, ms_arch_x86(), 63, 0, 0, 0, st, ctx) == ms_ret_kill()) ? 0 : 1 in
     let b0 = ms_chk_pair(px, pa, nins, 0,   63,  1, st, ctx) in
@@ -211,36 +219,55 @@ effect(mmap) fn ms_write_ok(outb:int) -> int =
 
 effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
-  let mem = sys_mmap_rw(16384) in
+  let mem = sys_mmap_rw(32768) in
   (mem < 0) ? 10 : (
-    let px = mem in
-    let pa = mem + 2048 in
-    let px2 = mem + 4096 in
-    let pa2 = mem + 6144 in
-    let st = mem + 8192 in
-    let ctx = mem + 8256 in
-    let outb = mem + 8320 in
-    // 9 auto-BPF profiles (x86_64 + aarch64 each) from gs_auto_seccomp_elf_pipeline.gs mode=3
-    let f0 = ms_verify_profile(px, pa, 104, 0, 0, 0, 0, 0, 0, 0, st, ctx) in // mask=7
-    let f1 = (f0 != 0) ? f0 : ms_verify_profile(px, pa, 120, 1, 0, 0, 0, 0, 0, 0, st, ctx) in // mask=135
-    let f2 = (f1 != 0) ? f1 : ms_verify_profile(px, pa, 184, 0, 1, 0, 0, 0, 0, 0, st, ctx) in // mask=23
-    let f3 = (f2 != 0) ? f2 : ms_verify_profile(px, pa, 120, 0, 0, 1, 0, 0, 0, 0, st, ctx) in // mask=39
-    let f4 = (f3 != 0) ? f3 : ms_verify_profile(px, pa, 216, 0, 0, 0, 1, 0, 0, 0, st, ctx) in // mask=71
-    let f5 = (f4 != 0) ? f4 : ms_verify_profile(px, pa, 216, 0, 0, 0, 0, 1, 0, 0, st, ctx) in // mask=15
-    let f6 = (f5 != 0) ? f5 : ms_verify_profile(px, pa, 120, 0, 0, 0, 0, 0, 1, 0, st, ctx) in // mask=1031
-    let f7 = (f6 != 0) ? f6 : ms_verify_profile(px, pa, 232, 0, 0, 0, 0, 0, 0, 1, st, ctx) in // mask=2055
-    let f8 = (f7 != 0) ? f7 : ms_verify_profile(px, pa, 552, 1, 1, 1, 1, 1, 1, 1, st, ctx) in // mask=3327
-    (f8 != 0) ? (20 + (f8 & 63)) : (
-      let _cx = ms_copy(px2, px, 552) in
-      let _ca = ms_copy(pa2, pa, 552) in
-      let hx1 = ms_fnv32(px,  552, st, ctx) in
-      let hx2 = ms_fnv32(px2, 552, st, ctx) in
-      let ha1 = ms_fnv32(pa,  552, st, ctx) in
-      let ha2 = ms_fnv32(pa2, 552, st, ctx) in
-      ((hx1 != hx2) || (ha1 != ha2) || (hx1 == ha1) || (((_cx + _ca) & 0) != 0)) ? 30 : (
-        let olen = ms_write_ok(outb) in
-        let _w = sys_write(1, outb, olen) in
-        (_w == olen) ? 0 : 1
+    let bx = mem in
+    let ba = mem + 4096 in
+    let px2 = mem + 8192 in
+    let pa2 = mem + 12288 in
+    let hx = mem + 16384 in
+    let ha = mem + 16448 in
+    let st = mem + 16512 in
+    let ctx = mem + 16576 in
+    let outb = mem + 16640 in
+    // 9 auto-BPF profiles (x86_64 + aarch64) via framed GSBF mode=6 3 0/1 0
+    let rx = ms_read_gsbf9(hx, bx, 0, st, ctx) in
+    let ra = (rx > 0) ? ms_read_gsbf9(ha, ba, 1, st, ctx) : (0 - 1) in
+    let tr = (rx > 0 && ra == rx) ? ms_read_exact(st + 32, 1, st, ctx) : (0 - 1) in
+    let hdr_match = (tr == 0 && ms_g16(hx, 16) == ms_g16(ha, 16) && ms_g16(hx, 18) == ms_g16(ha, 18) && ms_g16(hx, 20) == ms_g16(ha, 20) && ms_g16(hx, 22) == ms_g16(ha, 22) && ms_g16(hx, 24) == ms_g16(ha, 24) && ms_g16(hx, 26) == ms_g16(ha, 26) && ms_g16(hx, 28) == ms_g16(ha, 28) && ms_g16(hx, 30) == ms_g16(ha, 30) && ms_g16(hx, 32) == ms_g16(ha, 32)) ? 1 : 0 in
+    (hdr_match != 1) ? 52 : (
+      let s0 = ms_g16(hx, 16) * 8 in let o0 = 0 in
+      let s1 = ms_g16(hx, 18) * 8 in let o1 = o0 + s0 in
+      let s2 = ms_g16(hx, 20) * 8 in let o2 = o1 + s1 in
+      let s3 = ms_g16(hx, 22) * 8 in let o3 = o2 + s2 in
+      let s4 = ms_g16(hx, 24) * 8 in let o4 = o3 + s3 in
+      let s5 = ms_g16(hx, 26) * 8 in let o5 = o4 + s4 in
+      let s6 = ms_g16(hx, 28) * 8 in let o6 = o5 + s5 in
+      let s7 = ms_g16(hx, 30) * 8 in let o7 = o6 + s6 in
+      let s8 = ms_g16(hx, 32) * 8 in let o8 = o7 + s7 in
+      let f0 = ms_verify_profile(bx + o0, ba + o0, s0, 0, 0, 0, 0, 0, 0, 0, st, ctx) in // mask=7
+      let f1 = (f0 != 0) ? f0 : ms_verify_profile(bx + o1, ba + o1, s1, 1, 0, 0, 0, 0, 0, 0, st, ctx) in // mask=135
+      let f2 = (f1 != 0) ? f1 : ms_verify_profile(bx + o2, ba + o2, s2, 0, 1, 0, 0, 0, 0, 0, st, ctx) in // mask=23
+      let f3 = (f2 != 0) ? f2 : ms_verify_profile(bx + o3, ba + o3, s3, 0, 0, 1, 0, 0, 0, 0, st, ctx) in // mask=39
+      let f4 = (f3 != 0) ? f3 : ms_verify_profile(bx + o4, ba + o4, s4, 0, 0, 0, 1, 0, 0, 0, st, ctx) in // mask=71
+      let f5 = (f4 != 0) ? f4 : ms_verify_profile(bx + o5, ba + o5, s5, 0, 0, 0, 0, 1, 0, 0, st, ctx) in // mask=15
+      let f6 = (f5 != 0) ? f5 : ms_verify_profile(bx + o6, ba + o6, s6, 0, 0, 0, 0, 0, 1, 0, st, ctx) in // mask=1031
+      let f7 = (f6 != 0) ? f6 : ms_verify_profile(bx + o7, ba + o7, s7, 0, 0, 0, 0, 0, 0, 1, st, ctx) in // mask=2055
+      let f8 = (f7 != 0) ? f7 : ms_verify_profile(bx + o8, ba + o8, s8, 1, 1, 1, 1, 1, 1, 1, st, ctx) in // mask=3327
+      let px = bx + o8 in
+      let pa = ba + o8 in
+      (f8 != 0) ? (20 + (f8 & 63)) : (
+        let _cx = ms_copy(px2, px, s8) in
+        let _ca = ms_copy(pa2, pa, s8) in
+        let hx1 = ms_fnv32(px,  s8, st, ctx) in
+        let hx2 = ms_fnv32(px2, s8, st, ctx) in
+        let ha1 = ms_fnv32(pa,  s8, st, ctx) in
+        let ha2 = ms_fnv32(pa2, s8, st, ctx) in
+        ((hx1 != hx2) || (ha1 != ha2) || (hx1 == ha1) || (((_cx + _ca) & 0) != 0)) ? 30 : (
+          let olen = ms_write_ok(outb) in
+          let _w = sys_write(1, outb, olen) in
+          (_w == olen) ? 0 : 1
+        )
       )
     )
   );
