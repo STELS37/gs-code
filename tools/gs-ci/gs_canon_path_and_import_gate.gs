@@ -777,11 +777,11 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_prefli
   let slen = argv_copy(3, mem + 49152) in
   let olen = argv_copy(4, mem + 53248) in
   (dlen <= 0 || slen <= 0 || olen <= 0) ? (
-    let u = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_ARG salt=131831\n", 59) in 2 + (u & 0)
+    let u = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_ARG salt=131831\n", 61) in 2 + (u & 0)
   ) :
   let brc = sb_check_dir(mem, dlen) in
   brc != 0 ? (
-    let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_BUNDLE_INCOMPLETE code=", 59) in
+    let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_BUNDLE_INCOMPLETE code=", 60) in
     let u2 = w27_cpi_write_u64(2, brc, mem + 33024, mem + 33280) in
     let u3 = sys_write(2, " salt=131831\n", 13) in
     2 + ((u1 + u2 + u3) & 0)
@@ -804,7 +804,7 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_prefli
   // Run real gs-seed.x86_64.elf --det-compile <mini.gs> <out.elf> (envp=[])
   let crc = pf_run_det_compile(mem, cand, mem + 49152, mem + 53248) in
   crc != 0 ? (
-    let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_COMPILE_FAIL rc=", 60) in
+    let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_COMPILE_FAIL rc=", 61) in
     let u2 = w27_cpi_write_u64(2, crc, mem + 33024, mem + 33280) in
     let u3 = sys_write(2, " salt=131831\n", 13) in
     2 + ((u1 + u2 + u3) & 0)
@@ -944,7 +944,7 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group) 
   let mem = w27_cpi_fx_mmap_rw(1048576) in
   let ui = init_needles(mem) in
   let argc = cli_argc() in
-  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | --check-db <tsv> | --check-seed-bundle <dir> | <gs_paths_file>]\n", 118) in 2 + ((u + ui) & 0)) :
+  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | --check-db <tsv> | --check-seed-bundle <dir> | <gs_paths_file>]\n", 119) in 2 + ((u + ui) & 0)) :
   let alen = argv_copy(1, mem) in
   (alen == 10 && eq_mem(mem, mem + 34560, 10) == 1) ? (w27_cpi_do_selftest(mem) + (ui & 0)) :
   (alen == 10 && eq_mem(mem, mem + 34816, 10) == 1 && argc >= 3) ? (do_check_db(mem) + (ui & 0)) :

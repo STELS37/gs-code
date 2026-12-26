@@ -311,7 +311,14 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, mkdirat, proc,
   let argc = cli_argc() in
   let base = sys_mmap_rw(2097152) in
   base <= 0 ? sys_exit(1) :
-  argc < 4 ? sys_exit(w27_o32b_run_selftest(base)) :
+  argc == 1 ? sys_exit(w27_o32b_run_selftest(base)) :
+  let a1 = cli_argv_ptr(1) in
+  let is_h = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 104 && buf_byte(a1, 2) == 0) ? 1 : 0 in
+  let is_help = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 104 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 112 && buf_byte(a1, 6) == 0) ? 1 : 0 in
+  let is_st = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ? 1 : 0 in
+  (is_h == 1 || is_help == 1) ? (let w = sys_write(1, "Usage: gs_o32_cas_build [--selftest|--help|<src.gs> <cache_dir> <out.elf>]\n", 75) in sys_exit(w == 75 ? 0 : 1)) :
+  is_st == 1 ? sys_exit(w27_o32b_run_selftest(base)) :
+  argc != 4 ? (let w = sys_write(2, "GS_O32_CAS_BUILD=ERR reason=invalid_args\n", 41) in sys_exit(2 + (w & 0))) :
   let t0 = w27_o32b_now_us(base + 64) in
   let src_path = cli_argv_ptr(1) in
   let cdir_path = cli_argv_ptr(2) in
