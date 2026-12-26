@@ -5986,6 +5986,34 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime"
+    },
+    {
+      "id": "integration-c-closure-gate",
+      "source": "integration/integration_c_closure_gate.gs",
+      "inputs": [
+        "integration/integration_c_closure_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Integration pure-GS C-closure gate (--selftest)"
+      },
+      "real_failures": [
+        "integration_c_closure_gate_regression",
+        "integration_c_closure_gate_nondet"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/integration_c_closure_gate.elf\"; T2=\"$(mktemp /tmp/gs_icc.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/integration_c_closure_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/integration_c_closure_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/integration_c_closure_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" --selftest >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
