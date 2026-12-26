@@ -7477,6 +7477,32 @@
         "-c",
         "TMPB=$(mktemp /tmp/gs_atlas_doc_XXXXXX.elf); trap 'rm -f \"$TMPB\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-atlas/gs_atlas.gs \"$TMPB\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPB\" && env -i PATH=\"\" \"$TMPB\" check"
       ]
+    },
+    {
+      "id": "multiarch-chacha20-poly1305-parity",
+      "source": "tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+      },
+      "real_failures": [
+        "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_chacha20_poly1305_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_aead_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHACHA20_POLY1305=PASS\"; chmod +x /tmp/gs_aead_x64_m*.elf /tmp/gs_aead_a64_m*.elf; hx=$(/tmp/gs_aead_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_aead_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"1ae10b594f09e26a7e902ecbd0600691\" && test \"$ha\" = \"1ae10b594f09e26a7e902ecbd0600691\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_aead_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_aead_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_aead_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,chacha20_poly1305_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const x64=fs.readFileSync(\"/tmp/gs_aead_x64_m0.elf\");const key=x64.subarray(1912-32,1912),frame=x64.subarray(1912,1912+160);const expHex=\"1ae10b594f09e26a7e902ecbd0600691\";const exp=[0,41,42,43,44,45];let h0=\"\";for(let m=0;m<6;m++){u.fill(0,0,1024);u.set(key,256);u.set(frame,0);let fl=160;if(m===1)u[30]^=1;else if(m===2)fl=140;else if(m===3)u[5]=250;else if(m===4)u[0]=0x58;else if(m===5)u[4]=1;const r=chacha20_poly1305_verify(0,fl,256,0,512);if(r!==exp[m])process.exit(10+m);if(m===0)h0=Buffer.from(u.slice(512,528)).toString(\"hex\");}let t=false;try{chacha20_poly1305_verify(65536,160,256,0,512)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(h0!==expHex||!t)process.exit(1);'"
+      ]
     }
   ]
 }
