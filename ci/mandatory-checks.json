@@ -143,7 +143,7 @@
       "id": "local-activation-selftest",
       "category": "activation",
       "source": "tools/gs-canon/gs_local_activate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "exec_required": false,
       "inputs": [
         "tools/gs-canon/gs_local_activate.gs",
@@ -166,7 +166,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\" --self-test"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
       ],
       "status": "active"
     },
@@ -2650,7 +2650,7 @@
     {
       "id": "test-symstore-repo-health",
       "source": "tools/gs-symbol-store/gs_symstore_dag.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tools/gs-symbol-store/gs_symstore_dag.gs"
       ],
