@@ -2813,6 +2813,44 @@
       "failure_tags": [
         "compute_plane_queue_gate_fail"
       ]
+    },
+    {
+      "id": "test-arena-service-stack-pure-gs",
+      "source": "std/arena_service_stack.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/arena_service_stack.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=3/3 wal_cold=OK wal_mid_neg=OK tcp_multi=4/4 tcp_frag=OK tcp_drop_neg=OK neg_tamper=7/7 zero_libc=1"
+      },
+      "real_failures": [
+        "arena_service_stack_http_framing_fail",
+        "arena_service_stack_json_schema_fail",
+        "arena_service_stack_dns_tls_guard_fail",
+        "arena_service_stack_wal_cold_restart_fail",
+        "arena_service_stack_wal_mid_corrupt_accepted",
+        "arena_service_stack_tcp_loopback_fail",
+        "arena_service_stack_tcp_drop_not_aborted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/arena_service_stack.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/arena_service_stack.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/arena_service_stack.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS zero-libc arena service stack (HTTP/JSON/DNS/TLS/WAL cold-restart + TCP loopback)",
+      "description": "Full Mission 4.2 zero-libc E2E: multi-request TCP loopback (4/4), fragmented I/O, truncated-frame abort, cold-restart WAL (write->fsync->close->reopen->replay 3/3), and mid-journal corruption fail-closed (DET=2/2)",
+      "failure_tags": [
+        "arena_service_stack_fail"
+      ]
     }
   ]
 }

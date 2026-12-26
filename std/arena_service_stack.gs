@@ -364,7 +364,80 @@ fn ass_run_neg(mem:int, wal_sz:int) -> int =
   let n5 = ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) < 0 ? 1 : 0 in
   (n1 + n2 + n3 + n4 + n5) + ((_cor + _res + _bb + _bs) & 0);
 
-effect(mmap, net_tcp, write, read, close, exit_group)
+// Multi-record WAL replay ctx (32 B at ctx):
+//   +0=wal_buf(u64), +8=file_sz(u32), +12=off(u32),
+//   +16=prev_seq(u32), +20=valid_cnt(u32), +24=halted(u32), +28=last_rc(u32)
+effect(mmap)
+fn ass_wal_replay_step_fn(acc:int, i:int, ctx:int) -> int =
+  let halted = k_get_u32_le(ctx, 24) in
+  let wal_buf = k_get_u64_le(ctx, 0) in
+  let file_sz = k_get_u32_le(ctx, 8) in
+  let off = k_get_u32_le(ctx, 12) in
+  let prev_seq = k_get_u32_le(ctx, 16) in
+  let at_eof = off >= file_sz ? 1 : 0 in
+  let v_rc = (halted == 0 && at_eof == 0) ? ass_wal_verify_one(wal_buf, off, file_sz, prev_seq) : 0 in
+  let rec = wal_buf + off in
+  let klen = (halted == 0 && at_eof == 0 && v_rc == 0) ? k_get_u32_le(rec, 16) : 0 in
+  let vlen = (halted == 0 && at_eof == 0 && v_rc == 0) ? k_get_u32_le(rec, 20) : 0 in
+  let rec_sz = (halted == 0 && at_eof == 0 && v_rc == 0) ? std_kv_wal_rec_aligned_bytes(28 + klen + vlen) : 0 in
+  let r_step = (halted == 0 && at_eof == 0 && v_rc == 0) ? std_kv_wal_replay_step(prev_seq, v_rc, 0, off, rec_sz, file_sz) : 5 in
+  let do_halt = (halted == 1 || at_eof == 1 || v_rc != 0 || r_step != 1) ? 1 : 0 in
+  let seq = do_halt == 0 ? k_get_u32_le(rec, 12) : prev_seq in
+  let _no = do_halt == 0 ? k_put_u32_le(ctx, 12, off + rec_sz) : 0 in
+  let _ps = do_halt == 0 ? k_put_u32_le(ctx, 16, seq) : 0 in
+  let _vc = do_halt == 0 ? k_put_u32_le(ctx, 20, acc + 1) : 0 in
+  let _lh = (halted == 0 && (at_eof == 1 || v_rc != 0 || r_step != 1)) ? k_put_u32_le(ctx, 24, 1) : 0 in
+  let _lr = (halted == 0 && at_eof == 0 && (v_rc != 0 || r_step != 1)) ? k_put_u32_le(ctx, 28, v_rc != 0 ? v_rc : 507) : 0 in
+  let next_acc = do_halt == 0 ? acc + 1 : acc in
+  next_acc + ((_no + _ps + _vc + _lh + _lr) & 0);
+
+effect(mmap)
+fn ass_wal_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
+  let _0 = k_put_u64_le(ctx, 0, wal_buf) in
+  let _1 = k_put_u32_le(ctx, 8, file_sz) in
+  let _2 = k_put_u32_le(ctx, 12, 0) in
+  let _3 = k_put_u32_le(ctx, 16, 0) in
+  let _4 = k_put_u32_le(ctx, 20, 0) in
+  let _5 = k_put_u32_le(ctx, 24, 0) in
+  let _6 = k_put_u32_le(ctx, 28, 0) in
+  let cnt = iterate(ass_wal_replay_step_fn, max_recs, 0, ctx) in
+  cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+// Cold-restart persistence check: unlink -> openat(CREAT|TRUNC|WRONLY) -> write -> fsync -> close -> reopen(RDONLY) -> read -> close -> unlink.
+effect(mmap, openat, write, read, fsync, close, unlinkat)
+fn ass_wal_file_roundtrip(mem:int, wal_sz:int) -> int =
+  let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_stack42_wal.log", 0) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 577, 420) in
+  let wn = fdw >= 0 ? ass_write_all(fdw, mem + 4096, wal_sz, mem + 8864) : 0 in
+  let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
+  let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
+  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 0, 0) : (0 - 1) in
+  let rn = fdr >= 0 ? ass_read_exact(fdr, mem + 12288, wal_sz, mem + 8864) : 0 in
+  let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
+  let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_stack42_wal.log", 0) in
+  let eq = rn == wal_sz ? ass_bytes_eq(mem + 4096, mem + 12288, wal_sz, mem + 8832) : 0 in
+  (fdw >= 0 && wn == wal_sz && fs == 0 && cw == 0 && fdr >= 0 && rn == wal_sz && cr == 0 && eq == 1) ?
+    1 + ((_u0 + _u1) & 0) : 0;
+
+// Verify cold-restarted 3-record WAL replays cleanly, then corrupt record 2 payload byte and confirm fail-closed halt keeping record 1 valid.
+effect(mmap, openat, write, read, fsync, close, unlinkat)
+fn ass_wal_verify_cold_and_mid(mem:int, w1:int, wal_sz:int) -> int =
+  let rt = ass_wal_file_roundtrip(mem, wal_sz) in
+  let ok_cnt = rt == 1 ? ass_wal_replay_all(mem + 12288, wal_sz, 8, mem + 8960) : 0 in
+  let ok_off = k_get_u32_le(mem + 8960, 12) in
+  let ok_rc = k_get_u32_le(mem + 8960, 28) in
+  let orig_mid = kb(mem + 12288, w1 + 28) in
+  let _cm = ksb(mem + 12288, w1 + 28, 255 - orig_mid) in
+  let bad_cnt = ok_cnt == 3 ? ass_wal_replay_all(mem + 12288, wal_sz, 8, mem + 8960) : 99 in
+  let bad_off = k_get_u32_le(mem + 8960, 12) in
+  let bad_halted = k_get_u32_le(mem + 8960, 24) in
+  let bad_rc = k_get_u32_le(mem + 8960, 28) in
+  let _rm = ksb(mem + 12288, w1 + 28, orig_mid) in
+  (rt == 1 && ok_cnt == 3 && ok_off == wal_sz && ok_rc == 0 &&
+   bad_cnt == 1 && bad_off == w1 && bad_halted == 1 && bad_rc != 0) ?
+    1 + ((_cm + _rm) & 0) : 0;
+
+effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
@@ -374,11 +447,13 @@ fn main(argc_dummy:int) -> int =
   let srv_ok = ass_tcp_srv_open(mem + ((_ai + _ik + _rq) & 0)) in
   let w1 = srv_ok == 1 ? ass_run_one_req(mem, 1, 0, 0, 0) : 0 in
   let w2 = w1 > 0 ? ass_run_one_req(mem, 2, 1, w1, 1) : 0 in
-  let drop_ok = w2 > w1 ? ass_run_tcp_drop_neg(mem) : 0 in
+  let w3 = w2 > w1 ? ass_run_one_req(mem, 3, 2, w2, 0) : 0 in
+  let drop_ok = w3 > w2 ? ass_run_tcp_drop_neg(mem) : 0 in
   let _sc = ass_tcp_srv_close(mem) in
+  let cold_ok = (w1 > 0 && w3 > w2) ? ass_wal_verify_cold_and_mid(mem, w1, w3) : 0 in
   let neg = w1 > 0 ? ass_run_neg(mem, w1) : 0 in
-  (srv_ok == 1 && w1 > 0 && w2 > w1 && drop_ok == 1 && neg == 5) ?
-    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=OK tcp_multi=3/3 tcp_frag=OK tcp_drop_neg=OK neg_tamper=6/6 zero_libc=1\n", 153) in
+  (srv_ok == 1 && w1 > 0 && w2 > w1 && w3 > w2 && drop_ok == 1 && cold_ok == 1 && neg == 5) ?
+    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=3/3 wal_cold=OK wal_mid_neg=OK tcp_multi=4/4 tcp_frag=OK tcp_drop_neg=OK neg_tamper=7/7 zero_libc=1\n", 178) in
     0 + ((_w + _sc) & 0) :
   let _f = sys_write(1, "GS_STACK42=FAIL\n", 16) in
   1 + ((_f + _sc) & 0);
