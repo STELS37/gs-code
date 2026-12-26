@@ -3259,6 +3259,22 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/ibm-tape-vol1-hdr1-pure-gs/ibm_tape_vol1_hdr1_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ibm-tape-vol1-hdr1-pure-gs/ibm_tape_vol1_hdr1_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "e5d3f02de20fb0b7a5a5e59941972493211263049ad5f233358a609e8fda5702"
 
+      - name: Verify apple-macbinary-hdr-pure-gs pure-GS gate (CI-only, nw=8192, 5561ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/apple-macbinary-hdr-pure-gs/apple_macbinary_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apple-macbinary-hdr-pure-gs/apple_macbinary_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "3fca426f16f67cbb5843a027131aa96625175f96360a8ec4b50cf139fd2aa508"
+      - name: Verify apple-prores-icpf-hdr-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/apple-prores-icpf-hdr-pure-gs/apple_prores_icpf_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apple-prores-icpf-hdr-pure-gs/apple_prores_icpf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b90bd7ed018dd58453f75d12e990332fa008b612de330ad4482314c814ee68af"
+      - name: Verify ibm-os2-bmp-v12-hdr-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ibm-os2-bmp-v12-hdr-pure-gs/ibm_os2_bmp_v12_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ibm-os2-bmp-v12-hdr-pure-gs/ibm_os2_bmp_v12_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "35b8c234cd0b9072cd70815e7599dbf65d073265b1ecab4838f7c94d8f20f99a"
+      - name: Verify next-macho32-hdr-pure-gs pure-GS gate (CI-only, nw=8192, 4129ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/next-macho32-hdr-pure-gs/next_macho32_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/next-macho32-hdr-pure-gs/next_macho32_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6c5eee29be563321583d6983fbd09f36db44793aae57a6b6ce9dd67a11771438"
+      - name: Verify sun-sparc-fcode-hdr-pure-gs pure-GS gate (nw=8192, 9ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/sun-sparc-fcode-hdr-pure-gs/sun_sparc_fcode_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sun-sparc-fcode-hdr-pure-gs/sun_sparc_fcode_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "ebcbaa8f9f18c829cc0d461ba10c5c240244a5e5b8c9b6bfe81a0ca7b5b26dbc"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
