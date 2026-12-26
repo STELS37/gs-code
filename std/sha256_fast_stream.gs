@@ -41,10 +41,12 @@ fn s256f_k32(i:int) -> int = i < 32 ? s256f_k32_lo(i) : s256f_k32_hi(i);
 effect(mmap) fn s256f_init_kbuf_s(kbuf:int, i:int, u:int) -> int =
   let vw = buf_set_u64(kbuf, i << 3, s256f_k32(i)) in kbuf + ((vw + u) & 0);
 
-effect(mmap) fn s256f_init_kbuf() -> int =
-  let kbuf = sys_mmap_rw(512) in
+effect(mmap) fn s256f_init_kbuf_at(kbuf:int) -> int =
   let vi = iterate(s256f_init_kbuf_s, 64, kbuf, 0) in
   kbuf + (vi & 0);
+
+effect(mmap) fn s256f_init_kbuf() -> int =
+  s256f_init_kbuf_at(sys_mmap_rw(512));
 
 effect(mmap) fn s256f_exp_4x_s(w:int, i:int, u:int) -> int =
   let o0 = (16 + (i << 2)) << 3 in
@@ -169,11 +171,12 @@ effect(mmap) fn s256f_memcopy(dst:int, src:int, n:int) -> int =
   0 + ((vq + vr) & 0);
 
 effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
-  let ctx = sys_mmap_rw(160) in
-  let w = sys_mmap_rw(512) in
-  let k = s256f_init_kbuf() in
-  let wk = sys_mmap_rw(16) in
-  let blk = sys_mmap_rw(64) in
+  let arena = sys_mmap_rw(1280) in
+  let ctx = arena in
+  let w = arena + 160 in
+  let k = s256f_init_kbuf_at(arena + 672) in
+  let wk = arena + 1184 in
+  let blk = arena + 1200 in
   let vi = s256f_init_h(ctx) + buf_set_u64(wk, 0, w) + buf_set_u64(wk, 8, k) + buf_set_u64(ctx, 128, data) in
   let nblk = len >> 6 in
   let vb = (nblk > 0) ? (iterate(s256f_blk_fast_s, nblk, ctx, wk) & 0) : 0 in

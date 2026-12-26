@@ -91,10 +91,8 @@ effect(mmap)
 /// [kv wal core] std wal read u32 le. Params: (ptr, len, off). Returns: int (negative/non-zero signals contract error).
 fn std_wal_read_u32_le(ptr:int, len:int, off:int) -> int =
   (off < 0 || off + 4 > len) ? (0 - 1) :
-  (bslice_read_u8(ptr, len, off) |
-   (bslice_read_u8(ptr, len, off + 1) << 8) |
-   (bslice_read_u8(ptr, len, off + 2) << 16) |
-   (bslice_read_u8(ptr, len, off + 3) << 24));
+  std_bin_pack_u32_le(bslice_read_u8(ptr, len, off), bslice_read_u8(ptr, len, off + 1),
+                      bslice_read_u8(ptr, len, off + 2), bslice_read_u8(ptr, len, off + 3));
 
 /// KV write-ahead log (WAL) core: std wal write u64 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
