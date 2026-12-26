@@ -227,8 +227,6 @@ std/macho64_hdr	std/macho64_hdr.gs	core	1	-	Mach-O 64-bit 32-byte header magic (
 std/btrfs_sb_hdr	std/btrfs_sb_hdr.gs	io	1	-	Btrfs 4096-byte superblock magic, power-of-two sectorsize & nodesize validator	tier2
 std/zfs_uber_hdr	std/zfs_uber_hdr.gs	io	1	-	ZFS 128-byte uberblock magic (0x00BAB10C), version (1..5000) & txg>=1 validator	tier2
 std/gpt_hdr_check	std/gpt_hdr_check.gs	io	1	-	UEFI GPT header signature, revision (0x00010000), hdr_size & block_size validator	tier2
-std/verify_stdlib_p4_gate	std/verify_stdlib_p4_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 170-185 (16 modules, 99 checks, gs_driver_p3.elf --det-compile)	tier2
-std/verify_stdlib_p3_gate	std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 162-169 (8 modules, 56 checks, gs_driver_p3.elf --det-compile)	tier2
 std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators	tier0
 std/sha1	std/sha1.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)	tier2
 std/hmac_sha1	std/hmac_sha1.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
@@ -239,28 +237,30 @@ std/http_contract	std/http_contract.gs	http	1	-	HTTP/1.1 start-line, header, fra
 std/kv_contract	std/kv_contract.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
 std/net_contract	std/net_contract.gs	net	1	-	TCP/Unix socket state machine, address/port/MTU & backpressure contract	tier1
 std/proof_receipt	std/proof_receipt.gs	security	1	-	Proof-Carrying Diff Receipt (PRC1 v1) & >95% mutation threshold contract	tier1
-std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
 std/io	std/io.gs	io	1	std/hdr_status,std/io_contract	Pure-GS zero-libc epoll event loop & non-blocking buffer foundation (reuses std/io_contract)	tier1
 std/net	std/net.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1
-std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
 std/http_service	std/http_service.gs	net	1	std/hdr_status,std/http_contract	Pure-GS zero-libc HTTP/1.1 keep-alive framing & bounded service state machine (reuses std/http_contract)	tier1
 std/kv_wal	std/kv_wal.gs	data	1	std/hdr_status,std/kv_contract	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
-std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
-std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema	Deterministic 48-check self-test gate for std/schema (8 scalar envelope + 40 byte-stream across INI/JSON/YAML/TOML/HCL)	tier2
 std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router contract (Phase 1)	tier0
 std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
 std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1
 std/tls_record	std/tls_record.gs	net	1	std/hdr_status,std/tls13_record_framing,std/tls_record_hdr	RFC 8446 TLS 1.3 record framing, epoch/seq nonce overflow guard & alert mapping	tier1
-std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (78 checks incl. C-reference parity)	tier2
 std/x509_tbs	std/x509_tbs.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_layout	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
 std/http_engine	std/http_engine.gs	net	1	std/http1,std/websocket_frame,std/http2_frame	Pure-GS zero-libc byte-stream engines for RFC 9112 HTTP/1.1 framing, RFC 6455 WebSocket codec, and RFC 9113 HTTP/2 9-byte header codec	tier1
 std/kv_wal_engine	std/kv_wal_engine.gs	data	1	std/crc32c,std/wal_frame	Pure-GS zero-libc append-only WAL record codec with split-16 Castagnoli CRC-32C and deterministic mmap crash-recovery scanner	tier1
+std/schema_engine	std/schema_engine.gs	data	1	std/json	Unified zero-libc byte-stream config parser & declarative validator (INI/JSON/YAML/TOML/HCL)	tier1
+std/service_dispatch	std/service_dispatch.gs	service	1	-	Unified pure-GS zero-libc service dispatcher FSM & error taxonomy	tier1
+std/service_error	std/service_error.gs	service	1	std/service_dispatch	Unified service error taxonomy (domains 0..6/99, retryability, HTTP status)	tier1
+std/service_frame	std/service_frame.gs	service	1	std/service_dispatch	Unified framing/envelope contract for RPC/HTTP/KV service calls	tier1
+std/target_abi	std/target_abi.gs	compiler	1	-	Pure-GS multi-arch target descriptor & fail-closed validation contract	tier0
+std/target_header	std/target_header.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary header emitter & validator contract	tier1
+std/target_layout	std/target_layout.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary layout emitter & validator contract	tier2
+std/verify_stdlib_p4_gate	std/verify_stdlib_p4_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 170-185 (16 modules, 99 checks, gs_driver_p3.elf --det-compile)	tier2
+std/verify_stdlib_p3_gate	std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 162-169 (8 modules, 56 checks, gs_driver_p3.elf --det-compile)	tier2
+std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
+std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
+std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
+std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema	Deterministic 48-check self-test gate for std/schema (8 scalar envelope + 40 byte-stream across INI/JSON/YAML/TOML/HCL)	tier2
+std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (52 checks)	tier2
 std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine (44 checks, DET=true)	tier2
-std/schema_engine	std/schema_engine.gs	config	-	schema_engine	stable	tier1
-std/service_dispatch	std/service_dispatch.gs	service	-	service_dispatch	stable	tier1
-std/service_error	std/service_error.gs	service	-	service_error	stable	tier0
-std/service_frame	std/service_frame.gs	service	-	service_frame	stable	tier1
-std/target_abi	std/target_abi.gs	compiler	-	target_abi	stable	tier0
-std/target_header	std/target_header.gs	compiler	-	target_header	stable	tier1
-std/target_layout	std/target_layout.gs	compiler	-	target_layout	stable	tier2
-std/arena_metric	std/arena_metric.gs	perf	-	arena_metric	stable	tier1
+std/arena_metric	std/arena_metric.gs	core	1	-	Pure-GS deterministic scorer contract for the Phase 5 54-task blind A/B arena	tier2
