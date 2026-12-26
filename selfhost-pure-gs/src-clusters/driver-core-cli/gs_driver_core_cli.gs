@@ -822,7 +822,17 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
      let _ext = (ln >= 3 && buf_byte(imp, ln - 3) == 46 && buf_byte(imp, ln - 2) == 103 && buf_byte(imp, ln - 1) == 115) ?
        buf_set_byte(imp, ln, 0) : (buf_set_byte(imp + ln, 0, 46) + buf_set_byte(imp + ln, 1, 103) + buf_set_byte(imp + ln, 2, 115) + buf_set_byte(imp + ln, 3, 0)) in
      let fd = sys_openat(-100, imp + (_ext & 0), 131072, 0) in
-     fd >= 0 ? (let _c = sys_close(fd) in bnd_add_mod(m, imp) + (_c & 0)) : 0) : 0 in
+     fd >= 0 ? (let _c = sys_close(fd) in bnd_add_mod(m, imp) + (_c & 0)) :
+     (buf_byte(imp, 0) == 115 && buf_byte(imp, 1) == 116 && buf_byte(imp, 2) == 100 && buf_byte(imp, 3) == 47) ? (
+       let alt = o_tmp(m) + 1536 in
+       let _pw = wr_u64_le(alt, 0, 8391173024907027827) +
+             wr_u64_le(alt, 0 + 8, 8315665150698156077) +
+             wr_u64_le(alt, 0 + 16, 8461246846515442479) +
+             wr_u64_le(alt, 0 + 24, 52172886996083) in
+       let _cp = mem_copy(alt + 30 + (_pw & 0), imp + 4, (ln - 4) + 5) in
+       let fd2 = sys_openat(-100, alt + (_cp & 0), 131072, 0) in
+       fd2 >= 0 ? (let _c2 = sys_close(fd2) in bnd_add_mod(m, alt) + (_c2 & 0)) : 0
+     ) : 0) : 0 in
   (nl < sz ? nl + 1 : sz) + (_r & 0);
 
 // ---- compact pure-GS effect(...) lowering + auto-CLI flag helpers ----
@@ -883,13 +893,13 @@ fn bnd_tok_bit(buf:int, off:int, len:int) -> int =
   bnd_tok_eq(buf, off, len, 5, 499851228006, 0) == 1 ? 16 :
   bnd_tok_eq(buf, off, len, 5, 435744764535, 0) == 1 ? 32 :
   bnd_tok_eq(buf, off, len, 5, 427055215462, 0) == 1 ? 32 :
-  bnd_tok_eq(buf, off, len, 5, 491394460525, 0) == 1 ? 16416 :
-  bnd_tok_eq(buf, off, len, 7, 32758241320790893, 0) == 1 ? 16416 :
+  bnd_tok_eq(buf, off, len, 5, 491394460525, 0) == 1 ? 32 :
+  bnd_tok_eq(buf, off, len, 7, 32758241320790893, 0) == 1 ? 32 :
   bnd_tok_eq(buf, off, len, 10, 8319395793416250727, 13366) == 1 ? 16400 :
-  bnd_tok_eq(buf, off, len, 6, 111520460465522, 0) == 1 ? 16416 :
-  bnd_tok_eq(buf, off, len, 8, 8386095501601039730, 0) == 1 ? 16416 :
-  bnd_tok_eq(buf, off, len, 6, 118121959288437, 0) == 1 ? 16416 :
-  bnd_tok_eq(buf, off, len, 8, 8386102103099862645, 0) == 1 ? 16416 :
+  bnd_tok_eq(buf, off, len, 6, 111520460465522, 0) == 1 ? 32 :
+  bnd_tok_eq(buf, off, len, 8, 8386095501601039730, 0) == 1 ? 32 :
+  bnd_tok_eq(buf, off, len, 6, 118121959288437, 0) == 1 ? 32 :
+  bnd_tok_eq(buf, off, len, 8, 8386102103099862645, 0) == 1 ? 32 :
   bnd_tok_eq(buf, off, len, 13, 7306913835266305123, 435627324532) == 1 ? 8 :
   bnd_tok_eq(buf, off, len, 9, 7306365213525041518, 112) == 1 ? 8 :
   bnd_tok_eq(buf, off, len, 4, 1802661734, 0) == 1 ? 256 :
@@ -962,11 +972,7 @@ fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
     let _w = wr_u64_le(dst, p, 1885433197) in
     p + 4 + (_w & 0)
   ) : o2 in
-  let o4 = (bits & 288) != 0 ? (
-    let p = bnd_put_comma(dst, o3, o3 > 7 ? 1 : 0) in
-    let _w = wr_u64_le(dst, p, 8030594745227638885) + wr_u64_le(dst, p + 8, 28789) in
-    p + 10 + (_w & 0)
-  ) : o3 in
+  let o4 = o3 in
   let o5 = (bits & 8) != 0 ? (
     let p = bnd_put_comma(dst, o4, o4 > 7 ? 1 : 0) in
     let _w = wr_u64_le(dst, p, 7306913835266305123) + wr_u64_le(dst, p + 8, 7935391357565760628) +
@@ -987,16 +993,26 @@ fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
   ) : o6 in
   let o8 = (bits & 64) != 0 ? (
     let p = bnd_put_comma(dst, o7, o7 > 7 ? 1 : 0) in
-    let _w = wr_u64_le(dst, p, 2318355887131160435) + wr_u64_le(dst, p + 8, 3203294522262843235) +
-             wr_u64_le(dst, p + 16, 3201905834781405984) + wr_u64_le(dst, p + 24, 8030593744214782496) +
-             wr_u64_le(dst, p + 32, 8030890539603733613) + wr_u64_le(dst, p + 40, 8295679392230632291) +
-             wr_u64_le(dst, p + 48, 3201627705417430376) + wr_u64_le(dst, p + 56, 7791276165211709984) +
-             wr_u64_le(dst, p + 64, 6998642673593906025) + wr_u64_le(dst, p + 72, 7430988263774839651) +
-             wr_u64_le(dst, p + 80, 7020666943932953701) + wr_u64_le(dst, p + 88, 8319385905255966061) +
-             wr_u64_le(dst, p + 96, 128026254467951) in
-    p + 102 + (_w & 0)
+    let _w = wr_u64_le(dst, p, 2318355887131160435) +
+             wr_u64_le(dst, p + 8, 2318350453880808819) +
+             wr_u64_le(dst, p + 16, 7885647256947484018) +
+             wr_u64_le(dst, p + 24, 7165072475925192748) +
+             wr_u64_le(dst, p + 32, 7593667297004253035) +
+             wr_u64_le(dst, p + 40, 8391166443838530670) +
+             wr_u64_le(dst, p + 48, 7305792289327836773) +
+             wr_u64_le(dst, p + 56, 7957688056418694256) +
+             wr_u64_le(dst, p + 64, 8098914880199026030) +
+             wr_u64_le(dst, p + 72, 7018141365455055983) +
+             wr_u64_le(dst, p + 80, 8030029324456387956) +
+             wr_u64_le(dst, p + 88, 2318347155328167020) +
+             wr_u64_le(dst, p + 96, 7023187063187927141) +
+             wr_u64_le(dst, p + 104, 7812741980947772521) +
+             wr_u64_le(dst, p + 112, 28555895044775980) in
+    p + 119 + (_w & 0)
   ) : o7 in
-  o8;
+  let p_eg = bnd_put_comma(dst, o8, o8 > 7 ? 1 : 0) in
+  let _w_eg = wr_u64_le(dst, p_eg, 8030594745227638885) + wr_u64_le(dst, p_eg + 8, 28789) in
+  p_eg + 10 + (_w_eg & 0);
 
 effect(mmap, openat, read, write, close, fstat)
 fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int =
@@ -1004,21 +1020,14 @@ fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int
   let rp = iterate(bnd_find_rp_step, 512, (pos + 7) << 1, buf, nl) >> 1 in
   rp >= nl ? write_all(out_fd, buf + pos, nl - pos + has_nl) :
   let raw_bits = iterate(bnd_scan_eff_toks_step, 32, (pos + 7) | 0, buf, rp) >> 32 in
-  let lbits = raw_bits & 65535 in
+  let lbits = (raw_bits & 65535) | ((raw_bits & 256) != 0 ? 32 : 0) in
   let has_pure = (raw_bits & 65536) != 0 ? 1 : 0 in
   let has_other = (raw_bits & 131072) != 0 ? 1 : 0 in
-  let _um = wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | (raw_bits & 16888)) in
-  // Check if line contains any high-level lattice token (anything except plain native syscalls)
-  let needs_low = (has_pure == 1 || (raw_bits & 262144) != 0) ? 1 : 0 in
-  needs_low == 0 ?
-    write_all(out_fd, buf + pos, nl - pos + has_nl) + (_um & 0) :
+  let eff_add = (raw_bits & 16888) | ((raw_bits & 256) != 0 ? 32 : 0) in
+  let _um = wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | eff_add) in
+  let _ign_hp = (has_pure + has_other) & 0 in
   let aft = iterate(bnd_skip_ws_step, 64, (rp + 1) << 1, buf, nl) >> 1 in
   let rem_len = nl > aft ? (nl - aft) : 0 in
-  (lbits == 0 && has_pure == 1 && has_other == 0) ?
-    (let _w1 = rem_len > 0 ? write_all(out_fd, buf + aft, rem_len) : 0 in
-     let _nb = buf_set_byte(o_tmp(m) + 2048, 0, 10) in
-     let _w2 = has_nl == 1 ? write_all(out_fd, o_tmp(m) + 2048 + (_nb & 0), 1) : 0 in
-     (_w1 + _w2 + _um) & 0) :
   let dst = m + 6355000 in
   let _h = wr_u64_le(dst, 0, 11386969320220261) in
   let p1 = bnd_append_eff_sys(dst, 7 + (_h & 0), lbits) in
@@ -1030,7 +1039,18 @@ fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int
   let p4 = p3 + rem_len + (_rm & 0) in
   let _nlw = has_nl == 1 ? buf_set_byte(dst, p4, 10) : 0 in
   let p5 = p4 + has_nl + (_nlw & 0) in
-  write_all(out_fd, dst, p5) + (_um & 0);
+  write_all(out_fd, dst, p5) + ((_um + _ign_hp) & 0);
+
+effect(mmap)
+fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
+  st == 1 ? 1 :
+  let pos = pl & 4294967295 in
+  let p = pos + i in
+  (buf_byte(buf, p) == 115 && buf_byte(buf, p + 1) == 121 && buf_byte(buf, p + 2) == 115 &&
+   buf_byte(buf, p + 3) == 95 && buf_byte(buf, p + 4) == 103 && buf_byte(buf, p + 5) == 101 &&
+   buf_byte(buf, p + 6) == 116 && buf_byte(buf, p + 7) == 100 && buf_byte(buf, p + 8) == 101 &&
+   buf_byte(buf, p + 9) == 110 && buf_byte(buf, p + 10) == 116 && buf_byte(buf, p + 11) == 115 &&
+   buf_byte(buf, p + 12) == 54 && buf_byte(buf, p + 13) == 52 && buf_byte(buf, p + 14) == 40) ? 1 : 0;
 
 effect(mmap, openat, read, write, close, fstat)
 fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
@@ -1045,9 +1065,12 @@ fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
     buf_byte(buf, pos + 2) == 102 && buf_byte(buf, pos + 3) == 101 &&
     buf_byte(buf, pos + 4) == 99 && buf_byte(buf, pos + 5) == 116 &&
     buf_byte(buf, pos + 6) == 40) ? 1 : 0 in
+  let has_gd = (is_imp == 0 && is_eff == 0 && (nl - pos) >= 15) ?
+    (iterate(bnd_find_gd_step, (nl - pos) - 14, 0, buf, pos | (nl << 32)) & 1) : 0 in
+  let _ugd = has_gd == 1 ? wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | 16384) : 0 in
   let _w = is_imp == 1 ? 0 :
     is_eff == 1 ? bnd_emit_eff_line(m, out_fd, buf, pos, nl, sz) :
-    write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) in
+    write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
 effect(mmap, openat, read, close, fstat)
