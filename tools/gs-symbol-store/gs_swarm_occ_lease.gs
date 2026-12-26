@@ -1,3 +1,4 @@
+import "std/slice.gs"
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 
 // Pure-GS zero-libc 64-shard per-symbol OCC lease & merge-queue arbitrator (v4)
@@ -252,14 +253,9 @@ effect(mmap) fn occ_shard_fill_step(acc:int, i:int, b:int) -> int =
   let rc = occ_acquire_sha(b, 63, sym, 1000 + (i & 63), 10, 100, base_ptr) in
   acc + (rc == 0 ? 1 : 0);
 
-/// Advances one byte while measuring a NUL-terminated string.
-effect(mmap) fn occ_cstr_len_step(st:int, i:int, p:int) -> int =
-  ((st >> 16) & 1) == 1 ? st :
-  (buf_byte(p, i) == 0 ? (i | (1 << 16)) : (i + 1));
-
-/// Returns the byte length of NUL-terminated string s.
+/// Returns the byte length of NUL-terminated string p via canonical std/slice.gs bslice_cstr_len.
 effect(mmap) fn occ_cstr_len(p:int) -> int =
-  iterate(occ_cstr_len_step, 1024, 0, p) & 65535;
+  bslice_cstr_len(p, 1024);
 
 /// Accumulates one decimal digit while parsing an integer.
 effect(mmap) fn occ_parse_dec_step(acc:int, i:int, p:int) -> int =

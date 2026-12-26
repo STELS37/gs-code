@@ -102,17 +102,11 @@ effect(mmap) fn cinc(a:int, off:int) -> int = gsd18_cset(a, off, cget(a, off) + 
 effect(mmap) fn cadd(a:int, off:int, d:int) -> int = gsd18_cset(a, off, cget(a, off) + d);
 
 // Byte copy & compare helpers
-/// Execute one byte copy step for memcpy_b.
-effect(mmap) fn cp_step(st:int, i:int, src:int, dst:int, n:int) -> int = i >= n ? st : (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
+/// Copy a bounded byte range between memory buffers via canonical std/slice.gs bslice_copy_n.
+effect(mmap) fn memcpy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
-/// Copy a bounded byte range between memory buffers.
-effect(mmap) fn memcpy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(cp_step, n, 0, src, dst, n) & 0);
-
-/// Execute one byte comparison step for memeq_b.
-effect(mmap) fn gsd18_memeq_step(st:int, i:int, p1:int, p2:int) -> int = st == 0 ? 0 : (buf_byte(p1, i) == buf_byte(p2, i) ? 1 : 0);
-
-/// Compare two bounded byte ranges for equality.
-effect(mmap) fn memeq_b(p1:int, p2:int, n:int) -> int = n <= 0 ? 1 : iterate(gsd18_memeq_step, n, 1, p1, p2);
+/// Compare two bounded byte ranges for equality via canonical std/slice.gs bslice_cmp_n.
+effect(mmap) fn memeq_b(p1:int, p2:int, n:int) -> int = n <= 0 ? 1 : (bslice_cmp_n(p1, 0, p2, 0, n) == 0 ? 1 : 0);
 
 /// Advance one byte while computing a NUL-terminated string length.
 effect(mmap) fn cslen_step(st:int, i:int, p:int) -> int =
