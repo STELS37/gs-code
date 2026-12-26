@@ -9,16 +9,9 @@ fn fschema_resp_cap() -> int = 64;
 fn fschema_hdr_cap() -> int = 16;
 fn fschema_req_cap() -> int = 64;
 fn fschema_auth_cap() -> int = 16;
-fn fschema_word_bytes() -> int = 4;
 
 // Header field indices inside region r1 (hdr)
-fn fschema_hdr_magic_idx() -> int = 0;
-fn fschema_hdr_version_idx() -> int = 1;
-fn fschema_hdr_opcode_idx() -> int = 2;
-fn fschema_hdr_req_len_idx() -> int = 3;
-fn fschema_hdr_auth_len_idx() -> int = 4;
 // Auth field indices inside region r3 (auth)
-fn fschema_auth_min_words() -> int = 5;
 
 // Capability bitmask constants
 fn fschema_cap_all() -> int = 31;
@@ -37,6 +30,6 @@ fn fschema_cap_mask_ok(mask: int) -> int =
 // Total wire bytes for a GSE4 frame with req_len payload words and auth_len auth words
 fn fschema_wire_bytes(req_len: int, auth_len: int) -> int =
   req_len < 0 || req_len > fschema_req_cap() ||
-  auth_len < fschema_auth_min_words() || auth_len > fschema_auth_cap()
+  auth_len < 5 || auth_len > fschema_auth_cap()
     ? -1
-    : (8 + req_len + auth_len) * fschema_word_bytes();
+    : (8 + req_len + auth_len) * 4;

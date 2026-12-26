@@ -2,10 +2,6 @@
 // Zero heap, rejects indefinite (0x80) & overlong length.
 
 fn ber_ok() -> int = 0;
-fn ber_err_bounds() -> int = -1;
-fn ber_err_indefinite() -> int = -2;
-fn ber_err_overlong() -> int = -3;
-fn ber_err_tag() -> int = -4;
 fn ber_max_len_bytes() -> int = 4;
 
 fn ber_tag_class(tag: int) -> int = (tag >> 6) & 3;

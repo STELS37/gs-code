@@ -102,7 +102,7 @@ fn hj_validate_url(s:ints, url_off:int, url_len:int, meta:int) -> ints =
   hj_url_fin(std_url_parse_run(s, url_off, url_len, 0), url_len, meta);
 
 fn hj_json_fin(sj:ints, body_len:int, meta:int) -> ints =
-  std_json_status(sj) == std_json_status_ok() ?
+  std_json_status(sj) == 1 ?
     ints_set(hj_ok(sj, meta, body_len, ints_get(sj, meta + 3, 0)), meta + 7, 1) :
     ints_set(hj_fail(sj, meta, 10), meta + 7, 0);
 

@@ -23,10 +23,10 @@ fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int,
   let rc = sdesc_validate(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) in
   rc != 0 ? ints_set(out, 0, -rc) :
   (idl_target_mask_ok(target_mask) == 0 ? ints_set(out, 0, -8) :
-  let wb = fschema_wire_bytes(max_req, fschema_auth_min_words()) in
+  let wb = fschema_wire_bytes(max_req, 5) in
   let fp = sdesc_fingerprint(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) ^ (target_mask * 53) in
   let r0 = ints_set(out, 0, idl_magic()) in
-  let r1 = ints_set(r0, 1, sdesc_version()) in
+  let r1 = ints_set(r0, 1, 1) in
   let r2 = ints_set(r1, 2, service_id) in
   let r3 = ints_set(r2, 3, ops_count) in
   let r4 = ints_set(r3, 4, target_mask) in
@@ -36,7 +36,7 @@ fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int,
 
 // Compute maximum wire byte budget across all enabled targets in `target_mask`
 fn idl_max_budget_bytes(target_mask: int, max_req: int) -> int =
-  let auth_min = fschema_auth_min_words() in
+  let auth_min = 5 in
   let h = (target_mask & 1) != 0 ? bhttp_json_budget_bytes(max_req, auth_min) : 0 in
   let u = (target_mask & 2) != 0 ? busock_frame_bytes(max_req, auth_min) : 0 in
   let c = (target_mask & 4) != 0 ? fschema_wire_bytes(max_req, auth_min) : 0 in

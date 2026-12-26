@@ -12,9 +12,6 @@
 //   s[256..]   : caller-owned key (32B), nonce (12B), input, output buffers
 import std/bits
 
-fn std_chacha20_key_len() -> int = 32;
-fn std_chacha20_nonce_len() -> int = 12;
-fn std_chacha20_block_len() -> int = 64;
 fn std_chacha20_rounds() -> int = 20;
 fn std_chacha20_const0() -> int = 1634760805; // "expa" (0x61707865)
 fn std_chacha20_const1() -> int = 857760878;  // "nd 3" (0x3320646e)

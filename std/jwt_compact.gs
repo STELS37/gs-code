@@ -16,30 +16,22 @@ import std/base64
 
 fn jwt_max_token_len() -> int = 8192;
 fn jwt_alg_none() -> int = 0;
-fn jwt_alg_hs256() -> int = 1;
 fn jwt_alg_eddsa() -> int = 2;
-fn jwt_alg_es256() -> int = 3;
 
-fn jwt_ok() -> int = 0;
-fn jwt_err_dots() -> int = -1;
-fn jwt_err_empty() -> int = -2;
-fn jwt_err_len() -> int = -3;
-fn jwt_err_alg() -> int = -4;
-fn jwt_err_exp() -> int = -5;
 fn jwt_err_sig() -> int = -6;
 fn jwt_err_b64() -> int = -7;
 fn jwt_err_json() -> int = -8;
 
 fn jwt_validate_layout(dot_count: int, hdr_len: int, pay_len: int, sig_len: int, alg: int) -> int =
-  dot_count != 2 ? jwt_err_dots() :
-  (hdr_len <= 0 || pay_len <= 0 || sig_len <= 0 ? jwt_err_empty() :
-  (hdr_len + pay_len + sig_len + 2 > jwt_max_token_len() ? jwt_err_len() :
-  (alg != jwt_alg_hs256() && alg != jwt_alg_eddsa() && alg != jwt_alg_es256() ? jwt_err_alg() : jwt_ok())));
+  dot_count != 2 ? (-1) :
+  (hdr_len <= 0 || pay_len <= 0 || sig_len <= 0 ? (-2) :
+  (hdr_len + pay_len + sig_len + 2 > jwt_max_token_len() ? (-3) :
+  (alg != 1 && alg != jwt_alg_eddsa() && alg != 3 ? (-4) : 0)));
 
 fn jwt_check_time(now_s: int, nbf_s: int, exp_s: int, skew_s: int) -> int =
-  skew_s < 0 || skew_s > 300 ? jwt_err_exp() :
-  (now_s + skew_s < nbf_s ? jwt_err_exp() :
-  (now_s - skew_s >= exp_s ? jwt_err_exp() : jwt_ok()));
+  skew_s < 0 || skew_s > 300 ? (-5) :
+  (now_s + skew_s < nbf_s ? (-5) :
+  (now_s - skew_s >= exp_s ? (-5) : 0));
 
 // ---- Byte-stream RFC 7519/7515 HS256 Encode & Verify ----
 
@@ -62,11 +54,11 @@ fn jwt_b64u_dec(s:ints, src:int, len:int) -> ints =
 // Writes token bytes to s[out_off .. out_off + total_len - 1].
 // Sets s[192]=1, s[193]=0, s[194]=total_len.
 fn jwt_hs256_encode_run(s:ints, hdr_off:int, hdr_len:int, pay_off:int, pay_len:int, key_off:int, key_len:int, out_off:int) -> ints =
-  ints_len(s) < 4096 ? std_cc20_fail(s, jwt_err_len()) :
+  ints_len(s) < 4096 ? std_cc20_fail(s, (-3)) :
   (hdr_len <= 0 || pay_len <= 0 || hdr_len > 300 || pay_len > 500 || key_len < 0 || key_len > 512) ?
-    std_cc20_fail(s, jwt_err_empty()) :
-  (hdr_off < 2048 || pay_off < 2048 || key_off < 2048 || out_off < 2048) ? std_cc20_fail(s, jwt_err_len()) :
-  (out_off + 1024 > 3968) ? std_cc20_fail(s, jwt_err_len()) :
+    std_cc20_fail(s, (-2)) :
+  (hdr_off < 2048 || pay_off < 2048 || key_off < 2048 || out_off < 2048) ? std_cc20_fail(s, (-3)) :
+  (out_off + 1024 > 3968) ? std_cc20_fail(s, (-3)) :
   let r0 = jwt_b64u_enc(s, hdr_off, hdr_len, out_off) in
   ints_get(r0, 2040, 0) != 1 ? std_cc20_fail(r0, jwt_err_b64()) :
   let h_b64 = ints_get(r0, 2041, 0) in
@@ -82,7 +74,7 @@ fn jwt_hs256_encode_run(s:ints, hdr_off:int, hdr_len:int, pay_off:int, pay_len:i
   ints_get(r5, 2040, 0) != 1 ? std_cc20_fail(r5, jwt_err_b64()) :
   let s_b64 = ints_get(r5, 2041, 0) in
   let total = si_len + 1 + s_b64 in
-  ints_set(ints_set(ints_set(r5, 192, 1), 193, jwt_ok()), 194, total);
+  ints_set(ints_set(ints_set(r5, 192, 1), 193, 0), 194, total);
 
 // Dot scanner state in s[4064]=dot_count, s[4065]=dot1, s[4066]=dot2
 fn jwt_scan_dot_step(s:ints, i:int, tok_off:int) -> ints =
@@ -117,20 +109,20 @@ fn jwt_hdr_hs256_ok(s:ints, base:int, len:int) -> int =
 // On success: s[192]=1, s[193]=0 (jwt_ok), s[194]=hdr_b64_len, s[195]=pay_b64_len.
 // On failure: s[192]=0, s[193]=negative jwt_err_*.
 fn jwt_hs256_verify_run(s:ints, tok_off:int, tok_len:int, key_off:int, key_len:int) -> ints =
-  ints_len(s) < 4096 ? std_cc20_fail(s, jwt_err_len()) :
-  (tok_len <= 0 || tok_len > 1024 || key_len < 0 || key_len > 512) ? std_cc20_fail(s, jwt_err_len()) :
-  (tok_off < 2048 || tok_off + tok_len > 3968) ? std_cc20_fail(s, jwt_err_len()) :
-  (key_off < 2048 || key_off + key_len > 3968) ? std_cc20_fail(s, jwt_err_len()) :
+  ints_len(s) < 4096 ? std_cc20_fail(s, (-3)) :
+  (tok_len <= 0 || tok_len > 1024 || key_len < 0 || key_len > 512) ? std_cc20_fail(s, (-3)) :
+  (tok_off < 2048 || tok_off + tok_len > 3968) ? std_cc20_fail(s, (-3)) :
+  (key_off < 2048 || key_off + key_len > 3968) ? std_cc20_fail(s, (-3)) :
   let d0 = ints_set(ints_set(ints_set(s, 4064, 0), 4065, -1), 4066, -1) in
   let d1 = iterate(jwt_scan_dot_step, tok_len, d0, tok_off) in
   let dc = ints_get(d1, 4064, 0) in
   let dot1 = ints_get(d1, 4065, -1) in
   let dot2 = ints_get(d1, 4066, -1) in
-  dc != 2 ? std_cc20_fail(d1, jwt_err_dots()) :
+  dc != 2 ? std_cc20_fail(d1, (-1)) :
   let h_len = dot1 in
   let p_len = dot2 - dot1 - 1 in
   let s_len = tok_len - dot2 - 1 in
-  (h_len <= 0 || p_len <= 0 || s_len <= 0) ? std_cc20_fail(d1, jwt_err_empty()) :
+  (h_len <= 0 || p_len <= 0 || s_len <= 0) ? std_cc20_fail(d1, (-2)) :
   // Decode signature into s[1024..1055], copy to s[3968..3999]
   let rs = jwt_b64u_dec(d1, tok_off + dot2 + 1, s_len) in
   (ints_get(rs, 2040, 0) != 1 || ints_get(rs, 2041, 0) != 32) ? std_cc20_fail(rs, jwt_err_b64()) :
@@ -139,10 +131,10 @@ fn jwt_hs256_verify_run(s:ints, tok_off:int, tok_len:int, key_off:int, key_len:i
   let rh = jwt_b64u_dec(rs1, tok_off, h_len) in
   ints_get(rh, 2040, 0) != 1 ? std_cc20_fail(rh, jwt_err_b64()) :
   let hdr_dec_len = ints_get(rh, 2041, 0) in
-  jwt_hdr_hs256_ok(rh, 1024, hdr_dec_len) == 0 ? std_cc20_fail(rh, jwt_err_alg()) :
+  jwt_hdr_hs256_ok(rh, 1024, hdr_dec_len) == 0 ? std_cc20_fail(rh, (-4)) :
   // Compute expected HMAC-SHA256(key, hdr_b64 || "." || pay_b64) into s[96..127]
   let rm = std_hmac_sha256_run(rh, key_off, key_len, tok_off, dot2) in
   ints_get(rm, 192, 0) != 1 ? std_cc20_fail(rm, jwt_err_sig()) :
   // Constant-time compare computed MAC s[96..127] vs decoded sig s[3968..3999]
   std_hmac_ct_eq_32(rm, 96, 3968) == 0 ? std_cc20_fail(rm, jwt_err_sig()) :
-  ints_set(ints_set(ints_set(ints_set(rm, 192, 1), 193, jwt_ok()), 194, h_len), 195, p_len);
+  ints_set(ints_set(ints_set(ints_set(rm, 192, 1), 193, 0), 194, h_len), 195, p_len);

@@ -17,7 +17,7 @@ fn std_jquery_node_is_kind(tape:ints, node:int, kind:int) -> int =
   std_json_node_kind(tape, node) == kind ? 1 : 0;
 
 fn std_jquery_array_len(tape:ints, arr_node:int) -> int =
-  std_json_node_kind(tape, arr_node) == std_json_kind_array() ?
+  std_json_node_kind(tape, arr_node) == 2 ?
     std_json_node_children(tape, arr_node) : -1;
 
 fn std_jquery_array_elem(tape:ints, arr_node:int, idx:int) -> int =
@@ -28,7 +28,7 @@ fn std_jquery_key_span_eq_step(eq:int, i:int, input:ints, start:int, key:ints) -
 
 // Compare a parsed JSON key node (quoted span input[start..end)) with unquoted raw key[0..key_len).
 fn std_jquery_key_eq(tape:ints, input:ints, key_node:int, key:ints, key_len:int) -> int =
-  std_json_node_kind(tape, key_node) != std_json_kind_key() ? 0 :
+  std_json_node_kind(tape, key_node) != 8 ? 0 :
   let start = std_json_node_start(tape, key_node) + 1 in
   let end = std_json_node_end(tape, key_node) - 1 in
   (end < start || end - start != key_len || key_len < 0) ? 0 :
@@ -56,7 +56,7 @@ fn std_jquery_find_step(best:int, i:int, tape:ints, input:ints, obj_node:int, ke
   ((best >= 0 && last_wins == 0) ? best : std_json_node_next(tape, k)));
 
 fn std_jquery_object_find(tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int) -> int =
-  std_json_node_kind(tape, obj_node) != std_json_kind_object() ? -1 :
+  std_json_node_kind(tape, obj_node) != 1 ? -1 :
   let pairs = std_json_node_children(tape, obj_node) / 2 in
   iterate(std_jquery_find_step, pairs, -1, tape, input, obj_node, key, key_len, last_wins);
 
@@ -72,7 +72,7 @@ fn std_jquery_count_step(acc:int, i:int, tape:ints, input:ints, obj_node:int, ke
   k < 0 ? acc : (acc + std_jquery_key_eq(tape, input, k, key, key_len));
 
 fn std_jquery_object_count_key(tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
-  std_json_node_kind(tape, obj_node) != std_json_kind_object() ? 0 :
+  std_json_node_kind(tape, obj_node) != 1 ? 0 :
   let pairs = std_json_node_children(tape, obj_node) / 2 in
   iterate(std_jquery_count_step, pairs, 0, tape, input, obj_node, key, key_len);
 
@@ -89,7 +89,7 @@ fn std_jquery_dup_outer(found:int, i:int, tape:ints, input:ints, obj_node:int, p
   iterate(std_jquery_dup_inner, pairs, 0, tape, input, obj_node, k1, i);
 
 fn std_jquery_object_has_dup(tape:ints, input:ints, obj_node:int) -> int =
-  std_json_node_kind(tape, obj_node) != std_json_kind_object() ? 0 :
+  std_json_node_kind(tape, obj_node) != 1 ? 0 :
   let pairs = std_json_node_children(tape, obj_node) / 2 in
   pairs <= 1 ? 0 :
   iterate(std_jquery_dup_outer, pairs, 0, tape, input, obj_node, pairs);

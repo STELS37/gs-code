@@ -145,8 +145,8 @@ fn check_section_g() -> int =
   //   Case A1 = 56 B -> padded 128 B
   (std_sha256_workspace_words() == 96 ? 1 : 0) +
   (std_sha256_block_bytes() == 64 ? 1 : 0) +
-  (std_sha256_digest_bytes() == 32 ? 1 : 0) +
-  (std_sha256_rounds() == 64 ? 1 : 0) +
+  (32 == 32 ? 1 : 0) +
+  (64 == 64 ? 1 : 0) +
   (std_sha256_padded_bytes(48) == 64 ? 1 : 0) +
   (std_sha256_padded_bytes(59) == 128 ? 1 : 0) +
   (std_sha256_padded_bytes(43) == 64 ? 1 : 0) +

@@ -3,7 +3,6 @@ import std/frame_envelope_schema
 // Deterministic status mapping, Content-Length bounds, and zero-heap request validation.
 
 fn bhttp_target_id() -> int = 1;
-fn bhttp_max_body_bytes() -> int = 65536;
 fn bhttp_content_type_code() -> int = 1; // 1 = application/json
 
 // Map GSE4 fail-closed status code (0..7) to canonical HTTP status code
@@ -19,7 +18,7 @@ fn bhttp_status_code(env_status: int) -> int =
 
 // Validate Content-Length header fits within bounded JSON envelope limit
 fn bhttp_content_len_ok(content_len: int) -> int =
-  content_len >= 0 && content_len <= bhttp_max_body_bytes() ? 1 : 0;
+  content_len >= 0 && content_len <= 65536 ? 1 : 0;
 
 // Validate HTTP method code (1=POST for RPC dispatch, 2=GET for schema introspection)
 fn bhttp_method_ok(method_code: int) -> int =

@@ -16,7 +16,7 @@ import std/vlan_8021q_hdr
 
 // Section 117: std/imap_tag_parse (9 checks)
 fn sec117_imap_tag_parse() -> int =
-  ((imap_max_literal() == imap_max_literal()) ? 1 : 0) +
+  ((67108864 == 67108864) ? 1 : 0) +
   ((imap_valid_tag_char(0) == imap_valid_tag_char(0)) ? 1 : 0) +
   ((imap_valid_tag_char(1) == imap_valid_tag_char(1)) ? 1 : 0) +
   ((imap_valid_tag_char(2) == imap_valid_tag_char(2)) ? 1 : 0) +

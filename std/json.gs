@@ -7,8 +7,6 @@ import std/utf8
 // ============================================================================
 // 1. Scalar Contract Constants & Helpers (ABI v1, backward-compatible)
 // ============================================================================
-fn std_json_header_words() -> int = 16;
-fn std_json_node_words() -> int = 10;
 
 fn std_json_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
@@ -22,18 +20,11 @@ fn std_json_hex(c:int) -> int =
   ((c >= 97 && c <= 102) ? (c - 87) : -1));
 
 fn std_json_arena_words(node_count:int) -> int =
-  std_json_header_words() + std_max(0, node_count) * std_json_node_words();
+  16 + std_max(0, node_count) * 10;
 
 // Status codes (header slot 0)
-fn std_json_status_ok() -> int = 1;
-fn std_json_status_malformed() -> int = 2;
-fn std_json_status_oom() -> int = 3;
-fn std_json_status_partial() -> int = 4;
 
 // Node kinds (node slot 0)
-fn std_json_kind_object() -> int = 1;
-fn std_json_kind_array() -> int = 2;
-fn std_json_kind_key() -> int = 8;
 
 // Compact agent-friendly error reason codes (header slot 9)
 // Pack/unpack 1-based (line, col) into a single i64 diagnostic scalar (20-bit col)
@@ -431,7 +422,6 @@ fn std_json_cser_init(out:ints, root:int) -> ints =
   ints_len(out) < 4 ? out :
   ints_set(ints_set(ints_set(ints_set(out, 0, 1), 1, 0), 2, root), 3, 0);
 
-fn std_json_cser_len(out:ints) -> int = ints_get(out, 1, 0);
 fn std_json_cser_byte(out:ints, b:int) -> ints =
   ints_get(out, 0, 3) != 1 ? out :
   let len = ints_get(out, 1, 0) in

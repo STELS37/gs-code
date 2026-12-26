@@ -13,7 +13,6 @@
 
 import std/hdr_status
 fn fabi_magic() -> int = 1196639793;
-fn fabi_err_len_bounds() -> int = 3;
 fn fabi_get_magic(frame: ints) -> int = ints_get(frame, 0, 0);
 fn fabi_get_version(frame: ints) -> int = ints_get(frame, 1, 0);
 fn fabi_get_opcode(frame: ints) -> int = ints_get(frame, 2, 0);

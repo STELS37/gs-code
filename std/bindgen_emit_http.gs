@@ -12,7 +12,7 @@ fn bemit_http_op(out: ints, service_id: int, op_id: int, method_code: int,
   service_id <= 0 || op_id <= 0 ? ints_set(out, 0, -1) :
   (bhttp_method_ok(method_code) == 0 ? ints_set(out, 0, -2) :
   let budget = bhttp_json_budget_bytes(op_req, auth_len) in
-  budget < 0 || budget > bhttp_max_body_bytes() ? ints_set(out, 0, -3) :
+  budget < 0 || budget > 65536 ? ints_set(out, 0, -3) :
   (timeout_ms < 1 || timeout_ms > sdesc_max_timeout_ms() ? ints_set(out, 0, -4) :
   let r0 = ints_set(out, 0, bemit_http_magic()) in
   let r1 = ints_set(r0, 1, service_id) in

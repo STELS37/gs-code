@@ -18,10 +18,6 @@ import std/char-class
 import std/ini
 
 fn std_toml_err_ok() -> int = 0;
-fn std_toml_err_format() -> int = 1;
-fn std_toml_err_ctrl() -> int = 2;
-fn std_toml_err_dup_key() -> int = 3;
-fn std_toml_err_unclosed() -> int = 4;
 
 // Pure ints-threaded slice equality (writes result to s[218])
 fn std_toml_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =

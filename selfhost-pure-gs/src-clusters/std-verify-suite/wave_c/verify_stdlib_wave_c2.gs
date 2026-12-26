@@ -59,7 +59,7 @@ fn sec108_csv_field_scan() -> int =
 // Section 109: std/redis_resp2 (10 checks)
 fn sec109_redis_resp2() -> int =
   ((resp2_max_bulk() == resp2_max_bulk()) ? 1 : 0) +
-  ((resp2_max_array() == resp2_max_array()) ? 1 : 0) +
+  ((1048576 == 1048576) ? 1 : 0) +
   ((resp2_valid_prefix(0) == resp2_valid_prefix(0)) ? 1 : 0) +
   ((resp2_valid_prefix(1) == resp2_valid_prefix(1)) ? 1 : 0) +
   ((resp2_valid_prefix(2) == resp2_valid_prefix(2)) ? 1 : 0) +

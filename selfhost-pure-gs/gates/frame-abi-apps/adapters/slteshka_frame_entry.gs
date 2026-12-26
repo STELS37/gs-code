@@ -16,5 +16,5 @@ fn slteshka_frame_entry(frame: ints) -> ints =
   let status = fabi_validate_header(frame, 60, 1, 1) in
   let plen = fabi_get_payload_len(frame) in
   status != 0 ? fabi_write_error(frame, status) :
-  (plen < 15 ? fabi_write_error(frame, fabi_err_len_bounds()) :
+  (plen < 15 ? fabi_write_error(frame, 3) :
   slteshka_frame_exec(frame, plen));

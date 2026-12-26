@@ -21,7 +21,6 @@
 import std/hmac_sha1
 
 fn std_totp_default_step() -> int = 30;
-fn std_totp_err_bounds() -> int = 1;
 fn std_totp_pow10(digits:int) -> int =
   digits == 6 ? 1000000 :
   digits == 7 ? 10000000 :
@@ -88,7 +87,7 @@ fn std_hotp_run(
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || tag_off < 0 ||
    key_len < 0 || key_off + key_len > cap || msg_off + 8 > cap || tag_off + 20 > cap) ?
-    std_totp_fail(s, std_totp_err_bounds()) :
+    std_totp_fail(s, 1) :
   (digits < 6 || digits > 8) ?
     std_totp_fail(s, 2) :
   key_len < 10 ?
@@ -184,7 +183,7 @@ fn std_totp_verify_window(
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || tag_off < 0 ||
    key_len < 0 || key_off + key_len > cap || msg_off + 8 > cap || tag_off + 20 > cap) ?
-    std_totp_fail(s, std_totp_err_bounds()) :
+    std_totp_fail(s, 1) :
   (digits < 6 || digits > 8) ?
     std_totp_fail(s, 2) :
   key_len < 10 ?

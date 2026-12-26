@@ -3,7 +3,6 @@
 
 fn murmur3_32_c1() -> int = 3432918353;
 fn murmur3_32_c2() -> int = 461845907;
-fn murmur3_max_len() -> int = 16777216;
 
 fn murmur3_len_ok(n: int) -> int =
-  (n >= 0 && n <= murmur3_max_len()) ? 1 : 0;
+  (n >= 0 && n <= 16777216) ? 1 : 0;

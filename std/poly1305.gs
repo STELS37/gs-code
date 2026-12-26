@@ -17,9 +17,6 @@
 import std/bits
 import std/chacha20
 
-fn std_poly1305_key_len() -> int = 32;
-fn std_poly1305_tag_len() -> int = 16;
-fn std_poly1305_block_len() -> int = 16;
 fn std_poly1305_params_ok(key_len:int, tag_len:int) -> int =
   (key_len == 32 && tag_len == 16) ? 1 : 0;
 fn std_poly1305_blocks_for_len(msg_len:int) -> int =

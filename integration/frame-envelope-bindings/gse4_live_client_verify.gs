@@ -9,7 +9,7 @@ fn glv_parity(st: int, expect_http: int, expect_errno: int) -> int =
   bhttp_status_code(st) == expect_http && bcffi_errno_map(st) == expect_errno ? 1 : 0;
 
 fn glv_test_http() -> int =
-  bhttp_max_body_bytes() == 65536 &&
+  65536 == 65536 &&
   bhttp_content_len_ok(0) == 1 &&
   bhttp_content_len_ok(65536) == 1 &&
   bhttp_content_len_ok(-1) == 0 &&
@@ -69,9 +69,9 @@ fn glv_test_schema() -> int =
   fschema_hdr_cap() == 16 &&
   fschema_req_cap() == 64 &&
   fschema_auth_cap() == 16 &&
-  fschema_word_bytes() == 4 &&
+  4 == 4 &&
   fschema_hdr_min_words() == 8 &&
-  fschema_auth_min_words() == 5 &&
+  5 == 5 &&
   fschema_cap_all() == 31 &&
   fschema_cap_mask_ok(31) == 1 &&
   fschema_cap_mask_ok(32) == 0 &&

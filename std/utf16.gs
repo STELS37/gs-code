@@ -29,7 +29,6 @@ fn utf16_low_end() -> int = 57343;
 
 fn utf16_ok_code() -> int = 0;
 fn utf16_err_surr() -> int = -1;
-fn utf16_err_range() -> int = -2;
 fn utf16_encode_units(cp:int) -> int =
   (cp < 0 || cp > 1114111) ? -2 :
   ((cp >= 55296 && cp <= 57343) ? -1 :

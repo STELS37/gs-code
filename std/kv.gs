@@ -21,10 +21,6 @@ import std/dotenv_strict
 fn std_kv_is_key_char(b:int) -> int =
   (dotenv_key_start_ok(b) == 1 || (b >= 48 && b <= 57)) ? 1 : 0;
 fn std_kv_err_ok() -> int = 0;
-fn std_kv_err_format() -> int = 1;
-fn std_kv_err_ctrl() -> int = 2;
-fn std_kv_err_unclosed_quote() -> int = 3;
-fn std_kv_err_dup_key() -> int = 4;
 
 fn std_kv_fail(s:ints, err:int, pos:int) -> ints =
   ints_set(ints_set(ints_set(s, 0, 0), 1, err), 4, pos);

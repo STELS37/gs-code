@@ -148,7 +148,7 @@ fn totp_gate_dispatch(s:ints, op:int) -> ints =
     let ctr_lo = ints_get(s, 2052, 0) in
     let digits = ints_get(s, 2053, 6) in
     (key_len < 0 || key_len > 512) ?
-      totp_gate_finish(s, 0, std_totp_err_bounds(), 0, 0, 0) :
+      totp_gate_finish(s, 0, 1, 0, 0, 0) :
       let s1 = std_hotp_run(s, 2064, key_len, ctr_hi, ctr_lo, digits, 2576, 2592) in
       totp_gate_finish(s1, ints_get(s1, 2016, 0), ints_get(s1, 2017, 1), ints_get(s1, 2018, 0), 0, 0) :
   op == 2 ?
@@ -160,7 +160,7 @@ fn totp_gate_dispatch(s:ints, op:int) -> ints =
     let step = ints_get(s, 2054, 30) in
     let digits = ints_get(s, 2055, 6) in
     (key_len < 0 || key_len > 512) ?
-      totp_gate_finish(s, 0, std_totp_err_bounds(), 0, 0, 0) :
+      totp_gate_finish(s, 0, 1, 0, 0, 0) :
       let s1 = std_totp_run(s, 2064, key_len, ts, t0, step, digits, 2576, 2592) in
       totp_gate_finish(s1, ints_get(s1, 2016, 0), ints_get(s1, 2017, 1), ints_get(s1, 2018, 0), 0, 0) :
   op == 3 ?
@@ -174,7 +174,7 @@ fn totp_gate_dispatch(s:ints, op:int) -> ints =
     let window = ints_get(s, 2056, 1) in
     let expected = ints_get(s, 2057, -1) in
     (key_len < 0 || key_len > 512) ?
-      totp_gate_finish(s, 0, std_totp_err_bounds(), 0, 0, 0) :
+      totp_gate_finish(s, 0, 1, 0, 0, 0) :
       let s1 = std_totp_verify_window(s, 2064, key_len, ts, t0, step, digits, window, expected, 2576, 2592) in
       totp_gate_finish(
         s1,
