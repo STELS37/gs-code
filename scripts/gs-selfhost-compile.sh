@@ -163,7 +163,7 @@ LINKER="$GEN_DIR/native-record-elf-linker-linux.elf"
 ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
 _gs_res_helper() {
   _h="$1"
-  for _hc in "$SCRIPT_DIR/../.gs-cache/cas/$_h" "$SCRIPT_DIR/../selfhost-pure-gs/bin/$_h"; do
+  for _hc in "$SCRIPT_DIR/../.gs-cache/cas/$_h" "$SCRIPT_DIR/../bootstrap/stages/$_h"; do
     if [ -x "$_hc" ]; then
       printf '%s\n' "$_hc"
       return 0

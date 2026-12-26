@@ -11,16 +11,16 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 CAS_DIR="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
-BIN_DIR="$ROOT/selfhost-pure-gs/bin"
+STAGES_DIR="$ROOT/bootstrap/stages"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
 SEED_SUM="$ROOT/bootstrap/gs-seed.x86_64.elf.sha256"
 resolve_elf() {
-  for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$BIN_DIR/$1"; do
+  for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$STAGES_DIR/$1"; do
     [ -x "$_c" ] && { printf '%s
 ' "$_c"; return 0; }
   done
   printf '%s
-' "$BIN_DIR/$1"
+' "$CAS_DIR/$1"
 }
 GATE_ELF=$(resolve_elf gs_system_gate.elf)
 GUARD_ELF=$(resolve_elf gs_elf64_guard.elf)

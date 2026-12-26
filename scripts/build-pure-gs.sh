@@ -1,6 +1,6 @@
 #!/bin/sh
 # Canonical zero-dependency pure-GS native ELF64 compiler driver.
-# Resolves launcher/exec helpers via .gs-cache/cas -> .gs-cache -> selfhost-pure-gs/bin -> bootstrap/gs-seed.x86_64.elf.
+# Resolves launcher/exec helpers via .gs-cache/cas -> .gs-cache -> bootstrap/stages -> bootstrap/gs-seed.x86_64.elf.
 set -eu
 REPO_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 GEN_DIR="${GS_SELFHOST_GEN_DIR:-$REPO_DIR/selfhost-pure-gs/gen}"
@@ -8,7 +8,7 @@ CAS_DIR="${GS_CAS_DIR:-$REPO_DIR/.gs-cache/cas}"
 SEED="$REPO_DIR/bootstrap/gs-seed.x86_64.elf"
 
 resolve_elf() {
-  for _c in "$CAS_DIR/$1" "$REPO_DIR/.gs-cache/$1" "$REPO_DIR/selfhost-pure-gs/bin/$1"; do
+  for _c in "$CAS_DIR/$1" "$REPO_DIR/.gs-cache/$1" "$REPO_DIR/bootstrap/stages/$1"; do
     [ -x "$_c" ] && { printf '%s\n' "$_c"; return 0; }
   done
   return 1

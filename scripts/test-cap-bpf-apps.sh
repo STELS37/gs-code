@@ -6,11 +6,18 @@ set -eu
 
 SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-BIN_DIR="$ROOT_DIR/selfhost-pure-gs/bin"
-ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
-DRIVER_ELF="$BIN_DIR/gs_driver_p3.elf"
-PACK="$BIN_DIR/gs_pack_le.elf"
-OD="$BIN_DIR/gs_od_read.elf"
+CAS_DIR="${GS_CAS_DIR:-$ROOT_DIR/.gs-cache/cas}"
+resolve_elf() {
+  for _c in "$CAS_DIR/$1" "$ROOT_DIR/.gs-cache/$1" "$ROOT_DIR/bootstrap/stages/$1"; do
+    [ -x "$_c" ] && { printf '%s\n' "$_c"; return 0; }
+  done
+  printf '%s\n' "$CAS_DIR/$1"
+}
+ENV_EXEC="$(resolve_elf gs_env_exec.elf)"
+DRIVER_ELF="$(resolve_elf gs_driver_p3.elf)"
+[ -x "$DRIVER_ELF" ] || DRIVER_ELF="$ROOT_DIR/bootstrap/gs-seed.x86_64.elf"
+PACK="$(resolve_elf gs_pack_le.elf)"
+OD="$(resolve_elf gs_od_read.elf)"
 GEN="$SCRIPT_DIR/pure-gs/gs_cap_bpf_gen.elf"
 MANIFEST="$ROOT_DIR/examples/cap-io-service/manifest.json"
 RUN_SRC="$ROOT_DIR/examples/cap-io-service/gs_cap_bpf_run.c"

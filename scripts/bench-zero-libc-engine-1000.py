@@ -27,7 +27,7 @@ import tempfile
 import threading
 import time
 
-REPO = "/srv/projects/gs-code"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = "/tmp/gs_symstore_work"
 STORE_CLI = os.path.join(WORK, "gs-symbol-store.py")
 if not os.path.isfile(STORE_CLI):
