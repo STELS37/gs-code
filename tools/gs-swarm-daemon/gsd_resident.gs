@@ -99,6 +99,7 @@ effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
   );
 
 effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
+
   let off = i * 16 in
   let ep = gsd_get_u32(rbuf, off) in
   let sh = gsd_get_u32(rbuf, off + 4) in
@@ -1719,6 +1720,26 @@ fn gsd_ignore_sigpipe(act:int) -> int =
            gsd_put_u64(act, 16, 0) + gsd_put_u64(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
+effect(mmap) fn gsd_wal_copy_tail(rbuf:int, i:int, src_off:int) -> int =
+  let u = buf_set_byte(rbuf, i, buf_byte(rbuf, src_off + i) & 255) in
+  rbuf + (u & 0);
+
+effect(mmap, read) fn gsd_wal_replay_chunk(carry:int, i:int, mem:int) -> int =
+  carry < 0 ? carry : (
+    let rfd = gsd_get_u64(mem, 1800) in
+    let rbuf = mem + 4096 in
+    let nr = sys_read(rfd, rbuf + carry, 56000 - carry) in
+    nr <= 0 ? (0 - 1) : (
+      let tot = carry + nr in
+      let recs = tot / 16 in
+      let consumed = recs * 16 in
+      let rem = tot - consumed in
+      let rm = recs > 0 ? iterate(gsd_replay_step, recs, mem, rbuf) : mem in
+      let rt = rem > 0 ? iterate(gsd_wal_copy_tail, rem, rbuf, consumed) : rbuf in
+      rem + ((rm + rt + i) & 0)
+    )
+  );
+
 effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(37748736) in
@@ -1730,11 +1751,10 @@ fn main() -> int =
   let u_ap = gsd_write_apl_path(mem + 1600) in
   let rfd = sys_openat(0 - 100, mem + 1344, 0, 0) in
   let r_done = rfd >= 0 ? (
-    let rn = sys_read(rfd, mem + 4096, 56000) in
-    let recs = rn >= 16 ? (rn / 16) : 0 in
-    let rm = recs > 0 ? iterate(gsd_replay_step, recs, mem, mem + 4096) : mem in
+    let u_rfd = gsd_put_u64(mem, 1800, rfd) in
+    let rr = iterate(gsd_wal_replay_chunk, 4096, 0, mem + (u_rfd & 0)) in
     let rc = sys_close(rfd) in
-    (rm + rc) & 0
+    (rr + rc) & 0
   ) : 0 in
   let h0 = gsd_recompute_head(mem + ((u_ep + u_tx + u_sp + u_wp + u_ap + r_done) & 0)) in
   let a0 = gsd_reload_atlas(mem + (h0 & 0)) in
