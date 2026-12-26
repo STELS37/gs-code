@@ -460,6 +460,97 @@ _dx_ensure_zero8() {
   fi
 }
 
+_gs_has_explicit_abi_flags() {
+  for _abi_a in "$@"; do
+    case "$_abi_a" in
+      --regions|--regions=*|--scalars|--scalars=*|--cli)
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
+_gs_infer_det_abi() {
+  _abi_src="$1"
+  if [ ! -f "$_abi_src" ]; then
+    echo "GS_ABI_FAIL: source file not found: $_abi_src" >&2
+    return 2
+  fi
+  if _dx_is_cli "$_abi_src"; then
+    echo "GS_ABI_FAIL: ambiguous/CLI entry in $_abi_src; pass explicit --cli --regions 0 --scalars 0" >&2
+    return 2
+  fi
+  _abi_rc=0
+  _abi_out="$(awk '
+    {
+      line = $0
+      sub(/\/\/.*/, "", line)
+      if (match(line, /^fn[[:space:]]+(solve|main)[[:space:]]*\([^)]*\)[[:space:]]*->[[:space:]]*[A-Za-z0-9_]+/)) {
+        fn_name = line
+        sub(/^fn[[:space:]]+/, "", fn_name)
+        sub(/[[:space:]]*\(.*/, "", fn_name)
+        params = line
+        sub(/^fn[[:space:]]+(solve|main)[[:space:]]*\(/, "", params)
+        sub(/\).*/, "", params)
+        ret = line
+        sub(/.*->[[:space:]]*/, "", ret)
+        sub(/[^A-Za-z0-9_].*/, "", ret)
+        if (fn_name == "solve") {
+          solve_n++
+          solve_params = params
+          solve_ret = ret
+        } else {
+          main_n++
+          main_params = params
+          main_ret = ret
+        }
+      }
+    }
+    END {
+      if (solve_n > 1) { print "ERR|multiple fn solve definitions"; exit 2 }
+      if (solve_n == 1) {
+        use_name = "solve"; use_params = solve_params; use_ret = solve_ret
+      } else if (main_n > 1) {
+        print "ERR|multiple fn main definitions"; exit 2
+      } else if (main_n == 1) {
+        use_name = "main"; use_params = main_params; use_ret = main_ret
+      } else {
+        print "ERR|no single-line fn solve(...)/fn main(...) signature found"; exit 2
+      }
+      if (use_ret != "int" && use_ret != "ints") {
+        print "ERR|unsupported return type " use_ret " in fn " use_name; exit 2
+      }
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", use_params)
+      r = 0; sc = 0
+      if (use_params != "") {
+        n = split(use_params, arr, ",")
+        for (i = 1; i <= n; i++) {
+          tok = arr[i]
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", tok)
+          if (tok !~ /^[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:[[:space:]]*(int|ints)$/) {
+            print "ERR|ambiguous parameter " tok " in fn " use_name; exit 2
+          }
+          ty = tok
+          sub(/.*:[[:space:]]*/, "", ty)
+          if (ty == "ints") r++
+          else sc++
+        }
+      }
+      if (use_ret == "ints") {
+        printf "--regions %d --scalars %d --region-result\n", r, sc
+      } else {
+        printf "--regions %d --scalars %d\n", r, sc
+      }
+    }
+  ' "$_abi_src")" || _abi_rc=$?
+  if [ "$_abi_rc" -ne 0 ]; then
+    echo "GS_ABI_FAIL: cannot infer ABI for $_abi_src (${_abi_out#ERR|}); pass explicit --regions R --scalars S (or --cli --regions 0 --scalars 0)" >&2
+    return 2
+  fi
+  echo "$_abi_out"
+}
+
 _dx_build_cached() {
   dx_src="$1"
   dx_cdir="$ROOT/.gs-cache/bin"
@@ -499,12 +590,14 @@ _dx_build_cached() {
     DX_CLI=1
     dx_bin="$dx_cdir/$dx_h.cli.elf"
     dx_tmp="$dx_bin.tmp.$$"
-    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" --cli >/dev/null || { rm -f "$dx_tmp"; return 1; }
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$dx_tmp"; return 1; }
   else
     DX_CLI=0
     dx_bin="$dx_cdir/$dx_h.elf"
     dx_tmp="$dx_bin.tmp.$$"
-    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" >/dev/null || { rm -f "$dx_tmp"; return 1; }
+    _dx_abi="$(_gs_infer_det_abi "$dx_src")" || { rm -f "$dx_tmp"; return 1; }
+    # shellcheck disable=SC2086
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" $_dx_abi >/dev/null || { rm -f "$dx_tmp"; return 1; }
   fi
   chmod 755 "$dx_tmp"
   mv -f "$dx_tmp" "$dx_bin"
@@ -784,7 +877,12 @@ exec_evolve() {
       exit 1
     }
   else
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf")" || {
+    _ev_abi="$(_gs_infer_det_abi "$_app_gs")" || {
+      echo "GS_EVOLVE=FAIL stage=abi src=$_app_gs" >&2
+      exit 2
+    }
+    # shellcheck disable=SC2086
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" $_ev_abi)" || {
       echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
       exit 1
     }
@@ -1367,6 +1465,11 @@ case "$CMD" in
     exec_target "$_bs_elf" "$@"
     ;;
   compile)
+    if [ "$#" -ge 2 ] && [ -f "$1" ] && ! _gs_has_explicit_abi_flags "$@"; then
+      _c_abi="$(_gs_infer_det_abi "$1")" || exit 2
+      # shellcheck disable=SC2086
+      exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@" $_c_abi
+    fi
     exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@"
     ;;
   autofix)
@@ -1639,6 +1742,11 @@ case "$CMD" in
       else
         _b_out="$1"
         shift
+      fi
+      if ! _gs_has_explicit_abi_flags "$@"; then
+        _b_abi="$(_gs_infer_det_abi "$_b_entry")" || exit 2
+        # shellcheck disable=SC2086
+        exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_b_entry" "$_b_out" "$@" $_b_abi
       fi
       exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_b_entry" "$_b_out" "$@"
     fi
