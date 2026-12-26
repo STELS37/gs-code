@@ -7135,6 +7135,51 @@ jobs:
       - name: Verify yarp-gateway-yaml-cfg-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/yarp-gateway-yaml-cfg-hdr-pure-gs/yarp_gateway_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: yarp-gateway-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify anytls-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/anytls-json-cfg-hdr-pure-gs/_gate.elf >/dev/null || { echo 'FAIL: anytls-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify canjs-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/canjs-yaml-cfg-hdr-pure-gs/canjs_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: canjs-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-nginx-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-nginx-etc-hdr-pure-gs/default_nginx_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-nginx-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-postgresql-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-postgresql-etc-hdr-pure-gs/default_postgresql_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-postgresql-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify dgraph-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dgraph-toml-hdr-pure-gs/dgraph_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: dgraph-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify honcho-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/honcho-service-hdr-pure-gs/honcho_service_hdr_pure.elf >/dev/null || { echo 'FAIL: honcho-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify neo4j-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/neo4j-toml-hdr-pure-gs/neo4j_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: neo4j-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-rhosts-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-rhosts-conf-etc-hdr-pure-gs/pam_rhosts_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-rhosts-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify redshift-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/redshift-json-cfg-hdr-pure-gs/redshift_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: redshift-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify skipper-gateway-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/skipper-gateway-yaml-cfg-hdr-pure-gs/skipper_gateway_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: skipper-gateway-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-web-legacy-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-web-legacy-conf-hdr-pure-gs/splunk_web_legacy_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-web-legacy-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-goto-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-goto-hdr-pure-gs/systemd_networkd_act_goto_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-goto-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-prio-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-prio-hdr-pure-gs/systemd_networkd_act_prio_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-prio-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-database-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-database-hcl-hdr-pure-gs/vault_database_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-database-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify yui-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/yui-yaml-cfg-hdr-pure-gs/yui_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: yui-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
