@@ -214,20 +214,30 @@ fn build_tmp_path(st:int, path:int) -> int =
   let s4 = dst_put_b(s3, 0) in
   st + 2282496 + (s4 & 0);
 
+fn lock_backoff_step(i:int, acc:int, st:int) -> int =
+  acc + i + (st & 0);
+
+effect(openat)
+fn lock_try_step(i:int, acc:int, st:int) -> int =
+  aget(st, 0) >= 0 ? acc :
+    let fd = sys_openat(0 - 100, st + 2278400, 193, 420) in
+    fd >= 0 ? (let u = aset(st, 0, fd) in 1 + (u & 0)) :
+      let sp = iterate(lock_backoff_step, 4096, 0, st) in
+      0 + (sp & 0);
+
 effect(openat, close)
 fn acquire_lock(st:int, path:int) -> int =
-  let lp = build_lock_path(st, path) in
-  // O_WRONLY | O_CREAT = 65, mode = 0644 (420)
-  let fd = sys_openat(0 - 100, lp, 65, 420) in
-  fd < 0 ? (0 - 1) :
-  // LOCK_EX = 2 (blocking)
-  fd;
+  let s0 = aset(st, 0, 0 - 1) in
+  let lp = build_lock_path(s0, path) in
+  let got = iterate(lock_try_step, 2000, 0, s0 + (lp & 0)) in
+  aget(s0 + (got & 0), 0);
 
-effect(close)
-fn release_lock(fd:int) -> int =
+effect(close, unlink)
+fn release_lock(st:int, fd:int) -> int =
   fd < 0 ? 0 :
-  let c = sys_close(fd) in
-  0 + (c & 0);
+    let c = sys_close(fd) in
+    let u = sys_unlink(st + 2278400) in
+    0 + (c & 0) + (u & 0);
 
 effect(openat, write, close, rename, unlink, getpid)
 fn atomic_write_file(st:int, path:int) -> int =
@@ -855,19 +865,19 @@ fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   let lfd = acquire_lock(st, path) in
   lfd < 0 ? emit_err(st, 7, 76, 75, 69, 82) :
   let n = read_file(st, path) in
-  n <= 0 ? (let rl = release_lock(lfd) in 2 + (rl & 0)) :
+  n <= 0 ? (let rl = release_lock(st, lfd) in 2 + (rl & 0)) :
   let sf = find_line_by_id(st, n, tid) in
-  sget(sf, 61) == 0 ? (let rl = release_lock(lfd) in emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0)) :
+  sget(sf, 61) == 0 ? (let rl = release_lock(st, lfd) in emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0)) :
   let t_ls = sget(sf, 62) in
   let t_le = sget(sf, 63) in
   let fl_line = sget(sf, 12) in
-  ((fl_line & 2048) != 0) ? (let rl = release_lock(lfd) in emit_err(sf, 9, 68, 79, 78, 69) + (rl & 0)) :
+  ((fl_line & 2048) != 0) ? (let rl = release_lock(st, lfd) in emit_err(sf, 9, 68, 79, 78, 69) + (rl & 0)) :
   let has_obj = sget(sf, 47) in
   let same_owner = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), owner) == 1) ? 1 : 0 in
-  (has_obj == 1 && same_owner == 0) ? (let rl = release_lock(lfd) in emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0)) :
+  (has_obj == 1 && same_owner == 0) ? (let rl = release_lock(st, lfd) in emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0)) :
   let sw = rewrite_for_done(sf, n, t_ls, t_le, sget(sf, 15), sget(sf, 16), sget(sf, 40), sha_ptr) in
   let wr = atomic_write_file(sw, path) in
-  let rl = release_lock(lfd) in
+  let rl = release_lock(st, lfd) in
   wr != 0 ? (emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
   let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
   let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -1027,23 +1037,23 @@ fn main(argc_dummy:int) -> int =
     let lfd = acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let cyc = detect_dep_cycle(st, n) in
-    cyc != 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(st, 8, 67, 89, 67, 76) + (rl & 0))) :
+    cyc != 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(st, 8, 67, 89, 67, 76) + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) == 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
+    sget(sf, 61) == 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
     let t_ls = sget(sf, 62) in
     let t_le = sget(sf, 63) in
     let has_obj = sget(sf, 47) in
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
-    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
+    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
     let deps_ok = check_target_deps(sf, n, sget(sf, 45), t_le) in
-    deps_ok == 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 5, 68, 69, 80, 83) + (rl & 0))) :
+    deps_ok == 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 5, 68, 69, 80, 83) + (rl & 0))) :
     let sr = scan_line(sf, t_ls, t_le) in
     let sw = rewrite_with_lock(sr, n, t_ls, t_le, sget(sr, 40), 1, agent, exp_ts) in
     let wr = atomic_write_file(sw, path) in
-    let rl = release_lock(lfd) in
+    let rl = release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -1061,19 +1071,19 @@ fn main(argc_dummy:int) -> int =
     let lfd = acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) == 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
+    sget(sf, 61) == 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
     let t_ls = sget(sf, 62) in
     let t_le = sget(sf, 63) in
     let lock_key_off = sget(sf, 40) in
     let has_obj = sget(sf, 47) in
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
-    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
+    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
     let sw = rewrite_with_lock(sf, n, t_ls, t_le, lock_key_off, 0, agent, 0) in
     let wr = atomic_write_file(sw, path) in
-    let rl = release_lock(lfd) in
+    let rl = release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -1090,9 +1100,9 @@ fn main(argc_dummy:int) -> int =
     let lfd = acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) != 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 6, 68, 85, 80, 73) + (rl & 0))) :
+    sget(sf, 61) != 0 ? (let rl = release_lock(st, lfd) in sys_exit(emit_err(sf, 6, 68, 85, 80, 73) + (rl & 0))) :
     let a0 = wb_put_buf(sset(sf, 30, 0), 0, n) in
     let a1b = (n > 0 && ub(a0 + 65536, n - 1) != 10) ? wb_put(a0, 10) : a0 in
     let a2 = wb_put(wb_put(wb_put(wb_put4(a1b, 123, 34, 105, 100), 34), 58), 34) in
@@ -1111,7 +1121,7 @@ fn main(argc_dummy:int) -> int =
     let a15 = wb_put4(wb_put4(wb_put4(a14, 110, 99, 101, 34), 58, 34, 111, 107), 34, 125, 10, 10) in
     let a16 = sset(a15, 30, sget(a15, 30) - 1) in
     let wr = atomic_write_file(a16, path) in
-    let rl = release_lock(lfd) in
+    let rl = release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(a16, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(a16, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
@@ -1126,11 +1136,11 @@ fn main(argc_dummy:int) -> int =
     let lfd = acquire_lock(st, path) in
     lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
     let n = read_file(st, path) in
-    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
+    n <= 0 ? (let rl = release_lock(st, lfd) in sys_exit(2 + (rl & 0))) :
     let sg = run_gc_locks(st, n, now_ts) in
     let cleaned = aget(sg, 4) in
     let wr = cleaned > 0 ? atomic_write_file(sg, path) : 0 in
-    let rl = release_lock(lfd) in
+    let rl = release_lock(st, lfd) in
     wr != 0 ? sys_exit(emit_err(sg, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sg, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
