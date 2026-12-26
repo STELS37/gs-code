@@ -178,3 +178,111 @@ fn a64_exit_stub_words(status:int) -> ints
   = ints(a64_movz_x(0, status), a64_movz_x(8, 94), a64_svc0(), a64_brk0());
 
 fn a64_minimal_elf_size() -> int ensures result == 136 = 136;
+
+// --- Direct AArch64 effect-contract seccomp-BPF lowering ---
+// Effect bits match src/selfhost/record-elf-linker.gs el_seccomp_filter_caps:
+//   allow_time, allow_fs_ro, allow_fs_rw, allow_net_tcp, allow_mem, allow_fs_dir, allow_proc
+
+fn a64_sys_read() -> int ensures result == 63 = 63;
+fn a64_sys_write() -> int ensures result == 64 = 64;
+fn a64_sys_exit() -> int ensures result == 93 = 93;
+fn a64_sys_exit_group() -> int ensures result == 94 = 94;
+fn a64_sys_clock_gettime() -> int ensures result == 113 = 113;
+fn a64_sys_nanosleep() -> int ensures result == 101 = 101;
+fn a64_sys_getrandom() -> int ensures result == 278 = 278;
+fn a64_sys_openat() -> int ensures result == 56 = 56;
+fn a64_sys_close() -> int ensures result == 57 = 57;
+fn a64_sys_fstat() -> int ensures result == 80 = 80;
+fn a64_sys_lseek() -> int ensures result == 62 = 62;
+fn a64_sys_fsync() -> int ensures result == 82 = 82;
+fn a64_sys_ftruncate() -> int ensures result == 46 = 46;
+fn a64_sys_renameat2() -> int ensures result == 276 = 276;
+fn a64_sys_socket() -> int ensures result == 198 = 198;
+fn a64_sys_bind() -> int ensures result == 200 = 200;
+fn a64_sys_listen() -> int ensures result == 201 = 201;
+fn a64_sys_accept() -> int ensures result == 202 = 202;
+fn a64_sys_connect() -> int ensures result == 203 = 203;
+fn a64_sys_sendto() -> int ensures result == 206 = 206;
+fn a64_sys_recvfrom() -> int ensures result == 207 = 207;
+fn a64_sys_mmap() -> int ensures result == 222 = 222;
+fn a64_sys_munmap() -> int ensures result == 215 = 215;
+fn a64_sys_brk() -> int ensures result == 214 = 214;
+fn a64_sys_getdents64() -> int ensures result == 61 = 61;
+fn a64_sys_clone() -> int ensures result == 220 = 220;
+fn a64_sys_execve() -> int ensures result == 221 = 221;
+fn a64_sys_wait4() -> int ensures result == 260 = 260;
+fn a64_sys_pipe2() -> int ensures result == 59 = 59;
+
+// Exact cBPF instruction count for an AArch64 effect-contract seccomp filter.
+// Matches multiarch_seccomp_gate.gs: 4 (prologue) + 4*2 (base) + 2*effect_syscalls + 1 (kill default).
+fn a64_seccomp_insn_count(allow_time:int, allow_fs_ro:int, allow_fs_rw:int, allow_net_tcp:int, allow_mem:int, allow_fs_dir:int, allow_proc:int) -> int =
+  let e_fs = (allow_fs_ro != 0 || allow_fs_rw != 0) ? 1 : 0 in
+  13
+  + ((allow_time != 0) ? 6 : 0)
+  + ((e_fs != 0) ? 8 : 0)
+  + ((allow_fs_rw != 0) ? 6 : 0)
+  + ((allow_net_tcp != 0) ? 14 : 0)
+  + ((allow_mem != 0) ? 6 : 0)
+  + ((allow_fs_dir != 0) ? 2 : 0)
+  + ((allow_proc != 0) ? 8 : 0);
+
+// Low-level cBPF sock_filter (8-byte LE: u16 code, u8 jt, u8 jf, u32 k) buffer emitter.
+effect(mmap) fn a64_bpf_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn a64_bpf_ins(p:int, idx:int, op:int, jt:int, jf:int, k:int) -> int =
+  let o = idx * 8 in
+  let _0 = a64_bpf_sb(p, o,     op & 255) in
+  let _1 = a64_bpf_sb(p, o + 1, (op >> 8) & 255) in
+  let _2 = a64_bpf_sb(p, o + 2, jt & 255) in
+  let _3 = a64_bpf_sb(p, o + 3, jf & 255) in
+  let _4 = a64_bpf_sb(p, o + 4, k & 255) in
+  let _5 = a64_bpf_sb(p, o + 5, (k >> 8) & 255) in
+  let _6 = a64_bpf_sb(p, o + 6, (k >> 16) & 255) in
+  let _7 = a64_bpf_sb(p, o + 7, (k >> 24) & 255) in
+  idx + 1 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+
+effect(mmap) fn a64_bpf_allow(p:int, idx:int, nr:int) -> int =
+  let i1 = a64_bpf_ins(p, idx, 21, 0, 1, nr) in
+  a64_bpf_ins(p, i1, 6, 0, 0, a64_seccomp_ret_allow());
+
+effect(mmap) fn a64_bpf_allow_opt(p:int, idx:int, en:int, nr:int) -> int =
+  (en != 0) ? a64_bpf_allow(p, idx, nr) : idx;
+
+// Emits a complete, fail-closed Linux AArch64 seccomp-BPF policy into buffer p.
+// Returns total instruction count (equals a64_seccomp_insn_count).
+effect(mmap)
+fn a64_seccomp_filter_caps(p:int, allow_time:int, allow_fs_ro:int, allow_fs_rw:int, allow_net_tcp:int, allow_mem:int, allow_fs_dir:int, allow_proc:int) -> int =
+  let e_fs = (allow_fs_ro != 0 || allow_fs_rw != 0) ? 1 : 0 in
+  let i0 = a64_bpf_ins(p, 0,  32, 0, 0, 4) in
+  let i1 = a64_bpf_ins(p, i0, 21, 1, 0, a64_audit_arch_aarch64()) in
+  let i2 = a64_bpf_ins(p, i1, 6,  0, 0, a64_seccomp_ret_kill_process()) in
+  let i3 = a64_bpf_ins(p, i2, 32, 0, 0, 0) in
+  let i4 = a64_bpf_allow(p, i3, a64_sys_read()) in
+  let i5 = a64_bpf_allow(p, i4, a64_sys_write()) in
+  let i6 = a64_bpf_allow(p, i5, a64_sys_exit()) in
+  let i7 = a64_bpf_allow(p, i6, a64_sys_exit_group()) in
+  let t0 = a64_bpf_allow_opt(p, i7, allow_time, a64_sys_clock_gettime()) in
+  let t1 = a64_bpf_allow_opt(p, t0, allow_time, a64_sys_nanosleep()) in
+  let t2 = a64_bpf_allow_opt(p, t1, allow_time, a64_sys_getrandom()) in
+  let f0 = a64_bpf_allow_opt(p, t2, e_fs, a64_sys_openat()) in
+  let f1 = a64_bpf_allow_opt(p, f0, e_fs, a64_sys_close()) in
+  let f2 = a64_bpf_allow_opt(p, f1, e_fs, a64_sys_fstat()) in
+  let f3 = a64_bpf_allow_opt(p, f2, e_fs, a64_sys_lseek()) in
+  let w0 = a64_bpf_allow_opt(p, f3, allow_fs_rw, a64_sys_fsync()) in
+  let w1 = a64_bpf_allow_opt(p, w0, allow_fs_rw, a64_sys_ftruncate()) in
+  let w2 = a64_bpf_allow_opt(p, w1, allow_fs_rw, a64_sys_renameat2()) in
+  let n0 = a64_bpf_allow_opt(p, w2, allow_net_tcp, a64_sys_socket()) in
+  let n1 = a64_bpf_allow_opt(p, n0, allow_net_tcp, a64_sys_connect()) in
+  let n2 = a64_bpf_allow_opt(p, n1, allow_net_tcp, a64_sys_accept()) in
+  let n3 = a64_bpf_allow_opt(p, n2, allow_net_tcp, a64_sys_bind()) in
+  let n4 = a64_bpf_allow_opt(p, n3, allow_net_tcp, a64_sys_listen()) in
+  let n5 = a64_bpf_allow_opt(p, n4, allow_net_tcp, a64_sys_sendto()) in
+  let n6 = a64_bpf_allow_opt(p, n5, allow_net_tcp, a64_sys_recvfrom()) in
+  let m0 = a64_bpf_allow_opt(p, n6, allow_mem, a64_sys_mmap()) in
+  let m1 = a64_bpf_allow_opt(p, m0, allow_mem, a64_sys_munmap()) in
+  let m2 = a64_bpf_allow_opt(p, m1, allow_mem, a64_sys_brk()) in
+  let d0 = a64_bpf_allow_opt(p, m2, allow_fs_dir, a64_sys_getdents64()) in
+  let r0 = a64_bpf_allow_opt(p, d0, allow_proc, a64_sys_clone()) in
+  let r1 = a64_bpf_allow_opt(p, r0, allow_proc, a64_sys_execve()) in
+  let r2 = a64_bpf_allow_opt(p, r1, allow_proc, a64_sys_wait4()) in
+  let r3 = a64_bpf_allow_opt(p, r2, allow_proc, a64_sys_pipe2()) in
+  a64_bpf_ins(p, r3, 6, 0, 0, a64_seccomp_ret_kill_process());
