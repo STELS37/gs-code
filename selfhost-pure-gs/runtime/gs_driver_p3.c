@@ -3280,7 +3280,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                         ef_span_eq(in, es, elen, "fs_ro") || ef_span_eq(in, es, elen, "fs_read") ||
                         ef_span_eq(in, es, elen, "stdin") || ef_span_eq(in, es, elen, "fs_rw") ||
                         ef_span_eq(in, es, elen, "fs_write") || ef_span_eq(in, es, elen, "stdout") ||
-                        ef_span_eq(in, es, elen, "net_tcp") || ef_span_eq(in, es, elen, "net_unix") ||
+                        ef_span_eq(in, es, elen, "net_tcp") || ef_span_eq(in, es, elen, "net_udp") || ef_span_eq(in, es, elen, "net_unix") ||
                         ef_span_eq(in, es, elen, "mem") || ef_span_eq(in, es, elen, "proc") ||
                         ef_span_eq(in, es, elen, "pure") || ef_span_eq(in, es, elen, "exit") ||
                         ef_span_eq(in, es, elen, "connect") || ef_span_eq(in, es, elen, "sendto") ||
