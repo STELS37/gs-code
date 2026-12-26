@@ -78,7 +78,7 @@ effect(mmap, clock_gettime) fn now_sec(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 56000) in
   rd_u64(b + (_r & 0), 56000);
 
-fn mix64(x:int) -> int =
+effect() fn mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
   let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
   (h2 ^ (h2 >> 31)) & 9223372036854775807;
