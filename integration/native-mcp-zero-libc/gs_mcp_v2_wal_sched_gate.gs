@@ -1,5 +1,5 @@
 // integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs
-// Pure-GS zero-libc gs mcp v2 unified bus handler:
+// PRE-PROD 8-DOMAIN ACCEPTANCE GATE — Pure-GS zero-libc gs mcp v2:
 //   1) Durable GWAL WAL + safe post-checkpoint compaction
 //   2) Idempotent dedup ring (256 slots, flags=3) + 4-worker bounded scheduler
 //   3) GSNP on-disk checkpoint + 3-replica quorum failover & split-brain reject
@@ -268,6 +268,7 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+sntg+wneg+qst+qsp+skok+nse+ntm in
   let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
   let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
-  let ps=(okc==1024&&sqn==1028&&rpl==1&&dup==1&&snok==1&&wck==1&&qok==1&&skok==1&&p99<5000&&ng==14&&fdl==0)?1:0 in
+  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(p99<5000&&ng==14&&fdl==0?1:0) in
+  let ps=d8==8?1:0 in
   let _e=emit(m+3584,okc,sqn,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
   sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
