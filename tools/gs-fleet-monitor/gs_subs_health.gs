@@ -16,6 +16,7 @@
 //   gs_subs_health.elf <payload_file> [min_uris]   (default min_uris=5)
 
 import "std/policy-eval.gs"
+import "std/arena.gs"
 
 // Scalar RFC 4648 helpers mirroring std/codec_base.gs (avoids pulling ints/7 transitive std/*.gs in zero-libc CLI)
 fn sh_b64_sextet(c:int) -> int =
@@ -59,21 +60,11 @@ fn sh_argv_step(i:int, k:int, idx:int, dst:int) -> int =
 effect(mmap) fn sh_argv_copy(idx:int, dst:int) -> int = iterate(sh_argv_step, 4096, 0, idx, dst);
 
 effect(mmap)
-fn sh_parse_u64_step(acc:int, k:int, p:int, n:int) -> int =
-  let pos = acc & 65535 in
-  let val = acc >> 16 in
-  pos >= n ? acc :
-  let c = sh_cb(p, pos) in
-  (c < 48 || c > 57) ? ((0 - 1) & 0) : (((val * 10 + (c - 48)) << 16) | (pos + 1));
-
-// Returns parsed integer in [1..10000], or 0 on invalid/non-numeric/out-of-range (fail-closed)
-effect(mmap)
+/// Returns parsed integer in [1..10000] via canonical std/arena.gs:k_parse_i64, or 0 on invalid/non-numeric/out-of-range (fail-closed).
 fn sh_parse_min_uris_strict(p:int, n:int) -> int =
-  n <= 0 ? 0 : (
-    let r = iterate(sh_parse_u64_step, n + 1, 0, p, n) in
-    let pos = r & 65535 in
-    let v = r >> 16 in
-    (pos == n && std_in_range(v, 1, 10000) == 1) ? v : 0
+  (n <= 0 || sh_cb(p, 0) == 45) ? 0 : (
+    let v = k_parse_i64(p, 0, n, p + 4096) in
+    (k_get_u32_le(p + 4096, 12) == 0 && std_in_range(v, 1, 10000) == 1) ? v : 0
   );
 
 effect(mmap)

@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "std/arena.gs"
 import "gs_symstore_io_common.gs"
 import "gs_symstore_cas_common.gs"
 
@@ -403,18 +404,10 @@ fn now_mono_sec(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 12544) in
   rc < 0 ? 0 : bslice_get_u64_le(b, 12544);
 
-fn sso_parse_u64_step(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 2428) != 0 ? b :
-  (let c = buf_byte(b, bslice_get_u64_le(b, 2420) + i) in
-   (c < 48 || c > 57) ?
-     (let z = bslice_put_u64_le(b, 2428, 1) in b + (z & 0)) :
-     (let z = bslice_put_u64_le(b, 2412, bslice_get_u64_le(b, 2412) * 10 + (c - 48)) in b + (z & 0)));
-
 effect(mmap)
+/// Parses an unsigned decimal integer at b+off using canonical std/arena.gs:k_parse_i64 (fail-closed on cap<=0 or leading '-').
 fn sso_parse_u64_at(b:int, off:int, cap:int) -> int =
-  let z = bslice_put_u64_le(b, 2412, 0) + bslice_put_u64_le(b, 2420, off) + bslice_put_u64_le(b, 2428, 0) in
-  let b1 = iterate(sso_parse_u64_step, cap, b + (z & 0)) in
-  bslice_get_u64_le(b1, 2412);
+  (cap <= 0 || buf_byte(b, off) == 45) ? 0 : k_parse_i64(b, off, cap, b + 2412);
 
 fn sso_find_tab_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 2436) >= 0 ? b :
