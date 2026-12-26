@@ -4,6 +4,7 @@ fn rd_u16_le(b:int, o:int) -> int =
 fn rd_u32_le(b:int, o:int) -> int =
   buf_byte(b, o) + buf_byte(b, o + 1) * 256 + buf_byte(b, o + 2) * 65536 + buf_byte(b, o + 3) * 16777216;
 
+effect(mmap)
 fn rd_u64_le(b:int, o:int) -> int =
   rd_u32_le(b, o) + rd_u32_le(b, o + 4) * 4294967296;
 
@@ -87,6 +88,7 @@ fn pop_stack_to_cur(b:int) -> int =
   let _s = wr_u64_le(b, 8448, nsp) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
+effect(mmap)
 fn ph_count_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
