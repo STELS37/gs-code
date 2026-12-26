@@ -193,6 +193,14 @@ fn gp_parse_tx_seq_at(b:int, base:int, n:int, tctx:int) -> int =
     r <= -1000000 ? (0 - r - 1000000) : (0 - 1)
   );
 
+
+effect(mmap)
+fn gp_fmt_bad_frame(out:int) -> int =
+  (gp_put_u8(out,0,69)+gp_put_u8(out,1,82)+gp_put_u8(out,2,82)+gp_put_u8(out,3,58)+
+   gp_put_u8(out,4,66)+gp_put_u8(out,5,65)+gp_put_u8(out,6,68)+gp_put_u8(out,7,95)+
+   gp_put_u8(out,8,70)+gp_put_u8(out,9,82)+gp_put_u8(out,10,65)+gp_put_u8(out,11,77)+
+   gp_put_u8(out,12,69)+gp_put_u8(out,13,10)) & 0;
+
 effect(mmap)
 fn gp_is_quit(b:int, n:int) -> int =
   (n >= 4 && gp_get_u8(b,0)==81 && gp_get_u8(b,1)==85 && gp_get_u8(b,2)==73 && gp_get_u8(b,3)==84) ? 1 : 0;
@@ -262,20 +270,27 @@ fn gp_loop_step(stopped:int, iter:int, sctx:int) -> int =
               1 + ((qw + qc + sf) & 0)
             ) : (
               let pseq = gp_parse_tx_seq_at(req_buf, 0, rn, aux_ctx) in
-              let is_dup = (pseq >= 0 && gp_seen_get(bmap, pseq) == 1) ? 1 : 0 in
-              let wr_wal = is_dup == 1 ? 0 : (
-                let mk = pseq >= 0 ? gp_seen_set(bmap, pseq) : 0 in
-                let ww = sys_write(wfd, req_buf, rn) in
-                let fs = sys_fsync(wfd) in
-                (mk + ww + fs) & 0
-              ) in
-              let seq = gp_get_u64_le(sctx, 64) + 1 in
-              let sqw = gp_put_u64_le(sctx, 64, seq) in
-              let rseq = pseq >= 0 ? pseq : seq in
-              let rlen = gp_fmt_reply(rep_buf, is_dup, rseq, num_tmp, aux_ctx) in
-              let wr = sys_write(cfd, rep_buf, rlen) in
-              let cc = sys_close(cfd) in
-              (wr_wal + sqw + wr + cc) & 0
+              let bad_frame = (rn >= 4000 || gp_get_u8(req_buf, rn - 1) != 10 || pseq < 0) ? 1 : 0 in
+              bad_frame == 1 ? (
+                let bf = gp_fmt_bad_frame(rep_buf) in
+                let wr = sys_write(cfd, rep_buf + bf, 14) in
+                let cc = sys_close(cfd) in
+                (wr + cc) & 0
+              ) : (
+                let is_dup = gp_seen_get(bmap, pseq) == 1 ? 1 : 0 in
+                let wr_wal = is_dup == 1 ? 0 : (
+                  let mk = gp_seen_set(bmap, pseq) in
+                  let ww = sys_write(wfd, req_buf, rn) in
+                  let fs = sys_fsync(wfd) in
+                  (mk + ww + fs) & 0
+                ) in
+                let seq = gp_get_u64_le(sctx, 64) + 1 in
+                let sqw = gp_put_u64_le(sctx, 64, seq) in
+                let rlen = gp_fmt_reply(rep_buf, is_dup, pseq, num_tmp, aux_ctx) in
+                let wr = sys_write(cfd, rep_buf, rlen) in
+                let cc = sys_close(cfd) in
+                (wr_wal + sqw + wr + cc) & 0
+              )
             )
           )
         )
