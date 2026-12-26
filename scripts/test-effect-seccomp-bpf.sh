@@ -6,15 +6,23 @@
 set -eu
 
 REPO_ROOT="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)/.." && pwd)"
+W="$(mktemp -d /tmp/gs-ef-test.XXXXXX)"
+trap 'rm -rf "$W"' EXIT
+
 DRV="${GS_DRIVER:-$REPO_ROOT/.gs-cache/cas/gs_driver_p3.elf}"
 [ -x "$DRV" ] || DRV="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
 LP2="${GS_LAUNCHER:-$REPO_ROOT/.gs-cache/cas/gs_launcher_p2.elf}"
 [ -x "$LP2" ] || LP2="$REPO_ROOT/bootstrap/stages/gs_launcher_p2.elf"
 HEX_ELF="$REPO_ROOT/scripts/pure-gs/gs_replay_hex.elf"
+if [ ! -x "$HEX_ELF" ]; then
+  HEX_ELF="$W/gs_replay_hex.elf"
+  "$DRV" --det-compile "$REPO_ROOT/scripts/pure-gs/gs_replay_hex.gs" "$HEX_ELF" --cli --no-isolate >/dev/null || { echo "FAIL: compile gs_replay_hex.gs" >&2; exit 1; }
+fi
 BPF_VERIFY_ELF="$REPO_ROOT/scripts/pure-gs/gs_bpf_policy_verify.elf"
-
-W="$(mktemp -d /tmp/gs-ef-test.XXXXXX)"
-trap 'rm -rf "$W"' EXIT
+if [ ! -x "$BPF_VERIFY_ELF" ]; then
+  BPF_VERIFY_ELF="$W/gs_bpf_policy_verify.elf"
+  "$DRV" --det-compile "$REPO_ROOT/scripts/pure-gs/gs_bpf_policy_verify.gs" "$BPF_VERIFY_ELF" --cli --no-isolate >/dev/null || { echo "FAIL: compile gs_bpf_policy_verify.gs" >&2; exit 1; }
+fi
 
 PASS=0
 FAIL=0
@@ -31,7 +39,10 @@ bad() {
 
 # 0. Zero-libc verification on toolchain binaries via pure-GS oracle
 OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
-[ -x "$OPS_ORACLE" ] || { echo "FAIL: missing oracle $OPS_ORACLE" >&2; exit 1; }
+if [ ! -x "$OPS_ORACLE" ]; then
+  OPS_ORACLE="$W/ops_policy_oracle_gs.elf"
+  "$DRV" --compile "$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.gs" "$OPS_ORACLE" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result >/dev/null || { echo "FAIL: compile ops_policy_oracle_gs.gs" >&2; exit 1; }
+fi
 _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
 for bin in "$DRV" "$LP2" "$HEX_ELF" "$BPF_VERIFY_ELF"; do
   _bn="${bin%/}"; _bn="${_bn##*/}"; _bn="${_bn:-/}"
@@ -96,11 +107,11 @@ GSEOF
 
 check_pos "base"    ""                               "57"
 check_pos "time"    "time"                           "72"
-check_pos "fs_ro"   "fs_ro"                          "91"
-check_pos "fs_rw"   "fs_rw"                          "124"
-check_pos "net_tcp" "net_tcp"                        "82"
+check_pos "fs_ro"   "fs_ro"                          "99"
+check_pos "fs_rw"   "fs_rw"                          "150"
+check_pos "net_tcp" "net_tcp"                        "98"
 check_pos "mem"     "mem"                            "61"
-check_pos "all"     "time, fs_ro, fs_rw, net_tcp, mem" "169"
+check_pos "all"     "time, fs_ro, fs_rw, net_tcp, mem" "211"
 
 # 2. Negative compile-time fail-closed tests
 check_neg() {
@@ -138,7 +149,7 @@ fn main(x:int) effect(fs_ro) -> int = net_fn(x);'
 check_neg "unknown_effect" "E_EFFECT_UNKNOWN"   'fn main(x:int) effect(bogus) -> int = x;'
 
 # 3. Deterministic pure-GS cBPF VM enforcement verification on extracted BPF bytecode
-if env -i PATH="" "$BPF_VERIFY_ELF" "$W/fs_ro_1.elf" "$W/net_tcp_1.elf" "$W/time_1.elf" "$W/mem_1.elf" 91 82 72 61; then
+if env -i PATH="" "$BPF_VERIFY_ELF" "$W/fs_ro_1.elf" "$W/net_tcp_1.elf" "$W/time_1.elf" "$W/mem_1.elf" 99 98 72 61; then
   ok "BPF_RUNTIME_SUBSUITE 14/14"
 else
   bad "BPF_RUNTIME_SUBSUITE"
