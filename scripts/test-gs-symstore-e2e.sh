@@ -21,11 +21,19 @@ PDIR="$TMPDIR_E/proj"
 S1000="$TMPDIR_E/stress1000"
 mkdir -p "$PDIR"
 
-# 0. Binary hygiene: zero-libc static ELFs
+# 0. Binary hygiene: zero-libc static ELFs via pure-GS oracle
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "FAIL: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
 for elf in "$CORE_ELF" "$CAS_ELF"; do
   [ -x "$elf" ] || { echo "FAIL: missing $elf" >&2; exit 1; }
-  if _has_str 'NEEDED' "$(readelf -d "$elf" 2>/dev/null || true)"; then
-    echo "FAIL: dynamic NEEDED in $elf" >&2
+  _i="$(readelf -lW "$elf" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$elf" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$elf" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "FAIL: zero-libc oracle rejected $elf (rc=${1:-?} ok=${2:-?})" >&2
     exit 1
   fi
 done

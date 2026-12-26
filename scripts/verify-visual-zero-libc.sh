@@ -13,13 +13,21 @@ ELF="$WORK/gs_visual_parity.elf"
 
 sh "$ROOT/scripts/gs" build "$SRC" "$ELF" --regions 0 --scalars 2 --scalar-result >/dev/null
 
-_rl="$(readelf -l "$ELF" 2>/dev/null || true)"
-case "$_rl" in
-  *INTERP*|*DYNAMIC*)
-    echo "GS_VISUAL_ZERO_LIBC=FAIL reason=not_zero_libc" >&2
-    exit 1
-    ;;
-esac
+OPS_ORACLE="$ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_VISUAL_ZERO_LIBC=FAIL reason=missing_oracle" >&2; exit 1; }
+_p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
+_i="$(readelf -lW "$ELF" 2>/dev/null | grep -c 'INTERP' || true)"
+_d="$(readelf -SW "$ELF" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+_n="$(readelf -dW "$ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
+_res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_res
+if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+  echo "GS_VISUAL_ZERO_LIBC=FAIL reason=not_zero_libc INTERP=$_i DYN=$_d NEEDED=$_n" >&2
+  exit 1
+fi
 
 # Case 1: 16x16 RGBA -> sig(8) + ihdr(13) + stride(1+16*4=65) + buf(1024) + sha256_padded(1024 -> 1088) = 2198
 RES_16="$({ "$PACK" u64 16; "$PACK" u64 16; } | "$ENV_EXEC" "$ELF" | "$OD" i64)"

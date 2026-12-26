@@ -22,10 +22,18 @@ build_one() {
   mv "$WORK/${name}_r1.elf" "$DIR/$name.elf"
   chmod 0755 "$DIR/$name.elf"
 
+  OPS_ORACLE="$DIR/../../examples/zero-libc/ops_policy_oracle_gs.elf"
+  [ -x "$OPS_ORACLE" ] || { echo "ZERO_LIBC_FAIL missing oracle $OPS_ORACLE" >&2; exit 1; }
+  _p32() {
+    _v="$1"
+    printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+  }
   interp=$(readelf -l "$DIR/$name.elf" 2>/dev/null | grep -c "INTERP" || true)
   dyn=$(readelf -S "$DIR/$name.elf" 2>/dev/null | grep -c "DYNAMIC" || true)
   needed=$(readelf -d "$DIR/$name.elf" 2>/dev/null | grep -c "NEEDED" || true)
-  if [ "$interp" != "0" ] || [ "$dyn" != "0" ] || [ "$needed" != "0" ]; then
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$interp"; _p32 "$dyn"; _p32 "$needed"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
     echo "ZERO_LIBC_FAIL $name: interp=$interp dyn=$dyn needed=$needed" >&2
     exit 1
   fi
