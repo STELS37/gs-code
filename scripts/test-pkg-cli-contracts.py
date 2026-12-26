@@ -61,13 +61,15 @@ def main() -> int:
     cdir = _fn_body(src, "count_dir_entries")
     assert "dfd < 0 ? (0 - 1) :" in cdir, "FAIL dir_open_fail: must return -1 on open failure"
 
-    # 6. cmd_work fail-closed contracts
-    cw = _fn_body(src, "cmd_work")
-    assert "argc < 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) :" in cw, (
+    # 6. wrk_cmd_with_req fail-closed contracts (delegated from cmd_work)
+    cw = _fn_body(src, "wrk_cmd_with_req")
+    assert "argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) :" in cw, (
         "FAIL work_argc4_guard: missing payload arg must exit 1"
     )
     assert "validate_json_object(b, 0, sz) == 0 ?" in cw, "FAIL work_json_validate: must reject invalid JSON"
-    assert "find_sub(b, 0, sz, 200096, 8) == 0 ?" in cw, "FAIL work_key_required: must require payload key"
+    assert "pr == 3 ? (put_e(b, 200000, 88) != 999999999 ? 1 : 1) :" in cw, (
+        "FAIL work_key_required: must reject invalid schema/key"
+    )
 
     # 7. cmd_evolution_store fail-closed contracts
     ce = _fn_body(src, "cmd_evolution_store")
