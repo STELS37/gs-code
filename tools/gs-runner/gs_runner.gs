@@ -135,7 +135,8 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr != 0 && (pl <= 0 || pl >= 64)) ? 2 :
   let _mk = ensure_cas_dirs(st) in
-  let _pb = run_prebuild_if_present(st) in
+  let _p_pb = put_lit_prebuild_tsv(st + 32800) in
+  let _pb = bslice_cstr_eq(path, _p_pb, 64) != 0 ? 0 : run_prebuild_if_present(st) in
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
