@@ -2610,6 +2610,132 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_encode(b:int, ac:int) -> int =
     )
   );
 
+
+// Slice 23: native zero-libc base64-decode <path> (GNU base64 -d parity, fail-closed)
+effect(mmap) fn gu_is_base64_decode(p:int) -> int =
+  gu_cstr_len(p) == 13 &&
+  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
+  buf_byte(p, 4) == 54 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 100 &&
+  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 100 &&
+  buf_byte(p, 12) == 101 ? 1 : 0;
+
+fn gu_b64d_val(ch:int) -> int =
+  (ch >= 65 && ch <= 90) ? (ch - 65) :
+  (ch >= 97 && ch <= 122) ? (ch - 97 + 26) :
+  (ch >= 48 && ch <= 57) ? (ch - 48 + 52) :
+  ch == 43 ? 62 :
+  ch == 47 ? 63 :
+  ch == 61 ? 64 :
+  ch == 10 ? 65 : (0 - 1);
+
+// Arena at b+3072: +0 fd, +8 done, +16 qlen(0..3), +24 out_pos, +32 q0..q3 (4 bytes), +40 pad_seen, +48 err
+effect(fs_rw, mmap) fn gu_b64d_emit(b:int, byte_v:int) -> int =
+  let c = b + 3072 in
+  let op = rd_u64_le(c, 24) in
+  let _s = buf_set_byte(b + 81920, op, byte_v & 255) in
+  let _u = wr_u64_le(c, 24, op + 1) in
+  0 + ((_s + _u) & 0);
+
+effect(fs_rw, mmap) fn gu_b64d_flush_q(b:int) -> int =
+  let c = b + 3072 in
+  let v0 = buf_byte(c, 32) in
+  let v1 = buf_byte(c, 33) in
+  let v2 = buf_byte(c, 34) in
+  let v3 = buf_byte(c, 35) in
+  (v0 == 64 || v1 == 64) ? (let _e = wr_u64_le(c, 48, 1) in 0 - 1 + (_e & 0)) : (
+    v2 == 64 ? (
+      v3 != 64 ? (let _e = wr_u64_le(c, 48, 1) in 0 - 1 + (_e & 0)) : (
+        let _w0 = gu_b64d_emit(b, (v0 << 2) | (v1 >> 4)) in
+        let _p = wr_u64_le(c, 40, 1) in
+        0 + ((_w0 + _p) & 0)
+      )
+    ) : (
+      v3 == 64 ? (
+        let _w0 = gu_b64d_emit(b, (v0 << 2) | (v1 >> 4)) in
+        let _w1 = gu_b64d_emit(b, ((v1 & 15) << 4) | (v2 >> 2)) in
+        let _p = wr_u64_le(c, 40, 1) in
+        0 + ((_w0 + _w1 + _p) & 0)
+      ) : (
+        let _w0 = gu_b64d_emit(b, (v0 << 2) | (v1 >> 4)) in
+        let _w1 = gu_b64d_emit(b, ((v1 & 15) << 4) | (v2 >> 2)) in
+        let _w2 = gu_b64d_emit(b, ((v2 & 3) << 6) | v3) in
+        0 + ((_w0 + _w1 + _w2) & 0)
+      )
+    )
+  );
+
+effect(fs_rw, mmap) fn gu_b64d_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    let ch = buf_byte(b + 65536, i) in
+    let v = gu_b64d_val(ch) in
+    v == 65 ? acc : (
+      v < 0 ? (let _e = wr_u64_le(c, 48, 1) in 0 - 1 + (_e & 0)) : (
+        (rd_u64_le(c, 40) == 1 && v != 64) ? (let _e = wr_u64_le(c, 48, 1) in 0 - 1 + (_e & 0)) : (
+          (rd_u64_le(c, 40) == 1 && rd_u64_le(c, 16) == 0) ? (let _e = wr_u64_le(c, 48, 1) in 0 - 1 + (_e & 0)) : (
+            let ql = rd_u64_le(c, 16) in
+            let _s = buf_set_byte(c, 32 + ql, v) in
+            ql == 3 ? (
+              let _z = wr_u64_le(c, 16, 0) in
+              let _f = gu_b64d_flush_q(b) in
+              _f < 0 ? (0 - 1) : (acc + 1 + ((_s + _z + _f) & 0))
+            ) : (
+              let _u = wr_u64_le(c, 16, ql + 1) in
+              acc + ((_s + _u) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_b64d_chunk(acc:int, i:int, b:int) -> int =
+  acc < 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    rd_u64_le(c, 8) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      nr < 0 ? (let _e = wr_u64_le(c, 48, 2) in 0 - 1 + (_e & 0)) : (
+        nr == 0 ? (let _d = wr_u64_le(c, 8, 1) in acc + (_d & 0)) : (
+          let _z = wr_u64_le(c, 24, 0) in
+          let rc = iterate(gu_b64d_step, nr + (_z & 0), 0, b) in
+          rc < 0 ? (0 - 1) : (
+            let op = rd_u64_le(c, 24) in
+            op > 0 ? (
+              let nw = sys_write(1, b + 81920, op) in
+              nw != op ? (let _e = wr_u64_le(c, 48, 2) in 0 - 1 + (_e & 0)) : (acc + 1 + ((rc + nw) & 0))
+            ) : (acc + 1 + (rc & 0))
+          )
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_decode(b:int, ac:int) -> int =
+  ac != 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_B64D=FAIL reason=usage\n", 34) in sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    buf_byte(fp, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_B64D=FAIL reason=unknown_option\n", 43) in sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_B64D=FAIL reason=open_failed\n", 40) in sys_exit(1 + (_w & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) + wr_u64_le(c, 16, 0) + wr_u64_le(c, 24, 0) + wr_u64_le(c, 40, 0) + wr_u64_le(c, 48, 0) in
+        let rc = iterate(gu_b64d_chunk, 65536 + (_z & 0), 0, b) in
+        let _cl = sys_close(fd) in
+        (rc < 0 || rd_u64_le(c, 16) != 0) ? (
+          let _w = rd_u64_le(c, 48) == 2 ?
+            sys_write(2, "GS_UNIFIED_B64D=FAIL reason=io_failed\n", 38) :
+            sys_write(2, "GS_UNIFIED_B64D=FAIL reason=invalid_input\n", 42) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) : sys_exit(0 + (_cl & 0))
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2638,6 +2764,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_tail_bytes(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=tail-bytes kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_word_count(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=word-count kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_base64_encode(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=base64-encode kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
+    gu_is_base64_decode(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=base64-decode kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2699,6 +2826,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_tail_bytes(cmd) == 1 ? gu_cmd_tail_bytes(b, ac) :
     gu_is_word_count(cmd) == 1 ? gu_cmd_word_count(b, ac) :
     gu_is_base64_encode(cmd) == 1 ? gu_cmd_base64_encode(b, ac) :
+    gu_is_base64_decode(cmd) == 1 ? gu_cmd_base64_decode(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
