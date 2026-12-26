@@ -1,0 +1,91 @@
+{
+  "api_key_status": {
+    "ANTHROPIC_API_KEY": "UNSET",
+    "DEEPSEEK_API_KEY": "UNSET",
+    "GEMINI_API_KEY": "UNSET",
+    "GOOGLE_API_KEY": "UNSET",
+    "GROQ_API_KEY": "UNSET",
+    "MISTRAL_API_KEY": "UNSET",
+    "OPENAI_API_KEY": "UNSET",
+    "OPENROUTER_API_KEY": "UNSET",
+    "XAI_API_KEY": "UNSET"
+  },
+  "base_commit": "9aed4e213b77e299f436c08fbcd2c56d5b701434",
+  "blind_tasks_sha256": "f8c45b647daba52c50eff91be0d16b7a9e25660c53efa138b96adb04b25acfcd",
+  "direction": "Direction 4/6 - AI Efficiency (Section 6 Master Plan)",
+  "llm_mode": "UNCONFIGURED_NO_API_KEY",
+  "primary_bottleneck_identified": {
+    "component": "gs-seed cold compile + per-invocation verify latency",
+    "measured_gs_compile_ms": 103.287,
+    "measured_gs_verify_ms": 0.872,
+    "measured_py_verify_ms": 84.694,
+    "measured_ts_verify_ms": 100.135,
+    "mitigation_started": "Content-addressed CAS caching (.gs-cache/cas/) + toolchain freeze hash check in llm_blind_ab_harness.py (eliminates repeat ~3.5s cold compiles on unchanged modules)."
+  },
+  "schema": "gs-blind-3task-experiment-v1",
+  "stacks": {
+    "gs_v2": {
+      "approx_source_tokens_heuristic": 429,
+      "binary_bytes": 6439,
+      "compile_ms": 103.287,
+      "deterministic_verify_status": "PASS",
+      "llm_context_tokens": null,
+      "llm_found_bugs": null,
+      "llm_missed_bugs": null,
+      "llm_pass_at_1": null,
+      "llm_retries": null,
+      "llm_tool_calls": null,
+      "llm_total_ms": null,
+      "source_bytes": 1718,
+      "total_build_verify_ms": 104.159,
+      "verify_ms": 0.872
+    },
+    "python_3_13": {
+      "approx_source_tokens_heuristic": 349,
+      "binary_bytes": 0,
+      "compile_ms": 0.0,
+      "deterministic_verify_status": "PASS",
+      "llm_context_tokens": null,
+      "llm_found_bugs": null,
+      "llm_missed_bugs": null,
+      "llm_pass_at_1": null,
+      "llm_retries": null,
+      "llm_tool_calls": null,
+      "llm_total_ms": null,
+      "source_bytes": 1396,
+      "total_build_verify_ms": 84.694,
+      "verify_ms": 84.694
+    },
+    "typescript_node22": {
+      "approx_source_tokens_heuristic": 390,
+      "binary_bytes": 0,
+      "compile_ms": 0.0,
+      "deterministic_verify_status": "PASS",
+      "llm_context_tokens": null,
+      "llm_found_bugs": null,
+      "llm_missed_bugs": null,
+      "llm_pass_at_1": null,
+      "llm_retries": null,
+      "llm_tool_calls": null,
+      "llm_total_ms": null,
+      "source_bytes": 1561,
+      "total_build_verify_ms": 100.135,
+      "verify_ms": 100.135
+    }
+  },
+  "tasks": {
+    "a": "connected_order_pipeline (6 cases)",
+    "b": "unexpected_business_rule_change (4 cases)",
+    "c": "cross_module_bugfix_no_regression (4 cases)"
+  },
+  "toolchain_files": {
+    "bootstrap/gs-seed.x86_64.elf": "43a2ada5319feaca9891b582125f1330a08b7dae9b5df3fe269c86723a3d7c28",
+    "bootstrap/stages/gs_launcher_p2.elf": "5867847aa59288e4f1f06ad4a1e64093f84aecadbf8c8676301292b7ce804747",
+    "bootstrap/stages/native-record-elf-linker-linux.elf": "55a1bb83b1e72686d37f11a8835b195ee2ca5690584fa95a4634e6159a0f1261",
+    "bootstrap/stages/native-record-emitter-linux.elf": "6d7918c6408899c0fc924c700656c32703db9fa90b834bf8785bf0da9c03d24b",
+    "bootstrap/stages/native-record-projector-linux.elf": "56e3c004f605ccc8552d7f5fd4e65450c5f0908f65dfaeaa90a23bbfda32cd69",
+    "bootstrap/stages/native-source-inventory-builder-linux.elf": "b355ad726962c7f46b161463c7654eac6b84f1a3a59e934aa3b4cc4becf09f9d",
+    "bootstrap/stages/native-source-inventory-resolver-linux.elf": "d4121e1c5ef879ee28d60daf13c759e4bf69d6b9d16143d8751ed99a4de581d3"
+  },
+  "toolchain_frozen_sha256": "a59a364fa14478848830e21ec48bbb62e5d12abe71455268704e103f1c24486a"
+}
