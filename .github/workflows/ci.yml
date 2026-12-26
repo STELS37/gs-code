@@ -4047,6 +4047,13 @@ jobs:
       - name: Verify proftpd-conf-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/proftpd-conf-hdr-pure-gs/proftpd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '1677ed70d17227587faa188efd71ca59a5488ae138cb1f7467cf4485284fa3aa'
 
+      - name: Verify systemd-integritytab-hdr-pure-gs pure-GS gate
+        run: (printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-integritytab-hdr-pure-gs/systemd_integritytab_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '9d9a95fb7223803754cd01acc7e134bf01cc2c0320923b8d36c84723c005f873'
+      - name: Verify systemd-networkd-bridge-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-bridge-hdr-pure-gs/systemd_networkd_bridge_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '17dbe93e0a5518bbe42c42971889a3a0215e269c8e9ee23c9d6b02d7329fad10'
+      - name: Verify systemd-service-ini-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-service-ini-hdr-pure-gs/systemd_service_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'ed1a4d77dd9e80af089450acd547f63f69bb05bc112a09661be4f5684bb72167'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
