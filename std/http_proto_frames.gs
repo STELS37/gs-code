@@ -3,7 +3,7 @@
 
 // === begin std/http-response.gs ===
 // Canonical GS Standard Library: std/http-response (ABI v1)
-// Scalar contract facade matching src/stdlib/http-response.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/http_bundle.gs (no duplicated engine).
 import std/http
 
 fn std_http_resp_ok() -> int = 200;
@@ -16,7 +16,7 @@ fn std_http_resp_is_success(status:int) -> int =
 
 // === begin std/http1.gs ===
 // Canonical GS Standard Library: std/http1 (ABI v1)
-// Scalar contract facade matching src/stdlib/http1.gs plus strict RFC 9112
+// Scalar contract facade matching src/stdlib/http_bundle.gs plus strict RFC 9112
 // framing, header validation, request-smuggling conflict, and chunked-size primitives.
 import std/http
 

@@ -3,7 +3,7 @@
 
 // === begin std/postgres.gs ===
 // Canonical GS Standard Library: std/postgres (ABI v1)
-// Scalar contract facade matching src/stdlib/postgres.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/postgres_bundle.gs (no duplicated engine).
 import std/hdr_status
 import std/binary
 
@@ -63,7 +63,7 @@ fn socks5_validate_request(ver: int, cmd: int, rsv: int, atyp: int, addr_len: in
 
 // === begin std/websocket.gs ===
 // Canonical GS Standard Library: std/websocket (ABI v1)
-// Scalar contract facade matching src/stdlib/websocket.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/ws_bundle.gs (no duplicated engine).
 import std/hdr_status
 import std/http
 

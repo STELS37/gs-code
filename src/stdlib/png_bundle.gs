@@ -1,3 +1,7 @@
+// Consolidated domain module: src/stdlib/png_bundle.gs
+// Members: src/stdlib/png-decode.gs, src/stdlib/png.gs, src/stdlib/raster-image.gs
+
+// === begin src/stdlib/png-decode.gs ===
 // PNG decoding: framing, filters, palette/transparency and Adam7.
 // Complements stdlib/png.gs (encoding); depends on stdlib/compression.gs.
 // Packed little-endian u32 regions; 320 header/palette words, bytes at 1280.
@@ -240,3 +244,185 @@ fn pngd_finish(s:ints,meta:ints,inflated:ints,outputDepth:int)->ints
     ints_get(inflated,1,0)!=8192 || ints_get(inflated,5,0)!=3 ? pngd_fail(pngd_init(s),4) :
     ints_get(inflated,22,0)!=ints_get(meta,28,0) ? pngd_fail(pngd_init(s),2) :
     pngd_expand_at(s,meta,inflated,8192,ints_get(inflated,2,0),outputDepth);
+// === end src/stdlib/png-decode.gs ===
+
+// === begin src/stdlib/png.gs ===
+// GS PNG RGBA8 encoder. One DEFLATE stream retains cross-scanline history.
+// A bounded prefix probe chooses fixed Huffman or stored blocks for entropy.
+// The arena contains the 2048-word codec workspace, a bounded output span
+// and a disjoint filtered-image scratch span. Input pixels remain borrowed.
+// PNG framing, scanline packing, compression and both checksums are GS-owned.
+fn png_put_be32(s:ints,p:int,value:int)->ints =
+  df_put(df_put(df_put(df_put(s,p,u32_shr(value,24)),p+1,u32_and(u32_shr(value,16),255)),
+    p+2,u32_and(u32_shr(value,8),255)),p+3,u32_and(value,255));
+fn png_chunk_crc(s:ints,start:int)->ints =
+  df_status(s)!=1 ? s : df_emit_be32(s,df_crc_span(s,s,8192+start,df_count(s)-start,0));
+fn png_ihdr_body(s:ints,width:int,height:int)->ints =
+  df_push(df_push(df_push(df_push(df_push(df_emit_be32(df_emit_be32(s,width),height),8),6),0),0),0);
+fn png_ihdr(s:ints,width:int,height:int)->ints =
+  png_chunk_crc(png_ihdr_body(df_emit_be32(df_emit_be32(s,13),1229472850),width,height),12);
+fn png_head(s:ints,width:int,height:int)->ints =
+  df_encode_header(df_emit_be32(df_emit_be32(
+    png_ihdr(df_emit_be32(df_emit_be32(s,2303741511),218765834),width,height),0),1229209940),1);
+fn png_copy_pixel(s:ints,x:int,rgba:ints,y:int,width:int,start:int)->ints =
+  df_put_word(s,u32_add(start,4*x+1),ints_get(rgba,u32_add(u32_mul(y,width),x),0));
+fn png_prepare_row(s:ints,y:int,rgba:ints,width:int,base:int)->ints =
+  let start=u32_add(base,u32_mul(y,4*width+1)) in
+  iterate(png_copy_pixel,width,df_put(s,start,0),rgba,y,width,start);
+fn png_iend(s:ints)->ints =
+  df_status(s)!=1 ? s : png_chunk_crc(df_emit_be32(df_emit_be32(s,0),1229278788),df_count(s)+4);
+fn png_idat_finish(s:ints)->ints =
+  df_status(s)!=1 ? s : png_iend(png_chunk_crc(png_put_be32(s,8192+33,df_count(s)-41),37));
+fn png_adler(s:ints)->ints = df_status(s)!=1 ? s : df_emit_be32(s,ints_get(s,18,1));
+fn png_encode_fixed_end(s:ints,n:int,start:int)->ints =
+  png_idat_finish(png_adler(df_write_finish(df_write_symbol(iterate(df_encode_owned_step,n,s,n,start),256))));
+fn png_encode_stored(s:ints,n:int,start:int)->ints =
+  png_idat_finish(png_adler(iterate(df_store_owned_step,n+1,
+    ints_set(ints_set(ints_set(ints_set(s,2,43),26,0),27,0),30,0),n,start)));
+fn png_choose_stream(s:ints,n:int,start:int,sample:int)->ints =
+  df_status(s)!=1 ? s :
+  n>=256 && 8*(df_count(s)-43)+ints_get(s,27,0)>8*sample ? png_encode_stored(s,n,start) : png_encode_fixed_end(s,n,start);
+fn png_encode_prepared(s:ints,width:int,height:int,n:int,start:int)->ints =
+  let checksum=compression_adler32(s,start,n,1) in let sample=n<256?n:256 in
+  png_choose_stream(iterate(df_encode_owned_step,sample,
+    df_write(png_head(ints_set(s,18,checksum),width,height),3,3),sample,start),n,start,sample);
+fn png_encode_span(s:ints,rgba:ints,width:int,height:int,n:int,capacity:int)->ints =
+  capacity>4294967292 ? df_fail(s,3) :
+  let base=8192+4*u32_shr(capacity+3,2) in
+  let words=u32_shr(n,2)+(u32_and(n,3)>0?1:0) in
+  base+4*words>4*ints_len(s) ? df_fail(s,3) :
+  png_encode_prepared(iterate(png_prepare_row,height,
+    ints_set(iterate(df_zero,1024,s,32),2047,base-8192),rgba,width,base),width,height,n,base);
+fn png_encode_shape(s:ints,rgba:ints,width:int,height:int,n:int)->ints =
+  n>4294967295 ? df_fail(s,4) :
+  png_encode_span(s,rgba,width,height,u32_add(n,0),67+u32_add(n,0)+u32_shr(n,3));
+fn png_encode(s:ints,rgba:ints,width:int,height:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<2048 ? df_fail(s,3) :
+    width<1 || height<1 || width>1073741823 || height>1073741823 || width*height>1073741823 || ints_len(rgba)!=width*height ? df_fail(df_init(s),4) :
+    png_encode_shape(df_init(s),rgba,width,height,4*width*height+height);
+// === end src/stdlib/png.gs ===
+
+// === begin src/stdlib/raster-image.gs ===
+// Source-owned RGBA8 image transforms and straight-alpha composition.
+// Reuses the canonical raster channel extraction and pixel packing.
+// Output: 32 u32 header words, then little-endian RGBA8 pixel words.
+// Header 0 status (1 complete, 3 capacity, 4 geometry), 1 byte start,
+// 2 byte count, 3 width, 4 height, 5 depth=8, 6 color=6.
+// Transform descriptor: source width,height,word base,crop x,y,width,height,
+// orientation (1..8), output width,height, filter (0 nearest, 1 bilinear).
+// Orientations: identity, mirror X, rotate 180, mirror Y, transpose,
+// rotate clockwise, transverse, rotate counterclockwise.
+// Bilinear interpolation uses 16 fractional coordinate bits and exact
+// alpha-weighted channel sums; no intermediate 8-bit premultiplication.
+fn image_workspace()->int ensures result==32 = 32;
+fn image_zero(s:ints,i:int)->ints = ints_set(s,i,0);
+fn image_fail(s:ints,code:int)->ints = ints_set(ints_set(s,0,code),2,0);
+fn image_init(s:ints,w:int,h:int)->ints =
+  ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(iterate(image_zero,32,s),0,1),1,128),2,4*u32_mul(w,h)),3,w),4,h),5,8),6,6);
+fn image_dimensions(w:int,h:int)->bool = w>=1 && h>=1 && w<=1073741823 && h<=1073741823;
+fn image_quotient_step(q:int,i:int,n:int,d:int)->int =
+  let next=u32_or(q,u32_shl(1,31-i)) in next*u32_and(d,2147483647)<=n ? next : q;
+fn image_quotient(n:int,d:int)->int = iterate(image_quotient_step,32,0,n,d);
+fn image_ratio_step(q:int,i:int,n:int,d:int)->int =
+  let next=u32_and(u32_or(q,u32_shl(1,7-i)),255) in next*d<=n ? next : q;
+fn image_ratio(n:int,d:int)->int = d==0 ? 0 : iterate(image_ratio_step,8,0,2*n+d,2*d);
+fn image_valid(pixels:ints,sw:int,sh:int,base:int,cx:int,cy:int,cw:int,ch:int,orientation:int,tw:int,th:int,filter:int)->bool =
+  image_dimensions(sw,sh) && base>=0 && base<=ints_len(pixels) &&
+  u32_and(sw,1073741823)*u32_and(sh,1073741823)<=ints_len(pixels)-base &&
+  cx>=0 && cy>=0 && cw>=1 && ch>=1 && cx<=sw && cy<=sh && cw<=sw-cx && ch<=sh-cy &&
+  orientation>=1 && orientation<=8 && image_dimensions(tw,th) && filter>=0 && filter<=1;
+fn image_source(s:ints,pixels:ints,x:int,y:int)->int =
+  let mode=ints_get(s,15,1) in let w=ints_get(s,13,0) in let h=ints_get(s,14,0) in
+  let sx=mode==1 || mode==4 ? x : mode==2 || mode==3 ? w-1-x : mode==5 || mode==6 ? y : w-1-y in
+  let sy=mode==1 || mode==2 ? y : mode==3 || mode==4 ? h-1-y : mode==5 || mode==8 ? x : h-1-x in
+  let index=u32_add(ints_get(s,10,0),u32_add(u32_mul(ints_get(s,12,0)+sy,ints_get(s,8,0)),ints_get(s,11,0)+sx)) in
+  ints_get(pixels,index,0);
+// Exact division leaves a remainder smaller than the physical axis.
+// Low-word subtraction recovers that remainder without widening n-q*d.
+fn image_axis_ready(s:ints,n:int,d:int,word:int,q:int)->ints =
+  ints_set(ints_set(s,word,q),word+1,image_quotient(u32_sub(n,u32_mul(q,d))*65536,d));
+fn image_axis(s:ints,x:int,source:int,target:int,word:int)->ints =
+  let d=2*u32_and(target,1073741823) in
+  let n=(2*u32_and(x,1073741823)+1)*u32_and(source,1073741823)-u32_and(target,1073741823) in
+  n<=0 ? ints_set(ints_set(s,word,0),word+1,0) :
+  n>=(u32_and(source,1073741823)-1)*d ? ints_set(ints_set(s,word,source-1),word+1,0) :
+  image_axis_ready(s,n,d,word,image_quotient(n,d));
+fn image_nearest(x:int,source:int,target:int)->int =
+  image_quotient((2*u32_and(x,1073741823)+1)*u32_and(source,1073741823),2*u32_and(target,1073741823));
+fn image_weight(v:int,shift:int,wx:int,wy:int)->int =
+  rp_byte(v,24)*(shift==24?1:rp_byte(v,shift))*wx*wy;
+fn image_weighted(a:int,b:int,c:int,d:int,fx:int,fy:int,shift:int)->int =
+  let x=u32_and(fx,65535) in let y=u32_and(fy,65535) in
+  image_weight(a,shift,65536-x,65536-y)+image_weight(b,shift,x,65536-y)+
+  image_weight(c,shift,65536-x,y)+image_weight(d,shift,x,y);
+fn image_bilinear(s:ints,pixels:ints,x:int,y:int,fx:int,fy:int,ow:int,oh:int)->int =
+  let right=x+1<ow?x+1:x in let bottom=y+1<oh?y+1:y in
+  let a=image_source(s,pixels,x,y) in let b=image_source(s,pixels,right,y) in
+  let cc=image_source(s,pixels,x,bottom) in let d=image_source(s,pixels,right,bottom) in
+  let sum=image_weighted(a,b,cc,d,fx,fy,24) in let alpha=image_ratio(sum,4294967296) in
+  alpha==0 ? 0 : rp_pack(image_ratio(image_weighted(a,b,cc,d,fx,fy,0),sum),
+    image_ratio(image_weighted(a,b,cc,d,fx,fy,8),sum),image_ratio(image_weighted(a,b,cc,d,fx,fy,16),sum),alpha);
+fn image_bilinear_write(s:ints,x:int,pixels:ints,y:int,ow:int,oh:int)->ints =
+  let value=image_bilinear(s,pixels,ints_get(s,20,0),ints_get(s,22,0),ints_get(s,21,0),ints_get(s,23,0),ow,oh) in
+  ints_set(s,32+u32_add(u32_mul(y,ints_get(s,16,0)),x),value);
+fn image_transform_column(s:ints,x:int,pixels:ints,y:int,ow:int,oh:int)->ints =
+  ints_get(s,18,0)==0 ?
+    ints_set(s,32+u32_add(u32_mul(y,ints_get(s,16,0)),x),image_source(s,pixels,image_nearest(x,ow,ints_get(s,16,0)),ints_get(s,22,0))) :
+    image_bilinear_write(image_axis(s,x,ow,ints_get(s,16,0),20),x,pixels,y,ow,oh);
+fn image_transform_row(s:ints,y:int,pixels:ints,ow:int,oh:int)->ints =
+  ints_get(s,18,0)==0 ?
+    iterate(image_transform_column,ints_get(s,16,0),ints_set(s,22,image_nearest(y,oh,ints_get(s,17,0))),pixels,y,ow,oh) :
+    iterate(image_transform_column,ints_get(s,16,0),image_axis(s,y,oh,ints_get(s,17,0),22),pixels,y,ow,oh);
+fn image_execute(s:ints,pixels:ints)->ints =
+  let rotated=ints_get(s,15,0)>=5 in
+  let ow=ints_get(s,rotated?14:13,0) in let oh=ints_get(s,rotated?13:14,0) in
+  iterate(image_transform_row,ints_get(s,4,0),s,pixels,ow,oh);
+// All scalar and descriptor entry points converge on the same owned
+// metadata. No temporary mutable descriptor escapes into a borrowed view.
+fn image_transform_values(s:ints,pixels:ints,sw:int,sh:int,base:int,cx:int,cy:int,cw:int,ch:int,orientation:int,tw:int,th:int,filter:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<32 ? image_fail(s,3) :
+    !image_valid(pixels,sw,sh,base,cx,cy,cw,ch,orientation,tw,th,filter) ? image_fail(s,4) :
+    u32_and(tw,1073741823)*u32_and(th,1073741823)>ints_len(s)-32 ? image_fail(s,3) :
+    let a=ints_set(ints_set(ints_set(ints_set(image_init(s,tw,th),8,sw),9,sh),10,base),11,cx) in
+    let b=ints_set(ints_set(ints_set(ints_set(a,12,cy),13,cw),14,ch),15,orientation) in
+    image_execute(ints_set(ints_set(ints_set(b,16,tw),17,th),18,filter),pixels);
+fn image_transform(s:ints,pixels:ints,c:ints)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<32 ? image_fail(s,3) : ints_len(c)<11 ? image_fail(s,4) :
+    image_transform_values(s,pixels,ints_get(c,0,0),ints_get(c,1,0),ints_get(c,2,0),
+      ints_get(c,3,0),ints_get(c,4,0),ints_get(c,5,0),ints_get(c,6,0),ints_get(c,7,0),
+      ints_get(c,8,0),ints_get(c,9,0),ints_get(c,10,0));
+fn image_resize(s:ints,pixels:ints,sw:int,sh:int,tw:int,th:int,orientation:int,filter:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = image_transform_values(s,pixels,sw,sh,0,0,0,sw,sh,orientation,tw,th,filter);
+
+// Exact straight-alpha source-over. Opacity is an additional 0..255
+// coverage factor; each channel is rounded once, after full composition.
+fn image_over_channel(src:int,dst:int,shift:int,coverage:int,total:int)->int =
+  image_ratio(rp_byte(src,shift)*coverage*255+rp_byte(dst,shift)*rp_byte(dst,24)*(65025-coverage),total);
+fn image_over(src:int,dst:int,opacity:int)->int =
+  let coverage=rp_byte(src,24)*u32_and(opacity,255) in
+  coverage==0 ? dst :
+  let total=coverage*255+rp_byte(dst,24)*(65025-coverage) in
+  let alpha=image_ratio(total,65025) in
+  alpha==0 ? 0 : rp_pack(image_over_channel(src,dst,0,coverage,total),image_over_channel(src,dst,8,coverage,total),image_over_channel(src,dst,16,coverage,total),alpha);
+fn image_compose_column(s:ints,x:int,front:ints,back:ints,sw:int,sh:int,dw:int,y:int,left:int,top:int,opacity:int)->ints =
+  let index=u32_add(u32_mul(y,dw),x) in let dst=ints_get(back,index,0) in
+  let sx=x-left in let sy=y-top in
+  let value=sx<0 || sy<0 || sx>=sw || sy>=sh ? dst : image_over(ints_get(front,u32_add(u32_mul(sy,sw),sx),0),dst,opacity) in
+  ints_set(s,32+index,value);
+fn image_compose_row(s:ints,y:int,front:ints,back:ints,sw:int,sh:int,dw:int,left:int,top:int,opacity:int)->ints =
+  iterate(image_compose_column,dw,s,front,back,sw,sh,dw,y,left,top,opacity);
+fn image_composite(s:ints,front:ints,back:ints,sw:int,sh:int,dw:int,dh:int,left:int,top:int,opacity:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<32 ? image_fail(s,3) :
+    !image_dimensions(sw,sh) || !image_dimensions(dw,dh) || opacity<0 || opacity>255 ||
+    left< -2147483648 || left>2147483647 || top< -2147483648 || top>2147483647 ||
+    u32_and(sw,1073741823)*u32_and(sh,1073741823)>ints_len(front) ||
+    u32_and(dw,1073741823)*u32_and(dh,1073741823)>ints_len(back) ? image_fail(s,4) :
+    u32_and(dw,1073741823)*u32_and(dh,1073741823)>ints_len(s)-32 ? image_fail(s,3) :
+    iterate(image_compose_row,dh,image_init(s,dw,dh),front,back,sw,sh,dw,left,top,opacity);
+// === end src/stdlib/raster-image.gs ===
+

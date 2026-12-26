@@ -346,7 +346,7 @@ fn std_poly1305_mac_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:i
 
 // === begin std/scram.gs ===
 // Canonical GS Standard Library: std/scram (ABI v1)
-// Scalar contract facade matching src/stdlib/scram.gs (RFC 5802/7677).
+// Scalar contract facade matching src/stdlib/postgres_bundle.gs (RFC 5802/7677).
 import std/hdr_status
 import std/sha256
 

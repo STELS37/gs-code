@@ -186453,10 +186453,10 @@ integration/pkg-cli-gs/guide_selfhost.json	59755	816260832faf49c7141846f8cac8e12
   "modules": [
     {
       "id": "raster-image",
-      "source": "src/stdlib/raster-image.gs",
+      "source": "src/stdlib/png_bundle.gs",
       "sources": [
         "src/selfhost/raster-pixels.gs",
-        "src/stdlib/raster-image.gs"
+        "src/stdlib/png_bundle.gs"
       ],
       "sourceHash": "a6451558fce524dfc9ea7c9d85fe113a4cfbd5f732883fc63396f55c738a316d",
       "semanticHash": "113d7fcff6652438c3eb3f49ce786750604c223788944f77e39bbb6df9997143",
@@ -186509,10 +186509,10 @@ integration/pkg-cli-gs/guide_selfhost.json	59755	816260832faf49c7141846f8cac8e12
     },
     {
       "id": "png-decode",
-      "source": "src/stdlib/png-decode.gs",
+      "source": "src/stdlib/png_bundle.gs",
       "sources": [
         "src/stdlib/compression.gs",
-        "src/stdlib/png-decode.gs"
+        "src/stdlib/png_bundle.gs"
       ],
       "sourceHash": "c1ee129ab63649ed9a0561adfac6f271625bdd80b3fba4751428f0150daf1b04",
       "semanticHash": "773e75bd772ff9e619db3ba21428d099c82a91cddc108fbf0547941c7844302e",
@@ -186575,10 +186575,10 @@ integration/pkg-cli-gs/guide_selfhost.json	59755	816260832faf49c7141846f8cac8e12
     },
     {
       "id": "png",
-      "source": "src/stdlib/png.gs",
+      "source": "src/stdlib/png_bundle.gs",
       "sources": [
         "src/stdlib/compression.gs",
-        "src/stdlib/png.gs"
+        "src/stdlib/png_bundle.gs"
       ],
       "sourceHash": "993f6f36cc6670b2ac19e45fe1cd1766859295023461f67026238c99a2c7d4df",
       "semanticHash": "7632f7af5a276118bd20e8a0274e14434df4cba2c176c414d880b084c0abba54",
@@ -186663,10 +186663,10 @@ integration/pkg-cli-gs/guide_selfhost.json	59755	816260832faf49c7141846f8cac8e12
     },
     {
       "id": "http",
-      "source": "src/stdlib/http.gs",
+      "source": "src/stdlib/http_bundle.gs",
       "sources": [
         "src/stdlib/wire.gs",
-        "src/stdlib/http.gs"
+        "src/stdlib/http_bundle.gs"
       ],
       "sourceHash": "da578f2298bfbe64755ba8d90212406d2982f9dab9f1051c15f065a2275a0856",
       "semanticHash": "cad67eeec3559ef2d231a378478660081af299299b911ff7c290b0b8eb4dbca1",

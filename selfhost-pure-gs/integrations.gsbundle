@@ -70257,7 +70257,7 @@ fn main(s:ints) -> ints =
   let s5 = w(w(w(s4, 16000, all_ok), 16001, tot), 16002, 44) in
   w(w(w(s5, 16004, ga), 16005, gb_ok), 16006, 5522763); // 0x54454B ("TEK")
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p01.gs	57806	fc5192871fc405bf377598356ad07ac05575b10c2f4d60e94df36f6dc32cf834
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	57806	fc5192871fc405bf377598356ad07ac05575b10c2f4d60e94df36f6dc32cf834
 // tls13_core_p25h_gate.gs — Phase 2.5h TLS 1.3 0-RTT Hardening, Dual-Epoch KeyUpdate & edge-proxy Gate
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.
@@ -71347,7 +71347,7 @@ fn ocsp_http(ok:int) -> int =
   ok == 1 ? 200 : 403;
 
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p02.gs	57641	70f67edd3699bf6add106cb9ba6b95e1794ef1a91be8286008142ed0522bca28
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	57641	70f67edd3699bf6add106cb9ba6b95e1794ef1a91be8286008142ed0522bca28
 fn sni_route_alert(match_kind:int, allow_default:int) -> int =
   // match_kind: 0=exact, 1=single_wildcard, 2=multi_wildcard_bad, 3=unmatched
   (match_kind == 0 || match_kind == 1) ? 0 :
@@ -72308,7 +72308,7 @@ fn run_g22a(s:ints) -> ints =
 
 // 416..422: Certificate chain bounds (RFC 8446 §4.4.2)
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p03.gs	56771	6ff92e28996ea11733d96657fc82d50acf5cb32bddadf32f7e154b58495f14fb
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	56771	6ff92e28996ea11733d96657fc82d50acf5cb32bddadf32f7e154b58495f14fb
 fn run_g22b(s:ints) -> ints =
   // 416: valid unsolicited server cert (ctx_len=0, depth=3, size=2048)
   let b0 = wr(s, 8359, (p25w_cert_chain_alert(1, 0, 3, 2048)==0) ? 1 : 0) in
@@ -73088,7 +73088,7 @@ fn p25ag_transcript_alert(hash_len:int, expected_len:int, is_zero:int, msg_order
   ((hash_len != expected_len || is_zero != 0 || hash_match != 1) ? 51 : 0));
 
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p04.gs	57600	c2185c93e5f71f5f3aae13199cd479db07b5ff2a7d5d94bc288b71f5871d436c
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	57600	c2185c93e5f71f5f3aae13199cd479db07b5ff2a7d5d94bc288b71f5871d436c
 fn run_g32b(s:ints) -> ints =
   // 616: valid SHA-256 (32 B) transcript hash accepted
   let c0 = wr(s, 8559, (p25ag_transcript_alert(32, 32, 0, 1, 1)==0) ? 1 : 0) in
@@ -73917,7 +73917,7 @@ fn run_g43a(s:ints) -> ints =
 
 // g43b: checks 836..842 -> s[8779..8785] (CertificateRequest & post_handshake_auth)
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p05.gs	26118	cc99cd16567d3f3447aa451314d08dada439d58649d8a570c64c26210c876127
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	26118	cc99cd16567d3f3447aa451314d08dada439d58649d8a570c64c26210c876127
 fn run_g43b(s:ints) -> ints =
   // 836: valid in-handshake CertReq (ctx_len=0) and valid PHA CertReq (ctx_len=16)
   let c0 = wr(s, 8779, (p25ar_pha_alert(0, 0, 0, 512, 1)==0 && p25ar_pha_alert(1, 1, 16, 512, 0)==0) ? 1 : 0) in

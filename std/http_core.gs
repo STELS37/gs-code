@@ -3,7 +3,7 @@
 
 // === begin std/http-server.gs ===
 // Canonical GS Standard Library: std/http-server (ABI v1)
-// Scalar contract facade matching src/stdlib/http-server.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/http_bundle.gs (no duplicated engine).
 import std/hdr_status
 import std/http1
 

@@ -3,7 +3,7 @@
 
 // === begin std/png-decode.gs ===
 // Canonical GS Standard Library: std/png-decode (ABI v1)
-// Scalar contract facade matching src/stdlib/png-decode.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/png_bundle.gs (no duplicated engine).
 import std/compression
 
 fn std_png_dec_workspace_words(scanline_words:int) -> int =
@@ -12,7 +12,7 @@ fn std_png_dec_workspace_words(scanline_words:int) -> int =
 
 // === begin std/png.gs ===
 // Canonical GS Standard Library: std/png (ABI v1)
-// Scalar contract facade matching src/stdlib/png.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/png_bundle.gs (no duplicated engine).
 import std/binary
 
 
@@ -22,7 +22,7 @@ fn std_png_row_stride(width:int, bpp:int) -> int =
 
 // === begin std/raster-image.gs ===
 // Canonical GS Standard Library: std/raster-image (ABI v1)
-// Scalar contract facade matching src/stdlib/raster-image.gs (no duplicated engine).
+// Scalar contract facade matching src/stdlib/png_bundle.gs (no duplicated engine).
 import std/binary
 
 fn std_raster_buffer_bytes(width:int, height:int) -> int =

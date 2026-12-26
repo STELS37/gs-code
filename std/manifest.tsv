@@ -52,7 +52,7 @@ std/hamming74	std/hash_noncrypto.gs	encoding	1	-	Hamming(7,4) single-error-corre
 std/hdr_status	std/http_proto_frames.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators	tier0
 std/http-response	std/http_proto_frames.gs	http	1	std/http	HTTP response builders	tier1
 std/http-server	std/http_core.gs	http	1	std/http1	HTTP/1.1 server routing helpers	tier1
-std/http	std/http_core.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)	tier1
+std/http	std/http_core.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http_bundle.gs)	tier1
 std/http1	std/http_proto_frames.gs	http	1	std/http	HTTP/1.1 wire codec	tier1
 std/http2_frame	std/http_proto_frames.gs	net	1	-	RFC 9113 HTTP/2 9-byte frame header, reserved bit & stream-ID semantics validator	tier1
 std/http2_hpack_static	std/http_proto_frames.gs	net	1	-	RFC 7541 HPACK static table index (1..61) & dynamic-table entry size contract	tier2
@@ -105,7 +105,7 @@ std/regex_nfa	std/regex_core.gs	text	1	std/regex	Bounded backtracking-free Thomp
 std/row-page	std/storage_pages.gs	storage	1	std/storage	Fixed-layout row page contract facade (backing: src/selfhost/row-page.gs)	tier2
 std/schema_core	std/schema_core.gs	runtime	1	-	Canonical GS Standard Library: std/schema_engine (Phase 2 Flagship)	tier2
 std/schema_engine	std/schema_engine.gs	data	1	std/json	Unified zero-libc byte-stream config parser & declarative validator (INI/JSON/YAML/TOML/HCL)	tier1
-std/scram	std/crypto_extra.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facade (backing: src/stdlib/scram.gs)	tier2
+std/scram	std/crypto_extra.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facade (backing: src/stdlib/postgres_bundle.gs)	tier2
 std/seccomp_bpf_insn	std/seccomp_bpf_insn.gs	security	1	-	Linux classic BPF/seccomp-BPF instruction offset, jump & action validator	tier2
 std/service_descriptor	std/service_core.gs	encoding	1	std/frame_envelope_schema	Canonical GSE4 service descriptor validator, op bounds & deterministic fingerprint	tier2
 std/service_dispatch	std/service_core.gs	service	1	-	Unified pure-GS zero-libc service dispatcher FSM & error taxonomy	tier1
@@ -131,7 +131,7 @@ std/target_emit	std/target_emit.gs	compiler	1	-	Loop + call-frame lowering atop 
 std/target_header	std/target_header.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary header emitter & validator contract	tier1
 std/target_layout	std/target_layout.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary layout emitter & validator contract	tier2
 std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc	tier1
-std/timezone	std/time_core.gs	time	1	std/datetime	Timezone TZif contract facade (backing: src/stdlib/timezone.gs)	tier2
+std/timezone	std/time_core.gs	time	1	std/datetime	Timezone TZif contract facade (backing: src/stdlib/timezone_bundle.gs)	tier2
 std/totp	std/crypto_extra.gs	crypto	1	std/hmac_sha1	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2
 std/quoted_printable	std/unicode_text.gs	encoding	1	-	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)	tier2
 std/url_query	std/url_uri.gs	net	1	-	strict application/x-www-form-urlencoded parser & percent-decode validator	tier2
