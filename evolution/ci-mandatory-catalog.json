@@ -3338,12 +3338,13 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "PASSPORT_INTEGRITY=PASS entries=<N> verified_single=<C> drift=0 missing=0"
+        "description": "PASSPORT_INTEGRITY=PASS entries=<N> single=<S> multipart=<M> drift=0 missing=0"
       },
       "real_failures": [
         "passport_missing_path",
         "passport_empty_file",
-        "passport_size_or_sha256_drift"
+        "passport_size_or_sha256_drift",
+        "passport_multipart_bytes_drift"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
@@ -3351,7 +3352,7 @@
       "command": [
         "sh",
         "-c",
-        "N=0; M=0; D=0; C=0; while IFS= read -r line; do [ -n \"$line\" ] || continue; N=$((N+1)); P=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"id\":\"[^\"]*\",\"path\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -z \"$P\" ] || [ ! -e \"$P\" ]; then echo \"MISSING_PASSPORT_PATH:$N:$P\" >&2; M=$((M+1)); continue; fi; case \"$P\" in *-parts/*) continue ;; esac; case \"$line\" in *\"\\\"parts\\\":[\"*\",\"*) continue ;; esac; if [ -f \"$P\" ]; then EB=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_bytes\":\\([0-9][0-9]*\\).*/\\1/p'); ES=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_sha256\":\"\\([0-9a-f][0-9a-f]*\\)\".*/\\1/p'); if [ -n \"$EB\" ] && [ -n \"$ES\" ]; then C=$((C+1)); AB=$(wc -c < \"$P\" | tr -d '[:space:]'); AS=$(sha256sum \"$P\" | cut -d' ' -f1); if [ \"$AB\" != \"$EB\" ] || [ \"$AS\" != \"$ES\" ]; then echo \"DRIFT_PASSPORT:$N:$P:exp=$EB:$ES:got=$AB:$AS\" >&2; D=$((D+1)); fi; fi; fi; done < apps/pure-gs/gs.projects.jsonl; [ \"$N\" -gt 0 ] && [ \"$M\" -eq 0 ] && [ \"$D\" -eq 0 ] && echo \"PASSPORT_INTEGRITY=PASS entries=$N verified_single=$C drift=0 missing=0\""
+        "N=0; M=0; D=0; CS=0; CM=0; while IFS= read -r line; do [ -n \"$line\" ] || continue; N=$((N+1)); P=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"id\":\"[^\"]*\",\"path\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -z \"$P\" ] || [ ! -e \"$P\" ]; then echo \"MISSING_PASSPORT_PATH:$N:$P\" >&2; M=$((M+1)); continue; fi; EB=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_bytes\":\\([0-9][0-9]*\\).*/\\1/p'); IS_MP=0; case \"$P\" in *-parts/*) IS_MP=1 ;; esac; if [ -d \"$P\" ]; then IS_MP=1; fi; case \"$line\" in *\"\\\"parts\\\":[\"*\",\"*) IS_MP=1 ;; esac; if [ \"$IS_MP\" -eq 1 ]; then D_DIR=\"$P\"; [ -d \"$D_DIR\" ] || D_DIR=$(dirname \"$P\"); if [ -n \"$EB\" ]; then CM=$((CM+1)); AB=$(cat \"$D_DIR\"/*.gs 2>/dev/null | wc -c | tr -d '[:space:]'); if [ \"$AB\" != \"$EB\" ]; then echo \"DRIFT_PASSPORT_MP:$N:$D_DIR:exp=$EB:got=$AB\" >&2; D=$((D+1)); fi; fi; elif [ -f \"$P\" ]; then ES=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_sha256\":\"\\([0-9a-f][0-9a-f]*\\)\".*/\\1/p'); if [ -n \"$EB\" ] && [ -n \"$ES\" ]; then CS=$((CS+1)); AB=$(wc -c < \"$P\" | tr -d '[:space:]'); AS=$(sha256sum \"$P\" | cut -d' ' -f1); if [ \"$AB\" != \"$EB\" ] || [ \"$AS\" != \"$ES\" ]; then echo \"DRIFT_PASSPORT:$N:$P:exp=$EB:$ES:got=$AB:$AS\" >&2; D=$((D+1)); fi; fi; fi; done < apps/pure-gs/gs.projects.jsonl; [ \"$N\" -gt 0 ] && [ \"$M\" -eq 0 ] && [ \"$D\" -eq 0 ] && echo \"PASSPORT_INTEGRITY=PASS entries=$N single=$CS multipart=$CM drift=0 missing=0\""
       ],
       "status": "active",
       "tool": "sh",

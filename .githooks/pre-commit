@@ -149,4 +149,9 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/record-(emitter|projec
   _t7=$(cat "$ROOT/bootstrap/gs-seed.x86_64.elf" "$ROOT"/bootstrap/stages/*.elf | wc -c | tr -d ' ')
   [ "$_t7" -lt 1048576 ] || { echo "S3S4_GUARD_FAIL TOTAL_7=B >= 1048576B" >&2; exit 1; }
 fi
+_extra_sums="$(git ls-files '*SHA256SUMS*' | grep -vE '^(bootstrap/stages/SHA256SUMS|selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS)$' || true)"
+if [ -n "$_extra_sums" ]; then
+  echo "SHA256SUMS_FREEZE_FAIL extra tracked SHA256SUMS file(s): $_extra_sums" >&2
+  exit 1
+fi
 exit 0
