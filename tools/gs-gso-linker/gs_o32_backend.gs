@@ -583,6 +583,10 @@ fn emit_neg(b:int) -> int =
   emit_b6(b, 88, 72, 247, 216, 80, 144);
 
 effect(mmap)
+fn emit_not(b:int) -> int =
+  emit_b6(emit_b6(b, 88, 72, 133, 192, 15, 148), 192, 72, 15, 182, 192, 80);
+
+effect(mmap)
 fn pop_arg_reg(b:int, reg_idx:int) -> int =
   reg_idx == 0 ? emit_u8(b, 95) : (
   reg_idx == 1 ? emit_u8(b, 94) : (
@@ -704,7 +708,7 @@ fn op_push(b:int, kind:int, prec:int, val:int) -> int =
 
 effect(mmap)
 fn op_prec(ch:int) -> int =
-  ch == 126 ? 8 : (
+  (ch == 126 || ch == 78) ? 8 : (
   (ch == 42 || ch == 47 || ch == 37) ? 7 : (
   (ch == 43 || ch == 45) ? 6 : (
   (ch == 61 || ch == 33 || ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 5 : (
@@ -727,7 +731,7 @@ fn op_pop_prec_step(b:int, i:int) -> int =
       let val = rd32(b, o + 4) in
       let _pd = wr64(b, 144, top - 1) in
       let b1 = sq(b, _pd) in
-      val == 126 ? emit_neg(b1) : emit_binop(b1, val)
+      val == 126 ? emit_neg(b1) : (val == 78 ? emit_not(b1) : emit_binop(b1, val))
     ) : b
   );
 
@@ -742,7 +746,7 @@ fn op_pop_lparen_step(b:int, i:int) -> int =
     let _pd = wr64(b, 144, top - 1) in
     let b1 = sq(b, _pd) in
     kind == 2 ? (b_wr64(b1, 224, 1)) : (
-      kind == 1 ? (val == 126 ? emit_neg(b1) : emit_binop(b1, val)) : (
+      kind == 1 ? (val == 126 ? emit_neg(b1) : (val == 78 ? emit_not(b1) : emit_binop(b1, val))) : (
         kind == 4 ? close_tern(b1) : b1
       )
     )
@@ -802,7 +806,7 @@ fn op_pop_all_step(b:int, i:int) -> int =
     let val = rd32(b, o + 4) in
     let _pd = wr64(b, 144, top - 1) in
     let b1 = sq(b, _pd) in
-    kind == 1 ? (val == 126 ? emit_neg(b1) : emit_binop(b1, val)) : (
+    kind == 1 ? (val == 126 ? emit_neg(b1) : (val == 78 ? emit_not(b1) : emit_binop(b1, val))) : (
       kind == 4 ? close_tern(b1) : b1
     )
   );
@@ -902,13 +906,15 @@ fn compile_expr_step(b:int, i:int) -> int =
               )
             )
           ) : (
+            is_kw4(b, p1, idlen, 116, 114, 117, 101) == 1 ? set_st(emit_b2(b, 106, 1), e_id, 0) : (
+            is_kw5(b, p1, idlen, 102, 97, 108, 115, 101) == 1 ? set_st(emit_b2(b, 106, 0), e_id, 0) : (
             let vidx = lookup_var(b, p1, idlen) in
             vidx < 0 ? (lookup_sym(b, p1, idlen) >= 0 ? set_st(emit_b2(b, 106, 0), e_id, 0) : (err(b, 46))) : (
               let disp = 0 - (vidx + 1) * 8 in
               let b1 = emit_u8(emit_u32(emit_b3(b, 72, 139, 133), disp), 80) in
               set_st(b1, e_id, 0)
-            )
-          )))
+            )))))
+          )
         ) : (
           c == 34 ? emit_str_lit(b, p1 + 1, lim) : (
           c == 40 ? (
@@ -979,6 +985,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                   ) : (err(b1c, 51))
                 ) : (
                 // Single-char operators: + - * / % & | ^ < >
+                (c == 33 && c1 != 61 && rd64(b, 232) == 1) ? set_st(op_push(b, 1, 8, 78), p1 + 1, 1) : (
                 (c == 43 || c == 45 || c == 42 || c == 47 || c == 37 || c == 38 || c == 124 || c == 94 || c == 60 || c == 62) ? (
                   (c == 45 && rd64(b, 232) == 1) ? (
                     let b1 = op_push(b, 1, 8, 126) in
@@ -986,7 +993,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                   ) : (
                     push_binop(b, op_prec(c), c, p1 + 1)
                   )
-                ) : (err(b, 47))))))))))
+                ) : (err(b, 47)))))))))))
               )
             )
           )
