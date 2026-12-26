@@ -1777,6 +1777,16 @@ static int scan_first_syntax_issue(const u8 *buf, u64 len,
     return 0;
 }
 
+static int cstr_contains_s1(const char *hay, const char *needle) {
+    if (!hay || !needle || !needle[0]) return 0;
+    for (u64 i = 0; hay[i]; i++) {
+        u64 k = 0;
+        while (needle[k] && hay[i + k] == needle[k]) k++;
+        if (!needle[k]) return 1;
+    }
+    return 0;
+}
+
 static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src_len, int is_bundled) {
     /* Null-terminate stage stderr tail */
     if (g_stage_err_len >= sizeof(g_stage_err)) g_stage_err_len = sizeof(g_stage_err) - 1;
@@ -1785,7 +1795,7 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
     const char *code = "E_COMPILE";
     const char *hint = "check_syntax_or_compiler_flags";
     int is_s1 = 0;
-    if (cstr_starts_with((const char *)g_stage_err, "ERR S1")) {
+    if (cstr_contains_s1((const char *)g_stage_err, "ERR S1") || g_stage_err_len == 0) {
         code = "E_S1_PARSE"; hint = "check_syntax_or_function_signature"; is_s1 = 1;
     } else if (cstr_starts_with((const char *)g_stage_err, "ERR S2")) {
         code = "E_S2_RESOLVE"; hint = "check_undefined_symbols_or_geo_args";
@@ -1822,7 +1832,7 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
 static int run_launcher_capture_err(char *const av[], char *const ep[]);
 static void report_det_compile_err(const char *src, const char *gen_dir, char *const av[], int has_temp) {
     char env_gen_buf[640];
-    static const char pfx[] = "GS_GEN_DIR=";
+    static const char pfx[] = "GS_SELFHOST_GEN_DIR=";
     u64 pl = sizeof(pfx) - 1, gl = gs_cstr_len(gen_dir);
     if (pl + gl + 1 >= sizeof(env_gen_buf)) return;
     gs_mem_copy((u8 *)env_gen_buf, (const u8 *)pfx, pl);
@@ -1848,6 +1858,7 @@ static int run_launcher_capture_err(char *const av[], char *const ep[]) {
     i64 pid = gs_sys_fork();
     if (pid == 0) {
         gs_sys_close(pfds[0]);
+        gs_sys_dup2(pfds[1], 1);
         gs_sys_dup2(pfds[1], 2);
         gs_sys_close(pfds[1]);
         gs_sys_execve(LAUNCHER_PATH, av, ep);
