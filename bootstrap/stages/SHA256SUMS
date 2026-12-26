@@ -1,3 +1,4 @@
+50263db975efa3881e744d27a4cab0f5fff59a509448ecc2464e91c59cdceec2  gs_launcher_p2.elf
 4527a4c44a8823c2ed765467b68d56e45a6297d94a63a2f9b5fb6ab10304123e  native-record-elf-linker-linux.elf
 5d153dd00daaae95b7940c4cccfa6628c22e02456fbf83a87821cfa7a458eb1e  native-record-emitter-linux.elf
 ff29b9cf1912422c78a2e1abc978e7ba34af092b3897f5d90164e019499ccde1  native-record-instruction-atlas.s32
