@@ -2,10 +2,7 @@ import "std/arena"
 // Pure-GS zero-libc policy guard enforcing ZERO non-fenced foreign source files.
 // Reads newline-delimited tracked file list from argv[1].
 // Fails closed (rc=1) if ANY .c/.h/.py/.sh/.mjs/.js appears outside the immutable fenced allowlist.
-// Immutable fenced allowlist:
-//   src/native-tensor-cpu.c
-//   tools/common/gs_tool_rt.h
-//   src/mcp-stdio.mjs
+// Immutable fenced allowlist: EMPTY (FOREIGN=0 achieved on origin/main)
 // Usage: gs_zero_foreign_guard.elf <tracked_paths_file>
 
 fn is_ext2(buf:int, s:int, e:int, a:int, b:int) -> int =
@@ -42,13 +39,7 @@ effect(mmap) fn is_eq_off(st:int, buf:int, s:int, len:int, lit_off:int, llen:int
   k_get_u64_le(sr, 64);
 
 effect(mmap) fn is_fenced(st:int, buf:int, s:int, e:int) -> int =
-  let len = e - s in
-  let a1 = is_eq_off(st, buf, s, len, 256, 23) in
-  a1 == 1 ? 1 :
-  let a2 = is_eq_off(st, buf, s, len, 320, 25) in
-  a2 == 1 ? 1 :
-  let a3 = is_eq_off(st, buf, s, len, 384, 17) in
-  a3 == 1 ? 1 : 0;
+  (st + buf + s + e) * 0;
 
 effect(write, mmap) fn check_line(st:int, buf:int, s:int, e:int) -> int =
   e <= s ? st :
