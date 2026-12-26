@@ -1099,7 +1099,7 @@ effect(mmap) fn lsp_ipc_scan_step(st:int, i:int, cfg:int) -> int =
             : 0
         ) : (
           in_cal == 0 ? (
-            (llen >= 8 && buf_u64(buf + st, 0) == 4418944406150136131)
+            (llen >= 8 && buf_u64(buf + st, 0) == 4418966116966875459)
               ? (let _sc = buf_set_u64(cfg, 112, 1) in (_sc & 0))
               : 0
           ) : lsp_ipc_caller_line(buf, st, i, cfg, mem)
