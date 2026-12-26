@@ -383,7 +383,7 @@ effect(mmap, net_tcp) fn tcp_srv_open(b:int) -> int =
   let a0 = buf_set_byte(sa, 4, 127) in
   let a3 = buf_set_byte(sa, 7, 1) in
   let al = wr_u32(b, 406224, 16) in
-  let srv = sys_socket(2, 1, 0) in
+  let srv = sys_socket(2, 1 | 2048 | 524288, 0) in
   srv < 0 ? (0 - 1) :
   let rb = sys_bind(srv, sa + ((f0 + a0 + a3 + al) & 0), 16) in
   let rl = rb == 0 ? sys_listen(srv, 64) : (0 - 1) in
@@ -436,52 +436,95 @@ effect(mmap, net_tcp, write, read, close, fork, clock_gettime, exit_group) fn tc
   let pid = sys_fork() in
   pid == 0 ? tcp_worker_child(b, srv, w, inj_bad) : (pid > 0 ? acc + 1 : acc);
 
-effect(mmap, read, write, clock_gettime) fn tcp_coord_rx_step(acc:int, j:int, b:int, afd:int) -> int =
-  let fb = 406048 in
-  let got = iterate(read_exact_step, 8, 0, b, afd, fb, 48) in
-  let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
-                  buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
-                  buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
-  let ok = magic_ok == 0 ? 0 :
-    (let wid = rd_u64(b, fb + 16) in
-     let t0 = rd_u64(b, fb + 40) in
-     let idx = wid - 1 in
-     let tok = exec_tx_core(b, idx) in
-     let t1 = now_ns(b + (tok & 0)) in
-     let dt = t1 > t0 ? (t1 - t0) : 1 in
-     let seq = ctr_get(b, 0) - 1 in
-     let _la = (seq >= 0 && seq < 1000) ? wr_u64(b, 136000 + seq * 8, dt) : 0 in
-     let _ls = ctr_inc(b + (_la & 0), 96, dt) in
-     let prev_min = ctr_get(b, 104) in
-     let _mn = (seq == 0 || dt < prev_min) ? ctr_set(b, 104, dt) : 0 in
-     let prev_max = ctr_get(b, 112) in
-     let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
-     tok + (_ls & 0) + (_mx & 0)) in
-  let ab = 406112 in
-  let a0 = buf_set_byte(b, ab + 0, 71) in
-  let a1 = buf_set_byte(b, ab + 1, 83) in
-  let a2 = buf_set_byte(b, ab + 2, 68) in
-  let a3 = buf_set_byte(b, ab + 3, 49) in
-  let a4 = buf_set_byte(b, ab + 4, magic_ok == 1 ? 133 : 255) in
-  let a5 = buf_set_byte(b, ab + 5, 0) in
-  let a6 = buf_set_byte(b, ab + 6, 0) in
-  let a7 = buf_set_byte(b, ab + 7, 0) in
-  let _w = sys_write(afd, b + ab + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0), 8) in
-  acc + ok + (_w & 0) + (j & 0);
+effect(mmap) fn epoll_pack_ev(b:int, off:int, events:int, data:int) -> int =
+  let z0 = wr_u32(b, off, events) in
+  let z1 = wr_u64(b, off + 4, data) in
+  (z0 + z1) & 0;
 
-effect(mmap, net_tcp, read, write, close, clock_gettime) fn tcp_coord_client_step(acc:int, _w:int, b:int, srv:int) -> int =
-  let afd = sys_accept(srv, 0, 0) in
+effect(mmap) fn epoll_ev_events(b:int, idx:int) -> int =
+  rd_u32(b, 407040 + idx * 12);
+
+effect(mmap) fn epoll_ev_data(b:int, idx:int) -> int =
+  rd_u64(b, 407040 + idx * 12 + 4);
+
+effect(mmap, net_tcp, close) fn epoll_close_client(b:int, efd:int, afd:int) -> int =
+  let d = sys_epoll_ctl(efd, 2, afd, 0) in
+  let c = sys_close(afd + (d & 0)) in
+  let prev = rd_u64(b, 408600) in
+  let w = wr_u64(b, 408600, prev + 1) in
+  (c + w) & 0;
+
+effect(mmap, net_tcp) fn epoll_accept_step(acc:int, _k:int, b:int, efd:int, srv:int) -> int =
+  let afd = sys_accept4(srv, 0, 0, 2048 | 524288) in
   afd < 0 ? acc :
-  let rx = iterate(tcp_coord_rx_step, 50, 0, b, afd) in
-  let cc = sys_close(afd + (rx & 0)) in
-  acc + rx + (cc & 0);
+  let p = epoll_pack_ev(b, 407000, 1, afd) in
+  let r = sys_epoll_ctl(efd, 1, afd, b + 407000 + (p & 0)) in
+  r == 0 ? acc + 1 : acc;
+
+effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_rx_one_frame(b:int, efd:int, afd:int) -> int =
+  let fb = 406048 in
+  let n0 = sys_read(afd, b + fb, 48) in
+  n0 == -11 ? 0 :
+  (n0 <= 0 ? epoll_close_client(b, efd, afd) :
+   let got = n0 < 48 ? iterate(read_exact_step, 4, n0, b, afd, fb, 48) : n0 in
+   let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
+                   buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
+                   buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+   let ok = magic_ok == 0 ? 0 :
+     (let wid = rd_u64(b, fb + 16) in
+      let t0 = rd_u64(b, fb + 40) in
+      let idx = wid - 1 in
+      let tok = exec_tx_core(b, idx) in
+      let t1 = now_ns(b + (tok & 0)) in
+      let dt = t1 > t0 ? (t1 - t0) : 1 in
+      let seq = ctr_get(b, 0) - 1 in
+      let _la = (seq >= 0 && seq < 1000) ? wr_u64(b, 136000 + seq * 8, dt) : 0 in
+      let _ls = ctr_inc(b + (_la & 0), 96, dt) in
+      let prev_min = ctr_get(b, 104) in
+      let _mn = (seq == 0 || dt < prev_min) ? ctr_set(b, 104, dt) : 0 in
+      let prev_max = ctr_get(b, 112) in
+      let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
+      tok + (_ls & 0) + (_mx & 0)) in
+   let ab = 406112 in
+   let a0 = buf_set_byte(b, ab + 0, 71) in
+   let a1 = buf_set_byte(b, ab + 1, 83) in
+   let a2 = buf_set_byte(b, ab + 2, 68) in
+   let a3 = buf_set_byte(b, ab + 3, 49) in
+   let a4 = buf_set_byte(b, ab + 4, magic_ok == 1 ? 133 : 255) in
+   let a5 = buf_set_byte(b, ab + 5, 0) in
+   let a6 = buf_set_byte(b, ab + 6, 0) in
+   let a7 = buf_set_byte(b, ab + 7, 0) in
+   let _w = sys_write(afd, b + ab + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0), 8) in
+   ok + (_w & 0));
+
+effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_dispatch_step(acc:int, idx:int, b:int, n_ev:int, efd:int, srv:int) -> int =
+  idx >= n_ev ? acc :
+  let fd = epoll_ev_data(b, idx) in
+  let evs = epoll_ev_events(b, idx) in
+  fd == srv ?
+    (let na = iterate(epoll_accept_step, 16, 0, b, efd, srv) in acc + (na & 0)) :
+    (((evs & 1) == 0 && (evs & (8 | 16)) != 0) ?
+      (let cl = epoll_close_client(b, efd, fd) in acc + (cl & 0)) :
+      acc + epoll_rx_one_frame(b, efd, fd));
+
+effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_wait_step(acc:int, _it:int, b:int, efd:int, srv:int) -> int =
+  rd_u64(b, 408600) >= 20 ? acc :
+  let n = sys_epoll_wait(efd, b + 407040, 64, 5) in
+  n <= 0 ? acc :
+  iterate(epoll_dispatch_step, 64, acc, b, n, efd, srv);
 
 effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gettime, exit_group) fn run_tcp_swarm(b:int, t_start:int, inj_bad:int) -> int =
   let srv = tcp_srv_open(b + (t_start & 0)) in
   srv < 0 ? (0 - 1) :
-  let sp = iterate(tcp_spawn_step, 20, 0, b, srv, inj_bad) in
-  let rx = iterate(tcp_coord_client_step, 20, 0, b + (sp & 0), srv) in
-  let cs = sys_close(srv + (rx & 0)) in
+  let zc = wr_u64(b, 408600, 0) in
+  let efd = sys_epoll_create1(0) in
+  efd < 0 ? (let c0 = sys_close(srv + (zc & 0)) in (0 - 1) + (c0 & 0)) :
+  let p = epoll_pack_ev(b, 407000, 1, srv) in
+  let reg = sys_epoll_ctl(efd, 1, srv, b + 407000 + (p & 0)) in
+  let sp = reg == 0 ? iterate(tcp_spawn_step, 20, 0, b, srv, inj_bad) : 0 in
+  let rx = reg == 0 ? iterate(epoll_wait_step, 2500, 0, b + (sp & 0), efd, srv) : 0 in
+  let ce = sys_close(efd + (rx & 0)) in
+  let cs = sys_close(srv + (ce & 0)) in
   let rp = iterate(reap_worker_step, 20, 0, b + (cs & 0)) in
   rx + (rp & 0);
 
