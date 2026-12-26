@@ -2041,6 +2041,63 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_head_bytes(b:int, ac:int) -> int =
     )
   );
 
+
+// === Slice 16: cat-file <file> (streaming zero-libc file dump, shell_exec=0) ===
+effect(mmap) fn gu_is_cat_file(p:int) -> int =
+  gu_cstr_len(p) == 8 &&
+  buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 45 &&
+  buf_byte(p, 4) == 102 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 108 && buf_byte(p, 7) == 101 ? 1 : 0;
+
+// Arena at cctx = b + 3072: +0 fd, +8 done
+// Buffer: b + 65536 (16384 B)
+effect(fs_ro, fs_rw, mmap) fn gu_cf_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc : (
+    let c = b + 3072 in
+    rd_u64_le(c, 8) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      nr < 0 ? (0 - 1) : (
+        nr == 0 ? (
+          let _d = wr_u64_le(c, 8, 1) in
+          acc + (_d & 0)
+        ) : (
+          let nw = sys_write(1, b + 65536, nr) in
+          nw < 0 ? (0 - 1) : (acc + 1 + (nw & 0))
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_cat_file(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=missing_arg\n", 39) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=extra_arg\n", 37) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    buf_byte(fp, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=unknown_option\n", 42) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=open_failed\n", 39) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) in
+        let rc = iterate(gu_cf_chunk_step, 65536 + (_z & 0), 0, b) in
+        let _cl = sys_close(fd) in
+        rc < 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=io_failed\n", 37) in
+          sys_exit(1 + ((_cl + _w) & 0))
+        ) : sys_exit(0 + (_cl & 0))
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2062,6 +2119,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_diff_summary(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=diff-summary kind=native target=gs_unified.elf\n", 60) in sys_exit(0 + (_w & 0))) :
     gu_is_file_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=file-stats kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_head_bytes(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=head-bytes kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
+    gu_is_cat_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=cat-file kind=native target=gs_unified.elf\n", 56) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2116,6 +2174,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_diff_summary(cmd) == 1 ? gu_cmd_diff_summary(b, ac) :
     gu_is_file_stats(cmd) == 1 ? gu_cmd_file_stats(b, ac) :
     gu_is_head_bytes(cmd) == 1 ? gu_cmd_head_bytes(b, ac) :
+    gu_is_cat_file(cmd) == 1 ? gu_cmd_cat_file(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
