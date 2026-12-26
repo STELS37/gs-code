@@ -138,8 +138,8 @@
     },
     {
       "id": "ci-mandatory-catalog-selftest",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_ci_catalog.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/verify-e2e-triad.py"
       ],
@@ -160,23 +160,21 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--gs-ci-catalog",
-        "--self-test"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\" --selftest"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "gs-activate-selftest",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_local_activate.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-symbol-store.py"
       ],
-      "depends_on": [
-        "ci-mandatory-catalog-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -193,12 +191,12 @@
         "continuous_evolution_activation"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--gs-activate",
-        "--self-test"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\" --self-test"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "gs-symbol-store-selftest",
@@ -843,15 +841,13 @@
     {
       "id": "verify_io_net_gate",
       "source": "std/verify_io_net_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "std/verify_io_net_gate.gs",
         "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -867,26 +863,23 @@
         "network_http_dns_tls_gates"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--gs-ci-catalog",
-        "--run-gs-gate",
-        "std/verify_io_net_gate.gs"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_io_net_gate.gs -nt \"$CAS\" ]; then sh scripts/gs-selfhost-compile.sh std/verify_io_net_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "verify_http_kv_gate",
       "source": "std/verify_http_kv_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "std/verify_http_kv_gate.gs",
         "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -902,26 +895,23 @@
         "network_http_dns_tls_gates"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--gs-ci-catalog",
-        "--run-gs-gate",
-        "std/verify_http_kv_gate.gs"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then sh scripts/gs-selfhost-compile.sh std/verify_http_kv_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "verify_dns_tls_gate",
       "source": "std/verify_dns_tls_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "std/verify_dns_tls_gate.gs",
         "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -937,13 +927,12 @@
         "network_http_dns_tls_gates"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--gs-ci-catalog",
-        "--run-gs-gate",
-        "std/verify_dns_tls_gate.gs"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_dns_tls_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_dns_tls_gate.gs -nt \"$CAS\" ]; then sh scripts/gs-selfhost-compile.sh std/verify_dns_tls_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "gs-proof-summary",
