@@ -187,3 +187,10 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
 - **Stray ELF & Moratorium Check**:
   - `ELF_COUNT=8`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33` (`<=40`), `PRECOMMIT_LINES=34` (`<=45`).
   - `examples/universal-game-exam/game_session.elf` is still tracked (`GAME_SESSION_ELF_STILL_TRACKED=1`, last seen commit `039db1e dns(net_udp): Phase 2.2y 5/5 multi-type live loopback parity & clear stale std/dns.gs comments`); left untouched pending explicit cleanup instruction.
+
+### MP-2r Universal Determinism Guards (`mode=22`, Landmark `>=501/501` Mutations)
+- Added `mode=22` (`om_mp2r_guard`, `om_wm_action`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(22, 100, 150, 60, 120, 160, 42, 15, 255, 37, 50, 92220)` -> `0`.
+  - Guard `97`: lease-renewal TTL guard (`now_ts < lease_exp`, `ttl in [1, max_ttl]`, `new_exp == now_ts + ttl`).
+  - Guard `98`: CRC/parity checksum verify (`acc == (abc_xor ^ seed) & mask`, `mask in [1, 65535]`).
+  - Guard `99`: bounded queue watermark backpressure (`depth <= warn_wm` normal=0, `depth <= crit_wm` throttle=1, `> crit_wm` drop=2; `warn_wm <= crit_wm` packed in 24-bit `wm_cfg`).
