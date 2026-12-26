@@ -70,16 +70,28 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 (cd /srv/projects/gs-code/bootstrap/stages && sha256sum -c SHA256SUMS)
 ```
 
-### Planned Seed Swap Dry-Run Receipt & Promotion Checklist (`gs-code`, verified 2026-12-26)
+### Planned Seed Swap Dry-Run Receipt & Promotion Checklist (`gs-code`, `S123_DONE`, verified 2026-12-26)
 
-- **Candidate (`stage2 == stage3` fixed-point)**: `S1–S4` updated (`s1_s5_bytes=454 363 B`: S1 `159 535 B`, S2 `41 135 B`, S3 `110 383 B` 2048 slots/fn, S4 `89 071 B` 1 MiB / 16 chunks; S5 and `gs_launcher_p2.elf` unchanged).
-- **Dry-run timing (isolated `/tmp`, live checkout & frozen seed untouched)**: mock atomic promote `3.54 ms`, atomic rollback `2.30 ms` (`<1 мин`, byte-exact).
-- **Post-promotion gates (all green)**: `SHA256SUMS` `6/6 OK`, `--verify-stack --json` `PASS` (`3.3 ms`, 5/5 zero-libc), `--fixed-point --json` `PASS` (`5/5`, `3 757.1 ms`, 5/5 zero-libc), `rodata_dedup` 1 MiB (`DET=2/2`, `ok_rc=0`, `ovf_rc=3`), `slot_limit_gate` 2048 (`pos_rc=0`, `neg_rc=1`), `FD_DELTA=0`.
-- **Owner-window promotion checklist**:
-  1. Back up current `bootstrap/stages/` (all 6 files + `SHA256SUMS`) to `/var/backups/gs-stages-$TS/`.
-  2. Atomically install candidate `S1–S4` (`install -m 0755` + `mv -T`) and update only existing `bootstrap/stages/SHA256SUMS`.
-  3. Run `sha256sum -c bootstrap/stages/SHA256SUMS` (`6/6 OK`), `./bootstrap/gs-seed.x86_64.elf --verify-stack --json` (`PASS`), `./bootstrap/gs-seed.x86_64.elf --fixed-point --json` (`5/5 PASS`), `rodata_dedup` 1 MiB sentinel (`ovf_rc=3`), and `slot_limit_gate` (`pos=0`, `neg=1`).
-  4. **Rollback (`<1 мин`, dry-run `2.30 ms`)**: restore all 6 files + `SHA256SUMS` from `/var/backups/gs-stages-$TS/` via `mv -T`, re-verify `6/6 OK` and `--verify-stack --json PASS`.
+- **Status**: `GS-S123-CAP` closed as `S123_DONE` on `origin/main` (`+0 B RSS`, `ints_len(s) == 1048576`):
+  - **S1** (`src/selfhost/source-inventory-builder.gs`): `oc<=375000`, `tr<=33600`, `oc+pl<=380000`, fail-closed codes `-101..-105` (`E_S1_CAP_EXCEEDED`).
+  - **S2** (`src/selfhost/source-inventory-resolver.gs`): `n<=33600`, fail-closed codes `-201..-203` (`E_S2_CAP_EXCEEDED`).
+  - **S3** (`src/selfhost/record-projector.gs`): `f<=2048`, `id<=53000`, `i<180000`, `z<8192` (aligned).
+  - **S4** (`tools/gs-rodata-dedup/gs_rodata_dedup.gs`): `1 MiB` / `16` chunks.
+- **Candidate (`stage2 == stage3`, `ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5`)**: `s1_s5_bytes=456 779 B` (S1 `161 647 B`, S2 `41 439 B`, S3 `110 383 B`, S4 `89 071 B`, S5 `54 239 B`; `native-record-instruction-atlas.s32` `8 304 B` and `gs_launcher_p2.elf` `87 814 B` unchanged). Current frozen `bootstrap/stages/` reference is `449 691 B` (`5/5` zero-libc).
+- **Dry-run timing (isolated `/tmp` on `origin/main`, live checkout & frozen seed untouched)**: `bootstrap 5/5` `10 703 ms`, mock atomic promote (`mv -T` + `SHA256SUMS 6/6 OK`) `10.72 ms`, `--verify-stack --json PASS`, `--fixed-point --json` `5/5` zero-libc (`4 255 ms`, reports expected `S1–S4` delta vs frozen `449 691 B` ref until swap), atomic rollback (`mv -T`, byte-exact `diff -rq OK`) `34.05 ms` (`<1 мин`).
+- **E2E note**: Direct `./scripts/gs compile apps/pure-gs/tender/main.gs` passes via native `import std/policy-eval` (`DET=2/2`, `zero-libc`, `FD_DELTA=0`). Full `tender.bundle.gs` (`112 201 B`, `119` fns) requires the owner-window swap below so `bootstrap/gs-seed.x86_64.elf` runs the `S123_DONE` stages.
+- **Owner-window promotion checklist (exact commands)**:
+  1. Build driver and backup frozen `bootstrap/stages/` (all 6 files + `SHA256SUMS`):
+     `TS=$(date -u +%Y%m%dT%H%M%SZ); BKP="/var/backups/gs-stages-$TS"; mkdir -p "$BKP" && cp -a bootstrap/stages/* "$BKP/"`
+     `./scripts/gs compile selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs /tmp/gs-drv.elf --ordinal -1 --regions 0 --scalars 0`
+  2. Build candidate `S1–S5` into staging dir and atomically promote `S1–S4` (`mv -T`) + regenerate `bootstrap/stages/SHA256SUMS`:
+     `/tmp/gs-drv.elf --bootstrap /tmp/gs-cand-stages`
+     `for f in native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf; do install -m 0755 "/tmp/gs-cand-stages/$f" "bootstrap/stages/$f.new" && mv -T "bootstrap/stages/$f.new" "bootstrap/stages/$f"; done`
+     `(cd bootstrap/stages && sha256sum native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf native-record-instruction-atlas.s32 > SHA256SUMS.new && mv -T SHA256SUMS.new SHA256SUMS)`
+  3. Post-promotion gates: `(cd bootstrap/stages && sha256sum -c SHA256SUMS)` (`6/6 OK`), `./bootstrap/gs-seed.x86_64.elf --verify-stack --json` (`PASS`), `./bootstrap/gs-seed.x86_64.elf --fixed-point --json` (`5/5 PASS`), and `./scripts/gs compile tender.bundle.gs` (`DET=2/2`, `zero-libc`, `FD_DELTA=0`).
+  4. **Rollback (`<1 мин`, dry-run `34.05 ms`)**:
+     `for f in native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf native-record-instruction-atlas.s32 SHA256SUMS; do cp -a "$BKP/$f" "bootstrap/stages/$f.rb" && mv -T "bootstrap/stages/$f.rb" "bootstrap/stages/$f"; done`
+     Re-verify `(cd bootstrap/stages && sha256sum -c SHA256SUMS)` (`6/6 OK`) and `./bootstrap/gs-seed.x86_64.elf --verify-stack --json` (`PASS`).
 
 ### Universal `<1 min` Rollback Rule
 
