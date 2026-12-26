@@ -1038,23 +1038,9 @@ fn json_find_val_off(sl:int, key:int, scr:int) -> int =
   r == 4294967295 ? (0 - 1) : r;
 
 effect(mmap)
-/// [JSON codec] j skip ws off s. Params: (b, i, scr). Returns: int (negative/non-zero signals contract error).
-fn j_skip_ws_off_s(b:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 24) != 0 ? 0 :
-    let p = k_get_u32_le(scr, 0) in
-    let c = kb(b, p) in
-    c == 32 || c == 9 || c == 10 || c == 13 ? k_put_u32_le(scr, 0, p + 1) :
-    k_put_u32_le(scr, 24, 1) in
-  b + (_u & 0);
-
-effect(mmap)
 /// [JSON codec] j skip ws at. Params: (b, off, end, scr). Returns: int (negative/non-zero signals contract error).
 fn j_skip_ws_at(b:int, off:int, end:int, scr:int) -> int =
-  let _0 = k_put_u32_le(scr, 0, off) in
-  let _1 = k_put_u32_le(scr, 24, 0) in
-  let n = end - off in
-  let _it = n > 0 ? iterate(j_skip_ws_off_s, n < 16 ? n : 16, b, scr + ((_0+_1) & 0)) : 0 in
-  k_get_u32_le(scr, 0 + (_it & 0));
+  off >= end ? off : std_json_skip_ws_u64(b + (scr & 0), end, off);
 
 effect(mmap)
 /// [JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).

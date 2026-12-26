@@ -38,9 +38,6 @@ import "gs_symstore_cas_common.gs"
 //   6291456..7340031: G_BATCH_REC (64 * 1024 B) parsed batch entries
 
 // ---- Low-level memory helpers ----
-fn ror32(x:int, n:int) -> int =
-  ((x & 4294967295) >> n) | (((x & 4294967295) << (32 - n)) & 4294967295);
-
 // ---- String / byte helpers ----
 
 effect(mmap)
@@ -85,17 +82,7 @@ fn zero_bytes(b:int, dst:int, n:int) -> int =
 
 // ---- Buffer append helpers ----
 effect(mmap)
-fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
-  let n = pos + len > cap ? (cap - pos) : len in
-  n <= 0 ? pos :
-  (let b1 = (b + (bslice_copy_n(b, dst + pos, b, src, n) & 0)) in
-   let z = buf_set_byte(b1, dst + pos + n, 0) in
-   pos + n);
-
 effect(mmap)
-fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
-  buf_app_bytes(b, dst, pos, src, slen_at(b, src, 512), cap);
-
 effect(mmap)
 
 fn buf_i64_rev(b:int, i:int) -> int =
@@ -163,7 +150,7 @@ effect(mmap, mkdir)
 // ---- stdout builder (G_OUT at 65536, pos slot 2048) ----
 effect(mmap)
 effect(mmap)
-fn out_cstr(b:int, s:int) -> int =
+fn occ_out_cstr(b:int, s:int) -> int =
   let p = buf_app_cstr(b, 65536, bslice_get_u64_le(b, 2048), s, 130000) in
   let z = bslice_put_u64_le(b, 2048, p) in
   b + (z & 0);
@@ -419,7 +406,7 @@ fn join3(b:int, dst:int, a:int, bb:int, c:int) -> int =
   p4 >= 0 ? b : b;
 
 effect(mmap, mkdir)
-fn ensure_store_dirs(b:int, store:int) -> int =
+fn occ_ensure_store_dirs(b:int, store:int) -> int =
   mkdir_ok(b, store) != 0 ? -1 :
   (let b1 = join2(b, 9600, store, 16512) in
    let b2 = join2(b1, 10112, store, 16524) in
@@ -727,10 +714,10 @@ fn init_strs(b:int) -> int =
 effect(mmap, write)
 fn emit_err_json(b:int, err_off:int, code:int) -> int =
   let bo = out_reset(b) in
-  let bo1 = out_cstr(bo, 16824) in
-  let bo2 = out_cstr(bo1, 16888) in
-  let bo3 = out_cstr(bo2, err_off) in
-  let bo4 = out_cstr(bo3, 16904) in
+  let bo1 = occ_out_cstr(bo, 16824) in
+  let bo2 = occ_out_cstr(bo1, 16888) in
+  let bo3 = occ_out_cstr(bo2, err_off) in
+  let bo4 = occ_out_cstr(bo3, 16904) in
   let fl = out_flush(bo4, 1) in
   code;
 
@@ -752,12 +739,12 @@ effect(mmap, mkdir, write)
 fn cmd_init(b:int) -> int =
   cli_argc() < 3 ? emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
-   ensure_store_dirs(b1, 8192) != 0 ? emit_err_json(b1, 17068, 1) :
+   occ_ensure_store_dirs(b1, 8192) != 0 ? emit_err_json(b1, 17068, 1) :
    (let bo = out_reset(b1) in
-    let bo1 = out_cstr(bo, 16808) in
-    let bo2 = out_cstr(bo1, 17100) in
-    let bo3 = out_cstr(bo2, 16600) in
-    let bo4 = out_cstr(bo3, 16904) in
+    let bo1 = occ_out_cstr(bo, 16808) in
+    let bo2 = occ_out_cstr(bo1, 17100) in
+    let bo3 = occ_out_cstr(bo2, 16600) in
+    let bo4 = occ_out_cstr(bo3, 16904) in
     let fl = out_flush(bo4, 1) in
     0));
 
@@ -769,17 +756,17 @@ fn cmd_lease(b:int) -> int =
    let b2 = copy_argv(b1, 3, 8704) in
    let b2t = cli_argc() >= 5 ? copy_argv(b2, 4, 12560) : b2 in
    let ttl_s = cli_argc() >= 5 ? parse_u64_at(b2t, 12560, 16) : 90 in
-   ensure_store_dirs(b2t, 8192) != 0 ? emit_err_json(b2t, 17068, 1) :
+   occ_ensure_store_dirs(b2t, 8192) != 0 ? emit_err_json(b2t, 17068, 1) :
    (let b3 = make_sym_paths(b2t, 8192, 8704) in
     acquire_lease_ttl(b3, 10624, ttl_s) != 0 ? emit_err_json(b3, 17020, 3) :
     (let bo = out_reset(b3) in
-     let bo1 = out_cstr(bo, 16808) in
-     let bo2 = out_cstr(bo1, 17100) in
-     let bo3 = out_cstr(bo2, 16608) in
-     let bo4 = out_cstr(bo3, 17124) in
-     let bo5 = out_cstr(bo4, 16840) in
-     let bo6 = out_cstr(bo5, 8704) in
-     let bo7 = out_cstr(bo6, 16904) in
+     let bo1 = occ_out_cstr(bo, 16808) in
+     let bo2 = occ_out_cstr(bo1, 17100) in
+     let bo3 = occ_out_cstr(bo2, 16608) in
+     let bo4 = occ_out_cstr(bo3, 17124) in
+     let bo5 = occ_out_cstr(bo4, 16840) in
+     let bo6 = occ_out_cstr(bo5, 8704) in
+     let bo7 = occ_out_cstr(bo6, 16904) in
      let fl = out_flush(bo7, 1) in
      0)));
 
@@ -792,13 +779,13 @@ fn cmd_release(b:int) -> int =
    let b3 = make_sym_paths(b2, 8192, 8704) in
    let u = sys_unlink(b3 + 10624) in
    let bo = out_reset(b3 + (u & 0)) in
-   let bo1 = out_cstr(bo, 16808) in
-   let bo2 = out_cstr(bo1, 17100) in
-   let bo3 = out_cstr(bo2, 16616) in
-   let bo4 = out_cstr(bo3, 17124) in
-   let bo5 = out_cstr(bo4, 16840) in
-   let bo6 = out_cstr(bo5, 8704) in
-   let bo7 = out_cstr(bo6, 16904) in
+   let bo1 = occ_out_cstr(bo, 16808) in
+   let bo2 = occ_out_cstr(bo1, 17100) in
+   let bo3 = occ_out_cstr(bo2, 16616) in
+   let bo4 = occ_out_cstr(bo3, 17124) in
+   let bo5 = occ_out_cstr(bo4, 16840) in
+   let bo6 = occ_out_cstr(bo5, 8704) in
+   let bo7 = occ_out_cstr(bo6, 16904) in
    let fl = out_flush(bo7, 1) in
    0);
 
@@ -854,38 +841,38 @@ fn cmd_commit(b:int) -> int =
    seq_at(b3, 9216, 16588, 32) == 0 ? emit_err_json(b3, 17052, 2) :
    (let b4 = copy_argv(b3, 5, 14960) in
     let b5 = copy_argv(b4, 6, 15472) in
-    ensure_store_dirs(b5, 8192) != 0 ? emit_err_json(b5, 17068, 1) :
+    occ_ensure_store_dirs(b5, 8192) != 0 ? emit_err_json(b5, 17068, 1) :
     (let rc = commit_one(b5, 8192, 8704, 14960, 15472) in
      rc == 0 ?
        (let bo = out_reset(b5) in
-        let bo1 = out_cstr(bo, 16808) in
-        let bo2 = out_cstr(bo1, 17100) in
-        let bo3 = out_cstr(bo2, 16628) in
-        let bo4 = out_cstr(bo3, 17124) in
-        let bo5 = out_cstr(bo4, 16840) in
-        let bo6 = out_cstr(bo5, 8704) in
-        let bo7 = out_cstr(bo6, 17124) in
-        let bo8 = out_cstr(bo7, 16856) in
+        let bo1 = occ_out_cstr(bo, 16808) in
+        let bo2 = occ_out_cstr(bo1, 17100) in
+        let bo3 = occ_out_cstr(bo2, 16628) in
+        let bo4 = occ_out_cstr(bo3, 17124) in
+        let bo5 = occ_out_cstr(bo4, 16840) in
+        let bo6 = occ_out_cstr(bo5, 8704) in
+        let bo7 = occ_out_cstr(bo6, 17124) in
+        let bo8 = occ_out_cstr(bo7, 16856) in
         let bo9 = out_bytes(bo8, 13184, 64) in
-        let bo10 = out_cstr(bo9, 16904) in
+        let bo10 = occ_out_cstr(bo9, 16904) in
         let fl = out_flush(bo10, 1) in
         0) :
      rc == 4 ? emit_err_json(b5, 17036, 4) :
      rc == 1 ? emit_err_json(b5, 17068, 1) :
        (let bo = out_reset(b5) in
-        let bo1 = out_cstr(bo, 16824) in
-        let bo2 = out_cstr(bo1, 16888) in
-        let bo3 = out_cstr(bo2, 17000) in
-        let bo4 = out_cstr(bo3, 17124) in
-        let bo5 = out_cstr(bo4, 16840) in
-        let bo6 = out_cstr(bo5, 8704) in
-        let bo7 = out_cstr(bo6, 17124) in
-        let bo8 = out_cstr(bo7, 16872) in
-        let bo9 = out_cstr(bo8, 14960) in
-        let bo10 = out_cstr(bo9, 17124) in
-        let bo11 = out_cstr(bo10, 16920) in
-        let bo12 = out_cstr(bo11, 13568) in
-        let bo13 = out_cstr(bo12, 16904) in
+        let bo1 = occ_out_cstr(bo, 16824) in
+        let bo2 = occ_out_cstr(bo1, 16888) in
+        let bo3 = occ_out_cstr(bo2, 17000) in
+        let bo4 = occ_out_cstr(bo3, 17124) in
+        let bo5 = occ_out_cstr(bo4, 16840) in
+        let bo6 = occ_out_cstr(bo5, 8704) in
+        let bo7 = occ_out_cstr(bo6, 17124) in
+        let bo8 = occ_out_cstr(bo7, 16872) in
+        let bo9 = occ_out_cstr(bo8, 14960) in
+        let bo10 = occ_out_cstr(bo9, 17124) in
+        let bo11 = occ_out_cstr(bo10, 16920) in
+        let bo12 = occ_out_cstr(bo11, 13568) in
+        let bo13 = occ_out_cstr(bo12, 16904) in
         let fl = out_flush(bo13, 1) in
         3))));
 
@@ -957,7 +944,7 @@ fn cmd_batch_commit(b:int) -> int =
   cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
-   ensure_store_dirs(b2, 8192) != 0 ? emit_err_json(b2, 17068, 1) :
+   occ_ensure_store_dirs(b2, 8192) != 0 ? emit_err_json(b2, 17068, 1) :
    (let blen = read_file_into(b2, 8704, 3407872, 1048500) in
     blen < 0 ? emit_err_json(b2, 17068, 1) :
     (let z = bslice_put_u64_le(b2, 2200, 0) + bslice_put_u64_le(b2, 2208, blen) + bslice_put_u64_le(b2, 2216, 0) + bslice_put_u64_le(b2, 2224, 0) + bslice_put_u64_le(b2, 2264, 0) in
@@ -985,14 +972,14 @@ fn cmd_batch_commit(b:int) -> int =
        cerr == 4 ? emit_err_json(b5u, 17036, 4) :
        cerr != 0 ? emit_err_json(b5u, 17068, 1) :
        (let bo = out_reset(b5u) in
-        let bo1 = out_cstr(bo, 16808) in
-        let bo2 = out_cstr(bo1, 17100) in
-        let bo3 = out_cstr(bo2, 16640) in
-        let bo4 = out_cstr(bo3, 17124) in
-        let bo5 = out_cstr(bo4, 16936) in
+        let bo1 = occ_out_cstr(bo, 16808) in
+        let bo2 = occ_out_cstr(bo1, 17100) in
+        let bo3 = occ_out_cstr(bo2, 16640) in
+        let bo4 = occ_out_cstr(bo3, 17124) in
+        let bo5 = occ_out_cstr(bo4, 16936) in
         let bo6 = out_i64(bo5, cnt) in
-        let bo7 = out_cstr(bo6, 17312) in
-        let bo8 = out_cstr(bo7, 16912) in
+        let bo7 = occ_out_cstr(bo6, 17312) in
+        let bo8 = occ_out_cstr(bo7, 16912) in
         let fl = out_flush(bo8, 1) in
         0)))))));
 
@@ -1122,15 +1109,15 @@ fn cmd_materialize(b:int) -> int =
    let cnt = do_materialize(b2, 8192, 8704) in
    cnt < 0 ? emit_err_json(b2, 17068, 1) :
    (let bo = out_reset(b2) in
-    let bo1 = out_cstr(bo, 16808) in
-    let bo2 = out_cstr(bo1, 17100) in
-    let bo3 = out_cstr(bo2, 16656) in
-    let bo4 = out_cstr(bo3, 17124) in
-    let bo5 = out_cstr(bo4, 16936) in
+    let bo1 = occ_out_cstr(bo, 16808) in
+    let bo2 = occ_out_cstr(bo1, 17100) in
+    let bo3 = occ_out_cstr(bo2, 16656) in
+    let bo4 = occ_out_cstr(bo3, 17124) in
+    let bo5 = occ_out_cstr(bo4, 16936) in
     let bo6 = out_i64(bo5, cnt) in
-    let bo7 = out_cstr(bo6, 16856) in
+    let bo7 = occ_out_cstr(bo6, 16856) in
     let bo8 = out_bytes(bo7, 13696, 64) in
-    let bo9 = out_cstr(bo8, 16904) in
+    let bo9 = occ_out_cstr(bo8, 16904) in
     let fl = out_flush(bo9, 1) in
     0));
 
@@ -1183,15 +1170,15 @@ fn cmd_gc(b:int) -> int =
      let b3 = iterate(gc_loop, 64, b2 + (z & 0)) in
      let c = sys_close(fd) in
      let bo = out_reset(b3 + (c & 0)) in
-     let bo1 = out_cstr(bo, 16808) in
-     let bo2 = out_cstr(bo1, 17100) in
-     let bo3 = out_cstr(bo2, 16672) in
-     let bo4 = out_cstr(bo3, 17124) in
-     let bo5 = out_cstr(bo4, 16948) in
+     let bo1 = occ_out_cstr(bo, 16808) in
+     let bo2 = occ_out_cstr(bo1, 17100) in
+     let bo3 = occ_out_cstr(bo2, 16672) in
+     let bo4 = occ_out_cstr(bo3, 17124) in
+     let bo5 = occ_out_cstr(bo4, 16948) in
      let bo6 = out_i64(bo5, live) in
-     let bo7 = out_cstr(bo6, 16964) in
+     let bo7 = occ_out_cstr(bo6, 16964) in
      let bo8 = out_i64(bo7, bslice_get_u64_le(b3, 2396)) in
-     let bo9 = out_cstr(bo8, 16912) in
+     let bo9 = occ_out_cstr(bo8, 16912) in
      let fl = out_flush(bo9, 1) in
      0)));
 
@@ -1219,19 +1206,19 @@ fn cmd_land(b:int) -> int =
      let b4u = b4 + (un & 0) in
      cnt < 0 ? emit_err_json(b4u, 17068, 1) :
      (let bo = out_reset(b4u) in
-      let bo1 = out_cstr(bo, 16808) in
-      let bo2 = out_cstr(bo1, 17100) in
-      let bo3 = out_cstr(bo2, 16680) in
-      let bo4 = out_cstr(bo3, 17124) in
-      let bo5 = out_cstr(bo4, 16980) in
+      let bo1 = occ_out_cstr(bo, 16808) in
+      let bo2 = occ_out_cstr(bo1, 17100) in
+      let bo3 = occ_out_cstr(bo2, 16680) in
+      let bo4 = occ_out_cstr(bo3, 17124) in
+      let bo5 = occ_out_cstr(bo4, 16980) in
       let bo6 = out_i64(bo5, txc) in
-      let bo7 = out_cstr(bo6, 16936) in
+      let bo7 = occ_out_cstr(bo6, 16936) in
       let bo8 = out_i64(bo7, cnt) in
-      let bo9 = out_cstr(bo8, 16856) in
+      let bo9 = occ_out_cstr(bo8, 16856) in
       let bo10 = out_bytes(bo9, 13696, 64) in
-      let bo11 = out_cstr(bo10, 17124) in
-      let bo12 = out_cstr(bo11, 17312) in
-      let bo13 = out_cstr(bo12, 16912) in
+      let bo11 = occ_out_cstr(bo10, 17124) in
+      let bo12 = occ_out_cstr(bo11, 17312) in
+      let bo13 = occ_out_cstr(bo12, 16912) in
       let fl = out_flush(bo13, 1) in
       0))));
 
@@ -1244,10 +1231,10 @@ fn cmd_selftest(b:int) -> int =
   let p_bad = verify_gs_source(b1, 17256, slen_at(b1, 17256, 64)) != 0 ? 1 : 0 in
   (h_ok == 1 && p_ok == 1 && p_bad == 1) ?
     (let bo = out_reset(b1) in
-     let bo1 = out_cstr(bo, 16808) in
-     let bo2 = out_cstr(bo1, 17100) in
-     let bo3 = out_cstr(bo2, 16688) in
-     let bo4 = out_cstr(bo3, 16904) in
+     let bo1 = occ_out_cstr(bo, 16808) in
+     let bo2 = occ_out_cstr(bo1, 17100) in
+     let bo3 = occ_out_cstr(bo2, 16688) in
+     let bo4 = occ_out_cstr(bo3, 16904) in
      let fl = out_flush(bo4, 1) in
      0) :
     emit_err_json(b1, 17036, 1);
