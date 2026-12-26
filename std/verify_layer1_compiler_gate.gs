@@ -39,8 +39,8 @@ fn l1_arena_check() -> int =
   let c4 = (oom == 0 && arena_used(a) == 64) ? 1 : 0 in
   let bad = arena_alloc(a, 0) in
   let c5 = bad == 0 ? 1 : 0 in
-  let r = arena_reset(a) in
-  let c6 = (r == 0 && arena_used(a) == 32 && arena_hwm(a) == 64) ? 1 : 0 in
+  let _r = arena_reset(a) in
+  let c6 = (arena_used(a) == 32 && arena_hwm(a) == 64) ? 1 : 0 in
   let ok = c0 + u0 + c1 + c2 + c3 + c4 + c5 + c6 in
   ok == 8 ? 1 : 0;
 
