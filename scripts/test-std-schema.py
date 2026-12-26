@@ -210,14 +210,19 @@ def main() -> None:
         s1s5_sha = hashlib.sha256(s1s5_elf.read_bytes()).hexdigest()
     assert fast_sha == s1s5_sha, f"DET parity mismatch: fast={fast_sha} s1s5={s1s5_sha}"
 
-    def seed_json(subcmd: str) -> bytes:
+    def seed_json(args: list[str], expect_rc_zero: bool = True) -> bytes:
         res = subprocess.run(
-            [str(SEED), subcmd, "--json"],
+            [str(SEED), *args, "--json"],
             capture_output=True, env={"PATH": ""}, cwd=str(ROOT), timeout=15,
         )
-        assert res.returncode == 0 and res.stdout.strip(), (
-            f"seed {subcmd} --json failed: rc={res.returncode} out={res.stdout!r} err={res.stderr!r}"
-        )
+        if expect_rc_zero:
+            assert res.returncode == 0 and res.stdout.strip(), (
+                f"seed {args} --json failed: rc={res.returncode} out={res.stdout!r} err={res.stderr!r}"
+            )
+        else:
+            assert res.returncode != 0 and res.stdout.strip(), (
+                f"seed {args} --json unexpected rc={res.returncode} out={res.stdout!r}"
+            )
         return res.stdout
 
     st = run_engine(["--selftest"])
@@ -289,8 +294,8 @@ def main() -> None:
         ("yaml-unclosed-quote", "yaml", b'a: "open\n', 106),
         ("toml-unclosed-header", "toml", b"[svc\nk = 1\n", 105),
         ("toml-quoted-ok", "toml", b'k = "hello"\nn = 42\n', None),
-        ("live-seed-doctor-json", "json", seed_json("doctor"), None),
-        ("live-seed-scv-json", "json", seed_json("supply-chain-verify"), None),
+        ("live-seed-doctor-json", "json", seed_json(["doctor"]), None),
+        ("live-seed-scv-json", "json", seed_json(["supply-chain-verify"]), None),
         ("env-cap-plus1", "env", b"A=" + b"x" * 65535 + b"\n", 102),
         ("json-trailing-garbage", "json", b'{"a":1} trailing\n', 105),
         ("json-unclosed-arr", "json", b"[1, 2, 3\n", 105),
@@ -301,8 +306,20 @@ def main() -> None:
         ("env-space-in-key", "env", b"BAD KEY=1\n", 105),
         ("toml-unclosed-arr", "toml", b"a = [1, 2\n", 105),
         ("yaml-nul-byte", "yaml", b"a: 1\x00\n", 106),
+        ("live-seed-pins-list-json", "json", seed_json(["pins-list"]), None),
+        ("live-seed-receipts-all-json", "json", seed_json(["receipts-verify-all"]), None),
+        ("live-seed-verify-receipts-err", "json", seed_json(["verify-receipts", "/tmp/gs_no_such_receipts_21r"], expect_rc_zero=False), None),
+        ("ini-oversize-65537", "ini", b"a=" + b"x" * 65534 + b"\n", 102),
+        ("yaml-oversize-262145", "yaml", b"a: " + b"x" * 262141 + b"\n", 102),
+        ("toml-oversize-262145", "toml", b"a = " + b"x" * 262140 + b"\n", 102),
+        ("json-oversize-1048577", "json", b'"' + b"x" * 1048575 + b'"', -1),
+        ("json-empty-obj-ok", "json", b"{}", None),
+        ("json-empty-arr-ok", "json", b"[]", None),
+        ("json-scientific-ok", "json", b'{"n":1.5e-10,"m":2E+3}\n', None),
+        ("toml-nul-byte", "toml", b"a = 1\x00\n", 106),
+        ("env-nul-byte", "env", b"A=1\x00\n", 106),
     ]
-    assert len(vectors) >= 74, f"expected >=74 vectors, got {len(vectors)}"
+    assert len(vectors) >= 86, f"expected >=86 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
