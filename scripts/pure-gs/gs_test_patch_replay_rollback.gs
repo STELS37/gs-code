@@ -15,12 +15,9 @@ fn rd_u64(b:int, off:int) -> int =
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
+  let r = bslice_find_u8(p, 0, 4096, 0) in
   r < 0 ? 4096 : r;
 
 fn cpy_step(acc:int, i:int, st:int) -> int =
@@ -103,6 +100,7 @@ fn rev_digits_step(acc:int, i:int, st:int) -> int =
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
+effect(fs_rw)
 fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
@@ -116,10 +114,12 @@ fn emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
+effect(mmap, fs_rw)
 fn emit_cstr(fd:int, s:int) -> int =
   let n = cstr_len(s) in
   sys_write(fd, s, n);
 
+effect(fs_ro)
 fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
@@ -137,6 +137,7 @@ fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 256 + u * 0, 0, st);
 
+effect(fs_ro)
 fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -144,6 +145,7 @@ fn read_file(path:int, dst:int, cap:int, st:int) -> int =
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
+effect(fs_ro, fs_rw)
 fn write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
@@ -151,6 +153,7 @@ fn write_file(path:int, src:int, len:int) -> int =
   let c = sys_close(fd + w * 0) in
   w + c * 0;
 
+effect(proc, fs_ro, fs_rw)
 fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 8) in
   let pfd = rd_u64(ctx, 16) in
@@ -198,6 +201,7 @@ fn run_ctx(ctx:int) -> int =
     rc + u * 0
   );
 
+effect(fs_rw, mmap)
 fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
@@ -309,6 +313,7 @@ fn build_mut_tsv(src:int, slen:int, dst:int, dead:int, st:int) -> int =
   let c2 = mem_cpy(dst + s0 + 16 + c1 * 0, src + s1, tail_len, st + 80) in
   s0 + 16 + tail_len + c2 * 0;
 
+effect(fs_ro, fs_rw, proc)
 fn get_sha(ctx:int, target:int, dst:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let argv = rd_u64(ctx, 32) in
@@ -318,18 +323,21 @@ fn get_sha(ctx:int, target:int, dst:int) -> int =
   let c = mem_cpy(dst, rd_u64(ctx, 48) + rc * 0, 64, st + 64) in
   64 + c * 0;
 
+effect(fs_ro, fs_rw, proc)
 fn run_rep(ctx:int, tsv:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let argv = rd_u64(ctx, 32) in
   let u = wr_u64(argv, 0, pool + 0) + wr_u64(argv, 8, pool + 76) + wr_u64(argv, 16, pool + 608) + wr_u64(argv, 24, pool + 200) + wr_u64(argv, 32, pool + 642) + wr_u64(argv, 40, pool + 191) + wr_u64(argv, 48, pool + 213) + wr_u64(argv, 56, tsv) + wr_u64(argv, 64, 0) in
   run_ctx(ctx + u * 0);
 
-fn run_combo(ctx:int, law:int, tsv:int) -> int =
+effect(fs_ro, fs_rw, proc)
+fn run_combo(ctx:int, law_p:int, tsv:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let argv = rd_u64(ctx, 32) in
-  let u = wr_u64(argv, 0, pool + 0) + wr_u64(argv, 8, pool + 76) + wr_u64(argv, 16, pool + 608) + wr_u64(argv, 24, pool + 200) + wr_u64(argv, 32, pool + 642) + wr_u64(argv, 40, pool + 185) + wr_u64(argv, 48, law) + wr_u64(argv, 56, pool + 191) + wr_u64(argv, 64, pool + 213) + wr_u64(argv, 72, tsv) + wr_u64(argv, 80, 0) in
+  let u = wr_u64(argv, 0, pool + 0) + wr_u64(argv, 8, pool + 76) + wr_u64(argv, 16, pool + 608) + wr_u64(argv, 24, pool + 200) + wr_u64(argv, 32, pool + 642) + wr_u64(argv, 40, pool + 185) + wr_u64(argv, 48, law_p) + wr_u64(argv, 56, pool + 191) + wr_u64(argv, 64, pool + 213) + wr_u64(argv, 72, tsv) + wr_u64(argv, 80, 0) in
   run_ctx(ctx + u * 0);
 
+effect(fs_rw)
 fn cleanup_dir(pool:int) -> int =
   let u0 = sys_unlink(pool + 608) in
   let u1 = sys_unlink(pool + 642 + u0 * 0) in
