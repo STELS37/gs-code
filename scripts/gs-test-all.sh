@@ -43,6 +43,55 @@ run_step() {
 
 echo "gs-test-all: root=$ROOT jobs=$JOBS dry_run=$DRY_RUN"
 
+# 0a. Fail-closed pre-flight: bootstrap seed SHA-256 pin & LANDLOCK_ABI>=6
+#     Catches working-copy drift or missing Landlock ABI before starting 30+ tests.
+SEED_BIN="$ROOT/bootstrap/gs-seed.x86_64.elf"
+SEED_PIN="$ROOT/bootstrap/gs-seed.x86_64.elf.sha256"
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "[DRY-RUN] preflight-seed-pin: $SEED_BIN vs $SEED_PIN"
+  PASS=$((PASS + 1))
+  echo "[DRY-RUN] preflight-landlock-abi: require LANDLOCK_ABI>=6"
+  PASS=$((PASS + 1))
+else
+  if [ ! -f "$SEED_BIN" ] || [ ! -f "$SEED_PIN" ]; then
+    echo "FAIL: preflight-seed-pin: missing $SEED_BIN or $SEED_PIN (fail-closed)" >&2
+    exit 1
+  fi
+  EXPECTED_SHA="$(awk 'NR==1{print $1}' "$SEED_PIN")"
+  case "$EXPECTED_SHA" in
+    ''|*[!0-9a-fA-F]*)
+      echo "FAIL: preflight-seed-pin: invalid sha256 in $SEED_PIN (fail-closed)" >&2
+      exit 1
+      ;;
+  esac
+  EXPECTED_LEN="$(printf '%s' "$EXPECTED_SHA" | wc -c | tr -d ' ')"
+  if [ "$EXPECTED_LEN" -ne 64 ]; then
+    echo "FAIL: preflight-seed-pin: expected 64-hex sha256 in $SEED_PIN, got $EXPECTED_LEN chars (fail-closed)" >&2
+    exit 1
+  fi
+  ACTUAL_SHA="$(sha256sum "$SEED_BIN" | awk '{print $1}')"
+  if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+    echo "FAIL: preflight-seed-pin: working-copy drift detected: actual=$ACTUAL_SHA expected=$EXPECTED_SHA ($SEED_PIN) (fail-closed)" >&2
+    exit 1
+  fi
+  echo "PASS: preflight-seed-pin ($ACTUAL_SHA)"
+  PASS=$((PASS + 1))
+
+  LANDLOCK_ABI="$(python3 -c 'import ctypes; print(ctypes.CDLL(None).syscall(444, None, 0, 1))')"
+  case "$LANDLOCK_ABI" in
+    ''|*[!0-9-]*)
+      echo "FAIL: preflight-landlock-abi: unable to query LANDLOCK_ABI (got: $LANDLOCK_ABI) (fail-closed)" >&2
+      exit 1
+      ;;
+  esac
+  if [ "$LANDLOCK_ABI" -lt 6 ]; then
+    echo "FAIL: preflight-landlock-abi: kernel LANDLOCK_ABI=$LANDLOCK_ABI < 6 (fail-closed)" >&2
+    exit 1
+  fi
+  echo "PASS: preflight-landlock-abi (LANDLOCK_ABI=$LANDLOCK_ABI)"
+  PASS=$((PASS + 1))
+fi
+
 # 0. Mandatory declarative CI catalog check (fail-closed: prevents silent-skip false greens)
 if [ ! -f "$ROOT/scripts/verify-mandatory-catalog.py" ] || [ ! -f "$ROOT/ci/mandatory-checks.json" ]; then
   echo "FAIL: mandatory CI catalog or validator missing (fail-closed)" >&2
