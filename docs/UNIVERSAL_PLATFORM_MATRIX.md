@@ -66,3 +66,21 @@
   - `bootstrap/gs-seed.x86_64.elf fixed-point`: **`FAIL matches=4/5`** (`ERR[fixed-point]: S4 mismatch (built=103919B ref=103535B)`, `zero_libc=5/5`, `total_s1_s5=655611B`) — владелец: MP-1.
   - `std/phase24_http_kv_gate.gs` (`101,580 B`): проиндексирован в `evolution/std-semantic-index.tsv`, но не добавлен отдельным check в `ci/mandatory-checks.json` / `evolution/ci-mandatory-catalog.json` (в отличие от `std/verify_http_kv_gate.gs` и `std/verify_dns_tls_gate.gs`).
   - Нет реального исполнения игрового цикла 60 FPS, нативных window/GPU/audio адаптеров, WASM runtime и не-Linux ОС (Windows/macOS/Android/iOS).
+
+## Declarative App-Sync Design for `scripts/gs-land.sh` (Phase 1.15)
+
+`scripts/gs-land.sh:390-395` currently hardcodes 6 `sync_app` invocations (`greenchat`, `office-managers-os`, `myvpn`, `slteshka`, `ledger`, `tender`). To keep the core landing script strictly universal:
+
+- Store app sync descriptors in a declarative TSV/JSON manifest (e.g., `evolution/app-sync-manifest.tsv` with columns `app_name\tpack_glob\tsrc_glob\tenabled`).
+- Replace lines `390-395` with a single loop reading non-comment lines from the manifest and calling `sync_app "$app" "$pack_glob" "$src_glob"`.
+- Adding, retiring, or disabling an app becomes a data-only manifest edit with zero changes to `scripts/gs-land.sh`.
+- Unknown or missing manifest entries fail closed when `--app <name>` is passed.
+
+### Domain-Specific Contract Modules Currently in `std/` (Caller Map)
+
+| Module | Caller Files | References |
+| --- | ---: | --- |
+| `std/office_2048_contract.gs` | 11 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `docs/MUTATION_TESTING_30_REPORT.md`, `docs/OFFICE_2048_E2E_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/test-office-2048-e2e.py`, `scripts/verify-e2e-triad.py`, `std/SHA256SUMS`, `std/greenchat_e2e_contract.gs`, `std/slteshka_e2e_contract.gs` |
+| `std/greenchat_e2e_contract.gs` | 9 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `docs/MUTATION_TESTING_30_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/test-greenchat-e2e.py`, `scripts/verify-e2e-triad.py`, `std/SHA256SUMS`, `std/slteshka_e2e_contract.gs` |
+| `std/slteshka_e2e_contract.gs` | 8 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `docs/MUTATION_TESTING_30_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/test-slteshka-e2e.py`, `scripts/verify-e2e-triad.py`, `std/SHA256SUMS` |
+| `std/frame_abi_triad_verifier.gs` | 7 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py`, `selfhost-pure-gs/runtime/gs_driver_p3.c`, `std/SHA256SUMS` |
