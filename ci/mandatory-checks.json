@@ -2149,17 +2149,18 @@
       "id": "verify-ledger-frame-session",
       "category": "runtime",
       "source": "examples/zero-copy-frame-abi/ledger_frame_session.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
         "apps/pure-gs/ledger/main.gs",
         "std/session_loop.gs",
-        "std/manifest.tsv"
+        "std/manifest.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and LEDGER_FRAME_SESSION=PASS parity=120/120 neg=4/4 proto=6/6"
+        "description": "exit 0 and PROD_FRAME_GATE=PASS 5/5"
       },
       "real_failures": [
         "ledger Frame-ABI session worker nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch vs cold fork+exec"
@@ -2173,7 +2174,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/prod_frame_sessions_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; G=\"$CAS/prod_frame_sessions_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; env -i PATH=\"\" \"$G\" \"$W\" 34"
       ],
       "status": "active"
     },
@@ -2181,18 +2182,19 @@
       "id": "verify-all-prod-frame-sessions",
       "category": "runtime",
       "source": "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
         "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
         "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
         "std/session_loop.gs",
-        "std/manifest.tsv"
+        "std/manifest.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and ALL_PROD_FRAME_SESSIONS=PASS apps=5/5"
+        "description": "exit 0 and PROD_FRAME_GATE=PASS 5/5"
       },
       "real_failures": [
         "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch"
@@ -2206,27 +2208,15 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/prod_frame_sessions_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; G=\"$CAS/prod_frame_sessions_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; env -i PATH=\"\" \"$G\" \"$W\" 34"
       ],
-      "status": "active",
-      "dependencies": [
-        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
-      ],
-      "cmd": [
-        "selfhost-pure-gs/runtime/gs_driver_p3.elf",
-        "--det-compile",
-        "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
-        "/tmp/prod_frame_sessions_gate.elf",
-        "--cli",
-        "--no-isolate"
-      ],
-      "expected_result": "exit 0 det=1 zero_libc=1 and PROD_FRAME_GATE=PASS 5/5 against session worker"
+      "status": "active"
     },
     {
       "id": "verify-frame-session-pool",
       "category": "runtime",
       "source": "std/session_loop.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/session_loop.gs",
         "std/manifest.tsv",
@@ -2235,12 +2225,13 @@
         "examples/zero-copy-frame-abi/slteshka_frame_session.gs",
         "examples/zero-copy-frame-abi/tender_frame_session.gs",
         "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
-        "examples/zero-copy-frame-abi/myvpn_frame_session.gs"
+        "examples/zero-copy-frame-abi/myvpn_frame_session.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and FRAME_SESSION_POOL=PASS apps=6/6 parity=664/664 fault_injection=PASS"
+        "description": "exit 0 and NATIVE_SUP_GATE=PASS checks=8/8"
       },
       "real_failures": [
         "regression in persistent worker pool dispatch, SHA-256 verification, framing validation, kill-switch fallback, SIGKILL auto-restart, timeout watchdog, or concurrent parity across all 6 production Frame-ABI apps"
@@ -2254,7 +2245,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/native_session_supervisor_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; S=\"$CAS/session_pool_supervisor.elf\"; G=\"$CAS/native_session_supervisor_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$S\" ] || [ examples/zero-copy-frame-abi/session_pool_supervisor.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/session_pool_supervisor.gs \"$S\" --cli --dep std/session_loop.gs --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs >/dev/null && chmod +x \"$S\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/native_session_supervisor_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; WSHA=$(./bootstrap/gs-seed.x86_64.elf --sha256 \"$W\" | awk '{print $1}'); env -i PATH=\"\" \"$G\" \"$S\" \"$W\" \"$WSHA\" 34"
       ],
       "status": "active"
     },
@@ -2366,18 +2357,19 @@
       "id": "verify-native-session-pool-supervisor",
       "category": "runtime",
       "source": "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
         "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
         "selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs",
         "std/session_loop.gs",
-        "std/manifest.tsv"
+        "std/manifest.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and NATIVE_SESSION_SUPERVISOR=PASS apps=6/6 parity=664/664 det=2/2"
+        "description": "exit 0 and NATIVE_SUP_GATE=PASS checks=8/8"
       },
       "real_failures": [
         "regression in pure-GS zero-libc session_pool_supervisor.gs (det 2/2, zero-libc, SHA-256 verification, env={} fork/execve, CLOCK_MONOTONIC timeout watchdog, SIGKILL auto-restart, kill-switch, framing validation, or byte-exact parity across 6 prod Frame-ABI apps)"
@@ -2391,21 +2383,9 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/native_session_supervisor_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; S=\"$CAS/session_pool_supervisor.elf\"; G=\"$CAS/native_session_supervisor_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$S\" ] || [ examples/zero-copy-frame-abi/session_pool_supervisor.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/session_pool_supervisor.gs \"$S\" --cli --dep std/session_loop.gs --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs >/dev/null && chmod +x \"$S\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/native_session_supervisor_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; WSHA=$(./bootstrap/gs-seed.x86_64.elf --sha256 \"$W\" | awk '{print $1}'); env -i PATH=\"\" \"$G\" \"$S\" \"$W\" \"$WSHA\" 34"
       ],
-      "status": "active",
-      "dependencies": [
-        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
-      ],
-      "cmd": [
-        "selfhost-pure-gs/runtime/gs_driver_p3.elf",
-        "--det-compile",
-        "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
-        "/tmp/native_session_supervisor_gate.elf",
-        "--cli",
-        "--no-isolate"
-      ],
-      "expected_result": "exit 0 det=1 zero_libc=1 and NATIVE_SUP_GATE=PASS checks=8/8"
+      "status": "active"
     },
     {
       "id": "gs-projects-passport-contract",
