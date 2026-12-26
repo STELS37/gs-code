@@ -171,7 +171,9 @@
       "id": "gs-activate-selftest",
       "source": "tools/gs-canon/gs_local_activate.gs",
       "tool": "sh",
-      "inputs": [],
+      "inputs": [
+        "tools/gs-canon/gs_local_activate.gs"
+      ],
       "depends_on": [],
       "expected": {
         "exit_code": 0
