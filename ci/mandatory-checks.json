@@ -1352,6 +1352,31 @@
       "expected_result": "exit 0 and PASS: GS-MULTIARCH-STDIN-FRAME-PROTOCOL-AND-CAP-REPORT det=2/2 fail_closed=7/7 zero_libc=0/0/0 wasm32_rpc=16B+2neg+oob aarch64_rpc=16B+2neg+oob",
       "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, linear memory bounds checks, bidirectional stdin/stdout Frame-ABI RPC parity, zero-libc, fail-closed validation, or dishonest capabilities)",
       "mandatory": true
+    },
+    {
+      "id": "verify-native-session-pool-supervisor",
+      "category": "runtime",
+      "source": "scripts/verify-native-session-pool-supervisor.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-native-session-pool-supervisor.py",
+        "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
+        "selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "scripts/frame_session_pool.py",
+        "scripts/verify-all-prod-frame-sessions.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-native-session-pool-supervisor.py"
+      ],
+      "expected_result": "exit 0 and NATIVE_SESSION_SUPERVISOR=PASS apps=6/6 parity=664/664 det=2/2",
+      "real_failure_mode": "regression in pure-GS zero-libc session_pool_supervisor.gs (det 2/2, zero-libc, SHA-256 verification, env={} fork/execve, CLOCK_MONOTONIC timeout watchdog, SIGKILL auto-restart, kill-switch, framing validation, or byte-exact parity across 6 prod Frame-ABI apps)",
+      "mandatory": true
     }
   ]
 }
