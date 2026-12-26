@@ -125,11 +125,11 @@ fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,nop
 
 fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>394)) ? 1 : 0,
+  = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>407)) ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
-        el=(op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5 : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
+        el=(op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==395||op==396||op==397 ? 11 : op==398||op==400 ? 15 : op==399||op==402||op==403||op==404 ? 13 : op==401 ? 9 : op==405 ? 7 : op==406 ? 8 : op==407 ? 28 : op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5 : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n),
         ne0=op==303 && (trap==rs_get(s,13) || trap==rs_get(s,14)) ? (x>=1 && x<=15 ? 16 : 23) : el
-    in op<0 || op>394 || h<0 || h+el>=1835008 ||
+    in op<0 || op>407 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
        (f302==1 && (trap<0 || trap>1024)) ||
        (op>=32 && op<=34 && (x<0 || x>1024)) ||
@@ -324,7 +324,7 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==22 ? ints_set(s,262144+p,81) :
     op==27 ? rs_emit_rodata_lea(s,p,x,rs_get(s,11)) :
     op==394 ? rs_b2(rs_s4(rs_s4(s,262144+p,94,95,184,5),262144+p+4,0,0,0,15),262144+p+8,5,80) :
-    op>=308 && op<=393 ? rs_emit_cli(s,262144+p,op) :
+    op>=308 && op<=407 ? rs_emit_cli(s,262144+p,op) :
     rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) : rs_put_i32(s,262144+p,(x==0?72:76)+35584+(28+8*x)*65536+603979776)) :
     op==307 ? rs_b1w(iterate(rs_fill,n,s,g,rs_get(s,4),262144+p),262144+p+n,232,rs_get(s,12)+22-(p+n+5)) :
     op==302 ? rs_b1w(rs_b1w(s,262144+p,184,b*256+x),262144+p+5,232,rs_get(s,12)+488-(p+10)) :
@@ -427,10 +427,23 @@ fn rs_emit_cli(s:ints,o:int,op:int) -> ints
     op==391 ? rs_s3(rs_s4(rs_s4(s,o,90,94,95,184),o+4,42,0,0,0),o+8,15,5,80) :
     op==392 ? rs_s3(rs_s4(rs_s4(s,o,90,94,95,184),o+4,49,0,0,0),o+8,15,5,80) :
     op==393 ? rs_b2(rs_s4(rs_s4(s,o,94,95,184,50),o+4,0,0,0,15),o+8,5,80) :
+    op==395 ? rs_s3(rs_s4(rs_s4(s,o,90,94,95,184),o+4,43,0,0,0),o+8,15,5,80) :
+    op==396 ? rs_s3(rs_s4(rs_s4(s,o,90,94,95,184),o+4,7,0,0,0),o+8,15,5,80) :
+    op==397 ? rs_s3(rs_s4(rs_s4(s,o,90,94,95,184),o+4,51,0,0,0),o+8,15,5,80) :
+    op==398 ? rs_s3(rs_s4(rs_s4(rs_s4(s,o,65,88,65,90),o+4,90,94,95,184),o+8,55,0,0,0),o+12,15,5,80) :
+    op==399 ? ints_set(rs_s4(rs_s4(rs_s4(s,o,65,90,90,94),o+4,95,184,32,1),o+8,0,0,15,5),o+12,80) :
+    op==400 ? rs_s3(rs_s4(rs_s4(rs_s4(s,o,65,88,65,90),o+4,90,94,95,184),o+8,54,0,0,0),o+12,15,5,80) :
+    op==401 ? ints_set(rs_s4(rs_s4(s,o,95,184,35,1),o+4,0,0,15,5),o+8,80) :
+    op==402 ? ints_set(rs_s4(rs_s4(rs_s4(s,o,65,90,90,94),o+4,95,184,233,0),o+8,0,0,15,5),o+12,80) :
+    op==403 ? ints_set(rs_s4(rs_s4(rs_s4(s,o,65,90,90,94),o+4,95,184,232,0),o+8,0,0,15,5),o+12,80) :
+    op==404 ? ints_set(rs_s4(rs_s4(rs_s4(s,o,65,90,90,94),o+4,95,184,13,0),o+8,0,0,15,5),o+12,80) :
+    op==405 ? rs_s3(rs_s4(s,o,94,95,72,139),o+4,4,55,80) :
+    op==406 ? rs_s4(rs_s4(s,o,88,94,95,72),o+4,137,4,55,80) :
+    op==407 ? rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(s,o,89,94,95,87),o+4,252,72,133,201),o+8,126,18,72,137),o+12,202,72,193,233),o+16,3,243,72,165),o+20,72,137,209,131),o+24,225,7,243,164) :
     ints_set(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(rs_s4(s,o,94,95,72,199),o+4,192,255,255,255),o+8,255,72,133,255),o+12,120,30,73,59),o+16,63,115,25,72),o+20,133,246,120,20),o+24,72,129,254,0),o+28,16,0,0,115),o+32,11,73,139,84),o+36,255,8,49,192),o+40,15,182,4,50),o+44,80);
 fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sk==0 && ((op>=22 && op<=29) || op==31 || (op>=308 && op<=394) || op==32 || op==33 || op==124 || op==125 || op==126 || op==167 || op==172 || op==302 || op==81 || op==83) ?
+  = sk==0 && ((op>=22 && op<=29) || op==31 || (op>=308 && op<=407) || op==32 || op==33 || op==124 || op==125 || op==126 || op==167 || op==172 || op==302 || op==81 || op==83) ?
       rs_write_op_go(s,i,g,op,raw,0,0,dr,p,op>=32 && op<=33 ? -8*(x+1) : x,op==302 ? (x+y<4 ? 4 : x+y) : y,x,0,op==83||op==126||op==167?((raw >> 25) & 1):0) :
     let cnt=rs_get(g,1),base=4+5*cnt,tb=base+4*op,t2=rs_get(g,tb+2),t3=rs_get(g,tb+3),
         at=base+rs_get(g,tb)+sk,n=rs_get(g,tb+1),
@@ -474,349 +487,17 @@ fn rs_emit_stub_prolog(s:ints,p:int) -> ints
     rs_b1w(rs_s3(rs_w4(rs_w4(rs_w4(rs_w4(s,o,1213553217,-1047927415,1141434817,1288222223),o+16,13436045,1275068416,-1070480343,1239451977),o+32,-2092367735,-906032960,-1991969419,-393655863),o+48,-1958163969,-2092316156,-1991702296,1976141056),o+64,239,65,82),o+67,233,-538);
 
 
-// Inlined-loop register-pinning pass (pure GS, offset-preserving in-place rewrite).
-// Uses scratch region s[1835008..1836999] (outside rs_publish_go's 1835008 ceiling).
-// Maps hot loop locals: r8=q (counter), r9=k (limit), r10=acc (accum), r11=cap0 (optional).
-// Scratch ALU: rax (top expr value), rcx (imm64 / rhs). ZERO push/pop, ZERO memory in hot loop.
-fn rl_wb(s:ints,pos:int,b:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(s,1835008+pos,b);
-fn rl_w32(s:ints,pos:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = rs_put_i32(s,1835008+pos,v);
-fn rl_out(s:ints,pos:int,b:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(rl_wb(s,pos,b),1836000,pos+1);
-fn rl_o2(s:ints,a:int,b:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let p=rs_get(s,1836000) in ints_set(rl_wb(rl_wb(s,p,a),p+1,b),1836000,p+2);
-fn rl_o3(s:ints,a:int,b:int,c:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let p=rs_get(s,1836000) in ints_set(rl_wb(rl_wb(rl_wb(s,p,a),p+1,b),p+2,c),1836000,p+3);
-fn rl_o4(s:ints,a:int,b:int,c:int,d:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let p=rs_get(s,1836000) in ints_set(rl_wb(rl_wb(rl_wb(rl_wb(s,p,a),p+1,b),p+2,c),p+3,d),1836000,p+4);
-fn rl_oi32(s:ints,v:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let p=rs_get(s,1836000) in ints_set(rl_w32(s,p,v),1836000,p+4);
-
-// mov r{8+ri}, slot (where ri in 0..3)
-fn rl_load_slot(s:ints,ri:int,slot:int) -> ints ensures ints_len(result)==ints_len(s) =
-  slot<0 ? s :
-  slot<4 ?
-    (let rex=slot==0 ? 73 : 77,
-         modrm=slot==0 ? (216+8*ri) : (224+8*(slot-1)+ri) in
-     rl_o3(s,rex,137,slot==0 ? (216+ri) : (192+8*(4+slot-1)+ri))) :
-  (let disp=-8*(slot+1) in
-   disp>=-128 && disp<=127 ?
-     rl_o4(s,76,139,69+8*ri,disp & 255) :
-     rl_oi32(rl_o3(s,76,139,133+8*ri),disp));
-
-// mov slot, r{8+ri} (where ri in 0..3)
-fn rl_store_slot(s:ints,ri:int,slot:int) -> ints ensures ints_len(result)==ints_len(s) =
-  slot<0 ? s :
-  slot<4 ?
-    (let rex=slot==0 ? 76 : 77,
-         modrm=slot==0 ? (195+8*ri) : (196+(slot-1)+8*ri) in
-     rl_o3(s,rex,137,modrm)) :
-  (let disp=-8*(slot+1) in
-   disp>=-128 && disp<=127 ?
-     rl_o4(s,76,137,69+8*ri,disp & 255) :
-     rl_oi32(rl_o3(s,76,137,133+8*ri),disp));
-
-fn rl_rx(s:ints,opc:int,m:int) -> ints ensures ints_len(result)==ints_len(s) =
-  rs_get(s,1836010)>0 ? rl_o2(s,opc,m) : rl_o3(s,72,opc,m);
-fn rl_im32(s:ints,opc:int,m8:int,lo:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let w=rs_get(s,1836010)==0 in
-  lo>=-128 && lo<=127 ? (w ? rl_o4(s,72,131,m8,lo & 255) : rl_o3(s,131,m8,lo & 255)) :
-  rl_oi32(w ? rl_o2(s,72,opc) : rl_out(s,rs_get(s,1836000),opc),lo);
-fn rl_mov_rax_r(s:ints,ri:int) -> ints ensures ints_len(result)==ints_len(s) =
-  rl_o3(s,rs_get(s,1836010)>0 ? 68 : 76,137,192+8*ri);
-fn rl_mov_rax_imm(s:ints,lo:int,hi:int) -> ints ensures ints_len(result)==ints_len(s) =
-  hi==0 && lo==0 ? rl_o2(s,49,192) :
-  hi==0 && lo>0 ? rl_oi32(rl_o3(s,72,199,192),lo) :
-  rl_oi32(rl_oi32(rl_o2(s,72,184),lo),hi);
-fn rl_mov_rcx_imm(s:ints,lo:int,hi:int) -> ints ensures ints_len(result)==ints_len(s) =
-  rl_oi32(rl_oi32(rl_o2(s,72,185),lo),hi);
-fn rl_alu_r(s:ints,op:int,ri:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let rx=rs_get(s,1836010)>0 ? 68 : 76, rb=rs_get(s,1836010)>0 ? 65 : 73 in
-  op==124 ? rl_o3(s,rx,1,192+8*ri) :
-  op==125 ? rl_o3(s,rx,41,192+8*ri) :
-  op==126 ? rl_o4(s,rb,15,175,192+ri) :
-  op==127 || op==135 ? rl_o3(s,rx,33,192+8*ri) :
-  op==128 || op==136 ? rl_o3(s,rx,9,192+8*ri) :
-  op==129 || op==137 ? rl_o3(s,rx,49,192+8*ri) : ints_set(s,1836001,0);
-fn rl_alu_imm32(s:ints,op:int,lo:int) -> ints ensures ints_len(result)==ints_len(s) =
-  op==124 ? rl_im32(s,5,192,lo) :
-  op==125 ? rl_im32(s,45,232,lo) :
-  op==126 ? (lo==2 ? rl_o3(s,72,1,192) : lo==3 ? rl_o4(s,72,141,4,64) : lo==5 ? rl_o4(s,72,141,4,128) : lo==9 ? rl_o4(s,72,141,4,192) : rl_oi32(rl_o3(s,72,105,192),lo)) :
-  op==127 || op==135 ? (lo>=0 ? rl_im32(s,37,224,lo) : rl_oi32(rl_o2(s,72,37),lo)) :
-  op==128 || op==136 ? rl_im32(s,13,200,lo) :
-  op==129 || op==137 ? rl_im32(s,53,240,lo) : ints_set(s,1836001,0);
-fn rl_alu_rsi(s:ints,op:int) -> ints ensures ints_len(result)==ints_len(s) =
-  op==124 ? rl_rx(s,1,240) : op==125 ? rl_rx(s,41,240) :
-  op==126 ? (rs_get(s,1836010)>0 ? rl_o3(s,15,175,198) : rl_o4(s,72,15,175,198)) :
-  op==127 || op==135 ? rl_rx(s,33,240) : op==128 || op==136 ? rl_rx(s,9,240) :
-  op==129 || op==137 ? rl_rx(s,49,240) : ints_set(s,1836001,0);
-fn rl_sub_rsi_rax(s:ints) -> ints ensures ints_len(result)==ints_len(s) = rl_rx(rl_rx(s,247,216),1,240);
-fn rl_has_k(s:ints,n:int,k:int) -> int =
-  (n>0 && rs_get(s,1836020)==k) || (n>1 && rs_get(s,1836023)==k) ||
-  (n>2 && rs_get(s,1836026)==k) || (n>3 && rs_get(s,1836029)==k) ||
-  (n>4 && rs_get(s,1836032)==k) ? 1 : 0;
-fn rl_alu_rdi(s:ints,op:int) -> ints ensures ints_len(result)==ints_len(s) =
-  op==124 ? rl_rx(s,1,248) : op==125 ? rl_rx(s,41,248) :
-  op==126 ? (rs_get(s,1836010)>0 ? rl_o3(s,15,175,199) : rl_o4(s,72,15,175,199)) :
-  op==127 || op==135 ? rl_rx(s,33,248) : op==128 || op==136 ? rl_rx(s,9,248) :
-  op==129 || op==137 ? rl_rx(s,49,248) : ints_set(s,1836001,0);
-fn rl_sub_rdi_rax(s:ints) -> ints ensures ints_len(result)==ints_len(s) = rl_rx(rl_rx(s,247,216),1,248);
-fn rl_spill_rax(s:ints,sp:int) -> ints ensures ints_len(result)==ints_len(s) =
-  sp<=0 || rs_get(s,1836020+3*(sp-1))!=3 ? s :
-  sp>6 ? ints_set(s,1836001,0) :
-  rl_has_k(s,sp-1,4)==0 ? ints_set(rl_rx(s,137,198),1836020+3*(sp-1),4) :
-  rl_has_k(s,sp-1,5)==0 ? ints_set(rl_rx(s,137,199),1836020+3*(sp-1),5) :
-  ints_set(s,1836001,0);
-fn rl_alu_rcx(s:ints,op:int) -> ints ensures ints_len(result)==ints_len(s) =
-  op==124 ? rl_rx(s,1,200) : op==125 ? rl_rx(s,41,200) :
-  op==126 ? (rs_get(s,1836010)>0 ? rl_o3(s,15,175,193) : rl_o4(s,72,15,175,193)) :
-  op==127 || op==135 ? rl_rx(s,33,200) : op==128 || op==136 ? rl_rx(s,9,200) :
-  op==129 || op==137 ? rl_rx(s,49,200) : ints_set(s,1836001,0);
-fn rl_alu_imm(s:ints,op:int,lo:int,hi:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let rm=rs_get(s,1836010) in
-  rm>0 && op==126 ? (let lm=(lo & rm) in lm==2 ? rl_o2(s,1,192) : lm==3 ? rl_o3(s,141,4,64) : lm==5 ? rl_o3(s,141,4,128) : lm==9 ? rl_o3(s,141,4,192) : rl_oi32(rl_o2(s,105,192),lm)) :
-  (hi==0 && lo>=0) || (hi==-1 && lo<0) ? rl_alu_imm32(s,op,lo) :
-  rs_get(s,1836007)==1 && lo==rs_get(s,1836008) && hi==rs_get(s,1836009) ? rl_alu_rcx(s,op) :
-  rl_alu_rcx(rl_mov_rcx_imm(s,lo,hi),op);
-fn rl_is_comm(op:int) -> int = op==124 || op==126 || op==127 || op==128 || op==129 || op==135 || op==136 || op==137 ? 1 : 0;
-fn rl_is_alu(op:int) -> int = op>=124 && op<=129 || op>=135 && op<=137 ? 1 : 0;
-fn rl_slot_reg(s:ints,slot:int) -> int =
-  slot==rs_get(s,1836002) ? 0 :
-  slot==rs_get(s,1836003) ? 1 :
-  slot==rs_get(s,1836004) ? 2 :
-  slot==rs_get(s,1836005) ? 3 : -1;
-
-// Virtual RPN stack at s[1836020 + 3*sp ..]: (kind, lo, hi). kind: 1=reg(0..3), 2=imm, 3=rax.
-// Top index stored at s[1836006].
-fn rl_push(s:ints,k:int,lo:int,hi:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let sp=rs_get(s,1836006) in
-  sp>=12 ? ints_set(s,1836001,0) :
-  ints_set(rs_s3(s,1836020+3*sp,k,lo,hi),1836006,sp+1);
-
-fn rl_emit_bin(s:ints,op:int,ak:int,al:int,ah:int,bk:int,bl:int,bh:int) -> ints
- ensures ints_len(result)==ints_len(s) =
-  ak==3 && bk==1 ? rl_push(rl_alu_r(s,op,bl),3,0,0) :
-  ak==3 && bk==2 ? rl_push(rl_alu_imm(s,op,bl,bh),3,0,0) :
-  ak==1 && bk==3 && rl_is_comm(op)==1 ? rl_push(rl_alu_r(s,op,al),3,0,0) :
-  ak==2 && bk==3 && rl_is_comm(op)==1 ? rl_push(rl_alu_imm(s,op,al,ah),3,0,0) :
-  ak==1 && bk==1 ? rl_push(op==124 ? rl_o4(s,rs_get(s,1836010)>0 ? 67 : 75,141,4,8*bl+al) : rl_alu_r(rl_mov_rax_r(s,al),op,bl),3,0,0) :
-  ak==1 && bk==2 ? rl_push(rl_alu_imm(rl_mov_rax_r(s,al),op,bl,bh),3,0,0) :
-  ak==2 && bk==1 && rl_is_comm(op)==1 ? rl_push(rl_alu_imm(rl_mov_rax_r(s,bl),op,al,ah),3,0,0) :
-  ak==4 && bk==3 && rl_is_comm(op)==1 ? rl_push(rl_alu_rsi(s,op),3,0,0) :
-  ak==4 && bk==3 && op==125 ? rl_push(rl_sub_rsi_rax(s),3,0,0) :
-  ak==3 && bk==4 ? rl_push(rl_alu_rsi(s,op),3,0,0) :
-  ak==4 && bk==1 ? rl_push(rl_alu_r(rl_rx(s,137,240),op,bl),3,0,0) :
-  ak==4 && bk==2 ? rl_push(rl_alu_imm(rl_rx(s,137,240),op,bl,bh),3,0,0) :
-  ak==1 && bk==4 && rl_is_comm(op)==1 ? rl_push(rl_alu_rsi(rl_mov_rax_r(s,al),op),3,0,0) :
-  ak==5 && bk==3 && rl_is_comm(op)==1 ? rl_push(rl_alu_rdi(s,op),3,0,0) :
-  ak==5 && bk==3 && op==125 ? rl_push(rl_sub_rdi_rax(s),3,0,0) :
-  ak==3 && bk==5 ? rl_push(rl_alu_rdi(s,op),3,0,0) :
-  ak==5 && bk==4 && rl_is_comm(op)==1 ? rl_push(rl_alu_rsi(rl_rx(s,137,248),op),3,0,0) :
-  ak==4 && bk==5 && rl_is_comm(op)==1 ? rl_push(rl_alu_rdi(rl_rx(s,137,240),op),3,0,0) :
-  ak==5 && bk==1 ? rl_push(rl_alu_r(rl_rx(s,137,248),op,bl),3,0,0) :
-  ak==5 && bk==2 ? rl_push(rl_alu_imm(rl_rx(s,137,248),op,bl,bh),3,0,0) :
-  ak==1 && bk==5 && rl_is_comm(op)==1 ? rl_push(rl_alu_rdi(rl_mov_rax_r(s,al),op),3,0,0) :
-  ints_set(s,1836001,0);
-
-
-fn rl_eq1(g:ints,a:int,b:int) -> int =
-  rs_tok(g,a,0)==rs_tok(g,b,0) && rs_tok(g,a,1)==rs_tok(g,b,1) && rs_tok(g,a,2)==rs_tok(g,b,2) ? 1 : 0;
-fn rl_eq2(g:ints,a:int,b:int) -> int =
-  rl_eq1(g,a,b)==1 && rl_eq1(g,a+1,b+1)==1 ? 1 : 0;
-fn rl_eq_seg(g:ints,a:int,b:int,h:int) -> int =
-  rl_eq2(g,a,b)==1 && (h<4 || rl_eq2(g,a+2,b+2)==1) &&
-  (h<6 || rl_eq2(g,a+4,b+4)==1) && (h<8 || rl_eq2(g,a+6,b+6)==1) &&
-  (h<10 || rl_eq2(g,a+8,b+8)==1) && (h<12 || rl_eq2(g,a+10,b+10)==1) ? 1 : 0;
-fn rl_xor_ok(g:ints,b0:int,elen:int,idx:int,h:int) -> int =
-  idx-h<0 || idx+h+2>=elen ? 0 :
-  (rs_tok(g,b0+idx+h+1,0)!=127 && rs_tok(g,b0+idx+h+1,0)!=135) ? 0 :
-  rs_tok(g,b0+idx+h+2,0)!=125 ? 0 :
-  rl_eq_seg(g,b0+idx-h,b0+idx+1,h)==1 ? h : 0;
-fn rl_find_xor(g:ints,b0:int,elen:int,idx:int) -> int =
-  let op=rs_tok(g,b0+idx,0) in
-  op!=128 && op!=136 ? 0 :
-  let h=rl_xor_ok(g,b0,elen,idx,2) in h>0 ? h :
-  let h=rl_xor_ok(g,b0,elen,idx,4) in h>0 ? h :
-  let h=rl_xor_ok(g,b0,elen,idx,6) in h>0 ? h :
-  let h=rl_xor_ok(g,b0,elen,idx,8) in h>0 ? h :
-  let h=rl_xor_ok(g,b0,elen,idx,10) in h>0 ? h :
-  rl_xor_ok(g,b0,elen,idx,12);
-fn rl_xor_clr(s:ints,idx:int) -> ints ensures ints_len(result)==ints_len(s) =
-  ints_set(s,1836100+idx,0);
-fn rl_xor_mark(s:ints,idx:int,g:ints,b0:int,elen:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let sk=rs_get(s,1836013) in
-  sk>0 ? ints_set(ints_set(s,1836013,sk-1),1836100+idx,2) :
-  let h=rl_find_xor(g,b0,elen,idx) in
-  h==0 ? s :
-  ints_set(ints_set(s,1836013,h+2),1836100+idx,1);
-fn rl_step(s:ints,idx:int,g:ints,b0:int) -> ints ensures ints_len(result)==ints_len(s) =
-  rs_get(s,1836001)==0 ? s :
-  let fl=rs_get(s,1836100+idx) in
-  fl==2 ? s :
-  let ti=b0+idx,op=(fl==1 ? 129 : rs_tok(g,ti,0)) in
-  false ? ints_set(s,1836001,0) :
-  op==32 ? (let r=rl_slot_reg(s,rs_tok(g,ti,1)) in r<0 ? ints_set(s,1836001,0) : rl_push(s,1,r,0)) :
-  op==66 ? rl_push(s,2,rs_tok(g,ti,1),rs_tok(g,ti,2)) :
-  rl_is_alu(op)==1 ?
-    (let sp=rs_get(s,1836006) in
-     sp<2 ? ints_set(s,1836001,0) :
-     let ao=1836020+3*(sp-2),bo=1836020+3*(sp-1),
-         s_sp=(rs_get(s,ao)!=3 && rs_get(s,bo)!=3 && sp>=3 ? rl_spill_rax(s,sp-2) : s) in
-     rs_get(s_sp,1836001)==0 ? s_sp :
-     rl_emit_bin(ints_set(s_sp,1836006,sp-2),op,rs_get(s_sp,ao),rs_get(s_sp,ao+1),rs_get(s_sp,ao+2),rs_get(s_sp,bo),rs_get(s_sp,bo+1),rs_get(s_sp,bo+2))) :
-  ints_set(s,1836001,0);
-
-fn rl_find_cap(old:int,idx:int,g:ints,b0:int,q:int,k:int,acc:int) -> int =
-  old!=-1 ? old :
-  let ti=b0+idx,op=rs_tok(g,ti,0),sl=rs_tok(g,ti,1) in
-  op==32 && sl!=q && sl!=k && sl!=acc ? sl : -1;
-fn rl_ring_ok(old:int,idx:int,g:ints,b0:int) -> int =
-  old==0 ? 0 :
-  let op=rs_tok(g,b0+idx,0) in
-  op==32 || op==66 || op==124 || op==125 || op==126 || op==127 || op==128 || op==129 || op==135 || op==136 || op==137 ? 1 : 0;
-fn rl_ring_mask(g:ints,b0:int,blen:int) -> int =
-  blen<3 ? 0 :
-  let m=rs_tok(g,b0+blen-2,1) in
-  (rs_tok(g,b0+blen-1,0)==135 || rs_tok(g,b0+blen-1,0)==127) && rs_tok(g,b0+blen-2,0)==66 &&
-  rs_tok(g,b0+blen-2,2)==0 && m>0 && (m & (m+1))==0 &&
-  iterate(rl_ring_ok,blen-2,1,g,b0)==1 ? m : 0;
-fn rl_find_imm64(old:int,idx:int,g:ints,b0:int) -> int =
-  old==-2 ? -2 :
-  let ti=b0+idx,lo=rs_tok(g,ti,1),hi=rs_tok(g,ti,2) in
-  rs_tok(g,ti,0)!=66 || (hi==0 && lo>=0) || (hi==-1 && lo<0) ? old :
-  old==-1 ? ti :
-  rs_tok(g,old,1)==lo && rs_tok(g,old,2)==hi ? old : -2;
-
-fn rl_find_tail(old:int,idx:int,g:ints,i:int,count:int) -> int =
-  old>=0 ? old :
-  let j=i+4+idx in
-  j+6>count ? -1 :
-  rs_tok(g,j,0)==33 && rs_tok(g,j+1,0)==32 && rs_tok(g,j+2,0)==66 && rs_tok(g,j+2,1)==1 && rs_tok(g,j+2,2)==0 &&
-  rs_tok(g,j+3,0)==124 && rs_tok(g,j+4,0)==33 && rs_tok(g,j+5,0)==12 && rs_tok(g,j+5,3)==i &&
-  rs_tok(g,j+1,1)==rs_tok(g,j+4,1) && rs_tok(g,j+1,1)==rs_tok(g,i,1) ? j : -1;
-
-fn rl_copy_byte(s:ints,idx:int,dst:int) -> ints ensures ints_len(result)==ints_len(s) =
-  ints_set(s,262144+dst+idx,rs_get(s,1835008+idx));
-
-fn rl_prologue(s:ints,g:ints,b0:int,blen:int,q:int,k:int,acc:int,cap0:int,rm:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let ih=rm>0 ? -1 : iterate(rl_find_imm64,blen,-1,g,b0),
-      hv=ih>=0 ? 1 : 0,hlo=ih>=0 ? rs_tok(g,ih,1) : 0,hhi=ih>=0 ? rs_tok(g,ih,2) : 0,
-      s0=rs_s4(rs_s4(rs_s4(s,1836000,0,1,q,k),1836004,acc,cap0,0,hv),1836008,hlo,hhi,rm,0),
-      s1=rl_load_slot(rl_load_slot(rl_load_slot(rl_load_slot(s0,0,q),1,k),2,acc),3,cap0),
-      s2=iterate(rl_xor_mark,blen,ints_set(iterate(rl_xor_clr,blen,s1),1836013,0),g,b0,blen) in
-  hv==1 ? rl_mov_rcx_imm(s2,hlo,hhi) : s2;
-
-fn rl_wjmp32(s:ints,pos:int,tgt:int) -> ints ensures ints_len(result)==ints_len(s) =
-  rs_put_i32(ints_set(s,262144+pos,233),262144+pos+1,tgt-(pos+5));
-
-fn rl_try_cave(s:ints,g:ints,i:int,blen:int,q:int,k:int,acc:int,cap0:int,p_hdr:int,p_done:int,rm:int) -> ints
- ensures ints_len(result)==ints_len(s) =
-  let cp=rs_get(s,1836011),ce=rs_get(s,1836012),elen=rm>0 ? blen-2 : blen in
-  p_done-p_hdr<5 || cp<=0 || cp+64>ce ? s :
-  let s1=rl_prologue(s,g,i+4,elen,q,k,acc,cap0,rm),
-      // entry guard: cmp r8,r9; jge ldone (0f 8d rel32)
-      s2=rl_o2(rl_o4(rl_o3(s1,77,57,200),15,141,0,0),0,0),
-      jg_pos=rs_get(s2,1836000)-4,
-      // lea rdx,[r9-1] (49 8d 51 ff); cmp r8,rdx; jge ltail (7d 00)
-      s3=rl_o2(rl_o3(rl_o4(s2,73,141,81,255),72,57,208),125,0),
-      jt_pos=rs_get(s3,1836000)-1,
-      lpair=rs_get(s3,1836000),
-      // iter 0
-      s4=iterate(rl_step,elen,s3,g,i+4),
-      ok0=rs_get(s4,1836001)==1 && rs_get(s4,1836006)==1 && rs_get(s4,1836020)==3 ? 1 : 0,
-      s5=rl_o3(rl_o3(ints_set(s4,1836006,0),73,137,194),73,255,192),
-      // iter 1
-      s6=iterate(rl_step,elen,s5,g,i+4),
-      ok1=rs_get(s6,1836001)==1 && rs_get(s6,1836006)==1 && rs_get(s6,1836020)==3 ? 1 : 0,
-      s7=rl_o3(rl_o3(rl_o3(ints_set(s6,1836006,0),73,137,194),73,255,192),72,57,208),
-      rb=lpair-(rs_get(s7,1836000)+2) in
-  ok0==0 || ok1==0 || rb<(-128) || rb>127 ? s :
-  let s8=rl_o2(s7,124,rb & 255),
-      ltail=rs_get(s8,1836000),
-      rt=ltail-(jt_pos+1) in
-  rt<0 || rt>127 ? s :
-  let s9=rl_o2(rl_o3(rl_wb(s8,jt_pos,rt),77,57,200),125,0),
-      jte_pos=rs_get(s9,1836000)-1,
-      s10=iterate(rl_step,elen,s9,g,i+4),
-      s11=rl_o3(rl_o3(s10,73,137,194),73,255,192),
-      lmsk=rs_get(s11,1836000),
-      rte=lmsk-(jte_pos+1),
-      s12=rm>0 ? rl_oi32(rl_o3(rl_wb(s11,jte_pos,rte),65,129,226),rm) : rl_wb(s11,jte_pos,rte),
-      ldone=rs_get(s12,1836000),
-      s13=rl_store_slot(rl_store_slot(rl_w32(s12,jg_pos,ldone-(jg_pos+4)),0,q),2,acc),
-      tot=rs_get(s13,1836000) in
-  rte<0 || rte>127 || cp+tot+5>ce ? s :
-  let s14=rl_wjmp32(iterate(rl_copy_byte,tot,s13,cp),cp+tot,p_done),
-      s15=rl_wjmp32(s14,p_hdr,cp) in
-  ints_set(s15,1836011,cp+tot+5);
-
-fn rl_try_emit(s:ints,g:ints,i:int,j:int,q:int,k:int,acc:int,cap0:int,p_hdr:int,p_done:int) -> ints
- ensures ints_len(result)==ints_len(s) =
-  let span=p_done-p_hdr,blen=j-(i+4) in
-  span<24 || blen<1 || blen>64 || acc==q || acc==k ? s :
-  let rm=rl_ring_mask(g,i+4,blen),elen=rm>0 ? blen-2 : blen,
-      s_cave=(blen<=16 ? rl_try_cave(s,g,i,blen,q,k,acc,cap0,p_hdr,p_done,rm) : s) in
-  rs_get(s_cave,1836011)!=rs_get(s,1836011) ? s_cave :
-  let s1=rl_prologue(s,g,i+4,elen,q,k,acc,cap0,rm),
-      lentry=rs_get(s1,1836000),
-      // entry guard: cmp r8,r9 (4d 39 c8); jge ldone (7d 00)
-      s2=rl_o2(rl_o3(s1,77,57,200),125,0),
-      jge_pos=lentry+4,
-      lhot=lentry+5,
-      // emit pure register body (elen excludes hoisted & mask)
-      s3=iterate(rl_step,elen,s2,g,i+4),
-      sp_end=rs_get(s3,1836006),
-      ok=rs_get(s3,1836001)==1 && sp_end==1 && rs_get(s3,1836020)==3 ? 1 : 0 in
-  ok==0 ? s :
-  // bottom-tested latch: mov r10,rax; inc r8; cmp r8,r9; jl lhot (7c rel8)
-  let s4=rl_o3(rl_o3(rl_o3(s3,73,137,194),73,255,192),77,57,200),
-      rel_back=lhot-(rs_get(s4,1836000)+2) in
-  rel_back<(-128) || rel_back>127 ? rl_try_cave(s,g,i,blen,q,k,acc,cap0,p_hdr,p_done,rm) :
-  let s5a=rl_o2(s4,124,rel_back & 255),
-      // hoisted epilogue mask: and r10d, rm (41 81 e2 imm32) when rm>0
-      s5=rm>0 ? rl_oi32(rl_o3(s5a,65,129,226),rm) : s5a,
-      rel_exit=rs_get(s5,1836000)-(lentry+5) in
-  rel_exit<0 || rel_exit>127 ? s :
-  let s6=rl_wb(s5,jge_pos,rel_exit),
-      s7=rl_store_slot(rl_store_slot(s6,0,q),2,acc),
-      rem=span-rs_get(s7,1836000) in
-  rem<0 ? rl_try_cave(s,g,i,blen,q,k,acc,cap0,p_hdr,p_done,rm) :
-  let s8=rem==0 ? s7 : (rem>=2 && rem<=129 ? rl_o2(s7,235,rem-2) : s7),
-      ftot=rs_get(s8,1836000) in
-  ftot>span || (rem!=0 && (rem<2 || rem>129)) ? s :
-  iterate(rl_copy_byte,ftot,s8,p_hdr);
-
-fn rl_chk_jmp(old:int,t:int,g:ints,lo:int,hi:int) -> int =
-  old!=0 ? 1 :
-  let op=rs_tok(g,t,0) in
-  (op==4 || op==5 || op==12 || op==13) ?
-    (let rf=rs_tok(g,t,3) in rf>lo && rf<hi ? 1 : 0) : 0;
-fn rs_regloop_one(s:ints,i:int,g:ints,count:int) -> ints ensures ints_len(result)==ints_len(s) =
-  i+10>count ? s :
-  rs_tok(g,i,0)!=32 || rs_tok(g,i+1,0)!=32 || rs_tok(g,i+2,0)!=89 || rs_tok(g,i+3,0)!=13 ? s :
-  let q=rs_tok(g,i,1),k=rs_tok(g,i+1,1),z=rs_tok(g,i+3,3) in
-  iterate(rl_chk_jmp,count,0,g,i,z)!=0 ? s :
-  q<0 || k<0 || q==k ? s :
-  let j=iterate(rl_find_tail,64,-1,g,i,count) in
-  j<0 || z!=j+6 ? s :
-  let acc=rs_tok(g,j,1),cap0=iterate(rl_find_cap,j-(i+4),-1,g,i+4,q,k,acc),
-      p_hdr=(rs_rw(s,i) & 2097151),p_done=(rs_rw(s,z) & 2097151) in
-  rl_try_emit(s,g,i,j,q,k,acc,cap0,p_hdr,p_done);
-
-fn rs_regloop_pass(s:ints,count:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
-  let ce=rs_get(s,12),rb=rs_get(s,11),
-      s0=ints_set(ints_set(s,1836011,ce+560),1836012,rb) in
-  iterate(rs_regloop_one,count,s0,g,count);
-
 fn rs_after_span_go(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rbase>1835008 ? rs_bad(s) :
     let y0=rs_get(s,13),y1=rs_get(s,14) in
-    rs_publish(rs_regloop_pass(iterate(rs_write,count,rs_emit_stub_prolog((iterate(rs_emit_tramp,15,iterate(rs_emit_tramp,15,rs_emit_stub_load_trap(rs_emit_stub_load_trap(rs_put_i32(iterate(rs_emit_pin_ls,4,rs_b2(rs_put_i32(iterate(rs_emit_pin_ls,4,(rs_b2(s,11,rbase,code_end)),code_end,0),262144+code_end+16,609520968),262144+code_end+20,8,195),code_end+22,1),262144+code_end+38,-1009613496),code_end+42,(y0>=0?(rs_rw(s,y0) & 2097151):-1)),code_end+70,(y1>=0?(rs_rw(s,y1) & 2097151):-1)),code_end+98,code_end+42),code_end+293,code_end+70)),code_end+488),g),count,g),entry,g);
+    rs_publish(iterate(rs_write,count,rs_emit_stub_prolog((iterate(rs_emit_tramp,15,iterate(rs_emit_tramp,15,rs_emit_stub_load_trap(rs_emit_stub_load_trap(rs_put_i32(iterate(rs_emit_pin_ls,4,rs_b2(rs_put_i32(iterate(rs_emit_pin_ls,4,(rs_b2(s,11,rbase,code_end)),code_end,0),262144+code_end+16,609520968),262144+code_end+20,8,195),code_end+22,1),262144+code_end+38,-1009613496),code_end+42,(y0>=0?(rs_rw(s,y0) & 2097151):-1)),code_end+70,(y1>=0?(rs_rw(s,y1) & 2097151):-1)),code_end+98,code_end+42),code_end+293,code_end+70)),code_end+488),g),entry,g);
 
 fn rs_after_span(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
     let code_end=rs_get(s,1) in
-    rs_after_span_go(s,count,entry,g,code_end,(let __ia1021_0=code_end+1072 in let __lv1021_0=(__ia1021_0 & 15) in __lv1021_0==0 ? __ia1021_0 : __ia1021_0+(16-__lv1021_0)));
+    rs_after_span_go(s,count,entry,g,code_end,(let __ia1021_0=code_end+560 in let __lv1021_0=(__ia1021_0 & 15) in __lv1021_0==0 ? __ia1021_0 : __ia1021_0+(16-__lv1021_0)));
 fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let j0=jt-p-end_off in ok==1 && j0>=-128 && j0<=127 ? rs_set2(s,16+i,raw+67108864,15,1) : s;

@@ -538,7 +538,7 @@ static int gs_kw_skip(const u8 *s, u64 len) {
 static int gs_pure_builtin_skip(const u8 *s, u64 len) {
     static const char *const bs[] = {
         "sys_exit", "sys_exit_group", "sys_mmap_rw",
-        "buf_byte", "buf_set_byte", "buf_len",
+        "buf_byte", "buf_set_byte", "buf_u64", "buf_set_u64", "buf_copy", "buf_len",
         "wr64", "rd64", "wr32", "rd32", "wr16", "rd16", "wr8", "rd8",
         "cli_argc", "cli_argv_byte", "cli_argv_ptr", "iterate",
         0
