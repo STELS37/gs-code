@@ -4369,6 +4369,14 @@ jobs:
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sensors-conf-hdr-pure-gs/sensors_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "a9a20bb042cc8472df936b4db0ccf4940839c03f2a7a7ce4888a1949bba7d28a"
       - name: Verify systemd-networkd-kind-tun-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-kind-tun-hdr-pure-gs/systemd_networkd_kind_tun_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "84bbc076790363b81a49b2ae3c831828f42ba022e19980c42da90819d787bfd1"
+      - name: Verify mysqld-exporter-cnf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mysqld-exporter-cnf-hdr-pure-gs/mysqld_exporter_cnf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "9c616f1533ed5ddabf51da42638801451185a2e992b9dd6e48f11b4aff53f53f"
+      - name: Verify nitro-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nitro-json-cfg-hdr-pure-gs/nitro_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "40899235901dbdbfef3f786fe29ee97d214bfe341f7facdd5b7dde4c006ed42b"
+      - name: Verify postgres-exporter-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/postgres-exporter-yaml-cfg-hdr-pure-gs/postgres_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "f25eb3f99c34b5513fff6ff091aa3b83fa92a56bbdba84a9949948083c92ed20"
+      - name: Verify systemd-networkd-kind-tap-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-kind-tap-hdr-pure-gs/systemd_networkd_kind_tap_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "584350bb4484bc680f59f4d42266fa1c837eb41b5cde0af76928d455a3ca973c"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
