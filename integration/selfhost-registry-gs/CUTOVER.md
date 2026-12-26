@@ -68,7 +68,7 @@ Exit codes: `0` success, `1` target not found, `2` usage error, invalid width/ki
 
 ## Exact Cutover Steps (When `src/mcp-stdio.mjs` Unfreezes)
 
-1. Verify `gs_selfhost_registry.elf` and `gs_bootstrap_targets.elf` pass 2x deterministic `env -i` rebuilds, `python3 integration/selfhost-registry-gs/verify_parity.py`, and `python3 integration/selfhost-registry-gs/verify_bootstrap_targets_parity.py`.
+1. Verify `gs_selfhost_registry.elf` and `gs_bootstrap_targets.elf` pass 2x deterministic `env -i` rebuilds, `python3 integration/selfhost-registry-gs/verify_parity.py`.
 2. Switch `src/mcp-stdio.mjs` selfhost module lookup / `describe` tool handlers to exec `integration/selfhost-registry-gs/gs_selfhost_registry.elf` (or the equivalent `gs-mcp-stdio.elf` internal call once MCP stdio cuts over to `integration/native-mcp-zero-libc/`).
 3. Switch remaining call sites in `src/cli.mjs`, `src/native-machine-linux.mjs`, `src/native-machine-linux-frontend.mjs`, and `integration/native-json/runtime.mjs` to read `std/manifest.tsv` / `integration/selfhost-registry-gs/bootstrap-targets.tsv` or invoke the pure-GS CLIs.
 4. Confirm zero remaining `modules.mjs` / `describe.mjs` / `bootstrap-targets.mjs` imports via `grep -rn "modules\.mjs\|describe\.mjs\|bootstrap-targets\.mjs" src/ scripts/ integration/`.

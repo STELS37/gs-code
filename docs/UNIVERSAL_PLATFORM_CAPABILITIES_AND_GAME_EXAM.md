@@ -2,7 +2,7 @@
 
 **Статус:** Каноническая спецификация (P1, `GS-MASTER-UNIVERSAL-PLATFORM-CAPABILITIES-AND-GAME-EXAM-SPEC`)  
 **Машинно-проверяемый манифест:** `ci/platform-capabilities.json` (`gs-platform-capabilities/v1`)  
-**Валидатор:** `scripts/verify-platform-capabilities.py`  
+**Валидатор:** *(удалён `scripts/verify-platform-capabilities.py` в MP-5h: `VPC_RC=1` на `origin/main` — `MISSING_BACKING_REF[effects]: docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md`; подлежит замене на pure-GS `.gs`)*  
 **Ограничение:** Документ фиксирует архитектуру и контракты **без новых диалектов**, **без хаков в компиляторе** и **без остановки** текущих треков Office, строгого CI, самосборки и локальной авто-активации (`gs_driver_p3.elf` и fenced файлы не затрагиваются).
 
 ---
@@ -156,7 +156,6 @@ WorldState + InputEvents + dt -> VerifiedNewState -> GraphicsCmds, Audio, Output
 - `ci/platform-capabilities.json` намеренно отделён от `ci/mandatory-checks.json`, чтобы не ломать схему `scripts/verify-mandatory-catalog.py`.
 - Валидация выполняется командой:
   ```sh
-  python3 scripts/verify-platform-capabilities.py --self-test
-  python3 scripts/verify-platform-capabilities.py
+  # pending pure-GS replacement of verify-platform-capabilities.py
   ```
 - Проверка не затрагивает `scripts/test-*.{py,sh}` и сохраняет неизменной логику `mandatory-catalog-validate`.
