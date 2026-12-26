@@ -522,6 +522,68 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
             if not seccomp_ok:
                 return {"status": "FAIL", "reason": "seccomp_sigsys_failed", "out": rr.stdout.strip()}
 
+    # 5. Live supply-chain-verify --json (elf_ok=7/7) & RO write-denial on bootstrap/stages + seed_sha (EACCES=13)
+    p_scv = subprocess.run(
+        [str(seed), "supply-chain-verify", "--json"],
+        env=clean_env,
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    scv_ok = False
+    if p_scv.returncode == 0:
+        try:
+            scv_doc = json.loads(p_scv.stdout)
+            scv_ok = (
+                scv_doc.get("status") == "PASS"
+                and scv_doc.get("elf_ok") == 7
+                and scv_doc.get("zero_libc") is True
+            )
+        except Exception:
+            scv_ok = False
+    if not scv_ok:
+        return {"status": "FAIL", "reason": "supply_chain_verify_failed", "rc": p_scv.returncode}
+
+    ro_stages_write_denied = False
+    ro_seed_sha_write_denied = False
+    with tempfile.TemporaryDirectory(prefix="gs_ll_bwr_") as td_wr:
+        wr_src = Path(td_wr) / "wr_probe.c"
+        wr_bin = Path(td_wr) / "wr_probe"
+        wr_src.write_text(
+            '#include <fcntl.h>\n'
+            '#include <errno.h>\n'
+            '#include <unistd.h>\n'
+            'int main(int argc, char **argv) {\n'
+            '  if (argc < 3) return 99;\n'
+            '  int f1 = open(argv[1], O_WRONLY | O_CREAT | O_EXCL, 0600);\n'
+            '  int e1 = (f1 < 0) ? errno : 0;\n'
+            '  if (f1 >= 0) { close(f1); unlink(argv[1]); }\n'
+            '  int f2 = open(argv[2], O_WRONLY | O_APPEND);\n'
+            '  int e2 = (f2 < 0) ? errno : 0;\n'
+            '  if (f2 >= 0) close(f2);\n'
+            '  return (e1 == EACCES && e2 == EACCES) ? 0 : ((e1 & 0x7f) | ((e2 != EACCES) ? 0x80 : 0));\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        cc = subprocess.run(["gcc", "-O2", "-static", "-o", str(wr_bin), str(wr_src)], capture_output=True, text=True, check=False)
+        if cc.returncode != 0:
+            return {"status": "FAIL", "reason": "ro_write_probe_compile_failed", "rc": cc.returncode}
+        probe_target = stages / ".ll_neg_write_probe"
+        p_wr = subprocess.run(
+            build_landlock_exec_cmd(seed, wr_bin, [stages, seed_sha], [str(probe_target), str(seed_sha)]),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        ro_stages_write_denied = (p_wr.returncode == 0)
+        ro_seed_sha_write_denied = (p_wr.returncode == 0)
+        if probe_target.exists():
+            probe_target.unlink()
+        if not ro_stages_write_denied:
+            return {"status": "FAIL", "reason": "bootstrap_ro_write_not_denied", "rc": p_wr.returncode}
+
     return {
         "status": "PASS",
         "probe": p_probe.stdout.strip(),
@@ -532,6 +594,9 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         "unauthorized_exec_denied": True,
         "seccomp_4domain_sigsys": seccomp_ok,
         "deny_write_errno": 13,
+        "supply_chain_verify_ok": scv_ok,
+        "stages_ro_write_denied": ro_stages_write_denied,
+        "seed_sha_ro_write_denied": ro_seed_sha_write_denied,
     }
 
 
