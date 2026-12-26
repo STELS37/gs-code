@@ -723,13 +723,14 @@
       "source": "scripts/test-office-2048-e2e.py",
       "tool": "python3",
       "inputs": [
+        "std/office_2048_contract.gs",
         "scripts/test-office-2048-e2e.py"
       ],
       "dependencies": [
         "python3"
       ],
       "expected_result": "exit 0",
-      "real_failure_mode": "Office 2048 E2E scenario regression (calc/screen/decision/export/policy change)",
+      "real_failure_mode": "Office 2048 Frame-ABI single-call batch E2E regression (calc/screen/decision/export/policy change)",
       "cmd": [
         "python3",
         "scripts/test-office-2048-e2e.py"
@@ -791,6 +792,25 @@
       "cmd": [
         "python3",
         "scripts/bench-collective-tx-20.py"
+      ]
+    },
+    {
+      "id": "test-greenchat-e2e",
+      "category": "greenchat-e2e",
+      "source": "scripts/test-greenchat-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "std/greenchat_e2e_contract.gs",
+        "scripts/test-greenchat-e2e.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "GreenChat Frame-ABI E2E contract, message membership, source identity, or history preservation regression",
+      "cmd": [
+        "python3",
+        "scripts/test-greenchat-e2e.py"
       ]
     }
   ]
