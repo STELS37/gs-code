@@ -16,6 +16,7 @@ PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"
 CACHE_DIR="$ROOT/.gs-cache"
 CAS_DIR="$CACHE_DIR/cas"
+SEED_BIN="$ROOT/bootstrap/gs-seed.x86_64.elf"
 
 resolve_elf() {
   for _c in "$@"; do
@@ -27,9 +28,9 @@ resolve_elf() {
   printf '%s\n' "$1"
 }
 
-if [ -f "$CAS_DIR/native-record-instruction-atlas.s32" ]; then
+if [ -f "$CAS_DIR/native-record-instruction-atlas.s32" ] && [ -x "$CAS_DIR/native-record-elf-linker-linux.elf" ]; then
   GEN_DIR="$CAS_DIR"
-elif [ -f "$PURE_DIR/gen/native-record-instruction-atlas.s32" ]; then
+elif [ -f "$PURE_DIR/gen/native-record-instruction-atlas.s32" ] && [ -x "$PURE_DIR/gen/native-record-elf-linker-linux.elf" ]; then
   GEN_DIR="$PURE_DIR/gen"
 else
   GEN_DIR="$ROOT/bootstrap/stages"
@@ -44,7 +45,7 @@ SHA256_ELF=$(resolve_elf "$CAS_DIR/gs_sha256.elf" "$PURE_DIR/bin/gs_sha256.elf")
 PACK_LE_ELF=$(resolve_elf "$CAS_DIR/gs_pack_le.elf" "$PURE_DIR/bin/gs_pack_le.elf")
 ENV_EXEC_ELF=$(resolve_elf "$CAS_DIR/gs_env_exec.elf" "$PURE_DIR/bin/gs_env_exec.elf")
 OD_READ_ELF=$(resolve_elf "$CAS_DIR/gs_od_read.elf" "$PURE_DIR/bin/gs_od_read.elf")
-BUILD_ELF=$(resolve_elf "$CAS_DIR/gs_build.elf" "$BUILD_ELF" "$DRIVER_ELF")
+BUILD_ELF=$(resolve_elf "$CAS_DIR/gs_build.elf" "$ROOT/scripts/pure-gs/gs_build.elf" "$DRIVER_ELF")
 DETECT_SCALARS_ELF=$(resolve_elf "$CAS_DIR/gs_detect_scalars.elf" "$PURE_DIR/bin/gs_detect_scalars.elf")
 CLOCK_MS_ELF=$(resolve_elf "$CAS_DIR/gs_clock_ms.elf" "$PURE_DIR/bin/gs_clock_ms.elf")
 
