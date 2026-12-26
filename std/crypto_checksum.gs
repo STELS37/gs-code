@@ -149,57 +149,35 @@ fn std_crc32_s8_t0_poly_s(tbl:int, i:int, poly:int) -> int =
   tbl + (vw & 0);
 
 effect(mmap)
-/// [crypto checksum] std crc32 s8 tn poly s. Params: (tbl, i, ctx). Returns: int (tbl; fills T[t][0..255] from T[t-1]).
-fn std_crc32_s8_tn_poly_s(tbl:int, i:int, ctx:int) -> int =
-  let t = buf_u64(ctx, 0) in
-  let poly = buf_u64(ctx, 8) in
+/// [crypto checksum] std crc32 s8 tn poly s. Params: (tbl, i, tp). Returns: int (tbl; fills T[t][0..255] from T[t-1]; tp = t | (poly << 8)).
+fn std_crc32_s8_tn_poly_s(tbl:int, i:int, tp:int) -> int =
+  let t = tp & 255 in
+  let poly = (tp >> 8) & 4294967295 in
   let prev = buf_u64(tbl, ((t - 1) << 10) + (i << 2)) & 4294967295 in
   let vw = std_crc32c_s8_put_u32(tbl, (t << 10) + (i << 2), std_crc32_step_poly(prev, 0, poly)) in
   tbl + (vw & 0);
 
 effect(mmap)
-/// [crypto checksum] std crc32 s8 slice poly s. Params: (tbl, k, ctx). Returns: int (tbl; builds slices T1..T7).
-fn std_crc32_s8_slice_poly_s(tbl:int, k:int, ctx:int) -> int =
-  let _w = buf_set_u64(ctx, 0, k + 1) in
-  iterate(std_crc32_s8_tn_poly_s, 256, tbl, ctx + (_w & 0));
+/// [crypto checksum] std crc32 s8 slice poly s. Params: (tbl, k, poly). Returns: int (tbl; builds slices T1..T7 without scratch buffer).
+fn std_crc32_s8_slice_poly_s(tbl:int, k:int, poly:int) -> int =
+  iterate(std_crc32_s8_tn_poly_s, 256, tbl, (k + 1) | ((poly & 4294967295) << 8));
 
 effect(mmap)
-/// [crypto checksum] std crc32 s8 init poly. Params: (tbl, poly, ctx). Returns: int (0; initializes 8192 B Slice-by-8 table for poly; ctx needs 16 B).
-fn std_crc32_s8_init_poly(tbl:int, poly:int, ctx:int) -> int =
-  let _p = buf_set_u64(ctx, 8, poly & 4294967295) in
-  let t0 = iterate(std_crc32_s8_t0_poly_s, 256, tbl, poly & 4294967295) in
-  iterate(std_crc32_s8_slice_poly_s, 7, t0, ctx + (_p & 0)) & 0;
+/// [crypto checksum] std crc32 s8 init poly. Params: (tbl, poly). Returns: int (0; initializes 8192 B Slice-by-8 table for poly with zero scratch buffer).
+fn std_crc32_s8_init_poly(tbl:int, poly:int) -> int =
+  let p = poly & 4294967295 in
+  let t0 = iterate(std_crc32_s8_t0_poly_s, 256, tbl, p) in
+  iterate(std_crc32_s8_slice_poly_s, 7, t0, p) & 0;
 
 effect(mmap)
-/// [crypto checksum] std crc32c s8 t0 s. Params: (tbl, i, u). Returns: int (tbl; fills T0[0..255]).
-fn std_crc32c_s8_t0_s(tbl:int, i:int, u:int) -> int =
-  let v = std_crc32c_step_u32(0, i) in
-  let vw = std_crc32c_s8_put_u32(tbl, i << 2, v) in
-  tbl + ((vw + u) & 0);
-
-effect(mmap)
-/// [crypto checksum] std crc32c s8 tn s. Params: (tbl, i, t). Returns: int (tbl; fills T[t][0..255] from T[t-1]).
-fn std_crc32c_s8_tn_s(tbl:int, i:int, t:int) -> int =
-  let prev = buf_u64(tbl, ((t - 1) << 10) + (i << 2)) & 4294967295 in
-  let v = std_crc32c_step_u32(prev, 0) in
-  let vw = std_crc32c_s8_put_u32(tbl, (t << 10) + (i << 2), v) in
-  tbl + (vw & 0);
-
-effect(mmap)
-/// [crypto checksum] std crc32c s8 slice s. Params: (tbl, k, u). Returns: int (tbl; builds slices T1..T7).
-fn std_crc32c_s8_slice_s(tbl:int, k:int, u:int) -> int =
-  iterate(std_crc32c_s8_tn_s, 256, tbl + (u & 0), k + 1);
-
-effect(mmap)
-/// [crypto checksum] std crc32c s8 init. Params: (tbl). Returns: int (0; initializes 8192 B Slice-by-8 table).
+/// [crypto checksum] std crc32c s8 init. Params: (tbl). Returns: int (0; initializes 8192 B Castagnoli Slice-by-8 table via std_crc32_s8_init_poly).
 fn std_crc32c_s8_init(tbl:int) -> int =
-  let t0 = iterate(std_crc32c_s8_t0_s, 256, tbl, 0) in
-  iterate(std_crc32c_s8_slice_s, 7, t0, 0) & 0;
+  std_crc32_s8_init_poly(tbl, 2197175160);
 
 effect(mmap)
-/// [crypto checksum] std crc32 ieee s8 init. Params: (tbl, ctx). Returns: int (0; initializes 8192 B IEEE 802.3 Slice-by-8 table; ctx needs 16 B).
+/// [crypto checksum] std crc32 ieee s8 init. Params: (tbl, ctx). Returns: int (0; initializes 8192 B IEEE 802.3 Slice-by-8 table; ctx ignored for ABI compat).
 fn std_crc32_ieee_s8_init(tbl:int, ctx:int) -> int =
-  std_crc32_s8_init_poly(tbl, 3988292384, ctx);
+  std_crc32_s8_init_poly(tbl, 3988292384) + (ctx & 0);
 
 effect(mmap)
 /// [crypto checksum] std crc32 ieee s8 b s. Params: (crc, i, ptr). Returns: int (IEEE 802.3 byte tail update).

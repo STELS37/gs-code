@@ -142,7 +142,7 @@ fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr
   let w1 = std_wal_write_u32_le(out_ptr, total, 4, pay_len) in
   let w2 = std_wal_write_u64_le(out_ptr, total, 8, seq) in
   let w3 = std_wal_write_u64_le(out_ptr, total, 16, prev_tag) in
-  let cp = pay_len > 0 ? bslice_copy_n(out_ptr, 32, pay_ptr, 0, pay_len) : 0 in
+  let cp = pay_len > 0 ? std_bin_copy_u64(out_ptr + 32, pay_ptr, pay_len) : 0 in
   let dz = (w0 + w1 + w2 + w3 + cp) & 0 in
   let tag = std_wal_compute_tag(out_ptr + dz, total, pay_len) in
   let wt = std_wal_write_u64_le(out_ptr, total, 24, tag) in
