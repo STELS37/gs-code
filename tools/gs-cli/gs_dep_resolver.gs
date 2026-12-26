@@ -804,7 +804,8 @@ fn main() -> int =
           let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
                    buf_set_u64(icfg, 16, 0) + buf_set_u64(icfg, 24, htab) +
                    buf_set_u64(icfg, 32, mtab) + buf_set_u64(icfg, 40, 0) in
-          let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) in
+          let zh = iterate(dr_zero_u64_step, 65536, 0, htab) in
+          let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) + (zh & 0) in
           let m = buf_u64(icfg, 40) in
           let pcfg = mem + 50000 in
           let upk = buf_set_u64(pcfg, 0, mtab) + buf_set_u64(pcfg, 8, abuf) + buf_set_u64(pcfg, 16, mstr) in
@@ -922,7 +923,8 @@ fn main() -> int =
         let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
                  buf_set_u64(icfg, 16, 0) + buf_set_u64(icfg, 24, htab) +
                  buf_set_u64(icfg, 32, mtab) + buf_set_u64(icfg, 40, 0) in
-        let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) in
+        let zh = iterate(dr_zero_u64_step, 65536, 0, htab) in
+        let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) + (zh & 0) in
         let m = buf_u64(icfg, 40) in
         let pcfg = mem + 50000 in
         let upk = buf_set_u64(pcfg, 0, mtab) + buf_set_u64(pcfg, 8, abuf) + buf_set_u64(pcfg, 16, mstr) in
