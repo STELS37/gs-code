@@ -1,7 +1,7 @@
 // tools/gs-ci/ci_preflight_exists_gate.gs — Unified pure-GS zero-libc CI gate:
 //   Default mode: <file>...            (replaces `test -s <file> [&& ...]`)
 //   WASM mode:    --wasm <file> <mode> (replaces ALL 7 `node` WASM checks:
-//                 0=validate, 1=slic1, 2=slic2, 3=gse4, 4=chain, 5=crc32c, 6=siphash24)
+//                 0=validate, 1=slic1, 2=slic2, 3=gse4, 4=chain, 5=crc32c, 6=siphash24, 7=chacha20)
 // Returns 0 on PASS, 2 on fail-closed/invalid/mismatch/trap.
 
 effect(mmap)
@@ -183,7 +183,7 @@ fn is_valid_op(op:int) -> int =
   op == 40 || op == 41 || op == 45 || op == 49 || op == 54 || op == 55 ||
   op == 65 || op == 66 ||
   op == 71 || op == 72 || op == 73 || op == 75 || op == 76 || op == 78 || op == 79 || op == 82 ||
-  op == 106 || op == 107 || op == 108 || op == 113 || op == 115 || op == 116 || op == 118 ||
+  op == 106 || op == 107 || op == 108 || op == 113 || op == 114 || op == 115 || op == 116 || op == 118 || op == 119 ||
   op == 124 || op == 125 || op == 132 || op == 133 || op == 134 || op == 137 || op == 173 ? 1 : 0;
 
 effect(mmap)
@@ -468,7 +468,9 @@ fn exec_alu(b:int, op:int, p1:int) -> int =
     op == 113 ? u32m(lhs & rhs) :
     op == 115 ? u32m(lhs ^ rhs) :
     op == 116 ? u32m(lhs << (rhs & 31)) :
+    op == 114 ? u32m(lhs | rhs) :
     op == 118 ? u32m(u32m(lhs) >> (rhs & 31)) :
+    op == 119 ? u32m((u32m(lhs) << (rhs & 31)) | ((rhs & 31) == 0 ? 0 : (u32m(lhs) >> (32 - (rhs & 31))))) :
     op == 124 ? (lhs + rhs) :
     op == 125 ? (lhs - rhs) :
     op == 132 ? (lhs | rhs) :
@@ -762,6 +764,89 @@ fn check_crc32c(b:int) -> int =
    (hx != 4109742090 ? 8 : 0) | (r1 != 31 ? 16 : 0) | (r2 != 32 ? 32 : 0) |
    (r3 != 33 ? 64 : 0) | (r4 != 34 ? 128 : 0) | (r5 != 35 ? 256 : 0) |
    (oob != 1 ? 512 : 0)) == 0 ? 0 : 2;
+effect(mmap)
+fn call_wasm6(b:int, fi:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
+  let _0 = w_u32(b, 8208, 0) + w_u32(b, 8212, 0) + w_u32(b, 8216, 0) + w_u32(b, 8236, 0) in
+  let b1 = v_push(v_push(v_push(v_push(v_push(v_push(b + (_0 & 0), a0), a1), a2), a3), a4), a5) in
+  let b2 = enter_fn(b1, fi, 0) in
+  iterate(exec_step, 100000, b2);
+
+// Mode 7: ChaCha20 RFC 8439 block + GSE4 frame parity
+effect(mmap)
+fn put_chacha_key(b:int, i:int) -> int = w_u8(b, 131072 + i, i);
+
+effect(mmap)
+fn put_chacha_nonce(b:int, base:int) -> int =
+  let _0 = w_u32(b, 131072 + base + 0, 150994944) +
+           w_u32(b, 131072 + base + 4, 1241513984) +
+           w_u32(b, 131072 + base + 8, 0) in
+  b + (_0 & 0);
+
+effect(mmap)
+fn put_chacha_exp(b:int, base:int) -> int =
+  let a = 131072 + base in
+  let _0 = w_u32(b, a + 0, 3840405776) in
+  let _1 = w_u32(b, a + 4, 358169553) in
+  let _2 = w_u32(b, a + 8, 534581072) in
+  let _3 = w_u32(b, a + 12, 3295748259) in
+  let _4 = w_u32(b, a + 16, 3354710471) in
+  let _5 = w_u32(b, a + 20, 57196595) in
+  let _6 = w_u32(b, a + 24, 2594841092) in
+  let _7 = w_u32(b, a + 28, 1315755203) in
+  let _8 = w_u32(b, a + 32, 1180992210) in
+  let _9 = w_u32(b, a + 36, 162176775) in
+  let _10 = w_u32(b, a + 40, 98026004) in
+  let _11 = w_u32(b, a + 44, 2718075865) in
+  let _12 = w_u32(b, a + 48, 3516666549) in
+  let _13 = w_u32(b, a + 52, 3108902622) in
+  let _14 = w_u32(b, a + 56, 3900952779) in
+  let _15 = w_u32(b, a + 60, 1312575650) in
+  b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15) & 0);
+
+effect(mmap)
+fn chk_chacha_exp(b:int, base:int) -> int =
+  let a = 131072 + base in
+  ((r_u32(b, a + 0) != 3840405776 ? 1 : 0) | (r_u32(b, a + 4) != 358169553 ? 1 : 0) | (r_u32(b, a + 8) != 534581072 ? 1 : 0) | (r_u32(b, a + 12) != 3295748259 ? 1 : 0) | (r_u32(b, a + 16) != 3354710471 ? 1 : 0) | (r_u32(b, a + 20) != 57196595 ? 1 : 0) | (r_u32(b, a + 24) != 2594841092 ? 1 : 0) | (r_u32(b, a + 28) != 1315755203 ? 1 : 0) | (r_u32(b, a + 32) != 1180992210 ? 1 : 0) | (r_u32(b, a + 36) != 162176775 ? 1 : 0) | (r_u32(b, a + 40) != 98026004 ? 1 : 0) | (r_u32(b, a + 44) != 2718075865 ? 1 : 0) | (r_u32(b, a + 48) != 3516666549 ? 1 : 0) | (r_u32(b, a + 52) != 3108902622 ? 1 : 0) | (r_u32(b, a + 56) != 3900952779 ? 1 : 0) | (r_u32(b, a + 60) != 1312575650 ? 1 : 0));
+
+effect(mmap)
+fn mk_chacha_frame(b:int) -> int =
+  let a = 131072 + 128 in
+  let _0 = w_u8(b, a + 0, 71) + w_u8(b, a + 1, 83) + w_u8(b, a + 2, 69) + w_u8(b, a + 3, 52) +
+           w_u8(b, a + 4, 0) + w_u8(b, a + 5, 12) in
+  let b1 = put_chacha_nonce(b + (_0 & 0), 128 + 6) in
+  put_chacha_exp(b1, 128 + 18);
+
+effect(mmap)
+fn check_chacha20(b:int) -> int =
+  let b0 = put_chacha_nonce(iterate(put_chacha_key, 32, lm_zero(b, 1200)), 64) in
+  let b_raw = call_wasm4(b0, 0, 0, 1, 64, 1024) in
+  let raw_bad = chk_chacha_exp(b_raw, 1024) in
+  let b1 = call_wasm6(mk_chacha_frame(b_raw), 1, 128, 82, 0, 1, 0, 1024) in
+  let r0 = u32m(v_pop(b1)) in
+  let h0_bad = chk_chacha_exp(b1, 1024) in
+  let tr0 = r_u32(b1, 8212) in
+  let bf1 = mk_chacha_frame(b1) in
+  let _1 = w_u8(bf1, 131072 + 128 + 10, r_u8(bf1, 131072 + 128 + 10) ^ 1) in
+  let b2 = call_wasm6(bf1 + (_1 & 0), 1, 128, 82, 0, 1, 0, 1024) in
+  let r1 = u32m(v_pop(b2)) in
+  let b3 = call_wasm6(mk_chacha_frame(b2), 1, 128, 70, 0, 1, 0, 1024) in
+  let r2 = u32m(v_pop(b3)) in
+  let _3 = w_u8(mk_chacha_frame(b3), 131072 + 128 + 5, 250) in
+  let b4 = call_wasm6(b3 + (_3 & 0), 1, 128, 82, 0, 1, 0, 1024) in
+  let r3 = u32m(v_pop(b4)) in
+  let _4 = w_u8(mk_chacha_frame(b4), 131072 + 128 + 0, 88) in
+  let b5 = call_wasm6(b4 + (_4 & 0), 1, 128, 82, 0, 1, 0, 1024) in
+  let r4 = u32m(v_pop(b5)) in
+  let _5 = w_u8(mk_chacha_frame(b5), 131072 + 128 + 4, 1) in
+  let b6 = call_wasm6(b5 + (_5 & 0), 1, 128, 82, 0, 1, 0, 1024) in
+  let r5 = u32m(v_pop(b6)) in
+  let b7 = call_wasm6(b6, 1, 65536, 82, 0, 1, 0, 1024) in
+  let oob = r_u32(b7, 8212) in
+  ((tr0 != 0 ? 1 : 0) | (raw_bad != 0 ? 2 : 0) | (h0_bad != 0 ? 4 : 0) |
+   (r0 != 0 ? 8 : 0) | (r1 != 41 ? 16 : 0) | (r2 != 42 ? 32 : 0) |
+   (r3 != 43 ? 64 : 0) | (r4 != 44 ? 128 : 0) | (r5 != 45 ? 256 : 0) |
+   (oob != 1 ? 512 : 0)) == 0 ? 0 : 2;
+
 // Mode 6: SipHash-2-4 GSE4 packet parity (spec vector -> e545be4961ca29a1 = 0xa129ca6149be45e5 LE)
 effect(mmap)
 fn put_sip_key(b:int, i:int) -> int = w_u8(b, 131072 + i, i);
@@ -820,7 +905,7 @@ fn run_wasm_cli(b:int, ac:int) -> int =
   let bm = cfg_read_arg(b, 3) in
   let mc = r_u8(bm, 64) in
   let mc1 = r_u8(bm, 65) in
-  mc < 48 || mc > 54 || mc1 != 0 ? 2 :
+  mc < 48 || mc > 55 || mc1 != 0 ? 2 :
   let mode = mc - 48 in
   let bp = cfg_read_arg(bm, 2) in
   r_u8(bp, 64) == 0 ? 2 :
@@ -841,7 +926,8 @@ fn run_wasm_cli(b:int, ac:int) -> int =
   mode == 3 ? check_gse4(bp) :
   mode == 4 ? check_chain(bp) :
   mode == 5 ? check_crc32c(bp) :
-  mode == 6 ? check_siphash24(bp) : 2;
+  mode == 6 ? check_siphash24(bp) :
+  mode == 7 ? check_chacha20(bp) : 2;
 
 effect(openat,read,close,mmap)
 fn main() -> int =
