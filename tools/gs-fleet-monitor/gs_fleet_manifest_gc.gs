@@ -2089,8 +2089,130 @@ fn fg_do_tmp_media_gc(argc:int, mem:int) -> int =
     )
   );
 
+// --- Native pure-GS zero-libc --state-orphan-audit (server-storage-gc-state-orphan) ---
+effect(mmap) fn fg_eq_so_audit(p:int) -> int =
+  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==115 && fg_ub(p,3)==116 &&
+  fg_ub(p,4)==97 && fg_ub(p,5)==116 && fg_ub(p,6)==101 && fg_ub(p,7)==45 &&
+  fg_ub(p,8)==111 && fg_ub(p,9)==114 && fg_ub(p,10)==112 && fg_ub(p,11)==104 &&
+  fg_ub(p,12)==97 && fg_ub(p,13)==110 && fg_ub(p,14)==45 && fg_ub(p,15)==97 &&
+  fg_ub(p,16)==117 && fg_ub(p,17)==100 && fg_ub(p,18)==105 && fg_ub(p,19)==116 &&
+  fg_ub(p,20)==0 ? 1 : 0;
+
+effect(mmap) fn fg_eq_so_chk(p:int) -> int =
+  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==115 && fg_ub(p,3)==116 &&
+  fg_ub(p,4)==97 && fg_ub(p,5)==116 && fg_ub(p,6)==101 && fg_ub(p,7)==45 &&
+  fg_ub(p,8)==111 && fg_ub(p,9)==114 && fg_ub(p,10)==112 && fg_ub(p,11)==104 &&
+  fg_ub(p,12)==97 && fg_ub(p,13)==110 && fg_ub(p,14)==45 && fg_ub(p,15)==99 &&
+  fg_ub(p,16)==104 && fg_ub(p,17)==101 && fg_ub(p,18)==99 && fg_ub(p,19)==107 &&
+  fg_ub(p,20)==45 && fg_ub(p,21)==112 && fg_ub(p,22)==97 && fg_ub(p,23)==116 &&
+  fg_ub(p,24)==104 && fg_ub(p,25)==0 ? 1 : 0;
+
+effect(mmap) fn fg_put_so_root(b:int) -> int =
+  // "/var/lib/server-storage-gc\0" (26 bytes + NUL)
+  let _a = fg_sb(b,0,47)+fg_sb(b,1,118)+fg_sb(b,2,97)+fg_sb(b,3,114)+fg_sb(b,4,47)+
+           fg_sb(b,5,108)+fg_sb(b,6,105)+fg_sb(b,7,98)+fg_sb(b,8,47)+fg_sb(b,9,115)+
+           fg_sb(b,10,101)+fg_sb(b,11,114)+fg_sb(b,12,118)+fg_sb(b,13,101)+fg_sb(b,14,114)+
+           fg_sb(b,15,45)+fg_sb(b,16,115)+fg_sb(b,17,116)+fg_sb(b,18,111)+fg_sb(b,19,114)+
+           fg_sb(b,20,97)+fg_sb(b,21,103)+fg_sb(b,22,101)+fg_sb(b,23,45)+fg_sb(b,24,103)+
+           fg_sb(b,25,99)+fg_sb(b,26,0) in
+  26 + (_a & 0);
+
+effect(mmap) fn fg_so_match_step(found:int, i:int, cfg:int) -> int =
+  let nl = buf_u64(cfg, 8) in
+  found == 1 || i + 4 > nl ? found : (
+    let np = buf_u64(cfg, 0) in
+    let ok = fg_ub(np,i)==46 && fg_ub(np,i+1)==116 && fg_ub(np,i+2)==109 && fg_ub(np,i+3)==112 &&
+             (i + 4 == nl || fg_ub(np,i+4) == 46) ? 1 : 0 in
+    ok == 1 ? 1 : 0
+  );
+
+effect(mmap) fn fg_so_is_tmp_name(np:int, nl:int, cfg:int) -> int =
+  nl < 6 || fg_ub(np, 0) != 46 ? 0 : (
+    let _z = buf_set_u64(cfg, 0, np) + buf_set_u64(cfg, 8, nl) in
+    iterate(fg_so_match_step, 64, 0, cfg + (_z & 0))
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_so_check_path(path:int, mem:int) -> int =
+  let ref = mem + 350000 in let _r = fg_put_so_root(ref) in
+  fg_cstr_eq(path, ref + (_r & 0), mem + 350128) == 0 ? (
+    let w = sys_write(1, "SO_CHECK=BLOCKED_ALLOWLIST\n", 27) in 78 + (w & 0)
+  ) : (
+    let sb = mem + 350256 in let lr = sys_lstat(path, sb) in
+    lr == 0 && fg_s_is_lnk(sb) == 1 ? (
+      let w = sys_write(1, "SO_CHECK=BLOCKED_SYMLINK\n", 25) in 79 + (w & 0)
+    ) : (
+      let w = sys_write(1, "SO_CHECK=SAFE\n", 14) in 0 + (w & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_so_scan_step(off:int, i:int, cfg:int) -> int =
+  let nb = buf_u64(cfg, 8) in
+  off + 19 >= nb ? nb : (
+    let db = buf_u64(cfg, 0) in
+    let rl = fg_u16(db, off + 16) in
+    rl < 20 || off + rl > nb ? nb : (
+      let np = db + off + 19 in let nl = fg_cstr_len(np) in
+      let mem = buf_u64(cfg, 16) in
+      let mt_hit = fg_so_is_tmp_name(np, nl, mem + 350192) in
+      let z = mt_hit == 0 ? 0 : (
+        let fp = mem + 350512 in let sb = mem + 350256 in
+        let _j = fg_join2(fp, mem + 350000, 26, np, nl, mem + 350128) in
+        let lr = sys_lstat(fp + (_j & 0), sb) in
+        let is_sym = lr == 0 && fg_s_is_lnk(sb) == 1 ? 1 : 0 in
+        let is_reg = lr == 0 && is_sym == 0 && fg_tm_s_is_reg(sb) == 1 ? 1 : 0 in
+        let uid = buf_u64(sb, 28) & 4294967295 in
+        let now = buf_u64(cfg, 24) in let mt = buf_u64(sb, 88) in
+        let age = now > mt ? now - mt : 0 in
+        let dec = is_sym == 0 && is_reg == 1 && uid == 0 && age >= 21600 ? 1 : 0 in
+        dec == 1 ? buf_set_u64(mem, 351000, buf_u64(mem, 351000) + 1) :
+                   buf_set_u64(mem, 351008, buf_u64(mem, 351008) + 1)
+      ) in
+      off + rl + (z & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_do_so_audit(mem:int) -> int =
+  let root = mem + 350000 in let dsb = mem + 350256 in
+  let _pr = fg_put_so_root(root) in
+  let lr = sys_lstat(root + (_pr & 0), dsb) in
+  lr < 0 ? (
+    let w = sys_write(1, "STATE_ORPHAN_GS_AUDIT=OK root_missing=/var/lib/server-storage-gc\n", 65) in
+    w == 65 ? 0 : 1
+  ) : (
+    fg_s_is_lnk(dsb) == 1 ? (
+      let w = sys_write(2, "STATE_ORPHAN_BLOCKED_SYMLINK\n", 29) in 79 + (w & 0)
+    ) : (
+      let dfd = sys_openat(0 - 100, root, 196608, 0) in
+      dfd < 0 ? (let w = sys_write(2, "STATE_ORPHAN_OPEN_FAILED\n", 25) in 79 + (w & 0)) : (
+        let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in
+        let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in
+        let db = mem + 352000 in let nb = sys_getdents64(dfd, db + ((_ct + _z) & 0), 16384) in
+        let cfg = mem + 350160 in
+        let _c = buf_set_u64(cfg,0,db)+buf_set_u64(cfg,8,nb>0?nb:0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(ts,0)) in
+        let _sc = nb > 0 ? iterate(fg_so_scan_step, 512, 0, cfg + (_c & 0)) : 0 in
+        let _cl = sys_close(dfd) in
+        let ob = mem + 351200 in
+        let _p0 = sys_write(1, "STATE_ORPHAN_GS_AUDIT=OK root=/var/lib/server-storage-gc candidates=", 68) in
+        let l1 = fg_wr_dec_f(ob, 0, buf_u64(mem, 351000), mem + 350128) in
+        let _p1 = sys_write(1, ob + ((_sc + _cl + _p0) & 0), l1) in
+        let _p2 = sys_write(1, " skipped=", 9) in
+        let l2 = fg_wr_dec_f(ob, 0, buf_u64(mem, 351008), mem + 350128) in
+        let _nl = fg_sb(ob, l2, 10) in
+        let w = sys_write(1, ob + ((_p1 + _p2 + _nl) & 0), l2 + 1) in
+        w == l2 + 1 ? 0 : 1
+      )
+    )
+  );
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group)
 fn fg_run_default_or_fsgc(argc:int, mem:int) -> int =
+  let is_sc = argc >= 3 ? fg_eq_so_chk(cli_argv_ptr(1)) : 0 in
+  is_sc == 1 ? sys_exit(fg_so_check_path(cli_argv_ptr(2), mem)) : (
+  let is_sa = argc >= 2 ? fg_eq_so_audit(cli_argv_ptr(1)) : 0 in
+  is_sa == 1 ? sys_exit(fg_do_so_audit(mem)) : (
   let is_tc = argc >= 3 ? fg_eq_tm_chk(cli_argv_ptr(1)) : 0 in
   is_tc == 1 ? sys_exit(fg_tm_check_path(cli_argv_ptr(2), mem)) : (
   let is_tm = argc >= 2 ? fg_eq_tm_gc(cli_argv_ptr(1)) : 0 in
@@ -2120,6 +2242,8 @@ fn fg_run_default_or_fsgc(argc:int, mem:int) -> int =
       let w = sys_write(1, ob + ((u0 + u1 + cl) & 0), ml) in
       sys_exit(w == ml ? 0 : 1)
     )
+  )
+  )
   )
   )
   )
