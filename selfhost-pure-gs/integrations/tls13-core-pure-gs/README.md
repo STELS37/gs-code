@@ -235,3 +235,27 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `394,090` B, SHA-256 `3e1629bbe792cb0be447587f9dd3615da4698750ec8e7845fc97c044d834a345`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5913`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN1_RC=0` (`1.020s`), `RUN2_RC=0` (`1.030s`), 2-run stdout SHA-256 parity `a166a69bd228825a2c43b7e8815b74a8657ecbe81829c1421cdda25dd05536b4`.
 - **Region Result ABI (`s[7936..8021]`)**: `ok=1`, `passed=76/76`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `magic=0x54313346` (`"T13F"`).
+
+## Phase 2.5f — TLS 1.3 0-RTT Anti-Replay Hardening, Dual-Epoch KeyUpdate & `edge-proxy` Integration
+
+`tls13_core_p25f_gate.gs` extends `tls13-core-pure-gs/` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with:
+
+- **Checks 1–16 (Strict 0-RTT `early_data`, `max_early_data_size` & `end_of_early_data`)**: Branchless constant-time 4-slot ring anti-replay cache (`z0_admit`), policy/ALPN/cipher/age/ticket-ID gates, duplicate replay rejection, `max_early_data_size` (`16384`) boundary enforcement (`16384` pass, `16385` / `0` reject, cumulative fragment arithmetic), ring wraparound eviction, and `end_of_early_data` state transition matrix.
+- **Checks 17–32 (Dual-Epoch `KeyUpdate` `0 -> 1 -> 2`, Forward-Secrecy Zeroization & AEAD)**: `EARLY -> HS -> MASTER` schedule, `c_ap_0 -> c_ap_1 -> c_ap_2` traffic-secret ratcheting, pairwise secret distinctness, old-key zeroization checks, and `ChaCha20-Poly1305` seal/open verification with wrong-epoch and 1-bit tamper rejection.
+- **Checks 33–48 (Session-Resumption Ticket Rotation `0 -> 1 -> 2` & Binder)**: `res_master` derivation, monotonically advancing ticket generations, distinct PSKs per `ticket_nonce`, `res binder` `HMAC-SHA256` verification & tamper/wrong-PSK rejection, lifetime bounds (`1..604800` s), and post-resumption anti-replay reset.
+- **Checks 49–64 (HRR `message_hash`, Framing & X.509 Validity)**: HRR sentinel detection, synthetic `message_hash` re-hash transcript verification, `std_tls_frame_check`, anti-downgrade sentinels, sequence overflow, `x509_tbs_check`, and SAN/validity checks.
+- **Checks 65–88 (`edge-proxy` Alert-to-HTTP Mapping & 7-Stage Ingress Matrix)**: Live TLS 1.3 alert/outcome mapping to HTTP status codes (`200`/`403`/`421`/`502`/`504`) and full 7-stage `ep_ingress_decide_full` matrix (`0`, `701` DNS, `702` TLS record, `707` TLS 1.3, `703` X.509, `704` HTTP, `705` WAL, `706` schema).
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25f_gate.gs \
+  .gs-cache/cas/tls13_core_p25f_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `293,098` B, SHA-256 `b0b62ca5fca829bd99c495540920f3b5d1aa6214f6be5423861020729aea34fb`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=3071`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN1_RC=0` (`0.506s`), `RUN2_RC=0` (`0.562s`), 2-run stdout SHA-256 parity `f56994c38a29abd0341cf9fa5e67ffeb9dd939765a4e21dae2b223cb5ed20329`.
+- **Region Result ABI (`s[7936..8033]`)**: `ok=1`, `passed=88/88`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `magic=0x54313347` (`"T13G"`).
