@@ -9,14 +9,14 @@
 
 fn u32(x: int) -> int = x & 4294967295;
 
-fn fnv1a_byte(h: int, b: int) -> int =
+fn w23_game_tick_crc_core_868f6f_fnv1a_byte(h: int, b: int) -> int =
   u32((u32(h) ^ (b & 255)) * 16777619);
 
-fn fnv1a_u32(h: int, v: int) -> int =
-  fnv1a_byte(
-    fnv1a_byte(
-      fnv1a_byte(
-        fnv1a_byte(h, v & 255),
+fn w23_game_tick_crc_core_868f6f_fnv1a_u32(h: int, v: int) -> int =
+  w23_game_tick_crc_core_868f6f_fnv1a_byte(
+    w23_game_tick_crc_core_868f6f_fnv1a_byte(
+      w23_game_tick_crc_core_868f6f_fnv1a_byte(
+        w23_game_tick_crc_core_868f6f_fnv1a_byte(h, v & 255),
         (v >> 8) & 255
       ),
       (v >> 16) & 255
@@ -24,18 +24,18 @@ fn fnv1a_u32(h: int, v: int) -> int =
     (v >> 24) & 255
   );
 
-fn step_coord(pos: int, delta: int) -> int =
+fn w23_game_tick_crc_core_868f6f_step_coord(pos: int, delta: int) -> int =
   (pos + 1000 + (delta % 1000)) % 1000;
 
-fn game_tick_step(state_hash: int, input_dir: int, dt_ms: int) -> int =
-  fnv1a_u32(
-    fnv1a_u32(
-      fnv1a_u32(
-        fnv1a_u32(
+fn w23_game_tick_crc_core_868f6f_game_tick_step(state_hash: int, input_dir: int, dt_ms: int) -> int =
+  w23_game_tick_crc_core_868f6f_fnv1a_u32(
+    w23_game_tick_crc_core_868f6f_fnv1a_u32(
+      w23_game_tick_crc_core_868f6f_fnv1a_u32(
+        w23_game_tick_crc_core_868f6f_fnv1a_u32(
           state_hash,
-          step_coord(state_hash % 1000, ((input_dir & 3) - 1) * (dt_ms & 63))
+          w23_game_tick_crc_core_868f6f_step_coord(state_hash % 1000, ((input_dir & 3) - 1) * (dt_ms & 63))
         ),
-        step_coord((state_hash >> 10) % 1000, (((input_dir >> 2) & 3) - 1) * (dt_ms & 63))
+        w23_game_tick_crc_core_868f6f_step_coord((state_hash >> 10) % 1000, (((input_dir >> 2) & 3) - 1) * (dt_ms & 63))
       ),
       (state_hash >> 20) & 4095
     ),

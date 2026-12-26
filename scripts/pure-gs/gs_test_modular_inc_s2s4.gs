@@ -389,7 +389,7 @@ fn mis_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = mis_wr_u64(st, 0, hay) + mis_wr_u64(st, 8, hlen) + mis_wr_u64(st, 16, ndl) + mis_wr_u64(st, 24, nlen) + mis_wr_u64(st, 32, 0) + mis_wr_u64(st, 40, 0) in
@@ -455,7 +455,7 @@ fn mis_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn mis_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(mis_rd_u64(ctx, 48), mis_rd_u64(ctx, 96), tok, tlen, mis_rd_u64(ctx, 8) + 64);
+  w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(mis_rd_u64(ctx, 48), mis_rd_u64(ctx, 96), tok, tlen, mis_rd_u64(ctx, 8) + 64);
 
 fn mis_run_sh(ctx:int, cmd:int) -> int =
   let pool = mis_rd_u64(ctx, 0) in

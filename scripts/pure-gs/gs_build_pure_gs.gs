@@ -50,114 +50,114 @@ effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   let u1 = k_put_u32_le(b, 4, o2) in
   iterate(cmp_buf_step, len + (u0 + u1) * 0, 1, b);
 
-fn emit_c(b:int, off:int, c:int) -> int =
+fn w23_gs_build_pure_gs_6039ab_emit_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c) in
   off + 1 + w * 0;
 
 // "/selfhost-pure-gs/bin/gs_env_exec.elf\0"
 fn write_env_exec_suffix(b:int, off:int) -> int =
-  let o = emit_c(b, off, 47) in
-  let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
-  let o = emit_c(b, o, 104) in let o = emit_c(b, o, 111) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 116) in
-  let o = emit_c(b, o, 45) in let o = emit_c(b, o, 112) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 114) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 45) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 98) in let o = emit_c(b, o, 105) in let o = emit_c(b, o, 110) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 95) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 110) in let o = emit_c(b, o, 118) in let o = emit_c(b, o, 95) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 120) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 99) in
-  let o = emit_c(b, o, 46) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 104) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 111) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 98) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 105) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 118) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 120) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 46) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
   let z = buf_set_byte(b, o, 0) in
   (o - off) + z * 0;
 
 // "/selfhost-pure-gs/bin/gs_launcher_p2.elf\0"
 fn write_launcher_suffix(b:int, off:int) -> int =
-  let o = emit_c(b, off, 47) in
-  let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
-  let o = emit_c(b, o, 104) in let o = emit_c(b, o, 111) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 116) in
-  let o = emit_c(b, o, 45) in let o = emit_c(b, o, 112) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 114) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 45) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 98) in let o = emit_c(b, o, 105) in let o = emit_c(b, o, 110) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 95) in
-  let o = emit_c(b, o, 108) in let o = emit_c(b, o, 97) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 110) in
-  let o = emit_c(b, o, 99) in let o = emit_c(b, o, 104) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 114) in
-  let o = emit_c(b, o, 95) in let o = emit_c(b, o, 112) in let o = emit_c(b, o, 50) in let o = emit_c(b, o, 46) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 104) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 111) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 98) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 105) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 97) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 104) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 50) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 46) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
   let z = buf_set_byte(b, o, 0) in
   (o - off) + z * 0;
 
 // "/selfhost-pure-gs/gen\0"
-fn write_gen_suffix(b:int, off:int) -> int =
-  let o = emit_c(b, off, 47) in
-  let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
-  let o = emit_c(b, o, 104) in let o = emit_c(b, o, 111) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 116) in
-  let o = emit_c(b, o, 45) in let o = emit_c(b, o, 112) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 114) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 45) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 110) in
+fn w23_gs_build_pure_gs_6039ab_write_gen_suffix(b:int, off:int) -> int =
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 104) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 111) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in
   let z = buf_set_byte(b, o, 0) in
   (o - off) + z * 0;
 
 // "GS_SELFHOST_GEN_DIR=" (20 chars)
 fn write_env_key_gen(b:int, off:int) -> int =
-  let o = emit_c(b, off, 71) in let o = emit_c(b, o, 83) in let o = emit_c(b, o, 95) in
-  let o = emit_c(b, o, 83) in let o = emit_c(b, o, 69) in let o = emit_c(b, o, 76) in let o = emit_c(b, o, 70) in
-  let o = emit_c(b, o, 72) in let o = emit_c(b, o, 79) in let o = emit_c(b, o, 83) in let o = emit_c(b, o, 84) in
-  let o = emit_c(b, o, 95) in let o = emit_c(b, o, 71) in let o = emit_c(b, o, 69) in let o = emit_c(b, o, 78) in
-  let o = emit_c(b, o, 95) in let o = emit_c(b, o, 68) in let o = emit_c(b, o, 73) in let o = emit_c(b, o, 82) in
-  let o = emit_c(b, o, 61) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 71) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 69) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 76) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 70) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 72) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 79) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 84) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 71) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 69) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 78) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 68) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 73) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 82) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 61) in
   o - off;
 
 // "GS_LAUNCHER=" (12 chars)
 fn write_env_key_launcher(b:int, off:int) -> int =
-  let o = emit_c(b, off, 71) in let o = emit_c(b, o, 83) in let o = emit_c(b, o, 95) in
-  let o = emit_c(b, o, 76) in let o = emit_c(b, o, 65) in let o = emit_c(b, o, 85) in let o = emit_c(b, o, 78) in
-  let o = emit_c(b, o, 67) in let o = emit_c(b, o, 72) in let o = emit_c(b, o, 69) in let o = emit_c(b, o, 82) in
-  let o = emit_c(b, o, 61) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 71) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 76) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 65) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 85) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 78) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 67) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 72) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 69) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 82) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 61) in
   o - off;
 
 // "/scripts/pure-gs/gs_build_pure_gs.elf" (37 chars)
-fn write_suf_scripts(b:int, off:int) -> int =
-  let o = emit_c(b, off, 47) in
-  let o = emit_c(b, o, 115) in let o = emit_c(b, o, 99) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 105) in
-  let o = emit_c(b, o, 112) in let o = emit_c(b, o, 116) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 47) in
-  let o = emit_c(b, o, 112) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 101) in
-  let o = emit_c(b, o, 45) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 47) in
-  let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 95) in let o = emit_c(b, o, 98) in
-  let o = emit_c(b, o, 117) in let o = emit_c(b, o, 105) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 100) in
-  let o = emit_c(b, o, 95) in let o = emit_c(b, o, 112) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 114) in
-  let o = emit_c(b, o, 101) in let o = emit_c(b, o, 95) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in
-  let o = emit_c(b, o, 46) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
+fn w23_gs_build_pure_gs_6039ab_write_suf_scripts(b:int, off:int) -> int =
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 105) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 98) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 105) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 100) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 46) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
   o - off;
 
 // "/.gs-cache/cas/gs_build_pure_gs.elf" (35 chars)
-fn write_suf_cas(b:int, off:int) -> int =
-  let o = emit_c(b, off, 47) in let o = emit_c(b, o, 46) in
-  let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 45) in let o = emit_c(b, o, 99) in
-  let o = emit_c(b, o, 97) in let o = emit_c(b, o, 99) in let o = emit_c(b, o, 104) in let o = emit_c(b, o, 101) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 99) in let o = emit_c(b, o, 97) in let o = emit_c(b, o, 115) in
-  let o = emit_c(b, o, 47) in let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 95) in
-  let o = emit_c(b, o, 98) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 105) in let o = emit_c(b, o, 108) in
-  let o = emit_c(b, o, 100) in let o = emit_c(b, o, 95) in let o = emit_c(b, o, 112) in let o = emit_c(b, o, 117) in
-  let o = emit_c(b, o, 114) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 95) in let o = emit_c(b, o, 103) in
-  let o = emit_c(b, o, 115) in let o = emit_c(b, o, 46) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in
-  let o = emit_c(b, o, 102) in
+fn w23_gs_build_pure_gs_6039ab_write_suf_cas(b:int, off:int) -> int =
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 46) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 97) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 104) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 97) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 98) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 105) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 100) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 46) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
   o - off;
 
-fn write_lit_selftest(b:int, off:int) -> int =
-  let o = emit_c(b, off, 45) in let o = emit_c(b, o, 45) in
-  let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
-  let o = emit_c(b, o, 45) in let o = emit_c(b, o, 116) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 115) in
-  let o = emit_c(b, o, 116) in
+fn w23_gs_build_pure_gs_6039ab_write_lit_selftest(b:int, off:int) -> int =
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in
   o - off;
 
-fn write_lit_dryrun(b:int, off:int) -> int =
-  let o = emit_c(b, off, 45) in let o = emit_c(b, o, 45) in
-  let o = emit_c(b, o, 100) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 121) in
-  let o = emit_c(b, o, 45) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 117) in let o = emit_c(b, o, 110) in
+fn w23_gs_build_pure_gs_6039ab_write_lit_dryrun(b:int, off:int) -> int =
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 100) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 121) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 117) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 110) in
   o - off;
 
 effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
-  let l1 = write_suf_scripts(b, 81920) in
-  let l2 = write_suf_cas(b, 82000) in
+  let l1 = w23_gs_build_pure_gs_6039ab_write_suf_scripts(b, 81920) in
+  let l2 = w23_gs_build_pure_gs_6039ab_write_suf_cas(b, 82000) in
   let m1 = (a0len >= l1 && buf_eq_slice(b, arg0_off + a0len - l1, 81920, l1) == 1) ? 1 : 0 in
   let m2 = (m1 == 0 && a0len >= l2 && buf_eq_slice(b, arg0_off + a0len - l2, 82000, l2) == 1) ? 1 : 0 in
   m1 == 1 ? (
@@ -225,13 +225,13 @@ effect(mmap) fn pack_fwd_step(acc:int, i:int, b:int) -> int =
   acc + 1 + w * 0;
 
 effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
-  let o = emit_c(b, 6000, 47) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 101) in
-  let o = emit_c(b, o, 112) in let o = emit_c(b, o, 111) in
-  let slen = write_suf_scripts(b, o) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, 6000, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in
+  let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 112) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 111) in
+  let slen = w23_gs_build_pure_gs_6039ab_write_suf_scripts(b, o) in
   let rlen = derive_root(b, 6000, (o - 6000) + slen) in
   let ok1 = (rlen == 5 && buf_byte(b, 256) == 47 && buf_byte(b, 260) == 111) ? 1 : 0 in
-  let o2 = emit_c(b, 6200, 47) in let o2 = emit_c(b, o2, 122) in
-  let clen = write_suf_cas(b, o2) in
+  let o2 = w23_gs_build_pure_gs_6039ab_emit_c(b, 6200, 47) in let o2 = w23_gs_build_pure_gs_6039ab_emit_c(b, o2, 122) in
+  let clen = w23_gs_build_pure_gs_6039ab_write_suf_cas(b, o2) in
   let rlen2 = derive_root(b, 6200, (o2 - 6200) + clen) in
   let ok2 = (rlen2 == 2 && buf_byte(b, 256) == 47 && buf_byte(b, 257) == 122) ? 1 : 0 in
   let rlen3 = derive_root(b, 6200, 2) in
@@ -253,12 +253,12 @@ fn main(x:int) -> int =
   let ac = cli_argc() in
   let a0len = copy_cli_to(b, 6000, 0, 1000) in
   let is_st = ac >= 2 ? (
-    let l1 = write_lit_selftest(b, 82300) in
+    let l1 = w23_gs_build_pure_gs_6039ab_write_lit_selftest(b, 82300) in
     arg1_is(b, 82300, l1)
   ) : 0 in
   is_st == 1 ? do_selftest(b) : (
     let is_dr = ac >= 2 ? (
-      let l2 = write_lit_dryrun(b, 82340) in
+      let l2 = w23_gs_build_pure_gs_6039ab_write_lit_dryrun(b, 82340) in
       arg1_is(b, 82340, l2)
     ) : 0 in
     (is_dr == 0 && ac < 3) ? print_usage_exit(b, a0len) : (
@@ -272,7 +272,7 @@ fn main(x:int) -> int =
       let eg_len = load_env_value(b, kg, 2304, 1000) in
       let glen = eg_len > 0 ? eg_len : (
         let cp1 = copy_bytes(b, 2304, 256, rlen) in
-        let gl = write_gen_suffix(b, 2304 + rlen) in
+        let gl = w23_gs_build_pure_gs_6039ab_write_gen_suffix(b, 2304 + rlen) in
         rlen + gl + cp1 * 0
       ) in
       // env_kv = "GS_SELFHOST_GEN_DIR=<gen_dir>\0" at 5632

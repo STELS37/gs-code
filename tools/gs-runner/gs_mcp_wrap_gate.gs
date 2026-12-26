@@ -9,11 +9,11 @@ effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
   (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
 
 fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn sget(st:int, slot:int) -> int =
+fn w23_gs_mcp_wrap_gate_1f58ce_sget(st:int, slot:int) -> int =
   let o = slot * 8 in
   ub(st, o) | (ub(st, o+1) << 8) | (ub(st, o+2) << 16) | (ub(st, o+3) << 24) |
   (ub(st, o+4) << 32) | (ub(st, o+5) << 40) | (ub(st, o+6) << 48) | (ub(st, o+7) << 56);
-fn sset(st:int, slot:int, v:int) -> int =
+fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int =
   let o = slot * 8 in
   let u0 = buf_set_byte(st, o, v & 255) + buf_set_byte(st, o+1, (v >> 8) & 255) +
            buf_set_byte(st, o+2, (v >> 16) & 255) + buf_set_byte(st, o+3, (v >> 24) & 255) in
@@ -44,13 +44,13 @@ effect(mmap) fn lit_pass(b:int, o:int) -> int =
 effect(mmap) fn lit_fail_pre(b:int, o:int) -> int =
   ((bsb_p8(b,o+0,5782993931735155533)+bsb_p8(b,o+8,4703514228810663775)+buf_set_byte(b,o+16,73)+buf_set_byte(b,o+17,76)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,109)+buf_set_byte(b,o+20,61)) & 0) + 21;
 
-fn match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (ub(hay, off + i) == ub(needle, i) ? 1 : 0);
+fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (ub(hay, off + i) == ub(needle, i) ? 1 : 0);
 
-fn match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(match_at_step, 32, 1, hay, off, needle, nlen);
+fn w23_gs_mcp_wrap_gate_1f58ce_match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(w23_gs_mcp_wrap_gate_1f58ce_match_at_step, 32, 1, hay, off, needle, nlen);
 
-fn find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int = (found == 1 || pos + nlen > hlen) ? found : match_at(hay, pos, needle, nlen);
+fn find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int = (found == 1 || pos + nlen > hlen) ? found : w23_gs_mcp_wrap_gate_1f58ce_match_at(hay, pos, needle, nlen);
 
-fn find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(find_sub_step, 2048, 0, hay, hlen, needle, nlen);
+fn w23_gs_mcp_wrap_gate_1f58ce_find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(find_sub_step, 2048, 0, hay, hlen, needle, nlen);
 
 fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (ub(buf, i) == 0 ? acc + 1 : acc);
 
@@ -87,7 +87,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_mcp(b:int, req:int, rlen:int, out:int, c
     let _cw = sys_close(in_w) in
     let n = drain_fd(out_r, out, cap) in
     let _cr = sys_close(out_r) in
-    let _z = sset(b + 0, 0, 0) in
+    let _z = w23_gs_mcp_wrap_gate_1f58ce_sset(b + 0, 0, 0) in
     let _w4 = sys_wait4(pid, b + 0, 0, 0) in
     n + ((_c0 + _wr + _cw + _cr + _z + _w4) & 0)
   );
@@ -97,9 +97,9 @@ effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
   b <= 0 ? 90 :
   let _l0 = lit_gs_elf(b + 1024, 0) + lit_dispatch(b + 1088, 0) + lit_root_flag(b + 1120, 0) + lit_dot(b + 1152, 0) + lit_mcp(b + 1184, 0) + lit_bad_env(b + 1216, 0) in
   let av = b + 4096 in
-  let _av = sset(av, 0, b + 1024) + sset(av, 1, b + 1088) + sset(av, 2, b + 1120) + sset(av, 3, b + 1152) + sset(av, 4, b + 1184) + sset(av, 5, 0) in
-  let env_ok = b + 4224 in let _eo = sset(env_ok, 0, 0) in
-  let env_fb = b + 4288 in let _ef = sset(env_fb, 0, b + 1216) + sset(env_fb, 1, 0) in
+  let _av = w23_gs_mcp_wrap_gate_1f58ce_sset(av, 0, b + 1024) + w23_gs_mcp_wrap_gate_1f58ce_sset(av, 1, b + 1088) + w23_gs_mcp_wrap_gate_1f58ce_sset(av, 2, b + 1120) + w23_gs_mcp_wrap_gate_1f58ce_sset(av, 3, b + 1152) + w23_gs_mcp_wrap_gate_1f58ce_sset(av, 4, b + 1184) + w23_gs_mcp_wrap_gate_1f58ce_sset(av, 5, 0) in
+  let env_ok = b + 4224 in let _eo = w23_gs_mcp_wrap_gate_1f58ce_sset(env_ok, 0, 0) in
+  let env_fb = b + 4288 in let _ef = w23_gs_mcp_wrap_gate_1f58ce_sset(env_fb, 0, b + 1216) + w23_gs_mcp_wrap_gate_1f58ce_sset(env_fb, 1, 0) in
   let req1 = b + 2048 in let rlen1 = lit_req1(req1, 0) in
   let req2 = b + 2560 in let rlen2 = lit_req2(req2, 0) in
   let k_id1 = b + 3072 in let n_id1 = lit_id1(k_id1, 0) in
@@ -109,11 +109,11 @@ effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
   let _g = (_l0 + _av + _eo + _ef + argc_dummy) & 0 in
   let n1 = run_mcp(b, req1, rlen1, out1, 16000, env_ok + _g) in
   let n2 = run_mcp(b, req2, rlen2, out2, 16000, env_fb) in
-  let f0 = (n1 > 0 && find_sub(out1, n1, k_id1, n_id1) == 1) ? 0 : 1 in
-  let f1 = (n1 > 0 && find_sub(out1, n1, k_id2, n_id2) == 1) ? 0 : 2 in
-  let f2 = (n1 > 0 && find_sub(out1, n1, k_sock, n_sock) == 1) ? 0 : 4 in
+  let f0 = (n1 > 0 && w23_gs_mcp_wrap_gate_1f58ce_find_sub(out1, n1, k_id1, n_id1) == 1) ? 0 : 1 in
+  let f1 = (n1 > 0 && w23_gs_mcp_wrap_gate_1f58ce_find_sub(out1, n1, k_id2, n_id2) == 1) ? 0 : 2 in
+  let f2 = (n1 > 0 && w23_gs_mcp_wrap_gate_1f58ce_find_sub(out1, n1, k_sock, n_sock) == 1) ? 0 : 4 in
   let f3 = (n1 > 0 && count_nul(out1, n1) == 0) ? 0 : 8 in
-  let f4 = (n2 > 0 && find_sub(out2, n2, k_sock, n_sock) == 1 && count_nul(out2, n2) == 0) ? 0 : 16 in
+  let f4 = (n2 > 0 && w23_gs_mcp_wrap_gate_1f58ce_find_sub(out2, n2, k_sock, n_sock) == 1 && count_nul(out2, n2) == 0) ? 0 : 16 in
   let mask = f0 + f1 + f2 + f3 + f4 in
   let msg = b + 8192 in
   mask == 0 ? (

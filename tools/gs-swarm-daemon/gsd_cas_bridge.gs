@@ -71,7 +71,7 @@ effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
 
 // ---- Native 64-bit FIPS 202 Keccak-f[1600] / SHAKE256 (rate = 136 B, suffix = 31) ----
 // Arena at kb: 0..199 A[25], 240..439 B[25], 440..639 RC[24], 640..775 block[136]
-fn pk64_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+fn w23_gsd_cas_bridge_21e0ea_pk64_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
 effect(mmap) fn pk64_put(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
@@ -98,36 +98,36 @@ effect(mmap) fn pk_round_step(acc:int, r:int, kb:int) -> int =
   let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in
   let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
   let c4 = buf_u64(kb, 32) ^ buf_u64(kb, 72) ^ buf_u64(kb, 112) ^ buf_u64(kb, 152) ^ buf_u64(kb, 192) in
-  let d0 = c4 ^ pk64_rotl64(c1, 1) in
-  let d1 = c0 ^ pk64_rotl64(c2, 1) in
-  let d2 = c1 ^ pk64_rotl64(c3, 1) in
-  let d3 = c2 ^ pk64_rotl64(c4, 1) in
-  let d4 = c3 ^ pk64_rotl64(c0, 1) in
+  let d0 = c4 ^ w23_gsd_cas_bridge_21e0ea_pk64_rotl64(c1, 1) in
+  let d1 = c0 ^ w23_gsd_cas_bridge_21e0ea_pk64_rotl64(c2, 1) in
+  let d2 = c1 ^ w23_gsd_cas_bridge_21e0ea_pk64_rotl64(c3, 1) in
+  let d3 = c2 ^ w23_gsd_cas_bridge_21e0ea_pk64_rotl64(c4, 1) in
+  let d4 = c3 ^ w23_gsd_cas_bridge_21e0ea_pk64_rotl64(c0, 1) in
   let z0 = pk64_put(kb, 240, buf_u64(kb, 0) ^ d0) +
-           pk64_put(kb, 320, pk64_rotl64(buf_u64(kb, 8) ^ d1, 1)) +
-           pk64_put(kb, 400, pk64_rotl64(buf_u64(kb, 16) ^ d2, 62)) +
-           pk64_put(kb, 280, pk64_rotl64(buf_u64(kb, 24) ^ d3, 28)) +
-           pk64_put(kb, 360, pk64_rotl64(buf_u64(kb, 32) ^ d4, 27)) +
-           pk64_put(kb, 368, pk64_rotl64(buf_u64(kb, 40) ^ d0, 36)) +
-           pk64_put(kb, 248, pk64_rotl64(buf_u64(kb, 48) ^ d1, 44)) +
-           pk64_put(kb, 328, pk64_rotl64(buf_u64(kb, 56) ^ d2, 6)) +
-           pk64_put(kb, 408, pk64_rotl64(buf_u64(kb, 64) ^ d3, 55)) +
-           pk64_put(kb, 288, pk64_rotl64(buf_u64(kb, 72) ^ d4, 20)) +
-           pk64_put(kb, 296, pk64_rotl64(buf_u64(kb, 80) ^ d0, 3)) +
-           pk64_put(kb, 376, pk64_rotl64(buf_u64(kb, 88) ^ d1, 10)) +
-           pk64_put(kb, 256, pk64_rotl64(buf_u64(kb, 96) ^ d2, 43)) +
-           pk64_put(kb, 336, pk64_rotl64(buf_u64(kb, 104) ^ d3, 25)) +
-           pk64_put(kb, 416, pk64_rotl64(buf_u64(kb, 112) ^ d4, 39)) +
-           pk64_put(kb, 424, pk64_rotl64(buf_u64(kb, 120) ^ d0, 41)) +
-           pk64_put(kb, 304, pk64_rotl64(buf_u64(kb, 128) ^ d1, 45)) +
-           pk64_put(kb, 384, pk64_rotl64(buf_u64(kb, 136) ^ d2, 15)) +
-           pk64_put(kb, 264, pk64_rotl64(buf_u64(kb, 144) ^ d3, 21)) +
-           pk64_put(kb, 344, pk64_rotl64(buf_u64(kb, 152) ^ d4, 8)) +
-           pk64_put(kb, 352, pk64_rotl64(buf_u64(kb, 160) ^ d0, 18)) +
-           pk64_put(kb, 432, pk64_rotl64(buf_u64(kb, 168) ^ d1, 2)) +
-           pk64_put(kb, 312, pk64_rotl64(buf_u64(kb, 176) ^ d2, 61)) +
-           pk64_put(kb, 392, pk64_rotl64(buf_u64(kb, 184) ^ d3, 56)) +
-           pk64_put(kb, 272, pk64_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
+           pk64_put(kb, 320, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 8) ^ d1, 1)) +
+           pk64_put(kb, 400, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 16) ^ d2, 62)) +
+           pk64_put(kb, 280, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 24) ^ d3, 28)) +
+           pk64_put(kb, 360, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 32) ^ d4, 27)) +
+           pk64_put(kb, 368, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 40) ^ d0, 36)) +
+           pk64_put(kb, 248, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 48) ^ d1, 44)) +
+           pk64_put(kb, 328, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 56) ^ d2, 6)) +
+           pk64_put(kb, 408, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 64) ^ d3, 55)) +
+           pk64_put(kb, 288, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 72) ^ d4, 20)) +
+           pk64_put(kb, 296, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 80) ^ d0, 3)) +
+           pk64_put(kb, 376, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 88) ^ d1, 10)) +
+           pk64_put(kb, 256, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 96) ^ d2, 43)) +
+           pk64_put(kb, 336, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 104) ^ d3, 25)) +
+           pk64_put(kb, 416, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 112) ^ d4, 39)) +
+           pk64_put(kb, 424, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 120) ^ d0, 41)) +
+           pk64_put(kb, 304, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 128) ^ d1, 45)) +
+           pk64_put(kb, 384, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 136) ^ d2, 15)) +
+           pk64_put(kb, 264, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 144) ^ d3, 21)) +
+           pk64_put(kb, 344, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 152) ^ d4, 8)) +
+           pk64_put(kb, 352, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 160) ^ d0, 18)) +
+           pk64_put(kb, 432, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 168) ^ d1, 2)) +
+           pk64_put(kb, 312, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 176) ^ d2, 61)) +
+           pk64_put(kb, 392, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 184) ^ d3, 56)) +
+           pk64_put(kb, 272, w23_gsd_cas_bridge_21e0ea_pk64_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
   let k2 = kb + (z0 & 0) in
   let t0 = buf_u64(k2, 240) in let t1 = buf_u64(k2, 248) in let t2 = buf_u64(k2, 256) in let t3 = buf_u64(k2, 264) in let t4 = buf_u64(k2, 272) in
   let z1 = pk64_put(k2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(k2, 440 + r * 8)) +

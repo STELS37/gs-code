@@ -121,7 +121,7 @@ fn fmt_u64_copy_step(acc:int, k:int, b:int) -> int =
   let n = bslice_get_u64_le(b, 8) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(b, 2640 + n - 1 - k)) : 0;
 
-fn fmt_u64(b:int, dst:int, v:int) -> int =
+fn w23_gs_evolution_engine_35a86d_fmt_u64(b:int, dst:int, v:int) -> int =
   let vv = v < 0 ? 0 : v in
   let wv = bslice_put_u64_le_ret(b, 24, vv) in
   let n = (iterate(fmt_u64_rev_step, 24, 0, b)) % 65536 in
@@ -135,7 +135,7 @@ fn parse_u64_step(acc:int, k:int, b:int) -> int =
   let c = buf_byte(b, base + k) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
-fn parse_u64(b:int, off:int, n:int) -> int =
+fn w23_gs_evolution_engine_35a86d_parse_u64(b:int, off:int, n:int) -> int =
   n <= 0 ? 0 :
   let w0 = bslice_put_u64_le_ret(b, 0, off) in
   iterate(parse_u64_step, n, 0, b) + w0 * 0;
@@ -428,10 +428,10 @@ fn find_active_step(acc:int, k:int, b:int) -> int =
   let a_cp = copy_buf(b, 205088, bslice_get_u64_le(b, 280), a_len) in
   let wa = bslice_put_u64_le_ret(b, 205080, a_len) in
   let b_len = tsv_field(b, lo, le, 4) in
-  let bv = parse_u64(b, bslice_get_u64_le(b, 280), b_len) in
+  let bv = w23_gs_evolution_engine_35a86d_parse_u64(b, bslice_get_u64_le(b, 280), b_len) in
   let wb = bslice_put_u64_le_ret(b, 205216, bv) in
   let n_len = tsv_field(b, lo, le, 5) in
-  let nv = parse_u64(b, bslice_get_u64_le(b, 280), n_len) in
+  let nv = w23_gs_evolution_engine_35a86d_parse_u64(b, bslice_get_u64_le(b, 280), n_len) in
   let wns = bslice_put_u64_le_ret(b, 205224, nv) in
   let o_len = tsv_field(b, lo, le, 6) in
   let o_cp = copy_buf(b, 205232, bslice_get_u64_le(b, 280), o_len < 16 ? o_len : 16) in
@@ -455,7 +455,7 @@ fn append_ch(b:int, out_pos:int, ch:int) -> int =
   let w = buf_set_byte(b, 135168 + out_pos, ch) in out_pos + 1 + w * 0;
 
 fn append_u64(b:int, out_pos:int, v:int) -> int =
-  let n = fmt_u64(b, 135168 + out_pos, v) in out_pos + n;
+  let n = w23_gs_evolution_engine_35a86d_fmt_u64(b, 135168 + out_pos, v) in out_pos + n;
 
 fn append_row(b:int, p0:int) -> int =
   let p1 = append_bytes(b, p0, bslice_get_u64_le(b, 400), 16) in
@@ -534,10 +534,10 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int,
   let o2 = sys_write(1, " hash=", 6) in
   let o3 = sys_write(1, b + 2560, 16) in
   let o4 = sys_write(1, " bytes=", 7) in
-  let nb = fmt_u64(b, 2704, code_bytes) in
+  let nb = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, code_bytes) in
   let o5 = sys_write(1, b + 2704, nb) in
   let o6 = sys_write(1, " ns=", 4) in
-  let nn = fmt_u64(b, 2704, med_ns) in
+  let nn = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, med_ns) in
   let o7 = sys_write(1, b + 2704, nn) in
   let o8 = sys_write(1, " out=", 5) in
   let o9 = sys_write(1, b + 2600, 16) in
@@ -609,16 +609,16 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
   let o4 = sys_write(1, " new=", 5) in
   let o5 = sys_write(1, b + 2560, 16) in
   let o6 = sys_write(1, " bytes=", 7) in
-  let n0 = fmt_u64(b, 2704, base_bytes) in
+  let n0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, base_bytes) in
   let o7 = sys_write(1, b + 2704, n0) in
   let o8 = sys_write(1, "->", 2) in
-  let n1 = fmt_u64(b, 2704, cand_bytes) in
+  let n1 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cand_bytes) in
   let o9 = sys_write(1, b + 2704, n1) in
   let o10 = sys_write(1, " ns=", 4) in
-  let n2 = fmt_u64(b, 2704, base_ns) in
+  let n2 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, base_ns) in
   let o11 = sys_write(1, b + 2704, n2) in
   let o12 = sys_write(1, "->", 2) in
-  let n3 = fmt_u64(b, 2704, cand_ns) in
+  let n3 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cand_ns) in
   let o13 = sys_write(1, b + 2704, n3) in
   let o14 = sys_write(1, " out=", 5) in
   let o15 = sys_write(1, b + 2600, 16) in
@@ -662,7 +662,7 @@ effect(fs_ro, read, write, close, mem) fn cmd_search(b:int, store_len:int, dom_o
   let w3 = bslice_put_u64_le_ret(b, 344, dom_len) in
   let cnt = iterate(search_step, 1024, 0, b) in
   let o0 = sys_write(1, "EVO_SEARCH_COUNT=", 17) in
-  let nc = fmt_u64(b, 2704, cnt) in
+  let nc = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cnt) in
   let o1 = sys_write(1, b + 2704, nc) in
   let o2 = sys_write(1, "\n", 1) in
   0 + (w0 + w1 + w2 + w3 + o0 + o1 + o2) * 0;
@@ -746,7 +746,7 @@ effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:in
   ) : 0 in
   wr_rc != 0 ? wr_rc :
   let o0 = sys_write(1, "EVO_UPGRADE_DONE upgraded=", 26) in
-  let nu = fmt_u64(b, 2704, upg) in
+  let nu = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, upg) in
   let o1 = sys_write(1, b + 2704, nu) in
   let o2 = sys_write(1, "\n", 1) in
   0 + (w0 + w1 + w2 + w3 + o0 + o1 + o2) * 0;
@@ -830,13 +830,13 @@ effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> in
   let rows = bslice_get_u64_le(b, 393760) in
   let act = bslice_get_u64_le(b, 393768) in
   let o0 = sys_write(1, "EVO_VERIFY_OK rows=", 19) in
-  let n0 = fmt_u64(b, 2704, rows) in
+  let n0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, rows) in
   let o1 = sys_write(1, b + 2704, n0) in
   let o2 = sys_write(1, " active=", 8) in
-  let n1 = fmt_u64(b, 2704, act) in
+  let n1 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, act) in
   let o3 = sys_write(1, b + 2704, n1) in
   let o4 = sys_write(1, " blobs_ok=", 10) in
-  let n2 = fmt_u64(b, 2704, rows) in
+  let n2 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, rows) in
   let o5 = sys_write(1, b + 2704, n2) in
   let o6 = sys_write(1, "\n", 1) in
   0 + (w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0;
@@ -932,16 +932,16 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_sync(b:int, sto
   let sk = bslice_get_u64_le(b, 393776) in
   let rj = bslice_get_u64_le(b, 393784) in
   let o0 = sys_write(1, "EVO_SYNC_DONE adopted=", 22) in
-  let n0 = fmt_u64(b, 2704, ad) in
+  let n0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, ad) in
   let o1 = sys_write(1, b + 2704, n0) in
   let o2 = sys_write(1, " promoted=", 10) in
-  let n1 = fmt_u64(b, 2704, pr) in
+  let n1 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, pr) in
   let o3 = sys_write(1, b + 2704, n1) in
   let o4 = sys_write(1, " skipped=", 9) in
-  let n2 = fmt_u64(b, 2704, sk) in
+  let n2 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, sk) in
   let o5 = sys_write(1, b + 2704, n2) in
   let o6 = sys_write(1, " rejected=", 10) in
-  let n3 = fmt_u64(b, 2704, rj) in
+  let n3 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, rj) in
   let o7 = sys_write(1, b + 2704, n3) in
   let o8 = sys_write(1, "\n", 1) in
   0 + (prp + w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8) * 0;
@@ -957,8 +957,8 @@ effect(write, mem) fn cmd_selftest(b:int) -> int =
   let f2 = fmt_hex64(b, 2600, h2) in
   let ok_hash = (h1 == h2 && eq_buf(b, 2560, 2600, 16) == 1) ? 1 : 0 in
   // 2. u64 fmt/parse roundtrip
-  let nu = fmt_u64(b, 2704, 123456789) in
-  let pu = parse_u64(b, 2704, nu) in
+  let nu = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, 123456789) in
+  let pu = w23_gs_evolution_engine_35a86d_parse_u64(b, 2704, nu) in
   let ok_u64 = pu == 123456789 ? 1 : 0 in
   // 3. median5 test
   let m0 = bslice_put_u64_le_ret(b, 216, 900) + bslice_put_u64_le_ret(b, 224, 100) + bslice_put_u64_le_ret(b, 232, 500) + bslice_put_u64_le_ret(b, 240, 300) + bslice_put_u64_le_ret(b, 248, 700) in

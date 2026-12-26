@@ -44,7 +44,7 @@ fn w21_b6f544_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_patch_law_rollback_b6f544_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_b6f544_wr_u64(st, 0, hay) + w21_b6f544_wr_u64(st, 8, hlen) + w21_b6f544_wr_u64(st, 16, ndl) + w21_b6f544_wr_u64(st, 24, nlen) + w21_b6f544_wr_u64(st, 32, 0) + w21_b6f544_wr_u64(st, 40, 0) in
@@ -60,7 +60,7 @@ fn w21_b6f544_count_sub_step(acc:int, i:int, st:int) -> int =
   let nlen = w21_b6f544_rd_u64(st, 24) in
   let cur = w21_b6f544_rd_u64(st, 56) in
   cur + nlen > hlen ? (let u = w21_b6f544_wr_u64(st, 48, 1) in acc + u * 0) :
-  let p = find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
+  let p = w23_gs_test_patch_law_rollback_b6f544_find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
   p < 0 ? (let u = w21_b6f544_wr_u64(st, 48, 1) in acc + u * 0) :
   let u = w21_b6f544_wr_u64(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
@@ -117,14 +117,14 @@ fn w21_b6f544_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = w21_b6f544_wr_u64(st, 0, 0) + w21_b6f544_wr_u64(st, 8, fd) + w21_b6f544_wr_u64(st, 16, dst) + w21_b6f544_wr_u64(st, 24, cap) in
   iterate(w21_b6f544_read_all_step, 256 + u * 0, 0, st);
 
-fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+fn w23_gs_test_patch_law_rollback_b6f544_read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = w21_b6f544_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-fn write_file(path:int, src:int, len:int) -> int =
+fn w23_gs_test_patch_law_rollback_b6f544_write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
@@ -183,7 +183,7 @@ fn w21_b6f544_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn w21_b6f544_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(w21_b6f544_rd_u64(ctx, 48), w21_b6f544_rd_u64(ctx, 96), tok, tlen, w21_b6f544_rd_u64(ctx, 8) + 64);
+  w23_gs_test_patch_law_rollback_b6f544_find_sub(w21_b6f544_rd_u64(ctx, 48), w21_b6f544_rd_u64(ctx, 96), tok, tlen, w21_b6f544_rd_u64(ctx, 8) + 64);
 fn w21_b6f544_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 fn w21_b6f544_init_c_0(p:int) -> int = w21_b6f544_set_b(p, 0, 47) + w21_b6f544_set_b(p, 1, 98) + w21_b6f544_set_b(p, 2, 105) + w21_b6f544_set_b(p, 3, 110) + w21_b6f544_set_b(p, 4, 47) + w21_b6f544_set_b(p, 5, 98) + w21_b6f544_set_b(p, 6, 97) + w21_b6f544_set_b(p, 7, 115) + w21_b6f544_set_b(p, 8, 104) + w21_b6f544_set_b(p, 9, 0) + w21_b6f544_set_b(p, 10, 80) + w21_b6f544_set_b(p, 11, 65) + w21_b6f544_set_b(p, 12, 84) + w21_b6f544_set_b(p, 13, 72) + w21_b6f544_set_b(p, 14, 61) + w21_b6f544_set_b(p, 15, 47) + w21_b6f544_set_b(p, 16, 117) + w21_b6f544_set_b(p, 17, 115) + w21_b6f544_set_b(p, 18, 114) + w21_b6f544_set_b(p, 19, 47) + w21_b6f544_set_b(p, 20, 108) + w21_b6f544_set_b(p, 21, 111) + w21_b6f544_set_b(p, 22, 99) + w21_b6f544_set_b(p, 23, 97) + w21_b6f544_set_b(p, 24, 108) + w21_b6f544_set_b(p, 25, 47) + w21_b6f544_set_b(p, 26, 115) + w21_b6f544_set_b(p, 27, 98) + w21_b6f544_set_b(p, 28, 105) + w21_b6f544_set_b(p, 29, 110) + w21_b6f544_set_b(p, 30, 58) + w21_b6f544_set_b(p, 31, 47);
 fn w21_b6f544_init_c_1(p:int) -> int = w21_b6f544_set_b(p, 32, 117) + w21_b6f544_set_b(p, 33, 115) + w21_b6f544_set_b(p, 34, 114) + w21_b6f544_set_b(p, 35, 47) + w21_b6f544_set_b(p, 36, 108) + w21_b6f544_set_b(p, 37, 111) + w21_b6f544_set_b(p, 38, 99) + w21_b6f544_set_b(p, 39, 97) + w21_b6f544_set_b(p, 40, 108) + w21_b6f544_set_b(p, 41, 47) + w21_b6f544_set_b(p, 42, 98) + w21_b6f544_set_b(p, 43, 105) + w21_b6f544_set_b(p, 44, 110) + w21_b6f544_set_b(p, 45, 58) + w21_b6f544_set_b(p, 46, 47) + w21_b6f544_set_b(p, 47, 117) + w21_b6f544_set_b(p, 48, 115) + w21_b6f544_set_b(p, 49, 114) + w21_b6f544_set_b(p, 50, 47) + w21_b6f544_set_b(p, 51, 115) + w21_b6f544_set_b(p, 52, 98) + w21_b6f544_set_b(p, 53, 105) + w21_b6f544_set_b(p, 54, 110) + w21_b6f544_set_b(p, 55, 58) + w21_b6f544_set_b(p, 56, 47) + w21_b6f544_set_b(p, 57, 117) + w21_b6f544_set_b(p, 58, 115) + w21_b6f544_set_b(p, 59, 114) + w21_b6f544_set_b(p, 60, 47) + w21_b6f544_set_b(p, 61, 98) + w21_b6f544_set_b(p, 62, 105) + w21_b6f544_set_b(p, 63, 110);
@@ -253,16 +253,16 @@ fn main(argc_dummy:int) -> int =
   let mk = sys_mkdir(pool + 388 + (uc + uenv) * 0, 493) in
   let target = pool + 412 + mk * 0 in
   let repl = pool + 446 in
-  let w0 = write_file(target, pool + 478, 57) in
-  let w1 = write_file(repl, pool + 536, 98) in
+  let w0 = w23_gs_test_patch_law_rollback_b6f544_write_file(target, pool + 478, 57) in
+  let w1 = w23_gs_test_patch_law_rollback_b6f544_write_file(repl, pool + 536, 98) in
   let uav1 = w21_b6f544_wr_u64(argv, 0, pool + 0) + w21_b6f544_wr_u64(argv, 8, pool + 76) + w21_b6f544_wr_u64(argv, 16, target) + w21_b6f544_wr_u64(argv, 24, pool + 191) + w21_b6f544_wr_u64(argv, 32, repl) + w21_b6f544_wr_u64(argv, 40, pool + 185) + w21_b6f544_wr_u64(argv, 48, pool + 204) + w21_b6f544_wr_u64(argv, 56, 0) in
   let rc1 = run_ctx(ctx + (w0 + w1 + uav1) * 0) in
   let ok_lp = w21_b6f544_has_tok(ctx, pool + 693, 17) in
-  let tlen = read_file(target, t_buf, 16384, st) in
-  let ok_l15 = find_sub(t_buf, tlen, pool + 711, 10, st + 64) in
+  let tlen = w23_gs_test_patch_law_rollback_b6f544_read_file(target, t_buf, 16384, st) in
+  let ok_l15 = w23_gs_test_patch_law_rollback_b6f544_find_sub(t_buf, tlen, pool + 711, 10, st + 64) in
   rc1 != 0 || ok_lp < 0 || ok_l15 < 0 ? w21_b6f544_fail_msg(pool + 878, 1) :
   let pre_n = get_sha(ctx, target, pre_sha) in
-  let w2 = write_file(repl + pre_n * 0, pool + 635, 57) in
+  let w2 = w23_gs_test_patch_law_rollback_b6f544_write_file(repl + pre_n * 0, pool + 635, 57) in
   let uav2 = w21_b6f544_wr_u64(argv, 0, pool + 0 + w2 * 0) + w21_b6f544_wr_u64(argv, 8, pool + 76) + w21_b6f544_wr_u64(argv, 16, target) + w21_b6f544_wr_u64(argv, 24, pool + 191) + w21_b6f544_wr_u64(argv, 32, repl) + w21_b6f544_wr_u64(argv, 40, pool + 185) + w21_b6f544_wr_u64(argv, 48, pool + 289) + w21_b6f544_wr_u64(argv, 56, 0) in
   let rc2 = run_ctx(ctx + uav2 * 0) in
   let ok_v = w21_b6f544_has_tok(ctx, pool + 722, 37) in

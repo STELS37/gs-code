@@ -2,7 +2,7 @@
 // Supports: --selftest, --eval-json <json>, --probe 127.0.0.1 <port> <path> [timeout_ms]
 
 effect(mmap)
-fn wr_u32(b:int, off:int, v:int) -> int =
+fn w23_gs_http_wallet_client_59ae38_wr_u32(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
   let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
@@ -906,7 +906,7 @@ fn req_hdrs(b:int) -> int =
   let _s79 = bslice_put_u64_le_ret(b, 141104, bslice_get_u64_le(b, 141104) + 79) in
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64 + _s65 + _s66 + _s67 + _s68 + _s69 + _s70 + _s71 + _s72 + _s73 + _s74 + _s75 + _s76 + _s77 + _s78 + _s79) * 0;
 
-fn is_selftest(idx:int) -> int =
+fn w23_gs_http_wallet_client_59ae38_is_selftest(idx:int) -> int =
   ((cli_argv_byte(idx, 0) == 45) && (cli_argv_byte(idx, 1) == 45) && (cli_argv_byte(idx, 2) == 115) && (cli_argv_byte(idx, 3) == 101) && (cli_argv_byte(idx, 4) == 108) && (cli_argv_byte(idx, 5) == 102) && (cli_argv_byte(idx, 6) == 116) && (cli_argv_byte(idx, 7) == 101) && (cli_argv_byte(idx, 8) == 115) && (cli_argv_byte(idx, 9) == 116) && (cli_argv_byte(idx, 10) == 0)) ? 1 : 0;
 
 fn is_eval_json(idx:int) -> int =
@@ -1219,7 +1219,7 @@ fn emit_throw_http(b:int, st:int) -> int =
   (z0 + z1) * 0;
 
 effect(mmap)
-fn emit_ok(b:int, bal:int) -> int =
+fn w23_gs_http_wallet_client_59ae38_emit_ok(b:int, bal:int) -> int =
   let z0 = app_ok_p1(b) + out_dec(b, bal) + app_ok_p2(b) + out_dec(b, bal) + app_ok_p3(b) in
   z0 * 0;
 
@@ -1230,7 +1230,7 @@ fn skip_ws_step(b:int, k:int) -> int =
   (i < len && is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + bslice_put_u64_le_ret(b, 141008, i + 1) * 0) : b;
 
 effect(mmap)
-fn skip_ws(b:int) -> int =
+fn w23_gs_http_wallet_client_59ae38_skip_ws(b:int) -> int =
   let b1 = iterate(skip_ws_step, 16384, b) in
   bslice_get_u64_le(b1, 141008);
 
@@ -1371,7 +1371,7 @@ fn after_value(b:int) -> int =
 effect(mmap)
 fn step_json_validate(b:int, k:int) -> int =
   (bslice_get_u64_le(b, 141096) != 0 || bslice_get_u64_le(b, 141024) != 0) ? b : (
-    let i = skip_ws(b) in
+    let i = w23_gs_http_wallet_client_59ae38_skip_ws(b) in
     let len = bslice_get_u64_le(b, 141016) in
     let mode = bslice_get_u64_le(b, 141264) in
     mode == 6 ? (
@@ -1440,7 +1440,7 @@ fn step_json_validate(b:int, k:int) -> int =
         let c = buf_byte(b, 102400 + i) in
         c == 44 ? (
           let z0 = bslice_put_u64_le_ret(b, 141008, i + 1) in
-          let j = z0 != 999999999 ? skip_ws(b) : 0 in
+          let j = z0 != 999999999 ? w23_gs_http_wallet_client_59ae38_skip_ws(b) : 0 in
           (j < len && buf_byte(b, 102400 + j) == 34) ? (
             scan_json_str(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
               record_key_check_dup(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (b + bslice_put_u64_le_ret(b, 141264, 2) * 0)
@@ -1548,16 +1548,16 @@ fn step_skip_val(b:int, k:int) -> int =
 effect(mmap)
 fn step_find_balance(b:int, k:int) -> int =
   (bslice_get_u64_le(b, 141088) != 0 || bslice_get_u64_le(b, 141344) != 0) ? b : (
-    let i = skip_ws(b) in
+    let i = w23_gs_http_wallet_client_59ae38_skip_ws(b) in
     let len = bslice_get_u64_le(b, 141016) in
     i >= len ? (b + bslice_put_u64_le_ret(b, 141344, 2) * 0) : (
       buf_byte(b, 102400 + i) == 125 ? (b + bslice_put_u64_le_ret(b, 141344, 2) * 0) : (
         let s0 = scan_json_str(b) in
         let ks = bslice_get_u64_le(b, 141072) + s0 * 0 in
         let kl = bslice_get_u64_le(b, 141080) in
-        let i1 = skip_ws(b) in
+        let i1 = w23_gs_http_wallet_client_59ae38_skip_ws(b) in
         let z1 = bslice_put_u64_le_ret(b, 141008, i1 + 1) in
-        let i2 = z1 != 999999999 ? skip_ws(b) : 0 in
+        let i2 = z1 != 999999999 ? w23_gs_http_wallet_client_59ae38_skip_ws(b) : 0 in
         is_key_balance(b, ks, kl) == 1 ? (
           let neg = (i2 < len && buf_byte(b, 102400 + i2) == 45) ? 1 : 0 in
           let j1 = neg == 1 ? (i2 + 1) : i2 in
@@ -1592,7 +1592,7 @@ effect(mmap)
 fn extract_balance_int(b:int) -> int =
   json_validate_strict(b) != 0 ? 1 : (
     let z0 = bslice_put_u64_le_ret(b, 141008, 0) in
-    let i = z0 != 999999999 ? skip_ws(b) : 0 in
+    let i = z0 != 999999999 ? w23_gs_http_wallet_client_59ae38_skip_ws(b) : 0 in
     let len = bslice_get_u64_le(b, 141016) in
     (i >= len || buf_byte(b, 102400 + i) != 123) ? 3 : (
       let z1 = bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141024, 0) + bslice_put_u64_le_ret(b, 141344, 0) + bslice_put_u64_le_ret(b, 141088, 0) in
@@ -1604,7 +1604,7 @@ fn extract_balance_int(b:int) -> int =
 effect(mmap)
 fn eval_and_emit(b:int) -> int =
   let rc = extract_balance_int(b) in
-  rc == 0 ? (0 + emit_ok(b, bslice_get_u64_le(b, 141032)) * 0) :
+  rc == 0 ? (0 + w23_gs_http_wallet_client_59ae38_emit_ok(b, bslice_get_u64_le(b, 141032)) * 0) :
   rc == 2 ? (1 + emit_throw_missing(b) * 0) :
   rc == 3 ? (1 + emit_throw_type(b) * 0) :
   (1 + emit_throw_syntax(b) * 0);
@@ -1629,7 +1629,7 @@ fn step_copy_argv_req(b:int, k:int) -> int =
   );
 
 effect(mmap)
-fn step_parse_u64(b:int, k:int) -> int =
+fn w23_gs_http_wallet_client_59ae38_step_parse_u64(b:int, k:int) -> int =
   bslice_get_u64_le(b, 141320) != 0 ? b : (
     let p = bslice_get_u64_le(b, 141176) in
     let idx = bslice_get_u64_le(b, 141168) in
@@ -1643,7 +1643,7 @@ fn step_parse_u64(b:int, k:int) -> int =
 effect(mmap)
 fn parse_u64_argv(b:int, idx:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 141168, idx) + bslice_put_u64_le_ret(b, 141176, 0) + bslice_put_u64_le_ret(b, 141056, 0) + bslice_put_u64_le_ret(b, 141024, 0) + bslice_put_u64_le_ret(b, 141320, 0) in
-  let b1 = z0 != 999999999 ? iterate(step_parse_u64, 24, b) : b in
+  let b1 = z0 != 999999999 ? iterate(w23_gs_http_wallet_client_59ae38_step_parse_u64, 24, b) : b in
   (bslice_get_u64_le(b1, 141024) != 0 || bslice_get_u64_le(b1, 141176) == 0 || bslice_get_u64_le(b1, 141320) == 0) ? -1 : bslice_get_u64_le(b1, 141056);
 
 effect(mmap)
@@ -1787,7 +1787,7 @@ fn main(argc_dummy:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 141000, 0) in
   let argc = cli_argc() + z0 * 0 in
   let rc = argc < 2 ? (2 + emit_throw_arg_usage(b) * 0) :
-    is_selftest(1) == 1 ? run_selftest(b) :
+    w23_gs_http_wallet_client_59ae38_is_selftest(1) == 1 ? run_selftest(b) :
     (is_eval_json(1) == 1 && argc == 3) ? (
       let z1 = bslice_put_u64_le_ret(b, 141168, 2) + bslice_put_u64_le_ret(b, 141176, 0) in
       let b1 = z1 != 999999999 ? iterate(step_copy_argv_jbuf, 16384, b) : b in

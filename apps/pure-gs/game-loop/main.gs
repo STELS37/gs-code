@@ -94,7 +94,7 @@ effect(mmap) fn put_hex64(b:int, pos:int, x:int) -> int =
   let p14 = wr_c(b, p13, c14) in
   wr_c(b, p14, c15);
 
-fn mix64(x:int) -> int =
+fn w23_main_a3c913_mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
   let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
   (h2 ^ (h2 >> 31)) & 9223372036854775807;
@@ -204,7 +204,7 @@ effect(mmap) fn tick_ent(b:int, i:int, tick:int) -> int =
   let b6 = ent_set(b5, i, 24, fvy) in
   let b7 = ent_set(b6, i, 32, nhp) in
   let b8 = ent_set(b7, i, 40, score) in
-  mix64(fx ^ (fy << 1) ^ (nhp << 2) ^ (score << 3) ^ hit ^ i) + (b8 & 0);
+  w23_main_a3c913_mix64(fx ^ (fy << 1) ^ (nhp << 2) ^ (score << 3) ^ hit ^ i) + (b8 & 0);
 
 // Update 8 entities per group (no nested iterate)
 effect(mmap) fn tick_grp(b:int, base:int, tick:int) -> int =
@@ -216,7 +216,7 @@ effect(mmap) fn tick_grp(b:int, base:int, tick:int) -> int =
   let h5 = tick_ent(b + (h4 & 0), base + 5, tick) in
   let h6 = tick_ent(b + (h5 & 0), base + 6, tick) in
   let h7 = tick_ent(b + (h6 & 0), base + 7, tick) in
-  mix64(h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7);
+  w23_main_a3c913_mix64(h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7);
 
 // Serialize tilemap into 16x16 ASCII (offset 4096) and 16x16 RGBA8888 (offset 4352)
 effect(mmap) fn render_tile_step(acc:int, idx:int, b:int) -> int =
@@ -225,7 +225,7 @@ effect(mmap) fn render_tile_step(acc:int, idx:int, b:int) -> int =
   let w0 = buf_set_byte(b, 4096 + idx, ch) in
   let rgba = tv == 1 ? 4284703844 : (tv == 2 ? 4294956800 : (tv == 3 ? 4293932070 : 4279308561)) in
   let b1 = wr_u32(b + (w0 & 0), 4352 + idx * 4, rgba) in
-  mix64(acc ^ ch ^ rgba ^ idx) + (b1 & 0);
+  w23_main_a3c913_mix64(acc ^ ch ^ rgba ^ idx) + (b1 & 0);
 
 // Stamp one entity onto ASCII + RGBA8888 + command buffer (offset 5376 + 16*(i+1))
 effect(mmap) fn render_ent(b:int, i:int) -> int =
@@ -243,7 +243,7 @@ effect(mmap) fn render_ent(b:int, i:int) -> int =
   let b3 = wr_u32(b2, coff + 4, tx) in
   let b4 = wr_u32(b3, coff + 8, ty) in
   let b5 = wr_u32(b4, coff + 12, rgba) in
-  mix64(idx ^ ch ^ rgba ^ i) + (b5 & 0);
+  w23_main_a3c913_mix64(idx ^ ch ^ rgba ^ i) + (b5 & 0);
 
 // Serialize full frame + draw-command header
 effect(mmap) fn render_frame(b:int, tick:int) -> int =
@@ -267,7 +267,7 @@ effect(mmap) fn render_frame(b:int, tick:int) -> int =
   let h13 = render_ent(b3 + (h12 & 0), 13) in
   let h14 = render_ent(b3 + (h13 & 0), 14) in
   let h15 = render_ent(b3 + (h14 & 0), 15) in
-  mix64(tick ^ h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7 ^ h8 ^ h9 ^ h10 ^ h11 ^ h12 ^ h13 ^ h14 ^ h15);
+  w23_main_a3c913_mix64(tick ^ h0 ^ h1 ^ h2 ^ h3 ^ h4 ^ h5 ^ h6 ^ h7 ^ h8 ^ h9 ^ h10 ^ h11 ^ h12 ^ h13 ^ h14 ^ h15);
 
 // Insert sample duration into descending top-7 array at offset 20480 (index 6 = exact p99 of 600)
 effect(mmap) fn top7_insert(b:int, dt:int) -> int =
@@ -309,12 +309,12 @@ effect(mmap, clock_gettime) fn frame_step(acc_h:int, tick:int, b:int) -> int =
   let b4 = wr_u64(b3, 16416, rd_u64(b3, 16416) + dt) in
   let b5 = dt >= 16666000 ? wr_u64(b4, 16424, rd_u64(b4, 16424) + 1) : b4 in
   let b6 = wr_u64(b5, 16384, tick + 1) in
-  mix64(acc_h ^ g0 ^ g1 ^ rf ^ tick) + (b6 & 0);
+  w23_main_a3c913_mix64(acc_h ^ g0 ^ g1 ^ rf ^ tick) + (b6 & 0);
 
 // Hash final serialized RGBA8888 + ASCII + command buffer
 effect(mmap) fn hash_frame_step(acc:int, idx:int, b:int) -> int =
   let w = rd_u32(b, 4096 + idx * 4) in
-  mix64(acc ^ w ^ idx);
+  w23_main_a3c913_mix64(acc ^ w ^ idx);
 
 effect(write, mmap) fn emit_ascii_row(b:int, row:int) -> int =
   let _w = sys_write(1, b + 4096 + row * 16, 16) in

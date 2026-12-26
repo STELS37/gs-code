@@ -56,17 +56,17 @@ fn h1(ba:int, lim:int, pos:int, h:int) -> int =
   pos >= lim ? h :
   (((h * 33) + buf_byte(ba, pos) + 1) & 2147483647);
 
-fn h4(ba:int, lim:int, pos:int, h:int) -> int =
+fn w23_p5_deterministic_replay_91559e_h4(ba:int, lim:int, pos:int, h:int) -> int =
   let a = h1(ba, lim, pos, h) in
   let b = h1(ba, lim, pos + 1, a) in
   let c = h1(ba, lim, pos + 2, b) in
   h1(ba, lim, pos + 3, c);
 
 fn h16(ba:int, lim:int, pos:int, h:int) -> int =
-  let a = h4(ba, lim, pos, h) in
-  let b = h4(ba, lim, pos + 4, a) in
-  let c = h4(ba, lim, pos + 8, b) in
-  h4(ba, lim, pos + 12, c);
+  let a = w23_p5_deterministic_replay_91559e_h4(ba, lim, pos, h) in
+  let b = w23_p5_deterministic_replay_91559e_h4(ba, lim, pos + 4, a) in
+  let c = w23_p5_deterministic_replay_91559e_h4(ba, lim, pos + 8, b) in
+  w23_p5_deterministic_replay_91559e_h4(ba, lim, pos + 12, c);
 
 fn h64(ba:int, lim:int, pos:int, h:int) -> int =
   let a = h16(ba, lim, pos, h) in
@@ -93,7 +93,7 @@ fn h4096(ba:int, lim:int) -> int =
   h1024(ba, lim, 3072, c);
 
 effect(write)
-fn emit_err(code:int, val:int) -> int =
+fn w23_p5_deterministic_replay_91559e_emit_err(code:int, val:int) -> int =
   let w0 = sys_write(1, "P5_REPLAY=ERROR\nACTION=ROLLBACK\nCODE=", 37) in
   let w1 = sys_write_i64(1, val) in
   let nl = sys_write_byte(1, 10) in
@@ -138,21 +138,21 @@ fn compare_bufs(ba:int, bb:int, na:int, nb:int) -> int =
 
 effect(openat, read, write, close)
 fn read_pair(ba:int, bb:int, fda:int, fdb:int) -> int =
-  fda < 0 ? (fdb >= 0 ? (let c0 = sys_close(fdb) in emit_err(fda == 0 - 40 ? 40 : (fda == 0 - 2 ? 2 : 14), fda)) : emit_err(fda == 0 - 40 ? 40 : (fda == 0 - 2 ? 2 : 14), fda)) :
-  fdb < 0 ? (let c1 = sys_close(fda) in emit_err(fdb == 0 - 40 ? 40 : (fdb == 0 - 2 ? 2 : 14), fdb)) :
+  fda < 0 ? (fdb >= 0 ? (let c0 = sys_close(fdb) in w23_p5_deterministic_replay_91559e_emit_err(fda == 0 - 40 ? 40 : (fda == 0 - 2 ? 2 : 14), fda)) : w23_p5_deterministic_replay_91559e_emit_err(fda == 0 - 40 ? 40 : (fda == 0 - 2 ? 2 : 14), fda)) :
+  fdb < 0 ? (let c1 = sys_close(fda) in w23_p5_deterministic_replay_91559e_emit_err(fdb == 0 - 40 ? 40 : (fdb == 0 - 2 ? 2 : 14), fdb)) :
   let na = sys_read(fda, ba, 4096) in
   let nb = sys_read(fdb, bb, 4096) in
   let ca = sys_close(fda) in
   let cb = sys_close(fdb) in
-  (na < 0 || nb < 0 || ca != 0 || cb != 0) ? emit_err(14, na < 0 ? na : nb) :
+  (na < 0 || nb < 0 || ca != 0 || cb != 0) ? w23_p5_deterministic_replay_91559e_emit_err(14, na < 0 ? na : nb) :
   compare_bufs(ba, bb, na, nb);
 
 effect(openat, read, write, close, mmap)
 fn run_with_bufs(ba:int, bb:int) -> int =
-  (ba <= 0 || bb <= 0) ? emit_err(3, 0 - 12) :
+  (ba <= 0 || bb <= 0) ? w23_p5_deterministic_replay_91559e_emit_err(3, 0 - 12) :
   read_pair(ba, bb, sys_openat(0 - 100, cli_argv_ptr(1), 0, 0), sys_openat(0 - 100, cli_argv_ptr(2), 0, 0));
 
 effect(openat, read, write, close, mmap, exit_group)
 fn p5_replay_main(x:int) -> int =
-  cli_argc() < 3 ? sys_exit(emit_err(22, 0 - 22)) :
+  cli_argc() < 3 ? sys_exit(w23_p5_deterministic_replay_91559e_emit_err(22, 0 - 22)) :
   sys_exit(run_with_bufs(sys_mmap_rw(4096), sys_mmap_rw(4096)));

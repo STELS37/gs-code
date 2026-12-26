@@ -16,7 +16,7 @@ import "gsd_common.gs"
 //   4. Per-client burst-exhaustion fail-closed quota gate (BURST_LIMIT=4 admitted=0,
 //      overflow requests 5..6 rejected=6, zero counter underflow).
 
-fn desc_magic() -> int = 1380992066; // RPBE
+fn w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_magic() -> int = 1380992066; // RPBE
 fn burst_limit() -> int = 4;
 
 fn class_op_eff(cid:int) -> int =
@@ -43,8 +43,8 @@ fn class_other_mask(cid:int) -> int =
   cid == 5 ? 39 :
   0;
 
-fn desc_digest(cid:int, mask:int, blen:int) -> int =
-  mix64((((desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
+fn w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid:int, mask:int, blen:int) -> int =
+  mix64((((w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
 
 effect(mmap) fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
@@ -68,7 +68,7 @@ effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, d
   let min_m = class_min_mask(cid) in
   req_mask != min_m ? 3 :
   blen != class_bpf_len(cid) ? 4 :
-  ddg != desc_digest(cid, req_mask, blen) ? 4 :
+  ddg != w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid, req_mask, blen) ? 4 :
   ((req_mask & op_eff) != op_eff) ? 5 :
   0;
 
@@ -197,8 +197,8 @@ effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
   let m = class_min_mask(cid) in
   let oe = class_op_eff(cid) in
   let bl = class_bpf_len(cid) in
-  let dd = desc_digest(cid, m, bl) in
-  let dd_nxt = desc_digest(nxt, class_min_mask(nxt), class_bpf_len(nxt)) in
+  let dd = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid, m, bl) in
+  let dd_nxt = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(nxt, class_min_mask(nxt), class_bpf_len(nxt)) in
   let r_pos = check_frame_magic(tbuf, 71, cid, m, oe, bl, dd, 5000 + cid) in
   let r_esc = verify_rpc_policy(cid, m | 16, oe, bl, dd) in
   let r_bit0 = verify_rpc_policy(cid, m, oe, bl, dd ^ 1) in
@@ -230,7 +230,7 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
   let m = class_min_mask(cid) in
   let oe = class_op_eff(cid) in
   let bl = class_bpf_len(cid) in
-  let dd = desc_digest(cid, m, bl) in
+  let dd = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid, m, bl) in
   let pst = check_frame_magic(c_pst, 71, cid, m, oe, bl, dd, 1000 + i) in
   let xclass = verify_rpc_policy(cid, class_other_mask(cid), oe, bl, dd) in
   let canary_ok = (ub(c_pst, 30) == 165 && ub(c_pst, 31) == 90) ? 1 : 0 in
@@ -259,11 +259,11 @@ effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
   acc + (ws == pid && st == 0 ? 1 : 0);
 
 fn verify_descriptor_uniqueness() -> int =
-  let d1 = desc_digest(1, class_min_mask(1), class_bpf_len(1)) in
-  let d2 = desc_digest(2, class_min_mask(2), class_bpf_len(2)) in
-  let d3 = desc_digest(3, class_min_mask(3), class_bpf_len(3)) in
-  let d4 = desc_digest(4, class_min_mask(4), class_bpf_len(4)) in
-  let d5 = desc_digest(5, class_min_mask(5), class_bpf_len(5)) in
+  let d1 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(1, class_min_mask(1), class_bpf_len(1)) in
+  let d2 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(2, class_min_mask(2), class_bpf_len(2)) in
+  let d3 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(3, class_min_mask(3), class_bpf_len(3)) in
+  let d4 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(4, class_min_mask(4), class_bpf_len(4)) in
+  let d5 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(5, class_min_mask(5), class_bpf_len(5)) in
   let pairs_ok = (
     (d1 != d2 ? 1 : 0) + (d1 != d3 ? 1 : 0) + (d1 != d4 ? 1 : 0) + (d1 != d5 ? 1 : 0) +
     (d2 != d3 ? 1 : 0) + (d2 != d4 ? 1 : 0) + (d2 != d5 ? 1 : 0) +
@@ -327,8 +327,8 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_preprod_acceptance_
 effect(mmap, net_tcp, close, fork, wait4, exit_group) fn main(mode:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let rc = run_preprod_acceptance_gate(mem + (mode & 0)) in
-  let dd1 = desc_digest(1, 39, 18) in
-  let dd2 = desc_digest(2, 103, 24) in
+  let dd1 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(1, 39, 18) in
+  let dd2 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(2, 103, 24) in
   mode == 3 ? verify_rpc_policy(1, 39 | 16, 4, 18, dd1) :
   mode == 4 ? verify_rpc_policy(2, 103, 64, 24, dd2 ^ 255) :
   mode == 5 ? verify_rpc_policy(2, 103, 8, 24, dd2) :

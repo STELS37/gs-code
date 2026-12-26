@@ -104,14 +104,14 @@ fn is_wasm_flag(b:int) -> int =
 // 9200 + ex*32 : [0]=kind, [4]=idx, [8..31]=name (0-terminated)
 
 effect(mmap)
-fn wb(b:int, off:int) -> int = r_u8(b, 65536 + off);
+fn w23_ci_preflight_exists_gate_154951_wb(b:int, off:int) -> int = r_u8(b, 65536 + off);
 
 effect(mmap)
 fn leb_step(b:int, i:int) -> int =
   r_u32(b, 8288) != 0 ? b :
   let pos = r_u32(b, 8240) in
   pos >= r_u32(b, 8192) ? (let _ = w_u32(b, 8212, 2) + w_u32(b, 8288, 1) in b + (_ & 0)) :
-  let x = wb(b, pos) in
+  let x = w23_ci_preflight_exists_gate_154951_wb(b, pos) in
   let sh = r_u32(b, 8248) in
   let acc = r_i64(b, 8256) | ((x & 127) << sh) in
   let _0 = w_i64(b, 8256, acc) in
@@ -130,7 +130,7 @@ fn sleb_step(b:int, i:int) -> int =
   r_u32(b, 8288) != 0 ? b :
   let pos = r_u32(b, 8240) in
   pos >= r_u32(b, 8192) ? (let _ = w_u32(b, 8212, 2) + w_u32(b, 8288, 1) in b + (_ & 0)) :
-  let x = wb(b, pos) in
+  let x = w23_ci_preflight_exists_gate_154951_wb(b, pos) in
   let sh = r_u32(b, 8248) in
   let acc = r_i64(b, 8256) | ((x & 127) << sh) in
   let _1 = w_u32(b, 8240, pos + 1) in
@@ -196,12 +196,12 @@ fn skip_op_imm(b:int, op:int, pos:int) -> int =
   pos;
 // Control-flow block scanner: find matching else (if want_else=1) or end starting right after block/loop/if header byte
 effect(mmap)
-fn scan_step(b:int, i:int) -> int =
+fn w23_ci_preflight_exists_gate_154951_scan_step(b:int, i:int) -> int =
   r_u32(b, 8252) != 0 ? b :
   let pos = r_u32(b, 8240) in
   let lim = r_u32(b, 8224) in
   pos >= lim ? (let _ = w_u32(b, 8212, 2) + w_u32(b, 8252, 1) in b + (_ & 0)) :
-  let op = wb(b, pos) in
+  let op = w23_ci_preflight_exists_gate_154951_wb(b, pos) in
   let dep = r_u32(b, 8264) in
   op == 2 || op == 3 || op == 4 ?
     let _ = w_u32(b, 8264, dep + 1) + w_u32(b, 8240, pos + 2) in
@@ -221,7 +221,7 @@ fn scan_step(b:int, i:int) -> int =
 effect(mmap)
 fn find_end(b:int, start:int, want_else:int) -> int =
   let _ = w_u32(b, 8240, start) + w_u32(b, 8264, 0) + w_u32(b, 8272, 0) + w_u32(b, 8276, want_else) + w_u32(b, 8252, 0) in
-  let b1 = iterate(scan_step, 4096, b + (_ & 0)) in
+  let b1 = iterate(w23_ci_preflight_exists_gate_154951_scan_step, 4096, b + (_ & 0)) in
   r_u32(b1, 8272);
 
 // Parse Type section (id=1)
@@ -234,7 +234,7 @@ effect(mmap)
 fn parse_ty_one(b:int, i:int) -> int =
   r_u32(b, 8212) != 0 ? b :
   let p = r_u32(b, 8240) in
-  wb(b, p) != 96 ? (let _ = w_u32(b, 8212, 6) in b + (_ & 0)) :
+  w23_ci_preflight_exists_gate_154951_wb(b, p) != 96 ? (let _ = w_u32(b, 8212, 6) in b + (_ & 0)) :
   let b1 = r_uleb(b, p + 1) in
   let np = r_u32(b1, 8256) in
   let p2 = r_u32(b1, 8240) + np in
@@ -262,7 +262,7 @@ fn val_op_step(b:int, i:int) -> int =
   let p = r_u32(b, 8240) in
   let lim = r_u32(b, 8224) in
   p >= lim ? (let _ = w_u32(b, 8252, 1) in b + (_ & 0)) :
-  let op = wb(b, p) in
+  let op = w23_ci_preflight_exists_gate_154951_wb(b, p) in
   is_valid_op(op) == 0 ? (let _ = w_u32(b, 8212, 3) + w_u32(b, 8252, 1) in b + (_ & 0)) :
   let nxt = skip_op_imm(b, op, p + 1) in
   nxt > lim ? (let _ = w_u32(b, 8212, 4) + w_u32(b, 8252, 1) in b + (_ & 0)) :
@@ -305,7 +305,7 @@ fn parse_sec_step(b:int, i:int) -> int =
   let p = r_u32(b, 8220) in
   let wl = r_u32(b, 8192) in
   p >= wl ? (let _ = w_u32(b, 8252, 1) in b + (_ & 0)) :
-  let sid = wb(b, p) in
+  let sid = w23_ci_preflight_exists_gate_154951_wb(b, p) in
   let b1 = r_uleb(b, p + 1) in
   let ssz = r_u32(b1, 8256) in
   let sstart = r_u32(b1, 8240) in
@@ -332,8 +332,8 @@ effect(mmap)
 fn parse_wasm(b:int) -> int =
   let wl = r_u32(b, 8192) in
   wl < 8 ? 0 :
-  wb(b, 0) != 0 || wb(b, 1) != 97 || wb(b, 2) != 115 || wb(b, 3) != 109 ? 0 :
-  wb(b, 4) != 1 || wb(b, 5) != 0 || wb(b, 6) != 0 || wb(b, 7) != 0 ? 0 :
+  w23_ci_preflight_exists_gate_154951_wb(b, 0) != 0 || w23_ci_preflight_exists_gate_154951_wb(b, 1) != 97 || w23_ci_preflight_exists_gate_154951_wb(b, 2) != 115 || w23_ci_preflight_exists_gate_154951_wb(b, 3) != 109 ? 0 :
+  w23_ci_preflight_exists_gate_154951_wb(b, 4) != 1 || w23_ci_preflight_exists_gate_154951_wb(b, 5) != 0 || w23_ci_preflight_exists_gate_154951_wb(b, 6) != 0 || w23_ci_preflight_exists_gate_154951_wb(b, 7) != 0 ? 0 :
   let _ = w_u32(b, 8212, 0) + w_u32(b, 8220, 8) + w_u32(b, 8252, 0) + w_u32(b, 8196, 0) + w_u32(b, 8200, 0) + w_u32(b, 8204, 0) in
   let b1 = iterate(parse_sec_step, 32, b + (_ & 0)) in
   r_u32(b1, 8212) != 0 ? 0 : (r_u32(b1, 8204) == 0 ? 0 : 1);
@@ -485,7 +485,7 @@ fn exec_step(b:int, i:int) -> int =
   let pc = r_u32(b, 8220) in
   let lim = r_u32(b, 8224) in
   pc >= lim ? do_return(b) :
-  let op = wb(b, pc) in
+  let op = w23_ci_preflight_exists_gate_154951_wb(b, pc) in
   let p1 = pc + 1 in
   // 0x00 unreachable
   op == 0 ? (let _ = w_u32(b, 8212, 1) + w_u32(b, 8236, 1) in b + (_ & 0)) :

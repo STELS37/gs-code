@@ -194,7 +194,7 @@ fn flush_line_mask(b:int, mask:int, dir_idx:int) -> int =
   (_c0 + _c1 + _c2 + _c3 + _c4) & 0;
 
 effect(mmap)
-fn scan_byte_step(acc:int, i:int, b:int) -> int =
+fn w23_gs_audit_zero_deps_bdd613_scan_byte_step(acc:int, i:int, b:int) -> int =
   let mask = acc & 63 in
   let fl = (acc >> 8) & 16777215 in
   let base = (acc >> 32) & 16777215 in
@@ -219,14 +219,14 @@ fn scan_byte_step(acc:int, i:int, b:int) -> int =
   nmask | (fl << 8) | (base << 32);
 
 effect(mmap)
-fn scan_buf_chunks_step(acc:int, i:int, b:int) -> int =
+fn w23_gs_audit_zero_deps_bdd613_scan_buf_chunks_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 8480) in
   let fl = rd_u64_le(b, 8472) in
   pos >= fl ? acc :
   let rem = fl - pos in
   let n = rem < 65536 ? rem : 65536 in
   let init_acc = (acc & 63) | (fl << 8) | (pos << 32) in
-  let res = iterate(scan_byte_step, n, init_acc, b) in
+  let res = iterate(w23_gs_audit_zero_deps_bdd613_scan_byte_step, n, init_acc, b) in
   let _wp = wr_u64_le(b, 8480, pos + n) in
   (res & 63) + (_wp & 0);
 
@@ -241,7 +241,7 @@ fn w21_bdd613_read_all_step(acc:int, i:int, b:int) -> int =
   got <= 0 ? (0 - 1) : wr_u64_le(b, 8480, pos + got);
 
 effect(openat, read, close, mmap)
-fn scan_file(b:int, path:int, dir_idx:int) -> int =
+fn w23_gs_audit_zero_deps_bdd613_scan_file(b:int, path:int, dir_idx:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let fst = sys_fstat(fd, b + 4096) in
@@ -260,7 +260,7 @@ fn scan_file(b:int, path:int, dir_idx:int) -> int =
   let _wfl = wr_u64_le(b, 8472, pos) in
   let _wls = wr_u64_le(b, 8480, 0) in
   let nchunks = pos == 0 ? 0 : ((pos + 65535) / 65536) in
-  let last_mask = iterate(scan_buf_chunks_step, nchunks, 0, b + ((_cl + _nf + _wfl + _wls) & 0)) in
+  let last_mask = iterate(w23_gs_audit_zero_deps_bdd613_scan_buf_chunks_step, nchunks, 0, b + ((_cl + _nf + _wfl + _wls) & 0)) in
   flush_line_mask(b, last_mask, dir_idx);
 
 effect(openat, getdents64, read, close, mmap)
@@ -279,11 +279,11 @@ fn w21_bdd613_dent_step(acc:int, i:int, b:int) -> int =
   let _jn = w21_bdd613_join_into(b + 9232, b + 8720, name) in
   _jn < 0 ? ((_no + _jn) & 0) :
   dtype == 4 ? w21_bdd613_push_stack(b, b + 9232 + ((_no + _jn) & 0), dir_idx) :
-  dtype == 8 ? (is_code_file(name) == 1 ? scan_file(b, b + 9232 + ((_no + _jn) & 0), dir_idx) : 0) :
+  dtype == 8 ? (is_code_file(name) == 1 ? w23_gs_audit_zero_deps_bdd613_scan_file(b, b + 9232 + ((_no + _jn) & 0), dir_idx) : 0) :
   (_no & 0);
 
 effect(openat, getdents64, read, close, mmap)
-fn read_dir_loop_step(acc:int, i:int, b:int) -> int =
+fn w23_gs_audit_zero_deps_bdd613_read_dir_loop_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8512) in
   let nread = sys_getdents64(fd, b + 16384, 16384) in
   nread <= 0 ? 1 :
@@ -307,7 +307,7 @@ fn w21_bdd613_dfs_step(acc:int, i:int, b:int) -> int =
   let fd = sys_openat(0 - 100, b + 8720 + ((_ws + _cp + _z + _wd) & 0), 720896, 0) in
   fd < 0 ? 0 :
   let _wf = wr_u64_le(b, 8512, fd) in
-  let _lp = iterate(read_dir_loop_step, 256, 0, b + (_wf & 0)) in
+  let _lp = iterate(w23_gs_audit_zero_deps_bdd613_read_dir_loop_step, 256, 0, b + (_wf & 0)) in
   let _cl = sys_close(fd + (_lp & 0)) in
   _cl & 0;
 

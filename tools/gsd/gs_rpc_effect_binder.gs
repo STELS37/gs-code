@@ -6,7 +6,7 @@ import "gsd_common.gs"
 //   - verifiable seccomp-BPF allowlist descriptor (magic, ver, class_id, eff_mask, bpf_len, mix64 digest)
 // Fail-closed CLI: default/--self -> 0, --escalate -> 3, --corrupt -> 4, unknown flag -> 2
 
-fn desc_magic() -> int = 1380992066;
+fn w23_gs_rpc_effect_binder_c4ceb5_desc_magic() -> int = 1380992066;
 
 // Minimal least-privilege effect bitmask per RPC method class:
 //   1 = read-only query   -> write|mmap|fs_ro|exit_group (39)
@@ -15,7 +15,7 @@ fn desc_magic() -> int = 1380992066;
 //   4 = snapshot export   -> write|mmap|fs_ro|fs_rw|exit_group (103)
 //   5 = compute offload   -> write|mmap|net|exit_group (43)
 
-fn desc_digest(magic:int, ver:int, cid:int, mask:int, blen:int) -> int =
+fn w23_gs_rpc_effect_binder_c4ceb5_desc_digest(magic:int, ver:int, cid:int, mask:int, blen:int) -> int =
   mix64((((magic * 131 + ver) * 31 + cid) * 257 + mask) * 65537 + blen);
 
 fn bind_check(cid:int, requested_mask:int) -> int =
@@ -27,18 +27,18 @@ fn bind_check(cid:int, requested_mask:int) -> int =
   (cid_ok + exact_lp + bpf_ok) == 3 ? 1 : 0;
 
 fn verify_desc(magic:int, ver:int, cid:int, mask:int, blen:int, digest:int) -> int =
-  let m_ok = magic == desc_magic() ? 1 : 0 in
+  let m_ok = magic == w23_gs_rpc_effect_binder_c4ceb5_desc_magic() ? 1 : 0 in
   let v_ok = ver == desc_ver() ? 1 : 0 in
   let b_ok = bind_check(cid, mask) in
   let l_ok = blen == class_bpf_len(cid) ? 1 : 0 in
-  let d_ok = digest == desc_digest(magic, ver, cid, mask, blen) ? 1 : 0 in
+  let d_ok = digest == w23_gs_rpc_effect_binder_c4ceb5_desc_digest(magic, ver, cid, mask, blen) ? 1 : 0 in
   (m_ok + v_ok + b_ok + l_ok + d_ok) == 5 ? 1 : 0;
 
 fn verify_class_roundtrip(cid:int) -> int =
   let mask = class_min_mask(cid) in
   let blen = class_bpf_len(cid) in
-  let dg = desc_digest(desc_magic(), desc_ver(), cid, mask, blen) in
-  verify_desc(desc_magic(), desc_ver(), cid, mask, blen, dg);
+  let dg = w23_gs_rpc_effect_binder_c4ceb5_desc_digest(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), cid, mask, blen) in
+  verify_desc(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), cid, mask, blen, dg);
 
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "RPC_BINDER=PASS\n" or "RPC_BINDER=FAIL\n"
@@ -82,11 +82,11 @@ effect(write, mmap, exit_group) fn run_matrix() -> int =
     (bind_check(0, 39) == 0 ? 1 : 0) +
     (bind_check(99, 39) == 0 ? 1 : 0) in
   // 3 corrupt-descriptor rejections (bad magic, bad version, tampered digest)
-  let dg1 = desc_digest(desc_magic(), desc_ver(), 1, 39, 18) in
+  let dg1 = w23_gs_rpc_effect_binder_c4ceb5_desc_digest(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), 1, 39, 18) in
   let cor_rej =
-    (verify_desc(desc_magic() + 1, desc_ver(), 1, 39, 18, dg1) == 0 ? 1 : 0) +
-    (verify_desc(desc_magic(), 2, 1, 39, 18, dg1) == 0 ? 1 : 0) +
-    (verify_desc(desc_magic(), desc_ver(), 1, 39, 18, dg1 ^ 1) == 0 ? 1 : 0) in
+    (verify_desc(w23_gs_rpc_effect_binder_c4ceb5_desc_magic() + 1, desc_ver(), 1, 39, 18, dg1) == 0 ? 1 : 0) +
+    (verify_desc(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), 2, 1, 39, 18, dg1) == 0 ? 1 : 0) +
+    (verify_desc(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), 1, 39, 18, dg1 ^ 1) == 0 ? 1 : 0) in
   let ok = ((pos == 5 ? 1 : 0) + (esc_rej == 5 ? 1 : 0) + (unk_rej == 2 ? 1 : 0) + (cor_rej == 3 ? 1 : 0)) == 4 ? 1 : 0 in
   let _e = emit_status(b, ok) in
   (ok == 1 ? 0 : 1) + (_e & 0);
@@ -99,8 +99,8 @@ effect(write, mmap, exit_group) fn run_escalate() -> int =
 
 effect(write, mmap, exit_group) fn run_corrupt() -> int =
   let b = sys_mmap_rw(4096) in
-  let dg = desc_digest(desc_magic(), desc_ver(), 2, 103, 24) in
-  let ok = verify_desc(desc_magic(), desc_ver(), 2, 103, 24, dg ^ 255) in
+  let dg = w23_gs_rpc_effect_binder_c4ceb5_desc_digest(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), 2, 103, 24) in
+  let ok = verify_desc(w23_gs_rpc_effect_binder_c4ceb5_desc_magic(), desc_ver(), 2, 103, 24, dg ^ 255) in
   let _e = emit_status(b, 0) in
   (ok == 0 ? 4 : 1) + (_e & 0);
 

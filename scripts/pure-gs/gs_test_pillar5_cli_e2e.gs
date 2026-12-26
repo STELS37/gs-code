@@ -44,7 +44,7 @@ fn w21_41e379_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_pillar5_cli_e2e_41e379_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_41e379_wr_u64(st, 0, hay) + w21_41e379_wr_u64(st, 8, hlen) + w21_41e379_wr_u64(st, 16, ndl) + w21_41e379_wr_u64(st, 24, nlen) + w21_41e379_wr_u64(st, 32, 0) + w21_41e379_wr_u64(st, 40, 0) in
@@ -60,7 +60,7 @@ fn w21_41e379_count_sub_step(acc:int, i:int, st:int) -> int =
   let nlen = w21_41e379_rd_u64(st, 24) in
   let cur = w21_41e379_rd_u64(st, 56) in
   cur + nlen > hlen ? (let u = w21_41e379_wr_u64(st, 48, 1) in acc + u * 0) :
-  let p = find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
+  let p = w23_gs_test_pillar5_cli_e2e_41e379_find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
   p < 0 ? (let u = w21_41e379_wr_u64(st, 48, 1) in acc + u * 0) :
   let u = w21_41e379_wr_u64(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
@@ -117,14 +117,14 @@ fn w21_41e379_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = w21_41e379_wr_u64(st, 0, 0) + w21_41e379_wr_u64(st, 8, fd) + w21_41e379_wr_u64(st, 16, dst) + w21_41e379_wr_u64(st, 24, cap) in
   iterate(w21_41e379_read_all_step, 256 + u * 0, 0, st);
 
-fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+fn w23_gs_test_pillar5_cli_e2e_41e379_read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = w21_41e379_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-fn write_file(path:int, src:int, len:int) -> int =
+fn w23_gs_test_pillar5_cli_e2e_41e379_write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
@@ -183,7 +183,7 @@ fn w21_41e379_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn w21_41e379_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(w21_41e379_rd_u64(ctx, 48), w21_41e379_rd_u64(ctx, 96), tok, tlen, w21_41e379_rd_u64(ctx, 8) + 64);
+  w23_gs_test_pillar5_cli_e2e_41e379_find_sub(w21_41e379_rd_u64(ctx, 48), w21_41e379_rd_u64(ctx, 96), tok, tlen, w21_41e379_rd_u64(ctx, 8) + 64);
 fn w21_41e379_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 fn w21_41e379_init_c_0(p:int) -> int = w21_41e379_set_b(p, 0, 47) + w21_41e379_set_b(p, 1, 98) + w21_41e379_set_b(p, 2, 105) + w21_41e379_set_b(p, 3, 110) + w21_41e379_set_b(p, 4, 47) + w21_41e379_set_b(p, 5, 115) + w21_41e379_set_b(p, 6, 104) + w21_41e379_set_b(p, 7, 0) + w21_41e379_set_b(p, 8, 80) + w21_41e379_set_b(p, 9, 65) + w21_41e379_set_b(p, 10, 84) + w21_41e379_set_b(p, 11, 72) + w21_41e379_set_b(p, 12, 61) + w21_41e379_set_b(p, 13, 47) + w21_41e379_set_b(p, 14, 117) + w21_41e379_set_b(p, 15, 115) + w21_41e379_set_b(p, 16, 114) + w21_41e379_set_b(p, 17, 47) + w21_41e379_set_b(p, 18, 108) + w21_41e379_set_b(p, 19, 111) + w21_41e379_set_b(p, 20, 99) + w21_41e379_set_b(p, 21, 97) + w21_41e379_set_b(p, 22, 108) + w21_41e379_set_b(p, 23, 47) + w21_41e379_set_b(p, 24, 115) + w21_41e379_set_b(p, 25, 98) + w21_41e379_set_b(p, 26, 105) + w21_41e379_set_b(p, 27, 110) + w21_41e379_set_b(p, 28, 58) + w21_41e379_set_b(p, 29, 47) + w21_41e379_set_b(p, 30, 117) + w21_41e379_set_b(p, 31, 115);
 fn w21_41e379_init_c_1(p:int) -> int = w21_41e379_set_b(p, 32, 114) + w21_41e379_set_b(p, 33, 47) + w21_41e379_set_b(p, 34, 108) + w21_41e379_set_b(p, 35, 111) + w21_41e379_set_b(p, 36, 99) + w21_41e379_set_b(p, 37, 97) + w21_41e379_set_b(p, 38, 108) + w21_41e379_set_b(p, 39, 47) + w21_41e379_set_b(p, 40, 98) + w21_41e379_set_b(p, 41, 105) + w21_41e379_set_b(p, 42, 110) + w21_41e379_set_b(p, 43, 58) + w21_41e379_set_b(p, 44, 47) + w21_41e379_set_b(p, 45, 117) + w21_41e379_set_b(p, 46, 115) + w21_41e379_set_b(p, 47, 114) + w21_41e379_set_b(p, 48, 47) + w21_41e379_set_b(p, 49, 115) + w21_41e379_set_b(p, 50, 98) + w21_41e379_set_b(p, 51, 105) + w21_41e379_set_b(p, 52, 110) + w21_41e379_set_b(p, 53, 58) + w21_41e379_set_b(p, 54, 47) + w21_41e379_set_b(p, 55, 117) + w21_41e379_set_b(p, 56, 115) + w21_41e379_set_b(p, 57, 114) + w21_41e379_set_b(p, 58, 47) + w21_41e379_set_b(p, 59, 98) + w21_41e379_set_b(p, 60, 105) + w21_41e379_set_b(p, 61, 110) + w21_41e379_set_b(p, 62, 58) + w21_41e379_set_b(p, 63, 47);

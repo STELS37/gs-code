@@ -517,7 +517,7 @@ fn cmd_link_list(b:int) -> int =
 
 // ---- selftest ----
 effect(mmap, write)
-fn cmd_selftest(b:int) -> int =
+fn w23_gs_symstore_link_72bfd3_cmd_selftest(b:int) -> int =
   let b1 = ssl_sha256_hex_at(b, 16704, 3, 13184) in
   let h_ok = ssl_memeq_at(b1, 13184, 16712, 64) in
   let c_ok = ssl_scmp_at(b1, 16784, 16792, 16) < 0 ? 1 : 0 in
@@ -536,7 +536,7 @@ fn ssl_dispatch_main(b:int) -> int =
   (let b1 = ssl_copy_argv(b0, 1, 12672) in
    seq_at(b1, 12672, 16392, 32) != 0 ? cmd_link_list(b1) :
    seq_at(b1, 12672, 16408, 32) != 0 ? cmd_link_dir(b1) :
-   seq_at(b1, 12672, 16424, 32) != 0 ? cmd_selftest(b1) :
+   seq_at(b1, 12672, 16424, 32) != 0 ? w23_gs_symstore_link_72bfd3_cmd_selftest(b1) :
    ssl_emit_err_json(b1, 16592, 2));
 
 effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)

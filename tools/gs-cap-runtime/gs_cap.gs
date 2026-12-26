@@ -64,13 +64,13 @@ fn gcap_rfind_slash(p:int, start:int) -> int =
 
 fn gcap_match_at_step(i:int, k:int, hay:int, pos:int, ndl:int, nl:int) -> int =
   (i < 0 || i >= nl) ? i : (c_b(hay, pos + i) == c_b(ndl, i) ? i + 1 : (0 - 1));
-fn match_at(hay:int, pos:int, hl:int, ndl:int, nl:int) -> int =
+fn w23_gs_cap_7d383d_match_at(hay:int, pos:int, hl:int, ndl:int, nl:int) -> int =
   (pos + nl > hl) ? 0 : (iterate(gcap_match_at_step, nl + 1, 0, hay, pos, ndl, nl) == nl ? 1 : 0);
 
 fn gcap_find_sub_step(i:int, k:int, hay:int, hl:int, ndl:int, nl:int) -> int =
   (i < 0 || i + nl > hl) ? (0 - 1) :
-  match_at(hay, i, hl, ndl, nl) == 1 ? i : (i + 1);
-fn find_sub(hay:int, start:int, hl:int, ndl:int) -> int =
+  w23_gs_cap_7d383d_match_at(hay, i, hl, ndl, nl) == 1 ? i : (i + 1);
+fn w23_gs_cap_7d383d_find_sub(hay:int, start:int, hl:int, ndl:int) -> int =
   let nl = cstrlen(ndl) in
   (nl == 0 || start + nl > hl) ? (0 - 1) :
   iterate(gcap_find_sub_step, (hl - start) + 1, start, hay, hl, ndl, nl);
@@ -161,7 +161,7 @@ fn sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
 
 // ---- String constants stored in arena at base s ----
 fn put_b(s:int, off:int, b:int) -> int = wb(s, off, b);
-fn put_s(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
+fn w23_gs_cap_7d383d_put_s(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
 
 fn gcap_O_nl() -> int = 0;
@@ -584,7 +584,7 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let pos = st & 1048575 in
   let cnt = st >> 20 in
   pos >= lim ? st :
-  let q = find_sub(b, pos, lim, bslice_get_u64_le(ctx, 0) + O_cap_pfx()) in
+  let q = w23_gs_cap_7d383d_find_sub(b, pos, lim, bslice_get_u64_le(ctx, 0) + O_cap_pfx()) in
   q < 0 ? (lim | (cnt << 20)) :
   let s = bslice_get_u64_le(ctx, 0) in
   let e = iterate(scan_cap_end_step, 128, q, b, lim) in
@@ -607,7 +607,7 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
 
 fn check_manifest_field(ctx:int, b:int, blen:int, field_off:int, mf:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  find_sub(b, 0, blen, s + field_off) >= 0 ? 0 :
+  w23_gs_cap_7d383d_find_sub(b, 0, blen, s + field_off) >= 0 ? 0 :
   let w = emit_c(2, s + O_m_miss_fld()) + emit_c(2, s + field_off) +
           emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
@@ -625,7 +625,7 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
   let f3 = check_manifest_field(ctx + (f2 & 0), b, blen, O_k_entry(), mf) in
   let f4 = check_manifest_field(ctx + (f3 & 0), b, blen, O_k_caps(), mf) in
   let z = bslice_put_u64_le_ret(ctx + (f4 & 0), 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) in
-  let p_caps = find_sub(b, 0, blen, s + O_k_caps()) in
+  let p_caps = w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_k_caps()) in
   let p_arr = p_caps >= 0 ? find_ch(b, p_caps, blen, 91) : blen in
   let p_end = find_ch(b, p_arr, blen, 93) in
   let st = iterate(parse_caps_step, 128, p_arr + (z & 0), ctx, b, p_end, mf) in
@@ -669,11 +669,11 @@ fn gcap_cmd_verify(ctx:int, ac:int) -> int =
 // ---- Static effect scan ----
 fn scan_eff_mask(s:int, b:int, blen:int) -> int =
   let m0 = 0 in
-  let m1 = find_sub(b, 0, blen, s + O_p_http1()) >= 0 ? (m0 | 16) : m0 in
-  let m2 = (find_sub(b, 0, blen, s + O_p_stor()) >= 0 || find_sub(b, 0, blen, s + O_p_mkv()) >= 0) ? (m1 | 8) : m1 in
-  let m3 = (find_sub(b, 0, blen, s + O_p_epc()) >= 0 || find_sub(b, 0, blen, s + O_p_epw()) >= 0 || find_sub(b, 0, blen, s + O_p_epctl()) >= 0) ? (m2 | 1) : m2 in
-  let m4 = (find_sub(b, 0, blen, s + O_p_afi()) >= 0 || find_sub(b, 0, blen, s + O_p_tcpl()) >= 0 || find_sub(b, 0, blen, s + O_p_tcpc()) >= 0) ? (m3 | 2) : m3 in
-  (find_sub(b, 0, blen, s + O_p_afu()) >= 0 || find_sub(b, 0, blen, s + O_p_uxl()) >= 0 || find_sub(b, 0, blen, s + O_p_uxc()) >= 0) ? (m4 | 4) : m4;
+  let m1 = w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_http1()) >= 0 ? (m0 | 16) : m0 in
+  let m2 = (w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_stor()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_mkv()) >= 0) ? (m1 | 8) : m1 in
+  let m3 = (w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_epc()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_epw()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_epctl()) >= 0) ? (m2 | 1) : m2 in
+  let m4 = (w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_afi()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_tcpl()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_tcpc()) >= 0) ? (m3 | 2) : m3 in
+  (w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_afu()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_uxl()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_uxc()) >= 0) ? (m4 | 4) : m4;
 
 fn build_missing_csv(s:int, out:int, om:int) -> int =
   let l0 = (om & 16) != 0 ? gcap_cat_c(out, 0, s + O_cap_http()) : 0 in
@@ -811,7 +811,7 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
 
 // ---- verify-token ----
 fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
-  let p = find_sub(b, 0, blen, key) in
+  let p = w23_gs_cap_7d383d_find_sub(b, 0, blen, key) in
   p < 0 ? wb(out, 0, 0) :
   let vs = p + cstrlen(key) in
   let ve = find_ch(b, vs, blen, 10) in

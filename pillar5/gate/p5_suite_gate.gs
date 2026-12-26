@@ -41,7 +41,7 @@ fn passed_suites(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int =
   + (replay_ok == 1 ? 1 : 0)
   + (enum_ok == 1 ? 1 : 0);
 
-fn selftest() -> int =
+fn w23_p5_suite_gate_cfbe17_selftest() -> int =
   (check_gate(1, 1, 1, 1, 17, 1, 0) != 0 ? 10 :
   (check_gate(1, 1, 1, 1, 20, 1, 0) != 0 ? 10 :
   (check_gate(0, 1, 1, 1, 17, 1, 0) != 31 ? 10 :
@@ -57,7 +57,7 @@ fn selftest() -> int =
   (passed_suites(1, 0, 1, 0) != 2 ? 10 : 0)))))))))))));
 
 fn main(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, zero_libc_ok:int, tamper_detected:int) -> int =
-  mode == 0 ? selftest() :
+  mode == 0 ? w23_p5_suite_gate_cfbe17_selftest() :
   (mode == 1 ? check_gate(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, zero_libc_ok, tamper_detected) :
   (mode == 2 ? gate_mask(law_ok, fsm_ok, replay_ok, enum_ok, sha_entries_ok, zero_libc_ok, tamper_detected) :
   (mode == 3 ? passed_suites(law_ok, fsm_ok, replay_ok, enum_ok) : 30)));

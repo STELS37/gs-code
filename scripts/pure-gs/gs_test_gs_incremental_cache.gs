@@ -39,7 +39,7 @@ fn gsic_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_gs_incremental_cache_893fcf_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = gsic_wr_u64(st, 0, hay) + gsic_wr_u64(st, 8, hlen) + gsic_wr_u64(st, 16, ndl) + gsic_wr_u64(st, 24, nlen) + gsic_wr_u64(st, 32, 0) + gsic_wr_u64(st, 40, 0) in
@@ -109,7 +109,7 @@ fn gsic_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn gsic_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(gsic_rd_u64(ctx, 48), gsic_rd_u64(ctx, 96), tok, tlen, gsic_rd_u64(ctx, 8) + 64);
+  w23_gs_test_gs_incremental_cache_893fcf_find_sub(gsic_rd_u64(ctx, 48), gsic_rd_u64(ctx, 96), tok, tlen, gsic_rd_u64(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
 fn gsic_run_sh(ctx:int, cmd:int) -> int =

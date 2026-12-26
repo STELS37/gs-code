@@ -35,7 +35,7 @@ fn eval_all(p95_ms:int, warm_ms:int, cpu_ms:int, packed_q:int) -> int =
   eval_qual(packed_q & 65535, (packed_q >> 16) & 255, (packed_q >> 24) & 65535);
 
 effect(write)
-fn emit_ok(outb:int) -> int =
+fn w23_gs_m52_chaos_harness_5c2a20_emit_ok(outb:int) -> int =
   let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
   let p2 = wr_b(p1, 2, 95) in let p3 = wr_b(p2, 3, 77) in
   let p4 = wr_b(p3, 4, 53) in let p5 = wr_b(p4, 5, 50) in
@@ -44,7 +44,7 @@ fn emit_ok(outb:int) -> int =
   sys_write(1, p9, 10);
 
 effect(write)
-fn emit_st_ok(outb:int) -> int =
+fn w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(outb:int) -> int =
   let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
   let p2 = wr_b(p1, 2, 95) in let p3 = wr_b(p2, 3, 77) in
   let p4 = wr_b(p3, 4, 53) in let p5 = wr_b(p4, 5, 50) in
@@ -64,7 +64,7 @@ fn run_selftest(ws:int) -> int =
   eval_all(251, 24, 9, pack_q(120, 0, 1450)) != 11 ? 24 :
   eval_all(180, 51, 9, pack_q(120, 0, 1450)) != 12 ? 25 :
   eval_all(180, 24, 9, pack_q(501, 0, 1450)) != 14 ? 26 :
-  (let e = emit_st_ok(ws) in (e >= 0 ? 0 : 0));
+  (let e = w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(ws) in (e >= 0 ? 0 : 0));
 
 effect(openat, read, close, mmap, write)
 fn main() -> int =
@@ -82,5 +82,5 @@ fn main() -> int =
      let false_c = parse_u4(cli_argv_ptr(6)) in
      let spec_tok = parse_u4(cli_argv_ptr(7)) in
      let rc = eval_all(p95_ms, warm_ms, cpu_ms, pack_q(retry_bps, false_c, spec_tok)) in
-     rc == 0 ? (let e = emit_ok(ws) in (e >= 0 ? 0 : 0)) : rc
+     rc == 0 ? (let e = w23_gs_m52_chaos_harness_5c2a20_emit_ok(ws) in (e >= 0 ? 0 : 0)) : rc
    ) : 1);

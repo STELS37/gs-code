@@ -38,7 +38,7 @@ fn sse2e_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_gs_symstore_e2e_63cc70_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = sse2e_wr_u64(st, 0, hay) + sse2e_wr_u64(st, 8, hlen) + sse2e_wr_u64(st, 16, ndl) + sse2e_wr_u64(st, 24, nlen) + sse2e_wr_u64(st, 32, 0) + sse2e_wr_u64(st, 40, 0) in
@@ -104,7 +104,7 @@ fn sse2e_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn sse2e_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(sse2e_rd_u64(ctx, 48), sse2e_rd_u64(ctx, 96), tok, tlen, sse2e_rd_u64(ctx, 8) + 64);
+  w23_gs_test_gs_symstore_e2e_63cc70_find_sub(sse2e_rd_u64(ctx, 48), sse2e_rd_u64(ctx, 96), tok, tlen, sse2e_rd_u64(ctx, 8) + 64);
 
 fn sse2e_run_sh(ctx:int, cmd:int) -> int =
   let pool = sse2e_rd_u64(ctx, 0) in

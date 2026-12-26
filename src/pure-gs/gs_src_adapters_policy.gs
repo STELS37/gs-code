@@ -1,6 +1,6 @@
 // Pure-GS zero-libc policy core for src/adapters/python_{flow,ast,http}.py
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w23_gs_src_adapters_policy_fa2a9e_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
 fn w21_fa2a9e_step_parse_nn(b:int, i:int) -> int =
@@ -41,7 +41,7 @@ fn w21_fa2a9e_eq_arg(b:int, arg_idx:int, soff:int) -> int =
 
 effect(write)
 fn w21_fa2a9e_emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+  let _w = w23_gs_src_adapters_policy_fa2a9e_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
 effect(mmap)

@@ -110,7 +110,7 @@ fn write_be64(st:int, off:int, v:int) -> int =
   let s6 = wr_b(s5, off + 6, (v >> 8) & 255) in
   wr_b(s6, off + 7, v & 255);
 
-fn hex_nib(c:int) -> int =
+fn w23_gs_vector_runner_229621_hex_nib(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   (c >= 97 && c <= 102) ? (c - 87) :
   (c >= 65 && c <= 70) ? (c - 55) : (0 - 1);
@@ -118,7 +118,7 @@ fn hex_nib(c:int) -> int =
 fn cmp_hex_step(st:int, i:int, hex_off:int) -> int =
   let cur = gs_get(st, 9) in
   cur != 0 ? st :
-  let nib = hex_nib(ub(st, hex_off + i)) in
+  let nib = w23_gs_vector_runner_229621_hex_nib(ub(st, hex_off + i)) in
   nib < 0 ? gs_set(st, 9, 2) :
   let w = gs_get(st, 100 + (i / 8)) in
   let shift = (7 - (i % 8)) * 4 in

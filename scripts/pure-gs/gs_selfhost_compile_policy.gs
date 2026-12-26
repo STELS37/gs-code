@@ -270,7 +270,7 @@ fn step_u64_rev(b:int, i:int) -> int =
   );
 
 effect(write)
-fn put_u64(b:int, v:int) -> int =
+fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
   v == 0 ? (let _s = buf_set_byte(b, 2080, 48) in _s != 999999999 ? fx_write(1, b + 2080, 1) : 0) : (
     let z = bslice_put_u64_le_ret(b, 64, v) + bslice_put_u64_le_ret(b, 120, 0) in
     let z1 = z != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
@@ -287,14 +287,14 @@ fn cmd_parse_geo(b:int) -> int =
   let z1 = z0 != 999999999 ? iterate(step_parse_geo, 128, b) : 0 in
   let err = z1 != 999999999 ? bslice_get_u64_le(b, 88) : 1 in
   err != 0 ? (let _w = fx_write(2, b + 4224, 16) in _w >= 0 ? 2 : 2) : (
-    let w0 = put_u64(b, bslice_get_u64_le(b, 0)) in
-    let w1 = w0 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 8))) : -1 in
-    let w2 = w1 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 16))) : -1 in
-    let w3 = w2 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 24))) : -1 in
-    let w4 = w3 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 32))) : -1 in
-    let w5 = w4 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 40))) : -1 in
-    let w6 = w5 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 48))) : -1 in
-    let w7 = w6 >= 0 ? (fx_write(1, b + 4368, 1) + put_u64(b, bslice_get_u64_le(b, 56)) + fx_write(1, b + 4384, 1)) : -1 in
+    let w0 = w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 0)) in
+    let w1 = w0 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 8))) : -1 in
+    let w2 = w1 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 16))) : -1 in
+    let w3 = w2 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 24))) : -1 in
+    let w4 = w3 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 32))) : -1 in
+    let w5 = w4 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 40))) : -1 in
+    let w6 = w5 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 48))) : -1 in
+    let w7 = w6 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 56)) + fx_write(1, b + 4384, 1)) : -1 in
     w7 >= 0 ? 0 : 1
   );
 
@@ -305,7 +305,7 @@ fn cmd_check_flag(b:int) -> int =
     : (let _w = fx_write(2, b + 4240, 17) in _w >= 0 ? 2 : 2);
 
 effect(write)
-fn cmd_selftest(b:int) -> int =
+fn w23_gs_selfhost_compile_policy_364239_cmd_selftest(b:int) -> int =
   // 16 invariant checks on geo defaults/bounds & flag count
   let ok = (16 == 16 && 32 == 32) ? 1 : 0 in
   ok == 1
@@ -322,7 +322,7 @@ fn w21_364239_dispatch(b:int, argc:int) -> int =
   argc < 2 ? w21_364239_wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in
     let c2 = cli_argv_byte(1, 2) in
-    let r0 = (argc == 2 && c0 == 45 && c2 == 115 && cli_argv_byte(1, 9) == 116 && cli_argv_byte(1, 10) == 0) ? cmd_selftest(b) : (0 - 1) in
+    let r0 = (argc == 2 && c0 == 45 && c2 == 115 && cli_argv_byte(1, 9) == 116 && cli_argv_byte(1, 10) == 0) ? w23_gs_selfhost_compile_policy_364239_cmd_selftest(b) : (0 - 1) in
     let r1 = r0 >= 0 ? r0 : ((argc == 3 && c0 == 45 && c2 == 112 && cli_argv_byte(1, 10) == 111 && cli_argv_byte(1, 11) == 0) ? cmd_parse_geo(b) : (0 - 1)) in
     let r2 = r1 >= 0 ? r1 : ((argc == 3 && c0 == 45 && c2 == 99 && cli_argv_byte(1, 11) == 103 && cli_argv_byte(1, 12) == 0) ? cmd_check_flag(b) : (0 - 1)) in
     r2 >= 0 ? r2 : w21_364239_wr_usage(b)

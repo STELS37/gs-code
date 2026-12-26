@@ -186,7 +186,7 @@ fn ipc_6(b:int) -> int = ip_96(b) + ip_97(b) + ip_98(b) + ip_99(b) + ip_100(b) +
 fn ipc_7(b:int) -> int = ip_112(b) + ip_113(b) + ip_114(b) + ip_115(b) + ip_116(b) + ip_117(b) + ip_118(b) + ip_119(b) + ip_120(b) + ip_121(b) + ip_122(b) + ip_123(b) + ip_124(b) + ip_125(b) + ip_126(b) + ip_127(b);
 fn ipc_8(b:int) -> int = ip_128(b) + ip_129(b) + ip_130(b) + ip_131(b) + ip_132(b) + ip_133(b) + ip_134(b) + ip_135(b) + ip_136(b) + ip_137(b) + ip_138(b) + ip_139(b) + ip_140(b) + ip_141(b) + ip_142(b) + ip_143(b);
 fn ipc_9(b:int) -> int = ip_144(b) + ip_145(b) + ip_146(b) + ip_147(b) + ip_148(b) + ip_149(b) + ip_150(b) + ip_151(b);
-fn init_pool(b:int) -> int = ipc_0(b) + ipc_1(b) + ipc_2(b) + ipc_3(b) + ipc_4(b) + ipc_5(b) + ipc_6(b) + ipc_7(b) + ipc_8(b) + ipc_9(b);
+fn w23_gs_mcp_stdio_9e7764_init_pool(b:int) -> int = ipc_0(b) + ipc_1(b) + ipc_2(b) + ipc_3(b) + ipc_4(b) + ipc_5(b) + ipc_6(b) + ipc_7(b) + ipc_8(b) + ipc_9(b);
 fn cn_0(b:int) -> int = bslice_put_u64_le_ret(b, 393216, 2478507435164334892)+bslice_put_u64_le_ret(b, 393224, 2478224895157346874)+bslice_put_u64_le_ret(b, 393232, 7598244868600898092);
 fn cn_1(b:int) -> int = bslice_put_u64_le_ret(b, 393240, 2466321603649696880)+bslice_put_u64_le_ret(b, 393248, 7017568567410188611)+bslice_put_u64_le_ret(b, 393256, 2334109707081490540);
 fn cn_2(b:int) -> int = bslice_put_u64_le_ret(b, 393264, 2334111871611531107)+bslice_put_u64_le_ret(b, 393272, 7957628975740973608)+bslice_put_u64_le_ret(b, 393280, 7431027635148323180);
@@ -435,7 +435,7 @@ fn step_jesc(b:int, i:int) -> int =
     c < 32  ? (st8(b, 278528 + o, 92) + st8(b, 278528 + o + 1, 117) + st8(b, 278528 + o + 2, 48) + st8(b, 278528 + o + 3, 48) + st8(b, 278528 + o + 4, ld8(b, 142 + ((c >> 4) & 15))) + st8(b, 278528 + o + 5, ld8(b, 142 + (c & 15))) + ss(b, 16, o + 6)) :
     (st8(b, 278528 + o, c) + ss(b, 16, o + 1))
   ) in b;
-fn json_escape(b:int, src:int, slen_v:int) -> int =
+fn w23_gs_mcp_stdio_9e7764_json_escape(b:int, src:int, slen_v:int) -> int =
   let z = ss(b, 14, src) + ss(b, 15, slen_v) + ss(b, 16, 0) in
   let z1 = z != 999999999 ? iterate(step_jesc, 49152, b) : 0 in
   let o = ls(b, 16) in
@@ -454,7 +454,7 @@ effect(write) fn send_error(b:int, has_id:int, code_off:int, code_len:int, msg_o
   w6 != 999999999 ? 1 : 0;
 
 effect(write) fn send_tool_text(b:int, src:int, tlen:int, is_err:int) -> int =
-  let elen = json_escape(b, src, tlen) in
+  let elen = w23_gs_mcp_stdio_9e7764_json_escape(b, src, tlen) in
   let w0 = fx_write(1, b + 0, 22) in
   let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
   let w2 = w1 != 999999999 ? fx_write(1, b + 64, 45) : 0 in
@@ -1066,7 +1066,7 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn step_main_loop(
   ) in b;
 
 effect(openat, net_tcp, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + init_gsd1_pool(b) + gsd1_tcp_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) + ss(b, 99, 0 - 1) + ss(b, 100, 0) in
+  let z0 = w23_gs_mcp_stdio_9e7764_init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + init_gsd1_pool(b) + gsd1_tcp_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) + ss(b, 99, 0 - 1) + ss(b, 100, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   let z2 = gsd1_close_cached(b) in
   (z1 != 999999999 && z2 != 999999999) ? 0 : 1;

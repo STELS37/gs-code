@@ -409,7 +409,7 @@ fn w21_a49a0a_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_cap_bpf_standalone_a49a0a_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_a49a0a_wr_u64(st, 0, hay) + w21_a49a0a_wr_u64(st, 8, hlen) + w21_a49a0a_wr_u64(st, 16, ndl) + w21_a49a0a_wr_u64(st, 24, nlen) + w21_a49a0a_wr_u64(st, 32, 0) + w21_a49a0a_wr_u64(st, 40, 0) in
@@ -464,14 +464,14 @@ fn w21_a49a0a_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = w21_a49a0a_wr_u64(st, 0, 0) + w21_a49a0a_wr_u64(st, 8, fd) + w21_a49a0a_wr_u64(st, 16, dst) + w21_a49a0a_wr_u64(st, 24, cap) in
   iterate(w21_a49a0a_read_all_step, 256 + u * 0, 0, st);
 
-fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+fn w23_gs_test_cap_bpf_standalone_a49a0a_read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = w21_a49a0a_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-fn write_file(path:int, src:int, len:int) -> int =
+fn w23_gs_test_cap_bpf_standalone_a49a0a_write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
@@ -530,7 +530,7 @@ fn w21_a49a0a_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn w21_a49a0a_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(w21_a49a0a_rd_u64(ctx, 48), w21_a49a0a_rd_u64(ctx, 96), tok, tlen, w21_a49a0a_rd_u64(ctx, 8) + 64);
+  w23_gs_test_cap_bpf_standalone_a49a0a_find_sub(w21_a49a0a_rd_u64(ctx, 48), w21_a49a0a_rd_u64(ctx, 96), tok, tlen, w21_a49a0a_rd_u64(ctx, 8) + 64);
 
 fn w21_a49a0a_run_sh(ctx:int, cmd:int) -> int =
   let pool = w21_a49a0a_rd_u64(ctx, 0) in
@@ -539,7 +539,7 @@ fn w21_a49a0a_run_sh(ctx:int, cmd:int) -> int =
   let ua = w21_a49a0a_wr_u64(argv, 0, pool + 0) + w21_a49a0a_wr_u64(argv, 8, pool + 8) + w21_a49a0a_wr_u64(argv, 16, cmd) + w21_a49a0a_wr_u64(argv, 24, 0) in
   run_ctx(ctx + (ui + ua) * 0);
 
-fn file_exists(path:int) -> int =
+fn w23_gs_test_cap_bpf_standalone_a49a0a_file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 :
   let c = sys_close(fd) in

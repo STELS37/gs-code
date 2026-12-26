@@ -44,7 +44,7 @@ fn w21_d61411_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_symstore_repl_d61411_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = w21_d61411_wr_u64(st, 0, hay) + w21_d61411_wr_u64(st, 8, hlen) + w21_d61411_wr_u64(st, 16, ndl) + w21_d61411_wr_u64(st, 24, nlen) + w21_d61411_wr_u64(st, 32, 0) + w21_d61411_wr_u64(st, 40, 0) in
@@ -60,7 +60,7 @@ fn w21_d61411_count_sub_step(acc:int, i:int, st:int) -> int =
   let nlen = w21_d61411_rd_u64(st, 24) in
   let cur = w21_d61411_rd_u64(st, 56) in
   cur + nlen > hlen ? (let u = w21_d61411_wr_u64(st, 48, 1) in acc + u * 0) :
-  let p = find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
+  let p = w23_gs_test_symstore_repl_d61411_find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
   p < 0 ? (let u = w21_d61411_wr_u64(st, 48, 1) in acc + u * 0) :
   let u = w21_d61411_wr_u64(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
@@ -84,7 +84,7 @@ fn w21_d61411_rev_digits_step(acc:int, i:int, st:int) -> int =
   acc + w * 0 + 1;
 
 effect(mmap, fs_rw)
-fn emit_u64(fd:int, st:int, sz:int) -> int =
+fn w23_gs_test_symstore_repl_d61411_emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
@@ -119,14 +119,14 @@ fn w21_d61411_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = w21_d61411_wr_u64(st, 0, 0) + w21_d61411_wr_u64(st, 8, fd) + w21_d61411_wr_u64(st, 16, dst) + w21_d61411_wr_u64(st, 24, cap) in
   iterate(w21_d61411_read_all_step, 256 + u * 0, 0, st);
 
-fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+fn w23_gs_test_symstore_repl_d61411_read_file(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = w21_d61411_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-fn write_file(path:int, src:int, len:int) -> int =
+fn w23_gs_test_symstore_repl_d61411_write_file(path:int, src:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
@@ -186,7 +186,7 @@ fn w21_d61411_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn w21_d61411_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(w21_d61411_rd_u64(ctx, 48), w21_d61411_rd_u64(ctx, 96), tok, tlen, w21_d61411_rd_u64(ctx, 8) + 64);
+  w23_gs_test_symstore_repl_d61411_find_sub(w21_d61411_rd_u64(ctx, 48), w21_d61411_rd_u64(ctx, 96), tok, tlen, w21_d61411_rd_u64(ctx, 8) + 64);
 fn w21_d61411_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 fn w21_d61411_init_c_0(p:int) -> int = w21_d61411_set_b(p, 0, 47) + w21_d61411_set_b(p, 1, 98) + w21_d61411_set_b(p, 2, 105) + w21_d61411_set_b(p, 3, 110) + w21_d61411_set_b(p, 4, 47) + w21_d61411_set_b(p, 5, 115) + w21_d61411_set_b(p, 6, 104) + w21_d61411_set_b(p, 7, 0) + w21_d61411_set_b(p, 8, 47) + w21_d61411_set_b(p, 9, 98) + w21_d61411_set_b(p, 10, 105) + w21_d61411_set_b(p, 11, 110) + w21_d61411_set_b(p, 12, 47) + w21_d61411_set_b(p, 13, 114) + w21_d61411_set_b(p, 14, 109) + w21_d61411_set_b(p, 15, 0) + w21_d61411_set_b(p, 16, 80) + w21_d61411_set_b(p, 17, 65) + w21_d61411_set_b(p, 18, 84) + w21_d61411_set_b(p, 19, 72) + w21_d61411_set_b(p, 20, 61) + w21_d61411_set_b(p, 21, 47) + w21_d61411_set_b(p, 22, 117) + w21_d61411_set_b(p, 23, 115) + w21_d61411_set_b(p, 24, 114) + w21_d61411_set_b(p, 25, 47) + w21_d61411_set_b(p, 26, 108) + w21_d61411_set_b(p, 27, 111) + w21_d61411_set_b(p, 28, 99) + w21_d61411_set_b(p, 29, 97) + w21_d61411_set_b(p, 30, 108) + w21_d61411_set_b(p, 31, 47);
 fn w21_d61411_init_c_1(p:int) -> int = w21_d61411_set_b(p, 32, 115) + w21_d61411_set_b(p, 33, 98) + w21_d61411_set_b(p, 34, 105) + w21_d61411_set_b(p, 35, 110) + w21_d61411_set_b(p, 36, 58) + w21_d61411_set_b(p, 37, 47) + w21_d61411_set_b(p, 38, 117) + w21_d61411_set_b(p, 39, 115) + w21_d61411_set_b(p, 40, 114) + w21_d61411_set_b(p, 41, 47) + w21_d61411_set_b(p, 42, 108) + w21_d61411_set_b(p, 43, 111) + w21_d61411_set_b(p, 44, 99) + w21_d61411_set_b(p, 45, 97) + w21_d61411_set_b(p, 46, 108) + w21_d61411_set_b(p, 47, 47) + w21_d61411_set_b(p, 48, 98) + w21_d61411_set_b(p, 49, 105) + w21_d61411_set_b(p, 50, 110) + w21_d61411_set_b(p, 51, 58) + w21_d61411_set_b(p, 52, 47) + w21_d61411_set_b(p, 53, 117) + w21_d61411_set_b(p, 54, 115) + w21_d61411_set_b(p, 55, 114) + w21_d61411_set_b(p, 56, 47) + w21_d61411_set_b(p, 57, 115) + w21_d61411_set_b(p, 58, 98) + w21_d61411_set_b(p, 59, 105) + w21_d61411_set_b(p, 60, 110) + w21_d61411_set_b(p, 61, 58) + w21_d61411_set_b(p, 62, 47) + w21_d61411_set_b(p, 63, 117);
@@ -275,7 +275,7 @@ fn cas_sync_check(ctx:int, use_have:int, exp_tok:int, exp_len:int, imp_tok:int, 
     let uo = w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 1280) + w21_d61411_wr_u64(argv, 16, pool + 268) + w21_d61411_wr_u64(argv, 24, pool + 540) + w21_d61411_wr_u64(argv, 32, 0) + w21_d61411_wr_u64(ctx, 64, 0) + w21_d61411_wr_u64(ctx, 72, 0) + w21_d61411_wr_u64(ctx, 88, envp0) in
     let ro = w21_d61411_run_ctx(ctx + uo * 0) in
     let hlen = w21_d61411_rd_u64(ctx, 96 + ro * 0) in
-    write_file(pool + 1312, out_b, hlen)
+    w23_gs_test_symstore_repl_d61411_write_file(pool + 1312, out_b, hlen)
   ) : 0 in
   let ue = use_have != 0 ? (
     w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 496) + w21_d61411_wr_u64(argv, 16, pool + 235) + w21_d61411_wr_u64(argv, 24, pool + 1360) + w21_d61411_wr_u64(argv, 32, pool + 1296) + w21_d61411_wr_u64(argv, 40, pool + 1312) + w21_d61411_wr_u64(argv, 48, pool + 533) + w21_d61411_wr_u64(argv, 56, 0) + w21_d61411_wr_u64(ctx, 64, 0) + w21_d61411_wr_u64(ctx, 72, 0) + w21_d61411_wr_u64(ctx, 88, envp0)
@@ -358,9 +358,9 @@ fn main(argc_dummy:int) -> int =
   let ur = w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 503) + w21_d61411_wr_u64(argv, 16, pool + 268) + w21_d61411_wr_u64(argv, 24, pool + 372) + w21_d61411_wr_u64(argv, 32, pool + 533) + w21_d61411_wr_u64(argv, 40, 0) in
   let rr = w21_d61411_run_ctx(ctx + ur * 0) in
   let ok_reimp = rr == 0 && w21_d61411_has_tok(ctx, pool + 1039, 31) >= 0 ? 1 : 0 in
-  let blen = read_file(pool + 372, b_buf, 65536, st) in
+  let blen = w23_gs_test_symstore_repl_d61411_read_file(pool + 372, b_buf, 65536, st) in
   let flip = buf_set_byte(b_buf, 20, 88) in
-  let wc = write_file(pool + 407 + flip * 0, b_buf, blen) in
+  let wc = w23_gs_test_symstore_repl_d61411_write_file(pool + 407 + flip * 0, b_buf, blen) in
   let uc2 = w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 503) + w21_d61411_wr_u64(argv, 16, pool + 301) + w21_d61411_wr_u64(argv, 24, pool + 407) + w21_d61411_wr_u64(argv, 32, 0) in
   let rc = w21_d61411_run_ctx(ctx + (wc + uc2) * 0) in
   let ok_corr = rc == 3 && w21_d61411_has_tok(ctx, pool + 1071, 24) >= 0 ? 1 : 0 in

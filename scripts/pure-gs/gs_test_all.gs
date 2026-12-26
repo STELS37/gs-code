@@ -25,7 +25,7 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
-fn rd_u32(b:int, off:int) -> int =
+fn w23_gs_test_all_d785eb_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
@@ -33,14 +33,14 @@ effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w1 = wr_u32(b, off + 4, (v >> 32) & 4294967295) in
   w0 + w1;
 
-fn parse_uint_step(acc:int, i:int, p:int) -> int =
+fn w23_gs_test_all_d785eb_parse_uint_step(acc:int, i:int, p:int) -> int =
   let c = buf_byte(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : -1000000000;
 
-fn parse_uint(p:int) -> int =
+fn w23_gs_test_all_d785eb_parse_uint(p:int) -> int =
   let n = bslice_cstr_len(p, 256) in
   n <= 0 ? -1 :
-  let v = iterate(parse_uint_step, n, 0, p) in
+  let v = iterate(w23_gs_test_all_d785eb_parse_uint_step, n, 0, p) in
   v < 0 ? -1 : v;
 
 effect(mmap) fn fmt_u_dig_step(acc:int, i:int, b:int) -> int =
@@ -51,8 +51,8 @@ effect(mmap) fn fmt_u_dig_step(acc:int, i:int, b:int) -> int =
   ((v / 10) * 65536) + (pos - 1) + _w * 0;
 
 effect(mmap) fn copy_dig_step(a:int, i:int, b2:int) -> int =
-  let out = rd_u32(b2, 8184) in
-  let start = rd_u32(b2, 8188) in
+  let out = w23_gs_test_all_d785eb_rd_u32(b2, 8184) in
+  let start = w23_gs_test_all_d785eb_rd_u32(b2, 8188) in
   buf_set_byte(b2, out + i, buf_byte(b2, start + i)) + a * 0;
 
 effect(mmap) fn fmt_uint(b:int, out:int, val:int) -> int =
@@ -149,7 +149,7 @@ effect(fork, execve, wait4, openat, write, mmap, close, exit_group) fn run_landl
   cpid == 0 ? (let _x = sys_execve(path, b + 2048, b + 2064) in sys_exit(255 + _x * 0)) :
   let _w = sys_wait4(cpid, b + 2080, 0, 0) in
   let _u = sys_unlinkat(-100, path, 0) in
-  let status = rd_u32(b, 2080 + (_w + _u) * 0) in
+  let status = w23_gs_test_all_d785eb_rd_u32(b, 2080 + (_w + _u) * 0) in
   (status & 127) != 0 ? -1 : ((status >> 8) & 255);
 
 effect(openat, read, close) fn file_exists(path:int) -> int =
@@ -170,7 +170,7 @@ effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1
   cpid < 0 ? 127 :
   cpid == 0 ? (let _x = sys_execve(bin, b + 3072, b + 3104) in sys_exit(127 + _x * 0)) :
   let _w = sys_wait4(cpid, b + 3112, 0, 0) in
-  let st = rd_u32(b, 3112 + _w * 0) in
+  let st = w23_gs_test_all_d785eb_rd_u32(b, 3112 + _w * 0) in
   (st & 127) != 0 ? 128 : ((st >> 8) & 255);
 
 fn match_flag(p:int, c0:int, c1:int, c2:int, len:int) -> int =
@@ -185,7 +185,7 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
   let is_dedup = argc >= 2 ? match_flag(a1, 115, 116, 100, 11) : 0 in    // --std-dedup
   let is_eff = argc >= 2 ? match_flag(a1, 101, 102, 102, 20) : 0 in      // --effect-seccomp-bpf
   let is_arena = argc >= 2 ? match_flag(a1, 97, 114, 101, 17) : 0 in     // --arena-evolution
-  let min_abi = is_llmin == 1 ? (let m = parse_uint(cli_argv_ptr(2)) in m > 0 ? m : 6) : 6 in
+  let min_abi = is_llmin == 1 ? (let m = w23_gs_test_all_d785eb_parse_uint(cli_argv_ptr(2)) in m > 0 ? m : 6) : 6 in
 
   is_dry == 1 ? (
     let _m = wr_h_0_0(b) + wr_h_0_1(b) + wr_h_0_2(b) in

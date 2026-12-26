@@ -9,20 +9,20 @@ fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
 fn s1(b:int,o:int,v:int)->int=buf_set_byte(b,o,v&255);
 fn p16(b:int,o:int,v:int)->int=(s1(b,o,v)+s1(b,o+1,v>>8))&0;
 fn g16(b:int,o:int)->int=g1(b,o)|(g1(b,o+1)<<8);
-fn p32(b:int,o:int,v:int)->int=(p16(b,o,v)+p16(b,o+2,v>>16))&0;
-fn g32(b:int,o:int)->int=g16(b,o)|(g16(b,o+2)<<16);
-fn p64(b:int,o:int,v:int)->int=(p32(b,o,v)+p32(b,o+4,v>>32))&0;
-fn g64(b:int,o:int)->int=g32(b,o)|(g32(b,o+4)<<32);
+fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b:int,o:int,v:int)->int=(p16(b,o,v)+p16(b,o+2,v>>16))&0;
+fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b:int,o:int)->int=g16(b,o)|(g16(b,o+2)<<16);
+fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(b:int,o:int,v:int)->int=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,o,v)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,o+4,v>>32))&0;
+fn w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(b:int,o:int)->int=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,o)|(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,o+4)<<32);
 
 fn bsa(sa:int,tag:int)->int=
   15+((p16(sa,0,1)+s1(sa,2,0)+s1(sa,3,103)+s1(sa,4,115)+s1(sa,5,95)+s1(sa,6,109)+s1(sa,7,99)+s1(sa,8,112)+s1(sa,9,95)+s1(sa,10,118)+s1(sa,11,50)+s1(sa,12,95)+s1(sa,13,119)+s1(sa,14,tag))&0);
 
 fn vhdr(b:int,n:int,mx:int)->int=
-  n<16?(0-1):(let m=g32(b,0) in let o=g16(b,4) in let l=g16(b,6) in let w=g16(b,14) in
+  n<16?(0-1):(let m=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,0) in let o=g16(b,4) in let l=g16(b,6) in let w=g16(b,14) in
   (m!=844123463||o<1||o>5||l>mx||w<1||w>16)?(0-1):l);
 
 fn enc(b:int,op:int,pl:int,cid:int,fl:int,wn:int)->int=
-  16+pl+((p32(b,0,844123463)+p16(b,4,op)+p16(b,6,pl)+p32(b,8,cid)+p16(b,12,fl)+p16(b,14,wn))&0);
+  16+pl+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,0,844123463)+p16(b,4,op)+p16(b,6,pl)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(b,8,cid)+p16(b,12,fl)+p16(b,14,wn))&0);
 
 fn disp(op:int,a:int)->int=
   op==1?(a+17):(op==2?(a*5+7):(op==3?(a*3+1):(op==4?(a+1009):(a*7+13))));
@@ -32,77 +32,77 @@ fn wchk(sq:int,cid:int,op:int,wid:int,res:int)->int=
 
 fn wapp(wal:int,sq:int,cid:int,op:int,wid:int,res:int)->int=
   let o=((sq-1)&1023)*32 in let c=wchk(sq,cid,op,wid,res) in
-  (p32(wal,o,1279350599)+p32(wal,o+4,sq)+p32(wal,o+8,cid)+p16(wal,o+12,op)+p16(wal,o+14,wid)+p64(wal,o+16,res)+p64(wal,o+24,c))&0;
+  (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,o,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,o+4,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,o+8,cid)+p16(wal,o+12,op)+p16(wal,o+14,wid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,o+16,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,o+24,c))&0;
 
 fn wclr(i_r:int,acc:int,st:int)->int=
-  let wal=g64(st,0) in let idx=g64(st,8) in
-  let _n=p64(st,8,idx+1) in
-  acc+(p32(wal,(idx&1023)*32+((_n+i_r)&0),0)&0);
+  let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1) in
+  acc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,(idx&1023)*32+((_n+i_r)&0),0)&0);
 
 fn wcmp(wal:int,st:int,ckok:int,csq:int)->int=
-  ckok!=1?(0-1):(let _i=p64(st,0,wal)+p64(st,8,0) in
+  ckok!=1?(0-1):(let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,wal)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let _c=iterate(wclr,1024,0,st+(_i&0)) in
-  let _b=p64(st,16,csq) in (g32(wal+((_c+_b)&0),0)==0)?1:(0-1));
+  let _b=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,csq) in (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal+((_c+_b)&0),0)==0)?1:(0-1));
 
 fn wrpl(ri_r:int,acc:int,ctx:int)->int=
-  let wal=g64(ctx,80) in let hs=g64(ctx,64) in let ri=g64(ctx,104) in
-  let _n=p64(ctx,104,ri+1) in let o=ri*32+((_n+ri_r+acc)&0) in
-  let mg=g32(wal,o) in let sq=g32(wal,o+4) in let cid=g32(wal,o+8) in
-  let op=g16(wal,o+12) in let wid=g16(wal,o+14) in let res=g64(wal,o+16) in let ck=g64(wal,o+24) in
+  let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,80) in let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,64) in let ri=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,104) in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,104,ri+1) in let o=ri*32+((_n+ri_r+acc)&0) in
+  let mg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o) in let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o+4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o+8) in
+  let op=g16(wal,o+12) in let wid=g16(wal,o+14) in let res=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(wal,o+16) in let ck=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(wal,o+24) in
   let ok=(mg==1279350599&&sq==ri+1&&op>=1&&op<=5&&wid<4&&ck==wchk(sq,cid,op,wid,res))?1:0 in
-  let _s=ok==1?(p64(hs,0,sq)+p64(hs,op*8,g64(hs,op*8)+1)+p64(hs,48,g64(hs,48)*31+res+sq)):0 in
-  let pk=g64(ctx,112) in let _k=p64(ctx,112,pk+ok+(_s&0)) in pk+ok+(_k&0);
+  let _s=ok==1?(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,0,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,op*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,op*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48)*31+res+sq)):0 in
+  let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,112) in let _k=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,112,pk+ok+(_s&0)) in pk+ok+(_k&0);
 
 fn senq(sc:int,wid:int)->int=
-  let o=wid*32 in let q=g64(sc,o) in
-  q>=4?((0-2)+(p64(sc,o+24,g64(sc,o+24)+1)&0)):(let nq=q+1 in nq+((p64(sc,o,nq)+(nq>g64(sc,o+16)?p64(sc,o+16,nq):0))&0));
+  let o=wid*32 in let q=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o) in
+  q>=4?((0-2)+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o+24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o+24)+1)&0)):(let nq=q+1 in nq+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o,nq)+(nq>w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o+16)?w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o+16,nq):0))&0));
 
 fn sdone(sc:int,wid:int)->int=
-  let o=wid*32 in let q=g64(sc,o) in let d=g64(sc,o+8) in
-  d+1+(((q>0?p64(sc,o,q-1):0)+p64(sc,o+8,d+1))&0);
+  let o=wid*32 in let q=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o) in let d=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sc,o+8) in
+  d+1+(((q>0?w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o,q-1):0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,o+8,d+1))&0);
 
-fn dlkp(dd:int,cid:int)->int=let o=(cid&255)*24 in g64(dd,o)==cid?g64(dd,o+8):0;
-fn dsto(dd:int,cid:int,sq:int,res:int)->int=let o=(cid&255)*24 in (p64(dd,o,cid)+p64(dd,o+8,sq)+p64(dd,o+16,res))&0;
+fn dlkp(dd:int,cid:int)->int=let o=(cid&255)*24 in w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(dd,o)==cid?w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(dd,o+8):0;
+fn dsto(dd:int,cid:int,sq:int,res:int)->int=let o=(cid&255)*24 in (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o,cid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o+8,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o+16,res))&0;
 
 effect(write) fn wall(fd:int,b:int,t:int)->int=let w=sys_write(fd,b,t) in w==t?t:(0-1);
 effect(read) fn rfrm(fd:int,b:int,mx:int)->int=let n=sys_read(fd,b,16+mx) in let l=vhdr(b,n,mx) in (l<0||n!=16+l)?(0-1):n;
 
 fn cres(b:int,n:int,eop:int,ecid:int)->int=
-  n!=32?(0-1):(let fl=g16(b,12) in (g16(b,4)==eop&&g16(b,6)==16&&g32(b,8)==ecid&&(fl==1||fl==3))?1:(0-1));
+  n!=32?(0-1):(let fl=g16(b,12) in (g16(b,4)==eop&&g16(b,6)==16&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,8)==ecid&&(fl==1||fl==3))?1:(0-1));
 
-effect(time) fn nowu(ts:int)->int=let _r=sys_clock_gettime(1,ts) in g64(ts,0)*1000000+(g64(ts,8)/1000)+(_r&0);
+effect(time) fn nowu(ts:int)->int=let _r=sys_clock_gettime(1,ts) in w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ts,0)*1000000+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ts,8)/1000)+(_r&0);
 
 fn bubi(j:int,acc:int,arr:int)->int=
-  let a=g64(arr,j*8) in let b=g64(arr,(j+1)*8) in
-  a>b?(acc+1+((p64(arr,j*8,b)+p64(arr,(j+1)*8,a))&0)):acc;
+  let a=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(arr,j*8) in let b=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(arr,(j+1)*8) in
+  a>b?(acc+1+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(arr,j*8,b)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(arr,(j+1)*8,a))&0)):acc;
 fn sstp(i:int,acc:int,arr:int)->int=acc+(iterate(bubi,127,0,arr)&0);
 fn slat(arr:int,n:int)->int=arr+(iterate(sstp,n,0,arr)&0);
 
 effect(write) fn snd1(cfd:int,tx:int,cid:int)->int=
-  let op=(cid%5)+1 in let _p=p64(tx,16,cid+500) in
+  let op=(cid%5)+1 in let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(tx,16,cid+500) in
   let fl=enc(tx+(_p&0),op,8,cid,0,8) in wall(cfd,tx,fl)==fl?1:0;
 
 effect(read,write) fn srv1(sfd:int,rx:int,hs:int,wal:int,dd:int,sc:int)->int=
   let n=rfrm(sfd,rx,256) in n!=24?0:
-  (let op=g16(rx,4) in let cid=g32(rx,8) in let arg=g64(rx,16) in
+  (let op=g16(rx,4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(rx,8) in let arg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rx,16) in
    let ds=dlkp(dd,cid) in
-   ds>0?(let dr=g64(dd,(cid&255)*24+16) in let _p=p64(rx,16,dr)+p64(rx,24,ds) in
+   ds>0?(let dr=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(dd,(cid&255)*24+16) in let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rx,16,dr)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rx,24,ds) in
          let fl=enc(rx+(_p&0),op,16,cid,3,8) in wall(sfd,rx,fl)==fl?1:0):
-   (let sq=g64(hs,0)+1 in let wid=(sq-1)&3 in let eq=senq(sc,wid) in eq<0?0:
+   (let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0)+1 in let wid=(sq-1)&3 in let eq=senq(sc,wid) in eq<0?0:
     (let res=disp(op,arg) in
-     let _u=wapp(wal,sq,cid,op,wid,res)+dsto(dd,cid,sq,res)+p64(hs,0,sq)+p64(hs,op*8,g64(hs,op*8)+1)+p64(hs,48,g64(hs,48)*31+res+sq)+sdone(sc,wid) in
-     let _p=p64(rx+(_u&0),16,res)+p64(rx,24,sq) in
+     let _u=wapp(wal,sq,cid,op,wid,res)+dsto(dd,cid,sq,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,0,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,op*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,op*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48)*31+res+sq)+sdone(sc,wid) in
+     let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rx+(_u&0),16,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rx,24,sq) in
      let fl=enc(rx+(_p&0),op,16,cid,1,8) in wall(sfd,rx,fl)==fl?1:0)));
 
 effect(read) fn rcv1(cfd:int,tx:int,cid:int)->int=
   let op=(cid%5)+1 in let n=rfrm(cfd,tx,256) in
-  (cres(tx,n,op,cid)==1&&g64(tx,16)==disp(op,cid+500)&&g64(tx,24)==cid)?1:0;
+  (cres(tx,n,op,cid)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,16)==disp(op,cid+500)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,24)==cid)?1:0;
 
 effect(read,write,time) fn bstep(bi_r:int,acc:int,ctx:int)->int=
-  let cfd=g64(ctx,0) in let sfd=g64(ctx,8) in let tx=g64(ctx,16) in let rx=g64(ctx,24) in
-  let ts=g64(ctx,32) in let lats=g64(ctx,40) in let bi=g64(ctx,48) in let pok=g64(ctx,56) in
-  let hs=g64(ctx,64) in let wal=g64(ctx,80) in let dd=g64(ctx,88) in let sc=g64(ctx,96) in
-  let _nb=p64(ctx,48,bi+1) in let bc=bi*4+1+((_nb+bi_r+acc)&0) in
+  let cfd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,0) in let sfd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,8) in let tx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,16) in let rx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,24) in
+  let ts=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,32) in let lats=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,40) in let bi=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,48) in let pok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,56) in
+  let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,64) in let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,80) in let dd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,88) in let sc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,96) in
+  let _nb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,48,bi+1) in let bc=bi*4+1+((_nb+bi_r+acc)&0) in
   let t0=nowu(ts) in
   let s0=snd1(cfd,tx,bc) in let s1=snd1(cfd,tx+(s0&0),bc+1) in
   let s2=snd1(cfd,tx+(s1&0),bc+2) in let s3=snd1(cfd,tx+(s2&0),bc+3) in
@@ -112,7 +112,7 @@ effect(read,write,time) fn bstep(bi_r:int,acc:int,ctx:int)->int=
   let r2=rcv1(cfd,tx+(r1&0),bc+2) in let r3=rcv1(cfd,tx+(r2&0),bc+3) in
   let ok4=((s0+s1+s2+s3)==4&&(d0+d1+d2+d3)==4)?(r0+r1+r2+r3):0 in
   let dt=nowu(ts+(ok4&0))-t0 in
-  let _u=p64(lats,(bi&127)*8,dt>=0?dt:0)+p64(ctx,56,pok+ok4) in
+  let _u=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lats,(bi&127)*8,dt>=0?dt:0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,56,pok+ok4) in
   pok+ok4+(_u&0);
 
 effect(pure) fn ddg(v:int,dv:int)->int=48+((v/dv)%10);
@@ -141,15 +141,15 @@ effect(write) fn emit(out:int,okc:int,seq:int,rpl:int,p50:int,p95:int,p99:int,mx
   sys_write(1,out,o11+1+(s1(out,o11,10)&0));
 
 fn sck(hs:int)->int=
-  g64(hs,0)*131+g64(hs,8)*37+g64(hs,16)*29+g64(hs,24)*23+g64(hs,32)*19+g64(hs,40)*17+g64(hs,48)*7+1347310407;
+  w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0)*131+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,8)*37+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,16)*29+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,24)*23+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,32)*19+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,40)*17+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48)*7+1347310407;
 
 fn senc(sb:int,hs:int)->int=
-  (p32(sb,0,1347310407)+p32(sb,4,1)+p64(sb,8,g64(hs,0))+p64(sb,16,g64(hs,8))+p64(sb,24,g64(hs,16))+p64(sb,32,g64(hs,24))+p64(sb,40,g64(hs,32))+p64(sb,48,g64(hs,40))+p64(sb,56,g64(hs,48))+p64(sb,64,sck(hs)))&0;
+  (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,0,1347310407)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,4,1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,16,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,8))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,16))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,32,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,24))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,40,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,32))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,40))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,56,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,64,sck(hs)))&0;
 
 fn sdec(sb:int,rs:int)->int=
-  (g32(sb,0)!=1347310407||g32(sb,4)!=1)?(0-1):
-  (let _w=p64(rs,0,g64(sb,8))+p64(rs,8,g64(sb,16))+p64(rs,16,g64(sb,24))+p64(rs,24,g64(sb,32))+p64(rs,32,g64(sb,40))+p64(rs,40,g64(sb,48))+p64(rs,48,g64(sb,56)) in
-   g64(sb,64)==sck(rs+(_w&0))?1:(0-1));
+  (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb,0)!=1347310407||w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb,4)!=1)?(0-1):
+  (let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,0,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,8))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,16))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,16,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,24))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,32))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,32,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,40))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,40,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,48))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rs,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,56)) in
+   w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,64)==sck(rs+(_w&0))?1:(0-1));
 
 fn sp_hx(n:int)->int=n<10?48+n:87+n;
 effect(proc, fs_rw) fn spath(b:int)->int=
@@ -165,59 +165,59 @@ effect(openat, read, write, close, proc) fn snap_rt(m:int,hs:int,rs:int)->int=
   let fr=wr==72?sys_openat(0-100,pb+(_cw&0),655360,0):(0-1) in
   let rd=fr>=0?sys_read(fr,rb,72):(0-1) in
   let _cr=fr>=0?sys_close(fr+(rd&0)):0 in
-  let ok=(rd==72&&sdec(rb+(_cr&0),rs)==1&&sdec(rb,m+13824)==1&&sdec(rb,m+14080)==1&&g64(rs,0)==g64(hs,0)&&g64(rs,48)==g64(hs,48))?1:0 in
-  let _tm=p64(rb,64,g64(rb,64)+1) in
+  let ok=(rd==72&&sdec(rb+(_cr&0),rs)==1&&sdec(rb,m+13824)==1&&sdec(rb,m+14080)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48))?1:0 in
+  let _tm=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rb,64,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rb,64)+1) in
   let tneg=sdec(rb+(_tm&0),rs)==(0-1)?1:0 in
   ok+(tneg<<1);
 
 fn qvote(r:int,sq:int,dg:int,pt:int,nt:int)->int=
-  (nt>pt&&g64(r,0)==sq&&g64(r,48)==dg)?1:0;
+  (nt>pt&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(r,0)==sq&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(r,48)==dg)?1:0;
 
 fn wab_step(i_r:int,acc:int,st:int)->int=
-  let bw=g64(st,0) in let idx=g64(st,8) in let sq=idx+1 in
+  let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let sq=idx+1 in
   let o=(idx&255)*32 in let cid=2048+(idx&15) in let op=(idx%5)+1 in
   let wid=idx&3 in let res=sq*17+cid in let c=wchk(sq,cid,op,wid,res) in
-  let _w=p32(bw,o,1279350599)+p32(bw,o+4,sq)+p32(bw,o+8,cid)+p16(bw,o+12,op)+p16(bw,o+14,wid)+p64(bw,o+16,res)+p64(bw,o+24,c) in
-  let ok=(g32(bw,o+(_w&0))==1279350599&&g64(bw,o+24)==wchk(g32(bw,o+4),g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),g64(bw,o+16)))?1:0 in
-  let _n=p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
+  let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o+4,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o+8,cid)+p16(bw,o+12,op)+p16(bw,o+14,wid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+16,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+24,c) in
+  let ok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+(_w&0))==1279350599&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+16)))?1:0 in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
 
 fn wab_clr(i_r:int,acc:int,st:int)->int=
-  let bw=g64(st,0) in let idx=g64(st,8) in
-  let _n=p64(st,8,idx+1) in
-  acc+(p32(bw,(idx&255)*32+((_n+i_r)&0),0)&0);
+  let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1) in
+  acc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,(idx&255)*32+((_n+i_r)&0),0)&0);
 
 fn wa_chk(bw:int,idx:int)->int=
   let o=(idx&255)*32 in
-  (g32(bw,o)==1279350599&&g64(bw,o+24)==wchk(g32(bw,o+4),g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),g64(bw,o+16)))?1:(0-1);
+  (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o)==1279350599&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+16)))?1:(0-1);
 
 fn wacomp_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
-  let _i=p64(st,0,bw)+p64(st,8,0) in
+  let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let bk=iterate(wab_step,256,0,st+(_i&0)) in
   let wneg=wcmp(m+16384,st,0,sqn)==(0-1)?1:0 in
-  let _hc=p64(st,8,0) in let _h=iterate(wab_clr,128,0,st+(_hc&0)) in
+  let _hc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in let _h=iterate(wab_clr,128,0,st+(_hc&0)) in
   let tl=wa_chk(bw+(_h&0),128)==1&&wa_chk(bw,255)==1?1:0 in
-  let oc=128*32+24 in let sv=g64(bw,oc) in
-  let _tf=p64(bw,oc,sv+1) in
+  let oc=128*32+24 in let sv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,oc) in
+  let _tf=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,oc,sv+1) in
   let rej=wa_chk(bw+(_tf&0),128)==(0-1)?1:0 in
-  let _tr=p64(bw,oc,sv+(rej&0)) in
+  let _tr=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,oc,sv+(rej&0)) in
   let rec=wa_chk(bw+(_tr&0),128)==1?1:0 in
-  let _fc=p64(st,8,0) in let _f=iterate(wab_clr,256,0,st+(_fc&0)) in
-  let cz=g32(bw+(_f&0),0)==0&&g32(bw,255*32)==0?1:0 in
+  let _fc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in let _f=iterate(wab_clr,256,0,st+(_fc&0)) in
+  let cz=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw+(_f&0),0)==0&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,255*32)==0?1:0 in
   (bk==256?1:0)+(wneg==1?2:0)+(tl==1?4:0)+(rej==1?8:0)+(rec==1?16:0)+(cz==1?32:0);
 
 fn swtear_soak(m:int,sqn:int)->int=
-  let hs=m+13568 in let dg=g64(hs,48) in
+  let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in
   let _e=senc(sb,hs) in
-  let b1=sdec(sb+(_e&0),rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg?1:0 in
-  let od=g64(sb,56) in
-  let _t1=p64(sb,56,od+17) in
+  let b1=sdec(sb+(_e&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg?1:0 in
+  let od=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sb,56) in
+  let _t1=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,56,od+17) in
   let b2=sdec(sb+(_t1&0),rs)==(0-1)?1:0 in
-  let _t2=p64(sb,56,od+(b2&0))+p64(sb,8,sqn+1) in
+  let _t2=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,56,od+(b2&0))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sb,8,sqn+1) in
   let b3=sdec(sb+(_t2&0),rs)==(0-1)?1:0 in
   let _e2=senc(sb+(b3&0),hs) in
-  let b4=sdec(sb+(_e2&0),rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg?1:0 in
+  let b4=sdec(sb+(_e2&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg?1:0 in
   let b5=qchk(m,sqn,dg,1,2)==1?1:0 in
   let b6=qchk(m,sqn,dg,2,2)==(0-1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
@@ -225,21 +225,21 @@ fn swtear_soak(m:int,sqn:int)->int=
 fn df_idem(sq:int,wm:int)->int=sq>wm?1:(0-1);
 
 fn df_step(i_r:int,acc:int,st:int)->int=
-  let bw=g64(st,0) in let idx=g64(st,8) in let sq=idx+1 in
+  let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let sq=idx+1 in
   let o=(idx&63)*32 in let cid=3072+(idx&7) in let op=(idx%5)+1 in
   let wid=idx&3 in let res=sq*23+cid in let c=wchk(sq,cid,op,wid,res) in
-  let _w=p32(bw,o,1279350599)+p32(bw,o+4,sq)+p32(bw,o+8,cid)+p16(bw,o+12,op)+p16(bw,o+14,wid)+p64(bw,o+16,res)+p64(bw,o+24,c) in
-  let ok=(g32(bw,o+(_w&0))==1279350599&&g32(bw,o+4)==sq&&g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
-  let _n=p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
+  let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o+4,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o+8,cid)+p16(bw,o+12,op)+p16(bw,o+14,wid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+16,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+24,c) in
+  let ok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+(_w&0))==1279350599&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4)==sq&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
 
 fn dflush_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
-  let ep=g64(m+14592,0) in let nk=g64(m+14600,0) in let pk=g64(m+14608,0) in
-  let dg=g64(m+13568,48) in
-  let _i=p64(st,0,bw)+p64(st,8,0)+p64(st,16,0) in
+  let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let nk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14608,0) in
+  let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48) in
+  let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,0) in
   let rc=iterate(df_step,64,0,st+(_i&0)) in
-  let _wm=p64(st,16,64+(rc&0)) in let wm=g64(st+(_wm&0),16) in
-  let b1=(rc==64&&wm==64&&g32(bw,63*32+4)==64)?1:0 in
+  let _wm=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,64+(rc&0)) in let wm=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st+(_wm&0),16) in
+  let b1=(rc==64&&wm==64&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,63*32+4)==64)?1:0 in
   let b2=df_idem(64,wm)==(0-1)?1:0 in
   let b3=df_idem(65,wm)==1?1:0 in
   let tg=amak(ep,nk,sqn,dg) in
@@ -253,36 +253,36 @@ fn bp_adm(qd:int,cap:int)->int=qd<cap?1:(0-1);
 fn ryw_ok(rsq:int,wsq:int)->int=rsq>=wsq?1:(0-1);
 
 fn rc_step(i_r:int,acc:int,st:int)->int=
-  let bw=g64(st,0) in let idx=g64(st,8) in let o=(idx&63)*32 in
-  let sq=g32(bw,o+4) in let cid=g32(bw,o+8) in let op=g16(bw,o+12) in
-  let wid=g16(bw,o+14) in let res=g64(bw,o+16) in
-  let ok=(g32(bw,o)==1279350599&&sq==idx+1&&g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
-  let _n=p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
+  let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let o=(idx&63)*32 in
+  let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o+8) in let op=g16(bw,o+12) in
+  let wid=g16(bw,o+14) in let res=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+16) in
+  let ok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,o)==1279350599&&sq==idx+1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
 
 fn rcbp_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
-  let _i=p64(st,0,bw)+p64(st,8,32) in
+  let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,32) in
   let cu=iterate(rc_step,32,0,st+(_i&0)) in
-  let fsq=g64(st+(cu&0),8) in
+  let fsq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st+(cu&0),8) in
   let b1=(cu==32&&fsq==64&&sqn>=1028)?1:0 in
   let b2=ryw_ok(32,64)==(0-1)?1:0 in
   let b3=ryw_ok(fsq,64)==1?1:0 in
   let b4=bp_adm(64,64)==(0-1)?1:0 in
   let b5=bp_adm(16,64)==1?1:0 in
-  let b6=(g32(bw,63*32+4)==64&&fsq==64)?1:0 in
+  let b6=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,63*32+4)==64&&fsq==64)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn sgap_ok(rsq:int,pfx:int)->int=rsq>=pfx?1:(0-1);
 
 fn pfx_clr(i_r:int,acc:int,st:int)->int=
-  let bw=g64(st,0) in let idx=g64(st,8) in
-  let _n=p64(st,8,idx+1) in
-  acc+(p32(bw,(idx&63)*32+((_n+i_r)&0),0)&0);
+  let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1) in
+  acc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,(idx&63)*32+((_n+i_r)&0),0)&0);
 
 fn lt_ep_step(i_r:int,acc:int,st:int)->int=
-  let ep=g64(st,0)+1 in let pk=g64(st,8) in
-  let nk=pk*31+ep+g64(st,16) in let sqn=g64(st,24) in let dg=g64(st,32) in
-  let _w=p64(st,0,ep)+p64(st,8,nk) in
+  let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0)+1 in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in
+  let nk=pk*31+ep+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in
+  let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,ep)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,nk) in
   let tg=amak(ep,nk,sqn,dg) in
   let old_rej=aver(ep-1,pk,sqn,dg,tg,ep,nk)==(0-1)?1:0 in
   let cur_ok=aver(ep,nk,sqn,dg,tg,ep,nk)==1?1:0 in
@@ -290,35 +290,35 @@ fn lt_ep_step(i_r:int,acc:int,st:int)->int=
 
 fn ltme_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
-  let ep=g64(m+14592,0) in let nk=g64(m+14600,0) in let dg=g64(m+13568,48) in
-  let _i=p64(st,0,bw)+p64(st,8,0) in
+  let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let nk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48) in
+  let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let _c=iterate(pfx_clr,32,0,st+(_i&0)) in
-  let b1=(g32(bw+(_c&0),0)==0&&wa_chk(bw,32)==1&&wa_chk(bw,63)==1)?1:0 in
+  let b1=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw+(_c&0),0)==0&&wa_chk(bw,32)==1&&wa_chk(bw,63)==1)?1:0 in
   let b2=sgap_ok(31,32)==(0-1)?1:0 in
   let b3=sgap_ok(32,32)==1?1:0 in
-  let _es=p64(st,0,ep)+p64(st,8,nk)+p64(st,16,sqn)+p64(st,24,sqn)+p64(st,32,dg) in
+  let _es=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,ep)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,nk)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,sqn)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,24,sqn)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,32,dg) in
   let er=iterate(lt_ep_step,3,0,st+(_es&0)) in
-  let efin=g64(st+(er&0),0) in
+  let efin=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st+(er&0),0) in
   let b4=er==3?1:0 in
   let b5=efin==ep+3?1:0 in
   let b6=(sfence(efin,ep)==1&&sfence(ep,efin)==(0-1))?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn ooe_ps_soak(m:int,sqn:int)->int=
-  let hs=m+13568 in let dg=g64(hs,48) in
+  let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in
-  let ep=g64(m+14592,0) in let nk=g64(m+14600,0) in
+  let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let nk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in
   let tg=amak(ep,nk,sqn,dg) in
   let b1=(aver(ep-2,nk,sqn,dg,tg,ep,nk)==(0-1)&&aver(ep-1,nk,sqn,dg,tg,ep,nk)==(0-1)&&sfence(ep-2,ep)==(0-1))?1:0 in
   let b2=(aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep)==1)?1:0 in
   let _e=senc(sb,hs) in
-  let ov=g32(sb+(_e&0),4) in let om=g32(sb,0) in
-  let _pv=p32(sb,4,0) in
+  let ov=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb+(_e&0),4) in let om=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb,0) in
+  let _pv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,4,0) in
   let b3=sdec(sb+(_pv&0),rs)==(0-1)?1:0 in
-  let _pm=p32(sb,4,ov+(b3&0))+p32(sb,0,0) in
+  let _pm=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,4,ov+(b3&0))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,0,0) in
   let b4=sdec(sb+(_pm&0),rs)==(0-1)?1:0 in
-  let _rs=p32(sb,0,om+(b4&0))+senc(sb,hs) in
-  let b5=(sdec(sb+(_rs&0),rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg)?1:0 in
+  let _rs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,0,om+(b4&0))+senc(sb,hs) in
+  let b5=(sdec(sb+(_rs&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   let b6=qchk(m,sqn,dg,2,3)==1?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
@@ -327,7 +327,7 @@ fn qadm(live:int,total:int)->int=(live*2)>total?1:(0-1);
 fn sbfence(ta:int,tb:int)->int=ta>tb?1:(0-1);
 
 fn qlsb_soak(m:int,sqn:int)->int=
-  let dg=g64(m+13568,48) in
+  let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48) in
   let b1=qadm(1,3)==(0-1)?1:0 in
   let b2=(sbfence(3,3)==(0-1)&&sbfence(2,3)==(0-1))?1:0 in
   let b3=sbfence(4,3)==1?1:0 in
@@ -341,115 +341,115 @@ fn rbar_ok(in_tr:int,rsq:int,csq:int)->int=(in_tr==0&&rsq>=csq)?1:(0-1);
 fn jcrb_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let st=m+57344 in
   let c0=wchk(sqn,4096,3,1,sqn*29) in
-  let _w=p32(bw,0,1279350599)+p32(bw,4,sqn)+p32(bw,8,4096)+p16(bw,12,3)+p16(bw,14,1)+p64(bw,16,sqn*29)+p64(bw,24,c0) in
+  let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,0,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,4,sqn)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,8,4096)+p16(bw,12,3)+p16(bw,14,1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,16,sqn*29)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,24,c0) in
   let b1=wa_chk(bw+(_w&0),0)==1?1:0 in
-  let _fp=p64(bw,16,sqn*29+1) in
+  let _fp=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,16,sqn*29+1) in
   let b2=wa_chk(bw+(_fp&0),0)==(0-1)?1:0 in
-  let _fc=p64(bw,16,sqn*29+(b2&0))+p64(bw,24,c0+1) in
+  let _fc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,16,sqn*29+(b2&0))+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,24,c0+1) in
   let b3=wa_chk(bw+(_fc&0),0)==(0-1)?1:0 in
-  let _rp=p64(bw,24,c0+(b3&0)) in
+  let _rp=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,24,c0+(b3&0)) in
   let b4=wa_chk(bw+(_rp&0),0)==1?1:0 in
   let b5=(rbar_ok(1,sqn,sqn)==(0-1)&&rbar_ok(0,sqn-1,sqn)==(0-1)&&rbar_ok(0,sqn,sqn)==1)?1:0 in
-  let _bs=p64(st,0,bw)+p64(st,8,0) in
+  let _bs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let br=iterate(df_step,64,0,st+(_bs&0)) in
   let b6=(br==64&&wa_chk(bw,63)==1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn sc_step(i_r:int,acc:int,st:int)->int=
-  let hs=g64(st,0) in let sb=g64(st,8) in let rs=g64(st,16) in
+  let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let sb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let rs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in
   let _e=senc(sb,hs) in
-  let ok=(sdec(sb+(_e&0),rs)==1&&g64(rs,0)==g64(hs,0)&&g64(rs,48)==g64(hs,48))?1:0 in
+  let ok=(sdec(sb+(_e&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48))?1:0 in
   acc+ok+(i_r&0);
 
 fn rw_fair(i_r:int,acc:int,st:int)->int=
-  let idx=g64(st,32) in let slot=idx&3 in
-  let _n=p64(st,slot*8,g64(st,slot*8)+1)+p64(st,32,idx+1) in
+  let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in let slot=idx&3 in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,slot*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,slot*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,32,idx+1) in
   acc+1+((_n+i_r)&0);
 
 fn scrw_soak(m:int,sqn:int)->int=
-  let hs=m+13568 in let dg=g64(hs,48) in
+  let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in let st=m+57344 in
-  let _cs=p64(st,0,hs)+p64(st,8,sb)+p64(st,16,rs) in
+  let _cs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,hs)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,sb)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,rs) in
   let cr=iterate(sc_step,16,0,st+(_cs&0)) in
   let b1=cr==16?1:0 in
   let b2=(sfence(sqn-1,sqn)==(0-1)&&sfence(sqn-4,sqn)==(0-1))?1:0 in
-  let _fs=p64(st,0,0)+p64(st,8,0)+p64(st,16,0)+p64(st,24,0)+p64(st,32,0) in
+  let _fs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,24,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,32,0) in
   let fr=iterate(rw_fair,32,0,st+(_fs&0)) in
-  let c0=g64(st+(fr&0),0) in let c1=g64(st,8) in let c2=g64(st,16) in let c3=g64(st,24) in
+  let c0=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st+(fr&0),0) in let c1=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let c2=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in let c3=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in
   let b3=(c1==8&&c3==8)?1:0 in
   let b4=(c0==8&&c2==8)?1:0 in
   let b5=(fr==32&&c0+c1+c2+c3==32)?1:0 in
-  let b6=(sdec(sb,rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg)?1:0 in
+  let b6=(sdec(sb,rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn cabp_soak(m:int,sqn:int)->int=
-  let bw=m+49152 in let st=m+57344 in let ep=g64(m+14592,0) in
+  let bw=m+49152 in let st=m+57344 in let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in
   let b1=(bp_adm(63,64)==1&&bp_adm(64,64)==(0-1)&&bp_adm(65,64)==(0-1))?1:0 in
   let b2=wcmp(m+16384,st,0,sqn)==(0-1)?1:0 in
-  let _bs=p64(st,0,bw)+p64(st,8,0) in
+  let _bs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let br=iterate(df_step,64,0,st+(_bs&0)) in
   let b3=(br==64&&wa_chk(bw,0)==1&&wa_chk(bw,63)==1)?1:0 in
   let b4=(bp_adm(48,64)==1&&bp_adm(16,64)==1&&bp_adm(0,64)==1)?1:0 in
   let b5=(sqn>=1028&&xchk(1,ep,5,4999,0,3)==1)?1:0 in
-  let _fc=p64(st,8,0) in let _cl=iterate(wab_clr,64,0,st+(_fc&0)) in
-  let b6=(g32(bw+(_cl&0),0)==0&&g32(bw,63*32)==0)?1:0 in
+  let _fc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in let _cl=iterate(wab_clr,64,0,st+(_fc&0)) in
+  let b6=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw+(_cl&0),0)==0&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(bw,63*32)==0)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn cf_step(i_r:int,acc:int,st:int)->int=
-  let bw=g64(st,0) in let idx=g64(st,8) in let sq=idx+1 in
+  let bw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0) in let idx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let sq=idx+1 in
   let o=(idx&15)*32 in let c=wchk(sq,5120,2,1,sq*31) in
-  let _w=p32(bw,o,1279350599)+p32(bw,o+4,sq)+p32(bw,o+8,5120)+p16(bw,o+12,2)+p16(bw,o+14,1)+p64(bw,o+16,sq*31)+p64(bw,o+24,c+((idx&1)==0?1:0)) in
+  let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o+4,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(bw,o+8,5120)+p16(bw,o+12,2)+p16(bw,o+14,1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+16,sq*31)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+24,c+((idx&1)==0?1:0)) in
   let d1=(idx&1)==0?(wa_chk(bw+(_w&0),idx)==(0-1)?1:0):(wa_chk(bw+(_w&0),idx)==1?1:0) in
-  let _rp=p64(bw,o+24,c+(d1&0)) in
+  let _rp=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(bw,o+24,c+(d1&0)) in
   let d2=wa_chk(bw+(_rp&0),idx)==1?1:0 in
-  let _n=p64(st,8,idx+1+(i_r&0)) in
+  let _n=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,idx+1+(i_r&0)) in
   acc+((d1==1&&d2==1)?1:0)+(_n&0);
 
 fn cfrs_soak(m:int,sqn:int)->int=
   let bw=m+49152 in let rs=m+49408 in let st=m+57344 in
-  let hs=m+13568 in let dg=g64(hs,48) in
-  let _i=p64(st,0,bw)+p64(st,8,0) in
+  let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
+  let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let cr=iterate(cf_step,16,0,st+(_i&0)) in
   let b1=cr==16?1:0 in
   let b2=qchk(m,sqn,dg+1,1,2)==(0-1)?1:0 in
   let _e=senc(bw,hs) in
-  let b3=(sdec(bw+(_e&0),rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg)?1:0 in
+  let b3=(sdec(bw+(_e&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   let b4=qchk(m,sqn,dg,1,2)==1?1:0 in
-  let _bs=p64(st,0,bw)+p64(st,8,0) in
+  let _bs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,bw)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0) in
   let br=iterate(df_step,32,0,st+(_bs&0)) in
   let b5=(br==32&&wa_chk(bw,31)==1)?1:0 in
   let b6=(sqn>=1028&&wa_chk(bw,0)==1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn lh_step(i_r:int,acc:int,st:int)->int=
-  let ep=g64(st,0)+1 in let pk=g64(st,8) in let hs=g64(st,16) in
-  let sb=g64(st,24) in let rs=g64(st,32) in let dg=g64(hs,48) in let sqn=g64(hs,0) in
-  let nk=pk*31+ep+dg in let _w=p64(st,0,ep)+p64(st,8,nk) in
+  let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,0)+1 in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8) in let hs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in
+  let sb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in let rs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0) in
+  let nk=pk*31+ep+dg in let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,ep)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,nk) in
   let tg=amak(ep,nk,sqn,dg) in
   let eok=(aver(ep-1,pk,sqn,dg,tg,ep,nk)==(0-1)&&aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep-1)==1)?1:0 in
   let _sn=senc(sb+(_w&0),hs) in
-  let sok=(sdec(sb+(_sn&0),rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg)?1:0 in
+  let sok=(sdec(sb+(_sn&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   acc+((eok==1&&sok==1)?1:0)+(i_r&0);
 
 fn lhre_soak(m:int,sqn:int)->int=
-  let hs=m+13568 in let dg=g64(hs,48) in
+  let hs=m+13568 in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in
   let sb=m+49152 in let rs=m+49408 in let st=m+57344 in
-  let ep0=g64(m+14592,0) in let k0=g64(m+14600,0) in
-  let _i=p64(st,0,ep0)+p64(st,8,k0)+p64(st,16,hs)+p64(st,24,sb)+p64(st,32,rs) in
+  let ep0=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let k0=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in
+  let _i=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,ep0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,k0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,hs)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,24,sb)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,32,rs) in
   let lr=iterate(lh_step,8,0,st+(_i&0)) in
-  let epf=g64(st+(lr&0),0) in
+  let epf=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st+(lr&0),0) in
   let b1=lr==8?1:0 in
   let b2=epf==ep0+8?1:0 in
   let b3=(sfence(epf,ep0)==1&&sfence(ep0,epf)==(0-1))?1:0 in
-  let _fs=p64(st,0,0)+p64(st,8,0)+p64(st,16,0)+p64(st,24,0)+p64(st,32,0) in
+  let _fs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,16,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,24,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,32,0) in
   let fr=iterate(rw_fair,16,0,st+(_fs&0)) in
-  let b4=(fr==16&&g64(st+(fr&0),0)==4&&g64(st,8)==4&&g64(st,16)==4&&g64(st,24)==4)?1:0 in
+  let b4=(fr==16&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st+(fr&0),0)==4&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,8)==4&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16)==4&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24)==4)?1:0 in
   let b5=qchk(m,sqn,dg,1,2)==1?1:0 in
   let b6=sqn>=1028?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 fn fgate_core(m:int,sqn:int,ep:int)->int=
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1))?1:0;
+  (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,8)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,40)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,72)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,104)>=256&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,8)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,40)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,72)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1))?1:0;
 
 fn fgate_soak_a(m:int,sqn:int)->int=
   (wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63)?1:0;
@@ -458,7 +458,7 @@ fn fgate_soak_b(m:int,sqn:int)->int=
   (qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63&&scrw_soak(m,sqn)==63&&cabp_soak(m,sqn)==63&&cfrs_soak(m,sqn)==63&&lhre_soak(m,sqn)==63)?1:0;
 
 fn fgate(m:int,sqn:int)->int=
-  let ep=g64(m+14592,0) in
+  let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in
   (fgate_core(m,sqn,ep)==1&&fgate_soak_a(m,sqn)==1&&fgate_soak_b(m,sqn)==1)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
@@ -477,46 +477,46 @@ fn aver(ep:int,key:int,sq:int,dg:int,tag:int,aep:int,akey:int)->int=
   (ep==aep&&key==akey&&tag==amak(ep,key,sq,dg))?1:(0-1);
 
 fn rcatch(wal:int,lr:int,ld:int,ep:int,key:int,tag:int,aep:int,akey:int)->int=
-  aver(ep,key,g64(ld,0),g64(ld,48),tag,aep,akey)!=1?(0-1):
-  (let sq=g64(lr,0)+1 in let o=((sq-1)&1023)*32 in
-   let mg=g32(wal,o) in let ws=g32(wal,o+4) in let cid=g32(wal,o+8) in
-   let op=g16(wal,o+12) in let wid=g16(wal,o+14) in let res=g64(wal,o+16) in
-   (mg==1279350599&&ws==sq&&g64(wal,o+24)==wchk(ws,cid,op,wid,res))?
-   (let _w=p64(lr,0,sq)+p64(lr,op*8,g64(lr,op*8)+1)+p64(lr,48,g64(lr,48)*31+res+sq) in
-    (g64(lr+(_w&0),0)==g64(ld,0)&&g64(lr,48)==g64(ld,48))?1:(0-1)):(0-1));
+  aver(ep,key,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,0),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48),tag,aep,akey)!=1?(0-1):
+  (let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,0)+1 in let o=((sq-1)&1023)*32 in
+   let mg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o) in let ws=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o+4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o+8) in
+   let op=g16(wal,o+12) in let wid=g16(wal,o+14) in let res=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(wal,o+16) in
+   (mg==1279350599&&ws==sq&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(wal,o+24)==wchk(ws,cid,op,wid,res))?
+   (let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lr,0,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lr,op*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,op*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lr,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,48)*31+res+sq) in
+    (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr+(_w&0),0)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,0)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48))?1:(0-1)):(0-1));
 
 effect(read, write, proc) fn skstep(i_r:int,acc:int,ctx:int)->int=
-  let sv=g64(ctx,8) in let cb=g64(ctx,0) in let tx=g64(ctx,16) in let rx=g64(ctx,24) in
-  let ld=g64(ctx,64) in let wal=g64(ctx,80) in let dd=g64(ctx,88) in let sc=g64(ctx,96) in
-  let m=g64(ctx,120) in let ep=g64(m+14592,0)+1 in let pk=g64(m+14600,0) in
-  let nk=pk*31+ep+g64(ld,48) in
-  let _e=p64(m+14592,0,ep)+p64(m+14608,0,pk)+p64(m+14600,0,nk) in
+  let sv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,8) in let cb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,0) in let tx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,16) in let rx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,24) in
+  let ld=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,64) in let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,80) in let dd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,88) in let sc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,96) in
+  let m=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,120) in let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0)+1 in let pk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in
+  let nk=pk*31+ep+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48) in
+  let _e=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14592,0,ep)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14608,0,pk)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14600,0,nk) in
   let cid=1024+ep-1+((_e+i_r)&0) in
-  let fl=enc(tx+(p64(tx,16,500+cid)&0),(cid%5)+1,8,cid,0,8) in
+  let fl=enc(tx+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(tx,16,500+cid)&0),(cid%5)+1,8,cid,0,8) in
   let wn=wall(cb,tx,fl) in let dn=wn==fl?srv1(sv,rx,ld,wal,dd,sc):0 in
-  let rn=dn==1?rfrm(cb,tx,256):(0-1) in let sqn=g64(ld+(dn&0),0) in
-  let tg=amak(ep,nk,sqn,g64(ld,48)) in
+  let rn=dn==1?rfrm(cb,tx,256):(0-1) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld+(dn&0),0) in
+  let tg=amak(ep,nk,sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48)) in
   let sk=rcatch(wal,m+14080,ld,ep,pk,tg,ep,nk)==(0-1)?1:0 in
   let cu=rcatch(wal,m+14080,ld,ep,nk,tg+(sk&0),ep,nk)==1?1:0 in
   let wc=wcmp(wal,m+14464,cu,sqn)==1?1:0 in
-  let ok=(cres(tx,rn,(cid%5)+1,cid)==1&&g64(tx,24)==sqn&&sk==1&&cu==1&&wc==1)?1:0 in
-  let prev=g64(m+14616,0) in let _p=p64(m+14616,0,prev+ok) in
+  let ok=(cres(tx,rn,(cid%5)+1,cid)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,24)==sqn&&sk==1&&cu==1&&wc==1)?1:0 in
+  let prev=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14616,0) in let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14616,0,prev+ok) in
   acc+ok+(_p&0);
 
 fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
-  let _w=p64(hs,0,0)+p64(hs,8,0)+p64(hs,16,0)+p64(hs,24,0)+p64(hs,32,0)+p64(hs,40,0)+p64(hs,48,0)+p64(ctx,104,0)+p64(ctx,112,0) in
+  let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,0,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,8,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,16,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,24,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,32,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,40,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(hs,48,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,104,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,112,0) in
   let _i=iterate(wrpl,512,0,ctx+(_w&0)) in
-  (g64(ctx+(_i&0),112)==512&&g64(hs+(_i&0),0)==sb&&g64(hs+(_i&0),48)==db&&db!=0)?1:0;
+  (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx+(_i&0),112)==512&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(_i&0),0)==sb&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(_i&0),48)==db&&db!=0)?1:0;
 
 effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
-  let cb=g64(ctx,0) in let sv=g64(ctx,8) in let rx=g64(ctx,24) in
+  let cb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,0) in let sv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,8) in let rx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,24) in
   let n1=vhdr(nb,12,256)==(0-1)?1:0 in
-  let n2=vhdr(nb+((p32(nb,0,3735928559)+p16(nb,4,1)+p16(nb,6,8)+p16(nb,14,1))&0),16,256)==(0-1)?1:0 in
-  let n3=vhdr(nb+((p32(nb,0,844123463)+p16(nb,4,9))&0),16,256)==(0-1)?1:0 in
+  let n2=vhdr(nb+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(nb,0,3735928559)+p16(nb,4,1)+p16(nb,6,8)+p16(nb,14,1))&0),16,256)==(0-1)?1:0 in
+  let n3=vhdr(nb+((w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(nb,0,844123463)+p16(nb,4,9))&0),16,256)==(0-1)?1:0 in
   let n4=vhdr(nb+((p16(nb,4,2)+p16(nb,6,300))&0),16,256)==(0-1)?1:0 in
-  let n5=senq(sc+(p64(sc,0,4)&0),0)==(0-2)?1:0 in
-  let _t=p64(wal,24,g64(wal,24)+1)+p64(ctx,104,0)+p64(ctx,112,0) in
-  let n6=g64(ctx+(wrpl(0,0,ctx+(_t&0))&0),112)==0?1:0 in
+  let n5=senq(sc+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(sc,0,4)&0),0)==(0-2)?1:0 in
+  let _t=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,24,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(wal,24)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,104,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,112,0) in
+  let n6=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx+(wrpl(0,0,ctx+(_t&0))&0),112)==0?1:0 in
   let f7=enc(nb,3,8,43,1,1) in let w7=csb==0?wall(cb,nb,f7):(0-1) in let r7=w7==f7?rfrm(sv,rx,256):(0-1) in
   let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
   n1+n2+n3+n4+n5+n6+n7;
@@ -525,35 +525,35 @@ effect(net_tcp, net_udp, openat, read, write, close, time, mmap, proc) fn run_ph
   let sv2=sys_socket(1,2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
   let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
   let cs2=cb2==0?sys_connect(sv2,m+256,al):(0-1) in
-  let _sc=p64(ctx,8,sv2)+p64(ctx,64,m+13568)+p64(m+14592,0,1)+p64(m+14600,0,1511456769)+p64(m+14616,0,0) in
+  let _sc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,8,sv2)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,64,m+13568)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14592,0,1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14600,0,1511456769)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14616,0,0) in
   let _sk=cs2==0?iterate(skstep,4,0,ctx+(_sc&0)):0 in
-  let skok=g64(m+14616+(_sk&0),0)==4?1:0 in
-  let sqn=g64(m+13568+(_sk&0),0) in
-  let nse=aver(1,g64(m+14600,0),sqn,g64(m+13568,48),amak(1,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
-  let ntm=aver(5,g64(m+14600,0),sqn,g64(m+13568,48),amak(5,g64(m+14600,0),sqn,g64(m+13568,48))+1,5,g64(m+14600,0))==(0-1)?1:0 in
-  let p99=g64(m+61440,96) in
+  let skok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14616+(_sk&0),0)==4?1:0 in
+  let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568+(_sk&0),0) in
+  let nse=aver(1,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48),amak(1,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let ntm=aver(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48))+1,5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let p99=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,96) in
   let xdeg=xchk(1,5,5,p99,0,1)==(0-1)?1:0 in
   let xep=xchk(1,4,5,p99,0,3)==(0-1)?1:0 in
   let xsla=xchk(1,5,5,5000,0,3)==(0-1)?1:0 in
   let xok=xchk(1,5,5,p99,0,3)==1?1:0 in
-  let toff=((sqn)&1023)*32 in let _tw=p32(wal,toff,1279350599)+p32(wal,toff+4,sqn+1)+p64(wal,toff+24,57005) in
-  let tcr=rcatch(wal+(_tw&0),m+14080,m+13568,5,g64(m+14600,0),amak(5,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
-  let _tz=p32(wal,toff+(tcr&0),0) in
-  let tzr=rcatch(wal+(_tz&0),m+14080,m+13568,5,g64(m+14600,0),amak(5,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
-  let trok=(g64(m+14080+(tzr&0),0)==sqn&&g64(m+14080,48)==g64(m+13568,48))?1:0 in
+  let toff=((sqn)&1023)*32 in let _tw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,toff,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,toff+4,sqn+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,toff+24,57005) in
+  let tcr=rcatch(wal+(_tw&0),m+14080,m+13568,5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let _tz=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,toff+(tcr&0),0) in
+  let tzr=rcatch(wal+(_tz&0),m+14080,m+13568,5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let trok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14080+(tzr&0),0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14080,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48))?1:0 in
   let exr=snap_rt(m,m+13568+(trok&0),m+13824) in
-  let exok=(exr&1)==1&&g64(m+13824,0)==sqn&&g64(m+13824,48)==g64(m+13568,48)?1:0 in
+  let exok=(exr&1)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13824,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13824,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)?1:0 in
   let extg=(exr>>1)==1?1:0 in
   let ssok=sfence(sqn-1,sqn)==(0-1)?1:0 in
   let cfok=sfence(sqn-1,sqn)==(0-1)&&sfence(sqn,sqn)==1?1:0 in
-  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+g64(m+61440,32)+g64(m+61440,40)+g64(m+61440,56)+g64(m+61440,72)+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg+ssok+cfok in
+  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,32)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,40)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,56)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,72)+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg+ssok+cfok in
   let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
   let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
-  let okc=g64(m+61440,0) in let rpl=g64(m+61440,8) in let dup=g64(m+61440,16) in let snok=g64(m+61440,24) in
-  let wneg=g64(m+61440,40) in let wck=g64(m+61440,48) in let qst=g64(m+61440,56) in let qok=g64(m+61440,64) in let qsp=g64(m+61440,72) in
+  let okc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,0) in let rpl=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,8) in let dup=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,16) in let snok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,24) in
+  let wneg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,40) in let wck=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,48) in let qst=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,56) in let qok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,64) in let qsp=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,72) in
   let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&fgate(m,sqn)==1&&p99<5000&&ng==22&&fdl==0?1:0) in
   let ps=d8==8?1:0 in
-  let _e=emit(m+3584,okc,sqn,rpl,g64(m+61440,80),g64(m+61440,88),p99,g64(m+61440,104),dup,ng,fdl,ps) in
+  let _e=emit(m+3584,okc,sqn,rpl,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,80),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,88),p99,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,104),dup,ng,fdl,ps) in
   (ps==1?0:1)+((_e+_cp)&0);
 
 effect(net_tcp, net_udp, openat, read, write, close, time, mmap, exit_group, proc) fn main(x:int)->int=
@@ -565,26 +565,26 @@ effect(net_tcp, net_udp, openat, read, write, close, time, mmap, exit_group, pro
   let cb=cca==0?sys_socket(1,2,0):(0-1) in let bb=cb>=0?sys_bind(cb,m+256,al):(0-1) in
   let ccb=bb==0?sys_connect(cb,m,al):(0-1) in let csa=ccb==0?sys_connect(sv,m+128,al):(0-1) in
   let ctx=m+2752 in let hs=m+3072 in let tx=m+384 in let rx=m+1152 in let wal=m+16384 in
-  let _ic=p64(ctx,0,ca)+p64(ctx,8,sv)+p64(ctx,16,tx)+p64(ctx,24,rx)+p64(ctx,32,m+2688)+p64(ctx,40,m+4096)+p64(ctx,48,0)+p64(ctx,56,0)+p64(ctx,64,hs)+p64(ctx,80,wal)+p64(ctx,88,m+6144)+p64(ctx,96,m+5120)+p64(ctx,120,m) in
+  let _ic=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,0,ca)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,8,sv)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,16,tx)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,24,rx)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,32,m+2688)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,40,m+4096)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,48,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,56,0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,64,hs)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,80,wal)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,88,m+6144)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,96,m+5120)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,120,m) in
   let _iA=csa==0?iterate(bstep,128,0,ctx+(_ic&0)):0 in
-  let rpl=crpl(ctx,hs,g64(hs+(_iA&0),0),g64(hs+(_iA&0),48)) in
+  let rpl=crpl(ctx,hs,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(_iA&0),0),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(_iA&0),48)) in
   let csb=csa==0?sys_connect(sv,m+256,al+(rpl&0)):(0-1) in
-  let _iB=csb==0?iterate(bstep,128,0,ctx+(p64(ctx,0,cb)&0)):0 in
-  let okc=g64(ctx+(_iB&0),56) in let sl=okc>0?slat(m+4096,128):m+4096 in
-  let p50=okc>0?g64(sl,64*8):0 in let p95=okc>0?g64(sl,121*8):0 in
-  let p99=okc>0?g64(sl,126*8):0 in let mx0=okc>0?g64(sl,127*8):0 in let mx=mx0>=p99?mx0:p99 in
-  let fld=enc(tx+(p64(tx,16,1524)&0),5,8,1024,0,8) in
+  let _iB=csb==0?iterate(bstep,128,0,ctx+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,0,cb)&0)):0 in
+  let okc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx+(_iB&0),56) in let sl=okc>0?slat(m+4096,128):m+4096 in
+  let p50=okc>0?w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sl,64*8):0 in let p95=okc>0?w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sl,121*8):0 in
+  let p99=okc>0?w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sl,126*8):0 in let mx0=okc>0?w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(sl,127*8):0 in let mx=mx0>=p99?mx0:p99 in
+  let fld=enc(tx+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(tx,16,1524)&0),5,8,1024,0,8) in
   let wd=csb==0?wall(cb,tx,fld):(0-1) in let dd=wd==fld?srv1(sv,rx,hs,wal,m+6144,m+5120):0 in
-  let rd=dd==1?rfrm(cb,tx,256):(0-1) in let sqf=g64(hs+(dd&0),0) in
-  let dup=(cres(tx,rd,5,1024)==1&&g16(tx,12)==3&&g64(tx,24)==1024&&sqf==1024)?1:0 in
+  let rd=dd==1?rfrm(cb,tx,256):(0-1) in let sqf=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(dd&0),0) in
+  let dup=(cres(tx,rd,5,1024)==1&&g16(tx,12)==3&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,24)==1024&&sqf==1024)?1:0 in
   let sr=snap_rt(m,hs+(dup&0),m+13568) in
   let snok=(sr&1)==1?1:0 in let sntg=(sr>>1)==1?1:0 in
-  let wneg=wcmp(wal,m+14464,0,1024)==(0-1)&&g32(wal,0)==1279350599?1:0 in
+  let wneg=wcmp(wal,m+14464,0,1024)==(0-1)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,0)==1279350599?1:0 in
   let wck=wcmp(wal+(wneg&0),m+14464,snok,1024)==1?1:0 in
-  let qst=qchk(m,1024,g64(hs,48),1,1)==(0-1)?1:0 in
-  let qok=qchk(m,1024,g64(hs,48),1,2)==1?1:0 in
-  let qsp=qchk(m,1024,g64(hs,48)+1,1,2)==(0-1)?1:0 in
+  let qst=qchk(m,1024,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48),1,1)==(0-1)?1:0 in
+  let qok=qchk(m,1024,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48),1,2)==1?1:0 in
+  let qsp=qchk(m,1024,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48)+1,1,2)==(0-1)?1:0 in
   let _k=sys_close(sv+(wck+qok+qst+qsp&0)) in
-  let _st=p64(m+61440,0,okc)+p64(m+61440,8,rpl)+p64(m+61440,16,dup)+p64(m+61440,24,snok)+p64(m+61440,32,sntg)+p64(m+61440,40,wneg)+p64(m+61440,48,wck)+p64(m+61440,56,qst)+p64(m+61440,64,qok)+p64(m+61440,72,qsp)+p64(m+61440,80,p50)+p64(m+61440,88,p95)+p64(m+61440,96,p99)+p64(m+61440,104,mx) in
+  let _st=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,0,okc)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,8,rpl)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,16,dup)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,24,snok)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,32,sntg)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,40,wneg)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,48,wck)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,56,qst)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,64,qok)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,72,qsp)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,80,p50)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,88,p95)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,96,p99)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+61440,104,mx) in
   let rc=run_phase_b(m+((_k+_st)&0),ctx,wal,al,ca,cb) in
   sys_exit(rc+(x&0));

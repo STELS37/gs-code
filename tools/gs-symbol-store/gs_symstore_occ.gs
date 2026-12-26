@@ -70,7 +70,7 @@ fn sso_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let b1 = iterate(sso_scmp_step, cap, b + (z & 0)) in
   bslice_get_u64_le(b1, 1912);
 
-fn zero_step(b:int, i:int) -> int =
+fn w23_gs_symstore_occ_1b6c06_zero_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, bslice_get_u64_le(b, 1928) + i, 0) in
   b + (z & 0);
 
@@ -78,7 +78,7 @@ effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
   n <= 0 ? b :
   (let z = bslice_put_u64_le(b, 1928, dst) in
-   iterate(zero_step, n, b + (z & 0)));
+   iterate(w23_gs_symstore_occ_1b6c06_zero_step, n, b + (z & 0)));
 
 // ---- Buffer append helpers ----
 effect(mmap)
@@ -1208,7 +1208,7 @@ fn cmd_land(b:int) -> int =
 
 // ---- cmd_selftest ----
 effect(mmap, write)
-fn cmd_selftest(b:int) -> int =
+fn w23_gs_symstore_occ_1b6c06_cmd_selftest(b:int) -> int =
   let b1 = sso_sha256_hex_at(b, 17140, 3, 13056) in
   let h_ok = sso_memeq_at(b1, 13056, 17148, 64) in
   let p_ok = ssoc_verify_gs_source(b1, 17220, slen_at(b1, 17220, 64)) == 0 ? 1 : 0 in
@@ -1236,7 +1236,7 @@ fn sso_dispatch_main(b:int) -> int =
    seq_at(b1, 12672, 16656, 32) != 0 ? ssoc_cmd_materialize(b1) :
    seq_at(b1, 12672, 16672, 32) != 0 ? sso_cmd_gc(b1) :
    seq_at(b1, 12672, 16680, 32) != 0 ? cmd_land(b1) :
-   seq_at(b1, 12672, 16688, 32) != 0 ? cmd_selftest(b1) :
+   seq_at(b1, 12672, 16688, 32) != 0 ? w23_gs_symstore_occ_1b6c06_cmd_selftest(b1) :
    ssoc_emit_err_json(b1, 17052, 2));
 
 effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)

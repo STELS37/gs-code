@@ -15,7 +15,7 @@ effect(mmap) fn bsb_p8(p:int, o:int, v:int) -> int =
 fn glnd_sget_step(acc:int, i:int, st:int, idx:int) -> int =
   acc | (buf_byte(st, idx * 8 + i) << (i << 3));
 
-fn sget(st:int, idx:int) -> int =
+fn w23_gs_land_d99c9f_sget(st:int, idx:int) -> int =
   let o = idx << 3 in
   buf_byte(st, o) |
   (buf_byte(st, o + 1) << 8) |
@@ -83,7 +83,7 @@ fn fnv_buf4_step(h:int, i:int, st:int, base:int) -> int =
   let o = base + (i << 2) in
   glnd_fnv_byte(glnd_fnv_byte(glnd_fnv_byte(glnd_fnv_byte(h, buf_byte(st, o)), buf_byte(st, o + 1)), buf_byte(st, o + 2)), buf_byte(st, o + 3));
 
-fn fnv_buf(h:int, st:int, base:int, n:int) -> int =
+fn w23_gs_land_d99c9f_fnv_buf(h:int, st:int, base:int, n:int) -> int =
   let q = n >> 2 in
   let r = n & 3 in
   let h1 = q > 0 ? iterate(fnv_buf4_step, q, h, st, base) : h in
@@ -111,9 +111,9 @@ fn ht_mask() -> int = 65535;
 fn ht_max_load() -> int = 49152;
 
 fn ht_tag1(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
-  let a = fnv_buf(glnd_fnv_init(), st, sym_off, sym_len) in
+  let a = w23_gs_land_d99c9f_fnv_buf(glnd_fnv_init(), st, sym_off, sym_len) in
   let b = glnd_fnv_byte(a, 0) in
-  let c = fnv_buf(b, st, sha_off, 64) in
+  let c = w23_gs_land_d99c9f_fnv_buf(b, st, sha_off, 64) in
   c == 0 ? 1 : c;
 
 fn ht_tag2(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
@@ -123,7 +123,7 @@ fn ht_tag2(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
   c == 0 ? 1 : c;
 
 effect(mmap) fn ht_probe_find_step(st:int, i:int, h1:int, h2:int) -> int =
-  sget(st, 0) != 0 ? st :
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let idx = (h1 + i) & ht_mask() in
    let off = ht_base() + (idx << 4) in
    let t1 = bget64(st, off) in
@@ -133,37 +133,37 @@ effect(mmap) fn ht_probe_find_step(st:int, i:int, h1:int, h2:int) -> int =
 effect(mmap) fn ht_contains(st:int, h1:int, h2:int) -> int =
   let st1 = sset(st, 0, 0) in
   let st2 = iterate(ht_probe_find_step, 16, st1, h1, h2) in
-  sget(st2, 0) == 1 ? 1 :
-  (sget(st2, 0) == 2 ? 0 :
+  w23_gs_land_d99c9f_sget(st2, 0) == 1 ? 1 :
+  (w23_gs_land_d99c9f_sget(st2, 0) == 2 ? 0 :
    (let st3 = iterate(ht_probe_find_step, 128, st1, h1, h2) in
-    sget(st3, 0) == 1 ? 1 : 0));
+    w23_gs_land_d99c9f_sget(st3, 0) == 1 ? 1 : 0));
 
 effect(mmap) fn ht_probe_ins_step(st:int, i:int, h1:int, h2:int) -> int =
-  sget(st, 0) != 0 ? st :
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let idx = (h1 + i) & ht_mask() in
    let off = ht_base() + (idx << 4) in
    let t1 = bget64(st, off) in
    t1 == 0 ?
      (let s1 = bset64(st, off, h1) in
       let s2 = bset64(s1, off + 8, h2) in
-      sset(sset(s2, 32, sget(s2, 32) + 1), 0, 1)) :
+      sset(sset(s2, 32, w23_gs_land_d99c9f_sget(s2, 32) + 1), 0, 1)) :
    ((t1 == h1 && bget64(st, off + 8) == h2) ? sset(st, 0, 2) : st));
 
 effect(mmap) fn ht_insert(st:int, h1:int, h2:int) -> int =
-  sget(st, 32) >= ht_max_load() ? sset(st, 33, 1) :
+  w23_gs_land_d99c9f_sget(st, 32) >= ht_max_load() ? sset(st, 33, 1) :
   (let st1 = sset(st, 0, 0) in
    let st2 = iterate(ht_probe_ins_step, 16, st1, h1, h2) in
-   sget(st2, 0) != 0 ? st2 :
+   w23_gs_land_d99c9f_sget(st2, 0) != 0 ? st2 :
    (let st3 = iterate(ht_probe_ins_step, 128, st1, h1, h2) in
-    sget(st3, 0) == 0 ? sset(st3, 33, 1) : st3));
+    w23_gs_land_d99c9f_sget(st3, 0) == 0 ? sset(st3, 33, 1) : st3));
 
-fn hex_val(c:int) -> int =
+fn w23_gs_land_d99c9f_hex_val(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   ((c >= 97 && c <= 102) ? (c - 87) :
   ((c >= 65 && c <= 70) ? (c - 55) : (0 - 1)));
 
 fn is_hex_byte(c:int) -> int =
-  hex_val(c) >= 0 ? 1 : 0;
+  w23_gs_land_d99c9f_hex_val(c) >= 0 ? 1 : 0;
 
 effect(mmap) fn fmt_hex16_step(st:int, i:int, off:int, v:int) -> int =
   let sh = (15 - i) << 2 in
@@ -175,7 +175,7 @@ effect(mmap) fn fmt_hex16(st:int, off:int, v:int) -> int =
 
 fn parse_hex16_step(acc:int, i:int, st:int, off:int) -> int =
   acc < 0 ? acc :
-  (let d = hex_val(buf_byte(st, off + i)) in
+  (let d = w23_gs_land_d99c9f_hex_val(buf_byte(st, off + i)) in
    d < 0 ? (0 - 1) : ((acc << 4) | d));
 
 fn parse_hex16(st:int, off:int) -> int =
@@ -201,17 +201,17 @@ fn check_hex64(st:int, off:int) -> int =
    check_hex8(st, off + 48) &
    check_hex8(st, off + 56));
 
-fn parse_dec_step(acc:int, i:int, st:int, off:int, len:int) -> int =
+fn w23_gs_land_d99c9f_parse_dec_step(acc:int, i:int, st:int, off:int, len:int) -> int =
   (i >= len || acc < 0) ? acc :
   (let c = buf_byte(st, off + i) in
    (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1));
 
 fn parse_dec(st:int, off:int, len:int) -> int =
-  len <= 0 ? (0 - 1) : iterate(parse_dec_step, len, 0, st, off, len);
+  len <= 0 ? (0 - 1) : iterate(w23_gs_land_d99c9f_parse_dec_step, len, 0, st, off, len);
 
 effect(mmap) fn copy_argv_step(st:int, j:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let c = cli_argv_byte(sget(st, 7), j) in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let c = cli_argv_byte(w23_gs_land_d99c9f_sget(st, 7), j) in
    let z = (c < 0 || c == 0) ? (sset(st, 0, 1) + buf_set_byte(st, 3584 + j, 0)) :
                                buf_set_byte(st, 3584 + j, c) in
    st + (z & 0));
@@ -230,7 +230,7 @@ fn is_help_arg(st:int, off:int) -> int =
    buf_byte(st, off + 4) == 108 && buf_byte(st, off + 5) == 112 && buf_byte(st, off + 6) == 0) ? 1 :
   ((buf_byte(st, off) == 45 && buf_byte(st, off + 1) == 104 && buf_byte(st, off + 2) == 0) ? 1 : 0);
 
-fn is_selftest_arg(st:int, off:int) -> int =
+fn w23_gs_land_d99c9f_is_selftest_arg(st:int, off:int) -> int =
   (glnd_is_eq4(st, off, 45, 45, 115, 101) != 0 &&
    glnd_is_eq4(st, off + 4, 108, 102, 116, 101) != 0 &&
    buf_byte(st, off + 8) == 115 && buf_byte(st, off + 9) == 116 && buf_byte(st, off + 10) == 0) ? 1 : 0;
@@ -246,8 +246,8 @@ fn is_txlog_arg(st:int, off:int) -> int =
    buf_byte(st, off + 6) == 103 && buf_byte(st, off + 7) == 0) ? 1 : 0;
 
 effect(mmap) fn put_u64_step(st:int, i:int) -> int =
-  let p = sget(st, 0) in
-  let n = sget(st, 1) in
+  let p = w23_gs_land_d99c9f_sget(st, 0) in
+  let n = w23_gs_land_d99c9f_sget(st, 1) in
   p == 0 ? st :
   (let q = p / 10 in
    let r = p - q * 10 in
@@ -261,7 +261,7 @@ effect(mmap, write) fn emit_u64(st:int, fd:int, v:int) -> int =
    st + ((z + w) & 0)) :
   (let st1 = sset(sset(st, 0, v), 1, 0) in
    let st2 = iterate(put_u64_step, 20, st1) in
-   let n = sget(st2, 1) in
+   let n = w23_gs_land_d99c9f_sget(st2, 1) in
    let w = sys_write(fd, st2 + 4201 - n, n) in
    st2 + (w & 0));
 
@@ -307,8 +307,8 @@ effect(mmap, write) fn emit_status(st:int, ok:int, applied:int, skipped:int, loc
   w5 >= 0 ? 0 : (0 - 1);
 
 effect(openat, read, close, mmap) fn read_loop_step(st:int, i:int, fd:int, base:int, cap:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let pos = sget(st, 1) in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let pos = w23_gs_land_d99c9f_sget(st, 1) in
    let rem = cap - pos in
    rem <= 0 ? sset(st, 0, 1) :
    (let n = sys_read(fd, st + base + pos, rem > 4096 ? 4096 : rem) in
@@ -320,39 +320,39 @@ effect(openat, read, close, mmap) fn glnd_read_all_file(st:int, path_off:int, ds
   (let st1 = sset(sset(st, 0, 0), 1, 0) in
    let st2 = iterate(read_loop_step, 128, st1, fd, dst_off, cap) in
    let cl = sys_close(fd) in
-   let err = sget(st2, 0) in
-   let n = sget(st2, 1) in
+   let err = w23_gs_land_d99c9f_sget(st2, 0) in
+   let n = w23_gs_land_d99c9f_sget(st2, 1) in
    (cl & 0) + (err == 2 ? (0 - 1) : n));
 
 effect(mmap, write) fn write_all_step(st:int, i:int, fd:int, base:int, total:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let pos = sget(st, 1) in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let pos = w23_gs_land_d99c9f_sget(st, 1) in
    pos >= total ? sset(st, 0, 1) :
    (let n = sys_write(fd, st + base + pos, total - pos) in
     n <= 0 ? sset(st, 0, 2) : sset(st, 1, pos + n)));
 
 effect(mmap, write) fn wbuf_flush(st:int) -> int =
-  let fd = sget(st, 26) in
-  let pos = sget(st, 27) in
+  let fd = w23_gs_land_d99c9f_sget(st, 26) in
+  let pos = w23_gs_land_d99c9f_sget(st, 27) in
   (fd < 0 || pos <= 0) ? st :
   (let st1 = sset(sset(st, 0, 0), 1, 0) in
    let st2 = iterate(write_all_step, 128, st1, fd, 98304, pos) in
-   sget(st2, 0) == 2 ? sset(st2, 11, 0) : sset(st2, 27, 0));
+   w23_gs_land_d99c9f_sget(st2, 0) == 2 ? sset(st2, 11, 0) : sset(st2, 27, 0));
 
 effect(mmap, write) fn wbuf_append(st:int, src_off:int, len:int) -> int =
   len <= 0 ? st :
-  (let cur = sget(st, 27) in
+  (let cur = w23_gs_land_d99c9f_sget(st, 27) in
    let st1 = (cur + len >= 65536) ? wbuf_flush(st) : st in
-   let cur2 = sget(st1, 27) in
-   (sget(st1, 11) == 0 || cur2 + len >= 65536) ? sset(st1, 11, 0) :
+   let cur2 = w23_gs_land_d99c9f_sget(st1, 27) in
+   (w23_gs_land_d99c9f_sget(st1, 11) == 0 || cur2 + len >= 65536) ? sset(st1, 11, 0) :
    (let st2 = bslice_move_n(st1, 98304 + cur2, st1, src_off, len) in
     sset(st2, 27, cur2 + len)));
 
 effect(mmap, write) fn wbuf_append_byte(st:int, b:int) -> int =
-  let cur = sget(st, 27) in
+  let cur = w23_gs_land_d99c9f_sget(st, 27) in
   let st1 = (cur + 1 >= 65536) ? wbuf_flush(st) : st in
-  let cur2 = sget(st1, 27) in
-  sget(st1, 11) == 0 ? st1 :
+  let cur2 = w23_gs_land_d99c9f_sget(st1, 27) in
+  w23_gs_land_d99c9f_sget(st1, 11) == 0 ? st1 :
   (let z = buf_set_byte(st1, 98304 + cur2, b) in
    sset(st1 + (z & 0), 27, cur2 + 1));
 
@@ -370,7 +370,7 @@ effect(openat, read, close, mmap, write) fn atomic_write_file(st:int, target_off
    let st3 = iterate(write_all_step, 128, st2, fd, data_off, data_len) in
    let fs = sys_fsync(fd) in
    let cl = sys_close(fd) in
-   let err = sget(st3, 0) in
+   let err = w23_gs_land_d99c9f_sget(st3, 0) in
    (err == 2 || fs < 0 || cl < 0) ?
      (let u = sys_unlink(st3 + 3072) in (u & 0) + (0 - 1)) :
      (let rn = sys_rename(st3 + 3072, st3 + target_off) in
@@ -414,7 +414,7 @@ effect(openat, close, mmap, write, getpid) fn write_pid_to_lock(st:int, fd:int) 
   let pid = sys_getpid() in
   let st1 = sset(sset(st, 0, pid > 0 ? pid : 1), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
-  let n = sget(st2, 1) in
+  let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let z = buf_set_byte(st2, 4201, 10) in
   let w = sys_write(fd, st2 + (4201 - n) + (z & 0), n + 1) in
   w >= 0 ? 0 : (0 - 1);
@@ -430,7 +430,7 @@ effect(mmap) fn build_proc_stat_path(st:int, pid:int) -> int =
            buf_set_byte(st, 5124, 99) + buf_set_byte(st, 5125, 47) in
   let st1 = sset(sset(st + (z0 & 0), 0, pid), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
-  let n = sget(st2, 1) in
+  let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let st3 = bslice_move_n(st2, 5126, st2, 4201 - n, n) in
   let z1 = buf_set_byte(st3, 5126 + n, 47) +
            buf_set_byte(st3, 5126 + n + 1, 115) +
@@ -470,8 +470,8 @@ effect(mmap, write) fn release_lock(st:int) -> int =
   st + (u & 0);
 
 effect(mmap) fn find_byte_step(st:int, i:int, base:int, limit:int, ch:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let p = sget(st, 1) + i in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p >= limit ? sset(st, 0, limit + 1) :
    (buf_byte(st, base + p) == ch ? sset(st, 0, p + 1) : st));
 
@@ -481,7 +481,7 @@ effect(mmap) fn find_byte_tier(st:int, base:int, pos:int, limit:int, ch:int, wid
   let cap = rem > width ? width : rem in
   let st1 = sset(sset(st, 0, 0), 1, pos) in
   let st2 = iterate(find_byte_step, cap, st1, base, limit, ch) in
-  sget(st2, 0);
+  w23_gs_land_d99c9f_sget(st2, 0);
 
 effect(mmap) fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
   let rem = limit - pos in
@@ -499,7 +499,7 @@ effect(mmap) fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
          r4 > 0 ? (r4 - 1) : limit)))))));
 
 effect(mmap) fn glnd_find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
-  sget(st, 0) != 0 ? st :
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let idx = total - 1 - i in
    buf_byte(st, base + idx) == 10 ? sset(st, 0, idx + 1) : st);
 
@@ -509,11 +509,11 @@ effect(mmap) fn find_last_nl(st:int, base:int, total:int) -> int =
   (let st1 = sset(st, 0, 0) in
    let cap1 = total > 512 ? 512 : total in
    let st2 = iterate(glnd_find_last_nl_step, cap1, st1, base, total) in
-   let r2 = sget(st2, 0) in
+   let r2 = w23_gs_land_d99c9f_sget(st2, 0) in
    r2 > 0 ? (r2 - 1) :
    (total <= 512 ? (0 - 1) :
     (let st3 = iterate(glnd_find_last_nl_step, total, st1, base, total) in
-     sget(st3, 0) - 1)));
+     w23_gs_land_d99c9f_sget(st3, 0) - 1)));
 
 fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
   (le - ls >= 12 &&
@@ -530,8 +530,8 @@ fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
    buf_byte(st, base + le - 1) == 125) ? 1 : 0;
 
 effect(mmap) fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let p = sget(st, 1) + i in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p + 8 > le ? sset(st, 0, le + 1) :
    ((buf_byte(st, base + p) == 44 &&
      buf_byte(st, base + p + 1) == 34 &&
@@ -543,8 +543,8 @@ effect(mmap) fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
 
 effect(mmap) fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let p = sget(st, 1) + i in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p + 8 > le ? sset(st, 0, le + 1) :
    ((buf_byte(st, base + p) == 44 &&
      buf_byte(st, base + p + 1) == 34 &&
@@ -556,8 +556,8 @@ effect(mmap) fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
 
 effect(mmap) fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (let p = sget(st, 1) + i in
+  w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
+  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p + 9 > le ? sset(st, 0, le + 1) :
    ((buf_byte(st, base + p) == 44 &&
      buf_byte(st, base + p + 1) == 34 &&
@@ -571,20 +571,20 @@ effect(mmap) fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
 
 // Single-pass JSONL key scanner: finds ,"sym":", ,"base":", ,"sha":" into slots 35, 36, 37
 effect(mmap) fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
-  (sget(st, 35) != 0 && sget(st, 36) != 0 && sget(st, 37) != 0) ? st :
-  (let p = sget(st, 1) + i in
+  (w23_gs_land_d99c9f_sget(st, 35) != 0 && w23_gs_land_d99c9f_sget(st, 36) != 0 && w23_gs_land_d99c9f_sget(st, 37) != 0) ? st :
+  (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
    p + 8 > le ? st :
    (buf_byte(st, base + p) != 44 || buf_byte(st, base + p + 1) != 34 ? st :
     (let c2 = buf_byte(st, base + p + 2) in
      c2 == 115 ?
        (let c3 = buf_byte(st, base + p + 3) in
-        (sget(st, 35) == 0 && c3 == 121 && buf_byte(st, base + p + 4) == 109 &&
+        (w23_gs_land_d99c9f_sget(st, 35) == 0 && c3 == 121 && buf_byte(st, base + p + 4) == 109 &&
          buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
          buf_byte(st, base + p + 7) == 34) ? sset(st, 35, p + 1) :
-        ((sget(st, 37) == 0 && c3 == 104 && buf_byte(st, base + p + 4) == 97 &&
+        ((w23_gs_land_d99c9f_sget(st, 37) == 0 && c3 == 104 && buf_byte(st, base + p + 4) == 97 &&
           buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
           buf_byte(st, base + p + 7) == 34) ? sset(st, 37, p + 1) : st)) :
-     ((sget(st, 36) == 0 && c2 == 98 && p + 9 <= le &&
+     ((w23_gs_land_d99c9f_sget(st, 36) == 0 && c2 == 98 && p + 9 <= le &&
        buf_byte(st, base + p + 3) == 97 && buf_byte(st, base + p + 4) == 115 &&
        buf_byte(st, base + p + 5) == 101 && buf_byte(st, base + p + 6) == 34 &&
        buf_byte(st, base + p + 7) == 58 && buf_byte(st, base + p + 8) == 34) ?
@@ -595,9 +595,9 @@ effect(mmap) fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
   (let rem = le - ls in
    let st0 = sset(sset(sset(sset(st, 35, 0), 36, 0), 37, 0), 1, ls) in
    let sc = iterate(jsonl_scan_keys_step, rem, st0, base, le) in
-   let r_sym = sget(sc, 35) in
-   let r_base = sget(sc, 36) in
-   let r_sha = sget(sc, 37) in
+   let r_sym = w23_gs_land_d99c9f_sget(sc, 35) in
+   let r_base = w23_gs_land_d99c9f_sget(sc, 36) in
+   let r_sha = w23_gs_land_d99c9f_sget(sc, 37) in
    let sym_ok = (r_sym > 0 && r_sym - 1 < le && buf_byte(sc, base + r_sym - 1 + 8) != 34) ? 1 : 0 in
    let base_ok = (r_base > 0 && r_base - 1 < le && buf_byte(sc, base + r_base - 1 + 9) != 34) ? 1 : 0 in
    let sha_s = r_sha > 0 ? (r_sha - 1 + 8) : le in
@@ -606,13 +606,13 @@ effect(mmap) fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
 
 fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_s:int, tgt_len:int, pay_s:int, pay_len:int) -> int =
   let h0 = glnd_fnv_init() in
-  let h1 = fnv_buf(h0, st, base + seq_s, seq_len) in
+  let h1 = w23_gs_land_d99c9f_fnv_buf(h0, st, base + seq_s, seq_len) in
   let h2 = glnd_fnv_byte(h1, 9) in
-  let h3 = fnv_buf(h2, st, base + prev_s, 16) in
+  let h3 = w23_gs_land_d99c9f_fnv_buf(h2, st, base + prev_s, 16) in
   let h4 = glnd_fnv_byte(h3, 9) in
-  let h5 = fnv_buf(h4, st, base + tgt_s, tgt_len) in
+  let h5 = w23_gs_land_d99c9f_fnv_buf(h4, st, base + tgt_s, tgt_len) in
   let h6 = glnd_fnv_byte(h5, 9) in
-  fnv_buf(h6, st, base + pay_s, pay_len);
+  w23_gs_land_d99c9f_fnv_buf(h6, st, base + pay_s, pay_len);
 
 effect(openat, read, close, mmap, write) fn process_tsv_line(st:int, ls:int, le:int, mode:int) -> int =
   let base = 32768 in
@@ -634,8 +634,8 @@ effect(openat, read, close, mmap, write) fn process_tsv_line(st:int, ls:int, le:
    let seq = parse_dec(st, base + ls, seq_len) in
    let prev_h = prev_len == 16 ? parse_hex16(st, base + prev_s) : (0 - 1) in
    let got_h = hash_len == 16 ? parse_hex16(st, base + hash_s) : (0 - 1) in
-   let exp_prev = sget(st, 9) in
-   let exp_seq = sget(st, 10) in
+   let exp_prev = w23_gs_land_d99c9f_sget(st, 9) in
+   let exp_seq = w23_gs_land_d99c9f_sget(st, 10) in
    let exp_h = compute_entry_hash(st, base, ls, seq_len, prev_s, tgt_s, tgt_len, pay_s, pay_len) in
    let bad = (seq != exp_seq || prev_h != exp_prev || got_h != exp_h || tgt_len <= 0 || tgt_len >= 500) ? 1 : 0 in
    bad != 0 ? sset(sset(st, 11, 0), 5, 1) :
@@ -643,11 +643,11 @@ effect(openat, read, close, mmap, write) fn process_tsv_line(st:int, ls:int, le:
     mode == 0 ? st1 :
     (let st2 = bslice_move_n(st1, 2560, st1, base + tgt_s, tgt_len) in
      let z = buf_set_byte(st2, 2560 + tgt_len, 0) in
-     let dry = sget(st2, 6) in
-     dry != 0 ? sset(st2 + (z & 0), 3, sget(st2, 3) + 1) :
+     let dry = w23_gs_land_d99c9f_sget(st2, 6) in
+     dry != 0 ? sset(st2 + (z & 0), 3, w23_gs_land_d99c9f_sget(st2, 3) + 1) :
      (let wr = atomic_write_file(st2 + (z & 0), 2560, base + pay_s, pay_len) in
       wr < 0 ? sset(st2, 11, 0) :
-      sset(st2, 2, sget(st2, 2) + 1)))));
+      sset(st2, 2, w23_gs_land_d99c9f_sget(st2, 2) + 1)))));
 
 effect(mmap, write) fn load_landed_line(st:int, ls:int, le:int) -> int =
   let base = 32768 in
@@ -659,27 +659,27 @@ effect(mmap, write) fn load_landed_line(st:int, ls:int, le:int) -> int =
     (let h1 = ht_tag1(st, base + ls, sym_len, base + t1 + 1) in
      let h2 = ht_tag2(st, base + ls, sym_len, base + t1 + 1) in
      ht_insert(st, h1, h2)) : st in
-  sget(st1, 33) != 0 ? sset(st1, 11, 0) :
+  w23_gs_land_d99c9f_sget(st1, 33) != 0 ? sset(st1, 11, 0) :
   (let st2 = wbuf_append(st1, base + ls, le - ls) in
    wbuf_append_byte(st2, 10));
 
 effect(mmap, write) fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
   let base = 32768 in
   let rem = le - ls in
-  let sym_s = sget(st, 35) - 1 + 8 in
+  let sym_s = w23_gs_land_d99c9f_sget(st, 35) - 1 + 8 in
   let sym_e = find_byte(st, base, sym_s, le, 34) in
   let sym_len = sym_e - sym_s in
-  let sha_s = sget(st, 37) - 1 + 8 in
-  let ch = fnv_buf(sget(st, 19), st, base + ls, rem) in
+  let sha_s = w23_gs_land_d99c9f_sget(st, 37) - 1 + 8 in
+  let ch = w23_gs_land_d99c9f_fnv_buf(w23_gs_land_d99c9f_sget(st, 19), st, base + ls, rem) in
   let s_ch = sset(st, 19, ch) in
   (sym_len <= 0 || sym_len >= 256 || sha_s + 64 > le) ?
     sset(sset(s_ch, 11, 0), 5, 1) :
   (let h1 = ht_tag1(s_ch, base + sym_s, sym_len, base + sha_s) in
    let h2 = ht_tag2(s_ch, base + sym_s, sym_len, base + sha_s) in
    ht_contains(s_ch, h1, h2) == 1 ?
-     sset(s_ch, 3, sget(s_ch, 3) + 1) :
+     sset(s_ch, 3, w23_gs_land_d99c9f_sget(s_ch, 3) + 1) :
    (let s_ins = ht_insert(s_ch, h1, h2) in
-    sget(s_ins, 33) != 0 ? sset(s_ins, 11, 0) :
+    w23_gs_land_d99c9f_sget(s_ins, 33) != 0 ? sset(s_ins, 11, 0) :
     (let s_a1 = wbuf_append(s_ins, base + sym_s, sym_len) in
      let s_a2 = wbuf_append_byte(s_a1, 9) in
      let s_a3 = wbuf_append(s_a2, base + sha_s, 64) in
@@ -688,7 +688,7 @@ effect(mmap, write) fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
      let z1 = buf_set_byte(s_a5, 4112, 10) in
      let s_a6 = wbuf_append(s_a5 + (z1 & 0), 4096, 17) in
      let s_a7 = sset(s_a6, 23, 1) in
-     sset(s_a7, 2, sget(s_a7, 2) + 1))));
+     sset(s_a7, 2, w23_gs_land_d99c9f_sget(s_a7, 2) + 1))));
 
 effect(openat, read, close, mmap, write) fn process_line(st:int, ls:int, le:int, mode:int) -> int =
   mode == 2 ? load_landed_line(st, ls, le) :
@@ -700,17 +700,17 @@ effect(openat, read, close, mmap, write) fn process_line(st:int, ls:int, le:int,
      process_tsv_line(st, ls, le, mode));
 
 effect(openat, read, close, mmap, write) fn chunk_line_step(st:int, _i:int, mode:int) -> int =
-  sget(st, 11) == 0 ? st :
-  (let pos = sget(st, 12) in
-   let n = sget(st, 8) in
+  w23_gs_land_d99c9f_sget(st, 11) == 0 ? st :
+  (let pos = w23_gs_land_d99c9f_sget(st, 12) in
+   let n = w23_gs_land_d99c9f_sget(st, 8) in
    pos >= n ? st :
    (let nl = find_byte(st, 32768, pos, n, 10) in
     let st1 = sset(st, 12, nl < n ? (nl + 1) : n) in
     nl == pos ? st1 : process_line(st1, pos, nl, mode)));
 
 effect(openat, read, close, mmap, write) fn glnd_stream_chunk_step(st:int, _i:int, fd:int, mode:int) -> int =
-  (sget(st, 11) == 0 || sget(st, 30) != 0) ? st :
-  (let carry = sget(st, 29) in
+  (w23_gs_land_d99c9f_sget(st, 11) == 0 || w23_gs_land_d99c9f_sget(st, 30) != 0) ? st :
+  (let carry = w23_gs_land_d99c9f_sget(st, 29) in
    let avail = 65536 - carry in
    avail <= 0 ? sset(sset(st, 11, 0), 5, 1) :
    (let r = sys_read(fd, st + 32768 + carry, avail) in
@@ -744,9 +744,9 @@ effect(openat, read, close, mmap, write, getpid) fn run_txlog(st:int, dry:int) -
   lk < 0 ? sset(sset(st1, 4, 1), 11, 0) :
   (let st2 = sset(sset(sset(st1, 9, 0), 10, 1), 19, glnd_fnv_init()) in
    let st3 = stream_file(st2, 1024, 0, 0) in
-   sget(st3, 11) == 0 ? release_lock(st3) :
+   w23_gs_land_d99c9f_sget(st3, 11) == 0 ? release_lock(st3) :
    (dry != 0 ? release_lock(st3) :
-    (sget(st3, 34) == 0 ?
+    (w23_gs_land_d99c9f_sget(st3, 34) == 0 ?
       (let st4t = sset(sset(st3, 9, 0), 10, 1) in
        let st5t = stream_file(st4t, 1024, 1, 0) in
        release_lock(st5t)) :
@@ -754,10 +754,10 @@ effect(openat, read, close, mmap, write, getpid) fn run_txlog(st:int, dry:int) -
        tmp_fd < 0 ? release_lock(sset(st3, 11, 0)) :
        (let st4a = sset(sset(sset(st3, 26, tmp_fd), 27, 0), 19, glnd_fnv_init()) in
         let st4b = stream_file(st4a, 4608, 2, 1) in
-        let st5 = sget(st4b, 11) == 1 ? stream_file(st4b, 1024, 1, 0) : st4b in
-        let st6 = sget(st5, 11) == 1 ? wbuf_flush(st5) : st5 in
-        let ok_now = sget(st6, 11) in
-        let dirty = sget(st6, 23) in
+        let st5 = w23_gs_land_d99c9f_sget(st4b, 11) == 1 ? stream_file(st4b, 1024, 1, 0) : st4b in
+        let st6 = w23_gs_land_d99c9f_sget(st5, 11) == 1 ? wbuf_flush(st5) : st5 in
+        let ok_now = w23_gs_land_d99c9f_sget(st6, 11) in
+        let dirty = w23_gs_land_d99c9f_sget(st6, 23) in
         let fs = (ok_now == 1 && dirty == 1) ? sys_fsync(tmp_fd) : 0 in
         let cl = sys_close(tmp_fd) in
         let ok_fin = (ok_now == 1 && dirty == 1) ?
@@ -771,7 +771,7 @@ effect(openat, close, mmap, write) fn write_raw_file(st:int, path_off:int, data_
   (let st1 = sset(sset(st, 0, 0), 1, 0) in
    let st2 = iterate(write_all_step, 128, st1, fd, data_off, data_len) in
    let cl = sys_close(fd) in
-   (cl & 0) + (sget(st2, 0) == 2 ? (0 - 1) : 0));
+   (cl & 0) + (w23_gs_land_d99c9f_sget(st2, 0) == 2 ? (0 - 1) : 0));
 
 effect(mmap) fn init_st_paths(st:int) -> int =
   let z0 = bsb_p8(st, 16384, 6877954509372224559) + bsb_p8(st, 16392, 3347427276587164012) + buf_set_byte(st, 16400, 108) + buf_set_byte(st, 16401, 111) + buf_set_byte(st, 16402, 103) + buf_set_byte(st, 16403, 0) in
@@ -801,21 +801,21 @@ effect(openat, read, close, mmap, write, getpid) fn run_selftest(st:int) -> int 
   let w0 = write_raw_file(p2 + (u0 & 0), 16384, 8192, 62) in
   let s1 = run_txlog(p2 + (w0 & 0), 1) in
   let r1 = glnd_read_all_file(s1, 16448, 163840, 32768) in
-  let t1_ok = (sget(s1, 11) == 1 && sget(s1, 4) == 0 && sget(s1, 5) == 0 && r1 < 0) ? 1 : 0 in
+  let t1_ok = (w23_gs_land_d99c9f_sget(s1, 11) == 1 && w23_gs_land_d99c9f_sget(s1, 4) == 0 && w23_gs_land_d99c9f_sget(s1, 5) == 0 && r1 < 0) ? 1 : 0 in
   let s1b = s1 + ((t1_ok + r1) & 0) in
   let lk1 = sys_openat(at_fdcwd(), s1b + 16416, o_lock_flags(), mode_0600()) in
   let lk2 = lk1 >= 0 ? sys_close(lk1) : (0 - 1) in
   let s2 = run_txlog(s1b + (lk2 & 0), 0) in
-  let t2_ok = (sget(s2, 11) == 0 && sget(s2, 4) == 1) ? 1 : 0 in
+  let t2_ok = (w23_gs_land_d99c9f_sget(s2, 11) == 0 && w23_gs_land_d99c9f_sget(s2, 4) == 1) ? 1 : 0 in
   let lk_rel = sys_unlink(s2 + 16416 + (t2_ok & 0)) in
   let s3 = run_txlog(s2 + (lk_rel & 0), 0) in
   let rb = glnd_read_all_file(s3, 16448, 163840, 32768) in
-  let t3_ok = (sget(s3, 11) == 1 && sget(s3, 2) == 1 && rb == 2 &&
+  let t3_ok = (w23_gs_land_d99c9f_sget(s3, 11) == 1 && w23_gs_land_d99c9f_sget(s3, 2) == 1 && rb == 2 &&
                buf_byte(s3, 163840) == 111 && buf_byte(s3, 163841) == 107) ? 1 : 0 in
   let zt = buf_set_byte(s3 + ((t3_ok + rb) & 0), 8251, 88) in
   let wt = write_raw_file(s3 + (zt & 0), 16384, 8192, 62) in
   let s4 = run_txlog(s3 + (wt & 0), 0) in
-  let t4_ok = (sget(s4, 11) == 0 && sget(s4, 5) == 1) ? 1 : 0 in
+  let t4_ok = (w23_gs_land_d99c9f_sget(s4, 11) == 0 && w23_gs_land_d99c9f_sget(s4, 5) == 1) ? 1 : 0 in
   let ok = (t1_ok == 1 && t2_ok == 1 && t3_ok == 1 && t4_ok == 1) ? 1 : 0 in
   let em = emit_status(s4, ok, 0, 0, 0, 0) in
   let u_end = sys_unlink(s4 + 16384 + (em & 0)) + sys_unlink(s4 + 16416 + (em & 0)) + sys_unlink(s4 + 16448 + (em & 0)) in
@@ -825,12 +825,12 @@ effect(mmap) fn parse_args_step(st:int, i:int) -> int =
   let idx = i + 1 in
   let st1 = copy_argv_at(st, idx) in
   buf_byte(st1, 3584) == 0 ? st1 :
-  (sget(st1, 17) == 2 ?
+  (w23_gs_land_d99c9f_sget(st1, 17) == 2 ?
     (let n = bslice_cstr_len(st1 + 3584, 500) in
      let st2 = bslice_move_n(st1, 1024, st1, 3584, n + 1) in
      sset(st2, 17, 1)) :
    (is_help_arg(st1, 3584) != 0 ? sset(st1, 18, 1) :
-   (is_selftest_arg(st1, 3584) != 0 ? sset(st1, 16, 1) :
+   (w23_gs_land_d99c9f_is_selftest_arg(st1, 3584) != 0 ? sset(st1, 16, 1) :
    (is_dry_run_arg(st1, 3584) != 0 ? sset(st1, 6, 1) :
    (is_txlog_arg(st1, 3584) != 0 ? sset(st1, 17, 2) : st1)))));
 
@@ -838,12 +838,12 @@ effect(openat, read, close, mmap, write, getpid) fn main() -> int =
   let st = sys_mmap_rw(1343488) in
   let st0 = sset(sset(sset(sset(st, 6, 0), 16, 0), 17, 0), 18, 0) in
   let st1 = iterate(parse_args_step, 16, st0) in
-  sget(st1, 18) != 0 ?
+  w23_gs_land_d99c9f_sget(st1, 18) != 0 ?
     (let w = emit_usage(st1) in w >= 0 ? 0 : 1) :
-  (sget(st1, 16) != 0 ? run_selftest(st1) :
-  (sget(st1, 17) != 1 ?
+  (w23_gs_land_d99c9f_sget(st1, 16) != 0 ? run_selftest(st1) :
+  (w23_gs_land_d99c9f_sget(st1, 17) != 1 ?
     (let w = emit_usage(st1) in w >= 0 ? 1 : 1) :
-    (let st2 = run_txlog(st1, sget(st1, 6)) in
-     let ok = sget(st2, 11) in
-     let e = emit_status(st2, ok, sget(st2, 2), sget(st2, 3), sget(st2, 4), sget(st2, 5)) in
+    (let st2 = run_txlog(st1, w23_gs_land_d99c9f_sget(st1, 6)) in
+     let ok = w23_gs_land_d99c9f_sget(st2, 11) in
+     let e = emit_status(st2, ok, w23_gs_land_d99c9f_sget(st2, 2), w23_gs_land_d99c9f_sget(st2, 3), w23_gs_land_d99c9f_sget(st2, 4), w23_gs_land_d99c9f_sget(st2, 5)) in
      e >= 0 ? (ok == 1 ? 0 : 1) : 1)));

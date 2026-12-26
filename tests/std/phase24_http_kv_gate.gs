@@ -2255,7 +2255,7 @@ fn c248(s:ints) -> ints =
 // ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
-fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
+fn w23_phase24_http_kv_gate_95669b_sum_step(s:ints, i:int, base:int, dst:int) -> ints =
   he_wr(s, dst, he_rd(s, dst) + he_rd(s, base + i));
 
 fn run_h1_a(s:ints) -> ints = c08(c07(c06(c05(c04(c03(c02(c01(s))))))));
@@ -2264,7 +2264,7 @@ fn run_ws(s:ints) -> ints   = c24(c23(c22(c21(c20(c19(c17_18(s)))))));
 fn run_h2(s:ints) -> ints   = c32(c31(c30(c29(c28(c27(c26(c25(s))))))));
 fn run_wal(s:ints) -> ints  = c44(c43(c42(c41(c40(c39(c38(c34_37(c33(s)))))))));
 fn run_idemp(s:ints) -> ints = c52(c51(c50(c49(c48(c47(c46(c45(s))))))));
-fn run_snap(s:ints) -> ints  = c60(c59(c58(c57(c56(c55(c54(c53(s))))))));
+fn w23_phase24_http_kv_gate_95669b_run_snap(s:ints) -> ints  = c60(c59(c58(c57(c56(c55(c54(c53(s))))))));
 fn run_mig(s:ints) -> ints   = c68(c67(c66(c65(c64(c63(c62(c61(s))))))));
 fn run_e2e_a(s:ints) -> ints = c76(c75(c74(c73(c72(c71(c70(c69(s))))))));
 fn run_e2e_b(s:ints) -> ints = c84(c83(c82(c81(c80(c79(c78(c77(s))))))));
@@ -2296,8 +2296,8 @@ fn run_v10_b(s:ints) -> ints = c242(c241(c240(c239(c238(c237(c236(s)))))));
 fn run_v10_c(s:ints) -> ints = c248(c247(c246(c245(c244(c243(s))))));
 
 fn finish(s:ints) -> ints =
-  let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 216, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s1 = iterate(w23_phase24_http_kv_gate_95669b_sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
+  let s2 = iterate(w23_phase24_http_kv_gate_95669b_sum_step, 216, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
   let kv_ok = he_rd(s2, 1597) == 216 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
@@ -2310,7 +2310,7 @@ fn main(s:ints) -> ints =
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
-  let s4 = run_mig(run_snap(s3)) in
+  let s4 = run_mig(w23_phase24_http_kv_gate_95669b_run_snap(s3)) in
   let s5 = run_e2e_c(run_e2e_b(run_e2e_a(s4))) in
   let s6 = run_v3_c(run_v3_b(run_v3_a(s5))) in
   let s7 = run_v4_c(run_v4_b(run_v4_a(s6))) in

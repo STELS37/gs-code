@@ -35,13 +35,13 @@ fn wr_u16be(b:int, off:int, v:int) -> int =
   z1 != 999999 ? 0 : 0;
 
 effect(mmap)
-fn fnv_step(acc:int, i:int, b:int) -> int =
+fn w23_gs_effect_seccomp_daemon_777c03_fnv_step(acc:int, i:int, b:int) -> int =
   ((acc ^ buf_byte(b, 3000 + i)) * 16777619) & 4294967295;
 
 effect(mmap)
 fn wal_encode(b:int, hdr_off:int, seq:int, plen:int, prev_crc:int) -> int =
   let seed = (2166136261 ^ prev_crc ^ seq) & 4294967295 in
-  let crc = iterate(fnv_step, plen, seed, b) in
+  let crc = iterate(w23_gs_effect_seccomp_daemon_777c03_fnv_step, plen, seed, b) in
   let z0 = wr_u32(b, hdr_off + 0, 1463897137) in
   let z1 = z0 != 999999 ? wr_u32(b, hdr_off + 4, 1) : 0 in
   let z2 = z1 != 999999 ? wr_u32(b, hdr_off + 8, seq) : 0 in
@@ -62,7 +62,7 @@ fn wal_verify(b:int, hdr_off:int, expect_prev:int) -> int =
   let prev = rd_u32(b, hdr_off + 20) in
   let seed = (2166136261 ^ prev ^ seq) & 4294967295 in
   let calc = (magic == 1463897137 && ver == 1 && prev == expect_prev && plen >= 0 && plen <= 256) ?
-    iterate(fnv_step, plen, seed, b) : -1 in
+    iterate(w23_gs_effect_seccomp_daemon_777c03_fnv_step, plen, seed, b) : -1 in
   (calc >= 0 && calc == crc) ? 1 : 0;
 
 effect(mmap)

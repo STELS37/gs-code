@@ -18,7 +18,7 @@
 //   mode=6: +0 B lowered exhaustive match with wildcard default_val
 //   mode=7: count of missing variants (0 if wildcard present)
 
-fn full_mask(n:int) -> int = (1 << n) - 1;
+fn w23_enum_match_verifier_da7922_full_mask(n:int) -> int = (1 << n) - 1;
 
 fn invalid_enum(n:int, covered:int, dup:int, oob:int, wild:int) -> int =
   (n < 1 || n > 30 || covered < 0 || covered >= 1073741824
@@ -28,7 +28,7 @@ fn invalid_enum(n:int, covered:int, dup:int, oob:int, wild:int) -> int =
 
 fn missing_mask(n:int, covered:int, wild:int) -> int =
   wild != 0 ? 0 :
-  let all = full_mask(n) in
+  let all = w23_enum_match_verifier_da7922_full_mask(n) in
   all & (all ^ (covered & all));
 
 fn popcount30_lo(x:int) -> int =
@@ -43,7 +43,7 @@ fn popcount30(x:int) -> int =
 
 fn check_match(n:int, covered:int, dup:int, oob:int, wild:int) -> int =
   invalid_enum(n, covered, dup, oob, wild) != 0 ? 20 :
-  let all = full_mask(n),
+  let all = w23_enum_match_verifier_da7922_full_mask(n),
       extra = covered & (1073741823 ^ all) in
   ((oob != 0 || extra != 0) ? 23 :
   (dup != 0 ? 22 :
@@ -72,7 +72,7 @@ fn match_transport_wild(tag:int, default_val:int) -> int =
   tag == 0 ? 10 :
   (tag == 3 ? 40 : default_val);
 
-fn selftest() -> int =
+fn w23_enum_match_verifier_da7922_selftest() -> int =
   // 1. Region (n=3: RU=0, EU=1, US=2) full match -> 0
   (check_match(3, 7, 0, 0, 0) != 0 ? 10 :
   // 2. Transport (n=4) full match -> 0
@@ -110,7 +110,7 @@ fn selftest() -> int =
   (match_transport_wild(2, 99) != 99 ? 10 : 0))))))))))))))))))))));
 
 fn main(mode:int, n_variants:int, covered:int, dup:int, oob:int, wild:int, tag:int, default_val:int) -> int =
-  mode == 0 ? selftest() :
+  mode == 0 ? w23_enum_match_verifier_da7922_selftest() :
   (mode == 1 ? check_match(n_variants, covered, dup, oob, wild) :
   (mode == 2 ? (invalid_enum(n_variants, covered, dup, oob, wild) != 0 ? 20 : missing_mask(n_variants, covered, wild)) :
   (mode == 3 ? check_tag(n_variants, tag) :

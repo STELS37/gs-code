@@ -54,7 +54,7 @@ effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c & 255) in
   off + 1 + (w & 0);
 
-fn mix64(x:int) -> int =
+fn w23_swarm1000_chaos_cbd77a_mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
   let h2 = h1 ^ (h1 >> 27) in
   h2 & 9223372036854775807;
@@ -78,7 +78,7 @@ effect(mmap) fn tx_set(b:int, i:int, f:int, v:int) -> int = wr_u64(b, 200000 + i
 // Symbol table (2048 slots * 32 B at 4096)
 effect(mmap) fn sym_find_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
-  let slot = (mix64(key) + i) & 2047 in
+  let slot = (w23_swarm1000_chaos_cbd77a_mix64(key) + i) & 2047 in
   let k = rd_u64(b, 4096 + slot * 32) in
   k == key ? slot : (k == 0 ? (0 - 2) : (0 - 1));
 
@@ -88,7 +88,7 @@ effect(mmap) fn sym_find(b:int, key:int) -> int =
 
 effect(mmap) fn sym_slot_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
-  let slot = (mix64(key) + i) & 2047 in
+  let slot = (w23_swarm1000_chaos_cbd77a_mix64(key) + i) & 2047 in
   let k = rd_u64(b, 4096 + slot * 32) in
   (k == 0 || k == key) ? slot : (0 - 1);
 
@@ -107,10 +107,10 @@ effect(mmap) fn sym_commit(b:int, key:int, expected_ver:int, val:int, tier:int) 
   let b2 = wr_u64(b1, off + 8, val) in
   let b3 = wr_u64(b2, off + 16, cur_ver + 1) in
   let b4 = wr_u64(b3, off + 24, tier) in
-  let sh = mix64(key) & 63 in
+  let sh = w23_swarm1000_chaos_cbd77a_mix64(key) & 63 in
   let sv = rd_u64(b4, sh * 8) in
   let shh = rd_u64(b4, 512 + sh * 8) in
-  let nh = mix64(shh ^ key ^ val ^ (cur_ver + 1)) in
+  let nh = w23_swarm1000_chaos_cbd77a_mix64(shh ^ key ^ val ^ (cur_ver + 1)) in
   let b5 = wr_u64(b4, sh * 8, sv + 1) in
   let b6 = wr_u64(b5, 512 + sh * 8, nh) in
   (b6 & 0) + cur_ver + 1;
@@ -118,7 +118,7 @@ effect(mmap) fn sym_commit(b:int, key:int, expected_ver:int, val:int, tier:int) 
 // Advisory TTL-lease table (2048 slots * 32 B at 70000)
 effect(mmap) fn lease_slot_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
-  let slot = (mix64(key) + i) & 2047 in
+  let slot = (w23_swarm1000_chaos_cbd77a_mix64(key) + i) & 2047 in
   let k = rd_u64(b, 70000 + slot * 32) in
   (k == 0 || k == key) ? slot : (0 - 1);
 
@@ -140,7 +140,7 @@ effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_sec:int, ttl_sec:in
 effect(mmap) fn tree_head_step(acc:int, sh:int, b:int) -> int =
   let v = rd_u64(b, sh * 8) in
   let h = rd_u64(b, 512 + sh * 8) in
-  mix64(acc ^ h ^ (v * 131 + sh));
+  w23_swarm1000_chaos_cbd77a_mix64(acc ^ h ^ (v * 131 + sh));
 
 effect(mmap) fn compute_tree_head(b:int) -> int =
   iterate(tree_head_step, 64, 1469598103934665603, b);
@@ -156,10 +156,10 @@ effect(mmap) fn replay_txlog_step(acc:int, i:int, b:int) -> int =
   let key = rd_u64(b, off) in
   let val = rd_u64(b, off + 8) in
   let ver = rd_u64(b, off + 16) in
-  let sh = mix64(key) & 63 in
+  let sh = w23_swarm1000_chaos_cbd77a_mix64(key) & 63 in
   let sv = rd_u64(b, sh * 8) in
   let shh = rd_u64(b, 512 + sh * 8) in
-  let nh = mix64(shh ^ key ^ val ^ ver) in
+  let nh = w23_swarm1000_chaos_cbd77a_mix64(shh ^ key ^ val ^ ver) in
   let b1 = wr_u64(b, sh * 8, sv + 1) in
   let b2 = wr_u64(b1, 512 + sh * 8, nh) in
   acc + 1 + (b2 & 0);

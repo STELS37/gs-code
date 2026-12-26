@@ -29,7 +29,7 @@ fn is_hex_char(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(mmap)
-fn wr_u32_le(b:int, o:int, v:int) -> int =
+fn w23_gs_verify_all_sha256sums_d7e827_wr_u32_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
   let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
@@ -65,7 +65,7 @@ fn w21_d7e827_is_skip_dir(p:int) -> int =
   (c0 == 110 && c1 == 111 && c2 == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 95 && buf_byte(p, 5) == 109 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 100 && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 115 && buf_byte(p, 12) == 0) ? 1 :
   (c0 == 46 && c1 == 103 && c2 == 115 && buf_byte(p, 3) == 45 && buf_byte(p, 4) == 99 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0) ? 1 : 0;
 
-fn is_sha256sums(p:int) -> int =
+fn w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(p:int) -> int =
   (buf_byte(p, 0) == 83 && buf_byte(p, 1) == 72 && buf_byte(p, 2) == 65 &&
    buf_byte(p, 3) == 50 && buf_byte(p, 4) == 53 && buf_byte(p, 5) == 54 &&
    buf_byte(p, 6) == 83 && buf_byte(p, 7) == 85 && buf_byte(p, 8) == 77 &&
@@ -235,7 +235,7 @@ fn handle_dent_entry(b:int, name:int, dtype:int) -> int =
   let jl = w21_d7e827_join_into(b + 9216, b + 8704, name) in
   jl < 0 ? 0 :
   dtype == 4 ? w21_d7e827_push_stack(b, b + 9216) :
-  ((dtype == 8 || dtype == 0) && is_sha256sums(name) == 1) ? verify_manifest(b, b + 9216) : 0;
+  ((dtype == 8 || dtype == 0) && w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(name) == 1) ? verify_manifest(b, b + 9216) : 0;
 
 effect(openat, read, write, close, mmap)
 fn w21_d7e827_dent_step(acc:int, i:int, b:int) -> int =

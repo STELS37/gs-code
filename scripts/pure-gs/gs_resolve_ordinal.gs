@@ -1,14 +1,14 @@
 import "std/slice.gs"
 import "std/arena.gs"
 
-fn rd_u16(b:int, off:int) -> int =
+fn w23_gs_resolve_ordinal_94bf74_rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_get_u64_le, k_put_u32_le)
 
 effect(mmap) fn ph_step(acc:int, i:int, buf:int) -> int =
   let phoff = k_get_u64_le(buf, 288) in
-  let phent = rd_u16(buf, 310) in
+  let phent = w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 310) in
   let pt = k_get_u32_le(buf, 256 + phoff + i * phent) in
   let hl = (acc % 2 == 1 || pt == 1) ? 1 : 0 in
   let hi = (((acc / 2) % 2) == 1 || pt == 3) ? 2 : 0 in
@@ -19,10 +19,10 @@ effect(mmap) fn check_elf_hdr(buf:int, got:int) -> int =
   (got < 64) ? 0 :
   (buf_byte(buf, 256) != 127 || buf_byte(buf, 257) != 69 || buf_byte(buf, 258) != 76 || buf_byte(buf, 259) != 70) ? 0 :
   (buf_byte(buf, 260) != 2 || buf_byte(buf, 261) != 1) ? 0 :
-  (rd_u16(buf, 274) != 62) ? 0 :
+  (w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 274) != 62) ? 0 :
   let phoff = k_get_u64_le(buf, 288) in
-  let phent = rd_u16(buf, 310) in
-  let phnum = rd_u16(buf, 312) in
+  let phent = w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 310) in
+  let phnum = w23_gs_resolve_ordinal_94bf74_rd_u16(buf, 312) in
   (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
   let flags = iterate(ph_step, phnum, 0, buf) in
   (flags == 1) ? 1 : 0;
@@ -148,13 +148,13 @@ fn run_resolve(path:int, tptr:int, b:int) -> int =
   emit_resolve(cnt, found, ord);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn bad_args(x:int) -> int =
+fn w23_gs_resolve_ordinal_94bf74_bad_args(x:int) -> int =
   let w = sys_write(2, "Usage: gs_resolve_ordinal.elf <file.gs> <fn_name>\n", 50) in
   sys_exit(w >= 0 ? 2 : 2);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn dispatch(ac:int, b:int) -> int =
-  ac != 3 ? bad_args(0) :
+fn w23_gs_resolve_ordinal_94bf74_dispatch(ac:int, b:int) -> int =
+  ac != 3 ? w23_gs_resolve_ordinal_94bf74_bad_args(0) :
   let p1 = cli_argv_ptr(1) in
   let p2 = cli_argv_ptr(2) in
   let is_chk = (buf_byte(p1, 0) == 45 && buf_byte(p1, 1) == 45 && buf_byte(p1, 2) == 99 && buf_byte(p1, 3) == 104 && buf_byte(p1, 4) == 101 && buf_byte(p1, 5) == 99 && buf_byte(p1, 6) == 107) ? 1 : 0 in
@@ -165,4 +165,4 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(540672) in
   b <= 0 ? sys_exit(1) :
-  dispatch(cli_argc(), b);
+  w23_gs_resolve_ordinal_94bf74_dispatch(cli_argc(), b);

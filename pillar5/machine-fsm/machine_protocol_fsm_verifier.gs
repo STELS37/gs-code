@@ -130,7 +130,7 @@ fn check_step(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int,
   ((from_s < 0 || from_s >= n || to_s < 0 || to_s >= n) ? 17 :
   ((guard_ok != 0 && has_edge(adj_lo, adj_hi, from_s, to_s) != 0) ? 0 : 16));
 
-fn selftest() -> int =
+fn w23_machine_protocol_fsm_verifier_523bfb_selftest() -> int =
   // 1. LinkLifecycle (n=4: 0->1, 1->2, 1->3, 2->0; init={0}, term={3})
   let link_lo = (1 << 1) | (1 << 9) | (1 << 10) | (1 << 14),
   // 2. Unreachable orphan state 2 (0->1, 1->3, 2->0)
@@ -169,7 +169,7 @@ fn selftest() -> int =
   (deadlock_mask(dead_lo, 0, 4, 3) != 2 ? 10 : 0))))))))))))))))));
 
 fn main(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, from_s:int, to_s:int) -> int =
-  mode == 0 ? selftest() :
+  mode == 0 ? w23_machine_protocol_fsm_verifier_523bfb_selftest() :
   (mode == 1 ? check_fsm(adj_lo, adj_hi, init_m, term_m, n) :
   (mode == 2 ? check_step(adj_lo, adj_hi, init_m, term_m, n, from_s, to_s, 1) :
   (mode == 3 ? fwd_reach(adj_lo, adj_hi, init_m) :

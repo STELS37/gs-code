@@ -8,7 +8,7 @@ effect(mmap) fn sa_loop0(sa:int) -> int =
   let p2 = wb(p1, 4, 127) in
   wb(p2, 7, 1);
 effect(mmap, proc)
-fn check_sig(mem:int) -> int =
+fn w23_gs_test_gsd_epoll_sig_loopback_d341fb_check_sig(mem:int) -> int =
   let w1 = wb(mem, 0, 1) in
   let r1 = sys_rt_sigaction(13, w1, 0, 8) in
   r1 != 0 ? 11 :
@@ -59,5 +59,5 @@ fn check_epoll_tcp(mem:int) -> int =
 effect(mmap, proc, net_tcp, read, write, close, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(4096) in
-  let s = check_sig(mem) in
+  let s = w23_gs_test_gsd_epoll_sig_loopback_d341fb_check_sig(mem) in
   sys_exit(s != 0 ? s : check_epoll_tcp(mem + (argc_dummy & 0)));

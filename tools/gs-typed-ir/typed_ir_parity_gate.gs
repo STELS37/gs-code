@@ -15,14 +15,14 @@ fn poke64(p:int, off:int, v:int) -> int =
   let p1 = poke32(p, off, v) in poke32(p1, off + 4, v >> 32);
 
 fn fnv64_step(h:int, i:int, addr:int) -> int = (h ^ ub(addr, i)) * 1099511628211;
-fn fnv1a_slice(addr:int, n:int) -> int = iterate(fnv64_step, n, (0 - 3750763034362895579), addr);
+fn w23_typed_ir_parity_gate_0be8ce_fnv1a_slice(addr:int, n:int) -> int = iterate(fnv64_step, n, (0 - 3750763034362895579), addr);
 
 fn handle_frame_mem(in_p:int, in_len:int, out_p:int) -> int =
   in_len < 8 ? 3 :
   peek32(in_p, 0) != 826692423 ? 3 :
   let plen = peek32(in_p, 4) in
   (plen < 0 || plen > 504 || in_len < 8 + plen) ? 3 :
-  let h = fnv1a_slice(in_p + 8, plen) in
+  let h = w23_typed_ir_parity_gate_0be8ce_fnv1a_slice(in_p + 8, plen) in
   let o1 = poke32(out_p, 0, 827478855) in
   let o2 = poke32(o1, 4, plen) in
   let o3 = poke64(o2, 8, h) in
@@ -49,13 +49,13 @@ fn check_gsf1(base:int, plen:int, exp_h:int) -> int =
   peek64(base + 1024, 8) != exp_h ? 4 : 0;
 
 fn u32(x:int) -> int = x & 4294967295;
-fn fnv1a_byte(h:int, b:int) -> int = u32((u32(h) ^ (b & 255)) * 16777619);
-fn fnv1a_u32(h:int, v:int) -> int = fnv1a_byte(fnv1a_byte(fnv1a_byte(fnv1a_byte(h, v & 255), (v >> 8) & 255), (v >> 16) & 255), (v >> 24) & 255);
-fn step_coord(pos:int, delta:int) -> int = (pos + 1000 + (delta % 1000)) % 1000;
-fn game_tick_step(sh:int, dir:int, dt:int) -> int =
-  fnv1a_u32(fnv1a_u32(fnv1a_u32(fnv1a_u32(sh,
-    step_coord(sh % 1000, ((dir & 3) - 1) * (dt & 63))),
-    step_coord((sh >> 10) % 1000, (((dir >> 2) & 3) - 1) * (dt & 63))),
+fn w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(h:int, b:int) -> int = u32((u32(h) ^ (b & 255)) * 16777619);
+fn w23_typed_ir_parity_gate_0be8ce_fnv1a_u32(h:int, v:int) -> int = w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(w23_typed_ir_parity_gate_0be8ce_fnv1a_byte(h, v & 255), (v >> 8) & 255), (v >> 16) & 255), (v >> 24) & 255);
+fn w23_typed_ir_parity_gate_0be8ce_step_coord(pos:int, delta:int) -> int = (pos + 1000 + (delta % 1000)) % 1000;
+fn w23_typed_ir_parity_gate_0be8ce_game_tick_step(sh:int, dir:int, dt:int) -> int =
+  w23_typed_ir_parity_gate_0be8ce_fnv1a_u32(w23_typed_ir_parity_gate_0be8ce_fnv1a_u32(w23_typed_ir_parity_gate_0be8ce_fnv1a_u32(w23_typed_ir_parity_gate_0be8ce_fnv1a_u32(sh,
+    w23_typed_ir_parity_gate_0be8ce_step_coord(sh % 1000, ((dir & 3) - 1) * (dt & 63))),
+    w23_typed_ir_parity_gate_0be8ce_step_coord((sh >> 10) % 1000, (((dir >> 2) & 3) - 1) * (dt & 63))),
     (sh >> 20) & 4095), dt & 255);
 
 effect(write, mem) fn emit_pass(base:int) -> int =
@@ -91,8 +91,8 @@ effect(mmap, write, exit_group, mem) fn main(argc:int) -> int =
   handle_frame_mem(base, 13, base + 1024) != 3 ? sys_exit(23) :
   let b3 = poke32(poke32(base, 0, 826692423), 4, 505) in
   handle_frame_mem(base, 512, base + 1024) != 3 ? sys_exit(24) :
-  game_tick_step(0, 0, 16) != 3462407424 ? sys_exit(31) :
-  game_tick_step(12345, 5, 16) != 1441552903 ? sys_exit(32) :
-  game_tick_step(3735928559, 9, 33) != 2616194037 ? sys_exit(33) :
-  game_tick_step(987654321, 15, 63) != 3319197524 ? sys_exit(34) :
+  w23_typed_ir_parity_gate_0be8ce_game_tick_step(0, 0, 16) != 3462407424 ? sys_exit(31) :
+  w23_typed_ir_parity_gate_0be8ce_game_tick_step(12345, 5, 16) != 1441552903 ? sys_exit(32) :
+  w23_typed_ir_parity_gate_0be8ce_game_tick_step(3735928559, 9, 33) != 2616194037 ? sys_exit(33) :
+  w23_typed_ir_parity_gate_0be8ce_game_tick_step(987654321, 15, 63) != 3319197524 ? sys_exit(34) :
   sys_exit(emit_pass(base));

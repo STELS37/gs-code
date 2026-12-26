@@ -1,6 +1,6 @@
 // Pure-GS zero-libc policy core for pillar5/gate/run_p5_master_gate.sh and run_p5_deterministic_replay_gate.sh
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w23_gs_pillar5_gate_policy_516d85_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
 fn w21_516d85_step_parse_nn(b:int, i:int) -> int =
@@ -41,7 +41,7 @@ fn w21_516d85_eq_arg(b:int, arg_idx:int, soff:int) -> int =
 
 effect(write)
 fn w21_516d85_emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+  let _w = w23_gs_pillar5_gate_policy_516d85_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
 effect(mmap)

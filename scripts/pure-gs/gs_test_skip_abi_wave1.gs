@@ -389,7 +389,7 @@ fn saw1_find_sub_step(acc:int, i:int, st:int) -> int =
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+fn w23_gs_test_skip_abi_wave1_2d1d1e_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = saw1_wr_u64(st, 0, hay) + saw1_wr_u64(st, 8, hlen) + saw1_wr_u64(st, 16, ndl) + saw1_wr_u64(st, 24, nlen) + saw1_wr_u64(st, 32, 0) + saw1_wr_u64(st, 40, 0) in
@@ -455,7 +455,7 @@ fn saw1_fail_msg(msg:int, rc:int) -> int =
   sys_exit(rc + w * 0);
 
 fn saw1_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  find_sub(saw1_rd_u64(ctx, 48), saw1_rd_u64(ctx, 96), tok, tlen, saw1_rd_u64(ctx, 8) + 64);
+  w23_gs_test_skip_abi_wave1_2d1d1e_find_sub(saw1_rd_u64(ctx, 48), saw1_rd_u64(ctx, 96), tok, tlen, saw1_rd_u64(ctx, 8) + 64);
 
 fn saw1_run_sh(ctx:int, cmd:int) -> int =
   let pool = saw1_rd_u64(ctx, 0) in

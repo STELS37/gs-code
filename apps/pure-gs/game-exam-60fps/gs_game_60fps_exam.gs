@@ -73,7 +73,7 @@ effect(mmap) fn frame_step(h:int, f:int, mem:int) -> int =
   iterate(fb_hash_step, 64, h1, mem);
 
 effect(mmap, time, clock_gettime)
-fn now_us(ts:int) -> int =
+fn w23_gs_game_60fps_exam_d84a64_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   rd64(ts, 0) * 1000000 + (rd64(ts, 8) / 1000) + (r & 0);
 
@@ -117,9 +117,9 @@ fn main(unused:int) -> int =
   let mem = sys_mmap_rw(524288) in
   mem <= 0 ? sys_exit(1) : (
     let ui = iterate(init_ent_step, 64, 0, mem) in
-    let t0 = now_us(mem + 64) in
+    let t0 = w23_gs_game_60fps_exam_d84a64_now_us(mem + 64) in
     let fhash = iterate(frame_step, 600, 2166136261 + (ui & 0), mem) in
-    let t1 = now_us(mem + 80) in
+    let t1 = w23_gs_game_60fps_exam_d84a64_now_us(mem + 80) in
     let el = t1 - t0 in
     let el_safe = el <= 0 ? 1 : el in
     let avg_us = el_safe / 600 in
