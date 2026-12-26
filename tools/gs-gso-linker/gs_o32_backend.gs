@@ -261,6 +261,40 @@ fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
     rd64(b2, 64)
   ) : p1;
 
+effect(mmap)
+fn scan_expr_semi_step(b:int, i:int) -> int =
+  let p = rd64(b, 64) in
+  let lim = rd64(b, 56) in
+  let st = rd64(b, 224) in
+  p >= lim ? b : (
+    let c = gb(b, 2621440 + p) in
+    st == 9 ? b : (
+    st == 1 ? (
+      sq(b, wr64(b, 64, p + 1) + (c == 10 ? wr64(b, 224, 0) : 0))
+    ) : (
+    st == 2 ? (
+      c == 92 ? (b_wr64(b, 64, p + 2)) : (
+        sq(b, wr64(b, 64, p + 1) + (c == 34 ? wr64(b, 224, 0) : 0))
+      )
+    ) : (
+      c == 59 ? (b_wr64(b, 224, 9)) : (
+      (c == 47 && p + 1 < lim && gb(b, 2621440 + p + 1) == 47) ? (
+        sq(b, wr64(b, 64, p + 2) + wr64(b, 224, 1))
+      ) : (
+      c == 34 ? (
+        sq(b, wr64(b, 64, p + 1) + wr64(b, 224, 2))
+      ) : (
+        b_wr64(b, 64, p + 1)
+      )))
+    )))
+  );
+
+effect(mmap)
+fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
+  let _s = wr64(b, 64, pos) + wr64(b, 56, lim) + wr64(b, 224, 0) in
+  let b1 = iterate(scan_expr_semi_step, lim - pos + 1, sq(b, _s)) in
+  rd64(b1, 64);
+
 // Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
 effect(mmap)
 fn match_brace_step(b:int, i:int) -> int =
@@ -444,8 +478,8 @@ fn parse_fns_step(b:int, i:int) -> int =
               let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_next) in
               sq(bp, (_sb + _sm + _sn))
             ) : (
-              // Expression body up to ';'
-              let p_sc = scan_until_char(bp, p_eq + 1, lim, 59) in
+              // Expression body up to ';' (skipping // comments and "..." strings)
+              let p_sc = scan_expr_semi(bp, p_eq + 1, lim) in
               (p_eq < lim && p_sc < lim) ? (
                 let _sb = wr32(bp, ent + 16, p_eq + 1) + wr32(bp, ent + 20, p_sc - (p_eq + 1)) + wr32(bp, ent + 72, 0) in
                 let _sm = maybe_set_entry(bp, p2, nlen, fn_idx) in
@@ -622,12 +656,12 @@ fn emit_pop_args_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn emit_save_stk_arg_step(b:int, k:int) -> int =
-  let disp = 0 - (520 + k * 8) in
+  let disp = 0 - (2056 + k * 8) in
   emit_u32(emit_b4(b,88,72,137,133), disp);
 
 effect(mmap)
 fn emit_push_stk_arg_step(b:int, k:int) -> int =
-  let disp = 0 - (520 + k * 8) in
+  let disp = 0 - (2056 + k * 8) in
   emit_u32(emit_b2(b, 255, 181), disp);
 
 fn const_compat_c(h:int) -> int =
@@ -1631,8 +1665,8 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       wr64(b, 184, nparams) +
       wr64(b, 216, 0) in
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
-    // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
-    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 1024) in
+    // Prologue: push rbp; mov rbp, rsp; sub rsp, 2560 (256 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
+    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 2560) in
     let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams) : iterate(save_param_step, nparams, b1)) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len))) in
