@@ -267,7 +267,9 @@ fn t_exec_bench(st:int, out:int, a:int) -> int =
   let zn = pz(nm, p4(nm, 0, 101, 120, 101, 99)) in
   let c1 = assert_rc(st + (zn & 0), out, rc, 0, nm) in
   let c2 = assert_eq(st + (c1 & 0), out, k_get_u32_le(res, 8) >= 2 ? 1 : 0, 1, nm) in
-  let c3 = assert_eq(st + (c2 & 0), out, t1 >= t0 ? 1 : 0, 1, nm) in
+  let c2b = assert_eq(st + (c2 & 0), out, k_get_u32_le(res, 4), 0, nm) in
+  let c2c = assert_eq(st + (c2b & 0), out, (kb(ob, 0) == 72 && kb(ob, 1) == 73) ? 1 : 0, 1, nm) in
+  let c3 = assert_eq(st + (c2c & 0), out, t1 >= t0 ? 1 : 0, 1, nm) in
   let sp = arena_alloc(a + (c3 & 0), 16) in
   let zs = pz(sp, p2(sp, p8(sp, 0, 47, 98, 105, 110, 47, 115, 108, 101), 101, 112)) in
   let sa = arena_alloc(a + (zs & 0), 8) in
@@ -297,6 +299,25 @@ fn t_exec_bench(st:int, out:int, a:int) -> int =
   let rc4 = exec_capture(mp, mav, wrk + ((mv0+mv1) & 0), res, ob, 64, eb, 64, 2000) in
   assert_rc(st, out, rc4, 127, nm);
 
+// --- 5. arena reset/hwm/OOM + LE32/LE64 round-trip + test state ---
+effect(write,mmap)
+fn t_arena_extra(st:int, out:int, a:int, base:int) -> int =
+  let nm = arena_alloc(a, 16) in
+  let zn = pz(nm, p4(nm, 0, 97, 114, 95, 120)) in
+  let a2 = arena_init(base + (zn & 0), 256) in
+  let x1 = assert_eq(st, out, arena_cap(a2), 256, nm) in
+  let p = arena_alloc(a2 + (x1 & 0), 48) in
+  let x2 = assert_eq(st + (p & 0), out, p != 0 && arena_used(a2) > 32 ? 1 : 0, 1, nm) in
+  let _rs = arena_reset(a2 + (x2 & 0)) in
+  let x3 = assert_eq(st + (_rs & 0), out, arena_used(a2), 32, nm) in
+  let x4 = assert_eq(st + (x3 & 0), out, arena_hwm(a2) >= 80 ? 1 : 0, 1, nm) in
+  let x5 = assert_eq(st + (x4 & 0), out, arena_alloc(a2, 9999), 0, nm) in
+  let _u32 = k_put_u32_le(base + 300, 0, 3735928559) in
+  let x6 = assert_eq(st + ((x5 + _u32) & 0), out, k_get_u32_le(base + 300, 0), 3735928559, nm) in
+  let _u64 = k_put_u64_le(base + 320, 0, 72623859790382856) in
+  let x7 = assert_eq(st + ((x6 + _u64) & 0), out, k_get_u64_le(base + 320, 0), 72623859790382856, nm) in
+  assert_eq(st + (x7 & 0), out, k_get_u32_le(st, 0), 54, nm);
+
 effect(openat,read,write,fsync,rename,mkdirat,unlinkat,fstat,close,proc,kill,nanosleep,clock_gettime,mmap,exit_group)
 fn main() -> int =
   let mem = k_fx_mmap(16384) in
@@ -311,4 +332,5 @@ fn main() -> int =
   let _2 = t_fs_flock(st + (_1 & 0), out, a, scr, dir) in
   let _3 = t_json_hash(st + (_2 & 0), out, a, scr, ctx) in
   let _4 = t_exec_bench(st + (_3 & 0), out, a) in
-  test_finish(st + (_4 & 0), out);
+  let _5 = t_arena_extra(st + (_4 & 0), out, a, mem + 10240) in
+  test_finish(st + (_5 & 0), out);
