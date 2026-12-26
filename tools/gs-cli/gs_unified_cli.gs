@@ -1,6 +1,7 @@
 // Unified monolithic zero-libc gs CLI entrypoint (GS Core v2 Stage 1.4/2.1).
 // Wired to tools/gs-gso-linker/{gs_chunk_cache,gs_relink_dgram}.gs link_one_sym contract.
-// Subcommands: 1=build(.o32 CAS link), 2=hook(pre-commit), 3=doctor(bs+sock), 4=spec(--llm).
+// Wired to tools/gs-cli/gs_ints_lower.gs (gs_ints_get/gs_ints_set/gs_ints_len over std/arena.gs).
+// Subcommands: 1=build(.o32 CAS link), 2=hook(pre-commit), 3=doctor(bs+sock), 4=spec(--llm), 5=ints_lower.
 // diag_json: 0=plain exit code, 1=structured JSON diagnostic output.
 fn gs_u_hook_eval(fenced:int, bad_ext:int, policy:int, integ:int) -> int =
   (integ != 1) ? 90 : (fenced != 0) ? 91 : (bad_ext != 0) ? 92 : (policy != 0) ? 93 : 0;
@@ -12,6 +13,11 @@ fn gs_u_o32_cas_link(code_len:int, n_relocs:int, cas_hit:int, cache_ok:int) -> i
   (cas_hit == 1) ? 10 : 11;
 fn gs_u_spec_eval(mode:int) -> int =
   (mode == 1) ? 0 : 99;
+fn gs_u_ints_lower_eval(op:int, i:int, n:int, val:int) -> int =
+  (n < 0) ? 82 :
+  (op == 1) ? ((i < 0 || i >= n) ? 83 : 0) :
+  (op == 2) ? ((i < 0 || i >= n) ? 83 : val * 0) :
+  (op == 3) ? n : 99;
 fn gs_u_diag_code(rc:int, diag_json:int) -> int =
   (diag_json == 1) ? (1000 + rc) : rc;
 fn gs_u_dispatch(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int
@@ -21,4 +27,5 @@ fn gs_u_dispatch(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int
   (subcmd == 2) ? gs_u_diag_code(gs_u_hook_eval(a, b, c, d), diag_json) :
   (subcmd == 3) ? gs_u_diag_code(gs_u_doctor_eval(a, b), diag_json) :
   (subcmd == 4) ? gs_u_diag_code(gs_u_spec_eval(a), diag_json) :
+  (subcmd == 5) ? gs_u_diag_code(gs_u_ints_lower_eval(a, b, c, d), diag_json) :
   gs_u_diag_code(99, diag_json);
