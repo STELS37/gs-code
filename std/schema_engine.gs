@@ -417,9 +417,11 @@ fn yaml_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
   let c = ub(st, 4096 + i) in
+  let pcr = gs_get(st, 31) in
   (c == 0 || (c < 32 && c != 9 && c != 10 && c != 13)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
-  (c == 13) ? acc :
-  (c == 10) ? (let u = yaml_finish_line(st) in acc + (u & 0)) :
+  (pcr == 1 && c != 10) ? (let u = set_err(st, 105) in acc + (u & 0)) :
+  (c == 13) ? (let u = gs_set(st, 31, 1) in acc + (u & 0)) :
+  (c == 10) ? (let u0 = gs_set(st, 31, 0) in let u = yaml_finish_line(u0) in acc + (u & 0)) :
   let lk = gs_get(st, 9) in
   (lk == 1 || lk == 4 || lk == 5 || lk == 6) ? (
     // Still check quotes on list lines (lk==4); lk==6 is block-scalar body line
@@ -470,11 +472,15 @@ fn yaml_step(acc:int, i:int, st:int) -> int =
   (q == 0 && (c == 34 || c == 39)) ? (let u = gs_set(s1, 10, c) in acc + (u & 0)) : acc;
 
 fn parse_yaml(st:int, nlen:int) -> int =
-  let z = iterate(yaml_step, nlen, 0, st) in
-  let s1 = yaml_finish_line(st + (z & 0)) in
-  let err = gs_get(s1, 0) in
+  let s0 = gs_set(st, 31, 0) in
+  let z = iterate(yaml_step, nlen, 0, s0) in
+  let s1 = s0 + (z & 0) in
+  let pcr_eof = gs_get(s1, 31) in
+  let s2 = yaml_finish_line(s1) in
+  let err = gs_get(s2, 0) in
   err != 0 ? err :
-  (gs_get(s1, 1) > fmt_max_keys(3)) ? 103 : 0;
+  (pcr_eof != 0) ? 105 :
+  (gs_get(s2, 1) > fmt_max_keys(3)) ? 103 : 0;
 
 // ============================================================
 // FORMAT 4: TOML Byte-Stream Parser

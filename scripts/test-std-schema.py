@@ -571,8 +571,26 @@ def main() -> None:
         ("json-crlf-ws-ok", "json", b"{\r\n\"a\":1,\r\n\"b\":2\r\n}\r\n", None),
         ("json-max-key-len-ok", "json", b'{"' + (b"k" * 256) + b'":1}\n', None),
         ("yaml-nest-2-ok", "yaml", b"a:\n  b: 1\n", None),
+        ("yaml-bare-cr-err", "yaml", b"a: 1\rb: 2\n", 105),
+        ("yaml-trailing-bare-cr-err", "yaml", b"a: 1\r", 105),
+        ("yaml-double-cr-lf-err", "yaml", b"a: 1\r\rb: 2\n", 105),
+        ("yaml-block-scalar-ok", "yaml", b"desc: |\n  line1\n  line2\n", None),
+        ("yaml-folded-scalar-ok", "yaml", b"desc: >\n  folded line\n", None),
+        ("yaml-empty-key-err", "yaml", b": value\n", 105),
+        ("yaml-missing-colon-err", "yaml", b"just_a_key\n", 105),
+        ("json-dup-key-ok", "json", b'{"a":1,"a":2}', None),
+        ("json-deep-ok-32", "json", (b"[" * 32) + b"1" + (b"]" * 32), None),
+        ("json-deep-over-err", "json", (b"[" * 65) + b"1" + (b"]" * 65), 104),
+        ("toml-dotted-key-ok", "toml", b"a.b = 1\n", None),
+        ("toml-empty-table-err", "toml", b"[]\n", 105),
+        ("toml-double-open-unclosed-err", "toml", b"[[arr]\n", 105),
+        ("ini-inline-semi-ok", "ini", b"[s]\na=1 ; comment\n", None),
+        ("ini-empty-sec-err", "ini", b"[]\nk=v\n", 105),
+        ("ini-quoted-eq-ok", "ini", b'[s]\nk="a=b"\n', None),
+        ("ini-unclosed-dquote-err", "ini", b'[s]\nk="abc\n', 106),
+        ("env-empty-key-err", "env", b"=val\n", 105),
     ]
-    assert len(vectors) >= 300, f"expected >=300 vectors, got {len(vectors)}"
+    assert len(vectors) >= 316, f"expected >=316 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
