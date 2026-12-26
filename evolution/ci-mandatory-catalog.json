@@ -2545,6 +2545,42 @@
       "failure_tags": [
         "gssr_worker_dispatch_fail"
       ]
+    },
+    {
+      "id": "test-gs-mcp-multiagent-stress-e2e",
+      "source": "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs",
+        "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs",
+        "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs",
+        "tools/gs-symbol-store/gs_land.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Multi-agent concurrent gs mcp JSON-RPC stress test passes under env -i PATH=\"\": parallel disjoint sym_commit, OCC race conflict, dag-commit + materialize, parallel sym_query, safe landing replay/stale-lock recovery, gsd_status fallback, negative traversal rejects, and zero NUL bytes."
+      },
+      "real_failures": [
+        "mcp_disjoint_sym_commit_regression",
+        "mcp_occ_race_conflict_lost",
+        "mcp_parallel_sym_query_regression",
+        "mcp_gsd_sock_fallback_broken",
+        "mcp_traversal_reject_bypassed",
+        "mcp_stdout_nul_byte_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "set -e; CAS=\".gs-cache/cas\"; OUT=\"$CAS/gs_symstore_dag.elf\"; LAND=\"$CAS/gs_land.elf\"; LNK=\"$CAS/gs_symstore_link.elf\"; MCP=\"$CAS/gs_mcp_stdio.elf\"; mkdir -p \"$CAS\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TDAG=$(mktemp /tmp/gs_mcp_dag_XXXXXX.gs); TMCP=$(mktemp /tmp/gs_mcp_srv_XXXXXX.gs); T=$(mktemp -d /tmp/gs-mcp-stress-XXXXXX); trap 'rm -rf \"$T\" \"$TDAG\" \"$TMCP\" .gs-mcp-stress-work' EXIT; \"$LNK\" link-dir tools/gs-symbol-store/dag-parts \"$TDAG\" >/dev/null; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TDAG\" \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$LAND\" ] && [ ! tools/gs-symbol-store/gs_land.gs -nt \"$LAND\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_land.gs \"$LAND\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; \"$LNK\" link-dir integration/native-mcp-zero-libc/mcp-stdio-parts \"$TMCP\" >/dev/null; { [ -x \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs -nt \"$MCP\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMCP\" \"$MCP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; S=\"$T/s\"; mkdir -p \"$T\"; env -i PATH=\"\" \"$OUT\" init \"$S\" >/dev/null; rm -f .gs-mcp-stress-work && ln -s \"$T\" .gs-mcp-stress-work; SW=\".gs-mcp-stress-work/s\"; for i in 0 1 2 3; do printf \"fn d%s() -> int = %s;\\n\" \"$i\" \"$i\" > \"$T/d$i.gs\"; done; for i in 0 1 2 3; do printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_commit\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_d%s\",\"file\":\".gs-mcp-stress-work/d%s.gs\",\"base\":\"NONE\"}}}\\n' \"$((i+1))\" \"$SW\" \"$i\" \"$i\" | env -i PATH=\"\" \"$MCP\" > \"$T/c$i.out\" 2>&1 & done; wait; COK=0; for i in 0 1 2 3; do grep -Fq '\\\"ok\\\":1' \"$T/c$i.out\" && ! grep -Fq '\"isError\":true' \"$T/c$i.out\" && COK=$((COK+1)); done; [ \"$COK\" = \"4\" ]; for r in 0 1 2 3; do printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_commit\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_race\",\"file\":\".gs-mcp-stress-work/d0.gs\",\"base\":\"NONE\"}}}\\n' \"$((r+10))\" \"$SW\" | env -i PATH=\"\" \"$MCP\" > \"$T/r$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in 0 1 2 3; do grep -Fq '\\\"ok\\\":1' \"$T/r$r.out\" && ROK=$((ROK+1)) || { grep -Fq 'CONFLICT' \"$T/r$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; env -i PATH=\"\" \"$OUT\" dag-commit \"$S\" --parent NONE --json >/dev/null; env -i PATH=\"\" \"$OUT\" materialize \"$S\" \"$T/mat\" >/dev/null; for i in 0 1 2 3; do printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_query\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_d%s\"}}}\\n' \"$((i+20))\" \"$SW\" \"$i\" | env -i PATH=\"\" \"$MCP\" > \"$T/q$i.out\" 2>&1 & done; wait; QOK=0; for i in 0 1 2 3; do grep -Fq \"sym_d$i\" \"$T/q$i.out\" && ! grep -Fq '\"isError\":true' \"$T/q$i.out\" && QOK=$((QOK+1)); done; [ \"$QOK\" = \"4\" ]; L1=$(env -i PATH=\"\" \"$LAND\" --txlog \"$S/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L1\" | grep -Fq '\"applied\":5,\"skipped\":0,\"lock_busy\":false,\"hash_mismatch\":false'; L2=$(env -i PATH=\"\" \"$LAND\" --txlog \"$S/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L2\" | grep -Fq '\"applied\":0,\"skipped\":5,\"lock_busy\":false,\"hash_mismatch\":false'; printf \"999999\\n\" > \"$S/txlog/txlog.jsonl.lock\"; L3=$(env -i PATH=\"\" \"$LAND\" --txlog \"$S/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L3\" | grep -Fq '\"applied\":0,\"skipped\":5,\"lock_busy\":false,\"hash_mismatch\":false'; printf '{\"jsonrpc\":\"2.0\",\"id\":90,\"method\":\"tools/call\",\"params\":{\"name\":\"gsd_status\",\"arguments\":{}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/gsd.out\"; grep -Fq 'gsd_sock' \"$T/gsd.out\" && grep -Fq 'direct' \"$T/gsd.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":91,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_query\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_d0\",\"gsd_sock\":\"../evil\"}}}\\n' \"$SW\" | env -i PATH=\"\" \"$MCP\" > \"$T/neg1.out\"; grep -Fq '\"error\"' \"$T/neg1.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":92,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_commit\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_bad\",\"file\":\"../evil.gs\",\"base\":\"NONE\"}}}\\n' \"$SW\" | env -i PATH=\"\" \"$MCP\" > \"$T/neg2.out\"; grep -Fq '\"error\"' \"$T/neg2.out\"; for f in \"$T\"/c*.out \"$T\"/r*.out \"$T\"/q*.out \"$T\"/gsd.out \"$T\"/neg*.out; do SZ=$(wc -c < \"$f\"); NZ=$(tr -d \"\\000\" < \"$f\" | wc -c); [ \"$SZ\" = \"$NZ\" ]; done"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": []
     }
   ]
 }

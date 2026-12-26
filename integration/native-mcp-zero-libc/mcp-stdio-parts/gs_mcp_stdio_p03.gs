@@ -649,6 +649,13 @@ effect(openat,read,write,close,proc,exit_group) fn run_test_direct(b:int)->int=l
 fn smc_a(b:int)->int=wr64(b,396848,7885080995189062003)+wr64(b,396856,7596848471613666409)+wr64(b,396864,7310293694445060212)+wr64(b,396872,5714505412907196928)+st8(b,396880,78)+st8(b,396881,69)+st8(b,396882,0);
 effect(openat,read,write,close,proc,exit_group) fn smc_exec(b:int)->int=file_size_rel(b,395588)<0?send_tool_text(b,395711,61,1):let z0=wr64(b,10272,b+395588)+wr64(b,10280,b+396859)+wr64(b,10288,b+11264)+wr64(b,10296,b+11008)+wr64(b,10304,b+10752)+wr64(b,10312,b+396866)+wr64(b,10320,b+397000)+wr64(b,10328,0) in let rc=z0!=999999999?run_exec_argv(b,395588):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 effect(openat,read,write,close,proc,exit_group) fn run_sym_commit(b:int,av:int,alen:int)->int=(av<0||ld8(b,av)!=123)?send_error(b,1,180,6,215,14):let sv=find_key(b,av,alen,376,6) in let sok=sv>=0?ext_jstr(b,sv,11008,128):0 in (sok==0||is_valid_sym(b,11008)==0)?send_error(b,1,180,6,248,19):let fv=find_key(b,av,alen,371,4) in let fok=fv>=0?ext_jstr(b,fv,10752,256):0 in (fok==0||is_valid_store_path(b,10752)==0)?send_error(b,1,180,6,230,17):let c0=copy_str(b,11264,395628,128)+copy_str(b,397000,396878,128) in let tv=c0!=999999999?find_key(b,av,alen,395638,5):(0-1) in let tok=tv>=0?ext_jstr(b,tv,11264,128):1 in (tok==0||is_valid_store_path(b,11264)==0)?send_error(b,1,180,6,230,17):let bv=find_key(b,av,alen,396873,4) in let bok=bv>=0?ext_jstr(b,bv,397000,128):1 in bok==0?send_error(b,1,180,6,215,14):smc_exec(b);
+
+fn gsd_p1(b:int)->int=wr64(b,397136,8386112020011053927)+st8(b,397144,117)+st8(b,397145,115)+st8(b,397146,0)+wr64(b,397147,7738151126064984935)+st8(b,397155,0)+wr64(b,397156,7521962881231054638)+wr64(b,397164,8030813569499475813)+st8(b,397172,99)+st8(b,397173,107)+st8(b,397174,0);
+fn gsd_p2(b:int)->int=wr64(b,397175,8102941519380750971)+wr64(b,397183,8315652870044414575)+wr64(b,397191,3180222361692757860)+wr64(b,397199,2466321590563861282)+st8(b,397207,0)+wr64(b,397208,8532478939210329122)+wr64(b,397216,3199092244753293925)+wr64(b,397224,7161113100310111778)+wr64(b,397232,7310021023967617643)+st8(b,397240,99)+st8(b,397241,116)+st8(b,397242,34)+st8(b,397243,125)+st8(b,397244,0)+wr64(b,397245,8532478939210329122)+wr64(b,397253,7310305785735160421)+wr64(b,397261,7017290382143005228)+wr64(b,397269,8244230691045403491)+st8(b,397277,101)+st8(b,397278,99)+st8(b,397279,116)+st8(b,397280,34)+st8(b,397281,125)+st8(b,397282,0);
+fn init_gsd_pool(b:int)->int=gsd_p1(b)+gsd_p2(b);
+fn gsd_resolve_sock(b:int,av:int,alen:int)->int=let c0=copy_str(b,397320,397156,128) in let sv=(c0!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,397147,8):(0-1) in let sok=sv>=0?ext_jstr(b,sv,397320,128):1 in (sok==0||is_valid_store_path(b,397320)==0)?0:1;
+effect(openat,read,close) fn gsd_dispatch_state(b:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?(0-1):(file_size_rel(b,397320)>=0?1:0);
+effect(openat,read,write,close) fn run_gsd_status(b:int,av:int,alen:int)->int=gsd_resolve_sock(b,av,alen)==0?send_error(b,1,180,6,230,17):let act=file_size_rel(b,397320)>=0?1:0 in let n0=32 in let n1=slen(b,397320,128) in let n2=act==1?36:37 in let c0=copy_str(b,12032,397175,64)+copy_str(b,12032+n0,397320,128)+copy_str(b,12032+n0+n1,act==1?397208:397245,64) in c0!=999999999?send_tool_text(b,12032,n0+n1+n2,0):send_error(b,1,180,6,215,14);
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
   (pv < 0 || ld8(b, pv) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
@@ -702,21 +709,22 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 394235) == 1 ? run_verify_direct(b) :
   s_eq(b, 10608, 394252) == 1 ? run_doctor_direct(b) :
   s_eq(b, 10608, 394246) == 1 ? (
-    run_impact_query(b, av, alen)
+    gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_impact_query(b, av, alen)
   ) :
   s_eq(b, 10608, 395644) == 1 ? (
-    run_sym_query(b, av, alen)
+    gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_sym_query(b, av, alen)
   ) :
   s_eq(b, 10608, 396163) == 1 ? (
     run_spec_direct(b, av, alen)
   ) :
   s_eq(b, 10608, 394241) == 1 ? (
-    run_land_direct(b, av, alen)
+    gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_land_direct(b, av, alen)
   ) :
   s_eq(b, 10608, 394220) == 1 ? run_build_direct(b, av, alen) :
   s_eq(b, 10608, 394226) == 1 ? run_run_direct(b) :
   s_eq(b, 10608, 394230) == 1 ? run_test_direct(b) :
-  s_eq(b, 10608, 396848) == 1 ? run_sym_commit(b, av, alen) :
+  s_eq(b, 10608, 396848) == 1 ? (gsd_dispatch_state(b, av, alen) < 0 ? send_error(b, 1, 180, 6, 230, 17) : run_sym_commit(b, av, alen)) :
+  s_eq(b, 10608, 397136) == 1 ? run_gsd_status(b, av, alen) :
   send_error(b, 1, 180, 6, 309, 12);
 
 effect(openat, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
@@ -758,7 +766,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + init_gsd_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 
