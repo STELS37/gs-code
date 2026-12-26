@@ -1579,23 +1579,7 @@ static void cstr_join_norm(char *dst, u64 cap, const char *base_dir, const char 
 
 static void diag_append_json_str(Arena *ea, const char *s) {
     gs_arena_append_u8(ea, '"');
-    if (s) {
-        for (u64 i = 0; s[i]; i++) {
-            u8 c = (u8)s[i];
-            if (c == '"' || c == '\\') {
-                gs_arena_append_u8(ea, '\\');
-                gs_arena_append_u8(ea, c);
-            } else if (c == '\n') {
-                gs_arena_append_cstr(ea, "\\n");
-            } else if (c == '\r') {
-                gs_arena_append_cstr(ea, "\\r");
-            } else if (c == '\t') {
-                gs_arena_append_cstr(ea, "\\t");
-            } else if (c >= 32) {
-                gs_arena_append_u8(ea, c);
-            }
-        }
-    }
+    if (s) json_append_esc(ea, s);
     gs_arena_append_u8(ea, '"');
 }
 
@@ -3706,98 +3690,103 @@ static const char *ef_bit_name(i32 mask) {
 
 /* Returns allowed mask (any single bit satisfies the intrinsic), or 0 if not an intrinsic. */
 static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
-    if (ef_span_eq(buf, pos, len, "sys_clock_gettime")) return EF_TIME | EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_nanosleep"))     return EF_TIME;
-    if (ef_span_eq(buf, pos, len, "sys_clock_nanosleep")) return EF_TIME;
-    if (ef_span_eq(buf, pos, len, "sys_getrandom"))     return EF_TIME;
-    if (ef_span_eq(buf, pos, len, "sys_openat_ro"))     return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_openat2"))       return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fcntl"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_statx"))         return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fstatfs"))       return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_statfs"))        return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_pread64"))       return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_pwrite64"))      return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_pipe"))          return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_getdents64"))    { g_ef_saw_getdents64 = 1; return EF_FS_RO | EF_FS_RW; }
-    if (ef_span_eq(buf, pos, len, "sys_openat"))        return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_openat_rw"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fsync"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fdatasync"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_stat"))          return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_lstat"))         return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fstat"))         return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_access"))        return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_mkdir"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_rmdir"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_unlink"))        return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_rename"))        return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_chmod"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fchmod"))        return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fchmodat"))      return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_chown"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fchown"))        return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_lchown"))        return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fallocate"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_umask"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_symlinkat"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_syncfs"))        return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_ioctl"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP | EF_NET_UDP;
-    if (ef_span_eq(buf, pos, len, "sys_connect"))       return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_bind"))          return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_listen"))        return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_utimensat"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_ftruncate"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_truncate"))      return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_memfd_create"))  return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "sys_mmap_fd"))       return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "sys_symlink"))       return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_readlink"))      return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_readlinkat"))    return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_getcwd"))        return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_newfstatat"))    return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_mkdirat"))       return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_unlinkat"))      return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_renameat2"))     return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_lseek"))         return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_flock"))         return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_read"))          return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_write"))         return EF_FS_RW | EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_close"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP | EF_NET_UDP;
-    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP | EF_NET_UDP;
-    if (ef_span_eq(buf, pos, len, "sys_connect"))       return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_bind"))          return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_listen"))        return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_accept4"))       return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_setsockopt"))    return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_getsockname"))   return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_getsockopt"))    return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_poll"))          return EF_NET_TCP | EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_accept"))        return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_sendto"))        return EF_NET_TCP | EF_NET_UDP;
-    if (ef_span_eq(buf, pos, len, "sys_recvfrom"))      return EF_NET_TCP | EF_NET_UDP;
-    if (ef_span_eq(buf, pos, len, "sys_epoll_create1")) return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_epoll_ctl"))     return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_epoll_wait"))    return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_mmap"))          return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "sys_brk"))           return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "sys_pipe2"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_fork"))          return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_vfork"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_clone"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_execve"))        return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_wait4"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_waitid"))        return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_kill"))          return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_getpid"))        return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_getuid"))        return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_geteuid"))       return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_dup2"))          return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_chdir"))         return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_rt_sigaction"))  return EF_PROC;
+    if (len <= 4 || !ef_span_eq(buf, pos, 4, "sys_")) return 0;
+    static const struct { const char *n; i32 m; } k_ef[] = {
+        { "clock_gettime", EF_TIME | EF_NET_TCP },
+        { "nanosleep", EF_TIME },
+        { "clock_nanosleep", EF_TIME },
+        { "getrandom", EF_TIME },
+        { "openat_ro", EF_FS_RO | EF_FS_RW },
+        { "openat2", EF_FS_RO | EF_FS_RW },
+        { "fcntl", EF_FS_RO | EF_FS_RW | EF_NET_TCP },
+        { "statx", EF_FS_RO | EF_FS_RW },
+        { "fstatfs", EF_FS_RO | EF_FS_RW },
+        { "statfs", EF_FS_RO | EF_FS_RW },
+        { "pread64", EF_FS_RO | EF_FS_RW },
+        { "pwrite64", EF_FS_RW },
+        { "pipe", EF_PROC },
+        { "getdents64", EF_FS_RO | EF_FS_RW },
+        { "openat", EF_FS_RO | EF_FS_RW },
+        { "openat_rw", EF_FS_RW },
+        { "fsync", EF_FS_RW },
+        { "fdatasync", EF_FS_RW },
+        { "stat", EF_FS_RO | EF_FS_RW },
+        { "lstat", EF_FS_RO | EF_FS_RW },
+        { "fstat", EF_FS_RO | EF_FS_RW },
+        { "access", EF_FS_RO | EF_FS_RW },
+        { "mkdir", EF_FS_RW },
+        { "rmdir", EF_FS_RW },
+        { "unlink", EF_FS_RW },
+        { "rename", EF_FS_RW },
+        { "chmod", EF_FS_RW },
+        { "fchmod", EF_FS_RW },
+        { "fchmodat", EF_FS_RW },
+        { "chown", EF_FS_RW },
+        { "fchown", EF_FS_RW },
+        { "lchown", EF_FS_RW },
+        { "fallocate", EF_FS_RW },
+        { "umask", EF_FS_RW },
+        { "symlinkat", EF_FS_RW },
+        { "syncfs", EF_FS_RW },
+        { "ioctl", EF_FS_RW },
+        { "socket", EF_NET_TCP | EF_NET_UDP },
+        { "connect", EF_NET_TCP },
+        { "bind", EF_NET_TCP },
+        { "listen", EF_NET_TCP },
+        { "utimensat", EF_FS_RW },
+        { "ftruncate", EF_FS_RW },
+        { "truncate", EF_FS_RW },
+        { "memfd_create", EF_FS_RW },
+        { "munmap", EF_MEM },
+        { "mmap_fd", EF_MEM },
+        { "symlink", EF_FS_RW },
+        { "readlink", EF_FS_RO | EF_FS_RW },
+        { "readlinkat", EF_FS_RO | EF_FS_RW },
+        { "getcwd", EF_FS_RO | EF_FS_RW },
+        { "newfstatat", EF_FS_RO | EF_FS_RW },
+        { "mkdirat", EF_FS_RW },
+        { "unlinkat", EF_FS_RW },
+        { "renameat2", EF_FS_RW },
+        { "lseek", EF_FS_RO | EF_FS_RW },
+        { "flock", EF_FS_RO | EF_FS_RW },
+        { "read", EF_FS_RO | EF_FS_RW | EF_NET_TCP },
+        { "write", EF_FS_RW | EF_NET_TCP },
+        { "close", EF_FS_RO | EF_FS_RW | EF_NET_TCP | EF_NET_UDP },
+        { "accept4", EF_NET_TCP },
+        { "setsockopt", EF_NET_TCP },
+        { "getsockname", EF_NET_TCP },
+        { "getsockopt", EF_NET_TCP },
+        { "poll", EF_NET_TCP | EF_PROC },
+        { "accept", EF_NET_TCP },
+        { "sendto", EF_NET_TCP | EF_NET_UDP },
+        { "recvfrom", EF_NET_TCP | EF_NET_UDP },
+        { "epoll_create1", EF_NET_TCP },
+        { "epoll_ctl", EF_NET_TCP },
+        { "epoll_wait", EF_NET_TCP },
+        { "mmap", EF_MEM },
+        { "brk", EF_MEM },
+        { "pipe2", EF_PROC },
+        { "fork", EF_PROC },
+        { "vfork", EF_PROC },
+        { "clone", EF_PROC },
+        { "execve", EF_PROC },
+        { "wait4", EF_PROC },
+        { "waitid", EF_PROC },
+        { "kill", EF_PROC },
+        { "getpid", EF_PROC },
+        { "getuid", EF_PROC },
+        { "geteuid", EF_PROC },
+        { "dup2", EF_PROC },
+        { "chdir", EF_PROC },
+        { "rt_sigaction", EF_PROC },
+    };
+    const u8 *s = buf + pos + 4; u64 sl = len - 4;
+    for (u64 i = 0; i < sizeof(k_ef) / sizeof(k_ef[0]); i++) {
+        if (ef_span_eq(s, 0, sl, k_ef[i].n)) {
+            if (ef_span_eq(s, 0, sl, "getdents64")) g_ef_saw_getdents64 = 1;
+            return k_ef[i].m;
+        }
+    }
     return 0;
 }
 
