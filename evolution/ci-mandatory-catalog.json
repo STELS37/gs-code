@@ -6918,6 +6918,37 @@
       "legacy_obligations": [
         "ci_obligation_integrity"
       ]
+    },
+    {
+      "id": "gsd-cutover-canary-cli",
+      "category": "runtime-daemon",
+      "description": "Zero-libc live-cutover canary smoke verifier for gsd.service + gsd.socket (LISTEN_FDS=1, <100ms rollback)",
+      "inputs": [
+        "tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs",
+        "tools/gs-swarm-daemon/systemd/gsd.socket",
+        "tools/gs-swarm-daemon/systemd/gsd.service",
+        "tools/gs-swarm-daemon/systemd/hardening.conf"
+      ],
+      "depends_on": [
+        "gsd-chaos-accept-cli"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "deterministic zero-libc compile + PASS rc=0 under empty env + fail-closed health_ok=0 rc=2"
+      },
+      "real_failures": [
+        "gsd_cutover_canary_rollback_or_socket_activation_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_cutover_canary_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs \"$OUT\" --cli --no-isolate --regions 0 --scalars 0 && chmod +x \"$OUT\" && env -i PATH=\"\" \"$OUT\" 1 1 50 0 1"
+      ],
+      "status": "active"
     }
   ]
 }
