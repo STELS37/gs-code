@@ -1,4 +1,4 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V4, EF_PROC+CAS+FASTSCAN)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V7, EF_PROC+CAS+FASTSCAN+DIRECTFIELD)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
@@ -146,6 +146,37 @@ fn is_sh_tok(p:int, off:int) -> int =
   (ub(p, off) == 47 && ub(p, off + 1) == 98 && ub(p, off + 2) == 105 && ub(p, off + 3) == 110 &&
    ub(p, off + 4) == 47 && ub(p, off + 5) == 115 && ub(p, off + 6) == 104 && ub(p, off + 7) == 34) ? 1 : 0;
 
+
+// V7: Generic --direct-field <name> key matcher (defaults to "command")
+fn init_default_cmd_key(st:int) -> int =
+  let p = st + 2752 in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 0, 99), 1, 111), 2, 109), 3, 109), 4, 97), 5, 110), 6, 100), 7, 0) in
+  sset(sset(st + (p & 0), 24, st + 2752), 25, 7);
+
+fn cstr_len_step(len:int, i:int, p:int) -> int =
+  len != i ? len : (ub(p, i) == 0 ? len : (len + 1));
+
+fn cstr_len(p:int) -> int =
+  iterate(cstr_len_step, 64, 0, p);
+
+fn key_match_step(ok:int, i:int, st:int) -> int =
+  ok == 0 ? 0 :
+  let pos = sget(st, 26) in
+  let kp = sget(st, 24) in
+  ub(st + 131072, pos + 1 + i) == ub(kp, i) ? 1 : 0;
+
+fn is_field_key(st:int, buf:int, pos:int, n:int) -> int =
+  let klen = sget(st, 25) in
+  (klen <= 0 || pos + klen + 2 >= n) ? 0 :
+  (ub(buf, pos) != 34 || ub(buf, pos + 1 + klen) != 34 || ub(buf, pos + 2 + klen) != 58) ? 0 :
+  let u = sset(st, 26, pos) in
+  iterate(key_match_step, klen, 1, u);
+
+fn is_direct_field_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 &&
+   ub(p, 4) == 114 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 &&
+   ub(p, 8) == 45 && ub(p, 9) == 102) ? 1 : 0;
+
 fn is_cmd_key(buf:int, pos:int, n:int) -> int =
   pos + 10 >= n ? 0 :
   (ub(buf, pos) == 34 && ub(buf, pos + 1) == 99 && ub(buf, pos + 2) == 111 &&
@@ -240,8 +271,8 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 14) in
   pos >= n ? (let u = sset(st, 16, 1) in acc + (u & 0)) :
   let buf = st + 131072 in
-  is_cmd_key(buf, pos, n) == 0 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
-  let p0 = iterate(skip_ws_step, 16, pos + 10, buf) in
+  is_field_key(st, buf, pos, n) == 0 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
+  let p0 = iterate(skip_ws_step, 16, pos + sget(st, 25) + 3, buf) in
   let ch = ub(buf, p0) in
   let t0 = sset(st, 10, sget(st, 10) + 1) in
   let np = sset(t0, 15, p0 + 1) in
@@ -297,7 +328,12 @@ fn ob_flush(st:int) -> int =
 
 effect(openat, read, close, write, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc)
-fn run_catalog_cli(st:int, path:int) -> int =
+fn run_catalog_cli(st:int, path:int, key_ptr:int) -> int =
+  let sk = key_ptr == 0 ? init_default_cmd_key(st) : (
+    let kl = cstr_len(key_ptr) in
+    sset(sset(st, 24, key_ptr), 25, kl)
+  ) in
+  sget(sk, 25) <= 0 || sget(sk, 25) >= 64 ? 2 :
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
@@ -501,9 +537,16 @@ fn run_selftest(st:int) -> int =
   let s12 = st_check(s11, is_elf_magic(e0) == 1 ? 1 : 0) in
   let e1 = wr_b(e0, 0, 65) in
   let s13 = st_check(s12, is_elf_magic(e1) == 0 ? 1 : 0) in
-  let pass = sget(s13, 7) in
-  let fail = sget(s13, 8) in
-  let o0 = ob_put4(sset(s13, 0, 0), 71, 83, 95, 82) in
+  let sk0 = init_default_cmd_key(s13) in
+  let kb = sk0 + 131072 in
+  let kb = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(kb, 0, 34), 1, 99), 2, 111), 3, 109), 4, 109), 5, 97), 6, 110), 7, 100) in
+  let kb = wr_b(wr_b(kb, 8, 34), 9, 58) in
+  let s14 = st_check(sk0, is_field_key(sk0, sk0 + 131072, 0, 16) == 1 ? 1 : 0) in
+  let kb2 = wr_b(sk0 + 131072, 1, 120) in
+  let s15 = st_check(s14, is_field_key(s14, kb2, 0, 16) == 0 ? 1 : 0) in
+  let pass = sget(s15, 7) in
+  let fail = sget(s15, 8) in
+  let o0 = ob_put4(sset(s15, 0, 0), 71, 83, 95, 82) in
   let o1 = ob_put4(o0, 85, 78, 95, 84) in
   let o2 = ob_put4(o1, 69, 83, 84, 32) in
   let o3 = ob_put(ob_put_int(o2, pass), 47) in
@@ -535,9 +578,9 @@ fn main(argc_dummy:int) -> int =
     sys_exit(rc)
   ) :
   is_run_catalog_arg(cli_argv_ptr(1)) == 1 ? (
-    argc != 3 ? sys_exit(201) :
-    let rc = run_catalog_cli(st, cli_argv_ptr(2)) in
-    sys_exit(rc)
+    argc == 3 ? sys_exit(run_catalog_cli(st, cli_argv_ptr(2), 0)) :
+    (argc == 5 && is_direct_field_arg(cli_argv_ptr(3)) == 1) ? sys_exit(run_catalog_cli(st, cli_argv_ptr(2), cli_argv_ptr(4))) :
+    sys_exit(201)
   ) :
   is_prebuild_cas_arg(cli_argv_ptr(1)) == 1 ? (
     argc != 5 ? sys_exit(201) :
