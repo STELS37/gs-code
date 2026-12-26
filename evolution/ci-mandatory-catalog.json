@@ -169,10 +169,13 @@
     },
     {
       "id": "gs-activate-selftest",
-      "source": "tools/gs-canon/gs_local_activate.gs",
+      "source": "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
       "tool": "gs-seed",
       "inputs": [
-        "tools/gs-canon/gs_local_activate.gs"
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -193,7 +196,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\" --self-test"
+        "TMP=$(mktemp /tmp/gs_local_activate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tools/gs-canon/local-activate-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs -nt \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --no-isolate --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
       ],
       "status": "active",
       "exec_required": false
@@ -1624,12 +1627,14 @@
     },
     {
       "id": "test-gs-control-plane-impact",
-      "source": "scripts/pure-gs/gs_impact_engine.gs",
+      "source": "scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs",
       "tool": "gs-seed",
       "inputs": [
-        "scripts/pure-gs/gs_impact_engine.gs",
+        "scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs",
+        "scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
         "std/hash_io.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
@@ -1650,7 +1655,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ scripts/pure-gs/gs_impact_engine.gs -nt \"$ELF\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$ELF\" ] || [ std/hash_io.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_impact_engine.gs \"$ELF\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --help >/dev/null && env -i PATH=\"\" \"$ELF\" verify ."
+        "TMP=$(mktemp /tmp/gs_impact_engine_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir scripts/pure-gs/impact-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs -nt \"$OUT\" ] || [ scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null && env -i PATH=\"\" \"$OUT\" verify ."
       ],
       "status": "active",
       "exec_required": false

@@ -66,7 +66,10 @@ build_one gs_verify_runtime_integrity
 "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_gen_stack.gs" "$WORK/gs_verify_gen_stack.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_verify_provenance
 build_one gs_verify_all_trees_master
-"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_test_zero_node_runner.gs" "$WORK/gs_test_zero_node_runner.elf" --no-isolate --cli --regions 0 --scalars 1 --scalar-result
+LNK="${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf"
+if [ ! -x "$LNK" ]; then mkdir -p "$(dirname "$LNK")" && nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs "$LNK" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$LNK"; fi
+"$LNK" link-dir "$DIR/runner-parts" "$WORK/gs_test_zero_node_runner.gs" >/dev/null
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$WORK/gs_test_zero_node_runner.gs" "$WORK/gs_test_zero_node_runner.elf" --no-isolate --cli --regions 0 --scalars 1 --scalar-result
 
 env -i PATH="" "$WORK/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$WORK/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
