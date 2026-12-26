@@ -1,0 +1,219 @@
+#id	profile	expected_rc	argv
+aarch64-kernel-61-runner-gate	default	0	.gs-cache/cas/aarch64_kernel_61_runner_gate.elf	1
+aarch64-kernel-sigsys-harness-gate	default	52	.gs-cache/cas/aarch64_kernel_sigsys_harness.elf
+aarch64-seccomp-pipeline-mode4-gate	default	0	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	0
+aarch64-seccomp-prologue-gate	default	52	.gs-cache/cas/aarch64-seccomp-prologue-gate.elf
+aicloud-earnings-router-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+aicloud-order-worker-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+all-trees-master-ci-gate	default	0	.gs-cache/cas/all_trees_master_ci_gate.elf	--check-elf	bootstrap/gs-seed.x86_64.elf
+alloc-stack-env-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+arena-frame-bounds-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+bench-collective-tx-20	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-bench-tx20
+blind-agent-arena-ci-runner	default	0	.gs-cache/cas/gs_blind_arena_gate.elf
+bootstrap-abi-6arg-guard	default	0	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
+build-on-target	default	0	.gs-cache/cas/gs_build_on_target.elf	--self-test
+canon-path-import-sweep	default	0	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--selftest
+ci-mandatory-catalog-selftest	default	0	.gs-cache/cas/gs_ci_catalog.elf	--selftest
+cli-stdio-path-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+clone-manager-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+consttime-mac-security-suite-gate	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+devnull-nofollow-gate	default	19	.gs-cache/cas/devnull-nofollow-gate.elf
+doctor	default	0	.gs-cache/cas/gs_doctor.elf	.
+driver-p3	default	0	bootstrap/gs-seed.x86_64.elf	--verify-stack	--json
+effect-seccomp-daemon-gate	net-test	0	.gs-cache/cas/gs_effect_seccomp_daemon.elf
+fenced-wrapper-eof-fix-spec	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
+frame-abi-eof-strict-contract	default	0	.gs-cache/cas/frame_abi_eof_strict_contract.elf
+gs-activate-selftest	default	0	.gs-cache/cas/gs_local_activate.elf	--self-test
+gs-arena-runner-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-arena-runner
+gs-autofix-policy-gate	default	0	.gs-cache/cas/gs_autofix_policy_gate.elf
+gs-autofix-smoke-gate	default	0	.gs-cache/cas/gs_autofix_smoke_gate.elf	--help
+gs-catalog-dag-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+gs-ci-catalog-pure-gs	default	0	.gs-cache/cas/gs_ci_catalog_pure_gs.elf	--selftest
+gs-diag-oracle-gate	default	0	.gs-cache/cas/gs_diag_oracle_gate.elf
+gs-dx-layer3-smoke	default	0	.gs-cache/cas/gs_dx_smoke.elf	.gs-cache/cas/gs_canon_v2.elf	.gs-cache/cas/gs_impact.elf
+gs-entrypoint-guard-selftest	default	0	.gs-cache/cas/gs_entrypoint_guard.elf	--selftest
+gs-fleet-cutover-preflight	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+gs-fleet-smtp-spaceweb-probe	default	2	.gs-cache/cas/smtp_spaceweb_probe.elf
+gs-fleet-watchdog-core	default	0	.gs-cache/cas/gs_fleet_watchdog_core.elf	--selftest
+gs-mail-mx2-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+gs-mcp-v2-cocompiler-oracle-e2e	default	0	.gs-cache/cas/gs_impact.elf	--selftest
+gs-projects-passport-contract	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
+gs-proof-receipt-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-proof-receipt
+gs-proof-summary	default	0	.gs-cache/cas/gs_proof_summary.elf
+gs-repo-invariant-gate	default	0	.gs-cache/cas/gs_repo_invariant_gate.elf	.gs-cache/cas/.repo_files_v27.txt
+gs-schema-gate-pure-gs	default	0	.gs-cache/cas/gs_schema_gate.elf	std/manifest.tsv	bootstrap/stages/SHA256SUMS
+gs-sha256sums-elf-guard	default	0	.gs-cache/cas/gs_sha256sums_elf_guard.elf
+gs-spec-drift-gate	default	0	.gs-cache/cas/gs_spec_gen.elf	--check
+gs-stage1-combined-driver	default	0	.gs-cache/cas/gs_stage1_combined_driver.elf	--diag=json
+gs-symbol-store-pure-gs-gate	default	0	.gs-cache/cas/gs_symbol_store.elf	--self-test
+gs-symbol-store-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--self-test
+gs-symstore-repl-gate	default	0	.gs-cache/cas/gs_symstore_repl_gate.elf
+gs-target-emit-selftest	default	0	.gs-cache/cas/verify_target_emit_selftest.elf
+gs-target-router-pure-gs	default	0	.gs-cache/cas/gs_target_router_pure_gs.elf	--selftest
+gs-test-gsd-epoll-sig-loopback	net-test	0	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
+gs-test-gsd-loopback-sig-poll	net-test	0	.gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
+gs-test-sigaction-e2e	default	0	.gs-cache/cas/gs_test_sigaction_e2e.elf
+gs-topology-guard-pure-gs	default	0	.gs-cache/cas/gs_topology_guard_pure_gs.elf
+gs-unified-cli	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-cli/gs_unified_cli.gs	.gs-cache/cas/gs_unified_cli.elf	--cli	--regions	0	--scalars	0
+gs-vector-runner-sha256	default	0	.gs-cache/cas/gs_vector_runner_sha256.elf	tests/vectors/sha256_nist.tsv
+gs-verify-provenance-gate	default	0	.gs-cache/cas/gs_verify_provenance.elf
+gs-zero-foreign-guard	default	0	.gs-cache/cas/gs_zero_foreign_guard.elf	.gs-cache/cas/.repo_files_v27.txt
+gsd-3node-chaos-contract	default	0	.gs-cache/cas/gsd_3node_chaos_contract.elf
+gsd-5node-chaos-contract	default	0	.gs-cache/cas/gsd_5node_chaos_contract.elf
+gsd-chaos-accept-cli	default	0	.gs-cache/cas/gsd_chaos_accept_cli.elf	10000	10000	0	0	1	1	0	109	10000
+gsd-cutover-canary-cli	default	0	.gs-cache/cas/gsd_cutover_canary_cli.elf	1	1	50	0	1
+gsd-e2e-pipeline-gate	net-test	0	.gs-cache/cas/gsd_e2e_pipeline.elf
+gsd-rpc-batch-gate	net-test	0	.gs-cache/cas/gsd_rpc_batch.elf
+gssr-lru-dispatch	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+hygiene-no-bak-clutter	default	0	.gs-cache/cas/gs_test_all.elf	--dry-run
+integration-c-closure-gate	default	0	.gs-cache/cas/integration_c_closure_gate.elf	--selftest
+ipc-error-boundary-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+landlock-least-privilege-check	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-activate
+local-activation-selftest	default	0	.gs-cache/cas/gs_local_activate.elf	--self-test
+mandatory-catalog-selftest	default	0	.gs-cache/cas/mandatory_catalog_selftest.elf	--self-test
+mcp-webagents-afunix-selftest	net-test	0	.gs-cache/cas/mcp_webagents_afunix_selftest.elf	--selftest
+mldsa87-fips204-gate	default	0	.gs-cache/cas/gs_mldsa87_gate.elf
+mlkem1024-fips203-gate	default	0	.gs-cache/cas/gs_mlkem1024_gate.elf
+multiarch-chacha20-parity	default	0	.gs-cache/cas/multiarch_chacha20_parity.elf
+multiarch-chacha20-poly1305-parity	default	0	.gs-cache/cas/multiarch_chacha20_poly1305_parity.elf
+multiarch-crc32c-parity	default	0	.gs-cache/cas/multiarch_crc32c_parity.elf
+multiarch-emit-matrix-gate	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs	.gs-cache/cas/multiarch-emit-matrix-gate.elf
+multiarch-gse4-chain-parity	default	0	.gs-cache/cas/multiarch_gse4_chain_parity.elf
+multiarch-gse4-parity	default	0	.gs-cache/cas/multiarch_gse4_parity.elf
+multiarch-hkdf-sha256-parity	default	0	.gs-cache/cas/multiarch_hkdf_sha256_parity.elf
+multiarch-mem-stack-gate	default	0	.gs-cache/cas/multiarch_mem_stack_gate.elf
+multiarch-mldsa65-parity	default	0	.gs-cache/cas/multiarch_mldsa65_parity.elf
+multiarch-mlkem768-parity	default	0	.gs-cache/cas/multiarch_mlkem768_parity.elf
+multiarch-pq-handshake-parity	default	0	.gs-cache/cas/multiarch_pq_handshake_parity.elf
+multiarch-pq-l5-parity	default	0	.gs-cache/cas/multiarch_pq_l5_parity.elf
+multiarch-rec-abi-gate	default	0	.gs-cache/cas/multiarch_rec_abi_gate.elf
+multiarch-seccomp-artifact-gate	default	52	.gs-cache/cas/multiarch-seccomp-artifact-gate.elf
+multiarch-seccomp-bpf-gate	default	52	.gs-cache/cas/multiarch-seccomp-bpf-gate.elf
+multiarch-seccomp-lattice-matrix-gate	default	52	.gs-cache/cas/multiarch-seccomp-lattice-matrix-gate.elf
+multiarch-siphash24-parity	default	0	.gs-cache/cas/multiarch_siphash24_parity.elf
+multiarch-struct-align-gate	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs	.gs-cache/cas/multiarch-struct-align-gate.elf
+office-math-gate	default	0	.gs-cache/cas/office_math_gate.elf
+p1-bootstrap-sec-gate	default	0	./bootstrap/gs-seed.x86_64.elf	--check-elf64	.gs-cache/cas/p1_bootstrap_sec_gate.elf
+p1-lock-contention-backpressure-gate	default	0	./bootstrap/gs-seed.x86_64.elf	--check-elf64	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf
+p1-parallel-cache-lock-gate	default	0	./bootstrap/gs-seed.x86_64.elf	--check-elf64	.gs-cache/cas/p1_parallel_cache_lock_gate.elf
+p5-suite-gate	default	0	.gs-cache/cas/p5_suite_gate.elf
+p5_law_effect_sandbox_gate	default	0	.gs-cache/cas/p5_law_effect_sandbox_gate.elf
+p5_rpc_effect_binder	default	0	.gs-cache/cas/p5_rpc_effect_binder.elf
+p5_rpc_sandbox_ipc_stress	net-test	0	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf
+p5_unified_rpc_sandbox_gate	default	0	.gs-cache/cas/p5_unified_rpc_sandbox_gate.elf
+parser-stream-fuzz-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+path-toctou-overflow-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+phase0-moratorium-selftest	default	0	.gs-cache/cas/gs_check_phase0_moratorium.elf	--self-test
+phase24_http_kv_gate	default	2	.gs-cache/cas/phase24_http_kv_gate.elf
+pkg-cli-bootstrap-check	default	0	.gs-cache/cas/gs_pkg_cli.elf	bootstrap:check
+pkg-cli-test	default	0	.gs-cache/cas/gs_pkg_cli.elf	test	--dry-run	--dispatch=bootstrap/gs-seed.x86_64.elf
+pure-gs-apps-6of6-parity	default	0	.gs-cache/cas/pure_gs_apps_parity_check.elf	apps/pure-gs/greenchat/main.gs	apps/pure-gs/slteshka/main.gs	apps/pure-gs/myvpn/main.gs	apps/pure-gs/ledger/main.gs	apps/pure-gs/office-managers-os/main.gs	apps/pure-gs/tender/main.gs	apps/pure-gs/manifest.json	apps/pure-gs/gs.projects.jsonl
+release-seal	default	0	.gs-cache/cas/release_seal.elf	--sha256	bootstrap/gs-seed.x86_64.elf
+release-seal-pqc-level5	default	0	.gs-cache/cas/gs_release_seal.elf	--pqc-level5	.
+release-seal-pqc-trifecta	default	0	.gs-cache/cas/gs_release_seal.elf	--pqc-trifecta	.
+replay-nonce-frame-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+riscv64-branch-loop-elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf
+riscv64-rec-abi-elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	src/selfhost/riscv64-rec-abi-elf.gs	.gs-cache/cas/riscv64-rec-abi-elf.elf
+riscv64-stack-mem-elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	src/selfhost/riscv64-stack-mem-elf.gs	.gs-cache/cas/riscv64-stack-mem-elf.elf
+s3-slot-limit-gate	default	0	.gs-cache/cas/s3_slot_limit_gate.elf
+s4-rs-hop256-cutover-contract	default	0	bootstrap/gs-seed.x86_64.elf	supply-chain-verify	.
+seccomp-no-manual-emitter-gate	default	19	.gs-cache/cas/seccomp-no-manual-emitter-gate.elf
+secret-redaction-deadline-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+security-exact-frame-taxonomy-gate	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+seed-receipts-verify-all	default	0	bootstrap/gs-seed.x86_64.elf	receipts-verify-all
+seed-supply-chain-verify	default	0	bootstrap/gs-seed.x86_64.elf	supply-chain-verify	--json
+selfhost-fixed-point-sync	default	0	./bootstrap/gs-seed.x86_64.elf	--fixed-point	--json
+serverguard-witness-selftest	default	0	.gs-cache/cas/serverguard_witness.elf	--selftest
+slhdsa-fips205-gate	default	0	.gs-cache/cas/slhdsa_fips205_gate.elf
+src-clusters-gate	default	0	.gs-cache/cas/gs_doctor.elf	.
+stage3-multiarch-e2e	default	0	.gs-cache/cas/stage3_multiarch_e2e.elf
+std-contract-gate	default	0	bootstrap/gs-seed.x86_64.elf	--doctor	--json
+std-docs-100pct-coverage	default	0	/usr/local/bin/gs-atlas	check
+stdlib-barrier-epoch-core	default	0	.gs-cache/cas/stdlib_barrier_epoch_core.elf
+surface-to-tir-v3-3way-parity	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--selftest
+syscall-umask-tempfile-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+test-arena-evolution	default	0	.gs-cache/cas/gs_arena.elf	--self-test
+test-arena-service-stack-pure-gs	net-test	0	.gs-cache/cas/arena_service_stack.elf
+test-cap-bpf-apps	default	0	.gs-cache/cas/gs_cap_bpf_apps_policy.elf	--selftest
+test-compute-plane-e2e-pure-gs	default	0	.gs-cache/cas/compute_plane_e2e.elf
+test-compute-plane-queue-gate-pure-gs	default	0	.gs-cache/cas/compute_plane_queue_gate.elf
+test-compute-pool-cascade-wal-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_cascade_wal_e2e.elf
+test-compute-pool-cpk1-repl-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
+test-compute-pool-cpk1-wire-pure-gs	net-test	0	.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf
+test-compute-pool-crash-recovery-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_crash_recovery_e2e.elf
+test-compute-pool-merkle-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_merkle_e2e.elf
+test-compute-pool-multiproc-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_multiproc_e2e.elf
+test-compute-pool-wal-compact-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_wal_compact_e2e.elf
+test-compute-worker-daemon-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_worker_daemon_e2e.elf
+test-cross-module-mutations	default	0	.gs-cache/cas/gs_verify_cross_module_mutations.elf
+test-effect-seccomp-bpf	default	0	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	2	367	1	0
+test-frame-abi-signed-i64-proto	default	0	.gs-cache/cas/frame_abi_domain_gate.elf
+test-gcra-admission-pure-gs	default	0	.gs-cache/cas/gcra_admission.elf
+test-greenchat-e2e	default	3	.gs-cache/cas/greenchat_e2e_contract.elf
+test-gs-cli-batch-adoption	default	0	.gs-cache/cas/test_gs_cli_batch_adoption.elf	doctor	.
+test-gs-control-plane-impact	default	0	.gs-cache/cas/gs_impact_engine.elf	--help
+test-gs-evolve-all7	default	0	bootstrap/gs-seed.x86_64.elf	--doctor
+test-gs-evolve-e2e	default	0	.gs-cache/cas/gs_evolve_contract.elf
+test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
+test-gs-run-ergonomics	default	0	.gs-cache/cas/test_gs_run_ergonomics.elf
+test-gs-run-tcfp-cache	default	0	.gs-cache/cas/test_gs_run_tcfp_cache.elf
+test-gs-std-dedup	default	0	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--selftest
+test-gs-swarm-handoff-v2	default	0	.gs-cache/cas/gs_continuation_suite.elf
+test-gsd-admission-exporter-pure-gs	default	0	.gs-cache/cas/gsd_admission_exporter.elf
+test-gssr-worker-dispatch-pure-gs	default	0	.gs-cache/cas/gssr_worker_dispatch.elf
+test-multiarch-exec-slice	default	0	.gs-cache/cas/verify_target_emit_selftest.elf
+test-multiarch-target-emit-caps	default	0	.gs-cache/cas/verify_multiarch_router_gates.elf
+test-native-symstore-parity	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-native-parity
+test-office-2048-e2e	default	3	.gs-cache/cas/office_2048_contract.elf
+test-patch-replay-rollback	default	0	.gs-cache/cas/gs_test_patch_replay_rollback.elf	.gs-cache/cas/p5_deterministic_replay.elf	.gs-cache/cas/gs_release_seal.elf
+test-phase1-ir-cli	default	0	.gs-cache/cas/ir_core_selftest.elf
+test-phase3-gs-cli-wiring	default	0	.gs-cache/cas/gs_cli_router_selftest.elf
+test-phase3-symbol-store	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-phase3
+test-phase3-txlog-recovery	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-txlog
+test-phase4-mutation-runner	default	0	.gs-cache/cas/gs_verify_phase4_mutation_runner.elf
+test-phase4-prc1-replay	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-prc1-replay
+test-phase5-target-abi	default	0	.gs-cache/cas/test_phase5_target_abi.elf
+test-phase5-target-header	default	0	.gs-cache/cas/test_phase5_target_header.elf
+test-phase5-target-layout	default	0	.gs-cache/cas/test_phase5_target_layout.elf
+test-pkg-cli-contracts	default	0	.gs-cache/cas/gs_pkg_cli.elf
+test-pkg-cli-work-integration	default	0	.gs-cache/cas/gs_pkg_cli.elf
+test-s1-diagnostics	default	0	.gs-cache/cas/test_s1_diagnostics.elf
+test-s2s3-diagnostics	default	0	.gs-cache/cas/test_s2s3_diagnostics.elf
+test-slteshka-e2e	default	3	.gs-cache/cas/slteshka_e2e_contract.elf
+test-slteshka-sec-guard	default	3	.gs-cache/cas/ex_slteshka_parity_guard.elf
+test-spec-bisect-proof-carry	default	0	.gs-cache/cas/test_spec_bisect_proof_carry.elf	--self-test
+test-std-integration-tier2	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-std-integration
+test-std-office-exact-contract	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-office-exact
+test-std-schema	default	0	.gs-cache/cas/test_std_schema.elf
+test-std-service-dispatch-fuzz	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-dispatch-fuzz
+test-std-service-stack	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-service-stack
+test-std-services	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-services
+test-std-src-tier2-wave2	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-src-wave2
+test-std-src-tier2-wave3	default	0	.gs-cache/cas/test_std_src_tier2_wave3.elf	lint	std/arena.gs
+test-swarm-occ-lease-e2e	default	0	.gs-cache/cas/gs_swarm_occ_lease.elf	--self-test
+test-swarm1000-chaos-pure-gs	net-test	0	.gs-cache/cas/swarm1000_chaos.elf
+test-symstore-linker-empty-env-argv-sweep	default	0	.gs-cache/cas/test_symstore_linker_empty_env_argv_sweep.elf	--help
+test-symstore-repo-health	default	0	.gs-cache/cas/gs_symstore_link.elf	--selftest
+test-symstore-snapshot-ci	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-snapshot-ci
+test-symstore-sole-write-path-e2e	default	0	.gs-cache/cas/gs_land.elf	--selftest
+test-unified-typed-ir-bridge	default	0	.gs-cache/cas/multi_target_ir_io_gate.elf
+test-wal-cold-restart-gate-pure-gs	default	0	.gs-cache/cas/wal_cold_restart_gate.elf
+test-zlg-build-and-test-pure-gs	default	0	.gs-cache/cas/test_zlg_build_and_test_pure_gs.elf	--verify-sources	scripts/zero-libc-generators/zlg_build_one.tsv
+tls13_core_p25aw_ext_gate	default	2	.gs-cache/cas/tls13_core_p25aw_ext_gate.elf
+unified-security-acceptance-gate	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+verify-cross-platform-suite	default	0	.gs-cache/cas/cross_platform_suite_gate.elf
+verify-e2e-triad	default	0	.gs-cache/cas/gs_verify_e2e_triad.elf
+verify-frame-session-pool	default	0	.gs-cache/cas/verify_frame_session_pool.elf
+verify-golden-vectors-multi-target	default	0	.gs-cache/cas/verify_multi_target_golden.elf
+verify-multi-target-game-1200-exam	default	0	.gs-cache/cas/multi_target_game_gate.elf
+verify-multi-target-game-replay-bench	default	0	.gs-cache/cas/multi_target_game_gate.elf
+verify-multi-target-linear-mem-io-exam	default	0	.gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf
+verify-multi-target-router-exam	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
+verify-s4-rs-hop256-full-cutover	default	0	bootstrap/gs-seed.x86_64.elf	supply-chain-verify	.
+verify-typed-ir-x86-64-parity	default	0	.gs-cache/cas/verify_typed_ir_x86_64_parity.elf
+verify_dns_tls_gate	default	0	.gs-cache/cas/verify_dns_tls_gate.elf
+verify_http_kv_gate	default	2	.gs-cache/cas/verify_http_kv_gate.elf
+verify_io_net_gate	default	0	.gs-cache/cas/verify_io_net_gate.elf
+verify_stdlib_p3_gate	default	0	.gs-cache/cas/verify_stdlib_p3_gate.elf
+verify_stdlib_p4_gate	default	0	.gs-cache/cas/verify_stdlib_p4_gate.elf
+vpn-chacha-quic-x509	default	0	.gs-cache/cas/vpn_chacha_quic_x509.elf
