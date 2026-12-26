@@ -148,3 +148,17 @@
 .gs-cache/cas/verify_frame_session_pool.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	std/session_loop.gs	.gs-cache/cas/verify_frame_session_pool.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/verify_typed_ir_x86_64_parity.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-typed-ir/typed_ir_parity_gate.gs	.gs-cache/cas/verify_typed_ir_x86_64_parity.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/vpn_chacha_quic_x509.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs	.gs-cache/cas/vpn_chacha_quic_x509.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/.src_verify_multiarch_router_gates.gs	default	0	@cat	.gs-cache/cas/.src_verify_multiarch_router_gates.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_multiarch_router_gates.gs
+.gs-cache/cas/verify_multiarch_router_gates.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_multiarch_router_gates.gs	.gs-cache/cas/verify_multiarch_router_gates.elf	--cli	--scalar-result
+.gs-cache/cas/.src_verify_game_exam_and_session1200.gs	default	0	@cat	.gs-cache/cas/.src_verify_game_exam_and_session1200.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_game_exam_and_session1200.gs
+.gs-cache/cas/verify_game_exam_and_session1200.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_game_exam_and_session1200.gs	.gs-cache/cas/verify_game_exam_and_session1200.elf	--cli	--scalar-result
+.gs-cache/cas/.src_verify_target_emit_selftest.gs	default	0	@cat	.gs-cache/cas/.src_verify_target_emit_selftest.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_target_emit_selftest.gs
+.gs-cache/cas/verify_target_emit_selftest.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_target_emit_selftest.gs	.gs-cache/cas/verify_target_emit_selftest.elf	--cli	--scalar-result
+.gs-cache/cas/.src_verify_http_kv_gate.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/verify_http_kv_gate.gs	.gs-cache/cas/.src_verify_http_kv_gate.gs
+.gs-cache/cas/verify_http_kv_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_http_kv_gate.gs	.gs-cache/cas/verify_http_kv_gate.elf	--regions	0	--scalars	0
+.gs-cache/cas/.src_verify_io_net_gate.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/verify_io_net_gate.gs	.gs-cache/cas/.src_verify_io_net_gate.gs
+.gs-cache/cas/verify_io_net_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_io_net_gate.gs	.gs-cache/cas/verify_io_net_gate.elf	--regions	0	--scalars	0
+.gs-cache/cas/.src_verify_stdlib_p3_gate.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/verify_stdlib_p3_gate.gs	.gs-cache/cas/.src_verify_stdlib_p3_gate.gs
+.gs-cache/cas/verify_stdlib_p3_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_stdlib_p3_gate.gs	.gs-cache/cas/verify_stdlib_p3_gate.elf
+.gs-cache/cas/.src_verify_stdlib_p4_gate.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/verify_stdlib_p4_gate.gs	.gs-cache/cas/.src_verify_stdlib_p4_gate.gs
+.gs-cache/cas/verify_stdlib_p4_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_stdlib_p4_gate.gs	.gs-cache/cas/verify_stdlib_p4_gate.elf
