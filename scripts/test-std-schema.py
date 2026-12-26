@@ -571,6 +571,24 @@ def main() -> None:
         ("json-rfc-obj-colon-missing-err", "json", b'{"a" 1}', 105),
         ("json-rfc-obj-nonstring-key-err", "json", b'{1:2}', 105),
         ("json-rfc-nested-arr-64-err", "json", (b"[" * 64) + b"0" + (b"]" * 64), 104),
+        ("json-ctrl-0x01-in-key-err", "json", b'{"a\x01b":1}', 106),
+        ("json-ctrl-0x1f-in-str-err", "json", b'{"a":"x\x1fy"}', 106),
+        ("json-ctrl-0x08-in-str-err", "json", b'{"a":"x\x08y"}', 106),
+        ("json-ctrl-0x0c-in-key-err", "json", b'{"a\x0cb":1}', 106),
+        ("json-utf8-valid-2byte-ok", "json", '{"k":"é"}'.encode("utf-8"), None),
+        ("json-utf8-valid-3byte-ok", "json", '{"k":"€"}'.encode("utf-8"), None),
+        ("json-utf8-valid-4byte-ok", "json", '{"k":"😀"}'.encode("utf-8"), None),
+        ("json-surrogate-pair-emoji-ok", "json", b'{"s":"\\uD83D\\uDE00"}', None),
+        ("json-lone-high-surrogate-parsed", "json", b'{"s":"\\uD800"}', None),
+        ("json-lone-low-surrogate-parsed", "json", b'{"s":"\\uDC00"}', None),
+        ("json-exp-zero-ok", "json", b'{"n":1e0}', None),
+        ("json-exp-plus-zero-ok", "json", b'{"n":1e+0}', None),
+        ("json-exp-minus-zero-ok", "json", b'{"n":1e-0}', None),
+        ("json-mixed-nest-32-ok", "json", (b'{"a":[' * 16) + b"1" + (b"]}" * 16), None),
+        ("json-mixed-nest-34-err", "json", (b'{"a":[' * 17) + b"1" + (b"]}" * 17), 104),
+        ("yaml-trailing-spaces-ok", "yaml", b"a: 1   \nb: 2  \n", None),
+        ("toml-bare-key-with-dash-ok", "toml", b"foo-bar_1 = 2\n", None),
+        ("env-lowercase-underscore-ok", "env", b"app_env=prod\n", None),
         ("env-digit-start-key-err", "env", b"1BAD=val\n", 105),
         ("env-missing-eq-err", "env", b"JUST_A_KEY\n", 105),
         ("env-ctrl-byte-err", "env", b"K=v\x04\n", 106),
@@ -624,7 +642,7 @@ def main() -> None:
         ("ini-unclosed-dquote-err", "ini", b'[s]\nk="abc\n', 106),
         ("env-empty-key-err", "env", b"=val\n", 105),
     ]
-    assert len(vectors) >= 350, f"expected >=350 vectors, got {len(vectors)}"
+    assert len(vectors) >= 370, f"expected >=370 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
