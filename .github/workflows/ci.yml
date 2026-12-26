@@ -3927,6 +3927,15 @@ jobs:
       - name: Verify systemd-scope-ini-hdr-pure-gs (pure GS zero-libc, nw=4096)
         run: |
           h=$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-scope-ini-hdr-pure-gs/systemd_scope_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "93654afd07937798b3e4007023bbedf82e92ee44f75974e0bdf853b68e944ae4" ]
+      - name: Verify squid-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/squid-conf-hdr-pure-gs/squid_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "36301c4a9a6a70fcfa974961a69688c8339d3ea29862a17ab369d225436598e8" ]
+      - name: Verify systemd-sysupdate-ini-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-sysupdate-ini-hdr-pure-gs/systemd_sysupdate_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "aafe9d394b255011d87bf1bc31f4df9d45df88affd212fe2e665c534fbe23f4d" ]
+      - name: Verify vitest-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/vitest-json-cfg-hdr-pure-gs/vitest_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "bb238ddfe4c9c73c922d1adcb62244a5c8da50c3220148703c1d5bc604b1ec24" ]
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
