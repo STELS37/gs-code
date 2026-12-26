@@ -375,33 +375,55 @@ for path in sys.argv[1:]:
 sys.exit(bad)
 GSB_PY
 fi
-# NEW_FN_DOC_GUARD: require a /// doc comment immediately above newly added fn definitions outside tools/gs-canon/*
+# NEW_FN_DOC_GUARD: require a non-empty /// doc comment above newly added fn defs outside tools/gs-canon/*
+# Allows attribute/annotation lines (#[...], @...) and multi-line /// blocks; rejects blank gaps, empty ///, and ignores pure renames (-M).
 if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
-  _undoc="$(git diff --cached -U3 --no-color -- '*.gs' ':!tools/gs-canon/*' | awk '
-    /^\+\+\+ b\// { file = substr($0, 7); prev = ""; next }
-    /^@@ / { prev = ""; next }
+  _undoc="$(git diff --cached -M -U3 --no-color --diff-filter=AM -- '*.gs' ':!tools/gs-canon/*' | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); has_doc = 0; next }
+    /^@@ / { has_doc = 0; next }
     /^--- / { next }
     /^-/ { next }
-    /^\+/ {
+    /^[+ ]/ {
       line = substr($0, 2)
-      if (line ~ /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/) {
-        if (prev !~ /^[[:space:]]*\/\/\//) {
-          print file ": " line
-        }
+      is_add = (substr($0, 1, 1) == "+")
+      if (line ~ /^[[:space:]]*\/\/\/[[:space:]]*[^[:space:]]/) { has_doc = 1; next }
+      if (line ~ /^[[:space:]]*(#\[|@)/) { next }
+      if (is_add && line ~ /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/) {
+        if (!has_doc) print file ": " line
       }
-      prev = line
-      next
-    }
-    /^ / {
-      prev = substr($0, 2)
+      has_doc = 0
       next
     }
   ')"
   if [ -n "$_undoc" ]; then
-    echo "NEW_FN_DOC_GUARD_FAIL missing /// doc comment above new fn:" >&2
+    echo "NEW_FN_DOC_GUARD_FAIL missing non-empty /// doc comment above new fn:" >&2
     printf '%s\n' "$_undoc" >&2
     exit 1
   fi
+fi
+
+# GUARD_SENTINEL_CHECK: prevent silent rollback of mandatory pre-commit guards or atlas invariants
+_hf="$ROOT/.githooks/pre-commit"
+_af="$ROOT/evolution/atlas-boot.txt"
+if [ -f "$_hf" ]; then
+  for _s in "GS_UNIFIED_PRECOMMIT_FACADE:" "CI_CATALOG_TSV_GUARD:" "PASSPORT_INTEGRITY_GUARD:" \
+    "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" \
+    "CLI_FLAG_NULL_TERM_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "GUARD_SENTINEL_CHECK:"; do
+    if ! grep -qF "# $_s" "$_hf"; then
+      echo "GUARD_SENTINEL_CHECK_FAIL missing pre-commit guard: $_s" >&2
+      exit 1
+    fi
+  done
+fi
+if [ -f "$_af" ]; then
+  for _inv in "PQC-Only" "Language freedom" "zero_libc=1 DET=2/2" \
+    "Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7" \
+    "Invariant #8 (Engineering Before Optimization)"; do
+    if ! grep -qF "$_inv" "$_af"; then
+      echo "GUARD_SENTINEL_CHECK_FAIL missing atlas invariant: $_inv" >&2
+      exit 1
+    fi
+  done
 fi
 
 exit 0
