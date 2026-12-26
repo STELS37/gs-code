@@ -63,6 +63,28 @@ else
   fi
 fi
 
+# 2b. Canonical zero-env bootstrap checks (strict ELF_COUNT=7 under bootstrap/)
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "[DRY-RUN] bootstrap-elf-count-strict (ELF_COUNT=7, ELF_OUTSIDE_BOOTSTRAP=0)"
+  PASS=$((PASS + 1))
+else
+  EC=$(git ls-files '*.elf' | wc -l)
+  EO=$(git ls-files '*.elf' | grep -cv '^bootstrap/' || true)
+  if [ "$EC" -eq 7 ] && [ "$EO" -eq 0 ]; then
+    echo "PASS: bootstrap-elf-count-strict (count=$EC outside=$EO)"
+    PASS=$((PASS + 1))
+  else
+    echo "FAIL: bootstrap-elf-count-strict (count=$EC outside=$EO)" >&2
+    FAIL=$((FAIL + 1))
+  fi
+fi
+[ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && \
+  run_step "bootstrap-doctor" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" doctor .
+[ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && \
+  run_step "bootstrap-selftest" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" selftest
+[ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && \
+  run_step "bootstrap-fixed-point" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" fixed-point
+
 # 3. Core zero-libc runtime & selfhost checks (auto-detected)
 [ -x "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" ] && \
   run_step "pkg-cli-test" env -i PATH="" "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" test

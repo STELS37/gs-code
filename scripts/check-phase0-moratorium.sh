@@ -75,6 +75,7 @@ run_self_test() {
   expect_block "integration/cores-bundle-123/a.gs"
   expect_block "docs/SCORECARD_W999.md"
   expect_block "selfhost-pure-gs/bin/derived_tool.elf"
+  expect_block "tools/gs-symbol-store/gs_symstore_dag.elf"
   expect_allow "bootstrap/gs-seed.x86_64.elf"
   expect_allow "bootstrap/gs-seed.x86_64.elf.sha256"
   expect_allow ".gitignore"
