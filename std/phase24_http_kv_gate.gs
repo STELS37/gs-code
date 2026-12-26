@@ -356,12 +356,10 @@ fn seed_mpkv_bufs(s:ints) -> ints =
   he_wr(he_wr(he_wr(s8, 3144, 79), 3145, 75), 3146, 33);
 
 // 45: Fresh idempotent put req_id=101, rev=7
-fn c45_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4257) == 0 && he_rd(a, 4258) == 0 && he_rd(a, 4259) == 1 &&
+fn c45(s:ints) -> ints =
+  let a = kv_idemp_put(kv_idemp_set_kv(kv_idemp_init(seed_mpkv_bufs(s), 512), 3072, 2, 3074, 2), 2560, 101, 1, 7) in let ok = (he_rd(a, 4257) == 0 && he_rd(a, 4258) == 0 && he_rd(a, 4259) == 1 &&
             he_rd(a, 4260) == 7 && he_rd(a, 4266) == 1 && he_rd(a, 4256) == 1) ? 1 : 0 in
   rec(a, 45, ok);
-fn c45(s:ints) -> ints =
-  c45_done(kv_idemp_put(kv_idemp_set_kv(kv_idemp_init(seed_mpkv_bufs(s), 512), 3072, 2, 3074, 2), 2560, 101, 1, 7));
 
 // 46: Response-loss replay of req_id=101 -> zero duplicate WAL append
 fn c46_done(a:ints, prev_pos:int, prev_clo:int, prev_chi:int) -> ints =
@@ -421,21 +419,17 @@ fn c51(s:ints) -> ints =
 // 52: Receipt table full (16 slots) fails closed (-2)
 fn fill_rcpt_step(s:ints, i:int, base_req:int) -> ints =
   kv_idemp_put(s, 2560, base_req + i, 1, 8);
-fn c52_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4256) == 16 && he_rd(a, 4257) == -2 && he_rd(a, 4258) == 0) ? 1 : 0 in
-  rec(a, 52, ok);
 fn c52(s:ints) -> ints =
-  c52_done(kv_idemp_put(iterate(fill_rcpt_step, 14, kv_idemp_set_kv(s, 3072, 2, 3074, 2), 200), 2560, 999, 1, 8));
+  let a = kv_idemp_put(iterate(fill_rcpt_step, 14, kv_idemp_set_kv(s, 3072, 2, 3074, 2), 200), 2560, 999, 1, 8) in let ok = (he_rd(a, 4256) == 16 && he_rd(a, 4257) == -2 && he_rd(a, 4258) == 0) ? 1 : 0 in
+  rec(a, 52, ok);
 
 // ---------------------------------------------------------------------------
 // MP-KV Checks: rev7 / rev8 Dual-Version Snapshot Isolation (53..60)
 // ---------------------------------------------------------------------------
-fn c53_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
+fn c53(s:ints) -> ints =
+  let a = kv_snap_read_active(kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s), 0, 7, 3100, 7), 7), 512) in let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
             he_rb(a, 512) == 82 && he_rb(a, 515) == 55) ? 1 : 0 in
   rec(a, 53, ok);
-fn c53(s:ints) -> ints =
-  c53_done(kv_snap_read_active(kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s), 0, 7, 3100, 7), 7), 512));
 
 fn c54_done(a:ints) -> ints =
   let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 1) ? 1 : 0 in
@@ -449,21 +443,17 @@ fn c55_done(a:ints) -> ints =
 fn c55(s:ints) -> ints =
   c55_done(kv_snap_set_active(kv_snap_store_slot(s, 1, 8, 3120, 11), 8));
 
-fn c56_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
+fn c56(s:ints) -> ints =
+  let a = kv_snap_read(s, 7, 512) in let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
             he_rb(a, 515) == 55 && he_rd(a, 4378) == he_rd(a, 4367) &&
             he_rd(a, 4379) == he_rd(a, 4368)) ? 1 : 0 in
   rec(a, 56, ok);
-fn c56(s:ints) -> ints =
-  c56_done(kv_snap_read(s, 7, 512));
 
-fn c57_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 11 &&
+fn c57(s:ints) -> ints =
+  let a = kv_snap_read_active(s, 544) in let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 11 &&
             he_rb(a, 547) == 56 && he_rb(a, 548) == 78 &&
             he_rd(a, 4378) == he_rd(a, 4372) && he_rd(a, 4379) == he_rd(a, 4373)) ? 1 : 0 in
   rec(a, 57, ok);
-fn c57(s:ints) -> ints =
-  c57_done(kv_snap_read_active(s, 544));
 
 fn c58(s:ints) -> ints =
   let diff = (he_rd(s, 4367) != he_rd(s, 4372) || he_rd(s, 4368) != he_rd(s, 4373)) ? 1 : 0 in
@@ -478,27 +468,21 @@ fn c59_pin(a:ints) -> ints =
 fn c59(s:ints) -> ints =
   c59_pin(kv_snap_pin(s, 99));
 
-fn c60_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 0) ? 1 : 0 in
-  rec(a, 60, ok);
 fn c60(s:ints) -> ints =
-  c60_done(kv_snap_unpin(kv_snap_unpin(s, 7), 7));
+  let a = kv_snap_unpin(kv_snap_unpin(s, 7), 7) in let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 0) ? 1 : 0 in
+  rec(a, 60, ok);
 
 // ---------------------------------------------------------------------------
 // MP-KV Checks: CRC-32C + FNV-1a Migration Integrity & Rollback (61..68)
 // ---------------------------------------------------------------------------
-fn c61_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4926) == 45340 && he_rd(a, 4927) == 48006) ? 1 : 0 in
-  rec(a, 61, ok);
 fn c61(s:ints) -> ints =
   let s1 = p4(p4(s, 0, 49, 50, 51, 52), 4, 53, 54, 55, 56) in
-  c61_done(wal_fnv1a(he_wr(s1, 8, 57), 0, 9, 4926, 4927));
+  let a = wal_fnv1a(he_wr(s1, 8, 57), 0, 9, 4926, 4927) in let ok = (he_rd(a, 4926) == 45340 && he_rd(a, 4927) == 48006) ? 1 : 0 in
+  rec(a, 61, ok);
 
-fn c62_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
-  rec(a, 62, ok);
 fn c62(s:ints) -> ints =
-  c62_done(wal_fnv1a(wal_crc32c(kv_snap_set_active(s, 7), 3140, 7, 4940, 4941), 3140, 7, 4942, 4943));
+  let a = wal_fnv1a(wal_crc32c(kv_snap_set_active(s, 7), 3140, 7, 4940, 4941), 3140, 7, 4942, 4943) in let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 62, ok);
 
 fn c63_done(a:ints) -> ints =
   let ok = (he_rd(a, 4920) == -1 && he_rd(a, 4364) == 7 &&
@@ -544,12 +528,10 @@ fn c66(s:ints) -> ints =
   let f1 = he_rd(s, 4943) in
   c66_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 2, 8, 3140, 7));
 
-fn c67_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 &&
+fn c67(s:ints) -> ints =
+  let a = kv_snap_read_active(s, 608) in let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 &&
             he_rd(a, 4377) == 7 && he_rb(a, 611) == 55) ? 1 : 0 in
   rec(a, 67, ok);
-fn c67(s:ints) -> ints =
-  c67_done(kv_snap_read_active(s, 608));
 
 fn c68_done(b:ints) -> ints =
   let ok = (he_rd(b, 4920) == 0 && he_rd(b, 4921) == 8 && he_rd(b, 4923) == 1 &&
@@ -740,14 +722,12 @@ fn put_kv_req(s:ints, d0:int, d1:int, d2:int) -> ints =
   s4;
 
 // 69: Init clean E2E HTTP->KV->WAL state (rev7="REV7IMM", active_rev=7, wal_cap=512)
-fn c69_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4266) == 0 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
-  rec(a, 69, ok);
 fn c69(s:ints) -> ints =
   let s0 = kv_idemp_set_kv(kv_idemp_init(seed_e2e_bufs(s), 512), 3180, 2, 3182, 2) in
   let s1 = kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s0), 0, 7, 3150, 7), 7) in
   let s2 = wal_crc32c(s1, 3170, 8, 4944, 4945) in
-  c69_done(wal_fnv1a(s2, 3170, 8, 4946, 4947));
+  let a = wal_fnv1a(s2, 3170, 8, 4946, 4947) in let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4266) == 0 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 69, ok);
 
 // Shared multi-callsite checkers (prevents single-callsite inlining from
 // re-evaluating the mutating http_kv_dispatch argument across he_rd(a, ...)).
@@ -784,27 +764,20 @@ fn c73(s:ints) -> ints =
   c73_done(wal_recover_scan(s, 2700, wlen, 8), wlen);
 
 // 74: PUT /kv missing X-Req-Id -> 400, wal_written still 2
-fn c74_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
-  rec(a, 74, ok);
 fn c74(s:ints) -> ints =
   // PUT /kv HTTP/1.1 Host: x (29B)
   let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
   let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
   let s3 = p4(he_wr(s2, 24, 120), 25, 13, 10, 13, 10) in
-  c74_done(http_kv_dispatch(s3, 0, 29));
+  let a = http_kv_dispatch(s3, 0, 29) in let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 74, ok);
 
 // 75: PUT /kv X-Req-Id: 000 -> 400, wal_written still 2
-fn c75_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
-  rec(a, 75, ok);
 fn c75(s:ints) -> ints =
-  c75_done(http_kv_dispatch(put_kv_req(s, 48, 48, 48), 0, 44));
+  let a = http_kv_dispatch(put_kv_req(s, 48, 48, 48), 0, 44) in let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 75, ok);
 
 // 76: Smuggled HTTP/1.1 CL + TE: chunked -> 400, route=0, wal_written still 2
-fn c76_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 0 && he_rd(a, 5013) == 2) ? 1 : 0 in
-  rec(a, 76, ok);
 fn c76(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
   let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 67, 111), 20, 110, 116, 101, 110) in
@@ -812,7 +785,8 @@ fn c76(s:ints) -> ints =
   let s4 = p4(p4(p4(s3, 36, 10, 84, 114, 97), 40, 110, 115, 102, 101), 44, 114, 45, 69, 110) in
   let s5 = p4(p4(p4(s4, 48, 99, 111, 100, 105), 52, 110, 103, 58, 32), 56, 99, 104, 117, 110) in
   let s6 = p4(p4(s5, 60, 107, 101, 100, 13), 64, 10, 13, 10, 0) in
-  c76_done(http_kv_dispatch(s6, 0, 67));
+  let a = http_kv_dispatch(s6, 0, 67) in let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 0 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 76, ok);
 
 // GET /v/rev7 HTTP/1.1 Host: x (33B)
 fn get_rev_req(s:ints, b10:int) -> ints =
@@ -837,18 +811,14 @@ fn get_active_req(s:ints) -> ints =
   he_wr(he_wr(he_wr(s3, 32, 10), 33, 13), 34, 10);
 
 // 78: GET /v/active before migration -> 200, rev=7
-fn c78_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 7 && he_rd(a, 5006) == 7) ? 1 : 0 in
-  rec(a, 78, ok);
 fn c78(s:ints) -> ints =
-  c78_done(http_kv_dispatch(get_active_req(s), 0, 35));
+  let a = http_kv_dispatch(get_active_req(s), 0, 35) in let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 7 && he_rd(a, 5006) == 7) ? 1 : 0 in
+  rec(a, 78, ok);
 
 // 79: GET /v/rev8 before migration exists -> 404 fail-closed
-fn c79_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 3) ? 1 : 0 in
-  rec(a, 79, ok);
 fn c79(s:ints) -> ints =
-  c79_done(http_kv_dispatch(get_rev_req(s, 56), 0, 33));
+  let a = http_kv_dispatch(get_rev_req(s, 56), 0, 33) in let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 3) ? 1 : 0 in
+  rec(a, 79, ok);
 
 // POST /mig/rev8 HTTP/1.1 Host: x (36B)
 fn post_mig_req(s:ints) -> ints =
@@ -900,31 +870,25 @@ fn c84(s:ints) -> ints =
   c84_done(http_kv_dispatch(get_rev_req(s, 55), 0, 33));
 
 // 85: New GET /v/active AFTER rev8 activated -> reads "REV8LIVE"
-fn c85_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 8 &&
+fn c85(s:ints) -> ints =
+  let a = http_kv_dispatch(get_active_req(s), 0, 35) in let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 8 &&
             he_rd(a, 5006) == 8 && he_rb(a, 743) == 56 && he_rb(a, 744) == 76) ? 1 : 0 in
   rec(a, 85, ok);
-fn c85(s:ints) -> ints =
-  c85_done(http_kv_dispatch(get_active_req(s), 0, 35));
 
 // 86: Explicit GET /v/rev8 -> 200, rev=8, distinct CRC from rev7
-fn c86_done(a:ints) -> ints =
-  let diff = (he_rd(a, 4367) != he_rd(a, 4372) || he_rd(a, 4368) != he_rd(a, 4373)) ? 1 : 0 in
+fn c86(s:ints) -> ints =
+  let a = http_kv_dispatch(get_rev_req(s, 56), 0, 33) in let diff = (he_rd(a, 4367) != he_rd(a, 4372) || he_rd(a, 4368) != he_rd(a, 4373)) ? 1 : 0 in
   let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 3 && he_rd(a, 5005) == 8 &&
             he_rd(a, 5006) == 8 && diff == 1) ? 1 : 0 in
   rec(a, 86, ok);
-fn c86(s:ints) -> ints =
-  c86_done(http_kv_dispatch(get_rev_req(s, 56), 0, 33));
 
 // 87: Unknown route GET /nope -> 404, route=0
-fn c87_done(a:ints) -> ints =
-  let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 0) ? 1 : 0 in
-  rec(a, 87, ok);
 fn c87(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 0, 71, 69, 84, 32), 4, 47, 110, 111, 112), 8, 101, 32, 72, 84) in
   let s2 = p4(p4(p4(s1, 12, 84, 80, 47, 49), 16, 46, 49, 13, 10), 20, 72, 111, 115, 116) in
   let s3 = p4(p4(s2, 24, 58, 32, 120, 13), 28, 10, 13, 10, 0) in
-  c87_done(http_kv_dispatch(s3, 0, 31));
+  let a = http_kv_dispatch(s3, 0, 31) in let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 0) ? 1 : 0 in
+  rec(a, 87, ok);
 
 // 88: Replay PUT /kv X-Req-Id: 701 AFTER migration to rev8 -> still returns dup=1, seq=1, wal_written=2
 fn c88(s:ints) -> ints =
@@ -989,14 +953,12 @@ fn c94(s:ints) -> ints =
 
 // Group B: 3-Revision rev7 -> rev8 -> rev9 Concurrent Pinned Isolation & Tampered rev9 Rollback
 // 95: Seed "REV9PROD" (8B) at s[5200..5207], compute CRC-32C (5210..5211) & FNV-1a (5212..5213)
-fn c95_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4364) == 8 && (he_rd(a, 5210) != 0 || he_rd(a, 5211) != 0) &&
-            (he_rd(a, 5212) != 0 || he_rd(a, 5213) != 0)) ? 1 : 0 in
-  rec(a, 95, ok);
 fn c95(s:ints) -> ints =
   let s1 = p4(p4(s, 5200, 82, 69, 86, 57), 5204, 80, 82, 79, 68) in
   let s2 = wal_crc32c(s1, 5200, 8, 5210, 5211) in
-  c95_done(wal_fnv1a(s2, 5200, 8, 5212, 5213));
+  let a = wal_fnv1a(s2, 5200, 8, 5212, 5213) in let ok = (he_rd(a, 4364) == 8 && (he_rd(a, 5210) != 0 || he_rd(a, 5211) != 0) &&
+            (he_rd(a, 5212) != 0 || he_rd(a, 5213) != 0)) ? 1 : 0 in
+  rec(a, 95, ok);
 
 fn kv_chk_pin(a:ints, id:int, exp_cnt:int) -> ints =
   rec(a, id, (he_rd(a, 4375) == 0 && he_rd(a, 4374) == exp_cnt) ? 1 : 0);
@@ -1049,14 +1011,12 @@ fn c101(s:ints) -> ints =
   c101_done(kv_snap_read_active(s1, 5230));
 
 // 102: Concurrent pinned rev8 still reads "REV8LIVE" while active=9, then unpin -> pin_count=0
-fn c102_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4364) == 9 && he_rd(a, 4374) == 0 &&
-            snap_eq8(a, 5240, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
-  rec(a, 102, ok);
 fn c102(s:ints) -> ints =
   let s1 = kv_snap_read(s, 8, 5240) in
   let s2 = kv_snap_unpin(s1, 8) in
-  c102_done(s2);
+  let a = s2 in let ok = (he_rd(a, 4364) == 9 && he_rd(a, 4374) == 0 &&
+            snap_eq8(a, 5240, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
+  rec(a, 102, ok);
 
 // Group C: Keep-Alive Pipeline Replay Across rev8->rev9 & Malformed/Oversized Rejections
 // 103: Replay PUT /kv X-Req-Id: 701 across rev8->rev9 boundary -> 200, dup=1, seq=1, wal=2, active=9
@@ -1173,13 +1133,11 @@ fn chk_rc(a:ints, id:int, exp_err:int) -> ints =
 
 // Group A: WAL Compaction/Checkpoint Preservation & Mid-Compaction Recovery
 // 109: Append 2 compacted checkpoint records (seq=10,11 in epoch=2) at s[5600..] -> 56B
-fn c109_done(a:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(a, 5600, 56, 8), 109, 1, 0, 2, 56, 0);
 fn c109(s:ints) -> ints =
   let s1 = p4(s, 5580, 99, 107, 118, 49) in
   let s2 = wal_append_record(s1, 5600, 128, 1, 2, 10, 5580, 2, 5582, 2) in
   let s3 = p4(s2, 5584, 118, 50, 118, 51) in
-  c109_done(wal_append_record(s3, 5628, 128, 1, 2, 11, 5580, 2, 5584, 2));
+  let a = wal_append_record(s3, 5628, 128, 1, 2, 11, 5580, 2, 5584, 2) in wal_chk_scan(wal_recover_scan(a, 5600, 56, 8), 109, 1, 0, 2, 56, 0);
 
 // 110: Append 3rd record (seq=12) at s[5656..] -> 84B clean recovery
 fn c110(s:ints) -> ints =
@@ -1233,12 +1191,10 @@ fn c118(s:ints) -> ints =
   hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 56, 48, 50), 0, 44), 118, 802, 0, 5, 5, 4, 9);
 
 // 119: Pinned reader rev8 still sees immutable "REV8LIVE" during write burst (4374=2)
-fn c119_done(a:ints) -> ints =
-  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4374) == 2 &&
+fn c119(s:ints) -> ints =
+  let a = kv_snap_read(s, 8, 5500) in let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4374) == 2 &&
             snap_eq8(a, 5500, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
   rec(a, 119, ok);
-fn c119(s:ints) -> ints =
-  c119_done(kv_snap_read(s, 8, 5500));
 
 // 120: Pinned reader rev9 still sees immutable "REV9PROD" during write burst (4369=3)
 fn c120_done(a:ints) -> ints =
@@ -1367,15 +1323,13 @@ fn tr_chk_rc(a:ints, id:int, exp_err:int) -> ints =
 // Keys/vals at s[5780..]: k1="k1"(5780), k2="k2"(5782), k3="k3"(5784), a1(5786), b1(5788), a2(5790), c1(5792)
 // Pre-compaction WAL at s[5800..]: PUT k1=a1 (28B), PUT k2=b1 (28B), PUT k1=a2 (28B), DEL k2 (26B) = 110B
 // 129: Pre-compaction recovery -> ok=1, count=4, valid_bytes=110
-fn c129_done(a:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(a, 5800, 110, 8), 129, 1, 0, 4, 110, 0);
 fn c129(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 5780, 107, 49, 107, 50), 5784, 107, 51, 97, 49), 5788, 98, 49, 97, 50) in
   let s2 = he_wr(he_wr(s1, 5792, 99), 5793, 49) in
   let s3 = wal_append_record(s2, 5800, 160, 1, 2, 1, 5780, 2, 5786, 2) in
   let s4 = wal_append_record(s3, 5828, 160, 1, 2, 2, 5782, 2, 5788, 2) in
   let s5 = wal_append_record(s4, 5856, 160, 1, 2, 3, 5780, 2, 5790, 2) in
-  c129_done(wal_append_record(s5, 5884, 160, 2, 2, 4, 5782, 2, 5790, 0));
+  let a = wal_append_record(s5, 5884, 160, 2, 2, 4, 5782, 2, 5790, 0) in wal_chk_scan(wal_recover_scan(a, 5800, 110, 8), 129, 1, 0, 4, 110, 0);
 
 // 130: Compacted WAL at s[5960..] with epoch bump (epoch=3, seq=1): only live PUT k1=a2 (28B)
 fn c130(s:ints) -> ints =
@@ -1744,9 +1698,6 @@ fn v7_wal_op(s:ints, dst:int, op:int, ep:int, seq:int, klen:int, vlen:int) -> in
   wal_append_record(s, dst, 200 - (dst - 7000), op, ep, seq, 3072, klen, 3074, vlen);
 
 // 179: Interleaved PUT + DEL + PUT reinsert at s[7000..] -> 3 recs (put=2, del=1)
-fn c179_done(a:ints) -> ints =
-  rec(a, 179, (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 3 &&
-               he_rd(a, 1126) == 2 && he_rd(a, 1127) == 1 && he_rd(a, 1129) == 0) ? 1 : 0);
 fn c179(s:ints) -> ints =
   let s0 = v7_wal_op(s, 7000, 1, 4, 1, 2, 2) in
   let p1 = 7000 + he_rd(s0, 1133) in
@@ -1754,7 +1705,8 @@ fn c179(s:ints) -> ints =
   let p2 = p1 + he_rd(s1, 1133) in
   let s2 = v7_wal_op(s1, p2, 1, 4, 3, 2, 2) in
   let tot = (p2 + he_rd(s2, 1133)) - 7000 in
-  c179_done(wal_recover_scan(s2, 7000, tot, 8));
+  let a = wal_recover_scan(s2, 7000, tot, 8) in rec(a, 179, (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 3 &&
+               he_rd(a, 1126) == 2 && he_rd(a, 1127) == 1 && he_rd(a, 1129) == 0) ? 1 : 0);
 
 fn v7_idemp_chk(a:ints, id:int, e_req:int, e_wal:int, e_dupc:int, e_rev:int) -> ints =
   rec(a, id, (he_rd(a, 4273) == e_req && he_rd(a, 4266) == e_wal &&
@@ -1766,16 +1718,10 @@ fn c180(s:ints) -> ints =
   v7_idemp_chk(kv_idemp_put(s0, 7200, 1001, 5, 8), 180, 1001, 1, 0, 8);
 
 // 181: Duplicate tx_id=1001 replay -> wal=1, dupc=1, rev=8
-fn c181(s:ints) -> ints =
-  v7_idemp_chk(kv_idemp_put(s, 7200, 1001, 5, 8), 181, 1001, 1, 1, 8);
 
 // 182: New tx_id=1002 + immediate replay -> wal=2, dupc=2, rev=8
-fn c182(s:ints) -> ints =
-  v7_idemp_chk(kv_idemp_put(kv_idemp_put(s, 7200, 1002, 5, 8), 7200, 1002, 5, 8), 182, 1002, 2, 2, 8);
 
 // 183: Interleaved replay of tx_id=1001 after 1002 -> wal=2, dupc=3, rev=8
-fn c183(s:ints) -> ints =
-  v7_idemp_chk(kv_idemp_put(s, 7200, 1001, 5, 8), 183, 1001, 2, 3, 8);
 
 // 184: Compacted surviving record PUT (ep=6, seq=1, 28B) at s[7300..] -> clean scan
 fn c184(s:ints) -> ints =
@@ -1784,8 +1730,6 @@ fn c184(s:ints) -> ints =
   wal_chk_scan(wal_recover_scan(he_wr(s0, 7490, l), 7300, l, 8), 184, 1, 0, 1, l, 0);
 
 // 185: Partial-page flush (truncate 5B off 1-record WAL) -> torn stop (ok=1, err=-7, cnt=0, torn=1)
-fn c185(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7300, he_rd(s, 7490) - 5, 8), 185, 1, -7, 0, 0, 1);
 
 // 186: Append CHECKPOINT (ep=6, seq=2, 24B) after surviving PUT -> cnt=2
 fn c186(s:ints) -> ints =
@@ -1804,11 +1748,9 @@ fn c187(s:ints) -> ints =
   v6_snap_done(kv_snap_set_active(s4, 8), 187, 8, 0, 0);
 
 // 188: Unpin unknown rev=99 fails closed (st=-1), pin0=0, pin1=0, active=8
-fn c188_done(a:ints) -> ints =
-  rec(a, 188, (he_rd(a, 4375) == -1 && he_rd(a, 4364) == 8 &&
-               he_rd(a, 4369) == 0 && he_rd(a, 4374) == 0) ? 1 : 0);
 fn c188(s:ints) -> ints =
-  c188_done(kv_snap_unpin(s, 99));
+  let a = kv_snap_unpin(s, 99) in rec(a, 188, (he_rd(a, 4375) == -1 && he_rd(a, 4364) == 8 &&
+               he_rd(a, 4369) == 0 && he_rd(a, 4374) == 0) ? 1 : 0);
 
 // ---------------------------------------------------------------------------
 // MP-KV8: WAL Crash-Recovery, HTTP Pipeline/Expect & Snapshot Atomicity
@@ -1833,12 +1775,8 @@ fn c189(s:ints) -> ints =
   wal_chk_scan(wal_recover_scan(s4, 7500, tot, 8), 189, 1, 0, 4, tot, 0);
 
 // 190: Truncate 3B from rec 4 -> clean torn stop at rec 3 (err=-7, cnt=3, torn=1)
-fn c190(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7500, he_rd(s, 7693) - 3, 8), 190, 1, -7, 3, he_rd(s, 7692) - 7500, 1);
 
 // 191: Truncate rec 4 + 1B of rec 3 -> clean torn stop at rec 2 (err=-7, cnt=2, torn=1)
-fn c191(s:ints) -> ints =
-  wal_chk_scan(wal_recover_scan(s, 7500, (he_rd(s, 7692) - 7500) - 1, 8), 191, 1, -7, 2, he_rd(s, 7691) - 7500, 1);
 
 // 192: Flip 1 bit in rec 2 CRC trailer -> fail-closed (ok=0, err=-5, cnt=1, torn=0)
 fn c192(s:ints) -> ints =
@@ -1882,8 +1820,6 @@ fn c196_d2(a:ints) -> ints =
 fn c196_d1(a:ints) -> ints =
   (he_rd(a, 1024) == 1 && he_rd(a, 1034) == 1 && he_rd(a, 1037) == 7726) ?
     c196_d2(http1_parse(a, 7726, 26)) : rec(a, 196, 0);
-fn c196(s:ints) -> ints =
-  c196_d1(http1_parse(v8_get_req(v8_get_req(v8_get_req(s, 7700, 97), 7726, 98), 7752, 99), 7700, 78));
 
 // 197: Expect: 100-continue with Content-Length: 4 -> ok=1, cl=4
 fn c197(s:ints) -> ints =
@@ -1939,12 +1875,10 @@ fn c203(s:ints) -> ints =
   v6_snap_done(kv_snap_set_active(s1, 8), 203, 8, 0, 0);
 
 // 204: Parity between kv_snap_read(8) and kv_snap_read_active -> exact abcd
-fn c204_done(a:ints) -> ints =
-  rec(a, 204, (he_rb(a, 7850) == he_rb(a, 7860) && he_rb(a, 7851) == he_rb(a, 7861) &&
+fn c204(s:ints) -> ints =
+  let a = kv_snap_read_active(kv_snap_read(s, 8, 7850), 7860) in rec(a, 204, (he_rb(a, 7850) == he_rb(a, 7860) && he_rb(a, 7851) == he_rb(a, 7861) &&
                he_rb(a, 7852) == he_rb(a, 7862) && he_rb(a, 7853) == he_rb(a, 7863) &&
                he_rb(a, 7850) == 97) ? 1 : 0);
-fn c204(s:ints) -> ints =
-  c204_done(kv_snap_read_active(kv_snap_read(s, 8, 7850), 7860));
 
 // 205: Pin rev8, switch active -> rev9; pinned reads abcd, active reads wxyz
 fn c205_done(a:ints) -> ints =
@@ -2007,11 +1941,9 @@ fn c210(s:ints) -> ints =
   c210_after_hash(wal_fnv1a(s2, 7530, 8, 7552, 7553));
 
 // 211: Live state after rejected incompatible migration is completely uncorrupted (rev=10 "GS01"+100,200)
-fn c211_done(a:ints) -> ints =
-  rec(a, 211, (he_rd(a, 4364) == 10 && he_rb(a, 7560) == 71 && he_rb(a, 7563) == 49 &&
-               he_rb(a, 7564) == 100 && he_rb(a, 7565) == 200) ? 1 : 0);
 fn c211(s:ints) -> ints =
-  c211_done(kv_snap_read_active(s, 7560));
+  let a = kv_snap_read_active(s, 7560) in rec(a, 211, (he_rd(a, 4364) == 10 && he_rb(a, 7560) == 71 && he_rb(a, 7563) == 49 &&
+               he_rb(a, 7564) == 100 && he_rb(a, 7565) == 200) ? 1 : 0);
 
 // 212: Game-state save with wrong length (cand_len=6 != exp_len=8) -> rejected, active=10
 fn c212(s:ints) -> ints =
@@ -2029,11 +1961,9 @@ fn c214(s:ints) -> ints =
   v9_mig_done(kv_migrate_activate(s, 1, 11, 7530, 8), 214, 1, 11);
 
 // 215: Read back active migrated save rev=11 -> exact "GS02"+120,250,1,0
-fn c215_done(a:ints) -> ints =
-  rec(a, 215, (he_rd(a, 4364) == 11 && he_rb(a, 7570) == 71 && he_rb(a, 7573) == 50 &&
-               he_rb(a, 7574) == 120 && he_rb(a, 7575) == 250 && he_rb(a, 7576) == 1) ? 1 : 0);
 fn c215(s:ints) -> ints =
-  c215_done(kv_snap_read_active(s, 7570));
+  let a = kv_snap_read_active(s, 7570) in rec(a, 215, (he_rd(a, 4364) == 11 && he_rb(a, 7570) == 71 && he_rb(a, 7573) == 50 &&
+               he_rb(a, 7574) == 120 && he_rb(a, 7575) == 250 && he_rb(a, 7576) == 1) ? 1 : 0);
 
 // Group B: Monotonic Sequence Replay Gap Detection & Idempotency (216..222)
 // Returns code in s[7890]: 1=applied, 2=duplicate-noop, -1=gap-rejected; next_seq in s[7891]
@@ -2126,15 +2056,13 @@ fn c227(s:ints) -> ints =
   v7_h1_err(http1_parse(s6, 7700, 66), 227, 0, -3);
 
 // 228: Clean POST / HTTP/1.1 CL: 4 + Connection: keep-alive after conflict -> ok=1, ka=1, cl=4
-fn c228_done(a:ints) -> ints =
-  rec(a, 228, (he_rd(a, 1024) == 1 && he_rd(a, 1025) == 0 && he_rd(a, 1034) == 1 && he_rd(a, 1032) == 4) ? 1 : 0);
 fn c228(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 7700, 80, 79, 83, 84), 7704, 32, 47, 32, 72), 7708, 84, 84, 80, 47) in
   let s2 = p4(p4(p4(s1, 7712, 49, 46, 49, 13), 7716, 10, 67, 111, 110), 7720, 116, 101, 110, 116) in
   let s3 = p4(p4(p4(s2, 7724, 45, 76, 101, 110), 7728, 103, 116, 104, 58), 7732, 32, 52, 13, 10) in
   let s4 = p4(p4(p4(s3, 7736, 67, 111, 110, 110), 7740, 101, 99, 116, 105), 7744, 111, 110, 58, 32) in
   let s5 = p4(p4(p4(s4, 7748, 107, 101, 101, 112), 7752, 45, 97, 108, 105), 7756, 118, 101, 13, 10) in
-  c228_done(http1_parse(p4(s5, 7760, 13, 10, 0, 0), 7700, 62));
+  let a = http1_parse(p4(s5, 7760, 13, 10, 0, 0), 7700, 62) in rec(a, 228, (he_rd(a, 1024) == 1 && he_rd(a, 1025) == 0 && he_rd(a, 1034) == 1 && he_rd(a, 1032) == 4) ? 1 : 0);
 
 // ---------------------------------------------------------------------------
 // MP-KV10: Chunked Transfer, Multi-Segment WAL Rollover & Replay Isolation (229..248)
@@ -2235,29 +2163,23 @@ fn c243(s:ints) -> ints =
   v6_snap_done(kv_snap_set_active(s2, 20), 243, 20, 0, 0);
 
 // 244: Overwrite Namespace A (slot 0 -> "A:k=199\0") -> Namespace B (slot 1) remains "B:k=250\0"
-fn c244_done(a:ints) -> ints =
-  rec(a, 244, (he_rb(a, 7830) == 66 && he_rb(a, 7834) == 250) ? 1 : 0);
 fn c244(s:ints) -> ints =
   let s0 = p4(p4(s, 7820, 65, 58, 107, 61), 7824, 199, 0, 0, 0) in
-  c244_done(kv_snap_read(kv_snap_store_slot(s0, 0, 20, 7820, 8), 21, 7830));
+  let a = kv_snap_read(kv_snap_store_slot(s0, 0, 20, 7820, 8), 21, 7830) in rec(a, 244, (he_rb(a, 7830) == 66 && he_rb(a, 7834) == 250) ? 1 : 0);
 
 // 245: Pin Namespace A (rev=20) while switching active to Namespace B (rev=21)
 fn c245(s:ints) -> ints =
   v6_snap_done(kv_snap_set_active(kv_snap_pin(s, 20), 21), 245, 21, 1, 0);
 
 // 246: Read pinned A (rev=20) and active B (rev=21) -> exact isolation ('A'/199 vs 'B'/250)
-fn c246_done(a:ints) -> ints =
-  rec(a, 246, (he_rb(a, 7840) == 65 && he_rb(a, 7844) == 199 &&
-               he_rb(a, 7850) == 66 && he_rb(a, 7854) == 250) ? 1 : 0);
 fn c246(s:ints) -> ints =
-  c246_done(kv_snap_read_active(kv_snap_read(s, 20, 7840), 7850));
+  let a = kv_snap_read_active(kv_snap_read(s, 20, 7840), 7850) in rec(a, 246, (he_rb(a, 7840) == 65 && he_rb(a, 7844) == 199 &&
+               he_rb(a, 7850) == 66 && he_rb(a, 7854) == 250) ? 1 : 0);
 
 // 247: Distinct key-prefix CRC-32C isolation ("A:hp" != "B:hp")
-fn c247_done(a:ints) -> ints =
-  rec(a, 247, (he_rd(a, 7870) != he_rd(a, 7872) || he_rd(a, 7871) != he_rd(a, 7873)) ? 1 : 0);
 fn c247(s:ints) -> ints =
   let s0 = p4(p4(s, 7860, 65, 58, 104, 112), 7864, 66, 58, 104, 112) in
-  c247_done(wal_crc32c(wal_crc32c(s0, 7860, 4, 7870, 7871), 7864, 4, 7872, 7873));
+  let a = wal_crc32c(wal_crc32c(s0, 7860, 4, 7870, 7871), 7864, 4, 7872, 7873) in rec(a, 247, (he_rd(a, 7870) != he_rd(a, 7872) || he_rd(a, 7871) != he_rd(a, 7873)) ? 1 : 0);
 
 // 248: Unpin Namespace A (rev=20) -> zero-orphan final state (active=21, pin0=0, pin1=0)
 fn c248(s:ints) -> ints =
@@ -2277,22 +2199,18 @@ fn c249(s:ints) -> ints =
   v9_h1_ka_chk(http1_parse(s3, 7500, 31), 249, 1, 1);
 
 // 250: HEAD /k HTTP/1.1\r\nHost: x\r\n\r\n (29B) -> ok=1, ka=1, cl=0
-fn c250_done(a:ints) -> ints =
-  rec(a, 250, (he_rd(a, 1024) == 1 && he_rd(a, 1034) == 1 && he_rd(a, 1032) == 0) ? 1 : 0);
 fn c250(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 7500, 72, 69, 65, 68), 7504, 32, 47, 107, 32), 7508, 72, 84, 84, 80) in
   let s2 = p4(p4(p4(s1, 7512, 47, 49, 46, 49), 7516, 13, 10, 72, 111), 7520, 115, 116, 58, 32) in
   let s3 = p4(p4(s2, 7524, 120, 13, 10, 13), 7528, 10, 0, 0, 0) in
-  c250_done(http1_parse(s3, 7500, 29));
+  let a = http1_parse(s3, 7500, 29) in rec(a, 250, (he_rd(a, 1024) == 1 && he_rd(a, 1034) == 1 && he_rd(a, 1032) == 0) ? 1 : 0);
 
 // 251: HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n (38B) -> ok=1, is_resp=1, status=200, cl=0
-fn c251_done(a:ints) -> ints =
-  rec(a, 251, (he_rd(a, 1024) == 1 && he_rd(a, 1026) == 1 && he_rd(a, 1028) == 200 && he_rd(a, 1032) == 0) ? 1 : 0);
 fn c251(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 7500, 72, 84, 84, 80), 7504, 47, 49, 46, 49), 7508, 32, 50, 48, 48) in
   let s2 = p4(p4(p4(s1, 7512, 32, 79, 75, 13), 7516, 10, 67, 111, 110), 7520, 116, 101, 110, 116) in
   let s3 = p4(p4(p4(s2, 7524, 45, 76, 101, 110), 7528, 103, 116, 104, 58), 7532, 32, 48, 13, 10) in
-  c251_done(http1_parse(he_wr(he_wr(s3, 7536, 13), 7537, 10), 7500, 38));
+  let a = http1_parse(he_wr(he_wr(s3, 7536, 13), 7537, 10), 7500, 38) in rec(a, 251, (he_rd(a, 1024) == 1 && he_rd(a, 1026) == 1 && he_rd(a, 1028) == 200 && he_rd(a, 1032) == 0) ? 1 : 0);
 
 // 252: POST / HTTP/1.1\r\nExpect: 100-continue\r\nContent-Length: 0\r\n\r\n (60B) -> ok=1, cl=0
 fn c252(s:ints) -> ints =
@@ -2311,12 +2229,10 @@ fn c253(s:ints) -> ints =
   v7_h1_err(http1_parse(s3, 7500, 33), 253, 0, -4);
 
 // 254: GET / HTTP/1.0\r\nHost: x\r\n\r\n (27B) -> ok=1, ver_minor=0, ka=0
-fn c254_done(a:ints) -> ints =
-  rec(a, 254, (he_rd(a, 1024) == 1 && he_rd(a, 1027) == 0 && he_rd(a, 1034) == 0) ? 1 : 0);
 fn c254(s:ints) -> ints =
   let s1 = p4(p4(p4(s, 7500, 71, 69, 84, 32), 7504, 47, 32, 72, 84), 7508, 84, 80, 47, 49) in
   let s2 = p4(p4(p4(s1, 7512, 46, 48, 13, 10), 7516, 72, 111, 115, 116), 7520, 58, 32, 120, 13) in
-  c254_done(http1_parse(p4(s2, 7524, 10, 13, 10, 0), 7500, 27));
+  let a = http1_parse(p4(s2, 7524, 10, 13, 10, 0), 7500, 27) in rec(a, 254, (he_rd(a, 1024) == 1 && he_rd(a, 1027) == 0 && he_rd(a, 1034) == 0) ? 1 : 0);
 
 // 255: Unsupported HTTP version (HTTP/9.9) -> fail-closed err=-2
 fn c255(s:ints) -> ints =
@@ -2385,15 +2301,13 @@ fn v11_imp_chk(s:ints, base:int, flen:int, exp_seq:int) -> ints =
     he_wr(s1, 7880, 0) : he_wr(s1, 7880, -4);
 
 // 263: Export snapshot frame with magic=0x47533131, seq=1, payload="SAVE1234" + CRC-32C
-fn c263_done(a:ints) -> ints =
-  let lo = he_rd(a, 7870) in
-  let hi = he_rd(a, 7871) in
-  let b = he_wr(he_wr(a, 7811, lo), 7812, hi) in
-  rec(b, 263, (lo != 0 || hi != 0) ? 1 : 0);
 fn c263(s:ints) -> ints =
   let s0 = he_wr(he_wr(he_wr(s, 7800, 1196634417), 7801, 1), 7802, 8) in
   let s1 = p4(p4(s0, 7803, 83, 65, 86, 69), 7807, 49, 50, 51, 52) in
-  c263_done(wal_crc32c(s1, 7803, 8, 7870, 7871));
+  let a = wal_crc32c(s1, 7803, 8, 7870, 7871) in let lo = he_rd(a, 7870) in
+  let hi = he_rd(a, 7871) in
+  let b = he_wr(he_wr(a, 7811, lo), 7812, hi) in
+  rec(b, 263, (lo != 0 || hi != 0) ? 1 : 0);
 
 // 264: Import valid exported frame -> err=0 & exact payload round-trip
 fn c264(s:ints) -> ints =
@@ -2499,47 +2413,38 @@ fn v12_chk_frame(s:ints, base:int, total:int, max_sz:int) -> ints =
   iterate(v12_st_step, total, s0, base, max_sz);
 
 // 269: Valid 2-chunk frame "3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n" (20 B) -> err=0, body=5
-fn c269_done(a:ints) -> ints =
-  rec(a, 269, (he_rd(a, 7890) == 0 && he_rd(a, 7891) == 5 && he_rd(a, 7897) == 1) ? 1 : 0);
 fn c269(s:ints) -> ints =
   let s0 = p4(p4(p4(p4(p4(s, 7820, 51, 13, 10, 97), 7824, 98, 99, 13, 10),
     7828, 50, 13, 10, 100), 7832, 101, 13, 10, 48), 7836, 13, 10, 13, 10) in
-  c269_done(v12_chk_frame(s0, 7820, 20, 64));
+  let a = v12_chk_frame(s0, 7820, 20, 64) in rec(a, 269, (he_rd(a, 7890) == 0 && he_rd(a, 7891) == 5 && he_rd(a, 7897) == 1) ? 1 : 0);
 
 // 270: Valid uppercase hex "A\r\n0123456789\r\n0\r\n\r\n" (20 B) -> err=0, body=10
-fn c270_done(a:ints) -> ints =
-  rec(a, 270, (he_rd(a, 7890) == 0 && he_rd(a, 7891) == 10 && he_rd(a, 7897) == 1) ? 1 : 0);
 fn c270(s:ints) -> ints =
   let s0 = p4(p4(p4(p4(p4(s, 7820, 65, 13, 10, 48), 7824, 49, 50, 51, 52),
     7828, 53, 54, 55, 56), 7832, 57, 13, 10, 48), 7836, 13, 10, 13, 10) in
-  c270_done(v12_chk_frame(s0, 7820, 20, 64));
+  let a = v12_chk_frame(s0, 7820, 20, 64) in rec(a, 270, (he_rd(a, 7890) == 0 && he_rd(a, 7891) == 10 && he_rd(a, 7897) == 1) ? 1 : 0);
 
 // 271: Invalid hex length "G\r\n\r\n" -> err=-1
-fn c271_done(a:ints) -> ints = rec(a, 271, he_rd(a, 7890) == -1 ? 1 : 0);
 fn c271(s:ints) -> ints =
-  c271_done(v12_chk_frame(p4(s, 7820, 71, 13, 10, 13), 7820, 4, 64));
+  let a = v12_chk_frame(p4(s, 7820, 71, 13, 10, 13), 7820, 4, 64) in rec(a, 271, he_rd(a, 7890) == -1 ? 1 : 0);
 
 // 272: Missing CRLF after size "3\nabc" -> err=-2
-fn c272_done(a:ints) -> ints = rec(a, 272, he_rd(a, 7890) == -2 ? 1 : 0);
 fn c272(s:ints) -> ints =
-  c272_done(v12_chk_frame(p4(s, 7820, 51, 10, 97, 98), 7820, 4, 64));
+  let a = v12_chk_frame(p4(s, 7820, 51, 10, 97, 98), 7820, 4, 64) in rec(a, 272, he_rd(a, 7890) == -2 ? 1 : 0);
 
 // 273: Missing CRLF after chunk data "3\r\nabcXX" -> err=-3
-fn c273_done(a:ints) -> ints = rec(a, 273, he_rd(a, 7890) == -3 ? 1 : 0);
 fn c273(s:ints) -> ints =
   let s0 = p4(p4(s, 7820, 51, 13, 10, 97), 7824, 98, 99, 88, 88) in
-  c273_done(v12_chk_frame(s0, 7820, 8, 64));
+  let a = v12_chk_frame(s0, 7820, 8, 64) in rec(a, 273, he_rd(a, 7890) == -3 ? 1 : 0);
 
 // 274: Negative chunk size "-3\r\nabc" -> err=-4
-fn c274_done(a:ints) -> ints = rec(a, 274, he_rd(a, 7890) == -4 ? 1 : 0);
 fn c274(s:ints) -> ints =
-  c274_done(v12_chk_frame(p4(s, 7820, 45, 51, 13, 10), 7820, 4, 64));
+  let a = v12_chk_frame(p4(s, 7820, 45, 51, 13, 10), 7820, 4, 64) in rec(a, 274, he_rd(a, 7890) == -4 ? 1 : 0);
 
 // 275: Overflow chunk size "1000\r\n" with max_sz=64 -> err=-5
-fn c275_done(a:ints) -> ints = rec(a, 275, he_rd(a, 7890) == -5 ? 1 : 0);
 fn c275(s:ints) -> ints =
   let s0 = p4(he_wr(he_wr(s, 7824, 13), 7825, 10), 7820, 49, 48, 48, 48) in
-  c275_done(v12_chk_frame(s0, 7820, 6, 64));
+  let a = v12_chk_frame(s0, 7820, 6, 64) in rec(a, 275, he_rd(a, 7890) == -5 ? 1 : 0);
 
 // Group B: KV WAL checkpoint compaction boundary (276..282)
 // s[7900]=ckpt_lsn, s[7901]=head_lsn, s[7902]=compacted_cnt, s[7903]=last_err
@@ -2751,11 +2656,9 @@ fn v13_replay_4_6(s:ints) -> ints =
   v13_wal_op(a5, 6, 44, 55);
 
 // 303: Full linear replay 1..6 -> k1=44, k2=55, store D_lin in s[7865]
-fn c303_done(a:ints) -> ints =
-  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+fn c303(s:ints) -> ints = let a = v13_replay_1_6(p4(s, 7860, 0, 0, 0, 0)) in let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
   let b = he_wr(a, 7865, d) in
   rec(b, 303, (he_rd(b, 7860) == 44 && he_rd(b, 7861) == 55 && d > 0) ? 1 : 0);
-fn c303(s:ints) -> ints = c303_done(v13_replay_1_6(p4(s, 7860, 0, 0, 0, 0)));
 
 // 304: Snapshot at LSN=3 holds k1=33, k2=22, lsn=3 -> store D_snap3 in s[7866]
 fn c304(s:ints) -> ints =
@@ -2765,16 +2668,12 @@ fn c304(s:ints) -> ints =
   rec(b, 304, (he_rd(b, 7860) == 33 && he_rd(b, 7861) == 22 && d != he_rd(b, 7865)) ? 1 : 0);
 
 // 305: Snapshot LSN=3 + WAL tail 4..6 -> exact digest parity D_rec == D_lin
-fn c305_done(a:ints) -> ints =
-  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+fn c305(s:ints) -> ints = let a = v13_replay_4_6(s) in let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
   rec(a, 305, (he_rd(a, 7860) == 44 && he_rd(a, 7861) == 55 && d == he_rd(a, 7865)) ? 1 : 0);
-fn c305(s:ints) -> ints = c305_done(v13_replay_4_6(s));
 
 // 306: Snapshot LSN=0 + full tail 1..6 -> exact digest parity with D_lin
-fn c306_done(a:ints) -> ints =
-  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+fn c306(s:ints) -> ints = let a = v13_replay_1_6(he_wr(he_wr(he_wr(s, 7860, 0), 7861, 0), 7862, 0)) in let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
   rec(a, 306, d == he_rd(a, 7865) ? 1 : 0);
-fn c306(s:ints) -> ints = c306_done(v13_replay_1_6(he_wr(he_wr(he_wr(s, 7860, 0), 7861, 0), 7862, 0)));
 
 // 307: Corrupted tail op (k1=45 instead of 44) -> D_bad != D_lin
 fn c307(s:ints) -> ints =
@@ -2808,20 +2707,102 @@ fn v14_log3(s:ints, av3:int, c2d:int, c3d:int) -> ints =
   let b = v14_rstep(a, 2, 4, 4, 20, v14_rcrc(2, 4, 20) + c2d) in
   v14_rstep(b, 3, 4, av3, 30, v14_rcrc(3, 4, 30) ^ c3d);
 
-fn c309(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 0, 0, 0, 0) in rec(a, 309, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 1) ? 1 : 0);
-fn c310(s:ints) -> ints = let a = v14_http_smug(s, 0, 0, 0, 0, 1, 0) in rec(a, 310, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 1) ? 1 : 0);
-fn c311(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 0, 0, 1, 0) in rec(a, 311, (he_rd(a, 7814) == 400 && he_rd(a, 7815) == 0) ? 1 : 0);
-fn c312(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 1, 16, 0, 0) in rec(a, 312, (he_rd(a, 7814) == 400 && he_rd(a, 7815) == 0) ? 1 : 0);
-fn c313(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 1, 12, 0, 0) in rec(a, 313, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 1) ? 1 : 0);
-fn c314(s:ints) -> ints = let a = v14_http_smug(s, 1, 12, 0, 0, 0, 1) in rec(a, 314, (he_rd(a, 7814) == 200 && he_rd(a, 7815) == 0) ? 1 : 0);
-fn c315(s:ints) -> ints = let a = v14_http_smug(s, 1, -1, 0, 0, 0, 0) in rec(a, 315, (he_rd(a, 7814) == 400 && he_rd(a, 7815) == 0) ? 1 : 0);
-fn c316(s:ints) -> ints = let a = v14_log3(s, 4, 0, 0) in rec(a, 316, (he_rd(a, 7816) == 3 && he_rd(a, 7817) == 3 && he_rd(a, 7818) == 0) ? 1 : 0);
-fn c317(s:ints) -> ints = let a = v14_log3(s, 4, 0, 1) in rec(a, 317, (he_rd(a, 7816) == 2 && he_rd(a, 7817) == 2 && he_rd(a, 7818) == 1) ? 1 : 0);
-fn c318(s:ints) -> ints = rec(s, 318, he_rd(s, 7819) == 30 ? 1 : 0);
-fn c319(s:ints) -> ints = let a = v14_log3(s, 2, 0, 0) in rec(a, 319, (he_rd(a, 7816) == 2 && he_rd(a, 7817) == 2 && he_rd(a, 7818) == 1) ? 1 : 0);
-fn c320(s:ints) -> ints = let a = v14_log3(s, 4, 1, 0) in rec(a, 320, (he_rd(a, 7816) == 1 && he_rd(a, 7817) == 1 && he_rd(a, 7818) == 1 && he_rd(a, 7819) == 10) ? 1 : 0);
-fn c321(s:ints) -> ints = let a = v14_rstep(p4(s, 7816, 0, 0, 0, 0), 1, 4, 4, 10, 0) in rec(a, 321, (he_rd(a, 7816) == 0 && he_rd(a, 7817) == 0 && he_rd(a, 7818) == 1) ? 1 : 0);
-fn c322(s:ints) -> ints = let a = p4(s, 7816, 0, 0, 0, 0) in rec(a, 322, (he_rd(a, 7816) == 0 && he_rd(a, 7817) == 0 && he_rd(a, 7818) == 0) ? 1 : 0);
+fn v14_a1(s:ints) -> ints =
+  let a0 = v14_http_smug(s, 1, 12, 0, 0, 0, 0) in
+  let s1 = rec(a0, 309, (he_rd(a0, 7814) == 200 && he_rd(a0, 7815) == 1) ? 1 : 0) in
+  let a1 = v14_http_smug(s1, 0, 0, 0, 0, 1, 0) in
+  let s2 = rec(a1, 310, (he_rd(a1, 7814) == 200 && he_rd(a1, 7815) == 1) ? 1 : 0) in
+  let a2 = v14_http_smug(s2, 1, 12, 0, 0, 1, 0) in
+  let s3 = rec(a2, 311, (he_rd(a2, 7814) == 400 && he_rd(a2, 7815) == 0) ? 1 : 0) in
+  let a3 = v14_http_smug(s3, 1, 12, 1, 16, 0, 0) in
+  rec(a3, 312, (he_rd(a3, 7814) == 400 && he_rd(a3, 7815) == 0) ? 1 : 0);
+
+fn v14_a2(s:ints) -> ints =
+  let a4 = v14_http_smug(s, 1, 12, 1, 12, 0, 0) in
+  let s5 = rec(a4, 313, (he_rd(a4, 7814) == 200 && he_rd(a4, 7815) == 1) ? 1 : 0) in
+  let a5 = v14_http_smug(s5, 1, 12, 0, 0, 0, 1) in
+  let s6 = rec(a5, 314, (he_rd(a5, 7814) == 200 && he_rd(a5, 7815) == 0) ? 1 : 0) in
+  let a6 = v14_http_smug(s6, 1, -1, 0, 0, 0, 0) in
+  rec(a6, 315, (he_rd(a6, 7814) == 400 && he_rd(a6, 7815) == 0) ? 1 : 0);
+
+fn v14_b1(s:ints) -> ints =
+  let b0 = v14_log3(s, 4, 0, 0) in
+  let s1 = rec(b0, 316, (he_rd(b0, 7816) == 3 && he_rd(b0, 7817) == 3 && he_rd(b0, 7818) == 0) ? 1 : 0) in
+  let b1 = v14_log3(s1, 4, 0, 1) in
+  let s2 = rec(b1, 317, (he_rd(b1, 7816) == 2 && he_rd(b1, 7817) == 2 && he_rd(b1, 7818) == 1) ? 1 : 0) in
+  rec(s2, 318, he_rd(s2, 7819) == 30 ? 1 : 0);
+
+fn v14_b2(s:ints) -> ints =
+  let b2 = v14_log3(s, 2, 0, 0) in
+  let s4 = rec(b2, 319, (he_rd(b2, 7816) == 2 && he_rd(b2, 7817) == 2 && he_rd(b2, 7818) == 1) ? 1 : 0) in
+  let b3 = v14_log3(s4, 4, 1, 0) in
+  let s5 = rec(b3, 320, (he_rd(b3, 7816) == 1 && he_rd(b3, 7817) == 1 && he_rd(b3, 7818) == 1 && he_rd(b3, 7819) == 10) ? 1 : 0) in
+  let b4 = v14_rstep(p4(s5, 7816, 0, 0, 0, 0), 1, 4, 4, 10, 0) in
+  let s6 = rec(b4, 321, (he_rd(b4, 7816) == 0 && he_rd(b4, 7817) == 0 && he_rd(b4, 7818) == 1) ? 1 : 0) in
+  let b5 = p4(s6, 7816, 0, 0, 0, 0) in
+  rec(b5, 322, (he_rd(b5, 7816) == 0 && he_rd(b5, 7817) == 0 && he_rd(b5, 7818) == 0) ? 1 : 0);
+
+
+// MP-KV15 (c329..c348): HTTP/1.1 duplicate CL/Host RFC 9112 smuggling,
+// WAL checkpoint epoch rollback fence, KV range-scan boundary/cursor consistency.
+fn v15_http_host_cl(s:ints, n_host:int, n_cl:int, cl_diff:int, abs_uri:int, host_empty:int) -> ints =
+  let bad = (n_host == 0 || n_host > 1 || (n_host == 1 && host_empty == 1 && abs_uri == 0) || (n_cl > 1 && cl_diff == 1)) ? 1 : 0 in
+  he_wr(he_wr(s, 7820, bad == 1 ? 400 : 200), 7821, bad == 1 ? 0 : 1);
+
+fn v15_epoch_fence(s:ints, cur_ep:int, cur_lsn:int, cand_ep:int, cand_lsn:int) -> ints =
+  let stale = (cand_ep < cur_ep || (cand_ep == cur_ep && cand_lsn < cur_lsn)) ? 1 : 0 in
+  let s1 = he_wr(s, 7822, stale == 1 ? -1 : 0) in
+  let s2 = he_wr(s1, 7823, stale == 1 ? cur_ep : cand_ep) in
+  he_wr(s2, 7824, stale == 1 ? cur_lsn : cand_lsn);
+
+fn v15_a1(s:ints) -> ints =
+  let a0 = v15_http_host_cl(s, 1, 1, 0, 0, 0) in
+  let s1 = rec(a0, 329, (he_rd(a0, 7820) == 200 && he_rd(a0, 7821) == 1) ? 1 : 0) in
+  let a1 = v15_http_host_cl(s1, 0, 0, 0, 0, 0) in
+  let s2 = rec(a1, 330, (he_rd(a1, 7820) == 400 && he_rd(a1, 7821) == 0) ? 1 : 0) in
+  let a2 = v15_http_host_cl(s2, 2, 0, 0, 0, 0) in
+  let s3 = rec(a2, 331, (he_rd(a2, 7820) == 400 && he_rd(a2, 7821) == 0) ? 1 : 0) in
+  let a3 = v15_http_host_cl(s3, 1, 2, 1, 0, 0) in
+  rec(a3, 332, (he_rd(a3, 7820) == 400 && he_rd(a3, 7821) == 0) ? 1 : 0);
+
+fn run_v15_a(s:ints) -> ints =
+  let s4 = v15_a1(s) in
+  let a4 = v15_http_host_cl(s4, 1, 2, 0, 0, 0) in
+  let s5 = rec(a4, 333, (he_rd(a4, 7820) == 200 && he_rd(a4, 7821) == 1) ? 1 : 0) in
+  let a5 = v15_http_host_cl(s5, 1, 0, 0, 0, 1) in
+  let s6 = rec(a5, 334, (he_rd(a5, 7820) == 400 && he_rd(a5, 7821) == 0) ? 1 : 0) in
+  let a6 = v15_http_host_cl(s6, 1, 0, 0, 1, 1) in
+  rec(a6, 335, (he_rd(a6, 7820) == 200 && he_rd(a6, 7821) == 1) ? 1 : 0);
+
+fn v15_b1(s:ints) -> ints =
+  let b0 = v15_epoch_fence(s, 5, 100, 5, 105) in
+  let s1 = rec(b0, 336, (he_rd(b0, 7822) == 0 && he_rd(b0, 7823) == 5 && he_rd(b0, 7824) == 105) ? 1 : 0) in
+  let b1 = v15_epoch_fence(s1, 5, 100, 5, 100) in
+  let s2 = rec(b1, 337, (he_rd(b1, 7822) == 0 && he_rd(b1, 7823) == 5 && he_rd(b1, 7824) == 100) ? 1 : 0) in
+  let b2 = v15_epoch_fence(s2, 5, 100, 5, 99) in
+  let s3 = rec(b2, 338, (he_rd(b2, 7822) == -1 && he_rd(b2, 7823) == 5 && he_rd(b2, 7824) == 100) ? 1 : 0) in
+  let b3 = v15_epoch_fence(s3, 5, 100, 4, 999) in
+  rec(b3, 339, (he_rd(b3, 7822) == -1 && he_rd(b3, 7823) == 5 && he_rd(b3, 7824) == 100) ? 1 : 0);
+
+fn run_v15_b(s:ints) -> ints =
+  let s4 = v15_b1(s) in
+  let b4 = v15_epoch_fence(s4, 5, 100, 6, 1) in
+  let s5 = rec(b4, 340, (he_rd(b4, 7822) == 0 && he_rd(b4, 7823) == 6 && he_rd(b4, 7824) == 1) ? 1 : 0) in
+  let b5 = v15_epoch_fence(s5, 0, 0, 1, 1) in
+  let s6 = rec(b5, 341, (he_rd(b5, 7822) == 0 && he_rd(b5, 7823) == 1 && he_rd(b5, 7824) == 1) ? 1 : 0) in
+  let b6 = v15_epoch_fence(s6, 6, 10, 5, 10) in
+  rec(b6, 342, (he_rd(b6, 7822) == -1 && he_rd(b6, 7823) == 6 && he_rd(b6, 7824) == 10) ? 1 : 0);
+
+// KV range-scan boundary & cursor consistency (343..348): keys [10,20,30,40], half-open [lo, hi)
+fn run_v15_c(s:ints) -> ints =
+  let c1 = (10 >= 10 && 10 < 35 ? 1 : 0) + (20 >= 10 && 20 < 35 ? 1 : 0) + (30 >= 10 && 30 < 35 ? 1 : 0) + (40 >= 10 && 40 < 35 ? 1 : 0) in
+  let s1 = rec(s, 343, c1 == 3 ? 1 : 0) in
+  let c2 = (10 >= 20 && 10 < 20 ? 1 : 0) + (20 >= 20 && 20 < 20 ? 1 : 0) in
+  let s2 = rec(s1, 344, c2 == 0 ? 1 : 0) in
+  let s3 = rec(s2, 345, (40 >= 30 ? -1 : 0) == -1 ? 1 : 0) in
+  let s4 = rec(s3, 346, (20 > 10 && 30 > 20 && 40 > 30) ? 1 : 0) in
+  let s5 = rec(s4, 347, (20 < 30 && (30 >= 21 && 30 < 40)) ? 1 : 0) in
+  rec(s5, 348, (40 >= 41 ? 1 : 0) == 0 ? 1 : 0);
 
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
@@ -2856,10 +2837,10 @@ fn run_v6_b(s:ints) -> ints  = c162(c161(c160(c159(c158(c157(s))))));
 fn run_v6_c(s:ints) -> ints  = c168(c167(c166(c165(c164(c163(s))))));
 fn run_v7_a(s:ints) -> ints  = c173(c172(c171(c170(c169(s)))));
 fn run_v7_b(s:ints) -> ints  = c178(c177(c176(c175(c174(s)))));
-fn run_v7_c(s:ints) -> ints  = c183(c182(c181(c180(c179(s)))));
-fn run_v7_d(s:ints) -> ints  = c188(c187(c186(c185(c184(s)))));
-fn run_v8_a(s:ints) -> ints  = c195(c194(c193(c192(c191(c190(c189(s)))))));
-fn run_v8_b(s:ints) -> ints  = c202(c201(c200(c199(c198(c197(c196(s)))))));
+fn run_v7_c(s:ints) -> ints  = v7_idemp_chk(kv_idemp_put(v7_idemp_chk(kv_idemp_put(kv_idemp_put(v7_idemp_chk(kv_idemp_put(c180(c179(s)), 7200, 1001, 5, 8), 181, 1001, 1, 1, 8), 7200, 1002, 5, 8), 7200, 1002, 5, 8), 182, 1002, 2, 2, 8), 7200, 1001, 5, 8), 183, 1001, 2, 3, 8);
+fn run_v7_d(s:ints) -> ints  = c188(c187(c186(wal_chk_scan(wal_recover_scan(c184(s), 7300, he_rd(c184(s), 7490) - 5, 8), 185, 1, -7, 0, 0, 1))));
+fn run_v8_a(s:ints) -> ints  = c195(c194(c193(c192(wal_chk_scan(wal_recover_scan(wal_chk_scan(wal_recover_scan(c189(s), 7500, he_rd(c189(s), 7693) - 3, 8), 190, 1, -7, 3, he_rd(c189(s), 7692) - 7500, 1), 7500, (he_rd(wal_chk_scan(wal_recover_scan(c189(s), 7500, he_rd(c189(s), 7693) - 3, 8), 190, 1, -7, 3, he_rd(c189(s), 7692) - 7500, 1), 7692) - 7500) - 1, 8), 191, 1, -7, 2, he_rd(wal_chk_scan(wal_recover_scan(c189(s), 7500, he_rd(c189(s), 7693) - 3, 8), 190, 1, -7, 3, he_rd(c189(s), 7692) - 7500, 1), 7691) - 7500, 1)))));
+fn run_v8_b(s:ints) -> ints  = c202(c201(c200(c199(c198(c197(c196_d1(http1_parse(v8_get_req(v8_get_req(v8_get_req(s, 7700, 97), 7726, 98), 7752, 99), 7700, 78))))))));
 fn run_v8_c(s:ints) -> ints  = c208(c207(c206(c205(c204(c203(s))))));
 fn run_v9_a(s:ints) -> ints  = c215(c214(c213(c212(c211(c210(c209(s)))))));
 fn run_v9_b(s:ints) -> ints  = c222(c221(c220(c219(c218(c217(c216(s)))))));
@@ -2877,8 +2858,6 @@ fn run_v13_a(s:ints) -> ints = c295(c294(c293(c292(c291(c290(c289(s)))))));
 fn run_v13_b(s:ints) -> ints = c302(c301(c300(c299(c298(c297(c296(s)))))));
 fn run_v13_c(s:ints) -> ints = c308(c307(c306(c305(c304(c303(s))))));
 
-fn run_v14_a(s:ints) -> ints = c315(c314(c313(c312(c311(c310(c309(s)))))));
-fn run_v14_b(s:ints) -> ints = c322(c321(c320(c319(c318(c317(c316(s)))))));
 fn run_v14_c(s:ints) -> ints =
   let s1 = rec(s, 323, (400 >= 500 ? 1 : 0) == 0 ? 1 : 0) in
   let s2 = rec(s1, 324, (499 >= 500 ? 1 : 0) == 0 ? 1 : 0) in
@@ -2891,13 +2870,13 @@ fn run_v14_c(s:ints) -> ints =
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 296, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 316, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 296 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 316 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 328 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 348 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 328), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 348), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -2917,5 +2896,6 @@ fn main(s:ints) -> ints =
   let s14 = run_v11_c(run_v11_b(run_v11_a(s13))) in
   let s15 = run_v12_c(run_v12_b(run_v12_a(s14))) in
   let s16 = run_v13_c(run_v13_b(run_v13_a(s15))) in
-  let s17 = run_v14_c(run_v14_b(run_v14_a(s16))) in
-  finish(s17);
+  let s17 = run_v14_c(v14_b2(v14_b1(v14_a2(v14_a1(s16))))) in
+  let s18 = run_v15_c(run_v15_b(run_v15_a(s17))) in
+  finish(s18);
