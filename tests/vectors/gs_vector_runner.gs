@@ -1,4 +1,5 @@
-import std/schema_core
+import "std/slice.gs"
+import "std/schema_core.gs"
 
 // tests/vectors/gs_vector_runner.gs — GS-DX Layer 4 Golden Vectors Verifier (pure-GS, zero-libc)
 // Usage: gs_vector_runner [path/to/vectors.tsv | -]

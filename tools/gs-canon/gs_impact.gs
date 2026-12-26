@@ -7,7 +7,7 @@ import "gs_ob_common.gs"
 //   --selftest
 //   scan <symbol> <file1.gs> [file2.gs ...]
 
-import std/slice
+import "std/slice.gs"
 fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
 fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);

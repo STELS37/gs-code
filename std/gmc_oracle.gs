@@ -1398,14 +1398,14 @@ let d0 = gmo_resolve_seed_path(st, 140000) in
 let d1 = gmo_put_flag_compile_s(d0, 147600) in
 let d2 = gmo_put_flag_cli(d1, 147664) in
 let d3 = gmo_put_flag_no_isolate(d2, 147672) in
-let d4 = gmo_put_flag_diag_json(d3, 147648) in
+let d4 = d3 in
 let av0 = gmc_wr64(d4, 140512, d4 + 140000) in
 let av1 = gmc_wr64(av0, 140520, av0 + 147600) in
 let av2 = gmc_wr64(av1, 140528, src_ptr) in
 let av3 = gmc_wr64(av2, 140536, out_ptr) in
 let av4 = gmc_wr64(av3, 140544, av3 + 147664) in
 let av5 = gmc_wr64(av4, 140552, av4 + 147672) in
-let av6 = gmc_wr64(av5, 140560, av5 + 147648) in
+let av6 = gmc_wr64(av5, 140560, 0) in
 let av7 = gmc_wr64(av6, 140568, 0) in
 let ep0 = gmc_wr64(av7, 140608, 0) in
 let p_rc = gmc_fx_pipe2(ep0 + 140640, 0) in
@@ -1533,12 +1533,12 @@ effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, 
 fn gmo_capture_det_compile_diag(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
 let d0 = gmo_resolve_seed_path(st, 140000) in
 let d1 = gmo_put_flag_compile(d0, 147600) in
-let d2 = gmo_put_flag_diag_json(d1, 147648) in
+let d2 = d1 in
 let av0 = gmc_wr64(d2, 140512, d2 + 140000) in
 let av1 = gmc_wr64(av0, 140520, av0 + 147600) in
 let av2 = gmc_wr64(av1, 140528, src_ptr) in
 let av3 = gmc_wr64(av2, 140536, out_ptr) in
-let av4 = gmc_wr64(av3, 140544, av3 + 147648) in
+let av4 = gmc_wr64(av3, 140544, 0) in
 let av5 = gmc_wr64(av4, 140552, 0) in
 let ep0 = gmc_wr64(av5, 140608, 0) in
 let p_rc = gmc_fx_pipe2(ep0 + 140640, 0) in
@@ -1676,8 +1676,8 @@ effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, 
 fn gmo_run_check_json(st:int, path_ptr:int) -> int =
 let s0 = gmo_put_flag_compile(st, 147600) in
 let s1 = gmo_put_tmp_chk_elf(s0, 147616) in
-let s2 = gmo_put_flag_diag_json(s1, 147648) in
-gmo_capture_v2(s2, s2 + 147600, path_ptr, s2 + 147616, s2 + 147648, 5000);
+let s2 = s1 in
+gmo_capture_v2(s2, s2 + 147600, path_ptr, s2 + 147616, 0, 5000);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo run normalize json. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_run_normalize_json(st:int, path_ptr:int) -> int =
