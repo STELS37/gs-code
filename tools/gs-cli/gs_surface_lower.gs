@@ -436,7 +436,9 @@ fn type_width(b:int, o:int, l:int) -> int =
     is_kw_u(b, o, l, 3, 16777215, 3551605) == 1 ? 2 : (
       is_kw_u(b, o, l, 3, 16777215, 3289973) == 1 ? 4 : (
         is_kw_u(b, o, l, 3, 16777215, 3421813) == 1 ? 8 : (
-          is_kw_u(b, o, l, 3, 16777215, 3421801) == 1 ? 8 : 0
+          is_kw_u(b, o, l, 3, 16777215, 3421801) == 1 ? 8 : (
+            is_kw_u(b, o, l, 3, 16777215, 7630441) == 1 ? 8 : 0
+          )
         )
       )
     )
@@ -970,7 +972,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
   p0 >= le ? b : (
     let c0 = gb(b, 8192 + p0) in
     (c0 == 47 && p0 + 1 < le && gb(b, 8192 + p0 + 1) == 47) ? b : (
-      c0 == 125 ? close_block(b) : (
+      (c0 == 125 && (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1)) ? close_block(b) : (
         (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1) ? parse_block_item(b, p0, le, fd) : (
               let k_end = scan_id(b, p0, le) in
               let klen = k_end - p0 in
