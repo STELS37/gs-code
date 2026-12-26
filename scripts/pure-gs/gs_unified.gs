@@ -2161,6 +2161,72 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_size(b:int, ac:int) -> int =
     )
   );
 
+// Slice 18: native zero-libc byte-eq <file1> <file2> (exact POSIX cmp -s parity via sys_openat + iterate)
+effect(mmap) fn gu_is_byte_eq(p:int) -> int =
+  gu_cstr_len(p) == 7 &&
+  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 121 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 113 ? 1 : 0;
+
+effect(mmap) fn gu_be_cmp_step(acc:int, i:int, b:int) -> int =
+  acc != 0 ? acc : (
+    buf_byte(b + 65536, i) != buf_byte(b + 81920, i) ? 1 : 0
+  );
+
+// Arena at bectx = b + 3072: +0 fd1, +8 fd2, +16 done
+// Buffers: b + 65536 (16384 B), b + 81920 (16384 B)
+effect(fs_ro, fs_rw, mmap) fn gu_be_chunk_step(acc:int, i:int, b:int) -> int =
+  acc != 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    rd_u64_le(c, 16) == 1 ? 0 : (
+      let n1 = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      let n2 = sys_read(rd_u64_le(c, 8), b + 81920, 16384) in
+      (n1 < 0 || n2 < 0) ? 2 : (
+        n1 != n2 ? 1 : (
+          n1 == 0 ? (
+            let _d = wr_u64_le(c, 16, 1) in
+            0 + (_d & 0)
+          ) : (
+            let diff = iterate(gu_be_cmp_step, n1, 0, b) in
+            diff != 0 ? 1 : 0
+          )
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_byte_eq(b:int, ac:int) -> int =
+  ac != 4 ? (
+    let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=usage\n", 33) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let p1 = cli_argv_ptr(2) in
+    let p2 = cli_argv_ptr(3) in
+    let fd1 = sys_openat(0 - 100, p1, 0, 0) in
+    fd1 < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=open_failed\n", 39) in
+      sys_exit(1 + (_w & 0))
+    ) : (
+      let fd2 = sys_openat(0 - 100, p2, 0, 0) in
+      fd2 < 0 ? (
+        let _c1 = sys_close(fd1) in
+        let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=open_failed\n", 39) in
+        sys_exit(1 + ((_w + _c1) & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd1) + wr_u64_le(c, 8, fd2) + wr_u64_le(c, 16, 0) in
+        let rc = iterate(gu_be_chunk_step, 65536 + (_z & 0), 0, b) in
+        let _c1 = sys_close(fd1) in
+        let _c2 = sys_close(fd2) in
+        rc == 2 ? (
+          let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=io_failed\n", 37) in
+          sys_exit(1 + ((_w + _c1 + _c2) & 0))
+        ) : (
+          sys_exit(rc + ((_c1 + _c2) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2184,6 +2250,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_head_bytes(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=head-bytes kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_cat_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=cat-file kind=native target=gs_unified.elf\n", 56) in sys_exit(0 + (_w & 0))) :
     gu_is_file_size(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=file-size kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
+    gu_is_byte_eq(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=byte-eq kind=native target=gs_unified.elf\n", 55) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2240,6 +2307,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_head_bytes(cmd) == 1 ? gu_cmd_head_bytes(b, ac) :
     gu_is_cat_file(cmd) == 1 ? gu_cmd_cat_file(b, ac) :
     gu_is_file_size(cmd) == 1 ? gu_cmd_file_size(b, ac) :
+    gu_is_byte_eq(cmd) == 1 ? gu_cmd_byte_eq(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
