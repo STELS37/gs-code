@@ -603,6 +603,26 @@ fn om_selftest_mp2y() -> int
      ((om_mp2y_guard(2, 80, 30, 70, 7171, 100, 31, 70, 12, 19, 16384020) != 119) ? 10 :
      ((om_mp2y_guard(2, 80, 30, 70, 7171, 100, 30, 70, 12, 19, 16384019) != 120) ? 10 : 0))))));
 
+fn om_clamp_z(v:int, max_out:int) -> int
+  = (v > max_out) ? max_out : ((v < (0 - max_out)) ? (0 - max_out) : v);
+
+fn om_sib_idx_z(depth:int, leaf_idx:int) -> int
+  = (depth == 0) ? 0 : (((leaf_idx % 2) == 0) ? (leaf_idx + 1) : (leaf_idx - 1));
+
+fn om_mp2z_guard(kp:int, err_b:int, max_out:int, out_b:int, new_nonce:int, min_seen:int, window:int, depth:int, max_depth:int, leaf_idx:int, sib_idx:int) -> int
+  = (kp < 0 || err_b < 0 || err_b > 2000 || max_out <= 0 || max_out > 1000 || out_b < (1000 - max_out) || out_b > (1000 + max_out) || (out_b - 1000) != om_clamp_z(kp * (err_b - 1000), max_out)) ? 121 :
+    ((window <= 0 || min_seen < 0 || new_nonce <= min_seen || (new_nonce - min_seen) >= window) ? 122 :
+    ((depth < 0 || max_depth < 0 || max_depth > 13 || depth > max_depth || leaf_idx < 0 || leaf_idx >= om_pow2_w(depth) || sib_idx != om_sib_idx_z(depth, leaf_idx)) ? 123 : 0));
+
+fn om_selftest_mp2z() -> int
+  = ((om_mp2z_guard(4, 1012, 40, 1040, 105, 100, 16, 4, 12, 10, 11) != 0) ? 10 :
+     ((om_mp2z_guard(4, 988, 40, 960, 105, 100, 16, 4, 12, 10, 11) != 0) ? 10 :
+     ((om_mp2z_guard(4, 1012, 40, 1048, 105, 100, 16, 4, 12, 10, 11) != 121) ? 10 :
+     ((om_mp2z_guard(4, 1012, 40, 1040, 100, 100, 16, 4, 12, 10, 11) != 122) ? 10 :
+     ((om_mp2z_guard(4, 1012, 40, 1040, 116, 100, 16, 4, 12, 10, 11) != 122) ? 10 :
+     ((om_mp2z_guard(4, 1012, 40, 1040, 105, 100, 16, 4, 12, 16, 17) != 123) ? 10 :
+     ((om_mp2z_guard(4, 1012, 40, 1040, 105, 100, 16, 4, 12, 10, 10) != 123) ? 10 : 0)))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -626,7 +646,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2u() != 0) ? 10 :
     ((om_selftest_mp2v() != 0) ? 10 :
     ((om_selftest_mp2w() != 0) ? 10 :
-    ((om_selftest_mp2x() != 0) ? 10 : om_selftest_mp2y()))))))))))))))))))))));
+    ((om_selftest_mp2x() != 0) ? 10 :
+    ((om_selftest_mp2y() != 0) ? 10 : om_selftest_mp2z())))))))))))))))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -658,4 +679,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 26) ? om_mp2v_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 27) ? om_mp2w_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 28) ? om_mp2x_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 29) ? om_mp2y_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))))))))))))));
+    ((mode == 29) ? om_mp2y_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 30) ? om_mp2z_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))))))))))))))));

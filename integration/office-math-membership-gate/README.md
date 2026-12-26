@@ -333,3 +333,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `118`: fixed-point hysteresis / debounce state transition (reject switching ON below `high_t`, OFF above `low_t`, or `low_t >= high_t`).
   - Guard `119`: weighted fair-share / quota split (`alloc_a + alloc_b <= total`, integer floor proportionality, rejecting zero/negative weights).
   - Guard `120`: Lamport clock merge (`next == max(local, remote) + 1 <= cap`, rejecting backward regression or overflow).
+### MP-2z Universal Determinism Guards (`mode=30`, `>=780/780` Mutations)
+- Added `mode=30` (`om_mp2z_guard`, `om_clamp_z`, `om_sib_idx_z`, `om_selftest_mp2z`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(30, 4, 1012, 40, 1040, 105, 100, 16, 4, 12, 10, 11)` -> `0` (`err_b = err + 1000`, `out_b = out + 1000` for non-negative LE64 stdin).
+  - Guard `121`: bounded PID-like / proportional error clamp (`out == clamp(kp * err, -max_out, max_out)`, rejecting `max_out <= 0`, `kp < 0`, out-of-range output).
+  - Guard `122`: sliding-window deduplication / replay nonce set bound (`new_nonce > min_seen && new_nonce - min_seen < window`, `window > 0`).
+  - Guard `123`: Merkle-proof depth & sibling-index parity (`depth <= max_depth <= 13`, `leaf_idx < (1 << depth)`, exact sibling parity).
