@@ -330,8 +330,22 @@ def main() -> None:
         ("ini-ws-only-ok", "ini", b"   \n\t\n", None),
         ("yaml-ws-only-ok", "yaml", b"   \n", None),
         ("json-invalid-bareword", "json", b"undefined\n", 105),
+        ("live-package-json", "json", (ROOT / "package.json").read_bytes(), None),
+        ("live-apps-pure-gs-manifest-json", "json", (ROOT / "apps/pure-gs/manifest.json").read_bytes(), None),
+        ("json-depth-65-arr", "json", b"[" * 65 + b"0" + b"]" * 65, 104),
+        ("json-depth-65-obj", "json", b"{\"a\":" * 65 + b"0" + b"}" * 65, 104),
+        ("yaml-nested-tab-indent", "yaml", b"a:\n\tb: 1\n", 105),
+        ("yaml-depth-17-overflow", "yaml", b"a:\n" + b"  " * 17 + b"b: 1\n", 104),
+        ("json-lone-backslash", "json", b"{\"a\":\"\\", 106),
+        ("json-unclosed-obj-nested", "json", b"{\"a\":{\"b\":1}\n", 105),
+        ("json-numbers-edge-ok", "json", b"[0,-0,123,45.67,1e10,-2.5E-3]\n", None),
+        ("json-whitespace-ok", "json", b"  \t\r\n { \n \"k\" : \t \"v\" } \n", None),
+        ("toml-inline-table-ok", "toml", b"a = { k = 1, m = \"ok\" }\n", None),
+        ("toml-inline-arr-ok", "toml", b"a = [1, 2, 3]\n", None),
+        ("ini-empty-value-ok", "ini", b"[s]\nk=\n", None),
+        ("env-empty-value-ok", "env", b"EMPTY_VAR=\n", None),
     ]
-    assert len(vectors) >= 98, f"expected >=98 vectors, got {len(vectors)}"
+    assert len(vectors) >= 112, f"expected >=112 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
