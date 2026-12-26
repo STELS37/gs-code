@@ -1227,6 +1227,180 @@ fn handle_key_update(b:int, rct_len:int) -> int =
     )
   );
 
+
+// ---- Mission 4.4: Multi-Stream VPN Tunnel Framing (GSVM) + Sliding-Window Anti-Replay + Auto-Rekey ----
+// Arena slots:
+//   2320 = mux_init (0=unseen, 1=seen)
+//   2328 = mux_max_seq
+//   2336 = mux_win_lo (64-bit sliding replay bitmap)
+//   2344 = mux_msg_cnt (since last rekey; auto-rekey limit = 4)
+//   2352 = mux_byte_cnt (since last rekey; auto-rekey limit = 256)
+//   2360 = mux_rekey_cnt (total rekeys)
+//   2368 = mux_done (0=active, 1=FIN clean, 2=error)
+//   2376 = mux_err (exit code on error: 16=replay, 17=idle/EOF, 18=corrupt/trunc)
+//   2384 = mux_stream_mask (16-bit seen stream bitmask)
+//   2392 = mux_msg_total
+//   2400 = mux_byte_total
+//   2408 = mux_idle_cnt
+effect(mmap)
+fn is_gsvm_at(b:int, o:int, total:int) -> int =
+  total < 12 ? 0 : (
+    (rd8(b, o) == 71 && rd8(b, o + 1) == 83 && rd8(b, o + 2) == 86 && rd8(b, o + 3) == 77) ? 1 : 0
+  );
+
+effect(mmap)
+fn mux_fail(b:int, code:int) -> int =
+  wr64(wr64(b, 2368, 2), 2376, code);
+
+effect(mmap)
+fn mux_replay_update(b:int, seq:int) -> int =
+  let init = rd64(b, 2320) in
+  init == 0 ? wr64(wr64(wr64(b, 2320, 1), 2328, seq), 2336, 1) : (
+    let maxs = rd64(b, 2328) in
+    let win = rd64(b, 2336) in
+    seq > maxs ? (
+      let d = seq - maxs in
+      let nw = d >= 64 ? 1 : ((win << d) | 1) in
+      wr64(wr64(b, 2328, seq), 2336, nw)
+    ) : (
+      let d = maxs - seq in
+      d >= 64 ? mux_fail(b, 16) : (
+        ((win >> d) & 1) != 0 ? mux_fail(b, 16) : wr64(b, 2336, win | (1 << d))
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_send_ku_and_ratchet_both(b:int) -> int =
+  let b1 = wr8(wr8(wr8(wr8(wr8(wr8(b, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
+  let cseq = rd64(b1, 2312) in
+  let b2 = make_tls13_nonce_from(wr64(b1, 2312, cseq + 1), 2112, cseq) in
+  let b3 = aes256_gcm_seal(b2, 2080, 1328, 16512, 6, 16384) in
+  let fd = rd64(b3, 16) in
+  let sw = sys_write(fd, b3 + 16384, 27) in
+  sw != 27 ? mux_fail(b3, 7) : (
+    let b4 = wr64(tls13_ratchet_secret(b3, 2048, 2080, 2112), 2312, 0) in
+    let b5 = wr64(tls13_ratchet_secret(b4, 1248, 1280, 1312), 2304, 0) in
+    wr64(wr64(wr64(b5, 2344, 0), 2352, 0), 2360, rd64(b5, 2360) + 1)
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_maybe_rekey(b:int) -> int =
+  (rd64(b, 2344) >= 4 || rd64(b, 2352) >= 256) ? mux_send_ku_and_ratchet_both(b) : b;
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_send_frame(b:int, ftype:int, sid:int, seq:int, plen:int, p_off:int) -> int =
+  let b0 = wr8(wr8(wr8(wr8(b, 18432, 71), 18433, 83), 18434, 86), 18435, 77) in
+  let b1 = wr16be(wr8(wr8(b0, 18436, ftype), 18437, sid), 18438, seq) in
+  let b2 = wr16be(wr16be(b1, 18440, 0), 18442, plen) in
+  let b3 = plen > 0 ? copy_bytes(b2, p_off, 18444, plen) : b2 in
+  let b4 = wr8(b3, 18444 + plen, 23) in
+  let inner_len = 13 + plen in
+  let cseq = rd64(b4, 2312) in
+  let b5 = make_tls13_nonce_from(wr64(b4, 2312, cseq + 1), 2112, cseq) in
+  let b6 = aes256_gcm_seal(b5, 2080, 1328, 18432, inner_len, 16384) in
+  let wire_len = 5 + inner_len + 16 in
+  let fd = rd64(b6, 16) in
+  let sw = sys_write(fd, b6 + 16384, wire_len) in
+  sw != wire_len ? mux_fail(b6, 7) : b6;
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_handle_fin(b:int, sid:int, seq:int) -> int =
+  let t0 = wr16be(b, 16768, rd64(b, 2384) & 65535) in
+  let t1 = wr16be(t0, 16770, rd64(b, 2360) & 65535) in
+  let t2 = wr16be(t1, 16772, rd64(b, 2392) & 65535) in
+  let t3 = wr16be(t2, 16774, rd64(b, 2400) & 65535) in
+  let b1 = mux_send_frame(t3, 5, sid, seq, 8, 16768) in
+  rd64(b1, 2368) != 0 ? b1 : wr64(b1, 2368, 1);
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_handle_peer_ku(b:int, rct_len:int) -> int =
+  rct_len < 6 ? mux_fail(b, 15) : (
+    (rd8(b, 32768) != 24 || rd8(b, 32769) != 0 || rd8(b, 32770) != 0 || rd8(b, 32771) != 1) ? mux_fail(b, 15) : (
+      let req = rd8(b, 32772) in
+      (req != 0 && req != 1) ? mux_fail(b, 15) : (
+        let b1 = wr64(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
+        let b2 = wr64(wr64(wr64(b1, 2344, 0), 2352, 0), 2360, rd64(b1, 2360) + 1) in
+        req == 0 ? b2 : (
+          let b3 = wr8(wr8(wr8(wr8(wr8(wr8(b2, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
+          let cseq = rd64(b3, 2312) in
+          let b4 = make_tls13_nonce_from(wr64(b3, 2312, cseq + 1), 2112, cseq) in
+          let b5 = aes256_gcm_seal(b4, 2080, 1328, 16512, 6, 16384) in
+          let fd = rd64(b5, 16) in
+          let sw = sys_write(fd, b5 + 16384, 27) in
+          sw != 27 ? mux_fail(b5, 7) : wr64(tls13_ratchet_secret(b5, 2048, 2080, 2112), 2312, 0)
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_process_one(b:int, rct_len:int) -> int =
+  let ict = rd8(b, 32768 + rct_len - 1) in
+  ict == 22 ? mux_handle_peer_ku(b, rct_len) : (
+    ict != 23 ? mux_fail(b, 12) : (
+      let plen_tot = rct_len - 1 in
+      is_gsvm_at(b, 32768, plen_tot) != 1 ? mux_fail(b, 18) : (
+        let ftype = rd8(b, 32772) in
+        let sid = rd8(b, 32773) in
+        let seq = rd16be(b, 32774) in
+        let plen = rd16be(b, 32778) in
+        (sid > 15 || plen > 1024 || 12 + plen != plen_tot) ? mux_fail(b, 18) : (
+          let br = mux_replay_update(b, seq) in
+          rd64(br, 2368) != 0 ? br : (
+            let b1 = wr64(wr64(br, 2384, rd64(br, 2384) | (1 << sid)), 2408, 0) in
+            let b2 = wr64(wr64(b1, 2344, rd64(b1, 2344) + 1), 2352, rd64(b1, 2352) + plen) in
+            let b3 = wr64(wr64(b2, 2392, rd64(b2, 2392) + 1), 2400, rd64(b2, 2400) + plen) in
+            ftype == 1 ? (
+              let b4 = mux_send_frame(b3, 1, sid, seq, plen, 32780) in
+              rd64(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
+            ) : (
+              ftype == 2 ? (
+                let b4 = mux_send_frame(b3, 3, sid, seq, 0, 32780) in
+                rd64(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
+              ) : (
+                ftype == 5 ? mux_handle_fin(b3, sid, seq) : mux_fail(b3, 18)
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn mux_step(b:int, _i:int) -> int =
+  rd64(b, 2368) != 0 ? b : (
+    let b1 = iterate(recv_tls_http_step, 32, wr64(wr64(b, 40, 0), 48, 0)) in
+    let rtot = rd64(b1, 40) in
+    let ro = 24576 in
+    rtot == 0 ? mux_fail(b1, 17) : (
+      rtot < 22 ? mux_fail(b1, 18) : (
+        let rtype = rd8(b1, ro) in
+        rtype == 21 ? mux_fail(b1, 8) : (
+          rtype != 23 ? mux_fail(b1, 18) : (
+            let rlen = rd16be(b1, ro + 3) in
+            (rlen < 17 || 5 + rlen > rtot) ? mux_fail(b1, 18) : (
+              let rct_len = rlen - 16 in
+              let sseq = rd64(b1, 2304) in
+              let b2 = make_tls13_nonce(wr64(b1, 2304, sseq + 1), sseq) in
+              let rok = aes256_gcm_open(b2, 1280, 1328, ro, ro + 5, rct_len, 32768) in
+              rok != 1 ? mux_fail(b2, 11) : mux_process_one(b2, rct_len)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn run_mux_session(b:int, rct_len:int) -> int =
+  let bi0 = wr64(wr64(wr64(wr64(wr64(b, 2320, 0), 2328, 0), 2336, 0), 2344, 0), 2352, 0) in
+  let bi1 = wr64(wr64(wr64(wr64(wr64(wr64(bi0, 2360, 0), 2368, 0), 2376, 0), 2384, 0), 2392, 0), 2400, 0) in
+  let bf = mux_process_one(wr64(bi1, 2408, 0), rct_len) in
+  let bend = iterate(mux_step, 64, bf) in
+  rd64(bend, 2368) == 1 ? 0 : (rd64(bend, 2368) == 2 ? rd64(bend, 2376) : 17);
+
 // Verify Certificate/SPKI pin (optional argv[2]) + TLS 1.3 Finished HMAC, send encrypted GET, verify encrypted HTTP 200
 effect(net_tcp, read, write, close, mmap)
 fn process_tls_response(b:int, total:int) -> int =
@@ -1308,7 +1482,7 @@ fn process_tls_response(b:int, total:int) -> int =
                                                         let ict3 = rd8(b14, 32768 + rct_len - 1) in
                                                         ict3 == 22 ? handle_key_update(b14, rct_len) : (
                                                           ict3 != 23 ? 12 : (
-                                                            is_http_200_at(b14, 32768, rct_len - 1) == 1 ? 0 : 12
+                                                            is_gsvm_at(b14, 32768, rct_len - 1) == 1 ? run_mux_session(b14, rct_len) : (is_http_200_at(b14, 32768, rct_len - 1) == 1 ? 0 : 12)
                                                           )
                                                         )
                                                       )
