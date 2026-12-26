@@ -5,7 +5,7 @@
 // Implements: init, put, get, index, objects, snapshot, gc, export, import, stress-1000
 // Flat 12 MiB mmap arena, FIPS 180-4 SHA-256 (hex + raw32), zero libc.
 
-// Arena layout (12 MiB = 12582912 B):
+// Arena layout (14 MiB = 14680064 B):
 //   0..2047:         scalar slots & SHA-256 working state
 //   2048..4095:      extra scalar slots
 //   4096..8191:      CLI arg0..arg7 (512 B each)
@@ -18,7 +18,7 @@
 //   262144..1310719: G_BODY (1 MiB)
 //   1310720..2359295: G_SNAP (1 MiB)
 //   2359296..6553599: G_BUNDLE (4 MiB)
-//   6553600..7864319: G_REFS (4096 * 320 B)
+//   11534336..13172735: G_REFS (4096 * 400 B)
 //   7864320..8454143: G_LIVE_SHAS (8192 * 72 B)
 
 // Core helper functions
@@ -979,7 +979,7 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
     let q1 = (p1 < sz && buf_byte(b1, 14352 + p1) == 9) ? (p1 + 1) : p1 in
     let p2 = find_tab_or_nl(b1, 14352, q1, sz) in
     let l1raw = p2 - q1 in
-    let l1 = l1raw >= 160 ? 159 : l1raw in
+    let l1 = l1raw >= 256 ? 255 : l1raw in
     let b2 = copy_bytes(b1, name_out, 14352 + q1, l1) in
     let z3 = buf_set_byte(b2, name_out + l1, 0) in
     let q2 = (p2 < sz && buf_byte(b2, 14352 + p2) == 9) ? (p2 + 1) : p2 in
@@ -1275,7 +1275,7 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
 
 
 // === 02_refs_dir_put_get.gs ===
-// ---- LiveRef array (G_REFS at 6553600, stride 320, max 4096) ----
+// ---- LiveRef array (G_REFS at 11534336, stride 400, max 4096) ----
 // +0: sha[65], +72: sig[65], +144: name[160]
 // ---- LiveSha array (G_LIVE_SHAS at 7864320, stride 72, max 8192) ----
 // ---- LiveSha hash table (G_LIVE_SHAS_HT at 8527872, 16384 * 8 B, slot = idx + 1, 0 = empty) ----
@@ -1353,7 +1353,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
      (let cnt = rd64(b, 2176) in
       cnt >= 4096 ? ((wr64(b, 2272, -2) & 0) + ((wr64(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
-       let ent = 6553600 + cnt * 320 in
+       let ent = 11534336 + cnt * 400 in
        let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
        let z1 = rc == 0 ? wr64(b1, 2176, cnt + 1) : 0 in
        b1)) : b);
@@ -1405,7 +1405,7 @@ fn collect_refs(b:int, store:int) -> int =
    rd64(b2, 2272));
 
 // Shell sort G_REFS[0..g_ref_count) by name (+144)
-// Uses P_REF_OUT(15376) as 320-byte tmp slot!
+// Uses P_REF_OUT(15376) as 400-byte tmp slot!
 // Scalar slots: 2280=gap, 2288=i, 2296=j, 2304=stop
 effect(mmap)
 fn sort_inner_step(b:int, _k:int) -> int =
@@ -1413,9 +1413,9 @@ fn sort_inner_step(b:int, _k:int) -> int =
   let gap = rd64(b, 2280) in
   let stop = rd64(b, 2304) in
   (stop != 0 || j < gap) ? ((wr64(b, 2304, 1) & 0) + b) :
-  (let prev = 6553600 + (j - gap) * 320 in
-   scmp_at(b, prev + 144, 15376 + 144, 160) > 0 ?
-     (let b1 = copy_bytes(b, 6553600 + j * 320, prev, 320) in
+  (let prev = 11534336 + (j - gap) * 400 in
+   scmp_at(b, prev + 144, 15376 + 144, 256) > 0 ?
+     (let b1 = copy_bytes(b, 11534336 + j * 400, prev, 400) in
       ((wr64(b1, 2296, j - gap) & 0) + b1)) :
      ((wr64(b, 2304, 1) & 0) + b));
 
@@ -1425,11 +1425,11 @@ fn sort_i_step(b:int, k:int) -> int =
   let cnt = rd64(b, 2176) in
   let i = gap + k in
   i >= cnt ? b :
-  (let b1 = copy_bytes(b, 15376, 6553600 + i * 320, 320) in
+  (let b1 = copy_bytes(b, 15376, 11534336 + i * 400, 400) in
    let z = wr64(b1, 2296, i) + wr64(b1, 2304, 0) in
    let b2 = iterate(sort_inner_step, cnt, b1) + (z & 0) in
    let j = rd64(b2, 2296) in
-   copy_bytes(b2, 6553600 + j * 320, 15376, 320));
+   copy_bytes(b2, 11534336 + j * 400, 15376, 400));
 
 effect(mmap)
 fn sort_gap_step(b:int, _k:int) -> int =
@@ -1941,9 +1941,9 @@ effect(mmap)
 fn snap_emit_step(b:int, i:int) -> int =
   let err = rd64(b, 2384) in
   err != 0 ? b :
-  (let ent = 6553600 + i * 320 in
+  (let ent = 11534336 + i * 400 in
    let p = rd64(b, 2504) in
-   let nlen = slen_at(b, ent + 144, 160) in
+   let nlen = slen_at(b, ent + 144, 256) in
    let need = nlen + 1 + 64 + 1 + 64 + 1 in
    p + need > 1048575 ? ((wr64(b, 2384, -1) & 0) + b) :
    (let p0 = buf_app_bytes(b, 1310720, p, ent + 144, nlen, 1048575) in
@@ -2077,7 +2077,7 @@ fn gc_flag_step(b:int, i:int) -> int =
 effect(mmap)
 fn gc_pin_refs_step(b:int, i:int) -> int =
   rd64(b, 2536) != 0 ? b :
-  (let ent = 6553600 + i * 320 in
+  (let ent = 11534336 + i * 400 in
    live_sha_add(b, ent) < 0 ? ((wr64(b, 2536, 1) & 0) + b) : b);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
@@ -3394,5 +3394,5 @@ fn dispatch_main(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
 fn main() -> int =
-  let b = sys_mmap_rw(12582912) in
+  let b = sys_mmap_rw(14680064) in
   dispatch_main(b);
