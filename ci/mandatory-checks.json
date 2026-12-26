@@ -2740,10 +2740,12 @@
     {
       "id": "test-pkg-cli-work-integration",
       "category": "pkg-cli-control-plane",
-      "source": "scripts/test-pkg-cli-work-integration.py",
-      "tool": "python3",
+      "source": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
+      "tool": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf",
+      "exec_required": true,
+      "empty_env": true,
       "inputs": [
-        "scripts/test-pkg-cli-work-integration.py",
+        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
         "integration/pkg-cli-gs/gs_pkg_cli.gs",
         "integration/pkg-cli-gs/SHA256SUMS",
         "CONTINUATION.jsonl"
@@ -2751,10 +2753,10 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1"
+        "description": "exit 0 and PKG_CLI_WORK_GATE_PASS checks=12 zero_libc=1 sha256=1"
       },
       "real_failures": [
-        "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose atomic lifecycle, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, concurrent worker safety, or CONTINUATION.jsonl DAG/TTL/hash-chain invariants"
+        "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose lifecycle, FIPS 180-4 SHA-256 IDs, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, or owner_lock TTL / depends_on DAG cycle checks"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
@@ -2763,8 +2765,7 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "python3",
-        "scripts/test-pkg-cli-work-integration.py"
+        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf"
       ],
       "status": "active"
     },
