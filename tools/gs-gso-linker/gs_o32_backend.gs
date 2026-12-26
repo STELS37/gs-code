@@ -581,6 +581,16 @@ fn emit_cmp(b:int, setcc:int) -> int =
   emit_b4(emit_b4(emit_b5(b, 91, 88, 72, 57, 216), 15, setcc, 192, 72), 15, 182, 192, 80);
 
 effect(mmap)
+fn emit_binop_ext(b:int, ch:int) -> int =
+  ch == 47 ? emit_b3(emit_b6(b, 91, 88, 72, 153, 72, 247), 251, 80, 144) : ( // /
+  ch == 37 ? emit_b3(emit_b6(b, 91, 88, 72, 153, 72, 247), 251, 82, 144) : ( // %
+  ch == 83 ? emit_b6(b, 89, 88, 72, 211, 224, 80) : (                        // <<
+  ch == 82 ? emit_b6(b, 89, 88, 72, 211, 248, 80) : (                        // >>
+  ch == 65 ? emit_b6(emit_b6(emit_b6(emit_b2(b, 91, 88), 72, 133, 192, 15, 149, 192), 72, 133, 219, 15, 149, 195), 32, 216, 15, 182, 192, 80) : ( // &&
+  ch == 79 ? emit_b6(emit_b6(emit_b6(emit_b2(b, 91, 88), 72, 133, 192, 15, 149, 192), 72, 133, 219, 15, 149, 195), 8, 216, 15, 182, 192, 80) : b  // ||
+  )))));
+
+effect(mmap)
 fn emit_binop(b:int, ch:int) -> int =
   ch == 61 ? emit_cmp(b, 148) : (      // == sete (0x94)
   ch == 33 ? emit_cmp(b, 149) : (      // != setne (0x95)
@@ -588,6 +598,7 @@ fn emit_binop(b:int, ch:int) -> int =
   ch == 76 ? emit_cmp(b, 158) : (      // <= setle (0x9E)
   ch == 62 ? emit_cmp(b, 159) : (      // >  setg (0x9F)
   ch == 71 ? emit_cmp(b, 157) : (      // >= setge (0x9D)
+  (ch == 47 || ch == 37 || ch == 83 || ch == 82 || ch == 65 || ch == 79) ? emit_binop_ext(b, ch) : (
     let b1 = emit_b2(b, 91, 88) in
     let b2 =
       ch == 43 ? emit_b3(b1, 72, 1, 216) : (          // add rax, rbx
@@ -598,7 +609,7 @@ fn emit_binop(b:int, ch:int) -> int =
       ch == 94 ? emit_b3(b1, 72, 49, 216) : b1        // xor rax, rbx
     ))))) in
     emit_u8(b2, 80)
-  ))))));
+  )))))));
 
 effect(mmap)
 fn emit_neg(b:int) -> int =
@@ -675,14 +686,12 @@ fn op_push(b:int, kind:int, prec:int, val:int) -> int =
 
 effect(mmap)
 fn op_prec(ch:int) -> int =
-  ch == 126 ? 6 : (                                                      // unary '-'
-  ch == 42 ? 5 : (                                                       // '*'
-  (ch == 43 || ch == 45) ? 4 : (                                         // '+' '-'
-  (ch == 61 || ch == 33 || ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 3 : ( // cmps
-  ch == 38 ? 2 : (                                                       // '&'
-  ch == 94 ? 1 : (                                                       // '^'
-  ch == 124 ? 0 : -1                                                     // '|'
-  ))))));
+  ch == 126 ? 9 : (
+  (ch == 42 || ch == 47 || ch == 37) ? 8 : (
+  (ch == 43 || ch == 45) ? 7 : (
+  (ch == 83 || ch == 82) ? 6 : (
+  (ch == 61 || ch == 33 || ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 5 : (
+  ch == 38 ? 4 : (ch == 94 ? 3 : (ch == 124 ? 2 : (ch == 65 ? 1 : (ch == 79 ? 0 : -1)))))))));
 
 effect(mmap)
 fn op_pop_prec_step(b:int, i:int) -> int =
@@ -768,6 +777,22 @@ fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
   let b4 = _pj != 999999999 ? emit_u8(emit_u32(emit_b3(b3z, 72, 141, 5), 0 - (slen + 7)), 80) : b3z in
   let _out = wr64(b4, 176, rd64(b4, 64)) + wr64(b4, 232, 0) in
   _out != 999999999 ? b4 : b4;
+
+effect(mmap)
+fn op2_code(c:int, c1:int) -> int =
+  (c == 38 && c1 == 38) ? 65 : (
+  (c == 124 && c1 == 124) ? 79 : (
+  (c == 60 && c1 == 60) ? 83 : (
+  (c == 62 && c1 == 62) ? 82 : 0)));
+
+effect(mmap)
+fn push_op2(b:int, p1:int, code:int) -> int =
+  let pr = op_prec(code) in
+  let _sp = wr64(b, 224, pr) in
+  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
+  let b2 = op_push(b1, 1, pr, code) in
+  let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
+  _st != 999999999 ? b2 : b2;
 
 effect(mmap)
 fn compile_expr_step(b:int, i:int) -> int =
@@ -869,37 +894,37 @@ fn compile_expr_step(b:int, i:int) -> int =
               ) : (
                 // Two-char comparisons: == != <= >=
                 (c == 61 && c1 == 61) ? (
-                  let _sp = wr64(b, 224, 3) in
+                  let _sp = wr64(b, 224, 5) in
                   let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
-                  let b2 = op_push(b1, 1, 3, 61) in
+                  let b2 = op_push(b1, 1, 5, 61) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
                   _st != 999999999 ? b2 : b2
                 ) : (
                 (c == 33 && c1 == 61) ? (
-                  let _sp = wr64(b, 224, 3) in
+                  let _sp = wr64(b, 224, 5) in
                   let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
-                  let b2 = op_push(b1, 1, 3, 33) in
+                  let b2 = op_push(b1, 1, 5, 33) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
                   _st != 999999999 ? b2 : b2
                 ) : (
                 (c == 60 && c1 == 61) ? (
-                  let _sp = wr64(b, 224, 3) in
+                  let _sp = wr64(b, 224, 5) in
                   let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
-                  let b2 = op_push(b1, 1, 3, 76) in
+                  let b2 = op_push(b1, 1, 5, 76) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
                   _st != 999999999 ? b2 : b2
                 ) : (
                 (c == 62 && c1 == 61) ? (
-                  let _sp = wr64(b, 224, 3) in
+                  let _sp = wr64(b, 224, 5) in
                   let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
-                  let b2 = op_push(b1, 1, 3, 71) in
+                  let b2 = op_push(b1, 1, 5, 71) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
                   _st != 999999999 ? b2 : b2
                 ) : (
-                // Single-char operators: + - * & | ^ < >
-                (c == 43 || c == 45 || c == 42 || c == 38 || c == 124 || c == 94 || c == 60 || c == 62) ? (
+                op2_code(c, c1) != 0 ? push_op2(b, p1, op2_code(c, c1)) : (
+                (c == 43 || c == 45 || c == 42 || c == 47 || c == 37 || c == 38 || c == 124 || c == 94 || c == 60 || c == 62) ? (
                   (c == 45 && rd64(b, 232) == 1) ? (
-                    let b1 = op_push(b, 1, 6, 126) in
+                    let b1 = op_push(b, 1, 9, 126) in
                     let _st = wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
                     _st != 999999999 ? b1 : b1
                   ) : (
@@ -910,7 +935,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                     let _st = wr64(b2, 176, p1 + 1) + wr64(b2, 232, 1) in
                     _st != 999999999 ? b2 : b2
                   )
-                ) : (wr64(b, 72, 47) != 999999999 ? b : b)))))
+                ) : (wr64(b, 72, 47) != 999999999 ? b : b))))))
               )
             )
           )
