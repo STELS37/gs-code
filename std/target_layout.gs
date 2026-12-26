@@ -27,22 +27,27 @@
 //   113 = overlapping or non-monotonic segment offset
 //   201 = unknown op
 
+/// [target layout] std target layout is elf64. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_is_elf64(target_id: int) -> int =
   ((target_id == 1) || (target_id == 2)) ? 1 : 0;
 
+/// [target layout] std target layout elf default vaddr. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_elf_default_vaddr(target_id: int) -> int =
   (std_target_layout_is_elf64(target_id) == 1) ? 4194304 : 0;
 
+/// [target layout] std target layout header end. Params: (target_id, phnum). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_header_end(target_id: int, phnum: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? -1 :
   (target_id == 3) ? ((phnum == 0) ? 8 : -1) :
   ((phnum < 0) || (phnum > 64)) ? -1 : (64 + phnum * 56);
 
+/// [target layout] std target layout is pow2 align. Params: (align). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_is_pow2_align(align: int) -> int =
   ((align == 1) || (align == 2) || (align == 4) || (align == 8) ||
    (align == 16) || (align == 64) || (align == 4096) || (align == 65536)) ? 1 : 0;
 
 // Subtraction-cascade x mod 65536 for 0 <= x <= 2147483647 (zero `%`/`/`).
+/// [target layout] std target layout mod 65536. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_mod_65536(x: int) -> int =
   let r14 = (x >= 1073741824) ? (x - 1073741824) : x in
   let r13 = (r14 >= 536870912) ? (r14 - 536870912) : r14 in
@@ -61,6 +66,7 @@ fn std_target_layout_mod_65536(x: int) -> int =
   (r1 >= 65536) ? (r1 - 65536) : r1;
 
 // Subtraction-cascade x mod 4096 via mod_65536 (zero `%`/`/`).
+/// [target layout] std target layout mod 4096. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_mod_4096(x: int) -> int =
   let m = std_target_layout_mod_65536(x) in
   let r3 = (m  >= 32768) ? (m  - 32768) : m  in
@@ -69,6 +75,7 @@ fn std_target_layout_mod_4096(x: int) -> int =
   (r1 >= 4096) ? (r1 - 4096) : r1;
 
 // Subtraction-cascade remainder for small power-of-2 divisors dividing 4096.
+/// [target layout] std target layout mod small. Params: (x, u). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_mod_small(x: int, u: int) -> int =
   let m = std_target_layout_mod_4096(x) in
   let s1 = (m  >= u * 2048) ? (m  - u * 2048) : m  in
@@ -84,6 +91,7 @@ fn std_target_layout_mod_small(x: int, u: int) -> int =
   let s11 = (s10 >= u * 2)  ? (s10 - u * 2)   : s10 in
   (s11 >= u) ? (s11 - u) : s11;
 
+/// [target layout] std target layout mod align. Params: (val, align). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_mod_align(val: int, align: int) -> int =
   (val < 0) ? -1 :
   (align == 1) ? 0 :
@@ -91,6 +99,7 @@ fn std_target_layout_mod_align(val: int, align: int) -> int =
   (align == 4096)  ? std_target_layout_mod_4096(val) :
   (std_target_layout_is_pow2_align(align) == 1) ? std_target_layout_mod_small(val, align) : -1;
 
+/// [target layout] std target layout align up. Params: (val, align). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_align_up(val: int, align: int) -> int =
   (val < 0 || val > 2147483647) ? -1 :
   (std_target_layout_is_pow2_align(align) == 0) ? -1 :
@@ -99,6 +108,7 @@ fn std_target_layout_align_up(val: int, align: int) -> int =
   ((out < val) || (out > 2147483647)) ? -1 : out;
 
 // Exact integer division by 128 via subtraction cascade for 0 <= x <= 268435455.
+/// [target layout] std target layout div 128. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_div_128(x: int) -> int =
   let q20 = (x >= 134217728) ? 1048576 : 0 in
   let r20 = (x >= 134217728) ? (x - 134217728) : x in
@@ -144,6 +154,7 @@ fn std_target_layout_div_128(x: int) -> int =
   q20 + q19 + q18 + q17 + q16 + q15 + q14 + q13 + q12 + q11 +
   q10 + q9 + q8 + q7 + q6 + q5 + q4 + q3 + q2 + q1 + q0;
 
+/// [target layout] std target layout elf validate phdr. Params: (target_id, p_type, p_flags, p_offset, p_vaddr, p_align). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_elf_validate_phdr(target_id: int, p_type: int, p_flags: int, p_offset: int, p_vaddr: int, p_align: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (std_target_layout_is_elf64(target_id) == 0) ? 107 :
@@ -153,20 +164,24 @@ fn std_target_layout_elf_validate_phdr(target_id: int, p_type: int, p_flags: int
   (std_target_layout_is_pow2_align(p_align) == 0) ? 103 :
   (std_target_layout_mod_align(p_offset, p_align) != std_target_layout_mod_align(p_vaddr, p_align)) ? 105 : 0;
 
+/// [target layout] std target layout elf validate sizes. Params: (p_filesz, p_memsz, p_offset, p_vaddr). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_elf_validate_sizes(p_filesz: int, p_memsz: int, p_offset: int, p_vaddr: int) -> int =
   ((p_filesz < 0) || (p_memsz < 0)) ? 102 :
   (p_memsz < p_filesz) ? 104 :
   ((p_offset < 0) || (p_vaddr < 0)) ? 108 :
   (((p_offset + p_filesz) > 2147483647) || ((p_vaddr + p_memsz) > 2147483647)) ? 108 : 0;
 
+/// [target layout] std target layout elf check no overlap. Params: (seg1_off, seg1_sz, seg2_off, seg2_sz). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_elf_check_no_overlap(seg1_off: int, seg1_sz: int, seg2_off: int, seg2_sz: int) -> int =
   ((seg1_off < 0) || (seg1_sz < 0) || (seg2_off < 0) || (seg2_sz < 0)) ? 102 :
   (seg2_off < (seg1_off + seg1_sz)) ? 113 : 0;
 
+/// [target layout] std target layout elf seg vaddr. Params: (base_vaddr, p_offset). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_elf_seg_vaddr(base_vaddr: int, p_offset: int) -> int =
   ((base_vaddr < 0) || (p_offset < 0) || ((base_vaddr + p_offset) > 2147483647)) ? -1 :
   (base_vaddr + p_offset);
 
+/// [target layout] std target layout elf total image size. Params: (header_end, text_sz, data_filesz, page_align). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_elf_total_image_size(header_end: int, text_sz: int, data_filesz: int, page_align: int) -> int =
   ((header_end < 0) || (text_sz < 0) || (data_filesz < 0)) ? -1 :
   (std_target_layout_is_pow2_align(page_align) == 0) ? -1 :
@@ -178,12 +193,14 @@ fn std_target_layout_elf_total_image_size(header_end: int, text_sz: int, data_fi
   (total > 2147483647) ? -1 : total;
 
 // Unsigned LEB128 size and byte encoder (0..268435455, zero `%`/`/`).
+/// [target layout] std target layout uleb128 size. Params: (val). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_uleb128_size(val: int) -> int =
   ((val < 0) || (val > 268435455)) ? -1 :
   (val < 128) ? 1 :
   (val < 16384) ? 2 :
   (val < 2097152) ? 3 : 4;
 
+/// [target layout] std target layout uleb128 byte. Params: (val, byte_idx). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_uleb128_byte(val: int, byte_idx: int) -> int =
   ((val < 0) || (val > 268435455)) ? -1 :
   ((byte_idx < 0) || (byte_idx >= std_target_layout_uleb128_size(val))) ? -1 :
@@ -201,14 +218,17 @@ fn std_target_layout_uleb128_byte(val: int, byte_idx: int) -> int =
   b3;
 
 // WASM section table helpers: Type(1), Function(3), Export(7), Code(10).
+/// [target layout] std target layout wasm section id valid. Params: (sec_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_wasm_section_id_valid(sec_id: int) -> int =
   ((sec_id == 1) || (sec_id == 3) || (sec_id == 7) || (sec_id == 10)) ? 1 : 0;
 
+/// [target layout] std target layout wasm section total size. Params: (sec_id, payload_len). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_wasm_section_total_size(sec_id: int, payload_len: int) -> int =
   (std_target_layout_wasm_section_id_valid(sec_id) == 0) ? -1 :
   ((payload_len < 0) || (payload_len > 268435455)) ? -1 :
   (1 + std_target_layout_uleb128_size(payload_len) + payload_len);
 
+/// [target layout] std target layout wasm module size. Params: (type_len, func_len, export_len, code_len). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_wasm_module_size(type_len: int, func_len: int, export_len: int, code_len: int) -> int =
   let s1 = std_target_layout_wasm_section_total_size(1, type_len) in
   let s3 = std_target_layout_wasm_section_total_size(3, func_len) in
@@ -218,6 +238,7 @@ fn std_target_layout_wasm_module_size(type_len: int, func_len: int, export_len: 
   (8 + s1 + s3 + s7 + s10);
 
 // Full chain round-trip validator: target_abi.gs -> target_header.gs -> target_layout.gs.
+/// [target layout] std target layout check chain. Params: (target_id, abi_page, hdr_ehsize, hdr_phent, hdr_shent). Returns: int (negative/non-zero signals contract error).
 fn std_target_layout_check_chain(target_id: int, abi_page: int, hdr_ehsize: int, hdr_phent: int, hdr_shent: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (abi_page != ((target_id) == 1 ? 4096 : ((target_id) == 2 ? 4096 : ((target_id) == 3 ? 65536 : 0)))) ? 111 :
@@ -243,6 +264,7 @@ fn std_target_layout_check_chain(target_id: int, abi_page: int, hdr_ehsize: int,
 //   op=14: elf_seg_vaddr(base_vaddr, p_offset)
 //   op=15: is_pow2_align(align)
 //   op=16: mod_align(val, align)
+/// [target layout] main. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0)  ? std_target_layout_check_chain(a, b, c, d, e) :
   (op == 1)  ? ((a) == 1 ? 4096 : ((a) == 2 ? 4096 : ((a) == 3 ? 65536 : 0))) :

@@ -5,9 +5,11 @@
 // std/dotenv_strict.gs — Strict .env key=value line parser/validator contract (S1-native pure GS)
 // POSIX identifier keys, max line 4096 bytes.
 
+/// [codec config] dotenv key start ok. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn dotenv_key_start_ok(c: int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
+/// [codec config] dotenv key char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn dotenv_key_char_ok(c: int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 // === end std/dotenv_strict.gs ===
@@ -29,16 +31,20 @@ fn dotenv_key_char_ok(c: int) -> int =
 import std/math
 import std/quoted_printable
 
+/// [codec config] std ini is comment. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_ini_is_comment(b:int) -> int = (b == 35 || b == 59) ? 1 : 0;
 // ---- Byte-stream strict INI / systemd unit-file parser ----
 
+/// [codec config] std ini is key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_ini_is_key_char(b:int) -> int =
   ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) ||
    b == 95 || b == 45 || b == 46) ? 1 : 0;
 
+/// [codec config] std ini fail. Params: (s, err, pos). Returns: ints (fail-closed on invalid input).
 fn std_ini_fail(s:ints, err:int, pos:int) -> ints =
   ints_set(ints_set(ints_set(s, 0, 0), 1, err), 5, pos);
 
+/// [codec config] std ini zero step. Params: (s, i). Returns: ints (fail-closed on invalid input).
 fn std_ini_zero_step(s:ints, i:int) -> ints = ints_set(s, i, 0);
 
 // States in s[16]:
@@ -50,6 +56,7 @@ fn std_ini_zero_step(s:ints, i:int) -> ints = ints_set(s, i, 0);
 //   5 = ws_after_key (must see '=' or ws)
 //   6 = in_value (to EOL)
 // Scratch: s[17]=sec_name_len, s[18]=saw_cr
+/// [codec config] std ini step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
 fn std_ini_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
@@ -99,6 +106,7 @@ fn std_ini_step(s:ints, i:int, off:int) -> ints =
   ) :
   st == 6 ? s : std_ini_fail(s, 1, i);
 
+/// [codec config] std ini finalize. Params: (s, len). Returns: ints (fail-closed on invalid input).
 fn std_ini_finalize(s:ints, len:int) -> ints =
   let st = ints_get(s, 16, 0) in
   ints_get(s, 18, 0) == 1 ? std_ini_fail(s, 2, len) :
@@ -106,6 +114,7 @@ fn std_ini_finalize(s:ints, len:int) -> ints =
   (st == 4 || st == 5) ? std_ini_fail(s, 1, len) :
   ints_set(s, 0, 1);
 
+/// [codec config] std ini parse run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
 fn std_ini_parse_run(s:ints, off:int, len:int) -> ints =
   (ints_len(s) < 512 || off < 512 || len < 0 || off + len > ints_len(s)) ? std_ini_fail(s, 4, 0) :
   let s0 = ints_set(iterate(std_ini_zero_step, 32, s), 4, 1) in
@@ -118,10 +127,12 @@ import std/hdr_status
 // std/toml_key_scan.gs — TOML v1.0 Bare-Key Character & Nesting Depth Contract (Pure-GS)
 // Validates bare key [A-Za-z0-9_-], non-empty key<=128B, dotted nesting depth<=16.
 
+/// [codec config] tomlk is bare char. Params: (ch). Returns: bool (negative/non-zero signals contract error).
 fn tomlk_is_bare_char(ch: int) -> bool =
   (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) ||
   (ch >= 48 && ch <= 57) || ch == 95 || ch == 45;
 
+/// [codec config] tomlk validate key. Params: (key_len, depth, all_bare_ok). Returns: int (negative/non-zero signals contract error).
 fn tomlk_validate_key(key_len: int, depth: int, all_bare_ok: bool) -> int =
   depth < 1 || depth > gs_c_16() ? gs_hdr_err3() :
   (key_len < 1 || key_len > gs_c_128() ? gs_hdr_err1() :
@@ -146,11 +157,13 @@ fn tomlk_validate_key(key_len: int, depth: int, all_bare_ok: bool) -> int =
 //   s[208..223]: parser state scratch
 
 // Pure ints-threaded slice equality (writes result to s[218])
+/// [codec config] std toml eq step. Params: (s, i, off, a, b). Returns: ints (fail-closed on invalid input).
 fn std_toml_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =
   ints_get(s, 218, 0) == 0 ? s :
   ints_get(s, off + a + i, -1) == ints_get(s, off + b + i, -2) ? s : ints_set(s, 218, 0);
 
 // Pure ints-threaded dup check (writes found flag to s[217])
+/// [codec config] std toml dup step. Params: (s, idx, off). Returns: ints (fail-closed on invalid input).
 fn std_toml_dup_step(s:ints, idx:int, off:int) -> ints =
   ints_get(s, 217, 0) == 1 ? s :
   let base = 16 + idx * 4 in
@@ -164,12 +177,14 @@ fn std_toml_dup_step(s:ints, idx:int, off:int) -> ints =
   let s2 = iterate(std_toml_eq_step, klen, ints_set(s1, 218, 1), off, ints_get(s1, base + 2, 0), koff) in
   ints_get(s2, 218, 0) == 1 ? ints_set(s2, 217, 1) : s2;
 
+/// [codec config] std toml do record. Params: (s, n). Returns: ints (fail-closed on invalid input).
 fn std_toml_do_record(s:ints, n:int) -> ints =
   let base = 16 + n * 4 in
   let s1 = ints_set(ints_set(s, base, ints_get(s, 209, 0)), base + 1, ints_get(s, 210, 0)) in
   let s2 = ints_set(ints_set(s1, base + 2, ints_get(s1, 211, 0)), base + 3, ints_get(s1, 212, 0)) in
   ints_set(ints_set(s2, 3, n + 1), 208, 7);
 
+/// [codec config] std toml record key. Params: (s, off, pos). Returns: ints (fail-closed on invalid input).
 fn std_toml_record_key(s:ints, off:int, pos:int) -> ints =
   let n = ints_get(s, 3, 0) in
   let s0 = ints_set(s, 217, 0) in
@@ -178,6 +193,7 @@ fn std_toml_record_key(s:ints, off:int, pos:int) -> ints =
   dup == 1 ? std_ini_fail(s1, 3, pos) :
   (n >= 48 ? std_ini_fail(s1, 6, pos) : std_toml_do_record(s1, n));
 
+/// [codec config] std toml check bool. Params: (s, off, vstart, vlen). Returns: int (negative/non-zero signals contract error).
 fn std_toml_check_bool(s:ints, off:int, vstart:int, vlen:int) -> int =
   let c0 = ints_get(s, off + vstart, 0) in
   let c1 = ints_get(s, off + vstart + 1, 0) in
@@ -187,6 +203,7 @@ fn std_toml_check_bool(s:ints, off:int, vstart:int, vlen:int) -> int =
   (vlen == 4 && c0 == 116 && c1 == 114 && c2 == 117 && c3 == 101) ? 1 :
   ((vlen == 5 && c0 == 102 && c1 == 97 && c2 == 108 && c3 == 115 && c4 == 101) ? 1 : 0);
 
+/// [codec config] std toml step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
 fn std_toml_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
@@ -288,6 +305,7 @@ fn std_toml_step(s:ints, i:int, off:int) -> ints =
     std_ini_fail(s, 1, i)
   ) : std_ini_fail(s, 1, i);
 
+/// [codec config] std toml finalize. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
 fn std_toml_finalize(s:ints, off:int, len:int) -> ints =
   let st = ints_get(s, 208, 0) in
   ints_get(s, 213, 0) == 1 ? std_ini_fail(s, 2, len) :
@@ -298,6 +316,7 @@ fn std_toml_finalize(s:ints, off:int, len:int) -> ints =
       ints_set(s, 0, 1) : std_ini_fail(s, 1, len)
   ) : ints_set(s, 0, 1);
 
+/// [codec config] std toml parse run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
 fn std_toml_parse_run(s:ints, off:int, len:int) -> ints =
   (ints_len(s) < 512 || off < 512 || len < 0 || off + len > ints_len(s)) ? std_ini_fail(s, 5, 0) :
   let s0 = ints_set(iterate(std_ini_zero_step, 224, s), 4, 1) in
@@ -305,7 +324,9 @@ fn std_toml_parse_run(s:ints, off:int, len:int) -> ints =
   ints_get(s1, 1, 0) != 0 ? s1 : std_toml_finalize(s1, off, len);
 
 // Backwards-compatible ABI v1 classifier aliases (arena 226/249/280/283/284 + verify-std-imports).
+/// [codec config] std toml is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_toml_is_ctrl(b:int) -> int = std_cc_is_bad_ctrl(b);
+/// [codec config] std toml is bare key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_toml_is_bare_key_char(b:int) -> int = std_cc_is_key_char(b);
 // === end std/toml_lite.gs ===
 
@@ -313,6 +334,7 @@ fn std_toml_is_bare_key_char(b:int) -> int = std_cc_is_key_char(b);
 // Canonical GS Standard Library: std/xml_tok (ABI v1)
 // Linear-time streaming XML tokenizer contracts (rejects unclosed tags, NUL, entity bombs).
 
+/// [codec config] std xml is name char. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_xml_is_name_char(b:int) -> int =
   ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 95 || b == 45 || b == 58 || b == 46) ? 1 : 0;
 // === end std/xml_tok.gs ===
@@ -321,11 +343,13 @@ fn std_xml_is_name_char(b:int) -> int =
 // Canonical GS Standard Library: std/semver (ABI v1)
 // Strict SemVer 2.0.0 parse, compare & prerelease precedence contracts (zero-alloc).
 
+/// [codec config] std semver cmp core. Params: (maj1, min1, pat1, maj2, min2, pat2). Returns: int (negative/non-zero signals contract error).
 fn std_semver_cmp_core(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int =
   maj1 != maj2 ? (maj1 < maj2 ? -1 : 1) :
   (min1 != min2 ? (min1 < min2 ? -1 : 1) :
   (pat1 != pat2 ? (pat1 < pat2 ? -1 : 1) : 0));
 
+/// [codec config] std semver is ident char. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_semver_is_ident_char(b:int) -> int =
   ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 45) ? 1 : 0;
 // === end std/semver.gs ===
@@ -334,10 +358,13 @@ fn std_semver_is_ident_char(b:int) -> int =
 // std/ulid.gs — ULID 128-bit lexicographically sortable identifier contract (S1-native pure GS)
 // 26 chars (10 ts + 16 rand), first char '0'..'7' (ASCII 48..55).
 
+/// [codec config] ulid len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn ulid_len() -> int = 26;
+/// [codec config] ulid first char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn ulid_first_char_ok(c: int) -> int =
   (c >= 48 && c <= 55) ? 1 : 0;
 
+/// [codec config] ulid len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn ulid_len_ok(n: int) -> int =
   (n == ulid_len()) ? 1 : 0;
 // === end std/ulid.gs ===

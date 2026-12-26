@@ -2,6 +2,7 @@
 // fs_mkdtemp, fs_rm_rf, fs_list_dir, fs_flock. Pure-GS zero-libc; iterate(fn, n, acc, ctx).
 
 effect(mmap)
+/// [fs io] fs dd s. Params: (p, i, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_dd_s(p:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
     let c = kb(p, i) in
@@ -14,6 +15,7 @@ fn fs_dd_s(p:int, i:int, scr:int) -> int =
   p + (_u & 0);
 
 effect(mmap)
+/// [fs io] fs path safe. Params: (p, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_path_safe(p:int, scr:int) -> int =
   kb(p, 0) == 0 ? 0 :
   let _0 = k_put_u32_le(scr, 0, 0) in
@@ -22,33 +24,41 @@ fn fs_path_safe(p:int, scr:int) -> int =
   k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 0 : 1;
 
 effect(openat,mmap)
+/// [fs io] fs open ro nf. Params: (p, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_open_ro_nf(p:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_openat(0 - 100, p, 131072, 0);
 
 effect(openat,mmap)
+/// [fs io] fs open excl nf. Params: (p, mode, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_open_excl_nf(p:int, mode:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_openat(0 - 100, p, 2 | 64 | 128 | 131072, mode);
 
 effect(openat,mmap)
+/// [fs io] fs open dir nf. Params: (p, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_open_dir_nf(p:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_openat(0 - 100, p, 65536 | 131072, 0);
 
 effect(mkdirat,mmap)
+/// [fs io] fs mkdir. Params: (p, mode, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_mkdir(p:int, mode:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_mkdirat(0 - 100, p, mode);
 
 effect(unlinkat,mmap)
+/// [fs io] fs unlink. Params: (p, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_unlink(p:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_unlinkat(0 - 100, p, 0);
 
 effect(unlinkat,mmap)
+/// [fs io] fs rmdir. Params: (p, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_rmdir(p:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_unlinkat(0 - 100, p, 512);
 
 effect(unlinkat)
+/// [fs io] fs symlink. Params: (tgt, linkp). Returns: int (negative/non-zero signals contract error).
 fn fs_symlink(tgt:int, linkp:int) -> int = k_fx_symlinkat(tgt, 0 - 100, linkp);
 
 effect(read,mmap)
+/// [fs io] fs read s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_read_s(buf:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 8) != 0 ? 0 :
     let off = k_get_u32_le(scr, 0) in
@@ -61,6 +71,7 @@ fn fs_read_s(buf:int, i:int, scr:int) -> int =
   buf + (_u & 0);
 
 effect(openat,read,close,mmap)
+/// [fs io] fs read all. Params: (p, buf, cap, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_read_all(p:int, buf:int, cap:int, scr:int) -> int =
   let fd = fs_open_ro_nf(p, scr) in
   fd < 0 ? fd :
@@ -74,6 +85,7 @@ fn fs_read_all(p:int, buf:int, cap:int, scr:int) -> int =
   k_get_u32_le(scr, 12 + (_c & 0)) == 1 ? (0 - 1) : k_get_u32_le(scr, 0);
 
 effect(openat,fsync,close,mmap)
+/// [fs io] fs sync dir. Params: (dirp, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_sync_dir(dirp:int, scr:int) -> int =
   let dfd = fs_open_dir_nf(dirp, scr) in
   dfd < 0 ? dfd :
@@ -82,6 +94,7 @@ fn fs_sync_dir(dirp:int, scr:int) -> int =
   s + (_c & 0);
 
 effect(openat,write,fsync,close,rename,unlinkat,mmap)
+/// [fs io] fs write atomic. Params: (dirp, tmpp, dstp, data, len, mode, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_write_atomic(dirp:int, tmpp:int, dstp:int, data:int, len:int, mode:int, scr:int) -> int =
   fs_path_safe(dirp, scr) == 0 || fs_path_safe(tmpp, scr) == 0 || fs_path_safe(dstp, scr) == 0 ? (0 - 22) :
   let fd = fs_open_excl_nf(tmpp, mode, scr) in
@@ -97,6 +110,7 @@ fn fs_write_atomic(dirp:int, tmpp:int, dstp:int, data:int, len:int, mode:int, sc
       fs_sync_dir(dirp, scr + (rn & 0));
 
 effect(mkdirat,mmap)
+/// [fs io] fs mkdt s. Params: (out, i, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_mkdt_s(out:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
     let pfx = k_get_u64_le(scr, 8) in
@@ -110,6 +124,7 @@ fn fs_mkdt_s(out:int, i:int, scr:int) -> int =
   out + (_u & 0);
 
 effect(mkdirat,proc,mmap)
+/// [fs io] fs mkdtemp. Params: (prefix, out, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_mkdtemp(prefix:int, out:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
   let _1 = k_put_u64_le(scr, 8, prefix) in
@@ -118,6 +133,7 @@ fn fs_mkdtemp(prefix:int, out:int, scr:int) -> int =
   k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 0 : (0 - 1);
 
 effect(openat,close,mmap)
+/// [fs io] fs list dir. Params: (dirp, out_buf, cap, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_list_dir(dirp:int, out_buf:int, cap:int, scr:int) -> int =
   let dfd = fs_open_dir_nf(dirp, scr) in
   dfd < 0 ? dfd :
@@ -126,6 +142,7 @@ fn fs_list_dir(dirp:int, out_buf:int, cap:int, scr:int) -> int =
   n + (_c & 0);
 
 effect(openat,unlinkat,close,mmap)
+/// [fs io] fs rm rf s. Params: (dents, i, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_rm_rf_s(dents:int, i:int, scr:int) -> int =
   let pos = k_get_u32_le(scr, 0) in
   let nbytes = k_get_u32_le(scr, 4) in
@@ -142,6 +159,7 @@ fn fs_rm_rf_s(dents:int, i:int, scr:int) -> int =
   dents + (_u & 0);
 
 effect(openat,unlinkat,close,mmap)
+/// [fs io] fs rm rf. Params: (p, dents, dcap, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_rm_rf(p:int, dents:int, dcap:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) :
   let dfd = fs_open_dir_nf(p, scr) in
@@ -155,8 +173,10 @@ fn fs_rm_rf(p:int, dents:int, dcap:int, scr:int) -> int =
   fs_rmdir(p, scr + (_c & 0));
 
 effect(openat,mmap)
+/// [fs io] fs flock open. Params: (p, scr). Returns: int (negative/non-zero signals contract error).
 fn fs_flock_open(p:int, scr:int) -> int =
   fs_path_safe(p, scr) == 0 ? (0 - 22) : k_fx_openat(0 - 100, p, 2 | 64 | 131072, 384);
 
 effect(fstat)
+/// [fs io] fs flock. Params: (fd, op). Returns: int (negative/non-zero signals contract error).
 fn fs_flock(fd:int, op:int) -> int = k_fx_flock(fd, op);

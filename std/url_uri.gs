@@ -7,6 +7,7 @@
 import std/hdr_status
 import std/math
 
+/// [url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;
 // === end std/uri.gs ===
 
@@ -34,44 +35,57 @@ fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;
 import std/quoted_printable
 import std/toml_key_scan
 
+/// [url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_ctrl_or_crlf(c:int) -> int =
   (c < 32 || c == 127) ? 1 : 0;
 
+/// [url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_scheme_head(c:int) -> int =
   ((((c) >= 65 && (c) <= 90) || ((c) >= 97 && (c) <= 122)) ? 1 : 0);
 
+/// [url uri] std url is scheme char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_scheme_char(c:int) -> int =
   (((((c) >= 65 && (c) <= 90) || ((c) >= 97 && (c) <= 122)) ? 1 : 0) == 1 || std_cc_is_digit(c) == 1 || c == 43 || c == 45 || c == 46) ? 1 : 0;
 
+/// [url uri] std url is unreserved. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_unreserved(c:int) -> int =
   (((((c) >= 65 && (c) <= 90) || ((c) >= 97 && (c) <= 122)) ? 1 : 0) == 1 || std_cc_is_digit(c) == 1 || c == 45 || c == 46 || c == 95 || c == 126) ? 1 : 0;
 
+/// [url uri] std url is sub delim. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_sub_delim(c:int) -> int =
   (c == 33 || c == 36 || c == 38 || c == 39 || c == 40 || c == 41 || c == 42 || c == 43 || c == 44 || c == 59 || c == 61) ? 1 : 0;
 
+/// [url uri] std url is reg name char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_reg_name_char(c:int) -> int =
   (std_url_is_unreserved(c) == 1 || std_url_is_sub_delim(c) == 1 || c == 37) ? 1 : 0;
 
+/// [url uri] std url is port valid. Params: (port). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_port_valid(port:int) -> int =
   (port >= 1 && port <= 65535) ? 1 : 0;
 
+/// [url uri] std url default port. Params: (is_https, is_ws, is_wss). Returns: int (negative/non-zero signals contract error).
 fn std_url_default_port(is_https:int, is_ws:int, is_wss:int) -> int =
   (is_https == 1 || is_wss == 1) ? 443 : (is_ws == 1 ? 80 : 80);
 
+/// [url uri] std url userinfo rejected. Params: (has_at, allow_userinfo). Returns: int (negative/non-zero signals contract error).
 fn std_url_userinfo_rejected(has_at:int, allow_userinfo:int) -> int =
   (has_at == 1 && allow_userinfo == 0) ? 1 : 0;
 
 // ---- Single-pass DFA RFC 3986 URL parser ----
 
+/// [url uri] std url to lower. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_to_lower(c:int) -> int =
   (c >= 65 && c <= 90) ? c + 32 : c;
 
+/// [url uri] std url ipv6 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_ipv6_char_ok(c:int) -> int =
   (((((c) >= 48 && (c) <= 57) || ((c) >= 65 && (c) <= 70) || ((c) >= 97 && (c) <= 102)) ? 1 : 0) == 1 || c == 58 || c == 46) ? 1 : 0;
 
+/// [url uri] std url fail. Params: (s, err, pos). Returns: ints (fail-closed on invalid input).
 fn std_url_fail(s:ints, err:int, pos:int) -> ints =
   ints_set(ints_set(ints_set(s, 0, 0), 1, err), 17, pos);
 
+/// [url uri] std url scheme kind. Params: (s, off, slen). Returns: int (negative/non-zero signals contract error).
 fn std_url_scheme_kind(s:ints, off:int, slen:int) -> int =
   let c0 = std_url_to_lower(ints_get(s, off, 0)) in
   let c1 = std_url_to_lower(ints_get(s, off + 1, 0)) in
@@ -89,6 +103,7 @@ fn std_url_scheme_kind(s:ints, off:int, slen:int) -> int =
 //   8 = in_port       9 = in_path      10 = in_query 11 = in_frag
 // Scratch: s[21]=pct_rem (0,1,2), s[22]=port_acc, s[23]=port_len, s[24]=allow_ui,
 //          s[25]=auth_start, s[26]=saw_colon_in_reg, s[27]=last_colon_pos
+/// [url uri] std url dfa step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
 fn std_url_dfa_step(s:ints, i:int, off:int, len:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let c = ints_get(s, off + i, -1) in
@@ -196,11 +211,13 @@ fn std_url_dfa_step(s:ints, i:int, off:int, len:int) -> ints =
   ) :
   ints_set(s, 15, ints_get(s, 15, 0) + 1);
 
+/// [url uri] std url apply port. Params: (s, st, dp). Returns: ints (fail-closed on invalid input).
 fn std_url_apply_port(s:ints, st:int, dp:int) -> ints =
   st == 8 ? ints_set(ints_set(ints_set(s, 6, ints_get(s, 22, 0)), 7, 1), 0, 1) :
   ints_get(s, 7, 0) == 0 ? ints_set(ints_set(s, 6, dp), 0, 1) :
   ints_set(s, 0, 1);
 
+/// [url uri] std url finalize. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
 fn std_url_finalize(s:ints, off:int, len:int) -> ints =
   let st = ints_get(s, 20, 0) in
   ints_get(s, 21, 0) != 0 ? std_url_fail(s, 8, len) :
@@ -214,6 +231,7 @@ fn std_url_finalize(s:ints, off:int, len:int) -> ints =
   let dp = sk == 2 || sk == 4 ? 443 : (sk == 1 || sk == 3 ? 80 : 0) in
   std_url_apply_port(ints_set(s, 16, sk), st, dp);
 
+/// [url uri] std url parse run. Params: (s, off, len, allow_userinfo). Returns: ints (fail-closed on invalid input).
 fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
   (ints_len(s) < 128 || off < 128 || len < 0 || off + len > ints_len(s)) ? std_url_fail(s, 10, 0) :
   (len <= 0 || len > 2048) ? std_url_fail(s, 1, len) :
@@ -227,8 +245,10 @@ fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
 // Zero heap, bounded pairs & strict %XX.
 
 import std/bencode_scan
+/// [url uri] urlq hex val. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
 
+/// [url uri] urlq len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn urlq_len_ok(n: int) -> int =
   (n >= 0 && n <= 8192) ? 1 : 0;
 // === end std/url_query.gs ===

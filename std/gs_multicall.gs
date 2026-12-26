@@ -59,6 +59,7 @@ let s4 = gmc_o4(s3, 32, 48, 46, 49) in
 gmc_o3(s4, 46, 48, 10);
 /// Multicall binary dispatcher: gmc finish. params: (st:int, fd:int, rc:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap, read, write, exit_group)
+/// [gs multicall] gmc finish. Params: (st, fd, rc). Returns: int (negative/non-zero signals contract error).
 fn gmc_finish(st:int, fd:int, rc:int) -> int =
 let len = gmc_get(st, 0) in
 let w = len > 0 ? sys_write(fd, st + 69632, len) : 0 in
@@ -136,6 +137,7 @@ fn gmc_is_sym_query(p:int) -> int =
 gmc_ub(p, 3) == 114 && gmc_ub(p, 4) == 121 && gmc_ub(p, 5) == 0) ? 1 : 0;
 /// Multicall binary dispatcher: gmc exec symstore. params: (st:int, sub_ptr:int, a1:int, a2:int, a3:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
+/// [gs multicall] gmc exec symstore. Params: (st, sub_ptr, a1, a2, a3). Returns: int (negative/non-zero signals contract error).
 fn gmc_exec_symstore(st:int, sub_ptr:int, a1:int, a2:int, a3:int) -> int =
 let d = gmc_put_symstore_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -149,6 +151,7 @@ let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
 /// Multicall binary dispatcher: gmc cas lookup. params: (st:int, name_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, mmap, time, proc)
+/// [gs multicall] gmc cas lookup. Params: (st, name_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_cas_lookup(st:int, name_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
 let s1 = gmc_set(s0, 11, name_ptr) in
@@ -176,6 +179,7 @@ let e16 = gmc_o3(e15, 34, 125, 10) in
 gmc_set(e16, 28, ok == 1 ? 0 : 1);
 /// Multicall binary dispatcher: gmc new write file. params: (st:int, kind_ptr:int, name_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, write, close, mmap)
+/// [gs multicall] gmc new write file. Params: (st, kind_ptr, name_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_new_write_file(st:int, kind_ptr:int, name_ptr:int) -> int =
 let t0 = gmc_wr_b(st, 146500, 47) in let t1 = gmc_wr_b(t0, 146501, 47) in
 let t2 = gmc_wr_b(t1, 146502, 32) in let t3 = gmc_wr_b(t2, 146503, 103) in
@@ -222,6 +226,7 @@ let v = iterate(gmc_parse_port_step, 6, 0, p) & 4294967295 in
 (v > 0 && v < 65536) ? v : 0;
 /// Multicall binary dispatcher: gmc gsd connect loopback. params: (st:int, port:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(socket, connect, close, mmap)
+/// [gs multicall] gmc gsd connect loopback. Params: (st, port). Returns: int (negative/non-zero signals contract error).
 fn gmc_gsd_connect_loopback(st:int, port:int) -> int =
 port <= 0 ? (0 - 1) :
 let fd = sys_socket(2, 1, 0) in
@@ -240,6 +245,7 @@ let rc = sys_connect(fd, s9 + 170000, 16) in
 rc == 0 ? fd : (let cl = sys_close(fd) in (0 - 1) + (cl & 0));
 /// Multicall binary dispatcher: gmc run mcp. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+/// [gs multicall] gmc run mcp. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_run_mcp(st:int) -> int =
 let total = iterate(gmc_read_step, 16, 0, st) in
 let s1 = gmc_set(st, 1, total) in
@@ -252,6 +258,7 @@ gmc_finish(s3 + (processed & 0), 1, 0);
 /// Multicall binary dispatcher: gmc nl put comp. params: (buf:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(time, proc)
 effect(time, proc)
+/// [gs multicall] gmc nl put comp. Params: (buf). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_put_comp(buf:int) -> int =
 let p1 = gmc_wr64(buf, 0, 7810774676920234799) in
 let p2 = gmc_wr64(p1, 8, 8315667409632715109) in
@@ -275,6 +282,7 @@ gmc_wr64(p18, 144, 6712421);
 /// Multicall binary dispatcher: gmc nl put link. params: (buf:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(time, proc)
 effect(time, proc)
+/// [gs multicall] gmc nl put link. Params: (buf). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_put_link(buf:int) -> int =
 let p1 = gmc_wr64(buf, 256, 7810774676920234799) in
 let p2 = gmc_wr64(p1, 264, 8315667409632715109) in
@@ -368,6 +376,7 @@ gmc_o2(s24, 125, 10);
 
 /// Multicall binary dispatcher: gmc nl read step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read)
+/// [gs multicall] gmc nl read step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_read_step(acc:int, i:int, ctx:int) -> int =
 let fd = gmc_rd64(ctx, 0) in
 let dst = gmc_rd64(ctx, 8) in
@@ -380,6 +389,7 @@ r <= 0 ? ((1 << 40) | n) : (n + r);
 
 /// Multicall binary dispatcher: gmc nl read all. params: (fd:int, dst:int, cap:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read)
+/// [gs multicall] gmc nl read all. Params: (fd, dst, cap, ctx). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_read_all(fd:int, dst:int, cap:int, ctx:int) -> int =
 let c0 = gmc_wr64(ctx, 0, fd) in
 let c1 = gmc_wr64(c0, 8, dst) in
@@ -388,6 +398,7 @@ iterate(gmc_nl_read_step, 128, 0, c2) & 1099511627775;
 
 /// Multicall binary dispatcher: gmc nl write step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write)
+/// [gs multicall] gmc nl write step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_write_step(acc:int, i:int, ctx:int) -> int =
 let fd = gmc_rd64(ctx, 0) in
 let src = gmc_rd64(ctx, 8) in
@@ -400,6 +411,7 @@ w <= 0 ? ((1 << 40) | n) : (n + w);
 
 /// Multicall binary dispatcher: gmc nl write all. params: (fd:int, src:int, total:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write)
+/// [gs multicall] gmc nl write all. Params: (fd, src, total, ctx). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_write_all(fd:int, src:int, total:int, ctx:int) -> int =
 let c0 = gmc_wr64(ctx, 0, fd) in
 let c1 = gmc_wr64(c0, 8, src) in
@@ -506,6 +518,7 @@ let r = iterate(gmc_nl_scan_line_step, 4096, 0, c4) in
 
 /// Multicall binary dispatcher: gmc nl run pipe. params: (bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
+/// [gs multicall] gmc nl run pipe. Params: (bin_ptr, in_ptr, in_len, out_ptr, out_cap, st, ctx). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_run_pipe(bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
 let av1 = gmc_wr64(av0, 140520, 0) in
@@ -542,6 +555,7 @@ pid == 0 ? (
 
 /// Multicall binary dispatcher: gmc nl main. params: (st:int, src_path:int, entry_ptr:int, out_path:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, read, write, pipe2, fork, dup2, execve, exit_group, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
+/// [gs multicall] gmc nl main. Params: (st, src_path, entry_ptr, out_path). Returns: int (negative/non-zero signals contract error).
 fn gmc_nl_main(st:int, src_path:int, entry_ptr:int, out_path:int) -> int =
 let buf = sys_mmap_rw(524288) in
 let b1 = gmc_nl_put_comp(buf) in
@@ -583,6 +597,7 @@ gmc_finish(ok, 1, 0);
 
 /// Multicall binary dispatcher: gmc exec driver fwd. params: (st:int, flag_ptr:int, argc:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
+/// [gs multicall] gmc exec driver fwd. Params: (st, flag_ptr, argc). Returns: int (negative/non-zero signals contract error).
 fn gmc_exec_driver_fwd(st:int, flag_ptr:int, argc:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -622,6 +637,7 @@ let b2 = gmc_ub(p, 2) in
 
 /// Multicall binary dispatcher: gmc cr mtime ns. params: (st:int, path_ptr:int, sb_off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fs_ro)
+/// [gs multicall] gmc cr mtime ns. Params: (st, path_ptr, sb_off). Returns: int (negative/non-zero signals contract error).
 fn gmc_cr_mtime_ns(st:int, path_ptr:int, sb_off:int) -> int =
 let rc = sys_stat(path_ptr, st + sb_off) in
 rc != 0 ? (0 - 1) :
@@ -631,6 +647,7 @@ sec * 1000000000 + nsec;
 
 /// Multicall binary dispatcher: gmc cr is stale. params: (st:int, src_ptr:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fs_ro)
+/// [gs multicall] gmc cr is stale. Params: (st, src_ptr, cas_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_cr_is_stale(st:int, src_ptr:int, cas_ptr:int) -> int =
 let sm = gmc_cr_mtime_ns(st, src_ptr, 142080) in
 sm < 0 ? 2 :
@@ -641,6 +658,7 @@ let csz = gmc_rd64(st, 142336 + 48) in
 
 /// Multicall binary dispatcher: gmc cr wait rc. params: (st:int, pid:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(wait4)
+/// [gs multicall] gmc cr wait rc. Params: (st, pid). Returns: int (negative/non-zero signals contract error).
 fn gmc_cr_wait_rc(st:int, pid:int) -> int =
 let w = gmc_fx_wait4(pid, st + 141056, 0, 0) in
 w != pid ? 127 :
@@ -675,6 +693,7 @@ let p0 = gmc_wr_b(st, off + 0, 48) in gmc_wr_b(p0, off + 1, 0);
 
 /// Multicall binary dispatcher: gmc cr compile. params: (st:int, src_ptr:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fork, execve, wait4, exit_group, time, fs_ro, fs_rw, mem)
+/// [gs multicall] gmc cr compile. Params: (st, src_ptr, cas_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_cr_compile(st:int, src_ptr:int, cas_ptr:int) -> int =
 let s0 = gmc_put_driver_path(st, 140000) in
 let s1 = gmc_put_flag_build(s0, 140128) in
@@ -700,6 +719,7 @@ gmc_cr_wait_rc(e0, pid);
 
 /// Multicall binary dispatcher: gmc cr run empty. params: (st:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fork, execve, wait4, exit_group, time, fs_ro, fs_rw, mem)
+/// [gs multicall] gmc cr run empty. Params: (st, cas_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_cr_run_empty(st:int, cas_ptr:int) -> int =
 let a0 = gmc_wr64(st, 140512, cas_ptr) in
 let a1 = gmc_wr64(a0, 140520, 0) in
@@ -711,6 +731,7 @@ gmc_cr_wait_rc(e0, pid);
 
 /// Multicall binary dispatcher: gmc cas run main. params: (st:int, src_ptr:int, cas_ptr:int, exp_rc:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fork, execve, wait4, exit_group, stat, time, fs_ro, fs_rw, mem)
+/// [gs multicall] gmc cas run main. Params: (st, src_ptr, cas_ptr, exp_rc). Returns: int (negative/non-zero signals contract error).
 fn gmc_cas_run_main(st:int, src_ptr:int, cas_ptr:int, exp_rc:int) -> int =
 let stale = gmc_cr_is_stale(st, src_ptr, cas_ptr) in
 stale == 2 ? gmc_fx_exit(3) :
@@ -721,6 +742,7 @@ gmc_fx_exit(rrc == exp_rc ? 0 : 4);
 
 /// Multicall binary dispatcher: main. params: (argc_dummy:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect, stat, fs_ro, fs_rw, mem)
+/// [gs multicall] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 fn main(argc_dummy:int) -> int =
 let argc = cli_argc() + (argc_dummy & 0) in
 let st = sys_mmap_rw(262144) in

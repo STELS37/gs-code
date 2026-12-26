@@ -9,6 +9,7 @@
 effect(mmap) fn arg_argc_live() -> int = cli_argc();
 
 effect(mmap)
+/// [cli text util] arg off s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_off_s(tbl:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 8) != 4294967295 ? 0 :
     let off = k_get_u32_le(scr, 0) in
@@ -22,6 +23,7 @@ fn arg_off_s(tbl:int, i:int, scr:int) -> int =
   tbl + (_u & 0);
 
 effect(mmap)
+/// [cli text util] arg off at. Params: (tbl, end, idx, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_off_at(tbl:int, end:int, idx:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
   let _1 = k_put_u32_le(scr, 4, 0) in
@@ -33,6 +35,7 @@ fn arg_off_at(tbl:int, end:int, idx:int, scr:int) -> int =
   f == 4294967295 ? (0 - 1) : f;
 
 effect(mmap)
+/// [cli text util] arg has s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_has_s(tbl:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 20) == 1 ? 0 :
     let aoff = arg_off_at(tbl, k_get_u32_le(scr, 24), i, scr + 40) in
@@ -41,6 +44,7 @@ fn arg_has_s(tbl:int, i:int, scr:int) -> int =
   tbl + (_u & 0);
 
 effect(mmap)
+/// [cli text util] arg has. Params: (tbl, end, argc, flag, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 0) in
   let _1 = k_put_u32_le(scr, 24, end) in
@@ -50,6 +54,7 @@ fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   k_get_u32_le(scr, 20 + (_it & 0));
 
 effect(mmap)
+/// [cli text util] arg pref s. Params: (tbl_aoff, i, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_pref_s(tbl_aoff:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
     let fc = kb(k_get_u64_le(scr, 8), i) in
@@ -61,6 +66,7 @@ fn arg_pref_s(tbl_aoff:int, i:int, scr:int) -> int =
   tbl_aoff + (_u & 0);
 
 effect(mmap)
+/// [cli text util] arg pref match. Params: (tbl, aoff, flag, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_pref_match(tbl:int, aoff:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
   let _1 = k_put_u32_le(scr, 4, 0) in
@@ -69,6 +75,7 @@ fn arg_pref_match(tbl:int, aoff:int, flag:int, scr:int) -> int =
   k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? (aoff + k_get_u32_le(scr, 4)) : (0 - 1);
 
 effect(mmap)
+/// [cli text util] arg val s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_val_s(tbl:int, i:int, scr:int) -> int =
   let _u = i == 0 || k_get_u32_le(scr, 20) != 4294967295 ? 0 :
     let end = k_get_u32_le(scr, 24) in
@@ -85,6 +92,7 @@ fn arg_val_s(tbl:int, i:int, scr:int) -> int =
   tbl + (_u & 0);
 
 effect(mmap)
+/// [cli text util] arg str. Params: (tbl, end, argc, flag, default_ptr, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 4294967295) in
   let _1 = k_put_u32_le(scr, 24, end) in
@@ -96,6 +104,7 @@ fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> in
   off == 4294967295 ? default_ptr : (tbl + off);
 
 effect(mmap)
+/// [cli text util] arg i64. Params: (tbl, end, argc, flag, default_val, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> int =
   let p = arg_str(tbl, end, argc, flag, 0, scr) in
   p == 0 ? default_val :
@@ -110,15 +119,19 @@ fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> in
 import std/hdr_status
 import std/math
 
+/// [cli text util] std cli is flag char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_cli_is_flag_char(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 95) ? 1 : 0;
 
+/// [cli text util] std cli argc ok. Params: (argc). Returns: int (negative/non-zero signals contract error).
 fn std_cli_argc_ok(argc:int) -> int =
   (argc >= 0 && argc <= 128) ? 1 : 0;
 
+/// [cli text util] std cli arg len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
 fn std_cli_arg_len_ok(len:int) -> int =
   (len >= 0 && len <= 4096) ? 1 : 0;
 
+/// [cli text util] std cli seen before. Params: (mask, bit). Returns: int (negative/non-zero signals contract error).
 fn std_cli_seen_before(mask:int, bit:int) -> int =
   (bit < 0 || bit >= 62) ? 1 : (((mask / (1 << bit)) % 2) != 0 ? 1 : 0);
 // === end std/cli.gs ===
@@ -127,12 +140,15 @@ fn std_cli_seen_before(mask:int, bit:int) -> int =
 // Canonical GS Standard Library: std/diff (ABI v1)
 // Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing.
 
+/// [cli text util] std diff bounds ok. Params: (a_lines, b_lines). Returns: int (negative/non-zero signals contract error).
 fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
   (a_lines >= 0 && b_lines >= 0 && a_lines <= 256 && b_lines <= 256) ? 1 : 0;
 
+/// [cli text util] std diff edit distance from lcs. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
 fn std_diff_edit_distance_from_lcs(a_lines:int, b_lines:int, lcs_len:int) -> int =
   (a_lines >= lcs_len && b_lines >= lcs_len && lcs_len >= 0) ? ((a_lines - lcs_len) + (b_lines - lcs_len)) : -1;
 
+/// [cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
 fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
   (a_lines == b_lines && lcs_len == a_lines && a_lines >= 0) ? 1 : 0;
 // === end std/diff.gs ===
@@ -142,34 +158,44 @@ fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
 // Deterministic integer/hex/base/padding/escaping/format primitives
 // compatible with zero-libc native ELF64 compilation.
 
+/// [cli text util] std fmt hex nibble. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_hex_nibble(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (87 + n) : (0 - 1));
 
+/// [cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_hex_nibble_upper(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (55 + n) : (0 - 1));
 
+/// [cli text util] std fmt dec digit at. Params: (val, pow10). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_dec_digit_at(val:int, pow10:int) -> int =
   pow10 > 0 ? (48 + ((std_abs(val) / pow10) % 10)) : (0 - 1);
 
+/// [cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_pad_width(content_len:int, target_width:int) -> int =
   target_width > content_len ? (target_width - std_max(0, content_len)) : 0;
 
+/// [cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_needs_json_escape(ch:int) -> int =
   ch == 34 || ch == 92 || (ch >= 0 && ch < 32) ? 1 : 0;
 
+/// [cli text util] std fmt escape len. Params: (ch). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_escape_len(ch:int) -> int =
   ch == 34 || ch == 92 || ch == 8 || ch == 9 || ch == 10 || ch == 12 || ch == 13 ? 2 :
   ((ch >= 0 && ch < 32) ? 6 : 1);
 
+/// [cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_csv_needs_quote(ch:int) -> int =
   ch == 44 || ch == 34 || ch == 10 || ch == 13 ? 1 : 0;
 
+/// [cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_base64_padded_len(raw_len:int) -> int =
   raw_len <= 0 ? 0 : (((raw_len + 2) / 3) * 4);
 
+/// [cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_hex_byte_len(raw_len:int) -> int =
   raw_len <= 0 ? 0 : (raw_len * 2);
 
+/// [cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_base_valid(base:int) -> int =
   base >= 2 && base <= 36 ? 1 : 0;
 // === end std/fmt.gs ===
