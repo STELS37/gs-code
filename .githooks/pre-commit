@@ -86,6 +86,10 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/arena_service_stack\.gs$' && [ -
   ASS_BIN="$(gs_cached_bin "$ROOT/std/arena_service_stack.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (arena_service_stack compile)" >&2; exit 1; }
   env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; exit 1; }
 fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/wal_cold_restart_gate\.gs$' && [ -x "$SEED" ]; then
+  WCG_BIN="$(gs_cached_bin "$ROOT/std/wal_cold_restart_gate.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (wal_cold_restart_gate compile)" >&2; exit 1; }
+  env -i PATH="" "$WCG_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (wal_cold_restart_gate)" >&2; exit 1; }
+fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
   GHA_O="$(printf '\044\173\173')"
   GHA_C="$(printf '\175\175')"
