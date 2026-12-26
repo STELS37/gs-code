@@ -159,20 +159,27 @@ def build_blind_assignment(seed: int) -> tuple[dict[str, str], str]:
     return arm_map, commitment
 
 
-def run_timed(cmd: list[str], env: dict[str, str] | None = None) -> tuple[int, str, float]:
+def run_timed(cmd: list[str], env: dict[str, str] | None = None, input_data: bytes | None = None) -> tuple[int, str, float]:
     t0 = time.perf_counter_ns()
-    p = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
+    if input_data is not None:
+        p = subprocess.run(cmd, input=input_data, capture_output=True, env=env, check=False)
+        out = p.stdout.decode("utf-8", errors="replace").strip()
+    else:
+        p = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)
+        out = p.stdout.strip()
     us = (time.perf_counter_ns() - t0) / 1000.0
-    return p.returncode, p.stdout.strip(), us
+    return p.returncode, out, us
 
 
-def measure_rss_kb(cmd: list[str]) -> int:
+def measure_rss_kb(cmd: list[str], stdin_zero_bytes: int = 0) -> int:
     code = (
         "import resource, subprocess, sys; "
-        "subprocess.run(sys.argv[1:], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False); "
+        "n = int(sys.argv[1]); "
+        "inp = (b'\\x00' * n) if n > 0 else None; "
+        "subprocess.run(sys.argv[2:], input=inp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False); "
         "print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)"
     )
-    p = subprocess.run(["python3", "-c", code, *cmd], capture_output=True, text=True, check=False)
+    p = subprocess.run(["python3", "-c", code, str(stdin_zero_bytes), *cmd], capture_output=True, text=True, check=False)
     try:
         return int(p.stdout.strip())
     except ValueError:
@@ -201,13 +208,23 @@ def measure_gs_v2(iters: int) -> dict[str, Any]:
                     "runtime": "zero-libc-elf64",
                     "detail": "integration/final-zero-legacy/gs_agentic_arena.elf evicted in Phase 0 and seed/source missing",
                 }
-            temp_dir = tempfile.TemporaryDirectory(prefix="gs-ab-build-")
+            stages_dir = ROOT / "bootstrap" / "stages"
+            launcher_elf = stages_dir / "gs_launcher_p2.elf"
+            cas_dir = ROOT / ".gs-cache" / "cas"
+            cas_dir.mkdir(parents=True, exist_ok=True)
+            temp_dir = tempfile.TemporaryDirectory(prefix="gs-ab-build-", dir=str(cas_dir))
             out_elf = pathlib.Path(temp_dir.name) / "gs_agentic_arena.elf"
+            cenv = dict(os.environ)
+            if stages_dir.is_dir():
+                cenv["GS_SELFHOST_GEN_DIR"] = str(stages_dir)
+            if launcher_elf.is_file():
+                cenv["GS_LAUNCHER_PATH"] = str(launcher_elf)
             tc0 = time.perf_counter_ns()
             cp = subprocess.run(
                 [str(seed_elf), "--compile", str(gs_src), str(out_elf)],
                 capture_output=True,
                 text=True,
+                env=cenv,
                 check=False,
             )
             compile_ms = round((time.perf_counter_ns() - tc0) / 1e6, 3)
@@ -226,12 +243,15 @@ def measure_gs_v2(iters: int) -> dict[str, Any]:
                 }
             elf_path = out_elf
 
-        rc_all, out_all, us_all = run_timed([str(elf_path), "run-all", str(TASKS_TSV)], env={"PATH": ""})
+        frame_hdr = b"\x00" * 8
+        if elf_path.exists():
+            os.chmod(elf_path, 0o755)
+        rc_all, out_all, us_all = run_timed([str(elf_path), "run-all", str(TASKS_TSV)], env={"PATH": ""}, input_data=frame_hdr)
         bench_cmd = [str(elf_path), "bench", str(iters)]
-        rc_b, out_b, us0 = run_timed(bench_cmd, env={"PATH": ""})
+        rc_b, out_b, us0 = run_timed(bench_cmd, env={"PATH": ""}, input_data=frame_hdr)
         if rc_all != 0 or rc_b != 0:
             return {"status": "FAIL", "runtime": "zero-libc-elf64", "rc_run_all": rc_all, "rc_bench": rc_b}
-        lats = [us0, *(run_timed(bench_cmd, env={"PATH": ""})[2] for _ in range(4))]
+        lats = [us0, *(run_timed(bench_cmd, env={"PATH": ""}, input_data=frame_hdr)[2] for _ in range(4))]
         p50, p95 = summarize_lats(lats)
         return {
             "status": "PASS",
@@ -240,10 +260,10 @@ def measure_gs_v2(iters: int) -> dict[str, Any]:
             "time_to_green_ms": round((compile_ms or 0.0) + us_all / 1000.0, 3),
             "latency_p50_us": p50,
             "latency_p95_us": p95,
-            "peak_rss_kb": measure_rss_kb(bench_cmd),
+            "peak_rss_kb": measure_rss_kb(bench_cmd, stdin_zero_bytes=8),
             "binary_bytes": elf_path.stat().st_size,
-            "tasks_passed_line": out_all.splitlines()[-1] if out_all else "",
-            "bench_preview": out_b.splitlines()[0] if out_b else "",
+            "tasks_passed_line": out_all.splitlines()[-1].rstrip("\x00") if out_all else "",
+            "bench_preview": out_b.splitlines()[0].rstrip("\x00") if out_b else "",
         }
     finally:
         if temp_dir is not None:
