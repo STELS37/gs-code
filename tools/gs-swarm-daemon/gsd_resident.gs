@@ -30,12 +30,16 @@
 //   [576..583]        u64 debt_len
 //   [584..591]        u64 syms_len
 //   [592..599]        u64 dead_bytes (reclaimable via ATLAS_COMPACT)
+//   [960..967]        u64 apl_fd (companion Atlas-Patch WAL fd)
+//   [968..975]        u64 apl_stop (fail-closed replay stop flag)
 //   [704..831]        scratch for file read, hash indexing & RAM search
 //   [1024..1151]      sockaddr_un (sun_family=1 + "/run/gsd/gsd-ipc.sock\0", len=24)
 //   [1280..1343]      sock_path "/run/gsd/gsd-ipc.sock\0" (22 bytes)
 //   [1344..1407]      wal_path  "/var/lib/gsd/gsd.wal\0" (21 bytes)
 //   [1408..1535]      atlas_path scratch (128 bytes)
-//   [1536..1599]      wal_rec (16 bytes)
+//   [1536..1551]      wal_rec (16 bytes)
+//   [1552..1567]      apl_hdr (16 bytes: APW1 magic, len_u32, chk_u64)
+//   [1600..1663]      apl_path  "/var/lib/gsd/gsd.apl\0" (21 bytes)
 //   [2048..3071]      rx_buf (1024 bytes)
 //   [4096..65535]     tx_buf (61440 bytes)
 //   [65536..131071]   boot_buf (64 KiB)
@@ -775,6 +779,97 @@ effect(mmap) fn gsd_parse_u64(mem:int, start:int, lim:int) -> int =
   let u3 = gsd_put_u64(mem, 696, start) in
   iterate(gsd_parse_u64_step, 20, 0, mem + ((u0 + u1 + u2 + u3) & 0));
 
+effect(mmap) fn gsd_write_apl_path(dst:int) -> int =
+  // "/var/lib/gsd/gsd.apl\0" (21 bytes)
+  let p = gsd_emit_b(dst, 0, 47) in
+  let p = gsd_emit_b(dst, p, 118) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 114) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 108) in
+  let p = gsd_emit_b(dst, p, 105) in
+  let p = gsd_emit_b(dst, p, 98) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 103) in
+  let p = gsd_emit_b(dst, p, 115) in
+  let p = gsd_emit_b(dst, p, 100) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 103) in
+  let p = gsd_emit_b(dst, p, 115) in
+  let p = gsd_emit_b(dst, p, 100) in
+  let p = gsd_emit_b(dst, p, 46) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 112) in
+  let p = gsd_emit_b(dst, p, 108) in
+  gsd_emit_b(dst, p, 0);
+
+/// Compute 62-bit FNV-1a/mix62 checksum over payload len + rx_buf[0..len-1].
+effect(mmap) fn gsd_apl_chk_step(h:int, i:int, mem:int) -> int =
+  gsd_mix62(h, buf_byte(mem + 2048, i) & 255);
+
+effect(mmap) fn gsd_apl_chk(mem:int, n:int) -> int =
+  let h0 = gsd_mix62(1469598103934665603, n & 1023) in
+  iterate(gsd_apl_chk_step, n, h0, mem);
+
+/// Durable framed append to companion Atlas-Patch WAL (/var/lib/gsd/gsd.apl).
+/// Frame: [0..3]=0x41505731 ("APW1"), [4..7]=len_u32, [8..15]=chk_u64, [16..16+len-1]=payload.
+effect(mmap, write) fn gsd_apl_append(mem:int, n:int) -> int =
+  (n < 15 || n > 1023) ? 0 : (
+    let afd = gsd_get_u64(mem, 960) in
+    afd < 0 ? 0 : (
+      let hdr = mem + 1552 in
+      let chk = gsd_apl_chk(mem, n) in
+      let u0 = gsd_put_u32(hdr, 0, 1095784241) in
+      let u1 = gsd_put_u32(hdr, 4, n) in
+      let u2 = gsd_put_u64(hdr, 8, chk) in
+      let w0 = sys_write(afd, hdr + ((u0 + u1 + u2) & 0), 16) in
+      w0 == 16 ? sys_write(afd, mem + 2048, n) : 0
+    )
+  );
+
+/// Fail-closed replay step for one framed Atlas-Patch WAL record.
+effect(mmap, read) fn gsd_apl_replay_step(mem:int, i:int, rfd:int) -> int =
+  let stop = gsd_get_u64(mem, 968) in
+  stop != 0 ? mem : (
+    let hdr = mem + 1552 in
+    let hn = sys_read(rfd, hdr, 16) in
+    hn != 16 ? (
+      let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
+    ) : (
+      let magic = gsd_get_u32(hdr, 0) in
+      let plen = gsd_get_u32(hdr, 4) in
+      let want = gsd_get_u64(hdr, 8) in
+      (magic != 1095784241 || plen < 15 || plen > 1023) ? (
+        let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
+      ) : (
+        let pn = sys_read(rfd, mem + 2048, plen) in
+        pn != plen ? (
+          let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
+        ) : (
+          let got = gsd_apl_chk(mem, plen) in
+          got != want ? (
+            let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
+          ) : (
+            let ok = gsd_atlas_patch(mem, plen) in
+            ok == 1 ? mem + (i & 0) : (
+              let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Replay all valid leading records from companion Atlas-Patch WAL into RAM index.
+effect(mmap, fs_ro, read, close) fn gsd_apl_replay(mem:int) -> int =
+  let rfd = sys_openat(0 - 100, mem + 1600, 0, 0) in
+  rfd < 0 ? 0 : (
+    let u0 = gsd_put_u64(mem, 968, 0) in
+    let rm = iterate(gsd_apl_replay_step, 4096, mem + (u0 & 0), rfd) in
+    let cl = sys_close(rfd) in
+    (rm + cl) & 0
+  );
+
 effect(mmap, write) fn gsd_wal_append(mem:int, ep:int, sh:int, val:int) -> int =
   let rec = mem + 1536 in
   let u0 = gsd_put_u32(rec, 0, ep) in
@@ -973,7 +1068,8 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
       ) :
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
         let u = gsd_reload_atlas(mem) in
-        let l = gsd_format_status(mem + (u & 0), tx) in
+        let up = gsd_apl_replay(mem + (u & 0)) in
+        let l = gsd_format_status(mem + (up & 0), tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
@@ -990,7 +1086,8 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
       ) :
       (b6 == 80 && n >= 15) ? (
         let ok = gsd_atlas_patch(mem, n) in
-        let l = ok == 1 ? gsd_format_status(mem, tx) : gsd_format_err(tx) in
+        let ap = ok == 1 ? gsd_apl_append(mem, n) : 0 in
+        let l = ok == 1 ? gsd_format_status(mem + (ap & 0), tx) : gsd_format_err(tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
@@ -1047,6 +1144,7 @@ fn main() -> int =
   let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in
   let u_wp = gsd_write_wal_path(mem + 1344) in
+  let u_ap = gsd_write_apl_path(mem + 1600) in
   let rfd = sys_openat(0 - 100, mem + 1344, 0, 0) in
   let r_done = rfd >= 0 ? (
     let rn = sys_read(rfd, mem + 4096, 56000) in
@@ -1055,10 +1153,13 @@ fn main() -> int =
     let rc = sys_close(rfd) in
     (rm + rc) & 0
   ) : 0 in
-  let h0 = gsd_recompute_head(mem + ((u_ep + u_tx + u_sp + u_wp + r_done) & 0)) in
+  let h0 = gsd_recompute_head(mem + ((u_ep + u_tx + u_sp + u_wp + u_ap + r_done) & 0)) in
   let a0 = gsd_reload_atlas(mem + (h0 & 0)) in
+  let ap0 = gsd_apl_replay(mem + (a0 & 0)) in
   let wfd = sys_openat(0 - 100, mem + 1344, 1089, 384) in
   let u_wfd = gsd_put_u64(mem, 536, wfd) in
+  let afd = sys_openat(0 - 100, mem + 1600, 1089, 384) in
+  let u_afd = gsd_put_u64(mem, 960, afd) in
   let ul = sys_unlinkat(0 - 100, mem + 1280, 0) in
   let sa = mem + 1024 in
   let u_af = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
@@ -1070,10 +1171,11 @@ fn main() -> int =
       let rl = sys_listen(srv, 128) in
       rl != 0 ? (let c = sys_close(srv) in sys_exit(12 + (c & 0))) : (
         let u_s = gsd_put_u64(mem, 544, srv) in
-        let lp = iterate(gsd_accept_step, 1000000000, 0, mem + ((a0 + u_wfd + ul + u_af + u_sa + u_s) & 0)) in
+        let lp = iterate(gsd_accept_step, 1000000000, 0, mem + ((ap0 + u_wfd + u_afd + ul + u_af + u_sa + u_s) & 0)) in
         let cs = sys_close(srv) in
         let cw = wfd >= 0 ? sys_close(wfd) : 0 in
-        sys_exit((lp + cs + cw) & 0)
+        let ca = afd >= 0 ? sys_close(afd) : 0 in
+        sys_exit((lp + cs + cw + ca) & 0)
       )
     )
   );
