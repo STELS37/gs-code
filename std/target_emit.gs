@@ -1,13 +1,10 @@
-// std/target_emit.gs — Canonical Contour 4 pure-GS zero-libc multi-arch emitter CLI.
-// Replaces retired scripts/gs-target-emit.py atop std/slice.gs & std/target_{abi,header,layout}.gs invariants.
-// Emits real deterministic binary artifacts to disk via openat/write/fsync/close:
-//   - /tmp/gs_emit_x86_64.elf   (129 B: ELF64 + PT_LOAD + x86_64 _exit(0), e_machine=62,  zero-libc)
-//   - /tmp/gs_emit_aarch64.elf  (132 B: ELF64 + PT_LOAD + aarch64 _exit(0), e_machine=183, zero-libc)
-//   - /tmp/gs_emit_wasm32.wasm  (39 B:  WASM32 MVP module exporting "_start" -> i32.const 42)
+// std/target_emit.gs — Canonical Contour 4 pure-GS zero-libc multi-arch emitter CLI (v2).
+// Parameterized function-body lowering atop std/slice.gs & std/target_{abi,header,layout}.gs:
+//   - x86_64-linux-elf64  (132 B: ELF64 + PT_LOAD + mov eax,60; mov edi,<code>; syscall)
+//   - aarch64-linux-elf64 (132 B: ELF64 + PT_LOAD + movz x8,#93; movz x0,#<code>; svc #0)
+//   - wasm32-mvp          (39 B:  WASM32 MVP exporting "_start" -> i32.const <val>)
+// Default parameterized emission lowers code=42 to /tmp/gs_emit_{x86_64.elf,aarch64.elf,wasm32.wasm}.
 // Compile sequentially with nice -n 10 using --cli (preserves REPO_ELF_COUNT=7).
-// Exit codes: 0=PASS, 11=mmap, 21=x86_64_verify, 22=aarch64_verify, 23=wasm_verify,
-//             24=arch_diff, 25=neg_zero_libc, 26=open_write_x86_64, 27=open_write_aarch64,
-//             28=open_write_wasm32, 29=stdout.
 
 effect(mmap) fn temit_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn temit_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
@@ -99,33 +96,30 @@ fn temit_elf64_hdr(buf:int, e_machine:int, vaddr:int, filesz:int, page:int) -> i
   let _p7 = temit_put64le(buf + (_p6 & 0), 112, page) in
   120 + (_p7 & 0);
 
-// x86_64 _exit(0): mov eax, 60; xor edi, edi; syscall (9 bytes)
+// Parameterized x86_64 _exit(code): mov eax, 60; mov edi, code; syscall (12 bytes -> 132 B ELF64)
 effect(mmap)
-fn temit_build_x86_64(buf:int) -> int =
-  let h = temit_elf64_hdr(buf, 62, 4194304, 129, 4096) in
+fn temit_build_x86_64_ret(buf:int, code:int) -> int =
+  let h = temit_elf64_hdr(buf, 62, 4194304, 132, 4096) in
   let _0 = temit_sb(buf + (h & 0), 120, 184) in
-  let _1 = temit_sb(buf + (_0 & 0), 121, 60) in
-  let _2 = temit_sb(buf + (_1 & 0), 122, 0) in
-  let _3 = temit_sb(buf + (_2 & 0), 123, 0) in
-  let _4 = temit_sb(buf + (_3 & 0), 124, 0) in
-  let _5 = temit_sb(buf + (_4 & 0), 125, 49) in
-  let _6 = temit_sb(buf + (_5 & 0), 126, 255) in
-  let _7 = temit_sb(buf + (_6 & 0), 127, 15) in
-  let _8 = temit_sb(buf + (_7 & 0), 128, 5) in
-  129 + (_8 & 0);
+  let _1 = temit_put32le(buf + (_0 & 0), 121, 60) in
+  let _2 = temit_sb(buf + (_1 & 0), 125, 191) in
+  let _3 = temit_put32le(buf + (_2 & 0), 126, code & 255) in
+  let _4 = temit_sb(buf + (_3 & 0), 130, 15) in
+  let _5 = temit_sb(buf + (_4 & 0), 131, 5) in
+  132 + (_5 & 0);
 
-// aarch64 _exit(0): movz x8, #93; movz x0, #0; svc #0 (12 bytes LE)
+// Parameterized aarch64 _exit(code): movz x8, #93; movz x0, #(code & 255); svc #0 (12 bytes -> 132 B ELF64)
 effect(mmap)
-fn temit_build_aarch64(buf:int) -> int =
+fn temit_build_aarch64_ret(buf:int, code:int) -> int =
   let h = temit_elf64_hdr(buf, 183, 4194304, 132, 4096) in
   let _0 = temit_put32le(buf + (h & 0), 120, 3531606952) in
-  let _1 = temit_put32le(buf + (_0 & 0), 124, 3531603968) in
+  let _1 = temit_put32le(buf + (_0 & 0), 124, 3531603968 | ((code & 255) << 5)) in
   let _2 = temit_put32le(buf + (_1 & 0), 128, 3556769793) in
   132 + (_2 & 0);
 
-// wasm32 MVP module returning i32.const 42 from exported "_start" (39 bytes)
+// Parameterized wasm32 MVP module exporting "_start" -> i32.const (val & 63) (39 bytes)
 effect(mmap)
-fn temit_build_wasm32(buf:int) -> int =
+fn temit_build_wasm32_ret(buf:int, val:int) -> int =
   let _z = temit_fill(buf, 0, 64, 0) in
   let _0 = temit_sb(buf + (_z & 0), 0, 0) in
   let _1 = temit_sb(buf + (_0 & 0), 1, 97) in
@@ -161,7 +155,7 @@ fn temit_build_wasm32(buf:int) -> int =
   let _c3 = temit_sb(buf + (_c2 & 0), 34, 4) in
   let _c4 = temit_sb(buf + (_c3 & 0), 35, 0) in
   let _c5 = temit_sb(buf + (_c4 & 0), 36, 65) in
-  let _c6 = temit_sb(buf + (_c5 & 0), 37, 42) in
+  let _c6 = temit_sb(buf + (_c5 & 0), 37, val & 63) in
   let _c7 = temit_sb(buf + (_c6 & 0), 38, 11) in
   39 + (_c7 & 0);
 
@@ -279,20 +273,22 @@ fn main(argc:int) -> int =
   let _a = argc & 0 in
   let mem = sys_mmap_rw(8192) in
   (mem <= 0) ? sys_exit(11) :
+  let ret_val = 42 in
   let bx = mem + (_a & 0) in
   let ba = mem + 512 in
   let bw = mem + 1024 in
-  let lx = temit_build_x86_64(bx) in
-  let la = temit_build_aarch64(ba + (lx & 0)) in
-  let lw = temit_build_wasm32(bw + (la & 0)) in
-  (lx != 129 || temit_verify_elf64(bx + (lw & 0), 62, 129) != 1) ? sys_exit(21) :
+  let lx = temit_build_x86_64_ret(bx, ret_val) in
+  let la = temit_build_aarch64_ret(ba + (lx & 0), ret_val) in
+  let lw = temit_build_wasm32_ret(bw + (la & 0), ret_val) in
+  (lx != 132 || temit_verify_elf64(bx + (lw & 0), 62, 132) != 1) ? sys_exit(21) :
   (la != 132 || temit_verify_elf64(ba, 183, 132) != 1) ? sys_exit(22) :
   (lw != 39 || temit_u8(bw, 0) != 0 || temit_u8(bw, 1) != 97 ||
-   temit_u8(bw, 2) != 115 || temit_u8(bw, 3) != 109 || temit_get32le(bw, 4) != 1) ? sys_exit(23) :
+   temit_u8(bw, 2) != 115 || temit_u8(bw, 3) != 109 || temit_get32le(bw, 4) != 1 ||
+   temit_u8(bw, 37) != ret_val) ? sys_exit(23) :
   let diffs = temit_diff_n(bx, ba, 64, mem + 2048) in
   (diffs != 1 || temit_fnv(bx, 0, lx) == temit_fnv(ba, 0, la)) ? sys_exit(24) :
   let _bad = temit_put32le(mem + 2560, 64, 3) in
-  (temit_verify_elf64(mem + 2560 + (_bad & 0), 62, 129) != 0) ? sys_exit(25) :
+  (temit_verify_elf64(mem + 2560 + (_bad & 0), 62, 132) != 0) ? sys_exit(25) :
   let px = temit_path_x86(mem + 3072) in
   let pa = temit_path_arm(mem + 3200) in
   let pw = temit_path_wasm(mem + 3328) in
