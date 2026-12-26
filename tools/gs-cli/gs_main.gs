@@ -4692,14 +4692,9 @@ fn ga_fnv_step(acc:int, i:int, buf:int) -> int =
 effect(mmap)
 effect(mmap)
 fn ga_put_hex64(dst:int, pos:int, val:int) -> int =
-  let _w = gm_sb(dst, pos + 0, gm_hex_nibble(val >> 60)) + gm_sb(dst, pos + 1, gm_hex_nibble(val >> 56)) +
-           gm_sb(dst, pos + 2, gm_hex_nibble(val >> 52)) + gm_sb(dst, pos + 3, gm_hex_nibble(val >> 48)) +
-           gm_sb(dst, pos + 4, gm_hex_nibble(val >> 44)) + gm_sb(dst, pos + 5, gm_hex_nibble(val >> 40)) +
-           gm_sb(dst, pos + 6, gm_hex_nibble(val >> 36)) + gm_sb(dst, pos + 7, gm_hex_nibble(val >> 32)) +
-           gm_sb(dst, pos + 8, gm_hex_nibble(val >> 28)) + gm_sb(dst, pos + 9, gm_hex_nibble(val >> 24)) +
-           gm_sb(dst, pos + 10, gm_hex_nibble(val >> 20)) + gm_sb(dst, pos + 11, gm_hex_nibble(val >> 16)) +
-           gm_sb(dst, pos + 12, gm_hex_nibble(val >> 12)) + gm_sb(dst, pos + 13, gm_hex_nibble(val >> 8)) +
-           gm_sb(dst, pos + 14, gm_hex_nibble(val >> 4)) + gm_sb(dst, pos + 15, gm_hex_nibble(val)) in
+  let _w0 = gm_hex_nibble(val >> 60) | (gm_hex_nibble(val >> 56) << 8) | (gm_hex_nibble(val >> 52) << 16) | (gm_hex_nibble(val >> 48) << 24) | (gm_hex_nibble(val >> 44) << 32) | (gm_hex_nibble(val >> 40) << 40) | (gm_hex_nibble(val >> 36) << 48) | (gm_hex_nibble(val >> 32) << 56) in
+  let _w1 = gm_hex_nibble(val >> 28) | (gm_hex_nibble(val >> 24) << 8) | (gm_hex_nibble(val >> 20) << 16) | (gm_hex_nibble(val >> 16) << 24) | (gm_hex_nibble(val >> 12) << 32) | (gm_hex_nibble(val >> 8) << 40) | (gm_hex_nibble(val >> 4) << 48) | (gm_hex_nibble(val) << 56) in
+  let _w = gm_put_u64_le(dst, pos, _w0) + gm_put_u64_le(dst, pos + 8, _w1) in
   pos + 16 + (_w & 0);
 
 effect(mmap, fs_rw, close)
@@ -6171,46 +6166,6 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256(b:int, ac:int) -> int =
     )
   );
 
-effect(mmap) fn gu_doc_w_pre(dst:int, p:int) -> int =
-  let _v0 = buf_set_u64(dst, p + 0, 5279988213927072583) in
-  let _v1 = buf_set_u64(dst, p + 8, 5716267834768573509) in
-  let _v2 = buf_set_u64(dst, p + 16, 8295722130659622226) in
-  let _v3 = buf_set_u64(dst, p + 24, 3548110207523775845) in
-  let _v4 = buf_set_u64(dst, p + 32, 7598521881106674464) in
-  let _v5 = buf_set_byte(dst, p + 40, 122) in
-  let _v6 = buf_set_byte(dst, p + 41, 101) in
-  let _v7 = buf_set_byte(dst, p + 42, 61) in
-  p + 43 + ((_v0+_v1+_v2+_v3+_v4+_v5+_v6+_v7) & 0);
-
-effect(mmap) fn gu_doc_w_mid1(dst:int, p:int) -> int =
-  let _v0 = buf_set_u64(dst, p + 0, 7526464287068746528) in
-  let _v1 = buf_set_byte(dst, p + 8, 97) in
-  let _v2 = buf_set_byte(dst, p + 9, 50) in
-  let _v3 = buf_set_byte(dst, p + 10, 53) in
-  let _v4 = buf_set_byte(dst, p + 11, 54) in
-  let _v5 = buf_set_byte(dst, p + 12, 61) in
-  p + 13 + ((_v0+_v1+_v2+_v3+_v4+_v5) & 0);
-
-effect(mmap) fn gu_doc_w_mid2(dst:int, p:int) -> int =
-  let _v0 = buf_set_u64(dst, p + 0, 6877952550615937824) in
-  let _v1 = buf_set_byte(dst, p + 8, 111) in
-  let _v2 = buf_set_byte(dst, p + 9, 107) in
-  let _v3 = buf_set_byte(dst, p + 10, 61) in
-  p + 11 + ((_v0+_v1+_v2+_v3) & 0);
-
-effect(mmap) fn gu_doc_w_suf(dst:int, p:int) -> int =
-  let _v0 = buf_set_u64(dst, p + 0, 7310012207510876960) in
-  let _v1 = buf_set_u64(dst, p + 8, 2319702814711832942) in
-  let _v2 = buf_set_u64(dst, p + 16, 6877969082079142771) in
-  let _v3 = buf_set_u64(dst, p + 24, 2319702814711837543) in
-  let _v4 = buf_set_u64(dst, p + 32, 8675445176478820467) in
-  let _v5 = buf_set_byte(dst, p + 40, 101) in
-  let _v6 = buf_set_byte(dst, p + 41, 99) in
-  let _v7 = buf_set_byte(dst, p + 42, 61) in
-  let _v8 = buf_set_byte(dst, p + 43, 48) in
-  let _v9 = buf_set_byte(dst, p + 44, 10) in
-  p + 45 + ((_v0+_v1+_v2+_v3+_v4+_v5+_v6+_v7+_v8+_v9) & 0);
-
 effect(mmap) fn gu_doc_w_u64(b:int, dst:int, p:int, v:int) -> int =
   v == 0 ? (let _z = buf_set_byte(dst, p, 48) in p + 1 + (_z & 0)) : (
     let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
@@ -6247,15 +6202,9 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root_c(b:int, root_ptr:int, cdir:int
     let _om1 = gu_put_str_sums(pfinal, om0) in
     let stages_ok = gu_verify_manifest(b, stages_dir, pfinal + (_om1 & 0)) in
     (arena_ok == 1 && scripts_ok == 1 && stages_ok > 0) ? (
-      let pay = cbuf + 48 in
-      let q1 = gu_doc_w_pre(pay, 0) in
-      let q2 = gu_doc_w_u64(b, pay, q1, seed_sz) in
-      let q3 = gu_doc_w_mid1(pay, q2) in
-      let _qh = gu_copy(b, pay + q3, pfinal + 256, 64) in
-      let q4 = q3 + 64 + (_qh & 0) in
-      let q5 = gu_doc_w_mid2(pay, q4) in
-      let q6 = gu_doc_w_u64(b, pay, q5, stages_ok) in
-      let qlen = gu_doc_w_suf(pay, q6) in
+      let n1 = gu_doc_w_u64(b, cbuf + 48, 0, seed_sz) in
+      let n2 = gu_doc_w_u64(b, cbuf + 48, 32, stages_ok) - 32 in
+      let qlen = 176 + n1 + n2 in
       let _wr_cache = (cfile != 0 && s_ino != 0 && s_size > 0 && qlen > 0 && qlen <= 512) ? (
         let _mk = sys_mkdirat(0 - 100, cdir, 493) in
         let _h = buf_set_u64(cbuf, 0, 5139586958627457073) +
@@ -6266,13 +6215,26 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root_c(b:int, root_ptr:int, cdir:int
                  buf_set_u64(cbuf, 40, qlen) in
         let fd = sys_openat(0 - 100, cfile, 577, 420) in
         fd >= 0 ? (
-          let _cw = sys_write(fd, cbuf + ((_mk + _h) & 0), 48 + qlen) in
+          let _c0 = sys_write(fd, cbuf + ((_mk + _h) & 0), 48) in
+          let _c1 = sys_write(fd, "GS_UNIFIED_DOCTOR=PASS seed_ok=1 seed_size=", 43) in
+          let _c2 = sys_write(fd, cbuf + 48, n1) in
+          let _c3 = sys_write(fd, " seed_sha256=", 13) in
+          let _c4 = sys_write(fd, pfinal + 256, 64) in
+          let _c5 = sys_write(fd, " stages_ok=", 11) in
+          let _c6 = sys_write(fd, cbuf + 80, n2) in
+          let _c7 = sys_write(fd, " std_arena_ok=1 scripts_gs_ok=1 shell_exec=0\n", 45) in
           let _cc = sys_close(fd) in
-          (_cw + _cc) & 0
+          (_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _cc) & 0
         ) : ((_mk + _h) & 0)
       ) : 0 in
-      let _w0 = sys_write(1, pay, qlen + (_wr_cache & 0)) in
-      sys_exit(0 + (_w0 & 0))
+      let _w0 = sys_write(1, "GS_UNIFIED_DOCTOR=PASS seed_ok=1 seed_size=", 43 + (_wr_cache & 0)) in
+      let _w1 = sys_write(1, cbuf + 48, n1) in
+      let _w2 = sys_write(1, " seed_sha256=", 13) in
+      let _w3 = sys_write(1, pfinal + 256, 64) in
+      let _w4 = sys_write(1, " stages_ok=", 11) in
+      let _w5 = sys_write(1, cbuf + 80, n2) in
+      let _w6 = sys_write(1, " std_arena_ok=1 scripts_gs_ok=1 shell_exec=0\n", 45) in
+      sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0))
     ) : (
       let _w0 = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL arena_ok=", 32) in
       let _w1 = gu_emit_u64(2, b, arena_ok) in
