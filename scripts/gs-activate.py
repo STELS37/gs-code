@@ -484,6 +484,16 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         )
         if p_sym_deny.returncode == 0:
             return {"status": "FAIL", "reason": "landlock_symlink_escape_allowed", "rc": 0}
+        p_ro_sym_deny = subprocess.run(
+            build_landlock_exec_cmd(seed, seed, [sym_f], ["sha256", str(sib_f)]),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        ro_symlink_arg_denied = (p_ro_sym_deny.returncode != 0)
+        if not ro_symlink_arg_denied:
+            return {"status": "FAIL", "reason": "landlock_ro_symlink_arg_allowed", "rc": 0}
 
     # 5. Negative seccomp-BPF EF_NET/EF_PROC/EF_TIME SIGSYS=31 check (in tempdir, zero repo files)
     seccomp_ok = None
@@ -637,6 +647,7 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         "unpinned_doctor_rc": p_neg.returncode,
         "unpinned_stages_denied": True,
         "symlink_escape_denied": True,
+        "ro_symlink_arg_denied": ro_symlink_arg_denied,
         "unauthorized_exec_denied": True,
         "seccomp_4domain_sigsys": seccomp_ok,
         "deny_write_errno": 13,

@@ -3001,22 +3001,28 @@ static i64 gs_landlock_probe_abi(void) {
 
 #define GS_LANDLOCK_MAX_RO 16
 
-static int gs_landlock_is_dir(i64 fd) {
+static i64 gs_landlock_stat_kind(i64 fd) {
     /* Linux x86-64 struct stat is 144 bytes; st_mode (u32) is at offset 24 */
     u8 stbuf[160];
     i64 rc = gs_raw_sc5(5, fd, (i64)stbuf, 0, 0, 0);
-    if (rc < 0) return 0;
-    u32 mode = *(u32 *)(stbuf + 24);
-    return ((mode & 0170000U) == 0040000U) ? 1 : 0;
+    if (rc < 0) return rc;
+    u32 ftype = (*(u32 *)(stbuf + 24)) & 0170000U;
+    if (ftype == 0120000U) return -40; /* -ELOOP: reject symlink in Landlock allowlist */
+    return (ftype == 0040000U) ? 1 : 0;
 }
 
 static i64 gs_landlock_add_path(i64 ruleset_fd, const char *path, u64 rights_file, u64 rights_dir) {
     if (!path || !path[0]) return -22;
-    /* SYS_openat=257, AT_FDCWD=-100, O_PATH|O_CLOEXEC=0x280000 */
-    i64 pfd = gs_raw_sc5(257, -100, (i64)path, 0x280000, 0, 0);
+    /* SYS_openat=257, AT_FDCWD=-100, O_PATH|O_CLOEXEC|O_NOFOLLOW=0x2a0000 */
+    i64 pfd = gs_raw_sc5(257, -100, (i64)path, 0x2a0000, 0, 0);
     if (pfd < 0) return pfd;
+    i64 kind = gs_landlock_stat_kind(pfd);
+    if (kind < 0) {
+        (void)gs_raw_sc5(3, pfd, 0, 0, 0, 0);
+        return kind;
+    }
     struct gs_landlock_path_beneath_attr pb;
-    pb.allowed_access = gs_landlock_is_dir(pfd) ? rights_dir : rights_file;
+    pb.allowed_access = (kind == 1) ? rights_dir : rights_file;
     pb.parent_fd = (i32)pfd;
     /* SYS_landlock_add_rule=445, LANDLOCK_RULE_PATH_BENEATH=1 */
     i64 ar = gs_raw_sc5(445, ruleset_fd, 1, (i64)&pb, 0, 0);
