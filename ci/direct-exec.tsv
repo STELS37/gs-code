@@ -317,3 +317,10 @@ PASSPORT_INTEGRITY_GUARD	default	0	.gs-cache/cas/gs_passport_integrity.elf	apps/
 de3-office-mail-cycle-guard-selftest	default	0	.gs-cache/cas/de3_office_mail_cycle_guard.elf	--selftest
 de3-logistics-ati-publication-guard-selftest	default	0	.gs-cache/cas/de3_logistics_ati_publication_guard.elf	--selftest
 de3-office-executive-max-runtime-reconcile-guard-selftest	default	0	.gs-cache/cas/de3_office_executive_max_runtime_reconcile_guard.elf	--selftest
+pqc-vpn-udp-live-gate-default	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	PQC_VPN_UDP_LIVE_PASS 	.gs-cache/cas/pqc_vpn_udp_live.elf
+pqc-vpn-udp-live-gate-ep	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	PQC_VPN_UDP_LIVE_PASS 	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	127.0.0.1	44711	44712
+pqc-vpn-udp-live-gate-port0	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	127.0.0.1	0	44712
+pqc-vpn-udp-live-gate-port70k	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	127.0.0.1	70000	44712
+pqc-vpn-udp-live-gate-badip	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	999.0.0.1	44711	44712
+pqc-vpn-udp-live-gate-sameport	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--ep	127.0.0.1	44711	44711
+pqc-vpn-udp-live-gate-badflag	default	64	.gs-cache/cas/pqc_vpn_udp_live.elf	--epx
