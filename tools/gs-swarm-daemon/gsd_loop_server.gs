@@ -3398,6 +3398,10 @@ effect(mmap) fn gsc_eq_l_magic(p:int) -> int =
   (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
    gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 49 && gsc_ub(p, 7) == 0) ? 1 : 0;
 
+effect(mmap) fn gsc_eq_l2_magic(p:int) -> int =
+  (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
+   gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 50 && gsc_ub(p, 7) == 0) ? 1 : 0;
+
 effect(mmap) fn gsc_put_keys_path(dst:int) -> int =
   let p = gsa_emit_b(dst, 0, 47) in
   let p = gsa_emit_b(dst, p, 118) in
@@ -3443,6 +3447,35 @@ fn gsc_handle_cas_list(mem:int, afd:int) -> int =
     let w1 = ge_s02_write_all(afd, hdr, 16, mem + 78500) + (_h & 0) in
     let w2 = sz > 0 ? ge_s02_write_all(afd, buf, sz, mem + 78500) : 0 in
     (w1 + w2) & 0
+  );
+
+effect(mmap, fs_ro, read, write, close)
+fn gsc_handle_cas_list_auth(mem:int, afd:int) -> int =
+  let cm = gsc_get_cmem(mem) in
+  cm == 0 ? 0 : (
+    let kf = gsc_load_k_eff(cm) in
+    kf != 0 ? 0 : (
+      let path = cm + 6144 in
+      let _pp = gsc_put_keys_path(path) in
+      let buf = cm + 16384 in
+      let raw = gsc_read_file_all(cm, path + (_pp & 0), buf, 8448) in
+      let sz = raw < 0 ? 0 : raw in
+      let mb = cm + 32768 in
+      let cp = cm + 5568 in
+      let _m0 = gsc_copy_b(cp, mb, cm + 6016, 32) in
+      let _m1 = gsc_sb(mb, 32, 71) + gsc_sb(mb, 33, 83) + gsc_sb(mb, 34, 67) + gsc_sb(mb, 35, 65) +
+                gsc_sb(mb, 36, 83) + gsc_sb(mb, 37, 76) + gsc_sb(mb, 38, 50) + gsc_sb(mb, 39, 0) +
+                ge_put_u64_le(mb, 40, sz) in
+      let _m2 = sz > 0 ? gsc_copy_b(cp, mb + 48, buf, sz) : 0 in
+      let hdr = cm + 5824 in
+      let _h0 = gsc_sb(hdr, 0, 71) + gsc_sb(hdr, 1, 83) + gsc_sb(hdr, 2, 67) + gsc_sb(hdr, 3, 65) +
+                gsc_sb(hdr, 4, 83) + gsc_sb(hdr, 5, 76) + gsc_sb(hdr, 6, 50) + gsc_sb(hdr, 7, 0) +
+                ge_put_u64_le(hdr, 8, sz) in
+      let _tg = gsc_shake256_32(cm, mb + ((_m0 + _m1 + _m2) & 0), 48 + sz, hdr + 16) in
+      let w1 = ge_s02_write_all(afd, hdr, 48, mem + 78500) + ((_h0 + _tg) & 0) in
+      let w2 = sz > 0 ? ge_s02_write_all(afd, buf, sz, mem + 78500) : 0 in
+      (w1 + w2) & 0
+    )
   );
 
 effect(mmap) fn gsc_write_r_magic(p:int) -> int =
@@ -3603,7 +3636,8 @@ fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
     (buf_byte(req_u, 2) & 255) == 76 && (buf_byte(req_u, 3) & 255) == 65 &&
     (buf_byte(req_u, 4) & 255) == 83 && (buf_byte(req_u, 5) & 255) == 95) ? 1 : 0 in
   is_atlas == 1 ? (let _ah = gsa_handle_unix(mem, afd, req_u, u_n) in let _ca = sys_close(afd) in 1 + ((_ah + _ca) & 0)) :
-  ((u_n >= 8 && gsc_eq_l_magic(req_u) == 1) ? (let _lh = gsc_handle_cas_list(mem, afd) in let _ca = sys_close(afd) in 1 + ((_lh + _ca) & 0)) :
+  ((u_n >= 8 && gsc_eq_l2_magic(req_u) == 1) ? (let _lh = gsc_handle_cas_list_auth(mem, afd) in let _ca = sys_close(afd) in 1 + ((_lh + _ca) & 0)) :
+   ((u_n >= 8 && gsc_eq_l_magic(req_u) == 1) ? (let _lh = gsc_handle_cas_list(mem, afd) in let _ca = sys_close(afd) in 1 + ((_lh + _ca) & 0)) :
    ((u_n >= 40 && gsc_eq_q_magic(req_u) == 1) ? (let _ch = gsc_handle_cas(mem, afd, req_u) in let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) :
    ((u_n >= 8 && u_n < 40 && gsc_eq_q_magic(req_u) == 1) ?
      (let req_f = mem + 118700 in
@@ -3612,7 +3646,7 @@ fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
       let _cp = iterate(gsa_copy_req_step, u_n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
       let r2 = ge_s02_read_exact_timed(afd, req_f + u_n, 40 - u_n, 500, mem + 78600 + (_cp & 0)) in
       let _ch = r2 == (40 - u_n) ? gsc_handle_cas(mem, afd, req_f) : 0 in
-      let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) : 0)));
+      let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) : 0))));
 
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
 fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
@@ -3630,7 +3664,9 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
       let _im = ge_put_u64_le(mem + 120988, 0, nidle) in
       nidle >= tmo_ms ?
         (let _e = ge_put_u64_le(dctx, 96, 95) in 2 + ((_im + _e) & 0)) :
-        (let _pp = ge_mesh_peers_autopoll(mem, dctx + (_im & 0)) in 0 + (_pp & 0))) :
+        ((nidle >= 2000 && (nidle % 2000) == 0) ?
+          (let _pp = ge_mesh_peers_autopoll(mem, dctx + (_im & 0)) in 0 + (_pp & 0)) :
+          (0 + (_im & 0)))) :
    (let _ri = ge_put_u64_le(mem + 120988, 0, 0) in
     let ufd = ge_get_u64_le(dctx, 112) in
     let rfd = ge_get_u64_le(ev, 4) in
@@ -3653,6 +3689,9 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
      let ack_f = mem + 118740 in
      let rr = ge_mesh_d_read_req(mem, afd, is_unix, req_u, u_n, req_f, tmo_ms) in
      rr != 32 ? (let _ca = sys_close(afd) in 0 + (_ca & 0)) :
+     (gsc_eq_l2_magic(req_f) == 1 ?
+      (let _lh = gsc_handle_cas_list_auth(mem, afd) in
+       let _ca = sys_close(afd) in 0 + ((_lh + _ca) & 0)) :
      (gsc_eq_l_magic(req_f) == 1 ?
       (let _lh = gsc_handle_cas_list(mem, afd) in
        let _ca = sys_close(afd) in 0 + ((_lh + _ca) & 0)) :
@@ -3749,7 +3788,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
          let _wa = ge_s02_write_all(afd, ack_f, 32, mem + 78500) in
          let _ca = sys_close(afd) in
          let is_stop = (r_val & 128) != 0 ? 1 : 0 in
-         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0))))))))))))));
+         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))))))));
 
 // Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)

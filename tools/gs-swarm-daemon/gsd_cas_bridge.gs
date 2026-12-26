@@ -1135,20 +1135,43 @@ fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
     (_w1 + _w2 + _w3 + _w4 + _w5) & 0
   );
 
-// ---- Mode 6: Gossip key discovery (--discover-keys <peer_list> <port> <keys_file>) ----
+// ---- Mode 6: PQC-Only authenticated gossip key discovery (--discover-keys <peer_list> <port> <keys_file> [key_file] [bad-sig|bad-trunc]) ----
 effect(mmap) fn is_dk_arg(a:int) -> int =
   (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 100 && ub(a, 3) == 105 &&
    ub(a, 4) == 115 && ub(a, 5) == 99 && ub(a, 6) == 111 && ub(a, 7) == 118 &&
    ub(a, 8) == 101 && ub(a, 9) == 114 && ub(a, 10) == 45 && ub(a, 11) == 107 &&
    ub(a, 12) == 101 && ub(a, 13) == 121 && ub(a, 14) == 115 && ub(a, 15) == 0) ? 1 : 0;
 
-effect(mmap) fn eq_l_magic(p:int) -> int =
+effect(mmap) fn eq_l2_magic(p:int) -> int =
   (ub(p, 0) == 71 && ub(p, 1) == 83 && ub(p, 2) == 67 && ub(p, 3) == 65 &&
-   ub(p, 4) == 83 && ub(p, 5) == 76 && ub(p, 6) == 49 && ub(p, 7) == 0) ? 1 : 0;
+   ub(p, 4) == 83 && ub(p, 5) == 76 && ub(p, 6) == 50 && ub(p, 7) == 0) ? 1 : 0;
+
+effect(mmap) fn dk_put_def_key_path(dst:int) -> int =
+  // "/var/lib/gsd/auth.key\0"
+  (sb(dst, 0, 47) + sb(dst, 1, 118) + sb(dst, 2, 97) + sb(dst, 3, 114) +
+   sb(dst, 4, 47) + sb(dst, 5, 108) + sb(dst, 6, 105) + sb(dst, 7, 98) +
+   sb(dst, 8, 47) + sb(dst, 9, 103) + sb(dst, 10, 115) + sb(dst, 11, 100) +
+   sb(dst, 12, 47) + sb(dst, 13, 97) + sb(dst, 14, 117) + sb(dst, 15, 116) +
+   sb(dst, 16, 104) + sb(dst, 17, 46) + sb(dst, 18, 107) + sb(dst, 19, 101) +
+   sb(dst, 20, 121) + sb(dst, 21, 0)) & 0;
 
 effect(mmap) fn rk_scan_text(rcfg:int, buf:int, sz:int) -> int =
   let _u = wr64(rcfg, 8, 0) + wr64(rcfg, 16, sz) + wr64(rcfg, 48, buf) in
   iterate(rk_line_step, 256, 0 + (_u & 0), rcfg);
+
+effect(mmap) fn dk_verify_tag(mem:int, k_eff:int, pbuf:int, rsz:int, hdr:int, tamper:int) -> int =
+  let mb = mem + 32768 in
+  let cp = mem + 5568 in
+  let _m0 = copy_b(cp, mb, k_eff, 32) in
+  let _m1 = sb(mb, 32, 71) + sb(mb, 33, 83) + sb(mb, 34, 67) + sb(mb, 35, 65) +
+            sb(mb, 36, 83) + sb(mb, 37, 76) + sb(mb, 38, 50) + sb(mb, 39, 0) +
+            wr64(mb, 40, rsz) in
+  let _m2 = rsz > 0 ? copy_b(cp, mb + 48, pbuf, rsz) : 0 in
+  let _tp = (tamper == 1 && rsz > 0) ? sb(mb, 48, ub(mb, 48) ^ 1) :
+            (tamper == 1 ? sb(mb, 40, ub(mb, 40) ^ 1) : 0) in
+  let exp_tag = mem + 6080 in
+  let _sh = shake256_32(mem, mb + ((_m0 + _m1 + _m2 + _tp) & 0), 48 + rsz, exp_tag) in
+  ct_eq32(cp, hdr + 16, exp_tag + (_sh & 0));
 
 effect(mmap, read, write, close)
 fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
@@ -1156,22 +1179,35 @@ fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
   let ctx = mem + 5568 in
   let _r0 = wr64(req, 0, 0) + wr64(req, 8, 0) + wr64(req, 16, 0) + wr64(req, 24, 0) in
   let _rm = sb(req, 0, 71) + sb(req, 1, 83) + sb(req, 2, 67) + sb(req, 3, 65) +
-            sb(req, 4, 83) + sb(req, 5, 76) + sb(req, 6, 49) + sb(req, 7, 0) in
+            sb(req, 4, 83) + sb(req, 5, 76) + sb(req, 6, 50) + sb(req, 7, 0) in
   let _wq = wr64(ctx, 0, fd) + wr64(ctx, 8, req) + wr64(ctx, 16, 32) + sb(ctx, 24, 0) in
   let w = iterate(write_exact_step, 8, 0 + ((_r0 + _rm + _wq) & 0), ctx) in
-  let hdr = mem + 1101408 in
-  let _rh = wr64(ctx, 0, fd) + wr64(ctx, 8, hdr) + wr64(ctx, 16, 16) + sb(ctx, 24, 0) in
+  let hdr = mem + 1101504 in
+  let _rh = wr64(ctx, 0, fd) + wr64(ctx, 8, hdr) + wr64(ctx, 16, 48) + sb(ctx, 24, 0) in
   let rh = w == 32 ? iterate(read_exact_step, 8, 0 + (_rh & 0), ctx) : 0 in
-  let rsz = (rh == 16 && eq_l_magic(hdr) == 1) ? rd64(hdr, 8) : 0 in
+  let ok_hdr = (rh == 48 && eq_l2_magic(hdr) == 1) ? 1 : 0 in
+  let rsz = ok_hdr == 1 ? rd64(hdr, 8) : 0 in
   let off = rd64(dcfg, 32) in
-  let ok_sz = (rsz > 0 && rsz <= 8448 && off + rsz <= 16384) ? 1 : 0 in
-  let pbuf = mem + 1064960 + off in
-  let _rp = wr64(ctx, 0, fd) + wr64(ctx, 8, pbuf) + wr64(ctx, 16, rsz) + sb(ctx, 24, 0) in
-  let rp = ok_sz == 1 ? iterate(read_exact_step, 32, 0 + (_rp & 0), ctx) : 0 in
+  let tamper = rd64(dcfg, 40) in
+  let ok_sz = (ok_hdr == 1 && rsz >= 0 && rsz <= 8448 && off + rsz <= 16384) ? 1 : 0 in
+  let pbuf = mem + 16384 in
+  let req_rd = (tamper == 2 && rsz > 0) ? (rsz - 1) : rsz in
+  let _rp = wr64(ctx, 0, fd) + wr64(ctx, 8, pbuf) + wr64(ctx, 16, req_rd) + sb(ctx, 24, 0) in
+  let rp = (ok_sz == 1 && req_rd > 0) ? iterate(read_exact_step, 32, 0 + (_rp & 0), ctx) : 0 in
   let _cl = sys_close(fd) in
-  (ok_sz != 1 || rp != rsz) ? (_cl & 0) : (
-    let _no = wr64(dcfg, 32, off + rsz) in
-    1 + ((_cl + _no) & 0)
+  (ok_sz != 1 || rp != rsz) ? (
+    let _ba = wr64(dcfg, 48, rd64(dcfg, 48) + 1) in
+    0 + ((_cl + _ba) & 0)
+  ) : (
+    let tok = dk_verify_tag(mem, mem + 6016, pbuf, rsz, hdr, tamper) in
+    tok != 1 ? (
+      let _ba = wr64(dcfg, 48, rd64(dcfg, 48) + 1) in
+      0 + ((_cl + _ba) & 0)
+    ) : (
+      let _cp = rsz > 0 ? copy_b(ctx, mem + 1064960 + off, pbuf, rsz) : 0 in
+      let _no = wr64(dcfg, 32, off + rsz) in
+      1 + ((_cl + _cp + _no) & 0)
+    )
   );
 
 effect(mmap, net_tcp, socket, connect, read, write, close)
@@ -1179,7 +1215,7 @@ fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
   let mem = rd64(dcfg, 0) in
   let peers = rd64(dcfg, 8) in
   let port = rd64(dcfg, 16) in
-    let ip_b = mem + 1101312 in
+  let ip_b = mem + 1101312 in
   let pport = split_peer_at(mem, peers, i, ip_b, port) in
   pport <= 0 ? acc : (
     let fd = sys_socket(2, 1, 0) in
@@ -1193,49 +1229,62 @@ fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
   );
 
 effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close)
-fn run_discover_keys(mem:int, peers:int, port:int, keys_file:int) -> int =
-  let inb = mem + 1064960 in
-  let outb = mem + 1081344 in
-  let rcfg = mem + 1101120 in
-  let dcfg = mem + 1101440 in
-  let raw_len = read_file_all(mem, keys_file, inb, 16384) in
-  let in_len = raw_len < 0 ? 0 : raw_len in
-  let _u0 = wr64(rcfg, 0, mem) + wr64(rcfg, 8, 0) + wr64(rcfg, 16, in_len) +
-            wr64(rcfg, 24, outb) + wr64(rcfg, 32, 0) + wr64(rcfg, 40, 0) +
-            wr64(rcfg, 48, inb) + wr64(rcfg, 56, mem + 163840) +
-            wr64(rcfg, 64, 0) + wr64(rcfg, 72, 0) in
-  let _du = wr64(dcfg, 0, mem) + wr64(dcfg, 8, peers) + wr64(dcfg, 16, port) + wr64(dcfg, 24, rcfg) + wr64(dcfg, 32, in_len) in
-  let pok = iterate(dk_peer_step, 8, 0 + ((_u0 + _du) & 0), dcfg) in
-  let tot_len = rd64(dcfg, 32) in
-  let _lp1 = rk_scan_text(rcfg + (pok & 0), inb, tot_len) in
-  let cnt = rd64(rcfg, 32) + (_lp1 & 0) in
-  let rej = rd64(rcfg, 40) in
-  let wrc = rk_write_atomic(mem, keys_file, outb, cnt) in
-  wrc != 0 ? (wrc + 10) : (
-    let o = mem + 1024 in
-    let _w1 = sys_write(1, "GSD_CAS_DISCOVER=OK peers=", 26) in
-    let p0 = append_dec(mem, o, 0, pok) in
-    let _w2 = sys_write(1, o, p0) in
-    let _w3 = sys_write(1, " count=", 7) in
-    let p1 = append_dec(mem, o, 0, cnt) in
-    let _w4 = sys_write(1, o, p1) in
-    let _w5 = sys_write(1, " rejected=", 10) in
-    let p2 = append_dec(mem, o, 0, rej) in
-    let _w6 = sys_write(1, o, p2) in
-    let _w7 = sys_write(1, "\n", 1) in
-    (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0
+fn run_discover_keys(mem:int, peers:int, port:int, keys_file:int, key_file:int, tamper:int) -> int =
+  let _rk = pk_init_rc(mem + 4096) in
+  let kp_buf = mem + 6144 in
+  let _dp = key_file == 0 ? dk_put_def_key_path(kp_buf) : 0 in
+  let kpath = key_file == 0 ? kp_buf : key_file in
+  let kf = read_key_eff(mem, kpath + ((_dp + _rk) & 0), mem + 6016) in
+  kf != 0 ? 22 : (
+    let inb = mem + 1064960 in
+    let outb = mem + 1081344 in
+    let rcfg = mem + 1101120 in
+    let dcfg = mem + 1101440 in
+    let raw_len = read_file_all(mem, keys_file, inb, 16384) in
+    let in_len = raw_len < 0 ? 0 : raw_len in
+    let _u0 = wr64(rcfg, 0, mem) + wr64(rcfg, 8, 0) + wr64(rcfg, 16, in_len) +
+              wr64(rcfg, 24, outb) + wr64(rcfg, 32, 0) + wr64(rcfg, 40, 0) +
+              wr64(rcfg, 48, inb) + wr64(rcfg, 56, mem + 163840) +
+              wr64(rcfg, 64, 0) + wr64(rcfg, 72, 0) in
+    let _du = wr64(dcfg, 0, mem) + wr64(dcfg, 8, peers) + wr64(dcfg, 16, port) +
+              wr64(dcfg, 24, rcfg) + wr64(dcfg, 32, in_len) +
+              wr64(dcfg, 40, tamper) + wr64(dcfg, 48, 0) in
+    let pok = iterate(dk_peer_step, 8, 0 + ((_u0 + _du) & 0), dcfg) in
+    let bad_auth = rd64(dcfg, 48) in
+    let tot_len = rd64(dcfg, 32) in
+    let _lp1 = rk_scan_text(rcfg + (pok & 0), inb, tot_len) in
+    let cnt = rd64(rcfg, 32) + (_lp1 & 0) in
+    let rej = rd64(rcfg, 40) in
+    bad_auth > 0 ? 25 : (
+      let wrc = rk_write_atomic(mem, keys_file, outb, cnt) in
+      wrc != 0 ? (wrc + 10) : (
+        let o = mem + 1024 in
+        let _w1 = sys_write(1, "GSD_CAS_DISCOVER=OK proto=GSCASL2 peers=", 40) in
+        let p0 = append_dec(mem, o, 0, pok) in
+        let _w2 = sys_write(1, o, p0) in
+        let _w3 = sys_write(1, " count=", 7) in
+        let p1 = append_dec(mem, o, 0, cnt) in
+        let _w4 = sys_write(1, o, p1) in
+        let _w5 = sys_write(1, " rejected=", 10) in
+        let p2 = append_dec(mem, o, 0, rej) in
+        let _w6 = sys_write(1, o, p2) in
+        let _w7 = sys_write(1, "\n", 1) in
+        (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0
+      )
+    )
   );
 
 effect(mmap) fn parse_tamper(a:int) -> int =
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 115) ? 1 :
-  (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 : 0;
+  (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 :
+  (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 116) ? 2 : 0;
 
 effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :
-  argc >= 5 && is_dk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_discover_keys(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4))) :
+  argc >= 5 && is_dk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_discover_keys(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), argc >= 6 ? cli_argv_ptr(5) : 0, argc >= 7 ? parse_tamper(cli_argv_ptr(6)) : 0)) :
   argc >= 4 && is_rk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_refresh_keys(mem, cli_argv_ptr(2), cli_argv_ptr(3))) :
   argc >= 7 && is_sync_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_sync(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), cli_argv_ptr(5), cli_argv_ptr(6))) :
   argc >= 4 && is_gc_arg(cli_argv_ptr(1)) == 1 ? (
