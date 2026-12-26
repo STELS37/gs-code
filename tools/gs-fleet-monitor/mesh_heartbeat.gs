@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc replacement for /opt/server-guard/linux/mesh_heartbeat.py
 // Location: tools/gs-fleet-monitor/mesh_heartbeat.gs (outside std/ moratorium).
 // Exact CLI & JSON contract:
@@ -60,43 +61,15 @@ effect(mmap) fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z6 = mh_sb(z5, dst + len, 0) in
   len + (z6 & 0);
 
-effect(mmap) fn mh_cstr_len_step(b:int, i:int) -> int =
-  let src = mh_rd64(b, 13368) in
-  let cur = mh_rd64(b, 13352) in
-  let done = mh_rd64(b, 13432) in
-  done != 0 ? b : (
-    mh_gb(b, src + cur) == 0 ? (let z1 = mh_wr64(b, 13432, 1) in b + (z1 & 0)) :
-                               (let z1 = mh_wr64(b, 13352, cur + 1) in b + (z1 & 0)));
+effect(mmap)
+/// [mesh_heartbeat] Bounded C-string length via canonical std/slice.gs bslice_cstr_len.
+fn mh_cstr_len(b:int, src:int, max_len:int) -> int =
+  max_len <= 0 ? 0 : bslice_cstr_len(b + src, max_len);
 
-effect(mmap) fn mh_cstr_len(b:int, src:int, max_len:int) -> int =
-  let z0 = mh_wr64(b, 13368, src) in
-  let z1 = mh_wr64(b, 13352, 0) in
-  let z2 = mh_wr64(b, 13432, 0) in
-  let z3 = iterate(mh_cstr_len_step, max_len, b + ((z0 + z1 + z2) & 0)) in
-  mh_rd64(z3, 13352);
-
-effect(mmap) fn mh_eq_step(b:int, i:int) -> int =
-  let a = mh_rd64(b, 13368) in
-  let c = mh_rd64(b, 13336) in
-  let ok = mh_rd64(b, 13360) in
-  let idx = mh_rd64(b, 13352) in
-  ok == 0 ? b : (
-    let ba = mh_gb(b, a + idx) in
-    let bc = mh_gb(b, c + idx) in
-    let z0 = ba != bc ? mh_wr64(b, 13360, 0) : 0 in
-    let z1 = mh_wr64(b, 13352, idx + 1) in
-    b + ((z0 + z1) & 0));
-
-effect(mmap) fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
-  let la = mh_cstr_len(b, a, max_len) in
-  let lc = mh_cstr_len(b, c, max_len) in
-  la != lc ? 0 : (
-    let z0 = mh_wr64(b, 13368, a) in
-    let z1 = mh_wr64(b, 13336, c) in
-    let z2 = mh_wr64(b, 13360, 1) in
-    let z3 = mh_wr64(b, 13352, 0) in
-    let z4 = iterate(mh_eq_step, la, b + ((z0 + z1 + z2 + z3) & 0)) in
-    mh_rd64(z4, 13360));
+effect(mmap)
+/// [mesh_heartbeat] Bounded C-string equality via canonical std/slice.gs bslice_cstr_eq.
+fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
+  max_len <= 0 ? 1 : bslice_cstr_eq(b + a, b + c, max_len);
 
 effect(mmap) fn mh_copy_step(b:int, i:int) -> int =
   let src = mh_rd64(b, 13368) in

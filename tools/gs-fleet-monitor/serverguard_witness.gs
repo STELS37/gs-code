@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc restricted liveness witness for the four-node ServerGuard fleet.
 // Location: tools/gs-fleet-monitor/serverguard_witness.gs (outside std/ moratorium).
 // 100% parity with /usr/local/sbin/serverguard-witness (Python):
@@ -56,30 +57,15 @@ effect(mmap) fn sw_wr16_le(b:int, o:int, v:int) -> int =
   (z0 + z1) & 0;
 
 // String helpers on arena offsets
-effect(mmap) fn sw_cstr_len_step(b:int, i:int) -> int =
-  let done = sw_rd64(b, 28672) in
-  done != 0 ? b : (
-    let p = sw_rd64(b, 28680) in let n = sw_rd64(b, 28688) in
-    sw_gb(b, p + n) == 0 ?
-      (let z = sw_wr64(b, 28672, 1) in b + (z & 0)) :
-      (let z = sw_wr64(b, 28688, n + 1) in b + (z & 0)));
+effect(mmap)
+/// [serverguard_witness] Bounded C-string length via canonical std/slice.gs bslice_cstr_len.
+fn sw_cstr_len(b:int, off:int, max_len:int) -> int =
+  max_len <= 0 ? 0 : bslice_cstr_len(b + off, max_len);
 
-effect(mmap) fn sw_cstr_len(b:int, off:int, max_len:int) -> int =
-  let z0 = sw_wr64(b, 28672, 0) in let z1 = sw_wr64(b, 28680, off) in let z2 = sw_wr64(b, 28688, 0) in let b1 = iterate(sw_cstr_len_step, max_len, b + ((z0 + z1 + z2) & 0)) in
-  sw_rd64(b1, 28688);
-
-effect(mmap) fn sw_streq_step(b:int, i:int) -> int =
-  let eq = sw_rd64(b, 28672) in
-  eq == 0 ? b : (
-    let a = sw_rd64(b, 28680) in let c = sw_rd64(b, 28688) in let ca = sw_gb(b, a + i) in let cc = sw_gb(b, c + i) in
-    ca != cc ? (let z = sw_wr64(b, 28672, 0) in b + (z & 0)) : b);
-
-effect(mmap) fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
-  let la = sw_cstr_len(b, off_a, max_len) in let lb = sw_cstr_len(b, off_b, max_len) in
-  la != lb ? 0 : (
-    la == 0 ? 1 : (
-      let z0 = sw_wr64(b, 28672, 1) in let z1 = sw_wr64(b, 28680, off_a) in let z2 = sw_wr64(b, 28688, off_b) in let b1 = iterate(sw_streq_step, la, b + ((z0 + z1 + z2) & 0)) in
-      sw_rd64(b1, 28672)));
+effect(mmap)
+/// [serverguard_witness] Bounded C-string equality via canonical std/slice.gs bslice_cstr_eq.
+fn sw_streq(b:int, off_a:int, off_b:int, max_len:int) -> int =
+  max_len <= 0 ? 1 : bslice_cstr_eq(b + off_a, b + off_b, max_len);
 
 effect(mmap) fn sw_starts_with_step(b:int, i:int) -> int =
   let eq = sw_rd64(b, 28672) in
