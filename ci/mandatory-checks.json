@@ -221,6 +221,28 @@
       ]
     },
     {
+      "id": "verify-stdlib-suite-pure-gs",
+      "category": "std-and-services",
+      "source": "53c3f6d24:selfhost-pure-gs/src-clusters/std-verify-suite/verify_stdlib_suite_pure_gs.gs",
+      "tool": "selfhost-pure-gs/src-clusters/std-verify-suite/verify_stdlib_suite_pure_gs.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "selfhost-pure-gs/src-clusters/std-verify-suite/verify_stdlib_suite_pure_gs.elf",
+        "selfhost-pure-gs/src-clusters/std-verify-suite/verify_stdlib_suite_pure_gs.gs",
+        "selfhost-pure-gs/src-clusters/std-verify-suite/SHA256SUMS"
+      ],
+      "dependencies": [
+        "linux-x86_64"
+      ],
+      "expected_result": "exit 0 under env -i PATH= with STDLIB_SUITE_PURE_GS_PASS waves=4/4 sections=185/185 checks=1622/1622",
+      "real_failure_mode": "retired stdlib verifier suite regresses in any of waves A-D (185 sections, 1622 checks) or gains libc/env dependency",
+      "cmd": [
+        "selfhost-pure-gs/src-clusters/std-verify-suite/verify_stdlib_suite_pure_gs.elf",
+        "--selftest"
+      ]
+    },
+    {
       "id": "release-seal",
       "category": "integrity-seal",
       "source": ".github/workflows/gs-verify-all.yml#release-seal",
@@ -852,6 +874,29 @@
       "cmd": [
         "python3",
         "scripts/verify-e2e-triad.py"
+      ]
+    },
+    {
+      "id": "test-cross-module-mutations",
+      "category": "phase4-proof-mutation",
+      "source": "scripts/test-cross-module-mutations.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-cross-module-mutations.py",
+        "std/office_exact_contract.gs",
+        "std/office_2048_contract.gs",
+        "ci/mandatory-checks.json",
+        "scripts/verify-mandatory-catalog.py"
+      ],
+      "dependencies": [
+        "python3",
+        "git"
+      ],
+      "expected_result": "exit 0 and killed=30/30 survived=0 errors=0 kill_rate=100.0%",
+      "real_failure_mode": "cross-module mutation escapes mandatory catalog checks (coverage gap)",
+      "cmd": [
+        "python3",
+        "scripts/test-cross-module-mutations.py"
       ]
     }
   ]
