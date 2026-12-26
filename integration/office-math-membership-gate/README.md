@@ -51,3 +51,14 @@ Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), 
 - Mandatory activation, idempotent replay, rollback, and hash-chained `receipts.jsonl` verification are now exposed directly in pure POSIX `sh` with zero Python via `sh scripts/gs activate|rollback|verify-receipts|pins-list|pins-prune` (delegating to `bootstrap/gs-seed.x86_64.elf`).
 - Legacy `scripts/gs-activate.py` remains only for its optional test harness (`--landlock-check` and `--self-test` HTTP/lifecycle report wrapper); it is no longer required for the activation/replay/receipt hot path.
 - Verified parity on isolated `rev7 -> rev8 -> idempotent replay -> rollback -> verify-receipts`: identical `receipts.jsonl` schema and idempotent replay (`lines=2` before rollback, `lines=3` after rollback, no duplicate entry), `~4 ms` native vs `~320 ms` via Python wrapper.
+
+### MP-6o Unified Isolated Cutover Verification (`74/74` TOA + `mode=13` Math Gate + `v18 --json` Receipts + Tamper Reject)
+- **Verified baseline**: `925d6996c5a22093c8baafd8c3a5bc4ac67dcf67` (live prod Office `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **`tender_offer_authority_contract.gs` (2× `DET=1`, `zero_libc=1`, Landlock ABI=6 `--landlock-ro`)**: `33,959 B`, `sha256=03ffd22d6090d27660f83a27fd3fca47884eee8583d92c861ab4596075e2cdda`, `74/74 PASS`, `OUT_SHA=af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc`.
+- **`v18 --json` lifecycle under `env -i PATH=""` (`bootstrap/gs-seed.x86_64.elf`)**: `activate_r1_rc=0`, `activate_r2_rc=0`, `rollback_rc=0`, `verify_rc=0` (`status=PASS`, `lines=3`), explicit receipt tamper negative test `tamper_rc=1` (`status=FAIL`, fail-closed).
+- **One-command unified cutover verification**:
+  ```sh
+  sh scripts/gs office-math-gate && \
+    env -i PATH="" ./bootstrap/gs-seed.x86_64.elf verify-receipts --json <receipts.jsonl>
+  ```
