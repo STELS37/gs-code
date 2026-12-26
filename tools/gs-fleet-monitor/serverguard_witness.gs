@@ -371,6 +371,13 @@ fn sw_w_ip_de_wg(b:int, o:int) -> int = // "10.66.0.1"
   sw_sb(b, o + p, 0) & 0;
 
 effect(mmap)
+fn sw_w_ip_de_wg2(b:int, o:int) -> int = // "10.67.0.1" (ru2 wireguard peer IP for de)
+  let p = sw_put_str_byte(b, o, 0, 49) in let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in
+  let p = sw_put_str_byte(b, o, p, 54) in let p = sw_put_str_byte(b, o, p, 55) in let p = sw_put_str_byte(b, o, p, 46) in
+  let p = sw_put_str_byte(b, o, p, 48) in let p = sw_put_str_byte(b, o, p, 46) in let p = sw_put_str_byte(b, o, p, 49) in
+  sw_sb(b, o + p, 0) & 0;
+
+effect(mmap)
 fn sw_w_ip_fn_pub(b:int, o:int) -> int = // "77.42.85.107"
   let p = sw_put_str_byte(b, o, 0, 55) in let p = sw_put_str_byte(b, o, p, 55) in let p = sw_put_str_byte(b, o, p, 46) in
   let p = sw_put_str_byte(b, o, p, 52) in let p = sw_put_str_byte(b, o, p, 50) in let p = sw_put_str_byte(b, o, p, 46) in
@@ -439,7 +446,8 @@ effect(mmap)
 fn sw_ip_matches_node(b:int, ip_off:int, idx:int) -> int =
   (idx < 0 || idx > 3) ? 0 : (
     (sw_streq(b, ip_off, sw_node_pub_off(idx), 32) != 0 ||
-     sw_streq(b, ip_off, sw_node_wg_off(idx), 32) != 0) ? 1 : 0);
+     sw_streq(b, ip_off, sw_node_wg_off(idx), 32) != 0 ||
+     (idx == 0 && sw_streq(b, ip_off, 29216, 32) != 0)) ? 1 : 0);
 
 effect(mmap)
 fn sw_init_consts(b:int) -> int =
@@ -455,7 +463,8 @@ fn sw_init_consts(b:int) -> int =
   let z9 = sw_w_ip_ru1_wg(b, 29120) in
   let z10 = sw_w_ip_ru2_pub(b, 29152) in
   let z11 = sw_w_ip_ru2_wg(b, 29184) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z12 = sw_w_ip_de_wg2(b, 29216) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
 // Helper to emit a cstr constant directly into arena at off using small byte appends
 // Paths:
