@@ -7148,6 +7148,32 @@
       "status": "active",
       "exec_required": false,
       "empty_env": false
+    },
+    {
+      "id": "multiarch-gse4-parity",
+      "source": "tools/gs-canon/gs_multiarch_gse4_emit.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_multiarch_gse4_emit.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: bit-exact 3-way GSE4 framed packet + FNV-1a-32 parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: digest 064f3239, rc 0/11/12/13, wasm32 linear-memory OOB trap)"
+      },
+      "real_failures": [
+        "multiarch_gse4_framing_or_fnv1a32_parity_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_emit_gse4_*' EXIT; \"$CAS\" | grep -q \"GSE4_EMIT=PASS\"; chmod +x /tmp/gs_emit_gse4_x64_m*.elf /tmp/gs_emit_gse4_a64_m*.elf; hx=$(/tmp/gs_emit_gse4_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_emit_gse4_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"064f3239\" && test \"$ha\" = \"064f3239\"; for m in 1 2 3; do exp=$((10 + m)); rx=0; /tmp/gs_emit_gse4_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_emit_gse4_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_emit_gse4_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,gse4_fnv1a,gse4_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer),v=[71,83,69,52,4,80,73,78,71,6,79,50,57];u.fill(0,0,64);u.set(v,0);const r0=gse4_verify(0,13,65536),fnv=(gse4_fnv1a(0,9)>>>0),hx=[...u.slice(16,20)].map(x=>x.toString(16).padStart(2,\"0\")).join(\"\");u.set(v,0);u[4]=250;const r1=gse4_verify(0,13,65536);u.set(v,0);u[0]=88;const r2=gse4_verify(0,13,65536);u.set(v,0);u[5]=81;const r3=gse4_verify(0,13,65536);let t=false;try{gse4_verify(65536,13,100000)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(r0!==0||r1!==11||r2!==12||r3!==13||hx!==\"064f3239\"||fnv!==0x39324f06||!t)process.exit(1);'"
+      ]
     }
   ]
 }
