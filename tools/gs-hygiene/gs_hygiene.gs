@@ -290,12 +290,15 @@ fn main(argc_dummy:int) -> int =
     let mx_py = parse_uint(cli_argv_ptr(3)) in
     let mx_c = parse_uint(cli_argv_ptr(4)) in
     let mx_mjs = parse_uint(cli_argv_ptr(5)) in
+    let mx_sh = argc >= 7 ? parse_uint(cli_argv_ptr(6)) : 999999 in
+    let mx_md = argc >= 8 ? parse_uint(cli_argv_ptr(7)) : 999999 in
     let s0 = sset(reset_counts(st), 3, 0) in
     let n = iterate(read_stdin_step, 1024, 0, s0) in
     let s1 = audit_tree_buf(s0, n) in
     let ok = (sget(s1, 8) == 0 && sget(s1, 14) == 0 &&
               sget(s1, 7) <= mx_elf && sget(s1, 10) <= mx_py &&
-              sget(s1, 9) <= mx_c && sget(s1, 11) <= mx_mjs) ? 1 : 0 in
+              sget(s1, 9) <= mx_c && sget(s1, 11) <= mx_mjs &&
+              sget(s1, 12) <= mx_sh && sget(s1, 13) <= mx_md) ? 1 : 0 in
     let o0 = ob_put4(sset(s1, 0, 0), 71, 83, 95, 72) in
     let o1 = ob_put4(o0, 89, 71, 95, ok == 1 ? 79 : 70) in
     let o2 = ok == 1 ? ob_put(o1, 75) : ob_put4(o1, 65, 73, 76, 32) in

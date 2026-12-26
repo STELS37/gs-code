@@ -110,19 +110,23 @@ if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   run_step "phase0-moratorium-selftest" sh "$ROOT/scripts/check-phase0-moratorium.sh" --self-test
 fi
 
-# 2. C-FREEZE & clutter hygiene (no tracked .bak* or .mcpbackup*)
+# 2. Pure-GS zero-libc canonical hygiene ratchet (elf<=7, eo=0, c<=9, py<=67, mjs<=2, sh<=142, md<=427, junk=0)
 if [ "$DRY_RUN" -eq 1 ]; then
-  echo "[DRY-RUN] hygiene-no-bak-clutter"
+  echo "[DRY-RUN] hygiene-ratchet: gs_hygiene.gs --selftest + audit-tree 7 67 9 2 142 427"
   PASS=$((PASS + 1))
 else
-  BAK_COUNT=$(git ls-files | grep -cE '\.(bak|mcpbackup)' || true)
-  if [ "$BAK_COUNT" -eq 0 ]; then
-    echo "PASS: hygiene-no-bak-clutter (0)"
+  HYG_BIN="/tmp/gs-test-all-hyg-$$.elf"
+  trap 'rm -f "$HYG_BIN"' EXIT
+  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-hygiene/gs_hygiene.gs" "$HYG_BIN" --cli --regions 0 --scalars 0 >/dev/null \
+     && env -i PATH="" "$HYG_BIN" --selftest >/dev/null \
+     && HYG_OUT="$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 67 9 2 142 427)"; then
+    echo "PASS: hygiene-ratchet ($HYG_OUT)"
     PASS=$((PASS + 1))
   else
-    echo "FAIL: hygiene-no-bak-clutter ($BAK_COUNT)" >&2
+    echo "FAIL: hygiene-ratchet (${HYG_OUT:-compile/selftest failed})" >&2
     FAIL=$((FAIL + 1))
   fi
+  rm -f "$HYG_BIN"
 fi
 
 # 3. Core zero-libc runtime & bootstrap supply-chain checks (native gs-seed v16)
