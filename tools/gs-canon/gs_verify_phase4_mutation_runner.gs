@@ -1,5 +1,5 @@
 // tools/gs-canon/gs_verify_phase4_mutation_runner.gs
-// Pure-GS zero-libc replacement for ci/mandatory-checks.json check:
+// Pure-GS zero-libc replacement for ci/checks.tsv check:
 //   test-phase4-mutation-runner
 // Verifies std/proof_receipt.gs presence + PRC1 v1 contract baseline +
 // 100 deterministic mutation checks (strict >95% catch gate, 100/100 caught).

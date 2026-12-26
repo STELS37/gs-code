@@ -1,7 +1,7 @@
 // tools/gs-canon/sha256_fastpath_gate.gs
 // Isolated zero-libc pure-GS SHA-256 fast-path ABI dispatcher & live verification gate.
 // Strictly implements docs/CRYPTO_FASTPATH_ABI.md without touching gs_driver_p3.c,
-// S1-S5, ci/mandatory-checks.json, evolution/ci-mandatory-catalog.json, or tools/gs-symbol-store/.
+// S1-S5, ci/checks.tsv, or tools/gs-symbol-store/.
 //
 // W^X note: PROT_EXEC (0x4) is forbidden in pure-GS mmap (src/selfhost/cap-io-policy.gs:18),
 // so live x86_64 SHA-NI (src/selfhost/x86-crypto.gs) and scalar asm (gs_rt_crypto.s)

@@ -1,5 +1,5 @@
 // tools/gs-canon/gs_verify_cross_module_mutations.gs
-// Pure-GS zero-libc replacement for ci/mandatory-checks.json check:
+// Pure-GS zero-libc replacement for ci/checks.tsv check:
 //   test-cross-module-mutations
 // Verifies contract/catalog file presence, scans ci/checks.tsv for
 // zero verify-e2e-triad.py references (fail-closed rc=3), and runs a

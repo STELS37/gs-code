@@ -237,6 +237,8 @@ done
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
   CC_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CC_BIN" check-tsv ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check-tsv checks.tsv)" >&2; exit 1; }
+  _tsv_rows="$(awk '!/^#/ && NF>0 {c++} END{print c+0}' "$ROOT/ci/checks.tsv")"
+  if [ "${_tsv_rows:-0}" -lt 250 ]; then echo "PRE-COMMIT FAIL (TSV_ROW_RATCHET rows=$_tsv_rows min=250)" >&2; exit 1; fi
 fi
 
 # PASSPORT_INTEGRITY_GUARD: pure-GS zero-libc verifier for single-file & any *-parts/ modular entries

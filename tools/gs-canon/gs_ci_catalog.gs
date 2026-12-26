@@ -4,7 +4,7 @@ import "std/slice.gs"
 // tools/gs-canon/gs_ci_catalog.gs
 // Pure-GS Zero-Libc CI Catalog Validator (DET=1, zero_libc=1)
 // Single-pass O(N) JSON parser validating BOTH:
-//   - ci/mandatory-checks.json (92+ checks)
+//   - ci/checks.tsv (canonical SSOT)
 //   - evolution/ci-mandatory-catalog.json (52+ checks)
 //
 // Checks: schema_version=="gs-ci-catalog/v1", non-empty checks[], unique id,

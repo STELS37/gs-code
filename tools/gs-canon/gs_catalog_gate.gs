@@ -2,7 +2,7 @@ import std/slice
 import "gs_ob_common.gs"
 // tools/gs-canon/gs_catalog_gate.gs
 // Pure-GS Zero-Libc Mandatory CI Catalog Validator (DET=2/2, zero_libc=1)
-// Validates canonical ci/checks.tsv (and legacy ci/mandatory-checks.json):
+// Validates canonical ci/checks.tsv:
 //   - Valid JSON object with non-empty "checks" array (rc=15)
 //   - All 13 required canonical fields on every check entry (rc=11)
 //   - Unique check id across catalog (rc=12)
@@ -13,7 +13,7 @@ import "gs_ob_common.gs"
 // Subcommands:
 //   --self-test                     (runs 6 frozen golden-vector cases)
 //   check <catalog_path> [root_dir] (validates catalog file against root_dir)
-//   (no args)                       (validates ci/mandatory-checks.json against .)
+//   (no args)                       (validates ci/checks.tsv against .)
 
 fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
 fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);

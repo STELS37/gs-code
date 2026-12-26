@@ -2,7 +2,7 @@
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
-//   gs_runner --run-catalog <ci/mandatory-checks.json>
+//   gs_runner --run-catalog <ci/checks.tsv>
 //   gs_runner verify-selftests <elf1> [elf2 ...]
 // Executes declarative direct-argv JSON arrays directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
 // Fails closed (sk++) on sh/-c arrays, string commands, shell metacharacters, or JSON escapes.
