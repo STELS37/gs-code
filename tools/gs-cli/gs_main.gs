@@ -1930,7 +1930,7 @@ effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
   let _p6 = sys_write(fd, "fn is_valid(v:int) -> int =\n", 28) in
   let _p7 = sys_write(fd, "  (v >= 0 ? 1 : 0);\n", 20) in
   let _p8 = sys_write(fd, "\n", 1) in
-  let _p9 = sys_write(fd, "fn main_script(x:int) -> int =\n", 31) in
+  let _p9 = sys_write(fd, "fn main(x:int) -> int =\n", 24) in
   let _p10 = sys_write(fd, "  let res = compute(20, 2) + x in\n", 34) in
   let _p11 = sys_write(fd, "  let ok = is_valid(res) in\n", 28) in
   let _p12 = sys_write(fd, "  (ok == 1 ? 0 : 1);\n", 21) in

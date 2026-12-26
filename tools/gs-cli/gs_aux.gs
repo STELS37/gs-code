@@ -985,7 +985,347 @@ fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
     )
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
+
+effect(mmap)
+fn ga_is_dx_run(p:int) -> int =
+  (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==114 && ga_ub(p,4)==117 && ga_ub(p,5)==110 && ga_ub(p,6)==0) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_dx_test(p:int) -> int =
+  (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==116 && ga_ub(p,4)==101 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==0) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_flag_json(p:int) -> int =
+  (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_flag_tap(p:int) -> int =
+  (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==112 && ga_ub(p,5)==0) ? 1 : 0;
+
+effect(mmap)
+fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
+  let done = (acc >> 32) & 1 in
+  done == 1 ? acc : (
+    let src = ga_get_u64_le(ctx, 0) in
+    let dst = ga_get_u64_le(ctx, 8) in
+    let pos = acc & 65535 in
+    let b = ga_ub(src, i) in
+    b == 0 ? (pos | (1 << 32)) : (let _w = ga_sb(dst, pos, b) in (pos + 1) + (_w & 0))
+  );
+
+effect(mmap)
+fn ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
+  let _s = ga_put_u64_le(ctx, 0, src) + ga_put_u64_le(ctx, 8, dst) in
+  let r = iterate(ga_copy_cstr_step, 1024, pos + (_s & 0), ctx) in
+  let np = r & 65535 in
+  let _z = ga_sb(dst, np, 0) in
+  np + (_z & 0);
+
+effect(mmap)
+fn ga_fnv_step(acc:int, i:int, buf:int) -> int =
+  (acc ^ ga_ub(buf, i)) * 1099511628211;
+
+effect(mmap)
+fn ga_hex_nibble(v:int) -> int =
+  let d = v & 15 in
+  d < 10 ? (48 + d) : (87 + d);
+
+effect(mmap)
+fn ga_put_hex64(dst:int, pos:int, val:int) -> int =
+  let _w = ga_sb(dst, pos + 0, ga_hex_nibble(val >> 60)) + ga_sb(dst, pos + 1, ga_hex_nibble(val >> 56)) +
+           ga_sb(dst, pos + 2, ga_hex_nibble(val >> 52)) + ga_sb(dst, pos + 3, ga_hex_nibble(val >> 48)) +
+           ga_sb(dst, pos + 4, ga_hex_nibble(val >> 44)) + ga_sb(dst, pos + 5, ga_hex_nibble(val >> 40)) +
+           ga_sb(dst, pos + 6, ga_hex_nibble(val >> 36)) + ga_sb(dst, pos + 7, ga_hex_nibble(val >> 32)) +
+           ga_sb(dst, pos + 8, ga_hex_nibble(val >> 28)) + ga_sb(dst, pos + 9, ga_hex_nibble(val >> 24)) +
+           ga_sb(dst, pos + 10, ga_hex_nibble(val >> 20)) + ga_sb(dst, pos + 11, ga_hex_nibble(val >> 16)) +
+           ga_sb(dst, pos + 12, ga_hex_nibble(val >> 12)) + ga_sb(dst, pos + 13, ga_hex_nibble(val >> 8)) +
+           ga_sb(dst, pos + 14, ga_hex_nibble(val >> 4)) + ga_sb(dst, pos + 15, ga_hex_nibble(val)) in
+  pos + 16 + (_w & 0);
+
+effect(mmap, fs_rw, close)
+fn ga_file_exists(path:int) -> int =
+  let fd = sys_openat((0 - 100), path, 0, 0) in
+  fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
+
+effect(mmap, fs_rw, read, write, close)
+fn ga_ensure_zero8(zpath:int, buf:int) -> int =
+  ga_file_exists(zpath) == 1 ? 0 : (
+    let _z = ga_put_u64_le(buf, 0, 0) in
+    let fd = sys_openat((0 - 100), zpath, 577, 420) in
+    fd < 0 ? (0 - 1) : (
+      let _w = sys_write(fd, buf + (_z & 0), 8) in
+      let _c = sys_close(fd + (_w & 0)) in
+      0 + (_c & 0)
+    )
+  );
+
+effect(mmap)
+fn ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> int =
+  ga_is_cli_buf(ctx, buf) == 1 ? (0 - 1) : (
+    let _z = ga_put_u64_le(st,0,0)+ga_put_u64_le(st,8,0)+ga_put_u64_le(st,16,0)+ga_put_u64_le(st,24,0)+
+             ga_put_u64_le(st,32,0)+ga_put_u64_le(st,40,0)+ga_put_u64_le(st,48,0)+ga_put_u64_le(st,56,0)+ga_put_u64_le(st,64,0) in
+    let _in = ga_put_u64_le(info,0,n)+ga_put_u64_le(info,8,buf)+ga_put_u64_le(info,16,ctx)+ga_put_u64_le(info,24,st) in
+    let _sc = iterate(ga_abi_scan_step, 4096, 0 + ((_z + _in) & 0), info) in
+    let sn_cnt = ga_get_u64_le(st, 0) in
+    let mn_cnt = ga_get_u64_le(st, 32) in
+    let err = ga_get_u64_le(st, 64) in
+    (err != 0 || sn_cnt > 1 || (sn_cnt == 0 && mn_cnt != 1)) ? (0 - 2 + (_sc & 0)) : (
+      let off = sn_cnt == 1 ? 0 : 32 in
+      let r = ga_get_u64_le(st, off + 8) in
+      let sc = ga_get_u64_le(st, off + 16) in
+      let rr = ga_get_u64_le(st, off + 24) in
+      (r & 255) | ((sc & 255) << 8) | ((rr & 1) << 16) + (_sc & 0)
+    )
+  );
+
+effect(mmap)
+fn ga_w_dx_p(dst:int, k:int) -> int =
+  k == 0 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,46)+ga_sb(dst,2,103)+ga_sb(dst,3,115)+ga_sb(dst,4,45)+ga_sb(dst,5,99)+ga_sb(dst,6,97)+ga_sb(dst,7,99)+ga_sb(dst,8,104)+ga_sb(dst,9,101)+ga_sb(dst,10,0) in _a&0) :
+  k == 1 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,98)+ga_sb(dst,2,105)+ga_sb(dst,3,110)+ga_sb(dst,4,0) in _a&0) :
+  k == 2 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,98)+ga_sb(dst,2,111)+ga_sb(dst,3,111)+ga_sb(dst,4,116)+ga_sb(dst,5,115)+ga_sb(dst,6,116)+ga_sb(dst,7,114)+ga_sb(dst,8,97)+ga_sb(dst,9,112)+ga_sb(dst,10,47)+ga_sb(dst,11,103)+ga_sb(dst,12,115)+ga_sb(dst,13,45)+ga_sb(dst,14,115)+ga_sb(dst,15,101)+ga_sb(dst,16,101)+ga_sb(dst,17,100)+ga_sb(dst,18,46)+ga_sb(dst,19,120)+ga_sb(dst,20,56)+ga_sb(dst,21,54)+ga_sb(dst,22,95)+ga_sb(dst,23,54)+ga_sb(dst,24,52)+ga_sb(dst,25,46)+ga_sb(dst,26,101)+ga_sb(dst,27,108)+ga_sb(dst,28,102)+ga_sb(dst,29,0) in _a&0) :
+  k == 3 ? (let _a=ga_sb(dst,0,46)+ga_sb(dst,1,99)+ga_sb(dst,2,108)+ga_sb(dst,3,105)+ga_sb(dst,4,46)+ga_sb(dst,5,101)+ga_sb(dst,6,108)+ga_sb(dst,7,102)+ga_sb(dst,8,0) in _a&0) :
+  k == 4 ? (let _a=ga_sb(dst,0,46)+ga_sb(dst,1,101)+ga_sb(dst,2,108)+ga_sb(dst,3,102)+ga_sb(dst,4,0) in _a&0) :
+  k == 5 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,46)+ga_sb(dst,2,103)+ga_sb(dst,3,115)+ga_sb(dst,4,45)+ga_sb(dst,5,99)+ga_sb(dst,6,97)+ga_sb(dst,7,99)+ga_sb(dst,8,104)+ga_sb(dst,9,101)+ga_sb(dst,10,47)+ga_sb(dst,11,122)+ga_sb(dst,12,101)+ga_sb(dst,13,114)+ga_sb(dst,14,111)+ga_sb(dst,15,56)+ga_sb(dst,16,0) in _a&0) :
+  (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,100)+ga_sb(dst,2,101)+ga_sb(dst,3,118)+ga_sb(dst,4,47)+ga_sb(dst,5,110)+ga_sb(dst,6,117)+ga_sb(dst,7,108)+ga_sb(dst,8,108)+ga_sb(dst,9,0) in _a&0);
+
+effect(mmap)
+fn ga_w_dx_f(dst:int, k:int) -> int =
+  k == 0 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,100)+ga_sb(dst,3,101)+ga_sb(dst,4,116)+ga_sb(dst,5,45)+ga_sb(dst,6,99)+ga_sb(dst,7,111)+ga_sb(dst,8,109)+ga_sb(dst,9,112)+ga_sb(dst,10,105)+ga_sb(dst,11,108)+ga_sb(dst,12,101)+ga_sb(dst,13,0) in _a&0) :
+  k == 1 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,99)+ga_sb(dst,3,108)+ga_sb(dst,4,105)+ga_sb(dst,5,0) in _a&0) :
+  k == 2 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,114)+ga_sb(dst,3,101)+ga_sb(dst,4,103)+ga_sb(dst,5,105)+ga_sb(dst,6,111)+ga_sb(dst,7,110)+ga_sb(dst,8,115)+ga_sb(dst,9,0) in _a&0) :
+  k == 3 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,115)+ga_sb(dst,3,99)+ga_sb(dst,4,97)+ga_sb(dst,5,108)+ga_sb(dst,6,97)+ga_sb(dst,7,114)+ga_sb(dst,8,115)+ga_sb(dst,9,0) in _a&0) :
+  k == 4 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,114)+ga_sb(dst,3,101)+ga_sb(dst,4,103)+ga_sb(dst,5,105)+ga_sb(dst,6,111)+ga_sb(dst,7,110)+ga_sb(dst,8,45)+ga_sb(dst,9,114)+ga_sb(dst,10,101)+ga_sb(dst,11,115)+ga_sb(dst,12,117)+ga_sb(dst,13,108)+ga_sb(dst,14,116)+ga_sb(dst,15,0) in _a&0) :
+  k == 5 ? (let _a=ga_sb(dst,0,48)+ga_sb(dst,1,0) in _a&0) :
+  k == 6 ? (let _a=ga_sb(dst,0,75)+ga_sb(dst,1,73)+ga_sb(dst,2,84)+ga_sb(dst,3,95)+ga_sb(dst,4,70)+ga_sb(dst,5,65)+ga_sb(dst,6,73)+ga_sb(dst,7,76)+ga_sb(dst,8,0) in _a&0) :
+  (let _a=ga_sb(dst,0,70)+ga_sb(dst,1,65)+ga_sb(dst,2,73)+ga_sb(dst,3,76)+ga_sb(dst,4,58)+ga_sb(dst,5,0) in _a&0);
+
+
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
+fn ga_dx_build(mem:int, root_ptr:int, src_ptr:int, bin_out:int, src_buf:int) -> int =
+  let n = ga_read_file(src_ptr, src_buf, 262144) in
+  n < 0 ? (0 - 1) : (
+    let cdir = mem + 13000 in
+    let stmp = mem + 12400 in
+    let _m0 = ga_cat_cstr(mem + 64, cdir, 0, root_ptr) in
+    let _w0 = ga_w_dx_p(stmp, 0) in
+    let _m1 = ga_cat_cstr(mem + 64, cdir, _m0, stmp + (_w0 & 0)) in
+    let _mk1 = sys_mkdirat((0 - 100), cdir, 493) in
+    let _w1 = ga_w_dx_p(stmp, 1) in
+    let _m2 = ga_cat_cstr(mem + 64, cdir, _m1, stmp + (_w1 & 0)) in
+    let _mk2 = sys_mkdirat((0 - 100), cdir, 493) in
+    let h = iterate(ga_fnv_step, n, (0 - 3750763034362895579) + ((_mk1 + _mk2) & 0), src_buf) in
+    let is_cli = ga_is_cli_buf(mem + 9000, src_buf) in
+    let _sc = ga_put_u64_le(mem, 12900, is_cli) in
+    let p1 = ga_cat_cstr(mem + 64, bin_out, 0, cdir) in
+    let _sl = ga_sb(bin_out, p1, 47) in
+    let p2 = ga_put_hex64(bin_out, p1 + 1 + (_sl & 0), h) in
+    let _we = is_cli == 1 ? ga_w_dx_p(stmp, 3) : ga_w_dx_p(stmp, 4) in
+    let p3 = ga_cat_cstr(mem + 64, bin_out, p2, stmp + (_we & 0)) in
+    ga_file_exists(bin_out + ((p3 + _sc) & 0)) == 1 ? 1 : (
+      let seed = mem + 14000 in
+      let _s0 = ga_cat_cstr(mem + 64, seed, 0, root_ptr) in
+      let _ws = ga_w_dx_p(stmp, 2) in
+      let _s1 = ga_cat_cstr(mem + 64, seed, _s0, stmp + (_ws & 0)) in
+      let av = mem + 14512 in
+      let f0 = mem + 14600 in
+      let f1 = mem + 14632 in
+      let f2 = mem + 14664 in
+      let f3 = mem + 14696 in
+      let f4 = mem + 14728 in
+      let f5 = mem + 14760 in
+      let _wf = ga_w_dx_f(f0, 0) + ga_w_dx_f(f1, 1) + ga_w_dx_f(f2, 2) + ga_w_dx_f(f3, 3) + ga_w_dx_f(f4, 4) + ga_w_dx_f(f5, 5) in
+      let s_r = mem + 14800 in
+      let s_sc = mem + 14832 in
+      let ok_abi = is_cli == 1 ? 1 : (
+        let ab = ga_abi_infer_vals(mem + 9000, mem + 12000, mem + 12128, src_buf, n) in
+        ab < 0 ? 0 : (
+          let r = ab & 255 in
+          let sc = (ab >> 8) & 255 in
+          let rr = (ab >> 16) & 1 in
+          let nr = ga_append_dec(mem + 12300, s_r, 0, r) in
+          let _zr = ga_sb(s_r, nr, 0) in
+          let ns = ga_append_dec(mem + 12300, s_sc, 0, sc) in
+          let _zs = ga_sb(s_sc, ns, 0) in
+          (1 + rr) + ((_zr + _zs) & 0)
+        )
+      ) in
+      ok_abi == 0 ? (0 - 1 + ((_s1 + _wf) & 0)) : (
+        let _av =
+          is_cli == 1 ? (
+            ga_put_u64_le(av, 0, seed) + ga_put_u64_le(av, 8, f0) +
+            ga_put_u64_le(av, 16, src_ptr) + ga_put_u64_le(av, 24, bin_out) +
+            ga_put_u64_le(av, 32, f1) + ga_put_u64_le(av, 40, f2) +
+            ga_put_u64_le(av, 48, f5) + ga_put_u64_le(av, 56, f3) +
+            ga_put_u64_le(av, 64, f5) + ga_put_u64_le(av, 72, 0)
+          ) : (
+            ga_put_u64_le(av, 0, seed) + ga_put_u64_le(av, 8, f0) +
+            ga_put_u64_le(av, 16, src_ptr) + ga_put_u64_le(av, 24, bin_out) +
+            ga_put_u64_le(av, 32, f2) + ga_put_u64_le(av, 40, s_r) +
+            ga_put_u64_le(av, 48, f3) + ga_put_u64_le(av, 56, s_sc) +
+            ga_put_u64_le(av, 64, ok_abi == 2 ? f4 : 0) + ga_put_u64_le(av, 72, 0)
+          ) in
+        let pid = sys_fork() in
+        pid == 0 ? (
+          let _wn = ga_w_dx_p(stmp, 6) in
+          let dn = sys_openat((0 - 100), stmp + (_wn & 0), 1, 0) in
+          let _d1 = dn >= 0 ? (sys_dup2(dn, 1) + sys_close(dn)) : 0 in
+          let _ex = sys_execve(seed, av + ((_av + _d1) & 0), 0) in
+          sys_exit(127 + (_ex & 0))
+        ) : (
+          let ws = mem + 15000 in
+          let _w = sys_wait4(pid, ws, 0, 0) in
+          let st = ga_get_u64_le(ws, 0) & 4294967295 in
+          let rc = (st >> 8) & 255 in
+          ((st & 127) == 0 && rc == 0) ? (
+            let _cm = sys_chmod(bin_out, 493) in
+            0 + ((_w + _cm) & 0)
+          ) : (
+            let _rm = sys_unlinkat((0 - 100), bin_out, 0) in
+            (0 - 1) + ((_w + _rm) & 0)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
+fn ga_dx_run_one(mem:int, root_ptr:int, bin_path:int, is_cli:int) -> int =
+  let zpath = mem + 15100 in
+  let stmp = mem + 12400 in
+  let _z0 = ga_cat_cstr(mem + 64, zpath, 0, root_ptr) in
+  let _wz = ga_w_dx_p(stmp, 5) in
+  let _z1 = ga_cat_cstr(mem + 64, zpath, _z0, stmp + (_wz & 0)) in
+  let _ez = ga_ensure_zero8(zpath + (_z1 & 0), mem + 15400) in
+  let opipe = mem + 15424 in
+  let _pp = sys_pipe2(opipe + (_ez & 0), 0) in
+  let rfd = ga_get_u64_le(opipe, 0) & 4294967295 in
+  let wfd = (ga_get_u64_le(opipe, 0) >> 32) & 4294967295 in
+  let av = mem + 15440 in
+  let _av = ga_put_u64_le(av, 0, bin_path) + ga_put_u64_le(av, 8, 0) in
+  let pid = sys_fork() in
+  pid == 0 ? (
+    let _cr = sys_close(rfd) in
+    let _d1 = sys_dup2(wfd, 1) in
+    let _cw = sys_close(wfd + ((_cr + _d1) & 0)) in
+    let _in = is_cli == 0 ? (
+      let ifd = sys_openat((0 - 100), zpath, 0, 0) in
+      ifd >= 0 ? (sys_dup2(ifd, 0) + sys_close(ifd)) : 0
+    ) : 0 in
+    let _ex = sys_execve(bin_path, av + ((_av + _cw + _in) & 0), 0) in
+    sys_exit(127 + (_ex & 0))
+  ) : (
+    let _cw = sys_close(wfd) in
+    let obuf = mem + 15500 in
+    let _obz = ga_put_u64_le(obuf, 0, 0) in
+    let rn = sys_read(rfd, obuf + ((_cw + _obz) & 0), 511) in
+    let _rz = rn >= 0 ? ga_sb(obuf, rn, 0) : ga_sb(obuf, 0, 0) in
+    let _cr = sys_close(rfd) in
+    let ws = mem + 15000 in
+    let _w = sys_wait4(pid, ws, 0, 0) in
+    let st = ga_get_u64_le(ws, 0) & 4294967295 in
+    let rc = (st >> 8) & 255 in
+    ((st & 127) != 0 || rc != 0) ? (rc == 0 ? 1 : rc) : (
+      is_cli == 1 ? (
+        let _wk1 = ga_w_dx_f(stmp, 6) in
+        ga_contains(mem + 9000, obuf, stmp + (_wk1 & 0)) == 1 ? 1 : (
+          let _wk2 = ga_w_dx_f(stmp, 7) in
+          ga_contains(mem + 9000, obuf, stmp + (_wk2 & 0)) == 1 ? 1 : 0
+        )
+      ) : (
+        (rn >= 8 && ga_get_u64_le(obuf, 0) == 0) ? 0 : (1 + ((_rz + _cr + _w) & 0))
+      )
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
+fn ga_do_dx_run(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  argc <= base ? (
+    let _w = sys_write(2, "Usage: gs run <file.gs> [args...]\n", 34) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let src_ptr = cli_argv_ptr(base) in
+    let src_buf = sys_mmap_rw(262144) in
+    let bin_out = mem + 13512 in
+    let br = ga_dx_build(mem, root_ptr, src_ptr, bin_out, src_buf) in
+    br < 0 ? sys_exit(1) : (
+      let is_cli = ga_get_u64_le(mem, 12900) in
+      let av = mem + 15440 in
+      let _av = ga_put_u64_le(av, 0, bin_out) + ga_put_u64_le(av, 8, argc > base + 1 ? cli_argv_ptr(base + 1) : 0) + ga_put_u64_le(av, 16, 0) in
+      let stmp = mem + 12400 in
+      let _in = (is_cli == 0 && argc <= base + 1) ? (
+        let zpath = mem + 15100 in
+        let _z0 = ga_cat_cstr(mem + 64, zpath, 0, root_ptr) in
+        let _wz = ga_w_dx_p(stmp, 5) in
+        let _z1 = ga_cat_cstr(mem + 64, zpath, _z0, stmp + (_wz & 0)) in
+        let _ez = ga_ensure_zero8(zpath + (_z1 & 0), mem + 15400) in
+        let ifd = sys_openat((0 - 100), zpath + (_ez & 0), 0, 0) in
+        let _wn = ga_w_dx_p(stmp, 6) in
+        let dn = sys_openat((0 - 100), stmp + (_wn & 0), 1, 0) in
+        (ifd >= 0 ? (sys_dup2(ifd, 0) + sys_close(ifd)) : 0) + (dn >= 0 ? (sys_dup2(dn, 1) + sys_close(dn)) : 0)
+      ) : 0 in
+      let _ex = sys_execve(bin_out, av + ((_av + _in) & 0), 0) in
+      sys_exit(127 + (_ex & 0))
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
+fn ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let json = (argc > base && ga_is_flag_json(cli_argv_ptr(base)) == 1) ? 1 : ((argc > base + 1 && ga_is_flag_json(cli_argv_ptr(base + 1)) == 1) ? 1 : 0) in
+  let src_idx = (argc > base && (ga_is_flag_json(cli_argv_ptr(base)) == 1 || ga_is_flag_tap(cli_argv_ptr(base)) == 1)) ? (base + 1) : base in
+  argc <= src_idx ? (
+    let _w = sys_write(2, "ERR: missing test target\n", 25) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let src_ptr = cli_argv_ptr(src_idx) in
+    let src_buf = sys_mmap_rw(262144) in
+    let bin_out = mem + 13512 in
+    let br = ga_dx_build(mem, root_ptr, src_ptr, bin_out, src_buf) in
+    let sn = ga_strlen(mem + 64, src_ptr) in
+    let out = mem + 12256 in
+    br < 0 ? (
+      json == 1 ? (
+        let _w = sys_write(1, "{\"status\":\"FAIL\",\"total\":1,\"pass\":0,\"fail\":1,\"results\":[{\"file\":\"", 65) +
+                 sys_write(1, src_ptr, sn) + sys_write(1, "\",\"status\":\"FAIL\",\"rc\":-1,\"cache_hit\":0}]}\n", 43) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let _w = sys_write(1, "not ok 1 - ", 11) + sys_write(1, src_ptr, sn) +
+                 sys_write(1, " (build_fail)\n1..1\n# pass=0 fail=1 total=1\n", 43) in
+        sys_exit(1 + (_w & 0))
+      )
+    ) : (
+      let hit = br == 1 ? 1 : 0 in
+      let is_cli = ga_get_u64_le(mem, 12900) in
+      let rc = ga_dx_run_one(mem, root_ptr, bin_out, is_cli) in
+      let nr = ga_append_dec(mem + 12300, out, 0, rc) in
+      rc == 0 ? (
+        json == 1 ? (
+          let _w = sys_write(1, "{\"status\":\"PASS\",\"total\":1,\"pass\":1,\"fail\":0,\"results\":[{\"file\":\"", 65) +
+                   sys_write(1, src_ptr, sn) + sys_write(1, "\",\"status\":\"PASS\",\"rc\":0,\"cache_hit\":", 37) +
+                   (hit == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, "}]}\n", 4) in
+          sys_exit(0 + (_w & 0))
+        ) : (
+          let _w = sys_write(1, "ok 1 - ", 7) + sys_write(1, src_ptr, sn) + sys_write(1, " (cache_hit=", 12) +
+                   (hit == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, ")\n1..1\n# pass=1 fail=0 total=1\n", 31) in
+          sys_exit(0 + (_w & 0))
+        )
+      ) : (
+        json == 1 ? (
+          let _w = sys_write(1, "{\"status\":\"FAIL\",\"total\":1,\"pass\":0,\"fail\":1,\"results\":[{\"file\":\"", 65) +
+                   sys_write(1, src_ptr, sn) + sys_write(1, "\",\"status\":\"FAIL\",\"rc\":", 23) +
+                   sys_write(1, out, nr) + sys_write(1, ",\"cache_hit\":", 13) +
+                   (hit == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, "}]}\n", 4) in
+          sys_exit(1 + (_w & 0))
+        ) : (
+          let _w = sys_write(1, "not ok 1 - ", 11) + sys_write(1, src_ptr, sn) + sys_write(1, " (rc=", 5) +
+                   sys_write(1, out, nr) + sys_write(1, " cache_hit=", 11) +
+                   (hit == 1 ? sys_write(1, "1", 1) : sys_write(1, "0", 1)) + sys_write(1, ")\n1..1\n# pass=0 fail=1 total=1\n", 31) in
+          sys_exit(1 + (_w & 0))
+        )
+      )
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(16384) in
@@ -1003,6 +1343,8 @@ fn main(_argc0:int) -> int =
     ga_is_target_route(cmd) == 1 ? ga_do_target_route(mem, argc, base, root_ptr) :
     ga_is_test(cmd) == 1 ? ga_do_test(mem, argc, base, root_ptr) :
     ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, base) :
+    ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, base, root_ptr) :
+    ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, base, root_ptr) :
     (
       let _w = sys_write(2, "ERR: unknown gs_aux command\n", 28) in
       sys_exit(2 + (_w & 0))
