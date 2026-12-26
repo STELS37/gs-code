@@ -200,7 +200,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_check_phase0_moratorium.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_check_phase0_moratorium.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs \"$CAS\" --dep std/slice.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_check_phase0_moratorium.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_check_phase0_moratorium.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs \"$CAS\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
       ],
       "status": "active"
     },
@@ -731,7 +731,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/ir_core_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/ir_core.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs \"$ELF\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; OUT=$(env -i PATH=\"\" \"$ELF\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\""
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/ir_core_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/ir_core.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs \"$ELF\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; OUT=$(env -i PATH=\"\" \"$ELF\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\""
       ],
       "status": "active"
     },
@@ -869,7 +869,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cli_router_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/gs_cli_router.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/gs_cli_router.gs \"$ELF\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; OUT=$(env -i PATH=\"\" \"$ELF\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\""
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cli_router_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/gs_cli_router.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/gs_cli_router.gs \"$ELF\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; OUT=$(env -i PATH=\"\" \"$ELF\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\""
       ],
       "status": "active"
     },
@@ -902,7 +902,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_phase4_mutation_runner.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_phase4_mutation_runner.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_phase4_mutation_runner.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_phase4_mutation_runner.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_phase4_mutation_runner.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_phase4_mutation_runner.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
     },
@@ -1586,7 +1586,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_cross_module_mutations.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_cross_module_mutations.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_cross_module_mutations.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_cross_module_mutations.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_cross_module_mutations.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_cross_module_mutations.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
     },
@@ -1930,7 +1930,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_dns_tls_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_dns_tls_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_dns_tls_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_dns_tls_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_dns_tls_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_dns_tls_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "net"
@@ -2616,7 +2616,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
       ],
       "status": "active"
     },
@@ -3068,7 +3068,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_io_net_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_io_net_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "net"
@@ -3099,7 +3099,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_http_kv_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_http_kv_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "net"
@@ -3422,7 +3422,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" bootstrap/stages/SHA256SUMS >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" bootstrap/stages/SHA256SUMS >/dev/null"
       ],
       "status": "active"
     },
@@ -3486,7 +3486,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_topology_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-arena-gate/gs_topology_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_topology_guard.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\" && FC=$(git ls-files | wc -l | tr -d \" \"); SC=$(git ls-files | grep -E \"(^|/)SHA256SUMS$\" | wc -l | tr -d \" \"); test \"$FC\" -lt 1200 && test \"$SC\" -le 1"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_topology_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-arena-gate/gs_topology_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_topology_guard.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\" && FC=$(git ls-files | wc -l | tr -d \" \"); SC=$(git ls-files | grep -E \"(^|/)SHA256SUMS$\" | wc -l | tr -d \" \"); test \"$FC\" -lt 1200 && test \"$SC\" -le 1"
       ],
       "status": "active"
     },
@@ -4965,7 +4965,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_epoll_e2e.elf\"; T2=\"$(mktemp /tmp/gs_mep2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_MCP_EPOLL_OK s=4 r=160 rc=1 fd=0 '*) true ;; *) false ;; esac"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_epoll_e2e.elf\"; T2=\"$(mktemp /tmp/gs_mep2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_MCP_EPOLL_OK s=4 r=160 rc=1 fd=0 '*) true ;; *) false ;; esac"
       ],
       "status": "active",
       "category": "runtime",
@@ -5026,7 +5026,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_crash_recovery_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_crash_recovery_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_crash_recovery_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_crash_recovery_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -5066,7 +5066,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cascade_wal_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cascade_wal_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cascade_wal_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cascade_wal_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cascade_wal_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cascade_wal_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,

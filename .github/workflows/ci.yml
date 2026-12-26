@@ -20,7 +20,7 @@ jobs:
       - name: Phase 0 moratorium & self-host doctor/fixed-point
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_check_phase0_moratorium.elf --self-test
           [ "${{ github.event_name }}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/${{ github.base_ref }}" || true
           ./bootstrap/gs-seed.x86_64.elf --doctor

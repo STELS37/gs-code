@@ -39,7 +39,7 @@ if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_morator
   MOR_BIN="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_check_phase0_moratorium.elf"
   [ -x "$MOR_BIN" ] || MOR_BIN="$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.elf"
   if [ ! -x "$MOR_BIN" ] && [ -x "$SEED" ]; then
-    MOR_BIN="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" "--no-isolate --cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")"
+    MOR_BIN="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" "--cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")"
   fi
   [ -x "$MOR_BIN" ] && printf '%s\n' "$STAGED_ADDED" | env -i PATH="" "$MOR_BIN" --check-list
 fi
@@ -55,7 +55,7 @@ fi
 printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; }
 # 5. Pure-GS canonical control plane ratchet (cached by content SHA-256; lint std/*.gs scoped to staged std/ changes)
 if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
-  HYG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_canon.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CANON compile)" >&2; exit 1; }
+  HYG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_canon.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CANON compile)" >&2; exit 1; }
   env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
   if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/.*\.gs$'; then
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
