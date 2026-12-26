@@ -51,6 +51,68 @@ fn wasm_find_code_body(mod:int, mlen:int, st:int) -> int =
   (b_r64le(st, 16) != 1) ? -1 : b_r64le(st, 8);
 
 effect(mmap)
+fn load_w32_mf_58(m:int) -> int =
+  let _m0 = b_u8(m, 0, 0) in
+  let _m1 = b_u8(m + (_m0 & 0), 1, 97) in
+  let _m2 = b_u8(m + (_m1 & 0), 2, 115) in
+  let _m3 = b_u8(m + (_m2 & 0), 3, 109) in
+  let _m4 = b_u8(m + (_m3 & 0), 4, 1) in
+  let _m5 = b_u8(m + (_m4 & 0), 5, 0) in
+  let _m6 = b_u8(m + (_m5 & 0), 6, 0) in
+  let _m7 = b_u8(m + (_m6 & 0), 7, 0) in
+  let _m8 = b_u8(m + (_m7 & 0), 8, 1) in
+  let _m9 = b_u8(m + (_m8 & 0), 9, 10) in
+  let _m10 = b_u8(m + (_m9 & 0), 10, 2) in
+  let _m11 = b_u8(m + (_m10 & 0), 11, 96) in
+  let _m12 = b_u8(m + (_m11 & 0), 12, 1) in
+  let _m13 = b_u8(m + (_m12 & 0), 13, 127) in
+  let _m14 = b_u8(m + (_m13 & 0), 14, 1) in
+  let _m15 = b_u8(m + (_m14 & 0), 15, 127) in
+  let _m16 = b_u8(m + (_m15 & 0), 16, 96) in
+  let _m17 = b_u8(m + (_m16 & 0), 17, 0) in
+  let _m18 = b_u8(m + (_m17 & 0), 18, 1) in
+  let _m19 = b_u8(m + (_m18 & 0), 19, 127) in
+  let _m20 = b_u8(m + (_m19 & 0), 20, 3) in
+  let _m21 = b_u8(m + (_m20 & 0), 21, 3) in
+  let _m22 = b_u8(m + (_m21 & 0), 22, 2) in
+  let _m23 = b_u8(m + (_m22 & 0), 23, 0) in
+  let _m24 = b_u8(m + (_m23 & 0), 24, 1) in
+  let _m25 = b_u8(m + (_m24 & 0), 25, 7) in
+  let _m26 = b_u8(m + (_m25 & 0), 26, 8) in
+  let _m27 = b_u8(m + (_m26 & 0), 27, 1) in
+  let _m28 = b_u8(m + (_m27 & 0), 28, 4) in
+  let _m29 = b_u8(m + (_m28 & 0), 29, 109) in
+  let _m30 = b_u8(m + (_m29 & 0), 30, 97) in
+  let _m31 = b_u8(m + (_m30 & 0), 31, 105) in
+  let _m32 = b_u8(m + (_m31 & 0), 32, 110) in
+  let _m33 = b_u8(m + (_m32 & 0), 33, 0) in
+  let _m34 = b_u8(m + (_m33 & 0), 34, 1) in
+  let _m35 = b_u8(m + (_m34 & 0), 35, 10) in
+  let _m36 = b_u8(m + (_m35 & 0), 36, 21) in
+  let _m37 = b_u8(m + (_m36 & 0), 37, 2) in
+  let _m38 = b_u8(m + (_m37 & 0), 38, 10) in
+  let _m39 = b_u8(m + (_m38 & 0), 39, 0) in
+  let _m40 = b_u8(m + (_m39 & 0), 40, 32) in
+  let _m41 = b_u8(m + (_m40 & 0), 41, 0) in
+  let _m42 = b_u8(m + (_m41 & 0), 42, 32) in
+  let _m43 = b_u8(m + (_m42 & 0), 43, 0) in
+  let _m44 = b_u8(m + (_m43 & 0), 44, 106) in
+  let _m45 = b_u8(m + (_m44 & 0), 45, 65) in
+  let _m46 = b_u8(m + (_m45 & 0), 46, 1) in
+  let _m47 = b_u8(m + (_m46 & 0), 47, 106) in
+  let _m48 = b_u8(m + (_m47 & 0), 48, 11) in
+  let _m49 = b_u8(m + (_m48 & 0), 49, 8) in
+  let _m50 = b_u8(m + (_m49 & 0), 50, 0) in
+  let _m51 = b_u8(m + (_m50 & 0), 51, 65) in
+  let _m52 = b_u8(m + (_m51 & 0), 52, 10) in
+  let _m53 = b_u8(m + (_m52 & 0), 53, 16) in
+  let _m54 = b_u8(m + (_m53 & 0), 54, 0) in
+  let _m55 = b_u8(m + (_m54 & 0), 55, 16) in
+  let _m56 = b_u8(m + (_m55 & 0), 56, 0) in
+  let _m57 = b_u8(m + (_m56 & 0), 57, 11) in
+  58 + (_m57 & 0);
+
+effect(mmap)
 fn load_w32_full_module(m:int) -> int =
   let _0 = b_u32le(m, 0, 1836278016) in
   let _4 = b_u32le(m, 4, 1) in
@@ -102,6 +164,16 @@ fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
     let a = b_r64le(st, 64 + (sp - 2) * 8) in
     let b = b_r64le(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a + b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 107) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a - b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 108) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a * b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 74) ?
     let a = b_r64le(st, 64 + (sp - 2) * 8) in
@@ -200,23 +272,29 @@ fn main(argc:int) -> int =
   let lm = mem + 4096 in
   (wasm_exec_sum(mod + boff, blen, st, lm, 256, 10) != 55) ? sys_exit(21) :
   (wasm_exec_sum(mod + boff, blen, st, lm, 256, 100) != 5050) ? sys_exit(22) :
-  // 2. Multi-function `call` opcode + frame stack (zero Node):
-  //    fn0 @ 0:  local.get 0; local.get 0; i32.add; i32.const 1; i32.add; end  (2*x+1)
-  //    fn1 @ 9:  i32.const 10; call 0 (->21); call 0 (->43); end
+  // 2. Roundtrip of 58 B emitted multi-func module (temit_build_w32_mf_call, zero Node):
   let mf = mem + 2048 in
-  let _f0 = b_u8(mf, 0, 32) in let _f1 = b_u8(mf, 1, 0) in
-  let _f2 = b_u8(mf, 2, 32) in let _f3 = b_u8(mf, 3, 0) in
-  let _f4 = b_u8(mf, 4, 106) in
-  let _f5 = b_u8(mf, 5, 65) in let _f6 = b_u8(mf, 6, 1) in
-  let _f7 = b_u8(mf, 7, 106) in let _f8 = b_u8(mf, 8, 11) in
-  let _g0 = b_u8(mf, 9, 65) in let _g1 = b_u8(mf, 10, 10) in
-  let _g2 = b_u8(mf, 11, 16) in let _g3 = b_u8(mf, 12, 0) in
-  let _g4 = b_u8(mf, 13, 16) in let _g5 = b_u8(mf, 14, 0) in
-  let _g6 = b_u8(mf, 15, 11) in
-  let _s0 = b_u64le(st, 0, 9) in let _s1 = b_u64le(st, 8, 0) in
+  let mfl = load_w32_mf_58(mf) in
+  let mfi = wasm_find_code_body(mf, mfl, mem + 512) in
+  (mfl != 58 || mfi <= 0) ? sys_exit(23) :
+  let mf_boff = mfi >> 32 in
+  let mf_blen = mfi & 4294967295 in
+  let mf_entry = mf_blen + 2 in
+  let _s0 = b_u64le(st, 0, mf_entry) in let _s1 = b_u64le(st, 8, 0) in
   let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
-  let _mr = vm_run64(mf, 16, st, lm, 256) in
+  let _mr = vm_run64(mf + mf_boff, mfl - mf_boff, st, lm, 256) in
   (b_r64le(st, 16) != 1 || b_r64le(st, 192) != 0 || b_r64le(st, 64) != 43) ? sys_exit(23) :
+  // 2b. Verify i32.sub (107) and i32.mul (108): (10 - 3) * 6 = 42
+  let ar = mem + 3072 in
+  let _a0 = b_u8(ar, 0, 65) in let _a1 = b_u8(ar, 1, 10) in
+  let _a2 = b_u8(ar, 2, 65) in let _a3 = b_u8(ar, 3, 3) in
+  let _a4 = b_u8(ar, 4, 107) in
+  let _a5 = b_u8(ar, 5, 65) in let _a6 = b_u8(ar, 6, 6) in
+  let _a7 = b_u8(ar, 7, 108) in let _a8 = b_u8(ar, 8, 11) in
+  let _as0 = b_u64le(st, 0, 0) in let _as1 = b_u64le(st, 8, 0) in
+  let _as2 = b_u64le(st, 16, 0) in let _as3 = b_u64le(st, 192, 0) in
+  let _ar = vm_run16(ar, 9, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 42) ? sys_exit(26) :
   // 3. OOB i32.load trap (done==3)
   let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
   let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in

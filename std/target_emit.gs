@@ -512,6 +512,9 @@ fn temit_afib_path_wasm(p:int) -> int =
   p + (_z & 0);
 
 effect(mmap)
+fn temit_w32_i32_sub(b:int, off:int) -> int = temit_sb(b, off, 107);
+fn temit_w32_i32_mul(b:int, off:int) -> int = temit_sb(b, off, 108);
+
 fn temit_build_w32_mf_call(b:int) -> int =
   let _b0 = temit_sb(b, 0, 0) in
   let _b1 = temit_sb(b + (_b0 & 0), 1, 97) in
@@ -651,5 +654,9 @@ fn main(argc:int) -> int =
   (lwmf != 58 || temit_u8(wmf, 0) != 0 || temit_u8(wmf, 1) != 97 ||
    temit_u8(wmf, 2) != 115 || temit_u8(wmf, 3) != 109 || temit_get32le(wmf, 4) != 1 ||
    temit_u8(wmf, 53) != 16 || temit_u8(wmf, 55) != 16) ? sys_exit(55) :
+  let _ws = temit_w32_i32_sub(wmf, 64) in
+  let _wm = temit_w32_i32_mul(wmf + (_ws & 0), 65) in
+  (temit_u8(wmf + (_wm & 0), 64) != 107 || temit_u8(wmf, 65) != 108 ||
+   wasm_mvp_op_class(107) != 3 || wasm_mvp_op_class(108) != 3) ? sys_exit(56) :
   let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);
