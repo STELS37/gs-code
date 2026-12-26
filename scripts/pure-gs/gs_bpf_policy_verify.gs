@@ -1,23 +1,7 @@
 fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
-fn wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = wr_u32(b, off, v & 4294967295) in
-  let w1 = wr_u32(b, off + 4, (v >> 32) & 4294967295) in
-  w0 + w1;
-
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
+// Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
 
 fn cstr_len_step(acc:int, i:int, p:int) -> int =
   (acc & 1) == 1 ? acc :
@@ -54,41 +38,41 @@ fn match_sig(b:int, off:int) -> int =
    buf_byte(b, off + 14) == 0 &&
    buf_byte(b, off + 15) == 192) ? 1 : 0;
 
-fn find_sig_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap) fn find_sig_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
-  let b = rd_u64(ctx, 0) in
+  let b = k_get_u64_le(ctx, 0) in
   match_sig(b, i) == 1 ? (i + 1) : 0;
 
-fn find_bpf(b:int, sz:int, ctx:int) -> int =
+effect(mmap) fn find_bpf(b:int, sz:int, ctx:int) -> int =
   sz < 16 ? (0 - 1) :
-  let u0 = wr_u64(ctx, 0, b) in
+  let u0 = k_put_u64_le(ctx, 0, b) in
   let r = iterate(find_sig_step, sz - 15 + u0 * 0, 0, ctx) in
   r == 0 ? (0 - 1) : (r - 1);
 
-fn bpf_step(acc:int, step_i:int, ctx:int) -> int =
+effect(mmap) fn bpf_step(acc:int, step_i:int, ctx:int) -> int =
   let done = acc & 1 in
   done != 0 ? acc :
   let pc = (acc >> 1) & 65535 in
-  let n_insns = rd_u64(ctx, 16) in
+  let n_insns = k_get_u64_le(ctx, 16) in
   pc >= n_insns ? (1 + (4294967294 << 1)) :
-  let bpf = rd_u64(ctx, 0) in
-  let sd = rd_u64(ctx, 8) in
-  let reg_a = rd_u64(ctx, 24) in
-  let reg_x = rd_u64(ctx, 32) in
+  let bpf = k_get_u64_le(ctx, 0) in
+  let sd = k_get_u64_le(ctx, 8) in
+  let reg_a = k_get_u64_le(ctx, 24) in
+  let reg_x = k_get_u64_le(ctx, 32) in
   let off = bpf + pc * 8 in
   let code = rd_u16(off, 0) in
   let jt = buf_byte(off, 2) in
   let jf = buf_byte(off, 3) in
-  let k = rd_u32(off, 4) in
+  let k = k_get_u32_le(off, 4) in
   let next_pc = pc + 1 in
-  let w_ld = code == 32 ? wr_u64(ctx, 24, rd_u32(sd, k)) : 0 in
-  let w_ldx = code == 33 ? wr_u64(ctx, 32, rd_u32(sd, k)) : 0 in
-  let w_and = code == 84 ? wr_u64(ctx, 24, (reg_a & k) & 4294967295) : 0 in
-  let w_or = code == 68 ? wr_u64(ctx, 24, (reg_a | k) & 4294967295) : 0 in
-  let w_rsh = code == 116 ? wr_u64(ctx, 24, (reg_a >> (k & 31)) & 4294967295) : 0 in
-  let w_lsh = code == 100 ? wr_u64(ctx, 24, (reg_a << (k & 31)) & 4294967295) : 0 in
-  let w_add = code == 4 ? wr_u64(ctx, 24, (reg_a + k) & 4294967295) : 0 in
-  let w_sub = code == 20 ? wr_u64(ctx, 24, (reg_a - k) & 4294967295) : 0 in
+  let w_ld = code == 32 ? k_put_u64_le(ctx, 24, k_get_u32_le(sd, k)) : 0 in
+  let w_ldx = code == 33 ? k_put_u64_le(ctx, 32, k_get_u32_le(sd, k)) : 0 in
+  let w_and = code == 84 ? k_put_u64_le(ctx, 24, (reg_a & k) & 4294967295) : 0 in
+  let w_or = code == 68 ? k_put_u64_le(ctx, 24, (reg_a | k) & 4294967295) : 0 in
+  let w_rsh = code == 116 ? k_put_u64_le(ctx, 24, (reg_a >> (k & 31)) & 4294967295) : 0 in
+  let w_lsh = code == 100 ? k_put_u64_le(ctx, 24, (reg_a << (k & 31)) & 4294967295) : 0 in
+  let w_add = code == 4 ? k_put_u64_le(ctx, 24, (reg_a + k) & 4294967295) : 0 in
+  let w_sub = code == 20 ? k_put_u64_le(ctx, 24, (reg_a - k) & 4294967295) : 0 in
   let touch = (w_ld + w_ldx + w_and + w_or + w_rsh + w_lsh + w_add + w_sub) * 0 in
   code == 6 ? (1 + (k << 1) + touch) :
   code == 22 ? (1 + ((reg_a & 4294967295) << 1) + touch) :
@@ -97,28 +81,28 @@ fn bpf_step(acc:int, step_i:int, ctx:int) -> int =
   code == 37 ? (((next_pc + (reg_a > k ? jt : jf)) << 1) + touch) :
   code == 53 ? (((next_pc + (reg_a >= k ? jt : jf)) << 1) + touch) :
   code == 69 ? (((next_pc + ((reg_a & k) != 0 ? jt : jf)) << 1) + touch) :
-  code == 2 ? (let _st = wr_u32(ctx, 64 + (k & 15) * 4, reg_a) in ((next_pc << 1) + _st * 0)) :
-  code == 3 ? (let _sx = wr_u32(ctx, 64 + (k & 15) * 4, reg_x) in ((next_pc << 1) + _sx * 0)) :
-  code == 96 ? (let _lm = wr_u64(ctx, 24, rd_u32(ctx, 64 + (k & 15) * 4)) in ((next_pc << 1) + _lm * 0)) :
-  code == 97 ? (let _lx = wr_u64(ctx, 32, rd_u32(ctx, 64 + (k & 15) * 4)) in ((next_pc << 1) + _lx * 0)) :
-  code == 0 ? (let _li = wr_u64(ctx, 24, k) in ((next_pc << 1) + _li * 0)) :
+  code == 2 ? (let _st = k_put_u32_le(ctx, 64 + (k & 15) * 4, reg_a) in ((next_pc << 1) + _st * 0)) :
+  code == 3 ? (let _sx = k_put_u32_le(ctx, 64 + (k & 15) * 4, reg_x) in ((next_pc << 1) + _sx * 0)) :
+  code == 96 ? (let _lm = k_put_u64_le(ctx, 24, k_get_u32_le(ctx, 64 + (k & 15) * 4)) in ((next_pc << 1) + _lm * 0)) :
+  code == 97 ? (let _lx = k_put_u64_le(ctx, 32, k_get_u32_le(ctx, 64 + (k & 15) * 4)) in ((next_pc << 1) + _lx * 0)) :
+  code == 0 ? (let _li = k_put_u64_le(ctx, 24, k) in ((next_pc << 1) + _li * 0)) :
   ((next_pc << 1) + touch);
 
-fn eval_bpf(bpf:int, n_insns:int, nr:int, a0:int, a1:int, a2:int, sd:int, ctx:int) -> int =
-  let w0 = wr_u32(sd, 0, nr) in
-  let w1 = wr_u32(sd, 4, 3221225534) in
-  let w2 = wr_u64(sd, 8, 0) in
-  let w3 = wr_u64(sd, 16, a0) in
-  let w4 = wr_u64(sd, 24, a1) in
-  let w5 = wr_u64(sd, 32, a2) in
-  let w6 = wr_u64(sd, 40, 0) in
-  let w7 = wr_u64(sd, 48, 0) in
-  let w8 = wr_u64(sd, 56, 0) in
-  let u0 = wr_u64(ctx, 0, bpf) in
-  let u1 = wr_u64(ctx, 8, sd) in
-  let u2 = wr_u64(ctx, 16, n_insns) in
-  let u3 = wr_u64(ctx, 24, 0) in
-  let u4 = wr_u64(ctx, 32, 0) in
+effect(mmap) fn eval_bpf(bpf:int, n_insns:int, nr:int, a0:int, a1:int, a2:int, sd:int, ctx:int) -> int =
+  let w0 = k_put_u32_le(sd, 0, nr) in
+  let w1 = k_put_u32_le(sd, 4, 3221225534) in
+  let w2 = k_put_u64_le(sd, 8, 0) in
+  let w3 = k_put_u64_le(sd, 16, a0) in
+  let w4 = k_put_u64_le(sd, 24, a1) in
+  let w5 = k_put_u64_le(sd, 32, a2) in
+  let w6 = k_put_u64_le(sd, 40, 0) in
+  let w7 = k_put_u64_le(sd, 48, 0) in
+  let w8 = k_put_u64_le(sd, 56, 0) in
+  let u0 = k_put_u64_le(ctx, 0, bpf) in
+  let u1 = k_put_u64_le(ctx, 8, sd) in
+  let u2 = k_put_u64_le(ctx, 16, n_insns) in
+  let u3 = k_put_u64_le(ctx, 24, 0) in
+  let u4 = k_put_u64_le(ctx, 32, 0) in
   let r = iterate(bpf_step, 512 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + u0 + u1 + u2 + u3 + u4) * 0, 0, ctx) in
   let ret = (r >> 1) & 4294967295 in
   ret == 2147418112 ? 1 :
@@ -130,14 +114,13 @@ fn load_elf(path:int, meta:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let fst = sys_fstat(fd, meta) in
-  let sz = fst == 0 ? rd_u64(meta, 48) : 0 in
+  let sz = fst == 0 ? k_get_u64_le(meta, 48) : 0 in
   let want = sz < cap ? sz : cap in
   let got = (fst == 0 && want > 0) ? sys_read(fd, dst, want) : 0 in
   let cl = sys_close(fd) in
   (fst != 0 || cl != 0 || got < 0) ? (0 - 1) : got;
 
-effect(write)
-fn chk_fs_ro(b_ro:int, n_ro:int, sd:int, ctx:int) -> int =
+effect(write, mmap) fn chk_fs_ro(b_ro:int, n_ro:int, sd:int, ctx:int) -> int =
   let r1 = eval_bpf(b_ro, n_ro, 257, 0 - 100, 0, 131072, sd, ctx) == 1 ? 1 : 0 in
   let w1 = r1 == 1 ? sys_write(1, "PASS: BPF fs_ro allow openat(O_RDONLY|O_NOFOLLOW)\n", 50) : sys_write(1, "FAIL: BPF fs_ro allow openat(O_RDONLY|O_NOFOLLOW)\n", 50) in
   let r2 = eval_bpf(b_ro, n_ro, 257, 0 - 100, 0, 0, sd, ctx) == 2 ? 1 : 0 in
@@ -152,8 +135,7 @@ fn chk_fs_ro(b_ro:int, n_ro:int, sd:int, ctx:int) -> int =
   let w6 = r6 == 1 ? sys_write(1, "PASS: BPF fs_ro allow close(99)\n", 32) : sys_write(1, "FAIL: BPF fs_ro allow close(99)\n", 32) in
   r1 + r2 + r3 + r4 + r5 + r6 + (w1 + w2 + w3 + w4 + w5 + w6) * 0;
 
-effect(write)
-fn chk_net_tm_mm(b_nt:int, n_nt:int, b_tm:int, n_tm:int, b_mm:int, n_mm:int, sd:int, ctx:int) -> int =
+effect(write, mmap) fn chk_net_tm_mm(b_nt:int, n_nt:int, b_tm:int, n_tm:int, b_mm:int, n_mm:int, sd:int, ctx:int) -> int =
   let r07 = eval_bpf(b_nt, n_nt, 41, 2, 1, 0, sd, ctx) == 1 ? 1 : 0 in
   let w07 = r07 == 1 ? sys_write(1, "PASS: BPF net_tcp allow socket(AF_INET)\n", 40) : sys_write(1, "FAIL: BPF net_tcp allow socket(AF_INET)\n", 40) in
   let r08 = eval_bpf(b_nt, n_nt, 41, 1, 1, 0, sd, ctx) == 2 ? 1 : 0 in

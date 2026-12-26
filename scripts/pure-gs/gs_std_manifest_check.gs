@@ -1,34 +1,23 @@
 fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+// Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_get_u64_le, k_put_u32_le)
 
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + rd_u32(b, off + 4) * 4294967296;
-
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v % 256) in
-  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  let w2 = buf_set_byte(b, off + 2, (v / 65536) % 256) in
-  let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
-  w0 + w1 + w2 + w3;
-
-fn ph_step(acc:int, i:int, buf:int) -> int =
-  let phoff = rd_u64(buf, 288) in
+effect(mmap) fn ph_step(acc:int, i:int, buf:int) -> int =
+  let phoff = k_get_u64_le(buf, 288) in
   let phent = rd_u16(buf, 310) in
-  let pt = rd_u32(buf, 256 + phoff + i * phent) in
+  let pt = k_get_u32_le(buf, 256 + phoff + i * phent) in
   let hl = (acc % 2 == 1 || pt == 1) ? 1 : 0 in
   let hi = (((acc / 2) % 2) == 1 || pt == 3) ? 2 : 0 in
   let hd = (((acc / 4) % 2) == 1 || pt == 2) ? 4 : 0 in
   hl + hi + hd;
 
-fn check_elf_hdr(buf:int, got:int) -> int =
+effect(mmap) fn check_elf_hdr(buf:int, got:int) -> int =
   (got < 64) ? 0 :
   (buf_byte(buf, 256) != 127 || buf_byte(buf, 257) != 69 || buf_byte(buf, 258) != 76 || buf_byte(buf, 259) != 70) ? 0 :
   (buf_byte(buf, 260) != 2 || buf_byte(buf, 261) != 1) ? 0 :
   (rd_u16(buf, 274) != 62) ? 0 :
-  let phoff = rd_u64(buf, 288) in
+  let phoff = k_get_u64_le(buf, 288) in
   let phent = rd_u16(buf, 310) in
   let phnum = rd_u16(buf, 312) in
   (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
@@ -39,8 +28,8 @@ effect(openat, read, close, mmap)
 fn check_elf_fd(fd:int, buf:int) -> int =
   fd < 0 ? 0 :
   let fst = sys_fstat(fd, buf) in
-  let mode = fst == 0 ? rd_u32(buf, 24) : 0 in
-  let sz = fst == 0 ? rd_u64(buf, 48) : 0 in
+  let mode = fst == 0 ? k_get_u32_le(buf, 24) : 0 in
+  let sz = fst == 0 ? k_get_u64_le(buf, 48) : 0 in
   let is_reg = (fst == 0 && (mode / 4096) % 16 == 8 && sz >= 64) ? 1 : 0 in
   let want = sz < 4096 ? sz : 4096 in
   let got = is_reg == 1 ? sys_read(fd, buf + 256, want) : 0 in
@@ -56,8 +45,8 @@ fn do_check_one(path:int, buf:int) -> int =
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));
 
-fn copy_step(acc:int, i:int, b:int) -> int =
-  let src = rd_u32(b, 4864) in
+effect(mmap) fn copy_step(acc:int, i:int, b:int) -> int =
+  let src = k_get_u32_le(b, 4864) in
   let w = buf_set_byte(b, 4352 + i, buf_byte(b, src + i)) in
   acc + w * 0;
 
@@ -65,7 +54,7 @@ effect(openat, close, mmap)
 fn check_rel_exists(root_fd:int, b:int, s:int, e:int) -> int =
   let len = e - s in
   (len <= 0 || len >= 250) ? 0 :
-  let u = wr_u32(b, 4864, s) in
+  let u = k_put_u32_le(b, 4864, s) in
   let c0 = iterate(copy_step, len + u * 0, 0, b) in
   let z0 = buf_set_byte(b, 4352 + len, 0) in
   let fd = sys_openat(root_fd, b + 4352 + (c0 + z0) * 0, 0, 0) in
@@ -75,7 +64,7 @@ fn check_rel_exists(root_fd:int, b:int, s:int, e:int) -> int =
 
 effect(openat, close, mmap)
 fn scan_step(acc:int, i:int, b:int) -> int =
-  let raw_rfd = rd_u32(b, 4868) in
+  let raw_rfd = k_get_u32_le(b, 4868) in
   let root_fd = raw_rfd == 999999 ? (0 - 100) : raw_rfd in
   let p = 8192 + i in
   let c = buf_byte(b, p) in
@@ -127,7 +116,7 @@ fn run_verify_dir(root_fd:int, b:int) -> int =
     sys_exit((w + cl) >= 0 ? 1 : 1)
   ) :
   let fst = sys_fstat(fd, b) in
-  let sz = fst == 0 ? rd_u64(b, 48) : 0 in
+  let sz = fst == 0 ? k_get_u64_le(b, 48) : 0 in
   let ok = (fst == 0 && sz > 0 && sz <= 131072) ? 1 : 0 in
   let got = ok == 1 ? sys_read(fd, b + 8192, sz) : 0 in
   let cl = sys_close(fd) in
@@ -136,7 +125,7 @@ fn run_verify_dir(root_fd:int, b:int) -> int =
     let w = sys_write(1, "{\"ok\":false,\"checked\":0,\"missing\":1}\n", 37) in
     sys_exit((w + cr) >= 0 ? 1 : 1)
   ) :
-  let u = wr_u32(b, 4868, root_fd < 0 ? 999999 : root_fd) in
+  let u = k_put_u32_le(b, 4868, root_fd < 0 ? 999999 : root_fd) in
   let res = iterate(scan_step, got + u * 0, 0, b) in
   let cr = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let checked = (res / 16777216) % 65536 in
