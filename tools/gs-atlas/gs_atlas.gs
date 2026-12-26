@@ -1841,11 +1841,11 @@ effect(mmap, fs_ro) fn ga_cc_init(ctx:int, nfp:int, fcnt:int, idx_fp:int) -> int
   let fd = (ga_get64(gcs, 0) == 1 && fcnt > 0 && fcnt <= 2048) ? sys_openat(0 - 100, ga_cc_path(gcs + 384), 131072, 0) : (0 - 1) in
   fd < 0 ? (u0 & 0) : (
     let hdr = gcs + 512 in let hn = sys_read(fd, hdr, 64) in
-    let rbytes = fcnt * 8 in
+    let rbytes = fcnt * 16 in
     let clen = hn == 64 ? ga_get64(hdr, 32) : 0 in
     let emit = hn == 64 ? ga_get64(hdr, 40) : 0 in
     let h_ok = (hn == 64 &&
-                ga_get64(hdr, 0) == 5139525221647025717 &&
+                ga_get64(hdr, 0) == 5139525221647025718 &&
                 ga_get64(hdr, 8) == nfp &&
                 ga_get64(hdr, 16) == fcnt &&
                 ga_get64(hdr, 24) == idx_fp &&
@@ -1864,11 +1864,13 @@ effect(mmap, fs_ro) fn ga_cc_init(ctx:int, nfp:int, fcnt:int, idx_fp:int) -> int
 
 effect(mmap, fs_rw) fn ga_cc_save_refs_step(ctx:int, i:int, dst:int) -> int =
   let mem = ga_get64(ctx, 144) in let fm = mem + 40524288 + (i * 32) in
-  ctx + (ga_put64(dst, i * 8, ga_get64(fm, 8)) & 0);
+  let off = i * 16 in
+  ctx + ((ga_put64(dst, off, ga_get64(fm, 8)) + ga_put64(dst, off + 8, ga_get64(fm, 0))) & 0);
 
 effect(mmap, fs_rw) fn ga_cc_apply_refs_step(ctx:int, i:int, src:int) -> int =
   let mem = ga_get64(ctx, 144) in let fm = mem + 40524288 + (i * 32) in
-  ctx + (ga_put64(fm, 8, ga_get64(src, i * 8)) & 0);
+  let off = i * 16 in
+  ctx + ((ga_put64(fm, 8, ga_get64(src, off)) + ga_put64(fm, 0, ga_get64(src, off + 8))) & 0);
 
 effect(mmap, fs_rw) fn ga_cc_save(ctx:int, call_len:int, emitted:int) -> int =
   let mem = ga_get64(ctx, 144) in let gcs = mem + 133169152 in
@@ -1878,9 +1880,9 @@ effect(mmap, fs_rw) fn ga_cc_save(ctx:int, call_len:int, emitted:int) -> int =
   ok == 0 ? 0 : (
     let gc_src = ga_get64(gcs, 16) == 1 ? (mem + 117440512) : (mem + 100663296) in
     let idx_fp = ga_hash_slice(gc_src, 32 + (fcnt * 64)) in
-    let nfp = ga_get64(gcs, 352) in let rbytes = fcnt * 8 in
+    let nfp = ga_get64(gcs, 352) in let rbytes = fcnt * 16 in
     let hdr = gcs + 512 in
-    let u0 = ga_put64(hdr, 0, 5139525221647025717) + ga_put64(hdr, 8, nfp) +
+    let u0 = ga_put64(hdr, 0, 5139525221647025718) + ga_put64(hdr, 8, nfp) +
              ga_put64(hdr, 16, fcnt) + ga_put64(hdr, 24, idx_fp) +
              ga_put64(hdr, 32, call_len) + ga_put64(hdr, 40, emitted) +
              ga_put64(hdr, 48, rbytes) + ga_put64(hdr, 56, 0) in
@@ -1906,7 +1908,8 @@ effect(mmap, fs_ro) fn ga_gc_init(ctx:int) -> int =
   let hdr_len = 32 + (fcnt * 64) in
   let u0 = ga_put64(gcs, 0, 0) + ga_put64(gcs, 8, fcnt) + ga_put64(gcs, 16, 0) +
            ga_put64(gcs, 24, hdr_len) + ga_put64(gcs, 32, 0) + ga_put64(gcs, 40, fcnt > 2048 ? 1 : 0) +
-           ga_put64(gcs, 48, 0) + ga_put64(gcs, 56, 0) + ga_put64(gcs, 64, 0) + ga_put64(gcs, 72, 0) in
+           ga_put64(gcs, 48, 0) + ga_put64(gcs, 56, 0) + ga_put64(gcs, 64, 0) + ga_put64(gcs, 72, 0) +
+           ga_put64(gcs, 320, 0) + ga_put64(gcs, 352, nfp) in
   let u1 = ga_put64(gc_new, 0, 5139525221647025715) + ga_put64(gc_new, 8, nfp) +
            ga_put64(gc_new, 16, fcnt) + ga_put64(gc_new, 24, hdr_len) in
   let fd = fcnt <= 2048 ? sys_openat(0 - 100, ga_gc_path(gcs + 256), 131072, 0) : (0 - 1) in
