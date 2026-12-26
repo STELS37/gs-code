@@ -408,8 +408,27 @@ def main() -> None:
         ("cap-json-depth-33-err", "json", b"[" * 33 + b"1" + b"]" * 33, 104),
         ("cap-json-bad-leading-plus", "json", b'{"v":+1}\n', 105),
         ("cap-json-bad-leading-dot", "json", b'{"v":.5}\n', 105),
+        ("rfc-json-esc-x20", "json", rb'{"s":"\x20"}' + b"\n", 105),
+        ("rfc-json-esc-bell", "json", rb'{"s":"\a"}' + b"\n", 105),
+        ("rfc-json-esc-u123G", "json", rb'{"s":"\u123G"}' + b"\n", 105),
+        ("rfc-json-esc-u12-short", "json", rb'{"s":"\u12"}' + b"\n", 105),
+        ("rfc-json-esc-u-eof", "json", rb'{"s":"\u12', 106),
+        ("rfc-json-raw-cr-in-str", "json", b'{"s":"a\rb"}\n', 106),
+        ("rfc-json-raw-lf-in-str", "json", b'{"s":"a\nb"}\n', 106),
+        ("rfc-json-raw-tab-in-str", "json", b'{"s":"a\tb"}\n', 106),
+        ("rfc-json-bom-outside", "json", b'\xef\xbb\xbf{"a":1}\n', 105),
+        ("rfc-json-vtab-outside", "json", b'\x0b{"a":1}\n', 105),
+        ("rfc-json-ff-outside", "json", b'\x0c{"a":1}\n', 105),
+        ("rfc-json-valid-escapes", "json", rb'{"s":"\"\\\/\b\f\n\r\t\u0041"}' + b"\n", None),
+        ("toml-dup-section-hdr", "toml", b'[a]\nk = 1\n[a]\nm = 2\n', None),
+        ("toml-empty-section-hdr", "toml", b'[]\nk = 1\n', 105),
+        ("ini-empty-section-hdr", "ini", b'[]\nk=1\n', 105),
+        ("toml-unclosed-quote-eof", "toml", b'k = "hello', 106),
+        ("ini-unclosed-quote-eof", "ini", b'k="hello', 106),
+        ("yaml-dup-key-ok", "yaml", b'a: 1\na: 2\n', None),
+        ("live-cache-stats-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "cache-stats", "--json"], capture_output=True, check=True).stdout, None),
     ]
-    assert len(vectors) >= 178, f"expected >=178 vectors, got {len(vectors)}"
+    assert len(vectors) >= 194, f"expected >=194 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
