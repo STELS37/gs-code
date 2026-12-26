@@ -94,3 +94,13 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
 - **Games**: `cas_sha256` = immutable save snapshot or frame state; `evidence_sha256` = deterministic input-log digest; `activate` with duplicate `request_id` = idempotent replay; `rollback` = instant checkpoint restore with tamper-evident chain verification.
 - **Servers**: `cas_sha256` = service release/state bundle; `evidence_sha256` = preflight/migration proof digest; `activate` = atomic swap with idempotent retry across flaky RPCs; `rollback` = fail-closed revert on health/canary breach.
 - **Web / Interactive Sessions**: `cas_sha256` = serialized session/document revision; `evidence_sha256` = validation/auth proof digest; `verify-receipts` = client- or edge-verifiable audit chain rejecting any out-of-order or tampered state mutation.
+
+### MP-6s Dual-Domain Evolution Rehearsal (Office 2048 + Game Consumer on Single CAS Store)
+- **Verified at**: `7594308558d770fade5927cc4d3c0353fa8c14c6` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=34`; live prod `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **Consumer A (Office 2048, zero-Python `env -i PATH=/usr/local/bin:/usr/bin:/bin sh scripts/gs`)**: `rev7 -> rev8 -> idempotent replay -> rollback -> verify-receipts` in **`26 ms`** (`GS_ACTIVATE=IDEMPOTENT`, `GS_VERIFY_RECEIPTS=PASS lines=3 head=d25c3e6a...fa50`).
+- **Consumer B (Game save/replay, same CAS store, zero cross-talk)**: `save_v1 -> save_v2 -> tamper reject (copy) rc=1 -> rollback -> verify-receipts` in **`44 ms`** (`ERR[verify-receipts]: chain break at line 3`, `GS_VERIFY_RECEIPTS=PASS lines=3 head=2f588a8f...9eed`).
+- **Shared CAS verification**:
+  - `pins-list`: `GS_PINS_LIST=OK total=2 live=2 missing=0`.
+  - `receipts-verify-all --json "$CA" "$CB"` (`4 ms`): `status=PASS`, `total=2`, `pass=2`, `fail=0`.
+  - `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=2`, `pass=2`, `fail=0`.
