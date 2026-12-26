@@ -1280,6 +1280,11 @@ def build_parser():
     pr = sub.add_parser("replay", help="Replay and verify all 64 shard txlogs (or snapshot+delta WAL on native engine)")
     pr.add_argument("--store", required=True)
     pr.add_argument("--rebuild-refs", action="store_true")
+
+    for hname in ("health", "audit"):
+        ph = sub.add_parser(hname, help="Read-only GSNP v1 snapshot, WAL chain, and shard distribution audit")
+        ph.add_argument("--store", required=True)
+        ph.add_argument("--strict", action="store_true", help="Exit 313 if snapshot or WAL integrity check fails")
     return p
 
 
@@ -1287,13 +1292,30 @@ SNAP_MAGIC = 1196641872
 SNAP_END_MAGIC = 1196639556
 SNAP_VERSION = 1
 SNAP_HDR_BYTES = 64
-SNAP_SHARD_META_BYTES = 64 * 40
+SNAP_SHARD_META_BYTES = SHARD_COUNT * 40
+SNAP_SYM_REC_BYTES = 56
+SNAP_MAX_SLOTS = 256
+COMPACT_WAL_BYTES_THRESHOLD = 65536
+COMPACT_WAL_RECORDS_THRESHOLD = 1000
 
 
-def _try_read_snapshot_fast(store_root, shard_id=None):
-    """Fail-closed fast-path for read-only query --root / --shard-id when snapshot.bin is fresh and WAL is empty."""
+def _verify_snapshot_payload_checksum(data, plen):
+    nwords = plen // 8
+    p = HASH_MOD
+    acc = 216613626
+    for v in struct.unpack_from(f"<{nwords}q", data, SNAP_HDR_BYTES):
+        acc = (acc * HASH_MUL + (v % p) + 17) % p
+    return 1 if acc == 0 else acc
+
+
+def _read_verified_snapshot(store_root, require_empty_wal=True):
+    """Read and fail-closed verify GSNP v1 refs/snapshot.bin.
+
+    Returns None when require_empty_wal is True and engine.wal is non-empty,
+    or when snapshot.bin does not exist. Raises StoreError(313) on corruption.
+    """
     wal_path = os.path.join(store_root, "txlog", "engine.wal")
-    if os.path.exists(wal_path) and os.path.getsize(wal_path) > 0:
+    if require_empty_wal and os.path.exists(wal_path) and os.path.getsize(wal_path) > 0:
         return None
     snap_path = os.path.join(store_root, "refs", "snapshot.bin")
     if not os.path.isfile(snap_path):
@@ -1304,51 +1326,91 @@ def _try_read_snapshot_fast(store_root, shard_id=None):
     if len(data) < min_sz:
         raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin truncated")
     magic, ver, epoch, nsh, total_syms, groot, plen, hsum = struct.unpack_from("<8q", data, 0)
-    expected_plen = SNAP_SHARD_META_BYTES + total_syms * 56
+    expected_plen = SNAP_SHARD_META_BYTES + total_syms * SNAP_SYM_REC_BYTES
     if (
         magic != SNAP_MAGIC
         or ver != SNAP_VERSION
-        or nsh != 64
+        or nsh != SHARD_COUNT
         or epoch < 1
         or total_syms < 0
         or plen != expected_plen
         or len(data) != SNAP_HDR_BYTES + plen + 16
     ):
         raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin header invalid")
-    h1 = mix_step(SNAP_MAGIC, ver)
-    h2 = mix_step(h1, epoch)
-    h3 = mix_step(h2, nsh)
-    h4 = mix_step(h3, total_syms)
-    h5 = mix_step(h4, groot)
-    exp_hsum = mix_step(h5, plen)
-    exp_hsum = 1 if exp_hsum == 0 else exp_hsum
+    acc_h = SNAP_MAGIC
+    for v in (ver, epoch, nsh, total_syms, groot, plen):
+        acc_h = mix_step(acc_h, v)
+    exp_hsum = 1 if acc_h == 0 else acc_h
     if hsum != exp_hsum:
         raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin header checksum mismatch")
     psum, end_magic = struct.unpack_from("<2q", data, SNAP_HDR_BYTES + plen)
     if end_magic != SNAP_END_MAGIC:
         raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin trailer magic mismatch")
-    # Verify full payload checksum using exact GS norm_hash/mix_step arithmetic
-    nwords = plen // 8
-    p = HASH_MOD
-    acc = 216613626
-    for v in struct.unpack_from(f"<{nwords}q", data, SNAP_HDR_BYTES):
-        nv = v % p
-        acc = (acc * 65599 + nv + 17) % p
-    exp_psum = 1 if acc == 0 else acc
-    if psum != exp_psum:
+    if psum != _verify_snapshot_payload_checksum(data, plen):
         raise StoreError(ERR_TXLOG_REPLAY, "snapshot.bin payload checksum mismatch")
+    shards = [
+        struct.unpack_from("<5q", data, SNAP_HDR_BYTES + sid * 40)
+        for sid in range(SHARD_COUNT)
+    ]
+    return {
+        "data": data,
+        "epoch": epoch,
+        "total_syms": total_syms,
+        "root": groot,
+        "plen": plen,
+        "size": len(data),
+        "shards": shards,
+    }
+
+
+def _try_read_snapshot_fast(store_root, shard_id=None, sym_id=None):
+    """Unified fail-closed fast-path for query --root / --shard-id / --sym-id when WAL is empty."""
+    snap = _read_verified_snapshot(store_root, require_empty_wal=True)
+    if snap is None:
+        return None
+    if sym_id is not None:
+        if not isinstance(sym_id, int) or sym_id < 0:
+            raise StoreError(ERR_BAD_HASH, f"invalid sym_id={sym_id}")
+        sid = sym_shard_id(sym_id)
+        sroot, _sseq, scnt, _schain, _sflags = snap["shards"][sid]
+        prior_syms = sum(snap["shards"][i][2] for i in range(sid))
+        base_off = SNAP_HDR_BYTES + SNAP_SHARD_META_BYTES + prior_syms * SNAP_SYM_REC_BYTES
+        data = snap["data"]
+        for i in range(scnt):
+            r_sym_id, kind, name_h, arity, eff, body_h, sym_h = struct.unpack_from(
+                "<7q", data, base_off + i * SNAP_SYM_REC_BYTES
+            )
+            if r_sym_id == sym_id:
+                return {
+                    "status": "ok",
+                    "engine": "native",
+                    "fast_path": "snapshot_verified",
+                    "sym_id": r_sym_id,
+                    "shard_id": sid,
+                    "shard_root": sroot,
+                    "epoch": snap["epoch"],
+                    "symbol": {
+                        "sym_id": r_sym_id,
+                        "kind": kind,
+                        "name_hash": name_h,
+                        "arity": arity,
+                        "eff_mask": eff,
+                        "body_hash": body_h,
+                        "sym_hash": sym_h,
+                    },
+                }
+        raise StoreError(ERR_DANGLING_EDGE, f"symbol {sym_id} not found in shard {sid}")
     if shard_id is None:
         return {
             "status": "ok",
             "engine": "native",
             "fast_path": "snapshot_verified",
-            "root": groot,
-            "epoch": epoch,
-            "total_syms": total_syms,
+            "root": snap["root"],
+            "epoch": snap["epoch"],
+            "total_syms": snap["total_syms"],
         }
-    if shard_id < 0 or shard_id >= 64:
-        raise StoreError(ERR_BAD_SHARD, f"invalid shard_id: {shard_id}")
-    sroot, sseq, scnt, _schain, _sflags = struct.unpack_from("<5q", data, SNAP_HDR_BYTES + shard_id * 40)
+    validate_shard_id(shard_id)
+    sroot, sseq, scnt, _schain, _sflags = snap["shards"][shard_id]
     return {
         "status": "ok",
         "engine": "native",
@@ -1357,8 +1419,220 @@ def _try_read_snapshot_fast(store_root, shard_id=None):
         "shard_root": sroot,
         "seq": sseq,
         "count": scnt,
-        "epoch": epoch,
+        "epoch": snap["epoch"],
     }
+
+
+def _audit_wal_chain(wal_path, snap_seqs=None):
+    if not os.path.isfile(wal_path):
+        return {"exists": False, "bytes": 0, "records": 0, "delta_records": 0, "already_checkpointed": 0, "valid": True}
+    wal_bytes = os.path.getsize(wal_path)
+    if wal_bytes == 0:
+        return {"exists": True, "bytes": 0, "records": 0, "delta_records": 0, "already_checkpointed": 0, "valid": True}
+    records = 0
+    delta_records = 0
+    already_cp = 0
+    try:
+        with open(wal_path, "r", encoding="utf-8", errors="strict") as f:
+            for lineno, raw in enumerate(f, 1):
+                line = raw.strip()
+                if not line:
+                    continue
+                parts = line.split()
+                if len(parts) != 12:
+                    return {
+                        "exists": True, "bytes": wal_bytes, "records": records,
+                        "delta_records": delta_records, "already_checkpointed": already_cp,
+                        "valid": False, "error_code": ERR_TXLOG_REPLAY,
+                        "error_detail": f"WAL line {lineno}: expected 12 fields, got {len(parts)}",
+                    }
+                try:
+                    sid, seq, sym_id, _kind, _nh, _ar, _eff, _bh, _sh, tx_h, new_root, chain = map(int, parts)
+                except ValueError:
+                    return {
+                        "exists": True, "bytes": wal_bytes, "records": records,
+                        "delta_records": delta_records, "already_checkpointed": already_cp,
+                        "valid": False, "error_code": ERR_TXLOG_REPLAY,
+                        "error_detail": f"WAL line {lineno}: non-integer field",
+                    }
+                if sid < 0 or sid >= SHARD_COUNT or seq < 1 or sym_id < 0 or chain < 1:
+                    return {
+                        "exists": True, "bytes": wal_bytes, "records": records,
+                        "delta_records": delta_records, "already_checkpointed": already_cp,
+                        "valid": False, "error_code": ERR_TXLOG_REPLAY,
+                        "error_detail": f"WAL line {lineno}: field out of range",
+                    }
+                if txlog_hash(sid, seq, tx_h, new_root) != chain:
+                    return {
+                        "exists": True, "bytes": wal_bytes, "records": records,
+                        "delta_records": delta_records, "already_checkpointed": already_cp,
+                        "valid": False, "error_code": ERR_TXLOG_REPLAY,
+                        "error_detail": f"WAL line {lineno}: txlog_hash chain mismatch",
+                    }
+                records += 1
+                if snap_seqs is not None and seq <= snap_seqs[sid]:
+                    already_cp += 1
+                else:
+                    delta_records += 1
+    except UnicodeDecodeError as exc:
+        return {
+            "exists": True, "bytes": wal_bytes, "records": records,
+            "delta_records": delta_records, "already_checkpointed": already_cp,
+            "valid": False, "error_code": ERR_TXLOG_REPLAY,
+            "error_detail": f"WAL decode error: {exc}",
+        }
+    return {
+        "exists": True, "bytes": wal_bytes, "records": records,
+        "delta_records": delta_records, "already_checkpointed": already_cp,
+        "valid": True,
+    }
+
+
+def cmd_health(store_root):
+    """Read-only GSNP v1 snapshot, WAL chain, shard distribution, and compaction audit."""
+    if not os.path.isdir(store_root):
+        raise StoreError(ERR_BAD_CLI, f"store not found: {store_root}")
+    snap = None
+    snap_info = {"exists": False, "valid": True}
+    snap_seqs = None
+    snap_path = os.path.join(store_root, "refs", "snapshot.bin")
+    if os.path.isfile(snap_path):
+        try:
+            snap = _read_verified_snapshot(store_root, require_empty_wal=False)
+            snap_seqs = [s[1] for s in snap["shards"]]
+            snap_info = {
+                "exists": True,
+                "valid": True,
+                "version": SNAP_VERSION,
+                "bytes": snap["size"],
+                "epoch": snap["epoch"],
+                "total_syms": snap["total_syms"],
+                "root": snap["root"],
+            }
+        except StoreError as exc:
+            snap_info = {
+                "exists": True,
+                "valid": False,
+                "bytes": os.path.getsize(snap_path),
+                "error_code": exc.code,
+                "error_detail": exc.detail,
+            }
+    wal_info = _audit_wal_chain(os.path.join(store_root, "txlog", "engine.wal"), snap_seqs=snap_seqs)
+    shards_info = None
+    compact_reasons = []
+    if snap is not None:
+        counts = [s[2] for s in snap["shards"]]
+        non_empty = sum(1 for c in counts if c > 0)
+        min_c = min(counts)
+        max_c = max(counts)
+        avg_c = round(sum(counts) / SHARD_COUNT, 2)
+        max_slot_pct = round(max_c / SNAP_MAX_SLOTS * 100.0, 1)
+        skew = round(max_c / avg_c, 2) if avg_c > 0 else 0.0
+        shards_info = {
+            "total_shards": SHARD_COUNT,
+            "non_empty_shards": non_empty,
+            "min_syms": min_c,
+            "max_syms": max_c,
+            "avg_syms": avg_c,
+            "max_slot_pct": max_slot_pct,
+            "skew_ratio": skew,
+        }
+        if max_slot_pct >= 80.0:
+            compact_reasons.append(f"shard_slot_utilization_high:{max_slot_pct}%")
+        if wal_info["bytes"] > snap["size"] // 2 and wal_info["bytes"] > 0:
+            compact_reasons.append("wal_exceeds_half_snapshot")
+    elif wal_info["bytes"] > 0:
+        compact_reasons.append("no_snapshot_with_wal")
+    if wal_info["bytes"] >= COMPACT_WAL_BYTES_THRESHOLD:
+        compact_reasons.append(f"wal_bytes_ge_{COMPACT_WAL_BYTES_THRESHOLD}")
+    if wal_info["records"] >= COMPACT_WAL_RECORDS_THRESHOLD:
+        compact_reasons.append(f"wal_records_ge_{COMPACT_WAL_RECORDS_THRESHOLD}")
+    if wal_info.get("already_checkpointed", 0) > 0:
+        compact_reasons.append("wal_contains_checkpointed_records")
+    wal_to_snap_ratio = (
+        round(wal_info["bytes"] / snap["size"], 3)
+        if snap is not None and snap["size"] > 0
+        else None
+    )
+    healthy = bool(snap_info["valid"] and wal_info["valid"])
+    return {
+        "status": "ok" if healthy else "degraded",
+        "healthy": healthy,
+        "store": store_root,
+        "snapshot": snap_info,
+        "wal": wal_info,
+        "shards": shards_info,
+        "wal_to_snapshot_ratio": wal_to_snap_ratio,
+        "compact_recommended": bool(compact_reasons),
+        "compact_reasons": compact_reasons,
+    }
+
+
+class SymbolStoreClient:
+    """Reusable Python SDK over a 64-shard pure-GS symbol store."""
+
+    def __init__(self, store_root, engine="auto", elf_path=None):
+        self.store_root = str(store_root)
+        self.engine = engine
+        self.elf_path = elf_path or resolve_native_engine()
+
+    def _use_native(self):
+        if self.engine == "python":
+            return False
+        if self.engine == "native":
+            if not os.path.isfile(self.elf_path):
+                raise StoreError(ERR_BAD_CLI, f"native engine missing: {self.elf_path}")
+            return True
+        return os.path.isfile(self.elf_path)
+
+    @contextlib.contextmanager
+    def session(self, auto_replay=True):
+        """Open a persistent NativeShardEngine pipe session for batched ops."""
+        if not self._use_native():
+            raise StoreError(ERR_BAD_CLI, "session() requires native engine ELF")
+        with NativeShardEngine(self.store_root, elf_path=self.elf_path) as eng:
+            if auto_replay:
+                eng.replay(rebuild_refs=False)
+            yield eng
+
+    def query_root(self):
+        if self._use_native():
+            fast = _try_read_snapshot_fast(self.store_root)
+            if fast is not None:
+                return fast
+            with self.session() as eng:
+                return eng.query_root()
+        return cmd_query(self.store_root, want_root=True)
+
+    def query_shard(self, shard_id):
+        if self._use_native():
+            fast = _try_read_snapshot_fast(self.store_root, shard_id=shard_id)
+            if fast is not None:
+                return fast
+            with self.session() as eng:
+                return eng.query_shard(shard_id)
+        return cmd_query(self.store_root, shard_id=shard_id)
+
+    def query_sym(self, sym_id):
+        if self._use_native():
+            fast = _try_read_snapshot_fast(self.store_root, sym_id=sym_id)
+            if fast is not None:
+                return fast
+            with self.session() as eng:
+                return eng.query_sym(sym_id)
+        return cmd_query(self.store_root, sym_id=sym_id)
+
+    def compact(self):
+        if self._use_native():
+            with self.session() as eng:
+                return eng.compact()
+        res = cmd_snapshot_epoch(self.store_root)
+        res["snapshot_bytes"] = 0
+        res["wal_rotated"] = False
+        return res
+
+    def health(self):
+        return cmd_health(self.store_root)
 
 
 def main(argv=None):
@@ -1370,6 +1644,14 @@ def main(argv=None):
         print(json.dumps({"error": ERR_BAD_CLI, "name": ERROR_NAMES[ERR_BAD_CLI], "detail": "missing subcommand"}), file=sys.stderr)
         return ERR_BAD_CLI
     try:
+        if args.cmd in ("health", "audit"):
+            res = cmd_health(args.store)
+            res["engine"] = "readonly_audit"
+            print(json.dumps(res, sort_keys=True))
+            if args.strict and not res["healthy"]:
+                return ERR_TXLOG_REPLAY
+            return ERR_OK
+
         native_eligible = (
             args.cmd in ("query", "patch", "snapshot", "compact", "replay")
             and not (args.cmd == "patch" and (args.shard_locks or args.edge_dsts))
@@ -1393,8 +1675,8 @@ def main(argv=None):
 
         if use_native:
             fast_res = None
-            if args.cmd == "query" and args.sym_id is None:
-                fast_res = _try_read_snapshot_fast(args.store, shard_id=args.shard_id)
+            if args.cmd == "query":
+                fast_res = _try_read_snapshot_fast(args.store, shard_id=args.shard_id, sym_id=args.sym_id)
             if fast_res is not None:
                 res = fast_res
             else:

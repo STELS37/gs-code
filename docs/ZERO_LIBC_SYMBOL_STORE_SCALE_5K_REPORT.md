@@ -120,3 +120,20 @@
   - `FASTPATH_FAIL_CLOSED=PASS` (valid `query --root` and `query --shard-id 1` return `fast_path: "snapshot_verified"`; 1-byte payload flip and trailer flip both exit non-zero with `ERR 313`).
   - `GS_SYMBOL_STORE_SELFTEST PASS=27/27 FAIL=0`.
   - `test-symstore-snapshot-ci.py`: `SYMSTORE_SNAPSHOT_CI=PASS stream_wal_bytes=2200056 stream_ms=3643.5 full_1k_ms=134.6 snap_1k_ms=15.2 speedup=8.88x`.
+
+## Universal Consumer SDK, `query --sym-id` Fast-Path & Shard Health Audit (`GS-SYMSTORE-UNIVERSAL-CONSUMER-SDK-AND-SHARD-HEALTH`)
+
+- **Engine Binary**: unchanged `gs_symstore_engine.elf` (`114,493 B`, `DET=true` 2/2 under `env -i`, `sha256=02a8b7a22e64f8adc0fcd375491e28a866cc58366d20981b9e6e3203a7bfd63a`).
+- **Changes (`scripts/gs-symbol-store.py`)**:
+  - Unified `_read_verified_snapshot()` and `_try_read_snapshot_fast(store_root, shard_id=None, sym_id=None)` covering `--root`, `--shard-id`, and `--sym-id` when `txlog/engine.wal == 0 B` and `refs/snapshot.bin` is intact. For `--sym-id`, computes exact shard slice offset via `sum(scnt[:sid]) * 56` and scans only that shard's `scnt[sid]` records (`O(scnt)`), returning exact `NativeShardEngine.query_sym()` schema + `fast_path: "snapshot_verified"` (or `ERR_DANGLING_EDGE=306` if missing).
+  - Added read-only `health` / `audit` subcommand (`--strict` exits `313` / POSIX `57` on integrity failure): validates `GSNP` v1 snapshot, streams and checks every `txlog/engine.wal` line (`12` fields + `txlog_hash` chain), reports 64-shard distribution (`min/max/avg`, `max_slot_pct`, `skew_ratio`), and computes `compact_recommended` + `compact_reasons`.
+  - Added reusable `SymbolStoreClient` Python SDK (`session()`, `query_root()`, `query_shard()`, `query_sym()`, `compact()`, `health()`).
+- **Real `.gs` Corpus Integration (`tools/gs-symbol-store/*.gs` + `std/*.gs`, 265 files, 500 symbols via `SymbolStoreClient`)**:
+  - Index + `compact()`: `1,300.9 ms`, `snapshot.bin`: `30,640 B`, `shards`: `64/64` non-empty (`min=2`, `max=15`, `avg=7.81`, `max_slot_pct=5.9%`, `skew_ratio=1.92`).
+  - Parity: `25/25` real symbols exact match vs `NativeShardEngine.query_sym()`, missing symbol -> `ERR 306`, delta WAL auto-disables fast-path, tampered WAL / snapshot fail closed with `--strict` exit `57` (`313 & 0xFF`).
+- **`N=5000` `query --sym-id` Fast-Path Benchmark**:
+  - `snapshot.bin`: `282,640 B`, `shards`: `64/64` (`min=78`, `max=79`, `avg=78.12`, `max_slot_pct=30.9%`, `skew_ratio=1.01`).
+  - Forced `NativeShardEngine` + `replay()` p50: `159.4 ms` -> CLI `snapshot_verified` p50: **`60.2 ms` (`2.65x`)**, in-process `SymbolStoreClient.query_sym()` p50: **`5.9 ms` (`27.0x`)**.
+- **Checks**:
+  - `SDK_HEALTH_VERIFY=PASS`, `GS_SYMBOL_STORE_SELFTEST PASS=27/27 FAIL=0`.
+  - `test-symstore-snapshot-ci.py`: `SYMSTORE_SNAPSHOT_CI=PASS stream_wal_bytes=2200056 stream_ms=3381.2 full_1k_ms=120.7 snap_1k_ms=17.0 speedup=7.09x`.
