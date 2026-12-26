@@ -222,9 +222,87 @@ effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
     )
   );
 
+
+effect(mmap) fn gc_get64(b:int, o:int) -> int =
+  (gc_ub(b, o) | (gc_ub(b, o + 1) << 8) | (gc_ub(b, o + 2) << 16) | (gc_ub(b, o + 3) << 24) |
+   (gc_ub(b, o + 4) << 32) | (gc_ub(b, o + 5) << 40) | (gc_ub(b, o + 6) << 48) | (gc_ub(b, o + 7) << 56));
+
+effect(mmap, net_tcp, read, write, close) fn gc_send_one(mem:int, req:int, rlen:int) -> int =
+  let sa = mem + 512 in
+  let rsp = mem + 4096 in
+  let fd = sys_socket(1, 1, 0) in
+  fd < 0 ? 1 : (
+    let rc = sys_connect(fd, sa, 24) in
+    rc != 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (
+      let wn = sys_write(fd, req, rlen) in
+      let sctx = mem + 320 in
+      let u1 = gc_put64(sctx, 0, fd) in
+      let u2 = gc_put64(sctx, 8, rsp) in
+      let u3 = gc_sb(sctx, 16, 0) + gc_sb(sctx, 17, 0) in
+      let tot = wn > 0 ? iterate(gc_stream_step, 16, 0, sctx + ((u1 + u2 + u3) & 0)) : 0 in
+      let cl = sys_close(fd) in
+      tot <= 0 ? (1 + (cl & 0)) : ((gc_ub(sctx, 17) == 1 ? 1 : 0) + (cl & 0))
+    )
+  );
+
+effect(mmap) fn gc_find_nl_step(found:int, i:int, ctx:int) -> int =
+  found >= 0 ? found : (
+    let pos = gc_get64(ctx, 0) in
+    let tot = gc_get64(ctx, 8) in
+    let base = gc_get64(ctx, 32) in
+    (pos + i >= tot) ? (pos + i) : (gc_ub(base, pos + i) == 10 ? (pos + i) : (0 - 1))
+  );
+
+effect(mmap) fn gc_copy_slice_step(acc:int, i:int, ctx:int) -> int =
+  let pos = gc_get64(ctx, 0) in
+  let base = gc_get64(ctx, 32) in
+  let req = gc_get64(ctx, 40) in
+  acc + (gc_sb(req, i, gc_ub(base, pos + i)) & 0);
+
+effect(mmap, net_tcp, read, write, close) fn gc_batch_step(acc:int, i:int, mem:int) -> int =
+  let bctx = mem + 352 in
+  let pos = gc_get64(bctx, 0) in
+  let tot = gc_get64(bctx, 8) in
+  pos >= tot ? (acc + (i & 0)) : (
+    let base = mem + 65536 in
+    let req = mem + 1024 in
+    let rem = tot - pos in
+    let lim = rem < 512 ? rem : 512 in
+    let nl = iterate(gc_find_nl_step, lim + 1, 0 - 1, bctx) in
+    let endp = nl < 0 ? (pos + lim) : nl in
+    let llen = endp - pos in
+    let nextp = (endp < tot && gc_ub(base, endp) == 10) ? (endp + 1) : endp in
+    let err = (llen > 0 && llen < 511) ? (
+      let uc = iterate(gc_copy_slice_step, llen, 0, bctx) in
+      let un = gc_sb(req, llen, 10) in
+      gc_send_one(mem + ((uc + un) & 0), req, llen + 1)
+    ) : 0 in
+    let u_p = gc_put64(bctx, 0, nextp) in
+    let u_e = err != 0 ? gc_put64(bctx, 16, 1) : 0 in
+    let u_c = llen > 0 ? gc_put64(bctx, 24, gc_get64(bctx, 24) + 1) : 0 in
+    acc + ((u_p + u_e + u_c) & 0)
+  );
+
+effect(mmap, net_tcp, read, write, close, exit_group) fn gc_run_batch(mem:int) -> int =
+  let base = mem + 65536 in
+  let tot = sys_read(0, base, 65535) in
+  tot <= 0 ? sys_exit(1) : (
+    let sa = mem + 512 in
+    let u0 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_sock_path(sa + 2) in
+    let bctx = mem + 352 in
+    let u1 = gc_put64(bctx, 0, 0) + gc_put64(bctx, 8, tot) + gc_put64(bctx, 16, 0) + gc_put64(bctx, 24, 0) in
+    let u2 = gc_put64(bctx, 32, base) + gc_put64(bctx, 40, mem + 1024) in
+    let st = iterate(gc_batch_step, 1024, 0, mem + ((u0 + u1 + u2) & 0)) in
+    let had_err = gc_get64(bctx, 16) in
+    let cnt = gc_get64(bctx, 24) in
+    sys_exit((cnt == 0 || had_err != 0 ? 1 : 0) + (st & 0))
+  );
+
 effect(mmap, net_tcp, read, write, close, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
+  let ac = cli_argc() in
+  (ac >= 2 && gc_ub(cli_argv_ptr(1), 0) == 98 && gc_ub(cli_argv_ptr(1), 1) == 97) ? gc_run_batch(mem) : (
   let req = mem + 1024 in
   let rsp = mem + 4096 in
   let rlen = gc_build_cmd(mem, req) in
@@ -248,4 +326,5 @@ fn main() -> int =
         )
       )
     )
+  )
   );
