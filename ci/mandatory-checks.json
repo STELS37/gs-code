@@ -4710,6 +4710,39 @@
       "failure_tags": [
         "gsd_mcp_crash_fallback_e2e_fail"
       ]
+    },
+    {
+      "id": "test-projects-passport-integrity",
+      "source": "apps/pure-gs/gs.projects.jsonl",
+      "tool": "sh",
+      "inputs": [
+        "apps/pure-gs/gs.projects.jsonl"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "PASSPORT_INTEGRITY=PASS entries=<N> missing=0"
+      },
+      "real_failures": [
+        "passport_missing_path",
+        "passport_empty_file"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "N=0; M=0; while IFS= read -r line; do [ -n \"$line\" ] || continue; N=$((N+1)); P=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"id\":\"[^\"]*\",\"path\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -z \"$P\" ] || [ ! -e \"$P\" ]; then echo \"MISSING_PASSPORT_PATH:$N:$P\" >&2; M=$((M+1)); fi; done < apps/pure-gs/gs.projects.jsonl; [ \"$N\" -gt 0 ] && [ \"$M\" -eq 0 ] && echo \"PASSPORT_INTEGRITY=PASS entries=$N missing=0\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Project passport path integrity check (zero Python)",
+      "description": "Verifies every entry in apps/pure-gs/gs.projects.jsonl points to an existing file or directory on disk",
+      "failure_tags": [
+        "passport_integrity_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
