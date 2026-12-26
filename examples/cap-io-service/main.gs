@@ -3,7 +3,6 @@
 import std/http1
 import std/json
 import std/storage
-import std/service-kit
 
 // Inputs:
 //   method_code: 1 = GET, 2 = POST
@@ -13,6 +12,17 @@ import std/service-kit
 //   On valid request with cap:http1 + cap:mmap-kv declared: HTTP status + keepalive + json_words + storage_bytes
 //   On oversized payload (>4096): 413
 //   On missing required capability bit: 403
+// Inlined from src/stdlib/service-kit.gs
+fn sk_http_gate(method:int, path:int, ctype:int, content_len:int, max_len:int)->int =
+  path == 1 ? (method == 0 ? 200 : 405) :
+  path != 0 && path != 2 ? 404 :
+  method == 0 ? 200 :
+  method != 1 ? 405 :
+  ctype != 1 && ctype != 2 ? 415 :
+  content_len <= 0 ? 400 :
+  content_len > max_len ? 413 :
+  200;
+
 fn app_main(method_code:int, payload_bytes:int, cap_mask:int) -> int =
   let has_http = ((cap_mask / 16) % 2) == 1 ? 1 : 0 in
   let has_kv = ((cap_mask / 8) % 2) == 1 ? 1 : 0 in

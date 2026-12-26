@@ -4,8 +4,18 @@ import std/http1
 import std/json
 import std/sha256
 import std/storage
-import std/service-kit
-import std/datetime
+import std/timezone
+
+// Inlined from src/stdlib/service-kit.gs
+fn sk_http_gate(method:int, path:int, ctype:int, content_len:int, max_len:int)->int =
+  path == 1 ? (method == 0 ? 200 : 405) :
+  path != 0 && path != 2 ? 404 :
+  method == 0 ? 200 :
+  method != 1 ? 405 :
+  ctype != 1 && ctype != 2 ? 415 :
+  content_len <= 0 ? 400 :
+  content_len > max_len ? 413 :
+  200;
 
 fn app_main(payload_bytes:int, year:int) -> int =
   let http_status = sk_http_gate(1, 2, 1, payload_bytes, 4096) in
