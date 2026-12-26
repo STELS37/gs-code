@@ -154,6 +154,19 @@ jobs:
             echo "GHA_EXPR_GUARD_FAIL stripped brace token detected" >&2
             exit 1
           fi
+      - name: Guard gs_launcher_p2.elf freshness against gs_launcher_p2.gs
+        run: |
+          _lp2_tmp="$(mktemp /tmp/gs_lp2_ci.XXXXXX.elf)"
+          trap 'rm -f "$_lp2_tmp"' EXIT INT TERM
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile selfhost-pure-gs/runtime/gs_launcher_p2.gs "$_lp2_tmp" --cli --regions 0 --scalars 0 >/dev/null
+          _lp2_cur="$(sha256sum bootstrap/stages/gs_launcher_p2.elf | awk '{print $1}')"
+          _lp2_new="$(sha256sum "$_lp2_tmp" | awk '{print $1}')"
+          _lp2_sum="$(awk '$2 == "gs_launcher_p2.elf" {print $1}' bootstrap/stages/SHA256SUMS)"
+          if [ -z "$_lp2_sum" ] || [ "$_lp2_cur" != "$_lp2_new" ] || [ "$_lp2_cur" != "$_lp2_sum" ]; then
+            echo "LAUNCHER_P2_FRESHNESS_GUARD_FAIL cur=$_lp2_cur built=$_lp2_new sums=$_lp2_sum" >&2
+            exit 1
+          fi
+          echo "LAUNCHER_P2_FRESHNESS_GUARD=PASS sha256=$_lp2_cur"
       - name: Guard SHA256SUMS freeze invariant
         run: |
           _extra_sums="$(git ls-files '*SHA256SUMS*' | grep -vE '^bootstrap/stages/SHA256SUMS$' || true)"
