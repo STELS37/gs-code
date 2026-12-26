@@ -949,8 +949,10 @@ fn sl_find_sfn_step(acc:int, i:int, b:int) -> int =
   let qoff = rd_u32(b, 3014744) in
   let qlen = rd_u32(b, 3014748) in
   let eb = 2883584 + i * 48 in
-  let noff = rd_u32(b, eb + 0) in
   let nlen = rd_u32(b, eb + 4) in
+  nlen != qlen ? acc :
+  let noff = rd_u32(b, eb + 0) in
+  buf_byte(b, qoff) != buf_byte(b, 2097152 + noff) ? acc :
   eq_bb(b, qoff, qlen, 2097152 + noff, nlen) == 1 ? i : acc;
 
 fn sl_find_sfn(b:int, qoff:int, qlen:int) -> int =
@@ -1196,9 +1198,10 @@ fn sl_prop_fn_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
   let st = rd_u32(b, eb + 40) in
   st != 1 ? acc :
+  let us = sl_wr_u32(b, eb + 40, 3) in
   let bs = rd_u32(b, eb + 12) in
   let fe = rd_u32(b, eb + 16) in
-  let u0 = sl_wr_u32(b, 3014676, i) in
+  let u0 = sl_wr_u32(b, 3014676, i + us * 0) in
   let u1 = sl_wr_u32(b, 3014672, fe) in
   let r = iterate(sl_prop_scan_step, 32768 + (u0 + u1) * 0, bs, b) in
   acc + r * 0;
@@ -1214,7 +1217,7 @@ fn sl_prune_all_step(acc:int, i:int, b:int) -> int =
   let fe = rd_u32(b, eb + 16) in
   let out_s = rd_u32(b, 3014660) in
   let st = rd_u32(b, eb + 40) in
-  let r = st == 1 ? (
+  let r = (st == 1 || st == 3) ? (
     let u0 = sl_wr_u32(b, 3014676, i) in
     let u1 = sl_wr_u32(b, 3014672, fe) in
     iterate(sl_prune_step, 65536 + (u0 + u1) * 0, bs, b)
@@ -1243,16 +1246,17 @@ fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
   let cid = sl_find_sfn(b, 2621440 + p, id_e - p) in
   let mk = cid < 0 ? 0 : (
     let ceb = 2883584 + cid * 48 in
-    rd_u32(b, ceb + 36) == 1 ? 0 : (sl_wr_u32(b, 3014724, 1) * 0 + sl_wr_u32(b, ceb + 36, 1))
+    rd_u32(b, ceb + 36) != 0 ? 0 : (sl_wr_u32(b, 3014724, 1) * 0 + sl_wr_u32(b, ceb + 36, 1))
   ) in
   id_e + mk * 0;
 
 fn sl_mark_fn_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
-  rd_u32(b, eb + 36) == 0 ? acc :
+  rd_u32(b, eb + 36) != 1 ? acc :
+  let um = sl_wr_u32(b, eb + 36, 2) in
   let os = rd_u32(b, eb + 28) in
   let ol = rd_u32(b, eb + 32) in
-  let u0 = sl_wr_u32(b, 3014672, os + ol) in
+  let u0 = sl_wr_u32(b, 3014672, os + ol + um * 0) in
   let r = iterate(sl_mark_scan_step, 65536 + u0 * 0, os, b) in
   acc + r * 0;
 

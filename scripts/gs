@@ -23,7 +23,7 @@ Commands:
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
-  init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
+  init         Scaffold a pure-GS zero-libc project (scripts/pure-gs/gs_init.elf)
   build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
   run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via scripts/gs-run.sh
   new          Scaffold a pure-GS test or script (new test <name> | new script <name>)
@@ -569,11 +569,7 @@ EOF
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
     ;;
   init)
-    if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then
-      exec "$SCRIPTS_DIR/gs-init.sh" "$@"
-    fi
-    echo "GS_UNIFIED_CLI: 'init' is not installed yet (expected scripts/gs-init.sh from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
-    exit 2
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_init.elf" "$@"
     ;;
   build)
     case "${1:-}" in

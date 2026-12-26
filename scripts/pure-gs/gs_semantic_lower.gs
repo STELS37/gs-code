@@ -860,7 +860,13 @@ fn has_tforb(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
 fn find_fn_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = fn_addr(i) in
-  eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), rd_u32(b, 216), rd_u32(b, 220)) == 1 ? i : -1;
+  let fl = rd_u32(b, a + 4) in
+  let ql = rd_u32(b, 220) in
+  fl != ql ? -1 :
+  let fo = rd_u32(b, a) in
+  let qo = rd_u32(b, 216) in
+  (fl > 0 && buf_byte(b, fo) != buf_byte(b, qo)) ? -1 :
+  eq_bb(b, fo, fl, qo, ql) == 1 ? i : -1;
 
 fn find_fn(b:int, off:int, len:int) -> int =
   let u0 = wr_u32(b, 216, off) in
@@ -1302,7 +1308,11 @@ fn ident_end_step(acc:int, k:int, b:int) -> int =
 fn ident_end(b:int, off:int, maxl:int) -> int =
   let u0 = wr_u32(b, 172, off) in
   let u1 = wr_u32(b, 176, maxl) in
-  let r = iterate(ident_end_step, maxl + 1 + (u0 + u1) * 0, -1, b) in
+  let cap = maxl < 64 ? (maxl + 1) : 64 in
+  let r0 = iterate(ident_end_step, cap + (u0 + u1) * 0, -1, b) in
+  r0 >= 0 ? r0 :
+  maxl + 1 <= cap ? maxl :
+  let r = iterate(ident_end_step, maxl + 1, -1, b) in
   r < 0 ? maxl : r;
 
 fn skip_ws_step(acc:int, k:int, b:int) -> int =
@@ -1315,7 +1325,11 @@ fn skip_ws_step(acc:int, k:int, b:int) -> int =
 fn skip_ws(b:int, off:int, maxl:int) -> int =
   let u0 = wr_u32(b, 172, off) in
   let u1 = wr_u32(b, 176, maxl) in
-  let r = iterate(skip_ws_step, maxl + 1 + (u0 + u1) * 0, -1, b) in
+  let cap = maxl < 32 ? (maxl + 1) : 32 in
+  let r0 = iterate(skip_ws_step, cap + (u0 + u1) * 0, -1, b) in
+  r0 >= 0 ? r0 :
+  maxl + 1 <= cap ? maxl :
+  let r = iterate(skip_ws_step, maxl + 1, -1, b) in
   r < 0 ? maxl : r;
 
 fn is_hof_name(b:int, off:int, len:int) -> int =
