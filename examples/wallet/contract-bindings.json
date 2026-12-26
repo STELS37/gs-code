@@ -5,7 +5,7 @@
       "id": "wallet.debit",
       "targets": [
         {
-          "file": "ledger.ts",
+          "file": "ledger.gs",
           "name": "debit",
           "category": "function"
         }
@@ -15,7 +15,7 @@
       "id": "wallet.preview",
       "targets": [
         {
-          "file": "view.ts",
+          "file": "view.gs",
           "name": "preview",
           "category": "function"
         }

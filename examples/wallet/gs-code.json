@@ -1,11 +1,11 @@
 {
   "schema": "gs-code/project-v1",
-  "provider": "typescript",
-  "target": "tsconfig.json",
+  "provider": "gs",
+  "target": "ledger.gs",
   "documentation": {
-    "title": "Wallet (TypeScript)",
+    "title": "Wallet (Pure GS)",
     "impact": [
-      "ledger.ts"
+      "ledger.gs"
     ]
   },
   "contracts": {

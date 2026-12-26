@@ -13,7 +13,7 @@
     "docs": "./integration/pkg-cli-gs/gs_pkg_cli.elf docs examples",
     "analyze": "./integration/pkg-cli-gs/gs_pkg_cli.elf analyze",
     "impact": "./integration/pkg-cli-gs/gs_pkg_cli.elf impact",
-    "demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.ts",
+    "demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.gs",
     "test:http": "./integration/pkg-cli-gs/gs_pkg_cli.elf test:http examples/http-wallet",
     "bootstrap": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap",
     "bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check",
@@ -26,7 +26,7 @@
     "gs:docs": "./integration/pkg-cli-gs/gs_pkg_cli.elf docs examples",
     "gs:analyze": "./integration/pkg-cli-gs/gs_pkg_cli.elf analyze",
     "gs:impact": "./integration/pkg-cli-gs/gs_pkg_cli.elf impact",
-    "gs:demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.ts",
+    "gs:demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.gs",
     "gs:test:http": "./integration/pkg-cli-gs/gs_pkg_cli.elf test:http examples/http-wallet",
     "gs:bootstrap": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap",
     "gs:bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check"

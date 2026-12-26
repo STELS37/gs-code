@@ -1,4 +1,4 @@
-// Pure-GS zero-libc guard for examples/wallet/transfer.ts + view.ts
+// Pure-GS zero-libc guard for examples/wallet/transfer.gs + view.gs
 // buf[0]=mode (0=transfer, 1=selftest), buf[1]=src, buf[2]=dst, buf[3]=amt, buf[4]=fee, buf[5]=dst_id
 fn wt_res(buf: ints, rc: int, v1: int) -> ints =
   ints_set(ints_set(buf, 0, rc), 1, v1);

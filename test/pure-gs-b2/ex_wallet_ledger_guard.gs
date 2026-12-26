@@ -1,4 +1,4 @@
-// Pure-GS zero-libc guard for examples/wallet/ledger.ts
+// Pure-GS zero-libc guard for examples/wallet/ledger.gs
 // buf[0]=mode (0=debit, 1=selftest), buf[1]=balance, buf[2]=amount
 fn wl_res(buf: ints, rc: int, v1: int) -> ints =
   ints_set(ints_set(buf, 0, rc), 1, v1);

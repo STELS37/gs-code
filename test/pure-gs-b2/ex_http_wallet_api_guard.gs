@@ -1,4 +1,4 @@
-// Pure-GS zero-libc guard for examples/http-wallet/frontend/api.ts + view.ts
+// Pure-GS zero-libc guard for examples/http-wallet/frontend/api.gs + view.gs
 // buf[0]=mode (0=check, 1=selftest), buf[1]=status, buf[2]=is_json, buf[3]=balance, buf[4]=max_bal
 fn hw_res(buf: ints, rc: int, v1: int) -> ints =
   ints_set(ints_set(buf, 0, rc), 1, v1);

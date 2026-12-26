@@ -1,1 +1,1 @@
-{"schema":"gs-code/project-v1","provider":"typescript","target":"tsconfig.json"}
+{"schema": "gs-code/project-v1", "provider": "gs", "target": "api.gs"}

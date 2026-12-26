@@ -222,9 +222,9 @@ npm ci
 npm test
 node src/cli.mjs providers
 npm run analyze -- examples/wallet/gs-code.json
-npm run impact -- examples/wallet/gs-code.json ledger.ts
-node src/cli.mjs context examples/wallet/gs-code.json ledger.ts
-node src/cli.mjs flow examples/wallet/gs-code.json ledger.ts debit
+npm run impact -- examples/wallet/gs-code.json ledger.gs
+node src/cli.mjs context examples/wallet/gs-code.json ledger.gs
+node src/cli.mjs flow examples/wallet/gs-code.json ledger.gs debit
 npm run demo
 node src/cli.mjs plan examples/contracts/wallet.json
 npm run docs
