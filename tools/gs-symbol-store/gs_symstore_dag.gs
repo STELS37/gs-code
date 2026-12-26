@@ -21,15 +21,11 @@
 //   7864320..8454143: G_LIVE_SHAS (8192 * 72 B)
 
 // Core helper functions
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 fn wr64(b:int, off:int, v:int) -> int =
   buf_set_byte(b, off, v & 255) +
@@ -64,18 +60,18 @@ effect(mmap)
 fn slen_step(b:int, i:int) -> int =
   let z = rd64(b, 72) != 0 ? 0 :
     (buf_byte(b, rd64(b, 88) + i) == 0 ? wr64(b, 72, 1) : wr64(b, 112, i + 1)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn slen_at(b:int, off:int, cap:int) -> int =
   let z = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
-  let b1 = z != 999999999 ? iterate(slen_step, cap, b) : b in
+  let b1 = iterate(slen_step, cap, b) + (z & 0) in
   rd64(b1, 112);
 
 effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, rd64(b, 96) + i, buf_byte(b, rd64(b, 88) + i)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
@@ -90,12 +86,12 @@ fn scopy_step(b:int, i:int) -> int =
     (let c = buf_byte(b, src + i) in
      c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + i, 0)) :
               (buf_set_byte(b, dst + i, c) + wr64(b, 80, i + 1))) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn scopy_at(b:int, dst:int, src:int, cap:int) -> int =
   let z = wr64(b, 72, 0) + wr64(b, 80, 0) + wr64(b, 88, src) + wr64(b, 96, dst) in
-  let b1 = z != 999999999 ? iterate(scopy_step, cap - 1, b) : b in
+  let b1 = iterate(scopy_step, cap - 1, b) + (z & 0) in
   let len = rd64(b1, 80) in
   buf_set_byte(b1, dst + len, 0) != 999999999 ? b1 : b1;
 
@@ -106,19 +102,19 @@ fn seq_step(b:int, i:int) -> int =
      let cb = buf_byte(b, rd64(b, 96) + i) in
      ca != cb ? (wr64(b, 104, 0) + wr64(b, 72, 1)) :
                 (ca == 0 ? (wr64(b, 104, 1) + wr64(b, 72, 1)) : 0)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) in
-  let b1 = z != 999999999 ? iterate(seq_step, cap, b) : b in
+  let b1 = iterate(seq_step, cap, b) + (z & 0) in
   rd64(b1, 104);
 
 effect(mmap)
 fn memeq_step(b:int, i:int) -> int =
   let z = rd64(b, 104) == 0 ? 0 :
     (buf_byte(b, rd64(b, 88) + i) != buf_byte(b, rd64(b, 96) + i) ? wr64(b, 104, 0) : 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
@@ -133,12 +129,12 @@ fn scmp_step(b:int, i:int) -> int =
      let cb = buf_byte(b, rd64(b, 96) + i) in
      ca != cb ? (wr64(b, 104, ca - cb) + wr64(b, 72, 1)) :
                 (ca == 0 ? (wr64(b, 104, 0) + wr64(b, 72, 1)) : 0)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) in
-  let b1 = z != 999999999 ? iterate(scmp_step, cap, b) : b in
+  let b1 = iterate(scmp_step, cap, b) + (z & 0) in
   rd64(b1, 104);
 
 fn is_hex_ch(c:int) -> int =
@@ -148,13 +144,13 @@ effect(mmap)
 fn is_hex64_step(b:int, i:int) -> int =
   let z = rd64(b, 104) == 0 ? 0 :
     (is_hex_ch(buf_byte(b, rd64(b, 88) + i)) == 0 ? wr64(b, 104, 0) : 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
   (let z = wr64(b, 88, off) + wr64(b, 104, 1) in
-   let b1 = z != 999999999 ? iterate(is_hex64_step, 64, b) : b in
+   let b1 = iterate(is_hex64_step, 64, b) + (z & 0) in
    rd64(b1, 104));
 
 effect(mmap)
@@ -181,12 +177,12 @@ fn copy_argv_step(b:int, j:int) -> int =
   let z = rd64(b, 72) != 0 ? 0 :
     (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + j, 0)) :
                         buf_set_byte(b, dst + j, c)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = wr64(b, 2024, idx) + wr64(b, 96, dst) + wr64(b, 72, 0) + buf_set_byte(b, dst + 511, 0) in
-  z != 999999999 ? iterate(copy_argv_step, 510, b) : b;
+  iterate(copy_argv_step, 510, b) + (z & 0);
 
 // ---- Output buffer helpers (G_OUT at 65536, cap=131072, pos at slot 0) ----
 effect(mmap)
@@ -197,7 +193,7 @@ effect(mmap)
 fn out_byte(b:int, ch:int) -> int =
   let p = rd64(b, 0) in
   p < 131070 ?
-    (let z = buf_set_byte(b, 65536 + p, ch & 255) + wr64(b, 0, p + 1) in z != 999999999 ? b : b) : b;
+    (let z = buf_set_byte(b, 65536 + p, ch & 255) + wr64(b, 0, p + 1) in b + (z & 0)) : b;
 
 effect(mmap)
 fn out_bytes(b:int, src:int, len:int) -> int =
@@ -219,7 +215,7 @@ fn out_u64_rev(b:int, i:int) -> int =
     (let d = v - (v / 10) * 10 in
      let nv = v / 10 in
      buf_set_byte(b, 15888 + i, 48 + d) + wr64(b, 480, nv) + wr64(b, 488, i + 1)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn out_u64_emit(b:int, i:int) -> int =
@@ -231,7 +227,7 @@ fn out_i64(b:int, val:int) -> int =
   let b0 = val < 0 ? out_byte(b, 45) : b in
   let av = val < 0 ? (0 - val) : val in
   let z = wr64(b0, 480, av) + wr64(b0, 488, 0) in
-  let b1 = z != 999999999 ? iterate(out_u64_rev, 22, b0) : b0 in
+  let b1 = iterate(out_u64_rev, 22, b0) + (z & 0) in
   let cnt = rd64(b1, 488) in
   iterate(out_u64_emit, cnt, b1);
 
@@ -241,14 +237,14 @@ fn buf_i64_emit(b:int, i:int) -> int =
   let cnt = rd64(b, 488) in
   let dst = rd64(b, 496) in
   i < cnt ?
-    (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in z != 999999999 ? b : b) : b;
+    (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in b + (z & 0)) : b;
 
 effect(mmap)
 fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? (buf_set_byte(b, dst + pos, 45) != 999999999 ? (pos + 1) : (pos + 1)) : pos in
   let av = val < 0 ? (0 - val) : val in
   let z = wr64(b, 480, av) + wr64(b, 488, 0) + wr64(b, 496, dst + p0) in
-  let b1 = z != 999999999 ? iterate(out_u64_rev, 22, b) : b in
+  let b1 = iterate(out_u64_rev, 22, b) + (z & 0) in
   let cnt = rd64(b1, 488) in
   let b2 = iterate(buf_i64_emit, cnt, b1) in
   let z1 = buf_set_byte(b2, dst + p0 + cnt, 0) in
@@ -265,14 +261,14 @@ fn wr_all_step(b:int, _k:int) -> int =
      let n = sys_write(fd, b + off, rem) in
      n <= 0 ? (wr64(b, 1800, 1) + wr64(b, 1808, -1)) :
               (wr64(b, 1784, off + n) + wr64(b, 1792, rem - n))) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap, write)
 fn write_all(b:int, fd:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
   (let z = wr64(b, 1776, fd) + wr64(b, 1784, src) + wr64(b, 1792, len) + wr64(b, 1800, 0) + wr64(b, 1808, 0) in
    let niter = (len / 4096) + 64 in
-   let b1 = z != 999999999 ? iterate(wr_all_step, niter, b) : b in
+   let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    rd64(b1, 1808));
 
 effect(mmap, write)
@@ -295,14 +291,14 @@ fn rd_all_step(b:int, _k:int) -> int =
      let n = sys_read(fd, b + dst + tot, rem) in
      n < 0 ? (wr64(b, 40, 2) + wr64(b, 32, -1)) :
      (n == 0 ? wr64(b, 40, 1) : wr64(b, 32, tot + n))) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap, read)
 fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
   cap <= 0 ? 0 :
   (let z = wr64(b, 32, 0) + wr64(b, 40, 0) + wr64(b, 48, fd) + wr64(b, 56, dst) + wr64(b, 64, cap) in
    let niter = (cap / 4096) + 64 in
-   let b1 = z != 999999999 ? iterate(rd_all_step, niter, b) : b in
+   let b1 = iterate(rd_all_step, niter, b) + (z & 0) in
    rd64(b1, 32));
 
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
@@ -331,7 +327,7 @@ fn p35_put_strs(b:int) -> int =
     buf_set_byte(b, 19587, 83) + buf_set_byte(b, 19588, 95) + buf_set_byte(b, 19589, 73) +
     buf_set_byte(b, 19590, 78) + buf_set_byte(b, 19591, 68) + buf_set_byte(b, 19592, 69) +
     buf_set_byte(b, 19593, 88) + buf_set_byte(b, 19594, 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_sha256_k(b:int) -> int =
@@ -359,7 +355,7 @@ fn memeq_fast(b:int, a:int, c:int, len:int) -> int =
   let ok = rd64(b1, 2976) in
   (ok == 0 || rem <= 0) ? ok :
   (let z2 = wr64(b1, 2960, a + q * 8) + wr64(b1, 2968, c + q * 8) in
-   let b2 = z2 != 999999999 ? iterate(memeq8_t_step, rem, b1) : b1 in
+   let b2 = iterate(memeq8_t_step, rem, b1) + (z2 & 0) in
    rd64(b2, 2976));
 
 // Phase 3.7: 2-lane 32-bit integrity tag (16 lowercase hex chars) over tree_root(64) + ":" + sums_sha(64)
@@ -369,7 +365,7 @@ fn tag_byte(b:int, c:int) -> int =
   let h1 = ((rd64(b, 2984) ^ c) * 16777619) & 4294967295 in
   let h2 = (((rd64(b, 2992) + c) * 2246822519) ^ (h1 >> 13)) & 4294967295 in
   let z = wr64(b, 2984, h1) + wr64(b, 2992, h2) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn tag_step64(b:int, i:int) -> int =
@@ -389,15 +385,15 @@ fn tag_emit_hex8(b:int, v:int, dst:int) -> int =
     buf_set_byte(b, dst + 5, tag_nibble_hex((v >> 8) & 15)) +
     buf_set_byte(b, dst + 6, tag_nibble_hex((v >> 4) & 15)) +
     buf_set_byte(b, dst + 7, tag_nibble_hex(v & 15)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn scache_compute_tag(b:int, tree_off:int, sums_off:int, dst_off:int) -> int =
   let z0 = wr64(b, 2984, 2166136261) + wr64(b, 2992, 3266489917) + wr64(b, 3000, tree_off) in
-  let b1 = z0 != 999999999 ? iterate(tag_step64, 64, b) : b in
+  let b1 = iterate(tag_step64, 64, b) + (z0 & 0) in
   let b2 = tag_byte(b1, 58) in
   let z1 = wr64(b2, 3000, sums_off) in
-  let b3 = z1 != 999999999 ? iterate(tag_step64, 64, b2) : b2 in
+  let b3 = iterate(tag_step64, 64, b2) + (z1 & 0) in
   let h1 = rd64(b3, 2984) in
   let h2 = rd64(b3, 2992) in
   tag_emit_hex8(tag_emit_hex8(b3, h1, dst_off), h2, dst_off + 8);
@@ -411,7 +407,7 @@ fn sha_load_w4(b:int, g:int) -> int =
   let w3 = ((buf_byte(b, base + 12) << 24) | (buf_byte(b, base + 13) << 16) | (buf_byte(b, base + 14) << 8) | buf_byte(b, base + 15)) & 4294967295 in
   let wo = 512 + g * 32 in
   let z = wr64(b, wo, w0) + wr64(b, wo + 8, w1) + wr64(b, wo + 16, w2) + wr64(b, wo + 24, w3) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 // 4x unrolled SHA-256 message schedule extension (12 iterations instead of 48)
 effect(mmap)
@@ -435,7 +431,7 @@ fn sha_ext_w4(b:int, g:int) -> int =
   let s1_3 = (((r1 >> 17) | (r1 << 15)) ^ ((r1 >> 19) | (r1 << 13)) ^ (r1 >> 10)) & 4294967295 in
   let r3 = (rd64(b, wo - 104) + s0_3 + rd64(b, wo - 32) + s1_3) & 4294967295 in
   let z = wr64(b, wo, r0) + wr64(b, wo + 8, r1) + wr64(b, wo + 16, r2) + wr64(b, wo + 24, r3) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 // 8x unrolled register-resident SHA-256 round (8 iterations instead of 16; cuts a..h memory traffic by 87.5%)
 effect(mmap)
@@ -479,18 +475,18 @@ fn sha_round8(b:int, g:int) -> int =
   let e8 = (a4 + t1_7) & 4294967295 in
   let z = wr64(b, 376, e5) + wr64(b, 368, e6) + wr64(b, 360, e7) + wr64(b, 352, e8) +
           wr64(b, 344, a5) + wr64(b, 336, a6) + wr64(b, 328, a7) + wr64(b, 320, a8) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
   let z0 = wr64(b, 400, blk_off) in
-  let b1 = z0 != 999999999 ? iterate(sha_load_w4, 4, b) : b in
+  let b1 = iterate(sha_load_w4, 4, b) + (z0 & 0) in
   let b2 = iterate(sha_ext_w4, 12, b1) in
   let h0 = rd64(b2, 256) in let h1 = rd64(b2, 264) in let h2 = rd64(b2, 272) in let h3 = rd64(b2, 280) in
   let h4 = rd64(b2, 288) in let h5 = rd64(b2, 296) in let h6 = rd64(b2, 304) in let h7 = rd64(b2, 312) in
   let zc = wr64(b2, 320, h0) + wr64(b2, 328, h1) + wr64(b2, 336, h2) + wr64(b2, 344, h3) +
            wr64(b2, 352, h4) + wr64(b2, 360, h5) + wr64(b2, 368, h6) + wr64(b2, 376, h7) in
-  let b4 = zc != 999999999 ? iterate(sha_round8, 8, b2) : b2 in
+  let b4 = iterate(sha_round8, 8, b2) + (zc & 0) in
   let za = wr64(b4, 256, (h0 + rd64(b4, 320)) & 4294967295) +
            wr64(b4, 264, (h1 + rd64(b4, 328)) & 4294967295) +
            wr64(b4, 272, (h2 + rd64(b4, 336)) & 4294967295) +
@@ -499,13 +495,13 @@ fn sha_compress(b:int, blk_off:int) -> int =
            wr64(b4, 296, (h5 + rd64(b4, 360)) & 4294967295) +
            wr64(b4, 304, (h6 + rd64(b4, 368)) & 4294967295) +
            wr64(b4, 312, (h7 + rd64(b4, 376)) & 4294967295) in
-  za != 999999999 ? b4 : b4;
+  b4 + (za & 0);
 
 effect(mmap)
 fn sha_zero_tail(b:int, i:int) -> int =
   let bp = rd64(b, 168) in
   let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn sha_full_blk_step(b:int, i:int) -> int =
@@ -520,7 +516,7 @@ fn sha_tail_copy(b:int, i:int) -> int =
   let base = (slen / 64) * 64 in
   let rem = slen - base in
   let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
@@ -533,7 +529,7 @@ fn sha_emit_hex(b:int, i:int) -> int =
     buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
     buf_set_byte(b, p + 4, hex_ch((w >> 12) & 15)) + buf_set_byte(b, p + 5, hex_ch((w >> 8) & 15)) +
     buf_set_byte(b, p + 6, hex_ch((w >> 4) & 15)) + buf_set_byte(b, p + 7, hex_ch(w & 15)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn sha_emit_raw(b:int, i:int) -> int =
@@ -544,7 +540,7 @@ fn sha_emit_raw(b:int, i:int) -> int =
     buf_set_byte(b, p + 1, (w >> 16) & 255) +
     buf_set_byte(b, p + 2, (w >> 8) & 255) +
     buf_set_byte(b, p + 3, w & 255) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn sha256_core_at(b:int, src:int, slen:int) -> int =
@@ -555,10 +551,10 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
            wr64(b, 176, src) + wr64(b, 184, slen) in
   let nblk = slen / 64 in
   let rem = slen - nblk * 64 in
-  let b1 = z0 != 999999999 ? iterate(sha_full_blk_step, nblk, b) : b in
+  let b1 = iterate(sha_full_blk_step, nblk, b) + (z0 & 0) in
   let b2 = iterate(sha_tail_copy, rem, b1) in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) + wr64(b2, 168, rem + 1) in
-  let b3 = z1 != 999999999 ? iterate(sha_zero_tail, 64, b2) : b2 in
+  let b3 = iterate(sha_zero_tail, 64, b2) + (z1 & 0) in
   let b4 = (rem + 1) > 56 ?
     (let bc = sha_compress(b3, 1024) in
      wr64(bc, 168, 0) != 999999999 ? iterate(sha_zero_tail, 64, bc) : bc) : b3 in
@@ -590,12 +586,12 @@ fn hex_encode32_step(b:int, i:int) -> int =
   let v = buf_byte(b, src + i) in
   let z = buf_set_byte(b, dst + i * 2, hex_ch((v >> 4) & 15)) +
           buf_set_byte(b, dst + i * 2 + 1, hex_ch(v & 15)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   let z = wr64(b, 88, src_raw) + wr64(b, 96, dst_hex) in
-  let b1 = z != 999999999 ? iterate(hex_encode32_step, 32, b) : b in
+  let b1 = iterate(hex_encode32_step, 32, b) + (z & 0) in
   buf_set_byte(b1, dst_hex + 64, 0) != 999999999 ? b1 : b1;
 
 // ---- Time & sleep helpers (P_TS at 13968) ----
@@ -673,7 +669,7 @@ effect(mmap, openat, fsync, mkdir, unlink, rename, getpid, close)
 fn fsync_dir(b:int, dir_off:int) -> int =
   let fd = sys_openat(-100, b + dir_off, 720896, 0) in
   let z = fd >= 0 ? (let r1 = sys_fsync(fd) in let r2 = sys_close(fd) in r1 + r2) : 0 in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 // openat_ro_nofollow(b, path_off)
 effect(mmap, openat)
@@ -767,7 +763,7 @@ fn parse_dec_step(b:int, _i:int) -> int =
 effect(mmap)
 fn parse_dec_at(b:int, base:int, pos:int, end:int) -> int =
   let z = wr64(b, 3008, base) + wr64(b, 3016, pos) + wr64(b, 3024, end) + wr64(b, 3032, 0) + wr64(b, 3048, 0) in
-  let b1 = z != 999999999 ? iterate(parse_dec_step, 20, b) : b in
+  let b1 = iterate(parse_dec_step, 20, b) + (z & 0) in
   rd64(b1, 3048) > 0 ? rd64(b1, 3032) : -1;
 
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
@@ -779,7 +775,7 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
   (sz <= 0) ? -1 :
   (let z1 = buf_set_byte(b, 14352 + sz, 0) in
    let s0 = 0 in
-   let p1 = z1 != 999999999 ? find_tab_or_nl(b, 14352, s0, sz) : 0 in
+   let p1 = find_tab_or_nl(b, 14352, s0, sz) + (z1 & 0) in
    let l0 = p1 - s0 in
    l0 != 64 ? -1 :
    (let b1 = copy_bytes(b, sha_out, 14352 + s0, 64) in
@@ -812,13 +808,13 @@ fn find_tn_step(b:int, i:int) -> int =
   let z = (stop != 0 || pos + i >= rd64(b, 2056)) ? wr64(b, 2064, 1) :
     (let c = buf_byte(b, base + pos + i) in
      (c == 9 || c == 10) ? (wr64(b, 2072, pos + i) + wr64(b, 2064, 1)) : 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
   pos >= end ? end :
   (let z = wr64(b, 2048, base) + wr64(b, 2056, end) + wr64(b, 2064, 0) + wr64(b, 2072, pos) in
-   let b1 = z != 999999999 ? iterate(find_tn_step, end - pos, b) : b in
+   let b1 = iterate(find_tn_step, end - pos, b) + (z & 0) in
    let st = rd64(b1, 2064) in
    let r = rd64(b1, 2072) in
    (st != 0 && r == pos && pos < end && (buf_byte(b1, base + pos) != 9 && buf_byte(b1, base + pos) != 10)) ? end : r);
@@ -832,13 +828,13 @@ fn find_ch_step(b:int, i:int) -> int =
   let base = rd64(b, 2048) in
   let z = (stop != 0) ? 0 :
     (buf_byte(b, base + pos + i) == ch ? (wr64(b, 2072, pos + i) + wr64(b, 2064, 1)) : 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
   (let z = wr64(b, 2048, base) + wr64(b, 2056, end) + wr64(b, 2064, 0) + wr64(b, 2072, pos) + wr64(b, 2080, ch) in
-   let b1 = z != 999999999 ? iterate(find_ch_step, end - pos, b) : b in
+   let b1 = iterate(find_ch_step, end - pos, b) + (z & 0) in
    let r = rd64(b1, 2072) in
    (r == pos && buf_byte(b1, base + pos) != ch) ? end : r);
 
@@ -852,7 +848,7 @@ fn find_nl_chunk(b:int, k:int) -> int =
   let z = (stop != 0 || cur >= end) ? wr64(b, 2064, 1) :
     (let c = buf_byte(b, base + cur) in
      c == 10 ? wr64(b, 2064, 1) : wr64(b, 2072, cur + 1)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn find_nl(b:int, base:int, pos:int, end:int) -> int =
@@ -884,7 +880,7 @@ fn lease_step(b:int, attempt:int) -> int =
         (w >= -999999999 && c >= -999999999) ? wr64(b, 2096, 1) : wr64(b, 2096, 1)) :
      (fd != -17 ? wr64(b, 2096, -1) :
        (let b1 = nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid)
 fn acquire_lease(b:int, lease_path:int) -> int =
@@ -892,7 +888,7 @@ fn acquire_lease(b:int, lease_path:int) -> int =
   let pl0 = buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
   let z = wr64(b, 2088, lease_path) + wr64(b, 2096, 0) + wr64(b, 2104, pl1) in
-  let b1 = z != 999999999 ? iterate(lease_step, 128, b) : b in
+  let b1 = iterate(lease_step, 128, b) + (z & 0) in
   rd64(b1, 2096) == 1 ? 0 : -1;
 
 // compute_sig_sha(b, body_off, body_len, sig_out)
@@ -907,7 +903,7 @@ fn trim_l_step(b:int, i:int) -> int =
   let z = (stop != 0 || ls >= le) ? wr64(b, 2064, 1) :
     (let c = buf_byte(b, base + ls) in
      (c == 32 || c == 9) ? wr64(b, 2152, ls + 1) : wr64(b, 2064, 1)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn trim_r_step(b:int, i:int) -> int =
@@ -918,7 +914,7 @@ fn trim_r_step(b:int, i:int) -> int =
   let z = (stop != 0 || le <= ls) ? wr64(b, 2064, 1) :
     (let c = buf_byte(b, base + le - 1) in
      (c == 32 || c == 9 || c == 13) ? wr64(b, 2160, le - 1) : wr64(b, 2064, 1)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn sig_scan_step(b:int, _k:int) -> int =
@@ -930,7 +926,7 @@ fn sig_scan_step(b:int, _k:int) -> int =
   (let le0 = find_nl(b, boff, pos, blen) in
    let npos = (le0 < blen && buf_byte(b, boff + le0) == 10) ? (le0 + 1) : le0 in
    let z0 = wr64(b, 2152, pos) + wr64(b, 2160, le0) + wr64(b, 2064, 0) in
-   let b1 = z0 != 999999999 ? iterate(trim_l_step, le0 - pos + 1, b) : b in
+   let b1 = iterate(trim_l_step, le0 - pos + 1, b) + (z0 & 0) in
    let z1 = wr64(b1, 2064, 0) in
    let b2 = z1 != 999999999 ? iterate(trim_r_step, rd64(b1, 2160) - rd64(b1, 2152) + 1, b1) : b1 in
    let ls = rd64(b2, 2152) in
@@ -946,7 +942,7 @@ fn sig_scan_step(b:int, _k:int) -> int =
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) in
-  let b1 = z0 != 999999999 ? iterate(sig_scan_step, 4096, b) : b in
+  let b1 = iterate(sig_scan_step, 4096, b) + (z0 & 0) in
   rd64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out);
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
@@ -955,7 +951,7 @@ fn make_shard2(b:int, dst:int, sha_off:int) -> int =
   let z = buf_set_byte(b, dst, buf_byte(b, sha_off)) +
           buf_set_byte(b, dst + 1, buf_byte(b, sha_off + 1)) +
           buf_set_byte(b, dst + 2, 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 // make_sha_file(b, dst, sha_off, suf_off) -> writes <64hex><suf>\0
 effect(mmap)
@@ -979,14 +975,14 @@ fn lsha_find_step(b:int, i:int) -> int =
     (let t = rd64(b, 2192) in
      let e = 7864320 + i * 72 in
      (buf_byte(b, e) == buf_byte(b, t) && memeq_at(b, e, t, 64) != 0) ? wr64(b, 2200, 1) : 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn live_sha_contains(b:int, sha_off:int) -> int =
   let cnt = rd64(b, 2184) in
   cnt <= 0 ? 0 :
   (let z = wr64(b, 2192, sha_off) + wr64(b, 2200, 0) in
-   let b1 = z != 999999999 ? iterate(lsha_find_step, cnt, b) : b in
+   let b1 = iterate(lsha_find_step, cnt, b) + (z & 0) in
    rd64(b1, 2200));
 
 // live_sha_add(b, sha_off) -> 1 added, 0 dup/invalid, -1 overflow
@@ -1047,7 +1043,7 @@ fn cref_outer_entry(b:int, _k:int) -> int =
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = wr64(b1, 2232, sfd) + wr64(b1, 2264, 0) in
-       let b2 = z1 != 999999999 ? iterate(cref_inner_loop, 64, b1) : b1 in
+       let b2 = iterate(cref_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
        cl >= -999999999 ? b2 : b2)) : b);
 
@@ -1066,7 +1062,7 @@ fn collect_refs(b:int, store:int) -> int =
   let rfd = sys_openat(-100, b1 + 10624, 720896, 0) in
   rfd < 0 ? -1 :
   (let z1 = wr64(b1, 2208, rfd) in
-   let b2 = z1 != 999999999 ? iterate(cref_outer_loop, 64, b1) : b1 in
+   let b2 = iterate(cref_outer_loop, 64, b1) + (z1 & 0) in
    let cl = sys_close(rfd) in
    (cl >= -999999999) ? rd64(b2, 2272) : rd64(b2, 2272));
 
@@ -1096,8 +1092,8 @@ fn cs_pair_step(b:int, k:int) -> int =
   let cmp = pa != pb ? (pa - pb) : (pa2 != pb2 ? (pa2 - pb2) : scmp_at(b, sa + 14, sb + 14, 146)) in
   cmp > 0 ?
     (let z1 = wr64(b, 4718592 + k * 8, ib) in
-     let z2 = z1 != 999999999 ? wr64(b, 4718592 + (k + gap) * 8, ia) : 0 in
-     let z3 = z2 != 999999999 ? wr64(b, 2288, 1) : 0 in
+     let z2 = wr64(b, 4718592 + (k + gap) * 8, ia) + (z1 & 0) in
+     let z3 = wr64(b, 2288, 1) + (z2 & 0) in
      z3 != 999999999 ? b : b) : b;
 
 effect(mmap)
@@ -1109,7 +1105,7 @@ fn cs_pass_step(b:int, _p:int) -> int =
    let gap = g1 < 1 ? 1 : g1 in
    let cnt = rd64(b, 2176) in
    let z1 = wr64(b, 2280, gap) in
-   let z2 = z1 != 999999999 ? wr64(b, 2288, 0) : 0 in
+   let z2 = wr64(b, 2288, 0) + (z1 & 0) in
    let n = cnt - gap in
    let b1 = (z2 != 999999999 && n > 0) ? iterate(cs_pair_step, n, b) : b in
    (gap == 1 && rd64(b1, 2288) == 0) ?
@@ -1123,7 +1119,7 @@ fn copy320_q_step(b:int, q:int) -> int =
 effect(mmap)
 fn copy320_fast(b:int, dst:int, src:int) -> int =
   let z = wr64(b, 96, dst) + wr64(b, 88, src) in
-  z != 999999999 ? iterate(copy320_q_step, 40, b) : b;
+  iterate(copy320_q_step, 40, b) + (z & 0);
 
 effect(mmap)
 fn cs_gather_step(b:int, k:int) -> int =
@@ -1140,9 +1136,9 @@ fn sort_refs_by_name(b:int) -> int =
   cnt <= 1 ? b :
   (let b0 = iterate(cs_init_step, cnt, b) in
    let z1 = wr64(b0, 2280, cnt) in
-   let z2 = z1 != 999999999 ? wr64(b0, 2288, 1) : 0 in
-   let z3 = z2 != 999999999 ? wr64(b0, 2296, 0) : 0 in
-   let b1 = z3 != 999999999 ? iterate(cs_pass_step, 48, b0) : b0 in
+   let z2 = wr64(b0, 2288, 1) + (z1 & 0) in
+   let z3 = wr64(b0, 2296, 0) + (z2 & 0) in
+   let b1 = iterate(cs_pass_step, 48, b0) + (z3 & 0) in
    let b2 = iterate(cs_gather_step, cnt, b1) in
    iterate(cs_copy_back, cnt, b2));
 
@@ -1151,102 +1147,102 @@ fn sort_refs_by_name(b:int) -> int =
 effect(mmap)
 fn init_pool_0(b:int) -> int =
   let z = buf_set_byte(b, 16384, 71) + buf_set_byte(b, 16385, 83) + buf_set_byte(b, 16386, 95) + buf_set_byte(b, 16387, 69) + buf_set_byte(b, 16388, 82) + buf_set_byte(b, 16389, 82) + buf_set_byte(b, 16390, 124) + buf_set_byte(b, 16392, 46) + buf_set_byte(b, 16393, 116) + buf_set_byte(b, 16394, 109) + buf_set_byte(b, 16395, 112) + buf_set_byte(b, 16396, 46) + buf_set_byte(b, 16398, 111) + buf_set_byte(b, 16399, 98) + buf_set_byte(b, 16400, 106) + buf_set_byte(b, 16401, 101) + buf_set_byte(b, 16402, 99) + buf_set_byte(b, 16403, 116) + buf_set_byte(b, 16404, 115) + buf_set_byte(b, 16406, 114) + buf_set_byte(b, 16407, 101) + buf_set_byte(b, 16408, 102) + buf_set_byte(b, 16409, 115) + buf_set_byte(b, 16411, 108) + buf_set_byte(b, 16412, 101) + buf_set_byte(b, 16413, 97) + buf_set_byte(b, 16414, 115) + buf_set_byte(b, 16415, 101) + buf_set_byte(b, 16416, 115) + buf_set_byte(b, 16418, 115) + buf_set_byte(b, 16419, 110) + buf_set_byte(b, 16420, 97) + buf_set_byte(b, 16421, 112) + buf_set_byte(b, 16422, 115) + buf_set_byte(b, 16423, 104) + buf_set_byte(b, 16424, 111) + buf_set_byte(b, 16425, 116) + buf_set_byte(b, 16426, 115) + buf_set_byte(b, 16551, 46) + buf_set_byte(b, 16552, 114) + buf_set_byte(b, 16553, 101) + buf_set_byte(b, 16554, 102) + buf_set_byte(b, 16600, 105) + buf_set_byte(b, 16601, 110) + buf_set_byte(b, 16602, 105) + buf_set_byte(b, 16603, 116) + buf_set_byte(b, 16605, 99) + buf_set_byte(b, 16606, 97) + buf_set_byte(b, 16607, 115) + buf_set_byte(b, 16608, 45) + buf_set_byte(b, 16609, 112) + buf_set_byte(b, 16610, 117) + buf_set_byte(b, 16611, 116) + buf_set_byte(b, 16613, 100) + buf_set_byte(b, 16614, 105) + buf_set_byte(b, 16615, 102) + buf_set_byte(b, 16616, 102) + buf_set_byte(b, 16618, 100) + buf_set_byte(b, 16619, 97) + buf_set_byte(b, 16620, 103) + buf_set_byte(b, 16621, 45) + buf_set_byte(b, 16622, 99) + buf_set_byte(b, 16623, 111) + buf_set_byte(b, 16624, 109) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_1(b:int) -> int =
   let z = buf_set_byte(b, 16625, 109) + buf_set_byte(b, 16626, 105) + buf_set_byte(b, 16627, 116) + buf_set_byte(b, 16629, 109) + buf_set_byte(b, 16630, 97) + buf_set_byte(b, 16631, 116) + buf_set_byte(b, 16632, 101) + buf_set_byte(b, 16633, 114) + buf_set_byte(b, 16634, 105) + buf_set_byte(b, 16635, 97) + buf_set_byte(b, 16636, 108) + buf_set_byte(b, 16637, 105) + buf_set_byte(b, 16638, 122) + buf_set_byte(b, 16639, 101) + buf_set_byte(b, 16641, 45) + buf_set_byte(b, 16642, 45) + buf_set_byte(b, 16643, 104) + buf_set_byte(b, 16644, 101) + buf_set_byte(b, 16645, 108) + buf_set_byte(b, 16646, 112) + buf_set_byte(b, 16648, 45) + buf_set_byte(b, 16649, 104) + buf_set_byte(b, 16651, 45) + buf_set_byte(b, 16652, 45) + buf_set_byte(b, 16653, 106) + buf_set_byte(b, 16654, 115) + buf_set_byte(b, 16655, 111) + buf_set_byte(b, 16656, 110) + buf_set_byte(b, 16658, 45) + buf_set_byte(b, 16659, 45) + buf_set_byte(b, 16660, 101) + buf_set_byte(b, 16661, 120) + buf_set_byte(b, 16662, 112) + buf_set_byte(b, 16663, 101) + buf_set_byte(b, 16664, 99) + buf_set_byte(b, 16665, 116) + buf_set_byte(b, 16666, 45) + buf_set_byte(b, 16667, 115) + buf_set_byte(b, 16668, 104) + buf_set_byte(b, 16669, 97) + buf_set_byte(b, 16670, 50) + buf_set_byte(b, 16671, 53) + buf_set_byte(b, 16672, 54) + buf_set_byte(b, 16674, 45) + buf_set_byte(b, 16675, 45) + buf_set_byte(b, 16676, 112) + buf_set_byte(b, 16677, 97) + buf_set_byte(b, 16678, 114) + buf_set_byte(b, 16679, 101) + buf_set_byte(b, 16680, 110) + buf_set_byte(b, 16681, 116) + buf_set_byte(b, 16683, 78) + buf_set_byte(b, 16684, 79) + buf_set_byte(b, 16685, 78) + buf_set_byte(b, 16686, 69) + buf_set_byte(b, 16688, 72) + buf_set_byte(b, 16689, 69) + buf_set_byte(b, 16690, 65) + buf_set_byte(b, 16691, 68) + buf_set_byte(b, 16693, 100) + buf_set_byte(b, 16694, 97) + buf_set_byte(b, 16695, 103) + buf_set_byte(b, 16697, 46) + buf_set_byte(b, 16698, 115) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_2(b:int) -> int =
   let z = buf_set_byte(b, 16699, 121) + buf_set_byte(b, 16700, 109) + buf_set_byte(b, 16702, 46) + buf_set_byte(b, 16703, 108) + buf_set_byte(b, 16704, 101) + buf_set_byte(b, 16705, 97) + buf_set_byte(b, 16706, 115) + buf_set_byte(b, 16707, 101) + buf_set_byte(b, 16709, 46) + buf_set_byte(b, 16710, 115) + buf_set_byte(b, 16711, 110) + buf_set_byte(b, 16712, 97) + buf_set_byte(b, 16713, 112) + buf_set_byte(b, 16715, 46) + buf_set_byte(b, 16716, 100) + buf_set_byte(b, 16717, 97) + buf_set_byte(b, 16718, 103) + buf_set_byte(b, 16720, 83) + buf_set_byte(b, 16721, 72) + buf_set_byte(b, 16722, 65) + buf_set_byte(b, 16723, 50) + buf_set_byte(b, 16724, 53) + buf_set_byte(b, 16725, 54) + buf_set_byte(b, 16726, 83) + buf_set_byte(b, 16727, 85) + buf_set_byte(b, 16728, 77) + buf_set_byte(b, 16729, 83) + buf_set_byte(b, 16731, 115) + buf_set_byte(b, 16732, 101) + buf_set_byte(b, 16733, 109) + buf_set_byte(b, 16734, 97) + buf_set_byte(b, 16735, 110) + buf_set_byte(b, 16736, 116) + buf_set_byte(b, 16737, 105) + buf_set_byte(b, 16738, 99) + buf_set_byte(b, 16739, 95) + buf_set_byte(b, 16740, 105) + buf_set_byte(b, 16741, 110) + buf_set_byte(b, 16742, 100) + buf_set_byte(b, 16743, 101) + buf_set_byte(b, 16744, 120) + buf_set_byte(b, 16745, 46) + buf_set_byte(b, 16746, 116) + buf_set_byte(b, 16747, 115) + buf_set_byte(b, 16748, 118) + buf_set_byte(b, 16750, 77) + buf_set_byte(b, 16751, 69) + buf_set_byte(b, 16752, 82) + buf_set_byte(b, 16753, 75) + buf_set_byte(b, 16754, 76) + buf_set_byte(b, 16755, 69) + buf_set_byte(b, 16756, 95) + buf_set_byte(b, 16757, 82) + buf_set_byte(b, 16758, 79) + buf_set_byte(b, 16759, 79) + buf_set_byte(b, 16760, 84) + buf_set_byte(b, 16762, 69) + buf_set_byte(b, 16763, 95) + buf_set_byte(b, 16764, 77) + buf_set_byte(b, 16765, 75) + buf_set_byte(b, 16766, 68) + buf_set_byte(b, 16767, 73) + buf_set_byte(b, 16768, 82) + buf_set_byte(b, 16770, 69) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_3(b:int) -> int =
   let z = buf_set_byte(b, 16771, 95) + buf_set_byte(b, 16772, 76) + buf_set_byte(b, 16773, 69) + buf_set_byte(b, 16774, 65) + buf_set_byte(b, 16775, 83) + buf_set_byte(b, 16776, 69) + buf_set_byte(b, 16777, 95) + buf_set_byte(b, 16778, 66) + buf_set_byte(b, 16779, 85) + buf_set_byte(b, 16780, 83) + buf_set_byte(b, 16781, 89) + buf_set_byte(b, 16783, 69) + buf_set_byte(b, 16784, 95) + buf_set_byte(b, 16785, 73) + buf_set_byte(b, 16786, 79) + buf_set_byte(b, 16788, 69) + buf_set_byte(b, 16789, 95) + buf_set_byte(b, 16790, 65) + buf_set_byte(b, 16791, 82) + buf_set_byte(b, 16792, 71) + buf_set_byte(b, 16794, 69) + buf_set_byte(b, 16795, 95) + buf_set_byte(b, 16796, 78) + buf_set_byte(b, 16797, 79) + buf_set_byte(b, 16798, 84) + buf_set_byte(b, 16799, 95) + buf_set_byte(b, 16800, 70) + buf_set_byte(b, 16801, 79) + buf_set_byte(b, 16802, 85) + buf_set_byte(b, 16803, 78) + buf_set_byte(b, 16804, 68) + buf_set_byte(b, 16806, 69) + buf_set_byte(b, 16807, 95) + buf_set_byte(b, 16808, 85) + buf_set_byte(b, 16809, 78) + buf_set_byte(b, 16810, 75) + buf_set_byte(b, 16811, 78) + buf_set_byte(b, 16812, 79) + buf_set_byte(b, 16813, 87) + buf_set_byte(b, 16814, 78) + buf_set_byte(b, 16815, 95) + buf_set_byte(b, 16816, 67) + buf_set_byte(b, 16817, 77) + buf_set_byte(b, 16818, 68) + buf_set_byte(b, 16820, 99) + buf_set_byte(b, 16821, 104) + buf_set_byte(b, 16822, 101) + buf_set_byte(b, 16823, 99) + buf_set_byte(b, 16824, 107) + buf_set_byte(b, 16825, 95) + buf_set_byte(b, 16826, 115) + buf_set_byte(b, 16827, 116) + buf_set_byte(b, 16828, 111) + buf_set_byte(b, 16829, 114) + buf_set_byte(b, 16830, 101) + buf_set_byte(b, 16831, 95) + buf_set_byte(b, 16832, 112) + buf_set_byte(b, 16833, 101) + buf_set_byte(b, 16834, 114) + buf_set_byte(b, 16835, 109) + buf_set_byte(b, 16836, 105) + buf_set_byte(b, 16837, 115) + buf_set_byte(b, 16838, 115) + buf_set_byte(b, 16839, 105) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_4(b:int) -> int =
   let z = buf_set_byte(b, 16840, 111) + buf_set_byte(b, 16841, 110) + buf_set_byte(b, 16842, 115) + buf_set_byte(b, 16844, 114) + buf_set_byte(b, 16845, 101) + buf_set_byte(b, 16846, 116) + buf_set_byte(b, 16847, 114) + buf_set_byte(b, 16848, 121) + buf_set_byte(b, 16849, 95) + buf_set_byte(b, 16850, 99) + buf_set_byte(b, 16851, 97) + buf_set_byte(b, 16852, 115) + buf_set_byte(b, 16854, 114) + buf_set_byte(b, 16855, 117) + buf_set_byte(b, 16856, 110) + buf_set_byte(b, 16857, 95) + buf_set_byte(b, 16858, 119) + buf_set_byte(b, 16859, 105) + buf_set_byte(b, 16860, 116) + buf_set_byte(b, 16861, 104) + buf_set_byte(b, 16862, 95) + buf_set_byte(b, 16863, 45) + buf_set_byte(b, 16864, 45) + buf_set_byte(b, 16865, 104) + buf_set_byte(b, 16866, 101) + buf_set_byte(b, 16867, 108) + buf_set_byte(b, 16868, 112) + buf_set_byte(b, 16870, 114) + buf_set_byte(b, 16871, 101) + buf_set_byte(b, 16872, 108) + buf_set_byte(b, 16873, 111) + buf_set_byte(b, 16874, 97) + buf_set_byte(b, 16875, 100) + buf_set_byte(b, 16876, 95) + buf_set_byte(b, 16877, 115) + buf_set_byte(b, 16878, 121) + buf_set_byte(b, 16879, 109) + buf_set_byte(b, 16880, 98) + buf_set_byte(b, 16881, 111) + buf_set_byte(b, 16882, 108) + buf_set_byte(b, 16883, 95) + buf_set_byte(b, 16884, 97) + buf_set_byte(b, 16885, 110) + buf_set_byte(b, 16886, 100) + buf_set_byte(b, 16887, 95) + buf_set_byte(b, 16888, 109) + buf_set_byte(b, 16889, 101) + buf_set_byte(b, 16890, 114) + buf_set_byte(b, 16891, 103) + buf_set_byte(b, 16892, 101) + buf_set_byte(b, 16894, 85) + buf_set_byte(b, 16895, 115) + buf_set_byte(b, 16896, 97) + buf_set_byte(b, 16897, 103) + buf_set_byte(b, 16898, 101) + buf_set_byte(b, 16899, 58) + buf_set_byte(b, 16900, 32) + buf_set_byte(b, 16901, 103) + buf_set_byte(b, 16902, 115) + buf_set_byte(b, 16903, 95) + buf_set_byte(b, 16904, 115) + buf_set_byte(b, 16905, 121) + buf_set_byte(b, 16906, 109) + buf_set_byte(b, 16907, 115) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_5(b:int) -> int =
   let z = buf_set_byte(b, 16908, 116) + buf_set_byte(b, 16909, 111) + buf_set_byte(b, 16910, 114) + buf_set_byte(b, 16911, 101) + buf_set_byte(b, 16912, 95) + buf_set_byte(b, 16913, 100) + buf_set_byte(b, 16914, 97) + buf_set_byte(b, 16915, 103) + buf_set_byte(b, 16916, 46) + buf_set_byte(b, 16917, 101) + buf_set_byte(b, 16918, 108) + buf_set_byte(b, 16919, 102) + buf_set_byte(b, 16920, 32) + buf_set_byte(b, 16921, 60) + buf_set_byte(b, 16922, 99) + buf_set_byte(b, 16923, 111) + buf_set_byte(b, 16924, 109) + buf_set_byte(b, 16925, 109) + buf_set_byte(b, 16926, 97) + buf_set_byte(b, 16927, 110) + buf_set_byte(b, 16928, 100) + buf_set_byte(b, 16929, 62) + buf_set_byte(b, 16930, 32) + buf_set_byte(b, 16931, 91) + buf_set_byte(b, 16932, 97) + buf_set_byte(b, 16933, 114) + buf_set_byte(b, 16934, 103) + buf_set_byte(b, 16935, 115) + buf_set_byte(b, 16936, 46) + buf_set_byte(b, 16937, 46) + buf_set_byte(b, 16938, 46) + buf_set_byte(b, 16939, 93) + buf_set_byte(b, 16940, 10) + buf_set_byte(b, 16941, 32) + buf_set_byte(b, 16942, 32) + buf_set_byte(b, 16943, 105) + buf_set_byte(b, 16944, 110) + buf_set_byte(b, 16945, 105) + buf_set_byte(b, 16946, 116) + buf_set_byte(b, 16947, 32) + buf_set_byte(b, 16948, 60) + buf_set_byte(b, 16949, 115) + buf_set_byte(b, 16950, 116) + buf_set_byte(b, 16951, 111) + buf_set_byte(b, 16952, 114) + buf_set_byte(b, 16953, 101) + buf_set_byte(b, 16954, 95) + buf_set_byte(b, 16955, 100) + buf_set_byte(b, 16956, 105) + buf_set_byte(b, 16957, 114) + buf_set_byte(b, 16958, 62) + buf_set_byte(b, 16959, 10) + buf_set_byte(b, 16960, 32) + buf_set_byte(b, 16961, 32) + buf_set_byte(b, 16962, 99) + buf_set_byte(b, 16963, 97) + buf_set_byte(b, 16964, 115) + buf_set_byte(b, 16965, 45) + buf_set_byte(b, 16966, 112) + buf_set_byte(b, 16967, 117) + buf_set_byte(b, 16968, 116) + buf_set_byte(b, 16969, 32) + buf_set_byte(b, 16970, 60) + buf_set_byte(b, 16971, 115) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_6(b:int) -> int =
   let z = buf_set_byte(b, 16972, 116) + buf_set_byte(b, 16973, 111) + buf_set_byte(b, 16974, 114) + buf_set_byte(b, 16975, 101) + buf_set_byte(b, 16976, 95) + buf_set_byte(b, 16977, 100) + buf_set_byte(b, 16978, 105) + buf_set_byte(b, 16979, 114) + buf_set_byte(b, 16980, 62) + buf_set_byte(b, 16981, 32) + buf_set_byte(b, 16982, 60) + buf_set_byte(b, 16983, 115) + buf_set_byte(b, 16984, 121) + buf_set_byte(b, 16985, 109) + buf_set_byte(b, 16986, 98) + buf_set_byte(b, 16987, 111) + buf_set_byte(b, 16988, 108) + buf_set_byte(b, 16989, 62) + buf_set_byte(b, 16990, 32) + buf_set_byte(b, 16991, 60) + buf_set_byte(b, 16992, 102) + buf_set_byte(b, 16993, 105) + buf_set_byte(b, 16994, 108) + buf_set_byte(b, 16995, 101) + buf_set_byte(b, 16996, 62) + buf_set_byte(b, 16997, 32) + buf_set_byte(b, 16998, 45) + buf_set_byte(b, 16999, 45) + buf_set_byte(b, 17000, 101) + buf_set_byte(b, 17001, 120) + buf_set_byte(b, 17002, 112) + buf_set_byte(b, 17003, 101) + buf_set_byte(b, 17004, 99) + buf_set_byte(b, 17005, 116) + buf_set_byte(b, 17006, 45) + buf_set_byte(b, 17007, 115) + buf_set_byte(b, 17008, 104) + buf_set_byte(b, 17009, 97) + buf_set_byte(b, 17010, 50) + buf_set_byte(b, 17011, 53) + buf_set_byte(b, 17012, 54) + buf_set_byte(b, 17013, 32) + buf_set_byte(b, 17014, 60) + buf_set_byte(b, 17015, 104) + buf_set_byte(b, 17016, 101) + buf_set_byte(b, 17017, 120) + buf_set_byte(b, 17018, 124) + buf_set_byte(b, 17019, 78) + buf_set_byte(b, 17020, 79) + buf_set_byte(b, 17021, 78) + buf_set_byte(b, 17022, 69) + buf_set_byte(b, 17023, 62) + buf_set_byte(b, 17024, 32) + buf_set_byte(b, 17025, 91) + buf_set_byte(b, 17026, 45) + buf_set_byte(b, 17027, 45) + buf_set_byte(b, 17028, 106) + buf_set_byte(b, 17029, 115) + buf_set_byte(b, 17030, 111) + buf_set_byte(b, 17031, 110) + buf_set_byte(b, 17032, 93) + buf_set_byte(b, 17033, 10) + buf_set_byte(b, 17034, 32) + buf_set_byte(b, 17035, 32) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_7(b:int) -> int =
   let z = buf_set_byte(b, 17036, 100) + buf_set_byte(b, 17037, 105) + buf_set_byte(b, 17038, 102) + buf_set_byte(b, 17039, 102) + buf_set_byte(b, 17040, 32) + buf_set_byte(b, 17041, 60) + buf_set_byte(b, 17042, 115) + buf_set_byte(b, 17043, 116) + buf_set_byte(b, 17044, 111) + buf_set_byte(b, 17045, 114) + buf_set_byte(b, 17046, 101) + buf_set_byte(b, 17047, 95) + buf_set_byte(b, 17048, 100) + buf_set_byte(b, 17049, 105) + buf_set_byte(b, 17050, 114) + buf_set_byte(b, 17051, 62) + buf_set_byte(b, 17052, 32) + buf_set_byte(b, 17053, 60) + buf_set_byte(b, 17054, 115) + buf_set_byte(b, 17055, 121) + buf_set_byte(b, 17056, 109) + buf_set_byte(b, 17057, 98) + buf_set_byte(b, 17058, 111) + buf_set_byte(b, 17059, 108) + buf_set_byte(b, 17060, 62) + buf_set_byte(b, 17061, 32) + buf_set_byte(b, 17062, 60) + buf_set_byte(b, 17063, 112) + buf_set_byte(b, 17064, 114) + buf_set_byte(b, 17065, 111) + buf_set_byte(b, 17066, 112) + buf_set_byte(b, 17067, 111) + buf_set_byte(b, 17068, 115) + buf_set_byte(b, 17069, 101) + buf_set_byte(b, 17070, 100) + buf_set_byte(b, 17071, 95) + buf_set_byte(b, 17072, 102) + buf_set_byte(b, 17073, 105) + buf_set_byte(b, 17074, 108) + buf_set_byte(b, 17075, 101) + buf_set_byte(b, 17076, 62) + buf_set_byte(b, 17077, 32) + buf_set_byte(b, 17078, 91) + buf_set_byte(b, 17079, 45) + buf_set_byte(b, 17080, 45) + buf_set_byte(b, 17081, 106) + buf_set_byte(b, 17082, 115) + buf_set_byte(b, 17083, 111) + buf_set_byte(b, 17084, 110) + buf_set_byte(b, 17085, 93) + buf_set_byte(b, 17086, 10) + buf_set_byte(b, 17087, 32) + buf_set_byte(b, 17088, 32) + buf_set_byte(b, 17089, 100) + buf_set_byte(b, 17090, 97) + buf_set_byte(b, 17091, 103) + buf_set_byte(b, 17092, 45) + buf_set_byte(b, 17093, 99) + buf_set_byte(b, 17094, 111) + buf_set_byte(b, 17095, 109) + buf_set_byte(b, 17096, 109) + buf_set_byte(b, 17097, 105) + buf_set_byte(b, 17098, 116) + buf_set_byte(b, 17099, 32) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_8(b:int) -> int =
   let z = buf_set_byte(b, 17100, 60) + buf_set_byte(b, 17101, 115) + buf_set_byte(b, 17102, 116) + buf_set_byte(b, 17103, 111) + buf_set_byte(b, 17104, 114) + buf_set_byte(b, 17105, 101) + buf_set_byte(b, 17106, 95) + buf_set_byte(b, 17107, 100) + buf_set_byte(b, 17108, 105) + buf_set_byte(b, 17109, 114) + buf_set_byte(b, 17110, 62) + buf_set_byte(b, 17111, 32) + buf_set_byte(b, 17112, 91) + buf_set_byte(b, 17113, 45) + buf_set_byte(b, 17114, 45) + buf_set_byte(b, 17115, 112) + buf_set_byte(b, 17116, 97) + buf_set_byte(b, 17117, 114) + buf_set_byte(b, 17118, 101) + buf_set_byte(b, 17119, 110) + buf_set_byte(b, 17120, 116) + buf_set_byte(b, 17121, 32) + buf_set_byte(b, 17122, 60) + buf_set_byte(b, 17123, 115) + buf_set_byte(b, 17124, 104) + buf_set_byte(b, 17125, 97) + buf_set_byte(b, 17126, 124) + buf_set_byte(b, 17127, 72) + buf_set_byte(b, 17128, 69) + buf_set_byte(b, 17129, 65) + buf_set_byte(b, 17130, 68) + buf_set_byte(b, 17131, 124) + buf_set_byte(b, 17132, 78) + buf_set_byte(b, 17133, 79) + buf_set_byte(b, 17134, 78) + buf_set_byte(b, 17135, 69) + buf_set_byte(b, 17136, 62) + buf_set_byte(b, 17137, 93) + buf_set_byte(b, 17138, 32) + buf_set_byte(b, 17139, 91) + buf_set_byte(b, 17140, 45) + buf_set_byte(b, 17141, 45) + buf_set_byte(b, 17142, 106) + buf_set_byte(b, 17143, 115) + buf_set_byte(b, 17144, 111) + buf_set_byte(b, 17145, 110) + buf_set_byte(b, 17146, 93) + buf_set_byte(b, 17147, 10) + buf_set_byte(b, 17148, 32) + buf_set_byte(b, 17149, 32) + buf_set_byte(b, 17150, 109) + buf_set_byte(b, 17151, 97) + buf_set_byte(b, 17152, 116) + buf_set_byte(b, 17153, 101) + buf_set_byte(b, 17154, 114) + buf_set_byte(b, 17155, 105) + buf_set_byte(b, 17156, 97) + buf_set_byte(b, 17157, 108) + buf_set_byte(b, 17158, 105) + buf_set_byte(b, 17159, 122) + buf_set_byte(b, 17160, 101) + buf_set_byte(b, 17161, 32) + buf_set_byte(b, 17162, 60) + buf_set_byte(b, 17163, 115) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_9(b:int) -> int =
   let z = buf_set_byte(b, 17164, 116) + buf_set_byte(b, 17165, 111) + buf_set_byte(b, 17166, 114) + buf_set_byte(b, 17167, 101) + buf_set_byte(b, 17168, 95) + buf_set_byte(b, 17169, 100) + buf_set_byte(b, 17170, 105) + buf_set_byte(b, 17171, 114) + buf_set_byte(b, 17172, 62) + buf_set_byte(b, 17173, 32) + buf_set_byte(b, 17174, 60) + buf_set_byte(b, 17175, 111) + buf_set_byte(b, 17176, 117) + buf_set_byte(b, 17177, 116) + buf_set_byte(b, 17178, 95) + buf_set_byte(b, 17179, 100) + buf_set_byte(b, 17180, 105) + buf_set_byte(b, 17181, 114) + buf_set_byte(b, 17182, 62) + buf_set_byte(b, 17183, 32) + buf_set_byte(b, 17184, 91) + buf_set_byte(b, 17185, 45) + buf_set_byte(b, 17186, 45) + buf_set_byte(b, 17187, 106) + buf_set_byte(b, 17188, 115) + buf_set_byte(b, 17189, 111) + buf_set_byte(b, 17190, 110) + buf_set_byte(b, 17191, 93) + buf_set_byte(b, 17192, 10) + buf_set_byte(b, 17194, 71) + buf_set_byte(b, 17195, 83) + buf_set_byte(b, 17196, 95) + buf_set_byte(b, 17197, 83) + buf_set_byte(b, 17198, 89) + buf_set_byte(b, 17199, 77) + buf_set_byte(b, 17200, 83) + buf_set_byte(b, 17201, 84) + buf_set_byte(b, 17202, 79) + buf_set_byte(b, 17203, 82) + buf_set_byte(b, 17204, 69) + buf_set_byte(b, 17205, 95) + buf_set_byte(b, 17206, 68) + buf_set_byte(b, 17207, 65) + buf_set_byte(b, 17208, 71) + buf_set_byte(b, 17209, 95) + buf_set_byte(b, 17210, 73) + buf_set_byte(b, 17211, 78) + buf_set_byte(b, 17212, 73) + buf_set_byte(b, 17213, 84) + buf_set_byte(b, 17214, 61) + buf_set_byte(b, 17215, 79) + buf_set_byte(b, 17216, 75) + buf_set_byte(b, 17217, 10) + buf_set_byte(b, 17219, 123) + buf_set_byte(b, 17220, 34) + buf_set_byte(b, 17221, 115) + buf_set_byte(b, 17222, 116) + buf_set_byte(b, 17223, 97) + buf_set_byte(b, 17224, 116) + buf_set_byte(b, 17225, 117) + buf_set_byte(b, 17226, 115) + buf_set_byte(b, 17227, 34) + buf_set_byte(b, 17228, 58) + buf_set_byte(b, 17229, 34) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_10(b:int) -> int =
   let z = buf_set_byte(b, 17230, 67) + buf_set_byte(b, 17231, 79) + buf_set_byte(b, 17232, 77) + buf_set_byte(b, 17233, 77) + buf_set_byte(b, 17234, 73) + buf_set_byte(b, 17235, 84) + buf_set_byte(b, 17236, 34) + buf_set_byte(b, 17237, 44) + buf_set_byte(b, 17238, 34) + buf_set_byte(b, 17239, 115) + buf_set_byte(b, 17240, 121) + buf_set_byte(b, 17241, 109) + buf_set_byte(b, 17242, 98) + buf_set_byte(b, 17243, 111) + buf_set_byte(b, 17244, 108) + buf_set_byte(b, 17245, 34) + buf_set_byte(b, 17246, 58) + buf_set_byte(b, 17247, 34) + buf_set_byte(b, 17249, 34) + buf_set_byte(b, 17250, 44) + buf_set_byte(b, 17251, 34) + buf_set_byte(b, 17252, 112) + buf_set_byte(b, 17253, 114) + buf_set_byte(b, 17254, 101) + buf_set_byte(b, 17255, 118) + buf_set_byte(b, 17256, 34) + buf_set_byte(b, 17257, 58) + buf_set_byte(b, 17258, 34) + buf_set_byte(b, 17260, 34) + buf_set_byte(b, 17261, 44) + buf_set_byte(b, 17262, 34) + buf_set_byte(b, 17263, 115) + buf_set_byte(b, 17264, 104) + buf_set_byte(b, 17265, 97) + buf_set_byte(b, 17266, 50) + buf_set_byte(b, 17267, 53) + buf_set_byte(b, 17268, 54) + buf_set_byte(b, 17269, 34) + buf_set_byte(b, 17270, 58) + buf_set_byte(b, 17271, 34) + buf_set_byte(b, 17273, 34) + buf_set_byte(b, 17274, 44) + buf_set_byte(b, 17275, 34) + buf_set_byte(b, 17276, 115) + buf_set_byte(b, 17277, 105) + buf_set_byte(b, 17278, 103) + buf_set_byte(b, 17279, 95) + buf_set_byte(b, 17280, 115) + buf_set_byte(b, 17281, 104) + buf_set_byte(b, 17282, 97) + buf_set_byte(b, 17283, 50) + buf_set_byte(b, 17284, 53) + buf_set_byte(b, 17285, 54) + buf_set_byte(b, 17286, 34) + buf_set_byte(b, 17287, 58) + buf_set_byte(b, 17288, 34) + buf_set_byte(b, 17290, 34) + buf_set_byte(b, 17291, 44) + buf_set_byte(b, 17292, 34) + buf_set_byte(b, 17293, 99) + buf_set_byte(b, 17294, 104) + buf_set_byte(b, 17295, 97) + buf_set_byte(b, 17296, 110) + buf_set_byte(b, 17297, 103) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_11(b:int) -> int =
   let z = buf_set_byte(b, 17298, 101) + buf_set_byte(b, 17299, 100) + buf_set_byte(b, 17300, 34) + buf_set_byte(b, 17301, 58) + buf_set_byte(b, 17303, 44) + buf_set_byte(b, 17304, 34) + buf_set_byte(b, 17305, 97) + buf_set_byte(b, 17306, 98) + buf_set_byte(b, 17307, 105) + buf_set_byte(b, 17308, 95) + buf_set_byte(b, 17309, 99) + buf_set_byte(b, 17310, 104) + buf_set_byte(b, 17311, 97) + buf_set_byte(b, 17312, 110) + buf_set_byte(b, 17313, 103) + buf_set_byte(b, 17314, 101) + buf_set_byte(b, 17315, 100) + buf_set_byte(b, 17316, 34) + buf_set_byte(b, 17317, 58) + buf_set_byte(b, 17319, 34) + buf_set_byte(b, 17320, 44) + buf_set_byte(b, 17321, 34) + buf_set_byte(b, 17322, 97) + buf_set_byte(b, 17323, 98) + buf_set_byte(b, 17324, 105) + buf_set_byte(b, 17325, 95) + buf_set_byte(b, 17326, 99) + buf_set_byte(b, 17327, 104) + buf_set_byte(b, 17328, 97) + buf_set_byte(b, 17329, 110) + buf_set_byte(b, 17330, 103) + buf_set_byte(b, 17331, 101) + buf_set_byte(b, 17332, 100) + buf_set_byte(b, 17333, 34) + buf_set_byte(b, 17334, 58) + buf_set_byte(b, 17336, 125) + buf_set_byte(b, 17337, 10) + buf_set_byte(b, 17339, 123) + buf_set_byte(b, 17340, 34) + buf_set_byte(b, 17341, 115) + buf_set_byte(b, 17342, 116) + buf_set_byte(b, 17343, 97) + buf_set_byte(b, 17344, 116) + buf_set_byte(b, 17345, 117) + buf_set_byte(b, 17346, 115) + buf_set_byte(b, 17347, 34) + buf_set_byte(b, 17348, 58) + buf_set_byte(b, 17349, 34) + buf_set_byte(b, 17350, 69) + buf_set_byte(b, 17351, 95) + buf_set_byte(b, 17352, 67) + buf_set_byte(b, 17353, 65) + buf_set_byte(b, 17354, 83) + buf_set_byte(b, 17355, 95) + buf_set_byte(b, 17356, 67) + buf_set_byte(b, 17357, 79) + buf_set_byte(b, 17358, 78) + buf_set_byte(b, 17359, 70) + buf_set_byte(b, 17360, 76) + buf_set_byte(b, 17361, 73) + buf_set_byte(b, 17362, 67) + buf_set_byte(b, 17363, 84) + buf_set_byte(b, 17364, 34) + buf_set_byte(b, 17365, 44) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_12(b:int) -> int =
   let z = buf_set_byte(b, 17366, 34) + buf_set_byte(b, 17367, 115) + buf_set_byte(b, 17368, 121) + buf_set_byte(b, 17369, 109) + buf_set_byte(b, 17370, 98) + buf_set_byte(b, 17371, 111) + buf_set_byte(b, 17372, 108) + buf_set_byte(b, 17373, 34) + buf_set_byte(b, 17374, 58) + buf_set_byte(b, 17375, 34) + buf_set_byte(b, 17377, 34) + buf_set_byte(b, 17378, 44) + buf_set_byte(b, 17379, 34) + buf_set_byte(b, 17380, 101) + buf_set_byte(b, 17381, 120) + buf_set_byte(b, 17382, 112) + buf_set_byte(b, 17383, 101) + buf_set_byte(b, 17384, 99) + buf_set_byte(b, 17385, 116) + buf_set_byte(b, 17386, 101) + buf_set_byte(b, 17387, 100) + buf_set_byte(b, 17388, 95) + buf_set_byte(b, 17389, 115) + buf_set_byte(b, 17390, 104) + buf_set_byte(b, 17391, 97) + buf_set_byte(b, 17392, 50) + buf_set_byte(b, 17393, 53) + buf_set_byte(b, 17394, 54) + buf_set_byte(b, 17395, 34) + buf_set_byte(b, 17396, 58) + buf_set_byte(b, 17397, 34) + buf_set_byte(b, 17399, 34) + buf_set_byte(b, 17400, 44) + buf_set_byte(b, 17401, 34) + buf_set_byte(b, 17402, 97) + buf_set_byte(b, 17403, 99) + buf_set_byte(b, 17404, 116) + buf_set_byte(b, 17405, 117) + buf_set_byte(b, 17406, 97) + buf_set_byte(b, 17407, 108) + buf_set_byte(b, 17408, 95) + buf_set_byte(b, 17409, 115) + buf_set_byte(b, 17410, 104) + buf_set_byte(b, 17411, 97) + buf_set_byte(b, 17412, 50) + buf_set_byte(b, 17413, 53) + buf_set_byte(b, 17414, 54) + buf_set_byte(b, 17415, 34) + buf_set_byte(b, 17416, 58) + buf_set_byte(b, 17417, 34) + buf_set_byte(b, 17419, 34) + buf_set_byte(b, 17420, 44) + buf_set_byte(b, 17421, 34) + buf_set_byte(b, 17422, 112) + buf_set_byte(b, 17423, 114) + buf_set_byte(b, 17424, 111) + buf_set_byte(b, 17425, 112) + buf_set_byte(b, 17426, 111) + buf_set_byte(b, 17427, 115) + buf_set_byte(b, 17428, 101) + buf_set_byte(b, 17429, 100) + buf_set_byte(b, 17430, 95) + buf_set_byte(b, 17431, 115) + buf_set_byte(b, 17432, 104) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_13(b:int) -> int =
   let z = buf_set_byte(b, 17433, 97) + buf_set_byte(b, 17434, 50) + buf_set_byte(b, 17435, 53) + buf_set_byte(b, 17436, 54) + buf_set_byte(b, 17437, 34) + buf_set_byte(b, 17438, 58) + buf_set_byte(b, 17439, 34) + buf_set_byte(b, 17441, 34) + buf_set_byte(b, 17442, 44) + buf_set_byte(b, 17443, 34) + buf_set_byte(b, 17444, 97) + buf_set_byte(b, 17445, 99) + buf_set_byte(b, 17446, 116) + buf_set_byte(b, 17447, 117) + buf_set_byte(b, 17448, 97) + buf_set_byte(b, 17449, 108) + buf_set_byte(b, 17450, 95) + buf_set_byte(b, 17451, 115) + buf_set_byte(b, 17452, 105) + buf_set_byte(b, 17453, 103) + buf_set_byte(b, 17454, 95) + buf_set_byte(b, 17455, 115) + buf_set_byte(b, 17456, 104) + buf_set_byte(b, 17457, 97) + buf_set_byte(b, 17458, 50) + buf_set_byte(b, 17459, 53) + buf_set_byte(b, 17460, 54) + buf_set_byte(b, 17461, 34) + buf_set_byte(b, 17462, 58) + buf_set_byte(b, 17463, 34) + buf_set_byte(b, 17465, 34) + buf_set_byte(b, 17466, 44) + buf_set_byte(b, 17467, 34) + buf_set_byte(b, 17468, 112) + buf_set_byte(b, 17469, 114) + buf_set_byte(b, 17470, 111) + buf_set_byte(b, 17471, 112) + buf_set_byte(b, 17472, 111) + buf_set_byte(b, 17473, 115) + buf_set_byte(b, 17474, 101) + buf_set_byte(b, 17475, 100) + buf_set_byte(b, 17476, 95) + buf_set_byte(b, 17477, 115) + buf_set_byte(b, 17478, 105) + buf_set_byte(b, 17479, 103) + buf_set_byte(b, 17480, 95) + buf_set_byte(b, 17481, 115) + buf_set_byte(b, 17482, 104) + buf_set_byte(b, 17483, 97) + buf_set_byte(b, 17484, 50) + buf_set_byte(b, 17485, 53) + buf_set_byte(b, 17486, 54) + buf_set_byte(b, 17487, 34) + buf_set_byte(b, 17488, 58) + buf_set_byte(b, 17489, 34) + buf_set_byte(b, 17491, 44) + buf_set_byte(b, 17492, 34) + buf_set_byte(b, 17493, 104) + buf_set_byte(b, 17494, 117) + buf_set_byte(b, 17495, 110) + buf_set_byte(b, 17496, 107) + buf_set_byte(b, 17497, 115) + buf_set_byte(b, 17498, 34) + buf_set_byte(b, 17499, 58) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_14(b:int) -> int =
   let z = buf_set_byte(b, 17500, 91) + buf_set_byte(b, 17502, 93) + buf_set_byte(b, 17503, 125) + buf_set_byte(b, 17504, 10) + buf_set_byte(b, 17506, 123) + buf_set_byte(b, 17507, 34) + buf_set_byte(b, 17508, 115) + buf_set_byte(b, 17509, 116) + buf_set_byte(b, 17510, 97) + buf_set_byte(b, 17511, 116) + buf_set_byte(b, 17512, 117) + buf_set_byte(b, 17513, 115) + buf_set_byte(b, 17514, 34) + buf_set_byte(b, 17515, 58) + buf_set_byte(b, 17516, 34) + buf_set_byte(b, 17517, 68) + buf_set_byte(b, 17518, 73) + buf_set_byte(b, 17519, 70) + buf_set_byte(b, 17520, 70) + buf_set_byte(b, 17521, 34) + buf_set_byte(b, 17522, 44) + buf_set_byte(b, 17523, 34) + buf_set_byte(b, 17524, 115) + buf_set_byte(b, 17525, 121) + buf_set_byte(b, 17526, 109) + buf_set_byte(b, 17527, 98) + buf_set_byte(b, 17528, 111) + buf_set_byte(b, 17529, 108) + buf_set_byte(b, 17530, 34) + buf_set_byte(b, 17531, 58) + buf_set_byte(b, 17532, 34) + buf_set_byte(b, 17534, 123) + buf_set_byte(b, 17535, 34) + buf_set_byte(b, 17536, 108) + buf_set_byte(b, 17537, 105) + buf_set_byte(b, 17538, 110) + buf_set_byte(b, 17539, 101) + buf_set_byte(b, 17540, 34) + buf_set_byte(b, 17541, 58) + buf_set_byte(b, 17543, 44) + buf_set_byte(b, 17544, 34) + buf_set_byte(b, 17545, 111) + buf_set_byte(b, 17546, 112) + buf_set_byte(b, 17547, 34) + buf_set_byte(b, 17548, 58) + buf_set_byte(b, 17549, 34) + buf_set_byte(b, 17550, 109) + buf_set_byte(b, 17551, 111) + buf_set_byte(b, 17552, 100) + buf_set_byte(b, 17553, 34) + buf_set_byte(b, 17554, 44) + buf_set_byte(b, 17555, 34) + buf_set_byte(b, 17556, 97) + buf_set_byte(b, 17557, 99) + buf_set_byte(b, 17558, 116) + buf_set_byte(b, 17559, 117) + buf_set_byte(b, 17560, 97) + buf_set_byte(b, 17561, 108) + buf_set_byte(b, 17562, 34) + buf_set_byte(b, 17563, 58) + buf_set_byte(b, 17564, 34) + buf_set_byte(b, 17566, 44) + buf_set_byte(b, 17567, 34) + buf_set_byte(b, 17568, 111) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_15(b:int) -> int =
   let z = buf_set_byte(b, 17569, 112) + buf_set_byte(b, 17570, 34) + buf_set_byte(b, 17571, 58) + buf_set_byte(b, 17572, 34) + buf_set_byte(b, 17573, 97) + buf_set_byte(b, 17574, 100) + buf_set_byte(b, 17575, 100) + buf_set_byte(b, 17576, 34) + buf_set_byte(b, 17577, 44) + buf_set_byte(b, 17578, 34) + buf_set_byte(b, 17579, 97) + buf_set_byte(b, 17580, 99) + buf_set_byte(b, 17581, 116) + buf_set_byte(b, 17582, 117) + buf_set_byte(b, 17583, 97) + buf_set_byte(b, 17584, 108) + buf_set_byte(b, 17585, 34) + buf_set_byte(b, 17586, 58) + buf_set_byte(b, 17587, 34) + buf_set_byte(b, 17589, 44) + buf_set_byte(b, 17590, 34) + buf_set_byte(b, 17591, 111) + buf_set_byte(b, 17592, 112) + buf_set_byte(b, 17593, 34) + buf_set_byte(b, 17594, 58) + buf_set_byte(b, 17595, 34) + buf_set_byte(b, 17596, 100) + buf_set_byte(b, 17597, 101) + buf_set_byte(b, 17598, 108) + buf_set_byte(b, 17599, 34) + buf_set_byte(b, 17600, 44) + buf_set_byte(b, 17601, 34) + buf_set_byte(b, 17602, 97) + buf_set_byte(b, 17603, 99) + buf_set_byte(b, 17604, 116) + buf_set_byte(b, 17605, 117) + buf_set_byte(b, 17606, 97) + buf_set_byte(b, 17607, 108) + buf_set_byte(b, 17608, 34) + buf_set_byte(b, 17609, 58) + buf_set_byte(b, 17610, 34) + buf_set_byte(b, 17612, 34) + buf_set_byte(b, 17613, 44) + buf_set_byte(b, 17614, 34) + buf_set_byte(b, 17615, 112) + buf_set_byte(b, 17616, 114) + buf_set_byte(b, 17617, 111) + buf_set_byte(b, 17618, 112) + buf_set_byte(b, 17619, 111) + buf_set_byte(b, 17620, 115) + buf_set_byte(b, 17621, 101) + buf_set_byte(b, 17622, 100) + buf_set_byte(b, 17623, 34) + buf_set_byte(b, 17624, 58) + buf_set_byte(b, 17625, 34) + buf_set_byte(b, 17627, 34) + buf_set_byte(b, 17628, 125) + buf_set_byte(b, 17630, 123) + buf_set_byte(b, 17631, 34) + buf_set_byte(b, 17632, 115) + buf_set_byte(b, 17633, 116) + buf_set_byte(b, 17634, 97) + buf_set_byte(b, 17635, 116) + buf_set_byte(b, 17636, 117) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_16(b:int) -> int =
   let z = buf_set_byte(b, 17637, 115) + buf_set_byte(b, 17638, 34) + buf_set_byte(b, 17639, 58) + buf_set_byte(b, 17640, 34) + buf_set_byte(b, 17641, 68) + buf_set_byte(b, 17642, 65) + buf_set_byte(b, 17643, 71) + buf_set_byte(b, 17644, 95) + buf_set_byte(b, 17645, 67) + buf_set_byte(b, 17646, 79) + buf_set_byte(b, 17647, 77) + buf_set_byte(b, 17648, 77) + buf_set_byte(b, 17649, 73) + buf_set_byte(b, 17650, 84) + buf_set_byte(b, 17651, 34) + buf_set_byte(b, 17652, 44) + buf_set_byte(b, 17653, 34) + buf_set_byte(b, 17654, 99) + buf_set_byte(b, 17655, 111) + buf_set_byte(b, 17656, 109) + buf_set_byte(b, 17657, 109) + buf_set_byte(b, 17658, 105) + buf_set_byte(b, 17659, 116) + buf_set_byte(b, 17660, 34) + buf_set_byte(b, 17661, 58) + buf_set_byte(b, 17662, 34) + buf_set_byte(b, 17664, 34) + buf_set_byte(b, 17665, 44) + buf_set_byte(b, 17666, 34) + buf_set_byte(b, 17667, 112) + buf_set_byte(b, 17668, 97) + buf_set_byte(b, 17669, 114) + buf_set_byte(b, 17670, 101) + buf_set_byte(b, 17671, 110) + buf_set_byte(b, 17672, 116) + buf_set_byte(b, 17673, 34) + buf_set_byte(b, 17674, 58) + buf_set_byte(b, 17675, 34) + buf_set_byte(b, 17677, 34) + buf_set_byte(b, 17678, 44) + buf_set_byte(b, 17679, 34) + buf_set_byte(b, 17680, 116) + buf_set_byte(b, 17681, 114) + buf_set_byte(b, 17682, 101) + buf_set_byte(b, 17683, 101) + buf_set_byte(b, 17684, 95) + buf_set_byte(b, 17685, 114) + buf_set_byte(b, 17686, 111) + buf_set_byte(b, 17687, 111) + buf_set_byte(b, 17688, 116) + buf_set_byte(b, 17689, 34) + buf_set_byte(b, 17690, 58) + buf_set_byte(b, 17691, 34) + buf_set_byte(b, 17693, 34) + buf_set_byte(b, 17694, 44) + buf_set_byte(b, 17695, 34) + buf_set_byte(b, 17696, 115) + buf_set_byte(b, 17697, 121) + buf_set_byte(b, 17698, 109) + buf_set_byte(b, 17699, 98) + buf_set_byte(b, 17700, 111) + buf_set_byte(b, 17701, 108) + buf_set_byte(b, 17702, 115) + buf_set_byte(b, 17703, 34) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_17(b:int) -> int =
   let z = buf_set_byte(b, 17704, 58) + buf_set_byte(b, 17706, 123) + buf_set_byte(b, 17707, 34) + buf_set_byte(b, 17708, 115) + buf_set_byte(b, 17709, 116) + buf_set_byte(b, 17710, 97) + buf_set_byte(b, 17711, 116) + buf_set_byte(b, 17712, 117) + buf_set_byte(b, 17713, 115) + buf_set_byte(b, 17714, 34) + buf_set_byte(b, 17715, 58) + buf_set_byte(b, 17716, 34) + buf_set_byte(b, 17717, 77) + buf_set_byte(b, 17718, 65) + buf_set_byte(b, 17719, 84) + buf_set_byte(b, 17720, 69) + buf_set_byte(b, 17721, 82) + buf_set_byte(b, 17722, 73) + buf_set_byte(b, 17723, 65) + buf_set_byte(b, 17724, 76) + buf_set_byte(b, 17725, 73) + buf_set_byte(b, 17726, 90) + buf_set_byte(b, 17727, 69) + buf_set_byte(b, 17728, 68) + buf_set_byte(b, 17729, 34) + buf_set_byte(b, 17730, 44) + buf_set_byte(b, 17731, 34) + buf_set_byte(b, 17732, 115) + buf_set_byte(b, 17733, 121) + buf_set_byte(b, 17734, 109) + buf_set_byte(b, 17735, 98) + buf_set_byte(b, 17736, 111) + buf_set_byte(b, 17737, 108) + buf_set_byte(b, 17738, 115) + buf_set_byte(b, 17739, 34) + buf_set_byte(b, 17740, 58) + buf_set_byte(b, 17742, 44) + buf_set_byte(b, 17743, 34) + buf_set_byte(b, 17744, 116) + buf_set_byte(b, 17745, 114) + buf_set_byte(b, 17746, 101) + buf_set_byte(b, 17747, 101) + buf_set_byte(b, 17748, 95) + buf_set_byte(b, 17749, 114) + buf_set_byte(b, 17750, 111) + buf_set_byte(b, 17751, 111) + buf_set_byte(b, 17752, 116) + buf_set_byte(b, 17753, 34) + buf_set_byte(b, 17754, 58) + buf_set_byte(b, 17755, 34) + buf_set_byte(b, 17757, 34) + buf_set_byte(b, 17758, 44) + buf_set_byte(b, 17759, 34) + buf_set_byte(b, 17760, 115) + buf_set_byte(b, 17761, 104) + buf_set_byte(b, 17762, 97) + buf_set_byte(b, 17763, 50) + buf_set_byte(b, 17764, 53) + buf_set_byte(b, 17765, 54) + buf_set_byte(b, 17766, 115) + buf_set_byte(b, 17767, 117) + buf_set_byte(b, 17768, 109) + buf_set_byte(b, 17769, 115) + buf_set_byte(b, 17770, 95) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_18(b:int) -> int =
   let z = buf_set_byte(b, 17771, 115) + buf_set_byte(b, 17772, 104) + buf_set_byte(b, 17773, 97) + buf_set_byte(b, 17774, 50) + buf_set_byte(b, 17775, 53) + buf_set_byte(b, 17776, 54) + buf_set_byte(b, 17777, 34) + buf_set_byte(b, 17778, 58) + buf_set_byte(b, 17779, 34) + buf_set_byte(b, 17781, 34) + buf_set_byte(b, 17782, 44) + buf_set_byte(b, 17783, 34) + buf_set_byte(b, 17784, 115) + buf_set_byte(b, 17785, 101) + buf_set_byte(b, 17786, 109) + buf_set_byte(b, 17787, 97) + buf_set_byte(b, 17788, 110) + buf_set_byte(b, 17789, 116) + buf_set_byte(b, 17790, 105) + buf_set_byte(b, 17791, 99) + buf_set_byte(b, 17792, 95) + buf_set_byte(b, 17793, 105) + buf_set_byte(b, 17794, 110) + buf_set_byte(b, 17795, 100) + buf_set_byte(b, 17796, 101) + buf_set_byte(b, 17797, 120) + buf_set_byte(b, 17798, 95) + buf_set_byte(b, 17799, 115) + buf_set_byte(b, 17800, 104) + buf_set_byte(b, 17801, 97) + buf_set_byte(b, 17802, 50) + buf_set_byte(b, 17803, 53) + buf_set_byte(b, 17804, 54) + buf_set_byte(b, 17805, 34) + buf_set_byte(b, 17806, 58) + buf_set_byte(b, 17807, 34) + buf_set_byte(b, 17809, 34) + buf_set_byte(b, 17810, 125) + buf_set_byte(b, 17811, 10) + buf_set_byte(b, 17813, 112) + buf_set_byte(b, 17814, 97) + buf_set_byte(b, 17815, 114) + buf_set_byte(b, 17816, 101) + buf_set_byte(b, 17817, 110) + buf_set_byte(b, 17818, 116) + buf_set_byte(b, 17819, 58) + buf_set_byte(b, 17821, 10) + buf_set_byte(b, 17822, 116) + buf_set_byte(b, 17823, 114) + buf_set_byte(b, 17824, 101) + buf_set_byte(b, 17825, 101) + buf_set_byte(b, 17826, 58) + buf_set_byte(b, 17828, 10) + buf_set_byte(b, 17829, 115) + buf_set_byte(b, 17830, 121) + buf_set_byte(b, 17831, 109) + buf_set_byte(b, 17832, 98) + buf_set_byte(b, 17833, 111) + buf_set_byte(b, 17834, 108) + buf_set_byte(b, 17835, 115) + buf_set_byte(b, 17836, 58) + buf_set_byte(b, 17838, 10) + buf_set_byte(b, 17840, 115) + buf_set_byte(b, 17841, 121) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool_19(b:int) -> int =
   let z = buf_set_byte(b, 17842, 109) + buf_set_byte(b, 17843, 98) + buf_set_byte(b, 17844, 111) + buf_set_byte(b, 17845, 108) + buf_set_byte(b, 17846, 9) + buf_set_byte(b, 17847, 109) + buf_set_byte(b, 17848, 111) + buf_set_byte(b, 17849, 100) + buf_set_byte(b, 17850, 117) + buf_set_byte(b, 17851, 108) + buf_set_byte(b, 17852, 101) + buf_set_byte(b, 17853, 9) + buf_set_byte(b, 17854, 115) + buf_set_byte(b, 17855, 104) + buf_set_byte(b, 17856, 97) + buf_set_byte(b, 17857, 50) + buf_set_byte(b, 17858, 53) + buf_set_byte(b, 17859, 54) + buf_set_byte(b, 17860, 9) + buf_set_byte(b, 17861, 115) + buf_set_byte(b, 17862, 105) + buf_set_byte(b, 17863, 103) + buf_set_byte(b, 17864, 95) + buf_set_byte(b, 17865, 115) + buf_set_byte(b, 17866, 104) + buf_set_byte(b, 17867, 97) + buf_set_byte(b, 17868, 50) + buf_set_byte(b, 17869, 53) + buf_set_byte(b, 17870, 54) + buf_set_byte(b, 17871, 9) + buf_set_byte(b, 17872, 98) + buf_set_byte(b, 17873, 121) + buf_set_byte(b, 17874, 116) + buf_set_byte(b, 17875, 101) + buf_set_byte(b, 17876, 115) + buf_set_byte(b, 17877, 10) + buf_set_byte(b, 17879, 32) + buf_set_byte(b, 17880, 32) + buf_set_byte(b, 17882, 114) + buf_set_byte(b, 17883, 111) + buf_set_byte(b, 17884, 111) + buf_set_byte(b, 17885, 116) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn init_pool(b:int) -> int =
@@ -1336,7 +1332,7 @@ fn emit_conflict_hunks(b:int, act_len:int, prop_len:int) -> int =
   let z = wr64(b, 2624, 0) + wr64(b, 2632, act_len) +
           wr64(b, 2640, 0) + wr64(b, 2648, prop_len) +
           wr64(b, 2656, 0) + wr64(b, 2664, 0) + wr64(b, 2672, 0) in
-  z != 999999999 ? iterate(diff_emit_step, 4096, b) : b;
+  iterate(diff_emit_step, 4096, b) + (z & 0);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn ensure_dag_dirs(b:int, store:int) -> int =
@@ -1516,14 +1512,14 @@ fn buf_app_sha64_fast(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   pos + 64 > cap ? buf_app_bytes(b, dst, pos, src, 64, cap) :
   (let d = dst + pos in
    let z0 = wr64(b, d, rd64(b, src)) in
-   let z1 = z0 != 999999999 ? wr64(b, d + 8, rd64(b, src + 8)) : 0 in
-   let z2 = z1 != 999999999 ? wr64(b, d + 16, rd64(b, src + 16)) : 0 in
-   let z3 = z2 != 999999999 ? wr64(b, d + 24, rd64(b, src + 24)) : 0 in
-   let z4 = z3 != 999999999 ? wr64(b, d + 32, rd64(b, src + 32)) : 0 in
-   let z5 = z4 != 999999999 ? wr64(b, d + 40, rd64(b, src + 40)) : 0 in
-   let z6 = z5 != 999999999 ? wr64(b, d + 48, rd64(b, src + 48)) : 0 in
-   let z7 = z6 != 999999999 ? wr64(b, d + 56, rd64(b, src + 56)) : 0 in
-   let z8 = z7 != 999999999 ? buf_set_byte(b, d + 64, 0) : 0 in
+   let z1 = wr64(b, d + 8, rd64(b, src + 8)) + (z0 & 0) in
+   let z2 = wr64(b, d + 16, rd64(b, src + 16)) + (z1 & 0) in
+   let z3 = wr64(b, d + 24, rd64(b, src + 24)) + (z2 & 0) in
+   let z4 = wr64(b, d + 32, rd64(b, src + 32)) + (z3 & 0) in
+   let z5 = wr64(b, d + 40, rd64(b, src + 40)) + (z4 & 0) in
+   let z6 = wr64(b, d + 48, rd64(b, src + 48)) + (z5 & 0) in
+   let z7 = wr64(b, d + 56, rd64(b, src + 56)) + (z6 & 0) in
+   let z8 = buf_set_byte(b, d + 64, 0) + (z7 & 0) in
    z8 != 999999999 ? (pos + 64) : (pos + 64));
 
 effect(mmap)
@@ -1666,7 +1662,7 @@ fn load_refs_index(b:int, store:int) -> int =
   let sz = read_ref_fast(b1, 10112, 1310720, 1048000) in
   (sz <= 0 || sz >= 1048000 || buf_byte(b1, 1310720 + sz - 1) != 10) ? -1 :
   (let z0 = buf_set_byte(b1, 1310720 + sz, 0) + wr64(b1, 3064, 0) + wr64(b1, 3072, sz) + wr64(b1, 3080, 0) + wr64(b1, 3088, 1) in
-   let b2 = z0 != 999999999 ? iterate(ridx_parse_step, 5000, b1) : b1 in
+   let b2 = iterate(ridx_parse_step, 5000, b1) + (z0 & 0) in
    let ok = rd64(b2, 3088) in
    let pos = rd64(b2, 3064) in
    let cnt = rd64(b2, 3080) in
@@ -1683,9 +1679,9 @@ fn cmd_dag_commit(b:int) -> int =
    (let b_hd = build_path4(b1, 10112, 8192, 16688, 0, 0) in
     let hlen = read_small_file(b_hd, 10112, 13840, 80) in
     let b_p0 = (hlen >= 64) ?
-      (let z = buf_set_byte(b_hd, 13840 + 64, 0) in z != 999999999 ? b_hd : b_hd) :
+      (let z = buf_set_byte(b_hd, 13840 + 64, 0) in b_hd + (z & 0)) :
       (let p0 = buf_app_cstr(b_hd, 13840, 0, 16683, 64) in
-       let z = buf_set_byte(b_hd, 13840 + p0, 0) in z != 999999999 ? b_hd : b_hd) in
+       let z = buf_set_byte(b_hd, 13840 + p0, 0) in b_hd + (z & 0)) in
     let b_p = (argc >= 5 && (let bx = copy_argv(b_p0, 3, 12672) in seq_at(bx, 12672, 16674, 16) != 0)) ?
       copy_argv(b_p0, 4, 13840) : b_p0 in
     collect_refs(b_p, 8192) != 0 ?
@@ -1823,7 +1819,7 @@ fn cmd_materialize(b:int) -> int =
      let sc_hit = (mc_hit == 1 || sc_ok == 1) ? 1 : 0 in
      let z_sc0 = sc_ok == 1 ? buf_set_byte(b_sc_cp, 14224 + 64, 0) : 0 in
      // 2. SHA256SUMS
-     let z2 = z_sc0 != 999999999 ? wr64(b_sc_cp, 2504, 0) : 0 in
+     let z2 = wr64(b_sc_cp, 2504, 0) + (z_sc0 & 0) in
      let b7 = (z2 != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b_sc_cp) : b_sc_cp in
      let sums_len = rd64(b7, 2504) in
      let b8 = sc_hit == 1 ? b7 : sha256_hex_at(b7, 1310720, sums_len, 14224) in
@@ -1877,7 +1873,7 @@ fn init_serve_strs(b:int) -> int =
     buf_set_byte(b, 17932, 67)  + buf_set_byte(b, 17933, 65)  + buf_set_byte(b, 17934, 83) +
     buf_set_byte(b, 17935, 95)  + buf_set_byte(b, 17936, 80)  + buf_set_byte(b, 17937, 85) +
     buf_set_byte(b, 17938, 84)  + buf_set_byte(b, 17939, 0) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 // Phase 3.3: Shared business invariant conflict detection & QUERY/IMPACT/PATCH routing
 // Pool extras:
@@ -1906,10 +1902,10 @@ fn init_serve_strs(b:int) -> int =
 effect(mmap)
 fn p33_put_str(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let z0 = buf_set_byte(b, off, c0) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, c1) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, c2) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, c3) : 0 in
-  z3 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, off + 1, c1) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, c2) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, c3) + (z2 & 0) in
+  b + (z3 & 0);
 
 effect(mmap)
 fn p33_put_s_tax(b:int) -> int =
@@ -1948,123 +1944,123 @@ fn p33_put_s_cmds(b:int) -> int =
   let b2 = (z1 != 999999999 && buf_set_byte(b1, 18065, 0) != 999999999) ? b1 : b1 in
   let b3 = p33_put_str(b2, 18068, 73, 77, 80, 65) in
   let z2 = buf_set_byte(b3, 18072, 67) in
-  let z3 = z2 != 999999999 ? buf_set_byte(b3, 18073, 84) : 0 in
+  let z3 = buf_set_byte(b3, 18073, 84) + (z2 & 0) in
   let b4 = (z3 != 999999999 && buf_set_byte(b3, 18074, 0) != 999999999) ? b3 : b3 in
   let b5 = p33_put_str(b4, 18076, 80, 65, 84, 67) in
   let z4 = buf_set_byte(b5, 18080, 72) in
   let b6 = (z4 != 999999999 && buf_set_byte(b5, 18081, 0) != 999999999) ? b5 : b5 in
   let b7 = p33_put_str(b6, 18084, 105, 109, 112, 97) in
   let z5 = buf_set_byte(b7, 18088, 99) in
-  let z6 = z5 != 999999999 ? buf_set_byte(b7, 18089, 116) : 0 in
+  let z6 = buf_set_byte(b7, 18089, 116) + (z5 & 0) in
   (z6 != 999999999 && buf_set_byte(b7, 18090, 0) != 999999999) ? b7 : b7;
 
 effect(mmap)
 fn p34_put_401a(b:int) -> int =
   let z0 = buf_set_byte(b, 18800, 116) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 18801, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 18802, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 18803, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 18804, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 18805, 120) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 18806, 95) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 18807, 108) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 18808, 111) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 18809, 99) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, 18810, 107) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, 18811, 95) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, 18812, 111) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, 18813, 107) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, 18814, 0) : 0 in
-  z14 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 18801, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18802, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18803, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 18804, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 18805, 120) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 18806, 95) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 18807, 108) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 18808, 111) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 18809, 99) + (z8 & 0) in
+  let z10 = buf_set_byte(b, 18810, 107) + (z9 & 0) in
+  let z11 = buf_set_byte(b, 18811, 95) + (z10 & 0) in
+  let z12 = buf_set_byte(b, 18812, 111) + (z11 & 0) in
+  let z13 = buf_set_byte(b, 18813, 107) + (z12 & 0) in
+  let z14 = buf_set_byte(b, 18814, 0) + (z13 & 0) in
+  b + (z14 & 0);
 
 effect(mmap)
 fn p34_put_401b(b:int) -> int =
   let z0 = buf_set_byte(b, 18824, 108) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 18825, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 18826, 99) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 18827, 107) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 18828, 95) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 18829, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 18830, 112) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 18831, 111) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 18832, 99) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 18833, 104) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, 18834, 0) : 0 in
-  z10 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 18825, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18826, 99) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18827, 107) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 18828, 95) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 18829, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 18830, 112) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 18831, 111) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 18832, 99) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 18833, 104) + (z8 & 0) in
+  let z10 = buf_set_byte(b, 18834, 0) + (z9 & 0) in
+  b + (z10 & 0);
 
 effect(mmap)
 fn p34_put_501a(b:int) -> int =
   let z0 = buf_set_byte(b, 18840, 116) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 18841, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 18842, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 18843, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 18844, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 18845, 100) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 18846, 102) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 18847, 95) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 18848, 98) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 18849, 105) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, 18850, 110) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, 18851, 100) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, 18852, 105) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, 18853, 110) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, 18854, 103) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, 18855, 95) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, 18856, 111) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, 18857, 107) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, 18858, 0) : 0 in
-  z18 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 18841, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18842, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18843, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 18844, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 18845, 100) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 18846, 102) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 18847, 95) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 18848, 98) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 18849, 105) + (z8 & 0) in
+  let z10 = buf_set_byte(b, 18850, 110) + (z9 & 0) in
+  let z11 = buf_set_byte(b, 18851, 100) + (z10 & 0) in
+  let z12 = buf_set_byte(b, 18852, 105) + (z11 & 0) in
+  let z13 = buf_set_byte(b, 18853, 110) + (z12 & 0) in
+  let z14 = buf_set_byte(b, 18854, 103) + (z13 & 0) in
+  let z15 = buf_set_byte(b, 18855, 95) + (z14 & 0) in
+  let z16 = buf_set_byte(b, 18856, 111) + (z15 & 0) in
+  let z17 = buf_set_byte(b, 18857, 107) + (z16 & 0) in
+  let z18 = buf_set_byte(b, 18858, 0) + (z17 & 0) in
+  b + (z18 & 0);
 
 effect(mmap)
 fn p34_put_501b(b:int) -> int =
   let z0 = buf_set_byte(b, 18864, 120) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 18865, 114) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 18866, 101) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 18867, 102) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 18868, 95) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 18869, 104) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 18870, 97) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 18871, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 18872, 104) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 18873, 0) : 0 in
-  z9 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 18865, 114) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18866, 101) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18867, 102) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 18868, 95) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 18869, 104) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 18870, 97) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 18871, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 18872, 104) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 18873, 0) + (z8 & 0) in
+  b + (z9 & 0);
 
 effect(mmap)
 fn p34_put_601a(b:int) -> int =
   let z0 = buf_set_byte(b, 18880, 116) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 18881, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 18882, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 18883, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 18884, 115) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 18885, 109) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 18886, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 18887, 112) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 18888, 95) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 18889, 105) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, 18890, 109) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, 18891, 97) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, 18892, 112) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, 18893, 95) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, 18894, 111) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, 18895, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, 18896, 0) : 0 in
-  z16 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 18881, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18882, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18883, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 18884, 115) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 18885, 109) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 18886, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 18887, 112) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 18888, 95) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 18889, 105) + (z8 & 0) in
+  let z10 = buf_set_byte(b, 18890, 109) + (z9 & 0) in
+  let z11 = buf_set_byte(b, 18891, 97) + (z10 & 0) in
+  let z12 = buf_set_byte(b, 18892, 112) + (z11 & 0) in
+  let z13 = buf_set_byte(b, 18893, 95) + (z12 & 0) in
+  let z14 = buf_set_byte(b, 18894, 111) + (z13 & 0) in
+  let z15 = buf_set_byte(b, 18895, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, 18896, 0) + (z15 & 0) in
+  b + (z16 & 0);
 
 effect(mmap)
 fn p34_put_601b(b:int) -> int =
   let z0 = buf_set_byte(b, 18904, 73) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 18905, 110) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 18906, 45) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 18907, 82) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 18908, 101) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 18909, 112) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 18910, 108) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 18911, 121) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 18912, 45) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 18913, 84) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, 18914, 111) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, 18915, 0) : 0 in
-  z11 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 18905, 110) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 18906, 45) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 18907, 82) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 18908, 101) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 18909, 112) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 18910, 108) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 18911, 121) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 18912, 45) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 18913, 84) + (z8 & 0) in
+  let z10 = buf_set_byte(b, 18914, 111) + (z9 & 0) in
+  let z11 = buf_set_byte(b, 18915, 0) + (z10 & 0) in
+  b + (z11 & 0);
 
 effect(mmap)
 fn p34_put_all(b:int) -> int =
@@ -2153,20 +2149,20 @@ fn p33_put_s_tags(b:int) -> int =
   let b4 = buf_set_byte(b3, 18716, 0) != 999999999 ? b3 : b3 in
   let b5 = p33_put_str(b4, 18720, 111, 102, 102, 105) in
   let z1 = buf_set_byte(b5, 18724, 99) in
-  let z2 = z1 != 999999999 ? buf_set_byte(b5, 18725, 101) : 0 in
+  let z2 = buf_set_byte(b5, 18725, 101) + (z1 & 0) in
   let b6 = (z2 != 999999999 && buf_set_byte(b5, 18726, 0) != 999999999) ? b5 : b5 in
   let b7 = p33_put_str(b6, 18732, 100, 97, 103, 0) in
   let b8 = p33_put_str(b7, 18152, 115, 116, 100, 108) in
   let z3 = buf_set_byte(b8, 18156, 105) in
-  let z4 = z3 != 999999999 ? buf_set_byte(b8, 18157, 98) : 0 in
+  let z4 = buf_set_byte(b8, 18157, 98) + (z3 & 0) in
   let b9 = (z4 != 999999999 && buf_set_byte(b8, 18158, 0) != 999999999) ? b8 : b8 in
   let b10 = p33_put_str(b9, 18164, 115, 121, 109, 115) in
   let b11 = p33_put_str(b10, 18168, 116, 111, 114, 101) in
   let b12 = buf_set_byte(b11, 18172, 0) != 999999999 ? b11 : b11 in
   let b13 = p33_put_str(b12, 18176, 103, 101, 110, 101) in
   let z5 = buf_set_byte(b13, 18180, 114) in
-  let z6 = z5 != 999999999 ? buf_set_byte(b13, 18181, 97) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b13, 18182, 108) : 0 in
+  let z6 = buf_set_byte(b13, 18181, 97) + (z5 & 0) in
+  let z7 = buf_set_byte(b13, 18182, 108) + (z6 & 0) in
   (z7 != 999999999 && buf_set_byte(b13, 18183, 0) != 999999999) ? b13 : b13;
 
 effect(mmap)
@@ -2196,9 +2192,9 @@ fn p33_eq_step(b:int, k:int) -> int =
 effect(mmap)
 fn p33_eq_at(b:int, off:int, pat:int, plen:int) -> int =
   let z1 = wr64(b, 2768, 1) in
-  let z2 = z1 != 999999999 ? wr64(b, 2776, off) : 0 in
-  let z3 = z2 != 999999999 ? wr64(b, 2784, pat) : 0 in
-  let b1 = z3 != 999999999 ? iterate(p33_eq_step, plen, b) : b in
+  let z2 = wr64(b, 2776, off) + (z1 & 0) in
+  let z3 = wr64(b, 2784, pat) + (z2 & 0) in
+  let b1 = iterate(p33_eq_step, plen, b) + (z3 & 0) in
   rd64(b1, 2768);
 
 // Compute FNV-1a 64-bit hash of a line [lo..hi) and mix into slots (hash=2800, cnt=2808)
@@ -2229,13 +2225,13 @@ effect(mmap)
 fn p33_line_has(b:int, lo:int, hi:int, pat:int, nlen:int) -> int =
   (hi - lo < nlen) ? 0 :
   (let z1 = wr64(b, 2832, 0) in
-   let z2 = z1 != 999999999 ? wr64(b, 2816, lo) : 0 in
-   let z3 = z2 != 999999999 ? wr64(b, 2824, hi) : 0 in
-   let z4 = z3 != 999999999 ? wr64(b, 2840, nlen) : 0 in
-   let z5 = z4 != 999999999 ? wr64(b, 2848, pat) : 0 in
+   let z2 = wr64(b, 2816, lo) + (z1 & 0) in
+   let z3 = wr64(b, 2824, hi) + (z2 & 0) in
+   let z4 = wr64(b, 2840, nlen) + (z3 & 0) in
+   let z5 = wr64(b, 2848, pat) + (z4 & 0) in
    let cap = hi - lo - nlen + 1 in
    let lim = cap < 160 ? cap : 160 in
-   let b1 = z5 != 999999999 ? iterate(p33_find_step, lim, b) : b in
+   let b1 = iterate(p33_find_step, lim, b) + (z5 & 0) in
    rd64(b1, 2832));
 
 // Scan buffer [base..base+len) line-by-line, hashing lines matching needle (pat, nlen)
@@ -2249,7 +2245,7 @@ fn p33_lend_step(b:int, k:int) -> int =
    let pos = cur + k in
    (pos >= end || buf_byte(b, pos) == 10) ?
      (let z1 = wr64(b, 2872, 1) in
-      let z2 = z1 != 999999999 ? wr64(b, 2880, pos) : 0 in
+      let z2 = wr64(b, 2880, pos) + (z1 & 0) in
       z2 != 999999999 ? b : b) : b);
 
 effect(mmap)
@@ -2258,8 +2254,8 @@ fn p33_scan_line_step(b:int, _li:int) -> int =
   let end = rd64(b, 2864) in
   cur >= end ? b :
   (let z0 = wr64(b, 2872, 0) in
-   let z1 = z0 != 999999999 ? wr64(b, 2880, end) : 0 in
-   let b0 = z1 != 999999999 ? iterate(p33_lend_step, 200, b) : b in
+   let z1 = wr64(b, 2880, end) + (z0 & 0) in
+   let b0 = iterate(p33_lend_step, 200, b) + (z1 & 0) in
    let le = rd64(b0, 2880) in
    let pat = rd64(b0, 2896) in
    let nlen = rd64(b0, 2904) in
@@ -2267,8 +2263,8 @@ fn p33_scan_line_step(b:int, _li:int) -> int =
    let b1 = hit != 0 ?
      (let c0 = rd64(b0, 2808) in
       let zc = wr64(b0, 2808, c0 + 1) in
-      let zl = zc != 999999999 ? wr64(b0, 2816, cur) : 0 in
-      let zh = zl != 999999999 ? wr64(b0, 2824, le) : 0 in
+      let zl = wr64(b0, 2816, cur) + (zc & 0) in
+      let zh = wr64(b0, 2824, le) + (zl & 0) in
       let ll = le - cur in
       let lim = ll < 200 ? ll : 200 in
       zh != 999999999 ? iterate(p33_mix_byte_step, lim, b0) : b0) : b0 in
@@ -2278,11 +2274,11 @@ fn p33_scan_line_step(b:int, _li:int) -> int =
 effect(mmap)
 fn p33_inv_digest(b:int, base:int, len:int, pat:int, nlen:int) -> int =
   let z1 = wr64(b, 2800, 14695981039346656037) in
-  let z2 = z1 != 999999999 ? wr64(b, 2808, 0) : 0 in
-  let z3 = z2 != 999999999 ? wr64(b, 2856, base) : 0 in
-  let z4 = z3 != 999999999 ? wr64(b, 2864, base + len) : 0 in
-  let z5 = z4 != 999999999 ? wr64(b, 2896, pat) : 0 in
-  let z6 = z5 != 999999999 ? wr64(b, 2904, nlen) : 0 in
+  let z2 = wr64(b, 2808, 0) + (z1 & 0) in
+  let z3 = wr64(b, 2856, base) + (z2 & 0) in
+  let z4 = wr64(b, 2864, base + len) + (z3 & 0) in
+  let z5 = wr64(b, 2896, pat) + (z4 & 0) in
+  let z6 = wr64(b, 2904, nlen) + (z5 & 0) in
   let b1 = (z6 != 999999999 && len > 0) ? iterate(p33_scan_line_step, 128, b) : b in
   rd64(b1, 2808);
 
@@ -3118,9 +3114,9 @@ fn serve_rl_step(b:int, i:int) -> int =
 effect(mmap, read)
 fn serve_read_line(b:int) -> int =
   let z0 = wr64(b, 2700, 0) + wr64(b, 2708, 0) in
-  let b1 = z0 != 999999999 ? iterate(serve_rl_step, 1020, b) : b in
+  let b1 = iterate(serve_rl_step, 1020, b) + (z0 & 0) in
   let n = rd64(b1, 2708) in
-  n >= 0 ? (let z1 = buf_set_byte(b1, 8502000 + n, 0) in z1 != 999999999 ? n : n) : -1;
+  n >= 0 ? (let z1 = buf_set_byte(b1, 8502000 + n, 0) in n + (z1 & 0)) : -1;
 
 // Extract token starting at pos into dst (space/tab/NUL terminated), returns next pos
 effect(mmap)
@@ -3140,18 +3136,18 @@ effect(mmap)
 fn serve_skip_ws_step(b:int, k:int) -> int =
   let p0 = rd64(b, 2716) in
   let ch = buf_byte(b, 8502000 + p0) in
-  (ch == 32 || ch == 9) ? (let z = wr64(b, 2716, p0 + 1) in z != 999999999 ? b : b) : b;
+  (ch == 32 || ch == 9) ? (let z = wr64(b, 2716, p0 + 1) in b + (z & 0)) : b;
 
 effect(mmap)
 fn serve_next_tok(b:int, pos:int, dst:int) -> int =
   let z0 = wr64(b, 2716, pos) in
-  let bs = z0 != 999999999 ? iterate(serve_skip_ws_step, 32, b) : b in
+  let bs = iterate(serve_skip_ws_step, 32, b) + (z0 & 0) in
   let p0 = rd64(bs, 2716) in
   let z1 = wr64(bs, 2716, p0) in
-  let z2 = z1 != 999999999 ? wr64(bs, 2724, 0) : 0 in
-  let z3 = z2 != 999999999 ? wr64(bs, 2732, dst) : 0 in
-  let z4 = z3 != 999999999 ? wr64(bs, 2740, p0) : 0 in
-  let b1 = z4 != 999999999 ? iterate(serve_tok_step, 500, bs) : bs in
+  let z2 = wr64(bs, 2724, 0) + (z1 & 0) in
+  let z3 = wr64(bs, 2732, dst) + (z2 & 0) in
+  let z4 = wr64(bs, 2740, p0) + (z3 & 0) in
+  let b1 = iterate(serve_tok_step, 500, bs) + (z4 & 0) in
   rd64(b1, 2740);
 
 // Execute one CAS_PUT inside persistent serve worker using pre-initialized store dir at 8192
@@ -3259,12 +3255,12 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 fn serve_one_step(b:int, iter_i:int) -> int =
   rd64(b, 2756) != 0 ? b :
   (let n = serve_read_line(b) in
-   n < 0 ? (let z = wr64(b, 2756, 1) in z != 999999999 ? b : b) :
+   n < 0 ? (let z = wr64(b, 2756, 1) in b + (z & 0)) :
    (n == 0 ? b :
     (let p1 = serve_next_tok(b, 0, 12672) in
      p1 < 0 ? b :
      (seq_at(b, 12672, 17924, 8) != 0 ?
-        (let z = wr64(b, 2756, 1) in z != 999999999 ? b : b) :
+        (let z = wr64(b, 2756, 1) in b + (z & 0)) :
      ((seq_at(b, 12672, 17932, 12) != 0 || seq_at(b, 12672, 18076, 12) != 0) ?
        (let p2 = serve_next_tok(b, p1, 8500000) in
         let p3 = p2 >= 0 ? serve_next_tok(b, p2, 14480) : -1 in
@@ -3287,177 +3283,177 @@ fn serve_one_step(b:int, iter_i:int) -> int =
 effect(mmap)
 fn a3_s_query(b:int) -> int =
   let z0 = buf_set_byte(b, 20500, 113) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20501, 117) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20502, 101) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20503, 114) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20504, 121) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20505, 0) : 0 in
-  z5 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20501, 117) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20502, 101) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20503, 114) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20504, 121) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20505, 0) + (z4 & 0) in
+  b + (z5 & 0);
 effect(mmap)
 fn a3_s_graph(b:int) -> int =
   let z0 = buf_set_byte(b, 20512, 103) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20513, 114) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20514, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20515, 112) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20516, 104) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20517, 0) : 0 in
-  z5 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20513, 114) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20514, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20515, 112) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20516, 104) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20517, 0) + (z4 & 0) in
+  b + (z5 & 0);
 effect(mmap)
 fn a3_s_tsv(b:int) -> int =
   let z0 = buf_set_byte(b, 20524, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20525, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20526, 116) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20527, 115) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20528, 118) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20529, 0) : 0 in
-  z5 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20525, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20526, 116) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20527, 115) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20528, 118) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20529, 0) + (z4 & 0) in
+  b + (z5 & 0);
 effect(mmap)
 fn a3_s_sum(b:int) -> int =
   let z0 = buf_set_byte(b, 20536, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20537, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20538, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20539, 117) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20540, 109) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20541, 109) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20542, 97) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 20543, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 20544, 121) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 20545, 0) : 0 in
-  z9 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20537, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20538, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20539, 117) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20540, 109) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20541, 109) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20542, 97) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 20543, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 20544, 121) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 20545, 0) + (z8 & 0) in
+  b + (z9 & 0);
 effect(mmap)
 fn a3_s_json(b:int) -> int =
   let z0 = buf_set_byte(b, 20552, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20553, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20554, 106) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20555, 115) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20556, 111) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20557, 110) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20558, 0) : 0 in
-  z6 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20553, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20554, 106) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20555, 115) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20556, 111) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20557, 110) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20558, 0) + (z5 & 0) in
+  b + (z6 & 0);
 effect(mmap)
 fn a3_s_ns_off(b:int) -> int =
   let z0 = buf_set_byte(b, 20564, 111) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20565, 102) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20566, 102) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20567, 105) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20568, 99) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20569, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20570, 58) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 20571, 58) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 20572, 0) : 0 in
-  z8 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20565, 102) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20566, 102) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20567, 105) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20568, 99) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20569, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20570, 58) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 20571, 58) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 20572, 0) + (z7 & 0) in
+  b + (z8 & 0);
 effect(mmap)
 fn a3_s_ns_gam(b:int) -> int =
   let z0 = buf_set_byte(b, 20576, 103) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20577, 97) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20578, 109) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20579, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20580, 58) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20581, 58) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20582, 0) : 0 in
-  z6 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20577, 97) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20578, 109) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20579, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20580, 58) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20581, 58) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20582, 0) + (z5 & 0) in
+  b + (z6 & 0);
 effect(mmap)
 fn a3_s_ns_srv(b:int) -> int =
   let z0 = buf_set_byte(b, 20588, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20589, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20590, 114) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20591, 118) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20592, 101) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20593, 114) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20594, 58) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 20595, 58) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 20596, 0) : 0 in
-  z8 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20589, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20590, 114) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20591, 118) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20592, 101) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20593, 114) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20594, 58) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 20595, 58) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 20596, 0) + (z7 & 0) in
+  b + (z8 & 0);
 effect(mmap)
 fn a3_s_ns_std(b:int) -> int =
   let z0 = buf_set_byte(b, 20600, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20601, 116) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20602, 100) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20603, 58) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20604, 58) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20605, 0) : 0 in
-  z5 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20601, 116) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20602, 100) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20603, 58) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20604, 58) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20605, 0) + (z4 & 0) in
+  b + (z5 & 0);
 effect(mmap)
 fn a3_s_ns_sym(b:int) -> int =
   let z0 = buf_set_byte(b, 20612, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20613, 121) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20614, 109) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20615, 115) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20616, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20617, 111) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20618, 114) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 20619, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 20620, 58) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, 20621, 58) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, 20622, 0) : 0 in
-  z10 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20613, 121) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20614, 109) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20615, 115) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20616, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20617, 111) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20618, 114) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 20619, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 20620, 58) + (z7 & 0) in
+  let z9 = buf_set_byte(b, 20621, 58) + (z8 & 0) in
+  let z10 = buf_set_byte(b, 20622, 0) + (z9 & 0) in
+  b + (z10 & 0);
 effect(mmap)
 fn a3_s_d_off(b:int) -> int =
   let z0 = buf_set_byte(b, 20628, 111) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20629, 102) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20630, 102) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20631, 105) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20632, 99) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20633, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20634, 0) : 0 in
-  z6 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20629, 102) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20630, 102) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20631, 105) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20632, 99) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20633, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20634, 0) + (z5 & 0) in
+  b + (z6 & 0);
 effect(mmap)
 fn a3_s_d_gam(b:int) -> int =
   let z0 = buf_set_byte(b, 20640, 103) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20641, 97) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20642, 109) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20643, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20644, 0) : 0 in
-  z4 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20641, 97) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20642, 109) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20643, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20644, 0) + (z3 & 0) in
+  b + (z4 & 0);
 effect(mmap)
 fn a3_s_d_srv(b:int) -> int =
   let z0 = buf_set_byte(b, 20652, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20653, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20654, 114) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20655, 118) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20656, 101) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20657, 114) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20658, 0) : 0 in
-  z6 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20653, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20654, 114) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20655, 118) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20656, 101) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20657, 114) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20658, 0) + (z5 & 0) in
+  b + (z6 & 0);
 effect(mmap)
 fn a3_s_d_std(b:int) -> int =
   let z0 = buf_set_byte(b, 20664, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20665, 116) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20666, 100) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20667, 108) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20668, 105) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20669, 98) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20670, 0) : 0 in
-  z6 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20665, 116) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20666, 100) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20667, 108) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20668, 105) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20669, 98) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20670, 0) + (z5 & 0) in
+  b + (z6 & 0);
 effect(mmap)
 fn a3_s_d_sym(b:int) -> int =
   let z0 = buf_set_byte(b, 20676, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20677, 121) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20678, 109) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20679, 115) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20680, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20681, 111) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, 20682, 114) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, 20683, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, 20684, 0) : 0 in
-  z8 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20677, 121) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20678, 109) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20679, 115) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20680, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20681, 111) + (z4 & 0) in
+  let z6 = buf_set_byte(b, 20682, 114) + (z5 & 0) in
+  let z7 = buf_set_byte(b, 20683, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, 20684, 0) + (z7 & 0) in
+  b + (z8 & 0);
 effect(mmap)
 fn a3_s_d_oth(b:int) -> int =
   let z0 = buf_set_byte(b, 20692, 111) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20693, 116) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20694, 104) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20695, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20696, 114) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 20697, 0) : 0 in
-  z5 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20693, 116) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20694, 104) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20695, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20696, 114) + (z3 & 0) in
+  let z5 = buf_set_byte(b, 20697, 0) + (z4 & 0) in
+  b + (z5 & 0);
 effect(mmap)
 fn a3_s_none(b:int) -> int =
   let z0 = buf_set_byte(b, 20704, 78) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, 20705, 79) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, 20706, 78) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 20707, 69) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, 20708, 0) : 0 in
-  z4 != 999999999 ? b : b;
+  let z1 = buf_set_byte(b, 20705, 79) + (z0 & 0) in
+  let z2 = buf_set_byte(b, 20706, 78) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 20707, 69) + (z2 & 0) in
+  let z4 = buf_set_byte(b, 20708, 0) + (z3 & 0) in
+  b + (z4 & 0);
 effect(mmap)
 fn init_arch3_strs(b:int) -> int =
   let a0 = a3_s_query(b) in
@@ -4694,7 +4690,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
 fn a3_rebuild_refs_index(b:int, store:int, cnt:int) -> int =
   cnt <= 0 ? 0 :
   (let z0 = wr64(b, 2504, 0) in
-   let b1 = z0 != 999999999 ? iterate(ridx_emit_row, cnt, b) : b in
+   let b1 = iterate(ridx_emit_row, cnt, b) + (z0 & 0) in
    let ri_len = rd64(b1, 2504) in
    let b_dir = build_path4(b1, 11648, store, 16693, 0, 0) in
    let b_p = build_path4(b_dir, 10112, store, 16693, 19584, 0) in
