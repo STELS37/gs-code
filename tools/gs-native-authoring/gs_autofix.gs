@@ -80,6 +80,7 @@ fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
     fmt_u64(dst, off, v, tmp);
 
 // ---- I/O helpers ----
+effect(fs_rw)
 fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
   off >= n ? off :
   let r = sys_write(fd, buf + off, n - off) in
@@ -129,6 +130,7 @@ fn wait_rc(stp:int) -> int =
 
 // Spawn child process with optional stdin_path (0=inherit) and stdout_path (0=inherit).
 // Empty envp (ev[0] = 0). Returns exit code.
+effect(proc, fs_ro, fs_rw)
 fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int =
   let u = wr64(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in

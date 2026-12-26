@@ -5783,6 +5783,93 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "symstore"
+    },
+    {
+      "id": "gs-autofix-smoke-gate",
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_af_smoke_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; SEED=./bootstrap/gs-seed.x86_64.elf; env -i PATH=\"\" \"$SEED\" --det-compile tools/gs-native-authoring/gs_autofix.gs \"$TMPD/a1.elf\" >/dev/null && env -i PATH=\"\" \"$SEED\" --det-compile tools/gs-native-authoring/gs_autofix.gs \"$TMPD/a2.elf\" >/dev/null && cmp -s \"$TMPD/a1.elf\" \"$TMPD/a2.elf\" && env -i PATH=\"\" \"$TMPD/a1.elf\" --help | grep -q 'Usage:' && { env -i PATH=\"\" \"$TMPD/a1.elf\" --unknown-flag 2>&1; RC=$?; [ \"$RC\" -eq 2 ]; } && echo GS_AUTOFIX_SMOKE=PASS"
+      ],
+      "inputs": [
+        "tools/gs-native-authoring/gs_autofix.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Zero-libc DET=2/2 strict-compile & CLI smoke gate for tools/gs-native-authoring/gs_autofix.gs (--help rc=0, --unknown-flag rc=2)"
+      },
+      "real_failures": [
+        "autofix_effect_violation",
+        "autofix_nondeterministic_compile",
+        "autofix_cli_flag_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime",
+      "source": "tools/gs-native-authoring/gs_autofix.gs"
+    },
+    {
+      "id": "gs-autofix-policy-gate",
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_af_pol_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; SEED=./bootstrap/gs-seed.x86_64.elf; env -i PATH=\"\" \"$SEED\" --det-compile tools/gs-native-authoring/gs_autofix_policy_gate.gs \"$TMPD/p1.elf\" >/dev/null && env -i PATH=\"\" \"$SEED\" --det-compile tools/gs-native-authoring/gs_autofix_policy_gate.gs \"$TMPD/p2.elf\" >/dev/null && cmp -s \"$TMPD/p1.elf\" \"$TMPD/p2.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/p1.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GS_AUTOFIX_POLICY=PASS mode=autofix max_passes=40 selftest=24/24 zero_libc=1' && printf '%s\\n' \"$OUT\""
+      ],
+      "inputs": [
+        "tools/gs-native-authoring/gs_autofix_policy_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Zero-libc DET=2/2 policy & CLI verifier gate for tools/gs-native-authoring/gs_autofix_policy_gate.gs (24/24 selftest)"
+      },
+      "real_failures": [
+        "autofix_policy_regression",
+        "autofix_policy_nondeterministic_compile"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime",
+      "source": "tools/gs-native-authoring/gs_autofix_policy_gate.gs"
+    },
+    {
+      "id": "gs-diag-oracle-gate",
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_diag_oracle_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; SEED=./bootstrap/gs-seed.x86_64.elf; env -i PATH=\"\" \"$SEED\" --det-compile tools/gs-native-authoring/gs_diag_oracle_gate.gs \"$TMPD/d1.elf\" >/dev/null && env -i PATH=\"\" \"$SEED\" --det-compile tools/gs-native-authoring/gs_diag_oracle_gate.gs \"$TMPD/d2.elf\" >/dev/null && cmp -s \"$TMPD/d1.elf\" \"$TMPD/d2.elf\" && OUT=$(dd if=/dev/zero bs=8 count=1 2>/dev/null | env -i PATH=\"\" \"$TMPD/d1.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'DIAG_ORACLE=PASS codes=41 neg_ok=2' && printf '%s\\n' \"$OUT\""
+      ],
+      "inputs": [
+        "tools/gs-native-authoring/gs_diag_oracle_gate.gs",
+        "integration/native-mcp-zero-libc/gs_mcp_v2_sock_client.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Zero-libc DET=2/2 parity gate verifying all 41/41 active E_* diagnostic codes and fail-closed unknown/malformed rejection for gs mcp v2"
+      },
+      "real_failures": [
+        "diag_code_missing_from_oracle",
+        "diag_hash_collision_or_drift",
+        "unknown_diag_fail_open"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime",
+      "source": "tools/gs-native-authoring/gs_diag_oracle_gate.gs"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
