@@ -61,6 +61,11 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile std/gssr_worker_dispatch.gs .gs-cache/cas/gssr_worker_dispatch.elf --no-isolate --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gssr_worker_dispatch.elf
+      - name: Phase 3 Compute Plane E2E (GCRA + GSSR0001 + CAS-delta, zero-libc)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/compute_plane_e2e.elf
       - name: Guard GitHub Actions expressions integrity
         run: |
           GHA_O="$(printf '\044\173\173')"

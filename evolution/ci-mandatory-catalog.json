@@ -2581,6 +2581,45 @@
       "status": "active",
       "exec_required": false,
       "depends_on": []
+    },
+    {
+      "id": "test-compute-plane-e2e-pure-gs",
+      "source": "std/compute_plane_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_plane_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_COMPUTE_PLANE=PASS gcra=OK gssr=OK cas_delta=OK pos=3/3 neg=8/8 zero_libc=1"
+      },
+      "real_failures": [
+        "gcra_p0_bypass_starved",
+        "gcra_bulk_throttle_missing",
+        "gcra_clock_regression_accepted",
+        "gssr_expired_budget_accepted",
+        "cas_delta_bad_rtype_accepted",
+        "cas_delta_nonzero_pad_accepted",
+        "cas_delta_corrupt_checksum_accepted",
+        "cas_delta_truncated_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_plane_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_plane_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS zero-libc Phase 3 Compute Plane E2E (GCRA + GSSR0001 + CAS-delta)",
+      "description": "Zero-libc E2E harness connecting GCRA priority-lane admission, GSSR0001 stateless worker dispatch, and CAS-delta checksum verification (DET=2/2, pos=3/3, neg=8/8)",
+      "failure_tags": [
+        "compute_plane_e2e_fail"
+      ]
     }
   ]
 }
