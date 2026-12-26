@@ -1,4 +1,4 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V3, EF_PROC+CAS)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V4, EF_PROC+CAS+FASTSCAN)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
@@ -306,7 +306,7 @@ fn run_catalog_cli(st:int, path:int) -> int =
   (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
   let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
   let s1 = sset(sset(sset(s0, 14, n), 15, 0), 16, 0) in
-  let lp = iterate(scan_cmd_step, 900000, 0, s1) in
+  let lp = iterate(scan_cmd_step, n, 0, s1) in
   let tot = sget(s1 + (lp & 0), 10) in
   let okc = sget(s1, 11) in
   let flc = sget(s1, 12) in
