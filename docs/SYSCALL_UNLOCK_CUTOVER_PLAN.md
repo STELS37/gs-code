@@ -96,3 +96,44 @@ Checks passed on prototype:
 | **S3 (Atomic Driver Swap)** | Copy verified candidate to `selfhost-pure-gs/bin/gs_driver_p3.elf.new`, `rename()` onto `gs_driver_p3.elf`, run `--verify-stack --json` and `--fixed-point --json` | Both PASS with unchanged `tc_fp` and fixed-point determinism | `git checkout` previous `gs_driver_p3.elf` from `origin/main` (zero `.bak*` left on disk) |
 | **S4 (6-File Retirement)** | Replace all 6 `integration/` `.c` binaries with pure-GS builds compiled by the swapped `gs_driver_p3.elf`; run loopback selftests (HTTP probe, DNS/X.509, HTTPS client/fetch, IMAP, SMTP) | 6/6 parity PASS, `ORIGIN_MAIN_TOTAL_C` drops by 6, `INTERP=0 DYN_SEC=0 NEEDED=0` on every ELF | Revert single cutover commit on `origin/main` and restore previous driver |
 | **S5 (Master Seal)** | Run `scripts/verify-pure-gs-revolution.sh` and `sha256sum -c` on touched `SHA256SUMS` | All suites green, `NEW_C=0`, `NEW_BAK=0`, single `main` worktree | Revert commit via `git revert` |
+
+## 8. `examples/cap-io-service/gs_cap_bpf_run.c` Audit & BPF/Loader Gap
+
+**Task:** `GS-MASTER-EXAMPLES-CAP-IO-PURE-GS-MIGRATE`  
+**Status:** **Blocked on missing BPF/seccomp/`mmap` syscalls & high-base loader primitive** — `examples/cap-io-service/gs_cap_bpf_run.c` is intentionally retained on `origin/main` (repo-wide non-test `.c` count stays **9** until the driver/runtime fence lifts; retires cleanly with the 6 `integration/` `.c` files for `9 -> 2`).
+
+### 8.1 File Identity & Callers (`origin/main`)
+
+- **File:** `examples/cap-io-service/gs_cap_bpf_run.c` — `199` lines, `5,764 B`, SHA-256 `83d9ceb57f763305c764abc536fcaaef8f66fdf20cc94ea0e03c2b1e70de982c`
+- **Role:** Freestanding zero-libc static ELF64 seccomp-BPF sandbox runner (loads x86-64 `ET_EXEC`, rejects `PT_INTERP`/`PT_DYNAMIC`, installs classic BPF filter from `gs_cap_bpf_gen.h`, jumps to `e_entry`).
+- **All callers & references (4 scripts, 2 docs):**
+  1. `scripts/gs` (lines 52, 527, 530 — `run-sandboxed`, builds with `gcc -nostdlib -static -Wl,-Ttext-segment=0x1000000`)
+  2. `scripts/test-cap-bpf-apps.sh` (lines 3, 16, 64)
+  3. `examples/zero-copy-frame-abi/test_frame_abi_bpf_combo.sh` (lines 3, 14, 85)
+  4. `selfhost-pure-gs/gates/frame-envelope/test_bpf_sandbox.sh` (lines 6, 16, 117)
+  5. `docs/CAPABILITY_IO_RUNTIME_SPEC.md` (lines 129, 132, 148)
+  6. `docs/ZERO_COPY_FRAME_ABI_SPEC.md` (line 93)
+
+### 8.2 Exact Syscall & Loader Gap Matrix vs. `selfhost-pure-gs/runtime/*.s`
+
+| Primitive | Linux NR | Used For | Runtime Status (`runtime/*.s` / `gs_driver_p3.c`) |
+| --- | ---: | --- | --- |
+| `openat` | 257 | Open target ELF64 (`O_RDONLY \| O_NOFOLLOW`) | **PRESENT** (`gs_sys_openat`, `gs_sys_openat_ro_nofollow`) |
+| `read` | 0 | Read `Elf64_Ehdr` & `Elf64_Phdr[]` | **PRESENT** (`gs_sys_read`) |
+| `write` | 1 | Emit errors to `stderr` (fd 2) | **PRESENT** (`gs_sys_write`) |
+| `close` | 3 | Close target fd before exec | **PRESENT** (`gs_sys_close`) |
+| `exit_group` | 231 | Exit on error/return | **PRESENT** (`gs_sys_exit_group`) |
+| `mmap` | 9 | Map `PT_LOAD` segments (`MAP_PRIVATE \| MAP_FIXED`, `PROT_R\|W\|X`) | **MISSING** in `runtime/*.s` (effect-lattice names `sys_mmap_fd`/`sys_mmap` only at `gs_driver_p3.c:2661,2686`; no `gs_sys_mmap` symbol) |
+| `prctl` | 157 | `PR_SET_NO_NEW_PRIVS` (38) before filter install | **MISSING** in `runtime/*.s` and `gs_driver_p3.c` |
+| `seccomp` | 317 | `SECCOMP_SET_MODE_FILTER` (1) classic BPF install | **MISSING** in `runtime/*.s` and `gs_driver_p3.c` |
+| High-base link + indirect jump | — | `-Wl,-Ttext-segment=0x1000000` (keep guest `0x400000` free) + synthetic SysV stack switch & `jmp *%rax` to `e_entry` | **MISSING** in pure-GS emitter/linker |
+
+### 8.3 Missing x86-64 SysV AMD64 Signatures for Cutover
+
+```c
+i64 gs_sys_mmap(i64 addr, u64 len, i64 prot, i64 flags, i64 fd, i64 off); // NR=9,  r10=rcx
+i64 gs_sys_prctl(i64 option, u64 arg2, u64 arg3, u64 arg4, u64 arg5);    // NR=157, r10=rcx
+i64 gs_sys_seccomp(u64 op, u64 flags, const void *args);                 // NR=317
+```
+
+**Cutover Sequencing:** When the driver/runtime fence lifts (Stage S1–S4 above), add `gs_sys_mmap`, `gs_sys_prctl`, and `gs_sys_seccomp` (gated under explicit `EF_MEM` / seccomp-install capability) alongside the high-base pure-GS ELF64 loader stub, then retire `examples/cap-io-service/gs_cap_bpf_run.c` and update all 4 caller scripts + 2 spec docs in the same cutover commit (`ORIGIN_MAIN_TOTAL_C`: `9 -> 2`, leaving only `gs_driver_p3.c` and `src/native-tensor-cpu.c`).
