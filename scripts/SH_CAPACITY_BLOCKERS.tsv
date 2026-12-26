@@ -1,9 +1,0 @@
-script	refs	caller	batch4_status	rc	batch3_e_s3_observed	reproducer_or_note
-test-effect-seccomp-bpf.sh	0	none	PREEXIST_RC1	1	no	=== SUMMARY PASS=32 FAIL=1 === (FAIL: BPF_RUNTIME_SUBSUITE)
-test-cap-bpf-apps.sh	0	none	PREEXIST_RC1	1	no	ERR S1
-gs-cli-sweep-check.sh	0	none	CLI_TOOL_RC2	2	no	Usage requires --selftest or <dir>
-test-gs-std-dedup.sh	1	scripts/gs-verify-all.sh	PREEXIST_RC1	1	no	GS_STD_DEDUP_GATE=FAIL stale_std_semantic_index
-test-arena-evolution.sh	1	scripts/gs-doctor.sh	PREEXIST_RC1	1	yes	With ROOT set: GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_score_err direct=29/30 autofix=29/30 json=29/30
-gs-anticopy-gate.sh	2	scripts/gs,scripts/gs-doctor.sh	PREEXIST_RC1	1	no	GS_SEMANTIC_DEDUP=FAIL reason=dup_cap_exceeded files=337 fns=4127 dup_groups=16 dup_count=24
-gs-init.sh	1	scripts/gs	PREEXIST_RC2	2	no	./scripts/gs-init.sh: 34: _dp: parameter not set
-gs-selfhost-compile.sh	1	scripts/gs-doctor.sh	FENCED_SCANNED	0	no	Directly scanned by gs-doctor.sh:1467
