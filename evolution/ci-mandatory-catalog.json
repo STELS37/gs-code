@@ -3759,6 +3759,66 @@
         "compute_pool_wal_compact_e2e_fail"
       ],
       "depends_on": []
+    },
+    {
+      "id": "multiarch-seccomp-lattice-matrix-gate",
+      "category": "security",
+      "source": "integration/multiarch-seccomp-gate/multiarch_seccomp_lattice_matrix_gate.gs",
+      "inputs": [
+        "integration/multiarch-seccomp-gate/multiarch_seccomp_lattice_matrix_gate.gs",
+        "integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "7-lattice multiarch x86_64+aarch64 cBPF policy parity matrix (time, fs_ro, fs_rw, net_tcp, mem, fs_dir, proc + empty + union) passes DET=2/2 under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "lattice_isolation_leak",
+        "cross_arch_syscall_mismatch",
+        "cbpf_nondeterminism",
+        "canary_syscall_bypass"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multiarch_seccomp_lattice_matrix_gate.elf\"; T2=\"$(mktemp /tmp/gs_malm2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multiarch-seccomp-gate/multiarch_seccomp_lattice_matrix_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/multiarch_seccomp_lattice_matrix_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/multiarch_seccomp_lattice_matrix_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"MA_LATTICE_OK\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
+    },
+    {
+      "id": "aarch64-seccomp-pipeline-mode4-gate",
+      "category": "security",
+      "source": "tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs",
+      "inputs": [
+        "tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic 544B zero-libc aarch64 fail-closed ELF64 and exits 32 under qemu-aarch64 on -ENOSYS"
+      },
+      "real_failures": [
+        "a64_mode4_nondeterminism",
+        "a64_mode4_size_drift",
+        "a64_mode4_fail_open"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 544 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; fi"
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ]
 }
