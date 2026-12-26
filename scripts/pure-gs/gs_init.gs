@@ -5,15 +5,6 @@
 fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 1024, 0, p)) % 65536;
-
 effect(mmap) fn copy_cstr_step(acc:int, k:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let n = k_get_u32_le(b, 4) in
@@ -23,7 +14,7 @@ effect(mmap) fn copy_cstr_step(acc:int, k:int, b:int) -> int =
 
 effect(mmap) fn copy_cstr_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let p = cli_argv_ptr(aidx) in
-  let n = cstr_len(p) in
+  let n = bslice_cstr_len(p, 1024) in
   let cn = n > max_len ? max_len : n in
   let u0 = k_put_u32_le(b, 0, dst_off) in
   let u1 = k_put_u32_le(b, 4, cn) in

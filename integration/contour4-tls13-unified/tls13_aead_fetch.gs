@@ -142,29 +142,6 @@ fn wr32be(b:int, o:int, v:int) -> int =
   let z3 = buf_set_byte(b, o + 3, v & 255) in
   b + (z0 + z1 + z2 + z3) * 0;
 
-effect(mmap)
-fn rd64(b:int, o:int) -> int =
-  (buf_byte(b, o) & 255) |
-  ((buf_byte(b, o + 1) & 255) << 8) |
-  ((buf_byte(b, o + 2) & 255) << 16) |
-  ((buf_byte(b, o + 3) & 255) << 24) |
-  ((buf_byte(b, o + 4) & 255) << 32) |
-  ((buf_byte(b, o + 5) & 255) << 40) |
-  ((buf_byte(b, o + 6) & 255) << 48) |
-  ((buf_byte(b, o + 7) & 255) << 56);
-
-effect(mmap)
-fn wr64(b:int, o:int, v:int) -> int =
-  let z0 = buf_set_byte(b, o, v & 255) in
-  let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let z2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let z3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  let z4 = buf_set_byte(b, o + 4, (v >> 32) & 255) in
-  let z5 = buf_set_byte(b, o + 5, (v >> 40) & 255) in
-  let z6 = buf_set_byte(b, o + 6, (v >> 48) & 255) in
-  let z7 = buf_set_byte(b, o + 7, (v >> 56) & 255) in
-  b + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) * 0;
-
 // Frame-ABI word-addressed helpers inside AES-GCM arena (base 1536, 4*idx)
 effect(mmap)
 fn gw_get(b:int, i:int) -> int =
@@ -177,53 +154,53 @@ fn gw_set(b:int, i:int, v:int) -> int =
 // ---- Byte helpers ----
 effect(mmap)
 fn zero_bytes_step(b:int, i:int) -> int =
-  let dst = rd64(b, 112) in
+  let dst = bslice_get_u64_le(b, 112) in
   wr8(b, dst + i, 0);
 
 effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
-  n <= 0 ? b : iterate(zero_bytes_step, n, wr64(b, 112, dst));
+  n <= 0 ? b : iterate(zero_bytes_step, n, bslice_put_u64_le_ret(b, 112, dst));
 
 effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
-  let src = rd64(b, 112) in
-  let dst = rd64(b, 120) in
+  let src = bslice_get_u64_le(b, 112) in
+  let dst = bslice_get_u64_le(b, 120) in
   wr8(b, dst + i, rd8(b, src + i));
 
 effect(mmap)
 fn copy_bytes(b:int, src:int, dst:int, n:int) -> int =
-  n <= 0 ? b : iterate(copy_bytes_step, n, wr64(wr64(b, 112, src), 120, dst));
+  n <= 0 ? b : iterate(copy_bytes_step, n, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, src), 120, dst));
 
 // Constant-time byte comparison -> 1 if equal, 0 otherwise
 effect(mmap)
 fn ct_eq_step(b:int, i:int) -> int =
-  let a = rd64(b, 112) in
-  let c = rd64(b, 120) in
-  let diff = rd64(b, 104) | (rd8(b, a + i) ^ rd8(b, c + i)) in
-  wr64(b, 104, diff);
+  let a = bslice_get_u64_le(b, 112) in
+  let c = bslice_get_u64_le(b, 120) in
+  let diff = bslice_get_u64_le(b, 104) | (rd8(b, a + i) ^ rd8(b, c + i)) in
+  bslice_put_u64_le_ret(b, 104, diff);
 
 effect(mmap)
 fn ct_eq(b:int, a:int, c:int, n:int) -> int =
-  let b1 = iterate(ct_eq_step, n, wr64(wr64(wr64(b, 112, a), 120, c), 104, 0)) in
-  rd64(b1, 104) == 0 ? 1 : 0;
+  let b1 = iterate(ct_eq_step, n, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, a), 120, c), 104, 0)) in
+  bslice_get_u64_le(b1, 104) == 0 ? 1 : 0;
 
 // ---- RFC 7748 X25519 (16 limbs x 16 bits, mod 2^255 - 19) ----
 effect(mmap)
 fn fe_get(b:int, base:int, k:int) -> int =
-  rd64(b, base + k * 8);
+  bslice_get_u64_le(b, base + k * 8);
 
 effect(mmap)
 fn fe_set(b:int, base:int, k:int, v:int) -> int =
-  wr64(b, base + k * 8, v);
+  bslice_put_u64_le_ret(b, base + k * 8, v);
 
 effect(mmap)
 fn fe_zero_step(b:int, k:int) -> int =
-  let base = rd64(b, 112) in
+  let base = bslice_get_u64_le(b, 112) in
   fe_set(b, base, k, 0);
 
 effect(mmap)
 fn fe_zero(b:int, base:int) -> int =
-  iterate(fe_zero_step, 16, wr64(b, 112, base));
+  iterate(fe_zero_step, 16, bslice_put_u64_le_ret(b, 112, base));
 
 effect(mmap)
 fn fe_one(b:int, base:int) -> int =
@@ -231,26 +208,26 @@ fn fe_one(b:int, base:int) -> int =
 
 effect(mmap)
 fn fe_copy_step(b:int, k:int) -> int =
-  let src = rd64(b, 112) in
-  let dst = rd64(b, 120) in
+  let src = bslice_get_u64_le(b, 112) in
+  let dst = bslice_get_u64_le(b, 120) in
   fe_set(b, dst, k, fe_get(b, src, k));
 
 effect(mmap)
 fn fe_copy(b:int, dst:int, src:int) -> int =
-  iterate(fe_copy_step, 16, wr64(wr64(b, 112, src), 120, dst));
+  iterate(fe_copy_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, src), 120, dst));
 
 effect(mmap)
 fn fe_carry_step(b:int, k:int) -> int =
-  let base = rd64(b, 112) in
-  let c = rd64(b, 39296) in
+  let base = bslice_get_u64_le(b, 112) in
+  let c = bslice_get_u64_le(b, 39296) in
   let v = fe_get(b, base, k) + c in
-  wr64(fe_set(b, base, k, v & 65535), 39296, v >> 16);
+  bslice_put_u64_le_ret(fe_set(b, base, k, v & 65535), 39296, v >> 16);
 
 effect(mmap)
 fn fe_carry_pass(b:int, _iter:int) -> int =
-  let base = rd64(b, 112) in
-  let b1 = iterate(fe_carry_step, 16, wr64(b, 39296, 0)) in
-  let c = rd64(b1, 39296) in
+  let base = bslice_get_u64_le(b, 112) in
+  let b1 = iterate(fe_carry_step, 16, bslice_put_u64_le_ret(b, 39296, 0)) in
+  let c = bslice_get_u64_le(b1, 39296) in
   c == 0 ? b1 : (
     let v0 = fe_get(b1, base, 0) + c * 38 in
     let b2 = fe_set(b1, base, 0, v0 & 65535) in
@@ -259,48 +236,48 @@ fn fe_carry_pass(b:int, _iter:int) -> int =
 
 effect(mmap)
 fn fe_carry(b:int, base:int) -> int =
-  iterate(fe_carry_pass, 3, wr64(b, 112, base));
+  iterate(fe_carry_pass, 3, bslice_put_u64_le_ret(b, 112, base));
 
 // Signed limb carry (for subtraction results possibly negative)
 effect(mmap)
 fn fe_carry_signed_step(b:int, k:int) -> int =
-  let base = rd64(b, 112) in
-  let c = rd64(b, 39296) in
+  let base = bslice_get_u64_le(b, 112) in
+  let c = bslice_get_u64_le(b, 39296) in
   let v = fe_get(b, base, k) + c in
   let lo = v & 65535 in
   let hi = (v - lo) / 65536 in
-  wr64(fe_set(b, base, k, lo), 39296, hi);
+  bslice_put_u64_le_ret(fe_set(b, base, k, lo), 39296, hi);
 
 effect(mmap)
 fn fe_sub_step(b:int, k:int) -> int =
-  let dst = rd64(b, 112) in
-  let a = rd64(b, 120) in
-  let c = rd64(b, 104) in
+  let dst = bslice_get_u64_le(b, 112) in
+  let a = bslice_get_u64_le(b, 120) in
+  let c = bslice_get_u64_le(b, 104) in
   let bias = k == 0 ? 130996 : 131070 in
   fe_set(b, dst, k, fe_get(b, a, k) + bias - fe_get(b, c, k));
 
 effect(mmap)
 fn fe_add_step(b:int, k:int) -> int =
-  let dst = rd64(b, 112) in
-  let a = rd64(b, 120) in
-  let c = rd64(b, 104) in
+  let dst = bslice_get_u64_le(b, 112) in
+  let a = bslice_get_u64_le(b, 120) in
+  let c = bslice_get_u64_le(b, 104) in
   fe_set(b, dst, k, fe_get(b, a, k) + fe_get(b, c, k));
 
 effect(mmap)
 fn fe_add(b:int, dst:int, a:int, c:int) -> int =
-  fe_carry(iterate(fe_add_step, 16, wr64(wr64(wr64(b, 112, dst), 120, a), 104, c)), dst);
+  fe_carry(iterate(fe_add_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, dst), 120, a), 104, c)), dst);
 
 // Subtraction mod p using exact 2*p = 2^256 - 38 bias so limbs stay >= 0
 effect(mmap)
 fn fe_sub(b:int, dst:int, a:int, c:int) -> int =
-  fe_carry(iterate(fe_sub_step, 16, wr64(wr64(wr64(b, 112, dst), 120, a), 104, c)), dst);
+  fe_carry(iterate(fe_sub_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, dst), 120, a), 104, c)), dst);
 
 effect(mmap)
 fn fe_mul_inner(b:int, j:int) -> int =
-  let i = rd64(b, 88) in
-  let a = rd64(b, 120) in
-  let c = rd64(b, 104) in
-  let dst = rd64(b, 112) in
+  let i = bslice_get_u64_le(b, 88) in
+  let a = bslice_get_u64_le(b, 120) in
+  let c = bslice_get_u64_le(b, 104) in
+  let dst = bslice_get_u64_le(b, 112) in
   let prod = fe_get(b, a, i) * fe_get(b, c, j) in
   let idx = i + j in
   idx < 16
@@ -309,22 +286,22 @@ fn fe_mul_inner(b:int, j:int) -> int =
 
 effect(mmap)
 fn fe_mul_outer(b:int, i:int) -> int =
-  iterate(fe_mul_inner, 16, wr64(b, 88, i));
+  iterate(fe_mul_inner, 16, bslice_put_u64_le_ret(b, 88, i));
 
 effect(mmap)
 fn fe_mul(b:int, dst:int, a:int, c:int) -> int =
   let t = 38656 in
   let b0 = fe_zero(b, t) in
-  let b1 = iterate(fe_mul_outer, 16, wr64(wr64(wr64(b0, 112, t), 120, a), 104, c)) in
+  let b1 = iterate(fe_mul_outer, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b0, 112, t), 120, a), 104, c)) in
   let b2 = fe_carry(fe_carry(b1, t), t) in
   fe_copy(b2, dst, t);
 
 // Constant-time conditional swap of two 16-limb field elements
 effect(mmap)
 fn fe_cswap_step(b:int, k:int) -> int =
-  let p = rd64(b, 112) in
-  let q = rd64(b, 120) in
-  let mask = rd64(b, 104) in
+  let p = bslice_get_u64_le(b, 112) in
+  let q = bslice_get_u64_le(b, 120) in
+  let mask = bslice_get_u64_le(b, 104) in
   let x = fe_get(b, p, k) in
   let y = fe_get(b, q, k) in
   let t = mask & (x ^ y) in
@@ -333,13 +310,13 @@ fn fe_cswap_step(b:int, k:int) -> int =
 effect(mmap)
 fn fe_cswap(b:int, swap:int, p:int, q:int) -> int =
   let mask = swap != 0 ? 65535 : 0 in
-  iterate(fe_cswap_step, 16, wr64(wr64(wr64(b, 112, p), 120, q), 104, mask));
+  iterate(fe_cswap_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, p), 120, q), 104, mask));
 
 // Load 32 LE bytes from src into 16x16-bit limbs at dst (masking bit 255)
 effect(mmap)
 fn fe_load_step(b:int, k:int) -> int =
-  let src = rd64(b, 112) in
-  let dst = rd64(b, 120) in
+  let src = bslice_get_u64_le(b, 112) in
+  let dst = bslice_get_u64_le(b, 120) in
   let lo = rd8(b, src + k * 2) in
   let hi = rd8(b, src + k * 2 + 1) in
   let hi2 = k == 15 ? (hi & 127) : hi in
@@ -347,13 +324,13 @@ fn fe_load_step(b:int, k:int) -> int =
 
 effect(mmap)
 fn fe_load(b:int, dst:int, src:int) -> int =
-  iterate(fe_load_step, 16, wr64(wr64(b, 112, src), 120, dst));
+  iterate(fe_load_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, src), 120, dst));
 
 // Store 16x16-bit limbs at src (fully reduced mod p = 2^255 - 19) to 32 LE bytes at dst
 effect(mmap)
 fn fe_store_step(b:int, k:int) -> int =
-  let src = rd64(b, 112) in
-  let dst = rd64(b, 120) in
+  let src = bslice_get_u64_le(b, 112) in
+  let dst = bslice_get_u64_le(b, 120) in
   let v = fe_get(b, src, k) in
   wr8(wr8(b, dst + k * 2, v & 255), dst + k * 2 + 1, (v >> 8) & 255);
 
@@ -379,7 +356,7 @@ fn fe_store(b:int, dst:int, src:int) -> int =
   let ge = (top >> 15) & 1 in
   let b4 = ge == 1 ? fe_set(b3, t, 15, top & 32767) : b3 in
   let chosen = ge == 1 ? t : src in
-  iterate(fe_store_step, 16, wr64(wr64(b4, 112, chosen), 120, dst));
+  iterate(fe_store_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b4, 112, chosen), 120, dst));
 
 // Invert Z mod 2^255 - 19 via z^(p - 2), p - 2 = 2^255 - 21
 effect(mmap)
@@ -404,9 +381,9 @@ effect(mmap)
 fn x25519_ladder_step(b:int, i:int) -> int =
   let pos = 254 - i in
   let kt = (rd8(b, 39168 + (pos >> 3)) >> (pos & 7)) & 1 in
-  let prev = rd64(b, 39424) in
+  let prev = bslice_get_u64_le(b, 39424) in
   let swap = prev ^ kt in
-  let b0 = wr64(b, 39424, kt) in
+  let b0 = bslice_put_u64_le_ret(b, 39424, kt) in
   let b1 = fe_cswap(b0, swap, 36992, 37248) in
   let b2 = fe_cswap(b1, swap, 37120, 37376) in
   // A = X2 + Z2; AA = A^2; B = X2 - Z2; BB = B^2; E = AA - BB
@@ -444,8 +421,8 @@ fn x25519_scalarmult(b:int, out_off:int, k_off:int, u_off:int) -> int =
   let b5 = fe_zero(b4, 37120) in
   let b6 = fe_copy(b5, 37248, 36864) in
   let b7 = fe_one(b6, 37376) in
-  let b8 = iterate(x25519_ladder_step, 255, wr64(b7, 39424, 0)) in
-  let swap = rd64(b8, 39424) in
+  let b8 = iterate(x25519_ladder_step, 255, bslice_put_u64_le_ret(b7, 39424, 0)) in
+  let swap = bslice_get_u64_le(b8, 39424) in
   let b9 = fe_cswap(b8, swap, 36992, 37248) in
   let b10 = fe_cswap(b9, swap, 37120, 37376) in
   let b11 = fe_inv(b10, 37504, 37120) in
@@ -567,7 +544,7 @@ fn sha256_compress(b:int) -> int =
 
 effect(mmap)
 fn sha256_blk_step(b:int, blk:int) -> int =
-  let msg = rd64(b, 96) in
+  let msg = bslice_get_u64_le(b, 96) in
   let b1 = copy_bytes(b, msg + blk * 64, 416, 64) in
   sha256_compress(b1);
 
@@ -577,7 +554,7 @@ fn sha256_digest(b:int, msg_off:int, msg_len:int, out_off:int) -> int =
   let nblk = msg_len >> 6 in
   let rem = msg_len & 63 in
   let b0 = sha256_init(b) in
-  let b1 = nblk == 0 ? b0 : iterate(sha256_blk_step, nblk, wr64(b0, 96, msg_off)) in
+  let b1 = nblk == 0 ? b0 : iterate(sha256_blk_step, nblk, bslice_put_u64_le_ret(b0, 96, msg_off)) in
   let b2 = zero_bytes(b1, 416, 64) in
   let b3 = copy_bytes(b2, msg_off + nblk * 64, 416, rem) in
   let b4 = wr8(b3, 416 + rem, 128) in
@@ -823,7 +800,7 @@ fn aes_sub_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn aes_round_step(b:int, i:int) -> int =
-  let round = rd64(b, 88) in
+  let round = bslice_get_u64_le(b, 88) in
   let x = aes_shift_col(b, i) in
   let m = round == 14 ? x : aes_mix(x) in
   gw_set(b, 60 + i, u32_xor(m, gw_get(b, 4 * round + i)));
@@ -831,7 +808,7 @@ fn aes_round_step(b:int, i:int) -> int =
 effect(mmap)
 fn aes_round(b:int, i:int) -> int =
   let b0 = iterate(aes_sub_step, 4, b) in
-  iterate(aes_round_step, 4, wr64(b0, 88, i + 1));
+  iterate(aes_round_step, 4, bslice_put_u64_le_ret(b0, 88, i + 1));
 
 effect(mmap)
 fn aes_initial_step(b:int, i:int) -> int =
@@ -906,8 +883,8 @@ fn gcm_ghash_padded(b:int, off:int, len:int) -> int =
 
 effect(mmap)
 fn gcm_ct_hash_step(b:int, blk:int) -> int =
-  let ct_off = rd64(b, 96) in
-  let ct_len = rd64(b, 104) in
+  let ct_off = bslice_get_u64_le(b, 96) in
+  let ct_len = bslice_get_u64_le(b, 104) in
   let pos = blk * 16 in
   let rem = ct_len - pos in
   let take = rem >= 16 ? 16 : rem in
@@ -916,16 +893,16 @@ fn gcm_ct_hash_step(b:int, blk:int) -> int =
 // AES-256-CTR decrypt single block blk (counter = 2 + blk)
 effect(mmap)
 fn gcm_ctr_dec_step(b:int, blk:int) -> int =
-  let ct_off = rd64(b, 96) in
-  let ct_len = rd64(b, 104) in
-  let pt_off = rd64(b, 72) in
+  let ct_off = bslice_get_u64_le(b, 96) in
+  let ct_len = bslice_get_u64_le(b, 104) in
+  let pt_off = bslice_get_u64_le(b, 72) in
   let pos = blk * 16 in
   let rem = ct_len - pos in
   let take = rem >= 16 ? 16 : rem in
   let b0 = copy_bytes(b, 1536 + 88 * 4, 1536 + 60 * 4, 12) in
   let b1 = gw_set(b0, 63, 2 + blk) in
   let b2 = aes256_block(b1) in
-  let b3 = wr64(wr64(b2, 120, pos), 88, take) in
+  let b3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 120, pos), 88, take) in
   // XOR up to 16 bytes
   let ks = 1536 + 60 * 4 in
   let i = 0 in
@@ -961,7 +938,7 @@ fn aes256_gcm_open(b:int, key_off:int, nonce_off:int, aad_off:int, ct_off:int, c
   let b1 = gcm_ghash_padded(b0, aad_off, 5) in
   // GHASH(CT blocks)
   let nblk = (ct_len + 15) >> 4 in
-  let b2 = nblk == 0 ? b1 : iterate(gcm_ct_hash_step, nblk, wr64(wr64(b1, 96, ct_off), 104, ct_len)) in
+  let b2 = nblk == 0 ? b1 : iterate(gcm_ct_hash_step, nblk, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 96, ct_off), 104, ct_len)) in
   // GHASH(bit_len(AAD) || bit_len(CT)) as two BE64
   let b3 = zero_bytes(b2, 1536 + 84 * 4, 16) in
   let b4 = gw_set(b3, 85, 40) in
@@ -970,7 +947,7 @@ fn aes256_gcm_open(b:int, key_off:int, nonce_off:int, aad_off:int, ct_off:int, c
   let b7 = iterate(gcm_tag_xor_step, 4, b6) in
   let ok = ct_eq(b7, 1920, ct_off + ct_len, 16) in
   ok != 1 ? 0 : (
-    let b8 = nblk == 0 ? b7 : iterate(gcm_ctr_dec_step, nblk, wr64(wr64(wr64(b7, 96, ct_off), 104, ct_len), 72, pt_off)) in
+    let b8 = nblk == 0 ? b7 : iterate(gcm_ctr_dec_step, nblk, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b7, 96, ct_off), 104, ct_len), 72, pt_off)) in
     1 + b8 * 0
   );
 
@@ -980,9 +957,9 @@ fn aes256_gcm_seal(b:int, key_off:int, nonce_off:int, pt_off:int, pt_len:int, ou
   let b0 = wr8(wr8(wr8(wr16be(b, out_rec_off + 3, pt_len + 16), out_rec_off, 23), out_rec_off + 1, 3), out_rec_off + 2, 3) in
   let b1 = gcm_init_from_key_nonce(b0, key_off, nonce_off) in
   let nblk = (pt_len + 15) >> 4 in
-  let b2 = nblk == 0 ? b1 : iterate(gcm_ctr_dec_step, nblk, wr64(wr64(wr64(b1, 96, pt_off), 104, pt_len), 72, out_rec_off + 5)) in
+  let b2 = nblk == 0 ? b1 : iterate(gcm_ctr_dec_step, nblk, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 96, pt_off), 104, pt_len), 72, out_rec_off + 5)) in
   let b3 = gcm_ghash_padded(b2, out_rec_off, 5) in
-  let b4 = nblk == 0 ? b3 : iterate(gcm_ct_hash_step, nblk, wr64(wr64(b3, 96, out_rec_off + 5), 104, pt_len)) in
+  let b4 = nblk == 0 ? b3 : iterate(gcm_ct_hash_step, nblk, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b3, 96, out_rec_off + 5), 104, pt_len)) in
   let b5 = zero_bytes(b4, 1536 + 84 * 4, 16) in
   let b6 = gw_set(gw_set(b5, 85, 40), 87, pt_len * 8) in
   let b7 = iterate(gcm_tag_xor_step, 4, gcm_hash_block(b6)) in
@@ -991,14 +968,14 @@ fn aes256_gcm_seal(b:int, key_off:int, nonce_off:int, pt_off:int, pt_len:int, ou
 // ---- TLS 1.3 Nonce derivation: nonce = iv XOR padded_be64(seq) ----
 effect(mmap)
 fn make_tls13_nonce_step(b:int, i:int) -> int =
-  let seq = rd64(b, 80) in
-  let iv_off = rd64(b, 2296) in
+  let seq = bslice_get_u64_le(b, 80) in
+  let iv_off = bslice_get_u64_le(b, 2296) in
   let sb = i < 4 ? 0 : ((seq >> ((11 - i) * 8)) & 255) in
   wr8(b, 1328 + i, rd8(b, iv_off + i) ^ sb);
 
 effect(mmap)
 fn make_tls13_nonce_from(b:int, iv_off:int, seq:int) -> int =
-  iterate(make_tls13_nonce_step, 12, wr64(wr64(b, 2296, iv_off), 80, seq));
+  iterate(make_tls13_nonce_step, 12, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2296, iv_off), 80, seq));
 
 effect(mmap)
 fn make_tls13_nonce(b:int, seq:int) -> int =
@@ -1013,10 +990,10 @@ fn hex_nib(ch:int) -> int =
 
 effect(mmap)
 fn parse_spki_pin_step(b:int, i:int) -> int =
-  rd64(b, 2288) != 1 ? b : (
+  bslice_get_u64_le(b, 2288) != 1 ? b : (
     let hi = hex_nib(cli_argv_byte(2, i * 2)) in
     let lo = hex_nib(cli_argv_byte(2, i * 2 + 1)) in
-    (hi < 0 || lo < 0) ? wr64(b, 2288, 2) : wr8(b, 2224 + i, (hi << 4) | lo)
+    (hi < 0 || lo < 0) ? bslice_put_u64_le_ret(b, 2288, 2) : wr8(b, 2224 + i, (hi << 4) | lo)
   );
 
 // Encrypted HTTP/1.1 GET inner plaintext (56B HTTP + 1B inner_ct=23 = 57B at o)
@@ -1080,52 +1057,52 @@ fn build_client_hello(b:int) -> int =
 // Parse CLI port
 effect(mmap)
 fn parse_port_step(b:int, idx:int) -> int =
-  let st = rd64(b, 8) in
+  let st = bslice_get_u64_le(b, 8) in
   st != 0 ? b : (
     let ch = cli_argv_byte(1, idx) in
-    ch == 0 ? wr64(b, 8, 1) : (
-      (ch < 48 || ch > 57) ? wr64(b, 8, 2) : (
-        let nxt = rd64(b, 0) * 10 + (ch - 48) in
-        nxt > 65535 ? wr64(b, 8, 2) : wr64(b, 0, nxt)
+    ch == 0 ? bslice_put_u64_le_ret(b, 8, 1) : (
+      (ch < 48 || ch > 57) ? bslice_put_u64_le_ret(b, 8, 2) : (
+        let nxt = bslice_get_u64_le(b, 0) * 10 + (ch - 48) in
+        nxt > 65535 ? bslice_put_u64_le_ret(b, 8, 2) : bslice_put_u64_le_ret(b, 0, nxt)
       )
     )
   );
 
 effect(net_tcp, read, mmap)
 fn recv_connect_step(b:int, step_i:int) -> int =
-  rd64(b, 32) != 0 ? b : (
-    let fd = rd64(b, 16) in
-    let tot = rd64(b, 24) in
+  bslice_get_u64_le(b, 32) != 0 ? b : (
+    let fd = bslice_get_u64_le(b, 16) in
+    let tot = bslice_get_u64_le(b, 24) in
     let rem = 1024 - tot in
-    rem <= 0 ? wr64(b, 32, 1) : (
+    rem <= 0 ? bslice_put_u64_le_ret(b, 32, 1) : (
       let n = sys_read(fd, b + 8192 + tot, rem) in
-      n <= 0 ? wr64(b, 32, 1) : (
+      n <= 0 ? bslice_put_u64_le_ret(b, 32, 1) : (
         let nt = tot + n in
-        let b1 = wr64(b, 24, nt) in
-        nt >= 12 ? wr64(b1, 32, 1) : b1
+        let b1 = bslice_put_u64_le_ret(b, 24, nt) in
+        nt >= 12 ? bslice_put_u64_le_ret(b1, 32, 1) : b1
       )
     )
   );
 
 effect(net_tcp, read, mmap)
 fn recv_tls_step(b:int, step_i:int) -> int =
-  rd64(b, 48) != 0 ? b : (
-    let fd = rd64(b, 16) in
-    let tot = rd64(b, 40) in
+  bslice_get_u64_le(b, 48) != 0 ? b : (
+    let fd = bslice_get_u64_le(b, 16) in
+    let tot = bslice_get_u64_le(b, 40) in
     let rem = 4096 - tot in
-    rem <= 0 ? wr64(b, 48, 1) : (
+    rem <= 0 ? bslice_put_u64_le_ret(b, 48, 1) : (
       let n = sys_read(fd, b + 20480 + tot, rem) in
-      n <= 0 ? wr64(b, 48, 1) : (
+      n <= 0 ? bslice_put_u64_le_ret(b, 48, 1) : (
         let nt = tot + n in
-        let b1 = wr64(b, 40, nt) in
+        let b1 = bslice_put_u64_le_ret(b, 40, nt) in
         nt < 5 ? b1 : (
           let r1_type = rd8(b1, 20480) in
-          (r1_type != 22 && r1_type != 21) ? wr64(b1, 48, 1) : (
+          (r1_type != 22 && r1_type != 21) ? bslice_put_u64_le_ret(b1, 48, 1) : (
           let r1_end = 5 + rd16be(b1, 20483) in
-          (r1_type == 21 && nt >= r1_end) ? wr64(b1, 48, 1) : (
+          (r1_type == 21 && nt >= r1_end) ? bslice_put_u64_le_ret(b1, 48, 1) : (
             nt < r1_end + 5 ? b1 : (
               let r2_end = r1_end + 5 + rd16be(b1, 20480 + r1_end + 3) in
-              nt >= r2_end ? wr64(b1, 48, 1) : b1
+              nt >= r2_end ? bslice_put_u64_le_ret(b1, 48, 1) : b1
             )
           ))
         )
@@ -1145,33 +1122,33 @@ fn is_http_200_at(b:int, o:int, total:int) -> int =
 // Scan up to 16 ServerHello extensions for key_share (0x0033, group 0x001d, len 32)
 effect(mmap)
 fn find_ks_step(b:int, _i:int) -> int =
-  let found = rd64(b, 72) in
-  let pos = rd64(b, 56) in
-  let end = rd64(b, 64) in
+  let found = bslice_get_u64_le(b, 72) in
+  let pos = bslice_get_u64_le(b, 56) in
+  let end = bslice_get_u64_le(b, 64) in
   (found != 0 || pos + 4 > end) ? b : (
     let et = rd16be(b, pos) in
     let el = rd16be(b, pos + 2) in
-    pos + 4 + el > end ? wr64(b, 56, end) : (
+    pos + 4 + el > end ? bslice_put_u64_le_ret(b, 56, end) : (
       et == 51
-        ? wr64(wr64(b, 72, pos), 56, end)
-        : wr64(b, 56, pos + 4 + el)
+        ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 72, pos), 56, end)
+        : bslice_put_u64_le_ret(b, 56, pos + 4 + el)
     )
   );
 
 effect(net_tcp, read, mmap)
 fn recv_tls_http_step(b:int, step_i:int) -> int =
-  rd64(b, 48) != 0 ? b : (
-    let fd = rd64(b, 16) in
-    let tot = rd64(b, 40) in
+  bslice_get_u64_le(b, 48) != 0 ? b : (
+    let fd = bslice_get_u64_le(b, 16) in
+    let tot = bslice_get_u64_le(b, 40) in
     let rem = 4096 - tot in
-    rem <= 0 ? wr64(b, 48, 1) : (
+    rem <= 0 ? bslice_put_u64_le_ret(b, 48, 1) : (
       let n = sys_read(fd, b + 24576 + tot, rem) in
-      n <= 0 ? wr64(b, 48, 1) : (
+      n <= 0 ? bslice_put_u64_le_ret(b, 48, 1) : (
         let nt = tot + n in
-        let b1 = wr64(b, 40, nt) in
+        let b1 = bslice_put_u64_le_ret(b, 40, nt) in
         nt < 5 ? b1 : (
           let r_end = 5 + rd16be(b1, 24579) in
-          nt >= r_end ? wr64(b1, 48, 1) : b1
+          nt >= r_end ? bslice_put_u64_le_ret(b1, 48, 1) : b1
         )
       )
     )
@@ -1179,8 +1156,8 @@ fn recv_tls_http_step(b:int, step_i:int) -> int =
 
 effect(net_tcp, read, write, close, mmap)
 fn recv_and_check_http200(b:int) -> int =
-  let b1 = iterate(recv_tls_http_step, 32, wr64(wr64(b, 40, 0), 48, 0)) in
-  let rtot = rd64(b1, 40) in
+  let b1 = iterate(recv_tls_http_step, 32, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 40, 0), 48, 0)) in
+  let rtot = bslice_get_u64_le(b1, 40) in
   let ro = 24576 in
   rtot < 22 ? 9 : (
     let rtype = rd8(b1, ro) in
@@ -1189,8 +1166,8 @@ fn recv_and_check_http200(b:int) -> int =
         let rlen = rd16be(b1, ro + 3) in
         (rlen < 17 || 5 + rlen > rtot) ? 9 : (
           let rct_len = rlen - 16 in
-          let sseq = rd64(b1, 2304) in
-          let b2 = make_tls13_nonce(wr64(b1, 2304, sseq + 1), sseq) in
+          let sseq = bslice_get_u64_le(b1, 2304) in
+          let b2 = make_tls13_nonce(bslice_put_u64_le_ret(b1, 2304, sseq + 1), sseq) in
           let rok = aes256_gcm_open(b2, 1280, 1328, ro, ro + 5, rct_len, 32768) in
           rok != 1 ? 11 : (
             rd8(b2, 32768 + rct_len - 1) != 23 ? 12 : (
@@ -1210,17 +1187,17 @@ fn handle_key_update(b:int, rct_len:int) -> int =
       let req = rd8(b, 32772) in
       (req != 0 && req != 1) ? 15 : (
         // Ratchet server traffic secret & reset server seq=0
-        let b1 = wr64(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
+        let b1 = bslice_put_u64_le_ret(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
         req == 0 ? recv_and_check_http200(b1) : (
           // Respond with KeyUpdate(update_not_requested=0) encrypted under current c_key/c_iv/c_seq, then ratchet client
           let b2 = wr8(wr8(wr8(wr8(wr8(wr8(b1, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
-          let cseq = rd64(b2, 2312) in
-          let b3 = make_tls13_nonce_from(wr64(b2, 2312, cseq + 1), 2112, cseq) in
+          let cseq = bslice_get_u64_le(b2, 2312) in
+          let b3 = make_tls13_nonce_from(bslice_put_u64_le_ret(b2, 2312, cseq + 1), 2112, cseq) in
           let b4 = aes256_gcm_seal(b3, 2080, 1328, 16512, 6, 16384) in
-          let fd = rd64(b4, 16) in
+          let fd = bslice_get_u64_le(b4, 16) in
           let sw = sys_write(fd, b4 + 16384, 27) in
           sw != 27 ? 7 : (
-            let b5 = wr64(tls13_ratchet_secret(b4, 2048, 2080, 2112), 2312, 0) in
+            let b5 = bslice_put_u64_le_ret(tls13_ratchet_secret(b4, 2048, 2080, 2112), 2312, 0) in
             recv_and_check_http200(b5)
           )
         )
@@ -1251,22 +1228,22 @@ fn is_gsvm_at(b:int, o:int, total:int) -> int =
 
 effect(mmap)
 fn mux_fail(b:int, code:int) -> int =
-  wr64(wr64(b, 2368, 2), 2376, code);
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2368, 2), 2376, code);
 
 effect(mmap)
 fn mux_replay_update(b:int, seq:int) -> int =
-  let init = rd64(b, 2320) in
-  init == 0 ? wr64(wr64(wr64(b, 2320, 1), 2328, seq), 2336, 1) : (
-    let maxs = rd64(b, 2328) in
-    let win = rd64(b, 2336) in
+  let init = bslice_get_u64_le(b, 2320) in
+  init == 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2320, 1), 2328, seq), 2336, 1) : (
+    let maxs = bslice_get_u64_le(b, 2328) in
+    let win = bslice_get_u64_le(b, 2336) in
     seq > maxs ? (
       let d = seq - maxs in
       let nw = d >= 64 ? 1 : ((win << d) | 1) in
-      wr64(wr64(b, 2328, seq), 2336, nw)
+      bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2328, seq), 2336, nw)
     ) : (
       let d = maxs - seq in
       d >= 64 ? mux_fail(b, 16) : (
-        ((win >> d) & 1) != 0 ? mux_fail(b, 16) : wr64(b, 2336, win | (1 << d))
+        ((win >> d) & 1) != 0 ? mux_fail(b, 16) : bslice_put_u64_le_ret(b, 2336, win | (1 << d))
       )
     )
   );
@@ -1274,20 +1251,20 @@ fn mux_replay_update(b:int, seq:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 fn mux_send_ku_and_ratchet_both(b:int) -> int =
   let b1 = wr8(wr8(wr8(wr8(wr8(wr8(b, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
-  let cseq = rd64(b1, 2312) in
-  let b2 = make_tls13_nonce_from(wr64(b1, 2312, cseq + 1), 2112, cseq) in
+  let cseq = bslice_get_u64_le(b1, 2312) in
+  let b2 = make_tls13_nonce_from(bslice_put_u64_le_ret(b1, 2312, cseq + 1), 2112, cseq) in
   let b3 = aes256_gcm_seal(b2, 2080, 1328, 16512, 6, 16384) in
-  let fd = rd64(b3, 16) in
+  let fd = bslice_get_u64_le(b3, 16) in
   let sw = sys_write(fd, b3 + 16384, 27) in
   sw != 27 ? mux_fail(b3, 7) : (
-    let b4 = wr64(tls13_ratchet_secret(b3, 2048, 2080, 2112), 2312, 0) in
-    let b5 = wr64(tls13_ratchet_secret(b4, 1248, 1280, 1312), 2304, 0) in
-    wr64(wr64(wr64(b5, 2344, 0), 2352, 0), 2360, rd64(b5, 2360) + 1)
+    let b4 = bslice_put_u64_le_ret(tls13_ratchet_secret(b3, 2048, 2080, 2112), 2312, 0) in
+    let b5 = bslice_put_u64_le_ret(tls13_ratchet_secret(b4, 1248, 1280, 1312), 2304, 0) in
+    bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b5, 2344, 0), 2352, 0), 2360, bslice_get_u64_le(b5, 2360) + 1)
   );
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_maybe_rekey(b:int) -> int =
-  (rd64(b, 2344) >= 4 || rd64(b, 2352) >= 256) ? mux_send_ku_and_ratchet_both(b) : b;
+  (bslice_get_u64_le(b, 2344) >= 4 || bslice_get_u64_le(b, 2352) >= 256) ? mux_send_ku_and_ratchet_both(b) : b;
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_send_frame(b:int, ftype:int, sid:int, seq:int, plen:int, p_off:int) -> int =
@@ -1297,22 +1274,22 @@ fn mux_send_frame(b:int, ftype:int, sid:int, seq:int, plen:int, p_off:int) -> in
   let b3 = plen > 0 ? copy_bytes(b2, p_off, 18444, plen) : b2 in
   let b4 = wr8(b3, 18444 + plen, 23) in
   let inner_len = 13 + plen in
-  let cseq = rd64(b4, 2312) in
-  let b5 = make_tls13_nonce_from(wr64(b4, 2312, cseq + 1), 2112, cseq) in
+  let cseq = bslice_get_u64_le(b4, 2312) in
+  let b5 = make_tls13_nonce_from(bslice_put_u64_le_ret(b4, 2312, cseq + 1), 2112, cseq) in
   let b6 = aes256_gcm_seal(b5, 2080, 1328, 18432, inner_len, 16384) in
   let wire_len = 5 + inner_len + 16 in
-  let fd = rd64(b6, 16) in
+  let fd = bslice_get_u64_le(b6, 16) in
   let sw = sys_write(fd, b6 + 16384, wire_len) in
   sw != wire_len ? mux_fail(b6, 7) : b6;
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_handle_fin(b:int, sid:int, seq:int) -> int =
-  let t0 = wr16be(b, 16768, rd64(b, 2384) & 65535) in
-  let t1 = wr16be(t0, 16770, rd64(b, 2360) & 65535) in
-  let t2 = wr16be(t1, 16772, rd64(b, 2392) & 65535) in
-  let t3 = wr16be(t2, 16774, rd64(b, 2400) & 65535) in
+  let t0 = wr16be(b, 16768, bslice_get_u64_le(b, 2384) & 65535) in
+  let t1 = wr16be(t0, 16770, bslice_get_u64_le(b, 2360) & 65535) in
+  let t2 = wr16be(t1, 16772, bslice_get_u64_le(b, 2392) & 65535) in
+  let t3 = wr16be(t2, 16774, bslice_get_u64_le(b, 2400) & 65535) in
   let b1 = mux_send_frame(t3, 5, sid, seq, 8, 16768) in
-  rd64(b1, 2368) != 0 ? b1 : wr64(b1, 2368, 1);
+  bslice_get_u64_le(b1, 2368) != 0 ? b1 : bslice_put_u64_le_ret(b1, 2368, 1);
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_handle_peer_ku(b:int, rct_len:int) -> int =
@@ -1320,16 +1297,16 @@ fn mux_handle_peer_ku(b:int, rct_len:int) -> int =
     (rd8(b, 32768) != 24 || rd8(b, 32769) != 0 || rd8(b, 32770) != 0 || rd8(b, 32771) != 1) ? mux_fail(b, 15) : (
       let req = rd8(b, 32772) in
       (req != 0 && req != 1) ? mux_fail(b, 15) : (
-        let b1 = wr64(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
-        let b2 = ev_mark_mask(wr64(wr64(wr64(b1, 2344, 0), 2352, 0), 2360, rd64(b1, 2360) + 1), 4) in
+        let b1 = bslice_put_u64_le_ret(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
+        let b2 = ev_mark_mask(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 2344, 0), 2352, 0), 2360, bslice_get_u64_le(b1, 2360) + 1), 4) in
         req == 0 ? b2 : (
           let b3 = wr8(wr8(wr8(wr8(wr8(wr8(b2, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
-          let cseq = rd64(b3, 2312) in
-          let b4 = make_tls13_nonce_from(wr64(b3, 2312, cseq + 1), 2112, cseq) in
+          let cseq = bslice_get_u64_le(b3, 2312) in
+          let b4 = make_tls13_nonce_from(bslice_put_u64_le_ret(b3, 2312, cseq + 1), 2112, cseq) in
           let b5 = aes256_gcm_seal(b4, 2080, 1328, 16512, 6, 16384) in
-          let fd = rd64(b5, 16) in
+          let fd = bslice_get_u64_le(b5, 16) in
           let sw = sys_write(fd, b5 + 16384, 27) in
-          sw != 27 ? mux_fail(b5, 7) : wr64(tls13_ratchet_secret(b5, 2048, 2080, 2112), 2312, 0)
+          sw != 27 ? mux_fail(b5, 7) : bslice_put_u64_le_ret(tls13_ratchet_secret(b5, 2048, 2080, 2112), 2312, 0)
         )
       )
     )
@@ -1368,7 +1345,7 @@ fn send_active_probe_decoy(b:int) -> int =
   let d17 = wr8(d16, 18449, 10) in
   let d18 = wr8(d17, 18450, 13) in
   let d19 = wr8(d18, 18451, 10) in
-  let w = sys_write(rd64(d19, 16), d19 + 18432, 20) in
+  let w = sys_write(bslice_get_u64_le(d19, 16), d19 + 18432, 20) in
   8 + w * 0;
 
 
@@ -1392,27 +1369,27 @@ fn send_active_probe_decoy(b:int) -> int =
 //   3584..3631 = tkt_out_buf[48]
 effect(mmap)
 fn fair_zero_step(b:int, i:int) -> int =
-  let b0 = wr64(wr64(b, 2416 + i * 8, 0), 2544 + i * 8, 0) in
-  let b1 = wr64(wr64(b0, 2704 + i * 8, 0), 2832 + i * 8, 1) in
-  wr64(b1, 2960 + i * 8, 0);
+  let b0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2416 + i * 8, 0), 2544 + i * 8, 0) in
+  let b1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b0, 2704 + i * 8, 0), 2832 + i * 8, 1) in
+  bslice_put_u64_le_ret(b1, 2960 + i * 8, 0);
 
 effect(mmap)
 fn fair_replenish_step(b:int, i:int) -> int =
-  wr64(b, 2704 + i * 8, 0);
+  bslice_put_u64_le_ret(b, 2704 + i * 8, 0);
 
 effect(mmap)
 fn tkt_zero_step(b:int, i:int) -> int =
-  wr64(b, 3408 + i * 8, 0);
+  bslice_put_u64_le_ret(b, 3408 + i * 8, 0);
 
 effect(mmap)
 fn tkt_scan_step(b:int, i:int) -> int =
-  rd64(b, 3408 + i * 8) == 0 ? b : (
-    ct_eq(b, 3536, 3152 + i * 32, 32) == 1 ? wr64(b, 3128, 1) : b
+  bslice_get_u64_le(b, 3408 + i * 8) == 0 ? b : (
+    ct_eq(b, 3536, 3152 + i * 32, 32) == 1 ? bslice_put_u64_le_ret(b, 3128, 1) : b
   );
 
 effect(net_tcp, read, write, close, mmap)
 fn tkt_handle_issue(b:int, sid:int, seq:int, plen:int) -> int =
-  plen != 16 ? mux_fail(wr64(b, 3120, rd64(b, 3120) + 1), 19) : (
+  plen != 16 ? mux_fail(bslice_put_u64_le_ret(b, 3120, bslice_get_u64_le(b, 3120) + 1), 19) : (
     let b0 = copy_bytes(b, 32780, 3584, 16) in
     let b1 = hmac_sha256(b0, 3472, 32, 3584, 16, 3600) in
     mux_send_frame(b1, 11, sid, seq, 48, 3584)
@@ -1420,21 +1397,21 @@ fn tkt_handle_issue(b:int, sid:int, seq:int, plen:int) -> int =
 
 effect(net_tcp, read, write, close, mmap)
 fn tkt_handle_resume(b:int, sid:int, seq:int, plen:int) -> int =
-  plen != 52 ? mux_fail(wr64(b, 3120, rd64(b, 3120) + 1), 19) : (
+  plen != 52 ? mux_fail(bslice_put_u64_le_ret(b, 3120, bslice_get_u64_le(b, 3120) + 1), 19) : (
     let now_ep = rd32be(b, 32780) in
     let iss_ep = rd32be(b, 32784) in
     let ttl_ep = rd32be(b, 32788) in
     let b1 = hmac_sha256(b, 3472, 32, 32784, 16, 3504) in
-    ct_eq(b1, 3504, 32800, 32) != 1 ? mux_fail(wr64(b1, 3120, rd64(b1, 3120) + 1), 19) : (
-      (now_ep < iss_ep || now_ep > iss_ep + ttl_ep) ? mux_fail(wr64(b1, 3120, rd64(b1, 3120) + 1), 20) : (
+    ct_eq(b1, 3504, 32800, 32) != 1 ? mux_fail(bslice_put_u64_le_ret(b1, 3120, bslice_get_u64_le(b1, 3120) + 1), 19) : (
+      (now_ep < iss_ep || now_ep > iss_ep + ttl_ep) ? mux_fail(bslice_put_u64_le_ret(b1, 3120, bslice_get_u64_le(b1, 3120) + 1), 20) : (
         let b2 = sha256_digest(b1, 32784, 48, 3536) in
-        let b3 = iterate(tkt_scan_step, 8, wr64(b2, 3128, 0)) in
-        rd64(b3, 3128) == 1 ? mux_fail(wr64(b3, 3120, rd64(b3, 3120) + 1), 21) : (
-          let slot = rd64(b3, 3104) & 7 in
+        let b3 = iterate(tkt_scan_step, 8, bslice_put_u64_le_ret(b2, 3128, 0)) in
+        bslice_get_u64_le(b3, 3128) == 1 ? mux_fail(bslice_put_u64_le_ret(b3, 3120, bslice_get_u64_le(b3, 3120) + 1), 21) : (
+          let slot = bslice_get_u64_le(b3, 3104) & 7 in
           let b4 = copy_bytes(b3, 3536, 3152 + slot * 32, 32) in
-          let b5 = wr64(b4, 3408 + slot * 8, 1) in
-          let b6 = wr64(wr64(b5, 3104, rd64(b5, 3104) + 1), 3112, rd64(b5, 3112) + 1) in
-          let b7 = wr16be(wr16be(wr16be(wr16be(b6, 3648, 1), 3650, rd64(b6, 3112) & 65535), 3652, slot), 3654, rd64(b6, 3120) & 65535) in
+          let b5 = bslice_put_u64_le_ret(b4, 3408 + slot * 8, 1) in
+          let b6 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b5, 3104, bslice_get_u64_le(b5, 3104) + 1), 3112, bslice_get_u64_le(b5, 3112) + 1) in
+          let b7 = wr16be(wr16be(wr16be(wr16be(b6, 3648, 1), 3650, bslice_get_u64_le(b6, 3112) & 65535), 3652, slot), 3654, bslice_get_u64_le(b6, 3120) & 65535) in
           mux_send_frame(b7, 12, sid, seq, 8, 3648)
         )
       )
@@ -1443,22 +1420,22 @@ fn tkt_handle_resume(b:int, sid:int, seq:int, plen:int) -> int =
 
 effect(mmap)
 fn relay_zero_stream_step(b:int, i:int) -> int =
-  wr64(wr64(b, 2416 + i * 8, 0), 2544 + i * 8, 0);
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2416 + i * 8, 0), 2544 + i * 8, 0);
 
 effect(net_tcp, read, write, close, mmap)
 fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let dst_sid = flags & 15 in
-  let src_st = rd64(b, 2416 + sid * 8) in
+  let src_st = bslice_get_u64_le(b, 2416 + sid * 8) in
   ftype == 7 ? (
-    let b1 = wr64(wr64(wr64(b, 2416 + sid * 8, 2), 2544 + sid * 8, 0), 2672, rd64(b, 2672) + 1) in
+    let b1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2416 + sid * 8, 2), 2544 + sid * 8, 0), 2672, bslice_get_u64_le(b, 2672) + 1) in
     mux_send_frame(b1, 7, sid, seq, 0, 32780)
   ) : (
     ftype == 10 ? (
-      let b1 = wr64(b, 2416 + sid * 8, 1) in
+      let b1 = bslice_put_u64_le_ret(b, 2416 + sid * 8, 1) in
       mux_send_frame(b1, 10, sid, seq, 0, 32780)
     ) : (
       ftype == 9 ? (
-        let b1 = wr64(b, 2544 + sid * 8, 0) in
+        let b1 = bslice_put_u64_le_ret(b, 2544 + sid * 8, 0) in
         mux_send_frame(b1, 9, sid, seq, 0, 32780)
       ) : (
         src_st != 0 ? (
@@ -1469,46 +1446,46 @@ fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> in
           ftype == 13 ? (
             let w_raw = flags & 15 in
             let w_cl = (w_raw < 1 ? 1 : (w_raw > 8 ? 8 : w_raw)) in
-            mux_send_frame(wr64(b, 2832 + sid * 8, w_cl), 13, sid, seq, 0, 32780)
+            mux_send_frame(bslice_put_u64_le_ret(b, 2832 + sid * 8, w_cl), 13, sid, seq, 0, 32780)
           ) : (
           ftype == 14 ? (
             let b_rep = iterate(fair_replenish_step, 16, b) in
             mux_send_frame(b_rep, 14, sid, seq, 0, 32780)
           ) : (
           ftype == 1 ? (
-            let used = rd64(b, 2544 + sid * 8) in
-            let def_u = rd64(b, 2704 + sid * 8) in
-            let q_lim = rd64(b, 2832 + sid * 8) * 256 in
+            let used = bslice_get_u64_le(b, 2544 + sid * 8) in
+            let def_u = bslice_get_u64_le(b, 2704 + sid * 8) in
+            let q_lim = bslice_get_u64_le(b, 2832 + sid * 8) * 256 in
             (used + plen > 512 || def_u + plen > q_lim) ? (
-              let b1 = wr64(wr64(b, 2680, rd64(b, 2680) + 1), 3088, rd64(b, 3088) + 1) in
-              mux_send_frame(wr64(b1, 3096, (sid + 1) & 15), 8, sid, seq, 0, 32780)
+              let b1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2680, bslice_get_u64_le(b, 2680) + 1), 3088, bslice_get_u64_le(b, 3088) + 1) in
+              mux_send_frame(bslice_put_u64_le_ret(b1, 3096, (sid + 1) & 15), 8, sid, seq, 0, 32780)
             ) : (
-              let b1 = wr64(wr64(b, 2544 + sid * 8, used + plen), 2704 + sid * 8, def_u + plen) in
-              let b1s = wr64(wr64(b1, 2960 + sid * 8, rd64(b1, 2960 + sid * 8) + plen), 3096, sid) in
+              let b1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2544 + sid * 8, used + plen), 2704 + sid * 8, def_u + plen) in
+              let b1s = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 2960 + sid * 8, bslice_get_u64_le(b1, 2960 + sid * 8) + plen), 3096, sid) in
               let b2 = mux_send_frame(b1s, 1, sid, seq, plen, 32780) in
-              rd64(b2, 2368) != 0 ? b2 : mux_maybe_rekey(b2)
+              bslice_get_u64_le(b2, 2368) != 0 ? b2 : mux_maybe_rekey(b2)
             )
           ) : (
             ftype == 6 ? (
-              let dst_st = rd64(b, 2416 + dst_sid * 8) in
+              let dst_st = bslice_get_u64_le(b, 2416 + dst_sid * 8) in
               dst_st != 0 ? (
                 mux_send_frame(b, 7, dst_sid, seq, 0, 32780)
               ) : (
-                let dused = rd64(b, 2544 + dst_sid * 8) in
+                let dused = bslice_get_u64_le(b, 2544 + dst_sid * 8) in
                 dused + plen > 512 ? (
-                  let b1 = wr64(b, 2680, rd64(b, 2680) + 1) in
+                  let b1 = bslice_put_u64_le_ret(b, 2680, bslice_get_u64_le(b, 2680) + 1) in
                   mux_send_frame(b1, 8, dst_sid, seq, 0, 32780)
                 ) : (
-                  let b1 = wr64(wr64(b, 2544 + dst_sid * 8, dused + plen), 2384, rd64(b, 2384) | (1 << dst_sid)) in
-                  let b2 = wr64(b1, 2688, rd64(b1, 2688) + 1) in
+                  let b1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2544 + dst_sid * 8, dused + plen), 2384, bslice_get_u64_le(b, 2384) | (1 << dst_sid)) in
+                  let b2 = bslice_put_u64_le_ret(b1, 2688, bslice_get_u64_le(b1, 2688) + 1) in
                   let b3 = mux_send_frame(b2, 6, dst_sid, seq, plen, 32780) in
-                  rd64(b3, 2368) != 0 ? b3 : mux_maybe_rekey(b3)
+                  bslice_get_u64_le(b3, 2368) != 0 ? b3 : mux_maybe_rekey(b3)
                 )
               )
             ) : (
               ftype == 2 ? (
                 let b4 = mux_send_frame(b, 3, sid, seq, 0, 32780) in
-                rd64(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
+                bslice_get_u64_le(b4, 2368) != 0 ? b4 : mux_maybe_rekey(b4)
               ) : (
                 ftype == 5 ? mux_handle_fin(b, sid, seq) : mux_fail(b, 18)
               )
@@ -1534,32 +1511,32 @@ fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> in
 //   3848..3855 = ev_reply_buf[8]
 effect(mmap)
 fn tenant_zero_step(b:int, i:int) -> int =
-  wr64(wr64(wr64(b, 3712 + i * 8, 0), 3744 + i * 8, 0), 3776 + i * 8, 0);
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 3712 + i * 8, 0), 3744 + i * 8, 0), 3776 + i * 8, 0);
 
 effect(mmap)
 fn ev_drain_tenant_streams(b:int, i:int) -> int =
-  let tid = rd64(b, 3856) in
-  (i & 3) == tid ? wr64(wr64(b, 2704 + i * 8, 0), 2544 + i * 8, 0) : b;
+  let tid = bslice_get_u64_le(b, 3856) in
+  (i & 3) == tid ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2704 + i * 8, 0), 2544 + i * 8, 0) : b;
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_tenant_drain(b:int, sid:int, seq:int) -> int =
   let tid = sid & 3 in
-  let b1 = wr64(b, 3856, tid) in
+  let b1 = bslice_put_u64_le_ret(b, 3856, tid) in
   let b2 = iterate(ev_drain_tenant_streams, 16, b1) in
-  let b3 = wr64(wr64(b2, 3712 + tid * 8, 0), 3824, rd64(b2, 3824) + 1) in
-  let b4 = wr64(b3, 3840, 2) in
+  let b3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 3712 + tid * 8, 0), 3824, bslice_get_u64_le(b2, 3824) + 1) in
+  let b4 = bslice_put_u64_le_ret(b3, 3840, 2) in
   let r0 = wr16be(b4, 3848, tid) in
   let r1 = wr16be(r0, 3850, 0) in
-  let r2 = wr16be(r1, 3852, rd64(r1, 3744 + tid * 8) & 65535) in
-  let r3 = wr16be(r2, 3854, rd64(r2, 3776 + tid * 8) & 65535) in
+  let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 3744 + tid * 8) & 65535) in
+  let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 3776 + tid * 8) & 65535) in
   mux_send_frame(r3, 15, sid, seq, 8, 3848);
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_status(b:int, sid:int, seq:int) -> int =
-  let r0 = wr16be(b, 3848, rd64(b, 3840) & 65535) in
-  let r1 = wr16be(r0, 3850, rd64(r0, 3816) & 65535) in
-  let r2 = wr16be(r1, 3852, rd64(r1, 3832) & 65535) in
-  let r3 = wr16be(r2, 3854, rd64(r2, 3824) & 65535) in
+  let r0 = wr16be(b, 3848, bslice_get_u64_le(b, 3840) & 65535) in
+  let r1 = wr16be(r0, 3850, bslice_get_u64_le(r0, 3816) & 65535) in
+  let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 3832) & 65535) in
+  let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 3824) & 65535) in
   mux_send_frame(r3, 16, sid, seq, 8, 3848);
 
 
@@ -1569,19 +1546,19 @@ fn ev_handle_status(b:int, sid:int, seq:int) -> int =
 //   3872 = ev_accept_mask  (bit0=hs, bit1=tkt, bit2=ku, bit3=fair, bit4=drain, bit5=decoy, bit6=flip)
 effect(mmap)
 fn ev_loop_flip_ready(b:int) -> int =
-  rd64(b, 3864) == 1 ? 1 : 0;
+  bslice_get_u64_le(b, 3864) == 1 ? 1 : 0;
 
 effect(mmap)
 fn ev_mark_mask(b:int, bit:int) -> int =
-  wr64(b, 3872, rd64(b, 3872) | bit);
+  bslice_put_u64_le_ret(b, 3872, bslice_get_u64_le(b, 3872) | bit);
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_accept_gate(b:int, sid:int, seq:int, flags:int) -> int =
-  let b1 = (flags & 1) == 1 ? ev_mark_mask(wr64(b, 3864, 1), 64) : b in
-  let r0 = wr16be(b1, 3848, rd64(b1, 3864) & 65535) in
-  let r1 = wr16be(r0, 3850, rd64(r0, 3872) & 65535) in
-  let r2 = wr16be(r1, 3852, rd64(r1, 3112) & 65535) in
-  let r3 = wr16be(r2, 3854, rd64(r2, 3824) & 65535) in
+  let b1 = (flags & 1) == 1 ? ev_mark_mask(bslice_put_u64_le_ret(b, 3864, 1), 64) : b in
+  let r0 = wr16be(b1, 3848, bslice_get_u64_le(b1, 3864) & 65535) in
+  let r1 = wr16be(r0, 3850, bslice_get_u64_le(r0, 3872) & 65535) in
+  let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 3112) & 65535) in
+  let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 3824) & 65535) in
   mux_send_frame(r3, 17, sid, seq, 8, 3848);
 
 
@@ -1597,7 +1574,7 @@ fn ev_handle_accept_gate(b:int, sid:int, seq:int, flags:int) -> int =
 //   3984       = policy_mask       (bit0=lane_cc, bit1=pad_budget, bit2=degraded_seen)
 effect(mmap)
 fn policy_zero_step(b:int, i:int) -> int =
-  wr64(wr64(b, 3880 + i * 8, 0), 3912 + i * 8, 0);
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 3880 + i * 8, 0), 3912 + i * 8, 0);
 
 effect(mmap)
 fn policy_lane_cap(lane:int, degraded:int) -> int =
@@ -1609,36 +1586,36 @@ fn policy_lane_cap(lane:int, degraded:int) -> int =
 
 effect(mmap)
 fn policy_total_drops(b:int) -> int =
-  rd64(b, 3912) + rd64(b, 3920) + rd64(b, 3928) + rd64(b, 3936) + rd64(b, 3960);
+  bslice_get_u64_le(b, 3912) + bslice_get_u64_le(b, 3920) + bslice_get_u64_le(b, 3928) + bslice_get_u64_le(b, 3936) + bslice_get_u64_le(b, 3960);
 
 //   3992       = hyst_clean_cnt    (consecutive clean data frames in degraded mode)
 //   4000       = hyst_hold_reject_cnt (premature recover attempts held by hysteresis)
 //   4008       = hyst_threshold    (clean frames required before degraded->nominal, default 2)
 effect(mmap)
 fn policy_enter_degraded(b:int) -> int =
-  let bh = wr64(b, 3992, 0) in
-  rd64(bh, 3968) == 1 ? bh :
-  wr64(wr64(wr64(bh, 3968, 1), 3976, rd64(bh, 3976) + 1), 3984, rd64(bh, 3984) | 4);
+  let bh = bslice_put_u64_le_ret(b, 3992, 0) in
+  bslice_get_u64_le(bh, 3968) == 1 ? bh :
+  bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bh, 3968, 1), 3976, bslice_get_u64_le(bh, 3976) + 1), 3984, bslice_get_u64_le(bh, 3984) | 4);
 
 effect(mmap)
 fn policy_try_recover(b:int) -> int =
-  rd64(b, 3968) == 0 ? b : (
-    let thr = rd64(b, 4008) == 0 ? 2 : rd64(b, 4008) in
-    rd64(b, 3992) >= thr ? wr64(wr64(b, 3968, 0), 3992, 0) :
-    wr64(b, 4000, rd64(b, 4000) + 1)
+  bslice_get_u64_le(b, 3968) == 0 ? b : (
+    let thr = bslice_get_u64_le(b, 4008) == 0 ? 2 : bslice_get_u64_le(b, 4008) in
+    bslice_get_u64_le(b, 3992) >= thr ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 3968, 0), 3992, 0) :
+    bslice_put_u64_le_ret(b, 4000, bslice_get_u64_le(b, 4000) + 1)
   );
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_policy_matrix(b:int, sid:int, seq:int, flags:int) -> int =
-  let b0 = (flags & 1) != 0 ? wr64(wr64(b, 3984, rd64(b, 3984) | 3), 4008, 2) : b in
+  let b0 = (flags & 1) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 3984, bslice_get_u64_le(b, 3984) | 3), 4008, 2) : b in
   let b2 = (flags & 2) != 0 ? policy_enter_degraded(b0) : b0 in
   let b3 = (flags & 4) != 0 ? policy_try_recover(b2) : b2 in
-  let b4 = (flags & 8) != 0 ? iterate(policy_zero_step, 4, wr64(wr64(b3, 3952, 0), 3960, 0)) : b3 in
+  let b4 = (flags & 8) != 0 ? iterate(policy_zero_step, 4, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b3, 3952, 0), 3960, 0)) : b3 in
   let is_hyst = (flags & 16) != 0 ? 1 : 0 in
-  let r0 = wr16be(b4, 3848, (is_hyst == 1 ? rd64(b4, 3976) : rd64(b4, 3968)) & 65535) in
-  let r1 = wr16be(r0, 3850, (is_hyst == 1 ? rd64(r0, 3992) : rd64(r0, 3984)) & 65535) in
-  let r2 = wr16be(r1, 3852, (is_hyst == 1 ? rd64(r1, 4000) : rd64(r1, 3952)) & 65535) in
-  let r3 = wr16be(r2, 3854, (is_hyst == 1 ? rd64(r2, 2360) : policy_total_drops(r2)) & 65535) in
+  let r0 = wr16be(b4, 3848, (is_hyst == 1 ? bslice_get_u64_le(b4, 3976) : bslice_get_u64_le(b4, 3968)) & 65535) in
+  let r1 = wr16be(r0, 3850, (is_hyst == 1 ? bslice_get_u64_le(r0, 3992) : bslice_get_u64_le(r0, 3984)) & 65535) in
+  let r2 = wr16be(r1, 3852, (is_hyst == 1 ? bslice_get_u64_le(r1, 4000) : bslice_get_u64_le(r1, 3952)) & 65535) in
+  let r3 = wr16be(r2, 3854, (is_hyst == 1 ? bslice_get_u64_le(r2, 2360) : policy_total_drops(r2)) & 65535) in
   mux_send_frame(r3, 18, sid, seq, 8, 3848);
 
 // ---- Mission 4.4 Dynamic Path-MTU Adaptation & Half-Open Reaping (ftype=19) ----
@@ -1652,19 +1629,19 @@ fn mtu_step_down(cap:int) -> int =
 
 effect(mmap)
 fn mtu_reap_step(b:int, i:int) -> int =
-  let m = rd64(b, 4032) in
-  (m & (1 << i)) != 0 ? wr64(wr64(b, 4032, m ^ (1 << i)), 4040, rd64(b, 4040) + 1) : b;
+  let m = bslice_get_u64_le(b, 4032) in
+  (m & (1 << i)) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 4032, m ^ (1 << i)), 4040, bslice_get_u64_le(b, 4040) + 1) : b;
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_mtu_reap(b:int, sid:int, seq:int, flags:int) -> int =
-  let b0 = (flags & 1) != 0 ? (rd64(b, 4016) == 0 ? wr64(b, 4016, 1024) : b) : b in
-  let b1 = (flags & 2) != 0 ? wr64(b0, 4016, mtu_step_down(rd64(b0, 4016) == 0 ? 1024 : rd64(b0, 4016))) : b0 in
-  let b2 = (flags & 4) != 0 ? wr64(b1, 4032, rd64(b1, 4032) | (1 << sid)) : b1 in
+  let b0 = (flags & 1) != 0 ? (bslice_get_u64_le(b, 4016) == 0 ? bslice_put_u64_le_ret(b, 4016, 1024) : b) : b in
+  let b1 = (flags & 2) != 0 ? bslice_put_u64_le_ret(b0, 4016, mtu_step_down(bslice_get_u64_le(b0, 4016) == 0 ? 1024 : bslice_get_u64_le(b0, 4016))) : b0 in
+  let b2 = (flags & 4) != 0 ? bslice_put_u64_le_ret(b1, 4032, bslice_get_u64_le(b1, 4032) | (1 << sid)) : b1 in
   let b3 = (flags & 8) != 0 ? iterate(mtu_reap_step, 16, b2) : b2 in
-  let r0 = wr16be(b3, 3848, rd64(b3, 4016) & 65535) in
-  let r1 = wr16be(r0, 3850, rd64(r0, 4024) & 65535) in
-  let r2 = wr16be(r1, 3852, rd64(r1, 4032) & 65535) in
-  let r3 = wr16be(r2, 3854, rd64(r2, 4040) & 65535) in
+  let r0 = wr16be(b3, 3848, bslice_get_u64_le(b3, 4016) & 65535) in
+  let r1 = wr16be(r0, 3850, bslice_get_u64_le(r0, 4024) & 65535) in
+  let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 4032) & 65535) in
+  let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 4040) & 65535) in
   mux_send_frame(r3, 19, sid, seq, 8, 3848);
 
 // ---- Mission 4.4 Multi-Stream Priority Fairness & Backpressure Audit (ftype=20) ----
@@ -1678,12 +1655,12 @@ fn mtu_step_up(cap:int) -> int =
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_fairness_audit(b:int, sid:int, seq:int, flags:int) -> int =
-  let b0 = (flags & 1) != 0 ? wr64(wr64(wr64(wr64(b, 4048, 0), 4056, 0), 4064, 0), 4072, 0) : b in
-  let b1 = (flags & 2) != 0 ? wr64(b0, 4016, mtu_step_up(rd64(b0, 4016))) : b0 in
-  let r0 = wr16be(b1, 3848, rd64(b1, 4048) & 65535) in
-  let r1 = wr16be(r0, 3850, rd64(r0, 4056) & 65535) in
-  let r2 = wr16be(r1, 3852, rd64(r1, 4064) & 65535) in
-  let r3 = wr16be(r2, 3854, rd64(r2, 4072) & 65535) in
+  let b0 = (flags & 1) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 4048, 0), 4056, 0), 4064, 0), 4072, 0) : b in
+  let b1 = (flags & 2) != 0 ? bslice_put_u64_le_ret(b0, 4016, mtu_step_up(bslice_get_u64_le(b0, 4016))) : b0 in
+  let r0 = wr16be(b1, 3848, bslice_get_u64_le(b1, 4048) & 65535) in
+  let r1 = wr16be(r0, 3850, bslice_get_u64_le(r0, 4056) & 65535) in
+  let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 4064) & 65535) in
+  let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 4072) & 65535) in
   mux_send_frame(r3, 20, sid, seq, 8, 3848);
 
 // ---- Mission 4.4 Anti-Amplification Guard & Key-Epoch Rollback Rejection (ftype=21) ----
@@ -1694,22 +1671,22 @@ fn ev_handle_fairness_audit(b:int, sid:int, seq:int, flags:int) -> int =
 //   4232 = epoch_rollback_reject_cnt (rejected key-epoch rollback attempts)
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_amp_epoch(b:int, sid:int, seq:int, flags:int, plen:int) -> int =
-  let b0 = (flags & 1) != 0 ? wr64(b, 4200, rd64(b, 4200) + (plen == 0 ? 64 : plen)) : b in
+  let b0 = (flags & 1) != 0 ? bslice_put_u64_le_ret(b, 4200, bslice_get_u64_le(b, 4200) + (plen == 0 ? 64 : plen)) : b in
   let b1 = (flags & 2) != 0 ? (
-    let lim = rd64(b0, 4200) * 3 in
-    let tx = rd64(b0, 4208) in
-    tx + 256 > lim ? wr64(b0, 4216, rd64(b0, 4216) + 1) : wr64(b0, 4208, tx + 256)
+    let lim = bslice_get_u64_le(b0, 4200) * 3 in
+    let tx = bslice_get_u64_le(b0, 4208) in
+    tx + 256 > lim ? bslice_put_u64_le_ret(b0, 4216, bslice_get_u64_le(b0, 4216) + 1) : bslice_put_u64_le_ret(b0, 4208, tx + 256)
   ) : b0 in
-  let is_rb = ((flags & 4) != 0 && plen < rd64(b1, 4224)) ? 1 : 0 in
+  let is_rb = ((flags & 4) != 0 && plen < bslice_get_u64_le(b1, 4224)) ? 1 : 0 in
   let b2 = (flags & 4) != 0 ? (
-    is_rb == 1 ? wr64(b1, 4232, rd64(b1, 4232) + 1) : wr64(b1, 4224, plen)
+    is_rb == 1 ? bslice_put_u64_le_ret(b1, 4232, bslice_get_u64_le(b1, 4232) + 1) : bslice_put_u64_le_ret(b1, 4224, plen)
   ) : b1 in
-  let b3 = (flags & 8) != 0 ? wr64(wr64(b2, 4200, 0), 4208, 0) : b2 in
+  let b3 = (flags & 8) != 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 4200, 0), 4208, 0) : b2 in
   is_rb == 1 ? mux_send_frame(b3, 8, sid, seq, 0, 32780) : (
-    let r0 = wr16be(b3, 3848, rd64(b3, 4208) & 65535) in
-    let r1 = wr16be(r0, 3850, rd64(r0, 4216) & 65535) in
-    let r2 = wr16be(r1, 3852, rd64(r1, 4224) & 65535) in
-    let r3 = wr16be(r2, 3854, rd64(r2, 4232) & 65535) in
+    let r0 = wr16be(b3, 3848, bslice_get_u64_le(b3, 4208) & 65535) in
+    let r1 = wr16be(r0, 3850, bslice_get_u64_le(r0, 4216) & 65535) in
+    let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 4224) & 65535) in
+    let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 4232) & 65535) in
     mux_send_frame(r3, 21, sid, seq, 8, 3848)
   );
 
@@ -1721,24 +1698,24 @@ fn ev_handle_amp_epoch(b:int, sid:int, seq:int, flags:int, plen:int) -> int =
 //   4272 = reset_token_tag          (expected stateless-reset / migration token tag)
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_path_mig(b:int, sid:int, seq:int, flags:int, plen:int) -> int =
-  let b0 = (flags & 1) != 0 ? wr64(b, 4272, plen & 65535) : b in
-  let tok = rd64(b0, 4272) in
+  let b0 = (flags & 1) != 0 ? bslice_put_u64_le_ret(b, 4272, plen & 65535) : b in
+  let tok = bslice_get_u64_le(b0, 4272) in
   let bad_mig = ((flags & 2) != 0 && tok != 0 && plen != tok) ? 1 : 0 in
-  let b1 = ((flags & 2) != 0 && bad_mig == 0) ? wr64(wr64(b0, 4240, sid + 1), 4248, rd64(b0, 4248) + 1) : b0 in
+  let b1 = ((flags & 2) != 0 && bad_mig == 0) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b0, 4240, sid + 1), 4248, bslice_get_u64_le(b0, 4248) + 1) : b0 in
   let bad_rst = ((flags & 4) != 0 && plen != tok) ? 1 : 0 in
-  let b2 = bad_rst == 1 ? wr64(b1, 4256, rd64(b1, 4256) + 1) : b1 in
-  let b3 = (flags & 8) != 0 ? wr64(b2, 4264, rd64(b2, 4264) + 1) : b2 in
+  let b2 = bad_rst == 1 ? bslice_put_u64_le_ret(b1, 4256, bslice_get_u64_le(b1, 4256) + 1) : b1 in
+  let b3 = (flags & 8) != 0 ? bslice_put_u64_le_ret(b2, 4264, bslice_get_u64_le(b2, 4264) + 1) : b2 in
   (bad_mig == 1 || bad_rst == 1) ? mux_send_frame(b3, 8, sid, seq, 0, 32780) : (
-    let r0 = wr16be(b3, 3848, rd64(b3, 4240) & 65535) in
-    let r1 = wr16be(r0, 3850, rd64(r0, 4248) & 65535) in
-    let r2 = wr16be(r1, 3852, rd64(r1, 4256) & 65535) in
-    let r3 = wr16be(r2, 3854, rd64(r2, 4264) & 65535) in
+    let r0 = wr16be(b3, 3848, bslice_get_u64_le(b3, 4240) & 65535) in
+    let r1 = wr16be(r0, 3850, bslice_get_u64_le(r0, 4248) & 65535) in
+    let r2 = wr16be(r1, 3852, bslice_get_u64_le(r1, 4256) & 65535) in
+    let r3 = wr16be(r2, 3854, bslice_get_u64_le(r2, 4264) & 65535) in
     mux_send_frame(r3, 22, sid, seq, 8, 3848)
   );
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
-  let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  let b_ev = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 3816, bslice_get_u64_le(b, 3816) + 1), 3808, bslice_get_u64_le(b, 3808) | (1 << sid)), 3840, 1) in
   ftype == 22 ? ev_handle_path_mig(b_ev, sid, seq, flags, plen) : (
   ftype == 21 ? ev_handle_amp_epoch(b_ev, sid, seq, flags, plen) : (
   ftype == 20 ? ev_handle_fairness_audit(b_ev, sid, seq, flags) : (
@@ -1750,40 +1727,40 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
       (ftype == 1 || ftype == 6) ? (
         let t_sid = (ftype == 6 ? (flags & 15) : sid) in
         let tid = t_sid & 3 in
-        let mtu_cap = rd64(b_ev, 4016) in
+        let mtu_cap = bslice_get_u64_le(b_ev, 4016) in
         (mtu_cap > 0 && plen > mtu_cap) ? (
-          let bm0 = wr64(wr64(b_ev, 4024, rd64(b_ev, 4024) + 1), 4016, mtu_step_down(mtu_cap)) in
-          let bm1 = wr64(wr64(bm0, 3832, rd64(bm0, 3832) + 1), 4064, rd64(bm0, 4064) + 1) in
+          let bm0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b_ev, 4024, bslice_get_u64_le(b_ev, 4024) + 1), 4016, mtu_step_down(mtu_cap)) in
+          let bm1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bm0, 3832, bslice_get_u64_le(bm0, 3832) + 1), 4064, bslice_get_u64_le(bm0, 4064) + 1) in
           mux_send_frame(bm1, 8, t_sid, seq, 0, 32780)
         ) : (
-        let l_on = (rd64(b_ev, 3984) & 1) != 0 ? 1 : 0 in
-        let l_deg = rd64(b_ev, 3968) in
+        let l_on = (bslice_get_u64_le(b_ev, 3984) & 1) != 0 ? 1 : 0 in
+        let l_deg = bslice_get_u64_le(b_ev, 3968) in
         let l_cap = policy_lane_cap(tid, l_deg) in
-        let l_used = rd64(b_ev, 3880 + tid * 8) in
+        let l_used = bslice_get_u64_le(b_ev, 3880 + tid * 8) in
         (l_on == 1 && l_used + plen > l_cap) ? (
-          let bd0 = wr64(wr64(b_ev, 3912 + tid * 8, rd64(b_ev, 3912 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
-          let bd1 = wr64(policy_total_drops(bd0) >= 2 ? policy_enter_degraded(bd0) : bd0, 4064, rd64(bd0, 4064) + 1) in
+          let bd0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b_ev, 3912 + tid * 8, bslice_get_u64_le(b_ev, 3912 + tid * 8) + 1), 3832, bslice_get_u64_le(b_ev, 3832) + 1) in
+          let bd1 = bslice_put_u64_le_ret(policy_total_drops(bd0) >= 2 ? policy_enter_degraded(bd0) : bd0, 4064, bslice_get_u64_le(bd0, 4064) + 1) in
           mux_send_frame(bd1, 8, t_sid, seq, 0, 32780)
         ) : (
-          let tb = rd64(b_ev, 3712 + tid * 8) in
+          let tb = bslice_get_u64_le(b_ev, 3712 + tid * 8) in
           (l_on == 0 && tb + plen > 384) ? (
-            let bt = wr64(wr64(b_ev, 3744 + tid * 8, rd64(b_ev, 3744 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
+            let bt = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b_ev, 3744 + tid * 8, bslice_get_u64_le(b_ev, 3744 + tid * 8) + 1), 3832, bslice_get_u64_le(b_ev, 3832) + 1) in
             mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
           ) : (
-            let bl0 = wr64(b_ev, 3880 + tid * 8, l_used + plen) in
-            let bl_p = tid < 2 ? wr64(bl0, 4048, rd64(bl0, 4048) + 1) : wr64(bl0, 4056, rd64(bl0, 4056) + 1) in
-            let bl_r = (tid < 2 && rd64(bl_p, 4064) > 0) ? wr64(bl_p, 4072, rd64(bl_p, 4072) + 1) : bl_p in
-            let bl = (rd64(bl_r, 3968) == 1) ? wr64(bl_r, 3992, rd64(bl_r, 3992) + 1) : bl_r in
-            let ba = ev_mark_mask(wr64(wr64(bl, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(bl, 3776 + tid * 8) + plen), 8) in
+            let bl0 = bslice_put_u64_le_ret(b_ev, 3880 + tid * 8, l_used + plen) in
+            let bl_p = tid < 2 ? bslice_put_u64_le_ret(bl0, 4048, bslice_get_u64_le(bl0, 4048) + 1) : bslice_put_u64_le_ret(bl0, 4056, bslice_get_u64_le(bl0, 4056) + 1) in
+            let bl_r = (tid < 2 && bslice_get_u64_le(bl_p, 4064) > 0) ? bslice_put_u64_le_ret(bl_p, 4072, bslice_get_u64_le(bl_p, 4072) + 1) : bl_p in
+            let bl = (bslice_get_u64_le(bl_r, 3968) == 1) ? bslice_put_u64_le_ret(bl_r, 3992, bslice_get_u64_le(bl_r, 3992) + 1) : bl_r in
+            let ba = ev_mark_mask(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bl, 3712 + tid * 8, tb + plen), 3776 + tid * 8, bslice_get_u64_le(bl, 3776 + tid * 8) + plen), 8) in
             let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
-            ftype == 5 ? wr64(br, 3840, 3) : br
+            ftype == 5 ? bslice_put_u64_le_ret(br, 3840, 3) : br
           )
         )
         )
       ) : (
         let bm = ftype == 12 ? ev_mark_mask(b_ev, 2) : ((ftype == 13 || ftype == 14) ? ev_mark_mask(b_ev, 8) : b_ev) in
         let br = relay_dispatch(bm, ftype, sid, seq, flags, plen) in
-        ftype == 5 ? wr64(br, 3840, 3) : br
+        ftype == 5 ? bslice_put_u64_le_ret(br, 3840, 3) : br
       )
     )
   )))))));
@@ -1804,21 +1781,21 @@ fn mux_process_one(b:int, rct_len:int) -> int =
         let len_ok = (is_pad == 1 ? ((12 + plen > plen_tot || plen_tot > 1036) ? 0 : 1) : (12 + plen == plen_tot ? 1 : 0)) in
         (sid > 15 || plen > 1024 || len_ok != 1) ? mux_fail(b, 18) : (
           let br = mux_replay_update(b, seq) in
-          rd64(br, 2368) != 0 ? br : (
+          bslice_get_u64_le(br, 2368) != 0 ? br : (
             let pad_len = (is_pad == 1 ? plen_tot - (12 + plen) : 0) in
-            let pad_on = ((rd64(br, 3984) & 2) != 0 ? 1 : 0) in
-            let pad_cap = (rd64(br, 3968) == 1 ? rd64(br, 3944) / 2 : rd64(br, 3944)) in
-            let pad_used = rd64(br, 3952) in
+            let pad_on = ((bslice_get_u64_le(br, 3984) & 2) != 0 ? 1 : 0) in
+            let pad_cap = (bslice_get_u64_le(br, 3968) == 1 ? bslice_get_u64_le(br, 3944) / 2 : bslice_get_u64_le(br, 3944)) in
+            let pad_used = bslice_get_u64_le(br, 3952) in
             (is_pad == 1 && pad_on == 1 && pad_used + pad_len > pad_cap) ? (
-              let bp0 = wr64(wr64(br, 3960, rd64(br, 3960) + 1), 3832, rd64(br, 3832) + 1) in
+              let bp0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(br, 3960, bslice_get_u64_le(br, 3960) + 1), 3832, bslice_get_u64_le(br, 3832) + 1) in
               let bp1 = policy_enter_degraded(bp0) in
               mux_send_frame(bp1, 8, sid, seq, 0, 32780)
             ) : (
-              let b_pu = (is_pad == 1 ? wr64(br, 3952, pad_used + pad_len) : br) in
-              let b_pad = (is_pad == 1 ? wr64(b_pu, 2696, rd64(b_pu, 2696) + 1) : b_pu) in
-              let b1 = wr64(wr64(b_pad, 2384, rd64(b_pad, 2384) | (1 << sid)), 2408, 0) in
-              let b2 = wr64(wr64(b1, 2344, rd64(b1, 2344) + 1), 2352, rd64(b1, 2352) + plen) in
-              let b3 = wr64(wr64(b2, 2392, rd64(b2, 2392) + 1), 2400, rd64(b2, 2400) + plen) in
+              let b_pu = (is_pad == 1 ? bslice_put_u64_le_ret(br, 3952, pad_used + pad_len) : br) in
+              let b_pad = (is_pad == 1 ? bslice_put_u64_le_ret(b_pu, 2696, bslice_get_u64_le(b_pu, 2696) + 1) : b_pu) in
+              let b1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b_pad, 2384, bslice_get_u64_le(b_pad, 2384) | (1 << sid)), 2408, 0) in
+              let b2 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 2344, bslice_get_u64_le(b1, 2344) + 1), 2352, bslice_get_u64_le(b1, 2352) + plen) in
+              let b3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 2392, bslice_get_u64_le(b2, 2392) + 1), 2400, bslice_get_u64_le(b2, 2400) + plen) in
               ev_dispatch_ready(b3, ftype, sid, seq, flags, plen)
             )
           )
@@ -1829,9 +1806,9 @@ fn mux_process_one(b:int, rct_len:int) -> int =
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_step(b:int, _i:int) -> int =
-  rd64(b, 2368) != 0 ? b : (
-    let b1 = iterate(recv_tls_http_step, 32, wr64(wr64(b, 40, 0), 48, 0)) in
-    let rtot = rd64(b1, 40) in
+  bslice_get_u64_le(b, 2368) != 0 ? b : (
+    let b1 = iterate(recv_tls_http_step, 32, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 40, 0), 48, 0)) in
+    let rtot = bslice_get_u64_le(b1, 40) in
     let ro = 24576 in
     rtot == 0 ? mux_fail(b1, 17) : (
       rtot < 22 ? mux_fail(b1, 18) : (
@@ -1841,8 +1818,8 @@ fn mux_step(b:int, _i:int) -> int =
             let rlen = rd16be(b1, ro + 3) in
             (rlen < 17 || 5 + rlen > rtot) ? mux_fail(b1, 18) : (
               let rct_len = rlen - 16 in
-              let sseq = rd64(b1, 2304) in
-              let b2 = make_tls13_nonce(wr64(b1, 2304, sseq + 1), sseq) in
+              let sseq = bslice_get_u64_le(b1, 2304) in
+              let b2 = make_tls13_nonce(bslice_put_u64_le_ret(b1, 2304, sseq + 1), sseq) in
               let rok = aes256_gcm_open(b2, 1280, 1328, ro, ro + 5, rct_len, 32768) in
               rok != 1 ? mux_fail(b2, 11) : mux_process_one(b2, rct_len)
             )
@@ -1854,21 +1831,21 @@ fn mux_step(b:int, _i:int) -> int =
 
 effect(net_tcp, read, write, close, mmap)
 fn run_mux_session(b:int, rct_len:int) -> int =
-  let bi0 = wr64(wr64(wr64(wr64(wr64(b, 2320, 0), 2328, 0), 2336, 0), 2344, 0), 2352, 0) in
-  let bi1 = wr64(wr64(wr64(wr64(wr64(wr64(bi0, 2360, 0), 2368, 0), 2376, 0), 2384, 0), 2392, 0), 2400, 0) in
-  let bi2 = wr64(wr64(wr64(wr64(bi1, 2408, 0), 2672, 0), 2680, 0), 2688, 0) in
-  let bi2b = wr64(wr64(wr64(wr64(wr64(bi2, 2696, 0), 3088, 0), 3096, 0), 3104, 0), 3112, 0) in
-  let bi2c = wr64(wr64(bi2b, 3120, 0), 3128, 0) in
+  let bi0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 2320, 0), 2328, 0), 2336, 0), 2344, 0), 2352, 0) in
+  let bi1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bi0, 2360, 0), 2368, 0), 2376, 0), 2384, 0), 2392, 0), 2400, 0) in
+  let bi2 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bi1, 2408, 0), 2672, 0), 2680, 0), 2688, 0) in
+  let bi2b = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bi2, 2696, 0), 3088, 0), 3096, 0), 3104, 0), 3112, 0) in
+  let bi2c = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bi2b, 3120, 0), 3128, 0) in
   let bi2d = iterate(fair_zero_step, 16, bi2c) in
   let bi2e0 = iterate(tkt_zero_step, 8, bi2d) in
   let bi2e1 = iterate(tenant_zero_step, 4, bi2e0) in
-  let bi2e2 = wr64(wr64(wr64(wr64(wr64(wr64(wr64(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0), 3864, 0), 3872, 33) in
+  let bi2e2 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0), 3864, 0), 3872, 33) in
   let bi2e3 = iterate(policy_zero_step, 4, bi2e2) in
-  let bi2e = wr64(wr64(wr64(wr64(wr64(wr64(bi2e3, 3944, 256), 3952, 0), 3960, 0), 3968, 0), 3976, 0), 3984, 0) in
+  let bi2e = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bi2e3, 3944, 256), 3952, 0), 3960, 0), 3968, 0), 3976, 0), 3984, 0) in
   let bi3 = sha256_digest(bi2e, 1248, 32, 3472) in
   let bf = mux_process_one(bi3, rct_len) in
   let bend = iterate(mux_step, 64, bf) in
-  rd64(bend, 2368) == 1 ? 0 : (rd64(bend, 2368) == 2 ? rd64(bend, 2376) : 17);
+  bslice_get_u64_le(bend, 2368) == 1 ? 0 : (bslice_get_u64_le(bend, 2368) == 2 ? bslice_get_u64_le(bend, 2376) : 17);
 
 // Verify Certificate/SPKI pin (optional argv[2]) + TLS 1.3 Finished HMAC, send encrypted GET, verify encrypted HTTP 200
 effect(net_tcp, read, write, close, mmap)
@@ -1892,8 +1869,8 @@ fn process_tls_response(b:int, total:int) -> int =
                 ext_len_off + 2 > o + sh_end ? 9 : (
                   let ext_len = rd16be(b, ext_len_off) in
                   ext_len < 40 || ext_len_off + 2 + ext_len > o + sh_end ? 9 : (
-                    let bs = iterate(find_ks_step, 16, wr64(wr64(wr64(b, 56, ext_len_off + 2), 64, ext_len_off + 2 + ext_len), 72, 0)) in
-                    let ks_off = rd64(bs, 72) in
+                    let bs = iterate(find_ks_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 56, ext_len_off + 2), 64, ext_len_off + 2 + ext_len), 72, 0)) in
+                    let ks_off = bslice_get_u64_le(bs, 72) in
                     (ks_off == 0 || ks_off + 40 > ext_len_off + 2 + ext_len || rd16be(bs, ks_off + 4) != 29 || rd16be(bs, ks_off + 6) != 32) ? 9 : (
                       let b0 = copy_bytes(bs, ks_off + 8, 1024, 32) in
                       is_all_zero32(b0, 1024) == 1 ? 10 : (
@@ -1918,8 +1895,8 @@ fn process_tls_response(b:int, total:int) -> int =
                                       let clen = (rd8(b3, 32769) << 16) | (rd8(b3, 32770) << 8) | rd8(b3, 32771) in
                                       let fin_off = 32768 + 4 + clen in
                                       (4 + clen + 36 > hs_len || rd8(b3, fin_off) != 20 || rd8(b3, fin_off + 1) != 0 || rd8(b3, fin_off + 2) != 0 || rd8(b3, fin_off + 3) != 32) ? 13 : (
-                                        let b4 = rd64(b3, 2288) == 1 ? sha256_digest(b3, 32772, clen, 2192) : b3 in
-                                        (rd64(b4, 2288) == 1 && ct_eq(b4, 2192, 2224, 32) != 1) ? 14 : (
+                                        let b4 = bslice_get_u64_le(b3, 2288) == 1 ? sha256_digest(b3, 32772, clen, 2192) : b3 in
+                                        (bslice_get_u64_le(b4, 2288) == 1 && ct_eq(b4, 2192, 2224, 32) != 1) ? 14 : (
                                           // th_pre_fin = SHA-256(CH_body || SH_body || cert_hs)
                                           let b5 = copy_bytes(b4, 12293, 14336, 100) in
                                           let b6 = copy_bytes(b5, o + 5, 14436, sh_rec_len) in
@@ -1931,12 +1908,12 @@ fn process_tls_response(b:int, total:int) -> int =
                                             let b10 = build_http_get_inner(b9, 16512) in
                                             let b11 = make_tls13_nonce_from(b10, 2112, 0) in
                                             let b12 = aes256_gcm_seal(b11, 2080, 1328, 16512, 55, 16384) in
-                                            let fd = rd64(b12, 16) in
+                                            let fd = bslice_get_u64_le(b12, 16) in
                                             let sw = sys_write(fd, b12 + 16384, 76) in
                                             sw != 76 ? 7 : (
-                                              let b12s = wr64(wr64(b12, 2304, 2), 2312, 1) in
-                                              let b13 = iterate(recv_tls_http_step, 32, wr64(wr64(b12s, 40, 0), 48, 0)) in
-                                              let rtot = rd64(b13, 40) in
+                                              let b12s = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b12, 2304, 2), 2312, 1) in
+                                              let b13 = iterate(recv_tls_http_step, 32, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b12s, 40, 0), 48, 0)) in
+                                              let rtot = bslice_get_u64_le(b13, 40) in
                                               let ro = 24576 in
                                               rtot < 22 ? 9 : (
                                                 let rtype = rd8(b13, ro) in
@@ -1989,21 +1966,21 @@ fn run_tls13_aead_fetch(b:int, port:int) -> int =
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 6 : (
     let b0 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b, 4608, 2), 4609, 0), 4610, (port >> 8) & 255), 4611, port & 255), 4612, 127), 4613, 0), 4614, 0), 4615, 1) in
-    let b1 = wr64(b0, 4616, 0) in
+    let b1 = bslice_put_u64_le_ret(b0, 4616, 0) in
     let cr = sys_connect(fd, b1 + 4608, 16) in
     cr < 0 ? (let c = sys_close(fd) in 6 + c * 0) : (
       let b2 = set_connect_req(b1) in
       let sr = sys_write(fd, b2 + 4096, 51) in
       sr != 51 ? (let c = sys_close(fd) in 7 + c * 0) : (
-        let b3 = wr64(wr64(wr64(b2, 16, fd), 24, 0), 32, 0) in
+        let b3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 16, fd), 24, 0), 32, 0) in
         let b4 = iterate(recv_connect_step, 16, b3) in
-        is_http_200_at(b4, 8192, rd64(b4, 24)) != 1 ? (let c = sys_close(fd) in 7 + c * 0) : (
+        is_http_200_at(b4, 8192, bslice_get_u64_le(b4, 24)) != 1 ? (let c = sys_close(fd) in 7 + c * 0) : (
           let b5 = build_client_hello(b4) in
           let tw = sys_write(fd, b5 + 12288, 105) in
           tw != 105 ? (let c = sys_close(fd) in 8 + c * 0) : (
-            let b6 = wr64(wr64(b5, 40, 0), 48, 0) in
+            let b6 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b5, 40, 0), 48, 0) in
             let b7 = iterate(recv_tls_step, 32, b6) in
-            let ttot = rd64(b7, 40) in
+            let ttot = bslice_get_u64_le(b7, 40) in
             let res = process_tls_response(b7, ttot) in
             let c = sys_close(fd) in
             res + c * 0
@@ -2016,8 +1993,8 @@ fn run_tls13_aead_fetch(b:int, port:int) -> int =
 effect(net_tcp, read, write, close, mmap, exit_group)
 fn main_with_pin(b:int, port:int) -> int =
   cli_argv_byte(2, 64) != 0 ? 2 : (
-    let b2 = iterate(parse_spki_pin_step, 32, wr64(b, 2288, 1)) in
-    rd64(b2, 2288) != 1 ? 2 : run_tls13_aead_fetch(b2, port)
+    let b2 = iterate(parse_spki_pin_step, 32, bslice_put_u64_le_ret(b, 2288, 1)) in
+    bslice_get_u64_le(b2, 2288) != 1 ? 2 : run_tls13_aead_fetch(b2, port)
   );
 
 effect(net_tcp, read, write, close, mmap, exit_group)
@@ -2027,10 +2004,10 @@ fn main(argc_dummy:int) -> int =
   let ok_ac = (ac == 2 ? 1 : (ac == 3 ? 1 : 0)) in
   ok_ac == 0 ? 2 : (
     cli_argv_byte(1, 0) == 0 ? 2 : (
-      let b0 = wr64(wr64(wr64(b, 0, 0), 8, 0), 2288, 0) in
+      let b0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 0, 0), 8, 0), 2288, 0) in
       let b1 = iterate(parse_port_step, 16, b0) in
-      let st = rd64(b1, 8) in
-      let port = rd64(b1, 0) in
+      let st = bslice_get_u64_le(b1, 8) in
+      let port = bslice_get_u64_le(b1, 0) in
       (st == 2 || port < 1 || port > 65535) ? 2 : (
         ac == 2 ? run_tls13_aead_fetch(b1, port) : main_with_pin(b1, port)
       )

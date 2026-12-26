@@ -45,17 +45,6 @@ fn do_check_one(path:int, buf:int) -> int =
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));
 
-fn cstr_len_step(acc:int, i:int, ptr:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(ptr, i) == 0 ? (65536 + n) :
-  (n + 1);
-
-fn cstr_len(ptr:int) -> int =
-  let r = iterate(cstr_len_step, 256, 0, ptr) in
-  r % 65536;
-
 fn is_name_delim(c:int) -> int =
   (c == 40 || c == 32 || c == 9 || c == 60 || c == 10 || c == 13) ? 1 : 0;
 
@@ -144,7 +133,7 @@ fn run_resolve(path:int, tptr:int, b:int) -> int =
     let w = sys_write(2, "gs-resolve-ordinal: read failed\n", 32) in
     sys_exit(w >= 0 ? 1 : 1)
   ) :
-  let tlen = cstr_len(tptr) in
+  let tlen = bslice_cstr_len(tptr, 256) in
   let u0 = k_put_u32_le(b, 4872, got) in
   let u1 = k_put_u32_le(b, 4876, tlen) in
   let u2 = k_put_u32_le(b, 4888, tptr % 4294967296) in

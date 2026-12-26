@@ -1,13 +1,5 @@
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 4096 : r;
-
 effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
   let src = k_get_u64_le(st, 0) in
   let dst = k_get_u64_le(st, 8) in
@@ -102,7 +94,7 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   0 + r * 0;
 
 effect(fs_rw) fn emit_cstr(fd:int, s:int) -> int =
-  let n = cstr_len(s) in
+  let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =

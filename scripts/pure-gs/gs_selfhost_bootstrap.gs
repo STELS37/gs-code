@@ -4,15 +4,6 @@
 
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u32_le, k_put_u64_le)
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
-
 effect(mmap) fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in
   let src = k_get_u32_le(b, 4) in
@@ -33,7 +24,7 @@ effect(mmap) fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
 
 effect(mmap) fn copy_cli_to(b:int, dst_off:int, aidx:int, max_len:int) -> int =
   let p = cli_argv_ptr(aidx) in
-  let n = cstr_len(p) in
+  let n = bslice_cstr_len(p, 4096) in
   let cn = n > max_len ? max_len : n in
   let u0 = k_put_u32_le(b, 0, dst_off) in
   let u1 = k_put_u32_le(b, 4, aidx) in
@@ -222,7 +213,7 @@ effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int
       let st = r / 1048576 in
       let vpos = r % 1048576 in
       st != 1 ? 0 : (
-        let vlen = cstr_len(b + 16384 + vpos) in
+        let vlen = bslice_cstr_len(b + 16384 + vpos, 4096) in
         vlen <= 0 ? 0 : (
           let cn = vlen > max_len ? max_len : vlen in
           let cp = copy_bytes(b, dst_off, 16384 + vpos, cn) in

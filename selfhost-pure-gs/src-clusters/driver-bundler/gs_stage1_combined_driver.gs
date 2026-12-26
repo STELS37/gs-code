@@ -616,13 +616,6 @@ fn db_wr_u64_le(b:int, o:int, v:int) -> int =
 
 // ---- cstr/buf helpers ----
 effect(mmap)
-fn cstr_len_step(len:int, i:int, p:int) -> int =
-  len < i ? len : (buf_byte(p, i) == 0 ? i : i + 1);
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  iterate(cstr_len_step, 4096, 0, p);
-
-effect(mmap)
 fn cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
   ok != 1 ? ok :
   let ca = buf_byte(a, i) in
@@ -657,7 +650,7 @@ fn mem_zero(dst:int, n:int) -> int =
 
 effect(mmap)
 fn cstr_copy(dst:int, src:int, cap:int) -> int =
-  let n = cstr_len(src) in
+  let n = bslice_cstr_len(src, 4096) in
   let k = n < cap ? n : cap - 1 in
   let _c = mem_copy(dst, src, k) in
   let _z = buf_set_byte(dst, k, 0) in
@@ -669,7 +662,7 @@ fn sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
   pos + n + (_c & 0);
 effect(mmap)
 fn sbuf_cstr(b:int, pos:int, src:int) -> int =
-  sbuf_raw(b, pos, src, cstr_len(src));
+  sbuf_raw(b, pos, src, bslice_cstr_len(src, 4096));
 effect(mmap)
 fn sbuf_byte(b:int, pos:int, ch:int) -> int =
   let _w = buf_set_byte(b, pos, ch) in
@@ -704,7 +697,7 @@ fn find_last_slash_step(last:int, i:int, p:int) -> int =
 
 effect(mmap)
 fn cstr_dirname(dst:int, src:int) -> int =
-  let len = cstr_len(src) in
+  let len = bslice_cstr_len(src, 4096) in
   len == 0 ? (buf_set_byte(dst, 1, 0) & 0) + (buf_set_byte(dst, 0, 46) & 0) :
   let last = iterate(find_last_slash_step, len, -1, src) in
   last < 0 ? ((buf_set_byte(dst, 0, 46) + buf_set_byte(dst, 1, 0)) & 0) :
@@ -903,7 +896,7 @@ fn find_sub_step(found:int, i:int, s:int, slen:int, sub:int, sublen:int) -> int 
 effect(mmap)
 fn derive_root_from_argv0(m:int) -> int =
   let a0 = cli_argv_ptr(0) in
-  let slen = cstr_len(a0) in
+  let slen = bslice_cstr_len(a0, 4096) in
   let seg = o_pbuf2(m) in
   let sublen = lit_selfhost_seg(seg) - 1 in
   let idx = slen >= sublen ? iterate(find_sub_step, slen - sublen + 1, -1, a0, slen, seg + (sublen & 0), sublen) : -1 in

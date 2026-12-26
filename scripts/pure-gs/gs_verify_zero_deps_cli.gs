@@ -1,12 +1,4 @@
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 4096 : r;
-
 effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
   let src = k_get_u64_le(st, 0) in
   let dst = k_get_u64_le(st, 8) in
@@ -122,7 +114,7 @@ fn check_exec_exists(path:int) -> int =
 effect(mmap) fn parse_root(argc:int, pool:int, tmp:int) -> int =
   argc >= 3 ? (
     let a1 = cli_argv_ptr(1) in
-    let l1 = cstr_len(a1) in
+    let l1 = bslice_cstr_len(a1, 4096) in
     l1 == 6 && mem_eq(a1, pool + 0, 6, tmp) == 1 ? cli_argv_ptr(2) : pool + 7
   ) : pool + 7;
 
@@ -140,7 +132,7 @@ fn main(argc_dummy:int) -> int =
   let envp = mem + 8320 in
   let out = mem + 16384 in
   let root = parse_root(argc, pool + ip * 0, tmp) in
-  let rlen = cstr_len(root) in
+  let rlen = bslice_cstr_len(root, 4096) in
   let l_v = join_path(p_ver, root, rlen, pool + 9, 52, tmp) in
   let l_a = join_path(p_aud, root, rlen, pool + 62, 51, tmp) in
   let ok_v = check_exec_exists(p_ver + l_v * 0) in
