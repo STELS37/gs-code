@@ -128,6 +128,9 @@ fi
 if [ -f "$ROOT/scripts/test-phase5-target-layout.py" ]; then
   run_step "test-phase5-target-layout.py" python3 "$ROOT/scripts/test-phase5-target-layout.py"
 fi
+if [ -f "$ROOT/scripts/gs-target-emit.py" ]; then
+  run_step "gs-target-emit-selftest" python3 "$ROOT/scripts/gs-target-emit.py" --self-test
+fi
 if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
   run_step "test-phase5-arena-scorer.py" python3 "$ROOT/scripts/test-phase5-arena-scorer.py"
 fi
