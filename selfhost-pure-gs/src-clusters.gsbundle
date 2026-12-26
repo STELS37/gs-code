@@ -17347,7 +17347,7 @@ selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner_pur
 // Pure-GS Zero-Libc Core: gs_migration_elf_scanner_pure
 // Full differential-parity ELF64 security validator and repository scanner
 // pure core matching selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner.c.
-// Reuses std/elf64_ehdr_check.gs.
+// Reuses tests/std/elf64_ehdr_check.gs.
 // Compiler: gs_driver_p3.elf --det-compile <src> <out> --regions 1 --scalars 0 --geo 4096,0,0,0,0,0,0,0 --region-result
 //
 // Single-region ABI (s: 4096 i32 words, 16384 bytes LE):
