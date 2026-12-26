@@ -33,15 +33,12 @@ PRIOR_ELFS=(
 
 build_rt() {
   local dst="$1"
-  local objs=()
-  for mod in gs_rt_arena gs_rt_fs gs_rt_crypto; do
-    as --64 "$RT/$mod.s" -o "$TMP/$mod.o"
-    objs+=("$TMP/$mod.o")
-  done
-  gcc -O2 -Wall -Wextra -fno-pie -no-pie -fno-stack-protector -fno-asynchronous-unwind-tables \
-      -ffreestanding -nostdlib -nostartfiles -c "$DIR/greenchat_io_runtime.c" -o "$TMP/greenchat_io_runtime.o"
-  objs+=("$TMP/greenchat_io_runtime.o")
-  ld -static --build-id=none -z noexecstack --gc-sections -s -o "$dst" "${objs[@]}"
+  "$DIR/../../scripts/gs-selfhost-compile.sh" "$DIR/greenchat_io_runtime.gs" "$dst" --cli --no-isolate
+}
+
+build_fin() {
+  local dst="$1"
+  "$DIR/../../scripts/gs-selfhost-compile.sh" "$DIR/greenchat_finance_core.gs" "$dst" --cli --no-isolate
 }
 
 build_rt "$TMP/rt_a.elf"
@@ -71,8 +68,10 @@ env -i PATH='' "$DIR/greenchat_io_runtime.elf" --selftest
   cd "$DIR"
   sha256sum \
     gc_io_common.h \
-    greenchat_io_runtime.c \
+    greenchat_io_runtime.gs \
     greenchat_io_runtime.elf \
+    greenchat_finance_core.gs \
+    greenchat_finance_core.elf \
     build.sh \
     verify_runtime.py \
     MANIFEST.md \
