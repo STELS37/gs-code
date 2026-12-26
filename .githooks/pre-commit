@@ -3228,3 +3228,10 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-sleep-ini-hdr-pure-gs/systemd_sleep_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "689460555ff8714b0731e8792dc3e4d06a5a15afdb2d66b2784ea54eb451f658" || exit 1
 # systemd-timesyncd-ini-hdr-pure-gs (nw=8192, 1417ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-timesyncd-ini-hdr-pure-gs/systemd_timesyncd_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "da12b6840ab6467a3b5959e5b3a4732a3b926971f0fdac4f8ec2b7a93c550f5a" || exit 1
+
+# cspell-json-cfg-hdr-pure-gs (nw=8192, 40ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/cspell-json-cfg-hdr-pure-gs/cspell_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "7f1b66cf01c4a796b4223df25314d898d6983558eed8c42ca2012653343dc8a2" || exit 1
+# pam-service-conf-hdr-pure-gs (nw=8192, 6ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/pam-service-conf-hdr-pure-gs/pam_service_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "e6a4f62403471767cb5544bb2355be8bc6cc08b1d8c2cc19937ab0eaa73e03c6" || exit 1
+# systemd-vconsole-ini-hdr-pure-gs (nw=8192, 376ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-vconsole-ini-hdr-pure-gs/systemd_vconsole_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "8775ba3dad236336169e31e250a16f8525332bd3e8edc397d6062b2f8ba32230" || exit 1
