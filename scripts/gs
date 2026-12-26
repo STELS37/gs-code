@@ -895,26 +895,49 @@ case "$CMD" in
     exit 0
     ;;
   doctor)
+    _dr_json=0
+    _dr_verify_rt=0
+    _dr_fast=0
+    _dr_root=""
     for _gs_da in "$@"; do
       case "$_gs_da" in
-        --verify-runtime|--json|--strict-headroom|--help|-h) ;;
+        --help|-h)
+          echo "Usage: gs doctor [--verify-runtime] [--json] [--fast] [root]"
+          exit 0
+          ;;
+        --verify-runtime) _dr_verify_rt=1 ;;
+        --json) _dr_json=1 ;;
+        --fast) _dr_fast=1 ;;
         -*)
           echo "ERR: unknown doctor option '$_gs_da'" >&2
           exit 2
           ;;
+        *)
+          if [ -n "$_dr_root" ]; then
+            echo "ERR: unexpected extra doctor argument '$_gs_da'" >&2
+            exit 2
+          fi
+          _dr_root="$_gs_da"
+          ;;
       esac
     done
-    if [ "${1:-}" = "--fast" ]; then
-      shift
+    [ -n "$_dr_root" ] || _dr_root="$ROOT"
+    if [ "$_dr_fast" = 1 ]; then
       ensure_gs_canon
-      exec env -i PATH="" "$_canon_bin" doctor "${1:-$ROOT}"
+      exec env -i PATH="" "$_canon_bin" doctor "$_dr_root"
+    fi
+    if [ "$_dr_json" = 1 ] || [ "$_dr_verify_rt" = 1 ]; then
+      set -- doctor "$_dr_root"
+      [ "$_dr_verify_rt" = 1 ] && set -- "$@" --verify-runtime
+      [ "$_dr_json" = 1 ] && set -- "$@" --json
+      exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" "$@"
     fi
     _dr_elf="$ROOT/.gs-cache/bin/gs_doctor.elf"
     if [ ! -x "$_dr_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" -nt "$_dr_elf" ]; then
       mkdir -p "$ROOT/.gs-cache/bin"
       env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" "$_dr_elf.tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && mv -f "$_dr_elf.tmp" "$_dr_elf"
     fi
-    exec env -i PATH="" "$_dr_elf" "${@:-$ROOT}"
+    exec env -i PATH="" "$_dr_elf" "$_dr_root"
     ;;
   lint|audit-tree|audit-tmp|exec-det)
     for _gs_la in "$@"; do
