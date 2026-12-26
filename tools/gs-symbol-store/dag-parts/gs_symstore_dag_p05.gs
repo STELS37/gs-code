@@ -871,8 +871,222 @@ fn cmd_gc(b:int) -> int =
 
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+
+effect(mmap)
+fn init_pack_strs(b:int) -> int =
+  let z = wr64(b, 21300, 7453294854947430768) + buf_set_byte(b, 21308, 0) +
+          wr64(b, 21316, 8026308887272776034) + wr64(b, 21324, 7161128223024704877) + buf_set_byte(b, 21332, 107) + buf_set_byte(b, 21333, 0) +
+          wr64(b, 21340, 7809639168886464877) + wr64(b, 21348, 7738135719178500713) + buf_set_byte(b, 21356, 0) +
+          wr64(b, 21364, 7863911818931937915) + wr64(b, 21372, 7596553776985896033) + wr64(b, 21380, 2480185289942590842) + wr64(b, 21388, 63919505744428) +
+          wr64(b, 21400, 4189034201484567084) + buf_set_byte(b, 21408, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn pack_ht_put_s(b:int, i:int) -> int =
+  rd64(b, 3688) != 0 ? b :
+  (let sl = 16777216 + (((rd64(b, 3664) + i) & 2047) << 7) in
+   let so = rd64(b, 3672) in
+   (rd64(b, sl) == 0 || memeq_at(b, sl, so, 64) != 0) ?
+     (let c1 = copy_bytes(b, sl, so, 64) in
+      let c2 = copy_bytes(c1, sl + 64, rd64(c1, 3680), 64) in
+      c2 + (wr64(c2, 3688, 1) & 0)) : b);
+
+effect(mmap)
+fn pack_ht_put(b:int, sym_off:int, body_off:int) -> int =
+  let z = wr64(b, 3664, rd64(b, sym_off) & 2047) + wr64(b, 3672, sym_off) + wr64(b, 3680, body_off) + wr64(b, 3688, 0) in
+  iterate(pack_ht_put_s, 64, b + (z & 0));
+
+effect(mmap)
+fn pack_ht_get_s(b:int, i:int) -> int =
+  rd64(b, 3688) != 0 ? b :
+  (let sl = 16777216 + (((rd64(b, 3664) + i) & 2047) << 7) in
+   rd64(b, sl) == 0 ? (b + (wr64(b, 3688, 2) & 0)) :
+   (memeq_at(b, sl, rd64(b, 3672), 64) != 0 ?
+     (let oo = rd64(b, 3680) in
+      let c1 = copy_bytes(b, oo, sl + 64, 64) in
+      let z = buf_set_byte(c1, oo + 64, 0) + wr64(c1, 3688, 1) in
+      c1 + (z & 0)) : b));
+
+effect(mmap)
+fn pack_ht_get(b:int, sym_off:int, out_off:int) -> int =
+  let z = wr64(b, 3664, rd64(b, sym_off) & 2047) + wr64(b, 3672, sym_off) + wr64(b, 3680, out_off) + wr64(b, 3688, 0) in
+  let b1 = iterate(pack_ht_get_s, 64, b + (z & 0)) in
+  rd64(b1, 3688) == 1 ? 1 : 0;
+
+effect(mmap)
+fn pack_load_s(b:int, _i:int) -> int =
+  rd64(b, 3656) != 0 ? b :
+  (let pos = rd64(b, 3632) in
+   let end = rd64(b, 3640) in
+   (pos + 216) > end ? (b + (wr64(b, 3656, 1) & 0)) :
+   (rd64(b, pos) != 3544415658971255623 ? (b + (wr64(b, 3656, -1) & 0)) :
+    (let bl = rd64(b, pos + 8) in
+     let sl = rd64(b, pos + 16) in
+     (bl < 0 || sl < 0 || sl > 256 || (pos + 216 + sl + bl) > end) ? (b + (wr64(b, 3656, -1) & 0)) :
+     (let bp = pack_ht_put(b, pos + 24, pos + 88) in
+      bp + (wr64(bp, 3632, pos + 216 + sl + bl) & 0)))));
+
+effect(mmap)
+fn pack_load_rec(b:int, pos:int, end:int) -> int =
+  let z = wr64(b, 3632, pos) + wr64(b, 3640, end) + wr64(b, 3656, 0) in
+  let b1 = iterate(pack_load_s, 20000, b + (z & 0)) in
+  rd64(b1, 3656) < 0 ? -1 : 0;
+
+effect(mmap, openat, write, fsync, close)
+fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
+  seq_at(b, 15104, prev_str, 128) == 0 ? (b + (wr64(b, 3424, rd64(b, 3424) + 1) & 0)) :
+  (let symlen = slen_at(b, 8500000, 256) in
+   let pb = rd64(b, 3616) in
+   let need = 216 + symlen + prop_len in
+   let pf_rc = (pb + need) > 7990000 ? append_file_sync(b, 11136, 17040000, pb, 0) : 0 in
+   let pbase = (pb + need) > 7990000 ? 0 : pb in
+   pf_rc != 0 ? (b + (wr64(b, 3424, rd64(b, 3424) + 1) & 0)) :
+   (let hdr = 17040000 + pbase in
+    let zh = wr64(b, hdr, 3544415658971255623) + wr64(b, hdr + 8, prop_len) + wr64(b, hdr + 16, symlen) in
+    let c1 = copy_bytes(b + (zh & 0), hdr + 24, 12800, 64) in
+    let c2 = copy_bytes(c1, hdr + 88, 12928, 64) in
+    let c3 = copy_bytes(c2, hdr + 152, 13056, 64) in
+    let c4 = copy_bytes(c3, hdr + 216, 8500000, symlen) in
+    let c5 = copy_bytes(c4, hdr + 216 + symlen, data_off, prop_len) in
+    let c6 = pack_ht_put(c5, 12800, 12928) in
+    let z_pb = wr64(c6, 3616, pbase + need) in
+    let z_ok = wr64(c6 + (z_pb & 0), 15376, 8247280737127965307) + wr64(c6, 15384, 2909557) in
+    let t0 = buf_app_cstr(c6 + (z_ok & 0), 15376, 11, 21061, 500) in
+    let t1 = buf_app_cstr(c6, 15376, t0, 8500000, 500) in
+    let t2 = buf_app_cstr(c6, 15376, t1, 20852, 500) in
+    let t3 = buf_app_cstr(c6, 15376, t2, prev_str, 500) in
+    let z_s = buf_set_byte(c6, 15376 + t3, 34) + wr64(c6, 15377 + t3, 2466321547698315820) in
+    let t_s9 = buf_app_bytes(c6, 15376, (z_s & 0) + t3 + 9, 12928, 64, 500) in
+    let t4 = buf_app_cstr(c6, 15376, t_s9, 21088, 500) in
+    let t5 = buf_app_bytes(c6, 15376, t4, 12928, 64, 500) in
+    let t6 = buf_app_cstr(c6, 15376, t5, 21108, 500) in
+    let t7 = buf_app_bytes(c6, 15376, t6, 13056, 64, 500) in
+    let t8 = buf_app_cstr(c6, 15376, t7, 21124, 500) in
+    let t9 = buf_append_i64(c6, 15376, t8, prop_len) in
+    let t10 = buf_app_cstr(c6, 15376, t9, 21140, 510) in
+    let txp = rd64(c6, 3584) in
+    let tx_fl = (txp + t10) > 260000 ? append_file_sync(c6, 10624, 9131072, txp, 0) : 0 in
+    let txb = (txp + t10) > 260000 ? 0 : txp in
+    let bc = copy_bytes(c6, 9131072 + txb, 15376, t10) in
+    let zf = wr64(bc, 3584, txb + t10) + wr64(bc, 3416, rd64(bc, 3416) + 1) in
+    bc + ((zf | tx_fl) & 0)));
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+fn pack_commit_step(b:int, i:int) -> int =
+  let argc = rd64(b, 3400) in
+  let idx = 3 + i * 3 in
+  (idx + 2) >= argc ? b :
+  (let b1 = copy_argv(b, idx, 8500000) in
+   let b3 = copy_argv(b1, idx + 2, 15104) in
+   let meta = 9000000 + (i << 8) in
+   let is_c = (i < 512 && rd64(b3, meta) == 1) ? 1 : 0 in
+   is_c == 0 ?
+     (let z0 = wr64(b3, 3576, i) in
+      let rc = occ_commit_core(copy_argv(b3 + (z0 & 0), idx + 1, 14480), 0, 0, 1) in
+      let z = rc == 0 ? wr64(b3, 3416, rd64(b3, 3416) + 1) : wr64(b3, 3424, rd64(b3, 3424) + 1) in
+      b3 + (z & 0)) :
+   (let data_off = rd64(b3, meta + 8) in
+    let prop_len = rd64(b3, meta + 16) in
+    let c1 = copy_bytes(b3, 12800, meta + 24, 65) in
+    let c2 = copy_bytes(c1, 12928, meta + 88, 65) in
+    let b8 = copy_bytes(c2, 13056, meta + 152, 65) in
+    let in_ht = pack_ht_get(b8, 12800, 13184) in
+    let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
+    let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
+      (let bs = make_shard2(b8, 13696, 12800) in
+       let br = build_store_file(bs, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+       read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
+    let prev_str = has_prev != 0 ? 13184 : 16683 in
+    pack_commit_emit(b8, data_off, prop_len, prev_str)));
+
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+fn cmd_batch_commit_pack_tail(b_lp:int, n:int) -> int =
+  let z_bl = wr64(b_lp, 3608, 1) in
+  let b2_raw = n > 0 ? iterate(pack_commit_step, n, b_lp + (z_bl & 0)) : b_lp in
+  let z_bl0 = wr64(b2_raw, 3608, 0) in
+  let b2 = b2_raw + (z_bl0 & 0) in
+  let ok_c = rd64(b2, 3416) in
+  let fail_c = rd64(b2, 3424) in
+  let pb = rd64(b2, 3616) in
+  let pk_rc = pb > 0 ? append_file_sync(b2, 11136, 17040000, pb, 1) : 0 in
+  let tx_rem = rd64(b2, 3584) in
+  let tx_rc = tx_rem > 0 ? append_file_sync(b2, 10624, 9131072, tx_rem, 1) : 0 in
+  let b_sd = ok_c > 0 ? fsync_dir(b2, 12160) : b2 in
+  let ul_bl = n > 0 ? sys_unlink(b_sd + 9600) : 0 in
+  let fail_f = (pk_rc != 0 || tx_rc != 0) ? (fail_c + 1) : fail_c in
+  let bo = out_reset(b_sd + (ul_bl & 0)) in
+  let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
+  let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_f) in
+  let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
+  fail_f == 0 ? 0 : 3;
+
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+fn cmd_batch_commit_pack(b:int) -> int =
+  let argc = cli_argc() in
+  (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 21316, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1_s = copy_argv(b, 2, 8192) in let z_sl = wr64(b1_s, 3592, slen_at(b1_s, 8192, 512)) + wr64(b1_s, 3600, sys_getpid()) in let b1 = b1_s + (z_sl & 0) in
+   let n = (argc - 3) / 3 in
+   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9393216) + wr64(b1, 3584, 0) + wr64(b1, 3616, 0) in
+   let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
+   let val_err = rd64(bv, 3424) in
+   val_err != 0 ?
+     (let bo = out_reset(bv) in let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, 0) in
+      let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, n) in
+      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in val_err) :
+   (let b_txd = build_path4(bv, 12160, 8192, 20784, 0, 0) in
+    let b_txp = build_path4(b_txd, 10624, 8192, 20784, 20792, 0) in
+    let b_pkp = build_path4(b_txp, 11136, 8192, 20784, 21300, 0) in
+    (ensure_dag_dirs(b_pkp, 8192) != 0 || mkdir_ok(b_pkp, 12160) != 0) ?
+      (let e = emit_err(b_pkp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+    (let b_lp = n > 0 ? build_path4(b_pkp, 9600, 8192, 16411, 16702, 0) : b_pkp in
+     let bl_rc = n > 0 ? acquire_lease(b_lp, 9600) : 0 in
+     bl_rc != 0 ? (let e = emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
+     (let plen = read_small_file(b_lp, 11136, 25040000, 8000000) in
+      let lrc = plen > 0 ? pack_load_rec(b_lp, 25040000, 25040000 + plen) : 0 in
+      lrc != 0 ? (let ul = sys_unlink(b_lp + 9600) in 1) :
+      (cmd_batch_commit_pack_tail(b_lp, n))))));
+
+effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, proc)
+fn mat_pack_s(b:int, _i:int) -> int =
+  rd64(b, 3696) != 0 ? b :
+  (let pos = rd64(b, 3632) in
+   let end = rd64(b, 3640) in
+   (pos + 216) > end ? (b + (wr64(b, 3696, 1) & 0)) :
+   (rd64(b, pos) != 3544415658971255623 ? (b + (wr64(b, 3696, -1) & 0)) :
+    (let bl = rd64(b, pos + 8) in
+     let sl = rd64(b, pos + 16) in
+     (bl < 0 || sl < 0 || sl > 256 || (pos + 216 + sl + bl) > end) ? (b + (wr64(b, 3696, -1) & 0)) :
+     (let c1 = copy_bytes(b, 12800, pos + 24, 64) in let z1 = buf_set_byte(c1, 12864, 0) in
+      let c2 = copy_bytes(c1 + (z1 & 0), 12928, pos + 88, 64) in let z2 = buf_set_byte(c2, 12992, 0) in
+      let c3 = copy_bytes(c2 + (z2 & 0), 13056, pos + 152, 64) in let z3 = buf_set_byte(c3, 13120, 0) in
+      let c4 = copy_bytes(c3 + (z3 & 0), 8500000, pos + 216, sl) in let z4 = buf_set_byte(c4, 8500000 + sl, 0) in
+      let b13 = build_store_file(build_store_dir(build_store_dir(make_shard2(make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 16398, 7, 13704, 12928, 16697, 3) in
+      let ow = write_obj_excl_lazy(b13, 10624, 8704, pos + 216 + sl, bl, 0, 1, 8999256) in
+      let b14 = build_store_file(b13, 10112, 16406, 4, 13696, 12800, 16551, 4) in
+      let p5 = buf_app_u8(b14, 15376, buf_append_i64(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, buf_app_u8(b14, 15376, buf_app_cstr(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, 0, 12928, 64, 508), 9, 508), 8500000, 508), 9, 508), 13056, 64, 508), 9, 508), bl), 10, 510) in
+      let mr = sys_mkdir(b14 + 11136, 448) in
+      let rw = write_file_atomic_fast(b14 + (mr & 0), 11136, 10112, 15376, p5, 0) in
+      let z = wr64(b14, 3632, pos + 216 + sl + bl) + ((ow == 0 && rw == 0) ? wr64(b14, 3648, rd64(b14, 3648) + 1) : wr64(b14, 3656, rd64(b14, 3656) + 1)) in
+      b14 + (z & 0)))));
+
+effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, getpid, close, proc)
+fn cmd_materialize_pack(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 3 ? (let e = emit_err(b, 16788, 21340, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1 = copy_argv(b, 2, 8192) in
+   let z_sl = wr64(b1, 3592, slen_at(b1, 8192, 512)) + wr64(b1, 3600, sys_getpid()) + wr64(b1, 3648, 0) + wr64(b1, 3656, 0) + wr64(b1, 3696, 0) in
+   let bp = build_path4(b1 + (z_sl & 0), 12160, 8192, 20784, 21300, 0) in
+   ensure_dag_dirs(bp, 8192) != 0 ? (let e = emit_err(bp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+   (let plen = read_small_file(bp, 12160, 25040000, 8000000) in
+    let z2 = wr64(bp, 3632, 25040000) + wr64(bp, 3640, 25040000 + (plen > 0 ? plen : 0)) in
+    let b2 = plen > 0 ? iterate(mat_pack_s, 20000, bp + (z2 & 0)) : bp in
+    rd64(b2, 3696) < 0 ? 1 :
+    (let bo = out_reset(b2) in
+     let bo1 = out_cstr(bo, 21364) in let bo2 = out_i64(bo1, rd64(b2, 3648)) in
+     let bo3 = out_cstr(bo2, 21400) in let bo4 = out_i64(bo3, rd64(b2, 3656)) in
+     let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in 0)));
+
 fn dispatch_main(b:int) -> int =
-  let b0 = init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b)))))) in
+  let b0 = init_pack_strs(init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))))) in
   let argc = cli_argc() in
   argc < 2 ?
     (let rc = write_all(b0, 1, 16894, 299) in 0) :
@@ -898,9 +1112,11 @@ fn dispatch_main(b:int) -> int =
   (seq_at(b1, 12672, 20744, 16) != 0 ? cmd_occ_commit(b1) :
   (seq_at(b1, 12672, 20752, 16) != 0 ? cmd_batch_commit(b1) :
   (seq_at(b1, 12672, 20768, 16) != 0 ? cmd_gc(b1) :
-   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))))))));
+  (seq_at(b1, 12672, 21316, 20) != 0 ? cmd_batch_commit_pack(b1) :
+  (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
+   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))))))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn main() -> int =
-  let b = sys_mmap_rw(16777216) in
+  let b = sys_mmap_rw(33554432) in
   dispatch_main(b);
