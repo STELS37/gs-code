@@ -141,7 +141,7 @@ fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   n <= 0 ? pos :
   (let b1 = copy_bytes(b, dst + pos, src, n) in
    let z = buf_set_byte(b1, dst + pos + n, 0) in
-   z != 999999999 ? (pos + n) : (pos + n));
+   pos + n);
 
 effect(mmap)
 fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
@@ -151,7 +151,7 @@ effect(mmap)
 fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos :
   (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
-   z != 999999999 ? (pos + 1) : (pos + 1));
+   pos + 1);
 
 fn buf_i64_rev(b:int, i:int) -> int =
   let v = rd64(b, 1944) in
@@ -178,7 +178,7 @@ fn buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
    let c = rd64(b1, 1952) in
    let b2 = iterate(buf_i64_emit, c, b1) in
    let z2 = buf_set_byte(b2, dst + pos + c, 0) in
-   z2 != 999999999 ? (pos + c) : (pos + c));
+   pos + c);
 
 // ---- CLI argv helper ----
 fn cp_argv_step(b:int, j:int) -> int =
@@ -232,7 +232,7 @@ fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
   fd < 0 ? -1 :
   (let n = read_all(b, fd, dst, cap) in
    let c = sys_close(fd) in
-   (c >= -999999999) ? n : n);
+   n);
 
 effect(mmap, mkdir)
 fn mkdir_ok(b:int, path_off:int) -> int =
@@ -283,7 +283,7 @@ fn sha_k(i:int) -> int =
   i == 60 ? 2428436474 : i == 61 ? 2756734187 : i == 62 ? 3204031479 : 3329325298;
 
 fn sha_k_init(b:int, i:int) -> int =
-  wr32(b, i << 2, sha_k(i)) >= -999999999 ? b : b;
+  let _w = wr32(b, i << 2, sha_k(i)) in b;
 
 effect(mmap)
 fn init_sha(b:int) -> int =
@@ -293,7 +293,7 @@ fn sha_w_load(b:int, i:int) -> int =
   let off = rd64(b, 672) + (i << 2) in
   let v = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) |
           (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
-  wr32(b, 320 + (i << 2), v) >= -999999999 ? b : b;
+  let _w = wr32(b, 320 + (i << 2), v) in b;
 
 fn sha_w_ext(b:int, k:int) -> int =
   let i = k + 16 in
@@ -302,7 +302,7 @@ fn sha_w_ext(b:int, k:int) -> int =
   let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ ((w15 & 4294967295) >> 3)) & 4294967295 in
   let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ ((w2 & 4294967295) >> 10)) & 4294967295 in
   let w = (rd32(b, 320 + ((i - 16) << 2)) + s0 + rd32(b, 320 + ((i - 7) << 2)) + s1) & 4294967295 in
-  wr32(b, 320 + (i << 2), w) >= -999999999 ? b : b;
+  let _w = wr32(b, 320 + (i << 2), w) in b;
 
 fn sha_rnd(b:int, i:int) -> int =
   let a = rd32(b, 288) in let bb = rd32(b, 292) in let c = rd32(b, 296) in let d = rd32(b, 300) in
@@ -459,9 +459,9 @@ fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   (let w = write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
    (w != 0 || c < 0) ?
-     (let u = sys_unlink(b + 12160) in u >= -999999999 ? -1 : -1) :
+     (let u = sys_unlink(b + 12160) in -1) :
      (let r = sys_rename(b + 12160, b + path_off) in
-      r == 0 ? 0 : (let u = sys_unlink(b + 12160) in u >= -999999999 ? -1 : -1)));
+      r == 0 ? 0 : (let u = sys_unlink(b + 12160) in -1)));
 
 effect(mmap, openat, write, close)
 fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
@@ -479,14 +479,14 @@ fn lock_store(b:int, store_off:int) -> int =
   let fd = sys_openat(-100, b1 + 11900, 524353, 384) in
   fd < 0 ? -1 :
   (let rc = sys_flock(fd, 2) in
-   rc == 0 ? fd : (let c = sys_close(fd) in (c >= -999999999) ? -1 : -1));
+   rc == 0 ? fd : (let c = sys_close(fd) in -1));
 
 effect(flock, close)
 fn unlock_store(fd:int) -> int =
   fd < 0 ? 0 :
   (let u = sys_flock(fd, 8) in
    let c = sys_close(fd) in
-   (u >= -999999999 && c >= -999999999) ? 0 : 0);
+   0);
 
 // ---- Path builders ----
 effect(mmap)
@@ -522,7 +522,7 @@ fn acquire_lease_once(b:int, lease_path:int) -> int =
    let p1 = buf_app_u8(b, 12672, p0, 10, 60) in
    let w = write_all(b, fd, 12672, p1) in
    let c = sys_close(fd) in
-   (w >= -999999999 && c >= -999999999) ? 0 : 0);
+   0);
 
 // ---- Read current ref hash (first 64 bytes) or write "NONE\0" ----
 effect(mmap, openat, read, close)
@@ -531,9 +531,9 @@ fn read_ref_hash(b:int, ref_path:int, hash_out:int) -> int =
   n < 64 ?
     (let z = buf_set_byte(b, hash_out, 78) + buf_set_byte(b, hash_out + 1, 79) +
              buf_set_byte(b, hash_out + 2, 78) + buf_set_byte(b, hash_out + 3, 69) +
-             buf_set_byte(b, hash_out + 4, 0) in z >= -999999999 ? 0 : 0) :
+             buf_set_byte(b, hash_out + 4, 0) in 0) :
     (let b1 = copy_bytes(b, hash_out, 12800, 64) in
-     let z = buf_set_byte(b1, hash_out + 64, 0) in z >= -999999999 ? 1 : 1);
+     let z = buf_set_byte(b1, hash_out + 64, 0) in 1);
 
 // ---- String table initializer (strings placed cleanly at 16400+) ----
 fn ps(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
@@ -541,7 +541,7 @@ fn ps(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   buf_set_byte(b, off + 2, c2) + buf_set_byte(b, off + 3, c3);
 
 effect(mmap)
-fn init_strs(b:int) -> int =
+fn init_strs_0(b:int) -> int =
   let z =
     // 16500: ".tmp\0"
     ps(b, 16500, 46, 116, 109, 112) + buf_set_byte(b, 16504, 0) +
@@ -552,7 +552,12 @@ fn init_strs(b:int) -> int =
     // 16532: "leases\0"
     ps(b, 16532, 108, 101, 97, 115) + ps(b, 16536, 101, 115, 0, 0) +
     // 16544: "txlog.jsonl\0"
-    ps(b, 16544, 116, 120, 108, 111) + ps(b, 16548, 103, 46, 106, 115) + ps(b, 16552, 111, 110, 108, 0) +
+    ps(b, 16544, 116, 120, 108, 111) + ps(b, 16548, 103, 46, 106, 115) + ps(b, 16552, 111, 110, 108, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_1(b:int) -> int =
+  let z =
     // 16560: ".ref\0"
     ps(b, 16560, 46, 114, 101, 102) + buf_set_byte(b, 16564, 0) +
     // 16568: ".lease\0"
@@ -562,7 +567,12 @@ fn init_strs(b:int) -> int =
     // 16588: "--base\0"
     ps(b, 16588, 45, 45, 98, 97) + ps(b, 16592, 115, 101, 0, 0) +
     // 16600: "init\0"
-    ps(b, 16600, 105, 110, 105, 116) + buf_set_byte(b, 16604, 0) +
+    ps(b, 16600, 105, 110, 105, 116) + buf_set_byte(b, 16604, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_2(b:int) -> int =
+  let z =
     // 16608: "lease\0"
     ps(b, 16608, 108, 101, 97, 115) + ps(b, 16612, 101, 0, 0, 0) +
     // 16616: "release\0"
@@ -572,7 +582,12 @@ fn init_strs(b:int) -> int =
     // 16640: "batch-commit\0"
     ps(b, 16640, 98, 97, 116, 99) + ps(b, 16644, 104, 45, 99, 111) + ps(b, 16648, 109, 109, 105, 116) + buf_set_byte(b, 16652, 0) +
     // 16656: "materialize\0"
-    ps(b, 16656, 109, 97, 116, 101) + ps(b, 16660, 114, 105, 97, 108) + ps(b, 16664, 105, 122, 101, 0) +
+    ps(b, 16656, 109, 97, 116, 101) + ps(b, 16660, 114, 105, 97, 108) + ps(b, 16664, 105, 122, 101, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_3(b:int) -> int =
+  let z =
     // 16672: "gc\0"
     ps(b, 16672, 103, 99, 0, 0) +
     // 16680: "land\0"
@@ -584,7 +599,12 @@ fn init_strs(b:int) -> int =
     ps(b, 16716, 109, 98, 111, 108) + ps(b, 16720, 115, 46, 103, 115) + buf_set_byte(b, 16724, 0) +
     // 16736: "MANIFEST.sha256\0"
     ps(b, 16736, 77, 65, 78, 73) + ps(b, 16740, 70, 69, 83, 84) + ps(b, 16744, 46, 115, 104, 97) +
-    ps(b, 16748, 50, 53, 54, 0) +
+    ps(b, 16748, 50, 53, 54, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_4(b:int) -> int =
+  let z =
     // 16760: "// sym: "
     ps(b, 16760, 47, 47, 32, 115) + ps(b, 16764, 121, 109, 58, 32) + buf_set_byte(b, 16768, 0) +
     // 16776: "  projected_symbols.gs\n\0"
@@ -595,7 +615,12 @@ fn init_strs(b:int) -> int =
     // 16824: "{\"ok\":false"
     ps(b, 16824, 123, 34, 111, 107) + ps(b, 16828, 34, 58, 102, 97) + ps(b, 16832, 108, 115, 101, 0) +
     // 16840: ",\"sym\":\""
-    ps(b, 16840, 44, 34, 115, 121) + ps(b, 16844, 109, 34, 58, 34) + buf_set_byte(b, 16848, 0) +
+    ps(b, 16840, 44, 34, 115, 121) + ps(b, 16844, 109, 34, 58, 34) + buf_set_byte(b, 16848, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_5(b:int) -> int =
+  let z =
     // 16856: ",\"sha\":\""
     ps(b, 16856, 44, 34, 115, 104) + ps(b, 16860, 97, 34, 58, 34) + buf_set_byte(b, 16864, 0) +
     // 16872: ",\"base\":\""
@@ -605,7 +630,12 @@ fn init_strs(b:int) -> int =
     // 16904: "\"}\n\0"
     ps(b, 16904, 34, 125, 10, 0) +
     // 16912: "}\n\0"
-    ps(b, 16912, 125, 10, 0, 0) +
+    ps(b, 16912, 125, 10, 0, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_6(b:int) -> int =
+  let z =
     // 16920: ",\"actual\":\""
     ps(b, 16920, 44, 34, 97, 99) + ps(b, 16924, 116, 117, 97, 108) + ps(b, 16928, 34, 58, 34, 0) +
     // 16936: ",\"cnt\":"
@@ -615,7 +645,12 @@ fn init_strs(b:int) -> int =
     // 16964: ",\"removed\":"
     ps(b, 16964, 44, 34, 114, 101) + ps(b, 16968, 109, 111, 118, 101) + ps(b, 16972, 100, 34, 58, 0) +
     // 16980: ",\"tx_count\":"
-    ps(b, 16980, 44, 34, 116, 120) + ps(b, 16984, 95, 99, 111, 117) + ps(b, 16988, 110, 116, 34, 58) + buf_set_byte(b, 16992, 0) +
+    ps(b, 16980, 44, 34, 116, 120) + ps(b, 16984, 95, 99, 111, 117) + ps(b, 16988, 110, 116, 34, 58) + buf_set_byte(b, 16992, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_7(b:int) -> int =
+  let z =
     // 17000: "occ_conflict\0"
     ps(b, 17000, 111, 99, 99, 95) + ps(b, 17004, 99, 111, 110, 102) + ps(b, 17008, 108, 105, 99, 116) + buf_set_byte(b, 17012, 0) +
     // 17020: "lease_busy\0"
@@ -625,7 +660,12 @@ fn init_strs(b:int) -> int =
     // 17052: "bad_args\0"
     ps(b, 17052, 98, 97, 100, 95) + ps(b, 17056, 97, 114, 103, 115) + buf_set_byte(b, 17060, 0) +
     // 17068: "io_error\0"
-    ps(b, 17068, 105, 111, 95, 101) + ps(b, 17072, 114, 114, 111, 114) + buf_set_byte(b, 17076, 0) +
+    ps(b, 17068, 105, 111, 95, 101) + ps(b, 17072, 114, 114, 111, 114) + buf_set_byte(b, 17076, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_8(b:int) -> int =
+  let z =
     // 17084: "\",\"cmd\":\""
     ps(b, 17084, 34, 44, 34, 99) + ps(b, 17088, 109, 100, 34, 58) + buf_set_byte(b, 17092, 34) + buf_set_byte(b, 17093, 0) +
     // 17100: ",\"cmd\":\""
@@ -635,7 +675,12 @@ fn init_strs(b:int) -> int =
     // 17124: "\"\0"
     ps(b, 17124, 34, 0, 0, 0) +
     // 17132: "\n\0"
-    ps(b, 17132, 10, 0, 0, 0) +
+    ps(b, 17132, 10, 0, 0, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_9(b:int) -> int =
+  let z =
     // 17140: "abc\0"
     ps(b, 17140, 97, 98, 99, 0) +
     // 17148: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad (64B)
@@ -653,11 +698,30 @@ fn init_strs(b:int) -> int =
     ps(b, 17268, 32, 45, 62, 32) + ps(b, 17272, 105, 110, 116, 32) + ps(b, 17276, 61, 32, 120, 59) +
     ps(b, 17280, 10, 0, 0, 0) +
     // 17296: "land.lock\0"
-    ps(b, 17296, 108, 97, 110, 100) + ps(b, 17300, 46, 108, 111, 99) + ps(b, 17304, 107, 0, 0, 0) +
+    ps(b, 17296, 108, 97, 110, 100) + ps(b, 17300, 46, 108, 111, 99) + ps(b, 17304, 107, 0, 0, 0) in
+  b + (z & 0);
+
+effect(mmap)
+fn init_strs_10(b:int) -> int =
+  let z =
     // 17312: ",\"locked\":true\0"
     ps(b, 17312, 44, 34, 108, 111) + ps(b, 17316, 99, 107, 101, 100) +
     ps(b, 17320, 34, 58, 116, 114) + ps(b, 17324, 117, 101, 0, 0) in
   b + (z & 0);
+
+effect(mmap)
+fn init_strs(b:int) -> int =
+  let b0 = init_strs_0(b) in
+  let b1 = init_strs_1(b0) in
+  let b2 = init_strs_2(b1) in
+  let b3 = init_strs_3(b2) in
+  let b4 = init_strs_4(b3) in
+  let b5 = init_strs_5(b4) in
+  let b6 = init_strs_6(b5) in
+  let b7 = init_strs_7(b6) in
+  let b8 = init_strs_8(b7) in
+  let b9 = init_strs_9(b8) in
+  init_strs_10(b9);
 
 // ---- Error emitter ----
 effect(mmap, write)
@@ -668,7 +732,7 @@ fn emit_err_json(b:int, err_off:int, code:int) -> int =
   let bo3 = out_cstr(bo2, err_off) in
   let bo4 = out_cstr(bo3, 16904) in
   let fl = out_flush(bo4, 1) in
-  fl >= -999999999 ? code : code;
+  code;
 
 // ---- Helper: build ref_path (10112), lease_path (10624), obj_path (11136) for sym_off ----
 // Also writes sym_sha64 at 13056, content_sha64 at 13184
@@ -695,7 +759,7 @@ fn cmd_init(b:int) -> int =
     let bo3 = out_cstr(bo2, 16600) in
     let bo4 = out_cstr(bo3, 16904) in
     let fl = out_flush(bo4, 1) in
-    fl >= -999999999 ? 0 : 0));
+    0));
 
 // ---- cmd_lease <store> <sym> ----
 effect(mmap, mkdir, openat, write, close, getpid, clock_gettime)
@@ -715,7 +779,7 @@ fn cmd_lease(b:int) -> int =
      let bo6 = out_cstr(bo5, 8704) in
      let bo7 = out_cstr(bo6, 16904) in
      let fl = out_flush(bo7, 1) in
-     fl >= -999999999 ? 0 : 0)));
+     0)));
 
 // ---- cmd_release <store> <sym> ----
 effect(mmap, unlink, write)
@@ -734,7 +798,7 @@ fn cmd_release(b:int) -> int =
    let bo6 = out_cstr(bo5, 8704) in
    let bo7 = out_cstr(bo6, 16904) in
    let fl = out_flush(bo7, 1) in
-   fl >= -999999999 ? 0 : 0);
+   0);
 
 // ---- commit_one(b, store_off, sym_off, base_off, src_path_off) -> 0 ok, 3 occ_conflict/lease, 4 parse_error, 1 io ----
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
@@ -752,10 +816,10 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
      base_ok == 0 ?
        (let ul = sys_unlink(b3 + 10624) in
         let z = wr64(b3, 2120, has_prev) in
-        (ul >= -999999999 && z >= -999999999) ? 3 : 3) :
+        3) :
      (let ow = write_file_atomic(b3, 11136, 262144, src_len) in
       ow != 0 ?
-        (let ul = sys_unlink(b3 + 10624) in ul >= -999999999 ? 1 : 1) :
+        (let ul = sys_unlink(b3 + 10624) in 1) :
       (let p0 = buf_app_bytes(b3, 13824, 0, 13184, 64, 500) in
        let p1 = buf_app_u8(b3, 13824, p0, 9, 500) in
        let p2 = buf_app_cstr(b3, 13824, p1, sym_off, 500) in
@@ -776,7 +840,7 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
        let t9 = buf_app_cstr(b4, 14336, t8, 16904, 620) in
        let ta = rw == 0 ? append_file(b4 + (t9 & 0), 11648, 14336, t9) : -1 in
        let ul = sys_unlink(b4 + 10624) in
-       (rw == 0 && ta == 0 && ul >= -999999999) ? 0 : 1)))));
+       (rw == 0 && ta == 0) ? 0 : 1)))));
 
 // ---- cmd_commit <store> <sym> --base <hash> <src_file> ----
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
@@ -803,7 +867,7 @@ fn cmd_commit(b:int) -> int =
         let bo9 = out_bytes(bo8, 13184, 64) in
         let bo10 = out_cstr(bo9, 16904) in
         let fl = out_flush(bo10, 1) in
-        fl >= -999999999 ? 0 : 0) :
+        0) :
      rc == 4 ? emit_err_json(b5, 17036, 4) :
      rc == 1 ? emit_err_json(b5, 17068, 1) :
        (let bo = out_reset(b5) in
@@ -821,7 +885,7 @@ fn cmd_commit(b:int) -> int =
         let bo12 = out_cstr(bo11, 13568) in
         let bo13 = out_cstr(bo12, 16904) in
         let fl = out_flush(bo13, 1) in
-        fl >= -999999999 ? 3 : 3))));
+        3))));
 
 // ---- Batch parser: lines of <sym>\t<base>\t<src_file> in G_BATCH (3407872) ----
 // Stored in G_BATCH_REC (6291456), stride 1024: +0 sym, +384 base, +512 src_path
@@ -928,7 +992,7 @@ fn cmd_batch_commit(b:int) -> int =
         let bo7 = out_cstr(bo6, 17312) in
         let bo8 = out_cstr(bo7, 16912) in
         let fl = out_flush(bo8, 1) in
-        fl >= -999999999 ? 0 : 0)))))));
+        0)))))));
 
 // ---- getdents64 helpers for materialize & gc ----
 // Ref collection: G_REFS (5242880), stride 512: +0 sym(384), +384 sha(65)
@@ -969,7 +1033,7 @@ fn d_collect_ref_step(b:int, _i:int) -> int =
         let rn = read_file_into(b1, 10112, 12800, 500) in
         let rec = 5242880 + (rc << 9) in
         let z2 = wr64(b1, 2356, rec) in
-        let pr = (rn >= 66 && z2 >= -999999999) ? parse_ref_into(b1, rec, 12800, rn) : -1 in
+        let pr = (rn >= 66) ? parse_ref_into(b1, rec, 12800, rn) : -1 in
         pr == 0 ? wr64(b1, 2300, rc + 1) : 0) : 0 in
      wr64(b, 2308, off + (reclen > 0 ? reclen : dlen)) + (z1 & 0)) in
   b + (z & 0);
@@ -990,7 +1054,7 @@ fn collect_all_refs(b:int, store:int) -> int =
   (let z = wr64(b1, 2300, 0) + wr64(b1, 2324, fd) in
    let b2 = iterate(d_collect_loop, 64, b1 + (z & 0)) in
    let c = sys_close(fd) in
-   c >= -999999999 ? rd64(b2, 2300) : rd64(b2, 2300));
+   rd64(b2, 2300));
 
 // Simple insertion sort of G_REFS by sym name
 effect(mmap)
@@ -1066,7 +1130,7 @@ fn cmd_materialize(b:int) -> int =
     let bo8 = out_bytes(bo7, 13696, 64) in
     let bo9 = out_cstr(bo8, 16904) in
     let fl = out_flush(bo9, 1) in
-    fl >= -999999999 ? 0 : 0));
+    0));
 
 // ---- cmd_gc <store> ----
 // Check if 64-byte hash at name_off exists in G_REFS[0..cnt)
@@ -1127,7 +1191,7 @@ fn cmd_gc(b:int) -> int =
      let bo8 = out_i64(bo7, rd64(b3, 2396)) in
      let bo9 = out_cstr(bo8, 16912) in
      let fl = out_flush(bo9, 1) in
-     fl >= -999999999 ? 0 : 0)));
+     0)));
 
 // ---- cmd_land <store> <out_dir> ----
 // Reads append-only txlog.jsonl, counts valid entries, runs deterministic materialize
@@ -1167,7 +1231,7 @@ fn cmd_land(b:int) -> int =
       let bo12 = out_cstr(bo11, 17312) in
       let bo13 = out_cstr(bo12, 16912) in
       let fl = out_flush(bo13, 1) in
-      fl >= -999999999 ? 0 : 0))));
+      0))));
 
 // ---- cmd_selftest ----
 effect(mmap, write)
@@ -1183,7 +1247,7 @@ fn cmd_selftest(b:int) -> int =
      let bo3 = out_cstr(bo2, 16688) in
      let bo4 = out_cstr(bo3, 16904) in
      let fl = out_flush(bo4, 1) in
-     fl >= -999999999 ? 0 : 0) :
+     0) :
     emit_err_json(b1, 17036, 1);
 
 effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
