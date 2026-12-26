@@ -4001,7 +4001,10 @@
       "failure_tags": [
         "wal_cold_restart_gate_fail"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/wal_cold_restart_gate.elf"
+      ]
     },
     {
       "id": "test-gssr-worker-dispatch-pure-gs",
@@ -4042,7 +4045,10 @@
       "failure_tags": [
         "gssr_worker_dispatch_fail"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/gssr_worker_dispatch.elf"
+      ]
     },
     {
       "id": "test-gs-mcp-multiagent-stress-e2e",
@@ -4118,7 +4124,10 @@
       "failure_tags": [
         "compute_plane_e2e_fail"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/compute_plane_e2e.elf"
+      ]
     },
     {
       "id": "test-spec-bisect-proof-carry",
@@ -4266,7 +4275,10 @@
       "failure_tags": [
         "compute_plane_queue_gate_fail"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/compute_plane_queue_gate.elf"
+      ]
     },
     {
       "id": "test-arena-service-stack-pure-gs",
@@ -5226,7 +5238,10 @@
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/compute_pool_wal_compact_e2e.elf"
+      ]
     },
     {
       "id": "multiarch-seccomp-lattice-matrix-gate",
@@ -7791,7 +7806,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -7817,7 +7832,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
@@ -7843,7 +7858,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way X25519 ECDH (RFC 7748 §6.1 shared=4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way X25519 ECDH (RFC 7748 \u00a76.1 shared=4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_x25519_bitflip_trunc_overflow_or_parity_regression"
@@ -7895,7 +7910,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way Ed25519 (RFC 8032 §7.1 TEST 1 mlen=0, sig=e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b, 64 B) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way Ed25519 (RFC 8032 \u00a77.1 TEST 1 mlen=0, sig=e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b, 64 B) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_ed25519_bitflip_trunc_overflow_or_parity_regression"
@@ -7990,6 +8005,71 @@
         "0"
       ],
       "checks_covered": 16
+    },
+    {
+      "name": "wal_cold_restart_gate.elf",
+      "out": ".gs-cache/cas/wal_cold_restart_gate.elf",
+      "sources": [
+        "tests/std/wal_cold_restart_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gssr_worker_dispatch.elf",
+      "out": ".gs-cache/cas/gssr_worker_dispatch.elf",
+      "sources": [
+        "std/gssr_worker_dispatch.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_plane_e2e.elf",
+      "out": ".gs-cache/cas/compute_plane_e2e.elf",
+      "sources": [
+        "tests/std/compute_plane_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_plane_queue_gate.elf",
+      "out": ".gs-cache/cas/compute_plane_queue_gate.elf",
+      "sources": [
+        "tests/std/compute_plane_queue_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "compute_pool_wal_compact_e2e.elf",
+      "out": ".gs-cache/cas/compute_pool_wal_compact_e2e.elf",
+      "sources": [
+        "tests/std/compute_pool_wal_compact_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
     }
   ]
 }
