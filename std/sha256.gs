@@ -14,7 +14,7 @@
 //   s[194]       : out_len (32 on success)
 //   s[256..1791] : input message bytes (up to 1536 bytes, each 0..255)
 import std/binary
-import std/chacha20
+import std/bits
 
 fn std_sha256_padded_bytes(msg_bytes:int) -> int =
   let safe = std_max(0, msg_bytes) in
