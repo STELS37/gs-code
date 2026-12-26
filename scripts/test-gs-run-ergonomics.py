@@ -252,7 +252,44 @@ def main():
             )
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/11 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #12: Full 7/7 Pillar-5 apps 2-run deterministic zero_libc=1 compile parity under env -i PATH=""
+        for app in p5_apps:
+            asrc = os.path.join(repo_root, "apps", "pure-gs", app, "main.gs")
+            ae1, ae2 = os.path.join(tmp, f"p5_{app}_1.elf"), os.path.join(tmp, f"p5_{app}_2.elf")
+            r1 = subprocess.run([DRIVER, "--det-compile", asrc, ae1, "--no-isolate", "--regions", "0", "--scalars", "0"], env={"PATH": ""}, capture_output=True, text=True)
+            r2 = subprocess.run([DRIVER, "--det-compile", asrc, ae2, "--no-isolate", "--regions", "0", "--scalars", "0"], env={"PATH": ""}, capture_output=True, text=True)
+            assert r1.returncode == 0 and r2.returncode == 0, (app, r1.returncode, r2.returncode, r1.stderr, r2.stderr)
+            j1, j2 = json.loads(r1.stdout.strip()), json.loads(r2.stdout.strip())
+            assert j1.get("status") == "PASS" and j1.get("det") == 1 and j1.get("zero_libc") == 1, (app, j1)
+            assert j2.get("status") == "PASS" and j2.get("det") == 1 and j2.get("zero_libc") == 1, (app, j2)
+            assert j1.get("sha256") and j1.get("sha256") == j2.get("sha256"), (app, j1, j2)
+            with open(ae1, "rb") as f1, open(ae2, "rb") as f2:
+                assert f1.read() == f2.read(), app
+        passed += 1
+
+        # Check #13: Adversarial GS_ERR edge cases (empty, invalid UTF-8/NUL, missing import, circular import)
+        adv_cases = [
+            ("empty", {"adv_empty.gs": ""}, "adv_empty.gs", "E_S1_PARSE"),
+            ("bad_utf8_nul", {"adv_utf8.gs": b"fn f(x:int) -> int = x;\n\x00\xff\xfe\n"}, "adv_utf8.gs", "E_S1_PARSE"),
+            ("missing_import", {"adv_miss.gs": "import ./no_such_adv_helper.gs\nfn f(x:int) -> int = x;\n"}, "adv_miss.gs", "E_IMPORT_MISSING"),
+            ("circular_import", {
+                "adv_ca.gs": "import ./adv_cb.gs\nfn fa(x:int) -> int = fb(x);\n",
+                "adv_cb.gs": "import ./adv_ca.gs\nfn fb(x:int) -> int = fa(x);\n",
+            }, "adv_ca.gs", "E_IMPORT_CYCLE"),
+        ]
+        for aname, afiles, aentry, acode in adv_cases:
+            for rel, data in afiles.items():
+                with open(os.path.join(tmp, rel), "wb" if isinstance(data, (bytes, bytearray)) else "w") as af:
+                    af.write(data)
+            ap = subprocess.run(
+                [DRIVER, "--det-compile", os.path.join(tmp, aentry), os.path.join(tmp, f"{aname}.elf"), "--no-isolate", "--regions", "0", "--scalars", "0"],
+                env={"PATH": ""}, capture_output=True,
+            )
+            acomb = ap.stderr.decode("utf-8", "replace") + "\n" + ap.stdout.decode("utf-8", "replace")
+            assert ap.returncode != 0 and f"GS_ERR|{acode}|" in acomb, (aname, ap.returncode, acode, acomb)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/13 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
