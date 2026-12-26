@@ -1040,6 +1040,291 @@ fn dg_try_dispatch(mem:int, argc:int, sc:int) -> int =
     )
   );
 
+
+// ---- MCP Watchdogs (read-only L3/L4/file/PID probes; zero faked TLS/JWKS) ----
+// Honest boundary: TLS :443, OAuth JSON metadata, JWKS hashing, daemon loop,
+// and flock failover remain in Python watchdogs.
+// Modes:
+//   --check-mcp-edge-watch : active unit + non-empty state JSON with "healthy":true
+//   --check-mcp-auth-watch : active unit + non-empty failover JSON + 127.0.0.1:9002/health/ready 200
+// Exit codes:
+//   0  = OK
+//   10 = service inactive
+//   11 = state file missing/empty or TCP connect fail
+//   12 = unhealthy state JSON or HTTP status/IO fail
+//   13 = HTTP timeout
+//   14 = invalid CLI args
+
+effect(mmap)
+fn mw_put_flag_edge(p:int) -> int =
+  bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
+  bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
+  bp_sb(p, 8, 109) + bp_sb(p, 9, 99) + bp_sb(p, 10, 112) + bp_sb(p, 11, 45) +
+  bp_sb(p, 12, 101) + bp_sb(p, 13, 100) + bp_sb(p, 14, 103) + bp_sb(p, 15, 101) +
+  bp_sb(p, 16, 45) + bp_sb(p, 17, 119) + bp_sb(p, 18, 97) + bp_sb(p, 19, 116) +
+  bp_sb(p, 20, 99) + bp_sb(p, 21, 104) + bp_sb(p, 22, 0);
+
+effect(mmap)
+fn mw_put_flag_auth(p:int) -> int =
+  bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
+  bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
+  bp_sb(p, 8, 109) + bp_sb(p, 9, 99) + bp_sb(p, 10, 112) + bp_sb(p, 11, 45) +
+  bp_sb(p, 12, 97) + bp_sb(p, 13, 117) + bp_sb(p, 14, 116) + bp_sb(p, 15, 104) +
+  bp_sb(p, 16, 45) + bp_sb(p, 17, 119) + bp_sb(p, 18, 97) + bp_sb(p, 19, 116) +
+  bp_sb(p, 20, 99) + bp_sb(p, 21, 104) + bp_sb(p, 22, 0);
+
+effect(mmap)
+fn mw_put_svc_edge(p:int) -> int =
+  bp_sb(p, 0, 109) + bp_sb(p, 1, 99) + bp_sb(p, 2, 112) + bp_sb(p, 3, 45) +
+  bp_sb(p, 4, 119) + bp_sb(p, 5, 101) + bp_sb(p, 6, 98) + bp_sb(p, 7, 97) +
+  bp_sb(p, 8, 103) + bp_sb(p, 9, 101) + bp_sb(p, 10, 110) + bp_sb(p, 11, 116) +
+  bp_sb(p, 12, 115) + bp_sb(p, 13, 45) + bp_sb(p, 14, 101) + bp_sb(p, 15, 100) +
+  bp_sb(p, 16, 103) + bp_sb(p, 17, 101) + bp_sb(p, 18, 45) + bp_sb(p, 19, 99) +
+  bp_sb(p, 20, 111) + bp_sb(p, 21, 110) + bp_sb(p, 22, 110) + bp_sb(p, 23, 101) +
+  bp_sb(p, 24, 99) + bp_sb(p, 25, 116) + bp_sb(p, 26, 111) + bp_sb(p, 27, 114) +
+  bp_sb(p, 28, 45) + bp_sb(p, 29, 119) + bp_sb(p, 30, 97) + bp_sb(p, 31, 116) +
+  bp_sb(p, 32, 99) + bp_sb(p, 33, 104) + bp_sb(p, 34, 46) + bp_sb(p, 35, 115) +
+  bp_sb(p, 36, 101) + bp_sb(p, 37, 114) + bp_sb(p, 38, 118) + bp_sb(p, 39, 105) +
+  bp_sb(p, 40, 99) + bp_sb(p, 41, 101) + bp_sb(p, 42, 0);
+
+effect(mmap)
+fn mw_put_svc_auth(p:int) -> int =
+  bp_sb(p, 0, 109) + bp_sb(p, 1, 99) + bp_sb(p, 2, 112) + bp_sb(p, 3, 45) +
+  bp_sb(p, 4, 119) + bp_sb(p, 5, 101) + bp_sb(p, 6, 98) + bp_sb(p, 7, 97) +
+  bp_sb(p, 8, 103) + bp_sb(p, 9, 101) + bp_sb(p, 10, 110) + bp_sb(p, 11, 116) +
+  bp_sb(p, 12, 115) + bp_sb(p, 13, 45) + bp_sb(p, 14, 99) + bp_sb(p, 15, 97) +
+  bp_sb(p, 16, 110) + bp_sb(p, 17, 111) + bp_sb(p, 18, 110) + bp_sb(p, 19, 105) +
+  bp_sb(p, 20, 99) + bp_sb(p, 21, 97) + bp_sb(p, 22, 108) + bp_sb(p, 23, 45) +
+  bp_sb(p, 24, 97) + bp_sb(p, 25, 117) + bp_sb(p, 26, 116) + bp_sb(p, 27, 104) +
+  bp_sb(p, 28, 45) + bp_sb(p, 29, 119) + bp_sb(p, 30, 97) + bp_sb(p, 31, 116) +
+  bp_sb(p, 32, 99) + bp_sb(p, 33, 104) + bp_sb(p, 34, 46) + bp_sb(p, 35, 115) +
+  bp_sb(p, 36, 101) + bp_sb(p, 37, 114) + bp_sb(p, 38, 118) + bp_sb(p, 39, 105) +
+  bp_sb(p, 40, 99) + bp_sb(p, 41, 101) + bp_sb(p, 42, 0);
+
+effect(mmap)
+fn mw_put_path_edge(p:int) -> int =
+  bp_sb(p, 0, 47) + bp_sb(p, 1, 114) + bp_sb(p, 2, 117) + bp_sb(p, 3, 110) +
+  bp_sb(p, 4, 47) + bp_sb(p, 5, 109) + bp_sb(p, 6, 99) + bp_sb(p, 7, 112) +
+  bp_sb(p, 8, 45) + bp_sb(p, 9, 119) + bp_sb(p, 10, 101) + bp_sb(p, 11, 98) +
+  bp_sb(p, 12, 97) + bp_sb(p, 13, 103) + bp_sb(p, 14, 101) + bp_sb(p, 15, 110) +
+  bp_sb(p, 16, 116) + bp_sb(p, 17, 115) + bp_sb(p, 18, 47) + bp_sb(p, 19, 101) +
+  bp_sb(p, 20, 100) + bp_sb(p, 21, 103) + bp_sb(p, 22, 101) + bp_sb(p, 23, 45) +
+  bp_sb(p, 24, 99) + bp_sb(p, 25, 111) + bp_sb(p, 26, 110) + bp_sb(p, 27, 110) +
+  bp_sb(p, 28, 101) + bp_sb(p, 29, 99) + bp_sb(p, 30, 116) + bp_sb(p, 31, 111) +
+  bp_sb(p, 32, 114) + bp_sb(p, 33, 45) + bp_sb(p, 34, 119) + bp_sb(p, 35, 97) +
+  bp_sb(p, 36, 116) + bp_sb(p, 37, 99) + bp_sb(p, 38, 104) + bp_sb(p, 39, 46) +
+  bp_sb(p, 40, 106) + bp_sb(p, 41, 115) + bp_sb(p, 42, 111) + bp_sb(p, 43, 110) +
+  bp_sb(p, 44, 0);
+
+effect(mmap)
+fn mw_put_path_auth(p:int) -> int =
+  bp_sb(p, 0, 47) + bp_sb(p, 1, 114) + bp_sb(p, 2, 117) + bp_sb(p, 3, 110) +
+  bp_sb(p, 4, 47) + bp_sb(p, 5, 109) + bp_sb(p, 6, 99) + bp_sb(p, 7, 112) +
+  bp_sb(p, 8, 45) + bp_sb(p, 9, 119) + bp_sb(p, 10, 101) + bp_sb(p, 11, 98) +
+  bp_sb(p, 12, 97) + bp_sb(p, 13, 103) + bp_sb(p, 14, 101) + bp_sb(p, 15, 110) +
+  bp_sb(p, 16, 116) + bp_sb(p, 17, 115) + bp_sb(p, 18, 47) + bp_sb(p, 19, 99) +
+  bp_sb(p, 20, 97) + bp_sb(p, 21, 110) + bp_sb(p, 22, 111) + bp_sb(p, 23, 110) +
+  bp_sb(p, 24, 105) + bp_sb(p, 25, 99) + bp_sb(p, 26, 97) + bp_sb(p, 27, 108) +
+  bp_sb(p, 28, 45) + bp_sb(p, 29, 97) + bp_sb(p, 30, 117) + bp_sb(p, 31, 116) +
+  bp_sb(p, 32, 104) + bp_sb(p, 33, 45) + bp_sb(p, 34, 102) + bp_sb(p, 35, 97) +
+  bp_sb(p, 36, 105) + bp_sb(p, 37, 108) + bp_sb(p, 38, 111) + bp_sb(p, 39, 118) +
+  bp_sb(p, 40, 101) + bp_sb(p, 41, 114) + bp_sb(p, 42, 46) + bp_sb(p, 43, 106) +
+  bp_sb(p, 44, 115) + bp_sb(p, 45, 111) + bp_sb(p, 46, 110) + bp_sb(p, 47, 0);
+
+// Strict match for `"healthy":true` followed by JSON delimiter (',', '}', or ws)
+effect(mmap)
+fn mw_healthy_at(buf:int, off:int, n:int) -> int =
+  off + 14 > n ? 0 : (
+    let ok = (bp_ub(buf, off + 0) == 34 && bp_ub(buf, off + 1) == 104 &&
+              bp_ub(buf, off + 2) == 101 && bp_ub(buf, off + 3) == 97 &&
+              bp_ub(buf, off + 4) == 108 && bp_ub(buf, off + 5) == 116 &&
+              bp_ub(buf, off + 6) == 104 && bp_ub(buf, off + 7) == 121 &&
+              bp_ub(buf, off + 8) == 34 && bp_ub(buf, off + 9) == 58 &&
+              bp_ub(buf, off + 10) == 116 && bp_ub(buf, off + 11) == 114 &&
+              bp_ub(buf, off + 12) == 117 && bp_ub(buf, off + 13) == 101) ? 1 : 0 in
+    ok != 1 ? 0 : (
+      off + 14 == n ? 1 : (
+        let nx = bp_ub(buf, off + 14) in
+        (nx == 44 || nx == 125 || nx == 32 || nx == 10 || nx == 9 || nx == 13) ? 1 : 0
+      )
+    )
+  );
+
+effect(mmap)
+fn mw_has_healthy_step(found:int, i:int, psc:int) -> int =
+  found == 1 ? 1 : (
+    let buf = bp_rd64(psc, 0) in
+    let n = bp_rd64(psc, 8) in
+    i + 14 > n ? 0 : mw_healthy_at(buf, i, n)
+  );
+
+effect(mmap)
+fn mw_has_healthy_true(buf:int, n:int, psc:int) -> int =
+  n < 14 ? 0 : (
+    let z = bp_wr64(psc, 0, buf) + bp_wr64(psc, 8, n) in
+    let r = iterate(mw_has_healthy_step, n, 0, psc) in
+    r + (z & 0)
+  );
+
+effect(net_tcp, mmap, fs_rw)
+fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
+  let sa = mem + 1440 in
+  let rx = mem + 4096 in
+  let fd = sys_socket(2, 526337, 0) in
+  fd < 0 ? 11 : (
+    let z = bp_wr64(sa, 0, 0) + bp_wr64(sa, 8, 0) +
+            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
+            bp_sb(sa, 2, (port >> 8) & 255) + bp_sb(sa, 3, port & 255) +
+            bp_sb(sa, 4, 127) + bp_sb(sa, 5, 0) + bp_sb(sa, 6, 0) + bp_sb(sa, 7, 1) in
+    let cr = sys_connect(fd, sa, 16) in
+    let conn_rc = cr == 0 ? 0 : (
+      cr == (0 - 115) ? (
+        let pr = bp_poll_fd(mem, fd, 4, timeout_ms) in
+        pr == 0 ? 13 : (pr < 0 ? 11 : 0)
+      ) : 11
+    ) in
+    conn_rc != 0 ? (
+      let zc = sys_close(fd) in
+      conn_rc + ((z + zc) & 0)
+    ) : (
+      let pw = bp_poll_fd(mem, fd, 4, timeout_ms) in
+      pw <= 0 ? (
+        let zc = sys_close(fd) in
+        (pw == 0 ? 13 : 12) + ((z + zc) & 0)
+      ) : (
+        let wn = sys_write(fd, "GET /health/ready HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n", 66) in
+        wn != 66 ? (
+          let zc = sys_close(fd) in
+          12 + ((z + zc) & 0)
+        ) : (
+          let pr2 = bp_poll_fd(mem, fd, 1, timeout_ms) in
+          pr2 <= 0 ? (
+            let zc = sys_close(fd) in
+            (pr2 == 0 ? 13 : 12) + ((z + zc) & 0)
+          ) : (
+            let rn = sys_read(fd, rx, 1024) in
+            let zc = sys_close(fd) in
+            rn < 17 ? (12 + (zc & 0)) : (
+              let znul = bp_sb(rx, rn, 0) in
+              bp_http_is_200(rx, rn) == 1 ? (0 + ((zc + znul) & 0)) : (12 + ((zc + znul) & 0))
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(proc, mmap, fs_rw)
+fn mw_run_edge_watch(mem:int) -> int =
+  let svc = mem + 608 in
+  let pth = mem + 736 in
+  let rx = mem + 4096 in
+  let psc = mem + 6144 in
+  let zs = mw_put_svc_edge(svc) + mw_put_path_edge(pth) in
+  let active = bp_systemctl_is_active(mem, svc) in
+  active != 1 ? (
+    let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=service_inactive shadow=1 restart=0\n", 63) in
+    10 + ((zs + w) & 0)
+  ) : (
+    let fd = sys_openat(0 - 100, pth, 131072, 0) in
+    fd < 0 ? (
+      let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=state_missing shadow=1 restart=0\n", 60) in
+      11 + ((zs + w) & 0)
+    ) : (
+      let nr = sys_read(fd, rx, 2048) in
+      let zc = sys_close(fd) in
+      nr <= 0 ? (
+        let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=state_empty shadow=1 restart=0\n", 58) in
+        11 + ((zs + zc + w) & 0)
+      ) : (
+        mw_has_healthy_true(rx, nr, psc) == 1 ? (
+          let w = sys_write(1, "MCP_EDGE_WATCH=OK service=active state=healthy shadow=1 restart=0\n", 66) in
+          0 + ((zs + zc + w) & 0)
+        ) : (
+          let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=state_unhealthy shadow=1 restart=0\n", 62) in
+          12 + ((zs + zc + w) & 0)
+        )
+      )
+    )
+  );
+
+effect(proc, net_tcp, mmap, fs_rw)
+fn mw_run_auth_watch(mem:int) -> int =
+  let svc = mem + 672 in
+  let pth = mem + 800 in
+  let rx = mem + 4096 in
+  let zs = mw_put_svc_auth(svc) + mw_put_path_auth(pth) in
+  let active = bp_systemctl_is_active(mem, svc) in
+  active != 1 ? (
+    let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=service_inactive shadow=1 restart=0\n", 63) in
+    10 + ((zs + w) & 0)
+  ) : (
+    let fd = sys_openat(0 - 100, pth, 131072, 0) in
+    fd < 0 ? (
+      let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=state_missing shadow=1 restart=0\n", 60) in
+      11 + ((zs + w) & 0)
+    ) : (
+      let nr = sys_read(fd, rx, 1024) in
+      let zc = sys_close(fd) in
+      nr <= 0 ? (
+        let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=state_empty shadow=1 restart=0\n", 58) in
+        11 + ((zs + zc + w) & 0)
+      ) : (
+        let hrc = mw_http_ready_probe(mem, 9002, 5000) in
+        hrc == 0 ? (
+          let w = sys_write(1, "MCP_AUTH_WATCH=OK service=active state=present ready9002=200 shadow=1 restart=0\n", 80) in
+          0 + ((zs + zc + w) & 0)
+        ) : (
+          let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=ready9002_fail shadow=1 restart=0\n", 61) in
+          hrc + ((zs + zc + w) & 0)
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn mw_selftest(mem:int) -> int =
+  let b = mem + 6208 in
+  let psc = mem + 6144 in
+  let z1 = bp_sb(b, 0, 123) + bp_sb(b, 1, 34) + bp_sb(b, 2, 104) + bp_sb(b, 3, 101) +
+           bp_sb(b, 4, 97) + bp_sb(b, 5, 108) + bp_sb(b, 6, 116) + bp_sb(b, 7, 104) +
+           bp_sb(b, 8, 121) + bp_sb(b, 9, 34) + bp_sb(b, 10, 58) + bp_sb(b, 11, 116) +
+           bp_sb(b, 12, 114) + bp_sb(b, 13, 117) + bp_sb(b, 14, 101) + bp_sb(b, 15, 125) in
+  let ok1 = mw_has_healthy_true(b, 16, psc) in
+  let z2 = bp_sb(b, 15, 44) in
+  let ok2 = mw_has_healthy_true(b, 16, psc) in
+  let z3 = bp_sb(b, 15, 120) in
+  let bad_bnd = mw_has_healthy_true(b, 16, psc) in
+  let z4 = bp_sb(b, 11, 102) + bp_sb(b, 12, 97) + bp_sb(b, 13, 108) + bp_sb(b, 14, 115) + bp_sb(b, 15, 125) in
+  let bad_false = mw_has_healthy_true(b, 16, psc) in
+  let bad_emp = mw_has_healthy_true(b, 0, psc) in
+  (ok1 == 1 && ok2 == 1 && bad_bnd == 0 && bad_false == 0 && bad_emp == 0) ? (1 + ((z1 + z2 + z3 + z4) & 0)) : 0;
+
+effect(proc, net_tcp, mmap, fs_rw)
+fn mw_try_dispatch(mem:int, argc:int, sc:int) -> int =
+  let f_edge = mem + 544 in
+  let f_auth = mem + 576 in
+  let zm = mw_put_flag_edge(f_edge) + mw_put_flag_auth(f_auth) in
+  let is_edge = bp_streq_cstr(cli_argv_ptr(1), f_edge, 22, sc) in
+  is_edge == 1 ? (
+    argc != 2 ? (
+      let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=invalid_args shadow=1 restart=0\n", 59) in
+      14 + ((zm + w) & 0)
+    ) : (
+      mw_run_edge_watch(mem) + (zm & 0)
+    )
+  ) : (
+    let is_auth = bp_streq_cstr(cli_argv_ptr(1), f_auth, 22, sc) in
+    is_auth == 1 ? (
+      argc != 2 ? (
+        let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=invalid_args shadow=1 restart=0\n", 59) in
+        14 + ((zm + w) & 0)
+      ) : (
+        mw_run_auth_watch(mem) + (zm & 0)
+      )
+    ) : (0 - 1 + (zm & 0))
+  );
+
 effect(proc, net_tcp, mmap, fs_rw)
 fn main() -> int =
   let mem = sys_mmap_rw(8192) in
@@ -1058,7 +1343,7 @@ fn main() -> int =
             st_put_flag_stack(f_stk) in
     let argc = cli_argc() in
     argc <= 1 ? (
-      (bp_selftest_http(mem) != 1 || st_selftest_wg(mem) != 1 || dg_selftest_df(mem) != 1) ? (
+      (bp_selftest_http(mem) != 1 || st_selftest_wg(mem) != 1 || dg_selftest_df(mem) != 1 || mw_selftest(mem) != 1) ? (
         let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
         sys_exit(99 + ((z + e) & 0))
       ) : (
@@ -1073,7 +1358,7 @@ fn main() -> int =
           let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
           sys_exit(14 + ((z + w) & 0))
         ) : (
-          (bp_selftest_http(mem) == 1 && st_selftest_wg(mem) == 1 && dg_selftest_df(mem) == 1) ? (
+          (bp_selftest_http(mem) == 1 && st_selftest_wg(mem) == 1 && dg_selftest_df(mem) == 1 && mw_selftest(mem) == 1) ? (
             let w = sys_write(1, "FLEET_PROBE_SELFTEST=PASS\n", 26) in
             sys_exit(0 + ((z + w) & 0))
           ) : (
@@ -1082,7 +1367,8 @@ fn main() -> int =
           )
         )
       ) : (
-        let drc = dg_try_dispatch(mem, argc, sc) in
+        let mrc = mw_try_dispatch(mem, argc, sc) in
+        let drc = mrc >= 0 ? mrc : dg_try_dispatch(mem, argc, sc) in
         drc >= 0 ? (
           sys_exit(drc + (z & 0))
         ) : (
