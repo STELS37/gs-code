@@ -4289,6 +4289,56 @@ effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, get
      let bo3 = out_cstr(bo2, 21400) in let bo4 = out_i64(bo3, buf_u64(b2, 3656)) in
      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in 0)));
 
+/// Normalize one source line into exec buffer skipping blank and // comment lines.
+effect(mmap) fn ssd_exec_norm_step(b:int, _k:int) -> int =
+  let pos = buf_u64(b, 3704) in
+  let slen = buf_u64(b, 3728) in
+  pos >= slen ? b :
+  (let src = buf_u64(b, 3720) in
+   let le0 = find_nl(b, src, pos, slen) in
+   let npos = (le0 < slen && buf_byte(b, src + le0) == 10) ? (le0 + 1) : le0 in
+   let need_tl = (pos < le0 && (buf_byte(b, src + pos) == 32 || buf_byte(b, src + pos) == 9)) ? 1 : 0 in
+   let z0 = buf_set_u64(b, 2128, src) + buf_set_u64(b, 2152, pos) + buf_set_u64(b, 2160, le0) + buf_set_u64(b, 2064, 0) in
+   let b1 = (need_tl != 0 ? iterate(trim_l_step, le0 - pos + 1, b) : b) + (z0 & 0) in
+   let ls0 = buf_u64(b1, 2152) in
+   let le1 = buf_u64(b1, 2160) in
+   let need_tr = (le1 > ls0 && (let rc0 = buf_byte(b1, src + le1 - 1) in rc0 == 32 || rc0 == 9 || rc0 == 13)) ? 1 : 0 in
+   let z1 = need_tr == 0 ? 0 : buf_set_u64(b1, 2064, 0) in
+   let b2 = (z1 & 0) + (need_tr != 0 ? iterate(trim_r_step, le1 - ls0 + 1, b1) : b1) in
+   let ls = buf_u64(b2, 2152) in
+   let le = buf_u64(b2, 2160) in
+   let is_exec = (ls < le && (le - ls < 2 || buf_byte(b2, src + ls) != 47 || buf_byte(b2, src + ls + 1) != 47)) ? 1 : 0 in
+   let olen = buf_u64(b2, 3712) in
+   let llen = le - ls in
+   let can_fit = (is_exec != 0 && (olen + llen + 1) <= buf_u64(b2, 3736)) ? 1 : 0 in
+   let b3 = can_fit != 0 ? bslice_move_n(b2, 36700160 + olen, b2, src + ls, llen) : b2 in
+   let z2 = can_fit != 0 ? (buf_set_byte(b3, 36700160 + olen + llen, 10) + buf_set_u64(b3, 3712, olen + llen + 1)) : 0 in
+   let z3 = buf_set_u64(b3, 3704, npos) in
+   b3 + ((z2 | z3) & 0));
+
+/// Compute SHA-256 hex digest of normalized executable source lines (ignoring blank and // or /// lines).
+effect(mmap) fn ssd_exec_sha256_at(b:int, src:int, slen:int, dst_hex:int) -> int =
+  let z0 = buf_set_u64(b, 3704, 0) + buf_set_u64(b, 3712, 0) + buf_set_u64(b, 3720, src) + buf_set_u64(b, 3728, slen) + buf_set_u64(b, 3736, 1048000) in
+  let b1 = iterate(ssd_exec_norm_step, 4096, b + (z0 & 0)) in
+  sha256_hex_at(b1, 36700160, buf_u64(b1, 3712), dst_hex);
+
+/// Check whether CLI argv[1] equals --exec-sha-selftest with strict NUL termination.
+effect(mmap) fn ssd_is_exec_sha_st(b:int) -> int =
+  (bsb_p8(b, 36513024, 8299398975776435501) & 0) + (bsb_p8(b, 36513032, 8387510539003978088) & 0) + (buf_set_byte(b, 36513040, 101) & 0) + (buf_set_byte(b, 36513041, 115) & 0) + (buf_set_byte(b, 36513042, 116) & 0) + (buf_set_byte(b, 36513043, 0) & 0) + seq_at(b, 12672, 36513024, 24);
+
+/// Verify doc-only edits keep exec_sha unchanged while raw_sha changes and code edits change exec_sha.
+effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
+  let z = (bsb_p8(b, 36500000, 4404565689057177190) & 0) + (buf_set_byte(b, 36500008, 32) & 0) + (buf_set_byte(b, 36500009, 49) & 0) + (buf_set_byte(b, 36500010, 59) & 0) + (buf_set_byte(b, 36500011, 10) & 0) + (buf_set_byte(b, 36500012, 0) & 0) + (bsb_p8(b, 36504096, 7352700766788726575) & 0) + (bsb_p8(b, 36504104, 2323048343936573550) & 0) + (buf_set_byte(b, 36504112, 49) & 0) + (buf_set_byte(b, 36504113, 59) & 0) + (buf_set_byte(b, 36504114, 32) & 0) + (buf_set_byte(b, 36504115, 32) & 0) + (buf_set_byte(b, 36504116, 10) & 0) + (buf_set_byte(b, 36504117, 0) & 0) + (bsb_p8(b, 36508192, 4404565689057177190) & 0) + (buf_set_byte(b, 36508200, 32) & 0) + (buf_set_byte(b, 36508201, 50) & 0) + (buf_set_byte(b, 36508202, 59) & 0) + (buf_set_byte(b, 36508203, 10) & 0) + (buf_set_byte(b, 36508204, 0) & 0) in
+  let b1 = sha256_hex_at(b + (z & 0), 36500000, 12, 36512288) in
+  let b2 = sha256_hex_at(b1, 36504096, 21, 36512384) in
+  let b3 = ssd_exec_sha256_at(b2, 36500000, 12, 36512480) in
+  let b4 = ssd_exec_sha256_at(b3, 36504096, 21, 36512576) in
+  let b5 = ssd_exec_sha256_at(b4, 36508192, 12, 36512672) in
+  let raw_diff = memeq_at(b5, 36512288, 36512384, 64) == 0 ? 1 : 0 in
+  let exec_same = memeq_at(b5, 36512480, 36512576, 64) != 0 ? 1 : 0 in
+  let code_diff = memeq_at(b5, 36512480, 36512672, 64) == 0 ? 1 : 0 in
+  (raw_diff == 1 && exec_same == 1 && code_diff == 1) ? 0 : 1;
+
 /// Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
 fn ssd_dispatch_main(b:int) -> int =
   let b0 = init_pack_strs(init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))))) in
@@ -4319,7 +4369,8 @@ fn ssd_dispatch_main(b:int) -> int =
   (seq_at(b1, 12672, 20768, 16) != 0 ? cmd_gc(b1) :
   (seq_at(b1, 12672, 21316, 20) != 0 ? cmd_batch_commit_pack(b1) :
   (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
-   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))))))))));
+  (ssd_is_exec_sha_st(b1) != 0 ? cmd_exec_sha_selftest(b1) :
+   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2)))))))))))))))))));
 
 /// Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =
