@@ -109,10 +109,10 @@
   "checks": [
     {
       "id": "phase0-moratorium-selftest",
-      "source": "scripts/check-phase0-moratorium.sh",
-      "tool": "sh",
+      "source": "scripts/pure-gs/gs_check_phase0_moratorium.gs",
+      "tool": "scripts/pure-gs/gs_check_phase0_moratorium.gs",
       "inputs": [
-        "scripts/check-phase0-moratorium.sh"
+        "scripts/pure-gs/gs_check_phase0_moratorium.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -131,8 +131,8 @@
       ],
       "command": [
         "sh",
-        "scripts/check-phase0-moratorium.sh",
-        "--self-test"
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_check_phase0_moratorium.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_check_phase0_moratorium.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
       ],
       "status": "active"
     },
@@ -260,10 +260,10 @@
     },
     {
       "id": "test-phase1-ir-cli",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "std/ir_core.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "std/ir_core.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -284,20 +284,18 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-phase1-ir-cli",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/ir_core_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/ir_core.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs \"$ELF\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\""
       ],
       "status": "active"
     },
     {
       "id": "test-phase3-gs-cli-wiring",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "std/gs_cli_router.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "std/gs_cli_router.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -316,10 +314,9 @@
         "phase3_symbol_store_txlog"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cli_router_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/gs_cli_router.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile std/gs_cli_router.gs \"$ELF\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\""
       ],
       "status": "active"
     },
@@ -983,10 +980,11 @@
     },
     {
       "id": "test-office-2048-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "integration/e2e-contracts/office_2048_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "integration/e2e-contracts/office_2048_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1005,9 +1003,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-office-2048-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/office_2048_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/office_2048_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/office_2048_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1132,10 +1130,11 @@
     },
     {
       "id": "test-greenchat-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "integration/e2e-contracts/greenchat_e2e_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1154,19 +1153,19 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-greenchat-e2e",
-        "--selftest-slteshka-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/greenchat_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/greenchat_e2e_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/greenchat_e2e_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "test-slteshka-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "integration/e2e-contracts/slteshka_e2e_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1185,9 +1184,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-slteshka-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/slteshka_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1415,10 +1414,12 @@
     },
     {
       "id": "test-slteshka-sec-guard",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "examples/pure-gs/ex_slteshka_parity_guard.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "examples/pure-gs/ex_slteshka_parity_guard.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1434,10 +1435,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-sec-guard",
-        "--selftest-slteshka-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; G=\"$CAS/ex_slteshka_parity_guard.elf\"; E=\"$CAS/slteshka_e2e_contract.elf\"; if [ ! -x \"$G\" ] || [ examples/pure-gs/ex_slteshka_parity_guard.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/ex_slteshka_parity_guard.gs \"$G\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$G\"; fi; if [ ! -x \"$E\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$E\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$E\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$E\"; fi; env -i PATH=\"\" \"$G\" >/dev/null && env -i PATH=\"\" \"$E\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1575,7 +1575,8 @@
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS FNV-1a/CRC32/algo parity, wasm32-mvp 64 KiB mem roundtrip + OOB/unreachable traps via node, aarch64-linux-elf64 SIGSEGV OOB trap via qemu-aarch64, platform-capabilities.json clean)"
       },
       "real_failures": [
         "multiarch_gs_lowering_regression"
@@ -1623,10 +1624,11 @@
     },
     {
       "id": "test-gs-evolve-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "integration/evolution-core/gs_evolve_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "integration/evolution-core/gs_evolve_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1644,12 +1646,9 @@
         "std_and_core_compiler_gates"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--evolve-e2e",
-        "--selftest-phase1-ir-cli",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },

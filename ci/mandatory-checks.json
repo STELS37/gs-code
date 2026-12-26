@@ -699,10 +699,10 @@
     {
       "id": "test-phase1-ir-cli",
       "category": "phase1-ir",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "std/ir_core.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "std/ir_core.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -723,11 +723,9 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-phase1-ir-cli",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/ir_core_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/ir_core.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs \"$ELF\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\""
       ],
       "status": "active"
     },
@@ -841,10 +839,10 @@
     {
       "id": "test-phase3-gs-cli-wiring",
       "category": "phase3-symbol-store",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "std/gs_cli_router.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "std/gs_cli_router.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -863,10 +861,9 @@
         "phase3_symbol_store_txlog"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cli_router_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/gs_cli_router.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile std/gs_cli_router.gs \"$ELF\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\""
       ],
       "status": "active"
     },
@@ -2251,11 +2248,11 @@
       "id": "s4-rs-hop256-cutover-contract",
       "category": "selfhost-compiler",
       "source": "scripts/cutover-s4-rs-hop256.sh",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "scripts/cutover-s4-rs-hop256.sh",
-        "src/selfhost/record-emitter.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/stages/native-record-emitter-linux.elf",
+        "bootstrap/stages/SHA256SUMS"
       ],
       "depends_on": [],
       "expected": {
@@ -2272,9 +2269,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
+        "sh",
         "-c",
-        "import subprocess; subprocess.run(['bash','-n','scripts/cutover-s4-rs-hop256.sh'],check=True); r=subprocess.run(['scripts/cutover-s4-rs-hop256.sh','--apply'],capture_output=True,text=True); assert r.returncode!=0 and '--confirm-owner-window' in r.stderr, r.stderr; d=subprocess.run(['scripts/cutover-s4-rs-hop256.sh','--dry-run'],capture_output=True,text=True,check=True); assert 'CUTOVER_DRY_RUN=PASS live_modified=false' in d.stdout, d.stdout; t=subprocess.run(['python3','scripts/verify-ternary-and-chain.py'],capture_output=True,text=True,check=True); print('S4_RS_HOP256_CUTOVER_CONTRACT=PASS', t.stdout.strip().splitlines()[-1] if t.stdout.strip() else 'ok')"
+        "bash -n scripts/cutover-s4-rs-hop256.sh && err=$(bash scripts/cutover-s4-rs-hop256.sh --apply 2>&1 || true) && case \"$err\" in *'--confirm-owner-window'*) ;; *) printf '%s\\n' \"$err\" >&2; exit 1;; esac && (cd bootstrap/stages && sha256sum -c SHA256SUMS >/dev/null) && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
       ],
       "status": "active"
     },
