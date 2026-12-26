@@ -2240,6 +2240,29 @@ effect(mmap) fn fill_selftest_src(m:int) -> int =
   let _4 = w28_tirc_sb(m, 32, 101) + w28_tirc_sb(m, 33, 116) + w28_tirc_sb(m, 34, 117) + w28_tirc_sb(m, 35, 114) + w28_tirc_sb(m, 36, 110) + w28_tirc_sb(m, 37, 32) + w28_tirc_sb(m, 38, 97) + w28_tirc_sb(m, 39, 59) + w28_tirc_sb(m, 40, 125) in
   41 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
+/// Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+effect(mmap) fn w28_tirc_enum_pack(slot:int, tag:int, n_variants:int, payload:int) -> int =
+  (n_variants <= 0 || tag < 0 || tag >= n_variants) ? (0 - 1) :
+  let _t = w28_tirc_p64(slot, 0, tag) in
+  let _v = w28_tirc_p64(slot + (_t & 0), 8, payload) in 0;
+/// Read the discriminant tag from an encoded 16-byte enum slot.
+effect(mmap) fn w28_tirc_enum_tag(slot:int) -> int = w28_tirc_g64(slot, 0);
+/// Read the 64-bit payload from an encoded 16-byte enum slot.
+effect(mmap) fn w28_tirc_enum_payload(slot:int) -> int = w28_tirc_g64(slot, 8);
+/// Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+effect(mmap) fn w28_tirc_enum_match3(slot:int, n_variants:int) -> int =
+  let t = w28_tirc_enum_tag(slot) in
+  (n_variants <= 0 || t < 0 || t >= n_variants) ? (0 - 1) :
+  (t == 0) ? 10 : (t == 1) ? 20 : (t == 2) ? w28_tirc_enum_payload(slot) : (0 - 1);
+/// Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+effect(mmap) fn w28_tirc_enum_selftest(m:int) -> int =
+  let slot = m + w28_tirc_o_st() + 8192 + 128 in
+  (w28_tirc_enum_pack(slot, 2, 3, 42) != 0) ? 61 :
+  (w28_tirc_enum_tag(slot) != 2 || w28_tirc_enum_payload(slot) != 42) ? 62 :
+  (w28_tirc_enum_match3(slot, 3) != 42) ? 63 :
+  (w28_tirc_enum_pack(slot, 3, 3, 99) != (0 - 1) || w28_tirc_enum_pack(slot, (0 - 1), 3, 99) != (0 - 1)) ? 64 :
+  (w28_tirc_enum_pack(slot, 0, 3, 0) != 0 || w28_tirc_enum_match3(slot, 3) != 10) ? 65 : 0;
+
 /// CLI entry point for gs_typed_ir_compiler.
 effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in let m = sys_mmap_rw(2097152) in
@@ -2249,7 +2272,8 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   (w28_tirc_is_flag_selftest(a1) != 0) ? (
     let slen = fill_selftest_src(m) in let rc1 = compile_buf(m, slen, 1) in
     let rc2 = (rc1 == 0) ? compile_buf(m, slen, 2) : rc1 in let rc3 = (rc2 == 0) ? compile_buf(m, slen, 3) : rc2 in
-    sys_exit((rc3 == 0) ? w28_tirc_emit_ok(m) : rc3)
+    let rc4 = (rc3 == 0) ? w28_tirc_enum_selftest(m) : rc3 in
+    sys_exit((rc4 == 0) ? w28_tirc_emit_ok(m) : rc4)
   ) :
   (w28_tirc_is_flag_check(a1) != 0 && argc >= 3) ? (
     let n = w28_tirc_read_file(m, cli_argv_ptr(2)) in
