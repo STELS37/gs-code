@@ -575,6 +575,8 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
 }
 
 
+static int          g_saw_std_kit = 0;
+
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n";
@@ -631,10 +633,21 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     av1[n] = (char *)LAUNCHER_PATH; av2[n] = (char *)LAUNCHER_PATH; n++;
     av1[n] = (char *)compile_src;   av2[n] = (char *)compile_src;   n++;
     av1[n] = r1;                    av2[n] = r2;                    n++;
-    for (int i = 4; i < argc && n < 31; i++) {
+    int det_exp_cli = 0, det_exp_regions = 0, det_exp_iso = 0, det_exp_res = 0;
+    for (int i = 4; i < argc && n < 25; i++) {
         if (str_eq(argv[i], "--no-imports") || str_eq(argv[i], "--legacy-gen")) continue;
         if ((str_eq(argv[i], "--gen-dir") || str_eq(argv[i], "--dep")) && i + 1 < argc) { i++; continue; }
+        if (str_eq(argv[i], "--cli") || str_eq(argv[i], "--no-cli")) det_exp_cli = 1;
+        else if (str_eq(argv[i], "--regions")) det_exp_regions = 1;
+        else if (str_eq(argv[i], "--isolate") || str_eq(argv[i], "--no-isolate")) det_exp_iso = 1;
+        else if (str_eq(argv[i], "--scalar-result") || str_eq(argv[i], "--region-result")) det_exp_res = 1;
         av1[n] = argv[i]; av2[n] = argv[i]; n++;
+    }
+    if (g_saw_std_kit) {
+        if (!det_exp_cli && n < 31) { av1[n] = (char *)"--cli"; av2[n] = (char *)"--cli"; n++; }
+        if (!det_exp_regions && n < 30) { av1[n] = (char *)"--regions"; av2[n] = (char *)"--regions"; n++; av1[n] = (char *)"0"; av2[n] = (char *)"0"; n++; }
+        if (!det_exp_iso && n < 31) { av1[n] = (char *)"--no-isolate"; av2[n] = (char *)"--no-isolate"; n++; }
+        if (!det_exp_res && n < 31) { av1[n] = (char *)"--scalar-result"; av2[n] = (char *)"--scalar-result"; n++; }
     }
     av1[n] = 0; av2[n] = 0;
 
@@ -1487,6 +1500,35 @@ static int parse_import_line(const u8 *line, u64 len, char *spec_out, u64 spec_c
     return 1;
 }
 
+static i64 gs_sys_getcwd_imp(char *buf, u64 size) {
+    i64 ret;
+    __asm__ volatile("syscall" : "=a"(ret) : "a"(79), "D"(buf), "S"(size) : "rcx", "r11", "memory");
+    return ret;
+}
+
+static void cstr_canon_mod_path(char *dst, u64 cap, const char *in) {
+    char tmp[IMP_MAX_PATH];
+    cstr_norm_path(tmp, sizeof(tmp), in);
+    if (tmp[0] == '/' && (!g_root_dir[0] || (g_root_dir[0] == '.' && g_root_dir[1] == 0))) {
+        char cwd[IMP_MAX_PATH];
+        if (gs_sys_getcwd_imp(cwd, sizeof(cwd)) > 0) {
+            u64 cl = gs_cstr_len(cwd);
+            if (cl > 0 && cwd[cl - 1] == '/') cl--;
+            if (cl > 0) {
+                int match = 1;
+                for (u64 i = 0; i < cl; i++) {
+                    if (tmp[i] != cwd[i]) { match = 0; break; }
+                }
+                if (match && tmp[cl] == '/' && tmp[cl + 1] != 0) {
+                    cstr_copy(dst, cap, tmp + cl + 1);
+                    return;
+                }
+            }
+        }
+    }
+    cstr_copy(dst, cap, tmp);
+}
+
 static int resolve_visit(const char *raw_path, const char *std_id,
                          const char *from_file, u64 from_line, u64 from_col,
                          int is_entry, int depth, const char *gen_dir, char **envp) {
@@ -1495,7 +1537,7 @@ static int resolve_visit(const char *raw_path, const char *std_id,
         return -1;
     }
     char path[IMP_MAX_PATH];
-    cstr_norm_path(path, sizeof(path), raw_path);
+    cstr_canon_mod_path(path, sizeof(path), raw_path);
     int idx = find_or_add_mod(path);
     if (idx < 0) {
         emit_gs_err("E_IMPORT_LIMIT", from_file, from_line, from_col, "too_many_imported_modules");
@@ -1588,6 +1630,29 @@ static int resolve_visit(const char *raw_path, const char *std_id,
         char tpath[IMP_MAX_PATH];
         const char *tstd = "";
         if (cstr_starts_with(spec, "std/")) {
+            if (str_eq(spec, "std/kit")) {
+                static const char *const k_kit_deps[8] = {
+                    "std/arena.gs",
+                    "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+                    "std/fs_io.gs",
+                    "std/exec.gs",
+                    "std/hash_io.gs",
+                    "std/json_io.gs",
+                    "std/args.gs",
+                    "std/test.gs"
+                };
+                g_saw_std_kit = 1;
+                if (!load_std_manifest(gen_dir, envp)) {
+                    emit_gs_err("E_MISSING_FILE", "std/manifest.tsv", 1, 1, "check_std_manifest_tsv");
+                    return -1;
+                }
+                for (int m = 0; m < 8; m++) {
+                    char ktpath[IMP_MAX_PATH];
+                    cstr_join_norm(ktpath, sizeof(ktpath), g_root_dir, k_kit_deps[m]);
+                    if (resolve_visit(ktpath, "", path, slines[k], scols[k], 0, depth + 1, gen_dir, envp) != 0) return -1;
+                }
+                continue;
+            }
             if (!load_std_manifest(gen_dir, envp)) {
                 emit_gs_err("E_MISSING_FILE", "std/manifest.tsv", 1, 1, "check_std_manifest_tsv");
                 return -1;
@@ -1950,11 +2015,12 @@ static void cmd_list_deps(int argc, char **argv, char **envp) {
     g_mod_cnt = 0;
     g_order_cnt = 0;
     g_entry_had_imports = 0;
+    g_saw_std_kit = 0;
     if (resolve_visit(src, "", src, 1, 1, 1, 0, gen_dir, envp) != 0) {
         gs_sys_exit_group(1);
     }
     char entry_norm[IMP_MAX_PATH];
-    cstr_norm_path(entry_norm, sizeof(entry_norm), src);
+    cstr_canon_mod_path(entry_norm, sizeof(entry_norm), src);
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
     for (int i = 0; i < g_order_cnt; i++) {
         const char *p = g_mod_tab[g_order[i]].path;
@@ -3565,6 +3631,7 @@ static const char *bundle_stage_source(const char *src,
     g_mod_cnt = 0;
     g_order_cnt = 0;
     g_entry_had_imports = 0;
+    g_saw_std_kit = 0;
     g_bundle_len = 0;
     g_lmap_cnt = 0;
     g_bundle_pre_fn_cnt = 0;
@@ -3587,7 +3654,7 @@ static const char *bundle_stage_source(const char *src,
         u64 bline = 0;
         if (resolve_imports && g_order_cnt > 0) {
             char src_norm[IMP_MAX_PATH];
-            cstr_norm_path(src_norm, sizeof(src_norm), src);
+            cstr_canon_mod_path(src_norm, sizeof(src_norm), src);
             for (int i = 0; i < g_order_cnt; i++) {
                 const char *mp = g_mod_tab[g_order[i]].path;
                 u64 prev_len = g_bundle_len;
@@ -3743,6 +3810,8 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int cli_entry = 0;
     int explicit_isolate = 0;
     int explicit_cli = 0;
+    int explicit_regions = 0;
+    int explicit_result_scalar = 0;
     int wide_rpc = 0;
     int sys_fs_dir = 0;
     int sys_crypto = 0;
@@ -3757,12 +3826,12 @@ static void cmd_compile(int argc, char **argv, char **envp) {
 
     for (int i = 4; i < argc; i++) {
         if (str_eq(argv[i], "--ordinal") && i + 1 < argc) { ordinal = argv[++i]; }
-        else if (str_eq(argv[i], "--regions") && i + 1 < argc) { regions = argv[++i]; }
+        else if (str_eq(argv[i], "--regions") && i + 1 < argc) { regions = argv[++i]; explicit_regions = 1; }
         else if (str_eq(argv[i], "--scalars") && i + 1 < argc) { scalars = argv[++i]; }
         else if (str_eq(argv[i], "--bool-mask") && i + 1 < argc) { bool_mask = argv[++i]; }
         else if (str_eq(argv[i], "--geo") && i + 1 < argc) { geo = argv[++i]; }
-        else if (str_eq(argv[i], "--scalar-result")) { result_scalar = 1; }
-        else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; }
+        else if (str_eq(argv[i], "--scalar-result")) { result_scalar = 1; explicit_result_scalar = 1; }
+        else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; explicit_result_scalar = 1; }
         else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
         else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; explicit_isolate = 1; }
         else if (str_eq(argv[i], "--isolate")) { isolate = 1; explicit_isolate = 1; }
@@ -3918,6 +3987,12 @@ static void cmd_compile(int argc, char **argv, char **envp) {
      * (lattice atoms: proc, fs_ro, fs_rw; network atoms: net_tcp, net_udp)
      * and the caller did not explicitly override --cli/--no-cli or --isolate/--no-isolate.
      * Frame/ABI gates (no main(argc, argv) and no proc/fs_ro/fs_rw effect) stay unchanged. */
+    if (g_saw_std_kit) {
+        if (!explicit_cli) cli_entry = 1;
+        if (!explicit_regions) regions = "0";
+        if (!explicit_isolate) isolate = 0;
+        if (!explicit_result_scalar) result_scalar = 1;
+    }
     if (((effect_mask & (EF_FS_RO | EF_FS_RW | EF_PROC)) != 0) ||
         gs_src_has_cli_trigger(g_bundle_buf, g_bundle_len)) {
         if (!explicit_cli) cli_entry = 1;
@@ -4156,6 +4231,7 @@ static int compute_build_cache_key(const char *src, const char *gen_dir, int arg
     g_mod_cnt = 0;
     g_order_cnt = 0;
     g_entry_had_imports = 0;
+    g_saw_std_kit = 0;
     g_lmap_cnt = 0;
     if (resolve_visit(src, "", src, 1, 1, 1, 0, gen_dir, envp) != 0) {
         return -1;
