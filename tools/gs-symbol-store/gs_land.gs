@@ -4,6 +4,8 @@
 //      Atomic materialization: <target>.tmp -> fsync -> close -> rename.
 //   2. Symbol-store JSONL (gs_symstore_occ.gs txlog.jsonl):
 //      {"ok":true,"sym":"<sym>","base":"<base>","sha":"<sha64>"}\n
+// Streaming chunked reader/writer (64 KiB buffers, up to 256 MiB per file) +
+// 65,536-slot open-addressing dual-64-bit hash table for O(1) dedup.
 
 fn sget_step(acc:int, i:int, st:int, idx:int) -> int =
   acc | (buf_byte(st, idx * 8 + i) << (i << 3));
@@ -19,6 +21,21 @@ fn sset(st:int, idx:int, v:int) -> int =
   let z = iterate(sset_step, 8, 0, st, idx, v) in
   st + (z & 0);
 
+// 64-bit little-endian read/write at arbitrary byte offset (for hash table)
+fn bget64_step(acc:int, i:int, st:int, off:int) -> int =
+  acc | (buf_byte(st, off + i) << (i << 3));
+
+fn bget64(st:int, off:int) -> int =
+  iterate(bget64_step, 8, 0, st, off);
+
+fn bset64_step(acc:int, i:int, st:int, off:int, v:int) -> int =
+  acc + buf_set_byte(st, off + i, (v >> (i << 3)) & 255);
+
+effect(mmap)
+fn bset64(st:int, off:int, v:int) -> int =
+  let z = iterate(bset64_step, 8, 0, st, off, v) in
+  st + (z & 0);
+
 fn at_fdcwd() -> int = 0 - 100;
 fn o_rd_flags() -> int = 655360;
 fn o_lock_flags() -> int = 655553;
@@ -29,6 +46,9 @@ fn fnv_init() -> int = 1091234567890123;
 fn fnv_prime() -> int = 1099511628211;
 fn fnv_mask() -> int = 1152921504606846975;
 
+fn h2_init() -> int = 587178100656400245;
+fn h2_prime() -> int = 2654435761;
+
 fn fnv_byte(h:int, b:int) -> int =
   ((h ^ (b & 255)) * fnv_prime()) & fnv_mask();
 
@@ -37,6 +57,69 @@ fn fnv_buf_step(h:int, i:int, st:int, base:int, n:int) -> int =
 
 fn fnv_buf(h:int, st:int, base:int, n:int) -> int =
   iterate(fnv_buf_step, n, h, st, base, n);
+
+fn h2_byte(h:int, b:int) -> int =
+  (((h ^ (b & 255)) + (h >> 7)) * h2_prime()) & fnv_mask();
+
+fn h2_buf_step(h:int, i:int, st:int, base:int, n:int) -> int =
+  i >= n ? h : h2_byte(h, buf_byte(st, base + i));
+
+fn h2_buf(h:int, st:int, base:int, n:int) -> int =
+  iterate(h2_buf_step, n, h, st, base, n);
+
+// Open-addressing hash table: 65,536 slots x 16 bytes = 1,048,576 bytes at offset 262144
+fn ht_base() -> int = 262144;
+fn ht_mask() -> int = 65535;
+fn ht_max_load() -> int = 49152;
+
+fn ht_tag1(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
+  let a = fnv_buf(fnv_init(), st, sym_off, sym_len) in
+  let b = fnv_byte(a, 0) in
+  let c = fnv_buf(b, st, sha_off, 64) in
+  c == 0 ? 1 : c;
+
+fn ht_tag2(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
+  let a = h2_buf(h2_init(), st, sym_off, sym_len) in
+  let b = h2_byte(a, 255) in
+  let c = h2_buf(b, st, sha_off, 64) in
+  c == 0 ? 1 : c;
+
+fn ht_probe_find_step(st:int, i:int, h1:int, h2:int) -> int =
+  sget(st, 0) != 0 ? st :
+  (let idx = (h1 + i) & ht_mask() in
+   let off = ht_base() + (idx << 4) in
+   let t1 = bget64(st, off) in
+   t1 == 0 ? sset(st, 0, 2) :
+   ((t1 == h1 && bget64(st, off + 8) == h2) ? sset(st, 0, 1) : st));
+
+effect(mmap)
+fn ht_contains(st:int, h1:int, h2:int) -> int =
+  let st1 = sset(st, 0, 0) in
+  let st2 = iterate(ht_probe_find_step, 16, st1, h1, h2) in
+  sget(st2, 0) == 1 ? 1 :
+  (sget(st2, 0) == 2 ? 0 :
+   (let st3 = iterate(ht_probe_find_step, 128, st1, h1, h2) in
+    sget(st3, 0) == 1 ? 1 : 0));
+
+fn ht_probe_ins_step(st:int, i:int, h1:int, h2:int) -> int =
+  sget(st, 0) != 0 ? st :
+  (let idx = (h1 + i) & ht_mask() in
+   let off = ht_base() + (idx << 4) in
+   let t1 = bget64(st, off) in
+   t1 == 0 ?
+     (let s1 = bset64(st, off, h1) in
+      let s2 = bset64(s1, off + 8, h2) in
+      sset(sset(s2, 32, sget(s2, 32) + 1), 0, 1)) :
+   ((t1 == h1 && bget64(st, off + 8) == h2) ? sset(st, 0, 2) : st));
+
+effect(mmap)
+fn ht_insert(st:int, h1:int, h2:int) -> int =
+  sget(st, 32) >= ht_max_load() ? sset(st, 33, 1) :
+  (let st1 = sset(st, 0, 0) in
+   let st2 = iterate(ht_probe_ins_step, 16, st1, h1, h2) in
+   sget(st2, 0) != 0 ? st2 :
+   (let st3 = iterate(ht_probe_ins_step, 128, st1, h1, h2) in
+    sget(st3, 0) == 0 ? sset(st3, 33, 1) : st3));
 
 fn hex_char(v:int) -> int =
   let d = v & 15 in
@@ -285,6 +368,34 @@ fn write_all_step(st:int, i:int, fd:int, base:int, total:int) -> int =
    (let n = sys_write(fd, st + base + pos, total - pos) in
     n <= 0 ? sset(st, 0, 2) : sset(st, 1, pos + n)));
 
+effect(mmap, write)
+fn wbuf_flush(st:int) -> int =
+  let fd = sget(st, 26) in
+  let pos = sget(st, 27) in
+  (fd < 0 || pos <= 0) ? st :
+  (let st1 = sset(sset(st, 0, 0), 1, 0) in
+   let st2 = iterate(write_all_step, 128, st1, fd, 98304, pos) in
+   sget(st2, 0) == 2 ? sset(st2, 11, 0) : sset(st2, 27, 0));
+
+effect(mmap, write)
+fn wbuf_append(st:int, src_off:int, len:int) -> int =
+  len <= 0 ? st :
+  (let cur = sget(st, 27) in
+   let st1 = (cur + len >= 65536) ? wbuf_flush(st) : st in
+   let cur2 = sget(st1, 27) in
+   (sget(st1, 11) == 0 || cur2 + len >= 65536) ? sset(st1, 11, 0) :
+   (let st2 = copy_bytes(st1, 98304 + cur2, src_off, len) in
+    sset(st2, 27, cur2 + len)));
+
+effect(mmap, write)
+fn wbuf_append_byte(st:int, b:int) -> int =
+  let cur = sget(st, 27) in
+  let st1 = (cur + 1 >= 65536) ? wbuf_flush(st) : st in
+  let cur2 = sget(st1, 27) in
+  sget(st1, 11) == 0 ? st1 :
+  (let z = buf_set_byte(st1, 98304 + cur2, b) in
+   sset(st1 + (z & 0), 27, cur2 + 1));
+
 effect(openat, read, close, mmap, write)
 fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int =
   let tlen = cstr_len(st, target_off, 500) in
@@ -316,6 +427,31 @@ fn build_lock_path(st:int) -> int =
           buf_set_byte(st1, 2048 + tlen + 3, 99) +
           buf_set_byte(st1, 2048 + tlen + 4, 107) +
           buf_set_byte(st1, 2048 + tlen + 5, 0) in
+  st1 + (z & 0);
+
+effect(mmap)
+fn build_landed_path(st:int) -> int =
+  let tlen = cstr_len(st, 1024, 500) in
+  let st1 = copy_bytes(st, 4608, 1024, tlen) in
+  let z = buf_set_byte(st1, 4608 + tlen, 46) +
+          buf_set_byte(st1, 4608 + tlen + 1, 108) +
+          buf_set_byte(st1, 4608 + tlen + 2, 97) +
+          buf_set_byte(st1, 4608 + tlen + 3, 110) +
+          buf_set_byte(st1, 4608 + tlen + 4, 100) +
+          buf_set_byte(st1, 4608 + tlen + 5, 101) +
+          buf_set_byte(st1, 4608 + tlen + 6, 100) +
+          buf_set_byte(st1, 4608 + tlen + 7, 0) in
+  st1 + (z & 0);
+
+effect(mmap)
+fn build_landed_tmp_path(st:int) -> int =
+  let tlen = cstr_len(st, 4608, 500) in
+  let st1 = copy_bytes(st, 5632, 4608, tlen) in
+  let z = buf_set_byte(st1, 5632 + tlen, 46) +
+          buf_set_byte(st1, 5632 + tlen + 1, 116) +
+          buf_set_byte(st1, 5632 + tlen + 2, 109) +
+          buf_set_byte(st1, 5632 + tlen + 3, 112) +
+          buf_set_byte(st1, 5632 + tlen + 4, 0) in
   st1 + (z & 0);
 
 effect(openat, close, mmap, write, getpid)
@@ -389,14 +525,39 @@ fn find_byte_step(st:int, i:int, base:int, limit:int, ch:int) -> int =
    p >= limit ? sset(st, 0, limit + 1) :
    (buf_byte(st, base + p) == ch ? sset(st, 0, p + 1) : st));
 
+// Fast find_byte: probe first 256 bytes, then fall back to full remaining range
 effect(mmap)
 fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
-  let st1 = sset(sset(st, 0, 0), 1, pos) in
   let rem = limit - pos in
-  let st2 = rem <= 0 ? sset(st1, 0, limit + 1) :
-            iterate(find_byte_step, rem, st1, base, limit, ch) in
-  let r = sget(st2, 0) in
-  r > 0 ? (r - 1) : limit;
+  rem <= 0 ? limit :
+  (let st1 = sset(sset(st, 0, 0), 1, pos) in
+   let cap1 = rem > 256 ? 256 : rem in
+   let st2 = iterate(find_byte_step, cap1, st1, base, limit, ch) in
+   let r2 = sget(st2, 0) in
+   r2 > 0 ? (r2 - 1) :
+   (rem <= 256 ? limit :
+    (let st3 = sset(sset(st2, 0, 0), 1, pos + 256) in
+     let st4 = iterate(find_byte_step, rem - 256, st3, base, limit, ch) in
+     let r4 = sget(st4, 0) in
+     r4 > 0 ? (r4 - 1) : limit)));
+
+fn find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
+  sget(st, 0) != 0 ? st :
+  (let idx = total - 1 - i in
+   buf_byte(st, base + idx) == 10 ? sset(st, 0, idx + 1) : st);
+
+// Fast backward newline search: probe last 512 bytes first, then fallback
+effect(mmap)
+fn find_last_nl(st:int, base:int, total:int) -> int =
+  total <= 0 ? (0 - 1) :
+  (let st1 = sset(st, 0, 0) in
+   let cap1 = total > 512 ? 512 : total in
+   let st2 = iterate(find_last_nl_step, cap1, st1, base, total) in
+   let r2 = sget(st2, 0) in
+   r2 > 0 ? (r2 - 1) :
+   (total <= 512 ? (0 - 1) :
+    (let st3 = iterate(find_last_nl_step, total, st1, base, total) in
+     sget(st3, 0) - 1)));
 
 fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
   (le - ls >= 12 &&
@@ -517,47 +678,22 @@ fn process_tsv_line(st:int, ls:int, le:int, mode:int) -> int =
       wr < 0 ? sset(st2, 11, 0) :
       sset(st2, 2, sget(st2, 2) + 1)))));
 
-effect(mmap)
-fn build_landed_path(st:int) -> int =
-  let tlen = cstr_len(st, 1024, 500) in
-  let st1 = copy_bytes(st, 4608, 1024, tlen) in
-  let z = buf_set_byte(st1, 4608 + tlen, 46) +
-          buf_set_byte(st1, 4608 + tlen + 1, 108) +
-          buf_set_byte(st1, 4608 + tlen + 2, 97) +
-          buf_set_byte(st1, 4608 + tlen + 3, 110) +
-          buf_set_byte(st1, 4608 + tlen + 4, 100) +
-          buf_set_byte(st1, 4608 + tlen + 5, 101) +
-          buf_set_byte(st1, 4608 + tlen + 6, 100) +
-          buf_set_byte(st1, 4608 + tlen + 7, 0) in
-  st1 + (z & 0);
+effect(mmap, write)
+fn load_landed_line(st:int, ls:int, le:int) -> int =
+  let base = 32768 in
+  let t1 = find_byte(st, base, ls, le, 9) in
+  let t2 = t1 < le ? find_byte(st, base, t1 + 1, le, 9) : le in
+  let sym_len = t1 - ls in
+  let sha_len = t2 - (t1 + 1) in
+  let st1 = (t1 < le && t2 < le && sym_len > 0 && sym_len < 256 && sha_len == 64) ?
+    (let h1 = ht_tag1(st, base + ls, sym_len, base + t1 + 1) in
+     let h2 = ht_tag2(st, base + ls, sym_len, base + t1 + 1) in
+     ht_insert(st, h1, h2)) : st in
+  sget(st1, 33) != 0 ? sset(st1, 11, 0) :
+  (let st2 = wbuf_append(st1, base + ls, le - ls) in
+   wbuf_append_byte(st2, 10));
 
-fn match_bytes_eq_step(ok:int, i:int, st:int, a:int, b:int, n:int) -> int =
-  (ok == 0 || i >= n) ? ok : (buf_byte(st, a + i) == buf_byte(st, b + i) ? 1 : 0);
-
-fn match_bytes_eq(st:int, a:int, b:int, n:int) -> int =
-  iterate(match_bytes_eq_step, n, 1, st, a, b, n);
-
-fn jsonl_find_step(st:int, _i:int, sym_off:int, sym_len:int, sha_off:int, mlen:int) -> int =
-  (sget(st, 24) != 0 || sget(st, 25) >= mlen) ? st :
-  (let p = sget(st, 25) in
-   let nl = find_byte(st, 327680, p, mlen, 10) in
-   let llen = nl - p in
-   let need = sym_len + 1 + 64 + 1 in
-   let hit = (llen >= need &&
-              match_bytes_eq(st, 327680 + p, sym_off, sym_len) == 1 &&
-              buf_byte(st, 327680 + p + sym_len) == 9 &&
-              match_bytes_eq(st, 327680 + p + sym_len + 1, sha_off, 64) == 1 &&
-              buf_byte(st, 327680 + p + sym_len + 65) == 9) ? 1 : 0 in
-   hit == 1 ? sset(st, 24, 1) : sset(st, 25, nl < mlen ? (nl + 1) : mlen));
-
-effect(mmap)
-fn jsonl_entry_exists(st:int, sym_off:int, sym_len:int, sha_off:int, mlen:int) -> int =
-  mlen <= 0 ? 0 :
-  (let st1 = sset(sset(st, 24, 0), 25, 0) in
-   let st2 = iterate(jsonl_find_step, 1024, st1, sym_off, sym_len, sha_off, mlen) in
-   sget(st2, 24));
-
-effect(mmap)
+effect(mmap, write)
 fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
   let base = 32768 in
   let rem = le - ls in
@@ -571,34 +707,36 @@ fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
   let sha_s = sget(s_sha, 0) - 1 + 8 in
   let ch = fnv_buf(sget(s_sha, 19), s_sha, base + ls, rem) in
   let s_ch = sset(s_sha, 19, ch) in
-  let mlen = sget(s_ch, 21) in
   (sym_len <= 0 || sym_len >= 256 || sha_s + 64 > le) ?
     sset(sset(s_ch, 11, 0), 5, 1) :
-  (jsonl_entry_exists(s_ch, base + sym_s, sym_len, base + sha_s, mlen) == 1 ?
-    sset(s_ch, 3, sget(s_ch, 3) + 1) :
-   (let add = sym_len + 1 + 64 + 1 + 16 + 1 in
-    mlen + add >= 196600 ?
-      sset(s_ch, 11, 0) :
-    (let s_a1 = copy_bytes(s_ch, 327680 + mlen, base + sym_s, sym_len) in
-     let z1 = buf_set_byte(s_a1, 327680 + mlen + sym_len, 9) in
-     let s_a2 = copy_bytes(s_a1 + (z1 & 0), 327680 + mlen + sym_len + 1, base + sha_s, 64) in
-     let z2 = buf_set_byte(s_a2, 327680 + mlen + sym_len + 65, 9) in
-     let s_a3 = fmt_hex16(s_a2 + (z2 & 0), 327680 + mlen + sym_len + 66, ch) in
-     let z3 = buf_set_byte(s_a3, 327680 + mlen + sym_len + 82, 10) in
-     let s_a4 = sset(sset(s_a3 + (z3 & 0), 21, mlen + add), 23, 1) in
-     sset(s_a4, 2, sget(s_a4, 2) + 1))));
+  (let h1 = ht_tag1(s_ch, base + sym_s, sym_len, base + sha_s) in
+   let h2 = ht_tag2(s_ch, base + sym_s, sym_len, base + sha_s) in
+   ht_contains(s_ch, h1, h2) == 1 ?
+     sset(s_ch, 3, sget(s_ch, 3) + 1) :
+   (let s_ins = ht_insert(s_ch, h1, h2) in
+    sget(s_ins, 33) != 0 ? sset(s_ins, 11, 0) :
+    (let s_a1 = wbuf_append(s_ins, base + sym_s, sym_len) in
+     let s_a2 = wbuf_append_byte(s_a1, 9) in
+     let s_a3 = wbuf_append(s_a2, base + sha_s, 64) in
+     let s_a4 = wbuf_append_byte(s_a3, 9) in
+     let s_a5 = fmt_hex16(s_a4, 4096, ch) in
+     let z1 = buf_set_byte(s_a5, 4112, 10) in
+     let s_a6 = wbuf_append(s_a5 + (z1 & 0), 4096, 17) in
+     let s_a7 = sset(s_a6, 23, 1) in
+     sset(s_a7, 2, sget(s_a7, 2) + 1))));
 
 effect(openat, read, close, mmap, write)
 fn process_line(st:int, ls:int, le:int, mode:int) -> int =
-  let first = buf_byte(st, 32768 + ls) in
-  first == 123 ?
-    (validate_jsonl_line(st, 32768, ls, le) == 0 ?
-      sset(sset(st, 11, 0), 5, 1) :
-      (mode == 0 ? st : jsonl_apply_line(st, ls, le))) :
-    process_tsv_line(st, ls, le, mode);
+  mode == 2 ? load_landed_line(st, ls, le) :
+  (let first = buf_byte(st, 32768 + ls) in
+   first == 123 ?
+     (validate_jsonl_line(st, 32768, ls, le) == 0 ?
+       sset(sset(st, 11, 0), 5, 1) :
+       (mode == 0 ? sset(st, 34, 1) : jsonl_apply_line(st, ls, le))) :
+     process_tsv_line(st, ls, le, mode));
 
 effect(openat, read, close, mmap, write)
-fn txlog_pass_step(st:int, i:int, mode:int) -> int =
+fn chunk_line_step(st:int, _i:int, mode:int) -> int =
   sget(st, 11) == 0 ? st :
   (let pos = sget(st, 12) in
    let n = sget(st, 8) in
@@ -607,25 +745,65 @@ fn txlog_pass_step(st:int, i:int, mode:int) -> int =
     let st1 = sset(st, 12, nl < n ? (nl + 1) : n) in
     nl == pos ? st1 : process_line(st1, pos, nl, mode)));
 
+effect(openat, read, close, mmap, write)
+fn stream_chunk_step(st:int, _i:int, fd:int, mode:int) -> int =
+  (sget(st, 11) == 0 || sget(st, 30) != 0) ? st :
+  (let carry = sget(st, 29) in
+   let avail = 65536 - carry in
+   avail <= 0 ? sset(sset(st, 11, 0), 5, 1) :
+   (let r = sys_read(fd, st + 32768 + carry, avail) in
+    r < 0 ? sset(sset(st, 11, 0), 30, 1) :
+    (r == 0 ?
+      (let st1 = sset(st, 30, 1) in
+       carry > 0 ? sset(process_line(st1, 0, carry, mode), 29, 0) : st1) :
+    (let total = carry + r in
+     let last_nl = find_last_nl(st, 32768, total) in
+     last_nl < 0 ?
+       (total >= 65536 ? sset(sset(st, 11, 0), 5, 1) : sset(st, 29, total)) :
+     (let st1 = sset(sset(st, 8, last_nl + 1), 12, 0) in
+      let st2 = iterate(chunk_line_step, 4096, st1, mode) in
+      let tail = total - (last_nl + 1) in
+      let st3 = tail > 0 ? copy_bytes(st2, 32768, 32768 + last_nl + 1, tail) : st2 in
+      sset(st3, 29, tail))))));
+
+effect(openat, read, close, mmap, write)
+fn stream_file(st:int, path_off:int, mode:int, missing_ok:int) -> int =
+  let fd = sys_openat(at_fdcwd(), st + path_off, o_rd_flags(), 0) in
+  fd < 0 ? (missing_ok == 1 ? st : sset(st, 11, 0)) :
+  (let st1 = sset(sset(sset(st, 29, 0), 30, 0), 8, 0) in
+   let st2 = iterate(stream_chunk_step, 4096, st1, fd, mode) in
+   let cl = sys_close(fd) in
+   st2 + (cl & 0));
+
 effect(openat, read, close, mmap, write, getpid)
 fn run_txlog(st:int, dry:int) -> int =
-  let st0 = sset(sset(sset(sset(sset(sset(st, 2, 0), 3, 0), 4, 0), 5, 0), 6, dry), 11, 1) in
-  let st1 = build_landed_path(build_lock_path(st0)) in
+  let st0 = sset(sset(sset(sset(sset(sset(sset(st, 2, 0), 3, 0), 4, 0), 5, 0), 6, dry), 11, 1), 23, 0) in
+  let st0b = sset(sset(sset(sset(st0, 26, 0 - 1), 27, 0), 33, 0), 34, 0) in
+  let st1 = build_landed_tmp_path(build_landed_path(build_lock_path(st0b))) in
   let lk = acquire_lock(st1) in
   lk < 0 ? sset(sset(st1, 4, 1), 11, 0) :
-  (let n = read_all_file(st1, 1024, 32768, 262144) in
-   n < 0 ? release_lock(sset(st1, 11, 0)) :
-   (let slen0 = read_all_file(st1, 4608, 327680, 196600) in
-    let slen = slen0 > 0 ? slen0 : 0 in
-    let st2 = sset(sset(sset(sset(sset(sset(sset(sset(st1, 8, n), 9, 0), 10, 1), 12, 0), 19, fnv_init()), 20, slen), 21, slen), 23, 0) in
-    let st3 = iterate(txlog_pass_step, 1024, st2, 0) in
-    sget(st3, 11) == 0 ? release_lock(st3) :
-    (dry != 0 ? release_lock(st3) :
-     (let st4 = sset(sset(sset(sset(st3, 9, 0), 10, 1), 12, 0), 19, fnv_init()) in
-      let st5 = iterate(txlog_pass_step, 1024, st4, 1) in
-      let ok_flush = (sget(st5, 11) == 1 && sget(st5, 23) == 1) ?
-        (atomic_write_file(st5, 4608, 327680, sget(st5, 21)) == 0 ? 1 : 0) : 1 in
-      release_lock(ok_flush == 1 ? st5 : sset(st5, 11, 0))))));
+  (let st2 = sset(sset(sset(st1, 9, 0), 10, 1), 19, fnv_init()) in
+   let st3 = stream_file(st2, 1024, 0, 0) in
+   sget(st3, 11) == 0 ? release_lock(st3) :
+   (dry != 0 ? release_lock(st3) :
+    (sget(st3, 34) == 0 ?
+      (let st4t = sset(sset(st3, 9, 0), 10, 1) in
+       let st5t = stream_file(st4t, 1024, 1, 0) in
+       release_lock(st5t)) :
+      (let tmp_fd = sys_openat(at_fdcwd(), st3 + 5632, o_tmp_flags(), mode_0600()) in
+       tmp_fd < 0 ? release_lock(sset(st3, 11, 0)) :
+       (let st4a = sset(sset(sset(st3, 26, tmp_fd), 27, 0), 19, fnv_init()) in
+        let st4b = stream_file(st4a, 4608, 2, 1) in
+        let st5 = sget(st4b, 11) == 1 ? stream_file(st4b, 1024, 1, 0) : st4b in
+        let st6 = sget(st5, 11) == 1 ? wbuf_flush(st5) : st5 in
+        let ok_now = sget(st6, 11) in
+        let dirty = sget(st6, 23) in
+        let fs = (ok_now == 1 && dirty == 1) ? sys_fsync(tmp_fd) : 0 in
+        let cl = sys_close(tmp_fd) in
+        let ok_fin = (ok_now == 1 && dirty == 1) ?
+          ((fs >= 0 && cl >= 0 && sys_rename(st6 + 5632, st6 + 4608) == 0) ? 1 : 0) :
+          (let u = sys_unlink(st6 + 5632) in (u & 0) + ok_now) in
+        release_lock(sset(st6, 11, ok_fin)))))));
 
 effect(openat, close, mmap, write)
 fn write_raw_file(st:int, path_off:int, data_off:int, data_len:int) -> int =
@@ -698,7 +876,7 @@ fn run_selftest(st:int) -> int =
   let u0 = sys_unlink(p2 + 16384) + sys_unlink(p2 + 16416) + sys_unlink(p2 + 16448) in
   let w0 = write_raw_file(p2 + (u0 & 0), 16384, 8192, 62) in
   let s1 = run_txlog(p2 + (w0 & 0), 1) in
-  let r1 = read_all_file(s1, 16448, 294912, 32768) in
+  let r1 = read_all_file(s1, 16448, 163840, 32768) in
   let t1_ok = (sget(s1, 11) == 1 && sget(s1, 4) == 0 && sget(s1, 5) == 0 && r1 < 0) ? 1 : 0 in
   let s1b = s1 + ((t1_ok + r1) & 0) in
   let lk1 = sys_openat(at_fdcwd(), s1b + 16416, o_lock_flags(), mode_0600()) in
@@ -707,9 +885,9 @@ fn run_selftest(st:int) -> int =
   let t2_ok = (sget(s2, 11) == 0 && sget(s2, 4) == 1) ? 1 : 0 in
   let lk_rel = sys_unlink(s2 + 16416 + (t2_ok & 0)) in
   let s3 = run_txlog(s2 + (lk_rel & 0), 0) in
-  let rb = read_all_file(s3, 16448, 294912, 32768) in
+  let rb = read_all_file(s3, 16448, 163840, 32768) in
   let t3_ok = (sget(s3, 11) == 1 && sget(s3, 2) == 1 && rb == 2 &&
-               buf_byte(s3, 294912) == 111 && buf_byte(s3, 294913) == 107) ? 1 : 0 in
+               buf_byte(s3, 163840) == 111 && buf_byte(s3, 163841) == 107) ? 1 : 0 in
   let zt = buf_set_byte(s3 + ((t3_ok + rb) & 0), 8251, 88) in
   let wt = write_raw_file(s3 + (zt & 0), 16384, 8192, 62) in
   let s4 = run_txlog(s3 + (wt & 0), 0) in
@@ -735,7 +913,7 @@ fn parse_args_step(st:int, i:int) -> int =
 
 effect(openat, read, close, mmap, write, getpid)
 fn main() -> int =
-  let st = sys_mmap_rw(524288) in
+  let st = sys_mmap_rw(1343488) in
   let st0 = sset(sset(sset(sset(st, 6, 0), 16, 0), 17, 0), 18, 0) in
   let st1 = iterate(parse_args_step, 16, st0) in
   sget(st1, 18) != 0 ?
