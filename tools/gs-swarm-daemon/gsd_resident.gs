@@ -831,7 +831,7 @@ effect(mmap) fn gsd_format_reload_err(out:int) -> int =
 
 /// Stage & validate changed shards (GSATLS1 v4 per-shard delta) before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
 /// Live shard fingerprints: mem[1992] = sym_fp (kind 3), mem[2000] = cal_fp (kind 4).
-effect(mmap, fs_ro, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
+effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
   let sym_fp = gsd_fp_atlas_kind(mem, 1469598103934665603, mem + 1408, 3) in
   let cal_fp = gsd_fp_atlas_kind(mem + (sym_fp & 0), 1469598103934665603, mem + 1408, 4) in
   let prev_sym_fp = gsd_get_u64(mem, 1992) in let prev_b3 = gsd_get_u64(mem, 584) in
@@ -858,7 +858,9 @@ effect(mmap, fs_ro, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
       ) in
       let bh = same_sym == 1 ? (u4 & 0) : gsd_build_ht(mem + (u4 & 0)) in
       let bc = same_cal == 1 ? (bh & 0) : gsd_build_cht(mem + (bh & 0)) in
-      1 + (bc & 0)
+      let dmask = ((b0 > 0 || b1 > 0 || b2 > 0) ? 1 : 0) + (same_sym == 0 ? 2 : 0) + (same_cal == 0 ? 4 : 0) in
+      let ud = gsd_put_u64(mem + (bc & 0), 2008, dmask) in
+      1 + (ud & 0)
     )
   );
 
@@ -898,21 +900,49 @@ effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) ->
     gsd_mix62(gsd_mix62(h1 + ((rn + rc) & 0), tot), 2654435761)
   );
 
-effect(mmap, fs_ro, read, close) fn gsd_fp_atlas_kind(mem:int, h:int, ap:int, kind:int) -> int =
-  let p0 = gsd_write_atlas_prefix_primary(ap) in let z0 = gsd_write_atlas_suffix(ap, p0, kind) in let fd0 = sys_openat(0 - 100, ap + (z0 & 0), 131072, 0) in
-  fd0 >= 0 ? (let c0 = sys_close(fd0) in gsd_fp_path(mem + (c0 & 0), h, ap)) : (
-    let z1 = gsd_write_atlas_path(ap, kind) in
-    gsd_fp_path(mem + (z1 & 0), h, ap)
+// --- Per-shard (size, mtime_sec, mtime_nsec) -> fp stat cache (fail-closed) ---
+// Arena: [35719040..35719199] struct stat (144 B on x86_64: sz@48, mt_s@88, mt_ns@96)
+//        [35719200..35719359] 5 x 32 B entries (kind*32): [0] sz, [8] mt_s, [16] mt_ns, [24] fp
+effect(mmap) fn gsd_stat_meta_match(entry:int, st:int) -> int =
+  let cfp = gsd_get_u64(entry, 24) in
+  let sz = gsd_get_u64(st, 48) in let ms = gsd_get_u64(st, 88) in let mn = gsd_get_u64(st, 96) in
+  (cfp != 0 && sz >= 0 && ms > 0 && sz == gsd_get_u64(entry, 0) && ms == gsd_get_u64(entry, 8) && mn == gsd_get_u64(entry, 16)) ? 1 : 0;
+
+effect(mmap) fn gsd_save_needed(dirty:int) -> int = (dirty & 6) != 0 ? 1 : 0;
+
+effect(mmap, fs_ro, fstat, read, close) fn gsd_fp_path_cached(mem:int, ap:int, kind:int) -> int =
+  let fd = sys_openat(0 - 100, ap, 131072, 0) in
+  fd < 0 ? 1469598103934665603 : (
+    let st = mem + 35719040 in let ent = mem + 35719200 + (kind * 32) in
+    let fst = sys_fstat(fd, st) in let cl = sys_close(fd) in
+    (fst == 0 && gsd_stat_meta_match(ent, st) == 1) ? (gsd_get_u64(ent, 24) + (cl & 0)) : (
+      let fp = gsd_fp_path(mem + (cl & 0), 1469598103934665603, ap) in
+      let _w = (fst == 0 && fp != 0) ? (
+        gsd_put_u64(ent, 0, gsd_get_u64(st, 48)) +
+        gsd_put_u64(ent, 8, gsd_get_u64(st, 88)) +
+        gsd_put_u64(ent, 16, gsd_get_u64(st, 96)) +
+        gsd_put_u64(ent, 24, fp)
+      ) : 0 in
+      fp + (_w & 0)
+    )
   );
 
-effect(mmap, fs_ro, read, close) fn gsd_atlas5_fp(mem:int) -> int =
+effect(mmap, fs_ro, fstat, read, close) fn gsd_fp_atlas_kind(mem:int, h:int, ap:int, kind:int) -> int =
+  let p0 = gsd_write_atlas_prefix_primary(ap) in let z0 = gsd_write_atlas_suffix(ap, p0, kind) in let fd0 = sys_openat(0 - 100, ap + (z0 & 0), 131072, 0) in
+  let fp = fd0 >= 0 ? (let c0 = sys_close(fd0) in gsd_fp_path_cached(mem + (c0 & 0), ap, kind)) : (
+    let z1 = gsd_write_atlas_path(ap, kind) in
+    gsd_fp_path_cached(mem + (z1 & 0), ap, kind)
+  ) in
+  gsd_mix62(h, fp);
+
+effect(mmap, fs_ro, fstat, read, close) fn gsd_atlas5_fp(mem:int) -> int =
   let ap = mem + 1408 in let h0 = 1469598103934665603 in let h1 = gsd_fp_atlas_kind(mem, h0, ap, 0) in let h2 = gsd_fp_atlas_kind(mem, h1, ap, 1) in
   let h3 = gsd_fp_atlas_kind(mem, h2, ap, 2) in let h4 = gsd_fp_atlas_kind(mem, h3, ap, 3) in
   gsd_fp_atlas_kind(mem, h4, ap, 4);
 
 effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int = gsd_fp_path(mem, 1469598103934665603, mem + 1600);
 
-effect(mmap, fs_ro, read, close) fn gsd_atlas_fp(mem:int) -> int = gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
+effect(mmap, fs_ro, fstat, read, close) fn gsd_atlas_fp(mem:int) -> int = gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
 
 
 // --- Binary Atlas Snapshot Cache (/var/lib/gsd/atlas.bin) ---
@@ -1028,7 +1058,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, 
     )
   );
 
-effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int = gsd_reload_atlas_atomic(mem);
+effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas(mem:int) -> int = gsd_reload_atlas_atomic(mem);
 
 effect(mmap) fn gsd_emit_hex_nib(out:int, pos:int, nib:int) -> int =
   let n = nib & 15 in
@@ -1538,7 +1568,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         let _tr0 = gsd_now_ns(mem, 34603072) in let a5fp = gsd_atlas5_fp(mem) in let apfp = gsd_apl_fp(mem) in let rok = gsd_get_u64(mem, 984) in let l5 = gsd_get_u64(mem, 1728) in let la = gsd_get_u64(mem, 1752) in
         let skip = (rok == 1 && a5fp == l5 && apfp == la) ? 1 : 0 in let try_delta = (skip == 0 && rok == 1 && a5fp == l5) ? 1 : 0 in
         let dok = try_delta == 1 ? gsd_apl_delta_replay(mem) : 0 in let full = (skip == 0 && dok == 0) ? 1 : 0 in
-        let ok = full == 1 ? gsd_reload_atlas_atomic(mem) : 1 in let cs = (full == 1 && ok == 1) ? gsd_atlas_cache_save(mem, a5fp) : 0 in let up = (full == 1 && ok == 1) ? gsd_apl_replay(mem + (cs & 0)) : 0 in
+        let ok = full == 1 ? gsd_reload_atlas_atomic(mem) : 1 in let cs = (full == 1 && ok == 1 && gsd_save_needed(gsd_get_u64(mem, 2008)) == 1) ? gsd_atlas_cache_save(mem, a5fp) : 0 in let up = (full == 1 && ok == 1) ? gsd_apl_replay(mem + (cs & 0)) : 0 in
         let sf0 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 1728, a5fp + (up & 0)) : 0 in let sf1 = ((full == 1 || dok == 1) && ok == 1) ? gsd_put_u64(mem, 1752, apfp + (sf0 & 0)) : 0 in
         let sf2 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 984, 1 + (sf1 & 0)) : 0 in let sf3 = ((full == 1 || dok == 1) && ok == 1) ? gsd_meta_publish(mem + (sf2 & 0), a5fp, apfp) : 0 in
         let _st = ok == 1 ? gsd_inc_u64(mem + (sf3 & 0), 1944) : gsd_inc_u64(mem + (sf3 & 0), 1952) in let _hr = gsd_hist_rec(mem + (_st & 0), 34603168, _tr0) in
@@ -1978,9 +2008,22 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
   let l4 = buf_set_byte(b, l1 + 1, 0) in let ok_lf0 = gsd_is_listen_fds_at(b + ((l3 + l4) & 0), 0) == 0 ? 1 : 0 in
   (r0 == 1 && r1 == 1 && ok_st1 == 1 && ok_st0 == 1 && ok_aw1 == 1 && ok_aw0 == 1 && ok_lf1 == 1 && ok_lf0 == 1) ? 1 : 0;
 
+effect(mmap) fn gsd_st_stat_cache(mem:int) -> int =
+  let ent = mem + 62800 in let st = mem + 62864 in
+  let z = iterate(gsd_st_zero_step, 4, 0, ent) + iterate(gsd_st_zero_step, 18, 0, st) in
+  let u0 = gsd_put_u64(st + (z & 0), 48, 3678948) + gsd_put_u64(st, 88, 1766784000) + gsd_put_u64(st, 96, 123456789) in
+  let m_empty = gsd_stat_meta_match(ent + (u0 & 0), st) in
+  let u1 = gsd_put_u64(ent, 0, 3678948) + gsd_put_u64(ent, 8, 1766784000) + gsd_put_u64(ent, 16, 123456789) + gsd_put_u64(ent, 24, 999888777) in
+  let m_hit = gsd_stat_meta_match(ent + (u1 & 0), st) in
+  let m_sz = (gsd_put_u64(st, 48, 3678949) & 0) + gsd_stat_meta_match(ent, st) in
+  let m_ms = (gsd_put_u64(st, 48, 3678948) & 0) + (gsd_put_u64(st, 88, 1766784001) & 0) + gsd_stat_meta_match(ent, st) in
+  let m_mn = (gsd_put_u64(st, 88, 1766784000) & 0) + (gsd_put_u64(st, 96, 123456790) & 0) + gsd_stat_meta_match(ent, st) in
+  let ok_d = (gsd_save_needed(0) == 0 && gsd_save_needed(1) == 0 && gsd_save_needed(2) == 1 && gsd_save_needed(4) == 1 && gsd_save_needed(6) == 1) ? 1 : 0 in
+  (m_empty == 0 && m_hit == 1 && m_sz == 0 && m_ms == 0 && m_mn == 0 && ok_d == 1) ? 1 : 0;
+
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
