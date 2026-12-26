@@ -610,6 +610,30 @@ fn emit_push_stk_arg_step(b:int, k:int) -> int =
   let disp = 0 - (520 + k * 8) in
   emit_u32(emit_b2(b, 255, 181), disp);
 
+fn const_compat_c(h:int) -> int =
+  h == 1478728420 ? -100640 :
+  h == 2907223893 ? -100001 :
+  h == 3808140426 ? -100002 :
+  h == 3369489458 ? -100004 :
+  h == 1675071768 ? -100000 :
+  h == 945725634 ? -100001 :
+  h == 416407100 ? -100003 :
+  h == 375117987 ? -100002 :
+  h == 158937951 ? -100000 :
+  h == 4011456455 ? -100001 :
+  h == 686795016 ? -100024 :
+  h == 995385087 ? -160000 :
+  h == 979166181 ? -100016 :
+  h == 3797343083 ? -102048 :
+  h == 2682966121 ? -2197275160 :
+  h == 1214046907 ? -100016 :
+  h == 3323564614 ? -100001 :
+  h == 625727853 ? -100003 :
+  h == 760917500 ? -100001 :
+  h == 1818195634 ? -100000 :
+  h == 3234307999 ? -100003 :
+  0;
+
 fn const_compat_a(h:int) -> int =
   h == 195782784 ? -100012 :
   h == 1723024805 ? -100014 :
@@ -727,7 +751,9 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   let ca = const_compat_a(h) in
   ca != 0 ? ca :
   let cb = const_compat_b(h) in
-  cb != 0 ? cb : -1;
+  cb != 0 ? cb :
+  let cc = const_compat_c(h) in
+  cc != 0 ? cc : -1;
 
 effect(mmap)
 fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
@@ -768,7 +794,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -19 ? emit_b3(emit_b6(b, 91, 88, 72, 49, 210, 72), 247, 243, 80) : (
   target_sid == -20 ? emit_b3(emit_b6(b, 91, 88, 72, 49, 210, 72), 247, 243, 82) : (
   target_sid == -21 ? emit_b6(b, 89, 88, 72, 211, 232, 80) : (
-  target_sid <= -50000 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), 0 - 100000 - target_sid), 72, 152), 80) : (
+  target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
   (target_sid <= -22 && target_sid >= -36) ? emit_ext_builtin(b, target_sid, nargs) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
