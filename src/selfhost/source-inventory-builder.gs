@@ -36,6 +36,7 @@ fn ib_kw_go(src:ints,p:int,l:int,a:int,a2:int) -> int =
   l==7&&a==1898341&&ib_p3(src,p+3)==1669493&&ints_get(src,p+6,-1)==115 ? 19 : 1;
 
 fn ib_builtin(src:ints,p:int,l:int) -> int =
+  l<3 || l==5 || l>17 ? 1 :
   let a=ib_p3(src,p) in
   a==1914729&&ib_p2(src,p+3)==12275 ?
     (let t=ib_p3(src,p+5) in
@@ -459,9 +460,9 @@ fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:i
 
 fn ib_scan_tok(s:ints,ti:int,src:ints) -> ints =
   ints_get(s,0,-1)!=1 ? s :
-  let st=ints_get(s,20,-1),fc=ints_get(s,5,-1),fb=ib_fb(s,fc),tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1) in
+  let st=ints_get(s,20,-1),fc=ints_get(s,5,-1),fb=ib_fb(s,fc),tb=ib_d2(s,520000)+3*ti,tk=ints_get(s,tb,-1) in
   st==9 ? ib_scan_st9_go(s,tk,ti,fb,fc,ints_get(s,21,-1),ints_get(s,28,-1)) :
-  ib_scan_tok_go(s,src,ti,st,tk,ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1),fc,fb);
+  ib_scan_tok_go(s,src,ti,st,tk,ints_get(s,tb+1,-1),ints_get(s,tb+2,-1),fc,fb);
 fn ib_find_fn_step(found:int,fi:int,s:ints,src:ints) -> int =
   found>=0 ? found :
   let fb=ib_fb(s,fi),l=ints_get(s,23,-1) in
@@ -623,7 +624,7 @@ fn ib_find_fn_at(s:ints,src:ints,tp:int,tl:int) -> int =
 fn ib_eff_direct_tok(acc:int,k:int,s:ints,src:ints,b0:int) -> int =
   acc!=0 ? 1 :
   let ti=b0+k, tb=ib_d2(s,520000)+3*ti in
-  ints_get(s,tb,-1)==1 && ti+1<ints_get(s,2,-1) && ints_get(s,tb+3,-1)==20 ?
+  ints_get(s,tb,-1)==1 && ints_get(s,tb+2,-1)>=6 && ti+1<ints_get(s,2,-1) && ints_get(s,tb+3,-1)==20 ?
     (let ck=ib_builtin(src,ints_get(s,tb+1,-1),ints_get(s,tb+2,-1)) in (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? 1 : 0) : 0;
 fn ib_eff_init_fn(s:ints,fi:int,src:ints) -> ints =
   let fb=ib_fb(s,fi), b0=ints_get(s,fb+4,-1), b1=ints_get(s,fb+5,-1),
@@ -1110,7 +1111,7 @@ fn ib_parse_infix(s:ints,src:ints,ti:int) -> ints =
 fn ib_parse_step(s:ints,k:int,src:ints) -> ints =
   let ti=ints_get(s,11,-1),ed=ints_get(s,12,-1) in
   ints_get(s,0,-1)!=1||ti>ed ? s :
-  ints_get(s,13,-1)==0 ? (ib_parse_pfx_go(s,src,ti,ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1))) : ib_parse_infix(s,src,ti);
+  ints_get(s,13,-1)==0 ? (let tb=ib_d2(s,520000)+3*ti in ib_parse_pfx_go(s,src,ti,ints_get(s,tb,-1),ints_get(s,tb+1,-1),ints_get(s,tb+2,-1))) : ib_parse_infix(s,src,ti);
 
 // Compile one queued function into 61423 format
 fn ib_write_ptypes(s:ints,k:int,hdr:int) -> ints =
