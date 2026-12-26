@@ -1069,7 +1069,39 @@ fn rk_loop_step(done:int, i:int, rcfg:int) -> int =
     )
   );
 
-effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
+effect(mmap) fn rk_build_tmp_path(mem:int, dst:int, src:int) -> int =
+  let slen = iterate(sync_cstr_len_step, 256, 0, src) in
+  let cctx = mem + 1101000 in
+  let _u = wr64(cctx, 0, dst) + wr64(cctx, 8, src) in
+  let _c = iterate(sync_copy_step, slen, 0 + (_u & 0), cctx) in
+  let _s = sb(dst, slen, 46) + sb(dst, slen + 1, 116) + sb(dst, slen + 2, 109) +
+           sb(dst, slen + 3, 112) + sb(dst, slen + 4, 0) in
+  (_c + _s) & 0;
+
+effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close)
+fn rk_write_atomic(mem:int, keys_file:int, outb:int, cnt:int) -> int =
+  let tmp_p = mem + 1100000 in
+  let _tp = rk_build_tmp_path(mem, tmp_p, keys_file) in
+  let _ul = sys_unlinkat(0 - 100, tmp_p + (_tp & 0), 0) in
+  let wfd = sys_openat(0 - 100, tmp_p + (_ul & 0), 577, 384) in
+  wfd < 0 ? 51 : (
+    let bytes = cnt * 33 in
+    let w = bytes > 0 ? sys_write(wfd, outb, bytes) : 0 in
+    let fs = w == bytes ? sys_fsync(wfd) : (0 - 1) in
+    let cl = sys_close(wfd) in
+    (w != bytes || fs != 0) ? (
+      let _uc = sys_unlinkat(0 - 100, tmp_p, 0) in
+      52 + ((cl + _uc) & 0)
+    ) : (
+      let rn = sys_rename(tmp_p, keys_file + (cl & 0)) in
+      rn != 0 ? (
+        let _uc = sys_unlinkat(0 - 100, tmp_p, 0) in
+        53 + (_uc & 0)
+      ) : 0
+    )
+  );
+
+effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
 fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
   let inb = mem + 1064960 in
   let outb = mem + 1081344 in
@@ -1080,7 +1112,7 @@ fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
             wr64(rcfg, 24, outb) + wr64(rcfg, 32, 0) + wr64(rcfg, 40, 0) +
             wr64(rcfg, 48, inb) + wr64(rcfg, 56, mem + 163840) +
             wr64(rcfg, 64, 0) + wr64(rcfg, 72, 0) in
-  let _lp1 = in_len > 0 ? iterate(rk_line_step, 256, 0 + (_u0 & 0), rcfg) : 0 in
+  let _lp1 = in_len > 0 ? rk_scan_text(rcfg + (_u0 & 0), inb, in_len) : (_u0 & 0) in
   let dfd = sys_openat(0 - 100, cdir, 0, 0) in
   let _lp2 = dfd < 0 ? 0 : (
     let _ud = wr64(rcfg, 72, dfd) in
@@ -1090,34 +1122,120 @@ fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
   ) in
   let cnt = rd64(rcfg, 32) in
   let rej = rd64(rcfg, 40) in
-  let _ul = sys_unlinkat(0 - 100, keys_file, 0) in
-  let wfd = sys_openat(0 - 100, keys_file + (_ul & 0), 577, 384) in
-  wfd < 0 ? 51 : (
-    let bytes = cnt * 33 in
-    let w = bytes > 0 ? sys_write(wfd, outb, bytes + (_lp2 & 0)) : 0 in
-    let cl = sys_close(wfd) in
-    w != bytes ? 52 : (
-      let o = mem + 1024 in
-      let _w1 = sys_write(1, "GSD_CAS_KEYS=OK count=", 22) in
-      let p1 = append_dec(mem, o, 0, cnt) in
-      let _w2 = sys_write(1, o, p1) in
-      let _w3 = sys_write(1, " rejected=", 10) in
-      let p2 = append_dec(mem, o, 0, rej) in
-      let _w4 = sys_write(1, o, p2) in
-      let _w5 = sys_write(1, "\n", 1) in
-      (cl + _w1 + _w2 + _w3 + _w4 + _w5) & 0
+  let wrc = rk_write_atomic(mem, keys_file, outb, cnt + (_lp2 & 0)) in
+  wrc != 0 ? wrc : (
+    let o = mem + 1024 in
+    let _w1 = sys_write(1, "GSD_CAS_KEYS=OK count=", 22) in
+    let p1 = append_dec(mem, o, 0, cnt) in
+    let _w2 = sys_write(1, o, p1) in
+    let _w3 = sys_write(1, " rejected=", 10) in
+    let p2 = append_dec(mem, o, 0, rej) in
+    let _w4 = sys_write(1, o, p2) in
+    let _w5 = sys_write(1, "\n", 1) in
+    (_w1 + _w2 + _w3 + _w4 + _w5) & 0
+  );
+
+// ---- Mode 6: Gossip key discovery (--discover-keys <peer_list> <port> <keys_file>) ----
+effect(mmap) fn is_dk_arg(a:int) -> int =
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 100 && ub(a, 3) == 105 &&
+   ub(a, 4) == 115 && ub(a, 5) == 99 && ub(a, 6) == 111 && ub(a, 7) == 118 &&
+   ub(a, 8) == 101 && ub(a, 9) == 114 && ub(a, 10) == 45 && ub(a, 11) == 107 &&
+   ub(a, 12) == 101 && ub(a, 13) == 121 && ub(a, 14) == 115 && ub(a, 15) == 0) ? 1 : 0;
+
+effect(mmap) fn eq_l_magic(p:int) -> int =
+  (ub(p, 0) == 71 && ub(p, 1) == 83 && ub(p, 2) == 67 && ub(p, 3) == 65 &&
+   ub(p, 4) == 83 && ub(p, 5) == 76 && ub(p, 6) == 49 && ub(p, 7) == 0) ? 1 : 0;
+
+effect(mmap) fn rk_scan_text(rcfg:int, buf:int, sz:int) -> int =
+  let _u = wr64(rcfg, 8, 0) + wr64(rcfg, 16, sz) + wr64(rcfg, 48, buf) in
+  iterate(rk_line_step, 256, 0 + (_u & 0), rcfg);
+
+effect(mmap, read, write, close)
+fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
+  let req = mem + 1101360 in
+  let ctx = mem + 5568 in
+  let _r0 = wr64(req, 0, 0) + wr64(req, 8, 0) + wr64(req, 16, 0) + wr64(req, 24, 0) in
+  let _rm = sb(req, 0, 71) + sb(req, 1, 83) + sb(req, 2, 67) + sb(req, 3, 65) +
+            sb(req, 4, 83) + sb(req, 5, 76) + sb(req, 6, 49) + sb(req, 7, 0) in
+  let _wq = wr64(ctx, 0, fd) + wr64(ctx, 8, req) + wr64(ctx, 16, 32) + sb(ctx, 24, 0) in
+  let w = iterate(write_exact_step, 8, 0 + ((_r0 + _rm + _wq) & 0), ctx) in
+  let hdr = mem + 1101408 in
+  let _rh = wr64(ctx, 0, fd) + wr64(ctx, 8, hdr) + wr64(ctx, 16, 16) + sb(ctx, 24, 0) in
+  let rh = w == 32 ? iterate(read_exact_step, 8, 0 + (_rh & 0), ctx) : 0 in
+  let rsz = (rh == 16 && eq_l_magic(hdr) == 1) ? rd64(hdr, 8) : 0 in
+  let off = rd64(dcfg, 32) in
+  let ok_sz = (rsz > 0 && rsz <= 8448 && off + rsz <= 16384) ? 1 : 0 in
+  let pbuf = mem + 1064960 + off in
+  let _rp = wr64(ctx, 0, fd) + wr64(ctx, 8, pbuf) + wr64(ctx, 16, rsz) + sb(ctx, 24, 0) in
+  let rp = ok_sz == 1 ? iterate(read_exact_step, 32, 0 + (_rp & 0), ctx) : 0 in
+  let _cl = sys_close(fd) in
+  (ok_sz != 1 || rp != rsz) ? (_cl & 0) : (
+    let _no = wr64(dcfg, 32, off + rsz) in
+    1 + ((_cl + _no) & 0)
+  );
+
+effect(mmap, net_tcp, socket, connect, read, write, close)
+fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
+  let mem = rd64(dcfg, 0) in
+  let peers = rd64(dcfg, 8) in
+  let port = rd64(dcfg, 16) in
+    let ip_b = mem + 1101312 in
+  let pport = split_peer_at(mem, peers, i, ip_b, port) in
+  pport <= 0 ? acc : (
+    let fd = sys_socket(2, 1, 0) in
+    fd < 0 ? acc : (
+      let sa = mem + 1101328 in
+      let _sa = make_sockaddr_in(mem, sa, ip_b, pport) in
+      let cr = sys_connect(fd, sa + (_sa & 0), 16) in
+      cr != 0 ? (let _cl = sys_close(fd) in acc + (_cl & 0)) :
+      acc + dk_exchange(mem, fd, dcfg)
     )
+  );
+
+effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close)
+fn run_discover_keys(mem:int, peers:int, port:int, keys_file:int) -> int =
+  let inb = mem + 1064960 in
+  let outb = mem + 1081344 in
+  let rcfg = mem + 1101120 in
+  let dcfg = mem + 1101440 in
+  let raw_len = read_file_all(mem, keys_file, inb, 16384) in
+  let in_len = raw_len < 0 ? 0 : raw_len in
+  let _u0 = wr64(rcfg, 0, mem) + wr64(rcfg, 8, 0) + wr64(rcfg, 16, in_len) +
+            wr64(rcfg, 24, outb) + wr64(rcfg, 32, 0) + wr64(rcfg, 40, 0) +
+            wr64(rcfg, 48, inb) + wr64(rcfg, 56, mem + 163840) +
+            wr64(rcfg, 64, 0) + wr64(rcfg, 72, 0) in
+  let _du = wr64(dcfg, 0, mem) + wr64(dcfg, 8, peers) + wr64(dcfg, 16, port) + wr64(dcfg, 24, rcfg) + wr64(dcfg, 32, in_len) in
+  let pok = iterate(dk_peer_step, 8, 0 + ((_u0 + _du) & 0), dcfg) in
+  let tot_len = rd64(dcfg, 32) in
+  let _lp1 = rk_scan_text(rcfg + (pok & 0), inb, tot_len) in
+  let cnt = rd64(rcfg, 32) + (_lp1 & 0) in
+  let rej = rd64(rcfg, 40) in
+  let wrc = rk_write_atomic(mem, keys_file, outb, cnt) in
+  wrc != 0 ? (wrc + 10) : (
+    let o = mem + 1024 in
+    let _w1 = sys_write(1, "GSD_CAS_DISCOVER=OK peers=", 26) in
+    let p0 = append_dec(mem, o, 0, pok) in
+    let _w2 = sys_write(1, o, p0) in
+    let _w3 = sys_write(1, " count=", 7) in
+    let p1 = append_dec(mem, o, 0, cnt) in
+    let _w4 = sys_write(1, o, p1) in
+    let _w5 = sys_write(1, " rejected=", 10) in
+    let p2 = append_dec(mem, o, 0, rej) in
+    let _w6 = sys_write(1, o, p2) in
+    let _w7 = sys_write(1, "\n", 1) in
+    (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0
   );
 
 effect(mmap) fn parse_tamper(a:int) -> int =
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 115) ? 1 :
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 : 0;
 
-effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group)
+effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :
+  argc >= 5 && is_dk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_discover_keys(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4))) :
   argc >= 4 && is_rk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_refresh_keys(mem, cli_argv_ptr(2), cli_argv_ptr(3))) :
   argc >= 7 && is_sync_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_sync(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), cli_argv_ptr(5), cli_argv_ptr(6))) :
   argc >= 4 && is_gc_arg(cli_argv_ptr(1)) == 1 ? (
