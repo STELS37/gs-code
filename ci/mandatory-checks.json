@@ -6834,6 +6834,18 @@
         "-c",
         "test -s tests/std/security_exact_frame_taxonomy_gate.gs && test -s tests/std/consttime_mac_security_suite_gate.gs"
       ]
+    },
+    {
+      "id": "blind-agent-arena-ci-runner",
+      "name": "blind-agent-arena-ci-runner",
+      "category": "arena",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s tests/blind_arena_ci_runner.gs && test -s docs/LLM_SPEC.md"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

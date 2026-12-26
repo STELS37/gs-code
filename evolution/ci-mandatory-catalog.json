@@ -6694,6 +6694,17 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "contour4-network-seccomp"
+    },
+    {
+      "id": "blind-agent-arena-ci-runner",
+      "source": "tests/blind_arena_ci_runner.gs",
+      "inputs": [
+        "docs/LLM_SPEC.md"
+      ],
+      "depends_on": [],
+      "category": "arena",
+      "status": "active",
+      "verified_at": "2026-12-26"
     }
   ]
 }
