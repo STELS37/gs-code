@@ -8,10 +8,10 @@
 //   - Every external boundary validated fail-closed with explicit non-zero error codes
 //   - Self-test returns 0 iff all 28 deterministic checks PASS
 
-import "std/io_contract";
-import "std/net_contract";
-import "std/http_contract";
-import "std/schema";
+import std/io_contract;
+import std/net_contract;
+import std/http_contract;
+import std/schema;
 
 // ---- Edge-proxy bounded limits & protocol constants ----
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
