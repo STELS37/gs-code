@@ -7,7 +7,7 @@ fn load_refs_index(b:int, store:int) -> int =
    let ok = rd64(b2, 3088) in
    let pos = rd64(b2, 3064) in
    let cnt = rd64(b2, 3080) in
-   (ok == 1 && pos == sz && cnt > 0) ? (wr64(b2, 2176, cnt) != 999999999 ? 0 : 0) : -1);
+   (ok == 1 && pos == sz && cnt > 0) ? (let _w = wr64(b2, 2176, cnt) in 0) : -1);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_dag_commit(b:int) -> int =
@@ -38,7 +38,7 @@ fn cmd_dag_commit(b:int) -> int =
      let b6 = make_sha_file(b5, 12672, 13968, 16709) in
      let b7 = build_path4(b6, 10112, 8192, 16418, 12672, 0) in
      let ex = openat_ro_nf(b7, 10112) in
-     let sw_rc = ex >= 0 ? (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
+     let sw_rc = ex >= 0 ? (let c0 = sys_close(ex) in 0) :
                  write_file_atomic(b7, 11648, 10112, 1310720, slen, 1) in
      sw_rc != 0 ? (let e = emit_err(b7, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
      // Build DAG commit node
@@ -78,7 +78,6 @@ fn cmd_dag_commit(b:int) -> int =
          let ri_len = rd64(b_ri1, 2504) in
          let b_ri2 = build_path4(b_ri1, 10112, 8192, 16693, 19584, 0) in
          let ri_rc = ri_len > 0 ? write_file_atomic(b_ri2, 11648, 10112, 1310720, ri_len, 0) : 0 in
-         ri_rc < -999999999 ? 1 :
         (let bo = out_reset(b_s5) in
          let bo1 = out_cstr(bo, 17630) in
          let bo2 = out_bytes(bo1, 14096, 64) in
@@ -90,7 +89,7 @@ fn cmd_dag_commit(b:int) -> int =
          let bo8 = out_i64(bo7, cnt) in
          let bo9 = out_cstr(bo8, 17336) in
          let fl = out_flush(bo9, 1) in
-         fl >= -999999999 ? 0 : 0))))))));
+         0))))))));
 
 // materialize <store> <out_dir> [--json]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
@@ -125,7 +124,7 @@ fn cmd_materialize(b:int) -> int =
      let cnt = rd64(b3, 2176) in
      // 1. Canonical snapshot merkle root (skip redundant SHA-256 when byte-identical to TREE_HEAD snapshot)
      let z0 = fast_ok == 1 ? 0 : wr64(b3, 2504, 0) in
-     let b4 = fast_ok == 1 ? b3 : ((z0 != 999999999 && cnt > 0) ? iterate(snap_emit_row, cnt, b3) : b3) in
+     let b4 = fast_ok == 1 ? b3 : (cnt > 0 ? iterate(snap_emit_row, cnt, b3) : b3) in
      let snap_len = rd64(b4, 2504) in
      let b_th = fast_ok == 1 ? b4 : build_path4(b4, 10112, 8192, 19550, 0, 0) in
      let th_len = fast_ok == 1 ? 64 : read_ref_fast(b_th, 10112, 13968, 80) in
@@ -179,7 +178,7 @@ fn cmd_materialize(b:int) -> int =
          let zw = buf_set_byte(bw1, 14480 + 64, 10) + buf_set_byte(bw1, 14480 + 129, 10) in
          let b_dp = (zw & 0) + (build_path4(bw1, 10624, 8192, 16693, 0, 0)) in
          let cw = write_file_atomic(b_dp, 10624, 11648, 14480, 130, 0) in
-         cw >= -999999999 ? b_dp : b_dp) : b11 in
+         b_dp) : b11 in
       let b12 = build_path4(b11c, 10112, 8501000, 16731, 0, 0) in
       let ix_rc = write_file_atomic(b12, 8501000, 10112, 3407872, idx_len, 1) in
       ix_rc != 0 ? (let e = emit_err(b12, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
@@ -194,7 +193,7 @@ fn cmd_materialize(b:int) -> int =
        let bo8 = out_bytes(bo7, 14352, 64) in
        let bo9 = out_cstr(bo8, 17809) in
        let fl = out_flush(bo9, 1) in
-       fl >= -999999999 ? 0 : 0))))));
+       0))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 
@@ -259,7 +258,7 @@ fn p33_put_s_rate(b:int) -> int =
   let b1 = p33_put_str(b, 18012, 114, 97, 116, 101) in
   let b2 = p33_put_str(b1, 18016, 95, 117, 110, 105) in
   let z = buf_set_byte(b2, 18020, 116) in
-  (z != 999999999 && buf_set_byte(b2, 18021, 0) != 999999999) ? b2 : b2;
+  let _b0 = buf_set_byte(b2, 18021, 0) in b2;
 
 effect(mmap)
 fn p33_put_s_tol(b:int) -> int =
@@ -268,7 +267,7 @@ fn p33_put_s_tol(b:int) -> int =
   let b3 = p33_put_str(b2, 18048, 116, 111, 108, 101) in
   let b4 = p33_put_str(b3, 18052, 114, 97, 110, 99) in
   let z = buf_set_byte(b4, 18056, 101) in
-  (z != 999999999 && buf_set_byte(b4, 18057, 0) != 999999999) ? b4 : b4;
+  let _b0 = buf_set_byte(b4, 18057, 0) in b4;
 
 effect(mmap)
 fn p33_put_s_toa(b:int) -> int =
@@ -276,24 +275,24 @@ fn p33_put_s_toa(b:int) -> int =
   let b2 = p33_put_str(b1, 18036, 69, 82, 95, 79) in
   let b3 = p33_put_str(b2, 18040, 70, 70, 69, 82) in
   let z = buf_set_byte(b3, 18044, 95) in
-  (z != 999999999 && buf_set_byte(b3, 18045, 0) != 999999999) ? b3 : b3;
+  let _b0 = buf_set_byte(b3, 18045, 0) in b3;
 
 effect(mmap)
 fn p33_put_s_cmds(b:int) -> int =
   let b1 = p33_put_str(b, 18060, 81, 85, 69, 82) in
   let z1 = buf_set_byte(b1, 18064, 89) in
-  let b2 = (z1 != 999999999 && buf_set_byte(b1, 18065, 0) != 999999999) ? b1 : b1 in
+  let _b0 = buf_set_byte(b1, 18065, 0) in let b2 = b1 in
   let b3 = p33_put_str(b2, 18068, 73, 77, 80, 65) in
   let z2 = buf_set_byte(b3, 18072, 67) in
   let z3 = buf_set_byte(b3, 18073, 84) + (z2 & 0) in
-  let b4 = (z3 != 999999999 && buf_set_byte(b3, 18074, 0) != 999999999) ? b3 : b3 in
+  let _b1 = buf_set_byte(b3, 18074, 0) in let b4 = b3 in
   let b5 = p33_put_str(b4, 18076, 80, 65, 84, 67) in
   let z4 = buf_set_byte(b5, 18080, 72) in
-  let b6 = (z4 != 999999999 && buf_set_byte(b5, 18081, 0) != 999999999) ? b5 : b5 in
+  let _b2 = buf_set_byte(b5, 18081, 0) in let b6 = b5 in
   let b7 = p33_put_str(b6, 18084, 105, 109, 112, 97) in
   let z5 = buf_set_byte(b7, 18088, 99) in
   let z6 = buf_set_byte(b7, 18089, 116) + (z5 & 0) in
-  (z6 != 999999999 && buf_set_byte(b7, 18090, 0) != 999999999) ? b7 : b7;
+  let _b3 = buf_set_byte(b7, 18090, 0) in b7;
 
 effect(mmap)
 fn p34_put_401a(b:int) -> int =
@@ -491,12 +490,12 @@ fn p33_put_s_tags(b:int) -> int =
   let b5 = p33_put_str(b4, 18720, 111, 102, 102, 105) in
   let z1 = buf_set_byte(b5, 18724, 99) in
   let z2 = buf_set_byte(b5, 18725, 101) + (z1 & 0) in
-  let b6 = (z2 != 999999999 && buf_set_byte(b5, 18726, 0) != 999999999) ? b5 : b5 in
+  let _b0 = buf_set_byte(b5, 18726, 0) in let b6 = b5 in
   let b7 = p33_put_str(b6, 18732, 100, 97, 103, 0) in
   let b8 = p33_put_str(b7, 18152, 115, 116, 100, 108) in
   let z3 = buf_set_byte(b8, 18156, 105) in
   let z4 = buf_set_byte(b8, 18157, 98) + (z3 & 0) in
-  let b9 = (z4 != 999999999 && buf_set_byte(b8, 18158, 0) != 999999999) ? b8 : b8 in
+  let _b1 = buf_set_byte(b8, 18158, 0) in let b9 = b8 in
   let b10 = p33_put_str(b9, 18164, 115, 121, 109, 115) in
   let b11 = p33_put_str(b10, 18168, 116, 111, 114, 101) in
   let b12 = (buf_set_byte(b11, 18172, 0) & 0) + (b11) in
@@ -504,7 +503,7 @@ fn p33_put_s_tags(b:int) -> int =
   let z5 = buf_set_byte(b13, 18180, 114) in
   let z6 = buf_set_byte(b13, 18181, 97) + (z5 & 0) in
   let z7 = buf_set_byte(b13, 18182, 108) + (z6 & 0) in
-  (z7 != 999999999 && buf_set_byte(b13, 18183, 0) != 999999999) ? b13 : b13;
+  let _b2 = buf_set_byte(b13, 18183, 0) in b13;
 
 effect(mmap)
 fn p33_write_cstr_step(b:int, _k:int) -> int = b;
@@ -628,7 +627,7 @@ effect(mmap)
 fn p33_check_one_inv(b:int, act_len:int, prop_len:int, pat:int, nlen:int) -> int =
   let ac = p33_inv_digest(b, 2359296, act_len, pat, nlen) in
   let ah = ac >= 0 ? rd64(b, 2800) : 0 in
-  let pc = ah != 999999999 ? p33_inv_digest(b, 262144, prop_len, pat, nlen) : -1 in
+  let pc = p33_inv_digest(b, 262144, prop_len, pat, nlen) in
   let ph = pc >= 0 ? rd64(b, 2800) : 0 in
   (ac != pc || ah != ph) ? 1 : 0;
 
@@ -1400,7 +1399,7 @@ fn serve_query_sym(b:int) -> int =
      let bo2 = out_cstr(bo1, 8500000) in
      let bo3 = p33_lit_end(bo2) in
      let fl = out_flush(bo3, 1) in
-     fl >= -999999999 ? 1 : 1) :
+     1) :
     (let bo1 = p33_lit_q_h(bo) in
      let bo2 = out_cstr(bo1, 8500000) in
      let bo3 = p33_lit_q_m1(bo2) in
@@ -1409,7 +1408,7 @@ fn serve_query_sym(b:int) -> int =
      let bo6 = out_bytes(bo5, 13312, 64) in
      let bo7 = p33_lit_end(bo6) in
      let fl = out_flush(bo7, 1) in
-     fl >= -999999999 ? 0 : 0);
+     0);
 
 effect(mmap, write)
 fn serve_impact_sym(b:int) -> int =
