@@ -5104,6 +5104,55 @@ fn s256_update(c:int, src:int, n:int) -> int =
   (_wt + _f) & 0;
 
 effect(mmap)
+fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
+  let ptr = rd_u64_le(c, 920) in
+  let w = s256_get_u32(ptr, i * 4) in
+  let _s = s256_set_u32(c, 640 + i * 4, w) in
+  acc + (_s & 0);
+
+effect(mmap)
+fn s256_compress_ptr(c:int, ptr:int) -> int =
+  let _wp = wr_u64_le(c, 920, ptr) in
+  let _l = iterate(s256_load_w_ptr_step, 16, 0, c + (_wp & 0)) in
+  let _e = iterate(s256_exp_w_step, 48, 0, c + (_l & 0)) in
+  let c1 = c + ((_wp + _l + _e) & 0) in
+  let _0 = s256_set_u32(c1, 128, s256_get_u32(c1, 0)) in
+  let _1 = s256_set_u32(c1, 132, s256_get_u32(c1, 4)) in
+  let _2 = s256_set_u32(c1, 136, s256_get_u32(c1, 8)) in
+  let _3 = s256_set_u32(c1, 140, s256_get_u32(c1, 12)) in
+  let _4 = s256_set_u32(c1, 144, s256_get_u32(c1, 16)) in
+  let _5 = s256_set_u32(c1, 148, s256_get_u32(c1, 20)) in
+  let _6 = s256_set_u32(c1, 152, s256_get_u32(c1, 24)) in
+  let _7 = s256_set_u32(c1, 156, s256_get_u32(c1, 28)) in
+  let _r = iterate(s256_round_step, 64, 0, c1 + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0)) in
+  let c2 = c1 + (_r & 0) in
+  let _a0 = s256_set_u32(c2, 0, s256_m32(s256_get_u32(c2, 0) + s256_get_u32(c2, 128))) in
+  let _a1 = s256_set_u32(c2, 4, s256_m32(s256_get_u32(c2, 4) + s256_get_u32(c2, 132))) in
+  let _a2 = s256_set_u32(c2, 8, s256_m32(s256_get_u32(c2, 8) + s256_get_u32(c2, 136))) in
+  let _a3 = s256_set_u32(c2, 12, s256_m32(s256_get_u32(c2, 12) + s256_get_u32(c2, 140))) in
+  let _a4 = s256_set_u32(c2, 16, s256_m32(s256_get_u32(c2, 16) + s256_get_u32(c2, 144))) in
+  let _a5 = s256_set_u32(c2, 20, s256_m32(s256_get_u32(c2, 20) + s256_get_u32(c2, 148))) in
+  let _a6 = s256_set_u32(c2, 24, s256_m32(s256_get_u32(c2, 24) + s256_get_u32(c2, 152))) in
+  let _a7 = s256_set_u32(c2, 28, s256_m32(s256_get_u32(c2, 28) + s256_get_u32(c2, 156))) in
+  (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7) & 0;
+
+effect(mmap)
+fn s256_blk_s(buf:int, blk_i:int, c:int) -> int =
+  let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
+  buf + (_cm & 0);
+
+effect(mmap)
+fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
+  n <= 0 ? 0 :
+  (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
+    (let nblk = n >> 6 in
+     let _b = iterate(s256_blk_s, nblk, ptr, ctx) in
+     let _wt = wr_u64_le(ctx + (_b & 0), 96, rd_u64_le(ctx, 96) + (nblk << 9)) in
+     let tail = n & 63 in
+     tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
+    s256_update(ctx, ptr, n);
+
+effect(mmap)
 fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
   let bl = rd_u64_le(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
@@ -5268,8 +5317,8 @@ fn rvc_sha256_domain_to(b:int, tag_le64:int, head_rev:int, req_len:int, dst_off:
   let _h0 = wr64(b, 772096, tag_le64) in
   let _h1 = wr64(_h0, 772104, head_rev) in
   let _i = s256_init(c) in
-  let _u1 = s256_update(c + (_i & 0), _h1 + 772096, 16) in
-  let _u2 = s256_update(c + (_u1 & 0), _h1, req_len) in
+  let _u1 = sha256_feed_fast(c + (_i & 0), _h1 + 772096, 16) in
+  let _u2 = sha256_feed_fast(c + (_u1 & 0), _h1, req_len) in
   let _f = s256_final_hex(c + (_u2 & 0)) in
   let _s0 = wr64(_h1 + (_f & 0), 772112, 771312) in
   let _s1 = wr64(_s0, 772120, dst_off) in
@@ -6951,7 +7000,7 @@ effect(mmap)
 fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let c = b + 771072 in
   let _i = s256_init(c) in
-  let _u = s256_update(c + (_i & 0), b + src_off, src_len) in
+  let _u = sha256_feed_fast(c + (_i & 0), b + src_off, src_len) in
   let _f = s256_final_hex(c + (_u & 0)) in
   let _s0 = wr64(b + (_f & 0), 772112, 771312) in
   let _s1 = wr64(_s0, 772120, dst_off) in
@@ -7148,6 +7197,94 @@ fn cmd_migration(b:int, argc:int) -> int =
     )
   );
 
+effect(mmap)
+fn pg_init_strs(b:int) -> int =
+  let p0 = wr64(b, 773000, 8243105097092919920) in
+  let p1 = wr64(p0, 773008, 115) in
+  let p2 = wr64(p1, 773016, 435476329831) in
+  let p3 = wr64(p2, 773032, 8391173024907027827) in
+  let p4 = wr64(p3, 773040, 0) in
+  let p5 = wr64(p4, 773048, 8386109769549901417) in
+  let p6 = wr64(p5, 773056, 3271701783884230505) in
+  let p7 = wr64(p6, 773064, 8083806743134039139) in
+  let p8 = wr64(p7, 773072, 8318822943647231858) in
+  let p9 = wr64(p8, 773080, 474316237358) in
+  let p10 = wr64(p9, 773096, 8030604434708001583) in
+  let p11 = wr64(p10, 773104, 8315667409883325802) in
+  let p12 = wr64(p11, 773112, 7955942329249915693) in
+  let p13 = wr64(p12, 773120, 8028075772644648308) in
+  let p14 = wr64(p13, 773128, 7810136100997967726) in
+  let p15 = wr64(p14, 773136, 8030604434656931177) in
+  let p16 = wr64(p15, 773144, 7651179752113596790) in
+  let p17 = wr64(p16, 773152, 7237491) in
+  let p18 = wr64(p17, 773168, 8386109769549901417) in
+  let p19 = wr64(p18, 773176, 3271701783884230505) in
+  let p20 = wr64(p19, 773184, 7435288396792687715) in
+  let p21 = wr64(p20, 773192, 8030879308033845621) in
+  let p22 = wr64(p21, 773200, 110) in
+  let p23 = wr64(p22, 773208, 8030604434708001583) in
+  let p24 = wr64(p23, 773216, 8315667409883325802) in
+  let p25 = wr64(p24, 773224, 7955942329249915693) in
+  let p26 = wr64(p25, 773232, 8028075772644648308) in
+  let p27 = wr64(p26, 773240, 7810136100997967726) in
+  let p28 = wr64(p27, 773248, 7599093399754845545) in
+  let p29 = wr64(p28, 773256, 31084788931519844) in
+  let p30 = wr64(p29, 773272, 8386109769549901417) in
+  let p31 = wr64(p30, 773280, 3271701783884230505) in
+  let p32 = wr64(p31, 773288, 7435288396792687715) in
+  let p33 = wr64(p32, 773296, 7810775982304160117) in
+  let p34 = wr64(p33, 773304, 8316510739580807270) in
+  let p35 = wr64(p34, 773312, 28271) in
+  let p36 = wr64(p35, 773320, 8030604434708001583) in
+  let p37 = wr64(p36, 773328, 8315667409883325802) in
+  let p38 = wr64(p37, 773336, 7955942329249915693) in
+  let p39 = wr64(p38, 773344, 8028075772644648308) in
+  let p40 = wr64(p39, 773352, 7810136100997967726) in
+  let p41 = wr64(p40, 773360, 7599093399754845545) in
+  let p42 = wr64(p41, 773368, 7522819410552120676) in
+  let p43 = wr64(p42, 773376, 7957705966470067055) in
+  let p44 = wr64(p43, 773384, 0) in
+  p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p30 + p31 + p32 + p33 + p34 + p35 + p36 + p37 + p38 + p39 + p40 + p41 + p42 + p43 + p44;
+
+effect(mmap, read, write)
+fn step_stream_fd(b:int, i:int) -> int =
+  rd64(b, 773408) != 0 ? (b + (i & 0)) : (
+    let fd = rd64(b, 773400) in
+    let n = fx_read(fd, b, 65536) in
+    n <= 0 ? wr64(b, 773408, n < 0 ? 2 : 1) : (
+      let w = fx_write(1, b, n) in
+      w < 0 ? wr64(b, 773408, 2) : (b + (w & 0))
+    )
+  );
+
+effect(mmap, openat, read, write, close)
+fn stream_file_nf_pair(b:int, rel_off:int, abs_off:int) -> int =
+  let fd0 = fx_open_nf(b + rel_off) in
+  let fd = fd0 >= 0 ? fd0 : fx_open_nf(b + abs_off) in
+  fd < 0 ? 1 : (
+    let s0 = wr64(b, 773400, fd) in
+    let s1 = wr64(s0, 773408, 0) in
+    let s2 = iterate(step_stream_fd, 64, s1) in
+    let err = rd64(s2, 773408) in
+    let _cl = fx_close(fd) in
+    err == 1 ? (_cl != 999999999 ? 0 : 0) : (_cl != 999999999 ? 1 : 1)
+  );
+
+effect(mmap, openat, read, write, close)
+fn cmd_providers(b:int) -> int =
+  stream_file_nf_pair(b, 773048, 773096);
+
+effect(mmap, openat, read, write, close)
+fn cmd_guide(b:int, argc:int) -> int =
+  argc == 2 ? stream_file_nf_pair(b, 773168, 773208) : (
+    argc >= 3 ? (
+      let l2 = load_argv(b, 2, 150528, 1024) in
+      (l2 >= 0 && st_eq(b, 150528, 773032) == 1) ? stream_file_nf_pair(b, 773272, 773320) : (
+        put_e(b, 164496, 6961) != 999999999 ? 1 : 1
+      )
+    ) : (put_e(b, 164496, 6961) != 999999999 ? 1 : 1)
+  );
+
 effect(mmap, write)
 fn cmd_core_pending(b:int) -> int =
   let e = put_e(b, 164096, 60) + put_ecstr(b, 149504) + put_e(b, 164160, 3) in
@@ -7157,7 +7294,8 @@ effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat,
 fn run_main(b:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 1) : (
-    let l1 = load_argv(b, 1, 149504, 1024) in
+    let _pg = pg_init_strs(b) in
+    let l1 = load_argv(b + (_pg & 0), 1, 149504, 1024) in
     l1 < 0 ? 1 : (
       (argc == 2 && (st_eq(b, 149504, 163840) == 1 || st_eq(b, 149504, 163856) == 1)) ? (put_s(b, 163864, 6) != 999999999 ? 0 : 1) : (
         (st_eq(b, 149504, 163872) == 1 || st_eq(b, 149504, 163880) == 1) ? ((put_s(b, 164496, 6961) + put_s(b, 174104, 1866)) != 999999999 ? 0 : 1) : (
@@ -7190,8 +7328,12 @@ fn run_main(b:int) -> int =
                                           ((st_eq(b, 149504, 173672) == 1 || st_eq(b, 149504, 173688) == 1 || st_eq(b, 149504, 173712) == 1 || st_eq(b, 149504, 173736) == 1 || st_eq(b, 149504, 173752) == 1 || st_eq(b, 149504, 173768) == 1 || st_eq(b, 149504, 173784) == 1) && argc < 3) ? (
                                             put_e(b, 164496, 6961) != 999999999 ? 1 : 1
                                           ) : (
-                                            st_starts(b, 149504, 163920) == 1 ? cmd_core_pending(b) : (
-                                              put_e(b, 164496, 6961) != 999999999 ? 1 : 1
+                                            st_eq(b, 149504, 773000) == 1 ? cmd_providers(b) : (
+                                              st_eq(b, 149504, 773016) == 1 ? cmd_guide(b, argc) : (
+                                                st_starts(b, 149504, 163920) == 1 ? cmd_core_pending(b) : (
+                                                  put_e(b, 164496, 6961) != 999999999 ? 1 : 1
+                                                )
+                                              )
                                             )
                                           )
                                         )

@@ -1,0 +1,1925 @@
+{
+  "schema": "gs-code/selfhost-context-v1",
+  "detail": "summary",
+  "modules": [
+    {
+      "id": "raster-image",
+      "source": "src/stdlib/raster-image.gs",
+      "sources": [
+        "src/selfhost/raster-pixels.gs",
+        "src/stdlib/raster-image.gs"
+      ],
+      "sourceHash": "a6451558fce524dfc9ea7c9d85fe113a4cfbd5f732883fc63396f55c738a316d",
+      "semanticHash": "113d7fcff6652438c3eb3f49ce786750604c223788944f77e39bbb6df9997143",
+      "schema": "gs-code/native-v0",
+      "functionCount": 29,
+      "closureFunctionCount": 66,
+      "preconditions": 0,
+      "postconditions": 5,
+      "dependencyEdges": 42,
+      "targets": [
+        {
+          "file": "src/generated/native-raster-image.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-image-transform-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-image-transform-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-image-resize-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-image-resize-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-image-composite-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-image-composite-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "png-decode",
+      "source": "src/stdlib/png-decode.gs",
+      "sources": [
+        "src/stdlib/compression.gs",
+        "src/stdlib/png-decode.gs"
+      ],
+      "sourceHash": "c1ee129ab63649ed9a0561adfac6f271625bdd80b3fba4751428f0150daf1b04",
+      "semanticHash": "773e75bd772ff9e619db3ba21428d099c82a91cddc108fbf0547941c7844302e",
+      "schema": "gs-code/native-v0",
+      "functionCount": 56,
+      "closureFunctionCount": 178,
+      "preconditions": 0,
+      "postconditions": 7,
+      "dependencyEdges": 115,
+      "targets": [
+        {
+          "file": "src/generated/native-png-decode.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-inspect-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-inspect-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-extract-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-extract-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-plan-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-plan-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-finish-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-finish-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "png",
+      "source": "src/stdlib/png.gs",
+      "sources": [
+        "src/stdlib/compression.gs",
+        "src/stdlib/png.gs"
+      ],
+      "sourceHash": "993f6f36cc6670b2ac19e45fe1cd1766859295023461f67026238c99a2c7d4df",
+      "semanticHash": "7632f7af5a276118bd20e8a0274e14434df4cba2c176c414d880b084c0abba54",
+      "schema": "gs-code/native-v0",
+      "functionCount": 17,
+      "closureFunctionCount": 139,
+      "preconditions": 0,
+      "postconditions": 1,
+      "dependencyEdges": 53,
+      "targets": [
+        {
+          "file": "src/generated/native-png.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-png-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "compression",
+      "source": "src/stdlib/compression.gs",
+      "sourceHash": "385e379575bc26b9d1911c09c575d3f3de709c3d997cf8e3882831111b8ebed1",
+      "semanticHash": "20d8ca57341206bc1783838d4ebcae2f4d0a4d04912002dd59985ffe49ac25bf",
+      "schema": "gs-code/native-v0",
+      "functionCount": 122,
+      "preconditions": 0,
+      "postconditions": 5,
+      "dependencyEdges": 276,
+      "targets": [
+        {
+          "file": "src/generated/native-compression-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-compression-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "wire",
+      "source": "src/stdlib/wire.gs",
+      "sourceHash": "90c1c20bbc62d4ce871a4df37c06e6e8fa6b0ca03d9d245f0540d32a9ee2d72b",
+      "semanticHash": "077c4857a3b5830735d01713149b37ba98936afbf95bf796eb3bc5d8ddb4e5a1",
+      "schema": "gs-code/native-v0",
+      "functionCount": 40,
+      "preconditions": 0,
+      "postconditions": 8,
+      "dependencyEdges": 108,
+      "targets": [
+        {
+          "file": "src/generated/native-wire-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-wire-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "http",
+      "source": "src/stdlib/http.gs",
+      "sources": [
+        "src/stdlib/wire.gs",
+        "src/stdlib/http.gs"
+      ],
+      "sourceHash": "da578f2298bfbe64755ba8d90212406d2982f9dab9f1051c15f065a2275a0856",
+      "semanticHash": "cad67eeec3559ef2d231a378478660081af299299b911ff7c290b0b8eb4dbca1",
+      "schema": "gs-code/native-v0",
+      "functionCount": 50,
+      "closureFunctionCount": 90,
+      "preconditions": 0,
+      "postconditions": 5,
+      "dependencyEdges": 130,
+      "targets": [
+        {
+          "file": "src/generated/native-http-request-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-http-request-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-http-feed-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-http-feed-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-http-body-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-http-body-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "elf-scalar-link",
+      "source": "src/selfhost/elf-scalar-link.gs",
+      "sources": [
+        "src/selfhost/elf.gs",
+        "src/selfhost/elf-scalar-check.gs",
+        "src/selfhost/elf-scalar-link.gs"
+      ],
+      "sourceHash": "6a06e3821a87ddc5e73085a25f26fd6351a2b086f468174024bdaad3092e5d86",
+      "semanticHash": "f16eb8eb4feec559831f110d2768f9c179e881d4086d880ccaade12dafb63632",
+      "schema": "gs-code/native-v0",
+      "functionCount": 37,
+      "closureFunctionCount": 74,
+      "preconditions": 0,
+      "postconditions": 2,
+      "dependencyEdges": 87,
+      "targets": [
+        {
+          "file": "src/generated/native-elf-scalar-link-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-elf-scalar-link-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "utf8",
+      "source": "src/selfhost/utf8.gs",
+      "sourceHash": "0540411a891eb822b85e3b0a0b0cbbccfa8834af47dac9ab46d3580835bd5534",
+      "semanticHash": "4ee363876601b31ddef3dddc21a2ef068f5d045babbfd77de1bf10b1933fb206",
+      "schema": "gs-code/native-v0",
+      "functionCount": 26,
+      "preconditions": 0,
+      "postconditions": 4,
+      "dependencyEdges": 51,
+      "targets": [
+        {
+          "file": "src/generated/native-utf8.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-utf8-source-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-utf8-source-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "types",
+      "source": "src/selfhost/types.gs",
+      "sourceHash": "38bae49ce00b4df6a66307b1de891682f13d063e053710bb1ec03d07bc755b42",
+      "semanticHash": "1a14349675632d87116d5fc9c638667c5dbb3f5de419a4676a75225fa1cfb9b8",
+      "schema": "gs-code/native-v0",
+      "functionCount": 15,
+      "preconditions": 0,
+      "postconditions": 15,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-types.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "linear",
+      "source": "src/selfhost/linear.gs",
+      "sourceHash": "bf07c92fa4c2927c32456ead6d3224abef276d95dc4937f25bbf5e499e0beb8d",
+      "semanticHash": "0a5f2900f39b6eae2b7d005a854e73d04c1d5de1af2bf74fd4d366e6bbad1315",
+      "schema": "gs-code/native-v0",
+      "functionCount": 3,
+      "preconditions": 0,
+      "postconditions": 6,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-linear.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "lexical",
+      "source": "src/selfhost/lexical.gs",
+      "sourceHash": "7a3c14b4a0b013a59abdfb27207a7bc47fa61e33c35ff2cb8476aef744697fde",
+      "semanticHash": "be3203ba70d59e3a3d862fba7cec4acb2b5ff5e8917bdb7f76d766b04b38bdd8",
+      "schema": "gs-code/native-v0",
+      "functionCount": 21,
+      "preconditions": 0,
+      "postconditions": 21,
+      "dependencyEdges": 21,
+      "targets": [
+        {
+          "file": "src/generated/native-lexical.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "unicode",
+      "source": "src/selfhost/unicode.gs",
+      "sourceHash": "4b09194ceafe6ee1fd30443a11483c130dafc3333cf9830a8f6f0696f320db5a",
+      "semanticHash": "2a5bbd52fcff3cd66e009161b7bc932a6b59cb0d2056cb30a5363e61fcc8a9e6",
+      "schema": "gs-code/native-v0",
+      "functionCount": 38,
+      "preconditions": 0,
+      "postconditions": 38,
+      "dependencyEdges": 36,
+      "targets": [
+        {
+          "file": "src/generated/native-unicode.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "unicode-nfc",
+      "source": "src/selfhost/unicode-nfc.gs",
+      "sourceHash": "46a24f4e387611b8ea327c782ead22c7696ef4e150c3b5444f2e10bbecb68395",
+      "semanticHash": "3a1731b7109e3882c443546e7ccd19e2782089575f70765357d477b98a14859c",
+      "schema": "gs-code/native-v0",
+      "functionCount": 90,
+      "preconditions": 0,
+      "postconditions": 90,
+      "dependencyEdges": 94,
+      "targets": [
+        {
+          "file": "src/generated/native-unicode-nfc.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "source-view",
+      "source": "src/selfhost/source-view.gs",
+      "sourceHash": "477418ac25436818e6a51773fb5763bafc8ae6cb297b108f61f421f01c925ea6",
+      "semanticHash": "2504df13b6534870708e871dcb099a2e86cd20c233823b39a613f58bcc09cbdd",
+      "schema": "gs-code/native-v0",
+      "functionCount": 18,
+      "preconditions": 0,
+      "postconditions": 22,
+      "dependencyEdges": 11,
+      "targets": [
+        {
+          "file": "src/generated/native-source-view.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "syntax",
+      "source": "src/selfhost/syntax.gs",
+      "sourceHash": "88cab3d994006339db10eade120cd61c4858e99ec7ea6eaf87ae3a20fdcd6064",
+      "semanticHash": "92fabae23577f369ba52a2a778c266fcd6ce55061947e7f63b8b42b9aff12ea7",
+      "schema": "gs-code/native-v0",
+      "functionCount": 14,
+      "preconditions": 0,
+      "postconditions": 32,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-syntax.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "semantics",
+      "source": "src/selfhost/semantics.gs",
+      "sourceHash": "dbc0840389f6cf125d95d5ccfa1206e5ae88c7287816e636eef549e6a4d5a874",
+      "semanticHash": "d450b3d40c37797b205c9596abf4b3d80a671d58980201034774601d48f3116d",
+      "schema": "gs-code/native-v0",
+      "functionCount": 33,
+      "preconditions": 0,
+      "postconditions": 40,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-semantics.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "parser",
+      "source": "src/selfhost/parser.gs",
+      "sourceHash": "6afb9051f80f8d8ab0f6568ef95095c273233e108c387bc86d5be4aecccf1a1d",
+      "semanticHash": "210cb253849d704b3b5eff1921103c72d50476d8f81ec0a39c0f2f719945033a",
+      "schema": "gs-code/native-v0",
+      "functionCount": 8,
+      "preconditions": 0,
+      "postconditions": 9,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-parser.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "emitter",
+      "source": "src/selfhost/emitter.gs",
+      "sourceHash": "22123db76cf2d051d8300d89913a18367f2cbf4d9dd498a01665dfa312d36f44",
+      "semanticHash": "383f5fb1d89f53cb4077d7fd41c95ced37e079b4ee0bd3975b5ca20b25f7a245",
+      "schema": "gs-code/native-v0",
+      "functionCount": 35,
+      "preconditions": 0,
+      "postconditions": 35,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-emitter.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "graph",
+      "source": "src/selfhost/graph.gs",
+      "sourceHash": "0796ba20dd962e9137d2cccfeedba3dd7f858a422faf4a53e4b655865213f633",
+      "semanticHash": "45d281057a6a8e7da1be3c4646efcaf98e259c6d81310b0c073db37eb3583640",
+      "schema": "gs-code/native-v0",
+      "functionCount": 6,
+      "preconditions": 0,
+      "postconditions": 6,
+      "dependencyEdges": 1,
+      "targets": [
+        {
+          "file": "src/generated/native-graph.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "storage",
+      "source": "src/selfhost/storage.gs",
+      "sourceHash": "153115516ac4cf0363e73eca6affd4325877cb515ccfa3451b1a500065a18770",
+      "semanticHash": "469d0b16b7289fad448801538d3368ae75e032cf85176bde67b6b9a9df7bb74f",
+      "schema": "gs-code/native-v0",
+      "functionCount": 32,
+      "preconditions": 25,
+      "postconditions": 46,
+      "dependencyEdges": 4,
+      "targets": [
+        {
+          "file": "src/generated/native-storage.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "state-directory",
+      "source": "src/selfhost/state-directory.gs",
+      "sourceHash": "4c2663e232254d874e72d31167c4bec260f8762c58ff0c7f7de163cc1201fc94",
+      "semanticHash": "e33ccd4aa85018330fd71e9354ca128f08c34f164df516a5f9086bf70b65207f",
+      "schema": "gs-code/native-v0",
+      "functionCount": 6,
+      "preconditions": 5,
+      "postconditions": 14,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-state-directory.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "optimization",
+      "source": "src/selfhost/optimization.gs",
+      "sourceHash": "77622a39af1ff4f5b0119dc4b0013f72076b3d068b006b4d651ab2c512bc7b7c",
+      "semanticHash": "e3f22749a1f0a79a6b81c92d8f8b5797514f8ae1399048b7a6e76a19c1bc2021",
+      "schema": "gs-code/native-v0",
+      "functionCount": 2,
+      "preconditions": 0,
+      "postconditions": 4,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-optimization.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "elf",
+      "source": "src/selfhost/elf.gs",
+      "sourceHash": "9ea81503c8c91ef57cef7fead22f4ca76e825ce963973a3ee402007c091bc09d",
+      "semanticHash": "88759f86fb3f3ef452ba67857880436d2cc774820b5ec477b419eb40d2a8c583",
+      "schema": "gs-code/native-v0",
+      "functionCount": 10,
+      "preconditions": 0,
+      "postconditions": 10,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-elf.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "elf-record",
+      "source": "src/selfhost/elf-record.gs",
+      "sourceHash": "ccafb5245d0cc2c22415f12f34d856ff9a6e8a85d4b42974f118546faea3b75f",
+      "semanticHash": "c3780ce59c0c00badfbf4814fc7c5d78f65cda08b97a2cd3e6d54aa85dafdb15",
+      "schema": "gs-code/native-v0",
+      "functionCount": 77,
+      "preconditions": 0,
+      "postconditions": 77,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-elf-record.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "elf-command",
+      "source": "src/selfhost/elf-command.gs",
+      "sourceHash": "2cd2fe04abea7b72edf260d8a680b6958ca8d0a8e60974cd29631424936545ab",
+      "semanticHash": "c6d6b3988def4f0d6bf66b2561164cdf66334df6164feafbd1f847ac51e9c8bd",
+      "schema": "gs-code/native-v0",
+      "functionCount": 22,
+      "preconditions": 0,
+      "postconditions": 22,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-elf-command.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "elf-publication",
+      "source": "src/selfhost/elf-publication.gs",
+      "sourceHash": "0a2de72161534362abc40c8fd16f46153098c54753c1f4e0d13311f3e8a3fe5e",
+      "semanticHash": "183d96815dd512f4f1c4c434ac1673be04fc2311f3ce121044d78812b20a89ea",
+      "schema": "gs-code/native-v0",
+      "functionCount": 24,
+      "preconditions": 0,
+      "postconditions": 24,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-elf-publication.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "parser-graph",
+      "source": "src/selfhost/parser-graph.gs",
+      "sourceHash": "d1da7d61847674d5e2b5c89cb27908664ccce85c60a1688fdd9c10736feb2baa",
+      "semanticHash": "45a289352dc019200d477c922c2f188f68616ba4ea1fac635f236052f1582e15",
+      "schema": "gs-code/native-v0",
+      "functionCount": 42,
+      "preconditions": 0,
+      "postconditions": 42,
+      "dependencyEdges": 115,
+      "targets": [
+        {
+          "file": "src/generated/native-parser-graph.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "frontend",
+      "source": "src/selfhost/frontend.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs"
+      ],
+      "sourceHash": "c0ea0721a709d6a8079edb524d84b82b51e6a32d0c48663a3b32ee920a5e1817",
+      "semanticHash": "69da66c27780305baa9b777da024332668af29e9481ca48659e44b8d6aee2fb3",
+      "schema": "gs-code/native-v0",
+      "functionCount": 9,
+      "closureFunctionCount": 72,
+      "preconditions": 0,
+      "postconditions": 9,
+      "dependencyEdges": 11,
+      "targets": [
+        {
+          "file": "src/generated/native-frontend.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "module-index",
+      "source": "src/selfhost/module-index.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs",
+        "src/selfhost/module-index.gs"
+      ],
+      "sourceHash": "0d7d0a0e7ff6f5cc06367036746b32dbd6376d4e8f0d17f31472b7f1d2e6f009",
+      "semanticHash": "a900c2a7f30700edbc6fcb141bd0c4ccfcdeaae55a450848a616da33f50ed327",
+      "schema": "gs-code/native-v0",
+      "functionCount": 21,
+      "closureFunctionCount": 93,
+      "preconditions": 0,
+      "postconditions": 21,
+      "dependencyEdges": 54,
+      "targets": [
+        {
+          "file": "src/generated/native-module-index.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "symbols",
+      "source": "src/selfhost/symbols.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs",
+        "src/selfhost/module-index.gs",
+        "src/selfhost/symbols.gs"
+      ],
+      "sourceHash": "48777e9b9ee9d754bd41ee326ef293ecb7fde1e38edc5f42715f1d8561542f9f",
+      "semanticHash": "4969dc6e54a5b76c88ea6ff59a4737c54ed31dfa37de432ec66a8799239acead",
+      "schema": "gs-code/native-v0",
+      "functionCount": 20,
+      "closureFunctionCount": 113,
+      "preconditions": 0,
+      "postconditions": 20,
+      "dependencyEdges": 33,
+      "targets": [
+        {
+          "file": "src/generated/native-symbols.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "type-graph",
+      "source": "src/selfhost/type-graph.gs",
+      "sources": [
+        "src/selfhost/types.gs",
+        "src/selfhost/type-graph.gs"
+      ],
+      "sourceHash": "72c814ef9496cee07bf6eb9559cdd3722a51366bf5124ccf30dbdde2f977ac50",
+      "semanticHash": "51362d49e7f0da4e1eae8f8b2ca6a353d67ab92269ab9207471aa9556ba5d945",
+      "schema": "gs-code/native-v0",
+      "functionCount": 24,
+      "closureFunctionCount": 39,
+      "preconditions": 0,
+      "postconditions": 24,
+      "dependencyEdges": 47,
+      "targets": [
+        {
+          "file": "src/generated/native-type-graph.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "x86-codegen",
+      "source": "src/selfhost/x86-codegen.gs",
+      "sourceHash": "7481ca6d548c596a8a150192058226a719575b2aa6bc9e5ee99f2d2a731378f5",
+      "semanticHash": "46c7e24726127582dd7fa4ef2f528dfc1a3e1643fbc73d56a78211406f7c55b4",
+      "schema": "gs-code/native-v0",
+      "functionCount": 74,
+      "preconditions": 0,
+      "postconditions": 74,
+      "dependencyEdges": 193,
+      "targets": [
+        {
+          "file": "src/generated/native-x86-codegen.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "x86-crypto",
+      "source": "src/selfhost/x86-crypto.gs",
+      "sourceHash": "50f7f540a6fe7259875110f26d785559b681e0b7887db53483b9454f46e75dd7",
+      "semanticHash": "f1d22b60661725887e2540afb25c288ad9a736594ea7b28e471763388839e76d",
+      "schema": "gs-code/native-v0",
+      "functionCount": 55,
+      "preconditions": 0,
+      "postconditions": 55,
+      "dependencyEdges": 3,
+      "targets": [
+        {
+          "file": "src/generated/native-x86-crypto.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "x86-vector",
+      "source": "src/selfhost/x86-vector.gs",
+      "sourceHash": "c4623ba8fe69de30bc46bebb82bf4b725787524b84ec07f47434a0dd73665ead",
+      "semanticHash": "c6602c8efd7e8da0a991eb4ad58590ca90ca6b47dc43a0e1e8b7ddfb33735828",
+      "schema": "gs-code/native-v0",
+      "functionCount": 17,
+      "preconditions": 0,
+      "postconditions": 14,
+      "dependencyEdges": 2,
+      "targets": [
+        {
+          "file": "src/generated/native-x86-vector.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "x86-control",
+      "source": "src/selfhost/x86-control.gs",
+      "sources": [
+        "src/selfhost/x86-codegen.gs",
+        "src/selfhost/x86-control.gs"
+      ],
+      "sourceHash": "e2e59047ed1fb8f3962650460cd4f1d7ee681b5ef33a24e0b11184ac1df2dfba",
+      "semanticHash": "16bd576504c41c59fd20fefa33dfc1cf193ccc07f60073532f9d764aaea75f73",
+      "schema": "gs-code/native-v0",
+      "functionCount": 36,
+      "closureFunctionCount": 110,
+      "preconditions": 0,
+      "postconditions": 36,
+      "dependencyEdges": 92,
+      "targets": [
+        {
+          "file": "src/generated/native-x86-control.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "source-arithmetic",
+      "source": "src/selfhost/source-arithmetic.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs",
+        "src/selfhost/module-index.gs",
+        "src/selfhost/symbols.gs",
+        "src/selfhost/x86-codegen.gs",
+        "src/selfhost/x86-control.gs",
+        "src/selfhost/source-arithmetic.gs"
+      ],
+      "sourceHash": "378721054fa6ce53daa0c0bf1173d9af542a16873865a3221b448752eea49987",
+      "semanticHash": "0dba69c34af917d999a864b53fee8f2ab0da9eeb6c9a8f3e9af56693cfa882ea",
+      "schema": "gs-code/native-v0",
+      "functionCount": 154,
+      "closureFunctionCount": 377,
+      "preconditions": 0,
+      "postconditions": 154,
+      "dependencyEdges": 457,
+      "targets": [
+        {
+          "file": "src/generated/native-source-arithmetic.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "source-link",
+      "source": "src/selfhost/source-link.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs",
+        "src/selfhost/module-index.gs",
+        "src/selfhost/symbols.gs",
+        "src/selfhost/x86-codegen.gs",
+        "src/selfhost/x86-control.gs",
+        "src/selfhost/source-arithmetic.gs",
+        "src/selfhost/source-link.gs"
+      ],
+      "sourceHash": "cb510e2d27e71949c943d94b3cf55a1aa4b8f85eb357a812a046fef682979930",
+      "semanticHash": "5c7ee8dcc6b6f8995f2e9cbca4b6f0ae8450bdffa06e62660cbd8329407aac46",
+      "schema": "gs-code/native-v0",
+      "functionCount": 232,
+      "closureFunctionCount": 609,
+      "preconditions": 0,
+      "postconditions": 232,
+      "dependencyEdges": 655,
+      "targets": [
+        {
+          "file": "src/generated/native-source-link.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "source-inventory-builder",
+      "source": "src/selfhost/source-inventory-builder.gs",
+      "sourceHash": "4aa897f24b8b72661888d81f27c8f47e936b73db1e6492fc3cdd37fa8e6c84f7",
+      "semanticHash": "fe8998f8bd3f294a82f67509f4d084616351734236ef4dfe8e7bb0e2d95c8fbe",
+      "schema": "gs-code/native-v0",
+      "functionCount": 57,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 138,
+      "targets": [
+        {
+          "file": "src/generated/native-source-inventory-builder-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-source-inventory-builder-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "source-inventory-resolver",
+      "source": "src/selfhost/source-inventory-resolver.gs",
+      "sourceHash": "e5e5d34ed1ae25d1ac633b11d1852c13dfb2e48aeab205d54c3c0aff812ef27a",
+      "semanticHash": "0e0ef9c6b7940bbec6795c14f2e599370853c32ce6736ab664d73dc9ee127520",
+      "schema": "gs-code/native-v0",
+      "functionCount": 35,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 82,
+      "targets": [
+        {
+          "file": "src/generated/native-source-inventory-resolver-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-source-inventory-resolver-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "record-projector",
+      "source": "src/selfhost/record-projector.gs",
+      "sourceHash": "1cd2564cc59e3d4f00a1720df41bdf1d2faa8d6f3fdd5e3da634c4862694f9fe",
+      "semanticHash": "5e8df97dcf095d1cc828843d00761ffbfdc2b64602ce47d8d192be6147ed8181",
+      "schema": "gs-code/native-v0",
+      "functionCount": 55,
+      "preconditions": 0,
+      "postconditions": 39,
+      "dependencyEdges": 167,
+      "targets": [
+        {
+          "file": "src/generated/native-record-projector-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-record-projector-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "record-emitter",
+      "source": "src/selfhost/record-emitter.gs",
+      "sourceHash": "87a552e57716582773649791043ecb46f585635a720d9967c41a5ee70143bddd",
+      "semanticHash": "16d9a328beff08c55c90b3b45276743dbf6630440334b8a91ea704460f18b9ee",
+      "schema": "gs-code/native-v1",
+      "functionCount": 14,
+      "preconditions": 0,
+      "postconditions": 5,
+      "dependencyEdges": 25,
+      "targets": [
+        {
+          "file": "src/generated/native-record-emitter-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-record-emitter-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "record-elf-linker",
+      "source": "src/selfhost/record-elf-linker.gs",
+      "sourceHash": "9c4e8cd61ec9ddc9a1d1e373e8589c05cd3684565c6a6a2e22cfe97b0007e597",
+      "semanticHash": "6a45bff98adf43f9b7ccc769fc949a976c926d8767bcb0066c6536719d26212e",
+      "schema": "gs-code/native-v0",
+      "functionCount": 34,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 89,
+      "targets": [
+        {
+          "file": "src/generated/native-record-elf-linker-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-record-elf-linker-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "record-instruction-atlas",
+      "source": "src/selfhost/record-instruction-atlas.gs",
+      "sourceHash": "bbc5338f6da35d425eac5b489a777bf4c60199e7a3a486c937f3a14a7df57af9",
+      "semanticHash": "79c61d3e467f31c1d45d5bdd3c85222b869d1df53dc1628201e9d4f050874792",
+      "schema": "gs-code/native-v0",
+      "functionCount": 1,
+      "preconditions": 0,
+      "postconditions": 1,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-record-instruction-atlas.s32",
+          "target": "word-table",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "compiler-input",
+      "source": "src/selfhost/compiler-input.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs",
+        "src/selfhost/module-index.gs",
+        "src/selfhost/symbols.gs",
+        "src/selfhost/x86-codegen.gs",
+        "src/selfhost/x86-control.gs",
+        "src/selfhost/source-arithmetic.gs",
+        "src/selfhost/source-link.gs",
+        "src/selfhost/utf8.gs",
+        "src/selfhost/elf-record.gs",
+        "src/selfhost/elf.gs",
+        "src/selfhost/elf-scalar-check.gs",
+        "src/selfhost/elf-scalar-link.gs",
+        "src/selfhost/compiler-input.gs"
+      ],
+      "sourceHash": "6113cccf3b6a8c28e23e32aa46047e59d8d088e1f0c4509e996d90b726eb58d4",
+      "semanticHash": "b85a8d12d4fd5ed7416499d32ddf6b8e5250286a45ee478b49c18b1c224e6792",
+      "schema": "gs-code/native-v0",
+      "functionCount": 9,
+      "closureFunctionCount": 795,
+      "preconditions": 0,
+      "postconditions": 8,
+      "dependencyEdges": 23,
+      "targets": [
+        {
+          "file": "src/generated/native-source-compiler-linux.elf",
+          "target": "frontend-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-source-compiler-linux.json",
+          "target": "frontend-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "compiler-command",
+      "source": "src/selfhost/compiler-command.gs",
+      "sources": [
+        "src/selfhost/lexical.gs",
+        "src/selfhost/parser-graph.gs",
+        "src/selfhost/frontend.gs",
+        "src/selfhost/module-index.gs",
+        "src/selfhost/symbols.gs",
+        "src/selfhost/x86-codegen.gs",
+        "src/selfhost/x86-control.gs",
+        "src/selfhost/source-arithmetic.gs",
+        "src/selfhost/source-link.gs",
+        "src/selfhost/utf8.gs",
+        "src/selfhost/elf-record.gs",
+        "src/selfhost/elf.gs",
+        "src/selfhost/elf-scalar-check.gs",
+        "src/selfhost/elf-scalar-link.gs",
+        "src/selfhost/compiler-input.gs",
+        "src/selfhost/elf-command.gs",
+        "src/selfhost/compiler-command.gs"
+      ],
+      "sourceHash": "4c6fa7984ca82edd17667b67e969c84ce0c8f623b9db5fc03cb538b683821cd1",
+      "semanticHash": "0d28db6e5b65749392e95108366b4babd8ea61aea37ad0e5f5af611448ddd6ee",
+      "schema": "gs-code/native-v0",
+      "functionCount": 8,
+      "closureFunctionCount": 825,
+      "preconditions": 0,
+      "postconditions": 6,
+      "dependencyEdges": 8,
+      "targets": [
+        {
+          "file": "src/generated/gs-native-linux.elf",
+          "target": "frontend-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/gs-native-linux.json",
+          "target": "frontend-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "storage-tree",
+      "source": "src/selfhost/storage-tree.gs",
+      "sourceHash": "1658b0fd1411eb0c5f4d205b9c6668afe95b165d03d08840530ea278300e7d56",
+      "semanticHash": "3e7b58afa0a1895ff0996dc27db384a96147f33c318f96576630644bd6a91a4c",
+      "schema": "gs-code/native-v0",
+      "functionCount": 59,
+      "preconditions": 0,
+      "postconditions": 9,
+      "dependencyEdges": 137,
+      "targets": [
+        {
+          "file": "src/generated/native-storage-tree.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "storage-ownership",
+      "source": "src/selfhost/storage-ownership.gs",
+      "sources": [
+        "src/selfhost/storage.gs",
+        "src/selfhost/storage-ownership.gs"
+      ],
+      "sourceHash": "3501fe93541732153a82dc023cb6f9d63eaff43ea7d63255cebdf841369bca57",
+      "semanticHash": "fab470694ff410ee28e1af8e4f33ee65463f58bc583001f21009a0196688e840",
+      "schema": "gs-code/native-v0",
+      "functionCount": 14,
+      "closureFunctionCount": 46,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 29,
+      "targets": [
+        {
+          "file": "src/generated/native-storage-ownership.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "row-page",
+      "source": "src/selfhost/row-page.gs",
+      "sourceHash": "908c8c3cbbef27744e315c9cc9d43d5652ccf25d39f5d8d5850fed8a87e10ac1",
+      "semanticHash": "6ac0d64a768c19408b0ab3d91a8d8503e276bd3404950fcc9ee0fe708961efe4",
+      "schema": "gs-code/native-v0",
+      "functionCount": 94,
+      "preconditions": 0,
+      "postconditions": 2,
+      "dependencyEdges": 96,
+      "targets": [
+        {
+          "file": "src/generated/native-row-page.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "primary-order",
+      "source": "src/selfhost/primary-order.gs",
+      "sourceHash": "bf637068d936030b4231b139659f0c5517c514d18fa40ed843b272c80830e075",
+      "semanticHash": "c56953caf6c2baf604a0ed3011c89c651ca9624548c3a52d61f0868037ed043d",
+      "schema": "gs-code/native-v0",
+      "functionCount": 7,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 5,
+      "targets": [
+        {
+          "file": "src/generated/native-primary-order.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "source-dictionary",
+      "source": "src/selfhost/source-dictionary.gs",
+      "sourceHash": "a90ebef4a39f0dc63cfcd1204abb73d29f0cb998b10e921d376079f9312a1c03",
+      "semanticHash": "50749c67c5921c30186a74577434bbd8f7c0224500c962e1f3faded11b3fa131",
+      "schema": "gs-code/native-v0",
+      "functionCount": 10,
+      "preconditions": 0,
+      "postconditions": 10,
+      "dependencyEdges": 14,
+      "targets": [
+        {
+          "file": "src/generated/native-source-dictionary.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "primary-sort",
+      "source": "src/selfhost/primary-sort.gs",
+      "sourceHash": "f2578e3ba1480f2b3b066ee9d79ad199909aa9db6c5c3c007971f4e842975fed",
+      "semanticHash": "c0a1649569688ad389b77ed59a1bcaf2196cb2f43e11f13f51c8cf9c139810f5",
+      "schema": "gs-code/native-v0",
+      "functionCount": 6,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 5,
+      "targets": [
+        {
+          "file": "src/generated/native-primary-sort.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "primary-directory",
+      "source": "src/selfhost/primary-directory.gs",
+      "sourceHash": "1ec5b920603089dfe88a42544ae1a2beb568bd82c89cdc315ebba6a37731b8b5",
+      "semanticHash": "6af88d140fbebba1fe084f0d42c0f655b53c19dba3509ed5e218cbc7453a0a26",
+      "schema": "gs-code/native-v0",
+      "functionCount": 14,
+      "preconditions": 0,
+      "postconditions": 3,
+      "dependencyEdges": 8,
+      "targets": [
+        {
+          "file": "src/generated/native-primary-directory.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-primary-directory-resident.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "ordered-page",
+      "source": "src/selfhost/ordered-page.gs",
+      "sourceHash": "afa925c8039a12764375c1265000a07a47c828998aaf078bfc53b571a9f52994",
+      "semanticHash": "0966935a48aafc8c199a8be1122dcc6c43bc85ac6e15fa6bece0f9c3e1cade7b",
+      "schema": "gs-code/native-v0",
+      "functionCount": 2,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 1,
+      "targets": [
+        {
+          "file": "src/generated/native-ordered-page-s32.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-ordered-page.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "index-search",
+      "source": "src/selfhost/index-search.gs",
+      "sourceHash": "9530ba6450cd07d7a03b9c86a29666ca0da908d6883e34c1a2dcfaed0a76f96e",
+      "semanticHash": "0f512165ccbfc388131e80342190e2af7918e0b459d40df76758d64b1e7e62a9",
+      "schema": "gs-code/native-v0",
+      "functionCount": 12,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 12,
+      "targets": [
+        {
+          "file": "src/generated/native-index-search.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-index-search-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-index-search-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "search",
+      "source": "src/selfhost/search.gs",
+      "sourceHash": "577e5acdd7e59862fdd654a35780cced0894756201b0e83e9d2a95e3e044b4c2",
+      "semanticHash": "0890c89031043ffa6799e096e848152738403693ecfbf4f67fc12eca1887d54f",
+      "schema": "gs-code/native-v0",
+      "functionCount": 69,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 143,
+      "targets": [
+        {
+          "file": "src/generated/native-search-kernel.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "binary",
+      "source": "src/selfhost/binary.gs",
+      "sourceHash": "b20e1649e9f4969bb30541e9ca58d12c34091aec4c0e195f5ff81a25972dfedd",
+      "semanticHash": "88c27bee8f3313f0c1cdae499a7453c47d189ad46b5bbed90092bfe3a0d59975",
+      "schema": "gs-code/native-v0",
+      "functionCount": 12,
+      "preconditions": 0,
+      "postconditions": 3,
+      "dependencyEdges": 12,
+      "targets": [
+        {
+          "file": "src/generated/native-binary-geometry.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "sha256",
+      "source": "src/selfhost/sha256.gs",
+      "sourceHash": "d941f3f09fbba0a23e0d0d429082652816ad06e0c83822c47032afb24a218f69",
+      "semanticHash": "df6415de3342dac9c60495079e447b3e627fa43f53dca98ba13a8a104cbc4248",
+      "schema": "gs-code/native-v0",
+      "functionCount": 48,
+      "preconditions": 0,
+      "postconditions": 5,
+      "dependencyEdges": 77,
+      "targets": [
+        {
+          "file": "src/generated/native-sha256.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "mlkem-polynomial",
+      "source": "src/selfhost/mlkem-polynomial.gs",
+      "sourceHash": "0b489e11f98e4201f1e739adba0837d5533d1cb4938c0189e7467aab7edc234b",
+      "semanticHash": "b78e98e45caab534f5741b5d26d5e216a8f29c4cfe5070cb8b371fb7f2508de8",
+      "schema": "gs-code/native-v0",
+      "functionCount": 48,
+      "preconditions": 0,
+      "postconditions": 1,
+      "dependencyEdges": 68,
+      "targets": [
+        {
+          "file": "src/generated/native-mlkem-polynomial.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "mldsa-polynomial",
+      "source": "src/selfhost/mldsa-polynomial.gs",
+      "sourceHash": "eaff77394d3186e5e1b6b5c6e174fab8aa80ae7a456554b7d003ea897ecdd861",
+      "semanticHash": "05ad724942ca8506a606f00724b2dd362c5eb32e1b24769832a5fa4e8cd2a11b",
+      "schema": "gs-code/native-v0",
+      "functionCount": 57,
+      "preconditions": 0,
+      "postconditions": 1,
+      "dependencyEdges": 78,
+      "targets": [
+        {
+          "file": "src/generated/native-mldsa-polynomial.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "word-polynomial",
+      "source": "src/selfhost/word-polynomial.gs",
+      "sourceHash": "1153647be009ff193057f44e444e49d68366901f7efb760228198efa9dd815ce",
+      "semanticHash": "c1658baaa9d7e5b847fb0ffe95568ac7058109c78b36728b30d53aac48d93152",
+      "schema": "gs-code/native-v0",
+      "functionCount": 36,
+      "preconditions": 0,
+      "postconditions": 4,
+      "dependencyEdges": 51,
+      "targets": [
+        {
+          "file": "src/generated/native-word-polynomial.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "keccak",
+      "source": "src/selfhost/keccak.gs",
+      "sourceHash": "91a478e956a94b2b5e3302d9989487f9e71b927720583a56833943bbe380caf9",
+      "semanticHash": "521e9b26b25fbab0620fb827f68f2be0d76ad5d7840362df57694b454752c75c",
+      "schema": "gs-code/native-v0",
+      "functionCount": 19,
+      "preconditions": 0,
+      "postconditions": 1,
+      "dependencyEdges": 22,
+      "targets": [
+        {
+          "file": "src/generated/native-keccak.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "mlkem-protocol",
+      "source": "src/selfhost/mlkem-protocol.gs",
+      "sources": [
+        "src/selfhost/keccak.gs",
+        "src/selfhost/pq-packed.gs",
+        "src/selfhost/mlkem-polynomial.gs",
+        "src/selfhost/mlkem-protocol.gs"
+      ],
+      "sourceHash": "6397737f839be8640ecb974327d63b9b4a492df0e9deb8f3c27e7c7c4128806c",
+      "semanticHash": "9b999d699e96b365ecab81c9203793018ba65345ac1bda6d8777ab9710bacb72",
+      "schema": "gs-code/native-v0",
+      "functionCount": 53,
+      "closureFunctionCount": 148,
+      "preconditions": 0,
+      "postconditions": 7,
+      "dependencyEdges": 131,
+      "targets": [
+        {
+          "file": "src/generated/native-mlkem-protocol.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "mldsa-protocol",
+      "source": "src/selfhost/mldsa-protocol.gs",
+      "sources": [
+        "src/selfhost/keccak.gs",
+        "src/selfhost/pq-packed.gs",
+        "src/selfhost/mldsa-polynomial.gs",
+        "src/selfhost/mldsa-protocol.gs"
+      ],
+      "sourceHash": "36feb7c299dfc56cf20dd0182364a4b543a3136e53972e0a07b67acf61dd0aeb",
+      "semanticHash": "32036ebaa3e6a28b4ed78f8cd1e5057695c8ea03c195878e22b49a0a972cc602",
+      "schema": "gs-code/native-v0",
+      "functionCount": 98,
+      "closureFunctionCount": 202,
+      "preconditions": 0,
+      "postconditions": 9,
+      "dependencyEdges": 303,
+      "targets": [
+        {
+          "file": "src/generated/native-mldsa-protocol.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "aes-gcm",
+      "source": "src/selfhost/aes-gcm.gs",
+      "sourceHash": "2fa30202c9ce098d801aa32ae7beb476011e48c0a52aca89504808f88ec28362",
+      "semanticHash": "da679fd68115edcce9ca889cb04b6abc4bc01fdc37b5a288fed6a752834ec069",
+      "schema": "gs-code/native-v0",
+      "functionCount": 48,
+      "preconditions": 0,
+      "postconditions": 2,
+      "dependencyEdges": 78,
+      "targets": [
+        {
+          "file": "src/generated/native-aes-gcm.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "layout",
+      "source": "src/selfhost/layout.gs",
+      "sourceHash": "3508ebe653011305ea48a60bb0ca5598711bf7f21774bc8bdb4c67305441b210",
+      "semanticHash": "6368746e90cea656674537524422148a7c73174912470e371a2dbef083d07f79",
+      "schema": "gs-code/native-v0",
+      "functionCount": 5,
+      "preconditions": 3,
+      "postconditions": 7,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-layout.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native_layout.py",
+          "target": "python",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "vector",
+      "source": "src/selfhost/vector.gs",
+      "sourceHash": "314c10db0186e1c700384b25520bb26c43ac1af6e79abbcdbad8361bc607f282",
+      "semanticHash": "23414da3efbf729bc7fe49948fb3b70e6d0f482f60c8dfff153556c361f09e36",
+      "schema": "gs-code/native-v0",
+      "functionCount": 3,
+      "preconditions": 1,
+      "postconditions": 6,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-vector.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native_vector.py",
+          "target": "python",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "motion",
+      "source": "src/selfhost/motion.gs",
+      "sourceHash": "76065c884483a9b1220afa86f8c54c3bfca9431824fcf3eb28dc06e78a5c57b9",
+      "semanticHash": "263c5ce7c617435c0eb2f86d24bdf0971640c9b1ce27374fcbc0cc33767dad56",
+      "schema": "gs-code/native-v0",
+      "functionCount": 3,
+      "preconditions": 3,
+      "postconditions": 3,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-motion.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native_motion.py",
+          "target": "python",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "affine",
+      "source": "src/selfhost/affine.gs",
+      "sourceHash": "848a8216ed820de8d1ce7b054376f8e7f76cec51719dce4489d117ecb499c379",
+      "semanticHash": "028169fed0b5ae25d5bfe5b9f9fb3183fb10657daeccc7cf64505fb444d63054",
+      "schema": "gs-code/native-v0",
+      "functionCount": 6,
+      "preconditions": 0,
+      "postconditions": 6,
+      "dependencyEdges": 2,
+      "targets": [
+        {
+          "file": "src/generated/native-affine.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native_affine.py",
+          "target": "python",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "raster",
+      "source": "src/selfhost/raster.gs",
+      "sourceHash": "9b49fe106cda5006c9ed9bd6af502a1cf8efa5ff13379cff7cb46a1a45a68b6c",
+      "semanticHash": "3cb33615dbabd0fd6eda760d27bec250f9ed6667d62392f5a24f572a44e260c2",
+      "schema": "gs-code/native-v0",
+      "functionCount": 4,
+      "preconditions": 1,
+      "postconditions": 4,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-raster.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "raster-pixels",
+      "source": "src/selfhost/raster-pixels.gs",
+      "sourceHash": "574a37d8e1d5af7b5e5ce2e2570ccedfd26d9030daedce2961ddec2b8183ce25",
+      "semanticHash": "9fb88635f3aadc89d6a5639443b0f525e0f36ce872576736302926a35c8455e5",
+      "schema": "gs-code/native-v0",
+      "functionCount": 37,
+      "preconditions": 0,
+      "postconditions": 0,
+      "dependencyEdges": 40,
+      "targets": [
+        {
+          "file": "src/generated/native-raster-pixels.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-raster-pixels-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-raster-pixels-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "raster-geometry",
+      "source": "src/selfhost/raster-geometry.gs",
+      "sourceHash": "70b1a4c1891ae1b9f233db6ff379b932fd93f980cacd7279da64b3b62f8b35ba",
+      "semanticHash": "f1064cec7ac051a3098d594173a8c3f3ee3f02b2ebc0d2720f65f0ff2f81feff",
+      "schema": "gs-code/native-v0",
+      "functionCount": 15,
+      "preconditions": 0,
+      "postconditions": 1,
+      "dependencyEdges": 19,
+      "targets": [
+        {
+          "file": "src/generated/native-raster-geometry.mjs",
+          "target": "record-buffer",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-raster-geometry-linux.elf",
+          "target": "linux-image",
+          "status": "not-checked"
+        },
+        {
+          "file": "src/generated/native-raster-geometry-linux.mjs",
+          "target": "linux-receipt",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "material",
+      "source": "src/selfhost/material.gs",
+      "sourceHash": "2d593a23a113f726f4b613ad9efe67d096b0b5e755910a392627a7e47971290b",
+      "semanticHash": "2fcc3528edea934eaf0d644c9f01597127305e8a2fecb4e34700531a5b2d2a1f",
+      "schema": "gs-code/native-v0",
+      "functionCount": 2,
+      "preconditions": 1,
+      "postconditions": 2,
+      "dependencyEdges": 0,
+      "targets": [
+        {
+          "file": "src/generated/native-material.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "curve",
+      "source": "src/selfhost/curve.gs",
+      "sourceHash": "1723fe853caf0667285aadce4220f4cd32d82c8ab243d85cd6a2045f7b329db1",
+      "semanticHash": "7ab15150d6da45c4560b39dc868a6b49f148837f2bc108020c6f519af6a99485",
+      "schema": "gs-code/native-v0",
+      "functionCount": 4,
+      "preconditions": 0,
+      "postconditions": 4,
+      "dependencyEdges": 1,
+      "targets": [
+        {
+          "file": "src/generated/native-curve.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    },
+    {
+      "id": "path",
+      "source": "src/selfhost/path.gs",
+      "sourceHash": "de8452f0f6f39f763a9d98eee682afc4be93812201ae14e46c7e72ce8bca070c",
+      "semanticHash": "8e9eb8e4f09b3fd3c4298df76a2fc18ad4caabf2704c17f47a2e6d1d6ab88bc2",
+      "schema": "gs-code/native-v0",
+      "functionCount": 3,
+      "preconditions": 1,
+      "postconditions": 5,
+      "dependencyEdges": 1,
+      "targets": [
+        {
+          "file": "src/generated/native-path.mjs",
+          "target": "javascript",
+          "status": "not-checked"
+        }
+      ],
+      "verification": {
+        "status": "not-requested"
+      }
+    }
+  ],
+  "moduleCount": 74,
+  "functionCount": 2516,
+  "identity": "9fccbfb9a96d4449033d2fd0809b5c56676bdbde5bfa6ea21cff459ad54b051b"
+}
