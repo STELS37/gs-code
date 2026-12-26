@@ -46,10 +46,12 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   7 = EPOCH_CHAIN_BROKEN_REJECT
 //   8 = SEGMENT_MERKLE_MISMATCH_REJECT
 
+/// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn occ_rd_u64(p:int, o:int) -> int =
   (buf_byte(p, o) | (buf_byte(p, o + 1) << 8) | (buf_byte(p, o + 2) << 16) | (buf_byte(p, o + 3) << 24)) |
   ((buf_byte(p, o + 4) | (buf_byte(p, o + 5) << 8) | (buf_byte(p, o + 6) << 16) | (buf_byte(p, o + 7) << 24)) << 32);
 
+/// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn occ_wr_u64(p:int, o:int, v:int) -> int =
   let w0 = buf_set_byte(p, o, v & 255) in
   let w1 = buf_set_byte(p, o + 1, (v >> 8) & 255) in
@@ -61,17 +63,21 @@ effect(mmap) fn occ_wr_u64(p:int, o:int, v:int) -> int =
   let w7 = buf_set_byte(p, o + 7, (v >> 56) & 255) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
+/// Computes the shard index for a symbol hash or key.
 fn occ_shard_id(sym_id:int, shard_mask:int) -> int =
   ((sym_id * 11400714819323198485) >> 56) & shard_mask;
 
+/// Returns the byte offset of a lease slot within its shard table.
 fn occ_slot_ptr(b:int, shard:int, idx:int) -> int =
   b + 1048576 + ((shard & 63) << 18) + ((idx & 1023) << 8);
 
+/// Copies one byte during bounded memcpy iteration.
 effect(mmap) fn occ_copy_bytes_step(acc:int, i:int, ctx:int) -> int =
   let dst = occ_rd_u64(ctx, 0) in
   let src = occ_rd_u64(ctx, 8) in
   acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
 
+/// Copies n bytes from src buffer to dst buffer.
 effect(mmap) fn occ_copy_bytes(b:int, dst:int, src:int, n:int) -> int =
   let ctx = b + 2048 in
   let w0 = occ_wr_u64(ctx, 0, dst) in
@@ -79,23 +85,27 @@ effect(mmap) fn occ_copy_bytes(b:int, dst:int, src:int, n:int) -> int =
   let r = iterate(occ_copy_bytes_step, n, 0, ctx + ((w0 + w1) & 0)) in
   r & 0;
 
+/// Compares one byte pair during bounded equality check.
 effect(mmap) fn occ_eq_bytes_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
   (let p1 = occ_rd_u64(ctx, 0) in
    let p2 = occ_rd_u64(ctx, 8) in
    buf_byte(p1, i) == buf_byte(p2, i) ? 1 : 0);
 
+/// Checks byte-for-byte equality of n bytes between a and b.
 effect(mmap) fn occ_eq_bytes(b:int, p1:int, p2:int, n:int) -> int =
   let ctx = b + 2048 in
   let w0 = occ_wr_u64(ctx, 0, p1) in
   let w1 = occ_wr_u64(ctx, 8, p2) in
   iterate(occ_eq_bytes_step, n, 1, ctx + ((w0 + w1) & 0));
 
+/// Writes one fill byte during bounded memset iteration.
 effect(mmap) fn occ_fill_byte_step(acc:int, i:int, ctx:int) -> int =
   let dst = occ_rd_u64(ctx, 0) in
   let bv = occ_rd_u64(ctx, 8) in
   acc + (buf_set_byte(dst, i, bv & 255) & 0);
 
+/// Fills n bytes of dst buffer with byte value v.
 effect(mmap) fn occ_fill_byte(b:int, dst:int, bv:int, n:int) -> int =
   let ctx = b + 2048 in
   let w0 = occ_wr_u64(ctx, 0, dst) in
@@ -103,15 +113,19 @@ effect(mmap) fn occ_fill_byte(b:int, dst:int, bv:int, n:int) -> int =
   let r = iterate(occ_fill_byte_step, n, 0, ctx + ((w0 + w1) & 0)) in
   r & 0;
 
+/// Returns 1 if ASCII byte c is a lowercase/uppercase hex digit.
 fn occ_is_hex(ch:int) -> int =
   ((ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102)) ? 1 : 0;
 
+/// Validates one character of a 64-char hex SHA-256 digest.
 effect(mmap) fn occ_valid_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : occ_is_hex(buf_byte(p, i));
 
+/// Checks whether buf holds 64 valid hex characters.
 effect(mmap) fn occ_valid_hex64(p:int) -> int =
   iterate(occ_valid_hex64_step, 64, 1, p);
 
+/// Formats a 32-byte digest as a 64-char lowercase hex string.
 effect(mmap) fn occ_sha256_hex(b:int, src:int, n:int, out64:int) -> int =
   let c = b in
   let i0 = s256_init(c) in
@@ -119,6 +133,7 @@ effect(mmap) fn occ_sha256_hex(b:int, src:int, n:int, out64:int) -> int =
   let f0 = s256_final_hex(c + (u0 & 0)) in
   occ_copy_bytes(b + (f0 & 0), out64, c + 240, 64);
 
+/// Probes one slot in the shard table for matching key or empty slot.
 effect(mmap) fn occ_probe_step(st:int, step:int, ctx:int) -> int =
   let done = (st >> 16) & 1 in
   done == 1 ? st :
@@ -131,6 +146,7 @@ effect(mmap) fn occ_probe_step(st:int, step:int, ctx:int) -> int =
    let cur = occ_rd_u64(sp, 0) in
    (cur == sym || cur == 0) ? (idx | (1 << 16)) : st);
 
+/// Locates the slot index for a key hash in shard s, or -1.
 effect(mmap) fn occ_find_slot(b:int, shard:int, sym_id:int) -> int =
   let ctx = b + 2096 in
   let w0 = occ_wr_u64(ctx, 0, b) in
@@ -139,6 +155,7 @@ effect(mmap) fn occ_find_slot(b:int, shard:int, sym_id:int) -> int =
   let res = iterate(occ_probe_step, 1024, 1024, ctx + ((w0 + w1 + w2) & 0)) in
   ((res >> 16) & 1) == 1 ? (res & 1023) : 1024;
 
+/// Allocates and increments the monotonic OCC sequence number.
 effect(mmap) fn occ_next_seq(b:int, shard:int) -> int =
   let off = 1024 + ((shard & 63) << 3) in
   let cur = occ_rd_u64(b, off) in
@@ -146,12 +163,15 @@ effect(mmap) fn occ_next_seq(b:int, shard:int) -> int =
   let w0 = occ_wr_u64(b, off, nxt) in
   nxt + (w0 & 0);
 
+/// Reads the current sequence number for shard s.
 effect(mmap) fn occ_shard_seq(b:int, shard:int) -> int =
   occ_rd_u64(b, 1024 + ((shard & 63) << 3));
 
+/// Adds 1 if shard s has any active leases or commits.
 effect(mmap) fn occ_count_active_shards_step(acc:int, sh:int, b:int) -> int =
   acc + (occ_shard_seq(b, sh) > 0 ? 1 : 0);
 
+/// Acquires an optimistic lease for a key with expected SHA-256 digest.
 effect(mmap) fn occ_acquire_sha(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick:int, ttl:int, base_sha_ptr:int) -> int =
   (sym_id == 0 || owner_id == 0 || ttl <= 0) ? 5 :
   (let sh = occ_shard_id(sym_id, shard_mask) in
@@ -174,6 +194,7 @@ effect(mmap) fn occ_acquire_sha(b:int, shard_mask:int, sym_id:int, owner_id:int,
      let e6 = occ_fill_byte(b, sp + 128, 48, 64) in
      (e0 + e1 + e2 + e3 + e4 + e5 + e6) & 0)));
 
+/// Releases an active lease matching owner token and epoch.
 effect(mmap) fn occ_release(b:int, shard_mask:int, sym_id:int, owner_id:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
@@ -189,6 +210,7 @@ effect(mmap) fn occ_release(b:int, shard_mask:int, sym_id:int, owner_id:int) -> 
      let e2 = occ_wr_u64(sp, 32, 0) in
      (e0 + e1 + e2) & 0)));
 
+/// Commits a lease mutation after verifying expected epoch and digest.
 effect(mmap) fn occ_commit_verified(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick:int, obs_base_ptr:int, payload_ptr:int, payload_len:int, claimed_sha_ptr:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
@@ -210,50 +232,60 @@ effect(mmap) fn occ_commit_verified(b:int, shard_mask:int, sym_id:int, owner_id:
         let e2 = occ_wr_u64(sp, 32, 2) in
         (e0 + e1 + e2) & 0))))));
 
+/// Returns the lifecycle state of a lease slot.
 effect(mmap) fn occ_get_state(b:int, shard_mask:int, sym_id:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 32);
 
+/// Returns the mmap base pointer for OCC lease table state.
 effect(mmap) fn occ_get_base_ptr(b:int, shard_mask:int, sym_id:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 0 : (occ_slot_ptr(b, sh, idx) + 64);
 
 // Insert 6,400 distinct symbols across all 64 shards (mask = 63)
+/// Initializes one slot inside a shard table.
 effect(mmap) fn occ_shard_fill_step(acc:int, i:int, b:int) -> int =
   let sym = 1001 + i in
   let base_ptr = b + 3472 in
   let rc = occ_acquire_sha(b, 63, sym, 1000 + (i & 63), 10, 100, base_ptr) in
   acc + (rc == 0 ? 1 : 0);
 
+/// Advances one byte while measuring a NUL-terminated string.
 effect(mmap) fn occ_cstr_len_step(st:int, i:int, p:int) -> int =
   ((st >> 16) & 1) == 1 ? st :
   (buf_byte(p, i) == 0 ? (i | (1 << 16)) : (i + 1));
 
+/// Returns the byte length of NUL-terminated string s.
 effect(mmap) fn occ_cstr_len(p:int) -> int =
   iterate(occ_cstr_len_step, 1024, 0, p) & 65535;
 
+/// Accumulates one decimal digit while parsing an integer.
 effect(mmap) fn occ_parse_dec_step(acc:int, i:int, p:int) -> int =
   let ch = buf_byte(p, i) in
   (ch < 48 || ch > 57) ? acc : (acc * 10 + (ch - 48));
 
+/// Parses an unsigned decimal integer from a byte buffer.
 effect(mmap) fn occ_parse_dec(p:int) -> int =
   let len = occ_cstr_len(p) in
   len <= 0 ? (0 - 1) : iterate(occ_parse_dec_step, len, 0, p);
 
+/// Checks whether argv[1] equals --selftest.
 effect(mmap) fn occ_is_selftest(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
    buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
    buf_byte(p, 6) == 45 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 101 &&
    buf_byte(p, 9) == 115 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-write.
 effect(mmap) fn occ_is_wal_write(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
    buf_byte(p, 6) == 119 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 105 &&
    buf_byte(p, 9) == 116 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-replay.
 effect(mmap) fn occ_is_wal_replay(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
@@ -261,6 +293,7 @@ effect(mmap) fn occ_is_wal_replay(p:int) -> int =
    buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
    buf_byte(p, 12) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-write-segs.
 effect(mmap) fn occ_is_wal_write_segs(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
@@ -269,6 +302,7 @@ effect(mmap) fn occ_is_wal_write_segs(p:int) -> int =
    buf_byte(p, 12) == 115 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 103 &&
    buf_byte(p, 15) == 115 && buf_byte(p, 16) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-replay-segs.
 effect(mmap) fn occ_is_wal_replay_segs(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
@@ -277,6 +311,7 @@ effect(mmap) fn occ_is_wal_replay_segs(p:int) -> int =
    buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
    buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-write-segs-n.
 effect(mmap) fn occ_is_wal_write_segs_n(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
@@ -286,6 +321,7 @@ effect(mmap) fn occ_is_wal_write_segs_n(p:int) -> int =
    buf_byte(p, 15) == 115 && buf_byte(p, 16) == 45 && buf_byte(p, 17) == 110 &&
    buf_byte(p, 18) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-replay-segs-n.
 effect(mmap) fn occ_is_wal_replay_segs_n(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
@@ -295,6 +331,7 @@ effect(mmap) fn occ_is_wal_replay_segs_n(p:int) -> int =
    buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 45 &&
    buf_byte(p, 18) == 110 && buf_byte(p, 19) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] matches the short segmented replay flag.
 effect(mmap) fn occ_is_wal_replay_segs_short(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
    buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
@@ -305,14 +342,17 @@ effect(mmap) fn occ_is_wal_replay_segs_short(p:int) -> int =
    buf_byte(p, 18) == 115 && buf_byte(p, 19) == 104 && buf_byte(p, 20) == 111 &&
    buf_byte(p, 21) == 114 && buf_byte(p, 22) == 116 && buf_byte(p, 23) == 0) ? 1 : 0;
 
+/// Converts a 4-bit nibble (0..15) to lowercase hex ASCII.
 fn occ_hex_nib(v:int) -> int =
   let x = v & 15 in
   x < 10 ? (48 + x) : (87 + x);
 
+/// Appends one byte to an output buffer at offset pos.
 effect(mmap) fn occ_put_byte(buf:int, pos:int, ch:int) -> int =
   let z = buf_set_byte(buf, pos, ch) in
   pos + 1 + (z & 0);
 
+/// Encodes a 64-bit integer as 16 lowercase hex digits into buf.
 effect(mmap) fn occ_put_u64(buf:int, pos:int, w:int, n:int) -> int =
   let p0 = occ_put_byte(buf, pos, w & 255) in
   let p1 = n > 1 ? occ_put_byte(buf, p0, (w >> 8) & 255) : p0 in
@@ -323,6 +363,7 @@ effect(mmap) fn occ_put_u64(buf:int, pos:int, w:int, n:int) -> int =
   let p6 = n > 6 ? occ_put_byte(buf, p5, (w >> 48) & 255) : p5 in
   n > 7 ? occ_put_byte(buf, p6, (w >> 56) & 255) : p6;
 
+/// Encodes a 32-bit/8-hex-digit value into buf.
 effect(mmap) fn occ_put_hex8(buf:int, pos:int, v:int) -> int =
   let p0 = occ_put_byte(buf, pos, occ_hex_nib(v >> 28)) in
   let p1 = occ_put_byte(buf, p0, occ_hex_nib(v >> 24)) in
@@ -333,6 +374,7 @@ effect(mmap) fn occ_put_hex8(buf:int, pos:int, v:int) -> int =
   let p6 = occ_put_byte(buf, p5, occ_hex_nib(v >> 4)) in
   occ_put_byte(buf, p6, occ_hex_nib(v));
 
+/// Formats and appends one OCC WAL record line to the staging buffer.
 effect(mmap) fn occ_append_wal_line(b:int, buf:int, pos:int, sym_id:int, base64:int, sha64:int) -> int =
   let p17_u0 = occ_put_u64(buf, pos, 8247280737127965307, 8) in
   let p17_u1 = occ_put_u64(buf, p17_u0, 2480772505152546165, 8) in
@@ -350,6 +392,7 @@ effect(mmap) fn occ_append_wal_line(b:int, buf:int, pos:int, sym_id:int, base64:
   let p41 = occ_put_byte(buf, p40, 125) in
   occ_put_byte(buf, p41, 10);
 
+/// Writes a WAL buffer atomically via temp file, fsync, and rename.
 effect(mmap, fs_rw, fs_ro) fn occ_wal_write_atomic(b:int, path_ptr:int, wal_buf:int, wal_len:int) -> int =
   let plen = occ_cstr_len(path_ptr) in
   let tmp_ptr = b + 4096 in
@@ -367,6 +410,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_wal_write_atomic(b:int, path_ptr:int, wal_buf:
    (nw != wal_len || fs < 0 || cl < 0) ? 6 :
    (sys_rename(tmp_ptr, path_ptr) == 0 ? 0 : 6));
 
+/// Formats the file path for numbered WAL segment seg.
 effect(mmap) fn occ_fmt_seg_path(b:int, dir_ptr:int, seg_idx:int, out_ptr:int) -> int =
   let dlen = occ_cstr_len(dir_ptr) in
   let c0 = occ_copy_bytes(b, out_ptr, dir_ptr, dlen) in
@@ -387,18 +431,22 @@ effect(mmap) fn occ_fmt_seg_path(b:int, dir_ptr:int, seg_idx:int, out_ptr:int) -
   let p14 = occ_put_u64(out_ptr, p8, 119221572037166, 6) in
   occ_put_byte(out_ptr, p14, 0);
 
+/// Decodes one ASCII hex digit into 0..15, or -1 on invalid input.
 fn occ_parse_hex_nib(ch:int) -> int =
   (ch >= 48 && ch <= 57) ? (ch - 48) :
   ((ch >= 97 && ch <= 102) ? (ch - 87) : (0 - 1));
 
+/// Accumulates one nibble while parsing an 8-digit hex integer.
 effect(mmap) fn occ_parse_hex8_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
   (let v = occ_parse_hex_nib(buf_byte(p, i)) in
    v < 0 ? (0 - 1) : ((acc << 4) | v));
 
+/// Parses an 8-digit lowercase hex integer from buf.
 effect(mmap) fn occ_parse_hex8(p:int) -> int =
   iterate(occ_parse_hex8_step, 8, 0, p);
 
+/// Validates the field framing and syntax of a WAL record line.
 effect(mmap) fn occ_line_syntax_ok(lp:int) -> int =
   let ok_hdr =
     (buf_byte(lp, 0) == 123 && buf_byte(lp, 1) == 34 && buf_byte(lp, 2) == 111 &&
@@ -421,6 +469,7 @@ effect(mmap) fn occ_line_syntax_ok(lp:int) -> int =
   (ok_hdr == 1 && ok_mid1 == 1 && ok_mid2 == 1 && ok_end == 1 &&
    occ_valid_hex64(lp + 36) == 1 && occ_valid_hex64(lp + 109) == 1) ? 1 : 0;
 
+/// Applies a validated WAL data record to the in-memory shard table.
 effect(mmap) fn occ_apply_data_line(b:int, lp:int, sym:int) -> int =
   let is_bump = (sym & 2147483648) != 0 ? 1 : 0 in
   let rsym = is_bump == 1 ? (sym & 2147483647) : sym in
@@ -447,11 +496,13 @@ effect(mmap) fn occ_apply_data_line(b:int, lp:int, sym:int) -> int =
      let edirty = occ_wr_u64(b, 240464, occ_rd_u64(b, 240464) | (1 << (sh & 63))) in
      (e0 + e1 + e2 + e3 + e4 + et + ee + ed + e5 + e6 + e7 + edirty) & 0)));
 
+/// Validates syntax and applies a single WAL line fail-closed.
 effect(mmap) fn occ_validate_and_apply_line(b:int, lp:int) -> int =
   occ_line_syntax_ok(lp) == 0 ? 6 :
   (let sym = occ_parse_hex8(lp + 18) in
    sym <= 0 ? 6 : occ_apply_data_line(b, lp, sym));
 
+/// Processes one line during WAL file replay.
 effect(mmap) fn occ_replay_step(st:int, line_i:int, ctx:int) -> int =
   st != 0 ? st :
   (let b = occ_rd_u64(ctx, 0) in
@@ -459,6 +510,7 @@ effect(mmap) fn occ_replay_step(st:int, line_i:int, ctx:int) -> int =
    let lines = occ_rd_u64(ctx, 16) in
    line_i >= lines ? 0 : occ_validate_and_apply_line(b, buf + (line_i * 176)));
 
+/// Replays all records from a single WAL file into shard state.
 effect(mmap, fs_ro) fn occ_wal_replay_file(b:int, path_ptr:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 524288, 0) in
   fd < 0 ? 6 :
@@ -488,6 +540,7 @@ effect(mmap, fs_ro) fn occ_wal_replay_file(b:int, path_ptr:int) -> int =
 //   +80 : carry_len (0..175)
 //   +88 : read_size (e.g. 35200 or unaligned 333)
 
+/// Applies one WAL record line inside a segment chunk.
 effect(mmap) fn occ_seg_line_step(st:int, li:int, ctx:int) -> int =
   st != 0 ? st :
   (let nlines = occ_rd_u64(ctx, 40) in
@@ -518,6 +571,7 @@ effect(mmap) fn occ_seg_line_step(st:int, li:int, ctx:int) -> int =
          let w0 = occ_wr_u64(ctx, 32, dc + 1) in
          ap != 0 ? ap : (w0 & 0)))))));
 
+/// Reads and replays one chunk of a WAL segment file.
 effect(mmap, fs_ro) fn occ_seg_chunk_step(acc:int, chunk_i:int, ctx:int) -> int =
   let done = occ_rd_u64(ctx, 16) in
   done != 0 ? acc :
@@ -548,6 +602,7 @@ effect(mmap, fs_ro) fn occ_seg_chunk_step(acc:int, chunk_i:int, ctx:int) -> int 
        let w3 = occ_wr_u64(ctx, 80, rem + (c0 & 0)) in
        acc + (w3 & 0)))));
 
+/// Replays an entire numbered WAL segment file.
 effect(mmap, fs_ro) fn occ_replay_one_seg(b:int, dir_ptr:int, seg_idx:int, read_size:int) -> int =
   let path_ptr = b + 6144 in
   let pl = occ_fmt_seg_path(b, dir_ptr, seg_idx, path_ptr) in
@@ -575,6 +630,7 @@ effect(mmap, fs_ro) fn occ_replay_one_seg(b:int, dir_ptr:int, seg_idx:int, read_
    let rem = occ_rd_u64(ctx, 80) in
    (cl < 0 ? 6 : (done == 1 && rem == 0 ? 0 : (ec != 0 ? ec : 6))));
 
+/// Replays one segment index in a contiguous segment range.
 effect(mmap, fs_ro) fn occ_replay_segs_step(st:int, seg_i:int, ctx:int) -> int =
   st != 0 ? st :
   (let b = occ_rd_u64(ctx, 0) in
@@ -582,6 +638,7 @@ effect(mmap, fs_ro) fn occ_replay_segs_step(st:int, seg_i:int, ctx:int) -> int =
    let rsz = occ_rd_u64(ctx, 16) in
    occ_replay_one_seg(b, dir_ptr, seg_i, rsz));
 
+/// Executes the --wal-replay-segs-n command across N segments.
 effect(mmap, fs_ro) fn occ_run_wal_replay_segs_n(b:int, dir_ptr:int, seg_count:int, read_size:int) -> int =
   (seg_count <= 0 || seg_count > 256) ? 6 :
   (let f0 = occ_fill_byte(b, b + 3344, 48, 64) in
@@ -596,6 +653,7 @@ effect(mmap, fs_ro) fn occ_run_wal_replay_segs_n(b:int, dir_ptr:int, seg_count:i
      occ_get_state(b, 63, 800) == 2 &&
      occ_get_state(b, 63, last_sym) == 2) ? 0 : 6));
 
+/// Populates deterministic test payload bytes for WAL generation.
 effect(mmap) fn occ_init_payload(p:int, seed:int) -> int =
   let w0 = buf_set_byte(p, 0, 103) in
   let w1 = buf_set_byte(p, 1, 115) in
@@ -603,6 +661,7 @@ effect(mmap) fn occ_init_payload(p:int, seed:int) -> int =
   let w3 = buf_set_byte(p, 3, seed & 255) in
   (w0 + w1 + w2 + w3) & 0;
 
+/// Appends one synthetic WAL record for a segment write test.
 effect(mmap) fn occ_gen_seg_rec_step(pos:int, i:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let seg_idx = occ_rd_u64(ctx, 8) in
@@ -612,6 +671,7 @@ effect(mmap) fn occ_gen_seg_rec_step(pos:int, i:int, ctx:int) -> int =
   let sym = seg_idx * 800 + i + 1 in
   occ_append_wal_line(b, wb, pos, sym, base_ptr, sha_ptr);
 
+/// Writes a single numbered WAL segment file atomically.
 effect(mmap, fs_rw, fs_ro) fn occ_write_one_seg(b:int, dir_ptr:int, seg_idx:int) -> int =
   let wb = b + 49152 in
   let gctx = b + 2224 in
@@ -633,9 +693,11 @@ effect(mmap, fs_rw, fs_ro) fn occ_write_one_seg(b:int, dir_ptr:int, seg_idx:int)
   let c1 = occ_copy_bytes(b, prev_sha, cur_sha, 64) in
   rc != 0 ? rc : (c1 & 0);
 
+/// Writes one segment in a multi-segment WAL generation loop.
 effect(mmap, fs_rw, fs_ro) fn occ_write_segs_step(st:int, seg_i:int, ctx:int) -> int =
   st != 0 ? st : occ_write_one_seg(occ_rd_u64(ctx, 0), occ_rd_u64(ctx, 8), seg_i);
 
+/// Executes the --wal-write-segs-n command creating N WAL segments.
 effect(mmap, fs_rw, fs_ro) fn occ_run_wal_write_segs_n(b:int, dir_ptr:int, seg_count:int) -> int =
   (seg_count <= 0 || seg_count > 256) ? 6 :
   (let base_ptr = b + 3472 in
@@ -649,6 +711,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_write_segs_n(b:int, dir_ptr:int, seg_c
    let w1 = occ_wr_u64(wctx, 8, dir_ptr) in
    iterate(occ_write_segs_step, seg_count, 0, wctx + ((f1 + w0 + w1) & 0)));
 
+/// Runs the core OCC lease acquire/commit/release selftest.
 effect(mmap) fn occ_run_selftest(b:int) -> int =
   let base_ptr = b + 3472 in
   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
@@ -685,6 +748,7 @@ effect(mmap) fn occ_run_selftest(b:int) -> int =
   (active_shards != 64 ? 19 :
   (r11 != 1 ? 20 : 0)))))))));
 
+/// Executes the --wal-write command writing a single WAL file.
 effect(mmap, fs_rw, fs_ro) fn occ_run_wal_write(b:int, path_ptr:int) -> int =
   let base_ptr = b + 3472 in
   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
@@ -706,6 +770,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_write(b:int, path_ptr:int) -> int =
    let len2 = occ_append_wal_line(b, wb, len1, 4200, base_ptr, sha2) in
    occ_wal_write_atomic(b, path_ptr, wb, len2));
 
+/// Executes the --wal-replay command replaying a single WAL file.
 effect(mmap, fs_ro) fn occ_run_wal_replay(b:int, path_ptr:int) -> int =
   let rc = occ_wal_replay_file(b, path_ptr) in
   rc != 0 ? rc :
@@ -724,6 +789,7 @@ effect(mmap, fs_ro) fn occ_run_wal_replay(b:int, path_ptr:int) -> int =
 //   b + 234096..238999 : TREE_HEAD canonical staging buffer (64 * 74 = 4736 B)
 //   b + 240000..240255 : stdout JSON envelope buffer (256 B)
 
+/// Checks whether argv[1] equals --wal-replay-auto.
 effect(mmap) fn occ_is_wal_replay_auto(p:int) -> int =
   // "--wal-replay-auto" (17 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
@@ -733,6 +799,7 @@ effect(mmap) fn occ_is_wal_replay_auto(p:int) -> int =
    buf_byte(p, 12) == 45 && buf_byte(p, 13) == 97 && buf_byte(p, 14) == 117 &&
    buf_byte(p, 15) == 116 && buf_byte(p, 16) == 111 && buf_byte(p, 17) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --tree-head.
 effect(mmap) fn occ_is_tree_head(p:int) -> int =
   // "--tree-head" (11 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 &&
@@ -740,10 +807,12 @@ effect(mmap) fn occ_is_tree_head(p:int) -> int =
    buf_byte(p, 6) == 45 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 101 &&
    buf_byte(p, 9) == 97 && buf_byte(p, 10) == 100 && buf_byte(p, 11) == 0) ? 1 : 0;
 
+/// Initializes per-shard head hash slots to zero.
 effect(mmap) fn occ_init_shard_heads(b:int) -> int =
   let f0 = occ_fill_byte(b, b + 230000, 48, 4096) in
   occ_wr_u64(b, 240464, 0) + (f0 & 0);
 
+/// Returns 1 if ASCII byte c is a decimal digit ('0'..'9').
 effect(mmap) fn occ_is_digit(ch:int) -> int =
   (ch >= 48 && ch <= 57) ? 1 : 0;
 
@@ -751,6 +820,7 @@ effect(mmap) fn occ_is_digit(ch:int) -> int =
 //   -1 : non-seg_* filename (ignore)
 //   -2 : malformed seg_* filename or index >= 256 (reject rc=9)
 //   >=0: valid seg_XXXX.jsonl index (0..255)
+/// Parses a numeric segment index from a WAL segment filename.
 effect(mmap) fn occ_parse_seg_name(p:int) -> int =
   (buf_byte(p, 0) == 115 && buf_byte(p, 1) == 101 &&
    buf_byte(p, 2) == 103 && buf_byte(p, 3) == 95) ?
@@ -770,6 +840,7 @@ effect(mmap) fn occ_parse_seg_name(p:int) -> int =
         (0 - 2)) :
     (0 - 1);
 
+/// Inspects one linux_dirent64 entry while scanning WAL segments.
 effect(mmap) fn occ_dents_parse_step(st:int, _i:int, ctx:int) -> int =
   let done = occ_rd_u64(ctx, 48) in
   done != 0 ? st :
@@ -801,6 +872,7 @@ effect(mmap) fn occ_dents_parse_step(st:int, _i:int, ctx:int) -> int =
           (next_off + m0 + wcnt + wmx) & 0) :
          (next_off & 0)))));
 
+/// Reads one getdents64 batch during automatic segment discovery.
 effect(mmap, fs_ro) fn occ_dents_read_loop_step(st:int, _i:int, ctx:int) -> int =
   let done = occ_rd_u64(ctx, 48) in
   done != 0 ? st :
@@ -818,10 +890,12 @@ effect(mmap, fs_ro) fn occ_dents_read_loop_step(st:int, _i:int, ctx:int) -> int 
       let w1 = occ_wr_u64(ctx, 24, 0) in
       iterate(occ_dents_parse_step, 1024, 0, ctx + ((w0 + w1) & 0)))));
 
+/// Verifies segment numbering has no gaps or duplicates.
 effect(mmap) fn occ_check_contig_step(ok:int, i:int, bmap:int) -> int =
   ok == 0 ? 0 : (buf_byte(bmap, i) == 1 ? 1 : 0);
 
 // Returns discovered seg_count (>0) on success, or negated error code (<0) on failure.
+/// Discovers and validates contiguous WAL segment files in dir.
 effect(mmap, fs_ro) fn occ_discover_segs(b:int, dir_ptr:int) -> int =
   let fd = sys_openat(0 - 100, dir_ptr, 589824, 0) in
   fd < 0 ? (0 - 6) :
@@ -847,6 +921,7 @@ effect(mmap, fs_ro) fn occ_discover_segs(b:int, dir_ptr:int) -> int =
    (mx != (cnt - 1) ? (0 - 7) :
    (iterate(occ_check_contig_step, cnt, 1, b + 229376) == 1 ? cnt : (0 - 7))))));
 
+/// Executes --wal-replay-auto discovering and replaying all segments.
 effect(mmap, fs_ro) fn occ_run_wal_replay_auto(b:int, dir_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
@@ -854,6 +929,7 @@ effect(mmap, fs_ro) fn occ_run_wal_replay_auto(b:int, dir_ptr:int) -> int =
   (let ws = occ_wr_u64(b, 229696, cnt) in
    occ_run_wal_replay_segs_n(b + (ws & 0), dir_ptr, cnt, 35200));
 
+/// Mixes one shard head into the aggregate tree head digest.
 effect(mmap) fn occ_pack_shard_head_step(pos:int, sh:int, b:int) -> int =
   let dst = b + 234096 in
   let d0 = 48 + ((sh / 10) % 10) in
@@ -865,6 +941,7 @@ effect(mmap) fn occ_pack_shard_head_step(pos:int, sh:int, b:int) -> int =
   let c0 = occ_copy_bytes(b, dst + p8, b + 230000 + (sh * 64), 64) in
   occ_put_byte(dst, p8 + 64 + (c0 & 0), 10);
 
+/// Formats a non-negative integer as decimal ASCII into buf.
 effect(mmap) fn occ_put_dec(dst:int, pos:int, n:int) -> int =
   n >= 100 ?
     (let p0 = occ_put_byte(dst, pos, 48 + ((n / 100) % 10)) in
@@ -875,6 +952,7 @@ effect(mmap) fn occ_put_dec(dst:int, pos:int, n:int) -> int =
      occ_put_byte(dst, p0, 48 + (n % 10))) :
     occ_put_byte(dst, pos, 48 + (n % 10)));
 
+/// Writes the computed aggregate tree head digest to stdout.
 effect(mmap, fs_rw) fn occ_emit_tree_head(b:int, seg_count:int) -> int =
   let stage_len = iterate(occ_pack_shard_head_step, 64, 0, b) in
   let ctx = b + 2320 in
@@ -901,6 +979,7 @@ effect(mmap, fs_rw) fn occ_emit_tree_head(b:int, seg_count:int) -> int =
   let nw = sys_write(1, o, p66) in
   nw == p66 ? 0 : 6;
 
+/// Executes --tree-head printing the current OCC tree head.
 effect(mmap, fs_rw, fs_ro) fn occ_run_tree_head(b:int, dir_ptr:int) -> int =
   let rc = occ_run_wal_replay_auto(b, dir_ptr) in
   rc != 0 ? rc : occ_emit_tree_head(b, occ_rd_u64(b, 229696));
@@ -915,6 +994,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_tree_head(b:int, dir_ptr:int) -> int =
 //   b + 240256..240271 : struct timespec for sys_clock_gettime(CLOCK_MONOTONIC=1)
 // Return code 10 = STALE_CONTRACT_EPOCH_REJECT
 
+/// Checks whether argv[1] equals --contract-selftest.
 effect(mmap) fn occ_is_contract_selftest(p:int) -> int =
   // "--contract-selftest" (19 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
@@ -925,6 +1005,7 @@ effect(mmap) fn occ_is_contract_selftest(p:int) -> int =
    buf_byte(p, 15) == 116 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 115 &&
    buf_byte(p, 18) == 116 && buf_byte(p, 19) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --contract-write.
 effect(mmap) fn occ_is_contract_write(p:int) -> int =
   // "--contract-write" (16 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
@@ -934,6 +1015,7 @@ effect(mmap) fn occ_is_contract_write(p:int) -> int =
    buf_byte(p, 12) == 114 && buf_byte(p, 13) == 105 && buf_byte(p, 14) == 116 &&
    buf_byte(p, 15) == 101 && buf_byte(p, 16) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --contract-replay.
 effect(mmap) fn occ_is_contract_replay(p:int) -> int =
   // "--contract-replay" (17 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
@@ -943,11 +1025,13 @@ effect(mmap) fn occ_is_contract_replay(p:int) -> int =
    buf_byte(p, 12) == 101 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 108 &&
    buf_byte(p, 15) == 97 && buf_byte(p, 16) == 121 && buf_byte(p, 17) == 0) ? 1 : 0;
 
+/// Returns the current clock timestamp in seconds.
 effect(mmap, clock_gettime) fn occ_now_sec(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 240256) in
   occ_rd_u64(b + 240256, 0);
 
 // Advisory Tier-1 TTL lease clamped to 60..120s via CLOCK_MONOTONIC
+/// Acquires a tier-1 monotonic lease for a symbol key.
 effect(mmap, clock_gettime) fn occ_acquire_tier1_mono(b:int, sh:int, sym_id:int, owner_id:int, ttl_req:int, base_sha_ptr:int) -> int =
   let now = occ_now_sec(b) in
   let ttl = ttl_req < 60 ? 60 : (ttl_req > 120 ? 120 : ttl_req) in
@@ -956,19 +1040,23 @@ effect(mmap, clock_gettime) fn occ_acquire_tier1_mono(b:int, sh:int, sym_id:int,
   (let idx = occ_find_slot(b, sh, sym_id) in
    idx >= 1024 ? 5 : occ_wr_u64(occ_slot_ptr(b, sh, idx), 40, 1));
 
+/// Returns the lease tier field for a slot.
 effect(mmap) fn occ_get_tier(b:int, sh:int, sym_id:int) -> int =
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 40);
 
+/// Returns the epoch counter for a lease slot.
 effect(mmap) fn occ_get_epoch(b:int, sh:int, sym_id:int) -> int =
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 48);
 
+/// Returns the blast-radius dependency count for a lease slot.
 effect(mmap) fn occ_get_blast_deps(b:int, sh:int, sym_id:int) -> int =
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 56);
 
 // Tier-2 versioned contract-bump fast-lane with explicit epoch CAS & blast-radius count
+/// Bumps a contract epoch and updates blast-radius metadata.
 effect(mmap) fn occ_contract_bump(b:int, sh:int, sym_id:int, expected_epoch:int, deps_count:int, new_sha_ptr:int) -> int =
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 5 :
@@ -991,6 +1079,7 @@ effect(mmap) fn occ_contract_bump(b:int, sh:int, sym_id:int, expected_epoch:int,
     let cd = occ_wr_u64(b, 240464, occ_rd_u64(b, 240464) | (1 << (sh & 63))) in
     (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + c0 + c1 + c2 + cd) & 0));
 
+/// Checks whether a caller epoch matches the slot's committed epoch.
 effect(mmap) fn occ_check_caller_epoch(b:int, sh:int, sym_id:int, caller_epoch:int) -> int =
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 5 :
@@ -998,9 +1087,11 @@ effect(mmap) fn occ_check_caller_epoch(b:int, sh:int, sym_id:int, caller_epoch:i
    occ_rd_u64(sp, 0) != sym_id ? 5 :
    (occ_rd_u64(sp, 48) == caller_epoch ? 0 : 10));
 
+/// Converts a 4-bit nibble into a lowercase hex character.
 fn occ_hex_char(v:int) -> int =
   v < 10 ? (48 + v) : (87 + v);
 
+/// Encodes an 8-digit hex metadata field into buf.
 effect(mmap) fn occ_put_hex8_meta(dst:int, pos:int, v:int) -> int =
   let p0 = occ_put_byte(dst, pos, occ_hex_char((v >> 28) & 15)) in
   let p1 = occ_put_byte(dst, p0, occ_hex_char((v >> 24) & 15)) in
@@ -1011,11 +1102,13 @@ effect(mmap) fn occ_put_hex8_meta(dst:int, pos:int, v:int) -> int =
   let p6 = occ_put_byte(dst, p5, occ_hex_char((v >> 4) & 15)) in
   occ_put_byte(dst, p6, occ_hex_char(v & 15));
 
+/// Packs contract bump metadata fields into a 64-bit word.
 effect(mmap) fn occ_encode_bump_meta64(b:int, dst:int, epoch:int, deps:int) -> int =
   let f0 = occ_fill_byte(b, dst, 48, 64) in
   let p0 = occ_put_hex8_meta(dst + (f0 & 0), 0, epoch) in
   occ_put_hex8_meta(dst, p0, deps) & 0;
 
+/// Runs the contract epoch and blast-radius selftest.
 effect(mmap, clock_gettime) fn occ_run_contract_selftest(b:int) -> int =
   let base_ptr = b + 3472 in
   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
@@ -1042,6 +1135,7 @@ effect(mmap, clock_gettime) fn occ_run_contract_selftest(b:int) -> int =
   (c_stale != 10 ? 26 :
   (c_ok != 0 ? 27 : 0))))));
 
+/// Executes --contract-write persisting contract WAL records.
 effect(mmap, fs_rw, fs_ro) fn occ_run_contract_write(b:int, dir_ptr:int) -> int =
   let base_ptr = b + 3472 in
   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
@@ -1071,6 +1165,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_contract_write(b:int, dir_ptr:int) -> int 
   let pl = occ_fmt_seg_path(b, dir_ptr, 0, path_ptr) in
   occ_wal_write_atomic(b, path_ptr + (pl & 0), wb, total_len);
 
+/// Executes --contract-replay validating replayed contract epochs.
 effect(mmap, fs_rw, fs_ro) fn occ_run_contract_replay(b:int, dir_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
@@ -1107,6 +1202,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_contract_replay(b:int, dir_ptr:int) -> int
 //   4. Unlink obsolete seg_0001..seg_{N-1}.jsonl only after rename succeeds
 //   5. Emit deterministic TREE_HEAD JSON envelope with segs=1
 
+/// Checks whether argv[1] equals --wal-compact.
 effect(mmap) fn occ_is_wal_compact(p:int) -> int =
   // "--wal-compact" (13 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
@@ -1115,6 +1211,7 @@ effect(mmap) fn occ_is_wal_compact(p:int) -> int =
    buf_byte(p, 9) == 112 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 99 &&
    buf_byte(p, 12) == 116 && buf_byte(p, 13) == 0) ? 1 : 0;
 
+/// Emits the live state of one occupied slot during WAL compaction.
 effect(mmap) fn occ_compact_emit_slot(b:int, sh:int, idx:int, wb:int, pos:int, pass_head:int) -> int =
   let sp = occ_slot_ptr(b, sh, idx) in
   let sym = occ_rd_u64(sp, 0) in
@@ -1131,6 +1228,7 @@ effect(mmap) fn occ_compact_emit_slot(b:int, sh:int, idx:int, wb:int, pos:int, p
        occ_append_wal_line(b + (m0 & 0), wb, pos, sym | 2147483648, meta, sp + 128)) :
       occ_append_wal_line(b, wb, pos, sym, sp + 64, sp + 128)));
 
+/// Compacts one slot within a shard during WAL compaction.
 effect(mmap) fn occ_compact_slot_step(pos:int, idx:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let sh = occ_rd_u64(ctx, 8) in
@@ -1138,6 +1236,7 @@ effect(mmap) fn occ_compact_slot_step(pos:int, idx:int, ctx:int) -> int =
   let pass_head = occ_rd_u64(ctx, 24) in
   occ_compact_emit_slot(b, sh, idx, wb, pos, pass_head);
 
+/// Compacts all slots in one shard during WAL compaction.
 effect(mmap) fn occ_compact_shard_step(pos:int, sh:int, ctx:int) -> int =
   let wsh = occ_wr_u64(ctx, 8, sh) in
   let wp0 = occ_wr_u64(ctx + (wsh & 0), 24, 0) in
@@ -1145,6 +1244,7 @@ effect(mmap) fn occ_compact_shard_step(pos:int, sh:int, ctx:int) -> int =
   let wp1 = occ_wr_u64(ctx, 24, 1) in
   iterate(occ_compact_slot_step, 1024, pos1, ctx + (wp1 & 0));
 
+/// Unlinks one obsolete pre-compaction WAL segment file.
 effect(mmap, fs_rw) fn occ_unlink_obsolete_step(st:int, i:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let dir_ptr = occ_rd_u64(ctx, 8) in
@@ -1153,6 +1253,7 @@ effect(mmap, fs_rw) fn occ_unlink_obsolete_step(st:int, i:int, ctx:int) -> int =
   let _u = sys_unlinkat(0 - 100, path_ptr + (pl & 0), 0) in
   st;
 
+/// Executes --wal-compact writing a compacted snapshot segment.
 effect(mmap, fs_rw, fs_ro) fn occ_run_wal_compact(b:int, dir_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
@@ -1197,6 +1298,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_compact(b:int, dir_ptr:int) -> int =
 //   b + 240464 .. 240471 : 64-bit dirty_shard_mask (bit sh = 1 when shard sh mutated)
 //   b + 240480 .. 240543 : saved full TREE_HEAD hex64 for parity verification
 
+/// Checks whether argv[1] equals --dirty-selftest.
 effect(mmap) fn occ_is_dirty_selftest(p:int) -> int =
   // "--dirty-selftest" (16 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 &&
@@ -1206,6 +1308,7 @@ effect(mmap) fn occ_is_dirty_selftest(p:int) -> int =
    buf_byte(p, 12) == 116 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 115 &&
    buf_byte(p, 15) == 116 && buf_byte(p, 16) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --wal-auto-compact.
 effect(mmap) fn occ_is_wal_auto_compact(p:int) -> int =
   // "--wal-auto-compact" (18 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
@@ -1216,12 +1319,14 @@ effect(mmap) fn occ_is_wal_auto_compact(p:int) -> int =
    buf_byte(p, 15) == 97 && buf_byte(p, 16) == 99 && buf_byte(p, 17) == 116 &&
    buf_byte(p, 18) == 0) ? 1 : 0;
 
+/// Applies one dirty-slot update during the dirty-tracking selftest.
 effect(mmap) fn occ_dirty_patch_step(patched:int, sh:int, b:int) -> int =
   let mask = occ_rd_u64(b, 240464) in
   ((mask >> sh) & 1) == 0 ? patched :
   (let c0 = occ_copy_bytes(b, b + 234096 + (sh * 74) + 9, b + 230000 + (sh * 64), 64) in
    patched + 1 + (c0 & 0));
 
+/// Computes and hex-encodes the aggregate shard tree head.
 effect(mmap) fn occ_compute_tree_head_hex(b:int, out64:int) -> int =
   let ctx = b + 2320 in
   let i0 = s256_init(ctx) in
@@ -1229,6 +1334,7 @@ effect(mmap) fn occ_compute_tree_head_hex(b:int, out64:int) -> int =
   let f0 = s256_final_hex(ctx + (u0 & 0)) in
   occ_copy_bytes(b + (f0 & 0), out64, ctx + 240, 64);
 
+/// Runs the dirty-slot tracking and head recomputation selftest.
 effect(mmap) fn occ_run_dirty_selftest(b:int) -> int =
   let ih = occ_init_shard_heads(b) in
   // Initial full canonical staging pack + clear dirty mask
@@ -1266,6 +1372,7 @@ effect(mmap) fn occ_run_dirty_selftest(b:int) -> int =
   (mask_after != 0 ? 34 :
   (eq != 1 ? 35 : 0))));
 
+/// Executes --wal-auto-compact triggering compaction above threshold.
 effect(mmap, fs_rw, fs_ro) fn occ_run_wal_auto_compact(b:int, dir_ptr:int, threshold:int) -> int =
   threshold <= 0 ? 6 :
   (let ih = occ_init_shard_heads(b) in
@@ -1288,6 +1395,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_wal_auto_compact(b:int, dir_ptr:int, thres
 //   b + 243712 .. 243775 : reap ctx (64 B)
 //   b + 243776 .. 244031 : telemetry JSON stdout buffer (256 B)
 
+/// Checks whether argv[1] equals --lease-reap-selftest.
 effect(mmap) fn occ_is_lease_reap_selftest(p:int) -> int =
   // "--lease-reap-selftest" (21 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 108 &&
@@ -1299,6 +1407,7 @@ effect(mmap) fn occ_is_lease_reap_selftest(p:int) -> int =
    buf_byte(p, 18) == 101 && buf_byte(p, 19) == 115 && buf_byte(p, 20) == 116 &&
    buf_byte(p, 21) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --telemetry-selftest.
 effect(mmap) fn occ_is_telemetry_selftest(p:int) -> int =
   // "--telemetry-selftest" (20 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 &&
@@ -1309,17 +1418,21 @@ effect(mmap) fn occ_is_telemetry_selftest(p:int) -> int =
    buf_byte(p, 15) == 102 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 101 &&
    buf_byte(p, 18) == 115 && buf_byte(p, 19) == 116 && buf_byte(p, 20) == 0) ? 1 : 0;
 
+/// Returns the buffer offset of a telemetry counter slot.
 effect(mmap) fn occ_tel_ptr(b:int, sh:int) -> int =
   b + 240640 + ((sh & 63) * 48);
 
+/// Increments telemetry counter idx by delta.
 effect(mmap) fn occ_tel_inc(b:int, sh:int, field_off:int) -> int =
   let tp = occ_tel_ptr(b, sh) in
   occ_wr_u64(tp, field_off, occ_rd_u64(tp, field_off) + 1);
 
+/// Zeroes all telemetry counters.
 effect(mmap) fn occ_tel_reset(b:int) -> int =
   occ_fill_byte(b, b + 240640, 0, 3072);
 
 // Owner-verified advisory lease renewal
+/// Extends the expiration deadline of an active lease.
 effect(mmap) fn occ_renew_lease(b:int, sh:int, sym_id:int, owner_id:int, now_tick:int, ttl:int) -> int =
   let idx = occ_find_slot(b, sh, sym_id) in
   idx >= 1024 ? 5 :
@@ -1333,6 +1446,7 @@ effect(mmap) fn occ_renew_lease(b:int, sh:int, sym_id:int, owner_id:int, now_tic
      occ_wr_u64(sp, 16, now_tick + ttl) & 0));
 
 // Bounded O(dirty) TTL-lease expiry reaper for a single shard
+/// Reaps a single lease slot if its deadline has expired.
 effect(mmap) fn occ_reap_slot_step(reclaimed:int, idx:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let sh = occ_rd_u64(ctx, 8) in
@@ -1349,6 +1463,7 @@ effect(mmap) fn occ_reap_slot_step(reclaimed:int, idx:int, ctx:int) -> int =
      reclaimed + 1 + ((w0 + w1 + w2 + w3) & 0)) :
     reclaimed;
 
+/// Scans all slots in one shard to reap expired leases.
 effect(mmap) fn occ_reap_shard_step(reclaimed:int, sh:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let dirty = occ_rd_u64(b, 240464) in
@@ -1357,6 +1472,7 @@ effect(mmap) fn occ_reap_shard_step(reclaimed:int, sh:int, ctx:int) -> int =
    let wde = occ_tel_inc(b + (wsh & 0), sh, 32) in
    iterate(occ_reap_slot_step, 1024, reclaimed, ctx + (wde & 0)));
 
+/// Reaps expired leases across shards and marks dirty flags.
 effect(mmap) fn occ_reap_expired_dirty(b:int, now_tick:int) -> int =
   let ctx = b + 243712 in
   let w0 = occ_wr_u64(ctx, 0, b) in
@@ -1364,6 +1480,7 @@ effect(mmap) fn occ_reap_expired_dirty(b:int, now_tick:int) -> int =
   let w2 = occ_wr_u64(ctx, 16, now_tick) in
   iterate(occ_reap_shard_step, 64, 0, ctx + ((w0 + w1 + w2) & 0));
 
+/// Runs the lease renewal and expiration reaping selftest.
 effect(mmap) fn occ_run_lease_reap_selftest(b:int) -> int =
   let tr = occ_tel_reset(b) in
   let base_ptr = b + 3472 in
@@ -1392,17 +1509,20 @@ effect(mmap) fn occ_run_lease_reap_selftest(b:int) -> int =
   ((st1 != 0 || st2 != 1) ? 45 :
   (r3 != 0 ? 46 : 0)))));
 
+/// Accumulates one shard telemetry counter into a running sum.
 effect(mmap) fn occ_tel_sum_step(acc:int, sh:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let field_off = occ_rd_u64(ctx, 8) in
   acc + occ_rd_u64(occ_tel_ptr(b, sh), field_off);
 
+/// Returns the sum of a telemetry metric across all shards.
 effect(mmap) fn occ_tel_sum(b:int, field_off:int) -> int =
   let ctx = b + 243712 in
   let w0 = occ_wr_u64(ctx, 0, b) in
   let w1 = occ_wr_u64(ctx, 8, field_off) in
   iterate(occ_tel_sum_step, 64, 0, ctx + ((w0 + w1) & 0));
 
+/// Tracks the shard with the highest contention count.
 effect(mmap) fn occ_tel_hot_shard_step(best:int, sh:int, b:int) -> int =
   let best_sh = best & 63 in
   let best_v = best >> 8 in
@@ -1410,6 +1530,7 @@ effect(mmap) fn occ_tel_hot_shard_step(best:int, sh:int, b:int) -> int =
   let cur_v = occ_rd_u64(tp, 0) + occ_rd_u64(tp, 8) + occ_rd_u64(tp, 16) + occ_rd_u64(tp, 24) in
   cur_v > best_v ? ((cur_v << 8) | sh) : best;
 
+/// Runs the OCC telemetry aggregation and hot-shard selftest.
 effect(mmap, fs_rw) fn occ_run_telemetry_selftest(b:int) -> int =
   let tr = occ_tel_reset(b) in
   let base_ptr = b + 3472 in
@@ -1482,6 +1603,7 @@ effect(mmap, fs_rw) fn occ_run_telemetry_selftest(b:int) -> int =
 //   b + 244032 .. 244095 : baseline TREE_HEAD hex64
 //   b + 244096 .. 244159 : post-compact TREE_HEAD hex64
 
+/// Checks whether argv[1] equals --daemon-cycle-selftest.
 effect(mmap) fn occ_is_daemon_cycle_selftest(p:int) -> int =
   // "--daemon-cycle-selftest" (23 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 &&
@@ -1493,6 +1615,7 @@ effect(mmap) fn occ_is_daemon_cycle_selftest(p:int) -> int =
    buf_byte(p, 18) == 102 && buf_byte(p, 19) == 116 && buf_byte(p, 20) == 101 &&
    buf_byte(p, 21) == 115 && buf_byte(p, 22) == 116 && buf_byte(p, 23) == 0) ? 1 : 0;
 
+/// Runs a simulated daemon acquire/renew/reap/compact cycle selftest.
 effect(mmap, fs_rw, fs_ro) fn occ_run_daemon_cycle_selftest(b:int, dir_ptr:int) -> int =
   // Step 1: Write 8 WAL segments
   let wr = occ_run_wal_write_segs_n(b, dir_ptr, 8) in
@@ -1532,6 +1655,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_daemon_cycle_selftest(b:int, dir_ptr:int) 
 //   b + 245800 .. 246311 : JSON stdout buffer (512 B)
 //   b + 246312 .. 246351 : iterative decimal reverse digit buffer (40 B)
 
+/// Checks whether argv[1] equals --swarm1000-bench.
 effect(mmap) fn occ_is_swarm1000_bench(p:int) -> int =
   // "--swarm1000-bench" (17 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
@@ -1541,22 +1665,26 @@ effect(mmap) fn occ_is_swarm1000_bench(p:int) -> int =
    buf_byte(p, 12) == 98 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 110 &&
    buf_byte(p, 15) == 99 && buf_byte(p, 16) == 104 && buf_byte(p, 17) == 0) ? 1 : 0;
 
+/// Returns the monotonic clock timestamp in nanoseconds.
 effect(mmap, clock_gettime) fn occ_now_ns(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 240256) in
   occ_rd_u64(b + 240256, 0) * 1000000000 + occ_rd_u64(b + 240256, 8);
 
+/// Maps a latency sample in microseconds to a histogram bin.
 effect(pure) fn occ_wide_us_to_bin(us:int) -> int =
   us < 64 ? us :
   (us < 1088 ? (64 + ((us - 64) / 16)) :
   (us < 17472 ? (128 + ((us - 1088) / 256)) :
   (let b = 192 + ((us - 17472) / 2048) in b > 255 ? 255 : b)));
 
+/// Maps a histogram bin index back to its microsecond bucket bound.
 fn occ_wide_bin_to_us(bin:int) -> int =
   bin < 64 ? bin :
   (bin < 128 ? (64 + ((bin - 64) * 16)) :
   (bin < 192 ? (1088 + ((bin - 128) * 256)) :
    (17472 + ((bin - 192) * 2048))));
 
+/// Increments the histogram bin for a measured latency sample.
 effect(mmap) fn occ_hist_add(b:int, dt_ns:int) -> int =
   let us = dt_ns <= 0 ? 0 : (dt_ns / 1000) in
   let prev_max = occ_rd_u64(b, 249048) in
@@ -1565,6 +1693,7 @@ effect(mmap) fn occ_hist_add(b:int, dt_ns:int) -> int =
   let off = 247000 + (bin * 8) in
   occ_wr_u64(b + (wm & 0), off, occ_rd_u64(b, off) + 1);
 
+/// Accumulates histogram bin counts toward a target percentile.
 effect(mmap) fn occ_hist_pct_step(st:int, bin:int, ctx:int) -> int =
   let found = (st >> 40) & 1 in
   found == 1 ? st :
@@ -1573,6 +1702,7 @@ effect(mmap) fn occ_hist_pct_step(st:int, bin:int, ctx:int) -> int =
    let cum = (st & 4294967295) + occ_rd_u64(b, 247000 + (bin * 8)) in
    cum >= target ? ((1 << 40) | (bin << 32) | cum) : cum);
 
+/// Computes the approximate percentile latency from the histogram.
 effect(mmap) fn occ_hist_pct(b:int, target:int) -> int =
   let ctx = b + 243712 in
   let w0 = occ_wr_u64(ctx, 0, b) in
@@ -1580,6 +1710,7 @@ effect(mmap) fn occ_hist_pct(b:int, target:int) -> int =
   let res = iterate(occ_hist_pct_step, 256, 0, ctx + ((w0 + w1) & 0)) in
   occ_wide_bin_to_us((res >> 32) & 255);
 
+/// Emits one reversed decimal digit during u64 formatting.
 effect(mmap) fn occ_dec_rev_step(st:int, _i:int, tmp:int) -> int =
   let done = (st >> 48) & 1 in
   done == 1 ? st :
@@ -1589,12 +1720,14 @@ effect(mmap) fn occ_dec_rev_step(st:int, _i:int, tmp:int) -> int =
    let nv = v / 10 in
    nv == 0 ? ((1 << 48) | ((cnt + 1) << 40)) : (((cnt + 1) << 40) | nv));
 
+/// Copies one formatted decimal digit into the output buffer.
 effect(mmap) fn occ_dec_emit_step(pos:int, i:int, ctx:int) -> int =
   let dst = occ_rd_u64(ctx, 0) in
   let tmp = occ_rd_u64(ctx, 8) in
   let cnt = occ_rd_u64(ctx, 16) in
   occ_put_byte(dst, pos, buf_byte(tmp, cnt - 1 - i));
 
+/// Formats an unsigned 64-bit integer as decimal ASCII into buf.
 effect(mmap) fn occ_put_u64_dec(b:int, dst:int, pos:int, n:int) -> int =
   n == 0 ? occ_put_byte(dst, pos, 48) :
   (let tmp = b + 246312 in
@@ -1606,6 +1739,7 @@ effect(mmap) fn occ_put_u64_dec(b:int, dst:int, pos:int, n:int) -> int =
    let w2 = occ_wr_u64(ctx, 16, cnt) in
    iterate(occ_dec_emit_step, cnt, pos, ctx + ((w0 + w1 + w2) & 0)));
 
+/// Runs one disjoint-key iteration of the swarm-1000 benchmark.
 effect(mmap, clock_gettime) fn occ_bench_disjoint_step(st:int, i:int, b:int) -> int =
   let sym = 2001 + i in
   let sh = occ_shard_id(sym, 63) in
@@ -1616,6 +1750,7 @@ effect(mmap, clock_gettime) fn occ_bench_disjoint_step(st:int, i:int, b:int) -> 
   let _t = rc == 0 ? occ_tel_inc(b, sh, 0) : occ_tel_inc(b, sh, 8) in
   rc != 0 ? (st + 1) : st;
 
+/// Runs one skewed-key iteration of the swarm-1000 benchmark.
 effect(mmap, clock_gettime) fn occ_bench_skewed_step(st:int, i:int, b:int) -> int =
   let t0 = occ_now_ns(b) in
   let rc = (i % 10 == 0) ?
@@ -1641,6 +1776,7 @@ effect(mmap, clock_gettime) fn occ_bench_skewed_step(st:int, i:int, b:int) -> in
   let _h = occ_hist_add(b, t1 - t0) in
   st + (rc & 0);
 
+/// Executes the swarm-1000 OCC throughput and latency benchmark.
 effect(mmap, fs_rw, clock_gettime) fn occ_run_swarm1000_bench(b:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let tr = occ_tel_reset(b + (ih & 0)) in
@@ -1716,6 +1852,7 @@ effect(mmap, fs_rw, clock_gettime) fn occ_run_swarm1000_bench(b:int) -> int =
 //   +16 .. +79 : SHA-256 lowercase hex digest over payload (64 B)
 // Payload: rec_count * 176 B canonical WAL lines (2-pass per shard preserving TREE_HEAD)
 
+/// Checks whether argv[1] equals --snapshot-export.
 effect(mmap) fn occ_is_snapshot_export(p:int) -> int =
   // "--snapshot-export" (17 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
@@ -1725,6 +1862,7 @@ effect(mmap) fn occ_is_snapshot_export(p:int) -> int =
    buf_byte(p, 12) == 120 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 111 &&
    buf_byte(p, 15) == 114 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --snapshot-import.
 effect(mmap) fn occ_is_snapshot_import(p:int) -> int =
   // "--snapshot-import" (17 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
@@ -1734,6 +1872,7 @@ effect(mmap) fn occ_is_snapshot_import(p:int) -> int =
    buf_byte(p, 12) == 109 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 111 &&
    buf_byte(p, 15) == 114 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --cross-epoch-gc-selftest.
 effect(mmap) fn occ_is_cross_epoch_gc_selftest(p:int) -> int =
   // "--cross-epoch-gc-selftest" (25 bytes + NUL)
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
@@ -1746,16 +1885,19 @@ effect(mmap) fn occ_is_cross_epoch_gc_selftest(p:int) -> int =
    buf_byte(p, 21) == 116 && buf_byte(p, 22) == 101 && buf_byte(p, 23) == 115 &&
    buf_byte(p, 24) == 116 && buf_byte(p, 25) == 0) ? 1 : 0;
 
+/// Writes the snapshot file magic header into buf.
 effect(mmap) fn occ_snap_write_magic(hdr:int) -> int =
   let p6 = occ_put_u64(hdr, 0, 13599040299291463, 7) in
   occ_put_byte(hdr, p6, 49);
 
+/// Validates the snapshot file magic header bytes.
 effect(mmap) fn occ_snap_magic_ok(hdr:int) -> int =
   (buf_byte(hdr, 0) == 71 && buf_byte(hdr, 1) == 83 &&
    buf_byte(hdr, 2) == 83 && buf_byte(hdr, 3) == 78 &&
    buf_byte(hdr, 4) == 65 && buf_byte(hdr, 5) == 80 &&
    buf_byte(hdr, 6) == 48 && buf_byte(hdr, 7) == 49) ? 1 : 0;
 
+/// Exports the full OCC shard table to a snapshot file.
 effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_export(b:int, path_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let base_ptr = b + 3472 in
@@ -1789,6 +1931,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_export(b:int, path_ptr:int) -> in
   let wrc = occ_wal_write_atomic(b + (cs & 0), path_ptr, wb, 80 + l3) in
   wrc != 0 ? wrc : occ_emit_tree_head(b, 1);
 
+/// Imports and validates a full OCC snapshot file.
 effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_import(b:int, path_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let fd = sys_openat(0 - 100, path_ptr, 524288, 0) in
@@ -1816,6 +1959,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_import(b:int, path_ptr:int) -> in
         (occ_get_tier(b, sc, 5001) != 2 || occ_get_epoch(b, sc, 5001) != 3 || occ_get_blast_deps(b, sc, 5001) != 21) ? 10 :
         occ_emit_tree_head(b, 1)))))));
 
+/// Garbage-collects one expired tombstone slot if below watermark.
 effect(mmap) fn occ_gc_tombstone_slot_step(gc_cnt:int, idx:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let sh = occ_rd_u64(ctx, 8) in
@@ -1835,10 +1979,12 @@ effect(mmap) fn occ_gc_tombstone_slot_step(gc_cnt:int, idx:int, ctx:int) -> int 
      gc_cnt + 1 + ((w0 + w1 + w2 + w3 + w4 + w5) & 0)) :
     gc_cnt;
 
+/// Runs tombstone GC across all slots in a shard.
 effect(mmap) fn occ_gc_tombstone_shard_step(gc_cnt:int, sh:int, ctx:int) -> int =
   let wsh = occ_wr_u64(ctx, 8, sh) in
   iterate(occ_gc_tombstone_slot_step, 1024, gc_cnt, ctx + (wsh & 0));
 
+/// Runs the cross-epoch tombstone garbage-collection selftest.
 effect(mmap) fn occ_run_cross_epoch_gc_selftest(b:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let base_ptr = b + 3472 in
@@ -1876,6 +2022,7 @@ effect(mmap) fn occ_run_cross_epoch_gc_selftest(b:int) -> int =
 // =========================================================================
 // 0013: Incremental Delta-Snapshot (GSSNAP02) + Adaptive Backpressure (429)
 // =========================================================================
+/// Checks whether argv[1] equals --delta-export.
 effect(mmap) fn occ_is_delta_export(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
    buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 &&
@@ -1884,6 +2031,7 @@ effect(mmap) fn occ_is_delta_export(p:int) -> int =
    buf_byte(p, 11) == 111 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 &&
    buf_byte(p, 14) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --delta-import.
 effect(mmap) fn occ_is_delta_import(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
    buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 &&
@@ -1892,6 +2040,7 @@ effect(mmap) fn occ_is_delta_import(p:int) -> int =
    buf_byte(p, 11) == 111 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 &&
    buf_byte(p, 14) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --snapshot-full-delta.
 effect(mmap) fn occ_is_snapshot_full_delta(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
    buf_byte(p, 2) == 115 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 97 &&
@@ -1904,6 +2053,7 @@ effect(mmap) fn occ_is_snapshot_full_delta(p:int) -> int =
    buf_byte(p, 23) == 108 && buf_byte(p, 24) == 116 && buf_byte(p, 25) == 97 &&
    buf_byte(p, 26) == 0) ? 1 : 0;
 
+/// Checks whether argv[1] equals --backpressure-selftest.
 effect(mmap) fn occ_is_backpressure_selftest(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
    buf_byte(p, 2) == 98 && buf_byte(p, 3) == 97 && buf_byte(p, 4) == 99 &&
@@ -1915,6 +2065,7 @@ effect(mmap) fn occ_is_backpressure_selftest(p:int) -> int =
    buf_byte(p, 20) == 101 && buf_byte(p, 21) == 115 && buf_byte(p, 22) == 116 &&
    buf_byte(p, 23) == 0) ? 1 : 0;
 
+/// Writes the delta-snapshot magic header into buf.
 effect(mmap) fn occ_delta_write_magic(hdr:int) -> int =
   let w0 = buf_set_byte(hdr, 0, 71) in
   let w1 = buf_set_byte(hdr, 1, 83) in
@@ -1926,12 +2077,14 @@ effect(mmap) fn occ_delta_write_magic(hdr:int) -> int =
   let w7 = buf_set_byte(hdr, 7, 50) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
+/// Validates the delta-snapshot magic header bytes.
 effect(mmap) fn occ_delta_magic_ok(hdr:int) -> int =
   (buf_byte(hdr, 0) == 71 && buf_byte(hdr, 1) == 83 &&
    buf_byte(hdr, 2) == 83 && buf_byte(hdr, 3) == 78 &&
    buf_byte(hdr, 4) == 65 && buf_byte(hdr, 5) == 80 &&
    buf_byte(hdr, 6) == 48 && buf_byte(hdr, 7) == 50) ? 1 : 0;
 
+/// Runs the combined full-snapshot plus delta replay flow.
 effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_full_plus_delta(b:int, path_ptr:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let base_ptr = b + 3472 in
@@ -1965,6 +2118,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_snapshot_full_plus_delta(b:int, path_ptr:i
   let wrc = occ_wal_write_atomic(b + (cs & 0), path_ptr, wb, 80 + l5) in
   wrc != 0 ? wrc : occ_emit_tree_head(b, 1);
 
+/// Exports modified slots since a base epoch as a delta file.
 effect(mmap, fs_rw, fs_ro) fn occ_run_delta_export(b:int, base_path:int, delta_path:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let base_ptr = b + 3472 in
@@ -2013,6 +2167,7 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_delta_export(b:int, base_path:int, delta_p
    let wrc2 = occ_wal_write_atomic(b + (csh & 0), delta_path, db, 160 + d2) in
    wrc2 != 0 ? wrc2 : occ_emit_tree_head(b, 1));
 
+/// Applies a validated delta snapshot onto the current table.
 effect(mmap, fs_rw, fs_ro) fn occ_run_delta_import(b:int, base_path:int, delta_path:int) -> int =
   let ih = occ_init_shard_heads(b) in
   let fd1 = sys_openat(0 - 100, base_path, 524288, 0) in
@@ -2066,15 +2221,19 @@ effect(mmap, fs_rw, fs_ro) fn occ_run_delta_import(b:int, base_path:int, delta_p
               occ_get_blast_deps(b, sc2, 5002) != 9) ? 10 :
              occ_emit_tree_head(b, 1))))))))))));
 
+/// Resets the EWMA backpressure controller state.
 effect(mmap) fn occ_bp_reset(b:int) -> int =
   occ_fill_byte(b, b + 250000, 0, 1024);
 
+/// Returns the current EWMA contention estimate.
 effect(mmap) fn occ_bp_get_ewma(b:int, sh:int) -> int =
   occ_rd_u64(b + 250000, (sh & 63) * 8);
 
+/// Returns the total count of shed requests.
 effect(mmap) fn occ_bp_get_shed(b:int, sh:int) -> int =
   occ_rd_u64(b + 250512, (sh & 63) * 8);
 
+/// Updates the EWMA contention estimate with a new observation.
 effect(mmap) fn occ_bp_update(b:int, sh:int, contended:int) -> int =
   let o = (sh & 63) * 8 in
   let old = occ_rd_u64(b + 250000, o) in
@@ -2083,6 +2242,7 @@ effect(mmap) fn occ_bp_update(b:int, sh:int, contended:int) -> int =
   let _w = occ_wr_u64(b + 250000, o, next) in
   next;
 
+/// Applies backpressure admission control returning 1 (admit) or 0 (shed).
 effect(mmap) fn occ_bp_admit(b:int, sh:int, thresh:int) -> int =
   let ew = occ_bp_get_ewma(b, sh) in
   ew >= thresh ?
@@ -2092,19 +2252,24 @@ effect(mmap) fn occ_bp_admit(b:int, sh:int, thresh:int) -> int =
      429) :
     0;
 
+/// Simulates one hot-shard burst request in backpressure selftest.
 effect(mmap) fn occ_bp_hot_burst_step(acc:int, _i:int, b:int) -> int =
   occ_bp_update(b, 57, 1) + (acc & 0);
 
+/// Verifies shedding behavior during sustained hot-shard burst.
 effect(mmap) fn occ_bp_hot_shed_step(shed:int, _i:int, b:int) -> int =
   occ_bp_admit(b, 57, 650) == 429 ? (shed + 1) : shed;
 
+/// Verifies cold-shard requests remain admitted under hot burst.
 effect(mmap) fn occ_bp_cold_admit_step(adm:int, _i:int, b:int) -> int =
   let _u = occ_bp_update(b, 12, 0) in
   occ_bp_admit(b, 12, 650) == 0 ? (adm + 1) : adm;
 
+/// Simulates calm decay ticks in backpressure selftest.
 effect(mmap) fn occ_bp_calm_step(acc:int, _i:int, b:int) -> int =
   occ_bp_update(b, 57, 0) + (acc & 0);
 
+/// Runs the EWMA backpressure admission and recovery selftest.
 effect(mmap, fs_rw) fn occ_run_backpressure_selftest(b:int) -> int =
   let _rz = occ_bp_reset(b) in
   let ew_peak = iterate(occ_bp_hot_burst_step, 12, 0, b) in
@@ -2135,6 +2300,7 @@ effect(mmap, fs_rw) fn occ_run_backpressure_selftest(b:int) -> int =
     let wr = sys_write(1, j, p70) in
     wr == p70 ? 0 : 6))));
 
+/// Entry point for the pure-GS zero-libc swarm OCC lease store CLI.
 effect(mmap, fs_rw, fs_ro, getdents64, clock_gettime, exit_group) fn main(x:int) -> int =
   let b = sys_mmap_rw(33554432) in
   b <= 0 ? sys_exit(2) :
