@@ -359,10 +359,11 @@ fn parse_params_step(b:int, i:int) -> int =
               wr32(b, ent + 12, np + 1)
             ) : 0 in
             let p2 = _sp != 999999999 ? skip_ws(b, e_id, lim) : e_id in
-            let p3 = (p2 < lim && gb(b, 2621440 + p2) == 58) ? (
-              scan_ident_end(b, skip_ws(b, p2 + 1, lim), lim)
-            ) : p2 in
-            b_wr64(b, 64, p3)
+            let t_start = (p2 < lim && gb(b, 2621440 + p2) == 58) ? skip_ws(b, p2 + 1, lim) : p2 in
+            let p3 = (p2 < lim && gb(b, 2621440 + p2) == 58) ? scan_ident_end(b, t_start, lim) : p2 in
+            let _ir = (np == 0 && p2 < lim && gb(b, 2621440 + p2) == 58 &&
+                       is_kw4(b, t_start, p3 - t_start, 105, 110, 116, 115) == 1) ? wr32(b, ent + 76, 1) : 0 in
+            b_wr64(sq(b, _ir), 64, p3)
           ) : (b_wr64(b, 64, p1 + 1))
         )
       )
@@ -393,25 +394,11 @@ fn scan_beq(b:int, pos:int, lim:int) -> int =
   rd64(iterate(scan_beq_step, 1024, sq(b, wr64(b, 64, pos) + wr64(b, 56, lim))), 64);
 
 effect(mmap)
-fn skip_effect_prefix(b:int, p:int, lim:int) -> int =
-  (p + 7 < lim &&
-   gb(b, 2621440 + p) == 101 && gb(b, 2621440 + p + 1) == 102 &&
-   gb(b, 2621440 + p + 2) == 102 && gb(b, 2621440 + p + 3) == 101 &&
-   gb(b, 2621440 + p + 4) == 99 && gb(b, 2621440 + p + 5) == 116) ? (
-    let p_lp = skip_ws(b, p + 6, lim) in
-    (p_lp < lim && gb(b, 2621440 + p_lp) == 40) ? (
-      let p_rp = scan_until_char(b, p_lp + 1, lim, 41) in
-      p_rp < lim ? skip_ws(b, p_rp + 1, lim) : p
-    ) : p
-  ) : p;
-
-effect(mmap)
 fn parse_fns_step(b:int, i:int) -> int =
   let p = rd64(b, 176) in
   let lim = rd64(b, 168) in
   p >= lim ? b : (
-    let p1_0 = skip_ws(b, p, lim) in
-    let p1 = skip_effect_prefix(b, p1_0, lim) in
+    let p1 = skip_ws(b, p, lim) in
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
       (p1 + 2 < lim &&
        gb(b, 2621440 + p1) == 102 &&
@@ -423,7 +410,7 @@ fn parse_fns_step(b:int, i:int) -> int =
         let fn_idx = rd64(b, 48) in
         (nlen <= 0 || fn_idx >= 1040) ? (b_wr64(b, 176, e_nm + 1)) : (
           let ent = 2097152 + fn_idx * 128 in
-          let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr64(b, 120, fn_idx) in
+          let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr32(b, ent + 76, 0) + wr64(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 2621440 + p3) == 40) ? (
             let bp = iterate(parse_params_step, 32, sq(b, wr64(b, 64, p3 + 1) + wr64(b, 56, lim) + wr64(b, 224, 0))) in
@@ -1379,6 +1366,19 @@ fn emit_stdin_frame_abi(b:int, nparams:int) -> int =
   iterate(copy_stdin_param_step, nparams, b4);
 
 effect(mmap)
+fn emit_q(b:int, v:int) -> int =
+  let pos = rd64(b, 128) in
+  sq(b, wr64(b, 262144 + pos, v) + wr64(b, 128, pos + 8));
+
+effect(mmap)
+fn emit_region_main_prologue(b:int) -> int =
+  emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(b, 4031104840), 9598991174984), 5189571734340120832), 5243880225011318917), -1126591186434276823), -323898492573743800), 197890643933069312), 995224453120), -1819092653857831665), -4972201515474008060), 9774937543802883), -271534456832), 10689254082047), 898961279308599040), 65223029759673023), 5195053112587386880), -8264632483530123123), -2123081161939033300), -58054003444760248), 5190537935879406863), 3597672149231912449), 7154265416867073225), 5245291178668100932), -550132633147031041);
+
+effect(mmap)
+fn emit_region_main_epilogue(b:int) -> int =
+  emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(b, -548441567794739112), 4128896174493830478), -8556334596654006815), -1230676770986881724), -4519113146737194676), -4683743612436479262), -8842812306359320575), 2974845262683995840), -1402509818641023038), -8029759185026497699);
+
+effect(mmap)
 fn save_param_step(b:int, i:int) -> int =
   let disp = (256 - (i + 1) * 8) & 255 in
   let d32 = 0 - (i + 1) * 8 in
@@ -1495,6 +1495,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let body_off = rd32(b, ent + 16) in
     let body_len = rd32(b, ent + 20) in
     let is_blk = rd32(b, ent + 72) in
+    let is_region_main = (sid == 0 && nparams == 1 && rd32(b, ent + 76) == 1) ? 1 : 0 in
     let _rst =
       wr64(b, 120, fn_idx) +
       wr64(b, 128, 0) +
@@ -1506,15 +1507,15 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 1024) in
-    let b2 = (sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams) : iterate(save_param_step, nparams, b1) in
+    let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams) : iterate(save_param_step, nparams, b1)) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len))) in
       // Fallback epilogue (return 0 if control reaches end without explicit return)
       emit_b4(emit_b4(b3, 49, 192, 72, 137), 236, 93, 195, 144)
     ) : (
       let b3 = compile_expr_range(b2, body_off, body_off + body_len) in
-      // Epilogue: pop rax; mov rsp, rbp; pop rbp; ret
-      emit_b6(b3, 88, 72, 137, 236, 93, 195)
+      // Epilogue: region_main writes i32[] to stdout & returns 0
+      is_region_main == 1 ? emit_region_main_epilogue(b3) : emit_b6(b3, 88, 72, 137, 236, 93, 195)
     ) in
     rd64(b5, 72) != 0 ? b5 : (
       let code_len = rd64(b5, 128) in
