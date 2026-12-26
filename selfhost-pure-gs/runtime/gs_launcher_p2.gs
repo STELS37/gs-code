@@ -99,6 +99,7 @@ fn S_ERR_COP(m:int) -> int = m + 9216;
 fn S_NL(m:int) -> int = m + 9232;
 fn S_ERR_CLI_NO_EFF(m:int) -> int = m + 9248;
 fn S_OPT_ISO(m:int) -> int = m + 9312;
+fn S_OPT_GD(m:int) -> int = m + 9328;
 fn S_B_BND(m:int) -> int = m + 9344;
 fn S_CMD_BND(m:int) -> int = m + 9376;
 fn S_ERR_BND(m:int) -> int = m + 9392;
@@ -257,6 +258,12 @@ fn init_S_OPT_ISO(m:int) -> int =
   let _w1 = wr32(m, 9316, 1952541807) in
   let _w2 = wr_b(m, 9320, 101) in
   let _w3 = wr_b(m, 9321, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+effect(mmap)
+fn init_S_OPT_GD(m:int) -> int =
+  let _w0 = wr32(m, 9328, 1701260589) in
+  let _w1 = wr32(m, 9332, 1768172910) in
+  let _w2 = wr_b(m, 9336, 114) in
+  let _w3 = wr_b(m, 9337, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_CLI(m:int) -> int =
   let _w0 = wr32(m, 8392, 1818438957) in
@@ -592,6 +599,7 @@ fn init_strings(m:int) -> int =
   let _s = init_S_OPT_ZO(_s) in
   let _s = init_S_OPT_NI(_s) in
   let _s = init_S_OPT_ISO(_s) in
+  let _s = init_S_OPT_GD(_s) in
   let _s = init_S_OPT_CLI(_s) in
   let _s = init_S_OPT_WR(_s) in
   let _s = init_S_OPT_FD(_s) in
@@ -1127,6 +1135,7 @@ fn find_gen_env_step(c:int, _i:int) -> int =
 
 effect(mmap)
 fn resolve_gen_dir(m:int) -> int =
+  (rd64(m, 96) != 0) ? m :
   let _def = wr64(m, 96, S_DEF_GEN(m)) in
   let ep = cli_envp() in
   (ep <= 0) ? _def :
@@ -1153,6 +1162,7 @@ fn parse_arg_step(m:int, _k:int) -> int =
   (s_eq(a, S_OPT_ZO(m), m) == 1)  ? wr64(wr64(m, 40, 1), 128, i + 1) :
   (s_eq(a, S_OPT_NI(m), m) == 1)  ? wr64(wr64(m, 48, 0), 128, i + 1) :
   (s_eq(a, S_OPT_ISO(m), m) == 1) ? wr64(wr64(m, 48, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_GD(m), m) == 1)  ? ((i + 1 >= argc) ? die(S_USAGE(m), 2, m) : wr64(wr64(m, 96, cli_argv_ptr(i + 1)), 128, i + 2)) :
   (s_eq(a, S_OPT_CLI(m), m) == 1) ? wr64(wr64(m, 64, 1), 128, i + 1) :
   (s_eq(a, S_OPT_WR(m), m) == 1)  ? wr64(wr64(m, 72, 1), 128, i + 1) :
   (s_eq(a, S_OPT_FD(m), m) == 1)  ? wr64(wr64(m, 80, 1), 128, i + 1) :
@@ -1199,6 +1209,7 @@ fn run_s5_and_write(m:int) -> int =
   let elf_buf = sys_mmap_rw(page_align(elf_len)) in
   (elf_buf < 0 && elf_buf >= -4095) ? die(S_ERR_MMAP(m), 1, m) :
   let _un = unpack_s5_elf(elf_buf, s5_out + 256, elf_len, m) in
+  (rd_i32(elf_buf + (_un & 0), 0) != 1179403647) ? die(S_ERR_S5(m), 1, m) :
   let out_path = rd64(m, 120) in
   let fd = sys_openat(-100, out_path + (_un & 0), 131649, 448) in
   (fd < 0) ? die(S_ERR_OOP(m), 1, m) :
@@ -1462,7 +1473,7 @@ fn main(argc_in:int) -> int =
   let argc = cli_argc() in
   (argc < 3) ? die(S_USAGE(m0), 2, m0) :
   let _st = wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(m0, 0, -1), 8, 1), 16, 0), 24, 0), 32, 1), 40, 0), 48, 0), 56, 0), 64, 0), 72, 0), 80, 0), 88, 0), 104, argc), 112, cli_argv_ptr(1)), 120, cli_argv_ptr(2)), 128, 3) in
-  let _pd = wr64(wr64(_st, 136, 0), 368, 0) in
+  let _pd = wr64(wr64(wr64(_st, 96, 0), 136, 0), 368, 0) in
   let _g0 = wr64(o_geo(m0), 0, 32) in
   let _pa = iterate(parse_arg_step, argc, _pd + (_g0 & 0)) in
   run_pipeline(_pa);
