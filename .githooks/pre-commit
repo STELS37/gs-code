@@ -326,7 +326,10 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/
       }
     ' "$_cf")"
     if [ -n "$_bad" ]; then
-      echo "CLI_FLAG_NULL_TERM_GUARD_FAIL missing NUL/len terminator: $_bad" >&2
+      echo "CLI_FLAG_NULL_TERM_GUARD_FAIL" >&2
+      echo "  WHAT: CLI flag prefix check without NUL/length terminator at $_bad" >&2
+      echo "  WHY:  Prefix-only matching falsely accepts longer flags (Invariant #4, fail-closed CLI)." >&2
+      echo "  FIX:  Add buf_byte(p, len) == 0 or exact cstr_len(p) == len check in the condition, then re-stage." >&2
       exit 1
     fi
   done
@@ -343,7 +346,7 @@ for path in sys.argv[1:]:
     data = subprocess.check_output(["git", "show", f":{path}"])
     fffd = data.count(b"\xef\xbf\xbd")
     if fffd > 0:
-        print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: utf8_fffd={fffd}", file=sys.stderr)
+        print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} contains {fffd} UTF-8 U+FFFD replacement byte(s)\n  WHY:  Corrupted bundle bytes break deterministic gate archives (Invariant #1/#5)\n  FIX:  Restore {path} from HEAD (git show HEAD:{path}) or regenerate, then re-stage.", file=sys.stderr)
         bad = 1
     if path == "selfhost-pure-gs/gates-archive.gsbundle":
         nl1 = data.find(b"\n")
@@ -357,20 +360,20 @@ for path in sys.argv[1:]:
             if nl < 0: break
             parts = data[pos:nl].decode("utf-8", "replace").split("\t")
             if len(parts) != 3:
-                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: bad_hdr pos={pos}", file=sys.stderr)
+                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} malformed entry header at byte {pos}\n  WHY:  Archive framing must be exact path\\tsize\\tsha256 (Invariant #4)\n  FIX:  Regenerate {path} cleanly and verify header tab fields, then re-stage.", file=sys.stderr)
                 bad = 1; break
             ep, sz_s, h_exp = parts
             sz = int(sz_s)
             pos = nl + 1
             body = data[pos:pos+sz]
             if len(body) != sz or hashlib.sha256(body).hexdigest() != h_exp:
-                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: sha_or_len_mismatch entry={ep}", file=sys.stderr)
+                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} entry {ep} failed length or SHA-256 verification\n  WHY:  Archive integrity is fail-closed against silent truncation/corruption (Invariant #1/#5)\n  FIX:  Restore or rebuild entry {ep} with matching size and SHA-256, then re-stage.", file=sys.stderr)
                 bad = 1; break
             n += 1; s += sz; pos += sz
             if pos < len(data) and data[pos:pos+1] == b"\n":
                 pos += 1
         if n != cnt or s != tot:
-            print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: count={n}/{cnt} bytes={s}/{tot}", file=sys.stderr)
+            print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} totals mismatch count={n}/{cnt} bytes={s}/{tot}\n  WHY:  Header counts must match actual payload entries (Invariant #2/#4)\n  FIX:  Regenerate {path} header totals to match payload entries, then re-stage.", file=sys.stderr)
             bad = 1
 sys.exit(bad)
 GSB_PY
@@ -396,7 +399,10 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
     }
   ')"
   if [ -n "$_undoc" ]; then
-    echo "NEW_FN_DOC_GUARD_FAIL missing non-empty /// doc comment above new fn:" >&2
+    echo "NEW_FN_DOC_GUARD_FAIL" >&2
+    echo "  WHAT: New fn definition(s) missing non-empty /// doc comment directly above:" >&2
+    echo "  WHY:  Every new function must be self-describing for atlas sync and agents without context (Invariants #8/#9)." >&2
+    echo "  FIX:  Add a concise /// summary line immediately above each listed fn (no blank gap), then git add and re-commit:" >&2
     printf '%s\n' "$_undoc" >&2
     exit 1
   fi
@@ -410,7 +416,10 @@ if [ -f "$_hf" ]; then
     "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" \
     "CLI_FLAG_NULL_TERM_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "GUARD_SENTINEL_CHECK:"; do
     if ! grep -qF "# $_s" "$_hf"; then
-      echo "GUARD_SENTINEL_CHECK_FAIL missing pre-commit guard: $_s" >&2
+      echo "GUARD_SENTINEL_CHECK_FAIL" >&2
+      echo "  WHAT: Mandatory guard sentinel $_s missing from .githooks/pre-commit" >&2
+      echo "  WHY:  Prevents silent rollback of repo guards by stale copies (Invariant #3/#9)." >&2
+      echo "  FIX:  Run git fetch origin main && git checkout origin/main -- .githooks/pre-commit, then reapply only your change." >&2
       exit 1
     fi
   done
@@ -418,9 +427,14 @@ fi
 if [ -f "$_af" ]; then
   for _inv in "PQC-Only" "Language freedom" "zero_libc=1 DET=2/2" \
     "Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7" \
-    "Invariant #8 (Engineering Before Optimization)"; do
+    "Invariant #8 (Engineering Before Optimization)" \
+    "Invariant #9 (Revolutionary Engineer Mindset)" \
+    "Dumb-Agent-Proof Context Contract"; do
     if ! grep -qF "$_inv" "$_af"; then
-      echo "GUARD_SENTINEL_CHECK_FAIL missing atlas invariant: $_inv" >&2
+      echo "GUARD_SENTINEL_CHECK_FAIL" >&2
+      echo "  WHAT: Mandatory invariant $_inv missing from evolution/atlas-boot.txt" >&2
+      echo "  WHY:  Canonical boot invariants must not be dropped silently (Invariant #2/#3/#9)." >&2
+      echo "  FIX:  Run git fetch origin main && git checkout origin/main -- evolution/atlas-boot.txt, then re-commit." >&2
       exit 1
     fi
   done
