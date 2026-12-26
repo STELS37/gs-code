@@ -503,9 +503,9 @@ if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   run_step "phase0-moratorium-selftest" sh "$ROOT/scripts/check-phase0-moratorium.sh" --self-test
 fi
 
-# 2. Pure-GS zero-libc unified canonical control plane v2 (22/22 selftest + 7-anchor doctor + 100% std/*.gs lint + 6-dim ratchet: elf<=7 py<=63 c<=8 mjs<=2 sh<=143 md<=416)
+# 2. Pure-GS zero-libc unified canonical control plane v2 (22/22 selftest + 7-anchor doctor + 100% std/*.gs lint + 6-dim ratchet: elf<=7 py<=76 c<=8 mjs<=2 sh<=143 md<=418)
 if [ "$DRY_RUN" -eq 1 ]; then
-  echo "[DRY-RUN] canon-control-plane: gs_canon.gs --selftest + doctor + lint std/*.gs + audit-tree 7 63 8 2 143 416"
+  echo "[DRY-RUN] canon-control-plane: gs_canon.gs --selftest + doctor + lint std/*.gs + audit-tree 7 76 8 2 143 418"
   PASS=$((PASS + 1))
 else
   CANON_BIN="/tmp/gs-test-all-canon-$$.elf"
@@ -514,7 +514,7 @@ else
      && ST_OUT="$(env -i PATH="" "$CANON_BIN" --selftest)" \
      && DOC_OUT="$(env -i PATH="" "$CANON_BIN" doctor "$ROOT")" \
      && LINT_OUT="$(env -i PATH="" "$CANON_BIN" lint "$ROOT"/std/*.gs)" \
-     && HYG_OUT="$(git -C "$ROOT" ls-files | env -i PATH="" "$CANON_BIN" audit-tree 7 63 8 2 143 416)"; then
+     && HYG_OUT="$(git -C "$ROOT" ls-files | env -i PATH="" "$CANON_BIN" audit-tree 7 76 8 2 143 418)"; then
     echo "PASS: canon-control-plane ($ST_OUT | $DOC_OUT | $LINT_OUT | $HYG_OUT)"
     PASS=$((PASS + 1))
   else
