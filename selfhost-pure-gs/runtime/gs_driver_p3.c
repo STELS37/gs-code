@@ -688,12 +688,25 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
             u64 j = i;
             while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
             if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen) && !gs_known_intrinsic(buf, st, idlen)) {
-                int is_decl = (st >= 3 && buf[st - 1] == ' ' && buf[st - 2] == 'n' && buf[st - 3] == 'f');
+                u64 bk = st;
+                while (bk > 0 && (buf[bk - 1] == ' ' || buf[bk - 1] == '\t')) bk--;
+                int is_decl = (bk < st && bk >= 2 && buf[bk - 1] == 'n' && buf[bk - 2] == 'f' && (bk == 2 || !is_ident_ch(buf[bk - 3])));
                 if (is_decl) {
                     cur_fn_st = st;
                     cur_fn_len = idlen;
                 } else {
-                    if (cur_fn_len == idlen && gs_mem_eq(buf + st, buf + cur_fn_st, idlen)) {
+                    int is_self_rec = (cur_fn_len == idlen && gs_mem_eq(buf + st, buf + cur_fn_st, idlen));
+                    if (is_self_rec) {
+                        /* Only flag if there is no intervening non-space `=` before this call? Check header vs body: */
+                        u64 hd = cur_fn_st + cur_fn_len;
+                        int saw_eq = 0;
+                        while (hd < st) {
+                            if (buf[hd] == '=' && !(hd + 1 < st && buf[hd + 1] == '=') && !(hd > 0 && (buf[hd - 1] == '!' || buf[hd - 1] == '<' || buf[hd - 1] == '>'))) { saw_eq = 1; break; }
+                            hd++;
+                        }
+                        if (!saw_eq) is_self_rec = 0;
+                    }
+                    if (is_self_rec) {
                         u64 p = 0;
                         p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "direct_recursion:");
                         p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + st, idlen);
@@ -1304,7 +1317,26 @@ static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, c
     char src_atlas[256], dst_atlas[256];
     join_path(src_atlas, sizeof(src_atlas), in_gen_dir, "native-record-instruction-atlas.s32");
     join_path(dst_atlas, sizeof(dst_atlas), out_gen_dir, "native-record-instruction-atlas.s32");
-    if (copy_file_nofollow(src_atlas, dst_atlas, 0600) < 0) return 0;
+    if (copy_file_nofollow(src_atlas, dst_atlas, 0600) < 0) {
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        gs_arena_append_cstr(&g_out, "GS_ERR|E_BOOTSTRAP_MISSING_STAGE|");
+        gs_arena_append_cstr(&g_out, src_atlas);
+        gs_arena_append_cstr(&g_out, "|missing_native-record-instruction-atlas.s32\n");
+        gs_sys_write_all(2, g_out.base, g_out.pos);
+        return 0;
+    }
+    for (int i = 0; i < 5; i++) {
+        char p_chk[256];
+        join_path(p_chk, sizeof(p_chk), in_gen_dir, STAGES[i].bin);
+        if (sys_access(p_chk, 1) != 0) {
+            gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+            gs_arena_append_cstr(&g_out, "GS_ERR|E_BOOTSTRAP_MISSING_STAGE|");
+            gs_arena_append_cstr(&g_out, p_chk);
+            gs_arena_append_cstr(&g_out, "|expected_S1_to_S5_in_bootstrap_dir\n");
+            gs_sys_write_all(2, g_out.base, g_out.pos);
+            return 0;
+        }
+    }
 
     char out_paths[5][256];
     char bpaths[5][512];
@@ -1335,7 +1367,16 @@ static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, c
     }
     int ok = 1;
     for (int i = 0; i < 5; i++) {
-        if (!wait_exit_ok(pids[i])) ok = 0;
+        if (!wait_exit_ok(pids[i])) {
+            ok = 0;
+            gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+            gs_arena_append_cstr(&g_out, "GS_ERR|E_BOOTSTRAP_STAGE_FAIL|");
+            gs_arena_append_cstr(&g_out, label);
+            gs_arena_append_u8(&g_out, ':');
+            gs_arena_append_cstr(&g_out, STAGES[i].bin);
+            gs_arena_append_cstr(&g_out, "|stage_build_failed\n");
+            gs_sys_write_all(2, g_out.base, g_out.pos);
+        }
         if (btemps[i]) gs_sys_unlink(bpaths[i]);
     }
     if (ok) {
