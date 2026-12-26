@@ -4892,6 +4892,294 @@ fn wrk_cmd_inspect_live(b:int, req_len:int) -> int =
     )
   );
 
+effect(mmap)
+fn init_prp_pool_0(b:int) -> int =
+  let w0 = wr64(b, 429056, 7022078772697526319) in
+  let w1 = wr64(w0, 429064, 29548) in
+  let w2 = wr64(w1, 429072, 7022078772697526319) in
+  let w3 = wr64(w2, 429080, 3346294868894774124) in
+  let w4 = wr64(w3, 429088, 0) in
+  let w5 = wr64(w4, 429096, 7022078772697526319) in
+  let w6 = wr64(w5, 429104, 3109740) in
+  let w7 = wr64(w6, 429112, 474316237358) in
+  let w8 = wr64(w7, 429120, 4189021028785791611) in
+  let w9 = wr64(w8, 429128, 8246140857220036386) in
+  let w10 = wr64(w9, 429136, 3180223452681302127) in
+  let w11 = wr64(w10, 429144, 2482456962322952994) in
+  let w12 = wr64(w11, 429152, 8317990660740227642) in
+  let w13 = wr64(w12, 429160, 7953752912891634789) in
+  let w14 = wr64(w13, 429168, 4189020869821362020) in
+  let w15 = wr64(w14, 429176, 34) in
+  let w16 = wr64(w15, 429184, 8027775661515090978) in
+  let w17 = wr64(w16, 429192, 8531350561545134706) in
+  let w18 = wr64(w17, 429200, 16363406360146793) in
+  let w19 = wr64(w18, 429208, 7310874250626346109) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+
+effect(mmap)
+fn init_prp_pool_1(b:int) -> int =
+  let w0 = wr64(b, 429216, 975336563) in
+  let w1 = wr64(w0, 429224, 2685) in
+  let w2 = wr64(w1, 429232, 7022364309382498939) in
+  let w3 = wr64(w2, 429240, 8080056115514275188) in
+  let w4 = wr64(w3, 429248, 2478217241425899378) in
+  let w5 = wr64(w4, 429256, 7164770856388790828) in
+  let w6 = wr64(w5, 429264, 755232796572807016) in
+  let w7 = wr64(w6, 429272, 8531350560016703520) in
+  let w8 = wr64(w7, 429280, 2322206415573840745) in
+  let w9 = wr64(w8, 429288, 0) in
+  let w10 = wr64(w9, 429296, 2314861394662531082) in
+  let w11 = wr64(w10, 429304, 7378707516632426530) in
+  let w12 = wr64(w11, 429312, 37521809630281) in
+  let w13 = wr64(w12, 429320, 175966754) in
+  let w14 = wr64(w13, 429328, 8027775661514969927) in
+  let w15 = wr64(w14, 429336, 7306930285074129010) in
+  let w16 = wr64(w15, 429344, 7309955058905397860) in
+  let w17 = wr64(w16, 429352, 7142820508308890721) in
+  let w18 = wr64(w17, 429360, 7647240184772326005) in
+  let w19 = wr64(w18, 429368, 6998712986654373231) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+
+effect(mmap)
+fn init_prp_pool_2(b:int) -> int =
+  let w0 = wr64(b, 429376, 7307502048463840366) in
+  let w1 = wr64(w0, 429384, 751654054884614263) in
+  let w2 = wr64(w1, 429392, 0) in
+  let w3 = wr64(w2, 429400, 2334106421097295433) in
+  let w4 = wr64(w3, 429408, 8462952472512590447) in
+  let w5 = wr64(w4, 429416, 8028264827789014128) in
+  let w6 = wr64(w5, 429424, 7309940795038921333) in
+  let w7 = wr64(w6, 429432, 44634894179) in
+  let w8 = wr64(w7, 429440, 8367798494427701574) in
+  let w9 = wr64(w8, 429448, 7163377007770804335) in
+  let w10 = wr64(w9, 429456, 8243117977749974113) in
+  let w11 = wr64(w10, 429464, 2329283636998924659) in
+  let w12 = wr64(w11, 429472, 8030604370098941815) in
+  let w13 = wr64(w12, 429480, 11460607700848) in
+  let w14 = wr64(w13, 429488, 3978425819141910832) in
+  let w15 = wr64(w14, 429496, 7378413942531504440) in
+  let w16 = wr64(w15, 429504, 0) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16;
+
+effect(mmap)
+fn init_prp_pool(b:int) -> int =
+  let p0 = init_prp_pool_0(b) in
+  let p1 = init_prp_pool_1(b) in
+  let p2 = init_prp_pool_2(b) in
+  p0 + p1 + p2;
+
+// --- Pure-GS zero-libc work propose atomic write-path (PRP_STR_BASE=429056) ---
+// Scratch:
+//   753664 = handoffId (64-hex)
+//   753728 = proposals_dir cstr
+//   754752 = tmp_path cstr
+//   756032 = final_path cstr
+//   757312 = fnv seed/acc scratch, 757320 = src_off, 757328 = write_rem, 757336 = write_pos, 757344 = write_err, 757352 = write_fd, 757360 = path_dst, 757368 = path_pos
+
+effect(mmap)
+fn step_prp_fnv(b:int, i:int) -> int =
+  let h = rd64(b, 757312) in
+  let c = buf_byte(b, rd64(b, 757320) + i) in
+  wr64(b, 757312, (h ^ c) * 1099511628211);
+
+effect(mmap)
+fn prp_fnv_seeded(b:int, off:int, n:int, seed:int) -> int =
+  let z0 = wr64(b, 757312, seed) in
+  let z1 = wr64(z0, 757320, off) in
+  let z2 = iterate(step_prp_fnv, n, z1) in
+  rd64(z2, 757312);
+
+effect(mmap)
+fn step_prp_put_hex16(b:int, i:int) -> int =
+  let v = rd64(b, 757312) in
+  let sh = (15 - i) * 4 in
+  let nib = (v >> sh) & 15 in
+  let c = buf_byte(b, 429488 + nib) in
+  let dst = rd64(b, 757320) + i in
+  let z = buf_set_byte(b, dst, c) in
+  z != 999999999 ? b : b;
+
+effect(mmap)
+fn prp_put_hex16(b:int, dst:int, v:int) -> int =
+  let z0 = wr64(b, 757312, v) in
+  let z1 = wr64(z0, 757320, dst) in
+  iterate(step_prp_put_hex16, 16, z1);
+
+effect(mmap)
+fn prp_compute_handoff_id(b:int, req_len:int, head_rev:int) -> int =
+  let h0 = prp_fnv_seeded(b, 0, req_len, (0 - 3750763034362895579) ^ head_rev) in
+  let h1 = prp_fnv_seeded(b, 515600, 64, h0 ^ (0 - 7046029254386353131)) in
+  let h2 = prp_fnv_seeded(b, 515680, 64, h1 ^ (0 - 4658895280553007687)) in
+  let h3 = prp_fnv_seeded(b, 0, req_len, h2 ^ (0 - 7723592293110705685)) in
+  let z0 = prp_put_hex16(b, 753664, h0) in
+  let z1 = prp_put_hex16(z0, 753680, h1) in
+  let z2 = prp_put_hex16(z1, 753696, h2) in
+  prp_put_hex16(z2, 753712, h3);
+
+effect(mmap)
+fn prp_p_reset(b:int, dst:int) -> int =
+  let z0 = wr64(b, 757360, dst) in
+  wr64(z0, 757368, 0);
+
+effect(mmap)
+fn prp_p_byte(b:int, c:int) -> int =
+  let p = rd64(b, 757368) in
+  p >= 1200 ? b : (
+    let z = buf_set_byte(b, rd64(b, 757360) + p, c & 255) in
+    z != 999999999 ? wr64(b, 757368, p + 1) : b
+  );
+
+effect(mmap)
+fn step_prp_p_bytes(b:int, i:int) -> int =
+  prp_p_byte(b, buf_byte(b, rd64(b, 757320) + i));
+
+effect(mmap)
+fn prp_p_bytes(b:int, src:int, n:int) -> int =
+  let z0 = wr64(b, 757320, src) in
+  iterate(step_prp_p_bytes, n, z0);
+
+effect(mmap)
+fn prp_p_cstr(b:int, src:int) -> int =
+  let n = st_len(b, src) in
+  prp_p_bytes(b, src, n);
+
+effect(mmap)
+fn prp_build_paths(b:int) -> int =
+  // proposals_dir = <store>/proposals
+  let a0 = prp_p_reset(b, 753728) in
+  let a1 = prp_p_cstr(a0, 436224) in
+  let a2 = prp_p_bytes(a1, 429056, 10) in
+  let a3 = prp_p_byte(a2, 0) in
+  // tmp_path = <store>/proposals/.tmp.<handoffId>.json
+  let t0 = prp_p_reset(a3, 754752) in
+  let t1 = prp_p_cstr(t0, 436224) in
+  let t2 = prp_p_bytes(t1, 429072, 16) in
+  let t3 = prp_p_bytes(t2, 753664, 64) in
+  let t4 = prp_p_bytes(t3, 429112, 5) in
+  let t5 = prp_p_byte(t4, 0) in
+  // final_path = <store>/proposals/<handoffId>.json
+  let f0 = prp_p_reset(t5, 756032) in
+  let f1 = prp_p_cstr(f0, 436224) in
+  let f2 = prp_p_bytes(f1, 429096, 11) in
+  let f3 = prp_p_bytes(f2, 753664, 64) in
+  let f4 = prp_p_bytes(f3, 429112, 5) in
+  prp_p_byte(f4, 0);
+
+effect(mmap, write)
+fn step_prp_write_all(b:int, i:int) -> int =
+  let rem = rd64(b, 757328) in
+  (rem <= 0 || rd64(b, 757344) != 0) ? b : (
+    let pos = rd64(b, 757336) in
+    let nw = fx_write(rd64(b, 757352), b + pos, rem) in
+    nw <= 0 ? wr64(b, 757344, 1) : (
+      let z0 = wr64(b, 757336, pos + nw) in
+      wr64(z0, 757328, rem - nw)
+    )
+  );
+
+effect(mmap, write)
+fn prp_write_all(b:int, fd:int, src:int, len:int) -> int =
+  let z0 = wr64(b, 757352, fd) in
+  let z1 = wr64(z0, 757336, src) in
+  let z2 = wr64(z1, 757328, len) in
+  let z3 = wr64(z2, 757344, 0) in
+  let z4 = iterate(step_prp_write_all, 64, z3) in
+  (rd64(z4, 757344) == 0 && rd64(z4, 757328) == 0) ? 1 : 0;
+
+// Atomically persist proposal record:
+//   mkdirat(0700) -> openat(O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW, 0600) -> write_all -> fsync -> close -> rename -> dir fsync
+effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
+fn prp_persist_atomic(b:int, req_len:int, head_rev:int) -> int =
+  let z0 = prp_build_paths(b) in
+  (has_dotdot(z0, 753728) != 0 || has_dotdot(z0, 754752) != 0 || has_dotdot(z0, 756032) != 0) ? 0 : (
+    let mk = fx_evj_mkdirat(z0 + 753728, 448) in
+    (mk != 0 && mk != (0 - 17)) ? 0 : (
+      // Check proposals_dir is a real directory (O_DIRECTORY|O_NOFOLLOW)
+      let dfd = fx_open_dir(z0 + 753728) in
+      dfd < 0 ? 0 : (
+        // Build proposal JSON in gso_wr buffer (720896)
+        let j0 = gso_wr_reset(z0) in
+        let j1 = gso_wr_bytes(j0, 429120, 57) in
+        let j2 = gso_wr_bytes(j1, 753664, 64) in
+        let j3 = gso_wr_bytes(j2, 429184, 23) in
+        let j4 = gso_wr_u64(j3, head_rev) in
+        let j5 = gso_wr_bytes(j4, 428096, 23) in
+        let j6 = gso_wr_bytes(j5, 515600, 64) in
+        let j7 = gso_wr_bytes(j6, 428120, 22) in
+        let j8 = gso_wr_bytes(j7, 515680, 64) in
+        let j9 = gso_wr_bytes(j8, 428144, 19) in
+        let ja = gso_wr_bytes(j9, 515760, 64) in
+        let ja_q = gso_wr_byte(ja, 34) in
+        let jb = gso_wr_bytes(ja_q, 429208, 12) in
+        let jc = req_len <= 16384 ? gso_wr_bytes(jb, 0, req_len) : jb in
+        let jd = gso_wr_bytes(jc, 429224, 2) in
+        let jlen = rd64(jd, 515288) in
+        // Open temp file: O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW = 1|64|128|131072 = 131265, mode 0600 = 384
+        let fd = fx_evj_open_rw(jd + 754752, 131265, 384) in
+        fd < 0 ? (
+          let _cd = fx_close(dfd) in _cd != 999999999 ? 0 : 0
+        ) : (
+          let wok = prp_write_all(jd, fd, 720896, jlen) in
+          let fsy = wok == 1 ? fx_evj_fsync(fd) : (0 - 1) in
+          let cl = fx_close(fd) in
+          (wok != 1 || fsy != 0 || cl == 999999999) ? (
+            let _ul = fx_evj_unlinkat(jd + 754752) in
+            let _cd = fx_close(dfd) in
+            (_ul + _cd) != 999999999 ? 0 : 0
+          ) : (
+            let rn = fx_evj_rename(jd + 754752, jd + 756032) in
+            let _cd = fx_close(dfd) in
+            let dfd2 = rn >= 0 ? fx_open_dir(jd + 753728) : (0 - 1) in
+            let dfsy = dfd2 >= 0 ? fx_evj_fsync(dfd2) : (0 - 1) in
+            let _cd2 = dfd2 >= 0 ? fx_close(dfd2) : 0 in
+            rn < 0 ? (
+              let _ul = fx_evj_unlinkat(jd + 754752) in
+              (_ul + _cd) != 999999999 ? 0 : 0
+            ) : (
+              ((dfsy >= 0 || dfsy == (0 - 22)) && (_cd + _cd2) != 999999999) ? 1 : 0
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, write)
+fn prp_emit_proposed(b:int, head_rev:int) -> int =
+  let z0 = gso_wr_reset(b) in
+  let z1 = gso_wr_bytes(z0, 429232, 56) in
+  let z2 = gso_wr_u64(z1, head_rev) in
+  let z3 = gso_wr_bytes(z2, 428096, 23) in
+  let z4 = gso_wr_bytes(z3, 515600, 64) in
+  let z5 = gso_wr_bytes(z4, 428120, 22) in
+  let z6 = gso_wr_bytes(z5, 515680, 64) in
+  let z7 = gso_wr_bytes(z6, 428144, 19) in
+  let z8 = gso_wr_bytes(z7, 515760, 64) in
+  let z8q = gso_wr_byte(z8, 34) in
+  let z9 = gso_wr_bytes(z8q, 429296, 22) in
+  let za = gso_wr_bytes(z9, 753664, 64) in
+  let zb = gso_wr_bytes(za, 429320, 4) in
+  put_s(zb, 720896, rd64(zb, 515288));
+
+effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+fn wrk_cmd_propose_live(b:int, req_len:int) -> int =
+  let head_rev = gso_load_live_anchor(b) in
+  head_rev < 0 ? (
+    put_e(b, 429400, 37) != 999999999 ? 1 : 1
+  ) : (
+    gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
+      put_e(b, 429328, 64) != 999999999 ? 1 : 1
+    ) : (
+      let h = prp_compute_handoff_id(b, req_len, head_rev) in
+      prp_persist_atomic(h, req_len, head_rev) != 1 ? (
+        put_e(h, 429440, 46) != 999999999 ? 1 : 1
+      ) : (
+        let o = prp_emit_proposed(h, head_rev) in
+        o != 999999999 ? 0 : 1
+      )
+    )
+  );
+
 effect(mmap, openat, fstat, read, write, close)
 fn wrk_cmd_anchor(b:int, argc:int) -> int =
   argc != 3 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
@@ -4916,7 +5204,7 @@ fn wrk_cmd_pending(b:int, sz:int) -> int =
           put_e(b, 172368, 3) in
   e != 999999999 ? 1 : 1;
 
-effect(mmap, openat, fstat, read, write, close)
+effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
   argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
     let l3 = load_argv(b, 3, 151552, 1024) in
@@ -4943,7 +5231,7 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
                   rd64(b, 514304) == 0 ? (put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
                     act == 2 ? wrk_cmd_inspect_live(b, sz) : (
                       act == 3 ? (
-                        rd64(b, 514312) == rd64(b, 514320) ? (put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_pending(b, sz)
+                        rd64(b, 514312) == rd64(b, 514320) ? (put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
                       ) : (
                         rd64(b, 514296) == 0 ? (put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
                           act == 4 ? wrk_cmd_pending(b, sz) : (
@@ -4962,7 +5250,7 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
     )
   );
 
-effect(mmap, openat, fstat, read, write, close)
+effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn cmd_work(b:int, argc:int) -> int =
   argc < 3 ? (put_e(b, 172152, 59) != 999999999 ? 1 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -6084,6 +6372,7 @@ fn main() -> int =
     let _iev = init_evj_pool(b) in
     let _iwrk = init_wrk_pool(b) in
     let _igso = init_gso_pool(b) in
+    let _iprp = init_prp_pool(b) in
     let _ip2 = init_pool_2(b) in
     let _ip3 = init_pool_3(b) in
     let _ip4 = init_pool_4(b) in
@@ -6095,6 +6384,6 @@ fn main() -> int =
     let _ip10 = init_pool_10(b) in
     let _ipe = init_ext_pool(b) in
     let _ipe2 = init_ext2_pool(b) in
-    let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev + _iwrk + _igso) != 999999999 ? run_main(b) : 127 in
+    let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev + _iwrk + _igso + _iprp) != 999999999 ? run_main(b) : 127 in
     fx_exit(rc)
   );
