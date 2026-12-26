@@ -4,7 +4,7 @@
 // Built over slteshka_mail_core.gs contract matrix (36 routes across 6 controllers):
 //   - Header read loop up to CRLFCRLF (handles fragmented/slow headers -> 408)
 //   - write_all loop with EINTR (-4) retry (zero short writes)
-//   - SO_RCVTIMEO / SO_SNDTIMEO (5s) on client sockets
+//   - SO_RCVTIMEO / SO_SNDTIMEO (1s) on client sockets
 //   - SIGPIPE = SIG_IGN via sys_rt_sigaction(13, ...)
 //   - Graceful drain on SIGTERM / SIGINT (EINTR on accept)
 //   - O_NOFOLLOW (131072) helper for safe non-symlink file opens
@@ -393,7 +393,7 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
   let tv = mem + 38912 in
   let rctx = mem + 39040 in
   let fctx = mem + 39168 in
-  let _to = md_set_sock_timeo(cfd, tv, 5, 0) in
+  let _to = md_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = md_p64_le(rctx, 0, cfd) + md_p64_le(rctx, 8, req) + md_p64_le(rctx, 16, 0) + md_p64_le(rctx, 24, fctx) in
   let rlen = iterate(md_read_hdr_s, 64, 0 + ((_to + _rc) & 0), rctx) in
   let done = md_g64_le(rctx, 16) in

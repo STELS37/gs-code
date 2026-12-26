@@ -357,7 +357,7 @@ effect(net_tcp, read, write, close, mmap)
 fn ta_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 38912 in
-  let _to = ta_set_sock_timeo(cfd, tv, 5, 0) in
+  let _to = ta_set_sock_timeo(cfd, tv, 1, 0) in
   let rlen = sys_read(cfd, req, 32768 + (_to & 0)) in
   let code = rlen <= 0 ? 408 : ta_decide(req, rlen, mem) in
   let _sr = ta_send_resp(cfd, code) in
