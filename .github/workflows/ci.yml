@@ -674,6 +674,26 @@ jobs:
           (cd selfhost-pure-gs/integrations/rtp-srtp-pure-gs && sha256sum -c SHA256SUMS)
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/rtp-srtp-pure-gs/rtp_srtp_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 40 40 0 1 1 1 1381257299" ] && echo "RTP_SRTP_PURE_GS_GATE=PASS" || { echo "RTP_SRTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS IPv4/ICMP/fragmentation reassembly guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/ip-icmp-frag-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ip-icmp-frag-pure-gs/ip_icmp_frag_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1229997639" ] && echo "IP_ICMP_FRAG_PURE_GS_GATE=PASS" || { echo "IP_ICMP_FRAG_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 1928/1929 SOCKS5 proxy SM & guard gate (44/44, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/socks5-proxy-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/socks5-proxy-pure-gs/socks5_proxy_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 44 44 0 34 1 1397703477 1" ] && echo "SOCKS5_PROXY_PURE_GS_GATE=PASS" || { echo "SOCKS5_PROXY_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 9562 UUID v1/v4/v7/v8 codec gate (42/42, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/uuid-codec-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/uuid-codec-pure-gs/uuid_codec_pure_gs_gate.elf | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1431652676" ] && echo "UUID_CODEC_PURE_GS_GATE=PASS" || { echo "UUID_CODEC_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 6350 vCard 4.0 parser & guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/vcard4-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vcard4-pure-gs/vcard4_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1447244848" ] && echo "VCARD4_PURE_GS_GATE=PASS" || { echo "VCARD4_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
