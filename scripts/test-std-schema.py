@@ -229,6 +229,26 @@ def main() -> None:
     assert st.returncode == 0, f"selftest rc={st.returncode} out={st.stdout!r} err={st.stderr!r}"
     assert b"SCHEMA_TEST 20/20" in st.stdout, f"unexpected selftest output: {st.stdout!r}"
 
+    import json as _json
+    with tempfile.TemporaryDirectory(prefix="gs_rva_tamper_") as rva_td:
+        rva_dir = Path(rva_td)
+        cdir = rva_dir / "consumer1"
+        cdir.mkdir()
+        (cdir / "receipts.jsonl").write_text('{"seq":1,"prev_sha256":"0000"}\n', encoding="utf-8")
+        rva_tamper_res = subprocess.run(
+            ["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "receipts-verify-all", "--json", str(rva_dir)],
+            capture_output=True, check=False,
+        )
+        live_rva_tamper = rva_tamper_res.stdout
+    assert live_rva_tamper.startswith(b"{"), f"unexpected rva tamper out: {live_rva_tamper!r}"
+    doc_live = subprocess.run(
+        ["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "doctor", "--json"],
+        capture_output=True, check=False,
+    ).stdout
+    doc_obj = _json.loads(doc_live.decode("utf-8"))
+    for _k in ("status",):
+        assert _k in doc_obj, f"doctor --json missing key {_k}: {doc_obj}"
+
     with tempfile.TemporaryDirectory(prefix="gs_cas_pop_") as cas_td:
         cas_path = Path(cas_td)
         blob = b"hello-cas-blob"
@@ -532,8 +552,27 @@ def main() -> None:
         ("yaml-tab-lead-err", "yaml", b'\ta: 1\n', 105),
         ("yaml-ctrl-byte-err", "yaml", b'a: v\x07\n', 106),
         ("yaml-unclosed-dquote-err", "yaml", b'a: "hello\n', 106),
+        ("live-rva-tamper-json", "json", live_rva_tamper, None),
+        ("live-doctor-schema-assert-json", "json", doc_live, None),
+        ("env-crlf-strict-reject", "env", b"A=1\r\nB=2\r\n", 106),
+        ("env-bare-cr-err", "env", b"A=1\rB=2\n", 106),
+        ("env-comment-hash-ok", "env", b"# header\nA=1\n# footer\n", None),
+        ("env-quoted-val-ok", "env", b'A="hello world"\nB=\'ok\'\n', None),
+        ("env-dup-key-ok", "env", b"A=1\nA=2\n", None),
+        ("ini-crlf-ok", "ini", b"[s]\r\na=1\r\nb=2\r\n", None),
+        ("ini-bare-cr-err", "ini", b"[s]\ra=1\n", 105),
+        ("ini-semi-and-hash-ok", "ini", b"; semi\n# hash\n[s]\nk=v\n", None),
+        ("toml-crlf-ok", "toml", b"[s]\r\na = 1\r\n", None),
+        ("toml-bare-cr-err", "toml", b"[s]\ra = 1\n", 105),
+        ("toml-hash-comment-ok", "toml", b"# cmt\n[s]\na = 1 # tail\n", None),
+        ("toml-escaped-quote-ok", "toml", rb'k = "a\"b"' + b"\n", None),
+        ("yaml-crlf-ok", "yaml", b"a: 1\r\nb: 2\r\n", None),
+        ("yaml-comment-only-ok", "yaml", b"# yaml comment\n", None),
+        ("json-crlf-ws-ok", "json", b"{\r\n\"a\":1,\r\n\"b\":2\r\n}\r\n", None),
+        ("json-max-key-len-ok", "json", b'{"' + (b"k" * 256) + b'":1}\n', None),
+        ("yaml-nest-2-ok", "yaml", b"a:\n  b: 1\n", None),
     ]
-    assert len(vectors) >= 279, f"expected >=279 vectors, got {len(vectors)}"
+    assert len(vectors) >= 300, f"expected >=300 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
