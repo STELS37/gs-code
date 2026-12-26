@@ -6,7 +6,8 @@ DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH= cd -- "$DIR/../.." && pwd)"
 SRC="$DIR/gs_arena.gs"
 OUT="$DIR/gs_arena.elf"
-DRIVER="$REPO_ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
+DRIVER="$REPO_ROOT/.gs-cache/cas/gs_driver_p3.elf"
+[ -x "$DRIVER" ] || DRIVER="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
 
 [ -x "$DRIVER" ] || { echo "GS_ARENA_BUILD=FAIL missing_driver=$DRIVER" >&2; exit 1; }
 [ -f "$SRC" ] || { echo "GS_ARENA_BUILD=FAIL missing_src=$SRC" >&2; exit 1; }
