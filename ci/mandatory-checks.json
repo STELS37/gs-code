@@ -4158,13 +4158,14 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Pure-GS zero-libc Swarm-1000 chaos & SLO harness (64-shard OCC + TTL-lease + TREE_HEAD + GSD1 fork/pipe IPC + TCP loopback bind(0)/getsockname + fsync WAL): DET=2/2, --bench, --ipc, --tcp, and fail-closed rejects (--neg-corrupt, --neg-false-conflict, --neg-bad-frame, --neg-wal-trunc) under env -i PATH=\"\""
+        "description": "Pure-GS zero-libc Swarm-1000 chaos & SLO harness (64-shard OCC + TTL-lease + TREE_HEAD + GSD1 fork/pipe IPC + TCP loopback epoll bind(0)/getsockname + live two-tier P0/bulk epoll gsd + mid-run fsync WAL snapshot/reset/replay): DET=2/2, --bench, --ipc, --tcp, --gsd, and fail-closed rejects (--neg-corrupt, --neg-false-conflict, --neg-bad-frame, --neg-wal-trunc) under env -i PATH=\"\" and strict seccomp-BPF (no --no-isolate)"
       },
       "real_failures": [
         "swarm1000_occ_false_conflict",
         "swarm1000_txlog_replay_mismatch",
         "swarm1000_ipc_pipe_order_divergence",
         "swarm1000_tcp_wal_recovery_mismatch",
+        "swarm1000_gsd_mid_wal_replay_mismatch",
         "swarm1000_neg_corrupt_accepted",
         "swarm1000_neg_false_conflict_accepted",
         "swarm1000_neg_bad_frame_accepted",
