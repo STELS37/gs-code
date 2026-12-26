@@ -208,7 +208,7 @@ fn skip_ws(b:int, pos:int, lim:int) -> int =
     let n1 = rem > 64 ? 64 : rem in
     let b1 = iterate(skip_ws_step, n1, sq(b, _s)) in
     let p1 = rd64(b1, 64) in
-    (rem > 64 && p1 < lim && (gb(b1, 2621440 + p1) == 32 || gb(b1, 2621440 + p1) == 10 || gb(b1, 2621440 + p1) == 13 || gb(b1, 2621440 + p1) == 9 || gb(b1, 2621440 + p1) == 47)) ? (
+    (rem > 64 && p1 < lim && (rd64(b1, 224) == 1 || gb(b1, 2621440 + p1) == 32 || gb(b1, 2621440 + p1) == 10 || gb(b1, 2621440 + p1) == 13 || gb(b1, 2621440 + p1) == 9 || gb(b1, 2621440 + p1) == 47)) ? (
       let b2 = iterate(skip_ws_step, lim - p1 + 1, b1) in
       rd64(b2, 64)
     ) : p1
