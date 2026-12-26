@@ -3687,9 +3687,7 @@ static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
                     u64 ps = j + 1, pe = ps;
                     while (pe < len && buf[pe] != ')' && buf[pe] != '\n') pe++;
                     if (pe < len && buf[pe] == ')') {
-                        if (gs_span_list_has_ident(buf, ps, pe, "io") ||
-                            gs_span_list_has_ident(buf, ps, pe, "proc") ||
-                            gs_span_list_has_ident(buf, ps, pe, "fs") ||
+                        if (gs_span_list_has_ident(buf, ps, pe, "proc") ||
                             gs_span_list_has_ident(buf, ps, pe, "fs_ro") ||
                             gs_span_list_has_ident(buf, ps, pe, "fs_rw")) {
                             return 1;
@@ -3916,9 +3914,10 @@ static void cmd_compile(int argc, char **argv, char **envp) {
             }
         }
     }
-    /* Auto-detect CLI mode when main(argc, argv) or effect(io|proc|fs) is declared
+    /* Auto-detect CLI mode when main(argc, argv) or effect(proc|fs_ro|fs_rw) is declared
+     * (lattice atoms: proc, fs_ro, fs_rw; network atoms: net_tcp, net_udp)
      * and the caller did not explicitly override --cli/--no-cli or --isolate/--no-isolate.
-     * Frame/ABI gates (no main(argc, argv) and no io/proc/fs effect) stay unchanged. */
+     * Frame/ABI gates (no main(argc, argv) and no proc/fs_ro/fs_rw effect) stay unchanged. */
     if (((effect_mask & (EF_FS_RO | EF_FS_RW | EF_PROC)) != 0) ||
         gs_src_has_cli_trigger(g_bundle_buf, g_bundle_len)) {
         if (!explicit_cli) cli_entry = 1;
