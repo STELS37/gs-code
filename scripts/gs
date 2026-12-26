@@ -72,7 +72,7 @@ exec_target() {
 exec_pure_gs_tool() {
   _bin="$1"
   shift
-  for _cand in     "$SCRIPTS_DIR/pure-gs/$_bin"     "$ROOT/.gs-cache/pure-gs/$_bin"     "$ROOT/.gs-cache/$_bin"; do
+  for _cand in     "$SCRIPTS_DIR/pure-gs/$_bin"     "$ROOT/.gs-cache/cas/$_bin"     "$ROOT/.gs-cache/pure-gs/$_bin"     "$ROOT/.gs-cache/$_bin"; do
     if [ -x "$_cand" ]; then
       exec "$_cand" "$@"
     fi
@@ -275,10 +275,11 @@ case "$CMD" in
       gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
         -Wl,-Ttext-segment=0x1000000 -I"$_sb_dir" "$_sb_src" -o "$_sb_runner"
     fi
-    _sb_env="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
-    if [ -x "$_sb_env" ]; then
-      exec "$_sb_env" "$_sb_runner" "$@"
-    fi
+    for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf" "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"; do
+      if [ -x "$_sb_env" ]; then
+        exec "$_sb_env" "$_sb_runner" "$@"
+      fi
+    done
     exec "$_sb_runner" "$@"
     ;;
   *)
