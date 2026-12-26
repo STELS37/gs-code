@@ -237,7 +237,7 @@ verify-s4-rs-hop256-full-cutover	default	0	@GS_SEED@	supply-chain-verify	.
 verify-session-loop-all-contexts	net-test	0	.gs-cache/cas/verify_game_exam_and_session1200.elf	.gs-cache/cas/gs_game_session.elf
 verify-typed-ir-x86-64-parity	default	0	.gs-cache/cas/verify_typed_ir_x86_64_parity.elf
 verify_dns_tls_gate	default	0	.gs-cache/cas/verify_dns_tls_gate.elf
-verify_http_kv_gate	default	2	.gs-cache/cas/verify_http_kv_gate.elf
+verify_http_kv_gate	default	0	.gs-cache/cas/verify_http_kv_gate.elf
 verify_io_net_gate	default	0	.gs-cache/cas/verify_io_net_gate.elf
 verify_stdlib_p3_gate	default	0	.gs-cache/cas/verify_stdlib_p3_gate.elf
 verify_stdlib_p4_gate	default	0	.gs-cache/cas/verify_stdlib_p4_gate.elf
