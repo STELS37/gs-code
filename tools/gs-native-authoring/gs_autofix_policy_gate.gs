@@ -357,7 +357,7 @@ fn mode_name_off(flags:int) -> int =
 
 // Read up to 65536 bytes from path or stdin (fd=0 if target is "-" or empty)
 effect(mmap, openat, read, close)
-fn read_input_file(b:int, path_off:int) -> int =
+fn afpg_read_input_file(b:int, path_off:int) -> int =
   let is_stdin = (rb(b, path_off) == 0 || seq_at(b, path_off, 416, 4) != 0) ? 1 : 0 in
   is_stdin != 0 ?
     (let n = sys_read(0, b + 16384, 65536) in n < 0 ? 0 : n) :
@@ -445,7 +445,7 @@ fn dispatch(b:int) -> int =
      let w3 = write_str(b, 2, 272, 1) in
      2) :
   (flags & 64) != 0 ?
-    (let n = read_input_file(b, 8704) in
+    (let n = afpg_read_input_file(b, 8704) in
      n < 0 ?
        (let w1 = write_str(b, 2, 248, 20) in
         let w2 = write_cstr(b, 2, 8704) in

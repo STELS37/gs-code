@@ -761,7 +761,7 @@ fn gc_a64_c22(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c23(b:int) -> int =
+fn hkdf256_gc_a64_c23(b:int) -> int =
   let _0 = gc_put64le(b, 2944, 3259730800, 3345764771) in
   let _1 = gc_put64le(b, 2952, 3516065817, 3600352804) in
   let _2 = gc_put64le(b, 2960, 4094571909, 275423344) in
@@ -781,7 +781,7 @@ fn gc_a64_c23(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c24(b:int) -> int =
+fn hkdf256_gc_a64_c24(b:int) -> int =
   let _0 = gc_put64le(b, 3072, 185207048, 4075941900) in
   let _1 = gc_put64le(b, 3080, 4143314163, 1023015159) in
   let _2 = gc_put64le(b, 3088, 4196753330, 2423969196) in
@@ -817,8 +817,8 @@ fn gc_build_a64(b:int, m:int) -> int =
   let _c20 = gc_a64_c20(b) in
   let _c21 = gc_a64_c21(b) in
   let _c22 = gc_a64_c22(b) in
-  let _c23 = gc_a64_c23(b) in
-  let _c24 = gc_a64_c24(b) in
+  let _c23 = hkdf256_gc_a64_c23(b) in
+  let _c24 = hkdf256_gc_a64_c24(b) in
   let _pm = gc_patch_mode(b, 3036, 3032, m) in
   3136 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22 + _c23 + _c24 + _pm) & 0);
 
@@ -1283,7 +1283,7 @@ fn gc_w32_c22(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c23(b:int) -> int =
+fn hkdf256_gc_w32_c23(b:int) -> int =
   let _0 = gc_put64le(b, 2944, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 2952, 300368128, 756123457) in
   let _2 = gc_put64le(b, 2960, 3695247360, 3830528) in
@@ -1303,7 +1303,7 @@ fn gc_w32_c23(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c24(b:int) -> int =
+fn hkdf256_gc_w32_c24(b:int) -> int =
   let _0 = gc_put64le(b, 3072, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3080, 300892416, 756125505) in
   let _2 = gc_put64le(b, 3088, 3695247360, 3830528) in
@@ -1323,7 +1323,7 @@ fn gc_w32_c24(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c25(b:int) -> int =
+fn hkdf256_gc_w32_c25(b:int) -> int =
   let _0 = gc_put64le(b, 3200, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3208, 301416704, 756127553) in
   let _2 = gc_put64le(b, 3216, 3695247360, 3830528) in
@@ -1343,7 +1343,7 @@ fn gc_w32_c25(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c26(b:int) -> int =
+fn hkdf256_gc_w32_c26(b:int) -> int =
   let _0 = gc_put64le(b, 3328, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3336, 301940992, 756129601) in
   let _2 = gc_put64le(b, 3344, 3695247360, 3830528) in
@@ -1363,7 +1363,7 @@ fn gc_w32_c26(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c27(b:int) -> int =
+fn hkdf256_gc_w32_c27(b:int) -> int =
   let _0 = gc_put64le(b, 3456, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3464, 310853888, 756131649) in
   let _2 = gc_put64le(b, 3472, 3695247360, 3830528) in
@@ -1383,7 +1383,7 @@ fn gc_w32_c27(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c28(b:int) -> int =
+fn hkdf256_gc_w32_c28(b:int) -> int =
   let _0 = gc_put64le(b, 3584, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3592, 311378176, 756133697) in
   let _2 = gc_put64le(b, 3600, 3695247360, 3830528) in
@@ -1403,7 +1403,7 @@ fn gc_w32_c28(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c29(b:int) -> int =
+fn hkdf256_gc_w32_c29(b:int) -> int =
   let _0 = gc_put64le(b, 3712, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3720, 311902464, 756135745) in
   let _2 = gc_put64le(b, 3728, 3695247360, 3830528) in
@@ -1423,7 +1423,7 @@ fn gc_w32_c29(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c30(b:int) -> int =
+fn hkdf256_gc_w32_c30(b:int) -> int =
   let _0 = gc_put64le(b, 3840, 3695247360, 3830528) in
   let _1 = gc_put64le(b, 3848, 312426752, 756137793) in
   let _2 = gc_put64le(b, 3856, 3695247360, 3830528) in
@@ -1443,7 +1443,7 @@ fn gc_w32_c30(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c31(b:int) -> int =
+fn hkdf256_gc_w32_c31(b:int) -> int =
   let _0 = gc_put64le(b, 3968, 3801088, 313082112) in
   let _1 = gc_put64le(b, 3976, 756140353, 3801088) in
   let _2 = gc_put64le(b, 3984, 313147648, 756140609) in
@@ -1463,7 +1463,7 @@ fn gc_w32_c31(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c32(b:int) -> int =
+fn hkdf256_gc_w32_c32(b:int) -> int =
   let _0 = gc_put64le(b, 4096, 756142913, 3801088) in
   let _1 = gc_put64le(b, 4104, 313803008, 756143169) in
   let _2 = gc_put64le(b, 4112, 3801088, 313868544) in
@@ -1483,7 +1483,7 @@ fn gc_w32_c32(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c33(b:int) -> int =
+fn hkdf256_gc_w32_c33(b:int) -> int =
   let _0 = gc_put64le(b, 4224, 314458368, 756145729) in
   let _1 = gc_put64le(b, 4232, 3801088, 314523904) in
   let _2 = gc_put64le(b, 4240, 756145985, 3801088) in
@@ -1503,7 +1503,7 @@ fn gc_w32_c33(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c34(b:int) -> int =
+fn hkdf256_gc_w32_c34(b:int) -> int =
   let _0 = gc_put64le(b, 4352, 327958784, 37093441) in
   let _1 = gc_put64le(b, 4360, 328220928, 37093441) in
   let _2 = gc_put64le(b, 4368, 328483072, 37093441) in
@@ -1523,7 +1523,7 @@ fn gc_w32_c34(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c35(b:int) -> int =
+fn hkdf256_gc_w32_c35(b:int) -> int =
   let _0 = gc_put64le(b, 4480, 332153088, 37093441) in
   let _1 = gc_put64le(b, 4488, 332415232, 37093441) in
   let _2 = gc_put64le(b, 4496, 332677376, 37093441) in
@@ -1543,7 +1543,7 @@ fn gc_w32_c35(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c36(b:int) -> int =
+fn hkdf256_gc_w32_c36(b:int) -> int =
   let _0 = gc_put64le(b, 4608, 276038465, 144899) in
   let _1 = gc_put64le(b, 4616, 1091821633, 36178048) in
   let _2 = gc_put64le(b, 4624, 144896, 1091822657) in
@@ -1563,7 +1563,7 @@ fn gc_w32_c36(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c37(b:int) -> int =
+fn hkdf256_gc_w32_c37(b:int) -> int =
   let _0 = gc_put64le(b, 4736, 268436008, 144899) in
   let _1 = gc_put64le(b, 4744, 1091871809, 85988068) in
   let _2 = gc_put64le(b, 4752, 141418, 37094160) in
@@ -1583,7 +1583,7 @@ fn gc_w32_c37(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c38(b:int) -> int =
+fn hkdf256_gc_w32_c38(b:int) -> int =
   let _0 = gc_put64le(b, 4864, 2151748800, 1778720787) in
   let _1 = gc_put64le(b, 4872, 268436008, 144899) in
   let _2 = gc_put64le(b, 4880, 1091880001, 85988228) in
@@ -1603,7 +1603,7 @@ fn gc_w32_c38(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c39(b:int) -> int =
+fn hkdf256_gc_w32_c39(b:int) -> int =
   let _0 = gc_put64le(b, 4992, 51380226, 1090519606) in
   let _1 = gc_put64le(b, 5000, 52494528, 1073954818) in
   let _2 = gc_put64le(b, 5008, 2151744288, 17649410) in
@@ -1623,7 +1623,7 @@ fn gc_w32_c39(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c40(b:int) -> int =
+fn hkdf256_gc_w32_c40(b:int) -> int =
   let _0 = gc_put64le(b, 5120, 1778663683, 787233) in
   let _1 = gc_put64le(b, 5128, 2151746315, 333463828) in
   let _2 = gc_put64le(b, 5136, 905970216, 2218852354) in
@@ -1643,7 +1643,7 @@ fn gc_w32_c40(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c41(b:int) -> int =
+fn hkdf256_gc_w32_c41(b:int) -> int =
   let _0 = gc_put64le(b, 5248, 2151746081, 141332) in
   let _1 = gc_put64le(b, 5256, 2621508385, 141332) in
   let _2 = gc_put64le(b, 5264, 104925728, 1091182712) in
@@ -1663,7 +1663,7 @@ fn gc_w32_c41(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c42(b:int) -> int =
+fn hkdf256_gc_w32_c42(b:int) -> int =
   let _0 = gc_put64le(b, 5376, 153184883, 1091869761) in
   let _1 = gc_put64le(b, 5384, 36181144, 144896) in
   let _2 = gc_put64le(b, 5392, 1091868737, 36181140) in
@@ -1804,26 +1804,26 @@ fn gc_build_w32(b:int) -> int =
   let _c20 = gc_w32_c20(b) in
   let _c21 = gc_w32_c21(b) in
   let _c22 = gc_w32_c22(b) in
-  let _c23 = gc_w32_c23(b) in
-  let _c24 = gc_w32_c24(b) in
-  let _c25 = gc_w32_c25(b) in
-  let _c26 = gc_w32_c26(b) in
-  let _c27 = gc_w32_c27(b) in
-  let _c28 = gc_w32_c28(b) in
-  let _c29 = gc_w32_c29(b) in
-  let _c30 = gc_w32_c30(b) in
-  let _c31 = gc_w32_c31(b) in
-  let _c32 = gc_w32_c32(b) in
-  let _c33 = gc_w32_c33(b) in
-  let _c34 = gc_w32_c34(b) in
-  let _c35 = gc_w32_c35(b) in
-  let _c36 = gc_w32_c36(b) in
-  let _c37 = gc_w32_c37(b) in
-  let _c38 = gc_w32_c38(b) in
-  let _c39 = gc_w32_c39(b) in
-  let _c40 = gc_w32_c40(b) in
-  let _c41 = gc_w32_c41(b) in
-  let _c42 = gc_w32_c42(b) in
+  let _c23 = hkdf256_gc_w32_c23(b) in
+  let _c24 = hkdf256_gc_w32_c24(b) in
+  let _c25 = hkdf256_gc_w32_c25(b) in
+  let _c26 = hkdf256_gc_w32_c26(b) in
+  let _c27 = hkdf256_gc_w32_c27(b) in
+  let _c28 = hkdf256_gc_w32_c28(b) in
+  let _c29 = hkdf256_gc_w32_c29(b) in
+  let _c30 = hkdf256_gc_w32_c30(b) in
+  let _c31 = hkdf256_gc_w32_c31(b) in
+  let _c32 = hkdf256_gc_w32_c32(b) in
+  let _c33 = hkdf256_gc_w32_c33(b) in
+  let _c34 = hkdf256_gc_w32_c34(b) in
+  let _c35 = hkdf256_gc_w32_c35(b) in
+  let _c36 = hkdf256_gc_w32_c36(b) in
+  let _c37 = hkdf256_gc_w32_c37(b) in
+  let _c38 = hkdf256_gc_w32_c38(b) in
+  let _c39 = hkdf256_gc_w32_c39(b) in
+  let _c40 = hkdf256_gc_w32_c40(b) in
+  let _c41 = hkdf256_gc_w32_c41(b) in
+  let _c42 = hkdf256_gc_w32_c42(b) in
   let _c43 = gc_w32_c43(b) in
   let _c44 = gc_w32_c44(b) in
   let _c45 = gc_w32_c45(b) in

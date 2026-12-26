@@ -696,7 +696,7 @@ fn init_strs(b:int) -> int =
 
 // ---- Error emitter ----
 effect(mmap, write)
-fn emit_err_json(b:int, err_off:int, code:int) -> int =
+fn ssoc_emit_err_json(b:int, err_off:int, code:int) -> int =
   let bo = out_reset(b) in
   let bo1 = occ_out_cstr(bo, 16824) in
   let bo2 = occ_out_cstr(bo1, 16888) in
@@ -720,10 +720,10 @@ fn make_sym_paths(b:int, store:int, sym_off:int) -> int =
 
 // ---- cmd_init <store> ----
 effect(mmap, mkdir, write)
-fn cmd_init(b:int) -> int =
-  cli_argc() < 3 ? emit_err_json(b, 17052, 2) :
+fn ssoc_cmd_init(b:int) -> int =
+  cli_argc() < 3 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
-   occ_ensure_store_dirs(b1, 8192) != 0 ? emit_err_json(b1, 17068, 1) :
+   occ_ensure_store_dirs(b1, 8192) != 0 ? ssoc_emit_err_json(b1, 17068, 1) :
    (let bo = out_reset(b1) in
     let bo1 = occ_out_cstr(bo, 16808) in
     let bo2 = occ_out_cstr(bo1, 17100) in
@@ -734,15 +734,15 @@ fn cmd_init(b:int) -> int =
 
 // ---- cmd_lease <store> <sym> ----
 effect(mmap, mkdir, openat, read, write, close, unlink, getpid, clock_gettime)
-fn cmd_lease(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
+fn ssoc_cmd_lease(b:int) -> int =
+  cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let b2t = cli_argc() >= 5 ? copy_argv(b2, 4, 12560) : b2 in
    let ttl_s = cli_argc() >= 5 ? parse_u64_at(b2t, 12560, 16) : 90 in
-   occ_ensure_store_dirs(b2t, 8192) != 0 ? emit_err_json(b2t, 17068, 1) :
+   occ_ensure_store_dirs(b2t, 8192) != 0 ? ssoc_emit_err_json(b2t, 17068, 1) :
    (let b3 = make_sym_paths(b2t, 8192, 8704) in
-    acquire_lease_ttl(b3, 10624, ttl_s) != 0 ? emit_err_json(b3, 17020, 3) :
+    acquire_lease_ttl(b3, 10624, ttl_s) != 0 ? ssoc_emit_err_json(b3, 17020, 3) :
     (let bo = out_reset(b3) in
      let bo1 = occ_out_cstr(bo, 16808) in
      let bo2 = occ_out_cstr(bo1, 17100) in
@@ -757,7 +757,7 @@ fn cmd_lease(b:int) -> int =
 // ---- cmd_release <store> <sym> ----
 effect(mmap, unlink, write)
 fn cmd_release(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
+  cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let b3 = make_sym_paths(b2, 8192, 8704) in
@@ -818,14 +818,14 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
 // ---- cmd_commit <store> <sym> --base <hash> <src_file> ----
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
 fn cmd_commit(b:int) -> int =
-  cli_argc() < 7 ? emit_err_json(b, 17052, 2) :
+  cli_argc() < 7 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let b3 = copy_argv(b2, 4, 9216) in
-   seq_at(b3, 9216, 16588, 32) == 0 ? emit_err_json(b3, 17052, 2) :
+   seq_at(b3, 9216, 16588, 32) == 0 ? ssoc_emit_err_json(b3, 17052, 2) :
    (let b4 = copy_argv(b3, 5, 14960) in
     let b5 = copy_argv(b4, 6, 15472) in
-    occ_ensure_store_dirs(b5, 8192) != 0 ? emit_err_json(b5, 17068, 1) :
+    occ_ensure_store_dirs(b5, 8192) != 0 ? ssoc_emit_err_json(b5, 17068, 1) :
     (let rc = commit_one(b5, 8192, 8704, 14960, 15472) in
      rc == 0 ?
        (let bo = out_reset(b5) in
@@ -841,8 +841,8 @@ fn cmd_commit(b:int) -> int =
         let bo10 = occ_out_cstr(bo9, 16904) in
         let fl = out_flush(bo10, 1) in
         0) :
-     rc == 4 ? emit_err_json(b5, 17036, 4) :
-     rc == 1 ? emit_err_json(b5, 17068, 1) :
+     rc == 4 ? ssoc_emit_err_json(b5, 17036, 4) :
+     rc == 1 ? ssoc_emit_err_json(b5, 17068, 1) :
        (let bo = out_reset(b5) in
         let bo1 = occ_out_cstr(bo, 16824) in
         let bo2 = occ_out_cstr(bo1, 16888) in
@@ -900,7 +900,7 @@ fn batch_char_step(b:int, _j:int) -> int =
 
 // Pass 1: validate parse + lease + OCC base for ALL entries before committing ANY
 effect(fs_ro,fs_rw,mmap)
-fn batch_val_step(b:int, i:int) -> int =
+fn ssoc_batch_val_step(b:int, i:int) -> int =
   let err = bslice_get_u64_le(b, 2224) in
   let z = err != 0 ? 0 :
     (let rec = 6291456 + (i << 10) in
@@ -924,37 +924,37 @@ fn batch_com_step(b:int, i:int) -> int =
 
 // ---- cmd_batch_commit <store> <batch_file> ----
 effect(mmap, mkdir, openat, read, write, close, rename, unlink, flock, getpid, clock_gettime)
-fn cmd_batch_commit(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
+fn ssoc_cmd_batch_commit(b:int) -> int =
+  cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
-   occ_ensure_store_dirs(b2, 8192) != 0 ? emit_err_json(b2, 17068, 1) :
+   occ_ensure_store_dirs(b2, 8192) != 0 ? ssoc_emit_err_json(b2, 17068, 1) :
    (let blen = read_file_into(b2, 8704, 3407872, 1048500) in
-    blen < 0 ? emit_err_json(b2, 17068, 1) :
+    blen < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
     (let z = bslice_put_u64_le(b2, 2200, 0) + bslice_put_u64_le(b2, 2208, blen) + bslice_put_u64_le(b2, 2216, 0) + bslice_put_u64_le(b2, 2224, 0) + bslice_put_u64_le(b2, 2264, 0) in
      let b3 = iterate(batch_parse_line, 64, b2 + (z & 0)) in
      let cnt = bslice_get_u64_le(b3, 2216) in
      let perr = bslice_get_u64_le(b3, 2224) in
-     (perr != 0 || cnt == 0) ? emit_err_json(b3, 17052, 2) :
+     (perr != 0 || cnt == 0) ? ssoc_emit_err_json(b3, 17052, 2) :
      (let lfd = lock_store(b3, 8192) in
-     lfd < 0 ? emit_err_json(b3, 17068, 1) :
+     lfd < 0 ? ssoc_emit_err_json(b3, 17068, 1) :
      (let z1 = bslice_put_u64_le(b3 + (lfd & 0), 2224, 0) in
-      let b4 = iterate(batch_val_step, cnt, b3 + (z1 & 0)) in
+      let b4 = iterate(ssoc_batch_val_step, cnt, b3 + (z1 & 0)) in
       let verr = bslice_get_u64_le(b4, 2224) in
       verr != 0 ?
         (let un = unlock_store(lfd) in
          let b4u = b4 + (un & 0) in
-         verr == 4 ? emit_err_json(b4u, 17036, 4) :
-         verr == 3 ? emit_err_json(b4u, 17000, 3) :
-         emit_err_json(b4u, 17068, 1)) :
+         verr == 4 ? ssoc_emit_err_json(b4u, 17036, 4) :
+         verr == 3 ? ssoc_emit_err_json(b4u, 17000, 3) :
+         ssoc_emit_err_json(b4u, 17068, 1)) :
       (let z2 = bslice_put_u64_le(b4, 2224, 0) in
        let b5 = iterate(batch_com_step, cnt, b4 + (z2 & 0)) in
        let cerr = bslice_get_u64_le(b5, 2224) in
        let un = unlock_store(lfd) in
        let b5u = b5 + (un & 0) in
-       cerr == 3 ? emit_err_json(b5u, 17000, 3) :
-       cerr == 4 ? emit_err_json(b5u, 17036, 4) :
-       cerr != 0 ? emit_err_json(b5u, 17068, 1) :
+       cerr == 3 ? ssoc_emit_err_json(b5u, 17000, 3) :
+       cerr == 4 ? ssoc_emit_err_json(b5u, 17036, 4) :
+       cerr != 0 ? ssoc_emit_err_json(b5u, 17068, 1) :
        (let bo = out_reset(b5u) in
         let bo1 = occ_out_cstr(bo, 16808) in
         let bo2 = occ_out_cstr(bo1, 17100) in
@@ -1086,12 +1086,12 @@ fn do_materialize(b:int, store_off:int, out_off:int) -> int =
     (w1 == 0 && w2 == 0) ? cnt : -1));
 
 effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
-fn cmd_materialize(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
+fn ssoc_cmd_materialize(b:int) -> int =
+  cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let cnt = do_materialize(b2, 8192, 8704) in
-   cnt < 0 ? emit_err_json(b2, 17068, 1) :
+   cnt < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
    (let bo = out_reset(b2) in
     let bo1 = occ_out_cstr(bo, 16808) in
     let bo2 = occ_out_cstr(bo1, 17100) in
@@ -1143,13 +1143,13 @@ fn gc_loop(b:int, _k:int) -> int =
 
 effect(mmap, openat, getdents64, read, write, close, unlink)
 fn cmd_gc(b:int) -> int =
-  cli_argc() < 3 ? emit_err_json(b, 17052, 2) :
+  cli_argc() < 3 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let live = collect_all_refs(b1, 8192) in
-   live < 0 ? emit_err_json(b1, 17068, 1) :
+   live < 0 ? ssoc_emit_err_json(b1, 17068, 1) :
    (let b2 = join2(b1, 9600, 8192, 16512) in
     let fd = sys_openat(-100, b2 + 9600, 589824, 0) in
-    fd < 0 ? emit_err_json(b2, 17068, 1) :
+    fd < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
     (let z = bslice_put_u64_le(b2, 2300, live) + bslice_put_u64_le(b2, 2324, fd) + bslice_put_u64_le(b2, 2396, 0) in
      let b3 = iterate(gc_loop, 64, b2 + (z & 0)) in
      let c = sys_close(fd) in
@@ -1174,11 +1174,11 @@ fn tx_count_step(b:int, i:int) -> int =
 
 effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, flock, getpid)
 fn cmd_land(b:int) -> int =
-  cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
+  cli_argc() < 4 ? ssoc_emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let lfd = lock_store(b2, 8192) in
-   lfd < 0 ? emit_err_json(b2, 17068, 1) :
+   lfd < 0 ? ssoc_emit_err_json(b2, 17068, 1) :
    (let b3 = join2(b2 + (lfd & 0), 11648, 8192, 16544) in
     let tlen_raw = read_file_into(b3, 11648, 2359296, 1048500) in
     let tlen = tlen_raw < 0 ? 0 : tlen_raw in
@@ -1188,7 +1188,7 @@ fn cmd_land(b:int) -> int =
      let cnt = do_materialize(b4, 8192, 8704) in
      let un = unlock_store(lfd) in
      let b4u = b4 + (un & 0) in
-     cnt < 0 ? emit_err_json(b4u, 17068, 1) :
+     cnt < 0 ? ssoc_emit_err_json(b4u, 17068, 1) :
      (let bo = out_reset(b4u) in
       let bo1 = occ_out_cstr(bo, 16808) in
       let bo2 = occ_out_cstr(bo1, 17100) in
@@ -1221,23 +1221,23 @@ fn cmd_selftest(b:int) -> int =
      let bo4 = occ_out_cstr(bo3, 16904) in
      let fl = out_flush(bo4, 1) in
      0) :
-    emit_err_json(b1, 17036, 1);
+    ssoc_emit_err_json(b1, 17036, 1);
 
 effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn dispatch_main(b:int) -> int =
   let b0 = init_strs(init_sha(b)) in
-  cli_argc() < 2 ? emit_err_json(b0, 17052, 2) :
+  cli_argc() < 2 ? ssoc_emit_err_json(b0, 17052, 2) :
   (let b1 = copy_argv(b0, 1, 12672) in
-   seq_at(b1, 12672, 16600, 32) != 0 ? cmd_init(b1) :
-   seq_at(b1, 12672, 16608, 32) != 0 ? cmd_lease(b1) :
+   seq_at(b1, 12672, 16600, 32) != 0 ? ssoc_cmd_init(b1) :
+   seq_at(b1, 12672, 16608, 32) != 0 ? ssoc_cmd_lease(b1) :
    seq_at(b1, 12672, 16616, 32) != 0 ? cmd_release(b1) :
    seq_at(b1, 12672, 16628, 32) != 0 ? cmd_commit(b1) :
-   seq_at(b1, 12672, 16640, 32) != 0 ? cmd_batch_commit(b1) :
-   seq_at(b1, 12672, 16656, 32) != 0 ? cmd_materialize(b1) :
+   seq_at(b1, 12672, 16640, 32) != 0 ? ssoc_cmd_batch_commit(b1) :
+   seq_at(b1, 12672, 16656, 32) != 0 ? ssoc_cmd_materialize(b1) :
    seq_at(b1, 12672, 16672, 32) != 0 ? cmd_gc(b1) :
    seq_at(b1, 12672, 16680, 32) != 0 ? cmd_land(b1) :
    seq_at(b1, 12672, 16688, 32) != 0 ? cmd_selftest(b1) :
-   emit_err_json(b1, 17052, 2));
+   ssoc_emit_err_json(b1, 17052, 2));
 
 effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn main() -> int =

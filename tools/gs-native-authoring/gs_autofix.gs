@@ -595,7 +595,7 @@ fn emit_file(path:int, buf:int, cap:int) -> int =
   let n = read_file(path, buf, cap) in
   n <= 0 ? 0 : wr_all(1, buf, n);
 
-fn run_build(ctx:int) -> int =
+fn afx_run_build(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let av = bslice_get_u64_le(ctx, 24) in
   let ev = bslice_get_u64_le(ctx, 32) in
@@ -700,7 +700,7 @@ fn run_repair(ctx:int) -> int =
     (auth_rc != 0 || eq == 0) ? 1 : 0
   ) : (auth_rc + (e & 0));
 
-fn run_autofix(ctx:int) -> int =
+fn afx_run_autofix(ctx:int) -> int =
   let av = bslice_get_u64_le(ctx, 24) in
   let ev = bslice_get_u64_le(ctx, 32) in
   let stp = bslice_get_u64_le(ctx, 16) in
@@ -753,7 +753,7 @@ fn run_main_work(ctx:int) -> int =
   let w = write_file(p_in, buf_in, in_len) in
   let rc = cls_m == 1 ? run_classify(ctx + (w & 0), in_len) :
            rep_m == 1 ? run_repair(ctx + (w & 0)) :
-           run_autofix(ctx + (w & 0)) in
+           afx_run_autofix(ctx + (w & 0)) in
   let cl = run_cleanup(ctx + (rc & 0)) in
   rc + (cl & 0);
 
@@ -807,7 +807,7 @@ fn main(argc_in:int) -> int =
   let self_m = bslice_get_u64_le(ctx, 240) in
   let cls_m = bslice_get_u64_le(ctx, 248) in
   let tgt_raw = bslice_get_u64_le(ctx, 264) in
-  let brc = build_m == 1 ? run_build(ctx) : 0 in
+  let brc = build_m == 1 ? afx_run_build(ctx) : 0 in
   brc != 0 ? brc :
   (build_m == 1 && tgt_raw == 0 && self_m == 0 && cls_m == 0) ? 0 :
   let src = self_m == 1 ? run_selftest(ctx) : 0 in

@@ -787,8 +787,8 @@ fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 // CLI dispatch helpers
-fn is_audit_tmp(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;
-fn is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;
+fn gcn_is_audit_tmp(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;
+fn gcn_is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;
 fn is_lint(p:int) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;
 fn is_doctor(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 ? 1 : 0;
 fn is_exec_det(p:int) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;
@@ -902,7 +902,7 @@ fn main(argc_dummy:int) -> int =
   st < 0 ? sys_exit(201) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
-  is_audit_tmp(a1) == 1 ? (
+  gcn_is_audit_tmp(a1) == 1 ? (
     argc < 4 ? sys_exit(201) :
     let fd = sys_openat(0 - 100, cli_argv_ptr(2), 589824, 0) in
     fd < 0 ? sys_exit(201) :
@@ -922,7 +922,7 @@ fn main(argc_dummy:int) -> int =
     let fl = ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) :
-  is_audit_tree(a1) == 1 ? (
+  gcn_is_audit_tree(a1) == 1 ? (
     argc < 6 ? sys_exit(201) :
     let mx_elf = parse_uint(cli_argv_ptr(2)) in
     let mx_py = parse_uint(cli_argv_ptr(3)) in

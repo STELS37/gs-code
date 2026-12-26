@@ -15,14 +15,14 @@ fn wr_bn(b:int, off:int, w:int, n:int) -> int =
   n > 7 ? wr_b(b6, off + 7, (w >> 56) & 255) : b6;
 fn rd32le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd32be(p:int, off:int) -> int =
+fn nwrc_rd32be(p:int, off:int) -> int =
   ((ub(p, off) << 24) | (ub(p, off + 1) << 16) | (ub(p, off + 2) << 8) | ub(p, off + 3)) & 4294967295;
 fn rd64le(p:int, off:int) -> int =
   (rd32le(p, off) & 4294967295) | ((rd32le(p, off + 4) & 4294967295) << 32);
 fn wr32le(b:int, off:int, v:int) -> int =
   let b1 = wr_b(b, off, v) in let b2 = wr_b(b1, off + 1, v >> 8) in
   let b3 = wr_b(b2, off + 2, v >> 16) in wr_b(b3, off + 3, v >> 24);
-fn wr32be(b:int, off:int, v:int) -> int =
+fn nwrc_wr32be(b:int, off:int, v:int) -> int =
   let b1 = wr_b(b, off, v >> 24) in let b2 = wr_b(b1, off + 1, v >> 16) in
   let b3 = wr_b(b2, off + 2, v >> 8) in wr_b(b3, off + 3, v);
 fn wr64le(b:int, off:int, v:int) -> int =
@@ -89,10 +89,10 @@ fn g_work_a(g:int) -> int = rd64le(g, 8);
 fn g_work_b(g:int) -> int = rd64le(g, 16);
 fn g_out_src(g:int) -> int = rd64le(g, 24);
 fn g_out(g:int) -> int = rd64le(g, 32);
-fn g_opos(g:int) -> int = rd64le(g, 40);
+fn nwrc_g_opos(g:int) -> int = rd64le(g, 40);
 fn g_pool(g:int) -> int = rd64le(g, 48);
 fn g_pool_pos(g:int) -> int = rd64le(g, 56);
-fn g_sp(g:int) -> int = rd64le(g, 64);
+fn nwrc_g_sp(g:int) -> int = rd64le(g, 64);
 fn g_nodes(g:int) -> int = rd64le(g, 72);
 fn g_node_cnt(g:int) -> int = rd64le(g, 80);
 fn g_fns(g:int) -> int = rd64le(g, 88);
@@ -116,7 +116,7 @@ fn g_atom_cnt(g:int) -> int = rd64le(g, 224);
 fn g_atom_asts(g:int) -> int = rd64le(g, 232);
 fn g_parse_err(g:int) -> int = rd64le(g, 240);
 fn g_mode_used(g:int) -> int = rd64le(g, 248);
-fn g_scr(g:int) -> int = rd64le(g, 256);
+fn nwrc_g_scr(g:int) -> int = rd64le(g, 256);
 fn g_stk(g:int) -> int = rd64le(g, 264);
 fn g_work(g:int) -> int = rd64le(g, 272);
 fn g_sha(g:int) -> int = rd64le(g, 280);
@@ -667,7 +667,7 @@ fn str_eq(a:int, al:int, b:int, bl:int, scr:int) -> int =
   (al != bl) ? 0 : mem_eq(a, b, al, scr);
 fn str_eq_lit(a:int, al:int, lit:int, ll:int, scr:int) -> int =
   str_eq(a, al, lit, ll, scr);
-fn cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
+fn nwrc_cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
   let al = bslice_cstr_len(a, scr) in str_eq(a, al, lit, ll, scr);
 
 fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) -> int =
@@ -679,33 +679,33 @@ fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) ->
 
 // Output arena helpers (g_out, g_opos, cap=131072)
 fn out_reset(g:int) -> int = wr64le(g, 40, 0);
-fn out_putc(g:int, c:int) -> int =
-  let pos = g_opos(g) in
+fn nwrc_out_putc(g:int, c:int) -> int =
+  let pos = nwrc_g_opos(g) in
   (pos >= 131072) ? (0 - 1) : (let _w = wr_b(g_out(g), pos, c) in wr64le(g, 40, pos + 1) + (_w & 0));
-fn out_put(g:int, s:int, n:int) -> int =
+fn nwrc_out_put(g:int, s:int, n:int) -> int =
   (n <= 0) ? 0 :
-  (let pos = g_opos(g) in
+  (let pos = nwrc_g_opos(g) in
    (pos + n > 131072) ? (0 - 1) :
-   (let _c = (bslice_copy_n(g_out(g) + pos, 0, s, 0, n) + (g_scr(g) & 0)) in
+   (let _c = (bslice_copy_n(g_out(g) + pos, 0, s, 0, n) + (nwrc_g_scr(g) & 0)) in
     wr64le(g, 40, pos + n) + (_c & 0)));
 fn fmt_digits_step(st:int, _k:int) -> int =
   let v = rd64le(st, 0) in let r = rd64le(st, 8) in
   (v <= 0) ? st : (let _w = wr_b(rd64le(st, 16), r, 48 + (v % 10)) in wr64le(wr64le(st, 0, v / 10), 8, r + 1) + (_w & 0));
-fn out_rev_step(st:int, _k:int) -> int =
+fn nwrc_out_rev_step(st:int, _k:int) -> int =
   let i = rd64le(st, 24) in let r = rd64le(st, 0) in
   (i >= r) ? st : (let _w = wr_b(rd64le(st, 16), i, ub(rd64le(st, 8), r - 1 - i)) in wr64le(st, 24, i + 1) + (_w & 0));
-fn out_put_i64(g:int, v:int) -> int =
-  let scr = g_scr(g) in
-  (v == 0) ? out_putc(g, 48) :
+fn nwrc_out_put_i64(g:int, v:int) -> int =
+  let scr = nwrc_g_scr(g) in
+  (v == 0) ? nwrc_out_putc(g, 48) :
   (let neg = (v < 0) ? 1 : 0 in
-   let _m = (neg != 0) ? out_putc(g, 45) : 0 in
+   let _m = (neg != 0) ? nwrc_out_putc(g, 45) : 0 in
    let av = (neg != 0) ? (0 - v) : v in
    let rev = scr + 128 in
    let dst = scr + 160 in
    let df = iterate(fmt_digits_step, 24, wr64le(wr64le(wr64le(scr, 0, av + (_m & 0)), 8, 0), 16, rev)) in
    let r = rd64le(df, 8) in
-   let _cf = iterate(out_rev_step, r, wr64le(wr64le(wr64le(wr64le(scr, 0, r), 8, rev), 16, dst), 24, 0)) in
-   out_put(g, dst + (_cf & 0), r));
+   let _cf = iterate(nwrc_out_rev_step, r, wr64le(wr64le(wr64le(wr64le(scr, 0, r), 8, rev), 16, dst), 24, 0)) in
+   nwrc_out_put(g, dst + (_cf & 0), r));
 
 // General buffer append helpers (pos_p points to i64)
 fn b_putc(buf:int, cap:int, pos_p:int, ch:int) -> int =
@@ -731,7 +731,7 @@ fn b_put_i64(buf:int, cap:int, pos_p:int, v:int, scr:int) -> int =
    let dst = scr + 160 in
    let df = iterate(fmt_digits_step, 24, wr64le(wr64le(wr64le(scr, 0, av + (_m & 0)), 8, 0), 16, rev)) in
    let r = rd64le(df, 8) in
-   let _cf = iterate(out_rev_step, r, wr64le(wr64le(wr64le(wr64le(scr, 0, r), 8, rev), 16, dst), 24, 0)) in
+   let _cf = iterate(nwrc_out_rev_step, r, wr64le(wr64le(wr64le(wr64le(scr, 0, r), 8, rev), 16, dst), 24, 0)) in
    b_put(buf, cap, pos_p, dst + (_cf & 0), r, scr + 256));
 
 // I/O write_all & read_file_nofollow
@@ -775,34 +775,34 @@ fn read_file_nofollow(path:int, buf:int, st_buf:int, len_out:int, scr:int) -> in
        tot + ((_z + _l) & 0))))));
 
 // JSON emission helpers
-fn json_esc_step(st:int, _k:int) -> int =
+fn nwrc_json_esc_step(st:int, _k:int) -> int =
   let i = rd64le(st, 24) in let n = rd64le(st, 16) in
   (i >= n) ? st :
   (let g = rd64le(st, 0) in let s = rd64le(st, 8) in
    let c = ub(s, i) in
-   let _e = (c == 34) ? (let _a = out_putc(g, 92) in out_putc(g, 34 + (_a & 0))) :
-            (c == 92) ? (let _a = out_putc(g, 92) in out_putc(g, 92 + (_a & 0))) :
-            (c == 10) ? (let _a = out_putc(g, 92) in out_putc(g, 110 + (_a & 0))) :
-            (c == 13) ? (let _a = out_putc(g, 92) in out_putc(g, 114 + (_a & 0))) :
-            (c == 9)  ? (let _a = out_putc(g, 92) in out_putc(g, 116 + (_a & 0))) :
-            (c < 32)  ? out_putc(g, 32) :
-            out_putc(g, c) in
+   let _e = (c == 34) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 34 + (_a & 0))) :
+            (c == 92) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 92 + (_a & 0))) :
+            (c == 10) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 110 + (_a & 0))) :
+            (c == 13) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 114 + (_a & 0))) :
+            (c == 9)  ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 116 + (_a & 0))) :
+            (c < 32)  ? nwrc_out_putc(g, 32) :
+            nwrc_out_putc(g, c) in
    wr64le(st, 24, i + 1) + (_e & 0));
-fn json_emit_str(g:int, s:int, n:int) -> int =
-  let _q1 = out_putc(g, 34) in
-  let wst = g_scr(g) + 512 in
-  let _es = (n > 0) ? iterate(json_esc_step, n, wr64le(wr64le(wr64le(wr64le(wst, 0, g), 8, s), 16, n + (_q1 & 0)), 24, 0)) : 0 in
-  out_putc(g + (_q1 & 0), 34 + (_es & 0));
+fn nwrc_json_emit_str(g:int, s:int, n:int) -> int =
+  let _q1 = nwrc_out_putc(g, 34) in
+  let wst = nwrc_g_scr(g) + 512 in
+  let _es = (n > 0) ? iterate(nwrc_json_esc_step, n, wr64le(wr64le(wr64le(wr64le(wst, 0, g), 8, s), 16, n + (_q1 & 0)), 24, 0)) : 0 in
+  nwrc_out_putc(g + (_q1 & 0), 34 + (_es & 0));
 fn json_kv_str(g:int, k:int, kl:int, v:int, vl:int, comma:int) -> int =
-  let _cm = (comma != 0) ? out_putc(g, 44) : 0 in
-  let _a = json_emit_str(g + (_cm & 0), k, kl) in
-  let _b = out_putc(g, 58 + (_a & 0)) in
-  json_emit_str(g, v + (_b & 0), vl);
+  let _cm = (comma != 0) ? nwrc_out_putc(g, 44) : 0 in
+  let _a = nwrc_json_emit_str(g + (_cm & 0), k, kl) in
+  let _b = nwrc_out_putc(g, 58 + (_a & 0)) in
+  nwrc_json_emit_str(g, v + (_b & 0), vl);
 fn json_kv_i64(g:int, k:int, kl:int, val:int, comma:int) -> int =
-  let _cm = (comma != 0) ? out_putc(g, 44) : 0 in
-  let _a = json_emit_str(g + (_cm & 0), k, kl) in
-  let _b = out_putc(g, 58 + (_a & 0)) in
-  out_put_i64(g, val + (_b & 0));
+  let _cm = (comma != 0) ? nwrc_out_putc(g, 44) : 0 in
+  let _a = nwrc_json_emit_str(g + (_cm & 0), k, kl) in
+  let _b = nwrc_out_putc(g, 58 + (_a & 0)) in
+  nwrc_out_put_i64(g, val + (_b & 0));
 
 // SHA-256 (FIPS 180-4)
 fn sha_k_init(kp:int) -> int =
@@ -872,18 +872,18 @@ fn sha_k_init(kp:int) -> int =
   let _k63 = wr32le(kp, 252, 3329325298) in
   0 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k48 + _k49 + _k50 + _k51 + _k52 + _k53 + _k54 + _k55 + _k56 + _k57 + _k58 + _k59 + _k60 + _k61 + _k62 + _k63) & 0);
 
-fn kind_off(kid:int) -> int = (kid == 1) ? 2008 : ((kid == 2) ? 2032 : ((kid == 3) ? 2056 : ((kid == 4) ? 2080 : ((kid == 5) ? 2104 : ((kid == 6) ? 2136 : ((kid == 7) ? 2160 : ((kid == 8) ? 2184 : ((kid == 9) ? 2200 : ((kid == 10) ? 2216 : ((kid == 11) ? 2232 : ((kid == 12) ? 2248 : ((kid == 13) ? 2264 : ((kid == 14) ? 2280 : ((kid == 15) ? 2304 : ((kid == 16) ? 2328 : ((kid == 17) ? 2344 : ((kid == 18) ? 2368 : ((kid == 19) ? 2384 : ((kid == 20) ? 2408 : ((kid == 21) ? 2432 : (0)))))))))))))))))))));
-fn kind_len(kid:int) -> int = (kid == 1) ? 20 : ((kid == 2) ? 20 : ((kid == 3) ? 20 : ((kid == 4) ? 19 : ((kid == 5) ? 25 : ((kid == 6) ? 19 : ((kid == 7) ? 17 : ((kid == 8) ? 13 : ((kid == 9) ? 14 : ((kid == 10) ? 15 : ((kid == 11) ? 10 : ((kid == 12) ? 12 : ((kid == 13) ? 13 : ((kid == 14) ? 19 : ((kid == 15) ? 17 : ((kid == 16) ? 13 : ((kid == 17) ? 19 : ((kid == 18) ? 14 : ((kid == 19) ? 19 : ((kid == 20) ? 23 : ((kid == 21) ? 17 : (0)))))))))))))))))))));
+fn nwrc_kind_off(kid:int) -> int = (kid == 1) ? 2008 : ((kid == 2) ? 2032 : ((kid == 3) ? 2056 : ((kid == 4) ? 2080 : ((kid == 5) ? 2104 : ((kid == 6) ? 2136 : ((kid == 7) ? 2160 : ((kid == 8) ? 2184 : ((kid == 9) ? 2200 : ((kid == 10) ? 2216 : ((kid == 11) ? 2232 : ((kid == 12) ? 2248 : ((kid == 13) ? 2264 : ((kid == 14) ? 2280 : ((kid == 15) ? 2304 : ((kid == 16) ? 2328 : ((kid == 17) ? 2344 : ((kid == 18) ? 2368 : ((kid == 19) ? 2384 : ((kid == 20) ? 2408 : ((kid == 21) ? 2432 : (0)))))))))))))))))))));
+fn nwrc_kind_len(kid:int) -> int = (kid == 1) ? 20 : ((kid == 2) ? 20 : ((kid == 3) ? 20 : ((kid == 4) ? 19 : ((kid == 5) ? 25 : ((kid == 6) ? 19 : ((kid == 7) ? 17 : ((kid == 8) ? 13 : ((kid == 9) ? 14 : ((kid == 10) ? 15 : ((kid == 11) ? 10 : ((kid == 12) ? 12 : ((kid == 13) ? 13 : ((kid == 14) ? 19 : ((kid == 15) ? 17 : ((kid == 16) ? 13 : ((kid == 17) ? 19 : ((kid == 18) ? 14 : ((kid == 19) ? 19 : ((kid == 20) ? 23 : ((kid == 21) ? 17 : (0)))))))))))))))))))));
 
 
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
-fn to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+fn nwrc_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
 
 fn rotr32(x:int, n:int) -> int =
   let ux = x & 4294967295 in
   ((ux >> n) | (ux << (32 - n))) & 4294967295;
-fn sha_w_step(st:int, _k:int) -> int =
+fn nwrc_sha_w_step(st:int, _k:int) -> int =
   let i = rd64le(st, 8) in let wp = rd64le(st, 0) in
   (i >= 64) ? st :
   (let w15 = rd32le(wp, (i - 15) * 4) & 4294967295 in
@@ -896,7 +896,7 @@ fn sha_w_step(st:int, _k:int) -> int =
 fn sha_load_w_step(st:int, _k:int) -> int =
   let i = rd64le(st, 16) in
   (i >= 16) ? st :
-  (let v = rd32be(rd64le(st, 0), i * 4) in
+  (let v = nwrc_rd32be(rd64le(st, 0), i * 4) in
    let _w = wr32le(rd64le(st, 8), i * 4, v) in
    wr64le(st, 16, i + 1) + (_w & 0));
 fn sha_rnd_step(st:int, _k:int) -> int =
@@ -920,7 +920,7 @@ fn sha_rnd_step(st:int, _k:int) -> int =
    wr64le(st, 16, i + 1) + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0));
 fn sha_compress(hp:int, blk:int, kp:int, wp:int, vp:int, scr:int) -> int =
   let _lw = iterate(sha_load_w_step, 16, wr64le(wr64le(wr64le(scr, 0, blk), 8, wp), 16, 0)) in
-  let _ws = iterate(sha_w_step, 48, wr64le(wr64le(scr + (_lw & 0), 0, wp), 8, 16)) in
+  let _ws = iterate(nwrc_sha_w_step, 48, wr64le(wr64le(scr + (_lw & 0), 0, wp), 8, 16)) in
   let _cp = (bslice_copy_n(vp, 0, hp, 0, 32) + (scr + (_ws & 0) & 0)) in
   let _rn = iterate(sha_rnd_step, 64, wr64le(wr64le(wr64le(wr64le(scr + (_cp & 0), 0, vp), 8, kp), 16, 0), 24, wp)) in
   let _a0 = wr32le(hp, 0, (rd32le(hp, 0) + rd32le(vp, 0)) & 4294967295) in
@@ -947,7 +947,7 @@ fn sha_hex_step(st:int, _k:int) -> int =
    let _4 = wr_b(hp, o + 4, hex_dig((w >> 12) & 15)) in let _5 = wr_b(hp, o + 5, hex_dig((w >> 8) & 15)) in
    let _6 = wr_b(hp, o + 6, hex_dig((w >> 4) & 15)) in let _7 = wr_b(hp, o + 7, hex_dig(w & 15)) in
    wr64le(st, 16, i + 1) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0));
-fn sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
+fn nwrc_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   let hp = sha in let kp = sha + 32 in let wp = sha + 288 in let vp = sha + 544 in let blk = sha + 576 in
   let _ki = sha_k_init(kp) in
   let _h0 = wr32le(hp, 0, 1779033703) in let _h1 = wr32le(hp, 4, 3144134277) in
@@ -967,8 +967,8 @@ fn sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   let _pb = wr_b(blk + ((_mz + _cr) & 0), rem, 128) in
   let bits = len * 8 in
   let _ex = (rem >= 56) ? (let _c1 = sha_compress(hp, blk + ((_mz + _cr + _pb) & 0), kp, wp, vp, scr) in mem_zero(blk, 64, scr + (_c1 & 0))) : 0 in
-  let _l0 = wr32be(blk + ((_mz + _cr + _pb + _ex) & 0), 56, (bits >> 32) & 4294967295) in
-  let _l1 = wr32be(blk + (_l0 & 0), 60, bits & 4294967295) in
+  let _l0 = nwrc_wr32be(blk + ((_mz + _cr + _pb + _ex) & 0), 56, (bits >> 32) & 4294967295) in
+  let _l1 = nwrc_wr32be(blk + (_l0 & 0), 60, bits & 4294967295) in
   let _cl = sha_compress(hp + _init_dep, blk + ((_l0 + _l1) & 0), kp, wp, vp, scr) in
   let _hx = iterate(sha_hex_step, 8, wr64le(wr64le(wr64le(scr + (_cl & 0), 0, hp), 8, hex_out), 16, 0)) in
   let _z = wr_b(hex_out + (_hx & 0), 64, 0) in
@@ -978,7 +978,7 @@ fn sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
 fn pool_add(g:int, s:int, len:int) -> int =
   let p = g_pool_pos(g) in
   (p + len + 1 > 65536) ? (let _e = wr64le(g, 240, 1) in 0 + (_e & 0)) :
-  (let _c = (len > 0) ? (bslice_copy_n(g_pool(g) + p, 0, s, 0, len) + (g_scr(g) & 0)) : 0 in
+  (let _c = (len > 0) ? (bslice_copy_n(g_pool(g) + p, 0, s, 0, len) + (nwrc_g_scr(g) & 0)) : 0 in
    let _z = wr_b(g_pool(g) + (_c & 0), p + len, 0) in
    let _u = wr64le(g, 56, p + len + 1) in
    p + ((_c + _z + _u) & 0));
@@ -1000,7 +1000,7 @@ fn node_alloc(g:int, op:int) -> int =
    let _w3 = wr64le(np, 24, 0) in
    let _w4 = wr64le(np, 32, 0) in
    let _w5 = wr64le(np, 40, 0) in
-   let _ai = iterate(node_init_args_step, 16, wr64le(wr64le(g_scr(g), 0, np + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0)), 8, 0)) in
+   let _ai = iterate(node_init_args_step, 16, wr64le(wr64le(nwrc_g_scr(g), 0, np + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0)), 8, 0)) in
    cnt + ((_u + _ai) & 0));
 
 fn make_int(g:int, v:int) -> int =
@@ -1035,10 +1035,10 @@ fn flip_cmp_op(op:int) -> int =
   (op == 13) ? 16 : (op == 14) ? 15 : (op == 15) ? 14 : (op == 16) ? 13 : (op == 11) ? 12 : (op == 12) ? 11 : 0;
 
 fn bin_op_sym_p(g:int, op:int) -> int =
-  (op == 8) ? (g_sp(g) + 264) : (op == 9) ? (g_sp(g) + 272) : (op == 10) ? (g_sp(g) + 280) :
-  (op == 11) ? (g_sp(g) + 288) : (op == 12) ? (g_sp(g) + 296) : (op == 13) ? (g_sp(g) + 304) :
-  (op == 14) ? (g_sp(g) + 312) : (op == 15) ? (g_sp(g) + 320) : (op == 16) ? (g_sp(g) + 328) :
-  (op == 17) ? (g_sp(g) + 336) : (op == 18) ? (g_sp(g) + 344) : (g_sp(g) + 248);
+  (op == 8) ? (nwrc_g_sp(g) + 264) : (op == 9) ? (nwrc_g_sp(g) + 272) : (op == 10) ? (nwrc_g_sp(g) + 280) :
+  (op == 11) ? (nwrc_g_sp(g) + 288) : (op == 12) ? (nwrc_g_sp(g) + 296) : (op == 13) ? (nwrc_g_sp(g) + 304) :
+  (op == 14) ? (nwrc_g_sp(g) + 312) : (op == 15) ? (nwrc_g_sp(g) + 320) : (op == 16) ? (nwrc_g_sp(g) + 328) :
+  (op == 17) ? (nwrc_g_sp(g) + 336) : (op == 18) ? (nwrc_g_sp(g) + 344) : (nwrc_g_sp(g) + 248);
 fn bin_op_sym_l(op:int) -> int =
   (op == 8 || op == 9 || op == 10 || op == 13 || op == 15) ? 1 :
   ((op == 11 || op == 12 || op == 14 || op == 16 || op == 17 || op == 18) ? 2 : 1);
@@ -1066,7 +1066,7 @@ fn rs_push_call_args_step(st:int, _k:int) -> int =
   (let g = rd64le(st, 8) in let id = rd64le(st, 16) in let depth = rd64le(st, 24) in
    let rst = rd64le(st, 32) in let sp_p = rd64le(st, 40) in
    let _p1 = rs_push(rst, sp_p, 1, nd_a(g, id, i), depth + 1) in
-   let _p2 = (i > 0) ? rs_push(rst + (_p1 & 0), sp_p, 2, (g_sp(g) + 392), 2) : 0 in
+   let _p2 = (i > 0) ? rs_push(rst + (_p1 & 0), sp_p, 2, (nwrc_g_sp(g) + 392), 2) : 0 in
    wr64le(st, 0, i - 1) + ((_p1 + _p2) & 0));
 
 fn render_op_not(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
@@ -1090,27 +1090,27 @@ fn render_op_not(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
 fn render_op_if(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   let _p0 = (pp > 1) ? rs_push(rst, sp_p, 0, 41, 0) : 0 in
   let _p1 = rs_push(rst + (_p0 & 0), sp_p, 1, nd_a(g, a, 2), 1 * 256 + depth + 1) in
-  let _p2 = rs_push(rst + (_p1 & 0), sp_p, 2, (g_sp(g) + 360), 3) in
+  let _p2 = rs_push(rst + (_p1 & 0), sp_p, 2, (nwrc_g_sp(g) + 360), 3) in
   let _p3 = rs_push(rst + (_p2 & 0), sp_p, 1, nd_a(g, a, 1), 1 * 256 + depth + 1) in
-  let _p4 = rs_push(rst + (_p3 & 0), sp_p, 2, (g_sp(g) + 352), 3) in
+  let _p4 = rs_push(rst + (_p3 & 0), sp_p, 2, (nwrc_g_sp(g) + 352), 3) in
   let _p5 = rs_push(rst + (_p4 & 0), sp_p, 1, nd_a(g, a, 0), 1 * 256 + depth + 1) in
   let _p6 = (pp > 1) ? rs_push(rst + (_p5 & 0), sp_p, 0, 40, 0) : 0 in
   (_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6) & 0;
 
 fn render_op_call(g:int, rst:int, sp_p:int, a:int, na:int, depth:int) -> int =
   let _p0 = rs_push(rst, sp_p, 0, 41, 0) in
-  let _pa = (na > 0) ? iterate(rs_push_call_args_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2048, 0, na - 1), 8, g), 16, a), 24, depth), 32, rst + (_p0 & 0)), 40, sp_p)) : 0 in
+  let _pa = (na > 0) ? iterate(rs_push_call_args_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2048, 0, na - 1), 8, g), 16, a), 24, depth), 32, rst + (_p0 & 0)), 40, sp_p)) : 0 in
   let _p1 = rs_push(rst + ((_p0 + _pa) & 0), sp_p, 0, 40, 0) in
   let _p2 = rs_push(rst + (_p1 & 0), sp_p, 4, nd_so(g, a), nd_sl(g, a)) in
   (_p0 + _pa + _p1 + _p2) & 0;
 
 fn render_op_let(g:int, rst:int, sp_p:int, a:int, depth:int) -> int =
   let _p1 = rs_push(rst, sp_p, 1, nd_a(g, a, 1), depth + 1) in
-  let _p2 = rs_push(rst + (_p1 & 0), sp_p, 2, (g_sp(g) + 376), 4) in
+  let _p2 = rs_push(rst + (_p1 & 0), sp_p, 2, (nwrc_g_sp(g) + 376), 4) in
   let _p3 = rs_push(rst + (_p2 & 0), sp_p, 1, nd_a(g, a, 0), depth + 1) in
-  let _p4 = rs_push(rst + (_p3 & 0), sp_p, 2, (g_sp(g) + 368), 3) in
+  let _p4 = rs_push(rst + (_p3 & 0), sp_p, 2, (nwrc_g_sp(g) + 368), 3) in
   let _p5 = rs_push(rst + (_p4 & 0), sp_p, 4, nd_so(g, a), nd_sl(g, a)) in
-  let _p6 = rs_push(rst + (_p5 & 0), sp_p, 2, (g_sp(g) + 384), 4) in
+  let _p6 = rs_push(rst + (_p5 & 0), sp_p, 2, (nwrc_g_sp(g) + 384), 4) in
   (_p1 + _p2 + _p3 + _p4 + _p5 + _p6) & 0;
 
 fn render_op_bin(g:int, rst:int, sp_p:int, a:int, op:int, na:int, pp:int, depth:int) -> int =
@@ -1118,7 +1118,7 @@ fn render_op_bin(g:int, rst:int, sp_p:int, a:int, op:int, na:int, pp:int, depth:
   ((op == 16 || op == 15) && na == 2 && lhs >= 0 && nd_op(g, lhs) == 9 && nd_na(g, lhs) == 2 && rhs >= 0 && nd_op(g, rhs) == 1 && nd_iv(g, rhs) == 0) ? (
     let _p0 = (pp > 3) ? rs_push(rst, sp_p, 0, 41, 0) : 0 in
     let _p1 = rs_push(rst + (_p0 & 0), sp_p, 1, nd_a(g, lhs, 1), 4 * 256 + depth + 1) in
-    let _p2 = (op == 16) ? rs_push(rst + (_p1 & 0), sp_p, 2, (g_sp(g) + 400), 4) : rs_push(rst + (_p1 & 0), sp_p, 2, (g_sp(g) + 408), 3) in
+    let _p2 = (op == 16) ? rs_push(rst + (_p1 & 0), sp_p, 2, (nwrc_g_sp(g) + 400), 4) : rs_push(rst + (_p1 & 0), sp_p, 2, (nwrc_g_sp(g) + 408), 3) in
     let _p3 = rs_push(rst + (_p2 & 0), sp_p, 1, nd_a(g, lhs, 0), 4 * 256 + depth + 1) in
     let _p4 = (pp > 3) ? rs_push(rst + (_p3 & 0), sp_p, 0, 40, 0) : 0 in
     (_p0 + _p1 + _p2 + _p3 + _p4) & 0
@@ -1136,11 +1136,11 @@ fn render_op_bin(g:int, rst:int, sp_p:int, a:int, op:int, na:int, pp:int, depth:
 
 fn render_node_step(g:int, buf:int, cap:int, pos_p:int, rst:int, sp_p:int, a:int, b:int) -> int =
   let pp = b / 256 in let depth = b % 256 in
-  (a < 0 || depth > 48) ? b_put(buf, cap, pos_p, (g_sp(g) + 112), 4, g_scr(g) + 2048) :
+  (a < 0 || depth > 48) ? b_put(buf, cap, pos_p, (nwrc_g_sp(g) + 112), 4, nwrc_g_scr(g) + 2048) :
   let op = nd_op(g, a) in let na = nd_na(g, a) in
-  (op == 1) ? b_put_i64(buf, cap, pos_p, nd_iv(g, a), g_scr(g) + 2048) :
-  (op == 2) ? ((nd_bv(g, a) != 0) ? b_put(buf, cap, pos_p, (g_sp(g) + 112), 4, g_scr(g) + 2048) : b_put(buf, cap, pos_p, (g_sp(g) + 120), 5, g_scr(g) + 2048)) :
-  (op == 3 || op == 4) ? b_put(buf, cap, pos_p, g_pool(g) + nd_so(g, a), nd_sl(g, a), g_scr(g) + 2048) :
+  (op == 1) ? b_put_i64(buf, cap, pos_p, nd_iv(g, a), nwrc_g_scr(g) + 2048) :
+  (op == 2) ? ((nd_bv(g, a) != 0) ? b_put(buf, cap, pos_p, (nwrc_g_sp(g) + 112), 4, nwrc_g_scr(g) + 2048) : b_put(buf, cap, pos_p, (nwrc_g_sp(g) + 120), 5, nwrc_g_scr(g) + 2048)) :
+  (op == 3 || op == 4) ? b_put(buf, cap, pos_p, g_pool(g) + nd_so(g, a), nd_sl(g, a), nwrc_g_scr(g) + 2048) :
   (op == 7) ? render_op_not(g, rst, sp_p, a, pp, depth) :
   (op == 6) ? (let _p1 = rs_push(rst, sp_p, 1, nd_a(g, a, 0), 7 * 256 + depth + 1) in let _p2 = rs_push(rst + (_p1 & 0), sp_p, 0, 45, 0) in (_p1 + _p2) & 0) :
   (op == 19) ? render_op_if(g, rst, sp_p, a, pp, depth) :
@@ -1160,9 +1160,9 @@ fn render_step(st:int, _k:int) -> int =
   let ep = rst + nsp * 24 in
   let kind = rd64le(ep, 0) in let a = rd64le(ep, 8) in let b = rd64le(ep, 16) in
   let _x = (kind == 0) ? b_putc(buf, cap, pos_p, a) :
-           (kind == 2) ? b_put(buf, cap, pos_p, a, b, g_scr(g) + 2048) :
-           (kind == 3) ? b_put_i64(buf, cap, pos_p, a, g_scr(g) + 2048) :
-           (kind == 4) ? b_put(buf, cap, pos_p, g_pool(g) + a, b, g_scr(g) + 2048) :
+           (kind == 2) ? b_put(buf, cap, pos_p, a, b, nwrc_g_scr(g) + 2048) :
+           (kind == 3) ? b_put_i64(buf, cap, pos_p, a, nwrc_g_scr(g) + 2048) :
+           (kind == 4) ? b_put(buf, cap, pos_p, g_pool(g) + a, b, nwrc_g_scr(g) + 2048) :
            render_node_step(g, buf, cap, pos_p, rst, sp_p, a, b) in
   st + ((_us + _x) & 0);
 
@@ -1171,7 +1171,7 @@ fn _ir_dep(x:int) -> int = x & 0;
 
 fn render_expr_str(g:int, id:int, out:int, cap:int) -> int =
   let rst = g_work(g) + 25472 in
-  let scr = g_scr(g) + 1536 in
+  let scr = nwrc_g_scr(g) + 1536 in
   let pos_p = scr + 64 in
   let sp_p = scr + 72 in
   let _z0 = wr_b(out, 0, 0) in
@@ -1187,7 +1187,7 @@ fn expr_eq_rendered(g:int, a:int, b:int) -> int =
   let bb = g_work(g) + 3072 in
   let la = render_expr_str(g, a, ba, 384) in
   let lb = render_expr_str(g, b, bb + (la & 0), 384) in
-  str_eq(ba + (lb & 0), la, bb, lb, g_scr(g));
+  str_eq(ba + (lb & 0), la, bb, lb, nwrc_g_scr(g));
 
 // ---------- Lexer Helpers (Parser state p: [src, len, pos]) ----------
 fn p_pos(p:int) -> int = rd64le(p, 16);
@@ -1305,7 +1305,7 @@ fn ps_err(g:int, ps:int) -> int =
   let _w0 = wr64le(ps, 40, 0 - 1) in
   wr64le(ps, 24, 1) + ((_e + _w0) & 0);
 
-fn scan_str_step(st:int, _k:int) -> int =
+fn nwrc_scan_str_step(st:int, _k:int) -> int =
   (rd64le(st, 8) != 0) ? st :
   (let p = rd64le(st, 0) in let pos = p_pos(p) in let len = rd64le(p, 8) in let s = rd64le(p, 0) in
    (pos >= len) ? wr64le(st, 8, 1) :
@@ -1321,7 +1321,7 @@ fn scan_int_step(st:int, _k:int) -> int =
    wr64le(st, 8, nv) + (_u & 0)) : st;
 
 fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
-  let scr = g_scr(g) in
+  let scr = nwrc_g_scr(g) in
   (depth > 40) ? ps_err(g, ps) :
   (let _w = skip_ws_comments(p, scr) in
    let pos = p_pos(p + (_w & 0)) in let len = rd64le(p, 8) in let s = rd64le(p, 0) in
@@ -1333,7 +1333,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
       ps_call(ps + (_pu & 0), 0, depth + 1)) :
     (c == 34) ? (
       let _u = p_set(p, pos + 1) in
-      let _sc = iterate(scan_str_step, 4096, wr64le(wr64le(scr, 0, p + (_u & 0)), 8, 0)) in
+      let _sc = iterate(nwrc_scan_str_step, 4096, wr64le(wr64le(scr, 0, p + (_u & 0)), 8, 0)) in
       let slen = p_pos(p + (_sc & 0)) - pos in
       let id = node_alloc(g, 3) in
       (id < 0) ? ps_ret(ps, id) :
@@ -1345,15 +1345,15 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
       let rf = iterate(scan_int_step, 64, wr64le(wr64le(scr, 0, p), 8, 0)) in
       let v = rd64le(rf, 8) in
       ps_ret(ps, make_int(g, v))) :
-    (match_kw(p, (g_sp(g) + 112), 4, scr) != 0) ? ps_ret(ps, make_bool(g, 1)) :
-    (match_kw(p, (g_sp(g) + 120), 5, scr) != 0) ? ps_ret(ps, make_bool(g, 0)) :
-    (match_kw(p, (g_sp(g) + 128), 2, scr) != 0) ? (
+    (match_kw(p, (nwrc_g_sp(g) + 112), 4, scr) != 0) ? ps_ret(ps, make_bool(g, 1)) :
+    (match_kw(p, (nwrc_g_sp(g) + 120), 5, scr) != 0) ? ps_ret(ps, make_bool(g, 0)) :
+    (match_kw(p, (nwrc_g_sp(g) + 128), 2, scr) != 0) ? (
       let _pu = ps_push(g, ps, 12, 0, 0, 0, depth) in
       ps_call(ps + (_pu & 0), 0, depth + 1)) :
-    (match_kw(p, (g_sp(g) + 152), 3, scr) != 0) ? (
+    (match_kw(p, (nwrc_g_sp(g) + 152), 3, scr) != 0) ? (
       let idb = g_work(g) + 3968 in let nlp = scr + 64 in
       (parse_ident(p, idb, 64, nlp, scr) == 0) ? ps_err(g, ps) :
-      ((match_sym(p, (g_sp(g) + 240), 1, scr) == 0) ? ps_err(g, ps) :
+      ((match_sym(p, (nwrc_g_sp(g) + 240), 1, scr) == 0) ? ps_err(g, ps) :
        (let nl = rd64le(nlp, 0) in
         let off = pool_add(g, idb, nl) in
         let _pu = ps_push(g, ps, 15, off, nl, 0, depth) in
@@ -1377,7 +1377,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
            let _pu = ps_push(g, ps, 17, id, 0, 0, depth) in
            ps_call(ps + (_pu & 0), 0, depth + 1)
          ) : (
-           let _m = match_sym(p, (g_sp(g) + 208), 1, scr) in
+           let _m = match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) in
            let _e = (_m == 0) ? wr64le(g, 240, 1) : 0 in
            ps_ret(ps + ((_m + _e) & 0), id)))) :
       (let id = node_alloc(g, 4) in
@@ -1389,7 +1389,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
     ps_err(g, ps)));
 
 fn pe_want(g:int, ps:int) -> int =
-  let p = rd64le(ps, 8) in let entry = rd64le(ps, 32) in let d = rd64le(ps, 48) in let scr = g_scr(g) in
+  let p = rd64le(ps, 8) in let entry = rd64le(ps, 32) in let d = rd64le(ps, 48) in let scr = nwrc_g_scr(g) in
   (entry == 0) ? (let _pu = ps_push(g, ps, 3, 0, 0, 0, d) in ps_call(ps + (_pu & 0), 1, d + 1)) :
   (entry == 1) ? (let _pu = ps_push(g, ps, 4, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 2, d + 1)) :
   (entry == 2) ? (let _pu = ps_push(g, ps, 5, 0 - 1, 0, 0, d) in ps_call(ps + (_pu & 0), 3, d + 1)) :
@@ -1412,17 +1412,17 @@ fn pe_want(g:int, ps:int) -> int =
 
 fn match_cmp_op(g:int, p:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
-  (match_sym(p + (_w & 0), (g_sp(g) + 312), 2, scr) != 0) ? 14 :
-  (match_sym(p, (g_sp(g) + 328), 2, scr) != 0) ? 16 :
-  (match_sym(p, (g_sp(g) + 288), 2, scr) != 0) ? 11 :
-  (match_sym(p, (g_sp(g) + 296), 2, scr) != 0) ? 12 :
-  (match_sym(p, (g_sp(g) + 304), 1, scr) != 0) ? 13 :
-  (match_sym(p, (g_sp(g) + 320), 1, scr) != 0) ? 15 : 0;
+  (match_sym(p + (_w & 0), (nwrc_g_sp(g) + 312), 2, scr) != 0) ? 14 :
+  (match_sym(p, (nwrc_g_sp(g) + 328), 2, scr) != 0) ? 16 :
+  (match_sym(p, (nwrc_g_sp(g) + 288), 2, scr) != 0) ? 11 :
+  (match_sym(p, (nwrc_g_sp(g) + 296), 2, scr) != 0) ? 12 :
+  (match_sym(p, (nwrc_g_sp(g) + 304), 1, scr) != 0) ? 13 :
+  (match_sym(p, (nwrc_g_sp(g) + 320), 1, scr) != 0) ? 15 : 0;
 
 fn pe_have(g:int, ps:int) -> int =
   let sp = rd64le(ps, 16) in
   (sp <= 0) ? wr64le(ps, 24, 2) :
-  (let p = rd64le(ps, 8) in let scr = g_scr(g) in
+  (let p = rd64le(ps, 8) in let scr = nwrc_g_scr(g) in
    let nsp = sp - 1 in
    let _us = wr64le(ps, 16, nsp) in
    let ep = g_stk(g) + nsp * 48 in
@@ -1431,24 +1431,24 @@ fn pe_have(g:int, ps:int) -> int =
    let d = rd64le(ep, 32) in
    let val = rd64le(ps, 40) in
    (kind == 3) ? ( // EXPR_COND
-     (match_sym(p, (g_sp(g) + 248), 1, scr) != 0) ? (
+     (match_sym(p, (nwrc_g_sp(g) + 248), 1, scr) != 0) ? (
        let _pu = ps_push(g, ps + (_us & 0), 1, val, 0, 0, d) in
        ps_call(ps + (_pu & 0), 0, d + 1)) :
      ps_ret(ps + (_us & 0), val)) :
    (kind == 1) ? ( // EXPR_T
-     (match_sym(p, (g_sp(g) + 224), 1, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
+     (match_sym(p, (nwrc_g_sp(g) + 224), 1, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
      (let _pu = ps_push(g, ps + (_us & 0), 2, a1, val, 0, d) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 2) ? ps_ret(ps + (_us & 0), make_if(g, a1, a2, val)) :
    (kind == 4) ? ( // OR_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, 18, a1, val) in
-     (match_sym(p, (g_sp(g) + 344), 2, scr) != 0) ? (
+     (match_sym(p, (nwrc_g_sp(g) + 344), 2, scr) != 0) ? (
        let _pu = ps_push(g, ps + (_us & 0), 4, lhs, 0, 0, d) in
        ps_call(ps + (_pu & 0), 2, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 5) ? ( // AND_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, 17, a1, val) in
-     (match_sym(p, (g_sp(g) + 336), 2, scr) != 0) ? (
+     (match_sym(p, (nwrc_g_sp(g) + 336), 2, scr) != 0) ? (
        let _pu = ps_push(g, ps + (_us & 0), 5, lhs, 0, 0, d) in
        ps_call(ps + (_pu & 0), 3, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
@@ -1462,16 +1462,16 @@ fn pe_have(g:int, ps:int) -> int =
    (kind == 7) ? ( // ADD_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, a2, a1, val) in
      let _w = skip_ws_comments(p, scr) in
-     (match_sym(p + (_w & 0), (g_sp(g) + 264), 1, scr) != 0) ? (
+     (match_sym(p + (_w & 0), (nwrc_g_sp(g) + 264), 1, scr) != 0) ? (
        let _pu = ps_push(g, ps + (_us & 0), 7, lhs, 8, 0, d) in
        ps_call(ps + (_pu & 0), 5, d + 1)) :
-     (match_sym(p, (g_sp(g) + 272), 1, scr) != 0) ? (
+     (match_sym(p, (nwrc_g_sp(g) + 272), 1, scr) != 0) ? (
        let _pu = ps_push(g, ps + (_us & 0), 7, lhs, 9, 0, d) in
        ps_call(ps + (_pu & 0), 5, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
    (kind == 8) ? ( // MUL_LOOP
      let lhs = (a1 < 0) ? val : make_bin(g, a2, a1, val) in
-     (match_sym(p, (g_sp(g) + 280), 1, scr) != 0) ? (
+     (match_sym(p, (nwrc_g_sp(g) + 280), 1, scr) != 0) ? (
        let _pu = ps_push(g, ps + (_us & 0), 8, lhs, 10, 0, d) in
        ps_call(ps + (_pu & 0), 6, d + 1)) :
      ps_ret(ps + (_us & 0), lhs)) :
@@ -1480,20 +1480,20 @@ fn pe_have(g:int, ps:int) -> int =
      (val >= 0 && nd_op(g, val) == 1) ? ps_ret(ps + (_us & 0), make_int(g, 0 - nd_iv(g, val))) :
      ps_ret(ps + (_us & 0), make_unary(g, 6, val))) :
    (kind == 11) ? (
-     let _m = match_sym(p, (g_sp(g) + 208), 1, scr) in
+     let _m = match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) in
      let _e = (_m == 0) ? wr64le(g, 240, 1) : 0 in
      ps_ret(ps + ((_us + _m + _e) & 0), val)) :
    (kind == 12) ? (
-     (match_kw(p, (g_sp(g) + 136), 4, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
+     (match_kw(p, (nwrc_g_sp(g) + 136), 4, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
      (let _pu = ps_push(g, ps + (_us & 0), 13, val, 0, 0, d) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 13) ? (
-     (match_kw(p, (g_sp(g) + 144), 4, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
+     (match_kw(p, (nwrc_g_sp(g) + 144), 4, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
      (let _pu = ps_push(g, ps + (_us & 0), 14, a1, val, 0, d) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 14) ? ps_ret(ps + (_us & 0), make_if(g, a1, a2, val)) :
    (kind == 15) ? (
-     (match_kw(p, (g_sp(g) + 160), 2, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
+     (match_kw(p, (nwrc_g_sp(g) + 160), 2, scr) == 0) ? ps_err(g, ps + (_us & 0)) :
      (let _pu = ps_push(g, ps + (_us & 0), 16, a1, a2, val, d) in
       ps_call(ps + (_pu & 0), 0, d + 1))) :
    (kind == 16) ? (
@@ -1509,10 +1509,10 @@ fn pe_have(g:int, ps:int) -> int =
      let na = rd64le(np, 8) in
      let _wa = (na < 16) ? (let _x = wr64le(np, 48 + na * 8, val) in wr64le(np, 8, na + 1) + (_x & 0)) : 0 in
      let _w = skip_ws_comments(p, scr) in
-     (match_sym(p + ((_us + _wa + _w) & 0), (g_sp(g) + 216), 1, scr) != 0) ? (
+     (match_sym(p + ((_us + _wa + _w) & 0), (nwrc_g_sp(g) + 216), 1, scr) != 0) ? (
        let _pu = ps_push(g, ps, 17, a1, 0, 0, d) in
        ps_call(ps + (_pu & 0), 0, d + 1)) :
-     (let _m = match_sym(p, (g_sp(g) + 208), 1, scr) in
+     (let _m = match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) in
       let _e = (_m == 0) ? wr64le(g, 240, 1) : 0 in
       ps_ret(ps + ((_m + _e) & 0), a1))) :
    wr64le(ps, 24, 2));
@@ -1525,8 +1525,8 @@ fn parse_expr_step(st:int, _k:int) -> int =
    let _r = (mode == 0) ? pe_want(g, ps) : pe_have(g, ps) in
    st + (_r & 0));
 
-fn parse_expr(g:int, p:int) -> int =
-  let ps = g_scr(g) + 3072 in
+fn nwrc_parse_expr(g:int, p:int) -> int =
+  let ps = nwrc_g_scr(g) + 3072 in
   let _w0 = wr64le(ps, 0, g) in
   let _w1 = wr64le(ps, 8, p) in
   let _w2 = wr64le(ps, 16, 0) in
@@ -1534,7 +1534,7 @@ fn parse_expr(g:int, p:int) -> int =
   let _w4 = wr64le(ps, 32, 0) in
   let _w5 = wr64le(ps, 40, 0 - 1) in
   let _w6 = wr64le(ps, 48, 0) in
-  let _rf = iterate(parse_expr_step, 4096, wr64le(g_scr(g) + 3200, 0, ps + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0))) in
+  let _rf = iterate(parse_expr_step, 4096, wr64le(nwrc_g_scr(g) + 3200, 0, ps + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0))) in
   rd64le(ps + (_rf & 0), 40);
 
 // ---------- Program Parser ----------
@@ -1545,7 +1545,7 @@ fn skip_type_step(st:int, _k:int) -> int =
    let pos = p_pos(p + (_w & 0)) in let len = rd64le(p, 8) in let s = rd64le(p, 0) in
    (pos >= len) ? wr64le(st, 0, 1) :
    (let paren = rd64le(st, 24) in let angle = rd64le(st, 32) in
-    (paren == 0 && angle == 0 && (peek_kw(p, (g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (g_sp(g) + 184), 7, scr) != 0 || ub(s, pos) == 61 || ub(s, pos) == 59)) ?
+    (paren == 0 && angle == 0 && (peek_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0 || ub(s, pos) == 61 || ub(s, pos) == 59)) ?
       wr64le(st, 0, 1) :
     (let c = ub(s, pos) in
      let _u = p_set(p, pos + 1) in
@@ -1570,29 +1570,29 @@ fn skip_param_type_step(st:int, _k:int) -> int =
      let _u = p_set(p, pos + 1) in
      st + ((_p + _a + _u) & 0))));
 
-fn parse_params_step(st:int, _k:int) -> int =
+fn nwrc_parse_params_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
-  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let fp = rd64le(st, 24) in let scr = g_scr(g) in
+  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let fp = rd64le(st, 24) in let scr = nwrc_g_scr(g) in
    let idb = g_work(g) + 3968 in let nlp = scr + 128 in
    (parse_ident(p, idb, 64, nlp, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
    (let pc = rd64le(fp, 88) in
     let _cp = (pc < 16) ? (
       let _c1 = copy_str_clamp(fp + 120 + pc * 64, 64, idb, rd64le(nlp, 0), fp + 1144 + pc * 8, scr) in
       wr64le(fp, 88, pc + 1) + (_c1 & 0)) : 0 in
-    let _ct = (match_sym(p + (_cp & 0), (g_sp(g) + 224), 1, scr) != 0) ?
+    let _ct = (match_sym(p + (_cp & 0), (nwrc_g_sp(g) + 224), 1, scr) != 0) ?
       iterate(skip_param_type_step, 512, wr64le(wr64le(wr64le(wr64le(scr + 2048, 0, 0), 8, p), 16, 0), 24, 0)) : 0 in
-    (match_sym(p + (_ct & 0), (g_sp(g) + 216), 1, scr) != 0) ? (st + (_ct & 0)) : wr64le(st, 0, 1)));
+    (match_sym(p + (_ct & 0), (nwrc_g_sp(g) + 216), 1, scr) != 0) ? (st + (_ct & 0)) : wr64le(st, 0, 1)));
 
 fn parse_clauses_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
-  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let fp = rd64le(st, 24) in let scr = g_scr(g) in
-   (match_kw(p, (g_sp(g) + 168), 8, scr) != 0) ? (
-     let r = parse_expr(g, p) in
+  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let fp = rd64le(st, 24) in let scr = nwrc_g_scr(g) in
+   (match_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0) ? (
+     let r = nwrc_parse_expr(g, p) in
      let rc = rd64le(fp, 96) in
      let _w = (rc < 32) ? (let _x = wr64le(fp, 1272 + rc * 8, r) in wr64le(fp, 96, rc + 1) + (_x & 0)) : 0 in
      st + (_w & 0)) :
-   (match_kw(p, (g_sp(g) + 184), 7, scr) != 0) ? (
-     let e = parse_expr(g, p) in
+   (match_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0) ? (
+     let e = nwrc_parse_expr(g, p) in
      let ec = rd64le(fp, 104) in
      let _w = (ec < 32) ? (let _x = wr64le(fp, 1528 + ec * 8, e) in wr64le(fp, 104, ec + 1) + (_x & 0)) : 0 in
      st + (_w & 0)) :
@@ -1600,11 +1600,11 @@ fn parse_clauses_step(st:int, _k:int) -> int =
 
 fn parse_prog_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
-  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let scr = g_scr(g) in
+  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let scr = nwrc_g_scr(g) in
    let _w = skip_ws_comments(p, scr) in
    let pos = p_pos(p + (_w & 0)) in let len = rd64le(p, 8) in
    (pos >= len) ? wr64le(st, 0, 1) :
-   ((match_kw(p, (g_sp(g) + 104), 2, scr) == 0) ? (
+   ((match_kw(p, (nwrc_g_sp(g) + 104), 2, scr) == 0) ? (
       let _sk = iterate(skip_to_semi_step, 4096, wr64le(scr + 2048, 0, p)) in
       let np = p_pos(p + (_sk & 0)) in
       let _u = (np < len) ? p_set(p, np + 1) : 0 in
@@ -1619,19 +1619,19 @@ fn parse_prog_step(st:int, _k:int) -> int =
       let _f4 = wr64le(fp, 112, 0 - 1) in
       let _fi = (_f0 + _f1 + _f2 + _f3 + _f4) & 0 in
       (parse_ident(p + _fi, fp, 64, fp + 64, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
-      ((match_sym(p, (g_sp(g) + 200), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
+      ((match_sym(p, (nwrc_g_sp(g) + 200), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
        (let _wp = skip_ws_comments(p, scr) in
         let pp = p_pos(p + (_wp & 0)) in
         let _pa = (pp < len && ub(rd64le(p, 0), pp) != 41) ?
-          iterate(parse_params_step, 32, wr64le(wr64le(wr64le(wr64le(scr + 2560, 0, 0), 8, g), 16, p), 24, fp)) : 0 in
+          iterate(nwrc_parse_params_step, 32, wr64le(wr64le(wr64le(wr64le(scr + 2560, 0, 0), 8, g), 16, p), 24, fp)) : 0 in
         (g_parse_err(g + (_pa & 0)) != 0) ? wr64le(st, 0, 2) :
-        ((match_sym(p, (g_sp(g) + 208), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
-         (let _rt = (match_sym(p, (g_sp(g) + 256), 2, scr) != 0) ? skip_type_expr(g, p, scr) : 0 in
+        ((match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
+         (let _rt = (match_sym(p, (nwrc_g_sp(g) + 256), 2, scr) != 0) ? skip_type_expr(g, p, scr) : 0 in
           let _cl = iterate(parse_clauses_step, 64, wr64le(wr64le(wr64le(wr64le(scr + 2560, 0, 0), 8, g), 16, p + (_rt & 0)), 24, fp)) in
-          ((match_sym(p + (_cl & 0), (g_sp(g) + 240), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
-           (let body = parse_expr(g, p) in
+          ((match_sym(p + (_cl & 0), (nwrc_g_sp(g) + 240), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
+           (let body = nwrc_parse_expr(g, p) in
             let _fb = wr64le(fp, 112, body) in
-            ((match_sym(p + (_fb & 0), (g_sp(g) + 232), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
+            ((match_sym(p + (_fb & 0), (nwrc_g_sp(g) + 232), 1, scr) == 0) ? (let _e = wr64le(g, 240, 1) in wr64le(st, 0, 2) + (_e & 0)) :
              (let _fe = wr64le(fp, 80, p_pos(p)) in
               (g_parse_err(g + (_fe & 0)) != 0) ? wr64le(st, 0, 2) :
               (let _u = wr64le(g, 96, fc + 1) in st + (_u & 0))))))))))))));
@@ -1641,12 +1641,12 @@ fn parse_program(g:int, src:int, len:int) -> int =
   let _r1 = wr64le(g, 56, 0) in
   let _r2 = wr64le(g, 96, 0) in
   let _r3 = wr64le(g, 240, 0) in
-  let p = g_scr(g) + 3584 in
+  let p = nwrc_g_scr(g) + 3584 in
   let _p0 = wr64le(p, 0, src) in
   let _p1 = wr64le(p, 8, len) in
   let _p2 = wr64le(p, 16, 0) in
   let _dep = (_r0 + _r1 + _r2 + _r3 + _p0 + _p1 + _p2) & 0 in
-  let _rf = iterate(parse_prog_step, 128, wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g + _dep), 16, p)) in
+  let _rf = iterate(parse_prog_step, 128, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g + _dep), 16, p)) in
   (g_fn_cnt(g + (_rf & 0)) > 0 && g_parse_err(g) == 0) ? 1 : 0;
 
 // ---------- Stage 2: find_fn_idx, subst_expr, inline_pure_calls, expr_uses_only_params, simplify_pure_expr ----------
@@ -1655,11 +1655,11 @@ fn find_fn_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 24) in let g = rd64le(st, 8) in
    (i >= g_fn_cnt(g)) ? wr64le(st, 0, 2) :
    (let fp = fn_p(g, i) in
-    (str_eq(fp, rd64le(fp, 64), rd64le(st, 16), rd64le(st, 32), g_scr(g) + 2048) != 0) ?
+    (str_eq(fp, rd64le(fp, 64), rd64le(st, 16), rd64le(st, 32), nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(wr64le(st, 0, 1), 40, i) :
       wr64le(st, 24, i + 1)));
 fn find_fn_idx(g:int, name:int, nlen:int) -> int =
-  let rf = iterate(find_fn_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, g), 16, name), 24, 0), 32, nlen), 40, 0 - 1)) in
+  let rf = iterate(find_fn_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, name), 24, 0), 32, nlen), 40, 0 - 1)) in
   rd64le(rf, 40);
 
 // SubstMap in g_work: names_p(6464), lens_p(6592), vals_p(6720), count=sm_cnt
@@ -1669,11 +1669,11 @@ fn subst_lookup_step(st:int, _k:int) -> int =
    (i >= cnt) ? wr64le(st, 0, 2) :
    (let g = rd64le(st, 8) in let w = g_work(g) in
     let nm = rd64le(w + 6464, i * 8) in let nl = rd64le(w + 6592, i * 8) in
-    (str_eq(rd64le(st, 16), rd64le(st, 40), nm, nl, g_scr(g) + 2048) != 0) ?
+    (str_eq(rd64le(st, 16), rd64le(st, 40), nm, nl, nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(wr64le(st, 0, 1), 48, rd64le(w + 6720, i * 8)) :
       wr64le(st, 24, i + 1)));
 fn subst_lookup(g:int, sm_cnt:int, vn:int, vl:int, fallback:int) -> int =
-  let rf = iterate(subst_lookup_step, 17, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, g), 16, vn), 24, 0), 32, sm_cnt), 40, vl), 48, fallback)) in
+  let rf = iterate(subst_lookup_step, 17, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, vn), 24, 0), 32, sm_cnt), 40, vl), 48, fallback)) in
   rd64le(rf, 48);
 
 // Iterative subst_expr using g_stk (frame 192 B: [kind(0=enter,1=build), id, depth, idx, na, new_id, new_args...])
@@ -1717,14 +1717,14 @@ fn subst_step(st:int, _k:int) -> int =
       let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in
       let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
       let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-      let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (g_scr(g) + 2048 & 0)) in
+      let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (nwrc_g_scr(g) + 2048 & 0)) in
       let _w = wr64le(st, 24, nid) in
       (st + (wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0)))));
 
 fn subst_expr(g:int, id:int, sm_cnt:int) -> int =
   let e0 = g_stk(g) in
   let _e0 = wr64le(e0, 0, 0) in let _e1 = wr64le(e0, 8, id) in let _e2 = wr64le(e0, 16, 0) in
-  let st = g_scr(g) + 3072 in
+  let st = nwrc_g_scr(g) + 3072 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, sm_cnt) in
   let _s2 = wr64le(st, 16, 1) in let _s3 = wr64le(st, 24, id) in
   let rf = iterate(subst_step, 4096, st + ((_e0 + _e1 + _e2 + _s0 + _s1 + _s2 + _s3) & 0)) in
@@ -1770,7 +1770,7 @@ fn inline_step(st:int, _k:int) -> int =
        let fi = find_fn_idx(g, g_pool(g) + rd64le(np_o, 32), rd64le(np_o, 40)) in
        (fi >= 0 && rd64le(fn_p(g, fi), 112) >= 0 && rd64le(fn_p(g, fi), 88) == na) ? (
          let fp = fn_p(g, fi) in
-         let _lm = iterate(load_sm_from_args_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, na), 16, g), 24, fp), 32, ep + 48 + (_sa & 0))) in
+         let _lm = iterate(load_sm_from_args_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, na), 16, g), 24, fp), 32, ep + 48 + (_sa & 0))) in
          let inlined = subst_expr(g + (_lm & 0), rd64le(fp, 112), na) in
          let _w0 = wr64le(ep, 0, 0) in let _w1 = wr64le(ep, 8, inlined) in let _w2 = wr64le(ep, 16, depth - 1) in
          st + ((_sa + _lm + _w0 + _w1 + _w2) & 0)
@@ -1781,7 +1781,7 @@ fn inline_step(st:int, _k:int) -> int =
           let _c0 = wr64le(np_n, 8, na) in let _c1 = wr64le(np_n, 16, rd64le(np_o, 16)) in
           let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
           let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-          let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (g_scr(g) + 2048 & 0)) in
+          let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (nwrc_g_scr(g) + 2048 & 0)) in
           let _w = wr64le(st, 16, nid) in
           (st + (wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0)))
      ) : (
@@ -1791,14 +1791,14 @@ fn inline_step(st:int, _k:int) -> int =
         let _c0 = wr64le(np_n, 8, na) in let _c1 = wr64le(np_n, 16, rd64le(np_o, 16)) in
         let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
         let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-        let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (g_scr(g) + 2048 & 0)) in
+        let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (nwrc_g_scr(g) + 2048 & 0)) in
         let _w = wr64le(st, 16, nid) in
         (st + (wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0))))));
 
 fn inline_pure_calls(g:int, id:int, depth:int) -> int =
   let base = g_stk(g) + 163840 in
   let _e0 = wr64le(base, 0, 0) in let _e1 = wr64le(base, 8, id) in let _e2 = wr64le(base, 16, depth) in
-  let st = g_scr(g) + 3328 in
+  let st = nwrc_g_scr(g) + 3328 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, 1) in let _s2 = wr64le(st, 16, id) in
   let rf = iterate(inline_step, 4096, st + ((_e0 + _e1 + _e2 + _s0 + _s1 + _s2) & 0)) in
   rd64le(rf, 16);
@@ -1809,7 +1809,7 @@ fn has_param_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 24) in let fp = rd64le(st, 8) in
    (i >= rd64le(fp, 88)) ? wr64le(st, 0, 2) :
    (let g = rd64le(st, 16) in
-    (str_eq(rd64le(st, 32), rd64le(st, 40), fp + 120 + i * 64, rd64le(fp, 1144 + i * 8), g_scr(g) + 2048) != 0) ?
+    (str_eq(rd64le(st, 32), rd64le(st, 40), fp + 120 + i * 64, rd64le(fp, 1144 + i * 8), nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 24, i + 1)));
 fn euop_push_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let na = rd64le(st, 8) in
@@ -1830,15 +1830,15 @@ fn euop_step(st:int, _k:int) -> int =
     (let op = nd_op(g, id) in
      (op == 5) ? (wr64le(st, 24, 0) + (_us & 0)) :
      (op == 4) ? (
-       let rf = iterate(has_param_step, 17, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, fp), 16, g), 24, 0), 32, g_pool(g) + nd_so(g, id)), 40, nd_sl(g, id))) in
+       let rf = iterate(has_param_step, 17, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, fp), 16, g), 24, 0), 32, g_pool(g) + nd_so(g, id)), 40, nd_sl(g, id))) in
        (rd64le(rf, 0) == 1) ? (st + (_us & 0)) : (wr64le(st, 24, 0) + (_us & 0))) :
      (let na = nd_na(g, id) in
-      let _pu = (na > 0) ? iterate(euop_push_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, na), 16, g), 24, id), 32, depth), 40, sp_p + (_us & 0))) : 0 in
+      let _pu = (na > 0) ? iterate(euop_push_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, na), 16, g), 24, id), 32, depth), 40, sp_p + (_us & 0))) : 0 in
       st + ((_us + _pu) & 0)))));
 fn expr_uses_only_params(g:int, id:int, fp:int) -> int =
   let stk = g_stk(g) + 229376 in
   let _e0 = wr64le(stk, 0, id) in let _e1 = wr64le(stk, 8, 0) in
-  let st = g_scr(g) + 3328 in
+  let st = nwrc_g_scr(g) + 3328 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, fp) in
   let _s2 = wr64le(st, 16, 1) in let _s3 = wr64le(st, 24, 1) in
   let rf = iterate(euop_step, 2048, st + ((_e0 + _e1 + _s0 + _s1 + _s2 + _s3) & 0)) in
@@ -1943,7 +1943,7 @@ fn simp_node_once(g:int, op:int, na:int, args_p:int, orig_id:int, out_p:int) -> 
     let _c0 = wr64le(np_n, 8, na) in let _c1 = wr64le(np_n, 16, rd64le(np_o, 16)) in
     let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
     let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-    let _ca = (bslice_copy_n(np_n + 48, 0, args_p, 0, na * 8) + (g_scr(g) + 2048 & 0)) in
+    let _ca = (bslice_copy_n(np_n + 48, 0, args_p, 0, na * 8) + (nwrc_g_scr(g) + 2048 & 0)) in
     wr64le(wr64le(out_p, 0, 0), 8, nid) + ((_c0 + _c1 + _c2 + _c3 + _c4 + _ca) & 0)));
 
 fn simp_step(st:int, _k:int) -> int =
@@ -1968,7 +1968,7 @@ fn simp_step(st:int, _k:int) -> int =
       let ne = base + sp * 192 in
       let _n0 = wr64le(ne, 0, 0) in let _n1 = wr64le(ne, 8, nd_a(g, id, nidx)) in let _n2 = wr64le(ne, 16, depth + 1) in
       (st + (wr64le(sp_p, 0, sp + 1) & 0)) + ((_sa + _wi + _n0 + _n1 + _n2) & 0)) :
-    (let out_p = g_scr(g) + 3520 in
+    (let out_p = nwrc_g_scr(g) + 3520 in
      let _sn = simp_node_once(g, nd_op(g, id), na, ep + 48 + (_sa & 0), id, out_p) in
      let act = rd64le(out_p + (_sn & 0), 0) in let nid = rd64le(out_p, 8) in
      (act == 1 && depth < 48) ? (
@@ -1979,7 +1979,7 @@ fn simp_step(st:int, _k:int) -> int =
 fn simplify_pure_expr(g:int, id:int) -> int =
   let base = g_work(g) + 41856 in
   let _e0 = wr64le(base, 0, 0) in let _e1 = wr64le(base, 8, id) in let _e2 = wr64le(base, 16, 0) in
-  let st = g_scr(g) + 3456 in
+  let st = nwrc_g_scr(g) + 3456 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, 1) in let _s2 = wr64le(st, 16, id) in
   let rf = iterate(simp_step, 4096, st + ((_e0 + _e1 + _e2 + _s0 + _s1 + _s2) & 0)) in
   rd64le(rf, 16);
@@ -2006,7 +2006,7 @@ fn csc_step(st:int, _k:int) -> int =
 fn collect_split_conjuncts(g:int, id:int, out:int, cnt_p:int, cap:int) -> int =
   let stk = g_stk(g) + 245760 in
   let _e0 = wr64le(stk, 0, id) in let _e1 = wr64le(stk, 8, 0) in
-  let st = g_scr(g) + 3328 in
+  let st = nwrc_g_scr(g) + 3328 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, out) in
   let _s2 = wr64le(st, 16, cnt_p) in let _s3 = wr64le(st, 24, cap) in let _s4 = wr64le(st, 32, 1) in
   let _rf = iterate(csc_step, 512, st + ((_e0 + _e1 + _s0 + _s1 + _s2 + _s3 + _s4) & 0)) in
@@ -2040,48 +2040,48 @@ fn scw_step(st:int, _k:int) -> int =
    let ep = stk + nsp * 96 in
    let expr = rd64le(ep, 0) in let depth = rd64le(ep, 8) in let plen = rd64le(ep, 16) in
    // Copy prefix out of ep so pushes don't clobber it
-   let ptmp = g_scr(g) + 3600 in
-   let _pt = (plen > 0) ? (bslice_copy_n(ptmp, 0, ep + 24, 0, plen * 8) + (g_scr(g) + 2048 & 0)) : 0 in
+   let ptmp = nwrc_g_scr(g) + 3600 in
+   let _pt = (plen > 0) ? (bslice_copy_n(ptmp, 0, ep + 24, 0, plen * 8) + (nwrc_g_scr(g) + 2048 & 0)) : 0 in
    let s = simplify_pure_expr(g + ((_us + _pt) & 0), expr) in
    (s < 0 || depth <= 0) ? (
      let c = rd64le(cnt_p, 0) in
-     let fc = (plen > 0) ? rd64le(iterate(scw_fold_step, plen, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, plen - 1), 8, g), 16, ptmp), 24, s)), 24) : s in
+     let fc = (plen > 0) ? rd64le(iterate(scw_fold_step, plen, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, plen - 1), 8, g), 16, ptmp), 24, s)), 24) : s in
      let _wo = wr64le(out, c * 8, fc) in let _wc = wr64le(cnt_p, 0, c + 1) in
      st + ((_wo + _wc) & 0)) :
    (let op = nd_op(g, s) in let na = nd_na(g, s) in
     (op == 17 && na == 2) ? (
-      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 1), depth, ptmp, plen, 0 - 1, g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 0), depth, ptmp, plen, 0 - 1, g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 1), depth, ptmp, plen, 0 - 1, nwrc_g_scr(g) + 2048) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 0), depth, ptmp, plen, 0 - 1, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2) & 0)) :
     (op == 19 && na == 3) ? (
       let cnd = nd_a(g, s, 0) in
       let neg_c = simplify_pure_expr(g, make_unary(g, 7, cnd)) in
-      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 2), depth - 1, ptmp, plen, cnd, g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 1), depth - 1, ptmp, plen, neg_c, g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, nd_a(g, s, 2), depth - 1, ptmp, plen, cnd, nwrc_g_scr(g) + 2048) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, nd_a(g, s, 1), depth - 1, ptmp, plen, neg_c, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2) & 0)) :
     (is_cmp_op(op) != 0 && na == 2 && nd_a(g, s, 0) >= 0 && nd_op(g, nd_a(g, s, 0)) == 19 && nd_na(g, nd_a(g, s, 0)) == 3) ? (
       let lhs = nd_a(g, s, 0) in let rhs = nd_a(g, s, 1) in
       let cnd = nd_a(g, lhs, 0) in
       let neg_c = simplify_pure_expr(g, make_unary(g, 7, cnd)) in
-      let _p1 = scw_push(stk, sp_p, make_bin(g, op, nd_a(g, lhs, 2), rhs), depth - 1, ptmp, plen, cnd, g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, nd_a(g, lhs, 1), rhs), depth - 1, ptmp, plen, neg_c, g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, make_bin(g, op, nd_a(g, lhs, 2), rhs), depth - 1, ptmp, plen, cnd, nwrc_g_scr(g) + 2048) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, nd_a(g, lhs, 1), rhs), depth - 1, ptmp, plen, neg_c, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2) & 0)) :
     (is_cmp_op(op) != 0 && na == 2 && nd_a(g, s, 1) >= 0 && nd_op(g, nd_a(g, s, 1)) == 19 && nd_na(g, nd_a(g, s, 1)) == 3) ? (
       let lhs = nd_a(g, s, 0) in let rhs = nd_a(g, s, 1) in
       let cnd = nd_a(g, rhs, 0) in
       let neg_c = simplify_pure_expr(g, make_unary(g, 7, cnd)) in
-      let _p1 = scw_push(stk, sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 2)), depth - 1, ptmp, plen, cnd, g_scr(g) + 2048) in
-      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 1)), depth - 1, ptmp, plen, neg_c, g_scr(g) + 2048) in
+      let _p1 = scw_push(stk, sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 2)), depth - 1, ptmp, plen, cnd, nwrc_g_scr(g) + 2048) in
+      let _p2 = scw_push(stk + (_p1 & 0), sp_p, make_bin(g, op, lhs, nd_a(g, rhs, 1)), depth - 1, ptmp, plen, neg_c, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2) & 0)) :
     (let c = rd64le(cnt_p, 0) in
-     let fc = (plen > 0) ? rd64le(iterate(scw_fold_step, plen, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, plen - 1), 8, g), 16, ptmp), 24, s)), 24) : s in
+     let fc = (plen > 0) ? rd64le(iterate(scw_fold_step, plen, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, plen - 1), 8, g), 16, ptmp), 24, s)), 24) : s in
      let _wo = wr64le(out, c * 8, fc) in let _wc = wr64le(cnt_p, 0, c + 1) in
      st + ((_wo + _wc) & 0))));
 
 fn split_conditional_wp(g:int, expr:int, depth:int, out:int, cnt_p:int, cap:int) -> int =
   let stk = g_stk(g) + 196608 in
   let _w0 = wr64le(stk, 0, expr) in let _w1 = wr64le(stk, 8, depth) in let _w2 = wr64le(stk, 16, 0) in
-  let st = g_scr(g) + 3328 in
+  let st = nwrc_g_scr(g) + 3328 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, out) in
   let _s2 = wr64le(st, 16, cnt_p) in let _s3 = wr64le(st, 24, cap) in let _s4 = wr64le(st, 32, 1) in
   let _rf = iterate(scw_step, 512, st + ((_w0 + _w1 + _w2 + _s0 + _s1 + _s2 + _s3 + _s4) & 0)) in
@@ -2101,7 +2101,7 @@ fn ccs_push_children_step(st:int, _k:int) -> int =
   (i < 0) ? st :
   (let g = rd64le(st, 8) in let id = rd64le(st, 16) in let depth = rd64le(st, 24) in
    let stk = rd64le(st, 32) in let sp_p = rd64le(st, 40) in
-   let _p = ccs_push(stk, sp_p, nd_a(g, id, i), depth + 1, rd64le(st, 48), rd64le(st, 56), 0 - 1, g_scr(g) + 2048) in
+   let _p = ccs_push(stk, sp_p, nd_a(g, id, i), depth + 1, rd64le(st, 48), rd64le(st, 56), 0 - 1, nwrc_g_scr(g) + 2048) in
    wr64le(st, 0, i - 1) + (_p & 0));
 
 fn ccs_step(st:int, _k:int) -> int =
@@ -2112,40 +2112,40 @@ fn ccs_step(st:int, _k:int) -> int =
    let ep = stk + nsp * 88 in
    let id = rd64le(ep, 0) in let depth = rd64le(ep, 8) in let pcnt = rd64le(ep, 16) in
    (id < 0 || depth > 48) ? (st + (_us & 0)) :
-   (let ptmp = g_scr(g) + 3700 in
-    let _pt = (pcnt > 0) ? (bslice_copy_n(ptmp, 0, ep + 24, 0, pcnt * 8) + (g_scr(g) + 2048 & 0)) : 0 in
+   (let ptmp = nwrc_g_scr(g) + 3700 in
+    let _pt = (pcnt > 0) ? (bslice_copy_n(ptmp, 0, ep + 24, 0, pcnt * 8) + (nwrc_g_scr(g) + 2048 & 0)) : 0 in
     let op = nd_op(g, id) in let na = nd_na(g, id) in
     (op == 20) ? (
       let cc = g_call_cnt(g + ((_us + _pt) & 0)) in
       let _rec = (cc < 64) ? (
         let cp = cs_p(g, cc) in
-        let _c0 = copy_str_clamp(cp, 64, g_pool(g) + nd_so(g, id), nd_sl(g, id), cp + 64, g_scr(g) + 2048) in
+        let _c0 = copy_str_clamp(cp, 64, g_pool(g) + nd_so(g, id), nd_sl(g, id), cp + 64, nwrc_g_scr(g) + 2048) in
         let _c1 = wr64le(cp, 72, na) in
         let _c2 = wr64le(cp, 80, (pcnt < 8) ? pcnt : 8) in
-        let _ca = (na > 0) ? (bslice_copy_n(cp + 88, 0, nd_p(g, id) + 48, 0, na * 8) + (g_scr(g) + 2048 & 0)) : 0 in
-        let _cp = (pcnt > 0) ? (bslice_copy_n(cp + 216, 0, ptmp, 0, ((pcnt < 8) ? pcnt : 8) * 8) + (g_scr(g) + 2048 & 0)) : 0 in
+        let _ca = (na > 0) ? (bslice_copy_n(cp + 88, 0, nd_p(g, id) + 48, 0, na * 8) + (nwrc_g_scr(g) + 2048 & 0)) : 0 in
+        let _cp = (pcnt > 0) ? (bslice_copy_n(cp + 216, 0, ptmp, 0, ((pcnt < 8) ? pcnt : 8) * 8) + (nwrc_g_scr(g) + 2048 & 0)) : 0 in
         wr64le(g, 112, cc + 1) + ((_c0 + _c1 + _c2 + _ca + _cp) & 0)) : 0 in
-      let _pu = (na > 0) ? iterate(ccs_push_children_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, na - 1), 8, g + (_rec & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
+      let _pu = (na > 0) ? iterate(ccs_push_children_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, na - 1), 8, g + (_rec & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
       st + ((_rec + _pu) & 0)) :
     (op == 19 && na == 3) ? (
-      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 2), depth + 1, ptmp, pcnt, make_unary(g, 7, nd_a(g, id, 0)), g_scr(g) + 2048) in
-      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, nd_a(g, id, 0), g_scr(g) + 2048) in
-      let _p3 = ccs_push(stk + (_p2 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, g_scr(g) + 2048) in
+      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 2), depth + 1, ptmp, pcnt, make_unary(g, 7, nd_a(g, id, 0)), nwrc_g_scr(g) + 2048) in
+      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, nd_a(g, id, 0), nwrc_g_scr(g) + 2048) in
+      let _p3 = ccs_push(stk + (_p2 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2 + _p3) & 0)) :
     (op == 17 && na == 2) ? (
-      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, nd_a(g, id, 0), g_scr(g) + 2048) in
-      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, g_scr(g) + 2048) in
+      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, nd_a(g, id, 0), nwrc_g_scr(g) + 2048) in
+      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2) & 0)) :
     (op == 18 && na == 2) ? (
-      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, make_unary(g, 7, nd_a(g, id, 0)), g_scr(g) + 2048) in
-      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, g_scr(g) + 2048) in
+      let _p1 = ccs_push(stk + ((_us + _pt) & 0), sp_p, nd_a(g, id, 1), depth + 1, ptmp, pcnt, make_unary(g, 7, nd_a(g, id, 0)), nwrc_g_scr(g) + 2048) in
+      let _p2 = ccs_push(stk + (_p1 & 0), sp_p, nd_a(g, id, 0), depth + 1, ptmp, pcnt, 0 - 1, nwrc_g_scr(g) + 2048) in
       st + ((_p1 + _p2) & 0)) :
-    (let _pu = (na > 0) ? iterate(ccs_push_children_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, na - 1), 8, g + ((_us + _pt) & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
+    (let _pu = (na > 0) ? iterate(ccs_push_children_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, na - 1), 8, g + ((_us + _pt) & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
      st + (_pu & 0))));
 fn collect_call_sites(g:int, id:int) -> int =
   let stk = g_stk(g) + 131072 in
   let _w0 = wr64le(stk, 0, id) in let _w1 = wr64le(stk, 8, 0) in let _w2 = wr64le(stk, 16, 0) in
-  let st = g_scr(g) + 3328 in
+  let st = nwrc_g_scr(g) + 3328 in
   let _s0 = wr64le(st, 0, g) in let _s1 = wr64le(st, 8, 1) in
   let _rf = iterate(ccs_step, 1024, st + ((_w0 + _w1 + _w2 + _s0 + _s1) & 0)) in
   0 + (_rf & 0);
@@ -2156,11 +2156,11 @@ fn fn_is_tgt_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 24) in let g = rd64le(st, 8) in
    (i >= g_filter_cnt(g)) ? wr64le(st, 0, 2) :
    (let fp = g_filters(g) + i * 64 in
-    (str_eq(rd64le(st, 16), rd64le(st, 32), fp, bslice_cstr_len(fp, g_scr(g) + 2048), g_scr(g) + 2048) != 0) ?
+    (str_eq(rd64le(st, 16), rd64le(st, 32), fp, bslice_cstr_len(fp, nwrc_g_scr(g) + 2048), nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 24, i + 1)));
 fn fn_is_targeted(g:int, name:int, nlen:int) -> int =
   (g_filter_cnt(g) == 0) ? 1 :
-  ((rd64le(iterate(fn_is_tgt_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, g), 16, name), 24, 0), 32, nlen)), 0) == 1) ? 1 : 0);
+  ((rd64le(iterate(fn_is_tgt_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, name), 24, 0), 32, nlen)), 0) == 1) ? 1 : 0);
 
 fn topo_zero_step(st:int, _k:int) -> int =
   let i = rd64le(st, 8) in let g = rd64le(st, 0) in
@@ -2199,8 +2199,8 @@ fn topo_dfs_step(st:int, _k:int) -> int =
      let body = rd64le(fn_p(g, idx), 112) in
      let _cl = (body >= 0) ? collect_call_sites(g + ((_wv + _wp + _cc) & 0), body) : 0 in
      let ncalls = g_call_cnt(g + (_cl & 0)) in
-     let _cp = (ncalls > 0) ? (bslice_copy_n(g_work(g) + 7040, 0, g_calls(g), 0, ncalls * 288) + (g_scr(g) + 2048 & 0)) : 0 in
-     let _pu = (ncalls > 0) ? iterate(topo_push_callees_step, ncalls, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3328, 0, 0), 8, ncalls), 16, g + (_cp & 0)), 24, idx), 32, sp_p)) : 0 in
+     let _cp = (ncalls > 0) ? (bslice_copy_n(g_work(g) + 7040, 0, g_calls(g), 0, ncalls * 288) + (nwrc_g_scr(g) + 2048 & 0)) : 0 in
+     let _pu = (ncalls > 0) ? iterate(topo_push_callees_step, ncalls, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3328, 0, 0), 8, ncalls), 16, g + (_cp & 0)), 24, idx), 32, sp_p)) : 0 in
      st + ((_wv + _wp + _cl + _cp + _pu) & 0))));
 
 fn topo_outer_step(st:int, _k:int) -> int =
@@ -2209,13 +2209,13 @@ fn topo_outer_step(st:int, _k:int) -> int =
   (let _d = (rd64le(g_topo_vis(g), i * 8) == 0 && fn_is_targeted(g, fn_p(g, i), rd64le(fn_p(g, i), 64)) != 0) ? (
      let stk = g_stk(g) + 253952 in
      let _e0 = wr64le(stk, 0, i) in let _e1 = wr64le(stk, 8, 0) in
-     iterate(topo_dfs_step, 256, wr64le(wr64le(g_scr(g) + 3840, 0, g + ((_e0 + _e1) & 0)), 8, 1))) : 0 in
+     iterate(topo_dfs_step, 256, wr64le(wr64le(nwrc_g_scr(g) + 3840, 0, g + ((_e0 + _e1) & 0)), 8, 1))) : 0 in
    wr64le(st, 8, i + 1) + (_d & 0));
 
 fn build_topo_order(g:int) -> int =
   let _t0 = wr64le(g, 176, 0) in
-  let _z = iterate(topo_zero_step, 64, wr64le(wr64le(g_scr(g) + 3840, 0, g + (_t0 & 0)), 8, 0)) in
-  let _o = iterate(topo_outer_step, 64, wr64le(wr64le(g_scr(g) + 3904, 0, g + (_z & 0)), 8, 0)) in
+  let _z = iterate(topo_zero_step, 64, wr64le(wr64le(nwrc_g_scr(g) + 3840, 0, g + (_t0 & 0)), 8, 0)) in
+  let _o = iterate(topo_outer_step, 64, wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, g + (_z & 0)), 8, 0)) in
   0 + (_o & 0);
 
 // ---------- Stage 4: Atoms, Linear Implication, Guard Synthesis, Pruning ----------
@@ -2224,19 +2224,19 @@ fn has_atom_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 24) in let g = rd64le(st, 8) in
    (i >= g_atom_cnt(g)) ? wr64le(st, 0, 2) :
    (let ap = g_atoms(g) + i * 384 in let al = rd64le(g_atom_lens(g), i * 8) in
-    (str_eq(ap, al, rd64le(st, 16), rd64le(st, 32), g_scr(g) + 2048) != 0) ?
+    (str_eq(ap, al, rd64le(st, 16), rd64le(st, 32), nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 24, i + 1)));
 fn existing_has_str(g:int, s:int, slen:int) -> int =
-  (rd64le(iterate(has_atom_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, g), 16, s), 24, 0), 32, slen)), 0) == 1) ? 1 : 0;
+  (rd64le(iterate(has_atom_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, s), 24, 0), 32, slen)), 0) == 1) ? 1 : 0;
 
 fn add_existing_atom(g:int, ast:int) -> int =
   let rt = g_work(g) in
   let len = render_expr_str(g, ast, rt, 384) in
-  (len == 0 || str_eq_lit(rt, len, (g_sp(g) + 112), 4, g_scr(g)) != 0) ? 0 :
+  (len == 0 || str_eq_lit(rt, len, (nwrc_g_sp(g) + 112), 4, nwrc_g_scr(g)) != 0) ? 0 :
   ((existing_has_str(g, rt, len) != 0) ? 0 :
    (let ac = g_atom_cnt(g) in
     (ac >= 64) ? 0 :
-    (let _c = copy_str_clamp(g_atoms(g) + ac * 384, 384, rt, len, g_atom_lens(g) + ac * 8, g_scr(g)) in
+    (let _c = copy_str_clamp(g_atoms(g) + ac * 384, 384, rt, len, g_atom_lens(g) + ac * 8, nwrc_g_scr(g)) in
      let _a = wr64le(g_atom_asts(g), ac * 8, ast) in
      wr64le(g, 224, ac + 1) + ((_c + _a) & 0))));
 
@@ -2247,17 +2247,17 @@ fn parse_linear_atom(g:int, id:int, out:int) -> int =
    (is_cmp_op(op) == 0 || na != 2) ? 0 :
    (let l = nd_a(g, id, 0) in let r = nd_a(g, id, 1) in
     (l >= 0 && nd_op(g, l) == 4 && r >= 0 && nd_op(g, r) == 1) ? (
-      let _c = copy_str_clamp(out, 64, g_pool(g) + nd_so(g, l), nd_sl(g, l), out + 64, g_scr(g) + 2048) in
+      let _c = copy_str_clamp(out, 64, g_pool(g) + nd_so(g, l), nd_sl(g, l), out + 64, nwrc_g_scr(g) + 2048) in
       let _o = wr64le(out, 72, op) in let _v = wr64le(out, 80, nd_iv(g, r)) in
       1 + ((_c + _o + _v) & 0)) :
     (r >= 0 && nd_op(g, r) == 4 && l >= 0 && nd_op(g, l) == 1) ? (
-      let _c = copy_str_clamp(out, 64, g_pool(g) + nd_so(g, r), nd_sl(g, r), out + 64, g_scr(g) + 2048) in
+      let _c = copy_str_clamp(out, 64, g_pool(g) + nd_so(g, r), nd_sl(g, r), out + 64, nwrc_g_scr(g) + 2048) in
       let nop = (op == 13) ? 15 : (op == 14) ? 16 : (op == 15) ? 13 : (op == 16) ? 14 : op in
       let _o = wr64le(out, 72, nop) in let _v = wr64le(out, 80, nd_iv(g, l)) in
       1 + ((_c + _o + _v) & 0)) : 0));
 
 fn linear_atom_implies(g:int, a:int, b:int) -> int =
-  (str_eq(a, rd64le(a, 64), b, rd64le(b, 64), g_scr(g) + 2048) == 0) ? 0 :
+  (str_eq(a, rd64le(a, 64), b, rd64le(b, 64), nwrc_g_scr(g) + 2048) == 0) ? 0 :
   (let ao = rd64le(a, 72) in let ac = rd64le(a, 80) in
    let bo = rd64le(b, 72) in let bc = rd64le(b, 80) in
    (ao == bo && ac == bc) ? 1 :
@@ -2278,7 +2278,7 @@ fn ent_ctx_step(st:int, _k:int) -> int =
     let cbuf = g_work(g) + 2048 in
     let ci = rd64le(ctx, i * 8) in
     let clen = render_expr_str(g, ci, cbuf, 384) in
-    (str_eq(tbuf, tlen, cbuf, clen, g_scr(g) + 2048) != 0) ? wr64le(st, 0, 1) :
+    (str_eq(tbuf, tlen, cbuf, clen, nwrc_g_scr(g) + 2048) != 0) ? wr64le(st, 0, 1) :
     ((has_tb != 0 && parse_linear_atom(g, ci, la) != 0 && linear_atom_implies(g, la, lb) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 8, i + 1))));
 
@@ -2291,10 +2291,10 @@ fn atom_entailed_step(st:int, _k:int) -> int =
     let nsp = sp - 1 in let _us = wr64le(sp_p, 0, nsp) in
     let ast = rd64le(stk, nsp * 8) in
     let tbuf = g_work(g) + 1536 in let tlen = render_expr_str(g, ast, tbuf, 384) in
-    (str_eq_lit(tbuf, tlen, (g_sp(g) + 112), 4, g_scr(g) + 2048) != 0) ? (wr64le(st, 0, 1) + (_us & 0)) :
+    (str_eq_lit(tbuf, tlen, (nwrc_g_sp(g) + 112), 4, nwrc_g_scr(g) + 2048) != 0) ? (wr64le(st, 0, 1) + (_us & 0)) :
     (let lb = g_work(g) + 3840 in
      let has_tb = parse_linear_atom(g + ((_us + tlen) & 0), ast, lb) in
-     let rf = iterate(ent_ctx_step, cc + 1, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, 0), 16, cc), 24, g), 32, ctx), 40, tlen), 48, has_tb)) in
+     let rf = iterate(ent_ctx_step, cc + 1, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, 0), 16, cc), 24, g), 32, ctx), 40, tlen), 48, has_tb)) in
      (rd64le(rf, 0) == 1) ? wr64le(st, 0, 1) :
      ((ast >= 0 && nd_op(g, ast) == 18 && nd_na(g, ast) == 2 && nsp + 2 < 64) ? (
        let _w0 = wr64le(stk, nsp * 8, nd_a(g, ast, 1)) in
@@ -2304,7 +2304,7 @@ fn atom_entailed_step(st:int, _k:int) -> int =
 fn atom_entailed_by(g:int, target:int, ctx:int, cc:int) -> int =
   let stk = g_stk(g) + 258048 in
   let _e0 = wr64le(stk, 0, target) in
-  let rf = iterate(atom_entailed_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3328, 0, 0), 8, g + (_e0 & 0)), 16, ctx), 24, cc), 32, 1)) in
+  let rf = iterate(atom_entailed_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3328, 0, 0), 8, g + (_e0 & 0)), 16, ctx), 24, cc), 32, 1)) in
   (rd64le(rf, 0) == 1) ? 1 : 0;
 
 fn dup_guard_step(st:int, _k:int) -> int =
@@ -2312,7 +2312,7 @@ fn dup_guard_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 8) in let g = rd64le(st, 16) in
    (i >= g_guard_cnt(g)) ? wr64le(st, 0, 2) :
    (let ge = gd_p(g, i) in
-    (rd64le(ge, 0) == rd64le(st, 24) && str_eq(ge + 112, rd64le(ge, 16), rd64le(st, 32), rd64le(st, 40), g_scr(g) + 2048) != 0) ?
+    (rd64le(ge, 0) == rd64le(st, 24) && str_eq(ge + 112, rd64le(ge, 16), rd64le(st, 32), rd64le(st, 40), nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 8, i + 1)));
 
 fn push_guard(g:int, fi:int, raw_expr:int, origin:int, olen:int) -> int =
@@ -2327,16 +2327,16 @@ fn push_guard(g:int, fi:int, raw_expr:int, origin:int, olen:int) -> int =
   (expr_uses_only_params(g, expr, fp) == 0) ? 0 :
   (let rbuf = g_work(g) + 512 in
    let rlen = render_expr_str(g, expr, rbuf, 384) in
-   (rlen == 0 || str_eq_lit(rbuf, rlen, (g_sp(g) + 112), 4, g_scr(g)) != 0) ? 0 :
+   (rlen == 0 || str_eq_lit(rbuf, rlen, (nwrc_g_sp(g) + 112), 4, nwrc_g_scr(g)) != 0) ? 0 :
    ((existing_has_str(g, rbuf, rlen) != 0) ? 0 :
-    ((rd64le(iterate(dup_guard_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, fi), 32, rbuf), 40, rlen)), 0) == 1) ? 0 :
+    ((rd64le(iterate(dup_guard_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, fi), 32, rbuf), 40, rlen)), 0) == 1) ? 0 :
      (let gc = g_guard_cnt(g) in
       (gc >= 64) ? 0 :
       (let ge = gd_p(g, gc) in
        let _w0 = wr64le(ge, 0, fi) in
-       let _c1 = copy_str_clamp(ge + 48, 64, fp, rd64le(fp, 64), ge + 8, g_scr(g)) in
-       let _c2 = copy_str_clamp(ge + 112, 384, rbuf, rlen, ge + 16, g_scr(g)) in
-       let _c3 = copy_str_clamp(ge + 496, 96, origin, olen, ge + 24, g_scr(g)) in
+       let _c1 = copy_str_clamp(ge + 48, 64, fp, rd64le(fp, 64), ge + 8, nwrc_g_scr(g)) in
+       let _c2 = copy_str_clamp(ge + 112, 384, rbuf, rlen, ge + 16, nwrc_g_scr(g)) in
+       let _c3 = copy_str_clamp(ge + 496, 96, origin, olen, ge + 24, nwrc_g_scr(g)) in
        let _w1 = wr64le(ge, 32, expr) in
        let _w2 = wr64le(ge, 40, 1) in
        let _u = wr64le(g, 128, gc + 1) in
@@ -2354,10 +2354,10 @@ fn syn_exist_step(st:int, _k:int) -> int =
   (i >= rc) ? st :
   (let er = rd64le(g_eff_reqs(g) + fi * 256, i * 8) in
    let s = simplify_pure_expr(g, er) in
-   let cnt_p = g_scr(g) + 3968 in let _z = wr64le(cnt_p, 0, 0) in
+   let cnt_p = nwrc_g_scr(g) + 3968 in let _z = wr64le(cnt_p, 0, 0) in
    let _c = collect_split_conjuncts(g + (_z & 0), s, g_work(g) + 5184, cnt_p, 16) in
    let cc = rd64le(cnt_p + (_c & 0), 0) in
-   let _l = (cc > 0) ? iterate(syn_exist_inner_step, cc, wr64le(wr64le(wr64le(g_scr(g) + 3840, 0, 0), 8, cc), 16, g)) : 0 in
+   let _l = (cc > 0) ? iterate(syn_exist_inner_step, cc, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3840, 0, 0), 8, cc), 16, g)) : 0 in
    wr64le(st, 0, i + 1) + (_l & 0));
 
 fn syn_path_fold_step(st:int, _k:int) -> int =
@@ -2375,7 +2375,7 @@ fn syn_parts_push_step(st:int, _k:int) -> int =
    let cp = rd64le(st, 32) in let orig = rd64le(st, 40) in let olen = rd64le(st, 48) in
    let raw = rd64le(g_work(g) + 5440, pi * 8) in
    let pcnt = (cp != 0) ? rd64le(cp, 80) : 0 in
-   let cand = (pcnt > 0) ? rd64le(iterate(syn_path_fold_step, pcnt, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3904, 0, pcnt - 1), 8, g), 16, cp), 24, raw)), 24) : raw in
+   let cand = (pcnt > 0) ? rd64le(iterate(syn_path_fold_step, pcnt, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, pcnt - 1), 8, g), 16, cp), 24, raw)), 24) : raw in
    let _pg = push_guard(g, fi, cand, orig, olen) in
    wr64le(st, 0, pi + 1) + (_pg & 0));
 
@@ -2385,12 +2385,12 @@ fn syn_callee_conj_step(st:int, _k:int) -> int =
   (let g = rd64le(st, 16) in let fi = rd64le(st, 24) in let ci = rd64le(st, 32) in
    let cp = rd64le(st, 40) in let orig = rd64le(st, 48) in let olen = rd64le(st, 56) in
    let cfp = fn_p(g, ci) in
-   let _lm = iterate(load_sm_from_args_step, rd64le(cfp, 88), wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, 0), 8, rd64le(cfp, 88)), 16, g), 24, cfp), 32, cp + 88)) in
+   let _lm = iterate(load_sm_from_args_step, rd64le(cfp, 88), wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, rd64le(cfp, 88)), 16, g), 24, cfp), 32, cp + 88)) in
    let wp_raw = inline_pure_calls(g + (_lm & 0), subst_expr(g, rd64le(g_work(g) + 5184, cj * 8), rd64le(cfp, 88)), 6) in
-   let pc_p = g_scr(g) + 3976 in let _z = wr64le(pc_p, 0, 0) in
+   let pc_p = nwrc_g_scr(g) + 3976 in let _z = wr64le(pc_p, 0, 0) in
    let _sp = split_conditional_wp(g + (_z & 0), wp_raw, 4, g_work(g) + 5440, pc_p, 32) in
    let pc = rd64le(pc_p + (_sp & 0), 0) in
-   let _pp = (pc > 0) ? iterate(syn_parts_push_step, pc, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3776, 0, 0), 8, pc), 16, g), 24, fi), 32, cp), 40, orig), 48, olen)) : 0 in
+   let _pp = (pc > 0) ? iterate(syn_parts_push_step, pc, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3776, 0, 0), 8, pc), 16, g), 24, fi), 32, cp), 40, orig), 48, olen)) : 0 in
    wr64le(st, 0, cj + 1) + (_pp & 0));
 
 fn syn_callee_req_step(st:int, _k:int) -> int =
@@ -2398,10 +2398,10 @@ fn syn_callee_req_step(st:int, _k:int) -> int =
   (ri >= rd64le(g_eff_req_cnt(g), ci * 8)) ? st :
   (let cp = rd64le(st, 32) in let orig = rd64le(st, 40) in let olen = rd64le(st, 48) in
    let er = rd64le(g_eff_reqs(g) + ci * 256, ri * 8) in
-   let cc_p = g_scr(g) + 3984 in let _z = wr64le(cc_p, 0, 0) in
+   let cc_p = nwrc_g_scr(g) + 3984 in let _z = wr64le(cc_p, 0, 0) in
    let _c = collect_split_conjuncts(g + (_z & 0), er, g_work(g) + 5184, cc_p, 16) in
    let cc = rd64le(cc_p + (_c & 0), 0) in
-   let _l = (cc > 0) ? iterate(syn_callee_conj_step, cc, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, cc), 16, g), 24, fi), 32, ci), 40, cp), 48, orig), 56, olen)) : 0 in
+   let _l = (cc > 0) ? iterate(syn_callee_conj_step, cc, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, cc), 16, g), 24, fi), 32, ci), 40, cp), 48, orig), 56, olen)) : 0 in
    wr64le(st, 0, ri + 1) + (_l & 0));
 
 fn syn_call_step(st:int, _k:int) -> int =
@@ -2410,12 +2410,12 @@ fn syn_call_step(st:int, _k:int) -> int =
   (let cp = cs_p(g, si) in
    let ci = find_fn_idx(g, cp, rd64le(cp, 64)) in
    let _do = (ci >= 0 && rd64le(g_eff_req_cnt(g), ci * 8) > 0 && rd64le(fn_p(g, ci), 88) == rd64le(cp, 72)) ? (
-     let orig = g_work(g) + 3584 in let op_p = g_scr(g) + 3992 in
+     let orig = g_work(g) + 3584 in let op_p = nwrc_g_scr(g) + 3992 in
      let _z = wr64le(op_p, 0, 0) in
-     let _p1 = b_put(orig, 96, op_p + (_z & 0), (g_sp(g) + 448), 7, g_scr(g) + 2048) in
-     let _p2 = b_put(orig + (_p1 & 0), 96, op_p, fn_p(g, ci), rd64le(fn_p(g, ci), 64), g_scr(g) + 2048) in
+     let _p1 = b_put(orig, 96, op_p + (_z & 0), (nwrc_g_sp(g) + 448), 7, nwrc_g_scr(g) + 2048) in
+     let _p2 = b_put(orig + (_p1 & 0), 96, op_p, fn_p(g, ci), rd64le(fn_p(g, ci), 64), nwrc_g_scr(g) + 2048) in
      let olen = rd64le(op_p + (_p2 & 0), 0) in
-     iterate(syn_callee_req_step, rd64le(g_eff_req_cnt(g), ci * 8), wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3648, 0, 0), 8, g), 16, fi), 24, ci), 32, cp), 40, orig), 48, olen))) : 0 in
+     iterate(syn_callee_req_step, rd64le(g_eff_req_cnt(g), ci * 8), wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3648, 0, 0), 8, g), 16, fi), 24, ci), 32, cp), 40, orig), 48, olen))) : 0 in
    wr64le(st, 0, si + 1) + (_do & 0));
 
 fn syn_ens_conj_step(st:int, _k:int) -> int =
@@ -2423,20 +2423,20 @@ fn syn_ens_conj_step(st:int, _k:int) -> int =
   (cj >= cc) ? st :
   (let g = rd64le(st, 16) in let fi = rd64le(st, 24) in
    let wp_raw = subst_expr(g, rd64le(g_work(g) + 5184, cj * 8), 1) in
-   let pc_p = g_scr(g) + 3976 in let _z = wr64le(pc_p, 0, 0) in
+   let pc_p = nwrc_g_scr(g) + 3976 in let _z = wr64le(pc_p, 0, 0) in
    let _sp = split_conditional_wp(g + (_z & 0), wp_raw, 4, g_work(g) + 5440, pc_p, 32) in
    let pc = rd64le(pc_p + (_sp & 0), 0) in
-   let _pp = (pc > 0) ? iterate(syn_parts_push_step, pc, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3776, 0, 0), 8, pc), 16, g), 24, fi), 32, 0), 40, (g_sp(g) + 456)), 48, 10)) : 0 in
+   let _pp = (pc > 0) ? iterate(syn_parts_push_step, pc, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3776, 0, 0), 8, pc), 16, g), 24, fi), 32, 0), 40, (nwrc_g_sp(g) + 456)), 48, 10)) : 0 in
    wr64le(st, 0, cj + 1) + (_pp & 0));
 
 fn syn_ens_step(st:int, _k:int) -> int =
   let ei = rd64le(st, 0) in let g = rd64le(st, 8) in let fi = rd64le(st, 16) in let fp = fn_p(g, fi) in
   (ei >= rd64le(fp, 104)) ? st :
   (let ec = rd64le(fp, 1528 + ei * 8) in
-   let cc_p = g_scr(g) + 3984 in let _z = wr64le(cc_p, 0, 0) in
+   let cc_p = nwrc_g_scr(g) + 3984 in let _z = wr64le(cc_p, 0, 0) in
    let _c = collect_split_conjuncts(g + (_z & 0), ec, g_work(g) + 5184, cc_p, 16) in
    let cc = rd64le(cc_p + (_c & 0), 0) in
-   let _l = (cc > 0) ? iterate(syn_ens_conj_step, cc, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, cc), 16, g), 24, fi)) : 0 in
+   let _l = (cc > 0) ? iterate(syn_ens_conj_step, cc, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, cc), 16, g), 24, fi)) : 0 in
    wr64le(st, 0, ei + 1) + (_l & 0));
 
 fn syn_add_eff_step(st:int, _k:int) -> int =
@@ -2450,26 +2450,26 @@ fn synthesize_for_fn(g:int, fi:int, mode:int) -> int =
   let fp = fn_p(g, fi) in
   let _a0 = wr64le(g, 224, 0) in
   let rc = rd64le(g_eff_req_cnt(g + (_a0 & 0)), fi * 8) in
-  let _ex = (rc > 0) ? iterate(syn_exist_step, rc, wr64le(wr64le(wr64le(g_scr(g) + 3584, 0, 0), 8, fi), 16, g)) : 0 in
+  let _ex = (rc > 0) ? iterate(syn_exist_step, rc, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3584, 0, 0), 8, fi), 16, g)) : 0 in
   let before = g_guard_cnt(g + (_ex & 0)) in
   let _m1 = (mode == 1 || mode == 3) ? (
     let _c0 = wr64le(g, 112, 0) in
     let body = rd64le(fp, 112) in
     let _cl = (body >= 0) ? collect_call_sites(g + (_c0 & 0), body) : 0 in
     let nc = g_call_cnt(g + (_cl & 0)) in
-    (nc > 0) ? iterate(syn_call_step, nc, wr64le(wr64le(wr64le(g_scr(g) + 3584, 0, 0), 8, g), 16, fi)) : 0) : 0 in
+    (nc > 0) ? iterate(syn_call_step, nc, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3584, 0, 0), 8, g), 16, fi)) : 0) : 0 in
   let _m2 = (mode == 2 || mode == 3) ? (
     let body = rd64le(fp, 112) in let ec = rd64le(fp, 104) in
     (body >= 0 && ec > 0) ? (
       let ib = inline_pure_calls(g + (_m1 & 0), body, 6) in
       (expr_uses_only_params(g, ib, fp) != 0) ? (
         let w = g_work(g) in
-        let _s0 = wr64le(w + 6464, 0, (g_sp(g) + 192)) in
+        let _s0 = wr64le(w + 6464, 0, (nwrc_g_sp(g) + 192)) in
         let _s1 = wr64le(w + 6592, 0, 6) in
         let _s2 = wr64le(w + 6720, 0, ib) in
-        iterate(syn_ens_step, ec, wr64le(wr64le(wr64le(g_scr(g) + 3584, 0, 0), 8, g + ((_s0 + _s1 + _s2) & 0)), 16, fi))) : 0) : 0) : 0 in
+        iterate(syn_ens_step, ec, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3584, 0, 0), 8, g + ((_s0 + _s1 + _s2) & 0)), 16, fi))) : 0) : 0) : 0 in
   let after = g_guard_cnt(g + ((_m1 + _m2) & 0)) in
-  let _ae = (after > before) ? iterate(syn_add_eff_step, after - before, wr64le(wr64le(wr64le(g_scr(g) + 3584, 0, before), 8, g), 16, fi)) : 0 in
+  let _ae = (after > before) ? iterate(syn_add_eff_step, after - before, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3584, 0, before), 8, g), 16, fi)) : 0 in
   (after - before) + (_ae & 0);
 
 // ---------- Stage 5: Greedy Backward Minimal Guard Pruning ----------
@@ -2485,10 +2485,10 @@ fn prune_ctx_req_step(st:int, _k:int) -> int =
   let fp = fn_p(g, fi) in
   (i >= rd64le(fp, 96) || rd64le(cc_p, 0) >= 96) ? st :
   (let s = simplify_pure_expr(g, rd64le(fp, 1272 + i * 8)) in
-   let nc_p = g_scr(g) + 3984 in let _z = wr64le(nc_p, 0, 0) in
+   let nc_p = nwrc_g_scr(g) + 3984 in let _z = wr64le(nc_p, 0, 0) in
    let _c = collect_split_conjuncts(g + (_z & 0), s, g_work(g) + 5184, nc_p, 16) in
    let nc = rd64le(nc_p + (_c & 0), 0) in
-   let _l = (nc > 0) ? iterate(prune_ctx_conj_step, nc, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, nc), 16, cc_p), 24, g)) : 0 in
+   let _l = (nc > 0) ? iterate(prune_ctx_conj_step, nc, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, nc), 16, cc_p), 24, g)) : 0 in
    wr64le(st, 0, i + 1) + (_l & 0));
 fn prune_ctx_g_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let g = rd64le(st, 8) in let idx = rd64le(st, 16) in
@@ -2506,20 +2506,20 @@ fn prune_step(st:int, _k:int) -> int =
   (let g = rd64le(st, 8) in let ge = gd_p(g, idx) in
    (rd64le(ge, 40) == 0) ? wr64le(st, 0, idx - 1) :
    (let fi = rd64le(ge, 0) in
-    let cc_p = g_scr(g) + 3976 in let _z = wr64le(cc_p, 0, 0) in
-    let _r = iterate(prune_ctx_req_step, 32, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3584, 0, 0), 8, g + (_z & 0)), 16, fi), 24, cc_p)) in
-    let _cg = iterate(prune_ctx_g_step, 64, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3584, 0, 0), 8, g + (_r & 0)), 16, idx), 24, fi), 32, cc_p)) in
+    let cc_p = nwrc_g_scr(g) + 3976 in let _z = wr64le(cc_p, 0, 0) in
+    let _r = iterate(prune_ctx_req_step, 32, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3584, 0, 0), 8, g + (_z & 0)), 16, fi), 24, cc_p)) in
+    let _cg = iterate(prune_ctx_g_step, 64, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3584, 0, 0), 8, g + (_r & 0)), 16, idx), 24, fi), 32, cc_p)) in
     let cc = rd64le(cc_p + (_cg & 0), 0) in
     let _pr = (atom_entailed_by(g, rd64le(ge, 32), g_work(g) + 4160, cc) != 0) ? (
       let _wa = wr64le(ge, 40, 0) in
       let pc = g_pruned_cnt(g) in
-      let _cp = (pc < 64) ? (let _x = (bslice_copy_n(pr_p(g, pc), 0, ge, 0, 640) + (g_scr(g) + 2048 & 0)) in wr64le(g, 144, pc + 1) + (_x & 0)) : 0 in
+      let _cp = (pc < 64) ? (let _x = (bslice_copy_n(pr_p(g, pc), 0, ge, 0, 640) + (nwrc_g_scr(g) + 2048 & 0)) in wr64le(g, 144, pc + 1) + (_x & 0)) : 0 in
       (_wa + _cp) & 0) : 0 in
     wr64le(st, 0, idx - 1) + (_pr & 0)));
 fn prune_guards_backward(g:int) -> int =
   let _z = wr64le(g, 144, 0) in
   let gc = g_guard_cnt(g + (_z & 0)) in
-  let _r = (gc > 0) ? iterate(prune_step, gc, wr64le(wr64le(g_scr(g) + 3904, 0, gc - 1), 8, g)) : 0 in
+  let _r = (gc > 0) ? iterate(prune_step, gc, wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, gc - 1), 8, g)) : 0 in
   0 + (_r & 0);
 
 // ---------- inject_requires_into_fn ----------
@@ -2535,7 +2535,7 @@ fn skip_req_body_step(st:int, _k:int) -> int =
   (let p = rd64le(st, 8) in let scr = rd64le(st, 16) in let bs = rd64le(st, 24) in let g = rd64le(st, 32) in
    let pos = p_pos(p) in let len = rd64le(p, 8) in let s = rd64le(p, 0) in
    (pos >= len) ? wr64le(st, 0, 1) :
-   ((peek_kw(p, (g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (g_sp(g) + 184), 7, scr) != 0) ? wr64le(st, 0, 1) :
+   ((peek_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0) ? wr64le(st, 0, 1) :
     (let c = ub(s, pos) in
      (c == 61 && (pos + 1 >= len || ub(s, pos + 1) != 61) && (pos <= bs || (ub(s, pos - 1) != 33 && ub(s, pos - 1) != 60 && ub(s, pos - 1) != 62 && ub(s, pos - 1) != 61))) ?
        wr64le(st, 0, 1) : (let _u = p_set(p, pos + 1) in st + (_u & 0)))));
@@ -2553,7 +2553,7 @@ fn scan_ind_step(st:int, _k:int) -> int =
 fn scan_inj_pos_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let bs = rd64le(st, 24) in
-   let scr = g_scr(g) in let s = rd64le(p, 0) in let len = rd64le(p, 8) in
+   let scr = nwrc_g_scr(g) in let s = rd64le(p, 0) in let len = rd64le(p, 8) in
    (p_pos(p) >= len) ? wr64le(st, 0, 1) :
    (let ws_s = p_pos(p) in
     let _ws = skip_ws_comments(p, scr) in
@@ -2566,9 +2566,9 @@ fn scan_inj_pos_step(st:int, _k:int) -> int =
       let ir = iterate(scan_ind_step, 32, wr64le(wr64le(wr64le(wr64le(wr64le(scr + 2560, 0, 0), 8, lnl), 16, ep), 24, s), 32, ind)) in
       let il = rd64le(ir, 0) in let _z = wr_b(ind, il, 0) in
       wr64le(st, 48, il) + ((_ir_dep(_z)) & 0)) : 0 in
-    ((peek_kw(p, (g_sp(g) + 184), 7, scr) != 0 || (ep < len && ub(s, ep) == 61)) ?
+    ((peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0 || (ep < len && ub(s, ep) == 61)) ?
       (let ip = (fnl != 0) ? (lnl - 1) : ws_s in wr64le(wr64le(st, 32, ip), 0, 1) + ((_um + _ui) & 0)) :
-     ((match_kw(p, (g_sp(g) + 168), 8, scr) != 0) ? (
+     ((match_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0) ? (
         let _sr = iterate(skip_req_body_step, 2048, wr64le(wr64le(wr64le(wr64le(wr64le(scr + 2048, 0, 0), 8, p), 16, scr), 24, bs), 32, g)) in
         st + ((_um + _ui + _sr) & 0)) :
       wr64le(wr64le(st, 32, ws_s), 0, 1) + ((_um + _ui) & 0)))));
@@ -2582,19 +2582,19 @@ fn inj_emit_guards_step(st:int, _k:int) -> int =
    let ge = gd_p(g, gi) in
    let _p1 = (is_ml != 0) ? (
      let _a = b_putc(dst, 65536, op_p, 10) in
-     let _b = b_put(dst + (_a & 0), 65536, op_p, g_work(g) + 4096, il, g_scr(g) + 2048) in
-     b_put(dst + (_b & 0), 65536, op_p, (g_sp(g) + 416), 9, g_scr(g) + 2048)) :
-     b_put(dst, 65536, op_p, (g_sp(g) + 432), 10, g_scr(g) + 2048) in
-   let _p2 = b_put(dst + (_p1 & 0), 65536, op_p, ge + 112, rd64le(ge, 16), g_scr(g) + 2048) in
+     let _b = b_put(dst + (_a & 0), 65536, op_p, g_work(g) + 4096, il, nwrc_g_scr(g) + 2048) in
+     b_put(dst + (_b & 0), 65536, op_p, (nwrc_g_sp(g) + 416), 9, nwrc_g_scr(g) + 2048)) :
+     b_put(dst, 65536, op_p, (nwrc_g_sp(g) + 432), 10, nwrc_g_scr(g) + 2048) in
+   let _p2 = b_put(dst + (_p1 & 0), 65536, op_p, ge + 112, rd64le(ge, 16), nwrc_g_scr(g) + 2048) in
    wr64le(st, 0, i + 1) + ((_p1 + _p2) & 0));
 
 fn inj_find_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
-  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let scr = g_scr(g) in
+  (let g = rd64le(st, 8) in let p = rd64le(st, 16) in let scr = nwrc_g_scr(g) in
    let len = rd64le(p, 8) in
    (p_pos(p) >= len) ? wr64le(st, 0, 2) :
    (let _ws = skip_ws_comments(p, scr) in
-    (match_kw(p + (_ws & 0), (g_sp(g) + 104), 2, scr) == 0) ? (
+    (match_kw(p + (_ws & 0), (nwrc_g_sp(g) + 104), 2, scr) == 0) ? (
       let _sk = iterate(skip_to_semi_step, 4096, wr64le(scr + 2048, 0, p)) in
       let np = p_pos(p + (_sk & 0)) in
       let _u = (np < len) ? p_set(p, np + 1) : 0 in
@@ -2602,9 +2602,9 @@ fn inj_find_step(st:int, _k:int) -> int =
     (let idb = g_work(g) + 3968 in let nlp = scr + 64 in
      (parse_ident(p, idb, 64, nlp, scr) == 0) ? wr64le(st, 0, 2) :
      (let matched = str_eq(idb, rd64le(nlp, 0), rd64le(st, 24), rd64le(st, 32), scr) in
-      (match_sym(p, (g_sp(g) + 200), 1, scr) == 0) ? wr64le(st, 0, 2) :
+      (match_sym(p, (nwrc_g_sp(g) + 200), 1, scr) == 0) ? wr64le(st, 0, 2) :
       (let _sp = iterate(skip_parens_step, 512, wr64le(wr64le(scr + 2048, 0, p), 8, 1)) in
-       let _rt = (match_sym(p + (_sp & 0), (g_sp(g) + 256), 2, scr) != 0) ? skip_type_expr(g, p, scr) : 0 in
+       let _rt = (match_sym(p + (_sp & 0), (nwrc_g_sp(g) + 256), 2, scr) != 0) ? skip_type_expr(g, p, scr) : 0 in
        (matched == 0) ? (
          let _sk = iterate(skip_to_semi_step, 4096, wr64le(scr + 2048, 0, p + (_rt & 0))) in
          let np = p_pos(p + (_sk & 0)) in
@@ -2613,23 +2613,23 @@ fn inj_find_step(st:int, _k:int) -> int =
        wr64le(wr64le(st, 0, 1), 40, p_pos(p + (_rt & 0))))))));
 
 fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, flen:int, g_cnt:int, dst:int) -> int =
-  (g_cnt == 0) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (g_scr(g) & 0)) in slen + (_c & 0)) :
-  (let p = g_scr(g) + 3584 in
+  (g_cnt == 0) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (nwrc_g_scr(g) & 0)) in slen + (_c & 0)) :
+  (let p = nwrc_g_scr(g) + 3584 in
    let _p0 = wr64le(p, 0, src) in let _p1 = wr64le(p, 8, slen) in let _p2 = wr64le(p, 16, 0) in
-   let fr = iterate(inj_find_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g + ((_p0 + _p1 + _p2) & 0)), 16, p), 24, fname), 32, flen), 40, 0)) in
-   (rd64le(fr, 0) != 1) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (g_scr(g) & 0)) in let _z = wr_b(dst + (_c & 0), slen, 0) in slen + ((_c + _z) & 0)) :
+   let fr = iterate(inj_find_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g + ((_p0 + _p1 + _p2) & 0)), 16, p), 24, fname), 32, flen), 40, 0)) in
+   (rd64le(fr, 0) != 1) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (nwrc_g_scr(g) & 0)) in let _z = wr_b(dst + (_c & 0), slen, 0) in slen + ((_c + _z) & 0)) :
    (let bs = rd64le(fr, 40) in
     let ind = g_work(g) + 4096 in
     let _i0 = wr_b(ind, 0, 32) in let _i1 = wr_b(ind + (_i0 & 0), 1, 32) in let _i2 = wr_b(ind + (_i1 & 0), 2, 0) in
-    let sr = iterate(scan_inj_pos_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g + ((_i0 + _i1 + _i2) & 0)), 16, p), 24, bs), 32, bs), 40, 0), 48, 2)) in
+    let sr = iterate(scan_inj_pos_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g + ((_i0 + _i1 + _i2) & 0)), 16, p), 24, bs), 32, bs), 40, 0), 48, 2)) in
     let ip = rd64le(sr, 32) in let is_ml = rd64le(sr, 40) in let il = rd64le(sr, 48) in
-    let op_p = g_scr(g) + 3976 in
-    let _c1 = (ip > 0) ? (bslice_copy_n(dst, 0, src, 0, ip) + (g_scr(g) & 0)) : 0 in
+    let op_p = nwrc_g_scr(g) + 3976 in
+    let _c1 = (ip > 0) ? (bslice_copy_n(dst, 0, src, 0, ip) + (nwrc_g_scr(g) & 0)) : 0 in
     let _o0 = wr64le(op_p, 0, ip + (_c1 & 0)) in
-    let _eg = iterate(inj_emit_guards_step, g_cnt, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g_cnt), 16, g + ((_c1 + _o0) & 0)), 24, dst), 32, op_p), 40, is_ml), 48, il)) in
+    let _eg = iterate(inj_emit_guards_step, g_cnt, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g_cnt), 16, g + ((_c1 + _o0) & 0)), 24, dst), 32, op_p), 40, is_ml), 48, il)) in
     let out_pos = rd64le(op_p + (_eg & 0), 0) in
     let rem = slen - ip in
-    let _c2 = (rem > 0 && out_pos + rem < 65536) ? (bslice_copy_n(dst + out_pos, 0, src + ip, 0, rem) + (g_scr(g) & 0)) : 0 in
+    let _c2 = (rem > 0 && out_pos + rem < 65536) ? (bslice_copy_n(dst + out_pos, 0, src + ip, 0, rem) + (nwrc_g_scr(g) & 0)) : 0 in
     let final_p = (rem > 0 && out_pos + rem < 65536) ? (out_pos + rem) : out_pos in
     let _z = wr_b(dst + (_c2 & 0), final_p, 0) in
     final_p + ((_c2 + _z) & 0)));
@@ -2646,7 +2646,7 @@ fn init_eff_step(st:int, _k:int) -> int =
   (i >= g_fn_cnt(g)) ? st :
   (let rc = rd64le(fn_p(g, i), 96) in
    let _w = wr64le(g_eff_req_cnt(g), i * 8, rc) in
-   let _in = (rc > 0) ? iterate(init_eff_inner_step, rc, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, rc), 16, g + (_w & 0)), 24, i)) : 0 in
+   let _in = (rc > 0) ? iterate(init_eff_inner_step, rc, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, rc), 16, g + (_w & 0)), 24, i)) : 0 in
    wr64le(st, 0, i + 1) + ((_w + _in) & 0));
 fn syn_topo_step(st:int, _k:int) -> int =
   let ti = rd64le(st, 0) in let g = rd64le(st, 8) in
@@ -2665,7 +2665,7 @@ fn gather_gidxs_step(st:int, _k:int) -> int =
 fn recon_fn_step(st:int, _k:int) -> int =
   let fi = rd64le(st, 0) in let g = rd64le(st, 8) in
   (fi >= g_fn_cnt(g)) ? st :
-  (let gg = iterate(gather_gidxs_step, 64, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g), 16, fi), 24, 0)) in
+  (let gg = iterate(gather_gidxs_step, 64, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g), 16, fi), 24, 0)) in
    let gc = rd64le(gg, 24) in
    (gc > 0) ? (
      let cur = rd64le(st, 16) in let nxt = rd64le(st, 24) in let clen = rd64le(st, 32) in
@@ -2682,19 +2682,19 @@ fn run_mode_step(st:int, _k:int) -> int =
     let slen = rd64le(st, 56) in let out_src = rd64le(st, 64) in
     let m = (req_mode == 0) ? ((mi == 0) ? 1 : ((mi == 1) ? 2 : 3)) : req_mode in
     let _g0 = wr64le(g, 128, 0) in let _p0 = wr64le(g, 144, 0) in
-    let _ie = iterate(init_eff_step, 64, wr64le(wr64le(g_scr(g) + 3904, 0, 0), 8, g + ((_g0 + _p0) & 0))) in
-    let sr = iterate(syn_topo_step, 64, wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3904, 0, 0), 8, g + (_ie & 0)), 16, m), 24, 0)) in
+    let _ie = iterate(init_eff_step, 64, wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, 0), 8, g + ((_g0 + _p0) & 0))) in
+    let sr = iterate(syn_topo_step, 64, wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, 0), 8, g + (_ie & 0)), 16, m), 24, 0)) in
     let total_added = rd64le(sr, 24) in
     (total_added > 0) ? (
       let _mu = wr64le(g, 248, m) in
       let _pr = (do_prune != 0 && g_guard_cnt(g + (_mu & 0)) > 1) ? prune_guards_backward(g) : 0 in
       let cur_len0 = (slen < 65536) ? slen : 65535 in
-      let _cp = (bslice_copy_n(g_work_a(g), 0, src, 0, cur_len0) + (g_scr(g) + (_pr & 0) & 0)) in
+      let _cp = (bslice_copy_n(g_work_a(g), 0, src, 0, cur_len0) + (nwrc_g_scr(g) + (_pr & 0) & 0)) in
       let _z0 = wr_b(g_work_a(g) + (_cp & 0), cur_len0, 0) in
-      let rf = iterate(recon_fn_step, 64, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3904, 0, 0), 8, g + ((_cp + _z0) & 0)), 16, g_work_a(g)), 24, g_work_b(g)), 32, cur_len0)) in
+      let rf = iterate(recon_fn_step, 64, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, 0), 8, g + ((_cp + _z0) & 0)), 16, g_work_a(g)), 24, g_work_b(g)), 32, cur_len0)) in
       let flen = rd64le(rf, 32) in
       let cfl = (flen >= 65536) ? 65535 : flen in
-      let _co = (bslice_copy_n(out_src, 0, rd64le(rf, 16), 0, cfl) + (g_scr(g) & 0)) in
+      let _co = (bslice_copy_n(out_src, 0, rd64le(rf, 16), 0, cfl) + (nwrc_g_scr(g) & 0)) in
       let _zo = wr_b(out_src + (_co & 0), cfl, 0) in
       wr64le(wr64le(st, 0, 1), 72, cfl) + ((_co + _zo) & 0)
     ) : wr64le(st, 8, mi + 1)));
@@ -2704,7 +2704,7 @@ fn run_wp_repair(g:int, src:int, slen:int, req_mode:int, do_prune:int, out_src:i
   (parse_program(g + ((_g0 + _p0 + _m0) & 0), src, slen) == 0) ? 0 :
   (let _bt = build_topo_order(g) in
    let nmodes = (req_mode == 0) ? 3 : 1 in
-   let st = g_scr(g) + 4000 in
+   let st = nwrc_g_scr(g) + 4000 in
    let _w0 = wr64le(st, 0, 0) in let _w1 = wr64le(st, 8, 0) in
    let _w2 = wr64le(st, 16, nmodes) in let _w3 = wr64le(st, 24, g + (_bt & 0)) in
    let _w4 = wr64le(st, 32, req_mode) in let _w5 = wr64le(st, 40, do_prune) in
@@ -2719,32 +2719,32 @@ fn st_find_guard_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 8) in let g = rd64le(st, 16) in
    (i >= g_guard_cnt(g)) ? wr64le(st, 0, 2) :
    (let ge = gd_p(g, i) in
-    (rd64le(ge, 40) != 0 && str_eq_lit(ge + 112, rd64le(ge, 16), rd64le(st, 24), rd64le(st, 32), g_scr(g) + 2048) != 0) ?
+    (rd64le(ge, 40) != 0 && str_eq_lit(ge + 112, rd64le(ge, 16), rd64le(st, 24), rd64le(st, 32), nwrc_g_scr(g) + 2048) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 8, i + 1)));
 fn st_has_active_guard(g:int, lit:int, ll:int) -> int =
-  (rd64le(iterate(st_find_guard_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, lit), 32, ll)), 0) == 1) ? 1 : 0;
+  (rd64le(iterate(st_find_guard_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, lit), 32, ll)), 0) == 1) ? 1 : 0;
 
 effect(write, fs_ro, mmap)
 fn run_selftest(g:int) -> int =
   let os = g_out_src(g) in
-  let l1 = run_wp_repair(g, (g_sp(g) + 1144), 95, 1, 1, os) in
+  let l1 = run_wp_repair(g, (nwrc_g_sp(g) + 1144), 95, 1, 1, os) in
   let p1 = (l1 > 0 && g_guard_cnt(g) >= 2) ? 1 : 0 in
-  let l2 = run_wp_repair(g, (g_sp(g) + 1240), 49, 2, 1, os) in
-  let p2 = (l2 > 0 && st_has_active_guard(g, (g_sp(g) + 1296), 6) != 0) ? 1 : 0 in
-  let l3 = run_wp_repair(g, (g_sp(g) + 1304), 66, 2, 1, os) in
+  let l2 = run_wp_repair(g, (nwrc_g_sp(g) + 1240), 49, 2, 1, os) in
+  let p2 = (l2 > 0 && st_has_active_guard(g, (nwrc_g_sp(g) + 1296), 6) != 0) ? 1 : 0 in
+  let l3 = run_wp_repair(g, (nwrc_g_sp(g) + 1304), 66, 2, 1, os) in
   let p3 = (l3 > 0 && g_guard_cnt(g) >= 1) ? 1 : 0 in
-  let l4 = run_wp_repair(g, (g_sp(g) + 1376), 114, 1, 1, os) in
-  let p4 = (l4 > 0 && st_has_active_guard(g, (g_sp(g) + 1496), 7) != 0) ? 1 : 0 in
-  let l5 = run_wp_repair(g, (g_sp(g) + 1504), 127, 1, 1, os) in
+  let l4 = run_wp_repair(g, (nwrc_g_sp(g) + 1376), 114, 1, 1, os) in
+  let p4 = (l4 > 0 && st_has_active_guard(g, (nwrc_g_sp(g) + 1496), 7) != 0) ? 1 : 0 in
+  let l5 = run_wp_repair(g, (nwrc_g_sp(g) + 1504), 127, 1, 1, os) in
   let p5 = (l5 > 0 && g_pruned_cnt(g) >= 1) ? 1 : 0 in
-  let l6 = run_wp_repair(g, (g_sp(g) + 1632), 27, 0, 1, os) in
+  let l6 = run_wp_repair(g, (nwrc_g_sp(g) + 1632), 27, 0, 1, os) in
   let p6 = (l6 == 0 && g_parse_err(g) != 0) ? 1 : 0 in
   let pass = p1 + p2 + p3 + p4 + p5 + p6 in
   let _r0 = out_reset(g) in
-  let _a1 = out_put(g + (_r0 & 0), (g_sp(g) + 1104), 23) in
-  let _a2 = out_put_i64(g + (_a1 & 0), pass) in
-  let _a3 = out_put(g + (_a2 & 0), (g_sp(g) + 1128), 8) in
-  let _w = w_all(1, g_out(g) + (_a3 & 0), g_opos(g), g_scr(g)) in
+  let _a1 = nwrc_out_put(g + (_r0 & 0), (nwrc_g_sp(g) + 1104), 23) in
+  let _a2 = nwrc_out_put_i64(g + (_a1 & 0), pass) in
+  let _a3 = nwrc_out_put(g + (_a2 & 0), (nwrc_g_sp(g) + 1128), 8) in
+  let _w = w_all(1, g_out(g) + (_a3 & 0), nwrc_g_opos(g), nwrc_g_scr(g)) in
   ((pass == 6) ? 0 : 1) + (_w & 0);
 
 // ---------- JSON Output Emitter ----------
@@ -2754,56 +2754,56 @@ fn emit_inj_step(st:int, _k:int) -> int =
   (let ge = gd_p(g, i) in
    (rd64le(ge, 40) == 0) ? wr64le(st, 0, i + 1) :
    (let first = rd64le(st, 16) in
-    let _cm = (first == 0) ? out_putc(g, 44) : 0 in
-    let _ob = out_putc(g + (_cm & 0), 123) in
-    let _f1 = json_kv_str(g + (_ob & 0), (g_sp(g) + 856), 8, ge + 48, rd64le(ge, 8), 0) in
-    let _f2 = json_kv_str(g + (_f1 & 0), (g_sp(g) + 872), 5, ge + 112, rd64le(ge, 16), 1) in
-    let _f3 = json_kv_str(g + (_f2 & 0), (g_sp(g) + 880), 6, ge + 496, rd64le(ge, 24), 1) in
-    let _cb = out_putc(g + (_f3 & 0), 125) in
+    let _cm = (first == 0) ? nwrc_out_putc(g, 44) : 0 in
+    let _ob = nwrc_out_putc(g + (_cm & 0), 123) in
+    let _f1 = json_kv_str(g + (_ob & 0), (nwrc_g_sp(g) + 856), 8, ge + 48, rd64le(ge, 8), 0) in
+    let _f2 = json_kv_str(g + (_f1 & 0), (nwrc_g_sp(g) + 872), 5, ge + 112, rd64le(ge, 16), 1) in
+    let _f3 = json_kv_str(g + (_f2 & 0), (nwrc_g_sp(g) + 880), 6, ge + 496, rd64le(ge, 24), 1) in
+    let _cb = nwrc_out_putc(g + (_f3 & 0), 125) in
     wr64le(wr64le(st, 0, i + 1), 16, 0) + (_cb & 0)));
 
 fn emit_pru_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let g = rd64le(st, 8) in
   (i >= g_pruned_cnt(g)) ? st :
   (let ge = pr_p(g, i) in
-   let _cm = (i > 0) ? out_putc(g, 44) : 0 in
-   let _ob = out_putc(g + (_cm & 0), 123) in
-   let _f1 = json_kv_str(g + (_ob & 0), (g_sp(g) + 856), 8, ge + 48, rd64le(ge, 8), 0) in
-   let _f2 = json_kv_str(g + (_f1 & 0), (g_sp(g) + 872), 5, ge + 112, rd64le(ge, 16), 1) in
-   let _f3 = json_kv_str(g + (_f2 & 0), (g_sp(g) + 880), 6, ge + 496, rd64le(ge, 24), 1) in
-   let _cb = out_putc(g + (_f3 & 0), 125) in
+   let _cm = (i > 0) ? nwrc_out_putc(g, 44) : 0 in
+   let _ob = nwrc_out_putc(g + (_cm & 0), 123) in
+   let _f1 = json_kv_str(g + (_ob & 0), (nwrc_g_sp(g) + 856), 8, ge + 48, rd64le(ge, 8), 0) in
+   let _f2 = json_kv_str(g + (_f1 & 0), (nwrc_g_sp(g) + 872), 5, ge + 112, rd64le(ge, 16), 1) in
+   let _f3 = json_kv_str(g + (_f2 & 0), (nwrc_g_sp(g) + 880), 6, ge + 496, rd64le(ge, 24), 1) in
+   let _cb = nwrc_out_putc(g + (_f3 & 0), 125) in
    wr64le(st, 0, i + 1) + (_cb & 0));
 
 effect(write, fs_ro, mmap)
 fn emit_json_output(g:int, nbytes:int, rlen:int, elapsed_us:int) -> int =
   let hdata = (rlen > 0) ? g_out_src(g) : g_src_in(g) in
   let hlen = (rlen > 0) ? rlen : nbytes in
-  let _sh = sha256_hex(hdata, hlen, g_hex(g), g_sha(g), g_scr(g)) in
+  let _sh = nwrc_sha256_hex(hdata, hlen, g_hex(g), g_sha(g), nwrc_g_scr(g)) in
   let _r0 = out_reset(g + (_sh & 0)) in
-  let _ob = out_putc(g + (_r0 & 0), 123) in
-  let _k1 = json_kv_str(g + (_ob & 0), (g_sp(g) + 592), 6, (g_sp(g) + 600), 27, 0) in
-  let st_p = (rlen > 0) ? (g_sp(g) + 640) : ((g_parse_err(g) != 0) ? (g_sp(g) + 656) : (g_sp(g) + 672)) in
+  let _ob = nwrc_out_putc(g + (_r0 & 0), 123) in
+  let _k1 = json_kv_str(g + (_ob & 0), (nwrc_g_sp(g) + 592), 6, (nwrc_g_sp(g) + 600), 27, 0) in
+  let st_p = (rlen > 0) ? (nwrc_g_sp(g) + 640) : ((g_parse_err(g) != 0) ? (nwrc_g_sp(g) + 656) : (nwrc_g_sp(g) + 672)) in
   let st_l = (rlen > 0) ? 8 : ((g_parse_err(g) != 0) ? 11 : 10) in
-  let _k2 = json_kv_str(g + (_k1 & 0), (g_sp(g) + 632), 6, st_p, st_l, 1) in
-  let _k3 = json_kv_str(g + (_k2 & 0), (g_sp(g) + 688), 8, (g_sp(g) + 704), 30, 1) in
+  let _k2 = json_kv_str(g + (_k1 & 0), (nwrc_g_sp(g) + 632), 6, st_p, st_l, 1) in
+  let _k3 = json_kv_str(g + (_k2 & 0), (nwrc_g_sp(g) + 688), 8, (nwrc_g_sp(g) + 704), 30, 1) in
   let _k4 = (rlen > 0) ? (
     let mu = g_mode_used(g) in
-    let mp = (mu == 1) ? (g_sp(g) + 472) : ((mu == 2) ? (g_sp(g) + 512) : (g_sp(g) + 552)) in
+    let mp = (mu == 1) ? (nwrc_g_sp(g) + 472) : ((mu == 2) ? (nwrc_g_sp(g) + 512) : (nwrc_g_sp(g) + 552)) in
     let ml = (mu == 1) ? 38 : ((mu == 2) ? 37 : 36) in
-    json_kv_str(g + (_k3 & 0), (g_sp(g) + 736), 6, mp, ml, 1)) : 0 in
-  let _k5 = json_kv_str(g + ((_k3 + _k4) & 0), (g_sp(g) + 744), 12, g_hex(g), 64, 1) in
-  let _k6 = json_kv_i64(g + (_k5 & 0), (g_sp(g) + 760), 9, elapsed_us, 1) in
-  let _k7 = json_kv_i64(g + (_k6 & 0), (g_sp(g) + 776), 15, g_fn_cnt(g), 1) in
-  let _ip = out_put(g + (_k7 & 0), (g_sp(g) + 792), 19) in
-  let _ig = iterate(emit_inj_step, 64, wr64le(wr64le(wr64le(g_scr(g) + 3904, 0, 0), 8, g + (_ip & 0)), 16, 1)) in
-  let _ic = out_putc(g + (_ig & 0), 93) in
-  let _pp = out_put(g + (_ic & 0), (g_sp(g) + 816), 17) in
-  let _pg = iterate(emit_pru_step, 64, wr64le(wr64le(g_scr(g) + 3904, 0, 0), 8, g + (_pp & 0))) in
-  let _pc = out_putc(g + (_pg & 0), 93) in
-  let _sp = (rlen > 0) ? (let _a = out_put(g + (_pc & 0), (g_sp(g) + 840), 10) in json_emit_str(g + (_a & 0), g_out_src(g), rlen)) : 0 in
-  let _cl = out_putc(g + ((_pc + _sp) & 0), 125) in
-  let _nl = out_putc(g + (_cl & 0), 10) in
-  let _w = w_all(1, g_out(g) + (_nl & 0), g_opos(g), g_scr(g)) in
+    json_kv_str(g + (_k3 & 0), (nwrc_g_sp(g) + 736), 6, mp, ml, 1)) : 0 in
+  let _k5 = json_kv_str(g + ((_k3 + _k4) & 0), (nwrc_g_sp(g) + 744), 12, g_hex(g), 64, 1) in
+  let _k6 = json_kv_i64(g + (_k5 & 0), (nwrc_g_sp(g) + 760), 9, elapsed_us, 1) in
+  let _k7 = json_kv_i64(g + (_k6 & 0), (nwrc_g_sp(g) + 776), 15, g_fn_cnt(g), 1) in
+  let _ip = nwrc_out_put(g + (_k7 & 0), (nwrc_g_sp(g) + 792), 19) in
+  let _ig = iterate(emit_inj_step, 64, wr64le(wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, 0), 8, g + (_ip & 0)), 16, 1)) in
+  let _ic = nwrc_out_putc(g + (_ig & 0), 93) in
+  let _pp = nwrc_out_put(g + (_ic & 0), (nwrc_g_sp(g) + 816), 17) in
+  let _pg = iterate(emit_pru_step, 64, wr64le(wr64le(nwrc_g_scr(g) + 3904, 0, 0), 8, g + (_pp & 0))) in
+  let _pc = nwrc_out_putc(g + (_pg & 0), 93) in
+  let _sp = (rlen > 0) ? (let _a = nwrc_out_put(g + (_pc & 0), (nwrc_g_sp(g) + 840), 10) in nwrc_json_emit_str(g + (_a & 0), g_out_src(g), rlen)) : 0 in
+  let _cl = nwrc_out_putc(g + ((_pc + _sp) & 0), 125) in
+  let _nl = nwrc_out_putc(g + (_cl & 0), 10) in
+  let _w = w_all(1, g_out(g) + (_nl & 0), nwrc_g_opos(g), nwrc_g_scr(g)) in
   ((rlen > 0) ? 0 : ((g_parse_err(g) != 0) ? 2 : 1)) + (_w & 0);
 
 // ---------- CLI Arg Parser & main ----------
@@ -2812,21 +2812,21 @@ fn parse_args_step(st:int, _k:int) -> int =
   (rd64le(st, 48) != 0) ? st :
   (let i = rd64le(st, 0) in let argc = rd64le(st, 8) in
    (i >= argc) ? st :
-   (let g = rd64le(st, 56) in let scr = g_scr(g) in
+   (let g = rd64le(st, 56) in let scr = nwrc_g_scr(g) in
     let a = cli_argv_ptr(i) in
-    (cstr_eq_lit(a, (g_sp(g) + 0), 10, scr) != 0) ? wr64le(st, 48, 1) :
-    (cstr_eq_lit(a, (g_sp(g) + 32), 10, scr) != 0) ? wr64le(wr64le(st, 24, 0), 0, i + 1) :
-    (cstr_eq_lit(a, (g_sp(g) + 48), 13, scr) != 0) ? wr64le(wr64le(st, 32, 1), 0, i + 1) :
-    (cstr_eq_lit(a, (g_sp(g) + 64), 6, scr) != 0) ? wr64le(wr64le(st, 32, 0), 0, i + 1) :
-    (cstr_eq_lit(a, (g_sp(g) + 16), 6, scr) != 0) ? (
+    (nwrc_cstr_eq_lit(a, (nwrc_g_sp(g) + 0), 10, scr) != 0) ? wr64le(st, 48, 1) :
+    (nwrc_cstr_eq_lit(a, (nwrc_g_sp(g) + 32), 10, scr) != 0) ? wr64le(wr64le(st, 24, 0), 0, i + 1) :
+    (nwrc_cstr_eq_lit(a, (nwrc_g_sp(g) + 48), 13, scr) != 0) ? wr64le(wr64le(st, 32, 1), 0, i + 1) :
+    (nwrc_cstr_eq_lit(a, (nwrc_g_sp(g) + 64), 6, scr) != 0) ? wr64le(wr64le(st, 32, 0), 0, i + 1) :
+    (nwrc_cstr_eq_lit(a, (nwrc_g_sp(g) + 16), 6, scr) != 0) ? (
       (i + 1 >= argc) ? wr64le(st, 48, 2) :
       (let m = cli_argv_ptr(i + 1) in
-       (cstr_eq_lit(m, (g_sp(g) + 72), 4, scr) != 0) ? wr64le(wr64le(st, 16, 0), 0, i + 2) :
-       (cstr_eq_lit(m, (g_sp(g) + 80), 6, scr) != 0) ? wr64le(wr64le(st, 16, 1), 0, i + 2) :
-       (cstr_eq_lit(m, (g_sp(g) + 88), 7, scr) != 0) ? wr64le(wr64le(st, 16, 2), 0, i + 2) :
-       (cstr_eq_lit(m, (g_sp(g) + 96), 4, scr) != 0) ? wr64le(wr64le(st, 16, 3), 0, i + 2) :
+       (nwrc_cstr_eq_lit(m, (nwrc_g_sp(g) + 72), 4, scr) != 0) ? wr64le(wr64le(st, 16, 0), 0, i + 2) :
+       (nwrc_cstr_eq_lit(m, (nwrc_g_sp(g) + 80), 6, scr) != 0) ? wr64le(wr64le(st, 16, 1), 0, i + 2) :
+       (nwrc_cstr_eq_lit(m, (nwrc_g_sp(g) + 88), 7, scr) != 0) ? wr64le(wr64le(st, 16, 2), 0, i + 2) :
+       (nwrc_cstr_eq_lit(m, (nwrc_g_sp(g) + 96), 4, scr) != 0) ? wr64le(wr64le(st, 16, 3), 0, i + 2) :
        wr64le(st, 48, 2))) :
-    (cstr_eq_lit(a, (g_sp(g) + 24), 4, scr) != 0) ? (
+    (nwrc_cstr_eq_lit(a, (nwrc_g_sp(g) + 24), 4, scr) != 0) ? (
       (i + 1 >= argc) ? wr64le(st, 48, 2) :
       (let fn_a = cli_argv_ptr(i + 1) in
        let fc = g_filter_cnt(g) in
@@ -2890,12 +2890,12 @@ fn main() -> int =
   let g = mem + 1530112 in
   let _ga = init_g_a(g, mem) in
   let _gb = init_g_b(g + (_ga & 0), mem) in
-  let _is = init_strings(g_sp(g + ((_ga + _gb) & 0))) in
+  let _is = init_strings(nwrc_g_sp(g + ((_ga + _gb) & 0))) in
   let argc = cli_argc() + (_is & 0) in
   (argc < 2) ? (
-    let _w = w_all(2, (g_sp(g) + 888), 136, g_scr(g)) in
+    let _w = w_all(2, (nwrc_g_sp(g) + 888), 136, nwrc_g_scr(g)) in
     fx_exit(3 + (_w & 0))) :
-  (let ast = g_scr(g) + 3584 in
+  (let ast = nwrc_g_scr(g) + 3584 in
    let _a0 = wr64le(ast, 0, 1) in let _a1 = wr64le(ast, 8, argc) in
    let _a2 = wr64le(ast, 16, 0) in let _a3 = wr64le(ast, 24, 1) in
    let _a4 = wr64le(ast, 32, 0) in let _a5 = wr64le(ast, 40, 0) in
@@ -2903,15 +2903,15 @@ fn main() -> int =
    let af = iterate(parse_args_step, argc, ast + ((_a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7) & 0)) in
    let status = rd64le(af, 48) in
    (status == 1) ? fx_exit(run_selftest(g)) :
-   (status == 3) ? (let _w = w_all(2, (g_sp(g) + 1032), 20, g_scr(g)) in fx_exit(3 + (_w & 0))) :
+   (status == 3) ? (let _w = w_all(2, (nwrc_g_sp(g) + 1032), 20, nwrc_g_scr(g)) in fx_exit(3 + (_w & 0))) :
    ((status == 2 || rd64le(af, 40) == 0) ? fx_exit(3) :
     (let path = rd64le(af, 40) in
      let req_mode = rd64le(af, 16) in
      let do_prune = rd64le(af, 24) in
      let emit_source = rd64le(af, 32) in
-     let len_p = g_scr(g) + 3968 in
-     let nb = read_file_nofollow(path, g_src_in(g), g_stat(g), len_p, g_scr(g)) in
-     (nb < 0) ? (let _w = w_all(2, (g_sp(g) + 1056), 47, g_scr(g)) in fx_exit(4 + (_w & 0))) :
+     let len_p = nwrc_g_scr(g) + 3968 in
+     let nb = read_file_nofollow(path, g_src_in(g), g_stat(g), len_p, nwrc_g_scr(g)) in
+     (nb < 0) ? (let _w = w_all(2, (nwrc_g_sp(g) + 1056), 47, nwrc_g_scr(g)) in fx_exit(4 + (_w & 0))) :
      (let _ct0 = fx_clock_gettime(1, g_t0(g)) in
       let rlen = run_wp_repair(g + (_ct0 & 0), g_src_in(g), nb, req_mode, do_prune, g_out_src(g)) in
       let _ct1 = fx_clock_gettime(1, g_t1(g) + (rlen & 0)) in
@@ -2919,5 +2919,5 @@ fn main() -> int =
       let elapsed_us = (dt < 0) ? 0 : dt in
       (emit_source != 0) ? (
         (rlen == 0) ? fx_exit((g_parse_err(g) != 0) ? 2 : 1) :
-        (let _w = w_all(1, g_out_src(g), rlen, g_scr(g)) in fx_exit(0 + (_w & 0)))) :
+        (let _w = w_all(1, g_out_src(g), rlen, nwrc_g_scr(g)) in fx_exit(0 + (_w & 0)))) :
       fx_exit(emit_json_output(g, nb, rlen, elapsed_us))))));
