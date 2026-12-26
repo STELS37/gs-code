@@ -206,8 +206,10 @@ effect(mmap) fn ga_copy_path_dst_s(dst:int, i:int, pbuf:int) -> int =
   let vw = ga_sb(dst, 272 + i, ga_ub(pbuf, i)) in dst + (vw & 0);
 
 effect(mmap) fn ga_load_argv_path_s(pbuf:int, i:int, idx:int) -> int =
-  let ch = cli_argv_byte(idx, i) & 255 in
-  let vw = ga_sb(pbuf, i, ch) in pbuf + (vw & 0);
+  (i > 0 && ga_ub(pbuf, i - 1) == 0) ? pbuf : (
+    let ch = cli_argv_byte(idx, i) & 255 in
+    let vw = ga_sb(pbuf, i, ch) in pbuf + (vw & 0)
+  );
 
 effect(mmap) fn ga_path_len_s(acc:int, i:int, pbuf:int) -> int =
   (acc < 256) ? acc : ((ga_ub(pbuf, i) == 0) ? i : acc);
