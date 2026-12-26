@@ -1978,7 +1978,8 @@ fn load_mod_step(b:int, i:int) -> int =
   err != 0 ? b : (
     let b1 = copy_argv_z(b, 3 + i, 5632, 480) in
     let plen = cstrlen(b1, 5632, 480) in
-    let b1r = i == 0 ? imp_seed_root(b1, plen) : b1 in
+    let b1r0 = i == 0 ? imp_seed_root(b1, plen) : b1 in
+    let b1r = i == 0 ? imp_save_entry_dir(b1r0) : b1r0 in
     let mh = imp_hash_mod_buf(b1r, 5632, plen) in
     let n_seen = bslice_get_u64_le(b1r, 3801208) in
     let _sh = n_seen < 128 ? (bslice_put_u64_le(b1r, 3801216 + n_seen * 8, mh) + bslice_put_u64_le(b1r, 3801208, n_seen + 1)) : 0 in
@@ -2255,6 +2256,48 @@ fn imp_is_std_slice(b:int, plen:int) -> int =
   gb(b, 5642) != 103 ? 0 : (
   gb(b, 5643) != 115 ? 0 : 1))))))))))));
 
+effect(mmap)
+fn imp_dir_scan_step(b:int, i:int) -> int =
+  let c = gb(b, 5632 + i) in
+  c == 47 ? b_wr64(b, 3803504, i + 1) : b;
+
+effect(mmap)
+fn imp_save_entry_dir(b:int) -> int =
+  let plen = cstrlen(b, 5632, 480) in
+  let b0 = b_wr64(b, 3803504, 0) in
+  let b1 = plen > 0 ? iterate(imp_dir_scan_step, plen, b0) : b0 in
+  let dlen = bslice_get_u64_le(b1, 3803504) in
+  dlen > 0 ? memcpy_buf(b1, 3803512, 5632, dlen) : b1;
+
+effect(mmap)
+fn imp_build_sib_path(b:int, dlen:int, flen:int) -> int =
+  let b1 = memcpy_buf(b, 3804024, 3803512, dlen) in
+  let b2 = memcpy_buf(b1, 3804024 + dlen, 5632, flen) in
+  sq(b2, sb(b2, 3804024 + dlen + flen, 0));
+
+effect(mmap, openat, read, close)
+fn imp_append_loaded(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int =
+  let end_off = cur + n + 1 in
+  sq(b,
+    bslice_put_u64_le(b, 3801216 + n_seen * 8, h) +
+    bslice_put_u64_le(b, 3801208, n_seen + 1) +
+    sb(b, 2621440 + cur + n, 10) +
+    bslice_put_u64_le(b, 56, end_off) +
+    bslice_put_u64_le(b, 720896 + n_mods * 8, end_off) +
+    bslice_put_u64_le(b, 720000, n_mods + 1));
+
+effect(mmap, openat, read, close)
+fn auto_imp_try_sib(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int =
+  let dlen = bslice_get_u64_le(b, 3803504) in
+  (dlen <= 0 || dlen + flen >= 470) ? b : (
+    let bp = imp_build_sib_path(b, dlen, flen) in
+    let h = imp_hash_buf(bp, 3804024, dlen + flen) in
+    imp_seen_has(bp, h) == 1 ? bp : (
+      let n = read_nofollow(bp, 3804024, 2621440 + cur, avail) in
+      n <= 0 ? bp : imp_append_loaded(bp, h, n_seen, n_mods, cur, n)
+    )
+  );
+
 effect(mmap, openat, read, close)
 fn auto_imp_try_load(b:int, plen:int) -> int =
   let has_ext = (plen >= 3 && gb(b, 5632 + plen - 3) == 46 && gb(b, 5632 + plen - 2) == 103 && gb(b, 5632 + plen - 1) == 115) ? 1 : 0 in
@@ -2276,16 +2319,8 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
           let br2 = memcpy_buf(br, 3802760 + rlen, 5632, flen + 1) in
           read_nofollow(br2, 3802760, 2621440 + cur, avail)
         ) : n0 in
-        n <= 0 ? b1 : (
-          let end_off = cur + n + 1 in
-          sq(b1,
-            bslice_put_u64_le(b1, 3801216 + n_seen * 8, h) +
-            bslice_put_u64_le(b1, 3801208, n_seen + 1) +
-            sb(b1, 2621440 + cur + n, 10) +
-            bslice_put_u64_le(b1, 56, end_off) +
-            bslice_put_u64_le(b1, 720896 + n_mods * 8, end_off) +
-            bslice_put_u64_le(b1, 720000, n_mods + 1))
-        )
+        n > 0 ? imp_append_loaded(b1, h, n_seen, n_mods, cur, n) :
+          auto_imp_try_sib(b1, flen, n_seen, n_mods, cur, avail)
       )
     )
   );
@@ -2335,7 +2370,7 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
     bslice_put_u64_le(b1, 104, sec_len) + bslice_put_u64_le(b1, 112, 0) + bslice_put_u64_le(b1, 208, -1) +
     bslice_put_u64_le(b1, 720000, n_mods) + bslice_put_u64_le(b1, 720008, -1) +
     bslice_put_u64_le(b1, 720016, 0) + bslice_put_u64_le(b1, 720024, 0) + bslice_put_u64_le(b1, 720032, 0) +
-    bslice_put_u64_le(b1, 3801208, 0) + bslice_put_u64_le(b1, 3802240, 0) in
+    bslice_put_u64_le(b1, 3801208, 0) + bslice_put_u64_le(b1, 3802240, 0) + bslice_put_u64_le(b1, 3803504, 0) in
   let b2l = (_mk1 + _mk2 + _in) != 999999999 ? iterate(load_mod_step, n_mods, b1) : b1 in
   let b2 = bslice_get_u64_le(b2l, 72) == 0 ? auto_imp_resolve(b2l) : b2l in
   bslice_get_u64_le(b2, 72) != 0 ? (
