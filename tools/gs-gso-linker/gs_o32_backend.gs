@@ -31,7 +31,7 @@
 //   5120..5631    : cur_path scratch
 //   5632..6143    : src_path scratch
 //   8192..139263  : concatenated source buffer (128 KB)
-//   655360..696319: fn table (256 * 128 B, headroom to 512):
+//   2097152..2230271: fn table (1040 * 128 B):
 //     +0 sym_id, +4 name_len, +8 name_off, +12 n_params, +16 body_off, +20 body_len,
 //     +24 p_name_off[0..5], +48 p_name_len[0..5], +72 is_block
 //   212992..229375: operator stack (2048 * 8 B): +0 kind (1=op,2=lparen), +1 prec, +4 val
@@ -71,12 +71,12 @@ effect(mmap)
 fn memcpy_step(b:int, i:int) -> int =
   let dst = rd64(b, 0) in
   let src = rd64(b, 8) in
-  (let _w = sb(b, dst + i, gb(b, src + i)) in b);
+  sb(b, dst + i, gb(b, src + i)) != 999999999 ? b : b;
 
 effect(mmap)
 fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
   let _p = wr64(b, 0, dst) + wr64(b, 8, src) in
-  iterate(memcpy_step, n, b);
+  _p != 999999999 ? iterate(memcpy_step, n, b) : b;
 
 effect(mmap)
 fn cstrlen_step(acc:int, i:int, b:int) -> int =
@@ -85,7 +85,7 @@ fn cstrlen_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 fn cstrlen(b:int, off:int, maxn:int) -> int =
   let _p = wr64(b, 0, off) in
-  let r = iterate(cstrlen_step, maxn, -1, b) in
+  let r = _p != 999999999 ? iterate(cstrlen_step, maxn, -1, b) : -1 in
   r < 0 ? maxn : r;
 
 effect(mmap)
@@ -96,15 +96,15 @@ fn copy_argv_step(b:int, i:int) -> int =
   done != 0 ? b : (
     let c = buf_byte(src, i) & 255 in
     let _w = sb(b, dst + i, c) in
-    (c == 0 ? ((let _w = _w + wr64(b, 16, 1) in b)) : (b))
+    (c == 0 ? ((_w + wr64(b, 16, 1)) != 999999999 ? b : b) : (_w != 999999999 ? b : b))
   );
 
 effect(mmap)
 fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let p = cli_argv_ptr(idx) in
   let _s = wr64(b, 0, dst) + wr64(b, 8, p) + wr64(b, 16, 0) in
-  let b1 = iterate(copy_argv_step, maxn, b) in
-  (let _w = sb(b1, dst + maxn - 1, 0) in b1);
+  let b1 = _s != 999999999 ? iterate(copy_argv_step, maxn, b) : b in
+  sb(b1, dst + maxn - 1, 0) != 999999999 ? b1 : b1;
 
 effect(mmap, openat, read, close)
 fn read_nofollow(b:int, path_off:int, dst_off:int, maxn:int) -> int =
@@ -112,7 +112,8 @@ fn read_nofollow(b:int, path_off:int, dst_off:int, maxn:int) -> int =
   fd < 0 ? -1 : (
     let n = sys_read(fd, b + dst_off, maxn) in
     let _c = sys_close(fd) in
-    n);
+    _c != 999999999 ? n : n
+  );
 
 effect(mmap, openat, write, close)
 fn write_nofollow(b:int, path_off:int, src_off:int, n:int, mode:int) -> int =
@@ -120,7 +121,8 @@ fn write_nofollow(b:int, path_off:int, src_off:int, n:int, mode:int) -> int =
   fd < 0 ? -1 : (
     let w = sys_write(fd, b + src_off, n) in
     let _c = sys_close(fd) in
-    w);
+    _c != 999999999 ? w : w
+  );
 
 effect(mmap, clock_gettime)
 fn now_us(b:int) -> int =
@@ -134,36 +136,37 @@ fn fmt_dec_step(b:int, i:int) -> int =
   (v == 0 && n > 0) ? b : (
     let d = v % 10 in
     let _w0 = sb(b, 288 + n, 48 + d) in
-    let _w1 = wr64(b, 272, v / 10) in
-    let _w2 = wr64(b, 280, n + 1) in
-    b);
+    let _w1 = _w0 != 999999999 ? wr64(b, 272, v / 10) : 0 in
+    let _w2 = _w1 != 999999999 ? wr64(b, 280, n + 1) : 0 in
+    _w2 != 999999999 ? b : b
+  );
 
 effect(mmap)
 fn fmt_dec_rev(b:int, i:int) -> int =
   let n = rd64(b, 280) in
   let dst = rd64(b, 24) in
-  (let _w = sb(b, dst + i, gb(b, 288 + n - 1 - i)) in b);
+  sb(b, dst + i, gb(b, 288 + n - 1 - i)) != 999999999 ? b : b;
 
 effect(mmap)
 fn append_dec(b:int, dst:int, v:int) -> int =
   let uv = v < 0 ? 0 : v in
   let _s = wr64(b, 272, uv) + wr64(b, 280, 0) + wr64(b, 24, dst) in
-  let b1 = iterate(fmt_dec_step, 20, b) in
+  let b1 = _s != 999999999 ? iterate(fmt_dec_step, 20, b) : b in
   let n = rd64(b1, 280) in
   let b2 = iterate(fmt_dec_rev, n, b1) in
-  (dst + n);
+  b2 != 999999999 ? (dst + n) : (dst + n);
 
 effect(mmap)
 fn emit_u8(b:int, v:int) -> int =
   let pos = rd64(b, 128) in
   let _w = sb(b, 262144 + pos, v) + wr64(b, 128, pos + 1) in
-  b;
+  _w != 999999999 ? b : b;
 
 effect(mmap)
 fn emit_u32(b:int, v:int) -> int =
   let pos = rd64(b, 128) in
   let _w = wr32(b, 262144 + pos, v) + wr64(b, 128, pos + 4) in
-  b;
+  _w != 999999999 ? b : b;
 
 effect(mmap)
 fn emit_b2(b:int, v0:int, v1:int) -> int = emit_u8(emit_u8(b, v0), v1);
@@ -195,11 +198,13 @@ fn skip_ws_step(b:int, i:int) -> int =
     let c = gb(b, 8192 + p) in
     rd64(b, 224) == 1 ? (
       let _u = wr64(b, 64, p + 1) + (c == 10 ? wr64(b, 224, 0) : 0) in
-      b) : (
-      is_space(c) == 1 ? ((let _w = wr64(b, 64, p + 1) in b)) : (
+      _u != 999999999 ? b : b
+    ) : (
+      is_space(c) == 1 ? (wr64(b, 64, p + 1) != 999999999 ? b : b) : (
         (c == 47 && p + 1 < lim && gb(b, 8192 + p + 1) == 47) ? (
           let _u = wr64(b, 64, p + 2) + wr64(b, 224, 1) in
-          b) : b
+          _u != 999999999 ? b : b
+        ) : b
       )
     )
   );
@@ -207,19 +212,19 @@ fn skip_ws_step(b:int, i:int) -> int =
 effect(mmap)
 fn skip_ws(b:int, pos:int, lim:int) -> int =
   let _s = wr64(b, 64, pos) + wr64(b, 56, lim) + wr64(b, 224, 0) in
-  let b1 = iterate(skip_ws_step, lim - pos + 1, b) in
+  let b1 = _s != 999999999 ? iterate(skip_ws_step, lim - pos + 1, b) : b in
   rd64(b1, 64);
 
 effect(mmap)
 fn scan_ident_step(b:int, i:int) -> int =
   let p = rd64(b, 64) in
   let lim = rd64(b, 56) in
-  (p < lim && is_ident_cont(gb(b, 8192 + p)) == 1) ? ((let _w = wr64(b, 64, p + 1) in b)) : b;
+  (p < lim && is_ident_cont(gb(b, 8192 + p)) == 1) ? (wr64(b, 64, p + 1) != 999999999 ? b : b) : b;
 
 effect(mmap)
 fn scan_ident_end(b:int, pos:int, lim:int) -> int =
   let _s = wr64(b, 64, pos) + wr64(b, 56, lim) in
-  let b1 = iterate(scan_ident_step, 64, b) in
+  let b1 = _s != 999999999 ? iterate(scan_ident_step, 64, b) : b in
   rd64(b1, 64);
 
 effect(mmap)
@@ -229,19 +234,20 @@ fn scan_num_step(b:int, i:int) -> int =
   (p < lim && is_digit(gb(b, 8192 + p)) == 1) ? (
     let v = rd64(b, 224) * 10 + (gb(b, 8192 + p) - 48) in
     let _u = wr64(b, 64, p + 1) + wr64(b, 224, v) in
-    b) : b;
+    _u != 999999999 ? b : b
+  ) : b;
 
 effect(mmap)
 fn scan_until_char_step(b:int, i:int) -> int =
   let p = rd64(b, 64) in
   let lim = rd64(b, 56) in
   let ch = rd64(b, 224) in
-  (p < lim && gb(b, 8192 + p) != ch) ? ((let _w = wr64(b, 64, p + 1) in b)) : b;
+  (p < lim && gb(b, 8192 + p) != ch) ? (wr64(b, 64, p + 1) != 999999999 ? b : b) : b;
 
 effect(mmap)
 fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
   let _s = wr64(b, 64, pos) + wr64(b, 56, lim) + wr64(b, 224, ch) in
-  let b1 = iterate(scan_until_char_step, lim - pos + 1, b) in
+  let b1 = _s != 999999999 ? iterate(scan_until_char_step, lim - pos + 1, b) : b in
   rd64(b1, 64);
 
 // Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
@@ -254,12 +260,13 @@ fn match_brace_step(b:int, i:int) -> int =
     let c = gb(b, 8192 + p) in
     let d2 = c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d) in
     let _u = wr64(b, 224, d2) + wr64(b, 64, d2 == 0 ? p : (p + 1)) in
-    b);
+    _u != 999999999 ? b : b
+  );
 
 effect(mmap)
 fn match_brace(b:int, pos:int, lim:int) -> int =
   let _s = wr64(b, 64, pos + 1) + wr64(b, 56, lim) + wr64(b, 224, 1) in
-  let b1 = iterate(match_brace_step, lim - pos + 1, b) in
+  let b1 = _s != 999999999 ? iterate(match_brace_step, lim - pos + 1, b) : b in
   rd64(b1, 64);
 
 // Match balanced ( ... ) starting at '(' (pos), returns offset of matching ')' or lim
@@ -272,12 +279,13 @@ fn match_paren_step(b:int, i:int) -> int =
     let c = gb(b, 8192 + p) in
     let d2 = c == 40 ? (d + 1) : (c == 41 ? (d - 1) : d) in
     let _u = wr64(b, 224, d2) + wr64(b, 64, d2 == 0 ? p : (p + 1)) in
-    b);
+    _u != 999999999 ? b : b
+  );
 
 effect(mmap)
 fn match_paren(b:int, pos:int, lim:int) -> int =
   let _s = wr64(b, 64, pos + 1) + wr64(b, 56, lim) + wr64(b, 224, 1) in
-  let b1 = iterate(match_paren_step, lim - pos + 1, b) in
+  let b1 = _s != 999999999 ? iterate(match_paren_step, lim - pos + 1, b) : b in
   rd64(b1, 64);
 
 effect(mmap)
@@ -288,7 +296,7 @@ effect(mmap)
 fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
   len1 != len2 ? 0 : (
     let _s = wr64(b, 0, 8192 + off1) + wr64(b, 8, 8192 + off2) in
-    let diff = iterate(eq_bytes_step, len1, 0, b) in
+    let diff = _s != 999999999 ? iterate(eq_bytes_step, len1, 0, b) : 1 in
     diff == 0 ? 1 : 0
   );
 
@@ -338,13 +346,14 @@ fn parse_params_step(b:int, i:int) -> int =
       let c = gb(b, 8192 + p1) in
       c == 41 ? (
         let _u = wr64(b, 64, p1 + 1) + wr64(b, 224, 1) in
-        b) : (
-        c == 44 ? ((let _w = wr64(b, 64, p1 + 1) in b)) : (
+        _u != 999999999 ? b : b
+      ) : (
+        c == 44 ? (wr64(b, 64, p1 + 1) != 999999999 ? b : b) : (
           is_ident_start(c) == 1 ? (
             let e_id = scan_ident_end(b, p1, lim) in
             let plen = e_id - p1 in
             let fn_idx = rd64(b, 120) in
-            let ent = 655360 + fn_idx * 128 in
+            let ent = 2097152 + fn_idx * 128 in
             let np = rd32(b, ent + 12) in
             let _sp = np < 6 ? (
               wr32(b, ent + 24 + np * 4, p1) +
@@ -355,11 +364,12 @@ fn parse_params_step(b:int, i:int) -> int =
               wr32(b, ent + 92 + (np - 6) * 4, plen) +
               wr32(b, ent + 12, np + 1)
             ) : 0) in
-            let p2 = skip_ws(b, e_id, lim) in
+            let p2 = _sp != 999999999 ? skip_ws(b, e_id, lim) : e_id in
             let p3 = (p2 < lim && gb(b, 8192 + p2) == 58) ? (
               scan_ident_end(b, skip_ws(b, p2 + 1, lim), lim)
             ) : p2 in
-            (let _w = wr64(b, 64, p3) in b)) : ((let _w = wr64(b, 64, p1 + 1) in b))
+            wr64(b, 64, p3) != 999999999 ? b : b
+          ) : (wr64(b, 64, p1 + 1) != 999999999 ? b : b)
         )
       )
     )
@@ -372,7 +382,7 @@ fn parse_fns_step(b:int, i:int) -> int =
   let lim = rd64(b, 168) in
   p >= lim ? b : (
     let p1 = skip_ws(b, p, lim) in
-    p1 >= lim ? ((let _w = wr64(b, 176, lim) in b)) : (
+    p1 >= lim ? (wr64(b, 176, lim) != 999999999 ? b : b) : (
       (p1 + 2 < lim &&
        gb(b, 8192 + p1) == 102 &&
        gb(b, 8192 + p1 + 1) == 110 &&
@@ -381,13 +391,13 @@ fn parse_fns_step(b:int, i:int) -> int =
         let e_nm = scan_ident_end(b, p2, lim) in
         let nlen = e_nm - p2 in
         let fn_idx = rd64(b, 48) in
-        (nlen <= 0 || fn_idx >= 256) ? ((let _w = wr64(b, 176, e_nm + 1) in b)) : (
-          let ent = 655360 + fn_idx * 128 in
+        (nlen <= 0 || fn_idx >= 1040) ? (wr64(b, 176, e_nm + 1) != 999999999 ? b : b) : (
+          let ent = 2097152 + fn_idx * 128 in
           let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr64(b, 120, fn_idx) in
-          let p3 = skip_ws(b, e_nm, lim) in
+          let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 8192 + p3) == 40) ? (
             let _ps = wr64(b, 64, p3 + 1) + wr64(b, 56, lim) + wr64(b, 224, 0) in
-            let bp = iterate(parse_params_step, 32, b) in
+            let bp = _ps != 999999999 ? iterate(parse_params_step, 32, b) : b in
             let p4 = rd64(bp, 64) in
             let p_eq = scan_until_char(bp, p4, lim, 61) in
             let pb = skip_ws(bp, p_eq + 1, lim) in
@@ -399,41 +409,44 @@ fn parse_fns_step(b:int, i:int) -> int =
               let _sb = wr32(bp, ent + 16, pb + 1) + wr32(bp, ent + 20, p_end - (pb + 1)) + wr32(bp, ent + 72, 1) in
               let _sm = is_kw4(bp, p2, nlen, 109, 97, 105, 110) == 1 ? wr64(bp, 208, fn_idx) : 0 in
               let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_next) in
-              (let _w = _sb + _sm + _sn in bp)) : (
+              (_sb + _sm + _sn) != 999999999 ? bp : bp
+            ) : (
               // Expression body up to ';'
               let p_sc = scan_until_char(bp, p_eq + 1, lim, 59) in
               (p_eq < lim && p_sc < lim) ? (
                 let _sb = wr32(bp, ent + 16, p_eq + 1) + wr32(bp, ent + 20, p_sc - (p_eq + 1)) + wr32(bp, ent + 72, 0) in
                 let _sm = is_kw4(bp, p2, nlen, 109, 97, 105, 110) == 1 ? wr64(bp, 208, fn_idx) : 0 in
                 let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_sc + 1) in
-                (let _w = _sb + _sm + _sn in bp)) : ((let _w = wr64(bp, 176, lim) in bp))
+                (_sb + _sm + _sn) != 999999999 ? bp : bp
+              ) : (wr64(bp, 176, lim) != 999999999 ? bp : bp)
             )
-          ) : ((let _w = wr64(b, 176, p3 + 1) in b))
+          ) : (wr64(b, 176, p3 + 1) != 999999999 ? b : b)
         )
       ) : (
         let p_nx = scan_until_char(b, p1, lim, 10) in
-        (let _w = wr64(b, 176, p_nx + 1) in b))
+        wr64(b, 176, p_nx + 1) != 999999999 ? b : b
+      )
     )
   );
 
 effect(mmap)
 fn assign_sym_step(b:int, i:int) -> int =
   let main_idx = rd64(b, 208) in
-  let ent = 655360 + i * 128 in
+  let ent = 2097152 + i * 128 in
   let sid = i == main_idx ? 0 : (i < main_idx ? i + 1 : i) in
-  (let _w = wr32(b, ent + 0, sid) in b);
+  wr32(b, ent + 0, sid) != 999999999 ? b : b;
 
 effect(mmap)
 fn lookup_sym_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
-    let ent = 655360 + i * 128 in
+    let ent = 2097152 + i * 128 in
     name_eq(b, rd64(b, 200), rd64(b, 192), rd32(b, ent + 8), rd32(b, ent + 4)) == 1 ? rd32(b, ent + 0) : -1
   );
 
 effect(mmap)
 fn lookup_sym(b:int, off:int, len:int) -> int =
   let _s = wr64(b, 200, off) + wr64(b, 192, len) in
-  iterate(lookup_sym_step, rd64(b, 48), -1, b);
+  _s != 999999999 ? iterate(lookup_sym_step, rd64(b, 48), -1, b) : -1;
 
 // Local/param variable table helpers (max 16 slots at 245760 + idx*16)
 effect(mmap)
@@ -447,7 +460,7 @@ effect(mmap)
 fn lookup_var(b:int, off:int, len:int) -> int =
   let nv = rd64(b, 184) in
   let _s = wr64(b, 200, off) + wr64(b, 192, len) in
-  iterate(lookup_var_step, nv, -1, b);
+  _s != 999999999 ? iterate(lookup_var_step, nv, -1, b) : -1;
 
 effect(mmap)
 fn add_var(b:int, off:int, len:int) -> int =
@@ -457,17 +470,18 @@ fn add_var(b:int, off:int, len:int) -> int =
     nv >= 16 ? -1 : (
       let vo = 245760 + nv * 16 in
       let _w = wr32(b, vo, off) + wr32(b, vo + 4, len) + wr64(b, 184, nv + 1) in
-      nv)
+      _w != 999999999 ? nv : nv
+    )
   );
 
 effect(mmap)
 fn init_param_var_step(b:int, i:int) -> int =
-  let ent = 655360 + rd64(b, 120) * 128 in
+  let ent = 2097152 + rd64(b, 120) * 128 in
   let vo = 245760 + i * 16 in
   let po = i < 6 ? rd32(b, ent + 24 + i * 4) : rd32(b, ent + 76 + (i - 6) * 4) in
   let pl = i < 6 ? rd32(b, ent + 48 + i * 4) : rd32(b, ent + 92 + (i - 6) * 4) in
   let _w = wr32(b, vo, po) + wr32(b, vo + 4, pl) in
-  b;
+  _w != 999999999 ? b : b;
 
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
 // Supports + - * & | ^ == ('=') != ('!') < ('<') <= ('L') > ('>') >= ('G')
@@ -551,13 +565,13 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
     let _sa = wr64(b0, 224, n_reg) in
-    let b1 = iterate(emit_pop_args_step, n_reg, b0) in
+    let b1 = _sa != 999999999 ? iterate(emit_pop_args_step, n_reg, b0) : b0 in
     let b1b = n_stk > 0 ? iterate(emit_push_stk_arg_step, n_stk, b1) : b1 in
     let b2 = emit_u8(b1b, 232) in
     let patch_off = rd64(b2, 128) in
     let rc = rd64(b2, 136) in
     let _rr = wr32(b2, 327680 + rc * 8, patch_off) + wr32(b2, 327680 + rc * 8 + 4, target_sid) + wr64(b2, 136, rc + 1) in
-    let b3 = emit_u32(b2, 0) in
+    let b3 = _rr != 999999999 ? emit_u32(b2, 0) : b2 in
     let b4 = n_stk > 0 ? emit_b4(b3, 72, 131, 196, n_stk * 8) : b3 in
     emit_u8(b4, 80)
   ))))))))))))))))))));
@@ -568,7 +582,7 @@ fn op_push(b:int, kind:int, prec:int, val:int) -> int =
   let top = rd64(b, 144) in
   let o = 212992 + top * 8 in
   let _w = sb(b, o, kind) + sb(b, o + 1, prec) + wr32(b, o + 4, val) + wr64(b, 144, top + 1) in
-  b;
+  _w != 999999999 ? b : b;
 
 effect(mmap)
 fn op_prec(ch:int) -> int =
@@ -592,7 +606,7 @@ fn op_pop_prec_step(b:int, i:int) -> int =
     (kind == 1 && prec >= min_prec) ? (
       let val = rd32(b, o + 4) in
       let _pd = wr64(b, 144, top - 1) in
-      let b1 = b in
+      let b1 = _pd != 999999999 ? b : b in
       val == 126 ? emit_neg(b1) : emit_binop(b1, val)
     ) : b
   );
@@ -606,8 +620,8 @@ fn op_pop_lparen_step(b:int, i:int) -> int =
     let kind = gb(b, o) in
     let val = rd32(b, o + 4) in
     let _pd = wr64(b, 144, top - 1) in
-    let b1 = b in
-    kind == 2 ? ((let _w = wr64(b1, 224, 1) in b1)) : (
+    let b1 = _pd != 999999999 ? b : b in
+    kind == 2 ? (wr64(b1, 224, 1) != 999999999 ? b1 : b1) : (
       kind == 1 ? (val == 126 ? emit_neg(b1) : emit_binop(b1, val)) : b1
     )
   );
@@ -620,7 +634,7 @@ fn op_pop_all_step(b:int, i:int) -> int =
     let kind = gb(b, o) in
     let val = rd32(b, o + 4) in
     let _pd = wr64(b, 144, top - 1) in
-    let b1 = b in
+    let b1 = _pd != 999999999 ? b : b in
     kind == 1 ? (val == 126 ? emit_neg(b1) : emit_binop(b1, val)) : b1
   );
 
@@ -636,16 +650,19 @@ fn emit_str_step(b:int, i:int) -> int =
     let c = gb(b, 8192 + p) in
     c == 34 ? (
       let _d = wr64(b, 224, 1) + wr64(b, 64, p + 1) in
-      b) : (
+      _d != 999999999 ? b : b
+    ) : (
       (c == 92 && p + 1 < lim) ? (
         let e = gb(b, 8192 + p + 1) in
         let ch = e == 110 ? 10 : (e == 116 ? 9 : (e == 114 ? 13 : (e == 48 ? 0 : e))) in
         let b1 = emit_u8(b, ch) in
         let _u = wr64(b1, 64, p + 2) + wr64(b1, 200, rd64(b1, 200) + 1) in
-        b1) : (
+        _u != 999999999 ? b1 : b1
+      ) : (
         let b1 = emit_u8(b, c) in
         let _u = wr64(b1, 64, p + 1) + wr64(b1, 200, rd64(b1, 200) + 1) in
-        b1)
+        _u != 999999999 ? b1 : b1
+      )
     )
   );
 
@@ -655,13 +672,13 @@ fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
   let jmp_p = rd64(b1, 128) in
   let b2 = emit_u32(b1, 0) in
   let _st = wr64(b2, 64, start_after_q) + wr64(b2, 56, lim) + wr64(b2, 224, 0) + wr64(b2, 200, 0) in
-  let b3 = iterate(emit_str_step, lim - start_after_q + 1, b2) in
+  let b3 = _st != 999999999 ? iterate(emit_str_step, lim - start_after_q + 1, b2) : b2 in
   let b3z = emit_u8(b3, 0) in
   let slen = rd64(b3z, 200) + 1 in
   let _pj = wr32(b3z, 262144 + jmp_p, slen) in
-  let b4 = emit_u8(emit_u32(emit_b3(b3z, 72, 141, 5), 0 - (slen + 7)), 80) in
+  let b4 = _pj != 999999999 ? emit_u8(emit_u32(emit_b3(b3z, 72, 141, 5), 0 - (slen + 7)), 80) : b3z in
   let _out = wr64(b4, 176, rd64(b4, 64)) + wr64(b4, 232, 0) in
-  b4;
+  _out != 999999999 ? b4 : b4;
 
 effect(mmap)
 fn compile_expr_step(b:int, i:int) -> int =
@@ -670,17 +687,18 @@ fn compile_expr_step(b:int, i:int) -> int =
   let err = rd64(b, 72) in
   (err != 0 || p >= lim) ? b : (
     let p1 = skip_ws(b, p, lim) in
-    p1 >= lim ? ((let _w = wr64(b, 176, lim) in b)) : (
+    p1 >= lim ? (wr64(b, 176, lim) != 999999999 ? b : b) : (
       let c = gb(b, 8192 + p1) in
       let c1 = (p1 + 1 < lim) ? gb(b, 8192 + p1 + 1) : 0 in
       is_digit(c) == 1 ? (
         let _ns = wr64(b, 64, p1) + wr64(b, 56, lim) + wr64(b, 224, 0) in
-        let b1 = iterate(scan_num_step, 20, b) in
+        let b1 = _ns != 999999999 ? iterate(scan_num_step, 20, b) : b in
         let pe = rd64(b1, 64) in
         let val = rd64(b1, 224) in
         let b2 = emit_u8(emit_u32(emit_u8(b1, 184), val), 80) in
         let _st = wr64(b2, 176, pe) + wr64(b2, 232, 0) in
-        b2) : (
+        _st != 999999999 ? b2 : b2
+      ) : (
         is_ident_start(c) == 1 ? (
           let e_id = scan_ident_end(b, p1, lim) in
           let idlen = e_id - p1 in
@@ -708,42 +726,47 @@ fn compile_expr_step(b:int, i:int) -> int =
               is_kw4(b, p1, idlen, 117, 109, 111, 100) == 1 ? -20 : (
               is_kw3(b, p1, idlen, 115, 104, 114) == 1 ? -21 :
               lookup_sym(b, p1, idlen)))))))))))))))))))) in
-            sid == -1 ? ((let _w = wr64(b, 72, 45) in b)) : (
+            sid == -1 ? (wr64(b, 72, 45) != 999999999 ? b : b) : (
               let p3 = skip_ws(b, p2 + 1, lim) in
               (p3 < lim && gb(b, 8192 + p3) == 41) ? (
                 let b1 = emit_call(b, sid, 0) in
                 let _st = wr64(b1, 176, p3 + 1) + wr64(b1, 232, 0) in
-                b1) : (
+                _st != 999999999 ? b1 : b1
+              ) : (
                 let ct = rd64(b, 152) in
                 let _cf = wr64(b, 229376 + ct * 16, sid) + wr64(b, 229376 + ct * 16 + 8, 1) + wr64(b, 152, ct + 1) in
-                let b1 = op_push(b, 2, 0, 1) in
+                let b1 = _cf != 999999999 ? op_push(b, 2, 0, 1) : b in
                 let _st = wr64(b1, 176, p2 + 1) + wr64(b1, 232, 1) in
-                b1)
+                _st != 999999999 ? b1 : b1
+              )
             )
           ) : (
             let vidx = lookup_var(b, p1, idlen) in
-            vidx < 0 ? ((let _w = wr64(b, 72, 46) in b)) : (
+            vidx < 0 ? (wr64(b, 72, 46) != 999999999 ? b : b) : (
               let disp = (256 - (vidx + 1) * 8) & 255 in
               let b1 = emit_b5(b, 72, 139, 69, disp, 80) in
               let _st = wr64(b1, 176, e_id) + wr64(b1, 232, 0) in
-              b1)
+              _st != 999999999 ? b1 : b1
+            )
           )
         ) : (
           c == 34 ? emit_str_lit(b, p1 + 1, lim) : (
           c == 40 ? (
             let b1 = op_push(b, 2, 0, 0) in
             let _st = wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
-            b1) : (
+            _st != 999999999 ? b1 : b1
+          ) : (
             c == 44 ? (
               let _sp = wr64(b, 224, 0) in
-              let b1 = iterate(op_pop_prec_step, 32, b) in
+              let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
               let ct = rd64(b1, 152) in
               let _inc = ct > 0 ? wr64(b1, 229376 + (ct - 1) * 16 + 8, rd64(b1, 229376 + (ct - 1) * 16 + 8) + 1) : 0 in
               let _st = _inc + wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
-              b1) : (
+              _st != 999999999 ? b1 : b1
+            ) : (
               c == 41 ? (
                 let _ss = wr64(b, 224, 0) in
-                let b1 = iterate(op_pop_lparen_step, 32, b) in
+                let b1 = _ss != 999999999 ? iterate(op_pop_lparen_step, 32, b) : b in
                 let top = rd64(b1, 144) in
                 let was_call = rd32(b1, 212992 + top * 8 + 4) == 1 ? 1 : 0 in
                 let b2 = was_call == 1 ? (
@@ -751,47 +774,55 @@ fn compile_expr_step(b:int, i:int) -> int =
                   let sid = rd64(b1, 229376 + (ct - 1) * 16) in
                   let nargs = rd64(b1, 229376 + (ct - 1) * 16 + 8) in
                   let _pc = wr64(b1, 152, ct - 1) in
-                  emit_call(b1, sid, nargs)) : b1 in
+                  _pc != 999999999 ? emit_call(b1, sid, nargs) : b1
+                ) : b1 in
                 let _st = wr64(b2, 176, p1 + 1) + wr64(b2, 232, 0) in
-                b2) : (
+                _st != 999999999 ? b2 : b2
+              ) : (
                 // Two-char comparisons: == != <= >=
                 (c == 61 && c1 == 61) ? (
                   let _sp = wr64(b, 224, 3) in
-                  let b1 = iterate(op_pop_prec_step, 32, b) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
                   let b2 = op_push(b1, 1, 3, 61) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
-                  b2) : (
+                  _st != 999999999 ? b2 : b2
+                ) : (
                 (c == 33 && c1 == 61) ? (
                   let _sp = wr64(b, 224, 3) in
-                  let b1 = iterate(op_pop_prec_step, 32, b) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
                   let b2 = op_push(b1, 1, 3, 33) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
-                  b2) : (
+                  _st != 999999999 ? b2 : b2
+                ) : (
                 (c == 60 && c1 == 61) ? (
                   let _sp = wr64(b, 224, 3) in
-                  let b1 = iterate(op_pop_prec_step, 32, b) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
                   let b2 = op_push(b1, 1, 3, 76) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
-                  b2) : (
+                  _st != 999999999 ? b2 : b2
+                ) : (
                 (c == 62 && c1 == 61) ? (
                   let _sp = wr64(b, 224, 3) in
-                  let b1 = iterate(op_pop_prec_step, 32, b) in
+                  let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
                   let b2 = op_push(b1, 1, 3, 71) in
                   let _st = wr64(b2, 176, p1 + 2) + wr64(b2, 232, 1) in
-                  b2) : (
+                  _st != 999999999 ? b2 : b2
+                ) : (
                 // Single-char operators: + - * & | ^ < >
                 (c == 43 || c == 45 || c == 42 || c == 38 || c == 124 || c == 94 || c == 60 || c == 62) ? (
                   (c == 45 && rd64(b, 232) == 1) ? (
                     let b1 = op_push(b, 1, 6, 126) in
                     let _st = wr64(b1, 176, p1 + 1) + wr64(b1, 232, 1) in
-                    b1) : (
+                    _st != 999999999 ? b1 : b1
+                  ) : (
                     let prec = op_prec(c) in
                     let _sp = wr64(b, 224, prec) in
-                    let b1 = iterate(op_pop_prec_step, 32, b) in
+                    let b1 = _sp != 999999999 ? iterate(op_pop_prec_step, 32, b) : b in
                     let b2 = op_push(b1, 1, prec, c) in
                     let _st = wr64(b2, 176, p1 + 1) + wr64(b2, 232, 1) in
-                    b2)
-                ) : ((let _w = wr64(b, 72, 47) in b))))))
+                    _st != 999999999 ? b2 : b2
+                  )
+                ) : (wr64(b, 72, 47) != 999999999 ? b : b)))))
               )
             )
           )
@@ -805,13 +836,13 @@ fn compile_expr_step(b:int, i:int) -> int =
 effect(mmap)
 fn compile_expr_range(b:int, start:int, end_p:int) -> int =
   let _rst = wr64(b, 144, 0) + wr64(b, 152, 0) + wr64(b, 176, start) + wr64(b, 168, end_p) + wr64(b, 232, 1) in
-  let b1 = iterate(compile_expr_step, end_p - start + 4, b) in
+  let b1 = _rst != 999999999 ? iterate(compile_expr_step, end_p - start + 4, b) : b in
   iterate(op_pop_all_step, 32, b1);
 
 // Patch rel32 at patch_off to target_off: *(patch_off) = target_off - (patch_off + 4)
 effect(mmap)
 fn patch_rel32(b:int, patch_off:int, target_off:int) -> int =
-  (let _w = wr32(b, 262144 + patch_off, target_off - (patch_off + 4)) in b);
+  wr32(b, 262144 + patch_off, target_off - (patch_off + 4)) != 999999999 ? b : b;
 
 // Statement compiler step inside block body [b[240]..b[248]? wait: scalar 240=stmt_pos, 248=block_end]
 effect(mmap)
@@ -821,18 +852,18 @@ fn compile_stmt_step(b:int, i:int) -> int =
   let err = rd64(b, 72) in
   (err != 0 || p >= blim) ? b : (
     let p1 = skip_ws(b, p, blim) in
-    p1 >= blim ? ((let _w = wr64(b, 240, blim) in b)) : (
+    p1 >= blim ? (wr64(b, 240, blim) != 999999999 ? b : b) : (
       let c = gb(b, 8192 + p1) in
       // Closing brace '}' -> close top control-flow frame (if_then, if_else, or while)
       c == 125 ? (
         let ct = rd64(b, 216) in
-        ct <= 0 ? ((let _w = wr64(b, 240, p1 + 1) in b)) : (
+        ct <= 0 ? (wr64(b, 240, p1 + 1) != 999999999 ? b : b) : (
           let fo = 249856 + (ct - 1) * 16 in
           let kind = rd32(b, fo) in
           let fp0 = rd32(b, fo + 4) in
           let fp1 = rd32(b, fo + 8) in
           let _pop = wr64(b, 216, ct - 1) in
-          let b0 = b in
+          let b0 = _pop != 999999999 ? b : b in
           // kind==3: while loop -> emit jmp rel32 fp0 (loop_start), patch fp1 (je_end) to cur
           kind == 3 ? (
             let b1 = emit_u8(b0, 233) in
@@ -840,11 +871,13 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let b2 = emit_u32(b1, fp0 - (jp + 4)) in
             let end_off = rd64(b2, 128) in
             let b3 = patch_rel32(b2, fp1, end_off) in
-            (let _w = wr64(b3, 240, p1 + 1) in b3)) : (
+            wr64(b3, 240, p1 + 1) != 999999999 ? b3 : b3
+          ) : (
           // kind==2: if_else -> patch fp0 (jmp_end) to cur
           kind == 2 ? (
             let b1 = patch_rel32(b0, fp0, rd64(b0, 128)) in
-            (let _w = wr64(b1, 240, p1 + 1) in b1)) : (
+            wr64(b1, 240, p1 + 1) != 999999999 ? b1 : b1
+          ) : (
           // kind==1: if_then -> check if followed by `else {`
           let p2 = skip_ws(b0, p1 + 1, blim) in
           let e_kw = scan_ident_end(b0, p2, blim) in
@@ -859,9 +892,11 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let ct2 = rd64(b3, 216) in
             let fo2 = 249856 + ct2 * 16 in
             let _pf = wr32(b3, fo2, 2) + wr32(b3, fo2 + 4, jmp_p) + wr64(b3, 216, ct2 + 1) + wr64(b3, 240, p_ob + 1) in
-            b3) : (
+            _pf != 999999999 ? b3 : b3
+          ) : (
             let b1 = patch_rel32(b0, fp0, rd64(b0, 128)) in
-            (let _w = wr64(b1, 240, p1 + 1) in b1))))
+            wr64(b1, 240, p1 + 1) != 999999999 ? b1 : b1
+          )))
         )
       ) : (
         is_ident_start(c) == 1 ? (
@@ -874,21 +909,23 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let vidx = add_var(b, pv, ev - pv) in
             let peq = scan_until_char(b, ev, blim, 61) in
             let psc = scan_until_char(b, peq + 1, blim, 59) in
-            (vidx < 0 || peq >= blim || psc >= blim) ? ((let _w = wr64(b, 72, 51) in b)) : (
+            (vidx < 0 || peq >= blim || psc >= blim) ? (wr64(b, 72, 51) != 999999999 ? b : b) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
               let disp = (256 - (vidx + 1) * 8) & 255 in
               // pop rax (58); mov [rbp-disp], rax (48 89 45 disp)
               let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
-              (let _w = wr64(b2, 240, psc + 1) in b2))
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
           ) : (
           // `return <expr>;`
           is_kw6(b, p1, idlen, 114, 101, 116, 117, 114, 110) == 1 ? (
             let psc = scan_until_char(b, e_id, blim, 59) in
-            psc >= blim ? ((let _w = wr64(b, 72, 52) in b)) : (
+            psc >= blim ? (wr64(b, 72, 52) != 999999999 ? b : b) : (
               let b1 = compile_expr_range(b, e_id, psc) in
               // pop rax; mov rsp, rbp; pop rbp; ret
               let b2 = emit_b6(b1, 88, 72, 137, 236, 93, 195) in
-              (let _w = wr64(b2, 240, psc + 1) in b2))
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
           ) : (
           // `if (<cond>) {`
           is_kw2(b, p1, idlen, 105, 102) == 1 ? (
@@ -903,7 +940,8 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let ct = rd64(b3, 216) in
             let fo = 249856 + ct * 16 in
             let _pf = wr32(b3, fo, 1) + wr32(b3, fo + 4, je_p) + wr64(b3, 216, ct + 1) + wr64(b3, 240, pob + 1) in
-            b3) : (
+            _pf != 999999999 ? b3 : b3
+          ) : (
           // `while (<cond>) {`
           is_kw5(b, p1, idlen, 119, 104, 105, 108, 101) == 1 ? (
             let po = skip_ws(b, e_id, blim) in
@@ -918,25 +956,28 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let ct = rd64(b3, 216) in
             let fo = 249856 + ct * 16 in
             let _pf = wr32(b3, fo, 3) + wr32(b3, fo + 4, loop_start) + wr32(b3, fo + 8, je_p) + wr64(b3, 216, ct + 1) + wr64(b3, 240, pob + 1) in
-            b3) : (
+            _pf != 999999999 ? b3 : b3
+          ) : (
           // Call statement `<fn>(...);` OR Assignment `<var> = <expr>;`
           let peq = skip_ws(b, e_id, blim) in
           (peq < blim && gb(b, 8192 + peq) == 40) ? (
             let psc = scan_until_char(b, peq + 1, blim, 59) in
-            psc >= blim ? ((let _w = wr64(b, 72, 54) in b)) : (
+            psc >= blim ? (wr64(b, 72, 54) != 999999999 ? b : b) : (
               let b1 = compile_expr_range(b, p1, psc) in
               let b2 = emit_u8(b1, 88) in
-              (let _w = wr64(b2, 240, psc + 1) in b2))
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
           ) : (
             let vidx = lookup_var(b, p1, idlen) in
             let psc = scan_until_char(b, peq + 1, blim, 59) in
-            (vidx < 0 || peq >= blim || gb(b, 8192 + peq) != 61 || psc >= blim) ? ((let _w = wr64(b, 72, 53) in b)) : (
+            (vidx < 0 || peq >= blim || gb(b, 8192 + peq) != 61 || psc >= blim) ? (wr64(b, 72, 53) != 999999999 ? b : b) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
               let disp = (256 - (vidx + 1) * 8) & 255 in
               let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
-              (let _w = wr64(b2, 240, psc + 1) in b2))
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
           )))))
-        ) : ((let _w = wr64(b, 240, p1 + 1) in b))
+        ) : (wr64(b, 240, p1 + 1) != 999999999 ? b : b)
       )
     )
   );
@@ -949,12 +990,12 @@ fn build_sym_path(b:int, sid:int) -> int =
     sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 115) +
     sb(b1, 5120 + slen + 2, 121) + sb(b1, 5120 + slen + 3, 109) +
     sb(b1, 5120 + slen + 4, 95) in
-  let p1 = append_dec(b1, 5120 + slen + 5, sid) in
+  let p1 = _h != 999999999 ? append_dec(b1, 5120 + slen + 5, sid) : 5120 in
   let _t =
     sb(b1, p1 + 0, 46) + sb(b1, p1 + 1, 98) + sb(b1, p1 + 2, 105) +
     sb(b1, p1 + 3, 110) + sb(b1, p1 + 4, 0) in
   let _len = wr64(b1, 224, p1 + 4 - 5120) in
-  (let _w = _t + _len in b1);
+  (_t + _len) != 999999999 ? b1 : b1;
 
 effect(mmap)
 fn build_manifest_path(b:int) -> int =
@@ -968,7 +1009,7 @@ fn build_manifest_path(b:int) -> int =
     sb(b1, 5120 + slen + 8, 116) + sb(b1, 5120 + slen + 9, 46) +
     sb(b1, 5120 + slen + 10, 111) + sb(b1, 5120 + slen + 11, 51) +
     sb(b1, 5120 + slen + 12, 50) + sb(b1, 5120 + slen + 13, 0) in
-  b1;
+  _t != 999999999 ? b1 : b1;
 
 effect(mmap)
 fn save_param_step(b:int, i:int) -> int =
@@ -988,10 +1029,10 @@ fn append_reloc_step(b:int, i:int) -> int =
   let rtid = rd32(b, 327680 + i * 8 + 4) in
   let mp = rd64(b, 112) in
   let _s1 = sb(b, 393216 + mp, 32) in
-  let p1 = append_dec(b, 393216 + mp + 1, roff) in
+  let p1 = _s1 != 999999999 ? append_dec(b, 393216 + mp + 1, roff) : (393216 + mp + 1) in
   let _s2 = sb(b, p1, 32) in
-  let p2 = append_dec(b, p1 + 1, rtid) in
-  (let _w = wr64(b, 112, p2 - 393216) in b);
+  let p2 = _s2 != 999999999 ? append_dec(b, p1 + 1, rtid) : (p1 + 1) in
+  wr64(b, 112, p2 - 393216) != 999999999 ? b : b;
 
 
 // Per-module binary slab helpers (arena >= 720000):
@@ -1004,12 +1045,12 @@ fn build_slab_path(b:int, mid:int) -> int =
   let slen = rd64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
   let _m = sb(b1, 5120 + slen + 0, 47) + sb(b1, 5120 + slen + 1, 109) in
-  let p1 = append_dec(b1, 5120 + slen + 2, mid) in
+  let p1 = _m != 999999999 ? append_dec(b1, 5120 + slen + 2, mid) : (5120 + slen + 2) in
   let _t =
     sb(b1, p1 + 0, 46) + sb(b1, p1 + 1, 111) + sb(b1, p1 + 2, 51) +
     sb(b1, p1 + 3, 50) + sb(b1, p1 + 4, 115) + sb(b1, p1 + 5, 0) in
   let _ln = wr64(b1, 224, p1 + 5 - 5120) in
-  (let _w = _t + _ln in b1);
+  (_t + _ln) != 999999999 ? b1 : b1;
 
 effect(mmap)
 fn build_slabs_man_path(b:int) -> int =
@@ -1022,7 +1063,7 @@ fn build_slabs_man_path(b:int) -> int =
     sb(b1, 5120 + slen + 6, 46) + sb(b1, 5120 + slen + 7, 111) +
     sb(b1, 5120 + slen + 8, 51) + sb(b1, 5120 + slen + 9, 50) +
     sb(b1, 5120 + slen + 10, 0) in
-  b1;
+  _t != 999999999 ? b1 : b1;
 
 effect(mmap, openat, write, close)
 fn flush_mod_slab(b:int, mid:int) -> int =
@@ -1035,21 +1076,22 @@ fn flush_mod_slab(b:int, mid:int) -> int =
       wr32(b, 786432 + 4, 1) +
       wr32(b, 786432 + 8, nf) +
       wr32(b, 786432 + 12, plen) in
-    let b1 = build_slab_path(b, mid) in
+    let b1 = _h != 999999999 ? build_slab_path(b, mid) : b in
     let sp_len = rd64(b1, 224) in
     let _w = write_nofollow(b1, 5120, 786432, 16 + plen, 420) in
     let sm = rd64(b1, 720024) in
     let b2 = _w >= 0 ? memcpy_buf(b1, 983040 + sm, 5120, sp_len) : b1 in
     let _up = _w >= 0 ? (sb(b2, 983040 + sm + sp_len, 10) + wr64(b2, 720024, sm + sp_len + 1)) : 0 in
     let _rs = wr64(b2, 720016, 0) + wr64(b2, 720032, 0) in
-    (let _w = _up + _rs in b2));
+    (_up + _rs) != 999999999 ? b2 : b2
+  );
 
 effect(mmap)
 fn find_mod_step(b:int, i:int) -> int =
   let rel = rd64(b, 720040) in
   let found = rd64(b, 720048) in
   found >= 0 ? b : (
-    rel < rd64(b, 720896 + i * 8) ? ((let _w = wr64(b, 720048, i) in b)) : b
+    rel < rd64(b, 720896 + i * 8) ? (wr64(b, 720048, i) != 999999999 ? b : b) : b
   );
 
 effect(mmap, openat, write, close)
@@ -1057,7 +1099,7 @@ fn append_fn_to_slab(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> i
   let rel = body_off in
   let n_mods = rd64(b, 720000) in
   let _f0 = wr64(b, 720040, rel) + wr64(b, 720048, -1) in
-  let bf = iterate(find_mod_step, n_mods, b) in
+  let bf = _f0 != 999999999 ? iterate(find_mod_step, n_mods, b) : b in
   let fmod = rd64(bf, 720048) in
   let tmod = fmod < 0 ? 0 : fmod in
   let cur_mod = rd64(bf, 720008) in
@@ -1068,15 +1110,16 @@ fn append_fn_to_slab(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> i
   (plen + need > 196000) ? b1 : (
     let dst = 786432 + 16 + plen in
     let _hdr = wr32(b1, dst, sid) + wr32(b1, dst + 4, code_len) + wr32(b1, dst + 8, n_rel) in
-    let b2 = (let _w = _sm + _hdr in memcpy_buf(b1, dst + 12, 262144, code_len)) in
+    let b2 = (_sm + _hdr) != 999999999 ? memcpy_buf(b1, dst + 12, 262144, code_len) : b1 in
     let b3 = n_rel > 0 ? memcpy_buf(b2, dst + 12 + code_len, 327680, n_rel * 8) : b2 in
     let _u = wr64(b3, 720016, plen + need) + wr64(b3, 720032, rd64(b3, 720032) + 1) in
-    b3);
+    _u != 999999999 ? b3 : b3
+  );
 
 effect(mmap, openat, write, close)
 fn emit_fn_step(b:int, fn_idx:int) -> int =
   rd64(b, 72) != 0 ? b : (
-    let ent = 655360 + fn_idx * 128 in
+    let ent = 2097152 + fn_idx * 128 in
     let sid = rd32(b, ent + 0) in
     let nparams = rd32(b, ent + 12) in
     let body_off = rd32(b, ent + 16) in
@@ -1090,13 +1133,13 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       wr64(b, 152, 0) +
       wr64(b, 184, nparams) +
       wr64(b, 216, 0) in
-    let bv = iterate(init_param_var_step, nparams, b) in
+    let bv = _rst != 999999999 ? iterate(init_param_var_step, nparams, b) : b in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 512) in
     let b2 = iterate(save_param_step, nparams, b1) in
     let b5 = is_blk == 1 ? (
       let _bs = wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len) in
-      let b3 = iterate(compile_stmt_step, body_len + 4, b2) in
+      let b3 = _bs != 999999999 ? iterate(compile_stmt_step, body_len + 4, b2) : b2 in
       // Fallback epilogue (return 0 if control reaches end without explicit return)
       emit_b4(emit_b4(b3, 49, 192, 72, 137), 236, 93, 195, 144)
     ) : (
@@ -1110,24 +1153,25 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       let b6 = build_sym_path(b5, sid) in
       let path_len = rd64(b6, 224) in
       let wrc = write_nofollow(b6, 5120, 262144, code_len, 420) in
-      wrc < 0 ? ((let _w = wr64(b6, 72, 48) in b6)) : (
+      wrc < 0 ? (wr64(b6, 72, 48) != 999999999 ? b6 : b6) : (
         let b6s = append_fn_to_slab(b6, body_off, sid, code_len, n_rel) in
         let b6p = build_sym_path(b6s, sid) in
         let mp = rd64(b6p, 112) in
         let p1 = append_dec(b6p, 393216 + mp, sid) in
         let _s1 = sb(b6p, p1, 32) in
-        let b7 = memcpy_buf(b6p, p1 + 1, 5120, path_len) in
+        let b7 = _s1 != 999999999 ? memcpy_buf(b6p, p1 + 1, 5120, path_len) : b6p in
         let p2 = p1 + 1 + path_len in
         let _s2 = sb(b7, p2, 32) in
-        let p3 = append_dec(b7, p2 + 1, n_rel) in
+        let p3 = _s2 != 999999999 ? append_dec(b7, p2 + 1, n_rel) : (p2 + 1) in
         let _up = wr64(b7, 112, p3 - 393216) in
-        let b8 = iterate(append_reloc_step, n_rel, b7) in
+        let b8 = _up != 999999999 ? iterate(append_reloc_step, n_rel, b7) : b7 in
         let mp2 = rd64(b8, 112) in
         let _nl = sb(b8, 393216 + mp2, 10) +
                   wr64(b8, 112, mp2 + 1) +
                   wr64(b8, 80, rd64(b8, 80) + n_rel) +
                   wr64(b8, 88, rd64(b8, 88) + code_len) in
-        b8)
+        _nl != 999999999 ? b8 : b8
+      )
     )
   );
 
@@ -1137,13 +1181,14 @@ fn load_mod_step(b:int, i:int) -> int =
   err != 0 ? b : (
     let b1 = copy_argv_z(b, 3 + i, 5632, 480) in
     let cur = rd64(b1, 56) in
-    let avail = 128000 - cur in
-    avail <= 0 ? ((let _w = wr64(b1, 72, 49) in b1)) : (
+    let avail = 200000 - cur in
+    avail <= 0 ? (wr64(b1, 72, 49) != 999999999 ? b1 : b1) : (
       let n = read_nofollow(b1, 5632, 8192 + cur, avail) in
-      n <= 0 ? ((let _w = wr64(b1, 72, 50) in b1)) : (
+      n <= 0 ? (wr64(b1, 72, 50) != 999999999 ? b1 : b1) : (
         let end_off = cur + n + 1 in
         let _nl = sb(b1, 8192 + cur + n, 10) + wr64(b1, 56, end_off) + wr64(b1, 720896 + i * 8, end_off) in
-        b1)
+        _nl != 999999999 ? b1 : b1
+      )
     )
   );
 
@@ -1153,23 +1198,23 @@ fn print_emit_summary(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int =
   let dt = t1 >= t0 ? (t1 - t0) : 0 in
   let _w0 = sys_write(1, "O32_EMIT fns=", 13) in
   let p1 = append_dec(b, 3000, nfns) in
-  let _w1 = sys_write(1, b + 3000, p1 - 3000) in
-  let _w2 = sys_write(1, " relocs=", 8) in
+  let _w1 = _w0 != 999999999 ? sys_write(1, b + 3000, p1 - 3000) : 0 in
+  let _w2 = _w1 != 999999999 ? sys_write(1, " relocs=", 8) : 0 in
   let p2 = append_dec(b, 3000, nrel) in
-  let _w3 = sys_write(1, b + 3000, p2 - 3000) in
-  let _w4 = sys_write(1, " bytes=", 7) in
+  let _w3 = _w2 != 999999999 ? sys_write(1, b + 3000, p2 - 3000) : 0 in
+  let _w4 = _w3 != 999999999 ? sys_write(1, " bytes=", 7) : 0 in
   let p3 = append_dec(b, 3000, nbytes) in
-  let _w5 = sys_write(1, b + 3000, p3 - 3000) in
-  let _w6 = sys_write(1, " emit_us=", 9) in
+  let _w5 = _w4 != 999999999 ? sys_write(1, b + 3000, p3 - 3000) : 0 in
+  let _w6 = _w5 != 999999999 ? sys_write(1, " emit_us=", 9) : 0 in
   let p4 = append_dec(b, 3000, dt) in
-  let _w7 = sys_write(1, b + 3000, p4 - 3000) in
-  let _w8 = sys_write(1, "\n", 1) in
-  0;
+  let _w7 = _w6 != 999999999 ? sys_write(1, b + 3000, p4 - 3000) : 0 in
+  let _w8 = _w7 != 999999999 ? sys_write(1, "\n", 1) : 0 in
+  _w8 != 999999999 ? 0 : 0;
 
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_emit(b:int, n_mods:int) -> int =
   let t0 = now_us(b) in
-  let b0 = (let _w = wr64(b, 160, t0) in b) in
+  let b0 = wr64(b, 160, t0) != 999999999 ? b : b in
   let cdir_len = cstrlen(b0, 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
@@ -1177,7 +1222,7 @@ fn cmd_emit(b:int, n_mods:int) -> int =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 115) +
     sb(b1, 4608 + cdir_len + 2, 101) + sb(b1, 4608 + cdir_len + 3, 99) +
     sb(b1, 4608 + cdir_len + 4, 0) in
-  let _mk2 = sys_mkdir(b1 + 4608, 493) in
+  let _mk2 = _sc != 999999999 ? sys_mkdir(b1 + 4608, 493) : -1 in
   let sec_len = cdir_len + 4 in
   let _in =
     wr64(b1, 48, 0) + wr64(b1, 56, 0) + wr64(b1, 72, 0) +
@@ -1185,45 +1230,49 @@ fn cmd_emit(b:int, n_mods:int) -> int =
     wr64(b1, 104, sec_len) + wr64(b1, 112, 0) + wr64(b1, 208, -1) +
     wr64(b1, 720000, n_mods) + wr64(b1, 720008, -1) +
     wr64(b1, 720016, 0) + wr64(b1, 720024, 0) + wr64(b1, 720032, 0) in
-  let b2 = (let _w = _mk1 + _mk2 + _in in iterate(load_mod_step, n_mods, b1)) in
+  let b2 = (_mk1 + _mk2 + _in) != 999999999 ? iterate(load_mod_step, n_mods, b1) : b1 in
   rd64(b2, 72) != 0 ? (
     let _w = sys_write(1, "O32_EMIT_ERR=MOD_IO\n", 20) in
-    2) : (
+    _w != 999999999 ? 2 : 2
+  ) : (
     let src_len = rd64(b2, 56) in
     let _ps = wr64(b2, 176, 0) + wr64(b2, 168, src_len) in
-    let b3 = iterate(parse_fns_step, 512, b2) in
+    let b3 = _ps != 999999999 ? iterate(parse_fns_step, 1040, b2) : b2 in
     let nfns = rd64(b3, 48) in
     let main_idx = rd64(b3, 208) in
     (nfns <= 0 || main_idx < 0) ? (
       let _w = sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28) in
-      3) : (
+      _w != 999999999 ? 3 : 3
+    ) : (
       let b4 = iterate(assign_sym_step, nfns, b3) in
       let b5 = iterate(emit_fn_step, nfns, b4) in
       let err = rd64(b5, 72) in
       err != 0 ? (
         let _w = sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21) in
-        err) : (
+        _w != 999999999 ? err : err
+      ) : (
         let b5f = flush_mod_slab(b5, rd64(b5, 720008)) in
         let b5s = build_slabs_man_path(b5f) in
         let sm_len = rd64(b5s, 720024) in
         let _ws = sm_len > 0 ? write_nofollow(b5s, 5120, 983040, sm_len, 420) : 0 in
-        let b6 = build_manifest_path(b5s) in
+        let b6 = _ws != 999999999 ? build_manifest_path(b5s) : b5s in
         let man_len = rd64(b6, 112) in
         let wrm = write_nofollow(b6, 5120, 393216, man_len, 420) in
         wrm < 0 ? (
           let _w = sys_write(1, "O32_EMIT_ERR=MANIFEST_IO\n", 25) in
-          4) : print_emit_summary(b6, nfns, rd64(b6, 80), rd64(b6, 88), rd64(b6, 160))
+          _w != 999999999 ? 4 : 4
+        ) : print_emit_summary(b6, nfns, rd64(b6, 80), rd64(b6, 88), rd64(b6, 160))
       )
     )
   );
 
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn main() -> int =
-  let b0 = sys_mmap_rw(2097152) in
+  let b0 = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
   argc < 4 ? (
     let _w = sys_write(1, "O32_BACKEND_USAGE emit <cache_dir> <mod1.gs> [mod2.gs ...]\n", 59) in
-    sys_exit(2)
+    sys_exit(_w != 999999999 ? 2 : 2)
   ) : (
     let b1 = copy_argv_z(b0, 1, 2560, 32) in
     let is_emit = (gb(b1, 2560) == 101 && gb(b1, 2561) == 109 &&
@@ -1231,9 +1280,9 @@ fn main() -> int =
     is_emit == 1 ? (
       let b2 = copy_argv_z(b1, 2, 4096, 480) in
       let n_mods = argc - 3 in
-      sys_exit(cmd_emit(b2, n_mods > 16 ? 16 : n_mods))
+      sys_exit(cmd_emit(b2, n_mods > 128 ? 128 : n_mods))
     ) : (
       let _w = sys_write(1, "O32_EMIT_ERR=BAD_CMD\n", 21) in
-      sys_exit(2)
+      sys_exit(_w != 999999999 ? 2 : 2)
     )
   );
