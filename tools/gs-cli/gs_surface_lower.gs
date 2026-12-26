@@ -257,6 +257,44 @@ fn emit_match_paren_step(b:int, i:int) -> int =
   i < rd64(b, 608) ? sq(b, sys_write(rd64(b, 192), ")", 1)) : b;
 
 effect(mmap, write)
+effect(mmap)
+fn is_result_err(b:int, o:int, l:int) -> int =
+  (l == 10 &&
+   gb(b, 8192 + o + 0) == 114 && gb(b, 8192 + o + 1) == 101 &&
+   gb(b, 8192 + o + 2) == 115 && gb(b, 8192 + o + 3) == 117 &&
+   gb(b, 8192 + o + 4) == 108 && gb(b, 8192 + o + 5) == 116 &&
+   gb(b, 8192 + o + 6) == 95 && gb(b, 8192 + o + 7) == 101 &&
+   gb(b, 8192 + o + 8) == 114 && gb(b, 8192 + o + 9) == 114) ? 1 : 0;
+
+effect(mmap, write)
+fn emit_result_err_end(b:int) -> int =
+  let fd = rd64(b, 192) in
+  let e_off = rd64(b, 688) in
+  let e_len = rd64(b, 696) in
+  let mn = rd64(b, 672) in
+  let mx = rd64(b, 680) in
+  let b1 = b_wr64(b, 656, 0) in
+  let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+  let b2 = emit_slice(sq(b1, _0), e_off, e_len) in
+  let _1 = sys_write(fd, "_OK() -> int = 0;\neffect(pure)\nfn ", 34) in
+  let b3 = emit_slice(sq(b2, _1), e_off, e_len) in
+  let _2 = sys_write(fd, "_is_ok(rc:int) -> int = rc == 0 ? 1 : 0;\neffect(pure)\nfn ", 57) in
+  let b4 = emit_slice(sq(b3, _2), e_off, e_len) in
+  let _3 = sys_write(fd, "_is_err(rc:int) -> int = rc != 0 ? 1 : 0;\neffect(pure)\nfn ", 58) in
+  let b5 = emit_slice(sq(b4, _3), e_off, e_len) in
+  let _4 = sys_write(fd, "_in_range(rc:int) -> int = (rc >= ", 34) in
+  let b6 = emit_int(sq(b5, _4), mn) in
+  let _5 = sys_write(fd, " && rc <= ", 10) in
+  let b7 = emit_int(sq(b6, _5), mx) in
+  let _6 = sys_write(fd, ") ? 1 : 0;\neffect(pure)\nfn ", 27) in
+  let b8 = emit_slice(sq(b7, _6), e_off, e_len) in
+  let _7 = sys_write(fd, "_normalize(rc:int) -> int = rc == 0 ? 0 : ((rc >= ", 50) in
+  let b9 = emit_int(sq(b8, _7), mn) in
+  let _8 = sys_write(fd, " && rc <= ", 10) in
+  let ba = emit_int(sq(b9, _8), mx) in
+  sq(ba, sys_write(fd, ") ? rc : -1);\n", 14));
+
+effect(mmap, write)
 fn emit_match_end(b:int) -> int =
   let fd = rd64(b, 192) in
   let arms = rd64(b, 608) in
@@ -521,7 +559,9 @@ fn parse_line(b:int, ls:int, le:int) -> int =
         rd64(b, 56) == 1 ? emit_struct_end(b) : (
           rd64(b, 64) == 1 ? emit_enum_end(b) : (
             rd64(b, 144) == 1 ? emit_flagset_end(b) : (
-              rd64(b, 600) == 1 ? emit_match_end(b) : b
+              rd64(b, 600) == 1 ? emit_match_end(b) : (
+                rd64(b, 656) == 1 ? emit_result_err_end(b) : b
+              )
             )
           )
         )
@@ -580,6 +620,29 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                 sq(b4, sys_write(fd, ";\n", 2))
               ) : b_wr64(b, 24, 6)
             ) : (
+              rd64(b, 656) == 1 ? (
+                let f_end = scan_id(b, p0, le) in
+                let p1 = skip_ws(b, f_end, le) in
+                (p1 < le && gb(b, 8192 + p1) == 61) ? (
+                  let n_start = skip_ws(b, p1 + 1, le) in
+                  let code = scan_int(b, n_start, le) in
+                  code == 0 ? b_wr64(b, 24, 12) : (
+                    let cnt = rd64(b, 664) in
+                    let mn = cnt == 0 ? code : (code < rd64(b, 672) ? code : rd64(b, 672)) in
+                    let mx = cnt == 0 ? code : (code > rd64(b, 680) ? code : rd64(b, 680)) in
+                    let e_off = rd64(b, 688) in
+                    let e_len = rd64(b, 696) in
+                    let b1 = sq(b, wr64(b, 664, cnt + 1) + wr64(b, 672, mn) + wr64(b, 680, mx)) in
+                    let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                    let b2 = emit_slice(sq(b1, _0), e_off, e_len) in
+                    let _1 = sys_write(fd, "_", 1) in
+                    let b3 = emit_slice(sq(b2, _1), p0, f_end - p0) in
+                    let _2 = sys_write(fd, "() -> int = ", 12) in
+                    let b4 = emit_int(sq(b3, _2), code) in
+                    sq(b4, sys_write(fd, ";\n", 2))
+                  )
+                ) : b_wr64(b, 24, 13)
+              ) : (
               rd64(b, 600) == 1 ? (
                 let v_end = scan_id(b, p0, le) in
                 let p1 = skip_ws(b, v_end, le) in
@@ -600,6 +663,33 @@ fn parse_line(b:int, ls:int, le:int) -> int =
               ) : (
               let k_end = scan_id(b, p0, le) in
               let klen = k_end - p0 in
+              is_kw5(b, p0, klen, 99, 111, 110, 115, 116) == 1 ? (
+                let n_s = skip_ws(b, k_end, le) in
+                let n_e = scan_id(b, n_s, le) in
+                let p1 = skip_ws(b, n_e, le) in
+                let c1 = p1 < le ? gb(b, 8192 + p1) : 0 in
+                let p2 = c1 == 58 ? (
+                  let t_s = skip_ws(b, p1 + 1, le) in
+                  let t_e = scan_id(b, t_s, le) in
+                  let tw = type_width(b, t_s, t_e - t_s) in
+                  let ok_t = (tw > 0 || is_kw3(b, t_s, t_e - t_s, 105, 110, 116) == 1) ? 1 : 0 in
+                  ok_t == 1 ? skip_ws(b, t_e, le) : -1
+                ) : p1 in
+                (p2 >= 0 && p2 < le && gb(b, 8192 + p2) == 61) ? (
+                  let v_s = skip_ws(b, p2 + 1, le) in
+                  let val = scan_int(b, v_s, le) in
+                  let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                  let b1 = emit_slice(sq(b, _0), n_s, n_e - n_s) in
+                  let _1 = sys_write(fd, "() -> int = ", 12) in
+                  let b2 = emit_int(sq(b1, _1), val) in
+                  sq(b2, sys_write(fd, ";\n", 2))
+                ) : b_wr64(b, 24, 11)
+              ) : (
+              is_result_err(b, p0, klen) == 1 ? (
+                let n_s = skip_ws(b, k_end, le) in
+                let n_e = scan_id(b, n_s, le) in
+                sq(b, wr64(b, 656, 1) + wr64(b, 664, 0) + wr64(b, 672, 0) + wr64(b, 680, 0) + wr64(b, 688, n_s) + wr64(b, 696, n_e - n_s))
+              ) : (
               is_kw5(b, p0, klen, 109, 97, 116, 99, 104) == 1 ? (
                 let fn_s = skip_ws(b, k_end, le) in
                 let fn_e = scan_id(b, fn_s, le) in
@@ -694,6 +784,9 @@ fn parse_line(b:int, ls:int, le:int) -> int =
               )
               )
               )
+              )
+              )
+              )
             )
           )
         )
@@ -722,8 +815,8 @@ fn cmd_lower(b:int) -> int =
                wr64(b, 112, 0) + wr64(b, 120, n) + wr64(b, 128, 0) +
                wr64(b, 136, 1) + wr64(b, 144, 0) + wr64(b, 152, 0) +
                wr64(b, 160, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) +
-               wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) in
-      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match)\n", 91) : 0 in
+               wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) + wr64(b, 656, 0) + wr64(b, 664, 0) in
+      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match, const, result_err)\n", 110) : 0 in
       let b1 = iterate(lower_line_step, 512, sq(b, _hdr)) in
       let err = rd64(b1, 24) in
       let _c = sys_close(fd) in
@@ -744,6 +837,11 @@ fn st_match_demo(v:int) -> int =
   v == 1 ? 200 : (
   -1));
 
+effect(pure)
+fn st_const_demo() -> int = 4096;
+effect(pure)
+fn st_err_norm(rc:int) -> int = rc == 0 ? 0 : ((rc >= 10 && rc <= 13) ? rc : -1);
+
 effect(mmap, openat, read, write, close, exit)
 fn main() -> int =
   let b0 = sys_mmap_rw(1048576) in
@@ -759,7 +857,8 @@ fn main() -> int =
       let al_ok = (align_up(1, 4) == 4 && align_up(12, 8) == 16 && align_up(8, 4) == 8 && align_up(3, 1) == 3) ? 1 : 0 in
       let bm_ok = (bit_mask(0) == 1 && bit_mask(6) == 64 && bit_mask(63) == 0) ? 1 : 0 in
       let mt_ok = (st_match_demo(0) == 100 && st_match_demo(1) == 200 && st_match_demo(99) == -1 && st_match_demo(-1) == -1) ? 1 : 0 in
-      (st_find_run(0) == 70 && al_ok == 1 && bm_ok == 1 && mt_ok == 1) ? (
+      let ce_ok = (st_const_demo() == 4096 && st_err_norm(0) == 0 && st_err_norm(12) == 12 && st_err_norm(999) == -1) ? 1 : 0 in
+      (st_find_run(0) == 70 && al_ok == 1 && bm_ok == 1 && mt_ok == 1 && ce_ok == 1) ? (
         sys_exit(sq(0, sys_write(1, "SURFACE_SELFTEST=PASS\n", 22)))
       ) : (
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
