@@ -1,5 +1,5 @@
 fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
-    (writers < 8 || writers > 32) ? 101
+    (writers < 8 || writers > 64) ? 101
     : ((writers > max_writers) ? 102
     : ((lock_conflicts != 0) ? 103
     : ((retries_exhausted != 0) ? 104
@@ -53,6 +53,16 @@ fn compaction_merkle_check(writers: int, committed: int, dupes: int, merkle_matc
     : ((p95_ms > 500) ? 167
     : 0))))));
 
+fn torn_write_fairness_check(writers: int, committed: int, dupes: int, merkle_match: int, torn_recovered: int, starved_cnt: int, max_wait_ms: int) -> int =
+    (writers < 64) ? 171
+    : ((committed != writers) ? 172
+    : ((dupes != 0) ? 173
+    : ((merkle_match != 1) ? 174
+    : ((torn_recovered != 1) ? 175
+    : ((starved_cnt != 0) ? 176
+    : ((max_wait_ms > 1000) ? 177
+    : 0))))));
+
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
     (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
     : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
@@ -61,4 +71,5 @@ fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int
     : ((mode == 5) ? combined_contention_gate(a1, a2, a3, a4)
     : ((mode == 6) ? burst_epoch_rollback_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 7) ? compaction_merkle_check(a1, a2, a3, a4, a5, a6, a7)
-    : 250))))));
+    : ((mode == 8) ? torn_write_fairness_check(a1, a2, a3, a4, a5, a6, a7)
+    : 250)))))));
