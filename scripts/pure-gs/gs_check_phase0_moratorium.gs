@@ -27,14 +27,9 @@ fn wr64(b:int, off:int, v:int) -> int =
 fn rd64(b:int, off:int) -> int =
   rd32(b, off) + (rd32(b, off + 4) << 32);
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 1024, 0, p)) % 65536;
+  let r = bslice_find_u8(p, 0, 1024, 0) in r >= 0 ? r : 1024;
 
 fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let dst = rd32(b, 0) in
@@ -42,6 +37,7 @@ fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let src = rd64(b, 8) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
+effect(mmap)
 fn copy_cstr_ptr(b:int, dst_off:int, src:int, max_len:int) -> int =
   let raw = cstr_len(src) in
   let n = raw < max_len ? raw : max_len in
@@ -341,18 +337,21 @@ fn run_self_test(b:int) -> int =
   let w4 = sys_write(1, "\n", 1) in
   (fail == 0 ? 0 : 1) + (w0 + w1 + w2 + w3 + w4) * 0;
 
+effect(mmap)
 fn is_selftest_arg(p:int) -> int =
   cstr_len(p) == 11 &&
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
   buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 &&
   buf_byte(p,8)==101 && buf_byte(p,9)==115 && buf_byte(p,10)==116 ? 1 : 0;
 
+effect(mmap)
 fn is_checklist_arg(p:int) -> int =
   cstr_len(p) == 12 &&
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==99 && buf_byte(p,3)==104 &&
   buf_byte(p,4)==101 && buf_byte(p,5)==99 && buf_byte(p,6)==107 && buf_byte(p,7)==45 &&
   buf_byte(p,8)==108 && buf_byte(p,9)==105 && buf_byte(p,10)==115 && buf_byte(p,11)==116 ? 1 : 0;
 
+effect(mmap)
 fn is_base_arg(p:int) -> int =
   cstr_len(p) == 6 &&
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==98 && buf_byte(p,3)==97 &&

@@ -17,14 +17,9 @@ fn wr_u32(b:int, off:int, v:int) -> int =
 fn is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+  let r = bslice_find_u8(p, 0, 4096, 0) in r >= 0 ? r : 4096;
 
 fn copy_cstr_step(acc:int, k:int, b:int) -> int =
   let dst = rd_u32(b, 296) in
@@ -33,6 +28,7 @@ fn copy_cstr_step(acc:int, k:int, b:int) -> int =
   let src = cli_argv_ptr(aidx) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
+effect(mmap)
 fn copy_argv_to(b:int, aidx:int, dst:int) -> int =
   let p = cli_argv_ptr(aidx) in
   let n = cstr_len(p) in
