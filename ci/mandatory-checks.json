@@ -2095,7 +2095,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-snapshot-ci"
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-snapshot-ci"
       ],
       "status": "active",
       "exec_required": false
