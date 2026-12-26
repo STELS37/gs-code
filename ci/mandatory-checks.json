@@ -1717,6 +1717,34 @@
       "expected_result": "exit 0 and PASS: GS-TYPED-IR-X86-64-BACKEND-COMPLETION det=2/2 zero_libc=0/0/0 payloads_3target=5/5 bad_frames_3target=4/4 game_vectors_3target=4/4 neg_gates=4/4",
       "real_failure_mode": "x86_64/aarch64/wasm32 parity drift from single gs-typed-ir/v1 IR, non-deterministic emit, libc leakage, missed OOB trap, or broken capability/type/schema tamper rejection",
       "mandatory": true
+    },
+    {
+      "id": "verify-cross-platform-suite",
+      "category": "cross-platform-pillar4",
+      "source": "scripts/verify-cross-platform-suite.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-cross-platform-suite.py",
+        "docs/GS_MULTI_TARGET_ARCHITECTURE.md",
+        "ci/platform-capabilities.json",
+        "scripts/gs-multi-target-router.py",
+        "scripts/verify-multi-target-linear-mem-io-exam.py",
+        "scripts/verify-multi-target-game-1200-exam.py",
+        "scripts/verify-multi-target-game-replay-bench.py"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-cross-platform-suite.py",
+        "--json"
+      ],
+      "expected_result": "exit 0 and JSON ok=true with exams_passed=4/4 and honest_planned_preserved=true",
+      "real_failure_mode": "regression in any Pillar 4 cross-platform exam (kv_fnv_core, gsf1_fnv_frame, game_tick_crc_core, GSC1 replay/bench) or capability/passport drift in ci/platform-capabilities.json or gs.projects.jsonl",
+      "mandatory": true
     }
   ]
 }
