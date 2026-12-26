@@ -1945,7 +1945,8 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; rm_p=\"\"; rm_g=\"\"; rm_gs=\"\"; exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' integration/suite-packs.gsbundle | while read -r s l; do dd if=integration/suite-packs.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; if [ ! -f integration/pkg-cli-gs/providers.json ]; then exb integration/pkg-cli-gs/providers.json; rm_p=1; fi; if [ ! -f integration/pkg-cli-gs/guide.json ]; then exb integration/pkg-cli-gs/guide.json; rm_g=1; fi; if [ ! -f integration/pkg-cli-gs/guide_selfhost.json ]; then exb integration/pkg-cli-gs/guide_selfhost.json; rm_gs=1; fi; trap 'rm -f /tmp/gs_pwg_cli.elf; [ -n \"$rm_p\" ] && rm -f integration/pkg-cli-gs/providers.json; [ -n \"$rm_g\" ] && rm -f integration/pkg-cli-gs/guide.json; [ -n \"$rm_gs\" ] && rm -f integration/pkg-cli-gs/guide_selfhost.json' EXIT; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; env -i PATH=\"$PATH\" \"$OUT\""
-      ]
+      ],
+      "empty_env": true
     },
     {
       "id": "test-slteshka-sec-guard",
@@ -6006,7 +6007,8 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "symstore"
+      "category": "symstore",
+      "empty_env": true
     },
     {
       "id": "gs-autofix-smoke-gate",
@@ -6676,7 +6678,11 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "stdlib"
+      "category": "stdlib",
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/stdlib_barrier_epoch_core.elf"
+      ]
     },
     {
       "id": "frame-abi-eof-strict-contract",
@@ -6703,7 +6709,11 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "abi"
+      "category": "abi",
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/frame_abi_eof_strict_contract.elf"
+      ]
     },
     {
       "id": "bootstrap-abi-6arg-guard",
@@ -6730,7 +6740,11 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "abi"
+      "category": "abi",
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/bootstrap_abi_6arg_guard.elf"
+      ]
     },
     {
       "id": "p1-parallel-cache-lock-gate",
@@ -6778,7 +6792,8 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch"
+      "category": "multiarch",
+      "empty_env": true
     },
     {
       "id": "fenced-wrapper-eof-fix-spec",
@@ -6803,7 +6818,8 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "empty_env": true
     },
     {
       "id": "p1-lock-contention-backpressure-gate",
@@ -6850,7 +6866,8 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch"
+      "category": "multiarch",
+      "empty_env": true
     },
     {
       "id": "multiarch-struct-align-gate",
@@ -6878,7 +6895,8 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch"
+      "category": "multiarch",
+      "empty_env": true
     },
     {
       "id": "gs-catalog-dag-guard",
@@ -7058,7 +7076,8 @@
       "depends_on": [],
       "real_failures": [],
       "max_age_days": 30,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "empty_env": true
     },
     {
       "id": "multiarch-rec-abi-gate",
@@ -7084,7 +7103,11 @@
       "depends_on": [],
       "real_failures": [],
       "max_age_days": 30,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_rec_abi_gate.elf"
+      ]
     },
     {
       "id": "riscv64-stack-mem-elf",
@@ -7111,7 +7134,8 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch"
+      "category": "multiarch",
+      "empty_env": true
     },
     {
       "id": "multiarch-mem-stack-gate",
@@ -7139,7 +7163,11 @@
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch"
+      "category": "multiarch",
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_mem_stack_gate.elf"
+      ]
     },
     {
       "id": "security-exact-frame-taxonomy-gate",
@@ -9101,6 +9129,198 @@
       "sources": [
         "std/slice.gs",
         "tools/gs-canon/gs_continuation_suite.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_test_symstore_repl.elf",
+      "out": ".gs-cache/cas/gs_test_symstore_repl.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_symstore_repl.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "stdlib_barrier_epoch_core.elf",
+      "out": ".gs-cache/cas/stdlib_barrier_epoch_core.elf",
+      "sources": [
+        "std/stdlib_barrier_epoch_core.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "frame_abi_eof_strict_contract.elf",
+      "out": ".gs-cache/cas/frame_abi_eof_strict_contract.elf",
+      "sources": [
+        "std/frame_abi_eof_strict_contract.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "bootstrap_abi_6arg_guard.elf",
+      "out": ".gs-cache/cas/bootstrap_abi_6arg_guard.elf",
+      "sources": [
+        "tests/std/bootstrap_abi_6arg_guard.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_emit_matrix_gate.elf",
+      "out": ".gs-cache/cas/multiarch_emit_matrix_gate.elf",
+      "sources": [
+        "integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "fenced_wrapper_eof_fix_spec.elf",
+      "out": ".gs-cache/cas/fenced_wrapper_eof_fix_spec.elf",
+      "sources": [
+        "std/fenced_wrapper_eof_fix_spec.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "riscv64_branch_loop_elf.elf",
+      "out": ".gs-cache/cas/riscv64_branch_loop_elf.elf",
+      "sources": [
+        "src/selfhost/riscv64-branch-loop-elf.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_struct_align_gate.elf",
+      "out": ".gs-cache/cas/multiarch_struct_align_gate.elf",
+      "sources": [
+        "integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "riscv64_rec_abi_elf.elf",
+      "out": ".gs-cache/cas/riscv64_rec_abi_elf.elf",
+      "sources": [
+        "src/selfhost/riscv64-rec-abi-elf.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_rec_abi_gate.elf",
+      "out": ".gs-cache/cas/multiarch_rec_abi_gate.elf",
+      "sources": [
+        "integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "riscv64_stack_mem_elf.elf",
+      "out": ".gs-cache/cas/riscv64_stack_mem_elf.elf",
+      "sources": [
+        "src/selfhost/riscv64-stack-mem-elf.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_mem_stack_gate.elf",
+      "out": ".gs-cache/cas/multiarch_mem_stack_gate.elf",
+      "sources": [
+        "integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs"
       ],
       "flags": [
         "--det-compile",
