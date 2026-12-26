@@ -2476,6 +2476,123 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ac
   let srv = gsd_get_u64(mem, 544) in let cfd = sys_accept(srv, 0, 0) in
   cfd >= 0 ? (acc + gsd_handle_client(mem, cfd) + (i & 0)) : acc;
 
+// --- Zero-alloc 64-slot epoll multi-client multiplexer (eliminates 250ms keep-alive HoL blocking) ---
+// Arena slots [73600000..73602607]:
+//   73600000 ev_add (16 B packed struct epoll_event: u32 events @+0, u64 data @+4)
+//   73600064 ev_out (64 * 12 B = 768 B)
+//   73601024 slot_fd[64] (0 = free, else active cfd)
+//   73601536 slot_reqs[64] (keep-alive requests served on slot, max 256)
+//   73602048 slot_last_ms[64] (last monotonic ms activity, idle sweep >= 250 ms)
+//   73602560 ep_fd, 73602568 ev_count, 73602576 sweep_now_ms, 73602584 target_fd
+
+effect(mmap) fn gsd_ep_put_ev(ev:int, events:int, fd:int) -> int =
+  let u0 = gsd_c_put_u32_le(ev, 0, events) in
+  let u1 = gsd_c_put_u32_le(ev, 4, fd & 4294967295) in
+  let u2 = gsd_c_put_u32_le(ev, 8, (fd >> 32) & 4294967295) in
+  (u0 + u1 + u2) & 0;
+
+effect(mmap) fn gsd_ep_get_fd(ev_base:int, idx:int) -> int =
+  let p = ev_base + (idx * 12) + 4 in
+  (buf_byte(p, 0) & 255) | ((buf_byte(p, 1) & 255) << 8) |
+  ((buf_byte(p, 2) & 255) << 16) | ((buf_byte(p, 3) & 255) << 24);
+
+effect(mmap, clock_gettime) fn gsd_ep_now_ms(mem:int) -> int =
+  gsd_now_ns(mem, 34603088) / 1000000;
+
+effect(mmap) fn gsd_ep_find_slot_step(found:int, s:int, mem:int) -> int =
+  found >= 0 ? found : (gsd_get_u64(mem + 73601024, s * 8) == gsd_get_u64(mem, 73602584) ? s : found);
+
+effect(mmap) fn gsd_ep_find_slot(mem:int, fd:int) -> int =
+  let u = gsd_put_u64(mem, 73602584, fd) in
+  iterate(gsd_ep_find_slot_step, 64, 0 - 1, mem + (u & 0));
+
+effect(mmap) fn gsd_ep_find_free_step(found:int, s:int, mem:int) -> int =
+  found >= 0 ? found : (gsd_get_u64(mem + 73601024, s * 8) == 0 ? s : found);
+
+effect(mmap) fn gsd_ep_clear_step(acc:int, s:int, mem:int) -> int =
+  acc + ((gsd_put_u64(mem + 73601024, s * 8, 0) +
+          gsd_put_u64(mem + 73601536, s * 8, 0) +
+          gsd_put_u64(mem + 73602048, s * 8, 0)) & 0);
+
+effect(mmap, net_tcp, close) fn gsd_ep_close_slot(mem:int, ep:int, s:int) -> int =
+  let cfd = gsd_get_u64(mem + 73601024, s * 8) in
+  cfd <= 0 ? 0 : (
+    let _dl = sys_epoll_ctl(ep, 2, cfd, 0) in
+    let _cl = sys_close(cfd) in
+    let rq = gsd_get_u64(mem + 73601536, s * 8) in
+    let um = gsd_max_u64(mem, 1976, rq) in
+    let uc = gsd_put_u64(mem + (um & 0), 73601024 + (s * 8), 0) +
+             gsd_put_u64(mem, 73601536 + (s * 8), 0) +
+             gsd_put_u64(mem, 73602048 + (s * 8), 0) in
+    let ka_d = gsd_get_u64(mem, 1960) in
+    let ud = gsd_put_u64(mem, 1960, ka_d > 0 ? (ka_d - 1) : 0) in
+    (_dl + _cl + uc + ud) & 0
+  );
+
+effect(mmap, net_tcp, close) fn gsd_ep_sweep_step(acc:int, s:int, mem:int) -> int =
+  let cfd = gsd_get_u64(mem + 73601024, s * 8) in
+  cfd <= 0 ? acc : (
+    let now_ms = gsd_get_u64(mem, 73602576) in
+    let last_ms = gsd_get_u64(mem + 73602048, s * 8) in
+    (now_ms > last_ms && (now_ms - last_ms) >= 250) ? (
+      let ep = gsd_get_u64(mem, 73602560) in
+      acc + gsd_ep_close_slot(mem, ep, s)
+    ) : acc
+  );
+
+effect(mmap, net_tcp, clock_gettime, close) fn gsd_ep_accept_one(mem:int, ep:int, srv:int) -> int =
+  let cfd = sys_accept(srv, 0, 0) in
+  cfd < 0 ? 0 : (
+    let s = iterate(gsd_ep_find_free_step, 64, 0 - 1, mem) in
+    s < 0 ? (sys_close(cfd) & 0) : (
+      let tv = mem + 1920 in
+      let ut = gsd_put_u64(tv, 0, 0) + gsd_put_u64(tv, 8, 50000) in
+      let _so = sys_setsockopt(cfd, 1, 20, tv + (ut & 0), 16) in
+      let _so2 = sys_setsockopt(cfd, 1, 21, tv + (_so & 0), 16) in
+      let ev_add = mem + 73600000 in
+      let ue = gsd_ep_put_ev(ev_add, 1, cfd) in
+      let rc = sys_epoll_ctl(ep, 1, cfd, ev_add + ((_so2 + ue) & 0)) in
+      rc < 0 ? (sys_close(cfd) & 0) : (
+        let now_ms = gsd_ep_now_ms(mem) in
+        let ka_n = gsd_get_u64(mem, 1960) + 1 in
+        let us = gsd_put_u64(mem + 73601024, s * 8, cfd) +
+                 gsd_put_u64(mem + 73601536, s * 8, 0) +
+                 gsd_put_u64(mem + 73602048, s * 8, now_ms) +
+                 gsd_put_u64(mem, 1960, ka_n) +
+                 gsd_max_u64(mem, 1968, ka_n) in
+        1 + (us & 0)
+      )
+    )
+  );
+
+effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_event_step(acc:int, idx:int, mem:int) -> int =
+  let ep = gsd_get_u64(mem, 73602560) in
+  let srv = gsd_get_u64(mem, 544) in
+  let fd = gsd_ep_get_fd(mem + 73600064, idx) in
+  fd == srv ? (acc + gsd_ep_accept_one(mem, ep, srv)) : (
+    let s = gsd_ep_find_slot(mem, fd) in
+    s < 0 ? acc : (
+      let w = gsd_dispatch_one(mem, fd) in
+      let rq = gsd_get_u64(mem + 73601536, s * 8) + 1 in
+      (w <= 0 || rq >= 256) ? (acc + gsd_ep_close_slot(mem, ep, s)) : (
+        let now_ms = gsd_ep_now_ms(mem) in
+        let u = gsd_put_u64(mem + 73601536, s * 8, rq) +
+                gsd_put_u64(mem + 73602048, s * 8, now_ms) in
+        acc + (u & 0)
+      )
+    )
+  );
+
+effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep_step(acc:int, i:int, mem:int) -> int =
+  let ep = gsd_get_u64(mem, 73602560) in
+  let nev = sys_epoll_wait(ep, mem + 73600064, 64, 50) in
+  let d = nev > 0 ? iterate(gsd_ep_event_step, nev, 0, mem) : 0 in
+  let now_ms = gsd_ep_now_ms(mem + (d & 0)) in
+  let un = gsd_put_u64(mem, 73602576, now_ms) in
+  let sw = iterate(gsd_ep_sweep_step, 64, 0, mem + (un & 0)) in
+  acc + ((d + sw + i) & 0);
+
+
 effect(mmap, proc) fn gsd_ignore_sigpipe(act:int) -> int =
   let a = (gsd_put_u64(act, 0, 1) + gsd_put_u64(act, 8, 0) +
            gsd_put_u64(act, 16, 0) + gsd_put_u64(act, 24, 0)) & 0 in
@@ -3049,5 +3166,12 @@ effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exi
       )
     )
   ) in
-  let u_s = gsd_put_u64(mem, 544, srv) in let lp = iterate(gsd_accept_step, 1000000000, 0, mem + (u_s & 0)) in let cs = sys_close(srv) in let cw = wfd >= 0 ? sys_close(wfd) : 0 in let ca = afd >= 0 ? sys_close(afd) : 0 in
+  let u_s = gsd_put_u64(mem, 544, srv) in
+  let u_clr = iterate(gsd_ep_clear_step, 64, 0, mem + (u_s & 0)) in
+  let ep = sys_epoll_create1(0) in
+  let ev_add = mem + 73600000 in
+  let ep_ok = ep >= 0 ? (let ue = gsd_ep_put_ev(ev_add, 1, srv) in sys_epoll_ctl(ep, 1, srv, ev_add + ((u_clr + ue) & 0)) >= 0 ? 1 : 0) : 0 in
+  let lp = ep_ok == 1 ? (let u_epfd = gsd_put_u64(mem, 73602560, ep) in iterate(gsd_ep_step, 1000000000, 0, mem + (u_epfd & 0))) : iterate(gsd_accept_step, 1000000000, 0, mem) in
+  let cep = ep >= 0 ? sys_close(ep) : 0 in
+  let cs = sys_close(srv) + (cep & 0) in let cw = wfd >= 0 ? sys_close(wfd) : 0 in let ca = afd >= 0 ? sys_close(afd) : 0 in
   sys_exit((lp + cs + cw + ca) & 0);
