@@ -1312,7 +1312,7 @@ fn cmd_link(b:int, force_verify:int) -> int =
       let reloc_cnt = rd32(b3, 2752512 + 28) in
       (tot >= 0 && tot <= 1040 && total_sz > 0 && isz == 96 + tot * 88 + total_sz) ? (
         let _fo = wr64(b3, 152, 1) in
-        let b4 = (_fo != 999999999 && smlen <= 0) ? iterate(fast_link_entry_step, tot, b3) : b3 in
+        let b4 = _fo != 999999999 ? iterate(fast_link_entry_step, tot, b3) : b3 in
         rd64(b4, 152) == 1 ? (
           let elf_off = 2752512 + 96 + tot * 88 in
           let b4h = sha256_raw_hex(b4, elf_off, total_sz) in

@@ -2014,7 +2014,7 @@ case "$CMD" in
               [ "$_o32_prev" = "$_o32_key" ] && _o32_hit=1
             fi
             if [ "$_o32_hit" -eq 1 ]; then
-              env -i PATH="" "$_o32_bin" link-verify "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out"
+              env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out"
               _o32_rc=$?
               if [ "$_o32_rc" -eq 0 ]; then
                 exit 0
