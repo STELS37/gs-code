@@ -1,0 +1,25 @@
+[Unit]
+Description=GSSR0001 Pure-GS Stateless Compute Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/gs/gssr-worker/gssr_lru_dispatch
+Nice=10
+Restart=on-failure
+RestartSec=200ms
+RuntimeDirectory=gssr-worker
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LimitNOFILE=4096
+MemoryMax=512M
+Environment=GSSR_MAX_FRAME=64
+Environment=GSSR_CAS_MAX_ENTRIES=256
+
+[Install]
+WantedBy=multi-user.target
