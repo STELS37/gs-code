@@ -30,8 +30,7 @@ fn rd64(p:int, o:int) -> int =
 
 effect(mmap)
 fn wr64(p:int, o:int, v:int) -> int =
-  let p1 = wr32(p, o, v & 4294967295) in
-  wr32(p1, o + 4, (v >> 32) & 4294967295);
+  let _r = buf_set_u64(p, o, v) in p + (_r & 0);
 
 // Layout offsets in m
 fn o_geo(m:int) -> int = m + 1024;
@@ -605,27 +604,9 @@ fn init_S_ERR_CLI_NO_EFF(m:int) -> int =
   m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10) & 0);
 
 effect(mmap)
-fn init_strings(m:int) -> int =
+fn init_strings_cold(m:int) -> int =
   let _s = m in
   let _s = init_S_USAGE(_s) in
-  let _s = init_S_OPT_ORD(_s) in
-  let _s = init_S_OPT_REG(_s) in
-  let _s = init_S_OPT_SCA(_s) in
-  let _s = init_S_OPT_BM(_s) in
-  let _s = init_S_OPT_GEO(_s) in
-  let _s = init_S_OPT_SR(_s) in
-  let _s = init_S_OPT_RR(_s) in
-  let _s = init_S_OPT_ZO(_s) in
-  let _s = init_S_OPT_NI(_s) in
-  let _s = init_S_OPT_ISO(_s) in
-  let _s = init_S_OPT_GD(_s) in
-  let _s = init_S_ENV_NOC(_s) in
-  let _s = init_S_PROC_EXE(_s) in
-  let _s = init_S_OPT_CLI(_s) in
-  let _s = init_S_OPT_WR(_s) in
-  let _s = init_S_OPT_FD(_s) in
-  let _s = init_S_OPT_CR(_s) in
-  let _s = init_S_OPT_EM(_s) in
   let _s = init_S_MISS_ORD(_s) in
   let _s = init_S_MISS_REG(_s) in
   let _s = init_S_MISS_SCA(_s) in
@@ -633,14 +614,6 @@ fn init_strings(m:int) -> int =
   let _s = init_S_MISS_GEO(_s) in
   let _s = init_S_MISS_EM(_s) in
   let _s = init_S_UNK(_s) in
-  let _s = init_S_ENV_PFX(_s) in
-  let _s = init_S_DEF_GEN(_s) in
-  let _s = init_S_B_S1(_s) in
-  let _s = init_S_B_S2(_s) in
-  let _s = init_S_B_S3(_s) in
-  let _s = init_S_B_S4(_s) in
-  let _s = init_S_B_S5(_s) in
-  let _s = init_S_ATLAS(_s) in
   let _s = init_S_GS_IO(_s) in
   let _s = init_S_GS_OUT(_s) in
   let _s = init_S_ERR_PATH(_s) in
@@ -665,6 +638,36 @@ fn init_strings(m:int) -> int =
   let _s = init_S_ERR_BND(_s) in
   let _s = init_S_TMP_PFX(_s) in
   let _s = init_S_TMP_SFX(_s) in _s;
+
+effect(mmap)
+fn init_strings(m:int) -> int =
+  let _s = m in
+  let _s = init_S_OPT_ORD(_s) in
+  let _s = init_S_OPT_REG(_s) in
+  let _s = init_S_OPT_SCA(_s) in
+  let _s = init_S_OPT_BM(_s) in
+  let _s = init_S_OPT_GEO(_s) in
+  let _s = init_S_OPT_SR(_s) in
+  let _s = init_S_OPT_RR(_s) in
+  let _s = init_S_OPT_ZO(_s) in
+  let _s = init_S_OPT_NI(_s) in
+  let _s = init_S_OPT_ISO(_s) in
+  let _s = init_S_OPT_GD(_s) in
+  let _s = init_S_ENV_NOC(_s) in
+  let _s = init_S_PROC_EXE(_s) in
+  let _s = init_S_OPT_CLI(_s) in
+  let _s = init_S_OPT_WR(_s) in
+  let _s = init_S_OPT_FD(_s) in
+  let _s = init_S_OPT_CR(_s) in
+  let _s = init_S_OPT_EM(_s) in
+  let _s = init_S_ENV_PFX(_s) in
+  let _s = init_S_DEF_GEN(_s) in
+  let _s = init_S_B_S1(_s) in
+  let _s = init_S_B_S2(_s) in
+  let _s = init_S_B_S3(_s) in
+  let _s = init_S_B_S4(_s) in
+  let _s = init_S_B_S5(_s) in
+  let _s = init_S_ATLAS(_s) in _s;
 
 // ---- String helpers ----
 effect(mmap)
@@ -721,7 +724,8 @@ fn s_prefix(s:int, p:int, m:int) -> int =
 
 effect(fs_rw, mmap, exit_group)
 fn die(msg:int, code:int, m:int) -> int =
-  let n = s_len(msg, m) in
+  let mc = init_strings_cold(m) in
+  let n = s_len(msg, mc) in
   let _w1 = sys_write(2, msg, n) in
   let _w2 = sys_write(2, S_NL(m), 1) in
   sys_exit(code + ((_w1 + _w2) & 0));
@@ -1567,11 +1571,12 @@ fn run_pipeline(m:int) -> int =
   let raw_len = read_all_file(rd64(m7, 112), m7, 144) in
   (raw_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
   let src_len = (src_has_import(rd64(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, rd64(m7, 112)) : raw_len in
-  let _inf_eff = (rd64(m7, 368) == 0 && rd64(m7, 56) == 0) ? wr64(m7, 56, infer_src_effects(rd64(m7, 144), src_len, m7)) : m7 in
-  let _az = wr64_fast(m7 + (_inf_eff & 0), 168, -1) in
+  let _az = wr64_fast(m7, 168, -1) in
   let _cpk = (rd64(m7, 384) != 0) ? 0 : cache_build_path(m7 + (_az & 0), rd64(m7, 144), src_len) in
   let _chit = (rd64(m7, 384) != 0) ? 0 : cache_try_hit(m7 + (_cpk & 0)) in
-  let cached_al = buf_u64(m7 + (_chit & 0), 168) in
+  let _mc = init_strings_cold(m7 + (_chit & 0)) in
+  let _inf_eff = (rd64(_mc, 368) == 0 && rd64(_mc, 56) == 0) ? wr64(_mc, 56, infer_src_effects(rd64(_mc, 144), src_len, _mc)) : _mc in
+  let cached_al = buf_u64(m7 + (_inf_eff & 0), 168) in
   let atlas_len = (cached_al >= 0) ? cached_al : read_all_file(o_patl(m7 + (_chit & 0)), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
   let _sl = wr64(wr64(m7 + (_chit & 0), 152, src_len), 168, atlas_len) in
