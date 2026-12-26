@@ -2482,7 +2482,7 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
         let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
         let rhs_o = op_g(m, 128) in let rhs_l = op_g(m, 136) in
         let cnt = op_g(m, 64) in
-        let is_tmp = (op_is_tmp_off(m, id_o, id_l) != 0 && op_is_simple_atom(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
+        let is_tmp = (op_is_tmp_off(m, id_o, id_l) != 0 && (op_is_simple_atom(m, rhs_o, rhs_l) != 0 || op_is_signed_int_lit(m, rhs_o, rhs_l) != 0)) ? 1 : 0 in
         let is_c64_cand = (is_tmp == 0 && op_let_ty_is_i64(m, lo, ll) != 0 && op_is_signed_int_lit(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
         let _sv = op_s(m, 40, idx) in
         let c64_ok = (is_c64_cand != 0 && iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0) ? 1 : 0 in
@@ -3118,7 +3118,8 @@ fn opt_tir_round(m:int) -> int =
     let _g = iterate(op_unwrap_guard_s, n, _a & 0, m) in
     let _b = iterate(op_bfold_s, n, _g & 0, m) in
     let _ra = iterate(op_rassign_s, n, _b & 0, m) in
-    let _c = iterate(op_cp_collect_s, n, _ra & 0, m) in
+    let _d0 = iterate(op_dce_s, n, _ra & 0, m) in
+    let _c = iterate(op_cp_collect_s, n, _d0 & 0, m) in
     let _d = iterate(op_dce_s, n, _c & 0, m) in
     let _l = iterate(op_licm_s, n, _d & 0, m) in
     let _rs = st_s(m, 16, 0) in
@@ -3133,7 +3134,7 @@ fn opt_tir_round_s(cont:int, _i:int, m:int) -> int =
 effect(mmap)
 fn opt_tir_post(m:int) -> int =
   (g64(m + o_opt_no(), 0) != 0) ? 0 : (
-    let _0 = iterate(opt_tir_round_s, 6, 1, m) in
+    let _0 = iterate(opt_tir_round_s, 8, 1, m) in
     0 + (_0 & 0)
   );
 

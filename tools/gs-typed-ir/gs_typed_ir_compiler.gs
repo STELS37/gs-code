@@ -1562,7 +1562,7 @@ fn emit_wasm32(m:int) -> int =
   // Locals header: 2 groups: (n_loc, i64=0x7E), (n_loc, f32=0x7D)
   let _1 = eb(m, 2) + e_uleb(m, n_loc) + eb(m, 126) + e_uleb(m, n_loc) + eb(m, 125) in
   let _2 = iterate(wasm_emit_s, st_g(m, 32), (_0 + _1) & 0, m) in
-  let _3 = eb(m, 11) in // end
+  let _3 = eb(m, 0) + eb(m, 11) in // unreachable; end (handles all-branch-returning if/else)
   let body_len = st_g(m, 88) - 262144 in
   // Now emit full WASM32 module at out_buf + 0
   let _4 = st_s(m, 88, 0) in
