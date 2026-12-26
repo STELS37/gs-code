@@ -2027,12 +2027,22 @@ case "$CMD" in
             mv -f "$_sl_tmp" "$_sl_bin"
           fi
           mkdir -p "$ROOT/.gs-cache/cas"
-          _sl_out="$ROOT/.gs-cache/cas/.gs_surface_$$.gs"
-          trap 'rm -f "$_sl_out"' EXIT
-          env -i PATH="" "$_sl_bin" lower "$_b_entry" "$_sl_out" || {
-            echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_b_entry)" >&2
-            exit 1
-          }
+          _sl_in_sha="$(sha256sum "$_b_entry" | awk '{print $1}')"
+          _sl_bin_sha="$(sha256sum "$_sl_bin" | awk '{print $1}')"
+          _sl_key="$(printf '%s:%s' "$_sl_in_sha" "$_sl_bin_sha" | sha256sum | awk '{print $1}')"
+          _sl_out="$ROOT/.gs-cache/cas/surface_${_sl_key}.gs"
+          if [ -s "$_sl_out" ]; then
+            echo "SURFACE_LOWER=CACHE_HIT"
+          else
+            _sl_tmp="$_sl_out.tmp.$$"
+            trap 'rm -f "$_sl_tmp"' EXIT
+            env -i PATH="" "$_sl_bin" lower "$_b_entry" "$_sl_tmp" || {
+              rm -f "$_sl_tmp"
+              echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_b_entry)" >&2
+              exit 1
+            }
+            mv -f "$_sl_tmp" "$_sl_out"
+          fi
           _b_entry="$_sl_out"
           ;;
       esac

@@ -353,6 +353,22 @@ fn emit_fsm_end(b:int) -> int =
     sq(b7, sys_write(fd, "_next(st, ev) != -1 ? 1 : 0;\n", 29))
   );
 
+effect(mmap)
+fn dup_fsm_edge_step(b:int, i:int) -> int =
+  let cnt = rd64(b, 896) in
+  (rd64(b, 920) == 1 || i >= cnt) ? b : (
+    (rd64(b, 82000 + i * 16) == rd64(b, 904) && rd64(b, 82008 + i * 16) == rd64(b, 912)) ? b_wr64(b, 920, 1) : b
+  );
+
+effect(mmap)
+fn check_dup_fsm_edge(b:int, fr:int, ev:int) -> int =
+  let cnt = rd64(b, 896) in
+  let b1 = sq(b, wr64(b, 904, fr) + wr64(b, 912, ev) + wr64(b, 920, 0)) in
+  let b2 = iterate(dup_fsm_edge_step, 64, b1) in
+  rd64(b2, 920) == 1 ? b_wr64(b2, 24, 22) : (
+    cnt >= 64 ? b2 : sq(b2, wr64(b2, 82000 + cnt * 16, fr) + wr64(b2, 82008 + cnt * 16, ev) + wr64(b2, 896, cnt + 1))
+  );
+
 effect(mmap, write)
 fn parse_fsm_edge(b:int, p0:int, le:int, fd:int) -> int =
   let a_e = scan_id(b, p0, le) in
@@ -365,14 +381,17 @@ fn parse_fsm_edge(b:int, p0:int, le:int, fd:int) -> int =
   let to = scan_int(b, c_s, c_e) in
   let ns = rd64(b, 744) in
   (fr < 0 || fr >= ns || to < 0 || to >= ns || ev < 0) ? b_wr64(b, 24, 18) : (
-    let b1 = b_wr64(b, 752, rd64(b, 752) + 1) in
-    let _0 = sys_write(fd, "  (st == ", 9) in
-    let b2 = emit_int(sq(b1, _0), fr) in
-    let _1 = sys_write(fd, " && ev == ", 10) in
-    let b3 = emit_int(sq(b2, _1), ev) in
-    let _2 = sys_write(fd, ") ? ", 4) in
-    let b4 = emit_int(sq(b3, _2), to) in
-    sq(b4, sys_write(fd, " : (\n", 5))
+    let b_d = check_dup_fsm_edge(b, fr, ev) in
+    rd64(b_d, 24) != 0 ? b_d : (
+      let b1 = b_wr64(b_d, 752, rd64(b_d, 752) + 1) in
+      let _0 = sys_write(fd, "  (st == ", 9) in
+      let b2 = emit_int(sq(b1, _0), fr) in
+      let _1 = sys_write(fd, " && ev == ", 10) in
+      let b3 = emit_int(sq(b2, _1), ev) in
+      let _2 = sys_write(fd, ") ? ", 4) in
+      let b4 = emit_int(sq(b3, _2), to) in
+      sq(b4, sys_write(fd, " : (\n", 5))
+    )
   );
 
 effect(mmap, write)
@@ -383,10 +402,11 @@ fn parse_fsm_decl(b:int, k_end:int, le:int, fd:int) -> int =
   let s_e = scan_id(b, s_s, le) in
   let ns = scan_int(b, s_s, s_e) in
   (ns <= 0 || ns > 64) ? b_wr64(b, 24, 17) : (
-    let b1 = sq(b, wr64(b, 736, 1) + wr64(b, 744, ns) + wr64(b, 752, 0) + wr64(b, 760, n_s) + wr64(b, 768, n_e - n_s)) in
+    let b1 = sq(b, wr64(b, 736, 1) + wr64(b, 744, ns) + wr64(b, 752, 0) + wr64(b, 760, n_s) + wr64(b, 768, n_e - n_s) + wr64(b, 896, 0)) in
     let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
     let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
-    sq(b2, sys_write(fd, "_next(st:int, ev:int) -> int =\n", 31))
+    let b3 = sq(b2, sys_write(fd, "_next(st:int, ev:int) -> int =\n", 31)) in
+    maybe_inline_block(b3, s_e, le, fd)
   );
 
 effect(mmap)
@@ -1131,9 +1151,11 @@ fn cmd_lower(b:int) -> int =
         let _e0 = sys_write(1, "ERR line ", 9) in
         let b2 = emit_int_fd(sq(b1, _e0), 1, rd64(b1, 776)) in
         let b3 = err == 21 ? sq(b2, sys_write(1, ": duplicate field/variant (code=21)\n", 36)) : (
-          let _e1 = sys_write(1, ": surface error code=", 21) in
-          let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
-          sq(b2a, sys_write(1, "\n", 1))
+          err == 22 ? sq(b2, sys_write(1, ": duplicate fsm transition (code=22)\n", 37)) : (
+            let _e1 = sys_write(1, ": surface error code=", 21) in
+            let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
+            sq(b2a, sys_write(1, "\n", 1))
+          )
         ) in
         sq(10 + err, sys_write(1, "SURFACE_LOWER=FAIL\n", 19))
       )) : 5
