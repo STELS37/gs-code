@@ -41,7 +41,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   fi
   got=""
   if [ -n "$SHA_BIN" ] && [ -x "$SHA_BIN" ]; then
-    out=$("$SHA_BIN" "$target" 2>/dev/null || true)
+    out=$("$SHA_BIN" "$target" </dev/null 2>/dev/null || true)
     got=${out%% *}
   fi
   if [ -z "$got" ]; then
