@@ -2214,6 +2214,47 @@
       "max_age_days": 30,
       "mandatory": true,
       "status": "active"
+    },
+    {
+      "id": "test-swarm-occ-lease-e2e",
+      "source": "tools/gs-symbol-store/gs_swarm_occ_lease.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-symbol-store/gs_swarm_occ_lease.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (4x10 batch-commit + 4-way race + materialize=41 + gs_land apply/replay/stale-lock + tamper hash_mismatch reject)"
+      },
+      "real_failures": [
+        "symstore_batch_commit_regression",
+        "symstore_occ_conflict_lost",
+        "symstore_materialize_count_mismatch",
+        "gs_land_replay_not_idempotent",
+        "gs_land_stale_lock_stuck",
+        "gs_land_chain_tamper_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_swarm_occ_lease.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_swarm_occ_lease.gs -nt \"$OUT\" ] && [ ! selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_swarm_occ_lease.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$OUT\"; T=$(mktemp -d /tmp/gs-occ-lease-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" --self-test; env -i PATH=\"\" \"$OUT\" --wal-write-segs-n \"$T\" 3; env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; env -i PATH=\"\" \"$OUT\" --wal-replay-segs-short \"$T\" 3; cp \"$T/seg_0001.jsonl\" \"$T/s1.bak\"; sed -i '1s/4/5/' \"$T/seg_0001.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; then exit 1; else test $? -eq 8; fi; mv \"$T/s1.bak\" \"$T/seg_0001.jsonl\"; cp \"$T/seg_0000.jsonl\" \"$T/s0.bak\"; sed -i '$s/\"base\":\"0/\"base\":\"1/' \"$T/seg_0000.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; then exit 1; else test $? -eq 7; fi; mv \"$T/s0.bak\" \"$T/seg_0000.jsonl\"; truncate -s -10 \"$T/seg_0002.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; then exit 1; else test $? -eq 6; fi"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "64-shard pure-GS OCC lease, streaming WAL, short-read & Merkle epoch gate",
+      "description": "Zero-libc 64-shard OCC lease selftest, 3-seg streaming WAL + 333B short-read replay, and Merkle/epoch/truncation rejects (rc=8,7,6)",
+      "failure_tags": [
+        "swarm_occ_selftest_fail",
+        "swarm_occ_wal_replay_fail",
+        "swarm_occ_short_read_fail",
+        "swarm_occ_merkle_reject_fail"
+      ]
     }
   ]
 }

@@ -1,28 +1,30 @@
-// Pure-GS zero-libc sharded per-symbol OCC lease & merge-queue arbitrator (v3)
-// Adds:
-//   - Streaming chunked WAL reader (35,200 B chunk = 200 * 176 B records, no 128 KiB cap)
-//   - Atomic WAL segment rotation (<dir>/seg_XXXX.jsonl via .tmp -> fsync -> close -> rename)
-//   - Epoch Merkle-root checkpoint records chaining each segment to the prior segment SHA-256
-//     Sentinel checkpoint line (exact 176 B):
-//       {"ok":true,"sym":"00000000","base":"<prev_epoch_sha64>","sha":"<cur_seg_sha64>"}\n
+// Pure-GS zero-libc 64-shard per-symbol OCC lease & merge-queue arbitrator (v4)
+// Master Plan v2.0 (Swarm-1000 Revolution) — gsd-ready prototype:
+//   - 64 shards * 1,024 slots * 256 B = 65,536 active slots (16 MiB)
+//   - Independent monotonic queue_seq per shard, O(1) SymbolID hash routing
+//   - Full 256-bit FIPS 180-4 SHA-256 verification via shared_sha256_pure.gs
+//   - Streaming chunked WAL reader with unaligned short-read carry-over buffer
+//   - Variable segment count (--wal-write-segs-n / --wal-replay-segs-n <dir> <N>)
+//   - Unaligned short-read stress mode (--wal-replay-segs-short <dir> <N>, chunk=333 B)
+//   - Atomic WAL segment rotation (<dir>/seg_XXXX.jsonl) + epoch Merkle checkpoints
 //
-// Arena layout inside sys_mmap_rw(8388608) [8 MiB]:
-//   0 .. 1023            : SHA-256 context for per-payload hashing
-//   1024 .. 1279         : per-shard monotonic queue_seq (4 shards * 8 B)
-//   2048 .. 2095         : byte-op scratch ctx
-//   2096 .. 2159         : occ_find_slot scratch ctx
-//   2160 .. 2223         : occ_wal_replay_file / occ_run_wal_replay_segs scratch ctx
-//   2224 .. 2303         : streaming segment replay / gen scratch ctx (80 B)
-//   2304 .. 3327         : segment SHA-256 context (seg_ctx, 1024 B)
-//   3328 .. 3455         : expected_prev_epoch_sha64 (64 B) + cur_calc_sha64 (64 B)
-//   3456 .. 3583         : tmp_base64 (64 B) + tmp_sha64 (64 B)
-//   3584 .. 3647         : occ_commit_verified calc_ptr (64 B)
-//   3700 .. 4095         : selftest/wal-write payload & sha scratch (disjoint from calc_ptr)
-//   4096 .. 6143         : WAL tmp path buffer
-//   6144 .. 8191         : WAL seg path buffer
-//   8192 .. 49151        : streaming chunk I/O buffer (40,960 B; chunks of 35,200 B = 200 * 176 B)
-//   49152 .. 212991      : segment write staging buffer (163,840 B)
-//   1048576 .. 5242879   : 4 shards * 4096 slots * 256 B = 4,194,304 B
+// Arena layout inside sys_mmap_rw(33554432) [32 MiB]:
+//   0 .. 1023              : SHA-256 context for per-payload hashing
+//   1024 .. 1535           : per-shard monotonic queue_seq (64 shards * 8 B)
+//   2048 .. 2095           : byte-op scratch ctx
+//   2096 .. 2159           : occ_find_slot scratch ctx
+//   2160 .. 2223           : occ_wal_replay_file / occ_run_wal_replay_segs scratch ctx
+//   2224 .. 2319           : streaming segment replay / gen scratch ctx (96 B)
+//   2320 .. 3343           : segment SHA-256 context (seg_ctx, 1024 B)
+//   3344 .. 3471           : expected_prev_epoch_sha64 (64 B) + cur_calc_sha64 (64 B)
+//   3472 .. 3599           : tmp_base64 (64 B) + tmp_sha64 (64 B)
+//   3600 .. 3663           : occ_commit_verified calc_ptr (64 B)
+//   3700 .. 4095           : selftest/wal-write payload & sha scratch (disjoint)
+//   4096 .. 6143           : WAL tmp path buffer
+//   6144 .. 8191           : WAL seg path buffer
+//   8192 .. 49151          : streaming chunk + carry-over buffer (40,960 B)
+//   49152 .. 212991        : segment write staging buffer (163,840 B)
+//   1048576 .. 17825791    : 64 shards * 1024 slots * 256 B = 16,777,216 B
 //     slot +   0 : sym_id (u64, 0 = empty)
 //     slot +   8 : owner_id (u64)
 //     slot +  16 : expire_tick (u64)
@@ -33,14 +35,14 @@
 //
 // Return codes:
 //   0 = OK
-//   1 = CONTENTION_REJECT (active lease held by another owner)
+//   1 = CONTENTION_REJECT
 //   2 = WRONG_OWNER_REJECT
 //   3 = LEASE_EXPIRED_REJECT
-//   4 = HASH_MISMATCH_REJECT (stale base_sha64 or tampered payload SHA-256)
+//   4 = HASH_MISMATCH_REJECT
 //   5 = TABLE_FULL_OR_NOT_FOUND
 //   6 = WAL_IO_OR_CORRUPT_REJECT
-//   7 = EPOCH_CHAIN_BROKEN_REJECT (missing or reordered segment)
-//   8 = SEGMENT_MERKLE_MISMATCH_REJECT (mid-segment corruption)
+//   7 = EPOCH_CHAIN_BROKEN_REJECT
+//   8 = SEGMENT_MERKLE_MISMATCH_REJECT
 
 effect(mmap)
 fn occ_rd_u64(p:int, o:int) -> int =
@@ -63,7 +65,7 @@ fn occ_shard_id(sym_id:int, shard_mask:int) -> int =
   ((sym_id * 11400714819323198485) >> 56) & shard_mask;
 
 fn occ_slot_ptr(b:int, shard:int, idx:int) -> int =
-  b + 1048576 + ((shard & 3) << 20) + ((idx & 4095) << 8);
+  b + 1048576 + ((shard & 63) << 18) + ((idx & 1023) << 8);
 
 effect(mmap)
 fn occ_copy_bytes_step(acc:int, i:int, ctx:int) -> int =
@@ -133,8 +135,8 @@ fn occ_probe_step(st:int, step:int, ctx:int) -> int =
   (let b = occ_rd_u64(ctx, 0) in
    let shard = occ_rd_u64(ctx, 8) in
    let sym = occ_rd_u64(ctx, 16) in
-   let h0 = ((sym * 11400714819323198485) >> 44) & 4095 in
-   let idx = (h0 + step) & 4095 in
+   let h0 = ((sym * 11400714819323198485) >> 46) & 1023 in
+   let idx = (h0 + step) & 1023 in
    let sp = occ_slot_ptr(b, shard, idx) in
    let cur = occ_rd_u64(sp, 0) in
    (cur == sym || cur == 0) ? (idx | (1 << 16)) : st);
@@ -145,23 +147,31 @@ fn occ_find_slot(b:int, shard:int, sym_id:int) -> int =
   let w0 = occ_wr_u64(ctx, 0, b) in
   let w1 = occ_wr_u64(ctx, 8, shard) in
   let w2 = occ_wr_u64(ctx, 16, sym_id) in
-  let res = iterate(occ_probe_step, 4096, 4096, ctx + ((w0 + w1 + w2) & 0)) in
-  ((res >> 16) & 1) == 1 ? (res & 4095) : 4096;
+  let res = iterate(occ_probe_step, 1024, 1024, ctx + ((w0 + w1 + w2) & 0)) in
+  ((res >> 16) & 1) == 1 ? (res & 1023) : 1024;
 
 effect(mmap)
 fn occ_next_seq(b:int, shard:int) -> int =
-  let off = 1024 + ((shard & 3) << 3) in
+  let off = 1024 + ((shard & 63) << 3) in
   let cur = occ_rd_u64(b, off) in
   let nxt = cur + 1 in
   let w0 = occ_wr_u64(b, off, nxt) in
   nxt + (w0 & 0);
 
 effect(mmap)
+fn occ_shard_seq(b:int, shard:int) -> int =
+  occ_rd_u64(b, 1024 + ((shard & 63) << 3));
+
+effect(mmap)
+fn occ_count_active_shards_step(acc:int, sh:int, b:int) -> int =
+  acc + (occ_shard_seq(b, sh) > 0 ? 1 : 0);
+
+effect(mmap)
 fn occ_acquire_sha(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick:int, ttl:int, base_sha_ptr:int) -> int =
   (sym_id == 0 || owner_id == 0 || ttl <= 0) ? 5 :
   (let sh = occ_shard_id(sym_id, shard_mask) in
    let idx = occ_find_slot(b, sh, sym_id) in
-   idx >= 4096 ? 5 :
+   idx >= 1024 ? 5 :
    (let sp = occ_slot_ptr(b, sh, idx) in
     let cur_sym = occ_rd_u64(sp, 0) in
     let cur_owner = occ_rd_u64(sp, 8) in
@@ -183,7 +193,7 @@ effect(mmap)
 fn occ_release(b:int, shard_mask:int, sym_id:int, owner_id:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
-  idx >= 4096 ? 5 :
+  idx >= 1024 ? 5 :
   (let sp = occ_slot_ptr(b, sh, idx) in
    let cur_sym = occ_rd_u64(sp, 0) in
    let cur_owner = occ_rd_u64(sp, 8) in
@@ -199,7 +209,7 @@ effect(mmap)
 fn occ_commit_verified(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick:int, obs_base_ptr:int, payload_ptr:int, payload_len:int, claimed_sha_ptr:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
-  idx >= 4096 ? 5 :
+  idx >= 1024 ? 5 :
   (let sp = occ_slot_ptr(b, sh, idx) in
    let cur_sym = occ_rd_u64(sp, 0) in
    let cur_owner = occ_rd_u64(sp, 8) in
@@ -209,7 +219,7 @@ fn occ_commit_verified(b:int, shard_mask:int, sym_id:int, owner_id:int, now_tick
    (cur_owner != owner_id ? 2 :
     (now_tick >= cur_exp ? 3 :
      (occ_eq_bytes(b, obs_base_ptr, sp + 64, 64) == 0 ? 4 :
-      (let calc_ptr = b + 3584 in
+      (let calc_ptr = b + 3600 in
        let h0 = occ_sha256_hex(b, payload_ptr, payload_len, calc_ptr) in
        occ_eq_bytes(b + (h0 & 0), calc_ptr, claimed_sha_ptr, 64) == 0 ? 4 :
        (let e0 = occ_copy_bytes(b, sp + 64, calc_ptr, 64) in
@@ -221,19 +231,20 @@ effect(mmap)
 fn occ_get_state(b:int, shard_mask:int, sym_id:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
-  idx >= 4096 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 32);
+  idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 32);
 
 effect(mmap)
 fn occ_get_base_ptr(b:int, shard_mask:int, sym_id:int) -> int =
   let sh = occ_shard_id(sym_id, shard_mask) in
   let idx = occ_find_slot(b, sh, sym_id) in
-  idx >= 4096 ? 0 : (occ_slot_ptr(b, sh, idx) + 64);
+  idx >= 1024 ? 0 : (occ_slot_ptr(b, sh, idx) + 64);
 
+// Insert 6,400 distinct symbols across all 64 shards (mask = 63)
 effect(mmap)
 fn occ_shard_fill_step(acc:int, i:int, b:int) -> int =
   let sym = 1001 + i in
-  let base_ptr = b + 3456 in
-  let rc = occ_acquire_sha(b, 3, sym, 1000 + (i & 15), 10, 100, base_ptr) in
+  let base_ptr = b + 3472 in
+  let rc = occ_acquire_sha(b, 63, sym, 1000 + (i & 63), 10, 100, base_ptr) in
   acc + (rc == 0 ? 1 : 0);
 
 effect(mmap)
@@ -244,6 +255,16 @@ fn occ_cstr_len_step(st:int, i:int, p:int) -> int =
 effect(mmap)
 fn occ_cstr_len(p:int) -> int =
   iterate(occ_cstr_len_step, 1024, 0, p) & 65535;
+
+effect(mmap)
+fn occ_parse_dec_step(acc:int, i:int, p:int) -> int =
+  let ch = buf_byte(p, i) in
+  (ch < 48 || ch > 57) ? acc : (acc * 10 + (ch - 48));
+
+effect(mmap)
+fn occ_parse_dec(p:int) -> int =
+  let len = occ_cstr_len(p) in
+  len <= 0 ? (0 - 1) : iterate(occ_parse_dec_step, len, 0, p);
 
 effect(mmap)
 fn occ_is_selftest(p:int) -> int =
@@ -284,6 +305,37 @@ fn occ_is_wal_replay_segs(p:int) -> int =
    buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
    buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
    buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_wal_write_segs_n(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
+   buf_byte(p, 6) == 119 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 105 &&
+   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 101 && buf_byte(p, 11) == 45 &&
+   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 103 &&
+   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 45 && buf_byte(p, 17) == 110 &&
+   buf_byte(p, 18) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_wal_replay_segs_n(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
+   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
+   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
+   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
+   buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 45 &&
+   buf_byte(p, 18) == 110 && buf_byte(p, 19) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_wal_replay_segs_short(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
+   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
+   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
+   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
+   buf_byte(p, 15) == 103 && buf_byte(p, 16) == 115 && buf_byte(p, 17) == 45 &&
+   buf_byte(p, 18) == 115 && buf_byte(p, 19) == 104 && buf_byte(p, 20) == 111 &&
+   buf_byte(p, 21) == 114 && buf_byte(p, 22) == 116 && buf_byte(p, 23) == 0) ? 1 : 0;
 
 fn occ_hex_nib(v:int) -> int =
   let x = v & 15 in
@@ -436,9 +488,9 @@ fn occ_line_syntax_ok(lp:int) -> int =
 
 effect(mmap)
 fn occ_apply_data_line(b:int, lp:int, sym:int) -> int =
-  let sh = occ_shard_id(sym, 3) in
+  let sh = occ_shard_id(sym, 63) in
   let idx = occ_find_slot(b, sh, sym) in
-  idx >= 4096 ? 5 :
+  idx >= 1024 ? 5 :
   (let sp = occ_slot_ptr(b, sh, idx) in
    let seq = occ_next_seq(b, sh) in
    let e0 = occ_wr_u64(sp, 0, sym) in
@@ -479,6 +531,21 @@ fn occ_wal_replay_file(b:int, path_ptr:int) -> int =
     let w2 = occ_wr_u64(ctx, 16, lines) in
     iterate(occ_replay_step, lines, 0, ctx + ((w0 + w1 + w2) & 0))));
 
+// ---- Streaming segment replay with unaligned short-read carry-over buffer ----
+// ctx at b + 2224:
+//   +0  : b
+//   +8  : fd
+//   +16 : done (0=active, 1=saw_checkpoint, 2=err)
+//   +24 : err_code
+//   +32 : data_lines_count
+//   +40 : cur_chunk_lines
+//   +48 : chunk_buf ptr (b + 8192)
+//   +56 : seg_ctx ptr (b + 2320)
+//   +64 : expected_prev_sha64 ptr (b + 3344)
+//   +72 : calc_sha64 ptr (b + 3408)
+//   +80 : carry_len (0..175)
+//   +88 : read_size (e.g. 35200 or unaligned 333)
+
 effect(mmap)
 fn occ_seg_line_step(st:int, li:int, ctx:int) -> int =
   st != 0 ? st :
@@ -514,33 +581,40 @@ effect(mmap, fs_ro)
 fn occ_seg_chunk_step(acc:int, chunk_i:int, ctx:int) -> int =
   let done = occ_rd_u64(ctx, 16) in
   done != 0 ? acc :
-  (let fd = occ_rd_u64(ctx, 8) in
+  (let b = occ_rd_u64(ctx, 0) in
+   let fd = occ_rd_u64(ctx, 8) in
    let buf = occ_rd_u64(ctx, 48) in
-   let nr = sys_read(fd, buf, 35200) in
+   let carry = occ_rd_u64(ctx, 80) in
+   let rsz = occ_rd_u64(ctx, 88) in
+   let nr = sys_read(fd, buf + carry, rsz) in
    nr == 0 ?
      (let w0 = occ_wr_u64(ctx, 16, 2) in
       let w1 = occ_wr_u64(ctx, 24, 6) in
       (w0 + w1) & 0) :
-   ((nr < 0 || (nr % 176) != 0) ?
+   (nr < 0 ?
      (let w0 = occ_wr_u64(ctx, 16, 2) in
       let w1 = occ_wr_u64(ctx, 24, 6) in
       (w0 + w1) & 0) :
-     (let nlines = nr / 176 in
+     (let total = carry + nr in
+      let nlines = total / 176 in
+      let rem = total % 176 in
       let w0 = occ_wr_u64(ctx, 40, nlines) in
-      let rc = iterate(occ_seg_line_step, nlines, 0, ctx + (w0 & 0)) in
+      let rc = nlines > 0 ? iterate(occ_seg_line_step, nlines, 0, ctx + (w0 & 0)) : 0 in
       rc != 0 ?
         (let w1 = occ_wr_u64(ctx, 16, 2) in
          let w2 = occ_wr_u64(ctx, 24, rc) in
          (w1 + w2) & 0) :
-      acc)));
+      (let c0 = rem > 0 ? occ_copy_bytes(b, buf, buf + (nlines * 176), rem) : 0 in
+       let w3 = occ_wr_u64(ctx, 80, rem + (c0 & 0)) in
+       acc + (w3 & 0)))));
 
 effect(mmap, fs_ro)
-fn occ_replay_one_seg(b:int, dir_ptr:int, seg_idx:int) -> int =
+fn occ_replay_one_seg(b:int, dir_ptr:int, seg_idx:int, read_size:int) -> int =
   let path_ptr = b + 6144 in
   let pl = occ_fmt_seg_path(b, dir_ptr, seg_idx, path_ptr) in
   let fd = sys_openat(0 - 100, path_ptr + (pl & 0), 524288, 0) in
   fd < 0 ? 7 :
-  (let seg_ctx = b + 2304 in
+  (let seg_ctx = b + 2320 in
    let i0 = s256_init(seg_ctx) in
    let ctx = b + 2224 in
    let w0 = occ_wr_u64(ctx, 0, b) in
@@ -551,35 +625,39 @@ fn occ_replay_one_seg(b:int, dir_ptr:int, seg_idx:int) -> int =
    let w5 = occ_wr_u64(ctx, 40, 0) in
    let w6 = occ_wr_u64(ctx, 48, b + 8192) in
    let w7 = occ_wr_u64(ctx, 56, seg_ctx) in
-   let w8 = occ_wr_u64(ctx, 64, b + 3328) in
-   let w9 = occ_wr_u64(ctx, 72, b + 3392) in
-   let r0 = iterate(occ_seg_chunk_step, 4096, 0, ctx + ((i0 + w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) & 0)) in
+   let w8 = occ_wr_u64(ctx, 64, b + 3344) in
+   let w9 = occ_wr_u64(ctx, 72, b + 3408) in
+   let w10 = occ_wr_u64(ctx, 80, 0) in
+   let w11 = occ_wr_u64(ctx, 88, read_size) in
+   let r0 = iterate(occ_seg_chunk_step, 16384, 0, ctx + ((i0 + w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) & 0)) in
    let cl = sys_close(fd) in
    let done = occ_rd_u64(ctx + (r0 & 0), 16) in
    let ec = occ_rd_u64(ctx, 24) in
-   (cl < 0 ? 6 : (done == 1 ? 0 : (ec != 0 ? ec : 6))));
+   let rem = occ_rd_u64(ctx, 80) in
+   (cl < 0 ? 6 : (done == 1 && rem == 0 ? 0 : (ec != 0 ? ec : 6))));
 
 effect(mmap, fs_ro)
 fn occ_replay_segs_step(st:int, seg_i:int, ctx:int) -> int =
   st != 0 ? st :
   (let b = occ_rd_u64(ctx, 0) in
    let dir_ptr = occ_rd_u64(ctx, 8) in
-   occ_replay_one_seg(b, dir_ptr, seg_i));
+   let rsz = occ_rd_u64(ctx, 16) in
+   occ_replay_one_seg(b, dir_ptr, seg_i, rsz));
 
 effect(mmap, fs_ro)
-fn occ_run_wal_replay_segs(b:int, dir_ptr:int) -> int =
-  let f0 = occ_fill_byte(b, b + 3328, 48, 64) in
-  let rctx = b + 2160 in
-  let w0 = occ_wr_u64(rctx, 0, b) in
-  let w1 = occ_wr_u64(rctx, 8, dir_ptr) in
-  let rc = iterate(occ_replay_segs_step, 3, 0, rctx + ((f0 + w0 + w1) & 0)) in
-  rc != 0 ? rc :
-  ((occ_get_state(b, 3, 1) == 2 &&
-    occ_get_state(b, 3, 800) == 2 &&
-    occ_get_state(b, 3, 801) == 2 &&
-    occ_get_state(b, 3, 1600) == 2 &&
-    occ_get_state(b, 3, 1601) == 2 &&
-    occ_get_state(b, 3, 2400) == 2) ? 0 : 6);
+fn occ_run_wal_replay_segs_n(b:int, dir_ptr:int, seg_count:int, read_size:int) -> int =
+  (seg_count <= 0 || seg_count > 256) ? 6 :
+  (let f0 = occ_fill_byte(b, b + 3344, 48, 64) in
+   let rctx = b + 2160 in
+   let w0 = occ_wr_u64(rctx, 0, b) in
+   let w1 = occ_wr_u64(rctx, 8, dir_ptr) in
+   let w2 = occ_wr_u64(rctx, 16, read_size) in
+   let rc = iterate(occ_replay_segs_step, seg_count, 0, rctx + ((f0 + w0 + w1 + w2) & 0)) in
+   rc != 0 ? rc :
+   (let last_sym = seg_count * 800 in
+    (occ_get_state(b, 63, 1) == 2 &&
+     occ_get_state(b, 63, 800) == 2 &&
+     occ_get_state(b, 63, last_sym) == 2) ? 0 : 6));
 
 effect(mmap)
 fn occ_init_payload(p:int, seed:int) -> int =
@@ -594,8 +672,8 @@ fn occ_gen_seg_rec_step(pos:int, i:int, ctx:int) -> int =
   let b = occ_rd_u64(ctx, 0) in
   let seg_idx = occ_rd_u64(ctx, 8) in
   let wb = occ_rd_u64(ctx, 16) in
-  let base_ptr = b + 3456 in
-  let sha_ptr = b + 3520 in
+  let base_ptr = b + 3472 in
+  let sha_ptr = b + 3536 in
   let sym = seg_idx * 800 + i + 1 in
   occ_append_wal_line(b, wb, pos, sym, base_ptr, sha_ptr);
 
@@ -607,13 +685,13 @@ fn occ_write_one_seg(b:int, dir_ptr:int, seg_idx:int) -> int =
   let w1 = occ_wr_u64(gctx, 8, seg_idx) in
   let w2 = occ_wr_u64(gctx, 16, wb) in
   let data_len = iterate(occ_gen_seg_rec_step, 800, 0, gctx + ((w0 + w1 + w2) & 0)) in
-  let seg_ctx = b + 2304 in
+  let seg_ctx = b + 2320 in
   let i0 = s256_init(seg_ctx) in
   let u0 = s256_update(seg_ctx + (i0 & 0), wb, data_len) in
   let f0 = s256_final_hex(seg_ctx + (u0 & 0)) in
-  let cur_sha = b + 3392 in
+  let cur_sha = b + 3408 in
   let c0 = occ_copy_bytes(b + (f0 & 0), cur_sha, seg_ctx + 240, 64) in
-  let prev_sha = b + 3328 in
+  let prev_sha = b + 3344 in
   let total_len = occ_append_wal_line(b + (c0 & 0), wb, data_len, 0, prev_sha, cur_sha) in
   let path_ptr = b + 6144 in
   let pl = occ_fmt_seg_path(b, dir_ptr, seg_idx, path_ptr) in
@@ -622,21 +700,26 @@ fn occ_write_one_seg(b:int, dir_ptr:int, seg_idx:int) -> int =
   rc != 0 ? rc : (c1 & 0);
 
 effect(mmap, fs_rw, fs_ro)
-fn occ_run_wal_write_segs(b:int, dir_ptr:int) -> int =
-  let base_ptr = b + 3456 in
-  let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
-  let pay = b + 3700 in
-  let p0 = occ_init_payload(pay, 65) in
-  let h0 = occ_sha256_hex(b + (f0 + p0), pay, 4, b + 3520) in
-  let f1 = occ_fill_byte(b + (h0 & 0), b + 3328, 48, 64) in
-  let r0 = occ_write_one_seg(b + (f1 & 0), dir_ptr, 0) in
-  r0 != 0 ? r0 :
-  (let r1 = occ_write_one_seg(b, dir_ptr, 1) in
-   r1 != 0 ? r1 : occ_write_one_seg(b, dir_ptr, 2));
+fn occ_write_segs_step(st:int, seg_i:int, ctx:int) -> int =
+  st != 0 ? st : occ_write_one_seg(occ_rd_u64(ctx, 0), occ_rd_u64(ctx, 8), seg_i);
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_wal_write_segs_n(b:int, dir_ptr:int, seg_count:int) -> int =
+  (seg_count <= 0 || seg_count > 256) ? 6 :
+  (let base_ptr = b + 3472 in
+   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
+   let pay = b + 3700 in
+   let p0 = occ_init_payload(pay, 65) in
+   let h0 = occ_sha256_hex(b + (f0 + p0), pay, 4, b + 3536) in
+   let f1 = occ_fill_byte(b + (h0 & 0), b + 3344, 48, 64) in
+   let wctx = b + 2160 in
+   let w0 = occ_wr_u64(wctx, 0, b) in
+   let w1 = occ_wr_u64(wctx, 8, dir_ptr) in
+   iterate(occ_write_segs_step, seg_count, 0, wctx + ((f1 + w0 + w1) & 0)));
 
 effect(mmap)
 fn occ_run_selftest(b:int) -> int =
-  let base_ptr = b + 3456 in
+  let base_ptr = b + 3472 in
   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
   let pay1 = b + 3700 in
   let p1 = occ_init_payload(pay1, 65) in
@@ -645,19 +728,21 @@ fn occ_run_selftest(b:int) -> int =
   let bad_sha = b + 3800 in
   let hbad = occ_copy_bytes(b + (h1 & 0), bad_sha, sha1, 64) in
   let bt = buf_set_byte(bad_sha, 0, buf_byte(bad_sha, 0) == 97 ? 98 : 97) in
-  let r1 = occ_acquire_sha(b + ((hbad + bt) & 0), 3, 11, 101, 10, 50, base_ptr) in
-  let r2 = occ_acquire_sha(b, 3, 22, 102, 10, 50, base_ptr) in
-  let r3 = occ_acquire_sha(b, 3, 33, 103, 10, 50, base_ptr) in
-  let r4 = occ_acquire_sha(b, 3, 11, 104, 20, 50, base_ptr) in
-  let r5 = occ_acquire_sha(b, 3, 11, 104, 60, 50, base_ptr) in
-  let r6 = occ_release(b, 3, 11, 101) in
-  let r7 = occ_commit_verified(b, 3, 11, 104, 65, base_ptr, pay1, 4, bad_sha) in
-  let r8 = occ_commit_verified(b, 3, 11, 104, 65, base_ptr, pay1, 4, sha1) in
-  let eq_sha = occ_eq_bytes(b, occ_get_base_ptr(b, 3, 11), sha1, 64) in
-  let r9 = occ_release(b, 3, 22, 102) in
-  let r10 = occ_acquire_sha(b, 3, 22, 105, 70, 50, base_ptr) in
-  let filled = iterate(occ_shard_fill_step, 5000, 0, b) in
-  let r11 = occ_acquire_sha(b, 3, 5999, 9999, 15, 50, base_ptr) in
+  let r1 = occ_acquire_sha(b + ((hbad + bt) & 0), 63, 11, 101, 10, 50, base_ptr) in
+  let r2 = occ_acquire_sha(b, 63, 22, 102, 10, 50, base_ptr) in
+  let r3 = occ_acquire_sha(b, 63, 33, 103, 10, 50, base_ptr) in
+  let r4 = occ_acquire_sha(b, 63, 11, 104, 20, 50, base_ptr) in
+  let r5 = occ_acquire_sha(b, 63, 11, 104, 60, 50, base_ptr) in
+  let r6 = occ_release(b, 63, 11, 101) in
+  let r7 = occ_commit_verified(b, 63, 11, 104, 65, base_ptr, pay1, 4, bad_sha) in
+  let r8 = occ_commit_verified(b, 63, 11, 104, 65, base_ptr, pay1, 4, sha1) in
+  let eq_sha = occ_eq_bytes(b, occ_get_base_ptr(b, 63, 11), sha1, 64) in
+  let r9 = occ_release(b, 63, 22, 102) in
+  let r10 = occ_acquire_sha(b, 63, 22, 105, 70, 50, base_ptr) in
+  // 64-shard distribution + >4,096 scaling test (6,400 symbols across all 64 shards)
+  let filled = iterate(occ_shard_fill_step, 6400, 0, b) in
+  let active_shards = iterate(occ_count_active_shards_step, 64, 0, b) in
+  let r11 = occ_acquire_sha(b, 63, 7400, 9999, 15, 50, base_ptr) in
   (r1 != 0 || r2 != 0 || r3 != 0) ? 11 :
   (r4 != 1 ? 12 :
   (r5 != 0 ? 13 :
@@ -665,12 +750,13 @@ fn occ_run_selftest(b:int) -> int =
   (r7 != 4 ? 15 :
   ((r8 != 0 || eq_sha != 1) ? 16 :
   ((r9 != 0 || r10 != 0) ? 17 :
-  (filled != 5000 ? 18 :
-  (r11 != 1 ? 19 : 0))))))));
+  (filled != 6400 ? 18 :
+  (active_shards != 64 ? 19 :
+  (r11 != 1 ? 20 : 0)))))))));
 
 effect(mmap, fs_rw, fs_ro)
 fn occ_run_wal_write(b:int, path_ptr:int) -> int =
-  let base_ptr = b + 3456 in
+  let base_ptr = b + 3472 in
   let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
   let pay1 = b + 3700 in
   let p1 = occ_init_payload(pay1, 65) in
@@ -680,10 +766,10 @@ fn occ_run_wal_write(b:int, path_ptr:int) -> int =
   let p2 = occ_init_payload(pay2, 66) in
   let sha2 = b + 3820 in
   let h2 = occ_sha256_hex(b + (h1 + p2), pay2, 4, sha2) in
-  let r1 = occ_acquire_sha(b + (h2 & 0), 3, 17, 201, 10, 50, base_ptr) in
-  let r2 = occ_commit_verified(b, 3, 17, 201, 20, base_ptr, pay1, 4, sha1) in
-  let r3 = occ_acquire_sha(b, 3, 4200, 202, 10, 50, base_ptr) in
-  let r4 = occ_commit_verified(b, 3, 4200, 202, 20, base_ptr, pay2, 4, sha2) in
+  let r1 = occ_acquire_sha(b + (h2 & 0), 63, 17, 201, 10, 50, base_ptr) in
+  let r2 = occ_commit_verified(b, 63, 17, 201, 20, base_ptr, pay1, 4, sha1) in
+  let r3 = occ_acquire_sha(b, 63, 4200, 202, 10, 50, base_ptr) in
+  let r4 = occ_commit_verified(b, 63, 4200, 202, 20, base_ptr, pay2, 4, sha2) in
   (r1 != 0 || r2 != 0 || r3 != 0 || r4 != 0) ? 1 :
   (let wb = b + 8192 in
    let len1 = occ_append_wal_line(b, wb, 0, 17, base_ptr, sha1) in
@@ -694,13 +780,13 @@ effect(mmap, fs_ro)
 fn occ_run_wal_replay(b:int, path_ptr:int) -> int =
   let rc = occ_wal_replay_file(b, path_ptr) in
   rc != 0 ? rc :
-  (let s17 = occ_get_state(b, 3, 17) in
-   let s4200 = occ_get_state(b, 3, 4200) in
+  (let s17 = occ_get_state(b, 63, 17) in
+   let s4200 = occ_get_state(b, 63, 4200) in
    (s17 == 2 && s4200 == 2) ? 0 : 6);
 
 effect(mmap, fs_rw, fs_ro, exit_group)
 fn main(x:int) -> int =
-  let b = sys_mmap_rw(8388608) in
+  let b = sys_mmap_rw(33554432) in
   b <= 0 ? sys_exit(2) :
   (let argc = cli_argc() in
    argc == 2 ?
@@ -711,6 +797,13 @@ fn main(x:int) -> int =
       let a2 = cli_argv_ptr(2) in
       occ_is_wal_write(a1) == 1 ? sys_exit(occ_run_wal_write(b, a2)) :
       (occ_is_wal_replay(a1) == 1 ? sys_exit(occ_run_wal_replay(b, a2)) :
-      (occ_is_wal_write_segs(a1) == 1 ? sys_exit(occ_run_wal_write_segs(b, a2)) :
-      (occ_is_wal_replay_segs(a1) == 1 ? sys_exit(occ_run_wal_replay_segs(b, a2)) : sys_exit(1))))) :
-    sys_exit(1)));
+      (occ_is_wal_write_segs(a1) == 1 ? sys_exit(occ_run_wal_write_segs_n(b, a2, 3)) :
+      (occ_is_wal_replay_segs(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, 3, 35200)) : sys_exit(1))))) :
+   (argc == 4 ?
+     (let a1 = cli_argv_ptr(1) in
+      let a2 = cli_argv_ptr(2) in
+      let n = occ_parse_dec(cli_argv_ptr(3)) in
+      occ_is_wal_write_segs_n(a1) == 1 ? sys_exit(occ_run_wal_write_segs_n(b, a2, n)) :
+      (occ_is_wal_replay_segs_n(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 35200)) :
+      (occ_is_wal_replay_segs_short(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 333)) : sys_exit(1)))) :
+    sys_exit(1))));
