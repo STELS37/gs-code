@@ -36,7 +36,7 @@ effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
   ctr_set(b2, 0, top + 1);
 
 
-effect(mmap) fn shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) -> int =
+effect(mmap) fn core_shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) -> int =
   let sh = mix64(sym_key) & 63 in
   let voff = sh * 8 in
   let hoff = 512 + sh * 8 in
@@ -178,7 +178,7 @@ effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
   let wit = tx_get(b, i, 48) in
   let sh = mix64(key) & 63 in
   let v = rd_u64(b, sh * 8) in
-  let ok = shard_commit(b, key, v, val) in
+  let ok = core_shard_commit(b, key, v, val) in
   ok == 0 ? (let _c = ctr_inc(b, 64, 1) in acc + (_c & 0)) :
   let sp = sym_put(b, key, val) in
   let tpos = ctr_get(b, 80) in
@@ -224,7 +224,7 @@ effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let val = rd_u64(b, 16384 + i * 16 + 8) in
   let sh = mix64(key) & 63 in
   let v = rd_u64(b, sh * 8) in
-  acc + shard_commit(b, key, v, val);
+  acc + core_shard_commit(b, key, v, val);
 
 effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
   let fd = sys_openat(0 - 100, b + 57344, 131072, 0) in
@@ -285,7 +285,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let head2 = replay_txlog(b2 + (ok_wr & 0), 97) in
   let ok_rec = (head2 == head1 && head1 != 0) ? 1 : 0 in
   let _u = sys_unlinkat(0 - 100, b2 + 57344, 0) in
-  let stale = shard_commit(b2, 1000, 0, 9999) in
+  let stale = core_shard_commit(b2, 1000, 0, 9999) in
   let ok_occ = stale == 0 ? 1 : 0 in
   let _es = emit_stats(b2 + (ok_occ & 0)) in
   let pass = (c_ok + q_ok + p_ok + r_ok + t0_ok + t1_ok + cf_ok + co_ok + q_abs + ok_idx + ok_lease + ok_wr + ok_rec + ok_occ) == 14 ? 1 : 0 in
