@@ -510,11 +510,13 @@
     {
       "id": "test-std-schema",
       "category": "std-and-services",
-      "source": "scripts/test-std-schema.py",
-      "tool": "python3",
+      "source": "tests/vectors/verify_std_schema.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-std-schema.py",
-        "std/schema_core.gs"
+        "tests/vectors/verify_std_schema.gs",
+        "tests/vectors/std_schema_golden.tsv",
+        "std/schema_core.gs",
+        "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -534,8 +536,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/test-std-schema.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/vss_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh tests/vectors/verify_std_schema.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active"
     },

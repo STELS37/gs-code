@@ -1,0 +1,17 @@
+domain	case_id	input_spec	expected	targets	notes
+std_schema	ini_crlf_ok	fmt=ini,crlf=1,bare_cr=0,empty_sec=0,unclosed_dq=0	0	x86_64-linux-elf64	INI CRLF accepted
+std_schema	ini_bare_cr_err	fmt=ini,crlf=0,bare_cr=1,empty_sec=0,unclosed_dq=0	105	x86_64-linux-elf64	INI bare CR rejected
+std_schema	ini_empty_sec_err	fmt=ini,crlf=0,bare_cr=0,empty_sec=1,unclosed_dq=0	105	x86_64-linux-elf64	INI empty [] section rejected
+std_schema	ini_unclosed_dq_err	fmt=ini,crlf=0,bare_cr=0,empty_sec=0,unclosed_dq=1	106	x86_64-linux-elf64	INI unclosed double quote rejected
+std_schema	json_depth_32_ok	fmt=json,depth=32,key_len=256	0	x86_64-linux-elf64	JSON depth 32 and max key 256 accepted
+std_schema	json_depth_65_err	fmt=json,depth=65,key_len=1	104	x86_64-linux-elf64	JSON nesting > 64 rejected
+std_schema	yaml_crlf_ok	fmt=yaml,bare_cr=0,empty_key=0,has_colon=1	0	x86_64-linux-elf64	YAML CRLF accepted
+std_schema	yaml_bare_cr_err	fmt=yaml,bare_cr=1,empty_key=0,has_colon=1	105	x86_64-linux-elf64	YAML bare CR rejected
+std_schema	yaml_empty_key_err	fmt=yaml,bare_cr=0,empty_key=1,has_colon=1	105	x86_64-linux-elf64	YAML : value rejected
+std_schema	yaml_missing_colon_err	fmt=yaml,bare_cr=0,empty_key=0,has_colon=0	105	x86_64-linux-elf64	YAML missing colon rejected
+std_schema	toml_crlf_ok	fmt=toml,bare_cr=0,empty_tbl=0,unclosed_arr=0	0	x86_64-linux-elf64	TOML CRLF accepted
+std_schema	toml_bare_cr_err	fmt=toml,bare_cr=1,empty_tbl=0,unclosed_arr=0	105	x86_64-linux-elf64	TOML bare CR rejected
+std_schema	toml_empty_tbl_err	fmt=toml,bare_cr=0,empty_tbl=1,unclosed_arr=0	105	x86_64-linux-elf64	TOML [] empty table rejected
+std_schema	toml_unclosed_arr_err	fmt=toml,bare_cr=0,empty_tbl=0,unclosed_arr=1	105	x86_64-linux-elf64	TOML [[arr] unclosed rejected
+std_schema	env_valid_ok	fmt=env,empty_key=0	0	x86_64-linux-elf64	ENV valid K=V accepted
+std_schema	env_empty_key_err	fmt=env,empty_key=1	105	x86_64-linux-elf64	ENV =val rejected

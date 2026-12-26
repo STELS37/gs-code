@@ -15,10 +15,13 @@ if [ -n "$STAGED_ADDED" ]; then
     echo "PRE-COMMIT FAIL (ZERO-FOREIGN-LANG FREEZE — write pure .gs):" >&2; printf '%s\n' "$BAD_FILES" >&2; exit 1
   fi
 fi
-# 3. Fast std/schema contract check when schema or its test is staged
+# 3. Fast std/schema contract check (pure-GS golden vectors, zero python3) when schema or its verifier is staged
 STAGED_ALL="$(git diff --cached --name-only)"
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|scripts/test-std-schema\.py)$' && [ -f "$ROOT/scripts/test-std-schema.py" ]; then
-  python3 "$ROOT/scripts/test-std-schema.py"
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|tests/vectors/verify_std_schema\.gs|tests/vectors/std_schema_golden\.tsv)$' && [ -f "$ROOT/tests/vectors/verify_std_schema.gs" ]; then
+  VSS_BIN="/tmp/gs-precommit-vss-$$.elf"
+  "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null; VSS_RC=$?
+  rm -f "$VSS_BIN"
+  [ "$VSS_RC" -eq 0 ] || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
 fi
 # 4. Fast zero-libc doctor check when available
 if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
