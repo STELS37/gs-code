@@ -43,7 +43,6 @@
 .gs-cache/cas/gs_impact.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_impact.gs	.gs-cache/cas/gs_impact.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_impact_engine.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/impact.gs	.gs-cache/cas/gs_impact_engine.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_land.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_land.gs	.gs-cache/cas/gs_land.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_lsp.elf	default	0	@GS_SEED@	--det-compile	tools/gs-lsp/gs_lsp.gs	.gs-cache/cas/gs_lsp.elf
 .gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs	.gs-cache/cas/gs_mcp_v2_bus_handler_gate.elf	--cli	--regions	0	--scalars	0
@@ -75,7 +74,6 @@
 .gs-cache/cas/gsd_3node_chaos_contract.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_3node_chaos_contract.gs	.gs-cache/cas/gsd_3node_chaos_contract.elf	--regions	0	--scalars	0
 .gs-cache/cas/gsd_5node_chaos_contract.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_5node_chaos_contract.gs	.gs-cache/cas/gsd_5node_chaos_contract.elf	--regions	0	--scalars	0
 .gs-cache/cas/gsd_admission_exporter.elf	default	0	@GS_SEED@	--det-compile	std/gsd_admission_exporter.gs	.gs-cache/cas/gsd_admission_exporter.elf
-.gs-cache/cas/gsd_chaos_accept_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs	.gs-cache/cas/gsd_chaos_accept_cli.elf	--cli
 .gs-cache/cas/gsd_cutover_canary_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs	.gs-cache/cas/gsd_cutover_canary_cli.elf	--cli
 .gs-cache/cas/gsd_e2e_pipeline.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_e2e_pipeline.gs	.gs-cache/cas/gsd_e2e_pipeline.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gsd_loop_server.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_loop_server.gs	.gs-cache/cas/gsd_loop_server.elf	--cli	--regions	0	--scalars	0
@@ -234,7 +232,6 @@
 .gs-cache/cas/gs_swarm_commit.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-commit/gs_swarm_commit.gs	.gs-cache/cas/gs_swarm_commit.elf	--dep	std/swarm_epoch.gs	--cli
 .gs-cache/cas/main.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/edge-proxy/main.gs	.gs-cache/cas/main.elf	--cli
 .gs-cache/cas/gs_game_60fps_exam.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/game-exam-60fps/gs_game_60fps_exam.gs	.gs-cache/cas/gs_game_60fps_exam.elf	--cli
-.gs-cache/cas/pqc_vpn_proto.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_proto.gs	.gs-cache/cas/pqc_vpn_proto.elf	--cli
 .gs-cache/cas/pqc_vpn_tun_probe.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_tun_probe.gs	.gs-cache/cas/pqc_vpn_tun_probe.elf	--cli
 .gs-cache/cas/pqc_vpn_udp_live.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_udp_live.gs	.gs-cache/cas/pqc_vpn_udp_live.elf	--cli
 .gs-cache/cas/gs_m52_chaos_harness.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/gs_m52_chaos_harness.gs	.gs-cache/cas/gs_m52_chaos_harness.elf	--cli
@@ -339,3 +336,6 @@
 .gs-cache/cas/de3_logistics_carrier_memory_reconcile_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_carrier_memory_reconcile_guard.gs	.gs-cache/cas/de3_logistics_carrier_memory_reconcile_guard.elf	--cli
 .gs-cache/cas/de3_logistics_manager_onboarding_reconcile_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_manager_onboarding_reconcile_guard.gs	.gs-cache/cas/de3_logistics_manager_onboarding_reconcile_guard.elf	--cli
 .gs-cache/cas/de3_logistics_outreach_oleg_provider_reprobe_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_outreach_oleg_provider_reprobe_guard.gs	.gs-cache/cas/de3_logistics_outreach_oleg_provider_reprobe_guard.elf	--cli
+.gs-cache/cas/de3_office_mail_cycle_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_mail_cycle_guard.gs	.gs-cache/cas/de3_office_mail_cycle_guard.elf	--cli
+.gs-cache/cas/de3_logistics_ati_publication_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_ati_publication_guard.gs	.gs-cache/cas/de3_logistics_ati_publication_guard.elf	--cli
+.gs-cache/cas/de3_office_executive_max_runtime_reconcile_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_executive_max_runtime_reconcile_guard.gs	.gs-cache/cas/de3_office_executive_max_runtime_reconcile_guard.elf	--cli
