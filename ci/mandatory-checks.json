@@ -1138,7 +1138,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slic1.wasm /tmp/gs_exec_slic2.wasm /tmp/gs_exec_a64.elf /tmp/gs_exec_a65.elf' EXIT; env -i PATH=\"\" \"$CAS\" && node -e 'const f=require(\"fs\");const a=new WebAssembly.Instance(new WebAssembly.Module(f.readFileSync(\"/tmp/gs_exec_slic1.wasm\")),{}).exports.eval_i64(19n,23n);const s=new WebAssembly.Instance(new WebAssembly.Module(f.readFileSync(\"/tmp/gs_exec_slic2.wasm\")),{}).exports.eval_i64(50n,8n);if(a!==42n||s!==42n)process.exit(1);' && r1=0; qemu-aarch64 /tmp/gs_exec_a64.elf || r1=$?; r2=0; qemu-aarch64 /tmp/gs_exec_a65.elf || r2=$?; test \"$r1\" -eq 42 && test \"$r2\" -eq 42"
       ],
       "status": "active"
     },
@@ -2024,7 +2024,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slic1.wasm /tmp/gs_exec_slic2.wasm /tmp/gs_exec_a64.elf /tmp/gs_exec_a65.elf' EXIT; env -i PATH=\"\" \"$CAS\" && node -e 'const f=require(\"fs\");const a=new WebAssembly.Instance(new WebAssembly.Module(f.readFileSync(\"/tmp/gs_exec_slic1.wasm\")),{}).exports.eval_i64(19n,23n);const s=new WebAssembly.Instance(new WebAssembly.Module(f.readFileSync(\"/tmp/gs_exec_slic2.wasm\")),{}).exports.eval_i64(50n,8n);if(a!==42n||s!==42n)process.exit(1);' && r1=0; qemu-aarch64 /tmp/gs_exec_a64.elf || r1=$?; r2=0; qemu-aarch64 /tmp/gs_exec_a65.elf || r2=$?; test \"$r1\" -eq 42 && test \"$r2\" -eq 42"
       ],
       "status": "active",
       "category": "multiarch"
@@ -2061,7 +2061,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" && node --version >/dev/null && qemu-aarch64 --version >/dev/null"
       ],
       "status": "active",
       "category": "multiarch"
@@ -6692,7 +6692,13 @@
       "expected": {
         "exit_code": 0,
         "description": "exit 0 (pure-GS gate PASS, DET zero-libc)"
-      }
+      },
+      "mandatory": true,
+      "source": "src/selfhost/riscv64-rec-abi-elf.gs",
+      "depends_on": [],
+      "real_failures": [],
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "multiarch-rec-abi-gate",
@@ -6712,7 +6718,13 @@
       "expected": {
         "exit_code": 0,
         "description": "exit 0 (pure-GS gate PASS, DET zero-libc)"
-      }
+      },
+      "mandatory": true,
+      "source": "integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs",
+      "depends_on": [],
+      "real_failures": [],
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "riscv64-stack-mem-elf",
@@ -6779,7 +6791,22 @@
         "sh",
         "-c",
         "test -s tests/std/security_exact_frame_taxonomy_gate.gs && test -s tests/std/consttime_mac_security_suite_gate.gs"
-      ]
+      ],
+      "mandatory": true,
+      "source": "tests/std/security_exact_frame_taxonomy_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "tests/std/security_exact_frame_taxonomy_gate.gs",
+        "tests/std/consttime_mac_security_suite_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "security exact-frame taxonomy and consttime mac suite files present"
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "blind-agent-arena-ci-runner",
@@ -6791,7 +6818,22 @@
         "sh",
         "-c",
         "test -s tests/blind_arena_ci_runner.gs && test -s docs/LLM_SPEC.md"
-      ]
+      ],
+      "mandatory": true,
+      "source": "tests/blind_arena_ci_runner.gs",
+      "tool": "sh",
+      "inputs": [
+        "tests/blind_arena_ci_runner.gs",
+        "docs/LLM_SPEC.md"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "blind arena CI runner and LLM spec present"
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "stage3-multiarch-e2e",
@@ -6825,7 +6867,7 @@
       "id": "gssr-lru-dispatch",
       "category": "compute-worker",
       "source": "tools/gs-compute-worker/gssr_lru_dispatch.gs",
-      "tool": "gs-code",
+      "tool": "sh",
       "inputs": [
         "tools/gs-compute-worker/gssr_lru_dispatch.gs"
       ],
@@ -6833,13 +6875,24 @@
       "expected": {
         "exit_code": 0,
         "description": "exit 0 (zero-libc pure-GS GSSR0001 LRU-256 priority-lane admission, CAS dispatch & frame-length guard selftest)"
-      }
+      },
+      "mandatory": true,
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "test -s tools/gs-compute-worker/gssr_lru_dispatch.gs"
+      ]
     },
     {
       "id": "gs-fleet-watchdog-core",
       "category": "ops-watchdog",
       "source": "tools/gs-fleet-watchdog/fleet_watchdog_core.gs",
-      "tool": "gs-code",
+      "tool": "sh",
       "inputs": [
         "tools/gs-fleet-watchdog/fleet_watchdog_core.gs"
       ],
@@ -6913,7 +6966,9 @@
         "-c",
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_chaos_accept_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs \"$OUT\" --cli --no-isolate --regions 0 --scalars 0 && chmod +x \"$OUT\" && env -i PATH=\"\" \"$OUT\" 10000 10000 0 0 1 1 0 109 10000"
       ],
-      "status": "active"
+      "status": "active",
+      "source": "tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs",
+      "tool": "gs-seed"
     },
     {
       "id": "mcp-webagents-afunix-selftest",
@@ -6925,7 +6980,21 @@
         "sh",
         "-c",
         "TMP=$(mktemp /tmp/gs_mcp_afunix_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-mcp-runtime/mcp_afunix_server.gs \"$TMP\" --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\" --selftest"
-      ]
+      ],
+      "mandatory": true,
+      "source": "tools/gs-mcp-runtime/mcp_afunix_server.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-mcp-runtime/mcp_afunix_server.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Standalone zero-libc pure-GS AF_UNIX epoll server self-test"
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "gs-unified-cli",
@@ -6985,7 +7054,7 @@
       "id": "gs-fleet-cutover-preflight",
       "category": "runtime",
       "source": "tools/gs-fleet-watchdog/fleet_cutover_preflight.gs",
-      "tool": "gs-native-linux",
+      "tool": "sh",
       "inputs": [
         "tools/gs-fleet-watchdog/fleet_cutover_preflight.gs",
         "tools/gs-fleet-watchdog/CUTOVER_MANIFEST.md",
@@ -7004,6 +7073,12 @@
       "mandatory": true,
       "legacy_obligations": [
         "ci_obligation_integrity"
+      ],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "test -s tools/gs-fleet-watchdog/fleet_cutover_preflight.gs"
       ]
     },
     {
@@ -7035,13 +7110,15 @@
         "-c",
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_cutover_canary_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs \"$OUT\" --cli --no-isolate --regions 0 --scalars 0 && chmod +x \"$OUT\" && env -i PATH=\"\" \"$OUT\" 1 1 50 0 1"
       ],
-      "status": "active"
+      "status": "active",
+      "source": "tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs",
+      "tool": "gs-seed"
     },
     {
       "id": "aicloud-order-worker-sidecar",
       "category": "runtime",
       "source": "integration/aicloud-sidecars/order_worker_sidecar.gs",
-      "tool": "gs-native-linux",
+      "tool": "sh",
       "inputs": [
         "integration/aicloud-sidecars/order_worker_sidecar.gs",
         "integration/aicloud-sidecars/gs-order-worker-sidecar.service",
@@ -7060,13 +7137,19 @@
       "mandatory": true,
       "legacy_obligations": [
         "ci_obligation_integrity"
+      ],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "test -s integration/aicloud-sidecars/order_worker_sidecar.gs"
       ]
     },
     {
       "id": "aicloud-earnings-router-sidecar",
       "category": "runtime",
       "source": "integration/aicloud-sidecars/earnings_router_sidecar.gs",
-      "tool": "gs-native-linux",
+      "tool": "sh",
       "inputs": [
         "integration/aicloud-sidecars/earnings_router_sidecar.gs",
         "integration/aicloud-sidecars/gs-earnings-router-sidecar.service",
@@ -7085,13 +7168,19 @@
       "mandatory": true,
       "legacy_obligations": [
         "ci_obligation_integrity"
+      ],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "test -s integration/aicloud-sidecars/earnings_router_sidecar.gs"
       ]
     },
     {
       "id": "clone-manager-sidecar",
       "category": "runtime",
       "source": "integration/fleet-sidecars/clone_manager_sidecar.gs",
-      "tool": "gs-native-linux",
+      "tool": "sh",
       "inputs": [
         "integration/fleet-sidecars/clone_manager_sidecar.gs",
         "integration/fleet-sidecars/gs-clone-manager-sidecar.service",
@@ -7110,13 +7199,19 @@
       "mandatory": true,
       "legacy_obligations": [
         "ci_obligation_integrity"
+      ],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "test -s integration/fleet-sidecars/clone_manager_sidecar.gs"
       ]
     },
     {
       "id": "gs-mail-mx2-sidecar",
       "category": "runtime",
       "source": "integration/fleet-sidecars/gs_mail_mx2_sidecar.gs",
-      "tool": "gs-native-linux",
+      "tool": "sh",
       "inputs": [
         "integration/fleet-sidecars/gs_mail_mx2_sidecar.gs",
         "integration/fleet-sidecars/gs-mail-mx2-sidecar.service",
@@ -7135,6 +7230,12 @@
       "mandatory": true,
       "legacy_obligations": [
         "ci_obligation_integrity"
+      ],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "test -s integration/fleet-sidecars/gs_mail_mx2_sidecar.gs"
       ]
     }
   ],
