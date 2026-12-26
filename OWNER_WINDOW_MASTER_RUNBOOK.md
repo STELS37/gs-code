@@ -136,3 +136,9 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 - Known owner-window blocker: de2_gs_bin=0 (`/usr/local/bin/gs` not deployed yet); `gs-native-linux.elf` de3 smoke rc=64 sz=990513B sha12=b4f01b907940.
 
 6. **Verified dry patch readiness & untracked baseline**: 3 dry unified patches (`repo <- live`, no rollback to `.sh`) verified via `git apply --check` individually and combined: `infra/gc-eph-audit.service` (471 B), `infra/gc-github-mirror.service` (388 B), `infra/gc-ssl-check.service` (318 B). Note 5 pre-existing untracked external files under `evolution/` (`atlas-boot.txt`, `atlas-debt.tsv`, `atlas-roadmap.tsv`, `atlas-summary.tsv`, `atlas-symbols.tsv`) before running owner-window cutover.
+
+### `/usr/local/bin/gs-code` Zero-Libc CLI Cutover Receipt (Wave 3 Ready, 2026-12-26)
+- Current live symlink (untouched until owner window): `/usr/local/bin/gs-code -> ../lib/node_modules/gs-code/src/cli.mjs`.
+- Verified zero-Node `native-linux` backend chain (`native-source-compiler-linux.elf` `8ec0dff71d8ab99f` -> `native-elf-scalar-link-linux.elf` `d6368e7fefa5bc85`) with `requires -> gs_linux_admission` and `gs-code/native-linux-executable-v1` JSON stdout emitter; `bootstrap/gs-seed.x86_64.elf` (`dd6881ad21b5ee4c`).
+- Dry-run matrix across all `12` `gs-code` checks in `ci/mandatory-checks.json` (`222` total, `env -i PATH=""`): `ok=12/12`, `det=12/12`, `zbad=0/12`, `json=12/12`, `adm=11/11`, `CI208_RC=2==2`, `FD_DELTA=0`.
+- Atomic symlink swap benchmark: `SWAP_MS=0.0483`, `ROLLBACK_MS=0.0336` (`<1 ms`, `RB_OK=True`); isolated cutover manifest `SHA256SUMS` verified `3/3 OK`, `ZBAD=0/3` (no new `SHA256SUMS` committed).
