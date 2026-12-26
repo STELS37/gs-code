@@ -1952,8 +1952,21 @@ case "$CMD" in
       fi
       exec "$_inc_bin" "$_entry" "$_out" --resolve-imports "$@"
     fi
-    # NOTE: scripts/pure-gs/gs_build.elf still invokes retired scripts/gs-selfhost-compile.sh;
-    # route builds directly through opt-in *.gss lowering -> .o32 CAS -> gs-seed --det-compile.
+    # Native zero-libc .o32 CAS fast-path (scripts/pure-gs/gs_build.gs):
+    # bypasses POSIX sh/sha256sum/grep on warm single-file pure hits (rc=200 -> fallback, rc=42 -> fail-closed).
+    if [ "${GS_O32_CAS:-1}" != "0" ] && [ -x "$ROOT/.gs-cache/cas/gs_build.elf" ] && [ -x "$ROOT/.gs-cache/cas/gs_chunk_cache.elf" ]; then
+      _gb_out=""
+      if [ "$#" -eq 3 ] && [ "$2" = "-o" ]; then _gb_out="$3"; elif [ "$#" -eq 2 ]; then _gb_out="$2"; fi
+      if [ -n "$_gb_out" ]; then
+        _gb_cdir="${GS_O32_CAS_DIR:-$ROOT/.gs-cache/o32-cas}/shared"
+        if [ -f "$_gb_cdir/.last_key" ] && [ ! "$ROOT/scripts/pure-gs/gs_build.gs" -nt "$ROOT/.gs-cache/cas/gs_build.elf" ] && [ ! "$ROOT/.gs-cache/cas/gs_chunk_cache.elf" -nt "$_gb_cdir/.last_key" ]; then
+          _gb_rc=0
+          env -i PATH="" "$ROOT/.gs-cache/cas/gs_build.elf" "$1" "$_gb_out" "$_gb_cdir" "$ROOT/.gs-cache/cas/gs_chunk_cache.elf" || _gb_rc=$?
+          [ "$_gb_rc" -eq 0 ] && exit 0
+          [ "$_gb_rc" -eq 42 ] && exit 42
+        fi
+      fi
+    fi
     if [ "$#" -ge 2 ] && [ -f "$1" ]; then
       _b_entry="$1"
       shift
