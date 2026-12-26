@@ -440,7 +440,7 @@ fn r61_emit_code_head(b:int) -> int =
   let o5 = r61_p32(b, o4, r61_mz(19, 0)) in
   let loop_head = o5 in
   let o6 = r61_p32(b, o5, r61_cmp_xi(19, 69)) in
-  let _j_end = r61_p32(b, 2432, o6) in
+  let _j_end = r61_p32(b, 2496, o6) in
   let o7 = o6 + 4 in
   let o8 = r61_mov32(b, o7, 20, r61_base() + 2560) in
   let o9 = r61_p32(b, o8, r61_lsl3(9, 19)) in
@@ -455,7 +455,7 @@ fn r61_emit_code_head(b:int) -> int =
   let o18 = r61_p32(b, o17, r61_mz(3, 0)) in
   let o19 = r61_p32(b, o18, r61_mz(4, 0)) in
   let o20 = r61_p32(b, o19, r61_svc()) in
-  let _j_par = r61_p32(b, 2436, o20) in
+  let _j_par = r61_p32(b, 2500, o20) in
   let o21 = o20 + 4 in
   let o22 = r61_p32(b, o21, r61_mz(8, 167)) in
   let o23 = r61_p32(b, o22, r61_mz(0, 38)) in
@@ -471,7 +471,7 @@ fn r61_emit_code_head(b:int) -> int =
   let o33 = r61_p32(b, o32, r61_lsl4(9, 21)) in
   let o34 = r61_p32(b, o33, r61_add_r(2, 2, 9)) in
   let o35 = r61_p32(b, o34, r61_svc()) in
-  let _lh = r61_p32(b, 2440, loop_head) in
+  let _lh = r61_p32(b, 2504, loop_head) in
   o35 + ((_j_end + _j_par + _lh) & 0);
 
 fn r61_emit_parent_and_exit(b:int, off:int) -> int =
@@ -480,7 +480,7 @@ fn r61_emit_parent_and_exit(b:int, off:int) -> int =
   let o1 = r61_p32(b, o0, r61_mz(0, 0)) in
   let o2 = r61_p32(b, o1, r61_svc()) in
   let par = o2 in
-  let j_par = r61_gb(b, 2436) + (r61_gb(b, 2437) << 8) + (r61_gb(b, 2438) << 16) + (r61_gb(b, 2439) << 24) in
+  let j_par = r61_gb(b, 2500) + (r61_gb(b, 2501) << 8) + (r61_gb(b, 2502) << 16) + (r61_gb(b, 2503) << 24) in
   let _pp = r61_p32(b, j_par, r61_cbnz(0, (par - j_par) / 4)) in
   let o3 = r61_p32(b, par, r61_mz(8, 260)) in
   let o4 = r61_mov32(b, o3, 1, r61_base() + 2048) in
@@ -538,10 +538,10 @@ fn r61_emit_tail(b:int, off:int) -> int =
   let o7 = r61_p32(b, o6, r61_mz(0, 1)) in
   let o8 = r61_p32(b, o7, r61_svc()) in
   let o9 = r61_p32(b, o8, r61_add_i(19, 19, 1)) in
-  let lh = r61_gb(b, 2440) + (r61_gb(b, 2441) << 8) + (r61_gb(b, 2442) << 16) + (r61_gb(b, 2443) << 24) in
+  let lh = r61_gb(b, 2504) + (r61_gb(b, 2505) << 8) + (r61_gb(b, 2506) << 16) + (r61_gb(b, 2507) << 24) in
   let o10 = r61_p32(b, o9, r61_b((lh - o9) / 4)) in
   let end_prog = o10 in
-  let j_end = r61_gb(b, 2432) + (r61_gb(b, 2433) << 8) + (r61_gb(b, 2434) << 16) + (r61_gb(b, 2435) << 24) in
+  let j_end = r61_gb(b, 2496) + (r61_gb(b, 2497) << 8) + (r61_gb(b, 2498) << 16) + (r61_gb(b, 2499) << 24) in
   let _pe = r61_patch_bcond(b, j_end, 10, end_prog) in
   let o11 = r61_p32(b, end_prog, r61_mz(8, 142)) in
   let o12 = r61_mov32(b, o11, 0, 4276215469) in
@@ -574,7 +574,7 @@ fn r61_emit_init_elf(b:int) -> int =
   let op_end = iterate(r61_emit_op_step, 17, h_end, b) in
   let p_end = r61_emit_parent_and_exit(b, op_end) in
   let t_end = r61_emit_tail(b, p_end) in
-  let _sc = iterate(r61_zero_all, 80, 0, b + 2368) in
+  let _sc = iterate(r61_zero_all, 128, 0, b + 2368) in
   (t_end < 2048 && _bf < 16384 && ((_z + _eh + _ph + _st + _tb + _sc) & 0) == 0) ? 16384 : (0 - t_end);
 
 
