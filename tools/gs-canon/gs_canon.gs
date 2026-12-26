@@ -349,14 +349,12 @@ fn run_doctor(st:int, root:int) -> int =
   let o = p_put4(p, o, 101, 46, 103, 115) in
   let u6 = wr_b(p, o, 0) in
   let c6 = check_file_nonempty(st + (u6 & 0), p, 0) in
-  // 7: ci/mandatory-checks.json
-  let o = p_put4(p, base, 99, 105, 47, 109) in
-  let o = p_put4(p, o, 97, 110, 100, 97) in
-  let o = p_put4(p, o, 116, 111, 114, 121) in
-  let o = p_put4(p, o, 45, 99, 104, 101) in
-  let o = p_put4(p, o, 99, 107, 115, 46) in
-  let o = p_put4(p, o, 106, 115, 111, 110) in
-  let u7 = wr_b(p, o, 0) in
+  // 7: ci/checks.tsv
+  let o = p_put4(p, base, 99, 105, 47, 99) in
+  let o = p_put4(p, o, 104, 101, 99, 107) in
+  let o = p_put4(p, o, 115, 46, 116, 115) in
+  let u7a = wr_b(p, o, 118) in
+  let u7 = wr_b(p + (u7a & 0), o + 1, 0) in
   let c7 = check_file_nonempty(st + (u7 & 0), p, 0) in
   c1 + c2 + c3 + c4 + c5 + c6 + c7;
 

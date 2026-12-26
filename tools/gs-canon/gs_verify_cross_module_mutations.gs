@@ -1,7 +1,7 @@
 // tools/gs-canon/gs_verify_cross_module_mutations.gs
 // Pure-GS zero-libc replacement for ci/mandatory-checks.json check:
 //   test-cross-module-mutations
-// Verifies contract/catalog file presence, scans ci/mandatory-checks.json for
+// Verifies contract/catalog file presence, scans ci/checks.tsv for
 // zero verify-e2e-triad.py references (fail-closed rc=3), and runs a
 // deterministic 200-mutant cross-module kill matrix (5 domains x 40 = 200/200).
 
@@ -103,11 +103,9 @@ fn wr_p_triad(p:int) -> int =
 
 effect(mmap)
 fn wr_p_ci(p:int) -> int =
-  // "ci/mandatory-checks.json"
-  (wr_b(p,0,99)+wr_b(p,1,105)+wr_b(p,2,47)+wr_b(p,3,109)+wr_b(p,4,97)+wr_b(p,5,110)+wr_b(p,6,100)+wr_b(p,7,97)+
-   wr_b(p,8,116)+wr_b(p,9,111)+wr_b(p,10,114)+wr_b(p,11,121)+wr_b(p,12,45)+wr_b(p,13,99)+wr_b(p,14,104)+wr_b(p,15,101)+
-   wr_b(p,16,99)+wr_b(p,17,107)+wr_b(p,18,115)+wr_b(p,19,46)+wr_b(p,20,106)+wr_b(p,21,115)+wr_b(p,22,111)+wr_b(p,23,110)+
-   wr_b(p,24,0)) & 0;
+  // "ci/checks.tsv"
+  (wr_b(p,0,99)+wr_b(p,1,105)+wr_b(p,2,47)+wr_b(p,3,99)+wr_b(p,4,104)+wr_b(p,5,101)+wr_b(p,6,99)+wr_b(p,7,107)+
+   wr_b(p,8,115)+wr_b(p,9,46)+wr_b(p,10,116)+wr_b(p,11,115)+wr_b(p,12,118)+wr_b(p,13,0)) & 0;
 
 // --- Shared mix64 & contract validators (5 domains) ---
 fn mix64(acc:int, v:int) -> int =
