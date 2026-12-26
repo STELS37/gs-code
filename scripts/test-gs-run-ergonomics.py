@@ -526,7 +526,25 @@ def main():
         assert pt[0] == 1 and pt[1] == pt[2] and pt[2] >= 288 and pt[7] == 1345467463, pt
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/29 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #30: v25 doctor --verify-runtime --json (pos 39/39 + isolated 1-file tamper 38/1 DOCTOR_RUNTIME_SUMS_FAIL)
+        dv_pos = subprocess.run([DRIVER, "doctor", "--verify-runtime", "--json", repo_root], cwd=repo_root, env=empty_env, capture_output=True, text=True)
+        assert dv_pos.returncode == 0, (dv_pos.returncode, dv_pos.stdout, dv_pos.stderr)
+        dvp = json.loads(dv_pos.stdout.strip())
+        assert dvp.get("status") == "PASS" and dvp.get("runtime_ok", 0) >= 39 and dvp.get("runtime_fail") == 0 and dvp.get("zero_libc") is True, dvp
+        t_doc = os.path.join(tmp, "doc_rt_tamper")
+        os.makedirs(os.path.join(t_doc, "selfhost-pure-gs"), exist_ok=True)
+        shutil.copytree(os.path.join(repo_root, "bootstrap"), os.path.join(t_doc, "bootstrap"))
+        shutil.copytree(os.path.join(repo_root, "selfhost-pure-gs/runtime"), os.path.join(t_doc, "selfhost-pure-gs/runtime"))
+        shutil.copytree(os.path.join(repo_root, "selfhost-pure-gs/src"), os.path.join(t_doc, "selfhost-pure-gs/src"))
+        with open(os.path.join(t_doc, "selfhost-pure-gs/runtime/build_and_test.sh"), "a") as tf:
+            tf.write("\n# tamper\n")
+        dv_neg = subprocess.run([DRIVER, "doctor", "--verify-runtime", "--json", t_doc], cwd=repo_root, env=empty_env, capture_output=True, text=True)
+        assert dv_neg.returncode == 1, (dv_neg.returncode, dv_neg.stdout, dv_neg.stderr)
+        dvn = json.loads(dv_neg.stdout.strip())
+        assert dvn.get("status") == "FAIL" and dvn.get("code") == "DOCTOR_RUNTIME_SUMS_FAIL" and dvn.get("runtime_fail") == 1 and dvn.get("runtime_ok") == dvp.get("runtime_ok") - 1, dvn
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/30 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
