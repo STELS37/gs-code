@@ -23,3 +23,9 @@ Single compact entry point for every agent entering any GS project. Query the li
 3. Never add `*_gate.gs` / `*_test.gs` / `*_soak.gs` / `*_verify.gs` / `*_harness.gs` inside `std/`.
 4. Keep `gs-atlas check` green on every commit.
 5. Canonical docs: [`docs/LLM_SPEC.md`](docs/LLM_SPEC.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/ROADMAP.md`](docs/ROADMAP.md).
+6. **Post-Quantum Cryptography (PQC-Only, mandatory since `2026-12-26 19:51 MSK`)**: zero pre-quantum vulnerable asymmetric schemes (`RSA`, `DH`, `ECDH`, `X25519`, `ECDSA`, `Ed25519`, `DSA`) in any new work (no permanent hybrid fallback). Allowed stack (strictly pure-GS, `DET=2/2`, `zero_libc=1`, 3-way multi-arch parity `x86_64 == aarch64 == wasm32`):
+   - **KEM (key exchange):** `ML-KEM-768` / `ML-KEM-1024` (FIPS 203).
+   - **Signatures:** `ML-DSA-65` / `ML-DSA-87` (FIPS 204) and/or `SLH-DSA` (FIPS 205) for releases, passports, commands, and node auth.
+   - **Hash / XOF foundation:** `SHA-3` / `SHAKE128` / `SHAKE256` (FIPS 202), `SHA-256` / `SHA-512`.
+   - **Symmetric:** `ChaCha20-Poly1305` (256-bit) / `AES-256`.
+   - Existing classical asymmetric modules (`X25519`, `Ed25519`, etc.) are **legacy / slated for full replacement** once pure-GS FIPS 202/203/204 are complete; no new development on them.
