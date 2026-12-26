@@ -1264,6 +1264,68 @@ def _build_mutants() -> list[Mutant]:
               '   (cnt == 1 ? rd64(b1, base) :',
               '   (cnt == 1 ? 1 :',
               'verify-symstore-incr-mut'),
+        # ---- Domain M: scripts/gs_mini_lower.py (6 mutations) ----
+        Mutant('M201', 'gs_mini_lower', 'scripts/gs_mini_lower.py', 'uleb128_neg_guard',
+              'Return empty bytes instead of raising LowerError on negative uleb128',
+              '    if val < 0:\n        raise LowerError(f"negative uleb128: {val}")',
+              '    if val < 0:\n        return b""',
+              'test-multiarch-gs-lower'),
+        Mutant('M202', 'gs_mini_lower', 'scripts/gs_mini_lower.py', 'uleb128_cont_bit',
+              'Corrupt ULEB128 continuation bit (0x80 -> 0x40)',
+              '            out.append(b | 0x80)',
+              '            out.append(b | 0x40)',
+              'test-multiarch-gs-lower'),
+        Mutant('M203', 'gs_mini_lower', 'scripts/gs_mini_lower.py', 'sleb128_sign_bit',
+              'Corrupt SLEB128 sign extension bit (0x40 -> 0x20)',
+              '        if (val == 0 and (byte & 0x40) == 0) or (val == -1 and (byte & 0x40) != 0):',
+              '        if (val == 0 and (byte & 0x20) == 0) or (val == -1 and (byte & 0x20) != 0):',
+              'test-multiarch-gs-lower'),
+        Mutant('M204', 'gs_mini_lower', 'scripts/gs_mini_lower.py', 'empty_module_guard',
+              'Disable empty .gs module fail-closed check',
+              '        if not fns:\n            raise LowerError("empty .gs module: expected at least one fn")',
+              '        if False:\n            raise LowerError("empty .gs module: expected at least one fn")',
+              'test-multiarch-gs-lower'),
+        Mutant('M205', 'gs_mini_lower', 'scripts/gs_mini_lower.py', 'unterminated_block_guard',
+              'Return partial block instead of raising LowerError on EOF',
+              '            if t.kind == "EOF":\n                raise LowerError("unterminated block \'{\'")',
+              '            if t.kind == "EOF":\n                return stmts',
+              'test-multiarch-gs-lower'),
+        Mutant('M206', 'gs_mini_lower', 'scripts/gs_mini_lower.py', 'parse_mut_kw_skip',
+              'Drop mut keyword handling in let declarations',
+              '                if self.peek().kind == "KW" and self.peek().val == "mut":',
+              '                if False:',
+              'test-multiarch-gs-lower'),
+        # ---- Domain M: scripts/frame_session_pool.py (6 mutations) ----
+        Mutant('M207', 'frame_session_pool', 'scripts/frame_session_pool.py', 'sha256_mismatch_guard',
+              'Bypass binary SHA-256 verification check',
+              '    if actual != expected_sha256.lower():',
+              '    if False:',
+              'verify-frame-session-pool-mut'),
+        Mutant('M208', 'frame_session_pool', 'scripts/frame_session_pool.py', 'frame_len_guard',
+              'Allow oversized frames (!= -> <)',
+              '    if len(frame) != expected_len:',
+              '    if len(frame) < expected_len:',
+              'verify-frame-session-pool-mut'),
+        Mutant('M209', 'frame_session_pool', 'scripts/frame_session_pool.py', 'frame_slots_guard',
+              'Bypass slot_count mismatch check',
+              '    if slot_count != expected_slots:',
+              '    if False:',
+              'verify-frame-session-pool-mut'),
+        Mutant('M210', 'frame_session_pool', 'scripts/frame_session_pool.py', 'frame_flags_guard',
+              'Bypass frame flags mismatch check',
+              '    if flags != expected_flags:',
+              '    if False:',
+              'verify-frame-session-pool-mut'),
+        Mutant('M211', 'frame_session_pool', 'scripts/frame_session_pool.py', 'read_timeout_guard',
+              'Bypass deadline check in _read_exact',
+              'def _read_exact(fd: int, n: int, deadline: float) -> bytes:\n    buf = bytearray()\n    while len(buf) < n:\n        rem = deadline - time.monotonic()\n        if rem <= 0:',
+              'def _read_exact(fd: int, n: int, deadline: float) -> bytes:\n    buf = bytearray()\n    while len(buf) < n:\n        rem = deadline - time.monotonic()\n        if False:',
+              'verify-frame-session-pool-mut'),
+        Mutant('M212', 'frame_session_pool', 'scripts/frame_session_pool.py', 'eof_short_read_guard',
+              'Disable EOF detection on short read in _read_exact',
+              '        if not chunk:\n            raise EOFError(',
+              '        if len(chunk) < 0:\n            raise EOFError(',
+              'verify-frame-session-pool-mut'),
     ]
 
 
@@ -1385,6 +1447,98 @@ def _apply_json_mutator(path: Path, kind: str) -> None:
 _SESSION_LOOP_RUNNER = '\nimport os, struct, subprocess, sys, tempfile, time\nfrom pathlib import Path\n\niso = Path(sys.argv[1])\ndriver = iso / "selfhost-pure-gs" / "bin" / "gs_driver_p3.elf"\nsess_lib = iso / "std" / "session_loop.gs"\ngame_gs = iso / "examples" / "universal-game-exam" / "game_session.gs"\ngame_core = iso / "examples" / "universal-game-exam" / "game_core.elf"\n\nwith tempfile.TemporaryDirectory(prefix="gs_mut_sloop_") as td:\n    bundle = Path(td) / "bundle.gs"\n    bundle.write_bytes(sess_lib.read_bytes() + game_gs.read_bytes())\n    elf = Path(td) / "sess.elf"\n    res = subprocess.run(\n        [str(driver), "--det-compile", str(bundle), str(elf), "--cli", "--no-isolate"],\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,\n        env={"PATH": "/usr/bin:/bin"},\n    )\n    assert res.returncode == 0, f"compile failed: {res.stderr} {res.stdout}"\n    os.chmod(elf, 0o755)\n    r = subprocess.run([str(elf)], input=b"", stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 0, f"clean_eof rc={r.returncode} != 0"\n    r = subprocess.run([str(elf)], input=b"\\x40\\x00\\x00\\x00", stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 2, f"trunc_hdr rc={r.returncode} != 2"\n    r = subprocess.run([str(elf)], input=struct.pack("<II", 64, 0) + b"\\x00" * 100, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 2, f"trunc_payload rc={r.returncode} != 2"\n    r = subprocess.run([str(elf)], input=struct.pack("<II", 63, 0), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 3, f"bad_slot_count rc={r.returncode} != 3"\n    r = subprocess.run([str(elf)], input=struct.pack("<II", 64, 1), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 3, f"bad_flags rc={r.returncode} != 3"\n    req = [0] * 64\n    req[0] = 3\n    cold = subprocess.run([str(game_core)], input=struct.pack("<II64i", 64, 0, *req), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, check=True)\n    raw_req = struct.pack("<II64i", 64, 0, *req)\n    proc = subprocess.Popen([str(elf)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={})\n    try:\n        proc.stdin.write(raw_req[:3]); proc.stdin.flush(); time.sleep(0.01)\n        proc.stdin.write(raw_req[3:11]); proc.stdin.flush(); time.sleep(0.01)\n        proc.stdin.write(raw_req[11:]); proc.stdin.flush()\n        import select\n        out = b""\n        deadline = time.monotonic() + 3.0\n        while len(out) < 256:\n            rem = deadline - time.monotonic()\n            assert rem > 0, f"partial_io timeout: {len(out)}/256"\n            rdy, _, _ = select.select([proc.stdout], [], [], rem)\n            assert rdy, f"partial_io timeout: {len(out)}/256"\n            ch = os.read(proc.stdout.fileno(), 256 - len(out))\n            assert ch, f"short read: {len(out)}/256"\n            out += ch\n        assert out == cold.stdout, "partial_io parity mismatch"\n        proc.stdin.close()\n        assert proc.wait(timeout=5) == 0, f"partial_io exit rc={proc.returncode}"\n    finally:\n        if proc.poll() is None:\n            proc.kill()\n    if Path("/dev/full").exists():\n        with open("/dev/full", "wb") as df:\n            r = subprocess.run([str(elf)], input=raw_req, stdout=df, stderr=subprocess.PIPE, env={}, timeout=5)\n        assert r.returncode == 4, f"write_err rc={r.returncode} != 4"\nprint("SESSION_LOOP_MUT_PASS")\n'
 _SYMSTORE_INCR_RUNNER = '\nimport os, subprocess, sys, tempfile\nfrom pathlib import Path\n\niso = Path(sys.argv[1])\nseed = iso / "bootstrap" / "gs-seed.x86_64.elf"\nsrc = iso / "tools" / "gs-symbol-store" / "gs_symstore_engine.gs"\nHASH_MOD = 2147483647\nHASH_MUL = 65599\n\ndef norm_hash(x):\n    r = x % HASH_MOD\n    return r + HASH_MOD if r < 0 else r\n\ndef mix_step(acc, val):\n    return norm_hash((norm_hash(acc) * HASH_MUL) + norm_hash(val) + 17)\n\ndef combine_pair(a, b):\n    a, b = norm_hash(a), norm_hash(b)\n    lo, hi = (a, b) if a <= b else (b, a)\n    h = mix_step(mix_step(911382323, lo), hi)\n    return 1 if h == 0 else h\n\ndef ref_shard_root(vals):\n    if not vals:\n        return 1\n    s = sorted(vals)\n    acc = s[0]\n    for v in s[1:]:\n        acc = combine_pair(acc, v)\n    return acc\n\nwith tempfile.TemporaryDirectory(prefix="gs_mut_symi_") as td:\n    elf = Path(td) / "engine.elf"\n    res = subprocess.run(\n        [str(seed), "--det-compile", str(src), str(elf), "--cli", "--no-isolate"],\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,\n        env={"PATH": "/usr/bin:/bin"},\n    )\n    assert res.returncode == 0, f"compile failed: {res.stderr} {res.stdout}"\n    os.chmod(elf, 0o755)\n    st = subprocess.run([str(elf), "--self-test"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)\n    assert st.returncode == 0 and "PASS 7" in st.stdout, f"selftest failed rc={st.returncode} out={st.stdout}"\n    store = Path(td) / "store"\n    proc = subprocess.Popen([str(elf), "serve", str(store)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)\n    try:\n        def patch(sym_id, body_hash):\n            line = f"PATCH {sym_id} 1 101 1 1 {body_hash} -1 -1 -1 -1 {1000 + sym_id + body_hash} 0\\n"\n            proc.stdin.write(line); proc.stdin.flush()\n            resp = proc.stdout.readline().strip().split()\n            assert resp and resp[0] == "OK", f"PATCH failed: {resp}"\n            return int(resp[4]), int(resp[5])\n        syms = {}\n        for sid_sym, bh in [(0, 9000), (64, 100), (128, 5000), (192, 50)]:\n            sroot, sh = patch(sid_sym, bh)\n            syms[sid_sym] = sh\n            exp = ref_shard_root(list(syms.values()))\n            assert sroot == exp, f"insert sym={sid_sym}: got sroot={sroot} exp={exp}"\n        sroot, sh = patch(128, 1)\n        syms[128] = sh\n        assert sroot == ref_shard_root(list(syms.values())), "update_left mismatch"\n        sroot, sh = patch(192, 999999)\n        syms[192] = sh\n        assert sroot == ref_shard_root(list(syms.values())), "update_right mismatch"\n        proc.stdin.write("REPLAY 1\\n"); proc.stdin.flush()\n        rr = proc.stdout.readline().strip().split()\n        assert rr and rr[0] == "OK", f"REPLAY failed: {rr}"\n        proc.stdin.close()\n        assert proc.wait(timeout=10) == 0\n    finally:\n        if proc.poll() is None:\n            proc.kill()\nprint("SYMSTORE_INCR_MUT_PASS")\n'
 
+_GS_MINI_LOWER_RUNNER = r"""
+import sys
+from pathlib import Path
+iso = Path(sys.argv[1])
+sys.path.insert(0, str(iso / "scripts"))
+import gs_mini_lower as gml
+
+# 1. negative uleb128 guard
+try:
+    gml.encode_uleb128(-1)
+    raise AssertionError("encode_uleb128(-1) must raise LowerError")
+except gml.LowerError:
+    pass
+
+# 2. uleb128 continuation bit
+assert gml.encode_uleb128(128) == bytes([0x80, 0x01]), f"uleb(128)={gml.encode_uleb128(128)!r}"
+
+# 3. canonical sleb128 sign bit
+assert gml.encode_sleb128(63) == bytes([0x3F]), f"sleb(63)={gml.encode_sleb128(63)!r}"
+assert gml.encode_sleb128(64) == bytes([0xC0, 0x00]), f"sleb(64)={gml.encode_sleb128(64)!r}"
+assert gml.encode_sleb128(-1) == bytes([0x7F]), f"sleb(-1)={gml.encode_sleb128(-1)!r}"
+assert gml.encode_sleb128(-64) == bytes([0x40]), f"sleb(-64)={gml.encode_sleb128(-64)!r}"
+
+# 4. empty module & unterminated block fail-closed guards
+for label, src in [("empty_module", ""), ("unterminated_block", "fn f() -> int { return 1;")]:
+    try:
+        gml._Parser(gml.tokenize(src)).parse_module()
+        raise AssertionError(f"{label} must raise LowerError")
+    except gml.LowerError:
+        pass
+
+# 5. let mut parsing succeeds
+fns = gml._Parser(gml.tokenize("fn f(n: int) -> int { let mut x: int = n; x = x + 1; return x; }")).parse_module()
+assert len(fns) == 1 and fns[0].name == "f"
+print("GS_MINI_LOWER_MUT_OK")
+"""
+
+_FRAME_POOL_RUNNER = r"""
+import os, struct, sys, tempfile, time
+from pathlib import Path
+iso = Path(sys.argv[1])
+sys.path.insert(0, str(iso / "scripts"))
+import frame_session_pool as fsp
+
+with tempfile.NamedTemporaryFile(delete=False) as tf:
+    tf.write(b"payload")
+    tp = Path(tf.name)
+try:
+    try:
+        fsp.verify_binary_sha256(tp, "0" * 64)
+        raise AssertionError("sha256 mismatch did not raise BinaryIntegrityError")
+    except fsp.BinaryIntegrityError:
+        pass
+finally:
+    tp.unlink(missing_ok=True)
+
+good = struct.pack("<IIii", 2, 0, 10, 20)
+fsp.validate_frame(good, 2, 0)
+for name, buf, slots, flags in [
+    ("oversized", good + b"\x00", 2, 0),
+    ("bad_slots", struct.pack("<IIii", 3, 0, 10, 20), 2, 0),
+    ("bad_flags", struct.pack("<IIii", 2, 1, 10, 20), 2, 0),
+]:
+    try:
+        fsp.validate_frame(buf, slots, flags)
+        raise AssertionError(f"{name} did not raise FrameProtocolError")
+    except fsp.FrameProtocolError:
+        pass
+
+r_fd, w_fd = os.pipe()
+try:
+    try:
+        fsp._read_exact(r_fd, 4, time.monotonic() - 1.0)
+        raise AssertionError("expired deadline did not raise FrameTimeoutError")
+    except fsp.FrameTimeoutError:
+        pass
+    os.write(w_fd, b"ab")
+    os.close(w_fd)
+    w_fd = -1
+    try:
+        fsp._read_exact(r_fd, 4, time.monotonic() + 2.0)
+        raise AssertionError("short EOF did not raise EOFError")
+    except EOFError:
+        pass
+finally:
+    if w_fd >= 0:
+        os.close(w_fd)
+    os.close(r_fd)
+print("FRAME_POOL_MUT_OK")
+"""
+
+
 def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
     if check_id == "test-std-office-exact-contract":
         cmd = ["python3", "scripts/test-std-office-exact-contract.py"]
@@ -1418,6 +1572,10 @@ def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
         cmd = ["python3", "scripts/verify-ternary-and-chain.py"]
     elif check_id == "verify-symstore-incr-mut":
         cmd = ["python3", "-c", _SYMSTORE_INCR_RUNNER, str(iso)]
+    elif check_id == "test-multiarch-gs-lower":
+        cmd = ["python3", "-c", _GS_MINI_LOWER_RUNNER, str(iso)]
+    elif check_id == "verify-frame-session-pool-mut":
+        cmd = ["python3", "-c", _FRAME_POOL_RUNNER, str(iso)]
     else:
         raise ValueError(f"unknown check_id: {check_id}")
     return subprocess.run(cmd, cwd=str(iso), capture_output=True, text=True, timeout=120)
@@ -1478,6 +1636,11 @@ def _run_single_mutant(m: Mutant) -> dict:
         ref_files.append("scripts/verify-ternary-and-chain.py")
     elif m.check_id == "verify-symstore-incr-mut":
         copy_dirs.add("tools")
+    elif m.check_id == "test-multiarch-gs-lower":
+        copy_dirs.update({"scripts", "ci"})
+        ref_files.extend(["scripts/test-multiarch-gs-lower.py", "scripts/gs-target-emit.py", "ci/platform-capabilities.json"])
+    elif m.check_id == "verify-frame-session-pool-mut":
+        copy_dirs.add("scripts")
 
     with tempfile.TemporaryDirectory(prefix=f"gs_mut100_{m.mid}_") as td:
         iso = _make_isolated_root(Path(td), copy_dirs, ref_files)
@@ -1664,6 +1827,11 @@ def main() -> int:
                 "src/selfhost/record-emitter.gs",
                 "scripts/verify-ternary-and-chain.py",
                 "tools/gs-symbol-store/gs_symstore_engine.gs",
+                "scripts/gs_mini_lower.py",
+                "scripts/gs-target-emit.py",
+                "scripts/test-multiarch-gs-lower.py",
+                "ci/platform-capabilities.json",
+                "scripts/frame_session_pool.py",
             ],
         )
         for dom, cid in [
@@ -1682,6 +1850,8 @@ def main() -> int:
             ("session_loop", "verify-session-loop-mut"),
             ("record_emitter", "verify-rs-hop256-mut"),
             ("symstore_incr", "verify-symstore-incr-mut"),
+            ("gs_mini_lower", "test-multiarch-gs-lower"),
+            ("frame_session_pool", "verify-frame-session-pool-mut"),
         ]:
             if dom in domains:
                 p = _run_check(iso, cid)
