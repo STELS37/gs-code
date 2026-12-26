@@ -5,76 +5,63 @@
 // Built-in harness runs 30 concurrent abstract AF_UNIX clients (28 valid GSD1 OCC RPCs + 2 malformed-frame rejects),
 // verifies exact framing, EAGAIN/EOF draining, monotonic latency percentiles, and zero FD leaks (active == 0 && rem == 0).
 
-effect(mmap)
-fn gr_wr_u16_be(b:int, off:int, v:int) -> int =
+effect(mmap) fn gr_wr_u16_be(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, (v >> 8) & 255) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, v & 255) : 0 in
   z1 != 999999999 ? 0 : 0;
 
-effect(mmap)
-fn gr_rd_u16_be(b:int, off:int) -> int =
+effect(mmap) fn gr_rd_u16_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
-effect(mmap)
-fn gr_wr_u32_be(b:int, off:int, v:int) -> int =
+effect(mmap) fn gr_wr_u32_be(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, (v >> 24) & 255) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 16) & 255) : 0 in
   let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 8) & 255) : 0 in
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, v & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
-effect(mmap)
-fn gr_rd_u32_be(b:int, off:int) -> int =
+effect(mmap) fn gr_rd_u32_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 24) |
   ((buf_byte(b, off + 1) & 255) << 16) |
   ((buf_byte(b, off + 2) & 255) << 8) |
   (buf_byte(b, off + 3) & 255);
 
-effect(mmap)
-fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
+effect(mmap) fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
   let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
-effect(mmap)
-fn gr_rd_u32_le(b:int, off:int) -> int =
+effect(mmap) fn gr_rd_u32_le(b:int, off:int) -> int =
   (buf_byte(b, off) & 255) |
   ((buf_byte(b, off + 1) & 255) << 8) |
   ((buf_byte(b, off + 2) & 255) << 16) |
   ((buf_byte(b, off + 3) & 255) << 24);
 
-effect(mmap)
-fn gr_wr64(b:int, off:int, v:int) -> int =
+effect(mmap) fn gr_wr64(b:int, off:int, v:int) -> int =
   let z0 = gr_wr_u32_le(b, off, v & 4294967295) in
   let z1 = gr_wr_u32_le(b, off + 4, (v >> 32) & 4294967295) in
   (z0 + z1) * 0;
 
-effect(mmap)
-fn gr_rd64(b:int, off:int) -> int =
+effect(mmap) fn gr_rd64(b:int, off:int) -> int =
   gr_rd_u32_le(b, off) | (gr_rd_u32_le(b, off + 4) << 32);
 
-effect(mmap)
-fn gr_inc(b:int, off:int, delta:int) -> int =
+effect(mmap) fn gr_inc(b:int, off:int, delta:int) -> int =
   gr_wr64(b, off, gr_rd64(b, off) + delta);
 
-effect(mmap)
-fn gr_pack_ev(b:int, off:int, events:int, data:int) -> int =
+effect(mmap) fn gr_pack_ev(b:int, off:int, events:int, data:int) -> int =
   let z0 = gr_wr_u32_le(b, off, events) in
   let z1 = gr_wr64(b, off + 4, data) in
   (z0 + z1) * 0;
 
-effect(mmap)
-fn gr_ev_events(b:int, idx:int) -> int =
+effect(mmap) fn gr_ev_events(b:int, idx:int) -> int =
   gr_rd_u32_le(b, 64 + idx * 12);
 
-effect(mmap)
-fn gr_ev_data(b:int, idx:int) -> int =
+effect(mmap) fn gr_ev_data(b:int, idx:int) -> int =
   gr_rd64(b, 64 + idx * 12 + 4);
 
-effect(mmap)
-fn gr_init_slot_step(b:int, step_i:int) -> int =
+effect(mmap) fn gr_init_slot_step(b:int, step_i:int) -> int =
   let i = gr_rd64(b, 2720) in
   let z0 = gr_wr64(b, 1024 + i * 8, -1) in
   let z1 = gr_wr64(b, 1536 + i * 8, -1) in
@@ -83,15 +70,13 @@ fn gr_init_slot_step(b:int, step_i:int) -> int =
   let z4 = gr_wr64(b, 2720, i + 1) in
   b + (z0 + z1 + z2 + z3 + z4) * 0;
 
-effect(mmap)
-fn gr_init_tables(b:int) -> int =
+effect(mmap) fn gr_init_tables(b:int) -> int =
   let z0 = gr_wr64(b, 2560, 0) + gr_wr64(b, 2568, 0) + gr_wr64(b, 2576, 0) + gr_wr64(b, 2584, 0) in
   let z1 = gr_wr64(b, 2592, 0) + gr_wr64(b, 2600, 0) + gr_wr64(b, 2608, 0) + gr_wr64(b, 2616, 0) in
   let z2 = gr_wr64(b, 2744, 0) + gr_wr64(b, 2752, 0) + gr_wr64(b, 2720, 0) + gr_wr64(b, 28736, 0) + gr_wr64(b, 30712, 0) in
   iterate(gr_init_slot_step, 64, b + (z0 + z1 + z2) * 0);
 
-effect(mmap)
-fn gr_find_free_slot_step(b:int, step_i:int) -> int =
+effect(mmap) fn gr_find_free_slot_step(b:int, step_i:int) -> int =
   let i = gr_rd64(b, 2720) in
   let cur = gr_rd64(b, 2728) in
   let found = (cur < 0 && gr_rd64(b, 1024 + i * 8) < 0) ? i : cur in
@@ -99,14 +84,12 @@ fn gr_find_free_slot_step(b:int, step_i:int) -> int =
   let z1 = gr_wr64(b, 2720, i + 1) in
   b + (z0 + z1) * 0;
 
-effect(mmap)
-fn gr_find_free_slot(b:int) -> int =
+effect(mmap) fn gr_find_free_slot(b:int) -> int =
   let z = gr_wr64(b, 2720, 0) + gr_wr64(b, 2728, -1) in
   let b1 = iterate(gr_find_free_slot_step, 64, b + z * 0) in
   gr_rd64(b1, 2728);
 
-effect(mmap)
-fn gr_fill_afunix_addr(b:int) -> int =
+effect(mmap) fn gr_fill_afunix_addr(b:int) -> int =
   let z0 = buf_set_byte(b, 0, 1) in
   let z1 = buf_set_byte(b, 1, 0) in
   let z2 = buf_set_byte(b, 2, 0) in
@@ -127,15 +110,13 @@ fn gr_fill_afunix_addr(b:int) -> int =
   let zh = buf_set_byte(b, 17, 112) in
   18 + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + za + zb + zc + zd + ze + zf + zg + zh) * 0;
 
-effect(clock_gettime, mmap)
-fn gr_clock_ns(b:int, off:int) -> int =
+effect(clock_gettime, mmap) fn gr_clock_ns(b:int, off:int) -> int =
   let r = sys_clock_gettime(1, b + off) in
   let sec = gr_rd64(b, off) in
   let nsec = gr_rd64(b, off + 8) in
   r == 0 ? (sec * 1000000000 + nsec) : -1;
 
-effect(mmap)
-fn gr_lat_record(b:int, dt_ns:int) -> int =
+effect(mmap) fn gr_lat_record(b:int, dt_ns:int) -> int =
   let c = gr_rd64(b, 28736) in
   (c >= 0 && c < 64 && dt_ns >= 0) ? (
     let z0 = gr_wr64(b, 29696 + c * 8, dt_ns) in
@@ -143,8 +124,7 @@ fn gr_lat_record(b:int, dt_ns:int) -> int =
     (z0 + z1) * 0
   ) : 0;
 
-effect(mmap)
-fn gr_lat_swap_step(b:int, step_i:int) -> int =
+effect(mmap) fn gr_lat_swap_step(b:int, step_i:int) -> int =
   let j = gr_rd64(b, 28752) in
   let lim = gr_rd64(b, 28736) - 1 in
   let z_next = gr_wr64(b, 28752, j + 1) in
@@ -155,18 +135,15 @@ fn gr_lat_swap_step(b:int, step_i:int) -> int =
     b + (z_next + zs) * 0
   );
 
-effect(mmap)
-fn gr_lat_sort_pass(b:int, step_i:int) -> int =
+effect(mmap) fn gr_lat_sort_pass(b:int, step_i:int) -> int =
   let z0 = gr_wr64(b, 28752, 0) in
   iterate(gr_lat_swap_step, 63, b + z0 * 0);
 
-effect(mmap)
-fn gr_lat_sort(b:int) -> int =
+effect(mmap) fn gr_lat_sort(b:int) -> int =
   let c = gr_rd64(b, 28736) in
   c <= 1 ? 0 : (let b1 = iterate(gr_lat_sort_pass, 64, b) in (b1 - b1));
 
-effect(mmap)
-fn gr_lat_pct(b:int, pct:int) -> int =
+effect(mmap) fn gr_lat_pct(b:int, pct:int) -> int =
   let c = gr_rd64(b, 28736) in
   c <= 0 ? -1 : (
     let idx = (c * pct) / 100 in
@@ -174,8 +151,7 @@ fn gr_lat_pct(b:int, pct:int) -> int =
     gr_rd64(b, 29696 + ci * 8)
   );
 
-effect(net_tcp, close, mmap)
-fn gr_afunix_listen(b:int, backlog:int) -> int =
+effect(net_tcp, close, mmap) fn gr_afunix_listen(b:int, backlog:int) -> int =
   let lfd = sys_socket(1, 1 | 2048 | 524288, 0) in
   lfd < 0 ? lfd : (
     let alen = gr_fill_afunix_addr(b) in
@@ -189,21 +165,17 @@ fn gr_afunix_listen(b:int, backlog:int) -> int =
     )
   );
 
-effect(net_tcp, mmap)
-fn gr_epoll_open(flags:int) -> int =
+effect(net_tcp, mmap) fn gr_epoll_open(flags:int) -> int =
   sys_epoll_create1(524288 | flags);
 
-effect(net_tcp, mmap)
-fn gr_epoll_add(b:int, efd:int, fd:int, events:int, data:int) -> int =
+effect(net_tcp, mmap) fn gr_epoll_add(b:int, efd:int, fd:int, events:int, data:int) -> int =
   let z = gr_pack_ev(b, 48, events, data) in
   sys_epoll_ctl(efd, 1, fd, b + 48 + z * 0);
 
-effect(net_tcp, mmap)
-fn gr_epoll_del(efd:int, fd:int) -> int =
+effect(net_tcp, mmap) fn gr_epoll_del(efd:int, fd:int) -> int =
   sys_epoll_ctl(efd, 2, fd, 0);
 
-effect(net_tcp, close, mmap)
-fn gr_close_slot(b:int, efd:int, slot:int, is_eof:int) -> int =
+effect(net_tcp, close, mmap) fn gr_close_slot(b:int, efd:int, slot:int, is_eof:int) -> int =
   let fd = gr_rd64(b, 1024 + slot * 8) in
   fd < 0 ? 0 : (
     let z0 = gr_epoll_del(efd, fd) in
@@ -215,8 +187,7 @@ fn gr_close_slot(b:int, efd:int, slot:int, is_eof:int) -> int =
     (z0 + z1 + z2 + z3 + z4 + z5) * 0
   );
 
-effect(net_tcp, close, mmap)
-fn gr_accept_one(b:int, efd:int, lfd:int) -> int =
+effect(net_tcp, close, mmap) fn gr_accept_one(b:int, efd:int, lfd:int) -> int =
   let afd = sys_accept4(lfd, 0, 0, 2048 | 524288) in
   afd == -11 ? (let z = gr_inc(b, 2592, 1) in 0 + z * 0) : (
     afd < 0 ? (let z = gr_inc(b, 2608, 1) in -1 + z * 0) : (
@@ -236,23 +207,20 @@ fn gr_accept_one(b:int, efd:int, lfd:int) -> int =
     )
   );
 
-effect(net_tcp, close, mmap)
-fn gr_accept_drain_step(b:int, step_i:int) -> int =
+effect(net_tcp, close, mmap) fn gr_accept_drain_step(b:int, step_i:int) -> int =
   let efd = gr_rd64(b, 2696) in
   let lfd = gr_rd64(b, 2688) in
   let r = gr_accept_one(b, efd, lfd) in
   b + r * 0;
 
 // GSD1 wire framing + OCC dispatch over fixed slab (zero alloc).
-effect(mmap)
-fn gr_magic_ok(b:int, off:int) -> int =
+effect(mmap) fn gr_magic_ok(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) == 71 &&
    (buf_byte(b, off + 1) & 255) == 83 &&
    (buf_byte(b, off + 2) & 255) == 68 &&
    (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0;
 
-effect(mmap)
-fn gr_encode_hdr(b:int, off:int, op:int, lane:int, plen:int) -> int =
+effect(mmap) fn gr_encode_hdr(b:int, off:int, op:int, lane:int, plen:int) -> int =
   let z0 = buf_set_byte(b, off, 71) in
   let z1 = buf_set_byte(b, off + 1, 83) in
   let z2 = buf_set_byte(b, off + 2, 68) in
@@ -262,8 +230,7 @@ fn gr_encode_hdr(b:int, off:int, op:int, lane:int, plen:int) -> int =
   let z6 = gr_wr_u16_be(b, off + 6, plen) in
   8 + plen + (z0 + z1 + z2 + z3 + z4 + z5 + z6) * 0;
 
-effect(mmap)
-fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
+effect(mmap) fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
   let mok = n >= 8 ? gr_magic_ok(b, rx_off) : 0 in
   let op = n >= 8 ? (buf_byte(b, rx_off + 4) & 255) : 0 in
   let lane = n >= 8 ? (buf_byte(b, rx_off + 5) & 255) : 0 in
@@ -296,8 +263,7 @@ fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
     )
   );
 
-effect(net_tcp, clock_gettime, read, write, close, mmap)
-fn gr_drain_rpc(b:int, efd:int, slot:int) -> int =
+effect(net_tcp, clock_gettime, read, write, close, mmap) fn gr_drain_rpc(b:int, efd:int, slot:int) -> int =
   let fd = gr_rd64(b, 1024 + slot * 8) in
   fd < 0 ? 0 : (
     let rx_off = 4096 + slot * 256 in
@@ -320,8 +286,7 @@ fn gr_drain_rpc(b:int, efd:int, slot:int) -> int =
     )
   );
 
-effect(net_tcp, clock_gettime, read, write, close, mmap)
-fn gr_dispatch_ev_step(b:int, step_i:int) -> int =
+effect(net_tcp, clock_gettime, read, write, close, mmap) fn gr_dispatch_ev_step(b:int, step_i:int) -> int =
   let idx = gr_rd64(b, 2720) in
   let n_ev = gr_rd64(b, 2736) in
   let z_next = gr_wr64(b, 2720, idx + 1) in
@@ -339,8 +304,7 @@ fn gr_dispatch_ev_step(b:int, step_i:int) -> int =
     b + (z_next + r) * 0
   );
 
-effect(net_tcp, clock_gettime, read, write, close, mmap)
-fn gr_step(b:int, efd:int, max_ev:int, timeout_ms:int) -> int =
+effect(net_tcp, clock_gettime, read, write, close, mmap) fn gr_step(b:int, efd:int, max_ev:int, timeout_ms:int) -> int =
   let n = sys_epoll_wait(efd, b + 64, max_ev, timeout_ms) in
   n <= 0 ? (n == -11 ? 0 : n) : (
     let z0 = gr_wr64(b, 2720, 0) + gr_wr64(b, 2736, n) in
@@ -348,16 +312,14 @@ fn gr_step(b:int, efd:int, max_ev:int, timeout_ms:int) -> int =
     n + (b1 - b1)
   );
 
-effect(net_tcp, close, mmap)
-fn gr_shutdown_slot_step(b:int, step_i:int) -> int =
+effect(net_tcp, close, mmap) fn gr_shutdown_slot_step(b:int, step_i:int) -> int =
   let i = gr_rd64(b, 2720) in
   let efd = gr_rd64(b, 2696) in
   let z = gr_close_slot(b, efd, i, 0) in
   let z1 = gr_wr64(b, 2720, i + 1) in
   b + (z + z1) * 0;
 
-effect(net_tcp, close, mmap)
-fn gr_shutdown_all(b:int, efd:int, lfd:int) -> int =
+effect(net_tcp, close, mmap) fn gr_shutdown_all(b:int, efd:int, lfd:int) -> int =
   let z0 = gr_wr64(b, 2720, 0) in
   let b1 = iterate(gr_shutdown_slot_step, 64, b + z0 * 0) in
   let c0 = sys_close(efd) in
@@ -366,8 +328,7 @@ fn gr_shutdown_all(b:int, efd:int, lfd:int) -> int =
 
 // ---- Built-in 30-client concurrent AF_UNIX stress harness (28 valid OCC + 2 malformed frames + p50/p95/p99) ----
 
-effect(net_tcp, write, close, mmap)
-fn connect_send_step(b:int, step_i:int) -> int =
+effect(net_tcp, write, close, mmap) fn connect_send_step(b:int, step_i:int) -> int =
   let i = gr_rd64(b, 2720) in
   let z_next = gr_wr64(b, 2720, i + 1) in
   let cfd = sys_socket(1, 1 | 2048 | 524288, 0) in
@@ -389,14 +350,12 @@ fn connect_send_step(b:int, step_i:int) -> int =
   let zs = gr_wr64(b, 1536 + i * 8, cfd) in
   b + (z_next + wr + zs) * 0;
 
-effect(net_tcp, clock_gettime, read, write, close, mmap)
-fn reactor_pump_step(b:int, step_i:int) -> int =
+effect(net_tcp, clock_gettime, read, write, close, mmap) fn reactor_pump_step(b:int, step_i:int) -> int =
   let efd = gr_rd64(b, 2696) in
   let r = gr_step(b, efd, 64, 5) in
   b + r * 0;
 
-effect(net_tcp, read, close, mmap)
-fn verify_close_client_step(b:int, step_i:int) -> int =
+effect(net_tcp, read, close, mmap) fn verify_close_client_step(b:int, step_i:int) -> int =
   let i = gr_rd64(b, 2720) in
   let z_next = gr_wr64(b, 2720, i + 1) in
   let cfd = gr_rd64(b, 1536 + i * 8) in
@@ -411,20 +370,17 @@ fn verify_close_client_step(b:int, step_i:int) -> int =
   let zclr = gr_wr64(b, 1536 + i * 8, -1) in
   b + (z_next + zok + zc + zclr) * 0;
 
-effect(mmap)
-fn put_ch(b:int, pos:int, ch:int) -> int =
+effect(mmap) fn put_ch(b:int, pos:int, ch:int) -> int =
   let z = buf_set_byte(b, 3072 + pos, ch) in
   pos + 1 + z * 0;
 
-effect(mmap)
-fn gaetw16_put_2d(b:int, pos:int, v:int) -> int =
+effect(mmap) fn gaetw16_put_2d(b:int, pos:int, v:int) -> int =
   let d0 = v / 10 in
   let d1 = v % 10 in
   let p1 = put_ch(b, pos, 48 + d0) in
   put_ch(b, p1, 48 + d1);
 
-effect(mmap)
-fn u64_rev_step(b:int, step_i:int) -> int =
+effect(mmap) fn u64_rev_step(b:int, step_i:int) -> int =
   let v = gr_rd64(b, 30240) in
   let n = gr_rd64(b, 30248) in
   v == 0 ? b : (
@@ -434,8 +390,7 @@ fn u64_rev_step(b:int, step_i:int) -> int =
     b + (z0 + z1 + z2) * 0
   );
 
-effect(mmap)
-fn u64_emit_step(b:int, step_i:int) -> int =
+effect(mmap) fn u64_emit_step(b:int, step_i:int) -> int =
   let n = gr_rd64(b, 30248) in
   let pos = gr_rd64(b, 30256) in
   n <= 0 ? b : (
@@ -446,8 +401,7 @@ fn u64_emit_step(b:int, step_i:int) -> int =
     b + (z1 + z2) * 0
   );
 
-effect(mmap)
-fn put_u64(b:int, pos:int, v:int) -> int =
+effect(mmap) fn put_u64(b:int, pos:int, v:int) -> int =
   v <= 0 ? put_ch(b, pos, 48) : (
     let z0 = gr_wr64(b, 30240, v) + gr_wr64(b, 30248, 0) + gr_wr64(b, 30256, pos) in
     let b1 = iterate(u64_rev_step, 20, b + z0 * 0) in
@@ -463,18 +417,15 @@ fn gr_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
   ((opt_in == 1 && bootstrap_ready == 1) ? 1 : 0);
 
 // ---- Bounded GST1 telemetry percentile export ring (8 x 48B @ slab 30720..31103, zero alloc) ----
-effect(mmap)
-fn gr_wr_u64_be(b:int, off:int, v:int) -> int =
+effect(mmap) fn gr_wr_u64_be(b:int, off:int, v:int) -> int =
   let z0 = gr_wr_u32_be(b, off, (v >> 32) & 4294967295) in
   let z1 = gr_wr_u32_be(b, off + 4, v & 4294967295) in
   (z0 + z1) * 0;
 
-effect(mmap)
-fn gr_rd_u64_be(b:int, off:int) -> int =
+effect(mmap) fn gr_rd_u64_be(b:int, off:int) -> int =
   (gr_rd_u32_be(b, off) << 32) | gr_rd_u32_be(b, off + 4);
 
-effect(mmap)
-fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -> int =
+effect(mmap) fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -> int =
   let seq = gr_rd64(b, 30712) + 1 in
   let zseq = gr_wr64(b, 30712, seq) in
   let off = 30720 + ((seq - 1) & 7) * 48 in
@@ -496,8 +447,7 @@ fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -> int =
   let w3 = gr_wr_u64_be(b, off + 24, p50) + gr_wr_u64_be(b, off + 32, p95) + gr_wr_u64_be(b, off + 40, p99) in
   off + (zseq + m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
 
-effect(mmap)
-fn gr_tlm_verify_frame(b:int, off:int) -> int =
+effect(mmap) fn gr_tlm_verify_frame(b:int, off:int) -> int =
   let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
              (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
   let ver = gr_rd_u16_be(b, off + 4) in
@@ -512,8 +462,7 @@ fn gr_tlm_verify_frame(b:int, off:int) -> int =
   let p99 = gr_rd_u64_be(b, off + 40) in
   (mok == 1 && ver == 1 && flags == 3 && seq == 1 && ok == 28 && rej == 2 && qd == 0 && pk == 30 && p50 >= 0 && p95 >= p50 && p99 >= p95) ? 1 : 0;
 
-effect(write, mmap)
-fn emit_tlm_stream(b:int, off:int) -> int =
+effect(write, mmap) fn emit_tlm_stream(b:int, off:int) -> int =
   let flags = gr_rd_u16_be(b, off + 6) in
   let seq = gr_rd_u32_be(b, off + 8) in
   let rej = gr_rd_u32_be(b, off + 16) in
@@ -572,8 +521,7 @@ fn emit_tlm_stream(b:int, off:int) -> int =
   let p = put_ch(b, p, 10) in
   sys_write(1, b + 3072, p);
 
-effect(write, mmap)
-fn emit_summary(b:int, p50:int, p95:int, p99:int) -> int =
+effect(write, mmap) fn emit_summary(b:int, p50:int, p95:int, p99:int) -> int =
   let ok_rpc = gr_rd64(b, 2616) in
   let bad_rpc = gr_rd64(b, 2744) in
   let clients_ok = gr_rd64(b, 2752) in
@@ -633,8 +581,7 @@ fn emit_summary(b:int, p50:int, p95:int, p99:int) -> int =
   let p = put_ch(b, p, 10) in
   sys_write(1, b + 3072, p);
 
-effect(net_tcp, clock_gettime, read, write, close, mmap, exit_group)
-fn main(x:int) -> int =
+effect(net_tcp, clock_gettime, read, write, close, mmap, exit_group) fn main(x:int) -> int =
   let b = gr_init_tables(sys_mmap_rw(36864)) in
   let lfd = gr_afunix_listen(b, 64) in
   lfd < 0 ? 11 : (

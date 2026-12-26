@@ -3,17 +3,14 @@ import "std/slice.gs"
 // Pure-GS zero-libc CLI & policy verifier for tools/gs-native-authoring/gs-autofix.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-native-authoring/gs_autofix_policy_gate.gs tools/gs-native-authoring/gs_autofix_policy_gate.elf --cli --no-isolate
 
-effect(mmap)
-fn wb(b:int, off:int, v:int) -> int =
+effect(mmap) fn wb(b:int, off:int, v:int) -> int =
   let r = buf_set_byte(b, off, v & 255) in b;
 
-effect(mmap)
-fn rb(b:int, off:int) -> int = buf_byte(b, off) & 255;
+effect(mmap) fn rb(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
 effect(mmap)
 
-effect(mmap)
-fn wb_u64(b:int, off:int, w:int, n:int) -> int =
+effect(mmap) fn wb_u64(b:int, off:int, w:int, n:int) -> int =
   let b0 = wb(b, off, w & 255) in
   let b1 = n > 1 ? wb(b0, off + 1, (w >> 8) & 255) : b0 in
   let b2 = n > 2 ? wb(b1, off + 2, (w >> 16) & 255) : b1 in
@@ -30,56 +27,49 @@ fn afpg_init_p0(b:int) -> int =
   let b30 = wb_u64(b30_u2, 24, 28479985926891359, 7) in
   wb(b30, 31, 108);
 
-effect(mmap)
-fn afpg_init_p1(b:int) -> int =
+effect(mmap) fn afpg_init_p1(b:int) -> int =
   let b30_u0 = wb_u64(b, 32, 8030879302798745702, 8) in
   let b30_u1 = wb_u64(b30_u0, 40, 7521905475464486254, 8) in
   let b30_u2 = wb_u64(b30_u1, 48, 3255358300223136613, 8) in
   let b30 = wb_u64(b30_u2, 56, 26302969765979506, 7) in
   wb(b30, 63, 32);
 
-effect(mmap)
-fn afpg_init_p2(b:int) -> int =
+effect(mmap) fn afpg_init_p2(b:int) -> int =
   let b30_u0 = wb_u64(b, 64, 8243122671792762203, 8) in
   let b30_u1 = wb_u64(b30_u0, 72, 7163384721348389229, 8) in
   let b30_u2 = wb_u64(b30_u1, 80, 8674334398094188637, 8) in
   let b30 = wb_u64(b30_u2, 88, 32481168853135405, 7) in
   wb(b30, 95, 32);
 
-effect(mmap)
-fn afpg_init_p3(b:int) -> int =
+effect(mmap) fn afpg_init_p3(b:int) -> int =
   let b30_u0 = wb_u64(b, 96, 8458372722980838734, 8) in
   let b30_u1 = wb_u64(b30_u0, 104, 3255358300222680169, 8) in
   let b30_u2 = wb_u64(b30_u1, 112, 8391162081330357619, 8) in
   let b30 = wb_u64(b30_u2, 120, 30508343170375773, 7) in
   wb(b30, 127, 97);
 
-effect(mmap)
-fn afpg_init_p4(b:int) -> int =
+effect(mmap) fn afpg_init_p4(b:int) -> int =
   let b30_u0 = wb_u64(b, 128, 6566351032696796019, 8) in
   let b30_u1 = wb_u64(b30_u0, 136, 7810763671989938221, 8) in
   let b30_u2 = wb_u64(b30_u1, 144, 7308332183651900784, 8) in
   let b30 = wb_u64(b30_u2, 152, 2917199709955886, 7) in
   wb(b30, 159, 0);
 
-effect(mmap)
-fn afpg_init_p5(b:int) -> int =
+effect(mmap) fn afpg_init_p5(b:int) -> int =
   let b30_u0 = wb_u64(b, 160, 2334956331002456397, 8) in
   let b30_u1 = wb_u64(b30_u0, 168, 8027139005968310646, 8) in
   let b30_u2 = wb_u64(b30_u1, 176, 3276475850449297522, 8) in
   let b30 = wb_u64(b30_u2, 184, 2941629332939120, 7) in
   wb(b30, 191, 0);
 
-effect(mmap)
-fn afpg_init_p6(b:int) -> int =
+effect(mmap) fn afpg_init_p6(b:int) -> int =
   let b30_u0 = wb_u64(b, 192, 2334106421097295433, 8) in
   let b30_u1 = wb_u64(b30_u0, 200, 8027139005968310646, 8) in
   let b30_u2 = wb_u64(b30_u1, 208, 3276475850449297522, 8) in
   let b30 = wb_u64(b30_u2, 216, 2941629332939120, 7) in
   wb(b30, 223, 0);
 
-effect(mmap)
-fn afpg_init_p7(b:int) -> int =
+effect(mmap) fn afpg_init_p7(b:int) -> int =
   let b16_u0 = wb_u64(b, 224, 2336936577129475669, 8) in
   let b16_u1 = wb_u64(b16_u0, 232, 2322289982652575855, 8) in
   let b16 = wb_u64(b16_u1, 240, 0, 1) in
@@ -87,8 +77,7 @@ fn afpg_init_p7(b:int) -> int =
   let b30 = wb_u64(b30_u0, 256, 35684558597737, 6) in
   wb(b30, 262, 102);
 
-effect(mmap)
-fn afpg_init_p8(b:int) -> int =
+effect(mmap) fn afpg_init_p8(b:int) -> int =
   let b5 = wb_u64(b, 263, 138418678889, 6) in
   let b6 = wb(b5, 272, 10) in
   let b7 = wb(b6, 273, 0) in
@@ -98,16 +87,14 @@ fn afpg_init_p8(b:int) -> int =
   let b30 = wb(b29, 304, 45) in
   wb(b30, 305, 45);
 
-effect(mmap)
-fn afpg_init_p9(b:int) -> int =
+effect(mmap) fn afpg_init_p9(b:int) -> int =
   let b14_u0 = wb_u64(b, 306, 3255258566887827555, 8) in
   let b14 = wb_u64(b14_u0, 314, 125796931888498, 7) in
   let b30_u0 = wb_u64(b14, 328, 7886477448070835501, 8) in
   let b30 = wb_u64(b30_u0, 336, 27981971567767145, 8) in
   wb(b30, 344, 45);
 
-effect(mmap)
-fn afpg_init_p10(b:int) -> int =
+effect(mmap) fn afpg_init_p10(b:int) -> int =
   let b17_u0 = wb_u64(b, 345, 3242702148495303213, 8) in
   let b17_u1 = wb_u64(b17_u0, 353, 8315180270263563053, 8) in
   let b17 = wb_u64(b17_u1, 361, 116, 2) in
@@ -117,8 +104,7 @@ fn afpg_init_p10(b:int) -> int =
   let b30 = wb(b29, 385, 45) in
   wb(b30, 386, 109);
 
-effect(mmap)
-fn afpg_init_p11(b:int) -> int =
+effect(mmap) fn afpg_init_p11(b:int) -> int =
   let b9_u0 = wb_u64(b, 387, 7310313482483497057, 8) in
   let b9 = wb_u64(b9_u0, 395, 115, 2) in
   let b10 = wb(b9, 400, 45) in
@@ -131,8 +117,7 @@ fn afpg_init_p11(b:int) -> int =
   let b30 = wb_u64(b30_u0, 432, 73, 1) in
   wb(b30, 433, 88);
 
-effect(mmap)
-fn afpg_init_p12(b:int) -> int =
+effect(mmap) fn afpg_init_p12(b:int) -> int =
   let b18_u0 = wb_u64(b, 434, 4420638491332792415, 8) in
   let b18_u1 = wb_u64(b18_u0, 442, 7237123111812022608, 8) in
   let b18 = wb_u64(b18_u1, 450, 15717, 3) in
@@ -140,8 +125,7 @@ fn afpg_init_p12(b:int) -> int =
   let b30 = wb_u64(b30_u0, 464, 1030972787, 4) in
   wb(b30, 468, 0);
 
-effect(mmap)
-fn afpg_init_p13(b:int) -> int =
+effect(mmap) fn afpg_init_p13(b:int) -> int =
   let b28_u0 = wb_u64(b, 472, 8315180270263563040, 8) in
   let b28_u1 = wb_u64(b28_u0, 480, 2320534886323207540, 8) in
   let b28_u2 = wb_u64(b28_u1, 488, 7091318245419017594, 8) in
@@ -150,16 +134,14 @@ fn afpg_init_p13(b:int) -> int =
   let b30 = wb(b29, 505, 83) in
   wb(b30, 506, 95);
 
-effect(mmap)
-fn afpg_init_p14(b:int) -> int =
+effect(mmap) fn afpg_init_p14(b:int) -> int =
   let b30_u0 = wb_u64(b, 507, 6870321797881156929, 8) in
   let b30_u1 = wb_u64(b30_u0, 515, 5061299701761724240, 8) in
   let b30_u2 = wb_u64(b30_u1, 523, 7380385434490915137, 8) in
   let b30 = wb_u64(b30_u2, 531, 27426628018857332, 7) in
   wb(b30, 538, 115);
 
-effect(mmap)
-fn afpg_init_p15(b:int) -> int =
+effect(mmap) fn afpg_init_p15(b:int) -> int =
   let b9_u0 = wb_u64(b, 539, 3761120316884280691, 8) in
   let b9 = wb_u64(b9_u0, 547, 10, 2) in
   let b23_u0 = wb_u64(b9, 552, 33892885882762593, 8) in
@@ -167,8 +149,7 @@ fn afpg_init_p15(b:int) -> int =
   let b30 = wb_u64(b23, 568, 125796931888498, 7) in
   wb(b30, 576, 98);
 
-effect(mmap)
-fn afpg_init_p16(b:int) -> int =
+effect(mmap) fn afpg_init_p16(b:int) -> int =
   let b0 = wb(b, 577, 117) in
   let b1 = wb(b0, 578, 105) in
   let b2 = wb(b1, 579, 108) in
@@ -181,8 +162,7 @@ fn afpg_init_p16(b:int) -> int =
   let b30 = wb_u64(b22, 616, 8319683848551211643, 8) in
   wb(b30, 624, 34);
 
-effect(mmap)
-fn afpg_init_p17(b:int) -> int =
+effect(mmap) fn afpg_init_p17(b:int) -> int =
   let b16_u0 = wb_u64(b, 625, 3180195903920153146, 8) in
   let b16_u1 = wb_u64(b16_u0, 633, 2466321564810833186, 8) in
   let b16 = wb_u64(b16_u1, 641, 0, 1) in
@@ -190,8 +170,7 @@ fn afpg_init_p17(b:int) -> int =
   let b30 = wb_u64(b30_u0, 656, 37879018648417, 6) in
   wb(b30, 662, 58);
 
-effect(mmap)
-fn afpg_init_p18(b:int) -> int =
+effect(mmap) fn afpg_init_p18(b:int) -> int =
   let b10_u0 = wb_u64(b, 663, 8315722355160787968, 8) in
   let b10 = wb_u64(b10_u0, 671, 14882, 3) in
   let b29_u0 = wb_u64(b10, 680, 7809082816003187244, 8) in
@@ -199,8 +178,7 @@ fn afpg_init_p18(b:int) -> int =
   let b29 = wb_u64(b29_u1, 696, 687461, 3) in
   wb(b29, 699, 0);
 
-effect(mmap)
-fn init_pool(b:int) -> int =
+effect(mmap) fn init_pool(b:int) -> int =
   let p0 = afpg_init_p0(b) in
   let p1 = afpg_init_p1(p0) in
   let p2 = afpg_init_p2(p1) in
@@ -223,39 +201,33 @@ fn init_pool(b:int) -> int =
 
 
 
-effect(mmap)
-fn seq_step(b:int, i:int) -> int =
+effect(mmap) fn seq_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let ca = rb(b, bslice_get_u64_le(b, 4144) + i) in
    let cb = rb(b, bslice_get_u64_le(b, 4152) + i) in
    ca != cb ? bslice_put_u64_le_ret(b, 4136, 1) : (ca == 0 ? bslice_put_u64_le_ret(b, 4136, 2) : b));
 
-effect(mmap)
-fn seq_at(b:int, a:int, c:int, cap:int) -> int =
+effect(mmap) fn seq_at(b:int, a:int, c:int, cap:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, a) + bslice_put_u64_le_ret(b, 4152, c) in
   let b1 = iterate(seq_step, cap, b) in
   bslice_get_u64_le(b1, 4136) == 2 ? 1 : 0;
 
-effect(mmap)
-fn copy_arg_step(b:int, i:int) -> int =
+effect(mmap) fn copy_arg_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let c = cli_argv_byte(bslice_get_u64_le(b, 4144), i) in
    let dst = bslice_get_u64_le(b, 4152) in
    c <= 0 ? (let b1 = wb(b, dst + i, 0) in bslice_put_u64_le_ret(b1, 4136, 1)) :
    wb(b, dst + i, c));
 
-effect(mmap)
-fn copy_argv(b:int, idx:int, dst:int) -> int =
+effect(mmap) fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, idx) + bslice_put_u64_le_ret(b, 4152, dst) in
   let b1 = iterate(copy_arg_step, 255, b) in
   wb(b1, dst + 255, 0);
 
-effect(mmap)
-fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
+effect(mmap) fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos : (let r = wb(b, dst + pos, ch) in pos + 1);
 
-effect(mmap)
-fn app_cstr_step(b:int, i:int) -> int =
+effect(mmap) fn app_cstr_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let c = rb(b, bslice_get_u64_le(b, 4144) + i) in
    let pos = bslice_get_u64_le(b, 4128) in
@@ -263,14 +235,12 @@ fn app_cstr_step(b:int, i:int) -> int =
    (c == 0 || pos >= cap) ? bslice_put_u64_le_ret(b, 4136, 1) :
    (let b1 = wb(b, bslice_get_u64_le(b, 4120) + pos, c) in bslice_put_u64_le_ret(b1, 4128, pos + 1)));
 
-effect(mmap)
-fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
+effect(mmap) fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4120, dst) + bslice_put_u64_le_ret(b, 4128, pos) + bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, src) + bslice_put_u64_le_ret(b, 4152, cap) in
   let b1 = iterate(app_cstr_step, cap, b) in
   bslice_get_u64_le(b1, 4128);
 
-effect(mmap)
-fn rev_step(b:int, i:int) -> int =
+effect(mmap) fn rev_step(b:int, i:int) -> int =
   let n = bslice_get_u64_le(b, 4128) in
   i >= (n / 2) ? b :
   (let base = bslice_get_u64_le(b, 4120) in
@@ -278,8 +248,7 @@ fn rev_step(b:int, i:int) -> int =
    let c = rb(b, base + n - 1 - i) in
    wb(wb(b, base + i, c), base + n - 1 - i, a));
 
-effect(mmap)
-fn dig_step(b:int, _i:int) -> int =
+effect(mmap) fn dig_step(b:int, _i:int) -> int =
   let v = bslice_get_u64_le(b, 4144) in
   let n = bslice_get_u64_le(b, 4128) in
   (v == 0 && n > 0) ? b :
@@ -287,8 +256,7 @@ fn dig_step(b:int, _i:int) -> int =
    let b1 = wb(b, bslice_get_u64_le(b, 4120) + n, 48 + d) in
    bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4128, n + 1), 4144, v / 10));
 
-effect(mmap)
-fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
+effect(mmap) fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
   pos >= cap ? pos :
   (val == 0 ? buf_app_u8(b, dst, pos, 48, cap) :
    (let z0 = bslice_put_u64_le_ret(b, 4120, dst + pos) + bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4144, val) in
@@ -297,18 +265,15 @@ fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
     let b2 = iterate(rev_step, 10, b1) in
     pos + n));
 
-effect(mmap, write)
-fn write_str(b:int, fd:int, off:int, len:int) -> int =
+effect(mmap, write) fn write_str(b:int, fd:int, off:int, len:int) -> int =
   sys_write(fd, b + off, len);
 
-effect(mmap, write)
-fn write_cstr(b:int, fd:int, off:int) -> int =
+effect(mmap, write) fn write_cstr(b:int, fd:int, off:int) -> int =
   let n = bslice_cstr_len(b + off, 512) in
   n > 0 ? sys_write(fd, b + off, n) : 0;
 
 // Parse positive decimal integer in [1..1000], returns -1 on invalid
-effect(mmap)
-fn parse_u64_step(b:int, i:int) -> int =
+effect(mmap) fn parse_u64_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let c = rb(b, bslice_get_u64_le(b, 4144) + i) in
    c == 0 ? (i == 0 ? bslice_put_u64_le_ret(b, 4136, -1) : bslice_put_u64_le_ret(b, 4136, 1)) :
@@ -316,15 +281,13 @@ fn parse_u64_step(b:int, i:int) -> int =
     (let acc = bslice_get_u64_le(b, 4128) * 10 + (c - 48) in
      acc > 1000000 ? bslice_put_u64_le_ret(b, 4136, -1) : bslice_put_u64_le_ret(b, 4128, acc))));
 
-effect(mmap)
-fn parse_pos_int(b:int, off:int) -> int =
+effect(mmap) fn parse_pos_int(b:int, off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, off) in
   let b1 = iterate(parse_u64_step, 16, b) in
   bslice_get_u64_le(b1, 4136) == 1 ? bslice_get_u64_le(b1, 4128) : -1;
 
 // Exact parity with tools/gs-native-authoring/authoring_kernel.gs
-effect(mmap)
-fn classify_buf(b:int, off:int, n:int) -> int =
+effect(mmap) fn classify_buf(b:int, off:int, n:int) -> int =
   let b0 = n == 0 ? 0 : rb(b, off) in
   let b1 = n < 2 ? 0 : rb(b, off + 1) in
   let last = n == 0 ? 0 : rb(b, off + n - 1) in
@@ -337,8 +300,7 @@ fn classify_buf(b:int, off:int, n:int) -> int =
   nonempty + decl_lead + multi_tok + multi_stmt + clean_term + b1_alpha;
 
 // Policy eval matching tools/gs-native-authoring/gs-autofix.sh + tools_gs_autofix_guard.gs
-effect(mmap)
-fn policy_eval(ac:int, wc:int, dm:int, mp:int, ua:int, st:int) -> int =
+effect(mmap) fn policy_eval(ac:int, wc:int, dm:int, mp:int, ua:int, st:int) -> int =
   ua != 0 ? 301 :
   (ac != 1 ? 302 :
   (wc != 1 ? 303 :
@@ -347,8 +309,7 @@ fn policy_eval(ac:int, wc:int, dm:int, mp:int, ua:int, st:int) -> int =
   (st != 1 ? 306 : 0)))));
 
 // Mode precedence: build(16) > selftest(32) > classify(64) > repair(4) > check(2) > autofix(0)
-effect(mmap)
-fn mode_name_off(flags:int) -> int =
+effect(mmap) fn mode_name_off(flags:int) -> int =
   (flags & 16) != 0 ? 576 :
   ((flags & 32) != 0 ? 584 :
   ((flags & 64) != 0 ? 600 :
@@ -356,8 +317,7 @@ fn mode_name_off(flags:int) -> int =
   ((flags & 2) != 0 ? 560 : 552))));
 
 // Read up to 65536 bytes from path or stdin (fd=0 if target is "-" or empty)
-effect(mmap, openat, read, close)
-fn afpg_read_input_file(b:int, path_off:int) -> int =
+effect(mmap, openat, read, close) fn afpg_read_input_file(b:int, path_off:int) -> int =
   let is_stdin = (rb(b, path_off) == 0 || seq_at(b, path_off, 416, 4) != 0) ? 1 : 0 in
   is_stdin != 0 ?
     (let n = sys_read(0, b + 16384, 65536) in n < 0 ? 0 : n) :
@@ -368,8 +328,7 @@ fn afpg_read_input_file(b:int, path_off:int) -> int =
     (n < 0 ? -1 : n)));
 
 // Built-in 24-check selftest matrix covering policy_eval, mode precedence, and classify_buf
-effect(mmap)
-fn run_selftest(b:int) -> int =
+effect(mmap) fn run_selftest(b:int) -> int =
   let c01 = policy_eval(1, 1, 0, 40, 0, 1) == 0 ? 1 : 0 in
   let c02 = policy_eval(1, 1, 1, 1, 0, 1) == 0 ? 1 : 0 in
   let c03 = policy_eval(1, 1, 1, 1000, 0, 1) == 0 ? 1 : 0 in
@@ -404,8 +363,7 @@ fn run_selftest(b:int) -> int =
 //   4104 = max_passes (default 40)
 //   4112 = err_code (0=ok, 1=help, 2=miss_mp, 3=bad_mp, 4=unknown, 5=miss_file)
 //   4160 = next_arg_index
-effect(mmap)
-fn parse_step(b:int, _k:int) -> int =
+effect(mmap) fn parse_step(b:int, _k:int) -> int =
   let err = bslice_get_u64_le(b, 4112) in
   let idx = bslice_get_u64_le(b, 4160) in
   let argc = cli_argc() in
@@ -431,8 +389,7 @@ fn parse_step(b:int, _k:int) -> int =
    rb(b1, 8192) == 45 ? bslice_put_u64_le_ret(b1, 4112, 4) :
    (let b2 = copy_argv(b1, idx, 8704) in bslice_put_u64_le_ret(b2, 4160, idx + 1)));
 
-effect(mmap, openat, read, write, close)
-fn dispatch(b:int) -> int =
+effect(mmap, openat, read, write, close) fn dispatch(b:int) -> int =
   let err = bslice_get_u64_le(b, 4112) in
   let flags = bslice_get_u64_le(b, 4096) in
   let mp = bslice_get_u64_le(b, 4104) in
@@ -495,8 +452,7 @@ fn dispatch(b:int) -> int =
       let p4 = buf_app_cstr(b, 9216, p3, 472, 256) in
       let w = write_str(b, 1, 9216, p4) in 0));
 
-effect(mmap, openat, read, write, close)
-fn main() -> int =
+effect(mmap, openat, read, write, close) fn main() -> int =
   let b = sys_mmap_rw(131072) in
   let b1 = init_pool(b) in
   let z0 = bslice_put_u64_le_ret(b1, 4096, 0) + bslice_put_u64_le_ret(b1, 4104, 40) + bslice_put_u64_le_ret(b1, 4112, 0) + bslice_put_u64_le_ret(b1, 4160, 1) in

@@ -24,16 +24,14 @@ import "../gs-symbol-store/gs_symstore_cas_common.gs"
 
 effect(write)
 
-effect(openat, read, close)
-fn read_loop_step(acc:int, i:int, st:int) -> int =
+effect(openat, read, close) fn read_loop_step(acc:int, i:int, st:int) -> int =
   let rem = 983000 - acc in
   rem <= 0 ? acc :
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? acc : (acc + n);
 
-effect(openat, read, close)
-fn read_file(st:int, path:int) -> int =
+effect(openat, read, close) fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let s1 = sset(st, 2, fd) in
@@ -73,8 +71,7 @@ fn copy_root_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, 1136000 + i, ub(st, 1133000 + i)) in
   acc + (u & 0);
 
-effect(openat, read, close)
-fn path_exists(st:int, pstart:int, plen:int) -> int =
+effect(openat, read, close) fn path_exists(st:int, pstart:int, plen:int) -> int =
   plen <= 0 ? 0 :
   let base = sget(st, 22) in
   let is_abs = ub(base, pstart) == 47 ? 1 : 0 in
@@ -185,8 +182,7 @@ fn record_src(st:int, s:int, len:int) -> int =
   let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
   sset(u2, 46, ns + 1);
 
-effect(openat, read, close)
-fn on_str_token(st:int, s:int, len:int) -> int =
+effect(openat, read, close) fn on_str_token(st:int, s:int, len:int) -> int =
   let base = sget(st, 22) in
   let in_ch = sget(st, 16) in
   let od = sget(st, 17) in
@@ -213,8 +209,7 @@ fn on_str_token(st:int, s:int, len:int) -> int =
      (k == 3 ? ((sget(st, 21) == 0 && path_exists(st, s, len) == 0) ? s_inc(st, 9) : st) : st)) :
   st;
 
-effect(openat, read, close)
-fn scan_step(pos:int, i:int, st:int) -> int =
+effect(openat, read, close) fn scan_step(pos:int, i:int, st:int) -> int =
   let len = sget(st, 3) in
   let pe = sget(st, 11) in
   (pos >= len || pe != 0) ? pos :
@@ -416,8 +411,7 @@ fn tj_hdr(st:int) -> int =
 fn tj_end(st:int, p:int) -> int =
   tj(st, tj(st, p, 93), 125);
 
-effect(write, fs_ro)
-fn run_selftest(st:int) -> int =
+effect(write, fs_ro) fn run_selftest(st:int) -> int =
   let p1 = tj_end(st, copy_base_entry(st, tj_hdr(st), 97, 0, 0)) in
   let r1 = validate_buf(st, st + 1142000, p1, 1) in
   let p2 = tj_end(st, copy_base_entry(st, tj_hdr(st), 97, 0, 1)) in
@@ -498,8 +492,7 @@ fn walk_dirents_step(acc:int, i:int, st:int) -> int =
   let u2 = sset(u1, 52, pos + reclen) in
   acc + (u2 & 0);
 
-effect(getdents64)
-fn getdents_loop_step(acc:int, i:int, st:int) -> int =
+effect(getdents64) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 51) != 0 ? acc :
   let nr = sys_getdents64(sget(st, 48), st + 1240000, 65536) in
   nr <= 0 ? (let u = sset(st, 51, 1) in acc + (u & 0)) :
@@ -507,8 +500,7 @@ fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   let w = iterate(walk_dirents_step, 4096, 0, s1) in
   acc + (w & 0);
 
-effect(openat, getdents64, close)
-fn run_discovery(st:int) -> int =
+effect(openat, getdents64, close) fn run_discovery(st:int) -> int =
   let rlen = sget(st, 20) in
   let r1 = iterate(copy_root_step, rlen, 0, st) in
   let u1 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(st + (r1 & 0), 1136000 + rlen, 47), 1136001 + rlen, 115), 1136002 + rlen, 99), 1136003 + rlen, 114), 1136004 + rlen, 105), 1136005 + rlen, 112), 1136006 + rlen, 116), 1136007 + rlen, 115), 1136008 + rlen, 0) in
@@ -592,8 +584,7 @@ fn validate_tsv_buf(st:int, n:int) -> int =
     cnt <= 0 ? (15 + (s2 & 0)) : (0 + (s2 & 0))
   );
 
-effect(openat, read, close, write, mmap, getdents64)
-fn run_check(st:int, cat_path:int) -> int =
+effect(openat, read, close, write, mmap, getdents64) fn run_check(st:int, cat_path:int) -> int =
   let n = read_file(st, cat_path) in
   n <= 0 ? (let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(st, 0, 0), 78, 79, 70, 73), 76, 69, 32, 33), 10)) in 2 + (fl & 0)) :
   let is_tsv = (n >= 4 && ub(st + 65536, 0) == 35 && ub(st + 65536, 1) == 105 && ub(st + 65536, 2) == 100 && ub(st + 65536, 3) == 9) ? 1 : 0 in
@@ -607,8 +598,7 @@ fn run_check(st:int, cat_path:int) -> int =
   let fl = ob_flush(ob_put(o3, 10)) in
   rc + (fl & 0);
 
-effect(write, fs_ro)
-fn run_default(st:int) -> int =
+effect(write, fs_ro) fn run_default(st:int) -> int =
   let p = gctg_set_root_dot(st) in
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in
   2 + (fl & 0);
@@ -827,23 +817,20 @@ fn p13_cp_s(acc:int, i:int, st:int) -> int =
 fn p13_eq_s(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (ub(sget(st, 70), sget(st, 72) + i) == ub(sget(st, 71), sget(st, 73) + i) ? 1 : 0);
 
-effect(read)
-fn p13_r2_s(acc:int, i:int, st:int) -> int =
+effect(read) fn p13_r2_s(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 524288 - acc in
   let n = sys_read(sget(st, 2), st + 1048576 + acc, rem > 65536 ? 65536 : rem) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-effect(openat, read, close)
-fn p13_read2(st:int, path:int) -> int =
+effect(openat, read, close) fn p13_read2(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = iterate(p13_r2_s, 16, 0, sset(sset(st, 2, fd), 3, 0)) in
   n + (sys_close(fd + (n & 0)) & 0);
 
-effect(openat, close)
-fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
+effect(openat, close) fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
   len <= 0 || len >= 1020 ? 0 :
   let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, buf), 71, st + 1614000), 72, off)) in
   let z = wr_b(st + 1614000, len, 0) in
@@ -854,8 +841,7 @@ fn p13_aget(st:int, base:int, idx:int) -> int = buf_u64(st, base + idx * 8);
 fn p13_aset(st:int, base:int, idx:int, v:int) -> int =
   let u = buf_set_u64(st, base + idx * 8, v) in st + (u & 0);
 
-effect(openat, close)
-fn p13_rec_col4(st:int, end_off:int) -> int =
+effect(openat, close) fn p13_rec_col4(st:int, end_off:int) -> int =
   let so = sget(st, 77) in
   let sl = end_off - so in
   let cnt = sget(st, 78) in
@@ -864,8 +850,7 @@ fn p13_rec_col4(st:int, end_off:int) -> int =
   ((sl == 1 && ub(st + 65536, so) == 45) || (sl == 2 && ub(st + 65536, so) == 115 && ub(st + 65536, so + 1) == 104)) ? u2 :
   p13_exists(u2, st + 65536, so, sl) == 1 ? u2 : sset(u2, 79, sget(u2, 79) + 1);
 
-effect(openat, close)
-fn p13_rec_tsv_s(acc:int, i:int, st:int) -> int =
+effect(openat, close) fn p13_rec_tsv_s(acc:int, i:int, st:int) -> int =
   let c = ub(st + 65536, i) in
   c == 10 ? (
     let s1 = (sget(st, 74) == 0 && sget(st, 75) == 0 && sget(st, 76) == 4) ? p13_rec_col4(st, i) : st in
@@ -888,8 +873,7 @@ fn p13_match_tsv_s(acc:int, k:int, st:int) -> int =
   lb != sget(st, 73) ? 0 :
   iterate(p13_eq_s, lb, 1, sset(sset(sset(st, 70, st + 1048576), 71, st + 65536), 73, p13_aget(st, 1604696, k)));
 
-effect(openat, close)
-fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
+effect(openat, close) fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
   let b = st + 1048576 in
   let c = ub(b, i) in
   c == 10 ? (acc + (sset(sset(st, 82, 0), 83, 0) & 0)) :
@@ -913,8 +897,7 @@ fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
     acc + (sset(sset(st, 83, 1), 84, i + 8) & 0)
   ) : acc;
 
-effect(openat, read, close, write)
-fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
+effect(openat, read, close, write) fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
   let n_tsv = read_file(st, tsv_p) in
   n_tsv <= 0 ? 203 :
   let vrc = validate_tsv_buf(st, n_tsv) in
@@ -949,24 +932,21 @@ fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
   let o = ob_put_int(ob_put(ob_put(ob_put(o, 102), 116), 61), drift) in
   rc + (ob_flush(ob_put(o, 10)) & 0);
 
-effect(openat, read, close)
-fn p13_hash_file(st:int, off:int, len:int) -> int =
+effect(openat, read, close) fn p13_hash_file(st:int, off:int, len:int) -> int =
   len <= 0 || len >= 1020 || ((len == 1 && ub(st + 65536, off) == 45) || (len == 2 && ub(st + 65536, off) == 115 && ub(st + 65536, off + 1) == 104)) ? 0 :
   let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, st + 65536), 71, st + 1614000), 72, off)) in
   let z = wr_b(st + 1614000, len, 0) in
   let fn2 = p13_read2(st + ((r + z) & 0), st + 1614000) in
   fn2 < 0 ? 0 : (c2_update(st + 1572864, st + 1048576, fn2) & 0);
 
-effect(openat, read, close)
-fn p13_h_inp_s(acc:int, i:int, st:int) -> int =
+effect(openat, read, close) fn p13_h_inp_s(acc:int, i:int, st:int) -> int =
   let end_i = sget(st, 77) in
   let ts = sget(st, 76) in
   ub(st + 65536, i) == 44 ? (
     let h = p13_hash_file(st, ts, i - ts) in acc + (sset(st + (h & 0), 76, i + 1) & 0)
   ) : i == end_i - 1 ? (acc + (p13_hash_file(st, ts, end_i - ts) & 0)) : acc;
 
-effect(openat, read, close)
-fn p13_prep_s(acc:int, rel:int, st:int) -> int =
+effect(openat, read, close) fn p13_prep_s(acc:int, rel:int, st:int) -> int =
   let i = sget(st, 74) + rel in
   let col = sget(st, 75) in
   ub(st + 65536, i) == 9 ? (
@@ -1015,8 +995,7 @@ fn p13_scan_s(acc:int, i:int, st:int) -> int =
   ) : acc;
 
 
-effect(openat, read, close, write)
-fn p13_run1_s(acc:int, idx:int, st:int) -> int =
+effect(openat, read, close, write) fn p13_run1_s(acc:int, idx:int, st:int) -> int =
   let rs = p13_aget(st, 1596504, idx) in
   let re = p13_aget(st, 1600600, idx) in
   let ci = c2_init(st + 1572864) in
@@ -1051,8 +1030,7 @@ fn p13_run1_s(acc:int, idx:int, st:int) -> int =
     acc + (sset(st, 82, sget(st, 82) + 1) & 0) + (o3 & 0)
   );
 
-effect(openat, read, close, write)
-fn p13_run_cached(st:int, argc:int) -> int =
+effect(openat, read, close, write) fn p13_run_cached(st:int, argc:int) -> int =
   let n = read_file(st, cli_argv_ptr(2)) in
   n <= 0 ? 203 :
   let vrc = validate_tsv_buf(st, n) in
@@ -1077,8 +1055,7 @@ fn p13_run_cached(st:int, argc:int) -> int =
   let o = ob_put_int(ob_put(ob_put(ob_put4(o, 32, 109, 105, 115), 115), 61), sget(sf, 82)) in
   ob_flush(ob_put(o, 10)) & 0;
 
-effect(openat, read, close, write, mmap, getdents64, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, close, write, mmap, getdents64, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(2097152) in
   st <= 0 ? sys_exit(202) :

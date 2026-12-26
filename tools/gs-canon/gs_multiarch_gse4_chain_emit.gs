@@ -15,20 +15,16 @@ effect(mmap)
 
 effect(mmap)
 
-effect(mmap)
-fn gc_gse4_get32le(b:int, o:int) -> int =
+effect(mmap) fn gc_gse4_get32le(b:int, o:int) -> int =
   gc_get16le(b, o) | (gc_get16le(b, o + 2) << 16);
 
-effect(mmap)
-fn gc_zero_s(acc:int, i:int, b:int) -> int =
+effect(mmap) fn gc_zero_s(acc:int, i:int, b:int) -> int =
   acc + (gc_sb(b, i, 0) & 0);
 
-effect(mmap)
-fn gc_zero(b:int, n:int) -> int =
+effect(mmap) fn gc_zero(b:int, n:int) -> int =
   iterate(gc_zero_s, n, 0, b) & 0;
 
-effect(mmap)
-fn gc_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
+effect(mmap) fn gc_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
   let _z = gc_zero(buf, 120) in
   let _0 = gc_sb(buf + (_z & 0), 0, 127) in
   let _1 = gc_sb(buf, 1, 69) in
@@ -55,15 +51,13 @@ fn gc_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
   let _m = gc_put64le(buf, 112, 4096, 0) in
   120 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m) & 0);
 
-effect(mmap)
-fn gc_gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
+effect(mmap) fn gc_gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
   (gc_u8(buf, 0) == 127 && gc_u8(buf, 1) == 69 &&
    gc_u8(buf, 2) == 76 && gc_u8(buf, 3) == 70 &&
    gc_u8(buf, 4) == 2 && gc_get16le(buf, 18) == exp_machine &&
    gc_gse4_get32le(buf, 96) == exp_filesz) ? 1 : 0;
 
-effect(mmap,openat,write,fsync,close)
-fn gc_gse4_write_file(path:int, buf:int, n:int) -> int =
+effect(mmap,openat,write,fsync,close) fn gc_gse4_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 493) in
   (fd < 0) ? (0 - 1) :
   let wr = sys_write(fd, buf, n) in
@@ -71,8 +65,7 @@ fn gc_gse4_write_file(path:int, buf:int, n:int) -> int =
   let _cl = sys_close(fd) in
   (wr == n && _fs == 0 && _cl == 0) ? 0 : (0 - 2);
 
-effect(mmap,write)
-fn gc_gse4_print_ok(out:int) -> int =
+effect(mmap,write) fn gc_gse4_print_ok(out:int) -> int =
   let _0 = gc_sb(out, 0, 71) in let _1 = gc_sb(out, 1, 83) in let _2 = gc_sb(out, 2, 69) in
   let _3 = gc_sb(out, 3, 52) in let _4 = gc_sb(out, 4, 95) in let _5 = gc_sb(out, 5, 67) in
   let _6 = gc_sb(out, 6, 72) in let _7 = gc_sb(out, 7, 65) in let _8 = gc_sb(out, 8, 73) in
@@ -82,8 +75,7 @@ fn gc_gse4_print_ok(out:int) -> int =
   let wr = sys_write(1, out, 16) in
   (wr == 16) ? 0 : (0 - 1);
 
-effect(mmap)
-fn gc_x64_c0(b:int) -> int =
+effect(mmap) fn gc_x64_c0(b:int) -> int =
   let _t0 = gc_put64le(b, 0, 1357677384, 2376903) in
   let _t1 = gc_put64le(b, 8, 876958535, 69485767) in
   let _t2 = gc_put64le(b, 16, 1263535104, 136594631) in
@@ -101,8 +93,7 @@ fn gc_x64_c0(b:int) -> int =
   let _t14 = gc_put64le(b, 112, 0 - 1134878099, 3718209) in
   let _t15 = gc_put64le(b, 120, 0 - 2092892160, 0 - 2112931588) in
   128;
-effect(mmap)
-fn gc_x64_c1(b:int) -> int =
+effect(mmap) fn gc_x64_c1(b:int) -> int =
   let _t0 = gc_put64le(b, 128, 183, 0 - 1647985343) in
   let _t1 = gc_put64le(b, 136, 0 - 1103003364, 0 - 1) in
   let _t2 = gc_put64le(b, 144, 1241461061, 0 - 2092834679) in
@@ -120,8 +111,7 @@ fn gc_x64_c1(b:int) -> int =
   let _t14 = gc_put64le(b, 240, 0 - 1040192593, 960883691) in
   let _t15 = gc_put64le(b, 248, 0 - 2062611862, 69) in
   128;
-effect(mmap)
-fn gc_x64_c2(b:int) -> int =
+effect(mmap) fn gc_x64_c2(b:int) -> int =
   let _t0 = gc_put64le(b, 256, 0 - 372768959, 0 - 114) in
   let _t1 = gc_put64le(b, 264, 611092804, 114496) in
   let _t2 = gc_put64le(b, 272, 0 - 1924661248, 0 - 1170201484) in
@@ -135,25 +125,21 @@ fn gc_x64_c2(b:int) -> int =
   let _t10 = gc_put64le(b, 336, 25, 233) in
   let _t11 = gc_put64le(b, 344, 3979264, 84869120) in
   96;
-effect(mmap)
-fn gc_x64_body(b:int) -> int =
+effect(mmap) fn gc_x64_body(b:int) -> int =
   let _k0 = gc_x64_c0(b) in
   let _k1 = gc_x64_c1(b) in
   let _k2 = gc_x64_c2(b) in
   352;
-effect(mmap)
-fn mg4c_gc_x64_patch(c:int, mode:int) -> int =
+effect(mmap) fn mg4c_gc_x64_patch(c:int, mode:int) -> int =
   (mode == 1) ? (gc_sb(c, 72, 3)) : ((mode == 2) ? (gc_sb(c, 72, 1)) : ((mode == 3) ? (gc_sb(c, 118, 50)) : ((mode == 4) ? (gc_sb(c, 48, 81)) : ((mode == 5) ? (gc_sb(c, 64, 88)) : (0)))));
-effect(mmap)
-fn gc_build_x64(buf:int, mode:int) -> int =
+effect(mmap) fn gc_build_x64(buf:int, mode:int) -> int =
   let _h = gc_elf64_hdr(buf, 62, 472) in
   let c = buf + 120 + (_h & 0) in
   let _b = gc_x64_body(c) in
   let _p = mg4c_gc_x64_patch(c + (_b & 0), mode) in
   472 + (_p & 0);
 
-effect(mmap)
-fn gc_a64_c0(b:int) -> int =
+effect(mmap) fn gc_a64_c0(b:int) -> int =
   let _t0 = gc_put64le(b, 0, 0 - 788446209, 1384802537) in
   let _t1 = gc_put64le(b, 8, 1923516585, 0 - 1191181335) in
   let _t2 = gc_put64le(b, 16, 1384153097, 1923705353) in
@@ -173,8 +159,7 @@ fn gc_a64_c0(b:int) -> int =
   let _t16 = gc_put64le(b, 128, 1923770601, 0 - 1191171095) in
   let _t17 = gc_put64le(b, 136, 1384548521, 1923121257) in
   144;
-effect(mmap)
-fn gc_a64_c1(b:int) -> int =
+effect(mmap) fn gc_a64_c1(b:int) -> int =
   let _t0 = gc_put64le(b, 144, 0 - 1191170071, 1384737289) in
   let _t1 = gc_put64le(b, 152, 1923508873, 0 - 1191169047) in
   let _t2 = gc_put64le(b, 160, 1384402345, 1924631401) in
@@ -194,8 +179,7 @@ fn gc_a64_c1(b:int) -> int =
   let _t16 = gc_put64le(b, 272, 705364974, 960501067) in
   let _t17 = gc_put64le(b, 280, 1895829887, 1409286977) in
   144;
-effect(mmap)
-fn gc_a64_c2(b:int) -> int =
+effect(mmap) fn gc_a64_c2(b:int) -> int =
   let _t0 = gc_put64le(b, 288, 1384120323, 1895835775) in
   let _t1 = gc_put64le(b, 296, 1409286338, 946030916) in
   let _t2 = gc_put64le(b, 304, 1241776557, 454065581) in
@@ -214,25 +198,21 @@ fn gc_a64_c2(b:int) -> int =
   let _t15 = gc_put64le(b, 408, 335544321, 0 - 763360344) in
   let _t16 = gc_put32le(b, 416, 0 - 738197503) in
   132;
-effect(mmap)
-fn gc_a64_body(b:int) -> int =
+effect(mmap) fn gc_a64_body(b:int) -> int =
   let _k0 = gc_a64_c0(b) in
   let _k1 = gc_a64_c1(b) in
   let _k2 = gc_a64_c2(b) in
   420;
-effect(mmap)
-fn mg4c_gc_a64_patch(c:int, mode:int) -> int =
+effect(mmap) fn mg4c_gc_a64_patch(c:int, mode:int) -> int =
   (mode == 1) ? (gc_sb(c, 100, 105)) : ((mode == 2) ? (gc_sb(c, 100, 41)) : ((mode == 3) ? (gc_sb(c, 172, 76) + gc_sb(c, 173, 6)) : ((mode == 4) ? (gc_sb(c, 64, 41)) : ((mode == 5) ? (gc_sb(c, 88, 9) + gc_sb(c, 89, 107)) : (0)))));
-effect(mmap)
-fn gc_build_a64(buf:int, mode:int) -> int =
+effect(mmap) fn gc_build_a64(buf:int, mode:int) -> int =
   let _h = gc_elf64_hdr(buf, 183, 540) in
   let c = buf + 120 + (_h & 0) in
   let _b = gc_a64_body(c) in
   let _p = mg4c_gc_a64_patch(c + (_b & 0), mode) in
   540 + (_p & 0);
 
-effect(mmap)
-fn gc_w32_c0(b:int) -> int =
+effect(mmap) fn gc_w32_c0(b:int) -> int =
   let _t0 = gc_put64le(b, 0, 1836278016, 1) in
   let _t1 = gc_put64le(b, 8, 1610747905, 2139062019) in
   let _t2 = gc_put64le(b, 16, 73432833, 2139062143) in
@@ -254,8 +234,7 @@ fn gc_w32_c0(b:int) -> int =
   let _t18 = gc_put64le(b, 144, 239141408, 1074022508) in
   let _t19 = gc_put64le(b, 152, 185538369, 0 - 222575295) in
   160;
-effect(mmap)
-fn gc_w32_c1(b:int) -> int =
+effect(mmap) fn gc_w32_c1(b:int) -> int =
   let _t0 = gc_put64le(b, 160, 69302408, 86081345) in
   let _t1 = gc_put64le(b, 168, 102826049, 1073954818) in
   let _t2 = gc_put64le(b, 176, 35653152, 536939854) in
@@ -278,16 +257,13 @@ fn gc_w32_c1(b:int) -> int =
   let _t19 = gc_sb(b, 301, 0) in
   let _t20 = gc_sb(b, 302, 11) in
   143;
-effect(mmap)
-fn gc_w32_body(b:int) -> int =
+effect(mmap) fn gc_w32_body(b:int) -> int =
   let _k0 = gc_w32_c0(b) in
   let _k1 = gc_w32_c1(b) in
   303;
-effect(mmap)
-fn gc_build_w32(buf:int) -> int = gc_w32_body(buf);
+effect(mmap) fn gc_build_w32(buf:int) -> int = gc_w32_body(buf);
 
-effect(mmap)
-fn gc_path(p:int, arch:int, mode:int) -> int =
+effect(mmap) fn gc_path(p:int, arch:int, mode:int) -> int =
   let _0 = gc_sb(p, 0, 47) in let _1 = gc_sb(p, 1, 116) in let _2 = gc_sb(p, 2, 109) in let _3 = gc_sb(p, 3, 112) in
   let _4 = gc_sb(p, 4, 47) in let _5 = gc_sb(p, 5, 103) in let _6 = gc_sb(p, 6, 115) in let _7 = gc_sb(p, 7, 95) in
   let _8 = gc_sb(p, 8, 99) in let _9 = gc_sb(p, 9, 104) in let _a = gc_sb(p, 10, 97) in let _b = gc_sb(p, 11, 105) in
@@ -301,16 +277,14 @@ fn gc_path(p:int, arch:int, mode:int) -> int =
      gc_sb(p, 20, 46) + gc_sb(p, 21, 101) + gc_sb(p, 22, 108) + gc_sb(p, 23, 102) + gc_sb(p, 24, 0)) in
   p + (_t & 0);
 
-effect(mmap,openat,write,fsync,close)
-fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
+effect(mmap,openat,write,fsync,close) fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
   let len = (arch == 0) ? gc_build_x64(buf, m) : gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
   let exp_sz = (arch == 0) ? 472 : 540 in
   (len != exp_sz || gc_gse4_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
   gc_gse4_write_file(gc_path(pbuf, arch, m), buf, len);
 
-effect(mmap,openat,write,fsync,close)
-fn main(argc:int) -> int =
+effect(mmap,openat,write,fsync,close) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(16384) in
   (mem < 0) ? sys_exit(10) :
   let _x0 = gc_emit_arch_modes(mem, mem + 8192, 0, 0) in

@@ -27,11 +27,9 @@ effect(mmap)
 fn md64_rotl64(x:int, n:int) -> int =
   n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
-effect(mmap)
-fn md64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
+effect(mmap) fn md64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
 
-effect(mmap)
-fn mld_md_init_rc(b:int) -> int =
+effect(mmap) fn mld_md_init_rc(b:int) -> int =
   let _0 = md64_put_u64(b, 440, 1) in
   let _1 = md64_put_u64(b, 448, 32898) in
   let _2 = md64_put_u64(b, 456, -9223372036854742902) in
@@ -133,8 +131,7 @@ fn mld_md_round_step(acc:int, r:int, kb:int) -> int =
   let _a24 = md64_put_u64(kb2, 192, y4 ^ ((y0 ^ -1) & y1)) in
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
-effect(mmap)
-fn md_round_4x(acc:int, r4:int, b:int) -> int =
+effect(mmap) fn md_round_4x(acc:int, r4:int, b:int) -> int =
   let r = r4 * 4 in
   let a0 = mld_md_round_step(acc, r, b) in
   let a1 = mld_md_round_step(a0, r + 1, b) in
@@ -326,33 +323,28 @@ fn mld_mldsa_verify(b:int) -> int =
     diff == 0 ? 1 : 0));
 
 // ---- SHA3-256 helper & expected vector comparison ----
-effect(mmap)
-fn md_sha3_256(b:int, src:int, len:int, dst:int) -> int =
+effect(mmap) fn md_sha3_256(b:int, src:int, len:int, dst:int) -> int =
   let _0 = sp_init(b, 136, 6) in
   let _1 = sp_absorb(b, src, len) in
   let _2 = sp_finalize(b) in
   let _3 = sp_squeeze(b, dst, 32) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
+effect(mmap) fn md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
   let _0 = md_sb(b, o, v0) in let _1 = md_sb(b, o + 1, v1) in
   let _2 = md_sb(b, o + 2, v2) in let _3 = md_sb(b, o + 3, v3) in
   let _4 = md_sb(b, o + 4, v4) in let _5 = md_sb(b, o + 5, v5) in
   let _6 = md_sb(b, o + 6, v6) in let _7 = md_sb(b, o + 7, v7) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
-effect(mmap)
-fn md_eq_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn md_eq_step(acc:int, i:int, b:int) -> int =
   acc | (md_u8(b, 3712 + i) ^ md_u8(b, 3776 + i));
 
-effect(mmap)
-fn md_check_sha3(b:int, src:int, len:int) -> int =
+effect(mmap) fn md_check_sha3(b:int, src:int, len:int) -> int =
   let _h = md_sha3_256(b, src, len, 3712) in
   iterate(md_eq_step, 32, _h & 0, b) == 0 ? 1 : 0;
 
-effect(mmap)
-fn md_init_msg(b:int) -> int =
+effect(mmap) fn md_init_msg(b:int) -> int =
   let _z0 = iterate(md_zero_step, 32, 0, b + 3072) in
   let _z1 = iterate(md_zero_step, 32, 0, b + 3104) in
   let _m0 = md_sb(b, 3136, 0) in
@@ -363,37 +355,32 @@ fn md_init_msg(b:int) -> int =
   (_z0 + _z1 + _m0 + _m1 + _m2 + _m3 + _m4) & 0;
 
 // ML-DSA-65 expected SHA3-256(pk), SHA3-256(sig) for xi=0, rnd=0, M="abc"
-effect(mmap)
-fn md_exp_65_pk(b:int) -> int =
+effect(mmap) fn md_exp_65_pk(b:int) -> int =
   (md_e8(b, 3776, 176, 104, 27, 249, 92, 64, 104, 254) +
    md_e8(b, 3784, 179, 154, 48, 153, 219, 204, 41, 145) +
    md_e8(b, 3792, 8, 204, 119, 157, 190, 237, 25, 109) +
    md_e8(b, 3800, 235, 222, 168, 119, 7, 74, 55, 170)) & 0;
 
-effect(mmap)
-fn md_exp_65_sig(b:int) -> int =
+effect(mmap) fn md_exp_65_sig(b:int) -> int =
   (md_e8(b, 3776, 225, 70, 179, 135, 228, 230, 4, 154) +
    md_e8(b, 3784, 76, 10, 241, 114, 128, 227, 250, 99) +
    md_e8(b, 3792, 99, 64, 121, 55, 97, 90, 243, 227) +
    md_e8(b, 3800, 203, 182, 84, 248, 142, 239, 167, 47)) & 0;
 
 // ML-DSA-87 expected SHA3-256(pk), SHA3-256(sig) for xi=0, rnd=0, M="abc"
-effect(mmap)
-fn md_exp_87_pk(b:int) -> int =
+effect(mmap) fn md_exp_87_pk(b:int) -> int =
   (md_e8(b, 3776, 124, 133, 162, 67, 83, 11, 232, 149) +
    md_e8(b, 3784, 160, 215, 54, 203, 157, 121, 167, 19) +
    md_e8(b, 3792, 91, 229, 172, 128, 162, 36, 214, 234) +
    md_e8(b, 3800, 137, 208, 27, 220, 71, 113, 205, 223)) & 0;
 
-effect(mmap)
-fn md_exp_87_sig(b:int) -> int =
+effect(mmap) fn md_exp_87_sig(b:int) -> int =
   (md_e8(b, 3776, 24, 13, 15, 151, 102, 69, 142, 158) +
    md_e8(b, 3784, 101, 159, 10, 75, 36, 45, 49, 20) +
    md_e8(b, 3792, 141, 155, 137, 223, 137, 139, 79, 43) +
    md_e8(b, 3800, 170, 132, 0, 183, 197, 16, 208, 223)) & 0;
 
-effect(mmap)
-fn md_run_set(b:int, pset:int) -> int =
+effect(mmap) fn md_run_set(b:int, pset:int) -> int =
   let _p = md_set_params(b, pset) in
   let _m = md_init_msg(b) in
   let _kg = mldsa_keygen(b) in
@@ -413,16 +400,14 @@ fn md_run_set(b:int, pset:int) -> int =
   let _rm = md_sb(b, 3138, md_u8(b, 3138) ^ 1) in
   (pk_ok & sig_ok & v_ok) + bad_s + bad_m;
 
-effect(mmap, write)
-fn md_emit_report(b:int, pass:int) -> int =
+effect(mmap, write) fn md_emit_report(b:int, pass:int) -> int =
   let o = 174080 in
   let _0 = md_e8(b, o, 77, 76, 68, 83, 65, 95, pass == 6 ? 80 : 70, 65) in
   let _1 = md_e8(b, o + 8, pass == 6 ? 83 : 73, pass == 6 ? 83 : 76, 32, 48 + pass, 47, 54, 10, 0) in
   let _w = sys_write(1, b + o, 15) in
   (_0 + _1 + _w) & 0;
 
-effect(mmap, write, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(mmap, write, exit_group) fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(262144) in
   let _rc = mld_md_init_rc(b) in
   let _zt = md_init_zetas(b) in

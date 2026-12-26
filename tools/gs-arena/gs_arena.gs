@@ -646,8 +646,7 @@ fn gar_cat_n(dst:int, pos:int, src:int, n:int) -> int =
   let z = gar_wb(dst + pos, w, 0) in
   (pos + w) + (z & 0);
 
-effect(read, write)
-fn gar_wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
+effect(read, write) fn gar_wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
   got >= n ? got :
   let w = sys_write(fd, buf + got, n - got) in
   w <= 0 ? n : (got + w);
@@ -655,8 +654,7 @@ fn gar_wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(gar_wr_all_step, 64, 0, fd, buf, n);
 effect(mmap, fs_ro, fs_rw) fn emit_c(fd:int, p:int) -> int = gar_wr_all(fd, p, gar_cstrlen(p, 0));
 
-effect(fs_ro)
-fn gar_rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
+effect(fs_ro) fn gar_rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
   (got < 0 || got >= cap) ? got :
   let n = sys_read(fd, buf + got, cap - got) in
   n <= 0 ? (0 - 1 - got) : (got + n);
@@ -664,29 +662,25 @@ fn gar_rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
   let r = iterate(gar_rd_all_step, 512, got0, fd, buf, cap) in
   r < 0 ? (0 - 1 - r) : r;
 
-effect(fs_ro)
-fn gar_read_file(path:int, buf:int, cap:int) -> int =
+effect(fs_ro) fn gar_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = gar_rd_all(fd, buf, cap, 0) in
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
 
-effect(fs_ro, fs_rw)
-fn gar_write_file(path:int, buf:int, n:int) -> int =
+effect(fs_ro, fs_rw) fn gar_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let w = gar_wr_all(fd, buf, n) in
   let c = sys_close(fd + (w & 0)) in
   w + (c & 0);
 
-effect(fs_ro)
-fn gar_file_exists(path:int) -> int =
+effect(fs_ro) fn gar_file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
-effect(fs_ro, mmap)
-fn file_size(path:int, st:int) -> int =
+effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let r = sys_fstat(fd, st) in
@@ -743,8 +737,7 @@ fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
     let n = st & 255 in
     iterate(fmt_copy_step, n, pos, dst, scratch, n)
   );
-effect(fs_rw, fs_ro, mmap)
-fn gar_emit_i64(fd:int, v:int, scratch:int) -> int =
+effect(fs_rw, fs_ro, mmap) fn gar_emit_i64(fd:int, v:int, scratch:int) -> int =
   let n = cat_i64(scratch, 0, v, scratch + 64) in
   gar_wr_all(fd, scratch, n);
 
@@ -784,8 +777,7 @@ fn score_ok(cs:int, bs:int, drop:int) -> int =
   cs >= bs - drop ? 1 : 0;
 
 // /proc/uptime -> monotonic centiseconds * 10 = ms
-effect(fs_ro, fs_rw, mmap)
-fn gar_now_ms(ctx:int) -> int =
+effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let b = bslice_get_u64_le(ctx, 112) in
   let fd = sys_openat(0 - 100, s + O_uptime(), 0, 0) in
@@ -799,8 +791,7 @@ fn gar_now_ms(ctx:int) -> int =
 
 // run_proc(ctx, argv, envp, in_b, in_len, merge_err)
 // captures stdout (and stderr if merge_err==1) into ctx->out_buf (1MB cap)
-effect(fork, execve, wait4, getpid, fs_ro, read, write, mmap)
-fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) -> int =
+effect(fork, execve, wait4, getpid, fs_ro, read, write, mmap) fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) -> int =
   let pfd = bslice_get_u64_le(ctx, 240) in
   let wstat = bslice_get_u64_le(ctx, 248) in
   let out_b = bslice_get_u64_le(ctx, 120) in
@@ -839,8 +830,7 @@ fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) ->
   );
 
 // Run gs_sha256.elf on file path, writes 64-byte hex digest + NUL into dst
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn gar_sha256_file(ctx:int, path:int, dst:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn gar_sha256_file(ctx:int, path:int, dst:int) -> int =
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_e = bslice_get_u64_le(ctx, 152) in
   let out_b = bslice_get_u64_le(ctx, 120) in
@@ -852,8 +842,7 @@ fn gar_sha256_file(ctx:int, path:int, dst:int) -> int =
    let z = gar_wb(dst, 64, 0) in
    64 + ((c + z) & 0));
 
-effect(fs_ro, fs_rw)
-fn copy_file(src:int, dst:int, buf:int, cap:int) -> int =
+effect(fs_ro, fs_rw) fn copy_file(src:int, dst:int, buf:int, cap:int) -> int =
   let n = gar_read_file(src, buf, cap) in
   n < 0 ? (0 - 1) : gar_write_file(dst, buf, n);
 
@@ -932,8 +921,7 @@ fn fail_kv2(ctx:int, p1:int, v1:int, rc:int) -> int =
   let c = emit_nl(2, s) in
   sys_exit(rc + ((a + b + c) & 0));
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn check_regression(ctx:int, cand_path:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_regression(ctx:int, cand_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let bf = bslice_get_u64_le(ctx, 48) in
   let bs = bslice_get_u64_le(ctx, 56) in
@@ -962,8 +950,7 @@ fn check_regression(ctx:int, cand_path:int) -> int =
   gar_file_exists(cand_path) == 0 ? fail_kv(ctx, s + O_p_miss_cand(), cand_path) :
   check_reg_body(ctx, bf, cand_path, st);
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let b_buf = bslice_get_u64_le(ctx, 112) in
   let b_c12 = bslice_get_u64_le(ctx, 288) in
@@ -1006,8 +993,7 @@ fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   ) :
   check_reg_sha(ctx, bc12n, cc12n, bs_arr, cs_arr, sc);
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn check_reg_sha(ctx:int, bc12n:int, cc12n:int, bs_arr:int, cs_arr:int, sc:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_sha(ctx:int, bc12n:int, cc12n:int, bs_arr:int, cs_arr:int, sc:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
   let b_c12 = bslice_get_u64_le(ctx, 288) in
@@ -1069,8 +1055,7 @@ fn check_reg_limits(ctx:int, bs_arr:int, cs_arr:int, sha_ok:int, sc:int) -> int 
   (w & 0);
 
 // Run compiled 2-scalar i64 zero-libc task ELF under empty env
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn run_task_elf(ctx:int, elf_path:int, a_val:int, b_val:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_task_elf(ctx:int, elf_path:int, a_val:int, b_val:int) -> int =
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_e = bslice_get_u64_le(ctx, 152) in
   let in_b = bslice_get_u64_le(ctx, 128) + 2048 in
@@ -1081,8 +1066,7 @@ fn run_task_elf(ctx:int, elf_path:int, a_val:int, b_val:int) -> int =
   let n = bslice_get_u64_le(ctx, 224) in
   (rc != 0 || n < 8) ? (0 - 999999999999) : bslice_get_u64_le(out_b, 0);
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_sh = bslice_get_u64_le(ctx, 144) in
@@ -1099,8 +1083,7 @@ fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
           bslice_put_u64_le_ret(argv, 80, 0) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 1);
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn run_gs_autofix(ctx:int, src:int, is_json:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(ctx:int, src:int, is_json:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_sh = bslice_get_u64_le(ctx, 144) in
@@ -1125,8 +1108,7 @@ fn build_path2(dst:int, p1:int, p2:int, p3:int) -> int =
   let l2 = gar_cat_c(dst, l1, p2) in
   gar_cat_c(dst, l2, p3);
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
   let tdir = bslice_get_u64_le(ctx, 360) in
@@ -1222,8 +1204,7 @@ fn append_row_end(ctx:int, ajok:int, d_sha:int, sc:int) -> int =
   append_i(ctx, ajok) + gar_append_ch(ctx, 9) + append_n(ctx, d_sha, 12) + gar_append_ch(ctx, 9) +
   append_i(ctx, sc) + gar_append_ch(ctx, 10);
 
-effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn tasks_step(pos:int, k:int, ctx:int) -> int =
+effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn tasks_step(pos:int, k:int, ctx:int) -> int =
   let tb = bslice_get_u64_le(ctx, 304) in
   let tl = bslice_get_u64_le(ctx, 312) in
   pos >= tl ? pos :
@@ -1249,8 +1230,7 @@ fn tasks_step(pos:int, k:int, ctx:int) -> int =
 fn tasks_loop(ctx:int, pos0:int) -> int =
   iterate(tasks_step, 1024, pos0, ctx);
 
-effect(fs_ro, fs_rw, proc, mmap)
-fn run_arena_report(ctx:int, rep_path:int) -> int =
+effect(fs_ro, fs_rw, proc, mmap) fn run_arena_report(ctx:int, rep_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let tf = bslice_get_u64_le(ctx, 16) in
   gar_file_exists(tf) == 0 ? fail_kv(ctx, s + O_p_miss_tasks(), tf) :
@@ -1291,8 +1271,7 @@ fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   gar_cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 80, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
   (let u = bslice_put_u64_le_ret(ctx, 96, gar_parse_i64(v)) in (i + 2) + (u & 0));
 
-effect(mmap)
-fn is_selftest_flag(p:int) -> int =
+effect(mmap) fn is_selftest_flag(p:int) -> int =
   (buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
   (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 101 &&
   (buf_byte(p, 4) & 255) == 108 && (buf_byte(p, 5) & 255) == 102 &&
@@ -1300,8 +1279,7 @@ fn is_selftest_flag(p:int) -> int =
   (buf_byte(p, 8) & 255) == 101 && (buf_byte(p, 9) & 255) == 115 &&
   (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 0 ? 1 : 0;
 
-effect(mmap)
-fn put_st_ok(b:int) -> int =
+effect(mmap) fn put_st_ok(b:int) -> int =
   let u = buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,65)+
           buf_set_byte(b,4,82)+buf_set_byte(b,5,69)+buf_set_byte(b,6,78)+buf_set_byte(b,7,65)+
           buf_set_byte(b,8,95)+buf_set_byte(b,9,83)+buf_set_byte(b,10,69)+buf_set_byte(b,11,76)+
@@ -1314,8 +1292,7 @@ fn put_st_ok(b:int) -> int =
           buf_set_byte(b,36,61)+buf_set_byte(b,37,48)+buf_set_byte(b,38,10)+buf_set_byte(b,39,0) in
   39 + (u & 0);
 
-effect(write, exit_group, fs_ro, fs_rw, proc, mmap)
-fn run_arena_selftest(ctx:int, arg:int) -> int =
+effect(write, exit_group, fs_ro, fs_rw, proc, mmap) fn run_arena_selftest(ctx:int, arg:int) -> int =
   let b = bslice_get_u64_le(ctx, 128) + 4096 in
   let sc = bslice_get_u64_le(ctx, 128) + 8192 in
   let l1 = cat_i64(b, 0, 2026, sc) in
@@ -1347,8 +1324,7 @@ fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
 fn parse_args(ctx:int, i0:int, ac:int) -> int =
   ac <= i0 ? 0 : iterate(gar_parse_args_step, ac - i0, i0, ctx, ac);
 
-effect(read, write, fork, execve, wait4, getpid, mmap)
-fn record_evo(ctx:int, rep_path:int) -> int =
+effect(read, write, fork, execve, wait4, getpid, mmap) fn record_evo(ctx:int, rep_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let ed = bslice_get_u64_le(ctx, 336) in
   let et = bslice_get_u64_le(ctx, 344) in
@@ -1371,8 +1347,7 @@ fn gar_derive_root(dst:int, argv0:int, s:int) -> int =
   sl3 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
   (sl3 == 0 ? gar_cat_c(dst, 0, s + gar_O_slash()) : gar_cat_n(dst, 0, argv0, sl3));
 
-effect(read, write, fork, execve, wait4, getpid, mmap)
-fn gar_run_main(ctx:int) -> int =
+effect(read, write, fork, execve, wait4, getpid, mmap) fn gar_run_main(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
   let mk = sys_mkdirat(0 - 100, wd, 493) in
@@ -1431,8 +1406,7 @@ fn gar_run_main(ctx:int) -> int =
     )
   );
 
-effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap)
-fn init_ctx_paths(ctx:int, s:int, paths:int) -> int =
+effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:int, s:int, paths:int) -> int =
   let root = paths in
   let tf = paths + 512 in
   let bf = paths + 1024 in
@@ -1472,8 +1446,7 @@ fn init_ctx_bufs(ctx:int, mem:int, s:int) -> int =
   bslice_put_u64_le_ret(ctx, 296, mem + 2916352) + bslice_put_u64_le_ret(ctx, 304, mem + 3178496) +
   bslice_put_u64_le_ret(ctx, 384, mem + 3458048) + (e1 & 0);
 
-effect(openat, read, write, close, unlinkat, mkdirat, fstat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
-fn main(argc_in:int) -> int =
+effect(openat, read, write, close, unlinkat, mkdirat, fstat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_in:int) -> int =
   let mem = sys_mmap_rw(4194304) in
   let ctx = mem in
   let s = mem + 512 in

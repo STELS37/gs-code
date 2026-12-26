@@ -23,8 +23,7 @@ effect(mmap) fn mf_zero_s(dst:int, i:int, _u:int) -> int = let _w = mf_sb(dst, i
 effect(mmap) fn mf_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(mf_zero_s, n, b, 0) & 0);
 
 // Packet data (16 bytes): "GSF1" + "MULTIARCH-IR"
-effect(mmap)
-fn mf_fill_data(b:int) -> int =
+effect(mmap) fn mf_fill_data(b:int) -> int =
   let _0 = mf_b4(b, 0, 71, 83, 70, 49) in
   let _1 = mf_b4(b, _0, 77, 85, 76, 84) in
   let _2 = mf_b4(b, _1, 73, 65, 82, 67) in
@@ -44,15 +43,13 @@ fn mf_fill_data(b:int) -> int =
 //   15=CHECK_TAG(err=13)
 //   16=CALL_FN(fn_id)
 //   17=RET_OK
-effect(mmap)
-fn mf_ins(ir:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
+effect(mmap) fn mf_ins(ir:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   let o = idx * 16 in
   let _0 = mf_p32(ir, o, op) in let _1 = mf_p32(ir, o + 4, dst) in
   let _2 = mf_p32(ir, o + 8, a) in let _3 = mf_p32(ir, o + 12, b) in
   idx + 1 + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap)
-fn mf_build_ir(ir:int, cap:int) -> int =
+effect(mmap) fn mf_build_ir(ir:int, cap:int) -> int =
   let i0 = mf_ins(ir, 0, 10, 0, 71, 12) in  // magic[0] == 'G' via local[0]
   let i1 = mf_ins(ir, i0, 10, 1, 83, 12) in // magic[1] == 'S' via local[1]
   let i2 = mf_ins(ir, i1, 10, 2, 70, 12) in // magic[2] == 'F' via local[2]
@@ -67,15 +64,13 @@ fn mf_build_ir(ir:int, cap:int) -> int =
   mf_ins(ir, ia, 17, 0, 0, 0);              // ret ok
 
 // Consumer 1: Pure-GS IR Interpreter (oracle)
-effect(mmap)
-fn mf_oracle_magic(data:int, local:int, idx:int, exp:int) -> int =
+effect(mmap) fn mf_oracle_magic(data:int, local:int, idx:int, exp:int) -> int =
   let b = mf_u8(data, idx) in
   let _w = mf_sb(local, idx, b) in
   let v = mf_u8(local, idx + (_w & 0)) in
   (v == exp) ? 0 : 12;
 
-effect(mmap)
-fn mf_oracle_hstep(st:int, _i:int, ctx:int) -> int =
+effect(mmap) fn mf_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let err = mf_g32(st, 12) in
   let idx = mf_g32(st, 4) in let end_i = mf_g32(st, 8) in
   let cap = mf_g32(ctx, 8) in let h = mf_g32(st, 0) in
@@ -92,8 +87,7 @@ fn mf_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let _0 = mf_p32(st, 0, nh) in let _1 = mf_p32(st, 4, nidx) in let _2 = mf_p32(st, 12, nerr) in
   st + ((_0 + _1 + _2) & 0);
 
-effect(mmap)
-fn mf_oracle_run(data:int, start_i:int, end_i:int, exp_tag:int, st:int) -> int =
+effect(mmap) fn mf_oracle_run(data:int, start_i:int, end_i:int, exp_tag:int, st:int) -> int =
   let m0 = mf_oracle_magic(data, st + 64, 0, 71) in
   let m1 = (m0 != 0) ? m0 : mf_oracle_magic(data, st + 64, 1, 83) in
   let m2 = (m1 != 0) ? m1 : mf_oracle_magic(data, st + 64, 2, 70) in
@@ -106,8 +100,7 @@ fn mf_oracle_run(data:int, start_i:int, end_i:int, exp_tag:int, st:int) -> int =
   (err != 0) ? (0 - err) : (((h & 255) != exp_tag) ? (0 - 13) : h);
 
 // ELF64 header helper
-effect(mmap)
-fn mf_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
+effect(mmap) fn mf_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = mf_zero(b, 120) in
   let _0 = mf_b4(b, 0 + (_z & 0), 127, 69, 76, 70) in
   let _1 = mf_b4(b, 4 + (_0 & 0), 2, 1, 1, 0) in
@@ -129,8 +122,7 @@ fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd; // and wd
 //   fn0 validate_magic(x0=data) -> w0=rc (0 or 12); uses [sp..sp+15] local buffer
 //   fn1 hash_payload(x0=data, w1=start, w2=end, x3=out, w4=exp_tag) -> w0=rc (0, 11, 13); uses [sp..sp+15]
 //   fn2 entry_packet(x0=data, w1=start, w2=end, x3=out, w4=exp_tag) -> calls fn0, calls fn1
-effect(mmap)
-fn mf_a64_magic_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn mf_a64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = mf_g32(ctx, 0) | (mf_g32(ctx, 4) << 32) in
   let ir = mf_g32(ctx, 8) | (mf_g32(ctx, 12) << 32) in
   let o = mf_g32(st, 0) in let io = i * 16 in
@@ -148,8 +140,7 @@ fn mf_a64_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = mf_p32(st, 0, o1) in st + (_u & 0);
 
-effect(mmap)
-fn mf_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
+effect(mmap) fn mf_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   // fn0: validate_magic at offset 120
   let o0 = 120 in
   let o1 = mf_ew(b, o0, a64_sub64_imm(31, 31, 16)) in
@@ -270,8 +261,7 @@ fn mf_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> in
 
 // Consumer 3: IR -> x86_64 ELF64 (3 sequential functions with call/ret, local stack buffers, error prop)
 // SysV ABI: rdi=data, esi=start, edx=end, rcx=out, r8d=exp_tag
-effect(mmap)
-fn mf_x64_magic_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn mf_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = mf_g32(ctx, 0) | (mf_g32(ctx, 4) << 32) in
   let ir = mf_g32(ctx, 8) | (mf_g32(ctx, 12) << 32) in
   let o = mf_g32(st, 0) in let io = i * 16 in
@@ -290,8 +280,7 @@ fn mf_x64_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = mf_p32(st, 0, o1) in st + (_u & 0);
 
-effect(mmap)
-fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
+effect(mmap) fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   // fn0: validate_magic at 120
   let o0 = mf_b4(b, 120, 72, 131, 236, 16) in // sub rsp, 16
   let _z = mf_zero(st, 32) in let _s0 = mf_p32(st, 0, o0) in
@@ -392,8 +381,7 @@ fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let _hd = mf_elf64_hdr(b, 62, entry_off, d7, 4096) in d7 + (_hd & 0);
 
 // Consumer 4: IR -> Wasm32 MVP bytecode (3 functions: fn0=validate_magic, fn1=hash_payload, fn2=entry_packet)
-effect(mmap)
-fn mf_sleb_s(st:int, _i:int, _u:int) -> int =
+effect(mmap) fn mf_sleb_s(st:int, _i:int, _u:int) -> int =
   let done = mf_g32(st, 16) in
   let b = mf_g32(st, 0) | (mf_g32(st, 4) << 32) in
   let o = mf_g32(st, 8) in let n0 = mf_g32(st, 12) in
@@ -409,16 +397,14 @@ fn mf_sleb_s(st:int, _i:int, _u:int) -> int =
   let _3 = (done != 0) ? 0 : mf_p32(st, 16, stop) in
   st + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap)
-fn mf_wsleb(b:int, o:int, v:int, st:int) -> int =
+effect(mmap) fn mf_wsleb(b:int, o:int, v:int, st:int) -> int =
   let _0 = mf_p64(st, 0, b) in let _1 = mf_p32(st, 8, o) in
   let _2 = mf_p32(st, 12, v) in let _3 = mf_p32(st, 16, 0) in
   let _r = iterate(mf_sleb_s, 6, st + ((_0 + _1 + _2 + _3) & 0), 0) in mf_g32(_r, 8);
 
 effect(mmap) fn mf_wic(b:int, o:int, v:int, st:int) -> int = let o1 = mf_eb(b, o, 65) in mf_wsleb(b, o1, v, st);
 
-effect(mmap)
-fn mf_w_magic_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn mf_w_magic_s(st:int, i:int, ctx:int) -> int =
   let b = mf_g32(ctx, 0) | (mf_g32(ctx, 4) << 32) in
   let ir = mf_g32(ctx, 8) | (mf_g32(ctx, 12) << 32) in
   let tmp = ctx + 16 in let o = mf_g32(st, 0) in let io = i * 16 in
@@ -439,8 +425,7 @@ fn mf_w_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = mf_p32(st, 0, o1) in st + (_u & 0);
 
-effect(mmap)
-fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
+effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   // Header + Type section (3 types: (i32)->i32, (i32,i32,i32,i32)->i32, (i32,i32,i32,i32,i32)->i32)
   let o0 = mf_b4(b, 0, 0, 97, 115, 109) in let o1 = mf_b4(b, o0, 1, 0, 0, 0) in
   let tsec = o1 in let t0 = mf_b4(b, o1, 1, 20, 3, 96) in
@@ -516,8 +501,7 @@ effect(mmap,write) fn mf_print_ok(out:int) -> int =
   let _0 = mf_b4(out, 0, 77, 70, 95, 73) in let _1 = mf_b4(out, _0, 82, 95, 79, 75) in
   let _2 = mf_eb(out, _1, 10) in sys_write(1, out, _2);
 
-effect(mmap,openat,write,fsync,close,exit_group)
-fn main(argc:int) -> int =
+effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(11) : (
     let ir = mem + 16384 + (_a & 0) in let data = mem + 18432 in let st = mem + 18688 in

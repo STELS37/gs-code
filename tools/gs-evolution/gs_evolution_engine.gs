@@ -34,15 +34,13 @@ import "std/slice.gs"
 
 
 
-effect(mmap)
-fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
+effect(mmap) fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u64_le(b, 0) in
   let n = bslice_get_u64_le(b, 8) in
   let src = bslice_get_u64_le(b, 16) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
-effect(mmap)
-fn copy_cstr_ptr(b:int, dst:int, src:int, max_len:int) -> int =
+effect(mmap) fn copy_cstr_ptr(b:int, dst:int, src:int, max_len:int) -> int =
   let raw = bslice_cstr_len(src, 65536) in
   let n = raw < max_len ? raw : max_len in
   let w0 = bslice_put_u64_le_ret(b, 0, dst) in
@@ -144,8 +142,7 @@ fn parse_u64(b:int, off:int, n:int) -> int =
 
 // --- Low-level file I/O ---
 
-effect(read, mem)
-fn read_fd_step(acc:int, k:int, b:int) -> int =
+effect(read, mem) fn read_fd_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let total = acc % 1048576 in
   done == 1 ? acc :
@@ -156,23 +153,20 @@ fn read_fd_step(acc:int, k:int, b:int) -> int =
   let r = sys_read(fd, b + dst + total, max_n - total) in
   r <= 0 ? (1048576 + total) : (total + r);
 
-effect(read, mem)
-fn read_fd_all(b:int, fd:int, dst:int, max_n:int) -> int =
+effect(read, mem) fn read_fd_all(b:int, fd:int, dst:int, max_n:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 0, fd) in
   let w1 = bslice_put_u64_le_ret(b, 8, max_n) in
   let w2 = bslice_put_u64_le_ret(b, 16, dst) in
   ((iterate(read_fd_step, 1024, 0, b)) % 1048576) + (w0 + w1 + w2) * 0;
 
-effect(fs_ro, read, close, mem)
-fn read_file_to(b:int, path_off:int, dst:int, max_n:int) -> int =
+effect(fs_ro, read, close, mem) fn read_file_to(b:int, path_off:int, dst:int, max_n:int) -> int =
   let fd = sys_openat(-100, b + path_off, 0, 0) in
   fd < 0 ? -1 :
   let n = read_fd_all(b, fd, dst, max_n) in
   let c = sys_close(fd) in
   n + c * 0;
 
-effect(write, mem)
-fn write_all_step(acc:int, k:int, b:int) -> int =
+effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let off = acc % 1048576 in
   done == 1 ? acc :
@@ -183,8 +177,7 @@ fn write_all_step(acc:int, k:int, b:int) -> int =
   let w = sys_write(fd, b + src + off, total - off) in
   w <= 0 ? (1048576 + off) : (off + w);
 
-effect(fs_rw, write, close, mem)
-fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
+effect(fs_rw, write, close, mem) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
   let fd = sys_openat(-100, b + path_off, 577, 420) in
   fd < 0 ? -1 :
   let w0 = bslice_put_u64_le_ret(b, 0, fd) in
@@ -256,8 +249,7 @@ fn init_consts(b:int) -> int =
 
 // --- Native compile & benchmark (zero shell) ---
 
-effect(proc, close, mem)
-fn run_compiler(b:int, comp_off:int, src_off:int, out_off:int) -> int =
+effect(proc, close, mem) fn run_compiler(b:int, comp_off:int, src_off:int, out_off:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
   pid == 0 ? (
@@ -277,8 +269,7 @@ fn run_compiler(b:int, comp_off:int, src_off:int, out_off:int) -> int =
   );
 
 // Run compiled binary once, capture stdout into PIPE_BUF (200704), return elapsed_ns (or -1 on error)
-effect(proc, read, close, time, mem)
-fn run_bin_once(b:int, bin_off:int) -> int =
+effect(proc, read, close, time, mem) fn run_bin_once(b:int, bin_off:int) -> int =
   let gp = sys_pipe2(b + 200, 0) in
   gp < 0 ? -1 :
   let rfd = bslice_get_u32_le(b, 200) in
@@ -317,14 +308,12 @@ fn run_bin_once(b:int, bin_off:int) -> int =
   );
 
 // Sort 5 u64s at b+216..248 and return median (index 2)
-effect(mem)
-fn swap_if(b:int, i:int, j:int) -> int =
+effect(mem) fn swap_if(b:int, i:int, j:int) -> int =
   let a = bslice_get_u64_le(b, 216 + i * 8) in
   let c = bslice_get_u64_le(b, 216 + j * 8) in
   a > c ? (bslice_put_u64_le_ret(b, 216 + i * 8, c) + bslice_put_u64_le_ret(b, 216 + j * 8, a)) : 0;
 
-effect(mem)
-fn median5(b:int) -> int =
+effect(mem) fn median5(b:int) -> int =
   let s0 = swap_if(b,0,1) + swap_if(b,1,2) + swap_if(b,2,3) + swap_if(b,3,4) in
   let s1 = swap_if(b,0,1) + swap_if(b,1,2) + swap_if(b,2,3) in
   let s2 = swap_if(b,0,1) + swap_if(b,1,2) in
@@ -333,8 +322,7 @@ fn median5(b:int) -> int =
 
 // Compile src_off -> tmp_elf, chmod 0755, measure code_bytes, run 5x, store out_hex at out_hex_off,
 // return 0 on success (writes code_bytes at b+264, median_ns at b+272), or 25/26 on error.
-effect(proc, fs_ro, fs_rw, read, close, time, mem)
-fn compile_and_bench(b:int, store_len:int, comp_off:int, src_off:int, out_hex_off:int) -> int =
+effect(proc, fs_ro, fs_rw, read, close, time, mem) fn compile_and_bench(b:int, store_len:int, comp_off:int, src_off:int, out_hex_off:int) -> int =
   let tp = build_tmp_elf_path(b, 1536, store_len) in
   let crc = run_compiler(b, comp_off, src_off, 1536) in
   crc != 0 ? (25 + tp * 0) :
@@ -369,15 +357,13 @@ fn compile_and_bench(b:int, store_len:int, comp_off:int, src_off:int, out_hex_of
 // --- TSV Line & Field Scanner over REG_BUF (69632) ---
 // Columns: 0=fn_hash 1=symbol 2=domain 3=abi_sig 4=code_bytes 5=median_ns 6=out_hex 7=status 8=parent_hash 9=src_path
 
-effect(mem)
-fn find_char_step(acc:int, k:int, b:int) -> int =
+effect(mem) fn find_char_step(acc:int, k:int, b:int) -> int =
   acc >= 0 ? acc :
   let base = bslice_get_u64_le(b, 0) in
   let ch = bslice_get_u64_le(b, 8) in
   buf_byte(b, base + k) == ch ? k : -1;
 
-effect(mem)
-fn find_char(b:int, base:int, limit:int, ch:int) -> int =
+effect(mem) fn find_char(b:int, base:int, limit:int, ch:int) -> int =
   limit <= 0 ? -1 :
   let w0 = bslice_put_u64_le_ret(b, 0, base) in
   let w1 = bslice_put_u64_le_ret(b, 8, ch) in
@@ -495,8 +481,7 @@ fn append_row(b:int, p0:int) -> int =
 
 // --- Commands ---
 
-effect(fs_rw, write, close, mem)
-fn cmd_init(b:int, store_len:int) -> int =
+effect(fs_rw, write, close, mem) fn cmd_init(b:int, store_len:int) -> int =
   let m0 = sys_mkdir(b + 3072, 493) in
   let bd = build_blobs_dir(b, 1536, store_len) in
   let m1 = sys_mkdir(b + 1536, 493) in
@@ -510,8 +495,7 @@ fn cmd_init(b:int, store_len:int) -> int =
   let w2 = sys_write(1, "\n", 1) in
   0 + (m0 + bd + m1 + rp + wh + c + w0 + w1 + w2) * 0;
 
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem)
-fn cmd_register(b:int, store_len:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int, store_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
   let sym_len = bslice_get_u64_le(b, 416) in
@@ -560,8 +544,7 @@ fn cmd_register(b:int, store_len:int) -> int =
   let o10 = sys_write(1, "\n", 1) in
   0 + (dash + rn + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10) * 0;
 
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem)
-fn cmd_propose(b:int, store_len:int, sym_len:int, cand_len:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, store_len:int, sym_len:int, cand_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
   let cand_off = 3968 in
@@ -644,8 +627,7 @@ fn cmd_propose(b:int, store_len:int, sym_len:int, cand_len:int) -> int =
 
 // --- Search ACTIVE functions by domain ---
 
-effect(write, mem)
-fn search_step(acc:int, k:int, b:int) -> int =
+effect(write, mem) fn search_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 320) in
   let reg_len = bslice_get_u64_le(b, 328) in
   pos >= reg_len ? acc :
@@ -670,8 +652,7 @@ fn search_step(acc:int, k:int, b:int) -> int =
   let w2 = sys_write(1, "\n", 1) in
   (acc + 1) + (wn + w0 + w1 + w2) * 0;
 
-effect(fs_ro, read, write, close, mem)
-fn cmd_search(b:int, store_len:int, dom_off:int, dom_len:int) -> int =
+effect(fs_ro, read, write, close, mem) fn cmd_search(b:int, store_len:int, dom_off:int, dom_len:int) -> int =
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
   rlen < 0 ? (10 + rp * 0) :
@@ -688,8 +669,7 @@ fn cmd_search(b:int, store_len:int, dom_off:int, dom_len:int) -> int =
 
 // --- Automatic Caller Upgrade (rewrites `// @evo:use <symbol> <old_hash16>` to ACTIVE hash) ---
 
-effect(write, mem)
-fn upgrade_line_step(acc:int, k:int, b:int) -> int =
+effect(write, mem) fn upgrade_line_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 352) in
   let slen = bslice_get_u64_le(b, 360) in
   pos >= slen ? acc :
@@ -746,8 +726,7 @@ fn upgrade_line_step(acc:int, k:int, b:int) -> int =
     (acc + 1) + (wn + wo + u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0
   );
 
-effect(fs_ro, fs_rw, read, write, close, mem)
-fn cmd_upgrade(b:int, store_len:int, proj_off:int, proj_len:int) -> int =
+effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:int, proj_off:int, proj_len:int) -> int =
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
   rlen < 0 ? (10 + rp * 0) :
@@ -774,8 +753,7 @@ fn cmd_upgrade(b:int, store_len:int, proj_off:int, proj_len:int) -> int =
 
 // --- Content-Addressed Integrity Verification & Trustless Peer Sync ---
 
-effect(mem)
-fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -> int =
+effect(mem) fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -> int =
   let n0 = copy_buf(b, dst, base_off, base_len) in
   let p = dst + n0 in
   let w0 = buf_set_byte(b, p, 47) + buf_set_byte(b, p + 1, 114) + buf_set_byte(b, p + 2, 101) + buf_set_byte(b, p + 3, 103) in
@@ -784,8 +762,7 @@ fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -> int =
   let w3 = buf_set_byte(b, p + 12, 118) + buf_set_byte(b, p + 13, 0) in
   n0 + 13 + (w0 + w1 + w2 + w3) * 0;
 
-effect(mem)
-fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, hash_off:int) -> int =
+effect(mem) fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, hash_off:int) -> int =
   let n0 = copy_buf(b, dst, base_off, base_len) in
   let p = dst + n0 in
   let w0 = buf_set_byte(b, p, 47) + buf_set_byte(b, p + 1, 98) + buf_set_byte(b, p + 2, 108) + buf_set_byte(b, p + 3, 111) in
@@ -795,8 +772,7 @@ fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, hash_off:int
   let w2 = buf_set_byte(b, q, 46) + buf_set_byte(b, q + 1, 103) + buf_set_byte(b, q + 2, 115) + buf_set_byte(b, q + 3, 0) in
   n0 + 26 + (w0 + w1 + w2) * 0;
 
-effect(fs_ro, read, write, close, mem)
-fn geew16_verify_step(acc:int, k:int, b:int) -> int =
+effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 393728) in
   let rlen = bslice_get_u64_le(b, 393736) in
   pos >= rlen ? acc :
@@ -842,8 +818,7 @@ fn geew16_verify_step(acc:int, k:int, b:int) -> int =
   let w_ac = bslice_put_u64_le_ret(b, 393768, bslice_get_u64_le(b, 393768) + is_act) in
   (acc + 1) + (wn + bp + fh + w_ok + w_ac) * 0;
 
-effect(fs_ro, read, write, close, mem)
-fn cmd_verify(b:int, store_len:int) -> int =
+effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> int =
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
   rlen < 0 ? (10 + rp * 0) :
@@ -866,8 +841,7 @@ fn cmd_verify(b:int, store_len:int) -> int =
   let o6 = sys_write(1, "\n", 1) in
   0 + (w0 + w1 + it + o0 + o1 + o2 + o3 + o4 + o5 + o6) * 0;
 
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem)
-fn sync_step(acc:int, k:int, b:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, k:int, b:int) -> int =
   let pos = bslice_get_u64_le(b, 393728) in
   let plen = bslice_get_u64_le(b, 393736) in
   pos >= plen ? acc :
@@ -946,8 +920,7 @@ fn sync_step(acc:int, k:int, b:int) -> int =
     )
   );
 
-effect(proc, fs_ro, fs_rw, read, write, close, time, mem)
-fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
   let prp = build_reg_path_from(b, 393472, 393216, peer_len) in
   let plen = read_file_to(b, 393472, 262144, 65000) in
   plen < 0 ? (10 + prp * 0) :
@@ -975,8 +948,7 @@ fn cmd_sync(b:int, store_len:int, peer_len:int) -> int =
 
 // --- Built-in Self-Test ---
 
-effect(write, mem)
-fn cmd_selftest(b:int) -> int =
+effect(write, mem) fn cmd_selftest(b:int) -> int =
   // 1. FNV-1a determinism + hex formatting
   let s0 = buf_set_byte(b, 4096, 103) + buf_set_byte(b, 4097, 115) + buf_set_byte(b, 4098, 50) in
   let h1 = fnv1a_hash(b, 4096, 3) in
@@ -1001,46 +973,37 @@ fn cmd_selftest(b:int) -> int =
 
 // --- CLI arg matchers ---
 
-effect(mmap)
-fn is_cmd_selftest(p:int) -> int =
+effect(mmap) fn is_cmd_selftest(p:int) -> int =
   bslice_cstr_len(p, 65536) == 10 && buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
   buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==116 && buf_byte(p,7)==101 && buf_byte(p,8)==115 && buf_byte(p,9)==116 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_init(p:int) -> int =
+effect(mmap) fn is_cmd_init(p:int) -> int =
   bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==105 && buf_byte(p,1)==110 && buf_byte(p,2)==105 && buf_byte(p,3)==116 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_register(p:int) -> int =
+effect(mmap) fn is_cmd_register(p:int) -> int =
   bslice_cstr_len(p, 65536) == 8 && buf_byte(p,0)==114 && buf_byte(p,1)==101 && buf_byte(p,2)==103 && buf_byte(p,3)==105 &&
   buf_byte(p,4)==115 && buf_byte(p,5)==116 && buf_byte(p,6)==101 && buf_byte(p,7)==114 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_propose(p:int) -> int =
+effect(mmap) fn is_cmd_propose(p:int) -> int =
   bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==112 && buf_byte(p,1)==114 && buf_byte(p,2)==111 && buf_byte(p,3)==112 &&
   buf_byte(p,4)==111 && buf_byte(p,5)==115 && buf_byte(p,6)==101 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_search(p:int) -> int =
+effect(mmap) fn is_cmd_search(p:int) -> int =
   bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==115 && buf_byte(p,1)==101 && buf_byte(p,2)==97 && buf_byte(p,3)==114 &&
   buf_byte(p,4)==99 && buf_byte(p,5)==104 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_upgrade(p:int) -> int =
+effect(mmap) fn is_cmd_upgrade(p:int) -> int =
   bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==117 && buf_byte(p,1)==112 && buf_byte(p,2)==103 && buf_byte(p,3)==114 &&
   buf_byte(p,4)==97 && buf_byte(p,5)==100 && buf_byte(p,6)==101 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_verify(p:int) -> int =
+effect(mmap) fn is_cmd_verify(p:int) -> int =
   bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 &&
   buf_byte(p,4)==102 && buf_byte(p,5)==121 ? 1 : 0;
 
-effect(mmap)
-fn is_cmd_sync(p:int) -> int =
+effect(mmap) fn is_cmd_sync(p:int) -> int =
   bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==115 && buf_byte(p,1)==121 && buf_byte(p,2)==110 && buf_byte(p,3)==99 ? 1 : 0;
 
-effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group)
-fn main(x:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let b = sys_mmap_rw(524288) in
   let ic = init_consts(b) in
   let argc = cli_argc() in

@@ -25,15 +25,13 @@ effect(mmap) fn ir_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(ir_zero_s
 // Compact common IR: 16B per insn (op, dst, a, b)
 // 1=MOVI(dst=a), 2=LOOP_BEGIN(idx=dst,end=a), 3=LOAD8_CHK(dst,idx=a,cap=b),
 // 4=XOR(dst^=a), 5=MULI(dst*=a), 6=LOOP_END(idx=dst,end=a), 7=RET(dst)
-effect(mmap)
-fn ir_ins(buf:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
+effect(mmap) fn ir_ins(buf:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   let o = idx * 16 in
   let _0 = ir_p32(buf, o, op) in let _1 = ir_p32(buf, o + 4, dst) in
   let _2 = ir_p32(buf, o + 8, a) in let _3 = ir_p32(buf, o + 12, b) in
   idx + 1 + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap)
-fn ir_build_fnv1a(ir:int, cap:int) -> int =
+effect(mmap) fn ir_build_fnv1a(ir:int, cap:int) -> int =
   let n0 = ir_ins(ir, 0, 1, 0, 2166136261, 0) in
   let n1 = ir_ins(ir, n0, 2, 1, 2, 0) in
   let n2 = ir_ins(ir, n1, 3, 3, 1, cap) in
@@ -42,16 +40,14 @@ fn ir_build_fnv1a(ir:int, cap:int) -> int =
   let n5 = ir_ins(ir, n4, 6, 1, 2, 0) in
   ir_ins(ir, n5, 7, 0, 0, 0);
 
-effect(mmap)
-fn ir_fill_data(b:int) -> int =
+effect(mmap) fn ir_fill_data(b:int) -> int =
   let o0 = ir_b4(b, 0, 71, 83, 45, 70) in
   let o1 = ir_b4(b, o0, 78, 86, 49, 65) in
   let o2 = ir_b4(b, o1, 45, 83, 84, 68) in
   ir_b4(b, o2, 76, 73, 66, 33);
 
 // Consumer 1: Pure-GS IR interpreter
-effect(mmap)
-fn ir_eval_step(regs:int, _i:int, ctx:int) -> int =
+effect(mmap) fn ir_eval_step(regs:int, _i:int, ctx:int) -> int =
   let ir = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let data = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
   let st = ir_g32(regs, 28) in
@@ -74,16 +70,14 @@ fn ir_eval_step(regs:int, _i:int, ctx:int) -> int =
     (op == 7) ? (let _0 = ir_p32(regs, 28, 1) in regs + (_0 & 0)) : regs
   );
 
-effect(mmap)
-fn ir_eval(ir:int, data:int, start_i:int, end_i:int, scratch:int) -> int =
+effect(mmap) fn ir_eval(ir:int, data:int, start_i:int, end_i:int, scratch:int) -> int =
   let _z = ir_zero(scratch, 64) in
   let _0 = ir_p32(scratch, 4, start_i) in let _1 = ir_p32(scratch, 8, end_i) in
   let _2 = ir_p64(scratch, 32, ir) in let _3 = ir_p64(scratch, 40, data) in
   let _r = iterate(ir_eval_step, 128, scratch + ((_z + _0 + _1 + _2 + _3) & 0), scratch + 32) in
   (ir_g32(_r, 28) == 11) ? (0 - 11) : ir_g32(_r, 0);
 
-effect(mmap)
-fn ir_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
+effect(mmap) fn ir_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = ir_zero(b, 120) in
   let _0 = ir_b4(b, _z, 127, 69, 76, 70) in let _1 = ir_b3(b, _0, 2, 1, 1) in
   let _2 = ir_p16(b, 16, 2) in let _3 = ir_p16(b, 18, mach) in let _4 = ir_p32(b, 20, 1) in
@@ -97,8 +91,7 @@ fn ir_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
 // Consumer 2: IR -> AArch64 ELF64
 fn ir_a64_reg(r:int) -> int = (r == 0) ? 4 : (r == 1) ? 1 : (r == 2) ? 2 : 5;
 
-effect(mmap)
-fn ir_a64_lower_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn ir_a64_lower_s(st:int, i:int, ctx:int) -> int =
   let b = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let ir = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
   let o = ir_g32(st, 0) in let io = i * 16 in
@@ -128,8 +121,7 @@ fn ir_a64_lower_s(st:int, i:int, ctx:int) -> int =
                  ir_ew(b, t3, 3596551104)) : o in
   let _u = ir_p32(st, 0, o1) in st + (_u & 0);
 
-effect(mmap)
-fn ir_emit_aarch64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
+effect(mmap) fn ir_emit_aarch64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let _z = ir_zero(st, 32) in let _0 = ir_p32(st, 0, 120) in
   let _1 = ir_p64(st, 16, b) in let _2 = ir_p64(st, 24, ir) in
   let _r = iterate(ir_a64_lower_s, n_ir, st + ((_z + _0 + _1 + _2) & 0), st + 16) in
@@ -168,8 +160,7 @@ fn ir_emit_aarch64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let _hd = ir_elf64_hdr(b, 183, entry_off, od4, 65536) in od4 + (_hd & 0);
 
 // Consumer 3: IR -> x86_64 ELF64
-effect(mmap)
-fn ir_x64_lower_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn ir_x64_lower_s(st:int, i:int, ctx:int) -> int =
   let b = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let ir = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
   let o = ir_g32(st, 0) in let io = i * 16 in
@@ -198,8 +189,7 @@ fn ir_x64_lower_s(st:int, i:int, ctx:int) -> int =
                  ir_eb(b, t3, 195)) : o in
   let _u = ir_p32(st, 0, o1) in st + (_u & 0);
 
-effect(mmap)
-fn ir_emit_x86_64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
+effect(mmap) fn ir_emit_x86_64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let _z = ir_zero(st, 32) in let _0 = ir_p32(st, 0, 120) in
   let _1 = ir_p64(st, 16, b) in let _2 = ir_p64(st, 24, ir) in
   let _r = iterate(ir_x64_lower_s, n_ir, st + ((_z + _0 + _1 + _2) & 0), st + 16) in
@@ -236,8 +226,7 @@ fn ir_emit_x86_64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let _hd = ir_elf64_hdr(b, 62, entry_off, od4, 4096) in od4 + (_hd & 0);
 
 // Consumer 4: IR -> Wasm32 MVP bytecode
-effect(mmap)
-fn ir_sleb_s(st:int, _i:int, _u:int) -> int =
+effect(mmap) fn ir_sleb_s(st:int, _i:int, _u:int) -> int =
   let done = ir_g32(st, 16) in
   let b = ir_g32(st, 0) | (ir_g32(st, 4) << 32) in
   let o = ir_g32(st, 8) in let n0 = ir_g32(st, 12) in let n = ((n0 & 2147483648) != 0) ? (n0 - 4294967296) : n0 in
@@ -251,8 +240,7 @@ fn ir_sleb_s(st:int, _i:int, _u:int) -> int =
   let _3 = (done != 0) ? 0 : ir_p32(st, 16, stop) in
   st + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap)
-fn ir_wsleb(b:int, o:int, v:int, st:int) -> int =
+effect(mmap) fn ir_wsleb(b:int, o:int, v:int, st:int) -> int =
   let _0 = ir_p64(st, 0, b) in let _1 = ir_p32(st, 8, o) in
   let _2 = ir_p32(st, 12, v) in let _3 = ir_p32(st, 16, 0) in
   let _r = iterate(ir_sleb_s, 6, st + ((_0 + _1 + _2 + _3) & 0), 0) in ir_g32(_r, 8);
@@ -260,8 +248,7 @@ fn ir_wsleb(b:int, o:int, v:int, st:int) -> int =
 effect(mmap) fn ir_wic(b:int, o:int, v:int, st:int) -> int = let o1 = ir_eb(b, o, 65) in ir_wsleb(b, o1, v, st);
 fn ir_w_reg(r:int) -> int = (r == 0) ? 3 : (r == 1) ? 0 : (r == 2) ? 1 : 4;
 
-effect(mmap)
-fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
+effect(mmap) fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
   let b = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let ir = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
   let tmp = ctx + 16 in let o = ir_g32(st, 0) in let io = i * 16 in
@@ -291,8 +278,7 @@ fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
                  let t2 = ir_wic(b, t1, 0, tmp) in ir_eb(b, t2, 11)) : o in
   let _u = ir_p32(st, 0, o1) in st + (_u & 0);
 
-effect(mmap)
-fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
+effect(mmap) fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let o0 = ir_b4(b, 0, 0, 97, 115, 109) in let o1 = ir_b4(b, o0, 1, 0, 0, 0) in
   let o2 = ir_b4(b, o1, 1, 8, 1, 96) in let o3 = ir_b4(b, o2, 3, 127, 127, 127) in let o4 = ir_b2(b, o3, 1, 127) in
   let o5 = ir_b4(b, o4, 3, 2, 1, 0) in let o6 = ir_b5(b, o5, 5, 3, 1, 0, 1) in
@@ -320,8 +306,7 @@ effect(mmap,write) fn ir_print_ok(out:int) -> int =
   let _0 = ir_b4(out, 0, 73, 82, 95, 66) in let _1 = ir_b4(out, _0, 82, 73, 68, 71) in
   let _2 = ir_b4(out, _1, 69, 95, 79, 75) in let _3 = ir_eb(out, _2, 10) in sys_write(1, out, _3);
 
-effect(mmap,openat,write,fsync,close,exit_group)
-fn main(argc:int) -> int =
+effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(16384) in
   (mem <= 0) ? sys_exit(11) : (
     let ir = mem + 8192 + (_a & 0) in let data = mem + 9216 in let st = mem + 9472 in

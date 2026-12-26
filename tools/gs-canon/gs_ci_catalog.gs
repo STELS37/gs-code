@@ -67,8 +67,7 @@ fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
 effect(write, mem)
 
 // File reader into st + 65536 (up to 524288 B)
-effect(read, mem)
-fn read_fd_step(acc:int, i:int, st:int) -> int =
+effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 2097152 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 2097152 - acc in
@@ -76,8 +75,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-effect(openat, read, close, mem)
-fn read_file(st:int, path:int) -> int =
+effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
@@ -344,8 +342,7 @@ fn gcic_copy_path_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, off_path_scr() + i, ub(sget(st, 5), sget(st, 13) + i)) in
   acc + (u & 0);
 
-effect(openat, close, mem)
-fn path_check_step(acc:int, p:int, st:int) -> int =
+effect(openat, close, mem) fn path_check_step(acc:int, p:int, st:int) -> int =
   sget(st, 110) != 0 ? acc :
   let off = gcic_aget(st, off_path_off(), p) in
   let len = gcic_aget(st, off_path_len(), p) in
@@ -358,8 +355,7 @@ fn path_check_step(acc:int, p:int, st:int) -> int =
   let cl = sys_close(fd) in
   acc + (cl & 0);
 
-effect(openat, close, mem)
-fn gcic_validate_buf(st:int, in_len:int, check_paths:int) -> int =
+effect(openat, close, mem) fn gcic_validate_buf(st:int, in_len:int, check_paths:int) -> int =
   let s0 = sset(sset(sset(st, 4, in_len), 5, st + 65536), 8, 0) in
   let s1 = sset(sset(sset(sset(s0, 9, 0), 10, 0), 11, 0), 12, 0) in
   let s2 = sset(sset(sset(sset(sset(sset(s1, 23, 0), 24, 0), 25, 0), 26, 0), 31, 0), 32, 0) in
@@ -388,8 +384,7 @@ fn gcic_validate_buf(st:int, in_len:int, check_paths:int) -> int =
   sget(s10, 110) != 0 ? (let f = sset(s10, 41, 6) in 12 + (f & 0)) :
   0;
 
-effect(write, mem)
-fn emit_result(st:int, rc:int) -> int =
+effect(write, mem) fn emit_result(st:int, rc:int) -> int =
   let o = sset(st, 0, 0) in
   rc == 0 ? (
     // "GS_CI_CATALOG_OK checks=N mandatory=M deps=D topo=T paths=P\n"
@@ -482,8 +477,7 @@ fn put_chk_ex(b:int, off:int, id_ch:int, dep_ch:int, mand_v:int, has_inp:int) ->
 fn put_chk(b:int, off:int, id_ch:int, dep_ch:int) -> int =
   put_chk_ex(b, off, id_ch, dep_ch, 1, 1);
 
-effect(openat, close, write, mem)
-fn run_selftest(st:int) -> int =
+effect(openat, close, write, mem) fn run_selftest(st:int) -> int =
   let b = st + 65536 in
   let o1 = put_hdr(b) in
   let o1 = put_chk(b, o1, 97, 0) in
@@ -749,15 +743,13 @@ fn rc_cp_argv_step(acc:int, i:int, st:int) -> int =
   let u = bslice_put_u64_le_ret(st, 2897408 + (i + 1) * 8, v) in
   acc + (u & 0);
 
-effect(write, mem)
-fn rc_ob_put_cstr_step(acc:int, i:int, st:int) -> int =
+effect(write, mem) fn rc_ob_put_cstr_step(acc:int, i:int, st:int) -> int =
   sget(st, 127) != 0 ? acc :
   let c = ub(sget(st, 126), i) in
   c == 0 ? (let u = sset(st, 127, 1) in acc + (u & 0)) :
   ob_put(st, c);
 
-effect(write, mem)
-fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int =
+effect(write, mem) fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put4(o, 71, 83, 95, 67) in
   let o = ob_put4(o, 73, 95, 82, 85) in
@@ -785,8 +777,7 @@ fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int =
   let o = ob_put(o, 10) in
   ob_flush(o);
 
-effect(openat, read, close, write, fork, execve, wait4, mem)
-fn run_check_exec(st:int, target:int, n:int) -> int =
+effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_exec(st:int, target:int, n:int) -> int =
   let sa = sset(sset(sset(sset(sset(st, 113, n), 114, 0), 115, 0), 116, 0), 117, 0) in
   let sb = sset(sset(sset(sset(sset(sa, 118, 0), 119, 0), 120, 0), 121, 0), 122, 0) in
   let s0 = sset(sset(sset(sset(sset(sb, 123, 0), 124, 0), 125, 0), 126, target), 127, 0) in
@@ -829,8 +820,7 @@ fn run_check_exec(st:int, target:int, n:int) -> int =
     rc + (fl & 0)
   );
 
-effect(openat, read, close, write, fork, execve, wait4, mem)
-fn run_check_cmd(st:int, target:int, cat_path:int) -> int =
+effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_cmd(st:int, target:int, cat_path:int) -> int =
   let st1 = rc_setup_const_strs(st) in
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
@@ -867,20 +857,17 @@ fn st_str_has_py(st:int, off:int, len:int) -> int =
   let r = iterate(st_has_py_step, n, 0, st + (u2 & 0)) in
   bslice_get_u64_le(st + (r & 0), 2899240);
 
-effect(write, mem)
-fn st_ob_put_slice_step(acc:int, i:int, st:int) -> int =
+effect(write, mem) fn st_ob_put_slice_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 65536, bslice_get_u64_le(st, 2899208) + i) in
   ob_put(st, c);
 
-effect(write, mem)
-fn st_flush_if_needed(st:int) -> int =
+effect(write, mem) fn st_flush_if_needed(st:int) -> int =
   sget(st, 0) >= 55000 ? (
     let fl = ob_flush(st) in
     sset(st + (fl & 0), 0, 0)
   ) : st;
 
-effect(write, fs_ro, proc, mem)
-fn st_on_obj_end(st:int) -> int =
+effect(write, fs_ro, proc, mem) fn st_on_obj_end(st:int) -> int =
   let tot = bslice_get_u64_le(st, 2899160) + 1 in
   let man = bslice_get_u64_le(st, 2899168) + bslice_get_u64_le(st, 2899192) in
   let upy = bslice_get_u64_le(st, 2899200) in
@@ -928,8 +915,7 @@ fn st_on_str_close(st:int, i:int) -> int =
     st_str_has_py(st, s_off, len) == 1 ? (let u = bslice_put_u64_le_ret(st, 2899200, 1) in st + (u & 0)) : st
   ) : st;
 
-effect(write, fs_ro, proc, mem)
-fn st_scan_step(acc:int, i:int, st:int) -> int =
+effect(write, fs_ro, proc, mem) fn st_scan_step(acc:int, i:int, st:int) -> int =
   sget(st, 118) == 2 ? acc :
   let c = ub(st + 65536, i) in
   sget(st, 114) != 0 ? (
@@ -990,8 +976,7 @@ fn st_scan_step(acc:int, i:int, st:int) -> int =
     acc + (u & 0)
   ) : acc;
 
-effect(openat, read, close, write, mem)
-fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
+effect(openat, read, close, write, mem) fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
   let st1 = rc_setup_const_strs(st) in
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
@@ -1075,8 +1060,7 @@ fn is_help(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101)
   || (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 : 0;
 
-effect(write, mem)
-fn gcic_run_help(st:int) -> int =
+effect(write, mem) fn gcic_run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put4(o, 103, 115, 95, 99) in
   let o = ob_put4(o, 105, 95, 99, 97) in
@@ -1340,8 +1324,7 @@ fn tsv_swar_step(state:int, q:int, st:int) -> int =
     (at_sol == 0 && m_nl == 0 && m_tb == 0 && m_cm == 0) ? state : tsv_step8(state, off, w, st)
   );
 
-effect(openat, read, close, write, mem)
-fn run_tsv_affected(st:int, argc:int) -> int =
+effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) -> int =
   let tsv_p = cli_argv_ptr(2) in
   let n = read_file(st, tsv_p) in
   n <= 0 ? 203 :
@@ -1445,8 +1428,7 @@ fn gcic_validate_tsv_buf(st:int, n:int) -> int =
     cnt <= 0 ? 10 : 0
   );
 
-effect(write, mem)
-fn emit_tsv_result(st:int, rc:int) -> int =
+effect(write, mem) fn emit_tsv_result(st:int, rc:int) -> int =
   let o = sset(st, 0, 0) in
   rc == 0 ? (
     let o = ob_put4(o, 71, 83, 95, 67) in
@@ -1471,8 +1453,7 @@ fn is_check_tsv(p:int) -> int =
   ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107
   && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 && ub(p, 8) == 118 && ub(p, 9) == 0 ? 1 : 0;
 
-effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(4194304) in

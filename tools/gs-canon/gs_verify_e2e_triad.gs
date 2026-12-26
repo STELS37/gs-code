@@ -48,8 +48,7 @@ fn bp_put_cstr_step(acc:int, i:int, b:int) -> int =
   ch == 0 ? 1 :
   let p = bp_put(b, ch) in (p & 0);
 
-effect(mmap)
-fn bp_put_cstr(b:int, s:int) -> int =
+effect(mmap) fn bp_put_cstr(b:int, s:int) -> int =
   let w = wr_u64_le(b, 64, s) in
   let r = iterate(bp_put_cstr_step, 4096, 0, b + (w & 0)) in
   b + (r & 0);
@@ -96,8 +95,7 @@ fn s_verifier_gs(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
-effect(mmap)
-fn s_c_office(st:int) -> int =
+effect(mmap) fn s_c_office(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
   let p = bp_put4(p, 103, 114, 97, 116) in
@@ -114,8 +112,7 @@ fn s_c_office(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
-effect(mmap)
-fn s_c_green(st:int) -> int =
+effect(mmap) fn s_c_green(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
   let p = bp_put4(p, 103, 114, 97, 116) in
@@ -132,8 +129,7 @@ fn s_c_green(st:int) -> int =
   let p = bp_put4(p, 46, 103, 115, 0) in
   pool_end(p);
 
-effect(mmap)
-fn s_c_slteshka(st:int) -> int =
+effect(mmap) fn s_c_slteshka(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
   let p = bp_put4(p, 103, 114, 97, 116) in
@@ -151,8 +147,7 @@ fn s_c_slteshka(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
-effect(mmap)
-fn s_activate_gs(st:int) -> int =
+effect(mmap) fn s_activate_gs(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 116, 111, 111, 108) in
   let p = bp_put4(p, 115, 47, 103, 115) in
@@ -167,8 +162,7 @@ fn s_activate_gs(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
-effect(mmap)
-fn s_tmp_elf(st:int, pid:int, idx:int) -> int =
+effect(mmap) fn s_tmp_elf(st:int, pid:int, idx:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
   let p = bp_put4(p, 47, 103, 115, 95) in
@@ -193,8 +187,7 @@ fn s_geo_val(st:int) -> int =
   let p = bp_put4(p, 44, 48, 44, 48) in
   pool_end(p);
 
-effect(mmap)
-fn s_flag_rr(st:int) -> int =
+effect(mmap) fn s_flag_rr(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 114, 101) in
   let p = bp_put4(p, 103, 105, 111, 110) in
@@ -202,13 +195,10 @@ fn s_flag_rr(st:int) -> int =
   let p = bp_put4(p, 117, 108, 116, 0) in
   pool_end(p);
 
-effect(mmap)
-fn s_1(st:int) -> int = pool_end(bp_put(pool_begin(st), 49));
-effect(mmap)
-fn s_0(st:int) -> int = pool_end(bp_put(pool_begin(st), 48));
+effect(mmap) fn s_1(st:int) -> int = pool_end(bp_put(pool_begin(st), 49));
+effect(mmap) fn s_0(st:int) -> int = pool_end(bp_put(pool_begin(st), 48));
 
-effect(mmap)
-fn s_err(st:int, code:int) -> int =
+effect(mmap) fn s_err(st:int, code:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 69, 50, 69, 95) in
   let p = bp_put4(p, 84, 82, 73, 65) in
@@ -219,8 +209,7 @@ fn s_err(st:int, code:int) -> int =
   let p = bp_put(p, 10) in
   pool_end(p);
 
-effect(mmap)
-fn s_ok_hdr(st:int) -> int =
+effect(mmap) fn s_ok_hdr(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 69, 50, 69, 95) in
   let p = bp_put4(p, 84, 82, 73, 65) in
@@ -242,16 +231,14 @@ fn s_ok_hdr(st:int) -> int =
   let p = bp_put4(p, 101, 115, 61, 0) in
   pool_end(p);
 
-effect(mmap)
-fn s_kv_triad(st:int) -> int =
+effect(mmap) fn s_kv_triad(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 32, 116, 114, 105) in
   let p = bp_put4(p, 97, 100, 95, 102) in
   let p = bp_put4(p, 112, 51, 49, 61) in
   pool_end(p);
 
-effect(mmap)
-fn s_kv_act(st:int) -> int =
+effect(mmap) fn s_kv_act(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 32, 97, 99, 116) in
   let p = bp_put4(p, 95, 102, 112, 51) in
@@ -262,8 +249,7 @@ fn s_kv_act(st:int) -> int =
 effect(mmap)
 
 // --- File helpers ---
-effect(openat, read, close)
-fn file_nonempty(st:int, path:int) -> int =
+effect(openat, read, close) fn file_nonempty(st:int, path:int) -> int =
   let fd = sys_open_ro(path) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 71000, 16) in
@@ -279,8 +265,7 @@ effect(mmap)
 
 
 // --- Compile verifier twice for DET=2/2 ---
-effect(fork, execve, wait4, exit_group, mmap)
-fn run_compile(st:int, comp:int, src:int, out_p:int) -> int =
+effect(fork, execve, wait4, exit_group, mmap) fn run_compile(st:int, comp:int, src:int, out_p:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
   let a2 = wr_u64_le(st, 65552, src) in
@@ -316,10 +301,8 @@ effect(pure, mmap) fn mix64(x:int) -> int =
   (b ^ (b >> 16)) & mask31();
 
 // Frame buffer word access at st + 70000 + 8 (skipping 8-byte u64 header)
-effect(mmap)
-fn fw_get(st:int, idx:int) -> int = rd_i32_le(st + 70008, idx * 4);
-effect(mmap)
-fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 71000, idx * 4);
+effect(mmap) fn fw_get(st:int, idx:int) -> int = rd_i32_le(st + 70008, idx * 4);
+effect(mmap) fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 71000, idx * 4);
 
 effect(mmap)
 
@@ -358,8 +341,7 @@ fn build_op1_base(st:int, magic:int) -> int =
            fw_set(st, b2 + 12, 3) + fw_set(st, b2 + 13, 755001) in
   ((z & 0) + h0 + h1 + h2 + h3 + h4 + h5 + d0 + d1 + d2) & 0;
 
-effect(mmap)
-fn ref_domain_fp(st:int, d:int) -> int =
+effect(mmap) fn ref_domain_fp(st:int, d:int) -> int =
   let b = 8 + d * frame_stride() in
   let salt = fw_get(st, 4) in
   let h0 = mix64(fw_get(st, b + 0) * 1009 + fw_get(st, b + 1) * 37 + salt) in
@@ -367,8 +349,7 @@ fn ref_domain_fp(st:int, d:int) -> int =
   let h2 = mix64(h1 ^ (fw_get(st, b + 6) ^ fw_get(st, b + 7))) in
   mix64(h2 ^ (fw_get(st, b + 8) * 13 + fw_get(st, b + 10) * 17)) & mask31();
 
-effect(mmap)
-fn ref_triad_fp_save(st:int) -> int =
+effect(mmap) fn ref_triad_fp_save(st:int) -> int =
   let salt = fw_get(st, 4) in
   let ds0 = ref_domain_fp(st, 0) in
   let ds1 = ref_domain_fp(st, 1) in
@@ -388,8 +369,7 @@ fn ref_triad_fp_save(st:int) -> int =
   let w6 = wr_u32_le(st + 73000, 24, hfp) in
   rcpt + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
 
-effect(mmap)
-fn build_op2_base(st:int, op_kind:int, state_code:int) -> int =
+effect(mmap) fn build_op2_base(st:int, op_kind:int, state_code:int) -> int =
   let h = wr_u64_le(st, 70000, frame_geo()) in
   let z = iterate(zero_frame_it, frame_geo(), 0, st + (h & 0)) in
   let tfp = rd_u32_le(st + 73000, 0) in
@@ -405,15 +385,13 @@ fn build_op2_base(st:int, op_kind:int, state_code:int) -> int =
           fw_set(st, 18, 123456) + fw_set(st, 19, 654321) in
   ((z & 0) + w) & 0;
 
-effect(mmap)
-fn ref_act_commit(st:int) -> int =
+effect(mmap) fn ref_act_commit(st:int) -> int =
   let a0 = mix64(fw_get(st, 8) ^ (fw_get(st, 10) * 7 + fw_get(st, 6) * 13 + fw_get(st, 4))) in
   let a1 = mix64(a0 ^ (fw_get(st, 15) * 17 + fw_get(st, 16) * 19 + fw_get(st, 17) * 23)) in
   mix64(a1 ^ (fw_get(st, 18) * 29 + fw_get(st, 19) * 31)) & mask31();
 
 // --- Invoke triad verifier ELF via temp files + fork + execve + wait4 ---
-effect(mmap)
-fn s_tmp_io(st:int, ch:int, pid:int) -> int =
+effect(mmap) fn s_tmp_io(st:int, ch:int, pid:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
   let p = bp_put4(p, 47, 103, 115, 95) in
@@ -421,8 +399,7 @@ fn s_tmp_io(st:int, ch:int, pid:int) -> int =
   let p = bp_put_int(p, pid) in
   pool_end(p);
 
-effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, exit_group, mmap)
-fn call_frame(st:int, elf_p:int) -> int =
+effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, exit_group, mmap) fn call_frame(st:int, elf_p:int) -> int =
   let mypid = sys_getpid() in
   let fin_p = s_tmp_io(st, 105, mypid) in
   let fout_p = s_tmp_io(st, 111, mypid) in
@@ -456,36 +433,31 @@ fn call_frame(st:int, elf_p:int) -> int =
     (w < 0 || rn < 56) ? (0 - 1) + (u2 & 0) : 0 + (u2 & 0)
   );
 
-effect(mmap, openat, read, write, close, fork, execve, wait4, getpid)
-fn check_op1_neg(st:int, elf_p:int, idx:int, val:int, expected_rc:int) -> int =
+effect(mmap, openat, read, write, close, fork, execve, wait4, getpid) fn check_op1_neg(st:int, elf_p:int, idx:int, val:int, expected_rc:int) -> int =
   let b = build_op1_base(st, magic_gsf1()) in
   let m = fw_set(st, idx, val) in
   let c = call_frame(st + ((b + m) & 0), elf_p) in
   (c == 0 && out_get(st, 1) == expected_rc) ? 1 : 0;
 
-effect(mmap, openat, read, write, close, fork, execve, wait4, getpid)
-fn check_op1_swap(st:int, elf_p:int) -> int =
+effect(mmap, openat, read, write, close, fork, execve, wait4, getpid) fn check_op1_swap(st:int, elf_p:int) -> int =
   let b = build_op1_base(st, magic_gsf1()) in
   let m = fw_set(st, 8, 2) + fw_set(st, 22, 1) in
   let c = call_frame(st + ((b + m) & 0), elf_p) in
   (c == 0 && out_get(st, 1) == 2) ? 1 : 0;
 
-effect(mmap, openat, read, write, close, fork, execve, wait4, getpid)
-fn check_op2_neg(st:int, elf_p:int, idx:int, val:int, expected_rc:int) -> int =
+effect(mmap, openat, read, write, close, fork, execve, wait4, getpid) fn check_op2_neg(st:int, elf_p:int, idx:int, val:int, expected_rc:int) -> int =
   let b = build_op2_base(st, 1, 1) in
   let m = fw_set(st, idx, val) in
   let c = call_frame(st + ((b + m) & 0), elf_p) in
   (c == 0 && out_get(st, 1) == expected_rc) ? 1 : 0;
 
-effect(openat, read, write, close, mmap)
-fn fail_clean(st:int, e1:int, e2:int, code:int) -> int =
+effect(openat, read, write, close, mmap) fn fail_clean(st:int, e1:int, e2:int, code:int) -> int =
   let u1 = e1 != 0 ? sys_unlink(e1) : 0 in
   let u2 = e2 != 0 ? sys_unlink(e2) : 0 in
   let w = print_err(s_err(st, code)) in
   1 + ((u1 + u2 + w) & 0);
 
-effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_group)
-fn main() -> int =
+effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main() -> int =
   let st = sys_mmap_rw(1048576) in
   let pr = pool_reset(st) in
   let comp = s_compiler(st + (pr & 0)) in

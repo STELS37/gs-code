@@ -7,16 +7,14 @@
 //   4. Binary txlog persistence (24 B/record, fsync) + cold recovery replay verification
 //   5. Real TCP loopback listener + client connect handshake on 127.0.0.1:19473
 
-effect(mmap)
-fn gsd_put_u32_le(base:int, off:int, v:int) -> int =
+effect(mmap) fn gsd_put_u32_le(base:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(base, off + 0, v & 255) in
   let b1 = buf_set_byte(base, off + 1, (v >> 8) & 255) in
   let b2 = buf_set_byte(base, off + 2, (v >> 16) & 255) in
   let b3 = buf_set_byte(base, off + 3, (v >> 24) & 255) in
   (b0 + b1 + b2 + b3) & 0;
 
-effect(mmap)
-fn gsd_pack8(b:int, off:int, w:int, n:int) -> int =
+effect(mmap) fn gsd_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = buf_set_byte(b, off, w & 255) in
   let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
   let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
@@ -26,22 +24,19 @@ fn gsd_pack8(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap)
-fn gsd_get_u32_le(base:int, off:int) -> int =
+effect(mmap) fn gsd_get_u32_le(base:int, off:int) -> int =
   let b0 = buf_byte(base, off + 0) in
   let b1 = buf_byte(base, off + 1) in
   let b2 = buf_byte(base, off + 2) in
   let b3 = buf_byte(base, off + 3) in
   b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
 
-effect(mmap)
-fn gsd_put_u64_le(base:int, off:int, v:int) -> int =
+effect(mmap) fn gsd_put_u64_le(base:int, off:int, v:int) -> int =
   let l0 = gsd_put_u32_le(base, off, v) in
   let l1 = gsd_put_u32_le(base, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
-effect(mmap)
-fn gsd_get_u64_le(base:int, off:int) -> int =
+effect(mmap) fn gsd_get_u64_le(base:int, off:int) -> int =
   let lo = gsd_get_u32_le(base, off) in
   let hi = gsd_get_u32_le(base, off + 4) in
   lo | (hi << 32);
@@ -51,8 +46,7 @@ fn gsd_mix64(a:int, b:int) -> int =
   let h1 = h0 ^ (h0 >> 30) in
   h1 * 2685821657736338717;
 
-effect(mmap)
-fn gsd_occ_find_step(st:int, idx:int, extra:int) -> int =
+effect(mmap) fn gsd_occ_find_step(st:int, idx:int, extra:int) -> int =
   let found = gsd_get_u64_le(st, 24) in
   found >= 0 ? st :
   let tbl = gsd_get_u64_le(st, 0) in
@@ -63,8 +57,7 @@ fn gsd_occ_find_step(st:int, idx:int, extra:int) -> int =
   let w = (cur_k == key || cur_k == 0) ? gsd_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
-effect(mmap)
-fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
+effect(mmap) fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
   let st = mem + 49600 in
   let start = (key * 2654435761) & 1023 in
   let s0 = gsd_put_u64_le(st, 0, tbl) in
@@ -78,8 +71,7 @@ fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
 //   +0: heads_base, +8: tbl_base, +16: key, +24: expect_ver,
 //   +32: lane, +40: payload, +48: rec_buf (0 to skip logging), +56: rec_cnt_off
 // Returns 0 on commit success, 12 on OCC version conflict, 17 if table full
-effect(mmap)
-fn gsd_occ_commit(mem:int, req:int) -> int =
+effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
   let heads_base = gsd_get_u64_le(req, 0) in
   let tbl_base = gsd_get_u64_le(req, 8) in
   let key = gsd_get_u64_le(req, 16) in
@@ -112,8 +104,7 @@ fn gsd_occ_commit(mem:int, req:int) -> int =
   let rwc = rec_buf > 0 ? gsd_put_u64_le(mem, rec_cnt_off, rc + 1) : 0 in
   (w0 + w1 + w2 + wh + rw0 + rw1 + rw2 + rwc) & 0;
 
-effect(mmap)
-fn gsd_tree_head_step(st:int, idx:int, extra:int) -> int =
+effect(mmap) fn gsd_tree_head_step(st:int, idx:int, extra:int) -> int =
   let heads = gsd_get_u64_le(st, 0) in
   let acc = gsd_get_u64_le(st, 8) in
   let h = gsd_get_u64_le(heads + idx * 8, 0) in
@@ -121,8 +112,7 @@ fn gsd_tree_head_step(st:int, idx:int, extra:int) -> int =
   let w = gsd_put_u64_le(st, 8, nxt) in
   st + ((w + extra) & 0);
 
-effect(mmap)
-fn gsd_tree_head(mem:int, heads_base:int) -> int =
+effect(mmap) fn gsd_tree_head(mem:int, heads_base:int) -> int =
   let st = mem + 49664 in
   let s0 = gsd_put_u64_le(st, 0, heads_base) in
   let s1 = gsd_put_u64_le(st, 8, 14695981039346656037) in
@@ -130,8 +120,7 @@ fn gsd_tree_head(mem:int, heads_base:int) -> int =
   gsd_get_u64_le(st, 8) + (run & 0);
 
 // Advisory TTL-lease table (256 slots at mem + 32768)
-effect(mmap)
-fn gsd_lease_find_step(st:int, idx:int, extra:int) -> int =
+effect(mmap) fn gsd_lease_find_step(st:int, idx:int, extra:int) -> int =
   let found = gsd_get_u64_le(st, 24) in
   found >= 0 ? st :
   let tbl = gsd_get_u64_le(st, 0) in
@@ -142,8 +131,7 @@ fn gsd_lease_find_step(st:int, idx:int, extra:int) -> int =
   let w = (cur_k == key || cur_k == 0) ? gsd_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
-effect(mmap)
-fn gsd_lease_find(mem:int, key:int) -> int =
+effect(mmap) fn gsd_lease_find(mem:int, key:int) -> int =
   let st = mem + 49728 in
   let start = (key * 40503) & 255 in
   let s0 = gsd_put_u64_le(st, 0, mem + 32768) in
@@ -153,14 +141,12 @@ fn gsd_lease_find(mem:int, key:int) -> int =
   let run = iterate(gsd_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
   gsd_get_u64_le(st, 24) + (run & 0);
 
-effect(mmap, clock_gettime)
-fn gsd_now_sec(mem:int) -> int =
+effect(mmap, clock_gettime) fn gsd_now_sec(mem:int) -> int =
   let ts = mem + 49216 in
   let r = sys_clock_gettime(1, ts) in
   r == 0 ? gsd_get_u64_le(ts, 0) : 0;
 
-effect(mmap, clock_gettime)
-fn gsd_lease_acquire(mem:int, key:int, owner:int, ttl_sec:int) -> int =
+effect(mmap, clock_gettime) fn gsd_lease_acquire(mem:int, key:int, owner:int, ttl_sec:int) -> int =
   let now = gsd_now_sec(mem) in
   let slot = gsd_lease_find(mem, key) in
   slot < 0 ? 0 :
@@ -170,8 +156,7 @@ fn gsd_lease_acquire(mem:int, key:int, owner:int, ttl_sec:int) -> int =
   let w2 = gsd_put_u64_le(off, 16, now + ttl_sec) in
   1 + ((w0 + w1 + w2) & 0);
 
-effect(mmap)
-fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
+effect(mmap) fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
   let slot = gsd_lease_find(mem, key) in
   slot < 0 ? 0 :
   let off = mem + 32768 + slot * 24 in
@@ -181,8 +166,7 @@ fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
   exp > check_sec ? 1 : 0;
 
 // Commit 128 disjoint-shard symbols (keys 1..128, 2 per shard across 64 shards)
-effect(mmap)
-fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
+effect(mmap) fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
   let mem = gsd_get_u64_le(st, 0) in
   let req = mem + 50240 in
   let r0 = gsd_put_u64_le(req, 0, mem) in
@@ -199,8 +183,7 @@ fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
   st + ((w + extra) & 0);
 
 // Replay txlog records into zeroed recovery tables at mem+53248 / mem+53760
-effect(mmap)
-fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
+effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   let mem = gsd_get_u64_le(st, 0) in
   let buf = gsd_get_u64_le(st, 8) in
   let ro = buf + idx * 24 in
@@ -221,15 +204,13 @@ fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   let w = rc == 0 ? gsd_put_u64_le(st, 16, ok + 1) : 0 in
   st + ((w + extra) & 0);
 
-effect(mmap)
-fn gsd_write_path(p:int) -> int =
+effect(mmap) fn gsd_write_path(p:int) -> int =
   let b23_u0 = gsd_pack8(p, 0, 7238242479561864239, 8) in
   let b23_u1 = gsd_pack8(p, 8, 8679667271166026591, 8) in
   let b23 = gsd_pack8(p, 16, 31078117844414316, 8) in
   (b23_u0 + b23_u1 + b23) & 0;
 
-effect(mmap, openat, write, fsync, close)
-fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
+effect(mmap, openat, write, fsync, close) fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
   let p = mem + 49152 in
   let wp = gsd_write_path(p) in
   let fd = sys_openat(0 - 100, p, 655937, 420) in
@@ -240,8 +221,7 @@ fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
   let cl = sys_close(fd + (fs & 0)) in
   nw == nbytes ? 1 : (0 + ((wp + cl) & 0));
 
-effect(mmap, openat, read, close)
-fn gsd_txlog_recover(mem:int, rec_count:int) -> int =
+effect(mmap, openat, read, close) fn gsd_txlog_recover(mem:int, rec_count:int) -> int =
   let p = mem + 49152 in
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 :
@@ -257,8 +237,7 @@ fn gsd_txlog_recover(mem:int, rec_count:int) -> int =
   gsd_get_u64_le(st, 16) + ((run + cl) & 0);
 
 // Real TCP loopback bind+listen+connect handshake on 127.0.0.1:19473 (port bytes: 76, 17)
-effect(mmap, net_tcp, close)
-fn gsd_tcp_handshake(mem:int) -> int =
+effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
   let sa = mem + 49248 in
   let z0 = gsd_put_u64_le(sa, 0, 0) in
   let z1 = gsd_put_u64_le(sa, 8, 0) in
@@ -275,8 +254,7 @@ fn gsd_tcp_handshake(mem:int) -> int =
   let cl2 = sys_close(srv) in
   (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
-effect(mmap)
-fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
+effect(mmap) fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let v = gsd_get_u64_le(st, 0) in
   let pos = gsd_get_u64_le(st, 8) in
   let buf = gsd_get_u64_le(st, 16) in
@@ -287,8 +265,7 @@ fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let wp = gsd_put_u64_le(st, 8, pos + 1) in
   st + ((wb + wv + wp + extra) & 0);
 
-effect(mmap, write)
-fn gsd_emit_u64_nl(mem:int, val:int) -> int =
+effect(mmap, write) fn gsd_emit_u64_nl(mem:int, val:int) -> int =
   let st = mem + 50048 in
   let buf = mem + 50112 in
   let s0 = gsd_put_u64_le(st, 0, val) in
@@ -301,8 +278,7 @@ fn gsd_emit_u64_nl(mem:int, val:int) -> int =
   let w2 = sys_write(1, buf + 32, 1) in
   (run + nl + w1 + w2) & 0;
 
-effect(mmap, write)
-fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
+effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
   let buf = mem + 50000 in
   let b0 = buf_set_byte(buf, 0, c0) in
   let b1 = buf_set_byte(buf, 1, c1) in
@@ -312,15 +288,13 @@ fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> int =
   let wn = gsd_emit_u64_nl(mem, val) in
   (b0 + b1 + b2 + b3 + w + wn) & 0;
 
-effect(mmap, write)
-fn gsd_emit_ok(mem:int) -> int =
+effect(mmap, write) fn gsd_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
   let b6 = gsd_pack8(buf, 0, 2897554039919431, 7) in
   let w = sys_write(1, buf, 7) in
   (b6 + w) & 0;
 
-effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_group)
-fn main(argc:int) -> int =
+effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_group) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let st = mem + 49792 in
   let s0 = gsd_put_u64_le(st, 0, mem) in

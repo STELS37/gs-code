@@ -48,8 +48,7 @@ fn ob_put_hex8(st:int, h:int) -> int =
   let s6 = ob_put(s5, hex_nib((h >> 4) & 15)) in
   ob_put(s6, hex_nib(h & 15));
 
-effect(write)
-fn ob_flush(st:int) -> int =
+effect(write) fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 0, 0);
@@ -126,8 +125,7 @@ fn gcn_audit_tree_buf(st:int, n:int) -> int =
   let last = iterate(scan_lines_step, n, 0, s0) in
   last < n ? classify_line(s0, last, n) : s0;
 
-effect(read)
-fn gcn_read_stdin_step(acc:int, i:int, st:int) -> int =
+effect(read) fn gcn_read_stdin_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 4190208 - acc in
@@ -159,8 +157,7 @@ fn walk_dents_step(acc:int, i:int, st:int) -> int =
   let s2 = (dot == 0 && is_gs_pref(st + 4096, acc) == 1) ? s_inc(s1, 5) : s1 in
   (acc + rl) + (s2 & 0);
 
-effect(getdents64, fs_rw)
-fn getdents_loop_step(acc:int, i:int, st:int) -> int =
+effect(getdents64, fs_rw) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let fd = sget(st, 2) in
   let n = sys_getdents64(fd, st + 4096, 32768) in
@@ -214,8 +211,7 @@ fn lint_buf(st:int, n:int) -> int =
   let s2 = s1 + (r & 0) in
   (sget(s2, 23) == 0 && sget(s2, 20) == 0 && sget(s2, 21) == 0 && sget(s2, 22) != 2 && sget(s2, 25) > 0) ? 1 : 0;
 
-effect(read)
-fn read_fd_step(acc:int, i:int, st:int) -> int =
+effect(read) fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 4190208 - acc in
@@ -223,8 +219,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 4096 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-effect(openat, read, close)
-fn lint_one_file(st:int, path:int) -> int =
+effect(openat, read, close) fn lint_one_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
@@ -232,8 +227,7 @@ fn lint_one_file(st:int, path:int) -> int =
   let cl = sys_close(fd + (n & 0)) in
   lint_buf(s0 + (cl & 0), n);
 
-effect(openat, read, close)
-fn lint_argv_step(acc:int, i:int, st:int) -> int =
+effect(openat, read, close) fn lint_argv_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 26) in
   (i + 2 >= argc) ? acc :
   let ok = lint_one_file(st, cli_argv_ptr(i + 2)) in
@@ -271,8 +265,7 @@ fn is_hex_ch(c:int) -> int =
 fn hex64_step(acc:int, i:int, buf:int) -> int =
   acc == 0 ? 0 : is_hex_ch(ub(buf, i));
 
-effect(openat, read, close)
-fn check_file_nonempty(st:int, path:int, need_hex64:int) -> int =
+effect(openat, read, close) fn check_file_nonempty(st:int, path:int, need_hex64:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 4096, 128) in
@@ -281,8 +274,7 @@ fn check_file_nonempty(st:int, path:int, need_hex64:int) -> int =
   need_hex64 == 0 ? ok :
   (n >= 64 && iterate(hex64_step, 64, 1, st + 4096) == 1) ? 1 : 0;
 
-effect(openat, read, close)
-fn run_doctor(st:int, root:int) -> int =
+effect(openat, read, close) fn run_doctor(st:int, root:int) -> int =
   let p = st + 600 in
   let base = build_path_prefix(st, root) in
   // 1: bootstrap/gs-seed.x86_64.elf
@@ -345,8 +337,7 @@ fn run_doctor(st:int, root:int) -> int =
 fn hash_buf_step(acc:int, i:int, st:int) -> int =
   fnv_step(acc, ub(st + 4096, i));
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
-fn run_once_hash(st:int, bin:int) -> int =
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn run_once_hash(st:int, bin:int) -> int =
   // argv at st+768: [bin, 0], envp at st+784: [0], pipefds at st+800, wstatus at st+816
   let u0 = bslice_put_u64_le_ret(st, 768, bin) in
   let u1 = bslice_put_u64_le_ret(u0, 776, 0) in
@@ -381,8 +372,7 @@ fn run_once_hash(st:int, bin:int) -> int =
     iterate(hash_buf_step, n, 16777619, s0)
   );
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
-fn exec_det_step(acc:int, i:int, st:int) -> int =
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn exec_det_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 26) in
   (i + 2 >= argc) ? acc :
   let bin = cli_argv_ptr(i + 2) in
@@ -415,8 +405,7 @@ fn elf64_verify_zero_libc(st:int, buf:int, n:int) -> int =
   let s0 = sset(sset(sset(st, 30, buf), 31, phoff), 32, phent) in
   iterate(elf64_ph_step, phnum, 1, s0);
 
-effect(read)
-fn read_to_step(acc:int, i:int, st:int) -> int =
+effect(read) fn read_to_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 1572864 ? sget(sset(st, 3, 1), 3) - 1 + acc :
   let fd = sget(st, 2) in
@@ -424,8 +413,7 @@ fn read_to_step(acc:int, i:int, st:int) -> int =
   let r = sys_read(fd, dst + acc, 65536) in
   r <= 0 ? (let s1 = sset(st, 3, 1) in acc + (s1 & 0)) : acc + r;
 
-effect(openat, read, close)
-fn read_file_to(st:int, path:int, dst:int) -> int =
+effect(openat, read, close) fn read_file_to(st:int, path:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(sset(st, 2, fd), 3, 0), 33, dst) in
@@ -440,8 +428,7 @@ fn buf_eq(st:int, p1:int, p2:int, n:int) -> int =
   let s0 = sset(sset(st, 34, p1), 35, p2) in
   iterate(buf_eq_step, n, 1, s0);
 
-effect(openat, write, close)
-fn write_file_all(path:int, buf:int, len:int) -> int =
+effect(openat, write, close) fn write_file_all(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? 0 :
   let wr = sys_write(fd, buf, len) in
@@ -547,8 +534,7 @@ fn fill_manifest(st:int, b:int, name:int) -> int =
   let m = gcn_p_put4(b, m, 10, 100, 101, 116) in
   gcn_p_put4(b, m, 61, 49, 10, 0) - 1;
 
-effect(mkdir, openat, write, close)
-fn run_new(st:int, dir:int, name:int) -> int =
+effect(mkdir, openat, write, close) fn run_new(st:int, dir:int, name:int) -> int =
   let mk = sys_mkdir(dir, 493) in
   let p = st + 2097152 in
   let po = gcn_p_put4(p, cpy_cstr(st + (mk & 0), p, 0, dir), 47, 109, 97, 105) in
@@ -597,8 +583,7 @@ fn init_build_strs(st:int) -> int =
   let u = wr_b(p, o, 0) in
   st + (u & 0);
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
-fn spawn_argv_rc(st:int, bin:int) -> int =
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group) fn spawn_argv_rc(st:int, bin:int) -> int =
   // argv at st+768, envp at st+896 ([0]), pipefds at st+912, wstatus at st+920
   let u0 = bslice_put_u64_le_ret(st, 896, 0) in
   let pr = sys_pipe2(st + 912 + (u0 & 0), 0) in
@@ -629,8 +614,7 @@ fn spawn_argv_rc(st:int, bin:int) -> int =
     sig != 0 ? (0 - 1) : ((wst >> 8) & 255)
   );
 
-effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group)
-fn gcn_run_build(st:int, seed:int, src:int, out_elf:int) -> int =
+effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group) fn gcn_run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   let s0 = init_build_strs(st) in
   let p = s0 + 2097152 in
   let u0 = bslice_put_u64_le_ret(s0, 768, seed) in
@@ -649,8 +633,7 @@ fn gcn_run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   n < 64 ? (0 - 1) :
   elf64_verify_zero_libc(s0, s0 + 4096, n) == 1 ? n : (0 - 1);
 
-effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)
-fn gcn_run_verify(st:int, seed:int, src:int) -> int =
+effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group) fn gcn_run_verify(st:int, seed:int, src:int) -> int =
   let lok = lint_one_file(st, src) in
   lok != 1 ? (0 - 1) :
   let s0 = init_build_strs(st) in
@@ -692,8 +675,7 @@ fn gcn_run_verify(st:int, seed:int, src:int) -> int =
 fn st_check(st:int, cond:int) -> int =
   cond == 1 ? s_inc(st, 18) : s_inc(st, 19);
 
-effect(write, fs_ro, proc)
-fn run_selftest(st:int) -> int =
+effect(write, fs_ro, proc) fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
   // Tree sample (10 paths): bootstrap/a.elf, x.elf, a.gs, b.py, c.c, d.mjs, e.sh, f.md, g.bak, h.mcpbackup.1
@@ -809,8 +791,7 @@ fn parse_vl_mode(p:int) -> int =
      (ub(p, 7) == 102 && ub(p, 8) == 117 && ub(p, 9) == 108 && ub(p, 10) == 108 && ub(p, 11) == 0) ? 2 : 0
    ) : 0;
 
-effect(openat, read, close)
-fn check_continuation_present(st:int, root:int) -> int =
+effect(openat, read, close) fn check_continuation_present(st:int, root:int) -> int =
   let p = st + 600 in
   let o = build_path_prefix(st, root) in
   let o = gcn_p_put4(p, o, 67, 79, 78, 84) in      // CONT
@@ -820,8 +801,7 @@ fn check_continuation_present(st:int, root:int) -> int =
   let o = gcn_p_put4(p, o, 110, 108, 0, 0) in      // nl 
   check_file_nonempty(st + (o & 0), p, 0);
 
-effect(openat, read, close, write, exit_group, proc)
-fn cmd_verify_lock(st:int, argc:int) -> int =
+effect(openat, read, close, write, exit_group, proc) fn cmd_verify_lock(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let root = cli_argv_ptr(2) in
   let mode = argc >= 4 ? parse_vl_mode(cli_argv_ptr(3)) : 1 in
@@ -853,8 +833,7 @@ fn cmd_verify_lock(st:int, argc:int) -> int =
 
 fn is_verify(p:int) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;
 
-effect(mkdir, openat, write, close, exit_group)
-fn cmd_new(st:int, argc:int) -> int =
+effect(mkdir, openat, write, close, exit_group) fn cmd_new(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let dir = cli_argv_ptr(2) in
   let nm = argc >= 4 ? cli_argv_ptr(3) : dir in
@@ -865,8 +844,7 @@ fn cmd_new(st:int, argc:int) -> int =
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
-effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)
-fn cmd_build(st:int, argc:int) -> int =
+effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group) fn cmd_build(st:int, argc:int) -> int =
   argc < 4 ? sys_exit(201) :
   let s0 = init_build_strs(st) in
   let seed = argc >= 5 ? cli_argv_ptr(4) : (s0 + 2097152 + 64) in
@@ -879,8 +857,7 @@ fn cmd_build(st:int, argc:int) -> int =
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
-effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)
-fn cmd_verify(st:int, argc:int) -> int =
+effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group) fn cmd_verify(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let s0 = init_build_strs(st) in
   let seed = argc >= 4 ? cli_argv_ptr(3) : (s0 + 2097152 + 64) in
@@ -894,8 +871,7 @@ fn cmd_verify(st:int, argc:int) -> int =
   let fl = ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
-effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(4194304) in

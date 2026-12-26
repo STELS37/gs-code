@@ -20,12 +20,10 @@ fn sspw16_s256_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
-effect(mmap)
-fn s256_get_u32(b:int, o:int) -> int =
+effect(mmap) fn s256_get_u32(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
-effect(mmap)
-fn s256_set_u32(b:int, o:int, v:int) -> int =
+effect(mmap) fn s256_set_u32(b:int, o:int, v:int) -> int =
   let u = s256_m32(v) in
   let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
   let _1 = buf_set_byte(b, o + 1, (u >> 16) & 255) in
@@ -33,33 +31,26 @@ fn s256_set_u32(b:int, o:int, v:int) -> int =
   let _3 = buf_set_byte(b, o + 3, u & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
+effect(mmap) fn rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
-effect(mmap)
-fn rd_u32_le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
+effect(mmap) fn rd_u32_le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
-effect(mmap)
-fn rd_u64_le(b:int, o:int) -> int = buf_u64(b, o);
+effect(mmap) fn rd_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
-effect(mmap)
-fn wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
+effect(mmap) fn wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // ---- Fast packed u32-pair helpers for K/W inside c ----
-effect(mmap)
-fn sspw16_s256_ld_w32(b:int, base:int, idx:int) -> int =
+effect(mmap) fn sspw16_s256_ld_w32(b:int, base:int, idx:int) -> int =
   let q = buf_u64(b, base + ((idx >> 1) << 3)) in
   ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
 
 // ---- FIPS 180-4 SHA-256 ----
-effect(mmap)
-fn s256_init_k_step(st:int, i:int, c:int) -> int =
+effect(mmap) fn s256_init_k_step(st:int, i:int, c:int) -> int =
   let k0 = std_sha256_k(i * 2) & 4294967295 in
   let k1 = std_sha256_k(i * 2 + 1) & 4294967295 in
   (buf_set_u64(c, 320 + i * 8, k0 | (k1 << 32)) + st) & 0;
 
-effect(mmap)
-fn s256_init(c:int) -> int =
+effect(mmap) fn s256_init(c:int) -> int =
   let _k0 = iterate(s256_init_k_step, 32, 0, c) in
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
@@ -69,8 +60,7 @@ fn s256_init(c:int) -> int =
   let _bl = buf_set_u64(c, 104, 0) in
   (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
-effect(mmap)
-fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
+effect(mmap) fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
   let idx0 = 16 + i * 2 in
   let idx1 = idx0 + 1 in
   let w15a = sspw16_s256_ld_w32(c, 640, idx0 - 15) in
@@ -86,8 +76,7 @@ fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
   let _s = buf_set_u64(c, 640 + (idx0 >> 1) * 8, w0 | (w1 << 32)) in
   acc + (_s & 0);
 
-effect(mmap)
-fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
+effect(mmap) fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
   let o = i * 32 in
   let k01 = buf_u64(c, 320 + o) in let k23 = buf_u64(c, 328 + o) in
   let k45 = buf_u64(c, 336 + o) in let k67 = buf_u64(c, 344 + o) in
@@ -126,8 +115,7 @@ fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
            buf_set_u64(c, 176, e6) + buf_set_u64(c, 184, e5) in
   acc + (_w & 0);
 
-effect(mmap)
-fn s256_compress_ptr(c:int, src:int) -> int =
+effect(mmap) fn s256_compress_ptr(c:int, src:int) -> int =
   let q0 = buf_u64(src, 0) in let q1 = buf_u64(src, 8) in
   let q2 = buf_u64(src, 16) in let q3 = buf_u64(src, 24) in
   let q4 = buf_u64(src, 32) in let q5 = buf_u64(src, 40) in
@@ -163,17 +151,14 @@ fn s256_compress_ptr(c:int, src:int) -> int =
     s256_set_u32(c, 28, s256_m32(h7 + buf_u64(c, 184))) in
   (_r + _ad) & 0;
 
-effect(mmap)
-fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
+effect(mmap) fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
 
-effect(mmap)
-fn sspw16_s256_blk_step(acc:int, i:int, c:int) -> int =
+effect(mmap) fn sspw16_s256_blk_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let _cm = s256_compress_ptr(c, src + (i << 6)) in
   src + (_cm & 0);
 
-effect(mmap)
-fn s256_feed_step(acc:int, i:int, c:int) -> int =
+effect(mmap) fn s256_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let bl = buf_u64(c, 104) in
   let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
@@ -185,8 +170,7 @@ fn s256_feed_step(acc:int, i:int, c:int) -> int =
     (let _wb = buf_set_u64(c + (_b & 0), 104, nbl) in
      src + (_wb & 0));
 
-effect(mmap)
-fn s256_update(c:int, src:int, n:int) -> int =
+effect(mmap) fn s256_update(c:int, src:int, n:int) -> int =
   let tl = buf_u64(c, 96) + n * 8 in
   let _wt = buf_set_u64(c, 96, tl) in
   let bl = buf_u64(c, 104) in
@@ -202,21 +186,18 @@ fn s256_update(c:int, src:int, n:int) -> int =
     (_wt + _f) & 0
   );
 
-effect(mmap)
-fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
+effect(mmap) fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
   let bl = buf_u64(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
-effect(mmap)
-fn s256_hex_step(acc:int, i:int, c:int) -> int =
+effect(mmap) fn s256_hex_step(acc:int, i:int, c:int) -> int =
   let v = buf_byte(c, i) in
   let _0 = buf_set_byte(c, 240 + i * 2, s256_hex_nib(v >> 4)) in
   let _1 = buf_set_byte(c, 240 + i * 2 + 1, s256_hex_nib(v)) in
   acc + ((_0 + _1) & 0);
 
-effect(mmap)
-fn s256_final_hex(c:int) -> int =
+effect(mmap) fn s256_final_hex(c:int) -> int =
   let bits = buf_u64(c, 96) in
   let bl0 = buf_u64(c, 104) in
   let _p1 = buf_set_byte(c, 32 + bl0, 128) in

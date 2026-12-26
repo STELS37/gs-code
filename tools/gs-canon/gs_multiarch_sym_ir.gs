@@ -5,66 +5,52 @@
 // and shared 9-insn strict seccomp-BPF allowlist ({read, write, exit_group, exit}).
 // Zero recursion (strictly iterate), zero libc, zero leading-underscore idents.
 
-effect(mmap)
-fn si_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn si_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn si_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn si_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
-effect(mmap)
-fn si_p16(b:int, o:int, v:int) -> int =
+effect(mmap) fn si_p16(b:int, o:int, v:int) -> int =
   let t0 = si_sb(b, o, v) in
   let t1 = si_sb(b, o + 1, v >> 8) in
   (t0 + t1) & 0;
 
-effect(mmap)
-fn si_p32(b:int, o:int, v:int) -> int =
+effect(mmap) fn si_p32(b:int, o:int, v:int) -> int =
   let t0 = si_sb(b, o, v) in
   let t1 = si_sb(b, o + 1, v >> 8) in
   let t2 = si_sb(b, o + 2, v >> 16) in
   let t3 = si_sb(b, o + 3, v >> 24) in
   (t0 + t1 + t2 + t3) & 0;
 
-effect(mmap)
-fn si_p64(b:int, o:int, v:int) -> int =
+effect(mmap) fn si_p64(b:int, o:int, v:int) -> int =
   let t0 = si_p32(b, o, v) in
   let t1 = si_p32(b, o + 4, v >> 32) in
   (t0 + t1) & 0;
 
-effect(mmap)
-fn si_g32(b:int, o:int) -> int =
+effect(mmap) fn si_g32(b:int, o:int) -> int =
   si_gb(b, o) | (si_gb(b, o + 1) << 8) | (si_gb(b, o + 2) << 16) | (si_gb(b, o + 3) << 24);
 
-effect(mmap)
-fn si_g64(b:int, o:int) -> int =
+effect(mmap) fn si_g64(b:int, o:int) -> int =
   (si_g32(b, o) & 4294967295) | ((si_g32(b, o + 4) & 4294967295) << 32);
 
-effect(mmap)
-fn si_ew(b:int, o:int, v:int) -> int =
+effect(mmap) fn si_ew(b:int, o:int, v:int) -> int =
   let t0 = si_p32(b, o, v) in o + 4 + (t0 & 0);
 
-effect(mmap)
-fn si_eb(b:int, o:int, v:int) -> int =
+effect(mmap) fn si_eb(b:int, o:int, v:int) -> int =
   let t0 = si_sb(b, o, v) in o + 1 + (t0 & 0);
 
-effect(mmap)
-fn si_b2(b:int, o:int, v0:int, v1:int) -> int =
+effect(mmap) fn si_b2(b:int, o:int, v0:int, v1:int) -> int =
   si_eb(b, si_eb(b, o, v0), v1);
 
-effect(mmap)
-fn si_b3(b:int, o:int, v0:int, v1:int, v2:int) -> int =
+effect(mmap) fn si_b3(b:int, o:int, v0:int, v1:int, v2:int) -> int =
   si_eb(b, si_b2(b, o, v0, v1), v2);
 
-effect(mmap)
-fn si_b4(b:int, o:int, v0:int, v1:int, v2:int, v3:int) -> int =
+effect(mmap) fn si_b4(b:int, o:int, v0:int, v1:int, v2:int, v3:int) -> int =
   si_b2(b, si_b2(b, o, v0, v1), v2, v3);
 
-effect(mmap)
-fn si_zero_s(dst:int, i:int, u:int) -> int =
+effect(mmap) fn si_zero_s(dst:int, i:int, u:int) -> int =
   let t0 = si_sb(dst, i, 0) in dst + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_zero(b:int, n:int) -> int =
+effect(mmap) fn si_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(si_zero_s, n, b, 0) & 0);
 
 fn si_align16(x:int) -> int = (x + 15) & (0 - 16);
@@ -73,8 +59,7 @@ fn si_align16(x:int) -> int = (x + 15) & (0 - 16);
 fn si_sym_off(idx:int) -> int = 16 + idx * 32;
 fn si_insn_off(idx:int) -> int = 528 + idx * 16;
 
-effect(mmap)
-fn si_hash_s(st:int, i:int, u:int) -> int =
+effect(mmap) fn si_hash_s(st:int, i:int, u:int) -> int =
   let s = si_g64(st, 0) in
   let h = si_g32(st, 8) in
   let c = si_gb(s, i) in
@@ -82,15 +67,13 @@ fn si_hash_s(st:int, i:int, u:int) -> int =
   let t0 = si_p32(st, 8, h2) in
   st + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_hash_name(st:int, s:int, n:int) -> int =
+effect(mmap) fn si_hash_name(st:int, s:int, n:int) -> int =
   let t0 = si_p64(st, 0, s) in
   let t1 = si_p32(st, 8, 2166136261) in
   let t2 = iterate(si_hash_s, n, st + ((t0 + t1) & 0), 0) in
   si_g32(st, 8 + (t2 & 0));
 
-effect(mmap)
-fn si_find_sym_s(st:int, i:int, u:int) -> int =
+effect(mmap) fn si_find_sym_s(st:int, i:int, u:int) -> int =
   let ir = si_g64(st, 0) in
   let h = si_g32(st, 8) in
   let found = si_g32(st, 12) in
@@ -98,8 +81,7 @@ fn si_find_sym_s(st:int, i:int, u:int) -> int =
   let t0 = hit ? si_p32(st, 12, i) : 0 in
   st + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_find_sym(st:int, ir:int, h:int) -> int =
+effect(mmap) fn si_find_sym(st:int, ir:int, h:int) -> int =
   let n = si_g32(ir, 0) in
   let t0 = si_p64(st, 0, ir) in
   let t1 = si_p32(st, 8, h) in
@@ -108,8 +90,7 @@ fn si_find_sym(st:int, ir:int, h:int) -> int =
   let res = si_g32(st, 12 + (t3 & 0)) in
   (res >= 256) ? (0 - 1) : res;
 
-effect(mmap)
-fn si_add_sym(st:int, ir:int, h:int, nlocals:int, code_off:int, code_len:int) -> int =
+effect(mmap) fn si_add_sym(st:int, ir:int, h:int, nlocals:int, code_off:int, code_len:int) -> int =
   let n = si_g32(ir, 0) in
   let existing = si_find_sym(st, ir, h) in
   (existing >= 0) ? (0 - 16) :
@@ -128,8 +109,7 @@ fn si_add_sym(st:int, ir:int, h:int, nlocals:int, code_off:int, code_len:int) ->
        let t6 = si_p32(ir, 0, n + 1) in
        n + ((t0 + t1 + t2 + t3 + t4 + t5 + t6) & 0))))));
 
-effect(mmap)
-fn si_add_insn(ir:int, op:int, a:int, b:int) -> int =
+effect(mmap) fn si_add_insn(ir:int, op:int, a:int, b:int) -> int =
   let n = si_g32(ir, 4) in
   let o = si_insn_off(n) in
   let t0 = si_p32(ir, o + 0, op) in
@@ -139,8 +119,7 @@ fn si_add_insn(ir:int, op:int, a:int, b:int) -> int =
   let t4 = si_p32(ir, 4, n + 1) in
   n + ((t0 + t1 + t2 + t3 + t4) & 0);
 
-effect(mmap)
-fn si_val_calls_s(st:int, i:int, u:int) -> int =
+effect(mmap) fn si_val_calls_s(st:int, i:int, u:int) -> int =
   let ir = si_g64(st, 0) in
   let nsyms = si_g32(st, 12) in
   let o = si_insn_off(i) in
@@ -150,8 +129,7 @@ fn si_val_calls_s(st:int, i:int, u:int) -> int =
   let t0 = bad ? si_p32(st, 8, 15) : 0 in
   st + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_validate_ir(st:int, ir:int) -> int =
+effect(mmap) fn si_validate_ir(st:int, ir:int) -> int =
   let n = si_g32(ir, 4) in
   let t0 = si_p64(st, 0, ir) in
   let t1 = si_p32(st, 8, 0) in
@@ -160,8 +138,7 @@ fn si_validate_ir(st:int, ir:int) -> int =
   let err = si_g32(st, 8 + (t3 & 0)) in
   (err != 0) ? (0 - err) : 0;
 
-effect(mmap)
-fn si_build_prog(st:int, ir:int, nm:int) -> int =
+effect(mmap) fn si_build_prog(st:int, ir:int, nm:int) -> int =
   let tz = si_zero(ir, 2048) in
   let e0 = si_b4(nm, 0, 101, 110, 116, 114) in
   let e1 = si_sb(nm, 4, 121) in
@@ -208,8 +185,7 @@ fn si_build_prog(st:int, ir:int, nm:int) -> int =
 
 // === Pure-GS IR Reference Oracle (non-recursive explicit call-stack VM) ===
 // OP 11 (BUF_XOR_MIX): local[a] = r0; r0 = (r0 ^ (r0 >> 16)) + local[a] (mod 2^32)
-effect(mmap)
-fn si_vm_step(st:int, i:int, u:int) -> int =
+effect(mmap) fn si_vm_step(st:int, i:int, u:int) -> int =
   let halted = si_g32(st, 36) in
   (halted != 0) ? (st + ((i + u) & 0)) : (
     let ir = si_g64(st, 0) in
@@ -251,8 +227,7 @@ fn si_vm_step(st:int, i:int, u:int) -> int =
     (let t0 = si_p32(st, 36, 1) in st + (t0 & 0))
   );
 
-effect(mmap)
-fn si_oracle_exec(st:int, ir:int, stk:int, rstk:int, arg0:int) -> int =
+effect(mmap) fn si_oracle_exec(st:int, ir:int, stk:int, rstk:int, arg0:int) -> int =
   let t0 = si_p64(st, 0, ir) in
   let t1 = si_p64(st, 8, stk) in
   let t2 = si_p64(st, 16, rstk) in
@@ -281,8 +256,7 @@ effect(mmap) fn si_copy_auto_bpf(b:int, o:int, src:int) -> int =
   o + 104 + (_c & 0);
 
 // === ELF64 Header ===
-effect(mmap)
-fn si_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
+effect(mmap) fn si_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let tz = si_zero(b, 120) in
   let t0 = si_b4(b, 0 + (tz & 0), 127, 69, 76, 70) in
   let t1 = si_b4(b, 4 + (t0 & 0), 2, 1, 1, 0) in
@@ -297,8 +271,7 @@ fn si_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   (t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + ta + tb + tc + td + te + tf + tg + th) & 0;
 
 // === x86_64 Backend Lowering ===
-effect(mmap)
-fn si_x64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_box:int) -> int =
+effect(mmap) fn si_x64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_box:int) -> int =
   let loff = a * 4 in
   (op == 1) ? (let o1 = si_eb(b, o, 184) in let t = si_p32(b, o1, a) in o1 + 4 + (t & 0)) :
   (op == 2) ? (let o1 = si_eb(b, o, 53) in let t = si_p32(b, o1, a) in o1 + 4 + (t & 0)) :
@@ -325,8 +298,7 @@ fn si_x64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_bo
                 si_b4(b, o4, 3, 68, 36, loff)) :
   o;
 
-effect(mmap)
-fn si_x64_insn_s(ctx:int, i:int, u:int) -> int =
+effect(mmap) fn si_x64_insn_s(ctx:int, i:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in
   let b = si_g64(ctx, 8) in
   let pb = si_g64(ctx, 24) in
@@ -339,8 +311,7 @@ fn si_x64_insn_s(ctx:int, i:int, u:int) -> int =
   let t0 = si_p32(ctx, 40, o1) in
   ctx + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_x64_fn_s(ctx:int, sidx:int, u:int) -> int =
+effect(mmap) fn si_x64_fn_s(ctx:int, sidx:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in
   let b = si_g64(ctx, 8) in
   let fno = si_g64(ctx, 16) in
@@ -357,8 +328,7 @@ fn si_x64_fn_s(ctx:int, sidx:int, u:int) -> int =
   let t4 = iterate(si_x64_insn_s, clen, ctx + ((t1 + t2 + t3) & 0), 0) in
   ctx + ((t4 + u) & 0);
 
-effect(mmap)
-fn si_x64_patch_s(ctx:int, i:int, u:int) -> int =
+effect(mmap) fn si_x64_patch_s(ctx:int, i:int, u:int) -> int =
   let b = si_g64(ctx, 8) in
   let fno = si_g64(ctx, 16) in
   let pb = si_g64(ctx, 24) in
@@ -369,8 +339,7 @@ fn si_x64_patch_s(ctx:int, i:int, u:int) -> int =
   let t0 = si_p32(b, call_pos + 1, rel) in
   ctx + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_emit_x64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int, arg0:int, use_sec:int) -> int =
+effect(mmap) fn si_emit_x64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int, arg0:int, use_sec:int) -> int =
   let tp = si_p32(pcnt_box, 0, 0) in
   let o0 = 120 + (tp & 0) in
   let o1 = si_b3(b, o0, 49, 255, 49) in
@@ -460,13 +429,11 @@ fn si_emit_x64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int,
   total + (thdr & 0);
 
 // === AArch64 Backend Lowering ===
-effect(mmap)
-fn si_a64_mov32(b:int, o:int, rd:int, imm:int) -> int =
+effect(mmap) fn si_a64_mov32(b:int, o:int, rd:int, imm:int) -> int =
   let o1 = si_ew(b, o, 1384120320 | ((imm & 65535) << 5) | rd) in
   si_ew(b, o1, 1923088384 | (((imm >> 16) & 65535) << 5) | rd);
 
-effect(mmap)
-fn si_a64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_box:int) -> int =
+effect(mmap) fn si_a64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_box:int) -> int =
   let loff = 16 + a * 4 in
   let lscale = loff >> 2 in
   (op == 1) ? si_a64_mov32(b, o, 0, a) :
@@ -495,8 +462,7 @@ fn si_a64_emit_insn(b:int, o:int, op:int, a:int, fsz:int, patch_buf:int, pcnt_bo
                 si_ew(b, o4, 185204736)) :
   o;
 
-effect(mmap)
-fn si_a64_insn_s(ctx:int, i:int, u:int) -> int =
+effect(mmap) fn si_a64_insn_s(ctx:int, i:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in
   let b = si_g64(ctx, 8) in
   let pb = si_g64(ctx, 24) in
@@ -509,8 +475,7 @@ fn si_a64_insn_s(ctx:int, i:int, u:int) -> int =
   let t0 = si_p32(ctx, 40, o1) in
   ctx + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_a64_fn_s(ctx:int, sidx:int, u:int) -> int =
+effect(mmap) fn si_a64_fn_s(ctx:int, sidx:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in
   let b = si_g64(ctx, 8) in
   let fno = si_g64(ctx, 16) in
@@ -528,8 +493,7 @@ fn si_a64_fn_s(ctx:int, sidx:int, u:int) -> int =
   let t4 = iterate(si_a64_insn_s, clen, ctx + ((t1 + t2 + t3) & 0), 0) in
   ctx + ((t4 + u) & 0);
 
-effect(mmap)
-fn si_a64_patch_s(ctx:int, i:int, u:int) -> int =
+effect(mmap) fn si_a64_patch_s(ctx:int, i:int, u:int) -> int =
   let b = si_g64(ctx, 8) in
   let fno = si_g64(ctx, 16) in
   let pb = si_g64(ctx, 24) in
@@ -540,8 +504,7 @@ fn si_a64_patch_s(ctx:int, i:int, u:int) -> int =
   let t0 = si_p32(b, call_pos, 2483027968 | imm26) in
   ctx + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_emit_a64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int, arg0:int, use_sec:int) -> int =
+effect(mmap) fn si_emit_a64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int, arg0:int, use_sec:int) -> int =
   let tp = si_p32(pcnt_box, 0, 0) in
   let o0 = 120 + (tp & 0) in
   let o1 = si_ew(b, o0, 3506455551) in
@@ -583,8 +546,7 @@ fn si_emit_a64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int,
   f_end + (thdr & 0);
 
 // === WebAssembly Backend Lowering (exact 5-byte canonical SLEB128 for i32) ===
-effect(mmap)
-fn si_w_i32_const(b:int, o:int, v:int) -> int =
+effect(mmap) fn si_w_i32_const(b:int, o:int, v:int) -> int =
   let u = v & 4294967295 in
   let top4 = (u >> 28) & 15 in
   let sbit = (u >> 31) & 1 in
@@ -595,8 +557,7 @@ fn si_w_i32_const(b:int, o:int, v:int) -> int =
   let o4 = si_eb(b, o3, ((u >> 21) & 127) | 128) in
   si_eb(b, o4, top4 | (sbit * 112));
 
-effect(mmap)
-fn si_w_emit_insn(b:int, o:int, op:int, a:int) -> int =
+effect(mmap) fn si_w_emit_insn(b:int, o:int, op:int, a:int) -> int =
   let lidx = a + 1 in
   (op == 1) ? (let o1 = si_w_i32_const(b, o, a) in si_b2(b, o1, 33, 0)) :
   (op == 2) ? (let o1 = si_b2(b, o, 32, 0) in let o2 = si_w_i32_const(b, o1, a) in let o3 = si_eb(b, o2, 115) in si_b2(b, o3, 33, 0)) :
@@ -628,8 +589,7 @@ fn si_w_emit_insn(b:int, o:int, op:int, a:int) -> int =
                 si_b2(b, o9, 33, 0)) :
   o;
 
-effect(mmap)
-fn si_w_insn_s(ctx:int, i:int, u:int) -> int =
+effect(mmap) fn si_w_insn_s(ctx:int, i:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in
   let b = si_g64(ctx, 8) in
   let o = si_g32(ctx, 40) in
@@ -639,8 +599,7 @@ fn si_w_insn_s(ctx:int, i:int, u:int) -> int =
   let t0 = si_p32(ctx, 40, o1) in
   ctx + ((t0 + u) & 0);
 
-effect(mmap)
-fn si_w_fn_s(ctx:int, sidx:int, u:int) -> int =
+effect(mmap) fn si_w_fn_s(ctx:int, sidx:int, u:int) -> int =
   let ir = si_g64(ctx, 0) in
   let b = si_g64(ctx, 8) in
   let o = si_g32(ctx, 40) in
@@ -661,8 +620,7 @@ fn si_w_fn_s(ctx:int, sidx:int, u:int) -> int =
   let t5 = si_p32(ctx, 40, o3) in
   ctx + ((t3 + t4 + t5 + u) & 0);
 
-effect(mmap)
-fn si_emit_wasm(ctx:int, ir:int, b:int, arg0:int) -> int =
+effect(mmap) fn si_emit_wasm(ctx:int, ir:int, b:int, arg0:int) -> int =
   let nsyms = si_g32(ir, 0) in
   let o0 = si_b4(b, 0, 0, 97, 115, 109) in
   let o1 = si_b4(b, o0, 1, 0, 0, 0) in
@@ -701,8 +659,7 @@ fn si_emit_wasm(ctx:int, ir:int, b:int, arg0:int) -> int =
   m4 + ((tm0 + tm1 + tc0b + tc1b) & 0);
 
 // === File Write & Output Formatting Helpers ===
-effect(mmap,openat,write,fsync,close)
-fn si_write_file(path:int, buf:int, n:int) -> int =
+effect(mmap,openat,write,fsync,close) fn si_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 493) in
   (fd < 0) ? (0 - 1) :
   (let wr = sys_write(fd, buf, n) in
@@ -710,8 +667,7 @@ fn si_write_file(path:int, buf:int, n:int) -> int =
    let cl = sys_close(fd) in
    (wr == n) ? (0 + ((fs + cl) & 0)) : (0 - 1));
 
-effect(mmap)
-fn si_write_path(p:int, kind:int) -> int =
+effect(mmap) fn si_write_path(p:int, kind:int) -> int =
   let o0 = si_b4(p, 0, 47, 116, 109, 112) in
   let o1 = si_b4(p, o0, 47, 103, 115, 95) in
   let o2 = si_b4(p, o1, 115, 121, 109, 105) in
@@ -720,8 +676,7 @@ fn si_write_path(p:int, kind:int) -> int =
   let o5 = si_b4(p, o4, 46, 98, 105, 110) in
   si_sb(p, o5, 0);
 
-effect(mmap)
-fn si_fmt_s(st:int, i:int, u:int) -> int =
+effect(mmap) fn si_fmt_s(st:int, i:int, u:int) -> int =
   let v = si_g32(st, 8) & 4294967295 in
   (v == 0) ? (st + ((i + u) & 0)) : (
     let b = si_g64(st, 0) in
@@ -734,8 +689,7 @@ fn si_fmt_s(st:int, i:int, u:int) -> int =
     st + ((t0 + t1 + t2) & 0)
   );
 
-effect(mmap,write)
-fn si_print_u_line(b:int, fst:int, c0:int, c1:int, c2:int, v:int) -> int =
+effect(mmap,write) fn si_print_u_line(b:int, fst:int, c0:int, c1:int, c2:int, v:int) -> int =
   let h0 = si_b4(b, 0, c0, c1, c2, 61) in
   let uv = v & 4294967295 in
   let n = (uv == 0) ? (let t = si_sb(b, 30, 48) in 29 + (t & 0)) : (
@@ -750,8 +704,7 @@ fn si_print_u_line(b:int, fst:int, c0:int, c1:int, c2:int, v:int) -> int =
   let w1 = sys_write(1, b + n + 1, 31 - n + (tnl & 0)) in
   (w0 + w1) & 0;
 
-effect(mmap,openat,read,write,fsync,close,exit_group)
-fn main(argc:int) -> int =
+effect(mmap,openat,read,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let ta = argc & 0 in
   let mem = sys_mmap_rw(36864) in
   (mem <= 0) ? sys_exit(11) : (

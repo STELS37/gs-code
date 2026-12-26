@@ -6,21 +6,17 @@ import "gs_verify_io_common.gs"
 // zero verify-e2e-triad.py references (fail-closed rc=3), and runs a
 // deterministic 200-mutant cross-module kill matrix (5 domains x 40 = 200/200).
 
-effect(mmap)
-fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
-effect(mmap)
-fn wr_p8(p:int, o:int, v:int) -> int =
+effect(mmap) fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
+effect(mmap) fn wr_p8(p:int, o:int, v:int) -> int =
   (wr_b(p,o,v)+wr_b(p,o+1,v>>8)+wr_b(p,o+2,v>>16)+wr_b(p,o+3,v>>24)+wr_b(p,o+4,v>>32)+wr_b(p,o+5,v>>40)+wr_b(p,o+6,v>>48)+wr_b(p,o+7,v>>56)) & 0;
 
-effect(mmap)
-fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
+effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 
 effect(openat, read, close, mmap)
 
 // --- Byte-exact non-recursive scan for "verify-e2e-triad.py" (19 bytes) ---
 // Uses rolling check starting at offset i in buffer [0..len).
-effect(mmap)
-fn match_triad_py(buf:int, i:int, len:int) -> int =
+effect(mmap) fn match_triad_py(buf:int, i:int, len:int) -> int =
   (i + 19 > len) ? 0 :
   (ub(buf, i + 0) == 118 && ub(buf, i + 1) == 101 && ub(buf, i + 2) == 114 && ub(buf, i + 3) == 105 &&
    ub(buf, i + 4) == 102 && ub(buf, i + 5) == 121 && ub(buf, i + 6) == 45 && ub(buf, i + 7) == 101 &&
@@ -28,15 +24,13 @@ fn match_triad_py(buf:int, i:int, len:int) -> int =
    ub(buf, i + 12) == 114 && ub(buf, i + 13) == 105 && ub(buf, i + 14) == 97 && ub(buf, i + 15) == 100 &&
    ub(buf, i + 16) == 46 && ub(buf, i + 17) == 112 && ub(buf, i + 18) == 121) ? 1 : 0;
 
-effect(mmap)
-fn scan_buf_step(buf:int, base:int, len:int) -> int =
+effect(mmap) fn scan_buf_step(buf:int, base:int, len:int) -> int =
   match_triad_py(buf, base + 0, len) + match_triad_py(buf, base + 1, len) +
   match_triad_py(buf, base + 2, len) + match_triad_py(buf, base + 3, len) +
   match_triad_py(buf, base + 4, len) + match_triad_py(buf, base + 5, len) +
   match_triad_py(buf, base + 6, len) + match_triad_py(buf, base + 7, len);
 
-effect(mmap)
-fn scan_buf_64(buf:int, base:int, len:int) -> int =
+effect(mmap) fn scan_buf_64(buf:int, base:int, len:int) -> int =
   base >= len ? 0 :
   scan_buf_step(buf, base + 0, len) + scan_buf_step(buf, base + 8, len) +
   scan_buf_step(buf, base + 16, len) + scan_buf_step(buf, base + 24, len) +
@@ -44,33 +38,27 @@ fn scan_buf_64(buf:int, base:int, len:int) -> int =
   scan_buf_step(buf, base + 48, len) + scan_buf_step(buf, base + 56, len);
 
 // --- Path writers (null-terminated ASCII) ---
-effect(mmap)
-fn wr_p_oex(p:int) -> int =
+effect(mmap) fn wr_p_oex(p:int) -> int =
   // "integration/e2e-contracts/office_exact_contract.gs"
   (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7305798909051219827) + wr_p8(p, 32, 7160569902728242527) + wr_p8(p, 40, 3347409693226331759) + wr_b(p, 48, 103) + wr_b(p, 49, 115) + wr_b(p, 50, 0)) & 0;
 
-effect(mmap)
-fn wr_p_o2048(p:int) -> int =
+effect(mmap) fn wr_p_o2048(p:int) -> int =
   // "integration/e2e-contracts/office_2048_contract.gs"
   (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7305798909051219827) + wr_p8(p, 32, 8026363655902736991) + wr_p8(p, 40, 7435008005020742766) + wr_b(p, 48, 115) + wr_b(p, 49, 0)) & 0;
 
-effect(mmap)
-fn wr_p_gc(p:int) -> int =
+effect(mmap) fn wr_p_gc(p:int) -> int =
   // "integration/e2e-contracts/greenchat_e2e_contract.gs"
   (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7164775543578505075) + wr_p8(p, 32, 6873955817225478504) + wr_p8(p, 40, 8386654075301556067) + wr_b(p, 48, 46) + wr_b(p, 49, 103) + wr_b(p, 50, 115) + wr_b(p, 51, 0)) & 0;
 
-effect(mmap)
-fn wr_p_slt(p:int) -> int =
+effect(mmap) fn wr_p_slt(p:int) -> int =
   // "integration/e2e-contracts/slteshka_e2e_contract.gs"
   (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7526470952976330611) + wr_p8(p, 32, 7160553199665897835) + wr_p8(p, 40, 3347409693226331759) + wr_b(p, 48, 103) + wr_b(p, 49, 115) + wr_b(p, 50, 0)) & 0;
 
-effect(mmap)
-fn wr_p_triad(p:int) -> int =
+effect(mmap) fn wr_p_triad(p:int) -> int =
   // "integration/e2e-triad/frame_abi_triad_verifier.gs"
   (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8243328276125807220) + wr_p8(p, 24, 6875134476509605217) + wr_p8(p, 32, 7311135929818247796) + wr_p8(p, 40, 7435005814720850290) + wr_b(p, 48, 115) + wr_b(p, 49, 0)) & 0;
 
-effect(mmap)
-fn wr_p_ci(p:int) -> int =
+effect(mmap) fn wr_p_ci(p:int) -> int =
   // "ci/checks.tsv"
   (wr_p8(p, 0, 7738140083767699811) + wr_b(p, 8, 115) + wr_b(p, 9, 46) + wr_b(p, 10, 116) + wr_b(p, 11, 115) + wr_b(p, 12, 118) + wr_b(p, 13, 0)) & 0;
 
@@ -159,8 +147,7 @@ fn sum8_dom(dom:int, b:int) -> int =
 fn count_dom40(dom:int) -> int =
   sum8_dom(dom, 0) + sum8_dom(dom, 8) + sum8_dom(dom, 16) + sum8_dom(dom, 24) + sum8_dom(dom, 32);
 
-effect(openat, read, close, mmap)
-fn scan_ci_no_triad_py(st:int, path:int) -> int =
+effect(openat, read, close, mmap) fn scan_ci_no_triad_py(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, st + 16384, 65536) in
@@ -170,15 +157,13 @@ fn scan_ci_no_triad_py(st:int, path:int) -> int =
   // Note: recursive function with read-only mmap works when effect is declared cleanly; fallback: scan chunked
   (c & 0) + scan_buf_64(st + 16384, 0, n);
 
-effect(write, mmap)
-fn emit_ok(st:int) -> int =
+effect(write, mmap) fn emit_ok(st:int) -> int =
   let p = st + 4096 in
   let s =
     wr_p8(p, 0, 6004229942951236423) + wr_p8(p, 8, 5999164549001203039) + wr_p8(p, 16, 3472890146669600851) + wr_p8(p, 24, 3476061371025727536) + wr_b(p, 32, 10) in
   let w = sys_write(1, p + (s & 0), 33) in (s + w) & 0;
 
-effect(openat, read, close, write, mmap, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(131072) in
   st < 0 ? sys_exit(90) :
   let p = st + 1024 in

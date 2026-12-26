@@ -13,46 +13,37 @@ import "gs_a64_enc_common.gs"
 effect(mmap) fn mp_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn mp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn mp_p16(b:int, o:int, v:int) -> int =
+effect(mmap) fn mp_p16(b:int, o:int, v:int) -> int =
   let _0 = mp_sb(b, o, v & 255) in
   let _1 = mp_sb(b, o + 1, (v >> 8) & 255) in
   (_0 + _1) & 0;
 
-effect(mmap)
-fn mp_p32(b:int, o:int, v:int) -> int =
+effect(mmap) fn mp_p32(b:int, o:int, v:int) -> int =
   let _0 = mp_p16(b, o, v & 65535) in
   let _1 = mp_p16(b, o + 2, (v >> 16) & 65535) in
   (_0 + _1) & 0;
 
-effect(mmap)
-fn mp_p64(b:int, o:int, v:int) -> int =
+effect(mmap) fn mp_p64(b:int, o:int, v:int) -> int =
   let _0 = mp_p32(b, o, v & 4294967295) in
   let _1 = mp_p32(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) & 0;
 
-effect(mmap)
-fn mp_g16(b:int, o:int) -> int =
+effect(mmap) fn mp_g16(b:int, o:int) -> int =
   mp_u8(b, o) | (mp_u8(b, o + 1) << 8);
 
-effect(mmap)
-fn mp_g32(b:int, o:int) -> int =
+effect(mmap) fn mp_g32(b:int, o:int) -> int =
   mp_u8(b, o) | (mp_u8(b, o + 1) << 8) | (mp_u8(b, o + 2) << 16) | (mp_u8(b, o + 3) << 24);
 
-effect(mmap)
-fn mp_zero_s(dst:int, i:int, _u:int) -> int =
+effect(mmap) fn mp_zero_s(dst:int, i:int, _u:int) -> int =
   let _w = mp_sb(dst, i, 0) in dst + (_w & 0);
 
-effect(mmap)
-fn mp_zero(b:int, n:int) -> int =
+effect(mmap) fn mp_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(mp_zero_s, n, b, 0) & 0);
 
-effect(mmap)
-fn mp_emit_w(b:int, off:int, w:int) -> int =
+effect(mmap) fn mp_emit_w(b:int, off:int, w:int) -> int =
   let _0 = mp_p32(b, off, w & 4294967295) in off + 4 + (_0 & 0);
 
-effect(mmap)
-fn mp_emit_b(b:int, off:int, v:int) -> int =
+effect(mmap) fn mp_emit_b(b:int, off:int, v:int) -> int =
   let _0 = mp_sb(b, off, v & 255) in off + 1 + (_0 & 0);
 
 // Shared pure-GS oracle for compute(n)
@@ -61,24 +52,20 @@ fn mp_step_hash(acc:int, i:int) -> int =
     ? (((acc * 33) + i + 7) & 4294967295)
     : (((acc ^ ((i * 131) & 4294967295)) + 19) & 4294967295);
 
-effect(mmap)
-fn mp_oracle_fill_s(state:int, i:int, arr:int) -> int =
+effect(mmap) fn mp_oracle_fill_s(state:int, i:int, arr:int) -> int =
   let nxt = mp_step_hash(state, i) in
   let _w = mp_p32(arr, i * 4, nxt) in
   nxt + (_w & 0);
 
-effect(mmap)
-fn mp_oracle_sum_s(acc:int, i:int, arr:int) -> int =
+effect(mmap) fn mp_oracle_sum_s(acc:int, i:int, arr:int) -> int =
   (acc + mp_g32(arr, i * 4)) & 4294967295;
 
-effect(mmap)
-fn mp_oracle_compute(n:int, arr:int) -> int =
+effect(mmap) fn mp_oracle_compute(n:int, arr:int) -> int =
   let _f = iterate(mp_oracle_fill_s, n, 5381, arr) in
   iterate(mp_oracle_sum_s, n, _f & 0, arr);
 
 // ELF64 header builder (EM_X86_64=62, page=4096; EM_AARCH64=183, page=65536)
-effect(mmap)
-fn mp_elf64_hdr(b:int, mach:int, vaddr:int, entry_off:int, filesz:int, page:int) -> int =
+effect(mmap) fn mp_elf64_hdr(b:int, mach:int, vaddr:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = mp_zero(b, 120) in
   let _0 = mp_sb(b, 0 + (_z & 0), 127) in
   let _1 = mp_sb(b, 1, 69) in
@@ -117,8 +104,7 @@ fn a64_str_w_sc(rt:int, rn:int, rm:int) -> int = 3089135616 | (rm << 16) | (rn <
 fn a64_ldr_w_sc(rt:int, rn:int, rm:int) -> int = 3093329920 | (rm << 16) | (rn << 5) | rt;
 fn a64_str_x_sp(rt:int, imm8:int) -> int = 4177527776 | ((imm8 & 4095) << 10) | rt;
 
-effect(mmap)
-fn mp_build_a64_part1(b:int, o:int) -> int =
+effect(mmap) fn mp_build_a64_part1(b:int, o:int) -> int =
   let o1 = mp_emit_w(b, o, a64_and_imm1(2, 1)) in
   let o2 = mp_emit_w(b, o1, a64_cbnz(2, 5)) in
   let o3 = mp_emit_w(b, o2, a64_add_lsl(0, 0, 0, 5)) in
@@ -131,8 +117,7 @@ fn mp_build_a64_part1(b:int, o:int) -> int =
   let o10 = mp_emit_w(b, o9, a64_add_imm(0, 0, 19)) in
   mp_emit_w(b, o10, 3596551104);
 
-effect(mmap)
-fn mp_build_a64_part2(b:int, o:int) -> int =
+effect(mmap) fn mp_build_a64_part2(b:int, o:int) -> int =
   let o1 = mp_emit_w(b, o, 2847898621) in
   let o2 = mp_emit_w(b, o1, a64_sub64_imm(31, 31, 64)) in
   let o3 = mp_emit_w(b, o2, a64_mov_reg(19, 0)) in
@@ -147,8 +132,7 @@ fn mp_build_a64_part2(b:int, o:int) -> int =
   let o12 = mp_emit_w(b, o11, a64_cmp_reg(21, 19)) in
   mp_emit_w(b, o12, a64_b_lt(0 - 7));
 
-effect(mmap)
-fn mp_build_a64_part3(b:int, o:int) -> int =
+effect(mmap) fn mp_build_a64_part3(b:int, o:int) -> int =
   let o1 = mp_emit_w(b, o, a64_movz(20, 0)) in
   let o2 = mp_emit_w(b, o1, a64_movz(21, 0)) in
   let o3 = mp_emit_w(b, o2, a64_ldr_w_sc(2, 31, 21)) in
@@ -161,8 +145,7 @@ fn mp_build_a64_part3(b:int, o:int) -> int =
   let o10 = mp_emit_w(b, o9, 2831252477) in
   mp_emit_w(b, o10, 3596551104);
 
-effect(mmap)
-fn mp_build_a64_start(b:int, o:int) -> int =
+effect(mmap) fn mp_build_a64_start(b:int, o:int) -> int =
   let o1 = mp_emit_w(b, o, a64_movz(0, 10)) in
   let o2 = mp_emit_w(b, o1, a64_bl(0 - 25)) in
   let o3 = mp_emit_w(b, o2, a64_sub64_imm(31, 31, 16)) in
@@ -176,8 +159,7 @@ fn mp_build_a64_start(b:int, o:int) -> int =
   let o11 = mp_emit_w(b, o10, a64_movz64(8, 93)) in
   mp_emit_w(b, o11, 3556769793);
 
-effect(mmap)
-fn mp_build_aarch64(b:int) -> int =
+effect(mmap) fn mp_build_aarch64(b:int) -> int =
   let o0 = mp_elf64_hdr(b, 183, 4194304, 140, 308, 65536) in
   let o1 = mp_build_a64_part1(b, o0) in
   let o2 = mp_build_a64_part2(b, o1) in
@@ -185,20 +167,16 @@ fn mp_build_aarch64(b:int) -> int =
   mp_build_a64_start(b, o3);
 
 // x86_64 code emitter (byte stream, 145 bytes -> total 265 B)
-effect(mmap)
-fn mp_b2(b:int, o:int, x0:int, x1:int) -> int =
+effect(mmap) fn mp_b2(b:int, o:int, x0:int, x1:int) -> int =
   let o1 = mp_emit_b(b, o, x0) in mp_emit_b(b, o1, x1);
 
-effect(mmap)
-fn mp_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int =
+effect(mmap) fn mp_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int =
   let o1 = mp_b2(b, o, x0, x1) in mp_emit_b(b, o1, x2);
 
-effect(mmap)
-fn mp_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int =
+effect(mmap) fn mp_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int =
   let o1 = mp_b2(b, o, x0, x1) in mp_b2(b, o1, x2, x3);
 
-effect(mmap)
-fn mp_build_x64_step(b:int, o:int) -> int =
+effect(mmap) fn mp_build_x64_step(b:int, o:int) -> int =
   let o1 = mp_b2(b, o, 137, 248) in
   let o2 = mp_b4(b, o1, 247, 198, 1, 0) in
   let o3 = mp_b2(b, o2, 0, 0) in
@@ -213,8 +191,7 @@ fn mp_build_x64_step(b:int, o:int) -> int =
   let o12 = mp_b3(b, o11, 131, 192, 19) in
   mp_emit_b(b, o12, 195);
 
-effect(mmap)
-fn mp_build_x64_comp(b:int, o:int) -> int =
+effect(mmap) fn mp_build_x64_comp(b:int, o:int) -> int =
   let o1 = mp_b3(b, o, 83, 65, 84) in
   let o2 = mp_b2(b, o1, 65, 85) in
   let o3 = mp_b4(b, o2, 72, 131, 236, 64) in
@@ -239,8 +216,7 @@ fn mp_build_x64_comp(b:int, o:int) -> int =
   let o22 = mp_b4(b, o21, 65, 93, 65, 92) in
   mp_b2(b, o22, 91, 195);
 
-effect(mmap)
-fn mp_build_x64_start(b:int, o:int) -> int =
+effect(mmap) fn mp_build_x64_start(b:int, o:int) -> int =
   let o1 = mp_b3(b, o, 191, 10, 0) in
   let o2 = mp_b2(b, o1, 0, 0) in
   let o3 = mp_emit_b(b, o2, 232) in
@@ -259,16 +235,14 @@ fn mp_build_x64_start(b:int, o:int) -> int =
   let o16 = mp_b4(b, o15, 0, 0, 49, 255) in
   mp_b2(b, o16, 15, 5);
 
-effect(mmap)
-fn mp_build_x86_64(b:int) -> int =
+effect(mmap) fn mp_build_x86_64(b:int) -> int =
   let o0 = mp_elf64_hdr(b, 62, 4194304, 98, 265, 4096) in
   let o1 = mp_build_x64_step(b, o0) in
   let o2 = mp_build_x64_comp(b, o1) in
   mp_build_x64_start(b, o2);
 
 // Wasm32 MVP module builder (226 B)
-effect(mmap)
-fn mp_build_wasm_hdr(b:int, o:int) -> int =
+effect(mmap) fn mp_build_wasm_hdr(b:int, o:int) -> int =
   let o1 = mp_b4(b, o, 0, 97, 115, 109) in
   let o2 = mp_b4(b, o1, 1, 0, 0, 0) in
   // Type section (id=1, len=16)
@@ -282,8 +256,7 @@ fn mp_build_wasm_hdr(b:int, o:int) -> int =
   let o9 = mp_b2(b, o8, 1, 2) in
   mp_b4(b, o9, 5, 3, 1, 0);
 
-effect(mmap)
-fn mp_build_wasm_exp(b:int, o:int) -> int =
+effect(mmap) fn mp_build_wasm_exp(b:int, o:int) -> int =
   let o1 = mp_emit_b(b, o, 1) in
   // Export section (id=7, len=38, 4 exports: memory, step_hash, compute, _start)
   let o2 = mp_b4(b, o1, 7, 41, 4, 6) in
@@ -298,8 +271,7 @@ fn mp_build_wasm_exp(b:int, o:int) -> int =
   let o11 = mp_b4(b, o10, 95, 115, 116, 97) in
   mp_b4(b, o11, 114, 116, 0, 2);
 
-effect(mmap)
-fn mp_build_wasm_code0(b:int, o:int) -> int =
+effect(mmap) fn mp_build_wasm_code0(b:int, o:int) -> int =
   // Code section (id=10, len=143? computed below: 1 + 1+32 + 1+100 + 1+6 = 142 -> len=142)
   let o1 = mp_b4(b, o, 10, 143, 1, 3) in
   // body0 (32 bytes): step_hash
@@ -313,8 +285,7 @@ fn mp_build_wasm_code0(b:int, o:int) -> int =
   let o9 = mp_b4(b, o8, 1, 108, 115, 65) in
   mp_b4(b, o9, 19, 106, 11, 11);
 
-effect(mmap)
-fn mp_build_wasm_code1(b:int, o:int) -> int =
+effect(mmap) fn mp_build_wasm_code1(b:int, o:int) -> int =
   // body1 (100 bytes): compute
   let o1 = mp_b4(b, o, 98, 1, 3, 127) in
   let o2 = mp_b3(b, o1, 65, 133, 42) in
@@ -345,21 +316,18 @@ fn mp_build_wasm_code1(b:int, o:int) -> int =
   let o26 = mp_b4(b, o25, 6, 0, 65, 10) in
   mp_b3(b, o26, 16, 1, 11);
 
-effect(mmap)
-fn mp_build_wasm32(b:int) -> int =
+effect(mmap) fn mp_build_wasm32(b:int) -> int =
   let o1 = mp_build_wasm_hdr(b, 0) in
   let o2 = mp_build_wasm_exp(b, o1) in
   let o3 = mp_build_wasm_code0(b, o2) in
   mp_build_wasm_code1(b, o3);
 
-effect(mmap)
-fn mp_verify_elf64(b:int, mach:int, want:int) -> int =
+effect(mmap) fn mp_verify_elf64(b:int, mach:int, want:int) -> int =
   (mp_u8(b, 0) == 127 && mp_u8(b, 1) == 69 && mp_u8(b, 2) == 76 && mp_u8(b, 3) == 70 &&
    mp_u8(b, 4) == 2 && mp_u8(b, 5) == 1 && mp_g16(b, 16) == 2 && mp_g16(b, 18) == mach &&
    mp_g32(b, 64) == 1 && mp_g32(b, 68) == 5 && want >= 120) ? 1 : 0;
 
-effect(mmap)
-fn mp_path_c4_a64(p:int) -> int =
+effect(mmap) fn mp_path_c4_a64(p:int) -> int =
   let _0 = mp_b4(p, 0, 47, 116, 109, 112) in
   let _1 = mp_b4(p, _0, 47, 103, 115, 95) in
   let _2 = mp_b4(p, _1, 99, 52, 95, 97) in
@@ -368,8 +336,7 @@ fn mp_path_c4_a64(p:int) -> int =
   let _5 = mp_b3(p, _4, 108, 102, 0) in
   p + (_5 & 0);
 
-effect(mmap)
-fn mp_path_c4_x64(p:int) -> int =
+effect(mmap) fn mp_path_c4_x64(p:int) -> int =
   let _0 = mp_b4(p, 0, 47, 116, 109, 112) in
   let _1 = mp_b4(p, _0, 47, 103, 115, 95) in
   let _2 = mp_b4(p, _1, 99, 52, 95, 120) in
@@ -378,8 +345,7 @@ fn mp_path_c4_x64(p:int) -> int =
   let _5 = mp_b2(p, _4, 102, 0) in
   p + (_5 & 0);
 
-effect(mmap)
-fn mp_path_c4_wasm(p:int) -> int =
+effect(mmap) fn mp_path_c4_wasm(p:int) -> int =
   let _0 = mp_b4(p, 0, 47, 116, 109, 112) in
   let _1 = mp_b4(p, _0, 47, 103, 115, 95) in
   let _2 = mp_b4(p, _1, 99, 52, 95, 119) in
@@ -388,8 +354,7 @@ fn mp_path_c4_wasm(p:int) -> int =
   let _5 = mp_b3(p, _4, 115, 109, 0) in
   p + (_5 & 0);
 
-effect(openat,write,fsync,close)
-fn mp_write_file(path:int, buf:int, n:int) -> int =
+effect(openat,write,fsync,close) fn mp_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 493) in
   (fd < 0) ? (0 - 1) : (
     let wr = sys_write(fd, buf, n) in
@@ -398,8 +363,7 @@ fn mp_write_file(path:int, buf:int, n:int) -> int =
     ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0)
   );
 
-effect(mmap,write)
-fn mp_print_ok(out:int) -> int =
+effect(mmap,write) fn mp_print_ok(out:int) -> int =
   let _0 = mp_b4(out, 0, 77, 65, 95, 80) in
   let _1 = mp_b4(out, _0, 65, 82, 73, 84) in
   let _2 = mp_b4(out, _1, 89, 95, 69, 77) in
@@ -407,8 +371,7 @@ fn mp_print_ok(out:int) -> int =
   let _4 = mp_b4(out, _3, 65, 83, 83, 10) in
   sys_write(1, out, _4);
 
-effect(mmap,openat,write,fsync,close,exit_group)
-fn main(argc:int) -> int =
+effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in
   let mem = sys_mmap_rw(8192) in
   (mem <= 0) ? sys_exit(11) : (

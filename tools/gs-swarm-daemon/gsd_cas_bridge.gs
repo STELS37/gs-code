@@ -46,13 +46,11 @@ effect(mmap) fn write_key_path(dst:int) -> int =
   let f = sb(dst, 20, 121) + sb(dst, 21, 0) in
   21 + ((a + b + c + d + e + f) & 0);
 
-effect(mmap, time, clock_gettime)
-fn now_us(ts:int) -> int =
+effect(mmap, time, clock_gettime) fn now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   rd64(ts, 0) * 1000000 + (rd64(ts, 8) / 1000) + (r & 0);
 
-effect(mmap, read)
-fn read_exact_step(got:int, i:int, ctx:int) -> int =
+effect(mmap, read) fn read_exact_step(got:int, i:int, ctx:int) -> int =
   let fd = rd64(ctx, 0) in
   let buf = rd64(ctx, 8) in
   let want = rd64(ctx, 16) in
@@ -62,8 +60,7 @@ fn read_exact_step(got:int, i:int, ctx:int) -> int =
     n <= 0 ? (let u = sb(ctx, 24, 1) in got + (u & 0)) : (got + n)
   );
 
-effect(mmap, write)
-fn write_exact_step(sent:int, i:int, ctx:int) -> int =
+effect(mmap, write) fn write_exact_step(sent:int, i:int, ctx:int) -> int =
   let fd = rd64(ctx, 0) in
   let buf = rd64(ctx, 8) in
   let want = rd64(ctx, 16) in
@@ -279,8 +276,7 @@ effect(mmap) fn make_sockaddr_in(mem:int, sa:int, ip_ptr:int, port:int) -> int =
     (_0 + _z + _r) & 0
   );
 
-effect(mmap, fs_ro, read)
-fn read_key_eff(mem:int, key_path:int, k_eff:int) -> int =
+effect(mmap, fs_ro, read) fn read_key_eff(mem:int, key_path:int, k_eff:int) -> int =
   let fd = sys_openat(0 - 100, key_path, 0, 0) in
   fd < 0 ? (0 - 1) : (
     let rb = mem + 5632 in
@@ -289,8 +285,7 @@ fn read_key_eff(mem:int, key_path:int, k_eff:int) -> int =
     n <= 0 ? ((0 - 2) + (cl & 0)) : (shake256_32(mem, rb, n, k_eff) + (cl & 0))
   );
 
-effect(mmap, fs_ro, read)
-fn read_file_step(acc:int, i:int, ctx:int) -> int =
+effect(mmap, fs_ro, read) fn read_file_step(acc:int, i:int, ctx:int) -> int =
   acc < 0 ? acc :
   ub(ctx, 24) != 0 ? acc :
   let fd = rd64(ctx, 0) in
@@ -304,8 +299,7 @@ fn read_file_step(acc:int, i:int, ctx:int) -> int =
   n == 0 ? (let _d = sb(ctx, 24, 1) in acc + (_d & 0)) :
   acc + n;
 
-effect(mmap, fs_ro, read)
-fn read_file_all(mem:int, path:int, dst:int, cap:int) -> int =
+effect(mmap, fs_ro, read) fn read_file_all(mem:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 5568 in
@@ -315,8 +309,7 @@ fn read_file_all(mem:int, path:int, dst:int, cap:int) -> int =
     n + (cl & 0)
   );
 
-effect(mmap, fs_rw, write)
-fn write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
+effect(mmap, fs_rw, write) fn write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, mode) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 5568 in
@@ -342,8 +335,7 @@ effect(mmap) fn eq_r_magic(p:int) -> int =
    ub(p, 4) == 83 && ub(p, 5) == 82 && ub(p, 6) == 49 && ub(p, 7) == 0) ? 1 : 0;
 
 // ---- Mode 1: PQC-Only SHAKE256 CAS Server (--serve <port> <cas_dir> <key_file>) ----
-effect(mmap, fs_ro, read, write, close)
-fn serve_handle_client(mem:int, cfd:int) -> int =
+effect(mmap, fs_ro, read, write, close) fn serve_handle_client(mem:int, cfd:int) -> int =
   let req = mem + 5760 in
   let resp = mem + 5824 in
   let ctx = mem + 5568 in
@@ -376,8 +368,7 @@ fn serve_handle_client(mem:int, cfd:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, accept, fs_ro, read, write, close)
-fn serve_step(acc:int, i:int, mem:int) -> int =
+effect(mmap, net_tcp, accept, fs_ro, read, write, close) fn serve_step(acc:int, i:int, mem:int) -> int =
   let srv = rd64(mem, 5992) in
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? acc : (
@@ -386,8 +377,7 @@ fn serve_step(acc:int, i:int, mem:int) -> int =
     acc + 1 + ((_h + _c) & 0)
   );
 
-effect(mmap, net_tcp, socket, bind, listen, accept, fs_ro, read, write, close)
-fn run_serve(mem:int, port:int, cdir:int, key_path:int) -> int =
+effect(mmap, net_tcp, socket, bind, listen, accept, fs_ro, read, write, close) fn run_serve(mem:int, port:int, cdir:int, key_path:int) -> int =
   let _rk = pk_init_rc(mem + 4096) in
   let _kf = read_key_eff(mem, key_path, mem + 6016) in
   _kf != 0 ? (2 + (_rk & 0)) : (
@@ -509,8 +499,7 @@ effect(mmap) fn split_peer_at(mem:int, spec:int, idx:int, out_ip:int, def_port:i
     )
   );
 
-effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close)
-fn fetch_one_peer(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, peer_idx:int) -> int =
+effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_one_peer(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, peer_idx:int) -> int =
   let tamper = rd64(mem, 6056) in
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 22 : (
@@ -564,8 +553,7 @@ fn fetch_one_peer(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, peer_
     )
   );
 
-effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close)
-fn fetch_peer_step(st:int, i:int, mem:int) -> int =
+effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close) fn fetch_peer_step(st:int, i:int, mem:int) -> int =
   (st == 0 || st == 24 || st == 25 || st == 26) ? st : (
     let spec = rd64(mem, 6064) in
     let def_port = rd64(mem, 6072) in
@@ -576,8 +564,7 @@ fn fetch_peer_step(st:int, i:int, mem:int) -> int =
     p <= 0 ? st : fetch_one_peer(mem, ip_buf, p, key_hex, out_elf, i)
   );
 
-effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close)
-fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:int) -> int =
+effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close) fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:int) -> int =
   is_hex32(key_hex) != 1 ? 20 :
   let _rk = pk_init_rc(mem + 4096) in
   let _kf = read_key_eff(mem, key_path, mem + 6016) in
@@ -587,8 +574,7 @@ fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:i
   );
 
 // ---- Mode 0 (legacy compatible): AF_UNIX Authenticated GHB3 Probe ----
-effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime)
-fn probe_once(mem:int, key:int, slen:int, term:int) -> int =
+effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime) fn probe_once(mem:int, key:int, slen:int, term:int) -> int =
   let sa = mem + 128 in
   let req = mem + 512 in
   let ack = mem + 560 in
@@ -625,8 +611,7 @@ fn probe_once(mem:int, key:int, slen:int, term:int) -> int =
     )
   );
 
-effect(mmap, net_unix, socket, connect, read, write, close)
-fn probe_bad_mac(mem:int, key:int, slen:int) -> int =
+effect(mmap, net_unix, socket, connect, read, write, close) fn probe_bad_mac(mem:int, key:int, slen:int) -> int =
   let sa = mem + 128 in
   let req = mem + 512 in
   let ack = mem + 560 in
@@ -645,8 +630,7 @@ fn probe_bad_mac(mem:int, key:int, slen:int) -> int =
     )
   );
 
-effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime)
-fn bench_step(acc:int, i:int, mem:int) -> int =
+effect(mmap, net_unix, socket, connect, read, write, close, time, clock_gettime) fn bench_step(acc:int, i:int, mem:int) -> int =
   acc < 0 ? acc : (
     let key = rd64(mem, 816) in
     let slen = rd64(mem, 824) in
@@ -664,8 +648,7 @@ effect(mmap) fn put_lit_hdr(o:int) -> int =
   let a = wr64(o, 0, 6868905614287065927) + wr64(o, 8, 5719366224174469698) + wr64(o, 16, 8315160517810331723) + wr64(o, 24, 8171063681018245437) + sb(o, 32, 61) in
   33 + (a & 0);
 
-effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_gettime)
-fn run_unix_probe(mem:int) -> int =
+effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_gettime) fn run_unix_probe(mem:int) -> int =
   let sa = mem + 128 in
   let u_fam = sb(sa, 0, 1) + sb(sa, 1, 0) in
   let slen = write_sock_path(sa + 2) in
@@ -771,8 +754,7 @@ effect(mmap) fn gc_is_pinned(mem:int, man_buf:int, man_len:int, key32:int) -> in
   );
 
 // cfg at mem + 6200: +0 dbuf, +8 nbytes, +16 mem, +24 man_buf, +32 man_len, +40 cdir, +48 apply, +56 total, +64 kept, +72 unpinned, +80 deleted
-effect(mmap, fs_rw, read, write, close)
-fn gc_scan_buf_step(off:int, i:int, cfg:int) -> int =
+effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:int) -> int =
   let nbytes = rd64(cfg, 8) in
   off + 19 >= nbytes ? nbytes : (
     let dbuf = rd64(cfg, 0) in
@@ -807,8 +789,7 @@ fn gc_scan_buf_step(off:int, i:int, cfg:int) -> int =
     )
   );
 
-effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
-fn gc_loop_step(done:int, i:int, cfg:int) -> int =
+effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn gc_loop_step(done:int, i:int, cfg:int) -> int =
   done != 0 ? 1 : (
     let dfd = rd64(cfg, 88) in
     let dbuf = rd64(cfg, 0) in
@@ -820,8 +801,7 @@ fn gc_loop_step(done:int, i:int, cfg:int) -> int =
     )
   );
 
-effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
-fn run_gc(mem:int, cdir:int, man_path:int, do_apply:int) -> int =
+effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn run_gc(mem:int, cdir:int, man_path:int, do_apply:int) -> int =
   let man_buf = mem + 16384 in
   let man_len = read_file_all(mem, man_path, man_buf, 131072) in
   man_len < 0 ? 31 : (
@@ -892,8 +872,7 @@ effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> in
            sb(out_p, clen + 35, 108) + sb(out_p, clen + 36, 102) + sb(out_p, clen + 37, 0) in
   (_c0 + _s + _c1 + _e) & 0;
 
-effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
-fn sync_line_step(st:int, i:int, scfg:int) -> int =
+effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close) fn sync_line_step(st:int, i:int, scfg:int) -> int =
   st != 0 ? st : (
     let pos = rd64(scfg, 8) in
     let len = rd64(scfg, 16) in
@@ -933,8 +912,7 @@ fn sync_line_step(st:int, i:int, scfg:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
-fn run_sync(mem:int, peers:int, port:int, cdir:int, key_path:int, keys_file:int) -> int =
+effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close) fn run_sync(mem:int, peers:int, port:int, cdir:int, key_path:int, keys_file:int) -> int =
   let kbuf = mem + 1064960 in
   let klen = read_file_all(mem, keys_file, kbuf, 32768) in
   klen < 0 ? 41 : (
@@ -1045,8 +1023,7 @@ effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
     )
   );
 
-effect(mmap, fs_dir, getdents64)
-fn rk_loop_step(done:int, i:int, rcfg:int) -> int =
+effect(mmap, fs_dir, getdents64) fn rk_loop_step(done:int, i:int, rcfg:int) -> int =
   done != 0 ? 1 : (
     let dfd = rd64(rcfg, 72) in
     let dbuf = rd64(rcfg, 56) in
@@ -1067,8 +1044,7 @@ effect(mmap) fn rk_build_tmp_path(mem:int, dst:int, src:int) -> int =
            sb(dst, slen + 3, 112) + sb(dst, slen + 4, 0) in
   (_c + _s) & 0;
 
-effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close)
-fn rk_write_atomic(mem:int, keys_file:int, outb:int, cnt:int) -> int =
+effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close) fn rk_write_atomic(mem:int, keys_file:int, outb:int, cnt:int) -> int =
   let tmp_p = mem + 1100000 in
   let _tp = rk_build_tmp_path(mem, tmp_p, keys_file) in
   let _ul = sys_unlinkat(0 - 100, tmp_p + (_tp & 0), 0) in
@@ -1090,8 +1066,7 @@ fn rk_write_atomic(mem:int, keys_file:int, outb:int, cnt:int) -> int =
     )
   );
 
-effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
-fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
+effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close) fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
   let inb = mem + 1064960 in
   let outb = mem + 1081344 in
   let rcfg = mem + 1101120 in
@@ -1156,8 +1131,7 @@ effect(mmap) fn dk_verify_tag(mem:int, k_eff:int, pbuf:int, rsz:int, hdr:int, ta
   let _sh = shake256_32(mem, mb + ((_m0 + _m1 + _m2 + _tp) & 0), 48 + rsz, exp_tag) in
   ct_eq32(cp, hdr + 16, exp_tag + (_sh & 0));
 
-effect(mmap, read, write, close)
-fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
+effect(mmap, read, write, close) fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
   let req = mem + 1101360 in
   let ctx = mem + 5568 in
   let _r0 = wr64(req, 0, 0) + wr64(req, 8, 0) + wr64(req, 16, 0) + wr64(req, 24, 0) in
@@ -1192,8 +1166,7 @@ fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, socket, connect, read, write, close)
-fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
+effect(mmap, net_tcp, socket, connect, read, write, close) fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
   let mem = rd64(dcfg, 0) in
   let peers = rd64(dcfg, 8) in
   let port = rd64(dcfg, 16) in
@@ -1210,8 +1183,7 @@ fn dk_peer_step(acc:int, i:int, dcfg:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close)
-fn run_discover_keys(mem:int, peers:int, port:int, keys_file:int, key_file:int, tamper:int) -> int =
+effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close) fn run_discover_keys(mem:int, peers:int, port:int, keys_file:int, key_file:int, tamper:int) -> int =
   let _rk = pk_init_rc(mem + 4096) in
   let kp_buf = mem + 6144 in
   let _dp = key_file == 0 ? dk_put_def_key_path(kp_buf) : 0 in
@@ -1261,8 +1233,7 @@ effect(mmap) fn parse_tamper(a:int) -> int =
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 :
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 116) ? 2 : 0;
 
-effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group)
-fn main(unused:int) -> int =
+effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :

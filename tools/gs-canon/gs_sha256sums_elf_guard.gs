@@ -9,8 +9,7 @@ import "std/slice.gs"
 //   gs_sha256sums_elf_guard.elf --help
 
 
-effect(mmap)
-fn bsb_p8(b:int, o:int, v:int) -> int =
+effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
   (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
 
 fn sget_step(acc:int, i:int, st:int, idx:int) -> int =
@@ -22,24 +21,21 @@ fn sget(st:int, idx:int) -> int =
 fn sset_step(acc:int, i:int, st:int, idx:int, v:int) -> int =
   acc + buf_set_byte(st, idx * 8 + i, (v >> (i << 3)) & 255);
 
-effect(mmap)
-fn sset(st:int, idx:int, v:int) -> int =
+effect(mmap) fn sset(st:int, idx:int, v:int) -> int =
   let z = iterate(sset_step, 8, 0, st, idx, v) in
   st + (z & 0);
 
 fn is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
-effect(mmap)
-fn copy_argv_step(st:int, j:int) -> int =
+effect(mmap) fn copy_argv_step(st:int, j:int) -> int =
   sget(st, 0) != 0 ? st :
   (let c = cli_argv_byte(sget(st, 7), j) in
    let z = (c < 0 || c == 0) ? (sset(st, 0, 1) + buf_set_byte(st, 1024 + j, 0)) :
                                buf_set_byte(st, 1024 + j, c) in
    st + (z & 0));
 
-effect(mmap)
-fn copy_argv1(st:int, idx:int) -> int =
+effect(mmap) fn copy_argv1(st:int, idx:int) -> int =
   let st1 = sset(sset(st, 0, 0), 7, idx) in
   let z = buf_set_byte(st1, 1024 + 511, 0) in
   iterate(copy_argv_step, 510, st1) + (z & 0);
@@ -63,14 +59,12 @@ fn is_selftest(st:int) -> int =
    is_eq4(st, 1028, 108, 102, 116, 101) != 0 &&
    buf_byte(st, 1032) == 115 && buf_byte(st, 1033) == 116 && buf_byte(st, 1034) == 0) ? 1 : 0;
 
-effect(write)
-fn emit_byte(st:int, fd:int, ch:int) -> int =
+effect(write) fn emit_byte(st:int, fd:int, ch:int) -> int =
   let z = buf_set_byte(st, 4096, ch & 255) in
   let w = sys_write(fd, st + 4096, 1) in
   st + ((z + w) & 0);
 
-effect(mmap)
-fn emit_u64_step(st:int, i:int, fd:int) -> int =
+effect(mmap) fn emit_u64_step(st:int, i:int, fd:int) -> int =
   let n = sget(st, 1) in
   let p = sget(st, 0) in
   p == 0 ? st :
@@ -79,8 +73,7 @@ fn emit_u64_step(st:int, i:int, fd:int) -> int =
    let z = buf_set_byte(st, 4120 - n, 48 + r) in
    sset(sset(st, 0, q), 1, n + 1) + (z & 0));
 
-effect(write, mem)
-fn emit_u64(st:int, fd:int, v:int) -> int =
+effect(write, mem) fn emit_u64(st:int, fd:int, v:int) -> int =
   v == 0 ? emit_byte(st, fd, 48) :
   (let st1 = sset(sset(st, 0, v), 1, 0) in
    let st2 = iterate(emit_u64_step, 20, st1, fd) in
@@ -88,31 +81,27 @@ fn emit_u64(st:int, fd:int, v:int) -> int =
    let w = sys_write(fd, st2 + 4121 - n, n) in
    st2 + (w & 0));
 
-effect(write, mem)
-fn emit_ok(st:int, refs:int) -> int =
+effect(write, mem) fn emit_ok(st:int, refs:int) -> int =
   let z =
     bsb_p8(st,4096,6868918885536453447) + bsb_p8(st,4104,8223655723851467845) + buf_set_byte(st,4112,101) + buf_set_byte(st,4113,102) + buf_set_byte(st,4114,115) + buf_set_byte(st,4115,61) in
   let w = sys_write(1, st + 4096, 20) in
   let s1 = emit_u64(st + ((z + w) & 0), 1, refs) in
   emit_byte(s1, 1, 10);
 
-effect(write, mem)
-fn emit_fail(st:int, missing:int) -> int =
+effect(write, mem) fn emit_fail(st:int, missing:int) -> int =
   let z =
     bsb_p8(st,4096,6868918885536453447) + bsb_p8(st,4104,5496996590684359749) + bsb_p8(st,4112,7453010377923194144) + buf_set_byte(st,4120,61) in
   let w = sys_write(1, st + 4096, 25) in
   let s1 = emit_u64(st + ((z + w) & 0), 1, missing) in
   emit_byte(s1, 1, 10);
 
-effect(write)
-fn emit_st_ok(st:int) -> int =
+effect(write) fn emit_st_ok(st:int) -> int =
   let z =
     bsb_p8(st,4096,6868918885536453447) + bsb_p8(st,4104,3611979618208599109) + buf_set_byte(st,4112,47) + buf_set_byte(st,4113,50) + buf_set_byte(st,4114,32) + buf_set_byte(st,4115,79) + buf_set_byte(st,4116,75) + buf_set_byte(st,4117,10) in
   let w = sys_write(1, st + 4096, 22) in
   st + ((z + w) & 0);
 
-effect(openat, read, close, mem)
-fn gsegw16_read_file_step(st:int, i:int) -> int =
+effect(openat, read, close, mem) fn gsegw16_read_file_step(st:int, i:int) -> int =
   let pos = sget(st, 5) in
   let rem = 131000 - pos in
   (sget(st, 0) != 0 || rem <= 0) ? st :
@@ -120,8 +109,7 @@ fn gsegw16_read_file_step(st:int, i:int) -> int =
    let n = sys_read(fd, st + 8192 + pos, rem > 4096 ? 4096 : rem) in
    n <= 0 ? sset(st, 0, 1) : sset(st, 5, pos + n));
 
-effect(openat, read, close)
-fn file_exists(st:int, path_off:int) -> int =
+effect(openat, read, close) fn file_exists(st:int, path_off:int) -> int =
   let fd = sys_openat(0 - 100, st + path_off, 0, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in (cl & 0) + 1);
 
@@ -131,8 +119,7 @@ fn last_slash_step(acc:int, i:int, st:int, plen:int) -> int =
 fn copy_dir_step(st:int, i:int, dlen:int) -> int =
   i >= dlen ? st : (st + (buf_set_byte(st, 2048 + i, buf_byte(st, 1024 + i)) & 0));
 
-effect(mmap)
-fn extract_dir(st:int) -> int =
+effect(mmap) fn extract_dir(st:int) -> int =
   let plen = bslice_cstr_len(st + 1024, 510) in
   let dlen = iterate(last_slash_step, 510, 0, st, plen) in
   let st1 = iterate(copy_dir_step, 510, st, dlen) in
@@ -160,8 +147,7 @@ fn find_eol_step(acc:int, i:int, st:int, pos:int, flen:int) -> int =
   (pos + i >= flen ? (pos + i) :
    (buf_byte(st, 8192 + pos + i) == 10 ? (pos + i) : (0 - 1)));
 
-effect(openat, read, close, mmap)
-fn check_one_line(st:int, lstart:int, lend:int) -> int =
+effect(openat, read, close, mmap) fn check_one_line(st:int, lstart:int, lend:int) -> int =
   let llen = lend - lstart in
   llen < 67 ? st :
   (let off = 8192 + lstart in
@@ -180,8 +166,7 @@ fn check_one_line(st:int, lstart:int, lend:int) -> int =
      let ok = file_exists(st3, 3072) != 0 ? 1 : 0 in
      ok != 0 ? st3 : sset(st3, 3, sget(st3, 3) + 1))));
 
-effect(openat, read, close, mmap)
-fn scan_lines_step(st:int, iter:int) -> int =
+effect(openat, read, close, mmap) fn scan_lines_step(st:int, iter:int) -> int =
   let pos = sget(st, 1) in
   let flen = sget(st, 5) in
   pos >= flen ? st :
@@ -190,13 +175,11 @@ fn scan_lines_step(st:int, iter:int) -> int =
    let st1 = check_one_line(st, pos, eol) in
    sset(st1, 1, eol + 1));
 
-effect(openat, read, close, mmap)
-fn scan_manifest_buf(st:int, flen:int) -> int =
+effect(openat, read, close, mmap) fn scan_manifest_buf(st:int, flen:int) -> int =
   let st1 = sset(sset(sset(sset(st, 1, 0), 2, 0), 3, 0), 5, flen) in
   iterate(scan_lines_step, 2048, st1);
 
-effect(openat, read, close, mmap)
-fn scan_manifest_file(st:int) -> int =
+effect(openat, read, close, mmap) fn scan_manifest_file(st:int) -> int =
   let st1 = extract_dir(st) in
   let fd = sys_openat(0 - 100, st1 + 1024, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -211,8 +194,7 @@ fn scan_manifest_file(st:int) -> int =
 fn fill_zero_hex(acc:int, i:int, st:int) -> int =
   acc + buf_set_byte(st, 8192 + i, 48);
 
-effect(openat, read, close, mmap, write)
-fn run_selftest(st:int) -> int =
+effect(openat, read, close, mmap, write) fn run_selftest(st:int) -> int =
   let st1 = sset(st, 6, 0) in
   let z1 = buf_set_byte(st1, 8192, 10) in
   let s1 = scan_manifest_buf(st1 + (z1 & 0), 1) in
@@ -229,8 +211,7 @@ fn run_selftest(st:int) -> int =
   let p2 = (sget(s2, 2) == 1 && sget(s2, 3) == 1) ? 1 : 0 in
   (p1 == 1 && p2 == 1) ? (let e = emit_st_ok(s2) in (e >= 0 ? 0 : 0)) : 1;
 
-effect(openat, read, close, mmap, write)
-fn main() -> int =
+effect(openat, read, close, mmap, write) fn main() -> int =
   let st = sys_mmap_rw(262144) in
   let argc = cli_argc() in
   argc < 2 ? run_selftest(st) :

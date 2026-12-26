@@ -19,20 +19,17 @@
 effect(mmap) fn pk_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn pk_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn pk_get32(b:int, o:int) -> int =
+effect(mmap) fn pk_get32(b:int, o:int) -> int =
   pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
 
-effect(mmap)
-fn pk_put32(b:int, o:int, v:int) -> int =
+effect(mmap) fn pk_put32(b:int, o:int, v:int) -> int =
   let _0 = pk_sb(b, o, v & 255) in
   let _1 = pk_sb(b, o + 1, (v >> 8) & 255) in
   let _2 = pk_sb(b, o + 2, (v >> 16) & 255) in
   let _3 = pk_sb(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn pk_put64(b:int, o:int, lo:int, hi:int) -> int =
+effect(mmap) fn pk_put64(b:int, o:int, lo:int, hi:int) -> int =
   (pk_put32(b, o, lo) + pk_put32(b, o + 4, hi)) & 0;
 
 fn pk_shr32(x:int, n:int) -> int =
@@ -66,11 +63,9 @@ fn pk_pi_lane(x:int, y:int) -> int =
 fn pk64_rotl64(x:int, n:int) -> int =
   n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
-effect(mmap)
-fn pk64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
+effect(mmap) fn pk64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
 
-effect(mmap)
-fn pk_init_rc(b:int) -> int =
+effect(mmap) fn pk_init_rc(b:int) -> int =
   let _0 = pk64_put_u64(b, 440, 1) in
   let _1 = pk64_put_u64(b, 448, 32898) in
   let _2 = pk64_put_u64(b, 456, -9223372036854742902) in
@@ -97,13 +92,11 @@ fn pk_init_rc(b:int) -> int =
   let _23 = pk64_put_u64(b, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0;
 
-effect(mmap)
-fn pk_zero_step(acc:int, i:int, ptr:int) -> int =
+effect(mmap) fn pk_zero_step(acc:int, i:int, ptr:int) -> int =
   let _z = pk_sb(ptr, i, 0) in
   acc + (_z & 0);
 
-effect(mmap)
-fn pk_round_4x(kb:int, rc0:int, rc1:int, rc2:int, rc3:int) -> int =
+effect(mmap) fn pk_round_4x(kb:int, rc0:int, rc1:int, rc2:int, rc3:int) -> int =
   let r0_0 = buf_u64(kb, 0) in
   let r0_1 = buf_u64(kb, 8) in
   let r0_2 = buf_u64(kb, 16) in
@@ -371,8 +364,7 @@ fn pk_round_4x(kb:int, rc0:int, rc1:int, rc2:int, rc3:int) -> int =
   let _a24 = buf_set_u64(kb, 192, t3_4_4 ^ ((t3_4_0 ^ -1) & t3_4_1)) in
   (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0;
 
-effect(mmap)
-fn keccak_f1600(b:int) -> int =
+effect(mmap) fn keccak_f1600(b:int) -> int =
   let a0 = pk_round_4x(b, 1, 32898, -9223372036854742902, -9223372034707259392) in
   let a1 = pk_round_4x(b + a0, 32907, 2147483649, -9223372034707259263, -9223372036854743031) in
   let a2 = pk_round_4x(b + a1, 138, 136, 2147516425, 2147483658) in
@@ -380,8 +372,7 @@ fn keccak_f1600(b:int) -> int =
   let a4 = pk_round_4x(b + a3, -9223372036854743038, -9223372036854775680, 32778, -9223372034707292150) in
   pk_round_4x(b + a4, -9223372034707259263, -9223372036854742912, 2147483649, -9223372034707259384);
 
-effect(mmap)
-fn pk_zero_state_u64(b:int) -> int =
+effect(mmap) fn pk_zero_state_u64(b:int) -> int =
   let _0  = pk64_put_u64(b, 0, 0)   in let _1  = pk64_put_u64(b, 8, 0)   in
   let _2  = pk64_put_u64(b, 16, 0)  in let _3  = pk64_put_u64(b, 24, 0)  in
   let _4  = pk64_put_u64(b, 32, 0)  in let _5  = pk64_put_u64(b, 40, 0)  in
@@ -397,34 +388,28 @@ fn pk_zero_state_u64(b:int) -> int =
   let _24 = pk64_put_u64(b, 192, 0) in
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24) & 0;
 
-effect(mmap)
-fn pk_zero_u64_step(acc:int, i:int, ptr:int) -> int =
+effect(mmap) fn pk_zero_u64_step(acc:int, i:int, ptr:int) -> int =
   acc + pk64_put_u64(ptr, i * 8, 0);
 
-effect(mmap)
-fn pk_copy_msg_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn pk_copy_msg_step(acc:int, i:int, b:int) -> int =
   let _s = pk_sb(b, 640 + i, pk_u8(b, 1096 + i)) in
   acc + (_s & 0);
 
-effect(mmap)
-fn pk_xor_u64_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn pk_xor_u64_step(acc:int, i:int, b:int) -> int =
   let off = i * 8 in
   acc + pk64_put_u64(b, off, buf_u64(b, off) ^ buf_u64(b, 640 + off));
 
-effect(mmap)
-fn pk_copy_out_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn pk_copy_out_step(acc:int, i:int, b:int) -> int =
   let _s = pk_sb(b, 840 + i, pk_u8(b, i)) in
   acc + (_s & 0);
 
-effect(mmap)
-fn pk_copy_out_u64_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn pk_copy_out_u64_step(acc:int, i:int, b:int) -> int =
   let off = i * 8 in
   acc + pk64_put_u64(b, 840 + off, buf_u64(b, off));
 
 /// Single-block FIPS 202 sponge (msg len < rate, out len <= rate, rate % 8 == 0).
 /// suffix=6 for SHA3-256 (rate=136) / SHA3-512 (rate=72); suffix=31 for SHAKE128 (rate=168) / SHAKE256 (rate=136).
-effect(mmap)
-fn fips202_one(b:int, mlen:int, rate:int, suffix:int, olen:int) -> int =
+effect(mmap) fn fips202_one(b:int, mlen:int, rate:int, suffix:int, olen:int) -> int =
   let r8 = rate >> 3 in
   let z0 = pk_zero_state_u64(b) in
   let z1 = iterate(pk_zero_u64_step, r8, z0, b + 640) in
@@ -437,7 +422,6 @@ fn fips202_one(b:int, mlen:int, rate:int, suffix:int, olen:int) -> int =
     iterate(pk_copy_out_u64_step, olen >> 3, x + (f & 0), b) :
     iterate(pk_copy_out_step, olen, x + (f & 0), b);
 
-effect(mmap)
-fn pk_eq_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn pk_eq_step(acc:int, i:int, b:int) -> int =
   acc | (pk_u8(b, 840 + i) ^ pk_u8(b, 968 + i));
 

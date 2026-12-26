@@ -40,13 +40,11 @@ effect(mmap)   fn fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 effect(mmap) fn cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
 
-effect(mmap)
-fn st_get(st:int, off:int) -> int =
+effect(mmap) fn st_get(st:int, off:int) -> int =
   cb(st, off) | (cb(st, off + 1) << 8) | (cb(st, off + 2) << 16) | (cb(st, off + 3) << 24) |
   (cb(st, off + 4) << 32) | (cb(st, off + 5) << 40) | (cb(st, off + 6) << 48) | (cb(st, off + 7) << 56);
 
-effect(mmap)
-fn st_set(st:int, off:int, v:int) -> int =
+effect(mmap) fn st_set(st:int, off:int, v:int) -> int =
   let a = wb(st, off, v & 255) | wb(st, off + 1, (v >> 8) & 255) in
   let b = wb(st, off + 2, (v >> 16) & 255) | wb(st, off + 3, (v >> 24) & 255) in
   let c = wb(st, off + 4, (v >> 32) & 255) | wb(st, off + 5, (v >> 40) & 255) in
@@ -55,21 +53,18 @@ fn st_set(st:int, off:int, v:int) -> int =
 
 effect(mmap) fn st_inc(st:int, off:int) -> int = st_set(st, off, st_get(st, off) + 1);
 
-effect(mmap)
-fn argv_copy_step(i:int, k:int, idx:int, dst:int) -> int =
+effect(mmap) fn argv_copy_step(i:int, k:int, idx:int, dst:int) -> int =
   let c = cli_argv_byte(idx, i) & 255 in
   let u = wb(dst, i, c) in
   c == 0 ? i : i + 1 + u;
 effect(mmap) fn argv_copy(idx:int, dst:int) -> int = iterate(argv_copy_step, 4096, 0, idx, dst);
 
-effect(mmap)
-fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int =
+effect(mmap) fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int =
   st < 0 || st >= n ? st : (cb(a, st) == cb(b, st) ? st + 1 : 0 - 1);
 effect(mmap) fn eq_mem(a:int, b:int, n:int) -> int =
   n <= 0 ? 1 : (iterate(eq_mem_step, n + 1, 0, a, b, n) == n ? 1 : 0);
 
-effect(mmap)
-fn find_sub_step(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
+effect(mmap) fn find_sub_step(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   pos < 0 ? pos :
   pos + nlen > hlen ? 0 - 1 :
   eq_mem(hay + pos, ndl, nlen) == 1 ? (0 - 100 - pos) : pos + 1;
@@ -78,45 +73,38 @@ effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int) -> int =
   let r = iterate(find_sub_step, hlen + 1, 0, hay, hlen, ndl, nlen) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
 
-effect(mmap)
-fn copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
+effect(mmap) fn copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = wb(dst, i, cb(src, i)) in i + 1 + u);
 effect(mmap) fn copy_bytes(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : iterate(copy_step, n + 1, 0, dst, src, n);
 
-effect(mmap)
-fn fmt_u64_rev(acc:int, k:int, tmp:int) -> int =
+effect(mmap) fn fmt_u64_rev(acc:int, k:int, tmp:int) -> int =
   let cur = acc >> 16 in
   let len = acc & 65535 in
   (cur == 0 && len > 0) ? acc :
   let u = wb(tmp, len, 48 + (cur % 10)) in
   (((cur / 10) << 16) | (len + 1)) + u;
 
-effect(mmap)
-fn rev_copy_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
+effect(mmap) fn rev_copy_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
   i >= n ? i : (let u = wb(dst, i, cb(tmp, n - 1 - i)) in i + 1 + u);
 
-effect(write, mmap)
-fn write_u64(fd:int, v:int, tmp:int, out:int) -> int =
+effect(write, mmap) fn write_u64(fd:int, v:int, tmp:int, out:int) -> int =
   v == 0 ? (let u = wb(out, 0, 48) in fx_write(fd, out, 1) + u) :
   let acc = iterate(fmt_u64_rev, 24, v << 16, tmp) in
   let n = acc & 65535 in
   let u = iterate(rev_copy_step, n + 1, 0, out, tmp, n) in
   fx_write(fd, out, n) + (u & 0);
 
-effect(openat, close)
-fn file_exists(p:int) -> int =
+effect(openat, close) fn file_exists(p:int) -> int =
   let fd = fx_open_ro(p) in
   fd < 0 ? 0 : (let u = fx_close(fd) in 1 + (u & 0));
 
-effect(mmap)
-fn last_slash_step(acc:int, k:int, p:int, n:int) -> int =
+effect(mmap) fn last_slash_step(acc:int, k:int, p:int, n:int) -> int =
   let pos = acc & 65535 in
   let best = acc >> 16 in
   pos >= n ? acc : (cb(p, pos) == 47 ? (((pos + 1) << 16) | (pos + 1)) : ((best << 16) | (pos + 1)));
 
-effect(openat, close, mmap)
-fn check_import_exists(mem:int, imp_len:int) -> int =
+effect(openat, close, mmap) fn check_import_exists(mem:int, imp_len:int) -> int =
   let pbuf = mem + 8192 in
   let cand = mem + 16384 in
   let imp_buf = mem + 24576 in
@@ -130,8 +118,7 @@ fn check_import_exists(mem:int, imp_len:int) -> int =
   let u3 = copy_bytes(cand, pbuf, ls) + copy_bytes(cand + ls, imp_buf, imp_len) + wb(cand, ls + imp_len, 0) in
   file_exists(cand) == 1 ? (1 + (u3 & 0)) : 0;
 
-effect(mmap)
-fn init_needles(mem:int) -> int =
+effect(mmap) fn init_needles(mem:int) -> int =
   // "local-activate-parts/" (21 B) at mem+33792
   let p = mem + 33792 in
   let u1 = wb(p,0,108)+wb(p,1,111)+wb(p,2,99)+wb(p,3,97)+wb(p,4,108)+wb(p,5,45)+wb(p,6,97)+wb(p,7,99)+wb(p,8,116)+wb(p,9,105)+wb(p,10,118)+wb(p,11,97)+wb(p,12,116)+wb(p,13,101)+wb(p,14,45)+wb(p,15,112)+wb(p,16,97)+wb(p,17,114)+wb(p,18,116)+wb(p,19,115)+wb(p,20,47) in
@@ -164,20 +151,17 @@ fn init_needles(mem:int) -> int =
   let u10 = wb(fm,0,102)+wb(fm,1,110)+wb(fm,2,32)+wb(fm,3,109)+wb(fm,4,97)+wb(fm,5,105)+wb(fm,6,110) in
   (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10) & 0;
 
-effect(mmap)
-fn skip_ws_step(i:int, k:int, s:int, n:int) -> int =
+effect(mmap) fn skip_ws_step(i:int, k:int, s:int, n:int) -> int =
   i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
 effect(mmap) fn skip_ws(s:int, n:int) -> int = iterate(skip_ws_step, n + 1, 0, s, n);
 
-effect(mmap)
-fn find_q_step(i:int, k:int, s:int, n:int) -> int =
+effect(mmap) fn find_q_step(i:int, k:int, s:int, n:int) -> int =
   i < 0 ? i : (i >= n ? 0 - 1 : (cb(s, i) == 34 ? (0 - 100 - i) : i + 1));
 effect(mmap) fn find_q(s:int, n:int) -> int =
   let r = iterate(find_q_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
 
-effect(openat, close, mmap)
-fn scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
+effect(openat, close, mmap) fn scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let ws = skip_ws(ls, llen) in
   let p = ls + ws in
   let n = llen - ws in
@@ -193,8 +177,7 @@ fn scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
     (check_import_exists(mem, ql) == 1 ? 4 : 3) + (u & 0)
   ) : 0;
 
-effect(write, mmap)
-fn emit_issue(mem:int, rc:int) -> int =
+effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let st = mem + 32768 in
   let pbuf = mem + 8192 in
   let flen = st_get(st, 32) in
@@ -206,8 +189,7 @@ fn emit_issue(mem:int, rc:int) -> int =
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
-effect(openat, write, close, mmap)
-fn scan_byte_step(i:int, k:int, mem:int) -> int =
+effect(openat, write, close, mmap) fn scan_byte_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let flen = st_get(st, 24) in
   i >= flen ? i :
@@ -222,8 +204,7 @@ fn scan_byte_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u + us) & 0)
   ) : (i + 1);
 
-effect(openat, read, write, close, mmap)
-fn scan_one_file(mem:int, file_len:int) -> int =
+effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int) -> int =
   let pbuf = mem + 8192 in
   let st = mem + 32768 in
   let fbuf = mem + 262144 in
@@ -236,8 +217,7 @@ fn scan_one_file(mem:int, file_len:int) -> int =
   let us = iterate(scan_byte_step, n, 0, mem) in
   (uc + uf + us) & 0;
 
-effect(openat, read, write, close, mmap)
-fn list_byte_step(i:int, k:int, mem:int) -> int =
+effect(openat, read, write, close, mmap) fn list_byte_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let llen = st_get(st, 40) in
   i >= llen ? i :
@@ -253,8 +233,7 @@ fn list_byte_step(i:int, k:int, mem:int) -> int =
   ) : (i + 1);
 
 // ---- direct-build.tsv declarative checker ----
-effect(openat, write, close, mmap)
-fn emit_db_issue(mem:int, kind:int, tok:int, tlen:int) -> int =
+effect(openat, write, close, mmap) fn emit_db_issue(mem:int, kind:int, tok:int, tlen:int) -> int =
   let st = mem + 32768 in
   let u1 = st_inc(st, 16) in
   let u2 = kind == 1 ? sys_write(2, "FAIL E_DB_MISSING_SRC ", 22) :
@@ -266,8 +245,7 @@ fn emit_db_issue(mem:int, kind:int, tok:int, tlen:int) -> int =
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
-effect(openat, read, close, mmap)
-fn file_has_fn_main(mem:int, path:int) -> int =
+effect(openat, read, close, mmap) fn file_has_fn_main(mem:int, path:int) -> int =
   let fd = fx_open_ro(path) in
   fd < 0 ? 0 :
   let fbuf = mem + 262144 in
@@ -275,8 +253,7 @@ fn file_has_fn_main(mem:int, path:int) -> int =
   let uc = fx_close(fd) in
   (n >= 7 && find_sub(fbuf, n, mem + 36096, 7) >= 0) ? (1 + (uc & 0)) : (uc & 0);
 
-effect(openat, read, close, mmap)
-fn check_db_shadow(mem:int, src_ptr:int, src_len:int) -> int =
+effect(openat, read, close, mmap) fn check_db_shadow(mem:int, src_ptr:int, src_len:int) -> int =
   let st = mem + 32768 in
   let tgt_ptr = st_get(st, 128) in
   let tgt_len = st_get(st, 136) in
@@ -301,8 +278,7 @@ fn check_db_shadow(mem:int, src_ptr:int, src_len:int) -> int =
            wb(cand, s_slash + tb_len + 3, 0) in
   file_has_fn_main(mem, cand) + (u1 & 0);
 
-effect(openat, read, write, close, mmap)
-fn check_db_token(mem:int, tok:int, tlen:int) -> int =
+effect(openat, read, write, close, mmap) fn check_db_token(mem:int, tok:int, tlen:int) -> int =
   let st = mem + 32768 in
   let prev = st_get(st, 72) in
   let check_fs = st_get(st, 104) in
@@ -337,8 +313,7 @@ fn check_db_token(mem:int, tok:int, tlen:int) -> int =
   let up = st_set(st, 72, next_prev) in
   (utgt + ucol + up + err_rc) & 0;
 
-effect(openat, read, write, close, mmap)
-fn db_tok_step(i:int, k:int, mem:int) -> int =
+effect(openat, read, write, close, mmap) fn db_tok_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let lbuf = st_get(st, 112) in
   let llen = st_get(st, 120) in
@@ -352,8 +327,7 @@ fn db_tok_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
-effect(openat, read, write, close, mmap)
-fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
+effect(openat, read, write, close, mmap) fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let st = mem + 32768 in
   llen <= 0 ? 0 :
   cb(ls, 0) == 35 ? 0 :
@@ -368,8 +342,7 @@ fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   cols < 4 ? (let ue = check_fs == 1 ? emit_db_issue(mem, 3, ls, llen) : 0 in 3 + ((u0 + ur + ur_row + ue) & 0)) :
   lrc + ((u0 + ur + ur_row) & 0);
 
-effect(openat, read, write, close, mmap)
-fn db_line_step(i:int, k:int, mem:int) -> int =
+effect(openat, read, write, close, mmap) fn db_line_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let llen = st_get(st, 40) in
   i >= llen ? i :
@@ -383,8 +356,7 @@ fn db_line_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
-effect(openat, read, write, close, mmap)
-fn do_selftest(mem:int) -> int =
+effect(openat, read, write, close, mmap) fn do_selftest(mem:int) -> int =
   let tb = mem + 36864 in
   let u1 = st_set(mem + 32768, 32, 0) in
   // Case A: comment line with stale path -> 0
@@ -415,8 +387,7 @@ fn do_selftest(mem:int) -> int =
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );
 
-effect(openat, read, write, close, mmap, exit_group)
-fn do_check_db(mem:int) -> int =
+effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
   let fd = fx_open_ro(mem) in
@@ -444,8 +415,7 @@ fn do_check_db(mem:int) -> int =
   let u9 = sys_write(1, " salt=121401\n", 13) in
   (iss == 0 ? 0 : 2) + ((uc + uz + ur + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9) & 0);
 
-effect(openat, read, write, close, mmap, exit_group)
-fn main() -> int =
+effect(openat, read, write, close, mmap, exit_group) fn main() -> int =
   let mem = fx_mmap_rw(1048576) in
   let ui = init_needles(mem) in
   let argc = cli_argc() in

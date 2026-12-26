@@ -26,8 +26,7 @@ effect(mmap) fn mb_fill_data(b:int) -> int =
   let o8 = mb_b4(b, o7, 71, 83, 45, 77) in let o9 = mb_b4(b, o8, 85, 76, 84, 73) in
   let oa = mb_b4(b, o9, 65, 82, 67, 72) in mb_b4(b, oa, 45, 80, 53, 63);
 
-effect(mmap)
-fn mb_emit_a64_c0(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_a64_c0(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 127, 69, 76, 70) in
   let t4 = mb_b4(b, t0, 2, 1, 1, 0) in
   let t8 = mb_b4(b, t4, 0, 0, 0, 0) in
@@ -61,8 +60,7 @@ fn mb_emit_a64_c0(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 37, 0, 2, 11) in
   let t124 = mb_b4(b, t120, 191, 0, 3, 107) in
   t124;
-effect(mmap)
-fn mb_emit_a64_c1(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_a64_c1(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 40, 2, 0, 84) in
   let t4 = mb_b4(b, t0, 166, 184, 147, 82) in
   let t8 = mb_b4(b, t4, 134, 35, 176, 114) in
@@ -96,8 +94,7 @@ fn mb_emit_a64_c1(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 73, 0, 7, 11) in
   let t124 = mb_b4(b, t120, 9, 104, 105, 56) in
   t124;
-effect(mmap)
-fn mb_emit_a64_c2(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_a64_c2(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 31, 1, 9, 107) in
   let t4 = mb_b4(b, t0, 225, 0, 0, 84) in
   let t8 = mb_b4(b, t4, 231, 4, 0, 17) in
@@ -131,8 +128,7 @@ fn mb_emit_a64_c2(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 228, 3, 0, 145) in
   let t124 = mb_b4(b, t120, 191, 255, 255, 151) in
   t124;
-effect(mmap)
-fn mb_emit_a64_c3(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_a64_c3(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 224, 3, 20, 170) in
   let t4 = mb_b4(b, t0, 1, 0, 128, 82) in
   let t8 = mb_b4(b, t4, 2, 2, 128, 82) in
@@ -166,8 +162,7 @@ fn mb_emit_a64_c3(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 1, 5, 128, 82) in
   let t124 = mb_b4(b, t120, 2, 2, 128, 82) in
   t124;
-effect(mmap)
-fn mb_emit_a64_c4(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_a64_c4(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 3, 6, 128, 82) in
   let t4 = mb_b4(b, t0, 228, 51, 0, 145) in
   let t8 = mb_b4(b, t4, 156, 255, 255, 151) in
@@ -195,8 +190,7 @@ fn mb_emit_a64_c4(b:int, o:int) -> int =
   let t96 = mb_b4(b, t92, 65, 82, 67, 72) in
   let t100 = mb_b4(b, t96, 45, 80, 53, 63) in
   t100;
-effect(mmap)
-fn mb_emit_a64(b:int) -> int =
+effect(mmap) fn mb_emit_a64(b:int) -> int =
   let o0 = mb_emit_a64_c0(b, 0) in
   let o1 = mb_emit_a64_c1(b, o0) in
   let o2 = mb_emit_a64_c2(b, o1) in
@@ -204,8 +198,7 @@ fn mb_emit_a64(b:int) -> int =
   let o4 = mb_emit_a64_c4(b, o3) in
   o4;
 
-effect(mmap)
-fn mb_emit_x64_c0(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_x64_c0(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 127, 69, 76, 70) in
   let t4 = mb_b4(b, t0, 2, 1, 1, 0) in
   let t8 = mb_b4(b, t4, 0, 0, 0, 0) in
@@ -239,8 +232,7 @@ fn mb_emit_x64_c0(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 141, 4, 22, 57) in
   let t124 = mb_b4(b, t120, 200, 119, 46, 184) in
   t124;
-effect(mmap)
-fn mb_emit_x64_c1(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_x64_c1(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 197, 157, 28, 129) in
   let t4 = mb_b4(b, t0, 65, 185, 147, 1) in
   let t8 = mb_b4(b, t4, 0, 1, 69, 49) in
@@ -274,8 +266,7 @@ fn mb_emit_x64_c1(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 13, 0, 0, 0) in
   let t124 = mb_b4(b, t120, 195, 184, 11, 0) in
   t124;
-effect(mmap)
-fn mb_emit_x64_c2(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_x64_c2(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 0, 0, 195, 72) in
   let t4 = mb_b4(b, t0, 131, 236, 64, 49) in
   let t8 = mb_b4(b, t4, 192, 49, 255, 72) in
@@ -309,8 +300,7 @@ fn mb_emit_x64_c2(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 0, 0, 65, 184) in
   let t124 = mb_b4(b, t120, 48, 0, 0, 0) in
   t124;
-effect(mmap)
-fn mb_emit_x64_c3(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_x64_c3(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 76, 141, 76, 36) in
   let t4 = mb_b4(b, t0, 8, 232, 41, 255) in
   let t8 = mb_b4(b, t4, 255, 255, 76, 137) in
@@ -344,8 +334,7 @@ fn mb_emit_x64_c3(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 0, 0, 0, 65) in
   let t124 = mb_b4(b, t120, 184, 48, 0, 0) in
   t124;
-effect(mmap)
-fn mb_emit_x64_c4(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_x64_c4(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 0, 76, 141, 76) in
   let t4 = mb_b4(b, t0, 36, 8, 232, 168) in
   let t8 = mb_b4(b, t4, 254, 255, 255, 137) in
@@ -364,8 +353,7 @@ fn mb_emit_x64_c4(b:int, o:int) -> int =
   let t60 = mb_b4(b, t56, 65, 82, 67, 72) in
   let t64 = mb_b4(b, t60, 45, 80, 53, 63) in
   t64;
-effect(mmap)
-fn mb_emit_x64(b:int) -> int =
+effect(mmap) fn mb_emit_x64(b:int) -> int =
   let o0 = mb_emit_x64_c0(b, 0) in
   let o1 = mb_emit_x64_c1(b, o0) in
   let o2 = mb_emit_x64_c2(b, o1) in
@@ -373,8 +361,7 @@ fn mb_emit_x64(b:int) -> int =
   let o4 = mb_emit_x64_c4(b, o3) in
   o4;
 
-effect(mmap)
-fn mb_emit_wasm_c0(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_wasm_c0(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 0, 97, 115, 109) in
   let t4 = mb_b4(b, t0, 1, 0, 0, 0) in
   let t8 = mb_b4(b, t4, 1, 23, 3, 96) in
@@ -408,8 +395,7 @@ fn mb_emit_wasm_c0(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 120, 33, 4, 65) in
   let t124 = mb_b4(b, t120, 0, 33, 5, 2) in
   t124;
-effect(mmap)
-fn mb_emit_wasm_c1(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_wasm_c1(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 64, 3, 64, 32) in
   let t4 = mb_b4(b, t0, 5, 32, 1, 79) in
   let t8 = mb_b4(b, t4, 13, 1, 32, 4) in
@@ -443,8 +429,7 @@ fn mb_emit_wasm_c1(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 54, 2, 0, 65) in
   let t124 = mb_b4(b, t120, 13, 15, 11, 32) in
   t124;
-effect(mmap)
-fn mb_emit_wasm_c2(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_wasm_c2(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 5, 65, 1, 106) in
   let t4 = mb_b4(b, t0, 33, 5, 12, 0) in
   let t8 = mb_b4(b, t4, 11, 11, 32, 4) in
@@ -478,8 +463,7 @@ fn mb_emit_wasm_c2(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 0, 65, 0, 11) in
   let t124 = mb_b4(b, t120, 11, 54, 1, 0) in
   t124;
-effect(mmap)
-fn mb_emit_wasm_c3(b:int, o:int) -> int =
+effect(mmap) fn mb_emit_wasm_c3(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 65, 0, 11, 48) in
   let t4 = mb_b4(b, t0, 71, 83, 45, 77) in
   let t8 = mb_b4(b, t4, 85, 76, 84, 73) in
@@ -494,8 +478,7 @@ fn mb_emit_wasm_c3(b:int, o:int) -> int =
   let t44 = mb_b4(b, t40, 65, 82, 67, 72) in
   let t48 = mb_b4(b, t44, 45, 80, 53, 63) in
   t48;
-effect(mmap)
-fn mb_emit_wasm(b:int) -> int =
+effect(mmap) fn mb_emit_wasm(b:int) -> int =
   let o0 = mb_emit_wasm_c0(b, 0) in
   let o1 = mb_emit_wasm_c1(b, o0) in
   let o2 = mb_emit_wasm_c2(b, o1) in

@@ -6,8 +6,7 @@ import "std/swarm_epoch.gs"
 effect(mmap) fn sw_b(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sw_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn sw_put64(b:int, o:int, v:int) -> int =
+effect(mmap) fn sw_put64(b:int, o:int, v:int) -> int =
   let _0 = sw_sb(b, o, v & 255) in
   let _1 = sw_sb(b, o + 1, (v >> 8) & 255) in
   let _2 = sw_sb(b, o + 2, (v >> 16) & 255) in
@@ -18,8 +17,7 @@ fn sw_put64(b:int, o:int, v:int) -> int =
   let _7 = sw_sb(b, o + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
-effect(mmap)
-fn sw_get64(b:int, o:int) -> int =
+effect(mmap) fn sw_get64(b:int, o:int) -> int =
   sw_b(b, o) |
   (sw_b(b, o + 1) << 8) |
   (sw_b(b, o + 2) << 16) |
@@ -29,22 +27,19 @@ fn sw_get64(b:int, o:int) -> int =
   (sw_b(b, o + 6) << 48) |
   (sw_b(b, o + 7) << 56);
 
-effect(mmap)
-fn sw_digits_step(v:int, i:int, b:int) -> int =
+effect(mmap) fn sw_digits_step(v:int, i:int, b:int) -> int =
   v == 0 ? 0 :
   (let d = v % 10 in
    let _w = sw_sb(b, 8256 + i, 48 + d) in
    let _c = sw_put64(b, 128, i + 1) in
    (v / 10) + ((_w + _c) & 0));
 
-effect(mmap)
-fn sw_rev_digits_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_rev_digits_step(acc:int, i:int, b:int) -> int =
   let n = sw_get64(b, 128) in
   let _c = sw_sb(b, 4096 + i, sw_b(b, 8256 + (n - 1 - i))) in
   acc + (_c & 0);
 
-effect(mmap, write)
-fn sw_write_u64(b:int, v:int) -> int =
+effect(mmap, write) fn sw_write_u64(b:int, v:int) -> int =
   v == 0 ? sys_write(1, "0", 1) :
   (let _z = sw_put64(b, 128, 0) in
    let _r = iterate(sw_digits_step, 20, v + (_z & 0), b) in
@@ -52,15 +47,13 @@ fn sw_write_u64(b:int, v:int) -> int =
    let _e = iterate(sw_rev_digits_step, n, 0, b) in
    sys_write(1, b + 4096 + (_e & 0), n));
 
-effect(mmap, clock_gettime)
-fn sw_now_us(b:int) -> int =
+effect(mmap, clock_gettime) fn sw_now_us(b:int) -> int =
   let _rc = sys_clock_gettime(1, b + 8192) in
   let sec = sw_get64(b, 8192 + (_rc & 0)) in
   let nsec = sw_get64(b, 8200) in
   (sec * 1000000) + (nsec / 1000);
 
-effect(mmap)
-fn sw_set_intent_part1(b:int, idx:int, magic:int, agent_id:int, sym_id:int, base_hash:int) -> int =
+effect(mmap) fn sw_set_intent_part1(b:int, idx:int, magic:int, agent_id:int, sym_id:int, base_hash:int) -> int =
   let off = 262144 + (idx << 6) in
   let _0 = sw_put64(b, off, magic) in
   let _1 = sw_put64(b, off + 8, agent_id) in
@@ -68,8 +61,7 @@ fn sw_set_intent_part1(b:int, idx:int, magic:int, agent_id:int, sym_id:int, base
   let _3 = sw_put64(b, off + 24, base_hash) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn sw_set_intent_part2(b:int, idx:int, new_hash:int, law_proof:int, eff_mask:int, csum:int) -> int =
+effect(mmap) fn sw_set_intent_part2(b:int, idx:int, new_hash:int, law_proof:int, eff_mask:int, csum:int) -> int =
   let off = 262144 + (idx << 6) in
   let _0 = sw_put64(b, off + 32, new_hash) in
   let _1 = sw_put64(b, off + 40, law_proof) in
@@ -77,21 +69,18 @@ fn sw_set_intent_part2(b:int, idx:int, new_hash:int, law_proof:int, eff_mask:int
   let _3 = sw_put64(b, off + 56, csum) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn sw_zero_256_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_zero_256_step(acc:int, i:int, b:int) -> int =
   let _0 = sw_put64(b, 256 + (i << 3), 0) in
   let _1 = sw_put64(b, 16384 + (i << 3), 0) in
   let _2 = sw_put64(b, 18432 + (i << 3), 0) in
   let _3 = sw_put64(b, 20480 + (i << 3), 0) in
   acc + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap)
-fn sw_init_syms_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_init_syms_step(acc:int, i:int, b:int) -> int =
   let _w = sw_put64(b, 65536 + (i << 3), 10000 + i) in
   acc + (_w & 0);
 
-effect(mmap)
-fn sw_reset_epoch(b:int, n_intents:int, epoch_id:int, allowed_mask:int) -> int =
+effect(mmap) fn sw_reset_epoch(b:int, n_intents:int, epoch_id:int, allowed_mask:int) -> int =
   let _0 = sw_put64(b, 0, n_intents) in
   let _1 = sw_put64(b, 8, allowed_mask) in
   let _2 = sw_put64(b, 16, epoch_id) in
@@ -109,23 +98,20 @@ fn sw_reset_epoch(b:int, n_intents:int, epoch_id:int, allowed_mask:int) -> int =
   let _z = iterate(sw_zero_256_step, 256, s0, b) in
   iterate(sw_init_syms_step, 1200, _z, b);
 
-effect(mmap)
-fn sw_count_shard_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_count_shard_step(acc:int, i:int, b:int) -> int =
   let sym_id = sw_get64(b, 262144 + (i << 6) + 16) in
   let sh = swarm_shard_id(sym_id) in
   let c = sw_get64(b, 16384 + (sh << 3)) in
   let _w = sw_put64(b, 16384 + (sh << 3), c + 1) in
   acc + (_w & 0);
 
-effect(mmap)
-fn sw_prefix_shard_step(run:int, sh:int, b:int) -> int =
+effect(mmap) fn sw_prefix_shard_step(run:int, sh:int, b:int) -> int =
   let c = sw_get64(b, 16384 + (sh << 3)) in
   let _o = sw_put64(b, 18432 + (sh << 3), run) in
   let _u = sw_put64(b, 20480 + (sh << 3), run) in
   run + c + ((_o + _u) & 0);
 
-effect(mmap)
-fn sw_scatter_shard_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_scatter_shard_step(acc:int, i:int, b:int) -> int =
   let sym_id = sw_get64(b, 262144 + (i << 6) + 16) in
   let sh = swarm_shard_id(sym_id) in
   let pos = sw_get64(b, 20480 + (sh << 3)) in
@@ -133,8 +119,7 @@ fn sw_scatter_shard_step(acc:int, i:int, b:int) -> int =
   let _u = sw_put64(b, 20480 + (sh << 3), pos + 1) in
   acc + ((_w + _u) & 0);
 
-effect(mmap)
-fn sw_idx_lt(b:int, idx_a:int, idx_b:int) -> int =
+effect(mmap) fn sw_idx_lt(b:int, idx_a:int, idx_b:int) -> int =
   let oa = 262144 + (idx_a << 6) in
   let ob = 262144 + (idx_b << 6) in
   swarm_key_lt(
@@ -142,8 +127,7 @@ fn sw_idx_lt(b:int, idx_a:int, idx_b:int) -> int =
     sw_get64(b, ob + 16), sw_get64(b, ob + 32), sw_get64(b, ob + 8)
   );
 
-effect(mmap)
-fn sw_sift_step(pos:int, i:int, b:int) -> int =
+effect(mmap) fn sw_sift_step(pos:int, i:int, b:int) -> int =
   let lo = sw_get64(b, 136) in
   pos <= lo ? pos :
   (let cur = sw_get64(b, 524288 + (pos << 3)) in
@@ -154,26 +138,22 @@ fn sw_sift_step(pos:int, i:int, b:int) -> int =
       (pos - 1) + ((_0 + _1) & 0)) :
      pos);
 
-effect(mmap)
-fn sw_sort_bucket_inner(acc:int, j:int, b:int) -> int =
+effect(mmap) fn sw_sort_bucket_inner(acc:int, j:int, b:int) -> int =
   let lo = sw_get64(b, 136) in
   let _s = iterate(sw_sift_step, j + 1, lo + j, b) in
   acc + (_s & 0);
 
-effect(mmap)
-fn sw_sort_shard_step(acc:int, sh:int, b:int) -> int =
+effect(mmap) fn sw_sort_shard_step(acc:int, sh:int, b:int) -> int =
   let cnt = sw_get64(b, 16384 + (sh << 3)) in
   cnt <= 1 ? acc :
   (let lo = sw_get64(b, 18432 + (sh << 3)) in
    let _l = sw_put64(b, 136, lo) in
    iterate(sw_sort_bucket_inner, cnt, acc + (_l & 0), b));
 
-effect(mmap)
-fn sw_inc_slot(b:int, off:int) -> int =
+effect(mmap) fn sw_inc_slot(b:int, off:int) -> int =
   sw_put64(b, off, sw_get64(b, off) + 1);
 
-effect(mmap)
-fn sw_record_reject(b:int, rc:int) -> int =
+effect(mmap) fn sw_record_reject(b:int, rc:int) -> int =
   let _r = sw_inc_slot(b, 64) in
   let _d = rc == 601 ? sw_inc_slot(b, 72) :
            rc == 602 ? sw_inc_slot(b, 80) :
@@ -182,8 +162,7 @@ fn sw_record_reject(b:int, rc:int) -> int =
            sw_inc_slot(b, 104) in
   (_r + _d) & 0;
 
-effect(mmap)
-fn sw_apply_one(b:int, idx:int) -> int =
+effect(mmap) fn sw_apply_one(b:int, idx:int) -> int =
   let off = 262144 + (idx << 6) in
   let magic = sw_get64(b, off) in
   let agent = sw_get64(b, off + 8) in
@@ -208,19 +187,16 @@ fn sw_apply_one(b:int, idx:int) -> int =
    dec == 2 ? sw_inc_slot(b, 48) :
    sw_inc_slot(b, 56));
 
-effect(mmap)
-fn sw_sweep_step(acc:int, pos:int, b:int) -> int =
+effect(mmap) fn sw_sweep_step(acc:int, pos:int, b:int) -> int =
   let idx = sw_get64(b, 524288 + (pos << 3)) in
   let _a = sw_apply_one(b, idx) in
   acc + (_a & 0);
 
-effect(mmap)
-fn sw_fold_epoch_step(root:int, sh:int, b:int) -> int =
+effect(mmap) fn sw_fold_epoch_step(root:int, sh:int, b:int) -> int =
   let sr = sw_get64(b, 256 + (sh << 3)) in
   sr == 0 ? root : swarm_epoch_fold(root, sw_get64(b, 16), sh, sr);
 
-effect(mmap)
-fn sw_run_epoch(b:int) -> int =
+effect(mmap) fn sw_run_epoch(b:int) -> int =
   let n = sw_get64(b, 0) in
   let _1 = iterate(sw_count_shard_step, n, 0, b) in
   let _2 = iterate(sw_prefix_shard_step, 256, _1 & 0, b) in
@@ -231,8 +207,7 @@ fn sw_run_epoch(b:int) -> int =
   let _6 = sw_put64(b, 32, er) in
   er + (_6 & 0);
 
-effect(mmap)
-fn sw_fill_one(b:int, logical:int, slot:int) -> int =
+effect(mmap) fn sw_fill_one(b:int, logical:int, slot:int) -> int =
   let m = swarm_magic() in
   logical < 1000 ?
     (let agent = 1000 + logical in
@@ -283,16 +258,13 @@ fn sw_fill_one(b:int, logical:int, slot:int) -> int =
      let _2 = sw_set_intent_part2(b, slot, bad_new, bad_law, bad_eff, bad_cs) in
      (_1 + _2) & 0);
 
-effect(mmap)
-fn sw_fill_fwd_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_fill_fwd_step(acc:int, i:int, b:int) -> int =
   let _w = sw_fill_one(b, i, i) in acc + (_w & 0);
 
-effect(mmap)
-fn sw_fill_rev_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_fill_rev_step(acc:int, i:int, b:int) -> int =
   let _w = sw_fill_one(b, i, 1023 - i) in acc + (_w & 0);
 
-effect(mmap, write, clock_gettime)
-fn sw_run_selftest(b:int) -> int =
+effect(mmap, write, clock_gettime) fn sw_run_selftest(b:int) -> int =
   let _p = sw_put64(b, 24, 911382323) in
   let _r1 = sw_reset_epoch(b + (_p & 0), 1024, 1, 15) in
   let _f1 = iterate(sw_fill_fwd_step, 1024, _r1 & 0, b) in
@@ -331,15 +303,13 @@ fn sw_run_selftest(b:int) -> int =
   let _of = sys_write(1, "\n", 1 + (_oe & 0)) in
   (ok == 1 ? 0 : 1) + (_of & 0);
 
-effect(mmap)
-fn sw_bench_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn sw_bench_step(acc:int, i:int, b:int) -> int =
   let _r = sw_reset_epoch(b + (acc & 0), 1024, i + 1, 15) in
   let _f = iterate(sw_fill_fwd_step, 1024, _r & 0, b) in
   let er = sw_run_epoch(b + (_f & 0)) in
   acc ^ er;
 
-effect(mmap, write, clock_gettime)
-fn sw_run_bench(b:int) -> int =
+effect(mmap, write, clock_gettime) fn sw_run_bench(b:int) -> int =
   let _p = sw_put64(b, 24, 911382323) in
   let t0 = sw_now_us(b + (_p & 0)) in
   let h = iterate(sw_bench_step, 100, t0 & 0, b) in
@@ -355,8 +325,7 @@ fn sw_run_bench(b:int) -> int =
   let _o7 = sys_write(1, "\n", 1 + (_o6 & 0)) in
   _o7 & 0;
 
-effect(mmap, write, clock_gettime, exit_group)
-fn main() -> int =
+effect(mmap, write, clock_gettime, exit_group) fn main() -> int =
   let b = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
   let is_bench = argc >= 2 ? (cli_argv_byte(1, 2) == 98 ? 1 : 0) : 0 in

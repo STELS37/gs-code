@@ -267,8 +267,7 @@ fn nul_step(acc:int, i:int, hay:int) -> int =
 fn count_nuls(hay:int, hlen:int) -> int =
   iterate(nul_step, hlen, 0, hay);
 
-effect(write,mmap)
-fn wr_all_step(acc:int, i:int, ctx:int) -> int =
+effect(write,mmap) fn wr_all_step(acc:int, i:int, ctx:int) -> int =
   let off = get64(ctx, 16) in
   let tot = get64(ctx, 24) in
   off >= tot ? acc :
@@ -279,8 +278,7 @@ fn wr_all_step(acc:int, i:int, ctx:int) -> int =
   let _u = put64(ctx, 16, off + n) in
   acc + n + _u;
 
-effect(write,mmap)
-fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
+effect(write,mmap) fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _0 = put64(ctx, 0, fd) in
   let _1 = put64(ctx, 8, buf) in
   let _2 = put64(ctx, 16, 0) in
@@ -288,8 +286,7 @@ fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _w = iterate(wr_all_step, 32, 0, ctx + ((_0 + _1 + _2 + _3) & 0)) in
   get64(ctx, 16 + (_w & 0)) == tot ? 0 : (0 - 1);
 
-effect(read,mmap)
-fn rd_all_step(acc:int, i:int, ctx:int) -> int =
+effect(read,mmap) fn rd_all_step(acc:int, i:int, ctx:int) -> int =
   let off = get64(ctx, 16) in
   let cap = get64(ctx, 24) in
   let done = get64(ctx, 32) in
@@ -304,8 +301,7 @@ fn rd_all_step(acc:int, i:int, ctx:int) -> int =
     let _u = put64(ctx, 16, off + n) in
     acc + n + _u;
 
-effect(read,mmap)
-fn rd_all(fd:int, buf:int, cap:int, ctx:int) -> int =
+effect(read,mmap) fn rd_all(fd:int, buf:int, cap:int, ctx:int) -> int =
   let _0 = put64(ctx, 0, fd) in
   let _1 = put64(ctx, 8, buf) in
   let _2 = put64(ctx, 16, 0) in
@@ -316,8 +312,7 @@ fn rd_all(fd:int, buf:int, cap:int, ctx:int) -> int =
 
 // Run child with argv, feed req[0..rlen], capture stdout into out[0..cap].
 // Returns stdout len >= 0 if child exit code == 0, else negative error.
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_child(target:int, argv:int, envp:int, req:int, rlen:int, out:int, cap:int, mem:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_child(target:int, argv:int, envp:int, req:int, rlen:int, out:int, cap:int, mem:int) -> int =
   let pin = mem + 2048 in
   let pout = mem + 2064 in
   let wst = mem + 2080 in
@@ -352,8 +347,7 @@ fn run_child(target:int, argv:int, envp:int, req:int, rlen:int, out:int, cap:int
     let rc = decode_wait_rc(u32_le(wst, 0 + (_wp & 0))) in
     (_w != 0 || rc != 0) ? (0 - 1 - rc) : olen;
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_slot50(mem:int, target:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_slot50(mem:int, target:int) -> int =
   let argv = mem + 1024 in
   let envp = mem + 1088 in
   let a1 = mem + 1152 in
@@ -386,8 +380,7 @@ fn run_slot50(mem:int, target:int) -> int =
     fx_exit(0 + (_wr & 0))
   : fx_exit(1);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_gsd1_persist(mem:int, target:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_gsd1_persist(mem:int, target:int) -> int =
   let argv = mem + 1024 in
   let envp = mem + 1088 in
   let req = mem + 4096 in
@@ -714,8 +707,7 @@ fn put_neg2_c(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 2685, 2) in
   o;
 
-effect(openat,write,close,mmap)
-fn write_file(path:int, buf:int, len:int, ctx:int) -> int =
+effect(openat,write,close,mmap) fn write_file(path:int, buf:int, len:int, ctx:int) -> int =
   let fd = fx_open_w(path) in
   fd < 0 ? (0 - 1) :
   let _w = wr_all(fd, buf, len, ctx) in
@@ -762,8 +754,7 @@ fn build_sq_req(dst:int, base:int, blen:int, idx:int, ctx:int) -> int =
   put_sq_e(dst, o);
 
 // Spawn 1 child asynchronously (returns pid or <0), writes req[0..rlen], closes stdin, stores out_r fd.
-effect(read,write,close,proc,mmap,exit_group)
-fn spawn_async(target:int, argv:int, envp:int, req:int, rlen:int, pout_fd:int, off_slot:int, mem:int) -> int =
+effect(read,write,close,proc,mmap,exit_group) fn spawn_async(target:int, argv:int, envp:int, req:int, rlen:int, pout_fd:int, off_slot:int, mem:int) -> int =
   let pin = mem + 2048 in
   let pout = mem + 2064 in
   let ctx = mem + 2112 in
@@ -793,8 +784,7 @@ fn spawn_async(target:int, argv:int, envp:int, req:int, rlen:int, pout_fd:int, o
     let _s = put64(pout_fd, off_slot, out_r + (_c3 & 0)) in
     pid + (_s & 0);
 
-effect(read,write,close,proc,mmap,exit_group)
-fn reap_one(pid:int, out_r:int, out:int, cap:int, mem:int) -> int =
+effect(read,write,close,proc,mmap,exit_group) fn reap_one(pid:int, out_r:int, out:int, cap:int, mem:int) -> int =
   let wst = mem + 2080 in
   let ctx = mem + 2112 in
   let olen = rd_all(out_r, out, cap, ctx) in
@@ -805,8 +795,7 @@ fn reap_one(pid:int, out_r:int, out:int, cap:int, mem:int) -> int =
   rc != 0 ? (0 - 1 - rc) : olen;
 
 // Run 4 parallel mcp calls; kind=0 commit, 1 race, 2 query.
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_par4(mem:int, mcp:int, argv:int, envp:int, base:int, blen:int, kind:int, ctx:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_par4(mem:int, mcp:int, argv:int, envp:int, base:int, blen:int, kind:int, ctx:int) -> int =
   let pids = mem + 76000 in
   let fds = mem + 76064 in
   let req = mem + 76128 in
@@ -857,8 +846,7 @@ fn run_par4(mem:int, mcp:int, argv:int, envp:int, base:int, blen:int, kind:int, 
   let n_cf = c0_cf + c1_cf + c2_cf + c3_cf in
   kind == 1 ? ((n_ok == 1 && n_cf == 3) ? 1 : 0) : (n_ok == 4 ? 1 : 0);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn write_d_file(base:int, blen:int, idx:int, fp:int, fb:int, ctx:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn write_d_file(base:int, blen:int, idx:int, fp:int, fb:int, ctx:int) -> int =
   let _p = build_d_path(fp, base, blen, idx, ctx) in
   let o = put_gs_fn_a(fb, 0) in
   let o = p1(fb, o, 48 + idx) in
@@ -867,8 +855,7 @@ fn write_d_file(base:int, blen:int, idx:int, fp:int, fb:int, ctx:int) -> int =
   let o = put_gs_fn_c(fb, o) in
   write_file(fp + (_p & 0), fb, o, ctx);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_stress_land_neg(mem:int, base:int, blen:int, ctx:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_stress_land_neg(mem:int, base:int, blen:int, ctx:int) -> int =
   let argv = mem + 1024 in
   let envp = mem + 1088 in
   let req = mem + 4096 in
@@ -918,8 +905,7 @@ fn run_stress_land_neg(mem:int, base:int, blen:int, ctx:int) -> int =
   let _wr = fx_write(1, fb, mlen) in
   fx_exit(0 + (_wr & 0));
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_stress_dag_q(mem:int, base:int, blen:int, ctx:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_stress_dag_q(mem:int, base:int, blen:int, ctx:int) -> int =
   let argv = mem + 1024 in
   let envp = mem + 1088 in
   let req = mem + 4096 in
@@ -950,8 +936,7 @@ fn run_stress_dag_q(mem:int, base:int, blen:int, ctx:int) -> int =
   ok_q != 1 ? fx_exit(1) :
   run_stress_land_neg(mem, base, blen, ctx);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_stress(mem:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_stress(mem:int) -> int =
   let ctx = mem + 74000 in
   let ts = mem + 78000 in
   let _ck = fx_clock_mono(ts) in
@@ -1055,8 +1040,7 @@ fn put_msg_hs_ok(b:int, o:int) -> int =
   let o = p1(b, o, 83) in let o = p1(b, o, 83) in let o = p1(b, o, 10) in
   o;
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn run_mcp_handshake(mem:int, target:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_mcp_handshake(mem:int, target:int) -> int =
   let argv = mem + 1024 in
   let envp = mem + 1088 in
   let req = mem + 4096 in
@@ -1086,26 +1070,22 @@ fn run_mcp_handshake(mem:int, target:int) -> int =
     fx_exit(0 + (_wr & 0))
   : fx_exit(1);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn dispatch_h(ac:int, mem:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_h(ac:int, mem:int) -> int =
   let _t = put_usr_mcp_path(mem) in
   let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
   run_mcp_handshake(mem, target);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn dispatch_s(ac:int, mem:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_s(ac:int, mem:int) -> int =
   let _t = put_gmc_path(mem) in
   let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
   run_slot50(mem, target);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn dispatch_g(ac:int, mem:int) -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_g(ac:int, mem:int) -> int =
   let _t = put_mcp_path(mem) in
   let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
   run_gsd1_persist(mem, target);
 
-effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
-fn main() -> int =
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn main() -> int =
   let ac = cli_argc() in
   (ac < 2 || ac > 3) ? fx_exit(2) :
   let m = mode_id(cli_argv_ptr(1)) in

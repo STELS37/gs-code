@@ -8,8 +8,7 @@
 effect(mmap) fn mh_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
+effect(mmap) fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
   let z0 = mh_sb(b, off, w & 255) in
   let z1 = n > 1 ? mh_sb(b, off + 1, (w >> 8) & 255) : z0 in
   let z2 = n > 2 ? mh_sb(b, off + 2, (w >> 16) & 255) : z1 in
@@ -19,12 +18,10 @@ fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
   let z6 = n > 6 ? mh_sb(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? mh_sb(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap)
-fn mh_rd32(b:int, o:int) -> int =
+effect(mmap) fn mh_rd32(b:int, o:int) -> int =
   mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
 
-effect(mmap)
-fn mh_wr64(b:int, o:int, v:int) -> int =
+effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int =
   let z0 = mh_sb(b, o, v & 255) in
   let z1 = mh_sb(b, o + 1, (v >> 8) & 255) in
   let z2 = mh_sb(b, o + 2, (v >> 16) & 255) in
@@ -35,13 +32,11 @@ fn mh_wr64(b:int, o:int, v:int) -> int =
   let z7 = mh_sb(b, o + 7, (v >> 56) & 255) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
-effect(mmap)
-fn mh_rd64(b:int, o:int) -> int =
+effect(mmap) fn mh_rd64(b:int, o:int) -> int =
   mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24)
   | (mh_gb(b, o + 4) << 32) | (mh_gb(b, o + 5) << 40) | (mh_gb(b, o + 6) << 48) | (mh_gb(b, o + 7) << 56);
 
-effect(mmap)
-fn mh_copy_argv_step(b:int, i:int) -> int =
+effect(mmap) fn mh_copy_argv_step(b:int, i:int) -> int =
   let aidx = mh_rd64(b, 13328) in
   let dst = mh_rd64(b, 13336) in
   let cur = mh_rd64(b, 13352) in
@@ -51,8 +46,7 @@ fn mh_copy_argv_step(b:int, i:int) -> int =
     c == 0 ? (let z1 = mh_sb(b, dst + cur, 0) in let z2 = mh_wr64(b, 13432, 1) in b + ((z1 + z2) & 0)) :
              (let z1 = mh_sb(b, dst + cur, c) in let z2 = mh_wr64(b, 13352, cur + 1) in b + ((z1 + z2) & 0)));
 
-effect(mmap)
-fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
+effect(mmap) fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z0 = mh_wr64(b, 13328, aidx) in
   let z1 = mh_wr64(b, 13336, dst) in
   let z2 = mh_wr64(b, 13344, max_len) in
@@ -63,8 +57,7 @@ fn mh_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z6 = mh_sb(z5, dst + len, 0) in
   len + (z6 & 0);
 
-effect(mmap)
-fn mh_cstr_len_step(b:int, i:int) -> int =
+effect(mmap) fn mh_cstr_len_step(b:int, i:int) -> int =
   let src = mh_rd64(b, 13368) in
   let cur = mh_rd64(b, 13352) in
   let done = mh_rd64(b, 13432) in
@@ -72,16 +65,14 @@ fn mh_cstr_len_step(b:int, i:int) -> int =
     mh_gb(b, src + cur) == 0 ? (let z1 = mh_wr64(b, 13432, 1) in b + (z1 & 0)) :
                                (let z1 = mh_wr64(b, 13352, cur + 1) in b + (z1 & 0)));
 
-effect(mmap)
-fn mh_cstr_len(b:int, src:int, max_len:int) -> int =
+effect(mmap) fn mh_cstr_len(b:int, src:int, max_len:int) -> int =
   let z0 = mh_wr64(b, 13368, src) in
   let z1 = mh_wr64(b, 13352, 0) in
   let z2 = mh_wr64(b, 13432, 0) in
   let z3 = iterate(mh_cstr_len_step, max_len, b + ((z0 + z1 + z2) & 0)) in
   mh_rd64(z3, 13352);
 
-effect(mmap)
-fn mh_eq_step(b:int, i:int) -> int =
+effect(mmap) fn mh_eq_step(b:int, i:int) -> int =
   let a = mh_rd64(b, 13368) in
   let c = mh_rd64(b, 13336) in
   let ok = mh_rd64(b, 13360) in
@@ -93,8 +84,7 @@ fn mh_eq_step(b:int, i:int) -> int =
     let z1 = mh_wr64(b, 13352, idx + 1) in
     b + ((z0 + z1) & 0));
 
-effect(mmap)
-fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
+effect(mmap) fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
   let la = mh_cstr_len(b, a, max_len) in
   let lc = mh_cstr_len(b, c, max_len) in
   la != lc ? 0 : (
@@ -105,8 +95,7 @@ fn mh_cstr_eq(b:int, a:int, c:int, max_len:int) -> int =
     let z4 = iterate(mh_eq_step, la, b + ((z0 + z1 + z2 + z3) & 0)) in
     mh_rd64(z4, 13360));
 
-effect(mmap)
-fn mh_copy_step(b:int, i:int) -> int =
+effect(mmap) fn mh_copy_step(b:int, i:int) -> int =
   let src = mh_rd64(b, 13368) in
   let dst = mh_rd64(b, 13336) in
   let idx = mh_rd64(b, 13352) in
@@ -114,8 +103,7 @@ fn mh_copy_step(b:int, i:int) -> int =
   let z1 = mh_wr64(b, 13352, idx + 1) in
   b + ((z0 + z1) & 0);
 
-effect(mmap)
-fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
+effect(mmap) fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   let z0 = mh_wr64(b, 13368, src) in
   let z1 = mh_wr64(b, 13336, dst) in
   let z2 = mh_wr64(b, 13352, 0) in
@@ -124,19 +112,16 @@ fn mhb_mh_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
 
 effect(mmap) fn mh_out_reset(b:int) -> int = mh_wr64(b, 13376, 0);
 
-effect(mmap)
-fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
+effect(mmap) fn mh_out_cstr(b:int, src:int, max_len:int) -> int =
   let n = mh_rd64(b, 13376) in
   let l = mh_cstr_len(b, src, max_len) in
   n + l >= 1000 ? 0 : (let z0 = mhb_mh_copy_bytes(b, src, 12288 + n, l) in let z1 = mh_wr64(b, 13376, n + l) in (z0 + z1) & 0);
 
-effect(mmap, write)
-fn mh_out_flush(b:int, fd:int) -> int =
+effect(mmap, write) fn mh_out_flush(b:int, fd:int) -> int =
   let n = mh_rd64(b, 13376) in
   sys_write(fd, b + 12288, n);
 
-effect(mmap)
-fn mh_match_at(b:int, pos:int, key_off:int, key_len:int) -> int =
+effect(mmap) fn mh_match_at(b:int, pos:int, key_off:int, key_len:int) -> int =
   let z0 = mh_wr64(b, 13368, pos) in
   let z1 = mh_wr64(b, 13336, key_off) in
   let z2 = mh_wr64(b, 13360, 1) in
@@ -144,8 +129,7 @@ fn mh_match_at(b:int, pos:int, key_off:int, key_len:int) -> int =
   let z4 = iterate(mh_eq_step, key_len, b + ((z0 + z1 + z2 + z3) & 0)) in
   mh_rd64(z4, 13360);
 
-effect(mmap)
-fn mh_find_key_step(b:int, i:int) -> int =
+effect(mmap) fn mh_find_key_step(b:int, i:int) -> int =
   let fp = mh_rd64(b, 13416) in
   fp >= 0 ? b : (
     let pos = mh_rd64(b, 13384) in
@@ -162,8 +146,7 @@ fn mh_find_key_step(b:int, i:int) -> int =
         let z0 = mh_wr64(b, 13384, pos + 1) in b + (z0 & 0)
       )));
 
-effect(mmap)
-fn mh_skip_ws_colon_step(b:int, i:int) -> int =
+effect(mmap) fn mh_skip_ws_colon_step(b:int, i:int) -> int =
   let pos = mh_rd64(b, 13384) in
   let endp = mh_rd64(b, 13392) in
   pos >= endp ? b : (
@@ -171,8 +154,7 @@ fn mh_skip_ws_colon_step(b:int, i:int) -> int =
     (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
       (let z0 = mh_wr64(b, 13384, pos + 1) in b + (z0 & 0)) : b);
 
-effect(mmap)
-fn mh_copy_jstr_step(b:int, i:int) -> int =
+effect(mmap) fn mh_copy_jstr_step(b:int, i:int) -> int =
   let done = mh_rd64(b, 13432) in
   done != 0 ? b : (
     let pos = mh_rd64(b, 13384) in
@@ -196,8 +178,7 @@ fn mh_copy_jstr_step(b:int, i:int) -> int =
           b + ((z0 + z1 + z2) & 0)
         ))));
 
-effect(mmap)
-fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) -> int =
+effect(mmap) fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) -> int =
   let klen = mh_cstr_len(b, koff, 64) in
   let z0 = mh_wr64(b, 13384, joff) in
   let z1 = mh_wr64(b, 13392, joff + jlen) in
@@ -220,8 +201,7 @@ fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) ->
       let st = mh_rd64(z13, 13432) in
       st == 1 ? 1 : 0));
 
-effect(mmap)
-fn mh_parse_int_step(b:int, i:int) -> int =
+effect(mmap) fn mh_parse_int_step(b:int, i:int) -> int =
   let done = mh_rd64(b, 13432) in
   done != 0 ? b : (
     let pos = mh_rd64(b, 13384) in
@@ -236,8 +216,7 @@ fn mh_parse_int_step(b:int, i:int) -> int =
         b + ((z0 + z1 + z2) & 0)
       ) : (let z0 = mh_wr64(b, 13432, 1) in b + (z0 & 0))));
 
-effect(mmap)
-fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
+effect(mmap) fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
   let klen = mh_cstr_len(b, koff, 64) in
   let z0 = mh_wr64(b, 13384, joff) in
   let z1 = mh_wr64(b, 13392, joff + jlen) in
@@ -255,8 +234,7 @@ fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
     let z11 = iterate(mh_parse_int_step, 16, z7 + ((z8 + z9 + z10) & 0)) in
     mh_rd64(z11, 13352) == 0 ? -1 : mh_rd64(z11, 13424));
 
-effect(mmap)
-fn mh_valid_ip_step(b:int, i:int) -> int =
+effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
   let ok = mh_rd64(b, 13432) in
   ok == 0 ? b : (
     let src = mh_rd64(b, 13368) in
@@ -270,8 +248,7 @@ fn mh_valid_ip_step(b:int, i:int) -> int =
     let z1 = mh_wr64(b, 13352, idx + 1) in
     b + ((z0 + zs + z1) & 0));
 
-effect(mmap)
-fn mh_valid_ip(b:int, off:int) -> int =
+effect(mmap) fn mh_valid_ip(b:int, off:int) -> int =
   let l = mh_cstr_len(b, off, 65) in
   (l == 0 || l > 64) ? 0 : (
     let z0 = mh_wr64(b, 13368, off) in
@@ -281,8 +258,7 @@ fn mh_valid_ip(b:int, off:int) -> int =
     let z3 = iterate(mh_valid_ip_step, l, b + ((z0 + z1 + z2 + zs) & 0)) in
     (mh_rd64(z3, 13432) == 1 && mh_rd64(z3, 13424) >= 1) ? 1 : 0);
 
-effect(mmap, write)
-fn mh_emit_err(b:int, err_off:int, msg_off:int) -> int =
+effect(mmap, write) fn mh_emit_err(b:int, err_off:int, msg_off:int) -> int =
   let z0 = mh_out_reset(b) in
   let z1 = mh_out_cstr(b, 14800, 32) in
   let z2 = mh_out_cstr(b, err_off, 64) in
@@ -292,8 +268,7 @@ fn mh_emit_err(b:int, err_off:int, msg_off:int) -> int =
   let z6 = mh_out_flush(b, 1) in
   1 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
 
-effect(mmap, write)
-fn mh_emit_ok(b:int, node_off:int, host_off:int, seen_off:int) -> int =
+effect(mmap, write) fn mh_emit_ok(b:int, node_off:int, host_off:int, seen_off:int) -> int =
   let z0 = mh_out_reset(b) in
   let z1 = mh_out_cstr(b, 14896, 32) in
   let z2 = mh_out_cstr(b, node_off, 16) in
@@ -305,28 +280,24 @@ fn mh_emit_ok(b:int, node_off:int, host_off:int, seen_off:int) -> int =
   let z8 = mh_out_flush(b, 1) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
-effect(mmap)
-fn mh_valid_node(b:int, off:int) -> int =
+effect(mmap) fn mh_valid_node(b:int, off:int) -> int =
   (mh_cstr_eq(b, off, 14336, 16) == 1 ||
    mh_cstr_eq(b, off, 14344, 16) == 1 ||
    mh_cstr_eq(b, off, 14352, 16) == 1 ||
    mh_cstr_eq(b, off, 14360, 16) == 1) ? 1 : 0;
 
-effect(mmap, openat, read, close)
-fn mh_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
+effect(mmap, openat, read, close) fn mh_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(-100, b + path_off, 0, 0) in
   fd < 0 ? -1 : (
     let nr = sys_read(fd, b + dst_off, max_len - 1) in
     let zc = sys_close(fd) in
     nr < 0 ? -1 : (let zz = mh_sb(b, dst_off + nr, 0) in nr + ((zc + zz) & 0)));
 
-effect(mmap, openat, close)
-fn mh_file_exists(b:int, path_off:int) -> int =
+effect(mmap, openat, close) fn mh_file_exists(b:int, path_off:int) -> int =
   let fd = sys_openat(-100, b + path_off, 0, 0) in
   fd < 0 ? 0 : (let zc = sys_close(fd) in 1 + (zc & 0));
 
-effect(mmap)
-fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
+effect(mmap) fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
   let la = mh_cstr_len(b, a, 256) in
   let lc = mh_cstr_len(b, c, 256) in
   let z0 = mhb_mh_copy_bytes(b, a, dst, la) in
@@ -334,8 +305,7 @@ fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
   let z2 = mh_sb(b, dst + la + lc, 0) in
   la + lc + ((z0 + z1 + z2) & 0);
 
-effect(mmap)
-fn mh_cat3(b:int, a:int, sep:int, c:int, dst:int) -> int =
+effect(mmap) fn mh_cat3(b:int, a:int, sep:int, c:int, dst:int) -> int =
   let la = mh_cstr_len(b, a, 128) in
   let lc = mh_cstr_len(b, c, 128) in
   let z0 = mhb_mh_copy_bytes(b, a, dst, la) in
@@ -344,8 +314,7 @@ fn mh_cat3(b:int, a:int, sep:int, c:int, dst:int) -> int =
   let z3 = mh_sb(b, dst + la + 1 + lc, 0) in
   la + 1 + lc + ((z0 + z1 + z2 + z3) & 0);
 
-effect(mmap, openat, read, write, close, proc, exit_group)
-fn mh_run_ssh(b:int) -> int =
+effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) -> int =
   let c0 = mh_cat3(b, 9728, 64, 9472, 11520) in
   let c1 = mh_cat2(b, 15264, 10496, 11648) in
   let c2 = mh_cat3(b, 15360, 32, 9216, 12032) in
@@ -399,8 +368,7 @@ fn mh_run_ssh(b:int) -> int =
         let st = mh_rd32(b, 13320) in
         ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + ((c0 + c1 + c2 + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17 + a18 + a19 + e0 + e1 + e2 + cw + cr + zz + wl + w4) & 0))));
 
-effect(mmap, openat, read, write, close, proc, exit_group)
-fn mh_run_config_json(b:int, jlen:int) -> int =
+effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_config_json(b:int, jlen:int) -> int =
   let sv = mh_json_get_int(b, 1024, jlen, 14400) in
   sv != 1 ? mh_emit_err(b, 15504, 15536) : (
     let ok_n = mh_json_get_str(b, 1024, jlen, 14432, 9216, 64) in
@@ -425,8 +393,7 @@ fn mh_run_config_json(b:int, jlen:int) -> int =
                   mh_emit_err(b, 15792, 15824) :
                   mh_emit_ok(b, 9216, 9472, 11008))))))));
 
-effect(mmap, write)
-fn mhb_mh_selftest(b:int) -> int =
+effect(mmap, write) fn mhb_mh_selftest(b:int) -> int =
   let c1 = mh_valid_node(b, 14336) in
   let c2 = mh_valid_node(b, 14360) in
   let c3 = mh_valid_node(b, 14656) == 0 ? 1 : 0 in
@@ -749,8 +716,7 @@ effect(mmap) fn mh_init_pool(b:int) -> int =
   let p51 = mh_p_m_open(b, 16192) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p30 + p31 + p32 + p33 + p34 + p35 + p36 + p37 + p38 + p39 + p40 + p41 + p42 + p43 + p44 + p45 + p46 + p47 + p48 + p49 + p50 + p51) & 0;
 
-effect(mmap, openat, read, write, close, proc, exit_group)
-fn main() -> int =
+effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
   let b0 = b + (ip & 0) in
