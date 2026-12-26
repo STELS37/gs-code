@@ -482,7 +482,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_release_seal.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_release_seal.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$CAS\" ] || [ std/hash_io.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$CAS\" --dep std/slice.gs --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" --sha256 bootstrap/gs-seed.x86_64.elf) && test \"$OUT\" = \"094f6a3540402422139b891b932fc7d6f7d62929182557422e7f890b481f160f\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_release_seal.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_release_seal.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$CAS\" ] || [ std/hash_io.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$CAS\" --dep std/slice.gs --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" --sha256 bootstrap/gs-seed.x86_64.elf) && test \"$OUT\" = \"a3bfb4b2c206d974ffcdeea6250d97430c973bb79fc270478c563928e365a2f7\""
       ],
       "status": "active"
     },

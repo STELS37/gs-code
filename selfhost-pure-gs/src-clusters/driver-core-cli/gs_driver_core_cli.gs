@@ -804,7 +804,7 @@ fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> int =
   let nl = lim >> 32 in
   (p + k >= nl || k >= 500) ? (k << 1) | 1 :
   let c = buf_byte(buf, p + k) in
-  (c == 32 || c == 9 || c == 13 || c == 59 || c == 0) ? (k << 1) | 1 :
+  (c == 32 || c == 9 || c == 13 || c == 59 || c == 34 || c == 39 || c == 0) ? (k << 1) | 1 :
   ((k + 1) << 1) + (buf_set_byte(dst, k, c) & 0);
 
 effect(mmap, openat, read, close, fstat)
@@ -818,12 +818,14 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
     (buf_byte(buf, pos + 6) == 32 || buf_byte(buf, pos + 6) == 9)) ? 1 : 0 in
   let _r = is_imp == 1 ?
     (let imp = m + 6353920 in
-     let ln = iterate(bnd_copy_imp_step, 500, 0, imp, buf, (pos + 7) | (nl << 32)) >> 1 in
+     let p0 = iterate(bnd_skip_ws_step, 32, (pos + 7) << 1, buf, nl) >> 1 in
+     let p1 = (p0 < nl && (buf_byte(buf, p0) == 34 || buf_byte(buf, p0) == 39)) ? p0 + 1 : p0 in
+     let ln = iterate(bnd_copy_imp_step, 500, 0, imp, buf, p1 | (nl << 32)) >> 1 in
      let _ext = (ln >= 3 && buf_byte(imp, ln - 3) == 46 && buf_byte(imp, ln - 2) == 103 && buf_byte(imp, ln - 1) == 115) ?
        buf_set_byte(imp, ln, 0) : (buf_set_byte(imp + ln, 0, 46) + buf_set_byte(imp + ln, 1, 103) + buf_set_byte(imp + ln, 2, 115) + buf_set_byte(imp + ln, 3, 0)) in
      let fd = sys_openat(-100, imp + (_ext & 0), 131072, 0) in
      fd >= 0 ? (let _c = sys_close(fd) in bnd_add_mod(m, imp) + (_c & 0)) :
-     (buf_byte(imp, 0) == 115 && buf_byte(imp, 1) == 116 && buf_byte(imp, 2) == 100 && buf_byte(imp, 3) == 47) ? (
+     let r_std = (buf_byte(imp, 0) == 115 && buf_byte(imp, 1) == 116 && buf_byte(imp, 2) == 100 && buf_byte(imp, 3) == 47) ? (
        let alt = o_tmp(m) + 1536 in
        let _pw = wr_u64_le(alt, 0, 8391173024907027827) +
              wr_u64_le(alt, 0 + 8, 8315665150698156077) +
@@ -831,8 +833,21 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
              wr_u64_le(alt, 0 + 24, 52172886996083) in
        let _cp = mem_copy(alt + 30 + (_pw & 0), imp + 4, (ln - 4) + 5) in
        let fd2 = sys_openat(-100, alt + (_cp & 0), 131072, 0) in
-       fd2 >= 0 ? (let _c2 = sys_close(fd2) in bnd_add_mod(m, alt) + (_c2 & 0)) : 0
-     ) : 0) : 0 in
+       fd2 >= 0 ? (let _c2 = sys_close(fd2) in bnd_add_mod(m, alt) + 1 + (_c2 & 0)) : 0
+     ) : 0 in
+     r_std > 0 ? r_std : (
+       let cidx = rd_u64_le(m + 6354440, 0) in
+       let cpath = m + 6320128 + cidx * 512 in
+       let clen = cstr_len(cpath) in
+       let dlen = clen > 0 ? iterate(v2_basename_step, clen, 0, cpath) : 0 in
+       dlen <= 0 ? 0 : (
+         let rel = o_tmp(m) + 1536 in
+         let _cp1 = mem_copy(rel, cpath, dlen) in
+         let _cp2 = cstr_cat_into(rel, dlen, imp, 511) in
+         let fd3 = sys_openat(-100, rel + ((_cp1 + _cp2) & 0), 131072, 0) in
+         fd3 >= 0 ? (let _c3 = sys_close(fd3) in bnd_add_mod(m, rel) + (_c3 & 0)) : 0
+       )
+     )) : 0 in
   (nl < sz ? nl + 1 : sz) + (_r & 0);
 
 // ---- compact pure-GS effect(...) lowering + auto-CLI flag helpers ----
@@ -1081,9 +1096,10 @@ fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
 effect(mmap, openat, read, close, fstat)
 fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
   i >= rd_u64_le(m + 6320000, 0) ? st :
+  let _ci = wr_u64_le(m + 6354440, 0, i) in
   let sz = read_file_and_hash(m, m + 6320128 + i * 512) in
-  sz <= 0 ? st :
-  iterate(bnd_scan_imports_step, 8192, 0, m, sz) + (st & 0);
+  sz <= 0 ? (st + (_ci & 0)) :
+  iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
 
 effect(mmap, openat, read, write, close, fstat)
 fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
