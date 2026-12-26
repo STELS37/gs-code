@@ -177,7 +177,15 @@ fn pk_round_step(acc:int, r:int, kb:int) -> int =
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
-fn keccak_f1600(b:int) -> int = iterate(pk_round_step, 24, 0, b);
+fn pk_round_4x(acc:int, r4:int, b:int) -> int =
+  let r = r4 * 4 in
+  let a0 = pk_round_step(acc, r, b) in
+  let a1 = pk_round_step(a0, r + 1, b) in
+  let a2 = pk_round_step(a1, r + 2, b) in
+  pk_round_step(a2, r + 3, b);
+
+effect(mmap)
+fn keccak_f1600(b:int) -> int = iterate(pk_round_4x, 6, 0, b);
 
 effect(mmap)
 fn pk_copy_msg_step(acc:int, i:int, b:int) -> int =

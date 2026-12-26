@@ -255,7 +255,15 @@ fn pk_round_step(acc:int, r:int, kb:int) -> int =
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
-fn pv_keccak_f1600(b:int) -> int = iterate(pk_round_step, 24, 0, b);
+fn pk_round_4x(acc:int, r4:int, b:int) -> int =
+  let r = r4 * 4 in
+  let a0 = pk_round_step(acc, r, b) in
+  let a1 = pk_round_step(a0, r + 1, b) in
+  let a2 = pk_round_step(a1, r + 2, b) in
+  pk_round_step(a2, r + 3, b);
+
+effect(mmap)
+fn pv_keccak_f1600(b:int) -> int = iterate(pk_round_4x, 6, 0, b);
 
 effect(mmap)
 fn pv_s256_xor_step(acc:int, i:int, kscr:int, src:int) -> int =
@@ -293,15 +301,19 @@ fn pv_s256_out_step(acc:int, i:int, kscr:int, out:int) -> int =
   let _s = pk_sb(out, i, pk_u8(kscr, i)) in
   acc + (_s & 0);
 
+effect(mmap)
+fn pv_zero_u64_step(acc:int, w:int, b:int) -> int =
+  acc + (buf_set_u64(b, w * 8, 0) & 0);
+
 // Full multi-block FIPS 202 SHAKE256 (rate=136, suffix=0x1F, out_len<=136).
 effect(mmap)
 fn pv_shake256(in_buf:int, in_len:int, out_buf:int, out_len:int, kscr:int) -> int =
   let _rc = pk_init_rc(kscr) in
-  let _z0 = iterate(pk_zero_step, 200, 0, kscr) in
+  let _z0 = iterate(pv_zero_u64_step, 25, 0, kscr) in
   let full = in_len / 136 in
   let rem = in_len - full * 136 in
   let _af = full > 0 ? iterate(pv_s256_abs_blk, full, 0, kscr, in_buf) : 0 in
-  let _zt = iterate(pk_zero_step, 136, 0, kscr + 640) in
+  let _zt = iterate(pv_zero_u64_step, 17, 0, kscr + 640) in
   let _ct = rem > 0 ? iterate(pv_copy_step, rem, kscr + 640, in_buf + full * 136) : 0 in
   let _p0 = pk_sb(kscr, 640 + rem, 31) in
   let _p1 = pk_sb(kscr, 640 + 135, pk_u8(kscr, 640 + 135) ^ 128) in
@@ -336,6 +348,11 @@ fn pv_cc_dround(st:int, i:int) -> int =
   let z7 = pv_cc_qr64(st, 24, 32, 72, 112) in
   st + ((z0+z1+z2+z3+z4+z5+z6+z7+i) & 0);
 
+effect(mmap)
+fn pv_cc_dround2x(st:int, i:int) -> int =
+  let s1 = pv_cc_dround(st, i * 2) in
+  pv_cc_dround(s1, i * 2 + 1);
+
 // RFC 8439 ChaCha20 block (96-bit nonce = 0 || epoch_le32 || seq_le32)
 effect(mmap)
 fn pv_chacha20_block(key:int, ctr:int, epoch:int, seq:int, scr:int, out:int) -> int =
@@ -361,7 +378,7 @@ fn pv_chacha20_block(key:int, ctr:int, epoch:int, seq:int, scr:int, out:int) -> 
             buf_set_u64(wst, 80, buf_u64(ist, 80)) + buf_set_u64(wst, 88, buf_u64(ist, 88))) & 0 in
   let c2 = (buf_set_u64(wst, 96, buf_u64(ist, 96)) + buf_set_u64(wst, 104, 0) +
             buf_set_u64(wst, 112, buf_u64(ist, 112)) + buf_set_u64(wst, 120, buf_u64(ist, 120))) & 0 in
-  let _r = iterate(pv_cc_dround, 10, wst) in
+  let _r = iterate(pv_cc_dround2x, 5, wst) in
   let o0 = (buf_set_u64(out, 0, pv_u32(buf_u64(ist, 0) + buf_u64(wst, 0)) | (pv_u32(buf_u64(ist, 8) + buf_u64(wst, 8)) << 32)) +
             buf_set_u64(out, 8, pv_u32(buf_u64(ist, 16) + buf_u64(wst, 16)) | (pv_u32(buf_u64(ist, 24) + buf_u64(wst, 24)) << 32)) +
             buf_set_u64(out, 16, pv_u32(buf_u64(ist, 32) + buf_u64(wst, 32)) | (pv_u32(buf_u64(ist, 40) + buf_u64(wst, 40)) << 32)) +
