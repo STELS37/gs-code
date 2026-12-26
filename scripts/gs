@@ -27,7 +27,7 @@ Commands:
   o32          Sub-10ms .o32 backend emit & incremental ELF64 relinker (compile|compile-verify|build|verify|link|link-sec|link-verify)
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs)
-  apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
+  apps         Verify supply-chain & runtime via native bootstrap/gs-seed.x86_64.elf
   init         Scaffold a pure-GS zero-libc project (pure-GS scripts/pure-gs/gs_init.gs)
   build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
   run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via scripts/gs-run.sh
@@ -1224,7 +1224,7 @@ case "$CMD" in
     exec env -i PATH="" "$_p_elf" --root "$ROOT" --manifest "$_p_dir/manifest_3775.tsv" --tmp-dir "$ROOT/.gs-cache" "$@"
     ;;
   apps)
-    exec_target "$SCRIPTS_DIR/verify-pure-gs-revolution.sh" "$@"
+    exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" supply-chain-verify "$ROOT"
     ;;
   new-service)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_new_service.elf" "$@"

@@ -8,7 +8,6 @@ on:
       - "selfhost-pure-gs/**"
       - "apps/pure-gs/**"
       - "scripts/pure-gs/gs_build_pure_gs.gs"
-      - "scripts/verify-pure-gs-revolution.sh"
       - "scripts/gs-run.sh"
       - "scripts/pure-gs/gs_self_test.gs"
       - "scripts/pure-gs/gs_doctor.gs"
@@ -20,7 +19,6 @@ on:
       - "selfhost-pure-gs/**"
       - "apps/pure-gs/**"
       - "scripts/pure-gs/gs_build_pure_gs.gs"
-      - "scripts/verify-pure-gs-revolution.sh"
       - "scripts/gs-run.sh"
       - "scripts/pure-gs/gs_self_test.gs"
       - "scripts/pure-gs/gs_doctor.gs"
@@ -42,7 +40,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify Pure-GS S1-S5 fixpoint, 5 native ELF64 guards, and all apps (0 Python, 0 Node, 0 awk, 0 libc)
-        run: sh scripts/verify-pure-gs-revolution.sh --no-cas
+        run: env -i PATH="" ./bootstrap/gs-seed.x86_64.elf supply-chain-verify .
 
       - name: Exhaustive 49-test fail-closed native control-plane matrix
         run: |

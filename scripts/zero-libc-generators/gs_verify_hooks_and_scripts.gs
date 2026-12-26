@@ -159,17 +159,16 @@ fn emit_summary(checked:int, exec_ok:int, sb_ok:int, forb:int, total_bytes:int, 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_verify_dir(root_fd:int, b:int) -> int =
   let valid = (root_fd >= 0 || root_fd == 0 - 100) ? 1 : 0 in
-  let r0 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/verify-pure-gs-revolution.sh\0", 0, 0), b) : 0 in
   let r1 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/gs-run.sh\0", 0, 0), b) : 0 in
   let r3 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/pure-gs/gs_self_test.gs\0", 0, 0), b) : 0 in
   let r6 = valid == 1 ? check_script_fd(sys_openat(root_fd, ".githooks/pre-commit\0", 0, 0), b) : 0 in
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
-  let chk = res_chk(r0)+res_chk(r1)+res_chk(r3)+res_chk(r6) in
-  let eok = res_eok(r0)+res_eok(r1)+res_eok(r3)+res_eok(r6) in
-  let sok = res_sok(r0)+res_sok(r1)+res_sok(r3)+res_sok(r6) in
-  let frb = res_hits(r0)+res_hits(r1)+res_hits(r3)+res_hits(r6) in
-  let fl  = res_fail(r0)+res_fail(r1)+res_fail(r3)+res_fail(r6)+(cl == 0 ? 0 : 1) in
-  let tb  = res_sz(r0)+res_sz(r1)+res_sz(r3)+res_sz(r6) in
+  let chk = res_chk(r1)+res_chk(r3)+res_chk(r6) in
+  let eok = res_eok(r1)+res_eok(r3)+res_eok(r6) in
+  let sok = res_sok(r1)+res_sok(r3)+res_sok(r6) in
+  let frb = res_hits(r1)+res_hits(r3)+res_hits(r6) in
+  let fl  = res_fail(r1)+res_fail(r3)+res_fail(r6)+(cl == 0 ? 0 : 1) in
+  let tb  = res_sz(r1)+res_sz(r3)+res_sz(r6) in
   emit_summary(chk, eok, sok, frb, tb, fl);
 
 effect(openat, read, write, close, mmap, exit_group)
