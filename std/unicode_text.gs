@@ -29,7 +29,6 @@ fn std_cc_is_bad_ctrl(b:int) -> int =
 // === begin std/unicode-nfc.gs ===
 // Canonical GS Standard Library: std/unicode-nfc (ABI v1)
 // Scalar contract facade matching src/selfhost/unicode-nfc.gs (no duplicated engine).
-import std/unicode
 
 fn std_nfc_hangul_sbase() -> int = 44032;
 fn std_nfc_hangul_scount() -> int = 11172;
@@ -41,7 +40,6 @@ fn std_nfc_is_hangul_syllable(c:int) -> int =
 // === begin std/unicode.gs ===
 // Canonical GS Standard Library: std/unicode (ABI v1)
 // Scalar contract facade matching src/selfhost/unicode.gs (no duplicated engine).
-import std/utf8
 
 fn std_unicode_max_scalar() -> int = 1114111;
 fn std_unicode_is_ascii(c:int) -> int = (c >= 0 && c < 128) ? 1 : 0;
@@ -71,7 +69,6 @@ fn std_unicode_is_bmp(c:int) -> int =
 //     s[2043]       : internal cursor (units consumed)
 import std/math
 import std/base64
-import std/utf8
 import std/json
 
 fn utf16_high_start() -> int = 55296;
@@ -175,8 +172,6 @@ fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
 // Scalar contract facade matching src/selfhost/utf8.gs plus strict RFC 3629
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
 import std/hdr_status
-import std/math
-import std/char-class
 
 fn std_utf8_valid_scalar(c:int) -> int =
   (c >= 0 && c <= 1114111 && (c < 55296 || c > 57343)) ? 1 : 0;

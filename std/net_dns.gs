@@ -8,9 +8,6 @@
 
 import std/hdr_status;
 import std/binary;
-import std/dns_hdr_flags;
-import std/dns_wire;
-import std/dns_rr_parse;
 
 // Preserved ABI v1 scalar facade
 fn std_dns_header_words() -> int = 48;
@@ -26,7 +23,7 @@ fn std_dns_qtype_valid(qtype:int) -> int =
 
 // Bounded DNS 12-byte header & section counts validator.
 // Reuses dns_flags_validate() and requires qdcount in [1..256], other counts in [0..256].
-fn std_dns_header_valid(flags:int, qdcount:int, ancount:int, nscount:int, arcount:int, avail:int) -> int =
+fn std_dns_header_valid(flags:int, qdcount:int, ancount:int, nscount:int, arcount:int, avail:int) -> int effect(mem) =
   dns_flags_validate(flags, avail) != gs_hdr_ok() ? gs_hdr_err1() :
   (qdcount < 1 || qdcount > 256) ? gs_hdr_err2() :
   (ancount < 0 || ancount > 256 || nscount < 0 || nscount > 256 || arcount < 0 || arcount > 256) ? gs_hdr_err3() :
@@ -596,7 +593,6 @@ fn std_dns_qname_bounds_check(ptr:int, len:int, off:int) -> int =
 // Validates avail >= 12, opcode in {0,1,2,4,5}, Z reserved bits (bits 6..4) == 0,
 // and rcode in 0..15.
 
-import std/hdr_status
 fn dns_flags_validate(flags: int, avail: int) -> int =
   let opcode = (flags >> 11) & 15 in
   let z = (flags >> 4) & 7 in
@@ -608,8 +604,6 @@ fn dns_flags_validate(flags: int, avail: int) -> int =
 // === end std/dns_hdr_flags.gs ===
 
 // === begin std/dns_rr_parse.gs ===
-import std/hdr_status
-import std/dns_wire
 // std/dns_rr_parse.gs — RFC 1035 DNS Resource Record Fixed-Tail Contract (Pure-GS)
 // Validates class IN(1)/CH(3)/ANY(255), TTL in [0..604800], A rdlen==4, AAAA rdlen==16, fits avail.
 
