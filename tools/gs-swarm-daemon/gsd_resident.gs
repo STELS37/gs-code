@@ -202,8 +202,29 @@ effect(mmap) fn gsd_write_atlas_prefix(dst:int) -> int =
   let p = gsd_emit_b(dst, p, 115) in
   gsd_emit_b(dst, p, 45);
 
-effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
-  let p = gsd_write_atlas_prefix(dst) in
+effect(mmap) fn gsd_write_atlas_prefix_primary(dst:int) -> int =
+  // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
+  let p = gsd_emit_b(dst, 0, 47) in
+  let p = gsd_emit_b(dst, p, 118) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 114) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 108) in
+  let p = gsd_emit_b(dst, p, 105) in
+  let p = gsd_emit_b(dst, p, 98) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 103) in
+  let p = gsd_emit_b(dst, p, 115) in
+  let p = gsd_emit_b(dst, p, 100) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 116) in
+  let p = gsd_emit_b(dst, p, 108) in
+  let p = gsd_emit_b(dst, p, 97) in
+  let p = gsd_emit_b(dst, p, 115) in
+  gsd_emit_b(dst, p, 45);
+
+effect(mmap) fn gsd_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
   kind == 0 ? (
     let p = gsd_emit_b(dst, p, 98) in
     let p = gsd_emit_b(dst, p, 111) in
@@ -278,10 +299,21 @@ effect(mmap, read) fn gsd_read_loop_step(tot:int, i:int, mem:int) -> int =
     n <= 0 ? (let u = gsd_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
   );
 
+effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int =
+  gsd_write_atlas_suffix(dst, gsd_write_atlas_prefix(dst), kind);
+
+effect(mmap, fs_ro, read, close) fn gsd_open_atlas_file(pbuf:int, kind:int) -> int =
+  let p0 = gsd_write_atlas_prefix_primary(pbuf) in
+  let u0 = gsd_write_atlas_suffix(pbuf, p0, kind) in
+  let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  fd0 >= 0 ? fd0 : (
+    let u1 = gsd_write_atlas_path(pbuf, kind) in
+    sys_openat(0 - 100, pbuf + (u1 & 0), 0, 0)
+  );
+
 effect(mmap, fs_ro, read, close) fn gsd_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
   let pbuf = mem + 1408 in
-  let u0 = gsd_write_atlas_path(pbuf, kind) in
-  let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let fd = gsd_open_atlas_file(pbuf, kind) in
   fd < 0 ? 0 : (
     let u1 = gsd_put_u64(mem, 704, fd) in
     let u2 = gsd_put_u64(mem, 712, dst) in
@@ -893,19 +925,23 @@ effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) ->
     gsd_mix62(gsd_mix62(h1 + ((rn + rc) & 0), tot), 2654435761)
   );
 
+effect(mmap, fs_ro, read, close) fn gsd_fp_atlas_kind(mem:int, h:int, ap:int, kind:int) -> int =
+  let p0 = gsd_write_atlas_prefix_primary(ap) in
+  let z0 = gsd_write_atlas_suffix(ap, p0, kind) in
+  let fd0 = sys_openat(0 - 100, ap + (z0 & 0), 0, 0) in
+  fd0 >= 0 ? (let c0 = sys_close(fd0) in gsd_fp_path(mem + (c0 & 0), h, ap)) : (
+    let z1 = gsd_write_atlas_path(ap, kind) in
+    gsd_fp_path(mem + (z1 & 0), h, ap)
+  );
+
 effect(mmap, fs_ro, read, close) fn gsd_atlas5_fp(mem:int) -> int =
   let ap = mem + 1408 in
   let h0 = 1469598103934665603 in
-  let z0 = gsd_write_atlas_path(ap, 0) in
-  let h1 = gsd_fp_path(mem + (z0 & 0), h0, ap) in
-  let z1 = gsd_write_atlas_path(ap, 1) in
-  let h2 = gsd_fp_path(mem + (z1 & 0), h1, ap) in
-  let z2 = gsd_write_atlas_path(ap, 2) in
-  let h3 = gsd_fp_path(mem + (z2 & 0), h2, ap) in
-  let z3 = gsd_write_atlas_path(ap, 3) in
-  let h4 = gsd_fp_path(mem + (z3 & 0), h3, ap) in
-  let z4 = gsd_write_atlas_path(ap, 4) in
-  gsd_fp_path(mem + (z4 & 0), h4, ap);
+  let h1 = gsd_fp_atlas_kind(mem, h0, ap, 0) in
+  let h2 = gsd_fp_atlas_kind(mem, h1, ap, 1) in
+  let h3 = gsd_fp_atlas_kind(mem, h2, ap, 2) in
+  let h4 = gsd_fp_atlas_kind(mem, h3, ap, 3) in
+  gsd_fp_atlas_kind(mem, h4, ap, 4);
 
 effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int =
   gsd_fp_path(mem, 1469598103934665603, mem + 1600);

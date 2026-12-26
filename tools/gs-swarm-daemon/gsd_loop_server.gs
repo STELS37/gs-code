@@ -2500,8 +2500,29 @@ effect(mmap) fn gsa_write_atlas_prefix(dst:int) -> int =
   let p = gsa_emit_b(dst, p, 115) in
   gsa_emit_b(dst, p, 45);
 
-effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int =
-  let p = gsa_write_atlas_prefix(dst) in
+effect(mmap) fn gsa_write_atlas_prefix_primary(dst:int) -> int =
+  // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
+  let p = gsa_emit_b(dst, 0, 47) in
+  let p = gsa_emit_b(dst, p, 118) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 114) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 108) in
+  let p = gsa_emit_b(dst, p, 105) in
+  let p = gsa_emit_b(dst, p, 98) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 103) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 100) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 116) in
+  let p = gsa_emit_b(dst, p, 108) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 115) in
+  gsa_emit_b(dst, p, 45);
+
+effect(mmap) fn gsa_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
   kind == 0 ? (
     let p = gsa_emit_b(dst, p, 98) in
     let p = gsa_emit_b(dst, p, 111) in
@@ -2576,10 +2597,21 @@ effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
     n <= 0 ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
   );
 
+effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int =
+  gsa_write_atlas_suffix(dst, gsa_write_atlas_prefix(dst), kind);
+
+effect(mmap, fs_ro, read, close) fn gsa_open_atlas_file(pbuf:int, kind:int) -> int =
+  let p0 = gsa_write_atlas_prefix_primary(pbuf) in
+  let u0 = gsa_write_atlas_suffix(pbuf, p0, kind) in
+  let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  fd0 >= 0 ? fd0 : (
+    let u1 = gsa_write_atlas_path(pbuf, kind) in
+    sys_openat(0 - 100, pbuf + (u1 & 0), 0, 0)
+  );
+
 effect(mmap, fs_ro, read, close) fn gsa_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
   let pbuf = mem + 1408 in
-  let u0 = gsa_write_atlas_path(pbuf, kind) in
-  let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let fd = gsa_open_atlas_file(pbuf, kind) in
   fd < 0 ? 0 : (
     let u1 = gsa_put_u64(mem, 704, fd) in
     let u2 = gsa_put_u64(mem, 712, dst) in
