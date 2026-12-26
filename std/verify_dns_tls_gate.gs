@@ -427,7 +427,26 @@ fn chk_dns_caa_tlsa_x509_eku_bc() -> int =
            (x509_bc_ca_pathlen_ok(1, 1, 17) == 0 && x509_bc_ca_pathlen_ok(1, 1, -1) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_dns_dsdk_svcb_x509_nc_sign() -> int =
+  let c1 = (std_dns_ds_dnskey_pair_ok(13, 13, 2, 257) == 1 ? 1 : 0) +
+           (std_dns_ds_dnskey_pair_ok(13, 14, 2, 257) == 0 ? 1 : 0) +
+           (std_dns_ds_dnskey_pair_ok(13, 13, 1, 257) == 0 ? 1 : 0) +
+           (std_dns_ds_dnskey_pair_ok(5, 5, 2, 257) == 0 && std_dns_ds_dnskey_pair_ok(13, 13, 4, 0) == 0 ? 1 : 0) in
+  let c2 = (std_dns_svcb_prio_alpn_ok(0, 0, 0, 0) == 1 ? 1 : 0) +
+           (std_dns_svcb_prio_alpn_ok(0, 2, 0, 0) == 0 ? 1 : 0) +
+           (std_dns_svcb_prio_alpn_ok(1, 6, 1, 1) == 1 ? 1 : 0) +
+           (std_dns_svcb_prio_alpn_ok(0, 0, 1, 0) == 0 && std_dns_svcb_prio_alpn_ok(1, 256, 0, 0) == 0 ? 1 : 0) in
+  let c3 = (x509_nc_perm_excl_match_ok(2, 0, 3, 0) == 1 ? 1 : 0) +
+           (x509_nc_perm_excl_match_ok(2, 2, 3, 1) == 0 ? 1 : 0) +
+           (x509_nc_perm_excl_match_ok(4, 0, 3, 0) == 0 ? 1 : 0) +
+           (x509_nc_perm_excl_match_ok(0, 0, 1, 0) == 1 ? 1 : 0) in
+  let c4 = (x509_ku_bc_sign_ok(0, 128) == 1 ? 1 : 0) +
+           (x509_ku_bc_sign_ok(0, 4) == 0 ? 1 : 0) +
+           (x509_ku_bc_sign_ok(1, 6) == 1 ? 1 : 0) +
+           (x509_ku_bc_sign_ok(1, 4) == 0 && x509_ku_bc_sign_ok(1, 2) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 350 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 366 in
   sys_exit(total == expected ? 0 : (expected - total));

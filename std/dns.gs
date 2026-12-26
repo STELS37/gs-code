@@ -357,3 +357,14 @@ fn std_dns_tlsa_dane_matrix_ok(usage:int, selector:int, matching:int, digest_len
   (usage < 0 || usage > 3 || selector < 0 || selector > 1) ? 0 :
   (matching == 1 && digest_len == 32) ? 1 :
   (matching == 2 && digest_len == 48) ? 1 : 0;
+
+// RFC 4034/8624 DS/DNSKEY algorithm & digest policy pair check (SHA-256=2, SHA-384=4; modern algs).
+fn std_dns_ds_dnskey_pair_ok(ds_alg:int, dk_alg:int, ds_digest:int, dk_flags:int) -> int =
+  (ds_alg != dk_alg || (dk_flags & 256) == 0) ? 0 :
+  (ds_digest != 2 && ds_digest != 4) ? 0 :
+  (ds_alg == 8 || ds_alg == 13 || ds_alg == 14 || ds_alg == 15 || ds_alg == 16) ? 1 : 0;
+
+// RFC 9460 SVCB/HTTPS SvcPriority & ALPN/hint consistency check.
+fn std_dns_svcb_prio_alpn_ok(svc_priority:int, alpn_len:int, has_ipv4hint:int, has_ipv6hint:int) -> int =
+  (svc_priority < 0 || svc_priority > 65535 || alpn_len < 0 || alpn_len > 255) ? 0 :
+  (svc_priority == 0) ? ((alpn_len == 0 && has_ipv4hint == 0 && has_ipv6hint == 0) ? 1 : 0) : 1;

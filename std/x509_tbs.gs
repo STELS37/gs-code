@@ -235,3 +235,13 @@ fn x509_bc_ca_pathlen_ok(is_ca:int, has_pathlen:int, pathlen_val:int) -> int =
   (is_ca == 0) ? ((has_pathlen == 0) ? 1 : 0) :
   (has_pathlen == 0) ? 1 :
   (pathlen_val >= 0 && pathlen_val <= 16) ? 1 : 0;
+
+// RFC 5280 NameConstraints permitted/excluded match & label-depth guard.
+fn x509_nc_perm_excl_match_ok(perm_labels:int, excl_labels:int, host_labels:int, excl_hit:int) -> int =
+  (excl_hit != 0 || perm_labels < 0 || excl_labels < 0 || host_labels < 1) ? 0 :
+  (host_labels >= perm_labels) ? 1 : 0;
+
+// RFC 5280 KeyUsage vs BasicConstraints keyCertSign (4) / cRLSign (2) consistency guard.
+fn x509_ku_bc_sign_ok(is_ca:int, ku_bits:int) -> int =
+  (is_ca == 0) ? (((ku_bits & 4) == 0) ? 1 : 0) :
+  ((ku_bits & 4) != 0 && (ku_bits & 2) != 0) ? 1 : 0;
