@@ -422,6 +422,74 @@ effect(mmap) fn uv_parse_ipv4_port(sa:int, s:int) -> int =
    w28_pvpn_wr64(sa, 8, 0)) & 0;
 
 // Parse simple decimal CLI argument (e.g. packet count)
+// Strict \0-terminated CLI helpers for --ep <ipv4> <port_a> <port_b> (fail-closed rc=64)
+effect(mmap) fn uv_is_flag_ep(s:int) -> int =
+  s == 0 ? 0 :
+  ((buf_byte(s, 0) & 255) == 45 &&
+   (buf_byte(s, 1) & 255) == 45 &&
+   (buf_byte(s, 2) & 255) == 101 &&
+   (buf_byte(s, 3) & 255) == 112 &&
+   (buf_byte(s, 4) & 255) == 0) ? 1 : 0;
+
+effect(mmap) fn uv_parse_port_strict(s:int) -> int =
+  s == 0 ? 0 :
+  let st = iterate(uv_parse_uint_step, 6, 0, s) in
+  let pos = (st >> 32) & 255 in
+  let port = st & 4294967295 in
+  (pos == 0 || pos > 5 || (buf_byte(s, pos) & 255) != 0 || port <= 0 || port > 65535) ? 0 : port;
+
+effect(mmap) fn uv_parse_ipv4_ep(sa:int, s:int, port:int) -> int =
+  (s == 0 || port <= 0 || port > 65535) ? 64 :
+  let st0 = iterate(uv_parse_uint_step, 4, 0, s) in
+  let p0 = (st0 >> 32) & 255 in let o0 = st0 & 4294967295 in
+  (p0 == 0 || o0 > 255 || (buf_byte(s, p0) & 255) != 46) ? 64 :
+  let st1 = iterate(uv_parse_uint_step, 4, (p0 + 1) << 32, s) in
+  let p1 = (st1 >> 32) & 255 in let o1 = st1 & 4294967295 in
+  (p1 == p0 + 1 || o1 > 255 || (buf_byte(s, p1) & 255) != 46) ? 64 :
+  let st2 = iterate(uv_parse_uint_step, 4, (p1 + 1) << 32, s) in
+  let p2 = (st2 >> 32) & 255 in let o2 = st2 & 4294967295 in
+  (p2 == p1 + 1 || o2 > 255 || (buf_byte(s, p2) & 255) != 46) ? 64 :
+  let st3 = iterate(uv_parse_uint_step, 4, (p2 + 1) << 32, s) in
+  let p3 = (st3 >> 32) & 255 in let o3 = st3 & 4294967295 in
+  (p3 == p2 + 1 || o3 > 255 || (buf_byte(s, p3) & 255) != 0) ? 64 :
+  (w28_pvpn_sb(sa, 0, 2) + w28_pvpn_sb(sa, 1, 0) +
+   w28_pvpn_sb(sa, 2, (port >> 8) & 255) + w28_pvpn_sb(sa, 3, port & 255) +
+   w28_pvpn_sb(sa, 4, o0) + w28_pvpn_sb(sa, 5, o1) + w28_pvpn_sb(sa, 6, o2) + w28_pvpn_sb(sa, 7, o3) +
+   w28_pvpn_wr64(sa, 8, 0)) & 0;
+
+effect(mmap, write, exit_group)
+fn uv_fail_cli(mem:int) -> int =
+  let o = mem + 2048 in
+  // "WHAT: bad CLI\nWHY: invalid flag/ip/port\nFIX: --ep <ip4> <pa> <pb>\n" (66 B)
+  let h =
+    w28_pvpn_sb(o, 0, 87) + w28_pvpn_sb(o, 1, 72) + w28_pvpn_sb(o, 2, 65) + w28_pvpn_sb(o, 3, 84) +
+    w28_pvpn_sb(o, 4, 58) + w28_pvpn_sb(o, 5, 32) + w28_pvpn_sb(o, 6, 98) + w28_pvpn_sb(o, 7, 97) +
+    w28_pvpn_sb(o, 8, 100) + w28_pvpn_sb(o, 9, 32) + w28_pvpn_sb(o, 10, 67) + w28_pvpn_sb(o, 11, 76) +
+    w28_pvpn_sb(o, 12, 73) + w28_pvpn_sb(o, 13, 10) + w28_pvpn_sb(o, 14, 87) + w28_pvpn_sb(o, 15, 72) +
+    w28_pvpn_sb(o, 16, 89) + w28_pvpn_sb(o, 17, 58) + w28_pvpn_sb(o, 18, 32) + w28_pvpn_sb(o, 19, 105) +
+    w28_pvpn_sb(o, 20, 110) + w28_pvpn_sb(o, 21, 118) + w28_pvpn_sb(o, 22, 97) + w28_pvpn_sb(o, 23, 108) +
+    w28_pvpn_sb(o, 24, 105) + w28_pvpn_sb(o, 25, 100) + w28_pvpn_sb(o, 26, 32) + w28_pvpn_sb(o, 27, 102) +
+    w28_pvpn_sb(o, 28, 108) + w28_pvpn_sb(o, 29, 97) + w28_pvpn_sb(o, 30, 103) + w28_pvpn_sb(o, 31, 47) +
+    w28_pvpn_sb(o, 32, 105) + w28_pvpn_sb(o, 33, 112) + w28_pvpn_sb(o, 34, 47) + w28_pvpn_sb(o, 35, 112) +
+    w28_pvpn_sb(o, 36, 111) + w28_pvpn_sb(o, 37, 114) + w28_pvpn_sb(o, 38, 116) + w28_pvpn_sb(o, 39, 10) +
+    w28_pvpn_sb(o, 40, 70) + w28_pvpn_sb(o, 41, 73) + w28_pvpn_sb(o, 42, 88) + w28_pvpn_sb(o, 43, 58) +
+    w28_pvpn_sb(o, 44, 32) + w28_pvpn_sb(o, 45, 45) + w28_pvpn_sb(o, 46, 45) + w28_pvpn_sb(o, 47, 101) +
+    w28_pvpn_sb(o, 48, 112) + w28_pvpn_sb(o, 49, 32) + w28_pvpn_sb(o, 50, 60) + w28_pvpn_sb(o, 51, 105) +
+    w28_pvpn_sb(o, 52, 112) + w28_pvpn_sb(o, 53, 52) + w28_pvpn_sb(o, 54, 62) + w28_pvpn_sb(o, 55, 32) +
+    w28_pvpn_sb(o, 56, 60) + w28_pvpn_sb(o, 57, 112) + w28_pvpn_sb(o, 58, 97) + w28_pvpn_sb(o, 59, 62) +
+    w28_pvpn_sb(o, 60, 32) + w28_pvpn_sb(o, 61, 60) + w28_pvpn_sb(o, 62, 112) + w28_pvpn_sb(o, 63, 98) +
+    w28_pvpn_sb(o, 64, 62) + w28_pvpn_sb(o, 65, 10) in
+  let _w = sys_write(2, o, 66 + (h & 0)) in
+  sys_exit(64 + (_w & 0));
+
+effect(mmap) fn uv_setup_ep_pair(sa_a:int, sa_b:int, ip_s:int, pa_s:int, pb_s:int) -> int =
+  let pa = uv_parse_port_strict(pa_s) in
+  let pb = uv_parse_port_strict(pb_s) in
+  (pa == 0 || pb == 0 || pa == pb) ? 64 :
+  let ra = uv_parse_ipv4_ep(sa_a, ip_s, pa) in
+  let rb = uv_parse_ipv4_ep(sa_b, ip_s, pb) in
+  (ra != 0 || rb != 0) ? 64 : 0;
+
 effect(mmap) fn uv_parse_dec_arg(s:int, defv:int) -> int =
   let st = iterate(uv_parse_uint_step, 10, 0, s) in
   let p = (st >> 32) & 255 in
@@ -1750,24 +1818,28 @@ fn adpi_recv_hs(fd:int, tb:int, dst:int) -> int =
 
 // Exact null-terminated CLI flag comparison (fail-closed against trailing garbage)
 fn uv_is_flag_adpi_e2e(a:int) -> int =
+  a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
    buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 97 && buf_byte(a, 7) == 100 &&
    buf_byte(a, 8) == 112 && buf_byte(a, 9) == 105 && buf_byte(a, 10) == 45 && buf_byte(a, 11) == 101 &&
    buf_byte(a, 12) == 50 && buf_byte(a, 13) == 101 && buf_byte(a, 14) == 0) ? 1 : 0;
 
 fn uv_is_flag_wan_e2e(a:int) -> int =
+  a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
    buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 119 && buf_byte(a, 7) == 97 &&
    buf_byte(a, 8) == 110 && buf_byte(a, 9) == 45 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 50 &&
    buf_byte(a, 12) == 101 && buf_byte(a, 13) == 0) ? 1 : 0;
 
 fn uv_is_flag_hs_e2e(a:int) -> int =
+  a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
    buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 104 && buf_byte(a, 7) == 115 &&
    buf_byte(a, 8) == 45 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 50 && buf_byte(a, 11) == 101 &&
    buf_byte(a, 12) == 0) ? 1 : 0;
 
 fn uv_is_flag_fd_bridge(a:int) -> int =
+  a == 0 ? 0 :
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
    buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 102 && buf_byte(a, 7) == 100 &&
    buf_byte(a, 8) == 45 && buf_byte(a, 9) == 98 && buf_byte(a, 10) == 114 && buf_byte(a, 11) == 105 &&
@@ -3082,15 +3154,23 @@ fn main(unused:int) -> int =
       ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
       let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
       (mode_ch == 114 && argc >= 3) ? uv_run_restart(mem + ((_dk + _wi) & 0), key1, path_ptr) :
-      let _cp = (mode_ch == 103 && argc >= 3) ? w28_pvpn_wr64(mem, 80, path_ptr) : 0 in
+      let is_g = (mode_ch == 103 && argc >= 3) ? 1 : 0 in
+      let is_ep = argc >= 2 ? uv_is_flag_ep(a1) : 0 in
+      (argc >= 2 && is_g == 0 && is_ep == 0) ? uv_fail_cli(mem) :
+      (is_ep == 1 && argc != 5) ? uv_fail_cli(mem) :
+      let _cp = is_g == 1 ? w28_pvpn_wr64(mem, 80, path_ptr) : 0 in
+      let sa_a = mem + 128 in
+      let sa_b = mem + 160 in
+      let ep_rc = is_ep == 1
+        ? uv_setup_ep_pair(sa_a, sa_b, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4))
+        : ((mk_sockaddr_lo(sa_a, 44701) + mk_sockaddr_lo(sa_b, 44702)) & 0) in
+      ep_rc != 0 ? uv_fail_cli(mem) :
       // 2. Bind both UDP loopback sockets before fork (zero race condition)
       let fd_a = sys_socket(2, 2, 0) in
       let fd_b = sys_socket(2, 2, 0) in
       (fd_a < 0 || fd_b < 0) ? sys_exit(12 + ((_dk + _wi + _cp) & 0)) : (
-        let sa_a = mem + 128 in
-        let sa_b = mem + 160 in
-        let ua = mk_sockaddr_lo(sa_a, 44701) in
-        let ub0 = mk_sockaddr_lo(sa_b, 44702) in
+        let ua = 0 in
+        let ub0 = 0 in
         let ba = sys_bind(fd_a, sa_a + (ua & 0), 16) in
         let bb = sys_bind(fd_b, sa_b + (ub0 & 0), 16) in
         let ca = sys_connect(fd_a, sa_b, 16) in
