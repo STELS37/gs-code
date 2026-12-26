@@ -1154,11 +1154,28 @@ case "$CMD" in
       _entry="$1"
       _out="$2"
       shift 2
-      if [ -x "$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf" ]; then
-        exec "$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf" "$_entry" "$_out" --resolve-imports "$@"
+      _inc_bin="$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf"
+      if [ ! -x "$_inc_bin" ]; then
+        _inc_src="$SCRIPTS_DIR/pure-gs/gs_incremental_build.gs"
+        _inc_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+        _inc_bin="$ROOT/.gs-cache/cas/gs_incremental_build.elf"
+        if [ ! -x "$_inc_bin" ] || [ "$_inc_src" -nt "$_inc_bin" ]; then
+          if [ ! -x "$_inc_seed" ] || [ ! -f "$_inc_src" ]; then
+            echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/gs_incremental_build.elf)" >&2
+            exit 1
+          fi
+          mkdir -p "$ROOT/.gs-cache/cas"
+          _inc_tmp="$_inc_bin.tmp.$"
+          env -i PATH="" "$_inc_seed" --det-compile "$_inc_src" "$_inc_tmp" --dep "$ROOT/std/arena.gs" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+            rm -f "$_inc_tmp"
+            echo "GS_UNIFIED_CLI=FAIL (compile failed: $_inc_src)" >&2
+            exit 1
+          }
+          chmod 755 "$_inc_tmp"
+          mv -f "$_inc_tmp" "$_inc_bin"
+        fi
       fi
-      echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/gs_incremental_build.elf)" >&2
-      exit 1
+      exec "$_inc_bin" "$_entry" "$_out" --resolve-imports "$@"
     fi
     if [ -x "$SCRIPTS_DIR/pure-gs/gs_build.elf" ]; then
       exec "$SCRIPTS_DIR/pure-gs/gs_build.elf" "$@"
