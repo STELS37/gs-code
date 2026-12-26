@@ -1199,6 +1199,28 @@
       "expected_result": "exit 0 and ALL_PROD_FRAME_SESSIONS=PASS apps=5/5",
       "real_failure_mode": "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch",
       "mandatory": true
+    },
+    {
+      "id": "test-multiarch-exec-slice",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/test-multiarch-exec-slice.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-exec-slice.py",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-exec-slice.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-MULTIARCH-WASM32-AARCH64-EXEC-SLICE det=2/2 wasm32=7/7",
+      "real_failure_mode": "wasm32-mvp WebAssembly i64 arithmetic/wraparound failure, aarch64-linux-elf64 qemu exit-code mismatch, non-deterministic emit, or premature target promotion in ci/platform-capabilities.json",
+      "mandatory": true
     }
   ]
 }
