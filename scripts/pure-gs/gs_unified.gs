@@ -1463,11 +1463,11 @@ effect(mmap) fn gu_mc_byte_step(acc:int, i:int, b:int) -> int =
   ) :
   ch == 10 ? (
     let llen = rd_u64_le(vctx, 24) in
+    let cur_t = rd_u64_le(vctx, 16) in
     let lnum = rd_u64_le(vctx, 8) + 1 in
     let _ln = wr_u64_le(vctx, 8, lnum) in
     let _rst = wr_u64_le(vctx, 16, 0) + wr_u64_le(vctx, 24, 0) in
     llen == 0 ? acc + ((_tb + _ln + _rst) & 0) : (
-      let cur_t = rd_u64_le(vctx, 16) in
       let rows = rd_u64_le(vctx, 32) in
       let exp_t = rd_u64_le(vctx, 48) in
       let _chk = rows == 0 ? (
