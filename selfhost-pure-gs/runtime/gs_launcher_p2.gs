@@ -744,7 +744,7 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_s5_and_write(m:int) -> int =
   let _wh = write_seg(s5_fd, hdr + (_h & 0), 48, m) in let _cp = write_seg(s5_fd, s4_out + 1048576 + (_wh & 0), s4_words * 4, m) in
   let s5_out_len = (_wh < 0 || _cp < 0) ? (let _c = sys_close(s5_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps5(m), s5_fd, m, 296) in
   let s5_out = rd64(m, 296) in let elf_len = (s5_out_len >= 960) ? rd_i32(s5_out, 4) : 0 in
-  (s5_out_len < 960 || rd_i32(s5_out, 0) != 1 || elf_len <= 176) ? die(S_ERR_S5(m), 1, m) :
+  (s5_out_len < 960 || rd_i32(s5_out, 0) != 1 || elf_len <= 176 || 256 + elf_len * 4 > s5_out_len) ? die(S_ERR_S5(m), 1, m) :
   let elf_buf = sys_mmap_rw(page_align(elf_len)) in
   (elf_buf < 0 && elf_buf >= -4095) ? die(S_ERR_MMAP(m), 1, m) :
   let _un = unpack_s5_elf(elf_buf, s5_out + 256, elf_len, m) in
