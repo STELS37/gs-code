@@ -6,9 +6,32 @@ fn wr_b(p:int, o:int, v:int) -> int =
   let rc = buf_set_byte(p, o, v & 255) in (rc >= 0) ? p : p;
 
 effect(mmap)
+fn rd32(p:int, o:int) -> int =
+  (buf_byte(p, o) & 255) |
+  ((buf_byte(p, o + 1) & 255) << 8) |
+  ((buf_byte(p, o + 2) & 255) << 16) |
+  ((buf_byte(p, o + 3) & 255) << 24);
+
+effect(mmap)
 fn rd_i32(p:int, o:int) -> int =
-  let u = bslice_get_u32_le(p, o) & 4294967295 in
+  let u = rd32(p, o) & 4294967295 in
   (u >= 2147483648) ? (u - 4294967296) : u;
+
+effect(mmap)
+fn wr32(p:int, o:int, v:int) -> int =
+  let p1 = wr_b(p, o, v) in
+  let p2 = wr_b(p1, o + 1, v >> 8) in
+  let p3 = wr_b(p2, o + 2, v >> 16) in
+  wr_b(p3, o + 3, v >> 24);
+
+effect(mmap)
+fn rd64(p:int, o:int) -> int =
+  (rd32(p, o) & 4294967295) | ((rd32(p, o + 4) & 4294967295) << 32);
+
+effect(mmap)
+fn wr64(p:int, o:int, v:int) -> int =
+  let p1 = wr32(p, o, v & 4294967295) in
+  wr32(p1, o + 4, (v >> 32) & 4294967295);
 
 // Layout offsets in m
 fn o_geo(m:int) -> int = m + 1024;
@@ -160,373 +183,373 @@ fn init_S_TMP_SFX(m:int) -> int =
 
 effect(mmap)
 fn init_S_USAGE(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8192, 1734439765) in
-  let _w1 = bslice_put_u32_le_ret(m, 8196, 1730165349) in
-  let _w2 = bslice_put_u32_le_ret(m, 8200, 1868783475) in
-  let _w3 = bslice_put_u32_le_ret(m, 8204, 1818849389) in
-  let _w4 = bslice_put_u32_le_ret(m, 8208, 1919180645) in
-  let _w5 = bslice_put_u32_le_ret(m, 8212, 1852403823) in
-  let _w6 = bslice_put_u32_le_ret(m, 8216, 1869823008) in
-  let _w7 = bslice_put_u32_le_ret(m, 8220, 1701016181) in
-  let _w8 = bslice_put_u32_le_ret(m, 8224, 1047750446) in
-  let _w9 = bslice_put_u32_le_ret(m, 8228, 1970224160) in
-  let _w10 = bslice_put_u32_le_ret(m, 8232, 1953853556) in
-  let _w11 = bslice_put_u32_le_ret(m, 8236, 1718379822) in
-  let _w12 = bslice_put_u32_le_ret(m, 8240, 1868243006) in
-  let _w13 = bslice_put_u32_le_ret(m, 8244, 1869182064) in
-  let _w14 = bslice_put_u32_le_ret(m, 8248, 6124398) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13+_w14) & 0);
+  let _w0 = wr32(m, 8192, 1734439765) in
+  let _w1 = wr32(m, 8196, 1730165349) in
+  let _w2 = wr32(m, 8200, 1868783475) in
+  let _w3 = wr32(m, 8204, 1818849389) in
+  let _w4 = wr32(m, 8208, 1919180645) in
+  let _w5 = wr32(m, 8212, 1852403823) in
+  let _w6 = wr32(m, 8216, 1869823008) in
+  let _w7 = wr32(m, 8220, 1701016181) in
+  let _w8 = wr32(m, 8224, 1047750446) in
+  let _w9 = wr32(m, 8228, 1970224160) in
+  let _w10 = wr32(m, 8232, 1953853556) in
+  let _w11 = wr32(m, 8236, 1718379822) in
+  let _w12 = wr32(m, 8240, 1868243006) in
+  let _w13 = wr32(m, 8244, 1869182064) in
+  let _w14 = wr32(m, 8248, 6124398) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13+_w14) & 0);
 effect(mmap)
 fn init_S_OPT_ORD(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8256, 1919888685) in
-  let _w1 = bslice_put_u32_le_ret(m, 8260, 1634625892) in
+  let _w0 = wr32(m, 8256, 1919888685) in
+  let _w1 = wr32(m, 8260, 1634625892) in
   let _w2 = wr_b(m, 8264, 108) in
   let _w3 = wr_b(m, 8265, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_REG(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8272, 1701981485) in
-  let _w1 = bslice_put_u32_le_ret(m, 8276, 1852795239) in
+  let _w0 = wr32(m, 8272, 1701981485) in
+  let _w1 = wr32(m, 8276, 1852795239) in
   let _w2 = wr_b(m, 8280, 115) in
   let _w3 = wr_b(m, 8281, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_SCA(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8288, 1668492589) in
-  let _w1 = bslice_put_u32_le_ret(m, 8292, 1918987361) in
+  let _w0 = wr32(m, 8288, 1668492589) in
+  let _w1 = wr32(m, 8292, 1918987361) in
   let _w2 = wr_b(m, 8296, 115) in
   let _w3 = wr_b(m, 8297, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_BM(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8304, 1868705069) in
-  let _w1 = bslice_put_u32_le_ret(m, 8308, 1831693423) in
-  let _w2 = bslice_put_u32_le_ret(m, 8312, 7041889) in m + ((_w0+_w1+_w2) & 0);
+  let _w0 = wr32(m, 8304, 1868705069) in
+  let _w1 = wr32(m, 8308, 1831693423) in
+  let _w2 = wr32(m, 8312, 7041889) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_OPT_GEO(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8320, 1701260589) in
+  let _w0 = wr32(m, 8320, 1701260589) in
   let _w1 = wr_b(m, 8324, 111) in
   let _w2 = wr_b(m, 8325, 0) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_OPT_SR(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8328, 1668492589) in
-  let _w1 = bslice_put_u32_le_ret(m, 8332, 1918987361) in
-  let _w2 = bslice_put_u32_le_ret(m, 8336, 1936028205) in
-  let _w3 = bslice_put_u32_le_ret(m, 8340, 7629941) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = wr32(m, 8328, 1668492589) in
+  let _w1 = wr32(m, 8332, 1918987361) in
+  let _w2 = wr32(m, 8336, 1936028205) in
+  let _w3 = wr32(m, 8340, 7629941) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_RR(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8344, 1701981485) in
-  let _w1 = bslice_put_u32_le_ret(m, 8348, 1852795239) in
-  let _w2 = bslice_put_u32_le_ret(m, 8352, 1936028205) in
-  let _w3 = bslice_put_u32_le_ret(m, 8356, 7629941) in m + ((_w0+_w1+_w2+_w3) & 0);
+  let _w0 = wr32(m, 8344, 1701981485) in
+  let _w1 = wr32(m, 8348, 1852795239) in
+  let _w2 = wr32(m, 8352, 1936028205) in
+  let _w3 = wr32(m, 8356, 7629941) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_ZO(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8360, 1702505773) in
-  let _w1 = bslice_put_u32_le_ret(m, 8364, 1865248626) in
-  let _w2 = bslice_put_u32_le_ret(m, 8368, 1684369015) in
+  let _w0 = wr32(m, 8360, 1702505773) in
+  let _w1 = wr32(m, 8364, 1865248626) in
+  let _w2 = wr32(m, 8368, 1684369015) in
   let _w3 = wr_b(m, 8372, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_NI(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8376, 1869491501) in
-  let _w1 = bslice_put_u32_le_ret(m, 8380, 1869834541) in
-  let _w2 = bslice_put_u32_le_ret(m, 8384, 1702125932) in
+  let _w0 = wr32(m, 8376, 1869491501) in
+  let _w1 = wr32(m, 8380, 1869834541) in
+  let _w2 = wr32(m, 8384, 1702125932) in
   let _w3 = wr_b(m, 8388, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_CLI(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8392, 1818438957) in
+  let _w0 = wr32(m, 8392, 1818438957) in
   let _w1 = wr_b(m, 8396, 105) in
   let _w2 = wr_b(m, 8397, 0) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_OPT_WR(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8400, 1769418029) in
-  let _w1 = bslice_put_u32_le_ret(m, 8404, 1915577700) in
+  let _w0 = wr32(m, 8400, 1769418029) in
+  let _w1 = wr32(m, 8404, 1915577700) in
   let _w2 = wr_b(m, 8408, 112) in
   let _w3 = wr_b(m, 8409, 99) in
   let _w4 = wr_b(m, 8410, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_OPT_FD(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8416, 2037591341) in
-  let _w1 = bslice_put_u32_le_ret(m, 8420, 1936076147) in
-  let _w2 = bslice_put_u32_le_ret(m, 8424, 1919509549) in
+  let _w0 = wr32(m, 8416, 2037591341) in
+  let _w1 = wr32(m, 8420, 1936076147) in
+  let _w2 = wr32(m, 8424, 1919509549) in
   let _w3 = wr_b(m, 8428, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_CR(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8432, 2037591341) in
-  let _w1 = bslice_put_u32_le_ret(m, 8436, 1919102323) in
-  let _w2 = bslice_put_u32_le_ret(m, 8440, 1869901945) in
+  let _w0 = wr32(m, 8432, 2037591341) in
+  let _w1 = wr32(m, 8436, 1919102323) in
+  let _w2 = wr32(m, 8440, 1869901945) in
   let _w3 = wr_b(m, 8444, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_EM(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8448, 1717906733) in
-  let _w1 = bslice_put_u32_le_ret(m, 8452, 1952671078) in
-  let _w2 = bslice_put_u32_le_ret(m, 8456, 1935764781) in
+  let _w0 = wr32(m, 8448, 1717906733) in
+  let _w1 = wr32(m, 8452, 1952671078) in
+  let _w2 = wr32(m, 8456, 1935764781) in
   let _w3 = wr_b(m, 8460, 107) in
   let _w4 = wr_b(m, 8461, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_MISS_ORD(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8464, 1936943437) in
-  let _w1 = bslice_put_u32_le_ret(m, 8468, 543649385) in
-  let _w2 = bslice_put_u32_le_ret(m, 8472, 1970037110) in
-  let _w3 = bslice_put_u32_le_ret(m, 8476, 1868963941) in
-  let _w4 = bslice_put_u32_le_ret(m, 8480, 757932146) in
-  let _w5 = bslice_put_u32_le_ret(m, 8484, 1768190575) in
-  let _w6 = bslice_put_u32_le_ret(m, 8488, 7102830) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
+  let _w0 = wr32(m, 8464, 1936943437) in
+  let _w1 = wr32(m, 8468, 543649385) in
+  let _w2 = wr32(m, 8472, 1970037110) in
+  let _w3 = wr32(m, 8476, 1868963941) in
+  let _w4 = wr32(m, 8480, 757932146) in
+  let _w5 = wr32(m, 8484, 1768190575) in
+  let _w6 = wr32(m, 8488, 7102830) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
 effect(mmap)
 fn init_S_MISS_REG(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8496, 1936943437) in
-  let _w1 = bslice_put_u32_le_ret(m, 8500, 543649385) in
-  let _w2 = bslice_put_u32_le_ret(m, 8504, 1970037110) in
-  let _w3 = bslice_put_u32_le_ret(m, 8508, 1868963941) in
-  let _w4 = bslice_put_u32_le_ret(m, 8512, 757932146) in
-  let _w5 = bslice_put_u32_le_ret(m, 8516, 1768383858) in
-  let _w6 = bslice_put_u32_le_ret(m, 8520, 7564911) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
+  let _w0 = wr32(m, 8496, 1936943437) in
+  let _w1 = wr32(m, 8500, 543649385) in
+  let _w2 = wr32(m, 8504, 1970037110) in
+  let _w3 = wr32(m, 8508, 1868963941) in
+  let _w4 = wr32(m, 8512, 757932146) in
+  let _w5 = wr32(m, 8516, 1768383858) in
+  let _w6 = wr32(m, 8520, 7564911) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
 effect(mmap)
 fn init_S_MISS_SCA(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8528, 1936943437) in
-  let _w1 = bslice_put_u32_le_ret(m, 8532, 543649385) in
-  let _w2 = bslice_put_u32_le_ret(m, 8536, 1970037110) in
-  let _w3 = bslice_put_u32_le_ret(m, 8540, 1868963941) in
-  let _w4 = bslice_put_u32_le_ret(m, 8544, 757932146) in
-  let _w5 = bslice_put_u32_le_ret(m, 8548, 1818321779) in
-  let _w6 = bslice_put_u32_le_ret(m, 8552, 7565921) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
+  let _w0 = wr32(m, 8528, 1936943437) in
+  let _w1 = wr32(m, 8532, 543649385) in
+  let _w2 = wr32(m, 8536, 1970037110) in
+  let _w3 = wr32(m, 8540, 1868963941) in
+  let _w4 = wr32(m, 8544, 757932146) in
+  let _w5 = wr32(m, 8548, 1818321779) in
+  let _w6 = wr32(m, 8552, 7565921) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
 effect(mmap)
 fn init_S_MISS_BM(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8560, 1936943437) in
-  let _w1 = bslice_put_u32_le_ret(m, 8564, 543649385) in
-  let _w2 = bslice_put_u32_le_ret(m, 8568, 1970037110) in
-  let _w3 = bslice_put_u32_le_ret(m, 8572, 1868963941) in
-  let _w4 = bslice_put_u32_le_ret(m, 8576, 757932146) in
-  let _w5 = bslice_put_u32_le_ret(m, 8580, 1819242338) in
-  let _w6 = bslice_put_u32_le_ret(m, 8584, 1935764781) in
+  let _w0 = wr32(m, 8560, 1936943437) in
+  let _w1 = wr32(m, 8564, 543649385) in
+  let _w2 = wr32(m, 8568, 1970037110) in
+  let _w3 = wr32(m, 8572, 1868963941) in
+  let _w4 = wr32(m, 8576, 757932146) in
+  let _w5 = wr32(m, 8580, 1819242338) in
+  let _w6 = wr32(m, 8584, 1935764781) in
   let _w7 = wr_b(m, 8588, 107) in
   let _w8 = wr_b(m, 8589, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
 effect(mmap)
 fn init_S_MISS_GEO(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8592, 1936943437) in
-  let _w1 = bslice_put_u32_le_ret(m, 8596, 543649385) in
-  let _w2 = bslice_put_u32_le_ret(m, 8600, 1970037110) in
-  let _w3 = bslice_put_u32_le_ret(m, 8604, 1868963941) in
-  let _w4 = bslice_put_u32_le_ret(m, 8608, 757932146) in
-  let _w5 = bslice_put_u32_le_ret(m, 8612, 7300455) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
+  let _w0 = wr32(m, 8592, 1936943437) in
+  let _w1 = wr32(m, 8596, 543649385) in
+  let _w2 = wr32(m, 8600, 1970037110) in
+  let _w3 = wr32(m, 8604, 1868963941) in
+  let _w4 = wr32(m, 8608, 757932146) in
+  let _w5 = wr32(m, 8612, 7300455) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_MISS_EM(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8616, 1936943437) in
-  let _w1 = bslice_put_u32_le_ret(m, 8620, 543649385) in
-  let _w2 = bslice_put_u32_le_ret(m, 8624, 1970037110) in
-  let _w3 = bslice_put_u32_le_ret(m, 8628, 1868963941) in
-  let _w4 = bslice_put_u32_le_ret(m, 8632, 757932146) in
-  let _w5 = bslice_put_u32_le_ret(m, 8636, 1701209701) in
-  let _w6 = bslice_put_u32_le_ret(m, 8640, 1831695459) in
-  let _w7 = bslice_put_u32_le_ret(m, 8644, 7041889) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7) & 0);
+  let _w0 = wr32(m, 8616, 1936943437) in
+  let _w1 = wr32(m, 8620, 543649385) in
+  let _w2 = wr32(m, 8624, 1970037110) in
+  let _w3 = wr32(m, 8628, 1868963941) in
+  let _w4 = wr32(m, 8632, 757932146) in
+  let _w5 = wr32(m, 8636, 1701209701) in
+  let _w6 = wr32(m, 8640, 1831695459) in
+  let _w7 = wr32(m, 8644, 7041889) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7) & 0);
 effect(mmap)
 fn init_S_UNK(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8648, 1852534357) in
-  let _w1 = bslice_put_u32_le_ret(m, 8652, 544110447) in
-  let _w2 = bslice_put_u32_le_ret(m, 8656, 1769238639) in
+  let _w0 = wr32(m, 8648, 1852534357) in
+  let _w1 = wr32(m, 8652, 544110447) in
+  let _w2 = wr32(m, 8656, 1769238639) in
   let _w3 = wr_b(m, 8660, 111) in
   let _w4 = wr_b(m, 8661, 110) in
   let _w5 = wr_b(m, 8662, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_ENV_PFX(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8664, 1398756167) in
-  let _w1 = bslice_put_u32_le_ret(m, 8668, 1212566597) in
-  let _w2 = bslice_put_u32_le_ret(m, 8672, 1599361871) in
-  let _w3 = bslice_put_u32_le_ret(m, 8676, 1598965063) in
-  let _w4 = bslice_put_u32_le_ret(m, 8680, 1028802884) in
+  let _w0 = wr32(m, 8664, 1398756167) in
+  let _w1 = wr32(m, 8668, 1212566597) in
+  let _w2 = wr32(m, 8672, 1599361871) in
+  let _w3 = wr32(m, 8676, 1598965063) in
+  let _w4 = wr32(m, 8680, 1028802884) in
   let _w5 = wr_b(m, 8684, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_DEF_GEN(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8688, 1987212079) in
-  let _w1 = bslice_put_u32_le_ret(m, 8692, 1869770799) in
-  let _w2 = bslice_put_u32_le_ret(m, 8696, 1952671082) in
-  let _w3 = bslice_put_u32_le_ret(m, 8700, 1936142195) in
-  let _w4 = bslice_put_u32_le_ret(m, 8704, 1685021485) in
-  let _w5 = bslice_put_u32_le_ret(m, 8708, 1920151397) in
-  let _w6 = bslice_put_u32_le_ret(m, 8712, 1701261155) in
-  let _w7 = bslice_put_u32_le_ret(m, 8716, 1634887022) in
-  let _w8 = bslice_put_u32_le_ret(m, 8720, 6579572) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
+  let _w0 = wr32(m, 8688, 1987212079) in
+  let _w1 = wr32(m, 8692, 1869770799) in
+  let _w2 = wr32(m, 8696, 1952671082) in
+  let _w3 = wr32(m, 8700, 1936142195) in
+  let _w4 = wr32(m, 8704, 1685021485) in
+  let _w5 = wr32(m, 8708, 1920151397) in
+  let _w6 = wr32(m, 8712, 1701261155) in
+  let _w7 = wr32(m, 8716, 1634887022) in
+  let _w8 = wr32(m, 8720, 6579572) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
 effect(mmap)
 fn init_S_B_S1(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8728, 1769234798) in
-  let _w1 = bslice_put_u32_le_ret(m, 8732, 1932354934) in
-  let _w2 = bslice_put_u32_le_ret(m, 8736, 1668445551) in
-  let _w3 = bslice_put_u32_le_ret(m, 8740, 1852386661) in
-  let _w4 = bslice_put_u32_le_ret(m, 8744, 1953391990) in
-  let _w5 = bslice_put_u32_le_ret(m, 8748, 762933871) in
-  let _w6 = bslice_put_u32_le_ret(m, 8752, 1818850658) in
-  let _w7 = bslice_put_u32_le_ret(m, 8756, 762471780) in
-  let _w8 = bslice_put_u32_le_ret(m, 8760, 1970170220) in
-  let _w9 = bslice_put_u32_le_ret(m, 8764, 1818570360) in
+  let _w0 = wr32(m, 8728, 1769234798) in
+  let _w1 = wr32(m, 8732, 1932354934) in
+  let _w2 = wr32(m, 8736, 1668445551) in
+  let _w3 = wr32(m, 8740, 1852386661) in
+  let _w4 = wr32(m, 8744, 1953391990) in
+  let _w5 = wr32(m, 8748, 762933871) in
+  let _w6 = wr32(m, 8752, 1818850658) in
+  let _w7 = wr32(m, 8756, 762471780) in
+  let _w8 = wr32(m, 8760, 1970170220) in
+  let _w9 = wr32(m, 8764, 1818570360) in
   let _w10 = wr_b(m, 8768, 102) in
   let _w11 = wr_b(m, 8769, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11) & 0);
 effect(mmap)
 fn init_S_B_S2(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8776, 1769234798) in
-  let _w1 = bslice_put_u32_le_ret(m, 8780, 1932354934) in
-  let _w2 = bslice_put_u32_le_ret(m, 8784, 1668445551) in
-  let _w3 = bslice_put_u32_le_ret(m, 8788, 1852386661) in
-  let _w4 = bslice_put_u32_le_ret(m, 8792, 1953391990) in
-  let _w5 = bslice_put_u32_le_ret(m, 8796, 762933871) in
-  let _w6 = bslice_put_u32_le_ret(m, 8800, 1869833586) in
-  let _w7 = bslice_put_u32_le_ret(m, 8804, 1919252076) in
-  let _w8 = bslice_put_u32_le_ret(m, 8808, 1852402733) in
-  let _w9 = bslice_put_u32_le_ret(m, 8812, 1697544309) in
+  let _w0 = wr32(m, 8776, 1769234798) in
+  let _w1 = wr32(m, 8780, 1932354934) in
+  let _w2 = wr32(m, 8784, 1668445551) in
+  let _w3 = wr32(m, 8788, 1852386661) in
+  let _w4 = wr32(m, 8792, 1953391990) in
+  let _w5 = wr32(m, 8796, 762933871) in
+  let _w6 = wr32(m, 8800, 1869833586) in
+  let _w7 = wr32(m, 8804, 1919252076) in
+  let _w8 = wr32(m, 8808, 1852402733) in
+  let _w9 = wr32(m, 8812, 1697544309) in
   let _w10 = wr_b(m, 8816, 108) in
   let _w11 = wr_b(m, 8817, 102) in
   let _w12 = wr_b(m, 8818, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12) & 0);
 effect(mmap)
 fn init_S_B_S3(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8824, 1769234798) in
-  let _w1 = bslice_put_u32_le_ret(m, 8828, 1915577718) in
-  let _w2 = bslice_put_u32_le_ret(m, 8832, 1919902565) in
-  let _w3 = bslice_put_u32_le_ret(m, 8836, 1919954276) in
-  let _w4 = bslice_put_u32_le_ret(m, 8840, 1667590767) in
-  let _w5 = bslice_put_u32_le_ret(m, 8844, 762474356) in
-  let _w6 = bslice_put_u32_le_ret(m, 8848, 1970170220) in
-  let _w7 = bslice_put_u32_le_ret(m, 8852, 1818570360) in
+  let _w0 = wr32(m, 8824, 1769234798) in
+  let _w1 = wr32(m, 8828, 1915577718) in
+  let _w2 = wr32(m, 8832, 1919902565) in
+  let _w3 = wr32(m, 8836, 1919954276) in
+  let _w4 = wr32(m, 8840, 1667590767) in
+  let _w5 = wr32(m, 8844, 762474356) in
+  let _w6 = wr32(m, 8848, 1970170220) in
+  let _w7 = wr32(m, 8852, 1818570360) in
   let _w8 = wr_b(m, 8856, 102) in
   let _w9 = wr_b(m, 8857, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9) & 0);
 effect(mmap)
 fn init_S_B_S4(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8864, 1769234798) in
-  let _w1 = bslice_put_u32_le_ret(m, 8868, 1915577718) in
-  let _w2 = bslice_put_u32_le_ret(m, 8872, 1919902565) in
-  let _w3 = bslice_put_u32_le_ret(m, 8876, 1835347300) in
-  let _w4 = bslice_put_u32_le_ret(m, 8880, 1702130793) in
-  let _w5 = bslice_put_u32_le_ret(m, 8884, 1768697202) in
-  let _w6 = bslice_put_u32_le_ret(m, 8888, 779646318) in
-  let _w7 = bslice_put_u32_le_ret(m, 8892, 6712421) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7) & 0);
+  let _w0 = wr32(m, 8864, 1769234798) in
+  let _w1 = wr32(m, 8868, 1915577718) in
+  let _w2 = wr32(m, 8872, 1919902565) in
+  let _w3 = wr32(m, 8876, 1835347300) in
+  let _w4 = wr32(m, 8880, 1702130793) in
+  let _w5 = wr32(m, 8884, 1768697202) in
+  let _w6 = wr32(m, 8888, 779646318) in
+  let _w7 = wr32(m, 8892, 6712421) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7) & 0);
 effect(mmap)
 fn init_S_B_S5(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8896, 1769234798) in
-  let _w1 = bslice_put_u32_le_ret(m, 8900, 1915577718) in
-  let _w2 = bslice_put_u32_le_ret(m, 8904, 1919902565) in
-  let _w3 = bslice_put_u32_le_ret(m, 8908, 1818570084) in
-  let _w4 = bslice_put_u32_le_ret(m, 8912, 1768697190) in
-  let _w5 = bslice_put_u32_le_ret(m, 8916, 1919249262) in
-  let _w6 = bslice_put_u32_le_ret(m, 8920, 1852402733) in
-  let _w7 = bslice_put_u32_le_ret(m, 8924, 1697544309) in
+  let _w0 = wr32(m, 8896, 1769234798) in
+  let _w1 = wr32(m, 8900, 1915577718) in
+  let _w2 = wr32(m, 8904, 1919902565) in
+  let _w3 = wr32(m, 8908, 1818570084) in
+  let _w4 = wr32(m, 8912, 1768697190) in
+  let _w5 = wr32(m, 8916, 1919249262) in
+  let _w6 = wr32(m, 8920, 1852402733) in
+  let _w7 = wr32(m, 8924, 1697544309) in
   let _w8 = wr_b(m, 8928, 108) in
   let _w9 = wr_b(m, 8929, 102) in
   let _w10 = wr_b(m, 8930, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10) & 0);
 effect(mmap)
 fn init_S_ATLAS(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8936, 1769234798) in
-  let _w1 = bslice_put_u32_le_ret(m, 8940, 1915577718) in
-  let _w2 = bslice_put_u32_le_ret(m, 8944, 1919902565) in
-  let _w3 = bslice_put_u32_le_ret(m, 8948, 1852386660) in
-  let _w4 = bslice_put_u32_le_ret(m, 8952, 1970435187) in
-  let _w5 = bslice_put_u32_le_ret(m, 8956, 1869182051) in
-  let _w6 = bslice_put_u32_le_ret(m, 8960, 1952525678) in
-  let _w7 = bslice_put_u32_le_ret(m, 8964, 779313516) in
-  let _w8 = bslice_put_u32_le_ret(m, 8968, 3289971) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
+  let _w0 = wr32(m, 8936, 1769234798) in
+  let _w1 = wr32(m, 8940, 1915577718) in
+  let _w2 = wr32(m, 8944, 1919902565) in
+  let _w3 = wr32(m, 8948, 1852386660) in
+  let _w4 = wr32(m, 8952, 1970435187) in
+  let _w5 = wr32(m, 8956, 1869182051) in
+  let _w6 = wr32(m, 8960, 1952525678) in
+  let _w7 = wr32(m, 8964, 779313516) in
+  let _w8 = wr32(m, 8968, 3289971) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
 effect(mmap)
 fn init_S_GS_IO(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8976, 1767863143) in
+  let _w0 = wr32(m, 8976, 1767863143) in
   let _w1 = wr_b(m, 8980, 111) in
   let _w2 = wr_b(m, 8981, 0) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_GS_OUT(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8984, 1868526439) in
+  let _w0 = wr32(m, 8984, 1868526439) in
   let _w1 = wr_b(m, 8988, 117) in
   let _w2 = wr_b(m, 8989, 116) in
   let _w3 = wr_b(m, 8990, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_PATH(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 8992, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 8996, 1752457584) in
+  let _w0 = wr32(m, 8992, 542265925) in
+  let _w1 = wr32(m, 8996, 1752457584) in
   let _w2 = wr_b(m, 9000, 0) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_ERR_MEMFD(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9008, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9012, 1718445421) in
+  let _w0 = wr32(m, 9008, 542265925) in
+  let _w1 = wr32(m, 9012, 1718445421) in
   let _w2 = wr_b(m, 9016, 100) in
   let _w3 = wr_b(m, 9017, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_FTR(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9024, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9028, 1970435174) in
-  let _w2 = bslice_put_u32_le_ret(m, 9032, 1952539502) in
+  let _w0 = wr32(m, 9024, 542265925) in
+  let _w1 = wr32(m, 9028, 1970435174) in
+  let _w2 = wr32(m, 9032, 1952539502) in
   let _w3 = wr_b(m, 9036, 101) in
   let _w4 = wr_b(m, 9037, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_ERR_MMAP(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9040, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9044, 1885433197) in
+  let _w0 = wr32(m, 9040, 542265925) in
+  let _w1 = wr32(m, 9044, 1885433197) in
   let _w2 = wr_b(m, 9048, 0) in m + ((_w0+_w1+_w2) & 0);
 effect(mmap)
 fn init_S_ERR_RSRC(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9056, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9060, 1684104562) in
-  let _w2 = bslice_put_u32_le_ret(m, 9064, 1668444960) in
+  let _w0 = wr32(m, 9056, 542265925) in
+  let _w1 = wr32(m, 9060, 1684104562) in
+  let _w2 = wr32(m, 9064, 1668444960) in
   let _w3 = wr_b(m, 9068, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_RATL(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9072, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9076, 1684104562) in
-  let _w2 = bslice_put_u32_le_ret(m, 9080, 1819566368) in
+  let _w0 = wr32(m, 9072, 542265925) in
+  let _w1 = wr32(m, 9076, 1684104562) in
+  let _w2 = wr32(m, 9080, 1819566368) in
   let _w3 = wr_b(m, 9084, 97) in
   let _w4 = wr_b(m, 9085, 115) in
   let _w5 = wr_b(m, 9086, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
 effect(mmap)
 fn init_S_ERR_S1(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9088, 542265925) in
+  let _w0 = wr32(m, 9088, 542265925) in
   let _w1 = wr_b(m, 9092, 83) in
   let _w2 = wr_b(m, 9093, 49) in
   let _w3 = wr_b(m, 9094, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_S2(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9096, 542265925) in
+  let _w0 = wr32(m, 9096, 542265925) in
   let _w1 = wr_b(m, 9100, 83) in
   let _w2 = wr_b(m, 9101, 50) in
   let _w3 = wr_b(m, 9102, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_S3(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9104, 542265925) in
+  let _w0 = wr32(m, 9104, 542265925) in
   let _w1 = wr_b(m, 9108, 83) in
   let _w2 = wr_b(m, 9109, 51) in
   let _w3 = wr_b(m, 9110, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_S4(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9112, 542265925) in
+  let _w0 = wr32(m, 9112, 542265925) in
   let _w1 = wr_b(m, 9116, 83) in
   let _w2 = wr_b(m, 9117, 52) in
   let _w3 = wr_b(m, 9118, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_S5(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9120, 542265925) in
+  let _w0 = wr32(m, 9120, 542265925) in
   let _w1 = wr_b(m, 9124, 83) in
   let _w2 = wr_b(m, 9125, 53) in
   let _w3 = wr_b(m, 9126, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_205(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9128, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9132, 892351021) in
-  let _w2 = bslice_put_u32_le_ret(m, 9136, 757932090) in
-  let _w3 = bslice_put_u32_le_ret(m, 9140, 762542451) in
-  let _w4 = bslice_put_u32_le_ret(m, 9144, 1680700262) in
-  let _w5 = bslice_put_u32_le_ret(m, 9148, 1914729065) in
-  let _w6 = bslice_put_u32_le_ret(m, 9152, 1769304421) in
-  let _w7 = bslice_put_u32_le_ret(m, 9156, 544433522) in
-  let _w8 = bslice_put_u32_le_ret(m, 9160, 1701209701) in
-  let _w9 = bslice_put_u32_le_ret(m, 9164, 1713927267) in
-  let _w10 = bslice_put_u32_le_ret(m, 9168, 1869766515) in
-  let _w11 = bslice_put_u32_le_ret(m, 9172, 1601398396) in
-  let _w12 = bslice_put_u32_le_ret(m, 9176, 2717554) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12) & 0);
+  let _w0 = wr32(m, 9128, 542265925) in
+  let _w1 = wr32(m, 9132, 892351021) in
+  let _w2 = wr32(m, 9136, 757932090) in
+  let _w3 = wr32(m, 9140, 762542451) in
+  let _w4 = wr32(m, 9144, 1680700262) in
+  let _w5 = wr32(m, 9148, 1914729065) in
+  let _w6 = wr32(m, 9152, 1769304421) in
+  let _w7 = wr32(m, 9156, 544433522) in
+  let _w8 = wr32(m, 9160, 1701209701) in
+  let _w9 = wr32(m, 9164, 1713927267) in
+  let _w10 = wr32(m, 9168, 1869766515) in
+  let _w11 = wr32(m, 9172, 1601398396) in
+  let _w12 = wr32(m, 9176, 2717554) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12) & 0);
 effect(mmap)
 fn init_S_ERR_OOP(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9184, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9188, 1852141679) in
-  let _w2 = bslice_put_u32_le_ret(m, 9192, 1953853216) in
+  let _w0 = wr32(m, 9184, 542265925) in
+  let _w1 = wr32(m, 9188, 1852141679) in
+  let _w2 = wr32(m, 9192, 1953853216) in
   let _w3 = wr_b(m, 9196, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_ERR_WOP(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9200, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9204, 1953067639) in
-  let _w2 = bslice_put_u32_le_ret(m, 9208, 1970217061) in
+  let _w0 = wr32(m, 9200, 542265925) in
+  let _w1 = wr32(m, 9204, 1953067639) in
+  let _w2 = wr32(m, 9208, 1970217061) in
   let _w3 = wr_b(m, 9212, 116) in
   let _w4 = wr_b(m, 9213, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
 fn init_S_ERR_COP(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9216, 542265925) in
-  let _w1 = bslice_put_u32_le_ret(m, 9220, 1869441123) in
-  let _w2 = bslice_put_u32_le_ret(m, 9224, 1970217060) in
+  let _w0 = wr32(m, 9216, 542265925) in
+  let _w1 = wr32(m, 9220, 1869441123) in
+  let _w2 = wr32(m, 9224, 1970217060) in
   let _w3 = wr_b(m, 9228, 116) in
   let _w4 = wr_b(m, 9229, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
 effect(mmap)
@@ -535,17 +558,17 @@ fn init_S_NL(m:int) -> int =
   let _w1 = wr_b(m, 9233, 0) in m + ((_w0+_w1) & 0);
 effect(mmap)
 fn init_S_ERR_CLI_NO_EFF(m:int) -> int =
-  let _w0 = bslice_put_u32_le_ret(m, 9248, 1868767867) in
-  let _w1 = bslice_put_u32_le_ret(m, 9252, 975332708) in
-  let _w2 = bslice_put_u32_le_ret(m, 9256, 1130317090) in
-  let _w3 = bslice_put_u32_le_ret(m, 9260, 1314867532) in
-  let _w4 = bslice_put_u32_le_ret(m, 9264, 1178951503) in
-  let _w5 = bslice_put_u32_le_ret(m, 9268, 1413694790) in
-  let _w6 = bslice_put_u32_le_ret(m, 9272, 1814178850) in
-  let _w7 = bslice_put_u32_le_ret(m, 9276, 577072745) in
-  let _w8 = bslice_put_u32_le_ret(m, 9280, 573321530) in
-  let _w9 = bslice_put_u32_le_ret(m, 9284, 577531747) in
-  let _w10 = bslice_put_u32_le_ret(m, 9288, 8204602) in
+  let _w0 = wr32(m, 9248, 1868767867) in
+  let _w1 = wr32(m, 9252, 975332708) in
+  let _w2 = wr32(m, 9256, 1130317090) in
+  let _w3 = wr32(m, 9260, 1314867532) in
+  let _w4 = wr32(m, 9264, 1178951503) in
+  let _w5 = wr32(m, 9268, 1413694790) in
+  let _w6 = wr32(m, 9272, 1814178850) in
+  let _w7 = wr32(m, 9276, 577072745) in
+  let _w8 = wr32(m, 9280, 573321530) in
+  let _w9 = wr32(m, 9284, 577531747) in
+  let _w10 = wr32(m, 9288, 8204602) in
   m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10) & 0);
 
 effect(mmap)
@@ -609,55 +632,55 @@ fn init_strings(m:int) -> int =
 // ---- String helpers ----
 effect(mmap)
 fn s_len_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 16) != 0) ? c :
-  let p = bslice_get_u64_le(c, 0) in
-  let n = bslice_get_u64_le(c, 8) in
-  (buf_byte(p, n) == 0) ? bslice_put_u64_le_ret(c, 16, 1) : bslice_put_u64_le_ret(c, 8, n + 1);
+  (rd64(c, 16) != 0) ? c :
+  let p = rd64(c, 0) in
+  let n = rd64(c, 8) in
+  (buf_byte(p, n) == 0) ? wr64(c, 16, 1) : wr64(c, 8, n + 1);
 
 effect(mmap)
 fn s_len(p:int, m:int) -> int =
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, p), 8, 0), 16, 0) in
+  let c0 = wr64(wr64(wr64(c, 0, p), 8, 0), 16, 0) in
   let c1 = iterate(s_len_step, 4096, c0) in
-  bslice_get_u64_le(c1, 8);
+  rd64(c1, 8);
 
 effect(mmap)
 fn s_eq_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let a = bslice_get_u64_le(c, 0) in
-  let b = bslice_get_u64_le(c, 8) in
-  let i = bslice_get_u64_le(c, 16) in
+  (rd64(c, 24) != 0) ? c :
+  let a = rd64(c, 0) in
+  let b = rd64(c, 8) in
+  let i = rd64(c, 16) in
   let ca = buf_byte(a, i) & 255 in
   let cb = buf_byte(b, i) & 255 in
-  (ca != cb) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 32, 0), 24, 1) :
-  (ca == 0) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 32, 1), 24, 1) :
-  bslice_put_u64_le_ret(c, 16, i + 1);
+  (ca != cb) ? wr64(wr64(c, 32, 0), 24, 1) :
+  (ca == 0) ? wr64(wr64(c, 32, 1), 24, 1) :
+  wr64(c, 16, i + 1);
 
 effect(mmap)
 fn s_eq(a:int, b:int, m:int) -> int =
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, a), 8, b), 16, 0), 24, 0), 32, 0) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(c, 0, a), 8, b), 16, 0), 24, 0), 32, 0) in
   let c1 = iterate(s_eq_step, 256, c0) in
-  bslice_get_u64_le(c1, 32);
+  rd64(c1, 32);
 
 effect(mmap)
 fn s_prefix_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let s = bslice_get_u64_le(c, 0) in
-  let p = bslice_get_u64_le(c, 8) in
-  let i = bslice_get_u64_le(c, 16) in
+  (rd64(c, 24) != 0) ? c :
+  let s = rd64(c, 0) in
+  let p = rd64(c, 8) in
+  let i = rd64(c, 16) in
   let cp = buf_byte(p, i) & 255 in
-  (cp == 0) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 32, 1), 24, 1) :
+  (cp == 0) ? wr64(wr64(c, 32, 1), 24, 1) :
   let cs = buf_byte(s, i) & 255 in
-  (cs != cp) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 32, 0), 24, 1) :
-  bslice_put_u64_le_ret(c, 16, i + 1);
+  (cs != cp) ? wr64(wr64(c, 32, 0), 24, 1) :
+  wr64(c, 16, i + 1);
 
 effect(mmap)
 fn s_prefix(s:int, p:int, m:int) -> int =
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, s), 8, p), 16, 0), 24, 0), 32, 0) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(c, 0, s), 8, p), 16, 0), 24, 0), 32, 0) in
   let c1 = iterate(s_prefix_step, 256, c0) in
-  bslice_get_u64_le(c1, 32);
+  rd64(c1, 32);
 
 effect(fs_rw, mmap, exit_group)
 fn die(msg:int, code:int, m:int) -> int =
@@ -686,75 +709,75 @@ fn match_effect_at(src:int, len:int, i:int) -> int =
 
 effect(mmap)
 fn eff_scan_b_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 32) != 0) ? c :
-  let i = bslice_get_u64_le(c, 16) in
-  let end_i = bslice_get_u64_le(c, 40) in
+  (rd64(c, 32) != 0) ? c :
+  let i = rd64(c, 16) in
+  let end_i = rd64(c, 40) in
   (i >= end_i) ? c :
-  let src = bslice_get_u64_le(c, 0) in
-  let len = bslice_get_u64_le(c, 8) in
-  let in_cmt = bslice_get_u64_le(c, 24) in
+  let src = rd64(c, 0) in
+  let len = rd64(c, 8) in
+  let in_cmt = rd64(c, 24) in
   let ch = buf_byte(src, i) & 255 in
   (in_cmt != 0) ?
-    ((ch == 10) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 24, 0), 16, i + 1) : bslice_put_u64_le_ret(c, 16, i + 1)) :
+    ((ch == 10) ? wr64(wr64(c, 24, 0), 16, i + 1) : wr64(c, 16, i + 1)) :
   (ch == 47 && i + 1 < len && (buf_byte(src, i + 1) & 255) == 47) ?
-    bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 24, 1), 16, i + 2) :
+    wr64(wr64(c, 24, 1), 16, i + 2) :
   (match_effect_at(src, len, i) != 0) ?
-    bslice_put_u64_le_ret(c, 32, 1) :
-  bslice_put_u64_le_ret(c, 16, i + 1);
+    wr64(c, 32, 1) :
+  wr64(c, 16, i + 1);
 
 effect(mmap)
 fn eff_scan_chunk_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 32) != 0) ? c :
-  let off = bslice_get_u64_le(c, 16) in
-  let tot = bslice_get_u64_le(c, 8) in
+  (rd64(c, 32) != 0) ? c :
+  let off = rd64(c, 16) in
+  let tot = rd64(c, 8) in
   (off >= tot) ? c :
   let rem = tot - off in
   let ch = (rem > 4096) ? 4096 : rem in
-  let c0 = bslice_put_u64_le_ret(c, 40, off + ch) in
+  let c0 = wr64(c, 40, off + ch) in
   let c1 = iterate(eff_scan_b_step, ch, c0) in
-  (bslice_get_u64_le(c1, 32) != 0) ? c1 :
-  (bslice_get_u64_le(c1, 16) < off + ch) ? bslice_put_u64_le_ret(c1, 16, off + ch) : c1;
+  (rd64(c1, 32) != 0) ? c1 :
+  (rd64(c1, 16) < off + ch) ? wr64(c1, 16, off + ch) : c1;
 
 effect(mmap)
 fn src_has_effect(src:int, len:int, m:int) -> int =
   (len < 7) ? 0 :
   let chunks = (len + 4095) / 4096 in
   let c = o_ctx(m) + 128 in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, src), 8, len), 16, 0), 24, 0), 32, 0), 40, 0) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, src), 8, len), 16, 0), 24, 0), 32, 0), 40, 0) in
   let c1 = iterate(eff_scan_chunk_step, chunks, c0) in
-  (bslice_get_u64_le(c1, 32) != 0) ? 1 : 0;
+  (rd64(c1, 32) != 0) ? 1 : 0;
 
 // ---- Copy helpers (chunked to stay well under S1 iterate cap 524288) ----
 effect(mmap)
 fn copy_b_step(c:int, _i:int) -> int =
-  let i = bslice_get_u64_le(c, 16) in
-  let n = bslice_get_u64_le(c, 24) in
+  let i = rd64(c, 16) in
+  let n = rd64(c, 24) in
   (i >= n) ? c :
-  let src = bslice_get_u64_le(c, 0) in
-  let dst = bslice_get_u64_le(c, 8) in
+  let src = rd64(c, 0) in
+  let dst = rd64(c, 8) in
   let _w = wr_b(dst, i, buf_byte(src, i)) in
-  bslice_put_u64_le_ret(c, 16, i + 1 + (_w & 0));
+  wr64(c, 16, i + 1 + (_w & 0));
 
 effect(mmap)
 fn copy_chunk_step(c:int, _i:int) -> int =
-  let off = bslice_get_u64_le(c, 16) in
-  let tot = bslice_get_u64_le(c, 24) in
+  let off = rd64(c, 16) in
+  let tot = rd64(c, 24) in
   (off >= tot) ? c :
   let rem = tot - off in
   let ch = (rem > 4096) ? 4096 : rem in
-  let src = bslice_get_u64_le(c, 0) + off in
-  let dst = bslice_get_u64_le(c, 8) + off in
+  let src = rd64(c, 0) + off in
+  let dst = rd64(c, 8) + off in
   let sc = c + 64 in
-  let sc0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(sc, 0, src), 8, dst), 16, 0), 24, ch) in
+  let sc0 = wr64(wr64(wr64(wr64(sc, 0, src), 8, dst), 16, 0), 24, ch) in
   let _s1 = iterate(copy_b_step, ch, sc0) in
-  bslice_put_u64_le_ret(c, 16, off + ch + (_s1 & 0));
+  wr64(c, 16, off + ch + (_s1 & 0));
 
 effect(mmap)
 fn m_copy(dst:int, src:int, n:int, m:int) -> int =
   (n <= 0) ? 0 :
   let chunks = (n + 4095) / 4096 in
   let c = o_ctx(m) + 128 in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, src), 8, dst), 16, 0), 24, n) in
+  let c0 = wr64(wr64(wr64(wr64(c, 0, src), 8, dst), 16, 0), 24, n) in
   let _c1 = iterate(copy_chunk_step, chunks, c0) in
   (_c1 & 0);
 
@@ -796,42 +819,42 @@ fn join_path(dst:int, dir:int, name:int, m:int) -> int =
 // ---- Parse int / geo ----
 effect(mmap)
 fn parse_i64_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let s = bslice_get_u64_le(c, 0) in
-  let i = bslice_get_u64_le(c, 8) in
-  let v = bslice_get_u64_le(c, 16) in
+  (rd64(c, 24) != 0) ? c :
+  let s = rd64(c, 0) in
+  let i = rd64(c, 8) in
+  let v = rd64(c, 16) in
   let ch = buf_byte(s, i) & 255 in
-  (ch < 48 || ch > 57) ? bslice_put_u64_le_ret(c, 24, 1) :
-  bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 16, v * 10 + (ch - 48)), 8, i + 1);
+  (ch < 48 || ch > 57) ? wr64(c, 24, 1) :
+  wr64(wr64(c, 16, v * 10 + (ch - 48)), 8, i + 1);
 
 effect(mmap)
 fn parse_i64(s:int, m:int) -> int =
   let neg = (buf_byte(s, 0) == 45) ? 1 : 0 in
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, s), 8, neg), 16, 0), 24, 0) in
+  let c0 = wr64(wr64(wr64(wr64(c, 0, s), 8, neg), 16, 0), 24, 0) in
   let c1 = iterate(parse_i64_step, 64, c0) in
-  let v = bslice_get_u64_le(c1, 16) in
+  let v = rd64(c1, 16) in
   (neg == 1) ? (0 - v) : v;
 
 effect(mmap)
-fn geo_zero(i:int, m:int) -> int = bslice_put_u64_le_ret(o_geo(m), i * 8, 0);
+fn geo_zero(i:int, m:int) -> int = wr64(o_geo(m), i * 8, 0);
 
 effect(mmap)
 fn parse_geo_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let s = bslice_get_u64_le(c, 0) in
-  let i = bslice_get_u64_le(c, 8) in
-  let k = bslice_get_u64_le(c, 16) in
-  let m = bslice_get_u64_le(c, 32) in
-  (k >= 8 || buf_byte(s, i) == 0) ? bslice_put_u64_le_ret(c, 24, 1) :
+  (rd64(c, 24) != 0) ? c :
+  let s = rd64(c, 0) in
+  let i = rd64(c, 8) in
+  let k = rd64(c, 16) in
+  let m = rd64(c, 32) in
+  (k >= 8 || buf_byte(s, i) == 0) ? wr64(c, 24, 1) :
   let dc = c + 64 in
-  let dc0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(dc, 0, s), 8, i), 16, 0), 24, 0) in
+  let dc0 = wr64(wr64(wr64(wr64(dc, 0, s), 8, i), 16, 0), 24, 0) in
   let dc1 = iterate(parse_i64_step, 64, dc0) in
-  let ni = bslice_get_u64_le(dc1, 8) in
-  let v = bslice_get_u64_le(dc1, 16) in
-  let _wg = bslice_put_u64_le_ret(o_geo(m), k * 8, v) in
-  (buf_byte(s, ni) != 44) ? bslice_put_u64_le_ret(c, 24, 1 + (_wg & 0)) :
-  bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 8, ni + 1), 16, k + 1 + (_wg & 0));
+  let ni = rd64(dc1, 8) in
+  let v = rd64(dc1, 16) in
+  let _wg = wr64(o_geo(m), k * 8, v) in
+  (buf_byte(s, ni) != 44) ? wr64(c, 24, 1 + (_wg & 0)) :
+  wr64(wr64(c, 8, ni + 1), 16, k + 1 + (_wg & 0));
 
 effect(mmap)
 fn parse_geo(s:int, m:int) -> int =
@@ -844,7 +867,7 @@ fn parse_geo(s:int, m:int) -> int =
   let _z6 = geo_zero(6, m) in
   let _z7 = geo_zero(7, m) in
   let c = o_ctx(m) + 128 in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, s), 8, 0), 16, 0), 24, 0), 32, m) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(c, 0, s), 8, 0), 16, 0), 24, 0), 32, m) in
   let _c1 = iterate(parse_geo_step, 8, c0) in
   (_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _z6 + _z7 + _c1) & 0;
 
@@ -856,44 +879,44 @@ fn page_align(sz:int) -> int =
 
 effect(fs_ro, mmap)
 fn read_all_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let fd = bslice_get_u64_le(c, 0) in
-  let buf = bslice_get_u64_le(c, 8) in
-  let len = bslice_get_u64_le(c, 16) in
-  let off = bslice_get_u64_le(c, 32) in
-  (off >= len) ? bslice_put_u64_le_ret(c, 24, 1) :
+  (rd64(c, 24) != 0) ? c :
+  let fd = rd64(c, 0) in
+  let buf = rd64(c, 8) in
+  let len = rd64(c, 16) in
+  let off = rd64(c, 32) in
+  (off >= len) ? wr64(c, 24, 1) :
   let r = sys_read(fd, buf + off, len - off) in
-  (r <= 0) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 40, -1), 24, 1) :
-  bslice_put_u64_le_ret(c, 32, off + r);
+  (r <= 0) ? wr64(wr64(c, 40, -1), 24, 1) :
+  wr64(c, 32, off + r);
 
 effect(fs_rw, mmap)
 fn write_fd_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let fd = bslice_get_u64_le(c, 0) in
-  let buf = bslice_get_u64_le(c, 8) in
-  let len = bslice_get_u64_le(c, 16) in
-  let off = bslice_get_u64_le(c, 32) in
-  (off >= len) ? bslice_put_u64_le_ret(c, 24, 1) :
+  (rd64(c, 24) != 0) ? c :
+  let fd = rd64(c, 0) in
+  let buf = rd64(c, 8) in
+  let len = rd64(c, 16) in
+  let off = rd64(c, 32) in
+  (off >= len) ? wr64(c, 24, 1) :
   let w = sys_write(fd, buf + off, len - off) in
-  (w <= 0) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 40, -1), 24, 1) :
-  bslice_put_u64_le_ret(c, 32, off + w);
+  (w <= 0) ? wr64(wr64(c, 40, -1), 24, 1) :
+  wr64(c, 32, off + w);
 
 effect(fs_ro, mmap)
 fn read_fd_into_buf(fd:int, buf:int, len:int, m:int) -> int =
   let _sk = sys_lseek(fd, 0, 0) in
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
   let c1 = iterate(read_all_step, 4096, c0) in
-  (bslice_get_u64_le(c1, 40) < 0 || bslice_get_u64_le(c1, 32) < len) ? (-1 + (_sk & 0)) : (bslice_get_u64_le(c1, 32) + (_sk & 0));
+  (rd64(c1, 40) < 0 || rd64(c1, 32) < len) ? (-1 + (_sk & 0)) : (rd64(c1, 32) + (_sk & 0));
 
 effect(fs_rw, mmap)
 fn write_buf_to_fd(fd:int, buf:int, len:int, m:int) -> int =
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
   let c1 = iterate(write_fd_step, 4096, c0) in
-  (bslice_get_u64_le(c1, 40) < 0 || bslice_get_u64_le(c1, 32) < len) ? -1 :
+  (rd64(c1, 40) < 0 || rd64(c1, 32) < len) ? -1 :
   let _sk = sys_lseek(fd, 0, 0) in
-  bslice_get_u64_le(c1, 32) + (_sk & 0);
+  rd64(c1, 32) + (_sk & 0);
 
 effect(fs_rw, mmap, exit_group)
 fn x_memfd_buf(sz:int, m:int, out_fd_off:int) -> int =
@@ -902,7 +925,7 @@ fn x_memfd_buf(sz:int, m:int, out_fd_off:int) -> int =
   let map_sz = page_align(sz) in
   let p = sys_mmap_rw(map_sz) in
   (p < 0 && p >= -4095) ? die(S_ERR_MMAP(m), 1, m) :
-  let _wf = bslice_put_u64_le_ret(m, out_fd_off, fd) in
+  let _wf = wr64(m, out_fd_off, fd) in
   p + (_wf & 0);
 
 effect(fs_ro, mmap)
@@ -911,13 +934,13 @@ fn read_all_file(path:int, m:int, out_buf_off:int) -> int =
   (fd < 0) ? -1 :
   let sz = sys_lseek(fd, 0, 2) in
   (sz < 0) ? (let _c = sys_close(fd) in -1 + (_c & 0)) :
-  (sz == 0) ? (let _c = sys_close(fd) in let _w = bslice_put_u64_le_ret(m, out_buf_off, 0) in 0 + ((_c + _w) & 0)) :
+  (sz == 0) ? (let _c = sys_close(fd) in let _w = wr64(m, out_buf_off, 0) in 0 + ((_c + _w) & 0)) :
   let p = sys_mmap_rw(page_align(sz)) in
   (p < 0 && p >= -4095) ? (let _c = sys_close(fd) in -1 + (_c & 0)) :
   let rn = read_fd_into_buf(fd, p, sz, m) in
   let _c = sys_close(fd) in
   (rn < 0) ? (-1 + (_c & 0)) :
-  let _w = bslice_put_u64_le_ret(m, out_buf_off, p) in
+  let _w = wr64(m, out_buf_off, p) in
   sz + ((_c + _w) & 0);
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
@@ -928,9 +951,9 @@ fn run_stage_child(bin:int, in_fd:int, out_fd:int, m:int) -> int =
   let _c1 = (out_fd > 1) ? sys_close(out_fd) : 0 in
   let av = o_argv(m) in
   let ev = o_envp(m) in
-  let _a0 = bslice_put_u64_le_ret(av, 0, bin) in
-  let _a1 = bslice_put_u64_le_ret(av, 8, 0) in
-  let _e0 = bslice_put_u64_le_ret(ev, 0, 0) in
+  let _a0 = wr64(av, 0, bin) in
+  let _a1 = wr64(av, 8, 0) in
+  let _e0 = wr64(ev, 0, 0) in
   let _ex = sys_execve(bin, av, ev) in
   sys_exit(127 + ((_d0 + _d1 + _c0 + _c1 + _a0 + _a1 + _e0 + _ex) & 0));
 
@@ -939,10 +962,10 @@ fn run_stage_parent(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:in
   let _ci = sys_close(in_fd) in
   let _um = sys_munmap(in_buf, page_align(in_len)) in
   let wst = o_wst(m) in
-  let _wz = bslice_put_u32_le_ret(wst, 0, 0) in
+  let _wz = wr32(wst, 0, 0) in
   let wr = sys_wait4(pid, wst, 0, 0) in
   (wr < 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
-  let st = bslice_get_u32_le(wst, 0) & 4294967295 in
+  let st = rd32(wst, 0) & 4294967295 in
   ((st & 255) != 0 || ((st >> 8) & 255) != 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
   let out_len = sys_lseek(out_fd, 0, 2) in
   (out_len <= 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
@@ -951,7 +974,7 @@ fn run_stage_parent(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:in
   let rn = read_fd_into_buf(out_fd, p, out_len, m) in
   let _co = sys_close(out_fd) in
   (rn < 0) ? (-1 + ((_ci + _um + _wz + _co) & 0)) :
-  let _wp = bslice_put_u64_le_ret(m, out_buf_off, p) in
+  let _wp = wr64(m, out_buf_off, p) in
   out_len + ((_ci + _um + _wz + _co + _wp) & 0);
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
@@ -969,18 +992,18 @@ effect(fs_rw, mmap)
 fn write_seg(fd:int, buf:int, len:int, m:int) -> int =
   (len <= 0) ? 0 :
   let c = o_ctx(m) in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
   let c1 = iterate(write_fd_step, 4096, c0) in
-  (bslice_get_u64_le(c1, 40) < 0 || bslice_get_u64_le(c1, 32) < len) ? -1 : bslice_get_u64_le(c1, 32);
+  (rd64(c1, 40) < 0 || rd64(c1, 32) < len) ? -1 : rd64(c1, 32);
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_stage_parent_zc(pid:int, in_fd:int, out_fd:int, m:int, out_buf_off:int) -> int =
   let _ci = sys_close(in_fd) in
   let wst = o_wst(m) in
-  let _wz = bslice_put_u32_le_ret(wst, 0, 0) in
+  let _wz = wr32(wst, 0, 0) in
   let wr = sys_wait4(pid, wst, 0, 0) in
   (wr < 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
-  let st = bslice_get_u32_le(wst, 0) & 4294967295 in
+  let st = rd32(wst, 0) & 4294967295 in
   ((st & 255) != 0 || ((st >> 8) & 255) != 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
   let out_len = sys_lseek(out_fd, 0, 2) in
   (out_len <= 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
@@ -989,7 +1012,7 @@ fn run_stage_parent_zc(pid:int, in_fd:int, out_fd:int, m:int, out_buf_off:int) -
   let rn = read_fd_into_buf(out_fd, p, out_len, m) in
   let _co = sys_close(out_fd) in
   (rn < 0) ? (-1 + ((_ci + _wz + _co) & 0)) :
-  let _wp = bslice_put_u64_le_ret(m, out_buf_off, p) in
+  let _wp = wr64(m, out_buf_off, p) in
   out_len + ((_ci + _wz + _co + _wp) & 0);
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
@@ -1005,90 +1028,90 @@ fn run_stage_memfd_zc(bin:int, in_fd:int, m:int, out_buf_off:int) -> int =
 // ---- Env scan ----
 effect(mmap)
 fn find_gen_env_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let ep = bslice_get_u64_le(c, 0) in
-  let i = bslice_get_u64_le(c, 8) in
-  let m = bslice_get_u64_le(c, 16) in
-  let s = bslice_get_u64_le(ep, i * 8) in
-  (s == 0) ? bslice_put_u64_le_ret(c, 24, 1) :
-  (s_prefix(s, S_ENV_PFX(m), m) == 1) ? (let _wg = bslice_put_u64_le_ret(m, 96, s + 20) in bslice_put_u64_le_ret(c, 24, 1 + (_wg & 0))) :
-  bslice_put_u64_le_ret(c, 8, i + 1);
+  (rd64(c, 24) != 0) ? c :
+  let ep = rd64(c, 0) in
+  let i = rd64(c, 8) in
+  let m = rd64(c, 16) in
+  let s = rd64(ep, i * 8) in
+  (s == 0) ? wr64(c, 24, 1) :
+  (s_prefix(s, S_ENV_PFX(m), m) == 1) ? (let _wg = wr64(m, 96, s + 20) in wr64(c, 24, 1 + (_wg & 0))) :
+  wr64(c, 8, i + 1);
 
 effect(mmap)
 fn resolve_gen_dir(m:int) -> int =
-  let _def = bslice_put_u64_le_ret(m, 96, S_DEF_GEN(m)) in
+  let _def = wr64(m, 96, S_DEF_GEN(m)) in
   let ep = cli_envp() in
   (ep <= 0) ? _def :
   let c = o_ctx(m) + 256 in
-  let c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(c, 0, ep), 8, 0), 16, m), 24, 0) in
+  let c0 = wr64(wr64(wr64(wr64(c, 0, ep), 8, 0), 16, m), 24, 0) in
   let _c1 = iterate(find_gen_env_step, 4096, c0) in
   (_def + _c1) & 0;
 
 // ---- CLI parser ----
 effect(fs_rw, mmap, exit_group)
 fn parse_arg_step(m:int, _k:int) -> int =
-  (bslice_get_u64_le(m, 136) != 0) ? m :
-  let i = bslice_get_u64_le(m, 128) in
-  let argc = bslice_get_u64_le(m, 104) in
-  (i >= argc) ? bslice_put_u64_le_ret(m, 136, 1) :
+  (rd64(m, 136) != 0) ? m :
+  let i = rd64(m, 128) in
+  let argc = rd64(m, 104) in
+  (i >= argc) ? wr64(m, 136, 1) :
   let a = cli_argv_ptr(i) in
-  (s_eq(a, S_OPT_ORD(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_ORD(m), 1, m) : bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 0, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
-  (s_eq(a, S_OPT_REG(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_REG(m), 1, m) : bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 8, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
-  (s_eq(a, S_OPT_SCA(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_SCA(m), 1, m) : bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 16, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
-  (s_eq(a, S_OPT_BM(m), m) == 1)  ? ((i + 1 >= argc) ? die(S_MISS_BM(m), 1, m)  : bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 24, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
-  (s_eq(a, S_OPT_GEO(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_GEO(m), 1, m) : let _g = parse_geo(cli_argv_ptr(i + 1), m) in bslice_put_u64_le_ret(m, 128, i + 2 + (_g & 0))) :
-  (s_eq(a, S_OPT_SR(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 32, 1), 128, i + 1) :
-  (s_eq(a, S_OPT_RR(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 32, 0), 128, i + 1) :
-  (s_eq(a, S_OPT_ZO(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 40, 1), 128, i + 1) :
-  (s_eq(a, S_OPT_NI(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 48, 0), 128, i + 1) :
-  (s_eq(a, S_OPT_CLI(m), m) == 1) ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 64, 1), 128, i + 1) :
-  (s_eq(a, S_OPT_WR(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 72, 1), 128, i + 1) :
-  (s_eq(a, S_OPT_FD(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 80, 1), 128, i + 1) :
-  (s_eq(a, S_OPT_CR(m), m) == 1)  ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 88, 1), 128, i + 1) :
-  (s_eq(a, S_OPT_EM(m), m) == 1)  ? ((i + 1 >= argc) ? die(S_MISS_EM(m), 1, m)  : bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 56, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
+  (s_eq(a, S_OPT_ORD(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_ORD(m), 1, m) : wr64(wr64(m, 0, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
+  (s_eq(a, S_OPT_REG(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_REG(m), 1, m) : wr64(wr64(m, 8, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
+  (s_eq(a, S_OPT_SCA(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_SCA(m), 1, m) : wr64(wr64(m, 16, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
+  (s_eq(a, S_OPT_BM(m), m) == 1)  ? ((i + 1 >= argc) ? die(S_MISS_BM(m), 1, m)  : wr64(wr64(m, 24, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
+  (s_eq(a, S_OPT_GEO(m), m) == 1) ? ((i + 1 >= argc) ? die(S_MISS_GEO(m), 1, m) : let _g = parse_geo(cli_argv_ptr(i + 1), m) in wr64(m, 128, i + 2 + (_g & 0))) :
+  (s_eq(a, S_OPT_SR(m), m) == 1)  ? wr64(wr64(m, 32, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_RR(m), m) == 1)  ? wr64(wr64(m, 32, 0), 128, i + 1) :
+  (s_eq(a, S_OPT_ZO(m), m) == 1)  ? wr64(wr64(m, 40, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_NI(m), m) == 1)  ? wr64(wr64(m, 48, 0), 128, i + 1) :
+  (s_eq(a, S_OPT_CLI(m), m) == 1) ? wr64(wr64(m, 64, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_WR(m), m) == 1)  ? wr64(wr64(m, 72, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_FD(m), m) == 1)  ? wr64(wr64(m, 80, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_CR(m), m) == 1)  ? wr64(wr64(m, 88, 1), 128, i + 1) :
+  (s_eq(a, S_OPT_EM(m), m) == 1)  ? ((i + 1 >= argc) ? die(S_MISS_EM(m), 1, m)  : wr64(wr64(m, 56, parse_i64(cli_argv_ptr(i + 1), m)), 128, i + 2)) :
   die(S_UNK(m), 2, m);
 
 // ---- Output write loop ----
 effect(fs_rw, mmap, exit_group)
 fn write_all_step(c:int, _i:int) -> int =
-  (bslice_get_u64_le(c, 24) != 0) ? c :
-  let fd = bslice_get_u64_le(c, 0) in
-  let buf = bslice_get_u64_le(c, 8) in
-  let len = bslice_get_u64_le(c, 16) in
-  let off = bslice_get_u64_le(c, 32) in
-  (off >= len) ? bslice_put_u64_le_ret(c, 24, 1) :
+  (rd64(c, 24) != 0) ? c :
+  let fd = rd64(c, 0) in
+  let buf = rd64(c, 8) in
+  let len = rd64(c, 16) in
+  let off = rd64(c, 32) in
+  (off >= len) ? wr64(c, 24, 1) :
   let w = sys_write(fd, buf + off, len - off) in
-  (w <= 0) ? die(S_ERR_WOP(bslice_get_u64_le(c, 40)), 1, bslice_get_u64_le(c, 40)) :
-  bslice_put_u64_le_ret(c, 32, off + w);
+  (w <= 0) ? die(S_ERR_WOP(rd64(c, 40)), 1, rd64(c, 40)) :
+  wr64(c, 32, off + w);
 
 // ---- Stages 1..5 pipeline ----
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_s5_and_write(m:int) -> int =
-  let s4_out = bslice_get_u64_le(m, 264) in
-  let s4_words = bslice_get_u64_le(m, 280) in
-  let entry_off = bslice_get_u64_le(m, 288) in
-  let sys_fs_dir = bslice_get_u64_le(m, 80) in
-  let eff = bslice_get_u64_le(m, 56) in
+  let s4_out = rd64(m, 264) in
+  let s4_words = rd64(m, 280) in
+  let entry_off = rd64(m, 288) in
+  let sys_fs_dir = rd64(m, 80) in
+  let eff = rd64(m, 56) in
   (sys_fs_dir != 0 && (eff & 48) == 0) ? die(S_ERR_205(m), 51, m) :
-  let s5_flags = bslice_get_u64_le(m, 40) + 2 * bslice_get_u64_le(m, 32) + 4 * bslice_get_u64_le(m, 48) + (eff & 248) + 256 * bslice_get_u64_le(m, 64) + 512 * bslice_get_u64_le(m, 72) + 1024 * sys_fs_dir + 2048 * bslice_get_u64_le(m, 88) in
+  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) in
   let s5_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s5_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr = o_ctx(m) + 512 in
-  let _h = bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u32_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(hdr, 0, 2097152), 8, s4_words + 8), 16, 92001), 20, s4_words), 24, entry_off), 28, bslice_get_u64_le(m, 8)), 32, bslice_get_u64_le(m, 16)), 36, bslice_get_u64_le(m, 24)), 40, s5_flags), 44, rd_i32(s4_out, 16)) in
+  let _h = wr32(wr32(wr32(wr32(wr32(wr32(wr32(wr32(wr64(wr64(hdr, 0, 2097152), 8, s4_words + 8), 16, 92001), 20, s4_words), 24, entry_off), 28, rd64(m, 8)), 32, rd64(m, 16)), 36, rd64(m, 24)), 40, s5_flags), 44, rd_i32(s4_out, 16)) in
   let _wh = write_seg(s5_fd, hdr + (_h & 0), 48, m) in
   let _cp = write_seg(s5_fd, s4_out + 1048576 + (_wh & 0), s4_words * 4, m) in
   let s5_out_len = (_wh < 0 || _cp < 0) ? (let _c = sys_close(s5_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps5(m), s5_fd, m, 296) in
-  let s5_out = bslice_get_u64_le(m, 296) in
+  let s5_out = rd64(m, 296) in
   let elf_len = (s5_out_len >= 960) ? rd_i32(s5_out, 4) : 0 in
   (s5_out_len < 960 || rd_i32(s5_out, 0) != 1 || elf_len <= 176) ? die(S_ERR_S5(m), 1, m) :
   let elf_buf = sys_mmap_rw(page_align(elf_len)) in
   (elf_buf < 0 && elf_buf >= -4095) ? die(S_ERR_MMAP(m), 1, m) :
   let _un = unpack_s5_elf(elf_buf, s5_out + 256, elf_len, m) in
-  let out_path = bslice_get_u64_le(m, 120) in
+  let out_path = rd64(m, 120) in
   let fd = sys_openat(-100, out_path + (_un & 0), 131649, 448) in
   (fd < 0) ? die(S_ERR_OOP(m), 1, m) :
   let wc = o_ctx(m) in
-  let wc0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(wc, 0, fd), 8, elf_buf), 16, elf_len), 24, 0), 32, 0), 40, m) in
+  let wc0 = wr64(wr64(wr64(wr64(wr64(wr64(wc, 0, fd), 8, elf_buf), 16, elf_len), 24, 0), 32, 0), 40, m) in
   let _wc1 = iterate(write_all_step, 1024, wc0) in
   let _cl = sys_close(fd) in
   let _ch = sys_chmod(out_path + ((_wc1 + _cl) & 0), 448) in
@@ -1097,9 +1120,9 @@ fn run_s5_and_write(m:int) -> int =
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_s3_s4(m:int) -> int =
-  let s2_out = bslice_get_u64_le(m, 200) in
-  let s2_out_len = bslice_get_u64_le(m, 208) in
-  let s2_words = bslice_get_u64_le(m, 216) in
+  let s2_out = rd64(m, 200) in
+  let s2_out_len = rd64(m, 208) in
+  let s2_words = rd64(m, 216) in
   let s2_n = rd_i32(s2_out, 8196) in
   let s2_f = rd_i32(s2_out, 8200) in
   let s2_mode = rd_i32(s2_out, 8208) in
@@ -1111,32 +1134,32 @@ fn run_s3_s4(m:int) -> int =
   (s3_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr3 = o_ctx(m) + 512 in
   let s3_cap = (s2_words > 760000) ? 2097152 : 1048576 in
-  let _h3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(hdr3, 0, s3_cap), 8, s2_words) in
+  let _h3 = wr64(wr64(hdr3, 0, s3_cap), 8, s2_words) in
   let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in
   let _c3 = write_seg(s3_fd, s2_out + 8192 + (_wh3 & 0), s2_words * 4, m) in
   let s3_out_len = (_wh3 < 0 || _c3 < 0) ? (let _c = sys_close(s3_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps3(m), s3_fd, m, 240) in
-  let s3_out = bslice_get_u64_le(m, 240) in
+  let s3_out = rd64(m, 240) in
   (s3_out_len < 44032 || rd_i32(s3_out, 44016) != 91001 || rd_i32(s3_out, 44020) <= 0) ? die(S_ERR_S3(m), 1, m) :
   let ir_count = rd_i32(s3_out, 44020) in
   let ir_bytes = (ir_count * 5 + 4) * 4 in
-  let atlas_buf = bslice_get_u64_le(m, 160) in
-  let atlas_len = bslice_get_u64_le(m, 168) in
+  let atlas_buf = rd64(m, 160) in
+  let atlas_len = rd64(m, 168) in
   let loan_bytes = ir_bytes + atlas_len + pool_bytes in
   let s4_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s4_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr4 = o_ctx(m) + 512 in
-  let _h4 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(hdr4, 0, 2097152), 8, loan_bytes / 4) in
+  let _h4 = wr64(wr64(hdr4, 0, 2097152), 8, loan_bytes / 4) in
   let _wh4 = write_seg(s4_fd, hdr4 + (_h4 & 0), 16, m) in
   let _c4a = write_seg(s4_fd, s3_out + 44016 + (_wh4 & 0), ir_bytes, m) in
   let _c4b = write_seg(s4_fd, atlas_buf + (_c4a & 0), atlas_len, m) in
   let _c4c = (pool_bytes > 0) ? write_seg(s4_fd, s2_out + 8192 + s2_ln * 4 + (_c4b & 0), pool_bytes, m) : 0 in
   let s4_out_len = (_wh4 < 0 || _c4a < 0 || _c4b < 0 || _c4c < 0) ? (let _c = sys_close(s4_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps4(m), s4_fd, m, 264) in
-  let s4_out = bslice_get_u64_le(m, 264) in
+  let s4_out = rd64(m, 264) in
   (s4_out_len < 1048576 || rd_i32(s4_out, 0) != 1 || rd_i32(s4_out, 12) != 1) ? die(S_ERR_S4(m), 1, m) :
   let s4_words = rd_i32(s4_out, 4) in
   let entry_off = rd_i32(s4_out, 8) in
   (s4_words <= 0) ? die(S_ERR_S4(m), 1, m) :
-  let _ws = bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 280, s4_words), 288, entry_off) in
+  let _ws = wr64(wr64(m, 280, s4_words), 288, entry_off) in
   run_s5_and_write(m + ((_h3 + _c3 + _h4 + _c4a + _c4b + _c4c + _ws) & 0));
 
 
@@ -1186,8 +1209,8 @@ fn run_bundler(m:int, gd:int, src_path:int) -> int =
   let tb_ok = tb + (_cp2 & 0) in
   let bp_ok = bp + (_cp2 & 0) in
   let av = o_bav(m1) in
-  let _av = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(av, 0, bp_ok), 8, S_CMD_BND(m1)), 16, src_path), 24, tb_ok), 32, 0) in
-  let _ev = bslice_put_u64_le_ret(o_envp(m1), 0, 0) in
+  let _av = wr64(wr64(wr64(wr64(wr64(av, 0, bp_ok), 8, S_CMD_BND(m1)), 16, src_path), 24, tb_ok), 32, 0) in
+  let _ev = wr64(o_envp(m1), 0, 0) in
   let dep = (_jp + _cp1 + _hx + _cp2 + _av + _ev) & 0 in
   let pid = sys_fork() in
   (pid < 0) ? die(S_ERR_BND(m1), 1, m1 + dep) :
@@ -1195,7 +1218,7 @@ fn run_bundler(m:int, gd:int, src_path:int) -> int =
     (let _ex = sys_execve(bp_ok + dep, av + dep, o_envp(m1) + dep) in sys_exit(127 + (_ex & 0))) :
   (let wst = o_wst(m1) in
    let _wt = sys_wait4(pid, wst, 0, 0) in
-   let st = bslice_get_u32_le(wst, 0) in
+   let st = rd32(wst, 0) in
    let ok = ((st & 127) == 0 && ((st >> 8) & 255) == 0) ? 1 : 0 in
    (ok == 0) ?
      (let _u0 = sys_unlinkat(-100, tb_ok + dep, 0) in die(S_ERR_BND(m1), 1, m1 + ((_wt + _u0 + dep) & 0))) :
@@ -1206,41 +1229,41 @@ fn run_bundler(m:int, gd:int, src_path:int) -> int =
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_pipeline(m:int) -> int =
   let m1 = m + (resolve_gen_dir(m) & 0) in
-  let gd = bslice_get_u64_le(m1, 96) in
+  let gd = rd64(m1, 96) in
   let m2 = m1 + (join_path(o_ps1(m1), gd, S_B_S1(m1), m1) & 0) in
   let m3 = m2 + (join_path(o_ps2(m2), gd, S_B_S2(m2), m2) & 0) in
   let m4 = m3 + (join_path(o_ps3(m3), gd, S_B_S3(m3), m3) & 0) in
   let m5 = m4 + (join_path(o_ps4(m4), gd, S_B_S4(m4), m4) & 0) in
   let m6 = m5 + (join_path(o_ps5(m5), gd, S_B_S5(m5), m5) & 0) in
   let m7 = m6 + (join_path(o_patl(m6), gd, S_ATLAS(m6), m6) & 0) in
-  let raw_len = read_all_file(bslice_get_u64_le(m7, 112), m7, 144) in
+  let raw_len = read_all_file(rd64(m7, 112), m7, 144) in
   (raw_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
-  let src_len = (src_has_import(bslice_get_u64_le(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, bslice_get_u64_le(m7, 112)) : raw_len in
-  (bslice_get_u64_le(m7, 64) != 0 && bslice_get_u64_le(m7, 56) == 0 && src_has_effect(bslice_get_u64_le(m7, 144), src_len, m7) == 0) ? die(S_ERR_CLI_NO_EFF(m7), 52, m7) :
+  let src_len = (src_has_import(rd64(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, rd64(m7, 112)) : raw_len in
+  (rd64(m7, 64) != 0 && rd64(m7, 56) == 0 && src_has_effect(rd64(m7, 144), src_len, m7) == 0) ? die(S_ERR_CLI_NO_EFF(m7), 52, m7) :
   let atlas_len = read_all_file(o_patl(m7), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
-  let _sl = bslice_put_u64_le_ret(bslice_put_u64_le_ret(m7, 152, src_len), 168, atlas_len) in
+  let _sl = wr64(wr64(m7, 152, src_len), 168, atlas_len) in
   let s1_in_len = 32 + src_len * 4 in
   let s1_in = x_memfd_buf(s1_in_len, _sl, 360) in
-  let s1_fd = bslice_get_u64_le(_sl, 360) in
-  let _h1 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(s1_in, 0, 1048576), 8, src_len), 16, src_len), 24, bslice_get_u64_le(_sl, 0)) in
-  let _e1 = expand_src_u32(s1_in + 32, bslice_get_u64_le(_sl, 144), src_len, _sl) in
+  let s1_fd = rd64(_sl, 360) in
+  let _h1 = wr64(wr64(wr64(wr64(s1_in, 0, 1048576), 8, src_len), 16, src_len), 24, rd64(_sl, 0)) in
+  let _e1 = expand_src_u32(s1_in + 32, rd64(_sl, 144), src_len, _sl) in
   let s1_out_len = run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + ((_h1 + _e1) & 0), s1_in_len, _sl, 176) in
-  let s1_out = bslice_get_u64_le(m, 176) in
+  let s1_out = rd64(m, 176) in
   (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ? die(S_ERR_S1(m), 1, m) :
   let s1_words = rd_i32(s1_out, 4) in
   let s2_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s2_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr2 = o_ctx(m) + 512 in
-  let _h2 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(hdr2, 0, 1048576), 8, s1_words) in
+  let _h2 = wr64(wr64(hdr2, 0, 1048576), 8, s1_words) in
   let _wh2 = write_seg(s2_fd, hdr2 + (_h2 & 0), 16, m) in
   let _g2 = write_seg(s2_fd, o_geo(m) + (_wh2 & 0), 64, m) in
   let _c2 = write_seg(s2_fd, s1_out + 8192 + (_g2 & 0), s1_words * 4, m) in
   let s2_out_len = (_wh2 < 0 || _g2 < 0 || _c2 < 0) ? (let _c = sys_close(s2_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps2(m), s2_fd, m, 200) in
-  let s2_out = bslice_get_u64_le(m, 200) in
+  let s2_out = rd64(m, 200) in
   let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
   (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 1850000) ? die(S_ERR_S2(m), 1, m) :
-  let _w2 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 208, s2_out_len), 216, s2_words) in
+  let _w2 = wr64(wr64(m, 208, s2_out_len), 216, s2_words) in
   run_s3_s4(m7 + ((_sl + _h1 + _e1 + _h2 + _g2 + _c2 + _w2) & 0));
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
@@ -1250,8 +1273,8 @@ fn main(argc_in:int) -> int =
   let m0 = init_strings(m) in
   let argc = cli_argc() in
   (argc < 3) ? die(S_USAGE(m0), 2, m0) :
-  let _st = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(m0, 0, -1), 8, 1), 16, 0), 24, 0), 32, 1), 40, 0), 48, 1), 56, 0), 64, 0), 72, 0), 80, 0), 88, 0), 104, argc), 112, cli_argv_ptr(1)), 120, cli_argv_ptr(2)), 128, 3) in
-  let _pd = bslice_put_u64_le_ret(_st, 136, 0) in
-  let _g0 = bslice_put_u64_le_ret(o_geo(m0), 0, 32) in
+  let _st = wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(m0, 0, -1), 8, 1), 16, 0), 24, 0), 32, 1), 40, 0), 48, 1), 56, 0), 64, 0), 72, 0), 80, 0), 88, 0), 104, argc), 112, cli_argv_ptr(1)), 120, cli_argv_ptr(2)), 128, 3) in
+  let _pd = wr64(_st, 136, 0) in
+  let _g0 = wr64(o_geo(m0), 0, 32) in
   let _pa = iterate(parse_arg_step, argc, _pd + (_g0 & 0)) in
   run_pipeline(_pa);
