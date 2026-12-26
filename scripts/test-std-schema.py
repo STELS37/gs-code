@@ -3,6 +3,7 @@
 import hashlib
 import os
 import re
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -16,20 +17,40 @@ LE8 = b"\x00" * 8
 IMPORT_RE = re.compile(r"^\s*import\s+(std/[A-Za-z0-9_/-]+)\s*;?", re.MULTILINE)
 
 
-def compile_engine() -> None:
-    ELF_PATH.parent.mkdir(parents=True, exist_ok=True)
+def compile_engine(out_path: Path | None = None, no_fast_launcher: bool = False) -> Path:
+    target = out_path if out_path is not None else ELF_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
     env = {
         **os.environ,
         "GS_SELFHOST_GEN_DIR": str(STAGES),
-        "GS_LAUNCHER_PATH": str(STAGES / "gs_launcher_p2.elf"),
     }
+    if no_fast_launcher:
+        env["GS_NO_FAST_LAUNCHER"] = "1"
+        env.pop("GS_LAUNCHER_PATH", None)
+    else:
+        env["GS_LAUNCHER_PATH"] = str(STAGES / "gs_launcher_p2.elf")
+        env.pop("GS_NO_FAST_LAUNCHER", None)
     r = subprocess.run(
-        [str(SEED), "--det-compile", str(SCHEMA_ENGINE_GS), str(ELF_PATH)],
+        [str(SEED), "--det-compile", str(SCHEMA_ENGINE_GS), str(target)],
         env=env, capture_output=True, text=True, timeout=60,
     )
     if r.returncode != 0:
-        raise RuntimeError(f"compile failed: {r.stdout} {r.stderr}")
-    os.chmod(ELF_PATH, 0o755)
+        raise RuntimeError(f"compile failed (no_fast={no_fast_launcher}): {r.stdout} {r.stderr}")
+    os.chmod(target, 0o755)
+    return target
+
+
+def verify_zero_libc_elf(elf_path: Path) -> None:
+    """Assert ELF64 has no PT_INTERP (3) or PT_DYNAMIC (2) program headers."""
+    data = elf_path.read_bytes()
+    assert len(data) >= 64 and data[:4] == b"\x7fELF", f"invalid ELF: {elf_path}"
+    assert data[4] == 2, f"expected ELF64: {elf_path}"
+    e_phoff = struct.unpack_from("<Q", data, 32)[0]
+    e_phentsize, e_phnum = struct.unpack_from("<HH", data, 54)
+    for i in range(e_phnum):
+        off = e_phoff + i * e_phentsize
+        p_type = struct.unpack_from("<I", data, off)[0]
+        assert p_type not in (2, 3), f"ELF {elf_path} has dynamic/interp phdr p_type={p_type}"
 
 
 def run_engine(args: list[str]) -> subprocess.CompletedProcess:
@@ -167,34 +188,63 @@ def main() -> None:
     neg_checks = run_guard_negative_selftest()
     sums_count = verify_std_sha256sums()
     manifest_count, imports_count = verify_std_manifest_tsv()
-    compile_engine()
+    fast_elf = compile_engine(no_fast_launcher=False)
+    verify_zero_libc_elf(fast_elf)
+    fast_sha = hashlib.sha256(fast_elf.read_bytes()).hexdigest()
+
+    with tempfile.TemporaryDirectory(prefix="gs_schema_det_") as dtd:
+        s1s5_elf = compile_engine(Path(dtd) / "schema_engine_s1s5.elf", no_fast_launcher=True)
+        verify_zero_libc_elf(s1s5_elf)
+        s1s5_sha = hashlib.sha256(s1s5_elf.read_bytes()).hexdigest()
+    assert fast_sha == s1s5_sha, f"DET parity mismatch: fast={fast_sha} s1s5={s1s5_sha}"
+
     st = run_engine(["--selftest"])
     assert st.returncode == 0, f"selftest rc={st.returncode} out={st.stdout!r} err={st.stderr!r}"
     assert b"SCHEMA_TEST 20/20" in st.stdout, f"unexpected selftest output: {st.stdout!r}"
 
-    vectors = [
-        ("ini", "[sec]\nport=8080\n", True),
-        ("json", "{\"a\":1,\"b\":\"ok\"}\n", True),
-        ("yaml", "a: 1\nb: ok\n", True),
-        ("toml", "[svc]\nport = 8080\n", True),
-        ("env", "FOO=bar\n", True),
-        ("json", "{bad json\n", False),
-        ("env", "123BAD=x\n", False),
+    vectors: list[tuple[str, str, bytes, int | None]] = [
+        ("ini-ok", "ini", b"[sec]\nport=8080\n", None),
+        ("json-ok", "json", b"{\"a\":1,\"b\":\"ok\"}\n", None),
+        ("yaml-ok", "yaml", b"a: 1\nb: ok\n", None),
+        ("toml-ok", "toml", b"[svc]\nport = 8080\n", None),
+        ("env-ok", "env", b"FOO=bar\n", None),
+        ("json-syntax", "json", b"{bad json\n", 105),
+        ("env-bad-key", "env", b"123BAD=x\n", 105),
+        ("ini-empty", "ini", b"", 102),
+        ("env-oversize", "env", b"A=" + b"x" * 65540 + b"\n", 102),
+        ("env-max-keys", "env", "".join(f"K{i}=1\n" for i in range(1025)).encode(), 103),
+        ("json-depth-cap", "json", b"[" * 33 + b"1" + b"]" * 33, 104),
+        ("toml-depth-cap", "toml", b"a = " + b"{" * 9 + b"}" * 9 + b"\n", 104),
+        ("yaml-tab-indent", "yaml", b"\ta: 1\n", 105),
+        ("json-trailing-comma", "json", b"{\"a\":1,}\n", 105),
+        ("ini-unclosed-sec", "ini", b"[sec\nport=8080\n", 105),
+        ("ini-unclosed-quote", "ini", b"k=\"unterminated\n", 106),
+        ("json-ctrl-byte", "json", b"{\"a\":\"\x01\"}\n", 106),
+        ("env-raw-cr", "env", b"FOO=bar\r\n", 106),
+        ("ini-nul-byte", "ini", b"a=1\x00\n", 106),
+        ("unknown-fmt", "bogusfmt", b"a=1\n", -1),
     ]
+    assert len(vectors) >= 16, f"expected >=16 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
-        for idx, (fmt, body, expect_ok) in enumerate(vectors):
-            p = Path(td) / f"v{idx}.{fmt}"
-            p.write_text(body)
+        for idx, (label, fmt, body, expect_code) in enumerate(vectors):
+            p = Path(td) / f"v{idx}_{label}.dat"
+            p.write_bytes(body)
             res = run_engine([fmt, str(p)])
-            if expect_ok:
-                assert res.returncode == 0, f"{fmt} ok failed: rc={res.returncode} out={res.stdout!r}"
-                assert b"SCHEMA_OK" in res.stdout, f"{fmt} missing SCHEMA_OK: {res.stdout!r}"
+            if expect_code is None:
+                assert res.returncode == 0, f"{label} failed: rc={res.returncode} out={res.stdout!r}"
+                assert b"SCHEMA_OK" in res.stdout, f"{label} missing SCHEMA_OK: {res.stdout!r}"
+            elif expect_code == -1:
+                assert res.returncode != 0, f"{label} unexpectedly passed: {res.stdout!r}"
+                assert b"SCHEMA_OK" not in res.stdout, f"{label} leaked SCHEMA_OK: {res.stdout!r}"
             else:
-                assert res.returncode != 0, f"{fmt} negative unexpectedly passed: {body!r}"
+                assert res.returncode != 0, f"{label} unexpectedly passed: {res.stdout!r}"
+                needle = f"code={expect_code}".encode()
+                assert needle in res.stdout, f"{label} expected {needle!r}, got {res.stdout!r}"
+
     print(
-        f"TEST_STD_SCHEMA_ENGINE=PASS sums={sums_count} manifest={manifest_count} "
-        f"imports={imports_count} neg_guard={neg_checks}/4 selftest=20/20 "
-        f"vectors={len(vectors)}/{len(vectors)} sha256={hashlib.sha256(ELF_PATH.read_bytes()).hexdigest()[:16]}"
+        f"TEST_STD_SCHEMA_ENGINE=PASS det=1 zero_libc=1 sums={sums_count} "
+        f"manifest={manifest_count} imports={imports_count} neg_guard={neg_checks}/4 "
+        f"selftest=20/20 vectors={len(vectors)}/{len(vectors)} sha256={fast_sha[:16]}"
     )
 
 
