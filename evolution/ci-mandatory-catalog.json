@@ -1405,14 +1405,13 @@
     },
     {
       "id": "test-pkg-cli-contracts",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
+        "integration/pkg-cli-gs/gs_pkg_cli.gs"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -1424,14 +1423,12 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--pkg-cli",
-        "--selftest-cli-batch-adoption",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; CLI=$CAS/gs_pkg_cli.elf; OUT=$CAS/gs_pkg_cli_work_gate.elf; mkdir -p \"$CAS\"; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap 'rm -f /tmp/gs_pwg_cli.elf' EXIT; env -i PATH=\"$PATH\" \"$OUT\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "test-slteshka-sec-guard",
