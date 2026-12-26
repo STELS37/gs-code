@@ -3,9 +3,9 @@
 // for reverse-WS / revSSH bridge daemons.
 //
 // Modes:
-//   (default) or --selftest             : run 11/11 contract + loopback tests (BL=11/11, exit 0)
+//   (default) or --selftest             : run 11/11 contract + loopback tests (BL=12/12, exit 0)
 //   --listen <port> --upstream <port>   : run pure-GS daemon (SO_REUSEADDR, SO_RCVTIMEO/SNDTIMEO, reaper, drain)
-// Invariants self-tested (BL=11/11, exit 0):
+// Invariants self-tested (BL=12/12, exit 0):
 //   1. superseded_release  : old cid lease released on session supersede
 //   2. public_port_taken   : active port owned by another cid -> -409
 //   3. first_byte_timeout  : 0 rx bytes past 5000 ms -> CLOSE_FIRST_BYTE (2)
@@ -300,6 +300,341 @@ effect(mmap) fn bl_fill_http_101(dst:int) -> int =
   let e = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) + bl_sb(dst, 34, 13) + bl_sb(dst, 35, 10) in
   36 + ((a + b + c + d + e) & 0);
 
+// --- Canonical RFC 6455 SHA-1, Base64, Sec-WebSocket-Accept & keep-alive ---
+// Scratch layout inside 16KB tbl:
+//   4096..6143 : rxbuf (2048 B)
+//   6144..6271 : ws_key_buf (128 B: key + 36B GUID)
+//   6272..6463 : sha_buf (192 B: padded 1..2 x 64B blocks)
+//   6464..6783 : sha_w (320 B: 80 x u32 schedule)
+//   6784..6847 : sha_h (64 B: +0..+16 H0..H4, +20..+36 a..e, +40..+59 digest)
+//   6848..6911 : b64_buf (64 B: 28B base64 accept)
+//   6912..7167 : ws_tx (256 B: Pong/Close frame tx)
+//   7168..7231 : ws_ctx (64 B: frame loop / header parser state)
+//   7232..7295 : wctx_proxy (64 B: bl_proxy_one write_all ctx)
+
+effect(mmap) fn bl_u32_rotl(x:int, n:int) -> int =
+  let u = x & 4294967295 in
+  ((u << n) | (u >> (32 - n))) & 4294967295;
+
+effect(mmap) fn bl_get_u32_be(b:int, o:int) -> int =
+  ((bl_ub(b, o) << 24) | (bl_ub(b, o + 1) << 16) | (bl_ub(b, o + 2) << 8) | bl_ub(b, o + 3)) & 4294967295;
+
+effect(mmap) fn bl_set_u32_be(b:int, o:int, v:int) -> int =
+  let u = v & 4294967295 in
+  let a = bl_sb(b, o, (u >> 24) & 255) + bl_sb(b, o + 1, (u >> 16) & 255) in
+  let c = bl_sb(b, o + 2, (u >> 8) & 255) + bl_sb(b, o + 3, u & 255) in
+  (a + c) & 0;
+
+effect(mmap) fn bl_zero_step(acc:int, i:int, dst:int) -> int =
+  acc + (bl_sb(dst, i, 0) & 0);
+
+effect(mmap) fn bl_copy_step(acc:int, i:int, ctx:int) -> int =
+  let src = bl_get_u64(ctx, 0) in
+  let dst = bl_get_u64(ctx, 8) in
+  acc + (bl_sb(dst, i, bl_ub(src, i)) & 0);
+
+effect(mmap) fn bl_sha1_load_w_step(acc:int, i:int, ctx:int) -> int =
+  let blk = bl_get_u64(ctx, 0) in
+  let wbuf = bl_get_u64(ctx, 8) in
+  let v = bl_get_u32_be(blk, i * 4) in
+  acc + (bl_set_u32(wbuf, i * 4, v) & 0);
+
+effect(mmap) fn bl_sha1_exp_w_step(acc:int, i:int, wbuf:int) -> int =
+  let idx = i + 16 in
+  let x = bl_get_u32(wbuf, (idx - 3) * 4) ^ bl_get_u32(wbuf, (idx - 8) * 4) ^
+          bl_get_u32(wbuf, (idx - 14) * 4) ^ bl_get_u32(wbuf, (idx - 16) * 4) in
+  acc + (bl_set_u32(wbuf, idx * 4, bl_u32_rotl(x, 1)) & 0);
+
+effect(mmap) fn bl_sha1_round_step(acc:int, i:int, ctx:int) -> int =
+  let wbuf = bl_get_u64(ctx, 8) in
+  let hbuf = bl_get_u64(ctx, 16) in
+  let a = bl_get_u32(hbuf, 20) in
+  let b = bl_get_u32(hbuf, 24) in
+  let c = bl_get_u32(hbuf, 28) in
+  let d = bl_get_u32(hbuf, 32) in
+  let e = bl_get_u32(hbuf, 36) in
+  let nb = (b ^ 4294967295) & 4294967295 in
+  let f = i < 20 ? (((b & c) | (nb & d)) & 4294967295) :
+          i < 40 ? ((b ^ c ^ d) & 4294967295) :
+          i < 60 ? (((b & c) | (b & d) | (c & d)) & 4294967295) :
+                   ((b ^ c ^ d) & 4294967295) in
+  let k = i < 20 ? 1518500249 :
+          i < 40 ? 1859775393 :
+          i < 60 ? 2400959708 :
+                   3395469782 in
+  let wi = bl_get_u32(wbuf, i * 4) in
+  let tmp = (bl_u32_rotl(a, 5) + f + e + k + wi) & 4294967295 in
+  let z0 = bl_set_u32(hbuf, 36, d) + bl_set_u32(hbuf, 32, c) in
+  let z1 = bl_set_u32(hbuf, 28, bl_u32_rotl(b, 30)) + bl_set_u32(hbuf, 24, a) + bl_set_u32(hbuf, 20, tmp) in
+  acc + ((z0 + z1) & 0);
+
+effect(mmap) fn bl_sha1_compress(blk:int, wbuf:int, hbuf:int, ctx:int) -> int =
+  let c0 = bl_put_u64(ctx, 0, blk) + bl_put_u64(ctx, 8, wbuf) + bl_put_u64(ctx, 16, hbuf) in
+  let z0 = iterate(bl_sha1_load_w_step, 16, 0 + (c0 & 0), ctx) in
+  let z1 = iterate(bl_sha1_exp_w_step, 64, 0 + (z0 & 0), wbuf) in
+  let p0 = bl_set_u32(hbuf, 20, bl_get_u32(hbuf, 0)) + bl_set_u32(hbuf, 24, bl_get_u32(hbuf, 4)) in
+  let p1 = bl_set_u32(hbuf, 28, bl_get_u32(hbuf, 8)) + bl_set_u32(hbuf, 32, bl_get_u32(hbuf, 12)) + bl_set_u32(hbuf, 36, bl_get_u32(hbuf, 16)) in
+  let z2 = iterate(bl_sha1_round_step, 80, 0 + ((z1 + p0 + p1) & 0), ctx) in
+  let a0 = bl_set_u32(hbuf, 0, (bl_get_u32(hbuf, 0) + bl_get_u32(hbuf, 20)) & 4294967295) in
+  let a1 = bl_set_u32(hbuf, 4, (bl_get_u32(hbuf, 4) + bl_get_u32(hbuf, 24)) & 4294967295) in
+  let a2 = bl_set_u32(hbuf, 8, (bl_get_u32(hbuf, 8) + bl_get_u32(hbuf, 28)) & 4294967295) in
+  let a3 = bl_set_u32(hbuf, 12, (bl_get_u32(hbuf, 12) + bl_get_u32(hbuf, 32)) & 4294967295) in
+  let a4 = bl_set_u32(hbuf, 16, (bl_get_u32(hbuf, 16) + bl_get_u32(hbuf, 36)) & 4294967295) in
+  (z2 + a0 + a1 + a2 + a3 + a4) & 0;
+
+// Compute SHA-1 over msg[0..mlen-1] (mlen <= 119); writes 20-byte digest to tbl+6784+40.
+effect(mmap) fn bl_sha1(tbl:int, msg:int, mlen:int) -> int =
+  let sbuf = tbl + 6272 in
+  let wbuf = tbl + 6464 in
+  let hbuf = tbl + 6784 in
+  let ctx = tbl + 7168 in
+  let zz = iterate(bl_zero_step, 128, 0, sbuf) in
+  let cc = bl_put_u64(ctx, 0, msg) + bl_put_u64(ctx, 8, sbuf) in
+  let cp = iterate(bl_copy_step, mlen, 0 + ((zz + cc) & 0), ctx) in
+  let pd = bl_sb(sbuf, mlen, 128) in
+  let nblk = mlen <= 55 ? 1 : 2 in
+  let lb = bl_set_u32_be(sbuf, nblk * 64 - 4, mlen * 8) in
+  let i0 = bl_set_u32(hbuf, 0, 1732584193) + bl_set_u32(hbuf, 4, 4023233417) in
+  let i1 = bl_set_u32(hbuf, 8, 2562383102) + bl_set_u32(hbuf, 12, 271733878) + bl_set_u32(hbuf, 16, 3285377520) in
+  let r0 = bl_sha1_compress(sbuf, wbuf, hbuf, ctx + ((cp + pd + lb + i0 + i1) & 0)) in
+  let r1 = nblk == 2 ? bl_sha1_compress(sbuf + 64, wbuf, hbuf, ctx) : 0 in
+  let d0 = bl_set_u32_be(hbuf, 40, bl_get_u32(hbuf, 0)) + bl_set_u32_be(hbuf, 44, bl_get_u32(hbuf, 4)) in
+  let d1 = bl_set_u32_be(hbuf, 48, bl_get_u32(hbuf, 8)) + bl_set_u32_be(hbuf, 52, bl_get_u32(hbuf, 12)) + bl_set_u32_be(hbuf, 56, bl_get_u32(hbuf, 16)) in
+  (r0 + r1 + d0 + d1) & 0;
+
+effect(mmap) fn bl_b64_ch(v:int) -> int =
+  let u = v & 63 in
+  u < 26 ? (65 + u) :
+  u < 52 ? (97 + (u - 26)) :
+  u < 62 ? (48 + (u - 52)) :
+  u == 62 ? 43 : 47;
+
+effect(mmap) fn bl_b64_grp_step(acc:int, g:int, ctx:int) -> int =
+  let src = bl_get_u64(ctx, 0) in
+  let dst = bl_get_u64(ctx, 8) in
+  let b0 = bl_ub(src, g * 3) in
+  let b1 = bl_ub(src, g * 3 + 1) in
+  let b2 = bl_ub(src, g * 3 + 2) in
+  let t = (b0 << 16) | (b1 << 8) | b2 in
+  let z = bl_sb(dst, g * 4, bl_b64_ch(t >> 18)) +
+          bl_sb(dst, g * 4 + 1, bl_b64_ch(t >> 12)) +
+          bl_sb(dst, g * 4 + 2, bl_b64_ch(t >> 6)) +
+          bl_sb(dst, g * 4 + 3, bl_b64_ch(t)) in
+  acc + (z & 0);
+
+// Base64-encode 20-byte digest at src -> 28 chars at dst.
+effect(mmap) fn bl_base64_20(src:int, dst:int, ctx:int) -> int =
+  let c0 = bl_put_u64(ctx, 0, src) + bl_put_u64(ctx, 8, dst) in
+  let g0 = iterate(bl_b64_grp_step, 6, 0 + (c0 & 0), ctx) in
+  let b0 = bl_ub(src, 18) in
+  let b1 = bl_ub(src, 19) in
+  let t = (b0 << 16) | (b1 << 8) in
+  let z = bl_sb(dst, 24, bl_b64_ch(t >> 18)) +
+          bl_sb(dst, 25, bl_b64_ch(t >> 12)) +
+          bl_sb(dst, 26, bl_b64_ch(t >> 6)) +
+          bl_sb(dst, 27, 61) in
+  (g0 + z) & 0;
+
+// Put RFC 6455 GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" (36 bytes) at dst+off.
+effect(mmap) fn bl_put_ws_guid(dst:int, off:int) -> int =
+  let z0 = bl_sb(dst, off, 50) + bl_sb(dst, off+1, 53) + bl_sb(dst, off+2, 56) + bl_sb(dst, off+3, 69) in
+  let z1 = bl_sb(dst, off+4, 65) + bl_sb(dst, off+5, 70) + bl_sb(dst, off+6, 65) + bl_sb(dst, off+7, 53) in
+  let z2 = bl_sb(dst, off+8, 45) + bl_sb(dst, off+9, 69) + bl_sb(dst, off+10, 57) + bl_sb(dst, off+11, 49) in
+  let z3 = bl_sb(dst, off+12, 52) + bl_sb(dst, off+13, 45) + bl_sb(dst, off+14, 52) + bl_sb(dst, off+15, 55) in
+  let z4 = bl_sb(dst, off+16, 68) + bl_sb(dst, off+17, 65) + bl_sb(dst, off+18, 45) + bl_sb(dst, off+19, 57) in
+  let z5 = bl_sb(dst, off+20, 53) + bl_sb(dst, off+21, 67) + bl_sb(dst, off+22, 65) + bl_sb(dst, off+23, 45) in
+  let z6 = bl_sb(dst, off+24, 67) + bl_sb(dst, off+25, 53) + bl_sb(dst, off+26, 65) + bl_sb(dst, off+27, 66) in
+  let z7 = bl_sb(dst, off+28, 48) + bl_sb(dst, off+29, 68) + bl_sb(dst, off+30, 67) + bl_sb(dst, off+31, 56) in
+  let z8 = bl_sb(dst, off+32, 53) + bl_sb(dst, off+33, 66) + bl_sb(dst, off+34, 49) + bl_sb(dst, off+35, 49) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+
+// Write canonical RFC 6455 HTTP/1.1 101 response (129 bytes) using key at tbl+6144 (key_len bytes).
+effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
+  let kbuf = tbl + 6144 in
+  let b64 = tbl + 6848 in
+  let g = bl_put_ws_guid(kbuf, key_len) in
+  let sh = bl_sha1(tbl, kbuf + (g & 0), key_len + 36) in
+  let eb = bl_base64_20(tbl + 6784 + 40 + (sh & 0), b64, tbl + 7168) in
+  // "HTTP/1.1 101 Switching Protocols\r\n" (34 bytes)
+  let a0 = bl_sb(dst, 0, 72) + bl_sb(dst, 1, 84) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 80) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 49) + bl_sb(dst, 6, 46) + bl_sb(dst, 7, 49) in
+  let a1 = bl_sb(dst, 8, 32) + bl_sb(dst, 9, 49) + bl_sb(dst, 10, 48) + bl_sb(dst, 11, 49) + bl_sb(dst, 12, 32) + bl_sb(dst, 13, 83) + bl_sb(dst, 14, 119) + bl_sb(dst, 15, 105) in
+  let a2 = bl_sb(dst, 16, 116) + bl_sb(dst, 17, 99) + bl_sb(dst, 18, 104) + bl_sb(dst, 19, 105) + bl_sb(dst, 20, 110) + bl_sb(dst, 21, 103) + bl_sb(dst, 22, 32) + bl_sb(dst, 23, 80) in
+  let a3 = bl_sb(dst, 24, 114) + bl_sb(dst, 25, 111) + bl_sb(dst, 26, 116) + bl_sb(dst, 27, 111) + bl_sb(dst, 28, 99) + bl_sb(dst, 29, 111) + bl_sb(dst, 30, 108) + bl_sb(dst, 31, 115) in
+  let a4 = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) in
+  // "Upgrade: websocket\r\n" (20 bytes -> 34..53)
+  let u0 = bl_sb(dst, 34, 85) + bl_sb(dst, 35, 112) + bl_sb(dst, 36, 103) + bl_sb(dst, 37, 114) + bl_sb(dst, 38, 97) + bl_sb(dst, 39, 100) + bl_sb(dst, 40, 101) + bl_sb(dst, 41, 58) in
+  let u1 = bl_sb(dst, 42, 32) + bl_sb(dst, 43, 119) + bl_sb(dst, 44, 101) + bl_sb(dst, 45, 98) + bl_sb(dst, 46, 115) + bl_sb(dst, 47, 111) + bl_sb(dst, 48, 99) + bl_sb(dst, 49, 107) in
+  let u2 = bl_sb(dst, 50, 101) + bl_sb(dst, 51, 116) + bl_sb(dst, 52, 13) + bl_sb(dst, 53, 10) in
+  // "Connection: Upgrade\r\n" (21 bytes -> 54..74)
+  let c0 = bl_sb(dst, 54, 67) + bl_sb(dst, 55, 111) + bl_sb(dst, 56, 110) + bl_sb(dst, 57, 110) + bl_sb(dst, 58, 101) + bl_sb(dst, 59, 99) + bl_sb(dst, 60, 116) + bl_sb(dst, 61, 105) in
+  let c1 = bl_sb(dst, 62, 111) + bl_sb(dst, 63, 110) + bl_sb(dst, 64, 58) + bl_sb(dst, 65, 32) + bl_sb(dst, 66, 85) + bl_sb(dst, 67, 112) + bl_sb(dst, 68, 103) + bl_sb(dst, 69, 114) in
+  let c2 = bl_sb(dst, 70, 97) + bl_sb(dst, 71, 100) + bl_sb(dst, 72, 101) + bl_sb(dst, 73, 13) + bl_sb(dst, 74, 10) in
+  // "Sec-WebSocket-Accept: " (22 bytes -> 75..96)
+  let s0 = bl_sb(dst, 75, 83) + bl_sb(dst, 76, 101) + bl_sb(dst, 77, 99) + bl_sb(dst, 78, 45) + bl_sb(dst, 79, 87) + bl_sb(dst, 80, 101) + bl_sb(dst, 81, 98) + bl_sb(dst, 82, 83) in
+  let s1 = bl_sb(dst, 83, 111) + bl_sb(dst, 84, 99) + bl_sb(dst, 85, 107) + bl_sb(dst, 86, 101) + bl_sb(dst, 87, 116) + bl_sb(dst, 88, 45) + bl_sb(dst, 89, 65) + bl_sb(dst, 90, 99) in
+  let s2 = bl_sb(dst, 91, 99) + bl_sb(dst, 92, 101) + bl_sb(dst, 93, 112) + bl_sb(dst, 94, 116) + bl_sb(dst, 95, 58) + bl_sb(dst, 96, 32) in
+  // Copy 28-byte Base64 accept value -> 97..124
+  let ctx = tbl + 7168 in
+  let cp0 = bl_put_u64(ctx, 0, b64 + (eb & 0)) + bl_put_u64(ctx, 8, dst + 97) in
+  let cp = iterate(bl_copy_step, 28, 0 + (cp0 & 0), ctx) in
+  // "\r\n\r\n" -> 125..128
+  let tr = bl_sb(dst, 125, 13) + bl_sb(dst, 126, 10) + bl_sb(dst, 127, 13) + bl_sb(dst, 128, 10) in
+  129 + ((a0 + a1 + a2 + a3 + a4 + u0 + u1 + u2 + c0 + c1 + c2 + s0 + s1 + s2 + cp + tr) & 0);
+
+effect(mmap) fn bl_ascii_lc(c:int) -> int =
+  (c >= 65 && c <= 90) ? (c + 32) : c;
+
+// Match "sec-websocket-key:" (18 bytes) case-insensitively at req+pos.
+effect(mmap) fn bl_match_ws_key_hdr(req:int, n:int, pos:int) -> int =
+  (pos + 18 <= n &&
+   bl_ascii_lc(bl_ub(req, pos)) == 115 &&
+   bl_ascii_lc(bl_ub(req, pos + 1)) == 101 &&
+   bl_ascii_lc(bl_ub(req, pos + 2)) == 99 &&
+   bl_ub(req, pos + 3) == 45 &&
+   bl_ascii_lc(bl_ub(req, pos + 4)) == 119 &&
+   bl_ascii_lc(bl_ub(req, pos + 5)) == 101 &&
+   bl_ascii_lc(bl_ub(req, pos + 6)) == 98 &&
+   bl_ascii_lc(bl_ub(req, pos + 7)) == 115 &&
+   bl_ascii_lc(bl_ub(req, pos + 8)) == 111 &&
+   bl_ascii_lc(bl_ub(req, pos + 9)) == 99 &&
+   bl_ascii_lc(bl_ub(req, pos + 10)) == 107 &&
+   bl_ascii_lc(bl_ub(req, pos + 11)) == 101 &&
+   bl_ascii_lc(bl_ub(req, pos + 12)) == 116 &&
+   bl_ub(req, pos + 13) == 45 &&
+   bl_ascii_lc(bl_ub(req, pos + 14)) == 107 &&
+   bl_ascii_lc(bl_ub(req, pos + 15)) == 101 &&
+   bl_ascii_lc(bl_ub(req, pos + 16)) == 121 &&
+   bl_ub(req, pos + 17) == 58) ? 1 : 0;
+
+effect(mmap) fn bl_find_ws_key_step(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let req = bl_get_u64(ctx, 0) in
+    let n = bl_get_u64(ctx, 8) in
+    (i + 18 <= n && (i == 0 || bl_ub(req, i - 1) == 10) && bl_match_ws_key_hdr(req, n, i) == 1) ? i : -1
+  );
+
+effect(mmap) fn bl_trim_lws_step(pos:int, i:int, ctx:int) -> int =
+  let req = bl_get_u64(ctx, 0) in
+  let n = bl_get_u64(ctx, 8) in
+  (pos < n && (bl_ub(req, pos) == 32 || bl_ub(req, pos) == 9)) ? (pos + 1 + (i & 0)) : pos;
+
+effect(mmap) fn bl_find_eol_step(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let req = bl_get_u64(ctx, 0) in
+    let n = bl_get_u64(ctx, 8) in
+    let start = bl_get_u64(ctx, 16) in
+    let p = start + i in
+    (p >= n) ? n : ((bl_ub(req, p) == 13 || bl_ub(req, p) == 10) ? p : -1)
+  );
+
+effect(mmap) fn bl_trim_rws_step(endp:int, i:int, ctx:int) -> int =
+  let req = bl_get_u64(ctx, 0) in
+  let start = bl_get_u64(ctx, 16) in
+  (endp > start && (bl_ub(req, endp - 1) == 32 || bl_ub(req, endp - 1) == 9)) ? (endp - 1 + (i & 0)) : endp;
+
+// Extract Sec-WebSocket-Key value from HTTP request req[0..n-1] into out_key.
+// Returns key_len (1..64) if found, 0 if absent/invalid.
+effect(mmap) fn bl_extract_ws_key(tbl:int, req:int, n:int, out_key:int) -> int =
+  let ctx = tbl + 7168 in
+  let c0 = bl_put_u64(ctx, 0, req) + bl_put_u64(ctx, 8, n) in
+  let hpos = n >= 18 ? iterate(bl_find_ws_key_step, n, -1 + (c0 & 0), ctx) : -1 in
+  hpos < 0 ? 0 : (
+    let vstart = iterate(bl_trim_lws_step, 16, hpos + 18, ctx) in
+    let c1 = bl_put_u64(ctx, 16, vstart) in
+    let eol = iterate(bl_find_eol_step, 80, -1 + (c1 & 0), ctx) in
+    let vend = eol >= vstart ? iterate(bl_trim_rws_step, 16, eol, ctx) : vstart in
+    let klen = vend - vstart in
+    (klen >= 1 && klen <= 64) ? (
+      let c2 = bl_put_u64(ctx, 0, req + vstart) + bl_put_u64(ctx, 8, out_key) in
+      let cp = iterate(bl_copy_step, klen, 0 + (c2 & 0), ctx) in
+      klen + (cp & 0)
+    ) : 0
+  );
+
+// --- RFC 6455 keep-alive frame handler (Ping->Pong, Close->Close, EOF/timeout exit) ---
+effect(mmap, read) fn bl_read_exact_step(acc:int, i:int, rctx:int) -> int =
+  let err = bl_get_u64(rctx, 32) in
+  let off = bl_get_u64(rctx, 24) in
+  let total = bl_get_u64(rctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = bl_get_u64(rctx, 0) in
+    let buf = bl_get_u64(rctx, 8) in
+    let nr = sys_read(fd, buf + off, total - off) in
+    nr > 0 ? (let u = bl_put_u64(rctx, 24, off + nr) in acc + nr + (u & 0) + (i & 0)) :
+    (nr == (0 - 4)) ? acc : (let u = bl_put_u64(rctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, read) fn bl_read_exact(rctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = bl_put_u64(rctx, 0, fd) + bl_put_u64(rctx, 8, buf) + bl_put_u64(rctx, 16, total) + bl_put_u64(rctx, 24, 0) + bl_put_u64(rctx, 32, 0) in
+    let _n = iterate(bl_read_exact_step, 16, 0 + (_i & 0), rctx) in
+    let err = bl_get_u64(rctx, 32) in
+    let off = bl_get_u64(rctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
+
+effect(mmap) fn bl_unmask_step(acc:int, i:int, ctx:int) -> int =
+  let pay = bl_get_u64(ctx, 0) in
+  let mask = bl_get_u64(ctx, 8) in
+  acc + (bl_sb(pay, i, bl_ub(pay, i) ^ bl_ub(mask, i & 3)) & 0);
+
+// Process up to 32 RFC 6455 frames on an upgraded WebSocket fd.
+// ctx: +0 tbl, +8 cfd, +16 done
+effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int =
+  let done = bl_get_u64(ctx, 16) in
+  done != 0 ? frames : (
+    let tbl = bl_get_u64(ctx, 0) in
+    let cfd = bl_get_u64(ctx, 8) in
+    let rxbuf = tbl + 4096 in
+    let txbuf = tbl + 6912 in
+    let rctx = tbl + 7232 in
+    let wctx = tbl + 4000 in
+    let h = bl_read_exact(rctx, cfd, rxbuf, 2) in
+    h != 2 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0) + (i & 0)) : (
+      let b0 = bl_ub(rxbuf, 0) in
+      let b1 = bl_ub(rxbuf, 1) in
+      let op = b0 & 15 in
+      let masked = (b1 >> 7) & 1 in
+      let plen = b1 & 127 in
+      plen > 125 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0)) : (
+        let mk_ok = masked == 1 ? bl_read_exact(rctx, cfd, rxbuf + 2, 4) : 0 in
+        mk_ok < 0 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0)) : (
+          let p_off = 2 + (masked == 1 ? 4 : 0) in
+          let p_ok = plen > 0 ? bl_read_exact(rctx, cfd, rxbuf + p_off, plen) : 0 in
+          p_ok < 0 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0)) : (
+            let um = (masked == 1 && plen > 0) ? (
+              let uctx = tbl + 7232 in
+              let uc0 = bl_put_u64(uctx, 0, rxbuf + p_off) + bl_put_u64(uctx, 8, rxbuf + 2) in
+              iterate(bl_unmask_step, plen, 0 + (uc0 & 0), uctx)
+            ) : 0 in
+            op == 8 ? (
+              // Close frame -> reply [0x88, 0x00] and finish
+              let cw = bl_sb(txbuf, 0, 136) + bl_sb(txbuf, 1, 0) in
+              let _w = bl_write_all(wctx, cfd, txbuf + ((cw + um) & 0), 2) in
+              let d = bl_put_u64(ctx, 16, 1) in
+              frames + 1 + ((_w + d) & 0)
+            ) : op == 9 ? (
+              // Ping frame -> reply Pong [0x8A, plen] + payload
+              let hw = bl_sb(txbuf, 0, 138) + bl_sb(txbuf, 1, plen) in
+              let cctx = tbl + 7232 in
+              let cc0 = bl_put_u64(cctx, 0, rxbuf + p_off) + bl_put_u64(cctx, 8, txbuf + 2) in
+              let cp = plen > 0 ? iterate(bl_copy_step, plen, 0 + (cc0 & 0), cctx) : 0 in
+              let _w = bl_write_all(wctx, cfd, txbuf + ((hw + cp + um) & 0), 2 + plen) in
+              _w == (2 + plen) ? (frames + 1) : (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0))
+            ) : (
+              frames + 1 + (um & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, read, write) fn bl_ws_keepalive(tbl:int, cfd:int) -> int =
+  let ctx = tbl + 7168 in
+  let c0 = bl_put_u64(ctx, 0, tbl) + bl_put_u64(ctx, 8, cfd) + bl_put_u64(ctx, 16, 0) in
+  iterate(bl_ws_frame_step, 32, 0 + (c0 & 0), ctx);
+
 // Write synthetic WS HTTP request:
 //   mode=0 -> "GET /ws HTTP/1.1\r\n\r\n" (healthcheck probe, dev_id=0, has_auth=0)
 //   mode=1 -> "GET /ws?d=7 HTTP/1.1\r\n\r\n" (valid device dev_id=7, has_auth=1)
@@ -519,13 +854,13 @@ effect(mmap) fn test_reap_expired_and_drain(tbl:int) -> int =
    act_after_idle == 1 && drained == 1 && act_final == 0) ? 1 : 0;
 
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
-  // "BL=<dd>/11\n" (or single digit when < 10)
+  // "BL=<dd>/12\n" (or single digit when < 10)
   let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
   passed >= 10 ? (
-    let z1 = bl_sb(out, 3, 49) + bl_sb(out, 4, 48 + (passed - 10)) + bl_sb(out, 5, 47) + bl_sb(out, 6, 49) + bl_sb(out, 7, 49) + bl_sb(out, 8, 10) in
+    let z1 = bl_sb(out, 3, 49) + bl_sb(out, 4, 48 + (passed - 10)) + bl_sb(out, 5, 47) + bl_sb(out, 6, 49) + bl_sb(out, 7, 50) + bl_sb(out, 8, 10) in
     sys_write(1, out + ((z0 + z1) & 0), 9)
   ) : (
-    let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 49) + bl_sb(out, 6, 49) + bl_sb(out, 7, 10) in
+    let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 49) + bl_sb(out, 6, 50) + bl_sb(out, 7, 10) in
     sys_write(1, out + ((z0 + z1) & 0), 8)
   );
 
@@ -565,9 +900,9 @@ effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, bu
   let ufd = sys_socket(2, 1, 0) in
   let _to = ufd >= 0 ? bl_set_sock_timeouts(ufd, tv, 0, 500000) : -1 in
   let rc = ufd >= 0 ? sys_connect(ufd, sa_up, 16) : -1 in
-  let uw = rc == 0 ? bl_write_all(tv + 1120, ufd, buf, rn) : -1 in
+  let uw = rc == 0 ? bl_write_all(tv + 4352, ufd, buf, rn) : -1 in
   let ur = uw == rn ? sys_read(ufd, buf + 256, 256) : -1 in
-  let cw = ur > 0 ? bl_write_all(tv + 1120, cfd, buf + 256, ur) : -1 in
+  let cw = ur > 0 ? bl_write_all(tv + 4352, cfd, buf + 256, ur) : -1 in
   let cl0 = ufd >= 0 ? sys_close(ufd) : 0 in
   let cl1 = sys_close(cfd) in
   (cw == ur && ur > 0) ? (1 + ((cl0 + cl1) & 0)) : (-1 + ((cl0 + cl1) & 0));
@@ -585,30 +920,40 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
     let sa_up = bl_get_u64(ctx, 16) in
     let tv = tbl + 2880 in
     let ts = tbl + 2912 in
-    let rxbuf = tbl + 3072 in
+    let rxbuf = tbl + 4096 in
     let resp = tbl + 2240 in
     let now_ms = bl_now_ms(ts) in
     let _reaped = bl_reap_expired(tbl, now_ms) in
     let cfd = sys_accept(srv, 0, 0) in
     cfd < 0 ? (let d = bl_put_u64(ctx, 24, 1) in handled + ((d + _reaped) & 0)) : (
       let _to = bl_set_sock_timeouts(cfd, tv, 0, 500000) in
-      let rn = sys_read(cfd, rxbuf, 256) in
+      let rn = sys_read(cfd, rxbuf, 2048) in
       rn <= 0 ? (let cl = sys_close(cfd) in handled + ((cl + _to + _reaped) & 0)) : (
         let is_get = (rn >= 4 && bl_ub(rxbuf, 0) == 71 && bl_ub(rxbuf, 1) == 69 && bl_ub(rxbuf, 2) == 84 && bl_ub(rxbuf, 3) == 32) ? 1 : 0 in
         is_get == 1 ? (
-          let rlen = bl_fill_http_101(resp) in
+          let klen = bl_extract_ws_key(tbl, rxbuf, rn, tbl + 6144) in
+          let rlen = klen > 0 ? bl_fill_http_101_ws(resp, tbl, klen) : bl_fill_http_101(resp) in
           let wn = bl_write_all(tbl + 4000, cfd, resp, rlen) in
           let pk = bl_parse_ws_connect(rxbuf, rn) in
           let dev_id = pk >> 1 in
           let has_auth = pk & 1 in
           let cls = ws_classify_connect(dev_id, has_auth) in
-          let cl = sys_close(cfd) in
-          (wn == rlen && cls == 1) ? (
-            let s = bl_acquire(tbl, 20002, 800 + (i & 255), dev_id, 1, now_ms) in
-            let rx = bl_record_rx(tbl, s, rn, now_ms) in
-            let rel = bl_release_if_owner(tbl, 20002, 800 + (i & 255)) in
-            handled + 1 + ((cl + rx + rel + _to) & 0)
-          ) : (handled + 1 + ((cl + _to) & 0))
+          (wn == rlen && klen > 0) ? (
+            let s = cls == 1 ? bl_acquire(tbl, 20002, 800 + (i & 255), dev_id, 1, now_ms) : -1 in
+            let rx = s >= 0 ? bl_record_rx(tbl, s, rn, now_ms) : 0 in
+            let _ka = bl_ws_keepalive(tbl, cfd) in
+            let rel = s >= 0 ? bl_release_if_owner(tbl, 20002, 800 + (i & 255)) : 0 in
+            let cl = sys_close(cfd) in
+            handled + 1 + ((cl + rx + rel + _ka + _to) & 0)
+          ) : (
+            let cl = sys_close(cfd) in
+            (wn == rlen && cls == 1) ? (
+              let s = bl_acquire(tbl, 20002, 800 + (i & 255), dev_id, 1, now_ms) in
+              let rx = bl_record_rx(tbl, s, rn, now_ms) in
+              let rel = bl_release_if_owner(tbl, 20002, 800 + (i & 255)) in
+              handled + 1 + ((cl + rx + rel + _to) & 0)
+            ) : (handled + 1 + ((cl + _to) & 0))
+          )
         ) : (
           let pr = bl_proxy_one(sa_up, cfd, rxbuf, rn, tv) in
           handled + (pr > 0 ? 1 : 0)
@@ -647,6 +992,30 @@ fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
     sys_exit(0 + ((w + _h + _dr + cl) & 0))
   );
 
+
+// 12. rfc6455_handshake_accept: canonical RFC 6455 vector "dGhlIHNhbXBsZSBub25jZQ==" -> "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+effect(mmap) fn bl_fill_rfc6455_key(dst:int) -> int =
+  let z0 = bl_sb(dst, 0, 100) + bl_sb(dst, 1, 71) + bl_sb(dst, 2, 104) + bl_sb(dst, 3, 108) + bl_sb(dst, 4, 73) + bl_sb(dst, 5, 72) in
+  let z1 = bl_sb(dst, 6, 78) + bl_sb(dst, 7, 104) + bl_sb(dst, 8, 98) + bl_sb(dst, 9, 88) + bl_sb(dst, 10, 66) + bl_sb(dst, 11, 115) in
+  let z2 = bl_sb(dst, 12, 90) + bl_sb(dst, 13, 83) + bl_sb(dst, 14, 66) + bl_sb(dst, 15, 117) + bl_sb(dst, 16, 98) + bl_sb(dst, 17, 50) in
+  let z3 = bl_sb(dst, 18, 53) + bl_sb(dst, 19, 106) + bl_sb(dst, 20, 90) + bl_sb(dst, 21, 81) + bl_sb(dst, 22, 61) + bl_sb(dst, 23, 61) in
+  24 + ((z0 + z1 + z2 + z3) & 0);
+
+effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
+  let kbuf = tbl + 6144 in
+  let resp = tbl + 2240 in
+  let klen = bl_fill_rfc6455_key(kbuf) in
+  let rlen = bl_fill_http_101_ws(resp, tbl, klen) in
+  // Expected accept at resp+97..124: "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+  (rlen == 129 &&
+   bl_ub(resp, 97) == 115 && bl_ub(resp, 98) == 51 && bl_ub(resp, 99) == 112 && bl_ub(resp, 100) == 80 &&
+   bl_ub(resp, 101) == 76 && bl_ub(resp, 102) == 77 && bl_ub(resp, 103) == 66 && bl_ub(resp, 104) == 105 &&
+   bl_ub(resp, 105) == 84 && bl_ub(resp, 106) == 120 && bl_ub(resp, 107) == 97 && bl_ub(resp, 108) == 81 &&
+   bl_ub(resp, 109) == 57 && bl_ub(resp, 110) == 107 && bl_ub(resp, 111) == 89 && bl_ub(resp, 112) == 71 &&
+   bl_ub(resp, 113) == 122 && bl_ub(resp, 114) == 122 && bl_ub(resp, 115) == 104 && bl_ub(resp, 116) == 90 &&
+   bl_ub(resp, 117) == 82 && bl_ub(resp, 118) == 98 && bl_ub(resp, 119) == 75 && bl_ub(resp, 120) == 43 &&
+   bl_ub(resp, 121) == 120 && bl_ub(resp, 122) == 79 && bl_ub(resp, 123) == 111 && bl_ub(resp, 124) == 61) ? 1 : 0;
+
 effect(mmap, net_tcp, read, write, close, exit_group)
 fn bl_run_selftest(tbl:int) -> int =
   let out = tbl + 1024 in
@@ -661,14 +1030,15 @@ fn bl_run_selftest(tbl:int) -> int =
   let p9 = test_loopback_proxy_slice(tbl) in
   let p10 = test_hung_client_timeout(tbl) in
   let p11 = test_reap_expired_and_drain(tbl) in
-  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 in
+  let p12 = test_rfc6455_accept_vector(tbl) in
+  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 in
   let w = bl_emit_result(out, passed) in
-  let rc = passed == 11 ? 0 : 1 in
+  let rc = passed == 12 ? 0 : 1 in
   sys_exit(rc + (w & 0));
 
 effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
-  let tbl = sys_mmap_rw(4096) in
+  let tbl = sys_mmap_rw(16384) in
   let ac = cli_argc() in
   (ac >= 5 && bl_is_listen_flag(cli_argv_ptr(1)) == 1)
     ? bl_run_daemon(tbl, bl_parse_u16(cli_argv_ptr(2)), bl_parse_u16(cli_argv_ptr(4)))
