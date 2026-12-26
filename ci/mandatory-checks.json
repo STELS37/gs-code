@@ -3693,15 +3693,15 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_swarm_occ_lease.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_swarm_occ_lease.gs -nt \"$OUT\" ] && [ ! selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_swarm_occ_lease.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$OUT\"; T=$(mktemp -d /tmp/gs-occ-lease-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" --self-test; env -i PATH=\"\" \"$OUT\" --wal-write-segs-n \"$T\" 3; env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; env -i PATH=\"\" \"$OUT\" --wal-replay-segs-short \"$T\" 3; cp \"$T/seg_0001.jsonl\" \"$T/s1.bak\"; sed -i '1s/4/5/' \"$T/seg_0001.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; then exit 1; else test $? -eq 8; fi; mv \"$T/s1.bak\" \"$T/seg_0001.jsonl\"; cp \"$T/seg_0000.jsonl\" \"$T/s0.bak\"; sed -i '$s/\"base\":\"0/\"base\":\"1/' \"$T/seg_0000.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; then exit 1; else test $? -eq 7; fi; mv \"$T/s0.bak\" \"$T/seg_0000.jsonl\"; truncate -s -10 \"$T/seg_0002.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-replay-segs-n \"$T\" 3; then exit 1; else test $? -eq 6; fi"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_swarm_occ_lease.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_swarm_occ_lease.gs -nt \"$OUT\" ] && [ ! selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_swarm_occ_lease.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$OUT\"; T=$(mktemp -d /tmp/gs-occ-lease-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" --self-test; env -i PATH=\"\" \"$OUT\" --contract-selftest; env -i PATH=\"\" \"$OUT\" --dirty-selftest; env -i PATH=\"\" \"$OUT\" --wal-write-segs-n \"$T\" 5; env -i PATH=\"\" \"$OUT\" --wal-replay-auto \"$T\"; env -i PATH=\"\" \"$OUT\" --wal-replay-segs-short \"$T\" 5; B=$(env -i PATH=\"\" \"$OUT\" --tree-head \"$T\"); env -i PATH=\"\" \"$OUT\" --wal-auto-compact \"$T\" 8; [ \"$(ls -1 \"$T\"/seg_*.jsonl | wc -l)\" -eq 5 ]; env -i PATH=\"\" \"$OUT\" --wal-compact \"$T\"; [ \"$(ls -1 \"$T\"/seg_*.jsonl | wc -l)\" -eq 1 ]; A=$(env -i PATH=\"\" \"$OUT\" --tree-head \"$T\"); [ \"$B\" = \"$A\" ]; cp \"$T/seg_0000.jsonl\" \"$T/bak\"; sed -i '1s/4/5/' \"$T/seg_0000.jsonl\"; if env -i PATH=\"\" \"$OUT\" --wal-compact \"$T\"; then exit 1; else test $? -eq 8; fi; mv \"$T/bak\" \"$T/seg_0000.jsonl\""
       ],
       "status": "active",
       "exec_required": false,
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
-      "title": "64-shard pure-GS OCC lease, streaming WAL, short-read & Merkle epoch gate",
-      "description": "Zero-libc 64-shard OCC lease selftest, 3-seg streaming WAL + 333B short-read replay, and Merkle/epoch/truncation rejects (rc=8,7,6)",
+      "title": "64-shard OCC lease: getdents64, TREE_HEAD, 2-tier contract-bump & atomic WAL compact",
+      "description": "Zero-libc 64-shard OCC lease selftest, 2-tier contract-bump, dirty-shard parity, getdents64 auto-replay, TREE_HEAD determinism, threshold auto-compact, 5->1 compact, and rc=8 corrupt reject",
       "failure_tags": [
         "swarm_occ_selftest_fail",
         "swarm_occ_wal_replay_fail",

@@ -488,19 +488,30 @@ fn occ_line_syntax_ok(lp:int) -> int =
 
 effect(mmap)
 fn occ_apply_data_line(b:int, lp:int, sym:int) -> int =
-  let sh = occ_shard_id(sym, 63) in
-  let idx = occ_find_slot(b, sh, sym) in
-  idx >= 1024 ? 5 :
-  (let sp = occ_slot_ptr(b, sh, idx) in
-   let seq = occ_next_seq(b, sh) in
-   let e0 = occ_wr_u64(sp, 0, sym) in
-   let e1 = occ_wr_u64(sp, 8, 0) in
-   let e2 = occ_wr_u64(sp, 16, 0) in
-   let e3 = occ_wr_u64(sp, 24, seq) in
-   let e4 = occ_wr_u64(sp, 32, 2) in
-   let e5 = occ_copy_bytes(b, sp + 64, lp + 109, 64) in
-   let e6 = occ_copy_bytes(b, sp + 128, lp + 109, 64) in
-   (e0 + e1 + e2 + e3 + e4 + e5 + e6) & 0);
+  let is_bump = (sym & 2147483648) != 0 ? 1 : 0 in
+  let rsym = is_bump == 1 ? (sym & 2147483647) : sym in
+  rsym <= 0 ? 6 :
+  (let sh = occ_shard_id(rsym, 63) in
+   let idx = occ_find_slot(b, sh, rsym) in
+   idx >= 1024 ? 5 :
+   (let sp = occ_slot_ptr(b, sh, idx) in
+    let seq = occ_next_seq(b, sh) in
+    let ep = is_bump == 1 ? occ_parse_hex8(lp + 36) : 0 in
+    let deps = is_bump == 1 ? occ_parse_hex8(lp + 44) : 0 in
+    (is_bump == 1 && (ep < 0 || deps < 0)) ? 6 :
+    (let e0 = occ_wr_u64(sp, 0, rsym) in
+     let e1 = occ_wr_u64(sp, 8, 0) in
+     let e2 = occ_wr_u64(sp, 16, 0) in
+     let e3 = occ_wr_u64(sp, 24, seq) in
+     let e4 = occ_wr_u64(sp, 32, 2) in
+     let et = occ_wr_u64(sp, 40, is_bump == 1 ? 2 : 1) in
+     let ee = is_bump == 1 ? occ_wr_u64(sp, 48, ep) : 0 in
+     let ed = is_bump == 1 ? occ_wr_u64(sp, 56, deps) : 0 in
+     let e5 = occ_copy_bytes(b, sp + 64, lp + 109, 64) in
+     let e6 = occ_copy_bytes(b, sp + 128, lp + 109, 64) in
+     let e7 = occ_copy_bytes(b, b + 230000 + ((sh & 63) * 64), lp + 109, 64) in
+     let edirty = occ_wr_u64(b, 240464, occ_rd_u64(b, 240464) | (1 << (sh & 63))) in
+     (e0 + e1 + e2 + e3 + e4 + et + ee + ed + e5 + e6 + e7 + edirty) & 0)));
 
 effect(mmap)
 fn occ_validate_and_apply_line(b:int, lp:int) -> int =
@@ -784,26 +795,696 @@ fn occ_run_wal_replay(b:int, path_ptr:int) -> int =
    let s4200 = occ_get_state(b, 63, 4200) in
    (s17 == 2 && s4200 == 2) ? 0 : 6);
 
-effect(mmap, fs_rw, fs_ro, exit_group)
+
+// ---- v5: getdents64 segment auto-discovery & O(1) TREE_HEAD snapshot ----
+// Memory map extensions (all inside existing 32 MiB mmap):
+//   b + 212992..229375 : getdents64 buffer (16 KiB)
+//   b + 229376..229631 : seg presence bitmap (256 B)
+//   b + 229632..229695 : dirent scan ctx (64 B)
+//   b + 229696..229703 : discovered seg_count scalar
+//   b + 230000..234095 : 64 shard head SHA-256 hex digests (64 * 64 B)
+//   b + 234096..238999 : TREE_HEAD canonical staging buffer (64 * 74 = 4736 B)
+//   b + 240000..240255 : stdout JSON envelope buffer (256 B)
+
+effect(mmap)
+fn occ_is_wal_replay_auto(p:int) -> int =
+  // "--wal-replay-auto" (17 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
+   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 112 &&
+   buf_byte(p, 9) == 108 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 121 &&
+   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 97 && buf_byte(p, 14) == 117 &&
+   buf_byte(p, 15) == 116 && buf_byte(p, 16) == 111 && buf_byte(p, 17) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_tree_head(p:int) -> int =
+  // "--tree-head" (11 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 &&
+   buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 101 &&
+   buf_byte(p, 6) == 45 && buf_byte(p, 7) == 104 && buf_byte(p, 8) == 101 &&
+   buf_byte(p, 9) == 97 && buf_byte(p, 10) == 100 && buf_byte(p, 11) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_init_shard_heads(b:int) -> int =
+  let f0 = occ_fill_byte(b, b + 230000, 48, 4096) in
+  occ_wr_u64(b, 240464, 0) + (f0 & 0);
+
+effect(mmap)
+fn occ_is_digit(ch:int) -> int =
+  (ch >= 48 && ch <= 57) ? 1 : 0;
+
+// Returns:
+//   -1 : non-seg_* filename (ignore)
+//   -2 : malformed seg_* filename or index >= 256 (reject rc=9)
+//   >=0: valid seg_XXXX.jsonl index (0..255)
+effect(mmap)
+fn occ_parse_seg_name(p:int) -> int =
+  (buf_byte(p, 0) == 115 && buf_byte(p, 1) == 101 &&
+   buf_byte(p, 2) == 103 && buf_byte(p, 3) == 95) ?
+    ((occ_is_digit(buf_byte(p, 4)) == 1 &&
+      occ_is_digit(buf_byte(p, 5)) == 1 &&
+      occ_is_digit(buf_byte(p, 6)) == 1 &&
+      occ_is_digit(buf_byte(p, 7)) == 1 &&
+      buf_byte(p, 8) == 46 && buf_byte(p, 9) == 106 &&
+      buf_byte(p, 10) == 115 && buf_byte(p, 11) == 111 &&
+      buf_byte(p, 12) == 110 && buf_byte(p, 13) == 108 &&
+      buf_byte(p, 14) == 0) ?
+        (let idx = (buf_byte(p, 4) - 48) * 1000 +
+                   (buf_byte(p, 5) - 48) * 100 +
+                   (buf_byte(p, 6) - 48) * 10 +
+                   (buf_byte(p, 7) - 48) in
+         idx < 256 ? idx : (0 - 2)) :
+        (0 - 2)) :
+    (0 - 1);
+
+effect(mmap)
+fn occ_dents_parse_step(st:int, _i:int, ctx:int) -> int =
+  let done = occ_rd_u64(ctx, 48) in
+  done != 0 ? st :
+  (let dlen = occ_rd_u64(ctx, 16) in
+   let doff = occ_rd_u64(ctx, 24) in
+   doff >= dlen ? st :
+   (let b = occ_rd_u64(ctx, 0) in
+    let dbuf = b + 212992 in
+    let reclen = buf_byte(dbuf, doff + 16) | (buf_byte(dbuf, doff + 17) << 8) in
+    reclen <= 0 ?
+      (let w0 = occ_wr_u64(ctx, 48, 2) in
+       let w1 = occ_wr_u64(ctx, 56, 6) in
+       (w0 + w1) & 0) :
+      (let name_ptr = dbuf + doff + 19 in
+       let sidx = occ_parse_seg_name(name_ptr) in
+       let next_off = occ_wr_u64(ctx, 24, doff + reclen) in
+       sidx == (0 - 2) ?
+         (let w0 = occ_wr_u64(ctx, 48, 2) in
+          let w1 = occ_wr_u64(ctx, 56, 9) in
+          (next_off + w0 + w1) & 0) :
+       (sidx >= 0 ?
+         (let bmap = b + 229376 in
+          let prev = buf_byte(bmap, sidx) in
+          let m0 = buf_set_byte(bmap, sidx, 1) in
+          let cnt = occ_rd_u64(ctx, 32) in
+          let wcnt = prev == 0 ? occ_wr_u64(ctx, 32, cnt + 1) : 0 in
+          let mx = occ_rd_u64(ctx, 40) in
+          let wmx = (mx == (0 - 1) || sidx > mx) ? occ_wr_u64(ctx, 40, sidx) : 0 in
+          (next_off + m0 + wcnt + wmx) & 0) :
+         (next_off & 0)))));
+
+effect(mmap, fs_ro)
+fn occ_dents_read_loop_step(st:int, _i:int, ctx:int) -> int =
+  let done = occ_rd_u64(ctx, 48) in
+  done != 0 ? st :
+  (let b = occ_rd_u64(ctx, 0) in
+   let fd = occ_rd_u64(ctx, 8) in
+   let dbuf = b + 212992 in
+   let n = sys_getdents64(fd, dbuf, 16384) in
+   n < 0 ?
+     (let w0 = occ_wr_u64(ctx, 48, 2) in
+      let w1 = occ_wr_u64(ctx, 56, 6) in
+      (w0 + w1) & 0) :
+   (n == 0 ?
+     occ_wr_u64(ctx, 48, 1) :
+     (let w0 = occ_wr_u64(ctx, 16, n) in
+      let w1 = occ_wr_u64(ctx, 24, 0) in
+      iterate(occ_dents_parse_step, 1024, 0, ctx + ((w0 + w1) & 0)))));
+
+effect(mmap)
+fn occ_check_contig_step(ok:int, i:int, bmap:int) -> int =
+  ok == 0 ? 0 : (buf_byte(bmap, i) == 1 ? 1 : 0);
+
+// Returns discovered seg_count (>0) on success, or negated error code (<0) on failure.
+effect(mmap, fs_ro)
+fn occ_discover_segs(b:int, dir_ptr:int) -> int =
+  let fd = sys_openat(0 - 100, dir_ptr, 589824, 0) in
+  fd < 0 ? (0 - 6) :
+  (let zmap = occ_fill_byte(b, b + 229376, 0, 256) in
+   let ctx = b + 229632 in
+   let w0 = occ_wr_u64(ctx, 0, b) in
+   let w1 = occ_wr_u64(ctx, 8, fd) in
+   let w2 = occ_wr_u64(ctx, 16, 0) in
+   let w3 = occ_wr_u64(ctx, 24, 0) in
+   let w4 = occ_wr_u64(ctx, 32, 0) in
+   let w5 = occ_wr_u64(ctx, 40, 0 - 1) in
+   let w6 = occ_wr_u64(ctx, 48, 0) in
+   let w7 = occ_wr_u64(ctx, 56, 0) in
+   let r0 = iterate(occ_dents_read_loop_step, 256, 0, ctx + ((zmap + w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0)) in
+   let cl = sys_close(fd) in
+   let done = occ_rd_u64(ctx + (r0 & 0), 48) in
+   let ec = occ_rd_u64(ctx, 56) in
+   let cnt = occ_rd_u64(ctx, 32) in
+   let mx = occ_rd_u64(ctx, 40) in
+   cl < 0 ? (0 - 6) :
+   (done == 2 ? (0 - (ec != 0 ? ec : 6)) :
+   (cnt <= 0 ? (0 - 7) :
+   (mx != (cnt - 1) ? (0 - 7) :
+   (iterate(occ_check_contig_step, cnt, 1, b + 229376) == 1 ? cnt : (0 - 7))))));
+
+effect(mmap, fs_ro)
+fn occ_run_wal_replay_auto(b:int, dir_ptr:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
+  cnt < 0 ? (0 - cnt) :
+  (let ws = occ_wr_u64(b, 229696, cnt) in
+   occ_run_wal_replay_segs_n(b + (ws & 0), dir_ptr, cnt, 35200));
+
+effect(mmap)
+fn occ_pack_shard_head_step(pos:int, sh:int, b:int) -> int =
+  let dst = b + 234096 in
+  let d0 = 48 + ((sh / 10) % 10) in
+  let d1 = 48 + (sh % 10) in
+  let p0 = occ_put_byte(dst, pos, 115) in
+  let p1 = occ_put_byte(dst, p0, 104) in
+  let p2 = occ_put_byte(dst, p1, 97) in
+  let p3 = occ_put_byte(dst, p2, 114) in
+  let p4 = occ_put_byte(dst, p3, 100) in
+  let p5 = occ_put_byte(dst, p4, 45) in
+  let p6 = occ_put_byte(dst, p5, d0) in
+  let p7 = occ_put_byte(dst, p6, d1) in
+  let p8 = occ_put_byte(dst, p7, 58) in
+  let c0 = occ_copy_bytes(b, dst + p8, b + 230000 + (sh * 64), 64) in
+  occ_put_byte(dst, p8 + 64 + (c0 & 0), 10);
+
+effect(mmap)
+fn occ_put_dec(dst:int, pos:int, n:int) -> int =
+  n >= 100 ?
+    (let p0 = occ_put_byte(dst, pos, 48 + ((n / 100) % 10)) in
+     let p1 = occ_put_byte(dst, p0, 48 + ((n / 10) % 10)) in
+     occ_put_byte(dst, p1, 48 + (n % 10))) :
+  (n >= 10 ?
+    (let p0 = occ_put_byte(dst, pos, 48 + ((n / 10) % 10)) in
+     occ_put_byte(dst, p0, 48 + (n % 10))) :
+    occ_put_byte(dst, pos, 48 + (n % 10)));
+
+effect(mmap, fs_rw)
+fn occ_emit_tree_head(b:int, seg_count:int) -> int =
+  let stage_len = iterate(occ_pack_shard_head_step, 64, 0, b) in
+  let ctx = b + 2320 in
+  let i0 = s256_init(ctx) in
+  let u0 = s256_update(ctx + (i0 & 0), b + 234096, stage_len) in
+  let f0 = s256_final_hex(ctx + (u0 & 0)) in
+  let o = b + 240000 in
+  // {"ok":true,"cmd":"tree-head","shards":64,"segs":
+  let p0 = occ_put_byte(o, 0, 123) in
+  let p1 = occ_put_byte(o, p0, 34) in
+  let p2 = occ_put_byte(o, p1, 111) in
+  let p3 = occ_put_byte(o, p2, 107) in
+  let p4 = occ_put_byte(o, p3, 34) in
+  let p5 = occ_put_byte(o, p4, 58) in
+  let p6 = occ_put_byte(o, p5, 116) in
+  let p7 = occ_put_byte(o, p6, 114) in
+  let p8 = occ_put_byte(o, p7, 117) in
+  let p9 = occ_put_byte(o, p8, 101) in
+  let p10 = occ_put_byte(o, p9, 44) in
+  let p11 = occ_put_byte(o, p10, 34) in
+  let p12 = occ_put_byte(o, p11, 99) in
+  let p13 = occ_put_byte(o, p12, 109) in
+  let p14 = occ_put_byte(o, p13, 100) in
+  let p15 = occ_put_byte(o, p14, 34) in
+  let p16 = occ_put_byte(o, p15, 58) in
+  let p17 = occ_put_byte(o, p16, 34) in
+  let p18 = occ_put_byte(o, p17, 116) in
+  let p19 = occ_put_byte(o, p18, 114) in
+  let p20 = occ_put_byte(o, p19, 101) in
+  let p21 = occ_put_byte(o, p20, 101) in
+  let p22 = occ_put_byte(o, p21, 45) in
+  let p23 = occ_put_byte(o, p22, 104) in
+  let p24 = occ_put_byte(o, p23, 101) in
+  let p25 = occ_put_byte(o, p24, 97) in
+  let p26 = occ_put_byte(o, p25, 100) in
+  let p27 = occ_put_byte(o, p26, 34) in
+  let p28 = occ_put_byte(o, p27, 44) in
+  let p29 = occ_put_byte(o, p28, 34) in
+  let p30 = occ_put_byte(o, p29, 115) in
+  let p31 = occ_put_byte(o, p30, 104) in
+  let p32 = occ_put_byte(o, p31, 97) in
+  let p33 = occ_put_byte(o, p32, 114) in
+  let p34 = occ_put_byte(o, p33, 100) in
+  let p35 = occ_put_byte(o, p34, 115) in
+  let p36 = occ_put_byte(o, p35, 34) in
+  let p37 = occ_put_byte(o, p36, 58) in
+  let p38 = occ_put_byte(o, p37, 54) in
+  let p39 = occ_put_byte(o, p38, 52) in
+  let p40 = occ_put_byte(o, p39, 44) in
+  let p41 = occ_put_byte(o, p40, 34) in
+  let p42 = occ_put_byte(o, p41, 115) in
+  let p43 = occ_put_byte(o, p42, 101) in
+  let p44 = occ_put_byte(o, p43, 103) in
+  let p45 = occ_put_byte(o, p44, 115) in
+  let p46 = occ_put_byte(o, p45, 34) in
+  let p47 = occ_put_byte(o, p46, 58) in
+  let p48 = occ_put_dec(o, p47, seg_count) in
+  // ,"tree_head":"
+  let p49 = occ_put_byte(o, p48, 44) in
+  let p50 = occ_put_byte(o, p49, 34) in
+  let p51 = occ_put_byte(o, p50, 116) in
+  let p52 = occ_put_byte(o, p51, 114) in
+  let p53 = occ_put_byte(o, p52, 101) in
+  let p54 = occ_put_byte(o, p53, 101) in
+  let p55 = occ_put_byte(o, p54, 95) in
+  let p56 = occ_put_byte(o, p55, 104) in
+  let p57 = occ_put_byte(o, p56, 101) in
+  let p58 = occ_put_byte(o, p57, 97) in
+  let p59 = occ_put_byte(o, p58, 100) in
+  let p60 = occ_put_byte(o, p59, 34) in
+  let p61 = occ_put_byte(o, p60, 58) in
+  let p62 = occ_put_byte(o, p61, 34) in
+  let c0 = occ_copy_bytes(b + (f0 & 0), o + p62, ctx + 240, 64) in
+  let p63 = p62 + 64 + (c0 & 0) in
+  let p64 = occ_put_byte(o, p63, 34) in
+  let p65 = occ_put_byte(o, p64, 125) in
+  let p66 = occ_put_byte(o, p65, 10) in
+  let nw = sys_write(1, o, p66) in
+  nw == p66 ? 0 : 6;
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_tree_head(b:int, dir_ptr:int) -> int =
+  let rc = occ_run_wal_replay_auto(b, dir_ptr) in
+  rc != 0 ? rc : occ_emit_tree_head(b, occ_rd_u64(b, 229696));
+
+
+// ---- v6: 2-tier ownership (Tier 1 TTL-lease 60-120s + Tier 2 contract-bump fast-lane) ----
+// Slot metadata extensions (using existing unused bytes 40..63 in 256 B slot):
+//   slot + 40 : tier (1=fn body OCC+TTL, 2=public contract record/enum/effect/law)
+//   slot + 48 : contract_epoch (u64, monotonic on Tier 2 contract-bump)
+//   slot + 56 : blast_deps_count (u64, dependent count for gs_sym_impact revalidation)
+// Extra scratch:
+//   b + 240256..240271 : struct timespec for sys_clock_gettime(CLOCK_MONOTONIC=1)
+// Return code 10 = STALE_CONTRACT_EPOCH_REJECT
+
+effect(mmap)
+fn occ_is_contract_selftest(p:int) -> int =
+  // "--contract-selftest" (19 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 116 &&
+   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 &&
+   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 115 &&
+   buf_byte(p, 12) == 101 && buf_byte(p, 13) == 108 && buf_byte(p, 14) == 102 &&
+   buf_byte(p, 15) == 116 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 115 &&
+   buf_byte(p, 18) == 116 && buf_byte(p, 19) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_contract_write(p:int) -> int =
+  // "--contract-write" (16 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 116 &&
+   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 &&
+   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 119 &&
+   buf_byte(p, 12) == 114 && buf_byte(p, 13) == 105 && buf_byte(p, 14) == 116 &&
+   buf_byte(p, 15) == 101 && buf_byte(p, 16) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_contract_replay(p:int) -> int =
+  // "--contract-replay" (17 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 111 && buf_byte(p, 4) == 110 && buf_byte(p, 5) == 116 &&
+   buf_byte(p, 6) == 114 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 &&
+   buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 114 &&
+   buf_byte(p, 12) == 101 && buf_byte(p, 13) == 112 && buf_byte(p, 14) == 108 &&
+   buf_byte(p, 15) == 97 && buf_byte(p, 16) == 121 && buf_byte(p, 17) == 0) ? 1 : 0;
+
+effect(mmap, clock_gettime)
+fn occ_now_sec(b:int) -> int =
+  let _r = sys_clock_gettime(1, b + 240256) in
+  occ_rd_u64(b + 240256, 0);
+
+// Advisory Tier-1 TTL lease clamped to 60..120s via CLOCK_MONOTONIC
+effect(mmap, clock_gettime)
+fn occ_acquire_tier1_mono(b:int, sh:int, sym_id:int, owner_id:int, ttl_req:int, base_sha_ptr:int) -> int =
+  let now = occ_now_sec(b) in
+  let ttl = ttl_req < 60 ? 60 : (ttl_req > 120 ? 120 : ttl_req) in
+  let rc = occ_acquire_sha(b, sh, sym_id, owner_id, now, ttl, base_sha_ptr) in
+  rc != 0 ? rc :
+  (let idx = occ_find_slot(b, sh, sym_id) in
+   idx >= 1024 ? 5 : occ_wr_u64(occ_slot_ptr(b, sh, idx), 40, 1));
+
+effect(mmap)
+fn occ_get_tier(b:int, sh:int, sym_id:int) -> int =
+  let idx = occ_find_slot(b, sh, sym_id) in
+  idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 40);
+
+effect(mmap)
+fn occ_get_epoch(b:int, sh:int, sym_id:int) -> int =
+  let idx = occ_find_slot(b, sh, sym_id) in
+  idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 48);
+
+effect(mmap)
+fn occ_get_blast_deps(b:int, sh:int, sym_id:int) -> int =
+  let idx = occ_find_slot(b, sh, sym_id) in
+  idx >= 1024 ? 0 : occ_rd_u64(occ_slot_ptr(b, sh, idx), 56);
+
+// Tier-2 versioned contract-bump fast-lane with explicit epoch CAS & blast-radius count
+effect(mmap)
+fn occ_contract_bump(b:int, sh:int, sym_id:int, expected_epoch:int, deps_count:int, new_sha_ptr:int) -> int =
+  let idx = occ_find_slot(b, sh, sym_id) in
+  idx >= 1024 ? 5 :
+  (let sp = occ_slot_ptr(b, sh, idx) in
+   let cur_sym = occ_rd_u64(sp, 0) in
+   let cur_ep = cur_sym == 0 ? 0 : occ_rd_u64(sp, 48) in
+   cur_ep != expected_epoch ? 10 :
+   (let seq = occ_next_seq(b, sh) in
+    let w0 = occ_wr_u64(sp, 0, sym_id) in
+    let w1 = occ_wr_u64(sp, 8, 0) in
+    let w2 = occ_wr_u64(sp, 16, 0) in
+    let w3 = occ_wr_u64(sp, 24, seq) in
+    let w4 = occ_wr_u64(sp, 32, 2) in
+    let w5 = occ_wr_u64(sp, 40, 2) in
+    let w6 = occ_wr_u64(sp, 48, expected_epoch + 1) in
+    let w7 = occ_wr_u64(sp, 56, deps_count) in
+    let c0 = occ_copy_bytes(b, sp + 64, new_sha_ptr, 64) in
+    let c1 = occ_copy_bytes(b, sp + 128, new_sha_ptr, 64) in
+    let c2 = occ_copy_bytes(b, b + 230000 + ((sh & 63) * 64), new_sha_ptr, 64) in
+    let cd = occ_wr_u64(b, 240464, occ_rd_u64(b, 240464) | (1 << (sh & 63))) in
+    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + c0 + c1 + c2 + cd) & 0));
+
+effect(mmap)
+fn occ_check_caller_epoch(b:int, sh:int, sym_id:int, caller_epoch:int) -> int =
+  let idx = occ_find_slot(b, sh, sym_id) in
+  idx >= 1024 ? 5 :
+  (let sp = occ_slot_ptr(b, sh, idx) in
+   occ_rd_u64(sp, 0) != sym_id ? 5 :
+   (occ_rd_u64(sp, 48) == caller_epoch ? 0 : 10));
+
+fn occ_hex_char(v:int) -> int =
+  v < 10 ? (48 + v) : (87 + v);
+
+effect(mmap)
+fn occ_put_hex8(dst:int, pos:int, v:int) -> int =
+  let p0 = occ_put_byte(dst, pos, occ_hex_char((v >> 28) & 15)) in
+  let p1 = occ_put_byte(dst, p0, occ_hex_char((v >> 24) & 15)) in
+  let p2 = occ_put_byte(dst, p1, occ_hex_char((v >> 20) & 15)) in
+  let p3 = occ_put_byte(dst, p2, occ_hex_char((v >> 16) & 15)) in
+  let p4 = occ_put_byte(dst, p3, occ_hex_char((v >> 12) & 15)) in
+  let p5 = occ_put_byte(dst, p4, occ_hex_char((v >> 8) & 15)) in
+  let p6 = occ_put_byte(dst, p5, occ_hex_char((v >> 4) & 15)) in
+  occ_put_byte(dst, p6, occ_hex_char(v & 15));
+
+effect(mmap)
+fn occ_encode_bump_meta64(b:int, dst:int, epoch:int, deps:int) -> int =
+  let f0 = occ_fill_byte(b, dst, 48, 64) in
+  let p0 = occ_put_hex8(dst + (f0 & 0), 0, epoch) in
+  occ_put_hex8(dst, p0, deps) & 0;
+
+effect(mmap, clock_gettime)
+fn occ_run_contract_selftest(b:int) -> int =
+  let base_ptr = b + 3472 in
+  let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
+  let pay1 = b + 3700 in
+  let p1 = occ_init_payload(pay1, 67) in
+  let sha1 = b + 3720 in
+  let h1 = occ_sha256_hex(b + (f0 + p1), pay1, 4, sha1) in
+  let s_a = occ_shard_id(901, 63) in
+  let s_b = occ_shard_id(902, 63) in
+  let r1 = occ_acquire_tier1_mono(b + (h1 & 0), s_a, 901, 1001, 90, base_ptr) in
+  let r2 = occ_acquire_tier1_mono(b, s_b, 902, 1002, 90, base_ptr) in
+  let r3 = occ_acquire_tier1_mono(b, s_a, 901, 1003, 90, base_ptr) in
+  let s_c = occ_shard_id(5001, 63) in
+  let b1 = occ_contract_bump(b, s_c, 5001, 0, 12, sha1) in
+  let b_stale = occ_contract_bump(b, s_c, 5001, 0, 99, sha1) in
+  let b2 = occ_contract_bump(b, s_c, 5001, 1, 17, sha1) in
+  let c_stale = occ_check_caller_epoch(b, s_c, 5001, 1) in
+  let c_ok = occ_check_caller_epoch(b, s_c, 5001, 2) in
+  (r1 != 0 || r2 != 0 || occ_get_tier(b, s_a, 901) != 1) ? 21 :
+  (r3 != 1 ? 22 :
+  (b1 != 0 ? 23 :
+  (b_stale != 10 ? 24 :
+  ((b2 != 0 || occ_get_tier(b, s_c, 5001) != 2 || occ_get_epoch(b, s_c, 5001) != 2 || occ_get_blast_deps(b, s_c, 5001) != 17) ? 25 :
+  (c_stale != 10 ? 26 :
+  (c_ok != 0 ? 27 : 0))))));
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_contract_write(b:int, dir_ptr:int) -> int =
+  let base_ptr = b + 3472 in
+  let f0 = occ_fill_byte(b, base_ptr, 48, 64) in
+  let pay = b + 3700 in
+  let p0 = occ_init_payload(pay, 68) in
+  let sha = b + 3720 in
+  let h0 = occ_sha256_hex(b + (f0 + p0), pay, 4, sha) in
+  let wb = b + 49152 in
+  let meta1 = b + 3800 in
+  let meta2 = b + 3872 in
+  let m1 = occ_encode_bump_meta64(b + (h0 & 0), meta1, 1, 12) in
+  let m2 = occ_encode_bump_meta64(b + (m1 & 0), meta2, 2, 17) in
+  let l1 = occ_append_wal_line(b + (m2 & 0), wb, 0, 101, base_ptr, sha) in
+  let l2 = occ_append_wal_line(b, wb, l1, 102, base_ptr, sha) in
+  let l3 = occ_append_wal_line(b, wb, l2, 2147488649, meta1, sha) in
+  let l4 = occ_append_wal_line(b, wb, l3, 2147488649, meta2, sha) in
+  let seg_ctx = b + 2320 in
+  let i0 = s256_init(seg_ctx) in
+  let u0 = s256_update(seg_ctx + (i0 & 0), wb, l4) in
+  let fn0 = s256_final_hex(seg_ctx + (u0 & 0)) in
+  let cur_sha = b + 3408 in
+  let c0 = occ_copy_bytes(b + (fn0 & 0), cur_sha, seg_ctx + 240, 64) in
+  let prev_sha = b + 3344 in
+  let fp = occ_fill_byte(b + (c0 & 0), prev_sha, 48, 64) in
+  let total_len = occ_append_wal_line(b + (fp & 0), wb, l4, 0, prev_sha, cur_sha) in
+  let path_ptr = b + 6144 in
+  let pl = occ_fmt_seg_path(b, dir_ptr, 0, path_ptr) in
+  occ_wal_write_atomic(b, path_ptr + (pl & 0), wb, total_len);
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_contract_replay(b:int, dir_ptr:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
+  cnt < 0 ? (0 - cnt) :
+  (let ws = occ_wr_u64(b, 229696, cnt) in
+   let f0 = occ_fill_byte(b + (ws & 0), b + 3344, 48, 64) in
+   let rctx = b + 2160 in
+   let w0 = occ_wr_u64(rctx, 0, b) in
+   let w1 = occ_wr_u64(rctx, 8, dir_ptr) in
+   let w2 = occ_wr_u64(rctx, 16, 35200) in
+   let rc = iterate(occ_replay_segs_step, cnt, 0, rctx + ((f0 + w0 + w1 + w2) & 0)) in
+   rc != 0 ? rc :
+   (let s_c = occ_shard_id(5001, 63) in
+    let s_1 = occ_shard_id(101, 63) in
+    (occ_get_tier(b, s_1, 101) != 1 ||
+     occ_get_tier(b, s_c, 5001) != 2 ||
+     occ_get_epoch(b, s_c, 5001) != 2 ||
+     occ_get_blast_deps(b, s_c, 5001) != 17 ||
+     occ_check_caller_epoch(b, s_c, 5001, 1) != 10 ||
+     occ_check_caller_epoch(b, s_c, 5001, 2) != 0) ? 10 :
+    occ_emit_tree_head(b, cnt)));
+
+
+// ---- v7: Atomic WAL segment compaction & truncation (--wal-compact <dir>) ----
+// Staging buffer in unused upper half of existing 32 MiB mmap:
+//   b + 17825792 .. 33554431 : compaction staging buffer (~15 MiB)
+//   b + 240272 .. 240335     : compact ctx (64 B)
+//   b + 240336 .. 240399     : bump meta64 scratch (64 B)
+//   b + 240400 .. 240463     : unlink scratch (64 B)
+// Crash-safe sequence:
+//   1. getdents64 discover & full Merkle/syntax replay (fail-closed, zero writes on error)
+//   2. Emit compacted committed slots (2-pass per shard so shard_head[sh] is restored LAST)
+//   3. Write seg_compact.tmp -> fsync -> close -> atomic rename -> seg_0000.jsonl
+//   4. Unlink obsolete seg_0001..seg_{N-1}.jsonl only after rename succeeds
+//   5. Emit deterministic TREE_HEAD JSON envelope with segs=1
+
+effect(mmap)
+fn occ_is_wal_compact(p:int) -> int =
+  // "--wal-compact" (13 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
+   buf_byte(p, 6) == 99 && buf_byte(p, 7) == 111 && buf_byte(p, 8) == 109 &&
+   buf_byte(p, 9) == 112 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 99 &&
+   buf_byte(p, 12) == 116 && buf_byte(p, 13) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_compact_emit_slot(b:int, sh:int, idx:int, wb:int, pos:int, pass_head:int) -> int =
+  let sp = occ_slot_ptr(b, sh, idx) in
+  let sym = occ_rd_u64(sp, 0) in
+  let st = occ_rd_u64(sp, 32) in
+  (sym == 0 || st != 2) ? pos :
+  (let is_head = occ_eq_bytes(b, sp + 128, b + 230000 + ((sh & 63) * 64), 64) in
+   is_head != pass_head ? pos :
+   (let tier = occ_rd_u64(sp, 40) in
+    tier == 2 ?
+      (let ep = occ_rd_u64(sp, 48) in
+       let deps = occ_rd_u64(sp, 56) in
+       let meta = b + 240336 in
+       let m0 = occ_encode_bump_meta64(b, meta, ep, deps) in
+       occ_append_wal_line(b + (m0 & 0), wb, pos, sym | 2147483648, meta, sp + 128)) :
+      occ_append_wal_line(b, wb, pos, sym, sp + 64, sp + 128)));
+
+effect(mmap)
+fn occ_compact_slot_step(pos:int, idx:int, ctx:int) -> int =
+  let b = occ_rd_u64(ctx, 0) in
+  let sh = occ_rd_u64(ctx, 8) in
+  let wb = occ_rd_u64(ctx, 16) in
+  let pass_head = occ_rd_u64(ctx, 24) in
+  occ_compact_emit_slot(b, sh, idx, wb, pos, pass_head);
+
+effect(mmap)
+fn occ_compact_shard_step(pos:int, sh:int, ctx:int) -> int =
+  let wsh = occ_wr_u64(ctx, 8, sh) in
+  let wp0 = occ_wr_u64(ctx + (wsh & 0), 24, 0) in
+  let pos1 = iterate(occ_compact_slot_step, 1024, pos, ctx + (wp0 & 0)) in
+  let wp1 = occ_wr_u64(ctx, 24, 1) in
+  iterate(occ_compact_slot_step, 1024, pos1, ctx + (wp1 & 0));
+
+effect(mmap, fs_rw)
+fn occ_unlink_obsolete_step(st:int, i:int, ctx:int) -> int =
+  let b = occ_rd_u64(ctx, 0) in
+  let dir_ptr = occ_rd_u64(ctx, 8) in
+  let path_ptr = b + 6144 in
+  let pl = occ_fmt_seg_path(b, dir_ptr, i + 1, path_ptr) in
+  let _u = sys_unlinkat(0 - 100, path_ptr + (pl & 0), 0) in
+  st;
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_wal_compact(b:int, dir_ptr:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
+  cnt < 0 ? (0 - cnt) :
+  (let ws = occ_wr_u64(b, 229696, cnt) in
+   let f0 = occ_fill_byte(b + (ws & 0), b + 3344, 48, 64) in
+   let rctx = b + 2160 in
+   let w0 = occ_wr_u64(rctx, 0, b) in
+   let w1 = occ_wr_u64(rctx, 8, dir_ptr) in
+   let w2 = occ_wr_u64(rctx, 16, 35200) in
+   let rc = iterate(occ_replay_segs_step, cnt, 0, rctx + ((f0 + w0 + w1 + w2) & 0)) in
+   rc != 0 ? rc :
+   (let wb = b + 17825792 in
+    let cctx = b + 240272 in
+    let cw0 = occ_wr_u64(cctx, 0, b) in
+    let cw1 = occ_wr_u64(cctx, 8, 0) in
+    let cw2 = occ_wr_u64(cctx, 16, wb) in
+    let cw3 = occ_wr_u64(cctx, 24, 0) in
+    let data_len = iterate(occ_compact_shard_step, 64, 0, cctx + ((cw0 + cw1 + cw2 + cw3) & 0)) in
+    let seg_ctx = b + 2320 in
+    let i0 = s256_init(seg_ctx) in
+    let u0 = s256_update(seg_ctx + (i0 & 0), wb, data_len) in
+    let fn0 = s256_final_hex(seg_ctx + (u0 & 0)) in
+    let cur_sha = b + 3408 in
+    let c0 = occ_copy_bytes(b + (fn0 & 0), cur_sha, seg_ctx + 240, 64) in
+    let prev_sha = b + 3344 in
+    let fp = occ_fill_byte(b + (c0 & 0), prev_sha, 48, 64) in
+    let total_len = occ_append_wal_line(b + (fp & 0), wb, data_len, 0, prev_sha, cur_sha) in
+    let path_ptr = b + 6144 in
+    let pl = occ_fmt_seg_path(b, dir_ptr, 0, path_ptr) in
+    let wrc = occ_wal_write_atomic(b, path_ptr + (pl & 0), wb, total_len) in
+    wrc != 0 ? wrc :
+    (let uctx = b + 240400 in
+     let uw0 = occ_wr_u64(uctx, 0, b) in
+     let uw1 = occ_wr_u64(uctx, 8, dir_ptr) in
+     let _ul = cnt > 1 ? iterate(occ_unlink_obsolete_step, cnt - 1, 0, uctx + ((uw0 + uw1) & 0)) : 0 in
+     occ_emit_tree_head(b, 1))));
+
+
+// ---- v8: 64-bit dirty-shard bitmask + incremental TREE_HEAD + threshold auto-compaction ----
+// Extra scalar:
+//   b + 240464 .. 240471 : 64-bit dirty_shard_mask (bit sh = 1 when shard sh mutated)
+//   b + 240480 .. 240543 : saved full TREE_HEAD hex64 for parity verification
+
+effect(mmap)
+fn occ_is_dirty_selftest(p:int) -> int =
+  // "--dirty-selftest" (16 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 &&
+   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 116 &&
+   buf_byte(p, 6) == 121 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 115 &&
+   buf_byte(p, 9) == 101 && buf_byte(p, 10) == 108 && buf_byte(p, 11) == 102 &&
+   buf_byte(p, 12) == 116 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 115 &&
+   buf_byte(p, 15) == 116 && buf_byte(p, 16) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_wal_auto_compact(p:int) -> int =
+  // "--wal-auto-compact" (18 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 119 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 45 &&
+   buf_byte(p, 6) == 97 && buf_byte(p, 7) == 117 && buf_byte(p, 8) == 116 &&
+   buf_byte(p, 9) == 111 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 &&
+   buf_byte(p, 12) == 111 && buf_byte(p, 13) == 109 && buf_byte(p, 14) == 112 &&
+   buf_byte(p, 15) == 97 && buf_byte(p, 16) == 99 && buf_byte(p, 17) == 116 &&
+   buf_byte(p, 18) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_dirty_patch_step(patched:int, sh:int, b:int) -> int =
+  let mask = occ_rd_u64(b, 240464) in
+  ((mask >> sh) & 1) == 0 ? patched :
+  (let c0 = occ_copy_bytes(b, b + 234096 + (sh * 74) + 9, b + 230000 + (sh * 64), 64) in
+   patched + 1 + (c0 & 0));
+
+effect(mmap)
+fn occ_compute_tree_head_hex(b:int, out64:int) -> int =
+  let ctx = b + 2320 in
+  let i0 = s256_init(ctx) in
+  let u0 = s256_update(ctx + (i0 & 0), b + 234096, 4736) in
+  let f0 = s256_final_hex(ctx + (u0 & 0)) in
+  occ_copy_bytes(b + (f0 & 0), out64, ctx + 240, 64);
+
+effect(mmap)
+fn occ_run_dirty_selftest(b:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  // Initial full canonical staging pack + clear dirty mask
+  let sl = iterate(occ_pack_shard_head_step, 64, 0, b + (ih & 0)) in
+  let cl0 = occ_wr_u64(b, 240464, 0) in
+  // Mutate exactly 2 distinct shards via Tier-2 contract-bump
+  let pay1 = b + 3700 in
+  let p1 = occ_init_payload(pay1, 71) in
+  let sha1 = b + 3720 in
+  let h1 = occ_sha256_hex(b + ((sl + cl0 + p1) & 0), pay1, 4, sha1) in
+  let pay2 = b + 3800 in
+  let p2 = occ_init_payload(pay2, 72) in
+  let sha2 = b + 3820 in
+  let h2 = occ_sha256_hex(b + ((h1 + p2) & 0), pay2, 4, sha2) in
+  let s1 = occ_shard_id(1001, 63) in
+  let s2 = occ_shard_id(1002, 63) in
+  let b1 = occ_contract_bump(b + (h2 & 0), s1, 1001, 0, 3, sha1) in
+  let b2 = occ_contract_bump(b, s2, 1002, 0, 5, sha2) in
+  let expected_cnt = s1 == s2 ? 1 : 2 in
+  let mask_before = occ_rd_u64(b, 240464) in
+  // Incremental update: patch ONLY dirty shards into b + 234096
+  let patched = iterate(occ_dirty_patch_step, 64, 0, b) in
+  let cl1 = occ_wr_u64(b, 240464, 0) in
+  let inc_hex = b + 240480 in
+  let hi = occ_compute_tree_head_hex(b + (cl1 & 0), inc_hex) in
+  // Full 64-shard recompute for byte-exact parity check
+  let sl2 = iterate(occ_pack_shard_head_step, 64, 0, b + (hi & 0)) in
+  let full_hex = b + 240560 in
+  let hf = occ_compute_tree_head_hex(b + (sl2 & 0), full_hex) in
+  let eq = occ_eq_bytes(b + (hf & 0), inc_hex, full_hex, 64) in
+  let mask_after = occ_rd_u64(b, 240464) in
+  (b1 != 0 || b2 != 0) ? 31 :
+  (mask_before == 0 ? 32 :
+  (patched != expected_cnt ? 33 :
+  (mask_after != 0 ? 34 :
+  (eq != 1 ? 35 : 0))));
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_wal_auto_compact(b:int, dir_ptr:int, threshold:int) -> int =
+  threshold <= 0 ? 6 :
+  (let ih = occ_init_shard_heads(b) in
+   let cnt = occ_discover_segs(b + (ih & 0), dir_ptr) in
+   cnt < 0 ? (0 - cnt) :
+   (cnt >= threshold ?
+     occ_run_wal_compact(b, dir_ptr) :
+     occ_run_tree_head(b, dir_ptr)));
+
+effect(mmap, fs_rw, fs_ro, clock_gettime, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(33554432) in
   b <= 0 ? sys_exit(2) :
   (let argc = cli_argc() in
    argc == 2 ?
      (let a1 = cli_argv_ptr(1) in
-      occ_is_selftest(a1) == 1 ? sys_exit(occ_run_selftest(b)) : sys_exit(1)) :
+      occ_is_selftest(a1) == 1 ? sys_exit(occ_run_selftest(b)) :
+      (occ_is_contract_selftest(a1) == 1 ? sys_exit(occ_run_contract_selftest(b)) :
+      (occ_is_dirty_selftest(a1) == 1 ? sys_exit(occ_run_dirty_selftest(b)) : sys_exit(1)))) :
    (argc == 3 ?
      (let a1 = cli_argv_ptr(1) in
       let a2 = cli_argv_ptr(2) in
       occ_is_wal_write(a1) == 1 ? sys_exit(occ_run_wal_write(b, a2)) :
       (occ_is_wal_replay(a1) == 1 ? sys_exit(occ_run_wal_replay(b, a2)) :
       (occ_is_wal_write_segs(a1) == 1 ? sys_exit(occ_run_wal_write_segs_n(b, a2, 3)) :
-      (occ_is_wal_replay_segs(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, 3, 35200)) : sys_exit(1))))) :
+      (occ_is_wal_replay_segs(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, 3, 35200)) :
+      (occ_is_wal_replay_auto(a1) == 1 ? sys_exit(occ_run_wal_replay_auto(b, a2)) :
+      (occ_is_tree_head(a1) == 1 ? sys_exit(occ_run_tree_head(b, a2)) :
+      (occ_is_contract_write(a1) == 1 ? sys_exit(occ_run_contract_write(b, a2)) :
+      (occ_is_contract_replay(a1) == 1 ? sys_exit(occ_run_contract_replay(b, a2)) :
+      (occ_is_wal_compact(a1) == 1 ? sys_exit(occ_run_wal_compact(b, a2)) : sys_exit(1)))))))))) :
    (argc == 4 ?
      (let a1 = cli_argv_ptr(1) in
       let a2 = cli_argv_ptr(2) in
       let n = occ_parse_dec(cli_argv_ptr(3)) in
       occ_is_wal_write_segs_n(a1) == 1 ? sys_exit(occ_run_wal_write_segs_n(b, a2, n)) :
       (occ_is_wal_replay_segs_n(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 35200)) :
-      (occ_is_wal_replay_segs_short(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 333)) : sys_exit(1)))) :
+      (occ_is_wal_replay_segs_short(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 333)) :
+      (occ_is_wal_auto_compact(a1) == 1 ? sys_exit(occ_run_wal_auto_compact(b, a2, n)) : sys_exit(1))))) :
     sys_exit(1))));
