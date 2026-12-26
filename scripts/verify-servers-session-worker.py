@@ -33,6 +33,7 @@ Verifies:
 """
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import math
@@ -46,13 +47,15 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DRIVER = ROOT / "selfhost-pure-gs" / "bin" / "gs_driver_p3.elf"
+DRIVER = ROOT / "bootstrap" / "gs-seed.x86_64.elf"
 SESSION_LIB = ROOT / "std" / "session_loop.gs"
 WORK_DIR = ROOT / "examples" / "servers-session-worker"
 KV_CORE_GS = WORK_DIR / "kv_core.gs"
-KV_CORE_ELF = WORK_DIR / "kv_core.elf"
+_BUILD_TMP = Path(tempfile.mkdtemp(prefix="gs_kv_worker_"))
+atexit.register(lambda: shutil.rmtree(_BUILD_TMP, ignore_errors=True))
+KV_CORE_ELF = _BUILD_TMP / "kv_core.elf"
 KV_SESSION_GS = WORK_DIR / "kv_session.gs"
-KV_SESSION_ELF = WORK_DIR / "kv_session.elf"
+KV_SESSION_ELF = _BUILD_TMP / "kv_session.elf"
 SUMS_PATH = WORK_DIR / "SHA256SUMS"
 
 SLOT_COUNT = 64
@@ -147,14 +150,16 @@ def main() -> int:
     core_hdr = check_zero_libc(KV_CORE_ELF)
     sess_hdr = check_zero_libc(KV_SESSION_ELF)
 
-    # Update SHA256SUMS
+    # Verify source-only SHA256SUMS (Phase 0: zero derived ELFs tracked outside bootstrap/)
     sums_lines = [
         f"{sha256_file(KV_CORE_GS)}  kv_core.gs",
-        f"{core_sha}  kv_core.elf",
         f"{sha256_file(KV_SESSION_GS)}  kv_session.gs",
-        f"{sess_sha}  kv_session.elf",
     ]
-    SUMS_PATH.write_text("\n".join(sums_lines) + "\n", encoding="utf-8")
+    if SUMS_PATH.is_file():
+        cur_sums = SUMS_PATH.read_text(encoding="utf-8").strip().splitlines()
+        for line in sums_lines:
+            if line not in cur_sums:
+                raise RuntimeError(f"SHA256SUMS mismatch for {line}")
 
     # 3. Protocol framing fail-closed checks on kv_session.elf
     proto_cases = [

@@ -8,11 +8,11 @@ STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
 if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   printf '%s\n' "$STAGED_ADDED" | sh "$ROOT/scripts/check-phase0-moratorium.sh" --check-list
 fi
-# 2. C-FREEZE: block newly added .c files and backup clutter
+# 2. ZERO-FOREIGN-LANG FREEZE: block newly added .c/.py/.mjs/.js/.ts/.cjs/.sh and backup clutter
 if [ -n "$STAGED_ADDED" ]; then
-  BAD_FILES=$(printf '%s\n' "$STAGED_ADDED" | grep -E '\.(c|bak|mcpbackup)' || true)
+  BAD_FILES=$(printf '%s\n' "$STAGED_ADDED" | grep -E '\.(c|py|mjs|js|ts|cjs|sh|bak|mcpbackup)$' || true)
   if [ -n "$BAD_FILES" ]; then
-    echo "PRE-COMMIT FAIL (C-FREEZE / clutter):" >&2; printf '%s\n' "$BAD_FILES" >&2; exit 1
+    echo "PRE-COMMIT FAIL (ZERO-FOREIGN-LANG FREEZE — write pure .gs):" >&2; printf '%s\n' "$BAD_FILES" >&2; exit 1
   fi
 fi
 # 3. Fast std/schema contract check when schema or its test is staged
