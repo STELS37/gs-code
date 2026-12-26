@@ -2,7 +2,7 @@
 // Canonical pure-GS zero-libc port-lease & half-open connection contract
 // for reverse-WS / revSSH bridge daemons.
 //
-// Invariants self-tested (BL=7/7, exit 0):
+// Invariants self-tested (BL=8/8, exit 0):
 //   1. superseded_release  : old cid lease released on session supersede
 //   2. public_port_taken   : active port owned by another cid -> -409
 //   3. first_byte_timeout  : 0 rx bytes past 5000 ms -> CLOSE_FIRST_BYTE (2)
@@ -10,6 +10,7 @@
 //   5. half_open_bridge    : active keepalive >= 3 missed probes -> CLOSE_HALF_OPEN (4)
 //   6. unknown_device_drop : dev_id<=0 or has_auth==0 -> fast-drop (0 slots allocated)
 //   7. valid_device_life   : valid dev_id acquires, handles rx, keeps alive, releases
+//   8. loopback_ws_upgrade : real AF_INET TCP accept -> HTTP/1.1 101 -> fast-drop vs lease
 //
 // Action codes: 0=KEEP, 2=CLOSE_FIRST_BYTE, 3=CLOSE_IDLE, 4=CLOSE_HALF_OPEN
 // Error codes:  0=OK, -404=NOT_FOUND, -409=PUBLIC_PORT_TAKEN, -507=TABLE_FULL
@@ -231,13 +232,109 @@ effect(mmap) fn test_valid_device_lifecycle(tbl:int) -> int =
   let rel = bl_release_if_owner(tbl, 20002, 901) in
   (cls == 1 && s == 0 && live == 0 && rel == 0) ? 1 + (rx & 0) : 0;
 
+// --- Pure-GS zero-libc TCP / HTTP-Upgrade loopback runtime ---
+// Fill IPv4 loopback sockaddr_in (16 bytes) for 127.0.0.1:<port>
+effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
+  let z0 = bl_sb(sa, 0, 2) + bl_sb(sa, 1, 0) in
+  let z1 = bl_sb(sa, 2, (port >> 8) & 255) + bl_sb(sa, 3, port & 255) in
+  let z2 = bl_sb(sa, 4, 127) + bl_sb(sa, 5, 0) + bl_sb(sa, 6, 0) + bl_sb(sa, 7, 1) in
+  let z3 = bl_sb(sa, 8, 0) + bl_sb(sa, 9, 0) + bl_sb(sa, 10, 0) + bl_sb(sa, 11, 0) in
+  let z4 = bl_sb(sa, 12, 0) + bl_sb(sa, 13, 0) + bl_sb(sa, 14, 0) + bl_sb(sa, 15, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+// Write minimal HTTP/1.1 101 Switching Protocols response (68 bytes).
+effect(mmap) fn bl_fill_http_101(dst:int) -> int =
+  // "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: U"
+  let a = bl_sb(dst, 0, 72) + bl_sb(dst, 1, 84) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 80) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 49) + bl_sb(dst, 6, 46) + bl_sb(dst, 7, 49) in
+  let b = bl_sb(dst, 8, 32) + bl_sb(dst, 9, 49) + bl_sb(dst, 10, 48) + bl_sb(dst, 11, 49) + bl_sb(dst, 12, 32) + bl_sb(dst, 13, 83) + bl_sb(dst, 14, 119) + bl_sb(dst, 15, 105) in
+  let c = bl_sb(dst, 16, 116) + bl_sb(dst, 17, 99) + bl_sb(dst, 18, 104) + bl_sb(dst, 19, 105) + bl_sb(dst, 20, 110) + bl_sb(dst, 21, 103) + bl_sb(dst, 22, 32) + bl_sb(dst, 23, 80) in
+  let d = bl_sb(dst, 24, 114) + bl_sb(dst, 25, 111) + bl_sb(dst, 26, 116) + bl_sb(dst, 27, 111) + bl_sb(dst, 28, 99) + bl_sb(dst, 29, 111) + bl_sb(dst, 30, 108) + bl_sb(dst, 31, 115) in
+  let e = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) + bl_sb(dst, 34, 13) + bl_sb(dst, 35, 10) in
+  36 + ((a + b + c + d + e) & 0);
+
+// Write synthetic WS HTTP request:
+//   mode=0 -> "GET /ws HTTP/1.1\r\n\r\n" (healthcheck probe, dev_id=0, has_auth=0)
+//   mode=1 -> "GET /ws?d=7 HTTP/1.1\r\n\r\n" (valid device dev_id=7, has_auth=1)
+effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
+  let a = bl_sb(dst, 0, 71) + bl_sb(dst, 1, 69) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 32) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 119) + bl_sb(dst, 6, 115) in
+  mode == 0 ? (
+    let b = bl_sb(dst, 7, 32) + bl_sb(dst, 8, 72) + bl_sb(dst, 9, 13) + bl_sb(dst, 10, 10) + bl_sb(dst, 11, 13) + bl_sb(dst, 12, 10) in
+    13 + ((a + b) & 0)
+  ) : (
+    let b = bl_sb(dst, 7, 63) + bl_sb(dst, 8, 100) + bl_sb(dst, 9, 61) + bl_sb(dst, 10, 55) + bl_sb(dst, 11, 13) + bl_sb(dst, 12, 10) in
+    13 + ((a + b) & 0)
+  );
+
+// Parse GET /ws request line to extract (dev_id, has_auth) packed as dev_id * 2 + has_auth.
+// Zero allocation: checks exact "?d=<digit>" after "/ws".
+effect(mmap) fn bl_parse_ws_connect(req:int, n:int) -> int =
+  (n >= 11 && bl_ub(req, 4) == 47 && bl_ub(req, 5) == 119 && bl_ub(req, 6) == 115 && bl_ub(req, 7) == 63 && bl_ub(req, 8) == 100 && bl_ub(req, 9) == 61)
+    ? ((bl_ub(req, 10) - 48) * 2 + 1)
+    : 0;
+
+// Handle one accepted connection synchronously: read req -> emit HTTP 101 -> fast-drop or lease.
+// Returns: 0 = fast-dropped probe (0 slots used), 1 = valid device leased & released, <0 = error.
+effect(mmap, read, write, close) fn bl_handle_ws_conn(tbl:int, cfd:int, buf:int, resp:int) -> int =
+  let rn = sys_read(cfd, buf, 64) in
+  rn <= 0 ? (let cl = sys_close(cfd) in -1 + (cl & 0)) : (
+    let rlen = bl_fill_http_101(resp) in
+    let wn = sys_write(cfd, resp, rlen) in
+    let pk = bl_parse_ws_connect(buf, rn) in
+    let dev_id = pk >> 1 in
+    let has_auth = pk & 1 in
+    let cls = ws_classify_connect(dev_id, has_auth) in
+    let cl = sys_close(cfd) in
+    (wn != rlen) ? (-2 + (cl & 0)) : (
+      cls == 0 ? (0 + (cl & 0)) : (
+        let s = bl_acquire(tbl, 20002, 801, dev_id, 1, 1000) in
+        let rx = bl_record_rx(tbl, s, rn, 1050) in
+        let live = bl_classify_liveness(tbl, s, 2000) in
+        let rel = bl_release_if_owner(tbl, 20002, 801) in
+        (s >= 0 && live == 0 && rel == 0) ? (1 + ((rx + cl) & 0)) : (-3 + (cl & 0))
+      )
+    )
+  );
+
+// 8. loopback_ws_upgrade: real AF_INET TCP socket accept -> fast-drop probe -> valid lease
+effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -> int =
+  let sa = tbl + 2048 in
+  let req = tbl + 2112 in
+  let resp = tbl + 2240 in
+  let rxbuf = tbl + 2368 in
+  let zsa = bl_fill_sa_loopback(sa, 19317) in
+  let srv = sys_socket(2, 1, 0) in
+  let rb = srv >= 0 ? sys_bind(srv, sa + (zsa & 0), 16) : -1 in
+  let rl = rb == 0 ? sys_listen(srv, 4) : -1 in
+  // Case A: unauthenticated healthcheck probe -> HTTP 101 + fast-drop (0 slots used)
+  let c1 = rl == 0 ? sys_socket(2, 1, 0) : -1 in
+  let rc1 = c1 >= 0 ? sys_connect(c1, sa, 16) : -1 in
+  let ql1 = bl_fill_ws_req(req, 0) in
+  let w1 = rc1 == 0 ? sys_write(c1, req, ql1) : -1 in
+  let a1 = w1 == ql1 ? sys_accept(srv, 0, 0) : -1 in
+  let h1 = a1 >= 0 ? bl_handle_ws_conn(tbl, a1, rxbuf, resp) : -1 in
+  let rr1 = c1 >= 0 ? sys_read(c1, rxbuf, 64) : -1 in
+  let cl1 = c1 >= 0 ? sys_close(c1) : 0 in
+  let free_after_probe = bl_find_free(tbl) in
+  // Case B: valid authenticated device ?d=7 -> HTTP 101 + lease acquire/rx/release
+  let c2 = h1 == 0 ? sys_socket(2, 1, 0) : -1 in
+  let rc2 = c2 >= 0 ? sys_connect(c2, sa, 16) : -1 in
+  let ql2 = bl_fill_ws_req(req, 1) in
+  let w2 = rc2 == 0 ? sys_write(c2, req, ql2) : -1 in
+  let a2 = w2 == ql2 ? sys_accept(srv, 0, 0) : -1 in
+  let h2 = a2 >= 0 ? bl_handle_ws_conn(tbl, a2, rxbuf, resp) : -1 in
+  let rr2 = c2 >= 0 ? sys_read(c2, rxbuf, 64) : -1 in
+  let cl2 = c2 >= 0 ? sys_close(c2) : 0 in
+  let clsrv = srv >= 0 ? sys_close(srv) : 0 in
+  let ok_101 = (rr1 == 36 && rr2 == 36 && bl_ub(rxbuf, 9) == 49 && bl_ub(rxbuf, 10) == 48 && bl_ub(rxbuf, 11) == 49) ? 1 : 0 in
+  (h1 == 0 && free_after_probe == 0 && h2 == 1 && ok_101 == 1) ? (1 + ((cl1 + cl2 + clsrv) & 0)) : 0;
+
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
-  // "BL=<d>/7\n"
+  // "BL=<d>/8\n"
   let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
-  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 55) + bl_sb(out, 6, 10) in
+  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 56) + bl_sb(out, 6, 10) in
   sys_write(1, out + ((z0 + z1) & 0), 7);
 
-effect(mmap, write, exit_group)
+effect(mmap, net_tcp, read, write, close, exit_group)
 fn main() -> int =
   let tbl = sys_mmap_rw(4096) in
   let out = tbl + 1024 in
@@ -248,7 +345,8 @@ fn main() -> int =
   let p5 = test_half_open_bridge(tbl) in
   let p6 = test_unknown_device_fast_drop(tbl) in
   let p7 = test_valid_device_lifecycle(tbl) in
-  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 in
+  let p8 = test_loopback_ws_upgrade(tbl) in
+  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 in
   let w = bl_emit_result(out, passed) in
-  let rc = passed == 7 ? 0 : 1 in
+  let rc = passed == 8 ? 0 : 1 in
   sys_exit(rc + (w & 0));
