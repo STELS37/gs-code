@@ -686,7 +686,7 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
 effect(mmap)
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
-    let vo = 245760 + i * 16 in
+    let vo = 3809280 + i * 16 in
     (bslice_get_u32_le(b, vo + 4) == bslice_get_u64_le(b, 192) && name_eq(b, bslice_get_u64_le(b, 200), bslice_get_u64_le(b, 192), bslice_get_u32_le(b, vo), bslice_get_u32_le(b, vo + 4)) == 1) ? i : -1
   );
 
@@ -701,8 +701,8 @@ fn add_var(b:int, off:int, len:int) -> int =
   let ex = lookup_var(b, off, len) in
   ex >= 0 ? ex : (
     let nv = bslice_get_u64_le(b, 184) in
-    nv >= 256 ? -1 : (
-      let vo = 245760 + nv * 16 in
+    nv >= 1024 ? -1 : (
+      let vo = 3809280 + nv * 16 in
       sq(nv, bslice_put_u32_le(b, vo, off) + bslice_put_u32_le(b, vo + 4, len) + bslice_put_u64_le(b, 184, nv + 1))
     )
   );
@@ -710,7 +710,7 @@ fn add_var(b:int, off:int, len:int) -> int =
 effect(mmap)
 fn init_param_var_step(b:int, i:int) -> int =
   let ent = 2097152 + bslice_get_u64_le(b, 120) * 128 in
-  let vo = 245760 + i * 16 in
+  let vo = 3809280 + i * 16 in
   let st = 2320000 + bslice_get_u64_le(b, 120) * 256 in
   let po = bslice_get_u32_le(b, st + i * 4) in
   let pl = bslice_get_u32_le(b, st + 128 + i * 4) in
@@ -1892,8 +1892,8 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       bslice_put_u64_le(b, 184, nparams) +
       bslice_put_u64_le(b, 216, 0) in
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
-    // Prologue: push rbp; mov rbp, rsp; sub rsp, 2560 (256 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
-    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 2560) in
+    // Prologue: push rbp; mov rbp, rsp; sub rsp, 8704 (1024 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
+    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 8704) in
     let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16 && has_eff == 0) ? emit_stdin_frame_abi(b1, nparams, 1) : iterate(save_param_step, nparams, b1)) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, bslice_put_u64_le(b2, 240, body_off) + bslice_put_u64_le(b2, 248, body_off + body_len))) in
