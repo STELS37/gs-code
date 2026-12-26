@@ -280,10 +280,14 @@ def assert_fail_closed(gs_text: str, name: str, tmp_dir: Path) -> None:
 
 def main() -> int:
     caps = json.loads(CAPS_JSON.read_text(encoding="utf-8"))
+    cap_statuses = {}
     for tname in ("wasm32-mvp", "aarch64-linux-elf64"):
         t = caps["targets"][tname]
-        assert t["emitter_status"] == "emit_only", f"unexpected status for {tname}: {t}"
-        assert t["exec_verified"] is False, f"unexpected exec_verified for {tname}: {t}"
+        st = t["emitter_status"]
+        assert st in ("emit_only", "exec_slice_pure_scalar", "exec_slice_linear_mem_io"), f"unexpected status for {tname}: {t}"
+        exp_ev = st in ("exec_slice_pure_scalar", "exec_slice_linear_mem_io")
+        assert t["exec_verified"] is exp_ev, f"unexpected exec_verified for {tname}: {t}"
+        cap_statuses[tname] = st
 
     node_bin = shutil.which("node")
     qemu_bin = shutil.which("qemu-aarch64")
@@ -499,7 +503,7 @@ def main() -> int:
         f"aarch64_algo={len(a_cases)}/{len(a_cases)} "
         f"aarch64_io=14B+4traps:{ai1['bytes']}B:{ai1['sha256_12']} "
         f"aarch64_rpc=16B+2neg+oob:{ar1['bytes']}B:{ar1['sha256_12']} "
-        f"caps_honest=emit_only"
+        f"caps_honest={cap_statuses['wasm32-mvp']}"
     )
     return 0
 
