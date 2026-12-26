@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh TLS 1.3 Extension Gate (g48..g58: 220/220 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1148/1148 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh/bi TLS 1.3 Extension Gate (g48..g59: 240/240 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1168/1168 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (220), s[2] = total (220), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (240), s[2] = total (240), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1), s[116] = g59_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -670,8 +670,67 @@ fn run_g58b(s:ints) -> ints =
   // 1148: replayed EndOfEarlyData -> unexpected_message (10)
   acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 0, 0, 1)==10) ? 1 : 0);
 
+// Post-Handshake Auth CertificateRequest guards (RFC 8446 §4.6.2)
+fn p25bi_pha_ctx_alert(pha_neg:int, post_hs:int, ctx_len:int, ctx_uniq:int, in_flight_req:int, max_req:int, sig_algs_ok:int) -> int =
+  (post_hs == 1 && pha_neg == 0) ? 10 :
+  (ctx_len < 0 || ctx_len > 255) ? 50 :
+  (post_hs == 1 && (ctx_len == 0 || ctx_uniq == 0)) ? 47 :
+  (max_req < 1 || in_flight_req < 0 || in_flight_req >= max_req) ? 10 :
+  (sig_algs_ok == 0) ? 109 : 0;
+
+// server_name / ALPN / early_data cross-message consistency (RFC 6066 §3, RFC 7301, RFC 8446 §4.2.10)
+fn p25bi_alpn_sni_ed_alert(sni_in_ch2:int, sni_match:int, alpn_in_ee:int, alpn_in_ch:int, ed_in_ee:int, ed_in_ch:int, ed_len_ok:int) -> int =
+  (sni_in_ch2 == 1 && sni_match == 0) ? 47 :
+  (alpn_in_ee == 1 && alpn_in_ch == 0) ? 110 :
+  (ed_in_ee == 1 && ed_in_ch == 0) ? 110 :
+  (ed_in_ee == 1 && ed_len_ok == 0) ? 50 : 0;
+
+fn run_g59a(s:ints) -> ints =
+  // 1149: valid PHA CertReq (ctx_len=16, unique, under cap, sig_algs present)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 1, 0, 4, 1)==0) ? 1 : 0) in
+  // 1150: valid in-handshake CertReq (empty ctx allowed when post_hs=0)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(0, 0, 0, 1, 0, 4, 1)==0) ? 1 : 0) in
+  // 1151: valid PHA max ctx_len=255 at in_flight=max_req-1
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 255, 1, 3, 4, 1)==0) ? 1 : 0) in
+  // 1152: unsolicited post-handshake CertReq (pha_neg=0) -> unexpected_message (10)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(0, 1, 16, 1, 0, 4, 1)==10) ? 1 : 0) in
+  // 1153: ctx_len bounds (-1, 256) -> decode_error (50)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, -1, 1, 0, 4, 1)==50 && p25bi_pha_ctx_alert(1, 1, 256, 1, 0, 4, 1)==50) ? 1 : 0) in
+  // 1154: empty post-handshake context -> illegal_parameter (47)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 0, 1, 0, 4, 1)==47) ? 1 : 0) in
+  // 1155: reused post-handshake context -> illegal_parameter (47)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 0, 0, 4, 1)==47) ? 1 : 0) in
+  // 1156: CertReq flooding (in_flight == max_req) -> unexpected_message (10)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 1, 4, 4, 1)==10) ? 1 : 0) in
+  // 1157: invalid max_req (0) or negative in_flight -> unexpected_message (10)
+  let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 1, 0, 0, 1)==10 && p25bi_pha_ctx_alert(1, 1, 16, 1, -1, 4, 1)==10) ? 1 : 0) in
+  // 1158: missing signature_algorithms in CertReq -> missing_extension (109)
+  acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 1, 0, 4, 0)==109) ? 1 : 0);
+
+fn run_g59b(s:ints) -> ints =
+  // 1159: valid SNI match in CH2, offered ALPN & empty early_data in EE
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 1, 1, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 1160: valid no-CH2, no-ALPN, no-early_data
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(0, 0, 0, 0, 0, 0, 0)==0) ? 1 : 0) in
+  // 1161: SNI changed between CH1 and CH2 after HRR -> illegal_parameter (47)
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 0, 1, 1, 0, 0, 1)==47) ? 1 : 0) in
+  // 1162: unoffered ALPN in EncryptedExtensions -> unsupported_extension (110)
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(0, 1, 1, 0, 0, 0, 1)==110) ? 1 : 0) in
+  // 1163: unoffered early_data in EncryptedExtensions -> unsupported_extension (110)
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(0, 1, 1, 1, 1, 0, 1)==110) ? 1 : 0) in
+  // 1164: non-empty early_data extension in EE -> decode_error (50)
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(0, 1, 1, 1, 1, 1, 0)==50) ? 1 : 0) in
+  // 1165: offered ALPN/early_data omitted by server (graceful rejection) -> 0
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(0, 1, 0, 1, 0, 1, 0)==0) ? 1 : 0) in
+  // 1166: CH2 SNI mismatch takes precedence over unoffered ALPN -> illegal_parameter (47)
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 0, 1, 0, 1, 0, 0)==47) ? 1 : 0) in
+  // 1167: unoffered ALPN takes precedence over non-empty early_data -> unsupported_extension (110)
+  let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 1, 1, 0, 1, 1, 0)==110) ? 1 : 0) in
+  // 1168: valid CH2 SNI match with early_data declined -> 0
+  acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 1, 1, 1, 0, 1, 0)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 220), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 240), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -684,5 +743,6 @@ fn main(s:ints) -> ints =
   let s = run_g56b(run_g56a(s)) in
   let s = run_g57b(run_g57a(s)) in
   let s = run_g58b(run_g58a(s)) in
-  let all_ok = (rd(s, 1) == 220 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1) ? 1 : 0 in
+  let s = run_g59b(run_g59a(s)) in
+  let all_ok = (rd(s, 1) == 240 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
