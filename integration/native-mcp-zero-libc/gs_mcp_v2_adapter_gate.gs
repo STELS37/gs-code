@@ -175,9 +175,9 @@ effect(net_tcp, read, write, close, time, mmap, exit_group) fn main(x:int) -> in
   let alen = ad_build_sa(sa_s, 115) in
   let _ac = ad_build_sa(sa_c, 99) in
   // Check 1: Connected abstract AF_UNIX SOCK_DGRAM keep-alive 200 RTTs
-  let srv = sys_socket(1, 2, 0) in
+  let srv = sys_socket(1, 524290, 0) in
   let bs = srv >= 0 ? sys_bind(srv, sa_s, alen) : (0 - 1) in
-  let cli = bs == 0 ? sys_socket(1, 2, 0) : (0 - 1) in
+  let cli = bs == 0 ? sys_socket(1, 524290, 0) : (0 - 1) in
   let bc = cli >= 0 ? sys_bind(cli, sa_c, alen + (_ac & 0)) : (0 - 1) in
   let cc = bc == 0 ? sys_connect(cli, sa_s, alen) : (0 - 1) in
   let cs = cc == 0 ? sys_connect(srv, sa_c, alen) : (0 - 1) in
@@ -201,7 +201,7 @@ effect(net_tcp, read, write, close, time, mmap, exit_group) fn main(x:int) -> in
   let _cc1 = cli >= 0 ? sys_close(cli + (dead_w & 0)) : 0 in
   let srv2 = bs == 0 ? sys_socket(1 + (_cc1 & 0), 2, 0) : (0 - 1) in
   let bs2 = srv2 >= 0 ? sys_bind(srv2, sa_s, alen) : (0 - 1) in
-  let cli2 = bs2 == 0 ? sys_socket(1, 2, 0) : (0 - 1) in
+  let cli2 = bs2 == 0 ? sys_socket(1, 524290, 0) : (0 - 1) in
   let bc2 = cli2 >= 0 ? sys_bind(cli2, sa_c, alen) : (0 - 1) in
   let cc2 = bc2 == 0 ? sys_connect(cli2, sa_s, alen) : (0 - 1) in
   let fl2 = ad_encode_frame(tx, 5, 8) in

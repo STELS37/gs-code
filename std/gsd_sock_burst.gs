@@ -187,13 +187,13 @@ fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gb_init_sa(mem + (argc_dummy & 0)) in
   let e0 = gb_wr64(mem, 1408, 0) in
-  let srv = sys_socket(2, 1, 0) in
+  let srv = sys_socket(2, 524289, 0) in
   srv < 0 ? 1 :
   let rb = sys_bind(srv, sa, 16) in
   rb != 0 ? 2 :
   let rl = sys_listen(srv, 4) in
   rl != 0 ? 4 :
-  let cli = sys_socket(2, 1, 0) in
+  let cli = sys_socket(2, 524289, 0) in
   cli < 0 ? 5 :
   let rc = sys_connect(cli, sa, 16) in
   rc != 0 ? 6 :
@@ -221,7 +221,7 @@ fn main(argc_dummy:int) -> int =
   let cc = sys_close(cli) in
   let cs = sys_close(srv) in
   // NEG 3: unreachable daemon dial MUST fail closed
-  let cli2 = sys_socket(2, 1, 0) in
+  let cli2 = sys_socket(2, 524289, 0) in
   let dead = cli2 >= 0 ? sys_connect(cli2, sa, 16) : (0 - 111) in
   let c2 = cli2 >= 0 ? sys_close(cli2) : 0 in
   dead >= 0 ? 11 :

@@ -100,7 +100,7 @@ fn mc_count_fds(path_buf:int, dbuf:int) -> int =
   let p6 = mc_wb(p5, 6, 115) in let p7 = mc_wb(p6, 7, 101) in let p8 = mc_wb(p7, 8, 108) in
   let p9 = mc_wb(p8, 9, 102) in let p10 = mc_wb(p9, 10, 47) in let p11 = mc_wb(p10, 11, 102) in
   let p12 = mc_wb(p11, 12, 100) in let p13 = mc_wb(p12, 13, 0) in
-  let dfd = sys_openat(0 - 100, p13, 65536, 0) in
+  let dfd = sys_openat(0 - 100, p13, 720896, 0) in
   dfd < 0 ? (0 - 1) : (
     let n = sys_getdents64(dfd, dbuf, 4096) in
     let cl = sys_close(dfd) in
@@ -323,7 +323,7 @@ fn main(argc_dummy:int) -> int =
   let fd_before = mc_count_fds(mem + 4096, mem + 4224) in
   let sa0 = mc_init_sa(sa, 0) in
   let al0 = mc_wr64_le(alen, 0, 16) in
-  let lfd = sys_socket(2, 1, 0) in
+  let lfd = sys_socket(2, 524289, 0) in
   lfd < 0 ? 10 :
   let rb = sys_bind(lfd, sa0, 16) in
   rb < 0 ? 11 :
@@ -344,7 +344,7 @@ fn main(argc_dummy:int) -> int =
   pid == 0 ? mc_run_daemon(lfd, ep, ev, evs, ibuf, obuf, ctx) : (
     let cl_ep = sys_close(ep) in
     let cl_l = sys_close(lfd) in
-    let cfd = sys_socket(2, 1, 0) in
+    let cfd = sys_socket(2, 524289, 0) in
     cfd < 0 ? 18 :
     let rc = sys_connect(cfd, sa, 16) in
     rc < 0 ? 19 :
@@ -402,7 +402,7 @@ fn main(argc_dummy:int) -> int =
     let cl_c = sys_close(cfd) in
 
     // Reconnect attempt to dead ephemeral port fails cleanly
-    let cfd2 = sys_socket(2, 1, 0) in
+    let cfd2 = sys_socket(2, 524289, 0) in
     let rc2 = cfd2 >= 0 ? sys_connect(cfd2, sa, 16) : (0 - 1) in
     let cl_c2 = cfd2 >= 0 ? sys_close(cfd2) : 0 in
     let ok_reconn = (rc2 < 0 && cl_c2 == 0) ? 1 : 0 in

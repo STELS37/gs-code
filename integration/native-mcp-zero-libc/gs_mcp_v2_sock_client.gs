@@ -251,7 +251,7 @@ fn main(x:int) -> int =
   let neg_ok = (sc_validate_path_len(108) == 1 && sc_validate_path_len(0) == 1 && sc_validate_path_len(107) == 0) ? 1 : 0 in
   let _dp = sc_put_default_path(pbuf) in
   let addrlen = sc_build_sockaddr_un(sa, _dp) in
-  let fd = addrlen > 0 ? sys_socket(1, 1, 0) : -1 in
+  let fd = addrlen > 0 ? sys_socket(1, 524289, 0) : -1 in
   let crc = fd >= 0 ? sys_connect(fd, sa, addrlen) : -1 in
   let _c0 = sc_put64(ctx, 0, fd) in
   let _c1 = sc_put64(ctx, 8, tx) in
