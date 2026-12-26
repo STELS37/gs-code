@@ -1666,6 +1666,30 @@
       "expected_result": "exit 0 and MULTI_TARGET_GAME_REPLAY_BENCH_PASS (tick 600 GSC1 migration x86->wasm32 & x86->aarch64 exact final_hash=1093765269, bad_checkpoints=4/4)",
       "real_failure_mode": "regression in cross-platform GSC1 save/resume migration, CRC checkpoint validation, or 1,200-tick persistent replay parity",
       "mandatory": true
+    },
+    {
+      "id": "test-pkg-cli-work-integration",
+      "category": "pkg-cli-control-plane",
+      "source": "scripts/test-pkg-cli-work-integration.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-pkg-cli-work-integration.py",
+        "integration/pkg-cli-gs/gs_pkg_cli.gs",
+        "integration/pkg-cli-gs/SHA256SUMS",
+        "CONTINUATION.jsonl"
+      ],
+      "dependencies": [
+        "python3",
+        "readelf",
+        "git"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-pkg-cli-work-integration.py"
+      ],
+      "expected_result": "exit 0 and PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1",
+      "real_failure_mode": "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose atomic lifecycle, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, concurrent worker safety, or CONTINUATION.jsonl DAG/TTL/hash-chain invariants",
+      "mandatory": true
     }
   ]
 }
