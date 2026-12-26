@@ -367,3 +367,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `133`: fixed-point hysteresis band transition (reuses `om_hyst_y_ok`, anti-flap deadzone).
   - Guard `134`: bounded sliding-window moving-average / sum-cap (`avg = sum / count`, `0 < count <= max_win <= 10000`, `sum <= 10^9`).
   - Guard `135`: consistent-hash ring slot / shard index bound (`slot = (key * 2654435761) % shards`, `0 < shards <= 65536`, `0 <= key <= 10^9`).
+### MP-2af Universal Determinism Guards (`mode=35`, `>=931/931` Mutations)
+- Added `mode=35` (`om_mp2af_guard`, `om_leaky_af`, `om_selftest_mp2af`) on top of the MP-2ad bucketed dispatcher (`om_selftest_b3` depth stays `1`, top-level `office_math_gate_eval` balanced at depth `3`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(35, 102430, 4, 5, 15, 25, 19, 64, 7, 25604, 80, 120)` -> `0`.
+  - Guard `136`: fixed-point leaky-bucket drain & queue cap (`q = max(0, q - dt * drain) + add`, `0 <= q <= cap <= 1023`).
+  - Guard `137`: bounded bloom/bitmap bit-slot index & generation-tag check (`0 <= slot < bits <= 65536`, `0 < gen <= 10^6`).
+  - Guard `138`: weighted-fair-queue / deficit round-robin credit bound (`credit = weight * quantum <= max_burst`, `cost <= credit`).

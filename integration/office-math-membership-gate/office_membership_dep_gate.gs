@@ -687,6 +687,22 @@ fn om_selftest_mp2ae() -> int
      ((om_mp2ae_guard(2, 85, 30, 70, 450, 5, 16, 90, 42, 0, 0) != 135) ? 10 :
      ((om_mp2ae_guard(2, 85, 30, 70, 450, 5, 16, 90, 42, 16, 11) != 135) ? 10 : 0))))));
 
+fn om_leaky_af(q:int, dt:int, drain:int, add:int) -> int
+  = ((q > (dt * drain)) ? (q - (dt * drain)) : 0) + add;
+
+fn om_mp2af_guard(q_cfg:int, dt:int, drain:int, add:int, rep_q:int, slot:int, bits:int, gen:int, wq_cfg:int, cost:int, max_burst:int) -> int
+  = (q_cfg < 0 || (q_cfg / 1024) <= 0 || (q_cfg / 1024) > 1023 || (q_cfg % 1024) > (q_cfg / 1024) || dt < 0 || dt > 10000 || drain < 0 || drain > 10000 || add < 0 || add > (q_cfg / 1024) || om_leaky_af(q_cfg % 1024, dt, drain, add) > (q_cfg / 1024) || rep_q != om_leaky_af(q_cfg % 1024, dt, drain, add)) ? 136 :
+    ((bits <= 0 || bits > 65536 || slot < 0 || slot >= bits || gen <= 0 || gen > 1000000) ? 137 :
+    ((wq_cfg < 0 || (wq_cfg % 1024) <= 0 || (wq_cfg / 1024) <= 0 || (wq_cfg / 1024) > 1023 || max_burst <= 0 || ((wq_cfg % 1024) * (wq_cfg / 1024)) > max_burst || cost < 0 || cost > ((wq_cfg % 1024) * (wq_cfg / 1024))) ? 138 : 0));
+
+fn om_selftest_mp2af() -> int
+  = ((om_mp2af_guard(102430, 4, 5, 15, 25, 19, 64, 7, 25604, 80, 120) != 0) ? 10 :
+     ((om_mp2af_guard(102430, 4, 5, 95, 105, 19, 64, 7, 25604, 80, 120) != 136) ? 10 :
+     ((om_mp2af_guard(102430, 4, 5, 15, 26, 19, 64, 7, 25604, 80, 120) != 136) ? 10 :
+     ((om_mp2af_guard(102430, 4, 5, 15, 25, 64, 64, 7, 25604, 80, 120) != 137) ? 10 :
+     ((om_mp2af_guard(102430, 4, 5, 15, 25, 19, 64, 0, 25604, 80, 120) != 137) ? 10 :
+     ((om_mp2af_guard(102430, 4, 5, 15, 25, 19, 64, 7, 25604, 101, 120) != 138) ? 10 : 0))))));
+
 fn om_selftest_b0() -> int
   = (om_selftest_fixed() != 0 || om_selftest_stream() != 0 || om_selftest_mp2d() != 0 || om_selftest_mp2e() != 0 || om_selftest_mp2f() != 0 || om_selftest_mp2g() != 0 || om_selftest_mp2h() != 0) ? 10 : 0;
 
@@ -697,7 +713,7 @@ fn om_selftest_b2() -> int
   = (om_selftest_mp2p() != 0 || om_selftest_mp2q() != 0 || om_selftest_mp2r() != 0 || om_selftest_mp2s() != 0 || om_selftest_mp2t() != 0 || om_selftest_mp2u() != 0 || om_selftest_mp2v() != 0) ? 10 : 0;
 
 fn om_selftest_b3() -> int
-  = (om_selftest_mp2w() != 0 || om_selftest_mp2x() != 0 || om_selftest_mp2y() != 0 || om_selftest_mp2z() != 0 || om_selftest_mp2aa() != 0 || om_selftest_mp2ab() != 0 || om_selftest_mp2ac() != 0 || om_selftest_mp2ae() != 0) ? 10 : 0;
+  = (om_selftest_mp2w() != 0 || om_selftest_mp2x() != 0 || om_selftest_mp2y() != 0 || om_selftest_mp2z() != 0 || om_selftest_mp2aa() != 0 || om_selftest_mp2ab() != 0 || om_selftest_mp2ac() != 0 || om_selftest_mp2ae() != 0 || om_selftest_mp2af() != 0) ? 10 : 0;
 
 fn om_selftest() -> int
   = (om_selftest_b0() != 0 || om_selftest_b1() != 0 || om_selftest_b2() != 0 || om_selftest_b3() != 0) ? 10 : 0;
@@ -741,8 +757,8 @@ fn om_dispatch_b3(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_
         ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2ac_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
-  = (mode < 0 || mode > 34) ? 11 :
-    ((mode == 34) ? om_mp2ae_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+  = (mode < 0 || mode > 35) ? 11 :
+    ((mode >= 34) ? ((mode == 34) ? om_mp2ae_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2af_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
     ((mode < 18) ?
       ((mode < 10) ? om_dispatch_b0(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b1(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
       ((mode < 26) ? om_dispatch_b2(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b3(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag))));
