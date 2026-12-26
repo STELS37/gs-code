@@ -736,3 +736,10 @@ fn main(argc_dummy:int) -> int =
   let r2 = (mode == 0 || mode == 2) ? run_session_loop(st) : 0 in
   r2 != 0 ? r2 :
   (mode == 0 ? (print_str(s_all_ok(st)) & 0) : 0);
+
+fn fail(st:int, code:int) -> int =
+  let a = print_err(s_fail_p(st)) in
+  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
+  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
+  let c = print_err(s_nl(st + (b & 0))) in
+  code + (c & 0);

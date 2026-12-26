@@ -278,3 +278,5 @@ fn main(argc_dummy:int) -> int =
     let fl = ob_flush(o11) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) : sys_exit(201);
+
+fn is_all_prof(p:int, n:int) -> int = 0;

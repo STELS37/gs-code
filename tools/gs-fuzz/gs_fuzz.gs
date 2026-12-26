@@ -289,3 +289,5 @@ fn main(argc_dummy:int) -> int =
   let o6 = ob1_put(ob1_put_int(ob1_put4(o5, 32, 99, 114, 61), crashes), 10) in
   let fl = ob1_flush(o6) in
   sys_exit((crashes == 0 ? 0 : 1) + (fl & 0));
+
+fn is_all_prof(p:int, n:int) -> int = 0;

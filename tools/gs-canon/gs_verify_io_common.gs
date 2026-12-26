@@ -151,13 +151,6 @@ fn buf_eq_it(acc:int, i:int, st:int) -> int =
   let w = wr_u64_le(st, 48, 0) in
   acc + (w & 0);
 
-fn fail(st:int, code:int) -> int =
-  let a = print_err(s_fail_p(st)) in
-  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
-  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
-  let c = print_err(s_nl(st + (b & 0))) in
-  code + (c & 0);
-
 fn find_sub(st:int, hay:int, hlen:int, pat:int, plen:int) -> int =
   (plen <= 0 || plen > hlen) ? (0 - 1) :
   let a = wr_u64_le(st, 136, hay) in

@@ -247,6 +247,24 @@ effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
    let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    bslice_get_u64_le(b1, 1808));
 
+fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =
+  let ls = slen_at(b, s_off, 512) in
+  let lf = slen_at(b, suf_off, 64) in
+  lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
+effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
+  let len = slen_at(b, src, 2048) in
+  out_bytes(b, src, len);
+effect(mmap, write) fn emit_err(b:int, code:int, target:int, hint:int) -> int =
+  let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
+  let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
+  let p2 = buf_app_u8(b, 15952, p1, 124, 508) in
+  let p3 = buf_app_cstr(b, 15952, p2, target, 508) in
+  let p4 = buf_app_u8(b, 15952, p3, 124, 508) in
+  let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
+  let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
+  let rc = write_all(b, 2, 15952, p6) in
+  b;
+
 effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   let p = bslice_get_u64_le(b, 0) in
   let rc = p > 0 ? write_all(b, fd, 65536, p) : 0 in
@@ -318,6 +336,9 @@ effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
            buf_set_u64(b4, 304, (h6 + buf_u64(b4, 368)) & 4294967295) +
            buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
   b4 + (za & 0);
+
+fn sha_full_blk_step(b:int, i:int) -> int =
+  sha_compress(b, buf_u64(b, 176) + (i << 6));
 
 effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let bp = bslice_get_u64_le(b, 168) in

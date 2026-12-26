@@ -6,13 +6,6 @@ fn ror32(x:int, n:int) -> int =
   ((u >> n) | (u << (32 - n))) & 4294967295;
 fn is_hex_ch(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =
-  let ls = slen_at(b, s_off, 512) in
-  let lf = slen_at(b, suf_off, 64) in
-  lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
-fn out_cstr(b:int, src:int) -> int =
-  let len = slen_at(b, src, 2048) in
-  out_bytes(b, src, len);
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
@@ -47,8 +40,6 @@ fn sha_ext_w4(b:int, g:int) -> int =
   let r3 = (w15_2 + s0_3 + buf_u64(b, wo - 32) + s1_3) & 4294967295 in
   let z = buf_set_u64(b, wo, r0) + buf_set_u64(b, wo + 8, r1) + buf_set_u64(b, wo + 16, r2) + buf_set_u64(b, wo + 24, r3) in
   b + (z & 0);
-fn sha_full_blk_step(b:int, i:int) -> int =
-  sha_compress(b, buf_u64(b, 176) + (i << 6));
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   let n = pos + len > cap ? (cap - pos) : len in
@@ -57,22 +48,12 @@ fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
    let z = buf_set_byte(b1, dst + pos + n, 0) in
    pos + n);
 fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
-  let len = slen_at(b, src, 512) in
+  let len = bslice_cstr_len(b + src, 512) in
   buf_app_bytes(b, dst, pos, src, len, cap);
 fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos :
   (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
    pos + 1);
-fn emit_err(b:int, code:int, target:int, hint:int) -> int =
-  let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
-  let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
-  let p2 = buf_app_u8(b, 15952, p1, 124, 508) in
-  let p3 = buf_app_cstr(b, 15952, p2, target, 508) in
-  let p4 = buf_app_u8(b, 15952, p3, 124, 508) in
-  let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
-  let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
-  let rc = write_all(b, 2, 15952, p6) in
-  b;
 fn mkdir_ok(b:int, path_off:int) -> int =
   let rc = sys_mkdir(b + path_off, 448) in
   (rc == 0 || rc == -17) ? 0 : -1;
