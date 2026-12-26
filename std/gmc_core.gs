@@ -1,0 +1,386 @@
+// std/gmc_core.gs — Multicall core: arena, cmd parser, JSON-RPC 2.0 emitters & scanners.
+fn gmc_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+fn gmc_wr_b(p:int, off:int, v:int) -> int =
+let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
+fn gmc_rd32(p:int, off:int) -> int =
+gmc_ub(p, off) | (gmc_ub(p, off + 1) << 8) | (gmc_ub(p, off + 2) << 16) | (gmc_ub(p, off + 3) << 24);
+fn gmc_rd64(p:int, off:int) -> int =
+(gmc_rd32(p, off) & 4294967295) | ((gmc_rd32(p, off + 4) & 4294967295) << 32);
+fn gmc_wr32(p:int, off:int, v:int) -> int =
+let p1 = gmc_wr_b(p, off, v) in
+let p2 = gmc_wr_b(p1, off + 1, v >> 8) in
+let p3 = gmc_wr_b(p2, off + 2, v >> 16) in
+gmc_wr_b(p3, off + 3, v >> 24);
+fn gmc_wr64(p:int, off:int, v:int) -> int =
+let p1 = gmc_wr32(p, off, v & 4294967295) in
+gmc_wr32(p1, off + 4, (v >> 32) & 4294967295);
+fn gmc_get(st:int, slot:int) -> int = gmc_rd64(st, slot * 8);
+fn gmc_set(st:int, slot:int, v:int) -> int = gmc_wr64(st, slot * 8, v);
+fn gmc_oc(st:int, ch:int) -> int =
+let p = gmc_get(st, 0) in
+p >= 65500 ? st :
+let s1 = gmc_wr_b(st, 69632 + p, ch) in
+gmc_set(s1, 0, p + 1);
+fn gmc_o2(st:int, a:int, b:int) -> int = gmc_oc(gmc_oc(st, a), b);
+fn gmc_o3(st:int, a:int, b:int, c:int) -> int = gmc_oc(gmc_o2(st, a, b), c);
+fn gmc_o4(st:int, a:int, b:int, c:int, d:int) -> int = gmc_o2(gmc_o2(st, a, b), c, d);
+fn gmc_copy_step(acc:int, i:int, st:int) -> int =
+let src = gmc_get(st, 11) in
+let c = gmc_ub(st, 4096 + src + i) in
+let s1 = gmc_oc(st, c) in
+acc + 1 + (s1 & 0);
+fn gmc_copy_in(st:int, off:int, len:int) -> int =
+len <= 0 ? st :
+let s0 = gmc_set(st, 11, off) in
+let n = iterate(gmc_copy_step, len, 0, s0) in
+s0 + (n & 0);
+fn gmc_emit_cstr_step(acc:int, i:int, st:int) -> int =
+acc < 0 ? acc :
+let ptr = gmc_get(st, 11) in
+let c = gmc_ub(ptr, i) in
+c == 0 ? (0 - 1) :
+let s1 = gmc_oc(st, c) in
+acc + 1 + (s1 & 0);
+fn gmc_emit_cstr(st:int, ptr:int) -> int =
+let s0 = gmc_set(st, 11, ptr) in
+let n = iterate(gmc_emit_cstr_step, 128, 0, s0) in
+s0 + (n & 0);
+fn gmc_emit_u(st:int, v:int) -> int =
+v >= 100 ? gmc_o3(st, 48 + (v / 100), 48 + ((v / 10) % 10), 48 + (v % 10)) :
+v >= 10 ? gmc_o2(st, 48 + (v / 10), 48 + (v % 10)) :
+gmc_oc(st, 48 + v);
+fn gmc_clen_step(acc:int, i:int, ptr:int) -> int =
+acc != i ? acc :
+gmc_ub(ptr, i) == 0 ? acc : acc + 1;
+fn gmc_clen(ptr:int) -> int = iterate(gmc_clen_step, 64, 0, ptr);
+fn gmc_eq3(p:int, a:int, b:int, c:int) -> int =
+(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == 0) ? 1 : 0;
+fn gmc_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
+(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == d && gmc_ub(p, 4) == 0) ? 1 : 0;
+fn gmc_eq5(p:int, a:int, b:int, c:int, d:int, e:int) -> int =
+(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == d && gmc_ub(p, 4) == e && gmc_ub(p, 5) == 0) ? 1 : 0;
+fn gmc_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
+(gmc_ub(p, 0) == a && gmc_ub(p, 1) == b && gmc_ub(p, 2) == c && gmc_ub(p, 3) == d && gmc_ub(p, 4) == e && gmc_ub(p, 5) == f && gmc_ub(p, 6) == 0) ? 1 : 0;
+fn gmc_parse_cmd(p:int) -> int =
+gmc_eq3(p, 110, 101, 119) == 1 ? 1 :                                                     // "new"
+gmc_eq5(p, 98, 117, 105, 108, 100) == 1 ? 2 :                                            // "build"
+gmc_eq3(p, 114, 117, 110) == 1 ? 3 :                                                     // "run"
+gmc_eq4(p, 116, 101, 115, 116) == 1 ? 4 :                                                // "test"
+gmc_eq5(p, 99, 104, 101, 99, 107) == 1 ? 5 :                                             // "check"
+gmc_eq3(p, 115, 121, 109) == 1 ? 6 :                                                     // "sym"
+gmc_eq3(p, 99, 97, 115) == 1 ? 7 :                                                       // "cas"
+gmc_eq6(p, 100, 111, 99, 116, 111, 114) == 1 ? 8 :                                       // "doctor"
+gmc_eq3(p, 109, 99, 112) == 1 ? 9 :                                                      // "mcp"
+(gmc_ub(p, 0) == 98 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 111 && gmc_ub(p, 3) == 116 &&
+gmc_ub(p, 4) == 115 && gmc_ub(p, 5) == 116 && gmc_ub(p, 6) == 114 && gmc_ub(p, 7) == 97 &&
+gmc_ub(p, 8) == 112 && gmc_ub(p, 9) == 0) ? 10 :                                        // "bootstrap"
+(gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 104 && gmc_ub(p, 2) == 0) ? 90 :                  // "-h"
+gmc_eq6(p, 45, 45, 104, 101, 108, 112) == 1 ? 90 :                                       // "--help"
+(gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 45 && gmc_ub(p, 2) == 118 && gmc_ub(p, 3) == 101 &&
+gmc_ub(p, 4) == 114 && gmc_ub(p, 5) == 115 && gmc_ub(p, 6) == 105 && gmc_ub(p, 7) == 111 &&
+gmc_ub(p, 8) == 110 && gmc_ub(p, 9) == 0) ? 91 :                                        // "--version"
+0;
+fn gmc_emit_jsonrpc_pfx(st:int) -> int =
+let s1 = gmc_o4(st, 123, 34, 106, 115) in
+let s2 = gmc_o4(s1, 111, 110, 114, 112) in
+let s3 = gmc_o4(s2, 99, 34, 58, 34) in
+let s4 = gmc_o4(s3, 50, 46, 48, 34) in
+let s5 = gmc_o4(s4, 44, 34, 105, 100) in
+gmc_o2(s5, 34, 58);
+fn gmc_emit_err_parse(st:int) -> int =
+let s0 = gmc_emit_jsonrpc_pfx(st) in
+let s1 = gmc_o4(s0, 110, 117, 108, 108) in
+let s2 = gmc_o4(s1, 44, 34, 101, 114) in
+let s3 = gmc_o4(s2, 114, 111, 114, 34) in
+let s4 = gmc_o4(s3, 58, 123, 34, 99) in
+let s5 = gmc_o4(s4, 111, 100, 101, 34) in
+let s6 = gmc_o4(s5, 58, 45, 51, 50) in
+let s7 = gmc_o4(s6, 55, 48, 48, 44) in
+let s8 = gmc_o4(s7, 34, 109, 101, 115) in
+let s9 = gmc_o4(s8, 115, 97, 103, 101) in
+let s10 = gmc_o4(s9, 34, 58, 34, 80) in
+let s11 = gmc_o4(s10, 97, 114, 115, 101) in
+let s12 = gmc_o4(s11, 32, 101, 114, 114) in
+let s13 = gmc_o4(s12, 111, 114, 34, 125) in gmc_o2(s13, 125, 10);
+fn gmc_emit_close_nl(st:int) -> int = gmc_o2(st, 125, 10);
+fn gmc_emit_id_or_null(st:int) -> int =
+let pres = gmc_get(st, 8) in
+pres == 0 ? gmc_o4(st, 110, 117, 108, 108) :
+gmc_copy_in(st, gmc_get(st, 6), gmc_get(st, 7));
+fn gmc_emit_err_invalid(st:int) -> int =
+let s0 = gmc_emit_jsonrpc_pfx(st) in
+let s1 = gmc_emit_id_or_null(s0) in
+let s2 = gmc_o4(s1, 44, 34, 101, 114) in
+let s3 = gmc_o4(s2, 114, 111, 114, 34) in
+let s4 = gmc_o4(s3, 58, 123, 34, 99) in
+let s5 = gmc_o4(s4, 111, 100, 101, 34) in
+let s6 = gmc_o4(s5, 58, 45, 51, 50) in
+let s7 = gmc_o4(s6, 54, 48, 48, 44) in
+let s8 = gmc_o4(s7, 34, 109, 101, 115) in
+let s9 = gmc_o4(s8, 115, 97, 103, 101) in
+let s10 = gmc_o4(s9, 34, 58, 34, 73) in
+let s11 = gmc_o4(s10, 110, 118, 97, 108) in
+let s12 = gmc_o4(s11, 105, 100, 32, 82) in
+let s13 = gmc_o4(s12, 101, 113, 117, 101) in
+let s14 = gmc_o4(s13, 115, 116, 34, 125) in
+gmc_o2(s14, 125, 10);
+fn gmc_emit_err_method(st:int) -> int =
+let s0 = gmc_emit_jsonrpc_pfx(st) in
+let s1 = gmc_emit_id_or_null(s0) in
+let s2 = gmc_o4(s1, 44, 34, 101, 114) in
+let s3 = gmc_o4(s2, 114, 111, 114, 34) in
+let s4 = gmc_o4(s3, 58, 123, 34, 99) in
+let s5 = gmc_o4(s4, 111, 100, 101, 34) in
+let s6 = gmc_o4(s5, 58, 45, 51, 50) in
+let s7 = gmc_o4(s6, 54, 48, 49, 44) in
+let s8 = gmc_o4(s7, 34, 109, 101, 115) in
+let s9 = gmc_o4(s8, 115, 97, 103, 101) in
+let s10 = gmc_o4(s9, 34, 58, 34, 77) in
+let s11 = gmc_o4(s10, 101, 116, 104, 111) in
+let s12 = gmc_o4(s11, 100, 32, 110, 111) in
+let s13 = gmc_o4(s12, 116, 32, 102, 111) in
+let s14 = gmc_o4(s13, 117, 110, 100, 34) in
+gmc_o3(s14, 125, 125, 10);
+fn gmc_emit_res_pfx(st:int) -> int =
+let s0 = gmc_emit_jsonrpc_pfx(st) in
+let s1 = gmc_emit_id_or_null(s0) in
+let s2 = gmc_o4(s1, 44, 34, 114, 101) in
+let s3 = gmc_o4(s2, 115, 117, 108, 116) in
+gmc_o2(s3, 34, 58);
+fn gmc_emit_ping(st:int) -> int =
+let s0 = gmc_emit_res_pfx(st) in
+gmc_o4(s0, 123, 125, 125, 10);
+fn gmc_emit_init(st:int) -> int =
+let s0 = gmc_emit_res_pfx(st) in
+let s1 = gmc_o4(s0, 123, 34, 112, 114) in
+let s2 = gmc_o4(s1, 111, 116, 111, 99) in
+let s3 = gmc_o4(s2, 111, 108, 86, 101) in
+let s4 = gmc_o4(s3, 114, 115, 105, 111) in
+let s5 = gmc_o4(s4, 110, 34, 58, 34) in
+let s6 = gmc_o4(s5, 50, 48, 50, 52) in
+let s7 = gmc_o4(s6, 45, 49, 49, 45) in
+let s8 = gmc_o4(s7, 48, 53, 34, 44) in
+let s9 = gmc_o4(s8, 34, 99, 97, 112) in
+let s10 = gmc_o4(s9, 97, 98, 105, 108) in
+let s11 = gmc_o4(s10, 105, 116, 105, 101) in
+let s12 = gmc_o4(s11, 115, 34, 58, 123) in
+let s13 = gmc_o4(s12, 34, 116, 111, 111) in
+let s14 = gmc_o4(s13, 108, 115, 34, 58) in
+let s15 = gmc_o4(s14, 123, 125, 44, 34) in
+let s16 = gmc_o4(s15, 114, 101, 115, 111) in
+let s17 = gmc_o4(s16, 117, 114, 99, 101) in
+let s18 = gmc_o4(s17, 115, 34, 58, 123) in
+let s19 = gmc_o4(s18, 125, 125, 44, 34) in
+let s20 = gmc_o4(s19, 115, 101, 114, 118) in
+let s21 = gmc_o4(s20, 101, 114, 73, 110) in
+let s22 = gmc_o4(s21, 102, 111, 34, 58) in
+let s23 = gmc_o4(s22, 123, 34, 110, 97) in
+let s24 = gmc_o4(s23, 109, 101, 34, 58) in
+let s25 = gmc_o4(s24, 34, 103, 115, 45) in
+let s26 = gmc_o4(s25, 109, 99, 112, 45) in
+let s27 = gmc_o4(s26, 110, 97, 116, 105) in
+let s28 = gmc_o4(s27, 118, 101, 34, 44) in
+let s29 = gmc_o4(s28, 34, 118, 101, 114) in
+let s30 = gmc_o4(s29, 115, 105, 111, 110) in
+let s31 = gmc_o4(s30, 34, 58, 34, 48) in
+let s32 = gmc_o4(s31, 46, 49, 46, 48) in
+let s33 = gmc_o4(s32, 34, 125, 125, 125) in gmc_oc(s33, 10);
+fn gmc_emit_nl(st:int) -> int = gmc_oc(st, 10);
+fn gmc_emit_tools_list(st:int) -> int =
+let s0 = gmc_emit_res_pfx(st) in
+let s10 = gmc_o4(s0, 123, 34, 116, 111) in
+let s11 = gmc_o4(s10, 111, 108, 115, 34) in
+let s12 = gmc_o4(s11, 58, 91, 123, 34) in
+let s13 = gmc_o4(s12, 110, 97, 109, 101) in
+let s14 = gmc_o4(s13, 34, 58, 34, 103) in
+let s15 = gmc_o4(s14, 115, 95, 115, 121) in
+let s16 = gmc_o4(s15, 109, 95, 113, 117) in
+let s17 = gmc_o4(s16, 101, 114, 121, 34) in
+let s18 = gmc_o4(s17, 125, 44, 123, 34) in
+let s19 = gmc_o4(s18, 110, 97, 109, 101) in
+let s110 = gmc_o4(s19, 34, 58, 34, 103) in
+let s111 = gmc_o4(s110, 115, 95, 99, 104) in
+let s112 = gmc_o4(s111, 101, 99, 107, 34) in
+let s113 = gmc_o4(s112, 125, 44, 123, 34) in
+let s114 = gmc_o4(s113, 110, 97, 109, 101) in
+let s115 = gmc_o4(s114, 34, 58, 34, 103) in
+let s116 = gmc_o4(s115, 115, 95, 98, 117) in
+let s117 = gmc_o4(s116, 105, 108, 100, 34) in
+let s118 = gmc_o4(s117, 125, 44, 123, 34) in
+let s119 = gmc_o4(s118, 110, 97, 109, 101) in
+let s120 = gmc_o4(s119, 34, 58, 34, 103) in
+let s121 = gmc_o4(s120, 115, 95, 100, 111) in
+let s122 = gmc_o4(s121, 99, 116, 111, 114) in
+let s123 = gmc_o4(s122, 34, 125, 44, 123) in
+let s124 = gmc_o4(s123, 34, 110, 97, 109) in
+let s125 = gmc_o4(s124, 101, 34, 58, 34) in
+let s126 = gmc_o4(s125, 103, 115, 95, 115) in
+let s127 = gmc_o4(s126, 121, 109, 95, 108) in
+let s128 = gmc_o4(s127, 101, 97, 115, 101) in
+let s129 = gmc_o4(s128, 34, 125, 44, 123) in
+let s130 = gmc_o4(s129, 34, 110, 97, 109) in
+let s131 = gmc_o4(s130, 101, 34, 58, 34) in
+let s132 = gmc_o4(s131, 103, 115, 95, 115) in
+let s133 = gmc_o4(s132, 121, 109, 95, 99) in
+let s134 = gmc_o4(s133, 111, 109, 109, 105) in
+let s135 = gmc_o4(s134, 116, 34, 125, 44) in
+let s136 = gmc_o4(s135, 123, 34, 110, 97) in
+let s137 = gmc_o4(s136, 109, 101, 34, 58) in
+let s138 = gmc_o4(s137, 34, 103, 115, 95) in
+let s139 = gmc_o4(s138, 99, 97, 115, 95) in
+let s140 = gmc_o4(s139, 103, 101, 116, 34) in
+let s141 = gmc_o4(s140, 125, 44, 123, 34) in
+let s142 = gmc_o4(s141, 110, 97, 109, 101) in
+let s143 = gmc_o4(s142, 34, 58, 34, 103) in
+let s144 = gmc_o4(s143, 115, 95, 116, 101) in
+let s145 = gmc_o4(s144, 115, 116, 34, 125) in
+let s1 = gmc_o2(s145, 93, 125) in
+gmc_o2(s1, 125, 10);
+fn gmc_emit_resources_list(st:int) -> int =
+let s0 = gmc_emit_res_pfx(st) in
+let s1 = gmc_o4(s0, 123, 34, 114, 101) in
+let s2 = gmc_o4(s1, 115, 111, 117, 114) in
+let s3 = gmc_o4(s2, 99, 101, 115, 34) in
+let s4 = gmc_o4(s3, 58, 91, 93, 125) in
+gmc_o2(s4, 125, 10);
+fn gmc_is_ws(c:int) -> int =
+(c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+fn gmc_b(st:int, off:int) -> int = gmc_ub(st, 4096 + off);
+fn gmc_brace_step(bal:int, i:int, st:int) -> int =
+bal < 0 ? bal :
+let loff = gmc_get(st, 3) in
+let c = gmc_b(st, loff + i) in
+c == 123 ? bal + 1 :
+c == 125 ? bal - 1 :
+bal;
+fn gmc_trim_start_step(pos:int, i:int, st:int) -> int =
+let loff = gmc_get(st, 3) in
+let llen = gmc_get(st, 4) in
+pos >= llen ? pos :
+gmc_is_ws(gmc_b(st, loff + pos)) == 1 ? pos + 1 : pos;
+fn gmc_trim_end_step(pos:int, i:int, st:int) -> int =
+let loff = gmc_get(st, 3) in
+pos <= 0 ? 0 :
+gmc_is_ws(gmc_b(st, loff + pos - 1)) == 1 ? pos - 1 : pos;
+fn gmc_match_jsonrpc_at(st:int, p:int, endp:int) -> int =
+p + 15 > endp ? 0 :
+(gmc_b(st, p) == 34 && gmc_b(st, p + 1) == 106 && gmc_b(st, p + 2) == 115 &&
+gmc_b(st, p + 3) == 111 && gmc_b(st, p + 4) == 110 && gmc_b(st, p + 5) == 114 &&
+gmc_b(st, p + 6) == 112 && gmc_b(st, p + 7) == 99 && gmc_b(st, p + 8) == 34 &&
+gmc_b(st, p + 9) == 58) ?
+(let q = (gmc_b(st, p + 10) == 32) ? (p + 11) : (p + 10) in
+(q + 5 <= endp && gmc_b(st, q) == 34 && gmc_b(st, q + 1) == 50 &&
+gmc_b(st, q + 2) == 46 && gmc_b(st, q + 3) == 48 && gmc_b(st, q + 4) == 34) ? 1 : 0) :
+0;
+fn gmc_find_jsonrpc_step(found:int, i:int, st:int) -> int =
+found != 0 ? 1 :
+let loff = gmc_get(st, 3) in
+let llen = gmc_get(st, 4) in
+gmc_match_jsonrpc_at(st, loff + i, loff + llen);
+fn gmc_match_method_key(st:int, p:int, endp:int) -> int =
+p + 9 > endp ? 0 :
+(gmc_b(st, p) == 34 && gmc_b(st, p + 1) == 109 && gmc_b(st, p + 2) == 101 &&
+gmc_b(st, p + 3) == 116 && gmc_b(st, p + 4) == 104 && gmc_b(st, p + 5) == 111 &&
+gmc_b(st, p + 6) == 100 && gmc_b(st, p + 7) == 34 && gmc_b(st, p + 8) == 58) ?
+(let q = (p + 9 < endp && gmc_b(st, p + 9) == 32) ? (p + 10) : (p + 9) in
+(q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) :
+0;
+fn gmc_scan_qstr_step(acc:int, i:int, st:int) -> int =
+acc != i ? acc :
+let start = gmc_get(st, 11) in
+let c = gmc_b(st, start + i) in
+(c == 34 || c == 0 || c == 10) ? acc : acc + 1;
+fn gmc_find_method_step(found:int, i:int, st:int) -> int =
+found != 0 ? found :
+let loff = gmc_get(st, 3) in
+let llen = gmc_get(st, 4) in
+let vstart = gmc_match_method_key(st, loff + i, loff + llen) in
+vstart == 0 ? 0 :
+let s0 = gmc_set(st, 11, vstart) in
+let vlen = iterate(gmc_scan_qstr_step, 64, 0, s0) in
+let s1 = gmc_set(s0, 9, vstart) in
+let s2 = gmc_set(s1, 10, vlen) in
+1 + (s2 & 0);
+fn gmc_match_id_key(st:int, p:int, endp:int) -> int =
+p + 5 > endp ? 0 :
+(gmc_b(st, p) == 34 && gmc_b(st, p + 1) == 105 && gmc_b(st, p + 2) == 100 &&
+gmc_b(st, p + 3) == 34 && gmc_b(st, p + 4) == 58) ?
+(let q = (p + 5 < endp && gmc_b(st, p + 5) == 32) ? (p + 6) : (p + 5) in
+q < endp ? q : 0) :
+0;
+fn gmc_scan_id_step(acc:int, i:int, st:int) -> int =
+acc != i ? acc :
+let start = gmc_get(st, 11) in
+let c = gmc_b(st, start + i) in
+(c == 44 || c == 125 || c == 32 || c == 10 || c == 13 || c == 0) ? acc : acc + 1;
+fn gmc_find_id_step(found:int, i:int, st:int) -> int =
+found != 0 ? found :
+let loff = gmc_get(st, 3) in
+let llen = gmc_get(st, 4) in
+let vstart = gmc_match_id_key(st, loff + i, loff + llen) in
+vstart == 0 ? 0 :
+let first = gmc_b(st, vstart) in
+first == 34 ?
+(let s0 = gmc_set(st, 11, vstart + 1) in
+let inner = iterate(gmc_scan_qstr_step, 48, 0, s0) in
+let s1 = gmc_set(s0, 6, vstart) in
+let s2 = gmc_set(s1, 7, inner + 2) in
+let s3 = gmc_set(s2, 8, 1) in
+1 + (s3 & 0)) :
+(let s0 = gmc_set(st, 11, vstart) in
+let tlen = iterate(gmc_scan_id_step, 32, 0, s0) in
+let s1 = gmc_set(s0, 6, vstart) in
+let s2 = gmc_set(s1, 7, tlen) in
+let s3 = gmc_set(s2, 8, tlen > 0 ? 1 : 0) in
+1 + (s3 & 0));
+fn gmc_meth_is_init(st:int) -> int =
+let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
+(l == 10 && gmc_b(st, o) == 105 && gmc_b(st, o+1) == 110 && gmc_b(st, o+2) == 105 &&
+gmc_b(st, o+3) == 116 && gmc_b(st, o+4) == 105 && gmc_b(st, o+5) == 97 &&
+gmc_b(st, o+6) == 108 && gmc_b(st, o+7) == 105 && gmc_b(st, o+8) == 122 && gmc_b(st, o+9) == 101) ? 1 : 0;
+fn gmc_meth_is_ping(st:int) -> int =
+let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
+(l == 4 && gmc_b(st, o) == 112 && gmc_b(st, o+1) == 105 && gmc_b(st, o+2) == 110 && gmc_b(st, o+3) == 103) ? 1 : 0;
+fn gmc_meth_is_tools_list(st:int) -> int =
+let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
+(l == 10 && gmc_b(st, o) == 116 && gmc_b(st, o+1) == 111 && gmc_b(st, o+2) == 111 &&
+gmc_b(st, o+3) == 108 && gmc_b(st, o+4) == 115 && gmc_b(st, o+5) == 47 &&
+gmc_b(st, o+6) == 108 && gmc_b(st, o+7) == 105 && gmc_b(st, o+8) == 115 && gmc_b(st, o+9) == 116) ? 1 : 0;
+fn gmc_meth_is_res_list(st:int) -> int =
+let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
+(l == 14 && gmc_b(st, o) == 114 && gmc_b(st, o+1) == 101 && gmc_b(st, o+2) == 115 &&
+gmc_b(st, o+3) == 111 && gmc_b(st, o+4) == 117 && gmc_b(st, o+5) == 114 &&
+gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 101 && gmc_b(st, o+8) == 115 &&
+gmc_b(st, o+9) == 47 && gmc_b(st, o+10) == 108 && gmc_b(st, o+11) == 105 &&
+gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 116) ? 1 : 0;
+fn gmc_meth_is_notif(st:int) -> int =
+let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
+(l >= 14 && gmc_b(st, o) == 110 && gmc_b(st, o+1) == 111 && gmc_b(st, o+2) == 116 &&
+gmc_b(st, o+3) == 105 && gmc_b(st, o+4) == 102 && gmc_b(st, o+5) == 105 &&
+gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 97 && gmc_b(st, o+8) == 116 &&
+gmc_b(st, o+9) == 105 && gmc_b(st, o+10) == 111 && gmc_b(st, o+11) == 110 &&
+gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 47) ? 1 : 0;
+fn gmc_meth_is_tools_call(st:int) -> int =
+let o = gmc_get(st, 9) in let l = gmc_get(st, 10) in
+(l == 10 && gmc_b(st, o) == 116 && gmc_b(st, o+1) == 111 && gmc_b(st, o+2) == 111 &&
+gmc_b(st, o+3) == 108 && gmc_b(st, o+4) == 115 && gmc_b(st, o+5) == 47 &&
+gmc_b(st, o+6) == 99 && gmc_b(st, o+7) == 97 && gmc_b(st, o+8) == 108 && gmc_b(st, o+9) == 108) ? 1 : 0;
+fn gmc_match_name_key(st:int, p:int, endp:int) -> int =
+p + 7 > endp ? 0 :
+(gmc_b(st, p) == 34 && gmc_b(st, p+1) == 110 && gmc_b(st, p+2) == 97 &&
+gmc_b(st, p+3) == 109 && gmc_b(st, p+4) == 101 && gmc_b(st, p+5) == 34 &&
+gmc_b(st, p+6) == 58) ?
+(let q = (p + 7 < endp && gmc_b(st, p+7) == 32) ? (p + 8) : (p + 7) in
+(q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) :
+0;
+fn gmc_find_name_step(found:int, i:int, st:int) -> int =
+found != 0 ? found :
+let loff = gmc_get(st, 3) in
+let llen = gmc_get(st, 4) in
+let vstart = gmc_match_name_key(st, loff + i, loff + llen) in
+vstart == 0 ? 0 :
+let s0 = gmc_set(st, 11, vstart) in
+let vlen = iterate(gmc_scan_qstr_step, 64, 0, s0) in
+let s1 = gmc_set(s0, 13, vstart) in
+let s2 = gmc_set(s1, 14, vlen) in
+1 + (s2 & 0);
