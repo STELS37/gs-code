@@ -1565,7 +1565,7 @@ def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
     elif check_id == "test-gs-run-tcfp-cache":
         cmd = ["python3", "scripts/test-gs-run-tcfp-cache.py"]
     elif check_id == "test-slteshka-sec-guard":
-        cmd = ["python3", "scripts/test-slteshka-sec-guard.py"]
+        cmd = ["scripts/pure-gs/gs_test_slteshka_sec_guard.elf"]
     elif check_id == "verify-session-loop-mut":
         cmd = ["python3", "-c", _SESSION_LOOP_RUNNER, str(iso)]
     elif check_id == "verify-rs-hop256-mut":
@@ -1627,7 +1627,7 @@ def _run_single_mutant(m: Mutant) -> dict:
         ref_files.append("scripts/test-gs-run-tcfp-cache.py")
     elif m.check_id == "test-slteshka-sec-guard":
         copy_dirs.update({"scripts", "integration"})
-        ref_files.append("scripts/test-slteshka-sec-guard.py")
+        ref_files.append("scripts/pure-gs/gs_test_slteshka_sec_guard.gs")
     elif m.check_id == "verify-session-loop-mut":
         copy_dirs.update({"std", "examples"})
         ref_files.append("examples/universal-game-exam/game_session.gs")
@@ -1821,7 +1821,7 @@ def main() -> int:
                 "scripts/gs-run.sh",
                 "scripts/test-gs-run-tcfp-cache.py",
                 "integration/slteshka/slteshka_security_engine_v102.gs",
-                "scripts/test-slteshka-sec-guard.py",
+                "scripts/pure-gs/gs_test_slteshka_sec_guard.gs",
                 "std/session_loop.gs",
                 "examples/universal-game-exam/game_session.gs",
                 "src/selfhost/record-emitter.gs",
