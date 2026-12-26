@@ -22,8 +22,8 @@
 // Pure-GS linear-branchless canon (avoids bootstrap/stages eager ternary eval):
 //   - Gate writes with kw_cwr / kw_cwr_from / kw_cadd instead of mutating `? :` branches
 //   - Pass mutating call results once to a single-use `*_done(a)` helper
-import std/http_engine
-import std/kv_wal_engine
+import "std/http_core.gs"
+import "std/kv_wal_core.gs"
 
 fn p24_p4(s:ints, i:int, a:int, b:int, c:int, d:int) -> ints =
   he_wr(he_wr(he_wr(he_wr(s, i, a), i + 1, b), i + 2, c), i + 3, d);

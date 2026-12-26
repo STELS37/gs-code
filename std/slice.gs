@@ -445,6 +445,7 @@ fn bslice_put_u16_le_cur(buf:int, off:int, v:int) -> int =
   _r == 0 ? off + 2 : off + 2;
 
 effect(mmap)
+/// [slice] bslice put u32 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
 fn bslice_put_u32_le_ret(buf:int, off:int, v:int) -> int =
   let _r = bslice_put_u32_le(buf, off, v) in
   _r == 0 ? buf : buf;

@@ -329,7 +329,7 @@ fn std_kv_wal_should_checkpoint(dirty_bytes:int, max_dirty_bytes:int, rec_count:
 //   +13 out_written (for wal_append_record)
 //   +14 crc_hi16 (scratch)
 //   +15 reserved
-import std/crc8
+import "std/crypto_checksum.gs"
 
 /// KV write-ahead log (WAL) core: kw rb. params: (s:ints, i:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kw_rb(s:ints, i:int) -> int = ints_get(s, i, 0) & 255;
