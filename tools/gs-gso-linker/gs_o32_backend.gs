@@ -1102,6 +1102,29 @@ fn lookup_builtin2(h:int) -> int =
   h == 322981423 ? -10 : // bslice_u8
   h == 63108450 ? -72 : // bslice_copy_n
   h == 2236246091 ? -74 : // bslice_write_u8
+  h == 3837736329 ? -37 : // k_fx_mmap
+  h == 1435388671 ? -1257 : // k_fx_openat
+  h == 4129601258 ? -1000 : // k_fx_read
+  h == 869082093 ? -1001 : // k_fx_write
+  h == 3786274942 ? -1003 : // k_fx_close
+  h == 527023438 ? -1057 : // k_fx_fork
+  h == 697879978 ? -1059 : // k_fx_execve
+  h == 2968821081 ? -1061 : // k_fx_wait4
+  h == 3886313308 ? -1293 : // k_fx_pipe2
+  h == 1100138247 ? -1033 : // k_fx_dup2
+  h == 3804447258 ? -1060 : // k_fx_exit
+  h == 1942649263 ? -75 : // cli_envp
+  h == 1714916663 ? -1319 : // sys_memfd_create
+  h == 286072195 ? -1073 : // k_fx_flock
+  h == 2857147151 ? -1074 : // k_fx_fsync
+  h == 3927153322 ? -1217 : // k_fx_getdents64
+  h == 1908326647 ? -1039 : // k_fx_getpid
+  h == 3159188452 ? -1258 : // k_fx_mkdirat
+  h == 2997442860 ? -1082 : // k_fx_rename
+  h == 2658547792 ? -1266 : // k_fx_symlinkat
+  h == 3849787992 ? -1263 : // k_fx_unlinkat
+  h == 29337974 ? -1062 : // k_fx_kill
+  h == 3209396871 ? -1035 : // k_fx_nanosleep
   -1;
 
 fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
@@ -1299,6 +1322,7 @@ fn emit_ext_builtin2(b:int, sid:int) -> int =
   sid == -72 ? emit_b4(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(b, 89,91,94,90,95,72), 137,248,72,133,201,126), 32,72,1,222,72,1), 215,72,57,247,119,5), 252,243,164,235,16,253), 72,1,206,72,255,206), 72,1,207,72,255,207), 243,164,252,80) :
   sid == -73 ? emit_b4(emit_b6(emit_b6(b, 89,94,95,88,72,137), 200,72,133,201,126,3), 252,243,164,80) :
   sid == -74 ? emit_b4(emit_b6(b, 89,90,94,95,136,12), 23,49,192,80) :
+  sid == -75 ? emit_b3(emit_q(emit_q(emit_q(b, 18014957476809544), 327434620545631560), 5516144284509698597), 193,8,81) : // cli_envp
   b;
 
 effect(mmap)
@@ -1373,7 +1397,7 @@ fn w22_gs_o32_backend_3631be_emit_call(b:int, target_sid:int, nargs:int) -> int 
   target_sid == -37 ? emit_mmap_rw(b) : (
   (target_sid <= -1000 && target_sid > -2000) ? emit_sys_nr(b, 0 - 1000 - target_sid, nargs) : (
   target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
-  (target_sid <= -22 && target_sid >= -74) ? (target_sid <= -53 ? emit_ext_builtin2(b, target_sid) : emit_ext_builtin(b, target_sid, nargs)) : (
+  (target_sid <= -22 && target_sid >= -75) ? (target_sid <= -53 ? emit_ext_builtin2(b, target_sid) : emit_ext_builtin(b, target_sid, nargs)) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
