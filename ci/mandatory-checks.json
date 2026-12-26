@@ -3608,6 +3608,37 @@
       ],
       "status": "active",
       "exec_required": false
+    },
+    {
+      "id": "gsd-sock-client-selftest",
+      "source": "std/gsd_sock_client.gs",
+      "tool": "gs-seed",
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_gsd_sock_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_client.gs \"$TMPD/c1.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_client.gs \"$TMPD/c2.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/c1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/c2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/c1.elf\" && env -i PATH=\"\" \"$TMPD/c1.elf\" && echo \"GSD_SOCK_CLIENT_SELFTEST_PASS\""
+      ],
+      "inputs": [
+        "std/gsd_sock_client.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Zero-libc DET=2/2 persistent gsd socket client helpers (sockaddr_un/in, GSD1 RPC frame, dial error fallback) and fail-closed batch gs_sym_impact aggregator selftest"
+      },
+      "real_failures": [
+        "gsd_sockaddr_layout_bug",
+        "gsd_rpc_frame_encoding_regression",
+        "gsd_batch_impact_fail_open_bug"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "status": "active",
+      "category": "mcp-oracle",
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

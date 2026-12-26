@@ -14,12 +14,12 @@ gs_cached_bin() {
     _key="$(sha256sum < "$_src" | cut -d' ' -f1)"
   fi
   _tag="$(printf '%s|%s' "$_flags" "$_dep" | sha256sum | cut -c1-12)"
-  _out="$CACHE_DIR/_.elf"
+  _out="$CACHE_DIR/${_key}_${_tag}.elf"
   if [ -x "$_out" ]; then
     printf '%s' "$_out"
     return 0
   fi
-  _tmp="$CACHE_DIR/.tmp__$.elf"
+  _tmp="$CACHE_DIR/.tmp_${_key}_${_tag}_$$.elf"
   if [ -n "$_dep" ]; then
     # shellcheck disable=SC2086
     env -i PATH="" "$SEED" --det-compile "$_src" "$_tmp" --dep "$_dep" $_flags >/dev/null 2>&1 || { rm -f "$_tmp"; return 1; }
