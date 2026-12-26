@@ -87,9 +87,10 @@ fn ma_emit_bpf_u(p:int, arch:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_u
   let n6 = ma_allow_opt(p, n5, e_net,  (arch == 0) ? 44  : 206) in
   let n7 = ma_allow_opt(p, n6, e_net,  (arch == 0) ? 45  : 207) in
   let m0 = ma_allow_opt(p, n7, e_mem,  (arch == 0) ? 9   : 222) in
-  let m1 = ma_allow_opt(p, m0, e_mem,  (arch == 0) ? 11  : 215) in
-  let m2 = ma_allow_opt(p, m1, e_mem,  (arch == 0) ? 12  : 214) in
-  let d0 = ma_allow_opt(p, m2, e_dir,  (arch == 0) ? 217 : 61) in
+  let m1 = ma_allow_opt(p, m0, e_mem,  (arch == 0) ? 10  : 226) in
+  let m2 = ma_allow_opt(p, m1, e_mem,  (arch == 0) ? 11  : 215) in
+  let m3 = ma_allow_opt(p, m2, e_mem,  (arch == 0) ? 12  : 214) in
+  let d0 = ma_allow_opt(p, m3, e_dir,  (arch == 0) ? 217 : 61) in
   let r0 = ma_allow_opt(p, d0, e_proc, (arch == 0) ? 56  : 220) in
   let r1 = ma_allow_opt(p, r0, e_proc, (arch == 0) ? 59  : 221) in
   let r2 = ma_allow_opt(p, r1, e_proc, (arch == 0) ? 61  : 260) in
@@ -285,10 +286,12 @@ fn ma_test_profile(mem:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_udp:int
     + ma_chk(ex1, ea1, nins, 44,  206, e_net,  st, ctx)
     + ma_chk(ex1, ea1, nins, 45,  207, e_net,  st, ctx)
     + ma_chk(ex1, ea1, nins, 9,   222, e_mem,  st, ctx)
+    + ma_chk(ex1, ea1, nins, 10,  226, e_mem,  st, ctx)
     + ma_chk(ex1, ea1, nins, 11,  215, e_mem,  st, ctx)
     + ma_chk(ex1, ea1, nins, 217, 61,  e_dir,  st, ctx)
     + ma_chk(ex1, ea1, nins, 56,  220, e_proc, st, ctx)
     + ma_chk(ex1, ea1, nins, 59,  221, e_proc, st, ctx)
+    + ma_chk(ex1, ea1, nins, 61,  260, e_proc, st, ctx)
     + ma_chk(ex1, ea1, nins, 293, 59,  e_proc, st, ctx)
     + ma_chk(ex1, ea1, nins, 101, 117, 0,      st, ctx)
     + ma_chk(ex1, ea1, nins, 169, 142, 0,      st, ctx) in

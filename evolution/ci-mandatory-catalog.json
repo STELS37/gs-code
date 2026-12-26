@@ -3812,7 +3812,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "8-lattice multiarch x86_64+aarch64 cBPF policy parity matrix (time, fs_ro, fs_rw, net_tcp SOCK_STREAM, net_udp SOCK_DGRAM, mem, fs_dir, proc + empty + union) passes DET=2/2 under env -i PATH=\"\""
+        "description": "8-lattice multiarch x86_64+aarch64 cBPF policy parity matrix (time, fs_ro, fs_rw, net_tcp SOCK_STREAM, net_udp SOCK_DGRAM, mem incl. mprotect, fs_dir getdents64, proc incl. wait4 + empty + union) passes DET=2/2 under env -i PATH=\"\""
       },
       "real_failures": [
         "lattice_isolation_leak",
@@ -3843,7 +3843,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic 576B zero-libc aarch64 fail-closed ELF64 (with SOCK_STREAM BPF-arg filter) and exits 32 under qemu-aarch64 on -ENOSYS"
+        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic zero-libc aarch64 fail-closed ELF64 for mask=367 (576B, SOCK_STREAM) and mask=3087 (480B, mem+fs_dir+proc) and exits 32 under qemu-aarch64 on -ENOSYS"
       },
       "real_failures": [
         "a64_mode4_nondeterminism",
@@ -3857,7 +3857,7 @@
       "command": [
         "sh",
         "-c",
-        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 576 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; fi"
+        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 576 && env -i PATH=\"\" \"$D/p1.elf\" 4 3087 1 0 0 > \"$D/da1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 3087 1 0 0 > \"$D/da2.elf\" && chmod +x \"$D/da1.elf\" \"$D/da2.elf\" && cmp -s \"$D/da1.elf\" \"$D/da2.elf\" && test \"$(wc -c < \"$D/da1.elf\")\" -eq 480 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; /usr/bin/qemu-aarch64 \"$D/da1.elf\"; test $? -eq 32; fi"
       ],
       "status": "active",
       "tool": "gs-seed"
@@ -4032,15 +4032,32 @@
     },
     {
       "id": "gs-mcp-v2-wal-sched-gate",
+      "category": "runtime",
       "source": "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs",
-      "mode": "det2_strict_seccomp_zero_libc",
-      "timeout_s": 30,
-      "enabled": true,
-      "mandatory": true,
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Durable WAL gate with GSNP disk snapshot flush and replica recovery passes DET=2/2 zero-libc"
+      },
+      "real_failures": [
+        "wal_snapshot_corrupt",
+        "wal_replica_recovery_fail",
+        "wal_sched_nondeterminism"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "D=\"$(mktemp -d /tmp/gs_walsched.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs \"$D/g1.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs \"$D/g2.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$D/g1.elf\" \"$D/g2.elf\" && cmp -s \"$D/g1.elf\" \"$D/g2.elf\" && env -i PATH=\"\" \"$D/g1.elf\" >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     },
     {
       "id": "test-s1-diagnostics",
