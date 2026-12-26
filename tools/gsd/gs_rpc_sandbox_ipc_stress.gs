@@ -140,6 +140,91 @@ effect(mmap) fn verify_burst_bucket(quota_base:int, slot:int) -> int =
   let rem_end = ub(q0, slot) in
   (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && r5 == 6 && r6 == 6 && rem_end == 0) ? 1 : 0;
 
+effect(mmap) fn quarantine_admit(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int =
+  let cool = ub(cool_base, slot) in
+  let psn = ub(poison_base, slot) in
+  (psn == 1 && cool > 0) ? 7 : (
+    let rem = ub(quota_base, slot) in
+    rem == 0 ? (
+      let p1 = buf_set_byte(poison_base, slot, 1) in
+      let c1 = buf_set_byte(cool_base, slot, 2) in
+      6 + (p1 & 0) + (c1 & 0)
+    ) : (
+      let w1 = buf_set_byte(quota_base, slot, rem - 1) in
+      0 + (w1 & 0)
+    )
+  );
+
+effect(mmap) fn cooldown_tick(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int =
+  let cool = ub(cool_base, slot) in
+  cool == 0 ? 0 : (
+    let nxt = cool - 1 in
+    let c1 = buf_set_byte(cool_base, slot, nxt) in
+    nxt == 0 ? (
+      let p0 = buf_set_byte(poison_base, slot, 0) in
+      let q0 = buf_set_byte(quota_base, slot, burst_limit()) in
+      1 + (c1 & 0) + (p0 & 0) + (q0 & 0)
+    ) : (0 + (c1 & 0))
+  );
+
+effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
+  let slot = hidx + 1 in
+  let qb = rd64(sctx, 0) in
+  let pb = rd64(sctx, 8) in
+  let cb = rd64(sctx, 16) in
+  let tx_base = rd64(sctx, 24) in
+  let cslot = tx_base + (slot * 32) in
+  let c0 = wb(cslot, 30, 165) in
+  let c1 = wb(c0, 31, 90) in
+  let q0 = wb(qb, slot, burst_limit()) in
+  let p0 = wb(pb, slot, 0) in
+  let k0 = wb(cb, slot, 0) in
+  let a1 = quarantine_admit(q0, p0, k0, slot) in
+  let a2 = quarantine_admit(q0, p0, k0, slot) in
+  let a3 = quarantine_admit(q0, p0, k0, slot) in
+  let a4 = quarantine_admit(q0, p0, k0, slot) in
+  let cok = (ub(c1, 30) == 165 && ub(c1, 31) == 90) ? 1 : 0 in
+  let pok = (ub(p0, slot) == 0 && ub(k0, slot) == 0) ? 1 : 0 in
+  let ok = (a1 == 0 && a2 == 0 && a3 == 0 && a4 == 0 && cok == 1 && pok == 1) ? 1 : 0 in
+  acc + ok;
+
+effect(mmap) fn soak_cycle_step(acc:int, cyc:int, sctx:int) -> int =
+  let qb = rd64(sctx, 0) in
+  let pb = rd64(sctx, 8) in
+  let cb = rd64(sctx, 16) in
+  let q0 = wb(qb, 0, burst_limit()) in
+  let p0 = wb(pb, 0, 0) in
+  let k0 = wb(cb, 0, 0) in
+  // Poison client (slot 0) exhausts burst and enters quarantine (rc=6 then rc=7)
+  let e1 = quarantine_admit(q0, p0, k0, 0) in
+  let e2 = quarantine_admit(q0, p0, k0, 0) in
+  let e3 = quarantine_admit(q0, p0, k0, 0) in
+  let e4 = quarantine_admit(q0, p0, k0, 0) in
+  let e_ov = quarantine_admit(q0, p0, k0, 0) in
+  let e_q1 = quarantine_admit(q0, p0, k0, 0) in
+  // Healthy concurrent clients (slots 1..15) must suffer zero starvation during quarantine
+  let healthy_ok = iterate(soak_healthy_step, 15, 0, sctx) in
+  // Cooldown tick 1: still quarantined (rc=7)
+  let t1 = cooldown_tick(q0, p0, k0, 0) in
+  let e_q2 = quarantine_admit(q0, p0, k0, 0) in
+  // Cooldown tick 2: recovered cleanly, quota refilled to BURST_LIMIT=4
+  let t2 = cooldown_tick(q0, p0, k0, 0) in
+  let r1 = quarantine_admit(q0, p0, k0, 0) in
+  let r2 = quarantine_admit(q0, p0, k0, 0) in
+  let r3 = quarantine_admit(q0, p0, k0, 0) in
+  let r4 = quarantine_admit(q0, p0, k0, 0) in
+  let r_ov = quarantine_admit(q0, p0, k0, 0) in
+  let ok_cyc = (
+    e1 == 0 && e2 == 0 && e3 == 0 && e4 == 0 &&
+    e_ov == 6 && e_q1 == 7 &&
+    healthy_ok == 15 &&
+    t1 == 0 && e_q2 == 7 &&
+    t2 == 1 &&
+    r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && r_ov == 6 &&
+    (cyc >= 0)
+  ) ? 1 : 0 in
+  acc + ok_cyc;
+
 effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
   let cid = idx + 1 in
   let nxt = (cid % 5) + 1 in
@@ -212,11 +297,14 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_ipc_stress(mem:int)
   let tx_base = mem + 64 in
   let tbuf = mem + 768 in
   let quota_base = mem + 896 in
+  let poison_base = mem + 960 in
+  let cool_base = mem + 992 in
   let pids = mem + 1024 in
   let wstat = mem + 1280 in
   let cctx = mem + 1408 in
   let rctx = mem + 1472 in
-  let sa0 = init_sa(sa, 50441) in
+  let sctx = mem + 1536 in
+  let sa0 = init_sa(sa, 50443) in
   let ls = sys_socket(2, 1, 0) in
   ls < 0 ? 10 :
   let rb = sys_bind(ls, sa0, 16) in
@@ -228,18 +316,24 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_ipc_stress(mem:int)
     let c3 = wr64(c2, 24, quota_base) in
     let r0 = wr64(rctx, 0, pids) in
     let r1 = wr64(r0, 8, wstat) in
+    let s0 = wr64(sctx, 0, quota_base) in
+    let s1 = wr64(s0, 8, poison_base) in
+    let s2 = wr64(s1, 16, cool_base) in
+    let s3 = wr64(s2, 24, tx_base) in
     let spawned = iterate(spawn_step, 16, 0, c3) in
     let ok16 = iterate(reap_step, 16, 0, r1) in
     let cl1 = sys_close(ls) in
     let tamper_ok = iterate(tamper_class_step, 5, 0, tbuf) in
     let burst_p = verify_burst_bucket(quota_base, 31) in
+    let soak_ok = iterate(soak_cycle_step, 3, 0, s3) in
     let ok_all = (
       (spawned == 16 ? 1 : 0) +
       (ok16 == 16 ? 1 : 0) +
       (cl1 == 0 ? 1 : 0) +
       (tamper_ok == 5 ? 1 : 0) +
-      burst_p
-    ) == 5 ? 1 : 0 in
+      burst_p +
+      (soak_ok == 3 ? 1 : 0)
+    ) == 6 ? 1 : 0 in
     ok_all == 1 ? 0 : 1
   );
 
