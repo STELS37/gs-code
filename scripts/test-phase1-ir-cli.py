@@ -17,7 +17,16 @@ import subprocess
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DRIVER = os.path.join(REPO, "selfhost-pure-gs", "bin", "gs_driver_p3.elf")
+DRIVER = next(
+    (
+        c for c in (
+            os.path.join(REPO, ".gs-cache", "cas", "gs_driver_p3.elf"),
+            os.path.join(REPO, "selfhost-pure-gs", "bin", "gs_driver_p3.elf"),
+        )
+        if os.path.isfile(c) and os.access(c, os.X_OK)
+    ),
+    os.path.join(REPO, "scripts", "gs-selfhost-compile.sh"),
+)
 MODULES = [
     ("ir_core", "std/ir_core.gs"),
     ("gs_cli_router", "std/gs_cli_router.gs"),

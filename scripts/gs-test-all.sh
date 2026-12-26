@@ -13,6 +13,7 @@ DRY_RUN=0
 JOBS="auto"
 while [ $# -gt 0 ]; do
   case "$1" in
+    --all|--fast) ;;
     --dry-run) DRY_RUN=1 ;;
     --jobs) shift; JOBS="${1:-auto}" ;;
     --jobs=*) JOBS="${1#--jobs=}" ;;

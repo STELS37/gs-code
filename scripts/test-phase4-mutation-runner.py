@@ -21,7 +21,16 @@ import subprocess
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DRIVER = os.path.join(REPO, "selfhost-pure-gs", "bin", "gs_driver_p3.elf")
+DRIVER = next(
+    (
+        c for c in (
+            os.path.join(REPO, ".gs-cache", "cas", "gs_driver_p3.elf"),
+            os.path.join(REPO, "selfhost-pure-gs", "bin", "gs_driver_p3.elf"),
+        )
+        if os.path.isfile(c) and os.access(c, os.X_OK)
+    ),
+    os.path.join(REPO, "scripts", "gs-selfhost-compile.sh"),
+)
 TARGET_REL = "std/proof_receipt.gs"
 TARGET_PATH = os.path.join(REPO, TARGET_REL)
 
