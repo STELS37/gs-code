@@ -6850,6 +6850,11 @@ static int sc_verify_runtime_sums(const char *root, int *out_ok, int *out_fail) 
     join_path(p_dir, sizeof(p_dir), root, "selfhost-pure-gs/runtime");
     join_path(p_sum, sizeof(p_sum), p_dir, "SHA256SUMS");
     i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, p_sum);
+    if (fd < 0) {
+        join_path(p_dir, sizeof(p_dir), root, "bootstrap/stages");
+        join_path(p_sum, sizeof(p_sum), p_dir, "SHA256SUMS");
+        fd = gs_sys_openat_ro_nofollow(AT_FDCWD, p_sum);
+    }
     if (fd < 0) { if (out_ok) *out_ok = 0; if (out_fail) *out_fail = 1; return 0; }
     i64 n = gs_sys_read_all(fd, g_file_buf2, MAX_FILE_BYTES - 1);
     gs_sys_close(fd);
