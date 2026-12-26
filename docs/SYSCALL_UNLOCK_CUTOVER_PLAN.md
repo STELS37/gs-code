@@ -159,3 +159,37 @@ i64 gs_sys_seccomp(u64 op, u64 flags, const void *args);                 // NR=3
 
 1. **Patch regression in `gs_driver_p3.c.patch:2863` (MUST FIX):** Rewriting `EF_NET_TCP` header lowering from `"socket"` to `"socket, connect, bind, listen, accept4, sendto, recvfrom, setsockopt, getsockopt, getsockname, shutdown"` breaks Stage 1 (`stage1`) parsing of every `effect(net_tcp)` source (`E_S1_PARSE`). Fix either by restoring `EF_NET_TCP` header lowering to `"socket"` (or a Stage-1-accepted token set) or extending Stage 1's effect parser before re-testing G8.
 2. **Pre-existing S2/S3/S5 `--fixed-point` drift on `origin/main` (2/5):** Both active and prototype `gs_driver_p3.elf` fail `--fixed-point --json` identically (`S2/S3/S5` size mismatch) and miscompile `gs_http_probe_core.gs` (`53,186 B` vs committed `51,485 B`). Re-baseline/fix the S1–S5 fixed-point stack before executing the atomic `gs_driver_p3.elf` swap (S3) and 6-file `integration/` retirement (S4).
+
+## 9. Follow-Up Fix & Root-Cause Resolution (2026-12-26)
+
+**Task:** `GS-MASTER-FIXED-POINT-AND-PROTO-PATCH-FIX`  
+**Decision:** **HOLD PROMOTION** (active `selfhost-pure-gs/bin/gs_driver_p3.elf` remains untouched at `dd7b224a8450ae926c139768a91bf15de72f8ba9f16ae31ab1109869c865f8e7` pending `selfhost-pure-gs/gen/*.elf` rebuild after `51131bca9`).
+
+### Blocker 1 — `EF_NET_TCP` Header-Lowering Regression (**FIXED in isolated prototype**)
+- **Root cause:** `/tmp/gs-syscall-unlock-proto/gs_driver_p3.c.patch` line ~2863 expanded `EF_NET_TCP` header lowering from `"socket"` to `"socket, connect, bind, listen, accept4, sendto, recvfrom, setsockopt, getsockopt, getsockname, shutdown"`, which Stage 1 rejected with `GS_ERR|E_S1_PARSE`.
+- **Fix:** Restored `EF_NET_TCP` header lowering in `/tmp/gs-syscall-unlock-proto/gs_driver_p3.c` and regenerated `gs_driver_p3.c.patch` (`4c0f2bc415748426a47dc85beb2993175f7096f036996834e620afd7eb09213f`) + rebuilt `gs_driver_p3_proto.elf` with exact `build_and_test.sh` flags (`-mno-red-zone -Os`, `ld -static --no-dynamic-linker -s -nostdlib -e _start`).
+- **Result:** `gs_driver_p3_proto.elf` **72,160 B** (+64 B vs active 72,096 B), SHA-256 `f55e96e4fa5700303e280429ba09ccef0d254be65960d89bd314823d28d40ec4`; **G8 `effect(net_tcp)` now PASSES** (`EFFECT_MASK=64 BPF_INSNS=82 BPF_BYTES=656 EFFECTS=net_tcp`).
+
+### Blocker 2 — Pre-Existing G6 `--fixed-point` 2/5 Drift & G9 `gs_http_probe_core.gs` (**ROOT-CAUSED**)
+- **G6 `--fixed-point --json` (2/5):** Commit **`51131bca9`** (`Sat Dec 26 11:25:28 2026 +0300`, `refactor(selfhost): collapse 42 duplicate fn defs to 0 & canonicalize 6-file mirror via symlinks`) modified **exact** 3 stages — `src/selfhost/source-inventory-resolver.gs` (**S2**), `src/selfhost/record-projector.gs` (**S3**), and `src/selfhost/record-elf-linker.gs` (**S5**) — and converted `selfhost-pure-gs/src/` copies to relative symlinks, running `--verify-stack` only without rebuilding `selfhost-pure-gs/gen/*.elf` or re-running `--fixed-point`. The previous commits `54fcd12af` (11:21) and `f2b1284c8` (11:24) were both `5/5 fixpoint`; `gen/` timestamps confirm S1/S2/S3/S5 remain from `07:01–07:02` while S4 was rebuilt at `11:21`:
+  - `S2` (`native-source-inventory-resolver-linux.elf`): built `48,719 B` vs ref `34,063 B`
+  - `S3` (`native-record-projector-linux.elf`): built `103,695 B` vs ref `90,335 B`
+  - `S5` (`native-record-elf-linker-linux.elf`): built `290,095 B` vs ref `281,951 B`
+  - `S1` & `S4` were untouched by `51131bca9` and still **PASS (2/5)**.
+- **G9 `gs_http_probe_core.gs` (`rc=2` -> resolved as harness flag omission, NOT compiler drift):** `gs_http_probe_core.gs` uses `cli_argc()`/`argv_len()`. Without `--cli`, both active and proto produce bit-exact `53,186 B` (`f85a4a34bbf862313b5bc8bd1508da1ae77b2722d58f27113b9c9b921af5a1a6`, usage exit `rc=2`). **With `--cli`**, both active and proto produce bit-exact **`52,822 B`** (`d5c6b32d663585e0e4ff148c35746fe697f1d938cc968e4ce0fb66931b787f8a`, `det=1 zero_libc=1`) and BOTH pass `--selftest` with **`out='6' rc=0`**. The +1,337 B delta vs the earlier `51,485 B` binary (`b7a408c1f`, 08:59) matches the `11:21` S4 emitter rebuild (`54fcd12af`/`f2b1284c8`). `selfhost-pure-gs/gen/*.elf` was left untouched to avoid destabilizing concurrent agents on `de3`.
+
+### Updated Gate Matrix (G1–G9 vs `gs_driver_p3_proto.elf` @ `f55e96e4...`)
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| **G1: Proto Integrity** | **PASS (5/5)** | `SHA256SUMS` 5/5 OK; `gs_driver_p3_proto.elf` 72,160 B (+64 B) |
+| **G2: 2/2 Bit-Exact Rebuild** | **PASS (2/2)** | `H0=H1=H2=f55e96e4fa5700303e280429ba09ccef0d254be65960d89bd314823d28d40ec4` (`-Os -mno-red-zone -Werror`) |
+| **G3: ELF Hygiene & Symbols** | **PASS (14/14)** | `INTERP=0 DYN_SEC=0 NEEDED=0`; 14/14 exported `gs_sys_*` symbols |
+| **G4: Runtime Syscall Smoke** | **PASS (unchanged)** | `gs_rt_net.s.patch` (`b1faf8b7...`) & `gs_rt_proc.s.patch` (`5fdde8ad...`) unchanged |
+| **G5: `--verify-stack --json`** | **PASS (`rc=0`)** | `launcher_bytes=79069 stages_present=5 stages_zero_libc=5 s1_s5_bytes=592363` |
+| **G6: `--fixed-point --json`** | **FAIL (pre-existing 2/5)** | Identical on active & proto; root-caused to `51131bca9` (S2/S3/S5 un-rebuilt in `gen/`) |
+| **G7: S2 Effect Gate (Negative)** | **PASS (4/4 fail-closed)** | `n1..n4` all emit `GS_ERR|E_EFFECT_VIOLATION` (`fn_main_missing_net_tcp` / `fn_main_missing_proc`) |
+| **G8: S2 Effect Gate (Positive)** | **PASS (3/3)** | `net_tcp` (`EFFECT_MASK=64 BPF_INSNS=82 BPF_BYTES=656`), `proc` (`256/89/712`), `time` (`8/72/576`) |
+| **G9: Candidate Build Parity** | **PASS (with `--cli`)** | Active=Proto bit-exact `52,822 B` (`d5c6b32d...`), `--selftest` `out='6' rc=0` |
+
+**Unblock Path for S3 Swap:** Re-baseline `selfhost-pure-gs/gen/*.elf` for `51131bca9` (confirming `5/5` `--fixed-point --json`), then execute the atomic `gs_driver_p3.elf` swap (S3) and 6-file `integration/` retirement (S4).
