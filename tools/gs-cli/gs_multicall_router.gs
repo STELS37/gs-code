@@ -2329,6 +2329,150 @@ effect(mmap) fn mc_s5_st_ok(dst:int) -> int =
   let c22 = mc_sb(dst, 88, 10) + mc_sb(dst, 89, 0) in
   89 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22) & 0);
 
+/// Exact NUL-terminated match for --tcpdump CLI flag
+effect(mmap) fn mc_eq_flag_tcpdump(p:int) -> int =
+  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 99 && mc_ub(p, 4) == 112 && mc_ub(p, 5) == 100 && mc_ub(p, 6) == 117 && mc_ub(p, 7) == 109 && mc_ub(p, 8) == 112 && mc_ub(p, 9) == 0) ? 1 : 0;
+
+/// Default tcpdump binary path for real I/O probe
+effect(mmap) fn mc_io_ihc_def_bin(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 98) + mc_sb(dst, 6, 105) + mc_sb(dst, 7, 110) in
+  let c2 = mc_sb(dst, 8, 47) + mc_sb(dst, 9, 116) + mc_sb(dst, 10, 99) + mc_sb(dst, 11, 112) in
+  let c3 = mc_sb(dst, 12, 100) + mc_sb(dst, 13, 117) + mc_sb(dst, 14, 109) + mc_sb(dst, 15, 112) in
+  let c4 = mc_sb(dst, 16, 0) in
+  16 + ((c0 + c1 + c2 + c3 + c4) & 0);
+
+/// Real I/O dry-run output for ingress-handshake-capture when tcpdump exists
+effect(mmap) fn mc_io_ihc_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 104) + mc_sb(dst, 17, 97) + mc_sb(dst, 18, 110) + mc_sb(dst, 19, 100) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 104) + mc_sb(dst, 22, 97) + mc_sb(dst, 23, 107) in
+  let c6 = mc_sb(dst, 24, 101) + mc_sb(dst, 25, 45) + mc_sb(dst, 26, 99) + mc_sb(dst, 27, 97) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 116) + mc_sb(dst, 30, 117) + mc_sb(dst, 31, 114) in
+  let c8 = mc_sb(dst, 32, 101) + mc_sb(dst, 33, 32) + mc_sb(dst, 34, 105) + mc_sb(dst, 35, 102) in
+  let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 99) + mc_sb(dst, 38, 101) + mc_sb(dst, 39, 61) in
+  let c10 = mc_sb(dst, 40, 101) + mc_sb(dst, 41, 110) + mc_sb(dst, 42, 115) + mc_sb(dst, 43, 51) in
+  let c11 = mc_sb(dst, 44, 32) + mc_sb(dst, 45, 102) + mc_sb(dst, 46, 105) + mc_sb(dst, 47, 108) in
+  let c12 = mc_sb(dst, 48, 101) + mc_sb(dst, 49, 61) + mc_sb(dst, 50, 47) + mc_sb(dst, 51, 118) in
+  let c13 = mc_sb(dst, 52, 97) + mc_sb(dst, 53, 114) + mc_sb(dst, 54, 47) + mc_sb(dst, 55, 108) in
+  let c14 = mc_sb(dst, 56, 111) + mc_sb(dst, 57, 103) + mc_sb(dst, 58, 47) + mc_sb(dst, 59, 109) in
+  let c15 = mc_sb(dst, 60, 121) + mc_sb(dst, 61, 118) + mc_sb(dst, 62, 112) + mc_sb(dst, 63, 110) in
+  let c16 = mc_sb(dst, 64, 47) + mc_sb(dst, 65, 105) + mc_sb(dst, 66, 110) + mc_sb(dst, 67, 103) in
+  let c17 = mc_sb(dst, 68, 114) + mc_sb(dst, 69, 101) + mc_sb(dst, 70, 115) + mc_sb(dst, 71, 115) in
+  let c18 = mc_sb(dst, 72, 45) + mc_sb(dst, 73, 104) + mc_sb(dst, 74, 97) + mc_sb(dst, 75, 110) in
+  let c19 = mc_sb(dst, 76, 100) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 104) + mc_sb(dst, 79, 97) in
+  let c20 = mc_sb(dst, 80, 107) + mc_sb(dst, 81, 101) + mc_sb(dst, 82, 46) + mc_sb(dst, 83, 108) in
+  let c21 = mc_sb(dst, 84, 111) + mc_sb(dst, 85, 103) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 114) in
+  let c22 = mc_sb(dst, 88, 105) + mc_sb(dst, 89, 110) + mc_sb(dst, 90, 103) + mc_sb(dst, 91, 61) in
+  let c23 = mc_sb(dst, 92, 49) + mc_sb(dst, 93, 54) + mc_sb(dst, 94, 77) + mc_sb(dst, 95, 66) in
+  let c24 = mc_sb(dst, 96, 120) + mc_sb(dst, 97, 56) + mc_sb(dst, 98, 32) + mc_sb(dst, 99, 116) in
+  let c25 = mc_sb(dst, 100, 99) + mc_sb(dst, 101, 112) + mc_sb(dst, 102, 100) + mc_sb(dst, 103, 117) in
+  let c26 = mc_sb(dst, 104, 109) + mc_sb(dst, 105, 112) + mc_sb(dst, 106, 61) + mc_sb(dst, 107, 111) in
+  let c27 = mc_sb(dst, 108, 107) + mc_sb(dst, 109, 10) + mc_sb(dst, 110, 0) in
+  110 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
+
+/// Real I/O dry-run output for ingress-handshake-capture when tcpdump missing
+effect(mmap) fn mc_io_ihc_miss(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
+  let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 105) + mc_sb(dst, 9, 110) + mc_sb(dst, 10, 103) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 101) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 115) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 104) + mc_sb(dst, 17, 97) + mc_sb(dst, 18, 110) + mc_sb(dst, 19, 100) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 104) + mc_sb(dst, 22, 97) + mc_sb(dst, 23, 107) in
+  let c6 = mc_sb(dst, 24, 101) + mc_sb(dst, 25, 45) + mc_sb(dst, 26, 99) + mc_sb(dst, 27, 97) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 116) + mc_sb(dst, 30, 117) + mc_sb(dst, 31, 114) in
+  let c8 = mc_sb(dst, 32, 101) + mc_sb(dst, 33, 32) + mc_sb(dst, 34, 105) + mc_sb(dst, 35, 102) in
+  let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 99) + mc_sb(dst, 38, 101) + mc_sb(dst, 39, 61) in
+  let c10 = mc_sb(dst, 40, 101) + mc_sb(dst, 41, 110) + mc_sb(dst, 42, 115) + mc_sb(dst, 43, 51) in
+  let c11 = mc_sb(dst, 44, 32) + mc_sb(dst, 45, 102) + mc_sb(dst, 46, 105) + mc_sb(dst, 47, 108) in
+  let c12 = mc_sb(dst, 48, 101) + mc_sb(dst, 49, 61) + mc_sb(dst, 50, 47) + mc_sb(dst, 51, 118) in
+  let c13 = mc_sb(dst, 52, 97) + mc_sb(dst, 53, 114) + mc_sb(dst, 54, 47) + mc_sb(dst, 55, 108) in
+  let c14 = mc_sb(dst, 56, 111) + mc_sb(dst, 57, 103) + mc_sb(dst, 58, 47) + mc_sb(dst, 59, 109) in
+  let c15 = mc_sb(dst, 60, 121) + mc_sb(dst, 61, 118) + mc_sb(dst, 62, 112) + mc_sb(dst, 63, 110) in
+  let c16 = mc_sb(dst, 64, 47) + mc_sb(dst, 65, 105) + mc_sb(dst, 66, 110) + mc_sb(dst, 67, 103) in
+  let c17 = mc_sb(dst, 68, 114) + mc_sb(dst, 69, 101) + mc_sb(dst, 70, 115) + mc_sb(dst, 71, 115) in
+  let c18 = mc_sb(dst, 72, 45) + mc_sb(dst, 73, 104) + mc_sb(dst, 74, 97) + mc_sb(dst, 75, 110) in
+  let c19 = mc_sb(dst, 76, 100) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 104) + mc_sb(dst, 79, 97) in
+  let c20 = mc_sb(dst, 80, 107) + mc_sb(dst, 81, 101) + mc_sb(dst, 82, 46) + mc_sb(dst, 83, 108) in
+  let c21 = mc_sb(dst, 84, 111) + mc_sb(dst, 85, 103) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 114) in
+  let c22 = mc_sb(dst, 88, 105) + mc_sb(dst, 89, 110) + mc_sb(dst, 90, 103) + mc_sb(dst, 91, 61) in
+  let c23 = mc_sb(dst, 92, 49) + mc_sb(dst, 93, 54) + mc_sb(dst, 94, 77) + mc_sb(dst, 95, 66) in
+  let c24 = mc_sb(dst, 96, 120) + mc_sb(dst, 97, 56) + mc_sb(dst, 98, 32) + mc_sb(dst, 99, 116) in
+  let c25 = mc_sb(dst, 100, 99) + mc_sb(dst, 101, 112) + mc_sb(dst, 102, 100) + mc_sb(dst, 103, 117) in
+  let c26 = mc_sb(dst, 104, 109) + mc_sb(dst, 105, 112) + mc_sb(dst, 106, 61) + mc_sb(dst, 107, 109) in
+  let c27 = mc_sb(dst, 108, 105) + mc_sb(dst, 109, 115) + mc_sb(dst, 110, 115) + mc_sb(dst, 111, 105) in
+  let c28 = mc_sb(dst, 112, 110) + mc_sb(dst, 113, 103) + mc_sb(dst, 114, 10) + mc_sb(dst, 115, 0) in
+  115 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28) & 0);
+
+/// 3-part fail-closed error for missing --tcpdump path argument
+effect(mmap) fn mc_io_err_tcpdump(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 69) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 82) + mc_sb(dst, 3, 32) in
+  let c1 = mc_sb(dst, 4, 105) + mc_sb(dst, 5, 110) + mc_sb(dst, 6, 103) + mc_sb(dst, 7, 114) in
+  let c2 = mc_sb(dst, 8, 101) + mc_sb(dst, 9, 115) + mc_sb(dst, 10, 115) + mc_sb(dst, 11, 45) in
+  let c3 = mc_sb(dst, 12, 104) + mc_sb(dst, 13, 97) + mc_sb(dst, 14, 110) + mc_sb(dst, 15, 100) in
+  let c4 = mc_sb(dst, 16, 115) + mc_sb(dst, 17, 104) + mc_sb(dst, 18, 97) + mc_sb(dst, 19, 107) in
+  let c5 = mc_sb(dst, 20, 101) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 99) + mc_sb(dst, 23, 97) in
+  let c6 = mc_sb(dst, 24, 112) + mc_sb(dst, 25, 116) + mc_sb(dst, 26, 117) + mc_sb(dst, 27, 114) in
+  let c7 = mc_sb(dst, 28, 101) + mc_sb(dst, 29, 32) + mc_sb(dst, 30, 45) + mc_sb(dst, 31, 45) in
+  let c8 = mc_sb(dst, 32, 116) + mc_sb(dst, 33, 99) + mc_sb(dst, 34, 112) + mc_sb(dst, 35, 100) in
+  let c9 = mc_sb(dst, 36, 117) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 58) in
+  let c10 = mc_sb(dst, 40, 32) + mc_sb(dst, 41, 109) + mc_sb(dst, 42, 105) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 115) + mc_sb(dst, 45, 105) + mc_sb(dst, 46, 110) + mc_sb(dst, 47, 103) in
+  let c12 = mc_sb(dst, 48, 32) + mc_sb(dst, 49, 112) + mc_sb(dst, 50, 97) + mc_sb(dst, 51, 116) in
+  let c13 = mc_sb(dst, 52, 104) + mc_sb(dst, 53, 59) + mc_sb(dst, 54, 32) + mc_sb(dst, 55, 102) in
+  let c14 = mc_sb(dst, 56, 105) + mc_sb(dst, 57, 120) + mc_sb(dst, 58, 58) + mc_sb(dst, 59, 32) in
+  let c15 = mc_sb(dst, 60, 112) + mc_sb(dst, 61, 97) + mc_sb(dst, 62, 115) + mc_sb(dst, 63, 115) in
+  let c16 = mc_sb(dst, 64, 32) + mc_sb(dst, 65, 45) + mc_sb(dst, 66, 45) + mc_sb(dst, 67, 116) in
+  let c17 = mc_sb(dst, 68, 99) + mc_sb(dst, 69, 112) + mc_sb(dst, 70, 100) + mc_sb(dst, 71, 117) in
+  let c18 = mc_sb(dst, 72, 109) + mc_sb(dst, 73, 112) + mc_sb(dst, 74, 32) + mc_sb(dst, 75, 60) in
+  let c19 = mc_sb(dst, 76, 98) + mc_sb(dst, 77, 105) + mc_sb(dst, 78, 110) + mc_sb(dst, 79, 97) in
+  let c20 = mc_sb(dst, 80, 114) + mc_sb(dst, 81, 121) + mc_sb(dst, 82, 95) + mc_sb(dst, 83, 112) in
+  let c21 = mc_sb(dst, 84, 97) + mc_sb(dst, 85, 116) + mc_sb(dst, 86, 104) + mc_sb(dst, 87, 62) in
+  let c22 = mc_sb(dst, 88, 10) + mc_sb(dst, 89, 0) in
+  89 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22) & 0);
+
+/// Stage 5 + real I/O parity selftest PASS banner
+effect(mmap) fn mc_io_st_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 83) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 70) in
+  let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 69) + mc_sb(dst, 6, 83) + mc_sb(dst, 7, 84) in
+  let c2 = mc_sb(dst, 8, 95) + mc_sb(dst, 9, 79) + mc_sb(dst, 10, 75) + mc_sb(dst, 11, 32) in
+  let c3 = mc_sb(dst, 12, 103) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 95) + mc_sb(dst, 15, 109) in
+  let c4 = mc_sb(dst, 16, 117) + mc_sb(dst, 17, 108) + mc_sb(dst, 18, 116) + mc_sb(dst, 19, 105) in
+  let c5 = mc_sb(dst, 20, 99) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 108) + mc_sb(dst, 23, 108) in
+  let c6 = mc_sb(dst, 24, 95) + mc_sb(dst, 25, 114) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 116) + mc_sb(dst, 29, 101) + mc_sb(dst, 30, 114) + mc_sb(dst, 31, 32) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 117) + mc_sb(dst, 34, 95) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 110) + mc_sb(dst, 37, 103) + mc_sb(dst, 38, 114) + mc_sb(dst, 39, 101) in
+  let c10 = mc_sb(dst, 40, 115) + mc_sb(dst, 41, 115) + mc_sb(dst, 42, 95) + mc_sb(dst, 43, 115) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 97) + mc_sb(dst, 46, 103) + mc_sb(dst, 47, 101) in
+  let c12 = mc_sb(dst, 48, 53) + mc_sb(dst, 49, 95) + mc_sb(dst, 50, 105) + mc_sb(dst, 51, 111) in
+  let c13 = mc_sb(dst, 52, 32) + mc_sb(dst, 53, 109) + mc_sb(dst, 54, 111) + mc_sb(dst, 55, 100) in
+  let c14 = mc_sb(dst, 56, 101) + mc_sb(dst, 57, 115) + mc_sb(dst, 58, 61) + mc_sb(dst, 59, 49) in
+  let c15 = mc_sb(dst, 60, 50) + mc_sb(dst, 61, 32) + mc_sb(dst, 62, 115) + mc_sb(dst, 63, 50) in
+  let c16 = mc_sb(dst, 64, 61) + mc_sb(dst, 65, 51) + mc_sb(dst, 66, 32) + mc_sb(dst, 67, 115) in
+  let c17 = mc_sb(dst, 68, 51) + mc_sb(dst, 69, 61) + mc_sb(dst, 70, 51) + mc_sb(dst, 71, 32) in
+  let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 52) + mc_sb(dst, 74, 61) + mc_sb(dst, 75, 54) in
+  let c19 = mc_sb(dst, 76, 32) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 53) + mc_sb(dst, 79, 61) in
+  let c20 = mc_sb(dst, 80, 55) + mc_sb(dst, 81, 32) + mc_sb(dst, 82, 105) + mc_sb(dst, 83, 111) in
+  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 49) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
+  let c22 = mc_sb(dst, 88, 97) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 101) in
+  let c23 = mc_sb(dst, 92, 114) + mc_sb(dst, 93, 115) + mc_sb(dst, 94, 61) + mc_sb(dst, 95, 56) in
+  let c24 = mc_sb(dst, 96, 10) + mc_sb(dst, 97, 0) in
+  97 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24) & 0);
+
+/// Read-only O_RDONLY|O_NOFOLLOW probe for ingress-handshake-capture tcpdump=<ok|missing>
+effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ihc_probe(mem:int, bin_path:int) -> int =
+  let fd = sys_openat(-100, bin_path, 131072, 0) in
+  let exists = fd >= 0 ? 1 : 0 in
+  let uc = fd >= 0 ? sys_close(fd) : 0 in
+  let mb = mem + 256 in
+  let ml = (exists == 1 ? mc_io_ihc_ok(mb) : mc_io_ihc_miss(mb)) + (uc & 0) in
+  let wr = sys_write(1, mb, ml) in
+  sys_exit(wr == ml ? 0 : 1);
+
 effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
   let b = mem + 3072 in
   let t = mem + 3328 in
@@ -2422,9 +2566,14 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
           let vdb = mc_s5_exp_vdt(s2b) in
           let f6b = (vda == vdb && mc_cstr_eq(s2a, s2b, s2c) == 1) ? 0 : 1 in
           (f6a + f6b) != 0 ? sys_exit(8) : (
-            let ml = mc_s5_st_ok(b) in
-            let w = sys_write(1, b, ml) in
-            sys_exit(w == ml ? 0 : 1)
+            let il_ok = mc_io_ihc_ok(s2a) in
+            let il_ms = mc_io_ihc_miss(s2b) in
+            let f_io = (il_ok > 0 && il_ms == il_ok + 5) ? 0 : 1 in
+            f_io != 0 ? sys_exit(9) : (
+              let ml = mc_io_st_ok(b) in
+              let w = sys_write(1, b, ml) in
+              sys_exit(w == ml ? 0 : 1)
+            )
           )
         )
       )
@@ -2572,10 +2721,18 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         sys_exit(wr == ml ? 0 : 1)
       ) :
       mc_eq_s4_ihc(mp) == 1 ? (
-        let mb = mem + 256 in
-        let ml = mc_s4_out_ihc(mb) in
-        let wr = sys_write(1, mb, ml) in
-        sys_exit(wr == ml ? 0 : 1)
+        (argc >= 4 && mc_eq_flag_tcpdump(cli_argv_ptr(3)) == 1) ? (
+          argc < 5 ? (
+            let mb = mem + 256 in
+            let ml = mc_io_err_tcpdump(mb) in
+            let wr = sys_write(2, mb, ml) in
+            sys_exit(64)
+          ) : mc_run_ihc_probe(mem, cli_argv_ptr(4))
+        ) : (
+          let dp = mem + 512 in
+          let dl = mc_io_ihc_def_bin(dp) in
+          mc_run_ihc_probe(mem + (dl & 0), dp)
+        )
       ) :
       mc_eq_s4_cph(mp) == 1 ? (
         let mb = mem + 256 in
