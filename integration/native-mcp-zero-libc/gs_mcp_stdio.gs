@@ -285,6 +285,18 @@ fn nsh_21(b:int) -> int = st8(b, 396024, 34) + st8(b, 396025, 115) + st8(b, 3960
 fn nsh_22(b:int) -> int = st8(b, 396048, 115) + st8(b, 396049, 121) + st8(b, 396050, 109) + st8(b, 396051, 98) + st8(b, 396052, 111) + st8(b, 396053, 108) + st8(b, 396054, 34) + st8(b, 396055, 93) + st8(b, 396056, 125) + st8(b, 396057, 125) + st8(b, 396058, 0);
 fn init_nosh_pool(b:int) -> int = nsh_0(b) + nsh_1(b) + nsh_2(b) + nsh_3(b) + nsh_4(b) + nsh_5(b) + nsh_6(b) + nsh_7(b) + nsh_8(b) + nsh_9(b) + nsh_10(b) + nsh_11(b) + nsh_12(b) + nsh_13(b) + nsh_14(b) + nsh_15(b) + nsh_16(b) + nsh_17(b) + nsh_18(b) + nsh_19(b) + nsh_20(b) + nsh_21(b) + nsh_22(b);
 fn init_canon_pool(b:int) -> int = cng_0(b) + cng_1(b) + cng_2(b) + cng_3(b);
+fn spg_0(b:int) -> int = wr64(b, 396100, 7521962881231054638) + wr64(b, 396108, 8315667409564544869) + wr64(b, 396116, 7306913800940188511) + st8(b, 396124, 110) + st8(b, 396125, 46) + st8(b, 396126, 101) + st8(b, 396127, 108) + st8(b, 396128, 102) + st8(b, 396129, 0);
+fn spg_1(b:int) -> int = st8(b, 396130, 45) + st8(b, 396131, 45) + st8(b, 396132, 106) + st8(b, 396133, 115) + st8(b, 396134, 111) + st8(b, 396135, 110) + st8(b, 396136, 0);
+fn spg_2(b:int) -> int = wr64(b, 396137, 30227109702217005);
+fn spg_3(b:int) -> int = st8(b, 396145, 102) + st8(b, 396146, 111) + st8(b, 396147, 114) + st8(b, 396148, 109) + st8(b, 396149, 97) + st8(b, 396150, 116) + st8(b, 396151, 0);
+fn spg_4(b:int) -> int = st8(b, 396152, 106) + st8(b, 396153, 115) + st8(b, 396154, 111) + st8(b, 396155, 110) + st8(b, 396156, 0);
+fn spg_5(b:int) -> int = st8(b, 396157, 99) + st8(b, 396158, 104) + st8(b, 396159, 101) + st8(b, 396160, 99) + st8(b, 396161, 107) + st8(b, 396162, 0);
+fn spg_6(b:int) -> int = wr64(b, 396163, 27977556340732775);
+fn spg_7(b:int) -> int = wr64(b, 396171, 5575248828687408965) + wr64(b, 396179, 2322246959426130761) + wr64(b, 396187, 7434915650522936674) + wr64(b, 396195, 3415250668475329907) + wr64(b, 396203, 8313490324164141411) + wr64(b, 396211, 3345723067839243632) + st8(b, 396219, 101) + st8(b, 396220, 108) + st8(b, 396221, 102) + st8(b, 396222, 0);
+fn spg_8(b:int) -> int = wr64(b, 396223, 2478507435164334892) + wr64(b, 396231, 7309469049017541178) + wr64(b, 396239, 7166182912821043811) + wr64(b, 396247, 2481042943443495282) + wr64(b, 396255, 7161128497816216122) + wr64(b, 396263, 8031093836497035380) + wr64(b, 396271, 8295722078568342891) + wr64(b, 396279, 7526756837608351088) + wr64(b, 396287, 8388353632247247648) + wr64(b, 396295, 2338332956812405024) + wr64(b, 396303, 8316596501571007528) + wr64(b, 396311, 7738140083772747375);
+fn spg_9(b:int) -> int = wr64(b, 396319, 8462385097653101097) + wr64(b, 396327, 2477381552340947828) + wr64(b, 396335, 2478510836879096634) + wr64(b, 396343, 8386658438686384698) + wr64(b, 396351, 7309464732520557602) + wr64(b, 396359, 8879447494332347506) + wr64(b, 396367, 2482716417287218722) + wr64(b, 396375, 2478510836879096634) + wr64(b, 396383, 7453010373645640250) + st8(b, 396391, 34) + st8(b, 396392, 125) + st8(b, 396393, 125);
+fn spg_10(b:int) -> int = st8(b, 396394, 125) + st8(b, 396395, 125);
+fn init_spec_pool(b:int) -> int = spg_0(b) + spg_1(b) + spg_2(b) + spg_3(b) + spg_4(b) + spg_5(b) + spg_6(b) + spg_7(b) + spg_8(b) + spg_9(b) + spg_10(b);
 
 
 // Character classifiers
@@ -769,7 +781,7 @@ effect(openat, read, close) fn build_znode_summary(b:int) -> int =
 effect(write) fn write_tools_list(b:int) -> int =
   let w0 = fx_write(1, b + 0, 22) in
   let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
-  let t0 = w1 != 999999999 ? fx_write(1, b + 608, 20) : 0 in let t1 = t0 != 999999999 ? fx_write(1, b + 629, 153) : 0 in let t2 = t1 != 999999999 ? fx_write(1, b + 783, 163) : 0 in let t3 = t2 != 999999999 ? fx_write(1, b + 947, 173) : 0 in let t4 = t3 != 999999999 ? fx_write(1, b + 1121, 178) : 0 in let t5 = t4 != 999999999 ? fx_write(1, b + 1300, 182) : 0 in let t6 = t5 != 999999999 ? fx_write(1, b + 1483, 195) : 0 in let t7 = t6 != 999999999 ? fx_write(1, b + 1679, 275) : 0 in let t8 = t7 != 999999999 ? fx_write(1, b + 1955, 237) : 0 in let t9 = t8 != 999999999 ? fx_write(1, b + 2193, 218) : 0 in let tc = t9 != 999999999 ? fx_write(1, b + 393216, 1003) : 0 in let ts = tc != 999999999 ? fx_write(1, b + 395836, 222) : 0 in let t10 = ts != 999999999 ? fx_write(1, b + 2412, 4) : 0 in
+  let t0 = w1 != 999999999 ? fx_write(1, b + 608, 20) : 0 in let t1 = t0 != 999999999 ? fx_write(1, b + 629, 153) : 0 in let t2 = t1 != 999999999 ? fx_write(1, b + 783, 163) : 0 in let t3 = t2 != 999999999 ? fx_write(1, b + 947, 173) : 0 in let t4 = t3 != 999999999 ? fx_write(1, b + 1121, 178) : 0 in let t5 = t4 != 999999999 ? fx_write(1, b + 1300, 182) : 0 in let t6 = t5 != 999999999 ? fx_write(1, b + 1483, 195) : 0 in let t7 = t6 != 999999999 ? fx_write(1, b + 1679, 275) : 0 in let t8 = t7 != 999999999 ? fx_write(1, b + 1955, 237) : 0 in let t9 = t8 != 999999999 ? fx_write(1, b + 2193, 218) : 0 in let tc = t9 != 999999999 ? fx_write(1, b + 393216, 1003) : 0 in let ts = tc != 999999999 ? fx_write(1, b + 395836, 222) : 0 in let tsp = ts != 999999999 ? fx_write(1, b + 396223, 173) : 0 in let t10 = tsp != 999999999 ? fx_write(1, b + 2412, 4) : 0 in
   t10 != 999999999 ? 1 : 0;
 
 // Trim whitespace helper slots 90..91
@@ -845,6 +857,20 @@ effect(openat, read, write, close, proc, exit_group) fn run_sym_query(b:int, av:
   let rc = z5 != 999999999 ? run_exec_argv(b, 395588) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
+
+effect(openat, read, write, close, proc, exit_group) fn run_spec_direct(b:int, av:int, alen:int) -> int =
+  file_size_rel(b, 396100) < 0 ? send_tool_text(b, 396171, 51, 1) :
+  let zf = st8(b, 11008, 0) in
+  let fv = (zf != 999999999 && av >= 0 && ld8(b, av) == 123) ? find_key(b, av, alen, 396145, 6) : (0 - 1) in
+  let fok = fv >= 0 ? ext_jstr(b, fv, 11008, 128) : 1 in
+  let is_j = (fok != 0 && s_eq(b, 11008, 396152) == 1) ? 1 : 0 in
+  let is_c = (fok != 0 && s_eq(b, 11008, 396157) == 1) ? 1 : 0 in
+  let z0 = wr64(b, 10272, b + 396100) in
+  let z1 = z0 != 999999999 ? wr64(b, 10272 + 8, is_j == 1 ? (b + 396130) : (is_c == 1 ? (b + 396137) : 0)) : 0 in
+  let z2 = z1 != 999999999 ? wr64(b, 10272 + 16, 0) : 0 in
+  let rc = z2 != 999999999 ? run_exec_argv(b, 396100) : (0 - 1) in
+  send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
+
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
   (pv < 0 || ld8(b, pv) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
@@ -903,6 +929,9 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 395644) == 1 ? (
     run_sym_query(b, av, alen)
   ) :
+  s_eq(b, 10608, 396163) == 1 ? (
+    run_spec_direct(b, av, alen)
+  ) :
   (s_eq(b, 10608, 394220) == 1 || s_eq(b, 10608, 394226) == 1 || s_eq(b, 10608, 394230) == 1 || s_eq(b, 10608, 394241) == 1) ? send_tool_text(b, 394358, 47, 1) :
   send_error(b, 1, 180, 6, 309, 12);
 
@@ -945,7 +974,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 

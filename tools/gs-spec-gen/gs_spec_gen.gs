@@ -101,7 +101,7 @@ effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
     (let u_m = k_put_u64_le(st, 72, 0) in st + (u_ls + u_m) * 0)
   );
 
-effect(read) fn read_all_step(st:int, k:int, ctx:int) -> int =
+effect(read, mmap) fn read_all_step(st:int, k:int, ctx:int) -> int =
   let done = k_get_u64_le(st, 128) in
   done == 1 ? st :
   let fd = k_get_u64_le(st, 120) in
