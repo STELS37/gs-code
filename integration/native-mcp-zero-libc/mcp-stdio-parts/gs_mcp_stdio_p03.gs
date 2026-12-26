@@ -600,18 +600,9 @@ effect(openat, read, write, close, proc, exit_group) fn run_spec_direct(b:int, a
   let rc = z2 != 999999999 ? run_exec_argv(b, 396100) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
-fn lnd_0(b:int) -> int = wr64(b, 396420, 7521962881231054638) + wr64(b, 396428, 8315667409564544869) + wr64(b, 396436, 7810700137627479135) + st8(b, 396444, 102) + st8(b, 396445, 0);
-fn lnd_1(b:int) -> int = wr64(b, 396446, 29114434269228333);
-fn lnd_2(b:int) -> int = wr64(b, 396454, 8462876649416043821) + st8(b, 396462, 110) + st8(b, 396463, 0);
-fn lnd_3(b:int) -> int = wr64(b, 396464, 7310580710873705773) + st8(b, 396472, 115) + st8(b, 396473, 116) + st8(b, 396474, 0);
-fn lnd_4(b:int) -> int = st8(b, 396475, 116) + st8(b, 396476, 120) + st8(b, 396477, 108) + st8(b, 396478, 111) + st8(b, 396479, 103) + st8(b, 396480, 0);
-fn lnd_5(b:int) -> int = st8(b, 396481, 109) + st8(b, 396482, 111) + st8(b, 396483, 100) + st8(b, 396484, 101) + st8(b, 396485, 0);
-fn lnd_6(b:int) -> int = wr64(b, 396486, 8391162081330357619) + st8(b, 396494, 0);
-fn lnd_7(b:int) -> int = st8(b, 396495, 97) + st8(b, 396496, 112) + st8(b, 396497, 112) + st8(b, 396498, 108) + st8(b, 396499, 121) + st8(b, 396500, 0);
-fn lnd_8(b:int) -> int = wr64(b, 396501, 5575249966601625413) + wr64(b, 396509, 2322246959426130761) + wr64(b, 396517, 7434915650522936674) + wr64(b, 396525, 3415250668475329907) + wr64(b, 396533, 7809087165898645859) + wr64(b, 396541, 28829629450317409);
-fn lnd_9(b:int) -> int = wr64(b, 396549, 6151710718905048901) + wr64(b, 396557, 8679597816492278099) + wr64(b, 396565, 8462656715650199404) + wr64(b, 396573, 8245853562327102057) + wr64(b, 396581, 7310254125838462240) + wr64(b, 396589, 11668513017325164);
-fn lnd_10(b:int) -> int = wr64(b, 396597, 5281668301935173445) + wr64(b, 396605, 4199412366864310084) + wr64(b, 396613, 8532478930809352736) + wr64(b, 396621, 8079569221898674277) + wr64(b, 396629, 8462656715650266209) + st8(b, 396637, 105) + st8(b, 396638, 114) + st8(b, 396639, 101) + st8(b, 396640, 100) + st8(b, 396641, 0);
-fn init_land_pool(b:int) -> int = lnd_0(b) + lnd_1(b) + lnd_2(b) + lnd_3(b) + lnd_4(b) + lnd_5(b) + lnd_6(b) + lnd_7(b) + lnd_8(b) + lnd_9(b) + lnd_10(b);
+fn lnd_a(b:int) -> int = wr64(b,396420,7521962881231054638)+wr64(b,396428,8315667409564544869)+wr64(b,396436,7810700137627479135)+st8(b,396444,102)+st8(b,396445,0)+wr64(b,396446,29114434269228333)+wr64(b,396454,8462876649416043821)+st8(b,396462,110)+st8(b,396463,0)+wr64(b,396464,7310580710873705773)+st8(b,396472,115)+st8(b,396473,116)+st8(b,396474,0)+st8(b,396475,116)+st8(b,396476,120)+st8(b,396477,108)+st8(b,396478,111)+st8(b,396479,103)+st8(b,396480,0)+st8(b,396481,109)+st8(b,396482,111)+st8(b,396483,100)+st8(b,396484,101)+st8(b,396485,0)+wr64(b,396486,8391162081330357619)+st8(b,396494,0)+st8(b,396495,97);
+fn lnd_b(b:int) -> int = st8(b,396496,112)+st8(b,396497,112)+st8(b,396498,108)+st8(b,396499,121)+st8(b,396500,0)+wr64(b,396501,5575249966601625413)+wr64(b,396509,2322246959426130761)+wr64(b,396517,7434915650522936674)+wr64(b,396525,3415250668475329907)+wr64(b,396533,7809087165898645859)+wr64(b,396541,28829629450317409)+wr64(b,396549,6151710718905048901)+wr64(b,396557,8679597816492278099)+wr64(b,396565,8462656715650199404)+wr64(b,396573,8245853562327102057)+wr64(b,396581,7310254125838462240)+wr64(b,396589,11668513017325164)+wr64(b,396597,5281668301935173445)+wr64(b,396605,4199412366864310084)+wr64(b,396613,8532478930809352736)+wr64(b,396621,8079569221898674277)+wr64(b,396629,8462656715650266209)+st8(b,396637,105)+st8(b,396638,114)+st8(b,396639,101)+st8(b,396640,100)+st8(b,396641,0);
+fn init_land_pool(b:int) -> int = lnd_a(b)+lnd_b(b);
 
 fn is_valid_txlog(b:int, off:int) -> int =
   let c0 = ld8(b, off) in
@@ -647,6 +638,13 @@ effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, a
     let rc = z4 != 999999999 ? run_exec_argv(b, 396420) : (0 - 1) in
     send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0)
   );
+
+fn brt_a(b:int)->int=wr64(b,396660,7021802808247545698)+wr64(b,396668,7306372609525362544)+wr64(b,396676,3762299225194901092)+st8(b,396684,46)+st8(b,396685,101)+st8(b,396686,108)+st8(b,396687,102)+st8(b,396688,0)+wr64(b,396689,8026308938844876077)+st8(b,396697,109)+st8(b,396698,112)+st8(b,396699,105)+st8(b,396700,108)+st8(b,396701,101)+st8(b,396702,0)+wr64(b,396703,7521962881231054638)+wr64(b,396711,7164434754817961829)+wr64(b,396719,3342916023612497776)+st8(b,396727,101)+st8(b,396728,108)+st8(b,396729,102)+st8(b,396730,0)+wr64(b,396731,8030878204395662637)+st8(b,396739,108)+st8(b,396740,97)+st8(b,396741,116)+st8(b,396742,101);
+fn brt_b(b:int)->int=st8(b,396743,0)+st8(b,396744,45)+st8(b,396745,45)+st8(b,396746,99)+st8(b,396747,108)+st8(b,396748,105)+st8(b,396749,0)+wr64(b,396750,7957694959391485229)+st8(b,396758,115)+st8(b,396759,0)+wr64(b,396760,8241987958600838445)+st8(b,396768,115)+st8(b,396769,0)+st8(b,396770,48)+st8(b,396771,0)+wr64(b,396772,6864695609866215237)+wr64(b,396780,8511867364952855381)+wr64(b,396788,7811887317960453217)+wr64(b,396796,8244249722772136037)+st8(b,396804,101)+st8(b,396805,100)+st8(b,396806,0)+wr64(b,396807,5281982728019009349)+wr64(b,396815,7142773086940123987)+wr64(b,396823,7811904092962057313)+wr64(b,396831,32778032530202724);
+fn init_brt_pool(b:int)->int=brt_a(b)+brt_b(b);
+effect(openat,read,write,close,proc,exit_group) fn run_build_direct(b:int,av:int,alen:int)->int=let zf=st8(b,10752,0) in let fv=(zf!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,371,4):(0-1) in let fok=fv>=0?ext_jstr(b,fv,10752,256):0 in (fok==0||is_valid_qfile(b,10752)==0)?send_tool_text(b,396772,34,1):let z0=wr64(b,10272,b+396660)+wr64(b,10280,b+396689)+wr64(b,10288,b+10752)+wr64(b,10296,b+396703)+wr64(b,10304,b+396731)+wr64(b,10312,b+396744)+wr64(b,10320,b+396750)+wr64(b,10328,b+396770)+wr64(b,10336,b+396760)+wr64(b,10344,b+396770)+wr64(b,10352,0) in let rc=z0!=999999999?run_exec_argv(b,396660):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn run_run_direct(b:int)->int=file_size_rel(b,396703)<0?send_tool_text(b,396807,31,1):let z0=wr64(b,10272,b+396703)+wr64(b,10280,0) in let rc=z0!=999999999?run_exec_argv(b,396703):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn run_test_direct(b:int)->int=let z0=wr64(b,10272,b+396420)+wr64(b,10280,b+396464)+wr64(b,10288,0) in let rc=z0!=999999999?run_exec_argv(b,396420):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
@@ -712,7 +710,9 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 394241) == 1 ? (
     run_land_direct(b, av, alen)
   ) :
-  (s_eq(b, 10608, 394220) == 1 || s_eq(b, 10608, 394226) == 1 || s_eq(b, 10608, 394230) == 1) ? send_tool_text(b, 394358, 47, 1) :
+  s_eq(b, 10608, 394220) == 1 ? run_build_direct(b, av, alen) :
+  s_eq(b, 10608, 394226) == 1 ? run_run_direct(b) :
+  s_eq(b, 10608, 394230) == 1 ? run_test_direct(b) :
   send_error(b, 1, 180, 6, 309, 12);
 
 effect(openat, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
@@ -754,7 +754,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 
