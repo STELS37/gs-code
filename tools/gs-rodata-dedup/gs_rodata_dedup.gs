@@ -220,8 +220,10 @@ fn run_dedup(b:int) -> int =
   let fd = sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) in
   fd < 0 ? 2 :
   let in_len = sys_read(fd, b + 4096, 524288) in
+  let extra = in_len == 524288 ? sys_read(fd, b + 96, 1) : 0 in
   let cl = sys_close(fd) in
-  in_len < 0 ? 2 :
+  (in_len < 0 || extra < 0) ? 2 :
+  let zo = extra > 0 ? wr32(b, 32, 1) : 0 in
   let z0 = wr32(b, 0, in_len) in
   let z1 = wr32(b, 4, 0) in
   let z2 = wr32(b, 52, 2166136261) in
