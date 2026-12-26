@@ -15,7 +15,7 @@ fn std_compression_fits(words:int) -> int =
 
 // === begin std/fs_archive_hdrs.gs ===
 // std/fs_archive_hdrs.gs — Consolidated domain module (Stage 2 Wave 3: 8 modules merged)
-import std/crc8
+import "std/crypto_checksum.gs"
 import std/hdr_status
 
 // ---- merged from std/btrfs_sb_hdr.gs ----

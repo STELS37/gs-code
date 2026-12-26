@@ -1044,8 +1044,8 @@ fn p25bo_nst_ext_alert(is_client:int, lifetime:int, nonce_dup:int, ext_id:int, t
   (ticket_ext_len < 0 || ticket_ext_len > 65535) ? 50 : 0;
 
 // Session resumption psk_key_exchange_modes, SNI/ALPN binding & expiry (RFC 8446 §4.2.9, §4.6.1)
-fn p25bo_resume_mode_alert(mode_offered:int, use_dhe:int, sni_match:int, alpn_match:int, ticket_age_s:int, lifetime_s:int) -> int =
-  (mode_offered == 0 || use_dhe == 0 || sni_match == 0 || alpn_match == 0) ? 47 :
+fn p25bo_resume_mode_alert(mode_offered:int, kex_mode_ok:int, sni_match:int, alpn_match:int, ticket_age_s:int, lifetime_s:int) -> int =
+  (mode_offered == 0 || kex_mode_ok == 0 || sni_match == 0 || alpn_match == 0) ? 47 :
   (lifetime_s < 0 || lifetime_s > 604800 || ticket_age_s < 0) ? 50 :
   (ticket_age_s > lifetime_s) ? 47 : 0;
 

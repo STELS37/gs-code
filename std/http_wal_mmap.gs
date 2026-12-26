@@ -1,3 +1,5 @@
+import "std/slice.gs"
+import "std/http_core.gs"
 // Canonical GS Standard Library: std/http_wal_mmap (ABI v1)
 // Separated effect(mmap) / effect(mmap, net_tcp) helpers from std/http_core.gs
 // and std/kv_wal_core.gs so pure --region-result gates (phase24_http_kv_gate)

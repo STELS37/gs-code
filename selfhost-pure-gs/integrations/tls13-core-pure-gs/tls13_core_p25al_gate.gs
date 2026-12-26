@@ -174,7 +174,7 @@ fn put_ctm(s:ints, d:int) -> ints =
 fn put_cv(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 15, 0, 0, 4) in
   w4(p0, d + 4, 67, 86, 49, 53);
-fn put_dhe(s:ints, d:int) -> ints =
+fn put_kex_neg(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 74, 93, 157, 91) in
   let p1 = w4(p0, d + 4, 164, 206, 45, 225) in
   let p2 = w4(p1, d + 8, 114, 142, 59, 244) in
@@ -319,7 +319,7 @@ fn run_g1b(s:ints) -> ints =
 // Group 2: Key schedule + Dual-Epoch KeyUpdate 0->1->2 + Zeroization + AEAD (checks 17..32 -> 7960..7975)
 fn run_g2a(s:ints) -> ints =
   let z = zero_range(s, 3800, 32) in
-  let s0 = put_dhe(put_ch1(put_sh(put_ee(put_ctm(put_cv(z, 3040), 3032), 3024), 3008), 3000), 3840) in
+  let s0 = put_kex_neg(put_ch1(put_sh(put_ee(put_ctm(put_cv(z, 3040), 3032), 3024), 3008), 3000), 3840) in
   let s1 = sha256_to(s0, 3800, 0, 3880) in
   let s2 = hkdf_extract_to(s1, 3800, 32, 3800, 32, 3920) in
   let s3 = expand_label_run(s2, 3920, 32, 1, 3880, 32, 3960) in
