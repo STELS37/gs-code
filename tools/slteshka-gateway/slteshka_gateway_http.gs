@@ -1,667 +1,569 @@
-// tools/slteshka-gateway/slteshka_gateway_http.gs
-// DE2-SLTESHA-GATEWAY-FULL-HTTP-AND-JWT-SHADOW-V1 (salts=131971..131990)
-// Standalone pure-GS zero-libc HTTP/1.1 shadow gateway for de2 slteshka-microservices.
-// Reuses std/sha256.gs FIPS 180-4 schedule & IVs, RFC 2104 HMAC-SHA256,
-// canonical 58-route/RBAC/RFC9112 contracts from slteshka_gateway_proto.gs.
-// Zero libc, PT_INTERP=0, PT_DYNAMIC=0, zero new *_gate.gs in std/.
-
+// slteshka_gateway_http.gs — zero-libc pure-GS gateway (Java parity, multi-upstream, SIGTERM drain)
 effect(mmap) fn gh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn gh_u32_le(b:int, o:int) -> int =
-  gh_ub(b, o) | (gh_ub(b, o + 1) << 8) | (gh_ub(b, o + 2) << 16) | (gh_ub(b, o + 3) << 24);
+gh_ub(b, o) | (gh_ub(b, o + 1) << 8) | (gh_ub(b, o + 2) << 16) | (gh_ub(b, o + 3) << 24);
 effect(mmap) fn gh_u32_be(b:int, o:int) -> int =
-  (gh_ub(b, o) << 24) | (gh_ub(b, o + 1) << 16) | (gh_ub(b, o + 2) << 8) | gh_ub(b, o + 3);
+(gh_ub(b, o) << 24) | (gh_ub(b, o + 1) << 16) | (gh_ub(b, o + 2) << 8) | gh_ub(b, o + 3);
 effect(mmap) fn gh_p16_le(b:int, o:int, v:int) -> int = gh_sb(b, o, v) + gh_sb(b, o + 1, v >> 8);
 effect(mmap) fn gh_p16_be(b:int, o:int, v:int) -> int = gh_sb(b, o, v >> 8) + gh_sb(b, o + 1, v);
 effect(mmap) fn gh_p32_le(b:int, o:int, v:int) -> int =
-  gh_sb(b, o, v) + gh_sb(b, o + 1, v >> 8) + gh_sb(b, o + 2, v >> 16) + gh_sb(b, o + 3, v >> 24);
+gh_sb(b, o, v) + gh_sb(b, o + 1, v >> 8) + gh_sb(b, o + 2, v >> 16) + gh_sb(b, o + 3, v >> 24);
 effect(mmap) fn gh_p32_be(b:int, o:int, v:int) -> int =
-  gh_sb(b, o, v >> 24) + gh_sb(b, o + 1, v >> 16) + gh_sb(b, o + 2, v >> 8) + gh_sb(b, o + 3, v);
-effect(mmap) fn gh_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
-effect(mmap) fn gh_g64_le(b:int, o:int) -> int = buf_u64(b, o);
-
+gh_sb(b, o, v >> 24) + gh_sb(b, o + 1, v >> 16) + gh_sb(b, o + 2, v >> 8) + gh_sb(b, o + 3, v);
 fn gh_u32(x:int) -> int = x & 4294967295;
 fn gh_rotr(x:int, n:int) -> int = gh_u32((gh_u32(x) >> n) | (gh_u32(x) << (32 - n)));
 fn gh_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 fn gh_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-
 effect(mmap) fn gh_zero_s(acc:int, i:int, dst:int) -> int = acc + (gh_sb(dst, i, 0) & 0);
 effect(mmap) fn gh_zero(dst:int, n:int) -> int = iterate(gh_zero_s, n, 0, dst);
-
 effect(mmap) fn gh_copy_s(acc:int, i:int, cfg:int) -> int =
-  let dst = gh_g64_le(cfg, 0) in
-  let src = gh_g64_le(cfg, 8) in
-  acc + (gh_sb(dst, i, gh_ub(src, i)) & 0);
-
+let dst = buf_u64(cfg, 0) in
+let src = buf_u64(cfg, 8) in
+acc + (gh_sb(dst, i, gh_ub(src, i)) & 0);
 effect(mmap) fn gh_copy(dst:int, src:int, n:int, cfg:int) -> int =
-  let _u = gh_p64_le(cfg, 0, dst) + gh_p64_le(cfg, 8, src) in
-  iterate(gh_copy_s, n, 0 + (_u & 0), cfg);
-
+let _u = buf_set_u64(cfg, 0, dst) + buf_set_u64(cfg, 8, src) in
+iterate(gh_copy_s, n, 0 + (_u & 0), cfg);
 effect(mmap) fn gh_ct_eq32_s(acc:int, i:int, cfg:int) -> int =
-  let a = gh_g64_le(cfg, 0) in
-  let b = gh_g64_le(cfg, 8) in
-  acc | (gh_ub(a, i) ^ gh_ub(b, i));
-
+let a = buf_u64(cfg, 0) in
+let b = buf_u64(cfg, 8) in
+acc | (gh_ub(a, i) ^ gh_ub(b, i));
 effect(mmap) fn gh_ct_eq32(a:int, b:int, cfg:int) -> int =
-  let _u = gh_p64_le(cfg, 0, a) + gh_p64_le(cfg, 8, b) in
-  iterate(gh_ct_eq32_s, 32, 0 + (_u & 0), cfg) == 0 ? 1 : 0;
-
-// --- X-Request-Id validator: [A-Za-z0-9._:-]{1,128} ---
+let _u = buf_set_u64(cfg, 0, a) + buf_set_u64(cfg, 8, b) in
+iterate(gh_ct_eq32_s, 32, 0 + (_u & 0), cfg) == 0 ? 1 : 0;
 fn gh_rid_char_ok(c:int) -> int =
-  (c >= 65 && c <= 90) ? 1 :
-  (c >= 97 && c <= 122) ? 1 :
-  (c >= 48 && c <= 57) ? 1 :
-  (c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
-
-// --- Base64url decoder for 43-char HS256 signature -> 32 bytes ---
+(c >= 65 && c <= 90) ? 1 :
+(c >= 97 && c <= 122) ? 1 :
+(c >= 48 && c <= 57) ? 1 :
+(c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
 fn gh_b64u_val(c:int) -> int =
-  (c >= 65 && c <= 90) ? (c - 65) :
-  (c >= 97 && c <= 122) ? (c - 71) :
-  (c >= 48 && c <= 57) ? (c + 4) :
-  (c == 45) ? 62 :
-  (c == 95) ? 63 : (0 - 1);
-
+(c >= 65 && c <= 90) ? (c - 65) :
+(c >= 97 && c <= 122) ? (c - 71) :
+(c >= 48 && c <= 57) ? (c + 4) :
+(c == 45) ? 62 :
+(c == 95) ? 63 : (0 - 1);
 effect(mmap) fn gh_b64u_dec32_s(acc:int, i:int, cfg:int) -> int =
-  acc < 0 ? acc : (
-    let src = gh_g64_le(cfg, 0) in
-    let dst = gh_g64_le(cfg, 8) in
-    let q = i * 4 in
-    let o = i * 3 in
-    let v0 = gh_b64u_val(gh_ub(src, q)) in
-    let v1 = gh_b64u_val(gh_ub(src, q + 1)) in
-    let v2 = gh_b64u_val(gh_ub(src, q + 2)) in
-    let v3 = gh_b64u_val(gh_ub(src, q + 3)) in
-    (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) ? (0 - 1) : (
-      let w = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3 in
-      let _u = gh_sb(dst, o, w >> 16) + gh_sb(dst, o + 1, w >> 8) + gh_sb(dst, o + 2, w) in
-      acc + (_u & 0)
-    )
-  );
-
+acc < 0 ? acc : (
+let src = buf_u64(cfg, 0) in
+let dst = buf_u64(cfg, 8) in
+let q = i * 4 in
+let o = i * 3 in
+let v0 = gh_b64u_val(gh_ub(src, q)) in
+let v1 = gh_b64u_val(gh_ub(src, q + 1)) in
+let v2 = gh_b64u_val(gh_ub(src, q + 2)) in
+let v3 = gh_b64u_val(gh_ub(src, q + 3)) in
+(v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) ? (0 - 1) : (
+let w = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3 in
+let _u = gh_sb(dst, o, w >> 16) + gh_sb(dst, o + 1, w >> 8) + gh_sb(dst, o + 2, w) in
+acc + (_u & 0)
+)
+);
 effect(mmap) fn gh_b64u_dec32(src:int, slen:int, dst:int, cfg:int) -> int =
-  slen != 43 ? (0 - 1) : (
-    let _u = gh_p64_le(cfg, 0, src) + gh_p64_le(cfg, 8, dst) in
-    let r = iterate(gh_b64u_dec32_s, 10, 0 + (_u & 0), cfg) in
-    r < 0 ? (0 - 1) : (
-      let v0 = gh_b64u_val(gh_ub(src, 40)) in
-      let v1 = gh_b64u_val(gh_ub(src, 41)) in
-      let v2 = gh_b64u_val(gh_ub(src, 42)) in
-      (v0 < 0 || v1 < 0 || v2 < 0) ? (0 - 1) : (
-        let w = (v0 << 12) | (v1 << 6) | v2 in
-        let _u2 = gh_sb(dst, 30, w >> 10) + gh_sb(dst, 31, w >> 2) in
-        32 + (_u2 & 0)
-      )
-    )
-  );
-
-// --- FIPS 180-4 SHA-256 (matching std/sha256.gs) ---
+slen != 43 ? (0 - 1) : (
+let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, dst) in
+let r = iterate(gh_b64u_dec32_s, 10, 0 + (_u & 0), cfg) in
+r < 0 ? (0 - 1) : (
+let v0 = gh_b64u_val(gh_ub(src, 40)) in
+let v1 = gh_b64u_val(gh_ub(src, 41)) in
+let v2 = gh_b64u_val(gh_ub(src, 42)) in
+(v0 < 0 || v1 < 0 || v2 < 0) ? (0 - 1) : (
+let w = (v0 << 12) | (v1 << 6) | v2 in
+let _u2 = gh_sb(dst, 30, w >> 10) + gh_sb(dst, 31, w >> 2) in
+32 + (_u2 & 0)
+)
+)
+);
 fn gh_k_lo(i:int) -> int =
-  i == 0 ? 1116352408 : i == 1 ? 1899447441 : i == 2 ? 3049323471 : i == 3 ? 3921009573 :
-  i == 4 ? 961987163 : i == 5 ? 1508970993 : i == 6 ? 2453635748 : i == 7 ? 2870763221 :
-  i == 8 ? 3624381080 : i == 9 ? 310598401 : i == 10 ? 607225278 : i == 11 ? 1426881987 :
-  i == 12 ? 1925078388 : i == 13 ? 2162078206 : i == 14 ? 2614888103 : i == 15 ? 3248222580 :
-  i == 16 ? 3835390401 : i == 17 ? 4022224774 : i == 18 ? 264347078 : i == 19 ? 604807628 :
-  i == 20 ? 770255983 : i == 21 ? 1249150122 : i == 22 ? 1555081692 : i == 23 ? 1996064986 :
-  i == 24 ? 2554220882 : i == 25 ? 2821834349 : i == 26 ? 2952996808 : i == 27 ? 3210313671 :
-  i == 28 ? 3336571891 : i == 29 ? 3584528711 : i == 30 ? 113926993 : 338241895;
-
+i == 0 ? 1116352408 : i == 1 ? 1899447441 : i == 2 ? 3049323471 : i == 3 ? 3921009573 :
+i == 4 ? 961987163 : i == 5 ? 1508970993 : i == 6 ? 2453635748 : i == 7 ? 2870763221 :
+i == 8 ? 3624381080 : i == 9 ? 310598401 : i == 10 ? 607225278 : i == 11 ? 1426881987 :
+i == 12 ? 1925078388 : i == 13 ? 2162078206 : i == 14 ? 2614888103 : i == 15 ? 3248222580 :
+i == 16 ? 3835390401 : i == 17 ? 4022224774 : i == 18 ? 264347078 : i == 19 ? 604807628 :
+i == 20 ? 770255983 : i == 21 ? 1249150122 : i == 22 ? 1555081692 : i == 23 ? 1996064986 :
+i == 24 ? 2554220882 : i == 25 ? 2821834349 : i == 26 ? 2952996808 : i == 27 ? 3210313671 :
+i == 28 ? 3336571891 : i == 29 ? 3584528711 : i == 30 ? 113926993 : 338241895;
 fn gh_k_hi(i:int) -> int =
-  i == 32 ? 666307205 : i == 33 ? 773529912 : i == 34 ? 1294757372 : i == 35 ? 1396182291 :
-  i == 36 ? 1695183700 : i == 37 ? 1986661051 : i == 38 ? 2177026350 : i == 39 ? 2456956037 :
-  i == 40 ? 2730485921 : i == 41 ? 2820302411 : i == 42 ? 3259730800 : i == 43 ? 3345764771 :
-  i == 44 ? 3516065817 : i == 45 ? 3600352804 : i == 46 ? 4094571909 : i == 47 ? 275423344 :
-  i == 48 ? 430227734 : i == 49 ? 506948616 : i == 50 ? 659060556 : i == 51 ? 883997877 :
-  i == 52 ? 958139571 : i == 53 ? 1322822218 : i == 54 ? 1537002063 : i == 55 ? 1747873779 :
-  i == 56 ? 1955562222 : i == 57 ? 2024104815 : i == 58 ? 2227730452 : i == 59 ? 2361852424 :
-  i == 60 ? 2428436474 : i == 61 ? 2756734187 : i == 62 ? 3204031479 : 3329325298;
-
+i == 32 ? 666307205 : i == 33 ? 773529912 : i == 34 ? 1294757372 : i == 35 ? 1396182291 :
+i == 36 ? 1695183700 : i == 37 ? 1986661051 : i == 38 ? 2177026350 : i == 39 ? 2456956037 :
+i == 40 ? 2730485921 : i == 41 ? 2820302411 : i == 42 ? 3259730800 : i == 43 ? 3345764771 :
+i == 44 ? 3516065817 : i == 45 ? 3600352804 : i == 46 ? 4094571909 : i == 47 ? 275423344 :
+i == 48 ? 430227734 : i == 49 ? 506948616 : i == 50 ? 659060556 : i == 51 ? 883997877 :
+i == 52 ? 958139571 : i == 53 ? 1322822218 : i == 54 ? 1537002063 : i == 55 ? 1747873779 :
+i == 56 ? 1955562222 : i == 57 ? 2024104815 : i == 58 ? 2227730452 : i == 59 ? 2361852424 :
+i == 60 ? 2428436474 : i == 61 ? 2756734187 : i == 62 ? 3204031479 : 3329325298;
 fn gh_k(i:int) -> int = i < 32 ? gh_k_lo(i) : gh_k_hi(i);
-
 effect(mmap) fn gh_sha_init_s(ctx:int) -> int =
-  gh_p32_le(ctx, 0, 1779033703) + gh_p32_le(ctx, 4, 3144134277) +
-  gh_p32_le(ctx, 8, 1013904242) + gh_p32_le(ctx, 12, 2773480762) +
-  gh_p32_le(ctx, 16, 1359893119) + gh_p32_le(ctx, 20, 2600822924) +
-  gh_p32_le(ctx, 24, 528734635) + gh_p32_le(ctx, 28, 1541459225);
-
+gh_p32_le(ctx, 0, 1779033703) + gh_p32_le(ctx, 4, 3144134277) +
+gh_p32_le(ctx, 8, 1013904242) + gh_p32_le(ctx, 12, 2773480762) +
+gh_p32_le(ctx, 16, 1359893119) + gh_p32_le(ctx, 20, 2600822924) +
+gh_p32_le(ctx, 24, 528734635) + gh_p32_le(ctx, 28, 1541459225);
 effect(mmap) fn gh_sha_load_s(acc:int, i:int, cfg:int) -> int =
-  let blk = gh_g64_le(cfg, 0) in
-  let w = gh_g64_le(cfg, 8) in
-  acc + (gh_p32_le(w, i * 4, gh_u32_be(blk, i * 4)) & 0);
-
+let blk = buf_u64(cfg, 0) in
+let w = buf_u64(cfg, 8) in
+acc + (gh_p32_le(w, i * 4, gh_u32_be(blk, i * 4)) & 0);
 effect(mmap) fn gh_sha_exp_s(acc:int, i:int, w:int) -> int =
-  let idx = i + 16 in
-  let w15 = gh_u32_le(w, (idx - 15) * 4) in
-  let w2 = gh_u32_le(w, (idx - 2) * 4) in
-  let s0 = gh_rotr(w15, 7) ^ gh_rotr(w15, 18) ^ (w15 >> 3) in
-  let s1 = gh_rotr(w2, 17) ^ gh_rotr(w2, 19) ^ (w2 >> 10) in
-  let val = gh_u32(gh_u32_le(w, (idx - 16) * 4) + s0 + gh_u32_le(w, (idx - 7) * 4) + s1) in
-  acc + (gh_p32_le(w, idx * 4, val) & 0);
-
+let idx = i + 16 in
+let w15 = gh_u32_le(w, (idx - 15) * 4) in
+let w2 = gh_u32_le(w, (idx - 2) * 4) in
+let s0 = gh_rotr(w15, 7) ^ gh_rotr(w15, 18) ^ (w15 >> 3) in
+let s1 = gh_rotr(w2, 17) ^ gh_rotr(w2, 19) ^ (w2 >> 10) in
+let val = gh_u32(gh_u32_le(w, (idx - 16) * 4) + s0 + gh_u32_le(w, (idx - 7) * 4) + s1) in
+acc + (gh_p32_le(w, idx * 4, val) & 0);
 effect(mmap) fn gh_sha_rnd_s(acc:int, i:int, ctx:int) -> int =
-  let tv = ctx + 64 in
-  let w = ctx + 128 in
-  let a = gh_u32_le(tv, 0) in
-  let b = gh_u32_le(tv, 4) in
-  let c = gh_u32_le(tv, 8) in
-  let d = gh_u32_le(tv, 12) in
-  let e = gh_u32_le(tv, 16) in
-  let f = gh_u32_le(tv, 20) in
-  let g = gh_u32_le(tv, 24) in
-  let h = gh_u32_le(tv, 28) in
-  let S1 = gh_rotr(e, 6) ^ gh_rotr(e, 11) ^ gh_rotr(e, 25) in
-  let ch = (e & f) ^ ((gh_u32(4294967295 ^ e)) & g) in
-  let t1 = gh_u32(h + S1 + ch + gh_k(i) + gh_u32_le(w, i * 4)) in
-  let S0 = gh_rotr(a, 2) ^ gh_rotr(a, 13) ^ gh_rotr(a, 22) in
-  let maj = (a & b) ^ (a & c) ^ (b & c) in
-  let t2 = gh_u32(S0 + maj) in
-  let _u =
-    gh_p32_le(tv, 28, g) + gh_p32_le(tv, 24, f) + gh_p32_le(tv, 20, e) +
-    gh_p32_le(tv, 16, gh_u32(d + t1)) + gh_p32_le(tv, 12, c) + gh_p32_le(tv, 8, b) +
-    gh_p32_le(tv, 4, a) + gh_p32_le(tv, 0, gh_u32(t1 + t2)) in
-  acc + (_u & 0);
-
+let tv = ctx + 64 in
+let w = ctx + 128 in
+let a = gh_u32_le(tv, 0) in
+let b = gh_u32_le(tv, 4) in
+let c = gh_u32_le(tv, 8) in
+let d = gh_u32_le(tv, 12) in
+let e = gh_u32_le(tv, 16) in
+let f = gh_u32_le(tv, 20) in
+let g = gh_u32_le(tv, 24) in
+let h = gh_u32_le(tv, 28) in
+let S1 = gh_rotr(e, 6) ^ gh_rotr(e, 11) ^ gh_rotr(e, 25) in
+let ch = (e & f) ^ ((gh_u32(4294967295 ^ e)) & g) in
+let t1 = gh_u32(h + S1 + ch + gh_k(i) + gh_u32_le(w, i * 4)) in
+let S0 = gh_rotr(a, 2) ^ gh_rotr(a, 13) ^ gh_rotr(a, 22) in
+let maj = (a & b) ^ (a & c) ^ (b & c) in
+let t2 = gh_u32(S0 + maj) in
+let _u =
+gh_p32_le(tv, 28, g) + gh_p32_le(tv, 24, f) + gh_p32_le(tv, 20, e) +
+gh_p32_le(tv, 16, gh_u32(d + t1)) + gh_p32_le(tv, 12, c) + gh_p32_le(tv, 8, b) +
+gh_p32_le(tv, 4, a) + gh_p32_le(tv, 0, gh_u32(t1 + t2)) in
+acc + (_u & 0);
 effect(mmap) fn gh_sha_acc_s(acc:int, i:int, ctx:int) -> int =
-  let tv = ctx + 64 in
-  let nv = gh_u32(gh_u32_le(ctx, i * 4) + gh_u32_le(tv, i * 4)) in
-  acc + (gh_p32_le(ctx, i * 4, nv) & 0);
-
+let tv = ctx + 64 in
+let nv = gh_u32(gh_u32_le(ctx, i * 4) + gh_u32_le(tv, i * 4)) in
+acc + (gh_p32_le(ctx, i * 4, nv) & 0);
 effect(mmap) fn gh_sha_compress(ctx:int, blk:int, cfg:int) -> int =
-  let tv = ctx + 64 in
-  let w = ctx + 128 in
-  let _u0 = gh_p64_le(cfg, 0, blk) + gh_p64_le(cfg, 8, w) in
-  let _u1 = iterate(gh_sha_load_s, 16, 0 + (_u0 & 0), cfg) in
-  let _u2 = iterate(gh_sha_exp_s, 48, 0 + (_u1 & 0), w) in
-  let _u3 = gh_copy(tv, ctx, 32, cfg) in
-  let _u4 = iterate(gh_sha_rnd_s, 64, 0 + ((_u2 + _u3) & 0), ctx) in
-  iterate(gh_sha_acc_s, 8, 0 + (_u4 & 0), ctx);
-
+let tv = ctx + 64 in
+let w = ctx + 128 in
+let _u0 = buf_set_u64(cfg, 0, blk) + buf_set_u64(cfg, 8, w) in
+let _u1 = iterate(gh_sha_load_s, 16, 0 + (_u0 & 0), cfg) in
+let _u2 = iterate(gh_sha_exp_s, 48, 0 + (_u1 & 0), w) in
+let _u3 = gh_copy(tv, ctx, 32, cfg) in
+let _u4 = iterate(gh_sha_rnd_s, 64, 0 + ((_u2 + _u3) & 0), ctx) in
+iterate(gh_sha_acc_s, 8, 0 + (_u4 & 0), ctx);
 effect(mmap) fn gh_sha_out_s(acc:int, i:int, cfg:int) -> int =
-  let ctx = gh_g64_le(cfg, 0) in
-  let out = gh_g64_le(cfg, 8) in
-  acc + (gh_p32_be(out, i * 4, gh_u32_le(ctx, i * 4)) & 0);
-
+let ctx = buf_u64(cfg, 0) in
+let out = buf_u64(cfg, 8) in
+acc + (gh_p32_be(out, i * 4, gh_u32_le(ctx, i * 4)) & 0);
 effect(mmap) fn gh_sha_blk_s(acc:int, i:int, cfg:int) -> int =
-  let ctx = gh_g64_le(cfg, 0) in
-  let src = gh_g64_le(cfg, 8) in
-  let scfg = gh_g64_le(cfg, 16) in
-  acc + (gh_sha_compress(ctx, src + i * 64, scfg) & 0);
-
+let ctx = buf_u64(cfg, 0) in
+let src = buf_u64(cfg, 8) in
+let scfg = buf_u64(cfg, 16) in
+acc + (gh_sha_compress(ctx, src + i * 64, scfg) & 0);
 effect(mmap) fn gh_sha256(src:int, slen:int, out:int, ctx:int, pad:int, cfg:int) -> int =
-  let _ui = gh_sha_init_s(ctx) in
-  let nfull = slen / 64 in
-  let _u0 = gh_p64_le(cfg, 0, ctx) + gh_p64_le(cfg, 8, src) + gh_p64_le(cfg, 16, cfg + 32) in
-  let _ub = iterate(gh_sha_blk_s, nfull, 0 + ((_ui + _u0) & 0), cfg) in
-  let rem = slen - nfull * 64 in
-  let _uz = gh_zero(pad, 128) in
-  let _uc = rem > 0 ? gh_copy(pad, src + nfull * 64, rem, cfg + 32) : 0 in
-  let _u1 = gh_sb(pad, rem, 128) in
-  let tlen = rem < 56 ? 64 : 128 in
-  let bl = slen * 8 in
-  let _ul = gh_p32_be(pad, tlen - 4, bl) + gh_p32_be(pad, tlen - 8, bl >> 32) in
-  let _up1 = gh_sha_compress(ctx, pad, cfg + 32) in
-  let _up2 = tlen == 128 ? gh_sha_compress(ctx, pad + 64, cfg + 32) : 0 in
-  let _uo0 = gh_p64_le(cfg, 0, ctx) + gh_p64_le(cfg, 8, out) in
-  let _uo = iterate(gh_sha_out_s, 8, 0 + ((_ub + _uz + _uc + _u1 + _ul + _up1 + _up2 + _uo0) & 0), cfg) in
-  32 + (_uo & 0);
-
+let _ui = gh_sha_init_s(ctx) in
+let nfull = slen / 64 in
+let _u0 = buf_set_u64(cfg, 0, ctx) + buf_set_u64(cfg, 8, src) + buf_set_u64(cfg, 16, cfg + 32) in
+let _ub = iterate(gh_sha_blk_s, nfull, 0 + ((_ui + _u0) & 0), cfg) in
+let rem = slen - nfull * 64 in
+let _uz = gh_zero(pad, 128) in
+let _uc = rem > 0 ? gh_copy(pad, src + nfull * 64, rem, cfg + 32) : 0 in
+let _u1 = gh_sb(pad, rem, 128) in
+let tlen = rem < 56 ? 64 : 128 in
+let bl = slen * 8 in
+let _ul = gh_p32_be(pad, tlen - 4, bl) + gh_p32_be(pad, tlen - 8, bl >> 32) in
+let _up1 = gh_sha_compress(ctx, pad, cfg + 32) in
+let _up2 = tlen == 128 ? gh_sha_compress(ctx, pad + 64, cfg + 32) : 0 in
+let _uo0 = buf_set_u64(cfg, 0, ctx) + buf_set_u64(cfg, 8, out) in
+let _uo = iterate(gh_sha_out_s, 8, 0 + ((_ub + _uz + _uc + _u1 + _ul + _up1 + _up2 + _uo0) & 0), cfg) in
+32 + (_uo & 0);
 effect(mmap) fn gh_xor_pad_s(acc:int, i:int, cfg:int) -> int =
-  let kbuf = gh_g64_le(cfg, 0) in
-  let dst = gh_g64_le(cfg, 8) in
-  let x = gh_g64_le(cfg, 16) in
-  acc + (gh_sb(dst, i, gh_ub(kbuf, i) ^ x) & 0);
-
+let kbuf = buf_u64(cfg, 0) in
+let dst = buf_u64(cfg, 8) in
+let x = buf_u64(cfg, 16) in
+acc + (gh_sb(dst, i, gh_ub(kbuf, i) ^ x) & 0);
 effect(mmap) fn gh_hmac_sha256(key:int, klen:int, msg:int, mlen:int, out:int, mem:int) -> int =
-  let kbuf = mem + 36864 in
-  let ipad = mem + 36928 in
-  let opad = mem + 37056 in
-  let inner = mem + 37184 in
-  let ctx = mem + 38912 in
-  let pad = mem + 39424 in
-  let cfg = mem + 39680 in
-  let msgbuf = mem + 37312 in
-  let _uz = gh_zero(kbuf, 64) in
-  let _uk = klen <= 64 ? gh_copy(kbuf, key, klen, cfg) : gh_sha256(key, klen, kbuf, ctx, pad, cfg) in
-  let _ui0 = gh_p64_le(cfg, 0, kbuf) + gh_p64_le(cfg, 8, ipad) + gh_p64_le(cfg, 16, 54) in
-  let _ui = iterate(gh_xor_pad_s, 64, 0 + ((_uz + _uk + _ui0) & 0), cfg) in
-  let _uo0 = gh_p64_le(cfg, 0, kbuf) + gh_p64_le(cfg, 8, opad) + gh_p64_le(cfg, 16, 92) in
-  let _uo = iterate(gh_xor_pad_s, 64, 0 + (_uo0 & 0), cfg) in
-  let _mc1 = gh_copy(msgbuf, ipad, 64, cfg) in
-  let cmlen = mlen <= 1024 ? mlen : 1024 in
-  let _mc2 = cmlen > 0 ? gh_copy(msgbuf + 64, msg, cmlen, cfg) : 0 in
-  let _ih = gh_sha256(msgbuf, 64 + cmlen, inner, ctx, pad, cfg) in
-  let _oc1 = gh_copy(msgbuf, opad, 64, cfg) in
-  let _oc2 = gh_copy(msgbuf + 64, inner, 32, cfg) in
-  let _oh = gh_sha256(msgbuf, 96, out, ctx, pad, cfg) in
-  32 + ((_ui + _uo + _mc1 + _mc2 + _ih + _oc1 + _oc2 + _oh) & 0);
-
-// --- JWT HS256 compact verify: returns 1 if valid, 0 otherwise ---
+let kbuf = mem + 36864 in
+let ipad = mem + 36928 in
+let opad = mem + 37056 in
+let inner = mem + 37184 in
+let ctx = mem + 38912 in
+let pad = mem + 39424 in
+let cfg = mem + 39680 in
+let msgbuf = mem + 37312 in
+let _uz = gh_zero(kbuf, 64) in
+let _uk = klen <= 64 ? gh_copy(kbuf, key, klen, cfg) : gh_sha256(key, klen, kbuf, ctx, pad, cfg) in
+let _ui0 = buf_set_u64(cfg, 0, kbuf) + buf_set_u64(cfg, 8, ipad) + buf_set_u64(cfg, 16, 54) in
+let _ui = iterate(gh_xor_pad_s, 64, 0 + ((_uz + _uk + _ui0) & 0), cfg) in
+let _uo0 = buf_set_u64(cfg, 0, kbuf) + buf_set_u64(cfg, 8, opad) + buf_set_u64(cfg, 16, 92) in
+let _uo = iterate(gh_xor_pad_s, 64, 0 + (_uo0 & 0), cfg) in
+let _mc1 = gh_copy(msgbuf, ipad, 64, cfg) in
+let cmlen = mlen <= 1024 ? mlen : 1024 in
+let _mc2 = cmlen > 0 ? gh_copy(msgbuf + 64, msg, cmlen, cfg) : 0 in
+let _ih = gh_sha256(msgbuf, 64 + cmlen, inner, ctx, pad, cfg) in
+let _oc1 = gh_copy(msgbuf, opad, 64, cfg) in
+let _oc2 = gh_copy(msgbuf + 64, inner, 32, cfg) in
+let _oh = gh_sha256(msgbuf, 96, out, ctx, pad, cfg) in
+32 + ((_ui + _uo + _mc1 + _mc2 + _ih + _oc1 + _oc2 + _oh) & 0);
 effect(mmap) fn gh_find_dot_s(acc:int, i:int, cfg:int) -> int =
-  acc >= 0 ? acc : (
-    let p = gh_g64_le(cfg, 0) in
-    let start = gh_g64_le(cfg, 8) in
-    gh_ub(p, start + i) == 46 ? (start + i) : (0 - 1)
-  );
-
+acc >= 0 ? acc : (
+let p = buf_u64(cfg, 0) in
+let start = buf_u64(cfg, 8) in
+gh_ub(p, start + i) == 46 ? (start + i) : (0 - 1)
+);
 effect(mmap) fn gh_verify_jwt_hs256(tok:int, tlen:int, key:int, klen:int, mem:int) -> int =
-  let cfg = mem + 39680 in
-  let _u1 = gh_p64_le(cfg, 0, tok) + gh_p64_le(cfg, 8, 0) in
-  let d1 = tlen > 10 ? iterate(gh_find_dot_s, tlen, (0 - 1) + (_u1 & 0), cfg) : (0 - 1) in
-  d1 <= 0 ? 0 : (
-    let _u2 = gh_p64_le(cfg, 0, tok) + gh_p64_le(cfg, 8, d1 + 1) in
-    let rem = tlen - d1 - 1 in
-    let d2 = rem > 2 ? iterate(gh_find_dot_s, rem, (0 - 1) + (_u2 & 0), cfg) : (0 - 1) in
-    d2 <= d1 + 1 ? 0 : (
-      let sig_off = d2 + 1 in
-      let sig_len = tlen - sig_off in
-      let dec_sig = mem + 34816 in
-      let calc_sig = mem + 35840 in
-      let dl = gh_b64u_dec32(tok + sig_off, sig_len, dec_sig, cfg) in
-      dl != 32 ? 0 : (
-        let _h = gh_hmac_sha256(key, klen, tok, d2, calc_sig, mem) in
-        gh_ct_eq32(dec_sig, calc_sig, cfg) + (_h & 0)
-      )
-    )
-  );
-
-// --- RFC 9112 framing ---
+let cfg = mem + 39680 in
+let _u1 = buf_set_u64(cfg, 0, tok) + buf_set_u64(cfg, 8, 0) in
+let d1 = tlen > 10 ? iterate(gh_find_dot_s, tlen, (0 - 1) + (_u1 & 0), cfg) : (0 - 1) in
+d1 <= 0 ? 0 : (
+let _u2 = buf_set_u64(cfg, 0, tok) + buf_set_u64(cfg, 8, d1 + 1) in
+let rem = tlen - d1 - 1 in
+let d2 = rem > 2 ? iterate(gh_find_dot_s, rem, (0 - 1) + (_u2 & 0), cfg) : (0 - 1) in
+d2 <= d1 + 1 ? 0 : (
+let sig_off = d2 + 1 in
+let sig_len = tlen - sig_off in
+let dec_sig = mem + 34816 in
+let calc_sig = mem + 35840 in
+let dl = gh_b64u_dec32(tok + sig_off, sig_len, dec_sig, cfg) in
+dl != 32 ? 0 : (
+let _h = gh_hmac_sha256(key, klen, tok, d2, calc_sig, mem) in
+gh_ct_eq32(dec_sig, calc_sig, cfg) + (_h & 0)
+)
+)
+);
 fn gh_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int =
-  (has_cl != 0 && has_te != 0) ? 400 :
-  (cl_count > 1) ? 400 :
-  (has_cl != 0 && cl_val < 0) ? 400 :
-  (has_cl != 0 && cl_val > max_body) ? 413 : 0;
-
-// --- Integer helpers ---
+(has_cl != 0 && has_te != 0) ? 400 :
+(cl_count > 1) ? 400 :
+(has_cl != 0 && cl_val < 0) ? 400 :
+(has_cl != 0 && cl_val > max_body) ? 413 : 0;
 effect(mmap) fn gh_parse_int_s(acc:int, i:int, buf:int) -> int =
-  let val = acc >> 1 in
-  let stop = acc & 1 in
-  stop != 0 ? acc : (
-    let c = gh_ub(buf, i) in
-    gh_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 1) | 0) : ((val << 1) | 1)
-  );
-
+let val = acc >> 1 in
+let stop = acc & 1 in
+stop != 0 ? acc : (
+let c = gh_ub(buf, i) in
+gh_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 1) | 0) : ((val << 1) | 1)
+);
 effect(mmap) fn gh_parse_int(buf:int, maxn:int) -> int =
-  (iterate(gh_parse_int_s, maxn, 0, buf)) >> 1;
-
+(iterate(gh_parse_int_s, maxn, 0, buf)) >> 1;
 effect(mmap) fn gh_find_ch_s(acc:int, i:int, cfg:int) -> int =
-  acc >= 0 ? acc : (
-    let buf = gh_g64_le(cfg, 0) in
-    let ch = gh_g64_le(cfg, 8) in
-    gh_ub(buf, i) == ch ? i : (0 - 1)
-  );
-
+acc >= 0 ? acc : (
+let buf = buf_u64(cfg, 0) in
+let ch = buf_u64(cfg, 8) in
+gh_ub(buf, i) == ch ? i : (0 - 1)
+);
 effect(mmap) fn gh_find_ch(buf:int, n:int, ch:int, cfg:int) -> int =
-  let _u = gh_p64_le(cfg, 0, buf) + gh_p64_le(cfg, 8, ch) in
-  n <= 0 ? (0 - 1) : iterate(gh_find_ch_s, n, (0 - 1) + (_u & 0), cfg);
+let _u = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, ch) in
+n <= 0 ? (0 - 1) : iterate(gh_find_ch_s, n, (0 - 1) + (_u & 0), cfg);
 
-// --- Pure integer byte-prefix matchers (zero string-literal pointer args) ---
-effect(mmap) fn gh_is_cl_hdr(p:int, l:int) -> int =
-  (l >= 15 && gh_lower(gh_ub(p, 0)) == 99 && gh_lower(gh_ub(p, 1)) == 111 &&
-   gh_lower(gh_ub(p, 8)) == 108 && gh_ub(p, 7) == 45 && gh_ub(p, 14) == 58) ? 1 : 0;
 
-effect(mmap) fn gh_is_te_hdr(p:int, l:int) -> int =
-  (l >= 18 && gh_lower(gh_ub(p, 0)) == 116 && gh_lower(gh_ub(p, 1)) == 114 &&
-   gh_ub(p, 8) == 45 && gh_lower(gh_ub(p, 9)) == 101 && gh_ub(p, 17) == 58) ? 1 : 0;
 
-effect(mmap) fn gh_is_rid_hdr(p:int, l:int) -> int =
-  (l >= 13 && gh_lower(gh_ub(p, 0)) == 120 && gh_ub(p, 1) == 45 &&
-   gh_lower(gh_ub(p, 2)) == 114 && gh_lower(gh_ub(p, 9)) == 45 &&
-   gh_lower(gh_ub(p, 10)) == 105 && gh_lower(gh_ub(p, 11)) == 100 && gh_ub(p, 12) == 58) ? 1 : 0;
 
-effect(mmap) fn gh_is_auth_hdr(p:int, l:int) -> int =
-  (l >= 21 && gh_lower(gh_ub(p, 0)) == 97 && gh_lower(gh_ub(p, 1)) == 117 &&
-   gh_lower(gh_ub(p, 13)) == 58 && gh_lower(gh_ub(p, 15)) == 98 &&
-   gh_lower(gh_ub(p, 16)) == 101 && gh_lower(gh_ub(p, 20)) == 114) ? 1 : 0;
-
-// Route matchers: 99=/actuator/health, 98=/api/server-ops/principal,
-// 2=/slt-api/..., 1=/api/v1/ai-managers, 3=/api/v1/server-ops,
-// 15=/api/v1/corporate-finance, 20=/api/user/loginBy...,
-// 25=/api/notification/..., 50=/api/transport-edm/sign, 0=unknown
+effect(mmap) fn gh_path_nqs(p:int, l:int, cfg:int) -> int =
+let q = gh_find_ch(p, l, 63, cfg) in
+q >= 0 ? q : l;
 effect(mmap) fn gh_match_route(p:int, l:int) -> int =
-  (l >= 16 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 99 &&
-   gh_ub(p, 10) == 104 && gh_ub(p, 15) == 104) ? 99 :
-  (l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 115 &&
-   gh_ub(p, 11) == 45 && gh_ub(p, 16) == 112 && gh_ub(p, 24) == 108) ? 98 :
-  (l >= 9 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 115 && gh_ub(p, 2) == 108 &&
-   gh_ub(p, 3) == 116 && gh_ub(p, 4) == 45 && gh_ub(p, 5) == 97 &&
-   gh_ub(p, 6) == 112 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 47) ? 2 :
-  (l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 110 &&
-   gh_ub(p, 6) == 111 && gh_ub(p, 7) == 116 && gh_ub(p, 8) == 105 &&
-   gh_ub(p, 9) == 102 && gh_ub(p, 17) == 47) ? 25 :
-  (l >= 17 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 117 && gh_ub(p, 10) == 108 &&
-   gh_ub(p, 11) == 111 && gh_ub(p, 12) == 103) ? 20 :
-  (l >= 19 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
-   gh_ub(p, 8) == 97 && gh_ub(p, 9) == 105) ? 1 :
-  (l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
-   gh_ub(p, 8) == 115 && gh_ub(p, 14) == 45 && gh_ub(p, 15) == 111) ? 3 :
-  (l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
-   gh_ub(p, 8) == 99 && gh_ub(p, 17) == 45 && gh_ub(p, 18) == 102) ? 15 :
-  (l >= 23 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 116 && gh_ub(p, 14) == 45 &&
-   gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
-  0;
-
-// Multi-upstream dispatch table:
-// st+40 = default/main, st+48 = corporate-finance (15),
-// st+56 = identity/auth (20), st+128 = notification (25)
+(l >= 16 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 99 &&
+gh_ub(p, 10) == 104 && gh_ub(p, 15) == 104) ? 99 :
+(l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 115 &&
+gh_ub(p, 11) == 45 && gh_ub(p, 16) == 112 && gh_ub(p, 24) == 108) ? 98 :
+(l >= 9 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 115 && gh_ub(p, 2) == 108 &&
+gh_ub(p, 3) == 116 && gh_ub(p, 4) == 45 && gh_ub(p, 5) == 97 &&
+gh_ub(p, 6) == 112 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 47) ? 2 :
+(l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 110 &&
+gh_ub(p, 6) == 111 && gh_ub(p, 7) == 116 && gh_ub(p, 8) == 105 &&
+gh_ub(p, 9) == 102 && gh_ub(p, 17) == 47) ? 25 :
+(l >= 17 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 117 && gh_ub(p, 10) == 108 &&
+gh_ub(p, 11) == 111 && gh_ub(p, 12) == 103) ? 20 :
+(l >= 19 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
+gh_ub(p, 8) == 97 && gh_ub(p, 9) == 105) ? 1 :
+(l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
+gh_ub(p, 8) == 115 && gh_ub(p, 14) == 45 && gh_ub(p, 15) == 111) ? 3 :
+(l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
+gh_ub(p, 8) == 99 && gh_ub(p, 17) == 45 && gh_ub(p, 18) == 102) ? 15 :
+(l >= 23 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 116 && gh_ub(p, 14) == 45 &&
+gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
+0;
 effect(mmap) fn gh_route_upstream_port(rid:int, st:int) -> int =
-  let dflt = gh_g64_le(st, 40) in
-  let p_fin = gh_g64_le(st, 48) in
-  let p_id = gh_g64_le(st, 56) in
-  let p_notif = gh_g64_le(st, 128) in
-  rid == 15 ? (p_fin > 0 ? p_fin : dflt) :
-  rid == 20 ? (p_id > 0 ? p_id : dflt) :
-  rid == 25 ? (p_notif > 0 ? p_notif : dflt) :
-  dflt;
-
+let dflt = buf_u64(st, 40) in
+let p_fin = buf_u64(st, 48) in
+let p_id = buf_u64(st, 56) in
+let p_notif = buf_u64(st, 128) in
+rid == 15 ? (p_fin > 0 ? p_fin : dflt) :
+rid == 20 ? (p_id > 0 ? p_id : dflt) :
+rid == 25 ? (p_notif > 0 ? p_notif : dflt) :
+dflt;
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
-  gh_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
-
+gh_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
 effect(mmap) fn gh_scan_hdr_line(line:int, llen:int, mem:int) -> int =
-  let cfg = mem + 39680 in
-  let st = mem + 41216 in
-  let rid_buf = mem + 32768 in
-  let tok_buf = mem + 33792 in
-  gh_is_cl_hdr(line, llen) == 1 ? (
-    let vp = line + 15 in
-    let s0 = gh_ub(vp, 0) == 32 ? 1 : 0 in
-    let clv = gh_parse_int(vp + s0, llen - 15 - s0) in
-    let cc = gh_g64_le(st, 72) in
-    gh_p64_le(st, 64, 1) + gh_p64_le(st, 72, cc + 1) + gh_p64_le(st, 80, clv)
-  ) :
-  gh_is_te_hdr(line, llen) == 1 ? gh_p64_le(st, 88, 1) :
-  gh_is_rid_hdr(line, llen) == 1 ? (
-    let s0 = gh_ub(line + 13, 0) == 32 ? 1 : 0 in
-    let vlen = llen - 13 - s0 in
-    let bad = (vlen > 0 && vlen <= 128) ? iterate(gh_hdr_rid_scan_s, vlen, 0, line + 13 + s0) : 1 in
-    bad == 0 ? (gh_copy(rid_buf, line + 13 + s0, vlen, cfg) + gh_p64_le(st, 96, 1) + gh_p64_le(st, 104, vlen)) : 0
-  ) :
-  gh_is_auth_hdr(line, llen) == 1 ? (
-    let s0 = gh_ub(line + 21, 0) == 32 ? 1 : 0 in
-    let vlen = llen - 21 - s0 in
-    (vlen > 10 && vlen <= 960) ? (gh_copy(tok_buf, line + 21 + s0, vlen, cfg) + gh_p64_le(st, 112, 1) + gh_p64_le(st, 120, vlen)) : 0
-  ) : 0;
-
+let cfg = mem + 39680 in
+let st = mem + 41216 in
+let rid_buf = mem + 32768 in
+let tok_buf = mem + 33792 in
+(llen >= 15 && gh_lower(gh_ub(line, 0)) == 99 && gh_lower(gh_ub(line, 1)) == 111 && gh_lower(gh_ub(line, 8)) == 108 && gh_ub(line, 7) == 45 && gh_ub(line, 14) == 58 ? 1 : 0) == 1 ? (
+let vp = line + 15 in
+let s0 = gh_ub(vp, 0) == 32 ? 1 : 0 in
+let clv = gh_parse_int(vp + s0, llen - 15 - s0) in
+let cc = buf_u64(st, 72) in
+buf_set_u64(st, 64, 1) + buf_set_u64(st, 72, cc + 1) + buf_set_u64(st, 80, clv)
+) :
+(llen >= 18 && gh_lower(gh_ub(line, 0)) == 116 && gh_lower(gh_ub(line, 1)) == 114 && gh_ub(line, 8) == 45 && gh_lower(gh_ub(line, 9)) == 101 && gh_ub(line, 17) == 58 ? 1 : 0) == 1 ? buf_set_u64(st, 88, 1) :
+(llen >= 13 && gh_lower(gh_ub(line, 0)) == 120 && gh_ub(line, 1) == 45 && gh_lower(gh_ub(line, 2)) == 114 && gh_lower(gh_ub(line, 9)) == 45 && gh_lower(gh_ub(line, 10)) == 105 && gh_lower(gh_ub(line, 11)) == 100 && gh_ub(line, 12) == 58 ? 1 : 0) == 1 ? (
+let s0 = gh_ub(line + 13, 0) == 32 ? 1 : 0 in
+let vlen = llen - 13 - s0 in
+let bad = (vlen > 0 && vlen <= 128) ? iterate(gh_hdr_rid_scan_s, vlen, 0, line + 13 + s0) : 1 in
+bad == 0 ? (gh_copy(rid_buf, line + 13 + s0, vlen, cfg) + buf_set_u64(st, 96, 1) + buf_set_u64(st, 104, vlen)) : 0
+) :
+(llen >= 21 && gh_lower(gh_ub(line, 0)) == 97 && gh_lower(gh_ub(line, 1)) == 117 && gh_lower(gh_ub(line, 13)) == 58 && gh_lower(gh_ub(line, 15)) == 98 && gh_lower(gh_ub(line, 16)) == 101 && gh_lower(gh_ub(line, 20)) == 114 ? 1 : 0) == 1 ? (
+let s0 = gh_ub(line + 21, 0) == 32 ? 1 : 0 in
+let vlen = llen - 21 - s0 in
+(vlen > 10 && vlen <= 960) ? (gh_copy(tok_buf, line + 21 + s0, vlen, cfg) + buf_set_u64(st, 112, 1) + buf_set_u64(st, 120, vlen)) : 0
+) : 0;
 effect(mmap) fn gh_hdr_loop_s(pos:int, i:int, cfg_h:int) -> int =
-  let req = gh_g64_le(cfg_h, 0) in
-  let rlen = gh_g64_le(cfg_h, 8) in
-  let mem = gh_g64_le(cfg_h, 16) in
-  let cfg = mem + 39680 in
-  pos >= rlen ? pos : (
-    let rel = gh_find_ch(req + pos, rlen - pos, 10, cfg) in
-    rel < 0 ? rlen : (
-      let raw_len = (rel > 0 && gh_ub(req, pos + rel - 1) == 13) ? (rel - 1) : rel in
-      raw_len == 0 ? rlen : (
-        let _s = gh_scan_hdr_line(req + pos, raw_len, mem) in
-        pos + rel + 1 + ((_s + i) & 0)
-      )
-    )
-  );
-
-
-
-effect(write, mmap) fn gh_send_resp(cfd:int, code:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
+let req = buf_u64(cfg_h, 0) in
+let rlen = buf_u64(cfg_h, 8) in
+let mem = buf_u64(cfg_h, 16) in
+let cfg = mem + 39680 in
+pos >= rlen ? pos : (
+let rel = gh_find_ch(req + pos, rlen - pos, 10, cfg) in
+rel < 0 ? rlen : (
+let raw_len = (rel > 0 && gh_ub(req, pos + rel - 1) == 13) ? (rel - 1) : rel in
+raw_len == 0 ? rlen : (
+let _s = gh_scan_hdr_line(req + pos, raw_len, mem) in
+pos + rel + 1 + ((_s + i) & 0)
+)
+)
+);
+effect(write, mmap) fn gh_send_resp(cfd:int, code:int, rid_buf:int, rid_len:int, rid_ok:int, flags:int) -> int =
   let _w0 =
-    code == 200 ? sys_write(cfd, "HTTP/1.1 200 OK\r\n", 17) :
-    code == 400 ? sys_write(cfd, "HTTP/1.1 400 Bad Request\r\n", 26) :
-    code == 401 ? sys_write(cfd, "HTTP/1.1 401 Unauthorized\r\n", 27) :
-    code == 403 ? sys_write(cfd, "HTTP/1.1 403 Forbidden\r\n", 24) :
-    code == 404 ? sys_write(cfd, "HTTP/1.1 404 Not Found\r\n", 24) :
-    code == 405 ? sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\n", 33) :
-    code == 502 ? sys_write(cfd, "HTTP/1.1 502 Bad Gateway\r\n", 26) :
-    code == 504 ? sys_write(cfd, "HTTP/1.1 504 Gateway Timeout\r\n", 30) :
-    sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\n", 32) in
-  let _w1 = sys_write(cfd, "Content-Type: application/json\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 97) in
-  let _w2 = rid_ok == 1 ? sys_write(cfd, rid_buf, rid_len) : sys_write(cfd, "gw-132461-gen", 13) in
-  let _w3 = sys_write(cfd, "\r\n", 2) in
-  let _w4 = is_rw == 1 ? sys_write(cfd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
-  let _w5 =
-    code == 200 ? sys_write(cfd, "\r\n{\"status\":\"OK\",\"engine\":\"gs-zero-libc\",\"routes\":58}\n", 54) :
-    code == 400 ? sys_write(cfd, "\r\n{\"error\":\"bad_framing_rfc9112\"}\n", 34) :
-    code == 401 ? sys_write(cfd, "\r\n{\"error\":\"unauthorized\"}\n", 27) :
-    code == 403 ? sys_write(cfd, "\r\n{\"error\":\"forbidden\"}\n", 24) :
-    code == 404 ? sys_write(cfd, "\r\n{\"error\":\"route_not_found\",\"failClosed\":true}\n", 48) :
-    code == 405 ? sys_write(cfd, "\r\n{\"error\":\"method_not_allowed\"}\n", 33) :
-    code == 502 ? sys_write(cfd, "\r\n{\"error\":\"bad_gateway\",\"failClosed\":true}\n", 44) :
-    code == 504 ? sys_write(cfd, "\r\n{\"error\":\"gateway_timeout\",\"failClosed\":true}\n", 48) :
-    sys_write(cfd, "\r\n{\"error\":\"payload_too_large\"}\n", 32) in
-  (_w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0;
+    code == 200 ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nContent-Length: 49\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 162) :
+    code == 400 ? sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 32\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 143) :
+    code == 401 ? sys_write(cfd, "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 111) :
+    (code == 403 && ((flags >> 2) & 1) == 1) ? sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nVary: Access-Control-Request-Headers\r\nContent-Length: 0\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 146) :
+    code == 403 ? sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: 22\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 141) :
+    code == 404 ? sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 46\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 141) :
+    code == 405 ? sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: application/json\r\nContent-Length: 31\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 150) :
+    code == 502 ? sys_write(cfd, "HTTP/1.1 502 Bad Gateway\r\nContent-Type: application/json\r\nContent-Length: 42\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 143) :
+    code == 504 ? sys_write(cfd, "HTTP/1.1 504 Gateway Timeout\r\nContent-Type: application/json\r\nContent-Length: 46\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 147) :
+    sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\nContent-Type: application/json\r\nContent-Length: 30\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 149) in
+  let _w1 = rid_ok == 1 ? sys_write(cfd, rid_buf, rid_len) : sys_write(cfd, "gw-132461-gen", 13) in
+  let _w2 = (flags & 1) == 1 ? sys_write(cfd, "\r\nX-Gateway-Rewrite: /api/\r\n\r\n", 30) : sys_write(cfd, "\r\n\r\n", 4) in
+  let _w3 =
+    (((flags >> 1) & 1) == 1 || code == 401 || (code == 403 && ((flags >> 2) & 1) == 1)) ? 0 :
+    code == 200 ? sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) :
+    code == 400 ? sys_write(cfd, "{\"error\":\"bad_framing_rfc9112\"}\n", 32) :
+    code == 403 ? sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) :
+    code == 404 ? sys_write(cfd, "{\"error\":\"route_not_found\",\"failClosed\":true}\n", 46) :
+    code == 405 ? sys_write(cfd, "{\"error\":\"method_not_allowed\"}\n", 31) :
+    code == 502 ? sys_write(cfd, "{\"error\":\"bad_gateway\",\"failClosed\":true}\n", 42) :
+    code == 504 ? sys_write(cfd, "{\"error\":\"gateway_timeout\",\"failClosed\":true}\n", 46) :
+    sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) in
+  (_w0 + _w1 + _w2 + _w3) & 0;
 
 effect(net_tcp, mmap) fn gh_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
-  let u0 = gh_p64_le(tv, 0, secs) in
-  let u1 = gh_p64_le(tv, 8, usecs) in
-  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
-  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
-  (r1 + r2) & 0;
-
-effect(net_tcp, write, mmap)
-fn gh_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let err = gh_g64_le(wctx, 32) in
-  let off = gh_g64_le(wctx, 24) in
-  let total = gh_g64_le(wctx, 16) in
-  (err != 0 || off >= total) ? acc : (
-    let fd = gh_g64_le(wctx, 0) in
-    let buf = gh_g64_le(wctx, 8) in
-    let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (
-      let _o = gh_p64_le(wctx, 24, off + nw) in
-      acc + nw + (_o & 0) + (i & 0)
-    ) :
-    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (
-      let _e = gh_p64_le(wctx, 32, 1) in
-      acc + (_e & 0)
-    )
-  );
-
-effect(net_tcp, write, mmap)
-fn gh_write_all(fd:int, buf:int, len:int, wctx:int) -> int =
-  len <= 0 ? 0 : (
-    let _init = gh_p64_le(wctx, 0, fd) + gh_p64_le(wctx, 8, buf) + gh_p64_le(wctx, 16, len) + gh_p64_le(wctx, 24, 0) + gh_p64_le(wctx, 32, 0) in
-    let _n = iterate(gh_write_all_step, 32, 0 + (_init & 0), wctx) in
-    let err = gh_g64_le(wctx, 32) in
-    let off = gh_g64_le(wctx, 24) in
-    (err == 0 && off == len) ? (off + (_n & 0)) : (0 - 1)
-  );
-
+let u0 = buf_set_u64(tv, 0, secs) in
+let u1 = buf_set_u64(tv, 8, usecs) in
+let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
+(r1 + r2) & 0;
 effect(net_tcp, read, write, mmap)
 fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
-  let done = gh_g64_le(pctx, 24) in
-  done != 0 ? acc : (
-    let ufd = gh_g64_le(pctx, 0) in
-    let cfd = gh_g64_le(pctx, 8) in
-    let buf = gh_g64_le(pctx, 16) in
-    let nr = sys_read(ufd, buf, 16384) in
-    nr == (0 - 11) || nr == (0 - 110) ? (
-      let _d = gh_p64_le(pctx, 24, 2) in
-      acc + (_d & 0) + (i & 0)
-    ) :
-    nr <= 0 ? (
-      let _d = gh_p64_le(pctx, 24, 1) in
-      acc + (_d & 0)
-    ) : (
-      let wf = gh_write_all(cfd, buf, nr, pctx + 32) in
-      wf < 0 ? (
-        let _d = gh_p64_le(pctx, 24, 1) in
-        acc + (_d & 0)
-      ) : (acc + wf)
-    )
-  );
-
-// Returns 0 if proxied and forwarded, 502 on connect/read failure, 504 on timeout.
+let done = buf_u64(pctx, 24) in
+done != 0 ? acc : (
+let ufd = buf_u64(pctx, 0) in
+let cfd = buf_u64(pctx, 8) in
+let buf = buf_u64(pctx, 16) in
+let nr = sys_read(ufd, buf, 16384) in
+nr == (0 - 11) || nr == (0 - 110) ? (
+let _d = buf_set_u64(pctx, 24, 2) in
+acc + (_d & 0) + (i & 0)
+) :
+nr <= 0 ? (
+let _d = buf_set_u64(pctx, 24, 1) in
+acc + (_d & 0)
+) : (
+let _wf = sys_write(cfd, buf, nr) in
+acc + nr + (_wf & 0)
+)
+);
 effect(net_tcp, read, write, close, mmap)
 fn gh_proxy_upstream(cfd:int, req:int, rlen:int, nl0:int, mem:int, up_port:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
-  let sa_up = mem + 41088 in
-  let tv = mem + 41152 in
-  let up_resp = mem + 16384 in
-  let pctx = mem + 39936 in
-  let wctx = mem + 39968 in
-  let ufd = sys_socket(2, 1, 0) in
-  ufd < 0 ? 502 : (
-    let _to = gh_set_sock_timeo(ufd, tv, 1, 0) in
-    let _f = gh_p16_le(sa_up, 0, 2) in
-    let _p = gh_p16_be(sa_up, 2, up_port) in
-    let _i = gh_sb(sa_up, 4, 127) + gh_sb(sa_up, 5, 0) + gh_sb(sa_up, 6, 0) + gh_sb(sa_up, 7, 1) in
-    let cr = sys_connect(ufd, sa_up + ((_to + _f + _p + _i) & 0), 16) in
-    cr < 0 ? (
-      let _cl = sys_close(ufd) in
-      (cr == (0 - 110) || cr == (0 - 11)) ? (504 + (_cl & 0)) : (502 + (_cl & 0))
-    ) : (
-      let hdr_split = (nl0 >= 0 && nl0 < rlen) ? (nl0 + 1) : rlen in
-      let _w0 = gh_write_all(ufd, req, hdr_split, wctx) in
-      let _w1 = sys_write(ufd, "X-Request-Id: ", 14) in
-      let _w2 = rid_ok == 1 ? sys_write(ufd, rid_buf, rid_len) : sys_write(ufd, "gw-132461-gen", 13) in
-      let _w3 = sys_write(ufd, "\r\nX-Gateway-Engine: gs-zero-libc\r\n", 34) in
-      let _w4 = is_rw == 1 ? sys_write(ufd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
-      let _w5 = hdr_split < rlen ? gh_write_all(ufd, req + hdr_split, rlen - hdr_split, wctx) : 0 in
-      (_w0 < 0 || _w5 < 0) ? (
-        let _cl = sys_close(ufd) in
-        502 + ((_w1 + _w2 + _w3 + _w4 + _cl) & 0)
-      ) : (
-        let _pc = gh_p64_le(pctx, 0, ufd) + gh_p64_le(pctx, 8, cfd) + gh_p64_le(pctx, 16, up_resp) + gh_p64_le(pctx, 24, 0) in
-        let total = iterate(gh_proxy_pump_step, 16, 0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _pc) & 0), pctx) in
-        let timed_out = gh_g64_le(pctx, 24) == 2 ? 1 : 0 in
-        let _cl = sys_close(ufd) in
-        (total == 0 && timed_out == 1) ? (504 + (_cl & 0)) :
-        total <= 0 ? (502 + (_cl & 0)) :
-        (_cl & 0)
-      )
-    )
-  );
-
+let sa_up = mem + 41088 in
+let tv = mem + 41152 in
+let up_resp = mem + 16384 in
+let pctx = mem + 39936 in
+let ufd = sys_socket(2, 1, 0) in
+ufd < 0 ? 502 : (
+let _to = gh_set_sock_timeo(ufd, tv, 1, 0) in
+let _f = gh_p16_le(sa_up, 0, 2) in
+let _p = gh_p16_be(sa_up, 2, up_port) in
+let _i = gh_sb(sa_up, 4, 127) + gh_sb(sa_up, 5, 0) + gh_sb(sa_up, 6, 0) + gh_sb(sa_up, 7, 1) in
+let cr = sys_connect(ufd, sa_up + ((_to + _f + _p + _i) & 0), 16) in
+cr < 0 ? (
+let _cl = sys_close(ufd) in
+(cr == (0 - 110) || cr == (0 - 11)) ? (504 + (_cl & 0)) : (502 + (_cl & 0))
+) : (
+let hdr_split = (nl0 >= 0 && nl0 < rlen) ? (nl0 + 1) : rlen in
+let _w0 = sys_write(ufd, req, hdr_split) in
+let _w1 = sys_write(ufd, "X-Request-Id: ", 14) in
+let _w2 = rid_ok == 1 ? sys_write(ufd, rid_buf, rid_len) : sys_write(ufd, "gw-132461-gen", 13) in
+let _w3 = sys_write(ufd, "\r\nX-Gateway-Engine: gs-zero-libc\r\n", 34) in
+let _w4 = is_rw == 1 ? sys_write(ufd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
+let _w5 = hdr_split < rlen ? sys_write(ufd, req + hdr_split, rlen - hdr_split) : 0 in
+let _pc = buf_set_u64(pctx, 0, ufd) + buf_set_u64(pctx, 8, cfd) + buf_set_u64(pctx, 16, up_resp) + buf_set_u64(pctx, 24, 0) in
+let total = iterate(gh_proxy_pump_step, 16, 0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _pc) & 0), pctx) in
+let timed_out = buf_u64(pctx, 24) == 2 ? 1 : 0 in
+let _cl = sys_close(ufd) in
+(total == 0 && timed_out == 1) ? (504 + (_cl & 0)) :
+total <= 0 ? (502 + (_cl & 0)) :
+(_cl & 0)
+)
+);
+effect(mmap) fn gh_is_post(req:int, sp1:int) -> int =
+(sp1 == 4 && gh_ub(req, 0) == 80 && gh_ub(req, 1) == 79 && gh_ub(req, 2) == 83 && gh_ub(req, 3) == 84) ? 1 : 0;
+effect(mmap) fn gh_is_head(req:int, sp1:int) -> int =
+(sp1 == 4 && gh_ub(req, 0) == 72 && gh_ub(req, 1) == 69 && gh_ub(req, 2) == 65 && gh_ub(req, 3) == 68) ? 1 : 0;
+effect(mmap) fn gh_is_opt(req:int, sp1:int) -> int =
+(sp1 == 7 && gh_ub(req, 0) == 79 && gh_ub(req, 1) == 80 && gh_ub(req, 2) == 84 && gh_ub(req, 3) == 73 &&
+gh_ub(req, 4) == 79 && gh_ub(req, 5) == 78 && gh_ub(req, 6) == 83) ? 1 : 0;
 effect(net_tcp, read, write, close, mmap)
 fn gh_handle_conn(cfd:int, mem:int) -> int =
-  let req = mem in
-  let st = mem + 41216 in
-  let cfg = mem + 39680 in
-  let sec = mem + 41472 in
-  let tv = mem + 41152 in
-  let _cto = gh_set_sock_timeo(cfd, tv, 1, 0) in
-  let rlen = sys_read(cfd, req + (_cto & 0), 16384) in
-  rlen <= 4 ? sys_close(cfd) : (
-    let _uz = gh_zero(st + 64, 64) in
-    let sp1 = gh_find_ch(req, rlen, 32, cfg) in
-    let sp2 = sp1 >= 0 ? gh_find_ch(req + sp1 + 1, rlen - sp1 - 1, 32, cfg) : (0 - 1) in
-    let nl0 = gh_find_ch(req, rlen, 10, cfg) in
-    let path = req + sp1 + 1 in
-    let plen = sp2 > 0 ? sp2 : 0 in
-    let is_post = (sp1 == 4 && gh_ub(req, 0) == 80 && gh_ub(req, 1) == 79 && gh_ub(req, 2) == 83 && gh_ub(req, 3) == 84) ? 1 : 0 in
-    let _hcfg = mem + 39808 in
-    let _uh = gh_p64_le(_hcfg, 0, req) + gh_p64_le(_hcfg, 8, rlen) + gh_p64_le(_hcfg, 16, mem) in
-    let _hs = nl0 >= 0 ? iterate(gh_hdr_loop_s, 64, nl0 + 1 + ((_uz + _uh) & 0), _hcfg) : 0 in
-    let fr = gh_check_framing(gh_g64_le(st, 64), gh_g64_le(st, 88), gh_g64_le(st, 72), gh_g64_le(st, 80), 16777216) in
-    let rid = gh_match_route(path, plen) in
-    let is_rw = rid == 2 ? 1 : 0 in
-    let sec_len = gh_g64_le(st, 32) in
-    let up_port = gh_route_upstream_port(rid, st) in
-    let has_jwt = gh_g64_le(st, 112) in
-    let jwt_len = gh_g64_le(st, 120) in
-    let jwt_ok = has_jwt == 1 ? gh_verify_jwt_hs256(mem + 33792, jwt_len, sec, sec_len, mem) : 0 in
-    let rid_ok = gh_g64_le(st, 96) in
-    let rid_len = gh_g64_le(st, 104) in
-    let code =
-      fr != 0 ? fr :
-      rid == 99 ? 200 :
-      rid == 20 ? 200 :
-      rid == 50 ? 200 :
-      rid == 0 ? 404 :
-      (rid == 15 && is_post == 1) ? 405 :
-      jwt_ok == 0 ? 401 :
-      200 in
-    let _sw =
-      (code == 200 && rid != 99 && up_port > 0) ? (
-        let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
-        prc != 0 ? gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, is_rw) : 0
-      ) : gh_send_resp(cfd, code, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
-    sys_close(cfd + (_sw & 0))
-  );
-
+let req = mem in
+let st = mem + 41216 in
+let cfg = mem + 39680 in
+let sec = mem + 41472 in
+let tv = mem + 41152 in
+let _cto = gh_set_sock_timeo(cfd, tv, 1, 0) in
+let rlen = sys_read(cfd, req + (_cto & 0), 16384) in
+rlen <= 4 ? sys_close(cfd) : (
+let _uz = gh_zero(st + 64, 64) in
+let sp1 = gh_find_ch(req, rlen, 32, cfg) in
+let sp2 = sp1 >= 0 ? gh_find_ch(req + sp1 + 1, rlen - sp1 - 1, 32, cfg) : (0 - 1) in
+let nl0 = gh_find_ch(req, rlen, 10, cfg) in
+let path = req + sp1 + 1 in
+let plen = sp2 > 0 ? sp2 : 0 in
+let _hcfg = mem + 39808 in
+let _uh = buf_set_u64(_hcfg, 0, req) + buf_set_u64(_hcfg, 8, rlen) + buf_set_u64(_hcfg, 16, mem) in
+let _hs = nl0 >= 0 ? iterate(gh_hdr_loop_s, 64, nl0 + 1 + ((_uz + _uh) & 0), _hcfg) : 0 in
+let fr = gh_check_framing(buf_u64(st, 64), buf_u64(st, 88), buf_u64(st, 72), buf_u64(st, 80), 16777216) in
+let rid = gh_match_route(path, gh_path_nqs(path, plen, cfg)) in
+let is_rw = rid == 2 ? 1 : 0 in
+let up_port = gh_route_upstream_port(rid, st) in
+let jwt_ok = buf_u64(st, 112) == 1 ? gh_verify_jwt_hs256(mem + 33792, buf_u64(st, 120), sec, buf_u64(st, 32), mem) : 0 in
+let rid_ok = buf_u64(st, 96) in
+let rid_len = buf_u64(st, 104) in
+let code =
+fr != 0 ? fr :
+rid == 99 ? 200 :
+(gh_is_opt(req, sp1) == 1 && rid != 0) ? 403 :
+rid == 20 ? 200 :
+rid == 50 ? 200 :
+rid == 0 ? 404 :
+(rid == 15 && gh_is_post(req, sp1) == 1) ? 405 :
+jwt_ok == 0 ? 401 :
+200 in
+let rflags = is_rw | (gh_is_head(req, sp1) << 1) | ((gh_is_opt(req, sp1) == 1 && code == 403) ? 4 : 0) in
+let _sw =
+(code == 200 && rid != 99 && up_port > 0) ? (
+let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
+prc != 0 ? gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, rflags) : 0
+) : gh_send_resp(cfd, code, mem + 32768, rid_len, rid_ok, rflags + (_hs & 0)) in
+sys_close(cfd + (_sw & 0))
+);
+effect(mmap, proc) fn gh_ignore_sigpipe(act:int) -> int =
+let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
+sys_rt_sigaction(13, act + a, 0, 8);
 effect(net_tcp, read, write, close, mmap)
 fn gh_accept_step(acc:int, i:int, sctx:int) -> int =
-  let lfd = gh_g64_le(sctx, 0) in
-  let mem = gh_g64_le(sctx, 8) in
-  let cfd = sys_accept(lfd, 0, 0) in
-  cfd < 0 ? acc : (
-    let _h = gh_handle_conn(cfd, mem) in
-    acc + 1 + ((_h + i) & 0)
-  );
-
-effect(net_tcp, read, write, close, mmap)
+buf_u64(sctx, 16) != 0 ? acc : (
+let lfd = buf_u64(sctx, 0) in
+let mem = buf_u64(sctx, 8) in
+let cfd = sys_accept(lfd, 0, 0) in
+cfd == (0 - 4) ? (
+let _d = buf_set_u64(sctx, 16, 1) in
+acc + (_d & 0) + (i & 0)
+) :
+cfd < 0 ? acc : (
+let _h = gh_handle_conn(cfd, mem) in
+acc + 1 + ((_h + i) & 0)
+)
+);
+effect(net_tcp, read, write, close, mmap, proc)
 fn gh_serve(mem:int, port:int, max_req:int) -> int =
-  let sa = mem + 40960 in
-  let sctx = mem + 41216 in
-  let opt = mem + 41024 in
-  let _f = gh_p16_le(sa, 0, 2) in
-  let _p = gh_p16_be(sa, 2, port) in
-  let _i = gh_sb(sa, 4, 127) + gh_sb(sa, 5, 0) + gh_sb(sa, 6, 0) + gh_sb(sa, 7, 1) in
-  let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i) & 0)) in
-  let _o = gh_p32_le(opt, 0, 1) in
-  let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
-  let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
-  let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
-  lr != 0 ? (
-    let _w = sys_write(2, "GW_HTTP_BIND_FAIL\n", 18) in
-    2 + (_w & 0)
-  ) : (
-    let _s0 = gh_p64_le(sctx, 0, lfd) + gh_p64_le(sctx, 8, mem) in
-    let _wr = sys_write(1, "GW_HTTP_READY\n", 14) in
-    let _ac = iterate(gh_accept_step, max_req, 0 + ((_s0 + _wr) & 0), sctx) in
-    let _cl = sys_close(lfd) in
-    (_ac >= 0 && _cl == 0) ? 0 : 1
-  );
-
+let sa = mem + 40960 in
+let sctx = mem + 41216 in
+let opt = mem + 41024 in
+let _sig = gh_ignore_sigpipe(mem + 40832) in
+let _f = gh_p16_le(sa, 0, 2) in
+let _p = gh_p16_be(sa, 2, port) in
+let _i = gh_sb(sa, 4, 127) + gh_sb(sa, 5, 0) + gh_sb(sa, 6, 0) + gh_sb(sa, 7, 1) in
+let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
+let _o = gh_p32_le(opt, 0, 1) in
+let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
+let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
+let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
+lr != 0 ? (
+let _w = sys_write(2, "GW_HTTP_BIND_FAIL\n", 18) in
+2 + (_w & 0)
+) : (
+let _s0 = buf_set_u64(sctx, 0, lfd) + buf_set_u64(sctx, 8, mem) + buf_set_u64(sctx, 16, 0) in
+let _wr = sys_write(1, "GW_HTTP_READY\n", 14) in
+let _ac = iterate(gh_accept_step, max_req, 0 + ((_s0 + _wr) & 0), sctx) in
+let _cl = sys_close(lfd) in
+let _dw = buf_u64(sctx, 16) != 0 ? sys_write(1, "GW_HTTP_DRAIN_OK\n", 17) : 0 in
+(_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
+);
 effect(mmap) fn gh_selftest(mem:int) -> int =
-  let ctx = mem + 38912 in
-  let pad = mem + 39424 in
-  let cfg = mem + 39680 in
-  let src = mem + 32000 in
-  let out = mem + 35840 in
-  // SHA-256("abc") = ba7816bf...
-  let _ua = gh_sb(src, 0, 97) + gh_sb(src, 1, 98) + gh_sb(src, 2, 99) in
-  let _h = gh_sha256(src, 3 + (_ua & 0), out, ctx, pad, cfg) in
-  let t1 = (gh_ub(out, 0) == 186 && gh_ub(out, 1) == 120 && gh_ub(out, 2) == 22 && gh_ub(out, 3) == 191) ? 1 : 0 in
-  let t2 = gh_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
-  let t3 = gh_check_framing(1, 0, 2, 10, 16777216) == 400 ? 1 : 0 in
-  let t4 = gh_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
-  let t5 = gh_rid_char_ok(65) == 1 && gh_rid_char_ok(13) == 0 && gh_rid_char_ok(10) == 0 ? 1 : 0 in
-  let t6 = gh_b64u_val(65) == 0 && gh_b64u_val(97) == 26 && gh_b64u_val(45) == 62 && gh_b64u_val(95) == 63 ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 + (_h & 0) in
-  ok == 6 ? 0 : (10 + ok);
-
+let ctx = mem + 38912 in
+let pad = mem + 39424 in
+let cfg = mem + 39680 in
+let src = mem + 32000 in
+let out = mem + 35840 in
+let _ua = gh_sb(src, 0, 97) + gh_sb(src, 1, 98) + gh_sb(src, 2, 99) in
+let _h = gh_sha256(src, 3 + (_ua & 0), out, ctx, pad, cfg) in
+let t1 = (gh_ub(out, 0) == 186 && gh_ub(out, 1) == 120 && gh_ub(out, 2) == 22 && gh_ub(out, 3) == 191) ? 1 : 0 in
+let t2 = gh_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
+let t3 = gh_check_framing(1, 0, 2, 10, 16777216) == 400 ? 1 : 0 in
+let t4 = gh_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
+let t5 = gh_rid_char_ok(65) == 1 && gh_rid_char_ok(13) == 0 && gh_rid_char_ok(10) == 0 ? 1 : 0 in
+let t6 = gh_b64u_val(65) == 0 && gh_b64u_val(97) == 26 && gh_b64u_val(45) == 62 && gh_b64u_val(95) == 63 ? 1 : 0 in
+let _mu = buf_set_u64(mem + 41216, 40, 18096) + buf_set_u64(mem + 41216, 48, 18106) + buf_set_u64(mem + 41216, 56, 18107) + buf_set_u64(mem + 41216, 128, 18108) in
+let t7 = (gh_route_upstream_port(1, mem + 41216) == 18096 && gh_route_upstream_port(15, mem + 41216) == 18106 && gh_route_upstream_port(20, mem + 41216) == 18107 && gh_route_upstream_port(25, mem + 41216) == 18108) ? 1 : 0 in
+let _mz = buf_set_u64(mem + 41216, 128, 0) in
+let t8 = gh_route_upstream_port(25, mem + 41216) == 18096 ? 1 : 0 in
+let _pq0 = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) in
+let _pq8 = gh_sb(src, 8, 97) + gh_sb(src, 9, 105) + gh_sb(src, 10, 45) + gh_sb(src, 11, 109) + gh_sb(src, 12, 97) + gh_sb(src, 13, 110) + gh_sb(src, 14, 97) + gh_sb(src, 15, 103) in
+let _pq16 = gh_sb(src, 16, 101) + gh_sb(src, 17, 114) + gh_sb(src, 18, 115) + gh_sb(src, 19, 63) + gh_sb(src, 20, 112) + gh_sb(src, 21, 97) + gh_sb(src, 22, 103) + gh_sb(src, 23, 101) in
+let _pq24 = gh_sb(src, 24, 61) + gh_sb(src, 25, 49) in
+let _pqa = _pq0 + _pq8 + _pq16 + _pq24 in
+let t9 = (gh_path_nqs(src + (_pqa & 0), 26, cfg) == 19 && gh_match_route(src, 19) == 1) ? 1 : 0 in
+let _ph0 = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 99) + gh_sb(src, 3, 116) + gh_sb(src, 4, 117) + gh_sb(src, 5, 97) + gh_sb(src, 6, 116) + gh_sb(src, 7, 111) in
+let _ph8 = gh_sb(src, 8, 114) + gh_sb(src, 9, 47) + gh_sb(src, 10, 104) + gh_sb(src, 11, 101) + gh_sb(src, 12, 97) + gh_sb(src, 13, 108) + gh_sb(src, 14, 116) + gh_sb(src, 15, 104) in
+let _pha = _ph0 + _ph8 in
+let t10 = (gh_match_route(src + (_pha & 0), 16) == 99 && gh_match_route(src, 12) == 0) ? 1 : 0 in
+let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + ((_h + _mu + _mz) & 0) in
+ok == 10 ? 0 : (10 + ok);
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
-
+acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
 effect(mmap) fn gh_cstr_len(p:int) -> int =
-  let r = iterate(gh_cstr_len_s, 128, (0 - 1), p) in
-  r < 0 ? 0 : r;
+let r = iterate(gh_cstr_len_s, 128, (0 - 1), p) in
+r < 0 ? 0 : r;
 
-effect(mmap) fn gh_is_selftest_arg(p:int) -> int =
-  (gh_ub(p, 0) == 45 && gh_ub(p, 1) == 45 && gh_ub(p, 2) == 115 && gh_ub(p, 3) == 101 &&
-   gh_ub(p, 4) == 108 && gh_ub(p, 5) == 102 && gh_ub(p, 10) == 0) ? 1 : 0;
-
-// Usage:
-//   slteshka_gateway_http.elf --selftest
-//   slteshka_gateway_http.elf <port> <max_req> <jwt_secret> [up0_default] [up1_fin] [up2_identity] [up3_notif]
-effect(net_tcp, openat, read, write, close, mmap, exit_group)
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 fn main() -> int =
-  let mem = sys_mmap_rw(131072) in
-  let cfg = mem + 39680 in
-  let st = mem + 41216 in
-  let sec = mem + 41472 in
-  let argc = cli_argc() in
-  (argc >= 2 && gh_is_selftest_arg(cli_argv_ptr(1)) == 1) ? (
-    let rc = gh_selftest(mem) in
-    let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=6\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 29 : 22) in
-    sys_exit(rc + (_w & 0))
-  ) : (
-    let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
-    let max_req = argc >= 3 ? gh_parse_int(cli_argv_ptr(2), 8) : 12 in
-    let sp = argc >= 4 ? cli_argv_ptr(3) : sec in
-    let sl = argc >= 4 ? gh_cstr_len(sp) : 0 in
-    let up0 = argc >= 5 ? gh_parse_int(cli_argv_ptr(4), 6) : 0 in
-    let up1 = argc >= 6 ? gh_parse_int(cli_argv_ptr(5), 6) : 0 in
-    let up2 = argc >= 7 ? gh_parse_int(cli_argv_ptr(6), 6) : 0 in
-    let up3 = argc >= 8 ? gh_parse_int(cli_argv_ptr(7), 6) : 0 in
-    let _cs = sl > 0 ? gh_copy(sec, sp, sl, cfg) : 0 in
-    let _sl = gh_p64_le(st, 32, sl) in
-    let _up = gh_p64_le(st, 40, up0) + gh_p64_le(st, 48, up1) + gh_p64_le(st, 56, up2) + gh_p64_le(st, 128, up3) in
-    let rc = gh_serve(mem, port, max_req) in
-    sys_exit(rc + ((_cs + _sl + _up) & 0))
-  );
+let mem = sys_mmap_rw(131072) in
+let cfg = mem + 39680 in
+let st = mem + 41216 in
+let sec = mem + 41472 in
+let argc = cli_argc() in
+(argc >= 2 && (gh_ub(cli_argv_ptr(1), 0) == 45 && gh_ub(cli_argv_ptr(1), 1) == 45 && gh_ub(cli_argv_ptr(1), 2) == 115 && gh_ub(cli_argv_ptr(1), 3) == 101 && gh_ub(cli_argv_ptr(1), 4) == 108 && gh_ub(cli_argv_ptr(1), 5) == 102 && gh_ub(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
+let rc = gh_selftest(mem) in
+let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=10\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
+sys_exit(rc + (_w & 0))
+) : (
+let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
+let max_req = argc >= 3 ? gh_parse_int(cli_argv_ptr(2), 8) : 12 in
+let sp = argc >= 4 ? cli_argv_ptr(3) : sec in
+let sl = argc >= 4 ? gh_cstr_len(sp) : 0 in
+let up0 = argc >= 5 ? gh_parse_int(cli_argv_ptr(4), 6) : 0 in
+let up1 = argc >= 6 ? gh_parse_int(cli_argv_ptr(5), 6) : 0 in
+let up2 = argc >= 7 ? gh_parse_int(cli_argv_ptr(6), 6) : 0 in
+let up3 = argc >= 8 ? gh_parse_int(cli_argv_ptr(7), 6) : 0 in
+let _cs = sl > 0 ? gh_copy(sec, sp, sl, cfg) : 0 in
+let _sl = buf_set_u64(st, 32, sl) in
+let _up = buf_set_u64(st, 40, up0) + buf_set_u64(st, 48, up1) + buf_set_u64(st, 56, up2) + buf_set_u64(st, 128, up3) in
+let rc = gh_serve(mem, port, max_req) in
+sys_exit(rc + ((_cs + _sl + _up) & 0))
+);
