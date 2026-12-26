@@ -2644,6 +2644,54 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/wii-bnr-opening-pure-gs/wii_bnr_ope
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wii-bnr-opening-pure-gs/wii_bnr_opening_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "7ba334cf81ff51dba823c3ea7927208956af4a68dc5c5309a9f14771d77accbe" ] && echo "WII_BNR_OPENING_PURE_GS_GATE=PASS" || { echo "WII_BNR_OPENING_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/acorn-riscos-aif-pure-gs/acorn_riscos_aif_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/acorn-riscos-aif-pure-gs/acorn_riscos_aif_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "1975f10d8ec91a8461aea3ca19862597cb995c15107da0f99c35a8bd1c2b215f" ] && echo "ACORN_RISCOS_AIF_PURE_GS_GATE=PASS" || { echo "ACORN_RISCOS_AIF_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/atari-jaguar-coff-pure-gs/atari_jaguar_coff_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/atari-jaguar-coff-pure-gs/atari_jaguar_coff_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "36061071b7d13d2cb1f5be8e54e268d9217827d84c3e154160e8e4ef74e2f68b" ] && echo "ATARI_JAGUAR_COFF_PURE_GS_GATE=PASS" || { echo "ATARI_JAGUAR_COFF_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/atari-st-dim-pure-gs/atari_st_dim_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/atari-st-dim-pure-gs/atari_st_dim_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "2c7e03bffbd8db7267999a5d3e8345628a631eb789a1befb800c1dfdbc1431e6" ] && echo "ATARI_ST_DIM_PURE_GS_GATE=PASS" || { echo "ATARI_ST_DIM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/c64-geos-cvt-pure-gs/c64_geos_cvt_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/c64-geos-cvt-pure-gs/c64_geos_cvt_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "b9a382900cb20ec9d170e4a9e0b91f7f16140d191a927dddd0f68ddd963e9da4" ] && echo "C64_GEOS_CVT_PURE_GS_GATE=PASS" || { echo "C64_GEOS_CVT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dc-dci-vmu-pure-gs/dc_dci_vmu_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dc-dci-vmu-pure-gs/dc_dci_vmu_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "a1bf9835c176be21371d337a0c59756581496806e9a1e7f4ed73501539f2ef05" ] && echo "DC_DCI_VMU_PURE_GS_GATE=PASS" || { echo "DC_DCI_VMU_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/psx-ar-max-pure-gs/psx_ar_max_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/psx-ar-max-pure-gs/psx_ar_max_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "99f255b51d3bc540127d790e6674bc044dce2c550b3eee09ba59ed3a58209fc2" ] && echo "PSX_AR_MAX_PURE_GS_GATE=PASS" || { echo "PSX_AR_MAX_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/psx-psf1-hdr-pure-gs/psx_psf1_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/psx-psf1-hdr-pure-gs/psx_psf1_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "7a6689b3f1cff031b1b3dc0aba6c0a4c0085f44cb239c3b73f682cb914c945c1" ] && echo "PSX_PSF1_HDR_PURE_GS_GATE=PASS" || { echo "PSX_PSF1_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/psx-xps-sharkport-pure-gs/psx_xps_sharkport_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/psx-xps-sharkport-pure-gs/psx_xps_sharkport_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "db76727f06fc0ea5859fcb760e833cd477edbde8a859fc944e743ee7601864ac" ] && echo "PSX_XPS_SHARKPORT_PURE_GS_GATE=PASS" || { echo "PSX_XPS_SHARKPORT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/snes-copier-fig-pure-gs/snes_copier_fig_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/snes-copier-fig-pure-gs/snes_copier_fig_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "55e103d657ce61b5303e4f51ffd0dc5d9491a40753857b71a94d87bf3e81de29" ] && echo "SNES_COPIER_FIG_PURE_GS_GATE=PASS" || { echo "SNES_COPIER_FIG_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/snes-copier-swc-pure-gs/snes_copier_swc_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/snes-copier-swc-pure-gs/snes_copier_swc_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "3fb4dcef94d6e1277017fe461bf1ba8e01efe537637a9ff2512d81c26f521594" ] && echo "SNES_COPIER_SWC_PURE_GS_GATE=PASS" || { echo "SNES_COPIER_SWC_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/wii-save-bin-pure-gs/wii_save_bin_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wii-save-bin-pure-gs/wii_save_bin_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "bb3d712ac837f5119451cdc6311ce2fde7cb7228470a9e5b4a48f3e6f265be96" ] && echo "WII_SAVE_BIN_PURE_GS_GATE=PASS" || { echo "WII_SAVE_BIN_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/zx-rzx-inp-pure-gs/zx_rzx_inp_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/zx-rzx-inp-pure-gs/zx_rzx_inp_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "cd21fedb1a5350061fce9fddb6ad15ef04085c01d7b02514a927efb2a8e822f1" ] && echo "ZX_RZX_INP_PURE_GS_GATE=PASS" || { echo "ZX_RZX_INP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
