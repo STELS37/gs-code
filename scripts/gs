@@ -405,6 +405,14 @@ exec_office_math_gate() {
     echo "OFFICE_MATH_GATE=FAIL code=$_mp2ac target=mp2ac" >&2
     exit 1
   fi
+  _mp2ae="$(run_le64_elf "$_om_elf" 34 2 85 30 70 450 5 16 90 42 16 10)" || {
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2ae" >&2
+    exit 1
+  }
+  if [ "$_mp2ae" != "0" ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=$_mp2ae target=mp2ae" >&2
+    exit 1
+  fi
   _gov_fc="$(run_le64_elf "$_gov_elf" 0 0 0 0 0 0 0 0)" || {
     echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-failclosed" >&2
     exit 1
@@ -429,7 +437,7 @@ exec_office_math_gate() {
     echo "OFFICE_MATH_GATE=FAIL code=$_toa_rc target=tender-offer" >&2
     exit 1
   fi
-  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tmig78=%s\tfx_v2=%s\tadv=%s\tmp2f=%s\tmp2g=%s\tmp2h=%s\tmp2i=%s\tmp2j=%s\tmp2k=%s\tmp2l=%s\tmp2m=%s\tmp2n=%s\tmp2o=%s\tmp2p=%s\tmp2q=%s\tmp2r=%s\tmp2s=%s\tmp2t=%s\tmp2u=%s\tmp2v=%s\tmp2w=%s\tmp2x=%s\tmp2y=%s\tmp2z=%s\tmp2aa=%s\tmp2ab=%s\tmp2ac=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_mig78" "$_fx_v2" "$_adv" "$_mp2f" "$_mp2g" "$_mp2h" "$_mp2i" "$_mp2j" "$_mp2k" "$_mp2l" "$_mp2m" "$_mp2n" "$_mp2o" "$_mp2p" "$_mp2q" "$_mp2r" "$_mp2s" "$_mp2t" "$_mp2u" "$_mp2v" "$_mp2w" "$_mp2x" "$_mp2y" "$_mp2z" "$_mp2aa" "$_mp2ab" "$_mp2ac" "$_gov_fc" "$_gov_em" "$_toa_rc"
+  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tmig78=%s\tfx_v2=%s\tadv=%s\tmp2f=%s\tmp2g=%s\tmp2h=%s\tmp2i=%s\tmp2j=%s\tmp2k=%s\tmp2l=%s\tmp2m=%s\tmp2n=%s\tmp2o=%s\tmp2p=%s\tmp2q=%s\tmp2r=%s\tmp2s=%s\tmp2t=%s\tmp2u=%s\tmp2v=%s\tmp2w=%s\tmp2x=%s\tmp2y=%s\tmp2z=%s\tmp2aa=%s\tmp2ab=%s\tmp2ac=%s\tmp2ae=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_mig78" "$_fx_v2" "$_adv" "$_mp2f" "$_mp2g" "$_mp2h" "$_mp2i" "$_mp2j" "$_mp2k" "$_mp2l" "$_mp2m" "$_mp2n" "$_mp2o" "$_mp2p" "$_mp2q" "$_mp2r" "$_mp2s" "$_mp2t" "$_mp2u" "$_mp2v" "$_mp2w" "$_mp2x" "$_mp2y" "$_mp2z" "$_mp2aa" "$_mp2ab" "$_mp2ac" "$_mp2ae" "$_gov_fc" "$_gov_em" "$_toa_rc"
   exit 0
 }
 

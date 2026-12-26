@@ -361,3 +361,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
 - Flattened `om_selftest()` (max ternary depth `27 -> 1`) via 4 short-circuit buckets (`om_selftest_b0..b3`) and `office_math_gate_eval()` (max ternary depth `34 -> 3` top-level / `4` per balanced bucket `om_dispatch_b0..b3`, `O(log N)` dispatch).
 - Preserved 100% behavior parity across `mode=0..33` + out-of-range (`78/78` before/after differential vectors, `mp2f..mp2ac=0`, `871/871` mutations).
 - Before: `131091 B` (`2284 ms` / `2023 ms`), After: `132179 B` (`1869 ms` / `2742 ms`, delta `+1088 B`, `DET=1`, `ELF64_ZERO_LIBC=PASS`, `sha256=a1c3234b7646eb9167fe11c7ef546d2972f9f297831822e869904e46f77ab0f5`).
+### MP-2ae Universal Determinism Guards (`mode=34`, `>=901/901` Mutations)
+- Added `mode=34` (`om_mp2ae_guard`, `om_selftest_mp2ae`) on top of the MP-2ad bucketed dispatcher (`om_selftest_b3` depth stays `1`, top-level `office_math_gate_eval` depth stays `3`, reusing `om_hyst_y_ok`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(34, 2, 85, 30, 70, 450, 5, 16, 90, 42, 16, 10)` -> `0`.
+  - Guard `133`: fixed-point hysteresis band transition (reuses `om_hyst_y_ok`, anti-flap deadzone).
+  - Guard `134`: bounded sliding-window moving-average / sum-cap (`avg = sum / count`, `0 < count <= max_win <= 10000`, `sum <= 10^9`).
+  - Guard `135`: consistent-hash ring slot / shard index bound (`slot = (key * 2654435761) % shards`, `0 < shards <= 65536`, `0 <= key <= 10^9`).

@@ -674,6 +674,19 @@ fn om_selftest_mp2ac() -> int
      ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 126, 125, 30, 0) != 132) ? 10 :
      ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 100, 131, 30, 31) != 132) ? 10 : 0))))));
 
+fn om_mp2ae_guard(hyst_cfg:int, val:int, lo:int, hi:int, sum:int, count:int, max_win:int, rep_avg:int, key:int, shards:int, rep_slot:int) -> int
+  = (om_hyst_y_ok(hyst_cfg, val, lo, hi) == 0) ? 133 :
+    ((sum < 0 || sum > 1000000000 || max_win <= 0 || max_win > 10000 || count <= 0 || count > max_win || rep_avg != (sum / count)) ? 134 :
+    ((key < 0 || key > 1000000000 || shards <= 0 || shards > 65536 || rep_slot < 0 || rep_slot >= shards || rep_slot != ((key * 2654435761) % shards)) ? 135 : 0));
+
+fn om_selftest_mp2ae() -> int
+  = ((om_mp2ae_guard(2, 85, 30, 70, 450, 5, 16, 90, 42, 16, 10) != 0) ? 10 :
+     ((om_mp2ae_guard(2, 65, 30, 70, 450, 5, 16, 90, 42, 16, 10) != 133) ? 10 :
+     ((om_mp2ae_guard(2, 85, 30, 70, 450, 0, 16, 0, 42, 16, 10) != 134) ? 10 :
+     ((om_mp2ae_guard(2, 85, 30, 70, 450, 5, 16, 91, 42, 16, 10) != 134) ? 10 :
+     ((om_mp2ae_guard(2, 85, 30, 70, 450, 5, 16, 90, 42, 0, 0) != 135) ? 10 :
+     ((om_mp2ae_guard(2, 85, 30, 70, 450, 5, 16, 90, 42, 16, 11) != 135) ? 10 : 0))))));
+
 fn om_selftest_b0() -> int
   = (om_selftest_fixed() != 0 || om_selftest_stream() != 0 || om_selftest_mp2d() != 0 || om_selftest_mp2e() != 0 || om_selftest_mp2f() != 0 || om_selftest_mp2g() != 0 || om_selftest_mp2h() != 0) ? 10 : 0;
 
@@ -684,7 +697,7 @@ fn om_selftest_b2() -> int
   = (om_selftest_mp2p() != 0 || om_selftest_mp2q() != 0 || om_selftest_mp2r() != 0 || om_selftest_mp2s() != 0 || om_selftest_mp2t() != 0 || om_selftest_mp2u() != 0 || om_selftest_mp2v() != 0) ? 10 : 0;
 
 fn om_selftest_b3() -> int
-  = (om_selftest_mp2w() != 0 || om_selftest_mp2x() != 0 || om_selftest_mp2y() != 0 || om_selftest_mp2z() != 0 || om_selftest_mp2aa() != 0 || om_selftest_mp2ab() != 0 || om_selftest_mp2ac() != 0) ? 10 : 0;
+  = (om_selftest_mp2w() != 0 || om_selftest_mp2x() != 0 || om_selftest_mp2y() != 0 || om_selftest_mp2z() != 0 || om_selftest_mp2aa() != 0 || om_selftest_mp2ab() != 0 || om_selftest_mp2ac() != 0 || om_selftest_mp2ae() != 0) ? 10 : 0;
 
 fn om_selftest() -> int
   = (om_selftest_b0() != 0 || om_selftest_b1() != 0 || om_selftest_b2() != 0 || om_selftest_b3() != 0) ? 10 : 0;
@@ -728,7 +741,8 @@ fn om_dispatch_b3(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_
         ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2ac_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
-  = (mode < 0 || mode > 33) ? 11 :
+  = (mode < 0 || mode > 34) ? 11 :
+    ((mode == 34) ? om_mp2ae_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode < 18) ?
       ((mode < 10) ? om_dispatch_b0(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b1(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
-      ((mode < 26) ? om_dispatch_b2(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b3(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
+      ((mode < 26) ? om_dispatch_b2(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b3(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag))));
