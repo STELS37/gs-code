@@ -10,7 +10,7 @@ Synced 1:1 with `evolution/atlas-roadmap.tsv` (verified fail-closed by `gs-atlas
 | `GS-CHIEF-REV-2` | OPEN | `tools/gs-swarm-daemon/gsd_resident.gs` | `gsd-ctl status` | Full gsd.service resident socket integration + RAM atlas queries | `p95<5ms, submit-land<2s` |
 | `GS-PARTS-MERGE` | OPEN | `tools/gs-gso-linker` | `gs-atlas debt` | Merge remaining *-parts/ directories into normal modules via default .o32 CAS relink | `parts_dirs=0, warm<10ms` |
 | `GS-FOREIGN-ZERO` | OPEN | `src/native-tensor-cpu.c` | `gs-atlas debt` | Retire final 2 fenced foreign files (src/native-tensor-cpu.c, tools/common/gs_tool_rt.h) | `foreign_files=0` |
-| `GS-S123-CAP` | OPEN | `src/selfhost/source-inventory-builder.gs` | `gs --bootstrap` | Lift S1/S2/S3 fixed table caps and report explicit E_S1_CAP instead of E_S1_PARSE | `5/5 fixed-point` |
+| `GS-S123-CAP` | S1_DONE | `src/selfhost/source-inventory-builder.gs` | `gs --bootstrap` | S1 caps lifted (`oc<=375000`, `tr<=33600`, `oc+pl<=380000`, +0 B RSS) with explicit `E_S1_CAP_EXCEEDED` codes `-101..-105`; ready for seed swap | `5/5 fixed-point` |
 | `GS-O32-CAS` | OPEN | `tools/gs-gso-linker` | `gs --det-compile` | Wire incremental .o32 CAS chunk linking into default gs build | `warm_link<10ms, DET=2/2` |
 | `GS-PURE-VPN-44` | OPEN | `std/net_tls.gs` | `gs-atlas check` | Live Pure-GS VPN transport prototype (X25519 + ChaCha20/AES-GCM + decoy facade) | `de3<->client live` |
 | `GS-GSSR-WORKERS` | OPEN | `std/gssr_worker_dispatch.gs` | `gs-atlas check` | Stateless GSSR0001/GSSR0002 compute workers across de3 and de2 | `CPU de3 <60%` |
