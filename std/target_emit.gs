@@ -37,7 +37,7 @@ fn temit_get16le(b:int, o:int) -> int =
 effect(mmap)
 /// [target emit] temit get32le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
 fn temit_get32le(b:int, o:int) -> int =
-  temit_get16le(b, o) + (temit_get16le(b, o + 2) << 16);
+  buf_u64(b, o) & 4294967295;
 
 effect(mmap)
 /// [target emit] temit get64le. Params: (b, o). Returns: int (negative/non-zero signals contract error).

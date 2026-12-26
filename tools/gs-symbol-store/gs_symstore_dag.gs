@@ -817,25 +817,6 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
     0));
 
 // Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
-// Find byte ch in b[base + pos .. base + end)
-effect(mmap)
-fn find_ch_step(b:int, i:int) -> int =
-  let stop = buf_u64(b, 2064) in
-  let pos = buf_u64(b, 2072) in
-  let ch = buf_u64(b, 2080) in
-  let base = buf_u64(b, 2048) in
-  let z = (stop != 0) ? 0 :
-    (buf_byte(b, base + pos + i) == ch ? ((buf_set_u64(b, 2072, pos + i) & 0) + (buf_set_u64(b, 2064, 1) & 0)) : 0) in
-  b + (z & 0);
-
-effect(mmap)
-fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
-  pos >= end ? end :
-  (let z = buf_set_u64(b, 2048, base) + buf_set_u64(b, 2056, end) + buf_set_u64(b, 2064, 0) + buf_set_u64(b, 2072, pos) + buf_set_u64(b, 2080, ch) in
-   let b1 = iterate(find_ch_step, end - pos, b) + (z & 0) in
-   let r = buf_u64(b1, 2072) in
-   (r == pos && buf_byte(b1, base + pos) != ch) ? end : r);
-
 // Chunked scan for newline (fast even on 1 MiB buffers)
 effect(mmap)
 fn find_nl_chunk(b:int, k:int) -> int =
