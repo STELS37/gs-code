@@ -98,6 +98,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-doctor.sh" "$@"
     ;;
   test)
+    case "${1:-}" in --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*) exec_target "$SCRIPTS_DIR/gs-test-all.sh" "$@";; esac
     exec_target "$SCRIPTS_DIR/gs-self-test.sh" "$@"
     ;;
   bench)

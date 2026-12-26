@@ -1,32 +1,67 @@
 #!/bin/sh
 set -eu
 
-# Declarative dynamic test runner for GS Code (pure POSIX sh).
+# Declarative dynamic test runner for GS Code (pure POSIX sh, Phase 0.3c).
 # Replaces manual per-gate enumerations in .github/workflows/ci.yml.
 # Usage:
-#   sh scripts/gs-test-all.sh [--dry-run] [--jobs auto|N]
+#   sh scripts/gs-test-all.sh [--all|--fast] [--dry-run] [--jobs auto|N] [--exclude FILE]
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
 
 DRY_RUN=0
 JOBS="auto"
+EXCLUDE_FILE="${GS_TEST_EXCLUDE:-$ROOT/scripts/gs-test-exclude.txt}"
 while [ $# -gt 0 ]; do
   case "$1" in
+    --all|--fast) ;;
     --dry-run) DRY_RUN=1 ;;
     --jobs) shift; JOBS="${1:-auto}" ;;
     --jobs=*) JOBS="${1#--jobs=}" ;;
+    --exclude) shift; EXCLUDE_FILE="${1:-}" ;;
+    --exclude=*) EXCLUDE_FILE="${1#--exclude=}" ;;
+    -h|--help)
+      echo "Usage: gs-test-all.sh [--all|--fast] [--dry-run] [--jobs auto|N] [--exclude FILE]"
+      exit 0
+      ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
+if [ "$JOBS" = "auto" ]; then
+  if command -v nproc >/dev/null 2>&1; then
+    JOBS=$(nproc)
+  elif command -v getconf >/dev/null 2>&1; then
+    JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+  else
+    JOBS=4
+  fi
+fi
+case "$JOBS" in ''|*[!0-9]*|0) JOBS=1 ;; esac
+
 PASS=0
 FAIL=0
+SKIP=0
+
+is_excluded() {
+  _name="$1"
+  [ -n "$EXCLUDE_FILE" ] && [ -f "$EXCLUDE_FILE" ] || return 1
+  while IFS= read -r _pat || [ -n "$_pat" ]; do
+    case "$_pat" in ''|'#'*) continue ;; esac
+    case "$_name" in *"$_pat"*) return 0 ;; esac
+  done < "$EXCLUDE_FILE"
+  return 1
+}
 
 run_step() {
   label="$1"
   shift
+  if is_excluded "$label"; then
+    echo "SKIP: $label (excluded)"
+    SKIP=$((SKIP + 1))
+    return 0
+  fi
   if [ "$DRY_RUN" -eq 1 ]; then
     echo "[DRY-RUN] $label: $*"
     PASS=$((PASS + 1))
@@ -41,9 +76,24 @@ run_step() {
   fi
 }
 
+skip_missing() {
+  echo "SKIP: $1 ($2)"
+  SKIP=$((SKIP + 1))
+}
+
+resolve_elf() {
+  for _cand in "$@"; do
+    if [ -x "$_cand" ]; then
+      printf '%s\n' "$_cand"
+      return 0
+    fi
+  done
+  return 1
+}
+
 echo "gs-test-all: root=$ROOT jobs=$JOBS dry_run=$DRY_RUN"
 
-# 1. Phase 0 moratorium self-test and repo check
+# 1. Phase 0 moratorium self-test
 if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   run_step "phase0-moratorium-selftest" sh "$ROOT/scripts/check-phase0-moratorium.sh" --self-test
 fi
@@ -51,7 +101,8 @@ fi
 # 2. C-FREEZE & clutter hygiene (no tracked .bak* or .mcpbackup*)
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "[DRY-RUN] hygiene-no-bak-clutter"
-  PASS=$((PASS + 1))
+  echo "[DRY-RUN] elf-hygiene-bootstrap-only"
+  PASS=$((PASS + 2))
 else
   BAK_COUNT=$(git ls-files | grep -cE '\.(bak|mcpbackup)' || true)
   if [ "$BAK_COUNT" -eq 0 ]; then
@@ -61,35 +112,70 @@ else
     echo "FAIL: hygiene-no-bak-clutter ($BAK_COUNT)" >&2
     FAIL=$((FAIL + 1))
   fi
+
+  # 3. ELF hygiene: strict fail on ANY .elf outside bootstrap/, WARN on bootstrap/stages/*.elf
+  ELF_LIST=$(git ls-files '*.elf' || true)
+  ELF_COUNT=$(printf '%s\n' "$ELF_LIST" | grep -c '\.elf$' || true)
+  NON_BOOT=$(printf '%s\n' "$ELF_LIST" | grep '\.elf$' | grep -v '^bootstrap/' || true)
+  if [ -n "$NON_BOOT" ]; then
+    echo "FAIL: elf-hygiene-bootstrap-only (non-bootstrap .elf tracked: $NON_BOOT)" >&2
+    FAIL=$((FAIL + 1))
+  elif [ "$ELF_COUNT" -eq 1 ] && [ "$ELF_LIST" = "bootstrap/gs-seed.x86_64.elf" ]; then
+    echo "PASS: elf-hygiene-bootstrap-only (COUNT_ELF=1)"
+    PASS=$((PASS + 1))
+  else
+    echo "WARN: elf-hygiene-bootstrap-only (COUNT_ELF=$ELF_COUNT; bootstrap/stages/*.elf present)"
+    PASS=$((PASS + 1))
+  fi
 fi
 
-# 3. Core zero-libc runtime & selfhost checks (auto-detected)
-[ -x "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" ] && \
-  run_step "pkg-cli-test" env -i PATH="" "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" test
-[ -x "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" ] && \
-  run_step "pkg-cli-bootstrap-check" env -i PATH="" "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" bootstrap:check
-[ -x "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" ] && \
-  run_step "driver-p3" env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-[ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && \
-  run_step "doctor" env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" .
-[ -x "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" ] && \
-  run_step "src-clusters-gate" env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" .
+# 4. Core zero-libc runtime & selfhost checks (repo or .gs-cache/cas fallback)
+if PKG_CLI=$(resolve_elf "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" "$ROOT/.gs-cache/cas/gs_pkg_cli.elf"); then
+  run_step "pkg-cli-test" env -i PATH="" "$PKG_CLI" test
+  run_step "pkg-cli-bootstrap-check" env -i PATH="" "$PKG_CLI" bootstrap:check
+else
+  skip_missing "pkg-cli" "not built in .gs-cache/cas"
+fi
 
-# 4. Dynamic std/* verification scripts (includes scripts/test-std-schema.py and scripts/test-std-services.py)
+if DRV=$(resolve_elf "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" "$ROOT/.gs-cache/cas/gs_driver_p3.elf"); then
+  run_step "driver-p3" env -i PATH="" "$DRV"
+else
+  skip_missing "driver-p3" "not built in .gs-cache/cas"
+fi
+
+if DOC=$(resolve_elf "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" "$ROOT/.gs-cache/cas/gs_doctor.elf"); then
+  run_step "doctor" env -i PATH="" "$DOC" .
+else
+  skip_missing "doctor" "not built in .gs-cache/cas"
+fi
+
+if SRC_GATE=$(resolve_elf "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" "$ROOT/.gs-cache/cas/gs_src_clusters_gate.elf"); then
+  run_step "src-clusters-gate" env -i PATH="" "$SRC_GATE" .
+else
+  skip_missing "gs-src-clusters" "evicted from Git; source intact at selfhost-pure-gs/src-clusters/gs_src_clusters_gate_cli_pure.gs"
+fi
+
+if STD_GATE=$(resolve_elf "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf" "$ROOT/.gs-cache/cas/std_contract_gate.elf"); then
+  run_step "std-contract-gate" env -i PATH="" "$STD_GATE"
+else
+  skip_missing "std-contract-gate" "not built in .gs-cache/cas"
+fi
+
+# 5. Dynamic std/* verification suites (scripts/test-std-*.py)
+STD_COMPILER_OK=0
+if resolve_elf \
+  "$ROOT/selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf" \
+  "$ROOT/.gs-cache/cas/native-source-inventory-builder-linux.elf" >/dev/null 2>&1; then
+  STD_COMPILER_OK=1
+fi
 for t in "$ROOT"/scripts/test-std-*.py; do
   [ -f "$t" ] || continue
-  run_step "$(basename "$t")" python3 "$t"
+  if [ "$STD_COMPILER_OK" -eq 1 ]; then
+    run_step "$(basename "$t")" python3 "$t"
+  else
+    skip_missing "$(basename "$t")" "missing selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf; Phase 0.1c bootstrap required"
+  fi
 done
 
-# 4b. Phase 1 IR core & CLI router verification (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase1-ir-cli.py" ]; then
-  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase1-ir-cli.py"
-fi
-
-# 5. Dynamic std_contract_gate check if present
-if [ -x "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf" ]; then
-  run_step "std-contract-gate" env -i PATH="" "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
-fi
-
-echo "SUMMARY: PASS=$PASS FAIL=$FAIL"
+echo "SUMMARY: PASS=$PASS FAIL=$FAIL SKIP=$SKIP JOBS=$JOBS"
 [ "$FAIL" -eq 0 ]

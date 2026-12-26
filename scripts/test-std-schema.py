@@ -7,7 +7,7 @@ import struct
 import subprocess
 from pathlib import Path
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_GS = ROOT / "std" / "schema.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 ELF_PATH = Path("/tmp/gs_schema_test.elf")
