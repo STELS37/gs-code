@@ -142,7 +142,8 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
     l==14&&ib_p3(src,p+3)==1669599&&ib_p3(src,p+6)==1833460&&ib_p3(src,p+9)==1832419&&ib_p2(src,p+12)==14960 ? 122 :
     l==17&&ib_p3(src,p+3)==1848031&&ib_p3(src,p+6)==1783407&&ib_p3(src,p+9)==1880543&&ib_p3(src,p+12)==1913061&&ib_p2(src,p+15)==6373 ? 123 :
     l==13&&ib_p3(src,p+3)==1848031&&ib_p3(src,p+6)==1783407&&ib_p3(src,p+9)==1913311&&ints_get(src,p+12,-1)==108 ? 124 :
-    l==14&&ib_p3(src,p+3)==1848031&&ib_p3(src,p+6)==1783407&&ib_p3(src,p+9)==1604575&&ib_p2(src,p+12)==14953 ? 125 : 1) : 1;
+    l==14&&ib_p3(src,p+3)==1848031&&ib_p3(src,p+6)==1783407&&ib_p3(src,p+9)==1604575&&ib_p2(src,p+12)==14953 ? 125 : 1) :
+  a==1882739&&l==7&&ib_p3(src,p+3)==1668703&&ints_get(src,p+6,-1)==110 ? 126 : 1;
 fn ib_tok(s:ints,k:int,p:int,l:int) -> ints =
   let tc=ints_get(s,2,-1),at=520000+3*tc in
   ints_get(s,0,-1)!=1||tc>=131000 ? ints_set(s,0,0) :
@@ -670,9 +671,17 @@ ck==123 ? (argc!=1||(eff&48)==0 ? ints_set(s,0,0) : ib_row_alloc(ints_set(s,14,(
 ck==124 ? (argc!=4||(eff&48)==0 ? ints_set(s,0,0) : ib_row_alloc(ints_set(s,14,(vsp)-(4)),155,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,vb+3,-1))) :
 ck==125 ? (argc!=4||(eff&48)==0 ? ints_set(s,0,0) : ib_row_alloc(ints_set(s,14,(vsp)-(4)),156,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,vb+3,-1))) :
   ints_set(s,0,0);
+fn ib_emit_str_len(s:ints,argc:int,vsp:int,vb:int) -> ints =
+  argc!=1||vsp<1 ? ints_set(s,0,0) :
+  let r=ints_get(s,vb,-1), nr=ints_get(s,17,-1), oc=ints_get(s,8,-1),
+      rp=oc-11*(nr-r+1) in
+  r<1||r>nr||ints_get(s,rp,-1)!=40 ? ints_set(s,0,0) :
+  let l=ints_get(s,rp+2,-1) in
+  ib_s2(ints_set(ib_row_alloc(ints_set(s,14,vsp-1),2,0,0,0,0),oc+5,l>>16),oc+3,l&255,(l>>8)&255);
 fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ints_get(s,14,-1) in
   ck>=31&&ck<=125 ? (vsp<argc ? ints_set(s,0,0) : ib_emit_cli(s,ck,argc,vsp,368000+vsp-argc)) :
+  ck==126 ? ib_emit_str_len(s,argc,vsp,368000+vsp-argc) :
   vsp<argc||argc<1 ? ints_set(s,0,0) :
   ck==15 ? (ib_row_alloc((ints_set(s,14,(vsp)-(argc))),30,argc-1,0,0,0)) :
   let vb=368000+vsp-argc,oc=ints_get(s,8,-1) in

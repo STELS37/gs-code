@@ -275,3 +275,4 @@ std/json_io	std/json_io.gs	core	1	std/arena	std/kit Layer 2 JSON: json_get_str /
 std/hash_io	std/hash_io.gs	core	1	std/arena	std/kit Layer 2 SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
 std/exec	std/exec.gs	core	1	std/arena	std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)	tier1
 std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc	tier1
+std/slice	std/slice.gs	core	1	-	Canonical zero-copy ByteSlice {ptr, len} bounds, LE/BE, find, split, trim, prefix/suffix helpers	tier1
