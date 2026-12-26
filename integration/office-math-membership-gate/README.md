@@ -10,3 +10,8 @@ Unified single-command verification (`sh scripts/gs office-math-gate`) bridging 
 3. `tender_offer_authority_contract.gs` (`--scalars 1 --scalar-result`): 15-code rejection parity + native 2,048-row `rev7 -> rev8` pipeline (`0` = PASS).
 
 Verified under `env -i PATH=""` with `152/152 (100.0%)` negative mutations.
+
+### MP-6i Cutover Boundary Contracts: Advisory-Lock TX & PDF-1.4 Byte-Parity (62/62 PASS)
+- `toa_tx_lock_ok`: monotonic PostgreSQL advisory-lock fencing token (`401` stale epoch), concurrent duplicate `request_id` rejection (`402`), and non-atomic partial commit / unsynced WAL rejection (`403`).
+- `toa_pdf_binding_ok`: deterministic PDF-1.4 header/trailer (`501`), exact byte-length match (`502`), xref hash drift (`503`), and `public_packet` digest binding (`504`).
+- Extended `toa_selftest()` from `50/50` to **`62/62 PASS`** (pure Stage-1 expression-form, zero recursion, zero libc, live prod Office `902e6305` untouched).

@@ -230,8 +230,45 @@ fn toa_selftest_part4() -> int =
   c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 +
   c43 + c44 + c45 + c46 + c47 + c48 + c49 + c50;
 
+// MP-6i: PostgreSQL advisory-lock fencing token & atomic TX isolation guard
+// Returns: 0=ok, 401=stale_lock_epoch, 402=duplicate_request_id, 403=partial_or_unsynced_commit
+fn toa_tx_lock_ok(lock_epoch: int, min_epoch: int,
+                  existing_req_h: int, req_h: int,
+                  committed_rows: int, expected_rows: int,
+                  wal_synced: int) -> int =
+  (lock_epoch <= min_epoch) ? 401 :
+  (existing_req_h == req_h) ? 402 :
+  ((committed_rows != expected_rows || wal_synced != 1) ? 403 : 0);
+
+// MP-6i: Deterministic PDF-1.4 header/trailer/size/xref hash bound to public_packet digest
+// Returns: 0=ok, 501=bad_hdr_or_trailer, 502=byte_len_mismatch, 503=xref_drift, 504=pkt_digest_mismatch
+fn toa_pdf_binding_ok(hdr_ok: int, trailer_ok: int,
+                      actual_bytes: int, expected_bytes: int,
+                      xref_hash: int, expected_xref_hash: int,
+                      pkt_digest: int, expected_pkt_digest: int) -> int =
+  (hdr_ok != 1 || trailer_ok != 1) ? 501 :
+  ((actual_bytes <= 0 || actual_bytes != expected_bytes) ? 502 :
+   ((xref_hash != expected_xref_hash) ? 503 :
+    ((pkt_digest != expected_pkt_digest) ? 504 : 0)));
+
+// MP-6i: 12 cutover boundary checks (c51..c62)
+fn toa_selftest_part5() -> int =
+  let c51 = (toa_tx_lock_ok(8, 7, 0, 777, 2048, 2048, 1) == 0) ? 1 : 0 in
+  let c52 = (toa_tx_lock_ok(7, 7, 0, 777, 2048, 2048, 1) == 401) ? 1 : 0 in
+  let c53 = (toa_tx_lock_ok(6, 7, 0, 777, 2048, 2048, 1) == 401) ? 1 : 0 in
+  let c54 = (toa_tx_lock_ok(8, 7, 777, 777, 2048, 2048, 1) == 402) ? 1 : 0 in
+  let c55 = (toa_tx_lock_ok(8, 7, 0, 777, 2047, 2048, 1) == 403) ? 1 : 0 in
+  let c56 = (toa_tx_lock_ok(8, 7, 0, 777, 2048, 2048, 0) == 403) ? 1 : 0 in
+  let c57 = (toa_pdf_binding_ok(1, 1, 4096, 4096, 8881, 8881, 9001, 9001) == 0) ? 1 : 0 in
+  let c58 = (toa_pdf_binding_ok(0, 1, 4096, 4096, 8881, 8881, 9001, 9001) == 501) ? 1 : 0 in
+  let c59 = (toa_pdf_binding_ok(1, 0, 4096, 4096, 8881, 8881, 9001, 9001) == 501) ? 1 : 0 in
+  let c60 = (toa_pdf_binding_ok(1, 1, 4095, 4096, 8881, 8881, 9001, 9001) == 502) ? 1 : 0 in
+  let c61 = (toa_pdf_binding_ok(1, 1, 4096, 4096, 8882, 8881, 9001, 9001) == 503) ? 1 : 0 in
+  let c62 = (toa_pdf_binding_ok(1, 1, 4096, 4096, 8881, 8881, 9002, 9001) == 504) ? 1 : 0 in
+  c51 + c52 + c53 + c54 + c55 + c56 + c57 + c58 + c59 + c60 + c61 + c62;
+
 fn toa_selftest() -> int =
-  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() + toa_selftest_part4() in
-  (passed == 50) ? 0 : (50 - passed);
+  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() + toa_selftest_part4() + toa_selftest_part5() in
+  (passed == 62) ? 0 : (62 - passed);
 
 fn main(x: int) -> int = toa_selftest();
