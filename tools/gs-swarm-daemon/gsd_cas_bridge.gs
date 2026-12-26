@@ -735,15 +735,152 @@ effect(mmap) fn is_fetch_arg(a:int) -> int =
   (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 102 && ub(a, 3) == 101 &&
    ub(a, 4) == 116 && ub(a, 5) == 99 && ub(a, 6) == 104 && ub(a, 7) == 0) ? 1 : 0;
 
+// ---- Mode 3: Safe CAS GC (--gc <cas_dir> <manifest_jsonl> [--dry-run|--apply]) ----
+effect(mmap) fn is_gc_arg(a:int) -> int =
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 103 && ub(a, 3) == 99 && ub(a, 4) == 0) ? 1 : 0;
+
+effect(mmap) fn is_apply_arg(a:int) -> int =
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 97 && ub(a, 3) == 112 &&
+   ub(a, 4) == 112 && ub(a, 5) == 108 && ub(a, 6) == 121 && ub(a, 7) == 0) ? 1 : 0;
+
+effect(mmap) fn gc_is_cas_elf_name(name:int) -> int =
+  (is_hex32(name) == 1 && ub(name, 32) == 46 && ub(name, 33) == 101 &&
+   ub(name, 34) == 108 && ub(name, 35) == 102 && ub(name, 36) == 0) ? 1 : 0;
+
+effect(mmap) fn gc_eq32_at(hay:int, off:int, needle:int) -> int =
+  let ctx_dummy = 0 in
+  (ub(hay, off) == ub(needle, 0) && ub(hay, off + 1) == ub(needle, 1) &&
+   ub(hay, off + 2) == ub(needle, 2) && ub(hay, off + 3) == ub(needle, 3) &&
+   ub(hay, off + 4) == ub(needle, 4) && ub(hay, off + 5) == ub(needle, 5) &&
+   ub(hay, off + 6) == ub(needle, 6) && ub(hay, off + 7) == ub(needle, 7) &&
+   ub(hay, off + 8) == ub(needle, 8) && ub(hay, off + 9) == ub(needle, 9) &&
+   ub(hay, off + 10) == ub(needle, 10) && ub(hay, off + 11) == ub(needle, 11) &&
+   ub(hay, off + 12) == ub(needle, 12) && ub(hay, off + 13) == ub(needle, 13) &&
+   ub(hay, off + 14) == ub(needle, 14) && ub(hay, off + 15) == ub(needle, 15) &&
+   ub(hay, off + 16) == ub(needle, 16) && ub(hay, off + 17) == ub(needle, 17) &&
+   ub(hay, off + 18) == ub(needle, 18) && ub(hay, off + 19) == ub(needle, 29 - 10) &&
+   ub(hay, off + 20) == ub(needle, 20) && ub(hay, off + 21) == ub(needle, 21) &&
+   ub(hay, off + 22) == ub(needle, 22) && ub(hay, off + 23) == ub(needle, 23) &&
+   ub(hay, off + 24) == ub(needle, 24) && ub(hay, off + 25) == ub(needle, 25) &&
+   ub(hay, off + 26) == ub(needle, 26) && ub(hay, off + 27) == ub(needle, 27) &&
+   ub(hay, off + 28) == ub(needle, 28) && ub(hay, off + 29) == ub(needle, 29) &&
+   ub(hay, off + 30) == ub(needle, 30) && ub(hay, off + 31) == ub(needle, 31)) ? (1 + (ctx_dummy & 0)) : 0;
+
+effect(mmap) fn gc_find32_step(found:int, i:int, ctx:int) -> int =
+  found != 0 ? 1 : (
+    let hay = rd64(ctx, 0) in
+    let needle = rd64(ctx, 8) in
+    gc_eq32_at(hay, i, needle)
+  );
+
+effect(mmap) fn gc_is_pinned(mem:int, man_buf:int, man_len:int, key32:int) -> int =
+  man_len < 32 ? 0 : (
+    let ctx = mem + 5568 in
+    let lim = man_len - 31 in
+    let _u = wr64(ctx, 0, man_buf) + wr64(ctx, 8, key32) in
+    iterate(gc_find32_step, lim > 131072 ? 131072 : lim, 0 + (_u & 0), ctx)
+  );
+
+// cfg at mem + 6200: +0 dbuf, +8 nbytes, +16 mem, +24 man_buf, +32 man_len, +40 cdir, +48 apply, +56 total, +64 kept, +72 unpinned, +80 deleted
+effect(mmap, fs_rw, read, write, close)
+fn gc_scan_buf_step(off:int, i:int, cfg:int) -> int =
+  let nbytes = rd64(cfg, 8) in
+  off + 19 >= nbytes ? nbytes : (
+    let dbuf = rd64(cfg, 0) in
+    let reclen = ub(dbuf, off + 16) | (ub(dbuf, off + 17) << 8) in
+    reclen < 20 || off + reclen > nbytes ? nbytes : (
+      let dtype = ub(dbuf, off + 18) in
+      let np = dbuf + off + 19 in
+      let _u = (dtype != 8 || gc_is_cas_elf_name(np) != 1) ? 0 : (
+        let mem = rd64(cfg, 16) in
+        let man_buf = rd64(cfg, 24) in
+        let man_len = rd64(cfg, 32) in
+        let cdir = rd64(cfg, 40) in
+        let do_apply = rd64(cfg, 48) in
+        let _t = wr64(cfg, 56, rd64(cfg, 56) + 1) in
+        let pinned = gc_is_pinned(mem, man_buf, man_len, np) in
+        pinned == 1 ? (wr64(cfg, 64, rd64(cfg, 64) + 1) + (_t & 0)) : (
+          let _up = wr64(cfg, 72, rd64(cfg, 72) + 1) in
+          do_apply != 1 ? ((_t + _up) & 0) : (
+            let fp = mem + 6400 in
+            let clen = cstr_len(cdir) in
+            let _0 = copy_b(mem + 5568, fp, cdir, clen) in
+            let _1 = sb(fp, clen, 47) in
+            let _2 = copy_b(mem + 5568, fp + clen + 1, np, 36) in
+            let _3 = sb(fp, clen + 37, 0) in
+            let ur = sys_unlinkat(0 - 100, fp + ((_0 + _1 + _2 + _3) & 0), 0) in
+            let _dl = ur == 0 ? wr64(cfg, 80, rd64(cfg, 80) + 1) : 0 in
+            (_t + _up + _dl) & 0
+          )
+        )
+      ) in
+      off + reclen + ((_u + i) & 0)
+    )
+  );
+
+effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
+fn gc_loop_step(done:int, i:int, cfg:int) -> int =
+  done != 0 ? 1 : (
+    let dfd = rd64(cfg, 88) in
+    let dbuf = rd64(cfg, 0) in
+    let n = sys_getdents64(dfd, dbuf, 65536) in
+    n <= 0 ? 1 : (
+      let _u = wr64(cfg, 8, n) in
+      let _s = iterate(gc_scan_buf_step, 4096, 0 + (_u & 0), cfg) in
+      0 + ((_s + i) & 0)
+    )
+  );
+
+effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
+fn run_gc(mem:int, cdir:int, man_path:int, do_apply:int) -> int =
+  let man_buf = mem + 16384 in
+  let man_len = read_file_all(mem, man_path, man_buf, 131072) in
+  man_len < 0 ? 31 : (
+    let dfd = sys_openat(0 - 100, cdir, 0, 0) in
+    dfd < 0 ? 32 : (
+      let dbuf = mem + 163840 in
+      let cfg = mem + 6200 in
+      let _u = wr64(cfg, 0, dbuf) + wr64(cfg, 8, 0) + wr64(cfg, 16, mem) +
+               wr64(cfg, 24, man_buf) + wr64(cfg, 32, man_len) + wr64(cfg, 40, cdir) +
+               wr64(cfg, 48, do_apply) + wr64(cfg, 56, 0) + wr64(cfg, 64, 0) +
+               wr64(cfg, 72, 0) + wr64(cfg, 80, 0) + wr64(cfg, 88, dfd) in
+      let _lp = iterate(gc_loop_step, 64, 0 + (_u & 0), cfg) in
+      let _cl = sys_close(dfd) in
+      let o = mem + 1024 in
+      let _w1 = sys_write(1, "GSD_CAS_GC=OK mode=", 19) in
+      let _w2 = do_apply == 1 ? sys_write(1, "apply", 5) : sys_write(1, "dry_run", 7) in
+      let _w3 = sys_write(1, " total=", 7) in
+      let p1 = append_dec(mem, o, 0, rd64(cfg, 56)) in
+      let _w4 = sys_write(1, o, p1) in
+      let _w5 = sys_write(1, " kept=", 6) in
+      let p2 = append_dec(mem, o, 0, rd64(cfg, 64)) in
+      let _w6 = sys_write(1, o, p2) in
+      let _w7 = sys_write(1, " unpinned=", 10) in
+      let p3 = append_dec(mem, o, 0, rd64(cfg, 72)) in
+      let _w8 = sys_write(1, o, p3) in
+      let _w9 = sys_write(1, " deleted=", 9) in
+      let p4 = append_dec(mem, o, 0, rd64(cfg, 80)) in
+      let _w10 = sys_write(1, o, p4) in
+      let _w11 = sys_write(1, "\n", 1) in
+      (_lp + _cl + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11) & 0
+    )
+  );
+
+
+
 effect(mmap) fn parse_tamper(a:int) -> int =
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 115) ? 1 :
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 : 0;
 
-effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, fs_ro, fs_rw, read, write, close, time, clock_gettime, exit_group)
+effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :
+  argc >= 4 && is_gc_arg(cli_argv_ptr(1)) == 1 ? (
+    let do_apply = argc >= 5 && is_apply_arg(cli_argv_ptr(4)) == 1 ? 1 : 0 in
+    sys_exit(run_gc(mem, cli_argv_ptr(2), cli_argv_ptr(3), do_apply))
+  ) :
   argc >= 5 && is_serve_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_serve(mem, parse_u64(cli_argv_ptr(2)), cli_argv_ptr(3), cli_argv_ptr(4))) :
   argc >= 7 && is_fetch_arg(cli_argv_ptr(1)) == 1 ? (
     let _tm = wr64(mem, 6056, argc >= 8 ? parse_tamper(cli_argv_ptr(7)) : 0) in

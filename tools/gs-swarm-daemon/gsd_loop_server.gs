@@ -3234,13 +3234,333 @@ fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int, req_u:int, u_n:int, req_f:i
     )
   ) : ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600);
 
+// === Embedded PQC-Only SHAKE256 CAS Fetch Handler (GSCASQ1/GSCASR1) ===
+effect(mmap) fn gsc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn gsc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
+effect(mmap) fn gsc_pk64_put(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
+effect(mmap) fn gsc_rotl64(x:int, n:int) -> int =
+  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+
+effect(mmap) fn gsc_pk_init_rc(kb:int) -> int =
+  let _0 = gsc_pk64_put(kb, 440, 1) + gsc_pk64_put(kb, 448, 32898) +
+           gsc_pk64_put(kb, 456, -9223372036854742902) + gsc_pk64_put(kb, 464, -9223372034707259392) +
+           gsc_pk64_put(kb, 472, 32907) + gsc_pk64_put(kb, 480, 2147483649) in
+  let _1 = gsc_pk64_put(kb, 488, -9223372034707259263) + gsc_pk64_put(kb, 496, -9223372036854743031) +
+           gsc_pk64_put(kb, 504, 138) + gsc_pk64_put(kb, 512, 136) +
+           gsc_pk64_put(kb, 520, 2147516425) + gsc_pk64_put(kb, 528, 2147483658) in
+  let _2 = gsc_pk64_put(kb, 536, 2147516555) + gsc_pk64_put(kb, 544, -9223372036854775669) +
+           gsc_pk64_put(kb, 552, -9223372036854742903) + gsc_pk64_put(kb, 560, -9223372036854743037) +
+           gsc_pk64_put(kb, 568, -9223372036854743038) + gsc_pk64_put(kb, 576, -9223372036854775680) in
+  let _3 = gsc_pk64_put(kb, 584, 32778) + gsc_pk64_put(kb, 592, -9223372034707292150) +
+           gsc_pk64_put(kb, 600, -9223372034707259263) + gsc_pk64_put(kb, 608, -9223372036854742912) +
+           gsc_pk64_put(kb, 616, 2147483649) + gsc_pk64_put(kb, 624, -9223372034707259384) in
+  (_0 + _1 + _2 + _3) & 0;
+
+effect(mmap) fn gsc_pk_zero_a(acc:int, i:int, kb:int) -> int = acc + gsc_pk64_put(kb, i * 8, 0);
+
+effect(mmap) fn gsc_pk_round_step(acc:int, r:int, kb:int) -> int =
+  let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
+  let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
+  let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in
+  let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
+  let c4 = buf_u64(kb, 32) ^ buf_u64(kb, 72) ^ buf_u64(kb, 112) ^ buf_u64(kb, 152) ^ buf_u64(kb, 192) in
+  let d0 = c4 ^ gsc_rotl64(c1, 1) in
+  let d1 = c0 ^ gsc_rotl64(c2, 1) in
+  let d2 = c1 ^ gsc_rotl64(c3, 1) in
+  let d3 = c2 ^ gsc_rotl64(c4, 1) in
+  let d4 = c3 ^ gsc_rotl64(c0, 1) in
+  let z0 = gsc_pk64_put(kb, 240, buf_u64(kb, 0) ^ d0) +
+           gsc_pk64_put(kb, 320, gsc_rotl64(buf_u64(kb, 8) ^ d1, 1)) +
+           gsc_pk64_put(kb, 400, gsc_rotl64(buf_u64(kb, 16) ^ d2, 62)) +
+           gsc_pk64_put(kb, 280, gsc_rotl64(buf_u64(kb, 24) ^ d3, 28)) +
+           gsc_pk64_put(kb, 360, gsc_rotl64(buf_u64(kb, 32) ^ d4, 27)) +
+           gsc_pk64_put(kb, 368, gsc_rotl64(buf_u64(kb, 40) ^ d0, 36)) +
+           gsc_pk64_put(kb, 248, gsc_rotl64(buf_u64(kb, 48) ^ d1, 44)) +
+           gsc_pk64_put(kb, 328, gsc_rotl64(buf_u64(kb, 56) ^ d2, 6)) +
+           gsc_pk64_put(kb, 408, gsc_rotl64(buf_u64(kb, 64) ^ d3, 55)) +
+           gsc_pk64_put(kb, 288, gsc_rotl64(buf_u64(kb, 72) ^ d4, 20)) +
+           gsc_pk64_put(kb, 296, gsc_rotl64(buf_u64(kb, 80) ^ d0, 3)) +
+           gsc_pk64_put(kb, 376, gsc_rotl64(buf_u64(kb, 88) ^ d1, 10)) +
+           gsc_pk64_put(kb, 256, gsc_rotl64(buf_u64(kb, 96) ^ d2, 43)) +
+           gsc_pk64_put(kb, 336, gsc_rotl64(buf_u64(kb, 104) ^ d3, 25)) +
+           gsc_pk64_put(kb, 416, gsc_rotl64(buf_u64(kb, 112) ^ d4, 39)) +
+           gsc_pk64_put(kb, 424, gsc_rotl64(buf_u64(kb, 120) ^ d0, 41)) +
+           gsc_pk64_put(kb, 304, gsc_rotl64(buf_u64(kb, 128) ^ d1, 45)) +
+           gsc_pk64_put(kb, 384, gsc_rotl64(buf_u64(kb, 136) ^ d2, 15)) +
+           gsc_pk64_put(kb, 264, gsc_rotl64(buf_u64(kb, 144) ^ d3, 21)) +
+           gsc_pk64_put(kb, 344, gsc_rotl64(buf_u64(kb, 152) ^ d4, 8)) +
+           gsc_pk64_put(kb, 352, gsc_rotl64(buf_u64(kb, 160) ^ d0, 18)) +
+           gsc_pk64_put(kb, 432, gsc_rotl64(buf_u64(kb, 168) ^ d1, 2)) +
+           gsc_pk64_put(kb, 312, gsc_rotl64(buf_u64(kb, 176) ^ d2, 61)) +
+           gsc_pk64_put(kb, 392, gsc_rotl64(buf_u64(kb, 184) ^ d3, 56)) +
+           gsc_pk64_put(kb, 272, gsc_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
+  let k2 = kb + (z0 & 0) in
+  let t0 = buf_u64(k2, 240) in let t1 = buf_u64(k2, 248) in let t2 = buf_u64(k2, 256) in let t3 = buf_u64(k2, 264) in let t4 = buf_u64(k2, 272) in
+  let z1 = gsc_pk64_put(k2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(k2, 440 + r * 8)) +
+           gsc_pk64_put(k2, 8,  t1 ^ ((t2 ^ -1) & t3)) + gsc_pk64_put(k2, 16, t2 ^ ((t3 ^ -1) & t4)) +
+           gsc_pk64_put(k2, 24, t3 ^ ((t4 ^ -1) & t0)) + gsc_pk64_put(k2, 32, t4 ^ ((t0 ^ -1) & t1)) in
+  let u0 = buf_u64(k2, 280) in let u1 = buf_u64(k2, 288) in let u2 = buf_u64(k2, 296) in let u3 = buf_u64(k2, 304) in let u4 = buf_u64(k2, 312) in
+  let z2 = gsc_pk64_put(k2, 40, u0 ^ ((u1 ^ -1) & u2)) + gsc_pk64_put(k2, 48, u1 ^ ((u2 ^ -1) & u3)) +
+           gsc_pk64_put(k2, 56, u2 ^ ((u3 ^ -1) & u4)) + gsc_pk64_put(k2, 64, u3 ^ ((u4 ^ -1) & u0)) +
+           gsc_pk64_put(k2, 72, u4 ^ ((u0 ^ -1) & u1)) in
+  let v0 = buf_u64(k2, 320) in let v1 = buf_u64(k2, 328) in let v2 = buf_u64(k2, 336) in let v3 = buf_u64(k2, 344) in let v4 = buf_u64(k2, 352) in
+  let z3 = gsc_pk64_put(k2, 80, v0 ^ ((v1 ^ -1) & v2)) + gsc_pk64_put(k2, 88, v1 ^ ((v2 ^ -1) & v3)) +
+           gsc_pk64_put(k2, 96, v2 ^ ((v3 ^ -1) & v4)) + gsc_pk64_put(k2, 104, v3 ^ ((v4 ^ -1) & v0)) +
+           gsc_pk64_put(k2, 112, v4 ^ ((v0 ^ -1) & v1)) in
+  let w0 = buf_u64(k2, 360) in let w1 = buf_u64(k2, 368) in let w2 = buf_u64(k2, 376) in let w3 = buf_u64(k2, 384) in let w4 = buf_u64(k2, 392) in
+  let z4 = gsc_pk64_put(k2, 120, w0 ^ ((w1 ^ -1) & w2)) + gsc_pk64_put(k2, 128, w1 ^ ((w2 ^ -1) & w3)) +
+           gsc_pk64_put(k2, 136, w2 ^ ((w3 ^ -1) & w4)) + gsc_pk64_put(k2, 144, w3 ^ ((w4 ^ -1) & w0)) +
+           gsc_pk64_put(k2, 152, w4 ^ ((w0 ^ -1) & w1)) in
+  let y0 = buf_u64(k2, 400) in let y1 = buf_u64(k2, 408) in let y2 = buf_u64(k2, 416) in let y3 = buf_u64(k2, 424) in let y4 = buf_u64(k2, 432) in
+  let z5 = gsc_pk64_put(k2, 160, y0 ^ ((y1 ^ -1) & y2)) + gsc_pk64_put(k2, 168, y1 ^ ((y2 ^ -1) & y3)) +
+           gsc_pk64_put(k2, 176, y2 ^ ((y3 ^ -1) & y4)) + gsc_pk64_put(k2, 184, y3 ^ ((y4 ^ -1) & y0)) +
+           gsc_pk64_put(k2, 192, y4 ^ ((y0 ^ -1) & y1)) in
+  acc + ((z1 + z2 + z3 + z4 + z5) & 0);
+
+effect(mmap) fn gsc_pk_keccak_f(kb:int) -> int = iterate(gsc_pk_round_step, 24, 0, kb);
+
+effect(mmap) fn gsc_pk_xor_136_step(acc:int, i:int, ctx:int) -> int =
+  let kb = ge_get_u64_le(ctx, 0) in
+  let src = ge_get_u64_le(ctx, 8) in
+  acc + gsc_pk64_put(kb, i * 8, buf_u64(kb, i * 8) ^ buf_u64(src, i * 8));
+
+effect(mmap) fn gsc_pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
+  let kb = ge_get_u64_le(ctx, 0) in
+  let base = ge_get_u64_le(ctx, 8) in
+  let len = ge_get_u64_le(ctx, 16) in
+  (len - pos) < 136 ? pos : (
+    let _u = ge_put_u64_le(ctx, 24, kb) + ge_put_u64_le(ctx, 32, base + pos) in
+    let _x = iterate(gsc_pk_xor_136_step, 17, 0 + (_u & 0), ctx + 24) in
+    let _f = gsc_pk_keccak_f(kb) in
+    pos + 136 + ((_x + _f) & 0)
+  );
+
+effect(mmap) fn gsc_pk_xor_tail_step(acc:int, i:int, ctx:int) -> int =
+  let kb = ge_get_u64_le(ctx, 0) in
+  let src = ge_get_u64_le(ctx, 8) in
+  acc + gsc_sb(kb, i, gsc_ub(kb, i) ^ gsc_ub(src, i));
+
+effect(mmap) fn gsc_pk_out32_step(acc:int, i:int, ctx:int) -> int =
+  let kb = ge_get_u64_le(ctx, 0) in
+  let dst = ge_get_u64_le(ctx, 8) in
+  acc + gsc_sb(dst, i, gsc_ub(kb, i));
+
+effect(mmap) fn gsc_shake256_32(cm:int, src:int, len:int, dst:int) -> int =
+  let kb = cm + 4096 in
+  let ctx = cm + 5120 in
+  let _z = iterate(gsc_pk_zero_a, 25, 0, kb) in
+  let _c = ge_put_u64_le(ctx, 0, kb) + ge_put_u64_le(ctx, 8, src) + ge_put_u64_le(ctx, 16, len) in
+  let nblk = len / 136 in
+  let pos = nblk > 0 ? iterate(gsc_pk_abs_block_step, nblk, 0 + ((_z + _c) & 0), ctx) : ((_z + _c) & 0) in
+  let rem = len - pos in
+  let _t0 = ge_put_u64_le(ctx, 0, kb) + ge_put_u64_le(ctx, 8, src + pos) in
+  let _t1 = rem > 0 ? iterate(gsc_pk_xor_tail_step, rem, 0 + (_t0 & 0), ctx) : (_t0 & 0) in
+  let _p0 = gsc_sb(kb, rem, gsc_ub(kb, rem) ^ 31) in
+  let _p1 = gsc_sb(kb, 135, gsc_ub(kb, 135) ^ 128) in
+  let _f = gsc_pk_keccak_f(kb + ((_t1 + _p0 + _p1) & 0)) in
+  let _o0 = ge_put_u64_le(ctx, 0, kb) + ge_put_u64_le(ctx, 8, dst) in
+  iterate(gsc_pk_out32_step, 32, 0 + ((_f + _o0) & 0), ctx) & 0;
+
+effect(mmap) fn gsc_copy_step(acc:int, i:int, ctx:int) -> int =
+  let s = ge_get_u64_le(ctx, 0) in
+  let d = ge_get_u64_le(ctx, 8) in
+  acc + gsc_sb(d, i, gsc_ub(s, i));
+
+effect(mmap) fn gsc_copy_b(ctx:int, dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : (
+    let _u = ge_put_u64_le(ctx, 0, src) + ge_put_u64_le(ctx, 8, dst) in
+    iterate(gsc_copy_step, n, 0 + (_u & 0), ctx) & 0
+  );
+
+effect(mmap) fn gsc_compute_pqc_tag(cm:int, k_eff:int, size:int, key_hex:int, elf_shake:int, dst:int) -> int =
+  let mb = cm + 5376 in
+  let cp = cm + 5568 in
+  let _0 = gsc_copy_b(cp, mb, k_eff, 32) in
+  let _1 = gsc_sb(mb, 32, 71) + gsc_sb(mb, 33, 83) + gsc_sb(mb, 34, 67) + gsc_sb(mb, 35, 65) +
+           gsc_sb(mb, 36, 83) + gsc_sb(mb, 37, 81) + gsc_sb(mb, 38, 49) + gsc_sb(mb, 39, 0) in
+  let _2 = ge_put_u64_le(mb, 40, size) in
+  let _3 = gsc_copy_b(cp, mb + 48, key_hex, 32) in
+  let _4 = gsc_copy_b(cp, mb + 80, elf_shake, 32) in
+  gsc_shake256_32(cm, mb + ((_0 + _1 + _2 + _3 + _4) & 0), 112, dst);
+
+effect(mmap) fn gsc_is_hex32_step(acc:int, i:int, p:int) -> int =
+  let c = gsc_ub(p, i) in
+  let ok = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0 in
+  (acc == 1 && ok == 1) ? 1 : 0;
+
+effect(mmap) fn gsc_is_hex32(p:int) -> int = iterate(gsc_is_hex32_step, 32, 1, p);
+
+effect(mmap) fn gsc_eq_q_magic(p:int) -> int =
+  (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
+   gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 81 && gsc_ub(p, 6) == 49 && gsc_ub(p, 7) == 0) ? 1 : 0;
+
+effect(mmap) fn gsc_write_r_magic(p:int) -> int =
+  (gsc_sb(p, 0, 71) + gsc_sb(p, 1, 83) + gsc_sb(p, 2, 67) + gsc_sb(p, 3, 65) +
+   gsc_sb(p, 4, 83) + gsc_sb(p, 5, 82) + gsc_sb(p, 6, 49) + gsc_sb(p, 7, 0)) & 0;
+
+effect(mmap) fn gsc_is_valid_elf64(buf:int, sz:int) -> int =
+  (sz >= 120 && sz <= 1048576 && gsc_ub(buf, 0) == 127 && gsc_ub(buf, 1) == 69 &&
+   gsc_ub(buf, 2) == 76 && gsc_ub(buf, 3) == 70 && gsc_ub(buf, 4) == 2) ? 1 : 0;
+
+effect(mmap, fs_ro, read)
+fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int =
+  acc < 0 ? acc :
+  gsc_ub(ctx, 24) != 0 ? acc :
+  let fd = ge_get_u64_le(ctx, 0) in
+  let dst = ge_get_u64_le(ctx, 8) in
+  let cap = ge_get_u64_le(ctx, 16) in
+  let rem = cap - acc in
+  rem <= 0 ? (let _d = gsc_sb(ctx, 24, 1) in acc + (_d & 0)) :
+  let ch = rem > 65536 ? 65536 : rem in
+  let n = sys_read(fd, dst + acc, ch) in
+  n < 0 ? (0 - 1) :
+  n == 0 ? (let _d = gsc_sb(ctx, 24, 1) in acc + (_d & 0)) :
+  acc + n;
+
+effect(mmap, fs_ro, read, close)
+fn gsc_read_file_all(cm:int, path:int, dst:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) : (
+    let ctx = cm + 5568 in
+    let _u = ge_put_u64_le(ctx, 0, fd) + ge_put_u64_le(ctx, 8, dst) + ge_put_u64_le(ctx, 16, cap) + gsc_sb(ctx, 24, 0) in
+    let n = iterate(gsc_read_file_step, 32, 0 + (_u & 0), ctx) in
+    let cl = sys_close(fd) in
+    n + (cl & 0)
+  );
+
+effect(mmap) fn gsc_put_cas_path(dst:int, key_hex:int, cp:int) -> int =
+  let p = gsa_emit_b(dst, 0, 47) in
+  let p = gsa_emit_b(dst, p, 118) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 114) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 108) in
+  let p = gsa_emit_b(dst, p, 105) in
+  let p = gsa_emit_b(dst, p, 98) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 103) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 100) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 99) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let _k = gsc_copy_b(cp, dst + p, key_hex, 32) in
+  let p2 = p + 32 in
+  let _e = gsc_sb(dst, p2, 46) + gsc_sb(dst, p2 + 1, 101) +
+           gsc_sb(dst, p2 + 2, 108) + gsc_sb(dst, p2 + 3, 102) + gsc_sb(dst, p2 + 4, 0) in
+  (_k + _e) & 0;
+
+effect(mmap) fn gsc_put_key_path(dst:int, use_auth:int) -> int =
+  let p = gsa_emit_b(dst, 0, 47) in
+  let p = gsa_emit_b(dst, p, 118) in
+  let p = gsa_emit_b(dst, p, 97) in
+  let p = gsa_emit_b(dst, p, 114) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 108) in
+  let p = gsa_emit_b(dst, p, 105) in
+  let p = gsa_emit_b(dst, p, 98) in
+  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_b(dst, p, 103) in
+  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_b(dst, p, 100) in
+  let p = gsa_emit_b(dst, p, 47) in
+  use_auth == 0 ? (
+    let p = gsa_emit_b(dst, p, 99) in
+    let p = gsa_emit_b(dst, p, 97) in
+    let p = gsa_emit_b(dst, p, 115) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 107) in
+    let p = gsa_emit_b(dst, p, 101) in
+    let p = gsa_emit_b(dst, p, 121) in
+    gsc_sb(dst, p, 0)
+  ) : (
+    let p = gsa_emit_b(dst, p, 97) in
+    let p = gsa_emit_b(dst, p, 117) in
+    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_b(dst, p, 104) in
+    let p = gsa_emit_b(dst, p, 46) in
+    let p = gsa_emit_b(dst, p, 107) in
+    let p = gsa_emit_b(dst, p, 101) in
+    let p = gsa_emit_b(dst, p, 121) in
+    gsc_sb(dst, p, 0)
+  );
+
+effect(mmap, fs_ro, read, close)
+fn gsc_load_k_eff(cm:int) -> int =
+  let kp = cm + 6144 in
+  let rb = cm + 5632 in
+  let _p0 = gsc_put_key_path(kp, 0) in
+  let fd0 = sys_openat(0 - 100, kp + (_p0 & 0), 0, 0) in
+  let fd = fd0 >= 0 ? fd0 : (
+    let _p1 = gsc_put_key_path(kp, 1) in
+    sys_openat(0 - 100, kp + (_p1 & 0), 0, 0)
+  ) in
+  fd < 0 ? (0 - 1) : (
+    let n = sys_read(fd, rb, 64) in
+    let cl = sys_close(fd) in
+    n <= 0 ? ((0 - 2) + (cl & 0)) : (gsc_shake256_32(cm, rb, n, cm + 6016) + (cl & 0))
+  );
+
+effect(mmap) fn gsc_get_cmem(mem:int) -> int =
+  let cur = ge_get_u64_le(mem, 121624) in
+  cur != 0 ? cur : (
+    let cm = sys_mmap_rw(1114112) in
+    cm <= 0 ? 0 : (
+      let _s = ge_put_u64_le(mem, 121624, cm) in
+      let _rk = gsc_pk_init_rc(cm + 4096) in
+      cm + ((_s + _rk) & 0)
+    )
+  );
+
+effect(mmap, fs_ro, read, write, close)
+fn gsc_handle_cas(mem:int, afd:int, req40:int) -> int =
+  gsc_is_hex32(req40 + 8) != 1 ? 0 : (
+    let cm = gsc_get_cmem(mem) in
+    cm == 0 ? 0 : (
+      let resp = cm + 5824 in
+      let _kf = gsc_load_k_eff(cm) in
+      _kf != 0 ? (
+        let _h = gsc_write_r_magic(resp) + ge_put_u64_le(resp, 8, 404) + ge_put_u64_le(resp, 16, 0) in
+        ge_s02_write_all(afd, resp, 104, mem + 78500) + (_h & 0)
+      ) : (
+        let path = cm + 6144 in
+        let _pp = gsc_put_cas_path(path, req40 + 8, cm + 5568) in
+        let elf_buf = cm + 16384 in
+        let sz = gsc_read_file_all(cm, path + (_pp & 0), elf_buf, 1048576) in
+        gsc_is_valid_elf64(elf_buf, sz) != 1 ? (
+          let _h = gsc_write_r_magic(resp) + ge_put_u64_le(resp, 8, 404) + ge_put_u64_le(resp, 16, 0) in
+          ge_s02_write_all(afd, resp, 104, mem + 78500) + (_h & 0)
+        ) : (
+          let _sh = gsc_shake256_32(cm, elf_buf, sz, resp + 24) in
+          let _tg = gsc_compute_pqc_tag(cm, cm + 6016, sz, req40 + 8, resp + 24, resp + 56) in
+          let _h = gsc_write_r_magic(resp) + ge_put_u64_le(resp, 8, 200) + ge_put_u64_le(resp, 16, sz) +
+                   ge_put_u64_le(resp, 88, 0) + ge_put_u64_le(resp, 96, 0) in
+          let _w1 = ge_s02_write_all(afd, resp, 104, mem + 78500) + ((_sh + _tg + _h) & 0) in
+          let _w2 = ge_s02_write_all(afd, elf_buf, sz, mem + 78500) in
+          (_w1 + _w2) & 0
+        )
+      )
+    )
+  );
+
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
 fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
   let is_atlas = (u_n >= 11 &&
     (buf_byte(req_u, 0) & 255) == 65 && (buf_byte(req_u, 1) & 255) == 84 &&
     (buf_byte(req_u, 2) & 255) == 76 && (buf_byte(req_u, 3) & 255) == 65 &&
     (buf_byte(req_u, 4) & 255) == 83 && (buf_byte(req_u, 5) & 255) == 95) ? 1 : 0 in
-  is_atlas == 1 ? (let _ah = gsa_handle_unix(mem, afd, req_u, u_n) in let _ca = sys_close(afd) in 1 + ((_ah + _ca) & 0)) : 0;
+  is_atlas == 1 ? (let _ah = gsa_handle_unix(mem, afd, req_u, u_n) in let _ca = sys_close(afd) in 1 + ((_ah + _ca) & 0)) :
+  ((u_n >= 40 && gsc_eq_q_magic(req_u) == 1) ? (let _ch = gsc_handle_cas(mem, afd, req_u) in let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) :
+   ((u_n >= 8 && u_n < 40 && gsc_eq_q_magic(req_u) == 1) ?
+     (let req_f = mem + 118700 in
+      let _c0 = ge_put_u64_le(mem, 121608, req_f) in
+      let _c1 = ge_put_u64_le(mem, 121616, req_u) in
+      let _cp = iterate(gsa_copy_req_step, u_n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
+      let r2 = ge_s02_read_exact_timed(afd, req_f + u_n, 40 - u_n, 500, mem + 78600 + (_cp & 0)) in
+      let _ch = r2 == (40 - u_n) ? gsc_handle_cas(mem, afd, req_f) : 0 in
+      let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) : 0));
 
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
 fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
@@ -3281,6 +3601,10 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
      let ack_f = mem + 118740 in
      let rr = ge_mesh_d_read_req(mem, afd, is_unix, req_u, u_n, req_f, tmo_ms) in
      rr != 32 ? (let _ca = sys_close(afd) in 0 + (_ca & 0)) :
+     (gsc_eq_q_magic(req_f) == 1 ?
+       (let r2 = ge_s02_read_exact_timed(afd, req_f + 32, 8, tmo_ms, mem + 78600) in
+        let _ch = r2 == 8 ? gsc_handle_cas(mem, afd, req_f) : 0 in
+        let _ca = sys_close(afd) in 0 + ((_ch + _ca) & 0)) :
      (let magic = ge_get_u64_le(req_f, 0) in
       let r_meta = ge_get_u64_le(req_f, 8) in
       let r_term = ge_get_u64_le(req_f, 16) in
@@ -3370,7 +3694,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
          let _wa = ge_s02_write_all(afd, ack_f, 32, mem + 78500) in
          let _ca = sys_close(afd) in
          let is_stop = (r_val & 128) != 0 ? 1 : 0 in
-         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0))))))))))));
+         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))))));
 
 // Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
