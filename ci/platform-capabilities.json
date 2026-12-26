@@ -270,7 +270,7 @@
     "linear_memory": {
       "description": "Bounded 64 KiB linear memory with fail-closed OOB trapping (mem_read_u8/u64, mem_write_u8/u64).",
       "backing_refs": [
-        "scripts/gs_mini_lower.py",
+        "scripts/gs-target-emit.py",
         "scripts/gs-target-emit.py",
         "scripts/gs-target-emit.py",
         "tools/gs-typed-ir/typed_ir_parity_gate.gs"

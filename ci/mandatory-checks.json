@@ -2333,7 +2333,6 @@
       "tool": "python3",
       "inputs": [
         "scripts/gs-target-emit.py",
-        "scripts/gs_mini_lower.py",
         "ci/platform-capabilities.json"
       ],
       "depends_on": [
