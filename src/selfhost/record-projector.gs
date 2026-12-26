@@ -238,11 +238,67 @@ fn tf_il_e5(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints
    tf_t0(tf_il_e4(tf_il_e4(s,g,f,a,k,q,acc),g,f,b,k,q,acc),iop);
 fn tf_iter_can_inline(g:ints,f:int,count:int,owned:bool,f5:bool) -> bool =
   !owned && !f5 && tf_f(g,f,3)==1 && tf_f(g,f,2)==count+2 && count>=0 && count<=2 && tf_il_ok5(g,f,tf_f(g,f,1));
+fn tf_ee_cmp_tok(op:int) -> int =
+  op==13 ? 81 : op==14 ? 82 : op==15 ? 83 : op==16 ? 87 : op==17 ? 85 : op==18 ? 89 : 0;
+fn tf_ee_flip_op(op:int) -> int =
+  op==13 ? 13 : op==14 ? 14 : op==15 ? 17 : op==16 ? 18 : op==17 ? 15 : op==18 ? 16 : 0;
+fn tf_ee_inv_op(op:int) -> int =
+  op==13 ? 14 : op==14 ? 13 : op==15 ? 18 : op==16 ? 17 : op==17 ? 16 : op==18 ? 15 : 0;
+fn tf_ee_is_var_nm(g:ints,f:int,id:int,nm:int) -> bool =
+  tf_n(g,id,0)==1 && tf_n(g,id,1)==1 && (nm<0 ? tf_farg(g,f,tf_n(g,id,2))==0 : tf_n(g,id,2)==nm);
+fn tf_ee_is_acc(g:ints,f:int,id:int) -> bool =
+  tf_ee_is_var_nm(g,f,id,-1);
+fn tf_ee_is_noop(g:ints,f:int,arm:int,cop:int,lit:int) -> bool =
+  tf_ee_is_acc(g,f,arm) || (cop==13 && tf_n(g,arm,0)==2 && tf_n(g,arm,1)==1 && tf_n(g,arm,3)==lit && tf_n(g,arm,6)==0);
+fn tf_ee_ok0(g:ints,f:int,id:int) -> bool =
+  tf_ee_is_acc(g,f,id) || (tf_n(g,id,0)==2 && tf_n(g,id,1)==1);
+fn tf_ee_e0(s:ints,g:ints,f:int,id:int,acc:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = tf_n(g,id,0)==1 ? tf_t1(s,32,acc) : tf_tok(s,66,tf_n(g,id,3),tf_n(g,id,6),0);
+fn tf_ee_ok1(g:ints,f:int,id:int) -> bool =
+  let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
+  tf_ee_ok0(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_ee_ok0(g,f,a) && tf_ee_ok0(g,f,b));
+fn tf_ee_e1(s:ints,g:ints,f:int,id:int,acc:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let iop=tf_il_op(tf_n(g,id,0)),a=tf_n(g,id,6),b=tf_n(g,id,7) in
+   iop==0 ? tf_ee_e0(s,g,f,id,acc) : tf_t0(tf_ee_e0(tf_ee_e0(s,g,f,a,acc),g,f,b,acc),iop);
+fn tf_ee_ok2(g:ints,f:int,id:int) -> bool =
+  let op=tf_n(g,id,0),ty=tf_n(g,id,1),n=tf_n(g,id,5),a=tf_n(g,id,6),b=tf_n(g,id,7) in
+  tf_ee_ok1(g,f,id) || (ty==1 && n==2 && tf_il_op(op)!=0 && tf_ee_ok1(g,f,a) && tf_ee_ok1(g,f,b));
+fn tf_ee_e2(s:ints,g:ints,f:int,id:int,acc:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let iop=tf_il_op(tf_n(g,id,0)),a=tf_n(g,id,6),b=tf_n(g,id,7) in
+   iop==0 ? tf_ee_e0(s,g,f,id,acc) : tf_t0(tf_ee_e1(tf_ee_e1(s,g,f,a,acc),g,f,b,acc),iop);
+fn tf_ee_emit_body(s:ints,g:ints,f:int,body:int,nm:int,rhs:int,acc:int,z:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = tf_n(g,body,0)!=5 ? s :
+   let c=tf_n(g,body,6),th=tf_n(g,body,7),el=tf_n(g,body,8),
+       cop0=tf_n(g,c,0),cn=tf_n(g,c,5),a=tf_n(g,c,6),b=tf_n(g,c,7) in
+   cn!=2 || tf_ee_cmp_tok(cop0)==0 ? s :
+   let al=(tf_ee_is_var_nm(g,f,a,nm) && tf_n(g,b,0)==2 && tf_n(g,b,1)==1),
+       la=(tf_ee_is_var_nm(g,f,b,nm) && tf_n(g,a,0)==2 && tf_n(g,a,1)==1) in
+   !(al || la) ? s :
+   let lit=al ? b : a,
+       cop=al ? cop0 : tf_ee_flip_op(cop0),
+       lv=tf_n(g,lit,3),lh=tf_n(g,lit,6),
+       th_no=(nm<0 ? (tf_ee_is_noop(g,f,th,cop,lv) && (lh==0 || tf_ee_is_acc(g,f,th))) : tf_ee_is_acc(g,f,th)),
+       el_no=(!th_no && (nm<0 ? (tf_ee_is_noop(g,f,el,tf_ee_inv_op(cop),lv) && (lh==0 || tf_ee_is_acc(g,f,el))) : tf_ee_is_acc(g,f,el))),
+       btok=th_no ? tf_ee_cmp_tok(cop) : el_no ? tf_ee_cmp_tok(tf_ee_inv_op(cop)) : 0 in
+   btok==0 ? s :
+   nm<0 ? tf_tok4(s,32,acc,0,0,66,lv,lh,0,btok,0,0,0,13,0,0,z) :
+   tf_tok(tf_t0(tf_tok(tf_ee_e2(s,g,f,rhs,acc),66,lv,lh,0),btok),13,0,0,z);
+fn tf_iter_ee_guard(s:ints,g:ints,f:int,owned:bool,f5:bool,acc:int,z:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = owned || f5 || tf_f(g,f,3)!=1 ? s :
+   let b=tf_f(g,f,1) in
+   tf_n(g,b,0)==5 ? tf_ee_emit_body(s,g,f,b,-1,0,acc,z) :
+   tf_n(g,b,0)==7 && tf_n(g,tf_n(g,b,6),0)==1 && tf_n(g,tf_n(g,b,6),1)==1 && tf_ee_ok2(g,f,tf_n(g,b,7)) ?
+     tf_ee_emit_body(s,g,f,tf_n(g,b,8),tf_n(g,tf_n(g,b,6),2),tf_n(g,b,7),acc,z) : s;
 fn tf_iter_tail2(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,f5:bool,k:int,q:int,acc:int,l:int,z:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_iter_can_inline(g,f,count,owned,f5) ?
-   tf_iter_done(tf_loop_inc(tf_t1(tf_il_e5(tf_loop_hdr(s,q,k,z),g,f,tf_f(g,f,1),k,q,acc),33,acc),q,l,z),owned,f5,acc) :
-   tf_iter_done(tf_loop_inc(tf_iter_pop(tf_tok(iterate(tf_load_capture,count,tf_t1(tf_iter_load(tf_loop_hdr(s,q,k,z),owned,f5,acc),32,q),g,node,k,fnm),303,np,trap,f),owned,f5,acc),q,l,z),owned,f5,acc);
+   tf_iter_done(tf_loop_inc(tf_t1(tf_il_e5(tf_iter_ee_guard(tf_loop_hdr(s,q,k,z),g,f,owned,f5,acc,z),g,f,tf_f(g,f,1),k,q,acc),33,acc),q,l,z),owned,f5,acc) :
+   tf_iter_done(tf_loop_inc(tf_iter_pop(tf_tok(iterate(tf_load_capture,count,tf_t1(tf_iter_load(tf_iter_ee_guard(tf_loop_hdr(s,q,k,z),g,f,owned,f5,acc,z),owned,f5,acc),32,q),g,node,k,fnm),303,np,trap,f),owned,f5,acc),q,l,z),owned,f5,acc);
 
 
 
