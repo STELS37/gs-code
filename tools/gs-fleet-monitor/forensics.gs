@@ -20,23 +20,30 @@
 import "std/slice.gs";
 import "std/codec_json.gs";
 
+/// Read a single byte from the working memory buffer at offset.
 effect(mmap) fn fr_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write a single byte into the working memory buffer at offset.
 effect(mmap) fn fr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Read a little-endian 16-bit integer from memory at offset.
 effect(mmap) fn fr_rd16(b:int, o:int) -> int = fr_gb(b, o) | (fr_gb(b, o + 1) << 8);
 
+/// Read a little-endian 32-bit integer from memory at offset.
 effect(mmap) fn fr_rd32(b:int, o:int) -> int =
   fr_gb(b, o) | (fr_gb(b, o + 1) << 8) | (fr_gb(b, o + 2) << 16) | (fr_gb(b, o + 3) << 24);
 
+/// Write a little-endian 64-bit integer into memory at offset.
 effect(mmap) fn fr_wr64(b:int, o:int, v:int) -> int =
   let z0 = fr_sb(b, o, v & 255) in let z1 = fr_sb(b, o + 1, (v >> 8) & 255) in let z2 = fr_sb(b, o + 2, (v >> 16) & 255) in let z3 = fr_sb(b, o + 3, (v >> 24) & 255) in
   let z4 = fr_sb(b, o + 4, (v >> 32) & 255) in let z5 = fr_sb(b, o + 5, (v >> 40) & 255) in let z6 = fr_sb(b, o + 6, (v >> 48) & 255) in let z7 = fr_sb(b, o + 7, (v >> 56) & 255) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Read a little-endian 64-bit integer from memory at offset.
 effect(mmap) fn fr_rd64(b:int, o:int) -> int =
   fr_gb(b, o) | (fr_gb(b, o + 1) << 8) | (fr_gb(b, o + 2) << 16) | (fr_gb(b, o + 3) << 24)
   | (fr_gb(b, o + 4) << 32) | (fr_gb(b, o + 5) << 40) | (fr_gb(b, o + 6) << 48) | (fr_gb(b, o + 7) << 56);
 
+/// Copy one byte from a CLI argument into the buffer.
 effect(mmap) fn fr_copy_argv_step(b:int, i:int) -> int =
   let aidx = fr_rd64(b, 3584) in let dst = fr_rd64(b, 3592) in let cur = fr_rd64(b, 3600) in let done = fr_rd64(b, 3608) in
   done != 0 ? b : (
@@ -44,6 +51,7 @@ effect(mmap) fn fr_copy_argv_step(b:int, i:int) -> int =
     c == 0 ? (let z1 = fr_sb(b, dst + cur, 0) in let z2 = fr_wr64(b, 3608, 1) in b + ((z1 + z2) & 0)) :
              (let z1 = fr_sb(b, dst + cur, c) in let z2 = fr_wr64(b, 3600, cur + 1) in b + ((z1 + z2) & 0)));
 
+/// Copy a NUL-terminated CLI argument by index into the buffer.
 effect(mmap) fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let z0 = fr_wr64(b, 3584, aidx) in let z1 = fr_wr64(b, 3592, dst) in let z2 = fr_wr64(b, 3600, 0) in let z3 = fr_wr64(b, 3608, 0) in
   let b1 = iterate(fr_copy_argv_step, max_len, b + ((z0 + z1 + z2 + z3) & 0)) in let len = fr_rd64(b1, 3600) in let z4 = fr_sb(b1, dst + len, 0) in
@@ -66,18 +74,22 @@ fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
     let _c = bslice_copy_n(b, dst, b, src, n) in
     n + (_c & 0));
 
+/// Append a NUL-terminated string from memory to the output buffer.
 effect(mmap) fn fr_append_cstr(b:int, out:int, pos:int, src:int, max_len:int) -> int =
   let n = fr_cstr_len(b, src, max_len) in let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = fr_sb(b, out + pos + n, 0) in
   pos + n + ((z0 + z1) & 0);
 
+/// Append a fixed-length byte slice to the output buffer.
 effect(mmap) fn fr_append_bytes(b:int, out:int, pos:int, src:int, n:int) -> int =
   let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = fr_sb(b, out + pos + n, 0) in
   pos + n + ((z0 + z1) & 0);
 
+/// Append a single byte to the output buffer.
 effect(mmap) fn fr_append_byte(b:int, out:int, pos:int, ch:int) -> int =
   let z0 = fr_sb(b, out + pos, ch) in let z1 = fr_sb(b, out + pos + 1, 0) in
   pos + 1 + ((z0 + z1) & 0);
 
+/// Extract one decimal digit while formatting a 64-bit integer.
 effect(mmap) fn fr_u64_div_step(b:int, i:int) -> int =
   let v = fr_rd64(b, 3664) in let done = fr_rd64(b, 3608) in
   done != 0 ? b : (
@@ -85,24 +97,29 @@ effect(mmap) fn fr_u64_div_step(b:int, i:int) -> int =
     let z3 = nv == 0 ? fr_wr64(b, 3608, 1) : 0 in
     b + ((z0 + z1 + z2 + z3) & 0));
 
+/// Emit reversed decimal digits into the output buffer.
 effect(mmap) fn fr_u64_rev_step(b:int, i:int) -> int =
   let cnt = fr_rd64(b, 3672) in let dst = fr_rd64(b, 3592) in let z0 = fr_sb(b, dst + i, fr_gb(b, 3760 + (cnt - 1 - i))) in
   b + (z0 & 0);
 
+/// Format and append an unsigned 64-bit integer to output.
 effect(mmap) fn fr_append_u64(b:int, out:int, pos:int, val:int) -> int =
   val <= 0 ? fr_append_byte(b, out, pos, 48) : (
     let z0 = fr_wr64(b, 3664, val) in let z1 = fr_wr64(b, 3672, 0) in let z2 = fr_wr64(b, 3608, 0) in let b1 = iterate(fr_u64_div_step, 20, b + ((z0 + z1 + z2) & 0)) in
     let cnt = fr_rd64(b1, 3672) in let z3 = fr_wr64(b1, 3592, out + pos) in let b2 = iterate(fr_u64_rev_step, cnt, b1 + (z3 & 0)) in let z4 = fr_sb(b2, out + pos + cnt, 0) in
     pos + cnt + (z4 & 0));
 
+/// Append a zero-padded two-digit decimal integer.
 effect(mmap) fn fr_append_u2(b:int, out:int, pos:int, val:int) -> int =
   let p1 = fr_append_byte(b, out, pos, 48 + ((val / 10) % 10)) in
   fr_append_byte(b, out, p1, 48 + (val % 10));
 
+/// Append a zero-padded four-digit decimal integer.
 effect(mmap) fn fr_append_u4(b:int, out:int, pos:int, val:int) -> int =
   let p1 = fr_append_u2(b, out, pos, val / 100) in
   fr_append_u2(b, out, p1, val % 100);
 
+/// Format a Unix timestamp as an ISO-8601 UTC string.
 effect(mmap) fn fr_fmt_iso_utc(b:int, out:int, sec:int) -> int =
   let days = sec / 86400 in let rem = sec % 86400 in let hh = rem / 3600 in let mm = (rem % 3600) / 60 in let ss = rem % 60 in let z = days + 719468 in
   let era = (z >= 0 ? z : z - 146096) / 146097 in let doe = z - era * 146097 in let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365 in let y0 = yoe + era * 400 in
@@ -113,6 +130,7 @@ effect(mmap) fn fr_fmt_iso_utc(b:int, out:int, sec:int) -> int =
   let p11 = fr_append_byte(b, out, p10, 43) in let p12 = fr_append_u2(b, out, p11, 0) in let p13 = fr_append_byte(b, out, p12, 58) in
   fr_append_u2(b, out, p13, 0);
 
+/// Format a Unix timestamp as a compact filename-safe stamp.
 effect(mmap) fn fr_fmt_stamp(b:int, out:int, sec:int) -> int =
   let days = sec / 86400 in let rem = sec % 86400 in let hh = rem / 3600 in let mm = (rem % 3600) / 60 in let ss = rem % 60 in let z = days + 719468 in
   let era = (z >= 0 ? z : z - 146096) / 146097 in let doe = z - era * 146097 in let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365 in let y0 = yoe + era * 400 in
@@ -122,6 +140,7 @@ effect(mmap) fn fr_fmt_stamp(b:int, out:int, sec:int) -> int =
   let p7 = fr_append_byte(b, out, p6, 43) in let p8 = fr_append_u2(b, out, p7, 0) in
   fr_append_u2(b, out, p8, 0);
 
+/// Return current wall-clock time in Unix seconds.
 effect(mmap, time) fn fr_now_sec(b:int) -> int =
   let r = sys_clock_gettime(0, b + 3840) in
   r < 0 ? 0 : fr_rd64(b, 3840);
@@ -136,23 +155,27 @@ fn fr_append_json_esc_step(b:int, i:int) -> int =
       (let p1 = fr_append_byte(b, out, pos, 92) in let p2 = fr_append_byte(b, out, p1, c) in let z = fr_wr64(b, 3632, p2) in b + (z & 0)) :
       (let p1 = fr_append_byte(b, out, pos, 32) in let z = fr_wr64(b, 3632, p1) in b + (z & 0)));
 
+/// Append a string to output with JSON escaping.
 effect(mmap) fn fr_append_json_esc(b:int, out:int, pos:int, src:int, len:int) -> int =
   len <= 0 ? pos : (
     let z0 = fr_wr64(b, 3616, src) in let z1 = fr_wr64(b, 3592, out) in let z2 = fr_wr64(b, 3632, pos) in let b1 = iterate(fr_append_json_esc_step, len, b + ((z0 + z1 + z2) & 0)) in
     fr_rd64(b1, 3632));
 
+/// Validate one byte of a path against traversal characters.
 effect(mmap) fn fr_path_safe_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in let ok = fr_rd64(b, 3640) in
   ok == 0 ? b : (
     (fr_gb(b, p + i) == 47 && fr_gb(b, p + i + 1) == 46 && fr_gb(b, p + i + 2) == 46) ?
       (let z = fr_wr64(b, 3640, 0) in b + (z & 0)) : b);
 
+/// Check whether a filesystem path is bounded and free of traversal.
 effect(mmap) fn fr_path_safe(b:int, p:int, max_len:int) -> int =
   let n = fr_cstr_len(b, p, max_len) in
   (n <= 0 || n >= max_len || fr_gb(b, p) != 47) ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in let z1 = fr_wr64(b, 3640, 1) in let b1 = iterate(fr_path_safe_step, n, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640));
 
+/// Step back past one trailing whitespace byte.
 effect(mmap) fn fr_trim_tail_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in let n = fr_rd64(b, 3624) in
   n <= 0 ? b : (
@@ -160,17 +183,20 @@ effect(mmap) fn fr_trim_tail_step(b:int, i:int) -> int =
     (c == 10 || c == 13 || c == 32 || c == 9) ?
       (let z0 = fr_sb(b, p + n - 1, 0) in let z1 = fr_wr64(b, 3624, n - 1) in b + ((z0 + z1) & 0)) : b);
 
+/// Trim trailing whitespace from a slice in the buffer.
 effect(mmap) fn fr_trim_tail(b:int, p:int, len:int) -> int =
   len <= 0 ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in let z1 = fr_wr64(b, 3624, len) in let b1 = iterate(fr_trim_tail_step, len, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3624));
 
+/// Read a file into a bounded buffer region.
 effect(mmap, openat, read, close) fn fr_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
   let fd = sys_openat(0 - 100, b + path_off, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, b + dst_off, max_len - 1) in let c = sys_close(fd + (n & 0)) in
     n < 0 ? (0 - 1) + (c & 0) : (let z = fr_sb(b, dst_off + n, 0) in n + ((c + z) & 0)));
 
+/// Write data to a temporary file and atomically rename into place.
 effect(mmap, openat, write, close) fn fr_write_atomic(b:int, dst_off:int, tmp_off:int, data_off:int, data_len:int) -> int =
   let u0 = sys_unlinkat(0 - 100, b + tmp_off, 0) in let fd = sys_openat(0 - 100, b + tmp_off, 1 | 64 | 128 | 524288 | 131072, 384) in
   fd < 0 ? (0 - 1) + (u0 & 0) : (
@@ -180,6 +206,7 @@ effect(mmap, openat, write, close) fn fr_write_atomic(b:int, dst_off:int, tmp_of
       rn != 0 ? (let u2 = sys_unlinkat(0 - 100, b + tmp_off, 0) in (0 - 1) + ((cl + u2) & 0)) : (0 + ((cl + rn) & 0))));
 
 // Safe subprocess capture: pipe2 + fork + dup2(wfd,1) + execve + read(rfd) + wait4
+/// Perform one read iteration while capturing child stdout.
 effect(mmap, read, close, proc) fn fr_read_loop_step(b:int, i:int) -> int =
   let done = fr_rd64(b, 3608) in
   done != 0 ? b : (
@@ -189,6 +216,7 @@ effect(mmap, read, close, proc) fn fr_read_loop_step(b:int, i:int) -> int =
       n <= 0 ? (let z = fr_wr64(b, 3608, 1) in b + (z & 0)) :
                (let z = fr_wr64(b, 3624, got + n) in b + (z & 0))));
 
+/// Spawn a subprocess and capture its stdout into the buffer.
 effect(mmap, read, close, proc) fn fr_exec_capture(b:int, prog_off:int) -> int =
   let e0 = fr_wr64(b, 3952 + 0, b + 247232) in let e1 = fr_wr64(b, 3952 + 8, b + 247272) in let e2 = fr_wr64(b, 3952 + 16, 0) in let pr = sys_pipe2(b + 3800, 0) in
   pr < 0 ? 0 + ((e0 + e1 + e2) & 0) : (
@@ -203,52 +231,61 @@ effect(mmap, read, close, proc) fn fr_exec_capture(b:int, prog_off:int) -> int =
         let wt = sys_wait4(pid, b1 + 3816, 0, 0) in let z4 = fr_sb(b1, 73728 + got, 0) in
         got + ((c2 + wt + z4) & 0))));
 
+/// Validate one character of a fleet node identifier.
 effect(mmap) fn fr_node_valid_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in let ok = fr_rd64(b, 3640) in
   ok == 0 ? b : (
     let c = fr_gb(b, p + i) in let al = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46 in
     al ? b : (let z = fr_wr64(b, 3640, 0) in b + (z & 0)));
 
+/// Verify that a fleet node identifier contains only safe characters.
 effect(mmap) fn fr_node_valid(b:int, p:int) -> int =
   let n = fr_cstr_len(b, p, 128) in
   (n <= 0 || n > 64) ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in let z1 = fr_wr64(b, 3640, 1) in let b1 = iterate(fr_node_valid_step, n, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640));
 
+/// Validate one character of a Linux boot ID string.
 effect(mmap) fn fr_bootid_valid_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in let ok = fr_rd64(b, 3640) in
   ok == 0 ? b : (
     let c = fr_gb(b, p + i) in let v = (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102) || c == 45 in
     v ? b : (let z = fr_wr64(b, 3640, 0) in b + (z & 0)));
 
+/// Verify that a boot ID string has valid UUID hex format.
 effect(mmap) fn fr_bootid_valid(b:int, p:int) -> int =
   let n = fr_cstr_len(b, p, 128) in
   (n < 8 || n > 64) ? 0 : (
     let z0 = fr_wr64(b, 3616, p) in let z1 = fr_wr64(b, 3640, 1) in let b1 = iterate(fr_bootid_valid_step, n, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640));
 
+/// Compare one byte pair while matching a substring at an offset.
 effect(mmap) fn fr_match_at_step(b:int, j:int) -> int =
   let p = fr_rd64(b, 3616) in let nd = fr_rd64(b, 3680) in
   fr_rd64(b, 3640) == 0 ? b : (
     fr_gb(b, p + j) == fr_gb(b, nd + j) ? b : (let z = fr_wr64(b, 3640, 0) in b + (z & 0)));
 
+/// Scan one candidate offset while searching for a substring.
 effect(mmap) fn fr_substr_step(b:int, i:int) -> int =
   fr_rd64(b, 3648) != 0 ? b : (
     let h = fr_rd64(b, 3664) in let nd = fr_rd64(b, 3680) in let nl = fr_rd64(b, 3688) in let z0 = fr_wr64(b, 3616, h + i) in let z1 = fr_wr64(b, 3640, 1) in let b1 = iterate(fr_match_at_step, nl, b + ((z0 + z1) & 0)) in
     fr_rd64(b1, 3640) == 1 ? (let z2 = fr_wr64(b1, 3648, i + 1) in b1 + (z2 & 0)) : b1);
 
+/// Find the first occurrence of a substring within a buffer slice.
 effect(mmap) fn fr_find_substr(b:int, h_off:int, h_len:int, n_off:int) -> int =
   let nl = fr_cstr_len(b, n_off, 128) in
   (nl <= 0 || h_len < nl) ? 0 : (
     let z0 = fr_wr64(b, 3664, h_off) in let z1 = fr_wr64(b, 3680, n_off) in let z2 = fr_wr64(b, 3688, nl) in let z3 = fr_wr64(b, 3648, 0) in let b1 = iterate(fr_substr_step, h_len - nl + 1, b + ((z0 + z1 + z2 + z3) & 0)) in
     fr_rd64(b1, 3648));
 
+/// Advance past one whitespace byte.
 effect(mmap) fn fr_skip_ws_step(b:int, i:int) -> int =
   fr_rd64(b, 3608) != 0 ? b : (
     let c = fr_gb(b, fr_rd64(b, 3616) + fr_rd64(b, 3600)) in
     (c == 32 || c == 9) ? (let z = fr_wr64(b, 3600, fr_rd64(b, 3600) + 1) in b + (z & 0)) :
                           (let z = fr_wr64(b, 3608, 1) in b + (z & 0)));
 
+/// Fold one ASCII digit into a parsed unsigned integer.
 effect(mmap) fn fr_parse_u64_step(b:int, i:int) -> int =
   fr_rd64(b, 3608) != 0 ? b : (
     let cur = fr_rd64(b, 3600) in let c = fr_gb(b, fr_rd64(b, 3616) + cur) in
@@ -257,6 +294,7 @@ effect(mmap) fn fr_parse_u64_step(b:int, i:int) -> int =
       b + ((z0 + z1) & 0)
     ) : (let z = fr_wr64(b, 3608, 1) in b + (z & 0)));
 
+/// Parse a decimal unsigned 64-bit integer from a buffer slice.
 effect(mmap) fn fr_parse_u64(b:int, p:int) -> int =
   let z0 = fr_wr64(b, 3616, p) in let z1 = fr_wr64(b, 3600, 0) in let z2 = fr_wr64(b, 3608, 0) in let b1 = iterate(fr_skip_ws_step, 32, b + ((z0 + z1 + z2) & 0)) in
   let start = fr_rd64(b1, 3600) in let z3 = fr_wr64(b1, 3616, p + start) in let z4 = fr_wr64(b1, 3600, 0) in let z5 = fr_wr64(b1, 3608, 0) in
@@ -265,12 +303,14 @@ effect(mmap) fn fr_parse_u64(b:int, p:int) -> int =
 
 // Token cursor helpers (for parsing /proc/loadavg, /proc/pressure, df, ps)
 // Uses r_tok_cur (3720), r_tok_end (3728), r_tok_len (3736)
+/// Skip whitespace before the next token span.
 effect(mmap) fn fr_tok_skip_ws_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3720) in let lim = fr_rd64(b, 3728) in
   cur >= lim ? b : (
     let c = fr_gb(b, cur) in
     (c == 32 || c == 9) ? (let z = fr_wr64(b, 3720, cur + 1) in b + (z & 0)) : b);
 
+/// Advance across non-whitespace bytes of the current token.
 effect(mmap) fn fr_tok_skip_nonws_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3720) in let lim = fr_rd64(b, 3728) in
   cur >= lim ? b : (
@@ -278,12 +318,14 @@ effect(mmap) fn fr_tok_skip_nonws_step(b:int, i:int) -> int =
     (c == 32 || c == 9 || c == 10 || c == 13 || c == 0) ? b :
       (let z = fr_wr64(b, 3720, cur + 1) in b + (z & 0)));
 
+/// Locate the start and length of the next whitespace-delimited token.
 effect(mmap) fn fr_tok_next_span(b:int, cur:int, lim:int) -> int =
   let z0 = fr_wr64(b, 3720, cur) in let z1 = fr_wr64(b, 3728, lim) in let b1 = iterate(fr_tok_skip_ws_step, 64, b + ((z0 + z1) & 0)) in let st = fr_rd64(b1, 3720) in
   let b2 = iterate(fr_tok_skip_nonws_step, 128, b1) in let en = fr_rd64(b2, 3720) in let z2 = fr_wr64(b2, 3736, en - st) in
   st + (z2 & 0);
 
 // Count CPU cores from /proc/stat ("cpu0", "cpu1", ...)
+/// Count one online processor line in /proc/stat.
 effect(mmap) fn fr_count_cpus_step(b:int, i:int) -> int =
   let p = fr_rd64(b, 3616) in let c0 = fr_gb(b, p + i) in
   (c0 == 10 && fr_gb(b, p + i + 1) == 99 && fr_gb(b, p + i + 2) == 112 && fr_gb(b, p + i + 3) == 117) ? (
@@ -291,6 +333,7 @@ effect(mmap) fn fr_count_cpus_step(b:int, i:int) -> int =
     (d >= 48 && d <= 57) ? (let z = fr_wr64(b, 3672, fr_rd64(b, 3672) + 1) in b + (z & 0)) : b
   ) : b;
 
+/// Count CPU cores reported by /proc/stat.
 effect(mmap) fn fr_count_cpus(b:int) -> int =
   let n = fr_read_file(b, 245872, 8192, 8192) in
   n <= 5 ? 1 : (
@@ -298,6 +341,7 @@ effect(mmap) fn fr_count_cpus(b:int) -> int =
     cnt <= 0 ? 1 : cnt);
 
 // Parse /proc/loadavg -> append "l1,l2,l3"
+/// Read and emit system load averages as JSON fields.
 effect(mmap, openat, read, close) fn fr_append_load(b:int, out:int, pos:int) -> int =
   let n = fr_read_file(b, 245840, 4096, 256) in
   n <= 0 ? pos : (
@@ -309,10 +353,12 @@ effect(mmap, openat, read, close) fn fr_append_load(b:int, out:int, pos:int) -> 
 
 // Parse /proc/pressure/<name> line items k=v -> JSON object entries
 // line_off..line_end, e.g. "some avg10=0.00 avg60=0.00 avg300=0.00 total=12345"
+/// Scan one byte toward an '=' delimiter.
 effect(mmap) fn fr_find_eq_step(b:int, i:int) -> int =
   fr_rd64(b, 3648) != 0 ? b : (
     fr_gb(b, fr_rd64(b, 3616) + i) == 61 ? (let z = fr_wr64(b, 3648, i + 1) in b + (z & 0)) : b);
 
+/// Parse one pressure-stall metric line from /proc/pressure.
 effect(mmap) fn fr_psi_line_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3696) in let lim = fr_rd64(b, 3704) in
   cur >= lim ? b : (
@@ -325,10 +371,12 @@ effect(mmap) fn fr_psi_line_step(b:int, i:int) -> int =
         let p4 = fr_append_byte(b1, out, p3, 58) in let p5 = fr_append_bytes(b1, out, p4, voff, vl) in let z2 = fr_wr64(b1, 3632, p5) in let z3 = fr_wr64(b1, 3712, 0) in
         b1 + ((z2 + z3) & 0))));
 
+/// Scan one byte toward a newline delimiter.
 effect(mmap) fn fr_find_nl_step(b:int, i:int) -> int =
   fr_rd64(b, 3648) != 0 ? b : (
     fr_gb(b, fr_rd64(b, 3616) + i) == 10 ? (let z = fr_wr64(b, 3648, i + 1) in b + (z & 0)) : b);
 
+/// Format one PSI pressure metric line as a JSON object.
 effect(mmap) fn fr_emit_psi_line(b:int, out:int, pos:int, st:int, ln:int) -> int =
   let bkt_st = fr_tok_next_span(b, st, st + ln) in let bkt_ln = fr_rd64(b, 3736) in
   bkt_ln <= 0 ? pos : (
@@ -337,6 +385,7 @@ effect(mmap) fn fr_emit_psi_line(b:int, out:int, pos:int, st:int, ln:int) -> int
     let z3 = fr_wr64(b, 3632, p4) in let z4 = fr_wr64(b, 3712, 1) in let b1 = iterate(fr_psi_line_step, 8, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
     fr_append_byte(b1, out, fr_rd64(b1, 3632), 125));
 
+/// Collect and emit CPU, memory, and I/O PSI pressure metrics.
 effect(mmap, openat, read, close) fn fr_append_pressure(b:int, path_off:int, out:int, pos:int) -> int =
   let n = fr_read_file(b, path_off, 4096, 1024) in
   n <= 0 ? pos : (
@@ -351,6 +400,7 @@ effect(mmap, openat, read, close) fn fr_append_pressure(b:int, path_off:int, out
         fr_emit_psi_line(b2, out, p2, st2, len2))));
 
 // Append /proc/uptime first float verbatim
+/// Read and emit host uptime seconds from /proc/uptime.
 effect(mmap, openat, read, close) fn fr_append_uptime(b:int, out:int, pos:int) -> int =
   let n = fr_read_file(b, 245824, 4096, 256) in
   n <= 0 ? fr_append_byte(b, out, pos, 48) : (
@@ -358,6 +408,7 @@ effect(mmap, openat, read, close) fn fr_append_uptime(b:int, out:int, pos:int) -
     ln <= 0 ? fr_append_byte(b, out, pos, 48) : fr_append_bytes(b, out, pos, st, ln));
 
 // Run /bin/df -B1 / and parse total, used, free, used_pct (integer.1dp)
+/// Query root filesystem total and used bytes via df.
 effect(mmap, read, close, proc) fn fr_read_rootfs(b:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247536) in let a1 = fr_wr64(b, 3856 + 8, b + 247544) in let a2 = fr_wr64(b, 3856 + 16, b + 247552) in let a3 = fr_wr64(b, 3856 + 24, 0) in
   let n = fr_exec_capture(b + ((a0 + a1 + a2 + a3) & 0), 247536) in
@@ -369,6 +420,7 @@ effect(mmap, read, close, proc) fn fr_read_rootfs(b:int) -> int =
       let t3 = fr_tok_next_span(b1, t2 + l2, lim) in let l3 = fr_rd64(b1, 3736) in let free = fr_parse_u64(b1, t3) in let w0 = fr_wr64(b1, 3744, tot) in let w1 = fr_wr64(b1, 3752, used) in let w2 = fr_wr64(b1, 3768, free) in
       1 + ((l3 + w0 + w1 + w2) & 0)));
 
+/// Format and append a percentage rounded to one decimal place.
 effect(mmap) fn fr_append_pct1(b:int, out:int, pos:int, used:int, tot:int) -> int =
   tot <= 0 ? fr_append_byte(b, out, pos, 48) : (
     let scaled = (used * 1000) / tot in let whole = scaled / 10 in let frac = scaled % 10 in let p0 = fr_append_u64(b, out, pos, whole) in let p1 = fr_append_byte(b, out, p0, 46) in
@@ -376,6 +428,7 @@ effect(mmap) fn fr_append_pct1(b:int, out:int, pos:int, used:int, tot:int) -> in
 
 // Append lines as JSON string array (max 40, each line up to 700 chars; first_tok_only=1 for systemctl)
 // Uses r_ln_cur (3696), r_ln_end (3704), r_ln_cnt (3672), r_ln_mode (3680)
+/// Emit one newline-delimited entry into a JSON string array.
 effect(mmap) fn fr_lines_arr_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3696) in let lim = fr_rd64(b, 3704) in let cnt = fr_rd64(b, 3672) in
   (cur >= lim || cnt >= 40) ? b : (
@@ -387,6 +440,7 @@ effect(mmap) fn fr_lines_arr_step(b:int, i:int) -> int =
       let p2 = fr_append_json_esc(b1, out, p1, st, ln) in let p3 = fr_append_byte(b1, out, p2, 34) in let z2 = fr_wr64(b1, 3632, p3) in let z3 = fr_wr64(b1, 3672, cnt + 1) in
       b1 + ((nxt + z2 + z3) & 0)));
 
+/// Capture failed systemd units and emit them as a JSON array.
 effect(mmap, read, close, proc) fn fr_append_failed_units(b:int, out:int, pos:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247280) in let a1 = fr_wr64(b, 3856 + 8, b + 247304) in let a2 = fr_wr64(b, 3856 + 16, b + 247320) in let a3 = fr_wr64(b, 3856 + 24, b + 247336) in
   let a4 = fr_wr64(b, 3856 + 32, b + 247344) in let a5 = fr_wr64(b, 3856 + 40, 0) in let n = fr_exec_capture(b + ((a0 + a1 + a2 + a3 + a4 + a5) & 0), 247280) in
@@ -395,6 +449,7 @@ effect(mmap, read, close, proc) fn fr_append_failed_units(b:int, out:int, pos:in
     let b1 = iterate(fr_lines_arr_step, 50, b + ((z0 + z1 + z2 + z3 + z4 + z5) & 0)) in
     fr_rd64(b1, 3632));
 
+/// Capture recent high-priority journal errors as a JSON array.
 effect(mmap, read, close, proc) fn fr_append_errors(b:int, out:int, pos:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247456) in let a1 = fr_wr64(b, 3856 + 8, b + 247480) in let a2 = fr_wr64(b, 3856 + 16, b + 247488) in let a3 = fr_wr64(b, 3856 + 24, b + 247496) in
   let a4 = fr_wr64(b, 3856 + 32, b + 247504) in let a5 = fr_wr64(b, 3856 + 40, b + 247344) in let a6 = fr_wr64(b, 3856 + 48, b + 247520) in let a7 = fr_wr64(b, 3856 + 56, b + 247528) in
@@ -405,6 +460,7 @@ effect(mmap, read, close, proc) fn fr_append_errors(b:int, out:int, pos:int) -> 
     fr_rd64(b1, 3632));
 
 // Parse /bin/ps line: pid ppid nice stat cpu mem rss_kib comm
+/// Parse and emit one process table line into a JSON array.
 effect(mmap) fn fr_ps_arr_step(b:int, i:int) -> int =
   let cur = fr_rd64(b, 3696) in let lim = fr_rd64(b, 3704) in let cnt = fr_rd64(b, 3672) in
   (cur >= lim || cnt >= 15) ? b : (
@@ -424,6 +480,7 @@ effect(mmap) fn fr_ps_arr_step(b:int, i:int) -> int =
       let p16 = fr_append_json_esc(b1, out, p15, s_stat, l_stat) in let p17 = fr_append_cstr(b1, out, p16, 248112, 16) in let z2 = fr_wr64(b1, 3632, p17) in let z3 = fr_wr64(b1, 3672, cnt + 1) in
       b1 + ((nxt + z2 + z3) & 0)));
 
+/// Capture top processes sorted by CPU or memory usage.
 effect(mmap, read, close, proc) fn fr_append_top_procs(b:int, sort_off:int, out:int, pos:int) -> int =
   let a0 = fr_wr64(b, 3856 + 0, b + 247360) in let a1 = fr_wr64(b, 3856 + 8, b + 247368) in let a2 = fr_wr64(b, 3856 + 16, b + 247376) in let a3 = fr_wr64(b, 3856 + 24, b + sort_off) in
   let a4 = fr_wr64(b, 3856 + 32, 0) in let n = fr_exec_capture(b + ((a0 + a1 + a2 + a3 + a4) & 0), 247360) in
@@ -432,25 +489,30 @@ effect(mmap, read, close, proc) fn fr_append_top_procs(b:int, sort_off:int, out:
     let z4 = fr_wr64(b, 3632, pos) in let b1 = iterate(fr_ps_arr_step, 15, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
     fr_rd64(b1, 3632));
 
+/// Parse a named field from /proc/meminfo into bytes.
 effect(mmap) fn fr_meminfo_bytes(b:int, mlen:int, key_off:int) -> int =
   let idx1 = fr_find_substr(b, 8192, mlen, key_off) in
   idx1 == 0 ? 0 : fr_parse_u64(b, 8192 + idx1 - 1 + fr_cstr_len(b, key_off, 64)) * 1024;
 
+/// Scan backwards to find the last '/' separator in a path.
 effect(mmap) fn fr_dirname_step(b:int, i:int) -> int =
   fr_gb(b, fr_rd64(b, 3616) + i) == 47 ? (let z = fr_wr64(b, 3648, i) in b + (z & 0)) : b;
 
+/// Extract the parent directory path into a destination slice.
 effect(mmap) fn fr_dirname(b:int, src:int, dst:int) -> int =
   let n = fr_cstr_len(b, src, 500) in let z0 = fr_wr64(b, 3616, src) in let z1 = fr_wr64(b, 3648, 0) in let b1 = iterate(fr_dirname_step, n, b + ((z0 + z1) & 0)) in let slash = fr_rd64(b1, 3648) in
   slash <= 0 ? (let z2 = fr_sb(b1, dst, 47) in let z3 = fr_sb(b1, dst + 1, 0) in 1 + ((z2 + z3) & 0)) : (
     let z2 = fr_copy_bytes(b1, src, dst, slash) in let z3 = fr_sb(b1, dst + slash, 0) in
     slash + ((z2 + z3) & 0));
 
+/// Check whether a filename ends with the .json suffix.
 effect(mmap) fn fr_ends_json(b:int, p:int, n:int) -> int =
   n < 6 ? 0 : (
     fr_gb(b, p + n - 5) == 46 && fr_gb(b, p + n - 4) == 106 &&
     fr_gb(b, p + n - 3) == 115 && fr_gb(b, p + n - 2) == 111 &&
     fr_gb(b, p + n - 1) == 110 ? 1 : 0);
 
+/// Process one directory entry while scanning pending reports.
 effect(mmap) fn fr_scan_dents_step(b:int, i:int) -> int =
   let dcur = fr_rd64(b, 3696) in let dend = fr_rd64(b, 3704) in
   dcur >= dend ? b : (
@@ -462,6 +524,7 @@ effect(mmap) fn fr_scan_dents_step(b:int, i:int) -> int =
         let p1 = fr_append_byte(b, out, p0, 34) in let p2 = fr_append_json_esc(b, out, p1, name_off, nlen) in let p3 = fr_append_byte(b, out, p2, 34) in let z0 = fr_wr64(b, 3632, p3) in let z1 = fr_wr64(b, 3712, 0) in
         b + ((nxt + z0 + z1) & 0))));
 
+/// List pending JSON forensic report files as a JSON array.
 effect(mmap, openat, close) fn fr_append_pending(b:int, pdir_off:int, out:int, pos:int) -> int =
   let fd = sys_openat(0 - 100, b + pdir_off, 65536 | 524288, 0) in
   fd < 0 ? pos : (
@@ -471,6 +534,7 @@ effect(mmap, openat, close) fn fr_append_pending(b:int, pdir_off:int, out:int, p
       let z4 = fr_wr64(b, 3712, 1) in let b1 = iterate(fr_scan_dents_step, 256, b + ((cl + z0 + z1 + z2 + z3 + z4) & 0)) in
       fr_rd64(b1, 3632)));
 
+/// Read the current kernel boot ID from /proc/sys/kernel/random/boot_id.
 effect(mmap, openat, read, close) fn fr_read_boot_id(b:int) -> int =
   let n = fr_read_file(b, 245792, 2560, 128) in
   n <= 0 ? fr_cstr_len(b, 246176, 32) : (
@@ -479,6 +543,7 @@ effect(mmap, openat, read, close) fn fr_read_boot_id(b:int) -> int =
       let z = fr_copy_bytes(b, 246176, 2560, 8) in
       7 + (z & 0)));
 
+/// Copy characters from JSON value up to the closing quote.
 effect(mmap) fn fr_copy_until_quote_step(b:int, i:int) -> int =
   let src = fr_rd64(b, 3616) in let dst = fr_rd64(b, 3592) in
   fr_rd64(b, 3608) != 0 ? b : (
@@ -486,6 +551,7 @@ effect(mmap) fn fr_copy_until_quote_step(b:int, i:int) -> int =
     (c == 34 || c == 0) ? (let z0 = fr_sb(b, dst + i, 0) in let z1 = fr_wr64(b, 3608, 1) in b + ((z0 + z1) & 0)) :
                           (let z0 = fr_sb(b, dst + i, c) in let z1 = fr_wr64(b, 3600, i + 1) in b + ((z0 + z1) & 0)));
 
+/// Extract the previous boot_id field from saved boot state JSON.
 effect(mmap) fn fr_extract_last_boot_id(b:int, blen:int, dst:int) -> int =
   let idx1 = fr_find_substr(b, 16384, blen, 246896) in
   idx1 == 0 ? 0 : (
@@ -493,14 +559,17 @@ effect(mmap) fn fr_extract_last_boot_id(b:int, blen:int, dst:int) -> int =
     let z3 = fr_wr64(b, 3608, 0) in let b1 = iterate(fr_copy_until_quote_step, 64, b + ((z0 + z1 + z2 + z3) & 0)) in let len = fr_rd64(b1, 3600) in let z4 = fr_sb(b1, dst + len, 0) in
     len + (z4 & 0));
 
+/// Write buffered output bytes to stdout.
 effect(mmap, write) fn fr_emit_out(b:int, len:int, rc:int) -> int =
   let w = sys_write(1, b + 106496, len) in
   rc + (w & 0);
 
+/// Write a NUL-terminated string literal directly to stdout.
 effect(mmap, write) fn fr_emit_cstr(b:int, off:int, rc:int) -> int =
   let n = fr_cstr_len(b, off, 512) in let w = sys_write(1, b + off, n) in
   rc + (w & 0);
 
+/// Execute the status subcommand reporting boot state and pending files.
 effect(mmap, openat, read, write, close) fn fr_cmd_status(b:int) -> int =
   let bl = fr_read_boot_id(b) in let pa0 = fr_append_cstr(b, 1536, 0, 512, 500) in let pa1 = fr_append_cstr(b, 1536, pa0, 246064, 64) in let slen = fr_read_file(b, 1536, 16384, 8192) in
   let stlen = slen > 0 ? fr_trim_tail(b, 16384, slen) : 0 in let pb0 = fr_append_cstr(b, 1536, 0, 512, 500) in let pb1 = fr_append_cstr(b, 1536, pb0, 246088, 64) in let llen = fr_read_file(b, 1536, 24576, 32768) in
@@ -511,6 +580,7 @@ effect(mmap, openat, read, write, close) fn fr_cmd_status(b:int) -> int =
   let o10 = fr_append_cstr(b, 106496, o9, 246576, 16) in
   fr_emit_out(b, o10, 0) + ((bl + pa1 + pb1 + pc1) & 0);
 
+/// Record a clean shutdown marker file with current timestamp and boot ID.
 effect(mmap, openat, read, write, close, time) fn fr_cmd_shutdown_marker(b:int) -> int =
   let bl = fr_read_boot_id(b) in let now = fr_now_sec(b) in let il = fr_fmt_iso_utc(b, 3072, now) in let dl = fr_dirname(b, 512, 1024) in
   let mk = sys_mkdirat(0 - 100, b + 1024, 448) in let pa0 = fr_append_cstr(b, 1536, 0, 1024, 500) in let pa1 = fr_append_cstr(b, 1536, pa0, 246136, 64) in let pb0 = fr_append_bytes(b, 2048, 0, 1536, pa1) in
@@ -522,6 +592,7 @@ effect(mmap, openat, read, write, close, time) fn fr_cmd_shutdown_marker(b:int) 
     let o4 = fr_append_cstr(b, 106496, o3, 246648, 64) in let o5 = fr_append_cstr(b, 106496, o4, 3072, 64) in let o6 = fr_append_cstr(b, 106496, o5, 246672, 16) in
     fr_emit_out(b, o6, 0) + ((bl + il + dl + mk + pb1) & 0));
 
+/// Capture and atomically write a forensic JSON snapshot file.
 effect(mmap, openat, read, write, close, time, proc) fn fr_save_snapshot(b:int) -> int =
   let bl = fr_read_boot_id(b) in let now = fr_now_sec(b) in let il = fr_fmt_iso_utc(b, 3072, now) in let sl = fr_fmt_stamp(b, 3328, now) in
   let mk0 = sys_mkdirat(0 - 100, b + 512, 448) in let h0 = fr_append_cstr(b, 1536, 0, 512, 500) in let h1 = fr_append_cstr(b, 1536, h0, 246104, 32) in let mk1 = sys_mkdirat(0 - 100, b + 1536, 448) in
@@ -548,12 +619,14 @@ effect(mmap, openat, read, write, close, time, proc) fn fr_save_snapshot(b:int) 
   let lt1 = fr_append_cstr(b, 2048, lt0, 246168, 32) in let w2 = w1 == 0 ? fr_write_atomic(b, 1536, 2048, 106496, q42) : (0 - 1) in
   w2 + ((bl + il + sl + mk0 + mk1 + ht1 + lt1) & 0);
 
+/// Atomically update the persisted boot state JSON file.
 effect(mmap, openat, write, close) fn fr_write_boot_state(b:int) -> int =
   let lp0 = fr_append_cstr(b, 1536, 0, 512, 500) in let lp1 = fr_append_cstr(b, 1536, lp0, 246064, 64) in let lt0 = fr_append_bytes(b, 2048, 0, 1536, lp1) in let lt1 = fr_append_cstr(b, 2048, lt0, 246168, 32) in
   let j0 = fr_append_cstr(b, 106496, 0, 247016, 64) in let j1 = fr_append_cstr(b, 106496, j0, 3072, 64) in let j2 = fr_append_cstr(b, 106496, j1, 247040, 64) in let j3 = fr_append_cstr(b, 106496, j2, 2560, 128) in
   let j4 = fr_append_cstr(b, 106496, j3, 247064, 64) in let j5 = fr_append_cstr(b, 106496, j4, 256, 128) in let j6 = fr_append_cstr(b, 106496, j5, 247080, 64) in
   fr_write_atomic(b, 1536, 2048, 106496, j6) + (lt1 & 0);
 
+/// Execute the snapshot subcommand to store a fresh host snapshot.
 effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_snapshot(b:int) -> int =
   let w = fr_save_snapshot(b) in
   w != 0 ? fr_emit_cstr(b, 246400, 1) : (
@@ -561,10 +634,12 @@ effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_snapshot(b:int) -
     let o4 = fr_append_cstr(b, 106496, o3, 246512, 64) in let o5 = fr_append_cstr(b, 106496, o4, 2560, 128) in let o6 = fr_append_cstr(b, 106496, o5, 246672, 16) in
     fr_emit_out(b, o6, 0));
 
+/// Initialize forensic state directory, boot marker, and initial snapshot.
 effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_initialize(b:int) -> int =
   let w1 = fr_save_snapshot(b) in let w2 = w1 == 0 ? fr_write_boot_state(b) : (0 - 1) in
   w2 != 0 ? fr_emit_cstr(b, 246400, 1) : fr_emit_cstr(b, 246728, 0);
 
+/// Compare current boot ID against saved state and emit a reboot report.
 effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_boot_report(b:int) -> int =
   let bl = fr_read_boot_id(b) in let pa0 = fr_append_cstr(b, 1536, 0, 512, 500) in let pa1 = fr_append_cstr(b, 1536, pa0, 246064, 64) in let slen = fr_read_file(b, 1536, 16384, 8192) in
   let oldl = slen > 0 ? fr_extract_last_boot_id(b, slen, 2816) : 0 in
@@ -582,6 +657,7 @@ effect(mmap, openat, read, write, close, time, proc) fn fr_cmd_boot_report(b:int
           let o4 = fr_append_cstr(b, 106496, o3, 246672, 16) in
           fr_emit_out(b, o4, 0) + ((bl + pa1 + mkp + rt1) & 0))));
 
+/// Run built-in deterministic self-tests for forensics helpers.
 effect(mmap, openat, read, write, close, time) fn fr_selftest(b:int) -> int =
   let c1 = fr_node_valid(b, 246256) == 1 && fr_node_valid(b, 246264) == 1 ? 1 : 0 in let bl = fr_read_boot_id(b) in
   let c2 = bl >= 8 && fr_bootid_valid(b, 2560) == 1 ? 1 : 0 in let c3 = fr_path_safe(b, 245760, 500) == 1 && fr_path_safe(b, 246256, 500) == 0 ? 1 : 0 in
@@ -591,354 +667,471 @@ effect(mmap, openat, read, write, close, time) fn fr_selftest(b:int) -> int =
   let pass = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 in
   pass == 8 ? fr_emit_cstr(b, 246272, 0) : (let e = sys_write(2, b + 246304, 10) in 1 + (e & 0));
 
+/// Return pool offset for static literal def root.
 effect(mmap) fn p_def_root(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 118) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 114) in let z4 = fr_sb(b, o + 4, 47) in let z5 = fr_sb(b, o + 5, 108) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 98) in let z8 = fr_sb(b, o + 8, 47) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 101) in let z11 = fr_sb(b, o + 11, 114) in let z12 = fr_sb(b, o + 12, 118) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 114) in let z15 = fr_sb(b, o + 15, 45) in let z16 = fr_sb(b, o + 16, 103) in let z17 = fr_sb(b, o + 17, 117) in let z18 = fr_sb(b, o + 18, 97) in let z19 = fr_sb(b, o + 19, 114) in let z20 = fr_sb(b, o + 20, 100) in let z21 = fr_sb(b, o + 21, 47) in let z22 = fr_sb(b, o + 22, 102) in let z23 = fr_sb(b, o + 23, 111) in let z24 = fr_sb(b, o + 24, 114) in let z25 = fr_sb(b, o + 25, 101) in let z26 = fr_sb(b, o + 26, 110) in let z27 = fr_sb(b, o + 27, 115) in let z28 = fr_sb(b, o + 28, 105) in let z29 = fr_sb(b, o + 29, 99) in let z30 = fr_sb(b, o + 30, 115) in let z31 = fr_sb(b, o + 31, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
 
+/// Return pool offset for static literal proc boot.
 effect(mmap) fn p_proc_boot(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 115) in let z7 = fr_sb(b, o + 7, 121) in let z8 = fr_sb(b, o + 8, 115) in let z9 = fr_sb(b, o + 9, 47) in let z10 = fr_sb(b, o + 10, 107) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 110) in let z14 = fr_sb(b, o + 14, 101) in let z15 = fr_sb(b, o + 15, 108) in let z16 = fr_sb(b, o + 16, 47) in let z17 = fr_sb(b, o + 17, 114) in let z18 = fr_sb(b, o + 18, 97) in let z19 = fr_sb(b, o + 19, 110) in let z20 = fr_sb(b, o + 20, 100) in let z21 = fr_sb(b, o + 21, 111) in let z22 = fr_sb(b, o + 22, 109) in let z23 = fr_sb(b, o + 23, 47) in let z24 = fr_sb(b, o + 24, 98) in let z25 = fr_sb(b, o + 25, 111) in let z26 = fr_sb(b, o + 26, 111) in let z27 = fr_sb(b, o + 27, 116) in let z28 = fr_sb(b, o + 28, 95) in let z29 = fr_sb(b, o + 29, 105) in let z30 = fr_sb(b, o + 30, 100) in let z31 = fr_sb(b, o + 31, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
 
+/// Return pool offset for static literal proc up.
 effect(mmap) fn p_proc_up(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 117) in let z7 = fr_sb(b, o + 7, 112) in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 105) in let z10 = fr_sb(b, o + 10, 109) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal proc load.
 effect(mmap) fn p_proc_load(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 108) in let z7 = fr_sb(b, o + 7, 111) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 100) in let z10 = fr_sb(b, o + 10, 97) in let z11 = fr_sb(b, o + 11, 118) in let z12 = fr_sb(b, o + 12, 103) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 
+/// Return pool offset for static literal proc mem.
 effect(mmap) fn p_proc_mem(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 109) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 109) in let z9 = fr_sb(b, o + 9, 105) in let z10 = fr_sb(b, o + 10, 110) in let z11 = fr_sb(b, o + 11, 102) in let z12 = fr_sb(b, o + 12, 111) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 
+/// Return pool offset for static literal proc stat.
 effect(mmap) fn p_proc_stat(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 115) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal proc pcpu.
 effect(mmap) fn p_proc_pcpu(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 112) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 117) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 47) in let z15 = fr_sb(b, o + 15, 99) in let z16 = fr_sb(b, o + 16, 112) in let z17 = fr_sb(b, o + 17, 117) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
 
+/// Return pool offset for static literal proc pmem.
 effect(mmap) fn p_proc_pmem(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 112) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 117) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 47) in let z15 = fr_sb(b, o + 15, 109) in let z16 = fr_sb(b, o + 16, 101) in let z17 = fr_sb(b, o + 17, 109) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 114) in let z20 = fr_sb(b, o + 20, 121) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
 
+/// Return pool offset for static literal proc pio.
 effect(mmap) fn p_proc_pio(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 112) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 117) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 47) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 111) in let z17 = fr_sb(b, o + 17, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17) & 0;
 
+/// Return pool offset for static literal a selftest.
 effect(mmap) fn p_a_selftest(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 101) in let z4 = fr_sb(b, o + 4, 108) in let z5 = fr_sb(b, o + 5, 102) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 115) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal a status.
 effect(mmap) fn p_a_status(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 115) in let z1 = fr_sb(b, o + 1, 116) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 117) in let z5 = fr_sb(b, o + 5, 115) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
+/// Return pool offset for static literal a snap.
 effect(mmap) fn p_a_snap(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 115) in let z1 = fr_sb(b, o + 1, 110) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 112) in let z4 = fr_sb(b, o + 4, 115) in let z5 = fr_sb(b, o + 5, 104) in let z6 = fr_sb(b, o + 6, 111) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal a init.
 effect(mmap) fn p_a_init(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 105) in let z1 = fr_sb(b, o + 1, 110) in let z2 = fr_sb(b, o + 2, 105) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 97) in let z6 = fr_sb(b, o + 6, 108) in let z7 = fr_sb(b, o + 7, 105) in let z8 = fr_sb(b, o + 8, 122) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal a boot.
 effect(mmap) fn p_a_boot(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 98) in let z1 = fr_sb(b, o + 1, 111) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 45) in let z5 = fr_sb(b, o + 5, 114) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 112) in let z8 = fr_sb(b, o + 8, 111) in let z9 = fr_sb(b, o + 9, 114) in let z10 = fr_sb(b, o + 10, 116) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
+/// Return pool offset for static literal a shut.
 effect(mmap) fn p_a_shut(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 115) in let z1 = fr_sb(b, o + 1, 104) in let z2 = fr_sb(b, o + 2, 117) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 100) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 119) in let z7 = fr_sb(b, o + 7, 110) in let z8 = fr_sb(b, o + 8, 45) in let z9 = fr_sb(b, o + 9, 109) in let z10 = fr_sb(b, o + 10, 97) in let z11 = fr_sb(b, o + 11, 114) in let z12 = fr_sb(b, o + 12, 107) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 114) in let z15 = fr_sb(b, o + 15, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
 
+/// Return pool offset for static literal f node.
 effect(mmap) fn p_f_node(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 110) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 100) in let z5 = fr_sb(b, o + 5, 101) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
+/// Return pool offset for static literal f root.
 effect(mmap) fn p_f_root(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
+/// Return pool offset for static literal s boot state.
 effect(mmap) fn p_s_boot_state(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 98) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 45) in let z6 = fr_sb(b, o + 6, 115) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 101) in let z11 = fr_sb(b, o + 11, 46) in let z12 = fr_sb(b, o + 12, 106) in let z13 = fr_sb(b, o + 13, 115) in let z14 = fr_sb(b, o + 14, 111) in let z15 = fr_sb(b, o + 15, 110) in let z16 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16) & 0;
 
+/// Return pool offset for static literal s latest.
 effect(mmap) fn p_s_latest(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 108) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 115) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 46) in let z8 = fr_sb(b, o + 8, 106) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 111) in let z11 = fr_sb(b, o + 11, 110) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal s history.
 effect(mmap) fn p_s_history(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 104) in let z2 = fr_sb(b, o + 2, 105) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 114) in let z7 = fr_sb(b, o + 7, 121) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal s pending.
 effect(mmap) fn p_s_pending(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 101) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 100) in let z5 = fr_sb(b, o + 5, 105) in let z6 = fr_sb(b, o + 6, 110) in let z7 = fr_sb(b, o + 7, 103) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal s shut file.
 effect(mmap) fn p_s_shut_file(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 108) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 45) in let z6 = fr_sb(b, o + 6, 111) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 100) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 114) in let z11 = fr_sb(b, o + 11, 108) in let z12 = fr_sb(b, o + 12, 121) in let z13 = fr_sb(b, o + 13, 45) in let z14 = fr_sb(b, o + 14, 115) in let z15 = fr_sb(b, o + 15, 104) in let z16 = fr_sb(b, o + 16, 117) in let z17 = fr_sb(b, o + 17, 116) in let z18 = fr_sb(b, o + 18, 100) in let z19 = fr_sb(b, o + 19, 111) in let z20 = fr_sb(b, o + 20, 119) in let z21 = fr_sb(b, o + 21, 110) in let z22 = fr_sb(b, o + 22, 46) in let z23 = fr_sb(b, o + 23, 106) in let z24 = fr_sb(b, o + 24, 115) in let z25 = fr_sb(b, o + 25, 111) in let z26 = fr_sb(b, o + 26, 110) in let z27 = fr_sb(b, o + 27, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27) & 0;
 
+/// Return pool offset for static literal s tmp sfx.
 effect(mmap) fn p_s_tmp_sfx(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 46) in let z1 = fr_sb(b, o + 1, 103) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 46) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 109) in let z6 = fr_sb(b, o + 6, 112) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal s unk.
 effect(mmap) fn p_s_unk(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 117) in let z1 = fr_sb(b, o + 1, 110) in let z2 = fr_sb(b, o + 2, 107) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 119) in let z6 = fr_sb(b, o + 6, 110) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal s json ext.
 effect(mmap) fn p_s_json_ext(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 46) in let z1 = fr_sb(b, o + 1, 106) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 110) in let z5 = fr_sb(b, o + 5, 0) in (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
+/// Return pool offset for static literal s mt.
 effect(mmap) fn p_s_mt(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 77) in let z1 = fr_sb(b, o + 1, 101) in let z2 = fr_sb(b, o + 2, 109) in let z3 = fr_sb(b, o + 3, 84) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 97) in let z7 = fr_sb(b, o + 7, 108) in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 
+/// Return pool offset for static literal s ma.
 effect(mmap) fn p_s_ma(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 77) in let z1 = fr_sb(b, o + 1, 101) in let z2 = fr_sb(b, o + 2, 109) in let z3 = fr_sb(b, o + 3, 65) in let z4 = fr_sb(b, o + 4, 118) in let z5 = fr_sb(b, o + 5, 97) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 108) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 98) in let z10 = fr_sb(b, o + 10, 108) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 58) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 
+/// Return pool offset for static literal s st.
 effect(mmap) fn p_s_st(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 83) in let z1 = fr_sb(b, o + 1, 119) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 112) in let z4 = fr_sb(b, o + 4, 84) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 97) in let z8 = fr_sb(b, o + 8, 108) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal s sf.
 effect(mmap) fn p_s_sf(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 83) in let z1 = fr_sb(b, o + 1, 119) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 112) in let z4 = fr_sb(b, o + 4, 70) in let z5 = fr_sb(b, o + 5, 114) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 
+/// Return pool offset for static literal s n de.
 effect(mmap) fn p_s_n_de(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 100) in let z1 = fr_sb(b, o + 1, 101) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
+/// Return pool offset for static literal s n ru1.
 effect(mmap) fn p_s_n_ru1(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 114) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 49) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
+/// Return pool offset for static literal s st ok.
 effect(mmap) fn p_s_st_ok(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 70) in let z1 = fr_sb(b, o + 1, 79) in let z2 = fr_sb(b, o + 2, 82) in let z3 = fr_sb(b, o + 3, 69) in let z4 = fr_sb(b, o + 4, 78) in let z5 = fr_sb(b, o + 5, 83) in let z6 = fr_sb(b, o + 6, 73) in let z7 = fr_sb(b, o + 7, 67) in let z8 = fr_sb(b, o + 8, 83) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 83) in let z11 = fr_sb(b, o + 11, 69) in let z12 = fr_sb(b, o + 12, 76) in let z13 = fr_sb(b, o + 13, 70) in let z14 = fr_sb(b, o + 14, 84) in let z15 = fr_sb(b, o + 15, 69) in let z16 = fr_sb(b, o + 16, 83) in let z17 = fr_sb(b, o + 17, 84) in let z18 = fr_sb(b, o + 18, 61) in let z19 = fr_sb(b, o + 19, 56) in let z20 = fr_sb(b, o + 20, 47) in let z21 = fr_sb(b, o + 21, 56) in let z22 = fr_sb(b, o + 22, 32) in let z23 = fr_sb(b, o + 23, 80) in let z24 = fr_sb(b, o + 24, 65) in let z25 = fr_sb(b, o + 25, 83) in let z26 = fr_sb(b, o + 26, 83) in let z27 = fr_sb(b, o + 27, 10) in let z28 = fr_sb(b, o + 28, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28) & 0;
 
+/// Return pool offset for static literal s err arg.
 effect(mmap) fn p_s_err_arg(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 102) in let z7 = fr_sb(b, o + 7, 97) in let z8 = fr_sb(b, o + 8, 108) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 101) in let z11 = fr_sb(b, o + 11, 44) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 114) in let z15 = fr_sb(b, o + 15, 114) in let z16 = fr_sb(b, o + 16, 111) in let z17 = fr_sb(b, o + 17, 114) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 97) in let z22 = fr_sb(b, o + 22, 114) in let z23 = fr_sb(b, o + 23, 103) in let z24 = fr_sb(b, o + 24, 95) in let z25 = fr_sb(b, o + 25, 101) in let z26 = fr_sb(b, o + 26, 114) in let z27 = fr_sb(b, o + 27, 114) in let z28 = fr_sb(b, o + 28, 111) in let z29 = fr_sb(b, o + 29, 114) in let z30 = fr_sb(b, o + 30, 34) in let z31 = fr_sb(b, o + 31, 44) in let z32 = fr_sb(b, o + 32, 34) in let z33 = fr_sb(b, o + 33, 109) in let z34 = fr_sb(b, o + 34, 101) in let z35 = fr_sb(b, o + 35, 115) in let z36 = fr_sb(b, o + 36, 115) in let z37 = fr_sb(b, o + 37, 97) in let z38 = fr_sb(b, o + 38, 103) in let z39 = fr_sb(b, o + 39, 101) in let z40 = fr_sb(b, o + 40, 34) in let z41 = fr_sb(b, o + 41, 58) in let z42 = fr_sb(b, o + 42, 34) in let z43 = fr_sb(b, o + 43, 117) in let z44 = fr_sb(b, o + 44, 115) in let z45 = fr_sb(b, o + 45, 97) in let z46 = fr_sb(b, o + 46, 103) in let z47 = fr_sb(b, o + 47, 101) in let z48 = fr_sb(b, o + 48, 58) in let z49 = fr_sb(b, o + 49, 32) in let z50 = fr_sb(b, o + 50, 60) in let z51 = fr_sb(b, o + 51, 97) in let z52 = fr_sb(b, o + 52, 99) in let z53 = fr_sb(b, o + 53, 116) in let z54 = fr_sb(b, o + 54, 105) in let z55 = fr_sb(b, o + 55, 111) in let z56 = fr_sb(b, o + 56, 110) in let z57 = fr_sb(b, o + 57, 62) in let z58 = fr_sb(b, o + 58, 32) in let z59 = fr_sb(b, o + 59, 45) in let z60 = fr_sb(b, o + 60, 45) in let z61 = fr_sb(b, o + 61, 110) in let z62 = fr_sb(b, o + 62, 111) in let z63 = fr_sb(b, o + 63, 100) in let z64 = fr_sb(b, o + 64, 101) in let z65 = fr_sb(b, o + 65, 32) in let z66 = fr_sb(b, o + 66, 60) in let z67 = fr_sb(b, o + 67, 110) in let z68 = fr_sb(b, o + 68, 111) in let z69 = fr_sb(b, o + 69, 100) in let z70 = fr_sb(b, o + 70, 101) in let z71 = fr_sb(b, o + 71, 62) in let z72 = fr_sb(b, o + 72, 32) in let z73 = fr_sb(b, o + 73, 91) in let z74 = fr_sb(b, o + 74, 45) in let z75 = fr_sb(b, o + 75, 45) in let z76 = fr_sb(b, o + 76, 114) in let z77 = fr_sb(b, o + 77, 111) in let z78 = fr_sb(b, o + 78, 111) in let z79 = fr_sb(b, o + 79, 116) in let z80 = fr_sb(b, o + 80, 32) in let z81 = fr_sb(b, o + 81, 60) in let z82 = fr_sb(b, o + 82, 112) in let z83 = fr_sb(b, o + 83, 97) in let z84 = fr_sb(b, o + 84, 116) in let z85 = fr_sb(b, o + 85, 104) in let z86 = fr_sb(b, o + 86, 62) in let z87 = fr_sb(b, o + 87, 93) in let z88 = fr_sb(b, o + 88, 34) in let z89 = fr_sb(b, o + 89, 125) in let z90 = fr_sb(b, o + 90, 10) in let z91 = fr_sb(b, o + 91, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59 + z60 + z61 + z62 + z63 + z64 + z65 + z66 + z67 + z68 + z69 + z70 + z71 + z72 + z73 + z74 + z75 + z76 + z77 + z78 + z79 + z80 + z81 + z82 + z83 + z84 + z85 + z86 + z87 + z88 + z89 + z90 + z91) & 0;
 
+/// Return pool offset for static literal s err io.
 effect(mmap) fn p_s_err_io(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 102) in let z7 = fr_sb(b, o + 7, 97) in let z8 = fr_sb(b, o + 8, 108) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 101) in let z11 = fr_sb(b, o + 11, 44) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 114) in let z15 = fr_sb(b, o + 15, 114) in let z16 = fr_sb(b, o + 16, 111) in let z17 = fr_sb(b, o + 17, 114) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 105) in let z22 = fr_sb(b, o + 22, 111) in let z23 = fr_sb(b, o + 23, 95) in let z24 = fr_sb(b, o + 24, 101) in let z25 = fr_sb(b, o + 25, 114) in let z26 = fr_sb(b, o + 26, 114) in let z27 = fr_sb(b, o + 27, 111) in let z28 = fr_sb(b, o + 28, 114) in let z29 = fr_sb(b, o + 29, 34) in let z30 = fr_sb(b, o + 30, 44) in let z31 = fr_sb(b, o + 31, 34) in let z32 = fr_sb(b, o + 32, 109) in let z33 = fr_sb(b, o + 33, 101) in let z34 = fr_sb(b, o + 34, 115) in let z35 = fr_sb(b, o + 35, 115) in let z36 = fr_sb(b, o + 36, 97) in let z37 = fr_sb(b, o + 37, 103) in let z38 = fr_sb(b, o + 38, 101) in let z39 = fr_sb(b, o + 39, 34) in let z40 = fr_sb(b, o + 40, 58) in let z41 = fr_sb(b, o + 41, 34) in let z42 = fr_sb(b, o + 42, 102) in let z43 = fr_sb(b, o + 43, 97) in let z44 = fr_sb(b, o + 44, 105) in let z45 = fr_sb(b, o + 45, 108) in let z46 = fr_sb(b, o + 46, 101) in let z47 = fr_sb(b, o + 47, 100) in let z48 = fr_sb(b, o + 48, 32) in let z49 = fr_sb(b, o + 49, 116) in let z50 = fr_sb(b, o + 50, 111) in let z51 = fr_sb(b, o + 51, 32) in let z52 = fr_sb(b, o + 52, 119) in let z53 = fr_sb(b, o + 53, 114) in let z54 = fr_sb(b, o + 54, 105) in let z55 = fr_sb(b, o + 55, 116) in let z56 = fr_sb(b, o + 56, 101) in let z57 = fr_sb(b, o + 57, 32) in let z58 = fr_sb(b, o + 58, 102) in let z59 = fr_sb(b, o + 59, 111) in let z60 = fr_sb(b, o + 60, 114) in let z61 = fr_sb(b, o + 61, 101) in let z62 = fr_sb(b, o + 62, 110) in let z63 = fr_sb(b, o + 63, 115) in let z64 = fr_sb(b, o + 64, 105) in let z65 = fr_sb(b, o + 65, 99) in let z66 = fr_sb(b, o + 66, 32) in let z67 = fr_sb(b, o + 67, 115) in let z68 = fr_sb(b, o + 68, 116) in let z69 = fr_sb(b, o + 69, 97) in let z70 = fr_sb(b, o + 70, 116) in let z71 = fr_sb(b, o + 71, 101) in let z72 = fr_sb(b, o + 72, 34) in let z73 = fr_sb(b, o + 73, 125) in let z74 = fr_sb(b, o + 74, 10) in let z75 = fr_sb(b, o + 75, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59 + z60 + z61 + z62 + z63 + z64 + z65 + z66 + z67 + z68 + z69 + z70 + z71 + z72 + z73 + z74 + z75) & 0;
 
+/// Return pool offset for static literal s null.
 effect(mmap) fn p_s_null(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 110) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 108) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
+/// Return pool offset for static literal s ok pfx.
 effect(mmap) fn p_s_ok_pfx(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 110) in let z13 = fr_sb(b, o + 13, 111) in let z14 = fr_sb(b, o + 14, 100) in let z15 = fr_sb(b, o + 15, 101) in let z16 = fr_sb(b, o + 16, 34) in let z17 = fr_sb(b, o + 17, 58) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
 
+/// Return pool offset for static literal s bid mid.
 effect(mmap) fn p_s_bid_mid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 98) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 95) in let z8 = fr_sb(b, o + 8, 105) in let z9 = fr_sb(b, o + 9, 100) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 
+/// Return pool offset for static literal s state mid.
 effect(mmap) fn p_s_state_mid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 97) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal s lat mid.
 effect(mmap) fn p_s_lat_mid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 108) in let z3 = fr_sb(b, o + 3, 97) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 101) in let z6 = fr_sb(b, o + 6, 115) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal s pend mid.
 effect(mmap) fn p_s_pend_mid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 112) in let z3 = fr_sb(b, o + 3, 101) in let z4 = fr_sb(b, o + 4, 110) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 110) in let z8 = fr_sb(b, o + 8, 103) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 91) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal s end arr.
 effect(mmap) fn p_s_end_arr(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 10) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
+/// Return pool offset for static literal s shut ok.
 effect(mmap) fn p_s_shut_ok(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 99) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 110) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 58) in let z22 = fr_sb(b, o + 22, 34) in let z23 = fr_sb(b, o + 23, 111) in let z24 = fr_sb(b, o + 24, 114) in let z25 = fr_sb(b, o + 25, 100) in let z26 = fr_sb(b, o + 26, 101) in let z27 = fr_sb(b, o + 27, 114) in let z28 = fr_sb(b, o + 28, 108) in let z29 = fr_sb(b, o + 29, 121) in let z30 = fr_sb(b, o + 30, 95) in let z31 = fr_sb(b, o + 31, 115) in let z32 = fr_sb(b, o + 32, 104) in let z33 = fr_sb(b, o + 33, 117) in let z34 = fr_sb(b, o + 34, 116) in let z35 = fr_sb(b, o + 35, 100) in let z36 = fr_sb(b, o + 36, 111) in let z37 = fr_sb(b, o + 37, 119) in let z38 = fr_sb(b, o + 38, 110) in let z39 = fr_sb(b, o + 39, 95) in let z40 = fr_sb(b, o + 40, 109) in let z41 = fr_sb(b, o + 41, 97) in let z42 = fr_sb(b, o + 42, 114) in let z43 = fr_sb(b, o + 43, 107) in let z44 = fr_sb(b, o + 44, 101) in let z45 = fr_sb(b, o + 45, 100) in let z46 = fr_sb(b, o + 46, 34) in let z47 = fr_sb(b, o + 47, 44) in let z48 = fr_sb(b, o + 48, 34) in let z49 = fr_sb(b, o + 49, 110) in let z50 = fr_sb(b, o + 50, 111) in let z51 = fr_sb(b, o + 51, 100) in let z52 = fr_sb(b, o + 52, 101) in let z53 = fr_sb(b, o + 53, 34) in let z54 = fr_sb(b, o + 54, 58) in let z55 = fr_sb(b, o + 55, 34) in let z56 = fr_sb(b, o + 56, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56) & 0;
 
+/// Return pool offset for static literal s ts mid.
 effect(mmap) fn p_s_ts_mid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 109) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 115) in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 97) in let z10 = fr_sb(b, o + 10, 109) in let z11 = fr_sb(b, o + 11, 112) in let z12 = fr_sb(b, o + 12, 95) in let z13 = fr_sb(b, o + 13, 117) in let z14 = fr_sb(b, o + 14, 116) in let z15 = fr_sb(b, o + 15, 99) in let z16 = fr_sb(b, o + 16, 34) in let z17 = fr_sb(b, o + 17, 58) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
 
+/// Return pool offset for static literal s end str.
 effect(mmap) fn p_s_end_str(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 10) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
+/// Return pool offset for static literal s snap ok.
 effect(mmap) fn p_s_snap_ok(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 99) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 110) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 58) in let z22 = fr_sb(b, o + 22, 34) in let z23 = fr_sb(b, o + 23, 115) in let z24 = fr_sb(b, o + 24, 110) in let z25 = fr_sb(b, o + 25, 97) in let z26 = fr_sb(b, o + 26, 112) in let z27 = fr_sb(b, o + 27, 115) in let z28 = fr_sb(b, o + 28, 104) in let z29 = fr_sb(b, o + 29, 111) in let z30 = fr_sb(b, o + 30, 116) in let z31 = fr_sb(b, o + 31, 95) in let z32 = fr_sb(b, o + 32, 115) in let z33 = fr_sb(b, o + 33, 97) in let z34 = fr_sb(b, o + 34, 118) in let z35 = fr_sb(b, o + 35, 101) in let z36 = fr_sb(b, o + 36, 100) in let z37 = fr_sb(b, o + 37, 34) in let z38 = fr_sb(b, o + 38, 44) in let z39 = fr_sb(b, o + 39, 34) in let z40 = fr_sb(b, o + 40, 110) in let z41 = fr_sb(b, o + 41, 111) in let z42 = fr_sb(b, o + 42, 100) in let z43 = fr_sb(b, o + 43, 101) in let z44 = fr_sb(b, o + 44, 34) in let z45 = fr_sb(b, o + 45, 58) in let z46 = fr_sb(b, o + 46, 34) in let z47 = fr_sb(b, o + 47, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47) & 0;
 
+/// Return pool offset for static literal s init ok.
 effect(mmap) fn p_s_init_ok(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 99) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 110) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 58) in let z22 = fr_sb(b, o + 22, 34) in let z23 = fr_sb(b, o + 23, 105) in let z24 = fr_sb(b, o + 24, 110) in let z25 = fr_sb(b, o + 25, 105) in let z26 = fr_sb(b, o + 26, 116) in let z27 = fr_sb(b, o + 27, 105) in let z28 = fr_sb(b, o + 28, 97) in let z29 = fr_sb(b, o + 29, 108) in let z30 = fr_sb(b, o + 30, 105) in let z31 = fr_sb(b, o + 31, 122) in let z32 = fr_sb(b, o + 32, 101) in let z33 = fr_sb(b, o + 33, 100) in let z34 = fr_sb(b, o + 34, 34) in let z35 = fr_sb(b, o + 35, 125) in let z36 = fr_sb(b, o + 36, 10) in let z37 = fr_sb(b, o + 37, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37) & 0;
 
+/// Return pool offset for static literal s same ok.
 effect(mmap) fn p_s_same_ok(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 99) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 110) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 58) in let z22 = fr_sb(b, o + 22, 34) in let z23 = fr_sb(b, o + 23, 115) in let z24 = fr_sb(b, o + 24, 97) in let z25 = fr_sb(b, o + 25, 109) in let z26 = fr_sb(b, o + 26, 101) in let z27 = fr_sb(b, o + 27, 95) in let z28 = fr_sb(b, o + 28, 98) in let z29 = fr_sb(b, o + 29, 111) in let z30 = fr_sb(b, o + 30, 111) in let z31 = fr_sb(b, o + 31, 116) in let z32 = fr_sb(b, o + 32, 34) in let z33 = fr_sb(b, o + 33, 125) in let z34 = fr_sb(b, o + 34, 10) in let z35 = fr_sb(b, o + 35, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35) & 0;
 
+/// Return pool offset for static literal s rep ok.
 effect(mmap) fn p_s_rep_ok(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 34) in let z5 = fr_sb(b, o + 5, 58) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 99) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 111) in let z19 = fr_sb(b, o + 19, 110) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 58) in let z22 = fr_sb(b, o + 22, 34) in let z23 = fr_sb(b, o + 23, 114) in let z24 = fr_sb(b, o + 24, 101) in let z25 = fr_sb(b, o + 25, 112) in let z26 = fr_sb(b, o + 26, 111) in let z27 = fr_sb(b, o + 27, 114) in let z28 = fr_sb(b, o + 28, 116) in let z29 = fr_sb(b, o + 29, 95) in let z30 = fr_sb(b, o + 30, 99) in let z31 = fr_sb(b, o + 31, 114) in let z32 = fr_sb(b, o + 32, 101) in let z33 = fr_sb(b, o + 33, 97) in let z34 = fr_sb(b, o + 34, 116) in let z35 = fr_sb(b, o + 35, 101) in let z36 = fr_sb(b, o + 36, 100) in let z37 = fr_sb(b, o + 37, 34) in let z38 = fr_sb(b, o + 38, 44) in let z39 = fr_sb(b, o + 39, 34) in let z40 = fr_sb(b, o + 40, 112) in let z41 = fr_sb(b, o + 41, 114) in let z42 = fr_sb(b, o + 42, 101) in let z43 = fr_sb(b, o + 43, 118) in let z44 = fr_sb(b, o + 44, 105) in let z45 = fr_sb(b, o + 45, 111) in let z46 = fr_sb(b, o + 46, 117) in let z47 = fr_sb(b, o + 47, 115) in let z48 = fr_sb(b, o + 48, 95) in let z49 = fr_sb(b, o + 49, 98) in let z50 = fr_sb(b, o + 50, 111) in let z51 = fr_sb(b, o + 51, 111) in let z52 = fr_sb(b, o + 52, 116) in let z53 = fr_sb(b, o + 53, 95) in let z54 = fr_sb(b, o + 54, 105) in let z55 = fr_sb(b, o + 55, 100) in let z56 = fr_sb(b, o + 56, 34) in let z57 = fr_sb(b, o + 57, 58) in let z58 = fr_sb(b, o + 58, 34) in let z59 = fr_sb(b, o + 59, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59) & 0;
 
+/// Return pool offset for static literal s cur mid.
 effect(mmap) fn p_s_cur_mid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 99) in let z4 = fr_sb(b, o + 4, 117) in let z5 = fr_sb(b, o + 5, 114) in let z6 = fr_sb(b, o + 6, 114) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 110) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 95) in let z11 = fr_sb(b, o + 11, 98) in let z12 = fr_sb(b, o + 12, 111) in let z13 = fr_sb(b, o + 13, 111) in let z14 = fr_sb(b, o + 14, 116) in let z15 = fr_sb(b, o + 15, 95) in let z16 = fr_sb(b, o + 16, 105) in let z17 = fr_sb(b, o + 17, 100) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
 
+/// Return pool offset for static literal s lbid key.
 effect(mmap) fn p_s_lbid_key(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 108) in let z2 = fr_sb(b, o + 2, 97) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 95) in let z6 = fr_sb(b, o + 6, 98) in let z7 = fr_sb(b, o + 7, 111) in let z8 = fr_sb(b, o + 8, 111) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 95) in let z11 = fr_sb(b, o + 11, 105) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 34) in let z14 = fr_sb(b, o + 14, 58) in let z15 = fr_sb(b, o + 15, 34) in let z16 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16) & 0;
 
+/// Return pool offset for static literal s shut body1.
 effect(mmap) fn p_s_shut_body1(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 98) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 95) in let z7 = fr_sb(b, o + 7, 105) in let z8 = fr_sb(b, o + 8, 100) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal s shut body2.
 effect(mmap) fn p_s_shut_body2(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 110) in let z6 = fr_sb(b, o + 6, 100) in let z7 = fr_sb(b, o + 7, 34) in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 111) in let z11 = fr_sb(b, o + 11, 114) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 114) in let z15 = fr_sb(b, o + 15, 108) in let z16 = fr_sb(b, o + 16, 121) in let z17 = fr_sb(b, o + 17, 95) in let z18 = fr_sb(b, o + 18, 115) in let z19 = fr_sb(b, o + 19, 104) in let z20 = fr_sb(b, o + 20, 117) in let z21 = fr_sb(b, o + 21, 116) in let z22 = fr_sb(b, o + 22, 100) in let z23 = fr_sb(b, o + 23, 111) in let z24 = fr_sb(b, o + 24, 119) in let z25 = fr_sb(b, o + 25, 110) in let z26 = fr_sb(b, o + 26, 34) in let z27 = fr_sb(b, o + 27, 44) in let z28 = fr_sb(b, o + 28, 34) in let z29 = fr_sb(b, o + 29, 110) in let z30 = fr_sb(b, o + 30, 111) in let z31 = fr_sb(b, o + 31, 100) in let z32 = fr_sb(b, o + 32, 101) in let z33 = fr_sb(b, o + 33, 34) in let z34 = fr_sb(b, o + 34, 58) in let z35 = fr_sb(b, o + 35, 34) in let z36 = fr_sb(b, o + 36, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36) & 0;
 
+/// Return pool offset for static literal s shut body3.
 effect(mmap) fn p_s_shut_body3(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 104) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 109) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 118) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 115) in let z14 = fr_sb(b, o + 14, 105) in let z15 = fr_sb(b, o + 15, 111) in let z16 = fr_sb(b, o + 16, 110) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 49) in let z20 = fr_sb(b, o + 20, 44) in let z21 = fr_sb(b, o + 21, 34) in let z22 = fr_sb(b, o + 22, 116) in let z23 = fr_sb(b, o + 23, 105) in let z24 = fr_sb(b, o + 24, 109) in let z25 = fr_sb(b, o + 25, 101) in let z26 = fr_sb(b, o + 26, 115) in let z27 = fr_sb(b, o + 27, 116) in let z28 = fr_sb(b, o + 28, 97) in let z29 = fr_sb(b, o + 29, 109) in let z30 = fr_sb(b, o + 30, 112) in let z31 = fr_sb(b, o + 31, 95) in let z32 = fr_sb(b, o + 32, 117) in let z33 = fr_sb(b, o + 33, 116) in let z34 = fr_sb(b, o + 34, 99) in let z35 = fr_sb(b, o + 35, 34) in let z36 = fr_sb(b, o + 36, 58) in let z37 = fr_sb(b, o + 37, 34) in let z38 = fr_sb(b, o + 38, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38) & 0;
 
+/// Return pool offset for static literal s bs body1.
 effect(mmap) fn p_s_bs_body1(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 105) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 97) in let z8 = fr_sb(b, o + 8, 108) in let z9 = fr_sb(b, o + 9, 105) in let z10 = fr_sb(b, o + 10, 122) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 100) in let z13 = fr_sb(b, o + 13, 95) in let z14 = fr_sb(b, o + 14, 97) in let z15 = fr_sb(b, o + 15, 116) in let z16 = fr_sb(b, o + 16, 95) in let z17 = fr_sb(b, o + 17, 117) in let z18 = fr_sb(b, o + 18, 116) in let z19 = fr_sb(b, o + 19, 99) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 58) in let z22 = fr_sb(b, o + 22, 34) in let z23 = fr_sb(b, o + 23, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23) & 0;
 
+/// Return pool offset for static literal s bs body2.
 effect(mmap) fn p_s_bs_body2(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 97) in let z5 = fr_sb(b, o + 5, 115) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 95) in let z8 = fr_sb(b, o + 8, 98) in let z9 = fr_sb(b, o + 9, 111) in let z10 = fr_sb(b, o + 10, 111) in let z11 = fr_sb(b, o + 11, 116) in let z12 = fr_sb(b, o + 12, 95) in let z13 = fr_sb(b, o + 13, 105) in let z14 = fr_sb(b, o + 14, 100) in let z15 = fr_sb(b, o + 15, 34) in let z16 = fr_sb(b, o + 16, 58) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
 
+/// Return pool offset for static literal s bs body3.
 effect(mmap) fn p_s_bs_body3(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 34) in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal s bs body4.
 effect(mmap) fn p_s_bs_body4(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 104) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 109) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 118) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 115) in let z14 = fr_sb(b, o + 14, 105) in let z15 = fr_sb(b, o + 15, 111) in let z16 = fr_sb(b, o + 16, 110) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 49) in let z20 = fr_sb(b, o + 20, 125) in let z21 = fr_sb(b, o + 21, 10) in let z22 = fr_sb(b, o + 22, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22) & 0;
 
+/// Return pool offset for static literal s rb pfx.
 effect(mmap) fn p_s_rb_pfx(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 114) in let z2 = fr_sb(b, o + 2, 101) in let z3 = fr_sb(b, o + 3, 98) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 116) in let z7 = fr_sb(b, o + 7, 45) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal s rep1.
 effect(mmap) fn p_s_rep1(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 99) in let z3 = fr_sb(b, o + 3, 117) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 114) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 110) in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 98) in let z11 = fr_sb(b, o + 11, 111) in let z12 = fr_sb(b, o + 12, 111) in let z13 = fr_sb(b, o + 13, 116) in let z14 = fr_sb(b, o + 14, 95) in let z15 = fr_sb(b, o + 15, 105) in let z16 = fr_sb(b, o + 16, 100) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 34) in let z20 = fr_sb(b, o + 20, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0;
 
+/// Return pool offset for static literal s rep2.
 effect(mmap) fn p_s_rep2(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 100) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 99) in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 100) in let z11 = fr_sb(b, o + 11, 95) in let z12 = fr_sb(b, o + 12, 97) in let z13 = fr_sb(b, o + 13, 116) in let z14 = fr_sb(b, o + 14, 95) in let z15 = fr_sb(b, o + 15, 117) in let z16 = fr_sb(b, o + 16, 116) in let z17 = fr_sb(b, o + 17, 99) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 34) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
 
+/// Return pool offset for static literal s rep4.
 effect(mmap) fn p_s_rep4(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 112) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 101) in let z6 = fr_sb(b, o + 6, 118) in let z7 = fr_sb(b, o + 7, 105) in let z8 = fr_sb(b, o + 8, 111) in let z9 = fr_sb(b, o + 9, 117) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 95) in let z12 = fr_sb(b, o + 12, 98) in let z13 = fr_sb(b, o + 13, 111) in let z14 = fr_sb(b, o + 14, 111) in let z15 = fr_sb(b, o + 15, 116) in let z16 = fr_sb(b, o + 16, 95) in let z17 = fr_sb(b, o + 17, 105) in let z18 = fr_sb(b, o + 18, 100) in let z19 = fr_sb(b, o + 19, 34) in let z20 = fr_sb(b, o + 20, 58) in let z21 = fr_sb(b, o + 21, 34) in let z22 = fr_sb(b, o + 22, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22) & 0;
 
+/// Return pool offset for static literal env path.
 effect(mmap) fn p_env_path(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 80) in let z1 = fr_sb(b, o + 1, 65) in let z2 = fr_sb(b, o + 2, 84) in let z3 = fr_sb(b, o + 3, 72) in let z4 = fr_sb(b, o + 4, 61) in let z5 = fr_sb(b, o + 5, 47) in let z6 = fr_sb(b, o + 6, 117) in let z7 = fr_sb(b, o + 7, 115) in let z8 = fr_sb(b, o + 8, 114) in let z9 = fr_sb(b, o + 9, 47) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 98) in let z12 = fr_sb(b, o + 12, 105) in let z13 = fr_sb(b, o + 13, 110) in let z14 = fr_sb(b, o + 14, 58) in let z15 = fr_sb(b, o + 15, 47) in let z16 = fr_sb(b, o + 16, 117) in let z17 = fr_sb(b, o + 17, 115) in let z18 = fr_sb(b, o + 18, 114) in let z19 = fr_sb(b, o + 19, 47) in let z20 = fr_sb(b, o + 20, 98) in let z21 = fr_sb(b, o + 21, 105) in let z22 = fr_sb(b, o + 22, 110) in let z23 = fr_sb(b, o + 23, 58) in let z24 = fr_sb(b, o + 24, 47) in let z25 = fr_sb(b, o + 25, 115) in let z26 = fr_sb(b, o + 26, 98) in let z27 = fr_sb(b, o + 27, 105) in let z28 = fr_sb(b, o + 28, 110) in let z29 = fr_sb(b, o + 29, 58) in let z30 = fr_sb(b, o + 30, 47) in let z31 = fr_sb(b, o + 31, 98) in let z32 = fr_sb(b, o + 32, 105) in let z33 = fr_sb(b, o + 33, 110) in let z34 = fr_sb(b, o + 34, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34) & 0;
 
+/// Return pool offset for static literal env lang.
 effect(mmap) fn p_env_lang(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 76) in let z1 = fr_sb(b, o + 1, 65) in let z2 = fr_sb(b, o + 2, 78) in let z3 = fr_sb(b, o + 3, 71) in let z4 = fr_sb(b, o + 4, 61) in let z5 = fr_sb(b, o + 5, 67) in let z6 = fr_sb(b, o + 6, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
+/// Return pool offset for static literal cmd systemctl.
 effect(mmap) fn p_cmd_systemctl(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 114) in let z4 = fr_sb(b, o + 4, 47) in let z5 = fr_sb(b, o + 5, 98) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 110) in let z8 = fr_sb(b, o + 8, 47) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 121) in let z11 = fr_sb(b, o + 11, 115) in let z12 = fr_sb(b, o + 12, 116) in let z13 = fr_sb(b, o + 13, 101) in let z14 = fr_sb(b, o + 14, 109) in let z15 = fr_sb(b, o + 15, 99) in let z16 = fr_sb(b, o + 16, 116) in let z17 = fr_sb(b, o + 17, 108) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
 
+/// Return pool offset for static literal arg failed.
 effect(mmap) fn p_arg_failed(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 102) in let z3 = fr_sb(b, o + 3, 97) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 108) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 100) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal arg nolegend.
 effect(mmap) fn p_arg_nolegend(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 110) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 45) in let z5 = fr_sb(b, o + 5, 108) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 103) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 110) in let z10 = fr_sb(b, o + 10, 100) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
+/// Return pool offset for static literal arg plain.
 effect(mmap) fn p_arg_plain(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 112) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 97) in let z5 = fr_sb(b, o + 5, 105) in let z6 = fr_sb(b, o + 6, 110) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal arg nopager.
 effect(mmap) fn p_arg_nopager(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 110) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 45) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 97) in let z7 = fr_sb(b, o + 7, 103) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 114) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal cmd ps.
 effect(mmap) fn p_cmd_ps(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 98) in let z2 = fr_sb(b, o + 2, 105) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 47) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 115) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal arg eo.
 effect(mmap) fn p_arg_eo(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 101) in let z2 = fr_sb(b, o + 2, 111) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
+/// Return pool offset for static literal arg ps fmt.
 effect(mmap) fn p_arg_ps_fmt(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 112) in let z1 = fr_sb(b, o + 1, 105) in let z2 = fr_sb(b, o + 2, 100) in let z3 = fr_sb(b, o + 3, 61) in let z4 = fr_sb(b, o + 4, 44) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 112) in let z7 = fr_sb(b, o + 7, 105) in let z8 = fr_sb(b, o + 8, 100) in let z9 = fr_sb(b, o + 9, 61) in let z10 = fr_sb(b, o + 10, 44) in let z11 = fr_sb(b, o + 11, 110) in let z12 = fr_sb(b, o + 12, 105) in let z13 = fr_sb(b, o + 13, 61) in let z14 = fr_sb(b, o + 14, 44) in let z15 = fr_sb(b, o + 15, 115) in let z16 = fr_sb(b, o + 16, 116) in let z17 = fr_sb(b, o + 17, 97) in let z18 = fr_sb(b, o + 18, 116) in let z19 = fr_sb(b, o + 19, 61) in let z20 = fr_sb(b, o + 20, 44) in let z21 = fr_sb(b, o + 21, 112) in let z22 = fr_sb(b, o + 22, 99) in let z23 = fr_sb(b, o + 23, 112) in let z24 = fr_sb(b, o + 24, 117) in let z25 = fr_sb(b, o + 25, 61) in let z26 = fr_sb(b, o + 26, 44) in let z27 = fr_sb(b, o + 27, 112) in let z28 = fr_sb(b, o + 28, 109) in let z29 = fr_sb(b, o + 29, 101) in let z30 = fr_sb(b, o + 30, 109) in let z31 = fr_sb(b, o + 31, 61) in let z32 = fr_sb(b, o + 32, 44) in let z33 = fr_sb(b, o + 33, 114) in let z34 = fr_sb(b, o + 34, 115) in let z35 = fr_sb(b, o + 35, 115) in let z36 = fr_sb(b, o + 36, 61) in let z37 = fr_sb(b, o + 37, 44) in let z38 = fr_sb(b, o + 38, 99) in let z39 = fr_sb(b, o + 39, 111) in let z40 = fr_sb(b, o + 40, 109) in let z41 = fr_sb(b, o + 41, 109) in let z42 = fr_sb(b, o + 42, 61) in let z43 = fr_sb(b, o + 43, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43) & 0;
 
+/// Return pool offset for static literal arg sort cpu.
 effect(mmap) fn p_arg_sort_cpu(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 61) in let z7 = fr_sb(b, o + 7, 45) in let z8 = fr_sb(b, o + 8, 112) in let z9 = fr_sb(b, o + 9, 99) in let z10 = fr_sb(b, o + 10, 112) in let z11 = fr_sb(b, o + 11, 117) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal arg sort mem.
 effect(mmap) fn p_arg_sort_mem(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 61) in let z7 = fr_sb(b, o + 7, 45) in let z8 = fr_sb(b, o + 8, 114) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
+/// Return pool offset for static literal cmd jctl.
 effect(mmap) fn p_cmd_jctl(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 114) in let z4 = fr_sb(b, o + 4, 47) in let z5 = fr_sb(b, o + 5, 98) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 110) in let z8 = fr_sb(b, o + 8, 47) in let z9 = fr_sb(b, o + 9, 106) in let z10 = fr_sb(b, o + 10, 111) in let z11 = fr_sb(b, o + 11, 117) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 110) in let z14 = fr_sb(b, o + 14, 97) in let z15 = fr_sb(b, o + 15, 108) in let z16 = fr_sb(b, o + 16, 99) in let z17 = fr_sb(b, o + 17, 116) in let z18 = fr_sb(b, o + 18, 108) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
 
+/// Return pool offset for static literal arg p.
 effect(mmap) fn p_arg_p(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 112) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
+/// Return pool offset for static literal arg 03.
 effect(mmap) fn p_arg_03(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 48) in let z1 = fr_sb(b, o + 1, 46) in let z2 = fr_sb(b, o + 2, 46) in let z3 = fr_sb(b, o + 3, 51) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
+/// Return pool offset for static literal arg since.
 effect(mmap) fn p_arg_since(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 45) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 105) in let z4 = fr_sb(b, o + 4, 110) in let z5 = fr_sb(b, o + 5, 99) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal arg m3m.
 effect(mmap) fn p_arg_m3m(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 51) in let z2 = fr_sb(b, o + 2, 32) in let z3 = fr_sb(b, o + 3, 109) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 110) in let z6 = fr_sb(b, o + 6, 117) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 115) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal arg n.
 effect(mmap) fn p_arg_n(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 110) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
+/// Return pool offset for static literal arg 50.
 effect(mmap) fn p_arg_50(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 53) in let z1 = fr_sb(b, o + 1, 48) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
+/// Return pool offset for static literal cmd df.
 effect(mmap) fn p_cmd_df(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 98) in let z2 = fr_sb(b, o + 2, 105) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 47) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 102) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal arg b1.
 effect(mmap) fn p_arg_b1(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 45) in let z1 = fr_sb(b, o + 1, 66) in let z2 = fr_sb(b, o + 2, 49) in let z3 = fr_sb(b, o + 3, 0) in (z0 + z1 + z2 + z3) & 0;
 
+/// Return pool offset for static literal arg slash.
 effect(mmap) fn p_arg_slash(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 47) in let z1 = fr_sb(b, o + 1, 0) in (z0 + z1) & 0;
 
+/// Return pool offset for static literal sn cpuc.
 effect(mmap) fn p_sn_cpuc(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 99) in let z4 = fr_sb(b, o + 4, 112) in let z5 = fr_sb(b, o + 5, 117) in let z6 = fr_sb(b, o + 6, 95) in let z7 = fr_sb(b, o + 7, 99) in let z8 = fr_sb(b, o + 8, 111) in let z9 = fr_sb(b, o + 9, 117) in let z10 = fr_sb(b, o + 10, 110) in let z11 = fr_sb(b, o + 11, 116) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 58) in let z14 = fr_sb(b, o + 14, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
 
+/// Return pool offset for static literal sn err.
 effect(mmap) fn p_sn_err(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 101) in let z3 = fr_sb(b, o + 3, 114) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 114) in let z7 = fr_sb(b, o + 7, 115) in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 58) in let z10 = fr_sb(b, o + 10, 91) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
+/// Return pool offset for static literal sn fu.
 effect(mmap) fn p_sn_fu(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 102) in let z4 = fr_sb(b, o + 4, 97) in let z5 = fr_sb(b, o + 5, 105) in let z6 = fr_sb(b, o + 6, 108) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 100) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 117) in let z11 = fr_sb(b, o + 11, 110) in let z12 = fr_sb(b, o + 12, 105) in let z13 = fr_sb(b, o + 13, 116) in let z14 = fr_sb(b, o + 14, 115) in let z15 = fr_sb(b, o + 15, 34) in let z16 = fr_sb(b, o + 16, 58) in let z17 = fr_sb(b, o + 17, 91) in let z18 = fr_sb(b, o + 18, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18) & 0;
 
+/// Return pool offset for static literal sn kc.
 effect(mmap) fn p_sn_kc(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 107) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 114) in let z6 = fr_sb(b, o + 6, 110) in let z7 = fr_sb(b, o + 7, 101) in let z8 = fr_sb(b, o + 8, 108) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 99) in let z11 = fr_sb(b, o + 11, 114) in let z12 = fr_sb(b, o + 12, 105) in let z13 = fr_sb(b, o + 13, 116) in let z14 = fr_sb(b, o + 14, 105) in let z15 = fr_sb(b, o + 15, 99) in let z16 = fr_sb(b, o + 16, 97) in let z17 = fr_sb(b, o + 17, 108) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 91) in let z21 = fr_sb(b, o + 21, 93) in let z22 = fr_sb(b, o + 22, 44) in let z23 = fr_sb(b, o + 23, 34) in let z24 = fr_sb(b, o + 24, 108) in let z25 = fr_sb(b, o + 25, 111) in let z26 = fr_sb(b, o + 26, 97) in let z27 = fr_sb(b, o + 27, 100) in let z28 = fr_sb(b, o + 28, 34) in let z29 = fr_sb(b, o + 29, 58) in let z30 = fr_sb(b, o + 30, 91) in let z31 = fr_sb(b, o + 31, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
 
+/// Return pool offset for static literal sn ma.
 effect(mmap) fn p_sn_ma(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 109) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 109) in let z6 = fr_sb(b, o + 6, 111) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 121) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 123) in let z12 = fr_sb(b, o + 12, 34) in let z13 = fr_sb(b, o + 13, 77) in let z14 = fr_sb(b, o + 14, 101) in let z15 = fr_sb(b, o + 15, 109) in let z16 = fr_sb(b, o + 16, 65) in let z17 = fr_sb(b, o + 17, 118) in let z18 = fr_sb(b, o + 18, 97) in let z19 = fr_sb(b, o + 19, 105) in let z20 = fr_sb(b, o + 20, 108) in let z21 = fr_sb(b, o + 21, 97) in let z22 = fr_sb(b, o + 22, 98) in let z23 = fr_sb(b, o + 23, 108) in let z24 = fr_sb(b, o + 24, 101) in let z25 = fr_sb(b, o + 25, 34) in let z26 = fr_sb(b, o + 26, 58) in let z27 = fr_sb(b, o + 27, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27) & 0;
 
+/// Return pool offset for static literal sn mt.
 effect(mmap) fn p_sn_mt(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 77) in let z3 = fr_sb(b, o + 3, 101) in let z4 = fr_sb(b, o + 4, 109) in let z5 = fr_sb(b, o + 5, 84) in let z6 = fr_sb(b, o + 6, 111) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 108) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal sn sf.
 effect(mmap) fn p_sn_sf(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 83) in let z3 = fr_sb(b, o + 3, 119) in let z4 = fr_sb(b, o + 4, 97) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 70) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 101) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal sn st.
 effect(mmap) fn p_sn_st(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 83) in let z3 = fr_sb(b, o + 3, 119) in let z4 = fr_sb(b, o + 4, 97) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 84) in let z7 = fr_sb(b, o + 7, 111) in let z8 = fr_sb(b, o + 8, 116) in let z9 = fr_sb(b, o + 9, 97) in let z10 = fr_sb(b, o + 10, 108) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 58) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 
+/// Return pool offset for static literal sn node.
 effect(mmap) fn p_sn_node(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 110) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 34) in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 
+/// Return pool offset for static literal sn pcpu.
 effect(mmap) fn p_sn_pcpu(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 112) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 101) in let z6 = fr_sb(b, o + 6, 115) in let z7 = fr_sb(b, o + 7, 115) in let z8 = fr_sb(b, o + 8, 117) in let z9 = fr_sb(b, o + 9, 114) in let z10 = fr_sb(b, o + 10, 101) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 58) in let z13 = fr_sb(b, o + 13, 123) in let z14 = fr_sb(b, o + 14, 34) in let z15 = fr_sb(b, o + 15, 99) in let z16 = fr_sb(b, o + 16, 112) in let z17 = fr_sb(b, o + 17, 117) in let z18 = fr_sb(b, o + 18, 34) in let z19 = fr_sb(b, o + 19, 58) in let z20 = fr_sb(b, o + 20, 123) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
 
+/// Return pool offset for static literal sn pio.
 effect(mmap) fn p_sn_pio(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 105) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 34) in let z6 = fr_sb(b, o + 6, 58) in let z7 = fr_sb(b, o + 7, 123) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal sn pmem.
 effect(mmap) fn p_sn_pmem(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 109) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 109) in let z6 = fr_sb(b, o + 6, 111) in let z7 = fr_sb(b, o + 7, 114) in let z8 = fr_sb(b, o + 8, 121) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 123) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal sn rfs.
 effect(mmap) fn p_sn_rfs(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 44) in let z3 = fr_sb(b, o + 3, 34) in let z4 = fr_sb(b, o + 4, 114) in let z5 = fr_sb(b, o + 5, 111) in let z6 = fr_sb(b, o + 6, 111) in let z7 = fr_sb(b, o + 7, 116) in let z8 = fr_sb(b, o + 8, 95) in let z9 = fr_sb(b, o + 9, 102) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 34) in let z12 = fr_sb(b, o + 12, 58) in let z13 = fr_sb(b, o + 13, 123) in let z14 = fr_sb(b, o + 14, 34) in let z15 = fr_sb(b, o + 15, 102) in let z16 = fr_sb(b, o + 16, 114) in let z17 = fr_sb(b, o + 17, 101) in let z18 = fr_sb(b, o + 18, 101) in let z19 = fr_sb(b, o + 19, 34) in let z20 = fr_sb(b, o + 20, 58) in let z21 = fr_sb(b, o + 21, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0;
 
+/// Return pool offset for static literal sn rtot.
 effect(mmap) fn p_sn_rtot(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 116) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 116) in let z5 = fr_sb(b, o + 5, 97) in let z6 = fr_sb(b, o + 6, 108) in let z7 = fr_sb(b, o + 7, 34) in let z8 = fr_sb(b, o + 8, 58) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 
+/// Return pool offset for static literal sn rused.
 effect(mmap) fn p_sn_rused(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 117) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 34) in let z7 = fr_sb(b, o + 7, 58) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal sn rpct.
 effect(mmap) fn p_sn_rpct(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 117) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 101) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 95) in let z7 = fr_sb(b, o + 7, 112) in let z8 = fr_sb(b, o + 8, 99) in let z9 = fr_sb(b, o + 9, 116) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 
+/// Return pool offset for static literal sn sv.
 effect(mmap) fn p_sn_sv(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 104) in let z6 = fr_sb(b, o + 6, 101) in let z7 = fr_sb(b, o + 7, 109) in let z8 = fr_sb(b, o + 8, 97) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 118) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 114) in let z13 = fr_sb(b, o + 13, 115) in let z14 = fr_sb(b, o + 14, 105) in let z15 = fr_sb(b, o + 15, 111) in let z16 = fr_sb(b, o + 16, 110) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 49) in let z20 = fr_sb(b, o + 20, 44) in let z21 = fr_sb(b, o + 21, 34) in let z22 = fr_sb(b, o + 22, 116) in let z23 = fr_sb(b, o + 23, 105) in let z24 = fr_sb(b, o + 24, 109) in let z25 = fr_sb(b, o + 25, 101) in let z26 = fr_sb(b, o + 26, 115) in let z27 = fr_sb(b, o + 27, 116) in let z28 = fr_sb(b, o + 28, 97) in let z29 = fr_sb(b, o + 29, 109) in let z30 = fr_sb(b, o + 30, 112) in let z31 = fr_sb(b, o + 31, 95) in let z32 = fr_sb(b, o + 32, 117) in let z33 = fr_sb(b, o + 33, 116) in let z34 = fr_sb(b, o + 34, 99) in let z35 = fr_sb(b, o + 35, 34) in let z36 = fr_sb(b, o + 36, 58) in let z37 = fr_sb(b, o + 37, 34) in let z38 = fr_sb(b, o + 38, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31 + z32 + z33 + z34 + z35 + z36 + z37 + z38) & 0;
 
+/// Return pool offset for static literal sn tcpu.
 effect(mmap) fn p_sn_tcpu(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 95) in let z7 = fr_sb(b, o + 7, 99) in let z8 = fr_sb(b, o + 8, 112) in let z9 = fr_sb(b, o + 9, 117) in let z10 = fr_sb(b, o + 10, 34) in let z11 = fr_sb(b, o + 11, 58) in let z12 = fr_sb(b, o + 12, 91) in let z13 = fr_sb(b, o + 13, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 
+/// Return pool offset for static literal sn tmem.
 effect(mmap) fn p_sn_tmem(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 111) in let z5 = fr_sb(b, o + 5, 112) in let z6 = fr_sb(b, o + 6, 95) in let z7 = fr_sb(b, o + 7, 109) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 109) in let z10 = fr_sb(b, o + 10, 111) in let z11 = fr_sb(b, o + 11, 114) in let z12 = fr_sb(b, o + 12, 121) in let z13 = fr_sb(b, o + 13, 34) in let z14 = fr_sb(b, o + 14, 58) in let z15 = fr_sb(b, o + 15, 91) in let z16 = fr_sb(b, o + 16, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16) & 0;
 
+/// Return pool offset for static literal sn up.
 effect(mmap) fn p_sn_up(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 93) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 117) in let z4 = fr_sb(b, o + 4, 112) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 105) in let z7 = fr_sb(b, o + 7, 109) in let z8 = fr_sb(b, o + 8, 101) in let z9 = fr_sb(b, o + 9, 95) in let z10 = fr_sb(b, o + 10, 115) in let z11 = fr_sb(b, o + 11, 101) in let z12 = fr_sb(b, o + 12, 99) in let z13 = fr_sb(b, o + 13, 111) in let z14 = fr_sb(b, o + 14, 110) in let z15 = fr_sb(b, o + 15, 100) in let z16 = fr_sb(b, o + 16, 115) in let z17 = fr_sb(b, o + 17, 34) in let z18 = fr_sb(b, o + 18, 58) in let z19 = fr_sb(b, o + 19, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
 
+/// Return pool offset for static literal sn end.
 effect(mmap) fn p_sn_end(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 125) in let z1 = fr_sb(b, o + 1, 10) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
+/// Return pool offset for static literal pr comm.
 effect(mmap) fn p_pr_comm(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 123) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 99) in let z3 = fr_sb(b, o + 3, 111) in let z4 = fr_sb(b, o + 4, 109) in let z5 = fr_sb(b, o + 5, 109) in let z6 = fr_sb(b, o + 6, 34) in let z7 = fr_sb(b, o + 7, 58) in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 
+/// Return pool offset for static literal pr cpu.
 effect(mmap) fn p_pr_cpu(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 44) in let z2 = fr_sb(b, o + 2, 34) in let z3 = fr_sb(b, o + 3, 99) in let z4 = fr_sb(b, o + 4, 112) in let z5 = fr_sb(b, o + 5, 117) in let z6 = fr_sb(b, o + 6, 34) in let z7 = fr_sb(b, o + 7, 58) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal pr mem.
 effect(mmap) fn p_pr_mem(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 109) in let z3 = fr_sb(b, o + 3, 101) in let z4 = fr_sb(b, o + 4, 109) in let z5 = fr_sb(b, o + 5, 34) in let z6 = fr_sb(b, o + 6, 58) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal pr nice.
 effect(mmap) fn p_pr_nice(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 110) in let z3 = fr_sb(b, o + 3, 105) in let z4 = fr_sb(b, o + 4, 99) in let z5 = fr_sb(b, o + 5, 101) in let z6 = fr_sb(b, o + 6, 34) in let z7 = fr_sb(b, o + 7, 58) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal pr pid.
 effect(mmap) fn p_pr_pid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 112) in let z3 = fr_sb(b, o + 3, 105) in let z4 = fr_sb(b, o + 4, 100) in let z5 = fr_sb(b, o + 5, 34) in let z6 = fr_sb(b, o + 6, 58) in let z7 = fr_sb(b, o + 7, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 
+/// Return pool offset for static literal pr ppid.
 effect(mmap) fn p_pr_ppid(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 112) in let z3 = fr_sb(b, o + 3, 112) in let z4 = fr_sb(b, o + 4, 105) in let z5 = fr_sb(b, o + 5, 100) in let z6 = fr_sb(b, o + 6, 34) in let z7 = fr_sb(b, o + 7, 58) in let z8 = fr_sb(b, o + 8, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
+/// Return pool offset for static literal pr rss.
 effect(mmap) fn p_pr_rss(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 114) in let z3 = fr_sb(b, o + 3, 115) in let z4 = fr_sb(b, o + 4, 115) in let z5 = fr_sb(b, o + 5, 95) in let z6 = fr_sb(b, o + 6, 107) in let z7 = fr_sb(b, o + 7, 105) in let z8 = fr_sb(b, o + 8, 98) in let z9 = fr_sb(b, o + 9, 34) in let z10 = fr_sb(b, o + 10, 58) in let z11 = fr_sb(b, o + 11, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
+/// Return pool offset for static literal pr stat.
 effect(mmap) fn p_pr_stat(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 44) in let z1 = fr_sb(b, o + 1, 34) in let z2 = fr_sb(b, o + 2, 115) in let z3 = fr_sb(b, o + 3, 116) in let z4 = fr_sb(b, o + 4, 97) in let z5 = fr_sb(b, o + 5, 116) in let z6 = fr_sb(b, o + 6, 34) in let z7 = fr_sb(b, o + 7, 58) in let z8 = fr_sb(b, o + 8, 34) in let z9 = fr_sb(b, o + 9, 0) in (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 
+/// Return pool offset for static literal pr end.
 effect(mmap) fn p_pr_end(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 34) in let z1 = fr_sb(b, o + 1, 125) in let z2 = fr_sb(b, o + 2, 0) in (z0 + z1 + z2) & 0;
 
+/// Return pool offset for static literal ps total.
 effect(mmap) fn p_ps_total(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 116) in let z1 = fr_sb(b, o + 1, 111) in let z2 = fr_sb(b, o + 2, 116) in let z3 = fr_sb(b, o + 3, 97) in let z4 = fr_sb(b, o + 4, 108) in let z5 = fr_sb(b, o + 5, 0) in (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
+/// Return pool offset for static literal ps some.
 effect(mmap) fn p_ps_some(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 115) in let z1 = fr_sb(b, o + 1, 111) in let z2 = fr_sb(b, o + 2, 109) in let z3 = fr_sb(b, o + 3, 101) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
+/// Return pool offset for static literal ps full.
 effect(mmap) fn p_ps_full(b:int, o:int) -> int =
   let z0 = fr_sb(b, o + 0, 102) in let z1 = fr_sb(b, o + 1, 117) in let z2 = fr_sb(b, o + 2, 108) in let z3 = fr_sb(b, o + 3, 108) in let z4 = fr_sb(b, o + 4, 0) in (z0 + z1 + z2 + z3 + z4) & 0;
 
+/// Initialize the static string literal pool in working memory.
 effect(mmap) fn fr_init_pool(b:int) -> int =
   let q0 = p_def_root(b, 245760) in let q1 = p_proc_boot(b, 245792) in let q2 = p_proc_up(b, 245824) in let q3 = p_proc_load(b, 245840) in let q4 = p_proc_mem(b, 245856) in let q5 = p_proc_stat(b, 245872) in
   let q6 = p_proc_pcpu(b, 245888) in let q7 = p_proc_pmem(b, 245912) in let q8 = p_proc_pio(b, 245936) in let q9 = p_a_selftest(b, 245960) in let q10 = p_a_status(b, 245976) in let q11 = p_a_snap(b, 245984) in
@@ -963,6 +1156,7 @@ effect(mmap) fn fr_init_pool(b:int) -> int =
   let q116 = p_ps_total(b, 248120) in let q117 = p_ps_some(b, 248128) in let q118 = p_ps_full(b, 248136) in
   (q0 + q1 + q2 + q3 + q4 + q5 + q6 + q7 + q8 + q9 + q10 + q11 + q12 + q13 + q14 + q15 + q16 + q17 + q18 + q19 + q20 + q21 + q22 + q23 + q24 + q25 + q26 + q27 + q28 + q29 + q30 + q31 + q32 + q33 + q34 + q35 + q36 + q37 + q38 + q39 + q40 + q41 + q42 + q43 + q44 + q45 + q46 + q47 + q48 + q49 + q50 + q51 + q52 + q53 + q54 + q55 + q56 + q57 + q58 + q59 + q60 + q61 + q62 + q63 + q64 + q65 + q66 + q67 + q68 + q69 + q70 + q71 + q72 + q73 + q74 + q75 + q76 + q77 + q78 + q79 + q80 + q81 + q82 + q83 + q84 + q85 + q86 + q87 + q88 + q89 + q90 + q91 + q92 + q93 + q94 + q95 + q96 + q97 + q98 + q99 + q100 + q101 + q102 + q103 + q104 + q105 + q106 + q107 + q108 + q109 + q110 + q111 + q112 + q113 + q114 + q115 + q116 + q117 + q118) & 0;
 
+/// Entry point allocating the runtime buffer and dispatching CLI subcommands.
 effect(mmap, openat, read, write, close, time, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(262144) in let ip = fr_init_pool(b) in let b0 = b + (ip & 0) in let argc = cli_argc() in let dr = fr_append_cstr(b0, 512, 0, 245760, 500) in
   argc == 2 ? (
