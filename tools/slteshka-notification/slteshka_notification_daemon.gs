@@ -187,20 +187,20 @@ effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 // --- Send HTTP/1.1 JSON response (always Connection: close) ---
 effect(net_tcp, write) fn nd_send_resp(cfd:int, code:int, polling:int) -> int =
   code == 201 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 75\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":false}\n", 75) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 72\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":false}\n", 72) in
     (w1 + w2) & 0
   ) : code == 202 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 74\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":true}\n", 74) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 71\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":true}\n", 71) in
     (w1 + w2) & 0
   ) : code == 203 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 48\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"status\":200,\"data\":\"accepted\",\"markdown\":false}\n", 48) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 50\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"status\":200,\"data\":\"accepted\",\"markdown\":false}\n", 50) in
     (w1 + w2) & 0
   ) : code == 204 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 47\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"delivered\":true,\"messageId\":1,\"detail\":\"sent\"}\n", 47) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"delivered\":true,\"messageId\":1,\"detail\":\"sent\"}\n", 49) in
     (w1 + w2) & 0
   ) : code == 400 ? (
     let w1 = sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 99) in

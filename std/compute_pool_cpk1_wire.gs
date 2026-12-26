@@ -642,7 +642,7 @@ fn cw_q3_f2_srv(srv:int, mem:int, print_out:int) -> int =
   let saved = (ok_cnt == 5 && rej_cnt == 4 && wlen == 328) ? cw_save_cold_path(path, wal, wlen, ioctx) : 0 in
   let _p0 = print_out != 0 ? (saved == 1 ? sys_write(1, "GS_CPK1_Q3_F2=OK tree_head=", 27) : sys_write(1, "GS_CPK1_Q3_F2=FAIL tree_head=", 29)) : 0 in
   let _p1 = print_out != 0 ? cw_print_hex32(root, hex, rctx) : 0 in
-  let _p2 = print_out != 0 ? sys_write(1, " wal=328B rej=4\n", 17) : 0 in
+  let _p2 = print_out != 0 ? sys_write(1, " wal=328B rej=4\n", 16) : 0 in
   saved == 1 ? 0 + ((_ip + _s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _h7 + _h8 + _h9 + _ha + _cs + _p0 + _p1 + _p2) & 0) : 1;
 
 effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
@@ -683,7 +683,7 @@ fn cw_q3_f3_srv(srv:int, mem:int, print_out:int) -> int =
   let saved = (_sv0 == 1 && ok_cnt == 5 && rej_cnt == 0 && wlen == 328) ? cw_save_cold_path(path, wal, wlen, ioctx) : 0 in
   let _p0 = print_out != 0 ? (saved == 1 ? sys_write(1, "GS_CPK1_Q3_F3=OK tree_head=", 27) : sys_write(1, "GS_CPK1_Q3_F3=FAIL tree_head=", 29)) : 0 in
   let _p1 = print_out != 0 ? cw_print_hex32(root, hex, rctx) : 0 in
-  let _p2 = print_out != 0 ? sys_write(1, " wal=328B catchup=192B\n", 24) : 0 in
+  let _p2 = print_out != 0 ? sys_write(1, " wal=328B catchup=192B\n", 23) : 0 in
   saved == 1 ? 0 + ((_ip + _s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _h0 + _sv0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _cs + _p0 + _p1 + _p2) & 0) : 1;
 
 effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
