@@ -1,4 +1,4 @@
-import std/gzip_hdr_parse
+import std/gzip_header
 
 // RFC 1952 GZIP 10-byte member header positive + fail-closed magic guard.
 fn solve(flags:int, avail:int) -> int =

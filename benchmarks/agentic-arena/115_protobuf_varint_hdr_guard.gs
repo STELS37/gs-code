@@ -1,4 +1,4 @@
-import std/protobuf_varint_hdr
+import std/protobuf_wire
 
 // Protobuf LEB128 varint tag positive + fail-closed reserved-field-number guard.
 fn solve(field_num:int, vbytes:int) -> int =

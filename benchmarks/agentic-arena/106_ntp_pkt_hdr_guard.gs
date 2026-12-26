@@ -1,4 +1,4 @@
-import std/ntp_pkt_hdr
+import std/ntp_packet
 
 // RFC 5905 NTPv4 48-byte header positive + fail-closed version guard.
 fn solve(stratum:int, avail:int) -> int =

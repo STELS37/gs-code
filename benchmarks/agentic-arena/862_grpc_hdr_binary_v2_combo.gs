@@ -1,4 +1,4 @@
-import std/grpc_frame_hdr
+import std/grpc_length_prefix
 import std/binary
 
 // Arena v2 expansion (862_grpc_hdr_binary_v2_combo): deterministic zero-libc cross-module check.

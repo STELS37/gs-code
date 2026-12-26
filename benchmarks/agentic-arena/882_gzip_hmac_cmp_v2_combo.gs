@@ -1,4 +1,4 @@
-import std/gzip_hdr_parse
+import std/gzip_header
 import std/hmac_tag_cmp
 
 // Arena v2 expansion (882_gzip_hmac_cmp_v2_combo): deterministic zero-libc cross-module check.

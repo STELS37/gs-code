@@ -1,5 +1,5 @@
 import std/amqp_frame_hdr
-import std/grpc_frame_hdr
+import std/grpc_length_prefix
 
 // Arena v2 expansion (867_amqp_grpc_dual_v2_combo): deterministic zero-libc cross-module check.
 fn solve(a:int, b:int) -> int =

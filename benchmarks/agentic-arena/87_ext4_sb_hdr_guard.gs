@@ -1,4 +1,4 @@
-import std/ext4_sb_hdr
+import std/ext4_superblock
 
 // Linux ext4 1024-byte superblock positive + fail-closed magic guard.
 fn solve(log_bs:int, avail:int) -> int =

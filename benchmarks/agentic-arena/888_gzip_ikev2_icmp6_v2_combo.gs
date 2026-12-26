@@ -1,4 +1,4 @@
-import std/gzip_hdr_parse
+import std/gzip_header
 import std/ikev2_hdr
 import std/icmpv6_header
 

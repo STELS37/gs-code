@@ -322,3 +322,18 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
 | `std/storage-tree.gs` | benchmarks | 0 | 314 | CANDIDATE (promote to 2nd ctx or relocate) |
 | `std/timezone.gs` | benchmarks | 0 | 219 | CANDIDATE (promote to 2nd ctx or relocate) |
 | `std/unicode-nfc.gs` | benchmarks | 0 | 425 | CANDIDATE (promote to 2nd ctx or relocate) |
+
+## Step 9: Eliminate 5 Redundant `std/` Compatibility Shims (Phase 1.31)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `33` lines (`<=40`), `.githooks/pre-commit` = `41` lines (`<=45`).
+- **Retired `5` redundant single-context `std/` compatibility shims** (canonical implementations already lived in `std/`):
+  - Updated **`10`** `benchmarks/agentic-arena/*.gs` caller files to import canonical modules directly.
+  - Deleted `5` shims via `git rm`; synced `std/manifest.tsv` (`-5`), `std/SHA256SUMS` (`-5`, refreshed `manifest.tsv` digest), `evolution/std-semantic-index.tsv`, and `scripts/test-std-schema.py` floors (`sums >= 261`, `manifest >= 259`). Live `std/*.gs` = **`260`**.
+
+| Removed Shim | Canonical Module | Status |
+|---|---|---|
+| `std/ext4_sb_hdr.gs` | `std/ext4_superblock.gs` | removed shim, callers rewired |
+| `std/grpc_frame_hdr.gs` | `std/grpc_length_prefix.gs` | removed shim, callers rewired |
+| `std/gzip_hdr_parse.gs` | `std/gzip_header.gs` | removed shim, callers rewired |
+| `std/ntp_pkt_hdr.gs` | `std/ntp_packet.gs` | removed shim, callers rewired |
+| `std/protobuf_varint_hdr.gs` | `std/protobuf_wire.gs` | removed shim, callers rewired |

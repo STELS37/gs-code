@@ -1,4 +1,4 @@
-import std/grpc_frame_hdr
+import std/grpc_length_prefix
 
 // gRPC 5-byte length-prefixed frame positive + fail-closed compression flag guard.
 fn solve(msg_len:int, avail:int) -> int =

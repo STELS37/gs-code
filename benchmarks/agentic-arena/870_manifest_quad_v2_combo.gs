@@ -1,5 +1,5 @@
 import std/amqp_frame_hdr
-import std/grpc_frame_hdr
+import std/grpc_length_prefix
 import std/elf
 import std/binary
 import std/base64-url
