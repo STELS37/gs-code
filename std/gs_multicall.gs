@@ -191,14 +191,48 @@ let wr = fd >= 0 ? gmc_fx_write(fd, t40 + 146500, 41) : 0 in
 let cl = fd >= 0 ? gmc_fx_close(fd) : 0 in
 let s1 = gmc_emit_new_ok(t40 + ((wr + cl) & 0), kind_ptr, name_ptr) in
 gmc_set(s1, 28, (fd >= 0 && wr == 41) ? 0 : 1);
+fn gmc_is_gsd_port_flag(p:int) -> int =
+(gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 45 && gmc_ub(p, 2) == 103 &&
+ gmc_ub(p, 3) == 115 && gmc_ub(p, 4) == 100 && gmc_ub(p, 5) == 45 &&
+ gmc_ub(p, 6) == 112 && gmc_ub(p, 7) == 111 && gmc_ub(p, 8) == 114 &&
+ gmc_ub(p, 9) == 116 && gmc_ub(p, 10) == 0) ? 1 : 0;
+fn gmc_parse_port_step(acc:int, i:int, p:int) -> int =
+let stop = acc >> 32 in
+stop == 1 ? acc :
+let b = gmc_ub(p, i) in
+(b < 48 || b > 57) ? ((1 << 32) | (acc & 4294967295)) :
+(((acc & 4294967295) * 10) + (b - 48));
+fn gmc_parse_port(p:int) -> int =
+let v = iterate(gmc_parse_port_step, 6, 0, p) & 4294967295 in
+(v > 0 && v < 65536) ? v : 0;
+effect(socket, connect, close, mmap)
+fn gmc_gsd_connect_loopback(st:int, port:int) -> int =
+port <= 0 ? (0 - 1) :
+let fd = sys_socket(2, 1, 0) in
+fd < 0 ? (0 - 1) :
+let s0 = gmc_wr64(st, 170000, 0) in
+let s1 = gmc_wr64(s0, 170008, 0) in
+let s2 = gmc_wr_b(s1, 170000, 2) in
+let s3 = gmc_wr_b(s2, 170001, 0) in
+let s4 = gmc_wr_b(s3, 170002, (port >> 8) & 255) in
+let s5 = gmc_wr_b(s4, 170003, port & 255) in
+let s6 = gmc_wr_b(s5, 170004, 127) in
+let s7 = gmc_wr_b(s6, 170005, 0) in
+let s8 = gmc_wr_b(s7, 170006, 0) in
+let s9 = gmc_wr_b(s8, 170007, 1) in
+let rc = sys_connect(fd, s9 + 170000, 16) in
+rc == 0 ? fd : (let cl = sys_close(fd) in (0 - 1) + (cl & 0));
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_run_mcp(st:int) -> int =
 let total = iterate(gmc_read_step, 16, 0, st) in
 let s1 = gmc_set(st, 1, total) in
 let s2 = gmc_set(s1, 2, 0) in
 let processed = iterate(gmc_line_loop_step, 512, 0, s2) in
-gmc_finish(s2 + (processed & 0), 1, 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+let sfd_enc = gmc_get(s2, 50) in
+let cl = sfd_enc > 0 ? sys_close(sfd_enc - 1) : 0 in
+let s3 = gmc_set(s2 + (cl & 0), 50, 0) in
+gmc_finish(s3 + (processed & 0), 1, 0);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect)
 fn main(argc_dummy:int) -> int =
 let argc = cli_argc() + (argc_dummy & 0) in
 let st = sys_mmap_rw(262144) in
@@ -207,7 +241,7 @@ let cmd_ptr = cli_argv_ptr(1) in
 let slot = gmc_parse_cmd(cmd_ptr) in
 slot == 90 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
 slot == 91 ? (let s1 = gmc_emit_version(st) in gmc_finish(s1, 1, 0)) :
-slot == 9 ? gmc_run_mcp(st) :
+slot == 9 ? (let s_fd = (argc >= 4 && gmc_is_gsd_port_flag(cli_argv_ptr(2)) == 1) ? gmc_gsd_connect_loopback(st, gmc_parse_port(cli_argv_ptr(3))) : (0 - 1) in let s_m = gmc_set(st, 50, s_fd >= 0 ? (s_fd + 1) : 0) in gmc_run_mcp(s_m)) :
 (slot == 1 && argc >= 4) ? (let s1 = gmc_new_write_file(st, cli_argv_ptr(2), cli_argv_ptr(3)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
 (slot == 1 && argc == 3 && gmc_ub(cli_argv_ptr(2), 0) == 45 && gmc_ub(cli_argv_ptr(2), 1) == 104) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 1, 0)) :
 (slot == 1 && argc < 4) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 2, 2)) :

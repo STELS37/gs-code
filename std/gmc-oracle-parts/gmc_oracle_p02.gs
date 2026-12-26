@@ -419,7 +419,7 @@ fn gmo_gsd_copy_code_step(st:int, i:int, spec:int) -> int =
 let dst = spec >> 32 in
 let src = spec & 4294967295 in
 gmc_wr_b(st, dst + i, gmc_ub(st, src + i));
-effect(read, write, mmap)
+effect(read, write, close, mmap)
 fn gmo_gsd_batch_impact_transport(st:int, sock_fd:int, codes_buf:int, count:int) -> int =
 (count < 0 || count > 256) ? (0 - 1) :
 sock_fd < 0 ? gmo_batch_impact_aggregate(codes_buf, count) :
@@ -436,9 +436,9 @@ let s7 = gmc_wr_b(s6, tx + 7, count & 255) in
 let s8 = iterate(gmo_gsd_copy_code_step, count, s7, ((tx + 8) << 32) | (codes_buf - st)) in
 let flen = 8 + count in
 let wr = sys_write(sock_fd, s8 + tx, flen) in
-wr != flen ? gmo_batch_impact_aggregate(codes_buf, count) :
+wr != flen ? (let cl = sys_close(sock_fd) in let z = gmc_set(s8, 50, 0) in gmo_batch_impact_aggregate(codes_buf + ((cl + z) & 0), count)) :
 let rr = sys_read(sock_fd, s8 + rx, 24) in
-rr != 24 ? gmo_batch_impact_aggregate(codes_buf, count) :
+rr != 24 ? (let cl = sys_close(sock_fd) in let z = gmc_set(s8, 50, 0) in gmo_batch_impact_aggregate(codes_buf + ((cl + z) & 0), count)) :
 let mag_ok = (gmc_ub(s8, rx + 0) == 71 && gmc_ub(s8, rx + 1) == 83 &&
               gmc_ub(s8, rx + 2) == 68 && gmc_ub(s8, rx + 3) == 49) ? 1 : 0 in
 let op_ok = gmc_ub(s8, rx + 4) == 4 ? 1 : 0 in
