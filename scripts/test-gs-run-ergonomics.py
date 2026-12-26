@@ -236,7 +236,23 @@ def main():
         assert b1 == b2 and len(b1) > 0, (len(b1), len(b2))
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/10 diag_exact_4class=4/4 multi_file_p5=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #11: Direct sh scripts/gs-run.sh <app> cold/warm parity across 7/7 Pillar-5 apps (Landlock ABI=6)
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        gs_run_sh = os.path.join(repo_root, "scripts", "gs-run.sh")
+        p5_apps = ["edge-proxy", "greenchat", "ledger", "myvpn", "office-managers-os", "slteshka", "tender"]
+        cold_out = {}
+        for app in p5_apps:
+            rp = subprocess.run(["sh", gs_run_sh, app], cwd=repo_root, capture_output=True, text=True)
+            assert rp.returncode == 0, (app, "cold", rp.returncode, rp.stdout, rp.stderr)
+            cold_out[app] = (rp.returncode, rp.stdout)
+        for app in p5_apps:
+            rp = subprocess.run(["sh", gs_run_sh, app], cwd=repo_root, capture_output=True, text=True)
+            assert rp.returncode == 0 and (rp.returncode, rp.stdout) == cold_out[app], (
+                app, "warm_parity", (rp.returncode, rp.stdout), cold_out[app], rp.stderr
+            )
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/11 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

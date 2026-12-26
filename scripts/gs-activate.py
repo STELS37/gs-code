@@ -644,6 +644,7 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         "stages_ro_write_denied": ro_stages_write_denied,
         "seed_sha_ro_write_denied": ro_seed_sha_write_denied,
         "supply_chain_tamper_denied": tamper_denied,
+        "stage_sha_tamper_denied": t2_ok,
     }
 
 
