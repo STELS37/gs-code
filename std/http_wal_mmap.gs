@@ -18,12 +18,42 @@ fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
    bslice_read_u8(base, len, i + 2) == 13 &&
    bslice_read_u8(base, len, i + 3) == 10) ? (i + 4) : 0;
 
+effect(mmap)
+/// [HTTP core] std http hdr end 8 s. Params: (acc, k, base, len). Returns: int (8-step unrolled early-exit scan for CRLFCRLF or bare LF).
+fn std_http_hdr_end_8_s(acc:int, k:int, base:int, len:int) -> int =
+  acc != 0 ? acc :
+  let i = k << 3 in
+  let r0 = std_http_hdr_end_step(0, i, base, len) in
+  r0 != 0 ? r0 :
+  let r1 = std_http_hdr_end_step(0, i + 1, base, len) in
+  r1 != 0 ? r1 :
+  let r2 = std_http_hdr_end_step(0, i + 2, base, len) in
+  r2 != 0 ? r2 :
+  let r3 = std_http_hdr_end_step(0, i + 3, base, len) in
+  r3 != 0 ? r3 :
+  let r4 = std_http_hdr_end_step(0, i + 4, base, len) in
+  r4 != 0 ? r4 :
+  let r5 = std_http_hdr_end_step(0, i + 5, base, len) in
+  r5 != 0 ? r5 :
+  let r6 = std_http_hdr_end_step(0, i + 6, base, len) in
+  r6 != 0 ? r6 :
+  std_http_hdr_end_step(0, i + 7, base, len);
+
+effect(mmap)
+/// [HTTP core] std http hdr end at s. Params: (acc, j, base, len, pos). Returns: int (tail step preserving pos-1 lookbehind).
+fn std_http_hdr_end_at_s(acc:int, j:int, base:int, len:int, pos:int) -> int =
+  std_http_hdr_end_step(acc, pos + j, base, len);
+
 effect(mmap, net_tcp)
-/// [HTTP core] std http find hdr end. Params: (base, len). Returns: int (negative/non-zero signals contract error).
+/// [HTTP core] std http find hdr end. Params: (base, len). Returns: int (negative/non-zero signals contract error; 8-step unrolled early-exit).
 fn std_http_find_hdr_end(base:int, len:int) -> int =
   (base <= 0 || len < 0) ? (0 - 22) :
   let lim = len > std_http_max_hdr_bytes() ? std_http_max_hdr_bytes() : len in
-  let r = iterate(std_http_hdr_end_step, lim, 0, base, lim) in
+  let n8 = lim >> 3 in
+  let r0 = n8 > 0 ? iterate(std_http_hdr_end_8_s, n8, 0, base, lim) : 0 in
+  let pos = n8 << 3 in
+  let rem = lim - pos in
+  let r = (r0 != 0 || rem <= 0) ? r0 : iterate(std_http_hdr_end_at_s, rem, 0, base, lim, pos) in
   (r == 0 && len > std_http_max_hdr_bytes()) ? (0 - 22) : r;
 
 // Validates case-insensitive ASCII header name match at [base+off, base+off+nlen).
@@ -34,10 +64,28 @@ fn std_http_hdr_eq_ci_step(ok:int, i:int, base:int, len:int, off:int, pat:int, p
   std_http_lower(bslice_read_u8(base, len, off + i)) == bslice_read_u8(pat, plen, i) ? 1 : 0;
 
 effect(mmap)
-/// [HTTP core] std http hdr eq ci. Params: (base, len, off, pat, plen). Returns: int (negative/non-zero signals contract error).
+/// [HTTP core] std http hdr eq ci 8 s. Params: (ok, k, base, len, off, pat, plen). Returns: int (8-step unrolled early-exit CI match).
+fn std_http_hdr_eq_ci_8_s(ok:int, k:int, base:int, len:int, off:int, pat:int, plen:int) -> int =
+  ok == 0 ? 0 :
+  let i = k << 3 in
+  std_http_lower(bslice_read_u8(base, len, off + i)) != bslice_read_u8(pat, plen, i) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 1)) != bslice_read_u8(pat, plen, i + 1) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 2)) != bslice_read_u8(pat, plen, i + 2) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 3)) != bslice_read_u8(pat, plen, i + 3) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 4)) != bslice_read_u8(pat, plen, i + 4) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 5)) != bslice_read_u8(pat, plen, i + 5) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 6)) != bslice_read_u8(pat, plen, i + 6) ? 0 :
+  std_http_lower(bslice_read_u8(base, len, off + i + 7)) != bslice_read_u8(pat, plen, i + 7) ? 0 : 1;
+
+effect(mmap)
+/// [HTTP core] std http hdr eq ci. Params: (base, len, off, pat, plen). Returns: int (1 if match else 0; 8-step unrolled early-exit).
 fn std_http_hdr_eq_ci(base:int, len:int, off:int, pat:int, plen:int) -> int =
   (base <= 0 || pat <= 0 || off < 0 || plen <= 0 || off + plen > len) ? 0 :
-  iterate(std_http_hdr_eq_ci_step, plen, 1, base, len, off, pat, plen);
+  let n8 = plen >> 3 in
+  let ok0 = n8 > 0 ? iterate(std_http_hdr_eq_ci_8_s, n8, 1, base, len, off, pat, plen) : 1 in
+  let pos = n8 << 3 in
+  let rem = plen - pos in
+  (ok0 == 0 || rem <= 0) ? ok0 : iterate(std_http_hdr_eq_ci_step, rem, 1, base, len, off + pos, pat + pos, rem);
 
 // === begin std/wal.gs ===
 // Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)
@@ -111,22 +159,17 @@ fn std_wal_read_u32_le(ptr:int, len:int, off:int) -> int =
   std_bin_pack_u32_le(bslice_read_u8(ptr, len, off), bslice_read_u8(ptr, len, off + 1),
                       bslice_read_u8(ptr, len, off + 2), bslice_read_u8(ptr, len, off + 3));
 
-/// KV write-ahead log (WAL) core: std wal write u64 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
+/// KV write-ahead log (WAL) core: std wal write u64 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (direct buf_set_u64).
 effect(mmap)
-/// [kv wal core] std wal write u64 le. Params: (ptr, len, off, v). Returns: int (negative/non-zero signals contract error).
+/// [kv wal core] std wal write u64 le. Params: (ptr, len, off, v). Returns: int (0 on OK, -22 on bounds error).
 fn std_wal_write_u64_le(ptr:int, len:int, off:int, v:int) -> int =
-  let lo = std_wal_write_u32_le(ptr, len, off, v) in
-  let hi = std_wal_write_u32_le(ptr, len, off + 4, v >> 32) in
-  lo | hi;
+  (ptr <= 0 || off < 0 || off + 8 > len) ? (0 - 22) : (buf_set_u64(ptr, off, v) & 0);
 
-/// KV write-ahead log (WAL) core: std wal read u64 le. params: (ptr:int, len:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
+/// KV write-ahead log (WAL) core: std wal read u64 le. params: (ptr:int, len:int, off:int); returns `int` (direct buf_u64).
 effect(mmap)
-/// [kv wal core] std wal read u64 le. Params: (ptr, len, off). Returns: int (negative/non-zero signals contract error).
+/// [kv wal core] std wal read u64 le. Params: (ptr, len, off). Returns: int (63-bit value on OK, -1 on bounds error).
 fn std_wal_read_u64_le(ptr:int, len:int, off:int) -> int =
-  (off < 0 || off + 8 > len) ? (0 - 1) :
-  let lo = std_wal_read_u32_le(ptr, len, off) in
-  let hi = std_wal_read_u32_le(ptr, len, off + 4) in
-  (lo & 4294967295) | ((hi & 2147483647) << 32);
+  (ptr <= 0 || off < 0 || off + 8 > len) ? (0 - 1) : (buf_u64(ptr, off) & 9223372036854775807);
 
 // Encodes a chained GSW1 frame into out_ptr (capacity out_cap).
 // Returns total frame bytes (>0) on OK, or negative error:
@@ -138,14 +181,13 @@ fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr
   (out_ptr <= 0 || seq <= 0 || pay_len < 0 || pay_len > std_wal_max_payload() || (pay_len > 0 && pay_ptr <= 0)) ? (0 - 22) :
   let total = std_wal_hdr_size() + pay_len in
   out_cap < total ? (0 - 28) :
-  let w0 = std_wal_write_u32_le(out_ptr, total, 0, std_wal_magic_u32()) in
-  let w1 = std_wal_write_u32_le(out_ptr, total, 4, pay_len) in
-  let w2 = std_wal_write_u64_le(out_ptr, total, 8, seq) in
-  let w3 = std_wal_write_u64_le(out_ptr, total, 16, prev_tag) in
+  let w0 = buf_set_u64(out_ptr, 0, (std_wal_magic_u32() & 4294967295) | ((pay_len & 4294967295) << 32)) in
+  let w2 = buf_set_u64(out_ptr, 8, seq) in
+  let w3 = buf_set_u64(out_ptr, 16, prev_tag) in
   let cp = pay_len > 0 ? std_bin_copy_u64(out_ptr + 32, pay_ptr, pay_len) : 0 in
-  let dz = (w0 + w1 + w2 + w3 + cp) & 0 in
+  let dz = (w0 + w2 + w3 + cp) & 0 in
   let tag = std_wal_compute_tag(out_ptr + dz, total, pay_len) in
-  let wt = std_wal_write_u64_le(out_ptr, total, 24, tag) in
+  let wt = buf_set_u64(out_ptr, 24, tag) in
   total + (wt & 0);
 
 // Verifies one GSW1 frame fail-closed.
@@ -157,15 +199,15 @@ effect(mmap)
 /// [kv wal core] std wal verify frame. Params: (frame_ptr, frame_len, expected_seq, expected_prev_tag). Returns: int (negative/non-zero signals contract error).
 fn std_wal_verify_frame(frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int) -> int =
   (frame_ptr <= 0 || frame_len < std_wal_hdr_size()) ? (0 - 22) :
-  let magic = std_wal_read_u32_le(frame_ptr, frame_len, 0) in
-  magic != std_wal_magic_u32() ? (0 - 71) :
-  let pay_len = std_wal_read_u32_le(frame_ptr, frame_len, 4) in
+  let hdr0 = buf_u64(frame_ptr, 0) in
+  (hdr0 & 4294967295) != std_wal_magic_u32() ? (0 - 71) :
+  let pay_len = (hdr0 >> 32) & 4294967295 in
   (pay_len < 0 || pay_len > std_wal_max_payload() || std_wal_hdr_size() + pay_len > frame_len) ? (0 - 72) :
-  let seq = std_wal_read_u64_le(frame_ptr, frame_len, 8) in
+  let seq = buf_u64(frame_ptr, 8) & 9223372036854775807 in
   seq != expected_seq ? (0 - 73) :
-  let prev_tag = std_wal_read_u64_le(frame_ptr, frame_len, 16) in
+  let prev_tag = buf_u64(frame_ptr, 16) & 9223372036854775807 in
   prev_tag != expected_prev_tag ? (0 - 74) :
-  let stored = std_wal_read_u64_le(frame_ptr, frame_len, 24) in
+  let stored = buf_u64(frame_ptr, 24) & 9223372036854775807 in
   let calc = std_wal_compute_tag(frame_ptr, frame_len, pay_len) in
   stored != calc ? (0 - 75) : 0;
 

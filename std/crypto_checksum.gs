@@ -138,9 +138,14 @@ fn std_crc32_step_poly(crc:int, b:int, poly:int) -> int =
   std_crc32_step_bit_poly(std_crc32_step_bit_poly(std_crc32_step_bit_poly(std_crc32_step_bit_poly(c1, poly), poly), poly), poly) & 4294967295;
 
 effect(mmap)
-/// [crypto checksum] std crc32c s8 put u32. Params: (b, o, v). Returns: int (0).
+/// [crypto checksum] std crc32c s8 put u32. Params: (b, o, v). Returns: int (0; aligned 8-byte window, never reads past 8192 B boundary).
 fn std_crc32c_s8_put_u32(b:int, o:int, v:int) -> int =
-  buf_set_u64(b, o, (buf_u64(b, o) & -4294967296) | (v & 4294967295)) & 0;
+  let ao = o & -8 in
+  let cur = buf_u64(b, ao) in
+  let nv = ((o & 4) == 0)
+    ? ((cur & -4294967296) | (v & 4294967295))
+    : ((cur & 4294967295) | ((v & 4294967295) << 32)) in
+  buf_set_u64(b, ao, nv) & 0;
 
 effect(mmap)
 /// [crypto checksum] std crc32 s8 t0 poly s. Params: (tbl, i, poly). Returns: int (tbl; fills T0[0..255] for poly).
@@ -203,7 +208,9 @@ fn std_crc32c_s8_q_s(crc:int, i:int, ctx:int) -> int =
   let tbl = buf_u64(ctx, 0) in
   let ptr = buf_u64(ctx, 8) in
   let w = buf_u64(ptr, i << 3) ^ (crc & 4294967295) in
-  let r7 = buf_u64(tbl, 7168 + ((w & 255) << 2)) in
+  let o7 = 7168 + ((w & 255) << 2) in
+  let w7 = buf_u64(tbl, o7 & -8) in
+  let r7 = ((o7 & 4) == 0 ? w7 : (w7 >> 32)) & 4294967295 in
   let r6 = buf_u64(tbl, 6144 + (((w >> 8) & 255) << 2)) in
   let r5 = buf_u64(tbl, 5120 + (((w >> 16) & 255) << 2)) in
   let r4 = buf_u64(tbl, 4096 + (((w >> 24) & 255) << 2)) in

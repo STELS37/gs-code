@@ -215,3 +215,28 @@ fn std_bin_eq_u64(a:int, b:int, n:int, ctx:int) -> int =
   let _2 = buf_set_u64(c0, 0, a + pos) in
   let _3 = buf_set_u64(c0, 8, b + pos) in
   iterate(std_bin_eq_b_s, rem, 1, c0 + ((_2 + _3) & 0));
+
+effect(mmap)
+/// [binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
+fn std_bin_fill_q_s(dst:int, i:int, w:int) -> int =
+  let vw = buf_set_u64(dst, i << 3, w) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin fill b s. Params: (dst, i, b). Returns: int (dst; stores byte b at index i).
+fn std_bin_fill_b_s(dst:int, i:int, b:int) -> int =
+  let vw = buf_set_byte(dst, i, b & 255) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin fill u64. Params: (dst, b, n). Returns: int (0; fills n bytes with byte b using u64 words + byte tail).
+fn std_bin_fill_u64(dst:int, b:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let bv = b & 255 in
+  let w2 = bv | (bv << 8) in
+  let w4 = w2 | (w2 << 16) in
+  let w8 = w4 | (w4 << 32) in
+  let nq = n >> 3 in
+  let vq = nq > 0 ? (iterate(std_bin_fill_q_s, nq, dst, w8) & 0) : 0 in
+  let pos = nq << 3 in
+  let rem = n - pos in
+  let vr = rem > 0 ? (iterate(std_bin_fill_b_s, rem, dst + pos, bv) & 0) : 0 in
+  (vq + vr) & 0;
