@@ -7060,6 +7060,56 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_cutover_canary_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs \"$OUT\" --cli --no-isolate --regions 0 --scalars 0 && chmod +x \"$OUT\" && env -i PATH=\"\" \"$OUT\" 1 1 50 0 1"
       ],
       "status": "active"
+    },
+    {
+      "id": "aicloud-order-worker-sidecar",
+      "category": "runtime",
+      "source": "integration/aicloud-sidecars/order_worker_sidecar.gs",
+      "tool": "gs-native-linux",
+      "inputs": [
+        "integration/aicloud-sidecars/order_worker_sidecar.gs",
+        "integration/aicloud-sidecars/gs-order-worker-sidecar.service",
+        "integration/aicloud-sidecars/BLUEGREEN_CUTOVER.md"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc Frame-ABI v1 order-worker sidecar (1250/1250 soak, MemoryMax=32M, FD_DELTA=0)"
+      },
+      "real_failures": [
+        "regression in order-worker state/routing transition check or non-deterministic zero-libc output"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ]
+    },
+    {
+      "id": "aicloud-earnings-router-sidecar",
+      "category": "runtime",
+      "source": "integration/aicloud-sidecars/earnings_router_sidecar.gs",
+      "tool": "gs-native-linux",
+      "inputs": [
+        "integration/aicloud-sidecars/earnings_router_sidecar.gs",
+        "integration/aicloud-sidecars/gs-earnings-router-sidecar.service",
+        "integration/aicloud-sidecars/BLUEGREEN_CUTOVER.md"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc Frame-ABI v1 earnings.router pool selector (1250/1250 soak, MemoryMax=32M, FD_DELTA=0)"
+      },
+      "real_failures": [
+        "regression in earnings.router pool selection/freeze/cap check or non-deterministic zero-libc output"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
