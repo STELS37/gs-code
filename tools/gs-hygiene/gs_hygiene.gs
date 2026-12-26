@@ -694,6 +694,47 @@ fn ghyg_expect_buf(st:int, n:int, tp:int, tl:int) -> int =
 fn is_expect_stdin(p:int) -> int =
   (ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 112 && ub(p, 3) == 101 && ub(p, 4) == 99 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 115 && ub(p, 8) == 116 && ub(p, 9) == 100 && ub(p, 10) == 105 && ub(p, 11) == 110 && ub(p, 12) == 0) ? 1 : 0;
 
+
+/// Return 1 if line [ls..le) starts with exact 7-byte prefix "100644 ".
+fn ghyg_fm_is_100644(b:int, ls:int, le:int) -> int =
+  (le - ls >= 8 &&
+   ub(b, ls + 0) == 49 && ub(b, ls + 1) == 48 && ub(b, ls + 2) == 48 &&
+   ub(b, ls + 3) == 54 && ub(b, ls + 4) == 52 && ub(b, ls + 5) == 52 &&
+   ub(b, ls + 6) == 32) ? 1 : 0;
+
+/// Find first tab byte offset in line [ls..le), or -1 if absent.
+fn ghyg_fm_tab_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let ls = w24_rob_sget(st, 26) in
+  ub(st + 4096, ls + i) == 9 ? ls + i : (0 - 1);
+
+/// Scan buffered git ls-files -s output, writing mode-100644 paths into output buffer.
+effect(write) fn ghyg_fm_line_step(acc:int, i:int, st:int) -> int =
+  let n = w24_rob_sget(st, 28) in
+  let b = st + 4096 in
+  let is_end = (i == n || ub(b, i) == 10) ? 1 : 0 in
+  is_end == 0 ? acc :
+  let ls = w24_rob_sget(st, 15) in
+  let u0 = w34_rob_sset(st, 15, i + 1) in
+  (i <= ls || ghyg_fm_is_100644(b, ls, i) == 0) ? (acc + (u0 & 0)) :
+  let u1 = w34_rob_sset(u0, 26, ls) in
+  let tab = iterate(ghyg_fm_tab_step, i - ls, 0 - 1, u1) in
+  (tab < 0 || tab + 1 >= i) ? (acc + (u1 & 0)) :
+  let plen = i - (tab + 1) in
+  let wr = w24_rob_sget(u1, 29) == 1 ? sys_write(1, b + tab + 1, plen) : 0 in
+  let nl = w24_rob_sget(u1, 29) == 1 ? sys_write(1, "\n", 1) : 0 in
+  (acc + 1) + ((wr + nl) & 0);
+
+/// Filter buffered git ls-files -s lines; emit paths when emit==1 and return match count.
+effect(write) fn ghyg_filter_mode100644_buf(st:int, n:int, emit:int) -> int =
+  n <= 0 ? 0 :
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 15, 0), 28, n), 29, emit) in
+  iterate(ghyg_fm_line_step, n + 1, 0, s0);
+
+/// Exact NUL-terminated match for filter-mode100644 subcommand.
+fn is_filter_mode100644(p:int) -> int =
+  (ub(p, 0) == 102 && ub(p, 1) == 105 && ub(p, 2) == 108 && ub(p, 3) == 116 && ub(p, 4) == 101 && ub(p, 5) == 114 && ub(p, 6) == 45 && ub(p, 7) == 109 && ub(p, 8) == 111 && ub(p, 9) == 100 && ub(p, 10) == 101 && ub(p, 11) == 49 && ub(p, 12) == 48 && ub(p, 13) == 48 && ub(p, 14) == 54 && ub(p, 15) == 52 && ub(p, 16) == 52 && ub(p, 17) == 0) ? 1 : 0;
+
 /// Exact NUL-terminated match for scan-syswrite-all subcommand.
 fn is_scan_syswrite_all(p:int) -> int =
   (ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 45 && ub(p, 5) == 115 && ub(p, 6) == 121 && ub(p, 7) == 115 && ub(p, 8) == 119 && ub(p, 9) == 114 && ub(p, 10) == 105 && ub(p, 11) == 116 && ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 97 && ub(p, 15) == 108 && ub(p, 16) == 108 && ub(p, 17) == 0) ? 1 : 0;
@@ -836,9 +877,23 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let ex_n2 = ghyg_buf_put4(b, 24, 90, 90, 90, 0) in
   let s24 = ghyg_st_check(s23, ghyg_expect_buf(s23, ex_h2 + (ex_n1 & 0), b + 16, 3) == 1 ? 1 : 0) in
   let s25 = ghyg_st_check(s24, ghyg_expect_buf(s24, ex_h2 + (ex_n2 & 0), b + 24, 3) == 0 ? 1 : 0) in
-  let pass = w24_rob_sget(s25, 18) in
-  let fail = w24_rob_sget(s25, 19) in
-  let o0 = w24_rob_ob_put4(w34_rob_sset(s25, 0, 0), 71, 83, 95, 72) in
+  let fm1_0 = ghyg_buf_put4(b, 0, 49, 48, 48, 54) in
+  let fm1_1 = ghyg_buf_put4(b, fm1_0, 52, 52, 32, 97) in
+  let fm1_2 = ghyg_buf_put4(b, fm1_1, 9, 102, 111, 111) in
+  let fm1_3 = ghyg_buf_put4(b, fm1_2, 46, 103, 115, 10) in
+  let fm1_4 = ghyg_buf_put4(b, fm1_3, 49, 50, 48, 48) in
+  let fm1_5 = ghyg_buf_put4(b, fm1_4, 48, 48, 32, 98) in
+  let fm1_6 = ghyg_buf_put4(b, fm1_5, 9, 98, 97, 114) in
+  let fm1_7 = ghyg_buf_put4(b, fm1_6, 46, 103, 115, 10) in
+  let s26 = ghyg_st_check(s25, ghyg_filter_mode100644_buf(s25, fm1_7, 0) == 1 ? 1 : 0) in
+  let fm2_0 = ghyg_buf_put4(b, 0, 49, 50, 48, 48) in
+  let fm2_1 = ghyg_buf_put4(b, fm2_0, 48, 48, 32, 98) in
+  let fm2_2 = ghyg_buf_put4(b, fm2_1, 9, 98, 97, 114) in
+  let fm2_3 = ghyg_buf_put4(b, fm2_2, 46, 103, 115, 10) in
+  let s27 = ghyg_st_check(s26, ghyg_filter_mode100644_buf(s26, fm2_3, 0) == 0 ? 1 : 0) in
+  let pass = w24_rob_sget(s27, 18) in
+  let fail = w24_rob_sget(s27, 19) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s27, 0, 0), 71, 83, 95, 72) in
   let o1 = w24_rob_ob_put4(o0, 89, 71, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
   let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
@@ -981,6 +1036,13 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
     let ok = ghyg_expect_buf(s0, n, tp, tl) in
     ok == 1 ? (let w = sys_write(1, "EXPECT_OK\n", 10) in sys_exit(0 + (w & 0))) :
     (let w = sys_write(2, "FAIL[expect-stdin]: expected token not found in stdin | WHY: selftest output did not match contract | FIX: inspect tool --selftest output\n", 138) in sys_exit(1 + (w & 0)))
+  ) :
+  is_filter_mode100644(a1) == 1 ? (
+    let s0 = w34_rob_sset(reset_counts(st), 3, 0) in
+    let n = iterate(read_stdin_step, 1024, 0, s0) in
+    let cnt = ghyg_filter_mode100644_buf(s0, n, 1) in
+    cnt > 0 ? sys_exit(0) :
+    (let w = sys_write(2, "FAIL[filter-mode100644]: no 100644 entries in stdin | WHY: expected git ls-files -s output with regular files | FIX: pipe git ls-files -s '*.gs' into filter-mode100644\n", 168) in sys_exit(1 + (w & 0)))
   ) :
   is_audit_tmp(a1) == 1 ? (
     argc < 4 ? sys_exit(201) :
