@@ -76,6 +76,11 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --no-isolate --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_worker_daemon_e2e.elf
+      - name: Phase 3 multi-worker pool & Merkle receipt handoff E2E (zero-libc)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/compute_pool_merkle_e2e.elf
       - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
         run: |
           for _op in 395 396 397 398 399 400 401 402 403 404; do

@@ -106,6 +106,10 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_worker_daemon_e2e\.gs$' 
   CWD_BIN="$(gs_cached_bin "$ROOT/std/compute_worker_daemon_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_worker_daemon_e2e compile)" >&2; exit 1; }
   env -i PATH="" "$CWD_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_worker_daemon_e2e)" >&2; exit 1; }
 fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_merkle_e2e\.gs$' && [ -x "$SEED" ]; then
+  CPM_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_merkle_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_merkle_e2e compile)" >&2; exit 1; }
+  env -i PATH="" "$CPM_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_merkle_e2e)" >&2; exit 1; }
+fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
   GHA_O="$(printf '\044\173\173')"
   GHA_C="$(printf '\175\175')"
