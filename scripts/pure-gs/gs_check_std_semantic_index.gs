@@ -1,19 +1,4 @@
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
-
-fn wr_u64(b:int, off:int, v:int) -> int =
-  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
-
+// Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
 fn cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc :
   (buf_byte(p, i) == 0 ? i : acc);
@@ -22,51 +7,51 @@ fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
   r < 0 ? 4096 : r;
 
-fn cpy_step(acc:int, i:int, st:int) -> int =
-  let src = rd_u64(st, 0) in
-  let dst = rd_u64(st, 8) in
+effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
+  let src = k_get_u64_le(st, 0) in
+  let dst = k_get_u64_le(st, 8) in
   let w = buf_set_byte(dst, i, buf_byte(src, i)) in
   acc + w * 0 + 1;
 
-fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
+effect(mmap) fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
-  let u = wr_u64(tmp, 0, src) + wr_u64(tmp, 8, dst) in
+  let u = k_put_u64_le(tmp, 0, src) + k_put_u64_le(tmp, 8, dst) in
   iterate(cpy_step, n + u * 0, 0, tmp);
 
-fn eq_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
-  let a = rd_u64(st, 0) in
-  let b = rd_u64(st, 8) in
+  let a = k_get_u64_le(st, 0) in
+  let b = k_get_u64_le(st, 8) in
   buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
 
-fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = wr_u64(tmp, 0, a) + wr_u64(tmp, 8, b) in
+effect(mmap) fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
+  let u = k_put_u64_le(tmp, 0, a) + k_put_u64_le(tmp, 8, b) in
   iterate(eq_step, n + u * 0, 1, tmp);
 
-fn find_sub_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
-  let hay = rd_u64(st, 0) in
-  let hlen = rd_u64(st, 8) in
-  let ndl = rd_u64(st, 16) in
-  let nlen = rd_u64(st, 24) in
-  let off = rd_u64(st, 32) in
-  let pos = rd_u64(st, 40) in
+  let hay = k_get_u64_le(st, 0) in
+  let hlen = k_get_u64_le(st, 8) in
+  let ndl = k_get_u64_le(st, 16) in
+  let nlen = k_get_u64_le(st, 24) in
+  let off = k_get_u64_le(st, 32) in
+  let pos = k_get_u64_le(st, 40) in
   pos + nlen > hlen ? (0 - 1) :
   let ch = buf_byte(hay, pos + off) in
   let cn = buf_byte(ndl, off) in
   ch == cn ? (
     off + 1 == nlen ? pos :
-    let u = wr_u64(st, 32, off + 1) in
+    let u = k_put_u64_le(st, 32, off + 1) in
     acc + u * 0
   ) : (
-    let u = wr_u64(st, 32, 0) + wr_u64(st, 40, pos + 1) in
+    let u = k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, pos + 1) in
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
-  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) + wr_u64(st, 40, 0) in
+  let u = k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) + k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 2 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 fn set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
@@ -88,84 +73,82 @@ fn ends_with_gs(p:int, len:int) -> int =
   len < 4 ? 0 :
   buf_byte(p, len - 3) == 46 && buf_byte(p, len - 2) == 103 && buf_byte(p, len - 1) == 115 ? 1 : 0;
 
-fn cmp_str_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn cmp_str_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :
-  let a = rd_u64(st, 0) in
-  let b = rd_u64(st, 8) in
+  let a = k_get_u64_le(st, 0) in
+  let b = k_get_u64_le(st, 8) in
   let ca = buf_byte(a, i) in
   let cb = buf_byte(b, i) in
   ca < cb ? (0 - 1) :
   ca > cb ? 1 : 0;
 
-fn cmp_cstr(a:int, b:int, tmp:int) -> int =
-  let u = wr_u64(tmp, 0, a) + wr_u64(tmp, 8, b) in
+effect(mmap) fn cmp_cstr(a:int, b:int, tmp:int) -> int =
+  let u = k_put_u64_le(tmp, 0, a) + k_put_u64_le(tmp, 8, b) in
   iterate(cmp_str_step, 256 + u * 0, 0, tmp);
 
-fn dent_step(acc:int, i:int, st:int) -> int =
-  let pos = rd_u64(st, 0) in
-  let dlen = rd_u64(st, 8) in
+effect(mmap) fn dent_step(acc:int, i:int, st:int) -> int =
+  let pos = k_get_u64_le(st, 0) in
+  let dlen = k_get_u64_le(st, 8) in
   pos >= dlen ? acc :
-  let dbuf = rd_u64(st, 16) in
+  let dbuf = k_get_u64_le(st, 16) in
   let reclen = rd_u16(dbuf, pos + 16) in
-  reclen <= 0 ? (let u = wr_u64(st, 0, dlen) in acc + u * 0) :
+  reclen <= 0 ? (let u = k_put_u64_le(st, 0, dlen) in acc + u * 0) :
   let name = dbuf + pos + 19 in
   let nlen = cstr_len(name) in
-  let unext = wr_u64(st, 0, pos + reclen) in
+  let unext = k_put_u64_le(st, 0, pos + reclen) in
   ends_with_gs(name, nlen) == 0 ? (acc + unext * 0) :
-  let cnt = rd_u64(st, 24) in
+  let cnt = k_get_u64_le(st, 24) in
   cnt >= 512 ? (acc + unext * 0) :
-  let strpool = rd_u64(st, 32) in
-  let pooloff = rd_u64(st, 40) in
-  let ptrs = rd_u64(st, 48) in
-  let tmp = rd_u64(st, 56) in
-  let pref = rd_u64(st, 64) in
+  let strpool = k_get_u64_le(st, 32) in
+  let pooloff = k_get_u64_le(st, 40) in
+  let ptrs = k_get_u64_le(st, 48) in
+  let tmp = k_get_u64_le(st, 56) in
+  let pref = k_get_u64_le(st, 64) in
   let dst = strpool + pooloff in
   let w0 = mem_cpy(dst, pref, 4, tmp) in
   let w1 = mem_cpy(dst + 4 + w0 * 0, name, nlen, tmp) in
   let wz = buf_set_byte(dst, 4 + nlen + w1 * 0, 0) in
-  let wp = wr_u64(ptrs, cnt * 8, dst + wz * 0) in
-  let u2 = wr_u64(st, 24, cnt + 1) + wr_u64(st, 40, pooloff + 4 + nlen + 1) in
+  let wp = k_put_u64_le(ptrs, cnt * 8, dst + wz * 0) in
+  let u2 = k_put_u64_le(st, 24, cnt + 1) + k_put_u64_le(st, 40, pooloff + 4 + nlen + 1) in
   acc + 1 + (unext + wp + u2) * 0;
 
-fn sort_inner(acc:int, j:int, st:int) -> int =
-  let i = rd_u64(st, 0) in
-  let ptrs = rd_u64(st, 8) in
-  let tmp = rd_u64(st, 16) in
+effect(mmap) fn sort_inner(acc:int, j:int, st:int) -> int =
+  let i = k_get_u64_le(st, 0) in
+  let ptrs = k_get_u64_le(st, 8) in
+  let tmp = k_get_u64_le(st, 16) in
   let k = i + 1 + j in
-  let pa = rd_u64(ptrs, i * 8) in
-  let pb = rd_u64(ptrs, k * 8) in
+  let pa = k_get_u64_le(ptrs, i * 8) in
+  let pb = k_get_u64_le(ptrs, k * 8) in
   cmp_cstr(pa, pb, tmp) > 0 ? (
-    let s = wr_u64(ptrs, i * 8, pb) + wr_u64(ptrs, k * 8, pa) in
+    let s = k_put_u64_le(ptrs, i * 8, pb) + k_put_u64_le(ptrs, k * 8, pa) in
     acc + s * 0
   ) : acc;
 
-fn sort_outer(acc:int, i:int, st:int) -> int =
-  let cnt = rd_u64(st, 24) in
-  let u = wr_u64(st, 0, i) in
+effect(mmap) fn sort_outer(acc:int, i:int, st:int) -> int =
+  let cnt = k_get_u64_le(st, 24) in
+  let u = k_put_u64_le(st, 0, i) in
   let rem = cnt - 1 - i in
   rem <= 0 ? (acc + u * 0) :
   let r = iterate(sort_inner, rem + u * 0, 0, st) in
   acc + r * 0;
 
-fn fill_argv_step(acc:int, i:int, st:int) -> int =
-  let ptrs = rd_u64(st, 0) in
-  let argv = rd_u64(st, 8) in
-  let p = rd_u64(ptrs, i * 8) in
-  let w = wr_u64(argv, (i + 1) * 8, p) in
+effect(mmap) fn fill_argv_step(acc:int, i:int, st:int) -> int =
+  let ptrs = k_get_u64_le(st, 0) in
+  let argv = k_get_u64_le(st, 8) in
+  let p = k_get_u64_le(ptrs, i * 8) in
+  let w = k_put_u64_le(argv, (i + 1) * 8, p) in
   acc + w * 0;
 
-effect(read)
-fn read_all_fd(acc:int, i:int, st:int) -> int =
-  let done = rd_u64(st, 0) in
+effect(read, mmap) fn read_all_fd(acc:int, i:int, st:int) -> int =
+  let done = k_get_u64_le(st, 0) in
   done != 0 ? acc :
-  let fd = rd_u64(st, 8) in
-  let buf = rd_u64(st, 16) in
+  let fd = k_get_u64_le(st, 8) in
+  let buf = k_get_u64_le(st, 16) in
   let n = sys_read(fd, buf + acc, 4096) in
-  n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
+  n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
-effect(proc, close)
-fn run_to_fd(path:int, argv:int, envp:int, outfd:int, wst:int) -> int =
+effect(proc, close, mmap) fn run_to_fd(path:int, argv:int, envp:int, outfd:int, wst:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? (0 - 1) :
   pid == 0 ? (
@@ -174,9 +157,9 @@ fn run_to_fd(path:int, argv:int, envp:int, outfd:int, wst:int) -> int =
     let er = sys_execve(path + c1 * 0, argv, envp) in
     sys_exit(127 + er * 0)
   ) : (
-    let uw = wr_u32(wst, 0, 0) in
+    let uw = k_put_u32_le(wst, 0, 0) in
     let wr = sys_wait4(pid + uw * 0, wst, 0, 0) in
-    let status = rd_u32(wst, 0 + wr * 0) in
+    let status = k_get_u32_le(wst, 0 + wr * 0) in
     (status >> 8) & 255
   );
 
@@ -216,14 +199,14 @@ fn main(argc_dummy:int) -> int =
   let cdir = sys_close(dfd + dlen * 0) in
   dlen <= 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL empty=std
 ", 31) in sys_exit(2 + (w + cdir) * 0)) :
-  let ust = wr_u64(st, 0, 0) + wr_u64(st, 8, dlen) + wr_u64(st, 16, dbuf) + wr_u64(st, 24, 0) + wr_u64(st, 32, strpool) + wr_u64(st, 40, 0) + wr_u64(st, 48, ptrs) + wr_u64(st, 56, tmp) + wr_u64(st, 64, pool + 0) in
+  let ust = k_put_u64_le(st, 0, 0) + k_put_u64_le(st, 8, dlen) + k_put_u64_le(st, 16, dbuf) + k_put_u64_le(st, 24, 0) + k_put_u64_le(st, 32, strpool) + k_put_u64_le(st, 40, 0) + k_put_u64_le(st, 48, ptrs) + k_put_u64_le(st, 56, tmp) + k_put_u64_le(st, 64, pool + 0) in
   let cnt = iterate(dent_step, 1024 + (ust + cdir) * 0, 0, st) in
-  let usrt = wr_u64(st, 8, ptrs) + wr_u64(st, 16, tmp) + wr_u64(st, 24, cnt) in
+  let usrt = k_put_u64_le(st, 8, ptrs) + k_put_u64_le(st, 16, tmp) + k_put_u64_le(st, 24, cnt) in
   let sr = cnt > 1 ? iterate(sort_outer, cnt - 1 + usrt * 0, 0, st) : 0 in
-  let ua0 = wr_u64(argv, 0, dedup) in
-  let uaf = wr_u64(st, 0, ptrs) + wr_u64(st, 8, argv) in
+  let ua0 = k_put_u64_le(argv, 0, dedup) in
+  let uaf = k_put_u64_le(st, 0, ptrs) + k_put_u64_le(st, 8, argv) in
   let fa = iterate(fill_argv_step, cnt + (sr + ua0 + uaf) * 0, 0, st) in
-  let uat = wr_u64(argv, (cnt + 1) * 8, pool + 17) + wr_u64(argv, (cnt + 2) * 8, 0) + wr_u64(envp, 0, 0) in
+  let uat = k_put_u64_le(argv, (cnt + 1) * 8, pool + 17) + k_put_u64_le(argv, (cnt + 2) * 8, 0) + k_put_u64_le(envp, 0, 0) in
   let out_target = is_write == 1 ? index_path : tmp_path in
   let ofd = sys_openat(0 - 100, out_target + (fa + uat) * 0, 577, 420) in
   ofd < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL open_out
@@ -235,10 +218,10 @@ fn main(argc_dummy:int) -> int =
     sys_exit(rc_dedup + ul * 0)
   ) :
   is_write == 1 ? (
-    let uav = wr_u64(argv, 0, verify) + wr_u64(argv, 8, pool + 30) + wr_u64(argv, 16, index_path) + wr_u64(argv, 24, 0) in
+    let uav = k_put_u64_le(argv, 0, verify) + k_put_u64_le(argv, 8, pool + 30) + k_put_u64_le(argv, 16, index_path) + k_put_u64_le(argv, 24, 0) in
     let pr = sys_pipe2(pfd + (cof + uav) * 0, 0) in
-    let rfd = rd_u32(pfd, 0 + pr * 0) in
-    let wfd = rd_u32(pfd, 4) in
+    let rfd = k_get_u32_le(pfd, 0 + pr * 0) in
+    let wfd = k_get_u32_le(pfd, 4) in
     let pid = sys_fork() in
     pid == 0 ? (
       let c0 = sys_close(rfd) in
@@ -248,7 +231,7 @@ fn main(argc_dummy:int) -> int =
       sys_exit(127 + er * 0)
     ) : (
       let c0 = sys_close(wfd) in
-      let ur = wr_u64(st, 0, 0) + wr_u64(st, 8, rfd) + wr_u64(st, 16, outbuf) in
+      let ur = k_put_u64_le(st, 0, 0) + k_put_u64_le(st, 8, rfd) + k_put_u64_le(st, 16, outbuf) in
       let rn = iterate(read_all_fd, 64 + (c0 + ur) * 0, 0, st) in
       let c1 = sys_close(rfd + rn * 0) in
       let wr = sys_wait4(pid + c1 * 0, wst, 0, 0) in
@@ -260,7 +243,7 @@ fn main(argc_dummy:int) -> int =
       sys_exit(0 + (w1 + w2) * 0)
     )
   ) : (
-    let uav = wr_u64(argv, 0, verify) + wr_u64(argv, 8, tmp_path) + wr_u64(argv, 16, index_path) + wr_u64(argv, 24, 0) in
+    let uav = k_put_u64_le(argv, 0, verify) + k_put_u64_le(argv, 8, tmp_path) + k_put_u64_le(argv, 16, index_path) + k_put_u64_le(argv, 24, 0) in
     let rc_v = run_to_fd(verify + (cof + uav) * 0, argv, envp, 0 - 1, wst) in
     let ul = sys_unlink(tmp_path + rc_v * 0) in
     sys_exit(rc_v + ul * 0)
