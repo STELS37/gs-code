@@ -1,6 +1,5 @@
 {
   "schema_version": "gs-platform-capabilities/v1",
-  "doc_ref": "docs/UNIVERSAL_PLATFORM_CAPABILITIES_AND_GAME_EXAM.md",
   "updated_at": "2026-12-26",
   "office_role": "diagnostic_example_only",
   "core_admission_rule": {
@@ -200,10 +199,7 @@
     },
     "effects": {
       "description": "Closed typed effect lattice with fail-closed seccomp-BPF, W^X, and O_NOFOLLOW enforcement.",
-      "backing_refs": [
-        "docs/CAPABILITY_IO_RUNTIME_SPEC.md",
-        "integration/cap-io-seccomp-pure-gs/CUTOVER_PLAN.md"
-      ],
+      "backing_refs": [],
       "effect_tokens": [
         "pure",
         "stdin",
@@ -248,7 +244,6 @@
     "frame_abi_signed_i64": {
       "description": "Opt-in full 64-bit two's complement signed i64 scalar Frame-ABI contract (proto-verified across 2 independent contexts: games and servers_and_db, preserving default unsigned u32 fail-closed rc=3 ABI).",
       "backing_refs": [
-        "docs/FRAME_ABI_SCALAR_DOMAIN_CONTRACT.md",
         "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
         "src/selfhost/record-instruction-atlas.gs"
       ],

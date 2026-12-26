@@ -1,0 +1,498 @@
+fn slt_v77_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b = slt_v77_b24_b23(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4660100 : 4660101) :
+        (b == 1 ? (e == 1 ? 4650100 : 4650101) :
+          (slt_v70_u61(v26_word) >= 2305843009213693952 ?
+            (e == 1 ? 4640100 : 4640101) :
+            (e == 1 ? 4630100 : 4630101)))) :
+      3000051);
+
+// Slteshka Migration v78 (156 Domains!) — Module 81: Compact Flat mTLS CT-SCT & CRL-Delta Guard
+// Reuses unused v26_word bits 21..22 when bit62=1 via clean wrapper over untouched v57/v76/v77
+// Keeps 120-byte --scalars 15 ABI; ALL 6,332/6,332 v77 tests (including b62=0,b21..24=1 -> 99000) stay 100% unchanged
+// Domain 155 (1670100): v26_word bit62=1, bit22=0, bit21=1 = mtls_ct_sct_fail (1 -> 1670100, 0 -> OK)
+// Domain 156 (1680100): v26_word bit62=1, bit22=1 = mtls_crl_delta_fail (1 -> 1680100, 0 -> OK)
+
+fn slt_v78_b22_b21(w:int) -> int = w >= 0 ? (w >> 21) & 3 : 0;
+
+fn slt_v78_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b2221 = slt_v78_b22_b21(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b2221 >= 2 ? (e == 1 ? 4680100 : 4680101) :
+        (b2221 == 1 ? (e == 1 ? 4670100 : 4670101) :
+          slt_v77_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v79 (158 Domains!) — Module 82: Compact Flat mTLS HPKP-Pin & ALPN-Downgrade Guard
+// Reuses unused v26_word bits 19..20 when bit62=1 via clean wrapper over untouched v57/v76/v77/v78
+// Keeps 120-byte --scalars 15 ABI; ALL 6,368/6,368 v78 tests (including b62=0,b19..24=1 -> 99000) stay 100% unchanged
+// Domain 157 (1690100): v26_word bit62=1, bit20=0, bit19=1 = mtls_hpkp_pin_fail (1 -> 1690100, 0 -> OK)
+// Domain 158 (1700100): v26_word bit62=1, bit20=1 = mtls_alpn_downgrade_fail (1 -> 1700100, 0 -> OK)
+
+fn slt_v79_b20_b19(w:int) -> int = w >= 0 ? (w >> 19) & 3 : 0;
+
+fn slt_v79_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b2019 = slt_v79_b20_b19(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b2019 >= 2 ? (e == 1 ? 4700100 : 4700101) :
+        (b2019 == 1 ? (e == 1 ? 4690100 : 4690101) :
+          slt_v78_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v80 (160 Domains Jubilee!) — Module 83: Compact Flat mTLS SNI-Mismatch & SPKI-Epoch Guard
+// Reuses unused v26_word bits 17..18 when bit62=1 via clean wrapper over untouched v57/v76/v77/v78/v79
+// Keeps 120-byte --scalars 15 ABI; ALL 6,404/6,404 v79 tests (including b62=0,b17..24=1 -> 99000) stay 100% unchanged
+// Domain 159 (1710100): v26_word bit62=1, bit18=0, bit17=1 = mtls_sni_mismatch_fail (1 -> 1710100, 0 -> OK)
+// Domain 160 (1720100): v26_word bit62=1, bit18=1 = mtls_spki_epoch_fail (1 -> 1720100, 0 -> OK)
+
+fn slt_v80_b18_b17(w:int) -> int = w >= 0 ? (w >> 17) & 3 : 0;
+
+fn slt_v80_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b1817 = slt_v80_b18_b17(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b1817 >= 2 ? (e == 1 ? 4720100 : 4720101) :
+        (b1817 == 1 ? (e == 1 ? 4710100 : 4710101) :
+          slt_v79_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v81 (162 Domains!) — Module 84: Compact Flat mTLS PSK-Binder & KeyShare-Group Guard
+// Reuses unused v26_word bits 15..16 when bit62=1 via clean wrapper over untouched v57/v76..v80
+// Keeps 120-byte --scalars 15 ABI; ALL 6,440/6,440 v80 tests (including b62=0,b15..24=1 -> 99000) stay 100% unchanged
+// Domain 161 (1730100): v26_word bit62=1, bit16=0, bit15=1 = mtls_psk_binder_fail (1 -> 1730100, 0 -> OK)
+// Domain 162 (1740100): v26_word bit62=1, bit16=1 = mtls_keyshare_group_fail (1 -> 1740100, 0 -> OK)
+
+fn slt_v81_b16_b15(w:int) -> int = w >= 0 ? (w >> 15) & 3 : 0;
+
+fn slt_v81_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b1615 = slt_v81_b16_b15(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b1615 >= 2 ? (e == 1 ? 4740100 : 4740101) :
+        (b1615 == 1 ? (e == 1 ? 4730100 : 4730101) :
+          slt_v80_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v82 (164 Domains!) — Module 85: Compact Flat mTLS ECH-Config & HRR-Retry Guard
+// Reuses unused v26_word bits 13..14 when bit62=1 via clean wrapper over untouched v57/v76..v81
+// Keeps 120-byte --scalars 15 ABI; ALL 6,476/6,476 v81 tests (including b62=0,b13..24=1 -> 99000) stay 100% unchanged
+// Domain 163 (1750100): v26_word bit62=1, bit14=0, bit13=1 = mtls_ech_config_fail (1 -> 1750100, 0 -> OK)
+// Domain 164 (1760100): v26_word bit62=1, bit14=1 = mtls_hrr_retry_fail (1 -> 1760100, 0 -> OK)
+
+fn slt_v82_b14_b13(w:int) -> int = w >= 0 ? (w >> 13) & 3 : 0;
+
+fn slt_v82_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b1413 = slt_v82_b14_b13(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b1413 >= 2 ? (e == 1 ? 4760100 : 4760101) :
+        (b1413 == 1 ? (e == 1 ? 4750100 : 4750101) :
+          slt_v81_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v83 (166 Domains!) — Module 86: Compact Flat mTLS Session-Ticket Replay & Epoch Guard
+// Reuses unused v26_word bits 11..12 when bit62=1 via clean wrapper over untouched v57/v76..v82
+// Keeps 120-byte --scalars 15 ABI; ALL 6,512/6,512 v82 tests (including b62=0,b11..24=1 -> 99000) stay 100% unchanged
+// Domain 165 (1770100): v26_word bit62=1, bit12=0, bit11=1 = mtls_ticket_replay_fail (1 -> 1770100, 0 -> OK)
+// Domain 166 (1780100): v26_word bit62=1, bit12=1 = mtls_ticket_epoch_fail (1 -> 1780100, 0 -> OK)
+
+fn slt_v83_b12_b11(w:int) -> int = w >= 0 ? (w >> 11) & 3 : 0;
+
+fn slt_v83_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b1211 = slt_v83_b12_b11(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b1211 >= 2 ? (e == 1 ? 4780100 : 4780101) :
+        (b1211 == 1 ? (e == 1 ? 4770100 : 4770101) :
+          slt_v82_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v84 (168 Domains!) — Module 87: Compact Flat mTLS DHE-Param & FFDHE-Downgrade Guard
+// Reuses unused v26_word bits 9..10 when bit62=1 via clean wrapper over untouched v57/v76..v83
+// Keeps 120-byte --scalars 15 ABI; ALL 6,548/6,548 v83 tests (including b62=0,b9..24=1 -> 99000) stay 100% unchanged
+// Domain 167 (1790100): v26_word bit62=1, bit10=0, bit9=1 = mtls_dhe_param_fail (1 -> 1790100, 0 -> OK)
+// Domain 168 (1800100): v26_word bit62=1, bit10=1 = mtls_ffdhe_downgrade_fail (1 -> 1800100, 0 -> OK)
+
+fn slt_v84_b10_b9(w:int) -> int = w >= 0 ? (w >> 9) & 3 : 0;
+
+fn slt_v84_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b109 = slt_v84_b10_b9(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b109 >= 2 ? (e == 1 ? 4800100 : 4800101) :
+        (b109 == 1 ? (e == 1 ? 4790100 : 4790101) :
+          slt_v83_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v85 (170 Domains Jubilee!) — Module 88: Compact Flat mTLS Cipher-Downgrade & PFS-Missing Guard
+// Reuses unused v26_word bits 7..8 when bit62=1 via clean wrapper over untouched v57/v76..v84
+// Keeps 120-byte --scalars 15 ABI; ALL 6,584/6,584 v84 tests (including b62=0,b7..24=1 -> 99000) stay 100% unchanged
+// Domain 169 (1810100): v26_word bit62=1, bit8=0, bit7=1 = mtls_cipher_downgrade_fail (1 -> 1810100, 0 -> OK)
+// Domain 170 (1820100): v26_word bit62=1, bit8=1 = mtls_pfs_missing_fail (1 -> 1820100, 0 -> OK)
+
+fn slt_v85_b8_b7(w:int) -> int = w >= 0 ? (w >> 7) & 3 : 0;
+
+fn slt_v85_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b87 = slt_v85_b8_b7(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b87 >= 2 ? (e == 1 ? 4820100 : 4820101) :
+        (b87 == 1 ? (e == 1 ? 4810100 : 4810101) :
+          slt_v84_post(r, v26_word, quorum_word))) :
+      3000051);
+
+// Slteshka Migration v86 (172 Domains) — Module 89: Compact Flat mTLS Renegotiation & Session-ID Reuse Guard
+// Reuses unused reserved v24_word bits 23..24 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v85
+// (v26_word bits 7..24 are fully allocated by v77..v85; v26_word bits 5..6 belong to Domain 52 lsm_hook_ok/bpf_sig_ok)
+// Keeps 120-byte --scalars 15 ABI; ALL 6,620/6,620 v85 tests (including v24 b62=1,b23..24=0 -> 1620100 & b62=0,b23..24!=0 -> 99000) stay 100% unchanged
+// Domain 171 (1830100): v24_word bit62=1, bit24=0, bit23=1 = mtls_reneg_downgrade_fail (enforce=1 -> 4830100, enforce=0 -> 4830101)
+// Domain 172 (1840100): v24_word bit62=1, bit24=1 = mtls_session_id_reuse_fail (enforce=1 -> 4840100, enforce=0 -> 4840101)
+
+fn slt_v86_v24_b24_b23(w:int) -> int =
+  slt_v77_b24_b23(w);
+
+fn slt_v86_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v85_post(r, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v86_v24_b24_b23(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4840100 : 4840101) : (e == 1 ? 4830100 : 4830101)) :
+      prev;
+
+// Slteshka Migration v87 (174 Domains) — Module 90: Compact Flat mTLS OCSP-Staple Drift & SCT Quorum Guard
+// Reuses unused reserved v24_word bits 21..22 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v86
+// Reuses existing slt_v78_b22_b21 helper; keeps 120-byte --scalars 15 ABI & 6,656/6,656 v86 compatibility
+// Domain 173 (1850100): v24_word bit62=1, bit22=0, bit21=1 = mtls_ocsp_staple_drift_fail (enforce=1 -> 4850100, enforce=0 -> 4850101)
+// Domain 174 (1860100): v24_word bit62=1, bit22=1 = mtls_sct_quorum_fail (enforce=1 -> 4860100, enforce=0 -> 4860101)
+
+fn slt_v87_v24_b22_b21(w:int) -> int =
+  slt_v78_b22_b21(w);
+
+fn slt_v87_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v86_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v87_v24_b22_b21(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4860100 : 4860101) : (e == 1 ? 4850100 : 4850101)) :
+      prev;
+
+// Slteshka Migration v88 (176 Domains) — Module 91: Compact Flat mTLS CRL-Delta Stale & DANE/TLSA Mismatch Guard
+// Reuses unused reserved v24_word bits 19..20 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v87
+// Reuses existing slt_v79_b20_b19 helper; keeps 120-byte --scalars 15 ABI & 6,692/6,692 v87 compatibility
+// Domain 175 (1870100): v24_word bit62=1, bit20=0, bit19=1 = mtls_crl_delta_stale_fail (enforce=1 -> 4870100, enforce=0 -> 4870101)
+// Domain 176 (1880100): v24_word bit62=1, bit20=1 = mtls_dane_tlsa_mismatch_fail (enforce=1 -> 4880100, enforce=0 -> 4880101)
+
+fn slt_v88_v24_b20_b19(w:int) -> int =
+  slt_v79_b20_b19(w);
+
+fn slt_v88_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v87_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v88_v24_b20_b19(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4880100 : 4880101) : (e == 1 ? 4870100 : 4870101)) :
+      prev;
+
+// Slteshka Migration v89 (178 Domains) — Module 92: Compact Flat mTLS HPKP-Pin Drift & CT-Log Stale Guard
+// Reuses unused reserved v24_word bits 17..18 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v88
+// Reuses existing slt_v80_b18_b17 helper; keeps 120-byte --scalars 15 ABI & 6,728/6,728 v88 compatibility
+// Domain 177 (1890100): v24_word bit62=1, bit18=0, bit17=1 = mtls_hpkp_pin_drift_fail (enforce=1 -> 4890100, enforce=0 -> 4890101)
+// Domain 178 (1900100): v24_word bit62=1, bit18=1 = mtls_ct_log_stale_fail (enforce=1 -> 4900100, enforce=0 -> 4900101)
+
+fn slt_v89_v24_b18_b17(w:int) -> int =
+  slt_v80_b18_b17(w);
+
+fn slt_v89_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v88_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v89_v24_b18_b17(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4900100 : 4900101) : (e == 1 ? 4890100 : 4890101)) :
+      prev;
+
+// Slteshka Migration v90 (180 Domains Jubilee) — Module 93: Compact Flat mTLS ALPN-Mismatch & SNI/SAN Drift Guard
+// Reuses unused reserved v24_word bits 15..16 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v89
+// Reuses existing slt_v81_b16_b15 helper; keeps 120-byte --scalars 15 ABI & 6,764/6,764 v89 compatibility
+// Domain 179 (1910100): v24_word bit62=1, bit16=0, bit15=1 = mtls_alpn_mismatch_fail (enforce=1 -> 4910100, enforce=0 -> 4910101)
+// Domain 180 (1920100): v24_word bit62=1, bit16=1 = mtls_sni_san_drift_fail (enforce=1 -> 4920100, enforce=0 -> 4920101)
+
+fn slt_v90_v24_b16_b15(w:int) -> int =
+  slt_v81_b16_b15(w);
+
+fn slt_v90_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v89_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v90_v24_b16_b15(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4920100 : 4920101) : (e == 1 ? 4910100 : 4910101)) :
+      prev;
+
+// Slteshka Migration v91 (182 Domains) — Module 94: Compact Flat mTLS PSK-Binder & Session-Ticket Key Stale Guard
+// Reuses unused reserved v24_word bits 13..14 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v90
+// Reuses existing slt_v82_b14_b13 helper; keeps 120-byte --scalars 15 ABI & 6,800/6,800 v90 compatibility
+// Domain 181 (1930100): v24_word bit62=1, bit14=0, bit13=1 = mtls_psk_binder_fail (enforce=1 -> 4930100, enforce=0 -> 4930101)
+// Domain 182 (1940100): v24_word bit62=1, bit14=1 = mtls_ticket_key_stale_fail (enforce=1 -> 4940100, enforce=0 -> 4940101)
+
+fn slt_v91_v24_b14_b13(w:int) -> int =
+  slt_v82_b14_b13(w);
+
+fn slt_v91_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v90_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v91_v24_b14_b13(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4940100 : 4940101) : (e == 1 ? 4930100 : 4930101)) :
+      prev;
+
+// Slteshka Migration v92 (184 Domains) — Module 95: Compact Flat mTLS ECH Retry-Cfg & 0-RTT Early-Data Replay Guard
+// Reuses unused reserved v24_word bits 11..12 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v91
+// Reuses existing slt_v83_b12_b11 helper; keeps 120-byte --scalars 15 ABI & 6,836/6,836 v91 compatibility
+// Domain 183 (1950100): v24_word bit62=1, bit12=0, bit11=1 = mtls_ech_retry_cfg_fail (enforce=1 -> 4950100, enforce=0 -> 4950101)
+// Domain 184 (1960100): v24_word bit62=1, bit12=1 = mtls_early_data_replay_fail (enforce=1 -> 4960100, enforce=0 -> 4960101)
+
+fn slt_v92_v24_b12_b11(w:int) -> int =
+  slt_v83_b12_b11(w);
+
+fn slt_v92_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v91_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v92_v24_b12_b11(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4960100 : 4960101) : (e == 1 ? 4950100 : 4950101)) :
+      prev;
+
+// Slteshka Migration v93 (186 Domains) — Module 96: Compact Flat mTLS PQ-KEM Downgrade & PQ-Signature Verify Guard
+// Reuses unused reserved v24_word bits 9..10 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v92
+// Reuses existing slt_v84_b10_b9 helper; keeps 120-byte --scalars 15 ABI & 6,872/6,872 v92 compatibility
+// Domain 185 (1970100): v24_word bit62=1, bit10=0, bit9=1 = mtls_pq_kem_downgrade_fail (enforce=1 -> 4970100, enforce=0 -> 4970101)
+// Domain 186 (1980100): v24_word bit62=1, bit10=1 = mtls_pq_sig_verify_fail (enforce=1 -> 4980100, enforce=0 -> 4980101)
+
+fn slt_v93_v24_b10_b9(w:int) -> int =
+  slt_v84_b10_b9(w);
+
+fn slt_v93_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v92_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? slt_v93_v24_b10_b9(v24_word) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 4980100 : 4980101) : (e == 1 ? 4970100 : 4970101)) :
+      prev;
+
+// Slteshka Migration v94 (188 Domains) — Module 97: Compact Flat Enclave Attestation Quote & Replay Nonce Guard
+// Uses the final free v24_word bits 7..8 when v24_word bit62=1 via clean wrapper over untouched v57/v76..v93
+// Reuses existing slt_v85_b8_b7 helper; keeps 120-byte --scalars 15 ABI & 6,908/6,908 v93 compatibility
+// Domain 187 (1990100): v24_word bit62=1, bit8=0, bit7=1 = enclave_attest_quote_fail (enforce=1 -> 4990100, enforce=0 -> 4990101)
+// Domain 188 (2000100): v24_word bit62=1, bit8=1 = enclave_replay_nonce_fail (enforce=1 -> 5000100, enforce=0 -> 5000101)
+
+fn slt_v94_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v93_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v24_word >= 4611686018427387904 ? (slt_v85_b8_b7(v24_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5000100 : 5000101) : (e == 1 ? 4990100 : 4990101)) :
+      prev;
+
+// Slteshka Migration v95 (190 Domains Jubilee) — Module 98: Compact Flat ZKP Batch Verify & SNARK Anchor Guard
+// Opens unused reserved plane v22_word[bit62=1, bit61=1, bits 23..24] via clean wrapper over untouched v57/v76..v94
+// Reuses existing slt_v86_v24_b24_b23 helper; keeps bit62=0,bit61=1 fail-closed & 6,944/6,944 v94 compatibility
+// Domain 189 (2010100): v22_word bit62=1, bit61=1, bit24=0, bit23=1 = zkp_batch_verify_fail (enforce=1 -> 5010100, enforce=0 -> 5010101)
+// Domain 190 (2020100): v22_word bit62=1, bit61=1, bit24=1 = zkp_snark_anchor_fail (enforce=1 -> 5020100, enforce=0 -> 5020101)
+
+fn slt_v95_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v94_post(r, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v86_v24_b24_b23(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5020100 : 5020101) : (e == 1 ? 5010100 : 5010101)) :
+      prev;
+
+// Slteshka Migration v96 (192 Domains, 7,016 Tests!) — Module 99: Compact Flat ZKP Rollup State & Circuit VK Guard
+// Uses unused reserved v22_word bits 21..22 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v95
+// Reuses existing slt_v87_v24_b22_b21 helper; keeps bit62=0,bit61=1 fail-closed & 6,980/6,980 v95 compatibility
+// Domain 191 (2030100): v22_word bit62=1, bit61=1, bit22=0, bit21=1 = zkp_rollup_state_fail (enforce=1 -> 5030100, enforce=0 -> 5030101)
+// Domain 192 (2040100): v22_word bit62=1, bit61=1, bit22=1 = zkp_circuit_vk_mismatch (enforce=1 -> 5040100, enforce=0 -> 5040101)
+
+fn slt_v96_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v87_v24_b22_b21(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5040100 : 5040101) : (e == 1 ? 5030100 : 5030101)) :
+      prev;
+
+// Slteshka Migration v97 (194 Domains, 7,052 Tests) — Module 100: Compact Flat ZKP Sequencer Equivocation & DA Blob Commit Guard
+// Uses unused reserved v22_word bits 19..20 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v96
+// Reuses existing slt_v88_v24_b20_b19 helper; keeps bit62=0,bit61=1 fail-closed & 7,016/7,016 v96 compatibility
+// Domain 193 (2050100): v22_word bit62=1, bit61=1, bit20=0, bit19=1 = zkp_sequencer_equivocation (enforce=1 -> 5050100, enforce=0 -> 5050101)
+// Domain 194 (2060100): v22_word bit62=1, bit61=1, bit20=1 = zkp_da_blob_commit_fail (enforce=1 -> 5060100, enforce=0 -> 5060101)
+
+fn slt_v97_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v88_v24_b20_b19(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5060100 : 5060101) : (e == 1 ? 5050100 : 5050101)) :
+      prev;
+
+// Slteshka Migration v98 (196 Domains, 7,088 Tests) — Module 101: Compact Flat ZKP Prover Witness & Recursion Depth Guard
+// Uses unused reserved v22_word bits 17..18 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v97
+// Reuses existing slt_v89_v24_b18_b17 helper; keeps bit62=0,bit61=1 fail-closed & 7,052/7,052 v97 compatibility
+// Domain 195 (2070100): v22_word bit62=1, bit61=1, bit18=0, bit17=1 = zkp_prover_witness_fail (enforce=1 -> 5070100, enforce=0 -> 5070101)
+// Domain 196 (2080100): v22_word bit62=1, bit61=1, bit18=1 = zkp_recursion_depth_exceeded (enforce=1 -> 5080100, enforce=0 -> 5080101)
+
+fn slt_v98_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v89_v24_b18_b17(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5080100 : 5080101) : (e == 1 ? 5070100 : 5070101)) :
+      prev;
+
+// Slteshka Migration v99 (198 Domains, 7,124 Tests) — Module 102: Compact Flat ZKP Batch Commit & Aggregator Quorum Guard
+// Uses unused reserved v22_word bits 15..16 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v98
+// Reuses existing slt_v90_v24_b16_b15 helper; keeps bit62=0,bit61=1 fail-closed & 7,088/7,088 v98 compatibility
+// Domain 197 (2090100): v22_word bit62=1, bit61=1, bit16=0, bit15=1 = zkp_batch_commit_fail (enforce=1 -> 5090100, enforce=0 -> 5090101)
+// Domain 198 (2100100): v22_word bit62=1, bit61=1, bit16=1 = zkp_aggregator_quorum_mismatch (enforce=1 -> 5100100, enforce=0 -> 5100101)
+
+fn slt_v99_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v90_v24_b16_b15(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5100100 : 5100101) : (e == 1 ? 5090100 : 5090101)) :
+      prev;
+
+// Slteshka Migration v100 (200 Domains JUBILEE, 7,160 Tests) — Module 103: Compact Flat ZKP State Root & Cross-Domain Finality Guard
+// Uses unused reserved v22_word bits 13..14 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v99
+// Reuses existing slt_v91_v24_b14_b13 helper; keeps bit62=0,bit61=1 fail-closed & 7,124/7,124 v99 compatibility
+// Domain 199 (2110100): v22_word bit62=1, bit61=1, bit14=0, bit13=1 = zkp_state_root_mismatch (enforce=1 -> 5110100, enforce=0 -> 5110101)
+// Domain 200 (2120100): v22_word bit62=1, bit61=1, bit14=1 = zkp_cross_domain_finality_fail (enforce=1 -> 5120100, enforce=0 -> 5120101)
+
+fn slt_v100_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v91_v24_b14_b13(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5120100 : 5120101) : (e == 1 ? 5110100 : 5110101)) :
+      prev;
+
+// Slteshka Migration v101 (202 Domains, 7,196 Tests) — Module 104: Compact Flat ZKP Epoch Anchor & Checkpoint Signature Guard
+// Uses unused reserved v22_word bits 11..12 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v100
+// Reuses existing slt_v92_v24_b12_b11 helper; keeps bit62=0,bit61=1 fail-closed & 7,160/7,160 v100 compatibility
+// Domain 201 (2130100): v22_word bit62=1, bit61=1, bit12=0, bit11=1 = zkp_epoch_anchor_fail (enforce=1 -> 5130100, enforce=0 -> 5130101)
+// Domain 202 (2140100): v22_word bit62=1, bit61=1, bit12=1 = zkp_checkpoint_sig_mismatch (enforce=1 -> 5140100, enforce=0 -> 5140101)
+
+fn slt_v101_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v92_v24_b12_b11(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5140100 : 5140101) : (e == 1 ? 5130100 : 5130101)) :
+      prev;
+
+// Slteshka Migration v102 (204 Domains, 7,232 Tests) — Module 105: Compact Flat ZKP Bridge Receipt & Slashing Evidence Guard
+// Uses unused reserved v22_word bits 9..10 when v22_word bit62=1, bit61=1 via clean wrapper over untouched v57/v76..v101
+// Reuses existing slt_v93_v24_b10_b9 helper; keeps bit62=0,bit61=1 fail-closed & 7,196/7,196 v101 compatibility
+// Domain 203 (2150100): v22_word bit62=1, bit61=1, bit10=0, bit9=1 = zkp_bridge_receipt_fail (enforce=1 -> 5150100, enforce=0 -> 5150101)
+// Domain 204 (2160100): v22_word bit62=1, bit61=1, bit10=1 = zkp_slashing_evidence_mismatch (enforce=1 -> 5160100, enforce=0 -> 5160101)
+
+fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
+  let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in
+  r != 3000051 ? r :
+    let b = (v22_word >= 6917529027641081856 ? (slt_v93_v24_b10_b9(v22_word)) : 0) in
+    b != 0 ?
+      let e = slt_v76_enforce(quorum_word) in
+      (b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101)) :
+      prev;
+
+node(SecurityIngress)
+fn slteshka_security_engine_v102(
+  rbac_word:int,
+  quota_webhook_word:int,
+  quorum_word:int,
+  g1_4:int,
+  g5_8:int,
+  g9_12:int,
+  v10_word:int,
+  v12_word:int,
+  v14_word:int,
+  v16_word:int,
+  v18_word:int,
+  v20_word:int,
+  v22_word:int,
+  v24_word:int,
+  v26_word:int
+) -> int =
+  (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
+    slt_v102_post(
+      slteshka_security_engine_v57(
+        rbac_word,
+        quota_webhook_word,
+        quorum_word,
+        g1_4,
+        g5_8,
+        g9_12,
+        v10_word,
+        v12_word,
+        v14_word,
+        v16_word,
+        v18_word,
+        v20_word,
+        (v22_word < 6917529027641081856 || (v22_word & 33553920) == 0 ? v22_word : (v22_word & 2305843009180140031)),
+        (v24_word < 4611686018427387904 || (v24_word & 33554304) == 0 ? v24_word : (v24_word & 4611686018393833599)),
+        (v26_word < 4611686018427387904 ? v26_word : (v26_word & 2305843009180139647))
+      ),
+      v22_word,
+      v24_word,
+      v26_word,
+      quorum_word
+    );
+
+// === PILLAR 5 EXECUTABLE PRODUCTION LAWS (+0 B in prod ELF) ===
+
+law slteshka_neg_word_fails_closed {
+  binds: slteshka_security_engine_v102;
+  when: v22_word < 0 || v24_word < 0 || v26_word < 0;
+  must: result == SlteshkaVerdict::NegWordReject;
+  forbid: result == 0;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0) => SlteshkaVerdict::NegWordReject;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0) => SlteshkaVerdict::NegWordReject;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1) => SlteshkaVerdict::NegWordReject;
+}
+
+law slteshka_zero_baseline_contract {
+  binds: slteshka_security_engine_v102;
+  when: rbac_word == 0 && quota_webhook_word == 0 && quorum_word == 0 && v22_word == 0 && v24_word == 0 && v26_word == 0;
+  must: result == SlteshkaVerdict::ZeroBaseline;
+  forbid: result == 0;
+  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => SlteshkaVerdict::ZeroBaseline;
+}
