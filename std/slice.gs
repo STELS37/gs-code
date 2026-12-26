@@ -456,6 +456,42 @@ fn bslice_put_u64_le_ret(buf:int, off:int, v:int) -> int =
   let _r = bslice_put_u64_le(buf, off, v) in
   _r == 0 ? buf : buf;
 
+// ---- Zero-copy 64-bit fast-path lexicographical byte compare ----
+effect(mmap)
+/// [slice] bslice cmp wdiff s. Params: (acc, i, wa, wb). Returns: int (ua - ub on first differing byte).
+fn bslice_cmp_wdiff_s(acc:int, i:int, wa:int, wb:int) -> int =
+  acc != 0 ? acc :
+  (((wa >> (i << 3)) & 255) - ((wb >> (i << 3)) & 255));
+
+effect(mmap)
+/// [slice] bslice cmp u64 s. Params: (acc, i, aptr, bptr). Returns: int (mismatch_off + 1 or 0).
+fn bslice_cmp_u64_s(acc:int, i:int, aptr:int, bptr:int) -> int =
+  acc != 0 ? acc :
+  (let o = i << 3 in
+   buf_u64(aptr, o) == buf_u64(bptr, o) ? 0 : o + 1);
+
+effect(mmap)
+/// [slice] bslice cmp s. Params: (acc, i, aptr, bptr). Returns: int (ua - ub on first differing byte).
+fn bslice_cmp_s(acc:int, i:int, aptr:int, bptr:int) -> int =
+  acc != 0 ? acc :
+  (bslice_u8(aptr, i) - bslice_u8(bptr, i));
+
+effect(mmap)
+/// [slice] bslice cmp n. Zero-copy lexicographical byte compare with 64-bit fast-path.
+/// Params: (a, aoff, b, boff, n). Returns: int (0 if equal, ua - ub on first differing byte).
+fn bslice_cmp_n(a:int, aoff:int, b:int, boff:int, n:int) -> int =
+  n <= 0 ? 0 :
+  (let aptr = a + aoff in
+   let bptr = b + boff in
+   let nq = n >> 3 in
+   let q = nq > 0 ? iterate(bslice_cmp_u64_s, nq, 0, aptr, bptr) : 0 in
+   q != 0 ?
+     (let o = q - 1 in
+      iterate(bslice_cmp_wdiff_s, 8, 0, buf_u64(aptr, o), buf_u64(bptr, o))) :
+     (let done = nq << 3 in
+      let rem = n - done in
+      rem > 0 ? iterate(bslice_cmp_s, rem, 0, aptr + done, bptr + done) : 0));
+
 // ---- Zero-copy overlap-safe byte move (memmove semantics) ----
 effect(mmap)
 /// [slice] bslice copy rev s. Params: (dst, i, src). Returns: int (dst pointer for chaining).

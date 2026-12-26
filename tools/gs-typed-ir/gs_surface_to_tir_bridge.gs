@@ -67,18 +67,6 @@ fn zero_mem(m:int, dst:int, n:int) -> int =
   iterate(zero_mem_s, n, _0 & 0, m + o_st() + 4096);
 
 effect(mmap)
-fn copy_bytes_s(st:int, i:int, args:int) -> int =
-  let dst = g64(args, 0) in
-  let src = g64(args, 8) in
-  sb(dst, i, ub(src, i)) + st;
-
-effect(mmap)
-fn copy_bytes(m:int, dst:int, src:int, n:int) -> int =
-  (n <= 0) ? 0 : (
-    let _0 = p64(m + o_st() + 4128, 0, dst) + p64(m + o_st() + 4128, 8, src) in
-    iterate(copy_bytes_s, n, _0 & 0, m + o_st() + 4128)
-  );
-
 // === Output Buffer Writers ===
 effect(mmap)
 fn out_b(m:int, ch:int) -> int =
@@ -91,7 +79,7 @@ fn out_slice(m:int, src:int, len:int) -> int =
   let cur = st_g(m, 16) in
   (len <= 0) ? 0 :
   (cur + len >= 524000) ? fail_err(m, 10) :
-  (copy_bytes(m, m + o_out() + cur, src, len) + st_s(m, 16, cur + len)) & 0;
+  (bslice_copy_n(m + o_out() + cur, 0, src, 0, len) + st_s(m, 16, cur + len)) & 0;
 
 effect(mmap)
 fn out_pool(m:int, off:int, len:int) -> int =
@@ -158,7 +146,7 @@ effect(mmap)
 fn pool_copy(m:int, src:int, len:int) -> int =
   let pcur = st_g(m, 136) in
   (pcur + len >= 65000) ? (let _e = fail_err(m, 10) in 0) : (
-    let _0 = copy_bytes(m, m + o_pool() + pcur, src, len) in
+    let _0 = bslice_copy_n(m + o_pool() + pcur, 0, src, 0, len) in
     let _1 = st_s(m, 136, pcur + len) + st_s(m, 144, pcur) + st_s(m, 152, len) in
     (_0 + _1) & 0
   );
@@ -549,9 +537,9 @@ fn parse_atom_only(m:int) -> int =
         let _0 = expect_c(m, 46) in
         let _l2 = read_id(m) in
         let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
-        let _cp1 = copy_bytes(m, m + o_st() + 1024, p1, l1) in
+        let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, p1, 0, l1) in
         let _cpd = sb(m + o_st() + 1024, l1, 46) in
-        let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
+        let _cp2 = bslice_copy_n(m + o_st() + 1024 + l1 + 1, 0, m + s2, 0, l2) in
         let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -708,7 +696,7 @@ fn parse_primary(m:int) -> int =
         let _2 = sb(m + o_pool(), pcur, 97) + sb(m + o_pool(), pcur + 1, 114) +
                  sb(m + o_pool(), pcur + 2, 101) + sb(m + o_pool(), pcur + 3, 110) +
                  sb(m + o_pool(), pcur + 4, 97) + sb(m + o_pool(), pcur + 5, 40) in
-        let _3 = copy_bytes(m, m + o_pool() + pcur + 6, m + o_pool() + fo, fl) in
+        let _3 = bslice_copy_n(m + o_pool() + pcur + 6, 0, m + o_pool() + fo, 0, fl) in
         let _4 = sb(m + o_pool(), pcur + 6 + fl, 41) in
         let _5 = st_s(m, 136, pcur + 7 + fl) + st_s(m, 144, pcur) + st_s(m, 152, 7 + fl) + st_s(m, 160, 0) in
         (_0 + _1 + _f + _2 + _3 + _4 + _5) & 0
@@ -725,9 +713,9 @@ fn parse_primary(m:int) -> int =
         let _0 = expect_c(m, 46) in
         let _l2 = read_id(m) in
         let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
-        let _cp1 = copy_bytes(m, m + o_st() + 1024, p1, l1) in
+        let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, p1, 0, l1) in
         let _cpd = sb(m + o_st() + 1024, l1, 46) in
-        let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
+        let _cp2 = bslice_copy_n(m + o_st() + 1024 + l1 + 1, 0, m + s2, 0, l2) in
         let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -1190,9 +1178,9 @@ fn parse_enum_body_s(done:int, _i:int, m:int) -> int =
       ) : st_g(m, 240) in
       let _nc = (peek_c(m) == 44) ? expect_c(m, 44) : 0 in
       let ens = st_g(m, 224) in let enl = st_g(m, 232) in
-      let _cp1 = copy_bytes(m, m + o_st() + 1024, m + ens, enl) in
+      let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, m + ens, 0, enl) in
       let _cpd = sb(m + o_st() + 1024, enl, 46) in
-      let _cp2 = copy_bytes(m, m + o_st() + 1024 + enl + 1, m + vs, vl) in
+      let _cp2 = bslice_copy_n(m + o_st() + 1024 + enl + 1, 0, m + vs, 0, vl) in
       let qh = hash_slice(m, m + o_st() + 1024, enl + 1 + vl) in
       let sh = hash_slice(m, m + vs, vl) in
       let _ae = add_enum(m, qh, sh, val) in
@@ -1317,7 +1305,7 @@ fn src_slice(m:int, src:int, len:int) -> int =
   let cur = p2_g(m, 64) in
   (len <= 0) ? 0 :
   (cur + len >= 262000) ? p2_err(m, 10) :
-  (copy_bytes(m, m + cur, src, len) + p2_s(m, 64, cur + len)) & 0;
+  (bslice_copy_n(m + cur, 0, src, 0, len) + p2_s(m, 64, cur + len)) & 0;
 
 effect(mmap) fn src_b2(m:int, a:int, b:int) -> int = (src_b(m, a) + src_b(m, b)) & 0;
 effect(mmap) fn src_b3(m:int, a:int, b:int, c:int) -> int = (src_b2(m, a, b) + src_b(m, c)) & 0;
@@ -1359,7 +1347,7 @@ fn mrg_slice(m:int, src:int, len:int) -> int =
   let cur = p2_g(m, 24) in
   (len <= 0) ? 0 :
   (cur + len >= 262000) ? p2_err(m, 10) :
-  (copy_bytes(m, m + o_merged() + cur, src, len) + p2_s(m, 24, cur + len)) & 0;
+  (bslice_copy_n(m + o_merged() + cur, 0, src, 0, len) + p2_s(m, 24, cur + len)) & 0;
 
 // Keyword checks for Pass 1 & 2
 effect(mmap) fn is_kw_import(p:int, l:int) -> int =
@@ -1370,15 +1358,6 @@ effect(mmap) fn is_kw_main_fn(p:int, l:int) -> int =
   (l == 4 && ub(p, 0) == 109 && ub(p, 1) == 97 && ub(p, 2) == 105 && ub(p, 3) == 110) ? 1 : 0;
 
 effect(mmap)
-fn cstr_len_s(st:int, i:int, args:int) -> int =
-  (st >= 0) ? st : (ub(g64(args, 0), i) == 0 ? i : st);
-
-effect(mmap)
-fn cstr_len(m:int, ptr:int) -> int =
-  let _0 = p64(m + o_p2st() + 1024, 0, ptr) in
-  let r = iterate(cstr_len_s, 4096, (0 - 1) + (_0 & 0), m + o_p2st() + 1024) in
-  (r < 0) ? 0 : r;
-
 effect(mmap)
 fn find_last_slash_s(res:int, i:int, args:int) -> int =
   (ub(g64(args, 0), i) == 47) ? i : res;
@@ -1389,7 +1368,7 @@ fn compute_dir(m:int, path_p:int, path_l:int) -> int =
   let idx = iterate(find_last_slash_s, path_l, (0 - 1) + (_0 & 0), m + o_p2st() + 1056) in
   (idx < 0) ? (p2_s(m, 392, 0) + p2_s(m, 400, 0)) & 0 : (
     let mc = p2_g(m, 16) in
-    let _1 = copy_bytes(m, m + o_mpool() + mc, path_p, idx) in
+    let _1 = bslice_copy_n(m + o_mpool() + mc, 0, path_p, 0, idx) in
     let _2 = p2_s(m, 16, mc + idx + 1) + p2_s(m, 392, mc) + p2_s(m, 400, idx) in
     (_1 + _2) & 0
   );
@@ -1421,10 +1400,10 @@ fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
           let mc = p2_g(m, 16) in
           (mc + path_l + 2 + rlen + 2 >= 1048500) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
             let poff = mc in
-            let _1 = copy_bytes(m, m + o_mpool() + poff, path_p, path_l) in
+            let _1 = bslice_copy_n(m + o_mpool() + poff, 0, path_p, 0, path_l) in
             let _2 = sb(m + o_mpool(), poff + path_l, 0) in
             let soff = poff + path_l + 1 in
-            let _3 = copy_bytes(m, m + o_mpool() + soff, m + o_tmp_rd(), rlen) in
+            let _3 = bslice_copy_n(m + o_mpool() + soff, 0, m + o_tmp_rd(), 0, rlen) in
             let _4 = sb(m + o_mpool(), soff + rlen, 0) in
             let _5 = p2_s(m, 16, soff + rlen + 1) in
             let _6 = compute_dir(m, m + o_mpool() + poff, path_l) in
@@ -1520,16 +1499,16 @@ fn join_rel_path(m:int, mi:int, rel_p:int, rel_l:int) -> int =
   let dlen = g64(md, 56) in
   let dst = m + o_p2str() in
   (rel_l > 0 && ub(rel_p, 0) == 47) ? (
-    let _0 = copy_bytes(m, dst, rel_p, rel_l) + sb(dst, rel_l, 0) in
+    let _0 = bslice_copy_n(dst, 0, rel_p, 0, rel_l) + sb(dst, rel_l, 0) in
     rel_l + (_0 & 0)
   ) :
   (dlen == 0) ? (
-    let _0 = copy_bytes(m, dst, rel_p, rel_l) + sb(dst, rel_l, 0) in
+    let _0 = bslice_copy_n(dst, 0, rel_p, 0, rel_l) + sb(dst, rel_l, 0) in
     rel_l + (_0 & 0)
   ) : (
-    let _0 = copy_bytes(m, dst, m + o_mpool() + doff, dlen) in
+    let _0 = bslice_copy_n(dst, 0, m + o_mpool() + doff, 0, dlen) in
     let _1 = sb(dst, dlen, 47) in
-    let _2 = copy_bytes(m, dst + dlen + 1, rel_p, rel_l) in
+    let _2 = bslice_copy_n(dst + dlen + 1, 0, rel_p, 0, rel_l) in
     let _3 = sb(dst, dlen + 1 + rel_l, 0) in
     (dlen + 1 + rel_l) + ((_0 + _1 + _2 + _3) & 0)
   );
@@ -1580,7 +1559,7 @@ fn resolve_imports_step(done:int, _i:int, m:int) -> int =
 effect(openat, read, close, mmap)
 fn resolve_imports(m:int, root_path:int) -> int =
   let _0 = zero_mem(m, m + o_p2st(), 640) in
-  let rlen = cstr_len(m, root_path) in
+  let rlen = bslice_cstr_len(root_path, 4096) in
   (rlen <= 0) ? 10 : (
     let rmi = load_mod_file(m, root_path, rlen) in
     (rmi < 0 || p2_g(m, 0) != 0) ? (p2_g(m, 0) != 0 ? p2_g(m, 0) : 10) : (
@@ -1869,7 +1848,7 @@ fn lbuf_slice(m:int, sp:int, ptr:int, len:int) -> int =
   let cur = p2_g(m, 448) in
   (len <= 0) ? 0 :
   (cur + len >= 4090) ? p2_err(m, 10) :
-  (copy_bytes(m, m + o_lbuf() + sp * 4096 + cur, ptr, len) + p2_s(m, 448, cur + len)) & 0;
+  (bslice_copy_n(m + o_lbuf() + sp * 4096 + cur, 0, ptr, 0, len) + p2_s(m, 448, cur + len)) & 0;
 
 effect(mmap)
 fn lbuf_fmt_rev(st:int, i:int, m:int) -> int =

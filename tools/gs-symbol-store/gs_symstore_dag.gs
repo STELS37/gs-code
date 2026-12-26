@@ -21,33 +21,6 @@
 //   7864320..8454143: G_LIVE_SHAS (8192 * 72 B)
 
 // Core helper functions
-fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
-  acc | (buf_byte(b, off + i) << (i << 3));
-
-fn rd64(b:int, off:int) -> int =
-  buf_u64(b, off);
-
-fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
-  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
-
-fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_u64(b, off, v) & 0;
-
-fn rd16(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
-
-fn rd32(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24);
-
-fn wr32(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255);
-
 fn ror32(x:int, n:int) -> int =
   ((x >> n) | (x << (32 - n))) & 4294967295;
 
@@ -98,14 +71,6 @@ effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 96) + i, buf_byte(b, buf_u64(b, 88) + i)) in
   b + (z & 0);
-
-effect(mmap)
-fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  n <= 0 ? b :
-  (dst > src && dst < src + n) ?
-    (let z = (buf_set_u64(b, 96, dst) & 0) + (buf_set_u64(b, 88, src) & 0) in
-     (z & 0) + iterate(copy_bytes_step, n, b)) :
-    (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
 effect(mmap)
 fn scopy_step(b:int, i:int) -> int =
@@ -289,7 +254,7 @@ fn out_bytes(b:int, src:int, len:int) -> int =
   let p = buf_u64(b, 0) in
   let n = p + len > 131070 ? (131070 - p) : len in
   n <= 0 ? b :
-  (let b1 = copy_bytes(b, 65536 + p, src, n) in
+  (let b1 = bslice_move_n(b, 65536 + p, b, src, n) in
    (((buf_set_u64(b1, 0, p + n) & 0) & 0) + b1));
 
 effect(mmap)
@@ -647,7 +612,7 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let zt = buf_set_u64(b1, 176, src + (nblk << 6)) in
   let z0b = buf_set_u64(b1, 1024, 0) + buf_set_u64(b1, 1032, 0) + buf_set_u64(b1, 1040, 0) + buf_set_u64(b1, 1048, 0) +
             buf_set_u64(b1, 1056, 0) + buf_set_u64(b1, 1064, 0) + buf_set_u64(b1, 1072, 0) + buf_set_u64(b1, 1080, 0) in
-  let b2 = (rem > 0 ? copy_bytes(b1 + ((zt + z0b) & 0), 1024, src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
+  let b2 = (rem > 0 ? bslice_move_n(b1 + ((zt + z0b) & 0), 1024, b1 + ((zt + z0b) & 0), src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
   let bp = rem + 1 in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) in
   let b3 = b2 + (z1 & 0) in
@@ -675,7 +640,7 @@ effect(mmap)
 fn sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let b2 = iterate(sha_emit_raw, 8, b1) in
-  copy_bytes(b2, dst_raw, 1728, 32);
+  bslice_move_n(b2, dst_raw, b2, 1728, 32);
 
 effect(mmap)
 fn hex_encode32_step(b:int, i:int) -> int =
@@ -714,7 +679,7 @@ effect(mmap)
 fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   let n = pos + len > cap ? (cap - pos) : len in
   n <= 0 ? pos :
-  (let b1 = copy_bytes(b, dst + pos, src, n) in
+  (let b1 = bslice_move_n(b, dst + pos, b, src, n) in
    let z = buf_set_byte(b1, dst + pos + n, 0) in
    pos + n);
 
@@ -754,9 +719,9 @@ effect(mmap)
 fn build_store_dir(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int) -> int =
   let sl = buf_u64(b, 3592) in
   let n = sl > 0 ? sl : slen_at(b, 8192, 512) in
-  let b1 = copy_bytes(b, dst, 8192, n) in
+  let b1 = bslice_move_n(b, dst, b, 8192, n) in
   let z1 = buf_set_byte(b1, dst + n, 47) in
-  let b2 = copy_bytes(b1 + (z1 & 0), dst + n + 1, sub_off, sub_len) in
+  let b2 = bslice_move_n(b1 + (z1 & 0), dst + n + 1, b1 + (z1 & 0), sub_off, sub_len) in
   let p = n + 1 + sub_len in
   let z2 = buf_set_byte(b2, dst + p, 47) +
            buf_set_byte(b2, dst + p + 1, buf_byte(b2, shard_off)) +
@@ -768,16 +733,16 @@ effect(mmap)
 fn build_store_file(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int, sha_off:int, suf_off:int, suf_len:int) -> int =
   let sl = buf_u64(b, 3592) in
   let n = sl > 0 ? sl : slen_at(b, 8192, 512) in
-  let b1 = copy_bytes(b, dst, 8192, n) in
+  let b1 = bslice_move_n(b, dst, b, 8192, n) in
   let z1 = buf_set_byte(b1, dst + n, 47) in
-  let b2 = copy_bytes(b1 + (z1 & 0), dst + n + 1, sub_off, sub_len) in
+  let b2 = bslice_move_n(b1 + (z1 & 0), dst + n + 1, b1 + (z1 & 0), sub_off, sub_len) in
   let p = n + 1 + sub_len in
   let z2 = buf_set_byte(b2, dst + p, 47) +
            buf_set_byte(b2, dst + p + 1, buf_byte(b2, shard_off)) +
            buf_set_byte(b2, dst + p + 2, buf_byte(b2, shard_off + 1)) +
            buf_set_byte(b2, dst + p + 3, 47) in
-  let b3 = copy_bytes(b2 + (z2 & 0), dst + p + 4, sha_off, 64) in
-  let b4 = copy_bytes(b3, dst + p + 68, suf_off, suf_len) in
+  let b3 = bslice_move_n(b2 + (z2 & 0), dst + p + 4, b2 + (z2 & 0), sha_off, 64) in
+  let b4 = bslice_move_n(b3, dst + p + 68, b3, suf_off, suf_len) in
   let z3 = buf_set_byte(b4, dst + p + 68 + suf_len, 0) in
   b4 + (z3 & 0);
 
@@ -923,20 +888,20 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
    let p1 = find_tab_or_nl(b, 14352, s0, sz) + (z1 & 0) in
    let l0 = p1 - s0 in
    l0 != 64 ? -1 :
-   (let b1 = copy_bytes(b, sha_out, 14352 + s0, 64) in
+   (let b1 = bslice_move_n(b, sha_out, b, 14352 + s0, 64) in
     let z2 = buf_set_byte(b1, sha_out + 64, 0) in
     let q1 = (p1 < sz && buf_byte(b1, 14352 + p1) == 9) ? (p1 + 1) : p1 in
     let p2 = find_tab_or_nl(b1, 14352, q1, sz) in
     let l1raw = p2 - q1 in
     let l1 = l1raw >= 160 ? 159 : l1raw in
-    let b2 = copy_bytes(b1, name_out, 14352 + q1, l1) in
+    let b2 = bslice_move_n(b1, name_out, b1, 14352 + q1, l1) in
     let z3 = buf_set_byte(b2, name_out + l1, 0) in
     let q2 = (p2 < sz && buf_byte(b2, 14352 + p2) == 9) ? (p2 + 1) : p2 in
     let p3 = find_tab_or_nl(b2, 14352, q2, sz) in
     let l2 = p3 - q2 in
     let b3 = l2 == 64 ?
-      copy_bytes(b2, sig_out, 14352 + q2, 64) :
-      copy_bytes(b2, sig_out, sha_out, 64) in
+      bslice_move_n(b2, sig_out, b2, 14352 + q2, 64) :
+      bslice_move_n(b2, sig_out, b2, sha_out, 64) in
     let z4 = buf_set_byte(b3, sig_out + 64, 0) in
     let q3 = (p3 < sz && buf_byte(b3, 14352 + p3) == 9) ? (p3 + 1) : -1 in
     let csz = q3 >= 0 ? parse_dec_at(b3, 14352, q3, sz) : -1 in
@@ -1098,7 +1063,7 @@ fn sig_scan_step(b:int, _k:int) -> int =
   let is_ok = (active != 0 && ls < le && (le - ls < 2 || buf_byte(b2, boff + ls) != 47 || buf_byte(b2, boff + ls + 1) != 47)) ? 1 : 0 in
   let reuse = buf_u64(b2, 2168) in
   let b3 = is_ok != 0 ?
-    ((reuse != 0 && ls == 0 && le == blen) ? copy_bytes(b2, buf_u64(b2, 2144), reuse, 65) :
+    ((reuse != 0 && ls == 0 && le == blen) ? bslice_move_n(b2, buf_u64(b2, 2144), b2, reuse, 65) :
      sha256_hex_at(b2, boff + ls, le - ls, buf_u64(b2, 2144))) : b2 in
   let z2 = is_ok != 0 ? (buf_set_u64(b3, 2120, 1) + buf_set_u64(b3, 2112, npos)) : (active != 0 ? buf_set_u64(b3, 2112, npos) : 0) in
   b3 + (z2 & 0);
@@ -1120,15 +1085,15 @@ fn compute_sig_sha_reuse(b:int, body_off:int, body_len:int, body_sha_off:int, si
   let z0 = buf_set_u64(b, 2112, 0) + buf_set_u64(b, 2120, 0) + buf_set_u64(b, 2128, body_off) + buf_set_u64(b, 2136, body_len) + buf_set_u64(b, 2144, sig_out) + buf_set_u64(b, 2168, body_sha_off) in
   let b1 = sig_scan_step(b + (z0 & 0), 0) in
   (buf_u64(b1, 2120) != 0 || buf_u64(b1, 2112) >= body_len) ?
-    (buf_u64(b1, 2120) != 0 ? b1 : copy_bytes(b1, sig_out, body_sha_off, 65)) :
+    (buf_u64(b1, 2120) != 0 ? b1 : bslice_move_n(b1, sig_out, b1, body_sha_off, 65)) :
     (let b1b = sig_scan_step(b1, 1) in
      (buf_u64(b1b, 2120) != 0 || buf_u64(b1b, 2112) >= body_len) ?
-       (buf_u64(b1b, 2120) != 0 ? b1b : copy_bytes(b1b, sig_out, body_sha_off, 65)) :
+       (buf_u64(b1b, 2120) != 0 ? b1b : bslice_move_n(b1b, sig_out, b1b, body_sha_off, 65)) :
        (let b2 = iterate(sig_scan_step, 6, b1b) in
         (buf_u64(b2, 2120) != 0 || buf_u64(b2, 2112) >= body_len) ?
-          (buf_u64(b2, 2120) != 0 ? b2 : copy_bytes(b2, sig_out, body_sha_off, 65)) :
+          (buf_u64(b2, 2120) != 0 ? b2 : bslice_move_n(b2, sig_out, b2, body_sha_off, 65)) :
           (let b3 = iterate(sig_scan_step, 4088, b2) in
-           buf_u64(b3, 2120) != 0 ? b3 : copy_bytes(b3, sig_out, body_sha_off, 65))));
+           buf_u64(b3, 2120) != 0 ? b3 : bslice_move_n(b3, sig_out, b3, body_sha_off, 65))));
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
@@ -1141,7 +1106,7 @@ fn make_shard2(b:int, dst:int, sha_off:int) -> int =
 // make_sha_file(b, dst, sha_off, suf_off) -> writes <64hex><suf>\0
 effect(mmap)
 fn make_sha_file(b:int, dst:int, sha_off:int, suf_off:int) -> int =
-  let b1 = copy_bytes(b, dst, sha_off, 64) in
+  let b1 = bslice_move_n(b, dst, b, sha_off, 64) in
   let p = buf_app_cstr(b1, dst, 64, suf_off, 120) in
   p >= 0 ? b1 : b1;
 
@@ -1178,7 +1143,7 @@ fn live_sha_add(b:int, sha_off:int) -> int =
    (let cnt = buf_u64(b, 2184) in
     cnt >= 8192 ? -1 :
     (let dst = 7864320 + cnt * 72 in
-     let b1 = copy_bytes(b, dst, sha_off, 64) in
+     let b1 = bslice_move_n(b, dst, b, sha_off, 64) in
      let z = buf_set_byte(b1, dst + 64, 0) + (buf_set_u64(b1, 2184, cnt + 1) & 0) in
      1)));
 
@@ -1840,11 +1805,11 @@ fn ridx_parse_step(b:int, iter_i:int) -> int =
         cnt >= 5000 ? ((buf_set_u64(b, 3088, 0) & 0) + b) :
         (let csz = q3 >= 0 ? parse_dec_at(b, 1310720, q3, p4) : -1 in
          let ent = 6553600 + cnt * 320 in
-         let b1 = copy_bytes(b, ent, 1310720 + pos, 64) in
+         let b1 = bslice_move_n(b, ent, b, 1310720 + pos, 64) in
          let z1 = buf_set_byte(b1, ent + 64, 0) in
-         let b2 = (z1 & 0) + (copy_bytes(b1, ent + 144, 1310720 + q1, l1)) in
+         let b2 = (z1 & 0) + (bslice_move_n(b1, ent + 144, b1, 1310720 + q1, l1)) in
          let z2 = buf_set_byte(b2, ent + 144 + l1, 0) in
-         let b3 = (z2 & 0) + (copy_bytes(b2, ent + 72, 1310720 + q2, 64)) in
+         let b3 = (z2 & 0) + (bslice_move_n(b2, ent + 72, b2, 1310720 + q2, 64)) in
          let z3 = buf_set_byte(b3, ent + 136, 0) + buf_set_u64(b3, ent + 304, csz) + buf_set_u64(b3, 3080, cnt + 1) + buf_set_u64(b3, 3064, p4 + 1) in
          (z3 & 0) + b3)))))));
 
@@ -1997,8 +1962,8 @@ fn cmd_materialize(b:int) -> int =
      let b_mp = build_path4(b_mc, 11648, 8192, 16693, 12672, 0) in
      let mc_len = snap_hit == 1 ? read_small_file(b_mp, 11648, 14480, 160) : -1 in
      let mc_hit = mc_len == 130 ? 1 : 0 in
-     let b_c1 = mc_hit == 1 ? copy_bytes(b_mp, 14224, 14480, 64) : b_mp in
-     let b_c2 = mc_hit == 1 ? copy_bytes(b_c1, 14352, 14480 + 65, 64) : b_c1 in
+     let b_c1 = mc_hit == 1 ? bslice_move_n(b_mp, 14224, b_mp, 14480, 64) : b_mp in
+     let b_c2 = mc_hit == 1 ? bslice_move_n(b_c1, 14352, b_c1, 14480 + 65, 64) : b_c1 in
      let z_c = mc_hit == 1 ? (buf_set_byte(b_c2, 14224 + 64, 0) + buf_set_byte(b_c2, 14352 + 64, 0)) : 0 in
      // Check pre-computed SHA256SUMS digest (.scache, 82 B with integrity tag) from dag-commit when cold
      let b_sc = (z_c & 0) + ((snap_hit == 1 && mc_hit == 0) ? (make_sha_file(b_c2, 12672, 13968, 19576)) : (b_c2)) in
@@ -2007,7 +1972,7 @@ fn cmd_materialize(b:int) -> int =
      let sc_fmt = (sc_len == 82 && buf_byte(b_sp2, 14480 + 64) == 10 && buf_byte(b_sp2, 14480 + 81) == 10) ? 1 : 0 in
      let b_stg = sc_fmt == 1 ? scache_compute_tag(b_sp2, 13968, 14480, 14600) : b_sp2 in
      let sc_ok = (sc_fmt == 1 && memeq_fast(b_stg, 14480 + 65, 14600, 16) == 1) ? 1 : 0 in
-     let b_sc_cp = sc_ok == 1 ? copy_bytes(b_stg, 14224, 14480, 64) : b_stg in
+     let b_sc_cp = sc_ok == 1 ? bslice_move_n(b_stg, 14224, b_stg, 14480, 64) : b_stg in
      let sc_hit = (mc_hit == 1 || sc_ok == 1) ? 1 : 0 in
      let z_sc0 = sc_ok == 1 ? buf_set_byte(b_sc_cp, 14224 + 64, 0) : 0 in
      // 2. SHA256SUMS
@@ -2025,8 +1990,8 @@ fn cmd_materialize(b:int) -> int =
       let idx_len = buf_u64(b10, 2512) in
       let b11 = mc_hit == 1 ? b10 : sha256_hex_at(b10, 3407872, idx_len, 14352) in
       let b11c = (snap_hit == 1 && mc_hit == 0) ?
-        (let bw0 = copy_bytes(b11, 14480, 14224, 64) in
-         let bw1 = copy_bytes(bw0, 14480 + 65, 14352, 64) in
+        (let bw0 = bslice_move_n(b11, 14480, b11, 14224, 64) in
+         let bw1 = bslice_move_n(bw0, 14480 + 65, bw0, 14352, 64) in
          let zw = buf_set_byte(bw1, 14480 + 64, 10) + buf_set_byte(bw1, 14480 + 129, 10) in
          let b_dp = (zw & 0) + (build_path4(bw1, 10624, 8192, 16693, 0, 0)) in
          let cw = write_file_atomic(b_dp, 10624, 11648, 14480, 130, 0) in
@@ -5546,9 +5511,9 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
    (prechecked == 0 && mkdir_ok(b_txd, 12160) != 0) ?
      (emit_json != 0 ? (let e = emit_err(b_txd, 16762, 12160, 16820) in (e >= 0 ? 1 : 1)) : 1) :
    (let b8 = is_c != 0 ?
-      (let c1 = copy_bytes(b_txd, 12800, meta + 24, 65) in
-       let c2 = copy_bytes(c1, 12928, meta + 88, 65) in
-       copy_bytes(c2, 13056, meta + 152, 65)) :
+      (let c1 = bslice_move_n(b_txd, 12800, b_txd, meta + 24, 65) in
+       let c2 = bslice_move_n(c1, 12928, c1, meta + 88, 65) in
+       bslice_move_n(c2, 13056, c2, meta + 152, 65)) :
       (let symlen = slen_at(b_txd, 8500000, 256) in
        let b6 = sha256_hex_at(b_txd, 8500000, symlen, 12800) in
        let b7 = sha256_hex_at(b6, data_off, prop_len, 12928) in
@@ -5601,7 +5566,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
         let fl_rc = tx_need_fl != 0 ? append_file_sync(b_txp, 12160, 9131072, tx_prev, 0) : 0 in
         let tx_base = tx_need_fl != 0 ? 0 : tx_prev in
         let b_txw = (prechecked != 0 && fl_rc == 0) ?
-          (let bc = copy_bytes(b_txp, 9131072 + tx_base, 15376, t10) in
+          (let bc = bslice_move_n(b_txp, 9131072 + tx_base, b_txp, 15376, t10) in
            bc + (buf_set_u64(bc, 3584, tx_base + t10) & 0)) : b_txp in
         let tx_rc = prechecked == 0 ? append_file_sync(b_txw, 12160, 15376, t10, do_sync) : fl_rc in
         tx_rc != 0 ? (let ul = buf_u64(b_txw, 3608) != 0 ? 0 : sys_unlink(b_txw + 9600) in 1) :
@@ -5694,9 +5659,9 @@ fn batch_val_step(b:int, i:int) -> int =
        let b9 = compute_sig_sha_reuse(b8, dst_off, prop_len, 12928, 13056) in
        let meta = 9000000 + (i << 8) in
        let z = buf_set_u64(b9, meta, 1) + buf_set_u64(b9, meta + 8, dst_off) + buf_set_u64(b9, meta + 16, prop_len) + buf_set_u64(b9, 3560, cur + prop_len) in
-       let c1 = copy_bytes(b9 + (z & 0), meta + 24, 12800, 65) in
-       let c2 = copy_bytes(c1, meta + 88, 12928, 65) in
-       copy_bytes(c2, meta + 152, 13056, 65))))));
+       let c1 = bslice_move_n(b9 + (z & 0), meta + 24, b9 + (z & 0), 12800, 65) in
+       let c2 = bslice_move_n(c1, meta + 88, c1, 12928, 65) in
+       bslice_move_n(c2, meta + 152, c2, 13056, 65))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn batch_commit_step(b:int, i:int) -> int =
@@ -5788,8 +5753,8 @@ fn pack_ht_put_s(b:int, i:int) -> int =
   (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
    let so = buf_u64(b, 3672) in
    (buf_u64(b, sl) == 0 || memeq_at(b, sl, so, 64) != 0) ?
-     (let c1 = copy_bytes(b, sl, so, 64) in
-      let c2 = copy_bytes(c1, sl + 64, buf_u64(c1, 3680), 64) in
+     (let c1 = bslice_move_n(b, sl, b, so, 64) in
+      let c2 = bslice_move_n(c1, sl + 64, c1, buf_u64(c1, 3680), 64) in
       c2 + ((buf_set_u64(c2, 3688, 1) & 0) & 0)) : b);
 
 effect(mmap)
@@ -5805,7 +5770,7 @@ fn pack_ht_get_s(b:int, i:int) -> int =
    buf_u64(b, sl) == 0 ? (b + ((buf_set_u64(b, 3688, 2) & 0) & 0)) :
    (memeq_at(b, sl, buf_u64(b, 3672), 64) != 0 ?
      (let oo = buf_u64(b, 3680) in
-      let c1 = copy_bytes(b, oo, sl + 64, 64) in
+      let c1 = bslice_move_n(b, oo, b, sl + 64, 64) in
       let z = buf_set_byte(c1, oo + 64, 0) + (buf_set_u64(c1, 3688, 1) & 0) in
       c1 + (z & 0)) : b));
 
@@ -5847,15 +5812,15 @@ fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
    pf_rc != 0 ? (b + (buf_set_u64(b, 3424, buf_u64(b, 3424) + 1) & 0)) :
    (let hdr = 17040000 + pbase in
     let zh = buf_set_u64(b, hdr, 3544415658971255623) + buf_set_u64(b, hdr + 8, prop_len) + buf_set_u64(b, hdr + 16, symlen) in
-    let c1 = copy_bytes(b + (zh & 0), hdr + 24, 12800, 64) in
-    let c2 = copy_bytes(c1, hdr + 88, 12928, 64) in
-    let c3 = copy_bytes(c2, hdr + 152, 13056, 64) in
-    let c4 = copy_bytes(c3, hdr + 216, 8500000, symlen) in
+    let c1 = bslice_move_n(b + (zh & 0), hdr + 24, b + (zh & 0), 12800, 64) in
+    let c2 = bslice_move_n(c1, hdr + 88, c1, 12928, 64) in
+    let c3 = bslice_move_n(c2, hdr + 152, c2, 13056, 64) in
+    let c4 = bslice_move_n(c3, hdr + 216, c3, 8500000, symlen) in
     let c5 = is_huge != 0 ?
       (let hf = append_file_sync(c4, 11136, 17040000, 216 + symlen, 0) in
        let bf = hf == 0 ? append_file_sync(c4, 11136, data_off, prop_len, 0) : -1 in
        c4 + ((hf | bf) & 0)) :
-      copy_bytes(c4, hdr + 216 + symlen, data_off, prop_len) in
+      bslice_move_n(c4, hdr + 216 + symlen, c4, data_off, prop_len) in
     let c6 = pack_ht_put(c5, 12800, 12928) in
     let z_pb = buf_set_u64(c6, 3616, is_huge != 0 ? 0 : (pbase + need)) in
     let z_ok = buf_set_u64(c6 + (z_pb & 0), 15376, 8247280737127965307) + buf_set_u64(c6, 15384, 2909557) in
@@ -5875,7 +5840,7 @@ fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
     let txp = buf_u64(c6, 3584) in
     let tx_fl = (txp + t10) > 260000 ? append_file_sync(c6, 10624, 9131072, txp, 0) : 0 in
     let txb = (txp + t10) > 260000 ? 0 : txp in
-    let bc = copy_bytes(c6, 9131072 + txb, 15376, t10) in
+    let bc = bslice_move_n(c6, 9131072 + txb, c6, 15376, t10) in
     let zf = buf_set_u64(bc, 3584, txb + t10) + buf_set_u64(bc, 3416, buf_u64(bc, 3416) + 1) in
     bc + ((zf | tx_fl) & 0)));
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
@@ -5906,9 +5871,9 @@ fn pack_commit_step(b:int, i:int) -> int =
        pack_commit_emit(b8, 262144, prop_len, prev_str))) :
    (let data_off = buf_u64(b3, meta + 8) in
     let prop_len = buf_u64(b3, meta + 16) in
-    let c1 = copy_bytes(b3, 12800, meta + 24, 65) in
-    let c2 = copy_bytes(c1, 12928, meta + 88, 65) in
-    let b8 = copy_bytes(c2, 13056, meta + 152, 65) in
+    let c1 = bslice_move_n(b3, 12800, b3, meta + 24, 65) in
+    let c2 = bslice_move_n(c1, 12928, c1, meta + 88, 65) in
+    let b8 = bslice_move_n(c2, 13056, c2, meta + 152, 65) in
     let in_ht = pack_ht_get(b8, 12800, 13184) in
     let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
     let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
@@ -5978,10 +5943,10 @@ fn mat_pack_s(b:int, _i:int) -> int =
     (let bl = buf_u64(b, pos + 8) in
      let sl = buf_u64(b, pos + 16) in
      (bl < 0 || sl < 0 || sl > 256 || (pos + 216 + sl + bl) > end) ? (b + (buf_set_u64(b, 3696, -1) & 0)) :
-     (let c1 = copy_bytes(b, 12800, pos + 24, 64) in let z1 = buf_set_byte(c1, 12864, 0) in
-      let c2 = copy_bytes(c1 + (z1 & 0), 12928, pos + 88, 64) in let z2 = buf_set_byte(c2, 12992, 0) in
-      let c3 = copy_bytes(c2 + (z2 & 0), 13056, pos + 152, 64) in let z3 = buf_set_byte(c3, 13120, 0) in
-      let c4 = copy_bytes(c3 + (z3 & 0), 8500000, pos + 216, sl) in let z4 = buf_set_byte(c4, 8500000 + sl, 0) in
+     (let c1 = bslice_move_n(b, 12800, b, pos + 24, 64) in let z1 = buf_set_byte(c1, 12864, 0) in
+      let c2 = bslice_move_n(c1 + (z1 & 0), 12928, c1 + (z1 & 0), pos + 88, 64) in let z2 = buf_set_byte(c2, 12992, 0) in
+      let c3 = bslice_move_n(c2 + (z2 & 0), 13056, c2 + (z2 & 0), pos + 152, 64) in let z3 = buf_set_byte(c3, 13120, 0) in
+      let c4 = bslice_move_n(c3 + (z3 & 0), 8500000, c3 + (z3 & 0), pos + 216, sl) in let z4 = buf_set_byte(c4, 8500000 + sl, 0) in
       let b13 = build_store_file(build_store_dir(build_store_dir(make_shard2(make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 16398, 7, 13704, 12928, 16697, 3) in
       let ow = write_obj_excl_lazy(b13, 10624, 8704, pos + 216 + sl, bl, 0, 1, 8999256) in
       let b14 = build_store_file(b13, 10112, 16406, 4, 13696, 12800, 16551, 4) in

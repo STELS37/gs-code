@@ -200,7 +200,7 @@ exec_symstore_dag() {
   _dag_bin="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
   if [ ! -x "$_dag_bin" ]; then
     mkdir -p "$ROOT/.gs-cache/cas"
-    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-symbol-store/gs_symstore_dag.gs" "$_dag_bin" --cli --no-isolate >/dev/null || exit 1
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-symbol-store/gs_symstore_dag.gs" "$_dag_bin" --dep "$ROOT/std/slice.gs" --cli --no-isolate >/dev/null || exit 1
     chmod 0755 "$_dag_bin"
     gs_write_cas_sha256 "$_dag_bin"
   elif [ ! -f "$_dag_bin.sha256" ]; then
