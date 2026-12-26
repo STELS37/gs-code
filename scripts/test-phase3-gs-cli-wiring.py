@@ -97,12 +97,18 @@ def main():
         )
         sym42_h1 = p1["sym_hash"] if p1 else 0
         root1 = p1["root"] if p1 else 0
+        shard_root1 = p1["shard_root"] if p1 else 0
 
         # 4. sym-query symbol 42
         rc, q1, ed, out, err = run_gs("sym-query", "--store", store, "--sym-id", "42")
+        q1_root_ok = (
+            (q1.get("root") == root1)
+            if (p1 is not None and p1.get("commit_path") != "shard_head")
+            else (q1.get("shard_root") == shard_root1)
+        ) if q1 is not None else False
         check(
             "query_sym42_after_patch",
-            rc == ERR_OK and q1 is not None and q1.get("symbol", {}).get("sym_hash") == sym42_h1 and q1.get("root") == root1,
+            rc == ERR_OK and q1 is not None and q1.get("symbol", {}).get("sym_hash") == sym42_h1 and q1_root_ok,
             f"rc={rc} out={out} err={err}",
         )
 
@@ -136,9 +142,18 @@ def main():
             "--base-sym-hash", str(sym42_h1),
             "--tx-hash", "9002",
         )
+        p2_adv_ok = (
+            (
+                p2.get("commit_path") == "shard_head"
+                and p2.get("epoch_pending") is True
+                and p2.get("shard_root") != shard_root1
+            )
+            if (p2 is not None and p2.get("root") is None)
+            else (p2 is not None and p2.get("root") != root1)
+        )
         check(
             "patch_sym42_update_ok",
-            rc == ERR_OK and p2 is not None and p2.get("idempotent") is False and p2.get("seq") == 2 and p2.get("root") != root1,
+            rc == ERR_OK and p2 is not None and p2.get("idempotent") is False and p2.get("seq") == 2 and p2_adv_ok,
             f"rc={rc} out={out} err={err}",
         )
         sym42_h2 = p2["sym_hash"] if p2 else 0

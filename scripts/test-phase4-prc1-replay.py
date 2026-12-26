@@ -136,17 +136,29 @@ def main() -> int:
         check("std_sha_matches_live", r1["std_sha256"] == live_std_sha,
               f"{r1['std_sha256']} != {live_std_sha}")
 
-        r_prev = prc.emit_receipt("HEAD~1", law_code=10, machine_code=20, allowed_mask=7, used_mask=3, caught=100, total=100)
-        check("verify_prev_commit_ok", prc.verify_receipt(r_prev) == 0, "HEAD~1 receipt failed verify")
-        check("distinct_commit_sha", r1["commit"] != r_prev["commit"], "HEAD and HEAD~1 SHAs matched")
-        check("distinct_sig_tag_across_commits", r1["sig_tag"] != r_prev["sig_tag"],
-              f"sig_tag collision {r1['sig_tag']}")
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        has_prev = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "HEAD~1"],
+            cwd=repo_root,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0
+        if has_prev:
+            r_prev = prc.emit_receipt("HEAD~1", law_code=10, machine_code=20, allowed_mask=7, used_mask=3, caught=100, total=100)
+            check("verify_prev_commit_ok", prc.verify_receipt(r_prev) == 0, "HEAD~1 receipt failed verify")
+            check("distinct_commit_sha", r1["commit"] != r_prev["commit"], "HEAD and HEAD~1 SHAs matched")
+            check("distinct_sig_tag_across_commits", r1["sig_tag"] != r_prev["sig_tag"],
+                  f"sig_tag collision {r1['sig_tag']}")
 
-        # Cross-bind HEAD~1 commit onto HEAD receipt -> fail-closed
-        cross = copy.deepcopy(r1)
-        cross["commit"] = r_prev["commit"]
-        rc_cross = prc.verify_receipt(cross)
-        check("cross_commit_binding_rejected", rc_cross == 8, f"expected=8 got={rc_cross}")
+            # Cross-bind HEAD~1 commit onto HEAD receipt -> fail-closed
+            cross = copy.deepcopy(r1)
+            cross["commit"] = r_prev["commit"]
+            rc_cross = prc.verify_receipt(cross)
+            check("cross_commit_binding_rejected", rc_cross == 8, f"expected=8 got={rc_cross}")
+            prev_short = r_prev["commit"][:12]
+        else:
+            print("SKIP: shallow clone has no HEAD~1; skipping 4 prev-commit binding checks", file=sys.stderr)
+            prev_short = "shallow"
 
         # Check check_std_sha flag enforcement
         bad_std = copy.deepcopy(r1)
@@ -160,7 +172,7 @@ def main() -> int:
 
         print(
             f"PRC1_REPLAY_OK pass={passed} fail=0 "
-            f"commit={r1['commit'][:12]} prev={r_prev['commit'][:12]} "
+            f"commit={r1['commit'][:12]} prev={prev_short} "
             f"elf_sha12={r1['elf_sha256'][:12]} witness_tag={r1['witness_tag']} "
             f"sig_tag={r1['sig_tag']} std_sha12={live_std_sha[:12]}"
         )
