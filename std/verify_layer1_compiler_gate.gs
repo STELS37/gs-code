@@ -1,7 +1,7 @@
 // Pure-GS zero-libc Layer-1 Compiler Gate
 // Verifies together:
 //   1. .rodata string literals (no init_pool_* / no byte-by-byte string writes)
-//   2. arena_init / arena_alloc / arena_reset / arena_hwm / OOM fail-closed
+//   2. arena_init(base, cap) / arena_alloc / arena_reset / arena_hwm / OOM fail-closed
 //   3. arithmetic & bitwise ops (/, %, &, |, ^, <<, >>)
 //   4. 0-arg helper functions
 //   5. Auto-CLI compilation (without manual --cli --no-isolate) with seccomp-BPF active
@@ -22,24 +22,27 @@ fn l1_ops_check() -> int =
 
 effect(mmap)
 fn l1_arena_check() -> int =
-  let a = arena_init(4096) in
+  let raw = k_fx_mmap(4096) in
+  raw <= 0 ? 0 :
+  let a = arena_init(raw, 4096) in
   a <= 0 ? 0 :
   let c0 = arena_cap(a) == 4096 ? 1 : 0 in
-  let u0 = arena_used(a) == 64 ? 1 : 0 in
+  let u0 = arena_used(a) == 32 ? 1 : 0 in
   let p1 = arena_alloc(a, 10) in
-  let c1 = (p1 == a + 64 && arena_used(a) == 80 && arena_allocs(a) == 1) ? 1 : 0 in
+  let c1 = (p1 == a + 32 && arena_used(a) == 48 && arena_allocs(a) == 1) ? 1 : 0 in
   let p2 = arena_alloc(a, 16) in
-  let c2 = (p2 == a + 80 && arena_used(a) == 96 && arena_hwm(a) == 96 && arena_allocs(a) == 2) ? 1 : 0 in
-  let w = buf_set_byte(p1, 0, 65) + buf_set_byte(p2, 0, 90) in
+  let c2 = (p2 == a + 48 && arena_used(a) == 64 && arena_hwm(a) == 64 && arena_allocs(a) == 2) ? 1 : 0 in
+  let _w1 = buf_set_byte(p1, 0, 65) in
+  let _w2 = buf_set_byte(p2, 0, 90) in
   let c3 = (buf_byte(p1, 0) == 65 && buf_byte(p2, 0) == 90) ? 1 : 0 in
   let oom = arena_alloc(a, 999999) in
-  let c4 = (oom == 0 && arena_used(a) == 96) ? 1 : 0 in
+  let c4 = (oom == 0 && arena_used(a) == 64) ? 1 : 0 in
   let bad = arena_alloc(a, 0) in
   let c5 = bad == 0 ? 1 : 0 in
   let r = arena_reset(a) in
-  let c6 = (r == 64 && arena_used(a) == 64 && arena_hwm(a) == 96) ? 1 : 0 in
-  let ok = c0 + c1 + c2 + c3 + c4 + c5 + c6 in
-  (ok == 7 ? 1 : 0) + w * 0;
+  let c6 = (r == 0 && arena_used(a) == 32 && arena_hwm(a) == 64) ? 1 : 0 in
+  let ok = c0 + u0 + c1 + c2 + c3 + c4 + c5 + c6 in
+  ok == 8 ? 1 : 0;
 
 effect(write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
