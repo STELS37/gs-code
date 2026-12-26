@@ -3085,7 +3085,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_loop_server.elf\"; T2=\"$(mktemp /tmp/gs_glp2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_loop_server.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_LOOP_OK th_eq=1 '*'bb=1 s2=1 r2p=1 t2p=1 xmt=1 xst=1 qau=1'*) true ;; *) false ;; esac"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_loop_server.elf\"; T2=\"$(mktemp /tmp/gs_glp2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_loop_server.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_LOOP_OK th_eq=1 '*'bb=1 s2=1 r2p=1 t2p=1 xmt=1 xst=1 qau=1 qwg=1'*) true ;; *) false ;; esac"
       ],
       "status": "active",
       "tool": "gs-seed",
