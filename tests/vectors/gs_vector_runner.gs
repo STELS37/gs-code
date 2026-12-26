@@ -14,7 +14,7 @@ fn flush_v(st:int) -> int =
   let r = n <= 0 ? 0 : sys_write(1, st + 1024, n) in
   gs_set(st, 25, 0) + (r & 0);
 
-fn out_buf_step(i:int, st:int, off:int) -> int =
+fn out_buf_step(st:int, i:int, off:int) -> int =
   out_ch(st, ub(st, off + i));
 
 fn out_buf(st:int, off:int, n:int) -> int =
@@ -47,18 +47,18 @@ fn sha_k(i:int) -> int = i < 32 ? sha_k_lo(i) : sha_k_hi(i);
 fn w_get(st:int, i:int) -> int = gs_get(st, 120 + i);
 fn w_set(st:int, i:int, v:int) -> int = gs_set(st, 120 + i, u32v(v));
 
-fn zero_pad_step(i:int, st:int, base:int) -> int =
+fn zero_pad_step(st:int, i:int, base:int) -> int =
   wr_b(st, base + i, 0);
 
-fn copy_msg_step(i:int, st:int, src_off:int) -> int =
+fn copy_msg_step(st:int, i:int, src_off:int) -> int =
   wr_b(st, 70000 + i, ub(st, src_off + i));
 
-fn load_w_step(i:int, st:int, blk_off:int) -> int =
+fn load_w_step(st:int, i:int, blk_off:int) -> int =
   let o = blk_off + i * 4 in
   let v = (ub(st, o) << 24) | (ub(st, o + 1) << 16) | (ub(st, o + 2) << 8) | ub(st, o + 3) in
   w_set(st, i, v);
 
-fn expand_w_step(i:int, st:int) -> int =
+fn expand_w_step(st:int, i:int) -> int =
   let idx = 16 + i in
   let w15 = w_get(st, idx - 15) in
   let w2 = w_get(st, idx - 2) in
@@ -66,7 +66,7 @@ fn expand_w_step(i:int, st:int) -> int =
   let s1 = rotr32v(w2, 17) ^ rotr32v(w2, 19) ^ shr32v(w2, 10) in
   w_set(st, idx, u32v(w_get(st, idx - 16) + s0 + w_get(st, idx - 7) + s1));
 
-fn round_step(i:int, st:int) -> int =
+fn round_step(st:int, i:int) -> int =
   let a = gs_get(st, 110) in
   let b = gs_get(st, 111) in
   let c = gs_get(st, 112) in
@@ -85,13 +85,13 @@ fn round_step(i:int, st:int) -> int =
     gs_set(gs_set(gs_set(gs_set(st, 117, g), 116, f), 115, e), 114, u32v(d + t1)),
     113, c), 112, b), 111, a), 110, u32v(t1 + t2));
 
-fn copy_h_to_work(i:int, st:int) -> int =
+fn copy_h_to_work(st:int, i:int) -> int =
   gs_set(st, 110 + i, gs_get(st, 100 + i));
 
-fn add_work_to_h(i:int, st:int) -> int =
+fn add_work_to_h(st:int, i:int) -> int =
   gs_set(st, 100 + i, u32v(gs_get(st, 100 + i) + gs_get(st, 110 + i)));
 
-fn compress_block(blk:int, st:int) -> int =
+fn compress_block(st:int, blk:int) -> int =
   let off = 70000 + blk * 64 in
   let s1 = iterate(load_w_step, 16, st, off) in
   let s2 = iterate(expand_w_step, 48, s1) in
@@ -114,7 +114,7 @@ fn hex_nib(c:int) -> int =
   (c >= 97 && c <= 102) ? (c - 87) :
   (c >= 65 && c <= 70) ? (c - 55) : (0 - 1);
 
-fn cmp_hex_step(i:int, st:int, hex_off:int) -> int =
+fn cmp_hex_step(st:int, i:int, hex_off:int) -> int =
   let cur = gs_get(st, 9) in
   cur != 0 ? st :
   let nib = hex_nib(ub(st, hex_off + i)) in
@@ -159,7 +159,7 @@ fn emit_status(st:int, ok:int, id_off:int, id_len:int, alg_off:int, alg_len:int,
     out_ch(out_ch(out_ch(r1, 111), 108), 115) in
   flush_v(out_ch(s6, 10));
 
-fn find_tab_step(i:int, st:int, end:int) -> int =
+fn find_tab_step(st:int, i:int, end:int) -> int =
   let cur = gs_get(st, 30) in
   cur >= 0 ? st :
   let pos = gs_get(st, 31) + i in
@@ -205,7 +205,7 @@ fn process_line(st:int, ls:int, le:int) -> int =
     emit_status(s1, 0, ls, id_len, alg_off, alg_len, rc)
   );
 
-fn walk_step(i:int, st:int, end:int) -> int =
+fn walk_step(st:int, i:int, end:int) -> int =
   let pos = 4096 + i in
   pos >= end ? st :
   ub(st, pos) != 10 ? st :
@@ -213,7 +213,7 @@ fn walk_step(i:int, st:int, end:int) -> int =
   let s1 = process_line(st, ls, pos) in
   gs_set(s1, 2, pos + 1);
 
-fn read_all_v(i:int, acc:int, st:int) -> int =
+fn read_all_v(acc:int, i:int, st:int) -> int =
   let fd = gs_get(st, 20) in
   let rem = 65536 - acc in
   rem <= 0 ? acc :
