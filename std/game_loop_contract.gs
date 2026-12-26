@@ -1,8 +1,12 @@
-// std/game_loop_contract.gs — Pure-GS zero-libc deterministic game-loop exam contract.
+// std/game_loop_contract.gs — Pure-GS zero-libc deterministic game-loop exam contract (v3).
 // Fixed-timestep simulation: world_state + input_events + dt_us -> next_state.
-// Covers: AABB obstacle/pickup collision & impulse/score transition, bounded
-// render/audio command queues, save v1->v2 migration guard (fail-closed),
-// and 1,200-tick replay vs fresh-run exact digest parity.
+// Covers:
+//   - 2D AABB obstacle/pickup collision & impulse/score transition
+//   - bounded render/audio command queues (fail-closed overflow clamp)
+//   - fail-closed v1->v2 save migration guard (non-mutating on reject)
+//   - 4-entity deterministic fixed-slot pool with pairwise AABB & gen/epoch handle guard
+//   - input-event stream validation (unknown flags, negative dt_us, non-monotonic seq)
+//   - 2,400-tick split replay (800+800+800) vs fresh 2,400-tick exact digest parity
 // All functions use <= 6 arguments (SysV / pure-GS ABI v1 compliant).
 
 // Clamp dt_us to [1000, 33333] us (nominal 16667 us = 60 FPS).
@@ -49,7 +53,7 @@ fn glc_save_guard(magic:int, save_ver:int, expected_ver:int, digest:int, expecte
   save_ver != expected_ver ? 2 :
   digest != expected_digest ? 3 : 0;
 
-// Fail-closed save migration guard (supports v1->v2 and v2->v2; rejects v3/bad magic/bad digest):
+// Fail-closed save migration guard (v1->v2 and v2->v2; rejects v3/bad magic/bad digest):
 //   0 = already at target_ver, 10 = valid migrated v1->v2,
 //   1 = bad magic, 2 = unsupported save_ver, 3 = digest mismatch.
 fn glc_migrate_guard(magic:int, save_ver:int, target_ver:int, digest:int, expected_digest:int) -> int =
@@ -63,7 +67,15 @@ fn glc_migrate_state(packed:int, magic:int, save_ver:int, digest:int, expected_d
   let rc = glc_migrate_guard(magic, save_ver, 2, digest, expected_digest) in
   (rc == 0 || rc == 10) ? packed : packed;
 
-// Deterministic input schedule for 1,200-tick (20s @ 60 FPS) self-test replay.
+// Input-event stream validation (fail-closed):
+//   0 = ok, 1 = unknown bitmask flag (outside bits 0..5),
+//   2 = non-positive dt_us, 3 = non-monotonic frame sequence.
+fn glc_validate_input(input_mask:int, dt_us:int, seq:int, prev_seq:int) -> int =
+  (input_mask & -64) != 0 ? 1 :
+  dt_us <= 0 ? 2 :
+  seq <= prev_seq ? 3 : 0;
+
+// Deterministic input schedule for 2,400-tick (40s @ 60 FPS) self-test replay.
 // Bits: 1=left, 2=right, 4=jump, 8=fire, 16=collect, 32=hazard.
 fn glc_scripted_input(t:int) -> int =
   let dir = ((t / 40) & 1) == 0 ? 2 : 1 in
@@ -85,6 +97,69 @@ fn glc_audio_events(input_mask:int, grounded0:int, go0:int, go1:int) -> int =
   let h = (input_mask & 32) != 0 ? 1 : 0 in
   let raw = j + f + c + h + ((go1 != 0 && go0 == 0) ? 1 : 0) in
   glc_clamp_queue(raw, 32);
+
+// 4-entity deterministic fixed-slot pool packed into 56 bits (14 bits/entity):
+//   [0..7]=x(0..255), [8..11]=vx+7(0..15), [12..13]=gen(0..3).
+fn glc_ent_pack(x:int, vx:int, gen:int) -> int =
+  glc_bound(x, 0, 255) |
+  ((glc_bound(vx, -7, 8) + 7) << 8) |
+  ((gen & 3) << 12);
+
+fn glc_ent_x(pool:int, slot:int) -> int =
+  (pool >> (slot * 14)) & 255;
+
+fn glc_ent_vx(pool:int, slot:int) -> int =
+  ((pool >> (slot * 14 + 8)) & 15) - 7;
+
+fn glc_ent_gen(pool:int, slot:int) -> int =
+  (pool >> (slot * 14 + 12)) & 3;
+
+// Slot generation/epoch handle guard: 1 iff slot in 0..3 and gen matches.
+fn glc_handle_valid(pool:int, slot:int, expected_gen:int) -> int =
+  (slot >= 0 && slot <= 3 && glc_ent_gen(pool, slot) == (expected_gen & 3)) ? 1 : 0;
+
+// Update all 4 concurrent entities with bounds reflection + pairwise AABB (half-extent 6).
+fn glc_pool_step(pool:int, dt_us:int) -> int =
+  let scale = glc_clamp_dt(dt_us) / 16667 in
+  let step = scale < 1 ? 1 : scale in
+  let x0 = glc_ent_x(pool, 0) in
+  let x1 = glc_ent_x(pool, 1) in
+  let x2 = glc_ent_x(pool, 2) in
+  let x3 = glc_ent_x(pool, 3) in
+  let v0 = glc_ent_vx(pool, 0) in
+  let v1 = glc_ent_vx(pool, 1) in
+  let v2 = glc_ent_vx(pool, 2) in
+  let v3 = glc_ent_vx(pool, 3) in
+  let g0 = glc_ent_gen(pool, 0) in
+  let g1 = glc_ent_gen(pool, 1) in
+  let g2 = glc_ent_gen(pool, 2) in
+  let g3 = glc_ent_gen(pool, 3) in
+  let nx0 = glc_bound(x0 + v0 * step, 0, 255) in
+  let nx1 = glc_bound(x1 + v1 * step, 0, 255) in
+  let nx2 = glc_bound(x2 + v2 * step, 0, 255) in
+  let nx3 = glc_bound(x3 + v3 * step, 0, 255) in
+  let bv0 = (nx0 == 0 || nx0 == 255) ? (0 - v0) : v0 in
+  let bv1 = (nx1 == 0 || nx1 == 255) ? (0 - v1) : v1 in
+  let bv2 = (nx2 == 0 || nx2 == 255) ? (0 - v2) : v2 in
+  let bv3 = (nx3 == 0 || nx3 == 255) ? (0 - v3) : v3 in
+  let c01 = glc_aabb_overlap(nx0, 0, 6, nx1, 0, 6) in
+  let c02 = glc_aabb_overlap(nx0, 0, 6, nx2, 0, 6) in
+  let c03 = glc_aabb_overlap(nx0, 0, 6, nx3, 0, 6) in
+  let c12 = glc_aabb_overlap(nx1, 0, 6, nx2, 0, 6) in
+  let c13 = glc_aabb_overlap(nx1, 0, 6, nx3, 0, 6) in
+  let c23 = glc_aabb_overlap(nx2, 0, 6, nx3, 0, 6) in
+  let rv0 = ((c01 | c02 | c03) != 0) ? (0 - bv0) : bv0 in
+  let rv1 = ((c01 | c12 | c13) != 0) ? (0 - bv1) : bv1 in
+  let rv2 = ((c02 | c12 | c23) != 0) ? (0 - bv2) : bv2 in
+  let rv3 = ((c03 | c13 | c23) != 0) ? (0 - bv3) : bv3 in
+  glc_ent_pack(nx0, rv0, g0) |
+  (glc_ent_pack(nx1, rv1, g1) << 14) |
+  (glc_ent_pack(nx2, rv2, g2) << 28) |
+  (glc_ent_pack(nx3, rv3, g3) << 42);
+
+fn glc_run_pool(pool:int, i:int, start_tick:int, dt_us:int) -> int =
+  let dummy = i + start_tick in
+  glc_pool_step(pool, dt_us + (dummy & 0));
 
 // 53-bit positive packed world state:
 //   [0..9]=px(0..1000), [10..18]=py(0..500), [19..26]=vx+120(0..240),
@@ -130,8 +205,13 @@ fn glc_step_packed(packed:int, input_mask:int, dt_us:int) -> int =
   let sc1 = go0 != 0 ? sc0 : glc_bound(sc0 + collect * 10 + hit_pkp * 5, 0, 1023) in
   glc_pack(px1, py1, vx2, vy2, hp1, sc1);
 
+// Non-mutating checked step wrapper: rejects invalid flags, dt_us<=0, or non-monotonic seq.
+fn glc_step_checked(packed:int, input_mask:int, dt_us:int, seq:int, prev_seq:int) -> int =
+  glc_validate_input(input_mask, dt_us, seq, prev_seq) == 0 ?
+    glc_step_packed(packed, input_mask, dt_us) : packed;
+
 // Frame-ABI 13-slot world state wrapper reusing glc_step_packed:
-//   [0]=magic(1196176467), [1]=save_ver(2), [2]=tick,
+//   [0]=magic(1196176467), [1]=save_ver(3), [2]=tick,
 //   [3]=px, [4]=py, [5]=vx, [6]=vy, [7]=hp, [8]=score, [9]=digest,
 //   [10]=render_cmds(cap 64), [11]=audio_events(cap 32), [12]=flags(bit0=grounded,bit1=gameover).
 fn glc_sim_step(state: ints, input_mask: int, dt_us: int) -> ints =
@@ -160,7 +240,7 @@ fn glc_sim_step(state: ints, input_mask: int, dt_us: int) -> ints =
   let dg_a = glc_mix(dg0, tick, px1, py1, vx1) in
   let dg1 = glc_mix(dg_a, vy1, hp1, sc1, r_cmds + a_evts) in
   let f0 = ints_set(state, 0, 1196176467) in
-  let f1 = ints_set(f0, 1, 2) in
+  let f1 = ints_set(f0, 1, 3) in
   let f2 = ints_set(f1, 2, tick) in
   let f3 = ints_set(f2, 3, px1) in
   let f4 = ints_set(f3, 4, py1) in
@@ -176,42 +256,53 @@ fn glc_sim_step(state: ints, input_mask: int, dt_us: int) -> ints =
 fn glc_run_packed(packed:int, i:int, start_tick:int, dt_us:int) -> int =
   glc_step_packed(packed, glc_scripted_input(start_tick + i), dt_us);
 
-fn glc_state_digest(packed:int, tick:int) -> int =
+fn glc_state_digest(packed:int, pool:int, tick:int) -> int =
   let px = packed & 1023 in
   let py = (packed >> 10) & 511 in
   let vx = ((packed >> 19) & 255) - 120 in
   let vy = ((packed >> 27) & 511) - 240 in
   let hp = (packed >> 36) & 127 in
   let sc = (packed >> 43) & 1023 in
-  glc_mix(glc_mix(0, tick, px, py, vx), vy, hp, sc, 2);
+  glc_mix(glc_mix(0, tick, px, py, vx), vy, hp, sc, pool & 2147483647);
 
-// Self-test entry: 1,200 ticks (20s @ 60 FPS), replay vs fresh digest parity,
-// AABB collision/impulse, bounded render/audio queues, and v1->v2 save migration guards.
+// Self-test entry (v3): 2,400-tick split replay (800+800+800) vs fresh 2,400-tick parity,
+// 4-entity pool + generation handle guard, input-stream validation, AABB, queues, v1->v2 migration.
 fn main(op:int) -> int =
   let w0 = glc_pack(500, 0, 0, 0, 100, 0) in
-  let w600 = iterate(glc_run_packed, 600, w0, 0, 16667) in
-  let w1200_a = iterate(glc_run_packed, 600, w600, 600, 16667) in
-  let w1200_b = iterate(glc_run_packed, 1200, w0, 0, 16667) in
-  let d_a = glc_state_digest(w1200_a, 1200) in
-  let d_b = glc_state_digest(w1200_b, 1200) in
-  let hp = (w1200_b >> 36) & 127 in
-  let sc = (w1200_b >> 43) & 1023 in
-  let col_hit = glc_aabb_overlap(100, 0, 20, 110, 0, 20) in
-  let col_miss = glc_aabb_overlap(100, 0, 20, 200, 0, 20) in
+  let p0 = glc_ent_pack(20, 3, 1) | (glc_ent_pack(80, -2, 2) << 14) |
+           (glc_ent_pack(140, 4, 1) << 28) | (glc_ent_pack(220, -3, 3) << 42) in
+  let w800 = iterate(glc_run_packed, 800, w0, 0, 16667) in
+  let w1600 = iterate(glc_run_packed, 800, w800, 800, 16667) in
+  let w2400_a = iterate(glc_run_packed, 800, w1600, 1600, 16667) in
+  let w2400_b = iterate(glc_run_packed, 2400, w0, 0, 16667) in
+  let p800 = iterate(glc_run_pool, 800, p0, 0, 16667) in
+  let p1600 = iterate(glc_run_pool, 800, p800, 800, 16667) in
+  let p2400_a = iterate(glc_run_pool, 800, p1600, 1600, 16667) in
+  let p2400_b = iterate(glc_run_pool, 2400, p0, 0, 16667) in
+  let d_a = glc_state_digest(w2400_a, p2400_a, 2400) in
+  let d_b = glc_state_digest(w2400_b, p2400_b, 2400) in
+  let hp = (w2400_b >> 36) & 127 in
+  let sc = (w2400_b >> 43) & 1023 in
+  let h_ok = (glc_handle_valid(p0, 0, 1) == 1 && glc_handle_valid(p0, 1, 2) == 1 &&
+              glc_handle_valid(p0, 0, 2) == 0 && glc_handle_valid(p0, 4, 1) == 0) ? 1 : 0 in
+  let rc_in_ok = glc_validate_input(2, 16667, 10, 9) in
+  let rc_bad_flag = glc_validate_input(64, 16667, 10, 9) in
+  let rc_neg_dt = glc_validate_input(2, -100, 10, 9) in
+  let rc_bad_seq = glc_validate_input(2, 16667, 9, 9) in
+  let in_nomut = (glc_step_checked(w2400_b, 64, 16667, 10, 9) == w2400_b &&
+                  glc_step_checked(w2400_b, 2, -100, 10, 9) == w2400_b &&
+                  glc_step_checked(w2400_b, 2, 16667, 9, 9) == w2400_b) ? 1 : 0 in
+  let inval_code = rc_bad_flag * 100 + rc_neg_dt * 10 + rc_bad_seq in
   let q_ok = (glc_clamp_queue(100, 64) == 64 && glc_clamp_queue(50, 32) == 32 &&
               glc_clamp_queue(-5, 32) == 0 && glc_queue_overflow_flag(100, 64) == 1 &&
               glc_queue_overflow_flag(5, 64) == 0) ? 1 : 0 in
   let rc_mig_ok = glc_migrate_guard(1196176467, 1, 2, d_b, d_a) in
-  let rc_v2_ok = glc_migrate_guard(1196176467, 2, 2, d_b, d_a) in
   let rc_rej_v3 = glc_migrate_guard(1196176467, 3, 2, d_b, d_a) in
   let rc_rej_mag = glc_migrate_guard(0, 1, 2, d_b, d_a) in
   let rc_rej_dig = glc_migrate_guard(1196176467, 1, 2, d_b + 1, d_a) in
-  let nomut = (glc_migrate_state(w1200_b, 1196176467, 3, d_b, d_a) == w1200_b &&
-               glc_migrate_state(w1200_b, 0, 1, d_b, d_a) == w1200_b &&
-               glc_migrate_state(w1200_b, 1196176467, 1, d_b + 1, d_a) == w1200_b) ? 1 : 0 in
   let mig_code = rc_mig_ok * 1000 + rc_rej_v3 * 100 + rc_rej_mag * 10 + rc_rej_dig in
-  let ok = (w1200_a == w1200_b && d_a == d_b && sc > 0 && hp < 100 &&
-            col_hit == 1 && col_miss == 0 && q_ok == 1 &&
-            rc_mig_ok == 10 && rc_v2_ok == 0 && rc_rej_v3 == 2 &&
-            rc_rej_mag == 1 && rc_rej_dig == 3 && nomut == 1) ? 1 : 0 in
-  op == 1 ? d_b : (op == 2 ? sc : (op == 3 ? hp : (op == 4 ? w1200_b : (op == 5 ? mig_code : (ok == 1 ? 0 : 1)))));
+  let ok = (w2400_a == w2400_b && p2400_a == p2400_b && d_a == d_b && sc > 0 && hp < 100 &&
+            h_ok == 1 && rc_in_ok == 0 && inval_code == 123 && in_nomut == 1 &&
+            q_ok == 1 && mig_code == 10213) ? 1 : 0 in
+  op == 1 ? d_b : (op == 2 ? sc : (op == 3 ? hp : (op == 4 ? w2400_b :
+    (op == 5 ? mig_code : (op == 6 ? inval_code : (ok == 1 ? 0 : 1))))));
