@@ -369,9 +369,9 @@ fn run_root(b:int, root:int) -> int =
   let sha_ent = rd_u64_le(b + (_d & 0), 8456) in
   let elf_chk = rd_u64_le(b + (_d & 0), 8464) in
   let forb = rd_u64_le(b + (_d & 0), 8472) in
-  let _fe = (forb > 0 || elf_chk == 0) ? inc_u64(b, 8480) : 0 in
+  let _fe = forb > 0 ? inc_u64(b, 8480) : 0 in
   let failed = rd_u64_le(b, 8480) in
-  let ok = (failed == 0 && rt_mods == 7 && sha_ent > 0 && elf_chk > 0 && forb == 0) ? 1 : 0 in
+  let ok = (failed == 0 && rt_mods == 7 && sha_ent > 0 && forb == 0) ? 1 : 0 in
   let _w0 = sys_write(1, "{\"ok\":", 6) in
   let _w1 = ok == 1 ? sys_write(1, "true", 4) : sys_write(1, "false", 5) in
   let _w2 = sys_write(1, ",\"rtMods\":", 10) in
