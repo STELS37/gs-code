@@ -71,12 +71,24 @@ fn cc_arg_register(i:int) -> int
   ensures result==(i==0 ? 7 : i==1 ? 6 : i==2 ? 2 : i==3 ? 1 : i==4 ? 8 : 9);
 
 fn cc_guard_frame(arity:int) -> int
-  ensures result==(arity==0 ? 0 : arity<=2 ? 16 : arity<=4 ? 32 : 48);
+  ensures result==(arity<=0 ? 0 : (((arity+1)/2)*16));
+
+fn cc_arg_stack_offset(arity:int,i:int) -> int
+  ensures result==(i<6 ? 8*i : cc_guard_frame(arity)+8+8*(i-6));
 
 fn cc_arg_access(s:ints,i:int,load:bool) -> ints
   ensures ints_len(result)==ints_len(s)
   = let r=cc_arg_register(i) in
     xc_put(xc_put4(s,xc_rex(r,4),load ? 139 : 137,68+8*xc_low(r),36),8*i);
+
+fn cc_arg_access_ext(s:ints,i:int,arity:int,load:bool) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = i<6 ? cc_arg_access(s,i,load) :
+    let off=cc_arg_stack_offset(arity,i),s1=xc_put4(s,xc_rex(11,4),load ? 139 : 137,off<=127 ? 92 : 156,36) in
+      off<=127 ? xc_put(s1,off) : xc_u32(s1,off);
+
+fn cc_diag_severity_code(sev:int) -> int
+  ensures result==(sev==0 ? 105 : sev==1 ? 119 : 101);
 
 fn cc_computed_prefix(s:ints,raw:int,len:int,arity:int) -> ints
   ensures ints_len(result)==ints_len(s)

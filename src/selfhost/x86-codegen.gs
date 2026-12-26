@@ -38,7 +38,7 @@ fn xc_argument(r:int) -> bool
 fn xc_arity(op:int) -> int
   ensures result==(op==1 || op==2 || op==17 || op==18 ? 0 :
     op==6 || op==15 ? 1 : op==16 ? 3 : op==42 || op==43 || op==51 || op==52 ? 4 :
-    op>=3 && op<=14 ? 2 : -1);
+    (op>=3 && op<=14) || op==19 || op==20 ? 2 : -1);
 
 fn xc_mark(s:ints,id:int,consumer:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -155,11 +155,23 @@ fn xc_test(s:ints,r:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = xc_inc(xc_put3(s,xc_rex(r,r),133,xc_modrm(r,r)),5);
 
+fn xc_idiv_op(s:ints,op:int,dst:int,src:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let divr=(src==0 || src==2) ? 10 : src,
+      s0=(src==0 || src==2) ? xc_mov(s,10,src) : s,
+      s1=xc_mov(s0,0,dst),
+      s2=xc_put2(xc_put2(xc_test(s1,divr),117,2),15,11),
+      s3=xc_put4(xc_put2(xc_put4(xc_put4(s2,xc_rex(0,divr),131,248+xc_low(divr),255),117,15),73,184),0,0),
+      s4=xc_put2(xc_put2(xc_put3(xc_put4(xc_put4(xc_put2(s3,0,0),0,0),0,128),76,57,192),117,2),15,11),
+      s5=xc_inc(xc_inc(xc_put3(xc_put2(s4,72,153),xc_rex(0,divr),247,248+xc_low(divr)),5),5) in
+    xc_mov(s5,dst,op==19 ? 0 : 2);
+
 fn xc_scalar_op(s:ints,op:int,dst:int,src:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = op<=6 ? xc_arithmetic(s,op,dst,src) :
     op<=12 ? xc_setcc(xc_inc(xc_put3(s,xc_rex(src,dst),57,xc_modrm(src,dst)),5),dst,xc_cc(op)) :
     op<=14 ? xc_inc(xc_put3(s,xc_rex(src,dst),op==13 ? 33 : 9,xc_modrm(src,dst)),5) :
+    op==19 || op==20 ? xc_idiv_op(s,op,dst,src) :
     xc_setcc(xc_test(s,dst),dst,148);
 
 fn xc_bool_literal(s:ints,dst:int,value:int) -> ints
@@ -215,7 +227,7 @@ fn xc_after_release(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int,x:in
   = let dst=xc_last(s,id)==n+1 ? 0 : xc_choose(s,x-1,arity==2 && a!=b && y>0 ? y-1 : -1),
       src=arity==2 && a==b ? dst : y>0 ? y-1 : 10 in
     xc_save(op==2 ? xc_literal(s,g,id,dst) :
-      op>=17 ? xc_bool_literal(s,dst,op-17) :
+      op==17 || op==18 ? xc_bool_literal(s,dst,op-17) :
       xc_scalar_op(arity==2 && a!=b && y<0 ?
         xc_load(xc_load(s,dst,x),10,y) :
         xc_load(s,dst,x),op,dst,src),n,id,dst);
