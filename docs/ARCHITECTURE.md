@@ -1,3 +1,5 @@
+> **DEPRECATION NOTICE (GS Core v2, 2026-12-26):** This historical document contains legacy benchmark and runtime references. For current LLM-facing language rules, register ABI, and live native CLI commands, use [`docs/LLM_SPEC.md`](LLM_SPEC.md).
+
 # GS Code Architecture (Pure-GS Zero-Libc Core v2)
 
 GS Code is a self-hosted, deterministic, zero-libc systems language and agent-native execution platform. Every production binary compiles to a static Linux ELF64 executable (`PT_INTERP=0`, `PT_DYNAMIC=0`, `DT_NEEDED=0`) with reproducible bit-exact builds (`DET=2/2`) and capability-enforced `effect(...)` sandboxing.
