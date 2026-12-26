@@ -1671,9 +1671,29 @@ fn ev_handle_mtu_reap(b:int, sid:int, seq:int, flags:int) -> int =
   let r3 = wr16be(r2, 3854, rd64(r2, 4040) & 65535) in
   mux_send_frame(r3, 19, sid, seq, 8, 3848);
 
+// ---- Mission 4.4 Multi-Stream Priority Fairness & Backpressure Audit (ftype=20) ----
+//   4048 = prio_high_ok (accepted frames on lanes 0/1)
+//   4056 = prio_low_ok  (accepted frames on lanes 2/3)
+//   4064 = bp_events    (backpressure ftype=8 events across MTU/lane/pad)
+//   4072 = bp_recovered (high-priority frames accepted after a backpressure event)
+effect(mmap)
+fn mtu_step_up(cap:int) -> int =
+  cap == 0 ? 1024 : (cap < 512 ? 512 : 1024);
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_fairness_audit(b:int, sid:int, seq:int, flags:int) -> int =
+  let b0 = (flags & 1) != 0 ? wr64(wr64(wr64(wr64(b, 4048, 0), 4056, 0), 4064, 0), 4072, 0) : b in
+  let b1 = (flags & 2) != 0 ? wr64(b0, 4016, mtu_step_up(rd64(b0, 4016))) : b0 in
+  let r0 = wr16be(b1, 3848, rd64(b1, 4048) & 65535) in
+  let r1 = wr16be(r0, 3850, rd64(r0, 4056) & 65535) in
+  let r2 = wr16be(r1, 3852, rd64(r1, 4064) & 65535) in
+  let r3 = wr16be(r2, 3854, rd64(r2, 4072) & 65535) in
+  mux_send_frame(r3, 20, sid, seq, 8, 3848);
+
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  ftype == 20 ? ev_handle_fairness_audit(b_ev, sid, seq, flags) : (
   ftype == 19 ? ev_handle_mtu_reap(b_ev, sid, seq, flags) : (
   ftype == 18 ? ev_handle_policy_matrix(b_ev, sid, seq, flags) : (
   ftype == 17 ? ev_handle_accept_gate(b_ev, sid, seq, flags) : (
@@ -1685,7 +1705,7 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
         let mtu_cap = rd64(b_ev, 4016) in
         (mtu_cap > 0 && plen > mtu_cap) ? (
           let bm0 = wr64(wr64(b_ev, 4024, rd64(b_ev, 4024) + 1), 4016, mtu_step_down(mtu_cap)) in
-          let bm1 = wr64(bm0, 3832, rd64(bm0, 3832) + 1) in
+          let bm1 = wr64(wr64(bm0, 3832, rd64(bm0, 3832) + 1), 4064, rd64(bm0, 4064) + 1) in
           mux_send_frame(bm1, 8, t_sid, seq, 0, 32780)
         ) : (
         let l_on = (rd64(b_ev, 3984) & 1) != 0 ? 1 : 0 in
@@ -1694,7 +1714,7 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
         let l_used = rd64(b_ev, 3880 + tid * 8) in
         (l_on == 1 && l_used + plen > l_cap) ? (
           let bd0 = wr64(wr64(b_ev, 3912 + tid * 8, rd64(b_ev, 3912 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
-          let bd1 = policy_total_drops(bd0) >= 2 ? policy_enter_degraded(bd0) : bd0 in
+          let bd1 = wr64(policy_total_drops(bd0) >= 2 ? policy_enter_degraded(bd0) : bd0, 4064, rd64(bd0, 4064) + 1) in
           mux_send_frame(bd1, 8, t_sid, seq, 0, 32780)
         ) : (
           let tb = rd64(b_ev, 3712 + tid * 8) in
@@ -1703,7 +1723,9 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
             mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
           ) : (
             let bl0 = wr64(b_ev, 3880 + tid * 8, l_used + plen) in
-            let bl = (rd64(bl0, 3968) == 1) ? wr64(bl0, 3992, rd64(bl0, 3992) + 1) : bl0 in
+            let bl_p = tid < 2 ? wr64(bl0, 4048, rd64(bl0, 4048) + 1) : wr64(bl0, 4056, rd64(bl0, 4056) + 1) in
+            let bl_r = (tid < 2 && rd64(bl_p, 4064) > 0) ? wr64(bl_p, 4072, rd64(bl_p, 4072) + 1) : bl_p in
+            let bl = (rd64(bl_r, 3968) == 1) ? wr64(bl_r, 3992, rd64(bl_r, 3992) + 1) : bl_r in
             let ba = ev_mark_mask(wr64(wr64(bl, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(bl, 3776 + tid * 8) + plen), 8) in
             let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
             ftype == 5 ? wr64(br, 3840, 3) : br
@@ -1716,7 +1738,7 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
         ftype == 5 ? wr64(br, 3840, 3) : br
       )
     )
-  ))));
+  )))));
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
