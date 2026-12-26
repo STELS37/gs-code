@@ -7,7 +7,7 @@ ListenStream=/run/gsd/gsd.sock
 SocketMode=0660
 SocketUser=root
 SocketGroup=root
-RemoveOnStop=true
+RemoveOnStop=false
 Backlog=256
 
 [Install]

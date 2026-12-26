@@ -1,19 +1,24 @@
 [Unit]
 Description=GS Swarm Daemon (zero-libc resident write-path)
-Requires=gsd.socket
-After=gsd.socket
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/gsd --socket /run/gsd/gsd.sock --wal /var/lib/gsd/gsd.wal --max-clients 1024
+ExecStart=/usr/local/libexec/gs/gsd.elf --xnode
 ExecStop=/bin/kill -TERM $MAINPID
 KillSignal=SIGTERM
 SuccessExitStatus=0 143
 TimeoutStopSec=5
-Restart=on-failure
+Restart=always
 RestartSec=1
 RuntimeDirectory=gsd
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
 StateDirectory=gsd
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
