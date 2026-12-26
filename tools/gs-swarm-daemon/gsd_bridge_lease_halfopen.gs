@@ -322,11 +322,32 @@ effect(mmap) fn bl_parse_ws_connect(req:int, n:int) -> int =
 
 // Handle one accepted connection synchronously: read req -> emit HTTP 101 -> fast-drop or lease.
 // Returns: 0 = fast-dropped probe (0 slots used), 1 = valid device leased & released, <0 = error.
+effect(mmap, write) fn bl_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = bl_get_u64(wctx, 32) in
+  let off = bl_get_u64(wctx, 24) in
+  let total = bl_get_u64(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = bl_get_u64(wctx, 0) in
+    let buf = bl_get_u64(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = bl_put_u64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = bl_put_u64(wctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn bl_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = bl_put_u64(wctx, 0, fd) + bl_put_u64(wctx, 8, buf) + bl_put_u64(wctx, 16, total) + bl_put_u64(wctx, 24, 0) + bl_put_u64(wctx, 32, 0) in
+    let _n = iterate(bl_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = bl_get_u64(wctx, 32) in
+    let off = bl_get_u64(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
+
 effect(mmap, read, write, close) fn bl_handle_ws_conn(tbl:int, cfd:int, buf:int, resp:int) -> int =
   let rn = sys_read(cfd, buf, 64) in
   rn <= 0 ? (let cl = sys_close(cfd) in -1 + (cl & 0)) : (
     let rlen = bl_fill_http_101(resp) in
-    let wn = sys_write(cfd, resp, rlen) in
+    let wn = bl_write_all(tbl + 4000, cfd, resp, rlen) in
     let pk = bl_parse_ws_connect(buf, rn) in
     let dev_id = pk >> 1 in
     let has_auth = pk & 1 in
@@ -544,9 +565,9 @@ effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, bu
   let ufd = sys_socket(2, 1, 0) in
   let _to = ufd >= 0 ? bl_set_sock_timeouts(ufd, tv, 0, 500000) : -1 in
   let rc = ufd >= 0 ? sys_connect(ufd, sa_up, 16) : -1 in
-  let uw = rc == 0 ? sys_write(ufd, buf, rn) : -1 in
+  let uw = rc == 0 ? bl_write_all(tv + 1120, ufd, buf, rn) : -1 in
   let ur = uw == rn ? sys_read(ufd, buf + 256, 256) : -1 in
-  let cw = ur > 0 ? sys_write(cfd, buf + 256, ur) : -1 in
+  let cw = ur > 0 ? bl_write_all(tv + 1120, cfd, buf + 256, ur) : -1 in
   let cl0 = ufd >= 0 ? sys_close(ufd) : 0 in
   let cl1 = sys_close(cfd) in
   (cw == ur && ur > 0) ? (1 + ((cl0 + cl1) & 0)) : (-1 + ((cl0 + cl1) & 0));
@@ -576,7 +597,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
         let is_get = (rn >= 4 && bl_ub(rxbuf, 0) == 71 && bl_ub(rxbuf, 1) == 69 && bl_ub(rxbuf, 2) == 84 && bl_ub(rxbuf, 3) == 32) ? 1 : 0 in
         is_get == 1 ? (
           let rlen = bl_fill_http_101(resp) in
-          let wn = sys_write(cfd, resp, rlen) in
+          let wn = bl_write_all(tbl + 4000, cfd, resp, rlen) in
           let pk = bl_parse_ws_connect(rxbuf, rn) in
           let dev_id = pk >> 1 in
           let has_auth = pk & 1 in

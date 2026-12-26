@@ -356,7 +356,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
           let rn = sys_read(cfd + (_so & 0), req_buf, 4000) in
           rn <= 0 ? (sys_close(cfd) & 0) : (
             gp_is_quit(req_buf, rn) == 1 ? (
-              let qw = sys_write(cfd, rep_buf + ((gp_put_u8(rep_buf,0,66)+gp_put_u8(rep_buf,1,89)+gp_put_u8(rep_buf,2,69)+gp_put_u8(rep_buf,3,10)) & 0), 4) in
+              let qw = gp_write_all(aux_ctx, cfd, rep_buf + ((gp_put_u8(rep_buf,0,66)+gp_put_u8(rep_buf,1,89)+gp_put_u8(rep_buf,2,69)+gp_put_u8(rep_buf,3,10)) & 0), 4) in
               let qc = sys_close(cfd) in
               let sf = gp_put_u64_le(sctx, 72, 1) in
               1 + ((qw + qc + sf) & 0)
@@ -364,7 +364,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
             gp_is_compact(req_buf, rn) == 1 ? (
               let ccnt = gp_compact_wal(sctx, gp_get_u64_le(sctx, 128), gp_get_u64_le(sctx, 136)) in
               let rlen = gp_fmt_compact_reply(rep_buf, ccnt, num_tmp, aux_ctx) in
-              let cw = sys_write(cfd, rep_buf, rlen) in
+              let cw = gp_write_all(aux_ctx, cfd, rep_buf, rlen) in
               let cc = sys_close(cfd) in
               (cw + cc) & 0
             ) : (
@@ -372,7 +372,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
               let bad_frame = (rn >= 4000 || gp_get_u8(req_buf, rn - 1) != 10 || pseq < 0) ? 1 : 0 in
               bad_frame == 1 ? (
                 let bf = gp_fmt_bad_frame(rep_buf) in
-                let wr = sys_write(cfd, rep_buf + bf, 14) in
+                let wr = gp_write_all(aux_ctx, cfd, rep_buf + bf, 14) in
                 let cc = sys_close(cfd) in
                 (wr + cc) & 0
               ) : (
@@ -390,7 +390,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
                 let seq = gp_get_u64_le(sctx, 64) + 1 in
                 let sqw = gp_put_u64_le(sctx, 64, seq) in
                 let rlen = gp_fmt_reply(rep_buf, is_dup, pseq, num_tmp, aux_ctx) in
-                let wr = sys_write(cfd, rep_buf, rlen) in
+                let wr = gp_write_all(aux_ctx, cfd, rep_buf, rlen) in
                 let cc = sys_close(cfd) in
                 (wr_wal + sqw + wr + cc) & 0
               )
@@ -399,6 +399,27 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
         )
       )
     )
+  );
+
+effect(mmap, write) fn gp_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = gp_get_u64_le(wctx, 32) in
+  let off = gp_get_u64_le(wctx, 24) in
+  let total = gp_get_u64_le(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = gp_get_u64_le(wctx, 0) in
+    let buf = gp_get_u64_le(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = gp_put_u64_le(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gp_put_u64_le(wctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn gp_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = gp_put_u64_le(wctx, 0, fd) + gp_put_u64_le(wctx, 8, buf) + gp_put_u64_le(wctx, 16, total) + gp_put_u64_le(wctx, 24, 0) + gp_put_u64_le(wctx, 32, 0) in
+    let _n = iterate(gp_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = gp_get_u64_le(wctx, 32) in
+    let off = gp_get_u64_le(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
 effect(mmap) fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);

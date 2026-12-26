@@ -105,6 +105,27 @@ effect(mmap) fn m_find_nul_step(found:int, idx:int, ctx:int) -> int =
     pos >= clen ? clen : (m_g8(m_g64(ctx, 0), pos) == 0 ? pos : (0 - 1))
   );
 
+effect(mmap, write) fn m_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = m_g64(wctx, 32) in
+  let off = m_g64(wctx, 24) in
+  let total = m_g64(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = m_g64(wctx, 0) in
+    let buf = m_g64(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = m_u64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = m_u64(wctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn m_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = m_u64(wctx, 0, fd) + m_u64(wctx, 8, buf) + m_u64(wctx, 16, total) + m_u64(wctx, 24, 0) + m_u64(wctx, 32, 0) in
+    let _n = iterate(m_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = m_g64(wctx, 32) in
+    let off = m_g64(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
+
 effect(mmap, net_tcp, fs_rw, read, write, close) fn m_handle_client(cfd:int, req_buf:int, rep_buf:int) -> int =
   let n = sys_read(cfd, req_buf, 4096) in
   n <= 0 ? (
@@ -113,7 +134,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close) fn m_handle_client(cfd:int, req
   ) : (
     let code = m_classify(req_buf, n) in
     let rlen = m_write_reply(rep_buf, code) in
-    let _w = sys_write(cfd, rep_buf, rlen) in
+    let _w = m_write_all(req_buf, cfd, rep_buf, rlen) in
     let _c = sys_close(cfd) in
     (code == 5 ? 1 : 0) + ((_w + _c) & 0)
   );

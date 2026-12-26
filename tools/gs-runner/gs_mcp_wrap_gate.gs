@@ -83,13 +83,34 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_mcp(b:int, req:int, rlen:int, out:int, c
     sys_exit(127 + ((_d0 + _d1 + _c1 + _ex) & 0))
   ) : (
     let _c0 = sys_close(in_r) + sys_close(out_w) in
-    let _wr = sys_write(in_w, req, rlen) in
+    let _wr = wg_write_all(p_out + 16, in_w, req, rlen) in
     let _cw = sys_close(in_w) in
     let n = drain_fd(out_r, out, cap) in
     let _cr = sys_close(out_r) in
     let _z = w23_gs_mcp_wrap_gate_1f58ce_sset(b + 0, 0, 0) in
     let _w4 = sys_wait4(pid, b + 0, 0, 0) in
     n + ((_c0 + _wr + _cw + _cr + _z + _w4) & 0)
+  );
+
+effect(mmap, write) fn wg_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 4) in
+  let off = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 3) in
+  let total = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 2) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 0) in
+    let buf = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 1) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 3, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 4, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn wg_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let _i = w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 0, fd) + w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 1, buf) + w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 2, total) + w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 3, 0) + w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 4, 0) in
+    let _n = iterate(wg_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 4) in
+    let off = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 3) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
 effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
