@@ -443,3 +443,25 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `405,578` B, SHA-256 `e1ffbb38aec5202703e1e1466ae31e736d8026d51de58bbe0672ce36f207d214`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5294`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.456s`), `RUN1_RC=0` (`0.419s`), 2-run stdout SHA-256 parity `64fff4cbaa1c9c8bda6dd8e021c7feb2b2ead55f2f0183ebfc6fc49d091463c3`.
 - **Region Result ABI (`s[7936..8201]`)**: `ok=1`, `passed=248/248`, `last_fail=0`, `g1..g13=1`, `magic=0x5431334f` (`"T13O"`).
+
+## Phase 2.5o — `0-RTT` Anti-Replay Ticket-Age Skew Window, Post-Handshake Auth & `edge-proxy` Keep-Alive Recycling (`268/268 PASS`)
+
+Extends `tls13_core_p25n_gate.gs` (`248/248 PASS`, `13e45e42`) with `tls13_core_p25o_gate.gs` (`80,325` B, `268/268 PASS`, `magic=0x54313350` `"T13P"`):
+
+- **Checks 249–255 (`g14a` — `0-RTT` Anti-Replay Strike-Register & Obfuscated Ticket-Age Skew Window)**: accepts `|delta_age| <= 10s` (`10000` ms) including exact `+/-10s` boundaries; rejects oversized skew (`+/-10001` ms), expired tickets (`>7d` / `604800000` ms), strike-register replays, negative age, and zero lifetime with fallback to `1-RTT`; distinct ticket bits remain accepted after prior registration.
+- **Checks 256–262 (`g14b` — Post-Handshake Authentication, RFC 8446 §4.6.2)**: accepts matching `CertificateRequest` + `certificate_request_context` echo and clears `pending`; rejects unprompted `Certificate` (`pending=0`), pre-`1-RTT` `Certificate`, and duplicate `Certificate` after consumption with alert `10` (`unexpected_message`); rejects 1-bit flipped context echo (plus live `hmac_to` transcript divergence) and length mismatch with alert `47` (`illegal_parameter`).
+- **Checks 263–268 (`g14c` — `edge-proxy` Keep-Alive Idle Timeout & Max-Requests-Per-Conn Recycling)**: keeps connection alive (`200`, no `Connection: close`, no `close_notify`) within idle timeout and request limit; triggers `Connection: close` + clean `close_notify` at idle timeout (`>= timeout_ms`) and exact `max_reqs` boundary (`200`); rejects over-limit (`429`) and invalid negative/zero parameters (`400`, fail-closed); verifies sequential recycling `1->2->3`.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25o_gate.gs \
+  .gs-cache/cas/tls13_core_p25o_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `414,554` B, SHA-256 `4d651746111ddd4ac1a17ec33928f422017ef0a310c1d1edb016da8da337b21f`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=7190`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.573s`), `RUN1_RC=0` (`0.454s`), 2-run stdout SHA-256 parity `54389ad98506ba988406250609bf249be481f05281d48d275e755a10bd1dd047`.
+- **Region Result ABI (`s[7936..8222]`)**: `ok=1`, `passed=268/268`, `last_fail=0`, `g1..g14=1`, `magic=0x54313350` (`"T13P"`).
