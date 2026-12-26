@@ -2017,14 +2017,23 @@ effect(mmap, read) fn gsd_read_frame(mem:int, cfd:int) -> int =
   let u1 = gsd_put_u64(mem, 1808, 0) in
   iterate(gsd_read_frame_step, 512, 0, mem + ((u0 + u1) & 0));
 
-effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -> int =
+effect(mmap) fn gsd_format_atlas_ver(mem:int, out:int) -> int =
+  // "VER <u31_dec>\n" derived from (a5fp, apfp)
+  let fp_mix = gsd_mix62(gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
+  let ver31 = (fp_mix & 2147483647) | 1 in
+  let p = gsd_emit_pack8(out, 0, 542262614, 4) in
+  let p = gsd_emit_u64_dec(mem, out, p, ver31) in
+  gsd_emit_b(out, p, 10);
+
+effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:int) -> int =
   let rx = mem + 2048 in
   let tx = mem + 4096 in
   let n = gsd_read_frame(mem, cfd) in
+  n <= 0 ? (0 - 1) :
   n < 2 ? (
     let l = gsd_format_err(tx) in
     let w = sys_write(cfd, tx, l) in
-    let cl = sys_close(cfd) in (w + cl) & 0
+    (w & 0) + (0 - 1)
   ) : (
     let b0 = buf_byte(rx, 0) & 255 in
     let b1 = buf_byte(rx, 1) & 255 in
@@ -2032,18 +2041,19 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd
       let b6 = buf_byte(rx, 6) & 255 in
       b6 == 66 ? (
         let bl = gsd_get_u64(mem, 560) in
-        let w = bl > 0 ? sys_write(cfd, mem + 65536, bl) : sys_write(cfd, tx, gsd_format_err(tx)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        bl > 0 ? sys_write(cfd, mem + 65536, bl) : sys_write(cfd, tx, gsd_format_err(tx))
       ) :
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 79) ? (
         let rl = gsd_get_u64(mem, 568) in
-        let w = rl > 0 ? sys_write(cfd, mem + 131072, rl) : sys_write(cfd, tx, gsd_format_err(tx)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        rl > 0 ? sys_write(cfd, mem + 131072, rl) : sys_write(cfd, tx, gsd_format_err(tx))
       ) :
       b6 == 68 ? (
         let dl = gsd_get_u64(mem, 576) in
-        let w = dl > 0 ? sys_write(cfd, mem + 196608, dl) : sys_write(cfd, tx, gsd_format_err(tx)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        dl > 0 ? sys_write(cfd, mem + 196608, dl) : sys_write(cfd, tx, gsd_format_err(tx))
+      ) :
+      (b6 == 86 && n >= 13 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 82) ? (
+        let l = gsd_format_atlas_ver(mem, tx) in
+        sys_write(cfd, tx, l)
       ) :
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
         let a5fp = gsd_atlas5_fp(mem) in
@@ -2063,19 +2073,16 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd
         let sf2 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 984, 1 + (sf1 & 0)) : 0 in
         let _sf = sf2 & 0 in
         let l = ok == 1 ? gsd_format_status(mem + (up & 0), tx) : gsd_format_reload_err(tx) in
-        let w = sys_write(cfd, tx, l) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        sys_write(cfd, tx, l)
       ) :
       (b6 == 83 && n >= 11) ? (
         let l = gsd_format_atlas_stats(mem, tx) in
-        let w = sys_write(cfd, tx, l) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        sys_write(cfd, tx, l)
       ) :
       (b6 == 67 && n >= 13) ? (
         let u = gsd_atlas_compact(mem) in
         let l = gsd_format_atlas_stats(mem + (u & 0), tx) in
-        let w = sys_write(cfd, tx, l) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        sys_write(cfd, tx, l)
       ) :
       (b6 == 80 && n >= 15) ? (
         let ok = gsd_atlas_patch(mem, n) in
@@ -2086,40 +2093,34 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd
         let u_ph = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1744, h_p2 + (u_po & 0)) : 0 in
         let rfp = ok == 1 ? gsd_put_u64(mem, 1752, gsd_apl_fp(mem + ((ap + u_ph) & 0))) : 0 in
         let l = ok == 1 ? gsd_format_status(mem + (rfp & 0), tx) : gsd_format_err(tx) in
-        let w = sys_write(cfd, tx, l) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        sys_write(cfd, tx, l)
       ) :
       (b6 == 81 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
         let maxq = (n - 12) > 128 ? 128 : (n - 12) in
         let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in
         let qlen = gsd_atlas_query(mem, 12, ql) in
-        let w = qlen > 0 ? sys_write(cfd, tx, qlen) : sys_write(cfd, tx, gsd_format_not_found(tx)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        qlen > 0 ? sys_write(cfd, tx, qlen) : sys_write(cfd, tx, gsd_format_not_found(tx))
       ) :
       (b6 == 72 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
         let maxq = (n - 12) > 128 ? 128 : (n - 12) in
         let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in
         let hlen = gsd_atlas_hover(mem, 12, ql) in
-        let w = hlen > 0 ? sys_write(cfd, tx, hlen) : sys_write(cfd, tx, gsd_format_not_found(tx)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        hlen > 0 ? sys_write(cfd, tx, hlen) : sys_write(cfd, tx, gsd_format_not_found(tx))
       ) :
       (b6 == 79 && n >= 16 && (buf_byte(rx, 14) & 255) == 32) ? (
         let maxq = (n - 15) > 128 ? 128 : (n - 15) in
         let ql = iterate(gsd_trim_qlen15_step, maxq, 0, mem) in
         let olen = gsd_atlas_outgoing(mem, 15, ql) in
-        let w = olen > 0 ? sys_write(cfd, tx, olen) : sys_write(cfd, tx, gsd_format_err(tx)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        olen > 0 ? sys_write(cfd, tx, olen) : sys_write(cfd, tx, gsd_format_err(tx))
       ) :
       (b6 == 70 && n >= 12) ? (
         let maxq = (n - 11) > 128 ? 128 : (n - 11) in
         let ql = iterate(gsd_trim_qlen_step, maxq, 0, mem) in
         let flen = gsd_atlas_find(mem, 11, ql) in
-        let w = flen > 0 ? sys_write(cfd, tx, flen) : sys_write(cfd, tx, gsd_emit_b(tx, 0, 10)) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        flen > 0 ? sys_write(cfd, tx, flen) : sys_write(cfd, tx, gsd_emit_b(tx, 0, 10))
       ) : (
         let l = gsd_format_err(tx) in
-        let w = sys_write(cfd, tx, l) in
-        let cl = sys_close(cfd) in (w + cl) & 0
+        sys_write(cfd, tx, l)
       )
     ) : (
       let out_len =
@@ -2145,11 +2146,27 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd
         ) :
           gsd_format_err(tx)
       in
-      let wr = sys_write(cfd, tx, out_len) in
-      let cl = sys_close(cfd) in
-      (wr + cl) & 0
+      sys_write(cfd, tx, out_len)
     )
   );
+
+effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_client_req_step(done:int, i:int, mem:int) -> int =
+  done != 0 ? done : (
+    let cfd = gsd_get_u64(mem, 1816) in
+    let w = gsd_dispatch_one(mem, cfd) in
+    w <= 0 ? (1 + (i & 0)) : (0 + (i & 0))
+  );
+
+effect(mmap, net_tcp, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -> int =
+  // Keep-alive: 250ms SO_RCVTIMEO (SOL_SOCKET=1, SO_RCVTIMEO=20), max 256 reqs/conn.
+  let tv = mem + 1920 in
+  let ut0 = gsd_put_u64(tv, 0, 0) in
+  let ut1 = gsd_put_u64(tv, 8, 250000) in
+  let _so = sys_setsockopt(cfd, 1, 20, tv + ((ut0 + ut1) & 0), 16) in
+  let ufd = gsd_put_u64(mem, 1816, cfd + (_so & 0)) in
+  let r = iterate(gsd_client_req_step, 256, 0 + (ufd & 0), mem) in
+  let cl = sys_close(cfd) in
+  (r + cl) & 0;
 
 effect(mmap, net_tcp, fs_ro, fs_rw, read, write, close) fn gsd_accept_step(acc:int, i:int, mem:int) -> int =
   let srv = gsd_get_u64(mem, 544) in
