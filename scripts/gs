@@ -61,7 +61,7 @@ Commands:
   sym-replay   Replay/verify 64-shard txlogs & rebuild refs (scripts/gs-symbol-store.py replay)
   graph        Semantic .gs dependency/symbol graph (scripts/gs-impact-engine.py graph)
   verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
-  evolve       Read-only evolution & safe landing plan (scripts/gs-impact-engine.py evolve)
+  evolve       Unified evolve: native CAS cycle (<app.gs>|--rollback) or impact plan (--symbol/--json)
   evolve-apply Unified passport-driven evolution engine (scripts/gs-evolve.py)
   handoff      Deterministic handoff card JSON/text (scripts/gs-impact-engine.py handoff)
 EOF
@@ -1057,7 +1057,17 @@ case "$CMD" in
       shift
       exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
     fi
-    exec_evolve "$@"
+    if [ "$#" -eq 0 ]; then
+      exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve
+    fi
+    case "${1:-}" in
+      --symbol|--max-depth|--corpus|--store|--cache-dir|--no-cache|--json|--help|-h)
+        exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve "$@"
+        ;;
+      *)
+        exec_evolve "$@"
+        ;;
+    esac
     ;;
   evolve-apply)
     exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
