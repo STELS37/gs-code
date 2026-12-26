@@ -582,8 +582,8 @@ fi
 if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
   run_step "test-phase4-mutation-runner.py" python3 "$ROOT/scripts/test-phase4-mutation-runner.py"
 fi
-if [ -f "$ROOT/scripts/gs-proof-receipt.py" ]; then
-  run_step "gs-proof-receipt-selftest" python3 "$ROOT/scripts/gs-proof-receipt.py" --self-test
+if [ -f "$ROOT/scripts/gs-arena-runner.py" ]; then
+  run_step "gs-proof-receipt-selftest" python3 "$ROOT/scripts/gs-arena-runner.py" --selftest-proof-receipt --self-test
 fi
 if [ -f "$ROOT/scripts/test-phase4-prc1-replay.py" ]; then
   run_step "test-phase4-prc1-replay.py" python3 "$ROOT/scripts/test-phase4-prc1-replay.py"

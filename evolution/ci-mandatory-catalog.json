@@ -228,10 +228,10 @@
     },
     {
       "id": "gs-proof-receipt-selftest",
-      "source": "scripts/gs-proof-receipt.py",
+      "source": "scripts/gs-arena-runner.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-proof-receipt.py",
+        "scripts/gs-arena-runner.py",
         "std/proof_receipt.gs"
       ],
       "depends_on": [],
@@ -250,7 +250,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-proof-receipt.py",
+        "scripts/gs-arena-runner.py",
+        "--selftest-proof-receipt",
         "--self-test"
       ],
       "status": "active"
@@ -416,10 +417,10 @@
     },
     {
       "id": "test-phase4-prc1-replay",
-      "source": "scripts/gs-proof-receipt.py",
+      "source": "scripts/gs-arena-runner.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-proof-receipt.py"
+        "scripts/gs-arena-runner.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -439,7 +440,7 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-proof-receipt.py",
+        "scripts/gs-arena-runner.py",
         "--selftest-phase4-prc1-replay"
       ],
       "status": "active"
@@ -1669,10 +1670,10 @@
     },
     {
       "id": "test-unified-typed-ir-bridge",
-      "source": "scripts/gs_typed_ir.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs_typed_ir.py"
+        "scripts/gs-multi-target-router.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1691,7 +1692,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs_typed_ir.py",
+        "scripts/gs-multi-target-router.py",
+        "--selftest-typed-ir",
         "--test-bridge"
       ],
       "status": "active"

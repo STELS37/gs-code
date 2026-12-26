@@ -901,10 +901,10 @@
     {
       "id": "gs-proof-receipt-selftest",
       "category": "phase4-proof-mutation",
-      "source": "scripts/gs-proof-receipt.py",
+      "source": "scripts/gs-arena-runner.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-proof-receipt.py",
+        "scripts/gs-arena-runner.py",
         "std/proof_receipt.gs"
       ],
       "depends_on": [],
@@ -923,7 +923,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-proof-receipt.py",
+        "scripts/gs-arena-runner.py",
+        "--selftest-proof-receipt",
         "--self-test"
       ],
       "status": "active"
@@ -931,10 +932,10 @@
     {
       "id": "test-phase4-prc1-replay",
       "category": "phase4-proof-mutation",
-      "source": "scripts/gs-proof-receipt.py",
+      "source": "scripts/gs-arena-runner.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-proof-receipt.py"
+        "scripts/gs-arena-runner.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -954,7 +955,7 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-proof-receipt.py",
+        "scripts/gs-arena-runner.py",
         "--selftest-phase4-prc1-replay"
       ],
       "status": "active"
@@ -1399,7 +1400,6 @@
       "inputs": [
         "scripts/gs-arena-runner.py",
         "scripts/gs-symbol-store.py",
-        "scripts/gs-proof-receipt.py",
         "std/proof_receipt.gs"
       ],
       "depends_on": [],
@@ -2057,10 +2057,10 @@
     {
       "id": "verify-session-loop-all-contexts",
       "category": "runtime",
-      "source": "scripts/verify-session-loop-all-contexts.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-session-loop-all-contexts.py",
+        "scripts/verify-e2e-triad.py",
         "std/session_loop.gs",
         "std/manifest.tsv",
         "examples/interactive-session-ui/ui_session.gs"
@@ -2081,7 +2081,8 @@
       ],
       "command": [
         "python3",
-        "scripts/verify-session-loop-all-contexts.py"
+        "scripts/verify-e2e-triad.py",
+        "--selftest-session-loop-all-contexts"
       ],
       "status": "active"
     },
