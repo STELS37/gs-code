@@ -407,14 +407,30 @@ fn main() -> int =
             bp_put_flag_svc(f_svc) + bp_put_flag_port(f_prt) +
             bp_put_flag_tmo(f_tmo) + bp_put_def_svc(d_svc) in
     let argc = cli_argc() in
+    let is_help = (argc == 2) ? (
+      let hp = cli_argv_ptr(1) in
+      (((buf_byte(hp, 0) & 255) == 45 && (buf_byte(hp, 1) & 255) == 104 && (buf_byte(hp, 2) & 255) == 0) ||
+       ((buf_byte(hp, 0) & 255) == 45 && (buf_byte(hp, 1) & 255) == 45 && (buf_byte(hp, 2) & 255) == 104 &&
+        (buf_byte(hp, 3) & 255) == 101 && (buf_byte(hp, 4) & 255) == 108 && (buf_byte(hp, 5) & 255) == 112 &&
+        (buf_byte(hp, 6) & 255) == 0)) ? 1 : 0
+    ) : 0 in
+    is_help == 1 ? (
+      let w = sys_write(1, "Usage: smtp_spaceweb_probe.elf [--selftest | --help | --check-myvpn-gateway-bridge [--service <name>] [--port <n>] [--timeout <ms>]]\n", 133) in
+      sys_exit(0 + ((z + w) & 0))
+    ) : (
     let is_slf = argc >= 2 ? bp_streq_cstr(cli_argv_ptr(1), f_slf, 10, sc) : 0 in
     is_slf == 1 ? (
-      bp_selftest_http(mem) == 1 ? (
-        let w = sys_write(1, "FLEET_PROBE_SELFTEST=PASS\n", 26) in
-        sys_exit(0 + ((z + w) & 0))
+      argc != 2 ? (
+        let w = sys_write(2, "FLEET_MAIL_PROBE=FAIL reason=invalid_args\n", 42) in
+        sys_exit(14 + ((z + w) & 0))
       ) : (
-        let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
-        sys_exit(99 + ((z + e) & 0))
+        bp_selftest_http(mem) == 1 ? (
+          let w = sys_write(1, "FLEET_PROBE_SELFTEST=PASS\n", 26) in
+          sys_exit(0 + ((z + w) & 0))
+        ) : (
+          let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
+          sys_exit(99 + ((z + e) & 0))
+        )
       )
     ) : (
       let is_chk = argc >= 2 ? bp_streq_cstr(cli_argv_ptr(1), f_chk, 28, sc) : 0 in
@@ -433,15 +449,21 @@ fn main() -> int =
           sys_exit(rc + ((z + zst + m2) & 0))
         )
       ) : (
-        // Unchanged no-args SpaceWeb SMTP baseline contract (rc=2)
-        bp_selftest_http(mem) != 1 ? (
-          let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
-          sys_exit(99 + ((z + e) & 0))
+        argc >= 2 ? (
+          let w = sys_write(2, "FLEET_MAIL_PROBE=FAIL reason=invalid_args\n", 42) in
+          sys_exit(14 + ((z + w) & 0))
         ) : (
-          let rc = eval_mail_probe(465, 550, 2, 2, 2) in
-          let w = sys_write(1, "FLEET_MAIL_PROBE=FAIL mx1.spaceweb.ru:465=550 providers=0/3\n", 60) in
-          sys_exit(rc + ((z + w) & 0))
+          // Unchanged no-args SpaceWeb SMTP baseline contract (rc=2)
+          bp_selftest_http(mem) != 1 ? (
+            let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
+            sys_exit(99 + ((z + e) & 0))
+          ) : (
+            let rc = eval_mail_probe(465, 550, 2, 2, 2) in
+            let w = sys_write(1, "FLEET_MAIL_PROBE=FAIL mx1.spaceweb.ru:465=550 providers=0/3\n", 60) in
+            sys_exit(rc + ((z + w) & 0))
+          )
         )
       )
+    )
     )
   );
