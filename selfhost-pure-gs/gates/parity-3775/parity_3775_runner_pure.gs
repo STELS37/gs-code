@@ -5,6 +5,15 @@ fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn wr_b(b:int, off:int, v:int) -> int =
   let rc = buf_set_byte(b, off, v & 255) in (rc >= 0) ? b : b;
 fn rd16le(p:int, off:int) -> int = ub(p, off) | (ub(p, off + 1) << 8);
+fn wr_bn(b:int, off:int, w:int, n:int) -> int =
+  let b0 = wr_b(b, off, w & 255) in
+  let b1 = n > 1 ? wr_b(b0, off + 1, (w >> 8) & 255) : b0 in
+  let b2 = n > 2 ? wr_b(b1, off + 2, (w >> 16) & 255) : b1 in
+  let b3 = n > 3 ? wr_b(b2, off + 3, (w >> 24) & 255) : b2 in
+  let b4 = n > 4 ? wr_b(b3, off + 4, (w >> 32) & 255) : b3 in
+  let b5 = n > 5 ? wr_b(b4, off + 5, (w >> 40) & 255) : b4 in
+  let b6 = n > 6 ? wr_b(b5, off + 6, (w >> 48) & 255) : b5 in
+  n > 7 ? wr_b(b6, off + 7, (w >> 56) & 255) : b6;
 fn rd32le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 fn rd64le(p:int, off:int) -> int =
@@ -40,65 +49,38 @@ fn s_manifest_def(d:int) -> int =
   let w3 = wr64le(d, 24, 3977572895565640289) in
   let w4 = wr64le(d, 32, 7379550829145961783) in
   let w5 = wr64le(d, 40, 3834594301513593701) in
-  let w6 = wr_b(d, 48, 46) in
-  let w7 = wr_b(d, 49, 116) in
-  let w8 = wr_b(d, 50, 115) in
-  let w9 = wr_b(d, 51, 118) in
-  wr_b(d, 52, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) & 0);
+  let w9 = wr_bn(d, 48, 1987277870, 4) in
+  wr_b(d, 52, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w9) & 0);
 fn s_tmp_def(d:int) -> int =
   let w0 = wr64le(d, 0, 7521962881231054638) in
   let w1 = wr_b(d, 8, 101) in
   wr_b(d, 9, 0) + ((w0 + w1) & 0);
 fn s_f_root(d:int) -> int =
-  let w0 = wr_b(d, 0, 45) in
-  let w1 = wr_b(d, 1, 45) in
-  let w2 = wr_b(d, 2, 114) in
-  let w3 = wr_b(d, 3, 111) in
-  let w4 = wr_b(d, 4, 111) in
-  let w5 = wr_b(d, 5, 116) in
-  wr_b(d, 6, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 0, 128021959945517, 6) in
+  wr_b(d, 6, 0) + ((w5) & 0);
 fn s_f_manifest(d:int) -> int =
   let w0 = wr64le(d, 0, 7306643368257072429) in
-  let w1 = wr_b(d, 8, 115) in
-  let w2 = wr_b(d, 9, 116) in
-  wr_b(d, 10, 0) + ((w0 + w1 + w2) & 0);
+  let w2 = wr_bn(d, 8, 29811, 2) in
+  wr_b(d, 10, 0) + ((w0 + w2) & 0);
 fn s_f_tmpdir(d:int) -> int =
   let w0 = wr64le(d, 0, 7594244832549416237) in
   let w1 = wr_b(d, 8, 114) in
   wr_b(d, 9, 0) + ((w0 + w1) & 0);
 fn s_f_quick(d:int) -> int = wr64le(d, 0, 30227127101107501);
 fn s_f_full(d:int) -> int =
-  let w0 = wr_b(d, 0, 45) in
-  let w1 = wr_b(d, 1, 45) in
-  let w2 = wr_b(d, 2, 102) in
-  let w3 = wr_b(d, 3, 117) in
-  let w4 = wr_b(d, 4, 108) in
-  let w5 = wr_b(d, 5, 108) in
-  wr_b(d, 6, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 0, 119213081898285, 6) in
+  wr_b(d, 6, 0) + ((w5) & 0);
 fn s_f_json(d:int) -> int =
-  let w0 = wr_b(d, 0, 45) in
-  let w1 = wr_b(d, 1, 45) in
-  let w2 = wr_b(d, 2, 106) in
-  let w3 = wr_b(d, 3, 115) in
-  let w4 = wr_b(d, 4, 111) in
-  let w5 = wr_b(d, 5, 110) in
-  wr_b(d, 6, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 0, 121424956763437, 6) in
+  wr_b(d, 6, 0) + ((w5) & 0);
 fn s_f_jobs(d:int) -> int =
-  let w0 = wr_b(d, 0, 45) in
-  let w1 = wr_b(d, 1, 45) in
-  let w2 = wr_b(d, 2, 106) in
-  let w3 = wr_b(d, 3, 111) in
-  let w4 = wr_b(d, 4, 98) in
-  let w5 = wr_b(d, 5, 115) in
-  wr_b(d, 6, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 0, 126866613218605, 6) in
+  wr_b(d, 6, 0) + ((w5) & 0);
 fn s_gen_dir(d:int) -> int =
   let w0 = wr64le(d, 0, 8391173024907027827) in
   let w1 = wr64le(d, 8, 8315665150698156077) in
-  let w2 = wr_b(d, 16, 47) in
-  let w3 = wr_b(d, 17, 103) in
-  let w4 = wr_b(d, 18, 101) in
-  let w5 = wr_b(d, 19, 110) in
-  wr_b(d, 20, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 16, 1852139311, 4) in
+  wr_b(d, 20, 0) + ((w0 + w1 + w5) & 0);
 fn s_builder(d:int) -> int =
   let w0 = wr64le(d, 0, 8299401247563473262) in
   let w1 = wr64le(d, 8, 7955940130210084207) in
@@ -113,9 +95,8 @@ fn s_resolver(d:int) -> int =
   let w2 = wr64le(d, 16, 3276776026909074806) in
   let w3 = wr64le(d, 24, 8243124901069940082) in
   let w4 = wr64le(d, 32, 7290897292518321197) in
-  let w5 = wr_b(d, 40, 108) in
-  let w6 = wr_b(d, 41, 102) in
-  wr_b(d, 42, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
+  let w6 = wr_bn(d, 40, 26220, 2) in
+  wr_b(d, 42, 0) + ((w0 + w1 + w2 + w3 + w4 + w6) & 0);
 fn s_projector(d:int) -> int =
   let w0 = wr64le(d, 0, 8227343653525545326) in
   let w1 = wr64le(d, 8, 8246140827155260261) in
@@ -133,51 +114,38 @@ fn s_linker(d:int) -> int =
   let w1 = wr64le(d, 8, 7810699038183875429) in
   let w2 = wr64le(d, 16, 8243112814930832742) in
   let w3 = wr64le(d, 24, 7290897292518321197) in
-  let w4 = wr_b(d, 32, 108) in
-  let w5 = wr_b(d, 33, 102) in
-  wr_b(d, 34, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 32, 26220, 2) in
+  wr_b(d, 34, 0) + ((w0 + w1 + w2 + w3 + w5) & 0);
 fn s_atlas(d:int) -> int =
   let w0 = wr64le(d, 0, 8227343653525545326) in
   let w1 = wr64le(d, 8, 7955940126166573925) in
   let w2 = wr64le(d, 16, 8028075781285639283) in
   let w3 = wr64le(d, 24, 3347126066503298414) in
-  let w4 = wr_b(d, 32, 115) in
-  let w5 = wr_b(d, 33, 51) in
-  let w6 = wr_b(d, 34, 50) in
-  wr_b(d, 35, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
+  let w6 = wr_bn(d, 32, 3289971, 3) in
+  wr_b(d, 35, 0) + ((w0 + w1 + w2 + w3 + w6) & 0);
 fn s_devnull(d:int) -> int =
   let w0 = wr64le(d, 0, 7815273878500238383) in
   let w1 = wr_b(d, 8, 108) in
   wr_b(d, 9, 0) + ((w0 + w1) & 0);
 fn s_tag_in(d:int) -> int =
   let w0 = wr64le(d, 0, 7592846008035536942) in
-  let w1 = wr_b(d, 8, 110) in
-  let w2 = wr_b(d, 9, 95) in
-  wr_b(d, 10, 0) + ((w0 + w1 + w2) & 0);
+  let w2 = wr_bn(d, 8, 24430, 2) in
+  wr_b(d, 10, 0) + ((w0 + w2) & 0);
 fn s_tag_out(d:int) -> int =
   let w0 = wr64le(d, 0, 8025191572263104558) in
-  let w1 = wr_b(d, 8, 117) in
-  let w2 = wr_b(d, 9, 116) in
-  let w3 = wr_b(d, 10, 95) in
-  wr_b(d, 11, 0) + ((w0 + w1 + w2 + w3) & 0);
+  let w3 = wr_bn(d, 8, 6255733, 3) in
+  wr_b(d, 11, 0) + ((w0 + w3) & 0);
 fn s_tag_elf(d:int) -> int =
   let w0 = wr64le(d, 0, 7304615631883825198) in
-  let w1 = wr_b(d, 8, 108) in
-  let w2 = wr_b(d, 9, 102) in
-  let w3 = wr_b(d, 10, 95) in
-  wr_b(d, 11, 0) + ((w0 + w1 + w2 + w3) & 0);
+  let w3 = wr_bn(d, 8, 6252140, 3) in
+  wr_b(d, 11, 0) + ((w0 + w3) & 0);
 fn s_err_m(d:int) -> int =
   let w0 = wr64le(d, 0, 3701775637264089424) in
   let w1 = wr64le(d, 8, 4202511860193638199) in
   let w2 = wr64le(d, 16, 2338616626601091872) in
   let w3 = wr64le(d, 24, 7953758402803492210) in
-  let w4 = wr_b(d, 32, 105) in
-  let w5 = wr_b(d, 33, 102) in
-  let w6 = wr_b(d, 34, 101) in
-  let w7 = wr_b(d, 35, 115) in
-  let w8 = wr_b(d, 36, 116) in
-  let w9 = wr_b(d, 37, 10) in
-  wr_b(d, 38, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) & 0);
+  let w9 = wr_bn(d, 32, 11495268509289, 6) in
+  wr_b(d, 38, 0) + ((w0 + w1 + w2 + w3 + w9) & 0);
 fn s_err_p(d:int) -> int =
   let w0 = wr64le(d, 0, 3701775637264089424) in
   let w1 = wr64le(d, 8, 4202511860193638199) in
@@ -189,26 +157,15 @@ fn s_err_a(d:int) -> int =
   let w1 = wr64le(d, 8, 4202511860193638199) in
   let w2 = wr64le(d, 16, 2338616626601091872) in
   let w3 = wr64le(d, 24, 7814978045145605490) in
-  let w4 = wr_b(d, 32, 97) in
-  let w5 = wr_b(d, 33, 115) in
-  let w6 = wr_b(d, 34, 10) in
-  wr_b(d, 35, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
+  let w6 = wr_bn(d, 32, 684897, 3) in
+  wr_b(d, 35, 0) + ((w0 + w1 + w2 + w3 + w6) & 0);
 fn s_ff1(d:int) -> int =
   let w0 = wr64le(d, 0, 4703551676614854982) in
-  let w1 = wr_b(d, 8, 73) in
-  let w2 = wr_b(d, 9, 76) in
-  let w3 = wr_b(d, 10, 32) in
-  let w4 = wr_b(d, 11, 114) in
-  let w5 = wr_b(d, 12, 99) in
-  let w6 = wr_b(d, 13, 61) in
-  wr_b(d, 14, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
+  let w6 = wr_bn(d, 8, 67497325775945, 6) in
+  wr_b(d, 14, 0) + ((w0 + w6) & 0);
 fn s_ff2(d:int) -> int =
-  let w0 = wr_b(d, 0, 32) in
-  let w1 = wr_b(d, 1, 114) in
-  let w2 = wr_b(d, 2, 101) in
-  let w3 = wr_b(d, 3, 108) in
-  let w4 = wr_b(d, 4, 61) in
-  wr_b(d, 5, 0) + ((w0 + w1 + w2 + w3 + w4) & 0);
+  let w4 = wr_bn(d, 0, 263811592736, 5) in
+  wr_b(d, 5, 0) + ((w4) & 0);
 fn s_nl(d:int) -> int =
   let w0 = wr_b(d, 0, 10) in
   wr_b(d, 1, 0) + ((w0) & 0);
@@ -220,28 +177,18 @@ fn s_j1(d:int) -> int =
   let w1 = wr_b(d, 8, 34) in
   wr_b(d, 9, 0) + ((w0 + w1) & 0);
 fn s_quick(d:int) -> int =
-  let w0 = wr_b(d, 0, 113) in
-  let w1 = wr_b(d, 1, 117) in
-  let w2 = wr_b(d, 2, 105) in
-  let w3 = wr_b(d, 3, 99) in
-  let w4 = wr_b(d, 4, 107) in
-  wr_b(d, 5, 0) + ((w0 + w1 + w2 + w3 + w4) & 0);
+  let w4 = wr_bn(d, 0, 461229356401, 5) in
+  wr_b(d, 5, 0) + ((w4) & 0);
 fn s_full(d:int) -> int =
-  let w0 = wr_b(d, 0, 102) in
-  let w1 = wr_b(d, 1, 117) in
-  let w2 = wr_b(d, 2, 108) in
-  let w3 = wr_b(d, 3, 108) in
-  wr_b(d, 4, 0) + ((w0 + w1 + w2 + w3) & 0);
+  let w3 = wr_bn(d, 0, 1819047270, 4) in
+  wr_b(d, 4, 0) + ((w3) & 0);
 fn s_j2(d:int) -> int =
   let w0 = wr64le(d, 0, 6876840936184359970) in
   let w1 = wr64le(d, 8, 8390039389713099116) in
   let w2 = wr64le(d, 16, 8375044289073344607) in
   let w3 = wr64le(d, 24, 8390052320937080178) in
-  let w4 = wr_b(d, 32, 97) in
-  let w5 = wr_b(d, 33, 108) in
-  let w6 = wr_b(d, 34, 34) in
-  let w7 = wr_b(d, 35, 58) in
-  wr_b(d, 36, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
+  let w7 = wr_bn(d, 32, 975334497, 4) in
+  wr_b(d, 36, 0) + ((w0 + w1 + w2 + w3 + w7) & 0);
 fn s_j3(d:int) -> int =
   let w0 = wr64le(d, 0, 4189037542801154604) in
   wr_b(d, 8, 0) + ((w0) & 0);
@@ -253,46 +200,30 @@ fn s_j5(d:int) -> int =
   wr64le(d, 8, 16363397536051060) + ((w0) & 0);
 fn s_j6(d:int) -> int =
   let w0 = wr64le(d, 0, 6861288116345512492) in
-  let w1 = wr_b(d, 8, 112) in
-  let w2 = wr_b(d, 9, 97) in
-  let w3 = wr_b(d, 10, 115) in
-  let w4 = wr_b(d, 11, 115) in
-  let w5 = wr_b(d, 12, 34) in
-  let w6 = wr_b(d, 13, 58) in
-  wr_b(d, 14, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
+  let w6 = wr_bn(d, 8, 63919640240496, 6) in
+  wr_b(d, 14, 0) + ((w0 + w6) & 0);
 fn s_j7(d:int) -> int =
   let w0 = wr64le(d, 0, 8390052582998024748) in
-  let w1 = wr_b(d, 8, 97) in
-  let w2 = wr_b(d, 9, 108) in
-  let w3 = wr_b(d, 10, 34) in
-  let w4 = wr_b(d, 11, 58) in
-  wr_b(d, 12, 0) + ((w0 + w1 + w2 + w3 + w4) & 0);
+  let w4 = wr_bn(d, 8, 975334497, 4) in
+  wr_b(d, 12, 0) + ((w0 + w4) & 0);
 fn s_j8(d:int) -> int =
   let w0 = wr64le(d, 0, 8314049941239636524) in
-  let w1 = wr_b(d, 8, 115) in
-  let w2 = wr_b(d, 9, 34) in
-  let w3 = wr_b(d, 10, 58) in
-  wr_b(d, 11, 0) + ((w0 + w1 + w2 + w3) & 0);
+  let w3 = wr_bn(d, 8, 3809907, 3) in
+  wr_b(d, 11, 0) + ((w0 + w3) & 0);
 fn s_j9(d:int) -> int =
   let w0 = wr64le(d, 0, 7809082816003187244) in
   let w1 = wr64le(d, 8, 4189028729493873257) in
   wr_b(d, 16, 0) + ((w0 + w1) & 0);
 fn s_j10(d:int) -> int =
   let w0 = wr64le(d, 0, 7310310183885152812) in
-  let w1 = wr_b(d, 8, 100) in
-  let w2 = wr_b(d, 9, 95) in
-  let w3 = wr_b(d, 10, 109) in
-  let w4 = wr_b(d, 11, 115) in
-  let w5 = wr_b(d, 12, 34) in
-  let w6 = wr_b(d, 13, 58) in
-  wr_b(d, 14, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0);
+  let w6 = wr_bn(d, 8, 63919639846756, 6) in
+  wr_b(d, 14, 0) + ((w0 + w6) & 0);
 fn s_j11(d:int) -> int =
   let w0 = wr64le(d, 0, 4189037470021198380) in
   wr_b(d, 8, 0) + ((w0) & 0);
 fn s_j12(d:int) -> int =
-  let w0 = wr_b(d, 0, 125) in
-  let w1 = wr_b(d, 1, 10) in
-  wr_b(d, 2, 0) + ((w0 + w1) & 0);
+  let w1 = wr_bn(d, 0, 2685, 2) in
+  wr_b(d, 2, 0) + ((w1) & 0);
 fn s_t1(d:int) -> int =
   let w0 = wr64le(d, 0, 3701775637264089424) in
   let w1 = wr64le(d, 8, 7306087009984263991) in
@@ -300,44 +231,26 @@ fn s_t1(d:int) -> int =
   wr_b(d, 17, 0) + ((w0 + w1 + w2) & 0);
 fn s_t2(d:int) -> int = wr64le(d, 0, 17289139400438816);
 fn s_t3(d:int) -> int =
-  let w0 = wr_b(d, 0, 32) in
-  let w1 = wr_b(d, 1, 112) in
-  let w2 = wr_b(d, 2, 97) in
-  let w3 = wr_b(d, 3, 115) in
-  let w4 = wr_b(d, 4, 115) in
-  let w5 = wr_b(d, 5, 61) in
-  wr_b(d, 6, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 0, 67566066298912, 6) in
+  wr_b(d, 6, 0) + ((w5) & 0);
 fn s_t4(d:int) -> int =
-  let w0 = wr_b(d, 0, 32) in
-  let w1 = wr_b(d, 1, 102) in
-  let w2 = wr_b(d, 2, 97) in
-  let w3 = wr_b(d, 3, 105) in
-  let w4 = wr_b(d, 4, 108) in
-  let w5 = wr_b(d, 5, 61) in
-  wr_b(d, 6, 0) + ((w0 + w1 + w2 + w3 + w4 + w5) & 0);
+  let w5 = wr_bn(d, 0, 67535833753120, 6) in
+  wr_b(d, 6, 0) + ((w5) & 0);
 fn s_t5(d:int) -> int = wr64le(d, 0, 17231757496312352);
 fn s_slash(d:int) -> int =
   let w0 = wr_b(d, 0, 47) in
   wr_b(d, 1, 0) + ((w0) & 0);
 fn s_t6(d:int) -> int =
-  let w0 = wr_b(d, 0, 32) in
-  let w1 = wr_b(d, 1, 114) in
-  let w2 = wr_b(d, 2, 48) in
-  let w3 = wr_b(d, 3, 61) in
-  wr_b(d, 4, 0) + ((w0 + w1 + w2 + w3) & 0);
+  let w3 = wr_bn(d, 0, 1026585120, 4) in
+  wr_b(d, 4, 0) + ((w3) & 0);
 fn s_t7(d:int) -> int =
   let w0 = wr64le(d, 0, 7596551603732445728) in
-  let w1 = wr_b(d, 8, 98) in
-  let w2 = wr_b(d, 9, 99) in
-  let w3 = wr_b(d, 10, 61) in
-  wr_b(d, 11, 0) + ((w0 + w1 + w2 + w3) & 0);
+  let w3 = wr_bn(d, 8, 4023138, 3) in
+  wr_b(d, 11, 0) + ((w0 + w3) & 0);
 fn s_t8(d:int) -> int =
   let w0 = wr64le(d, 0, 7234315302948594976) in
-  let w1 = wr_b(d, 8, 95) in
-  let w2 = wr_b(d, 9, 109) in
-  let w3 = wr_b(d, 10, 115) in
-  let w4 = wr_b(d, 11, 61) in
-  wr_b(d, 12, 0) + ((w0 + w1 + w2 + w3 + w4) & 0);
+  let w4 = wr_bn(d, 8, 1030974815, 4) in
+  wr_b(d, 12, 0) + ((w0 + w4) & 0);
 
 // Low-level memory/string helpers
 fn mem_zero_step(st:int, i:int) -> int =
