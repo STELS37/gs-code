@@ -14,6 +14,50 @@
   "blind_tasks_sha256": "f8c45b647daba52c50eff91be0d16b7a9e25660c53efa138b96adb04b25acfcd",
   "direction": "Direction 4/6 - AI Efficiency (Section 6 Master Plan)",
   "llm_mode": "UNCONFIGURED_NO_API_KEY",
+  "mp4b_cold_compile_root_cause": {
+    "diagnosis": "7 sequential fork+execve+seccomp(BPF) processes via memfd_create IPC (driver -> launcher -> S1 -> S2 -> S3 -> S4 -> S5). S2+S4+S3 dominate wall-clock.",
+    "gs_agentic_arena_gs": {
+      "binary_bytes": 256682,
+      "binary_sha256": "df8889b7a6be7044bbb7aa82a9dbef53f1b3ec3022a9c4fa4c49c873a6ce3703",
+      "cold_compile_ms": 5111.224,
+      "deterministic": true,
+      "p50_us": 28361.1,
+      "warm_compile_ms": 0.0,
+      "zero_libc": true
+    },
+    "mitigation_implemented": "Generic content-addressed CAS compile helper gs_compile_cached_file() in benchmarks/agentic-arena/llm_blind_ab_harness.py keyed on sha256(src + gs-seed + stages/*.elf).",
+    "new_independent_3task_shipping": {
+      "binary_bytes": 5991,
+      "binary_sha256": "041b7ea140a7869bb4316b9906fbe4e27efc3bfd92447952c5895ba0cc17a26f",
+      "cold_compile_ms": 104.58,
+      "deterministic": true,
+      "tasks_sha256": "36e6690ac4cc0eb0e44d1d42d1faba2bb52c10c3855e9853c0463439bb0da56c",
+      "verify_ms": 0.392,
+      "verify_rc": 0,
+      "warm_compile_ms": 0.0,
+      "zero_libc": true
+    },
+    "stage_timeline_ms": {
+      "S1_inventory_builder": 532.33,
+      "S2_inventory_resolver": 1360.16,
+      "S3_record_projector": 739.12,
+      "S4_record_emitter": 1210.51,
+      "gs_seed_to_launcher": 5.83,
+      "launcher_to_S1": 114.74,
+      "total_execve_span_ms": 3962.69
+    },
+    "strace_top_syscalls": {
+      "execve_total": 7,
+      "read_calls": 21,
+      "read_pct": 2.24,
+      "seccomp_calls": 5,
+      "seccomp_ms_total": 6.311,
+      "seccomp_pct": 2.94,
+      "wait4_calls": 6,
+      "wait4_ms_total": 201.945,
+      "wait4_pct": 94.06
+    }
+  },
   "primary_bottleneck_identified": {
     "component": "gs-seed cold compile + per-invocation verify latency",
     "measured_gs_compile_ms": 103.287,

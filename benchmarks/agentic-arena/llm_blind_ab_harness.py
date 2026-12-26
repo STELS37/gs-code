@@ -244,6 +244,38 @@ def _run_timed_direct(cmd: list[str], env: dict[str, str], inp_fd: int) -> tuple
     return rc, out, us
 
 
+
+
+def gs_compile_cached_file(gs_src: pathlib.Path, out_name: str | None = None) -> tuple[pathlib.Path, float, bool]:
+    """Generic content-addressed compile cache in .gs-cache/cas/ for ANY .gs source."""
+    seed_elf = ROOT / "bootstrap" / "gs-seed.x86_64.elf"
+    stages_dir = ROOT / "bootstrap" / "stages"
+    launcher_elf = stages_dir / "gs_launcher_p2.elf"
+    cas_dir = ROOT / ".gs-cache" / "cas"
+    cas_dir.mkdir(parents=True, exist_ok=True)
+    key = _gs_cas_key(gs_src, seed_elf, stages_dir)
+    stem = out_name or gs_src.stem
+    cached_elf = cas_dir / f"{stem}-{key}.elf"
+    if cached_elf.is_file():
+        return cached_elf, 0.0, True
+    cenv = dict(os.environ)
+    if stages_dir.is_dir():
+        cenv["GS_SELFHOST_GEN_DIR"] = str(stages_dir)
+    if launcher_elf.is_file():
+        cenv["GS_LAUNCHER_PATH"] = str(launcher_elf)
+    tmp_out = cas_dir / f".tmp-{os.getpid()}-{stem}.elf"
+    tc0 = time.perf_counter_ns()
+    cp = subprocess.run([str(seed_elf), "--compile", str(gs_src), str(tmp_out)],
+                        capture_output=True, text=True, env=cenv, check=False)
+    ms = round((time.perf_counter_ns() - tc0) / 1e6, 3)
+    if cp.returncode != 0 or not tmp_out.is_file():
+        tmp_out.unlink(missing_ok=True)
+        raise RuntimeError((cp.stderr or cp.stdout).strip()[:200])
+    os.chmod(tmp_out, 0o755)
+    tmp_out.replace(cached_elf)
+    return cached_elf, ms, False
+
+
 def measure_gs_v2(iters: int) -> dict[str, Any]:
     gs_src = ROOT / "integration" / "final-zero-legacy" / "gs_agentic_arena.gs"
     seed_elf = ROOT / "bootstrap" / "gs-seed.x86_64.elf"
