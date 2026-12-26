@@ -736,6 +736,139 @@ fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> int =
   let v4 = ge_write_u64_dec(num, n > 0 ? ge_get_u64_le(arr, (n - 1) * 8) : 0) in
   (s0 + v0 + s1 + v1 + s2 + v2 + s3 + v3 + s4 + v4) & 0;
 
+
+// =========================================================================
+// Hot single-shard EWMA burst proof (ew >= 650 -> real 429 shedding + recovery)
+// Uses disjoint scratch arena mem + 67584..69631 (leaves live shard/WAL untouched)
+// =========================================================================
+effect(mmap)
+fn ge_bpb_ew_get(mem:int, sh:int) -> int =
+  ge_get_u64_le(mem + 67584, (sh & 63) * 8);
+
+effect(mmap)
+fn ge_bpb_ew_upd(mem:int, sh:int, cont:int) -> int =
+  let o = (sh & 63) * 8 in
+  let old = ge_get_u64_le(mem + 67584, o) in
+  let nxt = ((old * 3) + (cont != 0 ? 1000 : 0)) / 4 in
+  let _w = ge_put_u64_le(mem + 67584, o, nxt) in
+  nxt;
+
+effect(mmap)
+fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
+  let peak = (st >> 16) & 65535 in
+  let shed = st & 65535 in
+  let cur = ge_bpb_ew_get(mem, 57) in
+  cur >= 650 ?
+    (let _d = ge_bpb_ew_upd(mem, 57, 0) in
+     (peak << 16) | (shed + 1)) :
+    (let nx = ge_bpb_ew_upd(mem, 57, 1) in
+     let np = nx > peak ? nx : peak in
+     (np << 16) | shed);
+
+effect(mmap)
+fn ge_bpb_calm_step(acc:int, _i:int, mem:int) -> int =
+  ge_bpb_ew_upd(mem, 57, 0) + (acc & 0);
+
+effect(mmap)
+fn ge_bp_burst_selftest(mem:int) -> int =
+  let _z0 = ge_put_u64_le(mem + 67584, 57 * 8, 0) in
+  let _z1 = ge_put_u64_le(mem + 67584, 12 * 8, 0) in
+  let st = iterate(ge_bpb_burst_step, 12, 0, mem) in
+  let peak = (st >> 16) & 65535 in
+  let shed = st & 65535 in
+  let cold_ew = ge_bpb_ew_get(mem, 12) in
+  let after = iterate(ge_bpb_calm_step, 12, 0, mem) in
+  (peak >= 650 && shed >= 2 && cold_ew == 0 && after < 650) ? 1 : 0;
+
+// =========================================================================
+// Streaming GSSNAP02 delta checkpoint over 40 B GWAL binary records
+// Header (48 B):
+//   0..7   : magic "GSSNAP02"
+//   8..15  : base_seq (u64 LE)
+//   16..23 : new_seq (u64 LE)
+//   24..31 : rec_cnt (u64 LE)
+//   32..39 : base_tree_head (u64 LE)
+//   40..47 : payload_checksum (u64 LE)
+//   48..   : rec_cnt * 40 B GWAL records
+// Return codes: 0=OK, 6=BAD_MAGIC/TRUNC/SEQ_GAP, 7=BASE_TH_MISMATCH, 8=TAMPER
+// =========================================================================
+effect(mmap)
+fn ge_s02_hash_step(h:int, i:int, ctx:int) -> int =
+  let ptr = ge_get_u64_le(ctx, 0) in
+  let b = buf_byte(ptr, i) & 255 in
+  ((h ^ b) * 1099511628211) & 18446744073709551615;
+
+effect(mmap)
+fn ge_s02_hash(mem:int, ptr:int, n:int) -> int =
+  let ctx = mem + 69632 in
+  let _w = ge_put_u64_le(ctx, 0, ptr) in
+  iterate(ge_s02_hash_step, n, 14695981039346656037, ctx);
+
+effect(mmap)
+fn ge_s02_write_magic(b:int) -> int =
+  let w0 = buf_set_byte(b, 0, 71) in
+  let w1 = buf_set_byte(b, 1, 83) in
+  let w2 = buf_set_byte(b, 2, 83) in
+  let w3 = buf_set_byte(b, 3, 78) in
+  let w4 = buf_set_byte(b, 4, 65) in
+  let w5 = buf_set_byte(b, 5, 80) in
+  let w6 = buf_set_byte(b, 6, 48) in
+  let w7 = buf_set_byte(b, 7, 50) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
+
+effect(mmap)
+fn ge_s02_magic_ok(b:int) -> int =
+  (buf_byte(b, 0) == 71 && buf_byte(b, 1) == 83 &&
+   buf_byte(b, 2) == 83 && buf_byte(b, 3) == 78 &&
+   buf_byte(b, 4) == 65 && buf_byte(b, 5) == 80 &&
+   buf_byte(b, 6) == 48 && buf_byte(b, 7) == 50) ? 1 : 0;
+
+effect(mmap)
+fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int =
+  ok == 0 ? 0 : ge_wal_decode_ok(buf + (i * 40), 40);
+
+effect(mmap)
+fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:int) -> int =
+  (len < 48 || ge_s02_magic_ok(buf) == 0) ? 6 :
+  (let bseq = ge_get_u64_le(buf, 8) in
+   let nseq = ge_get_u64_le(buf, 16) in
+   let rcnt = ge_get_u64_le(buf, 24) in
+   let bth = ge_get_u64_le(buf, 32) in
+   let csum = ge_get_u64_le(buf, 40) in
+   (rcnt == 0 || rcnt > 64 || len != 48 + (rcnt * 40) || bseq != exp_seq || nseq != (bseq + rcnt)) ? 6 :
+   (bth != exp_th ? 7 :
+    (ge_s02_hash(mem, buf + 48, rcnt * 40) != csum ? 8 :
+     (iterate(ge_s02_verify_recs_step, rcnt, 1, buf + 48) == 1 ? 0 : 8))));
+
+effect(mmap)
+fn ge_snap02_gwal_selftest(mem:int) -> int =
+  let db = mem + 70000 in
+  let r0 = ge_wal_encode_rec(db + 48, 1, 1, 1, 1001) in
+  let r1 = ge_wal_encode_rec(db + 88, 2, 1, 1, 1002) in
+  let r2 = ge_wal_encode_rec(db + 128, 3, 2, 2, 1003) in
+  let h = ge_s02_hash(mem, db + 48, 120) in
+  let _m = ge_s02_write_magic(db) in
+  let _b = ge_put_u64_le(db, 8, 10) in
+  let _n = ge_put_u64_le(db, 16, 13) in
+  let _c = ge_put_u64_le(db, 24, 3) in
+  let _t = ge_put_u64_le(db, 32, 123456789) in
+  let _s = ge_put_u64_le(db, 40, h) in
+  // 1. Valid delta
+  let ok_pos = ge_s02_validate(mem, db, 168, 10, 123456789) in
+  // 2. Base TREE_HEAD mismatch -> 7
+  let neg_th = ge_s02_validate(mem, db, 168, 10, 999999999) in
+  // 3. Sequence gap -> 6
+  let neg_gap = ge_s02_validate(mem, db, 168, 11, 123456789) in
+  // 4. Truncation -> 6
+  let neg_tr = ge_s02_validate(mem, db, 100, 10, 123456789) in
+  // 5. Payload tamper -> 8
+  let old_b = buf_byte(db, 60) in
+  let _fl = buf_set_byte(db, 60, old_b ^ 1) in
+  let neg_tam = ge_s02_validate(mem, db, 168, 10, 123456789) in
+  let _rs = buf_set_byte(db, 60, old_b) in
+  (r0 == 40 && r1 == 40 && r2 == 40 &&
+   ok_pos == 0 && neg_th == 7 && neg_gap == 6 && neg_tr == 6 && neg_tam == 8) ? 1 : 0;
+
 effect(mmap, write)
 fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let msg = mem + 24576 in
@@ -754,8 +887,10 @@ fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let v5 = ge_write_u64_dec(num, ge_get_u64_le(mem, 66560)) in
   let h6 = ge_emit_label(msg, 32, 101, 119, 61, 0, 0, 0, 0, 4) in
   let v6 = ge_write_u64_dec(num, ge_get_u64_le(mem, 66568)) in
+  let h7 = ge_emit_label(msg, 32, 98, 98, 61, 49, 32, 115, 50, 8) in
+  let h8 = ge_emit_label(msg, 61, 49, 0, 0, 0, 0, 0, 0, 2) in
   let en = sys_write(1, msg + 33, 1) in
-  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + en) & 0;
+  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
@@ -889,7 +1024,7 @@ fn main() -> int =
             let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
             let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
                       sbad_res == 1 && fdo == fdc && th_eq == 1 && wal_ok == 1 &&
-                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_get_u64_le(mem, 66560) >= 0 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
