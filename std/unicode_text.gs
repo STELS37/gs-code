@@ -5,23 +5,30 @@
 // Canonical GS Standard Library: std/char-class (ABI v1)
 // Shared pure-integer ASCII character-class and byte predicates (zero-libc).
 
+/// [unicode text] std cc is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_ctrl(b:int) -> int =
   (b < 32 && b != 9) || b == 127 ? 1 : 0;
 
+/// [unicode text] std cc is key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_key_char(b:int) -> int =
   ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 95 || b == 45) ? 1 : 0;
 
+/// [unicode text] std cc is digit. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_digit(c:int) -> int =
   c >= 48 && c <= 57 ? 1 : 0;
 
+/// [unicode text] std cc is hex lower. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_hex_lower(c:int) -> int =
   (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
 
+/// [unicode text] std cc is cont byte. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_cont_byte(b:int) -> int =
   (b >= 128 && b <= 191) ? 1 : 0;
 
+/// [unicode text] std cc is ws. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
 
+/// [unicode text] std cc is bad ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cc_is_bad_ctrl(b:int) -> int =
   (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
 // === end std/char-class.gs ===
@@ -30,9 +37,12 @@ fn std_cc_is_bad_ctrl(b:int) -> int =
 // Canonical GS Standard Library: std/unicode-nfc (ABI v1)
 // Scalar contract facade matching src/selfhost/unicode-nfc.gs (no duplicated engine).
 
+/// [unicode text] std nfc hangul sbase. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_nfc_hangul_sbase() -> int = 44032;
+/// [unicode text] std nfc hangul scount. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_nfc_hangul_scount() -> int = 11172;
 
+/// [unicode text] std nfc is hangul syllable. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_nfc_is_hangul_syllable(c:int) -> int =
   (std_unicode_is_bmp(c) != 0 && c >= std_nfc_hangul_sbase() && c < std_nfc_hangul_sbase() + std_nfc_hangul_scount()) ? 1 : 0;
 // === end std/unicode-nfc.gs ===
@@ -41,9 +51,12 @@ fn std_nfc_is_hangul_syllable(c:int) -> int =
 // Canonical GS Standard Library: std/unicode (ABI v1)
 // Scalar contract facade matching src/selfhost/unicode.gs (no duplicated engine).
 
+/// [unicode text] std unicode max scalar. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_unicode_max_scalar() -> int = 1114111;
+/// [unicode text] std unicode is ascii. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_unicode_is_ascii(c:int) -> int = (c >= 0 && c < 128) ? 1 : 0;
 
+/// [unicode text] std unicode is bmp. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_unicode_is_bmp(c:int) -> int =
   (std_utf8_valid_scalar(c) != 0 && c <= 65535) ? 1 : 0;
 // === end std/unicode.gs ===
@@ -69,39 +82,50 @@ fn std_unicode_is_bmp(c:int) -> int =
 //     s[2043]       : internal cursor (units consumed)
 import std/math
 import std/base64
+/// [unicode text] utf16 high start. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_high_start() -> int = 55296;
+/// [unicode text] utf16 high end. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_high_end() -> int = 56319;
+/// [unicode text] utf16 low start. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_low_start() -> int = 56320;
+/// [unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_low_end() -> int = 57343;
 
+/// [unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
 fn utf16_encode_units(cp:int) -> int =
   (cp < 0 || cp > 1114111) ? -2 :
   ((cp >= 55296 && cp <= 57343) ? -1 :
   (cp < 65536 ? 1 : 2));
 
+/// [unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
 fn utf16_encode_hi(cp:int) -> int =
   (cp >= 65536 && cp <= 1114111) ? (55296 + ((cp - 65536) / 1024)) : -1;
 
+/// [unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
 fn utf16_encode_lo(cp:int) -> int =
   (cp >= 65536 && cp <= 1114111) ? (56320 + ((cp - 65536) % 1024)) : -1;
 
+/// [unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
 fn utf16_decode_pair(hi:int, lo:int) -> int =
   (std_json_is_high_surrogate(hi) == 1 && std_json_is_low_surrogate(lo) == 1) ?
     (65536 + (hi - 55296) * 1024 + (lo - 56320)) : -1;
 
 // ---- Byte-stream RFC 2781 UTF-16LE/BE engine ----
 
+/// [unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
 fn utf16_write_unit(s:ints, off:int, u:int, be:int) -> ints =
   let b0 = be == 1 ? ((u / 256) % 256) : (u % 256) in
   let b1 = be == 1 ? (u % 256) : ((u / 256) % 256) in
   ints_set(ints_set(s, off, b0), off + 1, b1);
 
+/// [unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
 fn utf16_read_unit(s:ints, off:int, be:int) -> int =
   let b0 = ints_get(s, off, -1) in
   let b1 = ints_get(s, off + 1, -1) in
   (b0 < 0 || b0 > 255 || b1 < 0 || b1 > 255) ? -1 :
   (be == 1 ? (b0 * 256 + b1) : (b1 * 256 + b0));
 
+/// [unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
 fn utf16_enc_step(s:ints, i:int, be:int) -> ints =
   ints_get(s, 2042, 0) != 0 ? s :
   let cp = ints_get(s, i, -1) in
@@ -120,6 +144,7 @@ fn utf16_enc_step(s:ints, i:int, be:int) -> ints =
     ints_set(s2, 2041, out_pos + 4)
   );
 
+/// [unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
 fn utf16_encode_cp_stream(s:ints, cp_len:int, big_endian:int) -> ints =
   ints_len(s) < 2048 ? std_base64_fail(s, -4) :
   (cp_len < 0 || cp_len > 508) ? std_base64_fail(s, -4) :
@@ -127,6 +152,7 @@ fn utf16_encode_cp_stream(s:ints, cp_len:int, big_endian:int) -> ints =
   let s0 = ints_set(ints_set(ints_set(s, 2040, 1), 2041, 0), 2042, 0) in
   iterate(utf16_enc_step, cp_len, s0, be);
 
+/// [unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
 fn utf16_dec_step(s:ints, k:int, total_units:int, be:int) -> ints =
   ints_get(s, 2042, 0) != 0 ? s :
   let cur = ints_get(s, 2043, 0) in
@@ -155,6 +181,7 @@ fn utf16_dec_step(s:ints, k:int, total_units:int, be:int) -> ints =
       2043, cur + 1)
   );
 
+/// [unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
 fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
   ints_len(s) < 2048 ? std_base64_fail(s, -4) :
   (byte_len < 0 || byte_len > 1024) ? std_base64_fail(s, -4) :
@@ -171,18 +198,22 @@ fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
 import std/hdr_status
 
+/// [unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_utf8_valid_scalar(c:int) -> int =
   (c >= 0 && c <= 1114111 && (c < 55296 || c > 57343)) ? 1 : 0;
 
+/// [unicode text] std utf8 workspace words. Params: (output_items). Returns: int (negative/non-zero signals contract error).
 fn std_utf8_workspace_words(output_items:int) -> int =
   gs_c_6() + std_max(0, output_items);
 
+/// [unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
 fn std_utf8_seq_len(lead:int) -> int =
   (lead >= 0 && lead <= 127) ? 1 :
   ((lead >= 194 && lead <= 223) ? 2 :
   ((lead >= 224 && lead <= 239) ? 3 :
   ((lead >= 240 && lead <= 244) ? 4 : 0)));
 
+/// [unicode text] std utf8 not overlong. Params: (seq_len, cp). Returns: int (negative/non-zero signals contract error).
 fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
   (seq_len == 1 && cp >= 0 && cp <= 127) ? 1 :
   ((seq_len == 2 && cp >= 128 && cp <= 2047) ? 1 :
@@ -195,6 +226,7 @@ fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
 // Zero heap, strict uppercase =XX hex, soft line break =\r\n / =\n.
 
 
+/// [unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn qp_is_upper_hex(c: int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70)) ? 1 : 0;
 // === end std/quoted_printable.gs ===

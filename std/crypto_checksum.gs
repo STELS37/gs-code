@@ -6,7 +6,9 @@
 // RFC 1950 Adler-32 checksum contract (mod 65521, KAT "Wikipedia" -> 0x11E60398).
 import std/bits
 
+/// [crypto checksum] std adler32 mod. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_adler32_mod() -> int = 65521;
+/// [crypto checksum] std adler32 init. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_adler32_init() -> int = 1;
 // === end std/adler32.gs ===
 
@@ -14,17 +16,24 @@ fn std_adler32_init() -> int = 1;
 // std/blake2b.gs — RFC 7693 BLAKE2b-512 cryptographic hash contract (S1-native pure GS)
 // block=128 bytes, digest=64 bytes, key_max=64 bytes, 12 rounds, msg_max=1048576 bytes.
 
+/// [crypto checksum] blake2b block bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn blake2b_block_bytes() -> int = 128;
+/// [crypto checksum] blake2b digest bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn blake2b_digest_bytes() -> int = 64;
+/// [crypto checksum] blake2b rounds. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn blake2b_rounds() -> int = 12;
+/// [crypto checksum] blake2b max msg. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn blake2b_max_msg() -> int = 1048576;
 
+/// [crypto checksum] blake2b out len ok. Params: (out_len). Returns: int (negative/non-zero signals contract error).
 fn blake2b_out_len_ok(out_len: int) -> int =
   (out_len >= 1 && out_len <= blake2b_digest_bytes()) ? 1 : 0;
 
+/// [crypto checksum] blake2b key len ok. Params: (key_len). Returns: int (negative/non-zero signals contract error).
 fn blake2b_key_len_ok(key_len: int) -> int =
   (key_len >= 0 && key_len <= 64) ? 1 : 0;
 
+/// [crypto checksum] blake2b contract ok. Params: (out_len, key_len, msg_len). Returns: int (negative/non-zero signals contract error).
 fn blake2b_contract_ok(out_len: int, key_len: int, msg_len: int) -> int =
   blake2b_out_len_ok(out_len) == 0 ? -3 :
   (blake2b_key_len_ok(key_len) == 0 ? -2 :
@@ -35,15 +44,20 @@ fn blake2b_contract_ok(out_len: int, key_len: int, msg_len: int) -> int =
 // std/blake2s.gs — RFC 7693 BLAKE2s-256 cryptographic hash contract (S1-native pure GS)
 // block=64 bytes, digest=32 bytes, key_max=32 bytes, 10 rounds, msg_max=1048576 bytes.
 
+/// [crypto checksum] blake2s digest bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn blake2s_digest_bytes() -> int = 32;
+/// [crypto checksum] blake2s rounds. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn blake2s_rounds() -> int = 10;
 
+/// [crypto checksum] blake2s out len ok. Params: (out_len). Returns: int (negative/non-zero signals contract error).
 fn blake2s_out_len_ok(out_len: int) -> int =
   (out_len >= 1 && out_len <= blake2s_digest_bytes()) ? 1 : 0;
 
+/// [crypto checksum] blake2s key len ok. Params: (key_len). Returns: int (negative/non-zero signals contract error).
 fn blake2s_key_len_ok(key_len: int) -> int =
   (key_len >= 0 && key_len <= 32) ? 1 : 0;
 
+/// [crypto checksum] blake2s contract ok. Params: (out_len, key_len, msg_len). Returns: int (negative/non-zero signals contract error).
 fn blake2s_contract_ok(out_len: int, key_len: int, msg_len: int) -> int =
   blake2s_out_len_ok(out_len) == 0 ? -3 :
   (blake2s_key_len_ok(key_len) == 0 ? -2 :
@@ -54,11 +68,16 @@ fn blake2s_contract_ok(out_len: int, key_len: int, msg_len: int) -> int =
 // std/crc16_ccitt.gs — CRC-16/CCITT-FALSE checksum contract (S1-native pure GS)
 // poly=0x1021, init=0xFFFF, refin=false, refout=false, xorout=0x0000, KAT("123456789")=0x29B1.
 
+/// [crypto checksum] crc16 ccitt poly. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc16_ccitt_poly() -> int = 4129;
+/// [crypto checksum] crc16 ccitt init. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc16_ccitt_init() -> int = 65535;
+/// [crypto checksum] crc16 ccitt kat 1 9. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc16_ccitt_kat_1_9() -> int = 10673;
+/// [crypto checksum] crc16 max len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc16_max_len() -> int = 16777216;
 
+/// [crypto checksum] crc16 ccitt len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn crc16_ccitt_len_ok(n: int) -> int =
   (n >= 0 && n <= crc16_max_len()) ? 1 : 0;
 // === end std/crc16_ccitt.gs ===
@@ -68,10 +87,14 @@ fn crc16_ccitt_len_ok(n: int) -> int =
 // Reflected polynomial 0xEDB88320, init/xorout 0xFFFFFFFF, KAT 0xCBF43926.
 import std/math
 
+/// [crypto checksum] crc32 ieee poly. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc32_ieee_poly() -> int = 3988292384;     // 0xEDB88320
+/// [crypto checksum] crc32 ieee kat 1 9. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc32_ieee_kat_1_9() -> int = 3421780262;  // 0xCBF43926
+/// [crypto checksum] crc32 err len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc32_err_len() -> int = -1;
 
+/// [crypto checksum] crc32 ieee len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn crc32_ieee_len_ok(n:int) -> int =
   (n >= 0 && n <= 16777216) ? 1 : 0;
 // === end std/crc32_ieee.gs ===
@@ -80,9 +103,13 @@ fn crc32_ieee_len_ok(n:int) -> int =
 // Canonical GS Standard Library: std/crc32c (ABI v1)
 // Castagnoli CRC-32C checksum contract (reflected poly 0x82F63B78, KAT "123456789" -> 0xE3069283).
 
+/// [crypto checksum] std crc32c poly reflected. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_crc32c_poly_reflected() -> int = 2197175160;
+/// [crypto checksum] std crc32c init. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_crc32c_init() -> int = 4294967295;
+/// [crypto checksum] std crc32c kat 123456789. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_crc32c_kat_123456789() -> int = 3808858755;
+/// [crypto checksum] std crc32c step bit. Params: (crc). Returns: int (negative/non-zero signals contract error).
 fn std_crc32c_step_bit(crc:int) -> int =
   ((crc & 1) != 0) ? ((crc >> 1) ^ 2197175160) : (crc >> 1);
 // === end std/crc32c.gs ===
@@ -91,6 +118,7 @@ fn std_crc32c_step_bit(crc:int) -> int =
 // Canonical GS Standard Library: std/crc64 (ABI v1)
 // CRC-64/ECMA-182 XZ checksum contract (reflected poly 0xC96C5795D7870F42, KAT "123456789" -> 0x995DC9BBDF1939FA).
 
+/// [crypto checksum] std crc64 len ok. Params: (msg_len). Returns: int (negative/non-zero signals contract error).
 fn std_crc64_len_ok(msg_len:int) -> int = msg_len >= 0 ? 1 : 0;
 // === end std/crc64.gs ===
 
@@ -98,17 +126,24 @@ fn std_crc64_len_ok(msg_len:int) -> int = msg_len >= 0 ? 1 : 0;
 // std/crc8.gs — CRC-8/SMBUS checksum contract & byte-step kernel (S1-native pure GS)
 // poly=0x07, init=0x00, refin=false, refout=false, xorout=0x00, KAT("123456789")=0xF4 (244).
 
+/// [crypto checksum] crc8 poly. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc8_poly() -> int = 7;
+/// [crypto checksum] crc8 init. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc8_init() -> int = 0;
+/// [crypto checksum] crc8 kat 1 9. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc8_kat_1_9() -> int = 244;
+/// [crypto checksum] crc8 max len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc8_max_len() -> int = 16777216;
 
+/// [crypto checksum] crc8 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn crc8_len_ok(n: int) -> int =
   (n >= 0 && n <= crc8_max_len()) ? 1 : 0;
 
+/// [crypto checksum] crc8 bit. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn crc8_bit(c: int) -> int =
   ((c & 128) != 0) ? (((c << 1) ^ 7) & 255) : ((c << 1) & 255);
 
+/// [crypto checksum] crc8 step. Params: (crc, byte_val). Returns: int (negative/non-zero signals contract error).
 fn crc8_step(crc: int, byte_val: int) -> int =
   let c0 = (crc ^ (byte_val & 255)) & 255 in
   crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(crc8_bit(c0))))))));

@@ -34,16 +34,19 @@ effect(mmap) fn bslice_u8(buf:int, off:int) -> int = buf_byte(buf, off) & 255;
 effect(mmap) fn bslice_set_u8(buf:int, off:int, v:int) -> int = buf_set_byte(buf, off, v & 255);
 
 effect(mmap)
+/// [slice] bslice get u16 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u16_le(buf:int, off:int) -> int =
   bslice_u8(buf, off) | (bslice_u8(buf, off + 1) << 8);
 
 effect(mmap)
+/// [slice] bslice put u16 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_put_u16_le(buf:int, off:int, v:int) -> int =
   let _0 = bslice_set_u8(buf, off, v & 255) in
   let _1 = bslice_set_u8(buf, off + 1, (v >> 8) & 255) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// [slice] bslice get u32 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u32_le(buf:int, off:int) -> int =
   bslice_u8(buf, off) |
   (bslice_u8(buf, off + 1) << 8) |
@@ -51,28 +54,33 @@ fn bslice_get_u32_le(buf:int, off:int) -> int =
   (bslice_u8(buf, off + 3) << 24);
 
 effect(mmap)
+/// [slice] bslice put u32 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_put_u32_le(buf:int, off:int, v:int) -> int =
   let _0 = bslice_put_u16_le(buf, off, v & 65535) in
   let _1 = bslice_put_u16_le(buf, off + 2, (v >> 16) & 65535) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// [slice] bslice get u64 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u64_le(buf:int, off:int) -> int =
   bslice_get_u32_le(buf, off) | (bslice_get_u32_le(buf, off + 4) << 32);
 
 effect(mmap)
+/// [slice] bslice put u64 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_put_u64_le(buf:int, off:int, v:int) -> int =
   let _0 = bslice_put_u32_le(buf, off, v & 4294967295) in
   let _1 = bslice_put_u32_le(buf, off + 4, (v >> 32) & 4294967295) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// [slice] bslice put u16 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_put_u16_be(buf:int, off:int, v:int) -> int =
   let _0 = bslice_set_u8(buf, off, (v >> 8) & 255) in
   let _1 = bslice_set_u8(buf, off + 1, v & 255) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// [slice] bslice put u32 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_put_u32_be(buf:int, off:int, v:int) -> int =
   let _0 = bslice_put_u16_be(buf, off, (v >> 16) & 65535) in
   let _1 = bslice_put_u16_be(buf, off + 2, v & 65535) in
@@ -80,6 +88,7 @@ fn bslice_put_u32_be(buf:int, off:int, v:int) -> int =
 
 // ---- ByteSlice header pack/unpack & zero-copy subslice ----
 effect(mmap)
+/// [slice] bslice pack. Params: (hdr, ptr, len). Returns: int (negative/non-zero signals contract error).
 fn bslice_pack(hdr:int, ptr:int, len:int) -> int =
   let _0 = bslice_put_u64_le(hdr, 0, ptr) in
   let _1 = bslice_put_u64_le(hdr, 8, len) in
@@ -89,6 +98,7 @@ effect(mmap) fn bslice_ptr(hdr:int) -> int = bslice_get_u64_le(hdr, 0);
 effect(mmap) fn bslice_len(hdr:int) -> int = bslice_get_u64_le(hdr, 8);
 
 effect(mmap)
+/// [slice] bslice sub. Params: (out_hdr, ptr, total_len, off, sub_len). Returns: int (negative/non-zero signals contract error).
 fn bslice_sub(out_hdr:int, ptr:int, total_len:int, off:int, sub_len:int) -> int =
   let rc = bslice_check_range(off, sub_len, total_len) in
   rc != 0 ? rc :
@@ -97,28 +107,34 @@ fn bslice_sub(out_hdr:int, ptr:int, total_len:int, off:int, sub_len:int) -> int 
 
 // ---- Zero-libc bulk copy, fill, equality & FNV-1a parity hash ----
 effect(mmap)
+/// [slice] bslice fill s. Params: (dst, i, val). Returns: int (negative/non-zero signals contract error).
 fn bslice_fill_s(dst:int, i:int, val:int) -> int =
   let _w = bslice_set_u8(dst, i, val) in dst + (_w & 0);
 
 effect(mmap)
+/// [slice] bslice fill. Params: (dst, off, n, val). Returns: int (negative/non-zero signals contract error).
 fn bslice_fill(dst:int, off:int, n:int, val:int) -> int =
   n <= 0 ? 0 : (iterate(bslice_fill_s, n, dst + off, val & 255) & 0);
 
 effect(mmap)
+/// [slice] bslice copy s. Params: (dst, i, src). Returns: int (negative/non-zero signals contract error).
 fn bslice_copy_s(dst:int, i:int, src:int) -> int =
   let _w = bslice_set_u8(dst, i, bslice_u8(src, i)) in dst + (_w & 0);
 
 effect(mmap)
+/// [slice] bslice copy n. Params: (dst, doff, src, soff, n). Returns: int (negative/non-zero signals contract error).
 fn bslice_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(bslice_copy_s, n, dst + doff, src + soff) & 0);
 
 effect(mmap)
+/// [slice] bslice eq s. Params: (a, i, scr). Returns: int (negative/non-zero signals contract error).
 fn bslice_eq_s(a:int, i:int, scr:int) -> int =
   let b = bslice_get_u64_le(scr, 8) in
   let _u = bslice_u8(a, i) != bslice_u8(b, i) ? bslice_put_u32_le(scr, 0, 0) : 0 in
   a + (_u & 0);
 
 effect(mmap)
+/// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (negative/non-zero signals contract error).
 fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _0 = bslice_put_u32_le(scr, 0, 1) in
   let _1 = bslice_put_u64_le(scr, 8, b + boff) in
@@ -127,15 +143,18 @@ fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
 
 // FNV-1a 32-bit hash folded into unsigned u32 (offset=2166136261, prime=16777619)
 effect(mmap)
+/// [slice] bslice fnv1a s. Params: (h, i, ptr). Returns: int (negative/non-zero signals contract error).
 fn bslice_fnv1a_s(h:int, i:int, ptr:int) -> int =
   ((h ^ bslice_u8(ptr, i)) * 16777619) & 4294967295;
 
 effect(mmap)
+/// [slice] bslice fnv1a. Params: (buf, off, n). Returns: int (negative/non-zero signals contract error).
 fn bslice_fnv1a(buf:int, off:int, n:int) -> int =
   n <= 0 ? 2166136261 : iterate(bslice_fnv1a_s, n, 2166136261, buf + off);
 
 // ---- Self-test (returns 0 on PASS, distinct fail-closed code on failure) ----
 effect(mmap)
+/// [slice] bslice selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
 fn bslice_selftest(seed:int) -> int =
   let _sd = seed & 0 in
   let mem = sys_mmap_rw(4096) in
@@ -170,19 +189,23 @@ fn bslice_selftest(seed:int) -> int =
 
 // --- Contour 4: BE symmetry + zero-copy find / split / trim ---
 effect(mmap)
+/// [slice] bslice get u16 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u16_be(buf:int, off:int) -> int =
   (bslice_u8(buf, off) << 8) | bslice_u8(buf, off + 1);
 
 effect(mmap)
+/// [slice] bslice get u32 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u32_be(buf:int, off:int) -> int =
   (bslice_u8(buf, off) << 24) | (bslice_u8(buf, off + 1) << 16) |
   (bslice_u8(buf, off + 2) << 8) | bslice_u8(buf, off + 3);
 
 effect(mmap)
+/// [slice] bslice get u64 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_get_u64_be(buf:int, off:int) -> int =
   (bslice_get_u32_be(buf, off) << 32) | (bslice_get_u32_be(buf, off + 4) & 4294967295);
 
 effect(mmap)
+/// [slice] bslice put u64 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_put_u64_be(buf:int, off:int, v:int) -> int =
   let _h = bslice_put_u32_be(buf, off, (v >> 32) & 4294967295) in
   bslice_put_u32_be(buf + (_h & 0), off + 4, v & 4294967295);
@@ -190,6 +213,7 @@ fn bslice_put_u64_be(buf:int, off:int, v:int) -> int =
 // Returns relative index [0, n-1] of first byte == needle, or -1 if absent.
 // Packs found index in bits [0..31] and found_flag in bit 32 (no recursion).
 effect(mmap)
+/// [slice] bslice find u8 s. Params: (acc, i, buf, off_needle). Returns: int (negative/non-zero signals contract error).
 fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
   let found = (acc >> 32) & 1 in
   found != 0 ? acc : (
@@ -199,6 +223,7 @@ fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
   );
 
 effect(mmap)
+/// [slice] bslice find u8. Params: (buf, off, n, needle). Returns: int (negative/non-zero signals contract error).
 fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   (off < 0 || n <= 0) ? (0 - 1) : (
     let res = iterate(bslice_find_u8_s, n, 0, buf, (off & 4294967295) | ((needle & 255) << 32)) in
@@ -209,6 +234,7 @@ fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
 // Writes [ptr+off, idx) to out_left and [ptr+off+idx+1, len-idx-1) to out_right.
 // Returns 1 if split, 0 if delim not found, 401 on invalid args.
 effect(mmap)
+/// [slice] bslice split first u8. Params: (out_left, out_right, buf, off, len, delim). Returns: int (negative/non-zero signals contract error).
 fn bslice_split_first_u8(out_left:int, out_right:int, buf:int, off:int, len:int, delim:int) -> int =
   (off < 0 || len < 0) ? 401 : (
     let idx = bslice_find_u8(buf, off, len, delim) in
@@ -221,6 +247,7 @@ fn bslice_split_first_u8(out_left:int, out_right:int, buf:int, off:int, len:int,
 
 // Zero-copy trim of leading bytes equal to ch.
 effect(mmap)
+/// [slice] bslice trim s. Params: (acc, i, buf, off_ch). Returns: int (negative/non-zero signals contract error).
 fn bslice_trim_s(acc:int, i:int, buf:int, off_ch:int) -> int =
   let done = (acc >> 32) & 1 in
   done != 0 ? acc : (
@@ -230,6 +257,7 @@ fn bslice_trim_s(acc:int, i:int, buf:int, off_ch:int) -> int =
   );
 
 effect(mmap)
+/// [slice] bslice trim prefix u8. Params: (out_hdr, buf, off, len, ch). Returns: int (negative/non-zero signals contract error).
 fn bslice_trim_prefix_u8(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int =
   (off < 0 || len < 0) ? 401 : (
     let skip = (len == 0 ? 0 : (iterate(bslice_trim_s, len, 0, buf, (off & 4294967295) | ((ch & 255) << 32)) & 4294967295)) in
@@ -238,6 +266,7 @@ fn bslice_trim_prefix_u8(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int 
   );
 
 effect(mmap)
+/// [slice] bslice selftest ext. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn bslice_selftest_ext(mem:int) -> int =
   let _p0 = bslice_put_u16_be(mem, 0, 4660) in
   let _p1 = bslice_put_u32_be(mem + (_p0 & 0), 4, 305419896) in
@@ -264,6 +293,7 @@ fn bslice_selftest_ext(mem:int) -> int =
 // --- Mission 4.1: bounds-checked ByteSlice read/write/compare wrappers ---
 // Returns byte 0..255 on OK, or -401/-402 on negative/OOB offset.
 effect(mmap)
+/// [slice] bslice read u8. Params: (buf, cap, off). Returns: int (negative/non-zero signals contract error).
 fn bslice_read_u8(buf:int, cap:int, off:int) -> int =
   let rc = bslice_check_range(off, 1, cap) in
   (buf <= 0) ? (0 - 401) :
@@ -271,6 +301,7 @@ fn bslice_read_u8(buf:int, cap:int, off:int) -> int =
 
 // Returns 0 on OK, or 401/402 on invalid buffer/negative/OOB offset.
 effect(mmap)
+/// [slice] bslice write u8. Params: (buf, cap, off, v). Returns: int (negative/non-zero signals contract error).
 fn bslice_write_u8(buf:int, cap:int, off:int, v:int) -> int =
   let rc = bslice_check_range(off, 1, cap) in
   (buf <= 0) ? 401 :
@@ -278,6 +309,7 @@ fn bslice_write_u8(buf:int, cap:int, off:int, v:int) -> int =
 
 // Compares two 16-byte ByteSlice headers {ptr, len}; returns 1 equal, 0 unequal, -401 invalid.
 effect(mmap)
+/// [slice] bslice cmp hdr. Params: (a_hdr, b_hdr, scr). Returns: int (negative/non-zero signals contract error).
 fn bslice_cmp_hdr(a_hdr:int, b_hdr:int, scr:int) -> int =
   (a_hdr <= 0 || b_hdr <= 0 || scr <= 0) ? (0 - 401) :
   let alen = bslice_len(a_hdr) in

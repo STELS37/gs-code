@@ -5,34 +5,56 @@
 // Compiled & verified in /tmp/ only (REPO_ELF_COUNT=7 moratorium).
 
 // ---- Canonical 10 native commands ----
+/// [gs unified router] gur cmd new. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_new() -> int = 1;
+/// [gs unified router] gur cmd build. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_build() -> int = 2;
+/// [gs unified router] gur cmd run. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_run() -> int = 3;
+/// [gs unified router] gur cmd test. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_test() -> int = 4;
+/// [gs unified router] gur cmd check. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_check() -> int = 5;
+/// [gs unified router] gur cmd sym. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_sym() -> int = 6;
+/// [gs unified router] gur cmd cas. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_cas() -> int = 7;
+/// [gs unified router] gur cmd doctor. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_doctor() -> int = 8;
+/// [gs unified router] gur cmd mcp. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_mcp() -> int = 9;
+/// [gs unified router] gur cmd bootstrap. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_bootstrap() -> int = 10;
 
+/// [gs unified router] gur cmd valid. Params: (cmd). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_valid(cmd:int) -> int =
   (cmd >= 1 && cmd <= 10) ? 1 : 0;
 
 // ---- Error codes (fail-closed) ----
+/// [gs unified router] gur ok. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_ok() -> int = 0;
+/// [gs unified router] gur err unknown cmd. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_unknown_cmd() -> int = 211;
+/// [gs unified router] gur err unknown legacy. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_unknown_legacy() -> int = 212;
+/// [gs unified router] gur err sec mode. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_sec_mode() -> int = 213;
+/// [gs unified router] gur err readonly. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_readonly() -> int = 214;
+/// [gs unified router] gur err bad argc. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_bad_argc() -> int = 215;
+/// [gs unified router] gur err mcp proto. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_mcp_proto() -> int = 216;
+/// [gs unified router] gur err mcp method. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_mcp_method() -> int = 217;
+/// [gs unified router] gur err mcp readonly. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_mcp_readonly() -> int = 218;
+/// [gs unified router] gur err danger flag. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gur_err_danger_flag() -> int = 219;
 
 // ---- Mutating command classification ----
 // 1 = mutating (new, build, sym, cas, bootstrap); 0 = read-only/exec (run, test, check, doctor, mcp).
+/// [gs unified router] gur cmd mutating. Params: (cmd). Returns: int (negative/non-zero signals contract error).
 fn gur_cmd_mutating(cmd:int) -> int =
   (cmd == 1 || cmd == 2 || cmd == 6 || cmd == 7 || cmd == 10) ? 1 : 0;
 
@@ -54,6 +76,7 @@ fn gur_cmd_mutating(cmd:int) -> int =
 //   doctor(8):    doctor(69), help(70), target-route(71)
 //   mcp(9):       mcp(72)
 //   bootstrap(10): bootstrap(73)
+/// [gs unified router] gur legacy to canon. Params: (lid). Returns: int (negative/non-zero signals contract error).
 fn gur_legacy_to_canon(lid:int) -> int =
   (lid >= 1 && lid <= 3) ? gur_cmd_new() :
   (lid >= 4 && lid <= 9) ? gur_cmd_build() :
@@ -70,6 +93,7 @@ fn gur_legacy_to_canon(lid:int) -> int =
 // ---- Unified command dispatch policy check ----
 // sec_mode: 0 = strict zero-libc, 1 = read-only/dry-run.
 // flags: bit0=json, bit1=det, bit2=dry_run, bit3=help, bit4=danger(allow-libc/force/unsafe).
+/// [gs unified router] gur dispatch. Params: (cmd, argc, flags, sec_mode). Returns: int (negative/non-zero signals contract error).
 fn gur_dispatch(cmd:int, argc:int, flags:int, sec_mode:int) -> int =
   gur_cmd_valid(cmd) == 0 ? gur_err_unknown_cmd() :
   (sec_mode != 0 && sec_mode != 1) ? gur_err_sec_mode() :
@@ -81,9 +105,11 @@ fn gur_dispatch(cmd:int, argc:int, flags:int, sec_mode:int) -> int =
 
 // ---- `gs mcp` JSON-RPC 2.0 skeleton check ----
 // method_id: 1=initialize, 2=ping, 3=tools/list, 4=resources/list, 5=tools/call(ro), 6=tools/call(rw).
+/// [gs unified router] gur mcp method valid. Params: (mid). Returns: int (negative/non-zero signals contract error).
 fn gur_mcp_method_valid(mid:int) -> int =
   (mid >= 1 && mid <= 6) ? 1 : 0;
 
+/// [gs unified router] gur mcp check req. Params: (jsonrpc_v2, has_id, is_notif, mid, sec_mode). Returns: int (negative/non-zero signals contract error).
 fn gur_mcp_check_req(jsonrpc_v2:int, has_id:int, is_notif:int, mid:int, sec_mode:int) -> int =
   jsonrpc_v2 != 1 ? gur_err_mcp_proto() :
   (is_notif == 0 && has_id != 1) ? gur_err_mcp_proto() :
@@ -94,6 +120,7 @@ fn gur_mcp_check_req(jsonrpc_v2:int, has_id:int, is_notif:int, mid:int, sec_mode
   gur_ok();
 
 // ---- Deterministic self-test (returns 0 on full PASS) ----
+/// [gs unified router] gur selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
 fn gur_selftest(seed:int) -> int =
   let z = seed & 0 in
   let c1 = (gur_legacy_to_canon(1 + z) == 1 && gur_legacy_to_canon(4) == 2 && gur_legacy_to_canon(10) == 3 && gur_legacy_to_canon(15) == 4) ? 0 : 1 in
@@ -107,4 +134,5 @@ fn gur_selftest(seed:int) -> int =
   let m3 = (gur_mcp_check_req(1, 1, 0, 99, 0) == gur_err_mcp_method() && gur_mcp_check_req(1, 1, 0, 6, 1) == gur_err_mcp_readonly() && gur_mcp_check_req(1, 1, 0, 6, 0) == 0) ? 0 : 256 in
   c1 | c2 | c3 | d1 | d2 | d3 | m1 | m2 | m3;
 
+/// [gs unified router] main. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn main(x:int) -> int = gur_selftest(x);

@@ -12,15 +12,18 @@ import std/dns_hdr_flags
 import std/tls_record
 
 effect(mmap)
+/// [arena service stack] ass crc step. Params: (acc, i, buf). Returns: int (negative/non-zero signals contract error).
 fn ass_crc_step(acc:int, i:int, buf:int) -> int =
   std_kv_wal_checksum_step(acc, kb(buf, i));
 
 effect(mmap)
+/// [arena service stack] ass wal slice crc. Params: (ptr, n, seed). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_slice_crc(ptr:int, n:int, seed:int) -> int =
   let h = n > 0 ? iterate(ass_crc_step, n, seed, ptr) : seed in
   h == 0 ? 1 : h;
 
 // Unified DNS wire guard contract
+/// [arena service stack] ass check dns guard. Params: (label_len, name_len, cur_off, target_off, jumps). Returns: int (negative/non-zero signals contract error).
 fn ass_check_dns_guard(label_len:int, name_len:int, cur_off:int, target_off:int, jumps:int) -> int =
   dns_label_len_ok(label_len) == 0 ? 11 :
   dns_name_len_ok(name_len) == 0 ? 12 :
@@ -28,12 +31,14 @@ fn ass_check_dns_guard(label_len:int, name_len:int, cur_off:int, target_off:int,
   dns_jump_count_ok(jumps) == 0 ? 14 : 0;
 
 // Unified TLS 1.3 epoch + record framing guard contract
+/// [arena service stack] ass check tls guard. Params: (ctype, legacy_ver, rec_len, avail, prev_ep, cur_ep). Returns: int (negative/non-zero signals contract error).
 fn ass_check_tls_guard(ctype:int, legacy_ver:int, rec_len:int, avail:int, prev_ep:int, cur_ep:int) -> int =
   std_tls_epoch_transition_ok(prev_ep, cur_ep) == 0 ? 21 :
   std_tls_frame_check(ctype, legacy_ver, rec_len, avail, cur_ep, 1) != 0 ? 22 : 0;
 
 // Zero-copy HTTP/1.1 body split on "\r\n\r\n"
 effect(mmap)
+/// [arena service stack] ass find hdr end s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
 fn ass_find_hdr_end_s(buf:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 4294967295 ? 0 :
     let n = k_get_u32_le(scr, 4) in
@@ -43,6 +48,7 @@ fn ass_find_hdr_end_s(buf:int, i:int, scr:int) -> int =
   buf + (_u & 0);
 
 effect(mmap)
+/// [arena service stack] ass http body slice. Params: (req_sl, out_body_sl, scr). Returns: int (negative/non-zero signals contract error).
 fn ass_http_body_slice(req_sl:int, out_body_sl:int, scr:int) -> int =
   let p = slice_ptr(req_sl) in
   let n = slice_len(req_sl) in
@@ -56,6 +62,7 @@ fn ass_http_body_slice(req_sl:int, out_body_sl:int, scr:int) -> int =
 
 // WAL1/GSKV arena context: ctx+0=wal_buf, ctx+8=wal_off, ctx+16=wal_cap
 effect(mmap)
+/// [arena service stack] ass wal append. Params: (wal_ctx, op_type, seq, key_sl, val_sl). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_append(wal_ctx:int, op_type:int, seq:int, key_sl:int, val_sl:int) -> int =
   let wal_buf = k_get_u64_le(wal_ctx, 0) in
   let wal_off = k_get_u64_le(wal_ctx, 8) in
@@ -80,6 +87,7 @@ fn ass_wal_append(wal_ctx:int, op_type:int, seq:int, key_sl:int, val_sl:int) -> 
   (wal_off + aligned_sz) + ((_c0 + _c1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _ao) & 0);
 
 effect(mmap)
+/// [arena service stack] ass wal verify one. Params: (wal_buf, wal_off, file_size, prev_seq). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_verify_one(wal_buf:int, wal_off:int, file_size:int, prev_seq:int) -> int =
   let rec = wal_buf + wal_off in
   let avail = file_size - wal_off in
@@ -98,6 +106,7 @@ fn ass_wal_verify_one(wal_buf:int, wal_off:int, file_size:int, prev_seq:int) -> 
 
 // JSON schema extraction: keys_ctx+0=k_key, +8=k_op, +16=k_val
 effect(mmap)
+/// [arena service stack] ass json extract kv. Params: (body_sl, keys_ctx, out_key, out_val, out_cap, scr). Returns: int (negative/non-zero signals contract error).
 fn ass_json_extract_kv(body_sl:int, keys_ctx:int, out_key:int, out_val:int, out_cap:int, scr:int) -> int =
   let op = json_get_i64(body_sl, k_get_u64_le(keys_ctx, 8), scr) in
   let op_ok = k_get_u32_le(scr, 28) in
@@ -112,6 +121,7 @@ fn ass_json_extract_kv(body_sl:int, keys_ctx:int, out_key:int, out_val:int, out_
 
 // Format JSON response via StrBuf + JsonWriter
 effect(mmap)
+/// [arena service stack] ass write resp. Params: (sb, k_st, v_ok, k_seq, seq, scr). Returns: int (negative/non-zero signals contract error).
 fn ass_write_resp(sb:int, k_st:int, v_ok:int, k_seq:int, seq:int, scr:int) -> int =
   let _0 = jw_obj_open(sb) in
   let _1 = jw_kv_str(sb, k_st, v_ok, scr) in
@@ -121,6 +131,7 @@ fn ass_write_resp(sb:int, k_st:int, v_ok:int, k_seq:int, seq:int, scr:int) -> in
   sb_len(sb) + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)
+/// [arena service stack] ass init keys. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_init_keys(mem:int) -> int =
   let _ka0 = ksb(mem + 2560, 0, 107) in
   let _ka1 = ksb(mem + 2560, 1, 101) in
@@ -156,6 +167,7 @@ fn ass_init_keys(mem:int) -> int =
   (_ka0 + _ka1 + _ka2 + _kaz + _kb0 + _kb1 + _kbz + _kc0 + _kc1 + _kc2 + _kcz + _kd0 + _kd1 + _kd2 + _kd3 + _kd4 + _kd5 + _kdz + _ke0 + _ke1 + _kez + _kf0 + _kf1 + _kf2 + _kfz + _kc0 + _kc1 + _kc2 + _wc0 + _wc1 + _wc2) & 0;
 
 effect(mmap)
+/// [arena service stack] ass pack req. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_pack_req(mem:int) -> int =
   let _rq0 = k_put_u64_le(mem + 512, 0, 8532965734883741520) in
   let _rq1 = k_put_u64_le(mem + 512, 8, 3328493621662205984) in
@@ -177,6 +189,7 @@ fn ass_pack_req(mem:int) -> int =
   (_rq0 + _rq1 + _rq2 + _rq3 + _rq4 + _rq5 + _rq6 + _rq7 + _rq8 + _rq9 + _rq10 + _rq11 + _rq12 + _rq13 + _rq14 + _rq15 + _rqz) & 0;
 
 effect(mmap)
+/// [arena service stack] ass pack bad body. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_pack_bad_body(mem:int) -> int =
   let _bb0 = k_put_u64_le(mem + 512, 0, 3184671806093992571) in
   let _bb1 = k_put_u64_le(mem + 512, 8, 8656545353281140258) in
@@ -187,12 +200,14 @@ fn ass_pack_bad_body(mem:int) -> int =
 
 // Byte-for-byte slice compare accumulator
 effect(mmap)
+/// [arena service stack] ass eq step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_eq_step(acc:int, i:int, ctx:int) -> int =
   let a = k_get_u64_le(ctx, 0) in
   let b = k_get_u64_le(ctx, 8) in
   kb(a, i) == kb(b, i) ? acc : 0;
 
 effect(mmap)
+/// [arena service stack] ass bytes eq. Params: (a, b, n, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
   let _p0 = k_put_u64_le(ctx, 0, a) in
   let _p1 = k_put_u64_le(ctx, 8, b) in
@@ -209,6 +224,7 @@ fn ass_bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
 //   8832..8848: compare ctx
 // Full-read loop over a stream fd via iterate() (handles partial/fragmented reads)
 effect(mmap, read)
+/// [arena service stack] ass read exact step. Params: (done, i, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_read_exact_step(done:int, i:int, ctx:int) -> int =
   let target = k_get_u32_le(ctx, 16) in
   let eof = k_get_u32_le(ctx, 20) in
@@ -222,6 +238,7 @@ fn ass_read_exact_step(done:int, i:int, ctx:int) -> int =
   done + r;
 
 effect(mmap, read)
+/// [arena service stack] ass read exact. Params: (fd, buf, target, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_read_exact(fd:int, buf:int, target:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -232,6 +249,7 @@ fn ass_read_exact(fd:int, buf:int, target:int, ctx:int) -> int =
 
 // Full-write loop over a stream fd via iterate() (handles partial writes)
 effect(mmap, write)
+/// [arena service stack] ass write all step. Params: (done, i, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_write_all_step(done:int, i:int, ctx:int) -> int =
   let total = k_get_u32_le(ctx, 16) in
   let err = k_get_u32_le(ctx, 20) in
@@ -245,6 +263,7 @@ fn ass_write_all_step(done:int, i:int, ctx:int) -> int =
   done + w;
 
 effect(mmap, write)
+/// [arena service stack] ass write all. Params: (fd, buf, total, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_write_all(fd:int, buf:int, total:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -255,6 +274,7 @@ fn ass_write_all(fd:int, buf:int, total:int, ctx:int) -> int =
 
 // Single listening IPv4 TCP loopback socket on 127.0.0.1:0 (reused across all requests)
 effect(mmap, net_tcp, close)
+/// [arena service stack] ass tcp srv open. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_tcp_srv_open(mem:int) -> int =
   let _z0 = k_put_u64_le(mem + 8192, 0, 0) in
   let _z1 = k_put_u64_le(mem + 8192, 8, 0) in
@@ -271,6 +291,7 @@ fn ass_tcp_srv_open(mem:int) -> int =
   (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
 
 effect(mmap, net_tcp)
+/// [arena service stack] ass tcp conn open. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_tcp_conn_open(mem:int) -> int =
   let srv = k_get_u32_le(mem + 8228, 0) in
   let cli = sys_socket(2, 1, 0) in
@@ -281,6 +302,7 @@ fn ass_tcp_conn_open(mem:int) -> int =
   (acc >= 0 ? 1 : 0) + ((_s1 + _s2) & 0);
 
 effect(mmap, close)
+/// [arena service stack] ass tcp conn close. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_tcp_conn_close(mem:int) -> int =
   let cli = k_get_u32_le(mem + 8232, 0) in
   let acc = k_get_u32_le(mem + 8236, 0) in
@@ -289,6 +311,7 @@ fn ass_tcp_conn_close(mem:int) -> int =
   (c1 + c2) & 0;
 
 effect(mmap, close)
+/// [arena service stack] ass tcp srv close. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_tcp_srv_close(mem:int) -> int =
   let srv = k_get_u32_le(mem + 8228, 0) in
   (srv >= 0 ? sys_close(srv) : 0) & 0;
@@ -296,6 +319,7 @@ fn ass_tcp_srv_close(mem:int) -> int =
 // Execute one full request/response cycle over a fresh TCP connection.
 // frag == 1 sends request in 3 chunks (31+29+33) and response in 2 chunks (11+12).
 effect(mmap, net_tcp, write, read, close)
+/// [arena service stack] ass run one req. Params: (mem, seq, prev_seq, wal_off, frag). Returns: int (negative/non-zero signals contract error).
 fn ass_run_one_req(mem:int, seq:int, prev_seq:int, wal_off:int, frag:int) -> int =
   let ok_c = ass_tcp_conn_open(mem) in
   let cli = k_get_u32_le(mem + 8232, 0) in
@@ -339,6 +363,7 @@ fn ass_run_one_req(mem:int, seq:int, prev_seq:int, wal_off:int, frag:int) -> int
 
 // Negative live TCP loopback test: peer sends truncated 20B frame and drops connection.
 effect(mmap, net_tcp, write, read, close)
+/// [arena service stack] ass run tcp drop neg. Params: (mem). Returns: int (negative/non-zero signals contract error).
 fn ass_run_tcp_drop_neg(mem:int) -> int =
   let ok_c = ass_tcp_conn_open(mem) in
   let cli = k_get_u32_le(mem + 8232, 0) in
@@ -351,6 +376,7 @@ fn ass_run_tcp_drop_neg(mem:int) -> int =
   (ok_c == 1 && wn == 20 && rn == 20 && eof == 1) ? 1 + ((_dc + _da) & 0) : 0;
 
 effect(mmap)
+/// [arena service stack] ass run neg. Params: (mem, wal_sz). Returns: int (negative/non-zero signals contract error).
 fn ass_run_neg(mem:int, wal_sz:int) -> int =
   let orig_b = kb(mem + 4096, 28) in
   let _cor = ksb(mem + 4096, 28, 255 - orig_b) in
@@ -368,6 +394,7 @@ fn ass_run_neg(mem:int, wal_sz:int) -> int =
 //   +0=wal_buf(u64), +8=file_sz(u32), +12=off(u32),
 //   +16=prev_seq(u32), +20=valid_cnt(u32), +24=halted(u32), +28=last_rc(u32)
 effect(mmap)
+/// [arena service stack] ass wal replay step fn. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_replay_step_fn(acc:int, i:int, ctx:int) -> int =
   let halted = k_get_u32_le(ctx, 24) in
   let wal_buf = k_get_u64_le(ctx, 0) in
@@ -392,6 +419,7 @@ fn ass_wal_replay_step_fn(acc:int, i:int, ctx:int) -> int =
   next_acc + ((_no + _ps + _vc + _lh + _lr) & 0);
 
 effect(mmap)
+/// [arena service stack] ass wal replay all. Params: (wal_buf, file_sz, max_recs, ctx). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, wal_buf) in
   let _1 = k_put_u32_le(ctx, 8, file_sz) in
@@ -405,6 +433,7 @@ fn ass_wal_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
 
 // Cold-restart persistence check: unlink -> openat(CREAT|TRUNC|WRONLY) -> write -> fsync -> close -> reopen(RDONLY) -> read -> close -> unlink.
 effect(mmap, openat, write, read, fsync, close, unlinkat)
+/// [arena service stack] ass wal file roundtrip. Params: (mem, wal_sz). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_file_roundtrip(mem:int, wal_sz:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_stack42_wal.log", 0) in
   let fdw = sys_openat(0 - 100, "/tmp/gs_stack42_wal.log", 577, 420) in
@@ -421,6 +450,7 @@ fn ass_wal_file_roundtrip(mem:int, wal_sz:int) -> int =
 
 // Verify cold-restarted 3-record WAL replays cleanly, then corrupt record 2 payload byte and confirm fail-closed halt keeping record 1 valid.
 effect(mmap, openat, write, read, fsync, close, unlinkat)
+/// [arena service stack] ass wal verify cold and mid. Params: (mem, w1, wal_sz). Returns: int (negative/non-zero signals contract error).
 fn ass_wal_verify_cold_and_mid(mem:int, w1:int, wal_sz:int) -> int =
   let rt = ass_wal_file_roundtrip(mem, wal_sz) in
   let ok_cnt = rt == 1 ? ass_wal_replay_all(mem + 12288, wal_sz, 8, mem + 8960) : 0 in
@@ -438,6 +468,7 @@ fn ass_wal_verify_cold_and_mid(mem:int, w1:int, wal_sz:int) -> int =
     1 + ((_cm + _rm) & 0) : 0;
 
 effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group)
+/// [arena service stack] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
