@@ -10,46 +10,66 @@ import "std/crypto_aead_hash.gs"
 import "std/net_tls.gs"
 import "std/crypto_asn1_x509.gs"
 
+/// Read one byte from the TLS 1.3 gate region buffer.
 fn w22_tls13_core_p25al_gate_8f31bc_rd(s:ints, i:int) -> int = ints_get(s, i, 0);
+/// Write one byte into the TLS 1.3 gate region buffer.
 fn w22_tls13_core_p25al_gate_8f31bc_wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
+/// Return the base region offset for operand buffer A.
 fn R_A() -> int = 6010;
+/// Return the base region offset for operand buffer B.
 fn R_B() -> int = 6011;
+/// Return the base region offset for the gate pass/ok accumulator.
 fn R_OK() -> int = 6012;
+/// Return the base region offset for destination scratch buffer.
 fn R_DST() -> int = 6013;
 
+/// Write 4 bytes at the given offset in the integer region buffer.
 fn w4(s:ints, off:int, b0:int, b1:int, b2:int, b3:int) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, off, b0), off + 1, b1), off + 2, b2), off + 3, b3);
+/// Zero one byte step inside the TLS 1.3 gate region buffer.
 fn w22_tls13_core_p25al_gate_8f31bc_zero_step(s:ints, i:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, w22_tls13_core_p25al_gate_8f31bc_rd(s, R_DST()) + i, 0);
+/// Zero n consecutive bytes in the TLS 1.3 gate region buffer.
 fn w22_tls13_core_p25al_gate_8f31bc_zero_range(s:ints, dst:int, n:int) -> ints =
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s, R_DST(), dst) in iterate(w22_tls13_core_p25al_gate_8f31bc_zero_step, n, s1);
+/// Copy one byte step inside the TLS 1.3 gate region buffer.
 fn w22_tls13_core_p25al_gate_8f31bc_copy_step(s:ints, i:int) -> ints =
   let v = w22_tls13_core_p25al_gate_8f31bc_rd(s, w22_tls13_core_p25al_gate_8f31bc_rd(s, R_A()) + i) in w22_tls13_core_p25al_gate_8f31bc_wr(s, w22_tls13_core_p25al_gate_8f31bc_rd(s, R_B()) + i, v);
+/// Copy n bytes from src offset to dst offset inside the region buffer.
 fn copy_n(s:ints, src:int, dst:int, n:int) -> ints =
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, R_A(), src), R_B(), dst) in iterate(w22_tls13_core_p25al_gate_8f31bc_copy_step, n, s1);
+/// Constant-time equality comparison step accumulating byte XOR differences.
 fn ct_eq_step(s:ints, i:int) -> ints =
   let va = w22_tls13_core_p25al_gate_8f31bc_rd(s, w22_tls13_core_p25al_gate_8f31bc_rd(s, R_A()) + i) in
   let vb = w22_tls13_core_p25al_gate_8f31bc_rd(s, w22_tls13_core_p25al_gate_8f31bc_rd(s, R_B()) + i) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s, R_OK(), w22_tls13_core_p25al_gate_8f31bc_rd(s, R_OK()) | (va ^ vb));
+/// Compare two n-byte slices in constant time and store the equality flag at dst.
 fn ct_eq_n_run(s:ints, a:int, b:int, n:int, dst:int) -> ints =
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, R_A(), a), R_B(), b), R_OK(), 0) in
   let s2 = iterate(ct_eq_step, n, s1) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s2, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s2, R_OK()) == 0 ? 1 : 0);
+/// Accumulate OR of one byte to check whether a slice is all zeroes.
 fn is_zero_step(s:ints, i:int) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s, R_OK(), w22_tls13_core_p25al_gate_8f31bc_rd(s, R_OK()) | w22_tls13_core_p25al_gate_8f31bc_rd(s, w22_tls13_core_p25al_gate_8f31bc_rd(s, R_A()) + i));
+/// Check whether an n-byte slice is all zeroes and store the result at dst.
 fn is_zero_n_run(s:ints, off:int, n:int, dst:int) -> ints =
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, R_A(), off), R_OK(), 0) in
   let s2 = iterate(is_zero_step, n, s1) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s2, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s2, R_OK()) == 0 ? 1 : 0);
 
+/// Compute SHA-256 over a message slice and write the 32-byte digest to out_off.
 fn sha256_to(s:ints, msg_off:int, msg_len:int, out_off:int) -> ints =
   copy_n(std_sha256_digest_bytes_run(s, msg_off, msg_len), 96, out_off, 32);
+/// Compute HMAC-SHA-256 over a message slice with the given key slice.
 fn hmac_to(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int, out_off:int) -> ints =
   copy_n(std_hmac_sha256_run(s, key_off, key_len, msg_off, msg_len), 96, out_off, 32);
+/// Compute HKDF-Extract using HMAC-SHA-256 with salt and IKM slices.
 fn hkdf_extract_to(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int, out_off:int) -> ints =
   copy_n(std_hkdf_extract_run(s, salt_off, salt_len, ikm_off, ikm_len), 96, out_off, 32);
+/// Apply ChaCha20 XOR keystream transformation to a slice.
 fn chacha_xor_to(s:ints, key_off:int, nonce_off:int, ctr:int, in_off:int, in_len:int, out_off:int) -> ints =
   std_chacha20_xor_run(s, key_off, 32, ctr, nonce_off, 12, in_off, in_len, out_off);
 
+/// Encode a TLS 1.3 HkdfLabel prefix into the destination buffer.
 fn write_label(s:ints, off:int, tag:int) -> ints =
   let p = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, off, 116), off+1, 108), off+2, 115), off+3, 49), off+4, 51), off+5, 32) in
   tag == 1 ? w4(w4(p, off+6, 100, 101, 114, 105), off+10, 118, 101, 100, 0) :
@@ -65,12 +85,14 @@ fn write_label(s:ints, off:int, tag:int) -> ints =
   tag == 11 ? w4(w4(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(p, off+6, 114), off+7, 101), off+8, 115, 117, 109, 112), off+12, 116, 105, 111, 110) :
   w4(w4(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(p, off+6, 114), off+7, 101), off+8, 115, 32, 98, 105), off+12, 110, 100, 101, 114);
 
+/// Compute the encoded byte length of a TLS 1.3 HkdfLabel structure.
 fn label_full_len(tag:int) -> int =
   tag == 1 ? 13 : tag == 2 ? 18 : tag == 3 ? 18 : tag == 4 ? 14 :
   tag == 5 ? 18 : tag == 6 ? 18 : tag == 7 ? 17 : tag == 8 ? 9 :
   tag == 9 ? 8 : 16;
 
 // Staging strictly inside [2048..3487] per std/crypto_kdf_mac.gs contract
+/// Execute TLS 1.3 HKDF-Expand-Label derivation into the output offset.
 fn expand_label_run(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_len:int, out_off:int) -> ints =
   let fl = label_full_len(tag) in
   let s0 = copy_n(s, sec_off, 3200, 32) in
@@ -83,10 +105,12 @@ fn expand_label_run(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_
   let s5 = std_hkdf_expand_run(s4, 3200, 32, 3300, info_len, 3400, out_len) in
   copy_n(s5, 3400, out_off, out_len);
 
+/// Derive a 12-byte TLS 1.3 AEAD per-record nonce from IV and sequence number.
 fn derive_nonce(s:ints, iv_off:int, seq:int, out_off:int) -> ints =
   let s1 = copy_n(s, iv_off, out_off, 12) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s1, out_off + 11, w22_tls13_core_p25al_gate_8f31bc_rd(s1, out_off + 11) ^ (seq & 255));
 
+/// Compute a 16-byte Poly1305 AEAD tag over ciphertext and AAD.
 fn poly1305_aead_16(s:ints, key_off:int, nonce_off:int, aad_off:int, ct_off:int, tag_out:int) -> ints =
   let s1 = copy_n(std_chacha20_block_run(s, key_off, 32, 0, nonce_off, 12), 32, 3232, 32) in
   let s2 = w22_tls13_core_p25al_gate_8f31bc_zero_range(s1, 3152, 48) in
@@ -95,7 +119,9 @@ fn poly1305_aead_16(s:ints, key_off:int, nonce_off:int, aad_off:int, ct_off:int,
   copy_n(std_poly1305_mac_run(s4, 3232, 32, 3152, 48), 96, tag_out, 16);
 
 // 0-RTT ring cache s[5200..5203], count=5204
+/// Reset 0-RTT anti-replay admission state.
 fn z0_reset(s:ints) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_zero_range(s, 5200, 4), 5204, 0);
+/// Validate and admit a 0-RTT early-data ticket against anti-replay state.
 fn z0_admit(s:ints, flags:int, age:int, sz:int, tid:int, dst:int) -> ints =
   let seen = (w22_tls13_core_p25al_gate_8f31bc_rd(s,5200)==tid ? 1 : 0) + (w22_tls13_core_p25al_gate_8f31bc_rd(s,5201)==tid ? 1 : 0) + (w22_tls13_core_p25al_gate_8f31bc_rd(s,5202)==tid ? 1 : 0) + (w22_tls13_core_p25al_gate_8f31bc_rd(s,5203)==tid ? 1 : 0) in
   let ok = (flags == 7 && age >= 0 && age <= 10000 && sz > 0 && sz <= 16384 && tid > 0 && seen == 0) ? 1 : 0 in
@@ -112,20 +138,25 @@ fn z0_admit(s:ints, flags:int, age:int, sz:int, tid:int, dst:int) -> ints =
   let s5 = w22_tls13_core_p25al_gate_8f31bc_wr(s4, 5204, cnt + ok) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s5, dst, ok);
 
+/// Validate EndOfEarlyData handshake ordering step.
 fn eoed_step_ok(cur:int, nxt:int) -> int =
   (cur == 2 && nxt == 3) ? 1 :
   (cur == 3 && nxt == 4) ? 1 :
   (cur == 4 && nxt == 5) ? 1 : 0;
 
+/// Validate NewSessionTicket generation constraints.
 fn ticket_gen_ok(prev_g:int, new_g:int) -> int = new_g > prev_g ? 1 : 0;
+/// Validate that a TLS 1.3 session ticket lifetime is within RFC 8446 bounds.
 fn ticket_lifetime_ok(lt:int) -> int = (lt > 0 && lt <= 604800) ? 1 : 0;
 
+/// Check whether 32 bytes match the RFC 8446 HelloRetryRequest random sentinel.
 fn is_hrr_sentinel_bytes(s:ints, off:int) -> int =
   (w22_tls13_core_p25al_gate_8f31bc_rd(s,off+0)==207 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+1)==33 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+2)==173 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+3)==116 &&
    w22_tls13_core_p25al_gate_8f31bc_rd(s,off+4)==229 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+5)==154 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+6)==97 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+7)==17 &&
    w22_tls13_core_p25al_gate_8f31bc_rd(s,off+28)==200 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+29)==168 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+30)==51 && w22_tls13_core_p25al_gate_8f31bc_rd(s,off+31)==156) ? 1 : 0;
 
 // edge-proxy alert-to-HTTP-status mapping
+/// Validate TLS 1.3 endpoint state rule: alert to http status.
 fn ep_alert_to_http_status(desc:int) -> int =
   (desc == 0) ? 200 :
   (desc == 42 || desc == 45 || desc == 48 || desc == 49 || desc == 116) ? 403 :
@@ -133,6 +164,7 @@ fn ep_alert_to_http_status(desc:int) -> int =
   (desc == 10 || desc == 80) ? 504 :
   (desc == 20 || desc == 22 || desc == 40 || desc == 47 || desc == 70) ? 502 : 502;
 
+/// TLS 1.3 core gate helper: w22 tls13 core p25al gate 8f31bc ep ingress decide full.
 fn w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(dns_rc:int, tls_rc:int, tls13_rc:int, x509_rc:int,
                           http_rc:int, wal_rc:int, schema_rc:int) -> int =
   (dns_rc != 0) ? 701 :
@@ -144,6 +176,7 @@ fn w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(dns_rc:int, tls_rc:in
   (schema_rc != 0) ? 706 : 0;
 
 // Vectors
+/// Write TLS 1.3 fixture bytes for hrr sentinel into region buffer.
 fn put_hrr_sentinel(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 207, 33, 173, 116) in
   let p1 = w4(p0, d + 4, 229, 154, 97, 17) in
@@ -153,27 +186,35 @@ fn put_hrr_sentinel(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 122, 187, 140, 94) in
   let p6 = w4(p5, d + 24, 7, 158, 9, 226) in
   w4(p6, d + 28, 200, 168, 51, 156);
+/// Write TLS 1.3 fixture bytes for ch1 into region buffer.
 fn put_ch1(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 1, 0, 0, 4) in
   w4(p0, d + 4, 67, 72, 48, 49);
+/// Write TLS 1.3 fixture bytes for hrr into region buffer.
 fn put_hrr(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 2, 0, 0, 4) in
   w4(p0, d + 4, 72, 82, 82, 50);
+/// Write TLS 1.3 fixture bytes for ch2 into region buffer.
 fn put_ch2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 1, 0, 0, 4) in
   w4(p0, d + 4, 67, 72, 48, 50);
+/// Write TLS 1.3 fixture bytes for sh into region buffer.
 fn put_sh(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 2, 0, 0, 4) in
   w4(p0, d + 4, 83, 72, 48, 50);
+/// Write TLS 1.3 fixture bytes for ee into region buffer.
 fn put_ee(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 8, 0, 0, 4) in
   w4(p0, d + 4, 69, 69, 48, 56);
+/// Write TLS 1.3 fixture bytes for ctm into region buffer.
 fn put_ctm(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 11, 0, 0, 4) in
   w4(p0, d + 4, 67, 84, 49, 49);
+/// Write TLS 1.3 fixture bytes for cv into region buffer.
 fn put_cv(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 15, 0, 0, 4) in
   w4(p0, d + 4, 67, 86, 49, 53);
+/// Write TLS 1.3 fixture bytes for kex neg into region buffer.
 fn put_kex_neg(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 74, 93, 157, 91) in
   let p1 = w4(p0, d + 4, 164, 206, 45, 225) in
@@ -183,6 +224,7 @@ fn put_kex_neg(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 71, 209, 158, 51) in
   let p6 = w4(p5, d + 24, 118, 240, 155, 60) in
   w4(p6, d + 28, 30, 22, 23, 66);
+/// Write TLS 1.3 fixture bytes for exp hrr tr into region buffer.
 fn put_exp_hrr_tr(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 101, 28, 108, 14) in
   let p1 = w4(p0, d + 4, 95, 56, 108, 57) in
@@ -192,6 +234,7 @@ fn put_exp_hrr_tr(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 174, 154, 235, 227) in
   let p6 = w4(p5, d + 24, 75, 39, 19, 206) in
   w4(p6, d + 28, 46, 91, 178, 89);
+/// Write TLS 1.3 fixture bytes for exp c ap 0 into region buffer.
 fn put_exp_c_ap_0(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 242, 229, 203, 126) in
   let p1 = w4(p0, d + 4, 252, 190, 250, 11) in
@@ -201,6 +244,7 @@ fn put_exp_c_ap_0(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 18, 177, 24, 172) in
   let p6 = w4(p5, d + 24, 145, 213, 11, 42) in
   w4(p6, d + 28, 23, 156, 53, 123);
+/// Write TLS 1.3 fixture bytes for exp c ap 1 into region buffer.
 fn put_exp_c_ap_1(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 178, 13, 173, 204) in
   let p1 = w4(p0, d + 4, 161, 153, 210, 133) in
@@ -210,6 +254,7 @@ fn put_exp_c_ap_1(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 27, 54, 190, 135) in
   let p6 = w4(p5, d + 24, 168, 191, 101, 251) in
   w4(p6, d + 28, 141, 226, 225, 216);
+/// Write TLS 1.3 fixture bytes for exp c ap 2 into region buffer.
 fn put_exp_c_ap_2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 171, 4, 101, 227) in
   let p1 = w4(p0, d + 4, 119, 118, 53, 9) in
@@ -219,21 +264,25 @@ fn put_exp_c_ap_2(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 176, 122, 8, 55) in
   let p6 = w4(p5, d + 24, 177, 55, 240, 207) in
   w4(p6, d + 28, 240, 213, 207, 233);
+/// Write TLS 1.3 fixture bytes for pt e2 into region buffer.
 fn put_pt_e2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 69, 80, 79, 67) in
   let p1 = w4(p0, d + 4, 72, 50, 45, 68) in
   let p2 = w4(p1, d + 8, 65, 84, 65, 45) in
   w4(p2, d + 12, 79, 75, 33, 23);
+/// Write TLS 1.3 fixture bytes for exp ct e2 into region buffer.
 fn put_exp_ct_e2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 111, 114, 31, 248) in
   let p1 = w4(p0, d + 4, 143, 201, 171, 146) in
   let p2 = w4(p1, d + 8, 18, 76, 148, 236) in
   w4(p2, d + 12, 246, 73, 170, 193);
+/// Write TLS 1.3 fixture bytes for exp tag e2 into region buffer.
 fn put_exp_tag_e2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 241, 126, 36, 66) in
   let p1 = w4(p0, d + 4, 92, 2, 97, 101) in
   let p2 = w4(p1, d + 8, 134, 239, 90, 202) in
   w4(p2, d + 12, 215, 93, 0, 18);
+/// Write TLS 1.3 fixture bytes for exp res master into region buffer.
 fn put_exp_res_master(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 16, 6, 252, 182) in
   let p1 = w4(p0, d + 4, 112, 197, 143, 102) in
@@ -243,6 +292,7 @@ fn put_exp_res_master(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 53, 64, 13, 198) in
   let p6 = w4(p5, d + 24, 173, 96, 18, 156) in
   w4(p6, d + 28, 40, 58, 128, 61);
+/// Write TLS 1.3 fixture bytes for exp psk0 into region buffer.
 fn put_exp_psk0(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 206, 124, 195, 37) in
   let p1 = w4(p0, d + 4, 150, 120, 86, 55) in
@@ -252,6 +302,7 @@ fn put_exp_psk0(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 210, 148, 193, 1) in
   let p6 = w4(p5, d + 24, 42, 9, 13, 220) in
   w4(p6, d + 28, 125, 200, 79, 62);
+/// Write TLS 1.3 fixture bytes for exp psk1 into region buffer.
 fn put_exp_psk1(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 188, 238, 215, 184) in
   let p1 = w4(p0, d + 4, 169, 103, 239, 164) in
@@ -261,6 +312,7 @@ fn put_exp_psk1(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 249, 242, 136, 70) in
   let p6 = w4(p5, d + 24, 151, 167, 193, 223) in
   w4(p6, d + 28, 61, 125, 144, 174);
+/// Write TLS 1.3 fixture bytes for exp psk2 into region buffer.
 fn put_exp_psk2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 214, 101, 253, 11) in
   let p1 = w4(p0, d + 4, 213, 222, 33, 166) in
@@ -270,6 +322,7 @@ fn put_exp_psk2(s:ints, d:int) -> ints =
   let p5 = w4(p4, d + 20, 206, 81, 238, 200) in
   let p6 = w4(p5, d + 24, 99, 97, 130, 191) in
   w4(p6, d + 28, 236, 44, 21, 90);
+/// Write TLS 1.3 fixture bytes for exp binder2 into region buffer.
 fn put_exp_binder2(s:ints, d:int) -> ints =
   let p0 = w4(s, d + 0, 226, 153, 217, 183) in
   let p1 = w4(p0, d + 4, 2, 19, 173, 221) in
@@ -281,8 +334,11 @@ fn put_exp_binder2(s:ints, d:int) -> ints =
   w4(p6, d + 28, 160, 187, 193, 165);
 
 // Group 1: Strict 0-RTT early_data, max_early_data_size & EOED (checks 1..16 -> 7944..7959)
+/// TLS 1.3 core gate helper: not dst.
 fn not_dst(s:ints, src:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s, src) == 0 ? 1 : 0);
+/// TLS 1.3 core gate helper: ok3 dst.
 fn ok3_dst(s:ints, a:int, b:int, c:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, (w22_tls13_core_p25al_gate_8f31bc_rd(s,a)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,b)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,c)==1) ? 1 : 0);
+/// Run TLS 1.3 P25AL verification group 1 and update pass/fail counters.
 fn run_g1(s:ints) -> ints =
   let s0 = z0_admit(z0_reset(s), 7, 100, 4096, 9001, 7944) in
   let s1 = z0_admit(s0, 3, 100, 4096, 9002, 6020) in
@@ -300,6 +356,7 @@ fn run_g1(s:ints) -> ints =
   let s13 = z0_admit(s12, 7, 120, 4096, 9001, 6026) in
   run_g1b(not_dst(s13, 6026, 7951));
 
+/// Run TLS 1.3 P25AL verification group 1b and update pass/fail counters.
 fn run_g1b(s:ints) -> ints =
   let s0 = z0_admit(s, 7, 100, 16384, 9010, 7952) in
   let s1 = z0_admit(s0, 7, 100, 16385, 9011, 6027) in
@@ -317,6 +374,7 @@ fn run_g1b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s11, 7959, (eoed_step_ok(2,4)==0 && eoed_step_ok(3,3)==0 && eoed_step_ok(5,3)==0) ? 1 : 0);
 
 // Group 2: Key schedule + Dual-Epoch KeyUpdate 0->1->2 + Zeroization + AEAD (checks 17..32 -> 7960..7975)
+/// Run TLS 1.3 P25AL verification group 2a and update pass/fail counters.
 fn run_g2a(s:ints) -> ints =
   let z = w22_tls13_core_p25al_gate_8f31bc_zero_range(s, 3800, 32) in
   let s0 = put_kex_neg(put_ch1(put_sh(put_ee(put_ctm(put_cv(z, 3040), 3032), 3024), 3008), 3000), 3840) in
@@ -342,6 +400,7 @@ fn run_g2a(s:ints) -> ints =
   let s20 = copy_n(w4(s19, 5476, 20, 0, 0, 32), 5600, 5480, 32) in
   sha256_to(s20, 5400, 112, 5640);
 
+/// Run TLS 1.3 P25AL verification group 2b and update pass/fail counters.
 fn run_g2b(s:ints) -> ints =
   // epoch 0 -> 1 -> 2 ratchet
   let s0 = expand_label_run(s, 4080, 32, 6, 5560, 32, 5680) in
@@ -364,6 +423,7 @@ fn run_g2b(s:ints) -> ints =
   let s15 = ct_eq_n_run(s14, 4200, 4240, 32, 6035) in
   run_g2c(w22_tls13_core_p25al_gate_8f31bc_wr(s15, 7966, w22_tls13_core_p25al_gate_8f31bc_rd(s15, 6035)==0 ? 1 : 0));
 
+/// Run TLS 1.3 P25AL verification group 2c and update pass/fail counters.
 fn run_g2c(s:ints) -> ints =
   // Zeroize old epoch secrets c_ap_0 (@5680), c_ap_1 (@5760), k1 (@4200)
   let s0 = w22_tls13_core_p25al_gate_8f31bc_zero_range(s, 5680, 32) in
@@ -392,6 +452,7 @@ fn run_g2c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s19, 7975, (std_tls_epoch_transition_ok(2,1)==0 && std_tls_epoch_transition_ok(2,0)==0) ? 1 : 0);
 
 // Group 3: Session-resumption ticket rotation 0->1->2 (checks 33..48 -> 7976..7991)
+/// Run TLS 1.3 P25AL verification group 3a and update pass/fail counters.
 fn run_g3a(s:ints) -> ints =
   let s0 = expand_label_run(s, 4080, 32, 10, 5640, 32, 5920) in
   let s1 = ct_eq_n_run(put_exp_res_master(s0, 5960), 5920, 5960, 32, 7976) in
@@ -409,6 +470,7 @@ fn run_g3a(s:ints) -> ints =
   let s13 = w22_tls13_core_p25al_gate_8f31bc_wr(s12, 7981, w22_tls13_core_p25al_gate_8f31bc_rd(s12, 6039)==0 ? 1 : 0) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s13, 7982, w22_tls13_core_p25al_gate_8f31bc_rd(s13, 6040)==0 ? 1 : 0);
 
+/// Run TLS 1.3 P25AL verification group 3b and update pass/fail counters.
 fn run_g3b(s:ints) -> ints =
   // PSK2 binder HMAC verification + tamper/wrong-PSK rejections
   let s0 = hkdf_extract_to(s, 3800, 32, 6260, 32, 6340) in
@@ -439,6 +501,7 @@ fn run_g3b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s21, 7991, w22_tls13_core_p25al_gate_8f31bc_rd(z0_reset(s21), 5204) == 0 ? 1 : 0);
 
 // Group 4: HRR message_hash, framing & X.509 validity (checks 49..64 -> 7992..8007)
+/// Run TLS 1.3 P25AL verification group 4a and update pass/fail counters.
 fn run_g4a(s:ints) -> ints =
   let ok = gs_hdr_ok() in
   let s0 = put_hrr_sentinel(s, 3400) in
@@ -463,6 +526,7 @@ fn run_g4a(s:ints) -> ints =
   let s19 = w22_tls13_core_p25al_gate_8f31bc_wr(s18, 7998, std_tls_frame_check(23, 770, 46, 46, 2, 1)!=ok ? 1 : 0) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s19, 7999, std_tls_frame_check(23, 771, 16641, 16641, 2, 1)!=ok ? 1 : 0);
 
+/// Run TLS 1.3 P25AL verification group 4b and update pass/fail counters.
 fn run_g4b(s:ints) -> ints =
   let xok = gs_hdr_ok() in
   let nb = x509_ymdhms_to_unix(2025, 1, 1, 0, 0, 0) in
@@ -479,6 +543,7 @@ fn run_g4b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s6, 8007, (x509_san_host_match_ok(1,0,0,2,2)==1 && x509_san_host_match_ok(0,1,1,3,2)==0) ? 1 : 0);
 
 // Group 5: edge-proxy alert-to-HTTP-status mapping & 7-stage matrix (checks 65..88 -> 8008..8031)
+/// Run TLS 1.3 P25AL verification group 5a and update pass/fail counters.
 fn run_g5a(s:ints) -> ints =
   let s0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8008, ep_alert_to_http_status(0)==200 ? 1 : 0) in
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s0, 8009, ep_alert_to_http_status(42)==403 ? 1 : 0) in
@@ -495,6 +560,7 @@ fn run_g5a(s:ints) -> ints =
   let s12 = w22_tls13_core_p25al_gate_8f31bc_wr(s11, 8020, ep_alert_to_http_status(10)==504 ? 1 : 0) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s12, 8021, ep_alert_to_http_status(80)==504 ? 1 : 0);
 
+/// Run TLS 1.3 P25AL verification group 5b and update pass/fail counters.
 fn run_g5b(s:ints) -> ints =
   let live_t13 = (w22_tls13_core_p25al_gate_8f31bc_rd(s,7944)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7962)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7971)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7983)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,7994)==1) ? 0 : 1 in
   let live_x509 = (w22_tls13_core_p25al_gate_8f31bc_rd(s,8004)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,8007)==1) ? 0 : 1 in
@@ -510,6 +576,7 @@ fn run_g5b(s:ints) -> ints =
   let p = (w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0,0,0,0,0,1,0)==705 && w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0,0,0,0,0,0,1)==706 && w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full(0,1,1,1,0,0,0)==702) ? 1 : 0 in
   w22_tls13_core_p25al_gate_8f31bc_wr(s8, 8031, p);
 
+/// TLS 1.3 core gate helper: w22 tls13 core p25al gate 8f31bc sum step.
 fn w22_tls13_core_p25al_gate_8f31bc_sum_step(s:ints, i:int) -> ints =
   let id = i + 1 in
   let ok = w22_tls13_core_p25al_gate_8f31bc_rd(s, 7943 + id) in
@@ -517,10 +584,12 @@ fn w22_tls13_core_p25al_gate_8f31bc_sum_step(s:ints, i:int) -> ints =
   let lf = w22_tls13_core_p25al_gate_8f31bc_rd(s, 7939) in
   w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, 7937, p + (ok == 1 ? 1 : 0)), 7939, ok == 1 ? lf : id);
 
+/// TLS 1.3 core gate helper: group ok step.
 fn group_ok_step(st:ints, idx:int) -> ints =
   let off = w22_tls13_core_p25al_gate_8f31bc_rd(st, R_A()) in
   w22_tls13_core_p25al_gate_8f31bc_wr(st, R_OK(), (w22_tls13_core_p25al_gate_8f31bc_rd(st, R_OK()) == 1 && w22_tls13_core_p25al_gate_8f31bc_rd(st, off + idx) == 1) ? 1 : 0);
 
+/// TLS 1.3 core gate helper: group all ok run.
 fn group_all_ok_run(s:ints, start_id:int, count:int, dst:int) -> ints =
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, R_OK(), 1), R_A(), 7943 + start_id) in
   let s2 = iterate(group_ok_step, count, s1) in
@@ -530,11 +599,14 @@ fn group_all_ok_run(s:ints, start_id:int, count:int, dst:int) -> ints =
 // Group 6 (Phase 2.5h): KeyUpdate neg/boundary, 0-RTT ring wraparound & collisions, full alert->HTTP matrix
 // Checks 89..108 -> s[8032..8051]
 
+/// TLS 1.3 KeyUpdate helper: epoch ok.
 fn ku_epoch_ok(cur:int, rx:int) -> int = rx > cur ? 1 : 0;
+/// TLS 1.3 KeyUpdate helper: flag ok.
 fn ku_flag_ok(upd_req:int) -> int = (upd_req == 0 || upd_req == 1) ? 1 : 0;
 
 
 // Full edge-proxy alert/condition -> HTTP status mapper
+/// Validate TLS 1.3 endpoint state rule: alert http p25g.
 fn ep_alert_http_p25g(code:int) -> int =
   code == 0 ? 200 :
   code == 10 ? 400 :   // malformed record header / bad legacy_ver
@@ -546,17 +618,25 @@ fn ep_alert_http_p25g(code:int) -> int =
   code == 110 ? 504 :  // handshake timeout
   502;
 
+/// TLS 1.3 core gate helper: eq dst.
 fn eq_dst(s:ints, a:int, b:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s, a) == w22_tls13_core_p25al_gate_8f31bc_rd(s, b) ? 1 : 0);
+/// TLS 1.3 core gate helper: eq4 dst.
 fn eq4_dst(s:ints, a:int, b:int, c:int, d:int, dst:int) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, (w22_tls13_core_p25al_gate_8f31bc_rd(s,a)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,b)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,c)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,d)==1) ? 1 : 0);
+/// TLS 1.3 core gate helper: pat 101 dst.
 fn pat_101_dst(s:ints, a:int, b:int, c:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, (w22_tls13_core_p25al_gate_8f31bc_rd(s,a)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,b)==0 && w22_tls13_core_p25al_gate_8f31bc_rd(s,c)==1) ? 1 : 0);
+/// TLS 1.3 core gate helper: ok2 dst.
 fn ok2_dst(s:ints, a:int, b:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, (w22_tls13_core_p25al_gate_8f31bc_rd(s,a)==1 && w22_tls13_core_p25al_gate_8f31bc_rd(s,b)==1) ? 1 : 0);
+/// TLS 1.3 core gate helper: zero2 dst.
 fn zero2_dst(s:ints, a:int, b:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, (w22_tls13_core_p25al_gate_8f31bc_rd(s,a)==0 && w22_tls13_core_p25al_gate_8f31bc_rd(s,b)==0) ? 1 : 0);
+/// TLS 1.3 core gate helper: zero4 dst.
 fn zero4_dst(s:ints, a:int, b:int, c:int, d:int, dst:int) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, (w22_tls13_core_p25al_gate_8f31bc_rd(s,a)==0 && w22_tls13_core_p25al_gate_8f31bc_rd(s,b)==0 && w22_tls13_core_p25al_gate_8f31bc_rd(s,c)==0 && w22_tls13_core_p25al_gate_8f31bc_rd(s,d)==0) ? 1 : 0);
+/// TLS 1.3 core gate helper: z0 cnt eq dst.
 fn z0_cnt_eq_dst(s:ints, expect:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s, 5204) == expect ? 1 : 0);
 
 // 89..96: KeyUpdate negative & boundary cases
+/// Run TLS 1.3 P25AL verification group 6a and update pass/fail counters.
 fn run_g6a(s:ints) -> ints =
   // 89: triple KeyUpdate ratchet epoch 0 -> 1 -> 2 -> 3 (c_ap_2 at 5360 -> c_ap_3 at 5400)
   let s0 = expand_label_run(s, 5360, 32, 3, 3800, 0, 5400) in
@@ -583,6 +663,7 @@ fn run_g6a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s10, 8039, (ku_epoch_ok(0,1)==1 && ku_epoch_ok(1,2)==1 && ku_epoch_ok(2,0)==0 && ku_epoch_ok(2,1)==0 && ku_epoch_ok(2,2)==0) ? 1 : 0);
 
 // 97..102: 0-RTT anti-replay ring wraparound & ticket ID collisions
+/// Run TLS 1.3 P25AL verification group 6b and update pass/fail counters.
 fn run_g6b(s:ints) -> ints =
   let r0 = z0_reset(s) in
   // Insert 4 distinct tickets 10001..10004
@@ -617,6 +698,7 @@ fn run_g6b(s:ints) -> ints =
   z0_cnt_eq_dst(r18, 6, 8045);
 
 // 103..108: Full edge-proxy alert->HTTP matrix
+/// Run TLS 1.3 P25AL verification group 6c and update pass/fail counters.
 fn run_g6c(s:ints) -> ints =
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8046, (ep_alert_http_p25g(0)==200 && ep_alert_http_p25g(10)==400) ? 1 : 0) in
   let a1 = w22_tls13_core_p25al_gate_8f31bc_wr(a0, 8047, (ep_alert_http_p25g(22)==413 && std_tls_frame_check(23, 771, 16641, 16646, 0, 0) != 0) ? 1 : 0) in
@@ -629,20 +711,26 @@ fn run_g6c(s:ints) -> ints =
 // Group 7 (Phase 2.5h): Fragment reassembly boundaries, PSK binder matrix & edge-proxy session table
 // Checks 109..128 -> s[8052..8071]
 
+/// TLS 1.3 core gate helper: frag valid ok.
 fn frag_valid_ok(in_frag:int, ct:int, frag_len:int) -> int =
   (in_frag == 1 && ct == 21) ? 0 :
   (frag_len <= 0 || frag_len > 16384) ? 0 : 1;
 
+/// TLS 1.3 core gate helper: frag accum ok.
 fn frag_accum_ok(acc:int, add_len:int) -> int =
   (acc < 0 || add_len <= 0 || acc + add_len > 16384) ? 0 : 1;
 
+/// TLS 1.3 inner plaintext helper: pt ok.
 fn inner_pt_ok(inner_len:int) -> int = (inner_len > 0 && inner_len <= 16384) ? 1 : 0;
 
+/// TLS 1.3 core gate helper: psk resume ok.
 fn psk_resume_ok(age:int, max_lt:int, ciph_a:int, ciph_b:int, alpn_ok:int) -> int =
   (age >= 0 && age <= max_lt && ciph_a == ciph_b && alpn_ok == 1) ? 1 : 0;
 
 // 4-slot edge-proxy session table at s[5500..5503], count at s[5504]
+/// Validate TLS 1.3 endpoint state rule: sess reset.
 fn ep_sess_reset(s:ints) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_zero_range(s, 5500, 4), 5504, 0);
+/// Validate TLS 1.3 endpoint state rule: sess insert.
 fn ep_sess_insert(s:ints, sid:int, dst:int) -> ints =
   let ok = sid > 0 ? 1 : 0 in
   let cnt = w22_tls13_core_p25al_gate_8f31bc_rd(s, 5504) in
@@ -657,19 +745,25 @@ fn ep_sess_insert(s:ints, sid:int, dst:int) -> ints =
   let s4 = w22_tls13_core_p25al_gate_8f31bc_wr(s3, 5503, v3) in
   let s5 = w22_tls13_core_p25al_gate_8f31bc_wr(s4, 5504, cnt + ok) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s5, dst, ok);
+/// Validate TLS 1.3 endpoint state rule: sess has.
 fn ep_sess_has(s:ints, sid:int) -> int =
   (w22_tls13_core_p25al_gate_8f31bc_rd(s,5500)==sid || w22_tls13_core_p25al_gate_8f31bc_rd(s,5501)==sid || w22_tls13_core_p25al_gate_8f31bc_rd(s,5502)==sid || w22_tls13_core_p25al_gate_8f31bc_rd(s,5503)==sid) ? 1 : 0;
+/// Validate TLS 1.3 endpoint state rule: sess has dst.
 fn ep_sess_has_dst(s:ints, sid:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, ep_sess_has(s, sid));
+/// Validate TLS 1.3 endpoint state rule: sess cnt eq dst.
 fn ep_sess_cnt_eq_dst(s:ints, expect:int, dst:int) -> ints = w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s, 5504) == expect ? 1 : 0);
 
 // Alert-storm throttle: >5 fatal alerts in window -> HTTP 429
+/// Validate TLS 1.3 endpoint state rule: alert storm http.
 fn ep_alert_storm_http(alert_cnt:int, code:int) -> int =
   alert_cnt >= 6 ? 429 : ep_alert_http_p25g(code);
 
+/// TLS 1.3 core gate helper: flip bit dst.
 fn flip_bit_dst(s:ints, off:int, dst:int) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s, dst, w22_tls13_core_p25al_gate_8f31bc_rd(s, off) ^ 1);
 
 // 109..114: Fragment reassembly boundaries
+/// Run TLS 1.3 P25AL verification group 7a and update pass/fail counters.
 fn run_g7a(s:ints) -> ints =
   let s0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8052, (frag_valid_ok(0, 22, 0)==0 && frag_valid_ok(1, 22, 0)==0) ? 1 : 0) in
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(s0, 8053, (frag_valid_ok(0, 22, 1)==1 && frag_valid_ok(0, 22, 16384)==1) ? 1 : 0) in
@@ -679,6 +773,7 @@ fn run_g7a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(s4, 8057, (frag_accum_ok(8192, 8192)==1 && frag_accum_ok(8192, 8193)==0 && frag_accum_ok(16384, 1)==0) ? 1 : 0);
 
 // 115..121: PSK/ticket adversarial matrix
+/// Run TLS 1.3 P25AL verification group 7b and update pass/fail counters.
 fn run_g7b(s:ints) -> ints =
   // 115: stale ticket age > max_lifetime (604800) & negative age rejected
   let t0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8058, (psk_resume_ok(604800, 604800, 4867, 4867, 1)==1 &&
@@ -713,6 +808,7 @@ fn run_g7b(s:ints) -> ints =
   not_dst(t19, 6127, 8064);
 
 // 122..128: edge-proxy session table wraparound & alert-storm throttling
+/// Run TLS 1.3 P25AL verification group 7c and update pass/fail counters.
 fn run_g7c(s:ints) -> ints =
   let p0 = ep_sess_reset(s) in
   let p1 = ep_sess_insert(p0, 2001, 6130) in
@@ -745,27 +841,33 @@ fn run_g7c(s:ints) -> ints =
 
 // --- Phase 2.5i helpers: seq/nonce exhaustion, post-HS auth, ALPN & downgrade sentinel ---
 
+/// TLS 1.3 core gate helper: seq guard.
 fn seq_guard(seq:int, soft_lim:int, hard_lim:int, rotated:int) -> int =
   seq < 0 ? 2 :
   (rotated == 1 ? 0 :
    (seq >= hard_lim ? 2 :
     (seq >= soft_lim ? 1 : 0)));
 
+/// TLS 1.3 core gate helper: post hs cert ok.
 fn post_hs_cert_ok(ctx_match:int, cert_len:int, sig_ok:int, required:int) -> int =
   ctx_match != 1 ? 0 :
   (required == 1 ? ((cert_len > 0 && sig_ok == 1) ? 1 : 0) :
    ((cert_len == 0 || sig_ok == 1) ? 1 : 0));
 
+/// TLS 1.3 core gate helper: alpn select.
 fn alpn_select(offered_mask:int) -> int =
   (offered_mask == 1 || offered_mask == 3) ? 1 :
   (offered_mask == 2 ? 2 : 0);
 
+/// TLS 1.3 core gate helper: alpn alert code.
 fn alpn_alert_code(offered_mask:int) -> int =
   alpn_select(offered_mask) == 0 ? 120 : 0;
 
+/// Validate TLS 1.3 endpoint state rule: alpn http.
 fn ep_alpn_http(offered_mask:int) -> int =
   alpn_alert_code(offered_mask) == 120 ? 421 : 200;
 
+/// Write encoded field for downgrd sentinel into region buffer.
 fn write_downgrd_sentinel(s:ints, off:int, last_byte:int) -> ints =
   let a = w22_tls13_core_p25al_gate_8f31bc_wr(s, off + 0, 68) in // 'D'
   let b = w22_tls13_core_p25al_gate_8f31bc_wr(a, off + 1, 79) in // 'O'
@@ -776,15 +878,18 @@ fn write_downgrd_sentinel(s:ints, off:int, last_byte:int) -> ints =
   let g = w22_tls13_core_p25al_gate_8f31bc_wr(f, off + 6, 68) in // 'D'
   w22_tls13_core_p25al_gate_8f31bc_wr(g, off + 7, last_byte);
 
+/// Check predicate: downgrd sentinel.
 fn is_downgrd_sentinel(s:ints, off:int) -> int =
   (w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 0) == 68 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 1) == 79 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 2) == 87 &&
    w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 3) == 78 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 4) == 71 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 5) == 82 &&
    w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 6) == 68 && (w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 7) == 0 || w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 7) == 1)) ? 1 : 0;
 
+/// Validate TLS 1.3 endpoint state rule: downgrd http.
 fn ep_downgrd_http(sentinel_hit:int) -> int =
   sentinel_hit == 1 ? 421 : 200;
 
 // 129..135: per-record sequence/nonce exhaustion guard
+/// Run TLS 1.3 P25AL verification group 8a and update pass/fail counters.
 fn run_g8a(s:ints) -> ints =
   // 129: normal records seq=0 and soft_lim-1 allow (0)
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8072, (seq_guard(0, 1000, 1024, 0)==0 && seq_guard(999, 1000, 1024, 0)==0) ? 1 : 0) in
@@ -807,6 +912,7 @@ fn run_g8a(s:ints) -> ints =
   not_dst(a10, 6200, 8078);
 
 // 136..142: post-handshake authentication (RFC 8446 §4.6.2)
+/// Run TLS 1.3 P25AL verification group 8b and update pass/fail counters.
 fn run_g8b(s:ints) -> ints =
   // 136: valid CertificateRequest ctx match + non-empty cert + valid sig
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8079, (post_hs_cert_ok(1, 512, 1, 1)==1) ? 1 : 0) in
@@ -833,6 +939,7 @@ fn run_g8b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b14, 8085, (post_hs_cert_ok(1, 0, 1, 1)==0 && post_hs_cert_ok(1, 1, 0, 1)==0) ? 1 : 0);
 
 // 143..148: edge-proxy ALPN negotiation/mismatch & TLS 1.2 downgrade sentinel
+/// Run TLS 1.3 P25AL verification group 8c and update pass/fail counters.
 fn run_g8c(s:ints) -> ints =
   // 143: ALPN h2 selected -> 1, HTTP 200
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8086, (alpn_select(1)==1 && alpn_alert_code(1)==0 && ep_alpn_http(1)==200) ? 1 : 0) in
@@ -852,29 +959,36 @@ fn run_g8c(s:ints) -> ints =
 
 // --- Phase 2.5j helpers: 0-RTT strike window, bidirectional KeyUpdate, inner padding ---
 
+/// TLS 1.3 core gate helper: ed window check.
 fn ed_window_check(seq:int, base_seq:int, age:int, max_age:int, ed_bytes:int, max_ed:int, seen_mask:int) -> int =
   (age < 0 || age > max_age) ? 2 :
   ((ed_bytes < 0 || ed_bytes > max_ed) ? 3 :
    ((seq < base_seq || seq >= base_seq + 32) ? 4 :
     (((seen_mask >> (seq - base_seq)) & 1) == 1 ? 1 : 0)));
 
+/// TLS 1.3 core gate helper: ed window mark.
 fn ed_window_mark(seen_mask:int, seq:int, base_seq:int) -> int =
   seen_mask | (1 << (seq - base_seq));
 
+/// TLS 1.3 KeyUpdate helper: bidir ok.
 fn ku_bidir_ok(c_before:int, s_before:int, c_after:int, s_after:int, req_flag:int) -> int =
   (req_flag != 0 && req_flag != 1) ? 0 :
   (req_flag == 0 ? ((c_after == c_before + 1 && s_after == s_before) ? 1 : 0) :
    ((c_after == c_before + 1 && s_after == s_before + 1) ? 1 : 0));
 
+/// TLS 1.3 KeyUpdate helper: epoch rec ok.
 fn ku_epoch_rec_ok(rec_epoch:int, cur_epoch:int) -> int =
   (rec_epoch >= 0 && rec_epoch == cur_epoch) ? 1 : 0;
 
+/// TLS 1.3 inner plaintext helper: pt limit ok.
 fn inner_pt_limit_ok(inner_len:int) -> int =
   (inner_len >= 1 && inner_len <= 16385) ? 1 : 0;
 
+/// TLS 1.3 inner plaintext helper: ct valid.
 fn inner_ct_valid(ct:int) -> int =
   (ct == 21 || ct == 22 || ct == 23) ? 1 : 0;
 
+/// TLS 1.3 inner plaintext helper: find ct pos.
 fn inner_find_ct_pos(s:ints, off:int, idx:int) -> int =
   (idx >= 7 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 7) != 0) ? 7 :
   ((idx >= 6 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 6) != 0) ? 6 :
@@ -886,6 +1000,7 @@ fn inner_find_ct_pos(s:ints, off:int, idx:int) -> int =
   ((idx >= 0 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 0) != 0) ? 0 : (0 - 1))))))));
 
 // 149..155: 0-RTT EarlyData anti-replay strike register/window
+/// Run TLS 1.3 P25AL verification group 9a and update pass/fail counters.
 fn run_g9a(s:ints) -> ints =
   // 149: first accept
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8092, (ed_window_check(10, 10, 100, 600, 1024, 16384, 0)==0) ? 1 : 0) in
@@ -915,6 +1030,7 @@ fn run_g9a(s:ints) -> ints =
   not_dst(a9, 6330, 8098);
 
 // 156..162: bidirectional KeyUpdate epoch rollover & zeroization
+/// Run TLS 1.3 P25AL verification group 9b and update pass/fail counters.
 fn run_g9b(s:ints) -> ints =
   // 156: update_not_requested (0) bumps only sender
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8099, (ku_bidir_ok(0, 0, 1, 0, 0)==1 && ku_bidir_ok(0, 0, 1, 1, 0)==0) ? 1 : 0) in
@@ -939,6 +1055,7 @@ fn run_g9b(s:ints) -> ints =
   not_dst(b12, 6332, 8105);
 
 // 163..168: inner plaintext padding edge cases (RFC 8446 §5.4)
+/// Run TLS 1.3 P25AL verification group 9c and update pass/fail counters.
 fn run_g9c(s:ints) -> ints =
   // Prepare [65,66,67,68,23,0,0,0] at 6480
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, 6480, 65), 6481, 66), 6482, 67), 6483, 68) in
@@ -965,6 +1082,7 @@ fn run_g9c(s:ints) -> ints =
 
 // --- Phase 2.5k helpers: HRR sentinel, key_share, close_notify & ticket grace window ---
 
+/// Write encoded field for hrr prefix into region buffer.
 fn write_hrr_prefix(s:ints, off:int, b7:int) -> ints =
   // RFC 8446 §4.1.4 HRR random prefix: CF 21 AD 74 E5 9A 61 11
   let a = w22_tls13_core_p25al_gate_8f31bc_wr(s, off + 0, 207) in
@@ -976,36 +1094,45 @@ fn write_hrr_prefix(s:ints, off:int, b7:int) -> ints =
   let g = w22_tls13_core_p25al_gate_8f31bc_wr(f, off + 6, 97) in
   w22_tls13_core_p25al_gate_8f31bc_wr(g, off + 7, b7);
 
+/// Check predicate: hrr prefix.
 fn is_hrr_prefix(s:ints, off:int) -> int =
   (w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 0) == 207 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 1) == 33 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 2) == 173 &&
    w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 3) == 116 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 4) == 229 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 5) == 154 &&
    w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 6) == 97 && w22_tls13_core_p25al_gate_8f31bc_rd(s, off + 7) == 17) ? 1 : 0;
 
+/// TLS 1.3 HelloRetryRequest helper: loop ok.
 fn hrr_loop_ok(hrr_count:int) -> int =
   hrr_count == 0 ? 1 : 0;
 
+/// TLS 1.3 core gate helper: key share group ok.
 fn key_share_group_ok(grp:int) -> int =
   (grp == 29 || grp == 23) ? 1 : 0;
 
+/// TLS 1.3 HelloRetryRequest helper: key share change ok.
 fn hrr_key_share_change_ok(offered:int, selected:int) -> int =
   (key_share_group_ok(selected) == 1 && selected != offered) ? 1 : 0;
 
+/// TLS 1.3 HelloRetryRequest helper: cookie req ok.
 fn hrr_cookie_req_ok(required:int, present:int, match_ok:int) -> int =
   required == 0 ? 1 : ((present == 1 && match_ok == 1) ? 1 : 0);
 
+/// TLS 1.3 core gate helper: close state ok.
 fn close_state_ok(fin:int, close_notify:int, rem_bytes:int, after_close_app:int) -> int =
   after_close_app == 1 ? 0 :
   (rem_bytes > 0 ? 0 :
    (fin == 1 ? (close_notify == 1 ? 1 : 0) : 1));
 
+/// Validate TLS 1.3 endpoint state rule: drain http.
 fn ep_drain_http(draining:int, is_new_hs:int) -> int =
   draining == 0 ? 200 : (is_new_hs == 1 ? 503 : 200);
 
+/// TLS 1.3 core gate helper: ticket grace ok.
 fn ticket_grace_ok(ticket_ep:int, cur_ep:int, age:int, grace:int) -> int =
   ticket_ep == cur_ep ? 1 :
   ((ticket_ep == cur_ep - 1 && age >= 0 && age <= grace) ? 1 : 0);
 
 // 169..175: HRR sentinel, cookie echo & key_share group mismatch
+/// Run TLS 1.3 P25AL verification group 10a and update pass/fail counters.
 fn run_g10a(s:ints) -> ints =
   // 169: RFC 8446 §4.1.4 HRR random sentinel detected vs 1-byte diff
   let a0 = write_hrr_prefix(s, 6540, 17) in
@@ -1035,6 +1162,7 @@ fn run_g10a(s:ints) -> ints =
   not_dst(a17, 6652, 8118);
 
 // 176..182: close_notify vs truncation attack & fatal alert zeroization
+/// Run TLS 1.3 P25AL verification group 10b and update pass/fail counters.
 fn run_g10b(s:ints) -> ints =
   // 176: graceful close_notify accepted cleanly
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8119, (close_state_ok(1, 1, 0, 0)==1) ? 1 : 0) in
@@ -1058,6 +1186,7 @@ fn run_g10b(s:ints) -> ints =
 // === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p01.gs ===
 
 // === begin selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p02.gs ===
+/// Run TLS 1.3 P25AL verification group 10c and update pass/fail counters.
 fn run_g10c(s:ints) -> ints =
   // 183: draining rejects new handshakes (503) while allowing in-flight (200)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8126, (ep_drain_http(0, 1)==200 && ep_drain_http(1, 1)==503 && ep_drain_http(1, 0)==200) ? 1 : 0) in
@@ -1078,28 +1207,35 @@ fn run_g10c(s:ints) -> ints =
 
 // --- Phase 2.5l helpers: NewSessionTicket limits, OCSP stapling & SNI vhost routing ---
 
+/// TLS 1.3 core gate helper: nst lifetime ok.
 fn nst_lifetime_ok(lifetime:int) -> int =
   (lifetime >= 0 && lifetime <= 604800) ? 1 : 0;
 
+/// TLS 1.3 core gate helper: nst issue ok.
 fn nst_issue_ok(lifetime:int, age_add:int, ticket_len:int, prev_nonce:int, cur_nonce:int) -> int =
   (nst_lifetime_ok(lifetime) == 1 && age_add != 0 && ticket_len > 0 && cur_nonce != prev_nonce) ? 1 : 0;
 
+/// TLS 1.3 core gate helper: ocsp ok.
 fn ocsp_ok(present:int, must_staple:int, status:int, now_ts:int, next_update:int) -> int =
   present == 0 ? (must_staple == 0 ? 1 : 0) :
   ((status == 0 && now_ts >= 0 && now_ts <= next_update) ? 1 : 0);
 
+/// TLS 1.3 core gate helper: ocsp http.
 fn ocsp_http(ok:int) -> int =
   ok == 1 ? 200 : 403;
 
+/// TLS 1.3 core gate helper: sni route alert.
 fn sni_route_alert(match_kind:int, allow_default:int) -> int =
   // match_kind: 0=exact, 1=single_wildcard, 2=multi_wildcard_bad, 3=unmatched
   (match_kind == 0 || match_kind == 1) ? 0 :
   (match_kind == 3 ? (allow_default == 1 ? 0 : 112) : 112);
 
+/// TLS 1.3 core gate helper: sni route http.
 fn sni_route_http(match_kind:int, allow_default:int) -> int =
   sni_route_alert(match_kind, allow_default) == 0 ? 200 : 421;
 
 // 189..195: NewSessionTicket issuance bounds
+/// Run TLS 1.3 P25AL verification group 11a and update pass/fail counters.
 fn run_g11a(s:ints) -> ints =
   // 189: lifetime <= 604800 accepted
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8132, (nst_lifetime_ok(0)==1 && nst_lifetime_ok(3600)==1 && nst_lifetime_ok(604800)==1) ? 1 : 0) in
@@ -1121,6 +1257,7 @@ fn run_g11a(s:ints) -> ints =
   not_dst(a9, 6980, 8138);
 
 // 196..202: OCSP stapling status extension
+/// Run TLS 1.3 P25AL verification group 11b and update pass/fail counters.
 fn run_g11b(s:ints) -> ints =
   // 196: good staple within nextUpdate accepted
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8139, (ocsp_ok(1, 1, 0, 1000, 2000)==1 && ocsp_ok(1, 0, 0, 2000, 2000)==1) ? 1 : 0) in
@@ -1141,6 +1278,7 @@ fn run_g11b(s:ints) -> ints =
                 ocsp_http(ocsp_ok(1, 0, 0, 2001, 2000))==403) ? 1 : 0);
 
 // 203..208: edge-proxy SNI virtual-host routing
+/// Run TLS 1.3 P25AL verification group 11c and update pass/fail counters.
 fn run_g11c(s:ints) -> ints =
   // 203: exact SNI match -> alert 0, HTTP 200
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8146, (sni_route_alert(0, 0)==0 && sni_route_http(0, 0)==200) ? 1 : 0) in
@@ -1161,26 +1299,33 @@ fn run_g11c(s:ints) -> ints =
 
 // --- Phase 2.5m helpers: Finished transcript, EndOfEarlyData & edge-proxy conn limit ---
 
+/// TLS 1.3 core gate helper: fin appdata alert.
 fn fin_appdata_alert(fin_seen:int) -> int =
   fin_seen == 1 ? 0 : 10; // 10 = unexpected_message
 
+/// TLS 1.3 core gate helper: fin dup alert.
 fn fin_dup_alert(already_complete:int) -> int =
   already_complete == 1 ? 10 : 0;
 
+/// TLS 1.3 core gate helper: fin verify alert.
 fn fin_verify_alert(match_ok:int) -> int =
   match_ok == 1 ? 0 : 51; // 51 = decrypt_error
 
+/// TLS 1.3 core gate helper: eoed alert.
 fn eoed_alert(early_accepted:int, encrypted:int, cur_state:int) -> int =
   (early_accepted == 1 && encrypted == 1 && cur_state == 1) ? 0 : 10;
 
+/// Validate TLS 1.3 endpoint state rule: conn http.
 fn ep_conn_http(ip_rate:int, max_rate:int, active:int, max_conns:int) -> int =
   ip_rate > max_rate ? 429 :
   (active >= max_conns ? 503 : 200);
 
+/// Validate TLS 1.3 endpoint state rule: conn release.
 fn ep_conn_release(active:int) -> int =
   active > 0 ? (active - 1) : 0;
 
 // 209..215: strict Finished verify_data transcript check
+/// Run TLS 1.3 P25AL verification group 12a and update pass/fail counters.
 fn run_g12a(s:ints) -> ints =
   // 209: client vs server finished_key separation via live hmac_to
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, 7090, 99), 7091, 100) in
@@ -1206,6 +1351,7 @@ fn run_g12a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a13, 8158, (fin_dup_alert(1)==10 && fin_dup_alert(0)==0) ? 1 : 0);
 
 // 216..222: EndOfEarlyData state-machine transition
+/// Run TLS 1.3 P25AL verification group 12b and update pass/fail counters.
 fn run_g12b(s:ints) -> ints =
   // 216: valid encrypted EndOfEarlyData in 0-RTT state (1 -> 2)
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8159, (eoed_alert(1, 1, 1)==0) ? 1 : 0) in
@@ -1227,6 +1373,7 @@ fn run_g12b(s:ints) -> ints =
   not_dst(b9, 7223, 8165);
 
 // 223..228: edge-proxy per-IP rate-limit & concurrent-connection cap
+/// Run TLS 1.3 P25AL verification group 12c and update pass/fail counters.
 fn run_g12c(s:ints) -> ints =
   // 223: normal request within rate & conn cap -> 200
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8166, (ep_conn_http(10, 10, 99, 100)==200) ? 1 : 0) in
@@ -1244,35 +1391,44 @@ fn run_g12c(s:ints) -> ints =
 
 // --- Phase 2.5n helpers: KeyUpdate §4.6.3, HRR §4.1.4 & edge-proxy graceful drain ---
 
+/// TLS 1.3 KeyUpdate helper: enum alert.
 fn ku_enum_alert(req:int) -> int =
   (req == 0 || req == 1) ? 0 : 47; // 47 = illegal_parameter
 
+/// TLS 1.3 KeyUpdate helper: peer reply needed.
 fn ku_peer_reply_needed(req:int) -> int =
   req == 1 ? 1 : 0;
 
+/// TLS 1.3 KeyUpdate helper: state ok.
 fn ku_state_ok(hs_done:int, req:int, seq_after:int) -> int =
   hs_done != 1 ? 10 : // unexpected_message
   (ku_enum_alert(req) != 0 ? 47 :
    (seq_after == 0 ? 0 : 47));
 
+/// TLS 1.3 HelloRetryRequest helper: second alert.
 fn hrr_second_alert(hrr_seen:int) -> int =
   hrr_seen == 0 ? 0 : 10; // 10 = unexpected_message
 
+/// TLS 1.3 HelloRetryRequest helper: cookie ext alert.
 fn hrr_cookie_ext_alert(required:int, present:int, match_ok:int) -> int =
   required == 0 ? 0 : (present == 0 ? 109 : (match_ok == 1 ? 0 : 47));
 
+/// Validate TLS 1.3 endpoint state rule: grace http.
 fn ep_grace_http(mode:int, is_new_hs:int) -> int =
   // mode: 0=serving, 1=draining, 2=stopped
   mode == 0 ? 200 :
   (mode == 2 ? 503 : (is_new_hs == 1 ? 503 : 200));
 
+/// Validate TLS 1.3 endpoint state rule: grace conn close.
 fn ep_grace_conn_close(mode:int, is_new_hs:int) -> int =
   ep_grace_http(mode, is_new_hs) == 503 ? 1 : 0;
 
+/// Validate TLS 1.3 endpoint state rule: next drain mode.
 fn ep_next_drain_mode(cur_mode:int, active_conns:int) -> int =
   (cur_mode == 1 && active_conns == 0) ? 2 : cur_mode;
 
 // 229..235: KeyUpdate RFC 8446 §4.6.3
+/// Run TLS 1.3 P25AL verification group 13a and update pass/fail counters.
 fn run_g13a(s:ints) -> ints =
   // 229: update_not_requested (0) valid, no reply needed
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8172, (ku_enum_alert(0)==0 && ku_peer_reply_needed(0)==0) ? 1 : 0) in
@@ -1296,6 +1452,7 @@ fn run_g13a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a11, 8178, (ku_state_ok(0, 0, 0)==10 && ku_state_ok(0, 1, 0)==10) ? 1 : 0);
 
 // 236..242: HelloRetryRequest RFC 8446 §4.1.4
+/// Run TLS 1.3 P25AL verification group 13b and update pass/fail counters.
 fn run_g13b(s:ints) -> ints =
   // 236: HRR special random sentinel detected
   let b0 = write_hrr_prefix(s, 7450, 17) in
@@ -1315,6 +1472,7 @@ fn run_g13b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b7, 8185, (hrr_key_share_change_ok(29, 255)==0 && key_share_group_ok(255)==0) ? 1 : 0);
 
 // 243..248: edge-proxy graceful drain
+/// Run TLS 1.3 P25AL verification group 13c and update pass/fail counters.
 fn run_g13c(s:ints) -> ints =
   // 243: draining rejects new handshakes with 503 + Connection: close
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8186, (ep_grace_http(1, 1)==503 && ep_grace_conn_close(1, 1)==1) ? 1 : 0) in
@@ -1331,46 +1489,56 @@ fn run_g13c(s:ints) -> ints =
 
 // --- Phase 2.5o helpers: 0-RTT Ticket-Age Skew Window, Post-Handshake Auth & edge-proxy Keep-Alive ---
 
+/// TLS 1.3 P25O gate helper for abs diff.
 fn p25o_abs_diff(a:int, b:int) -> int =
   a >= b ? (a - b) : (b - a);
 
 // Returns 0=accept 0-RTT, 1=reject & fallback to 1-RTT
+/// TLS 1.3 P25O gate helper for zrtt decision.
 fn p25o_zrtt_decision(seen_mask:int, ticket_bit:int, client_age_ms:int, server_age_ms:int, max_lifetime_ms:int, max_skew_ms:int) -> int =
   (client_age_ms < 0 || server_age_ms < 0 || max_lifetime_ms <= 0 || max_skew_ms < 0) ? 1 :
   ((client_age_ms > max_lifetime_ms || server_age_ms > max_lifetime_ms) ? 1 :
    (p25o_abs_diff(client_age_ms, server_age_ms) > max_skew_ms ? 1 :
     (((seen_mask & ticket_bit) != 0) ? 1 : 0)));
 
+/// TLS 1.3 P25O gate helper for zrtt next seen.
 fn p25o_zrtt_next_seen(seen_mask:int, ticket_bit:int, client_age_ms:int, server_age_ms:int, max_lifetime_ms:int, max_skew_ms:int) -> int =
   p25o_zrtt_decision(seen_mask, ticket_bit, client_age_ms, server_age_ms, max_lifetime_ms, max_skew_ms) == 0 ? (seen_mask | ticket_bit) : seen_mask;
 
+/// TLS 1.3 P25O gate helper for zrtt fallback 1rtt.
 fn p25o_zrtt_fallback_1rtt(decision:int) -> int =
   decision == 1 ? 1 : 0;
 
 // Post-Handshake Auth (RFC 8446 §4.6.2)
 // Returns alert code: 0=ok, 10=unexpected_message, 47=illegal_parameter
+/// Verify TLS 1.3 P25O fatal alert condition for pha.
 fn p25o_pha_alert(hs_done:int, pending:int, req_len:int, resp_len:int, ctx_eq:int) -> int =
   (hs_done != 1 || pending != 1) ? 10 :
   ((req_len < 0 || resp_len < 0 || req_len != resp_len) ? 47 :
    ((req_len == 0) ? 0 : (ctx_eq == 1 ? 0 : 47)));
 
+/// TLS 1.3 P25O gate helper for pha next pending.
 fn p25o_pha_next_pending(hs_done:int, pending:int, req_len:int, resp_len:int, ctx_eq:int) -> int =
   p25o_pha_alert(hs_done, pending, req_len, resp_len, ctx_eq) == 0 ? 0 : pending;
 
 // edge-proxy keep-alive idle timeout & max-requests-per-conn recycling
 // Returns 1 if Connection: close must be sent & clean close_notify triggered, else 0 (keep-alive)
+/// TLS 1.3 P25O gate helper for ka should close.
 fn p25o_ka_should_close(idle_ms:int, timeout_ms:int, reqs_done:int, max_reqs:int) -> int =
   (idle_ms < 0 || timeout_ms <= 0 || reqs_done < 0 || max_reqs <= 0) ? 1 :
   ((idle_ms >= timeout_ms || reqs_done >= max_reqs) ? 1 : 0);
 
+/// TLS 1.3 P25O gate helper for ka http status.
 fn p25o_ka_http_status(idle_ms:int, timeout_ms:int, reqs_done:int, max_reqs:int) -> int =
   (idle_ms < 0 || timeout_ms <= 0 || reqs_done < 0 || max_reqs <= 0) ? 400 :
   ((reqs_done > max_reqs) ? 429 : 200);
 
+/// TLS 1.3 P25O gate helper for ka close notify.
 fn p25o_ka_close_notify(should_close:int) -> int =
   should_close == 1 ? 1 : 0;
 
 // 249..255: 0-RTT anti-replay strike-register & obfuscated ticket-age skew window (|delta_age| <= 10s)
+/// Run TLS 1.3 P25AL verification group 14a and update pass/fail counters.
 fn run_g14a(s:ints) -> ints =
   // 249: fresh ticket within skew window accepted (delta=500ms <= 10000ms)
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8192, (p25o_zrtt_decision(0, 1, 5500, 5000, 604800000, 10000)==0 && p25o_zrtt_fallback_1rtt(0)==0) ? 1 : 0) in
@@ -1397,6 +1565,7 @@ fn run_g14a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8198, (d_neg==1 && d_zl==1 && p25o_zrtt_fallback_1rtt(d_neg)==1) ? 1 : 0);
 
 // 256..262: Post-Handshake Authentication (CertificateRequest + certificate_request_context echo)
+/// Run TLS 1.3 P25AL verification group 14b and update pass/fail counters.
 fn run_g14b(s:ints) -> ints =
   // Prepare 32-byte certificate_request_context at 7500 & echo at 7540
   let b0 = copy_n(s, 5280, 7500, 32) in
@@ -1424,6 +1593,7 @@ fn run_g14b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b13, 8205, (p_after==0 && p25o_pha_alert(1, p_after, 32, 32, 1)==10) ? 1 : 0);
 
 // 263..268: edge-proxy keep-alive idle timeout & max-requests-per-conn recycling
+/// Run TLS 1.3 P25AL verification group 14c and update pass/fail counters.
 fn run_g14c(s:ints) -> ints =
   // 263: within idle timeout & request limit -> keep-alive (no Connection: close, no close_notify)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8206, (p25o_ka_should_close(5000, 30000, 2, 10)==0 && p25o_ka_http_status(5000, 30000, 2, 10)==200 && p25o_ka_close_notify(0)==0) ? 1 : 0) in
@@ -1443,27 +1613,33 @@ fn run_g14c(s:ints) -> ints =
 
 // --- Phase 2.5p helpers: ALPN RFC 7301, legacy_session_id_echo & max_early_data_size ---
 
+/// Verify TLS 1.3 P25P fatal alert condition for alpn.
 fn p25p_alpn_alert(offered_mask:int, selected:int) -> int =
   // offered_mask: bit0=h2(1), bit1=http/1.1(2); selected: 1 or 2
   (selected != 1 && selected != 2) ? 120 :
   (((offered_mask & selected) == selected) ? 0 : 120);
 
+/// TLS 1.3 P25P gate helper for alpn http.
 fn p25p_alpn_http(offered_mask:int, selected:int) -> int =
   p25p_alpn_alert(offered_mask, selected) == 0 ? 200 : 421;
 
+/// Verify TLS 1.3 P25P fatal alert condition for lsid echo.
 fn p25p_lsid_echo_alert(c_len:int, e_len:int, bytes_eq:int) -> int =
   (c_len < 0 || c_len > 32 || e_len < 0 || e_len > 32) ? 47 :
   ((c_len != e_len) ? 47 :
    (c_len == 0 ? 0 : (bytes_eq == 1 ? 0 : 47)));
 
+/// Verify TLS 1.3 P25P fatal alert condition for ed budget.
 fn p25p_ed_budget_alert(used:int, add_len:int, max_ed:int) -> int =
   (used < 0 || add_len < 0 || max_ed < 0) ? 10 :
   ((used + add_len) <= max_ed ? 0 : 10);
 
+/// TLS 1.3 P25P gate helper for ed budget next.
 fn p25p_ed_budget_next(used:int, add_len:int, max_ed:int) -> int =
   p25p_ed_budget_alert(used, add_len, max_ed) == 0 ? (used + add_len) : used;
 
 // 269..275: ALPN negotiation (RFC 7301)
+/// Run TLS 1.3 P25AL verification group 15a and update pass/fail counters.
 fn run_g15a(s:ints) -> ints =
   // 269: h2 exact match
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8212, (p25p_alpn_alert(1, 1)==0) ? 1 : 0) in
@@ -1481,6 +1657,7 @@ fn run_g15a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8218, (p25p_alpn_http(1, 1)==200 && p25p_alpn_http(2, 1)==421 && p25p_alpn_http(0, 0)==421) ? 1 : 0);
 
 // 276..282: legacy_session_id_echo (RFC 8446 §4.1.3)
+/// Run TLS 1.3 P25AL verification group 15b and update pass/fail counters.
 fn run_g15b(s:ints) -> ints =
   // Prepare 32-byte session ID at 7500 & copy at 7540
   let b0 = copy_n(s, 5280, 7500, 32) in
@@ -1507,6 +1684,7 @@ fn run_g15b(s:ints) -> ints =
   not_dst(b13, 7622, 8225);
 
 // 283..288: max_early_data_size (RFC 8446 §4.6.1)
+/// Run TLS 1.3 P25AL verification group 15c and update pass/fail counters.
 fn run_g15c(s:ints) -> ints =
   // 283: within budget accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8226, (p25p_ed_budget_alert(0, 4096, 16384)==0 && p25p_ed_budget_next(0, 4096, 16384)==4096) ? 1 : 0) in
@@ -1527,6 +1705,7 @@ fn run_g15c(s:ints) -> ints =
 // --- Phase 2.5q helpers: supported_versions, signature_algorithms_cert & request-smuggling guards ---
 
 // Returns alert code: 0=ok (0x0304 selected), 50=decode_error (empty/odd/invalid len), 70=protocol_version
+/// Verify TLS 1.3 P25Q fatal alert condition for sv.
 fn p25q_sv_alert(vec_len:int, offer_mask:int, selected_ver:int) -> int =
   // offer_mask: bit0=0x0304(1), bit1=0x0303(2), bit2=0x0302(4), bit3=0x0301(8)
   (vec_len <= 0 || vec_len > 254 || (vec_len % 2) != 0) ? 50 :
@@ -1534,26 +1713,31 @@ fn p25q_sv_alert(vec_len:int, offer_mask:int, selected_ver:int) -> int =
    (((offer_mask & 1) == 1) ? 0 : 70));
 
 // Returns 1 if scheme is modern allowed TLS 1.3 cert sigalg, else 0
+/// TLS 1.3 P25Q gate helper for sigalg ok.
 fn p25q_sigalg_ok(scheme:int) -> int =
   // 0x0807=ed25519 (2055), 0x0403=ecdsa_secp256r1_sha256 (1027), 0x0804=rsa_pss_rsae_sha256 (2052)
   (scheme == 2055 || scheme == 1027 || scheme == 2052) ? 1 : 0;
 
 // Returns alert code: 0=ok, 40=handshake_failure
+/// Verify TLS 1.3 P25Q fatal alert condition for sigalg.
 fn p25q_sigalg_alert(s0:int, s1:int) -> int =
   (p25q_sigalg_ok(s0) == 1 || p25q_sigalg_ok(s1) == 1) ? 0 : 40;
 
 // edge-proxy request-smuggling guard
 // Returns HTTP status: 200=ok, 400=smuggling/malformed header reject
+/// TLS 1.3 P25Q gate helper for smuggle http.
 fn p25q_smuggle_http(has_cl:int, has_te:int, dup_cl:int, cl1:int, cl2:int, bare_cr:int, bare_lf:int) -> int =
   (bare_cr != 0 || bare_lf != 0) ? 400 :
   ((has_cl != 0 && has_te != 0) ? 400 :
    ((dup_cl != 0 && cl1 != cl2) ? 400 :
     ((has_cl != 0 && (cl1 < 0 || cl2 < 0)) ? 400 : 200)));
 
+/// TLS 1.3 P25Q gate helper for smuggle close.
 fn p25q_smuggle_close(status:int) -> int =
   status == 400 ? 1 : 0;
 
 // 289..295: supported_versions (RFC 8446 §4.2.1)
+/// Run TLS 1.3 P25AL verification group 16a and update pass/fail counters.
 fn run_g16a(s:ints) -> ints =
   // 289: exact TLS 1.3 (0x0304=772) single offer accepted
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8232, (p25q_sv_alert(2, 1, 772)==0) ? 1 : 0) in
@@ -1571,6 +1755,7 @@ fn run_g16a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8238, (p25q_sv_alert(0 - 2, 1, 772)==50 && p25q_sv_alert(256, 1, 772)==50) ? 1 : 0);
 
 // 296..302: signature_algorithms_cert (RFC 8446 §4.2.3)
+/// Run TLS 1.3 P25AL verification group 16b and update pass/fail counters.
 fn run_g16b(s:ints) -> ints =
   // 296: ed25519 (0x0807=2055) accepted
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8239, (p25q_sigalg_ok(2055)==1 && p25q_sigalg_alert(2055, 0)==0) ? 1 : 0) in
@@ -1588,6 +1773,7 @@ fn run_g16b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b5, 8245, (p25q_sigalg_alert(513, 2055)==0 && p25q_sigalg_alert(257, 1027)==0) ? 1 : 0);
 
 // 303..308: edge-proxy request-smuggling guards
+/// Run TLS 1.3 P25AL verification group 16c and update pass/fail counters.
 fn run_g16c(s:ints) -> ints =
   // 303: valid Content-Length-only and Transfer-Encoding-only requests accepted (200, no close_notify)
   let s_cl = p25q_smuggle_http(1, 0, 0, 128, 128, 0, 0) in
@@ -1614,6 +1800,7 @@ fn run_g16c(s:ints) -> ints =
 
 // key_share (RFC 8446 §4.2.8): group 29=x25519(32B), 23=secp256r1(65B)
 // Returns alert code: 0=ok, 10=unexpected_message (>1 HRR loop), 47=illegal_parameter
+/// Verify TLS 1.3 P25R fatal alert condition for ks.
 fn p25r_ks_alert(group:int, key_len:int, dup_group:int, hrr_count:int) -> int =
   (hrr_count < 0 || hrr_count > 1) ? 10 :
   ((dup_group != 0 || key_len <= 0) ? 47 :
@@ -1622,23 +1809,28 @@ fn p25r_ks_alert(group:int, key_len:int, dup_group:int, hrr_count:int) -> int =
 
 // psk_key_exchange_modes (RFC 8446 §4.2.9): 0=psk_ke, 1=psk_dhe_ke
 // Returns alert code: 0=ok, 47=illegal_parameter
+/// TLS 1.3 P25R gate helper for psk mode ok.
 fn p25r_psk_mode_ok(mode:int, require_pfs:int) -> int =
   (mode == 1) ? 1 : ((mode == 0 && require_pfs == 0) ? 1 : 0);
 
+/// Verify TLS 1.3 P25R fatal alert condition for psk modes.
 fn p25r_psk_modes_alert(count:int, m0:int, m1:int, dup_mode:int, require_pfs:int) -> int =
   (count <= 0 || dup_mode != 0) ? 47 :
   ((p25r_psk_mode_ok(m0, require_pfs) == 1 || (count >= 2 && p25r_psk_mode_ok(m1, require_pfs) == 1)) ? 0 : 47);
 
 // NewSessionTicket (RFC 8446 §4.6.1): lifetime in [1, 604800], strictly monotonic ticket_nonce
 // Returns alert code: 0=ok, 47=illegal_parameter
+/// Verify TLS 1.3 P25R fatal alert condition for nst.
 fn p25r_nst_alert(lifetime_s:int, prev_nonce:int, cur_nonce:int) -> int =
   (lifetime_s <= 0 || lifetime_s > 604800) ? 47 :
   ((cur_nonce <= prev_nonce || cur_nonce < 0) ? 47 : 0);
 
+/// TLS 1.3 P25R gate helper for nst next nonce.
 fn p25r_nst_next_nonce(lifetime_s:int, prev_nonce:int, cur_nonce:int) -> int =
   p25r_nst_alert(lifetime_s, prev_nonce, cur_nonce) == 0 ? cur_nonce : prev_nonce;
 
 // 309..315: key_share (RFC 8446 §4.2.8)
+/// Run TLS 1.3 P25AL verification group 17a and update pass/fail counters.
 fn run_g17a(s:ints) -> ints =
   // 309: x25519 (29) with 32B key accepted
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8252, (p25r_ks_alert(29, 32, 0, 0)==0) ? 1 : 0) in
@@ -1656,6 +1848,7 @@ fn run_g17a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8258, (p25r_ks_alert(29, 0 - 1, 0, 0)==47 && p25r_ks_alert(29, 32, 0, 0 - 1)==10) ? 1 : 0);
 
 // 316..322: psk_key_exchange_modes (RFC 8446 §4.2.9)
+/// Run TLS 1.3 P25AL verification group 17b and update pass/fail counters.
 fn run_g17b(s:ints) -> ints =
   // 316: psk_dhe_ke (1) allowed with PFS required
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8259, (p25r_psk_modes_alert(1, 1, 0, 0, 1)==0) ? 1 : 0) in
@@ -1673,6 +1866,7 @@ fn run_g17b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b5, 8265, (p25r_psk_modes_alert(2, 0, 1, 0, 1)==0) ? 1 : 0);
 
 // 323..328: NewSessionTicket bounds (RFC 8446 §4.6.1)
+/// Run TLS 1.3 P25AL verification group 17c and update pass/fail counters.
 fn run_g17c(s:ints) -> ints =
   // 323: valid lifetime (3600s) & monotonic nonce accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8266, (p25r_nst_alert(3600, 0, 1)==0 && p25r_nst_next_nonce(3600, 0, 1)==1) ? 1 : 0) in
@@ -1694,11 +1888,13 @@ fn run_g17c(s:ints) -> ints =
 
 // record_size_limit (RFC 8449): valid range [64, 16385]
 // Returns alert code: 0=ok, 47=illegal_parameter
+/// Verify TLS 1.3 P25S fatal alert condition for rsl.
 fn p25s_rsl_alert(limit:int) -> int =
   (limit < 64 || limit > 16385) ? 47 : 0;
 
 // Record plaintext cap enforcement on negotiated limit
 // Returns alert code: 0=ok, 22=record_overflow, 47=illegal_parameter
+/// Verify TLS 1.3 P25S fatal alert condition for rsl pt.
 fn p25s_rsl_pt_alert(limit:int, pt_len:int) -> int =
   (p25s_rsl_alert(limit) != 0) ? 47 :
   ((pt_len < 0) ? 47 :
@@ -1706,21 +1902,25 @@ fn p25s_rsl_pt_alert(limit:int, pt_len:int) -> int =
 
 // KeyUpdate (RFC 8446 §4.6.3): request_update in {0, 1}, max_updates DoS cap
 // Returns alert code: 0=ok, 10=unexpected_message (cap), 47=illegal_parameter
+/// Verify TLS 1.3 P25S fatal alert condition for ku.
 fn p25s_ku_alert(req_update:int, gen:int, max_updates:int) -> int =
   (req_update != 0 && req_update != 1) ? 47 :
   ((gen < 0 || max_updates <= 0) ? 47 :
    ((gen >= max_updates) ? 10 : 0));
 
+/// TLS 1.3 P25S gate helper for ku next gen.
 fn p25s_ku_next_gen(req_update:int, gen:int, max_updates:int) -> int =
   p25s_ku_alert(req_update, gen, max_updates) == 0 ? (gen + 1) : gen;
 
 // server_name / SNI canonicalization (RFC 6066)
 // Returns alert code: 0=ok, 47=illegal_parameter, 112=unrecognized_name
+/// Verify TLS 1.3 P25S fatal alert condition for sni.
 fn p25s_sni_alert(name_len:int, trailing_dot:int, is_ip:int, has_ctrl:int, host_known:int) -> int =
   (name_len <= 0 || name_len > 253 || is_ip != 0 || has_ctrl != 0) ? 47 :
   ((trailing_dot != 0 || host_known == 0) ? 112 : 0);
 
 // 329..335: record_size_limit (RFC 8449)
+/// Run TLS 1.3 P25AL verification group 18a and update pass/fail counters.
 fn run_g18a(s:ints) -> ints =
   // 329: typical negotiated limit 4096 accepted
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8272, (p25s_rsl_alert(4096)==0) ? 1 : 0) in
@@ -1738,6 +1938,7 @@ fn run_g18a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8278, (p25s_rsl_pt_alert(4096, 0 - 1)==47 && p25s_rsl_pt_alert(32, 16)==47) ? 1 : 0);
 
 // 336..342: KeyUpdate (RFC 8446 §4.6.3)
+/// Run TLS 1.3 P25AL verification group 18b and update pass/fail counters.
 fn run_g18b(s:ints) -> ints =
   // 336: update_not_requested (0) accepted & advances gen
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8279, (p25s_ku_alert(0, 0, 64)==0 && p25s_ku_next_gen(0, 0, 64)==1) ? 1 : 0) in
@@ -1758,6 +1959,7 @@ fn run_g18b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b5, 8285, (g1==1 && g2==2 && g3==3 && p25s_ku_alert(0, g3, 3)==10) ? 1 : 0);
 
 // 343..348: server_name / SNI canonicalization (RFC 6066)
+/// Run TLS 1.3 P25AL verification group 18c and update pass/fail counters.
 fn run_g18c(s:ints) -> ints =
   // 343: valid canonical hostname (1..253B) accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8286, (p25s_sni_alert(11, 0, 0, 0, 1)==0 && p25s_sni_alert(253, 0, 0, 0, 1)==0) ? 1 : 0) in
@@ -1777,6 +1979,7 @@ fn run_g18c(s:ints) -> ints =
 // supported_versions (RFC 8446 §4.2.1) + downgrade sentinel (RFC 8446 §4.1.3)
 // sentinel: 0=none, 1=DOWNGRD\x01 (TLS 1.2), 2=DOWNGRD\x00 (TLS 1.1)
 // Returns alert code: 0=ok, 47=illegal_parameter (sentinel), 70=protocol_version
+/// Verify TLS 1.3 P25T fatal alert condition for sv downgrd.
 fn p25t_sv_downgrd_alert(offer_mask:int, selected_ver:int, sentinel:int) -> int =
   (sentinel == 1 || sentinel == 2) ? 47 :
   ((selected_ver != 772 || (offer_mask & 1) == 0) ? 70 : 0);
@@ -1785,18 +1988,21 @@ fn p25t_sv_downgrd_alert(offer_mask:int, selected_ver:int, sentinel:int) -> int 
 // Modern allowed: 2055 (ed25519), 1027 (ecdsa_secp256r1_sha256), 2052 (rsa_pss_rsae_sha256)
 // Legacy rejected (40): 513 (rsa_pkcs1_sha1), 515 (ecdsa_sha1), 1025 (rsa_pkcs1_sha256), 1281 (rsa_pkcs1_sha384)
 // Unknown/invalid rejected (47)
+/// Verify TLS 1.3 P25T fatal alert condition for sigalg strict.
 fn p25t_sigalg_strict_alert(scheme:int) -> int =
   (scheme == 2055 || scheme == 1027 || scheme == 2052) ? 0 :
   ((scheme == 513 || scheme == 515 || scheme == 1025 || scheme == 1281) ? 40 : 47);
 
 // ALPN (RFC 7301): list non-empty, proto_len in [1, 255], exact match negotiation
 // Returns alert code: 0=ok, 47=illegal_parameter, 120=no_application_protocol
+/// Verify TLS 1.3 P25T fatal alert condition for alpn bounds.
 fn p25t_alpn_bounds_alert(list_count:int, proto_len:int, offered_mask:int, selected:int) -> int =
   (list_count <= 0 || proto_len <= 0 || proto_len > 255) ? 47 :
   ((selected != 1 && selected != 2) ? 120 :
    (((offered_mask & selected) == selected) ? 0 : 120));
 
 // 349..355: supported_versions & downgrade sentinel bytes
+/// Run TLS 1.3 P25AL verification group 19a and update pass/fail counters.
 fn run_g19a(s:ints) -> ints =
   // 349: TLS 1.3 (0x0304=772) without sentinel accepted
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8292, (p25t_sv_downgrd_alert(1, 772, 0)==0) ? 1 : 0) in
@@ -1814,6 +2020,7 @@ fn run_g19a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8298, (p25t_sv_downgrd_alert(0, 772, 0)==70) ? 1 : 0);
 
 // 356..362: signature_algorithms (RFC 8446 §4.2.3)
+/// Run TLS 1.3 P25AL verification group 19b and update pass/fail counters.
 fn run_g19b(s:ints) -> ints =
   // 356: ed25519 (0x0807=2055) allowed
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8299, (p25t_sigalg_strict_alert(2055)==0) ? 1 : 0) in
@@ -1831,6 +2038,7 @@ fn run_g19b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b5, 8305, (p25t_sigalg_strict_alert(0 - 1)==47) ? 1 : 0);
 
 // 363..368: ALPN list bounds & negotiation (RFC 7301)
+/// Run TLS 1.3 P25AL verification group 19c and update pass/fail counters.
 fn run_g19c(s:ints) -> ints =
   // 363: h2 (len=2) exact match accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8306, (p25t_alpn_bounds_alert(1, 2, 1, 1)==0) ? 1 : 0) in
@@ -1851,26 +2059,31 @@ fn run_g19c(s:ints) -> ints =
 // Allowed: 29 (x25519), 23 (secp256r1), 24 (secp384r1)
 // Legacy/FFDHE rejected (40): 256 (ffdhe2048), 257 (ffdhe3072), 22 (secp256k1)
 // Unknown/zero/negative rejected (47)
+/// Verify TLS 1.3 P25U fatal alert condition for sg.
 fn p25u_sg_alert(group:int) -> int =
   (group == 29 || group == 23 || group == 24) ? 0 :
   ((group == 256 || group == 257 || group == 22) ? 40 : 47);
 
 // CertificateVerify (RFC 8446 §4.4.3)
 // Returns alert code: 0=ok, 47=illegal_parameter, 51=decrypt_error
+/// Verify TLS 1.3 P25U fatal alert condition for cv.
 fn p25u_cv_alert(ctx_ok:int, tr_len:int, sigalg_in_set:int, sig_len:int, sig_ok:int) -> int =
   (ctx_ok != 1 || tr_len < 32 || tr_len > 64 || sigalg_in_set != 1 || sig_len <= 0) ? 47 :
   (sig_ok == 1 ? 0 : 51);
 
 // HelloRetryRequest (RFC 8446 §4.1.4)
 // Returns alert code: 0=ok, 10=unexpected_message (2nd HRR loop), 47=illegal_parameter
+/// Verify TLS 1.3 P25U fatal alert condition for hrr.
 fn p25u_hrr_alert(magic_ok:int, hrr_count:int, has_cookie:int, group_changed:int) -> int =
   (hrr_count < 0 || hrr_count >= 1) ? 10 :
   ((magic_ok != 1 || (has_cookie == 0 && group_changed == 0)) ? 47 : 0);
 
+/// TLS 1.3 P25U gate helper for hrr next count.
 fn p25u_hrr_next_count(magic_ok:int, hrr_count:int, has_cookie:int, group_changed:int) -> int =
   p25u_hrr_alert(magic_ok, hrr_count, has_cookie, group_changed) == 0 ? (hrr_count + 1) : hrr_count;
 
 // 369..375: supported_groups (RFC 8446 §4.2.7)
+/// Run TLS 1.3 P25AL verification group 20a and update pass/fail counters.
 fn run_g20a(s:ints) -> ints =
   // 369: x25519 (0x001d=29) allowed
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8312, (p25u_sg_alert(29)==0) ? 1 : 0) in
@@ -1888,6 +2101,7 @@ fn run_g20a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8318, (p25u_sg_alert(0 - 1)==47) ? 1 : 0);
 
 // 376..382: CertificateVerify (RFC 8446 §4.4.3)
+/// Run TLS 1.3 P25AL verification group 20b and update pass/fail counters.
 fn run_g20b(s:ints) -> ints =
   // 376: valid context, transcript (32B), negotiated scheme, and signature accepted
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8319, (p25u_cv_alert(1, 32, 1, 64, 1)==0 && p25u_cv_alert(1, 48, 1, 64, 1)==0) ? 1 : 0) in
@@ -1910,6 +2124,7 @@ fn run_g20b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b10, 8325, (p25u_cv_alert(1, 32, 1, 64, w22_tls13_core_p25al_gate_8f31bc_rd(b10, 7620))==51) ? 1 : 0);
 
 // 383..388: HelloRetryRequest (RFC 8446 §4.1.4)
+/// Run TLS 1.3 P25AL verification group 20c and update pass/fail counters.
 fn run_g20c(s:ints) -> ints =
   // 383: valid first HRR with cookie advances count 0->1
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8326, (p25u_hrr_alert(1, 0, 1, 0)==0 && p25u_hrr_next_count(1, 0, 1, 0)==1) ? 1 : 0) in
@@ -1928,6 +2143,7 @@ fn run_g20c(s:ints) -> ints =
 
 // Finished MAC verification (RFC 8446 §4.4.4)
 // Returns alert code: 0=ok, 10=unexpected_message (no prior CV), 50=decode_error (bad len), 51=decrypt_error
+/// Verify TLS 1.3 P25V fatal alert condition for fin.
 fn p25v_fin_alert(cv_done:int, digest_len:int, mac_ok:int) -> int =
   (cv_done != 1) ? 10 :
   ((digest_len != 32 && digest_len != 48) ? 50 :
@@ -1935,21 +2151,25 @@ fn p25v_fin_alert(cv_done:int, digest_len:int, mac_ok:int) -> int =
 
 // EndOfEarlyData (RFC 8446 §4.5)
 // Returns alert code: 0=ok, 10=unexpected_message (not 0-RTT or dup), 50=decode_error (non-empty body)
+/// Verify TLS 1.3 P25V fatal alert condition for eoe.
 fn p25v_eoe_alert(early_accepted:int, eoe_seen:int, body_len:int) -> int =
   (early_accepted != 1 || eoe_seen != 0) ? 10 :
   (body_len == 0 ? 0 : 50);
 
+/// TLS 1.3 P25V gate helper for eoe next seen.
 fn p25v_eoe_next_seen(early_accepted:int, eoe_seen:int, body_len:int) -> int =
   p25v_eoe_alert(early_accepted, eoe_seen, body_len) == 0 ? 1 : eoe_seen;
 
 // close_notify & truncation defense (RFC 8446 §6.1)
 // Returns: 0=clean_close_notify, 1=open_ok, 2=unexpected_eof, 10=unexpected_message (post-close app_data)
+/// TLS 1.3 P25V gate helper for close status.
 fn p25v_close_status(closed:int, eof_seen:int, app_data:int, alert_level:int, alert_desc:int) -> int =
   (closed == 1 && app_data == 1) ? 10 :
   ((alert_level == 1 && alert_desc == 0) ? 0 :
    ((closed == 0 && eof_seen == 1) ? 2 : 1));
 
 // 389..395: Finished MAC verification (RFC 8446 §4.4.4)
+/// Run TLS 1.3 P25AL verification group 21a and update pass/fail counters.
 fn run_g21a(s:ints) -> ints =
   // 389: valid SHA-256 (32B) Finished after CertificateVerify
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8332, (p25v_fin_alert(1, 32, 1)==0) ? 1 : 0) in
@@ -1972,6 +2192,7 @@ fn run_g21a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a10, 8338, (p25v_fin_alert(1, 32, w22_tls13_core_p25al_gate_8f31bc_rd(a10, 7620))==51) ? 1 : 0);
 
 // 396..402: EndOfEarlyData (RFC 8446 §4.5)
+/// Run TLS 1.3 P25AL verification group 21b and update pass/fail counters.
 fn run_g21b(s:ints) -> ints =
   // 396: valid empty EndOfEarlyData in 0-RTT accepted state
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8339, (p25v_eoe_alert(1, 0, 0)==0 && p25v_eoe_next_seen(1, 0, 0)==1) ? 1 : 0) in
@@ -1990,6 +2211,7 @@ fn run_g21b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b5, 8345, (p25v_eoe_alert(1, 0, 16384)==50) ? 1 : 0);
 
 // 403..408: close_notify & record truncation defense (RFC 8446 §6.1)
+/// Run TLS 1.3 P25AL verification group 21c and update pass/fail counters.
 fn run_g21c(s:ints) -> ints =
   // 403: clean close_notify (alert_level=1, desc=0) returns clean close (0)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8346, (p25v_close_status(0, 0, 0, 1, 0)==0) ? 1 : 0) in
@@ -2012,30 +2234,36 @@ fn run_g21c(s:ints) -> ints =
 // EncryptedExtensions (RFC 8446 §4.3.1)
 // Forbidden inside EE: 51 (key_share), 43 (supported_versions), 13 (signature_algorithms), 41 (pre_shared_key)
 // Returns alert code: 0=ok, 47=illegal_parameter
+/// Verify TLS 1.3 P25W fatal alert condition for ee ext.
 fn p25w_ee_ext_alert(ext_type:int, dup:int) -> int =
   (dup != 0 || ext_type < 0) ? 47 :
   ((ext_type == 51 || ext_type == 43 || ext_type == 13 || ext_type == 41) ? 47 : 0);
 
 // Certificate chain bounds (RFC 8446 §4.4.2)
 // Returns alert code: 0=ok, 47=illegal_parameter (non-empty ctx on unsolicited server cert), 50=decode_error
+/// Verify TLS 1.3 P25W fatal alert condition for cert chain.
 fn p25w_cert_chain_alert(unsolicited:int, ctx_len:int, chain_len:int, cert_size:int) -> int =
   (unsolicited == 1 && ctx_len != 0) ? 47 :
   ((ctx_len < 0 || chain_len <= 0 || chain_len > 10 || cert_size <= 0 || cert_size > 16384) ? 50 : 0);
 
 // 0-RTT anti-replay ticket-age window (RFC 8446 §4.2.11.1 / §8)
+/// TLS 1.3 P25W gate helper for abs diff.
 fn p25w_abs_diff(a:int, b:int) -> int =
   a >= b ? (a - b) : (b - a);
 
 // Returns 0=accept 0-RTT, 1=reject (stale/skew/replay)
+/// TLS 1.3 P25W gate helper for zrtt age reject.
 fn p25w_zrtt_age_reject(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int =
   (client_age_ms < 0 || server_age_ms < 0 || nonce_bit <= 0) ? 1 :
   ((p25w_abs_diff(client_age_ms, server_age_ms) > 10000) ? 1 :
    (((seen_mask & nonce_bit) != 0) ? 1 : 0));
 
+/// TLS 1.3 P25W gate helper for zrtt age next.
 fn p25w_zrtt_age_next(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int =
   p25w_zrtt_age_reject(client_age_ms, server_age_ms, seen_mask, nonce_bit) == 0 ? (seen_mask | nonce_bit) : seen_mask;
 
 // 409..415: EncryptedExtensions (RFC 8446 §4.3.1)
+/// Run TLS 1.3 P25AL verification group 22a and update pass/fail counters.
 fn run_g22a(s:ints) -> ints =
   // 409: allowed EE extensions (server_name=0, alpn=16, record_size_limit=28, early_data=42)
   let a0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8352, (p25w_ee_ext_alert(0, 0)==0 && p25w_ee_ext_alert(16, 0)==0 && p25w_ee_ext_alert(28, 0)==0 && p25w_ee_ext_alert(42, 0)==0) ? 1 : 0) in
@@ -2053,6 +2281,7 @@ fn run_g22a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(a5, 8358, (p25w_ee_ext_alert(0 - 1, 0)==47) ? 1 : 0);
 
 // 416..422: Certificate chain bounds (RFC 8446 §4.4.2)
+/// Run TLS 1.3 P25AL verification group 22b and update pass/fail counters.
 fn run_g22b(s:ints) -> ints =
   // 416: valid unsolicited server cert (ctx_len=0, depth=3, size=2048)
   let b0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8359, (p25w_cert_chain_alert(1, 0, 3, 2048)==0) ? 1 : 0) in
@@ -2070,6 +2299,7 @@ fn run_g22b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(b5, 8365, (p25w_cert_chain_alert(1, 0, 1, 0)==50 && p25w_cert_chain_alert(1, 0, 1, 16385)==50) ? 1 : 0);
 
 // 423..428: 0-RTT anti-replay ticket-age window (RFC 8446 §4.2.11.1 / §8)
+/// Run TLS 1.3 P25AL verification group 22c and update pass/fail counters.
 fn run_g22c(s:ints) -> ints =
   // 423: fresh ticket within 10,000 ms drift accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8366, (p25w_zrtt_age_reject(1500, 1200, 0, 1)==0) ? 1 : 0) in
@@ -2090,11 +2320,13 @@ fn run_g22c(s:ints) -> ints =
 // ---- Phase 2.5x (g23): KeyUpdate, NewSessionTicket & record_size_limit (checks 429..448) ----
 
 // g23a: KeyUpdate (RFC 8446 s4.6.3)
+/// Verify TLS 1.3 P25X fatal alert condition for ku epoch.
 fn p25x_ku_epoch_alert(req:int, cur_epoch:int, next_epoch:int) -> int =
   (req != 0 && req != 1) ? 47 :
   ((cur_epoch < 0 || next_epoch < 0) ? 47 :
   ((next_epoch != cur_epoch + 1) ? 10 : 0));
 
+/// Run TLS 1.3 P25AL verification group 23a and update pass/fail counters.
 fn run_g23a(s:ints) -> ints =
   // 429: update_not_requested (0) with epoch 0->1 accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8372, (p25x_ku_epoch_alert(0, 0, 1)==0) ? 1 : 0) in
@@ -2112,11 +2344,13 @@ fn run_g23a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8378, (p25x_ku_epoch_alert(0, 0 - 1, 0)==47 && p25x_ku_epoch_alert(0, 0, 0 - 1)==47 && p25x_ku_epoch_alert(1, 0 - 5, 0 - 4)==47) ? 1 : 0);
 
 // g23b: NewSessionTicket (RFC 8446 s4.6.1)
+/// Verify TLS 1.3 P25X fatal alert condition for nst full.
 fn p25x_nst_full_alert(post_finished:int, lifetime:int, ticket_len:int, nonce_len:int) -> int =
   (post_finished != 1) ? 10 :
   ((lifetime < 1 || lifetime > 604800) ? 47 :
   ((ticket_len <= 0 || nonce_len <= 0) ? 50 : 0));
 
+/// Run TLS 1.3 P25AL verification group 23b and update pass/fail counters.
 fn run_g23b(s:ints) -> ints =
   // 436: valid post-Finished NST with boundary lifetime=1 accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8379, (p25x_nst_full_alert(1, 1, 16, 8)==0) ? 1 : 0) in
@@ -2134,11 +2368,13 @@ fn run_g23b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8385, (p25x_nst_full_alert(1, 3600, 32, 0)==50 && p25x_nst_full_alert(1, 3600, 32, 0 - 4)==50) ? 1 : 0);
 
 // g23c: record_size_limit (RFC 8449) & AEAD ciphertext cap
+/// Verify TLS 1.3 P25X fatal alert condition for rsl ct.
 fn p25x_rsl_ct_alert(limit:int, ct_len:int) -> int =
   (limit < 64 || limit > 16385) ? 47 :
   ((ct_len < 0) ? 47 :
   ((ct_len > limit + 16) ? 22 : 0));
 
+/// Run TLS 1.3 P25AL verification group 23c and update pass/fail counters.
 fn run_g23c(s:ints) -> ints =
   // 443: exact min limit=64 with ct_len=80 (64+16) accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8386, (p25x_rsl_ct_alert(64, 80)==0 && p25x_rsl_ct_alert(64, 16)==0) ? 1 : 0) in
@@ -2160,12 +2396,14 @@ fn run_g23c(s:ints) -> ints =
 // Returns 0 if valid, 10 (unexpected_message) if CertificateRequest received when
 // post_handshake_auth extension was not offered, 47 (illegal_parameter) if context_len <= 0
 // or > 255 or invalid offered flag.
+/// Verify TLS 1.3 P25Y fatal alert condition for pha.
 fn p25y_pha_alert(pha_offered:int, post_finished:int, ctx_len:int) -> int =
   (pha_offered != 0 && pha_offered != 1) ? 47 :
   ((post_finished != 0 && post_finished != 1) ? 47 :
   ((post_finished == 1 && pha_offered == 0) ? 10 :
   ((ctx_len <= 0 || ctx_len > 255) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 24a and update pass/fail counters.
 fn run_g24a(s:ints) -> ints =
   // 449: post-handshake CertificateRequest with pha_offered=1 and valid context_len=1 accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8392, (p25y_pha_alert(1, 1, 1)==0) ? 1 : 0) in
@@ -2185,11 +2423,13 @@ fn run_g24a(s:ints) -> ints =
 // g24b: Cookie stateless HRR echo (RFC 8446 s4.2.2)
 // Returns 0 if valid, 47 (illegal_parameter) if cookie_len out of [1, 65535],
 // cookie dropped on retry, or hash echo mismatch.
+/// Verify TLS 1.3 P25Y fatal alert condition for cookie hrr.
 fn p25y_cookie_hrr_alert(cookie_len:int, echoed_len:int, sent_hash:int, echo_hash:int) -> int =
   (cookie_len < 1 || cookie_len > 65535) ? 47 :
   ((echoed_len != cookie_len) ? 47 :
   ((sent_hash != echo_hash) ? 47 : 0));
 
+/// Run TLS 1.3 P25AL verification group 24b and update pass/fail counters.
 fn run_g24b(s:ints) -> ints =
   // 456: exact min cookie_len=1 with matching echo hash accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8399, (p25y_cookie_hrr_alert(1, 1, 12345, 12345)==0) ? 1 : 0) in
@@ -2212,10 +2452,12 @@ fn run_g24b(s:ints) -> ints =
 // Legacy SHA-1 / MD5 schemes rejected with handshake_failure alert 40:
 // rsa_pkcs1_sha1 (0x0201=513), ecdsa_sha1 (0x0203=515), md5_rsa (0x0101=257), sha1_dsa (0x0202=514).
 // Unknown / negative schemes rejected with illegal_parameter alert 47.
+/// Verify TLS 1.3 P25Y fatal alert condition for sig cert.
 fn p25y_sig_cert_alert(scheme:int) -> int =
   (scheme == 2055 || scheme == 1027 || scheme == 2052 || scheme == 1283) ? 0 :
   ((scheme == 513 || scheme == 515 || scheme == 257 || scheme == 514) ? 40 : 47);
 
+/// Run TLS 1.3 P25AL verification group 24c and update pass/fail counters.
 fn run_g24c(s:ints) -> ints =
   // 463: ed25519 (0x0807) accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8406, (p25y_sig_cert_alert(2055)==0) ? 1 : 0) in
@@ -2238,11 +2480,13 @@ fn run_g24c(s:ints) -> ints =
 // selected: 1=h2, 2=http/1.1, 0=empty/missing, others=unknown.
 // Returns 0 if valid, 47 (illegal_parameter) for empty/dup/invalid offer/selection flags,
 // 120 (no_application_protocol) if selected protocol was not offered.
+/// Verify TLS 1.3 P25Z fatal alert condition for alpn.
 fn p25z_alpn_alert(offered_mask:int, selected:int, dup_count:int) -> int =
   (offered_mask <= 0 || offered_mask > 3 || dup_count != 0) ? 47 :
   ((selected <= 0 || selected > 2) ? 47 :
   (((offered_mask & selected) == 0) ? 120 : 0));
 
+/// Run TLS 1.3 P25AL verification group 25a and update pass/fail counters.
 fn run_g25a(s:ints) -> ints =
   // 469: negotiate h2 (1) when client offers h2+http/1.1 (3)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8412, (p25z_alpn_alert(3, 1, 0)==0) ? 1 : 0) in
@@ -2263,11 +2507,13 @@ fn run_g25a(s:ints) -> ints =
 // Flags: len in [1,253], trailing_dot (0/1), is_ip (0/1), has_ctrl (0/1), dup_count (0), matched (0/1).
 // Returns 0 if valid, 47 (illegal_parameter) for syntax/dup violations,
 // 112 (unrecognized_name) if hostname not recognized.
+/// Verify TLS 1.3 P25Z fatal alert condition for sni.
 fn p25z_sni_alert(len:int, trailing_dot:int, is_ip:int, has_ctrl:int, dup_count:int, matched:int) -> int =
   (len < 1 || len > 253) ? 47 :
   ((trailing_dot != 0 || is_ip != 0 || has_ctrl != 0 || dup_count != 0) ? 47 :
   ((matched != 1) ? 112 : 0));
 
+/// Run TLS 1.3 P25AL verification group 25b and update pass/fail counters.
 fn run_g25b(s:ints) -> ints =
   // 476: valid min-len and max-len matched hostname accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8419, (p25z_sni_alert(1, 0, 0, 0, 0, 1)==0 && p25z_sni_alert(253, 0, 0, 0, 0, 1)==0) ? 1 : 0) in
@@ -2288,12 +2534,14 @@ fn run_g25b(s:ints) -> ints =
 // status: 0=good, 1=revoked, 2=unknown.
 // Returns 0 if valid, 110 (unsupported_extension) if unsolicited when not requested,
 // 47 (illegal_parameter) for invalid flags/times or non-good status / stale window.
+/// Verify TLS 1.3 P25Z fatal alert condition for ocsp.
 fn p25z_ocsp_alert(requested:int, status:int, this_upd:int, now:int, next_upd:int) -> int =
   (requested != 1) ? 110 :
   ((status != 0) ? 47 :
   ((this_upd < 0 || now < 0 || next_upd < 0) ? 47 :
   ((this_upd > now || now > next_upd || this_upd > next_upd) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 25c and update pass/fail counters.
 fn run_g25c(s:ints) -> ints =
   // 483: requested OCSP staple with good status and exact interior freshness accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8426, (p25z_ocsp_alert(1, 0, 1000, 1500, 2000)==0) ? 1 : 0) in
@@ -2315,11 +2563,13 @@ fn run_g25c(s:ints) -> ints =
 // idempotent: 1=safe/idempotent (e.g. GET/HEAD), 0=non-idempotent (e.g. POST).
 // Returns 0 if valid, 10 (unexpected_message) if replay or non-idempotent method,
 // 47 (illegal_parameter) if data_len > max_size, negative sizes, or stale ticket age (>10000 ms).
+/// Verify TLS 1.3 P25AA fatal alert condition for early data.
 fn p25aa_early_data_alert(data_len:int, max_size:int, replay:int, age_ms:int, idempotent:int) -> int =
   (data_len < 0 || max_size <= 0 || age_ms < 0) ? 47 :
   ((replay != 0 || idempotent != 1) ? 10 :
   ((data_len > max_size || age_ms > 10000) ? 47 : 0));
 
+/// Run TLS 1.3 P25AL verification group 26a and update pass/fail counters.
 fn run_g26a(s:ints) -> ints =
   // 489: valid early_data at interior and exact max_size/age boundaries accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8432, (p25aa_early_data_alert(1024, 16384, 0, 500, 1)==0 && p25aa_early_data_alert(16384, 16384, 0, 10000, 1)==0) ? 1 : 0) in
@@ -2340,11 +2590,13 @@ fn run_g26a(s:ints) -> ints =
 // offered_mask: bit 0 = psk_ke (0 -> value 1), bit 1 = psk_dhe_ke (1 -> value 2).
 // selected_mode: 0=psk_ke, 1=psk_dhe_ke. Policy requires psk_dhe_ke (1).
 // Returns 0 if valid, 47 (illegal_parameter) for empty/dup/invalid/mismatch/disallowed modes.
+/// Verify TLS 1.3 P25AA fatal alert condition for psk mode.
 fn p25aa_psk_mode_alert(offered_mask:int, selected_mode:int, dup_count:int) -> int =
   (offered_mask <= 0 || offered_mask > 3 || dup_count != 0) ? 47 :
   ((selected_mode != 1) ? 47 :
   (((offered_mask & 2) == 0) ? 47 : 0));
 
+/// Run TLS 1.3 P25AL verification group 26b and update pass/fail counters.
 fn run_g26b(s:ints) -> ints =
   // 496: psk_dhe_ke (1) offered alone (mask=2) and selected accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8439, (p25aa_psk_mode_alert(2, 1, 0)==0) ? 1 : 0) in
@@ -2366,12 +2618,14 @@ fn run_g26b(s:ints) -> ints =
 // Returns 0 if valid, 10 (unexpected_message) if all-zero plaintext (inner_ct==0)
 // or invalid inner content type, 22 (record_overflow) if pad_len > 16384 or content_len+pad_len+1 > 16385,
 // 47 (illegal_parameter) if negative lengths.
+/// Verify TLS 1.3 P25AA fatal alert condition for inner pt.
 fn p25aa_inner_pt_alert(content_len:int, pad_len:int, inner_ct:int) -> int =
   (content_len < 0 || pad_len < 0) ? 47 :
   ((inner_ct == 0) ? 10 :
   ((inner_ct != 21 && inner_ct != 22 && inner_ct != 23) ? 10 :
   ((pad_len > 16384 || (content_len + pad_len + 1) > 16385) ? 22 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 26c and update pass/fail counters.
 fn run_g26c(s:ints) -> ints =
   // 503: valid inner content types 21, 22, 23 with zero padding accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8446, (p25aa_inner_pt_alert(2, 0, 21)==0 && p25aa_inner_pt_alert(64, 0, 22)==0 && p25aa_inner_pt_alert(100, 0, 23)==0) ? 1 : 0) in
@@ -2394,12 +2648,14 @@ fn run_g26c(s:ints) -> ints =
 // selected_group: 29 (x25519), 23 (secp256r1), 24 (secp384r1); weak: 1..22 (ffdhe/old curves).
 // Returns 0 if valid, 47 (illegal_parameter) for empty/dup/invalid offer or non-offered group,
 // 40 (handshake_failure) for weak/unknown selected_group.
+/// Verify TLS 1.3 P25AB fatal alert condition for group.
 fn p25ab_group_alert(offered_mask:int, selected_group:int, dup_count:int) -> int =
   (offered_mask <= 0 || offered_mask > 7 || dup_count != 0) ? 47 :
   ((selected_group == 29) ? (((offered_mask & 1) == 0) ? 47 : 0) :
   ((selected_group == 23) ? (((offered_mask & 2) == 0) ? 47 : 0) :
   ((selected_group == 24) ? (((offered_mask & 4) == 0) ? 47 : 0) : 40)));
 
+/// Run TLS 1.3 P25AL verification group 27a and update pass/fail counters.
 fn run_g27a(s:ints) -> ints =
   // 509: x25519 (29) offered and selected accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8452, (p25ab_group_alert(1, 29, 0)==0 && p25ab_group_alert(7, 29, 0)==0) ? 1 : 0) in
@@ -2422,6 +2678,7 @@ fn run_g27a(s:ints) -> ints =
 //           3=rsa_pss_256 (scheme 2052, sig_len >= 256).
 // Returns 0 if valid, 51 (decrypt_error) for role/ctx mismatch, empty/truncated signature,
 // or invalid sig_ok flag; 47 (illegal_parameter) for scheme/key_type mismatch or unknown role.
+/// Verify TLS 1.3 P25AB fatal alert condition for cert verify.
 fn p25ab_cert_verify_alert(role:int, ctx_role:int, key_type:int, scheme:int, sig_len:int, sig_ok:int) -> int =
   (role != 1 && role != 2) ? 47 :
   ((ctx_role != role) ? 51 :
@@ -2430,6 +2687,7 @@ fn p25ab_cert_verify_alert(role:int, ctx_role:int, key_type:int, scheme:int, sig
   ((key_type == 2) ? ((scheme != 1027) ? 47 : ((sig_len < 64) ? 51 : 0)) :
   ((key_type == 3) ? ((scheme != 2052) ? 47 : ((sig_len < 256) ? 51 : 0)) : 47)))));
 
+/// Run TLS 1.3 P25AL verification group 27b and update pass/fail counters.
 fn run_g27b(s:ints) -> ints =
   // 516: valid server Ed25519 CertificateVerify (64 B sig) accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8459, (p25ab_cert_verify_alert(1, 1, 1, 2055, 64, 1)==0) ? 1 : 0) in
@@ -2451,12 +2709,14 @@ fn run_g27b(s:ints) -> ints =
 // psk_present: 0/1; psk_idx: 0-based index of pre_shared_key; ext_count: total extensions.
 // Returns 0 if valid, 47 (illegal_parameter) for duplicate extensions, negative counts,
 // or pre_shared_key not strictly the final extension in ClientHello (psk_idx != ext_count - 1).
+/// Verify TLS 1.3 P25AB fatal alert condition for ext order.
 fn p25ab_ext_order_alert(is_ch:int, ext_count:int, dup_count:int, psk_present:int, psk_idx:int) -> int =
   ((is_ch != 0 && is_ch != 1) || ext_count < 0 || dup_count != 0) ? 47 :
   ((psk_present != 0 && psk_present != 1) ? 47 :
   ((psk_present == 1 && is_ch == 1 && psk_idx != ext_count - 1) ? 47 :
   ((psk_present == 1 && (ext_count <= 0 || psk_idx < 0 || psk_idx >= ext_count)) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 27c and update pass/fail counters.
 fn run_g27c(s:ints) -> ints =
   // 523: valid ClientHello without PSK and valid ServerHello accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8466, (p25ab_ext_order_alert(1, 5, 0, 0, 0)==0 && p25ab_ext_order_alert(0, 2, 0, 0, 0)==0) ? 1 : 0) in
@@ -2481,12 +2741,14 @@ fn run_g27c(s:ints) -> ints =
 // chain_match: 1 if leaf/chain signature scheme matches offered policy, 0 otherwise.
 // Returns 0 if valid, 47 (illegal_parameter) for empty list / unknown / negative scheme,
 // 40 (handshake_failure) for legacy/weak scheme or chain mismatch.
+/// Verify TLS 1.3 P25AC fatal alert condition for sigcert chain.
 fn p25ac_sigcert_chain_alert(list_len:int, scheme:int, chain_match:int) -> int =
   (list_len <= 0) ? 47 :
   ((scheme == 513 || scheme == 515 || scheme == 257 || scheme == 1025) ? 40 :
   ((scheme != 2055 && scheme != 1027 && scheme != 2052 && scheme != 1283) ? 47 :
   ((chain_match != 1) ? 40 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 28a and update pass/fail counters.
 fn run_g28a(s:ints) -> ints =
   // 529: modern ed25519 (2055) with non-empty list and matching chain accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8472, (p25ac_sigcert_chain_alert(1, 2055, 1)==0 && p25ac_sigcert_chain_alert(4, 1283, 1)==0) ? 1 : 0) in
@@ -2507,12 +2769,14 @@ fn run_g28a(s:ints) -> ints =
 // dir: 0=update_not_requested, 1=update_requested.
 // Returns 0 if valid, 47 (illegal_parameter) for invalid dir or negative epochs/keys,
 // 10 (unexpected_message) if next_epoch != cur_epoch + 1 or key_hash reused (next_key_hash == cur_key_hash).
+/// Verify TLS 1.3 P25AC fatal alert condition for ku dir.
 fn p25ac_ku_dir_alert(dir:int, cur_epoch:int, next_epoch:int, cur_key_hash:int, next_key_hash:int) -> int =
   (dir != 0 && dir != 1) ? 47 :
   ((cur_epoch < 0 || next_epoch < 0 || cur_key_hash < 0 || next_key_hash < 0) ? 47 :
   ((next_epoch != cur_epoch + 1) ? 10 :
   ((next_key_hash == cur_key_hash) ? 10 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 28b and update pass/fail counters.
 fn run_g28b(s:ints) -> ints =
   // 536: update_not_requested (0) with epoch 0->1 and fresh key hash accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8479, (p25ac_ku_dir_alert(0, 0, 1, 111, 222)==0) ? 1 : 0) in
@@ -2533,12 +2797,14 @@ fn run_g28b(s:ints) -> ints =
 // Returns 0 if valid, 47 (illegal_parameter) for lifetime outside [1, 604800] or
 // negative/overflowing age_add or ticket_age_ms (u32 max 4294967295 represented as bounded check),
 // 50 (decode_error) for zero/negative ticket_len or nonce_len.
+/// Verify TLS 1.3 P25AC fatal alert condition for nst age.
 fn p25ac_nst_age_alert(lifetime:int, ticket_len:int, nonce_len:int, ticket_age_ms:int, age_add:int) -> int =
   (lifetime < 1 || lifetime > 604800) ? 47 :
   ((ticket_len <= 0 || nonce_len <= 0) ? 50 :
   ((ticket_age_ms < 0 || age_add < 0) ? 47 :
   ((ticket_age_ms > 604800000 || age_add > 2147483647) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 28c and update pass/fail counters.
 fn run_g28c(s:ints) -> ints =
   // 543: valid NST at exact min lifetime=1 and max lifetime=604800 accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8486, (p25ac_nst_age_alert(1, 16, 8, 0, 100)==0 && p25ac_nst_age_alert(604800, 64, 1, 604800000, 2147483647)==0) ? 1 : 0) in
@@ -2559,12 +2825,14 @@ fn run_g28c(s:ints) -> ints =
 // g29a: HelloRetryRequest anti-loop & cookie echo (RFC 8446 s4.1.4 / s4.2.2)
 // Returns 0 if valid, 10 (unexpected_message) if hrr_count > 1,
 // 47 (illegal_parameter) for negative counts, cookie hash mismatch, or unchanged key_share group.
+/// Verify TLS 1.3 P25AD fatal alert condition for hrr loop.
 fn p25ad_hrr_loop_alert(hrr_count:int, sent_cookie_hash:int, echo_cookie_hash:int, orig_group:int, retry_group:int) -> int =
   (hrr_count < 0 || orig_group <= 0 || retry_group <= 0) ? 47 :
   ((hrr_count > 1) ? 10 :
   ((hrr_count == 1 && sent_cookie_hash != echo_cookie_hash) ? 47 :
   ((hrr_count == 1 && retry_group == orig_group) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 29a and update pass/fail counters.
 fn run_g29a(s:ints) -> ints =
   // 549: normal 1-RTT without HRR (hrr_count=0) accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8492, (p25ad_hrr_loop_alert(0, 0, 0, 29, 29)==0) ? 1 : 0) in
@@ -2585,12 +2853,14 @@ fn run_g29a(s:ints) -> ints =
 // Returns 0 if valid, 10 (unexpected_message) if early_data attempted with max_early==0,
 // 47 (illegal_parameter) if ticket expired, early_len > max_early, negative values,
 // or cipher suite mismatch between PSK ticket and ClientHello.
+/// Verify TLS 1.3 P25AD fatal alert condition for zrtt nst.
 fn p25ad_zrtt_nst_alert(early_len:int, max_early:int, age_s:int, lifetime_s:int, ticket_cs:int, ch_cs:int) -> int =
   (early_len < 0 || max_early < 0 || age_s < 0 || lifetime_s <= 0) ? 47 :
   ((early_len > 0 && max_early == 0) ? 10 :
   ((age_s > lifetime_s || early_len > max_early) ? 47 :
   ((ticket_cs != ch_cs) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 29b and update pass/fail counters.
 fn run_g29b(s:ints) -> ints =
   // 556: valid 0-RTT within max_early, lifetime, and matching cipher suite (0x1301=4865) accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8499, (p25ad_zrtt_nst_alert(1024, 16384, 100, 3600, 4865, 4865)==0) ? 1 : 0) in
@@ -2612,6 +2882,7 @@ fn run_g29b(s:ints) -> ints =
 // Returns 0 if clean, 10 (unexpected_message) if record arrives after close_notify or fatal_seen,
 // 20 (bad_record_mac / unexpected_eof) if EOF arrives without close_notify,
 // 47 (illegal_parameter) for invalid flags/event.
+/// Verify TLS 1.3 P25AD fatal alert condition for close.
 fn p25ad_close_alert(close_seen:int, fatal_seen:int, event:int) -> int =
   ((close_seen != 0 && close_seen != 1) || (fatal_seen != 0 && fatal_seen != 1)) ? 47 :
   ((event < 0 || event > 2) ? 47 :
@@ -2619,6 +2890,7 @@ fn p25ad_close_alert(close_seen:int, fatal_seen:int, event:int) -> int =
   ((close_seen == 1 && event == 0) ? 10 :
   ((close_seen == 0 && event == 2) ? 20 : 0))));
 
+/// Run TLS 1.3 P25AL verification group 29c and update pass/fail counters.
 fn run_g29c(s:ints) -> ints =
   // 563: normal app_data while open and clean EOF after close_notify accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8506, (p25ad_close_alert(0, 0, 0)==0 && p25ad_close_alert(1, 0, 2)==0) ? 1 : 0) in
@@ -2639,10 +2911,12 @@ fn run_g29c(s:ints) -> ints =
 // g30a: record_size_limit (RFC 8449)
 // Returns 0 if valid, 47 (illegal_parameter) if limit outside [64, 16385] or frag_len < 0,
 // 22 (record_overflow) if frag_len > limit.
+/// Verify TLS 1.3 P25AE fatal alert condition for rsl frag.
 fn p25ae_rsl_frag_alert(limit:int, frag_len:int) -> int =
   (limit < 64 || limit > 16385 || frag_len < 0) ? 47 :
   ((frag_len > limit) ? 22 : 0);
 
+/// Run TLS 1.3 P25AL verification group 30a and update pass/fail counters.
 fn run_g30a(s:ints) -> ints =
   // 569: exact min limit=64 with frag_len=64 accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8512, (p25ae_rsl_frag_alert(64, 64)==0 && p25ae_rsl_frag_alert(64, 1)==0) ? 1 : 0) in
@@ -2663,12 +2937,14 @@ fn run_g30a(s:ints) -> ints =
 // dir: 0=server->client (valid), 1=client->server (forbidden).
 // Returns 0 if valid, 10 (unexpected_message) if client->server or pha_offered==0,
 // 47 (illegal_parameter) for invalid flags, empty/oversized context, or context hash mismatch.
+/// Verify TLS 1.3 P25AE fatal alert condition for pha dir.
 fn p25ae_pha_dir_alert(dir:int, pha_offered:int, ctx_len:int, sent_ctx_hash:int, echo_ctx_hash:int) -> int =
   ((dir != 0 && dir != 1) || (pha_offered != 0 && pha_offered != 1)) ? 47 :
   ((dir == 1 || pha_offered == 0) ? 10 :
   ((ctx_len <= 0 || ctx_len > 255) ? 47 :
   ((sent_ctx_hash != echo_ctx_hash) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 30b and update pass/fail counters.
 fn run_g30b(s:ints) -> ints =
   // 576: server->client CertificateRequest with pha_offered=1 and matching ctx hash accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8519, (p25ae_pha_dir_alert(0, 1, 16, 4242, 4242)==0) ? 1 : 0) in
@@ -2689,6 +2965,7 @@ fn run_g30b(s:ints) -> ints =
 // dir: 0=client->server (valid), 1=server->client (forbidden).
 // Returns 0 if valid, 10 (unexpected_message) if server->client, unsolicited EOED when 0-RTT rejected,
 // missing EOED before Finished when 0-RTT accepted, or duplicate EOED; 47 for invalid flags.
+/// Verify TLS 1.3 P25AE fatal alert condition for eoed.
 fn p25ae_eoed_alert(dir:int, zrtt_accepted:int, eoed_seen:int, is_finished:int) -> int =
   ((dir != 0 && dir != 1) || (zrtt_accepted != 0 && zrtt_accepted != 1) || (eoed_seen != 0 && eoed_seen != 1) || (is_finished != 0 && is_finished != 1)) ? 47 :
   ((dir == 1) ? 10 :
@@ -2696,6 +2973,7 @@ fn p25ae_eoed_alert(dir:int, zrtt_accepted:int, eoed_seen:int, is_finished:int) 
   ((is_finished == 0 && eoed_seen == 1) ? 10 :
   ((is_finished == 1 && zrtt_accepted == 1 && eoed_seen == 0) ? 10 : 0))));
 
+/// Run TLS 1.3 P25AL verification group 30c and update pass/fail counters.
 fn run_g30c(s:ints) -> ints =
   // 583: client->server EOED when 0-RTT accepted and not yet seen accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8526, (p25ae_eoed_alert(0, 1, 0, 0)==0) ? 1 : 0) in
@@ -2717,12 +2995,14 @@ fn run_g30c(s:ints) -> ints =
 // Returns 0 if valid, 47 (illegal_parameter) for duplicate groups, group absent from
 // supported_groups mask, zero/negative key exchange payload length, or invalid mask.
 // supported_mask: bit 0=x25519 (29), bit 1=secp256r1 (23), bit 2=secp384r1 (24).
+/// Verify TLS 1.3 P25AF fatal alert condition for ks.
 fn p25af_ks_alert(supported_mask:int, group:int, dup_count:int, ke_len:int) -> int =
   (supported_mask <= 0 || supported_mask > 7 || dup_count != 0 || ke_len <= 0) ? 47 :
   ((group == 29) ? (((supported_mask & 1) == 0) ? 47 : 0) :
   ((group == 23) ? (((supported_mask & 2) == 0) ? 47 : 0) :
   ((group == 24) ? (((supported_mask & 4) == 0) ? 47 : 0) : 47)));
 
+/// Run TLS 1.3 P25AL verification group 31a and update pass/fail counters.
 fn run_g31a(s:ints) -> ints =
   // 589: x25519 (29) in supported_groups with 32 B payload accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8532, (p25af_ks_alert(1, 29, 0, 32)==0 && p25af_ks_alert(7, 29, 0, 32)==0) ? 1 : 0) in
@@ -2744,10 +3024,12 @@ fn run_g31a(s:ints) -> ints =
 //   0 = normal random, 1 = TLS 1.2 sentinel (...01), 2 = TLS 1.1 sentinel (...00).
 // negotiated_tls13: 1 if client expects TLS 1.3.
 // Returns 0 if clean, 47 (illegal_parameter) if downgrade sentinel detected or invalid flag.
+/// Verify TLS 1.3 P25AF fatal alert condition for downgrade.
 fn p25af_downgrade_alert(negotiated_tls13:int, sentinel_kind:int) -> int =
   ((negotiated_tls13 != 0 && negotiated_tls13 != 1) || sentinel_kind < 0 || sentinel_kind > 2) ? 47 :
   ((negotiated_tls13 == 1 && (sentinel_kind == 1 || sentinel_kind == 2)) ? 47 : 0);
 
+/// Run TLS 1.3 P25AL verification group 31b and update pass/fail counters.
 fn run_g31b(s:ints) -> ints =
   // 596: normal random (sentinel_kind=0) accepted in TLS 1.3
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8539, (p25af_downgrade_alert(1, 0)==0) ? 1 : 0) in
@@ -2768,6 +3050,7 @@ fn run_g31b(s:ints) -> ints =
 // Max uncompressed_len: 1048576 (2^20). Max decompression ratio: 20x (uncomp_len <= comp_len * 20).
 // Returns 0 if valid, 42 (bad_certificate) for unoffered/invalid alg, empty/oversized lengths,
 // or decompression ratio exceeding 20x.
+/// Verify TLS 1.3 P25AF fatal alert condition for comp cert.
 fn p25af_comp_cert_alert(offered_mask:int, alg:int, comp_len:int, uncomp_len:int) -> int =
   (offered_mask <= 0 || offered_mask > 7) ? 42 :
   ((alg < 1 || alg > 3) ? 42 :
@@ -2778,6 +3061,7 @@ fn p25af_comp_cert_alert(offered_mask:int, alg:int, comp_len:int, uncomp_len:int
   ((comp_len <= 0 || uncomp_len <= 0 || uncomp_len > 1048576) ? 42 :
   ((uncomp_len > comp_len * 20) ? 42 : 0))));
 
+/// Run TLS 1.3 P25AL verification group 31c and update pass/fail counters.
 fn run_g31c(s:ints) -> ints =
   // 602: negotiated zlib (1) within ratio & size accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8545, (p25af_comp_cert_alert(1, 1, 512, 2048)==0) ? 1 : 0) in
@@ -2803,12 +3087,14 @@ fn run_g31c(s:ints) -> ints =
 // Returns 0 if valid, 44 (certificate_revoked) if revoked,
 // 113 (bad_certificate_status_response) if unknown status, negative timestamps,
 // thisUpdate > now, now > nextUpdate, or (nextUpdate - thisUpdate) > max_age_s.
+/// Verify TLS 1.3 P25AG fatal alert condition for ocsp age.
 fn p25ag_ocsp_age_alert(status:int, this_upd:int, now:int, next_upd:int, max_age_s:int) -> int =
   (status == 1) ? 44 :
   ((status != 0) ? 113 :
   ((this_upd < 0 || now < 0 || next_upd < 0 || max_age_s <= 0) ? 113 :
   ((this_upd > now || now > next_upd || (next_upd - this_upd) > max_age_s) ? 113 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 32a and update pass/fail counters.
 fn run_g32a(s:ints) -> ints =
   // 609: valid good OCSP response within freshness window accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8552, (p25ag_ocsp_age_alert(0, 1000, 1500, 2000, 604800)==0) ? 1 : 0) in
@@ -2829,11 +3115,13 @@ fn run_g32a(s:ints) -> ints =
 // expected_len: 32 (SHA-256) or 48 (SHA-384).
 // Returns 0 if valid, 10 (unexpected_message) if msg_order_ok != 1,
 // 51 (decrypt_error) if hash_len != expected_len, is_zero == 1, or hash_match != 1.
+/// Verify TLS 1.3 P25AG fatal alert condition for transcript.
 fn p25ag_transcript_alert(hash_len:int, expected_len:int, is_zero:int, msg_order_ok:int, hash_match:int) -> int =
   (msg_order_ok != 1) ? 10 :
   ((expected_len != 32 && expected_len != 48) ? 51 :
   ((hash_len != expected_len || is_zero != 0 || hash_match != 1) ? 51 : 0));
 
+/// Run TLS 1.3 P25AL verification group 32b and update pass/fail counters.
 fn run_g32b(s:ints) -> ints =
   // 616: valid SHA-256 (32 B) transcript hash accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8559, (p25ag_transcript_alert(32, 32, 0, 1, 1)==0) ? 1 : 0) in
@@ -2855,12 +3143,14 @@ fn run_g32b(s:ints) -> ints =
 // rsl_present: 0/1, rsl_val: 64..16385.
 // Returns 0 if valid, 47 (illegal_parameter) for simultaneous conflicting negotiation,
 // invalid enum values (!= 1..4), or out-of-range record_size_limit.
+/// Verify TLS 1.3 P25AG fatal alert condition for mfl rsl.
 fn p25ag_mfl_rsl_alert(mfl_present:int, mfl_enum:int, rsl_present:int, rsl_val:int) -> int =
   ((mfl_present != 0 && mfl_present != 1) || (rsl_present != 0 && rsl_present != 1)) ? 47 :
   ((mfl_present == 1 && rsl_present == 1) ? 47 :
   ((mfl_present == 1 && (mfl_enum < 1 || mfl_enum > 4)) ? 47 :
   ((rsl_present == 1 && (rsl_val < 64 || rsl_val > 16385)) ? 47 : 0)));
 
+/// Run TLS 1.3 P25AL verification group 32c and update pass/fail counters.
 fn run_g32c(s:ints) -> ints =
   // 623: neither extension present accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8566, (p25ag_mfl_rsl_alert(0, 0, 0, 0)==0) ? 1 : 0) in
@@ -2880,13 +3170,16 @@ fn run_g32c(s:ints) -> ints =
 // ALPN protocol selection (RFC 7301), and NewSessionTicket nonce /
 // max_ticket_age replay hardening (RFC 8446 s4.6.1).
 
+/// TLS 1.3 P25AH gate helper for is legacy cert sigalg.
 fn p25ah_is_legacy_cert_sigalg(alg:int) -> int =
   // Legacy MD5 / SHA-1 cert sig algs forbidden in TLS 1.3
   (alg == 257 || alg == 513 || alg == 514 || alg == 515) ? 1 : 0;
 
+/// TLS 1.3 P25AH gate helper for is valid cert sigalg.
 fn p25ah_is_valid_cert_sigalg(alg:int) -> int =
   (alg == 1027 || alg == 1283 || alg == 1539 || alg == 2052 || alg == 2053 || alg == 2054 || alg == 2055 || alg == 2056 || alg == 1025 || alg == 1281 || alg == 1537) ? 1 : 0;
 
+/// Verify TLS 1.3 P25AH fatal alert condition for sigalg cert.
 fn p25ah_sigalg_cert_alert(list_len:int, alg0:int, alg1:int, has_legacy:int, has_dup:int) -> int =
   (list_len <= 0 || list_len > 64 || (list_len % 2) != 0) ? 47 :
   (has_legacy != 0 || p25ah_is_legacy_cert_sigalg(alg0) == 1 || (list_len >= 4 && p25ah_is_legacy_cert_sigalg(alg1) == 1)) ? 43 :
@@ -2894,6 +3187,7 @@ fn p25ah_sigalg_cert_alert(list_len:int, alg0:int, alg1:int, has_legacy:int, has
   (list_len >= 4 && (alg1 <= 0 || p25ah_is_valid_cert_sigalg(alg1) == 0)) ? 47 :
   0;
 
+/// Verify TLS 1.3 P25AH fatal alert condition for alpn.
 fn p25ah_alpn_alert(client_count:int, c0:int, c1:int, c2:int, srv_count:int, srv_id:int, srv_len:int) -> int =
   (client_count <= 0 || client_count > 16) ? 47 :
   (srv_count == 0) ? 120 :
@@ -2902,6 +3196,7 @@ fn p25ah_alpn_alert(client_count:int, c0:int, c1:int, c2:int, srv_count:int, srv
   (srv_id == c0 || (client_count >= 2 && srv_id == c1) || (client_count >= 3 && srv_id == c2)) ? 0 :
   120;
 
+/// Verify TLS 1.3 P25AH fatal alert condition for nst replay.
 fn p25ah_nst_replay_alert(lifetime:int, nonce_len:int, nonce_val:int, prev_nonce:int, age_add:int, obf_age:int) -> int =
   (lifetime <= 0 || lifetime > 604800) ? 47 :
   (nonce_len <= 0 || nonce_len > 255) ? 47 :
@@ -2911,6 +3206,7 @@ fn p25ah_nst_replay_alert(lifetime:int, nonce_len:int, nonce_val:int, prev_nonce
   (delta > lifetime * 1000) ? 47 : 0;
 
 // g33a: checks 629..635 -> s[8572..8578] (signature_algorithms_cert, RFC 8446 s4.2.3)
+/// Run TLS 1.3 P25AL verification group 33a and update pass/fail counters.
 fn run_g33a(s:ints) -> ints =
   // 629: valid modern pair (ecdsa_secp256r1_sha256=0x0403, rsa_pss_rsae_sha256=0x0804)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8572, (p25ah_sigalg_cert_alert(4, 1027, 2052, 0, 0)==0) ? 1 : 0) in
@@ -2928,6 +3224,7 @@ fn run_g33a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8578, (p25ah_sigalg_cert_alert(4, 1027, 2052, 0, 1)==47 && p25ah_sigalg_cert_alert(2, 0, 0, 0, 0)==47 && p25ah_sigalg_cert_alert(4, 1027, 9999, 0, 0)==47) ? 1 : 0);
 
 // g33b: checks 636..642 -> s[8579..8585] (ALPN protocol selection, RFC 7301)
+/// Run TLS 1.3 P25AL verification group 33b and update pass/fail counters.
 fn run_g33b(s:ints) -> ints =
   // 636: valid single h2 (id=2, len=2) selected from [h2, http/1.1]
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8579, (p25ah_alpn_alert(2, 2, 1, 0, 1, 2, 2)==0) ? 1 : 0) in
@@ -2945,6 +3242,7 @@ fn run_g33b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8585, (p25ah_alpn_alert(0, 2, 1, 0, 1, 2, 2)==47 && p25ah_alpn_alert(0 - 1, 2, 1, 0, 1, 2, 2)==47 && p25ah_alpn_alert(17, 2, 1, 0, 1, 2, 2)==47) ? 1 : 0);
 
 // g33c: checks 643..648 -> s[8586..8591] (NewSessionTicket nonce & max_ticket_age, RFC 8446 s4.6.1)
+/// Run TLS 1.3 P25AL verification group 33c and update pass/fail counters.
 fn run_g33c(s:ints) -> ints =
   // 643: valid ticket within 7-day lifetime (3600s), fresh nonce, age=500ms
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8586, (p25ah_nst_replay_alert(3600, 8, 101, 100, 1000, 1500)==0) ? 1 : 0) in
@@ -2963,6 +3261,7 @@ fn run_g33c(s:ints) -> ints =
 // Phase 2.5ai: heartbeat (RFC 6520) prohibition, renegotiation_info /
 // TLS 1.3 legacy downgrade prohibition, and malformed header/extension guard.
 
+/// Verify TLS 1.3 P25AI fatal alert condition for hb.
 fn p25ai_hb_alert(ext_type:int, hb_mode:int, rec_ctype:int, hb_payload_len:int, rec_len:int) -> int =
   // Heartbeat record content_type 24 (0x18) strictly forbidden in TLS 1.3
   (rec_ctype == 24) ? 10 :
@@ -2970,6 +3269,7 @@ fn p25ai_hb_alert(ext_type:int, hb_mode:int, rec_ctype:int, hb_payload_len:int, 
   (ext_type == 15) ? ((hb_mode != 1 && hb_mode != 2) ? 47 : (hb_payload_len < 0 || hb_payload_len + 16 > rec_len) ? 47 : 110) :
   (hb_mode != 0) ? 47 : 0;
 
+/// Verify TLS 1.3 P25AI fatal alert condition for legacy.
 fn p25ai_legacy_alert(ext_type:int, reneg_len:int, cipher_suite:int, comp_method:int, legacy_ver:int) -> int =
   // renegotiation_info (0xff01=65281) with non-empty data forbidden in TLS 1.3
   (ext_type == 65281 && reneg_len > 0) ? 40 :
@@ -2981,6 +3281,7 @@ fn p25ai_legacy_alert(ext_type:int, reneg_len:int, cipher_suite:int, comp_method
   // Only TLS 1.3 cipher suites 0x1301..0x1305 (4865..4869) allowed
   (cipher_suite < 4865 || cipher_suite > 4869) ? 47 : 0;
 
+/// Verify TLS 1.3 P25AI fatal alert condition for hdr.
 fn p25ai_hdr_alert(dup_ext:int, opaque_type:int, rec_len:int, msg_len:int) -> int =
   (dup_ext != 0) ? 47 :
   (opaque_type < 20 || opaque_type > 23) ? 10 :
@@ -2989,6 +3290,7 @@ fn p25ai_hdr_alert(dup_ext:int, opaque_type:int, rec_len:int, msg_len:int) -> in
   (msg_len < 0 || msg_len + 4 > rec_len) ? 50 : 0;
 
 // g34a: checks 649..655 -> s[8592..8598] (heartbeat RFC 6520 strict prohibition)
+/// Run TLS 1.3 P25AL verification group 34a and update pass/fail counters.
 fn run_g34a(s:ints) -> ints =
   // 649: normal non-heartbeat extension & ApplicationData record accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8592, (p25ai_hb_alert(0, 0, 23, 0, 128)==0 && p25ai_hb_alert(16, 0, 22, 0, 64)==0) ? 1 : 0) in
@@ -3006,6 +3308,7 @@ fn run_g34a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8598, (p25ai_hb_alert(16, 1, 22, 0, 64)==47 && p25ai_hb_alert(0, 2, 23, 0, 64)==47) ? 1 : 0);
 
 // g34b: checks 656..662 -> s[8599..8605] (renegotiation_info & legacy downgrade prohibition)
+/// Run TLS 1.3 P25AL verification group 34b and update pass/fail counters.
 fn run_g34b(s:ints) -> ints =
   // 656: valid TLS 1.3 ServerHello parameters (0x1301..0x1303, comp=0, legacy_ver=0x0303)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8599, (p25ai_legacy_alert(0, 0, 4865, 0, 771)==0 && p25ai_legacy_alert(0, 0, 4866, 0, 771)==0 && p25ai_legacy_alert(0, 0, 4867, 0, 771)==0) ? 1 : 0) in
@@ -3023,6 +3326,7 @@ fn run_g34b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8605, (p25ai_legacy_alert(0, 0, 47, 0, 771)==47 && p25ai_legacy_alert(0, 0, 49199, 0, 771)==47 && p25ai_legacy_alert(0, 0, 4864, 0, 771)==47 && p25ai_legacy_alert(0, 0, 4870, 0, 771)==47) ? 1 : 0);
 
 // g34c: checks 663..668 -> s[8606..8611] (malformed header & duplicate extension guard)
+/// Run TLS 1.3 P25AL verification group 34c and update pass/fail counters.
 fn run_g34c(s:ints) -> ints =
   // 663: valid record headers (CCS=20, Alert=21, Handshake=22, AppData=23)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8606, (p25ai_hdr_alert(0, 20, 5, 1)==0 && p25ai_hdr_alert(0, 21, 6, 2)==0 && p25ai_hdr_alert(0, 22, 128, 124)==0 && p25ai_hdr_alert(0, 23, 16640, 16636)==0) ? 1 : 0) in
@@ -3042,6 +3346,7 @@ fn run_g34c(s:ints) -> ints =
 // + strict KeyUpdate bounds (RFC 8446 s4.6.3), early_data max size / anti-replay (s4.2.10),
 // and post_handshake_auth / certificate_request_context bounds (s4.2.6, s4.6.2).
 
+/// Verify TLS 1.3 P25AJ fatal alert condition for ku.
 fn p25aj_ku_alert(msg_len:int, upd_req:int, cur_epoch:int, in_handshake:int, has_pending:int) -> int =
   (in_handshake != 0) ? 10 :
   (msg_len != 1) ? 50 :
@@ -3049,6 +3354,7 @@ fn p25aj_ku_alert(msg_len:int, upd_req:int, cur_epoch:int, in_handshake:int, has
   (cur_epoch < 0 || cur_epoch >= 4294967295) ? 80 :
   (has_pending < 0 || has_pending > 1) ? 10 : 0;
 
+/// Verify TLS 1.3 P25AJ fatal alert condition for early.
 fn p25aj_early_alert(max_early:int, sent_bytes:int, has_psk:int, is_replay:int, eoed_seen:int) -> int =
   (has_psk == 0) ? 47 :
   (eoed_seen != 0) ? 10 :
@@ -3056,6 +3362,7 @@ fn p25aj_early_alert(max_early:int, sent_bytes:int, has_psk:int, is_replay:int, 
   (max_early <= 0 || max_early > 16384) ? 47 :
   (sent_bytes < 0 || sent_bytes > max_early) ? 22 : 0;
 
+/// Verify TLS 1.3 P25AJ fatal alert condition for pha.
 fn p25aj_pha_alert(pha_ext_offered:int, in_handshake:int, ctx_len:int, dup_ctx:int) -> int =
   (in_handshake == 0 && pha_ext_offered == 0) ? 10 :
   (ctx_len < 0 || ctx_len > 255) ? 50 :
@@ -3063,6 +3370,7 @@ fn p25aj_pha_alert(pha_ext_offered:int, in_handshake:int, ctx_len:int, dup_ctx:i
   (dup_ctx != 0) ? 47 : 0;
 
 // g35a: checks 669..675 -> s[8612..8618] (strict KeyUpdate bounds, RFC 8446 s4.6.3)
+/// Run TLS 1.3 P25AL verification group 35a and update pass/fail counters.
 fn run_g35a(s:ints) -> ints =
   // 669: valid KeyUpdate update_not_requested (0) and update_requested (1) post-handshake
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8612, (p25aj_ku_alert(1, 0, 0, 0, 0)==0 && p25aj_ku_alert(1, 1, 7, 0, 1)==0) ? 1 : 0) in
@@ -3080,6 +3388,7 @@ fn run_g35a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8618, (p25aj_ku_alert(1, 1, 1, 0, 2)==10 && p25aj_ku_alert(1, 0, 1, 0, 0 - 1)==10) ? 1 : 0);
 
 // g35b: checks 676..682 -> s[8619..8625] (early_data max size & anti-replay, RFC 8446 s4.2.10)
+/// Run TLS 1.3 P25AL verification group 35b and update pass/fail counters.
 fn run_g35b(s:ints) -> ints =
   // 676: valid 0-RTT early_data within max_early_data_size
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8619, (p25aj_early_alert(16384, 4096, 1, 0, 0)==0 && p25aj_early_alert(16384, 16384, 1, 0, 0)==0) ? 1 : 0) in
@@ -3097,6 +3406,7 @@ fn run_g35b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8625, (p25aj_early_alert(4096, 0 - 1, 1, 0, 0)==22) ? 1 : 0);
 
 // g35c: checks 683..688 -> s[8626..8631] (post_handshake_auth & cert_req_context, RFC 8446 s4.2.6/4.6.2)
+/// Run TLS 1.3 P25AL verification group 35c and update pass/fail counters.
 fn run_g35c(s:ints) -> ints =
   // 683: valid in-handshake CertificateRequest with empty context (len=0)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8626, (p25aj_pha_alert(0, 1, 0, 0)==0) ? 1 : 0) in
@@ -3115,23 +3425,27 @@ fn run_g35c(s:ints) -> ints =
 // Phase 2.5ak: O(1) extension on Fixed-Tail ABI (checks 689..708 -> s[8632..8651], g36 -> s[9248])
 // SNI (RFC 6066), supported_versions (RFC 8446 s4.2.1), cookie & psk_key_exchange_modes (s4.2.2/4.2.9).
 
+/// Verify TLS 1.3 P25AK fatal alert condition for sni.
 fn p25ak_sni_alert(name_type:int, host_len:int, has_dup:int, has_ctrl_or_nul:int, known_host:int) -> int =
   (name_type != 0) ? 47 :
   (host_len <= 0 || host_len > 255) ? 47 :
   (has_dup != 0 || has_ctrl_or_nul != 0) ? 47 :
   (known_host == 0) ? 112 : 0;
 
+/// Verify TLS 1.3 P25AK fatal alert condition for sv.
 fn p25ak_sv_alert(is_server_hello:int, list_len:int, sel_ver:int, has_t13:int) -> int =
   (is_server_hello != 0) ? ((list_len != 0) ? 47 : (sel_ver != 772) ? 70 : 0) :
   (list_len <= 0 || list_len > 254 || (list_len % 2) != 0) ? 47 :
   (has_t13 == 0) ? 70 : 0;
 
+/// Verify TLS 1.3 P25AK fatal alert condition for cookie psk.
 fn p25ak_cookie_psk_alert(has_cookie:int, cookie_len:int, has_psk_modes:int, mode0:int, mode1:int, dup_mode:int) -> int =
   (has_cookie != 0 && (cookie_len <= 0 || cookie_len > 65535)) ? 47 :
   (has_psk_modes != 0 && (dup_mode != 0 || (mode0 != 0 && mode0 != 1) || (mode1 != (0 - 1) && mode1 != 0 && mode1 != 1))) ? 47 :
   0;
 
 // g36a: checks 689..695 -> s[8632..8638] (server_name SNI strict bounds, RFC 6066)
+/// Run TLS 1.3 P25AL verification group 36a and update pass/fail counters.
 fn run_g36a(s:ints) -> ints =
   // 689: valid SNI host_name (type=0, len=11, known=1)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8632, (p25ak_sni_alert(0, 11, 0, 0, 1)==0 && p25ak_sni_alert(0, 255, 0, 0, 1)==0) ? 1 : 0) in
@@ -3149,6 +3463,7 @@ fn run_g36a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8638, (p25ak_sni_alert(0, 11, 0, 0, 0)==112) ? 1 : 0);
 
 // g36b: checks 696..702 -> s[8639..8645] (supported_versions, RFC 8446 s4.2.1)
+/// Run TLS 1.3 P25AL verification group 36b and update pass/fail counters.
 fn run_g36b(s:ints) -> ints =
   // 696: valid ServerHello selecting TLS 1.3 (0x0304=772) with no list
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8639, (p25ak_sv_alert(1, 0, 772, 1)==0) ? 1 : 0) in
@@ -3166,6 +3481,7 @@ fn run_g36b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8645, (p25ak_sv_alert(0, 2, 0, 0)==70 && p25ak_sv_alert(0, 4, 0, 0)==70) ? 1 : 0);
 
 // g36c: checks 703..708 -> s[8646..8651] (cookie & psk_key_exchange_modes, RFC 8446 s4.2.2/4.2.9)
+/// Run TLS 1.3 P25AL verification group 36c and update pass/fail counters.
 fn run_g36c(s:ints) -> ints =
   // 703: valid non-empty cookie + psk_dhe_ke (mode=1)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8646, (p25ak_cookie_psk_alert(1, 32, 1, 1, 0 - 1, 0)==0 && p25ak_cookie_psk_alert(1, 65535, 1, 1, 0, 0)==0) ? 1 : 0) in
@@ -3184,21 +3500,25 @@ fn run_g36c(s:ints) -> ints =
 // Phase 2.5al: O(1) extension on Fixed-Tail ABI (checks 709..728 -> s[8652..8671], g37 -> s[9249])
 // signature_algorithms (RFC 8446 s4.2.3), key_share (s4.2.8), record_size_limit (RFC 8449) & padding (RFC 7685).
 
+/// TLS 1.3 P25AL gate helper for sigalg ok.
 fn p25al_sigalg_ok(alg:int) -> int =
   (alg == 1027 || alg == 1283 || alg == 1539 || alg == 2052 || alg == 2053 || alg == 2054 || alg == 2055 || alg == 2056) ? 1 : 0;
 
+/// Verify TLS 1.3 P25AL fatal alert condition for sa.
 fn p25al_sa_alert(ch_len:int, c0:int, c1:int, sh_alg:int, has_dup:int) -> int =
   (ch_len <= 0 || ch_len > 64 || (ch_len % 2) != 0) ? 47 :
   (has_dup != 0) ? 47 :
   (p25al_sigalg_ok(c0) == 0 || (ch_len >= 4 && p25al_sigalg_ok(c1) == 0)) ? 47 :
   (sh_alg != c0 && (ch_len < 4 || sh_alg != c1)) ? 47 : 0;
 
+/// Verify TLS 1.3 P25AL fatal alert condition for ks.
 fn p25al_ks_alert(ch_g0:int, ch_g1:int, sh_g:int, dup_share:int, kex_len:int) -> int =
   (dup_share != 0) ? 47 :
   (kex_len <= 0 || kex_len > 2048) ? 47 :
   (ch_g0 < 23 || ch_g0 > 30 || (ch_g1 != 0 && (ch_g1 < 23 || ch_g1 > 30))) ? 47 :
   (sh_g != ch_g0 && (ch_g1 == 0 || sh_g != ch_g1)) ? 47 : 0;
 
+/// Verify TLS 1.3 P25AL fatal alert condition for rsl pad.
 fn p25al_rsl_pad_alert(has_rsl:int, rsl_val:int, has_mfl:int, pad_len:int, pad_nonzero:int) -> int =
   (has_rsl != 0 && has_mfl != 0) ? 47 :
   (has_rsl != 0 && (rsl_val < 64 || rsl_val > 16385)) ? 47 :
@@ -3206,6 +3526,7 @@ fn p25al_rsl_pad_alert(has_rsl:int, rsl_val:int, has_mfl:int, pad_len:int, pad_n
   (pad_nonzero != 0) ? 47 : 0;
 
 // g37a: checks 709..715 -> s[8652..8658] (signature_algorithms CH vs SH, RFC 8446 s4.2.3)
+/// Run TLS 1.3 P25AL verification group 37a and update pass/fail counters.
 fn run_g37a(s:ints) -> ints =
   // 709: valid CH [ecdsa_secp256r1_sha256=1027, rsa_pss_rsae_sha256=2052], SH selects 1027
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8652, (p25al_sa_alert(4, 1027, 2052, 1027, 0)==0 && p25al_sa_alert(4, 1027, 2052, 2052, 0)==0) ? 1 : 0) in
@@ -3223,6 +3544,7 @@ fn run_g37a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8658, (p25al_sa_alert(4, 1027, 2052, 2055, 0)==47 && p25al_sa_alert(2, 1027, 2052, 2052, 0)==47) ? 1 : 0);
 
 // g37b: checks 716..722 -> s[8659..8665] (key_share CH/SH, RFC 8446 s4.2.8)
+/// Run TLS 1.3 P25AL verification group 37b and update pass/fail counters.
 fn run_g37b(s:ints) -> ints =
   // 716: valid x25519 (29) share, len=32
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8659, (p25al_ks_alert(29, 0, 29, 0, 32)==0) ? 1 : 0) in
@@ -3240,6 +3562,7 @@ fn run_g37b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8665, (p25al_ks_alert(29, 0, 23, 0, 65)==47 && p25al_ks_alert(29, 23, 24, 0, 97)==47) ? 1 : 0);
 
 // g37c: checks 723..728 -> s[8666..8671] (record_size_limit RFC 8449 & padding RFC 7685)
+/// Run TLS 1.3 P25AL verification group 37c and update pass/fail counters.
 fn run_g37c(s:ints) -> ints =
   // 723: valid RSL boundaries (64, 16385) and zero padding
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8666, (p25al_rsl_pad_alert(1, 64, 0, 0, 0)==0 && p25al_rsl_pad_alert(1, 16385, 0, 256, 0)==0) ? 1 : 0) in
@@ -3255,6 +3578,7 @@ fn run_g37c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8671, (p25al_rsl_pad_alert(0, 0, 0, 64, 1)==47 && p25al_rsl_pad_alert(1, 1024, 0, 16, 1)==47) ? 1 : 0);
 
 // p25am_psk_alert: RFC 8446 s4.2.9/s4.2.11 psk_key_exchange_modes + pre_shared_key invariants
+/// Verify TLS 1.3 P25AM fatal alert condition for psk.
 fn p25am_psk_alert(modes_len:int, mode0:int, id_cnt:int, binder_cnt:int, is_last_ext:int, binder_ok:int) -> int =
   (modes_len < 1 || modes_len > 255) ? 50 :
   (mode0 != 0 && mode0 != 1) ? 47 :
@@ -3264,6 +3588,7 @@ fn p25am_psk_alert(modes_len:int, mode0:int, id_cnt:int, binder_cnt:int, is_last
   (binder_ok == 0) ? 51 : 0;
 
 // p25am_ed_alert: RFC 8446 s4.2.10/s4.6.1 early_data + max_early_data_size + ticket_age skew
+/// Verify TLS 1.3 P25AM fatal alert condition for ed.
 fn p25am_ed_alert(ed_present:int, psk_offered:int, max_ed:int, ed_len:int, age_skew_ms:int) -> int =
   (ed_present != 0 && psk_offered == 0) ? 47 :
   (ed_present != 0 && (max_ed < 0 || max_ed > 65536)) ? 47 :
@@ -3271,6 +3596,7 @@ fn p25am_ed_alert(ed_present:int, psk_offered:int, max_ed:int, ed_len:int, age_s
   (age_skew_ms < 0 - 10000 || age_skew_ms > 10000) ? 47 : 0;
 
 // p25am_ph_alert: RFC 8446 s4.6.1/s4.6.3 post-handshake NewSessionTicket / KeyUpdate bounds
+/// Verify TLS 1.3 P25AM fatal alert condition for ph.
 fn p25am_ph_alert(hs_done:int, msg_type:int, lifetime:int, ku_req:int, has_early:int) -> int =
   (hs_done == 0) ? 10 :
   (msg_type == 4 && (lifetime < 0 || lifetime > 604800)) ? 47 :
@@ -3279,6 +3605,7 @@ fn p25am_ph_alert(hs_done:int, msg_type:int, lifetime:int, ku_req:int, has_early
   (msg_type != 4 && msg_type != 24) ? 10 : 0;
 
 // g38a: checks 729..735 -> s[8672..8678] (PSK modes & pre_shared_key invariants)
+/// Run TLS 1.3 P25AL verification group 38a and update pass/fail counters.
 fn run_g38a(s:ints) -> ints =
   // 729: valid psk_dhe_ke (mode=1) and psk_ke (mode=0)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8672, (p25am_psk_alert(1, 1, 1, 1, 1, 1)==0 && p25am_psk_alert(2, 0, 2, 2, 1, 1)==0) ? 1 : 0) in
@@ -3296,6 +3623,7 @@ fn run_g38a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8678, (p25am_psk_alert(1, 1, 1, 1, 1, 0)==51) ? 1 : 0);
 
 // g38b: checks 736..742 -> s[8679..8685] (early_data & anti-replay skew window)
+/// Run TLS 1.3 P25AL verification group 38b and update pass/fail counters.
 fn run_g38b(s:ints) -> ints =
   // 736: valid no early_data
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8679, (p25am_ed_alert(0, 0, 0, 0, 0)==0) ? 1 : 0) in
@@ -3313,6 +3641,7 @@ fn run_g38b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8685, (p25am_ed_alert(1, 1, 16384, 64, 0 - 10001)==47) ? 1 : 0);
 
 // g38c: checks 743..748 -> s[8686..8691] (post-handshake NST / KeyUpdate bounds)
+/// Run TLS 1.3 P25AL verification group 38c and update pass/fail counters.
 fn run_g38c(s:ints) -> ints =
   // 743: valid NewSessionTicket (type=4) lifetime 0 and 604800
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8686, (p25am_ph_alert(1, 4, 0, 0, 0)==0 && p25am_ph_alert(1, 4, 604800, 0, 0)==0) ? 1 : 0) in
@@ -3328,6 +3657,7 @@ fn run_g38c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8691, (p25am_ph_alert(1, 15, 0, 0, 0)==10) ? 1 : 0);
 
 // p25an_ca_oid_alert: RFC 8446 s4.2.4/s4.2.5 certificate_authorities & oid_filters bounds
+/// Verify TLS 1.3 P25AN fatal alert condition for ca oid.
 fn p25an_ca_oid_alert(in_ch:int, ca_len:int, dn_len:int, oid_filter_in_ch:int, oid_len:int, val_len:int) -> int =
   (in_ch != 0 && oid_filter_in_ch != 0) ? 110 :
   (ca_len < 0 || ca_len > 65535) ? 50 :
@@ -3337,6 +3667,7 @@ fn p25an_ca_oid_alert(in_ch:int, ca_len:int, dn_len:int, oid_filter_in_ch:int, o
   (oid_len == 0 && val_len > 0) ? 50 : 0;
 
 // p25an_sv_alert: RFC 8446 s4.2.1/s4.1.3 supported_versions negotiation & downgrade sentinel
+/// Verify TLS 1.3 P25AN fatal alert condition for sv.
 fn p25an_sv_alert(ch_len:int, offers_13:int, sh_ver:int, legacy_downgrade_sig:int, is_hrr:int) -> int =
   (ch_len < 2 || ch_len > 254 || (ch_len & 1) != 0) ? 50 :
   (offers_13 == 0 && sh_ver == 772) ? 47 :
@@ -3345,6 +3676,7 @@ fn p25an_sv_alert(ch_len:int, offers_13:int, sh_ver:int, legacy_downgrade_sig:in
   (is_hrr != 0 && sh_ver != 772) ? 70 : 0;
 
 // p25an_hrr_cookie_alert: RFC 8446 s4.1.4/s4.2.2/s4.4.1 HRR cookie & single-HRR guard
+/// Verify TLS 1.3 P25AN fatal alert condition for hrr cookie.
 fn p25an_hrr_cookie_alert(hrr_count:int, cookie_len:int, cookie_echo_match:int, ch2_group_match:int, transcript_msg_hash_ok:int) -> int =
   (hrr_count > 1) ? 10 :
   (cookie_len < 0 || cookie_len > 65535) ? 50 :
@@ -3353,6 +3685,7 @@ fn p25an_hrr_cookie_alert(hrr_count:int, cookie_len:int, cookie_echo_match:int, 
   (hrr_count == 1 && transcript_msg_hash_ok == 0) ? 51 : 0;
 
 // g39a: checks 749..755 -> s[8692..8698] (certificate_authorities & oid_filters)
+/// Run TLS 1.3 P25AL verification group 39a and update pass/fail counters.
 fn run_g39a(s:ints) -> ints =
   // 749: valid empty extensions in CH and valid cert_req with oid_filter
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8692, (p25an_ca_oid_alert(1, 0, 0, 0, 0, 0)==0 && p25an_ca_oid_alert(0, 128, 32, 0, 8, 16)==0) ? 1 : 0) in
@@ -3370,6 +3703,7 @@ fn run_g39a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8698, (p25an_ca_oid_alert(0, 0, 0, 0, 0, 1)==50) ? 1 : 0);
 
 // g39b: checks 756..762 -> s[8699..8705] (supported_versions & downgrade sentinel)
+/// Run TLS 1.3 P25AL verification group 39b and update pass/fail counters.
 fn run_g39b(s:ints) -> ints =
   // 756: valid CH offering TLS 1.3 (772=0x0304) and SH selecting 772
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8699, (p25an_sv_alert(2, 1, 772, 0, 0)==0 && p25an_sv_alert(4, 1, 772, 0, 1)==0) ? 1 : 0) in
@@ -3387,6 +3721,7 @@ fn run_g39b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8705, (p25an_sv_alert(2, 1, 0, 0, 1)==70) ? 1 : 0);
 
 // g39c: checks 763..768 -> s[8706..8711] (HRR cookie & single-HRR guard)
+/// Run TLS 1.3 P25AL verification group 39c and update pass/fail counters.
 fn run_g39c(s:ints) -> ints =
   // 763: valid direct 1-RTT (hrr_count=0) and valid single HRR with echoed cookie
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8706, (p25an_hrr_cookie_alert(0, 0, 0, 1, 1)==0 && p25an_hrr_cookie_alert(1, 32, 1, 1, 1)==0) ? 1 : 0) in
@@ -3402,6 +3737,7 @@ fn run_g39c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8711, (p25an_hrr_cookie_alert(1, 16, 1, 1, 0)==51) ? 1 : 0);
 
 // p25ao_cv_alert: RFC 8446 s4.4.3 CertificateVerify scheme, context & signature bounds
+/// Verify TLS 1.3 P25AO fatal alert condition for cv.
 fn p25ao_cv_alert(after_cert:int, scheme:int, offered:int, sig_len:int, sig_ok:int) -> int =
   (after_cert == 0) ? 10 :
   (scheme == 1025 || scheme == 513 || scheme == 257) ? 47 :
@@ -3410,6 +3746,7 @@ fn p25ao_cv_alert(after_cert:int, scheme:int, offered:int, sig_len:int, sig_ok:i
   (sig_ok == 0) ? 51 : 0;
 
 // p25ao_fin_alert: RFC 8446 s4.4.4/s7.1 Finished verify_data length & MAC match
+/// Verify TLS 1.3 P25AO fatal alert condition for fin.
 fn p25ao_fin_alert(state_ok:int, hash_len:int, vd_len:int, mac_match:int, extra_hs:int) -> int =
   (state_ok == 0) ? 10 :
   (hash_len != 32 && hash_len != 48) ? 80 :
@@ -3418,6 +3755,7 @@ fn p25ao_fin_alert(state_ok:int, hash_len:int, vd_len:int, mac_match:int, extra_
   (extra_hs != 0) ? 10 : 0;
 
 // p25ao_close_alert: RFC 8446 s6.1/s6.2 alert framing & close_notify EOF truncation guard
+/// Verify TLS 1.3 P25AO fatal alert condition for close.
 fn p25ao_close_alert(alert_len:int, level:int, desc:int, eof_seen:int, close_notify_seen:int) -> int =
   (alert_len != 2) ? 50 :
   (level != 1 && level != 2) ? 47 :
@@ -3425,6 +3763,7 @@ fn p25ao_close_alert(alert_len:int, level:int, desc:int, eof_seen:int, close_not
   (eof_seen != 0 && close_notify_seen == 0) ? 47 : 0;
 
 // g40a: checks 769..775 -> s[8712..8718] (CertificateVerify RFC 8446 s4.4.3)
+/// Run TLS 1.3 P25AL verification group 40a and update pass/fail counters.
 fn run_g40a(s:ints) -> ints =
   // 769: valid ecdsa_secp256r1_sha256 (1027) and Ed25519 (2055) signatures
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8712, (p25ao_cv_alert(1, 1027, 1, 72, 1)==0 && p25ao_cv_alert(1, 2055, 1, 64, 1)==0) ? 1 : 0) in
@@ -3442,6 +3781,7 @@ fn run_g40a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8718, (p25ao_cv_alert(1, 1027, 1, 72, 0)==51) ? 1 : 0);
 
 // g40b: checks 776..782 -> s[8719..8725] (Finished verify_data & key-schedule ordering)
+/// Run TLS 1.3 P25AL verification group 40b and update pass/fail counters.
 fn run_g40b(s:ints) -> ints =
   // 776: valid SHA-256 (32) Finished
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8719, (p25ao_fin_alert(1, 32, 32, 1, 0)==0) ? 1 : 0) in
@@ -3459,6 +3799,7 @@ fn run_g40b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8725, (p25ao_fin_alert(1, 32, 32, 1, 1)==10) ? 1 : 0);
 
 // g40c: checks 783..788 -> s[8726..8731] (Alert framing & close_notify truncation guard)
+/// Run TLS 1.3 P25AL verification group 40c and update pass/fail counters.
 fn run_g40c(s:ints) -> ints =
   // 783: valid warning close_notify (level=1, desc=0) and fatal alert (level=2, desc=47)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8726, (p25ao_close_alert(2, 1, 0, 1, 1)==0 && p25ao_close_alert(2, 2, 47, 0, 0)==0) ? 1 : 0) in
@@ -3474,6 +3815,7 @@ fn run_g40c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8731, (p25ao_close_alert(2, 1, 90, 0, 0)==0) ? 1 : 0);
 
 // p25ap_alpn_alert: RFC 7301 ALPN protocol_name_list & EE selection invariants
+/// Verify TLS 1.3 P25AP fatal alert condition for alpn.
 fn p25ap_alpn_alert(list_len:int, proto_len:int, ee_proto_cnt:int, ee_offered:int, proto_zero_cnt:int) -> int =
   (list_len < 2 || list_len > 65535) ? 50 :
   (proto_len < 1 || proto_len > 255) ? 50 :
@@ -3482,6 +3824,7 @@ fn p25ap_alpn_alert(list_len:int, proto_len:int, ee_proto_cnt:int, ee_offered:in
   (ee_offered == 0) ? 120 : 0;
 
 // p25ap_sni_alert: RFC 6066 s3 SNI server_name host_name strictness
+/// Verify TLS 1.3 P25AP fatal alert condition for sni.
 fn p25ap_sni_alert(name_type:int, host_len:int, dup_host_type:int, is_ip_lit:int, has_nul:int) -> int =
   (name_type != 0) ? 112 :
   (host_len < 1 || host_len > 255) ? 50 :
@@ -3490,6 +3833,7 @@ fn p25ap_sni_alert(name_type:int, host_len:int, dup_host_type:int, is_ip_lit:int
   (has_nul != 0) ? 47 : 0;
 
 // p25ap_rec_alert: RFC 8446 s5.1/s5.2/s5.3 record layer framing & seq_num overflow guard
+/// Verify TLS 1.3 P25AP fatal alert condition for rec.
 fn p25ap_rec_alert(ctype:int, legacy_ver:int, ct_len:int, seq_near_max:int, inner_ctype:int) -> int =
   (ctype != 20 && ctype != 21 && ctype != 22 && ctype != 23) ? 10 :
   (legacy_ver != 771) ? 47 :
@@ -3498,6 +3842,7 @@ fn p25ap_rec_alert(ctype:int, legacy_ver:int, ct_len:int, seq_near_max:int, inne
   (ctype == 23 && inner_ctype != 21 && inner_ctype != 22 && inner_ctype != 23) ? 10 : 0;
 
 // g41a: checks 789..795 -> s[8732..8738] (ALPN RFC 7301)
+/// Run TLS 1.3 P25AL verification group 41a and update pass/fail counters.
 fn run_g41a(s:ints) -> ints =
   // 789: valid ALPN h2 (len=2) and http/1.1 (len=8)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8732, (p25ap_alpn_alert(3, 2, 1, 1, 0)==0 && p25ap_alpn_alert(9, 8, 1, 1, 0)==0) ? 1 : 0) in
@@ -3515,6 +3860,7 @@ fn run_g41a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8738, (p25ap_alpn_alert(256, 255, 1, 1, 0)==0) ? 1 : 0);
 
 // g41b: checks 796..802 -> s[8739..8745] (SNI RFC 6066 s3)
+/// Run TLS 1.3 P25AL verification group 41b and update pass/fail counters.
 fn run_g41b(s:ints) -> ints =
   // 796: valid host_name (name_type=0, len=11)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8739, (p25ap_sni_alert(0, 11, 0, 0, 0)==0) ? 1 : 0) in
@@ -3532,6 +3878,7 @@ fn run_g41b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8745, (p25ap_sni_alert(0, 11, 0, 0, 1)==47) ? 1 : 0);
 
 // g41c: checks 803..808 -> s[8746..8751] (Record layer framing & seq_num overflow)
+/// Run TLS 1.3 P25AL verification group 41c and update pass/fail counters.
 fn run_g41c(s:ints) -> ints =
   // 803: valid TLSCiphertext (23, 0x0303=771, len=16640, inner=23)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8746, (p25ap_rec_alert(23, 771, 16640, 0, 23)==0 && p25ap_rec_alert(22, 771, 128, 0, 0)==0) ? 1 : 0) in
@@ -3547,6 +3894,7 @@ fn run_g41c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8751, (p25ap_rec_alert(23, 771, 64, 0, 0)==10 && p25ap_rec_alert(23, 771, 64, 0, 20)==10) ? 1 : 0);
 
 // p25aq_ocsp_alert: RFC 6066 s8 / RFC 8446 s4.4.2.1 status_request OCSP stapling bounds
+/// Verify TLS 1.3 P25AQ fatal alert condition for ocsp.
 fn p25aq_ocsp_alert(status_type:int, resp_len:int, in_sh:int, offered:int, status_code:int) -> int =
   (in_sh != 0) ? 110 :
   (offered == 0) ? 110 :
@@ -3555,6 +3903,7 @@ fn p25aq_ocsp_alert(status_type:int, resp_len:int, in_sh:int, offered:int, statu
   (status_code != 0) ? 115 : 0;
 
 // p25aq_sct_alert: RFC 6962 s3.3.1 signed_certificate_timestamp list & entry framing
+/// Verify TLS 1.3 P25AQ fatal alert condition for sct.
 fn p25aq_sct_alert(list_len:int, entry_len:int, sct_ver:int, offered:int, in_ch_nonempty:int) -> int =
   (in_ch_nonempty != 0) ? 47 :
   (offered == 0) ? 110 :
@@ -3563,6 +3912,7 @@ fn p25aq_sct_alert(list_len:int, entry_len:int, sct_ver:int, offered:int, in_ch_
   (sct_ver != 0) ? 47 : 0;
 
 // p25aq_cc_alert: RFC 8879 compress_certificate algorithm & decompression bomb guard
+/// Verify TLS 1.3 P25AQ fatal alert condition for cc.
 fn p25aq_cc_alert(alg:int, offered:int, comp_len:int, uncomp_len:int, max_uncomp:int) -> int =
   (alg != 1 && alg != 2 && alg != 3) ? 47 :
   (offered == 0) ? 110 :
@@ -3571,6 +3921,7 @@ fn p25aq_cc_alert(alg:int, offered:int, comp_len:int, uncomp_len:int, max_uncomp
   (uncomp_len > comp_len * 16 && comp_len < 256) ? 47 : 0;
 
 // g42a: checks 809..815 -> s[8752..8758] (status_request OCSP stapling)
+/// Run TLS 1.3 P25AL verification group 42a and update pass/fail counters.
 fn run_g42a(s:ints) -> ints =
   // 809: valid OCSP response (status_type=1, resp_len=512, status_code=0 good)
 // === end selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p04.gs ===
@@ -3591,6 +3942,7 @@ fn run_g42a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8758, (p25aq_ocsp_alert(1, 1, 0, 1, 0)==0 && p25aq_ocsp_alert(1, 65535, 0, 1, 0)==0) ? 1 : 0);
 
 // g42b: checks 816..822 -> s[8759..8765] (signed_certificate_timestamp RFC 6962)
+/// Run TLS 1.3 P25AL verification group 42b and update pass/fail counters.
 fn run_g42b(s:ints) -> ints =
   // 816: valid SCT v1 list (list_len=120, entry_len=118, sct_ver=0)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8759, (p25aq_sct_alert(120, 118, 0, 1, 0)==0) ? 1 : 0) in
@@ -3608,6 +3960,7 @@ fn run_g42b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8765, (p25aq_sct_alert(65535, 120, 0, 1, 0)==0) ? 1 : 0);
 
 // g42c: checks 823..828 -> s[8766..8771] (compress_certificate RFC 8879)
+/// Run TLS 1.3 P25AL verification group 42c and update pass/fail counters.
 fn run_g42c(s:ints) -> ints =
   // 823: valid zlib(1), brotli(2), zstd(3) compressed Certificate
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8766, (p25aq_cc_alert(1, 1, 1024, 2048, 65536)==0 && p25aq_cc_alert(2, 1, 900, 2048, 65536)==0 && p25aq_cc_alert(3, 1, 800, 2048, 65536)==0) ? 1 : 0) in
@@ -3623,6 +3976,7 @@ fn run_g42c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8771, (p25aq_cc_alert(2, 1, 100, 2000, 65536)==47) ? 1 : 0);
 
 // p25ar_ee_alert: RFC 8446 s4.3.1 EncryptedExtensions placement, duplicates & bounds
+/// Verify TLS 1.3 P25AR fatal alert condition for ee.
 fn p25ar_ee_alert(ee_len:int, has_sh_only_ext:int, has_dup_ext:int, unoffered_ext:int, after_sh:int) -> int =
   (after_sh == 0) ? 10 :
   (ee_len < 0 || ee_len > 65535) ? 50 :
@@ -3631,6 +3985,7 @@ fn p25ar_ee_alert(ee_len:int, has_sh_only_ext:int, has_dup_ext:int, unoffered_ex
   (unoffered_ext != 0) ? 110 : 0;
 
 // p25ar_pha_alert: RFC 8446 s4.2.6/s4.3.2/s4.6.2 CertificateRequest & post_handshake_auth
+/// Verify TLS 1.3 P25AR fatal alert condition for pha.
 fn p25ar_pha_alert(is_pha:int, client_offered_pha:int, ctx_len:int, cert_list_len:int, is_in_flight_hs:int) -> int =
   (is_pha != 0 && client_offered_pha == 0) ? 47 :
   (is_pha != 0 && (ctx_len < 1 || ctx_len > 255)) ? 50 :
@@ -3639,6 +3994,7 @@ fn p25ar_pha_alert(is_pha:int, client_offered_pha:int, ctx_len:int, cert_list_le
   (cert_list_len < 0 || cert_list_len > 65535) ? 50 : 0;
 
 // p25ar_exp_alert: RFC 8446 s7.5 Exporter & RFC 9001 s8.2 QUIC transport_params bounds
+/// Verify TLS 1.3 P25AR fatal alert condition for exp.
 fn p25ar_exp_alert(hs_done:int, label_len:int, out_len:int, hash_len:int, quic_tp_len:int) -> int =
   (hs_done == 0) ? 10 :
   (label_len < 1 || label_len > 255) ? 47 :
@@ -3647,6 +4003,7 @@ fn p25ar_exp_alert(hs_done:int, label_len:int, out_len:int, hash_len:int, quic_t
   (quic_tp_len < 0 || quic_tp_len > 65535) ? 50 : 0;
 
 // g43a: checks 829..835 -> s[8772..8778] (EncryptedExtensions RFC 8446 s4.3.1)
+/// Run TLS 1.3 P25AL verification group 43a and update pass/fail counters.
 fn run_g43a(s:ints) -> ints =
   // 829: valid empty EE and populated EE after SH
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8772, (p25ar_ee_alert(0, 0, 0, 0, 1)==0 && p25ar_ee_alert(256, 0, 0, 0, 1)==0) ? 1 : 0) in
@@ -3664,6 +4021,7 @@ fn run_g43a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8778, (p25ar_ee_alert(65535, 0, 0, 0, 1)==0) ? 1 : 0);
 
 // g43b: checks 836..842 -> s[8779..8785] (CertificateRequest & post_handshake_auth)
+/// Run TLS 1.3 P25AL verification group 43b and update pass/fail counters.
 fn run_g43b(s:ints) -> ints =
   // 836: valid in-handshake CertReq (ctx_len=0) and valid PHA CertReq (ctx_len=16)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8779, (p25ar_pha_alert(0, 0, 0, 512, 1)==0 && p25ar_pha_alert(1, 1, 16, 512, 0)==0) ? 1 : 0) in
@@ -3681,6 +4039,7 @@ fn run_g43b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8785, (p25ar_pha_alert(1, 1, 1, 0, 0)==0) ? 1 : 0);
 
 // g43c: checks 843..848 -> s[8786..8791] (TLS 1.3 Exporter & QUIC transport_params)
+/// Run TLS 1.3 P25AL verification group 43c and update pass/fail counters.
 fn run_g43c(s:ints) -> ints =
   // 843: valid SHA-256 exporter (out_len=32, max 255*32=8160) & QUIC tp
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8786, (p25ar_exp_alert(1, 12, 32, 32, 64)==0 && p25ar_exp_alert(1, 255, 8160, 32, 0)==0) ? 1 : 0) in
@@ -3696,6 +4055,7 @@ fn run_g43c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8791, (p25ar_exp_alert(1, 12, 32, 32, 0 - 1)==50 && p25ar_exp_alert(1, 12, 32, 32, 65536)==50) ? 1 : 0);
 
 // p25as_ccs_alert: RFC 8446 s5 / App D.4 ChangeCipherSpec middlebox compat guard
+/// Verify TLS 1.3 P25AS fatal alert condition for ccs.
 fn p25as_ccs_alert(ccs_len:int, ccs_byte:int, ccs_count:int, hs_done:int, in_early:int) -> int =
   (hs_done != 0) ? 10 :
   (in_early != 0) ? 10 :
@@ -3704,6 +4064,7 @@ fn p25as_ccs_alert(ccs_len:int, ccs_byte:int, ccs_count:int, hs_done:int, in_ear
   (ccs_count > 1) ? 10 : 0;
 
 // p25as_cs_alert: RFC 8446 App B.4 cipher suite & AEAD key/iv/tag length invariants
+/// Verify TLS 1.3 P25AS fatal alert condition for cs.
 fn p25as_cs_alert(cs:int, key_len:int, iv_len:int, tag_len:int, offered:int) -> int =
   (cs != 4865 && cs != 4866 && cs != 4867 && cs != 4868 && cs != 4869) ? 47 :
   (offered == 0) ? 47 :
@@ -3714,6 +4075,7 @@ fn p25as_cs_alert(cs:int, key_len:int, iv_len:int, tag_len:int, offered:int) -> 
   (cs != 4869 && tag_len != 16) ? 80 : 0;
 
 // p25as_ch2_alert: RFC 8446 s4.1.2/s4.1.3/s4.1.4 HRR sentinel & ClientHello2 stability
+/// Verify TLS 1.3 P25AS fatal alert condition for ch2.
 fn p25as_ch2_alert(hrr_magic_ok:int, legacy_sid_match:int, cs_match:int, random_match:int, ch2_len_ok:int) -> int =
   (hrr_magic_ok == 0) ? 47 :
   (legacy_sid_match == 0) ? 47 :
@@ -3722,6 +4084,7 @@ fn p25as_ch2_alert(hrr_magic_ok:int, legacy_sid_match:int, cs_match:int, random_
   (ch2_len_ok == 0) ? 50 : 0;
 
 // g44a: checks 849..855 -> s[8792..8798] (ChangeCipherSpec App D.4)
+/// Run TLS 1.3 P25AL verification group 44a and update pass/fail counters.
 fn run_g44a(s:ints) -> ints =
   // 849: valid single compat CCS (len=1, byte=0x01, count=1) during handshake
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8792, (p25as_ccs_alert(1, 1, 1, 0, 0)==0) ? 1 : 0) in
@@ -3739,6 +4102,7 @@ fn run_g44a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8798, (p25as_ccs_alert(1, 1, 0, 0, 0)==0) ? 1 : 0);
 
 // g44b: checks 856..862 -> s[8799..8805] (TLS 1.3 cipher suites & AEAD params)
+/// Run TLS 1.3 P25AL verification group 44b and update pass/fail counters.
 fn run_g44b(s:ints) -> ints =
   // 856: valid AES-128-GCM (0x1301=4865) & AES-256-GCM (0x1302=4866)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8799, (p25as_cs_alert(4865, 16, 12, 16, 1)==0 && p25as_cs_alert(4866, 32, 12, 16, 1)==0) ? 1 : 0) in
@@ -3756,6 +4120,7 @@ fn run_g44b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8805, (p25as_cs_alert(4869, 16, 12, 16, 1)==80 && p25as_cs_alert(4865, 16, 12, 8, 1)==80) ? 1 : 0);
 
 // g44c: checks 863..868 -> s[8806..8811] (HRR sentinel & ClientHello2 stability)
+/// Run TLS 1.3 P25AL verification group 44c and update pass/fail counters.
 fn run_g44c(s:ints) -> ints =
   // 863: valid HRR sentinel and stable ClientHello2
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8806, (p25as_ch2_alert(1, 1, 1, 1, 1)==0) ? 1 : 0) in
@@ -3771,6 +4136,7 @@ fn run_g44c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8811, (p25as_ch2_alert(1, 1, 1, 1, 0)==50) ? 1 : 0);
 
 // p25at_ku_ratchet_alert: RFC 8446 s4.6.3/s7.2 KeyUpdate generation & post-close write guard
+/// Verify TLS 1.3 P25AT fatal alert condition for ku ratchet.
 fn p25at_ku_ratchet_alert(ku_gen:int, max_ku_gen:int, req_val:int, closed:int, peer_reply_pending:int) -> int =
   (closed != 0) ? 10 :
   (req_val != 0 && req_val != 1) ? 47 :
@@ -3778,6 +4144,7 @@ fn p25at_ku_ratchet_alert(ku_gen:int, max_ku_gen:int, req_val:int, closed:int, p
   (peer_reply_pending != 0 && req_val == 1) ? 10 : 0;
 
 // p25at_nst_alert: RFC 8446 s4.6.1/s4.2.10 NewSessionTicket nonce & ticket bounds
+/// Verify TLS 1.3 P25AT fatal alert condition for nst.
 fn p25at_nst_alert(nonce_len:int, dup_nonce:int, ticket_len:int, lifetime:int, max_ed:int) -> int =
   (nonce_len < 0 || nonce_len > 255) ? 50 :
   (dup_nonce != 0) ? 47 :
@@ -3786,6 +4153,7 @@ fn p25at_nst_alert(nonce_len:int, dup_nonce:int, ticket_len:int, lifetime:int, m
   (max_ed < 0 || max_ed > 65536) ? 47 : 0;
 
 // p25at_inner_alert: RFC 8446 s5.2/s5.4 TLSInnerPlaintext unpadding & content_type scan
+/// Verify TLS 1.3 P25AT fatal alert condition for inner.
 fn p25at_inner_alert(pt_len:int, all_zero:int, inner_ctype:int, pad_len:int, max_pt:int) -> int =
   (pt_len < 1 || pt_len > max_pt) ? 22 :
   (all_zero != 0) ? 10 :
@@ -3793,6 +4161,7 @@ fn p25at_inner_alert(pt_len:int, all_zero:int, inner_ctype:int, pad_len:int, max
   (pad_len < 0 || pad_len >= pt_len) ? 50 : 0;
 
 // g45a: checks 869..875 -> s[8812..8818] (KeyUpdate ratchet & post-close guard)
+/// Run TLS 1.3 P25AL verification group 45a and update pass/fail counters.
 fn run_g45a(s:ints) -> ints =
   // 869: valid KeyUpdate gen=0..64, request_update=0/1
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8812, (p25at_ku_ratchet_alert(0, 64, 0, 0, 0)==0 && p25at_ku_ratchet_alert(64, 64, 1, 0, 0)==0) ? 1 : 0) in
@@ -3810,6 +4179,7 @@ fn run_g45a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8818, (p25at_ku_ratchet_alert(1, 1, 0, 0, 0)==0) ? 1 : 0);
 
 // g45b: checks 876..882 -> s[8819..8825] (NewSessionTicket nonce & bounds)
+/// Run TLS 1.3 P25AL verification group 45b and update pass/fail counters.
 fn run_g45b(s:ints) -> ints =
   // 876: valid NST (nonce_len=8, ticket_len=256, lifetime=86400, max_ed=16384)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8819, (p25at_nst_alert(8, 0, 256, 86400, 16384)==0) ? 1 : 0) in
@@ -3827,6 +4197,7 @@ fn run_g45b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8825, (p25at_nst_alert(0, 0, 1, 0, 0)==0) ? 1 : 0);
 
 // g45c: checks 883..888 -> s[8826..8831] (TLSInnerPlaintext unpadding)
+/// Run TLS 1.3 P25AL verification group 45c and update pass/fail counters.
 fn run_g45c(s:ints) -> ints =
   // 883: valid appdata inner record (pt_len=128, pad_len=16, inner=23)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8826, (p25at_inner_alert(128, 0, 23, 16, 16385)==0 && p25at_inner_alert(16385, 0, 23, 0, 16385)==0) ? 1 : 0) in
@@ -3842,6 +4213,7 @@ fn run_g45c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8831, (p25at_inner_alert(1, 0, 21, 0, 16385)==0 && p25at_inner_alert(1, 0, 22, 0, 16385)==0) ? 1 : 0);
 
 // p25au_eoed_alert: RFC 8446 s4.5/s7.1 EndOfEarlyData ordering & post-EOED guard
+/// Verify TLS 1.3 P25AU fatal alert condition for eoed.
 fn p25au_eoed_alert(early_accepted:int, eoed_len:int, eoed_count:int, after_server_fin:int, data_after_eoed:int) -> int =
   (early_accepted == 0) ? 10 :
   (eoed_len != 0) ? 50 :
@@ -3850,6 +4222,7 @@ fn p25au_eoed_alert(early_accepted:int, eoed_len:int, eoed_count:int, after_serv
   (data_after_eoed != 0) ? 10 : 0;
 
 // p25au_cert_alert: RFC 8446 s4.4.2 Certificate chain depth, ctx & entry bounds
+/// Verify TLS 1.3 P25AU fatal alert condition for cert.
 fn p25au_cert_alert(chain_depth:int, cert_type:int, entry_len:int, bad_ext:int, time_ok:int) -> int =
   (cert_type != 0 && cert_type != 2) ? 43 :
   (chain_depth < 1 || chain_depth > 16) ? 48 :
@@ -3858,6 +4231,7 @@ fn p25au_cert_alert(chain_depth:int, cert_type:int, entry_len:int, bad_ext:int, 
   (time_ok == 0) ? 45 : 0;
 
 // p25au_legacy_ext_alert: RFC 8446 s4.1.2/s4.2 legacy extension rejection in TLS 1.3
+/// Verify TLS 1.3 P25AU fatal alert condition for legacy ext.
 fn p25au_legacy_ext_alert(has_reneg:int, has_heartbeat:int, has_legacy_ticket:int, has_npn:int, has_comp_meth:int) -> int =
   (has_reneg != 0) ? 47 :
   (has_heartbeat != 0) ? 47 :
@@ -3866,6 +4240,7 @@ fn p25au_legacy_ext_alert(has_reneg:int, has_heartbeat:int, has_legacy_ticket:in
   (has_comp_meth != 0) ? 47 : 0;
 
 // g46a: checks 889..895 -> s[8832..8838] (EndOfEarlyData RFC 8446 s4.5)
+/// Run TLS 1.3 P25AL verification group 46a and update pass/fail counters.
 fn run_g46a(s:ints) -> ints =
   // 889: valid EOED after server Finished when early_data accepted
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8832, (p25au_eoed_alert(1, 0, 1, 1, 0)==0) ? 1 : 0) in
@@ -3883,6 +4258,7 @@ fn run_g46a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8838, (p25au_eoed_alert(1, 0, 0, 1, 0)==0) ? 1 : 0);
 
 // g46b: checks 896..902 -> s[8839..8845] (Certificate chain bounds RFC 8446 s4.4.2)
+/// Run TLS 1.3 P25AL verification group 46b and update pass/fail counters.
 fn run_g46b(s:ints) -> ints =
   // 896: valid X.509 (0) and RPK (2) single-cert chain
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8839, (p25au_cert_alert(1, 0, 1024, 0, 1)==0 && p25au_cert_alert(1, 2, 256, 0, 1)==0) ? 1 : 0) in
@@ -3900,6 +4276,7 @@ fn run_g46b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8845, (p25au_cert_alert(16, 0, 65535, 0, 1)==0) ? 1 : 0);
 
 // g46c: checks 903..908 -> s[8846..8851] (Legacy extension prohibitions in TLS 1.3)
+/// Run TLS 1.3 P25AL verification group 46c and update pass/fail counters.
 fn run_g46c(s:ints) -> ints =
   // 903: clean TLS 1.3 CH with no legacy extensions
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8846, (p25au_legacy_ext_alert(0, 0, 0, 0, 0)==0) ? 1 : 0) in
@@ -3915,6 +4292,7 @@ fn run_g46c(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8851, (p25au_legacy_ext_alert(0, 0, 0, 0, 1)==47) ? 1 : 0);
 
 // p25av_replay_alert: RFC 8446 s4.2.11/s8.2 0-RTT anti-replay cache & skew guard
+/// Verify TLS 1.3 P25AV fatal alert condition for replay.
 fn p25av_replay_alert(is_0rtt:int, ticket_seen:int, cache_full:int, age_diff_ms:int, binder_valid:int) -> int =
   (is_0rtt == 0) ? 0 :
   (binder_valid == 0) ? 51 :
@@ -3923,6 +4301,7 @@ fn p25av_replay_alert(is_0rtt:int, ticket_seen:int, cache_full:int, age_diff_ms:
   (age_diff_ms < 0 - 10000 || age_diff_ms > 10000) ? 47 : 0;
 
 // p25av_mfl_alert: RFC 6066 s4 max_fragment_length negotiated bounds
+/// Verify TLS 1.3 P25AV fatal alert condition for mfl.
 fn p25av_mfl_alert(mfl_code:int, pt_len:int, in_sh_and_ee:int, mfl_mismatch:int, has_rsl:int) -> int =
   (has_rsl != 0) ? 47 :
   (in_sh_and_ee != 0) ? 47 :
@@ -3934,6 +4313,7 @@ fn p25av_mfl_alert(mfl_code:int, pt_len:int, in_sh_and_ee:int, mfl_mismatch:int,
   (mfl_code == 4 && pt_len > 4096) ? 22 : 0;
 
 // p25av_dc_alert: RFC 9345 delegated_credentials TTL, usage & algorithm invariants
+/// Verify TLS 1.3 P25AV fatal alert condition for dc.
 fn p25av_dc_alert(ttl_sec:int, key_usage_ok:int, expected_alg_ok:int, offered:int, sig_ok:int) -> int =
   (offered == 0) ? 110 :
   (ttl_sec < 1 || ttl_sec > 604800) ? 47 :
@@ -3942,6 +4322,7 @@ fn p25av_dc_alert(ttl_sec:int, key_usage_ok:int, expected_alg_ok:int, offered:in
   (sig_ok == 0) ? 51 : 0;
 
 // g47a: checks 909..915 -> s[8852..8858] (0-RTT anti-replay cache)
+/// Run TLS 1.3 P25AL verification group 47a and update pass/fail counters.
 fn run_g47a(s:ints) -> ints =
   // 909: valid non-0-RTT bypass and valid 0-RTT fresh ticket
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8852, (p25av_replay_alert(0, 1, 1, 99999, 0)==0 && p25av_replay_alert(1, 0, 0, 0, 1)==0) ? 1 : 0) in
@@ -3959,6 +4340,7 @@ fn run_g47a(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8858, (p25av_replay_alert(1, 0, 0, 10000, 1)==0 && p25av_replay_alert(1, 0, 0, 0 - 10000, 1)==0) ? 1 : 0);
 
 // g47b: checks 916..922 -> s[8859..8865] (max_fragment_length RFC 6066 s4)
+/// Run TLS 1.3 P25AL verification group 47b and update pass/fail counters.
 fn run_g47b(s:ints) -> ints =
   // 916: valid MFL codes 1..4 at exact byte limits
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8859, (p25av_mfl_alert(1, 512, 0, 0, 0)==0 && p25av_mfl_alert(2, 1024, 0, 0, 0)==0 && p25av_mfl_alert(3, 2048, 0, 0, 0)==0 && p25av_mfl_alert(4, 4096, 0, 0, 0)==0) ? 1 : 0) in
@@ -3976,6 +4358,7 @@ fn run_g47b(s:ints) -> ints =
   w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8865, (p25av_mfl_alert(3, 2049, 0, 0, 0)==22 && p25av_mfl_alert(4, 4097, 0, 0, 0)==22) ? 1 : 0);
 
 // g47c: checks 923..928 -> s[8866..8871] (delegated_credentials RFC 9345)
+/// Run TLS 1.3 P25AL verification group 47c and update pass/fail counters.
 fn run_g47c(s:ints) -> ints =
   // 923: valid DC (TTL=1 and max 604800s=7d)
   let c0 = w22_tls13_core_p25al_gate_8f31bc_wr(s, 8866, (p25av_dc_alert(1, 1, 1, 1, 1)==0 && p25av_dc_alert(604800, 1, 1, 1, 1)==0) ? 1 : 0) in
@@ -3990,6 +4373,7 @@ fn run_g47c(s:ints) -> ints =
   // 928: invalid DC signature -> decrypt_error (51)
   w22_tls13_core_p25al_gate_8f31bc_wr(c4, 8871, (p25av_dc_alert(3600, 1, 1, 1, 0)==51) ? 1 : 0);
 
+/// Aggregate TLS 1.3 P25AL gate pass/fail counters and commit the final summary header.
 fn finalize_summary(s:ints) -> ints =
   let s1 = w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(w22_tls13_core_p25al_gate_8f31bc_wr(s, 7937, 0), 7938, 928), 7939, 0) in
   let s2 = iterate(w22_tls13_core_p25al_gate_8f31bc_sum_step, 928, s1) in
@@ -4045,6 +4429,7 @@ fn finalize_summary(s:ints) -> ints =
   let s50 = group_all_ok_run(s49, 909, 20, 9259) in
   w22_tls13_core_p25al_gate_8f31bc_wr(s50, 7943, 1412510567); // 0x54313367 "T13g"
 
+/// TLS 1.3 core P25AL gate entrypoint executing all test groups and writing the summary record.
 fn main(s:ints) -> ints =
   let z = w22_tls13_core_p25al_gate_8f31bc_zero_range(s, 7936, 1344) in
   let a = run_g1(z) in
