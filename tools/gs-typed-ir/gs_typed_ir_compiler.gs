@@ -1537,11 +1537,16 @@ fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
     let op = g32(p, 0) in
     let dst = g32(p, 8) in
     let _mw = (is_licm_memw(op) != 0) ? st_s(m, 240, 1) : 0 in
+    let cs = g32(p, 16) in
+    let _cw = ((op == op_while_begin() || op == op_while_end()) && cs < 256) ? (
+      let ld0 = m + o_lastdef() in
+      p64(ld0 + cs * 8, 0, g64(ld0 + cs * 8, 0) + 1)
+    ) : 0 in
     (licm_writes_dst(op) != 0 && dst < 256) ? (
       let ld = m + o_lastdef() in
       let _0 = p64(ld + dst * 8, 0, g64(ld + dst * 8, 0) + 1) in
-      st + ((_0 + _mw) & 0)
-    ) : (st + (_mw & 0))
+      st + ((_0 + _mw + _cw) & 0)
+    ) : (st + ((_mw + _cw) & 0))
   );
 
 effect(mmap)
@@ -1558,10 +1563,21 @@ fn licm_shift_back_s(st:int, idx:int, m:int) -> int =
   );
 
 effect(mmap)
+fn licm_nz_scan_s(st:int, k:int, m:int) -> int =
+  let p = m + o_ir() + k * 32 in
+  let op = g32(p, 0) in
+  let dst = g32(p, 8) in
+  let imm = g64(p, 24) in
+  let tgt = st_g(m, 256) in
+  (op == op_const_i64() && dst == tgt && imm != 0 && imm != (0 - 1)) ?
+    (let _0 = st_s(m, 264, 1) in st + (_0 & 0)) : st;
+
+effect(mmap)
 fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
   let wb = st_g(m, 192) in
   let we = st_g(m, 200) in
   let ifd = st_g(m, 232) in
+  let wd = st_g(m, 248) in
   (i <= wb || i >= we) ? st : (
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
@@ -1571,14 +1587,24 @@ fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
     let c = g32(p, 20) in
     (op == op_if()) ? (let _0 = st_s(m, 232, ifd + 1) in st + (_0 & 0)) :
     (op == op_end_if()) ? (let _0 = st_s(m, 232, (ifd > 0) ? (ifd - 1) : 0) in st + (_0 & 0)) :
+    (op == op_while_begin()) ? (let _0 = st_s(m, 248, wd + 1) in st + (_0 & 0)) :
+    (op == op_while_end()) ? (let _0 = st_s(m, 248, (wd > 0) ? (wd - 1) : 0) in st + (_0 & 0)) :
     let has_mw = st_g(m, 240) in
-    let can_h = (is_licm_pure(op) != 0 || (has_mw == 0 && op == op_slice_get_i64())) ? 1 : 0 in
-    (ifd == 0 && can_h != 0 && dst < 256) ? (
+    let is_dr = (op == op_div() || op == op_rem()) ? 1 : 0 in
+    let dr_ok = (is_dr == 0) ? 0 : (
+      (b < 256 && g32(m + o_defc(), b * 4) == 1) ? (
+        let _s0 = st_s(m, 256, b) + st_s(m, 264, 0) in
+        let _sc = iterate(licm_nz_scan_s, wb, _s0, m) in
+        st_g(m, 264) + (_sc & 0)
+      ) : 0
+    ) in
+    let can_h = (is_licm_pure(op) != 0 || (has_mw == 0 && op == op_slice_get_i64()) || dr_ok != 0) ? 1 : 0 in
+    (ifd == 0 && wd == 0 && can_h != 0 && dst < 256) ? (
       let ld = m + o_lastdef() in
       let dc = g32(m + o_defc(), dst * 4) in
       let wc = g64(ld + dst * 8, 0) in
       let has_a = (op != op_const_i64()) ? 1 : 0 in
-      let has_b = ((op >= op_add() && op <= op_select()) || op == op_slice_get_i64()) ? 1 : 0 in
+      let has_b = ((op >= op_add() && op <= op_select()) || op == op_div() || op == op_rem() || op == op_slice_get_i64()) ? 1 : 0 in
       let has_c = (op == op_select()) ? 1 : 0 in
       let ok_a = (has_a == 0 || (a < 256 && g64(ld + a * 8, 0) == 0)) ? 1 : 0 in
       let ok_b = (has_b == 0 || (b < 256 && g64(ld + b * 8, 0) == 0)) ? 1 : 0 in
@@ -1611,8 +1637,8 @@ fn opt_licm_s(st:int, i:int, m:int) -> int =
     let _fe = iterate(licm_find_end_s, n, _init, m) in
     let we = st_g(m, 200) in
     let nested = st_g(m, 216) in
-    (we <= i || nested != 0) ? (st + (_fe & 0)) : (
-      let _z = zero_mem(m + o_lastdef(), 2048) + st_s(m, 232, 0) + st_s(m, 240, 0) in
+    (we <= i) ? (st + (_fe & 0)) : (
+      let _z = zero_mem(m + o_lastdef(), 2048) + st_s(m, 232, 0) + st_s(m, 240, 0) + st_s(m, 248, 0) in
       let _cw = iterate(licm_cnt_w_s, we, _z, m) in
       let _hb = iterate(licm_hoist_body_s, we, _cw, m) in
       st + ((_fe + _hb) & 0)
@@ -1646,7 +1672,8 @@ fn run_optimize(m:int) -> int =
   let _7l2 = iterate(opt_licm_s, n, _7l1, m) in
   let _7l3 = iterate(opt_licm_s, n, _7l2, m) in
   let _7l4 = iterate(opt_licm_s, n, _7l3, m) in
-  let _7b = zero_mem(m + o_lastdef(), 2048) + (_7l4 & 0) in
+  let _7l5 = iterate(opt_licm_s, n, _7l4, m) in
+  let _7b = zero_mem(m + o_lastdef(), 2048) + (_7l5 & 0) in
   let _7c = iterate(opt_dstore_s, n, _7b, m) in
   let _8 = iterate(opt_dce_s, n, _7c, m) in
   _8 & 0;
