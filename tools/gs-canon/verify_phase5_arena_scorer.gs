@@ -45,7 +45,7 @@ effect(mmap)
 fn nm_vec(b:int) -> int = pz(b, p4(b, 0, 118, 101, 99, 0));
 
 // Spawn ELF with 48-byte stdin and capture 8-byte stdout + exit code under env={}.
-effect(proc,write,read,close,mmap,exit_group)
+effect(proc, write, read, close, mmap, exit_group, time)
 fn run_vec_6q(prog:int, argv:int, in_buf:int, out_buf:int, wrk:int, res:int) -> int =
   let _e = k_put_u64_le(wrk, 32, 0) in
   let p_in = k_fx_pipe2(wrk + (_e & 0), 0) in
@@ -123,7 +123,7 @@ fn find_nl_s(acc:int, i:int, ctx:int) -> int =
   acc >= lim ? acc :
   kb(buf, acc) == 10 ? acc : acc + 1;
 
-effect(proc,write,read,close,mmap,exit_group)
+effect(proc, write, read, close, mmap, exit_group, time)
 fn vec_loop_s(ctx:int, i:int, unused:int) -> int =
   let pos_ptr = ctx + 0 in
   let tsv_len = k_get_u32_le(ctx, 8) in
