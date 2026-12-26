@@ -1549,7 +1549,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" && env -i PATH=\"\" \"$GCAS\" tools/gs-ci/ci_preflight_exists_gate.gs && qemu-aarch64 --version >/dev/null"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" && env -i PATH=\"\" \"$GCAS\" tools/gs-ci/ci_preflight_exists_gate.gs && qemu-aarch64 --version >/dev/null"
       ],
       "status": "active",
       "category": "multiarch"
@@ -1605,7 +1605,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slic1.wasm /tmp/gs_exec_slic2.wasm /tmp/gs_exec_a64.elf /tmp/gs_exec_a65.elf' EXIT; env -i PATH=\"\" \"$CAS\" && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic1.wasm 1 && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic2.wasm 2 && r1=0; qemu-aarch64 /tmp/gs_exec_a64.elf || r1=$?; r2=0; qemu-aarch64 /tmp/gs_exec_a65.elf || r2=$?; test \"$r1\" -eq 42 && test \"$r2\" -eq 42"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slic1.wasm /tmp/gs_exec_slic2.wasm /tmp/gs_exec_a64.elf /tmp/gs_exec_a65.elf' EXIT; env -i PATH=\"\" \"$CAS\" && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic1.wasm 1 && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic2.wasm 2 && r1=0; qemu-aarch64 /tmp/gs_exec_a64.elf || r1=$?; r2=0; qemu-aarch64 /tmp/gs_exec_a65.elf || r2=$?; test \"$r1\" -eq 42 && test \"$r2\" -eq 42"
       ],
       "status": "active",
       "exec_required": false,
@@ -4462,7 +4462,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/arena_frame_bounds_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/arena_frame_bounds_guard.gs",
       "tool": "gs-seed",
@@ -4488,7 +4488,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/parser_stream_fuzz_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/parser_stream_fuzz_guard.gs",
       "tool": "gs-seed",
@@ -4568,7 +4568,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/ipc_error_boundary_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/ipc_error_boundary_guard.gs",
       "tool": "gs-seed",
@@ -4667,7 +4667,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/cli_stdio_path_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/cli_stdio_path_guard.gs",
       "tool": "gs-seed",
@@ -4730,7 +4730,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/unified_security_acceptance_gate.gs tests/std/arena_frame_bounds_guard.gs tests/std/parser_stream_fuzz_guard.gs tests/std/ipc_error_boundary_guard.gs tests/std/cli_stdio_path_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/unified_security_acceptance_gate.gs",
       "tool": "gs-seed",
@@ -4809,7 +4809,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/secret_redaction_deadline_guard.gs tests/std/unified_security_acceptance_gate.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/secret_redaction_deadline_guard.gs",
       "tool": "gs-seed",
@@ -4859,7 +4859,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/path_toctou_overflow_guard.gs tests/std/unified_security_acceptance_gate.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/path_toctou_overflow_guard.gs",
       "tool": "gs-seed",
@@ -4894,7 +4894,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tools/gs-spec-gen/gs_catalog_dag_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "expected": {
         "exit_code": 0
@@ -4915,7 +4915,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/alloc_stack_env_guard.gs tests/std/unified_security_acceptance_gate.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/alloc_stack_env_guard.gs",
       "tool": "gs-seed",
@@ -4941,7 +4941,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/replay_nonce_frame_guard.gs tests/std/unified_security_acceptance_gate.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/replay_nonce_frame_guard.gs",
       "tool": "gs-seed",
@@ -5022,7 +5022,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/syscall_umask_tempfile_guard.gs tests/std/unified_security_acceptance_gate.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/syscall_umask_tempfile_guard.gs",
       "tool": "gs-seed",
@@ -5048,7 +5048,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tests/std/consttime_mac_security_suite_gate.gs tests/std/arena_frame_bounds_guard.gs tests/std/parser_stream_fuzz_guard.gs tests/std/ipc_error_boundary_guard.gs tests/std/cli_stdio_path_guard.gs tests/std/unified_security_acceptance_gate.gs tests/std/secret_redaction_deadline_guard.gs tests/std/path_toctou_overflow_guard.gs tests/std/alloc_stack_env_guard.gs tests/std/replay_nonce_frame_guard.gs tests/std/syscall_umask_tempfile_guard.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "source": "tests/std/consttime_mac_security_suite_gate.gs",
       "tool": "gs-seed",
@@ -5513,7 +5513,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slic1.wasm /tmp/gs_exec_slic2.wasm /tmp/gs_exec_a64.elf /tmp/gs_exec_a65.elf' EXIT; env -i PATH=\"\" \"$CAS\" && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic1.wasm 1 && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic2.wasm 2 && r1=0; qemu-aarch64 /tmp/gs_exec_a64.elf || r1=$?; r2=0; qemu-aarch64 /tmp/gs_exec_a65.elf || r2=$?; test \"$r1\" -eq 42 && test \"$r2\" -eq 42"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slic1.wasm /tmp/gs_exec_slic2.wasm /tmp/gs_exec_a64.elf /tmp/gs_exec_a65.elf' EXIT; env -i PATH=\"\" \"$CAS\" && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic1.wasm 1 && env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_exec_slic2.wasm 2 && r1=0; qemu-aarch64 /tmp/gs_exec_a64.elf || r1=$?; r2=0; qemu-aarch64 /tmp/gs_exec_a65.elf || r2=$?; test \"$r1\" -eq 42 && test \"$r2\" -eq 42"
       ],
       "status": "active"
     },
@@ -6694,7 +6694,7 @@
       "command": [
         "sh",
         "-c",
-        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; env -i PATH=\"\" \"$GCAS\" --size-lt docs/LLM_SPEC.md 8000; sz=ok; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/r1.elf\" \"$t/r2.elf\"; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/g1.elf\" \"$t/g2.elf\"; chmod +x \"$t/g1.elf\"; env -i PATH=\"\" \"$t/g1.elf\" >/dev/null; echo \"BLIND_ARENA_CI_OK spec_bytes=$sz det=2/2 gate_rc=0 llm_api=null\""
+        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; env -i PATH=\"\" \"$GCAS\" --size-lt docs/LLM_SPEC.md 8000; sz=ok; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/r1.elf\" \"$t/r2.elf\"; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/g1.elf\" \"$t/g2.elf\"; chmod +x \"$t/g1.elf\"; env -i PATH=\"\" \"$t/g1.elf\" >/dev/null; echo \"BLIND_ARENA_CI_OK spec_bytes=$sz det=2/2 gate_rc=0 llm_api=null\""
       ]
     },
     {
@@ -6798,7 +6798,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tools/gs-compute-worker/gssr_lru_dispatch.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ]
     },
     {
@@ -6987,7 +6987,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" tools/gs-fleet-watchdog/fleet_cutover_preflight.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ]
     },
     {
@@ -7052,7 +7052,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" integration/aicloud-sidecars/order_worker_sidecar.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ]
     },
     {
@@ -7084,7 +7084,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" integration/aicloud-sidecars/earnings_router_sidecar.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ]
     },
     {
@@ -7116,7 +7116,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" integration/fleet-sidecars/clone_manager_sidecar.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ]
     },
     {
@@ -7148,7 +7148,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gscfg_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" integration/fleet-sidecars/gs_mail_mx2_sidecar.gs"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ]
     },
     {
@@ -7243,7 +7243,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_emit_gse4_*' EXIT; \"$CAS\" | grep -q \"GSE4_EMIT=PASS\"; chmod +x /tmp/gs_emit_gse4_x64_m*.elf /tmp/gs_emit_gse4_a64_m*.elf; hx=$(/tmp/gs_emit_gse4_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_emit_gse4_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"064f3239\" && test \"$ha\" = \"064f3239\"; for m in 1 2 3; do exp=$((10 + m)); rx=0; /tmp/gs_emit_gse4_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_emit_gse4_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_emit_gse4_w32.wasm 3"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_emit_gse4_*' EXIT; \"$CAS\" | grep -q \"GSE4_EMIT=PASS\"; chmod +x /tmp/gs_emit_gse4_x64_m*.elf /tmp/gs_emit_gse4_a64_m*.elf; hx=$(/tmp/gs_emit_gse4_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_emit_gse4_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"064f3239\" && test \"$ha\" = \"064f3239\"; for m in 1 2 3; do exp=$((10 + m)); rx=0; /tmp/gs_emit_gse4_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_emit_gse4_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_emit_gse4_w32.wasm 3"
       ]
     },
     {
@@ -7331,7 +7331,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_chain_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_chain_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_chain_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chain_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHAIN=PASS\"; chmod +x /tmp/gs_chain_x64_m*.elf /tmp/gs_chain_a64_m*.elf; hx=$(/tmp/gs_chain_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chain_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"6d225bbc\" && test \"$ha\" = \"6d225bbc\"; for m in 1 2 3 4 5; do exp=$((20 + m)); rx=0; /tmp/gs_chain_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chain_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_chain_w32.wasm 4"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_chain_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_chain_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_chain_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chain_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHAIN=PASS\"; chmod +x /tmp/gs_chain_x64_m*.elf /tmp/gs_chain_a64_m*.elf; hx=$(/tmp/gs_chain_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chain_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"6d225bbc\" && test \"$ha\" = \"6d225bbc\"; for m in 1 2 3 4 5; do exp=$((20 + m)); rx=0; /tmp/gs_chain_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chain_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_chain_w32.wasm 4"
       ]
     },
     {
@@ -7357,7 +7357,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_crc32c_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_crc32c_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_crc32c_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_crc_*' EXIT; \"$CAS\" | grep -q \"GSE4_CRC32C=PASS\"; chmod +x /tmp/gs_crc_x64_m*.elf /tmp/gs_crc_a64_m*.elf; hx=$(/tmp/gs_crc_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_crc_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"0ab0f5f4\" && test \"$ha\" = \"0ab0f5f4\"; for m in 1 2 3 4 5; do exp=$((30 + m)); rx=0; /tmp/gs_crc_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_crc_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_crc_w32.wasm 5"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_crc32c_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_crc32c_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_crc32c_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_crc_*' EXIT; \"$CAS\" | grep -q \"GSE4_CRC32C=PASS\"; chmod +x /tmp/gs_crc_x64_m*.elf /tmp/gs_crc_a64_m*.elf; hx=$(/tmp/gs_crc_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_crc_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"0ab0f5f4\" && test \"$ha\" = \"0ab0f5f4\"; for m in 1 2 3 4 5; do exp=$((30 + m)); rx=0; /tmp/gs_crc_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_crc_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_crc_w32.wasm 5"
       ]
     },
     {
@@ -7417,7 +7417,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_siphash24_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_siphash24_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_siphash24_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_sip_*' EXIT; \"$CAS\" | grep -q \"GSE4_SIPHASH24=PASS\"; chmod +x /tmp/gs_sip_x64_m*.elf /tmp/gs_sip_a64_m*.elf; hx=$(/tmp/gs_sip_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_sip_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"e545be4961ca29a1\" && test \"$ha\" = \"e545be4961ca29a1\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_sip_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_sip_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_sip_w32.wasm 6"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_siphash24_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_siphash24_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_siphash24_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_sip_*' EXIT; \"$CAS\" | grep -q \"GSE4_SIPHASH24=PASS\"; chmod +x /tmp/gs_sip_x64_m*.elf /tmp/gs_sip_a64_m*.elf; hx=$(/tmp/gs_sip_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_sip_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"e545be4961ca29a1\" && test \"$ha\" = \"e545be4961ca29a1\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_sip_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_sip_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_sip_w32.wasm 6"
       ]
     },
     {
@@ -7430,7 +7430,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -7443,7 +7443,7 @@
       "command": [
         "sh",
         "-c",
-        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=$(mktemp /tmp/gscfg_XXXXXX.gs); cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_chacha20_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_chacha20_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_chacha20_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chacha_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHACHA20=PASS\"; chmod +x /tmp/gs_chacha_x64_m*.elf /tmp/gs_chacha_a64_m*.elf; hx=$(/tmp/gs_chacha_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chacha_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\" && test \"$ha\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_chacha_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chacha_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_chacha_w32.wasm 7"
+        "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_chacha20_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_chacha20_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_chacha20_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chacha_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHACHA20=PASS\"; chmod +x /tmp/gs_chacha_x64_m*.elf /tmp/gs_chacha_a64_m*.elf; hx=$(/tmp/gs_chacha_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chacha_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\" && test \"$ha\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_chacha_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chacha_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_chacha_w32.wasm 7"
       ]
     },
     {
@@ -7489,7 +7489,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"

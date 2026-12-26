@@ -987,6 +987,198 @@ fn run_size_lt_cli(b:int, ac:int) -> int =
   let tot = r_u32(b2, 32) in
   done == 1 && bad == 0 && tot > 0 && tot < lim ? (0 + (_cl & 0)) : (2 + (_cl & 0));
 
+
+// Batch preflight mode: --preflight-batch (all 20 unique repo preflight files)
+effect(mmap)
+fn is_pf_batch_flag(b:int) -> int =
+  let b1 = cfg_read_arg(b, 1) in
+  r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 && r_u8(b1, 66) == 112 && r_u8(b1, 67) == 114 && r_u8(b1, 68) == 101 && r_u8(b1, 69) == 102 && r_u8(b1, 70) == 108 && r_u8(b1, 71) == 105 && r_u8(b1, 72) == 103 && r_u8(b1, 73) == 104 && r_u8(b1, 74) == 116 && r_u8(b1, 75) == 45 && r_u8(b1, 76) == 98 && r_u8(b1, 77) == 97 && r_u8(b1, 78) == 116 && r_u8(b1, 79) == 99 && r_u8(b1, 80) == 104 && r_u8(b1, 81) == 0 ? 1 : 0;
+
+effect(openat,read,close,mmap)
+fn pf_chk_0(b:int) -> int =
+  let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1818454369)+w_u32(b,80,761558383)+w_u32(b,84,1701079411)+w_u32(b,88,1936875875)+w_u32(b,92,1918985519)+w_u32(b,96,1735289198)+w_u32(b,100,1869766515)+w_u32(b,104,1919251573)+w_u32(b,108,1684632415)+w_u32(b,112,1918985061)+w_u32(b,116,7563054) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_1(b:int) -> int =
+  let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1818454369)+w_u32(b,80,761558383)+w_u32(b,84,1701079411)+w_u32(b,88,1936875875)+w_u32(b,92,1685221167)+w_u32(b,96,2002743909)+w_u32(b,100,1701540463)+w_u32(b,104,1769168754)+w_u32(b,108,1633903972)+w_u32(b,112,1936141938)+w_u32(b,116,0) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_2(b:int) -> int =
+  let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1701145702)+w_u32(b,80,1769155956)+w_u32(b,84,1633903972)+w_u32(b,88,1664054130)+w_u32(b,92,1701736300)+w_u32(b,96,1851878751)+w_u32(b,100,1919248225)+w_u32(b,104,1684632415)+w_u32(b,108,1918985061)+w_u32(b,112,7563054) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_3(b:int) -> int =
+  let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1701145702)+w_u32(b,80,1769155956)+w_u32(b,84,1633903972)+w_u32(b,88,1731162994)+w_u32(b,92,1634557811)+w_u32(b,96,1834970217)+w_u32(b,100,1935618680)+w_u32(b,104,1667589225)+w_u32(b,108,1731097185)+w_u32(b,112,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_4(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1818308452)+w_u32(b,76,1600352108)+w_u32(b,80,1667331187)+w_u32(b,84,1852137323)+w_u32(b,88,1969708918)+w_u32(b,92,778334817)+w_u32(b,96,29543) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_5(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1918971748)+w_u32(b,76,1600220773)+w_u32(b,80,1835102822)+w_u32(b,84,1868717925)+w_u32(b,88,1935961717)+w_u32(b,92,1635084127)+w_u32(b,96,1731093618)+w_u32(b,100,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_6(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1818439524)+w_u32(b,76,1953718121)+w_u32(b,80,1601136996)+w_u32(b,84,1752457584)+w_u32(b,88,1635084127)+w_u32(b,92,1731093618)+w_u32(b,96,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_7(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1868771172)+w_u32(b,76,1953788782)+w_u32(b,80,1600482665)+w_u32(b,84,1600348525)+w_u32(b,88,1969448307)+w_u32(b,92,2037672306)+w_u32(b,96,1769304927)+w_u32(b,100,1734305140)+w_u32(b,104,778400865)+w_u32(b,108,29543) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_8(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1885941604)+w_u32(b,76,1919246179)+w_u32(b,80,1601335154)+w_u32(b,84,1853189986)+w_u32(b,88,2037539172)+w_u32(b,92,1635084127)+w_u32(b,96,1731093618)+w_u32(b,100,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_9(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1634742116)+w_u32(b,76,1919251314)+w_u32(b,80,1920234335)+w_u32(b,84,1601003877)+w_u32(b,88,2054845798)+w_u32(b,92,1635084127)+w_u32(b,96,1731093618)+w_u32(b,100,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_10(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1634742116)+w_u32(b,76,1952409716)+w_u32(b,80,1869898607)+w_u32(b,84,1987010421)+w_u32(b,88,1818653285)+w_u32(b,92,1734309743)+w_u32(b,96,1685217653)+w_u32(b,100,7563054) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_11(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1701982052)+w_u32(b,76,2036427888)+w_u32(b,80,1852796511)+w_u32(b,84,1717527907)+w_u32(b,88,1701667186)+w_u32(b,92,1635084127)+w_u32(b,96,1731093618)+w_u32(b,100,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_12(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1702047588)+w_u32(b,76,1952805475)+w_u32(b,80,1684370015)+w_u32(b,84,1769235297)+w_u32(b,88,1683975791)+w_u32(b,92,1818517861)+w_u32(b,96,1600482921)+w_u32(b,100,1918989671)+w_u32(b,104,1936141924)+w_u32(b,108,0) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_13(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1702047588)+w_u32(b,76,1769108835)+w_u32(b,80,1700755828)+w_u32(b,84,1952670072)+w_u32(b,88,1634887263)+w_u32(b,92,1952408941)+w_u32(b,96,1852799073)+w_u32(b,100,1601793391)+w_u32(b,104,1702125927)+w_u32(b,108,7563054) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_14(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,2037591908)+w_u32(b,76,1818321779)+w_u32(b,80,1836408684)+w_u32(b,84,1600877409)+w_u32(b,88,1886217588)+w_u32(b,92,1701603686)+w_u32(b,96,1635084127)+w_u32(b,100,1731093618)+w_u32(b,104,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_15(b:int) -> int =
+  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1953705843)+w_u32(b,72,1853173604)+w_u32(b,76,1701406313)+w_u32(b,80,1702059876)+w_u32(b,84,1769108835)+w_u32(b,88,1633646964)+w_u32(b,92,1885692771)+w_u32(b,96,1668178292)+w_u32(b,100,1634164581)+w_u32(b,104,1731093876)+w_u32(b,108,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_16(b:int) -> int =
+  let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,795435821)+w_u32(b,76,1885301091)+w_u32(b,80,1818649970)+w_u32(b,84,1952999273)+w_u32(b,88,1769497951)+w_u32(b,92,1601401971)+w_u32(b,96,1702125927)+w_u32(b,100,7563054) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_17(b:int) -> int =
+  let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,1836016429)+w_u32(b,76,1702131056)+w_u32(b,80,1919907629)+w_u32(b,84,796026219)+w_u32(b,88,1920168807)+w_u32(b,92,1970433119)+w_u32(b,96,1936286815)+w_u32(b,100,1668571504)+w_u32(b,104,1936141928)+w_u32(b,108,0) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_18(b:int) -> int =
+  let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,1701602861)+w_u32(b,76,1999467621)+w_u32(b,80,1751348321)+w_u32(b,84,795307876)+w_u32(b,88,1701145702)+w_u32(b,92,1969446772)+w_u32(b,96,1702260596)+w_u32(b,100,1919967090)+w_u32(b,104,1768711781)+w_u32(b,108,779380839)+w_u32(b,112,29543) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn pf_chk_19(b:int) -> int =
+  let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,1701868333)+w_u32(b,76,1701260643)+w_u32(b,80,1936142190)+w_u32(b,84,1952539487)+w_u32(b,88,1735355489)+w_u32(b,92,1734435935)+w_u32(b,96,1635084127)+w_u32(b,100,1731093618)+w_u32(b,104,115) in
+  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
+  fd < 0 ? 1 :
+  let n = k_fx_read(fd, b + 512, 1) in
+  let _cl = k_fx_close(fd) in
+  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
+
+effect(openat,read,close,mmap)
+fn run_pf_batch_cli(b:int, ac:int) -> int =
+  ac != 2 ? 2 :
+  (pf_chk_0(b) | pf_chk_1(b) | pf_chk_2(b) | pf_chk_3(b) | pf_chk_4(b) | pf_chk_5(b) | pf_chk_6(b) | pf_chk_7(b) | pf_chk_8(b) | pf_chk_9(b) | pf_chk_10(b) | pf_chk_11(b) | pf_chk_12(b) | pf_chk_13(b) | pf_chk_14(b) | pf_chk_15(b) | pf_chk_16(b) | pf_chk_17(b) | pf_chk_18(b) | pf_chk_19(b)) == 0 ? 0 : 2;
+
 effect(openat,read,close,mmap)
 fn main() -> int =
   let ac = cli_argc() in
@@ -995,6 +1187,7 @@ fn main() -> int =
   b < 0 ? 2 :
   is_wasm_flag(b) != 0 ? run_wasm_cli(b, ac) :
   is_size_lt_flag(b) != 0 ? run_size_lt_cli(b, ac) :
+  is_pf_batch_flag(b) != 0 ? run_pf_batch_cli(b, ac) :
   let _0 = w_u32(b, 8, 0) in
   let b1 = iterate(cfg_loop, ac - 1, b + (_0 & 0)) in
   r_u32(b1, 8) == 0 ? 0 : 2;
