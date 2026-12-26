@@ -1035,8 +1035,66 @@ fn run_g64b(s:ints) -> ints =
   // 1268: valid no early_data offered with sent=0 -> 0
   acc(s, 121, (p25bn_ed_replay_alert(0, 0, 0, 0, 0, 1)==0) ? 1 : 0);
 
+
+// NewSessionTicket role, flood cap, nonce uniqueness & extension allowlist (RFC 8446 §4.6.1)
+fn p25bo_nst_ext_alert(is_client:int, lifetime:int, nonce_dup:int, ext_id:int, ticket_ext_len:int, max_tickets_ok:int) -> int =
+  (is_client == 0 || max_tickets_ok == 0) ? 10 :
+  (lifetime < 0 || lifetime > 604800 || nonce_dup != 0) ? 47 :
+  (ext_id != 0 && ext_id != 42) ? 110 :
+  (ticket_ext_len < 0 || ticket_ext_len > 65535) ? 50 : 0;
+
+// Session resumption psk_key_exchange_modes, SNI/ALPN binding & expiry (RFC 8446 §4.2.9, §4.6.1)
+fn p25bo_resume_mode_alert(mode_offered:int, use_dhe:int, sni_match:int, alpn_match:int, ticket_age_s:int, lifetime_s:int) -> int =
+  (mode_offered == 0 || use_dhe == 0 || sni_match == 0 || alpn_match == 0) ? 47 :
+  (lifetime_s < 0 || lifetime_s > 604800 || ticket_age_s < 0) ? 50 :
+  (ticket_age_s > lifetime_s) ? 47 : 0;
+
+fn run_g65a(s:ints) -> ints =
+  // 1269: valid client NST without extensions (lifetime=3600, unique nonce, within cap)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 3600, 0, 0, 0, 1)==0) ? 1 : 0) in
+  // 1270: valid client NST with early_data(42) extension & max lifetime=604800
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 604800, 0, 42, 4, 1)==0) ? 1 : 0) in
+  // 1271: server receiving NST from client -> unexpected_message (10)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(0, 3600, 0, 0, 0, 1)==10) ? 1 : 0) in
+  // 1272: NST flood cap exceeded -> unexpected_message (10)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 3600, 0, 0, 0, 0)==10) ? 1 : 0) in
+  // 1273: lifetime out of 7-day cap (-1, 604801) -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, -1, 0, 0, 0, 1)==47 && p25bo_nst_ext_alert(1, 604801, 0, 0, 0, 1)==47) ? 1 : 0) in
+  // 1274: duplicate ticket_nonce within connection -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 3600, 1, 0, 0, 1)==47) ? 1 : 0) in
+  // 1275: disallowed extension in NST (e.g. server_name=0 handled as none, ALPN=16, key_share=51) -> unsupported_extension (110)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 3600, 0, 16, 8, 1)==110 && p25bo_nst_ext_alert(1, 3600, 0, 51, 32, 1)==110) ? 1 : 0) in
+  // 1276: ticket extensions length out of u16 bounds (-1, 65536) -> decode_error (50)
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 3600, 0, 42, -1, 1)==50 && p25bo_nst_ext_alert(1, 3600, 0, 42, 65536, 1)==50) ? 1 : 0) in
+  // 1277: valid zero-lifetime purge NST with max ext_len=65535 -> 0
+  let s = acc(s, 122, (p25bo_nst_ext_alert(1, 0, 0, 42, 65535, 1)==0) ? 1 : 0) in
+  // 1278: role check takes precedence over lifetime/ext errors -> unexpected_message (10)
+  acc(s, 122, (p25bo_nst_ext_alert(0, 999999, 1, 51, -1, 0)==10) ? 1 : 0);
+
+fn run_g65b(s:ints) -> ints =
+  // 1279: valid psk_dhe_ke resumption with matching SNI/ALPN and fresh ticket (120 <= 3600)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 120, 3600)==0) ? 1 : 0) in
+  // 1280: valid boundary age == lifetime (604800 == 604800)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 604800, 604800)==0) ? 1 : 0) in
+  // 1281: missing psk_key_exchange_modes -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(0, 1, 1, 1, 10, 3600)==47) ? 1 : 0) in
+  // 1282: psk_ke without DHE (no forward secrecy) -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 0, 1, 1, 10, 3600)==47) ? 1 : 0) in
+  // 1283: SNI mismatch on session resumption -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 0, 1, 10, 3600)==47) ? 1 : 0) in
+  // 1284: ALPN mismatch on session resumption -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 0, 10, 3600)==47) ? 1 : 0) in
+  // 1285: lifetime out of bounds (-1, 604801) -> decode_error (50)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 0, -1)==50 && p25bo_resume_mode_alert(1, 1, 1, 1, 0, 604801)==50) ? 1 : 0) in
+  // 1286: negative ticket age -> decode_error (50)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, -1, 3600)==50) ? 1 : 0) in
+  // 1287: expired ticket (age 3601 > lifetime 3600) -> illegal_parameter (47)
+  let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 3601, 3600)==47) ? 1 : 0) in
+  // 1288: valid zero-age ticket with zero lifetime (0 <= 0) -> 0
+  acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 0, 0)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 340), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 360), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -1055,5 +1113,6 @@ fn main(s:ints) -> ints =
   let s = run_g62b(run_g62a(s)) in
   let s = run_g63b(run_g63a(s)) in
   let s = run_g64b(run_g64a(s)) in
-  let all_ok = (rd(s, 1) == 340 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1) ? 1 : 0 in
+  let s = run_g65b(run_g65a(s)) in
+  let all_ok = (rd(s, 1) == 360 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
