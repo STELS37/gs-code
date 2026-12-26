@@ -9,8 +9,11 @@
 //   (none) / --bench      : run 1000-writer in-memory chaos + real clock_gettime SLO metrics
 //   --det                 : deterministic output (no wall-clock) for DET=2/2 SHA-256
 //   --ipc                 : multi-process fork + pipe GSD1 coordinator (20 workers x 50 tx = 1000)
+//   --tcp                 : multi-process fork + TCP loopback (bind(0)+getsockname) + fsync WAL
 //   --neg-corrupt         : inject 1-bit TxLog corruption (must fail closed rc=1)
 //   --neg-false-conflict  : inject wrong-symbol shard rejection (must fail closed rc=1)
+//   --neg-bad-frame       : inject malformed GSD1 magic frame over TCP (must fail closed rc=1)
+//   --neg-wal-trunc       : truncate fsync WAL by 7 bytes before recovery (must fail closed rc=1)
 //
 // Arena layout (1 MiB = 1048576 B):
 //   0..511          : 64-shard OCC versions (64 * 8 B)
@@ -323,6 +326,165 @@ effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) 
   let rp = iterate(reap_worker_step, 20, 0, b + (_cr & 0)) in
   rx + (rp & 0);
 
+// === TCP loopback (bind(0) + getsockname) + real fsync WAL ===
+effect(mmap) fn tcp_wal_path(b:int) -> int =
+  let p = b + 406256 in
+  let c0 = buf_set_byte(p, 0, 47) in
+  let c1 = buf_set_byte(p, 1, 116) in
+  let c2 = buf_set_byte(p, 2, 109) in
+  let c3 = buf_set_byte(p, 3, 112) in
+  let c4 = buf_set_byte(p, 4, 47) in
+  let c5 = buf_set_byte(p, 5, 103) in
+  let c6 = buf_set_byte(p, 6, 115) in
+  let c7 = buf_set_byte(p, 7, 95) in
+  let c8 = buf_set_byte(p, 8, 115) in
+  let c9 = buf_set_byte(p, 9, 119) in
+  let c10 = buf_set_byte(p, 10, 97) in
+  let c11 = buf_set_byte(p, 11, 114) in
+  let c12 = buf_set_byte(p, 12, 109) in
+  let c13 = buf_set_byte(p, 13, 49) in
+  let c14 = buf_set_byte(p, 14, 48) in
+  let c15 = buf_set_byte(p, 15, 48) in
+  let c16 = buf_set_byte(p, 16, 48) in
+  let c17 = buf_set_byte(p, 17, 46) in
+  let c18 = buf_set_byte(p, 18, 119) in
+  let c19 = buf_set_byte(p, 19, 97) in
+  let c20 = buf_set_byte(p, 20, 108) in
+  let c21 = buf_set_byte(p, 21, 0) in
+  p + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21) & 0);
+
+effect(mmap, openat, write, fsync, close) fn wal_write_fsync(b:int, nbytes:int) -> int =
+  let p = tcp_wal_path(b) in
+  let fd = sys_openat(0 - 100, p, 577, 420) in
+  fd < 0 ? 0 :
+  let nw = sys_write(fd, b + 320000, nbytes) in
+  let fs = sys_fsync(fd + (nw & 0)) in
+  let cl = sys_close(fd + (fs & 0)) in
+  (nw == nbytes && fs == 0) ? (1 + (cl & 0)) : (0 + (cl & 0));
+
+effect(mmap, openat, read, close) fn wal_read_back(b:int, nbytes:int) -> int =
+  let p = tcp_wal_path(b) in
+  let fd = sys_openat(0 - 100, p, 0, 0) in
+  fd < 0 ? 0 :
+  let nr = sys_read(fd, b + 410000, nbytes) in
+  let cl = sys_close(fd + (nr & 0)) in
+  nr == nbytes ? (1 + (cl & 0)) : (0 + (cl & 0));
+
+effect(mmap) fn copy_wal_step(acc:int, i:int, b:int) -> int =
+  let v = rd_u64(b, 410000 + i * 8) in
+  let _w = wr_u64(b, 320000 + i * 8, v) in
+  acc + 1 + (_w & 0);
+
+effect(mmap, net_tcp) fn tcp_srv_open(b:int) -> int =
+  let sa = b + 406200 in
+  let z0 = wr_u64(sa, 0, 0) in
+  let z1 = wr_u64(z0, 8, 0) in
+  let f0 = buf_set_byte(z1, 0, 2) in
+  let a0 = buf_set_byte(sa, 4, 127) in
+  let a3 = buf_set_byte(sa, 7, 1) in
+  let al = wr_u32(b, 406224, 16) in
+  let srv = sys_socket(2, 1, 0) in
+  srv < 0 ? (0 - 1) :
+  let rb = sys_bind(srv, sa + ((f0 + a0 + a3 + al) & 0), 16) in
+  let rl = rb == 0 ? sys_listen(srv, 64) : (0 - 1) in
+  let rg = rl == 0 ? sys_getsockname(srv, sa, b + 406224) : (0 - 1) in
+  rg == 0 ? srv : (0 - 1);
+
+effect(mmap, read) fn read_exact_step(acc:int, _k:int, b:int, fd:int, off:int, need:int) -> int =
+  acc >= need ? acc :
+  let n = sys_read(fd, b + off + acc, need - acc) in
+  n <= 0 ? acc : acc + n;
+
+effect(mmap, write, read, clock_gettime) fn tcp_send_one_step(acc:int, j:int, b:int, cfd:int, w:int, inj_bad:int) -> int =
+  let idx = w * 50 + j in
+  let key = tx_get(b, idx, 0) in
+  let wid = tx_get(b, idx, 8) in
+  let tier = tx_get(b, idx, 16) in
+  let kind = tx_get(b, idx, 24) in
+  let t0 = now_ns(b) in
+  let fb = 406048 in
+  let magic0 = (inj_bad == 1 && w == 0 && j == 5) ? 88 : 71 in
+  let f0 = buf_set_byte(b, fb + 0, magic0) in
+  let f1 = buf_set_byte(b, fb + 1, 83) in
+  let f2 = buf_set_byte(b, fb + 2, 68) in
+  let f3 = buf_set_byte(b, fb + 3, 49) in
+  let f4 = buf_set_byte(b, fb + 4, 5) in
+  let f5 = buf_set_byte(b, fb + 5, 0) in
+  let f6 = buf_set_byte(b, fb + 6, 0) in
+  let f7 = buf_set_byte(b, fb + 7, 40) in
+  let bp = b + ((f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7) & 0) in
+  let p0 = wr_u64(bp, fb + 8, key) in
+  let p1 = wr_u64(p0, fb + 16, wid) in
+  let p2 = wr_u64(p1, fb + 24, tier) in
+  let p3 = wr_u64(p2, fb + 32, kind) in
+  let p4 = wr_u64(p3, fb + 40, t0) in
+  let nw = sys_write(cfd, p4 + fb, 48) in
+  let ack = nw == 48 ? iterate(read_exact_step, 4, 0, b, cfd, 406112, 8) : 0 in
+  acc + (ack == 8 ? 1 : 0);
+
+effect(mmap, net_tcp, write, read, close, clock_gettime, exit_group) fn tcp_worker_child(b:int, srv:int, w:int, inj_bad:int) -> int =
+  let cs = sys_close(srv) in
+  let cfd = sys_socket(2, 1, 0) in
+  let cr = cfd >= 0 ? sys_connect(cfd, b + 406200, 16) : (0 - 1) in
+  let sent = cr == 0 ? iterate(tcp_send_one_step, 50, 0, b + (cs & 0), cfd, w, inj_bad) : 0 in
+  let cc = cfd >= 0 ? sys_close(cfd + (sent & 0)) : 0 in
+  let rc = sent == 50 ? 0 : 2 in
+  let ex = sys_exit(rc) in
+  cc + ex;
+
+effect(mmap, net_tcp, write, read, close, fork, clock_gettime, exit_group) fn tcp_spawn_step(acc:int, w:int, b:int, srv:int, inj_bad:int) -> int =
+  let pid = sys_fork() in
+  pid == 0 ? tcp_worker_child(b, srv, w, inj_bad) : (pid > 0 ? acc + 1 : acc);
+
+effect(mmap, read, write, clock_gettime) fn tcp_coord_rx_step(acc:int, j:int, b:int, afd:int) -> int =
+  let fb = 406048 in
+  let got = iterate(read_exact_step, 8, 0, b, afd, fb, 48) in
+  let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
+                  buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
+                  buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+  let ok = magic_ok == 0 ? 0 :
+    (let wid = rd_u64(b, fb + 16) in
+     let t0 = rd_u64(b, fb + 40) in
+     let idx = wid - 1 in
+     let tok = exec_tx_core(b, idx) in
+     let t1 = now_ns(b + (tok & 0)) in
+     let dt = t1 > t0 ? (t1 - t0) : 1 in
+     let seq = ctr_get(b, 0) - 1 in
+     let _la = (seq >= 0 && seq < 1000) ? wr_u64(b, 136000 + seq * 8, dt) : 0 in
+     let _ls = ctr_inc(b + (_la & 0), 96, dt) in
+     let prev_min = ctr_get(b, 104) in
+     let _mn = (seq == 0 || dt < prev_min) ? ctr_set(b, 104, dt) : 0 in
+     let prev_max = ctr_get(b, 112) in
+     let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
+     tok + (_ls & 0) + (_mx & 0)) in
+  let ab = 406112 in
+  let a0 = buf_set_byte(b, ab + 0, 71) in
+  let a1 = buf_set_byte(b, ab + 1, 83) in
+  let a2 = buf_set_byte(b, ab + 2, 68) in
+  let a3 = buf_set_byte(b, ab + 3, 49) in
+  let a4 = buf_set_byte(b, ab + 4, magic_ok == 1 ? 133 : 255) in
+  let a5 = buf_set_byte(b, ab + 5, 0) in
+  let a6 = buf_set_byte(b, ab + 6, 0) in
+  let a7 = buf_set_byte(b, ab + 7, 0) in
+  let _w = sys_write(afd, b + ab + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0), 8) in
+  acc + ok + (_w & 0) + (j & 0);
+
+effect(mmap, net_tcp, read, write, close, clock_gettime) fn tcp_coord_client_step(acc:int, _w:int, b:int, srv:int) -> int =
+  let afd = sys_accept(srv, 0, 0) in
+  afd < 0 ? acc :
+  let rx = iterate(tcp_coord_rx_step, 50, 0, b, afd) in
+  let cc = sys_close(afd + (rx & 0)) in
+  acc + rx + (cc & 0);
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gettime, exit_group) fn run_tcp_swarm(b:int, t_start:int, inj_bad:int) -> int =
+  let srv = tcp_srv_open(b + (t_start & 0)) in
+  srv < 0 ? (0 - 1) :
+  let sp = iterate(tcp_spawn_step, 20, 0, b, srv, inj_bad) in
+  let rx = iterate(tcp_coord_client_step, 20, 0, b + (sp & 0), srv) in
+  let cs = sys_close(srv + (rx & 0)) in
+  let rp = iterate(reap_worker_step, 20, 0, b + (cs & 0)) in
+  rx + (rp & 0);
+
 // Flat blast-radius consumer revalidation pass (Tier-1 contract bumps)
 effect(mmap) fn reval_blast_step(acc:int, i:int, b:int) -> int =
   let dep = tx_get(b, i, 32) in
@@ -443,10 +605,10 @@ effect(write, mmap) fn emit_det_line(b:int, replay_ok:int, slo_ok:int) -> int =
   let _w = sys_write(1, b + base, p16 - base) in
   0 + (_w & 0);
 
-effect(write, mmap) fn emit_slo_line(b:int, is_ipc:int, total_ns:int, tx_per_sec:int, warm_link_us:int) -> int =
+effect(write, mmap) fn emit_slo_line(b:int, tag:int, total_ns:int, tx_per_sec:int, warm_link_us:int) -> int =
   let base = 400000 in
   let cpu_us_per_sym = total_ns / 1000000 in
-  let p0 = is_ipc == 1 ? wr_s4(b, base, 73, 80, 67, 32) : wr_s4(b, base, 83, 76, 79, 32) in
+  let p0 = tag == 2 ? wr_s4(b, base, 84, 67, 80, 32) : (tag == 1 ? wr_s4(b, base, 73, 80, 67, 32) : wr_s4(b, base, 83, 76, 79, 32)) in
   let p1 = emit_kv_u(b, p0, 116, 110, total_ns) in
   let p2 = emit_kv_u(b, p1, 116, 115, tx_per_sec) in
   let p3 = emit_kv_u(b, p2, 119, 108, warm_link_us) in
@@ -460,23 +622,29 @@ effect(write, mmap) fn emit_slo_line(b:int, is_ipc:int, total_ns:int, tx_per_sec
   let _w = sys_write(1, b + base, p10 - base) in
   0 + (_w & 0);
 
-effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> int =
+effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> int =
   let _cf = mode == 2 ? ctr_set(b, 144, 1) : (mode == 3 ? ctr_set(b, 144, 2) : 0) in
   let _i = iterate(init_swarm_step, 1000, 0, b + (_cf & 0)) in
   let t_start = now_ns(b + (_i & 0)) in
-  let _ok = mode == 4 ? run_ipc_swarm(b, t_start) : iterate(run_writer_step, 1000, 0, b + (t_start & 0)) in
+  let is_tcp = (mode == 5 || mode == 6 || mode == 7) ? 1 : 0 in
+  let _ok = is_tcp == 1 ? run_tcp_swarm(b, t_start, mode == 6 ? 1 : 0) :
+    (mode == 4 ? run_ipc_swarm(b, t_start) : iterate(run_writer_step, 1000, 0, b + (t_start & 0))) in
   let t_end = now_ns(b + (_ok & 0)) in
   let _br = iterate(reval_blast_step, 1000, 0, b + (t_end & 0)) in
   let th1 = compute_tree_head(b + (_br & 0)) in
   let _th1 = ctr_set(b, 64, th1) in
   let _cor = mode == 2 ? wr_u64(b, 320000 + 42 * 32 + 8, rd_u64(b, 320000 + 42 * 32 + 8) ^ 1) : 0 in
-  let tw0 = now_ns(b + (_cor & 0) + (_th1 & 0)) in
+  let wal_wr = is_tcp == 1 ? wal_write_fsync(b + (_cor & 0) + (_th1 & 0), mode == 7 ? 31993 : 32000) : 1 in
+  let wal_rd = is_tcp == 1 ? (wal_wr == 1 ? wal_read_back(b, 32000) : 0) : 1 in
+  let _cw = (is_tcp == 1 && wal_rd == 1) ? iterate(copy_wal_step, 4000, 0, b) : 0 in
+  let wal_ok = (wal_wr == 1 && wal_rd == 1) ? 1 : 0 in
+  let tw0 = now_ns(b + (_cw & 0) + (_cor & 0) + (_th1 & 0)) in
   let _rs = iterate(reset_shard_step, 64, 0, b + (tw0 & 0)) in
   let _rp = iterate(replay_txlog_step, 1000, 0, b + (_rs & 0)) in
   let th2 = compute_tree_head(b + (_rp & 0)) in
   let tw1 = now_ns(b + (th2 & 0)) in
   let _th2 = ctr_set(b, 72, th2) in
-  let replay_ok = (th2 == th1 && th1 != 0) ? 1 : 0 in
+  let replay_ok = (th2 == th1 && th1 != 0 && wal_ok == 1) ? 1 : 0 in
   let b_s = sort_latencies(b + (_th2 & 0)) in
   let p50 = rd_u64(b_s, 144000 + 500 * 8) in
   let p95 = rd_u64(b_s, 144000 + 950 * 8) in
@@ -492,20 +660,24 @@ effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) 
   let inv_ok = (committed == 1000 && fc == 0 && replay_ok == 1 && ctr_get(b_s, 40) == 50 && ctr_get(b_s, 48) == 50 && ctr_get(b_s, 16) > 0) ? 1 : 0 in
   let slo_ok = (inv_ok == 1 && p95 < 2000000000 && tx_per_sec >= 100) ? 1 : 0 in
   let _ed = emit_det_line(b_s + (_sp50 & 0) + (_sp95 & 0) + (_sp99 & 0), replay_ok, slo_ok) in
-  let _es = mode == 1 ? 0 : emit_slo_line(b_s + (_ed & 0), mode == 4 ? 1 : 0, total_ns, tx_per_sec, warm_link_us) in
+  let tag = is_tcp == 1 ? 2 : (mode == 4 ? 1 : 0) in
+  let _es = mode == 1 ? 0 : emit_slo_line(b_s + (_ed & 0), tag, total_ns, tx_per_sec, warm_link_us) in
   slo_ok == 1 ? (0 + (_es & 0)) : (1 + (_es & 0));
 
 effect(mmap) fn arg_eq(p:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   buf_byte(p, 0) == c1 && buf_byte(p, 1) == c2 && buf_byte(p, 2) == c3 &&
   buf_byte(p, 3) == c4 && buf_byte(p, 4) == c5 && buf_byte(p, 5) == c6 ? 1 : 0;
 
-effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) fn main() -> int =
+effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clock_gettime, exit_group) fn main() -> int =
   let b = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
   argc < 2 ? run_swarm(b, 0) :
   let a1 = cli_argv_ptr(1) in
   arg_eq(a1, 45, 45, 100, 101, 116, 0) == 1 ? run_swarm(b, 1) :
   arg_eq(a1, 45, 45, 105, 112, 99, 0) == 1 ? run_swarm(b, 4) :
+  arg_eq(a1, 45, 45, 116, 99, 112, 0) == 1 ? run_swarm(b, 5) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 99 ? run_swarm(b, 2) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 102 ? run_swarm(b, 3) :
+  arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 98 ? run_swarm(b, 6) :
+  arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 119 ? run_swarm(b, 7) :
   run_swarm(b, 0);
