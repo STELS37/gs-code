@@ -282,7 +282,7 @@ fn ib_scan_st9_go(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints =
   tk==24 ? (ld>0 ? ints_set(s,28,ld-1) : ints_set(ib_set2(s,fb+5,ints_get(s,fb+4,-1)>0 ? ti : 0,5,fc+1),20,0)) : s;
 
 fn ib_scan_lo(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,ar:int) -> ints =
-  st==2||st==4||st==6 ? (tk==(st==2?20:st+19) ? ints_set(s,20,st==6?8:st+1) : ints_set(s,0,0)) :
+  st==2||st==4||st==6 ? (tk==(st==2?20:st+19) ? ints_set(s,20,st==6?8:st+1) : st==6&&tk==53 ? ib_set2(s,915011,6,20,30) : ints_set(s,0,0)) :
   st==3 ? (tk==21 ? ints_set(s,20,6) : tk==1 ? ints_set(ar<20 ? ib_set2(s,ib_pf_at(fc,ar,1),tp,ib_pf_at(fc,ar,2),tl) : s,20,4) : ints_set(s,0,0)) :
   (st==5||st==8 ? (let tc=ib_type_code_src(src,tk,tp,tl) in
   st==5 ? ints_set(ar<20 ? ib_set2(s,ib_pf_at(fc,ar,0),tc,fb+2,ar+1) : ints_set(s,fb+2,ar+1),20,tc==6 ? 11 : 7) :
@@ -320,9 +320,9 @@ fn ib_eff_bit(src:ints,p:int,l:int) -> int =
   l==15 ? (a==1832547&&ib_p3(src,p+3)==1570275&&ib_p3(src,p+6)==1814766&&ib_p3(src,p+9)==1784303&&ib_p3(src,p+12)==1848037 ? 128 : 0) : 0;
 fn ib_scan_eff(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints =
   st==30 ? (tk==20 ? ints_set(s,20,31) : ints_set(s,0,0)) :
-  st==31 ? (tk==21 ? ints_set(s,20,0) : tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,915010,ints_get(s,915010,-1)|b),20,32)) : ints_set(s,0,0)) :
+  st==31 ? (tk==21 ? ib_set2(s,20,ints_get(s,915011,-1),915011,0) : tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,915010,ints_get(s,915010,-1)|b),20,32)) : ints_set(s,0,0)) :
   st==33 ? (tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,915010,ints_get(s,915010,-1)|b),20,32)) : ints_set(s,0,0)) :
-  tk==22 ? ints_set(s,20,33) : tk==21 ? ints_set(s,20,0) : ints_set(s,0,0);
+  tk==22 ? ints_set(s,20,33) : tk==21 ? ib_set2(s,20,ints_get(s,915011,-1),915011,0) : ints_set(s,0,0);
 // Native enum table & exhaustive match lowering (state 916200..917499)
 // 916200=ec(<=16) 916201=vc(<=64) 916202=cur_ei 916203=cur_tag 916204=md(<=16)
 // 916210+4*ei=(np,nl,start_vi,count)  916280+4*vi=(np,nl,eid,tag)  916550+4*md=(subj,eid,seen,cnt)
