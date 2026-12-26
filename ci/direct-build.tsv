@@ -42,7 +42,7 @@
 .gs-cache/cas/gs_fleet_watchdog_core.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-watchdog/fleet_watchdog_core.gs	.gs-cache/cas/gs_fleet_watchdog_core.elf
 .gs-cache/cas/gs_impact.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_impact.gs	.gs-cache/cas/gs_impact.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_impact_engine.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/impact.gs	.gs-cache/cas/gs_impact_engine.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_land.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_land.gs	.gs-cache/cas/gs_land.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_land.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_land.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_lsp.elf	default	0	@GS_SEED@	--det-compile	tools/gs-lsp/gs_lsp.gs	.gs-cache/cas/gs_lsp.elf
 .gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf	--cli	--regions	0	--scalars	0
@@ -58,12 +58,12 @@
 .gs-cache/cas/gs_stage1_combined_driver.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs	.gs-cache/cas/gs_stage1_combined_driver.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_std_dedup_gate_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_std_dedup_gate_policy.gs	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_swarm_occ_lease.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_swarm_occ_lease.gs	.gs-cache/cas/gs_swarm_occ_lease.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_symstore_link.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_link.gs	.gs-cache/cas/gs_symstore_link.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_symstore_link.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_link.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_symstore_repl_gate.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_symstore_repl.gs	.gs-cache/cas/gs_symstore_repl_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_target_router_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_target_router.gs	.gs-cache/cas/gs_target_router_pure_gs.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs	.gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_test_patch_replay_rollback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_patch_replay_rollback.gs	.gs-cache/cas/gs_test_patch_replay_rollback.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_test_patch_replay_rollback.elf	default	0	@GS_SEED@	--det-compile	pillar5/deterministic-replay/p5_deterministic_replay.gs	.gs-cache/cas/gs_test_patch_replay_rollback.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_sigaction_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_sigaction_e2e.gs	.gs-cache/cas/gs_test_sigaction_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_topology_guard_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-arena-gate/gs_topology_guard.gs	.gs-cache/cas/gs_topology_guard_pure_gs.elf	--regions	0	--scalars	0
 .gs-cache/cas/gs_vector_runner_sha256.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/gs_vector_runner.gs	.gs-cache/cas/gs_vector_runner_sha256.elf	--cli
@@ -130,7 +130,7 @@
 .gs-cache/cas/verify_dns_tls_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/verify_dns_tls_gate.gs	.gs-cache/cas/verify_dns_tls_gate.elf	--regions	0	--scalars	0
 .gs-cache/cas/verify_multi_target_golden.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/verify_multi_target_golden.gs	.gs-cache/cas/verify_multi_target_golden.elf
 .gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf	default	0	@GS_SEED@	--det-compile	integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs	.gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf
-.gs-cache/cas/verify_phase5_arena_scorer.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/verify_phase5_arena_scorer.gs	.gs-cache/cas/verify_phase5_arena_scorer.elf	--dep	std/arena.gs	--dep	std/fs_io.gs	--dep	std/exec.gs	--dep	std/test.gs	--cli	--scalar-result
+.gs-cache/cas/verify_phase5_arena_scorer.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/verify_phase5_arena_scorer.elf
 .gs-cache/cas/wal_cold_restart_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/wal_cold_restart_gate.gs	.gs-cache/cas/wal_cold_restart_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/aarch64_kernel_61_runner_gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs	.gs-cache/cas/aarch64_kernel_61_runner_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/aarch64_kernel_sigsys_harness.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs	.gs-cache/cas/aarch64_kernel_sigsys_harness.elf	--cli	--regions	0	--scalars	0
@@ -185,7 +185,7 @@
 .gs-cache/cas/session_pool_supervisor.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/session_pool_supervisor.gs	.gs-cache/cas/session_pool_supervisor.elf	--cli
 .gs-cache/cas/native_session_supervisor_gate.elf	default	0	@GS_SEED@	--det-compile	examples/zero-copy-frame-abi/native_session_supervisor_gate.gs	.gs-cache/cas/native_session_supervisor_gate.elf	--cli
 .gs-cache/cas/gs_mcp_gmc_ci_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	--cli
-.gs-cache/cas/gs_mcp_wrap_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_mcp_wrap_gate.gs	.gs-cache/cas/gs_mcp_wrap_gate.elf	--cli
+.gs-cache/cas/gs_mcp_wrap_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-runner/gs_mcp_wrap_gate.gs	.gs-cache/cas/gs_mcp_wrap_gate.elf	--cli
 .gs-cache/cas/gs_projects_paths_check.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_projects_paths_check.gs	.gs-cache/cas/gs_projects_paths_check.elf	--cli
 .gs-cache/cas/gs_http_wallet_client.elf	default	0	@GS_SEED@	--det-compile	integration/http/zero-libc/gs_http_wallet_client.gs	.gs-cache/cas/gs_http_wallet_client.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/pkg-evo.elf	default	0	@GS_SEED@	--det-compile	integration/pkg-cli-gs/pkg-evo.gs	.gs-cache/cas/pkg-evo.elf	--cli
@@ -232,98 +232,13 @@
 .gs-cache/cas/gs_relink_dgram.elf	default	0	@GS_SEED@	--det-compile	tools/gs-gso-linker/gs_relink_dgram.gs	.gs-cache/cas/gs_relink_dgram.elf	--cli
 .gs-cache/cas/law_witness_kernel.elf	default	0	@GS_SEED@	--det-compile	tools/gs-law-witness/law_witness_kernel.gs	.gs-cache/cas/law_witness_kernel.elf
 .gs-cache/cas/gs_swarm_commit.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-commit/gs_swarm_commit.gs	.gs-cache/cas/gs_swarm_commit.elf	--dep	std/swarm_epoch.gs	--cli
-.gs-cache/cas/.src_gmc.gs	default	0	@cat	.gs-cache/cas/.src_gmc.gs	std/gmc_core.gs	std/gmc_oracle.gs	std/gmc_mcp.gs	std/gs_multicall.gs
-.gs-cache/cas/gmc.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_gmc.gs	.gs-cache/cas/gmc.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_mcp_stdio.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_stdio.gs	.gs-cache/cas/gs_mcp_stdio.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_symstore_dag.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_dag.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gsd_sock_ci_gate.elf	net-test	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sock_ci_gate.gs	.gs-cache/cas/gsd_sock_ci_gate.elf
-.gs-cache/cas/gs_launcher_p2.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/runtime/gs_launcher_p2.gs	.gs-cache/cas/gs_launcher_p2.elf
-.gs-cache/cas/ci_preflight_exists_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/ci_preflight_exists_gate.gs	.gs-cache/cas/ci_preflight_exists_gate.elf	--dep	std/arena.gs
-.gs-cache/cas/gs_gsbf_sandbox_adapter.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	.gs-cache/cas/gs_gsbf_sandbox_adapter.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_evolve_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_evolve_cli.gs	.gs-cache/cas/gs_evolve_cli.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_tree_head_verify.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_tree_head_verify.gs	.gs-cache/cas/gs_tree_head_verify.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_cap.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cap-runtime/gs_cap.gs	.gs-cache/cas/gs_cap.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_o32_cas_build.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_o32_cas_build.gs	.gs-cache/cas/gs_o32_cas_build.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_unified_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_unified_cli.gs	.gs-cache/cas/gs_unified_cli.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gssr_lru_dispatch.elf	default	0	@GS_SEED@	--det-compile	tools/gs-compute-worker/gssr_lru_dispatch.gs	.gs-cache/cas/gssr_lru_dispatch.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/mesh_heartbeat.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/mesh_heartbeat.gs	.gs-cache/cas/mesh_heartbeat.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/actions_runner_wrapper.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-watchdog/actions_runner_wrapper.gs	.gs-cache/cas/actions_runner_wrapper.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_atlas.elf	default	0	@GS_SEED@	--det-compile	tools/gs-atlas/gs_atlas.gs	.gs-cache/cas/gs_atlas.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_selfhost_autoseccomp_cutover_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_selfhost_autoseccomp_cutover_gate.gs	.gs-cache/cas/gs_selfhost_autoseccomp_cutover_gate.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/ref_seccomp_http_wal_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/ref_seccomp_http_wal_daemon.gs	.gs-cache/cas/ref_seccomp_http_wal_daemon.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_aarch64_backend_parity.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_aarch64_backend_parity.gs	.gs-cache/cas/gs_aarch64_backend_parity.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_continuation.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_continuation.gs	.gs-cache/cas/gs_continuation.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_examples_exam.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_examples_exam.gs	.gs-cache/cas/gs_examples_exam.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_gse5_frame_auth_ckp.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_gse5_frame_auth_ckp.gs	.gs-cache/cas/gs_gse5_frame_auth_ckp.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_batch_seccomp.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_batch_seccomp.gs	.gs-cache/cas/gs_multiarch_batch_seccomp.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_buf_parity.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_buf_parity.gs	.gs-cache/cas/gs_multiarch_buf_parity.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_frontend_lower.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_frontend_lower.gs	.gs-cache/cas/gs_multiarch_frontend_lower.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_ir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_ir_bridge.gs	.gs-cache/cas/gs_multiarch_ir_bridge.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_ir_mfunc.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_ir_mfunc.gs	.gs-cache/cas/gs_multiarch_ir_mfunc.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_sym_ir.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_sym_ir.gs	.gs-cache/cas/gs_multiarch_sym_ir.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_user_chain.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_user_chain.gs	.gs-cache/cas/gs_multiarch_user_chain.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multiarch_user_fn_lower.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_multiarch_user_fn_lower.gs	.gs-cache/cas/gs_multiarch_user_fn_lower.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_pqc_fips202.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_pqc_fips202.gs	.gs-cache/cas/gs_pqc_fips202.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_pqc_mldsa.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_pqc_mldsa.gs	.gs-cache/cas/gs_pqc_mldsa.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_verify_domain_e2e.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_verify_domain_e2e.gs	.gs-cache/cas/gs_verify_domain_e2e.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_verify_phase1_and_ui.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_verify_phase1_and_ui.gs	.gs-cache/cas/gs_verify_phase1_and_ui.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/sha256_fastpath_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/sha256_fastpath_gate.gs	.gs-cache/cas/sha256_fastpath_gate.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/verify_sha256_wx_integration.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/verify_sha256_wx_integration.gs	.gs-cache/cas/verify_sha256_wx_integration.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/verify_x86_crypto_parity.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/verify_x86_crypto_parity.gs	.gs-cache/cas/verify_x86_crypto_parity.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_aux.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_aux.gs	.gs-cache/cas/gs_aux.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_dep_resolver.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_dep_resolver.gs	.gs-cache/cas/gs_dep_resolver.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_multicall_router.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_multicall_router.gs	.gs-cache/cas/gs_multicall_router.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_surface_lower.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_surface_lower.gs	.gs-cache/cas/gs_surface_lower.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_evolution_engine.elf	default	0	@GS_SEED@	--det-compile	tools/gs-evolution/gs_evolution_engine.gs	.gs-cache/cas/gs_evolution_engine.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/forensics.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/forensics.gs	.gs-cache/cas/forensics.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/codex_topics_opencode_wrapper.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs	.gs-cache/cas/codex_topics_opencode_wrapper.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/mexc_browser_wrapper.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-watchdog/mexc_browser_wrapper.gs	.gs-cache/cas/mexc_browser_wrapper.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_fmt.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fmt/gs_fmt.gs	.gs-cache/cas/gs_fmt.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_chunk_cache.elf	default	0	@GS_SEED@	--det-compile	tools/gs-gso-linker/gs_chunk_cache.gs	.gs-cache/cas/gs_chunk_cache.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_o32_backend.elf	default	0	@GS_SEED@	--det-compile	tools/gs-gso-linker/gs_o32_backend.gs	.gs-cache/cas/gs_o32_backend.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_pre_commit_fast.elf	default	0	@GS_SEED@	--det-compile	tools/gs-hook/gs_pre_commit_fast.gs	.gs-cache/cas/gs_pre_commit_fast.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_hygiene.elf	default	0	@GS_SEED@	--det-compile	tools/gs-hygiene/gs_hygiene.gs	.gs-cache/cas/gs_hygiene.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_rodata_dedup.elf	default	0	@GS_SEED@	--det-compile	tools/gs-rodata-dedup/gs_rodata_dedup.gs	.gs-cache/cas/gs_rodata_dedup.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_runner.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner.gs	.gs-cache/cas/gs_runner.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_runner_net.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner_net.gs	.gs-cache/cas/gs_runner_net.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_main.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_main.gs	.gs-cache/cas/gs_main.elf	--cli
-.gs-cache/cas/gs_fleet_manifest_gc.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	.gs-cache/cas/gs_fleet_manifest_gc.elf	--cli
-.gs-cache/cas/gs_fuzz.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fuzz/gs_fuzz.gs	.gs-cache/cas/gs_fuzz.elf	--cli
-.gs-cache/cas/gs_catalog_dag_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-spec-gen/gs_catalog_dag_guard.gs	.gs-cache/cas/gs_catalog_dag_guard.elf	--cli
-.gs-cache/cas/gs_std_dedup.elf	default	0	@GS_SEED@	--det-compile	tools/gs-std-dedup/gs_std_dedup.gs	.gs-cache/cas/gs_std_dedup.elf	--cli
-.gs-cache/cas/gs_sugar.elf	default	0	@GS_SEED@	--det-compile	tools/gs-sugar/gs_sugar.gs	.gs-cache/cas/gs_sugar.elf	--cli
-.gs-cache/cas/gs_gsd_ctl.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gs_gsd_ctl.gs	.gs-cache/cas/gs_gsd_ctl.elf	--cli
-.gs-cache/cas/gsd_afunix_epoll_transport.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_afunix_epoll_transport.gs	.gs-cache/cas/gsd_afunix_epoll_transport.elf	--cli
-.gs-cache/cas/gsd_cas_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_cas_bridge.gs	.gs-cache/cas/gsd_cas_bridge.elf	--cli
-.gs-cache/cas/gsd_core.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_core.gs	.gs-cache/cas/gsd_core.elf	--cli
-.gs-cache/cas/gsd_main.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_main.gs	.gs-cache/cas/gsd_main.elf	--cli
-.gs-cache/cas/gsd_pack_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_pack_bridge.gs	.gs-cache/cas/gsd_pack_bridge.elf	--cli
-.gs-cache/cas/gsd_resident.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_resident.gs	.gs-cache/cas/gsd_resident.elf	--cli
-.gs-cache/cas/gsd_sla_auto_fallback_valve.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sla_auto_fallback_valve.gs	.gs-cache/cas/gsd_sla_auto_fallback_valve.elf	--cli
-.gs-cache/cas/gsd_sock_status.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sock_status.gs	.gs-cache/cas/gsd_sock_status.elf	--cli
-.gs-cache/cas/gs_symstore_engine.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_engine.gs	.gs-cache/cas/gs_symstore_engine.elf	--cli
-.gs-cache/cas/gs_symstore_occ.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_occ.gs	.gs-cache/cas/gs_symstore_occ.elf	--cli
-.gs-cache/cas/symbol_store_core.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/symbol_store_core.gs	.gs-cache/cas/symbol_store_core.elf	--cli
-.gs-cache/cas/gs_typed_ir_compiler.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_typed_ir_compiler.gs	.gs-cache/cas/gs_typed_ir_compiler.elf	--cli
-.gs-cache/cas/gs_typed_ir_f32_3way.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_typed_ir_f32_3way.gs	.gs-cache/cas/gs_typed_ir_f32_3way.elf	--cli
-.gs-cache/cas/gs_e2e_v2_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_e2e_v2_gate.gs	.gs-cache/cas/gs_e2e_v2_gate.elf	--cli
-.gs-cache/cas/gs_game60_exam.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_game60_exam.gs	.gs-cache/cas/gs_game60_exam.elf	--cli
-.gs-cache/cas/gs_law_effect_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_law_effect_sandbox_gate.gs	.gs-cache/cas/gs_law_effect_sandbox_gate.elf	--cli
-.gs-cache/cas/gs_rpc_effect_binder.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_effect_binder.gs	.gs-cache/cas/gs_rpc_effect_binder.elf	--cli
-.gs-cache/cas/gs_rpc_sandbox_ipc_stress.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_sandbox_ipc_stress.gs	.gs-cache/cas/gs_rpc_sandbox_ipc_stress.elf	--cli
-.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_unified_rpc_sandbox_gate.gs	.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	--cli
-.gs-cache/cas/gsd_chaos_1000.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_chaos_1000.gs	.gs-cache/cas/gsd_chaos_1000.elf	--cli
-.gs-cache/cas/gsd_gsd_core.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_core.gs	.gs-cache/cas/gsd_gsd_core.elf	--cli
-.gs-cache/cas/mcp_webagents_hot.elf	default	0	@GS_SEED@	--det-compile	tools/mcp-webagents-hot/mcp_webagents_hot.gs	.gs-cache/cas/mcp_webagents_hot.elf	--cli
-.gs-cache/cas/gs_egress_exec.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_egress_exec.gs	.gs-cache/cas/gs_egress_exec.elf	--dep	std/net_contract.gs	--dep	std/policy-eval.gs	--cli	--regions	0	--scalars	0
-.gs-cache/cas/edge_proxy.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/edge-proxy/main.gs	.gs-cache/cas/edge_proxy.elf	--cli
+.gs-cache/cas/main.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/edge-proxy/main.gs	.gs-cache/cas/main.elf	--cli
 .gs-cache/cas/gs_game_60fps_exam.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/game-exam-60fps/gs_game_60fps_exam.gs	.gs-cache/cas/gs_game_60fps_exam.elf	--cli
-.gs-cache/cas/game_loop.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/game-loop/main.gs	.gs-cache/cas/game_loop.elf	--cli
 .gs-cache/cas/pqc_vpn_proto.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_proto.gs	.gs-cache/cas/pqc_vpn_proto.elf	--cli
 .gs-cache/cas/pqc_vpn_tun_probe.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_tun_probe.gs	.gs-cache/cas/pqc_vpn_tun_probe.elf	--cli
 .gs-cache/cas/pqc_vpn_udp_live.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_udp_live.gs	.gs-cache/cas/pqc_vpn_udp_live.elf	--cli
-.gs-cache/cas/gs_driver_core_cli.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	.gs-cache/cas/gs_driver_core_cli.elf	--cli
+.gs-cache/cas/gs_m52_chaos_harness.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/gs_m52_chaos_harness.gs	.gs-cache/cas/gs_m52_chaos_harness.elf	--cli
+.gs-cache/cas/ref_http_wal_server.elf	default	0	@GS_SEED@	--det-compile	integration/contour4-ref-daemon/ref_http_wal_server.gs	.gs-cache/cas/ref_http_wal_server.elf	--cli
 .gs-cache/cas/gs_bench_mcp_zero_libc.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_bench_mcp_zero_libc.gs	.gs-cache/cas/gs_bench_mcp_zero_libc.elf	--cli
 .gs-cache/cas/gs_build_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_build_cli.gs	.gs-cache/cas/gs_build_cli.elf	--cli
 .gs-cache/cas/gs_build_pure_gs.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_build_pure_gs.gs	.gs-cache/cas/gs_build_pure_gs.elf	--cli
@@ -331,29 +246,34 @@
 .gs-cache/cas/gs_contracts.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_contracts.gs	.gs-cache/cas/gs_contracts.elf	--cli
 .gs-cache/cas/gs_contracts_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_contracts_policy.gs	.gs-cache/cas/gs_contracts_policy.elf	--cli
 .gs-cache/cas/gs_doctor_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_doctor_policy.gs	.gs-cache/cas/gs_doctor_policy.elf	--cli
-.gs-cache/cas/scripts_gs_dx_smoke.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_dx_smoke.gs	.gs-cache/cas/scripts_gs_dx_smoke.elf	--cli
-.gs-cache/cas/scripts_gs_impact.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_impact.gs	.gs-cache/cas/scripts_gs_impact.elf	--cli
+.gs-cache/cas/gs_effect_bpf_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_effect_bpf_cli.gs	.gs-cache/cas/gs_effect_bpf_cli.elf	--dep	std/arena.gs	--cli
+.gs-cache/cas/pure-gs_gs_impact.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_impact.gs	.gs-cache/cas/pure-gs_gs_impact.elf	--cli
+.gs-cache/cas/gs_impact_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_impact_cli.gs	.gs-cache/cas/gs_impact_cli.elf	--dep	std/arena.gs	--cli
+.gs-cache/cas/gs_incremental_build.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_incremental_build.gs	.gs-cache/cas/gs_incremental_build.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_init.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_init.gs	.gs-cache/cas/gs_init.elf	--cli
 .gs-cache/cas/gs_law_check.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_law_check.gs	.gs-cache/cas/gs_law_check.elf	--cli
+.gs-cache/cas/gs_law_check_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_law_check_cli.gs	.gs-cache/cas/gs_law_check_cli.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_law_extract.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_law_extract.gs	.gs-cache/cas/gs_law_extract.elf	--cli
 .gs-cache/cas/gs_law_verify.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_law_verify.gs	.gs-cache/cas/gs_law_verify.elf	--cli
 .gs-cache/cas/gs_machine_prove.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_machine_prove.gs	.gs-cache/cas/gs_machine_prove.elf	--cli
 .gs-cache/cas/gs_map.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_map.gs	.gs-cache/cas/gs_map.elf	--cli
+.gs-cache/cas/gs_new_service.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_new_service.gs	.gs-cache/cas/gs_new_service.elf	--dep	std/arena.gs	--cli
+.gs-cache/cas/gs_patch.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_patch.gs	.gs-cache/cas/gs_patch.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_rebuild_kernels.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_rebuild_kernels.gs	.gs-cache/cas/gs_rebuild_kernels.elf	--cli
 .gs-cache/cas/gs_record_lower.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_record_lower.gs	.gs-cache/cas/gs_record_lower.elf	--cli
+.gs-cache/cas/gs_record_lower_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_record_lower_cli.gs	.gs-cache/cas/gs_record_lower_cli.elf	--dep	std/arena.gs	--cli
+.gs-cache/cas/gs_replay_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_replay_cli.gs	.gs-cache/cas/gs_replay_cli.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_resolve_ordinal.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_resolve_ordinal.gs	.gs-cache/cas/gs_resolve_ordinal.elf	--cli
 .gs-cache/cas/gs_run_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_run_policy.gs	.gs-cache/cas/gs_run_policy.elf	--cli
+.gs-cache/cas/gs_seal_native_runtime.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_seal_native_runtime.gs	.gs-cache/cas/gs_seal_native_runtime.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_self_test.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_self_test.gs	.gs-cache/cas/gs_self_test.elf	--cli
 .gs-cache/cas/gs_selfhost_bootstrap.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_selfhost_bootstrap.gs	.gs-cache/cas/gs_selfhost_bootstrap.elf	--cli
 .gs-cache/cas/gs_selfhost_compile_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_selfhost_compile_policy.gs	.gs-cache/cas/gs_selfhost_compile_policy.elf	--cli
+.gs-cache/cas/gs_semantic_diff.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_semantic_diff.gs	.gs-cache/cas/gs_semantic_diff.elf	--dep	std/arena.gs	--cli
+.gs-cache/cas/gs_semantic_export.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_semantic_export.gs	.gs-cache/cas/gs_semantic_export.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_semantic_lower.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_semantic_lower.gs	.gs-cache/cas/gs_semantic_lower.elf	--cli
-.gs-cache/cas/gs_symstore_cas.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_cas.gs	.gs-cache/cas/gs_symstore_cas.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_bootstrap_sec_gate.gs	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs
-.gs-cache/cas/p1_bootstrap_sec_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	.gs-cache/cas/p1_bootstrap_sec_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
-.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs
-.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
-.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
-.gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
+.gs-cache/cas/gs_semantic_lower_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_semantic_lower_cli.gs	.gs-cache/cas/gs_semantic_lower_cli.elf	--dep	std/arena.gs	--cli
+.gs-cache/cas/gs_semantic_suite.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_semantic_suite.gs	.gs-cache/cas/gs_semantic_suite.elf	--dep	std/arena.gs	--cli
 .gs-cache/cas/gs_symstore_build_verify.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_symstore_build_verify.gs	.gs-cache/cas/gs_symstore_build_verify.elf	--cli
 .gs-cache/cas/gs_test_cap_io_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_cap_io_e2e.gs	.gs-cache/cas/gs_test_cap_io_e2e.elf	--cli
 .gs-cache/cas/gs_test_cap_io_runtime.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_cap_io_runtime.gs	.gs-cache/cas/gs_test_cap_io_runtime.elf	--cli
@@ -362,32 +282,3 @@
 .gs-cache/cas/gs_test_gs_symbol_store.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symbol_store.gs	.gs-cache/cas/gs_test_gs_symbol_store.elf	--cli
 .gs-cache/cas/gs_test_gs_symstore_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symstore_e2e.gs	.gs-cache/cas/gs_test_gs_symstore_e2e.elf	--cli
 .gs-cache/cas/gs_test_modular_inc_s2s4.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_modular_inc_s2s4.gs	.gs-cache/cas/gs_test_modular_inc_s2s4.elf	--cli
-.gs-cache/cas/gs_test_native_authoring.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_native_authoring.gs	.gs-cache/cas/gs_test_native_authoring.elf	--cli
-.gs-cache/cas/gs_test_patch_law_rollback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_patch_law_rollback.gs	.gs-cache/cas/gs_test_patch_law_rollback.elf	--cli
-.gs-cache/cas/scripts_gs_test_patch_replay_rollback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_patch_replay_rollback.gs	.gs-cache/cas/scripts_gs_test_patch_replay_rollback.elf	--cli
-.gs-cache/cas/gs_test_pillar5_cli_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_pillar5_cli_e2e.gs	.gs-cache/cas/gs_test_pillar5_cli_e2e.elf	--cli
-.gs-cache/cas/gs_test_record_view_bitfield.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_record_view_bitfield.gs	.gs-cache/cas/gs_test_record_view_bitfield.elf	--cli
-.gs-cache/cas/gs_test_shift1_bitwise_frame_abi.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.gs	.gs-cache/cas/gs_test_shift1_bitwise_frame_abi.elf	--cli
-.gs-cache/cas/gs_test_skip_abi_wave1.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_skip_abi_wave1.gs	.gs-cache/cas/gs_test_skip_abi_wave1.elf	--cli
-.gs-cache/cas/gs_test_skip_abi_wave2_nints.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_skip_abi_wave2_nints.gs	.gs-cache/cas/gs_test_skip_abi_wave2_nints.elf	--cli
-.gs-cache/cas/gs_test_skip_abi_wave3_text_ret.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.gs	.gs-cache/cas/gs_test_skip_abi_wave3_text_ret.elf	--cli
-.gs-cache/cas/gs_test_symbol_store.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_symbol_store.gs	.gs-cache/cas/gs_test_symbol_store.elf	--cli
-.gs-cache/cas/gs_unified.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_unified.gs	.gs-cache/cas/gs_unified.elf	--cli
-.gs-cache/cas/gs_verify_std_imports.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_verify_std_imports.gs	.gs-cache/cas/gs_verify_std_imports.elf	--cli
-.gs-cache/cas/gs_verify_zero_deps_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_verify_zero_deps_cli.gs	.gs-cache/cas/gs_verify_zero_deps_cli.elf	--cli
-.gs-cache/cas/gs_xray_audit.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_xray_audit.gs	.gs-cache/cas/gs_xray_audit.elf	--cli
-.gs-cache/cas/gs_xray_map.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_xray_map.gs	.gs-cache/cas/gs_xray_map.elf	--cli
-.gs-cache/cas/scripts_policy_master_gate.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/scripts_policy_master_gate.gs	.gs-cache/cas/scripts_policy_master_gate.elf	--cli
-.gs-cache/cas/gs_subs_health.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_subs_health.gs	.gs-cache/cas/gs_subs_health.elf	--dep	std/policy-eval.gs	--cli	--regions	0	--scalars	0
-.gs-cache/cas/p5_deterministic_replay.elf	default	0	@GS_SEED@	--det-compile	pillar5/deterministic-replay/p5_deterministic_replay.gs	.gs-cache/cas/p5_deterministic_replay.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_surface_to_tir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/arena_metric.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/arena_metric.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/bootstrap_abi_6arg_guard.gs	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs
-.gs-cache/cas/bootstrap_abi_6arg_guard.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	.gs-cache/cas/bootstrap_abi_6arg_guard.elf	--cli
-.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	default	0	@GS_SEED@	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	--cli
-.gs-cache/cas/multiarch-emit-matrix-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs	.gs-cache/cas/multiarch-emit-matrix-gate.elf	--cli
-.gs-cache/cas/multiarch-struct-align-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs	.gs-cache/cas/multiarch-struct-align-gate.elf	--cli
-.gs-cache/cas/riscv64-branch-loop-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf	--cli
-.gs-cache/cas/riscv64-rec-abi-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-rec-abi-elf.gs	.gs-cache/cas/riscv64-rec-abi-elf.elf	--cli
-.gs-cache/cas/riscv64-stack-mem-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-stack-mem-elf.gs	.gs-cache/cas/riscv64-stack-mem-elf.elf	--cli
-.gs-cache/cas/.repo_files_v27.txt	default	0	@capture	.gs-cache/cas/.repo_files_v27.txt	/usr/bin/git	ls-files
