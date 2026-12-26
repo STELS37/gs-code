@@ -1379,7 +1379,7 @@ fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int, cap:int) -> 
     (c << 48) | (npos << 24) | (nolen + (_q0 & 0))
   ) :
   is_ident_start(c) != 0 ? (
-    let idl = iterate(ident_len_step, blen - pos, 0, bp + pos) & 4294967295 in
+    let idl = iterate(ident_len_step, (blen - pos) < 128 ? (blen - pos) : 128, 0, bp + pos) & 4294967295 in
     let np = cget(a, 136) in
     let m = (pns != 46 && np > 0) ? iterate(alpha_match_param_step, np, 0 - 1, a, bp + pos, idl) : (0 - 1) in
     let nolen = m >= 0 ? append_ptok(out, olen, cap, m) :
@@ -1579,9 +1579,9 @@ fn extract_pnames_step(st:int, i:int, p:int, plen:int, out:int, cap:int) -> int 
   let pos = (st >> 24) & 16777215 in
   let w = st & 16777215 in
   (bad != 0 || pos >= plen) ? st :
-  let p1 = iterate(skip_psep_step, plen - pos, pos, p) & 4294967295 in
+  let p1 = iterate(skip_psep_step, (plen - pos) < 64 ? (plen - pos) : 64, pos, p) & 4294967295 in
   p1 >= plen ? ((first << 59) | (plen << 24) | w) :
-  let nl = iterate(ident_len_step, plen - p1, 0, p + p1) & 4294967295 in
+  let nl = iterate(ident_len_step, (plen - p1) < 128 ? (plen - p1) : 128, 0, p + p1) & 4294967295 in
   nl == 0 ? (1 << 60) :
   let w1 = first == 0 ? (
     w + 2 >= cap ? (0 - 1) :
@@ -1612,11 +1612,11 @@ fn has_import_step(st:int, i:int, buf:int, n:int, modp:int, modl:int, lb:int) ->
   let found = (st >> 32) & 1 in
   let pos = st & 4294967295 in
   (found != 0 || pos >= n) ? st :
-  let p1 = pos + (iterate(skip_hws_step, n - pos, 0, buf + pos) & 4294967295) in
+  let p1 = pos + (iterate(skip_hws_step, (n - pos) < 64 ? (n - pos) : 64, 0, buf + pos) & 4294967295) in
   let ok = (p1 + 7 + modl <= n && memeq_b(buf + p1, lb, 7) != 0) ? (
-    let p2 = p1 + 7 + (iterate(skip_hws_step, n - p1 - 7, 0, buf + p1 + 7) & 4294967295) in
+    let p2 = p1 + 7 + (iterate(skip_hws_step, (n - p1 - 7) < 64 ? (n - p1 - 7) : 64, 0, buf + p1 + 7) & 4294967295) in
     (p2 + modl <= n && memeq_b(buf + p2, modp, modl) != 0) ? (
-      let p3 = p2 + modl + (iterate(skip_hws_step, n - p2 - modl, 0, buf + p2 + modl) & 4294967295) in
+      let p3 = p2 + modl + (iterate(skip_hws_step, (n - p2 - modl) < 64 ? (n - p2 - modl) : 64, 0, buf + p2 + modl) & 4294967295) in
       (p3 < n && buf_byte(buf, p3) == 59) ? 1 : 0
     ) : 0
   ) : 0 in

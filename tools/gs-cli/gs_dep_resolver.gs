@@ -390,7 +390,101 @@ effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:
   let u4 = dr_sb(ob, p1, 10) in
   p1 + 1 + ((u0 + u1 + u2 + u4) & 0);
 
-effect(mmap, fs_ro, openat, read, write, close, exit_group)
+
+effect(mmap) fn dr_fnv64_u64_step(acc:int, i:int, b:int) -> int =
+  (acc ^ buf_u64(b, i * 8)) * 1099511628211;
+
+effect(mmap) fn dr_fnv64_fast(b:int, len:int) -> int =
+  let nw = len >> 3 in
+  let h0 = iterate(dr_fnv64_u64_step, nw, 2166136261, b) in
+  let rem = len & 7 in
+  rem == 0 ? h0 : iterate(dr_fnv_step, rem, h0, b + (nw << 3));
+
+effect(mmap) fn dr_cache_path(b:int) -> int =
+  let u = buf_set_u64(b, 0, 8315666018247472175) +
+          buf_set_u64(b, 8, 6879358834544108639) +
+          dr_sb(b, 16, 118) + dr_sb(b, 17, 49) + dr_sb(b, 18, 46) + dr_sb(b, 19, 98) + dr_sb(b, 20, 105) + dr_sb(b, 21, 110) + dr_sb(b, 22, 0) in
+  b + (u & 0);
+
+effect(mmap, read) fn dr_read_exact_step(acc:int, _i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let fd = buf_u64(cfg, 0) in
+    let buf = buf_u64(cfg, 8) in
+    let pos = buf_u64(cfg, 16) in
+    let want = buf_u64(cfg, 24) in
+    pos >= want ? 1 : (
+      let rem = want - pos in
+      let chunk = rem > 65536 ? 65536 : rem in
+      let n = sys_read(fd, buf + pos, chunk) in
+      n <= 0 ? -1 : (
+        let u = buf_set_u64(cfg, 16, pos + n) in
+        0 + (u & 0)
+      )
+    )
+  );
+
+effect(mmap, read) fn dr_read_exact(fd:int, buf:int, want:int, cfg:int) -> int =
+  let u0 = buf_set_u64(cfg, 0, fd) + buf_set_u64(cfg, 8, buf) +
+           buf_set_u64(cfg, 16, 0) + buf_set_u64(cfg, 24, want) in
+  let r = iterate(dr_read_exact_step, 32, 0, cfg) in
+  (r == 1 && buf_u64(cfg, 16) == want) ? 1 + (u0 & 0) : 0 + (u0 & 0);
+
+effect(mmap, write) fn dr_write_exact_step(acc:int, _i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let fd = buf_u64(cfg, 0) in
+    let buf = buf_u64(cfg, 8) in
+    let pos = buf_u64(cfg, 16) in
+    let want = buf_u64(cfg, 24) in
+    pos >= want ? 1 : (
+      let rem = want - pos in
+      let chunk = rem > 65536 ? 65536 : rem in
+      let n = sys_write(fd, buf + pos, chunk) in
+      n <= 0 ? -1 : (
+        let u = buf_set_u64(cfg, 16, pos + n) in
+        0 + (u & 0)
+      )
+    )
+  );
+
+effect(mmap, write) fn dr_write_exact(fd:int, buf:int, want:int, cfg:int) -> int =
+  let u0 = buf_set_u64(cfg, 0, fd) + buf_set_u64(cfg, 8, buf) +
+           buf_set_u64(cfg, 16, 0) + buf_set_u64(cfg, 24, want) in
+  let r = iterate(dr_write_exact_step, 32, 0, cfg) in
+  (r == 1 && buf_u64(cfg, 16) == want) ? 1 + (u0 & 0) : 0 + (u0 & 0);
+
+effect(mmap, fs_ro, openat, read, close) fn dr_cache_load(cpath:int, an:int, th:int, htab:int, mtab:int, hdr:int, cfg:int) -> int =
+  let fd = sys_openat(0 - 100, cpath, 0, 0) in
+  fd < 0 ? 0 : (
+    let ok0 = dr_read_exact(fd, hdr, 32, cfg) in
+    let mc = (ok0 == 1 &&
+              buf_u64(hdr, 0) == 13889324169057095 &&
+              buf_u64(hdr, 8) == an &&
+              buf_u64(hdr, 16) == th &&
+              buf_u64(hdr, 24) > 0 &&
+              buf_u64(hdr, 24) <= 250) ? buf_u64(hdr, 24) : 0 in
+    let ok1 = mc > 0 ? dr_read_exact(fd, htab, 524288, cfg) : 0 in
+    let ok2 = ok1 == 1 ? dr_read_exact(fd, mtab, 8000, cfg) : 0 in
+    let cl = sys_close(fd) in
+    ok2 == 1 ? mc + (cl & 0) : 0 + (cl & 0)
+  );
+
+effect(mmap, fs_rw, openat, write, close) fn dr_cache_save(cpath:int, an:int, th:int, mc:int, htab:int, mtab:int, hdr:int, cfg:int) -> int =
+  mc <= 0 || mc > 250 ? 0 : (
+    let fd = sys_openat(0 - 100, cpath, 577, 420) in
+    fd < 0 ? 0 : (
+      let u0 = buf_set_u64(hdr, 0, 13889324169057095) +
+               buf_set_u64(hdr, 8, an) +
+               buf_set_u64(hdr, 16, th) +
+               buf_set_u64(hdr, 24, mc) in
+      let ok0 = dr_write_exact(fd, hdr, 32, cfg) in
+      let ok1 = ok0 == 1 ? dr_write_exact(fd, htab, 524288, cfg) : 0 in
+      let ok2 = ok1 == 1 ? dr_write_exact(fd, mtab, 8000, cfg) : 0 in
+      let cl = sys_close(fd) in
+      ok2 + ((u0 + cl) & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
@@ -426,11 +520,20 @@ fn main() -> int =
       let scfg = mem + 32768 in
       let mc = an > 0 ? (
         let abuf = buf_u64(atl_cfg, 8) in
-        let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
-                 buf_set_u64(icfg, 16, 0) + buf_set_u64(icfg, 24, htab) +
-                 buf_set_u64(icfg, 32, mtab) + buf_set_u64(icfg, 40, 0) in
-        let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) in
-        let mc_val = buf_u64(icfg, 40) in
+        let cpath = dr_cache_path(mem + 49152) in
+        let chdr = mem + 49216 in
+        let ccfg = mem + 49280 in
+        let th = dr_fnv64_fast(abuf, an) in
+        let mc_cached = dr_cache_load(cpath, an, th, htab, mtab, chdr, ccfg) in
+        let mc_val = mc_cached > 0 ? mc_cached : (
+          let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
+                   buf_set_u64(icfg, 16, 0) + buf_set_u64(icfg, 24, htab) +
+                   buf_set_u64(icfg, 32, mtab) + buf_set_u64(icfg, 40, 0) in
+          let up = iterate(dr_parse_atlas_step, 65536, 0, icfg) in
+          let m = buf_u64(icfg, 40) in
+          let sv = dr_cache_save(cpath, an, th, m, htab, mtab, chdr, ccfg) in
+          m + ((ui + up + sv) & 0)
+        ) in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, abuf) +
                  buf_set_u64(scfg, 32, htab) + buf_set_u64(scfg, 40, mtab) +
@@ -438,7 +541,7 @@ fn main() -> int =
                  buf_set_u64(scfg, 56, 0) +
                  buf_set_u64(scfg, 64, 0) in
         let ux = iterate(dr_scan_src_step, n + 1, 0, scfg) in
-        mc_val + ((ui + up + us + ux) & 0)
+        mc_val + ((us + ux) & 0)
       ) : 0 in
       let ndeps = mc > 0 ? iterate(dr_count_used_step, mc, 0, mtab) : 0 in
       let ob = mem + 655360 in
