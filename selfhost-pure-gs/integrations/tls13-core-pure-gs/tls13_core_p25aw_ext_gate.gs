@@ -1093,8 +1093,67 @@ fn run_g65b(s:ints) -> ints =
   // 1288: valid zero-age ticket with zero lifetime (0 <= 0) -> 0
   acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 0, 0)==0) ? 1 : 0);
 
+
+// certificate_status / OCSP stapling validity & ordering (RFC 6961, RFC 8446 §4.4.2.1)
+fn p25bp_ocsp_staple_alert(cert_idx_ok:int, status:int, this_upd:int, next_upd:int, now_ts:int, sig_ok:int) -> int =
+  (cert_idx_ok == 0) ? 47 :
+  (status == 1) ? 44 :
+  (status != 0) ? 113 :
+  (this_upd > next_upd || now_ts < this_upd || now_ts > next_upd || sig_ok == 0) ? 113 : 0;
+
+// signed_certificate_timestamp (CT) validity & ordering (RFC 6962)
+fn p25bp_ct_sct_alert(sct_ver:int, sct_ts:int, now_ts:int, cert_not_before:int, sig_ok:int, log_trusted:int) -> int =
+  (sct_ver != 0) ? 110 :
+  (log_trusted == 0) ? 48 :
+  (sct_ts > now_ts || sct_ts < cert_not_before) ? 47 :
+  (sig_ok == 0) ? 51 : 0;
+
+fn run_g66a(s:ints) -> ints =
+  // 1289: valid OCSP good(0) within [1000, 2000] at now=1500
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 1500, 1)==0) ? 1 : 0) in
+  // 1290: valid boundary now == this_upd and now == next_upd
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 1000, 1)==0 && p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 2000, 1)==0) ? 1 : 0) in
+  // 1291: OCSP response for wrong cert in chain -> illegal_parameter (47)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(0, 0, 1000, 2000, 1500, 1)==47) ? 1 : 0) in
+  // 1292: OCSP status=revoked(1) -> certificate_revoked (44)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 1, 1000, 2000, 1500, 1)==44) ? 1 : 0) in
+  // 1293: OCSP status=unknown(2) or malformed(9) -> bad_certificate_status_response (113)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 2, 1000, 2000, 1500, 1)==113 && p25bp_ocsp_staple_alert(1, 9, 1000, 2000, 1500, 1)==113) ? 1 : 0) in
+  // 1294: inverted validity interval (this_upd > next_upd) -> bad_certificate_status_response (113)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 2001, 2000, 2000, 1)==113) ? 1 : 0) in
+  // 1295: not yet valid OCSP (now < this_upd) -> bad_certificate_status_response (113)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 999, 1)==113) ? 1 : 0) in
+  // 1296: expired/stale OCSP (now > next_upd) -> bad_certificate_status_response (113)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 2001, 1)==113) ? 1 : 0) in
+  // 1297: invalid OCSP responder signature -> bad_certificate_status_response (113)
+  let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 1500, 0)==113) ? 1 : 0) in
+  // 1298: cert_idx_ok=0 takes precedence over revoked/expired -> illegal_parameter (47)
+  acc(s, 123, (p25bp_ocsp_staple_alert(0, 1, 2000, 1000, 3000, 0)==47) ? 1 : 0);
+
+fn run_g66b(s:ints) -> ints =
+  // 1299: valid CT v1(0) SCT with not_before=500 <= sct_ts=1000 <= now=1500
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 1000, 1500, 500, 1, 1)==0) ? 1 : 0) in
+  // 1300: valid boundary sct_ts == cert_not_before and sct_ts == now
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 500, 1500, 500, 1, 1)==0 && p25bp_ct_sct_alert(0, 1500, 1500, 500, 1, 1)==0) ? 1 : 0) in
+  // 1301: unsupported SCT version (1, 2) -> unsupported_extension (110)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(1, 1000, 1500, 500, 1, 1)==110 && p25bp_ct_sct_alert(2, 1000, 1500, 500, 1, 1)==110) ? 1 : 0) in
+  // 1302: untrusted CT log -> unknown_ca (48)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 1000, 1500, 500, 1, 0)==48) ? 1 : 0) in
+  // 1303: future SCT timestamp (1501 > 1500) -> illegal_parameter (47)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 1501, 1500, 500, 1, 1)==47) ? 1 : 0) in
+  // 1304: SCT predates certificate notBefore (499 < 500) -> illegal_parameter (47)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 499, 1500, 500, 1, 1)==47) ? 1 : 0) in
+  // 1305: invalid SCT log signature -> decrypt_error (51)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 1000, 1500, 500, 0, 1)==51) ? 1 : 0) in
+  // 1306: version check precedes untrusted/future/sig errors -> unsupported_extension (110)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(1, 9999, 1500, 500, 0, 0)==110) ? 1 : 0) in
+  // 1307: untrusted log precedes timestamp/sig errors -> unknown_ca (48)
+  let s = acc(s, 123, (p25bp_ct_sct_alert(0, 9999, 1500, 500, 0, 0)==48) ? 1 : 0) in
+  // 1308: timestamp ordering precedes sig error -> illegal_parameter (47)
+  acc(s, 123, (p25bp_ct_sct_alert(0, 499, 1500, 500, 0, 1)==47) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 360), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 380), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -1114,5 +1173,6 @@ fn main(s:ints) -> ints =
   let s = run_g63b(run_g63a(s)) in
   let s = run_g64b(run_g64a(s)) in
   let s = run_g65b(run_g65a(s)) in
-  let all_ok = (rd(s, 1) == 360 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1) ? 1 : 0 in
+  let s = run_g66b(run_g66a(s)) in
+  let all_ok = (rd(s, 1) == 380 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
