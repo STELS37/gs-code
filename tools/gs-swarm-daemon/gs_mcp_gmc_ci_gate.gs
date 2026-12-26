@@ -58,7 +58,9 @@ fn mode_id(p:int) -> int =
   // "gsd1-persist"
   (ub(p, 0) == 103 && ub(p, 1) == 115 && ub(p, 2) == 100 && ub(p, 3) == 49 && ub(p, 4) == 45 && ub(p, 5) == 112 && ub(p, 6) == 101 && ub(p, 7) == 114 && ub(p, 8) == 115 && ub(p, 9) == 105 && ub(p, 10) == 115 && ub(p, 11) == 116 && ub(p, 12) == 0) ? 2 :
   // "stress"
-  (ub(p, 0) == 115 && ub(p, 1) == 116 && ub(p, 2) == 114 && ub(p, 3) == 101 && ub(p, 4) == 115 && ub(p, 5) == 115 && ub(p, 6) == 0) ? 3 : 0;
+  (ub(p, 0) == 115 && ub(p, 1) == 116 && ub(p, 2) == 114 && ub(p, 3) == 101 && ub(p, 4) == 115 && ub(p, 5) == 115 && ub(p, 6) == 0) ? 3 :
+  // "mcp-handshake"
+  (ub(p, 0) == 109 && ub(p, 1) == 99 && ub(p, 2) == 112 && ub(p, 3) == 45 && ub(p, 4) == 104 && ub(p, 5) == 97 && ub(p, 6) == 110 && ub(p, 7) == 100 && ub(p, 8) == 115 && ub(p, 9) == 104 && ub(p, 10) == 97 && ub(p, 11) == 107 && ub(p, 12) == 101 && ub(p, 13) == 0) ? 4 : 0;
 
 fn put_gmc_path(b:int) -> int =
   let o = 0 in
@@ -1133,6 +1135,107 @@ fn run_stress(mem:int) -> int =
   ok_r != 1 ? fx_exit(1) :
   run_stress_dag_q(mem, base, blen, ctx);
 
+
+// === V46: mcp-handshake mode (monolithic gs_mcp_stdio.elf contract) ===
+
+fn put_usr_mcp_path(b:int) -> int =
+  let o = 0 in
+  let o = p8(b, o, 47, 117, 115, 114, 47, 108, 111, 99) in
+  let o = p8(b, o, 97, 108, 47, 108, 105, 98, 101, 120) in
+  let o = p8(b, o, 101, 99, 47, 103, 115, 47, 103, 115) in
+  let o = p8(b, o, 95, 109, 99, 112, 95, 115, 116, 100) in
+  let o = p1(b, o, 105) in
+  let o = p1(b, o, 111) in
+  let o = p1(b, o, 46) in
+  let o = p1(b, o, 101) in
+  let o = p1(b, o, 108) in
+  let o = p1(b, o, 102) in
+  pz(b, o);
+
+fn put_req_mcp_handshake(b:int, o:int) -> int =
+  // {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n
+  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
+  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = p8(b, o, 58, 34, 105, 110, 105, 116, 105, 97) in
+  let o = p8(b, o, 108, 105, 122, 101, 34, 44, 34, 112) in
+  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = p1(b, o, 125) in let o = p1(b, o, 125) in let o = p1(b, o, 10) in
+  // {"jsonrpc":"2.0","id":2,"method":"ping","params":{}}\n
+  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 50, 44) in
+  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = p8(b, o, 58, 34, 112, 105, 110, 103, 34, 44) in
+  let o = p8(b, o, 34, 112, 97, 114, 97, 109, 115, 34) in
+  let o = p1(b, o, 58) in let o = p1(b, o, 123) in let o = p1(b, o, 125) in
+  let o = p1(b, o, 125) in let o = p1(b, o, 10) in
+  // {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gsd_status","arguments":{}}}\n
+  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 51, 44) in
+  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
+  let o = p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
+  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
+  let o = p8(b, o, 103, 115, 100, 95, 115, 116, 97, 116) in
+  let o = p8(b, o, 117, 115, 34, 44, 34, 97, 114, 103) in
+  let o = p8(b, o, 117, 109, 101, 110, 116, 115, 34, 58) in
+  let o = p1(b, o, 123) in let o = p1(b, o, 125) in
+  let o = p1(b, o, 125) in let o = p1(b, o, 125) in let o = p1(b, o, 10) in
+  o;
+
+fn put_pat_id_n(b:int, d:int) -> int =
+  let o = 0 in
+  let o = p1(b, o, 34) in let o = p1(b, o, 105) in let o = p1(b, o, 100) in
+  let o = p1(b, o, 34) in let o = p1(b, o, 58) in let o = p1(b, o, d) in
+  o;
+
+fn put_msg_hs_ok(b:int, o:int) -> int =
+  let o = p8(b, o, 77, 67, 80, 95, 72, 65, 78, 68) in
+  let o = p8(b, o, 83, 72, 65, 75, 69, 61, 80, 65) in
+  let o = p1(b, o, 83) in let o = p1(b, o, 83) in let o = p1(b, o, 10) in
+  o;
+
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
+fn run_mcp_handshake(mem:int, target:int) -> int =
+  let argv = mem + 1024 in
+  let envp = mem + 1088 in
+  let req = mem + 4096 in
+  let out = mem + 8192 in
+  let p1b = mem + 73728 in
+  let p2b = mem + 73792 in
+  let p3b = mem + 73856 in
+  let p4b = mem + 73920 in
+  let ctx = mem + 74000 in
+  let msg = mem + 74200 in
+  let _v0 = put64(argv, 0, target) in
+  let _v1 = put64(argv, 8, 0) in
+  let _e0 = put64(envp, 0, 0) in
+  let _d = (_v0 + _v1 + _e0) & 0 in
+  let rlen = put_req_mcp_handshake(req, 0) in
+  let olen = run_child(target, argv + _d, envp, req, rlen, out, 65536, mem) in
+  olen <= 0 ? fx_exit(1) :
+  let nuls = count_nuls(out, olen) in
+  let l1 = put_pat_id_n(p1b, 49) in
+  let l2 = put_pat_id_n(p2b, 50) in
+  let l3 = put_pat_id_n(p3b, 51) in
+  let l4 = put_pat_gsd_sock(p4b) in
+  let ok = (nuls == 0 && count_sub(out, olen, p1b, l1, ctx) >= 1 && count_sub(out, olen, p2b, l2, ctx) >= 1 && count_sub(out, olen, p3b, l3, ctx) >= 1 && count_sub(out, olen, p4b, l4, ctx) >= 1) ? 1 : 0 in
+  ok == 1 ?
+    let mlen = put_msg_hs_ok(msg, 0) in
+    let _wr = fx_write(1, msg, mlen) in
+    fx_exit(0 + (_wr & 0))
+  : fx_exit(1);
+
+effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
+fn dispatch_h(ac:int, mem:int) -> int =
+  let _t = put_usr_mcp_path(mem) in
+  let target = ac == 3 ? cli_argv_ptr(2) : (mem + (_t & 0)) in
+  run_mcp_handshake(mem, target);
+
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp)
 fn dispatch_s(ac:int, mem:int) -> int =
   let _t = put_gmc_path(mem) in
@@ -1152,4 +1255,4 @@ fn main() -> int =
   let m = mode_id(cli_argv_ptr(1)) in
   m == 0 ? fx_exit(2) :
   let mem = fx_mmap(131072) in
-  m == 1 ? dispatch_s(ac, mem) : m == 2 ? dispatch_g(ac, mem) : run_stress(mem);
+  m == 1 ? dispatch_s(ac, mem) : m == 2 ? dispatch_g(ac, mem) : m == 3 ? run_stress(mem) : dispatch_h(ac, mem);
