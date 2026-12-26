@@ -3101,16 +3101,16 @@ fn v24_kv(s:ints, id:int, now_ts:int, exp_ts:int, is_tomb:int, read_ts:int, snap
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 478, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 498, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 478 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 498 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 510 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 530 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 510), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 530), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 25) in
+  let s0 = he_zero_range(s, 7936, 26) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -3277,4 +3277,28 @@ fn main(s:ints) -> ints =
     508, 100, 0, 1, 50, 40, -1),
     509, 100, 0, 0, 39, 40, -2),
     510, -1, 200, 0, 50, 40, -3) in
-  finish(s44);
+  let s45 = v24_http(v24_http(v24_http(v24_http(v24_http(s44,
+    511, 1, 1, 0, 0, 0, 400),
+    512, 1, 1, 1, 0, 1, 201),
+    513, 0, 2, 0, 0, 1, 400),
+    514, 0, 0, 0, 0, 1, 200),
+    515, 0, 0, 1, 1, 1, 400) in
+  let s46 = v21_cors(v22_http(v22_http(v23_http(v23_http(s45,
+    516, 1, 0, 1, 1, 1, 400),
+    517, 1, 1, 0, 0, 0, 1),
+    518, 1, 1, 0, 1, 1, 400),
+    519, 1, 1, 1, 0, 0, 400),
+    520, 0, 1, 2, 0, 0, 200) in
+  let s47 = v24_kv(v24_kv(v24_kv(v24_kv(v24_kv(s46,
+    521, 100, 101, 0, 40, 40, 0),
+    522, 100, 99, 0, 50, 40, -1),
+    523, 100, 0, 0, -1, 40, -3),
+    524, 100, 0, 0, 50, -1, -3),
+    525, 100, 50, 1, 30, 40, -2) in
+  let s48 = v21_rep(v22_kv(v22_kv(v23_kv(v23_kv(s47,
+    526, 0, 0, 1, 0, 0, 0),
+    527, 10, 20, 0, 0, 0, -2),
+    528, 0, 0, 0, 0, 0, 0),
+    529, 5, 5, 100, 100, 100, 0),
+    530, 1, 1, 0, 0, 1, 0) in
+  finish(s48);
