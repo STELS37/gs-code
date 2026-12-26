@@ -123,12 +123,99 @@ sha256_stdin() {
   fi
 }
 
-toolchain_fp() {
+TC_FP_CACHE="${GS_RUN_TC_FP_CACHE:-$CACHE_DIR/tc_fp.cache}"
+VERIFY_TOOLCHAIN="${GS_RUN_VERIFY_TOOLCHAIN:-0}"
+
+is_sha256_hex() {
+  _h="$1"
+  [ "${#_h}" -eq 64 ] || return 1
+  case "$_h" in
+    *[!0-9a-f]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+toolchain_fp_raw() {
   if [ -x "$SHA256_ELF" ]; then
-    "$SHA256_ELF" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin
+    "$SHA256_ELF" "$@" | sha256_stdin
   else
-    sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin
+    sha256sum "$@" | sha256_stdin
   fi
+}
+
+toolchain_manifest() {
+  stat -c '%n|%.9Y|%s' "$@" 2>/dev/null
+}
+
+write_tc_fp_cache() {
+  _fp="$1"
+  _mf="$2"
+  _tmp_tc=$(mktemp_cmd "$TMP_DIR/tcfp.XXXXXX")
+  {
+    printf 'v1 %s\n' "$_fp"
+    printf '%s\n' "$_mf"
+  } > "$_tmp_tc" && fs_ops mv -f "$_tmp_tc" "$TC_FP_CACHE"
+}
+
+toolchain_fp() {
+  set -- "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32
+  _live_mf=$(toolchain_manifest "$@") || {
+    echo "ERR: failed to stat toolchain files for TC_FP manifest" >&2
+    return 1
+  }
+  _cached_ok=0
+  _cached_fp=""
+  _cached_mf=""
+  if [ -f "$TC_FP_CACHE" ]; then
+    IFS= read -r _hdr < "$TC_FP_CACHE" || _hdr=""
+    case "$_hdr" in
+      'v1 '*)
+        _cached_fp=${_hdr#v1 }
+        if ! is_sha256_hex "$_cached_fp"; then
+          echo "ERR: corrupt TC_FP cache header in $TC_FP_CACHE (fail-closed)" >&2
+          return 1
+        fi
+        _cached_mf=$(tail -n +2 "$TC_FP_CACHE" 2>/dev/null) || _cached_mf=""
+        if [ -z "$_cached_mf" ]; then
+          echo "ERR: corrupt TC_FP cache manifest in $TC_FP_CACHE (fail-closed)" >&2
+          return 1
+        fi
+        _cached_ok=1
+        ;;
+      *)
+        echo "ERR: corrupt TC_FP cache format in $TC_FP_CACHE (fail-closed)" >&2
+        return 1
+        ;;
+    esac
+  fi
+
+  if [ "$VERIFY_TOOLCHAIN" = "1" ]; then
+    _fresh_fp=$(toolchain_fp_raw "$@") || return 1
+    if ! is_sha256_hex "$_fresh_fp"; then
+      echo "ERR: failed to compute toolchain SHA-256 fingerprint (fail-closed)" >&2
+      return 1
+    fi
+    if [ "$_cached_ok" = "1" ] && [ "$_cached_mf" = "$_live_mf" ] && [ "$_cached_fp" != "$_fresh_fp" ]; then
+      echo "ERR: TC_FP cache mismatch in $TC_FP_CACHE (cached=$_cached_fp fresh=$_fresh_fp; fail-closed)" >&2
+      return 1
+    fi
+    write_tc_fp_cache "$_fresh_fp" "$_live_mf" || return 1
+    printf '%s\n' "$_fresh_fp"
+    return 0
+  fi
+
+  if [ "$_cached_ok" = "1" ] && [ "$_cached_mf" = "$_live_mf" ]; then
+    printf '%s\n' "$_cached_fp"
+    return 0
+  fi
+
+  _fresh_fp=$(toolchain_fp_raw "$@") || return 1
+  if ! is_sha256_hex "$_fresh_fp"; then
+    echo "ERR: failed to compute toolchain SHA-256 fingerprint (fail-closed)" >&2
+    return 1
+  fi
+  write_tc_fp_cache "$_fresh_fp" "$_live_mf" || return 1
+  printf '%s\n' "$_fresh_fp"
 }
 
 pack_i64() {
@@ -250,7 +337,7 @@ resolve_app_elf() {
   fs_ops rm -f "$snap"
 }
 
-USAGE_LINE="Usage: scripts/gs-run.sh [--json] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_args...] | --list | --smoke | --bench [N] | --help (hint: compiled ELFs take packed i64 LE stdin; pass decimal ints here)"
+USAGE_LINE="Usage: scripts/gs-run.sh [--json] [--no-sandbox] [--verify-toolchain] [--batch] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_args...] | --list | --smoke | --bench [N] | --help (hint: compiled ELFs take packed i64 LE stdin; pass decimal ints here)"
 
 is_i64() {
   case "$1" in
@@ -288,6 +375,15 @@ fi
 if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
   echo "$USAGE_LINE"
   exit 0
+fi
+
+if [ "$1" = "--verify-toolchain" ]; then
+  VERIFY_TOOLCHAIN=1
+  shift
+  if [ $# -lt 1 ]; then
+    echo "$USAGE_LINE" >&2
+    exit 2
+  fi
 fi
 
 case "$1" in
@@ -380,6 +476,7 @@ fi
 
 OUT_JSON=0
 FIELDS_SPEC=""
+BATCH_MODE=0
 SANDBOX_MODE=1
 run_app_elf() {
   if [ "$SANDBOX_MODE" = "1" ] && [ -x "$SEED_BIN" ]; then
@@ -396,6 +493,14 @@ while [ $# -gt 0 ]; do
       ;;
     --no-sandbox)
       SANDBOX_MODE=0
+      shift
+      ;;
+    --verify-toolchain)
+      VERIFY_TOOLCHAIN=1
+      shift
+      ;;
+    --batch)
+      BATCH_MODE=1
       shift
       ;;
     --fields)
@@ -463,6 +568,96 @@ case "$APP" in
     resolve_app_elf "$GS_FILE"
     ;;
 esac
+
+if [ "$BATCH_MODE" = "1" ]; then
+  if [ $# -gt 0 ]; then
+    echo "ERR: --batch reads space-separated decimal i64 args per line from stdin (do not pass positional args)." >&2
+    exit 2
+  fi
+  if [ -n "$FIELDS_SPEC" ]; then
+    if [ "$RES_SCALARS" -lt 1 ]; then
+      echo "ERR: --fields requires target ABI with at least 1 scalar (out_op selector)" >&2
+      exit 2
+    fi
+    _batch_base_max=$((RES_SCALARS - 1))
+  else
+    _batch_base_max="$RES_SCALARS"
+  fi
+  TMP_IN="$TMP_DIR/batch_in.bin"
+  _line_no=0
+  while IFS= read -r _bline || [ -n "$_bline" ]; do
+    _line_no=$((_line_no + 1))
+    # Trim leading/trailing whitespace
+    _bline=${_bline#"${_bline%%[![:space:]]*}"}
+    _bline=${_bline%"${_bline##*[![:space:]]}"}
+    case "$_bline" in
+      ''|'#'*) continue ;;
+    esac
+    # Validate and collect args
+    _b_args=""
+    _b_json_args=""
+    _b_cnt=0
+    # shellcheck disable=SC2086
+    for _tok in $_bline; do
+      if ! is_i64 "$_tok"; then
+        echo "ERR: --batch line $_line_no invalid decimal i64 arg '$_tok'. Hint: each line must contain space-separated decimal ints." >&2
+        exit 2
+      fi
+      if [ "$_b_cnt" -lt "$_batch_base_max" ]; then
+        _b_args="$_b_args $_tok"
+        if [ -n "$_b_json_args" ]; then _b_json_args="$_b_json_args,$_tok"; else _b_json_args="$_tok"; fi
+        _b_cnt=$((_b_cnt + 1))
+      fi
+    done
+    while [ "$_b_cnt" -lt "$_batch_base_max" ]; do
+      _b_args="$_b_args 0"
+      if [ -n "$_b_json_args" ]; then _b_json_args="$_b_json_args,0"; else _b_json_args="0"; fi
+      _b_cnt=$((_b_cnt + 1))
+    done
+    if [ -n "$FIELDS_SPEC" ]; then
+      _b_fields_json=""
+      _b_fields_txt=""
+      _b_fidx=0
+      _b_rem="$FIELDS_SPEC"
+      while :; do
+        case "$_b_rem" in
+          *,*) _b_fk=${_b_rem%%,*}; _b_rem=${_b_rem#*,}; _b_more=1 ;;
+          *) _b_fk="$_b_rem"; _b_rem=""; _b_more=0 ;;
+        esac
+        if [ -z "$_b_fk" ]; then
+          echo "ERR: --fields contains an empty field name; use comma-separated names (e.g. status,total,rem)" >&2
+          exit 2
+        fi
+        # shellcheck disable=SC2086
+        pack_i64 $_b_args "$_b_fidx" > "$TMP_IN"
+        _b_val=$(run_app_elf "$RES_ELF" < "$TMP_IN" | unpack_i64)
+        if [ "$OUT_JSON" = "1" ]; then
+          _b_ek=$(json_escape "$_b_fk")
+          if [ -n "$_b_fields_json" ]; then _b_fields_json="$_b_fields_json,\"$_b_ek\":$_b_val"; else _b_fields_json="\"$_b_ek\":$_b_val"; fi
+        else
+          if [ -n "$_b_fields_txt" ]; then _b_fields_txt="$_b_fields_txt $_b_fk=$_b_val"; else _b_fields_txt="$_b_fk=$_b_val"; fi
+        fi
+        _b_fidx=$((_b_fidx + 1))
+        [ "$_b_more" = "1" ] || break
+      done
+      if [ "$OUT_JSON" = "1" ]; then
+        printf '{"line":%s,"base_args":[%s],"fields":{%s},"rc":0}\n' "$_line_no" "$_b_json_args" "$_b_fields_json"
+      else
+        printf '%s\n' "$_b_fields_txt"
+      fi
+    else
+      # shellcheck disable=SC2086
+      if [ -n "$_b_args" ]; then pack_i64 $_b_args > "$TMP_IN"; else : > "$TMP_IN"; fi
+      _b_val=$(run_app_elf "$RES_ELF" < "$TMP_IN" | unpack_i64)
+      if [ "$OUT_JSON" = "1" ]; then
+        printf '{"line":%s,"args":[%s],"result":%s,"rc":0}\n' "$_line_no" "$_b_json_args" "$_b_val"
+      else
+        printf '%s\n' "$_b_val"
+      fi
+    fi
+  done
+  exit 0
+fi
 
 # Validate all positional arguments as decimal i64 values
 RAW_ARG_COUNT=$#

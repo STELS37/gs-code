@@ -86,3 +86,46 @@ Measured side-by-side on the same host/HEAD (`51131bca9064`), comparing the pre-
 
 - `scripts/gs-run.sh` remains `#!/bin/sh`, mode `0755`, pure POSIX; binary `i64 LE` stdin/stdout ABI unchanged.
 - Zero new `.elf`, zero new `.c`, zero `.bak*`/`.mcpbackup*`, zero git worktrees/feature branches, zero fenced files touched.
+
+## Fix #2: `TC_FP` Metadata-Keyed Cache + `--batch` Execution Mode (`GS-MASTER-GS-RUN-TCFP-CACHE-AND-BATCH`)
+
+**Raw JSON:** `/tmp/gs-exp1-honest-bench/results_exp1_tcfp_cache.json`
+**Tests:** `scripts/test-gs-run-tcfp-cache.py` (`GS_RUN_TCFP_CACHE_TESTS=PASS checks=8/8 cold_ms=1558.19 warm_ms=74.71 speedup=20.86x`)
+
+### Changes in `scripts/gs-run.sh` (Pure POSIX `sh`, Zero New `.c`, Zero New `.elf`)
+
+1. **Invalidation-correct `TC_FP` cache (`$CACHE_DIR/tc_fp.cache`, overridable via `GS_RUN_TC_FP_CACHE`):** Caches `v1 <64-hex-sha256>` alongside the live `stat -c '%n|%.9Y|%s'` manifest (`path|mtime_ns|size`) for `$LAUNCHER`, `$GEN_DIR/*.elf`, and `$GEN_DIR/native-record-instruction-atlas.s32`. Any byte/mtime/size/file-set change invalidates immediately and recomputes full SHA-256 atomically via `mktemp_cmd` + `fs_ops mv -f`.
+2. **Fail-closed corruption & verification:** Malformed cache headers, non-hex/short hashes, or empty manifests fail closed (`rc=1`, `ERR: corrupt TC_FP cache`). New `--verify-toolchain` (or `GS_RUN_VERIFY_TOOLCHAIN=1`) always recomputes SHA-256 and fails closed (`rc=1`, `ERR: TC_FP cache mismatch`) if the manifest matches while bytes differ (same-mtime/same-size tamper).
+3. **`--batch` stdin execution mode:** Resolves `TC_FP` and `RES_ELF` once, then reads space-separated decimal `i64` arg lines from stdin (skipping blank/`#` lines), supporting plain, `--json`, and `--fields k0,k1,...`. Invalid args or positional args fail closed (`rc=2`).
+
+### Before / After Re-Benchmark (`--no-sandbox` note below)
+
+*Note on `run_app_elf`:* `origin/main:scripts/gs-run.sh` (`91372dc61`) defaults to `$SEED_BIN --sandbox-landlock`, which the current `bootstrap/gs-seed.x86_64.elf` rejects as an unknown flag (`rc=2`). The harness below passed `--no-sandbox` for both `.gs` and `.elf` paths to measure `TC_FP` cache and `--batch` apples-to-apples without modifying the `91372dc61` Landlock policy line.
+
+#### Multi-Field Single-Record Read (Task A 5 fields + Task B 3 fields)
+
+| Runner Path | Before (`5e56a79b0ac5`, uncached `TC_FP`) | After (cached `TC_FP`) | Speedup vs Before |
+|---|---:|---:|---:|
+| Warm `.gs` (`out_op` 8-call loop) | `12,651.74 ms` (8 calls) | **`1,309.29 ms`** (8 calls) | **9.66× faster** |
+| Warm `.gs` (`--json --fields`, 2 calls) | `3,014.76 ms` (2 calls) | **`338.29 ms`** (2 calls; A `192.01`, B `146.25`) | **8.91× faster** |
+| Direct `.elf` (`--json --fields`, 2 calls) | `59.70 ms` (2 calls) | `154.97 ms` (2 calls; A `88.72`, B `66.22`) | — (same-run baseline) |
+
+#### Full 33/33 Suite (incl. Task C Buggy→Fixed Retry, 5/5 Defects Caught, 8/8 Fixed PASS)
+
+| Metric | Before (`5e56a79b0ac5`) | After (cached `TC_FP`) | Speedup / Delta |
+|---|---:|---:|---:|
+| Warm `.gs` (`gs-run.sh`, 34 grouped calls) | `51,718.59 ms` | **`5,274.86 ms`** | **9.80× faster** |
+| Warm `.gs` (`gs-run.sh --batch`, **4 calls**) | — | **`1,160.72 ms`** | **44.56× faster** (vs uncached 34-call) |
+| Direct `.elf` (`gs-run.sh`, 34 grouped calls) | `791.67 ms` | `2,252.40 ms` (same run) | — (same-run baseline) |
+| Warm `.gs` / Direct `.elf` gap | **65.3×** | **2.34×** (34 calls) / **0.52×** (`--batch` 4 calls) | **Gap closed (27.9× tighter; `--batch` beats 34-call `.elf`)** |
+| Cold prime (4 targets + initial `TC_FP`) | `7,105.31 ms` | `2,774.48 ms` | **2.56× faster** |
+| Direct `i64 LE` ELF final exec (A+B+C2) | `43.40 ms` | `107.48 ms` (same run) | — |
+
+#### Per-Task Breakdown (Cached `TC_FP` & `--batch`, same run)
+
+| Task | Warm `.gs` (grouped) | Warm `.gs --batch` (1 call) | Direct `.elf` (`gs-run.sh`) | Direct `i64 LE` ELF |
+|---|---:|---:|---:|---:|
+| Task A (`invoice`, 12/12) | `1,422.76 ms` (7 calls) | **`324.53 ms`** | `537.44 ms` (7 calls) | `22.31 ms` |
+| Task B (`policy`, 13/13) | `1,909.69 ms` (11 calls) | **`338.72 ms`** | `533.43 ms` (11 calls) | `31.15 ms` |
+| Task C buggy (`3/5`, defects caught) | `862.46 ms` (8 calls) | **`236.46 ms`** | `581.66 ms` (8 calls) | `3.74 ms` |
+| Task C fixed (`8/8`) | `1,079.94 ms` (8 calls) | **`261.01 ms`** | `599.87 ms` (8 calls) | `54.02 ms` |
