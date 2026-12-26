@@ -3146,6 +3146,43 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/sony-psv-mcr-hdr-pure-gs/sony_psv_mcr_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sony-psv-mcr-hdr-pure-gs/sony_psv_mcr_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b017acfa812df0a2f97ed3246b729a90f1d43360faa3a1a9c634626bd3341298"
 
+      - name: Verify beos-pef-app-hdr-pure-gs pure-GS gate (nw=8192, 48ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/beos-pef-app-hdr-pure-gs/beos_pef_app_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/beos-pef-app-hdr-pure-gs/beos_pef_app_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "294fd87b25b1e9b266732211cf192e98dc8007030b9f2f8930ed770efc4cef0d"
+      - name: Verify casio-fx-cat-hdr-pure-gs pure-GS gate (nw=8192, 558ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/casio-fx-cat-hdr-pure-gs/casio_fx_cat_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/casio-fx-cat-hdr-pure-gs/casio_fx_cat_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "56ec2ef2fe975e615aefb012c72f8afd73298c3fe5a0ac4ed1d6b19a5610e2ff"
+      - name: Verify dec-pdp11-rt11-dir-pure-gs pure-GS gate (nw=8192, 36ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dec-pdp11-rt11-dir-pure-gs/dec_pdp11_rt11_dir_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dec-pdp11-rt11-dir-pure-gs/dec_pdp11_rt11_dir_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f53d945069d908d88ce77ee856acacce1333e23ed5ca9baf18288d3a20ee4c1a"
+      - name: Verify dos-com-pif-hdr-pure-gs pure-GS gate (nw=8192, 92ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dos-com-pif-hdr-pure-gs/dos_com_pif_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dos-com-pif-hdr-pure-gs/dos_com_pif_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6830740d3357b2aa3cfc26572e546ebc51c6e74518103832a6d3c296fa3c9487"
+      - name: Verify mac-icns-hdr-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/mac-icns-hdr-pure-gs/mac_icns_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mac-icns-hdr-pure-gs/mac_icns_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "17720038ed3b0c0c960d482f0fa460afc61dc29de9ed763e1431b747f5f24d4f"
+      - name: Verify nokia-ngage-sis-hdr-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/nokia-ngage-sis-hdr-pure-gs/nokia_ngage_sis_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nokia-ngage-sis-hdr-pure-gs/nokia_ngage_sis_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "0f1bde8300f95603f5d75180ece1ae9b976c4f8f9bc7282c10882e4eab200c62"
+      - name: Verify novell-netware-nlm-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/novell-netware-nlm-pure-gs/novell_netware_nlm_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/novell-netware-nlm-pure-gs/novell_netware_nlm_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b987c7033769eba64b566ee0da02e8d6b428080bd34ea386fe5ee5d21d6695f7"
+      - name: Verify psion-sibo-opl-hdr-pure-gs pure-GS gate (nw=8192, 2480ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/psion-sibo-opl-hdr-pure-gs/psion_sibo_opl_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/psion-sibo-opl-hdr-pure-gs/psion_sibo_opl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "ad6732e2fab72fa17dd110811648104cd1ac4d424bc5307aebf71487780dcf03"
+      - name: Verify sgi-irix-vh-hdr-pure-gs pure-GS gate (nw=8192, 79ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/sgi-irix-vh-hdr-pure-gs/sgi_irix_vh_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sgi-irix-vh-hdr-pure-gs/sgi_irix_vh_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6b7859e2fe5f1145e2bbecb6d57a1d3171cca13a1a6811dbf83b9cc9411af5d5"
+      - name: Verify solaris-sun-vlabel-pure-gs pure-GS gate (nw=8192, 133ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/solaris-sun-vlabel-pure-gs/solaris_sun_vlabel_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/solaris-sun-vlabel-pure-gs/solaris_sun_vlabel_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "8d88a1893189040488b6b49bb0bdcfed2658e04135baa80d6bfde52a71954270"
+      - name: Verify ti-89-ti92p-hdr-pure-gs pure-GS gate (nw=4096, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ti-89-ti92p-hdr-pure-gs/ti_89_ti92p_hdr_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ti-89-ti92p-hdr-pure-gs/ti_89_ti92p_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "546508f3b23d63a5b6dd71e1a96df5c1e220c7c007ec88c704880a666d439f67"
+      - name: Verify ti-8x-var-hdr-pure-gs pure-GS gate (nw=8192, 4ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ti-8x-var-hdr-pure-gs/ti_8x_var_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ti-8x-var-hdr-pure-gs/ti_8x_var_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "ba7dfa15d9b17befe6176093f3aef60334f3878ed1d1c2cd4d5fe592626785e2"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
