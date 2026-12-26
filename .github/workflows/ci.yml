@@ -76,6 +76,21 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --no-isolate --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_worker_daemon_e2e.elf
+      - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
+        run: |
+          for _op in 395 396 397 398 399 400 401 402 403 404; do
+            grep -qF "op==$_op" src/selfhost/record-emitter.gs || { echo "S3S4_GUARD_FAIL missing op==$_op in record-emitter.gs" >&2; exit 1; }
+          done
+          grep -qF 'k==148' src/selfhost/record-projector.gs && grep -qF 'op==148' src/selfhost/record-projector.gs && grep -qF ',404)' src/selfhost/record-projector.gs || { echo "S3S4_GUARD_FAIL missing k==148/op==148/,404) in record-projector.gs" >&2; exit 1; }
+          _s4=$(wc -c < bootstrap/stages/native-record-emitter-linux.elf | tr -d ' ')
+          [ "$_s4" -le 184320 ] || { echo "S3S4_GUARD_FAIL S4=B > 184320B" >&2; exit 1; }
+          _t7=$(cat bootstrap/gs-seed.x86_64.elf bootstrap/stages/*.elf | wc -c | tr -d ' ')
+          [ "$_t7" -lt 1048576 ] || { echo "S3S4_GUARD_FAIL TOTAL_7=B >= 1048576B" >&2; exit 1; }
+      - name: Live rt_sigaction + poll + loopback accept/getsockname E2E (zero-libc)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
       - name: Guard GitHub Actions expressions integrity
         run: |
           GHA_O="$(printf '\044\173\173')"
