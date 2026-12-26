@@ -1937,6 +1937,7 @@ case "$CMD" in
       exit 2
     fi
     _sb_target="$1"
+    shift
     if [ ! -f "$_sb_target" ]; then
       echo "GS_RUN_SANDBOXED=FAIL missing=$_sb_target" >&2
       exit 1
@@ -2006,21 +2007,21 @@ case "$CMD" in
       chmod 700 "$_sb_tmp/wrap.elf"
       for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf"; do
         if [ -x "$_sb_env" ]; then
-          "$_sb_env" "$_sb_tmp/wrap.elf"
+          "$_sb_env" "$_sb_tmp/wrap.elf" "$@"
           exit $?
         fi
       done
-      "$_sb_tmp/wrap.elf"
+      "$_sb_tmp/wrap.elf" "$@"
       exit $?
     fi
     ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
     _sb_runner="$_ct_bin"
     for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf"; do
       if [ -x "$_sb_env" ]; then
-        exec "$_sb_env" "$_sb_runner" "$@"
+        exec "$_sb_env" "$_sb_runner" "$_sb_target" "$@"
       fi
     done
-    exec "$_sb_runner" "$@"
+    exec "$_sb_runner" "$_sb_target" "$@"
     ;;
   *)
     echo "Unknown command: $CMD" >&2

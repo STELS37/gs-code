@@ -138,6 +138,9 @@ effect(mmap) fn ga_a64_svc(b:int, o:int) -> int =
 effect(mmap) fn ga_a64_cbnz(b:int, o:int, rel_bytes:int) -> int =
   ga_p32(b, o, 3036676096 | (((rel_bytes >> 2) & 524287) << 5));
 
+effect(mmap) fn ga_a64_bhi(b:int, o:int, rel_bytes:int) -> int =
+  ga_p32(b, o, 1409286152 | (((rel_bytes >> 2) & 524287) << 5));
+
 effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
@@ -272,9 +275,16 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
   let j2_pos = o6 + 6 in
   let e1 = ga_b_imm(out, o6 + 7, 184, 59) in
   let e2 = ga_b_imm(out, e1, 191, 4194576) in
-  let vx4 = ga_sb(out, e2, 49) + ga_sb(out, e2+1, 246) + ga_sb(out, e2+2, 49) + ga_sb(out, e2+3, 210) +
-            ga_sb(out, e2+4, 15) + ga_sb(out, e2+5, 5) in
-  let e3 = ga_b_imm(out, e2 + 6, 191, 54) in
+  let j3_pos = e2 + 9 in
+  let vx4 = ga_sb(out, e2, 72) + ga_sb(out, e2+1, 129) + ga_sb(out, e2+2, 60) + ga_sb(out, e2+3, 36) +
+            ga_sb(out, e2+4, 0) + ga_sb(out, e2+5, 1) + ga_sb(out, e2+6, 0) + ga_sb(out, e2+7, 0) +
+            ga_sb(out, e2+8, 119) +
+            ga_sb(out, e2+10, 72) + ga_sb(out, e2+11, 141) + ga_sb(out, e2+12, 116) +
+            ga_sb(out, e2+13, 36) + ga_sb(out, e2+14, 8) +
+            ga_sb(out, e2+15, 72) + ga_sb(out, e2+16, 137) + ga_sb(out, e2+17, 62) +
+            ga_sb(out, e2+18, 49) + ga_sb(out, e2+19, 210) +
+            ga_sb(out, e2+20, 15) + ga_sb(out, e2+21, 5) in
+  let e3 = ga_b_imm(out, e2 + 22, 191, 54) in
   let e4 = ga_b_imm(out, e3, 184, 231) in
   let vx5 = ga_sb(out, e4, 15) + ga_sb(out, e4+1, 5) in
   let f0 = e4 + 2 in
@@ -282,7 +292,8 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
   let f2 = ga_b_imm(out, f1, 184, 231) in
   let vfl = ga_sb(out, f2, 15) + ga_sb(out, f2+1, 5) +
             ga_sb(out, j1_pos, f0 - (j1_pos + 1)) +
-            ga_sb(out, j2_pos, f0 - (j2_pos + 1)) in
+            ga_sb(out, j2_pos, f0 - (j2_pos + 1)) +
+            ga_sb(out, j3_pos, f0 - (j3_pos + 1)) in
   let vfp = ga_p16(out, 256, plen / 8) + ga_p64(out, 264, 4194832) in
   let vpp = iterate(ga_copy_path_dst_s, path_len, out, pbuf) in
   let vcp = iterate(ga_copy_bpf528_s, plen, out, src) in
@@ -315,8 +326,12 @@ effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:
   let e1 = ga_a64_movz(out, j2 + 4, 8, 221) in
   let e2 = ga_a64_movz(out, e1, 0, 272) in
   let e3 = ga_a64_movk(out, e2, 0, 64) in
-  let e4 = ga_a64_movz(out, e3, 1, 0) in
-  let e5 = ga_a64_movz(out, e4, 2, 0) in
+  let e3a = ga_p32(out, e3, 4181722089) in
+  let e3b = ga_p32(out, e3a, 4043571519) in
+  let j3 = e3b in
+  let e3c = ga_p32(out, j3 + 4, 2432705505) in
+  let e3d = ga_p32(out, e3c, 4177526816) in
+  let e5 = ga_a64_movz(out, e3d, 2, 0) in
   let e6 = ga_a64_svc(out, e5) in
   let e7 = ga_a64_movz(out, e6, 8, 94) in
   let e8 = ga_a64_movz(out, e7, 0, 54) in
@@ -324,7 +339,7 @@ effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:
   let f1 = ga_a64_movz(out, f0, 8, 94) in
   let f2 = ga_a64_movz(out, f1, 0, 53) in
   let f3 = ga_a64_svc(out, f2) in
-  let vj = ga_a64_cbnz(out, j1, f0 - j1) + ga_a64_cbnz(out, j2, f0 - j2) in
+  let vj = ga_a64_cbnz(out, j1, f0 - j1) + ga_a64_cbnz(out, j2, f0 - j2) + ga_a64_bhi(out, j3, f0 - j3) in
   let vfp = ga_p16(out, 256, plen / 8) + ga_p64(out, 264, 4194832) in
   let vpp = iterate(ga_copy_path_dst_s, path_len, out, pbuf) in
   let vcp = iterate(ga_copy_bpf528_s, plen, out, src) in
