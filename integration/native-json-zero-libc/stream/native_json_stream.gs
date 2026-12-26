@@ -43,25 +43,17 @@
 //     +0: obj_id (0 = empty)
 //     +8: packed (key_start << 32) | key_len
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
+
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) +
-  buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) +
-  buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 
 fn sg(b:int, o:int) -> int = rd64(b, 4194304 + o);
 fn ss(b:int, o:int, v:int) -> int = wr64(b, 4194304 + o, v);
@@ -91,12 +83,12 @@ fn dig_step(b:int, _i:int) -> int =
   let z = st != 0 ? 0 :
     (let p = sg(b, 216) in
      buf_set_byte(b, 4194816 + p, 48 + r) + ss(b, 216, p + 1) + ss(b, 224, q) + (q == 0 ? ss(b, 8, 1) : 0)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn out_u64(b:int, v:int) -> int =
   let z = ss(b, 224, v) + ss(b, 216, 0) + ss(b, 8, 0) in
-  let b1 = z != 999999999 ? iterate(dig_step, 24, b) : b in
+  let b1 = iterate(dig_step, 24, b) in
   iterate(rev_step, sg(b1, 216), b1);
 
 effect(mmap, write)
@@ -239,7 +231,7 @@ fn read_stdin_step(b:int, _k:int) -> int =
        r == (0 - 4) ? 0 : (r > 0 ? ss(b, 8, 2) : ss(b, 8, 1))) :
       (let n = sys_read(0, b + tot, 4194304 - tot) in
        n == (0 - 4) ? 0 : (n < 0 ? ss(b, 8, 2) : (n == 0 ? ss(b, 8, 1) : ss(b, 0, tot + n))))) in
-  z != 999999999 ? b : b;
+  b;
 
 // --- Skip whitespace ---
 effect(mmap)
@@ -247,7 +239,7 @@ fn skip_ws_step(b:int, _k:int) -> int =
   let p = sg(b, 16) in
   let e = sg(b, 24) in
   let z = (p < e && is_ws(buf_byte(b, p)) == 1) ? ss(b, 16, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 // --- Parse string starting at '"' ---
 effect(mmap)
@@ -295,7 +287,7 @@ fn skip_dig_step(b:int, _k:int) -> int =
   let p = sg(b, 16) in
   let e = sg(b, 24) in
   let z = (p < e && is_dig(buf_byte(b, p)) == 1) ? ss(b, 16, p + 1) : ss(b, 8, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn skip_dig_b1(b:int, _k:int) -> int = sg(b, 8) != 0 ? b : iterate(skip_dig_step, 16, b);
@@ -347,7 +339,7 @@ fn key_eq_step(b:int, i:int) -> int =
   let s1 = sg(b, 64) in
   let s2 = sg(b, 88) in
   let z = buf_byte(b, s1 + i) != buf_byte(b, s2 + i) ? ss(b, 208, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn probe_key_step(b:int, _k:int) -> int =
@@ -360,7 +352,7 @@ fn probe_key_step(b:int, _k:int) -> int =
    oid == 0 ?
      (let packed = (sg(b, 64) << 32) | sg(b, 72) in
       let z = wr64(b, off, cur_oid) + wr64(b, off + 8, packed) + ss(b, 8, 1) in
-      z != 999999999 ? b : b) :
+      b) :
    (oid != cur_oid ?
       (ss(b, 200, (slot + 1) & 32767) != 999999999 ? b : b) :
     (let packed = rd64(b, off + 8) in
@@ -369,7 +361,7 @@ fn probe_key_step(b:int, _k:int) -> int =
      kl2 != sg(b, 72) ?
        (ss(b, 200, (slot + 1) & 32767) != 999999999 ? b : b) :
      (let z0 = ss(b, 88, ks2) + ss(b, 208, 1) in
-      let b1 = z0 != 999999999 ? iterate(key_eq_step, kl2, b) : b in
+      let b1 = iterate(key_eq_step, kl2, b) in
       sg(b1, 208) == 1 ?
         (ss(b1, 152, 1) + ss(b1, 8, 2) != 999999999 ? b1 : b1) :
         (ss(b1, 200, (slot + 1) & 32767) != 999999999 ? b1 : b1)))));
@@ -389,10 +381,10 @@ fn record_key(b:int) -> int =
   let kcnt = rd64(b, foff + 16) in
   kcnt >= 4096 ? (ss(b, 32, 0 - 7) != 999999999 ? b : b) :
   (let z0 = wr64(b, foff + 16, kcnt + 1) + ss(b, 56, oid) + ss(b, 144, 2166136261) in
-   let b1 = z0 != 999999999 ? iterate(hash_key_step, sg(b, 72), b) : b in
+   let b1 = iterate(hash_key_step, sg(b, 72), b) in
    let slot0 = (sg(b1, 144) ^ (oid * 2654435761)) & 32767 in
    let z1 = ss(b1, 200, slot0) + ss(b1, 152, 0) + ss(b1, 8, 0) in
-   let b2 = z1 != 999999999 ? iterate(probe_b3, 1, b1) : b1 in
+   let b2 = iterate(probe_b3, 1, b1) in
    sg(b2, 152) == 1 ? (ss(b2, 32, 0 - 2) != 999999999 ? b2 : b2) :
    (sg(b2, 8) == 1 ? b2 : (ss(b2, 32, 0 - 6) != 999999999 ? b2 : b2)));
 
@@ -417,13 +409,13 @@ fn parse_value(b:int) -> int =
       (let oid = sg(b, 48) + 1 in
        let foff = 4198400 + d * 24 in
        let z = ss(b, 48, oid) + ss(b, 40, d + 1) + wr64(b, foff, 1) + wr64(b, foff + 8, oid) + wr64(b, foff + 16, 0) + ss(b, 16, p + 1) + ss(b, 80, 1) in
-       z != 999999999 ? b : b)) :
+       b)) :
    c == 91 ?
      (let d = sg(b, 40) in
       d >= 32 ? (ss(b, 32, 0 - 3) != 999999999 ? b : b) :
       (let foff = 4198400 + d * 24 in
        let z = ss(b, 40, d + 1) + wr64(b, foff, 2) + wr64(b, foff + 8, 0) + wr64(b, foff + 16, 0) + ss(b, 16, p + 1) + ss(b, 80, 4) in
-       z != 999999999 ? b : b)) :
+       b)) :
    c == 34 ?
      (let b1 = parse_string(b) in sg(b1, 32) != 0 ? b1 : after_value(b1)) :
    c == 116 ?
@@ -510,26 +502,26 @@ fn find_nl_step(b:int, _k:int) -> int =
   let p = sg(b, 128) in
   let t = sg(b, 0) in
   let z = (p < t && buf_byte(b, p) != 10) ? ss(b, 128, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn skip_line_ws_step(b:int, _k:int) -> int =
   let p = sg(b, 16) in
   let e = sg(b, 128) in
   let z = (p < e && is_ws(buf_byte(b, p)) == 1) ? ss(b, 16, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn ndjson_step(b:int, _k:int) -> int =
   (sg(b, 32) != 0 || sg(b, 120) >= sg(b, 0)) ? b :
   (let lstart = sg(b, 120) in
    let z0 = ss(b, 128, lstart) in
-   let b1 = z0 != 999999999 ? iterate(find_nl_step, sg(b, 0) - lstart, b) : b in
+   let b1 = iterate(find_nl_step, sg(b, 0) - lstart, b) in
    let lend = sg(b1, 128) in
    let nxt = (lend < sg(b1, 0) && buf_byte(b1, lend) == 10) ? (lend + 1) : lend in
    let lno = sg(b1, 104) + 1 in
    let z1 = ss(b1, 104, lno) + ss(b1, 16, lstart) in
-   let b2 = z1 != 999999999 ? iterate(skip_line_ws_step, lend - lstart, b1) : b1 in
+   let b2 = iterate(skip_line_ws_step, lend - lstart, b1) in
    sg(b2, 16) == lend ?
      (ss(b2, 120, nxt) != 999999999 ? b2 : b2) :
      (let rc = validate_slice(b2, lstart, lend) in
@@ -549,7 +541,7 @@ fn main() -> int =
   let is_nd = ac == 2 ? is_ndjson_flag(1) : 0 in
   (ac != 1 && is_nd != 1) ? emit_usage() :
   (let z0 = ss(b, 0, 0) + ss(b, 8, 0) + ss(b, 48, 0) in
-   let b1 = z0 != 999999999 ? iterate(read_stdin_step, 16384, b) : b in
+   let b1 = iterate(read_stdin_step, 16384, b) in
    sg(b1, 8) != 1 ? emit_stdin_limit() :
    (let len = sg(b1, 0) in
     is_nd == 0 ?
@@ -560,7 +552,7 @@ fn main() -> int =
         let w = flush_out(b2, 1) in
         w >= (0 - 1000000) ? 0 : 0)) :
       (let z1 = ss(b1, 120, 0) + ss(b1, 104, 0) + ss(b1, 112, 0) + ss(b1, 32, 0) in
-       let b2 = z1 != 999999999 ? iterate(ndjson_step, len + 1, b1) : b1 in
+       let b2 = iterate(ndjson_step, len + 1, b1) in
        sg(b2, 32) != 0 ? emit_err(b2, sg(b2, 32), sg(b2, 104), len, 1) :
        (sg(b2, 112) == 0 ? emit_err(b2, 0 - 1, 1, len, 1) :
         (let z2 = ss(b2, 96, 0) in
