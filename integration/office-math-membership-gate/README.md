@@ -194,3 +194,10 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - Guard `97`: lease-renewal TTL guard (`now_ts < lease_exp`, `ttl in [1, max_ttl]`, `new_exp == now_ts + ttl`).
   - Guard `98`: CRC/parity checksum verify (`acc == (abc_xor ^ seed) & mask`, `mask in [1, 65535]`).
   - Guard `99`: bounded queue watermark backpressure (`depth <= warn_wm` normal=0, `depth <= crit_wm` throttle=1, `> crit_wm` drop=2; `warn_wm <= crit_wm` packed in 24-bit `wm_cfg`).
+
+### MP-2s Universal Determinism Guards (`mode=23`, `>=532/532` Mutations)
+- Added `mode=23` (`om_mp2s_guard`, `om_ema_step`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(23, 3, 5, 4, 60, 64, 8, 25, 100, 200, 100, 125)` -> `0`.
+  - Guard `100`: quorum-majority commit check (`acks * 2 > total_nodes`, `1 <= total_nodes <= 100000`, `0 <= acks <= total_nodes`).
+  - Guard `101`: ring-buffer wraparound bounds (`count == (head - tail + cap) % cap`, `1 <= cap <= 1048576`).
+  - Guard `102`: bounded fixed-point EMA step (`next_ema == (alpha * sample + (scale - alpha) * prev) / scale`, `1 <= scale <= 10000`, `0 <= alpha <= scale`).
