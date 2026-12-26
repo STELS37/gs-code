@@ -3251,10 +3251,10 @@
     },
     {
       "id": "gs-dx-layer3-smoke",
-      "source": "scripts/gs",
-      "tool": "sh",
+      "source": "scripts/pure-gs/gs_dx_smoke.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "scripts/gs",
+        "scripts/pure-gs/gs_dx_smoke.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -3272,8 +3272,8 @@
       "legacy_obligations": [],
       "command": [
         "sh",
-        "scripts/gs",
-        "dx-smoke"
+        "-c",
+        "set -e; S=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_dx_smoke.elf\"; mkdir -p \"$(dirname \"$S\")\"; if [ ! -x \"$S\" ] || [ scripts/pure-gs/gs_dx_smoke.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_dx_smoke.gs \"$S.tmp\" --no-isolate --cli --regions 0 --scalars 0 && mv -f \"$S.tmp\" \"$S\"; fi; out=$(env -i PATH=\"\" \"$S\" --selftest); [ \"$out\" = \"GS_DX_SMOKE_SELFTEST=PASS\" ]; set +e; env -i PATH=\"\" \"$S\" --bogus >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 2 ]; printf \"%s\\n\" \"$out\""
       ],
       "status": "active",
       "category": "std-and-services"
