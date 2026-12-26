@@ -251,29 +251,31 @@ fn a64_cbz(rt:int, off_i:int) -> int =
   3019898880 + (off_i * 32) + rt;
 
 fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
-  let o0 = bslice_put_u32_le_ret(b, off, a64_mz(8, 167, 0)) in
-  let o1 = bslice_put_u32_le_ret(b, o0, a64_mz(0, 38, 0)) in
-  let o2 = bslice_put_u32_le_ret(b, o1, a64_mz(1, 1, 0)) in
-  let o3 = bslice_put_u32_le_ret(b, o2, a64_mz(2, 0, 0)) in
-  let o4 = bslice_put_u32_le_ret(b, o3, a64_mz(3, 0, 0)) in
-  let o5 = bslice_put_u32_le_ret(b, o4, a64_mz(4, 0, 0)) in
-  let o6 = bslice_put_u32_le_ret(b, o5, 3556769793) in
-  let o7 = bslice_put_u32_le_ret(b, o6, gasepw16_a64_cbnz(0, 13)) in
-  let o8 = bslice_put_u32_le_ret(b, o7, a64_mz(8, 277, 0)) in
-  let o9 = bslice_put_u32_le_ret(b, o8, a64_mz(0, 1, 0)) in
-  let o10 = bslice_put_u32_le_ret(b, o9, a64_mz(1, 0, 0)) in
-  let o11 = bslice_put_u32_le_ret(b, o10, a64_mz(2, fprog_va & 65535, 0)) in
-  let o12 = bslice_put_u32_le_ret(b, o11, a64_mk(2, (fprog_va >> 16) & 65535, 1)) in
-  let o13 = bslice_put_u32_le_ret(b, o12, a64_mk(2, 0, 2)) in
-  let o14 = bslice_put_u32_le_ret(b, o13, a64_mk(2, 0, 3)) in
-  let o15 = bslice_put_u32_le_ret(b, o14, 3556769793) in
-  let o16 = bslice_put_u32_le_ret(b, o15, a64_cbz(0, 7)) in
-  let o17 = bslice_put_u32_le_ret(b, o16, a64_mz(8, 94, 0)) in
-  let o18 = bslice_put_u32_le_ret(b, o17, a64_mz(0, 32, 0)) in
-  let o19 = bslice_put_u32_le_ret(b, o18, 3556769793) in
-  let o20 = bslice_put_u32_le_ret(b, o19, a64_mz(8, 94, 0)) in
-  let o21 = bslice_put_u32_le_ret(b, o20, a64_mz(0, 31, 0)) in
-  bslice_put_u32_le_ret(b, o21, 3556769793);
+  let o0 = bslice_put_u32_le_ret(b, off + 0, a64_mz(8, 167, 0)) in
+  let o1 = bslice_put_u32_le_ret(b, off + 4, a64_mz(0, 38, 0)) in
+  let o2 = bslice_put_u32_le_ret(b, off + 8, a64_mz(1, 1, 0)) in
+  let o3 = bslice_put_u32_le_ret(b, off + 12, a64_mz(2, 0, 0)) in
+  let o4 = bslice_put_u32_le_ret(b, off + 16, a64_mz(3, 0, 0)) in
+  let o5 = bslice_put_u32_le_ret(b, off + 20, a64_mz(4, 0, 0)) in
+  let o6 = bslice_put_u32_le_ret(b, off + 24, 3556769793) in
+  let o7 = bslice_put_u32_le_ret(b, off + 28, gasepw16_a64_cbnz(0, 13)) in
+  let o8 = bslice_put_u32_le_ret(b, off + 32, a64_mz(8, 277, 0)) in
+  let o9 = bslice_put_u32_le_ret(b, off + 36, a64_mz(0, 1, 0)) in
+  let o10 = bslice_put_u32_le_ret(b, off + 40, a64_mz(1, 0, 0)) in
+  let o11 = bslice_put_u32_le_ret(b, off + 44, a64_mz(2, fprog_va & 65535, 0)) in
+  let o12 = bslice_put_u32_le_ret(b, off + 48, a64_mk(2, (fprog_va >> 16) & 65535, 1)) in
+  let o13 = bslice_put_u32_le_ret(b, off + 52, a64_mk(2, 0, 2)) in
+  let o14 = bslice_put_u32_le_ret(b, off + 56, a64_mk(2, 0, 3)) in
+  let o15 = bslice_put_u32_le_ret(b, off + 60, 3556769793) in
+  let o16 = bslice_put_u32_le_ret(b, off + 64, a64_cbz(0, 7)) in
+  let o17 = bslice_put_u32_le_ret(b, off + 68, a64_mz(8, 94, 0)) in
+  let o18 = bslice_put_u32_le_ret(b, off + 72, a64_mz(0, 32, 0)) in
+  let o19 = bslice_put_u32_le_ret(b, off + 76, 3556769793) in
+  let o20 = bslice_put_u32_le_ret(b, off + 80, a64_mz(8, 94, 0)) in
+  let o21 = bslice_put_u32_le_ret(b, off + 84, a64_mz(0, 31, 0)) in
+  let o22 = bslice_put_u32_le_ret(b, off + 88, 3556769793) in
+  let z = (o0+o1+o2+o3+o4+o5+o6+o7+o8+o9+o10+o11+o12+o13+o14+o15+o16+o17+o18+o19+o20+o21+o22) & 0 in
+  off + 92 + z;
 
 effect(write, mmap)
 fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
@@ -284,10 +286,10 @@ fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
   let filt_va = 4194304 + filt_off in
   let total_sz = filt_off + n_insns * 8 in
   let p_end = write_a64_failclosed_prologue(b, 128, fprog_va) in
-  let pay0 = bslice_put_u32_le_ret(b, p_end, a64_mz(8, 94, 0)) in
-  let pay1 = bslice_put_u32_le_ret(b, pay0, a64_mz(0, probe == 0 ? 0 : 42, 0)) in
-  let pay2 = bslice_put_u32_le_ret(b, pay1, 3556769793) in
-  let s = write_ehdr_arch(b, 183) + write_phdr(b, total_sz) + pay2 +
+  let pay0 = bslice_put_u32_le_ret(b, p_end + 0, a64_mz(8, 94, 0)) in
+  let pay1 = bslice_put_u32_le_ret(b, p_end + 4, a64_mz(0, probe == 0 ? 0 : 42, 0)) in
+  let pay2 = bslice_put_u32_le_ret(b, p_end + 8, 3556769793) in
+  let s = write_ehdr_arch(b, 183) + write_phdr(b, total_sz) + pay0 + pay1 + pay2 +
           bslice_put_u64_le_ret(b, fprog_off, n_insns) + bslice_put_u64_le_ret(b, fprog_off + 8, filt_va) +
           build_bpf(b, filt_off, mask, 1, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;

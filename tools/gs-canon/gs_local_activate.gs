@@ -70,7 +70,7 @@ effect(mmap) fn rev_dig_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, 330000 + c, 48 + (acc % 10)) in
   let s1 = sset(st + (u & 0), 3, c + 1) in
   (acc / 10) + (s1 & 0);
-effect(mmap) fn emit_rev_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn bp_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = sget(st, 3) in
   let u = bp_put(st, ub(st, 330000 + (cnt - 1 - i))) in
   acc + (u & 0);
@@ -79,7 +79,7 @@ effect(mmap) fn bp_put_uint(st:int, v:int) -> int =
   let s1 = sset(st, 3, 0) in
   let r0 = iterate(rev_dig_step, 20, v, s1) in
   let cnt = sget(s1 + (r0 & 0), 3) in
-  let r1 = iterate(emit_rev_step, cnt, 0, s1) in
+  let r1 = iterate(bp_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
 effect(mmap) fn bp_put_int(st:int, v:int) -> int =
