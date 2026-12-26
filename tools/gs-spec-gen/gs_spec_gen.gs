@@ -1,3 +1,4 @@
+import "std/arena.gs"
 // Pure-GS zero-libc live-extracted <2K-token GS spec generator (Mission 3.3).
 // Reads std/manifest.tsv and tools/gs-spec-gen/gs_compiler_decl.gs directly.
 // Extracts live std/ module counts, EF_* effect lattice, and E_* diagnostic codes.
