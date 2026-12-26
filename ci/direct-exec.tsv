@@ -49,6 +49,7 @@ gs-proof-summary	default	0	.gs-cache/cas/gs_proof_summary.elf
 gs-repo-invariant-gate	default	0	.gs-cache/cas/gs_repo_invariant_gate.elf	.gs-cache/cas/.repo_files_v27.txt
 gs-schema-gate-pure-gs	default	0	.gs-cache/cas/gs_schema_gate.elf	std/manifest.tsv	bootstrap/stages/SHA256SUMS
 gs-sha256sums-elf-guard	default	0	.gs-cache/cas/gs_sha256sums_elf_guard.elf
+gs-sha256sums-moratorium-guard	default	0	.gs-cache/cas/gs_sha256sums_guard.elf
 gs-spec-drift-gate	default	0	.gs-cache/cas/gs_spec_gen.elf	--check
 gs-stage1-combined-driver	default	0	.gs-cache/cas/gs_stage1_combined_driver.elf	--diag=json
 gs-surface-v94-lsp-e2e	default	0	.gs-cache/cas/gs_lsp.elf	--self-e2e

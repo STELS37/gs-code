@@ -1,0 +1,238 @@
+// Pure-GS zero-libc SHA256SUMS moratorium guard (replaces shell git ls-tree check).
+// Walks root directory (argv[1] or ".") skipping .git and .gs-cache,
+// asserts EXACTLY 1 file named "SHA256SUMS" at "bootstrap/stages/SHA256SUMS".
+// Profile: strict default (openat, getdents64, close, write, mmap, exit_group).
+
+fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+fn wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
+fn sget(st:int, slot:int) -> int =
+  let o = slot * 8 in
+  ub(st, o) | (ub(st, o+1) << 8) | (ub(st, o+2) << 16) | (ub(st, o+3) << 24) |
+  (ub(st, o+4) << 32) | (ub(st, o+5) << 40) | (ub(st, o+6) << 48) | (ub(st, o+7) << 56);
+fn sset(st:int, slot:int, v:int) -> int =
+  let o = slot * 8 in
+  let u0 = wb(st, o, v) + wb(st, o+1, v >> 8) + wb(st, o+2, v >> 16) + wb(st, o+3, v >> 24) in
+  let u1 = wb(st, o+4, v >> 32) + wb(st, o+5, v >> 40) + wb(st, o+6, v >> 48) + wb(st, o+7, v >> 56) in
+  st + ((u0 + u1) & 0);
+
+// State layout inside mmap arena (2 MiB):
+//   0..255     : scalar slots
+//     slot 0   : stack_top (number of queued dir paths)
+//     slot 1   : found_count
+//     slot 2   : matched_expected (1 if "bootstrap/stages/SHA256SUMS")
+//     slot 3   : cur_fd
+//     slot 4   : eof_flag
+//     slot 5   : dpos
+//     slot 6   : dlen
+//     slot 7   : cur_rel_len
+//     slot 8   : entry_name_ptr
+//     slot 9   : entry_name_len
+//     slot 10  : is_root (1 if cur_rel_len == 0)
+//     slot 11  : root_len
+//     slot 12  : open_err
+//   1024..2047 : root_buf (NUL-terminated)
+//   2048..3071 : cur_rel_buf (NUL-terminated relative path from root)
+//   3072..5119 : full_path_buf (root + "/" + cur_rel + "/" + name)
+//   5120..6143 : expected path literal
+//   6144..7167 : "SHA256SUMS" literal
+//   8192..73727: getdents64 buffer (65536 B)
+//   131072..   : dir stack, 2048 slots * 512 B = 1 MiB (max path 511 B)
+
+fn cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc :
+  ub(p, i) == 0 ? (0 - 1 - i) : i;
+
+fn cstr_len(p:int) -> int =
+  let r = iterate(cstr_len_step, 512, 0, p) in
+  r < 0 ? (0 - 1 - r) : 512;
+
+fn copy_b_step(dst:int, i:int, src:int) -> int =
+  let u = wb(dst, i, ub(src, i)) in
+  dst + (u & 0);
+
+fn copy_b(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(copy_b_step, n, dst, src) & 0);
+
+fn eq_b_step(acc:int, i:int, ctx:int) -> int =
+  acc != 0 ? acc :
+  let a = sget(ctx, 0) in
+  let b = sget(ctx, 1) in
+  ub(a, i) != ub(b, i) ? 1 : 0;
+
+fn eq_b(st:int, a:int, b:int, n:int) -> int =
+  let _0 = sset(st, 20, a) in
+  let _1 = sset(st, 21, b) in
+  let r = iterate(eq_b_step, n, 0, st + 160 + ((_0 + _1) & 0)) in
+  r == 0 ? 1 : 0;
+
+fn is_dot(p:int, n:int) -> int =
+  n == 1 && ub(p, 0) == 46 ? 1 : 0;
+
+fn is_dotdot(p:int, n:int) -> int =
+  n == 2 && ub(p, 0) == 46 && ub(p, 1) == 46 ? 1 : 0;
+
+fn is_skip_dir(p:int, n:int) -> int =
+  (n == 4 && ub(p, 0) == 46 && ub(p, 1) == 103 && ub(p, 2) == 105 && ub(p, 3) == 116) ? 1 : // .git
+  (n == 9 && ub(p, 0) == 46 && ub(p, 1) == 103 && ub(p, 2) == 115 && ub(p, 3) == 45 &&
+             ub(p, 4) == 99 && ub(p, 5) == 97 && ub(p, 6) == 99 && ub(p, 7) == 104 && ub(p, 8) == 101) ? 1 : // .gs-cache
+  0;
+
+fn is_sha256sums(st:int, p:int, n:int) -> int =
+  n != 10 ? 0 : eq_b(st, p, st + 6144, 10);
+
+fn build_rel(st:int, name_ptr:int, name_len:int) -> int =
+  let rlen = sget(st, 7) in
+  let dst = st + 3072 in
+  rlen == 0 ?
+    (let _c = copy_b(dst, name_ptr, name_len) in
+     let _z = wb(dst, name_len, 0) in
+     name_len + ((_c + _z) & 0)) :
+    (let _c1 = copy_b(dst, st + 2048, rlen) in
+     let _s = wb(dst, rlen, 47) in
+     let _c2 = copy_b(dst + rlen + 1, name_ptr, name_len) in
+     let _z = wb(dst, rlen + 1 + name_len, 0) in
+     rlen + 1 + name_len + ((_c1 + _s + _c2 + _z) & 0));
+
+fn build_abs_cur(st:int) -> int =
+  let root_len = sget(st, 11) in
+  let rlen = sget(st, 7) in
+  let dst = st + 4096 in
+  let _c1 = copy_b(dst, st + 1024, root_len) in
+  rlen == 0 ?
+    (let _z = wb(dst, root_len, 0) in
+     root_len + ((_c1 + _z) & 0)) :
+    (let _s = wb(dst, root_len, 47) in
+     let _c2 = copy_b(dst + root_len + 1, st + 2048, rlen) in
+     let _z = wb(dst, root_len + 1 + rlen, 0) in
+     root_len + 1 + rlen + ((_c1 + _s + _c2 + _z) & 0));
+
+fn stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
+  let top = sget(st, 0) in
+  (top >= 2048 || rel_len >= 510) ? 0 :
+  let dst = st + 131072 + top * 512 in
+  let _c = copy_b(dst, rel_ptr, rel_len) in
+  let _z = wb(dst, rel_len, 0) in
+  sset(st, 0, top + 1 + ((_c + _z) & 0));
+
+fn dirent_step(acc:int, i:int, st:int) -> int =
+  let pos = sget(st, 5) in
+  let dlen = sget(st, 6) in
+  pos >= dlen ? acc :
+  let b = st + 8192 in
+  let reclen = ub(b, pos + 16) | (ub(b, pos + 17) << 8) in
+  reclen <= 0 ? (let _u = sset(st, 5, dlen) in acc + (_u & 0)) :
+  let dtype = ub(b, pos + 18) in
+  let nptr = b + pos + 19 in
+  let nlen = cstr_len(nptr) in
+  let _np = sset(st, 5, pos + reclen) in
+  (is_dot(nptr, nlen) == 1 || is_dotdot(nptr, nlen) == 1) ? (acc + (_np & 0)) :
+  let rel_len = build_rel(st, nptr, nlen) in
+  let rel_ptr = st + 3072 in
+  let _h =
+    dtype == 4 ?
+      (is_skip_dir(nptr, nlen) == 1 ? 0 : stack_push_rel(st, rel_ptr, rel_len)) :
+      (is_sha256sums(st, nptr, nlen) == 1 ?
+        (let fc = sget(st, 1) in
+         let _fc = sset(st, 1, fc + 1) in
+         let _me = (rel_len == 27 && eq_b(st, rel_ptr, st + 5120, 27) == 1) ? sset(st, 2, 1) : 0 in
+         (_fc + _me) & 0) : 0) in
+  acc + ((_np + _h) & 0);
+
+effect(getdents64, mmap)
+fn getdents_step(acc:int, i:int, st:int) -> int =
+  sget(st, 4) != 0 ? acc :
+  let fd = sget(st, 3) in
+  let n = sys_getdents64(fd, st + 8192, 65536) in
+  n <= 0 ? (let _u = sset(st, 4, 1) in acc + (_u & 0)) :
+  let _s0 = sset(st, 5, 0) in
+  let _s1 = sset(st, 6, n) in
+  let _lp = iterate(dirent_step, 4096, 0, st + ((_s0 + _s1) & 0)) in
+  acc + (_lp & 0);
+
+effect(openat, getdents64, close, mmap)
+fn walk_step(acc:int, i:int, st:int) -> int =
+  let top = sget(st, 0) in
+  top <= 0 ? acc :
+  let ntop = top - 1 in
+  let _st0 = sset(st, 0, ntop) in
+  let src = st + 131072 + ntop * 512 in
+  let rlen = cstr_len(src) in
+  let _cr = copy_b(st + 2048, src, rlen) in
+  let _cz = wb(st + 2048, rlen, 0) in
+  let _rl = sset(st, 7, rlen) in
+  let _ab = build_abs_cur(st + ((_st0 + _cr + _cz + _rl) & 0)) in
+  let fd = sys_openat(0 - 100, st + 4096, 65536, 0) in // O_RDONLY | O_DIRECTORY
+  fd < 0 ? (let _oe = sset(st, 12, sget(st, 12) + 1) in acc + ((_ab + _oe) & 0)) :
+  let _f0 = sset(st, 3, fd) in
+  let _f1 = sset(st, 4, 0) in
+  let _gd = iterate(getdents_step, 512, 0, st + ((_f0 + _f1) & 0)) in
+  let _cl = sys_close(fd + (_gd & 0)) in
+  acc + (_cl & 0);
+
+fn init_literals(st:int) -> int =
+  // "bootstrap/stages/SHA256SUMS" (27 bytes) at st + 5120
+  let p = st + 5120 in
+  let u0 = wb(p, 0, 98) + wb(p, 1, 111) + wb(p, 2, 111) + wb(p, 3, 116) + wb(p, 4, 115) in
+  let u1 = wb(p, 5, 116) + wb(p, 6, 114) + wb(p, 7, 97) + wb(p, 8, 112) + wb(p, 9, 47) in
+  let u2 = wb(p, 10, 115) + wb(p, 11, 116) + wb(p, 12, 97) + wb(p, 13, 103) + wb(p, 14, 101) in
+  let u3 = wb(p, 15, 115) + wb(p, 16, 47) + wb(p, 17, 83) + wb(p, 18, 72) + wb(p, 19, 65) in
+  let u4 = wb(p, 20, 50) + wb(p, 21, 53) + wb(p, 22, 54) + wb(p, 23, 83) + wb(p, 24, 85) in
+  let u5 = wb(p, 25, 77) + wb(p, 26, 83) + wb(p, 27, 0) in
+  // "SHA256SUMS" (10 bytes) at st + 6144
+  let s = st + 6144 in
+  let v0 = wb(s, 0, 83) + wb(s, 1, 72) + wb(s, 2, 65) + wb(s, 3, 50) + wb(s, 4, 53) in
+  let v1 = wb(s, 5, 54) + wb(s, 6, 83) + wb(s, 7, 85) + wb(s, 8, 77) + wb(s, 9, 83) + wb(s, 10, 0) in
+  (u0 + u1 + u2 + u3 + u4 + u5 + v0 + v1) & 0;
+
+effect(write, mmap)
+fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let cnt = sget(st, 22) in
+  let _w = wb(st + 7200, cnt, 48 + (acc % 10)) in
+  let _c = sset(st, 22, cnt + 1 + (_w & 0)) in
+  let nxt = acc / 10 in
+  nxt == 0 ? ((0 - 1) + (_c & 0)) : (nxt + (_c & 0));
+
+effect(write, mmap)
+fn put_uint_emit_step(acc:int, i:int, st:int) -> int =
+  let cnt = sget(st, 22) in
+  let _w = wb(st + 7232, i, ub(st + 7200, cnt - 1 - i)) in
+  acc + (_w & 0);
+
+effect(write, mmap)
+fn emit_count_line(st:int, fc:int) -> int =
+  let _c0 = sset(st, 22, 0) in
+  let _r = iterate(put_uint_rev_step, 20, fc, st + (_c0 & 0)) in
+  let cnt = sget(st + (_r & 0), 22) in
+  let _e = iterate(put_uint_emit_step, cnt, 0, st) in
+  let _nl = wb(st + 7232, cnt, 10) in
+  let _w1 = sys_write(1, "SHA256SUMS_COUNT=", 17) in
+  let _w2 = sys_write(1, st + 7232, cnt + 1 + ((_e + _nl + _w1) & 0)) in
+  _w2 & 0;
+
+effect(openat, getdents64, close, write, mmap, exit_group)
+fn set_root_arg(st:int) -> int =
+  let ap = cli_argv_ptr(1) in
+  let al = cstr_len(ap) in
+  let _c = copy_b(st + 1024, ap, al) in
+  let _z = wb(st + 1024, al, 0) in
+  sset(st, 11, al + ((_c + _z) & 0));
+
+fn set_root_dot(st:int) -> int =
+  let _d0 = wb(st + 1024, 0, 46) in
+  let _d1 = wb(st + 1024, 1, 0) in
+  sset(st, 11, 1 + ((_d0 + _d1) & 0));
+
+effect(openat, getdents64, close, write, mmap, exit_group)
+fn main(argc_dummy:int) -> int =
+  let st = sys_mmap_rw(2097152) in
+  let _lit = init_literals(st) in
+  let _rt = cli_argc() >= 2 ? set_root_arg(st) : set_root_dot(st) in
+  let _p0 = wb(st + 131072, 0, 0) in
+  let _p1 = sset(st, 0, 1 + ((_lit + _rt + _p0) & 0)) in
+  let _wk = iterate(walk_step, 8192, 0, st + (_p1 & 0)) in
+  let fc = sget(st + (_wk & 0), 1) in
+  let me = sget(st, 2) in
+  let _em = emit_count_line(st, fc) in
+  let rc = (fc == 1 && me == 1) ? 0 : 1 in
+  sys_exit(rc + (_em & 0));
