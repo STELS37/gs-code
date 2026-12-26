@@ -104,7 +104,7 @@ fn main() -> int =
 ```
 - **Частые ошибки и PQC-Only:**
   - Всегда проверяйте `Content-Length` / `Transfer-Encoding` через `std_http_check_framing` (защита от request smuggling).
-  - Историческая неиспользуемая константа `std_tls13_group_x25519()` (`0` живых вызовов) удалена из `std/net_tls.gs`; `std_tls13_x25519_key_share_bytes()` оставлена только из-за ссылки в `integration/suite-packs.gsbundle:155967` — **в продакшене классический `X25519` запрещён** (только **PQC-Only**: `ML-KEM-768/1024` + `ML-DSA-65/87`).
+  - Удалены 4 неиспользуемые классические константы (`0` живых вызовов) из `std/net_tls.gs`: `std_tls13_group_x25519()`, `std_tls13_sig_ecdsa_secp256r1_sha256()`, `std_tls13_sig_rsa_pss_rsae_sha256()`, `std_tls13_sig_ed25519()`; `std_tls13_x25519_key_share_bytes()` сохранена, так как вызывается внутри SHA-256-опечатанного архива `integration/suite-packs.gsbundle:155967` (`tls13_handshake_gate.gs`, `ab972116...246c`) — **в продакшене классический `X25519`/`ECDSA`/`RSA`/`Ed25519` запрещён** (только **PQC-Only**: `ML-KEM-768/1024` + `ML-DSA-65/87` + `SLH-DSA`).
 
 ## Запускаемые Layer-2 примеры (связка модулей)
 
@@ -140,6 +140,59 @@ fn main() -> int =
   0;
 ```
 
+### L2-4. Безопасная проверка путей (`std/fs_io.gs` + `std/arena.gs` из `std/kit.gs`)
+- **Команда сборки:**
+```bash
+cat std/arena.gs std/fs_io.gs example_fs.gs > /tmp/ex_fs.gs
+./bootstrap/gs-seed.x86_64.elf --det-compile /tmp/ex_fs.gs /tmp/ex_fs.elf --cli --regions 0 --scalars 0
+```
+- **Проверено:** `DET=2/2`, `zero_libc=1`, `8526 B`, `RC=0`, `sha256=1ffba6390b85511302b1e59a0854a4f135f4f68bd97d466765b7924259c7d2a4`
+```gs
+effect(mmap)
+fn put_rel(b:int) -> int =
+  // "a/b"
+  let _0 = ksb(b, 0, 97) in let _1 = ksb(b, 1, 47) in
+  let _2 = ksb(b, 2, 98) in let _3 = ksb(b, 3, 0) in
+  b + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap)
+fn put_bad(b:int) -> int =
+  // "../x"
+  let _0 = ksb(b, 0, 46) in let _1 = ksb(b, 1, 46) in
+  let _2 = ksb(b, 2, 47) in let _3 = ksb(b, 3, 120) in let _4 = ksb(b, 4, 0) in
+  b + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+effect(mmap)
+fn main() -> int =
+  let base = sys_mmap_rw(65536) in
+  let a = arena_init(base, 65536) in
+  let scr = arena_alloc(a, 4096) in
+  let ok1 = fs_path_safe(put_rel(arena_alloc(a, 64)), scr) in
+  let bad = fs_path_safe(put_bad(arena_alloc(a, 64)), scr) in
+  (ok1 == 1 && bad == 0) ? 0 : 1;
+```
+
+### L2-5. Потоковый SHA-256 (`std/hash_io.gs` + `shared_sha256_pure.gs`)
+- **Команда сборки:**
+```bash
+./bootstrap/gs-seed.x86_64.elf --det-compile example_hash.gs /tmp/ex_hash.elf --cli --regions 0 --scalars 0
+```
+- **Проверено:** `DET=2/2`, `zero_libc=1`, `37454 B`, `RC=0`, `sha256=bd3c4bc5848696cd13b715d959b993b41a59518e5df3786da3df30ad502a0d8f`
+```gs
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/hash_io.gs"
+effect(mmap)
+fn main() -> int =
+  let b = sys_mmap_rw(65536) in
+  let _i = s256_init(b) in
+  let _u = sha256_feed_fast(b + (_i & 0), b + 4096, 0) in
+  let _f = s256_final_hex(b + (_u & 0)) in
+  // SHA-256("") начинается с "e3b0" (101, 51, 98, 48)
+  let ok = (buf_byte(b, 240) == 101 && buf_byte(b, 241) == 51 &&
+            buf_byte(b, 242) == 98 && buf_byte(b, 243) == 48) ? 1 : 0 in
+  ok == 1 ? 0 : 1;
+```
+
 ### Примечание по `std/kit.gs`, `std/fs_io.gs` и `std/hash_io.gs`
 - `std/kit.gs` является зонтичным файлом для 7 модулей (`arena`, `cli_text_util`, `fs_io`, `codec_json`, `hash_io`, `exec`, `test`).
 - `std/fs_io.gs` и `std/hash_io.gs` требуют примитивов уровня ядра/рантайма (`k_*`, `sha256_init` и явной передачи `--dep std/hash_io.gs`), поэтому не собираются как изолированный однострочник без соответствующей обвязки.
@@ -149,8 +202,8 @@ fn main() -> int =
 | Симптом / ошибка | Причина | Каноническое исправление |
 | --- | --- | --- |
 | `ERR S1` на `import std/slice` | Короткий импорт без `.gs` и кавычек | Всегда писать `import "std/slice.gs"` |
-| `ERR S1` на `std/fs_io.gs` в однострочнике | Layer-2 модуль зависит от `k_*` примитивов `std/kit.gs` | Подключать через `--dep` / рантайм-слой `std/kit.gs`, либо использовать standalone `std/codec_config.gs` |
-| `ERR S1` на `std/hash_io.gs` с `sha256_init` | Модуль ожидает внешнюю обвязку SHA-256 | Подключать через `--dep std/hash_io.gs` (как в `gs_driver_core_cli.gs`) или `std/crypto_checksum.gs` для контрактов BLAKE2 |
+| `ERR S1` на `std/fs_io.gs` в однострочнике | Layer-2 модуль зависит от `std/arena.gs` (`k_*` + `arena_init`) | Склеивать `cat std/arena.gs std/fs_io.gs app.gs` и компилировать с `--cli` (см. **L2-4**) |
+| `ERR S1` на `std/hash_io.gs` с `sha256_init` | Нужен импорт `shared_sha256_pure.gs` до `std/hash_io.gs` | Импортировать оба модуля + `sys_mmap_rw(65536)` + `s256_init` (см. **L2-5**) |
 | Неверный знак/старшие биты в `u32` операциях | В GS базовый `int` — 64-битный | Использовать `u32_and`/`u32_or`/`u32_shr` из `std/bits.gs` |
 | Смешение `Content-Length` и `Transfer-Encoding` | Риск HTTP request smuggling | Всегда проверять заголовок через `std_http_check_framing(...)` из `std/http_core.gs` |
 | Попытка использовать `X25519`/`ECDSA`/`Ed25519` | Нарушение политики **PQC-Only** | Использовать только `ML-KEM-768/1024`, `ML-DSA-65/87`, `SLH-DSA` |
