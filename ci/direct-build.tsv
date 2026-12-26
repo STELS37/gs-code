@@ -282,3 +282,4 @@
 .gs-cache/cas/gs_test_gs_symbol_store.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symbol_store.gs	.gs-cache/cas/gs_test_gs_symbol_store.elf	--cli
 .gs-cache/cas/gs_test_gs_symstore_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symstore_e2e.gs	.gs-cache/cas/gs_test_gs_symstore_e2e.elf	--cli
 .gs-cache/cas/gs_test_modular_inc_s2s4.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_modular_inc_s2s4.gs	.gs-cache/cas/gs_test_modular_inc_s2s4.elf	--cli
+.gs-cache/cas/gs_unit_drift.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_unit_drift.gs	.gs-cache/cas/gs_unit_drift.elf	--cli
