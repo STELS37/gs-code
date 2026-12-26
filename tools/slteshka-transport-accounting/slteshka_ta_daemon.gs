@@ -32,14 +32,14 @@ fn ta_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 // --- Contract dispatch (mirrors slteshka_ta_core.gs) ---
 // Method bits: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
 fn ta_route_methods(route_id:int) -> int =
-  (route_id == 1 || route_id == 2 || route_id == 3 || route_id == 9 || route_id == 11 || route_id == 12 || route_id == 13) ? 1 :
+  (route_id == 1 || route_id == 2 || route_id == 3 || route_id == 9 || route_id == 11 || route_id == 12 || route_id == 13 || route_id == 14) ? 1 :
   (route_id == 4 || route_id == 5 || route_id == 8 || route_id == 10) ? 2 :
   (route_id == 6) ? 16 :
   (route_id == 7) ? 8 : 0;
 
 // Visibility: 1=public, 2=admin, 0=internal, 3=health(unauth)
 fn ta_route_visibility(route_id:int) -> int =
-  (route_id == 13) ? 3 :
+  (route_id == 13 || route_id == 14) ? 3 :
   (route_id == 8 || route_id == 12) ? 0 :
   (route_id == 11) ? 2 :
   (route_id >= 1 && route_id <= 10) ? 1 : 0;
@@ -123,8 +123,12 @@ effect(mmap) fn ta_p_payroll(b:int, o:int, n:int) -> int =
   (n >= 39 &&
    ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 105 && ta_ub(b, o + 2) == 110 && ta_ub(b, o + 3) == 116 && ta_ub(b, o + 4) == 101 && ta_ub(b, o + 5) == 114 && ta_ub(b, o + 6) == 110 && ta_ub(b, o + 7) == 97 && ta_ub(b, o + 8) == 108 && ta_ub(b, o + 9) == 47 && ta_ub(b, o + 10) == 116 && ta_ub(b, o + 11) == 114 && ta_ub(b, o + 12) == 97 && ta_ub(b, o + 13) == 110 && ta_ub(b, o + 14) == 115 && ta_ub(b, o + 15) == 112 && ta_ub(b, o + 16) == 111 && ta_ub(b, o + 17) == 114 && ta_ub(b, o + 18) == 116 && ta_ub(b, o + 19) == 45 && ta_ub(b, o + 20) == 97 && ta_ub(b, o + 21) == 99 && ta_ub(b, o + 22) == 99 && ta_ub(b, o + 23) == 111 && ta_ub(b, o + 24) == 117 && ta_ub(b, o + 25) == 110 && ta_ub(b, o + 26) == 116 && ta_ub(b, o + 27) == 105 && ta_ub(b, o + 28) == 110 && ta_ub(b, o + 29) == 103 && ta_ub(b, o + 30) == 47 && ta_ub(b, o + 31) == 112 && ta_ub(b, o + 32) == 97 && ta_ub(b, o + 33) == 121 && ta_ub(b, o + 34) == 114 && ta_ub(b, o + 35) == 111 && ta_ub(b, o + 36) == 108 && ta_ub(b, o + 37) == 108 && ta_ub(b, o + 38) == 47) ? 1 : 0;
 
+effect(mmap) fn ta_p_company_names(b:int, o:int, n:int) -> int =
+  (n == 21 && ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 99 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 109 && ta_ub(b, o + 8) == 112 && ta_ub(b, o + 9) == 97 && ta_ub(b, o + 10) == 110 && ta_ub(b, o + 11) == 121 && ta_ub(b, o + 12) == 47 && ta_ub(b, o + 13) == 110 && ta_ub(b, o + 14) == 97 && ta_ub(b, o + 15) == 109 && ta_ub(b, o + 16) == 101 && ta_ub(b, o + 17) == 76 && ta_ub(b, o + 18) == 105 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 116) ? 1 : 0;
+
 effect(mmap) fn ta_route_id(b:int, o:int, n:int, m:int) -> int =
   ta_p_health(b, o, n) == 1 ? 13 :
+  ta_p_company_names(b, o, n) == 1 ? 14 :
   ta_p_list_months(b, o, n) == 1 ? 1 :
   ta_p_page(b, o, n) == 1 ? 2 :
   ta_p_import(b, o, n) == 1 ? 8 :
@@ -284,6 +288,10 @@ effect(net_tcp, write, mmap) fn ta_send_resp(cfd:int, code:int, mem:int) -> int 
     let _p = ta_p64_le(out, 0, 3543824036068086856) + ta_p64_le(out, 8, 957946345412375072) + ta_p64_le(out, 16, 8389754706581209866) + ta_p64_le(out, 24, 6998658028286858285) + ta_p64_le(out, 32, 7598805550879240304) + ta_p64_le(out, 40, 8299681588882402927) + ta_p64_le(out, 48, 8026027408184930928) + ta_p64_le(out, 56, 7022647164135175279) + ta_p64_le(out, 64, 7650264974697328500) + ta_p64_le(out, 72, 7957652777041031027) + ta_p64_le(out, 80, 4210425200352912750) + ta_p64_le(out, 88, 724346661541536544) + ta_p64_le(out, 96, 3275364211029339971) + ta_p64_le(out, 104, 2322283407023695180) + ta_p64_le(out, 112, 2484590670544451892) + ta_p64_le(out, 120, 4189037551708894323) + ta_p64_le(out, 128, 8243595215874577698) + ta_p64_le(out, 136, 2475636339810268527) + ta_p64_le(out, 144, 8319104461506505068) + ta_p64_le(out, 152, 7594301959987932194) + buf_set_byte(out, 160, 110) + buf_set_byte(out, 161, 101) + buf_set_byte(out, 162, 115) + buf_set_byte(out, 163, 115) + buf_set_byte(out, 164, 34) + buf_set_byte(out, 165, 93) + buf_set_byte(out, 166, 125) in
     ta_write_all(cfd, out + (_p & 0), 167, wctx)
   ) :
+  code == 2003 ? (
+    let _p = ta_p64_le(out, 0, 3543824036068086856) + ta_p64_le(out, 8, 957946345412375072) + ta_p64_le(out, 16, 8389754706581209866) + ta_p64_le(out, 24, 6998658028286858285) + ta_p64_le(out, 32, 7598805550879240304) + ta_p64_le(out, 40, 4282482837169335919) + ta_p64_le(out, 48, 4428275880126670947) + ta_p64_le(out, 56, 4830688085237191765) + ta_p64_le(out, 64, 8028075781016940143) + ta_p64_le(out, 72, 7310309131462654574) + ta_p64_le(out, 80, 7954892334481738253) + ta_p64_le(out, 88, 7526754601086496116) + ta_p64_le(out, 96, 724246166936690746) + ta_p64_le(out, 104, 8386109761144169083) + ta_p64_le(out, 112, 7815279607383224169) + ta_p64_le(out, 120, 3180187090125726324) + ta_p64_le(out, 128, 2482718581815668514) + buf_set_byte(out, 136, 58) + buf_set_byte(out, 137, 91) + buf_set_byte(out, 138, 93) + buf_set_byte(out, 139, 125) in
+    ta_write_all(cfd, out + (_p & 0), 140, wctx)
+  ) :
   code == 200 ? (
     let _p = ta_p64_le(out, 0, 3543824036068086856) + ta_p64_le(out, 8, 957946345412375072) + ta_p64_le(out, 16, 8389754706581209866) + ta_p64_le(out, 24, 6998658028286858285) + ta_p64_le(out, 32, 7598805550879240304) + ta_p64_le(out, 40, 4282482837169335919) + ta_p64_le(out, 48, 4428275880126670947) + ta_p64_le(out, 56, 4830688085237191765) + ta_p64_le(out, 64, 8028075781016940143) + ta_p64_le(out, 72, 7310309131462654574) + ta_p64_le(out, 80, 7954892334481738253) + ta_p64_le(out, 88, 7526754601086496116) + ta_p64_le(out, 96, 724246166836092986) + ta_p64_le(out, 104, 8319683848551211643) + ta_p64_le(out, 112, 2462380941086177826) + ta_p64_le(out, 120, 4189022128297176677) + ta_p64_le(out, 128, 8030592660977968930) + ta_p64_le(out, 136, 755798122716294189) in
     ta_write_all(cfd, out + (_p & 0), 144, wctx)
@@ -355,7 +363,8 @@ effect(mmap) fn ta_decide(req:int, rlen:int, mem:int) -> int =
             (allowed & m) == 0 ? 405 : (
               let ac = ta_check_access(rid, ta_g64_le(hctx, 32), ta_g64_le(hctx, 48), ta_g64_le(hctx, 40)) in
               ac != 200 ? ac : (
-                rid == 13 ? (m == 32 ? 2002 : 2001) : (
+                rid == 13 ? (m == 32 ? 2002 : 2001) :
+                rid == 14 ? 2003 : (
                   let occ = ta_check_row_occ(ta_g64_le(hctx, 56), ta_g64_le(hctx, 72), ta_g64_le(hctx, 64)) in
                   occ != 200 ? occ : 200
                 )

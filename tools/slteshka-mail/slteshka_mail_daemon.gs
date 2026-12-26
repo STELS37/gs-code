@@ -51,10 +51,10 @@ fn md_route_methods(route_id:int) -> int =
 
 // Visibility: 3=unauth health/status, 1=public auth, 2=admin, 0=internal
 fn md_route_visibility(route_id:int) -> int =
-  (route_id == 37 || route_id == 1) ? 3 :
+  route_id == 37 ? 3 :
   (route_id == 7 || route_id == 35) ? 0 :
   (route_id == 15 || route_id == 34) ? 2 :
-  (route_id == 2 || route_id == 24 || route_id == 33) ? 1 : 0;
+  (route_id == 1 || route_id == 2 || route_id == 24 || route_id == 33) ? 1 : 0;
 
 fn md_check_access(route_id:int, is_auth:int, is_admin:int, is_internal:int) -> int =
   let vis = md_route_visibility(route_id) in
@@ -453,7 +453,7 @@ effect(mmap) fn md_selftest(mem:int) -> int =
   let t3  = md_check_framing(1, 0, 1, 0 - 1) == 400 ? 0 : 3 in
   let t4  = md_check_framing(1, 0, 1, 52428801) == 413 ? 0 : 4 in
   let t5  = md_check_framing(1, 0, 1, 52428800) == 0 ? 0 : 5 in
-  let t6  = md_check_access(37, 0, 0, 0) == 200 && md_check_access(1, 0, 0, 0) == 200 ? 0 : 6 in
+  let t6  = md_check_access(37, 0, 0, 0) == 200 && md_check_access(1, 0, 0, 0) == 401 && md_check_access(1, 1, 0, 0) == 200 ? 0 : 6 in
   let t7  = md_check_access(2, 0, 0, 0) == 401 && md_check_access(2, 1, 0, 0) == 200 ? 0 : 7 in
   let t8  = md_check_access(15, 1, 0, 0) == 403 && md_check_access(15, 1, 1, 0) == 200 ? 0 : 8 in
   let t9  = md_check_access(7, 1, 1, 0) == 403 && md_check_access(7, 0, 0, 1) == 200 ? 0 : 9 in
