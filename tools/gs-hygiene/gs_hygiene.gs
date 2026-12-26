@@ -600,6 +600,100 @@ fn ghyg_sw_file_kind(p:int) -> int =
   ghyg_sw_is_mcp_hot(p) == 1 ? 4 :
   ghyg_sw_is_slteshka_daemon(p) == 1 ? 5 : 0;
 
+
+/// Match literal openat( at offset i.
+fn ghyg_sl_eq_openat(b:int, i:int, n:int) -> int =
+  (i + 7 <= n && ub(b, i + 0) == 111 && ub(b, i + 1) == 112 && ub(b, i + 2) == 101 && ub(b, i + 3) == 110 && ub(b, i + 4) == 97 && ub(b, i + 5) == 116 && ub(b, i + 6) == 40) ? 1 : 0;
+/// Match literal gh_write_all at offset i.
+fn ghyg_sl_eq_gh_wa(b:int, i:int, n:int) -> int =
+  (i + 12 <= n && ub(b, i + 0) == 103 && ub(b, i + 1) == 104 && ub(b, i + 2) == 95 && ub(b, i + 3) == 119 && ub(b, i + 4) == 114 && ub(b, i + 5) == 105 && ub(b, i + 6) == 116 && ub(b, i + 7) == 101 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
+/// Match literal 0 - 4 (EINTR) at offset i.
+fn ghyg_sl_eq_eintr(b:int, i:int, n:int) -> int =
+  (i + 5 <= n && ub(b, i + 0) == 48 && ub(b, i + 1) == 32 && ub(b, i + 2) == 45 && ub(b, i + 3) == 32 && ub(b, i + 4) == 52) ? 1 : 0;
+/// Match literal 0 - 11 (EAGAIN) at offset i.
+fn ghyg_sl_eq_eagain(b:int, i:int, n:int) -> int =
+  (i + 6 <= n && ub(b, i + 0) == 48 && ub(b, i + 1) == 32 && ub(b, i + 2) == 45 && ub(b, i + 3) == 32 && ub(b, i + 4) == 49 && ub(b, i + 5) == 49) ? 1 : 0;
+/// Match literal GW_HTTP_DRAIN_OK at offset i.
+fn ghyg_sl_eq_drain(b:int, i:int, n:int) -> int =
+  (i + 16 <= n && ub(b, i + 0) == 71 && ub(b, i + 1) == 87 && ub(b, i + 2) == 95 && ub(b, i + 3) == 72 && ub(b, i + 4) == 84 && ub(b, i + 5) == 84 && ub(b, i + 6) == 80 && ub(b, i + 7) == 95 && ub(b, i + 8) == 68 && ub(b, i + 9) == 82 && ub(b, i + 10) == 65 && ub(b, i + 11) == 73 && ub(b, i + 12) == 78 && ub(b, i + 13) == 95 && ub(b, i + 14) == 79 && ub(b, i + 15) == 75) ? 1 : 0;
+/// Match literal gh_ignore_sigpipe at offset i.
+fn ghyg_sl_eq_gh_sig(b:int, i:int, n:int) -> int =
+  (i + 17 <= n && ub(b, i + 0) == 103 && ub(b, i + 1) == 104 && ub(b, i + 2) == 95 && ub(b, i + 3) == 105 && ub(b, i + 4) == 103 && ub(b, i + 5) == 110 && ub(b, i + 6) == 111 && ub(b, i + 7) == 114 && ub(b, i + 8) == 101 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 105 && ub(b, i + 12) == 103 && ub(b, i + 13) == 112 && ub(b, i + 14) == 105 && ub(b, i + 15) == 112 && ub(b, i + 16) == 101) ? 1 : 0;
+/// Match literal mp_write_all at offset i.
+fn ghyg_sl_eq_mp_wa(b:int, i:int, n:int) -> int =
+  (i + 12 <= n && ub(b, i + 0) == 109 && ub(b, i + 1) == 112 && ub(b, i + 2) == 95 && ub(b, i + 3) == 119 && ub(b, i + 4) == 114 && ub(b, i + 5) == 105 && ub(b, i + 6) == 116 && ub(b, i + 7) == 101 && ub(b, i + 8) == 95 && ub(b, i + 9) == 97 && ub(b, i + 10) == 108 && ub(b, i + 11) == 108) ? 1 : 0;
+/// Match literal mp_ignore_sigpipe at offset i.
+fn ghyg_sl_eq_mp_sig(b:int, i:int, n:int) -> int =
+  (i + 17 <= n && ub(b, i + 0) == 109 && ub(b, i + 1) == 112 && ub(b, i + 2) == 95 && ub(b, i + 3) == 105 && ub(b, i + 4) == 103 && ub(b, i + 5) == 110 && ub(b, i + 6) == 111 && ub(b, i + 7) == 114 && ub(b, i + 8) == 101 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 105 && ub(b, i + 12) == 103 && ub(b, i + 13) == 112 && ub(b, i + 14) == 105 && ub(b, i + 15) == 112 && ub(b, i + 16) == 101) ? 1 : 0;
+
+/// Accumulate slteshka gateway policy token bitmask at offset i.
+fn ghyg_sl_gw_step(acc:int, i:int, st:int) -> int =
+  let b = st + 4096 in let n = w24_rob_sget(st, 28) in
+  let m0 = ghyg_sl_eq_gh_wa(b, i, n) == 1 ? (acc | 1) : acc in
+  let m1 = ghyg_sl_eq_eintr(b, i, n) == 1 ? (m0 | 2) : m0 in
+  let m2 = ghyg_sl_eq_eagain(b, i, n) == 1 ? (m1 | 4) : m1 in
+  let m3 = ghyg_sl_eq_drain(b, i, n) == 1 ? (m2 | 8) : m2 in
+  let m4 = ghyg_sl_eq_gh_sig(b, i, n) == 1 ? (m3 | 16) : m3 in
+  ghyg_sl_eq_openat(b, i, n) == 1 ? (m4 | 32) : m4;
+
+/// Accumulate slteshka mesh probe policy token bitmask at offset i.
+fn ghyg_sl_mp_step(acc:int, i:int, st:int) -> int =
+  let b = st + 4096 in let n = w24_rob_sget(st, 28) in
+  let m0 = ghyg_sl_eq_mp_wa(b, i, n) == 1 ? (acc | 1) : acc in
+  let m1 = ghyg_sl_eq_mp_sig(b, i, n) == 1 ? (m0 | 2) : m0 in
+  ghyg_sl_eq_openat(b, i, n) == 1 ? (m1 | 4) : m1;
+
+/// Scan buffered slteshka gateway source; return 0 on pass or 1 on policy violation.
+fn ghyg_sl_gw_scan_buf(st:int, n:int) -> int =
+  let mask = iterate(ghyg_sl_gw_step, n, 0, w34_rob_sset(st, 28, n)) in
+  ((mask & 31) == 31 && (mask & 32) == 0) ? 0 : 1;
+
+/// Scan buffered slteshka mesh probe source; return 0 on pass or 1 on policy violation.
+fn ghyg_sl_mp_scan_buf(st:int, n:int) -> int =
+  let mask = iterate(ghyg_sl_mp_step, n, 0, w34_rob_sset(st, 28, n)) in
+  ((mask & 3) == 3 && (mask & 4) == 0) ? 0 : 1;
+
+/// Exact NUL-terminated match for scan-slteshka-gw subcommand.
+fn is_scan_slteshka_gw(p:int) -> int =
+  (ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 45 && ub(p, 5) == 115 && ub(p, 6) == 108 && ub(p, 7) == 116 && ub(p, 8) == 101 && ub(p, 9) == 115 && ub(p, 10) == 104 && ub(p, 11) == 107 && ub(p, 12) == 97 && ub(p, 13) == 45 && ub(p, 14) == 103 && ub(p, 15) == 119 && ub(p, 16) == 0) ? 1 : 0;
+/// Exact NUL-terminated match for scan-slteshka-mp subcommand.
+fn is_scan_slteshka_mp(p:int) -> int =
+  (ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 45 && ub(p, 5) == 115 && ub(p, 6) == 108 && ub(p, 7) == 116 && ub(p, 8) == 101 && ub(p, 9) == 115 && ub(p, 10) == 104 && ub(p, 11) == 107 && ub(p, 12) == 97 && ub(p, 13) == 45 && ub(p, 14) == 109 && ub(p, 15) == 112 && ub(p, 16) == 0) ? 1 : 0;
+
+/// Compute bounded length (up to 256 bytes) of a NUL-terminated C string.
+fn ghyg_cstr_len_step(acc:int, i:int, p:int) -> int =
+  (acc == i && ub(p, i) != 0) ? i + 1 : acc;
+
+/// Return bounded length of NUL-terminated needle string (max 256 bytes).
+fn ghyg_cstr_len(p:int) -> int = iterate(ghyg_cstr_len_step, 256, 0, p);
+
+/// Compare one byte of needle against haystack buffer at current base offset.
+fn ghyg_exp_eq_step(acc:int, j:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let b = st + 4096 in
+  let tp = w24_rob_sget(st, 26) in
+  let off = w24_rob_sget(st, 29) in
+  ub(b, off + j) == ub(tp, j) ? 1 : 0;
+
+/// Scan haystack buffer byte offset i for exact needle match.
+fn ghyg_exp_scan_step(acc:int, i:int, st:int) -> int =
+  acc == 1 ? 1 :
+  let n = w24_rob_sget(st, 28) in
+  let tl = w24_rob_sget(st, 27) in
+  i + tl > n ? 0 :
+  let s1 = w34_rob_sset(st, 29, i) in
+  iterate(ghyg_exp_eq_step, tl, 1, s1);
+
+/// Return 1 if needle [tp..tp+tl) occurs in buffered haystack [st+4096..st+4096+n).
+fn ghyg_expect_buf(st:int, n:int, tp:int, tl:int) -> int =
+  (tl <= 0 || tl > n) ? 0 :
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 26, tp), 27, tl), 28, n) in
+  iterate(ghyg_exp_scan_step, n - tl + 1, 0, s0);
+
+/// Exact NUL-terminated match for expect-stdin subcommand.
+fn is_expect_stdin(p:int) -> int =
+  (ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 112 && ub(p, 3) == 101 && ub(p, 4) == 99 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 115 && ub(p, 8) == 116 && ub(p, 9) == 100 && ub(p, 10) == 105 && ub(p, 11) == 110 && ub(p, 12) == 0) ? 1 : 0;
+
 /// Exact NUL-terminated match for scan-syswrite-all subcommand.
 fn is_scan_syswrite_all(p:int) -> int =
   (ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 45 && ub(p, 5) == 115 && ub(p, 6) == 121 && ub(p, 7) == 115 && ub(p, 8) == 119 && ub(p, 9) == 114 && ub(p, 10) == 105 && ub(p, 11) == 116 && ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 97 && ub(p, 15) == 108 && ub(p, 16) == 108 && ub(p, 17) == 0) ? 1 : 0;
@@ -619,7 +713,9 @@ effect(openat, read, close, mmap) fn ghyg_scan_args_step(acc:int, idx:int, st:in
   let h = mode == 1 ? ghyg_pqc_scan_buf(s0 + (cl & 0), n, ghyg_ends_gs(p)) :
           mode == 2 ? ghyg_oa_scan_buf(s0 + (cl & 0), n) :
           mode == 3 ? ghyg_nt_scan_buf(s0 + (cl & 0), n, ghyg_is_slteshka_gw(p)) :
-          ghyg_sw_scan_buf(s0 + (cl & 0), n, ghyg_sw_file_kind(p), ghyg_sw_is_req_write_all(p)) in
+          mode == 4 ? ghyg_sw_scan_buf(s0 + (cl & 0), n, ghyg_sw_file_kind(p), ghyg_sw_is_req_write_all(p)) :
+          mode == 5 ? ghyg_sl_gw_scan_buf(s0 + (cl & 0), n) :
+          ghyg_sl_mp_scan_buf(s0 + (cl & 0), n) in
   h > 0 ? (let u = w34_rob_sset(st, 20, w24_rob_sget(st, 20) + h) in (acc + h) + (u & 0)) : acc;
 
 effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
@@ -700,9 +796,49 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let sw7 = ghyg_buf_put4(b, sw6, 108, 108, 95, 115) in
   let sw8 = ghyg_buf_put4(b, sw7, 116, 101, 112, 40) in
   let s19 = ghyg_st_check(s18, ghyg_sw_scan_buf(s18, sw8, 0, 1) == 0 ? 1 : 0) in
-  let pass = w24_rob_sget(s19, 18) in
-  let fail = w24_rob_sget(s19, 19) in
-  let o0 = w24_rob_ob_put4(w34_rob_sset(s19, 0, 0), 71, 83, 95, 72) in
+  let gwo_0 = ghyg_buf_put4(b, 0, 103, 104, 95, 119) in
+  let gwo_1 = ghyg_buf_put4(b, gwo_0, 114, 105, 116, 101) in
+  let gwo_2 = ghyg_buf_put4(b, gwo_1, 95, 97, 108, 108) in
+  let gwo_3 = ghyg_buf_put4(b, gwo_2, 32, 48, 32, 45) in
+  let gwo_4 = ghyg_buf_put4(b, gwo_3, 32, 52, 32, 48) in
+  let gwo_5 = ghyg_buf_put4(b, gwo_4, 32, 45, 32, 49) in
+  let gwo_6 = ghyg_buf_put4(b, gwo_5, 49, 32, 71, 87) in
+  let gwo_7 = ghyg_buf_put4(b, gwo_6, 95, 72, 84, 84) in
+  let gwo_8 = ghyg_buf_put4(b, gwo_7, 80, 95, 68, 82) in
+  let gwo_9 = ghyg_buf_put4(b, gwo_8, 65, 73, 78, 95) in
+  let gwo_10 = ghyg_buf_put4(b, gwo_9, 79, 75, 32, 103) in
+  let gwo_11 = ghyg_buf_put4(b, gwo_10, 104, 95, 105, 103) in
+  let gwo_12 = ghyg_buf_put4(b, gwo_11, 110, 111, 114, 101) in
+  let gwo_13 = ghyg_buf_put4(b, gwo_12, 95, 115, 105, 103) in
+  let gwo_14 = ghyg_buf_put4(b, gwo_13, 112, 105, 112, 101) in
+  let gwo_15 = ghyg_buf_put4(b, gwo_14, 32, 32, 32, 32) in
+  let s20 = ghyg_st_check(s19, ghyg_sl_gw_scan_buf(s19, gwo_15) == 0 ? 1 : 0) in
+  let gwb_0 = ghyg_buf_put4(b, gwo_15, 111, 112, 101, 110) in
+  let gwb_1 = ghyg_buf_put4(b, gwb_0, 97, 116, 40, 32) in
+  let s21 = ghyg_st_check(s20, ghyg_sl_gw_scan_buf(s20, gwb_1) == 1 ? 1 : 0) in
+  let mpo_0 = ghyg_buf_put4(b, 0, 109, 112, 95, 119) in
+  let mpo_1 = ghyg_buf_put4(b, mpo_0, 114, 105, 116, 101) in
+  let mpo_2 = ghyg_buf_put4(b, mpo_1, 95, 97, 108, 108) in
+  let mpo_3 = ghyg_buf_put4(b, mpo_2, 32, 109, 112, 95) in
+  let mpo_4 = ghyg_buf_put4(b, mpo_3, 105, 103, 110, 111) in
+  let mpo_5 = ghyg_buf_put4(b, mpo_4, 114, 101, 95, 115) in
+  let mpo_6 = ghyg_buf_put4(b, mpo_5, 105, 103, 112, 105) in
+  let mpo_7 = ghyg_buf_put4(b, mpo_6, 112, 101, 32, 32) in
+  let s22 = ghyg_st_check(s21, ghyg_sl_mp_scan_buf(s21, mpo_7) == 0 ? 1 : 0) in
+  let mpb_0 = ghyg_buf_put4(b, 0, 109, 112, 95, 119) in
+  let mpb_1 = ghyg_buf_put4(b, mpb_0, 114, 105, 116, 101) in
+  let mpb_2 = ghyg_buf_put4(b, mpb_1, 95, 97, 108, 108) in
+  let mpb_3 = ghyg_buf_put4(b, mpb_2, 32, 32, 32, 32) in
+  let s23 = ghyg_st_check(s22, ghyg_sl_mp_scan_buf(s22, mpb_3) == 1 ? 1 : 0) in
+  let ex_h = ghyg_buf_put4(b, 0, 65, 66, 67, 68) in
+  let ex_h2 = ghyg_buf_put4(b, ex_h, 69, 70, 71, 72) in
+  let ex_n1 = ghyg_buf_put4(b, 16, 67, 68, 69, 0) in
+  let ex_n2 = ghyg_buf_put4(b, 24, 90, 90, 90, 0) in
+  let s24 = ghyg_st_check(s23, ghyg_expect_buf(s23, ex_h2 + (ex_n1 & 0), b + 16, 3) == 1 ? 1 : 0) in
+  let s25 = ghyg_st_check(s24, ghyg_expect_buf(s24, ex_h2 + (ex_n2 & 0), b + 24, 3) == 0 ? 1 : 0) in
+  let pass = w24_rob_sget(s25, 18) in
+  let fail = w24_rob_sget(s25, 19) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s25, 0, 0), 71, 83, 95, 72) in
   let o1 = w24_rob_ob_put4(o0, 89, 71, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
   let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
@@ -816,6 +952,35 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
       let w = sys_write(2, "FAIL[scan-syswrite-all]: raw socket sys_write or missing write_all_step() | WHY: short writes/EINTR/EAGAIN corrupt sockets | FIX: use buffered iterate write_all_step()\n", 168) in
       sys_exit((err != 0 ? 2 : 1) + ((fl + w) & 0))
     )
+  ) :
+  is_scan_slteshka_gw(a1) == 1 ? (
+    argc < 3 ? (let w = sys_write(2, "FAIL[scan-slteshka-gw]: missing file path arg | WHY: no gateway .gs path supplied | FIX: pass path after scan-slteshka-gw\n", 122) in sys_exit(201 + (w & 0))) :
+    let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 20, 0), 24, 0), 32, 5) in
+    let h = iterate(ghyg_scan_args_step, argc - 2, 0, s0) in
+    let err = w24_rob_sget(s0 + (h & 0), 24) in
+    let hits = w24_rob_sget(s0, 20) in
+    (err == 0 && hits == 0) ? (let w = sys_write(1, "SL_GW_OK\n", 9) in sys_exit(0 + (w & 0))) :
+    (let w = sys_write(2, "FAIL[scan-slteshka-gw]: policy token missing or openat( found | WHY: gateway requires write_all/EINTR/EAGAIN/drain/SIGPIPE without openat | FIX: restore guards in slteshka_gateway_http.gs\n", 188) in sys_exit((err != 0 ? 2 : 1) + (w & 0)))
+  ) :
+  is_scan_slteshka_mp(a1) == 1 ? (
+    argc < 3 ? (let w = sys_write(2, "FAIL[scan-slteshka-mp]: missing file path arg | WHY: no mesh probe .gs path supplied | FIX: pass path after scan-slteshka-mp\n", 125) in sys_exit(201 + (w & 0))) :
+    let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 20, 0), 24, 0), 32, 6) in
+    let h = iterate(ghyg_scan_args_step, argc - 2, 0, s0) in
+    let err = w24_rob_sget(s0 + (h & 0), 24) in
+    let hits = w24_rob_sget(s0, 20) in
+    (err == 0 && hits == 0) ? (let w = sys_write(1, "SL_MP_OK\n", 9) in sys_exit(0 + (w & 0))) :
+    (let w = sys_write(2, "FAIL[scan-slteshka-mp]: policy token missing or openat( found | WHY: mesh probe requires mp_write_all/mp_ignore_sigpipe without openat | FIX: restore guards in slteshka_mesh_probe.gs\n", 183) in sys_exit((err != 0 ? 2 : 1) + (w & 0)))
+  ) :
+  is_expect_stdin(a1) == 1 ? (
+    argc < 3 ? (let w = sys_write(2, "FAIL[expect-stdin]: missing or empty token arg | WHY: needle token is required (1..255 B) | FIX: pass token after expect-stdin\n", 127) in sys_exit(201 + (w & 0))) :
+    let tp = cli_argv_ptr(2) in
+    let tl = ghyg_cstr_len(tp) in
+    (tl <= 0 || tl >= 256) ? (let w = sys_write(2, "FAIL[expect-stdin]: missing or empty token arg | WHY: needle token is required (1..255 B) | FIX: pass token after expect-stdin\n", 127) in sys_exit(201 + (w & 0))) :
+    let s0 = w34_rob_sset(reset_counts(st), 3, 0) in
+    let n = iterate(read_stdin_step, 1024, 0, s0) in
+    let ok = ghyg_expect_buf(s0, n, tp, tl) in
+    ok == 1 ? (let w = sys_write(1, "EXPECT_OK\n", 10) in sys_exit(0 + (w & 0))) :
+    (let w = sys_write(2, "FAIL[expect-stdin]: expected token not found in stdin | WHY: selftest output did not match contract | FIX: inspect tool --selftest output\n", 138) in sys_exit(1 + (w & 0)))
   ) :
   is_audit_tmp(a1) == 1 ? (
     argc < 4 ? sys_exit(201) :
