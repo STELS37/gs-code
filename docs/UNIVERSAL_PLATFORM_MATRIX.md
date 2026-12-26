@@ -166,3 +166,9 @@ Full scan of `std/*.gs` and `std/manifest.tsv` after Phase 1.23 (`f2089a7b`) for
 - **Relocated**: `std/office_exact_contract.gs` -> `integration/e2e-contracts/office_exact_contract.gs`.
 - **Updated atomically**: `ci/mandatory-checks.json`, `scripts/test-cross-module-mutations.py`, `scripts/test-std-office-exact-contract.py`, `evolution/std-semantic-index.tsv`, `std/SHA256SUMS` (`-1`), `integration/e2e-contracts/SHA256SUMS` (`+1`), and `scripts/test-std-schema.py` (`269 -> 268`, `sums-268 -> sums-267`).
 
+#### Step 4b Completed: `arena_metric.gs` Relocated (Phase 1.26)
+
+- **Status**: **DONE** (clean cutover, zero compatibility symlink, zero edits to `.github/workflows/ci.yml` or `.githooks/pre-commit`).
+- **Relocated**: `std/arena_metric.gs` -> `benchmarks/agentic-arena/arena_metric.gs`.
+- **Updated atomically**: `scripts/gs-arena-runner.py`, `scripts/test-phase5-arena-scorer.py`, `evolution/std-semantic-index.tsv`, `std/manifest.tsv` (`-1`), `std/SHA256SUMS` (`-1` + refreshed `manifest.tsv`), and `scripts/test-std-schema.py` (`268 -> 267`, `sums-267 -> sums-266`).
+

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify std/arena_metric.gs (Phase 5) without committing any derived .elf to Git."""
+"""Verify benchmarks/agentic-arena/arena_metric.gs (Phase 5) without committing any derived .elf to Git."""
 import hashlib
 import os
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STD_DIR = ROOT / "std"
-TARGET_GS = STD_DIR / "arena_metric.gs"
+TARGET_GS = ROOT / "benchmarks" / "agentic-arena" / "arena_metric.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 ELF_PATH = Path("/tmp/gs_phase5_arena_scorer.elf")
@@ -71,7 +71,7 @@ def check_zero_libc(elf: Path) -> tuple[int, int, int]:
 
 
 def check_moratorium() -> tuple[str, int]:
-    test_paths = "std/arena_metric.gs\nscripts/test-phase5-arena-scorer.py\nscripts/gs-test-all.sh\n"
+    test_paths = "benchmarks/agentic-arena/arena_metric.gs\nscripts/test-phase5-arena-scorer.py\nscripts/gs-test-all.sh\n"
     res = subprocess.run(
         ["sh", str(MORATORIUM), "--check-list"],
         input=test_paths,

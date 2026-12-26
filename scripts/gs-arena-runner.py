@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic blind 54-task x 4-lang x 3-trial (648-run) arena harness.
 
-Drives std/arena_metric.gs (compiled into /tmp/ with finally: cleanup,
+Drives benchmarks/agentic-arena/arena_metric.gs (compiled into /tmp/ with finally: cleanup,
 INTERP=0 DYN_SEC=0 NEEDED=0, env={"PATH": ""}) without touching fenced
 benchmarks/agentic-arena/ or committing any .elf binary to Git.
 
 Modes:
   --manifest   Parse docs/PHASE5_LLM_ARENA_AND_MULTIARCH_SPEC.md and verify
                all 54 tasks map cleanly across the 5 canonical domains.
-  --self-test  Compile std/arena_metric.gs twice (DET=true), evaluate the
+  --self-test  Compile benchmarks/agentic-arena/arena_metric.gs twice (DET=true), evaluate the
                blind 648-run synthetic matrix, verify fail-closed codes
                101..106 and 201, verify replay digest equality, and check
                Phase 0 moratorium compliance.
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-STD_ARENA_METRIC = ROOT / "std" / "arena_metric.gs"
+STD_ARENA_METRIC = ROOT / "benchmarks" / "agentic-arena" / "arena_metric.gs"
 SPEC_PATH = ROOT / "docs" / "PHASE5_LLM_ARENA_AND_MULTIARCH_SPEC.md"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
