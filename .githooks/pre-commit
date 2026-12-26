@@ -2476,6 +2476,50 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/vfd-vpc-disk-pure-gs/vfd_vpc_disk_p
   H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/vfd-vpc-disk-pure-gs/vfd_vpc_disk_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "fcc60e3e06cff9dddc617970b982a5ce1bc284266228e80219d9d05509ed3db9" ] && echo "VFD_VPC_DISK_PURE_GS_GATE=PASS" || { echo "VFD_VPC_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/a26-atari2600-cart-pure-gs/a26_atari2600_cart_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/a26-atari2600-cart-pure-gs/a26_atari2600_cart_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "1b400d583be79248e67f3a9a163dc0c925f0e763dde03a77712df252dea8cf97" ] && echo "A26_ATARI2600_CART_PURE_GS_GATE=PASS" || { echo "A26_ATARI2600_CART_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/chf-channelf-cart-pure-gs/chf_channelf_cart_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/chf-channelf-cart-pure-gs/chf_channelf_cart_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "0dd857bc882ae6c21c8d179fa4857aea77d218d6e70563a1186de49e391d5111" ] && echo "CHF_CHANNELF_CART_PURE_GS_GATE=PASS" || { echo "CHF_CHANNELF_CART_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/intv-intellivision-hdr-pure-gs/intv_intellivision_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/intv-intellivision-hdr-pure-gs/intv_intellivision_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "98fd0a80091ed76f56d067edb0a85f9a556fec033bd7a5a28284d8773653dbbc" ] && echo "INTV_INTELLIVISION_HDR_PURE_GS_GATE=PASS" || { echo "INTV_INTELLIVISION_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mdx-x68k-music-pure-gs/mdx_x68k_music_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mdx-x68k-music-pure-gs/mdx_x68k_music_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "1614dc58f9401c85132cebd83428bbc95e3513c9cdeb2cc568b88233884b484c" ] && echo "MDX_X68K_MUSIC_PURE_GS_GATE=PASS" || { echo "MDX_X68K_MUSIC_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ngc-gamecube-bnr-pure-gs/ngc_gamecube_bnr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ngc-gamecube-bnr-pure-gs/ngc_gamecube_bnr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "ceb63eaa553b8d74d372aa6ab608e27e6935baaf141e37e1f266e6c8c42cff6d" ] && echo "NGC_GAMECUBE_BNR_PURE_GS_GATE=PASS" || { echo "NGC_GAMECUBE_BNR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/o2-odyssey2-rom-pure-gs/o2_odyssey2_rom_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/o2-odyssey2-rom-pure-gs/o2_odyssey2_rom_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "a03053ddf5f7cbfb149a57300be00a260df599c4637a2faa9e68fe49d72c873a" ] && echo "O2_ODYSSEY2_ROM_PURE_GS_GATE=PASS" || { echo "O2_ODYSSEY2_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/pce-pcengine-rom-pure-gs/pce_pcengine_rom_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pce-pcengine-rom-pure-gs/pce_pcengine_rom_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "306ec0523e63bfeee06472c63a83a9bf14ef3db59afdabee48bfdcad775a01d9" ] && echo "PCE_PCENGINE_ROM_PURE_GS_GATE=PASS" || { echo "PCE_PCENGINE_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/qlwa-sinclair-ql-pure-gs/qlwa_sinclair_ql_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/qlwa-sinclair-ql-pure-gs/qlwa_sinclair_ql_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "0469f029338bca313264454349b34287d88feb48d5a184c05af35b5673955cf0" ] && echo "QLWA_SINCLAIR_QL_PURE_GS_GATE=PASS" || { echo "QLWA_SINCLAIR_QL_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sg1000-rom-hdr-pure-gs/sg1000_rom_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sg1000-rom-hdr-pure-gs/sg1000_rom_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "7f1bf9a8688932ed0a9511fbb45e7cae669cca57ff5e9fdf73cfecfb8e2b84b8" ] && echo "SG1000_ROM_HDR_PURE_GS_GATE=PASS" || { echo "SG1000_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/v9t9-ti99-file-pure-gs/v9t9_ti99_file_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/v9t9-ti99-file-pure-gs/v9t9_ti99_file_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "c93fcc880b63a66909505cbeb4173d1864760a9311bda51bee09fddc4efa15bc" ] && echo "V9T9_TI99_FILE_PURE_GS_GATE=PASS" || { echo "V9T9_TI99_FILE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/vec-vectrex-cart-pure-gs/vec_vectrex_cart_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/vec-vectrex-cart-pure-gs/vec_vectrex_cart_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "b4f7e0df0c0a42b36e838fd38e88f6b2212e0f330e96f45b162beb4d4db37daa" ] && echo "VEC_VECTREX_CART_PURE_GS_GATE=PASS" || { echo "VEC_VECTREX_CART_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
