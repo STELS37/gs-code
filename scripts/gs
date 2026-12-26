@@ -138,31 +138,6 @@ is_uint() {
   esac
 }
 
-ensure_proof_cas() {
-  _pdir="$ROOT/integration/phase42-proof-receipt-deadlock"
-  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _xray_elf="$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf"
-  _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
-  if [ ! -x "$_xray_elf" ] || [ ! -x "$_gate_elf" ]; then
-    if [ ! -x "$_seed" ]; then
-      echo "PROOF_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2; exit 1
-    fi
-    mkdir -p "$ROOT/.gs-cache/cas"
-    if [ ! -x "$_xray_elf" ]; then
-      "$_seed" --det-compile "$_pdir/gs_xray_map_proof_summary.gs" "$_xray_elf" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null || {
-        echo "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY" >&2; exit 1
-      }
-      chmod 755 "$_xray_elf"
-    fi
-    if [ ! -x "$_gate_elf" ]; then
-      "$_seed" --det-compile "$_pdir/gs_bl051_receipt_gate.gs" "$_gate_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
-        echo "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE" >&2; exit 1
-      }
-      chmod 755 "$_gate_elf"
-    fi
-  fi
-}
-
 run_le64_elf() {
   _bin="$1"
   shift
@@ -232,151 +207,6 @@ exec_symstore_dag() {
     gs_write_cas_sha256 "$_dag_bin"
   fi
   exec_gs_sandboxed_cas "$_dag_bin" "$@"
-}
-
-exec_office_math_gate() {
-  _odir="$ROOT/integration/office-math-membership-gate"
-  _osdir="$ROOT/apps/pure-gs/office-managers-os"
-  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _om_elf="$ROOT/.gs-cache/cas/office_membership_dep_gate.elf"
-  _gov_elf="$ROOT/.gs-cache/cas/office_managers_os_main.elf"
-  _toa_elf="$ROOT/.gs-cache/cas/tender_offer_authority_contract.elf"
-  _ensure_cas_bin "$_om_elf" "$_odir/office_membership_dep_gate.gs" OFFICE_MATH_GATE 0 "$_seed" --det-compile --ordinal -1 --regions 0 --scalars 12 --scalar-result
-  _ensure_cas_bin "$_gov_elf" "$_osdir/main.gs" OFFICE_MATH_GATE 0 "$_seed" --det-compile --ordinal -1 --regions 0 --scalars 8 --scalar-result
-  _ensure_cas_bin "$_toa_elf" "$_odir/tender_offer_authority_contract.gs" OFFICE_MATH_GATE 0 "$_seed" --det-compile --ordinal -1 --regions 0 --scalars 1 --scalar-result
-  if [ "${1:-}" = "--raw" ]; then
-    shift
-    exec "$_om_elf" "$@"
-  fi
-  _orc="$(run_le64_elf "$_om_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=membership" >&2; exit 1
-  }
-  if [ "$_orc" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_orc target=membership" >&2; exit 1
-  fi
-  _mig78="$(run_le64_elf "$_om_elf" 7 1024 1024 500000 503715 2048 1003715 7 8 12345 12345 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mig78" >&2; exit 1
-  }
-  if [ "$_mig78" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mig78 target=mig78" >&2; exit 1
-  fi
-  _fx_v2="$(run_le64_elf "$_om_elf" 8 10000 101 10 1 1 2 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=fx-v2" >&2; exit 1
-  }
-  if [ "$_fx_v2" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_fx_v2 target=fx-v2" >&2; exit 1
-  fi
-  _adv="$(run_le64_elf "$_om_elf" 9 1 2 1023 1024 8 8 500000 503715 7 7 327691)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=adversarial" >&2; exit 1
-  }
-  if [ "$_adv" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_adv target=adversarial" >&2; exit 1
-  fi
-  _mp2f="$(run_le64_elf "$_om_elf" 10 10 920 108696 8 8 8 10 10 11 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2f" >&2; exit 1
-  }
-  if [ "$_mp2f" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2f target=mp2f" >&2; exit 1
-  fi
-  _mp2g="$(run_le64_elf "$_om_elf" 11 1050 10 11 2 500 600 1100 1 2 12345 961276032)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2g" >&2; exit 1
-  }
-  if [ "$_mp2g" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2g target=mp2g" >&2; exit 1
-  fi
-  _mp2h="$(run_le64_elf "$_om_elf" 12 10000 250 250 9750 1 7 8 99 1 11111 22222)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2h" >&2; exit 1
-  }
-  if [ "$_mp2h" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2h target=mp2h" >&2; exit 1
-  fi
-  _mp2i="$(run_le64_elf "$_om_elf" 13 101 101 101 101 0 1 0 9 9 101 1)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2i" >&2; exit 1
-  }
-  if [ "$_mp2i" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2i target=mp2i" >&2; exit 1
-  fi
-  _gov_fc="$(run_le64_elf "$_gov_elf" 0 0 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-failclosed" >&2; exit 1
-  }
-  if [ "$_gov_fc" != "-1" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_FAILCLOSED_MISMATCH got=$_gov_fc" >&2; exit 1
-  fi
-  _gov_em="$(run_le64_elf "$_gov_elf" 1 1 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-emergency" >&2; exit 1
-  }
-  if [ "$_gov_em" != "9001" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_EMERGENCY_MISMATCH got=$_gov_em" >&2; exit 1
-  fi
-  _toa_rc="$(run_le64_elf "$_toa_elf" 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=tender-offer" >&2; exit 1
-  }
-  if [ "$_toa_rc" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_toa_rc target=tender-offer" >&2; exit 1
-  fi
-  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tmig78=%s\tfx_v2=%s\tadv=%s\tmp2f=%s\tmp2g=%s\tmp2h=%s\tmp2i=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_mig78" "$_fx_v2" "$_adv" "$_mp2f" "$_mp2g" "$_mp2h" "$_mp2i" "$_gov_fc" "$_gov_em" "$_toa_rc"
-  exit 0
-}
-
-exec_proof_summary() {
-  ensure_proof_cas
-  _xray_elf="$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf"
-  _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
-  if [ "${1:-}" = "--raw" ]; then
-    shift
-    exec "$_xray_elf" "$@"
-  fi
-  if [ "${1:-}" = "--verify" ]; then
-    shift
-    if [ "$#" -lt 8 ]; then
-      echo "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=$#" >&2; exit 2
-    fi
-    _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"; _allow="$7"; _tag="$8"
-    _alo="${9:-258}"; _ahi="${10:-0}"; _cfg="${11:-2059}"
-    for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg"; do
-      if ! is_uint "$_n"; then
-        echo "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG val=$_n" >&2; exit 2
-      fi
-    done
-    _rc="$(run_le64_elf "$_gate_elf" 1 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg")" || {
-      echo "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR" >&2; exit 1
-    }
-    if [ "$_rc" -ne 0 ]; then
-      echo "PROOF_GATE=FAIL code=$_rc symbol_h=$_sym eff_mask=$_eff law_h=$_law bpf_dig=$_bpf" >&2
-      exit "$_rc"
-    fi
-    printf 'PROOF_GATE=PASS\top_kind=%s\tsymbol_h=%s\teff_mask=%s\tlaw_h=%s\tbpf_dig=%s\n' "$_op" "$_sym" "$_eff" "$_law" "$_bpf"
-    exit 0
-  fi
-  if [ "${1:-}" = "--tag" ]; then
-    shift
-    if [ "$#" -lt 6 ]; then
-      echo "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=$#" >&2; exit 2
-    fi
-    _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"
-    _alo="${7:-258}"; _ahi="${8:-0}"; _cfg="${9:-2059}"
-    for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_alo" "$_ahi" "$_cfg"; do
-      if ! is_uint "$_n"; then
-        echo "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG val=$_n" >&2; exit 2
-      fi
-    done
-    _tag_out="$(run_le64_elf "$_gate_elf" 2 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" 504 0 "$_alo" "$_ahi" "$_cfg")" || {
-      echo "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR" >&2; exit 1
-    }
-    printf '%s\n' "$_tag_out"
-    exit 0
-  fi
-  _xrc="$(run_le64_elf "$_xray_elf" 0 0 0 0 0 0 0 0)" || {
-    echo "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR" >&2; exit 1
-  }
-  _grc="$(run_le64_elf "$_gate_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
-    echo "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR" >&2; exit 1
-  }
-  if [ "$_xrc" -ne 0 ] || [ "$_grc" -ne 0 ]; then
-    echo "PROOF_GATE=FAIL xray_selftest=$_xrc bl051_selftest=$_grc" >&2; exit 1
-  fi
-  printf 'PROOF_GATE=PASS\txray_selftest=%s\tbl051_selftest=%s\n' "$_xrc" "$_grc"
-  exit 0
 }
 
 exec_pure_gs_tool() {
@@ -724,100 +554,6 @@ _dx_test_target() {
   fi
   [ "$dx_fail" -eq 0 ]
 }
-
-_dx_new_template() {
-  case "$2" in *.gs) dx_out="$2" ;; *) dx_out="$2.gs" ;; esac
-  if [ -e "$dx_out" ]; then
-    echo "GS_NEW=FAIL exists=$dx_out" >&2
-    return 1
-  fi
-  dx_dir="$(dirname "$dx_out")"
-  [ "$dx_dir" != "." ] && mkdir -p "$dx_dir"
-  if [ "$1" = "kit-test" ]; then
-    printf '%s\n' \
-      "// Pure-GS std/kit test (run: sh scripts/gs test $dx_out)" \
-      "import std/kit" \
-      "" \
-      "fn sample_add(a:int, b:int) -> int = a + b;" \
-      "" \
-      "effect(mmap, write)" \
-      "fn main() -> int =" \
-      "  let mem = k_fx_mmap(16384) in" \
-      "  let a = arena_init(mem, 16384) in" \
-      "  let st = arena_alloc(a, 64) in" \
-      "  let out = arena_alloc(a, 1024) in" \
-      "  let nm = arena_alloc(a, 16) in" \
-      "  let _n = k_pz(nm, k_p4(nm, 0, 97, 100, 100, 49)) in" \
-      "  let _i = test_init(st + (_n & 0)) in" \
-      "  let _a1 = assert_eq(st + (_i & 0), out, sample_add(20, 22), 42, nm) in" \
-      "  test_finish(st + (_a1 & 0), out);" \
-      > "$dx_out"
-  elif [ "$1" = "kit-script" ]; then
-    printf '%s\n' \
-      "// Pure-GS std/kit CLI script (run: sh scripts/gs run $dx_out)" \
-      "import std/kit" \
-      "" \
-      "effect(mmap, write)" \
-      "fn main() -> int =" \
-      "  let mem = k_fx_mmap(4096) in" \
-      "  let _0 = k_p2(mem, 0, 79, 75) in" \
-      "  let _1 = ksb(mem + (_0 & 0), 2, 10) in" \
-      "  let _w = k_print_buf(mem + (_1 & 0), 3, mem + 64) in" \
-      "  0 + (_w & 0);" \
-      > "$dx_out"
-  elif [ "$1" = "test" ]; then
-    printf '%s\n' \
-      "// Pure-GS test skeleton (gs-seed compatible, zero-libc)" \
-      "// Run: sh scripts/gs test $dx_out" \
-      "" \
-      "fn check_add(a:int, b:int, expect:int) -> int =" \
-      "  (a + b == expect ? 1 : 0);" \
-      "" \
-      "fn check_mul(a:int, b:int, expect:int) -> int =" \
-      "  (a * b == expect ? 1 : 0);" \
-      "" \
-      "fn main_test(x:int) -> int =" \
-      "  let ok =" \
-      "    check_add(20, 22, 42) +" \
-      "    check_mul(6, 7, 42) +" \
-      "    (x == 0 ? 1 : 1) in" \
-      "  let expected = 3 in" \
-      "  (ok == expected ? 0 : (expected - ok));" \
-      > "$dx_out"
-  elif [ "$1" = "tool" ]; then
-    printf '%s\n' \
-      "// Pure-GS CLI tool skeleton (gs-seed CLI auto-detect, zero-libc)" \
-      "// Effects: fs_ro (use effect(fs_ro|fs_rw|proc), not effect(io))" \
-      "// Run: sh scripts/gs run $dx_out [args...]" \
-      "" \
-      "fn check_argc(argc:int) -> int =" \
-      "  (argc >= 1 ? 0 : 1);" \
-      "" \
-      "fn main(argc:int, argv:int) -> int =" \
-      "  let dummy = (argv == 0 ? 0 : 0) in" \
-      "  check_argc(argc + dummy);" \
-      > "$dx_out"
-  else
-    printf '%s\n' \
-      "// Pure-GS script skeleton (gs-seed compatible, zero-libc)" \
-      "// Run: sh scripts/gs run $dx_out" \
-      "" \
-      "fn compute(a:int, b:int) -> int =" \
-      "  a * 2 + b;" \
-      "" \
-      "fn is_valid(v:int) -> int =" \
-      "  (v >= 0 ? 1 : 0);" \
-      "" \
-      "fn main_script(x:int) -> int =" \
-      "  let res = compute(20, 2) + x in" \
-      "  let ok = is_valid(res) in" \
-      "  (ok == 1 ? 0 : 1);" \
-      > "$dx_out"
-  fi
-  echo "GS_NEW=OK kind=$1 file=$dx_out lines=$(wc -l < "$dx_out")"
-}
-
-
 
 _ensure_cas_bin() {
   _ecb_bin="$1"; _ecb_src="$2"; _ecb_err="$3"; _ecb_sha="$4"; _ecb_drv="$5"; _ecb_mode="$6"
@@ -1341,24 +1077,7 @@ case "$CMD" in
     exec env -i PATH="" "$_rcli_bin" "$@"
     ;;
   new)
-    case "$1" in
-      --help|-h)
-        echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>"
-        exit 0
-        ;;
-    esac
-    if [ "$#" -lt 2 ]; then
-      echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>" >&2; exit 2
-    fi
-    case "$1" in
-      test|script|kit-test|kit-script|tool)
-        _dx_new_template "$1" "$2"
-        exit $?
-        ;;
-      *)
-        echo "GS_NEW=FAIL unknown kind '$1' (expected test, script, kit-test, kit-script, or tool)" >&2; exit 2
-        ;;
-    esac
+    exec env -i PATH="" "${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}" new "$@"
     ;;
   query)
     if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
@@ -1586,10 +1305,10 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_$(printf '%s' "$_tg" | tr '-' '_').elf" "$@"
     ;;
   proof-summary)
-    exec_proof_summary "$@"
+    exec env -i PATH="" "${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}" proof-summary --root "$ROOT" "$@"
     ;;
   office-math-gate)
-    exec_office_math_gate "$@"
+    exec env -i PATH="" "${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}" office-math-gate --root "$ROOT" "$@"
     ;;
   activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc)
     case "$CMD" in

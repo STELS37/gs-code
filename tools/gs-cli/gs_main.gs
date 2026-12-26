@@ -68,6 +68,9 @@ effect(mmap) fn gm_is_run_sandboxed(p:int) -> int =
    gm_ub(p, 8) == 98 && gm_ub(p, 9) == 111 && gm_ub(p, 10) == 120 && gm_ub(p, 11) == 101 &&
    gm_ub(p, 12) == 100 && gm_ub(p, 13) == 0) ? 1 : 0;
 
+effect(mmap) fn gm_is_new(p:int) -> int = (gm_ub(p,0)==110 && gm_ub(p,1)==101 && gm_ub(p,2)==119 && gm_ub(p,3)==0) ? 1 : 0;
+effect(mmap) fn gm_is_proof_summary(p:int) -> int = (gm_ub(p,0)==112 && gm_ub(p,1)==114 && gm_ub(p,2)==111 && gm_ub(p,3)==111 && gm_ub(p,4)==102 && gm_ub(p,5)==45 && gm_ub(p,6)==115 && gm_ub(p,7)==117 && gm_ub(p,8)==109 && gm_ub(p,9)==109 && gm_ub(p,10)==97 && gm_ub(p,11)==114 && gm_ub(p,12)==121 && gm_ub(p,13)==0) ? 1 : 0;
+effect(mmap) fn gm_is_office_math_gate(p:int) -> int = (gm_ub(p,0)==111 && gm_ub(p,1)==102 && gm_ub(p,2)==102 && gm_ub(p,3)==105 && gm_ub(p,4)==99 && gm_ub(p,5)==101 && gm_ub(p,6)==45 && gm_ub(p,7)==109 && gm_ub(p,8)==97 && gm_ub(p,9)==116 && gm_ub(p,10)==104 && gm_ub(p,11)==45 && gm_ub(p,12)==103 && gm_ub(p,13)==97 && gm_ub(p,14)==116 && gm_ub(p,15)==101 && gm_ub(p,16)==0) ? 1 : 0;
 // ---- Route IDs ----
 effect(mmap) fn gm_route(argc:int) -> int =
   argc < 2 ? 0 : (
@@ -88,6 +91,9 @@ effect(mmap) fn gm_route(argc:int) -> int =
     gm_eq5(p, 108, 111, 119, 101, 114) == 1 ? 13 :
     gm_is_run_sandboxed(p) == 1 ? 14 :
     gm_is_evolve(p) == 1 ? 15 :
+    gm_is_new(p) == 1 ? 16 :
+    gm_is_proof_summary(p) == 1 ? 17 :
+    gm_is_office_math_gate(p) == 1 ? 18 :
     99
   );
 
@@ -1529,6 +1535,756 @@ fn gm_do_evolve(mem:int, argc:int) -> int =
   gm_get_u64_le(st, 40) == 0 ? sys_exit(2 + (sys_write(2, "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--scalars <n>] [--no-scalar-result] [--exam-selftest] [--region-result] [--geo <spec>]'\n", 245) & 0)) :
   gm_do_evolve_body(mem, gm_get_u64_le(st, 40), root_ptr);
 
+// ================================================================
+// Phase 5A: native new, proof-summary, office-math-gate (rt 16..18)
+// ================================================================
+
+effect(mmap) fn gm_p5_is_h(p:int) -> int = (gm_ub(p,0)==45 && gm_ub(p,1)==104 && gm_ub(p,2)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_help(p:int) -> int = (gm_ub(p,0)==45 && gm_ub(p,1)==45 && gm_ub(p,2)==104 && gm_ub(p,3)==101 && gm_ub(p,4)==108 && gm_ub(p,5)==112 && gm_ub(p,6)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_root(p:int) -> int = (gm_ub(p,0)==45 && gm_ub(p,1)==45 && gm_ub(p,2)==114 && gm_ub(p,3)==111 && gm_ub(p,4)==111 && gm_ub(p,5)==116 && gm_ub(p,6)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_raw(p:int) -> int = (gm_ub(p,0)==45 && gm_ub(p,1)==45 && gm_ub(p,2)==114 && gm_ub(p,3)==97 && gm_ub(p,4)==119 && gm_ub(p,5)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_verify(p:int) -> int = (gm_ub(p,0)==45 && gm_ub(p,1)==45 && gm_ub(p,2)==118 && gm_ub(p,3)==101 && gm_ub(p,4)==114 && gm_ub(p,5)==105 && gm_ub(p,6)==102 && gm_ub(p,7)==121 && gm_ub(p,8)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_tag(p:int) -> int = (gm_ub(p,0)==45 && gm_ub(p,1)==45 && gm_ub(p,2)==116 && gm_ub(p,3)==97 && gm_ub(p,4)==103 && gm_ub(p,5)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_k_test(p:int) -> int = (gm_ub(p,0)==116 && gm_ub(p,1)==101 && gm_ub(p,2)==115 && gm_ub(p,3)==116 && gm_ub(p,4)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_k_script(p:int) -> int = (gm_ub(p,0)==115 && gm_ub(p,1)==99 && gm_ub(p,2)==114 && gm_ub(p,3)==105 && gm_ub(p,4)==112 && gm_ub(p,5)==116 && gm_ub(p,6)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_k_ktest(p:int) -> int = (gm_ub(p,0)==107 && gm_ub(p,1)==105 && gm_ub(p,2)==116 && gm_ub(p,3)==45 && gm_ub(p,4)==116 && gm_ub(p,5)==101 && gm_ub(p,6)==115 && gm_ub(p,7)==116 && gm_ub(p,8)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_k_kscript(p:int) -> int = (gm_ub(p,0)==107 && gm_ub(p,1)==105 && gm_ub(p,2)==116 && gm_ub(p,3)==45 && gm_ub(p,4)==115 && gm_ub(p,5)==99 && gm_ub(p,6)==114 && gm_ub(p,7)==105 && gm_ub(p,8)==112 && gm_ub(p,9)==116 && gm_ub(p,10)==0) ? 1 : 0;
+effect(mmap) fn gm_p5_is_k_tool(p:int) -> int = (gm_ub(p,0)==116 && gm_ub(p,1)==111 && gm_ub(p,2)==111 && gm_ub(p,3)==108 && gm_ub(p,4)==0) ? 1 : 0;
+
+effect(mmap) fn gm_p5_len_step(acc:int, i:int, ctx:int) -> int =
+  let p = gm_get_u64_le(ctx, 0) in
+  let done = gm_ub(ctx, 8) in
+  done == 1 ? acc : (gm_ub(p, i) == 0 ? (let u = gm_sb(ctx, 8, 1) in acc + (u & 0)) : acc + 1);
+
+effect(mmap) fn gm_p5_strlen(ctx:int, p:int) -> int =
+  let u0 = gm_put_u64_le(ctx, 0, p) + gm_sb(ctx, 8, 0) in
+  iterate(gm_p5_len_step, 512, 0 + (u0 & 0), ctx);
+
+effect(mmap) fn gm_p5_is_uint_step(ok:int, i:int, ctx:int) -> int =
+  let p = gm_get_u64_le(ctx, 0) in
+  let len = gm_get_u64_le(ctx, 8) in
+  i >= len ? ok : (let c = gm_ub(p, i) in (c >= 48 && c <= 57) ? ok : 0);
+
+effect(mmap) fn gm_p5_is_uint(ctx:int, p:int) -> int =
+  let n = gm_p5_strlen(ctx, p) in
+  n == 0 ? 0 : (
+    let u = gm_put_u64_le(ctx, 0, p) + gm_put_u64_le(ctx, 8, n) in
+    iterate(gm_p5_is_uint_step, n, 1 + (u & 0), ctx)
+  );
+
+effect(mmap) fn gm_p5_ends_gs(p:int, n:int) -> int =
+  (n >= 3 && gm_ub(p, n - 3) == 46 && gm_ub(p, n - 2) == 103 && gm_ub(p, n - 1) == 115) ? 1 : 0;
+
+effect(mmap) fn gm_p5_last_slash_step(pos:int, i:int, p:int) -> int =
+  gm_ub(p, i) == 47 ? i : pos;
+
+effect(mmap) fn gm_p5_dirname(ctx:int, src:int, src_len:int, dst:int) -> int =
+  let ls = iterate(gm_p5_last_slash_step, src_len, (0 - 1), src) in
+  ls < 0 ? 0 : (
+    ls == 0 ? (let u = gm_sb(dst, 0, 47) + gm_sb(dst, 1, 0) in 1 + (u & 0)) :
+    (let u = gm_copy_bytes(ctx, dst, 0, src, ls) in let u2 = gm_sb(dst, ls, 0) in ls + ((u + u2) & 0))
+  );
+
+effect(mmap, fs_rw, close) fn gm_p5_exists(path:int) -> int =
+  let fd = sys_openat((0 - 100), path, 0, 0) in
+  fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
+
+effect(write) fn gm_p5_put_i64_step(pos:int, i:int, ctx:int) -> int =
+  let v = gm_get_u64_le(ctx, 0) in
+  let buf = gm_get_u64_le(ctx, 8) in
+  let rem = gm_get_u64_le(ctx, 16) in
+  let done = gm_ub(ctx, 24) in
+  done == 1 ? pos : (
+    let d = rem % 10 in
+    let nr = rem / 10 in
+    let u = gm_sb(buf, 31 - pos, 48 + d) + gm_put_u64_le(ctx, 16, nr) + (nr == 0 ? gm_sb(ctx, 24, 1) : 0) in
+    pos + 1 + ((u + v + i) & 0)
+  );
+
+effect(mmap, write) fn gm_p5_write_u64(fd:int, ctx:int, buf:int, val:int) -> int =
+  let u = gm_put_u64_le(ctx, 0, val) + gm_put_u64_le(ctx, 8, buf) + gm_put_u64_le(ctx, 16, val) + gm_sb(ctx, 24, 0) in
+  let n = iterate(gm_p5_put_i64_step, 24, 0 + (u & 0), ctx) in
+  sys_write(fd, buf + (32 - n), n);
+
+effect(mmap, write) fn gm_p5_write_i64(fd:int, ctx:int, buf:int, val:int) -> int =
+  val < 0 ? (
+    let w1 = sys_write(fd, "-", 1) in
+    let w2 = gm_p5_write_u64(fd, ctx, buf, 0 - val) in
+    w1 + w2
+  ) : gm_p5_write_u64(fd, ctx, buf, val);
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_p5_compile_cas(mem:int, seed:int, src:int, out:int, f_ord:int, f_reg:int, f_scl:int) -> int =
+  let av = mem + 1024 in
+  let a =
+    gm_put_u64_le(av, 0, seed) +
+    gm_put_u64_le(av, 8, mem + 640) +
+    gm_put_u64_le(av, 16, src) +
+    gm_put_u64_le(av, 24, out) +
+    gm_put_u64_le(av, 32, mem + 760) +
+    gm_put_u64_le(av, 40, f_ord) +
+    gm_put_u64_le(av, 48, mem + 688) +
+    gm_put_u64_le(av, 56, f_reg) +
+    gm_put_u64_le(av, 64, mem + 704) +
+    gm_put_u64_le(av, 72, f_scl) +
+    gm_put_u64_le(av, 80, mem + 808) +
+    gm_put_u64_le(av, 88, 0) in
+  let rc = gm_run_redir(seed + (a & 0), av, mem + 2048, 0, mem + 5632, mem + 2176) in
+  rc == 0 ? (sys_chmod(out, 493) & 0) : rc;
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_p5_run_le64(mem:int, bin:int, n_args:int, in_buf:int, in_path:int, out_path:int, out_buf:int) -> int =
+  let nw = n_args * 8 in
+  let wi = gm_ev_write_file(in_path, in_buf, nw, 384) in
+  let av = mem + 1024 in
+  let ae = gm_put_u64_le(av, 0, bin) + gm_put_u64_le(av, 8, 0) in
+  let rc = wi == nw ? gm_run_redir(bin + (ae & 0), av, mem + 2048, in_path, out_path, mem + 2176) : (0 - 999999) in
+  rc != 0 ? (0 - 999999) : (
+    let rn = gm_ev_read_file(out_path, out_buf, 16) in
+    rn < 8 ? (0 - 999998) : gm_get_u64_le(out_buf, 0)
+  );
+effect(mmap) fn gm_p5_w_f_m1(d:int) -> int =
+  let a0 = gm_sb(d, 0, 45) + gm_sb(d, 1, 49) + gm_sb(d, 2, 0) in
+  2 + ((a0) & 0);
+effect(mmap) fn gm_p5_w_f_8(d:int) -> int =
+  let a0 = gm_sb(d, 0, 56) + gm_sb(d, 1, 0) in
+  1 + ((a0) & 0);
+effect(mmap) fn gm_p5_w_f_1(d:int) -> int =
+  let a0 = gm_sb(d, 0, 49) + gm_sb(d, 1, 0) in
+  1 + ((a0) & 0);
+effect(mmap) fn gm_p5_w_f_0(d:int) -> int =
+  let a0 = gm_sb(d, 0, 48) + gm_sb(d, 1, 0) in
+  1 + ((a0) & 0);
+effect(mmap) fn gm_p5_w_f_12(d:int) -> int =
+  let a0 = gm_sb(d, 0, 49) + gm_sb(d, 1, 50) + gm_sb(d, 2, 0) in
+  2 + ((a0) & 0);
+effect(mmap) fn gm_p5_w_pdir_xray(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 105) + gm_sb(d, 2, 110) + gm_sb(d, 3, 116) in
+  let a1 = gm_sb(d, 4, 101) + gm_sb(d, 5, 103) + gm_sb(d, 6, 114) + gm_sb(d, 7, 97) in
+  let a2 = gm_sb(d, 8, 116) + gm_sb(d, 9, 105) + gm_sb(d, 10, 111) + gm_sb(d, 11, 110) in
+  let a3 = gm_sb(d, 12, 47) + gm_sb(d, 13, 112) + gm_sb(d, 14, 104) + gm_sb(d, 15, 97) in
+  let a4 = gm_sb(d, 16, 115) + gm_sb(d, 17, 101) + gm_sb(d, 18, 52) + gm_sb(d, 19, 50) in
+  let a5 = gm_sb(d, 20, 45) + gm_sb(d, 21, 112) + gm_sb(d, 22, 114) + gm_sb(d, 23, 111) in
+  let a6 = gm_sb(d, 24, 111) + gm_sb(d, 25, 102) + gm_sb(d, 26, 45) + gm_sb(d, 27, 114) in
+  let a7 = gm_sb(d, 28, 101) + gm_sb(d, 29, 99) + gm_sb(d, 30, 101) + gm_sb(d, 31, 105) in
+  let a8 = gm_sb(d, 32, 112) + gm_sb(d, 33, 116) + gm_sb(d, 34, 45) + gm_sb(d, 35, 100) in
+  let a9 = gm_sb(d, 36, 101) + gm_sb(d, 37, 97) + gm_sb(d, 38, 100) + gm_sb(d, 39, 108) in
+  let a10 = gm_sb(d, 40, 111) + gm_sb(d, 41, 99) + gm_sb(d, 42, 107) + gm_sb(d, 43, 47) in
+  let a11 = gm_sb(d, 44, 103) + gm_sb(d, 45, 115) + gm_sb(d, 46, 95) + gm_sb(d, 47, 120) in
+  let a12 = gm_sb(d, 48, 114) + gm_sb(d, 49, 97) + gm_sb(d, 50, 121) + gm_sb(d, 51, 95) in
+  let a13 = gm_sb(d, 52, 109) + gm_sb(d, 53, 97) + gm_sb(d, 54, 112) + gm_sb(d, 55, 95) in
+  let a14 = gm_sb(d, 56, 112) + gm_sb(d, 57, 114) + gm_sb(d, 58, 111) + gm_sb(d, 59, 111) in
+  let a15 = gm_sb(d, 60, 102) + gm_sb(d, 61, 95) + gm_sb(d, 62, 115) + gm_sb(d, 63, 117) in
+  let a16 = gm_sb(d, 64, 109) + gm_sb(d, 65, 109) + gm_sb(d, 66, 97) + gm_sb(d, 67, 114) in
+  let a17 = gm_sb(d, 68, 121) + gm_sb(d, 69, 46) + gm_sb(d, 70, 103) + gm_sb(d, 71, 115) in
+  let a18 = gm_sb(d, 72, 0) in
+  72 + (((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15) & 0) + ((a16 + a17 + a18) & 0));
+effect(mmap) fn gm_p5_w_pdir_gate(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 105) + gm_sb(d, 2, 110) + gm_sb(d, 3, 116) in
+  let a1 = gm_sb(d, 4, 101) + gm_sb(d, 5, 103) + gm_sb(d, 6, 114) + gm_sb(d, 7, 97) in
+  let a2 = gm_sb(d, 8, 116) + gm_sb(d, 9, 105) + gm_sb(d, 10, 111) + gm_sb(d, 11, 110) in
+  let a3 = gm_sb(d, 12, 47) + gm_sb(d, 13, 112) + gm_sb(d, 14, 104) + gm_sb(d, 15, 97) in
+  let a4 = gm_sb(d, 16, 115) + gm_sb(d, 17, 101) + gm_sb(d, 18, 52) + gm_sb(d, 19, 50) in
+  let a5 = gm_sb(d, 20, 45) + gm_sb(d, 21, 112) + gm_sb(d, 22, 114) + gm_sb(d, 23, 111) in
+  let a6 = gm_sb(d, 24, 111) + gm_sb(d, 25, 102) + gm_sb(d, 26, 45) + gm_sb(d, 27, 114) in
+  let a7 = gm_sb(d, 28, 101) + gm_sb(d, 29, 99) + gm_sb(d, 30, 101) + gm_sb(d, 31, 105) in
+  let a8 = gm_sb(d, 32, 112) + gm_sb(d, 33, 116) + gm_sb(d, 34, 45) + gm_sb(d, 35, 100) in
+  let a9 = gm_sb(d, 36, 101) + gm_sb(d, 37, 97) + gm_sb(d, 38, 100) + gm_sb(d, 39, 108) in
+  let a10 = gm_sb(d, 40, 111) + gm_sb(d, 41, 99) + gm_sb(d, 42, 107) + gm_sb(d, 43, 47) in
+  let a11 = gm_sb(d, 44, 103) + gm_sb(d, 45, 115) + gm_sb(d, 46, 95) + gm_sb(d, 47, 98) in
+  let a12 = gm_sb(d, 48, 108) + gm_sb(d, 49, 48) + gm_sb(d, 50, 53) + gm_sb(d, 51, 49) in
+  let a13 = gm_sb(d, 52, 95) + gm_sb(d, 53, 114) + gm_sb(d, 54, 101) + gm_sb(d, 55, 99) in
+  let a14 = gm_sb(d, 56, 101) + gm_sb(d, 57, 105) + gm_sb(d, 58, 112) + gm_sb(d, 59, 116) in
+  let a15 = gm_sb(d, 60, 95) + gm_sb(d, 61, 103) + gm_sb(d, 62, 97) + gm_sb(d, 63, 116) in
+  let a16 = gm_sb(d, 64, 101) + gm_sb(d, 65, 46) + gm_sb(d, 66, 103) + gm_sb(d, 67, 115) in
+  let a17 = gm_sb(d, 68, 0) in
+  68 + (((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15) & 0) + ((a16 + a17) & 0));
+effect(mmap) fn gm_p5_w_cas_xray(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 46) + gm_sb(d, 2, 103) + gm_sb(d, 3, 115) in
+  let a1 = gm_sb(d, 4, 45) + gm_sb(d, 5, 99) + gm_sb(d, 6, 97) + gm_sb(d, 7, 99) in
+  let a2 = gm_sb(d, 8, 104) + gm_sb(d, 9, 101) + gm_sb(d, 10, 47) + gm_sb(d, 11, 99) in
+  let a3 = gm_sb(d, 12, 97) + gm_sb(d, 13, 115) + gm_sb(d, 14, 47) + gm_sb(d, 15, 103) in
+  let a4 = gm_sb(d, 16, 115) + gm_sb(d, 17, 95) + gm_sb(d, 18, 120) + gm_sb(d, 19, 114) in
+  let a5 = gm_sb(d, 20, 97) + gm_sb(d, 21, 121) + gm_sb(d, 22, 95) + gm_sb(d, 23, 109) in
+  let a6 = gm_sb(d, 24, 97) + gm_sb(d, 25, 112) + gm_sb(d, 26, 95) + gm_sb(d, 27, 112) in
+  let a7 = gm_sb(d, 28, 114) + gm_sb(d, 29, 111) + gm_sb(d, 30, 111) + gm_sb(d, 31, 102) in
+  let a8 = gm_sb(d, 32, 95) + gm_sb(d, 33, 115) + gm_sb(d, 34, 117) + gm_sb(d, 35, 109) in
+  let a9 = gm_sb(d, 36, 109) + gm_sb(d, 37, 97) + gm_sb(d, 38, 114) + gm_sb(d, 39, 121) in
+  let a10 = gm_sb(d, 40, 46) + gm_sb(d, 41, 101) + gm_sb(d, 42, 108) + gm_sb(d, 43, 102) in
+  let a11 = gm_sb(d, 44, 0) in
+  44 + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11) & 0);
+effect(mmap) fn gm_p5_w_cas_gate(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 46) + gm_sb(d, 2, 103) + gm_sb(d, 3, 115) in
+  let a1 = gm_sb(d, 4, 45) + gm_sb(d, 5, 99) + gm_sb(d, 6, 97) + gm_sb(d, 7, 99) in
+  let a2 = gm_sb(d, 8, 104) + gm_sb(d, 9, 101) + gm_sb(d, 10, 47) + gm_sb(d, 11, 99) in
+  let a3 = gm_sb(d, 12, 97) + gm_sb(d, 13, 115) + gm_sb(d, 14, 47) + gm_sb(d, 15, 103) in
+  let a4 = gm_sb(d, 16, 115) + gm_sb(d, 17, 95) + gm_sb(d, 18, 98) + gm_sb(d, 19, 108) in
+  let a5 = gm_sb(d, 20, 48) + gm_sb(d, 21, 53) + gm_sb(d, 22, 49) + gm_sb(d, 23, 95) in
+  let a6 = gm_sb(d, 24, 114) + gm_sb(d, 25, 101) + gm_sb(d, 26, 99) + gm_sb(d, 27, 101) in
+  let a7 = gm_sb(d, 28, 105) + gm_sb(d, 29, 112) + gm_sb(d, 30, 116) + gm_sb(d, 31, 95) in
+  let a8 = gm_sb(d, 32, 103) + gm_sb(d, 33, 97) + gm_sb(d, 34, 116) + gm_sb(d, 35, 101) in
+  let a9 = gm_sb(d, 36, 46) + gm_sb(d, 37, 101) + gm_sb(d, 38, 108) + gm_sb(d, 39, 102) in
+  let a10 = gm_sb(d, 40, 0) in
+  40 + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10) & 0);
+effect(mmap) fn gm_p5_w_om_src(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 105) + gm_sb(d, 2, 110) + gm_sb(d, 3, 116) in
+  let a1 = gm_sb(d, 4, 101) + gm_sb(d, 5, 103) + gm_sb(d, 6, 114) + gm_sb(d, 7, 97) in
+  let a2 = gm_sb(d, 8, 116) + gm_sb(d, 9, 105) + gm_sb(d, 10, 111) + gm_sb(d, 11, 110) in
+  let a3 = gm_sb(d, 12, 47) + gm_sb(d, 13, 111) + gm_sb(d, 14, 102) + gm_sb(d, 15, 102) in
+  let a4 = gm_sb(d, 16, 105) + gm_sb(d, 17, 99) + gm_sb(d, 18, 101) + gm_sb(d, 19, 45) in
+  let a5 = gm_sb(d, 20, 109) + gm_sb(d, 21, 97) + gm_sb(d, 22, 116) + gm_sb(d, 23, 104) in
+  let a6 = gm_sb(d, 24, 45) + gm_sb(d, 25, 109) + gm_sb(d, 26, 101) + gm_sb(d, 27, 109) in
+  let a7 = gm_sb(d, 28, 98) + gm_sb(d, 29, 101) + gm_sb(d, 30, 114) + gm_sb(d, 31, 115) in
+  let a8 = gm_sb(d, 32, 104) + gm_sb(d, 33, 105) + gm_sb(d, 34, 112) + gm_sb(d, 35, 45) in
+  let a9 = gm_sb(d, 36, 103) + gm_sb(d, 37, 97) + gm_sb(d, 38, 116) + gm_sb(d, 39, 101) in
+  let a10 = gm_sb(d, 40, 47) + gm_sb(d, 41, 111) + gm_sb(d, 42, 102) + gm_sb(d, 43, 102) in
+  let a11 = gm_sb(d, 44, 105) + gm_sb(d, 45, 99) + gm_sb(d, 46, 101) + gm_sb(d, 47, 95) in
+  let a12 = gm_sb(d, 48, 109) + gm_sb(d, 49, 101) + gm_sb(d, 50, 109) + gm_sb(d, 51, 98) in
+  let a13 = gm_sb(d, 52, 101) + gm_sb(d, 53, 114) + gm_sb(d, 54, 115) + gm_sb(d, 55, 104) in
+  let a14 = gm_sb(d, 56, 105) + gm_sb(d, 57, 112) + gm_sb(d, 58, 95) + gm_sb(d, 59, 100) in
+  let a15 = gm_sb(d, 60, 101) + gm_sb(d, 61, 112) + gm_sb(d, 62, 95) + gm_sb(d, 63, 103) in
+  let a16 = gm_sb(d, 64, 97) + gm_sb(d, 65, 116) + gm_sb(d, 66, 101) + gm_sb(d, 67, 46) in
+  let a17 = gm_sb(d, 68, 103) + gm_sb(d, 69, 115) + gm_sb(d, 70, 0) in
+  70 + (((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15) & 0) + ((a16 + a17) & 0));
+effect(mmap) fn gm_p5_w_gov_src(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 97) + gm_sb(d, 2, 112) + gm_sb(d, 3, 112) in
+  let a1 = gm_sb(d, 4, 115) + gm_sb(d, 5, 47) + gm_sb(d, 6, 112) + gm_sb(d, 7, 117) in
+  let a2 = gm_sb(d, 8, 114) + gm_sb(d, 9, 101) + gm_sb(d, 10, 45) + gm_sb(d, 11, 103) in
+  let a3 = gm_sb(d, 12, 115) + gm_sb(d, 13, 47) + gm_sb(d, 14, 111) + gm_sb(d, 15, 102) in
+  let a4 = gm_sb(d, 16, 102) + gm_sb(d, 17, 105) + gm_sb(d, 18, 99) + gm_sb(d, 19, 101) in
+  let a5 = gm_sb(d, 20, 45) + gm_sb(d, 21, 109) + gm_sb(d, 22, 97) + gm_sb(d, 23, 110) in
+  let a6 = gm_sb(d, 24, 97) + gm_sb(d, 25, 103) + gm_sb(d, 26, 101) + gm_sb(d, 27, 114) in
+  let a7 = gm_sb(d, 28, 115) + gm_sb(d, 29, 45) + gm_sb(d, 30, 111) + gm_sb(d, 31, 115) in
+  let a8 = gm_sb(d, 32, 47) + gm_sb(d, 33, 109) + gm_sb(d, 34, 97) + gm_sb(d, 35, 105) in
+  let a9 = gm_sb(d, 36, 110) + gm_sb(d, 37, 46) + gm_sb(d, 38, 103) + gm_sb(d, 39, 115) in
+  let a10 = gm_sb(d, 40, 0) in
+  40 + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10) & 0);
+effect(mmap) fn gm_p5_w_toa_src(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 105) + gm_sb(d, 2, 110) + gm_sb(d, 3, 116) in
+  let a1 = gm_sb(d, 4, 101) + gm_sb(d, 5, 103) + gm_sb(d, 6, 114) + gm_sb(d, 7, 97) in
+  let a2 = gm_sb(d, 8, 116) + gm_sb(d, 9, 105) + gm_sb(d, 10, 111) + gm_sb(d, 11, 110) in
+  let a3 = gm_sb(d, 12, 47) + gm_sb(d, 13, 111) + gm_sb(d, 14, 102) + gm_sb(d, 15, 102) in
+  let a4 = gm_sb(d, 16, 105) + gm_sb(d, 17, 99) + gm_sb(d, 18, 101) + gm_sb(d, 19, 45) in
+  let a5 = gm_sb(d, 20, 109) + gm_sb(d, 21, 97) + gm_sb(d, 22, 116) + gm_sb(d, 23, 104) in
+  let a6 = gm_sb(d, 24, 45) + gm_sb(d, 25, 109) + gm_sb(d, 26, 101) + gm_sb(d, 27, 109) in
+  let a7 = gm_sb(d, 28, 98) + gm_sb(d, 29, 101) + gm_sb(d, 30, 114) + gm_sb(d, 31, 115) in
+  let a8 = gm_sb(d, 32, 104) + gm_sb(d, 33, 105) + gm_sb(d, 34, 112) + gm_sb(d, 35, 45) in
+  let a9 = gm_sb(d, 36, 103) + gm_sb(d, 37, 97) + gm_sb(d, 38, 116) + gm_sb(d, 39, 101) in
+  let a10 = gm_sb(d, 40, 47) + gm_sb(d, 41, 116) + gm_sb(d, 42, 101) + gm_sb(d, 43, 110) in
+  let a11 = gm_sb(d, 44, 100) + gm_sb(d, 45, 101) + gm_sb(d, 46, 114) + gm_sb(d, 47, 95) in
+  let a12 = gm_sb(d, 48, 111) + gm_sb(d, 49, 102) + gm_sb(d, 50, 102) + gm_sb(d, 51, 101) in
+  let a13 = gm_sb(d, 52, 114) + gm_sb(d, 53, 95) + gm_sb(d, 54, 97) + gm_sb(d, 55, 117) in
+  let a14 = gm_sb(d, 56, 116) + gm_sb(d, 57, 104) + gm_sb(d, 58, 111) + gm_sb(d, 59, 114) in
+  let a15 = gm_sb(d, 60, 105) + gm_sb(d, 61, 116) + gm_sb(d, 62, 121) + gm_sb(d, 63, 95) in
+  let a16 = gm_sb(d, 64, 99) + gm_sb(d, 65, 111) + gm_sb(d, 66, 110) + gm_sb(d, 67, 116) in
+  let a17 = gm_sb(d, 68, 114) + gm_sb(d, 69, 97) + gm_sb(d, 70, 99) + gm_sb(d, 71, 116) in
+  let a18 = gm_sb(d, 72, 46) + gm_sb(d, 73, 103) + gm_sb(d, 74, 115) + gm_sb(d, 75, 0) in
+  75 + (((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15) & 0) + ((a16 + a17 + a18) & 0));
+effect(mmap) fn gm_p5_w_om_elf(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 46) + gm_sb(d, 2, 103) + gm_sb(d, 3, 115) in
+  let a1 = gm_sb(d, 4, 45) + gm_sb(d, 5, 99) + gm_sb(d, 6, 97) + gm_sb(d, 7, 99) in
+  let a2 = gm_sb(d, 8, 104) + gm_sb(d, 9, 101) + gm_sb(d, 10, 47) + gm_sb(d, 11, 99) in
+  let a3 = gm_sb(d, 12, 97) + gm_sb(d, 13, 115) + gm_sb(d, 14, 47) + gm_sb(d, 15, 111) in
+  let a4 = gm_sb(d, 16, 102) + gm_sb(d, 17, 102) + gm_sb(d, 18, 105) + gm_sb(d, 19, 99) in
+  let a5 = gm_sb(d, 20, 101) + gm_sb(d, 21, 95) + gm_sb(d, 22, 109) + gm_sb(d, 23, 101) in
+  let a6 = gm_sb(d, 24, 109) + gm_sb(d, 25, 98) + gm_sb(d, 26, 101) + gm_sb(d, 27, 114) in
+  let a7 = gm_sb(d, 28, 115) + gm_sb(d, 29, 104) + gm_sb(d, 30, 105) + gm_sb(d, 31, 112) in
+  let a8 = gm_sb(d, 32, 95) + gm_sb(d, 33, 100) + gm_sb(d, 34, 101) + gm_sb(d, 35, 112) in
+  let a9 = gm_sb(d, 36, 95) + gm_sb(d, 37, 103) + gm_sb(d, 38, 97) + gm_sb(d, 39, 116) in
+  let a10 = gm_sb(d, 40, 101) + gm_sb(d, 41, 46) + gm_sb(d, 42, 101) + gm_sb(d, 43, 108) in
+  let a11 = gm_sb(d, 44, 102) + gm_sb(d, 45, 0) in
+  45 + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11) & 0);
+effect(mmap) fn gm_p5_w_gov_elf(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 46) + gm_sb(d, 2, 103) + gm_sb(d, 3, 115) in
+  let a1 = gm_sb(d, 4, 45) + gm_sb(d, 5, 99) + gm_sb(d, 6, 97) + gm_sb(d, 7, 99) in
+  let a2 = gm_sb(d, 8, 104) + gm_sb(d, 9, 101) + gm_sb(d, 10, 47) + gm_sb(d, 11, 99) in
+  let a3 = gm_sb(d, 12, 97) + gm_sb(d, 13, 115) + gm_sb(d, 14, 47) + gm_sb(d, 15, 111) in
+  let a4 = gm_sb(d, 16, 102) + gm_sb(d, 17, 102) + gm_sb(d, 18, 105) + gm_sb(d, 19, 99) in
+  let a5 = gm_sb(d, 20, 101) + gm_sb(d, 21, 95) + gm_sb(d, 22, 109) + gm_sb(d, 23, 97) in
+  let a6 = gm_sb(d, 24, 110) + gm_sb(d, 25, 97) + gm_sb(d, 26, 103) + gm_sb(d, 27, 101) in
+  let a7 = gm_sb(d, 28, 114) + gm_sb(d, 29, 115) + gm_sb(d, 30, 95) + gm_sb(d, 31, 111) in
+  let a8 = gm_sb(d, 32, 115) + gm_sb(d, 33, 95) + gm_sb(d, 34, 109) + gm_sb(d, 35, 97) in
+  let a9 = gm_sb(d, 36, 105) + gm_sb(d, 37, 110) + gm_sb(d, 38, 46) + gm_sb(d, 39, 101) in
+  let a10 = gm_sb(d, 40, 108) + gm_sb(d, 41, 102) + gm_sb(d, 42, 0) in
+  42 + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10) & 0);
+effect(mmap) fn gm_p5_w_toa_elf(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 46) + gm_sb(d, 2, 103) + gm_sb(d, 3, 115) in
+  let a1 = gm_sb(d, 4, 45) + gm_sb(d, 5, 99) + gm_sb(d, 6, 97) + gm_sb(d, 7, 99) in
+  let a2 = gm_sb(d, 8, 104) + gm_sb(d, 9, 101) + gm_sb(d, 10, 47) + gm_sb(d, 11, 99) in
+  let a3 = gm_sb(d, 12, 97) + gm_sb(d, 13, 115) + gm_sb(d, 14, 47) + gm_sb(d, 15, 116) in
+  let a4 = gm_sb(d, 16, 101) + gm_sb(d, 17, 110) + gm_sb(d, 18, 100) + gm_sb(d, 19, 101) in
+  let a5 = gm_sb(d, 20, 114) + gm_sb(d, 21, 95) + gm_sb(d, 22, 111) + gm_sb(d, 23, 102) in
+  let a6 = gm_sb(d, 24, 102) + gm_sb(d, 25, 101) + gm_sb(d, 26, 114) + gm_sb(d, 27, 95) in
+  let a7 = gm_sb(d, 28, 97) + gm_sb(d, 29, 117) + gm_sb(d, 30, 116) + gm_sb(d, 31, 104) in
+  let a8 = gm_sb(d, 32, 111) + gm_sb(d, 33, 114) + gm_sb(d, 34, 105) + gm_sb(d, 35, 116) in
+  let a9 = gm_sb(d, 36, 121) + gm_sb(d, 37, 95) + gm_sb(d, 38, 99) + gm_sb(d, 39, 111) in
+  let a10 = gm_sb(d, 40, 110) + gm_sb(d, 41, 116) + gm_sb(d, 42, 114) + gm_sb(d, 43, 97) in
+  let a11 = gm_sb(d, 44, 99) + gm_sb(d, 45, 116) + gm_sb(d, 46, 46) + gm_sb(d, 47, 101) in
+  let a12 = gm_sb(d, 48, 108) + gm_sb(d, 49, 102) + gm_sb(d, 50, 0) in
+  50 + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12) & 0);
+effect(mmap) fn gm_p5_w_in_tmp(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 116) + gm_sb(d, 2, 109) + gm_sb(d, 3, 112) in
+  let a1 = gm_sb(d, 4, 47) + gm_sb(d, 5, 103) + gm_sb(d, 6, 115) + gm_sb(d, 7, 45) in
+  let a2 = gm_sb(d, 8, 112) + gm_sb(d, 9, 53) + gm_sb(d, 10, 45) + gm_sb(d, 11, 105) in
+  let a3 = gm_sb(d, 12, 110) + gm_sb(d, 13, 46) + gm_sb(d, 14, 98) + gm_sb(d, 15, 105) in
+  let a4 = gm_sb(d, 16, 110) + gm_sb(d, 17, 0) in
+  17 + ((a0 + a1 + a2 + a3 + a4) & 0);
+effect(mmap) fn gm_p5_w_out_tmp(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 116) + gm_sb(d, 2, 109) + gm_sb(d, 3, 112) in
+  let a1 = gm_sb(d, 4, 47) + gm_sb(d, 5, 103) + gm_sb(d, 6, 115) + gm_sb(d, 7, 45) in
+  let a2 = gm_sb(d, 8, 112) + gm_sb(d, 9, 53) + gm_sb(d, 10, 45) + gm_sb(d, 11, 111) in
+  let a3 = gm_sb(d, 12, 117) + gm_sb(d, 13, 116) + gm_sb(d, 14, 46) + gm_sb(d, 15, 98) in
+  let a4 = gm_sb(d, 16, 105) + gm_sb(d, 17, 110) + gm_sb(d, 18, 0) in
+  18 + ((a0 + a1 + a2 + a3 + a4) & 0);
+effect(mmap) fn gm_p5_w_null_tmp(d:int) -> int =
+  let a0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 116) + gm_sb(d, 2, 109) + gm_sb(d, 3, 112) in
+  let a1 = gm_sb(d, 4, 47) + gm_sb(d, 5, 103) + gm_sb(d, 6, 115) + gm_sb(d, 7, 45) in
+  let a2 = gm_sb(d, 8, 112) + gm_sb(d, 9, 53) + gm_sb(d, 10, 45) + gm_sb(d, 11, 110) in
+  let a3 = gm_sb(d, 12, 117) + gm_sb(d, 13, 108) + gm_sb(d, 14, 108) + gm_sb(d, 15, 46) in
+  let a4 = gm_sb(d, 16, 116) + gm_sb(d, 17, 120) + gm_sb(d, 18, 116) + gm_sb(d, 19, 0) in
+  19 + ((a0 + a1 + a2 + a3 + a4) & 0);
+effect(write) fn gm_new_w_kit_test(fd:int, dx:int, dx_len:int) -> int =
+  let _p0a = sys_write(fd, "// Pure-GS std/kit test (run: sh scripts/gs test ", 49) in
+  let _p0b = sys_write(fd, dx, dx_len) in
+  let _p0c = sys_write(fd, ")\n", 2) in
+  let _p1 = sys_write(fd, "import std/kit\n", 15) in
+  let _p2 = sys_write(fd, "\n", 1) in
+  let _p3 = sys_write(fd, "fn sample_add(a:int, b:int) -> int = a + b;\n", 44) in
+  let _p4 = sys_write(fd, "\n", 1) in
+  let _p5 = sys_write(fd, "effect(mmap, write)\n", 20) in
+  let _p6 = sys_write(fd, "fn main() -> int =\n", 19) in
+  let _p7 = sys_write(fd, "  let mem = k_fx_mmap(16384) in\n", 32) in
+  let _p8 = sys_write(fd, "  let a = arena_init(mem, 16384) in\n", 36) in
+  let _p9 = sys_write(fd, "  let st = arena_alloc(a, 64) in\n", 33) in
+  let _p10 = sys_write(fd, "  let out = arena_alloc(a, 1024) in\n", 36) in
+  let _p11 = sys_write(fd, "  let nm = arena_alloc(a, 16) in\n", 33) in
+  let _p12 = sys_write(fd, "  let _n = k_pz(nm, k_p4(nm, 0, 97, 100, 100, 49)) in\n", 54) in
+  let _p13 = sys_write(fd, "  let _i = test_init(st + (_n & 0)) in\n", 39) in
+  let _p14 = sys_write(fd, "  let _a1 = assert_eq(st + (_i & 0), out, sample_add(20, 22), 42, nm) in\n", 73) in
+  let _p15 = sys_write(fd, "  test_finish(st + (_a1 & 0), out);\n", 36) in
+  16 + ((_p0a + _p0b + _p0c + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15) & 0);
+effect(write) fn gm_new_w_kit_script(fd:int, dx:int, dx_len:int) -> int =
+  let _p0a = sys_write(fd, "// Pure-GS std/kit CLI script (run: sh scripts/gs run ", 54) in
+  let _p0b = sys_write(fd, dx, dx_len) in
+  let _p0c = sys_write(fd, ")\n", 2) in
+  let _p1 = sys_write(fd, "import std/kit\n", 15) in
+  let _p2 = sys_write(fd, "\n", 1) in
+  let _p3 = sys_write(fd, "effect(mmap, write)\n", 20) in
+  let _p4 = sys_write(fd, "fn main() -> int =\n", 19) in
+  let _p5 = sys_write(fd, "  let mem = k_fx_mmap(4096) in\n", 31) in
+  let _p6 = sys_write(fd, "  let _0 = k_p2(mem, 0, 79, 75) in\n", 35) in
+  let _p7 = sys_write(fd, "  let _1 = ksb(mem + (_0 & 0), 2, 10) in\n", 41) in
+  let _p8 = sys_write(fd, "  let _w = k_print_buf(mem + (_1 & 0), 3, mem + 64) in\n", 55) in
+  let _p9 = sys_write(fd, "  0 + (_w & 0);\n", 16) in
+  10 + ((_p0a + _p0b + _p0c + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9) & 0);
+effect(write) fn gm_new_w_test(fd:int, dx:int, dx_len:int) -> int =
+  let _p0 = sys_write(fd, "// Pure-GS test skeleton (gs-seed compatible, zero-libc)\n", 57) in
+  let _p1a = sys_write(fd, "// Run: sh scripts/gs test ", 27) in
+  let _p1b = sys_write(fd, dx, dx_len) in
+  let _p1c = sys_write(fd, "\n", 1) in
+  let _p2 = sys_write(fd, "\n", 1) in
+  let _p3 = sys_write(fd, "fn check_add(a:int, b:int, expect:int) -> int =\n", 48) in
+  let _p4 = sys_write(fd, "  (a + b == expect ? 1 : 0);\n", 29) in
+  let _p5 = sys_write(fd, "\n", 1) in
+  let _p6 = sys_write(fd, "fn check_mul(a:int, b:int, expect:int) -> int =\n", 48) in
+  let _p7 = sys_write(fd, "  (a * b == expect ? 1 : 0);\n", 29) in
+  let _p8 = sys_write(fd, "\n", 1) in
+  let _p9 = sys_write(fd, "fn main_test(x:int) -> int =\n", 29) in
+  let _p10 = sys_write(fd, "  let ok =\n", 11) in
+  let _p11 = sys_write(fd, "    check_add(20, 22, 42) +\n", 28) in
+  let _p12 = sys_write(fd, "    check_mul(6, 7, 42) +\n", 26) in
+  let _p13 = sys_write(fd, "    (x == 0 ? 1 : 1) in\n", 24) in
+  let _p14 = sys_write(fd, "  let expected = 3 in\n", 22) in
+  let _p15 = sys_write(fd, "  (ok == expected ? 0 : (expected - ok));\n", 42) in
+  16 + ((_p0 + _p1a + _p1b + _p1c + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15) & 0);
+effect(write) fn gm_new_w_tool(fd:int, dx:int, dx_len:int) -> int =
+  let _p0 = sys_write(fd, "// Pure-GS CLI tool skeleton (gs-seed CLI auto-detect, zero-libc)\n", 66) in
+  let _p1 = sys_write(fd, "// Effects: fs_ro (use effect(fs_ro|fs_rw|proc), not effect(io))\n", 65) in
+  let _p2a = sys_write(fd, "// Run: sh scripts/gs run ", 26) in
+  let _p2b = sys_write(fd, dx, dx_len) in
+  let _p2c = sys_write(fd, " [args...]\n", 11) in
+  let _p3 = sys_write(fd, "\n", 1) in
+  let _p4 = sys_write(fd, "fn check_argc(argc:int) -> int =\n", 33) in
+  let _p5 = sys_write(fd, "  (argc >= 1 ? 0 : 1);\n", 23) in
+  let _p6 = sys_write(fd, "\n", 1) in
+  let _p7 = sys_write(fd, "fn main(argc:int, argv:int) -> int =\n", 37) in
+  let _p8 = sys_write(fd, "  let dummy = (argv == 0 ? 0 : 0) in\n", 37) in
+  let _p9 = sys_write(fd, "  check_argc(argc + dummy);\n", 28) in
+  10 + ((_p0 + _p1 + _p2a + _p2b + _p2c + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9) & 0);
+effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
+  let _p0 = sys_write(fd, "// Pure-GS script skeleton (gs-seed compatible, zero-libc)\n", 59) in
+  let _p1a = sys_write(fd, "// Run: sh scripts/gs run ", 26) in
+  let _p1b = sys_write(fd, dx, dx_len) in
+  let _p1c = sys_write(fd, "\n", 1) in
+  let _p2 = sys_write(fd, "\n", 1) in
+  let _p3 = sys_write(fd, "fn compute(a:int, b:int) -> int =\n", 34) in
+  let _p4 = sys_write(fd, "  a * 2 + b;\n", 13) in
+  let _p5 = sys_write(fd, "\n", 1) in
+  let _p6 = sys_write(fd, "fn is_valid(v:int) -> int =\n", 28) in
+  let _p7 = sys_write(fd, "  (v >= 0 ? 1 : 0);\n", 20) in
+  let _p8 = sys_write(fd, "\n", 1) in
+  let _p9 = sys_write(fd, "fn main_script(x:int) -> int =\n", 31) in
+  let _p10 = sys_write(fd, "  let res = compute(20, 2) + x in\n", 34) in
+  let _p11 = sys_write(fd, "  let ok = is_valid(res) in\n", 28) in
+  let _p12 = sys_write(fd, "  (ok == 1 ? 0 : 1);\n", 21) in
+  13 + ((_p0 + _p1a + _p1b + _p1c + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12) & 0);
+
+effect(mmap, fs_rw, read, write, close, mkdirat, exit_group)
+fn gm_do_new(mem:int, argc:int) -> int =
+  let u_msg = "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>\n" in
+  argc < 3 ? (let _w = sys_write(2, u_msg, 68) in sys_exit(2 + (_w & 0))) : (
+    let k_ptr = cli_argv_ptr(2) in
+    (gm_p5_is_h(k_ptr) == 1 || gm_p5_is_help(k_ptr) == 1) ? (
+      let _w = sys_write(1, u_msg, 68) in sys_exit(_w >= 0 ? 0 : 1)
+    ) : argc < 4 ? (
+      let _w = sys_write(2, u_msg, 68) in sys_exit(2 + (_w & 0))
+    ) : (
+      let kind_id =
+        gm_p5_is_k_ktest(k_ptr) == 1 ? 1 :
+        gm_p5_is_k_kscript(k_ptr) == 1 ? 2 :
+        gm_p5_is_k_test(k_ptr) == 1 ? 3 :
+        gm_p5_is_k_tool(k_ptr) == 1 ? 4 :
+        gm_p5_is_k_script(k_ptr) == 1 ? 5 : 0 in
+      kind_id == 0 ? (
+        let _w = sys_write(2, "GS_NEW=FAIL unknown kind '", 26) + sys_write(2, k_ptr, gm_p5_strlen(mem, k_ptr)) + sys_write(2, "'\n", 2) in
+        sys_exit(2 + (_w & 0))
+      ) : (
+        let name_ptr = cli_argv_ptr(3) in
+        let nlen = gm_p5_strlen(mem, name_ptr) in
+        let dx = mem + 4096 in
+        let u0 = gm_copy_bytes(mem, dx, 0, name_ptr, nlen) in
+        let dx_len = gm_p5_ends_gs(name_ptr, nlen) == 1 ? (
+          let u1 = gm_sb(dx, nlen, 0) in nlen + ((u0 + u1) & 0)
+        ) : (
+          let u1 = gm_sb(dx, nlen, 46) + gm_sb(dx, nlen + 1, 103) + gm_sb(dx, nlen + 2, 115) + gm_sb(dx, nlen + 3, 0) in
+          nlen + 3 + ((u0 + u1) & 0)
+        ) in
+        gm_p5_exists(dx) == 1 ? (
+          let _w = sys_write(2, "GS_NEW=FAIL exists=", 19) + sys_write(2, dx, dx_len) + sys_write(2, "\n", 1) in
+          sys_exit(1 + (_w & 0))
+        ) : (
+          let ddir = mem + 5120 in
+          let dl = gm_p5_dirname(mem, dx, dx_len, ddir) in
+          let _mk = dl > 0 ? gm_ev_mkdir_p(mem, ddir) : 0 in
+          let fd = sys_openat((0 - 100), dx + (_mk & 0), 577, 420) in
+          fd < 0 ? (
+            let _w = sys_write(2, "GS_NEW=FAIL open=", 17) + sys_write(2, dx, dx_len) + sys_write(2, "\n", 1) in
+            sys_exit(1 + (_w & 0))
+          ) : (
+            let lcnt =
+              kind_id == 1 ? gm_new_w_kit_test(fd, dx, dx_len) :
+              kind_id == 2 ? gm_new_w_kit_script(fd, dx, dx_len) :
+              kind_id == 3 ? gm_new_w_test(fd, dx, dx_len) :
+              kind_id == 4 ? gm_new_w_tool(fd, dx, dx_len) :
+              gm_new_w_script(fd, dx, dx_len) in
+            let _cl = sys_close(fd) in
+            let _w = sys_write(1, "GS_NEW=OK kind=", 15) +
+                     sys_write(1, k_ptr, gm_p5_strlen(mem, k_ptr)) +
+                     sys_write(1, " file=", 6) + sys_write(1, dx, dx_len) +
+                     sys_write(1, " lines=", 7) + gm_p5_write_i64(1, mem, mem + 6144, lcnt + (_cl & 0)) +
+                     sys_write(1, "\n", 1) in
+            sys_exit(_w >= 0 ? 0 : 1)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn gm_ps_init_paths(mem:int, root_ptr:int) -> int =
+  let u = gm_ev_init_consts(mem) +
+          gm_p5_w_f_m1(mem + 880) + gm_p5_w_f_8(mem + 896) + gm_p5_w_f_1(mem + 912) +
+          gm_p5_w_f_0(mem + 928) + gm_p5_w_f_12(mem + 944) +
+          gm_p5_w_pdir_xray(mem + 3200) + gm_p5_w_pdir_gate(mem + 3400) +
+          gm_p5_w_cas_xray(mem + 3600) + gm_p5_w_cas_gate(mem + 3800) +
+          gm_p5_w_in_tmp(mem + 6144) + gm_p5_w_out_tmp(mem + 6208) + gm_p5_w_null_tmp(mem + 5632) in
+  let _ws = gm_ev_w_seed_sfx(mem + 3000) + gm_ev_w_cas_sfx(mem + 3080) in
+  let _s = gm_ev_join(mem, mem + 2560, root_ptr, mem + 3000 + (_ws & 0)) in
+  let _c = gm_ev_join(mem, mem + 2816, root_ptr, mem + 3080) in
+  let _sx = gm_ev_join(mem, mem + 4096, root_ptr, mem + 3200) in
+  let _sg = gm_ev_join(mem, mem + 4608, root_ptr, mem + 3400) in
+  let _bx = gm_ev_join(mem, mem + 5120, root_ptr, mem + 3600) in
+  let _bg = gm_ev_join(mem, mem + 5376, root_ptr, mem + 3800) in
+  let _e = gm_put_u64_le(mem + 2048, 0, 0) in
+  (u + _s + _c + _sx + _sg + _bx + _bg + _e) & 0;
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_ps_ensure_cas(mem:int) -> int =
+  let need_x = gm_p5_exists(mem + 5120) == 0 ? 1 : 0 in
+  let need_g = gm_p5_exists(mem + 5376) == 0 ? 1 : 0 in
+  (need_x == 0 && need_g == 0) ? 0 : (
+    gm_p5_exists(mem + 2560) == 0 ? (
+      let _w = sys_write(2, "PROOF_GATE=FAIL reason=MISSING_SEED seed=", 41) + gm_err_nl(mem + 2560) in 1 + (_w & 0)
+    ) : (
+      let _mk = gm_ev_mkdir_p(mem, mem + 2816) in
+      let rx = need_x == 1 ? gm_p5_compile_cas(mem, mem + 2560 + (_mk & 0), mem + 4096, mem + 5120, mem + 880, mem + 928, mem + 896) : 0 in
+      rx != 0 ? (let _w = sys_write(2, "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY\n", 44) in 1 + (_w & 0)) : (
+        let rg = need_g == 1 ? gm_p5_compile_cas(mem, mem + 2560, mem + 4608, mem + 5376, mem + 880, mem + 928, mem + 944) : 0 in
+        rg != 0 ? (let _w = sys_write(2, "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE\n", 42) in 1 + (_w & 0)) : 0
+      )
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_ps_verify(mem:int, argc:int, base:int) -> int =
+  let narg = argc - base in
+  narg < 8 ? (
+    let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=", 63) +
+             gm_p5_write_i64(2, mem, mem + 7000, narg) + sys_write(2, "\n", 1) in 2 + (_w & 0)
+  ) : (
+    let ib = mem + 32768 in
+    let u0 = gm_put_u64_le(ib, 0, 1) in
+    let a_op = cli_argv_ptr(base) in
+    let a_sym = cli_argv_ptr(base + 1) in
+    let a_law = cli_argv_ptr(base + 2) in
+    let a_eff = cli_argv_ptr(base + 3) in
+    let a_bpf = cli_argv_ptr(base + 4) in
+    let a_rep = cli_argv_ptr(base + 5) in
+    let a_all = cli_argv_ptr(base + 6) in
+    let a_tag = cli_argv_ptr(base + 7) in
+    let ok8 = gm_p5_is_uint(mem, a_op) + gm_p5_is_uint(mem, a_sym) + gm_p5_is_uint(mem, a_law) + gm_p5_is_uint(mem, a_eff) +
+              gm_p5_is_uint(mem, a_bpf) + gm_p5_is_uint(mem, a_rep) + gm_p5_is_uint(mem, a_all) + gm_p5_is_uint(mem, a_tag) in
+    ok8 != 8 ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG\n", 50) in 2 + (_w & 0)) : (
+      let v_op = gm_ev_pdec(mem, a_op) in
+      let v_sym = gm_ev_pdec(mem, a_sym) in
+      let v_law = gm_ev_pdec(mem, a_law) in
+      let v_eff = gm_ev_pdec(mem, a_eff) in
+      let v_bpf = gm_ev_pdec(mem, a_bpf) in
+      let v_rep = gm_ev_pdec(mem, a_rep) in
+      let v_all = gm_ev_pdec(mem, a_all) in
+      let v_tag = gm_ev_pdec(mem, a_tag) in
+      let v_alo = narg >= 9 ? gm_ev_pdec(mem, cli_argv_ptr(base + 8)) : 258 in
+      let v_ahi = narg >= 10 ? gm_ev_pdec(mem, cli_argv_ptr(base + 9)) : 0 in
+      let v_cfg = narg >= 11 ? gm_ev_pdec(mem, cli_argv_ptr(base + 10)) : 2059 in
+      let u1 = gm_put_u64_le(ib, 8, v_op) + gm_put_u64_le(ib, 16, v_sym) + gm_put_u64_le(ib, 24, v_law) +
+               gm_put_u64_le(ib, 32, v_eff) + gm_put_u64_le(ib, 40, v_bpf) + gm_put_u64_le(ib, 48, v_rep) +
+               gm_put_u64_le(ib, 56, v_all) + gm_put_u64_le(ib, 64, v_tag) + gm_put_u64_le(ib, 72, v_alo) +
+               gm_put_u64_le(ib, 80, v_ahi) + gm_put_u64_le(ib, 88, v_cfg) in
+      let rc = gm_p5_run_le64(mem, mem + 5376 + ((u0 + u1) & 0), 12, ib, mem + 6144, mem + 6208, mem + 33000) in
+      let _rm = sys_unlinkat((0 - 100), mem + 6144, 0) + sys_unlinkat((0 - 100), mem + 6208, 0) in
+      rc == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR\n", 41) in 1 + ((_w + _rm) & 0)) :
+      rc != 0 ? (
+        let _w = sys_write(2, "PROOF_GATE=FAIL code=", 21) + gm_p5_write_i64(2, mem, mem + 7000, rc) +
+                 sys_write(2, " symbol_h=", 10) + gm_p5_write_i64(2, mem, mem + 7000, v_sym) +
+                 sys_write(2, " eff_mask=", 10) + gm_p5_write_i64(2, mem, mem + 7000, v_eff) +
+                 sys_write(2, " law_h=", 7) + gm_p5_write_i64(2, mem, mem + 7000, v_law) +
+                 sys_write(2, " bpf_dig=", 9) + gm_p5_write_i64(2, mem, mem + 7000, v_bpf) + sys_write(2, "\n", 1) in
+        rc + ((_w + _rm) & 0)
+      ) : (
+        let _w = sys_write(1, "PROOF_GATE=PASS\top_kind=", 24) + gm_p5_write_i64(1, mem, mem + 7000, v_op) +
+                 sys_write(1, "\tsymbol_h=", 10) + gm_p5_write_i64(1, mem, mem + 7000, v_sym) +
+                 sys_write(1, "\teff_mask=", 10) + gm_p5_write_i64(1, mem, mem + 7000, v_eff) +
+                 sys_write(1, "\tlaw_h=", 7) + gm_p5_write_i64(1, mem, mem + 7000, v_law) +
+                 sys_write(1, "\tbpf_dig=", 9) + gm_p5_write_i64(1, mem, mem + 7000, v_bpf) + sys_write(1, "\n", 1) in
+        (_w + _rm) & 0
+      )
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_ps_tag(mem:int, argc:int, base:int) -> int =
+  let narg = argc - base in
+  narg < 6 ? (
+    let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=", 59) +
+             gm_p5_write_i64(2, mem, mem + 7000, narg) + sys_write(2, "\n", 1) in 2 + (_w & 0)
+  ) : (
+    let ib = mem + 32768 in
+    let u0 = gm_put_u64_le(ib, 0, 2) in
+    let a_op = cli_argv_ptr(base) in
+    let a_sym = cli_argv_ptr(base + 1) in
+    let a_law = cli_argv_ptr(base + 2) in
+    let a_eff = cli_argv_ptr(base + 3) in
+    let a_bpf = cli_argv_ptr(base + 4) in
+    let a_rep = cli_argv_ptr(base + 5) in
+    let ok6 = gm_p5_is_uint(mem, a_op) + gm_p5_is_uint(mem, a_sym) + gm_p5_is_uint(mem, a_law) +
+              gm_p5_is_uint(mem, a_eff) + gm_p5_is_uint(mem, a_bpf) + gm_p5_is_uint(mem, a_rep) in
+    ok6 != 6 ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG\n", 46) in 2 + (_w & 0)) : (
+      let v_alo = narg >= 7 ? gm_ev_pdec(mem, cli_argv_ptr(base + 6)) : 258 in
+      let v_ahi = narg >= 8 ? gm_ev_pdec(mem, cli_argv_ptr(base + 7)) : 0 in
+      let v_cfg = narg >= 9 ? gm_ev_pdec(mem, cli_argv_ptr(base + 8)) : 2059 in
+      let u1 = gm_put_u64_le(ib, 8, gm_ev_pdec(mem, a_op)) + gm_put_u64_le(ib, 16, gm_ev_pdec(mem, a_sym)) +
+               gm_put_u64_le(ib, 24, gm_ev_pdec(mem, a_law)) + gm_put_u64_le(ib, 32, gm_ev_pdec(mem, a_eff)) +
+               gm_put_u64_le(ib, 40, gm_ev_pdec(mem, a_bpf)) + gm_put_u64_le(ib, 48, gm_ev_pdec(mem, a_rep)) +
+               gm_put_u64_le(ib, 56, 504) + gm_put_u64_le(ib, 64, 0) +
+               gm_put_u64_le(ib, 72, v_alo) + gm_put_u64_le(ib, 80, v_ahi) + gm_put_u64_le(ib, 88, v_cfg) in
+      let rv = gm_p5_run_le64(mem, mem + 5376 + ((u0 + u1) & 0), 12, ib, mem + 6144, mem + 6208, mem + 33000) in
+      let _rm = sys_unlinkat((0 - 100), mem + 6144, 0) + sys_unlinkat((0 - 100), mem + 6208, 0) in
+      rv == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR\n", 45) in 1 + ((_w + _rm) & 0)) : (
+        let _w = gm_p5_write_i64(1, mem, mem + 7000, rv) + sys_write(1, "\n", 1) in (_w + _rm) & 0
+      )
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_ps_selftest(mem:int) -> int =
+  let ib = mem + 32768 in
+  let z = gm_ev_zero(ib, 96) in
+  let xrc = gm_p5_run_le64(mem, mem + 5120 + (z & 0), 8, ib, mem + 6144, mem + 6208, mem + 33000) in
+  let grc = gm_p5_run_le64(mem, mem + 5376, 12, ib, mem + 6144, mem + 6208, mem + 33000) in
+  let _rm = sys_unlinkat((0 - 100), mem + 6144, 0) + sys_unlinkat((0 - 100), mem + 6208, 0) in
+  xrc == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR\n", 46) in 1 + ((_w + _rm) & 0)) :
+  grc == (0 - 999999) ? (let _w = sys_write(2, "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR\n", 47) in 1 + ((_w + _rm) & 0)) :
+  (xrc != 0 || grc != 0) ? (
+    let _w = sys_write(2, "PROOF_GATE=FAIL xray_selftest=", 30) + gm_p5_write_i64(2, mem, mem + 7000, xrc) +
+             sys_write(2, " bl051_selftest=", 16) + gm_p5_write_i64(2, mem, mem + 7000, grc) + sys_write(2, "\n", 1) in
+    1 + ((_w + _rm) & 0)
+  ) : (
+    let _w = sys_write(1, "PROOF_GATE=PASS\txray_selftest=0\tbl051_selftest=0\n", 49) in (_w + _rm) & 0
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_do_proof_summary(mem:int, argc:int) -> int =
+  let has_root = (argc >= 4 && gm_p5_is_root(cli_argv_ptr(2)) == 1) ? 1 : 0 in
+  let base = has_root == 1 ? 4 : 2 in
+  let root_ptr = has_root == 1 ? cli_argv_ptr(3) : (let u = gm_sb(mem + 600, 0, 46) + gm_sb(mem + 600, 1, 0) in mem + 600 + (u & 0)) in
+  let _ip = gm_ps_init_paths(mem, root_ptr) in
+  let ec = gm_ps_ensure_cas(mem + (_ip & 0)) in
+  ec != 0 ? sys_exit(ec) : (
+    argc <= base ? sys_exit(gm_ps_selftest(mem)) : (
+      let sub = cli_argv_ptr(base) in
+      gm_p5_is_raw(sub) == 1 ? gm_exec_target(mem, mem + 5120, argc, base + 1) :
+      gm_p5_is_verify(sub) == 1 ? sys_exit(gm_ps_verify(mem, argc, base + 1)) :
+      gm_p5_is_tag(sub) == 1 ? sys_exit(gm_ps_tag(mem, argc, base + 1)) :
+      sys_exit(gm_ps_selftest(mem))
+    )
+  );
+
+effect(mmap) fn gm_om_init_paths(mem:int, root_ptr:int) -> int =
+  let u = gm_ev_init_consts(mem) +
+          gm_p5_w_f_m1(mem + 880) + gm_p5_w_f_8(mem + 896) + gm_p5_w_f_1(mem + 912) +
+          gm_p5_w_f_0(mem + 928) + gm_p5_w_f_12(mem + 944) +
+          gm_p5_w_om_src(mem + 3200) + gm_p5_w_gov_src(mem + 3400) + gm_p5_w_toa_src(mem + 3600) +
+          gm_p5_w_om_elf(mem + 3800) + gm_p5_w_gov_elf(mem + 3920) + gm_p5_w_toa_elf(mem + 4020) +
+          gm_p5_w_in_tmp(mem + 6144) + gm_p5_w_out_tmp(mem + 6208) + gm_p5_w_null_tmp(mem + 5632) in
+  let _ws = gm_ev_w_seed_sfx(mem + 3000) + gm_ev_w_cas_sfx(mem + 3080) in
+  let _s = gm_ev_join(mem, mem + 2560, root_ptr, mem + 3000 + (_ws & 0)) in
+  let _c = gm_ev_join(mem, mem + 2816, root_ptr, mem + 3080) in
+  let _s1 = gm_ev_join(mem, mem + 4096, root_ptr, mem + 3200) in
+  let _s2 = gm_ev_join(mem, mem + 4352, root_ptr, mem + 3400) in
+  let _s3 = gm_ev_join(mem, mem + 4608, root_ptr, mem + 3600) in
+  let _b1 = gm_ev_join(mem, mem + 4864, root_ptr, mem + 3800) in
+  let _b2 = gm_ev_join(mem, mem + 5120, root_ptr, mem + 3920) in
+  let _b3 = gm_ev_join(mem, mem + 5376, root_ptr, mem + 4020) in
+  let _e = gm_put_u64_le(mem + 2048, 0, 0) in
+  (u + _s + _c + _s1 + _s2 + _s3 + _b1 + _b2 + _b3 + _e) & 0;
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_om_ensure_cas(mem:int) -> int =
+  let n1 = gm_p5_exists(mem + 4864) == 0 ? 1 : 0 in
+  let n2 = gm_p5_exists(mem + 5120) == 0 ? 1 : 0 in
+  let n3 = gm_p5_exists(mem + 5376) == 0 ? 1 : 0 in
+  (n1 == 0 && n2 == 0 && n3 == 0) ? 0 : (
+    gm_p5_exists(mem + 2560) == 0 ? (
+      let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=MISSING_SEED\n", 42) in 1 + (_w & 0)
+    ) : (
+      let _mk = gm_ev_mkdir_p(mem, mem + 2816) in
+      let r1 = n1 == 1 ? gm_p5_compile_cas(mem, mem + 2560 + (_mk & 0), mem + 4096, mem + 4864, mem + 880, mem + 928, mem + 944) : 0 in
+      r1 != 0 ? (let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=COMPILE_OM\n", 40) in 1 + (_w & 0)) : (
+        let r2 = n2 == 1 ? gm_p5_compile_cas(mem, mem + 2560, mem + 4352, mem + 5120, mem + 880, mem + 928, mem + 896) : 0 in
+        r2 != 0 ? (let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=COMPILE_GOV\n", 41) in 1 + (_w & 0)) : (
+          let r3 = n3 == 1 ? gm_p5_compile_cas(mem, mem + 2560, mem + 4608, mem + 5376, mem + 880, mem + 928, mem + 912) : 0 in
+          r3 != 0 ? (let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL reason=COMPILE_TOA\n", 41) in 1 + (_w & 0)) : 0
+        )
+      )
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_om_check12(mem:int, bin:int, ib:int, expect:int) -> int =
+  let rc = gm_p5_run_le64(mem, bin, 12, ib, mem + 6144, mem + 6208, mem + 33000) in
+  rc == expect ? 0 : (rc == (0 - 999999) ? (0 - 999999) : rc);
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_om_run_part1(mem:int) -> int =
+  let ib = mem + 32768 in
+  let om = mem + 4864 in
+  let z0 = gm_ev_zero(ib, 96) in
+  let r0 = gm_om_check12(mem, om, ib + (z0 & 0), 0) in
+  r0 != 0 ? 1 : (
+    let u1 = gm_put_u64_le(ib, 0, 7) + gm_put_u64_le(ib, 8, 1024) + gm_put_u64_le(ib, 16, 1024) +
+             gm_put_u64_le(ib, 24, 500000) + gm_put_u64_le(ib, 32, 503715) + gm_put_u64_le(ib, 40, 2048) +
+             gm_put_u64_le(ib, 48, 1003715) + gm_put_u64_le(ib, 56, 7) + gm_put_u64_le(ib, 64, 8) +
+             gm_put_u64_le(ib, 72, 12345) + gm_put_u64_le(ib, 80, 12345) + gm_put_u64_le(ib, 88, 0) in
+    gm_om_check12(mem, om, ib + (u1 & 0), 0) != 0 ? 2 : (
+      let u2 = gm_put_u64_le(ib, 0, 8) + gm_put_u64_le(ib, 8, 10000) + gm_put_u64_le(ib, 16, 101) +
+               gm_put_u64_le(ib, 24, 10) + gm_put_u64_le(ib, 32, 1) + gm_put_u64_le(ib, 40, 1) +
+               gm_put_u64_le(ib, 48, 2) + gm_put_u64_le(ib, 56, 0) + gm_put_u64_le(ib, 64, 0) +
+               gm_put_u64_le(ib, 72, 0) + gm_put_u64_le(ib, 80, 0) + gm_put_u64_le(ib, 88, 0) in
+      gm_om_check12(mem, om, ib + (u2 & 0), 0) != 0 ? 3 : (
+        let u3 = gm_put_u64_le(ib, 0, 9) + gm_put_u64_le(ib, 8, 1) + gm_put_u64_le(ib, 16, 2) +
+                 gm_put_u64_le(ib, 24, 1023) + gm_put_u64_le(ib, 32, 1024) + gm_put_u64_le(ib, 40, 8) +
+                 gm_put_u64_le(ib, 48, 8) + gm_put_u64_le(ib, 56, 500000) + gm_put_u64_le(ib, 64, 503715) +
+                 gm_put_u64_le(ib, 72, 7) + gm_put_u64_le(ib, 80, 7) + gm_put_u64_le(ib, 88, 327691) in
+        gm_om_check12(mem, om, ib + (u3 & 0), 0) != 0 ? 4 : 0
+      )
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_om_run_part2(mem:int) -> int =
+  let ib = mem + 32768 in
+  let om = mem + 4864 in
+  let u4 = gm_put_u64_le(ib, 0, 10) + gm_put_u64_le(ib, 8, 10) + gm_put_u64_le(ib, 16, 920) +
+           gm_put_u64_le(ib, 24, 108696) + gm_put_u64_le(ib, 32, 8) + gm_put_u64_le(ib, 40, 8) +
+           gm_put_u64_le(ib, 48, 8) + gm_put_u64_le(ib, 56, 10) + gm_put_u64_le(ib, 64, 10) +
+           gm_put_u64_le(ib, 72, 11) + gm_put_u64_le(ib, 80, 0) + gm_put_u64_le(ib, 88, 0) in
+  gm_om_check12(mem, om, ib + (u4 & 0), 0) != 0 ? 5 : (
+    let u5 = gm_put_u64_le(ib, 0, 11) + gm_put_u64_le(ib, 8, 1050) + gm_put_u64_le(ib, 16, 10) +
+             gm_put_u64_le(ib, 24, 11) + gm_put_u64_le(ib, 32, 2) + gm_put_u64_le(ib, 40, 500) +
+             gm_put_u64_le(ib, 48, 600) + gm_put_u64_le(ib, 56, 1100) + gm_put_u64_le(ib, 64, 1) +
+             gm_put_u64_le(ib, 72, 2) + gm_put_u64_le(ib, 80, 12345) + gm_put_u64_le(ib, 88, 961276032) in
+    gm_om_check12(mem, om, ib + (u5 & 0), 0) != 0 ? 6 : (
+      let u6 = gm_put_u64_le(ib, 0, 12) + gm_put_u64_le(ib, 8, 10000) + gm_put_u64_le(ib, 16, 250) +
+               gm_put_u64_le(ib, 24, 250) + gm_put_u64_le(ib, 32, 9750) + gm_put_u64_le(ib, 40, 1) +
+               gm_put_u64_le(ib, 48, 7) + gm_put_u64_le(ib, 56, 8) + gm_put_u64_le(ib, 64, 99) +
+               gm_put_u64_le(ib, 72, 1) + gm_put_u64_le(ib, 80, 11111) + gm_put_u64_le(ib, 88, 22222) in
+      gm_om_check12(mem, om, ib + (u6 & 0), 0) != 0 ? 7 : (
+        let u7 = gm_put_u64_le(ib, 0, 13) + gm_put_u64_le(ib, 8, 101) + gm_put_u64_le(ib, 16, 101) +
+                 gm_put_u64_le(ib, 24, 101) + gm_put_u64_le(ib, 32, 101) + gm_put_u64_le(ib, 40, 0) +
+                 gm_put_u64_le(ib, 48, 1) + gm_put_u64_le(ib, 56, 0) + gm_put_u64_le(ib, 64, 9) +
+                 gm_put_u64_le(ib, 72, 9) + gm_put_u64_le(ib, 80, 101) + gm_put_u64_le(ib, 88, 1) in
+        gm_om_check12(mem, om, ib + (u7 & 0), 0) != 0 ? 8 : 0
+      )
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_om_run_part3(mem:int) -> int =
+  let ib = mem + 32768 in
+  let z0 = gm_ev_zero(ib, 64) in
+  let g1 = gm_p5_run_le64(mem, mem + 5120 + (z0 & 0), 8, ib, mem + 6144, mem + 6208, mem + 33000) in
+  g1 != (0 - 1) ? 9 : (
+    let u = gm_put_u64_le(ib, 0, 1) + gm_put_u64_le(ib, 8, 1) in
+    let g2 = gm_p5_run_le64(mem, mem + 5120 + (u & 0), 8, ib, mem + 6144, mem + 6208, mem + 33000) in
+    g2 != 9001 ? 10 : (
+      let u2 = gm_put_u64_le(ib, 0, 0) in
+      let t1 = gm_p5_run_le64(mem, mem + 5376 + (u2 & 0), 1, ib, mem + 6144, mem + 6208, mem + 33000) in
+      t1 != 0 ? 11 : 0
+    )
+  );
+
+effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)
+fn gm_do_office_math_gate(mem:int, argc:int) -> int =
+  let has_root = (argc >= 4 && gm_p5_is_root(cli_argv_ptr(2)) == 1) ? 1 : 0 in
+  let base = has_root == 1 ? 4 : 2 in
+  let root_ptr = has_root == 1 ? cli_argv_ptr(3) : (let u = gm_sb(mem + 600, 0, 46) + gm_sb(mem + 600, 1, 0) in mem + 600 + (u & 0)) in
+  let _ip = gm_om_init_paths(mem, root_ptr) in
+  let ec = gm_om_ensure_cas(mem + (_ip & 0)) in
+  ec != 0 ? sys_exit(ec) : (
+    (argc > base && gm_p5_is_raw(cli_argv_ptr(base)) == 1) ? gm_exec_target(mem, mem + 4864, argc, base + 1) : (
+      let f1 = gm_om_run_part1(mem) in
+      let f2 = f1 == 0 ? gm_om_run_part2(mem) : f1 in
+      let f3 = f2 == 0 ? gm_om_run_part3(mem) : f2 in
+      let _rm = sys_unlinkat((0 - 100), mem + 6144, 0) + sys_unlinkat((0 - 100), mem + 6208, 0) in
+      f3 != 0 ? (
+        let _w = sys_write(2, "OFFICE_MATH_GATE=FAIL step=", 27) + gm_p5_write_i64(2, mem, mem + 7000, f3) + sys_write(2, "\n", 1) in
+        sys_exit(1 + ((_w + _rm) & 0))
+      ) : (
+        let _w = sys_write(1, "OFFICE_MATH_GATE=PASS\tselftest=0\tmig78=0\tfx_v2=0\tadv=0\tmp2f=0\tmp2g=0\tmp2h=0\tmp2i=0\tom_gov_failclosed=-1\tom_gov_emerg=9001\ttender_offer=0\n", 137) in
+        sys_exit((_w + _rm) & 0)
+      )
+    )
+  );
+
 fn gm_print_help() -> int =
   let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
   let w = sys_write(1, msg, 187) in
@@ -1570,6 +2326,9 @@ fn main() -> int =
   ) :
   rt == 14 ? gm_do_run_sandboxed(mem, argc) :
   rt == 15 ? gm_do_evolve(mem, argc) :
+  rt == 16 ? gm_do_new(mem, argc) :
+  rt == 17 ? gm_do_proof_summary(mem, argc) :
+  rt == 18 ? gm_do_office_math_gate(mem, argc) :
   rt == 10 ? gm_do_check(mem, argc) :
   rt == 12 ? gm_do_land(mem, argc) :
   (rt == 8 || rt == 11) ? (
