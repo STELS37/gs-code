@@ -58,7 +58,7 @@
 .gs-cache/cas/gs_stage1_combined_driver.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs	.gs-cache/cas/gs_stage1_combined_driver.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_std_dedup_gate_policy.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_std_dedup_gate_policy.gs	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_swarm_occ_lease.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_swarm_occ_lease.gs	.gs-cache/cas/gs_swarm_occ_lease.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_symstore_link.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_link.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_symstore_link.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_link.gs	.gs-cache/cas/gs_symstore_link.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_symstore_repl_gate.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_symstore_repl.gs	.gs-cache/cas/gs_symstore_repl_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_target_router_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_target_router.gs	.gs-cache/cas/gs_target_router_pure_gs.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	--cli	--regions	0	--scalars	0
@@ -287,9 +287,3 @@
 .gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_runner.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner.gs	.gs-cache/cas/gs_runner.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_runner_net.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner_net.gs	.gs-cache/cas/gs_runner_net.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_bootstrap_sec_gate.gs	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs
-.gs-cache/cas/p1_bootstrap_sec_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_bootstrap_sec_gate.gs	.gs-cache/cas/p1_bootstrap_sec_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
-.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs
-.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
-.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
-.gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
