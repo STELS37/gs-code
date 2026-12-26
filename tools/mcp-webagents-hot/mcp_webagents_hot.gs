@@ -23,6 +23,19 @@ fn mh_put16_le(b:int, o:int, v:int) -> int =
   let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in
   (_0 + _1) & 0;
 
+
+effect(mmap)
+fn mh_get32_le(b:int, o:int) -> int =
+  mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
+
+effect(mmap)
+fn mh_put32_le(b:int, o:int, v:int) -> int =
+  let _0 = mh_sb(b, o, v & 255) in
+  let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in
+  let _2 = mh_sb(b, o + 2, (v >> 16) & 255) in
+  let _3 = mh_sb(b, o + 3, (v >> 24) & 255) in
+  (_0 + _1 + _2 + _3) & 0;
+
 effect(mmap)
 fn mh_get64(b:int, o:int) -> int =
   mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24)
@@ -276,6 +289,40 @@ fn mh_ip6(sp:int) -> int =
   (z192 + z193 + z194 + z195 + z196 + z197 + z198 + z199 + z200 + z201 + z202 + z203 + z204 + z205) & 0;
 
 effect(mmap)
+fn mh_ip7(sp:int) -> int =
+  let y0 = mh_put64(sp, 1656, 7162252202994764301) in
+  let y1 = mh_put64(sp, 1664, 7307970255671748980) in
+  let y2 = mh_put64(sp, 1672, 7311146959290331237) in
+  let y3 = mh_put64(sp, 1680, 168626701) in
+  let y4 = mh_put64(sp, 1688, 7598807758576447331) in
+  let y5 = mh_put64(sp, 1696, 8317986209774857839) in
+  let y6 = mh_put64(sp, 1704, 101) in
+  let y7 = mh_put64(sp, 1712, 7310238724270485551) in
+  let y8 = mh_put64(sp, 1720, 7887036000209167980) in
+  let y10 = mh_put64(sp, 1736, 7238242479528833583) in
+  let y11 = mh_put64(sp, 1744, 7165072175260722991) in
+  let y12 = mh_put64(sp, 1752, 107) in
+  let y13 = mh_put64(sp, 1760, 2482728546290987554) in
+  let y14 = mh_put64(sp, 1768, 8375044301870234426) in
+  let y15 = mh_put64(sp, 1776, 7022364309588374898) in
+  let y16 = mh_put64(sp, 1784, 7307128028490069364) in
+  let y17 = mh_put64(sp, 1792, 2462381001103666273) in
+  let y18 = mh_put64(sp, 1800, 8245933083814097524) in
+  let y19 = mh_put64(sp, 1808, 8803819733372248692) in
+  let y20 = mh_put64(sp, 1816, 7161402270812172901) in
+  let y21 = mh_put64(sp, 1824, 3180223499858896173) in
+  let y22 = mh_put64(sp, 1832, 7165072385714120482) in
+  let y23 = mh_put64(sp, 1840, 3809899) in
+  let y24 = mh_put64(sp, 1848, 7021216768533340716) in
+  let y25 = mh_put64(sp, 1856, 249686091111) in
+  let y26 = mh_put64(sp, 1864, 7234318610140963372) in
+  let y27 = mh_put64(sp, 1872, 14882) in
+  let y28 = mh_put64(sp, 1880, 8028074745930326572) in
+  let y29 = mh_put64(sp, 1888, 3329055333824471662) in
+  let y30 = mh_put64(sp, 1896, 137976398428468) in
+  (y0 + y1 + y2 + y3 + y4 + y5 + y6 + y7 + y8 + y10 + y11 + y12 + y13 + y14 + y15 + y16 + y17 + y18 + y19 + y20 + y21 + y22 + y23 + y24 + y25 + y26 + y27 + y28 + y29 + y30) & 0;
+
+effect(mmap)
 fn mh_init_pool(sp:int) -> int =
   let p0 = mh_ip0(sp) in
   let p1 = mh_ip1(sp) in
@@ -284,7 +331,8 @@ fn mh_init_pool(sp:int) -> int =
   let p4 = mh_ip4(sp) in
   let p5 = mh_ip5(sp) in
   let p6 = mh_ip6(sp) in
-  (p0 + p1 + p2 + p3 + p4 + p5 + p6) & 0;
+  let p7 = mh_ip7(sp) in
+  (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7) & 0;
 
 // ---- String & decimal helpers ----
 effect(mmap)
@@ -428,6 +476,15 @@ fn mh_ieq_te(b:int, off:int, blen:int, p:int) -> int =
    & mh_ieq_b(b, off, blen, p, 16) & mh_ieq_b(b, off, blen, p, 17));
 
 effect(mmap)
+fn mh_ieq_cc(b:int, off:int, blen:int, p:int) -> int =
+  off + 17 > blen ? 0 :
+  (mh_ieq_b(b, off, blen, p, 0) & mh_ieq_b(b, off, blen, p, 1) & mh_ieq_b(b, off, blen, p, 2) & mh_ieq_b(b, off, blen, p, 3)
+   & mh_ieq_b(b, off, blen, p, 4) & mh_ieq_b(b, off, blen, p, 5) & mh_ieq_b(b, off, blen, p, 6) & mh_ieq_b(b, off, blen, p, 7)
+   & mh_ieq_b(b, off, blen, p, 8) & mh_ieq_b(b, off, blen, p, 9) & mh_ieq_b(b, off, blen, p, 10) & mh_ieq_b(b, off, blen, p, 11)
+   & mh_ieq_b(b, off, blen, p, 12) & mh_ieq_b(b, off, blen, p, 13) & mh_ieq_b(b, off, blen, p, 14) & mh_ieq_b(b, off, blen, p, 15)
+   & mh_ieq_b(b, off, blen, p, 16));
+
+effect(mmap)
 fn mh_ieq_cl(b:int, off:int, blen:int, p:int) -> int =
   off + 15 > blen ? 0 :
   (mh_ieq_b(b, off, blen, p, 0) & mh_ieq_b(b, off, blen, p, 1) & mh_ieq_b(b, off, blen, p, 2) & mh_ieq_b(b, off, blen, p, 3)
@@ -444,7 +501,7 @@ fn mh_ifind_step(acc:int, i:int, ctx:int) -> int =
   let start = mh_get64(ctx, 48) in
   let prev = mh_get64(ctx, 56) in
   let pos = start + i in
-  let m = (prev == 0) ? (plen == 18 ? mh_ieq_te(b, pos, blen, pat) : mh_ieq_cl(b, pos, blen, pat)) : 0 in
+  let m = (prev == 0) ? (plen == 18 ? mh_ieq_te(b, pos, blen, pat) : (plen == 17 ? mh_ieq_cc(b, pos, blen, pat) : mh_ieq_cl(b, pos, blen, pat))) : 0 in
   let _w = m == 1 ? mh_put64(ctx, 56, pos + 1) : 0 in
   (acc + _w) & 0;
 
@@ -536,6 +593,41 @@ fn mh_build_http(tx:int, sline:int, slen:int, body:int, blen:int, ctx_sp:int) ->
   let p3 = mh_append(tx, p2, sp + 520, 23, ctx) in
   mh_append(tx, p3, body, blen, ctx);
 
+
+effect(mmap)
+fn mh_build_http_ka(tx:int, sline:int, slen:int, body:int, blen:int, ctx_sp:int) -> int =
+  let ctx = mh_get64(ctx_sp, 0) in
+  let sp = mh_get64(ctx_sp, 8) in
+  let ka = mh_get64(ctx_sp, 16) in
+  let p0 = mh_append(tx, 0, sline, slen, ctx) in
+  let p1 = mh_append(tx, p0, sp + 464, 50, ctx) in
+  let p2 = mh_put_dec(tx, p1, blen, ctx) in
+  let p3 = ka == 1 ? mh_append(tx, p2, sp + 1656, 28, ctx) : mh_append(tx, p2, sp + 520, 23, ctx) in
+  mh_append(tx, p3, body, blen, ctx);
+
+effect(openat, read, close, mmap)
+fn mh_read_rss_pages(mem:int, sp:int, ctx:int) -> int =
+  let sbuf = mem + 60416 in
+  let fd = sys_openat(0 - 100, sp + 1712, 131072, 0) in
+  fd < 0 ? 0 :
+  (let nr = sys_read(fd, sbuf, 128) in
+   let _cl = sys_close(fd + (nr & 0)) in
+   nr <= 0 ? 0 :
+   (let sp_pos = mh_find(sbuf, 0, nr, sp + 48 + 3, 1, ctx) in
+    sp_pos < 0 ? 0 : (mh_parse_u(sbuf, sp_pos + 1, 10) + (_cl & 0))));
+
+effect(net_tcp, close, mmap)
+fn mh_probe_gsd(mem:int, sp:int, ctx:int) -> int =
+  let sau = mem + 57856 in
+  let _f = mh_put16_le(sau, 0, 1) in
+  let _c = mh_copy_bytes(sau + 2, sp + 1736, 17, ctx) in
+  let _z = mh_sb(sau, 19, 0) in
+  let ufd = sys_socket(1, 1, 0 + ((_f + _c + _z) & 0)) in
+  ufd < 0 ? 0 :
+  (let rc = sys_connect(ufd, sau, 20) in
+   let _cl = sys_close(ufd + (rc & 0)) in
+   rc == 0 ? (1 + (_cl & 0)) : (0 + (_cl & 0)));
+
 effect(write)
 fn mh_write_all(fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : sys_write(fd, buf, total);
@@ -546,8 +638,33 @@ fn mh_jrpc_head(jbuf:int, idv:int, ctx:int, sp:int) -> int =
   let p1 = idv < 0 ? mh_append(jbuf, p0, sp + 568, 4, ctx) : mh_put_dec(jbuf, p0, idv, ctx) in
   mh_append(jbuf, p1, sp + 576, 1, ctx);
 
-effect(openat, read, write, close, mmap)
-fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int) -> int =
+effect(write)
+fn mh_send_ret(cfd:int, tx:int, hl:int, rv:int) -> int =
+  let _w = mh_write_all(cfd, tx, hl) in rv + (_w & 0);
+
+effect(net_tcp, openat, read, write, close, mmap)
+fn mh_reply_status(cfd:int, mem:int, idv:int, sctx:int, cspp:int) -> int =
+  let tx = mem + 16384 in
+  let jbuf = mem + 32768 in
+  let ctx = mem + 53248 in
+  let sp = mem + 58368 in
+  let ka = mh_get64(cspp, 16) in
+  let gsd_ok = mh_probe_gsd(mem, sp, ctx) in
+  let rss_pg = mh_read_rss_pages(mem, sp, ctx) in
+  let srv_n = mh_get64(sctx, 40) in
+  let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
+  let j1 = mh_append(jbuf, jp, sp + 1760, 83, ctx) in
+  let j2 = mh_put_dec(jbuf, j1, gsd_ok, ctx) in
+  let j3 = mh_append(jbuf, j2, sp + 1848, 13, ctx) in
+  let j4 = mh_put_dec(jbuf, j3, rss_pg, ctx) in
+  let j5 = mh_append(jbuf, j4, sp + 1864, 10, ctx) in
+  let j6 = mh_put_dec(jbuf, j5, srv_n, ctx) in
+  let jl = mh_append(jbuf, j6, sp + 1880, 22, ctx) in
+  let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
+  mh_send_ret(cfd, tx, hl, ka);
+
+effect(net_tcp, openat, read, write, close, mmap)
+fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int, sctx:int) -> int =
   let rx = mem in
   let tx = mem + 16384 in
   let jbuf = mem + 32768 in
@@ -564,7 +681,7 @@ fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int) -> int =
   (let hdr_end = mh_find(rx, 0, n, sp + 0, 4, ctx) in
    hdr_end < 0 ?
      (let hl = mh_build_http(tx, sp + 352, 24, sp + 584, 34, cspp) in
-      mh_write_all(cfd, tx, hl)) :
+      mh_send_ret(cfd, tx, hl, 0)) :
    (let te_pos = mh_ifind(rx, 0, hdr_end, sp + 8, 18, ctx) in
     let cl_pos = mh_ifind(rx, 0, hdr_end, sp + 32, 15, ctx) in
     let cl_pos2 = cl_pos > 0 ? mh_ifind(rx, cl_pos - 1 + 15, hdr_end, sp + 32, 15, ctx) : 0 in
@@ -573,29 +690,32 @@ fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int) -> int =
     let cl_cnt = cl_pos > 0 ? (cl_pos2 > 0 ? 2 : 1) : 0 in
     mh_http_smuggling(has_cl, cl_cnt, has_te) == 1 ?
       (let hl = mh_build_http(tx, sp + 352, 24, sp + 624, 39, cspp) in
-       mh_write_all(cfd, tx, hl)) :
-    (let is_get = mh_eq(rx, 0, n, sp + 48, 4, ctx) in
+       mh_send_ret(cfd, tx, hl, 0)) :
+    (let cc_pos = mh_ifind(rx, 0, hdr_end, sp + 1688, 17, ctx) in
+     let ka = cc_pos > 0 ? 0 : 1 in
+     let _csk = mh_put64(csp, 16, ka) in
+     let is_get = mh_eq(rx, 0, n, sp + 48, 4, ctx) in
      let is_post = mh_eq(rx, 0, n, sp + 56, 5, ctx) in
      (is_get == 0 && is_post == 0) ?
        (let hl = mh_build_http(tx, sp + 400, 31, sp + 664, 41, cspp) in
-        mh_write_all(cfd, tx, hl)) :
+        mh_send_ret(cfd, tx, hl, 0)) :
      (is_get == 1 ?
        (mh_eq(rx, 4, hdr_end, sp + 64, 8, ctx) == 1 || mh_eq(rx, 4, hdr_end, sp + 72, 16, ctx) == 1 ?
-          (let hl = mh_build_http(tx, sp + 336, 15, sp + 784, 105, cspp) in
-           mh_write_all(cfd, tx, hl)) :
+          (let hl = mh_build_http_ka(tx, sp + 336, 15, sp + 784, 105, cspp + (_csk & 0)) in
+           mh_send_ret(cfd, tx, hl, ka)) :
         mh_eq(rx, 4, hdr_end, sp + 88, 7, ctx) == 1 ?
-          (let hl = mh_build_http(tx, sp + 336, 15, sp + 896, 128, cspp) in
-           mh_write_all(cfd, tx, hl)) :
+          (let hl = mh_build_http_ka(tx, sp + 336, 15, sp + 896, 128, cspp + (_csk & 0)) in
+           mh_send_ret(cfd, tx, hl, ka)) :
           (let hl = mh_build_http(tx, sp + 376, 22, sp + 712, 32, cspp) in
-           mh_write_all(cfd, tx, hl))) :
+           mh_send_ret(cfd, tx, hl, 0))) :
      (mh_eq(rx, 5, hdr_end, sp + 96, 5, ctx) == 0 ?
         (let hl = mh_build_http(tx, sp + 376, 22, sp + 712, 32, cspp) in
-         mh_write_all(cfd, tx, hl)) :
+         mh_send_ret(cfd, tx, hl, 0)) :
       (let body = rx + hdr_end + 4 in
        let blen = n - hdr_end - 4 in
        blen > 8192 ?
          (let hl = mh_build_http(tx, sp + 432, 30, sp + 744, 40, cspp) in
-          mh_write_all(cfd, tx, hl)) :
+          mh_send_ret(cfd, tx, hl, 0)) :
        (let idv = mh_extract_id(body, blen, ctx, sp) in
         let has_ver = mh_find(body, 0, blen, sp + 216, 15, ctx) >= 0 || mh_find(body, 0, blen, sp + 232, 16, ctx) >= 0 ? 1 : 0 in
         let has_method = mh_find(body, 0, blen, sp + 248, 8, ctx) >= 0 ? 1 : 0 in
@@ -605,35 +725,32 @@ fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int) -> int =
           (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
            let jl = mh_append(jbuf, jp, sp + 1024, 52, ctx) in
            let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-           mh_write_all(cfd, tx, hl)) :
+           mh_send_ret(cfd, tx, hl, 0)) :
         (mh_find(body, 0, blen, sp + 272, 6, ctx) >= 0 ?
            (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
             let jl = mh_append(jbuf, jp, sp + 1080, 12, ctx) in
-            let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-            mh_write_all(cfd, tx, hl)) :
+            let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp + (_csk & 0)) in
+            mh_send_ret(cfd, tx, hl, ka)) :
          mh_find(body, 0, blen, sp + 280, 12, ctx) >= 0 ?
            (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
             let jl = mh_append(jbuf, jp, sp + 1096, 135, ctx) in
-            let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-            mh_write_all(cfd, tx, hl)) :
-         mh_find(body, 0, blen, sp + 296, 12, ctx) >= 0 ?
-           (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
-            let jl = mh_append(jbuf, jp, sp + 1232, 87, ctx) in
-            let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-            mh_write_all(cfd, tx, hl)) :
+            let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp + (_csk & 0)) in
+            mh_send_ret(cfd, tx, hl, ka)) :
+        mh_find(body, 0, blen, sp + 296, 12, ctx) >= 0 ?
+          mh_reply_status(cfd, mem, idv, sctx, cspp + (_csk & 0)) :
          mh_find(body, 0, blen, sp + 312, 10, ctx) >= 0 ?
            (let plen = mh_extract_path(body, blen, pbuf, 512, ctx, sp) in
             mh_path_safe(pbuf, plen, allowed_root, allowed_len, ctx, sp) == 0 ?
               (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
                let jl = mh_append(jbuf, jp, sp + 1320, 51, ctx) in
                let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-               mh_write_all(cfd, tx, hl)) :
+               mh_send_ret(cfd, tx, hl, 0)) :
             (let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
              fd < 0 ?
                (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
                 let jl = mh_append(jbuf, jp, sp + 1376, 57, ctx) in
                 let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-                mh_write_all(cfd, tx, hl)) :
+                mh_send_ret(cfd, tx, hl, 0)) :
              (let rlen = sys_read(fd, fbuf, 4096) in
               let _cl = sys_close(fd + (rlen & 0)) in
               let nb = rlen < 0 ? 0 : rlen in
@@ -642,23 +759,59 @@ fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int) -> int =
               let j2 = mh_put_dec(jbuf, j1, nb, ctx) in
               let jl = mh_append(jbuf, j2, sp + 1488, 2, ctx) in
               let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-              mh_write_all(cfd, tx, hl + (_cl & 0))))) :
+              mh_send_ret(cfd, tx, hl + (_cl & 0), 0)))) :
            (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
             let jl = mh_append(jbuf, jp, sp + 1496, 53, ctx) in
-            let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
-            mh_write_all(cfd, tx, hl))))))))));
+            let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp + (_csk & 0)) in
+            mh_send_ret(cfd, tx, hl, ka))))))))));
+
+effect(net_tcp, mmap)
+fn mh_epoll_add(efd:int, fd:int, events:int, data:int, ev:int) -> int =
+  let w0 = mh_put32_le(ev, 0, events) in
+  let w1 = mh_put64(ev, 4, data) in
+  sys_epoll_ctl(efd, 1, fd, ev + ((w0 + w1) & 0));
 
 effect(net_tcp, openat, read, write, close, mmap)
-fn mh_serve_step(acc:int, i:int, ctx:int) -> int =
-  let lfd = mh_get64(ctx, 0) in
-  let mem = mh_get64(ctx, 8) in
-  let root = mh_get64(ctx, 16) in
-  let rlen = mh_get64(ctx, 24) in
-  let cfd = sys_accept(lfd, 0, 0) in
-  cfd < 0 ? acc :
-  (let _h = mh_handle_conn(cfd, mem, root, rlen) in
-   let _c = sys_close(cfd + (_h & 0)) in
-   acc + 1 + (_c & 0));
+fn mh_dispatch_ev(acc:int, k:int, sctx:int) -> int =
+  let lfd = mh_get64(sctx, 0) in
+  let mem = mh_get64(sctx, 8) in
+  let root = mh_get64(sctx, 16) in
+  let rlen = mh_get64(sctx, 24) in
+  let efd = mh_get64(sctx, 32) in
+  let ev = mem + 57728 in
+  let evs = mem + 57984 in
+  let eoff = evs + k * 12 in
+  let events = mh_get32_le(eoff, 0) in
+  let fd = mh_get64(eoff, 4) in
+  fd == lfd ?
+    (let cfd = sys_accept(lfd, 0, 0) in
+     cfd < 0 ? acc :
+     (let _ea = mh_epoll_add(efd, cfd, 8193, cfd, ev) in
+      acc + (_ea & 0))) :
+    ((events & 8216) != 0 ?
+       (let _ed = sys_epoll_ctl(efd, 2, fd, 0) in
+        let _cl = sys_close(fd + (_ed & 0)) in
+        acc + (_cl & 0)) :
+       (let ka = mh_handle_conn(fd, mem, root, rlen, sctx) in
+        let srv = mh_get64(sctx, 40) in
+        let _ws = mh_put64(sctx, 40, srv + 1) in
+        ka == 1 ? (acc + 1 + (_ws & 0)) :
+        (let _ed = sys_epoll_ctl(efd, 2, fd, 0) in
+         let _cl = sys_close(fd + (_ed & 0)) in
+         acc + 1 + ((_ws + _cl) & 0))));
+
+effect(net_tcp, openat, read, write, close, mmap)
+fn mh_epoll_step(acc:int, i:int, sctx:int) -> int =
+  let max_req = mh_get64(sctx, 48) in
+  let served = mh_get64(sctx, 40) in
+  (max_req > 0 && served >= max_req) ? acc :
+  (let efd = mh_get64(sctx, 32) in
+   let mem = mh_get64(sctx, 8) in
+   let evs = mem + 57984 in
+   let nev = sys_epoll_wait(efd, evs, 32, 200) in
+   nev <= 0 ? (acc + (i & 0) * 0) :
+   (let _d = iterate(mh_dispatch_ev, nev, 0, sctx) in
+    acc + _d));
 
 effect(write, mmap)
 fn mh_selftest(mem:int) -> int =
@@ -674,17 +827,46 @@ fn mh_selftest(mem:int) -> int =
   let ok8 = mh_path_safe(sp + 1632, 8, sp, 0, ctx, sp) == 0 ? 1 : 0 in
   let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 in
   let _w = sys_write(1, sum == 8 ? "MCP_HOT_SELFTEST_OK checks=8\n" : "MCP_HOT_SELFTEST_FAIL\n", sum == 8 ? 29 : 22) in
-  let _d0 = sum == 8 ? 0 : mh_sb(mem, 0, 48 + ok1) in
-  let _d1 = sum == 8 ? 0 : mh_sb(mem, 1, 48 + ok2) in
-  let _d2 = sum == 8 ? 0 : mh_sb(mem, 2, 48 + ok3) in
-  let _d3 = sum == 8 ? 0 : mh_sb(mem, 3, 48 + ok4) in
-  let _d4 = sum == 8 ? 0 : mh_sb(mem, 4, 48 + ok5) in
-  let _d5 = sum == 8 ? 0 : mh_sb(mem, 5, 48 + ok6) in
-  let _d6 = sum == 8 ? 0 : mh_sb(mem, 6, 48 + ok7) in
-  let _d7 = sum == 8 ? 0 : mh_sb(mem, 7, 48 + ok8) in
-  let _d8 = sum == 8 ? 0 : mh_sb(mem, 8, 10) in
-  let _wd = sum == 8 ? 0 : sys_write(1, mem + ((_d0+_d1+_d2+_d3+_d4+_d5+_d6+_d7+_d8)&0), 9) in
-  sum == 8 ? 0 : (1 + ((_w + _wd) & 0));
+  sum == 8 ? 0 : (1 + (_w & 0));
+
+effect(net_tcp, openat, read, write, close, mmap)
+fn mh_run_server(mem:int, port:int, max_req:int, root:int, rlen:int) -> int =
+  let sa = mem + 57344 in
+  let sctx = mem + 57600 in
+  let ev = mem + 57728 in
+  let _f = mh_put16_le(sa, 0, 2) in
+  let _p = mh_put16_be(sa, 2, port) in
+  let _i0 = mh_sb(sa, 4, 127) in
+  let _i1 = mh_sb(sa, 5, 0) in
+  let _i2 = mh_sb(sa, 6, 0) in
+  let _i3 = mh_sb(sa, 7, 1) in
+  let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i0 + _i1 + _i2 + _i3) & 0)) in
+  let br = lfd >= 0 ? sys_bind(lfd, sa, 16) : (0 - 1) in
+  let lr = br == 0 ? sys_listen(lfd, 128) : (0 - 1) in
+  let efd = lr == 0 ? sys_epoll_create1(524288) : (0 - 1) in
+  let ea = efd >= 0 ? mh_epoll_add(efd, lfd, 1, lfd, ev) : (0 - 1) in
+  ea != 0 ?
+    (let _w = sys_write(2, "MCP_HOT_BIND_FAIL\n", 18) in 2 + (_w & 0)) :
+  (let _c0 = mh_put64(sctx, 0, lfd) in
+   let _c1 = mh_put64(sctx, 8, mem) in
+   let _c2 = mh_put64(sctx, 16, root) in
+   let _c3 = mh_put64(sctx, 24, rlen) in
+   let _c4 = mh_put64(sctx, 32, efd) in
+   let _c5 = mh_put64(sctx, 40, 0) in
+   let _c6 = mh_put64(sctx, 48, max_req) in
+   let nloop = max_req > 0 ? (max_req * 4 + 64) : 1000000000 in
+   let served = iterate(mh_epoll_step, nloop, 0, sctx + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6) & 0)) in
+   let _ce = sys_close(efd + (served & 0)) in
+   let _cl = sys_close(lfd + (_ce & 0)) in
+   0 + (_cl & 0));
+
+effect(net_tcp, openat, read, write, close, mmap)
+fn mh_cli_start(mem:int, sp:int, argc:int, a1:int) -> int =
+  let port = a1 != 0 ? mh_parse_u(a1, 0, 6) : 18411 in
+  let max_req = argc >= 3 ? mh_parse_u(cli_argv_ptr(2), 0, 10) : 0 in
+  let root = argc >= 4 ? cli_argv_ptr(3) : (sp + 328) in
+  let rlen = argc >= 4 ? mh_strlen(root, 256) : 4 in
+  mh_run_server(mem, port, max_req, root, rlen);
 
 effect(net_tcp, openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
@@ -694,28 +876,4 @@ fn main(x:int) -> int =
   let argc = cli_argc() in
   let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in
   let is_st = a1 != 0 && mh_gb(a1, 0) == 45 && mh_gb(a1, 1) == 45 && mh_gb(a1, 2) == 115 ? 1 : 0 in
-  is_st == 1 ? mh_selftest(mem + (_ip & 0)) :
-  (let port = a1 != 0 ? mh_parse_u(a1, 0, 6) : 18411 in
-   let max_req = argc >= 3 ? mh_parse_u(cli_argv_ptr(2), 0, 10) : 1000000 in
-   let root = argc >= 4 ? cli_argv_ptr(3) : (sp + 328 + (_ip & 0)) in
-   let rlen = argc >= 4 ? mh_strlen(root, 256) : 4 in
-   let sa = mem + 57344 in
-   let sctx = mem + 57600 in
-   let _f = mh_put16_le(sa, 0, 2) in
-   let _p = mh_put16_be(sa, 2, port) in
-   let _i0 = mh_sb(sa, 4, 127) in
-   let _i1 = mh_sb(sa, 5, 0) in
-   let _i2 = mh_sb(sa, 6, 0) in
-   let _i3 = mh_sb(sa, 7, 1) in
-   let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i0 + _i1 + _i2 + _i3) & 0)) in
-   let br = lfd >= 0 ? sys_bind(lfd, sa, 16) : (0 - 1) in
-   let lr = br == 0 ? sys_listen(lfd, 128) : (0 - 1) in
-   lr != 0 ?
-     (let _w = sys_write(2, "MCP_HOT_BIND_FAIL\n", 18) in 2 + (_w & 0)) :
-   (let _c0 = mh_put64(sctx, 0, lfd) in
-    let _c1 = mh_put64(sctx, 8, mem) in
-    let _c2 = mh_put64(sctx, 16, root) in
-    let _c3 = mh_put64(sctx, 24, rlen) in
-    let served = iterate(mh_serve_step, max_req, 0, sctx + ((_c0 + _c1 + _c2 + _c3) & 0)) in
-    let _cl = sys_close(lfd + (served & 0)) in
-    0 + (_cl & 0)));
+  is_st == 1 ? mh_selftest(mem + (_ip & 0)) : mh_cli_start(mem, sp + (_ip & 0), argc, a1);
