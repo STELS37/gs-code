@@ -167,3 +167,19 @@ fn std_dns_edns0_opt_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int
   (udp_payload_size < 512 || udp_payload_size > 65535) ? 0 :
   (((ext_rcode_ver_flags >> 16) & 255) != 0) ? 0 :
   (rdlen < 0 || avail < (10 + rdlen)) ? 0 : 1;
+// Adversarial TCP fallback pair validator (RFC 1035 §4.2.2):
+// Requires UDP TC=1 (0x0200), valid TCP 2B length prefix (12..65535 fitting tcp_avail),
+// and clean TCP response (QR=1, TC=0, RCODE=0, ancount>=1).
+fn std_dns_tcp_fallback_pair_ok(udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int) -> int =
+  (std_dns_tcp_fallback_needed(udp_flags) != 1) ? 0 :
+  (std_dns_tcp_frame_ok(tcp_prefix_len, tcp_avail) != 1) ? 0 :
+  (((tcp_flags & 32768) == 0) || ((tcp_flags & 512) != 0) || ((tcp_flags & 15) != 0) || (tcp_ancount < 1)) ? 0 : 1;
+
+// Extract RFC 6891 EDNS0 DO (DNSSEC OK) bit (0x8000 = 32768) from ext_rcode_ver_flags.
+fn std_dns_edns0_do_bit(ext_rcode_ver_flags:int) -> int =
+  ((ext_rcode_ver_flags & 32768) != 0) ? 1 : 0;
+
+// Strict EDNS0 OPT pseudo-RR guard rejecting duplicate OPT (opt_count!=1) and trailing garbage.
+fn std_dns_edns0_strict_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int, opt_count:int, trailing_bytes:int) -> int =
+  (opt_count != 1 || trailing_bytes != 0) ? 0 :
+  std_dns_edns0_opt_ok(rtype, udp_payload_size, ext_rcode_ver_flags, rdlen, avail);
