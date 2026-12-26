@@ -114,3 +114,12 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
 - **Shared CAS (zero cross-talk)**:
   - `pins-list`: `GS_PINS_LIST=OK total=3 live=3 missing=0`.
   - `receipts-verify-all --json "$CAS"` (`3 ms`): `status=PASS`, `total=3`, `pass=3`, `fail=0`.
+
+### MP-6u `mp2l=0` (`348/348`) Re-Attestation & Triple-Domain `cache-gc` Pin Protection
+- **Verified at**: `2430045d3a0a8ee4b4c95154f0a7c0fd04ded8d7` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=34`; live prod `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `mp2l=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **Supply-chain headroom (`supply-chain-verify --json`)**: `status=PASS`, `elf_ok=7/7`, `total_bytes=851392`, `cap_bytes=1048576`, `headroom_bytes=197184`, `zero_libc=true`.
+- **Triple-domain `cache-gc --max-bytes 1 --min-age 0` pin protection** (Office + Game + Server + 33 B unpinned orphan blob):
+  - `--dry-run`: `GS_CACHE_GC=OK scanned=5 kept=4 pins_consumers=3 pinned_kept=4 bytes_freed=33 dry_run=1`.
+  - Live GC: `GS_CACHE_GC=OK scanned=5 kept=4 pins_consumers=3 pinned_kept=4 bytes_freed=33 dry_run=0` (`PINNED_BLOBS_INTACT=1`).
+  - Post-GC `pins-list`: `GS_PINS_LIST=OK total=3 live=3 missing=0`; `receipts-verify-all --json "$CAS"`: `status=PASS total=3 pass=3 fail=0`.
