@@ -3378,6 +3378,18 @@ jobs:
       - name: Verify pure-GS step-iso10303-21-hdr-pure-gs gate (nw=8192, 91ms)
         run: |
           test -x selfhost-pure-gs/integrations/step-iso10303-21-hdr-pure-gs/step_iso10303_21_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/step-iso10303-21-hdr-pure-gs/step_iso10303_21_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "009c40abb5cf863de4db51582a795d89bec488a3ac489bf6db1b8cead42c5d50"  # step-iso10303-21-hdr-pure-gs (nw=8192, 91ms)
+      - name: Verify pure-GS collada-dae-xml-hdr-pure-gs gate (nw=8192, 2246ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/collada-dae-xml-hdr-pure-gs/collada_dae_xml_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/collada-dae-xml-hdr-pure-gs/collada_dae_xml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "41ad2ce025cb150b18f6b1e34d5cf69d515033267088c5496f8edf0af14a51aa"  # collada-dae-xml-hdr-pure-gs (nw=8192, 2246ms)
+      - name: Verify pure-GS geojson-rfc7946-hdr-pure-gs gate (nw=8192, 17ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/geojson-rfc7946-hdr-pure-gs/geojson_rfc7946_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/geojson-rfc7946-hdr-pure-gs/geojson_rfc7946_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6a9f643eebc0a8c63cd92d630513593e57d14fc18494a3dd1314dfbe9cd320e4"  # geojson-rfc7946-hdr-pure-gs (nw=8192, 17ms)
+      - name: Verify pure-GS kicad-sexpr-pcb-hdr-pure-gs gate (nw=8192, 81ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/kicad-sexpr-pcb-hdr-pure-gs/kicad_sexpr_pcb_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kicad-sexpr-pcb-hdr-pure-gs/kicad_sexpr_pcb_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "ee1c00118ca246ff7965211e8f1cb4264f6bcb67b43762164958f58accc0ffe3"  # kicad-sexpr-pcb-hdr-pure-gs (nw=8192, 81ms)
+      - name: Verify pure-GS spdx-tagvalue-sbom-hdr-pure-gs gate (nw=8192, 34ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/spdx-tagvalue-sbom-hdr-pure-gs/spdx_tagvalue_sbom_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/spdx-tagvalue-sbom-hdr-pure-gs/spdx_tagvalue_sbom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "fce27153aa423dab4e7256c234ae2b7475d872f9d086af6ff801c0bd3c4652cf"  # spdx-tagvalue-sbom-hdr-pure-gs (nw=8192, 34ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
