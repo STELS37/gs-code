@@ -44,6 +44,21 @@ gs_cached_bin() {
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
 STAGED_ALL="$(git diff --cached --name-only)"
 
+# GS_UNIFIED_PRECOMMIT_FACADE: zero-libc pure-GS pre-commit-check (NEW_NON_GS, STD_GATE_GS, TRACKED_ELF<=7, stages SHA256SUMS 6/6)
+if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ] && [ -x "$SEED" ]; then
+  GU_BIN="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_unified.gs" "--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_UNIFIED compile)" >&2; exit 1; }
+  _gu_add="$CACHE_DIR/.gu_added_$.txt"
+  _gu_elf="$CACHE_DIR/.gu_elf_$.txt"
+  printf '%s\n' "$STAGED_ADDED" > "$_gu_add"
+  git ls-files '*.elf' > "$_gu_elf"
+  if ! env -i PATH="" "$GU_BIN" pre-commit-check "$ROOT" "$_gu_add" "$_gu_elf" >/dev/null; then
+    rm -f "$_gu_add" "$_gu_elf"
+    echo "PRE-COMMIT FAIL (GS_UNIFIED_PRECOMMIT)" >&2
+    exit 1
+  fi
+  rm -f "$_gu_add" "$_gu_elf"
+fi
+
 if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
   MOR_BIN="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_check_phase0_moratorium.elf"
   [ -x "$MOR_BIN" ] || MOR_BIN="$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.elf"

@@ -408,6 +408,136 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
     )
   );
 
+effect(mmap) fn gu_is_precommit(p:int) -> int =
+  gu_cstr_len(p) == 16 &&
+  buf_byte(p, 0) == 112 && buf_byte(p, 1) == 114 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 45 &&
+  buf_byte(p, 4) == 99 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 109 && buf_byte(p, 7) == 109 &&
+  buf_byte(p, 8) == 105 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 &&
+  buf_byte(p, 12) == 104 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 99 && buf_byte(p, 15) == 107 ? 1 : 0;
+
+effect(mmap) fn gu_ends_with_2(mb:int, pos:int, len:int, c0:int, c1:int) -> int =
+  len >= 2 && buf_byte(mb, pos + len - 2) == c0 && buf_byte(mb, pos + len - 1) == c1 ? 1 : 0;
+
+effect(mmap) fn gu_ends_with_3(mb:int, pos:int, len:int, c0:int, c1:int, c2:int) -> int =
+  len >= 3 && buf_byte(mb, pos + len - 3) == c0 && buf_byte(mb, pos + len - 2) == c1 && buf_byte(mb, pos + len - 1) == c2 ? 1 : 0;
+
+effect(mmap) fn gu_ends_with_4(mb:int, pos:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  len >= 4 && buf_byte(mb, pos + len - 4) == c0 && buf_byte(mb, pos + len - 3) == c1 && buf_byte(mb, pos + len - 2) == c2 && buf_byte(mb, pos + len - 1) == c3 ? 1 : 0;
+
+effect(mmap) fn gu_is_forbidden_ext(mb:int, pos:int, len:int) -> int =
+  (gu_ends_with_3(mb, pos, len, 46, 112, 121) == 1 ||
+   gu_ends_with_3(mb, pos, len, 46, 115, 104) == 1 ||
+   gu_ends_with_4(mb, pos, len, 46, 109, 106, 115) == 1 ||
+   gu_ends_with_2(mb, pos, len, 46, 99) == 1) ? 1 : 0;
+
+effect(mmap) fn gu_is_std_gate_gs(mb:int, pos:int, len:int) -> int =
+  (len >= 12 &&
+   buf_byte(mb, pos) == 115 && buf_byte(mb, pos + 1) == 116 &&
+   buf_byte(mb, pos + 2) == 100 && buf_byte(mb, pos + 3) == 47 &&
+   buf_byte(mb, pos + len - 8) == 95 && buf_byte(mb, pos + len - 7) == 103 &&
+   buf_byte(mb, pos + len - 6) == 97 && buf_byte(mb, pos + len - 5) == 116 &&
+   buf_byte(mb, pos + len - 4) == 101 && buf_byte(mb, pos + len - 3) == 46 &&
+   buf_byte(mb, pos + len - 2) == 103 && buf_byte(mb, pos + len - 1) == 115) ? 1 : 0;
+
+effect(fs_rw, mmap) fn gu_pc_added_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let vctx = b + 3072 in
+  let pos = rd_u64_le(vctx, 0) in
+  let mlen = rd_u64_le(vctx, 8) in
+  pos >= mlen ? acc :
+  let mbuf = b + 65536 in
+  let nl_rel = bslice_find_u8(mbuf, pos, mlen - pos, 10) in
+  let lend = nl_rel < 0 ? mlen : (pos + nl_rel) in
+  let _np = wr_u64_le(vctx, 0, nl_rel < 0 ? mlen : (lend + 1)) in
+  let llen0 = lend - pos in
+  let llen = (llen0 > 0 && buf_byte(mbuf, pos + llen0 - 1) == 13) ? (llen0 - 1) : llen0 in
+  llen == 0 ? (acc + (_np & 0)) :
+  gu_is_forbidden_ext(mbuf, pos, llen) == 1 ? (
+    let _e0 = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=new_non_gs file=", 49) in
+    let _e1 = sys_write(2, mbuf + pos, llen) in
+    let _e2 = sys_write(2, "\n", 1) in
+    (0 - 1) + ((_e0 + _e1 + _e2 + _np) & 0)
+  ) :
+  gu_is_std_gate_gs(mbuf, pos, llen) == 1 ? (
+    let _e0 = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=std_gate_gs file=", 50) in
+    let _e1 = sys_write(2, mbuf + pos, llen) in
+    let _e2 = sys_write(2, "\n", 1) in
+    (0 - 2) + ((_e0 + _e1 + _e2 + _np) & 0)
+  ) : (acc + 1 + (_np & 0));
+
+effect(mmap) fn gu_pc_elf_step(acc:int, i:int, b:int) -> int =
+  let vctx = b + 3072 in
+  let pos = rd_u64_le(vctx, 0) in
+  let mlen = rd_u64_le(vctx, 8) in
+  pos >= mlen ? acc :
+  let mbuf = b + 65536 in
+  let nl_rel = bslice_find_u8(mbuf, pos, mlen - pos, 10) in
+  let lend = nl_rel < 0 ? mlen : (pos + nl_rel) in
+  let _np = wr_u64_le(vctx, 0, nl_rel < 0 ? mlen : (lend + 1)) in
+  let llen0 = lend - pos in
+  let llen = (llen0 > 0 && buf_byte(mbuf, pos + llen0 - 1) == 13) ? (llen0 - 1) : llen0 in
+  let is_elf = gu_ends_with_4(mbuf, pos, llen, 46, 101, 108, 102) in
+  acc + is_elf + (_np & 0);
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_precommit(b:int, ac:int) -> int =
+  ac < 5 ? (
+    let _w = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=missing_args\n", 46) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let root_ptr = cli_argv_ptr(2) in
+    let added_ptr = cli_argv_ptr(3) in
+    let tracked_ptr = cli_argv_ptr(4) in
+    let mbuf = b + 65536 in
+    let vctx = b + 3072 in
+    let alen = gu_read_file_small(added_ptr, mbuf, 65500) in
+    alen < 0 ? (
+      let _e = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=added_unreadable\n", 50) in
+      sys_exit(1 + (_e & 0))
+    ) : (
+      let _u0 = wr_u64_le(vctx, 0, 0) + wr_u64_le(vctx, 8, alen) in
+      let arc = iterate(gu_pc_added_step, 4096 + (_u0 & 0), 0, b) in
+      arc < 0 ? sys_exit(1) : (
+        let tlen = gu_read_file_small(tracked_ptr, mbuf, 65500) in
+        tlen < 0 ? (
+          let _e = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=tracked_unreadable\n", 52) in
+          sys_exit(1 + (_e & 0))
+        ) : (
+          let _u1 = wr_u64_le(vctx, 0, 0) + wr_u64_le(vctx, 8, tlen) in
+          let elfs = iterate(gu_pc_elf_step, 4096 + (_u1 & 0), 0, b) in
+          elfs > 7 ? (
+            let _e0 = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=tracked_elf_gt_7 count=", 56) in
+            let _e1 = gu_emit_u64(2, b, elfs) in
+            let _e2 = sys_write(2, "\n", 1) in
+            sys_exit(1 + ((_e0 + _e1 + _e2) & 0))
+          ) : (
+            let stages_dir = b + 20480 in
+            let pfinal = b + 16384 in
+            let os0 = gu_append_cstr(b, stages_dir, 0, root_ptr) in
+            let _os1 = gu_put_str_stages(stages_dir, os0) in
+            let om0 = gu_append_cstr(b, pfinal, 0, stages_dir + (_os1 & 0)) in
+            let _om1 = gu_put_str_sums(pfinal, om0) in
+            let stages_ok = gu_verify_manifest(b, stages_dir, pfinal + (_om1 & 0)) in
+            stages_ok != 6 ? (
+              stages_ok < 0 ? sys_exit(1) : (
+                let _e0 = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=stages_sums_count count=", 57) in
+                let _e1 = gu_emit_u64(2, b, stages_ok) in
+                let _e2 = sys_write(2, "\n", 1) in
+                sys_exit(1 + ((_e0 + _e1 + _e2) & 0))
+              )
+            ) : (
+              let _w0 = sys_write(1, "GS_UNIFIED_PRECOMMIT=PASS new_non_gs=0 std_gate_gs=0 tracked_elf=", 65) in
+              let _w1 = gu_emit_u64(1, b, elfs) in
+              let _w2 = sys_write(1, " stages_ok=", 11) in
+              let _w3 = gu_emit_u64(1, b, stages_ok) in
+              let _w4 = sys_write(1, " shell_exec=0\n", 14) in
+              sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -415,6 +545,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ) : (
     let c = cli_argv_ptr(2) in
     gu_is_doctor(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=doctor kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
+    gu_is_precommit(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=pre-commit-check kind=native target=gs_unified.elf\n", 65) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -455,6 +586,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
       )
     ) :
     gu_is_doctor(cmd) == 1 ? gu_cmd_doctor(b, ac) :
+    gu_is_precommit(cmd) == 1 ? gu_cmd_precommit(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
