@@ -2,27 +2,16 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../../.." && pwd)"
+SRC="$DIR/gs_gc_batch3_validators.gs"
 OUT="$DIR/gs_gc_batch3_validators.elf"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/gs_gc_batch3_validators.c" -o "$work/gs_gc_batch3_validators.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/gs_gc_batch3_validators.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/gs_gc_batch3_validators.elf"
-}
-
-build_once "$TMP1"
-build_once "$TMP2"
+"$ROOT/scripts/gs-selfhost-compile.sh" "$SRC" "$TMP1/gs_gc_batch3_validators.elf" --cli --no-isolate >/dev/null
+"$ROOT/scripts/gs-selfhost-compile.sh" "$SRC" "$TMP2/gs_gc_batch3_validators.elf" --cli --no-isolate >/dev/null
 
 H1="$(sha256sum "$TMP1/gs_gc_batch3_validators.elf" | awk '{print $1}')"
 H2="$(sha256sum "$TMP2/gs_gc_batch3_validators.elf" | awk '{print $1}')"
@@ -47,6 +36,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh gs_gc_batch3_validators.c gs_gc_batch3_validators.elf verify_parity.py > SHA256SUMS
+  sha256sum build.sh gs_gc_batch3_validators.gs gs_gc_batch3_validators.elf > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"
