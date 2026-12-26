@@ -937,7 +937,7 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
         let _ih =
           sb(b5, 364544 + 0, 71) + sb(b5, 364544 + 1, 82) +
           sb(b5, 364544 + 2, 51) + sb(b5, 364544 + 3, 50) +
-          wr32(b5, 364544 + 4, 2) +
+          wr32(b5, 364544 + 4, 3) +
           wr32(b5, 364544 + 8, tot) +
           wr32(b5, 364544 + 12, mlen) +
           wr64(b5, 364544 + 16, mfv) +
@@ -947,6 +947,54 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
         let b7 = memcpy_buf(b6, 364544 + 96 + tot * 88, 73728, total_sz) in
         let _iw = write_nofollow(b7, 495616, 364544, 96 + tot * 88 + total_sz, 420) in
         _iw != 999999999 ? print_link_summary(b7, rd64(b7, 96), rd64(b7, 104), tot, reloc_cnt, 0, 1056, t0) : 0
+      )
+    )
+  );
+
+
+effect(mmap)
+fn skip_reloc_pair_step(b:int, _i:int) -> int =
+  let b1 = iterate(skip_ws_step, 16, b) in
+  let _p1 = wr64(b1, 72, 0) + wr64(b1, 80, 0) + wr64(b1, 88, 0) in
+  let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
+  let b3 = iterate(skip_ws_step, 16, b2) in
+  let _p2 = wr64(b3, 72, 0) + wr64(b3, 80, 0) + wr64(b3, 88, 0) in
+  _p2 != 999999999 ? iterate(parse_num_step, 20, b3) : b3;
+
+effect(mmap, openat, fstat, read, close)
+fn hash_sec_line_step(b:int, _i:int) -> int =
+  rd64(b, 120) != 0 ? b : (
+    let b1 = iterate(skip_ws_step, 16, b) in
+    let pos = rd64(b1, 64) in
+    let mlen = rd64(b1, 48) in
+    pos >= mlen ? b1 : (
+      let _p1 = wr64(b1, 72, 0) + wr64(b1, 80, 0) + wr64(b1, 88, 0) in
+      let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
+      let _svs = wr64(b2, 224, rd64(b2, 72)) in
+      let d1 = rd64(b2, 80) in
+      d1 == 0 ? (wr64(b2, 120, 44) != 999999999 ? b2 : b2) : (
+        let b3 = _svs != 999999999 ? iterate(skip_ws_step, 16, b2) : b2 in
+        let b4 = read_sec_path(b3) in
+        let plen = rd64(b4, 184) in
+        plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
+          let code_len = read_nofollow(b4, 294912, 299008 + 48, 4096) in
+          code_len <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
+            let sfv = fnv64_buf(b4, 299008 + 48, code_len) in
+            let acc0 = rd64(b4, 256) in
+            let acc1 = (acc0 ^ rd64(b4, 224)) * 1099511628211 in
+            let acc2 = (acc1 ^ code_len) * 1099511628211 in
+            let acc3 = (acc2 ^ sfv) * 1099511628211 in
+            let _sa = wr64(b4, 256, acc3) in
+            let b5 = _sa != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
+            let _p2 = wr64(b5, 72, 0) + wr64(b5, 80, 0) + wr64(b5, 88, 0) in
+            let b6 = _p2 != 999999999 ? iterate(parse_num_step, 20, b5) : b5 in
+            let n_relocs = rd64(b6, 72) in
+            let d2 = rd64(b6, 80) in
+            d2 == 0 ? (wr64(b6, 120, 44) != 999999999 ? b6 : b6) : (
+              iterate(skip_reloc_pair_step, n_relocs, b6)
+            )
+          )
+        )
       )
     )
   );
@@ -973,14 +1021,17 @@ fn cmd_link(b:int, force_verify:int) -> int =
     let _w = sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
-    let mfv = fnv64_buf(b2, 8192, mlen) in
-    let _ms = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 144, mfv) in
-    let b3 = _ms != 999999999 ? b2 : b2 in
-    let isz = force_verify != 0 ? -1 : read_nofollow(b3, 495616, 364544, 130000) in
+    let mfv0 = fnv64_buf(b2, 8192, mlen) in
+    let _hs0 = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 64, 0) + wr64(b2, 120, 0) + wr64(b2, 256, mfv0) in
+    let b2s = _hs0 != 999999999 ? iterate(hash_sec_line_step, 128, b2) : b2 in
+    let mfv = rd64(b2s, 256) in
+    let _ms = wr64(b2s, 144, mfv) in
+    let b3 = _ms != 999999999 ? b2s : b2s in
+    let isz = (force_verify != 0 || rd64(b3, 120) != 0) ? -1 : read_nofollow(b3, 495616, 364544, 130000) in
     (isz >= 96 &&
      gb(b3, 364544) == 71 && gb(b3, 364544 + 1) == 82 &&
      gb(b3, 364544 + 2) == 51 && gb(b3, 364544 + 3) == 50 &&
-     rd32(b3, 364544 + 4) == 2 &&
+     rd32(b3, 364544 + 4) == 3 &&
      rd32(b3, 364544 + 12) == mlen &&
      rd64(b3, 364544 + 16) == mfv) ? (
       let tot = rd32(b3, 364544 + 8) in
