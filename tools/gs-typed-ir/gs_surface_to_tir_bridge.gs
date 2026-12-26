@@ -3048,7 +3048,18 @@ fn op_cfold_match(m:int, lo:int, ll:int) -> int =
                                (rv == 1 && ok == 3))) ? 2 :
               // 0+x, 1*x, 0|x, 0^x -> x (rhs)
               (l_is_i != 0 && ((lv == 0 && (ok == 1 || ok == 5 || ok == 6)) ||
-                               (lv == 1 && ok == 3))) ? 3 : 0
+                               (lv == 1 && ok == 3))) ? 3 :
+              // Phase 6M: pure i64 self-operand algebraic identities (never touches f32!)
+              (l_is_i == 0 && r_is_i == 0 && lhs_l > 0 && lhs_l == r2_l &&
+               op_match_bytes(m, bp + rhs_s, bp + r2_s, lhs_l) != 0) ? (
+                (ok == 2 || ok == 6 || ok == 10 || ok == 11 || ok == 13) ? (
+                  let _v = op_s(m, 408, 0) in 1 + (_v & 0)
+                ) :
+                (ok == 9 || ok == 12 || ok == 14) ? (
+                  let _v = op_s(m, 408, 1) in 1 + (_v & 0)
+                ) :
+                (ok == 4 || ok == 5) ? 2 : 0
+              ) : 0
             )
           )
         )
@@ -3197,7 +3208,7 @@ fn opt_tir_round(m:int) -> int =
     let _c = iterate(op_cp_collect_s, n, _d0 & 0, m) in
     let _d = iterate(op_dce_s, n, _c & 0, m) in
     let _l = iterate(op_licm_s, n, _d & 0, m) in
-    let _rs = st_s(m, 16, 0) in
+    let _rs = st_s(m, 16, 0) + op_s(m, 480, 0) in
     let _r = iterate(op_rebuild_s, n, (_l + _rs) & 0, m) in
     op_g(m, 8) + (_r & 0)
   );
@@ -3209,7 +3220,7 @@ fn opt_tir_round_s(cont:int, _i:int, m:int) -> int =
 effect(mmap)
 fn opt_tir_post(m:int) -> int =
   (g64(m + o_opt_no(), 0) != 0) ? 0 : (
-    let _0 = iterate(opt_tir_round_s, 8, 1, m) in
+    let _0 = iterate(opt_tir_round_s, 12, 1, m) in
     0 + (_0 & 0)
   );
 
