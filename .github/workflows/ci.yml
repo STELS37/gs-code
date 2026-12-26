@@ -6345,6 +6345,45 @@ jobs:
       - name: Verify vault-totp-hcl-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-totp-hcl-hdr-pure-gs/vault_totp_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-totp-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify aurelia-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/aurelia-yaml-cfg-hdr-pure-gs/aurelia_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: aurelia-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify cloak-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cloak-json-cfg-hdr-pure-gs/cloak_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: cloak-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-winbind-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-winbind-etc-hdr-pure-gs/default_winbind_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-winbind-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify greptimedb-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/greptimedb-json-cfg-hdr-pure-gs/greptimedb_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: greptimedb-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify linkerd-ingress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/linkerd-ingress-yaml-cfg-hdr-pure-gs/linkerd_ingress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: linkerd-ingress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nitro-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nitro-service-hdr-pure-gs/nitro_service_hdr_pure.elf >/dev/null || { echo 'FAIL: nitro-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nsd-control-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nsd-control-conf-hdr-pure-gs/nsd_control_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: nsd-control-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-sepermit-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-sepermit-conf-etc-hdr-pure-gs/pam_sepermit_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-sepermit-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify signalfx-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/signalfx-exporter-yaml-cfg-hdr-pure-gs/signalfx_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: signalfx-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-visualizations-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-visualizations-conf-hdr-pure-gs/splunk_visualizations_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-visualizations-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-ctinfo-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-ctinfo-hdr-pure-gs/systemd_networkd_act_ctinfo_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-ctinfo-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify typedload-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/typedload-toml-hdr-pure-gs/typedload_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: typedload-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-kv-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-kv-hcl-hdr-pure-gs/vault_kv_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-kv-hcl-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
