@@ -827,6 +827,18 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
 
 // Fast atomic temp-file + rename for group-commit / persistent serve mode
 // Uses P_TMP at 12160; when do_sync==0 skips per-tx fsync & dir fsync (fsync deferred to dag-commit)
+effect(mmap, openat, write, fsync, unlink, close)
+fn write_obj_excl(b:int, final_off:int, data_off:int, len:int, do_sync:int, allow_exist:int) -> int =
+  let fd = sys_openat(-100, b + final_off, 655553, 384) in
+  fd == -17 ? (allow_exist != 0 ? 0 : 3) :
+  (fd < 0 ? -1 :
+   (let wr = write_all(b, fd, data_off, len) in
+    wr < 0 ?
+      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + final_off) in -1) :
+      (let fs = do_sync != 0 ? sys_fsync(fd) : 0 in
+       let c2 = sys_close(fd) in
+       (fs + c2) >= -4096 ? 0 : 0)));
+
 effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
 fn write_file_atomic_fast(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int) -> int =
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
