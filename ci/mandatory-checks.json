@@ -870,10 +870,11 @@
     {
       "id": "test-phase4-mutation-runner",
       "category": "phase4-proof-mutation",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_verify_phase4_mutation_runner.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "tools/gs-canon/gs_verify_phase4_mutation_runner.gs",
+        "std/proof_receipt.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -893,10 +894,9 @@
         "phase4_mutation_prc1"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--cross-module-mutations",
-        "--selftest-phase4-mutation-runner"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_phase4_mutation_runner.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_phase4_mutation_runner.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_phase4_mutation_runner.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
     },
@@ -1546,12 +1546,15 @@
     {
       "id": "test-cross-module-mutations",
       "category": "mutation-testing",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_verify_cross_module_mutations.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "scripts/verify-e2e-triad.py",
+        "tools/gs-canon/gs_verify_cross_module_mutations.gs",
         "integration/e2e-contracts/office_exact_contract.gs",
         "integration/e2e-contracts/office_2048_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        "integration/e2e-triad/frame_abi_triad_verifier.gs",
         "ci/mandatory-checks.json"
       ],
       "depends_on": [
@@ -1571,9 +1574,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--cross-module-mutations"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_cross_module_mutations.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_cross_module_mutations.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_cross_module_mutations.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
     },
