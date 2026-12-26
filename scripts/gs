@@ -1019,7 +1019,7 @@ case "$CMD" in
       else
         mkdir -p "$(dirname "$_mcp_bin")"
         if [ ! -x "$_mcp_bin" ] || [ "$ROOT/integration/native-mcp-zero-libc/gs_mcp_stdio.gs" -nt "$_mcp_bin" ]; then
-          nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/integration/native-mcp-zero-libc/gs_mcp_stdio.gs" "$_mcp_bin" --cli --regions 0 --scalars 0 >/dev/null
+          nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/integration/native-mcp-zero-libc/gs_mcp_stdio.gs" "$_mcp_bin" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null
           chmod +x "$_mcp_bin"
         fi
       fi
@@ -1216,10 +1216,10 @@ case "$CMD" in
     ensure_gs_cas_tool gs_spec_gen "$ROOT/tools/gs-spec-gen/gs_spec_gen.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   effect-check)
-    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"; exec env -i PATH="" "$_ct_bin" 2 "${1:-367}" "${2:-0}" "${3:-0}"
+    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"; exec env -i PATH="" "$_ct_bin" 2 "${1:-367}" "${2:-0}" "${3:-0}"
     ;;
   effect-bpf)
-    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"
     if [ "${1:-}" = "--gsbf" ]; then
       shift
       exec env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}"
@@ -1444,7 +1444,7 @@ case "$CMD" in
     exit 0
     ;;
   run-sandboxed)
-    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"
     ensure_gs_cas_tool gs_gsbf_sandbox_adapter "$ROOT/tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs"
     _sb_nat="${GS_NATIVE_BIN:-/usr/local/libexec/gs/gs.elf}"
     [ -x "$_sb_nat" ] && exec env -i PATH="" "$_sb_nat" run-sandboxed "$@"

@@ -5,9 +5,6 @@
 //   link-dir  <parts_dir>    <out_src.gs>
 //   --selftest
 
-effect(mmap)
-fn rd16(b:int, off:int) -> int =
-  (buf_byte(b, off) & 255) | ((buf_byte(b, off + 1) & 255) << 8);
 
 fn ror32(x:int, n:int) -> int =
   let v = x & 4294967295 in
@@ -441,7 +438,7 @@ fn dir_entry_step(b:int, _k:int) -> int =
   let dlen = bslice_get_u64_le(b, 2140) in
   off >= dlen ? b :
   (let rec = 24576 + off in
-   let reclen = rd16(b, rec + 16) in
+   let reclen = bslice_get_u16_le(b, rec + 16) in
    let name_off = rec + 19 in
    let cnt = bslice_get_u64_le(b, 2100) in
    let ok_gs = ends_with_gs(b, name_off) in

@@ -23,9 +23,6 @@ fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
-fn wr16(b:int, off:int, v:int) -> int =
-  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) in
-  s >= 0 ? off + 2 : off + 2;
 
 effect(mmap)
 fn wr64_ret(b:int, v:int) -> int =
@@ -177,9 +174,9 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
 fn write_ehdr_arch(b:int, e_machine:int) -> int =
   let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
           pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
-          wr16(b, 16, 2) + wr16(b, 18, e_machine) + bslice_put_u32_le_ret(b, 20, 1) +
+          bslice_put_u16_le_cur(b, 16, 2) + bslice_put_u16_le_cur(b, 18, e_machine) + bslice_put_u32_le_ret(b, 20, 1) +
           bslice_put_u64_le_ret(b, 24, 4194432) + bslice_put_u64_le_ret(b, 32, 64) + bslice_put_u64_le_ret(b, 40, 0) +
-          bslice_put_u32_le_ret(b, 48, 0) + wr16(b, 52, 64) + wr16(b, 54, 56) + wr16(b, 56, 1) in
+          bslice_put_u32_le_ret(b, 48, 0) + bslice_put_u16_le_cur(b, 52, 64) + bslice_put_u16_le_cur(b, 54, 56) + bslice_put_u16_le_cur(b, 56, 1) in
   s >= 0 ? 64 : 64;
 
 fn write_phdr(b:int, total_sz:int) -> int =
@@ -258,7 +255,7 @@ fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> i
   let em = arch == 0 ? 62 : 183 in
   let body_ok = arch == 0 ? (write_x64_stub(b) + write_x64_body(b, probe)) : write_a64_multifn(b, probe) in
   let s = write_ehdr_arch(b, em) + write_phdr(b, total_sz) + body_ok +
-          wr16(b, 256, n_insns) + bslice_put_u64_le_ret(b, 264, 4194576) +
+          bslice_put_u16_le_cur(b, 256, n_insns) + bslice_put_u64_le_ret(b, 264, 4194576) +
           build_bpf(b, 272, mask, arch, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 

@@ -18,7 +18,6 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 fn ld8(b:int, off:int) -> int = buf_byte(b, off);
 fn st8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
-fn rd16(b:int, off:int) -> int = buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
 fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
@@ -682,7 +681,7 @@ effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
       ) : (set_d_pos(b, d, 0) + set_d_nr(b, d, r))
     ) : (
       let base = 19712 + d * 4096 + pos in
-      let reclen = rd16(b, base + 16), dtype = ld8(b, base + 18), nm = base + 19 in
+      let reclen = bslice_get_u16_le(b, base + 16), dtype = ld8(b, base + 18), nm = base + 19 in
       let np = set_d_pos(b, d, pos + (reclen > 0 ? reclen : nr)) in
       let c0 = ld8(b, nm), c1 = ld8(b, nm + 1), c2 = ld8(b, nm + 2) in
       let is_dot = (c0 == 46 && (c1 == 0 || (c1 == 46 && c2 == 0))) ? 1 : 0 in

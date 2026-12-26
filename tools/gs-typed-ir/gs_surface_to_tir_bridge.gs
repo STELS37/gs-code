@@ -67,17 +67,6 @@ fn zero_mem(m:int, dst:int, n:int) -> int =
   iterate(zero_mem_s, n, _0 & 0, m + o_st() + 4096);
 
 effect(mmap)
-fn copy_bytes_s(st:int, i:int, args:int) -> int =
-  let dst = g64(args, 0) in
-  let src = g64(args, 8) in
-  sb(dst, i, ub(src, i)) + st;
-
-effect(mmap)
-fn copy_bytes(m:int, dst:int, src:int, n:int) -> int =
-  (n <= 0) ? 0 : (
-    let _0 = p64(m + o_st() + 4128, 0, dst) + p64(m + o_st() + 4128, 8, src) in
-    iterate(copy_bytes_s, n, _0 & 0, m + o_st() + 4128)
-  );
 
 // === Output Buffer Writers ===
 effect(mmap)
@@ -91,7 +80,7 @@ fn out_slice(m:int, src:int, len:int) -> int =
   let cur = st_g(m, 16) in
   (len <= 0) ? 0 :
   (cur + len >= 524000) ? fail_err(m, 10) :
-  (copy_bytes(m, m + o_out() + cur, src, len) + st_s(m, 16, cur + len)) & 0;
+  (bslice_copy_n(m + o_out() + cur, 0, src, 0, len) + st_s(m, 16, cur + len)) & 0;
 
 effect(mmap)
 fn out_pool(m:int, off:int, len:int) -> int =
@@ -158,7 +147,7 @@ effect(mmap)
 fn pool_copy(m:int, src:int, len:int) -> int =
   let pcur = st_g(m, 136) in
   (pcur + len >= 65000) ? (let _e = fail_err(m, 10) in 0) : (
-    let _0 = copy_bytes(m, m + o_pool() + pcur, src, len) in
+    let _0 = bslice_copy_n(m + o_pool() + pcur, 0, src, 0, len) in
     let _1 = st_s(m, 136, pcur + len) + st_s(m, 144, pcur) + st_s(m, 152, len) in
     (_0 + _1) & 0
   );
@@ -417,9 +406,9 @@ fn parse_atom_only(m:int) -> int =
         let _0 = expect_c(m, 46) in
         let _l2 = read_id(m) in
         let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
-        let _cp1 = copy_bytes(m, m + o_st() + 1024, p1, l1) in
+        let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, p1, 0, l1) in
         let _cpd = sb(m + o_st() + 1024, l1, 46) in
-        let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
+        let _cp2 = bslice_copy_n(m + o_st() + 1024 + l1 + 1, 0, m + s2, 0, l2) in
         let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -539,7 +528,7 @@ fn parse_primary(m:int) -> int =
         let _2 = sb(m + o_pool(), pcur, 97) + sb(m + o_pool(), pcur + 1, 114) +
                  sb(m + o_pool(), pcur + 2, 101) + sb(m + o_pool(), pcur + 3, 110) +
                  sb(m + o_pool(), pcur + 4, 97) + sb(m + o_pool(), pcur + 5, 40) in
-        let _3 = copy_bytes(m, m + o_pool() + pcur + 6, m + o_pool() + fo, fl) in
+        let _3 = bslice_copy_n(m + o_pool() + pcur + 6, 0, m + o_pool() + fo, 0, fl) in
         let _4 = sb(m + o_pool(), pcur + 6 + fl, 41) in
         let _5 = st_s(m, 136, pcur + 7 + fl) + st_s(m, 144, pcur) + st_s(m, 152, 7 + fl) + st_s(m, 160, 0) in
         (_0 + _1 + _f + _2 + _3 + _4 + _5) & 0
@@ -551,9 +540,9 @@ fn parse_primary(m:int) -> int =
         let _0 = expect_c(m, 46) in
         let _l2 = read_id(m) in
         let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
-        let _cp1 = copy_bytes(m, m + o_st() + 1024, p1, l1) in
+        let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, p1, 0, l1) in
         let _cpd = sb(m + o_st() + 1024, l1, 46) in
-        let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
+        let _cp2 = bslice_copy_n(m + o_st() + 1024 + l1 + 1, 0, m + s2, 0, l2) in
         let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -1016,9 +1005,9 @@ fn parse_enum_body_s(done:int, _i:int, m:int) -> int =
       ) : st_g(m, 240) in
       let _nc = (peek_c(m) == 44) ? expect_c(m, 44) : 0 in
       let ens = st_g(m, 224) in let enl = st_g(m, 232) in
-      let _cp1 = copy_bytes(m, m + o_st() + 1024, m + ens, enl) in
+      let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, m + ens, 0, enl) in
       let _cpd = sb(m + o_st() + 1024, enl, 46) in
-      let _cp2 = copy_bytes(m, m + o_st() + 1024 + enl + 1, m + vs, vl) in
+      let _cp2 = bslice_copy_n(m + o_st() + 1024 + enl + 1, 0, m + vs, 0, vl) in
       let qh = hash_slice(m, m + o_st() + 1024, enl + 1 + vl) in
       let sh = hash_slice(m, m + vs, vl) in
       let _ae = add_enum(m, qh, sh, val) in

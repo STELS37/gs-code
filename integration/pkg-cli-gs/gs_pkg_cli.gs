@@ -11,8 +11,6 @@ effect(proc) fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 effect(mmap)
-fn rd16(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
 
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
@@ -498,7 +496,7 @@ fn step_docs_inner(b:int, step:int) -> int =
   let pos = bslice_get_u64_le(b, 157484) in
   let nread = bslice_get_u64_le(b, 157476) in
   pos >= nread ? b : (
-    let reclen = rd16(b, 131072 + pos + 16) in
+    let reclen = bslice_get_u16_le(b, 131072 + pos + 16) in
     let dtype = buf_byte(b, 131072 + pos + 18) in
     let name_off = 131072 + pos + 19 in
     let npos = pos + (reclen > 0 ? reclen : nread) in

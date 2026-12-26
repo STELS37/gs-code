@@ -113,8 +113,28 @@ fn bslice_fill_s(dst:int, i:int, val:int) -> int =
 
 effect(mmap)
 /// [slice] bslice fill. Params: (dst, off, n, val). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
+/// [slice] bslice fill u64 s. Params: (dst, i, w). Returns: int (dst pointer for chaining).
+fn bslice_fill_u64_s(dst:int, i:int, w:int) -> int =
+  let _w = buf_set_u64(dst, i << 3, w) in dst + (_w & 0);
+
+effect(mmap)
+/// [slice] bslice fill. Params: (dst, off, n, val). Returns: int (0 on OK).
 fn bslice_fill(dst:int, off:int, n:int, val:int) -> int =
-  n <= 0 ? 0 : (iterate(bslice_fill_s, n, dst + off, val & 255) & 0);
+  n <= 0 ? 0 :
+  let dp = dst + off in
+  let b8 = val & 255 in
+  let nw = n >> 3 in
+  let rem = n & 7 in
+  let _w = nw > 0 ? iterate(bslice_fill_u64_s, nw, dp, b8 * 72340172838076673) : 0 in
+  let base = nw << 3 in
+  let _t = rem > 0 ? iterate(bslice_fill_s, rem, dp + base, b8) : 0 in
+  (_w + _t) & 0;
+
+effect(mmap)
+/// [slice] bslice fill n. Params: (dst, off, n, val). Returns: int (0 on OK).
+fn bslice_fill_n(dst:int, off:int, n:int, val:int) -> int =
+  bslice_fill(dst, off, n, val);
 
 effect(mmap)
 /// [slice] bslice copy s. Params: (dst, i, src). Returns: int (negative/non-zero signals contract error).
@@ -149,11 +169,29 @@ fn bslice_eq_s(a:int, i:int, scr:int) -> int =
 
 effect(mmap)
 /// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
+/// [slice] bslice eq u64 s. Params: (a, i, scr). Returns: int (a pointer for chaining).
+fn bslice_eq_u64_s(a:int, i:int, scr:int) -> int =
+  bslice_get_u32_le(scr, 0) == 0 ? a :
+  let b = bslice_get_u64_le(scr, 8) in
+  let o = i << 3 in
+  let _u = buf_u64(a, o) != buf_u64(b, o) ? bslice_put_u32_le(scr, 0, 0) : 0 in
+  a + (_u & 0);
+
+effect(mmap)
+/// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (1 equal, 0 unequal).
 fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _0 = bslice_put_u32_le(scr, 0, 1) in
   let _1 = bslice_put_u64_le(scr, 8, b + boff) in
-  let _it = n > 0 ? iterate(bslice_eq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
-  bslice_get_u32_le(scr, 0 + (_it & 0));
+  let sc = scr + ((_0 + _1) & 0) in
+  n <= 0 ? 1 :
+  let ap = a + aoff in
+  let nw = n >> 3 in
+  let rem = n & 7 in
+  let _w = nw > 0 ? iterate(bslice_eq_u64_s, nw, ap, sc) : 0 in
+  let base = nw << 3 in
+  let _t = (rem > 0 && bslice_get_u32_le(sc, 0) != 0) ? iterate(bslice_eq_s, rem, ap + base, bslice_put_u64_le_ret(sc, 8, b + boff + base)) : 0 in
+  bslice_get_u32_le(sc, 0 + ((_w + _t) & 0));
 
 // FNV-1a 32-bit hash folded into unsigned u32 (offset=2166136261, prime=16777619)
 effect(mmap)
@@ -238,11 +276,41 @@ fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
 
 effect(mmap)
 /// [slice] bslice find u8. Params: (buf, off, n, needle). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
+/// [slice] bslice find u8 u64 s. Params: (acc, i, ptr, mask). Returns: int (word offset with found bit 32 or 0).
+fn bslice_find_u8_u64_s(acc:int, i:int, ptr:int, mask:int) -> int =
+  ((acc >> 32) & 1) != 0 ? acc :
+  let o = i << 3 in
+  let x = buf_u64(ptr, o) ^ mask in
+  let lo = 72340172838076673 in
+  let hi = lo << 7 in
+  ((x - lo) & (x ^ (0 - 1)) & hi) != 0 ? ((1 << 32) | o) : 0;
+
+effect(mmap)
+/// [slice] bslice find u8. Params: (buf, off, n, needle). Returns: int (relative index or -1).
 fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
-  (off < 0 || n <= 0) ? (0 - 1) : (
-    let res = iterate(bslice_find_u8_s, n, 0, buf, (off & 4294967295) | ((needle & 255) << 32)) in
-    ((res >> 32) & 1) != 0 ? (res & 4294967295) : (0 - 1)
+  (off < 0 || n <= 0) ? (0 - 1) :
+  let ptr = buf + off in
+  let nd = needle & 255 in
+  let nw = n >> 3 in
+  let rem = n & 7 in
+  let wr = nw > 0 ? iterate(bslice_find_u8_u64_s, nw, 0, ptr, nd * 72340172838076673) : 0 in
+  ((wr >> 32) & 1) != 0 ? (
+    let wo = wr & 4294967295 in
+    let br = iterate(bslice_find_u8_s, 8, 0, ptr, (wo & 4294967295) | (nd << 32)) in
+    ((br >> 32) & 1) != 0 ? (wo + (br & 4294967295)) : (0 - 1)
+  ) : (
+    let base = nw << 3 in
+    rem > 0 ? (
+      let br = iterate(bslice_find_u8_s, rem, 0, ptr, (base & 4294967295) | (nd << 32)) in
+      ((br >> 32) & 1) != 0 ? (base + (br & 4294967295)) : (0 - 1)
+    ) : (0 - 1)
   );
+
+effect(mmap)
+/// [slice] bslice find byte. Params: (buf, off, n, needle). Returns: int (relative index or -1).
+fn bslice_find_byte(buf:int, off:int, n:int, needle:int) -> int =
+  bslice_find_u8(buf, off, n, needle);
 
 // Zero-copy split on first occurrence of delim.
 // Writes [ptr+off, idx) to out_left and [ptr+off+idx+1, len-idx-1) to out_right.
@@ -369,6 +437,12 @@ effect(mmap)
 fn bslice_put_u16_le_ret(buf:int, off:int, v:int) -> int =
   let _r = bslice_put_u16_le(buf, off, v) in
   _r == 0 ? buf : buf;
+
+effect(mmap)
+/// [slice] bslice put u16 le cur. Params: (buf, off, v). Returns: int (off + 2 cursor).
+fn bslice_put_u16_le_cur(buf:int, off:int, v:int) -> int =
+  let _r = bslice_put_u16_le(buf, off, v) in
+  _r == 0 ? off + 2 : off + 2;
 
 effect(mmap)
 fn bslice_put_u32_le_ret(buf:int, off:int, v:int) -> int =
