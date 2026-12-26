@@ -43,6 +43,7 @@ Commands:
   law-check    Execute & verify domain laws/witnesses & topology (scripts/pure-gs/gs_law_check_cli.elf)
   map          Compact deterministic GS program map (scripts/pure-gs/gs_map.elf)
   xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
+  proof-summary  Live Zero-MD proof/effect summary (.gs-cache/cas fallback; also map --proof / xray --proof)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
   replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
   effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
@@ -67,6 +68,16 @@ exec_target() {
     exit 1
   fi
   exec "$_t" "$@"
+}
+
+exec_proof_summary() {
+  for _ps_bin in "$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf" "$ROOT/.gs-cache/gs_xray_map_proof_summary.elf"; do
+    if [ -x "$_ps_bin" ]; then
+      exec "$_ps_bin" "$@"
+    fi
+  done
+  printf 'PROOF_SUMMARY\tstatus=SOURCE_ONLY_CAS_MISS\tsource=%s\n' "$ROOT/integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs"
+  exit 0
 }
 
 exec_pure_gs_tool() {
@@ -230,10 +241,21 @@ case "$CMD" in
   trace-replay)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
     ;;
+  proof-summary)
+    exec_proof_summary "$@"
+    ;;
   map)
+    if [ "${1:-}" = "--proof" ]; then
+      shift
+      exec_proof_summary "$@"
+    fi
     exec_pure_gs_tool "gs_map.elf" "$@"
     ;;
   xray)
+    if [ "${1:-}" = "--proof" ]; then
+      shift
+      exec_proof_summary "$@"
+    fi
     exec_pure_gs_tool "gs_xray_cli.elf" map "$@"
     ;;
   xray-impact)
