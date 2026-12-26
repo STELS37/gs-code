@@ -132,6 +132,31 @@ effect(mmap) fn gs_emit_hdr(dst:int) -> int =
   let e = gs_sb(dst, 16, 113) + gs_sb(dst, 17, 61) in
   18 + ((a + b + c + d + e) & 0);
 
+effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
+  let err = gs_get_u64_le(ctx, 32) in
+  let off = gs_get_u64_le(ctx, 24) in
+  let total = gs_get_u64_le(ctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = gs_get_u64_le(ctx, 0) in
+    let buf = gs_get_u64_le(ctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let u = gs_put_u64_le(ctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gs_put_u64_le(ctx, 32, 1) in acc + (u & 0))
+  );
+
+effect(mmap, write) fn gs_write_all(ctx:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let u0 = gs_put_u64_le(ctx, 0, fd) in
+    let u1 = gs_put_u64_le(ctx, 8, buf) in
+    let u2 = gs_put_u64_le(ctx, 16, total) in
+    let u3 = gs_put_u64_le(ctx, 24, 0) in
+    let u4 = gs_put_u64_le(ctx, 32, 0) in
+    let _n = iterate(gs_write_all_step, 32, 0 + ((u0 + u1 + u2 + u3 + u4) & 0), ctx) in
+    let err = gs_get_u64_le(ctx, 32) in
+    let off = gs_get_u64_le(ctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
+
 effect(mmap, read) fn gs_read_exact_step(got:int, i:int, ctx:int) -> int =
   let fd = gs_get_u64_le(ctx, 0) in
   let buf = gs_get_u64_le(ctx, 8) in
@@ -154,6 +179,21 @@ fn main() -> int =
   let tmp = mem + 640 in
   let out = mem + 768 in
   let ac = cli_argc() in
+  let is_st = ac == 2 ? (
+    let ap = cli_argv_ptr(1) in
+    (gs_ub(ap, 0) == 45 && gs_ub(ap, 1) == 45 && gs_ub(ap, 2) == 115 && gs_ub(ap, 3) == 101 &&
+     gs_ub(ap, 4) == 108 && gs_ub(ap, 5) == 102 && gs_ub(ap, 6) == 116 && gs_ub(ap, 7) == 101 &&
+     gs_ub(ap, 8) == 115 && gs_ub(ap, 9) == 116 && gs_ub(ap, 10) == 0) ? 1 : 0
+  ) : 0 in
+  is_st == 1 ? (
+    let wa0 = gs_write_all(ctx, 1, out, 0) in
+    let wa1 = gs_write_all(ctx, 0 - 1, out, 1) in
+    (wa0 == 0 && wa1 == (0 - 1)) ? (
+      let w = sys_write(1, "GSD_SOCK_STATUS_SELFTEST=PASS\n", 30) in sys_exit(0 + (w & 0))
+    ) : (
+      let w = sys_write(2, "GSD_SOCK_STATUS_SELFTEST=FAIL\n", 30) in sys_exit(1 + (w & 0))
+    )
+  ) : (
   let slen = ac >= 2 ? gs_copy_cstr(ctx, sa + 2, cli_argv_ptr(1)) : gs_write_default_sock(sa + 2) in
   let _klen = ac >= 3 ? gs_copy_cstr(ctx, key_path, cli_argv_ptr(2)) : gs_write_default_key(key_path) in
   let kfd = sys_openat(0 - 100, key_path + ((_klen) & 0), 655360, 0) in
@@ -175,7 +215,7 @@ fn main() -> int =
           let _r1 = gs_put_u64_le(req_f, 8, meta) in
           let _r2 = gs_put_u64_le(req_f, 16, term) in
           let _r3 = gs_put_u64_le(req_f, 24, tag) in
-          let wn = sys_write(fd, req_f + ((_r0 + _r1 + _r2 + _r3) & 0), 32) in
+          let wn = gs_write_all(ctx, fd, req_f + ((_r0 + _r1 + _r2 + _r3) & 0), 32) in
           wn != 32 ? (let _cl = sys_close(fd) in sys_exit(3 + (_cl & 0))) : (
             let c0 = gs_put_u64_le(ctx, 0, fd) in
             let c1 = gs_put_u64_le(ctx, 8, ack_f) in
@@ -203,4 +243,4 @@ fn main() -> int =
         )
       )
     )
-  );
+  ));

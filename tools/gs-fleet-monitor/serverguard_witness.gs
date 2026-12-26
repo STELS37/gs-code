@@ -554,12 +554,34 @@ effect(mmap) fn sw_build_http_head(b:int, ip_off:int) -> int =
   let p1 = sw_app_cstr(b, 26112, p0, ip_off, 32) in
   sw_app_mem(b, 26112, p1, 29864, 23); // "\r\nConnection: close\r\n\r\n"
 
+effect(mmap, write) fn sw_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = sw_rd64(wctx, 32) in
+  let off = sw_rd64(wctx, 24) in
+  let total = sw_rd64(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = sw_rd64(wctx, 0) in
+    let buf = sw_rd64(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let _o = sw_wr64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = sw_wr64(wctx, 32, 1) in acc + (_e & 0))
+  );
+
+effect(mmap, write) fn sw_write_all(b:int, fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let wctx = b + 65024 in
+    let _i = sw_wr64(wctx, 0, fd) + sw_wr64(wctx, 8, buf) + sw_wr64(wctx, 16, total) + sw_wr64(wctx, 24, 0) + sw_wr64(wctx, 32, 0) in
+    let _n = iterate(sw_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = sw_rd64(wctx, 32) in
+    let off = sw_rd64(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
+
 effect(mmap, write, read, close, net_tcp) fn sw_probe_http80(b:int, ip_off:int) -> int =
   let fd = sys_socket(2, 1, 0) in
   fd < 0 ? 0 : (
     let st = sw_set_timeout_2s(b, fd) in let sa = sw_set_sockaddr_ipv4(b, ip_off, 80) in let cr = sys_connect(fd, b + 26368 + ((st + sa) & 0), 16) in
     cr != 0 ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
-      let rlen = sw_build_http_head(b, ip_off) in let w = sys_write(fd, b + 26112, rlen) in
+      let rlen = sw_build_http_head(b, ip_off) in let w = sw_write_all(b, fd, b + 26112, rlen) in
       w != rlen ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
         let n = sys_read(fd, b + 25600, 64) in let cl = sys_close(fd + (n & 0)) in
         (n >= 5 && sw_gb(b, 25600) == 72 && sw_gb(b, 25601) == 84 && sw_gb(b, 25602) == 84 && sw_gb(b, 25603) == 80 && sw_gb(b, 25604) == 47) ? (1 + (cl & 0)) : (0 + (cl & 0)))));
@@ -588,7 +610,7 @@ effect(mmap, openat, write, read, close, proc, net_tcp) fn sw_probe_tls443(b:int
         let cl3 = sys_close(out_r) in let cl4 = sys_close(out_w) in let ex = sys_execve(b + 29504, b + 30900, b + 30968 + ((d0 + d1 + d2 + cl1 + cl2 + cl3 + cl4) & 0)) in
         sys_exit(127 + (ex & 0))
       ) : (
-        let cl1 = sys_close(in_r) in let cl2 = sys_close(out_w) in let w = sys_write(in_w, b + 26112, rlen) in let cl3 = sys_close(in_w + (w & 0)) in let st = sw_set_timeout_2s(b, out_r) in
+        let cl1 = sys_close(in_r) in let cl2 = sys_close(out_w) in let w = sw_write_all(b, in_w, b + 26112, rlen) in let cl3 = sys_close(in_w + (w & 0)) in let st = sw_set_timeout_2s(b, out_r) in
         let n = sys_read(out_r, b + 25600, 64) in let cl4 = sys_close(out_r + ((n + st) & 0)) in let wr = sys_wait4(pid, b + 30760, 0, 0) in
         (n >= 5 && sw_gb(b, 25600) == 72 && sw_gb(b, 25601) == 84 && sw_gb(b, 25602) == 84 && sw_gb(b, 25603) == 80 && sw_gb(b, 25604) == 47) ? (1 + ((cl1 + cl2 + cl3 + cl4 + wr) & 0)) : (0 + ((cl1 + cl2 + cl3 + cl4 + wr) & 0)))));
 
@@ -861,8 +883,10 @@ effect(mmap, write) fn sw_selftest(b:int) -> int =
   let hd_ok = sw_calc_hard_down(1, 1, 0) in // ports down + known stale -> 1
   let hd_up = sw_calc_hard_down(0, 1, 0) in // ports up -> 0
   let tlen = sw_format_utc(b, 26432, 0, 1798300000) in let zt = sw_sb(b, 26432 + tlen, 0) in let rt = sw_parse_utc(b, 26432) in
+  let wa_z = sw_write_all(b, 1, b + 26432, 0) in let wa_bad = sw_write_all(b, 0 - 1, b + 26432, 1) in
   (ok1 == 1 && ok2 == 1 && bad1 == 0 && m_de_ok == 1 && m_de_bad == 0 && m_ru2_ok == 1 &&
-   hd_fc == 0 && hd_fr == 0 && hd_ok == 1 && hd_up == 0 && rt == 1798300000 + (zt & 0)) ? (
+   hd_fc == 0 && hd_fr == 0 && hd_ok == 1 && hd_up == 0 && rt == 1798300000 + (zt & 0) &&
+   wa_z == 0 && wa_bad == (0 - 1)) ? (
     let w = sys_write(1, "SERVERGUARD_WITNESS_SELFTEST=PASS\n", 34) in
     sys_exit(0 + (w & 0))
   ) : (
