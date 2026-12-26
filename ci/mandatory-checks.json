@@ -812,6 +812,25 @@
         "python3",
         "scripts/test-greenchat-e2e.py"
       ]
+    },
+    {
+      "id": "test-slteshka-e2e",
+      "category": "slteshka-e2e",
+      "source": "scripts/test-slteshka-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "std/slteshka_e2e_contract.gs",
+        "scripts/test-slteshka-e2e.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "Slteshka Frame-ABI E2E contract, event membership, source/sensor identity, or history preservation regression",
+      "cmd": [
+        "python3",
+        "scripts/test-slteshka-e2e.py"
+      ]
     }
   ]
 }
