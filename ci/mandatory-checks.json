@@ -8781,6 +8781,21 @@
         ".gs-cache/cas/gs_entrypoint_guard.elf",
         "--selftest"
       ]
+    },
+    {
+      "id": "gs-multicall-routes-gate",
+      "category": "cli-router",
+      "owner": "gs-seed",
+      "status": "active",
+      "mandatory": true,
+      "source": "tools/gs-cli/gs_multicall_router.gs",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "tools/gs-cli/gs_multicall_router.gs"
+      ],
+      "depends_on": [],
+      "command": "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multicall_router.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ tools/gs-cli/gs_multicall_router.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-cli/gs_multicall_router.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; R=\"$(env -i PATH=\"\" \"$OUT\" --list-routes)\"; D=\"$(env -i PATH=\"\" \"$OUT\" doctor)\"; N=\"$(printf \"%s\\n\" \"$R\" | wc -l | tr -d \" \")\"; EXP=\"$(printf \"%s\\n\" \"1 doctor\" \"2 mcp/ctl\" \"3 hook\" \"4 emit\" \"5 link\" \"6 atlas\" \"7 seccomp\" \"8 vpn\" \"9 arena\" \"10 chaos\" \"11 build\" \"12 f32ir\" \"13 bridge\" \"14 vpnlive\" \"15 game60\" \"16 evolve\" \"17 gc\" \"18 deps\" \"19 tun\" \"20 lsp\")\"; [ \"$N\" = \"20\" ] && [ \"$R\" = \"$EXP\" ] && printf \"%s\" \"$D\" | grep -q \"routes=20\" && for tok in $(printf \"%s\\n\" \"$R\" | awk '{print $2}' | tr \"/\" \" \"); do printf \"%s\" \"$D\" | grep -q \"$tok\" || { echo \"MISSING_IN_DOCTOR=$tok\"; exit 1; }; done && echo \"GS_MULTICALL_ROUTES_OK routes=20 ssot=parity\"",
+      "description": "Verify multicall router --list-routes SSOT (all 20 exact routes 1..20) and dynamic parity with doctor output under env -i PATH=\"\"."
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

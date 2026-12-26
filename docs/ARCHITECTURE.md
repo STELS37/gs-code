@@ -17,3 +17,4 @@ For compact LLM syntax/ABI rules, use [`docs/LLM_SPEC.md`](LLM_SPEC.md).
 - `tracked=789` | `gs_files=657` | `std/*.gs=92` (`STD_DOCS=2665/2665`) | `ELFS=7`
 - `FOREIGN=0` (enforced by `tools/gs-spec-gen/gs_zero_foreign_guard.gs` empty allowlist)
 - `*-parts/=0` | `.o32` CAS default | `ATLAS_PATCH` O(1) RAM hash index | `cas-run` | promote order: `bootstrap/` → `gs_multicall.elf`
+- **Multicall Route SSOT:** `gs_multicall.elf --list-routes` (`tools/gs-cli/gs_multicall_router.gs`, verified by `gs-multicall-routes-gate`).
