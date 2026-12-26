@@ -2087,6 +2087,55 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_wal_mode(mem:in
     )
   );
 
+
+// --- Native zero-libc systemd socket activation (LISTEN_FDS=1 -> FD 3) ---
+effect(mmap) fn gsd_write_environ_path(dst:int) -> int =
+  // "/proc/self/environ\0" (19 bytes)
+  let p = gsd_emit_pack8(dst, 0, 7310238724270485551, 8) in
+  let p = gsd_emit_pack8(dst, p, 8244250809394488940, 8) in
+  let p = gsd_emit_pack8(dst, p, 28271, 2) in
+  gsd_emit_b(dst, p, 0) & 0;
+
+effect(mmap) fn gsd_is_listen_fds_at(buf:int, i:int) -> int =
+  ((buf_byte(buf, i) & 255) == 76 &&
+   (buf_byte(buf, i + 1) & 255) == 73 &&
+   (buf_byte(buf, i + 2) & 255) == 83 &&
+   (buf_byte(buf, i + 3) & 255) == 84 &&
+   (buf_byte(buf, i + 4) & 255) == 69 &&
+   (buf_byte(buf, i + 5) & 255) == 78 &&
+   (buf_byte(buf, i + 6) & 255) == 95 &&
+   (buf_byte(buf, i + 7) & 255) == 70 &&
+   (buf_byte(buf, i + 8) & 255) == 68 &&
+   (buf_byte(buf, i + 9) & 255) == 83 &&
+   (buf_byte(buf, i + 10) & 255) == 61 &&
+   (buf_byte(buf, i + 11) & 255) >= 49 &&
+   (buf_byte(buf, i + 11) & 255) <= 57) ? 1 : 0;
+
+effect(mmap) fn gsd_env_scan_step(found:int, i:int, mem:int) -> int =
+  found == 1 ? 1 : (
+    let buf = mem + 4096 in
+    let n = gsd_get_u64(mem, 1912) in
+    (i + 12 > n) ? 0 : (
+      (i == 0 || (buf_byte(buf, i - 1) & 255) == 0) ? gsd_is_listen_fds_at(buf, i) : 0
+    )
+  );
+
+effect(mmap, fs_ro, read, close) fn gsd_detect_listen_fd(mem:int) -> int =
+  let pbuf = mem + 1408 in
+  let u0 = gsd_write_environ_path(pbuf) in
+  let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  fd < 0 ? (0 - 1) : (
+    let buf = mem + 4096 in
+    let nr = sys_read(fd, buf, 55999) in
+    let cl = sys_close(fd) in
+    nr <= 0 ? ((0 - 1) + (cl & 0)) : (
+      let u1 = buf_set_byte(buf, nr, 0) in
+      let u2 = gsd_put_u64(mem, 1912, nr + 1 + (u1 & 0)) in
+      let found = iterate(gsd_env_scan_step, nr, 0 + (u2 & 0), mem) in
+      (found == 1 ? 3 : (0 - 1)) + (cl & 0)
+    )
+  );
+
 effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(37748736) in
@@ -2124,22 +2173,24 @@ fn main() -> int =
   let u_wfd = gsd_put_u64(mem, 536, wfd) in
   let afd = sys_openat(0 - 100, mem + 1600, 1089, 384) in
   let u_afd = gsd_put_u64(mem, 960, afd) in
-  let ul = sys_unlinkat(0 - 100, mem + 1280, 0) in
-  let sa = mem + 1024 in
-  let u_af = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
-  let u_sa = gsd_write_sock_path(sa + 2) in
-  let srv = sys_socket(1, 1, 0) in
-  srv < 0 ? sys_exit(10) : (
-    let rb = sys_bind(srv, sa, 24) in
-    rb != 0 ? (let c = sys_close(srv) in sys_exit(11 + (c & 0))) : (
-      let rl = sys_listen(srv, 4096) in
-      rl != 0 ? (let c = sys_close(srv) in sys_exit(12 + (c & 0))) : (
-        let u_s = gsd_put_u64(mem, 544, srv) in
-        let lp = iterate(gsd_accept_step, 1000000000, 0, mem + ((ap0 + u_wfd + u_afd + ul + u_af + u_sa + u_s) & 0)) in
-        let cs = sys_close(srv) in
-        let cw = wfd >= 0 ? sys_close(wfd) : 0 in
-        let ca = afd >= 0 ? sys_close(afd) : 0 in
-        sys_exit((lp + cs + cw + ca) & 0)
+  let listen_fd = gsd_detect_listen_fd(mem + ((ap0 + u_wfd + u_afd) & 0)) in
+  let srv = listen_fd >= 3 ? listen_fd : (
+    let ul = sys_unlinkat(0 - 100, mem + 1280, 0) in
+    let sa = mem + 1024 in
+    let u_af = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
+    let u_sa = gsd_write_sock_path(sa + 2) in
+    let s = sys_socket(1, 1, 0) in
+    s < 0 ? sys_exit(10 + ((ul + u_af + u_sa) & 0)) : (
+      let rb = sys_bind(s, sa, 24) in
+      rb != 0 ? (let c = sys_close(s) in sys_exit(11 + (c & 0))) : (
+        let rl = sys_listen(s, 4096) in
+        rl != 0 ? (let c = sys_close(s) in sys_exit(12 + (c & 0))) : s
       )
     )
-  );
+  ) in
+  let u_s = gsd_put_u64(mem, 544, srv) in
+  let lp = iterate(gsd_accept_step, 1000000000, 0, mem + (u_s & 0)) in
+  let cs = sys_close(srv) in
+  let cw = wfd >= 0 ? sys_close(wfd) : 0 in
+  let ca = afd >= 0 ? sys_close(afd) : 0 in
+  sys_exit((lp + cs + cw + ca) & 0);
