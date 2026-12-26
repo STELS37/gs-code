@@ -191,7 +191,7 @@ fn pp_put_dec(b:int, off:int, v:int) -> int =
   (v < 100000 ? (off + 5 + ((pp_sb(b, off, pp_d(v, 10000)) + pp_sb(b, off + 1, pp_d(v, 1000)) + pp_sb(b, off + 2, pp_d(v, 100)) + pp_sb(b, off + 3, pp_d(v, 10)) + pp_sb(b, off + 4, pp_d(v, 1))) & 0)) :
   (off + 6 + ((pp_sb(b, off, pp_d(v, 100000)) + pp_sb(b, off + 1, pp_d(v, 10000)) + pp_sb(b, off + 2, pp_d(v, 1000)) + pp_sb(b, off + 3, pp_d(v, 100)) + pp_sb(b, off + 4, pp_d(v, 10)) + pp_sb(b, off + 5, pp_d(v, 1))) & 0))))));
 
-effect(write) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
+effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_PIPE="
   let _0 = pp_sb(out, 0, 77) in let _1 = pp_sb(out, 1, 67) in let _2 = pp_sb(out, 2, 80) in
   let _3 = pp_sb(out, 3, 95) in let _4 = pp_sb(out, 4, 86) in let _5 = pp_sb(out, 5, 50) in
@@ -222,7 +222,7 @@ effect(write) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int,
   let _nl = pp_sb(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));
 
-effect(net_tcp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
+effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(32768) in
   let sa_s = mem in
   let sa_c = mem + 128 in

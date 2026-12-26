@@ -4154,7 +4154,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cpk1_wire.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cpk1_wire.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_wire.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" </dev/null"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cpk1_wire.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cpk1_wire.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_wire.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" </dev/null"
       ],
       "status": "active",
       "exec_required": false,
