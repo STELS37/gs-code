@@ -9,7 +9,7 @@
 //   g[3] = regions (1..3)
 //   g[4] = scalars (0..4)
 //   g[5] = boolMask (bit k = 1 if scalar k is bool)
-//   g[6] = flags (bit 0: zeroOwned, bit 1: resultIsScalar, bit 2: isolate, bit 9: net_udp)
+//   g[6] = flags (bit 0: zeroOwned, bit 1: resultIsScalar, bit 2: isolate, bit 9: net_udp, bit 12: strict_ceiling)
 //   g[7] = 0
 //   g[8 .. 8+nBytes-1] = raw x86-64 kernel machine bytes (0..255)
 //
@@ -213,9 +213,9 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
- bmask<0||bmask>1048575||flags<0||flags>4095||ints_get(g, 7, 0)<0||ints_get(g, 7, 0)>16383 ?
+ bmask<0||bmask>1048575||flags<0||flags>8191||ints_get(g, 7, 0)<0||ints_get(g, 7, 0)>16383 ?
  ints_set(s,0,0) :
- el_emit_tail((let __eff=ints_get(g, 7, 0), __cli=((flags >> 8) & 1), __iso=(((flags >> 2) & 1)==1?1:0), __ia_t=((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0), __ia_rw=((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0), __ia_ro=((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0), __ia_nt=((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1)?1:0), __ia_nu=((((flags >> 9) & 1)==1||((__eff >> 5) & 1)==1)?1:0), __ia_nm=__ia_nt+2*__ia_nu, __ia_mm=((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nm>0)?1:0), __any_wr=((__ia_rw==1||__ia_nm>0)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0), __ia_dir=(((((flags >> 10) & 1)==1||((__eff >> 13) & 1)==1)&&__any_fs==1)?1:0), __ia_pr=((((__eff >> 9) & 15)!=0)?1:0) in let __lv1004_0=ints_get(g, 3, 0),__lv1004_1=ints_get(g, 4, 0),
+ el_emit_tail((let __eff=ints_get(g, 7, 0), __cli=((flags >> 8) & 1), __iso=(((flags >> 2) & 1)==1?1:0), __ceil=(((flags >> 12) & 1)==1?1:0), __ia_t=(__ceil==1?((((flags >> 3) & 1)==1&&((__eff >> 7) & 1)==1)?1:0):((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0)), __ia_rw=(__ceil==1?((((flags >> 5) & 1)==1&&((__eff >> 2) & 1)==1)?1:0):((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0)), __ia_ro=(__ceil==1?((((flags >> 4) & 1)==1&&(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0):((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0)), __ia_nt=(__ceil==1?((((flags >> 6) & 1)==1&&((__eff >> 4) & 1)==1)?1:0):((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1)?1:0)), __ia_nu=(__ceil==1?((((flags >> 9) & 1)==1&&((__eff >> 5) & 1)==1)?1:0):((((flags >> 9) & 1)==1||((__eff >> 5) & 1)==1)?1:0)), __ia_nm=__ia_nt+2*__ia_nu, __ia_mm=(__ceil==1?((((flags >> 7) & 1)==1&&((__eff >> 6) & 1)==1)?1:0):((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0)), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nm>0)?1:0), __any_wr=((__ia_rw==1||__ia_nm>0)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0), __ia_dir=(((((flags >> 10) & 1)==1||((__eff >> 13) & 1)==1)&&__any_fs==1)?1:0), __ia_pr=((((__eff >> 9) & 15)!=0)?1:0) in let __lv1004_0=ints_get(g, 3, 0),__lv1004_1=ints_get(g, 4, 0),
      __lv1004_2=(__lv1004_0+__lv1004_1)*8,__lv1004_3=__lv1004_2+(__lv1004_0*2+__lv1004_1)*8+((__lv1004_0 & 1)*8) in
  ((((flags >> 10) & 1)==1&&__any_fs==0)?ints_set(s,0,0):(let __s_hdr=(__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+15*__ia_t+40*__any_fs+54*__ia_rw+(__ia_nm==3?39:(__ia_nm==2?19:(__ia_nm==1?38:0)))+4*__ia_mm+2*__ia_dir+64*__ia_pr,
      __lv1004_5=14+__lv1004_4*8,
