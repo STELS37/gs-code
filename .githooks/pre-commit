@@ -3088,3 +3088,12 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sitemap-xml-urlset-hdr-pure-gs/sitemap_xml_urlset_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "f76fda35464cdbc8f56159352802d255668ca67fa6fee860bba78d54e5d0fc32" || exit 1
 # wkt-ogc-geom-hdr-pure-gs (nw=8192, 16ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/wkt-ogc-geom-hdr-pure-gs/wkt_ogc_geom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "ad7e52ebbf2cba3d8933b3d681677ec134e491a02ef8a6654118d272dc6d010d" || exit 1
+
+# mosquitto-conf-mqtt-hdr-pure-gs (nw=8192, 29ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/mosquitto-conf-mqtt-hdr-pure-gs/mosquitto_conf_mqtt_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "e21a4f7857d16891482a021f5d70e371a5bbd5617e08940c5056809c0076c2e2" || exit 1
+# nftables-conf-hdr-pure-gs (nw=8192, 29ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nftables-conf-hdr-pure-gs/nftables_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "8955cb2a3626ade72bf4970c0d331703bc3279547747f55fa09ad4cb868d6723" || exit 1
+# npmrc-ini-cfg-hdr-pure-gs (nw=8192, 19ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/npmrc-ini-cfg-hdr-pure-gs/npmrc_ini_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "6497795f9dac62214dda91b97ab69635b130038caf2a37bac58b67444ca64d14" || exit 1
+# tsconfig-json-ts-hdr-pure-gs (nw=8192, 22ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/tsconfig-json-ts-hdr-pure-gs/tsconfig_json_ts_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "66696302c38211196065cbd17b6c026967198d374fb5580006b8950ce68a962c" || exit 1
