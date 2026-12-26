@@ -833,7 +833,6 @@ fn close_block(b:int) -> int =
   );
 
 effect(mmap, write)
-effect(mmap, write)
 fn emit_pure_const_fn(b:int, fd:int, po:int, pl:int, no:int, nl:int, val:int) -> int =
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
   let b2 = emit_slice(sq(b, _0), po, pl) in
@@ -955,7 +954,6 @@ fn maybe_inline_block(b:int, n_e:int, le:int, fd:int) -> int =
   );
 
 effect(mmap, openat, write, close)
-effect(mmap, write)
 fn begin_named_block(b:int, k_end:int, le:int, fd:int, f_off:int, z_off:int, extra:int, n_off:int, l_off:int) -> int =
   let n_s = skip_ws(b, k_end, le) in
   let n_e = scan_id(b, n_s, le) in
