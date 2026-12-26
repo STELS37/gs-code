@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "gs_symstore_io_common.gs"
 
 // Pure-GS zero-libc deterministic multi-part symstore linker
 // Migrated rd64/wr64/rd32/wr32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
@@ -14,33 +15,12 @@ fn ror32(x:int, n:int) -> int =
 
 // ---- byte / string helpers ----
 effect(mmap)
-fn slen_step(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 1920) in
-  let z = done != 0 ? 0 :
-    (buf_byte(b, bslice_get_u64_le(b, 1904) + i) == 0 ? bslice_put_u64_le(b, 1920, 1) : bslice_put_u64_le(b, 1912, i + 1)) in
-  b + (z & 0);
 
 effect(mmap)
-fn slen_at(b:int, off:int, cap:int) -> int =
-  let z = bslice_put_u64_le(b, 1904, off) + bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 0) in
-  let b1 = iterate(slen_step, cap, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1912);
 
 effect(mmap)
-fn seq_step(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 1920) in
-  let z = done != 0 ? 0 :
-    (let ca = buf_byte(b, bslice_get_u64_le(b, 1928) + i) in
-     let cb = buf_byte(b, bslice_get_u64_le(b, 1936) + i) in
-     ca != cb ? (bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 1)) :
-     (ca == 0 ? bslice_put_u64_le(b, 1920, 1) : 0)) in
-  b + (z & 0);
 
 effect(mmap)
-fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
-  let z = bslice_put_u64_le(b, 1928, a) + bslice_put_u64_le(b, 1936, bb) + bslice_put_u64_le(b, 1912, 1) + bslice_put_u64_le(b, 1920, 0) in
-  let b1 = iterate(seq_step, cap, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1912);
 
 effect(mmap)
 fn scmp_step(b:int, i:int) -> int =
@@ -139,13 +119,6 @@ fn copy_argv(b:int, idx:int, dst:int) -> int =
 
 // ---- low-level I/O ----
 effect(mmap, fs_rw)
-fn wr_step(b:int, _k:int) -> int =
-  let pos = bslice_get_u64_le(b, 1928) in
-  let len = bslice_get_u64_le(b, 1920) in
-  let z = pos >= len ? 0 :
-    (let n = sys_write(bslice_get_u64_le(b, 1904), b + bslice_get_u64_le(b, 1912) + pos, len - pos) in
-     n <= 0 ? bslice_put_u64_le(b, 1928, len + 1) : bslice_put_u64_le(b, 1928, pos + n)) in
-  b + (z & 0);
 
 effect(mmap, write)
 fn write_all(b:int, fd:int, src:int, len:int) -> int =
@@ -154,14 +127,6 @@ fn write_all(b:int, fd:int, src:int, len:int) -> int =
   bslice_get_u64_le(b1, 1928) == len ? 0 : -1;
 
 effect(mmap, fs_rw)
-fn rd_step(b:int, _k:int) -> int =
-  let pos = bslice_get_u64_le(b, 1928) in
-  let cap = bslice_get_u64_le(b, 1920) in
-  let stop = bslice_get_u64_le(b, 1936) in
-  let z = (stop != 0 || pos >= cap) ? 0 :
-    (let n = sys_read(bslice_get_u64_le(b, 1904), b + bslice_get_u64_le(b, 1912) + pos, cap - pos) in
-     n <= 0 ? bslice_put_u64_le(b, 1936, 1) : bslice_put_u64_le(b, 1928, pos + n)) in
-  b + (z & 0);
 
 effect(mmap, read)
 fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
@@ -170,12 +135,6 @@ fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
   bslice_get_u64_le(b1, 1928);
 
 effect(mmap, openat, read, close)
-fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 524288, 0) in
-  fd < 0 ? -1 :
-  (let n = read_all(b, fd, dst, cap) in
-   let c = sys_close(fd) in
-   n);
 
 effect(mmap, openat, write, close, getpid, rename, unlink)
 fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
@@ -196,9 +155,6 @@ fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
 
 // ---- stdout builder (65536, pos at 2048) ----
 effect(mmap)
-fn out_reset(b:int) -> int =
-  let z = bslice_put_u64_le(b, 2048, 0) + buf_set_byte(b, 65536, 0) in
-  b + (z & 0);
 
 effect(mmap)
 fn out_cstr(b:int, s:int) -> int =
@@ -219,8 +175,6 @@ fn out_i64(b:int, v:int) -> int =
   b + (z & 0);
 
 effect(mmap, write)
-fn out_flush(b:int, fd:int) -> int =
-  write_all(b, fd, 65536, bslice_get_u64_le(b, 2048));
 
 effect(mmap, write)
 fn emit_err_json(b:int, msg_off:int, code:int) -> int =
@@ -271,8 +225,6 @@ fn sha_k_init(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn init_sha(b:int) -> int =
-  iterate(sha_k_init, 64, b);
 
 effect(mmap)
 fn sha_w_load(b:int, i:int) -> int =
@@ -340,7 +292,6 @@ effect(mmap)
 fn sha_blk_step(b:int, i:int) -> int =
   sha_compress(b, bslice_get_u64_le(b, 904) + i * 64);
 
-fn hex_ch(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
 
 effect(mmap)
 fn sha_hex_step(b:int, i:int) -> int =
@@ -418,11 +369,6 @@ fn init_strs(b:int) -> int =
 
 // ---- path join ----
 effect(mmap)
-fn join2(b:int, dst:int, a:int, bb:int) -> int =
-  let p0 = buf_app_cstr(b, dst, 0, a, 508) in
-  let p1 = buf_app_u8(b, dst, p0, 47, 508) in
-  let p2 = buf_app_cstr(b, dst, p1, bb, 508) in
-  p2 >= 0 ? b : b;
 
 // ---- check .gs suffix ----
 effect(mmap)
