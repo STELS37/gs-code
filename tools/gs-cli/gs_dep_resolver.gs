@@ -88,7 +88,7 @@ effect(mmap, read) fn dr_read_loop_step(acc:int, _i:int, cfg:int) -> int =
     let cap = buf_u64(cfg, 24) in
     pos >= cap ? 1 : (
       let rem = cap - pos in
-      let chunk = rem > 262144 ? 262144 : rem in
+      let chunk = rem > 1048576 ? 1048576 : rem in
       let n = sys_read(fd, buf + pos, chunk) in
       n <= 0 ? 1 : (
         let u = buf_set_u64(cfg, 16, pos + n) in
@@ -135,13 +135,28 @@ effect(mmap) fn dr_is_shared_mod(abuf:int, mo:int, ml:int) -> int =
   dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
   dr_ub(abuf, mo + ml - 1) == 115 ? 1 : 0;
 
-effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int =
+effect(mmap) fn dr_is_local_mod(abuf:int, mo:int, ml:int) -> int =
+  ml >= 10 &&
+  dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
+  dr_ub(abuf, mo + ml - 1) == 115 &&
+  ((dr_ub(abuf, mo) == 116 && dr_ub(abuf, mo + 1) == 111 && dr_ub(abuf, mo + 2) == 111 &&
+    dr_ub(abuf, mo + 3) == 108 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 47) ||
+   (dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 101 && dr_ub(abuf, mo + 2) == 108 &&
+    dr_ub(abuf, mo + 3) == 102 && dr_ub(abuf, mo + 16) == 47) ||
+   (dr_ub(abuf, mo) == 105 && dr_ub(abuf, mo + 1) == 110 && dr_ub(abuf, mo + 2) == 116 &&
+    dr_ub(abuf, mo + 11) == 47)) ? 1 : 0;
+
+effect(mmap) fn dr_mod_tier(abuf:int, mo:int, ml:int) -> int =
   (ml >= 8 &&
    dr_ub(abuf, mo) == 115 && dr_ub(abuf, mo + 1) == 116 &&
    dr_ub(abuf, mo + 2) == 100 && dr_ub(abuf, mo + 3) == 47 &&
    dr_ub(abuf, mo + ml - 3) == 46 && dr_ub(abuf, mo + ml - 2) == 103 &&
-   dr_ub(abuf, mo + ml - 1) == 115) ||
-  dr_is_shared_mod(abuf, mo, ml) == 1 ? 1 : 0;
+   dr_ub(abuf, mo + ml - 1) == 115) ? 3 :
+  dr_is_shared_mod(abuf, mo, ml) == 1 ? 2 :
+  dr_is_local_mod(abuf, mo, ml) == 1 ? 1 : 0;
+
+effect(mmap) fn dr_is_std_mod(abuf:int, mo:int, ml:int) -> int =
+  dr_mod_tier(abuf, mo, ml);
 
 effect(mmap) fn dr_is_slice_mod(abuf:int, mo:int, ml:int) -> int =
   ml == 12 && dr_ub(abuf, mo + 4) == 115 && dr_ub(abuf, mo + 5) == 108 &&
@@ -190,7 +205,7 @@ effect(mmap) fn dr_get_or_add_mod(icfg:int, abuf:int, mo:int, ml:int) -> int =
           buf_set_u64(sc, 16, abuf) + buf_set_u64(sc, 24, mo) + buf_set_u64(sc, 32, ml) in
   let found = mc > 0 ? iterate(dr_get_or_add_mod_step, mc, -1, sc) : -1 in
   found >= 0 ? found + (u & 0) : (
-    mc >= 250 ? -1 + (u & 0) : (
+    mc >= 510 ? -1 + (u & 0) : (
       let e = mtab + mc * 32 in
       let u2 = buf_set_u64(e, 0, mo) + buf_set_u64(e, 8, ml) +
                buf_set_u64(e, 16, 0) + buf_set_u64(e, 24, 0) +
@@ -202,27 +217,38 @@ effect(mmap) fn dr_get_or_add_mod(icfg:int, abuf:int, mo:int, ml:int) -> int =
 effect(mmap) fn dr_ht_insert_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 : (
     let htab = buf_u64(cfg, 0) in
-    let idx = (buf_u64(cfg, 8) + i) & 8191 in
+    let idx = (buf_u64(cfg, 8) + i) & 32767 in
     let slot = htab + idx * 16 in
     let meta = buf_u64(slot, 8) in
     let occ = (meta >> 32) & 4294967295 in
-    let sl = buf_u64(cfg, 24) in
+    let sl = buf_u64(cfg, 24) & 65535 in
+    let nocc = buf_u64(cfg, 32) + 1 in
     let h = buf_u64(cfg, 40) in
+    let ntier = buf_u64(cfg, 56) & 3 in
     occ == 0 ? (
       let u = buf_set_u64(slot, 0, h) +
-              buf_set_u64(slot, 8, (sl & 4294967295) | ((buf_u64(cfg, 32) + 1) << 32)) in
+              buf_set_u64(slot, 8, sl | (ntier << 16) | (nocc << 32)) in
       1 + (u & 0)
     ) : (
-      buf_u64(slot, 0) == h && (meta & 4294967295) == sl ? 1 : 0
+      buf_u64(slot, 0) == h && (meta & 65535) == sl ? (
+        let otier = (meta >> 16) & 3 in
+        ntier > otier ? (
+          let u = buf_set_u64(slot, 8, sl | (ntier << 16) | (nocc << 32)) in
+          1 + (u & 0)
+        ) : (ntier == otier && occ != nocc ? (
+          let u = buf_set_u64(slot, 8, meta | (1 << 18)) in
+          1 + (u & 0)
+        ) : 1)
+      ) : 0
     )
   );
 
-effect(mmap) fn dr_ht_insert(icfg:int, abuf:int, so:int, sl:int, midx:int, h:int) -> int =
+effect(mmap) fn dr_ht_insert(icfg:int, abuf:int, so:int, sl:int, midx:int, h:int, tier:int) -> int =
   let cfg = icfg + 128 in
-  let u = buf_set_u64(cfg, 0, buf_u64(icfg, 24)) + buf_set_u64(cfg, 8, h & 8191) +
+  let u = buf_set_u64(cfg, 0, buf_u64(icfg, 24)) + buf_set_u64(cfg, 8, h & 32767) +
           buf_set_u64(cfg, 16, so) + buf_set_u64(cfg, 24, sl) +
           buf_set_u64(cfg, 32, midx) + buf_set_u64(cfg, 40, h) +
-          buf_set_u64(cfg, 48, abuf) in
+          buf_set_u64(cfg, 48, abuf) + buf_set_u64(cfg, 56, tier) in
   iterate(dr_ht_insert_step, 32, 0, cfg) + (u & 0);
 
 effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
@@ -239,7 +265,8 @@ effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
       let t1 = dr_find_char(abuf, pos, nl, 9, icfg + 256) in
       col >= t1 || t1 >= nl ? acc + (up & 0) : (
         let ml = col - pos in
-        dr_is_std_mod(abuf, pos, ml) == 0 ? acc + (up & 0) : (
+        let tier = dr_mod_tier(abuf, pos, ml) in
+        tier == 0 ? acc + (up & 0) : (
           let so = t1 + 1 in
           let t2 = dr_find_char(abuf, so, nl, 9, icfg + 256) in
           let sl = t2 - so in
@@ -247,7 +274,7 @@ effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
             let midx = dr_get_or_add_mod(icfg, abuf, pos, ml) in
             midx < 0 ? acc + (up & 0) : (
               let h = iterate(dr_fnv_slice_step, sl, 2166136261, abuf + so) in
-              let ins = dr_ht_insert(icfg, abuf, so, sl, midx, h) in
+              let ins = dr_ht_insert(icfg, abuf, so, sl, midx, h, tier) in
               acc + ((up + ins) & 0)
             )
           )
@@ -259,20 +286,22 @@ effect(mmap) fn dr_parse_atlas_step(acc:int, _i:int, icfg:int) -> int =
 effect(mmap) fn dr_ht_lookup_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let htab = buf_u64(cfg, 0) in
-    let idx = (buf_u64(cfg, 8) + i) & 8191 in
+    let idx = (buf_u64(cfg, 8) + i) & 32767 in
     let slot = htab + idx * 16 in
     let meta = buf_u64(slot, 8) in
     let occ = (meta >> 32) & 4294967295 in
     occ == 0 ? -1 : (
       buf_u64(slot, 0) == buf_u64(cfg, 32) &&
-      (meta & 4294967295) == buf_u64(cfg, 24) ? occ : 0
+      (meta & 65535) == (buf_u64(cfg, 24) & 65535) ? (
+        ((meta >> 18) & 1) == 1 ? -1 : occ
+      ) : 0
     )
   );
 
 effect(mmap) fn dr_ht_lookup(scfg:int, sptr:int, slen:int) -> int =
   let h = iterate(dr_fnv_slice_step, slen, 2166136261, sptr) in
   let lcfg = scfg + 128 in
-  let u = buf_set_u64(lcfg, 0, buf_u64(scfg, 32)) + buf_set_u64(lcfg, 8, h & 8191) +
+  let u = buf_set_u64(lcfg, 0, buf_u64(scfg, 32)) + buf_set_u64(lcfg, 8, h & 32767) +
           buf_set_u64(lcfg, 16, 0) + buf_set_u64(lcfg, 24, slen) +
           buf_set_u64(lcfg, 32, h) + buf_set_u64(lcfg, 40, buf_u64(scfg, 24)) +
           buf_set_u64(lcfg, 48, sptr) in
@@ -415,7 +444,7 @@ effect(mmap) fn dr_fnv64_fast(b:int, len:int) -> int =
 effect(mmap) fn dr_cache_path(b:int) -> int =
   let u = buf_set_u64(b, 0, 8315666018247472175) +
           buf_set_u64(b, 8, 6879358834544108639) +
-          dr_sb(b, 16, 118) + dr_sb(b, 17, 52) + dr_sb(b, 18, 46) + dr_sb(b, 19, 98) + dr_sb(b, 20, 105) + dr_sb(b, 21, 110) + dr_sb(b, 22, 0) in
+          dr_sb(b, 16, 118) + dr_sb(b, 17, 53) + dr_sb(b, 18, 46) + dr_sb(b, 19, 98) + dr_sb(b, 20, 105) + dr_sb(b, 21, 110) + dr_sb(b, 22, 0) in
   b + (u & 0);
 
 effect(mmap, read) fn dr_read_exact_step(acc:int, _i:int, cfg:int) -> int =
@@ -426,7 +455,7 @@ effect(mmap, read) fn dr_read_exact_step(acc:int, _i:int, cfg:int) -> int =
     let want = buf_u64(cfg, 24) in
     pos >= want ? 1 : (
       let rem = want - pos in
-      let chunk = rem > 262144 ? 262144 : rem in
+      let chunk = rem > 1048576 ? 1048576 : rem in
       let n = sys_read(fd, buf + pos, chunk) in
       n <= 0 ? -1 : (
         let u = buf_set_u64(cfg, 16, pos + n) in
@@ -449,7 +478,7 @@ effect(mmap, write) fn dr_write_exact_step(acc:int, _i:int, cfg:int) -> int =
     let want = buf_u64(cfg, 24) in
     pos >= want ? 1 : (
       let rem = want - pos in
-      let chunk = rem > 262144 ? 262144 : rem in
+      let chunk = rem > 1048576 ? 1048576 : rem in
       let n = sys_write(fd, buf + pos, chunk) in
       n <= 0 ? -1 : (
         let u = buf_set_u64(cfg, 16, pos + n) in
@@ -477,8 +506,8 @@ effect(mmap) fn dr_pack_mstr_step(acc:int, i:int, cfg:int) -> int =
   let e = mtab + i * 32 in
   let mo = buf_u64(e, 0) in
   let ml = buf_u64(e, 8) in
-  let clen = ml < 63 ? ml : 63 in
-  let d = i * 64 in
+  let clen = ml < 127 ? ml : 127 in
+  let d = i * 128 in
   let u0 = buf_set_u64(cfg + 32, 0, abuf + mo) + buf_set_u64(cfg + 32, 8, mstr + d) in
   let u1 = iterate(dr_copy_byte_step, clen, 0, cfg + 32) in
   let u2 = buf_set_u64(e, 0, d) + buf_set_u64(e, 8, clen) in
@@ -495,29 +524,29 @@ effect(mmap, fs_ro, openat, fstat, close) fn dr_stat_tsv(path:int, st:int) -> in
 effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, ms:int, mns:int, hdr:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, cpath, 0, 0) in
   fd < 0 ? 0 : (
-    let ok = dr_read_exact(fd, hdr, 155120, cfg) in
+    let ok = dr_read_exact(fd, hdr, 606256, cfg) in
     let cl = sys_close(fd) in
     let mc = (ok == 1 &&
-              buf_u64(hdr, 0) == 14733749099189063 &&
+              buf_u64(hdr, 0) == 15015224075899719 &&
               buf_u64(hdr, 8) == sz &&
               buf_u64(hdr, 16) == ms &&
               buf_u64(hdr, 24) == mns &&
               buf_u64(hdr, 40) > 0 &&
-              buf_u64(hdr, 40) <= 250) ? buf_u64(hdr, 40) : 0 in
+              buf_u64(hdr, 40) <= 510) ? buf_u64(hdr, 40) : 0 in
     mc + (cl & 0)
   );
 
 effect(mmap, fs_rw, openat, write, close) fn dr_cache_save_v2(cpath:int, sz:int, ms:int, mns:int, th:int, mc:int, hdr:int, cfg:int) -> int =
-  mc <= 0 || mc > 250 ? 0 : (
+  mc <= 0 || mc > 510 ? 0 : (
     let fd = sys_openat(0 - 100, cpath, 577, 420) in
     fd < 0 ? 0 : (
-      let u0 = buf_set_u64(hdr, 0, 14733749099189063) +
+      let u0 = buf_set_u64(hdr, 0, 15015224075899719) +
                buf_set_u64(hdr, 8, sz) +
                buf_set_u64(hdr, 16, ms) +
                buf_set_u64(hdr, 24, mns) +
                buf_set_u64(hdr, 32, th) +
                buf_set_u64(hdr, 40, mc) in
-      let ok = dr_write_exact(fd, hdr, 155120, cfg) in
+      let ok = dr_write_exact(fd, hdr, 606256, cfg) in
       let cl = sys_close(fd) in
       ok + ((u0 + cl) & 0)
     )
@@ -525,7 +554,7 @@ effect(mmap, fs_rw, openat, write, close) fn dr_cache_save_v2(cpath:int, sz:int,
 
 effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(1048576) in
+  let mem = sys_mmap_rw(2097152) in
   let argc = cli_argc() in
   let is_st = argc >= 2 ? dr_eq_st(cli_argv_ptr(1)) : 1 in
   is_st == 1 ? (
@@ -551,8 +580,8 @@ fn main() -> int =
       let h = dr_fnv64(buf, n) in
       let chdr = mem + 65488 in
       let htab = mem + 65536 in
-      let mtab = mem + 196608 in
-      let mstr = mem + 204608 in
+      let mtab = mem + 589824 in
+      let mstr = mem + 606208 in
       let icfg = mem + 24576 in
       let scfg = mem + 32768 in
       let st_buf = mem + 49664 in
@@ -592,7 +621,7 @@ fn main() -> int =
         m + ((ui + up + upk + pm + sv + us + ux) & 0)
       ) : 0) in
       let ndeps = mc > 0 ? iterate(dr_count_used_step, mc, 0, mtab) : 0 in
-      let ob = mem + 655360 in
+      let ob = mem + 720896 in
       let ns = an > 0 ? buf_u64(scfg, 56) : dr_needs_slice(buf, n, sc) in
       let na = an > 0 ? buf_u64(scfg, 64) : dr_needs_sha(buf, n, sc) in
       let p0 = dr_emit(ob, ns, na, ndeps, h, sc, 1) in
