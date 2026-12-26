@@ -272,40 +272,17 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^src/selfhost/.*\.gs$' && [ -x "$SEED
   fi
 fi
 
-# COMMON_IMPORT_DUP_GUARD: reject duplicate fn names between tools/{gsd,gs-fleet-monitor}/*.gs and imported *_common.gs
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
-  for _gf in "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs; do
-    case "$_gf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
+# COMMON_IMPORT_DUP_GUARD: reject duplicate fn names with imported *_common.gs or std/*.gs
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/|scripts/pure-gs/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
+  for _gf in "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs "$ROOT"/scripts/pure-gs/*.gs; do
     [ -f "$_gf" ] || continue
-    _gdir="$(dirname "$_gf")"
-    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
-      _cf="$_gdir/$_imp"
-      [ -f "$_cf" ] || continue
-      _dups="$(awk '
-        /^[[:space:]]*\/\// { next }
-        match($0, /(^|[^A-Za-z0-9_])fn[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\(/) {
-          s = substr($0, RSTART, RLENGTH)
-          sub(/^.*fn[[:space:]]+/, "", s)
-          sub(/[[:space:]]*\($/, "", s)
-          if (NR == FNR) a[s] = 1
-          else if (a[s]) print s
-        }
-      ' "$_cf" "$_gf" | sort -u)"
-      if [ -n "$_dups" ]; then
-        echo "COMMON_IMPORT_DUP_GUARD_FAIL $_gf collides with $_cf: $_dups" >&2
-        exit 1
-      fi
-    done
-  done
-fi
-# COMMON_IMPORT_DUP_GUARD: reject duplicate fn names with imported *_common.gs
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
-  for _gf in "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs; do
     case "$_gf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
-    [ -f "$_gf" ] || continue
     _gdir="$(dirname "$_gf")"
-    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
-      _cf="$_gdir/$_imp"
+    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+"([^"]*_common\.gs|.*std\/[^"]+\.gs)"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
+      case "$_imp" in
+        std/*) _cf="$ROOT/$_imp" ;;
+        *) _cf="$_gdir/$_imp" ;;
+      esac
       [ -f "$_cf" ] || continue
       _dups="$(awk '
         /^[[:space:]]*\/\// { next }
