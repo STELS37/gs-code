@@ -3089,6 +3089,28 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/xfs-agf-only-pure-gs/xfs_agf_only_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/xfs-agf-only-pure-gs/xfs_agf_only_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "00bf524f7248c3788c0f168657206024be6bbf195e37161e6861ca16c561bc84"
 
+      - name: Verify acorn-riscos-sprite-pure-gs pure-GS gate (nw=4096, 8ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/acorn-riscos-sprite-pure-gs/acorn_riscos_sprite_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/acorn-riscos-sprite-pure-gs/acorn_riscos_sprite_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6ee6efd99cfb8cac248290bf5c4cca8c43722b2a8ed122d7939a3f811f547f89"
+      - name: Verify bvh-mocap-hdr-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/bvh-mocap-hdr-pure-gs/bvh_mocap_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bvh-mocap-hdr-pure-gs/bvh_mocap_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "92f09e4c6999c73617ddcce80a8c78d16cd4ac5ac24570cabacf94ba92d7fb7b"
+      - name: Verify dicom-part10-hdr-pure-gs pure-GS gate (nw=8192, 3ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dicom-part10-hdr-pure-gs/dicom_part10_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dicom-part10-hdr-pure-gs/dicom_part10_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "e0755a6443f465bd743dcbf89378adbf49858f2558f679ea01627f85093a716f"
+      - name: Verify dreamcast-ip-hdr-pure-gs pure-GS gate (nw=8192, 18ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dreamcast-ip-hdr-pure-gs/dreamcast_ip_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dreamcast-ip-hdr-pure-gs/dreamcast_ip_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "31ddfa751f8380c32293a421737c2799f7acd397f71f56233de7cc6574ef8e57"
+      - name: Verify nrrd-sci-hdr-pure-gs pure-GS gate (nw=8192, 246ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/nrrd-sci-hdr-pure-gs/nrrd_sci_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nrrd-sci-hdr-pure-gs/nrrd_sci_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6be8af1f14ec8c22061bda0849968de7bb2c98ed503dccc5dab96148688af7c9"
+      - name: Verify os9-rbf-module-hdr-pure-gs pure-GS gate (nw=8192, 422ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/os9-rbf-module-hdr-pure-gs/os9_rbf_module_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/os9-rbf-module-hdr-pure-gs/os9_rbf_module_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "908b280ef6f3920888a8bb8100e93ca9dcdaf6c55eaf927365b95595be445c20"
+      - name: Verify sharp-x68k-x-hdr-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/sharp-x68k-x-hdr-pure-gs/sharp_x68k_x_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sharp-x68k-x-hdr-pure-gs/sharp_x68k_x_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "503e076aca3393d49265f60376b08a94c4b353cc3e90566ac2bb254a7df2122d"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
