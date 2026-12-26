@@ -4023,6 +4023,21 @@ jobs:
       - name: Verify vsftpd-conf-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/vsftpd-conf-hdr-pure-gs/vsftpd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '794e0b0d21f1554c3ea4a89328efea64f39b9661f159900a1d1d849cf42f2b56'
 
+      - name: Verify alertmanager-yml-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/alertmanager-yml-cfg-hdr-pure-gs/alertmanager_yml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'b8fc24b1351aebf6a32e091674dbdde5e2bd4f38844d6b4370be0a4e7ddd33f6'
+      - name: Verify systemd-journal-gatewayd-conf-hdr-pure-gs pure-GS gate
+        run: (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-journal-gatewayd-conf-hdr-pure-gs/systemd_journal_gatewayd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'a9d42d1fc72a197c81702b0b3defe8fd2e135e9e0b8f6ae0e291c9bcc75ff2a9'
+      - name: Verify systemd-networkd-bond-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-bond-hdr-pure-gs/systemd_networkd_bond_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'd5fc4b0f220f2a8789f1724462f2501a61c512d647dcc68063e8d140a0cf8dd4'
+      - name: Verify systemd-networkd-vxlan-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-vxlan-hdr-pure-gs/systemd_networkd_vxlan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '25fdb036695efd46cf7cfdb891d378df096271fa365ca02eb6cdd213acdbf900'
+      - name: Verify systemd-timer-ini-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-timer-ini-hdr-pure-gs/systemd_timer_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '606f7054f6699226436911d6062364d6b7cd47550f3a10ad3b1eb59fd23514e6'
+      - name: Verify systemd-veritytab-hdr-pure-gs pure-GS gate
+        run: (printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-veritytab-hdr-pure-gs/systemd_veritytab_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '078547e4917af5f45ef9a504186738b9523ab35509ed78940c4a3543e8238f40'
+      - name: Verify varnish-vcl-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/varnish-vcl-hdr-pure-gs/varnish_vcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'aa095a5e8b6842f759565d630b45aab70c2d5d621bc9cf29e87093a1acd056f7'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
