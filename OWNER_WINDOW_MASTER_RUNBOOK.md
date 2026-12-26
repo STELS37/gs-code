@@ -31,6 +31,8 @@ Pure-VPN 4.4 (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, zero-libc, s
 
 - **Verified `gsd-ipc` 1,000-session chaos parity (`de3` vs `de2`, 16 concurrent workers, `LISTEN_FDS=1` fd 3, 10 malformed frames, `COMPACT`, `SIGTERM(-15)` inode preserved, restart + `gs_unified_cli 6=0`, `QUIT=0`)**: `de3` (`6.12.117+deb13-amd64`): `1000/1000 OK`, `WAL_EXACT=True`, `DUP=4/4`, `p50=15.708 ms`, `p95=24.709 ms`, `p99=29.645 ms`, RSS `104/96 KiB`, `FD_DELTA=0/0`; `de2` (`6.12.121+deb13-amd64`): `1000/1000 OK`, `WAL_EXACT=True`, `DUP=4/4`, `p50=1.318 ms`, `p95=8.031 ms`, `p99=19.170 ms`, RSS `104/100 KiB`, `FD_DELTA=0/0`.
 
+- **Verified `gs mcp v2` / `gsd_main` AF_UNIX frame parity (`500/500 OK`, `DUP 3/3`, 4 malformed + `5000 B` oversize rejected with `ERR:BAD_FRAME`, `OK:COMPACT:500`, `gs_unified_cli 6=0`, `QUIT=0`)**: `de3` `p50=0.831 ms`, `p95=1.513 ms`, `p99=3.306 ms`, RSS `100 KiB`, `FD_DELTA=0`; `de2` `p50=0.052 ms`, `p95=0.068 ms`, `p99=0.153 ms`, RSS `100 KiB`, `FD_DELTA=0`.
+
 ## Unified Dependency-Ordered Owner-Window Execution Checklist (`de3`, `de2`, `ru-spaceweb`)
 
 Repo baseline at checklist lock: `TOTAL_TRACKED=791` (`<800`), `STD_COUNT=93` (`<100`), `*-parts/=0/0`, mandatory CI catalogs `222/222` (`BROKEN=0`), `bootstrap/stages/SHA256SUMS` `6/6` OK, single `SHA256SUMS`, `REPO_ELF_COUNT=7`.
