@@ -23,25 +23,17 @@
 //   216: v_lc 224: v_idx 232: v_width 240: v_plen 248: v_step
 //   256: st_pass
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
+
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) +
-  buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) +
-  buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 
 fn sg(b:int, o:int) -> int = rd64(b, 11264 + o);
 fn ss(b:int, o:int, v:int) -> int = wr64(b, 11264 + o, v);
@@ -61,7 +53,7 @@ fn out_buf_step(b:int, i:int) -> int = out_ch(b, buf_byte(b, sg(b, 136) + i));
 effect(mmap)
 fn out_buf(b:int, off:int, n:int) -> int =
   let z = ss(b, 136, off) in
-  z != 999999999 ? iterate(out_buf_step, n, b) : b;
+  iterate(out_buf_step, n, b);
 
 effect(mmap)
 fn out_arg_step(b:int, i:int) -> int = out_ch(b, cli_argv_byte(sg(b, 128), i));
@@ -70,7 +62,7 @@ effect(mmap)
 fn out_arg(b:int, a:int) -> int =
   let n = arg_len(b, a) in
   let z = ss(b, 128, a) in
-  z != 999999999 ? iterate(out_arg_step, n, b) : b;
+  iterate(out_arg_step, n, b);
 
 effect(mmap)
 fn rev_step(b:int, i:int) -> int =
@@ -86,12 +78,12 @@ fn dig_step(b:int, _i:int) -> int =
   let z = st != 0 ? 0 :
     (let p = sg(b, 8) in
      buf_set_byte(b, 4096 + p, 48 + r) + ss(b, 8, p + 1) + ss(b, 16, q) + (q == 0 ? ss(b, 24, 1) : 0)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn out_u64(b:int, v:int) -> int =
   let z = ss(b, 16, v) + ss(b, 8, 0) + ss(b, 24, 0) in
-  let b1 = z != 999999999 ? iterate(dig_step, 24, b) : b in
+  let b1 = iterate(dig_step, 24, b) in
   iterate(rev_step, sg(b1, 8), b1);
 
 effect(mmap, write)
@@ -116,7 +108,7 @@ fn mb_buf_step(b:int, i:int) -> int = mb_ch(b, buf_byte(b, sg(b, 136) + i));
 effect(mmap)
 fn mb_buf(b:int, off:int, n:int) -> int =
   let z = ss(b, 136, off) in
-  z != 999999999 ? iterate(mb_buf_step, n, b) : b;
+  iterate(mb_buf_step, n, b);
 
 effect(mmap)
 fn mb_arg_step(b:int, i:int) -> int = mb_ch(b, cli_argv_byte(sg(b, 128), i));
@@ -125,7 +117,7 @@ effect(mmap)
 fn mb_arg(b:int, a:int) -> int =
   let n = arg_len(b, a) in
   let z = ss(b, 128, a) in
-  z != 999999999 ? iterate(mb_arg_step, n, b) : b;
+  iterate(mb_arg_step, n, b);
 
 effect(mmap)
 fn mb_rev_step(b:int, i:int) -> int =
@@ -135,7 +127,7 @@ fn mb_rev_step(b:int, i:int) -> int =
 effect(mmap)
 fn mb_u64(b:int, v:int) -> int =
   let z = ss(b, 16, v) + ss(b, 8, 0) + ss(b, 24, 0) in
-  let b1 = z != 999999999 ? iterate(dig_step, 24, b) : b in
+  let b1 = iterate(dig_step, 24, b) in
   iterate(mb_rev_step, sg(b1, 8), b1);
 
 // --- Arg length helper ---
@@ -149,7 +141,7 @@ fn arglen_step(b:int, i:int) -> int =
 effect(mmap)
 fn arg_len(b:int, a:int) -> int =
   let z = ss(b, 128, a) + ss(b, 144, 0) + ss(b, 24, 0) in
-  let b1 = z != 999999999 ? iterate(arglen_step, 512, b) : b in
+  let b1 = iterate(arglen_step, 512, b) in
   sg(b1, 144);
 
 // --- Exact arg match helpers ---
@@ -1930,7 +1922,7 @@ fn mb_q_brace(b:int) -> int = mb_ch(mb_ch(b, 34), 125);
 effect(mmap)
 fn sha256_init_k(b:int) -> int =
   let z = wr64(b, 6144, 1116352408) + wr64(b, 6152, 1899447441) + wr64(b, 6160, 3049323471) + wr64(b, 6168, 3921009573) + wr64(b, 6176, 961987163) + wr64(b, 6184, 1508970993) + wr64(b, 6192, 2453635748) + wr64(b, 6200, 2870763221) + wr64(b, 6208, 3624381080) + wr64(b, 6216, 310598401) + wr64(b, 6224, 607225278) + wr64(b, 6232, 1426881987) + wr64(b, 6240, 1925078388) + wr64(b, 6248, 2162078206) + wr64(b, 6256, 2614888103) + wr64(b, 6264, 3248222580) + wr64(b, 6272, 3835390401) + wr64(b, 6280, 4022224774) + wr64(b, 6288, 264347078) + wr64(b, 6296, 604807628) + wr64(b, 6304, 770255983) + wr64(b, 6312, 1249150122) + wr64(b, 6320, 1555081692) + wr64(b, 6328, 1996064986) + wr64(b, 6336, 2554220882) + wr64(b, 6344, 2821834349) + wr64(b, 6352, 2952996808) + wr64(b, 6360, 3210313671) + wr64(b, 6368, 3336571891) + wr64(b, 6376, 3584528711) + wr64(b, 6384, 113926993) + wr64(b, 6392, 338241895) + wr64(b, 6400, 666307205) + wr64(b, 6408, 773529912) + wr64(b, 6416, 1294757372) + wr64(b, 6424, 1396182291) + wr64(b, 6432, 1695183700) + wr64(b, 6440, 1986661051) + wr64(b, 6448, 2177026350) + wr64(b, 6456, 2456956037) + wr64(b, 6464, 2730485921) + wr64(b, 6472, 2820302411) + wr64(b, 6480, 3259730800) + wr64(b, 6488, 3345764771) + wr64(b, 6496, 3516065817) + wr64(b, 6504, 3600352804) + wr64(b, 6512, 4094571909) + wr64(b, 6520, 275423344) + wr64(b, 6528, 430227734) + wr64(b, 6536, 506948616) + wr64(b, 6544, 659060556) + wr64(b, 6552, 883997877) + wr64(b, 6560, 958139571) + wr64(b, 6568, 1322822218) + wr64(b, 6576, 1537002063) + wr64(b, 6584, 1747873779) + wr64(b, 6592, 1955562222) + wr64(b, 6600, 2024104815) + wr64(b, 6608, 2227730452) + wr64(b, 6616, 2361852424) + wr64(b, 6624, 2428436474) + wr64(b, 6632, 2756734187) + wr64(b, 6640, 3204031479) + wr64(b, 6648, 3329325298) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha256_init(b:int) -> int =
@@ -1941,13 +1933,13 @@ fn sha256_init(b:int) -> int =
     wr64(b0,4384,1359893119) + wr64(b0,4392,2600822924) +
     wr64(b0,4400,528734635)  + wr64(b0,4408,1541459225) +
     wr64(b0,4416,0) + wr64(b0,4424,0) in
-  z != 999999999 ? b0 : b0;
+  b0;
 
 effect(mmap)
 fn sha256_load_w_step(b:int, i:int) -> int =
   let o = 4448 + i * 4 in
   let v = (buf_byte(b,o) << 24) | (buf_byte(b,o+1) << 16) | (buf_byte(b,o+2) << 8) | buf_byte(b,o+3) in
-  wr64(b, 4608 + i * 8, u32m(v)) != 999999999 ? b : b;
+  wr64(b, 4608 + i * 8, u32m(v));
 
 effect(mmap)
 fn sha256_ext_w_step(b:int, k:int) -> int =
@@ -1958,7 +1950,7 @@ fn sha256_ext_w_step(b:int, k:int) -> int =
   let w7  = rd64(b, 4608 + (i - 7) * 8) in
   let s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ (u32m(w15) >> 3) in
   let s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ (u32m(w2) >> 10) in
-  wr64(b, 4608 + i * 8, u32m(w16 + s0 + w7 + s1)) != 999999999 ? b : b;
+  wr64(b, 4608 + i * 8, u32m(w16 + s0 + w7 + s1));
 
 effect(mmap)
 fn sha256_round_step(b:int, i:int) -> int =
@@ -1973,7 +1965,7 @@ fn sha256_round_step(b:int, i:int) -> int =
   let z =
     ss(b, 88, g) + ss(b, 80, f) + ss(b, 72, e) + ss(b, 64, u32m(d + temp1)) +
     ss(b, 56, c) + ss(b, 48, bb) + ss(b, 40, a) + ss(b, 32, u32m(temp1 + temp2)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha256_compress(b:int) -> int =
@@ -1984,7 +1976,7 @@ fn sha256_compress(b:int) -> int =
     ss(b2, 48, rd64(b2,4368)) + ss(b2, 56, rd64(b2,4376)) +
     ss(b2, 64, rd64(b2,4384)) + ss(b2, 72, rd64(b2,4392)) +
     ss(b2, 80, rd64(b2,4400)) + ss(b2, 88, rd64(b2,4408)) in
-  let b3 = z0 != 999999999 ? iterate(sha256_round_step, 64, b2) : b2 in
+  let b3 = iterate(sha256_round_step, 64, b2) in
   let z1 =
     wr64(b3, 4352, u32m(rd64(b3,4352) + sg(b3,32))) +
     wr64(b3, 4360, u32m(rd64(b3,4360) + sg(b3,40))) +
@@ -1994,7 +1986,7 @@ fn sha256_compress(b:int) -> int =
     wr64(b3, 4392, u32m(rd64(b3,4392) + sg(b3,72))) +
     wr64(b3, 4400, u32m(rd64(b3,4400) + sg(b3,80))) +
     wr64(b3, 4408, u32m(rd64(b3,4408) + sg(b3,88))) in
-  z1 != 999999999 ? b3 : b3;
+  b3;
 
 effect(mmap)
 fn sha256_upd_byte(b:int, v:int) -> int =
@@ -2004,7 +1996,7 @@ fn sha256_upd_byte(b:int, v:int) -> int =
   nbl == 64 ?
     (let z1 = z + wr64(b, 4424, 0) in
      z1 != 999999999 ? sha256_compress(b) : b) :
-    (z != 999999999 ? b : b);
+    (b);
 
 effect(mmap)
 fn sha256_upd_buf_step(b:int, i:int) -> int = sha256_upd_byte(b, buf_byte(b, sg(b, 136) + i));
@@ -2012,7 +2004,7 @@ fn sha256_upd_buf_step(b:int, i:int) -> int = sha256_upd_byte(b, buf_byte(b, sg(
 effect(mmap)
 fn sha256_upd_buf(b:int, off:int, n:int) -> int =
   let z = ss(b, 136, off) in
-  z != 999999999 ? iterate(sha256_upd_buf_step, n, b) : b;
+  iterate(sha256_upd_buf_step, n, b);
 
 effect(mmap)
 fn sha256_pad_zero_step(b:int, _i:int) -> int =
@@ -2026,7 +2018,7 @@ fn sha256_emit_word(b:int, hidx:int, dst:int) -> int =
     buf_set_byte(b, dst + 1, (w >> 16) & 255) +
     buf_set_byte(b, dst + 2, (w >> 8) & 255) +
     buf_set_byte(b, dst + 3, w & 255) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha256_final_hex_step(b:int, i:int) -> int =
@@ -2034,7 +2026,7 @@ fn sha256_final_hex_step(b:int, i:int) -> int =
   let dst = sg(b, 136) in
   let z = buf_set_byte(b, dst + i * 2, hex_ch((v >> 4) & 15)) +
           buf_set_byte(b, dst + i * 2 + 1, hex_ch(v & 15)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha256_hex_buf(b:int, src:int, len:int, dst_hex:int) -> int =
@@ -2054,7 +2046,7 @@ fn sha256_hex_buf(b:int, src:int, len:int, dst_hex:int) -> int =
              0, 5120), 1, 5124), 2, 5128), 3, 5132),
              4, 5136), 5, 5140), 6, 5144), 7, 5148) in
   let z = ss(b5, 136, dst_hex) in
-  z != 999999999 ? iterate(sha256_final_hex_step, 32, b5) : b5;
+  iterate(sha256_final_hex_step, 32, b5);
 
 // --- Validators ---
 fn is_id_c0(c:int) -> int = ((c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57)) ? 1 : 0;
@@ -2074,7 +2066,7 @@ fn is_valid_id_arg(b:int, a:int) -> int =
   let n = arg_len(b, a) in
   (n == 0 || n > 160) ? 0 :
   (let z = ss(b, 128, a) + ss(b, 112, 1) in
-   let b1 = z != 999999999 ? iterate(val_id_step, n, b) : b in
+   let b1 = iterate(val_id_step, n, b) in
    sg(b1, 112));
 
 fn is_hex_lo(c:int) -> int = ((c>=48 && c<=57) || (c>=97 && c<=102)) ? 1 : 0;
@@ -2090,7 +2082,7 @@ fn is_valid_hash_arg(b:int, a:int) -> int =
   let n = arg_len(b, a) in
   n != 64 ? 0 :
   (let z = ss(b, 128, a) + ss(b, 112, 1) in
-   let b1 = z != 999999999 ? iterate(val_hash_step, 64, b) : b in
+   let b1 = iterate(val_hash_step, 64, b) in
    sg(b1, 112));
 
 effect(mmap)
@@ -2107,7 +2099,7 @@ fn is_valid_amt_arg(b:int, a:int, allow_zero:int) -> int =
   (let c0 = cli_argv_byte(a, 0) in
    (c0 < 49 || c0 > 57) ? 0 :
    (let z = ss(b, 128, a) + ss(b, 112, 1) in
-    let b1 = z != 999999999 ? iterate(val_amt_step, n, b) : b in
+    let b1 = iterate(val_amt_step, n, b) in
     sg(b1, 112)));
 
 effect(mmap)
@@ -2123,7 +2115,7 @@ fn is_valid_amt_buf(b:int, off:int, n:int, allow_zero:int) -> int =
   (let c0 = buf_byte(b, off) in
    (c0 < 49 || c0 > 57) ? 0 :
    (let z = ss(b, 136, off) + ss(b, 112, 1) in
-    let b1 = z != 999999999 ? iterate(val_amt_buf_step, n, b) : b in
+    let b1 = iterate(val_amt_buf_step, n, b) in
     sg(b1, 112)));
 
 effect(mmap)
@@ -2142,26 +2134,26 @@ fn parse_u64_arg(b:int, a:int) -> int =
   (n == 0 || n > 20 || (n > 1 && cli_argv_byte(a, 0) == 48)) ?
     (ss(b, 112, 0) != 999999999 ? b : b) :
     (let z = ss(b, 128, a) + ss(b, 120, 0) + ss(b, 112, 1) in
-     z != 999999999 ? iterate(parse_u64_step, n, b) : b);
+     iterate(parse_u64_step, n, b));
 
 // --- Copy helpers ---
 effect(mmap)
 fn copy_arg_to_buf_step(b:int, i:int) -> int =
-  buf_set_byte(b, sg(b, 136) + i, cli_argv_byte(sg(b, 128), i)) != 999999999 ? b : b;
+  buf_set_byte(b, sg(b, 136) + i, cli_argv_byte(sg(b, 128), i));
 
 effect(mmap)
 fn copy_arg_to_buf(b:int, a:int, dst:int, n:int) -> int =
   let z = ss(b, 128, a) + ss(b, 136, dst) in
-  z != 999999999 ? iterate(copy_arg_to_buf_step, n, b) : b;
+  iterate(copy_arg_to_buf_step, n, b);
 
 effect(mmap)
 fn copy_b2b_step(b:int, i:int) -> int =
-  buf_set_byte(b, sg(b, 144) + i, buf_byte(b, sg(b, 136) + i)) != 999999999 ? b : b;
+  buf_set_byte(b, sg(b, 144) + i, buf_byte(b, sg(b, 136) + i));
 
 effect(mmap)
 fn copy_b2b(b:int, src:int, dst:int, n:int) -> int =
   let z = ss(b, 136, src) + ss(b, 144, dst) in
-  z != 999999999 ? iterate(copy_b2b_step, n, b) : b;
+  iterate(copy_b2b_step, n, b);
 
 // --- Buffer equality ---
 effect(mmap)
@@ -2173,7 +2165,7 @@ fn eq_buf_arg_step(b:int, i:int) -> int =
 effect(mmap)
 fn eq_buf_arg(b:int, off:int, a:int, n:int) -> int =
   let z = ss(b, 136, off) + ss(b, 128, a) + ss(b, 112, 1) in
-  let b1 = z != 999999999 ? iterate(eq_buf_arg_step, n, b) : b in
+  let b1 = iterate(eq_buf_arg_step, n, b) in
   sg(b1, 112);
 
 // --- Decimal add: a@srcA (la), b@srcB (lb) -> dst (writes len to scalar 160) ---
@@ -2194,18 +2186,18 @@ fn dec_add_step(b:int, _i:int) -> int =
      (ib > 0 ? ss(b, 184, ib - 1) : 0) +
      ss(b, 192, nc) +
      (pos < 255 ? (buf_set_byte(b, 10752 + pos, 48 + sd) + ss(b, 200, pos + 1)) : 0) in
-   z != 999999999 ? b : b);
+   b);
 
 effect(mmap)
 fn dec_rev_step(b:int, i:int) -> int =
   let pos = sg(b, 200) in
-  buf_set_byte(b, sg(b, 208) + i, buf_byte(b, 10752 + pos - 1 - i)) != 999999999 ? b : b;
+  buf_set_byte(b, sg(b, 208) + i, buf_byte(b, 10752 + pos - 1 - i));
 
 effect(mmap)
 fn dec_add_buf(b:int, srcA:int, la:int, srcB:int, lb:int, dst:int) -> int =
   let z = ss(b, 136, srcA) + ss(b, 144, srcB) + ss(b, 176, la) + ss(b, 184, lb) +
           ss(b, 192, 0) + ss(b, 200, 0) + ss(b, 208, dst) in
-  let b1 = z != 999999999 ? iterate(dec_add_step, 256, b) : b in
+  let b1 = iterate(dec_add_step, 256, b) in
   let pos = sg(b1, 200) in
   pos == 0 ?
     ((buf_set_byte(b1, dst, 48) + ss(b1, 160, 1)) != 999999999 ? b1 : b1) :
@@ -2267,7 +2259,7 @@ fn parse_sib_hash_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn parse_sib_sum_step(b:int, i:int) -> int =
-  buf_set_byte(b, 10368 + i, cli_argv_byte(sg(b, 128), 67 + i)) != 999999999 ? b : b;
+  buf_set_byte(b, 10368 + i, cli_argv_byte(sg(b, 128), 67 + i));
 
 effect(mmap)
 fn parse_sib(b:int, a:int, exp_side:int) -> int =
@@ -2277,7 +2269,7 @@ fn parse_sib(b:int, a:int, exp_side:int) -> int =
   (let slen = n - 67 in
    slen >= 128 ? (ss(b, 112, 0) != 999999999 ? b : b) :
    (let z = ss(b, 128, a) + ss(b, 112, 1) in
-    let b1 = z != 999999999 ? iterate(parse_sib_hash_step, 64, b) : b in
+    let b1 = iterate(parse_sib_hash_step, 64, b) in
     sg(b1, 112) == 0 ? b1 :
     (let b2 = iterate(parse_sib_sum_step, slen, b1) in
      is_valid_amt_buf(b2, 10368, slen, 1) == 0 ? (ss(b2, 112, 0) != 999999999 ? b2 : b2) :
@@ -2309,7 +2301,7 @@ fn verify_step(b:int, _i:int) -> int =
           sg(bb, 112) == 0 ? (ss(bb, 264, 6) != 999999999 ? bb : bb) : bb))) in
      sg(b1, 264) != 0 ? b1 :
      (let z = ss(b1, 224, idx >> 1) + ss(b1, 232, (w + 1) >> 1) + ss(b1, 248, sidx + 1) in
-      z != 999999999 ? b1 : b1))));
+      b1))));
 
 effect(mmap, write)
 fn fail_r(b:int, fn_is:int) -> int =
@@ -2370,7 +2362,7 @@ fn run_verify(b:int, ac:int) -> int =
      (let bl = compute_leaf(bpl, 3, 10, 11) in
       sg(bl, 112) == 0 ? fail_r(bl, 16) :
       (let z = ss(bl, 216, lc) + ss(bl, 224, li) + ss(bl, 232, lc) + ss(bl, 240, pl) + ss(bl, 248, 0) + ss(bl, 264, 0) in
-       let bv = z != 999999999 ? iterate(verify_step, 34, bl) : bl in
+       let bv = iterate(verify_step, 34, bl) in
        let st = sg(bv, 264) in
        st == 2 ? fail_r(bv, 21) :
        st == 3 ? fail_r(bv, 22) :

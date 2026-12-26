@@ -13,15 +13,11 @@ effect(clock_gettime) fn fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts)
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 effect(mmap)
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 effect(mmap)
 fn rd32(b:int, off:int) -> int =
@@ -45,7 +41,7 @@ fn wr64(b:int, off:int, v:int) -> int =
     buf_set_byte(b, off + 5, (v >> 40) & 255) +
     buf_set_byte(b, off + 6, (v >> 48) & 255) +
     buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  z != 999999999 ? b : b;
+  b;
 
 fn ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
@@ -115,7 +111,7 @@ fn step_sha_blk(b:int, bi:int) -> int =
 effect(mmap)
 fn step_sha_zero_pad(b:int, i:int) -> int =
   let z = buf_set_byte(b, 524288 + i, 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn step_sha_copy_tail(b:int, i:int) -> int =
@@ -123,7 +119,7 @@ fn step_sha_copy_tail(b:int, i:int) -> int =
   let full = (rd64(b, 607896) / 64) * 64 in
   let c = buf_byte(b, base + full + i) in
   let z = buf_set_byte(b, 524288 + i, c) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn step_sha_hex(b:int, i:int) -> int =
@@ -136,7 +132,7 @@ fn step_sha_hex(b:int, i:int) -> int =
   let z5 = z4 != 999999999 ? buf_set_byte(b, 606864 + i * 8 + 5, hex_ch((hval >> 8) & 15)) : 0 in
   let z6 = z5 != 999999999 ? buf_set_byte(b, 606864 + i * 8 + 6, hex_ch((hval >> 4) & 15)) : 0 in
   let z7 = z6 != 999999999 ? buf_set_byte(b, 606864 + i * 8 + 7, hex_ch(hval & 15)) : 0 in
-  z7 != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha256_to_gothex(b:int, off:int, ln:int) -> int =
@@ -159,7 +155,7 @@ fn sha256_to_gothex(b:int, off:int, ln:int) -> int =
   let zp = buf_set_byte(b3, 524288 + rem, 128) in
   let bits = ln * 8 in
   let lo = pad_len - 8 in
-  let b4 = zp != 999999999 ? b3 : b3 in
+  let b4 = b3 in
   let w0 = buf_set_byte(b4, 524288 + lo, (bits >> 56) & 255) in
   let w1 = w0 != 999999999 ? buf_set_byte(b4, 524288 + lo + 1, (bits >> 48) & 255) : 0 in
   let w2 = w1 != 999999999 ? buf_set_byte(b4, 524288 + lo + 2, (bits >> 40) & 255) : 0 in
@@ -190,7 +186,7 @@ fn ct_eq_64(b:int, a:int, c:int) -> int =
 effect(mmap)
 fn step_zero(b:int, i:int) -> int =
   let z = buf_set_byte(b, rd64(b, 607760) + i, 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn zero_mem(b:int, dst:int, n:int) -> int =
@@ -200,7 +196,7 @@ effect(mmap)
 fn step_copy(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 607768) + i) in
   let z = buf_set_byte(b, rd64(b, 607760) + i, c) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
@@ -211,7 +207,7 @@ fn step_load_argv(b:int, i:int) -> int =
   rd64(b, 607792) != 0 ? b : (
     let c = cli_argv_byte(rd64(b, 607784), i) in
     let z = buf_set_byte(b, rd64(b, 607760) + i, c) in
-    c == 0 ? (z != 999999999 ? wr64(b, 607792, 1) : b) : (z != 999999999 ? b : b)
+    c == 0 ? (z != 999999999 ? wr64(b, 607792, 1) : b) : (b)
   );
 
 effect(mmap)
@@ -219,7 +215,7 @@ fn load_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let z0 = wr64(wr64(wr64(b, 607784, idx), 607760, dst), 607792, 0) in
   let z1 = iterate(step_load_argv, cap - 1, z0) in
   let z2 = buf_set_byte(z1, dst + cap - 1, 0) in
-  z2 != 999999999 ? z1 : z1;
+  z1;
 
 effect(mmap)
 fn step_st_len(b:int, i:int) -> int =
@@ -318,7 +314,7 @@ fn fail_msg(b:int, code_off:int, det_off:int, rc:int) -> int =
   let p1 = p0 != 999999999 ? put_ecstr(b, code_off) : 1 in
   let p2 = (p1 != 999999999 && buf_byte(b, det_off) != 0) ? (put_e(b, 610202, 1) + put_ecstr(b, det_off)) : 0 in
   let p3 = p2 != 999999999 ? put_e(b, 610200, 1) : 1 in
-  p3 != 999999999 ? rc : rc;
+  rc;
 
 effect(mmap)
 fn step_digits(b:int, k:int) -> int =
@@ -327,7 +323,7 @@ fn step_digits(b:int, k:int) -> int =
     let ln = rd64(b, 608088) in
     let z = buf_set_byte(b, 606960 + ln, 48 + (x % 10)) in
     let z1 = wr64(wr64(b, 608080, x / 10), 608088, ln + 1) in
-    z != 999999999 ? z1 : z1
+    z1
   );
 
 effect(mmap)
@@ -335,7 +331,7 @@ fn step_rev_digits(b:int, j:int) -> int =
   let ln = rd64(b, 608088) in
   let c = buf_byte(b, 606960 + (ln - 1 - j)) in
   let z = buf_set_byte(b, 606960 + 32 + j, c) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, write)
 fn put_u64(b:int, v:int) -> int =
@@ -467,7 +463,7 @@ fn step_copy_hex64(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 607768) + i) in
   is_hex(c) == 0 ? wr64(b, 607792, 1) : (
     let z = buf_set_byte(b, 606800 + i, to_lower_hex(c)) in
-    z != 999999999 ? b : b
+    b
   );
 
 effect(mmap)
@@ -712,7 +708,7 @@ fn now_ms(b:int) -> int =
 effect(mmap, write)
 fn step_list_dirs(b:int, i:int) -> int =
   let p = put_cstr(b, active_dir_off(i)) + put_s(b, 610200, 1) in
-  p != 999999999 ? b : b;
+  b;
 
 effect(mmap, write)
 fn do_selftest(b:int) -> int =
