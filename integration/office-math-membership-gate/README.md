@@ -14,3 +14,9 @@ Verified under `env -i PATH=""` with `124/124 (100.0%)` negative mutations (incl
   - `toa_reply_plan_ok`: `source_message_key` (`202`), `case_key` (`203`), provider reply-plan verification (`204`), and `to`/`cc` recipient integrity incl. empty-`to` rejection (`205`).
   - `toa_decide_full`: strict fail-closed priority `101..108` > `201..207` > `301..304`.
 - Differential parity check vs Python mirror of read-only `de3-netcup` `tender_offer_authority.py` (`04f8808f...1c1d`) passed **`50/50`** (`14/14` Python mirror boundary checks + `50/50` zero-libc ELF self-test).
+
+### MP-6g End-to-End Landlock ABI=6 Receipt Bundle & Export Tamper Checks
+- **Landlock ABI=6 (`scripts/gs-activate.py`)**: `PASS` (`LANDLOCK_ABI=6`, `pinned_ro_doctor_rc=0`, `unpinned_doctor_rc=1`, `symlink_escape_denied=true`, `unauthorized_exec_denied=true`, `seccomp_4domain_sigsys=true`, `deny_write_errno=13`).
+- **Real `--receipt-ref` lifecycle**: `rev7` (`3d6a6ce7898c`, `--receipt-ref` linked to `OUT_SHA=af5570f5...83dfc`) -> `rev8` (`7c5eb2125d3c`, `usage_confirmed`) -> replay (`replayed=true`) -> `HOLD` -> `rolled_back` -> `verify-receipts PASS` (`lines=4`, `head=bf860e7baddb6563f46abb6ca0f93a5216ee34118145f53d19c1c1ca2c2d9fbf`).
+- **Export parity & negative tampering** (`csv_sha256=2b50b9ad...202a`, `pdf_sha256=8a774114...602d`, `manifest_sha256=7c5eb212...3547`): `public_packet` reorder -> `302`, `to` tamper -> `205`, `cc` injection -> `205`, `case_key` tamper -> `203` (zero silent pass).
+- **Combined artifacts**: `tender_offer_authority_contract.gs` (`26,471 B`, `50/50 PASS`, `10.74 ms` / `3.46 ms`) + `apps/pure-gs/office-managers-os/main.gs` (`145,223 B`, `DET=1`, `zero_libc=1`). Live prod Office (`902e6305...`) untouched.
