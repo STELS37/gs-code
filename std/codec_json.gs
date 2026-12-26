@@ -1,3 +1,114 @@
+// Consolidated pure-GS domain module: std/codec_json.gs
+// Members: std/json-integer.gs, std/json-query.gs, std/json.gs, std/json_io.gs, std/json_patch.gs, std/json_pointer.gs, std/validate.gs
+
+// === begin std/json-integer.gs ===
+// Canonical GS Standard Library: std/json-integer (ABI v1)
+// Scalar contract facade matching src/selfhost/json-integer.gs (no duplicated engine).
+import std/json
+
+fn std_jint_fits_i64(digits:int) -> int =
+  (digits > 0 && digits <= 19) ? 1 : 0;
+// === end std/json-integer.gs ===
+
+// === begin std/json-query.gs ===
+// Canonical GS Standard Library: std/json-query (ABI v1)
+// Dynamic zero-libc JSON object/array query & duplicate-key helpers built directly
+// on top of the canonical dynamic tape AST in std/json.gs (no duplicated engine).
+// Preserves all original scalar contract helpers for backward compatibility.
+import std/json
+
+// ============================================================================
+// 1. Scalar Contract Helpers (ABI v1, backward-compatible)
+// ============================================================================
+fn std_jquery_valid_depth(depth:int) -> int =
+  (depth >= 0 && depth <= 32) ? 1 : 0;
+
+// ============================================================================
+// 2. Dynamic Tape Query Helpers (word-per-byte input & key buffers)
+// ============================================================================
+fn std_jquery_node_is_kind(tape:ints, node:int, kind:int) -> int =
+  std_json_node_kind(tape, node) == kind ? 1 : 0;
+
+fn std_jquery_array_len(tape:ints, arr_node:int) -> int =
+  std_json_node_kind(tape, arr_node) == 2 ?
+    std_json_node_children(tape, arr_node) : -1;
+
+fn std_jquery_array_elem(tape:ints, arr_node:int, idx:int) -> int =
+  std_json_array_get(tape, arr_node, idx);
+
+fn std_jquery_key_span_eq_step(eq:int, i:int, input:ints, start:int, key:ints) -> int =
+  eq == 0 ? 0 : (ints_get(input, start + i, -1) == ints_get(key, i, -2) ? 1 : 0);
+
+// Compare a parsed JSON key node (quoted span input[start..end)) with unquoted raw key[0..key_len).
+fn std_jquery_key_eq(tape:ints, input:ints, key_node:int, key:ints, key_len:int) -> int =
+  std_json_node_kind(tape, key_node) != 8 ? 0 :
+  let start = std_json_node_start(tape, key_node) + 1 in
+  let end = std_json_node_end(tape, key_node) - 1 in
+  (end < start || end - start != key_len || key_len < 0) ? 0 :
+  iterate(std_jquery_key_span_eq_step, key_len, 1, input, start, key);
+
+// Compare two parsed JSON key nodes in the same input buffer by exact raw byte span.
+fn std_jquery_key_node_eq_step(eq:int, i:int, input:ints, s1:int, s2:int) -> int =
+  eq == 0 ? 0 : (ints_get(input, s1 + i, -1) == ints_get(input, s2 + i, -2) ? 1 : 0);
+
+fn std_jquery_key_nodes_eq(tape:ints, input:ints, k1:int, k2:int) -> int =
+  let s1 = std_json_node_start(tape, k1) in
+  let e1 = std_json_node_end(tape, k1) in
+  let s2 = std_json_node_start(tape, k2) in
+  let e2 = std_json_node_end(tape, k2) in
+  let len1 = e1 - s1 in
+  (len1 < 0 || len1 != e2 - s2) ? 0 :
+  iterate(std_jquery_key_node_eq_step, len1, 1, input, s1, s2);
+
+// Search object `obj_node` for member `key[0..key_len)`.
+// Returns value node index or -1 if missing. mode=0 -> first match, mode=1 -> last match.
+fn std_jquery_find_step(best:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int) -> int =
+  let k = std_json_object_key(tape, obj_node, i) in
+  k < 0 ? best :
+  (std_jquery_key_eq(tape, input, k, key, key_len) == 0 ? best :
+  ((best >= 0 && last_wins == 0) ? best : std_json_node_next(tape, k)));
+
+fn std_jquery_object_find(tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int) -> int =
+  std_json_node_kind(tape, obj_node) != 1 ? -1 :
+  let pairs = std_json_node_children(tape, obj_node) / 2 in
+  iterate(std_jquery_find_step, pairs, -1, tape, input, obj_node, key, key_len, last_wins);
+
+fn std_jquery_object_find_first(tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
+  std_jquery_object_find(tape, input, obj_node, key, key_len, 0);
+
+fn std_jquery_object_find_last(tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
+  std_jquery_object_find(tape, input, obj_node, key, key_len, 1);
+
+// Count exact matches of `key[0..key_len)` inside `obj_node`.
+fn std_jquery_count_step(acc:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
+  let k = std_json_object_key(tape, obj_node, i) in
+  k < 0 ? acc : (acc + std_jquery_key_eq(tape, input, k, key, key_len));
+
+fn std_jquery_object_count_key(tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
+  std_json_node_kind(tape, obj_node) != 1 ? 0 :
+  let pairs = std_json_node_children(tape, obj_node) / 2 in
+  iterate(std_jquery_count_step, pairs, 0, tape, input, obj_node, key, key_len);
+
+// Detect whether an object node contains any duplicate keys (1=dup, 0=unique).
+fn std_jquery_dup_inner(found:int, j:int, tape:ints, input:ints, obj_node:int, k1:int, i:int) -> int =
+  found == 1 || j <= i ? found :
+  let k2 = std_json_object_key(tape, obj_node, j) in
+  k2 < 0 ? found : std_jquery_key_nodes_eq(tape, input, k1, k2);
+
+fn std_jquery_dup_outer(found:int, i:int, tape:ints, input:ints, obj_node:int, pairs:int) -> int =
+  found == 1 ? 1 :
+  let k1 = std_json_object_key(tape, obj_node, i) in
+  k1 < 0 ? 0 :
+  iterate(std_jquery_dup_inner, pairs, 0, tape, input, obj_node, k1, i);
+
+fn std_jquery_object_has_dup(tape:ints, input:ints, obj_node:int) -> int =
+  std_json_node_kind(tape, obj_node) != 1 ? 0 :
+  let pairs = std_json_node_children(tape, obj_node) / 2 in
+  pairs <= 1 ? 0 :
+  iterate(std_jquery_dup_outer, pairs, 0, tape, input, obj_node, pairs);
+// === end std/json-query.gs ===
+
+// === begin std/json.gs ===
 // Canonical GS Standard Library: std/json (ABI v1)
 // Zero-libc dynamic RFC 8259 JSON parser, validator, tape AST navigator,
 // and canonical serializer with compact agent-friendly line:col diagnostics.
@@ -563,3 +674,288 @@ fn std_json_bslice_validate_depth(ptr:int, len:int, max_depth:int) -> int =
   let err = st & 15 in
   err != 0 ? (0 - err) :
   (((st >> 16) & 65535) != 0 || ((st >> 8) & 1) != 0) ? (0 - 3) : 0;
+// === end std/json.gs ===
+
+// === begin std/json_io.gs ===
+// std/json_io.gs — std/kit Layer 2 JSON: json_get_str / json_get_i64 over Slice{ptr,len}
+// and streaming JsonWriter (jw_kv_str, jw_kv_i64) over StrBuf.
+// Pure-GS zero-libc; iterate(fn, n, acc, ctx).
+
+effect(mmap)
+fn j_key_match_s(bp:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 16) != 0 ? 0 :
+    let key = k_get_u64_le(scr, 8) in
+    let kc = kb(key, i) in
+    kc == 0 ?
+      (kb(bp, i) == 34 && kb(bp, i + 1) == 58 ?
+        let _o = k_put_u32_le(scr, 20, i + 2) in k_put_u32_le(scr, 16, 1 + (_o & 0)) :
+        k_put_u32_le(scr, 16, 2)) :
+    kb(bp, i) != kc ? k_put_u32_le(scr, 16, 2) : 0 in
+  bp + (_u & 0);
+
+effect(mmap)
+fn j_find_key_s(b:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) != 4294967295 ? 0 :
+    let len = k_get_u32_le(scr, 4) in
+    i + 3 >= len ? 0 :
+    kb(b, i) != 34 ? 0 :
+    let _a = k_put_u32_le(scr, 16, 0) in
+    let _it = iterate(j_key_match_s, len - i, b + i + 1, scr + (_a & 0)) in
+    k_get_u32_le(scr, 16 + (_it & 0)) == 1 ?
+      k_put_u32_le(scr, 0, i + 1 + k_get_u32_le(scr, 20)) : 0 in
+  b + (_u & 0);
+
+effect(mmap)
+fn json_find_val_off(sl:int, key:int, scr:int) -> int =
+  let b = slice_ptr(sl) in
+  let len = slice_len(sl) in
+  let _0 = k_put_u32_le(scr, 0, 4294967295) in
+  let _1 = k_put_u32_le(scr, 4, len) in
+  let _2 = k_put_u64_le(scr, 8, key) in
+  let _it = len > 0 ? iterate(j_find_key_s, len, b, scr + ((_0+_1+_2) & 0)) : 0 in
+  let r = k_get_u32_le(scr, 0 + (_it & 0)) in
+  r == 4294967295 ? (0 - 1) : r;
+
+effect(mmap)
+fn j_skip_ws_off_s(b:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 24) != 0 ? 0 :
+    let p = k_get_u32_le(scr, 0) in
+    let c = kb(b, p) in
+    c == 32 || c == 9 || c == 10 || c == 13 ? k_put_u32_le(scr, 0, p + 1) :
+    k_put_u32_le(scr, 24, 1) in
+  b + (_u & 0);
+
+effect(mmap)
+fn j_skip_ws_at(b:int, off:int, end:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, off) in
+  let _1 = k_put_u32_le(scr, 24, 0) in
+  let n = end - off in
+  let _it = n > 0 ? iterate(j_skip_ws_off_s, n < 16 ? n : 16, b, scr + ((_0+_1) & 0)) : 0 in
+  k_get_u32_le(scr, 0 + (_it & 0));
+
+effect(mmap)
+fn json_get_i64(sl:int, key:int, scr:int) -> int =
+  let _m = k_put_u32_le(scr, 28, 0) in
+  let voff0 = json_find_val_off(sl, key, scr + (_m & 0)) in
+  voff0 < 0 ? 0 :
+  let b = slice_ptr(sl) in
+  let len = slice_len(sl) in
+  let voff = j_skip_ws_at(b, voff0, len, scr) in
+  let v = k_parse_i64(b, voff, len - voff, scr) in
+  let ok = k_get_u32_le(scr, 8) in
+  let _h = k_put_u32_le(scr, 28, ok == 1 ? 1 : 0) in
+  v + (_h & 0);
+
+effect(mmap)
+fn j_copy_qstr_s(src:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 12) != 0 ? 0 :
+    let cap = k_get_u32_le(scr, 16) in
+    let c = kb(src, i) in
+    c == 34 ? k_put_u32_le(scr, 12, 1) :
+    i >= cap ? k_put_u32_le(scr, 12, 2) :
+    let dst = k_get_u64_le(scr, 0) in
+    let _w = ksb(dst, i, c) in
+    k_put_u32_le(scr, 20, i + 1 + (_w & 0)) in
+  src + (_u & 0);
+
+effect(mmap)
+fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
+  let voff0 = json_find_val_off(sl, key, scr) in
+  voff0 < 0 ? (0 - 1) :
+  let b = slice_ptr(sl) in
+  let len = slice_len(sl) in
+  let voff = j_skip_ws_at(b, voff0, len, scr) in
+  voff >= len || kb(b, voff) != 34 ? (0 - 1) :
+  let _0 = k_put_u64_le(scr, 0, out_buf) in
+  let _1 = k_put_u32_le(scr, 12, 0) in
+  let _2 = k_put_u32_le(scr, 16, out_cap) in
+  let _3 = k_put_u32_le(scr, 20, 0) in
+  let _it = iterate(j_copy_qstr_s, len - voff - 1, b + voff + 1, scr + ((_0+_1+_2+_3) & 0)) in
+  k_get_u32_le(scr, 12 + (_it & 0)) != 1 ? (0 - 1) :
+  let ln = k_get_u32_le(scr, 20) in
+  let _z = ln < out_cap ? ksb(out_buf, ln, 0) : 0 in
+  ln + (_z & 0);
+
+// --- Streaming JsonWriter over StrBuf ---
+effect(mmap) fn jw_obj_open(sb:int) -> int = sb_push_byte(sb, 123);
+effect(mmap) fn jw_obj_close(sb:int) -> int = sb_push_byte(sb, 125);
+effect(mmap) fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
+
+effect(mmap)
+fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
+  let _0 = sb_push_byte(sb, 34) in
+  let _1 = sb_push_cstr(sb + (_0 & 0), s, scr) in
+  sb_push_byte(sb + (_1 & 0), 34);
+
+effect(mmap)
+fn jw_kv_str(sb:int, key:int, val:int, scr:int) -> int =
+  let _0 = jw_push_qstr(sb, key, scr) in
+  let _1 = sb_push_byte(sb + (_0 & 0), 58) in
+  jw_push_qstr(sb + (_1 & 0), val, scr);
+
+effect(mmap)
+fn jw_kv_i64(sb:int, key:int, val:int, scr:int) -> int =
+  let _0 = jw_push_qstr(sb, key, scr) in
+  let _1 = sb_push_byte(sb + (_0 & 0), 58) in
+  sb_push_i64(sb + (_1 & 0), val, scr);
+// === end std/json_io.gs ===
+
+// === begin std/json_patch.gs ===
+// std/json_patch.gs — RFC 6902 JSON Patch operation validator contract (S1-native pure GS)
+// Ops: 1=add, 2=remove, 3=replace, 4=move, 5=copy, 6=test; max_ops=256.
+
+
+fn jpatch_op_requires_value(op: int) -> int =
+  (op == 1 || op == 3 || op == 6) ? 1 : 0;
+
+fn jpatch_op_requires_from(op: int) -> int =
+  (op == 4 || op == 5) ? 1 : 0;
+
+fn jpatch_op_valid(op: int) -> int =
+  (op >= 1 && op <= 6) ? 1 : 0;
+
+fn jpatch_count_ok(n: int) -> int =
+  (n >= 0 && n <= 256) ? 1 : 0;
+// === end std/json_patch.gs ===
+
+// === begin std/json_pointer.gs ===
+// Canonical GS Standard Library: std/json_pointer (ABI v1)
+// RFC 6901 JSON Pointer strict parser & ~0/~1 unescape contracts (reuses std/json).
+import std/json
+
+fn std_json_pointer_valid_escape(next_ch:int) -> int =
+  (next_ch == 48 || next_ch == 49) ? 1 : 0; // '0' or '1'
+// === end std/json_pointer.gs ===
+
+// === begin std/validate.gs ===
+// Canonical GS Standard Library: std/validate (ABI v1)
+// Zero-libc SHA-256 hex, hex32 prefix, strict u64 decimal digits,
+// positive integer rules, slug, and enum validation primitives + byte-stream engines.
+//
+// Region ABI (>= 128 i32 words; caller input placed at offsets >= 64):
+//   s[0] : ok (1=valid, 0=error)
+//   s[1] : err (0=ok, 1=bad_len, 2=bad_char, 3=overflow, 4=bad_region, 5=leading_zero)
+//   s[2] : value_lo (lower 32 bits of parsed u64)
+//   s[3] : value_hi (upper 32 bits of parsed u64)
+//   s[4] : pos (error byte offset or input len on ok)
+import std/math
+import std/char-class
+import std/kv
+
+fn std_val_is_hex_any(ch:int) -> int =
+  (ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 102) || (ch >= 65 && ch <= 70) ? 1 : 0;
+
+fn std_val_is_sha256_len(len:int) -> int =
+  len == 64 ? 1 : 0;
+
+fn std_val_is_hex32_prefix_len(len:int) -> int =
+  len >= 32 ? 1 : 0;
+
+fn std_val_is_u64_len_ok(len:int) -> int =
+  len > 0 && len <= 20 ? 1 : 0;
+
+fn std_val_u64_step_ok(acc:int, digit:int, max_div10:int, max_mod10:int) -> int =
+  digit < 0 || digit > 9 ? 0 :
+  (acc < 0 ? 0 : (acc < max_div10 ? 1 : (acc == max_div10 && digit <= max_mod10 ? 1 : 0)));
+
+fn std_val_is_pos_int_head(ch:int, len:int) -> int =
+  len > 0 && ch >= 49 && ch <= 57 ? 1 : 0;
+
+fn std_val_is_slug_char(ch:int) -> int =
+  (ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57) || ch == 45 ? 1 : 0;
+
+fn std_val_eq_enum3(v:int, a:int, b:int, c:int) -> int =
+  v == a || v == b || v == c ? 1 : 0;
+
+// ---- Byte-stream validation engines ----
+
+fn std_val_init(s:ints) -> ints =
+  let a = ints_set(ints_set(ints_set(ints_set(ints_set(s, 0, 0), 1, 0), 2, 0), 3, 0), 4, 0) in
+  ints_set(ints_set(ints_set(ints_set(ints_set(a, 5, 0), 6, 0), 7, 0), 8, 0), 9, 0);
+
+fn std_val_ok_end(s:ints, len:int) -> ints =
+  ints_set(ints_set(ints_set(s, 0, 1), 1, 0), 4, len);
+
+fn std_val_hex_step(s:ints, i:int, off:int) -> ints =
+  ints_get(s, 1, 0) != 0 ? s :
+  std_val_is_hex_any(ints_get(s, off + i, -1)) == 1 ? s : std_kv_fail(s, 2, i);
+
+fn std_val_sha256_hex_run(s:ints, off:int, len:int) -> ints =
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  std_val_is_sha256_len(len) != 1 ? std_kv_fail(s, 1, len) :
+  let s1 = iterate(std_val_hex_step, len, std_val_init(s), off) in
+  ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
+
+fn std_val_hex32_prefix_run(s:ints, off:int, len:int) -> ints =
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  std_val_is_hex32_prefix_len(len) != 1 ? std_kv_fail(s, 1, len) :
+  let s1 = iterate(std_val_hex_step, len, std_val_init(s), off) in
+  ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
+
+// UINT64_MAX = "18446744073709551615"
+fn std_val_u64_max_digit(i:int) -> int =
+  i == 0 ? 1 : (i == 1 ? 8 : (i == 2 ? 4 : (i == 3 ? 4 : (i == 4 ? 6 :
+  (i == 5 ? 7 : (i == 6 ? 4 : (i == 7 ? 4 : (i == 8 ? 0 : (i == 9 ? 7 :
+  (i == 10 ? 3 : (i == 11 ? 7 : (i == 12 ? 0 : (i == 13 ? 9 : (i == 14 ? 5 :
+  (i == 15 ? 5 : (i == 16 ? 1 : (i == 17 ? 6 : (i == 18 ? 1 : 5))))))))))))))))));
+
+// s[5] tracks cmp state against UINT64_MAX: 0=equal so far, 1=strictly less
+// s[6..9] store 4 x 16-bit limbs (a0..a3), each 0..65535 (max mul10 = 655359)
+fn std_val_u64_step(s:ints, i:int, off:int, len:int) -> ints =
+  ints_get(s, 1, 0) != 0 ? s :
+  let ch = ints_get(s, off + i, -1) in
+  (ch < 48 || ch > 57) ? std_kv_fail(s, 2, i) :
+  let d = ch - 48 in
+  let cmp = ints_get(s, 5, 0) in
+  let md = std_val_u64_max_digit(i) in
+  (len == 20 && cmp == 0 && d > md) ? std_kv_fail(s, 3, i) :
+  let cmp2 = (len == 20 && cmp == 0 && d < md) ? 1 : cmp in
+  let m0 = ints_get(s, 6, 0) * 10 + d in
+  let c0 = m0 / 65536 in
+  let a0 = m0 % 65536 in
+  let m1 = ints_get(s, 7, 0) * 10 + c0 in
+  let c1 = m1 / 65536 in
+  let a1 = m1 % 65536 in
+  let m2 = ints_get(s, 8, 0) * 10 + c1 in
+  let c2 = m2 / 65536 in
+  let a2 = m2 % 65536 in
+  let m3 = ints_get(s, 9, 0) * 10 + c2 in
+  let a3 = m3 % 65536 in
+  let s1 = ints_set(ints_set(ints_set(ints_set(s, 6, a0), 7, a1), 8, a2), 9, a3) in
+  ints_set(s1, 5, cmp2);
+
+fn std_val_pack16_i32(lo16:int, hi16:int) -> int =
+  hi16 >= 32768 ? (lo16 + (hi16 - 65536) * 65536) : (lo16 + hi16 * 65536);
+
+fn std_val_u64_pack(s:ints, len:int) -> ints =
+  let lo = std_val_pack16_i32(ints_get(s, 6, 0), ints_get(s, 7, 0)) in
+  let hi = std_val_pack16_i32(ints_get(s, 8, 0), ints_get(s, 9, 0)) in
+  std_val_ok_end(ints_set(ints_set(s, 2, lo), 3, hi), len);
+
+fn std_val_u64_run(s:ints, off:int, len:int) -> ints =
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  len <= 0 ? std_kv_fail(s, 1, 0) :
+  len > 20 ? std_kv_fail(s, 3, 20) :
+  (len > 1 && ints_get(s, off, -1) == 48) ? std_kv_fail(s, 5, 0) :
+  let s1 = iterate(std_val_u64_step, len, std_val_init(s), off, len) in
+  ints_get(s1, 1, 0) != 0 ? s1 : std_val_u64_pack(s1, len);
+
+fn std_val_pos_int_run(s:ints, off:int, len:int) -> ints =
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  len <= 0 ? std_kv_fail(s, 1, 0) :
+  std_val_is_pos_int_head(ints_get(s, off, -1), len) != 1 ? std_kv_fail(s, 5, 0) :
+  std_val_u64_run(s, off, len);
+
+fn std_val_slug_step(s:ints, i:int, off:int, len:int) -> ints =
+  ints_get(s, 1, 0) != 0 ? s :
+  let ch = ints_get(s, off + i, -1) in
+  std_val_is_slug_char(ch) != 1 ? std_kv_fail(s, 2, i) :
+  (ch == 45 && (i == 0 || i == len - 1)) ? std_kv_fail(s, 2, i) :
+  (ch == 45 && ints_get(s, off + i - 1, 0) == 45) ? std_kv_fail(s, 2, i) : s;
+
+fn std_val_slug_run(s:ints, off:int, len:int) -> ints =
+  (ints_len(s) < 64 || off < 64 || len < 0 || off + len > ints_len(s)) ? std_kv_fail(s, 4, 0) :
+  len <= 0 ? std_kv_fail(s, 1, 0) :
+  let s1 = iterate(std_val_slug_step, len, std_val_init(s), off, len) in
+  ints_get(s1, 1, 0) != 0 ? s1 : std_val_ok_end(s1, len);
+// === end std/validate.gs ===

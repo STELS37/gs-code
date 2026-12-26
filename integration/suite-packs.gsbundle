@@ -124475,7 +124475,7 @@ fn main() -> int =
   ) : argc != 1 ? exit_lit(b1, 2, 4160, 37, 8) : cmd_scan(b1);
 
 integration/native-json-zero-libc/stream/json_stream_gs_dups.gs	356	ecf2d319b31b5c0ee26adda8cf0b51d6d26424a235e04d7201ae916db3ff74f5
-// Pure-GS zero-libc JSON duplicate-key check entrypoint (canonical std/json.gs + std/json-query.gs).
+// Pure-GS zero-libc JSON duplicate-key check entrypoint (canonical std/codec_json.gs + std/codec_json.gs).
 // r0 = parsed tape arena (512 i32 words), r1 = input bytes (256 i32 words), s0 = root node index.
 import std/json
 import std/json-query
@@ -124484,7 +124484,7 @@ fn json_stream_gs_dups(tape: ints, input: ints, root: int) -> int =
   std_jquery_object_has_dup(tape, input, root);
 
 integration/native-json-zero-libc/stream/json_stream_gs_parse.gs	285	6b1ebf7b9cd0538d3f8f9621339e00abb8e1fe78e36d01ce4bb692d59f766630
-// Pure-GS zero-libc JSON stream parse entrypoint (canonical std/json.gs).
+// Pure-GS zero-libc JSON stream parse entrypoint (canonical std/codec_json.gs).
 // r0 = state/tape arena (512 i32 words), r1 = input bytes (256 i32 words), s0 = input len.
 import std/json
 

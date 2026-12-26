@@ -112,7 +112,7 @@
     "input": {
       "description": "Structured input events (keyboard, pointer/touch, gamepad, CLI/stream).",
       "backing_refs": [
-        "std/cli.gs",
+        "std/cli_text_util.gs",
         "std/frame-abi.gs"
       ],
       "effect_tokens": [
@@ -152,10 +152,10 @@
     "storage": {
       "description": "Bounded page/tree storage, mmap-KV, snapshots, and versioned save migration.",
       "backing_refs": [
-        "std/storage.gs",
-        "std/row-page.gs",
-        "std/ordered-page.gs",
-        "std/storage-tree.gs",
+        "std/storage_pages.gs",
+        "std/storage_pages.gs",
+        "std/storage_pages.gs",
+        "std/storage_pages.gs",
         "std/durable-queue.gs"
       ],
       "effect_tokens": [
@@ -176,10 +176,10 @@
     "network": {
       "description": "TCP/UNIX sockets, HTTP/1.1, WebSocket, DNS, and TLS 1.3 wire primitives.",
       "backing_refs": [
-        "std/http1.gs",
+        "std/http_proto_frames.gs",
         "std/net_rpc_extra.gs",
         "std/net_dns.gs",
-        "std/net-address.gs",
+        "std/net_core_proto.gs",
         "std/net_tls.gs",
         "src/selfhost/elf-http.gs"
       ],

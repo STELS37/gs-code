@@ -1,3 +1,34 @@
+// Consolidated pure-GS domain module: std/net_core_proto.gs
+// Members: std/ip.gs, std/net-address.gs, std/net.gs
+
+// === begin std/ip.gs ===
+// Canonical GS Standard Library: std/ip (ABI v1)
+// Strict IPv4/CIDR parse, canonical string format & subnet containment match contracts.
+import std/hdr_status
+import std/net-address
+
+fn std_ip_cidr_prefix_ok(p:int) -> int = (p >= 0 && p <= 32) ? 1 : 0;
+fn std_ip_pack_v4(a:int, b:int, c:int, d:int) -> int =
+  ((a & 255) * 16777216) + ((b & 255) * 65536) + ((c & 255) * 256) + (d & 255);
+fn std_ip_valid_v4(a:int, b:int, c:int, d:int) -> int =
+  (std_net_is_ipv4_octet(a) == 1 && std_net_is_ipv4_octet(b) == 1 &&
+   std_net_is_ipv4_octet(c) == 1 && std_net_is_ipv4_octet(d) == 1) ? 1 : 0;
+// === end std/ip.gs ===
+
+// === begin std/net-address.gs ===
+// Canonical GS Standard Library: std/net-address (ABI v1)
+// Scalar contract facade matching src/stdlib/net-address.gs (no duplicated engine).
+import std/hdr_status
+import std/math
+
+fn std_net_is_ipv4_octet(v:int) -> int =
+  (v >= 0 && v <= 255) ? 1 : 0;
+
+fn std_net_is_port(p:int) -> int =
+  (p >= 1 && p <= 65535) ? 1 : 0;
+// === end std/net-address.gs ===
+
+// === begin std/net.gs ===
 // std/net.gs — Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results.
 // Reuses std/net_contract.gs (zero duplication) and aligns with src/selfhost/cap-io-policy.gs.
 
@@ -134,3 +165,4 @@ fn std_net_connect(fd:int, addr:int, addrlen:int) -> int =
 effect(accept4)
 fn std_net_accept4(fd:int, addr:int, addrlen_ptr:int, flags:int) -> int =
   (fd < 0 || (flags != 0 && (flags & 526336) != flags)) ? (0 - 22) : (0 - 38);
+// === end std/net.gs ===

@@ -1,8 +1,0 @@
-// Canonical GS Standard Library: std/row-page (ABI v1)
-// Scalar contract facade matching src/selfhost/row-page.gs (no duplicated engine).
-import std/hdr_status
-import std/storage
-
-fn std_row_page_count(rows:int) -> int =
-  let safe = std_max(0, rows) in
-  safe == 0 ? 0 : ((safe + 127) / 128);

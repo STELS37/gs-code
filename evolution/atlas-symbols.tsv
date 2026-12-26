@@ -107,16 +107,16 @@ std/arena_service_stack.gs:395	ass_wal_replay_all	(wal_buf:int, file_sz:int, max
 std/arena_service_stack.gs:408	ass_wal_file_roundtrip	(mem:int, wal_sz:int)->int	-
 std/arena_service_stack.gs:424	ass_wal_verify_cold_and_mid	(mem:int, w1:int, wal_sz:int)->int	-
 std/arena_service_stack.gs:441	main	(argc_dummy:int)->int	-
-std/args.gs:5	arg_argc_live	()->int	mmap
-std/args.gs:8	arg_off_s	(tbl:int, i:int, scr:int)->int	-
-std/args.gs:21	arg_off_at	(tbl:int, end:int, idx:int, scr:int)->int	-
-std/args.gs:32	arg_has_s	(tbl:int, i:int, scr:int)->int	-
-std/args.gs:40	arg_has	(tbl:int, end:int, argc:int, flag:int, scr:int)->int	-
-std/args.gs:49	arg_pref_s	(tbl_aoff:int, i:int, scr:int)->int	-
-std/args.gs:60	arg_pref_match	(tbl:int, aoff:int, flag:int, scr:int)->int	-
-std/args.gs:68	arg_val_s	(tbl:int, i:int, scr:int)->int	-
-std/args.gs:84	arg_str	(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int)->int	-
-std/args.gs:95	arg_i64	(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int)->int	-
+std/cli_text_util.gs:5	arg_argc_live	()->int	mmap
+std/cli_text_util.gs:8	arg_off_s	(tbl:int, i:int, scr:int)->int	-
+std/cli_text_util.gs:21	arg_off_at	(tbl:int, end:int, idx:int, scr:int)->int	-
+std/cli_text_util.gs:32	arg_has_s	(tbl:int, i:int, scr:int)->int	-
+std/cli_text_util.gs:40	arg_has	(tbl:int, end:int, argc:int, flag:int, scr:int)->int	-
+std/cli_text_util.gs:49	arg_pref_s	(tbl_aoff:int, i:int, scr:int)->int	-
+std/cli_text_util.gs:60	arg_pref_match	(tbl:int, aoff:int, flag:int, scr:int)->int	-
+std/cli_text_util.gs:68	arg_val_s	(tbl:int, i:int, scr:int)->int	-
+std/cli_text_util.gs:84	arg_str	(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int)->int	-
+std/cli_text_util.gs:95	arg_i64	(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int)->int	-
 std/binary.gs:5	std_binary_block_bytes	()->int	-
 std/binary.gs:6	std_binary_header_bytes	()->int	-
 std/binary.gs:8	std_binary_blocks	(n:int)->int	-
@@ -162,10 +162,10 @@ std/bits.gs:6	std_bit_has_mask	(x:int, mask:int)->int	-
 std/bits.gs:7	std_bit_set_if	(x:int, mask:int, cond:int)->int	-
 std/bits.gs:8	std_bit_clear	(x:int, mask:int)->int	-
 std/checksum.gs:4	std_checksum_pair	(a:int, b:int)->int	-
-std/cli.gs:7	std_cli_is_flag_char	(c:int)->int	-
-std/cli.gs:10	std_cli_argc_ok	(argc:int)->int	-
-std/cli.gs:13	std_cli_arg_len_ok	(len:int)->int	-
-std/cli.gs:16	std_cli_seen_before	(mask:int, bit:int)->int	-
+std/cli_text_util.gs:7	std_cli_is_flag_char	(c:int)->int	-
+std/cli_text_util.gs:10	std_cli_argc_ok	(argc:int)->int	-
+std/cli_text_util.gs:13	std_cli_arg_len_ok	(len:int)->int	-
+std/cli_text_util.gs:16	std_cli_seen_before	(mask:int, bit:int)->int	-
 std/codec_base.gs:18	std_base32_enc_len	(n:int)->int	-
 std/codec_base.gs:19	std_base32_dec_max_len	(n:int)->int	-
 std/codec_base.gs:20	std_base32_val	(c:int)->int	-
@@ -288,8 +288,8 @@ std/codec_varint.gs:43	zigzag64_encode	(n:int)->int	-
 std/codec_varint.gs:53	std_uuid_is_dash_pos	(i:int)->int	-
 std/codec_varint.gs:54	std_uuid_version_valid	(v:int)->int	-
 std/codec_varint.gs:55	std_uuid_variant_rfc4122	(b8:int)->int	-
-std/compression.gs:5	std_compression_workspace_words	()->int	-
-std/compression.gs:6	std_compression_fits	(words:int)->int	-
+std/fs_path_archive.gs:5	std_compression_workspace_words	()->int	-
+std/fs_path_archive.gs:6	std_compression_fits	(words:int)->int	-
 std/compute_pool_cpk1_wire.gs:12	cw_fnv_step	(h:int, b:int)->int	-
 std/compute_pool_cpk1_wire.gs:14	cw_fnv_u32	(h:int, v:int)->int	-
 std/compute_pool_cpk1_wire.gs:21	cw_fnv_buf_step	(acc:int, i:int, ctx:int)->int	-
@@ -535,9 +535,9 @@ std/csv_codec.gs:10	std_csv_is_eol	(b:int)->int	-
 std/csv_codec.gs:11	std_csv_is_delim	(b:int, delim:int)->int	-
 std/csv_codec.gs:12	std_csv_is_quote	(b:int)->int	-
 std/csv_codec.gs:13	std_csv_field_len_ok	(n:int)->int	-
-std/diff.gs:5	std_diff_bounds_ok	(a_lines:int, b_lines:int)->int	-
-std/diff.gs:8	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int)->int	-
-std/diff.gs:11	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int)->int	-
+std/cli_text_util.gs:5	std_diff_bounds_ok	(a_lines:int, b_lines:int)->int	-
+std/cli_text_util.gs:8	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int)->int	-
+std/cli_text_util.gs:11	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int)->int	-
 std/durable-queue.gs:6	std_dq_table_words	()->int	-
 std/elf-http.gs:5	std_elf_http_default_port	()->int	-
 std/elf-http.gs:6	std_elf_http_max_header_bytes	()->int	-
@@ -568,16 +568,16 @@ std/exec.gs:228	exec_fmt_timeout_err	(out:int, stage_ptr:int, stage_len:int, ela
 std/exec.gs:248	exec_emit_timeout_err	(fd:int, stage_ptr:int, stage_len:int, elapsed_ms:int, tail_bytes:int, out:int...)->int	-
 std/exec.gs:256	exec_report_timeout	(fd:int, stage_ptr:int, stage_len:int, res:int, out_buf:int, err_buf:int, hdr_...)->int	-
 std/fenced_wrapper_eof_fix_spec.gs:6	fw_eof_guard_entry	(expected:int, got:int, probe_rc:int)->int	-
-std/fmt.gs:6	std_fmt_hex_nibble	(n:int)->int	-
-std/fmt.gs:9	std_fmt_hex_nibble_upper	(n:int)->int	-
-std/fmt.gs:12	std_fmt_dec_digit_at	(val:int, pow10:int)->int	-
-std/fmt.gs:15	std_fmt_pad_width	(content_len:int, target_width:int)->int	-
-std/fmt.gs:18	std_fmt_needs_json_escape	(ch:int)->int	-
-std/fmt.gs:21	std_fmt_escape_len	(ch:int)->int	-
-std/fmt.gs:25	std_fmt_csv_needs_quote	(ch:int)->int	-
-std/fmt.gs:28	std_fmt_base64_padded_len	(raw_len:int)->int	-
-std/fmt.gs:31	std_fmt_hex_byte_len	(raw_len:int)->int	-
-std/fmt.gs:34	std_fmt_base_valid	(base:int)->int	-
+std/cli_text_util.gs:6	std_fmt_hex_nibble	(n:int)->int	-
+std/cli_text_util.gs:9	std_fmt_hex_nibble_upper	(n:int)->int	-
+std/cli_text_util.gs:12	std_fmt_dec_digit_at	(val:int, pow10:int)->int	-
+std/cli_text_util.gs:15	std_fmt_pad_width	(content_len:int, target_width:int)->int	-
+std/cli_text_util.gs:18	std_fmt_needs_json_escape	(ch:int)->int	-
+std/cli_text_util.gs:21	std_fmt_escape_len	(ch:int)->int	-
+std/cli_text_util.gs:25	std_fmt_csv_needs_quote	(ch:int)->int	-
+std/cli_text_util.gs:28	std_fmt_base64_padded_len	(raw_len:int)->int	-
+std/cli_text_util.gs:31	std_fmt_hex_byte_len	(raw_len:int)->int	-
+std/cli_text_util.gs:34	std_fmt_base_valid	(base:int)->int	-
 std/frame-abi.gs:15	fabi_magic	()->int	-
 std/frame-abi.gs:16	fabi_get_magic	(frame: ints)->int	-
 std/frame-abi.gs:17	fabi_get_version	(frame: ints)->int	-
@@ -621,28 +621,28 @@ std/frame_envelope_schema.gs:12	fschema_cap_all	()->int	-
 std/frame_envelope_schema.gs:15	fschema_geo_ok	(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int)->int	-
 std/frame_envelope_schema.gs:22	fschema_cap_mask_ok	(mask: int)->int	-
 std/frame_envelope_schema.gs:26	fschema_wire_bytes	(req_len: int, auth_len: int)->int	-
-std/fs_archive_hdrs.gs:10	btrfs_is_pow2	(x: int)->int	-
-std/fs_archive_hdrs.gs:12	btrfs_sb_validate	(mlo: int, mhi: int, ssz: int, nsz: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:22	ext4_magic	()->int	-
-std/fs_archive_hdrs.gs:24	ext4_is_pow2	(v: int)->bool	-
-std/fs_archive_hdrs.gs:26	ext4_block_size	(log_bs: int)->int	-
-std/fs_archive_hdrs.gs:29	ext4_validate_sb	(magic: int, log_bsize: int, inode_size: int, blocks_count: int, inodes_count:...)->int	-
-std/fs_archive_hdrs.gs:36	ext4_sb_validate	(magic: int, log_bs: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:45	zfs_uber_validate	(magic: int, ver: int, txg: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:56	tar_ustar_validate	(magic_ok: int, ver_ok: int, typeflag: int, size_bytes: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:68	zip_lfh_sig	()->int	-
-std/fs_archive_hdrs.gs:70	zip_lfh_validate	(sig: int, ver: int, method: int, name_len: int, extra_len: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:80	gz_id2	()->int	-
-std/fs_archive_hdrs.gs:81	gz_validate_header	(id1: int, id2: int, cm: int, flg: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:88	gzip_hdr_validate	(id1: int, id2: int, cm: int, flags: int, avail: int)->int	-
-std/fs_archive_hdrs.gs:99	zstd_magic	()->int	-
-std/fs_archive_hdrs.gs:101	zstd_is_skippable	(magic: int)->bool	-
-std/fs_archive_hdrs.gs:104	zstd_validate_hdr	(magic: int, fhd_reserved_bit: int, window_log: int)->int	-
-std/fs_archive_hdrs.gs:114	pcap_magic_usec	()->int	-
-std/fs_archive_hdrs.gs:115	pcap_magic_nsec	()->int	-
-std/fs_archive_hdrs.gs:116	pcap_max_snaplen	()->int	-
-std/fs_archive_hdrs.gs:118	pcap_validate_global	(magic: int, v_maj: int, v_min: int, snaplen: int)->int	-
-std/fs_archive_hdrs.gs:123	pcap_validate_pkt	(incl_len: int, orig_len: int, snaplen: int, ts_sub: int, is_nsec: bool)->int	-
+std/fs_path_archive.gs:10	btrfs_is_pow2	(x: int)->int	-
+std/fs_path_archive.gs:12	btrfs_sb_validate	(mlo: int, mhi: int, ssz: int, nsz: int, avail: int)->int	-
+std/fs_path_archive.gs:22	ext4_magic	()->int	-
+std/fs_path_archive.gs:24	ext4_is_pow2	(v: int)->bool	-
+std/fs_path_archive.gs:26	ext4_block_size	(log_bs: int)->int	-
+std/fs_path_archive.gs:29	ext4_validate_sb	(magic: int, log_bsize: int, inode_size: int, blocks_count: int, inodes_count:...)->int	-
+std/fs_path_archive.gs:36	ext4_sb_validate	(magic: int, log_bs: int, avail: int)->int	-
+std/fs_path_archive.gs:45	zfs_uber_validate	(magic: int, ver: int, txg: int, avail: int)->int	-
+std/fs_path_archive.gs:56	tar_ustar_validate	(magic_ok: int, ver_ok: int, typeflag: int, size_bytes: int, avail: int)->int	-
+std/fs_path_archive.gs:68	zip_lfh_sig	()->int	-
+std/fs_path_archive.gs:70	zip_lfh_validate	(sig: int, ver: int, method: int, name_len: int, extra_len: int, avail: int)->int	-
+std/fs_path_archive.gs:80	gz_id2	()->int	-
+std/fs_path_archive.gs:81	gz_validate_header	(id1: int, id2: int, cm: int, flg: int, avail: int)->int	-
+std/fs_path_archive.gs:88	gzip_hdr_validate	(id1: int, id2: int, cm: int, flags: int, avail: int)->int	-
+std/fs_path_archive.gs:99	zstd_magic	()->int	-
+std/fs_path_archive.gs:101	zstd_is_skippable	(magic: int)->bool	-
+std/fs_path_archive.gs:104	zstd_validate_hdr	(magic: int, fhd_reserved_bit: int, window_log: int)->int	-
+std/fs_path_archive.gs:114	pcap_magic_usec	()->int	-
+std/fs_path_archive.gs:115	pcap_magic_nsec	()->int	-
+std/fs_path_archive.gs:116	pcap_max_snaplen	()->int	-
+std/fs_path_archive.gs:118	pcap_validate_global	(magic: int, v_maj: int, v_min: int, snaplen: int)->int	-
+std/fs_path_archive.gs:123	pcap_validate_pkt	(incl_len: int, orig_len: int, snaplen: int, ts_sub: int, is_nsec: bool)->int	-
 std/fs_io.gs:5	fs_dd_s	(p:int, i:int, scr:int)->int	-
 std/fs_io.gs:17	fs_path_safe	(p:int, scr:int)->int	-
 std/fs_io.gs:25	fs_open_ro_nf	(p:int, scr:int)->int	-
@@ -676,8 +676,8 @@ std/gcra_admission.gs:32	gcra_retry_after	(tat: int, now_ns: int, emission_inter
 std/gcra_admission.gs:41	gcra_admit_lane	(lane: int, tat: int, now_ns: int, emission_interval: int, burst_offset: int)->int	-
 std/gcra_admission.gs:59	gcra_selftest	()->int	-
 std/gcra_admission.gs:74	main	()->int	-
-std/glob.gs:6	std_glob_is_meta	(b:int)->int	-
-std/glob.gs:8	std_glob_in_range	(c:int, lo:int, hi:int)->int	-
+std/fs_path_archive.gs:6	std_glob_is_meta	(b:int)->int	-
+std/fs_path_archive.gs:8	std_glob_in_range	(c:int, lo:int, hi:int)->int	-
 std/gmc-oracle-parts/gmc_oracle_p01.gs:3	gmo_oc	(st:int, ch:int)->int	-
 std/gmc-oracle-parts/gmc_oracle_p01.gs:12	gmo_o2	(st:int, a:int, b:int)->int	-
 std/gmc-oracle-parts/gmc_oracle_p01.gs:13	gmo_o3	(st:int, a:int, b:int, c:int)->int	-
@@ -1162,33 +1162,33 @@ std/hash_noncrypto.gs:78	xxh64_rotl	(x: int, r: int)->int	-
 std/hash_noncrypto.gs:89	std_bloom_params_ok	(bit_count:int, hash_count:int)->int	-
 std/hash_noncrypto.gs:92	std_bloom_byte_size	(bit_count:int)->int	-
 std/hash_noncrypto.gs:95	std_bloom_probe_index	(h1:int, h2:int, i:int, bit_count:int)->int	-
-std/hdr_status.gs:2	gs_hdr_ok	()->int	-
-std/hdr_status.gs:3	gs_hdr_err1	()->int	-
-std/hdr_status.gs:4	gs_hdr_err2	()->int	-
-std/hdr_status.gs:5	gs_hdr_err3	()->int	-
-std/hdr_status.gs:6	gs_hdr_err4	()->int	-
-std/hdr_status.gs:7	gs_hdr_err5	()->int	-
-std/hdr_status.gs:8	gs_c_1	()->int	-
-std/hdr_status.gs:9	gs_c_2	()->int	-
-std/hdr_status.gs:10	gs_c_3	()->int	-
-std/hdr_status.gs:11	gs_c_4	()->int	-
-std/hdr_status.gs:12	gs_c_5	()->int	-
-std/hdr_status.gs:13	gs_c_6	()->int	-
-std/hdr_status.gs:14	gs_c_8	()->int	-
-std/hdr_status.gs:15	gs_c_10	()->int	-
-std/hdr_status.gs:16	gs_c_12	()->int	-
-std/hdr_status.gs:17	gs_c_16	()->int	-
-std/hdr_status.gs:18	gs_c_20	()->int	-
-std/hdr_status.gs:19	gs_c_32	()->int	-
-std/hdr_status.gs:20	gs_c_64	()->int	-
-std/hdr_status.gs:21	gs_c_128	()->int	-
-std/hdr_status.gs:22	gs_c_2048	()->int	-
-std/hdr_status.gs:23	gs_c_4096	()->int	-
-std/hdr_status.gs:24	gs_c_65536	()->int	-
-std/http-response.gs:5	std_http_resp_ok	()->int	-
-std/http-response.gs:6	std_http_resp_bad_request	()->int	-
-std/http-response.gs:7	std_http_resp_not_found	()->int	-
-std/http-response.gs:9	std_http_resp_is_success	(status:int)->int	-
+std/http_proto_frames.gs:2	gs_hdr_ok	()->int	-
+std/http_proto_frames.gs:3	gs_hdr_err1	()->int	-
+std/http_proto_frames.gs:4	gs_hdr_err2	()->int	-
+std/http_proto_frames.gs:5	gs_hdr_err3	()->int	-
+std/http_proto_frames.gs:6	gs_hdr_err4	()->int	-
+std/http_proto_frames.gs:7	gs_hdr_err5	()->int	-
+std/http_proto_frames.gs:8	gs_c_1	()->int	-
+std/http_proto_frames.gs:9	gs_c_2	()->int	-
+std/http_proto_frames.gs:10	gs_c_3	()->int	-
+std/http_proto_frames.gs:11	gs_c_4	()->int	-
+std/http_proto_frames.gs:12	gs_c_5	()->int	-
+std/http_proto_frames.gs:13	gs_c_6	()->int	-
+std/http_proto_frames.gs:14	gs_c_8	()->int	-
+std/http_proto_frames.gs:15	gs_c_10	()->int	-
+std/http_proto_frames.gs:16	gs_c_12	()->int	-
+std/http_proto_frames.gs:17	gs_c_16	()->int	-
+std/http_proto_frames.gs:18	gs_c_20	()->int	-
+std/http_proto_frames.gs:19	gs_c_32	()->int	-
+std/http_proto_frames.gs:20	gs_c_64	()->int	-
+std/http_proto_frames.gs:21	gs_c_128	()->int	-
+std/http_proto_frames.gs:22	gs_c_2048	()->int	-
+std/http_proto_frames.gs:23	gs_c_4096	()->int	-
+std/http_proto_frames.gs:24	gs_c_65536	()->int	-
+std/http_proto_frames.gs:5	std_http_resp_ok	()->int	-
+std/http_proto_frames.gs:6	std_http_resp_bad_request	()->int	-
+std/http_proto_frames.gs:7	std_http_resp_not_found	()->int	-
+std/http_proto_frames.gs:9	std_http_resp_is_success	(status:int)->int	-
 std/http-server.gs:6	std_http_srv_valid_route_id	(id:int)->int	-
 std/http.gs:4	std_http_lower	(c:int)->int	-
 std/http.gs:7	std_http_value_char	(c:int)->int	-
@@ -1200,25 +1200,25 @@ std/http.gs:29	std_http_find_hdr_end	(base:int, len:int)->int	-
 std/http.gs:38	std_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int)->int	-
 std/http.gs:46	std_http_hdr_eq_ci_step	(ok:int, i:int, base:int, len:int, off:int, pat:int, plen:int)->int	-
 std/http.gs:51	std_http_hdr_eq_ci	(base:int, len:int, off:int, pat:int, plen:int)->int	-
-std/http1.gs:6	std_http1_max_header_bytes	()->int	-
-std/http1.gs:7	std_http1_max_chunk_size	()->int	-
-std/http1.gs:9	std_http1_is_keepalive	(version_minor:int, conn_close:int)->int	-
-std/http1.gs:12	std_http1_is_tchar	(c:int)->int	-
-std/http1.gs:17	std_http1_is_header_value_char	(c:int)->int	-
-std/http1.gs:20	std_http1_framing_conflict	(has_cl:int, cl_count:int, has_te:int, te_chunked:int)->int	-
-std/http1.gs:23	std_http1_chunk_size_ok	(size:int)->int	-
-std/http1.gs:26	std_http1_status_valid	(code:int)->int	-
-std/http2_frame.gs:5	h2f_default_max_len	()->int	-
-std/http2_frame.gs:6	h2f_abs_max_len	()->int	-
-std/http2_frame.gs:7	h2f_max_stream_id	()->int	-
-std/http2_frame.gs:9	h2f_validate_header	(len: int, ftype: int, flags: int, stream_id_raw: int, max_len: int)->int	-
-std/http2_hpack_static.gs:5	hpack_static_count	()->int	-
-std/http2_hpack_static.gs:6	hpack_validate_static_index	(idx: int)->int	-
-std/http2_hpack_static.gs:9	hpack_entry_size	(name_len: int, val_len: int, table_max: int)->int	-
-std/http2_hpack_static.gs:14	hpack_fits_table	(name_len: int, val_len: int, table_max: int)->bool	-
-std/http2_hpack_static.gs:18	hpack_static_method_index	(is_post: bool)->int	-
-std/http3_frame.gs:7	h3f_is_forbidden_h2	(ftype: int)->bool	-
-std/http3_frame.gs:10	h3f_validate_frame	(ftype: int, flen: int, is_control_stream: bool, max_len: int)->int	-
+std/http_proto_frames.gs:6	std_http1_max_header_bytes	()->int	-
+std/http_proto_frames.gs:7	std_http1_max_chunk_size	()->int	-
+std/http_proto_frames.gs:9	std_http1_is_keepalive	(version_minor:int, conn_close:int)->int	-
+std/http_proto_frames.gs:12	std_http1_is_tchar	(c:int)->int	-
+std/http_proto_frames.gs:17	std_http1_is_header_value_char	(c:int)->int	-
+std/http_proto_frames.gs:20	std_http1_framing_conflict	(has_cl:int, cl_count:int, has_te:int, te_chunked:int)->int	-
+std/http_proto_frames.gs:23	std_http1_chunk_size_ok	(size:int)->int	-
+std/http_proto_frames.gs:26	std_http1_status_valid	(code:int)->int	-
+std/http_proto_frames.gs:5	h2f_default_max_len	()->int	-
+std/http_proto_frames.gs:6	h2f_abs_max_len	()->int	-
+std/http_proto_frames.gs:7	h2f_max_stream_id	()->int	-
+std/http_proto_frames.gs:9	h2f_validate_header	(len: int, ftype: int, flags: int, stream_id_raw: int, max_len: int)->int	-
+std/http_proto_frames.gs:5	hpack_static_count	()->int	-
+std/http_proto_frames.gs:6	hpack_validate_static_index	(idx: int)->int	-
+std/http_proto_frames.gs:9	hpack_entry_size	(name_len: int, val_len: int, table_max: int)->int	-
+std/http_proto_frames.gs:14	hpack_fits_table	(name_len: int, val_len: int, table_max: int)->bool	-
+std/http_proto_frames.gs:18	hpack_static_method_index	(is_post: bool)->int	-
+std/http_proto_frames.gs:7	h3f_is_forbidden_h2	(ftype: int)->bool	-
+std/http_proto_frames.gs:10	h3f_validate_frame	(ftype: int, flen: int, is_control_stream: bool, max_len: int)->int	-
 std/http_contract.gs:19	httpc_max_hdr_count	()->int	-
 std/http_contract.gs:20	httpc_valid_method	(method_id: int)->int	-
 std/http_contract.gs:23	httpc_valid_version	(ver: int)->int	-
@@ -1355,9 +1355,9 @@ std/io_contract.gs:80	io_event_readable	(events:int)->int	-
 std/io_contract.gs:82	io_event_writable	(events:int)->int	-
 std/io_contract.gs:84	io_event_failed	(events:int)->int	-
 std/io_contract.gs:88	io_contract_selftest	(seed:int)->int	-
-std/ip.gs:6	std_ip_cidr_prefix_ok	(p:int)->int	-
-std/ip.gs:7	std_ip_pack_v4	(a:int, b:int, c:int, d:int)->int	-
-std/ip.gs:9	std_ip_valid_v4	(a:int, b:int, c:int, d:int)->int	-
+std/net_core_proto.gs:6	std_ip_cidr_prefix_ok	(p:int)->int	-
+std/net_core_proto.gs:7	std_ip_pack_v4	(a:int, b:int, c:int, d:int)->int	-
+std/net_core_proto.gs:9	std_ip_valid_v4	(a:int, b:int, c:int, d:int)->int	-
 std/ir_core.gs:6	ir_err_unknown_kind	()->int	-
 std/ir_core.gs:7	ir_err_bad_node_id	()->int	-
 std/ir_core.gs:8	ir_err_bad_arity	()->int	-
@@ -1384,163 +1384,163 @@ std/ir_core.gs:80	ir_seccomp_check_narrow	(parent_mask:int, child_mask:int)->int
 std/ir_core.gs:86	ir_law_check_witness	(law_id:int, witness_count:int, verified_count:int)->int	-
 std/ir_core.gs:108	ir_core_selftest	(seed:int)->int	-
 std/ir_core.gs:128	main	(x:int)->int	-
-std/json-integer.gs:5	std_jint_fits_i64	(digits:int)->int	-
-std/json-query.gs:10	std_jquery_valid_depth	(depth:int)->int	-
-std/json-query.gs:16	std_jquery_node_is_kind	(tape:ints, node:int, kind:int)->int	-
-std/json-query.gs:19	std_jquery_array_len	(tape:ints, arr_node:int)->int	-
-std/json-query.gs:23	std_jquery_array_elem	(tape:ints, arr_node:int, idx:int)->int	-
-std/json-query.gs:26	std_jquery_key_span_eq_step	(eq:int, i:int, input:ints, start:int, key:ints)->int	-
-std/json-query.gs:30	std_jquery_key_eq	(tape:ints, input:ints, key_node:int, key:ints, key_len:int)->int	-
-std/json-query.gs:38	std_jquery_key_node_eq_step	(eq:int, i:int, input:ints, s1:int, s2:int)->int	-
-std/json-query.gs:41	std_jquery_key_nodes_eq	(tape:ints, input:ints, k1:int, k2:int)->int	-
-std/json-query.gs:52	std_jquery_find_step	(best:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int, ...)->int	-
-std/json-query.gs:58	std_jquery_object_find	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int)->int	-
-std/json-query.gs:63	std_jquery_object_find_first	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
-std/json-query.gs:66	std_jquery_object_find_last	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
-std/json-query.gs:70	std_jquery_count_step	(acc:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
-std/json-query.gs:74	std_jquery_object_count_key	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
-std/json-query.gs:80	std_jquery_dup_inner	(found:int, j:int, tape:ints, input:ints, obj_node:int, k1:int, i:int)->int	-
-std/json-query.gs:85	std_jquery_dup_outer	(found:int, i:int, tape:ints, input:ints, obj_node:int, pairs:int)->int	-
-std/json-query.gs:91	std_jquery_object_has_dup	(tape:ints, input:ints, obj_node:int)->int	-
-std/json.gs:11	std_json_ws	(c:int)->int	-
-std/json.gs:14	std_json_digit	(c:int)->int	-
-std/json.gs:17	std_json_hex	(c:int)->int	-
-std/json.gs:22	std_json_arena_words	(node_count:int)->int	-
-std/json.gs:31	std_json_pack_line_col	(line:int, col:int)->int	-
-std/json.gs:33	std_json_diag_line	(lc:int)->int	-
-std/json.gs:34	std_json_diag_col	(lc:int)->int	-
-std/json.gs:60	std_json_status	(s:ints)->int	-
-std/json.gs:61	std_json_err_pos	(s:ints)->int	-
-std/json.gs:62	std_json_count	(s:ints)->int	-
-std/json.gs:63	std_json_parent	(s:ints)->int	-
-std/json.gs:64	std_json_root	(s:ints)->int	-
-std/json.gs:65	std_json_mode	(s:ints)->int	-
-std/json.gs:66	std_json_active	(s:ints)->int	-
-std/json.gs:67	std_json_lstate	(s:ints)->int	-
-std/json.gs:68	std_json_err_code	(s:ints)->int	-
-std/json.gs:69	std_json_err_line	(s:ints)->int	-
-std/json.gs:70	std_json_err_col	(s:ints)->int	-
-std/json.gs:71	std_json_depth	(s:ints)->int	-
-std/json.gs:72	std_json_used	(s:ints)->int	-
-std/json.gs:73	std_json_input_len	(s:ints)->int	-
-std/json.gs:74	std_json_validate_only	(s:ints)->int	-
-std/json.gs:76	std_json_at	(s:ints, node:int, slot:int)->int	-
-std/json.gs:78	std_json_put	(s:ints, node:int, slot:int, val:int)->ints	-
-std/json.gs:81	std_json_fail	(s:ints, status:int, pos:int, code:int)->ints	-
-std/json.gs:85	std_json_init	(s:ints, n:int, validate_only:int)->ints	-
-std/json.gs:91	std_json_advance_lc	(s:ints, c:int)->ints	-
-std/json.gs:96	std_json_lex	(s:ints, mode:int, node:int, state:int)->ints	-
-std/json.gs:100	std_json_attach	(s:ints, node:int, parent:int)->ints	-
-std/json.gs:107	std_json_alloc	(s:ints, kind:int, pos:int)->ints	-
-std/json.gs:117	std_json_consumed	(s:ints)->ints	-
-std/json.gs:122	std_json_start	(s:ints, kind:int, pos:int, mode:int, state:int)->ints	-
-std/json.gs:126	std_json_open_enter	(s:ints, pos:int)->ints	-
-std/json.gs:132	std_json_open	(s:ints, kind:int, pos:int)->ints	-
-std/json.gs:135	std_json_key_enter	(s:ints, node:int)->ints	-
-std/json.gs:139	std_json_key	(s:ints, pos:int)->ints	-
-std/json.gs:143	std_json_reclaim	(s:ints)->ints	-
-std/json.gs:151	std_json_done	(s:ints, end:int)->ints	-
-std/json.gs:157	std_json_close	(s:ints, pos:int)->ints	-
-std/json.gs:169	std_json_value	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:181	std_json_object	(s:ints, c:int, pos:int, state:int)->ints	-
-std/json.gs:194	std_json_array	(s:ints, c:int, pos:int, state:int)->ints	-
-std/json.gs:202	std_json_structural	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:210	std_json_escape_ok	(c:int)->int	-
-std/json.gs:213	std_json_escape_decode	(c:int)->int	-
-std/json.gs:217	std_json_string_byte	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:222	std_json_escape_byte	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:227	std_json_hex_byte	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:232	std_json_num_terminal	(state:int)->int	-
-std/json.gs:235	std_json_num_end	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:238	std_json_number_byte	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:264	std_json_lit_char	(kind:int, idx:int)->int	-
-std/json.gs:269	std_json_literal_byte	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:275	std_json_accept_byte	(s:ints, c:int, pos:int)->ints	-
-std/json.gs:286	std_json_finish	(s:ints, n:int)->ints	-
-std/json.gs:296	std_json_parse_step	(s:ints, i:int, input:ints, n:int)->ints	-
-std/json.gs:301	std_json_parse	(s:ints, input:ints, n:int)->ints	-
-std/json.gs:307	std_json_validate	(s:ints, input:ints, n:int)->ints	-
-std/json.gs:313	std_json_lc_step	(lc:int, i:int, input:ints, pos:int)->int	-
-std/json.gs:321	std_json_line_col_at	(input:ints, n:int, pos:int)->int	-
-std/json.gs:328	std_json_node_valid	(s:ints, node:int)->int	-
-std/json.gs:331	std_json_node_kind	(s:ints, node:int)->int	-
-std/json.gs:332	std_json_node_start	(s:ints, node:int)->int	-
-std/json.gs:333	std_json_node_end	(s:ints, node:int)->int	-
-std/json.gs:334	std_json_node_parent	(s:ints, node:int)->int	-
-std/json.gs:335	std_json_node_first	(s:ints, node:int)->int	-
-std/json.gs:336	std_json_node_next	(s:ints, node:int)->int	-
-std/json.gs:337	std_json_node_children	(s:ints, node:int)->int	-
-std/json.gs:338	std_json_node_subtree_end	(s:ints, node:int)->int	-
-std/json.gs:340	std_json_sibling_step	(node:int, i:int, s:ints)->int	-
-std/json.gs:342	std_json_array_get	(s:ints, node:int, index:int)->int	-
-std/json.gs:346	std_json_object_key	(s:ints, node:int, index:int)->int	-
-std/json.gs:350	std_json_object_value	(s:ints, node:int, index:int)->int	-
-std/json.gs:356	std_json_ser_init	(out:ints)->ints	-
-std/json.gs:359	std_json_ser_status	(out:ints)->int	-
-std/json.gs:360	std_json_ser_len	(out:ints)->int	-
-std/json.gs:362	std_json_ser_byte	(out:ints, b:int)->ints	-
-std/json.gs:368	std_json_hex_lower	(n:int)->int	-
-std/json.gs:370	std_json_ser_ctrl_escape	(out:ints, c:int)->ints	-
-std/json.gs:384	std_json_ser_escaped_byte	(out:ints, c:int)->ints	-
-std/json.gs:395	std_json_ser_raw_str_step	(out:ints, i:int, raw:ints, start:int)->ints	-
-std/json.gs:398	std_json_ser_raw_string	(out:ints, raw:ints, start:int, len:int)->ints	-
-std/json.gs:404	std_json_ser_span_step	(out:ints, i:int, input:ints, start:int)->ints	-
-std/json.gs:407	std_json_ser_span	(out:ints, input:ints, start:int, end:int)->ints	-
-std/json.gs:421	std_json_cser_init	(out:ints, root:int)->ints	-
-std/json.gs:425	std_json_cser_byte	(out:ints, b:int)->ints	-
-std/json.gs:431	std_json_cser_span_step	(out:ints, i:int, input:ints, start:int)->ints	-
-std/json.gs:434	std_json_cser_span	(out:ints, input:ints, start:int, end:int)->ints	-
-std/json.gs:438	std_json_cser_after	(out:ints, tape:ints, node:int, stop_parent:int)->ints	-
-std/json.gs:447	std_json_cser_enter	(out:ints, tape:ints, input:ints, node:int, stop_parent:int)->ints	-
-std/json.gs:461	std_json_cser_exit	(out:ints, tape:ints, node:int, stop_parent:int)->ints	-
-std/json.gs:466	std_json_cser_step	(out:ints, i:int, tape:ints, input:ints, stop_parent:int)->ints	-
-std/json.gs:475	std_json_serialize	(out:ints, tape:ints, input:ints, root:int)->ints	-
-std/json.gs:484	std_json_depth_ok	(depth:int)->int	-
-std/json.gs:487	std_json_is_valid_escape	(c:int)->int	-
-std/json.gs:490	std_json_is_high_surrogate	(cp:int)->int	-
-std/json.gs:493	std_json_is_low_surrogate	(cp:int)->int	-
-std/json.gs:496	std_json_surrogate_pair_ok	(hi:int, lo:int)->int	-
-std/json.gs:499	std_json_unescaped_char_ok	(c:int)->int	-
-std/json.gs:518	std_json_stream_step	(s:ints, i:int, in_off:int, in_len:int)->ints	-
-std/json.gs:526	std_json_stream_validate_run	(s:ints, in_off:int, in_len:int)->ints	-
-std/json.gs:538	std_json_bs_step	(st:int, i:int, ptr:int, len:int, max_depth:int)->int	-
-std/json.gs:560	std_json_bslice_validate_depth	(ptr:int, len:int, max_depth:int)->int	-
-std/json_io.gs:6	j_key_match_s	(bp:int, i:int, scr:int)->int	-
-std/json_io.gs:18	j_find_key_s	(b:int, i:int, scr:int)->int	-
-std/json_io.gs:30	json_find_val_off	(sl:int, key:int, scr:int)->int	-
-std/json_io.gs:41	j_skip_ws_off_s	(b:int, i:int, scr:int)->int	-
-std/json_io.gs:50	j_skip_ws_at	(b:int, off:int, end:int, scr:int)->int	-
-std/json_io.gs:58	json_get_i64	(sl:int, key:int, scr:int)->int	-
-std/json_io.gs:71	j_copy_qstr_s	(src:int, i:int, scr:int)->int	-
-std/json_io.gs:83	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int)->int	-
-std/json_io.gs:101	jw_obj_open	(sb:int)->int	mmap
-std/json_io.gs:102	jw_obj_close	(sb:int)->int	mmap
-std/json_io.gs:103	jw_comma	(sb:int)->int	mmap
-std/json_io.gs:106	jw_push_qstr	(sb:int, s:int, scr:int)->int	-
-std/json_io.gs:112	jw_kv_str	(sb:int, key:int, val:int, scr:int)->int	-
-std/json_io.gs:118	jw_kv_i64	(sb:int, key:int, val:int, scr:int)->int	-
-std/json_patch.gs:5	jpatch_op_requires_value	(op: int)->int	-
-std/json_patch.gs:8	jpatch_op_requires_from	(op: int)->int	-
-std/json_patch.gs:11	jpatch_op_valid	(op: int)->int	-
-std/json_patch.gs:14	jpatch_count_ok	(n: int)->int	-
-std/json_pointer.gs:5	std_json_pointer_valid_escape	(next_ch:int)->int	-
-std/jwt_compact.gs:17	jwt_err_sig	()->int	-
-std/jwt_compact.gs:18	jwt_err_b64	()->int	-
-std/jwt_compact.gs:19	jwt_err_json	()->int	-
-std/jwt_compact.gs:21	jwt_validate_layout	(dot_count: int, hdr_len: int, pay_len: int, sig_len: int, alg: int)->int	-
-std/jwt_compact.gs:27	jwt_check_time	(now_s: int, nbf_s: int, exp_s: int, skew_s: int)->int	-
-std/jwt_compact.gs:36	jwt_b64u_enc	(s:ints, src:int, len:int, dst:int)->ints	-
-std/jwt_compact.gs:45	jwt_b64u_dec	(s:ints, src:int, len:int)->ints	-
-std/jwt_compact.gs:52	jwt_hs256_encode_run	(s:ints, hdr_off:int, hdr_len:int, pay_off:int, pay_len:int, key_off:int, key_...)->ints	-
-std/jwt_compact.gs:76	jwt_scan_dot_step	(s:ints, i:int, tok_off:int)->ints	-
-std/jwt_compact.gs:85	jwt_match_at	(s:ints, off:int, c0:int, c1:int, c2:int, c3:int, c4:int)->int	-
-std/jwt_compact.gs:90	jwt_scan_hdr_alg_step	(acc:int, i:int, s:ints, base:int, len:int)->int	-
-std/jwt_compact.gs:99	jwt_hdr_hs256_ok	(s:ints, base:int, len:int)->int	-
-std/jwt_compact.gs:107	jwt_hs256_verify_run	(s:ints, tok_off:int, tok_len:int, key_off:int, key_len:int)->ints	-
-std/keccak.gs:5	std_keccak_state_words	()->int	-
-std/keccak.gs:6	std_keccak_lanes	()->int	-
-std/keccak.gs:7	std_keccak_rounds	()->int	-
-std/keccak.gs:9	std_keccak_row_start	(i:int)->int	-
+std/codec_json.gs:5	std_jint_fits_i64	(digits:int)->int	-
+std/codec_json.gs:10	std_jquery_valid_depth	(depth:int)->int	-
+std/codec_json.gs:16	std_jquery_node_is_kind	(tape:ints, node:int, kind:int)->int	-
+std/codec_json.gs:19	std_jquery_array_len	(tape:ints, arr_node:int)->int	-
+std/codec_json.gs:23	std_jquery_array_elem	(tape:ints, arr_node:int, idx:int)->int	-
+std/codec_json.gs:26	std_jquery_key_span_eq_step	(eq:int, i:int, input:ints, start:int, key:ints)->int	-
+std/codec_json.gs:30	std_jquery_key_eq	(tape:ints, input:ints, key_node:int, key:ints, key_len:int)->int	-
+std/codec_json.gs:38	std_jquery_key_node_eq_step	(eq:int, i:int, input:ints, s1:int, s2:int)->int	-
+std/codec_json.gs:41	std_jquery_key_nodes_eq	(tape:ints, input:ints, k1:int, k2:int)->int	-
+std/codec_json.gs:52	std_jquery_find_step	(best:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int, ...)->int	-
+std/codec_json.gs:58	std_jquery_object_find	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int)->int	-
+std/codec_json.gs:63	std_jquery_object_find_first	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
+std/codec_json.gs:66	std_jquery_object_find_last	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
+std/codec_json.gs:70	std_jquery_count_step	(acc:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
+std/codec_json.gs:74	std_jquery_object_count_key	(tape:ints, input:ints, obj_node:int, key:ints, key_len:int)->int	-
+std/codec_json.gs:80	std_jquery_dup_inner	(found:int, j:int, tape:ints, input:ints, obj_node:int, k1:int, i:int)->int	-
+std/codec_json.gs:85	std_jquery_dup_outer	(found:int, i:int, tape:ints, input:ints, obj_node:int, pairs:int)->int	-
+std/codec_json.gs:91	std_jquery_object_has_dup	(tape:ints, input:ints, obj_node:int)->int	-
+std/codec_json.gs:11	std_json_ws	(c:int)->int	-
+std/codec_json.gs:14	std_json_digit	(c:int)->int	-
+std/codec_json.gs:17	std_json_hex	(c:int)->int	-
+std/codec_json.gs:22	std_json_arena_words	(node_count:int)->int	-
+std/codec_json.gs:31	std_json_pack_line_col	(line:int, col:int)->int	-
+std/codec_json.gs:33	std_json_diag_line	(lc:int)->int	-
+std/codec_json.gs:34	std_json_diag_col	(lc:int)->int	-
+std/codec_json.gs:60	std_json_status	(s:ints)->int	-
+std/codec_json.gs:61	std_json_err_pos	(s:ints)->int	-
+std/codec_json.gs:62	std_json_count	(s:ints)->int	-
+std/codec_json.gs:63	std_json_parent	(s:ints)->int	-
+std/codec_json.gs:64	std_json_root	(s:ints)->int	-
+std/codec_json.gs:65	std_json_mode	(s:ints)->int	-
+std/codec_json.gs:66	std_json_active	(s:ints)->int	-
+std/codec_json.gs:67	std_json_lstate	(s:ints)->int	-
+std/codec_json.gs:68	std_json_err_code	(s:ints)->int	-
+std/codec_json.gs:69	std_json_err_line	(s:ints)->int	-
+std/codec_json.gs:70	std_json_err_col	(s:ints)->int	-
+std/codec_json.gs:71	std_json_depth	(s:ints)->int	-
+std/codec_json.gs:72	std_json_used	(s:ints)->int	-
+std/codec_json.gs:73	std_json_input_len	(s:ints)->int	-
+std/codec_json.gs:74	std_json_validate_only	(s:ints)->int	-
+std/codec_json.gs:76	std_json_at	(s:ints, node:int, slot:int)->int	-
+std/codec_json.gs:78	std_json_put	(s:ints, node:int, slot:int, val:int)->ints	-
+std/codec_json.gs:81	std_json_fail	(s:ints, status:int, pos:int, code:int)->ints	-
+std/codec_json.gs:85	std_json_init	(s:ints, n:int, validate_only:int)->ints	-
+std/codec_json.gs:91	std_json_advance_lc	(s:ints, c:int)->ints	-
+std/codec_json.gs:96	std_json_lex	(s:ints, mode:int, node:int, state:int)->ints	-
+std/codec_json.gs:100	std_json_attach	(s:ints, node:int, parent:int)->ints	-
+std/codec_json.gs:107	std_json_alloc	(s:ints, kind:int, pos:int)->ints	-
+std/codec_json.gs:117	std_json_consumed	(s:ints)->ints	-
+std/codec_json.gs:122	std_json_start	(s:ints, kind:int, pos:int, mode:int, state:int)->ints	-
+std/codec_json.gs:126	std_json_open_enter	(s:ints, pos:int)->ints	-
+std/codec_json.gs:132	std_json_open	(s:ints, kind:int, pos:int)->ints	-
+std/codec_json.gs:135	std_json_key_enter	(s:ints, node:int)->ints	-
+std/codec_json.gs:139	std_json_key	(s:ints, pos:int)->ints	-
+std/codec_json.gs:143	std_json_reclaim	(s:ints)->ints	-
+std/codec_json.gs:151	std_json_done	(s:ints, end:int)->ints	-
+std/codec_json.gs:157	std_json_close	(s:ints, pos:int)->ints	-
+std/codec_json.gs:169	std_json_value	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:181	std_json_object	(s:ints, c:int, pos:int, state:int)->ints	-
+std/codec_json.gs:194	std_json_array	(s:ints, c:int, pos:int, state:int)->ints	-
+std/codec_json.gs:202	std_json_structural	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:210	std_json_escape_ok	(c:int)->int	-
+std/codec_json.gs:213	std_json_escape_decode	(c:int)->int	-
+std/codec_json.gs:217	std_json_string_byte	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:222	std_json_escape_byte	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:227	std_json_hex_byte	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:232	std_json_num_terminal	(state:int)->int	-
+std/codec_json.gs:235	std_json_num_end	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:238	std_json_number_byte	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:264	std_json_lit_char	(kind:int, idx:int)->int	-
+std/codec_json.gs:269	std_json_literal_byte	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:275	std_json_accept_byte	(s:ints, c:int, pos:int)->ints	-
+std/codec_json.gs:286	std_json_finish	(s:ints, n:int)->ints	-
+std/codec_json.gs:296	std_json_parse_step	(s:ints, i:int, input:ints, n:int)->ints	-
+std/codec_json.gs:301	std_json_parse	(s:ints, input:ints, n:int)->ints	-
+std/codec_json.gs:307	std_json_validate	(s:ints, input:ints, n:int)->ints	-
+std/codec_json.gs:313	std_json_lc_step	(lc:int, i:int, input:ints, pos:int)->int	-
+std/codec_json.gs:321	std_json_line_col_at	(input:ints, n:int, pos:int)->int	-
+std/codec_json.gs:328	std_json_node_valid	(s:ints, node:int)->int	-
+std/codec_json.gs:331	std_json_node_kind	(s:ints, node:int)->int	-
+std/codec_json.gs:332	std_json_node_start	(s:ints, node:int)->int	-
+std/codec_json.gs:333	std_json_node_end	(s:ints, node:int)->int	-
+std/codec_json.gs:334	std_json_node_parent	(s:ints, node:int)->int	-
+std/codec_json.gs:335	std_json_node_first	(s:ints, node:int)->int	-
+std/codec_json.gs:336	std_json_node_next	(s:ints, node:int)->int	-
+std/codec_json.gs:337	std_json_node_children	(s:ints, node:int)->int	-
+std/codec_json.gs:338	std_json_node_subtree_end	(s:ints, node:int)->int	-
+std/codec_json.gs:340	std_json_sibling_step	(node:int, i:int, s:ints)->int	-
+std/codec_json.gs:342	std_json_array_get	(s:ints, node:int, index:int)->int	-
+std/codec_json.gs:346	std_json_object_key	(s:ints, node:int, index:int)->int	-
+std/codec_json.gs:350	std_json_object_value	(s:ints, node:int, index:int)->int	-
+std/codec_json.gs:356	std_json_ser_init	(out:ints)->ints	-
+std/codec_json.gs:359	std_json_ser_status	(out:ints)->int	-
+std/codec_json.gs:360	std_json_ser_len	(out:ints)->int	-
+std/codec_json.gs:362	std_json_ser_byte	(out:ints, b:int)->ints	-
+std/codec_json.gs:368	std_json_hex_lower	(n:int)->int	-
+std/codec_json.gs:370	std_json_ser_ctrl_escape	(out:ints, c:int)->ints	-
+std/codec_json.gs:384	std_json_ser_escaped_byte	(out:ints, c:int)->ints	-
+std/codec_json.gs:395	std_json_ser_raw_str_step	(out:ints, i:int, raw:ints, start:int)->ints	-
+std/codec_json.gs:398	std_json_ser_raw_string	(out:ints, raw:ints, start:int, len:int)->ints	-
+std/codec_json.gs:404	std_json_ser_span_step	(out:ints, i:int, input:ints, start:int)->ints	-
+std/codec_json.gs:407	std_json_ser_span	(out:ints, input:ints, start:int, end:int)->ints	-
+std/codec_json.gs:421	std_json_cser_init	(out:ints, root:int)->ints	-
+std/codec_json.gs:425	std_json_cser_byte	(out:ints, b:int)->ints	-
+std/codec_json.gs:431	std_json_cser_span_step	(out:ints, i:int, input:ints, start:int)->ints	-
+std/codec_json.gs:434	std_json_cser_span	(out:ints, input:ints, start:int, end:int)->ints	-
+std/codec_json.gs:438	std_json_cser_after	(out:ints, tape:ints, node:int, stop_parent:int)->ints	-
+std/codec_json.gs:447	std_json_cser_enter	(out:ints, tape:ints, input:ints, node:int, stop_parent:int)->ints	-
+std/codec_json.gs:461	std_json_cser_exit	(out:ints, tape:ints, node:int, stop_parent:int)->ints	-
+std/codec_json.gs:466	std_json_cser_step	(out:ints, i:int, tape:ints, input:ints, stop_parent:int)->ints	-
+std/codec_json.gs:475	std_json_serialize	(out:ints, tape:ints, input:ints, root:int)->ints	-
+std/codec_json.gs:484	std_json_depth_ok	(depth:int)->int	-
+std/codec_json.gs:487	std_json_is_valid_escape	(c:int)->int	-
+std/codec_json.gs:490	std_json_is_high_surrogate	(cp:int)->int	-
+std/codec_json.gs:493	std_json_is_low_surrogate	(cp:int)->int	-
+std/codec_json.gs:496	std_json_surrogate_pair_ok	(hi:int, lo:int)->int	-
+std/codec_json.gs:499	std_json_unescaped_char_ok	(c:int)->int	-
+std/codec_json.gs:518	std_json_stream_step	(s:ints, i:int, in_off:int, in_len:int)->ints	-
+std/codec_json.gs:526	std_json_stream_validate_run	(s:ints, in_off:int, in_len:int)->ints	-
+std/codec_json.gs:538	std_json_bs_step	(st:int, i:int, ptr:int, len:int, max_depth:int)->int	-
+std/codec_json.gs:560	std_json_bslice_validate_depth	(ptr:int, len:int, max_depth:int)->int	-
+std/codec_json.gs:6	j_key_match_s	(bp:int, i:int, scr:int)->int	-
+std/codec_json.gs:18	j_find_key_s	(b:int, i:int, scr:int)->int	-
+std/codec_json.gs:30	json_find_val_off	(sl:int, key:int, scr:int)->int	-
+std/codec_json.gs:41	j_skip_ws_off_s	(b:int, i:int, scr:int)->int	-
+std/codec_json.gs:50	j_skip_ws_at	(b:int, off:int, end:int, scr:int)->int	-
+std/codec_json.gs:58	json_get_i64	(sl:int, key:int, scr:int)->int	-
+std/codec_json.gs:71	j_copy_qstr_s	(src:int, i:int, scr:int)->int	-
+std/codec_json.gs:83	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int)->int	-
+std/codec_json.gs:101	jw_obj_open	(sb:int)->int	mmap
+std/codec_json.gs:102	jw_obj_close	(sb:int)->int	mmap
+std/codec_json.gs:103	jw_comma	(sb:int)->int	mmap
+std/codec_json.gs:106	jw_push_qstr	(sb:int, s:int, scr:int)->int	-
+std/codec_json.gs:112	jw_kv_str	(sb:int, key:int, val:int, scr:int)->int	-
+std/codec_json.gs:118	jw_kv_i64	(sb:int, key:int, val:int, scr:int)->int	-
+std/codec_json.gs:5	jpatch_op_requires_value	(op: int)->int	-
+std/codec_json.gs:8	jpatch_op_requires_from	(op: int)->int	-
+std/codec_json.gs:11	jpatch_op_valid	(op: int)->int	-
+std/codec_json.gs:14	jpatch_count_ok	(n: int)->int	-
+std/codec_json.gs:5	std_json_pointer_valid_escape	(next_ch:int)->int	-
+std/crypto_extra.gs:17	jwt_err_sig	()->int	-
+std/crypto_extra.gs:18	jwt_err_b64	()->int	-
+std/crypto_extra.gs:19	jwt_err_json	()->int	-
+std/crypto_extra.gs:21	jwt_validate_layout	(dot_count: int, hdr_len: int, pay_len: int, sig_len: int, alg: int)->int	-
+std/crypto_extra.gs:27	jwt_check_time	(now_s: int, nbf_s: int, exp_s: int, skew_s: int)->int	-
+std/crypto_extra.gs:36	jwt_b64u_enc	(s:ints, src:int, len:int, dst:int)->ints	-
+std/crypto_extra.gs:45	jwt_b64u_dec	(s:ints, src:int, len:int)->ints	-
+std/crypto_extra.gs:52	jwt_hs256_encode_run	(s:ints, hdr_off:int, hdr_len:int, pay_off:int, pay_len:int, key_off:int, key_...)->ints	-
+std/crypto_extra.gs:76	jwt_scan_dot_step	(s:ints, i:int, tok_off:int)->ints	-
+std/crypto_extra.gs:85	jwt_match_at	(s:ints, off:int, c0:int, c1:int, c2:int, c3:int, c4:int)->int	-
+std/crypto_extra.gs:90	jwt_scan_hdr_alg_step	(acc:int, i:int, s:ints, base:int, len:int)->int	-
+std/crypto_extra.gs:99	jwt_hdr_hs256_ok	(s:ints, base:int, len:int)->int	-
+std/crypto_extra.gs:107	jwt_hs256_verify_run	(s:ints, tok_off:int, tok_len:int, key_off:int, key_len:int)->ints	-
+std/crypto_extra.gs:5	std_keccak_state_words	()->int	-
+std/crypto_extra.gs:6	std_keccak_lanes	()->int	-
+std/crypto_extra.gs:7	std_keccak_rounds	()->int	-
+std/crypto_extra.gs:9	std_keccak_row_start	(i:int)->int	-
 std/kv.gs:21	std_kv_is_key_char	(b:int)->int	-
 std/kv.gs:23	std_kv_fail	(s:ints, err:int, pos:int)->ints	-
 std/kv.gs:27	std_kv_eq_step	(s:ints, i:int, off:int, a:int, b:int)->ints	-
@@ -1637,39 +1637,39 @@ std/mmap_frame_abi.gs:81	mfi_u64le	(b:int, o:int)->int	-
 std/mmap_frame_abi.gs:92	mfi_w64le	(b:int, o:int, v:int)->int	-
 std/mmap_frame_abi.gs:105	mfi_get	(b:int, idx:int)->int	-
 std/mmap_frame_abi.gs:109	mfi_set	(b:int, idx:int, v:int)->int	-
-std/net-address.gs:6	std_net_is_ipv4_octet	(v:int)->int	-
-std/net-address.gs:9	std_net_is_port	(p:int)->int	-
-std/net.gs:9	std_net_sys_socket	()->int	-
-std/net.gs:10	std_net_sys_connect	()->int	-
-std/net.gs:11	std_net_sys_sendto	()->int	-
-std/net.gs:12	std_net_sys_recvfrom	()->int	-
-std/net.gs:13	std_net_sys_bind	()->int	-
-std/net.gs:14	std_net_sys_getsockname	()->int	-
-std/net.gs:15	std_net_sys_getpeername	()->int	-
-std/net.gs:16	std_net_sys_unlinkat	()->int	-
-std/net.gs:17	std_net_sys_accept4	()->int	-
-std/net.gs:19	std_net_classify_err	(ret:int)->int	-
-std/net.gs:31	std_net_connect_state	(ret:int)->int	-
-std/net.gs:37	std_net_base_sock_type	(sock_type:int)->int	-
-std/net.gs:43	std_net_tcp_cap_allows	(nr:int, domain:int, sock_type:int)->int	-
-std/net.gs:49	std_net_udp_cap_allows	(nr:int, domain:int, sock_type:int)->int	-
-std/net.gs:55	std_net_unix_cap_allows	(nr:int, domain:int, sock_type:int)->int	-
-std/net.gs:62	std_net_sock_flags_valid	(sock_type:int)->int	-
-std/net.gs:68	std_net_to_contract_fam	(af:int)->int	-
-std/net.gs:74	std_net_sockaddr_ipv4_valid	(addrlen:int, family:int, port:int)->int	-
-std/net.gs:77	std_net_sockaddr_ipv6_valid	(addrlen:int, family:int, port:int)->int	-
-std/net.gs:81	std_net_sockaddr_unix_valid	(addrlen:int, family:int, path_len:int)->int	-
-std/net.gs:85	std_net_listen_backlog_valid	(backlog:int)->int	-
-std/net.gs:89	std_net_shutdown_how_valid	(how:int)->int	-
-std/net.gs:93	std_net_tcp_sock_opt_valid	(level:int, optname:int)->int	-
-std/net.gs:99	std_net_close_sock	(fd:int)->int	-
-std/net.gs:103	std_net_write_slice	(fd:int, hdr:int)->int	-
-std/net.gs:110	std_net_read_slice	(fd:int, hdr:int)->int	-
-std/net.gs:118	std_net_socket	(domain:int, sock_type:int, proto:int)->int	-
-std/net.gs:122	std_net_bind	(fd:int, addr:int, addrlen:int)->int	-
-std/net.gs:126	std_net_listen	(fd:int, backlog:int)->int	-
-std/net.gs:130	std_net_connect	(fd:int, addr:int, addrlen:int)->int	-
-std/net.gs:135	std_net_accept4	(fd:int, addr:int, addrlen_ptr:int, flags:int)->int	-
+std/net_core_proto.gs:6	std_net_is_ipv4_octet	(v:int)->int	-
+std/net_core_proto.gs:9	std_net_is_port	(p:int)->int	-
+std/net_core_proto.gs:9	std_net_sys_socket	()->int	-
+std/net_core_proto.gs:10	std_net_sys_connect	()->int	-
+std/net_core_proto.gs:11	std_net_sys_sendto	()->int	-
+std/net_core_proto.gs:12	std_net_sys_recvfrom	()->int	-
+std/net_core_proto.gs:13	std_net_sys_bind	()->int	-
+std/net_core_proto.gs:14	std_net_sys_getsockname	()->int	-
+std/net_core_proto.gs:15	std_net_sys_getpeername	()->int	-
+std/net_core_proto.gs:16	std_net_sys_unlinkat	()->int	-
+std/net_core_proto.gs:17	std_net_sys_accept4	()->int	-
+std/net_core_proto.gs:19	std_net_classify_err	(ret:int)->int	-
+std/net_core_proto.gs:31	std_net_connect_state	(ret:int)->int	-
+std/net_core_proto.gs:37	std_net_base_sock_type	(sock_type:int)->int	-
+std/net_core_proto.gs:43	std_net_tcp_cap_allows	(nr:int, domain:int, sock_type:int)->int	-
+std/net_core_proto.gs:49	std_net_udp_cap_allows	(nr:int, domain:int, sock_type:int)->int	-
+std/net_core_proto.gs:55	std_net_unix_cap_allows	(nr:int, domain:int, sock_type:int)->int	-
+std/net_core_proto.gs:62	std_net_sock_flags_valid	(sock_type:int)->int	-
+std/net_core_proto.gs:68	std_net_to_contract_fam	(af:int)->int	-
+std/net_core_proto.gs:74	std_net_sockaddr_ipv4_valid	(addrlen:int, family:int, port:int)->int	-
+std/net_core_proto.gs:77	std_net_sockaddr_ipv6_valid	(addrlen:int, family:int, port:int)->int	-
+std/net_core_proto.gs:81	std_net_sockaddr_unix_valid	(addrlen:int, family:int, path_len:int)->int	-
+std/net_core_proto.gs:85	std_net_listen_backlog_valid	(backlog:int)->int	-
+std/net_core_proto.gs:89	std_net_shutdown_how_valid	(how:int)->int	-
+std/net_core_proto.gs:93	std_net_tcp_sock_opt_valid	(level:int, optname:int)->int	-
+std/net_core_proto.gs:99	std_net_close_sock	(fd:int)->int	-
+std/net_core_proto.gs:103	std_net_write_slice	(fd:int, hdr:int)->int	-
+std/net_core_proto.gs:110	std_net_read_slice	(fd:int, hdr:int)->int	-
+std/net_core_proto.gs:118	std_net_socket	(domain:int, sock_type:int, proto:int)->int	-
+std/net_core_proto.gs:122	std_net_bind	(fd:int, addr:int, addrlen:int)->int	-
+std/net_core_proto.gs:126	std_net_listen	(fd:int, backlog:int)->int	-
+std/net_core_proto.gs:130	std_net_connect	(fd:int, addr:int, addrlen:int)->int	-
+std/net_core_proto.gs:135	std_net_accept4	(fd:int, addr:int, addrlen_ptr:int, flags:int)->int	-
 std/net_contract.gs:19	netc_valid_family	(fam: int)->int	-
 std/net_contract.gs:25	netc_check_transition	(from_st: int, to_st: int)->int	-
 std/net_contract.gs:37	netc_check_port	(fam: int, port: int)->int	-
@@ -1935,32 +1935,32 @@ std/net_wire_hdrs.gs:68	sctp_validate	(src_port: int, dst_port: int, vtag: int, 
 std/net_wire_hdrs.gs:78	sctp_common_validate	(src_port: int, dst_port: int, crc_ok: int, avail: int)->int	-
 std/net_wire_hdrs.gs:88	tcp_validate_hdr	(src_port: int, dst_port: int, data_off: int, flags: int, avail: int)->int	-
 std/net_wire_hdrs.gs:99	udp_validate_hdr	(src_port: int, dst_port: int, udp_len: int, avail: int)->int	-
-std/ordered-page.gs:5	std_ordered_page_index	(i:int, start:int, stride:int)->int	-
-std/os-fs.gs:7	std_sys_flock	()->int	-
-std/os-fs.gs:8	std_sys_getdents64	()->int	-
-std/os-fs.gs:9	std_sys_openat	()->int	-
-std/os-fs.gs:10	std_sys_readlinkat	()->int	-
-std/os-fs.gs:13	std_fs_ioc_getflags	()->int	-
-std/os-fs.gs:16	std_s_ifmt	()->int	-
-std/os-fs.gs:17	std_s_iflnk	()->int	-
-std/os-fs.gs:18	std_mode_write_any	()->int	-
-std/os-fs.gs:21	std_osfs_is_immutable	(fs_flags:int)->int	-
-std/os-fs.gs:24	std_osfs_is_append_only	(fs_flags:int)->int	-
-std/os-fs.gs:27	std_osfs_mode_type	(mode:int)->int	-
-std/os-fs.gs:30	std_osfs_mode_is_reg	(mode:int)->int	-
-std/os-fs.gs:33	std_osfs_mode_is_dir	(mode:int)->int	-
-std/os-fs.gs:36	std_osfs_mode_is_symlink	(mode:int)->int	-
-std/os-fs.gs:39	std_osfs_mode_is_writable_any	(mode:int)->int	-
-std/os-fs.gs:42	std_osfs_flock_op_valid	(op:int)->int	-
-std/os-fs.gs:46	std_osfs_dirent_valid	(reclen:int, buf_rem:int)->int	-
-std/os-fs.gs:51	std_osfs_release_entry_ok	(mode:int, fs_flags:int, require_imm:int)->int	-
-std/os-fs.gs:57	std_fs_ro_openat_mask	()->int	-
-std/os-fs.gs:59	std_osfs_fs_ro_openat_allowed	(flags:int)->int	-
-std/path.gs:6	std_path_crossing_sign	(y0:int, y1:int, y:int)->int	-
-std/path.gs:9	std_path_even_crossing	(inside:int, delta:int)->int	-
-std/path.gs:13	std_path_is_sep	(b:int)->int	-
-std/path.gs:14	std_path_byte_safe	(b:int)->int	-
-std/pem.gs:5	std_pem_label_len_ok	(n:int)->int	-
+std/storage_pages.gs:5	std_ordered_page_index	(i:int, start:int, stride:int)->int	-
+std/fs_path_archive.gs:7	std_sys_flock	()->int	-
+std/fs_path_archive.gs:8	std_sys_getdents64	()->int	-
+std/fs_path_archive.gs:9	std_sys_openat	()->int	-
+std/fs_path_archive.gs:10	std_sys_readlinkat	()->int	-
+std/fs_path_archive.gs:13	std_fs_ioc_getflags	()->int	-
+std/fs_path_archive.gs:16	std_s_ifmt	()->int	-
+std/fs_path_archive.gs:17	std_s_iflnk	()->int	-
+std/fs_path_archive.gs:18	std_mode_write_any	()->int	-
+std/fs_path_archive.gs:21	std_osfs_is_immutable	(fs_flags:int)->int	-
+std/fs_path_archive.gs:24	std_osfs_is_append_only	(fs_flags:int)->int	-
+std/fs_path_archive.gs:27	std_osfs_mode_type	(mode:int)->int	-
+std/fs_path_archive.gs:30	std_osfs_mode_is_reg	(mode:int)->int	-
+std/fs_path_archive.gs:33	std_osfs_mode_is_dir	(mode:int)->int	-
+std/fs_path_archive.gs:36	std_osfs_mode_is_symlink	(mode:int)->int	-
+std/fs_path_archive.gs:39	std_osfs_mode_is_writable_any	(mode:int)->int	-
+std/fs_path_archive.gs:42	std_osfs_flock_op_valid	(op:int)->int	-
+std/fs_path_archive.gs:46	std_osfs_dirent_valid	(reclen:int, buf_rem:int)->int	-
+std/fs_path_archive.gs:51	std_osfs_release_entry_ok	(mode:int, fs_flags:int, require_imm:int)->int	-
+std/fs_path_archive.gs:57	std_fs_ro_openat_mask	()->int	-
+std/fs_path_archive.gs:59	std_osfs_fs_ro_openat_allowed	(flags:int)->int	-
+std/fs_path_archive.gs:6	std_path_crossing_sign	(y0:int, y1:int, y:int)->int	-
+std/fs_path_archive.gs:9	std_path_even_crossing	(inside:int, delta:int)->int	-
+std/fs_path_archive.gs:13	std_path_is_sep	(b:int)->int	-
+std/fs_path_archive.gs:14	std_path_byte_safe	(b:int)->int	-
+std/crypto_extra.gs:5	std_pem_label_len_ok	(n:int)->int	-
 std/png_raster.gs:9	std_png_dec_workspace_words	(scanline_words:int)->int	-
 std/png_raster.gs:19	std_png_row_stride	(width:int, bpp:int)->int	-
 std/png_raster.gs:28	std_raster_buffer_bytes	(width:int, height:int)->int	-
@@ -1970,12 +1970,12 @@ std/policy-eval.gs:6	std_role_ge	(role_id:int, required_level:int)->int	-
 std/policy-eval.gs:7	std_within_grace	(elapsed:int, limit:int, grace:int)->int	-
 std/policy-eval.gs:8	std_quorum_ok	(approvals:int, required:int)->int	-
 std/policy-eval.gs:9	std_bool_all3	(a:int, b:int, c:int)->int	-
-std/poly1305.gs:20	std_poly1305_params_ok	(key_len:int, tag_len:int)->int	-
-std/poly1305.gs:22	std_poly1305_blocks_for_len	(msg_len:int)->int	-
-std/poly1305.gs:27	std_p1305_mul_reduce	(s:ints, h0:int, h1:int, h2:int, h3:int, h4:int)->ints	-
-std/poly1305.gs:66	std_p1305_block_step	(s:ints, b:int, msg_off:int, msg_len:int)->ints	-
-std/poly1305.gs:85	std_p1305_finalize	(s:ints)->ints	-
-std/poly1305.gs:150	std_poly1305_mac_run	(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int)->ints	-
+std/crypto_extra.gs:20	std_poly1305_params_ok	(key_len:int, tag_len:int)->int	-
+std/crypto_extra.gs:22	std_poly1305_blocks_for_len	(msg_len:int)->int	-
+std/crypto_extra.gs:27	std_p1305_mul_reduce	(s:ints, h0:int, h1:int, h2:int, h3:int, h4:int)->ints	-
+std/crypto_extra.gs:66	std_p1305_block_step	(s:ints, b:int, msg_off:int, msg_len:int)->ints	-
+std/crypto_extra.gs:85	std_p1305_finalize	(s:ints)->ints	-
+std/crypto_extra.gs:150	std_poly1305_mac_run	(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int)->ints	-
 std/proc.gs:8	std_sys_dup2	()->int	-
 std/proc.gs:9	std_sys_fork	()->int	-
 std/proc.gs:10	std_sys_vfork	()->int	-
@@ -2059,7 +2059,7 @@ std/regex_core.gs:112	std_regex_is_phone_char	(ch:int)->int	-
 std/regex_core.gs:116	std_regex_is_uuid_delim	(ch:int)->int	-
 std/regex_core.gs:126	rnfa_bounds_ok	(pat_len: int, text_len: int)->int	-
 std/regex_core.gs:130	rnfa_meta_char	(c: int)->int	-
-std/row-page.gs:6	std_row_page_count	(rows:int)->int	-
+std/storage_pages.gs:6	std_row_page_count	(rows:int)->int	-
 std/schema_core.gs:62	ub	(p:int, off:int)->int	-
 std/schema_core.gs:64	wr_b	(p:int, off:int, v:int)->int	-
 std/schema_core.gs:67	rd32	(p:int, off:int)->int	-
@@ -2169,7 +2169,7 @@ std/schema_engine.gs:726	emit_selftest	(st:int)->int	-
 std/schema_engine.gs:740	parse_fmt_arg	(p:int)->int	-
 std/schema_engine.gs:754	se_read_all_step	(acc:int, i:int, st:int)->int	-
 std/schema_engine.gs:766	main	(argc_dummy:int)->int	-
-std/scram.gs:6	std_scram_valid_phase	(p:int)->int	-
+std/crypto_extra.gs:6	std_scram_valid_phase	(p:int)->int	-
 std/seccomp_bpf_insn.gs:5	scbpf_validate_filter_len	(n: int)->int	-
 std/seccomp_bpf_insn.gs:8	scbpf_validate_ld_abs	(k: int)->int	-
 std/seccomp_bpf_insn.gs:11	scbpf_validate_jmp	(pc: int, jt: int, jf: int, n_insns: int)->int	-
@@ -2336,15 +2336,15 @@ std/sqlite_ro_core.gs:194	sqls_validate_entry	(ncols: int, type_code: int, name_
 std/stateful_cap_token.gs:6	scap_attenuate_ok	(parent_cap: int, child_cap: int, parent_exp: int, child_exp: int)->int	-
 std/stateful_cap_token.gs:11	scap_tag	(principal_id: int, cap_mask: int, exp_epoch: int, nonce: int)->int	-
 std/stdlib_barrier_epoch_core.gs:6	entry	(op: int, a: int, b: int, c: int, d: int, e: int)->int	-
-std/storage-ownership.gs:5	std_owner_can_release	(refcount:int)->int	-
-std/storage-rotate.gs:5	std_srot_next_segment	(cur:int, count:int)->int	-
-std/storage-tree.gs:5	std_avl_reserved_words	()->int	-
-std/storage-tree.gs:6	std_avl_arena_words	(node_count:int)->int	-
-std/storage.gs:5	std_storage_disjoint	(a:int, n:int, b:int, m:int)->int	-
-std/storage.gs:8	std_storage_fits	(offset:int, length:int, capacity:int)->int	-
-std/storage.gs:11	std_storage_align	(n:int, remainder:int, alignment:int)->int	-
-std/storage.gs:14	std_storage_remaining	(length:int, used:int)->int	-
-std/storage.gs:17	std_storage_min_object_bytes	(payload_bytes:int)->int	-
+std/storage_pages.gs:5	std_owner_can_release	(refcount:int)->int	-
+std/storage_pages.gs:5	std_srot_next_segment	(cur:int, count:int)->int	-
+std/storage_pages.gs:5	std_avl_reserved_words	()->int	-
+std/storage_pages.gs:6	std_avl_arena_words	(node_count:int)->int	-
+std/storage_pages.gs:5	std_storage_disjoint	(a:int, n:int, b:int, m:int)->int	-
+std/storage_pages.gs:8	std_storage_fits	(offset:int, length:int, capacity:int)->int	-
+std/storage_pages.gs:11	std_storage_align	(n:int, remainder:int, alignment:int)->int	-
+std/storage_pages.gs:14	std_storage_remaining	(length:int, used:int)->int	-
+std/storage_pages.gs:17	std_storage_min_object_bytes	(payload_bytes:int)->int	-
 std/swarm_epoch.gs:5	swarm_magic	()->int	-
 std/swarm_epoch.gs:7	swarm_status_committed	()->int	-
 std/swarm_epoch.gs:8	swarm_status_idempotent	()->int	-
@@ -2405,7 +2405,7 @@ std/symbol_store.gs:159	symstore_can_commit	(tx_err:int, conflict_err:int, cycle
 std/symbol_store.gs:167	symstore_cli_check	(op:int, arg_count:int, flags:int, store_ready:int)->int	-
 std/symbol_store.gs:177	symstore_selftest	(seed:int)->int	-
 std/symbol_store.gs:199	main	(x:int)->int	-
-std/tar.gs:6	std_tar_is_safe_typeflag	(t:int)->int	-
+std/fs_path_archive.gs:6	std_tar_is_safe_typeflag	(t:int)->int	-
 std/target_abi.gs:20	std_target_abi_is_valid	(target_id: int)->int	-
 std/target_abi.gs:23	std_target_abi_pointer_width	(target_id: int)->int	-
 std/target_abi.gs:28	std_target_abi_endianness	(target_id: int)->int	-
@@ -2563,12 +2563,12 @@ std/time_core.gs:25	std_time_is_valid_date	(year:int, month:int, day:int)->int	-
 std/time_core.gs:29	std_time_is_valid_hms	(hour:int, min:int, sec:int)->int	-
 std/time_core.gs:32	std_time_is_valid_offset	(sign:int, oh:int, om:int)->int	-
 std/time_core.gs:41	std_tz_width_bytes	(tag:int)->int	-
-std/totp.gs:23	std_totp_default_step	()->int	-
-std/totp.gs:24	std_totp_pow10	(digits:int)->int	-
-std/totp.gs:30	std_totp_ct_eq_u32	(a:int, b:int)->int	-
-std/totp.gs:41	std_totp_fail	(s:ints, err:int)->ints	-
-std/totp.gs:56	std_totp_write_be64	(s:ints, off:int, hi:int, lo:int)->ints	-
-std/totp.gs:67	std_totp_dt	(s:ints, tag_off:int)->int	-
+std/crypto_extra.gs:23	std_totp_default_step	()->int	-
+std/crypto_extra.gs:24	std_totp_pow10	(digits:int)->int	-
+std/crypto_extra.gs:30	std_totp_ct_eq_u32	(a:int, b:int)->int	-
+std/crypto_extra.gs:41	std_totp_fail	(s:ints, err:int)->ints	-
+std/crypto_extra.gs:56	std_totp_write_be64	(s:ints, off:int, hi:int, lo:int)->ints	-
+std/crypto_extra.gs:67	std_totp_dt	(s:ints, tag_off:int)->int	-
 std/unicode_text.gs:8	std_cc_is_ctrl	(b:int)->int	-
 std/unicode_text.gs:11	std_cc_is_key_char	(b:int)->int	-
 std/unicode_text.gs:14	std_cc_is_digit	(c:int)->int	-
@@ -2621,27 +2621,27 @@ std/url_uri.gs:205	std_url_finalize	(s:ints, off:int, len:int)->ints	-
 std/url_uri.gs:218	std_url_parse_run	(s:ints, off:int, len:int, allow_userinfo:int)->ints	-
 std/url_uri.gs:232	urlq_hex_val	(c: int)->int	-
 std/url_uri.gs:234	urlq_len_ok	(n: int)->int	-
-std/validate.gs:15	std_val_is_hex_any	(ch:int)->int	-
-std/validate.gs:18	std_val_is_sha256_len	(len:int)->int	-
-std/validate.gs:21	std_val_is_hex32_prefix_len	(len:int)->int	-
-std/validate.gs:24	std_val_is_u64_len_ok	(len:int)->int	-
-std/validate.gs:27	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int)->int	-
-std/validate.gs:31	std_val_is_pos_int_head	(ch:int, len:int)->int	-
-std/validate.gs:34	std_val_is_slug_char	(ch:int)->int	-
-std/validate.gs:37	std_val_eq_enum3	(v:int, a:int, b:int, c:int)->int	-
-std/validate.gs:42	std_val_init	(s:ints)->ints	-
-std/validate.gs:46	std_val_ok_end	(s:ints, len:int)->ints	-
-std/validate.gs:49	std_val_hex_step	(s:ints, i:int, off:int)->ints	-
-std/validate.gs:53	std_val_sha256_hex_run	(s:ints, off:int, len:int)->ints	-
-std/validate.gs:59	std_val_hex32_prefix_run	(s:ints, off:int, len:int)->ints	-
-std/validate.gs:66	std_val_u64_max_digit	(i:int)->int	-
-std/validate.gs:74	std_val_u64_step	(s:ints, i:int, off:int, len:int)->ints	-
-std/validate.gs:97	std_val_pack16_i32	(lo16:int, hi16:int)->int	-
-std/validate.gs:100	std_val_u64_pack	(s:ints, len:int)->ints	-
-std/validate.gs:105	std_val_u64_run	(s:ints, off:int, len:int)->ints	-
-std/validate.gs:113	std_val_pos_int_run	(s:ints, off:int, len:int)->ints	-
-std/validate.gs:119	std_val_slug_step	(s:ints, i:int, off:int, len:int)->ints	-
-std/validate.gs:126	std_val_slug_run	(s:ints, off:int, len:int)->ints	-
+std/codec_json.gs:15	std_val_is_hex_any	(ch:int)->int	-
+std/codec_json.gs:18	std_val_is_sha256_len	(len:int)->int	-
+std/codec_json.gs:21	std_val_is_hex32_prefix_len	(len:int)->int	-
+std/codec_json.gs:24	std_val_is_u64_len_ok	(len:int)->int	-
+std/codec_json.gs:27	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int)->int	-
+std/codec_json.gs:31	std_val_is_pos_int_head	(ch:int, len:int)->int	-
+std/codec_json.gs:34	std_val_is_slug_char	(ch:int)->int	-
+std/codec_json.gs:37	std_val_eq_enum3	(v:int, a:int, b:int, c:int)->int	-
+std/codec_json.gs:42	std_val_init	(s:ints)->ints	-
+std/codec_json.gs:46	std_val_ok_end	(s:ints, len:int)->ints	-
+std/codec_json.gs:49	std_val_hex_step	(s:ints, i:int, off:int)->ints	-
+std/codec_json.gs:53	std_val_sha256_hex_run	(s:ints, off:int, len:int)->ints	-
+std/codec_json.gs:59	std_val_hex32_prefix_run	(s:ints, off:int, len:int)->ints	-
+std/codec_json.gs:66	std_val_u64_max_digit	(i:int)->int	-
+std/codec_json.gs:74	std_val_u64_step	(s:ints, i:int, off:int, len:int)->ints	-
+std/codec_json.gs:97	std_val_pack16_i32	(lo16:int, hi16:int)->int	-
+std/codec_json.gs:100	std_val_u64_pack	(s:ints, len:int)->ints	-
+std/codec_json.gs:105	std_val_u64_run	(s:ints, off:int, len:int)->ints	-
+std/codec_json.gs:113	std_val_pos_int_run	(s:ints, off:int, len:int)->ints	-
+std/codec_json.gs:119	std_val_slug_step	(s:ints, i:int, off:int, len:int)->ints	-
+std/codec_json.gs:126	std_val_slug_run	(s:ints, off:int, len:int)->ints	-
 std/wal.gs:10	std_wal_magic_u32	()->int	-
 std/wal.gs:11	std_wal_hdr_size	()->int	-
 std/wal.gs:12	std_wal_max_payload	()->int	-
@@ -2658,7 +2658,7 @@ std/wal.gs:99	std_wal_chain_step	(base_ptr:int, i:int, scr:int)->int	-
 std/wal.gs:115	std_wal_verify_chain	(base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scrat...)->int	-
 std/wal_frame.gs:5	wal_magic	()->int	-
 std/wire.gs:6	std_wire_padded_words	(byte_len:int)->int	-
-std/x25519.gs:6	std_x25519_valid_mode	(mode:int)->int	-
+std/crypto_extra.gs:6	std_x25519_valid_mode	(mode:int)->int	-
 tools/gs-arena/arena-parts/gs_arena_p01.gs:4	ub	(p:int, i:int)->int	-
 tools/gs-arena/arena-parts/gs_arena_p01.gs:5	wb	(p:int, i:int, v:int)->int	-
 tools/gs-arena/arena-parts/gs_arena_p01.gs:7	wr32	(p:int, i:int, v:int)->int	-

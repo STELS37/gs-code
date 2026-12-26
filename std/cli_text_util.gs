@@ -1,3 +1,7 @@
+// Consolidated pure-GS domain module: std/cli_text_util.gs
+// Members: std/args.gs, std/cli.gs, std/diff.gs, std/fmt.gs
+
+// === begin std/args.gs ===
 // std/args.gs — std/kit Layer 2 CLI parser: arg_has("--json"),
 // arg_str("--manifest", default), arg_i64("--runs", 10).
 // Pure-GS zero-libc; iterate(fn, n, acc, ctx).
@@ -97,3 +101,77 @@ fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> in
   p == 0 ? default_val :
   let v = k_parse_i64(p, 0, 24, scr) in
   k_get_u32_le(scr, 8 + (v & 0)) == 1 ? v : default_val;
+// === end std/args.gs ===
+
+// === begin std/cli.gs ===
+// Canonical GS Standard Library: std/cli (ABI v1)
+// Zero-alloc deterministic CLI flag/option/argument parsing contract primitives:
+// --key=val, --flag, -- terminator, duplicate/unknown/overflow rejection.
+import std/hdr_status
+import std/math
+
+fn std_cli_is_flag_char(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 95) ? 1 : 0;
+
+fn std_cli_argc_ok(argc:int) -> int =
+  (argc >= 0 && argc <= 128) ? 1 : 0;
+
+fn std_cli_arg_len_ok(len:int) -> int =
+  (len >= 0 && len <= 4096) ? 1 : 0;
+
+fn std_cli_seen_before(mask:int, bit:int) -> int =
+  (bit < 0 || bit >= 62) ? 1 : (((mask / (1 << bit)) % 2) != 0 ? 1 : 0);
+// === end std/cli.gs ===
+
+// === begin std/diff.gs ===
+// Canonical GS Standard Library: std/diff (ABI v1)
+// Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing.
+import std/math
+
+fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
+  (a_lines >= 0 && b_lines >= 0 && a_lines <= 256 && b_lines <= 256) ? 1 : 0;
+
+fn std_diff_edit_distance_from_lcs(a_lines:int, b_lines:int, lcs_len:int) -> int =
+  (a_lines >= lcs_len && b_lines >= lcs_len && lcs_len >= 0) ? ((a_lines - lcs_len) + (b_lines - lcs_len)) : -1;
+
+fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
+  (a_lines == b_lines && lcs_len == a_lines && a_lines >= 0) ? 1 : 0;
+// === end std/diff.gs ===
+
+// === begin std/fmt.gs ===
+// Canonical GS Standard Library: std/fmt (ABI v1)
+// Deterministic integer/hex/base/padding/escaping/format primitives
+// compatible with zero-libc native ELF64 compilation.
+import std/math
+
+fn std_fmt_hex_nibble(n:int) -> int =
+  n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (87 + n) : (0 - 1));
+
+fn std_fmt_hex_nibble_upper(n:int) -> int =
+  n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (55 + n) : (0 - 1));
+
+fn std_fmt_dec_digit_at(val:int, pow10:int) -> int =
+  pow10 > 0 ? (48 + ((std_abs(val) / pow10) % 10)) : (0 - 1);
+
+fn std_fmt_pad_width(content_len:int, target_width:int) -> int =
+  target_width > content_len ? (target_width - std_max(0, content_len)) : 0;
+
+fn std_fmt_needs_json_escape(ch:int) -> int =
+  ch == 34 || ch == 92 || (ch >= 0 && ch < 32) ? 1 : 0;
+
+fn std_fmt_escape_len(ch:int) -> int =
+  ch == 34 || ch == 92 || ch == 8 || ch == 9 || ch == 10 || ch == 12 || ch == 13 ? 2 :
+  ((ch >= 0 && ch < 32) ? 6 : 1);
+
+fn std_fmt_csv_needs_quote(ch:int) -> int =
+  ch == 44 || ch == 34 || ch == 10 || ch == 13 ? 1 : 0;
+
+fn std_fmt_base64_padded_len(raw_len:int) -> int =
+  raw_len <= 0 ? 0 : (((raw_len + 2) / 3) * 4);
+
+fn std_fmt_hex_byte_len(raw_len:int) -> int =
+  raw_len <= 0 ? 0 : (raw_len * 2);
+
+fn std_fmt_base_valid(base:int) -> int =
+  base >= 2 && base <= 36 ? 1 : 0;
+// === end std/fmt.gs ===

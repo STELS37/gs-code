@@ -6165,7 +6165,7 @@ effect(stdin, stdout) fn effect_main(buf: ints) -> ints =
 
 selfhost-pure-gs/gates/effect-seccomp/effect_seccomp_plan.gs	2299	cd4d03a860a33ae71571e12afd63536d8edd75bbfc8d68b6f53340d2adc21bc4
 // Pure-GS Unified 4f712df7 Effect -> seccomp-BPF Planner (C-FREEZE: zero C).
-// Synced with std/proc.gs, std/os-fs.gs, std/net_wire_hdrs.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
+// Synced with std/proc.gs, std/fs_path_archive.gs, std/net_wire_hdrs.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
 //   EF_TIME=8, EF_FS_RO=16, EF_FS_RW=32, EF_NET_TCP=64, EF_MEM=128, EF_PROC=256 (valid subset of 504).
 // Error codes:
 //   -101: undeclared syscall requested
@@ -6388,7 +6388,7 @@ fn proc_e2e(x:int) effect(proc) -> int =
 
 selfhost-pure-gs/gates/effect-seccomp/seccomp_bpf_emit.gs	5068	a4bb91ea1079bc5e5c87e0b70f888872cdb26a036a3594e5c61217129843458d
 // Pure-GS Unified 4f712df7 Classic seccomp-BPF Bytecode Emitter (C-FREEZE: zero C).
-// Synced with std/proc.gs, std/os-fs.gs, std/net_wire_hdrs.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
+// Synced with std/proc.gs, std/fs_path_archive.gs, std/net_wire_hdrs.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
 //   - Closed effect lattice mask subset of 504 (EF_TIME=8, EF_FS_RO=16, EF_FS_RW=32,
 //     EF_NET_TCP=64, EF_MEM=128, EF_PROC=256)
 //   - openat(257): mandatory O_NOFOLLOW (0x20000); fs_ro-only requires (flags & 0x20643) == 0x20000
@@ -21144,9 +21144,9 @@ selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.gs	5966	2ba16b71f0
 // selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.gs
 // Standalone end-to-end pure-GS zero-libc gate composing:
 //   - std/crypto_kdf_mac.gs        (RFC 5869 HKDF-SHA256 key derivation)
-//   - std/jwt_compact.gs (RFC 7519/7515 HS256 compact JWT verify, alg=none rejected)
+//   - std/crypto_extra.gs (RFC 7519/7515 HS256 compact JWT verify, alg=none rejected)
 //   - std/crypto_kdf_mac.gs        (RFC 2104 HMAC-SHA256 webhook signature + constant-time eq)
-//   - std/json.gs        (strict RFC 8259 streaming validator for JWT & webhook JSON)
+//   - std/codec_json.gs        (strict RFC 8259 streaming validator for JWT & webhook JSON)
 //
 // Single-region ABI: --regions 1 --scalars 0 --geo 4096,0,0,0,0,0,0,0 --region-result
 //

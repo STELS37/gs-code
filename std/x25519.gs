@@ -1,7 +1,0 @@
-// Canonical GS Standard Library: std/x25519 (ABI v1)
-// Scalar contract facade matching selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs (RFC 7748).
-import std/hdr_status
-import std/sha256
-
-fn std_x25519_valid_mode(mode:int) -> int =
-  (mode == 0 || mode == 1) ? 1 : 0;

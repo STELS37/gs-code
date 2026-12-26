@@ -1,7 +1,0 @@
-// Canonical GS Standard Library: std/scram (ABI v1)
-// Scalar contract facade matching src/stdlib/scram.gs (RFC 5802/7677).
-import std/hdr_status
-import std/sha256
-
-fn std_scram_valid_phase(p:int) -> int =
-  (p >= 1 && p <= 4) ? 1 : 0;
