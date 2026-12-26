@@ -616,7 +616,7 @@ case "$CMD" in
     exec_target "$ROOT/tools/gs-arena/gs_arena.elf" "$@"
     ;;
   dedup)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_std_dedup_check.elf" "$@"
+    exec_target "$ROOT/tools/gs-std-dedup/gs_std_dedup.elf" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
@@ -781,7 +781,13 @@ case "$CMD" in
   handoff)
     case "${1:-}" in
       next|claim|release|add-idea|check|gc-locks|done|--selftest)
-        exec_target "$ROOT/tools/gs-canon/gs_continuation.elf" "$@"
+        CONT_CACHE="${TMPDIR:-/tmp}/gs-cont-cache"
+        mkdir -p "$CONT_CACHE"
+        CONT_BIN="$CONT_CACHE/gs_continuation.elf"
+        if [ ! -x "$CONT_BIN" ] || [ "$ROOT/tools/gs-canon/gs_continuation.gs" -nt "$CONT_BIN" ]; then
+          "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_continuation.gs" "$CONT_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+        fi
+        exec_target "$CONT_BIN" "$@"
         ;;
       *)
         exec_target "$SCRIPTS_DIR/gs-impact-engine.py" handoff "$@"
