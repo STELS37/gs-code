@@ -314,7 +314,8 @@ effect(mmap) fn gh_is_auth_hdr(p:int, l:int) -> int =
 
 // Route matchers: 99=/actuator/health, 98=/api/server-ops/principal,
 // 2=/slt-api/..., 1=/api/v1/ai-managers, 3=/api/v1/server-ops,
-// 15=/api/v1/corporate-finance, 20=/api/user/loginBy..., 50=/api/transport-edm/sign, 0=unknown
+// 15=/api/v1/corporate-finance, 20=/api/user/loginBy...,
+// 25=/api/notification/..., 50=/api/transport-edm/sign, 0=unknown
 effect(mmap) fn gh_match_route(p:int, l:int) -> int =
   (l >= 16 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 99 &&
    gh_ub(p, 10) == 104 && gh_ub(p, 15) == 104) ? 99 :
@@ -323,6 +324,9 @@ effect(mmap) fn gh_match_route(p:int, l:int) -> int =
   (l >= 9 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 115 && gh_ub(p, 2) == 108 &&
    gh_ub(p, 3) == 116 && gh_ub(p, 4) == 45 && gh_ub(p, 5) == 97 &&
    gh_ub(p, 6) == 112 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 47) ? 2 :
+  (l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 110 &&
+   gh_ub(p, 6) == 111 && gh_ub(p, 7) == 116 && gh_ub(p, 8) == 105 &&
+   gh_ub(p, 9) == 102 && gh_ub(p, 17) == 47) ? 25 :
   (l >= 17 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 117 && gh_ub(p, 10) == 108 &&
    gh_ub(p, 11) == 111 && gh_ub(p, 12) == 103) ? 20 :
   (l >= 19 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 &&
@@ -334,6 +338,19 @@ effect(mmap) fn gh_match_route(p:int, l:int) -> int =
   (l >= 23 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 116 && gh_ub(p, 14) == 45 &&
    gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
   0;
+
+// Multi-upstream dispatch table:
+// st+40 = default/main, st+48 = corporate-finance (15),
+// st+56 = identity/auth (20), st+128 = notification (25)
+effect(mmap) fn gh_route_upstream_port(rid:int, st:int) -> int =
+  let dflt = gh_g64_le(st, 40) in
+  let p_fin = gh_g64_le(st, 48) in
+  let p_id = gh_g64_le(st, 56) in
+  let p_notif = gh_g64_le(st, 128) in
+  rid == 15 ? (p_fin > 0 ? p_fin : dflt) :
+  rid == 20 ? (p_id > 0 ? p_id : dflt) :
+  rid == 25 ? (p_notif > 0 ? p_notif : dflt) :
+  dflt;
 
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
   gh_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
@@ -495,7 +512,7 @@ fn gh_handle_conn(cfd:int, mem:int) -> int =
     let rid = gh_match_route(path, plen) in
     let is_rw = rid == 2 ? 1 : 0 in
     let sec_len = gh_g64_le(st, 32) in
-    let up_port = gh_g64_le(st, 40) in
+    let up_port = gh_route_upstream_port(rid, st) in
     let has_jwt = gh_g64_le(st, 112) in
     let jwt_len = gh_g64_le(st, 120) in
     let jwt_ok = has_jwt == 1 ? gh_verify_jwt_hs256(mem + 33792, jwt_len, sec, sec_len, mem) : 0 in
@@ -583,7 +600,7 @@ effect(mmap) fn gh_is_selftest_arg(p:int) -> int =
 
 // Usage:
 //   slteshka_gateway_http.elf --selftest
-//   slteshka_gateway_http.elf <port> <max_req> <jwt_secret> [upstream_port]
+//   slteshka_gateway_http.elf <port> <max_req> <jwt_secret> [up0_default] [up1_fin] [up2_identity] [up3_notif]
 effect(net_tcp, openat, read, write, close, mmap, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
@@ -600,10 +617,13 @@ fn main() -> int =
     let max_req = argc >= 3 ? gh_parse_int(cli_argv_ptr(2), 8) : 12 in
     let sp = argc >= 4 ? cli_argv_ptr(3) : sec in
     let sl = argc >= 4 ? gh_cstr_len(sp) : 0 in
-    let up_port = argc >= 5 ? gh_parse_int(cli_argv_ptr(4), 6) : 0 in
+    let up0 = argc >= 5 ? gh_parse_int(cli_argv_ptr(4), 6) : 0 in
+    let up1 = argc >= 6 ? gh_parse_int(cli_argv_ptr(5), 6) : 0 in
+    let up2 = argc >= 7 ? gh_parse_int(cli_argv_ptr(6), 6) : 0 in
+    let up3 = argc >= 8 ? gh_parse_int(cli_argv_ptr(7), 6) : 0 in
     let _cs = sl > 0 ? gh_copy(sec, sp, sl, cfg) : 0 in
     let _sl = gh_p64_le(st, 32, sl) in
-    let _up = gh_p64_le(st, 40, up_port) in
+    let _up = gh_p64_le(st, 40, up0) + gh_p64_le(st, 48, up1) + gh_p64_le(st, 56, up2) + gh_p64_le(st, 128, up3) in
     let rc = gh_serve(mem, port, max_req) in
     sys_exit(rc + ((_cs + _sl + _up) & 0))
   );
