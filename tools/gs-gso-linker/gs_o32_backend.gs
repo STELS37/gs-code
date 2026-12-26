@@ -361,9 +361,9 @@ fn parse_params_step(b:int, i:int) -> int =
             let fn_idx = rd64(b, 120) in
             let ent = 2097152 + fn_idx * 128 in
             let np = rd32(b, ent + 12) in
-            let _sp = np < 16 ? (
-              wr32(b, 2320000 + fn_idx * 128 + np * 4, p1) +
-              wr32(b, 2320000 + fn_idx * 128 + 64 + np * 4, plen) +
+            let _sp = np < 20 ? (
+              wr32(b, 2320000 + fn_idx * 256 + np * 4, p1) +
+              wr32(b, 2320000 + fn_idx * 256 + 128 + np * 4, plen) +
               wr32(b, ent + 12, np + 1)
             ) : 0 in
             let p2 = _sp != 999999999 ? skip_ws(b, e_id, lim) : e_id in
@@ -430,7 +430,7 @@ fn parse_fns_step(b:int, i:int) -> int =
           let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr32(b, ent + 76, 0) + wr64(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 2621440 + p3) == 40) ? (
-            let bp = iterate(parse_params_step, 32, sq(b, wr64(b, 64, p3 + 1) + wr64(b, 56, lim) + wr64(b, 224, 0))) in
+            let bp = iterate(parse_params_step, 64, sq(b, wr64(b, 64, p3 + 1) + wr64(b, 56, lim) + wr64(b, 224, 0))) in
             let p4 = rd64(bp, 64) in
             let p_eq = scan_beq(bp, p4, lim) in
             let pb = skip_ws(bp, p_eq + 1, lim) in
@@ -557,9 +557,9 @@ effect(mmap)
 fn init_param_var_step(b:int, i:int) -> int =
   let ent = 2097152 + rd64(b, 120) * 128 in
   let vo = 245760 + i * 16 in
-  let st = 2320000 + rd64(b, 120) * 128 in
+  let st = 2320000 + rd64(b, 120) * 256 in
   let po = rd32(b, st + i * 4) in
-  let pl = rd32(b, st + 64 + i * 4) in
+  let pl = rd32(b, st + 128 + i * 4) in
   sq(b, wr32(b, vo, po) + wr32(b, vo + 4, pl));
 
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
@@ -816,18 +816,6 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   h == 2671376033 ? -1004 : // sys_stat
   h == 415396119 ? -1266 : // sys_symlinkat
   h == 152195481 ? -1263 : // sys_unlinkat
-  h == 3421806369 ? -1288 : // sys_accept4
-  h == 3813692886 ? -38 : // buf_copy
-  h == 2426550408 ? -39 : // load_byte
-  h == 4220935441 ? -40 : // sys_write_byte
-  h == 2164754215 ? -1080 : // sys_chdir
-  h == 3011367776 ? -1091 : // sys_fchmod
-  h == 3124303777 ? -1079 : // sys_getcwd
-  h == 2109486810 ? -1083 : // sys_mkdir
-  h == 699948147 ? -1089 : // sys_readlink
-  h == 1699205161 ? -1084 : // sys_rmdir
-  h == 733664245 ? -1013 : // sys_rt_sigaction
-  h == 858801996 ? -1087 : // sys_unlink
   h == 1211073522 ? -1061 : // sys_wait4
   h == 2194446366 ? -1001 : // sys_write
   let ls = lookup_sym(b, p1, idlen) in
@@ -902,9 +890,6 @@ fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   sid == -34 ? emit_b5(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(b, 89, 91, 88, 72, 133, 192), 126, 16, 72, 133, 201, 120), 20, 72, 57, 217, 125, 15), 15, 182, 4, 8, 235, 16), 72, 199, 192, 111, 254, 255), 255, 235, 7, 72, 199, 192), 110, 254, 255, 255, 80) :
   sid == -35 ? emit_b4(emit_b6(b, 91, 88, 72, 57, 216, 72), 15, 76, 195, 80) :
   sid == -36 ? emit_b4(emit_b6(b, 91, 88, 72, 57, 216, 72), 15, 79, 195, 80) :
-  sid == -38 ? emit_b4(emit_b6(emit_b6(b, 89, 94, 95, 72, 137, 248), 72, 133, 201, 126, 3, 252), 243, 164, 80, 144) :
-  sid == -39 ? emit_b6(b, 88, 72, 15, 182, 0, 80) :
-  sid == -40 ? emit_b4(emit_b6(emit_b6(emit_b4(b, 89, 95, 81, 72), 137, 230, 186, 1, 0, 0), 0, 184, 1, 0, 0, 0), 15, 5, 89, 80) :
   emit_u8(emit_u32(emit_b3(emit_u32(emit_b4(b, 72, 139, 132, 36), (nargs >= 3 ? nargs - 3 : 0) * 8), 72, 129, 196), nargs * 8), 80);
 
 effect(mmap)
@@ -946,7 +931,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -37 ? emit_mmap_rw(b) : (
   (target_sid <= -1000 && target_sid > -2000) ? emit_sys_nr(b, 0 - 1000 - target_sid, nargs) : (
   target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
-  (target_sid <= -22 && target_sid >= -40) ? emit_ext_builtin(b, target_sid, nargs) : (
+  (target_sid <= -22 && target_sid >= -36) ? emit_ext_builtin(b, target_sid, nargs) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
@@ -1493,7 +1478,7 @@ fn save_param_step(b:int, i:int) -> int =
   i == 3 ? emit_b4(b, 72, 137, 77, disp) : (
   i == 4 ? emit_b4(b, 76, 137, 69, disp) : (
   i == 5 ? emit_b4(b, 76, 137, 77, disp) : (
-  i < 16 ? emit_u32(emit_b3(emit_b4(b, 72, 139, 69, 16 + (i - 6) * 8), 72, 137, 133), d32) : b
+  i < 20 ? emit_u32(emit_b3(emit_b4(b, 72, 139, 69, 16 + (i - 6) * 8), 72, 137, 133), d32) : b
   ))))));
 
 effect(mmap)
@@ -1689,152 +1674,6 @@ fn print_emit_summary(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int =
   let _w7 = sys_write(sq(1, _w6), b + 3000, p4 - 3000) in
   sq(0, sys_write(sq(1, _w7), "\n", 1));
 
-
-// Persistent content-addressed emit cache (.o32c) in free arena tail:
-//   3669952..3669999 : hash scratch (+0=base_off, +8=h, +16=c, +24=n_tail_base, +32=h_src, +40=c_src)
-//   3670016..3801151 : .o32c record buffer (64 B hdr + <=131072 B manifest.o32)
-effect(mmap)
-fn cas_mix_h(h:int, w:int) -> int =
-  (h ^ w) * 1099511628211;
-
-effect(mmap)
-fn cas_mix_c(c:int, w:int) -> int =
-  ((c * 1315423911) + w + 1) ^ ((c >> 17) & 140737488355327);
-
-effect(mmap)
-fn cas_hash_q_step(b:int, i:int) -> int =
-  let base_off = rd64(b, 3669952) in
-  let h = rd64(b, 3669960) in
-  let c = rd64(b, 3669968) in
-  let w = buf_u64(b, base_off + i * 8) in
-  sq(b, wr64(b, 3669960, cas_mix_h(h, w)) + wr64(b, 3669968, cas_mix_c(c, w)));
-
-effect(mmap)
-fn cas_hash_b_step(b:int, i:int) -> int =
-  let base_off = rd64(b, 3669976) in
-  let h = rd64(b, 3669960) in
-  let c = rd64(b, 3669968) in
-  let w = gb(b, base_off + i) in
-  sq(b, wr64(b, 3669960, cas_mix_h(h, w)) + wr64(b, 3669968, cas_mix_c(c, w)));
-
-effect(mmap)
-fn cas_hash_range(b:int, off:int, nbytes:int) -> int =
-  let nq = nbytes >> 3 in
-  let nb = nbytes & 7 in
-  let b1 = nq > 0 ? iterate(cas_hash_q_step, nq, sq(b, wr64(b, 3669952, off))) : b in
-  nb > 0 ? iterate(cas_hash_b_step, nb, sq(b1, wr64(b1, 3669976, off + (nq << 3)))) : b1;
-
-effect(mmap)
-fn cas_hash_mod_step(b:int, i:int) -> int =
-  let h = rd64(b, 3669960) in
-  let c = rd64(b, 3669968) in
-  let me = rd64(b, 720896 + i * 8) in
-  sq(b, wr64(b, 3669960, cas_mix_h(h, me)) + wr64(b, 3669968, cas_mix_c(c, me)));
-
-effect(mmap)
-fn cas_compute_src_key(b:int, n_mods:int, src_len:int) -> int =
-  let h0 = cas_mix_h(cas_mix_h(1127363407, n_mods), src_len) in
-  let c0 = cas_mix_c(cas_mix_c(1, n_mods), src_len) in
-  let b1 = sq(b, wr64(b, 3669960, h0) + wr64(b, 3669968, c0)) in
-  let b2 = n_mods > 0 ? iterate(cas_hash_mod_step, n_mods, b1) : b1 in
-  let b3 = src_len > 0 ? cas_hash_range(b2, 2621440, src_len) : b2 in
-  sq(b3, wr64(b3, 3669984, rd64(b3, 3669960)) + wr64(b3, 3669992, rd64(b3, 3669968)));
-
-effect(mmap)
-fn cas_hex_step(b:int, i:int) -> int =
-  let dst = rd64(b, 3669952) in
-  let v = rd64(b, 3669960) in
-  let nib = (v >> (60 - i * 4)) & 15 in
-  let ch = nib < 10 ? (48 + nib) : (87 + nib) in
-  sq(b, sb(b, dst + i, ch));
-
-effect(mmap)
-fn build_cas_path(b:int, h_src:int) -> int =
-  let clen = rd64(b, 96) in
-  let b1 = memcpy_buf(b, 5120, 4096, clen) in
-  let _p =
-    sb(b1, 5120 + clen + 0, 47) +
-    sb(b1, 5120 + clen + 1, 99) +
-    sb(b1, 5120 + clen + 2, 95) +
-    wr64(b1, 3669952, 5120 + clen + 3) +
-    wr64(b1, 3669960, h_src) in
-  let b2 = iterate(cas_hex_step, 16, sq(b1, _p)) in
-  let _t =
-    sb(b2, 5120 + clen + 19, 46) +
-    sb(b2, 5120 + clen + 20, 111) +
-    sb(b2, 5120 + clen + 21, 51) +
-    sb(b2, 5120 + clen + 22, 50) +
-    sb(b2, 5120 + clen + 23, 99) +
-    sb(b2, 5120 + clen + 24, 0) in
-  sq(b2, _t);
-
-effect(mmap)
-fn cas_record_chk(b:int, man_len:int) -> int =
-  let b1 = sq(b, wr64(b, 3669960, 1127363407) + wr64(b, 3669968, 1)) in
-  let b2 = cas_hash_range(b1, 3670016, 56) in
-  let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
-  rd64(b3, 3669960) ^ rd64(b3, 3669968);
-
-effect(mmap, openat, read, write, close)
-fn cas_try_hit(b:int, h_src:int, c_src:int) -> int =
-  let b1 = build_cas_path(b, h_src) in
-  let rd = read_nofollow(b1, 5120, 3670016, 131136) in
-  rd < 64 ? 0 : (
-    let magic = rd32(b1, 3670016) in
-    let ver = rd32(b1, 3670020) in
-    let sh = rd64(b1, 3670024) in
-    let sc = rd64(b1, 3670032) in
-    let man_len = rd64(b1, 3670064) in
-    let stored_chk = rd64(b1, 3670072) in
-    (magic != 1127363407 || ver != 1 || sh != h_src || sc != c_src || man_len < 0 || man_len > 131072 || (64 + man_len) != rd) ? 0 : (
-      let got_chk = cas_record_chk(b1, man_len) in
-      got_chk != stored_chk ? 0 : (
-        let b2 = man_len > 0 ? memcpy_buf(b1, 393216, 3670080, man_len) : b1 in
-        let b3 = build_manifest_path(b2) in
-        let wrm = write_nofollow(b3, 5120, 393216, man_len, 420) in
-        wrm < 0 ? 0 : 1
-      )
-    )
-  );
-
-effect(mmap, openat, write, close)
-fn cas_store(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int =
-  (man_len < 0 || man_len > 131072) ? 0 : (
-    let _h =
-      wr32(b, 3670016, 1127363407) +
-      wr32(b, 3670020, 1) +
-      wr64(b, 3670024, h_src) +
-      wr64(b, 3670032, c_src) +
-      wr64(b, 3670040, nfns) +
-      wr64(b, 3670048, nrel) +
-      wr64(b, 3670056, nbytes) +
-      wr64(b, 3670064, man_len) in
-    let b1 = man_len > 0 ? memcpy_buf(sq(b, _h), 3670080, 393216, man_len) : sq(b, _h) in
-    let chk = cas_record_chk(b1, man_len) in
-    let b2 = build_cas_path(sq(b1, wr64(b1, 3670072, chk)), h_src) in
-    let _w = write_nofollow(b2, 5120, 3670016, 64 + man_len, 420) in
-    _w >= 0 ? 1 : 0
-  );
-
-effect(mmap, write, clock_gettime)
-fn print_emit_summary_cas(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int =
-  let t1 = now_us(b) in
-  let dt = t1 >= t0 ? (t1 - t0) : 0 in
-  let _w0 = sys_write(1, "O32_EMIT fns=", 13) in
-  let p1 = append_dec(b, 3000, nfns) in
-  let _w1 = sys_write(sq(1, _w0), b + 3000, p1 - 3000) in
-  let _w2 = sys_write(sq(1, _w1), " relocs=", 8) in
-  let p2 = append_dec(b, 3000, nrel) in
-  let _w3 = sys_write(sq(1, _w2), b + 3000, p2 - 3000) in
-  let _w4 = sys_write(sq(1, _w3), " bytes=", 7) in
-  let p3 = append_dec(b, 3000, nbytes) in
-  let _w5 = sys_write(sq(1, _w4), b + 3000, p3 - 3000) in
-  let _w6 = sys_write(sq(1, _w5), " emit_us=", 9) in
-  let p4 = append_dec(b, 3000, dt) in
-  let _w7 = sys_write(sq(1, _w6), b + 3000, p4 - 3000) in
-  let _w8 = is_hit == 1 ? sys_write(sq(1, _w7), " cache=hit\n", 11) : sys_write(sq(1, _w7), " cache=miss\n", 12) in
-  sq(0, _w8);
-
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let t0 = now_us(b) in
@@ -1859,40 +1698,29 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
     sq(2, sys_write(1, "O32_EMIT_ERR=MOD_IO\n", 20))
   ) : (
     let src_len = rd64(b2, 56) in
-    let bh = cas_compute_src_key(b2, n_mods, src_len) in
-    let h_src = rd64(bh, 3669984) in
-    let c_src = rd64(bh, 3669992) in
-    let hit = is_lib == 0 ? cas_try_hit(bh, h_src, c_src) : 0 in
-    hit == 1 ? (
-      print_emit_summary_cas(bh, rd64(bh, 3670040), rd64(bh, 3670048), rd64(bh, 3670056), rd64(bh, 160), 1)
+    let b3 = iterate(parse_fns_step, 4096, sq(b2, wr64(b2, 176, 0) + wr64(b2, 168, src_len))) in
+    let nfns = rd64(b3, 48) in
+    let main_idx = rd64(b3, 208) in
+    (nfns <= 0 || (is_lib == 0 && main_idx < 0)) ? (
+      sq(3, sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28))
     ) : (
-      let b3 = iterate(parse_fns_step, 4096, sq(bh, wr64(bh, 176, 0) + wr64(bh, 168, src_len))) in
-      let nfns = rd64(b3, 48) in
-      let main_idx = rd64(b3, 208) in
-      (nfns <= 0 || main_idx < 0) ? (
-        sq(3, sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28))
+      let b3z = iterate(sym_zero_step, 2048, b3) in
+      let b4 = iterate(assign_sym_step, nfns, b3z) in
+      let b5 = iterate(emit_fn_ordered_step, nfns, b4) in
+      let err = rd64(b5, 72) in
+      err != 0 ? (
+        sq(err, sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21))
       ) : (
-        let b3z = iterate(sym_zero_step, 2048, b3) in
-        let b4 = iterate(assign_sym_step, nfns, b3z) in
-        let b5 = iterate(emit_fn_ordered_step, nfns, b4) in
-        let err = rd64(b5, 72) in
-        err != 0 ? (
-          sq(err, sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21))
-        ) : (
-          let b5f = flush_mod_slab(b5, rd64(b5, 720008)) in
-          let b5s = build_slabs_man_path(b5f) in
-          let sm_len = rd64(b5s, 720024) in
-          let _ws = sm_len > 0 ? write_nofollow(b5s, 5120, 983040, sm_len, 420) : 0 in
-          let b6 = build_manifest_path(sq(b5s, _ws)) in
-          let man_len = rd64(b6, 112) in
-          let wrm = write_nofollow(b6, 5120, 393216, man_len, 420) in
-          wrm < 0 ? (
-            sq(4, sys_write(1, "O32_EMIT_ERR=MANIFEST_IO\n", 25))
-          ) : (
-            let _cs = is_lib == 0 ? cas_store(b6, h_src, c_src, nfns, rd64(b6, 80), rd64(b6, 88), man_len) : 0 in
-            print_emit_summary_cas(sq(b6, _cs), nfns, rd64(b6, 80), rd64(b6, 88), rd64(b6, 160), 0)
-          )
-        )
+        let b5f = flush_mod_slab(b5, rd64(b5, 720008)) in
+        let b5s = build_slabs_man_path(b5f) in
+        let sm_len = rd64(b5s, 720024) in
+        let _ws = sm_len > 0 ? write_nofollow(b5s, 5120, 983040, sm_len, 420) : 0 in
+        let b6 = build_manifest_path(sq(b5s, _ws)) in
+        let man_len = rd64(b6, 112) in
+        let wrm = write_nofollow(b6, 5120, 393216, man_len, 420) in
+        wrm < 0 ? (
+          sq(4, sys_write(1, "O32_EMIT_ERR=MANIFEST_IO\n", 25))
+        ) : print_emit_summary(b6, nfns, rd64(b6, 80), rd64(b6, 88), rd64(b6, 160))
       )
     )
   );
