@@ -252,6 +252,14 @@ fn cng_0(b:int) -> int = cn_0(b) + cn_1(b) + cn_2(b) + cn_3(b) + cn_4(b) + cn_5(
 fn cng_1(b:int) -> int = cn_16(b) + cn_17(b) + cn_18(b) + cn_19(b) + cn_20(b) + cn_21(b) + cn_22(b) + cn_23(b) + cn_24(b) + cn_25(b) + cn_26(b) + cn_27(b) + cn_28(b) + cn_29(b) + cn_30(b) + cn_31(b);
 fn cng_2(b:int) -> int = cn_32(b) + cn_33(b) + cn_34(b) + cn_35(b) + cn_36(b) + cn_37(b) + cn_38(b) + cn_39(b) + cn_40(b) + cn_41(b) + cn_42(b) + cn_43(b) + cn_44(b) + cn_45(b) + cn_46(b) + cn_47(b);
 fn cng_3(b:int) -> int = cn_48(b) + cn_49(b) + cn_50(b) + cn_51(b) + cn_52(b) + cn_53(b) + cn_54(b) + cn_55(b);
+fn imp_0(b:int) -> int = st8(b, 395264, 46) + st8(b, 395265, 103) + st8(b, 395266, 115) + st8(b, 395267, 45) + st8(b, 395268, 99) + st8(b, 395269, 97) + st8(b, 395270, 99) + st8(b, 395271, 104) + st8(b, 395272, 101) + st8(b, 395273, 47) + st8(b, 395274, 99) + st8(b, 395275, 97) + st8(b, 395276, 115) + st8(b, 395277, 47) + st8(b, 395278, 103) + st8(b, 395279, 115) + st8(b, 395280, 95) + st8(b, 395281, 115) + st8(b, 395282, 121) + st8(b, 395283, 109) + st8(b, 395284, 95) + st8(b, 395285, 105) + st8(b, 395286, 109) + st8(b, 395287, 112);
+fn imp_1(b:int) -> int = st8(b, 395288, 97) + st8(b, 395289, 99) + st8(b, 395290, 116) + st8(b, 395291, 46) + st8(b, 395292, 101) + st8(b, 395293, 108) + st8(b, 395294, 102) + st8(b, 395295, 0);
+fn imp_2(b:int) -> int = st8(b, 395296, 45) + st8(b, 395297, 45) + st8(b, 395298, 106) + st8(b, 395299, 115) + st8(b, 395300, 111) + st8(b, 395301, 110) + st8(b, 395302, 0);
+fn imp_3(b:int) -> int = st8(b, 395303, 103) + st8(b, 395304, 115) + st8(b, 395305, 95) + st8(b, 395306, 115) + st8(b, 395307, 121) + st8(b, 395308, 109) + st8(b, 395309, 95) + st8(b, 395310, 105) + st8(b, 395311, 109) + st8(b, 395312, 112) + st8(b, 395313, 97) + st8(b, 395314, 99) + st8(b, 395315, 116) + st8(b, 395316, 46) + st8(b, 395317, 101) + st8(b, 395318, 108) + st8(b, 395319, 102) + st8(b, 395320, 32) + st8(b, 395321, 110) + st8(b, 395322, 111) + st8(b, 395323, 116) + st8(b, 395324, 32) + st8(b, 395325, 98) + st8(b, 395326, 117);
+fn imp_4(b:int) -> int = st8(b, 395327, 105) + st8(b, 395328, 108) + st8(b, 395329, 116) + st8(b, 395330, 32) + st8(b, 395331, 40) + st8(b, 395332, 114) + st8(b, 395333, 117) + st8(b, 395334, 110) + st8(b, 395335, 32) + st8(b, 395336, 115) + st8(b, 395337, 99) + st8(b, 395338, 114) + st8(b, 395339, 105) + st8(b, 395340, 112) + st8(b, 395341, 116) + st8(b, 395342, 115) + st8(b, 395343, 47) + st8(b, 395344, 103) + st8(b, 395345, 115) + st8(b, 395346, 32) + st8(b, 395347, 113) + st8(b, 395348, 117) + st8(b, 395349, 101) + st8(b, 395350, 114);
+fn imp_5(b:int) -> int = st8(b, 395351, 121) + st8(b, 395352, 32) + st8(b, 395353, 111) + st8(b, 395354, 110) + st8(b, 395355, 99) + st8(b, 395356, 101) + st8(b, 395357, 41) + st8(b, 395358, 0);
+fn imp_6(b:int) -> int = st8(b, 395359, 102) + st8(b, 395360, 105) + st8(b, 395361, 108) + st8(b, 395362, 101) + st8(b, 395363, 32) + st8(b, 395364, 110) + st8(b, 395365, 111) + st8(b, 395366, 116) + st8(b, 395367, 32) + st8(b, 395368, 102) + st8(b, 395369, 111) + st8(b, 395370, 117) + st8(b, 395371, 110) + st8(b, 395372, 100) + st8(b, 395373, 0);
+fn init_impact_pool(b:int) -> int = imp_0(b) + imp_1(b) + imp_2(b) + imp_3(b) + imp_4(b) + imp_5(b) + imp_6(b);
 fn init_canon_pool(b:int) -> int = cng_0(b) + cng_1(b) + cng_2(b) + cng_3(b);
 
 
@@ -572,7 +580,7 @@ effect(read) fn step_cap_read(b:int, i:int) -> int =
       r <= 0 ? ss(b, 52, 1) : ss(b, 51, tot + r)
     )
   ) in b;
-effect(read, write, close, proc, exit_group) fn run_sh_argv(b:int) -> int =
+effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:int) -> int =
   let z0 = wr64(b, 10240, 0) + wr64(b, 10336, 0) in
   let pr = z0 != 999999999 ? fx_pipe2(b + 10240, 524288) : (0 - 1) in
   pr < 0 ? (0 - 1) :
@@ -584,7 +592,7 @@ effect(read, write, close, proc, exit_group) fn run_sh_argv(b:int) -> int =
     let d1 = c0 != 999999999 ? fx_dup2(fd1, 1) : 0 in
     let d2 = d1 != 999999999 ? fx_dup2(fd1, 2) : 0 in
     let c1 = d2 != 999999999 ? fx_close(fd1) : 0 in
-    let ex = c1 != 999999999 ? fx_execve(b + 2881, b + 10272, b + 10336) : 0 in
+    let ex = c1 != 999999999 ? fx_execve(b + prog_off, b + 10272, b + 10336) : 0 in
     ex != 999999999 ? fx_exit(127) : fx_exit(127)
   ) :
   let cp = fx_close(fd1) in
@@ -596,6 +604,8 @@ effect(read, write, close, proc, exit_group) fn run_sh_argv(b:int) -> int =
   let st = rd32(b, 10256) in
   let z2 = wr != 999999999 ? ss(b, 53, tot) : 0 in
   z2 != 999999999 ? ((st >> 8) & 255) : (0 - 1);
+effect(read, write, close, proc, exit_group) fn run_sh_argv(b:int) -> int =
+  run_exec_argv(b, 2881);
 
 // read_file_rel(rel, alt) -> 0 ok / -1 fail; length in slot 54
 effect(read) fn step_rf_read(b:int, i:int) -> int =
@@ -750,6 +760,25 @@ fn step_trim_r(b:int, i:int) -> int =
   let z = (ln == 0 || is_ws(ld8(b, s + ln - 1)) == 0) ? 0 : ss(b, 91, ln - 1) in
   b;
 
+effect(openat, read, write, close, proc, exit_group) fn run_impact_query(b:int, av:int, alen:int) -> int =
+  (av < 0 || ld8(b, av) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
+  let fv = find_key(b, av, alen, 371, 4) in
+  let fok = fv >= 0 ? ext_jstr(b, fv, 10752, 256) : 0 in
+  let sv = fok == 1 ? find_key(b, av, alen, 376, 6) : (0 - 1) in
+  let sok = sv >= 0 ? ext_jstr(b, sv, 11008, 128) : 0 in
+  (fok == 0 || sok == 0) ? send_error(b, 1, 180, 6, 215, 14) :
+  is_valid_qfile(b, 10752) == 0 ? send_error(b, 1, 180, 6, 230, 17) :
+  is_valid_sym(b, 11008) == 0 ? send_error(b, 1, 180, 6, 248, 19) :
+  file_size_rel(b, 10752) < 0 ? send_tool_text(b, 395359, 14, 1) :
+  file_size_rel(b, 395264) < 0 ? send_tool_text(b, 395303, 55, 1) :
+  let z0 = wr64(b, 10272, b + 395264) in
+  let z1 = z0 != 999999999 ? wr64(b, 10272 + 8, b + 10752) : 0 in
+  let z2 = z1 != 999999999 ? wr64(b, 10272 + 16, b + 11008) : 0 in
+  let z3 = z2 != 999999999 ? wr64(b, 10272 + 24, b + 395296) : 0 in
+  let z4 = z3 != 999999999 ? wr64(b, 10272 + 32, 0) : 0 in
+  let rc = z4 != 999999999 ? run_exec_argv(b, 395264) : (0 - 1) in
+  send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
+
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
   (pv < 0 || ld8(b, pv) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
@@ -789,17 +818,7 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
     send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0)
   ) :
   s_eq(b, 10608, 2504) == 1 ? (
-    (av < 0 || ld8(b, av) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
-    let fv = find_key(b, av, alen, 371, 4) in
-    let fok = fv >= 0 ? ext_jstr(b, fv, 10752, 256) : 0 in
-    let sv = fok == 1 ? find_key(b, av, alen, 376, 6) : (0 - 1) in
-    let sok = sv >= 0 ? ext_jstr(b, sv, 11008, 128) : 0 in
-    (fok == 0 || sok == 0) ? send_error(b, 1, 180, 6, 215, 14) :
-    is_valid_qfile(b, 10752) == 0 ? send_error(b, 1, 180, 6, 230, 17) :
-    is_valid_sym(b, 11008) == 0 ? send_error(b, 1, 180, 6, 248, 19) :
-    let z = wr64(b, 10272, b + 2881) + wr64(b, 10272 + 8, b + 2938) + wr64(b, 10272 + 16, b + 10752) + wr64(b, 10272 + 24, b + 11008) + wr64(b, 10272 + 32, 0) in
-    let rc = z != 999999999 ? run_sh_argv(b) : (0 - 1) in
-    send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0)
+    run_impact_query(b, av, alen)
   ) :
   s_eq(b, 10608, 2520) == 1 ? (
     (av < 0 || ld8(b, av) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
@@ -825,17 +844,7 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 394235) == 1 ? send_tool_text(b, 394259, 56, 0) :
   s_eq(b, 10608, 394252) == 1 ? send_tool_text(b, 394316, 41, 0) :
   s_eq(b, 10608, 394246) == 1 ? (
-    (av < 0 || ld8(b, av) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
-    let fv = find_key(b, av, alen, 371, 4) in
-    let fok = fv >= 0 ? ext_jstr(b, fv, 10752, 256) : 0 in
-    let sv = fok == 1 ? find_key(b, av, alen, 376, 6) : (0 - 1) in
-    let sok = sv >= 0 ? ext_jstr(b, sv, 11008, 128) : 0 in
-    (fok == 0 || sok == 0) ? send_error(b, 1, 180, 6, 215, 14) :
-    is_valid_qfile(b, 10752) == 0 ? send_error(b, 1, 180, 6, 230, 17) :
-    is_valid_sym(b, 11008) == 0 ? send_error(b, 1, 180, 6, 248, 19) :
-    let z = wr64(b, 10272, b + 2881) + wr64(b, 10272 + 8, b + 2938) + wr64(b, 10272 + 16, b + 10752) + wr64(b, 10272 + 24, b + 11008) + wr64(b, 10272 + 32, 0) in
-    let rc = z != 999999999 ? run_sh_argv(b) : (0 - 1) in
-    send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0)
+    run_impact_query(b, av, alen)
   ) :
   (s_eq(b, 10608, 394220) == 1 || s_eq(b, 10608, 394226) == 1 || s_eq(b, 10608, 394230) == 1 || s_eq(b, 10608, 394241) == 1) ? send_tool_text(b, 394358, 47, 1) :
   send_error(b, 1, 180, 6, 309, 12);
@@ -879,7 +888,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 
