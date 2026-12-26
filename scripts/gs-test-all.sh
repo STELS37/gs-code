@@ -500,7 +500,10 @@ fi
 run_step "local-activation-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_local_activate.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_local_activate.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_local_activate.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" --self-test' 
 
 # 1. Phase 0 moratorium self-test (pure-GS zero-libc)
-if [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
+if [ ! -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
+  echo "FAIL: phase0 moratorium checker missing (fail-closed)" >&2; exit 1
+fi
+if true; then
   run_step "phase0-moratorium-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_check_phase0_moratorium.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/scripts/pure-gs/gs_check_phase0_moratorium.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/scripts/pure-gs/gs_check_phase0_moratorium.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec env -i PATH="" "$CAS" --self-test'
 fi
 
@@ -555,22 +558,28 @@ run_step "seed-supply-chain-verify" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_
 run_step "seed-receipts-verify-all" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" receipts-verify-all
 
 # 4b2. Phase 3 symbol-native 64-shard Merkle-DAG store & txlog replay recovery (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+if [ ! -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+  echo "FAIL: gs_symbol_store.gs missing (fail-closed)" >&2; exit 1
+fi
+if true; then
   run_step "gs-symbol-store-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --self-test' _ "$ROOT"
 fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+if true; then
   run_step "gs-proof-receipt-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-proof-receipt && env -i PATH="" "$b" --selftest-prc1-replay' _ "$ROOT"
 fi
 
 # 4d. Phase 5 multi-arch target ABI, layout emitter & blind A/B arena scorer (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+if true; then
   run_step "gs-arena-runner-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-arena-runner' _ "$ROOT"
 fi
 
 # 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
-if [ -f "$ROOT/scripts/gs-run.sh" ] && [ -f "$ROOT/std/ir_core.gs" ]; then
+if [ ! -f "$ROOT/scripts/gs-run.sh" ] || [ ! -f "$ROOT/std/ir_core.gs" ]; then
+  echo "FAIL: gs-run.sh or std/ir_core.gs missing (fail-closed)" >&2; exit 1
+fi
+if true; then
   run_step "test-gs-run-ergonomics" sh -c 'sh "$1/scripts/gs-run.sh" --list >/dev/null && out=$(sh "$1/scripts/gs-run.sh" --no-sandbox --json "$1/std/ir_core.gs" 2>&1) && case "$out" in *"\"rc\":0"*) printf "%s\n" "$out";; *) printf "%s\n" "$out" >&2; exit 1;; esac' _ "$ROOT"
 fi
 
