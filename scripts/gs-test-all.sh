@@ -93,6 +93,12 @@ fi
 if [ -f "$ROOT/scripts/test-phase3-txlog-recovery.py" ]; then
   run_step "test-phase3-txlog-recovery.py" python3 "$ROOT/scripts/test-phase3-txlog-recovery.py"
 fi
+if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
+  run_step "gs-symbol-store-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --self-test
+fi
+if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py" ]; then
+  run_step "test-phase3-gs-cli-wiring.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py"
+fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)
 if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
