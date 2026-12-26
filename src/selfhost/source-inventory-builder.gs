@@ -73,7 +73,7 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
      l==9&&ib_p3(src,p+3)==1604575&&ib_p3(src,p+6)==866921 ? 52 :
      l==17&&ib_p3(src,p+3)==1782239&&ib_p3(src,p+6)==1765871&&ib_p3(src,p+9)==1668063&&ib_p3(src,p+12)==1735284&&ib_p2(src,p+15)==13037 ? 53 :
      l==8&&ib_p3(src,p+3)==1929823&&ib_p2(src,p+6)==6512 ? 54 :
-     l==8&&ib_p3(src,p+3)==1833055&&ib_p2(src,p+6)==13932 ? 55 :
+     l==8&&ib_p3(src,p+3)==1833055&&ib_p2(src,p+6)==13932 ? 118 :
      l==9&&ib_p3(src,p+3)==1716703&&ib_p3(src,p+6)==1881316 ? 56 :
      l==9&&ib_p3(src,p+3)==1898079&&ib_p3(src,p+6)==1913076 ? 57 :
     l==9&&ib_p3(src,p+3)==1897311&&ib_p3(src,p+6)==1636217 ? 58 :
@@ -661,7 +661,7 @@ ck==114 ? (argc!=3||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),145,i
 ck==115 ? (argc!=2||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),146,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
 ck==116 ? (argc!=2||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),147,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
 ck==117 ? (argc!=3||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),148,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
-ck==118 ? (argc!=3||(eff&304)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),149,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
+ck==118 ? (argc!=3||(eff&7984)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),149,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
 ck==119 ? (argc!=3||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),150,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
 ck==120 ? (argc!=5||(eff&48)==0 ? ib_fail(s) : (let a0=ib_g(s,vb),a1=ib_g(s,vb+1),a2=ib_g(s,vb+2),a3=ib_g(s,vb+3),a4=ib_g(s,vb+4),oc=ib_g(s,8) in ints_set(ib_row_alloc(ib_vp(s,vsp,5),151,a0,a1,a2,a3),oc+5,a4))) :
 ck==121 ? (argc!=4||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,4),152,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),ib_g(s,vb+3))) :

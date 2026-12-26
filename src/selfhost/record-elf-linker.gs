@@ -76,7 +76,7 @@ fn el_bpf_proc_arg2(s:ints,nr:int,a0:int,a1:int) -> ints =
 fn el_bpf_proc_ext(s:ints) -> ints =
  el_bpf_proc_arg2(el_bpf_proc_arg2(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,107),1),21,0,1,56),1),21,0,1,62),1),21,0,1,247),1),21,0,1,39),1),21,0,1,102),1),21,0,1,22),1),157,38,1),317,1,0);
 fn el_bpf_net_ext(s:ints) -> ints =
- el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,42),1),21,0,1,44),1),21,0,1,45),1),21,0,1,49),1),21,0,1,50),1),21,0,1,51),1),21,0,1,54),1),21,0,1,55),1),21,0,1,288),1),21,0,1,291),1),21,0,1,233),1);
+ el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,42),1),21,0,1,44),1),21,0,1,45),1),21,0,1,49),1),21,0,1,50),1),21,0,1,51),1),21,0,1,54),1),21,0,1,55),1),21,0,1,288),1),21,0,1,291),1),21,0,1,233),1),21,0,1,7),1),21,0,1,43),1);
 fn el_bpf_udp_ext(s:ints) -> ints =
  el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,44),1),21,0,1,45),1),21,0,1,49),1),21,0,1,51),1),21,0,1,54),1);
 fn el_bpf_sock_tcp(s:ints) -> ints =
