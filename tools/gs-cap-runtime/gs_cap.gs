@@ -1,6 +1,9 @@
 import "tools/gs-arena/gs_file_io_common.gs";
 
 import "std/slice.gs"
+import "std/arena.gs"
+import "std/fs_io.gs"
+import "std/hash_io.gs"
 import "cap_token_common.gs"
 
 // Pure-GS zero-libc Capability-Based I/O Runtime CLI (tools/gs-cap-runtime/gs_cap.elf).
@@ -119,45 +122,27 @@ fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
 
 
 
-// ---- Run gs_sha256.elf on a file path under empty env ----
-effect(proc, fs_ro, fs_rw, mmap)
-fn sha256_file(ctx:int, path:int, out_hex:int) -> int =
-  let pfd = bslice_get_u64_le(ctx, 16) in
-  let stp = bslice_get_u64_le(ctx, 24) in
-  let av = bslice_get_u64_le(ctx, 32) in
-  let ev = bslice_get_u64_le(ctx, 40) in
-  let ob = bslice_get_u64_le(ctx, 48) in
-  let sha_elf = bslice_get_u64_le(ctx, 56) in
-  let u = bslice_put_u64_le_ret(av, 0, sha_elf) + bslice_put_u64_le_ret(av, 8, path) + bslice_put_u64_le_ret(av, 16, 0) + bslice_put_u64_le_ret(ev, 0, 0) in
-  let pr = sys_pipe2(pfd + (u & 0), 0) in
-  pr < 0 ? (0 - 1) :
-  let rfd = load_i32(pfd) in
-  let wfd = load_i32(pfd + 4) in
-  let pid = sys_fork() in
-  pid == 0 ? (
-    let c1 = sys_close(rfd) in
-    let d1 = sys_dup2(wfd + (c1 & 0), 1) in
-    let c2 = sys_close(wfd + (d1 & 0)) in
-    let ex = sys_execve(sha_elf + (c2 & 0), av, ev) in
-    sys_exit(127 + (ex & 0))
-  ) :
-  pid < 0 ? (let c1 = sys_close(rfd) in let c2 = sys_close(wfd) in (0 - 1) + ((c1 + c2) & 0)) :
-  let c1 = sys_close(wfd) in
-  let n = w34_fio_rd_all(rfd + (c1 & 0), ob, 256) in
-  let c2 = sys_close(rfd + (n & 0)) in
-  let wt = sys_wait4(pid + (c2 & 0), stp, 0, 0) in
-  let w_ok = (wt > 0 && load_i32(stp) == 0 && n >= 64) ? 1 : 0 in
-  w_ok == 0 ? (0 - 1) :
-  let cp = cpy(out_hex, ob, 64) in
+// ---- In-process SHA-256 via canonical std/hash_io.gs (0 fork/execve, 0 temp file) ----
+effect(openat, read, close, mmap)
+/// [gs_cap] Compute SHA-256 hex digest of a file via std/hash_io.gs. Returns 64 or -1 on error.
+fn gcap_sha256_file(ctx:int, path:int, out_hex:int) -> int =
+  let sctx = bslice_get_u64_le(ctx, 128) in
+  let h = sha256_file(sctx, path, sctx + 1536, 4096, sctx + 1024) in
+  h == 0 ? (0 - 1) :
+  let cp = cpy(out_hex, h, 64) in
   let z = w24_fio_wb(out_hex, 64, 0) in
   64 + ((cp + z) & 0);
 
-fn sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
-  let tmp = bslice_get_u64_le(ctx, 64) in
-  let w = w24_fio_write_file(tmp, buf, len) in
-  let r = sha256_file(ctx + (w & 0), tmp, out_hex) in
-  let u = sys_unlinkat(0 - 100, tmp + (r & 0), 0) in
-  r + (u & 0);
+effect(mmap)
+/// [gs_cap] Compute SHA-256 hex digest of a memory buffer via std/hash_io.gs. Returns 64 or -1 on error.
+fn gcap_sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
+  len < 0 ? (0 - 1) :
+  let sctx = bslice_get_u64_le(ctx, 128) in
+  let sl = slice_make(sctx + 1280, buf, len) in
+  let h = sha256_bytes(sctx, sl) in
+  let cp = cpy(out_hex, h, 64) in
+  let z = w24_fio_wb(out_hex, 64, 0) in
+  64 + ((cp + z) & 0);
 
 // ---- String constants stored in arena at base s ----
 fn w34_cap_put_b(s:int, off:int, b:int) -> int = w24_fio_wb(s, off, b);
@@ -657,7 +642,7 @@ fn gcap_cmd_verify(ctx:int, ac:int) -> int =
           hd_pair_check(ctx, mask, 165, 0) + hd_pair_check(ctx, mask, 246, 0) +
           hd_pair_check(ctx, mask, 425, 0) + hd_pair_check(ctx, mask, 9, 7) in
   let h1 = bslice_get_u64_le(ctx, 104) in
-  let sr = sha256_file(ctx + (h & 0), mf, h1) in
+  let sr = gcap_sha256_file(ctx + (h & 0), mf, h1) in
   let z = w24_fio_wb(h1 + (sr & 0), 12, 0) in
   let sc = bslice_get_u64_le(ctx, 96) in
   let w = emit_c(1, s + O_m_ver_ok()) + emit_u64(1, mask, sc) +
@@ -791,10 +776,10 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
   ) :
   let h1 = bslice_get_u64_le(ctx, 104) in
   let h2 = bslice_get_u64_le(ctx, 112) in
-  let r1 = sha256_file(ctx, mf, h1) in
+  let r1 = gcap_sha256_file(ctx, mf, h1) in
   let pay = sc + 1024 in
   let pl = build_tok_payload(s, pay, req_m, scope, ttl_v, h1 + (r1 & 0), sc) in
-  let r2 = sha256_str(ctx, pay, pl, h2) in
+  let r2 = gcap_sha256_str(ctx, pay, pl, h2) in
   let tsv = sc + 2048 in
   let tl = build_tok_tsv(s, tsv, req_m, scope, ttl_v, h1, h2 + (r2 & 0), sc) in
   out_p != 0 ? (
@@ -848,7 +833,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
   let pay = sc + 1024 in
   let pl = build_tok_payload(s, pay, cm, sm, ttl, ms_s, sc) in
   let h1 = bslice_get_u64_le(ctx, 104) in
-  let sr = sha256_str(ctx, pay, pl, h1) in
+  let sr = gcap_sha256_str(ctx, pay, pl, h1) in
   gcap_cstreq(ts_s, h1 + (sr & 0)) == 0 ? (
     let w = emit_c(2, s + O_m_tc_tamp()) in sys_exit(1 + (w & 0))
   ) :
@@ -911,5 +896,6 @@ fn main(argc_in:int) -> int =
           bslice_put_u64_le_ret(ctx, 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) +
           bslice_put_u64_le_ret(ctx, 96, mem + 294912) + bslice_put_u64_le_ret(ctx, 104, mem + 6656) +
           bslice_put_u64_le_ret(ctx, 112, mem + 6912) + bslice_put_u64_le_ret(ctx, 120, mem + 7168) +
+          bslice_put_u64_le_ret(ctx, 128, mem + 786432) +
           ((sp2 + tp2) & 0) in
   gcap_dispatch(ctx + (u & 0), cli_argc());
