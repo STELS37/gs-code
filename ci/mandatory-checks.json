@@ -6822,6 +6822,18 @@
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
       "category": "multiarch"
+    },
+    {
+      "id": "security-exact-frame-taxonomy-gate",
+      "name": "security-exact-frame-taxonomy-gate",
+      "category": "security",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/security_exact_frame_taxonomy_gate.gs && test -s std/consttime_mac_security_suite_gate.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

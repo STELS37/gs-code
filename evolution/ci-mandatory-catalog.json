@@ -5139,6 +5139,15 @@
       "tool": "gs-code",
       "legacy_obligations": [],
       "category": "multiarch"
+    },
+    {
+      "id": "security-exact-frame-taxonomy-gate",
+      "name": "security-exact-frame-taxonomy-gate",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:53:47Z",
+      "command": "test -s std/security_exact_frame_taxonomy_gate.gs && test -s std/consttime_mac_security_suite_gate.gs",
+      "run": "test -s std/security_exact_frame_taxonomy_gate.gs && test -s std/consttime_mac_security_suite_gate.gs"
     }
   ]
 }
