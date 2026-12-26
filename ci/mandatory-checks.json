@@ -3880,6 +3880,84 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "test-wal-cold-restart-gate-pure-gs",
+      "source": "std/wal_cold_restart_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/wal_cold_restart_gate.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_WAL_COLD42=PASS write_fsync_close_reopen=OK replay=3/3 mid_neg=OK hdr_neg=OK trunc_neg=OK zero_libc=1"
+      },
+      "real_failures": [
+        "wal_cold_restart_data_loss",
+        "wal_mid_journal_corruption_accepted",
+        "wal_header_magic_tamper_accepted",
+        "wal_truncated_tail_accepted",
+        "wal_eof_false_error_rc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/wal_cold_restart_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/wal_cold_restart_gate.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/wal_cold_restart_gate.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc WAL cold-restart & mid-journal corruption gate",
+      "description": "Standalone zero-libc WAL cold-restart (write->fsync->close->reopen->replay 3/3) plus mid-journal/header/tail corruption fail-closed gate (DET=2/2)",
+      "failure_tags": [
+        "wal_cold_restart_gate_fail"
+      ]
+    },
+    {
+      "id": "test-gssr-worker-dispatch-pure-gs",
+      "source": "std/gssr_worker_dispatch.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gssr_worker_dispatch.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_GSSR_WORKER=PASS pos=3/3 neg=9/9 det_hash=OK zero_libc=1"
+      },
+      "real_failures": [
+        "gssr_bad_magic_accepted",
+        "gssr_bad_version_accepted",
+        "gssr_unknown_task_kind_accepted",
+        "gssr_budget_exceeded_accepted",
+        "gssr_truncated_envelope_accepted",
+        "gssr_tampered_payload_accepted",
+        "gssr_tampered_hash_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gssr_worker_dispatch.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/gssr_worker_dispatch.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/gssr_worker_dispatch.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc GSSR0001 stateless compute-worker framing & dispatch gate",
+      "description": "Zero-libc GSSR0001 request/response framing, FNV-1a-32 task hash, bounded timeout/memory budget, and tamper/bad-magic fail-closed reject gate (DET=2/2)",
+      "failure_tags": [
+        "gssr_worker_dispatch_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

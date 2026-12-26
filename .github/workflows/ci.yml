@@ -56,6 +56,11 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile std/wal_cold_restart_gate.gs .gs-cache/cas/wal_cold_restart_gate.elf --no-isolate --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/wal_cold_restart_gate.elf
+      - name: GSSR0001 stateless compute-worker framing & dispatch gate (zero-libc)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/gssr_worker_dispatch.gs .gs-cache/cas/gssr_worker_dispatch.elf --no-isolate --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/gssr_worker_dispatch.elf
       - name: Guard GitHub Actions expressions integrity
         run: |
           GHA_O="$(printf '\044\173\173')"
