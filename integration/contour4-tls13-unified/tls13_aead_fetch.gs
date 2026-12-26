@@ -1321,7 +1321,7 @@ fn mux_handle_peer_ku(b:int, rct_len:int) -> int =
       let req = rd8(b, 32772) in
       (req != 0 && req != 1) ? mux_fail(b, 15) : (
         let b1 = wr64(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
-        let b2 = wr64(wr64(wr64(b1, 2344, 0), 2352, 0), 2360, rd64(b1, 2360) + 1) in
+        let b2 = ev_mark_mask(wr64(wr64(wr64(b1, 2344, 0), 2352, 0), 2360, rd64(b1, 2360) + 1), 4) in
         req == 0 ? b2 : (
           let b3 = wr8(wr8(wr8(wr8(wr8(wr8(b2, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
           let cseq = rd64(b3, 2312) in
@@ -1566,10 +1566,33 @@ fn ev_handle_status(b:int, sid:int, seq:int) -> int =
   let r3 = wr16be(r2, 3854, rd64(r2, 3824) & 65535) in
   mux_send_frame(r3, 16, sid, seq, 8, 3848);
 
+
+// ---- Mission 4.4 Unified Acceptance Gate & Opt-In Event-Loop Flip Hook ----
+// Arena slots (zero dynamic alloc):
+//   3864 = ev_backend_mode (0=PORTABLE_SYNC default, 1=EPOLL_FCNTL_SECCOMP_READY opt-in)
+//   3872 = ev_accept_mask  (bit0=hs, bit1=tkt, bit2=ku, bit3=fair, bit4=drain, bit5=decoy, bit6=flip)
+effect(mmap)
+fn ev_loop_flip_ready(b:int) -> int =
+  rd64(b, 3864) == 1 ? 1 : 0;
+
+effect(mmap)
+fn ev_mark_mask(b:int, bit:int) -> int =
+  wr64(b, 3872, rd64(b, 3872) | bit);
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_accept_gate(b:int, sid:int, seq:int, flags:int) -> int =
+  let b1 = (flags & 1) == 1 ? ev_mark_mask(wr64(b, 3864, 1), 64) : b in
+  let r0 = wr16be(b1, 3848, rd64(b1, 3864) & 65535) in
+  let r1 = wr16be(r0, 3850, rd64(r0, 3872) & 65535) in
+  let r2 = wr16be(r1, 3852, rd64(r1, 3112) & 65535) in
+  let r3 = wr16be(r2, 3854, rd64(r2, 3824) & 65535) in
+  mux_send_frame(r3, 17, sid, seq, 8, 3848);
+
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
-  ftype == 15 ? ev_handle_tenant_drain(b_ev, sid, seq) : (
+  ftype == 17 ? ev_handle_accept_gate(b_ev, sid, seq, flags) : (
+  ftype == 15 ? ev_handle_tenant_drain(ev_mark_mask(b_ev, 16), sid, seq) : (
     ftype == 16 ? ev_handle_status(b_ev, sid, seq) : (
       (ftype == 1 || ftype == 6) ? (
         let t_sid = (ftype == 6 ? (flags & 15) : sid) in
@@ -1579,16 +1602,17 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
           let bt = wr64(wr64(b_ev, 3744 + tid * 8, rd64(b_ev, 3744 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
           mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
         ) : (
-          let ba = wr64(wr64(b_ev, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(b_ev, 3776 + tid * 8) + plen) in
+          let ba = ev_mark_mask(wr64(wr64(b_ev, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(b_ev, 3776 + tid * 8) + plen), 8) in
           let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
           ftype == 5 ? wr64(br, 3840, 3) : br
         )
       ) : (
-        let br = relay_dispatch(b_ev, ftype, sid, seq, flags, plen) in
+        let bm = ftype == 12 ? ev_mark_mask(b_ev, 2) : ((ftype == 13 || ftype == 14) ? ev_mark_mask(b_ev, 8) : b_ev) in
+        let br = relay_dispatch(bm, ftype, sid, seq, flags, plen) in
         ftype == 5 ? wr64(br, 3840, 3) : br
       )
     )
-  );
+  ));
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
@@ -1653,7 +1677,7 @@ fn run_mux_session(b:int, rct_len:int) -> int =
   let bi2d = iterate(fair_zero_step, 16, bi2c) in
   let bi2e0 = iterate(tkt_zero_step, 8, bi2d) in
   let bi2e1 = iterate(tenant_zero_step, 4, bi2e0) in
-  let bi2e = wr64(wr64(wr64(wr64(wr64(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0) in
+  let bi2e = wr64(wr64(wr64(wr64(wr64(wr64(wr64(bi2e1, 3808, 0), 3816, 0), 3824, 0), 3832, 0), 3840, 0), 3864, 0), 3872, 33) in
   let bi3 = sha256_digest(bi2e, 1248, 32, 3472) in
   let bf = mux_process_one(bi3, rct_len) in
   let bend = iterate(mux_step, 64, bf) in
