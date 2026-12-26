@@ -731,9 +731,9 @@ fn sig_scan_step(b:int, _k:int) -> int =
    is_ok != 0 ?
      (let b3 = sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) in
       let z2 = wr64(b3, 2120, 1) + wr64(b3, 2112, npos) in
-      z2 != 999999999 ? b3 : b3) :
+      b3) :
      (let z3 = wr64(b2, 2112, npos) in
-      z3 != 999999999 ? b2 : b2));
+      b2));
 
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
@@ -902,7 +902,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
        let ent = 6553600 + cnt * 320 in
        let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
        let z1 = rc == 0 ? wr64(b1, 2176, cnt + 1) : 0 in
-       z1 != 999999999 ? b1 : b1)) : b);
+       b1)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_inner_loop(b:int, _k:int) -> int =
@@ -911,7 +911,7 @@ fn cref_inner_loop(b:int, _k:int) -> int =
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((wr64(b, 2264, 1) & 0) + b) :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-    z != 999999999 ? iterate(cref_inner_entry, 512, b) : b));
+    iterate(cref_inner_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_outer_entry(b:int, _k:int) -> int =
@@ -937,7 +937,7 @@ fn cref_outer_loop(b:int, _k:int) -> int =
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-    z != 999999999 ? iterate(cref_outer_entry, 512, b) : b));
+    iterate(cref_outer_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn collect_refs(b:int, store:int) -> int =
@@ -990,7 +990,7 @@ fn sort_refs_by_name(b:int) -> int =
   let cnt = rd64(b, 2176) in
   cnt <= 1 ? b :
   (let z = wr64(b, 2280, cnt / 2) in
-   z != 999999999 ? iterate(sort_gap_step, 16, b) : b);
+   iterate(sort_gap_step, 16, b));
 
 // count_suffix_files(b, root_sub, suf_off, emit_refs, json_mode) -> total count
 // Scalar slots: 2312=total, 2320=suf_off, 2328=emit_refs, 2336=json_mode
@@ -1032,7 +1032,7 @@ fn csf_inner_loop(b:int, _k:int) -> int =
   let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
   n2 <= 0 ? b :
   (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-   z != 999999999 ? iterate(csf_inner_entry, 512, b) : b);
+   iterate(csf_inner_entry, 512, b));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn csf_outer_entry(b:int, _k:int) -> int =
@@ -1057,7 +1057,7 @@ fn csf_outer_loop(b:int, _k:int) -> int =
   let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
   n1 <= 0 ? b :
   (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-   z != 999999999 ? iterate(csf_outer_entry, 512, b) : b);
+   iterate(csf_outer_entry, 512, b));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn count_suffix_files(b:int, root_sub:int, suf_off:int, emit_refs:int, json_mode:int) -> int =
@@ -1144,7 +1144,7 @@ fn palls_loop(b:int, _k:int) -> int =
   (let n = sys_getdents64(rd64(b, 2400), b + 32768, 16384) in
    n <= 0 ? b :
    (let z = wr64(b, 2408, n) + wr64(b, 2416, 0) + wr64(b, 2424, 0) in
-    z != 999999999 ? iterate(palls_entry, 512, b) : b));
+    iterate(palls_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn pin_all_snapshots(b:int, store_off:int) -> int =
@@ -1220,7 +1220,7 @@ fn put_flag_step(b:int, i:int) -> int =
     seq_at(b1, 12672, 16871, 32) != 0 && idx + 1 < argc ?
       (let b2 = copy_argv(b1, idx + 1, 9472) in
        let z = wr64(b2, 2456, 9472) + wr64(b2, 2472, 1) in
-       z != 999999999 ? b2 : b2) :
+       b2) :
     (seq_at(b1, 12672, 16887, 16) != 0 ?
       ((wr64(b1, 2448, 1) & 0) + b1) :
       (let e = emit_err(b1, 16894, 12672, 16904) in
@@ -1326,7 +1326,7 @@ fn obj_inner_loop(b:int, _k:int) -> int =
   let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
   n2 <= 0 ? b :
   (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-   z != 999999999 ? iterate(obj_inner_entry, 512, b) : b);
+   iterate(obj_inner_entry, 512, b));
 
 effect(mmap, openat, fstat, getdents64, read, close, write)
 fn obj_outer_entry(b:int, _k:int) -> int =
@@ -1351,7 +1351,7 @@ fn obj_outer_loop(b:int, _k:int) -> int =
   let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
   n1 <= 0 ? b :
   (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-   z != 999999999 ? iterate(obj_outer_entry, 512, b) : b);
+   iterate(obj_outer_entry, 512, b));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_objects(b:int) -> int =
@@ -1409,7 +1409,7 @@ fn snap_list_loop(b:int, _k:int) -> int =
   let n = sys_getdents64(rd64(b, 2400), b + 32768, 16384) in
   n <= 0 ? b :
   (let z = wr64(b, 2408, n) + wr64(b, 2416, 0) + wr64(b, 2424, 0) in
-   z != 999999999 ? iterate(snap_list_entry, 512, b) : b);
+   iterate(snap_list_entry, 512, b));
 
 effect(mmap)
 fn snap_emit_step(b:int, i:int) -> int =
@@ -1576,17 +1576,17 @@ fn gc_inner_entry(b:int, _k:int) -> int =
            (let s = fstat_size(b2, ofd) in let c0 = sys_close(ofd) in (c0 >= -999999999 && s >= 0 ? s : 0)) : 0 in
          rd64(b2, 2520) != 0 ?
            (let z3 = wr64(b2, 2560, rd64(b2, 2560) + 1) + wr64(b2, 2568, rd64(b2, 2568) + sz) in
-            z3 != 999999999 ? b2 : b2) :
+            b2) :
            (sys_unlink(b2 + 10112) == 0 ?
              (let z4 = wr64(b2, 2560, rd64(b2, 2560) + 1) + wr64(b2, 2568, rd64(b2, 2568) + sz) + wr64(b2, 2576, 1) in
-              z4 != 999999999 ? b2 : b2) : b2))) : b);
+              b2) : b2))) : b);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
 fn gc_inner_loop(b:int, _k:int) -> int =
   let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
   n2 <= 0 ? b :
   (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-   z != 999999999 ? iterate(gc_inner_entry, 512, b) : b);
+   iterate(gc_inner_entry, 512, b));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
 fn gc_outer_entry(b:int, _k:int) -> int =
@@ -1611,7 +1611,7 @@ fn gc_outer_loop(b:int, _k:int) -> int =
   let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
   n1 <= 0 ? b :
   (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-   z != 999999999 ? iterate(gc_outer_entry, 512, b) : b);
+   iterate(gc_outer_entry, 512, b));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_gc(b:int) -> int =
@@ -1727,7 +1727,7 @@ fn exp_obj_inner_loop(b:int, _k:int) -> int =
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? b :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-    z != 999999999 ? iterate(exp_obj_inner_entry, 512, b) : b));
+    iterate(exp_obj_inner_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_obj_outer_entry(b:int, _k:int) -> int =
@@ -1753,7 +1753,7 @@ fn exp_obj_outer_loop(b:int, _k:int) -> int =
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-    z != 999999999 ? iterate(exp_obj_outer_entry, 512, b) : b));
+    iterate(exp_obj_outer_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_ref_inner_entry(b:int, _k:int) -> int =
@@ -1784,7 +1784,7 @@ fn exp_ref_inner_loop(b:int, _k:int) -> int =
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? b :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-    z != 999999999 ? iterate(exp_ref_inner_entry, 512, b) : b));
+    iterate(exp_ref_inner_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_ref_outer_entry(b:int, _k:int) -> int =
@@ -1810,7 +1810,7 @@ fn exp_ref_outer_loop(b:int, _k:int) -> int =
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-    z != 999999999 ? iterate(exp_ref_outer_entry, 512, b) : b));
+    iterate(exp_ref_outer_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_snap_entry(b:int, _k:int) -> int =
@@ -1841,7 +1841,7 @@ fn exp_snap_loop(b:int, _k:int) -> int =
   (let n = sys_getdents64(rd64(b, 2400), b + 32768, 16384) in
    n <= 0 ? b :
    (let z = wr64(b, 2408, n) + wr64(b, 2416, 0) + wr64(b, 2424, 0) in
-    z != 999999999 ? iterate(exp_snap_entry, 512, b) : b));
+    iterate(exp_snap_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_export(b:int) -> int =

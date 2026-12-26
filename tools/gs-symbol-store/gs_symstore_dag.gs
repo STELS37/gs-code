@@ -753,7 +753,7 @@ fn parse_dec_step(b:int, _i:int) -> int =
    (c >= 48 && c <= 57) ?
      (let acc = rd64(b, 3032) * 10 + (c - 48) in
       let z = wr64(b, 3032, acc) + wr64(b, 3016, pos + 1) + wr64(b, 3048, rd64(b, 3048) + 1) in
-      z != 999999999 ? b : b) :
+      b) :
      ((wr64(b, 3016, end) & 0) + b));
 
 effect(mmap)
@@ -931,9 +931,9 @@ fn sig_scan_step(b:int, _k:int) -> int =
    is_ok != 0 ?
      (let b3 = sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) in
       let z2 = wr64(b3, 2120, 1) + wr64(b3, 2112, npos) in
-      z2 != 999999999 ? b3 : b3) :
+      b3) :
      (let z3 = wr64(b2, 2112, npos) in
-      z3 != 999999999 ? b2 : b2));
+      b2));
 
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
@@ -1015,7 +1015,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
        let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
        let z_sz = rc == 0 ? wr64(b1, ent + 304, rd64(b1, 3040)) : 0 in
        let z1 = (z_sz & 0) + ((rc == 0) ? (wr64(b1, 2176, cnt + 1)) : (0)) in
-       z1 != 999999999 ? b1 : b1)) : b);
+       b1)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_inner_loop(b:int, _k:int) -> int =
@@ -1023,7 +1023,7 @@ fn cref_inner_loop(b:int, _k:int) -> int =
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((wr64(b, 2264, 1) & 0) + b) :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-    z != 999999999 ? iterate(cref_inner_entry, 512, b) : b));
+    iterate(cref_inner_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_outer_entry(b:int, _k:int) -> int =
@@ -1049,7 +1049,7 @@ fn cref_outer_loop(b:int, _k:int) -> int =
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-    z != 999999999 ? iterate(cref_outer_entry, 512, b) : b));
+    iterate(cref_outer_entry, 512, b)));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn collect_refs(b:int, store:int) -> int =
@@ -1090,7 +1090,7 @@ fn cs_pair_step(b:int, k:int) -> int =
     (let z1 = wr64(b, 4718592 + k * 8, ib) in
      let z2 = wr64(b, 4718592 + (k + gap) * 8, ia) + (z1 & 0) in
      let z3 = wr64(b, 2288, 1) + (z2 & 0) in
-     z3 != 999999999 ? b : b) : b;
+     b) : b;
 
 effect(mmap)
 fn cs_pass_step(b:int, _p:int) -> int =
@@ -1321,7 +1321,7 @@ fn diff_emit_step(b:int, _k:int) -> int =
     let b6 = has_p != 0 ? out_json_esc_bytes(b5, 262144 + pp, p_llen > 200 ? 200 : p_llen) : b5 in
     let b7 = out_cstr(b6, 17627) in
     let z2 = wr64(b7, 2664, hc + 1) in
-    z2 != 999999999 ? b7 : b7));
+    b7));
 
 effect(mmap)
 fn emit_conflict_hunks(b:int, act_len:int, prop_len:int) -> int =
@@ -1650,7 +1650,7 @@ fn ridx_parse_step(b:int, iter_i:int) -> int =
          let z2 = buf_set_byte(b2, ent + 144 + l1, 0) in
          let b3 = (z2 & 0) + (copy_bytes(b2, ent + 72, 1310720 + q2, 64)) in
          let z3 = buf_set_byte(b3, ent + 136, 0) + wr64(b3, ent + 304, csz) + wr64(b3, 3080, cnt + 1) + wr64(b3, 3064, p4 + 1) in
-         z3 != 999999999 ? b3 : b3)))))));
+         b3)))))));
 
 effect(mmap, openat, read, close)
 fn load_refs_index(b:int, store:int) -> int =
@@ -2242,7 +2242,7 @@ fn p33_lend_step(b:int, k:int) -> int =
    (pos >= end || buf_byte(b, pos) == 10) ?
      (let z1 = wr64(b, 2872, 1) in
       let z2 = wr64(b, 2880, pos) + (z1 & 0) in
-      z2 != 999999999 ? b : b) : b);
+      b) : b);
 
 effect(mmap)
 fn p33_scan_line_step(b:int, _li:int) -> int =
@@ -2263,7 +2263,7 @@ fn p33_scan_line_step(b:int, _li:int) -> int =
       let zh = wr64(b0, 2824, le) + (zl & 0) in
       let ll = le - cur in
       let lim = ll < 200 ? ll : 200 in
-      zh != 999999999 ? iterate(p33_mix_byte_step, lim, b0) : b0) : b0 in
+      iterate(p33_mix_byte_step, lim, b0)) : b0 in
    let next = le < end ? le + 1 : end in
    ((wr64(b1, 2856, next) & 0) + b1));
 
@@ -3103,9 +3103,9 @@ fn serve_rl_step(b:int, i:int) -> int =
    (let ch = buf_byte(b, 8502000 + i) in
     ch == 10 ?
       (let z = wr64(b, 2700, 1) + wr64(b, 2708, i) + buf_set_byte(b, 8502000 + i, 0) in
-       z != 999999999 ? b : b) :
+       b) :
     (let z = wr64(b, 2708, i + 1) in
-     z != 999999999 ? b : b)));
+     b)));
 
 effect(mmap, read)
 fn serve_read_line(b:int) -> int =
@@ -3124,9 +3124,9 @@ fn serve_tok_step(b:int, k:int) -> int =
    let ch = buf_byte(b, 8502000 + pos + k) in
    (ch == 0 || ch == 32 || ch == 9) ?
      (let z = buf_set_byte(b, dst + k, 0) + wr64(b, 2724, 1) + wr64(b, 2740, pos + k) in
-      z != 999999999 ? b : b) :
+      b) :
      (let z = buf_set_byte(b, dst + k, ch) + wr64(b, 2740, pos + k + 1) in
-      z != 999999999 ? b : b));
+      b));
 
 effect(mmap)
 fn serve_skip_ws_step(b:int, k:int) -> int =
@@ -4722,7 +4722,7 @@ fn a3_scan_step(b:int, i:int) -> int =
    let ql = rd64(b, 3296) in
    let px_hit = (ql > 0 && slen_at(b, sym, 160) >= ql && p33_eq_at(b, sym, 8500000, ql) != 0) ? 1 : 0 in
    let z3 = (z2 & 0) + ((px_hit != 0) ? (wr64(b, 3216, rd64(b, 3216) + 1)) : (0)) in
-   z3 != 999999999 ? b : b);
+   b);
 
 effect(mmap)
 fn a3_emit_px_step(b:int, i:int) -> int =

@@ -122,7 +122,7 @@ let _sr = (
 fn mem_copy(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b : (
     let z = wr64(b, 144, dst) + wr64(b, 152, src) in
-    z != 999999999 ? iterate(step_copy, n, b) : b
+    iterate(step_copy, n, b)
   );
 
 fn step_zero(b:int, i:int) -> int =
@@ -133,11 +133,11 @@ let _sr = (
 fn mem_zero(b:int, dst:int, n:int) -> int =
   n <= 0 ? b : (
     let z = wr64(b, 144, dst) in
-    z != 999999999 ? iterate(step_zero, n, b) : b
+    iterate(step_zero, n, b)
   );
 
 fn step_fill_48(b:int, i:int) -> int =
-let _sr = buf_set_byte(b, 119808 + i, 48) in _sr != 999999999 ? b : b;
+let _sr = buf_set_byte(b, 119808 + i, 48) in b;
 
 fn step_fill_4e2d(b:int, i:int) -> int =
 let _sr = wr16(b, 4096 + rd64(b, 344) + i * 2, 20013) in b + (_sr & 0);
@@ -243,7 +243,7 @@ fn sha_init(b:int) -> int =
   b + (z0 & 0);
 
 fn step_w0(b:int, i:int) -> int =
-let _sr = wr64(b, 120704 + i * 8, rd32be(b, rd64(b, 288) + i * 4)) in _sr != 999999999 ? b : b;
+let _sr = wr64(b, 120704 + i * 8, rd32be(b, rd64(b, 288) + i * 4)) in b;
 
 fn step_w1(b:int, k:int) -> int =
 let _sr = (
@@ -256,10 +256,10 @@ let _sr = (
 ) in b + (_sr & 0);
 
 fn step_h_copy(b:int, i:int) -> int =
-let _sr = wr64(b, 16 + i * 8, rd64(b, 120640 + i * 8)) in _sr != 999999999 ? b : b;
+let _sr = wr64(b, 16 + i * 8, rd64(b, 120640 + i * 8)) in b;
 
 fn step_h_add(b:int, i:int) -> int =
-let _sr = wr64(b, 120640 + i * 8, u32(rd64(b, 120640 + i * 8) + rd64(b, 16 + i * 8))) in _sr != 999999999 ? b : b;
+let _sr = wr64(b, 120640 + i * 8, u32(rd64(b, 120640 + i * 8) + rd64(b, 16 + i * 8))) in b;
 
 fn step_round(b:int, i:int) -> int =
 let _sr = (
