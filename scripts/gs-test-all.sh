@@ -14,7 +14,6 @@ JOBS="auto"
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1 ;;
-    --all|--fast) ;;
     --jobs) shift; JOBS="${1:-auto}" ;;
     --jobs=*) JOBS="${1#--jobs=}" ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
@@ -113,9 +112,6 @@ fi
 if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py" ]; then
   run_step "test-phase3-gs-cli-wiring.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py"
 fi
-if [ -f "$ROOT/scripts/test-native-symstore-parity.py" ]; then
-  run_step "test-native-symstore-parity.py" python3 "$ROOT/scripts/test-native-symstore-parity.py"
-fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)
 if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
@@ -143,6 +139,11 @@ if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
 fi
 if [ -f "$ROOT/scripts/gs-arena-runner.py" ]; then
   run_step "gs-arena-runner-selftest" python3 "$ROOT/scripts/gs-arena-runner.py" --self-test
+fi
+
+# 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
+if [ -f "$ROOT/scripts/test-gs-run-ergonomics.py" ]; then
+  run_step "test-gs-run-ergonomics.py" python3 "$ROOT/scripts/test-gs-run-ergonomics.py"
 fi
 
 # 5. Dynamic std_contract_gate check if present

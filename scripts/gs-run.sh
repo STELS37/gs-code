@@ -5,7 +5,8 @@
 #   sh scripts/gs-run.sh --list
 #   sh scripts/gs-run.sh --smoke
 #   sh scripts/gs-run.sh --bench [iterations]
-#   sh scripts/gs-run.sh <app> [i64_arg1 i64_arg2 ...]
+#   sh scripts/gs-run.sh [--json] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_arg1 i64_arg2 ...]
+#   sh scripts/gs-run.sh --help
 set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
@@ -19,20 +20,20 @@ DRIVER_ELF="$PURE_DIR/bin/gs_driver_p3.elf"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
-FS_OPS=$(resolve_elf gs_fs_ops.elf || true)
-MKTEMP=$(resolve_elf gs_mktemp.elf || true)
-CORE_UTIL=$(resolve_elf gs_core_util.elf || true)
-if [ -n "$FS_OPS" ]; then "$FS_OPS" mkdir -p "$CACHE_DIR"; else mkdir -p "$CACHE_DIR"; fi
-if [ -n "$MKTEMP" ]; then TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX"); else TMP_DIR=$(mktemp -d "$CACHE_DIR/.run.XXXXXX"); fi
-trap 'if [ -n "${FS_OPS:-}" ]; then "$FS_OPS" rm -rf "$TMP_DIR"; else rm -rf "$TMP_DIR"; fi' EXIT
+FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
+MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
+CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
+"$FS_OPS" mkdir -p "$CACHE_DIR"
+TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX")
+trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
 
 sha256_file() {
-  _s=$(resolve_elf gs_sha256.elf || true); if [ -n "$_s" ]; then set -- $("$_s" "$1"); else set -- $(sha256sum "$1"); fi
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
   printf '%s\n' "$1"
 }
 
 sha256_stdin() {
-  _s=$(resolve_elf gs_sha256.elf || true); if [ -n "$_s" ]; then set -- $("$_s"); else set -- $(sha256sum); fi
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
   printf '%s\n' "$1"
 }
 
@@ -130,14 +131,52 @@ resolve_app_elf() {
   "$FS_OPS" rm -f "$snap"
 }
 
+USAGE_LINE="Usage: scripts/gs-run.sh [--json] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_args...] | --list | --smoke | --bench [N] | --help (hint: compiled ELFs take packed i64 LE stdin; pass decimal ints here)"
+
+is_i64() {
+  case "$1" in
+    ''|'-') return 1 ;;
+    -*) _n=${1#-} ;;
+    *) _n=$1 ;;
+  esac
+  case "$_n" in
+    ''|*[!0-9]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+json_escape() {
+  _s=$1
+  _out=""
+  while [ -n "$_s" ]; do
+    _rest=${_s#?}
+    _ch=${_s%"$_rest"}
+    case "$_ch" in
+      '\') _out="${_out}\\\\" ;;
+      '"') _out="${_out}\\\"" ;;
+      *) _out="${_out}${_ch}" ;;
+    esac
+    _s=$_rest
+  done
+  printf '%s' "$_out"
+}
+
 if [ $# -lt 1 ]; then
-  echo "Usage: $0 --list | --smoke | --bench [N] | <app> [i64_args...]" >&2
+  echo "$USAGE_LINE" >&2
   exit 2
+fi
+
+if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+  echo "$USAGE_LINE"
+  exit 0
 fi
 
 case "$1" in
   *.elf) TC_FP="" ;;
-  *) TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 2>/dev/null | sha256_stdin) ;;
+  --list|--smoke|--bench)
+    TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin) ;;
+  *)
+    TC_FP="" ;;
 esac
 
 if [ "$1" = "--list" ]; then
@@ -205,7 +244,7 @@ if [ "$1" = "--bench" ]; then
     resolve_app_elf "$d/main.gs"
     z_in="$TMP_DIR/bench_$app.in"
     "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
-    CLOCK_MS_ELF=$(resolve_elf gs_clock_ms.elf || true)
+    CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
     [ -x "$CLOCK_MS_ELF" ] || { echo "ERR: missing $CLOCK_MS_ELF" >&2; exit 1; }
     t0=$("$CLOCK_MS_ELF")
     i=0
@@ -222,40 +261,180 @@ if [ "$1" = "--bench" ]; then
   exit 0
 fi
 
+OUT_JSON=0
+FIELDS_SPEC=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --json)
+      OUT_JSON=1
+      shift
+      ;;
+    --fields)
+      if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
+        echo "ERR: --fields requires a comma-separated list of field names (e.g. --fields status,total,rem)" >&2
+        exit 2
+      fi
+      FIELDS_SPEC="$2"
+      shift 2
+      ;;
+    --fields=*)
+      FIELDS_SPEC="${1#--fields=}"
+      if [ -z "$FIELDS_SPEC" ]; then
+        echo "ERR: --fields requires a comma-separated list of field names (e.g. --fields status,total,rem)" >&2
+        exit 2
+      fi
+      shift
+      ;;
+    --help|-h)
+      echo "$USAGE_LINE"
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      echo "ERR: unknown option '$1'. $USAGE_LINE" >&2
+      exit 2
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ $# -lt 1 ]; then
+  echo "ERR: missing target app/file. $USAGE_LINE" >&2
+  exit 2
+fi
+
 APP="$1"
 shift
+
 case "$APP" in
   *.elf)
     [ -f "$APP" ] || { echo "ERR: elf not found: $APP" >&2; exit 2; }
     check_zero_libc_elf64 "$APP" || { echo "ERR: invalid zero-libc ELF64: $APP" >&2; exit 1; }
     RES_ELF="$APP"
-    RES_SCALARS="$#"
+    if [ -n "$FIELDS_SPEC" ]; then
+      RES_SCALARS=$(( $# + 1 ))
+    else
+      RES_SCALARS="$#"
+    fi
     ;;
   *.gs)
     [ -f "$APP" ] || { echo "ERR: gs file not found: $APP" >&2; exit 2; }
+    TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
     resolve_app_elf "$APP"
     ;;
   *)
     GS_FILE="$APPS_DIR/$APP/main.gs"
-    [ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE)" >&2; exit 2; }
+    [ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE). $USAGE_LINE" >&2; exit 2; }
+    TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
     resolve_app_elf "$GS_FILE"
     ;;
 esac
 
+# Validate all positional arguments as decimal i64 values
+RAW_ARG_COUNT=$#
+for _chk in "$@"; do
+  if ! is_i64 "$_chk"; then
+    echo "ERR: invalid decimal i64 arg '$_chk'. Hint: gs-run.sh packs decimal ints into i64 LE stdin for compiled ELFs; use --fields k0,k1,... for multi-field out_op results." >&2
+    exit 2
+  fi
+done
+
+if [ -n "$FIELDS_SPEC" ]; then
+  if [ "$RES_SCALARS" -lt 1 ]; then
+    echo "ERR: --fields requires target ABI with at least 1 scalar (out_op selector)" >&2
+    exit 2
+  fi
+  BASE_MAX=$((RES_SCALARS - 1))
+  if [ "$RAW_ARG_COUNT" -gt "$BASE_MAX" ]; then
+    echo "ERR: --fields sweeps final out_op scalar; expected at most $BASE_MAX base arg(s) for $APP (got $RAW_ARG_COUNT)." >&2
+    exit 2
+  fi
+  BASE_ARGS=""
+  BASE_JSON_ARGS=""
+  COUNT=0
+  for a in "$@"; do
+    BASE_ARGS="$BASE_ARGS $a"
+    if [ -n "$BASE_JSON_ARGS" ]; then BASE_JSON_ARGS="$BASE_JSON_ARGS,$a"; else BASE_JSON_ARGS="$a"; fi
+    COUNT=$((COUNT + 1))
+  done
+  while [ "$COUNT" -lt "$BASE_MAX" ]; do
+    BASE_ARGS="$BASE_ARGS 0"
+    if [ -n "$BASE_JSON_ARGS" ]; then BASE_JSON_ARGS="$BASE_JSON_ARGS,0"; else BASE_JSON_ARGS="0"; fi
+    COUNT=$((COUNT + 1))
+  done
+  TMP_IN="$TMP_DIR/in.bin"
+  FIELDS_JSON=""
+  FIELD_IDX=0
+  _rem="$FIELDS_SPEC"
+  while :; do
+    case "$_rem" in
+      *,*)
+        _fk=${_rem%%,*}
+        _rem=${_rem#*,}
+        _more=1
+        ;;
+      *)
+        _fk="$_rem"
+        _rem=""
+        _more=0
+        ;;
+    esac
+    if [ -z "$_fk" ]; then
+      echo "ERR: --fields contains an empty field name; use comma-separated names (e.g. status,total,rem)" >&2
+      exit 2
+    fi
+    # shellcheck disable=SC2086
+    pack_i64 $BASE_ARGS "$FIELD_IDX" > "$TMP_IN"
+    _val=$("$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64)
+    if [ "$OUT_JSON" = "1" ]; then
+      _ek=$(json_escape "$_fk")
+      if [ -n "$FIELDS_JSON" ]; then FIELDS_JSON="$FIELDS_JSON,\"$_ek\":$_val"; else FIELDS_JSON="\"$_ek\":$_val"; fi
+    else
+      printf '%s=%s\n' "$_fk" "$_val"
+    fi
+    FIELD_IDX=$((FIELD_IDX + 1))
+    [ "$_more" = "1" ] || break
+  done
+  if [ "$OUT_JSON" = "1" ]; then
+    _ea=$(json_escape "$APP")
+    printf '{"app":"%s","abi_scalars":%s,"base_args":[%s],"fields":{%s},"rc":0}\n' "$_ea" "$RES_SCALARS" "$BASE_JSON_ARGS" "$FIELDS_JSON"
+  fi
+  exit 0
+fi
+
+if [ "$RAW_ARG_COUNT" -gt "$RES_SCALARS" ]; then
+  echo "HINT: $APP accepts $RES_SCALARS i64 arg(s), ignoring $((RAW_ARG_COUNT - RES_SCALARS)) extra arg(s)." >&2
+elif [ "$RAW_ARG_COUNT" -eq 0 ] && [ "$RES_SCALARS" -gt 0 ]; then
+  echo "HINT: $APP expects $RES_SCALARS i64 arg(s); padding with 0 (pass decimal ints or use --fields k0,k1,...)." >&2
+fi
+
 ARGS=""
+JSON_ARGS=""
 COUNT=0
 for a in "$@"; do
   [ "$COUNT" -lt "$RES_SCALARS" ] || break
   ARGS="$ARGS $a"
+  if [ -n "$JSON_ARGS" ]; then JSON_ARGS="$JSON_ARGS,$a"; else JSON_ARGS="$a"; fi
   COUNT=$((COUNT + 1))
 done
 while [ "$COUNT" -lt "$RES_SCALARS" ]; do
   ARGS="$ARGS 0"
+  if [ -n "$JSON_ARGS" ]; then JSON_ARGS="$JSON_ARGS,0"; else JSON_ARGS="0"; fi
   COUNT=$((COUNT + 1))
 done
 
 TMP_IN="$TMP_DIR/in.bin"
 # shellcheck disable=SC2086
 if [ -n "$ARGS" ]; then pack_i64 $ARGS > "$TMP_IN"; else : > "$TMP_IN"; fi
-"$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64
-printf '\n'
+RES_VAL=$("$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64)
+if [ "$OUT_JSON" = "1" ]; then
+  _ea=$(json_escape "$APP")
+  printf '{"app":"%s","abi_scalars":%s,"args":[%s],"result":%s,"rc":0}\n' "$_ea" "$RES_SCALARS" "$JSON_ARGS" "$RES_VAL"
+else
+  printf '%s\n' "$RES_VAL"
+fi

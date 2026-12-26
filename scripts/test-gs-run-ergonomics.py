@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Regression & ergonomics test for scripts/gs-run.sh (EXP1 ABI Fix #1).
+
+Builds temporary .gs / .elf fixtures in /tmp/ and removes them in finally:.
+Verifies:
+  1. Backwards-compatible plain decimal i64 CLI output.
+  2. --json single-result structured output.
+  3. --fields multi-field out_op sweep (plain k=v and --json) in 1 CLI call.
+  4. Direct .elf invocation with decimal args via gs-run.sh --json.
+  5. Preserved binary i64 LE stdin/stdout ABI (no regressions).
+  6. Actionable one-line stderr hints (never silent rc=2) on invalid/empty args.
+"""
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+GS_RUN = os.path.join(ROOT, "scripts", "gs-run.sh")
+DRIVER = os.path.join(ROOT, "selfhost-pure-gs", "bin", "gs_driver_p3.elf")
+
+TASK_A_GS = """fn task_a_invoice(qty: int, unit_price: int, disc_bp: int, tax_bp: int, credit_limit: int, out_op: int) -> int =
+  ((qty <= 0) || (unit_price <= 0) || (disc_bp < 0) || (tax_bp < 0) || (tax_bp > 3000) || (credit_limit < 0)) ?
+    ((out_op == 0) ? 101 : 0) :
+  (disc_bp > 3000) ?
+    ((out_op == 0) ? 103 : 0) :
+  let subtotal = qty * unit_price in
+  let disc_amt = (subtotal * disc_bp) / 10000 in
+  let taxable = subtotal - disc_amt in
+  let tax = (taxable * tax_bp) / 10000 in
+  let total = taxable + tax in
+  (total > credit_limit) ?
+    ((out_op == 0) ? 102 : ((out_op == 1) ? total : ((out_op == 2) ? credit_limit : ((out_op == 3) ? tax : disc_amt)))) :
+  let rem = credit_limit - total in
+  (out_op == 0) ? 0 :
+  (out_op == 1) ? total :
+  (out_op == 2) ? rem :
+  (out_op == 3) ? tax :
+  (out_op == 4) ? disc_amt : 101;
+"""
+
+TASK_B_GS = """fn task_b_policy(epoch: int, tx_amount: int, tx_type: int, cutoff_epoch: int, out_op: int) -> int =
+  ((tx_amount <= 0) || ((tx_type != 0) && (tx_type != 1)) || (cutoff_epoch <= 0)) ? -1 :
+  (epoch < cutoff_epoch) ?
+    let raw_v1 = (tx_amount * 200) / 10000 in
+    let fee_v1 = (raw_v1 > 500) ? 500 : raw_v1 in
+    (out_op == 0) ? fee_v1 : ((out_op == 1) ? (tx_amount + fee_v1) : 1) :
+  let tier1 = (tx_amount > 50000) ? 50000 : tx_amount in
+  let tier2 = (tx_amount > 50000) ? (tx_amount - 50000) : 0 in
+  let base_v2 = (tier1 * 300) / 10000 + (tier2 * 150) / 10000 in
+  let min_v2 = (base_v2 < 100) ? 100 : base_v2 in
+  let cap_v2 = (min_v2 > 2500) ? 2500 : min_v2 in
+  let surcharge = (tx_type == 1) ? 50 : 0 in
+  let fee_v2 = cap_v2 + surcharge in
+  (out_op == 0) ? fee_v2 : ((out_op == 1) ? (tx_amount + fee_v2) : 2);
+"""
+
+PROBE_GS = "fn f(a: int, b: int) -> int = a + b;\n"
+
+
+def run_cmd(args, stdin_bytes=None):
+    t0 = time.perf_counter()
+    p = subprocess.run(args, input=stdin_bytes, capture_output=True)
+    dt_ms = (time.perf_counter() - t0) * 1000.0
+    return p.returncode, p.stdout, p.stderr, dt_ms
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="gs_run_erg_")
+    passed = 0
+    try:
+        ta_path = os.path.join(tmp, "task_a_invoice.gs")
+        tb_path = os.path.join(tmp, "task_b_policy.gs")
+        pr_path = os.path.join(tmp, "cli_arg_probe.gs")
+        pr_elf = os.path.join(tmp, "cli_arg_probe.elf")
+        for p, content in [(ta_path, TASK_A_GS), (tb_path, TASK_B_GS), (pr_path, PROBE_GS)]:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(content)
+
+        # 1. Plain backwards-compatible single-scalar call
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, ta_path, "2", "500", "1000", "1000", "2000", "0"])
+        assert rc == 0 and out.decode().strip() == "0", (rc, out, err)
+        passed += 1
+
+        # 2. --json single-scalar call
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, "--json", ta_path, "2", "500", "1000", "1000", "2000", "1"])
+        assert rc == 0, (rc, out, err)
+        j = json.loads(out.decode())
+        assert j["abi_scalars"] == 6 and j["result"] == 990 and j["rc"] == 0, j
+        passed += 1
+
+        # 3. --fields text mode (5 fields in 1 CLI call, matching task_a_invoice out_op=0..4)
+        rc, out, err, _ = run_cmd([
+            "sh", GS_RUN,
+            "--fields", "status,total,remaining_credit,tax,discount_amt",
+            ta_path, "2", "500", "1000", "1000", "2000",
+        ])
+        assert rc == 0, (rc, out, err)
+        kv = dict(line.split("=", 1) for line in out.decode().strip().splitlines())
+        expected_a = {"status": "0", "total": "990", "remaining_credit": "1010", "tax": "90", "discount_amt": "100"}
+        assert kv == expected_a, (kv, expected_a)
+        passed += 1
+
+        # 4. --json --fields Task A
+        rc, out, err, _ = run_cmd([
+            "sh", GS_RUN, "--json",
+            "--fields", "status,total,remaining_credit,tax,discount_amt",
+            ta_path, "2", "500", "1000", "1000", "2000",
+        ])
+        assert rc == 0, (rc, out, err)
+        ja = json.loads(out.decode())
+        assert ja["fields"] == {"status": 0, "total": 990, "remaining_credit": 1010, "tax": 90, "discount_amt": 100}, ja
+        passed += 1
+
+        # 5. --json --fields Task B (v2 post-cutoff + v1 pre-cutoff)
+        rc, out, err, _ = run_cmd([
+            "sh", GS_RUN, "--json",
+            "--fields", "fee,grand_total,policy_ver",
+            tb_path, "20261205", "10000", "1", "20261201",
+        ])
+        assert rc == 0, (rc, out, err)
+        jb2 = json.loads(out.decode())
+        assert jb2["fields"] == {"fee": 350, "grand_total": 10350, "policy_ver": 2}, jb2
+        rc, out, err, _ = run_cmd([
+            "sh", GS_RUN, "--json",
+            "--fields", "fee,grand_total,policy_ver",
+            tb_path, "20261130", "10000", "0", "20261201",
+        ])
+        assert rc == 0, (rc, out, err)
+        jb1 = json.loads(out.decode())
+        assert jb1["fields"] == {"fee": 200, "grand_total": 10200, "policy_ver": 1}, jb1
+        passed += 1
+
+        # 6. Binary i64 LE ABI preservation on direct ELF + decimal wrapper on ELF
+        rc, out, err, _ = run_cmd([DRIVER, "--det-compile", pr_path, pr_elf, "--ordinal", "-1", "--regions", "0", "--scalars", "2", "--bool-mask", "0", "--scalar-result"])
+        assert rc == 0 and os.path.isfile(pr_elf), (rc, out, err)
+        os.chmod(pr_elf, 0o755)
+        rc, out, err, _ = run_cmd([pr_elf], stdin_bytes=struct.pack("<qq", 7, 3))
+        assert rc == 0 and struct.unpack("<q", out)[0] == 10, (rc, out, err)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, "--json", pr_elf, "7", "3"])
+        assert rc == 0 and json.loads(out.decode())["result"] == 10, (rc, out, err)
+        passed += 1
+
+        # 7. Actionable one-line stderr hints (never silent rc=2)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN])
+        assert rc == 2 and b"Usage:" in err and b"i64 LE" in err, (rc, out, err)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, "--bogus-flag"])
+        assert rc == 2 and b"unknown option" in err and b"i64 LE" in err, (rc, out, err)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, ta_path, "not_an_int"])
+        assert rc == 2 and b"invalid decimal i64" in err and b"i64 LE" in err, (rc, out, err)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, "--fields", "", ta_path])
+        assert rc == 2 and b"--fields requires" in err, (rc, out, err)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, "--fields", "a,,b", ta_path, "2", "500", "1000", "1000", "2000"])
+        assert rc == 2 and b"empty field name" in err, (rc, out, err)
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, "--help"])
+        assert rc == 0 and b"Usage:" in out, (rc, out, err)
+        passed += 1
+
+        # 8. Zero-arg hint on multi-scalar target preserves rc=0 and emits HINT on stderr
+        rc, out, err, _ = run_cmd(["sh", GS_RUN, pr_path])
+        assert rc == 0 and out.decode().strip() == "0" and b"HINT:" in err, (rc, out, err)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/8 task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
