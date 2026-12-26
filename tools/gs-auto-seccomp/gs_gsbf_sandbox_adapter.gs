@@ -362,15 +362,19 @@ fn ga_hex_val(ch:int) -> int =
   (ch >= 97 && ch <= 102) ? (ch - 87) : -1;
 
 effect(mmap) fn ga_parse_hex64_s(ok:int, i:int, out32:int) -> int =
-  let hi = ga_hex_val(cli_argv_byte(3, i * 2) & 255) in
-  let lo = ga_hex_val(cli_argv_byte(3, i * 2 + 1) & 255) in
-  (hi < 0 || lo < 0) ? 0 : (
-    let vw = ga_sb(out32, i, (hi << 4) | lo) in ok + (vw & 0)
+  (ok == 0) ? 0 : (
+    let hi = ga_hex_val(cli_argv_byte(3, i * 2) & 255) in
+    (hi < 0) ? 0 : (
+      let lo = ga_hex_val(cli_argv_byte(3, i * 2 + 1) & 255) in
+      (lo < 0) ? 0 : (
+        let vw = ga_sb(out32, i, (hi << 4) | lo) in ok + (vw & 0)
+      )
+    )
   );
 
 effect(mmap) fn ga_parse_hex64(out32:int) -> int =
-  ((cli_argv_byte(3, 64) & 255) != 0) ? 0 :
-  (iterate(ga_parse_hex64_s, 32, 1, out32) == 1) ? 1 : 0;
+  (iterate(ga_parse_hex64_s, 32, 1, out32) != 1) ? 0 :
+  ((cli_argv_byte(3, 64) & 255) == 0) ? 1 : 0;
 
 effect(mmap) fn ga_eq32_s(ok:int, i:int, ctx:int) -> int =
   let a = ga_ub(ga_g32(ctx, 0) | (ga_g32(ctx, 4) << 32), i) in
@@ -546,12 +550,14 @@ effect(mmap) fn ga_selftest() -> int =
 fn ga_parse_mode() -> int =
   cli_argc() < 2 ? 0 : (cli_argv_byte(1, 0) - 48);
 
-fn ga_parse_num_s(acc:int, i:int, idx:int) -> int =
-  let ch = cli_argv_byte(idx, i) & 255 in
-  (ch >= 48 && ch <= 57) ? (acc * 10 + (ch - 48)) : acc;
+fn ga_parse_num_s(st:int, i:int, idx:int) -> int =
+  (st < 0) ? st : (
+    let ch = cli_argv_byte(idx, i) & 255 in
+    (ch >= 48 && ch <= 57) ? (st * 10 + (ch - 48)) : (-1 - st)
+  );
 
 fn ga_parse_target() -> int =
-  cli_argc() < 3 ? 0 : iterate(ga_parse_num_s, 6, 0, 2);
+  cli_argc() < 3 ? 0 : (let r = iterate(ga_parse_num_s, 6, 0, 2) in (r < 0) ? (-1 - r) : r);
 
 effect(mmap, fs_ro, write, exit_group) fn main(argc_dummy:int) -> int =
   let mode = ga_parse_mode() + (argc_dummy - argc_dummy) in
