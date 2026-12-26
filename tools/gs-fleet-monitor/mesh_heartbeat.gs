@@ -615,27 +615,637 @@ effect(mmap) fn mh_init_pool(b:int) -> int =
   let p51 = mh_p_m_open(b, 16192) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p30 + p31 + p32 + p33 + p34 + p35 + p36 + p37 + p38 + p39 + p40 + p41 + p42 + p43 + p44 + p45 + p46 + p47 + p48 + p49 + p50 + p51) & 0;
 
+
+// ===========================================================================
+// --mail-blob-gc [--dry-run]: Pure-GS zero-libc replacement for
+// /opt/server-storage-gc/bin/mail-attachment-blob-gc.sh
+// Strictly fail-closed (rc=64 on invalid CLI, rc=3 missing 1-day guard,
+// rc=4 invalid batch count, rc=5 remaining old orphans after 20 batches).
+// ===========================================================================
+/// Writes NUL-terminated literal for mbgc_p_flag into arena at o.
+effect(mmap) fn mbgc_p_flag(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7074429789530828077, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 109294794207084, 7) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_dry into arena at o.
+effect(mmap) fn mbgc_p_dry(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8462876649416043821, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 110, 2) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_docker into arena at o.
+effect(mmap) fn mbgc_p_docker(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 32199659249165359, 8) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_exec into arena at o.
+effect(mmap) fn mbgc_p_exec(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 1667594341, 5) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_cont into arena at o.
+effect(mmap) fn mbgc_p_cont(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7019819289019706483, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7811882150192704813, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7310018895026286637, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 3222899, 4) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_psql into arena at o.
+effect(mmap) fn mbgc_p_psql(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 1819374448, 5) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_v into arena at o.
+effect(mmap) fn mbgc_p_v(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 30253, 3) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_oes into arena at o.
+effect(mmap) fn mbgc_p_oes(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 5931049747574902351, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 13859688996426591, 8) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_u into arena at o.
+effect(mmap) fn mbgc_p_u(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 21805, 3) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_user into arena at o.
+effect(mmap) fn mbgc_p_user(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8102082792108155245, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 0, 1) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_d into arena at o.
+effect(mmap) fn mbgc_p_d(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 25645, 3) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_db into arena at o.
+effect(mmap) fn mbgc_p_db(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 1818845549, 5) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_atc into arena at o.
+effect(mmap) fn mbgc_p_atc(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 1668563245, 5) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_log into arena at o.
+effect(mmap) fn mbgc_p_log(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7453294859359712815, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7593470497291005743, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7521962955435486572, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 8028900183061194093, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7453294854813461858, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 0, 1) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_dn into arena at o.
+effect(mmap) fn mbgc_p_dn(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7815273878500238383, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 108, 2) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_sql_guard into arena at o.
+effect(mmap) fn mbgc_p_sql_guard(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8079585701754856819, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 2913388507670606703, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7022926449001523495, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7017769514832437356, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 2336920843468613497, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 7376742693530986352, 8) in
+  let z6 = mh_sb_u64(b, o + 48, 7236844149945888373, 8) in
+  let z7 = mh_sb_u64(b, o + 56, 2966012233599444581, 8) in
+  let z8 = mh_sb_u64(b, o + 64, 2336646318805495870, 8) in
+  let z9 = mh_sb_u64(b, o + 72, 2333831569210304368, 8) in
+  let z10 = mh_sb_u64(b, o + 80, 8246126537798412407, 8) in
+  let z11 = mh_sb_u64(b, o + 88, 7865322780061953647, 8) in
+  let z12 = mh_sb_u64(b, o + 96, 7022365680539036001, 8) in
+  let z13 = mh_sb_u64(b, o + 104, 7088512356001343587, 8) in
+  let z14 = mh_sb_u64(b, o + 112, 7088493634137517932, 8) in
+  let z15 = mh_sb_u64(b, o + 120, 65040441111649, 7) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_sql_batch into arena at o.
+effect(mmap) fn mbgc_p_sql_batch(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7863412919641073011, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7022365680539036001, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7088512356001343587, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7088493634137517932, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 3472333760368964705, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 15145, 3) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_sql_rem into arena at o.
+effect(mmap) fn mbgc_p_sql_rem(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7142836979261793651, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8946728487988655471, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8026395833578563452, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 8297993791242333281, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 6874034999573114229, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 3471194988395919714, 8) in
+  let z6 = mh_sb_u64(b, o + 48, 7863405274816978985, 8) in
+  let z7 = mh_sb_u64(b, o + 56, 7022365680539036001, 8) in
+  let z8 = mh_sb_u64(b, o + 64, 7088512356001343587, 8) in
+  let z9 = mh_sb_u64(b, o + 72, 8583968781282471788, 8) in
+  let z10 = mh_sb_u64(b, o + 80, 7146757549964027240, 8) in
+  let z11 = mh_sb_u64(b, o + 88, 7016437131373536626, 8) in
+  let z12 = mh_sb_u64(b, o + 96, 2915921802523582580, 8) in
+  let z13 = mh_sb_u64(b, o + 104, 8534995794563509545, 8) in
+  let z14 = mh_sb_u64(b, o + 112, 7017769514831998049, 8) in
+  let z15 = mh_sb_u64(b, o + 120, 7935452968665491321, 8) in
+  let z16 = mh_sb_u64(b, o + 128, 8391166496534983791, 8) in
+  let z17 = mh_sb_u64(b, o + 136, 8386658447326914675, 8) in
+  let z18 = mh_sb_u64(b, o + 144, 2336646318805496096, 8) in
+  let z19 = mh_sb_u64(b, o + 152, 8391439068166709613, 8) in
+  let z20 = mh_sb_u64(b, o + 160, 8319395793566458721, 8) in
+  let z21 = mh_sb_u64(b, o + 168, 7310016644525351200, 8) in
+  let z22 = mh_sb_u64(b, o + 176, 6873178492615156000, 8) in
+  let z23 = mh_sb_u64(b, o + 184, 2982624501163713641, 8) in
+  let z24 = mh_sb_u64(b, o + 192, 59, 2) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_start into arena at o.
+effect(mmap) fn mbgc_p_msg_start(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7811882149971049789, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7883660417928814880, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7525640798947536485, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 2333550068225633889, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 8390876208520250183, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 10, 2) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_dry into arena at o.
+effect(mmap) fn mbgc_p_msg_dry(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 4417562096772403780, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 4423786496891756593, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 2676, 3) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_guard_err into arena at o.
+effect(mmap) fn mbgc_p_msg_guard_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 3539893432305734213, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 2324780037454259245, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7596763762231702887, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 11439350313843, 7) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_cnt_err into arena at o.
+effect(mmap) fn mbgc_p_msg_cnt_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7575118698429698629, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7214877007000204910, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7142819395916885093, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 44903069039, 6) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_batch into arena at o.
+effect(mmap) fn mbgc_p_msg_batch(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 67518554464610, 7) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_del into arena at o.
+effect(mmap) fn mbgc_p_msg_del(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7234316355399672864, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 61, 2) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_tot into arena at o.
+effect(mmap) fn mbgc_p_msg_tot(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 17289139400438816, 8) in
+  (z0) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_rem1 into arena at o.
+effect(mmap) fn mbgc_p_msg_rem1(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7956011615611872626, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8245914327659274087, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 67565982410864, 7) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_rem2 into arena at o.
+effect(mmap) fn mbgc_p_msg_rem2(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7597125488588714528, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8025243477885282158, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8746658353992200306, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 1030972788, 5) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_rem3 into arena at o.
+effect(mmap) fn mbgc_p_msg_rem3(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7234316355399672864, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 17289139400438879, 8) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_warn into arena at o.
+effect(mmap) fn mbgc_p_msg_warn(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 4199411254299869527, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8102660864507408160, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7093007106838520168, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7955997339207999603, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7070777195041808672, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 5125206762587059567, 8) in
+  let z6 = mh_sb_u64(b, o + 48, 2627, 3) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_done into arena at o.
+effect(mmap) fn mbgc_p_msg_done(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7811882149971049789, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7883660417928814880, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7525640798947536485, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 2333550068225633889, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 7813865678659666759, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 174421093, 5) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_cli_err into arena at o.
+effect(mmap) fn mbgc_p_msg_cli_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7866993741232958561, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7093007107056494945, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 8459856186519545645, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 11490990908781, 7) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_log_err into arena at o.
+effect(mmap) fn mbgc_p_msg_log_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7953747406981583429, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7954887939408031598, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 749690373168908064, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 0, 1) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for mbgc_p_msg_exec_err into arena at o.
+effect(mmap) fn mbgc_p_msg_exec_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7165055621749953093, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7162263158134039915, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7018332719435444256, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 44634041449, 6) in
+  (z0 + z1 + z2 + z3) & 0;
+
+
+/// Initializes all --mail-blob-gc static strings in arena [16384..20479].
+effect(mmap) fn mbgc_init_pool(b:int) -> int =
+  let p0 = mbgc_p_flag(b, 16384) in
+  let p1 = mbgc_p_dry(b, 16416) in
+  let p2 = mbgc_p_docker(b, 16640) in
+  let p3 = mbgc_p_exec(b, 16672) in
+  let p4 = mbgc_p_cont(b, 16704) in
+  let p5 = mbgc_p_psql(b, 16768) in
+  let p6 = mbgc_p_v(b, 16784) in
+  let p7 = mbgc_p_oes(b, 16800) in
+  let p8 = mbgc_p_u(b, 16832) in
+  let p9 = mbgc_p_user(b, 16848) in
+  let p10 = mbgc_p_d(b, 16864) in
+  let p11 = mbgc_p_db(b, 16880) in
+  let p12 = mbgc_p_atc(b, 16896) in
+  let p13 = mbgc_p_log(b, 16928) in
+  let p14 = mbgc_p_dn(b, 16992) in
+  let p15 = mbgc_p_sql_guard(b, 17664) in
+  let p16 = mbgc_p_sql_batch(b, 17856) in
+  let p17 = mbgc_p_sql_rem(b, 17920) in
+  let p18 = mbgc_p_msg_start(b, 19200) in
+  let p19 = mbgc_p_msg_dry(b, 19264) in
+  let p20 = mbgc_p_msg_guard_err(b, 19328) in
+  let p21 = mbgc_p_msg_cnt_err(b, 19392) in
+  let p22 = mbgc_p_msg_batch(b, 19456) in
+  let p23 = mbgc_p_msg_del(b, 19488) in
+  let p24 = mbgc_p_msg_tot(b, 19520) in
+  let p25 = mbgc_p_msg_rem1(b, 19552) in
+  let p26 = mbgc_p_msg_rem2(b, 19616) in
+  let p27 = mbgc_p_msg_rem3(b, 19680) in
+  let p28 = mbgc_p_msg_warn(b, 19744) in
+  let p29 = mbgc_p_msg_done(b, 19840) in
+  let p30 = mbgc_p_msg_cli_err(b, 19904) in
+  let p31 = mbgc_p_msg_log_err(b, 19968) in
+  let p32 = mbgc_p_msg_exec_err(b, 20032) in
+  (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p30 + p31 + p32) & 0;
+
+/// Returns length of NUL-terminated string at b+o bounded by max_len.
+effect(mmap) fn mbgc_cstr_len_step(acc:int, i:int) -> int =
+  let b = acc & -2 in
+  let done = acc & 1 in
+  done != 0 ? acc : (
+    let o = mh_rd64(b, 19040) in
+    mh_gb(b, o + i) == 0 ? (let z = mh_wr64(b, 19048, i) in b + 1 + (z & 0)) : acc
+  );
+
+/// Computes NUL-terminated string length safely up to max_len.
+effect(mmap) fn mbgc_cstr_len(b:int, o:int, max_len:int) -> int =
+  let z0 = mh_wr64(b, 19040, o) in
+  let z1 = mh_wr64(b, 19048, max_len) in
+  let r = iterate(mbgc_cstr_len_step, max_len, b + ((z0 + z1) & 0)) in
+  mh_rd64(r & -2, 19048);
+
+/// Writes NUL-terminated string at b+o to fd.
+effect(mmap, write) fn mbgc_wstr(fd:int, b:int, o:int) -> int =
+  let n = mbgc_cstr_len(b, o, 256) in
+  n > 0 ? sys_write(fd, b + o, n) : 0;
+
+/// Writes non-negative integer v as decimal ASCII to fd.
+effect(mmap, write) fn mbgc_wdec(fd:int, b:int, v:int) -> int =
+  v == 0 ? (let z = mh_sb(b, 28672, 48) in sys_write(fd, b + 28672, 1) + (z & 0)) : (
+    let z0 = mh_wr64(b, 28680, v) in
+    let z1 = mh_wr64(b, 28688, 0) in
+    let r = iterate(mbgc_wdec_step, 20, b + (z0 + z1)) in
+    let len = mh_rd64(r, 28688) in
+    let z2 = mh_wr64(b, 28696, len) in
+    let r2 = iterate(mbgc_wdec_rev, 20, r + (z2 & 0)) in
+    sys_write(fd, b + 28736, len) + ((r2 & 0) & 0)
+  );
+
+/// One division step for decimal conversion.
+effect(mmap) fn mbgc_wdec_step(b:int, i:int) -> int =
+  let v = mh_rd64(b, 28680) in
+  v == 0 ? b : (
+    let q = v / 10 in
+    let d = v - q * 10 in
+    let len = mh_rd64(b, 28688) in
+    let z0 = mh_sb(b, 28704 + len, 48 + d) in
+    let z1 = mh_wr64(b, 28680, q) in
+    let z2 = mh_wr64(b, 28688, len + 1) in
+    b + ((z0 + z1 + z2) & 0)
+  );
+
+/// Reverses decimal digits into b+28736.
+effect(mmap) fn mbgc_wdec_rev(b:int, i:int) -> int =
+  let len = mh_rd64(b, 28696) in
+  i >= len ? b : (
+    let c = mh_gb(b, 28704 + (len - 1 - i)) in
+    let z = mh_sb(b, 28736 + i, c) in
+    b + (z & 0)
+  );
+
+/// Checks if a1 begins with "--mail-blob-gc" prefix (even with garbage suffix) to fail-closed rc=64.
+effect(mmap) fn mbgc_is_mail_prefix(b:int, o:int) -> int =
+  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 109 &&
+  mh_gb(b, o + 3) == 97 && mh_gb(b, o + 4) == 105 && mh_gb(b, o + 5) == 108 &&
+  mh_gb(b, o + 6) == 45 && mh_gb(b, o + 7) == 98 && mh_gb(b, o + 8) == 108 &&
+  mh_gb(b, o + 9) == 111 && mh_gb(b, o + 10) == 98 && mh_gb(b, o + 11) == 45 &&
+  mh_gb(b, o + 12) == 103 && mh_gb(b, o + 13) == 99 ? 1 : 0;
+
+/// Executes `/usr/bin/docker exec slteshka-ms-mail-postgres-1 psql -v ON_ERROR_STOP=1 -U mail_app -d mail -Atc <sql_off>`.
+/// Captures stdout/stderr into b+20480 (max 4095 B), length in slot 18960.
+effect(mmap, openat, read, write, close, proc) fn mbgc_run_psql(b:int, sql_off:int) -> int =
+  let a0 = mh_wr64(b, 18688 + 0, b + 16640) in
+  let a1 = mh_wr64(b, 18688 + 8, b + 16672) in
+  let a2 = mh_wr64(b, 18688 + 16, b + 16704) in
+  let a3 = mh_wr64(b, 18688 + 24, b + 16768) in
+  let a4 = mh_wr64(b, 18688 + 32, b + 16784) in
+  let a5 = mh_wr64(b, 18688 + 40, b + 16800) in
+  let a6 = mh_wr64(b, 18688 + 48, b + 16832) in
+  let a7 = mh_wr64(b, 18688 + 56, b + 16848) in
+  let a8 = mh_wr64(b, 18688 + 64, b + 16864) in
+  let a9 = mh_wr64(b, 18688 + 72, b + 16880) in
+  let a10 = mh_wr64(b, 18688 + 80, b + 16896) in
+  let a11 = mh_wr64(b, 18688 + 88, b + sql_off) in
+  let a12 = mh_wr64(b, 18688 + 96, 0) in
+  let e0 = mh_wr64(b, 18800, 0) in
+  let pr = sys_pipe2(b + 18944, 0) in
+  pr < 0 ? -1 : (
+    let rfd = mh_rd32(b, 18944) in
+    let wfd = mh_rd32(b, 18948) in
+    let pid = sys_fork() in
+    pid < 0 ? (let z1 = sys_close(rfd) in let z2 = sys_close(wfd) in -1) : (
+      pid == 0 ? (
+        let cr = sys_close(rfd) in
+        let d1 = sys_dup2(wfd, 1) in
+        let d2 = sys_dup2(wfd, 2) in
+        let cw = sys_close(wfd) in
+        let dn = sys_openat(-100, b + 16992, 524288, 0) in
+        let d0 = dn >= 0 ? sys_dup2(dn, 0) : 0 in
+        let cd = dn >= 0 ? sys_close(dn) : 0 in
+        let ex = sys_execve(b + 16640, b + 18688, b + 18800) in
+        sys_exit(127 + ((cr + d1 + d2 + cw + d0 + cd + ex) & 0))
+      ) : (
+        let cw = sys_close(wfd) in
+        let nr = sys_read(rfd, b + 20480, 4095) in
+        let cr = sys_close(rfd) in
+        let n_ok = nr >= 0 ? nr : 0 in
+        let zz = mh_sb(b, 20480 + n_ok, 0) in
+        let wl = mh_wr64(b, 18960, n_ok) in
+        let w4 = sys_wait4(pid, b + 18952, 0, 0) in
+        let st = mh_rd32(b, 18952) in
+        ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + e0 + cw + cr + zz + wl + w4) & 0)
+      )
+    )
+  );
+
+/// Parses a single non-negative decimal line from b+off (trimmed of trailing CR/LF/space).
+/// Returns >=0 on valid non-empty digits, -1 on invalid.
+effect(mmap) fn mbgc_parse_dec_step(acc:int, i:int) -> int =
+  let b = acc & -2 in
+  let bad = acc & 1 in
+  bad != 0 ? acc : (
+    let o = mh_rd64(b, 19056) in
+    let n = mh_rd64(b, 19064) in
+    i >= n ? acc : (
+      let c = mh_gb(b, o + i) in
+      (c == 10 || c == 13 || c == 32 || c == 9) ? acc : (
+        (c >= 48 && c <= 57) ? (
+          let cur = mh_rd64(b, 19072) in
+          let z0 = mh_wr64(b, 19072, cur * 10 + (c - 48)) in
+          let z1 = mh_wr64(b, 19080, mh_rd64(b, 19080) + 1) in
+          b + ((z0 + z1) & 0)
+        ) : (b + 1)
+      )
+    )
+  );
+
+/// Trims trailing whitespace from buffer length.
+effect(mmap) fn mbgc_trim_len(b:int, o:int, n:int) -> int =
+  let z0 = mh_wr64(b, 19088, n) in
+  let r = iterate(mbgc_trim_step, 32, b + (z0 & 0)) in
+  let cur = mh_rd64(r, 19088) in
+  cur;
+
+/// Single step trimming trailing CR/LF/space/tab.
+effect(mmap) fn mbgc_trim_step(b:int, i:int) -> int =
+  let n = mh_rd64(b, 19088) in
+  n <= 0 ? b : (
+    let o = mh_rd64(b, 19056) in
+    let c = mh_gb(b, o + n - 1) in
+    (c == 10 || c == 13 || c == 32 || c == 9) ? (let z = mh_wr64(b, 19088, n - 1) in b + (z & 0)) : b
+  );
+
+/// Parses strict decimal integer at b+o with length n.
+effect(mmap) fn mbgc_parse_dec(b:int, o:int, n:int) -> int =
+  let z0 = mh_wr64(b, 19056, o) in
+  let tl = mbgc_trim_len(b, o, n) in
+  let z1 = mh_wr64(b, 19064, tl) in
+  let z2 = mh_wr64(b, 19072, 0) in
+  let z3 = mh_wr64(b, 19080, 0) in
+  let r = iterate(mbgc_parse_dec_step, 20, b + ((z0 + z1 + z2 + z3) & 0)) in
+  let bad = r & 1 in
+  let digits = mh_rd64(b, 19080) in
+  (bad != 0 || digits == 0 || digits != tl) ? -1 : mh_rd64(b, 19072);
+
+/// Checks that trimmed psql guard output equals exact "t".
+effect(mmap) fn mbgc_is_guard_t(b:int, n:int) -> int =
+  let z0 = mh_wr64(b, 19056, 20480) in
+  let tl = mbgc_trim_len(b, 20480, n) in
+  tl == 1 && mh_gb(b, 20480) == 116 ? 1 : 0;
+
+/// One bounded batch step (max 20) calling mail_attachment_blob_gc_batch(500).
+effect(mmap, openat, read, write, close, proc) fn mbgc_batch_step(b:int, i:int) -> int =
+  let stopped = mh_rd64(b, 18984) in
+  stopped != 0 ? b : (
+    let lfd = mh_rd64(b, 19000) in
+    let rc = mbgc_run_psql(b, 17856) in
+    rc != 0 ? (
+      let w0 = mbgc_wstr(lfd, b, 20032) in
+      let z0 = mh_wr64(b, 18984, 1) in
+      let z1 = mh_wr64(b, 19008, 4) in
+      b + ((w0 + z0 + z1) & 0)
+    ) : (
+      let n = mh_rd64(b, 18960) in
+      let del = mbgc_parse_dec(b, 20480, n) in
+      del < 0 ? (
+        let w0 = mbgc_wstr(lfd, b, 19392) in
+        let z0 = mh_wr64(b, 18984, 1) in
+        let z1 = mh_wr64(b, 19008, 4) in
+        b + ((w0 + z0 + z1) & 0)
+      ) : (
+        let tot = mh_rd64(b, 18968) + del in
+        let zt = mh_wr64(b, 18968, tot) in
+        let w1 = mbgc_wstr(lfd, b, 19456) in
+        let w2 = mbgc_wdec(lfd, b, i + 1) in
+        let w3 = mbgc_wstr(lfd, b, 19488) in
+        let w4 = mbgc_wdec(lfd, b, del) in
+        let w5 = mbgc_wstr(lfd, b, 19520) in
+        let w6 = mbgc_wdec(lfd, b, tot) in
+        let znl = mh_sb(b, 28768, 10) in
+        let w7 = sys_write(lfd, b + 28768, 1) in
+        let zs = del == 0 ? mh_wr64(b, 18984, 1) : 0 in
+        b + ((zt + w1 + w2 + w3 + w4 + w5 + w6 + znl + w7 + zs) & 0)
+      )
+    )
+  );
+
+/// Finds first space in b+20480..20480+tl, returning offset or -1.
+effect(mmap) fn mbgc_find_sp_step(b:int, i:int) -> int =
+  let found = mh_rd64(b, 19096) in
+  found >= 0 ? b : (
+    let tl = mh_rd64(b, 19104) in
+    i >= tl ? b : (
+      mh_gb(b, 20480 + i) == 32 ? (let z = mh_wr64(b, 19096, i) in b + (z & 0)) : b
+    )
+  );
+
+/// Runs full --mail-blob-gc workflow (dry_run=1 skips destructive batch calls and writes to stdout).
+effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -> int =
+  let lfd = dry_run == 1 ? 1 : sys_openat(-100, b + 16928, 525377, 416) in
+  lfd < 0 ? (let z = mbgc_wstr(2, b, 19968) in 2) : (
+    let z_lfd = mh_wr64(b, 19000, lfd) in
+    let z_tot = mh_wr64(b, 18968, 0) in
+    let z_stp = mh_wr64(b, 18984, 0) in
+    let z_err = mh_wr64(b, 19008, 0) in
+    let ws = dry_run == 0 ? mbgc_wstr(lfd, b, 19200) : 0 in
+    let grc = mbgc_run_psql(b, 17664) in
+    grc != 0 ? (
+      let w = mbgc_wstr(lfd, b, 20032) in
+      let cl = dry_run == 0 ? sys_close(lfd) : 0 in
+      3 + ((z_lfd + z_tot + z_stp + z_err + ws + w + cl) & 0)
+    ) : (
+      let gn = mh_rd64(b, 18960) in
+      mbgc_is_guard_t(b, gn) != 1 ? (
+        let w = mbgc_wstr(lfd, b, 19328) in
+        let cl = dry_run == 0 ? sys_close(lfd) : 0 in
+        3 + ((z_lfd + z_tot + z_stp + z_err + ws + w + cl) & 0)
+      ) : (
+        let wd = dry_run == 1 ? mbgc_wstr(lfd, b, 19264) : 0 in
+        let br = dry_run == 1 ? b : iterate(mbgc_batch_step, 20, b) in
+        let bad = mh_rd64(br, 19008) in
+        bad != 0 ? (
+          let cl = dry_run == 0 ? sys_close(lfd) : 0 in
+          bad + ((z_lfd + z_tot + z_stp + z_err + ws + wd + cl) & 0)
+        ) : (
+          let rrc = mbgc_run_psql(b, 17920) in
+          rrc != 0 ? (
+            let w = mbgc_wstr(lfd, b, 20032) in
+            let cl = dry_run == 0 ? sys_close(lfd) : 0 in
+            4 + ((z_lfd + z_tot + z_stp + z_err + ws + wd + w + cl) & 0)
+          ) : (
+            let rn = mh_rd64(b, 18960) in
+            let z_o = mh_wr64(b, 19056, 20480) in
+            let rtl = mbgc_trim_len(b, 20480, rn) in
+            let z_sp0 = mh_wr64(b, 19096, -1) in
+            let z_tl0 = mh_wr64(b, 19104, rtl) in
+            let fs = iterate(mbgc_find_sp_step, 64, b + ((z_o + z_sp0 + z_tl0) & 0)) in
+            let sp = mh_rd64(fs, 19096) in
+            sp <= 0 ? (
+              let w = mbgc_wstr(lfd, b, 19392) in
+              let cl = dry_run == 0 ? sys_close(lfd) : 0 in
+              4 + ((z_lfd + z_tot + z_stp + z_err + ws + wd + w + cl) & 0)
+            ) : (
+              let old_cnt = mbgc_parse_dec(b, 20480, sp) in
+              let old_bytes = mbgc_parse_dec(b, 20480 + sp + 1, rtl - sp - 1) in
+              let tot = mh_rd64(b, 18968) in
+              let w1 = mbgc_wstr(lfd, b, 19552) in
+              let w2 = mbgc_wdec(lfd, b, old_cnt >= 0 ? old_cnt : 0) in
+              let w3 = mbgc_wstr(lfd, b, 19616) in
+              let w4 = mbgc_wdec(lfd, b, old_bytes >= 0 ? old_bytes : 0) in
+              let w5 = mbgc_wstr(lfd, b, 19680) in
+              let w6 = mbgc_wdec(lfd, b, tot) in
+              let znl = mh_sb(b, 28768, 10) in
+              let w7 = sys_write(lfd, b + 28768, 1) in
+              let final_rc = (dry_run == 0 && old_cnt != 0) ? 5 : 0 in
+              let ww = final_rc == 5 ? mbgc_wstr(lfd, b, 19744) : (dry_run == 0 ? mbgc_wstr(lfd, b, 19840) : 0) in
+              let cl = dry_run == 0 ? sys_close(lfd) : 0 in
+              final_rc + ((z_lfd + z_tot + z_stp + z_err + ws + wd + w1 + w2 + w3 + w4 + w5 + w6 + znl + w7 + ww + cl) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
-  let b0 = b + (ip & 0) in
+  let mp = mbgc_init_pool(b) in
+  let b0 = b + ((ip + mp) & 0) in
   let argc = cli_argc() in
   argc == 2 ? (
     let a1 = mh_copy_argv(b0, 1, 0, 255) in
     mh_cstr_eq(b0, 0, 14720, 64) == 1 ?
-      mhb_mh_selftest(b0) + (a1 & 0) :
-      mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+      mhb_mh_selftest(b0) + (a1 & 0) : (
+        mh_cstr_eq(b0, 0, 16384, 64) == 1 ?
+          mbgc_run(b0, 0) + (a1 & 0) : (
+            mbgc_is_mail_prefix(b0, 0) == 1 ?
+              (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) :
+              mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+          )
+      )
   ) : (
     argc == 3 ? (
       let a1 = mh_copy_argv(b0, 1, 0, 255) in
       let a2 = mh_copy_argv(b0, 2, 256, 700) in
-      mh_cstr_eq(b0, 0, 14752, 64) != 1 ?
-        mh_emit_err(b0, 16128, 16160) + ((a1 + a2) & 0) : (
-          let jlen = mh_read_file(b0, 256, 1024, 4096) in
-          jlen <= 0 ?
-            mh_emit_err(b0, 15504, 16192) + ((a1 + a2) & 0) :
-            mh_run_config_json(b0, jlen) + ((a1 + a2) & 0)
-        )
-    ) : mh_emit_err(b0, 16128, 16160)
+      mh_cstr_eq(b0, 0, 16384, 64) == 1 ? (
+        mh_cstr_eq(b0, 256, 16416, 64) == 1 ?
+          mbgc_run(b0, 1) + ((a1 + a2) & 0) :
+          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1 + a2) & 0))
+      ) : (
+        mbgc_is_mail_prefix(b0, 0) == 1 ?
+          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1 + a2) & 0)) : (
+            mh_cstr_eq(b0, 0, 14752, 64) != 1 ?
+              mh_emit_err(b0, 16128, 16160) + ((a1 + a2) & 0) : (
+                let jlen = mh_read_file(b0, 256, 1024, 4096) in
+                jlen <= 0 ?
+                  mh_emit_err(b0, 15504, 16192) + ((a1 + a2) & 0) :
+                  mh_run_config_json(b0, jlen) + ((a1 + a2) & 0)
+              )
+          )
+      )
+    ) : (
+      argc > 3 ? (
+        let a1 = mh_copy_argv(b0, 1, 0, 255) in
+        mbgc_is_mail_prefix(b0, 0) == 1 ?
+          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) :
+          mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+      ) : mh_emit_err(b0, 16128, 16160)
+    )
   );
-
