@@ -1,0 +1,26 @@
+[Unit]
+Description=MCP WebAgents Zero-Libc Pure-GS AF_UNIX Epoll Server
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/gs/mcp-webagents/mcp_afunix_server /run/mcp-webagents/afunix.sock
+RuntimeDirectory=mcp-webagents
+RuntimeDirectoryMode=0750
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+MemoryMax=16M
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target
