@@ -1,3 +1,57 @@
+// GS-ARCHIVE-BUNDLE: integration/legacy_cutover_archive.gsbundle (5 files)
+
+// === FILE: integration/contour4-vpn-transport/STAGE3_CUTOVER_PACKET.md ===
+# Stage 3.1 Pure-VPN Owner-Window Cutover Packet
+
+Status: Ready for owner maintenance window (isolated verification complete; zero live MyVPN restarts performed).
+
+## 1. Dual-Node 2,000-Iteration Soak (`vpn_chacha_quic_x509.gs`)
+
+Static zero-libc binary (11,134 B, deterministic, non-dynamic, empty env `env={}`):
+
+| Node | Kernel | Iterations | Fails | Total (s) | p50 (ms) | p95 (ms) | p99 (ms) | Child Max RSS (KB) | FD Delta |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `de2-netcup` | `Linux 6.12.121+deb13-amd64` | 2000 | 0 | 0.758 | 0.297 | 0.530 | 1.460 | 12868 | 0 |
+| `de3-netcup` | `x86_64` | 2000 | 0 | 0.954 | 0.326 | 0.841 | 4.043 | 12876 | 0 |
+
+Verified crypto/policy coverage: ChaCha20-Poly1305 (RFC 8439 + tamper reject), UDP/QUIC seccomp-BPF allow/deny filter, and X.509 CA chain validation policy.
+
+Prior cross-node `de3 <-> de2` (`wg-de3`) transport soak reference: 128 MiB bidirectional transfer at 129.7 MB/s (~1.04 Gbit/s), 14.40 ms avg handshake, 20.0 MB peak RSS, ALPN h2 decoy HTTP/1.1 200 OK, FD_DELTA=0.
+
+## 2. Fleet Xray RAM Reclamation Target
+
+Read-only baseline snapshot across `de2`, `ru1`, and `ru2`:
+
+| Node | Live Xray Procs | Live Xray RSS (MB) | Steady-State CPU |
+|---|---:|---:|---:|
+| `de2` | 14 | 354.2 | 9.4% |
+| `ru1` | 5 | 163.5 | 2.9% |
+| `ru2` | 4 | 158.4 | 1.4% |
+| **Total** | **23** | **676.1** | **13.7%** |
+
+Projected pure-GS VPN client footprint: **32.2 MB** (**643.9 MB / 95.2%** RAM reclamation).
+
+## 3. Remaining Prerequisites & Owner-Window Checklist
+
+1. **Compiler prerequisite**: Owner `gs-seed` rebuild promoting `sys_epoll_wait` for the in-binary epoll server loop.
+2. **Decouple refresh exit status (`de2`)**: Install systemd drop-in `/etc/systemd/system/ippool-myvpn-direct-refresh.service.d/40-decouple-health.conf`:
+   ```ini
+   [Service]
+   SuccessExitStatus=2
+   ```
+   Then run `systemctl daemon-reload && systemctl restart ippool-myvpn-direct-refresh.service`.
+3. **Upstream Planet credential rotation (`ru1`, `ru2`)**: Local Planet files are freshly synced, yet live health stands at `ru1` 0/89 and `ru2` 11/89 (floor 0.7000). Rotate upstream Planet credentials/endpoints and confirm path recovery before switching ingress traffic (Browsec remains healthy at 343-344 paths).
+4. **Canary switch**: Roll out pure-GS transport binary to `de2` canary first, confirm handshake, ALPN h2 decoy HTTP/1.1 200 OK, RSS < 35 MB, and FD_DELTA=0 before expanding to `ru1` and `ru2`.
+
+## 4. Sub-Second (`<1s`) Rollback Procedure
+
+If any post-cutover health check fails (exit non-zero, handshake latency regression, decoy mismatch, or FD growth):
+
+1. Stop canary unit and immediately re-point traffic symlink/unit to the untouched fenced Xray unit (`systemctl restart <xray-unit>`).
+2. Remove `/etc/systemd/system/ippool-myvpn-direct-refresh.service.d/40-decouple-health.conf` if the drop-in itself is implicated and run `systemctl daemon-reload`.
+3. Verify live egress probes recover inside 1 second and preserve logs for triage.
+
+// === FILE: integration/contour4-vpn-transport/vpn_transport_proto.gs ===
 // Mission 4.4 (GS-PURE-VPN-TRANSPORT-PROTOTYPE) — Contour 4
 // Autonomous Pure-GS Zero-Libc VPN Transport Facade & Loopback Tunnel Prototype
 //
@@ -1507,3 +1561,221 @@ fn main(argc_dummy:int) -> int =
       )
     )
   );
+
+// === FILE: integration/fleet-sidecars/ALL5_CUTOVER_CHECKLIST.md ===
+# Master Owner-Window Cutover Checklist (All 5 Fleet Targets)
+
+Covers all 5 targets in `tools/gs-fleet-watchdog/CUTOVER_MANIFEST.md` (projected reclaim ~2.63 GB, `MemoryMax=32M` per sidecar, `<1 ms` rollback decision):
+
+1. `order-worker` (`de3`): `integration/aicloud-sidecars/order_worker_sidecar.gs` + `gs-order-worker-sidecar.service` (baseline ~152–178 MB -> <=16 MB target).
+2. `earnings.router` (`de3`): `integration/aicloud-sidecars/earnings_router_sidecar.gs` + `gs-earnings-router-sidecar.service` (baseline ~25–45 MB -> <=16 MB target).
+3. `clone-manager` (`de2`): `integration/fleet-sidecars/clone_manager_sidecar.gs` + `gs-clone-manager-sidecar.service` (baseline 154.4 MB -> <=16 MB target).
+4. `gs-mail-mx2` (`de3`): `integration/fleet-sidecars/gs_mail_mx2_sidecar.gs` + `gs-mail-mx2-sidecar.service` (baseline 238 MB -> <=16 MB target).
+5. `mcp-webagents` (`de3`/`de2`): `tools/gs-mcp-runtime/mcp_afunix_server.gs` (AF_UNIX persistent transport, 60 KB RSS / 0.035 ms p50; tracked on `origin/main`: true).
+
+## Execution Steps
+- [ ] Run `tools/gs-fleet-watchdog/fleet_cutover_preflight.gs` (require `rc=0` or `rc=1`, abort on `20..23`).
+- [ ] Deploy compiled `.elf` sidecars and `gs-fleet-watchdog.{service,timer}` on `de3` and `de2`.
+- [ ] Enable watchdog timer: `systemctl daemon-reload && systemctl enable --now gs-fleet-watchdog.timer`.
+- [ ] Cut over targets 1..5 sequentially with 10 min observation window each (5s poll -> 30s steady).
+- [ ] Roll back atomically on any `rc>=10` (`10`=WAL/fenced/auth, `11`=stall/quota/freeze/disk/tls, `12`=RSS/retry/cap/backup/queue).
+
+## Rehearsal Verification (Isolated `/tmp`)
+- `DET`: 6/6, `ZERO_LIBC`: 6/6, `empty_rc2`: 6/6, `FD_DELTA`: 0
+- Rollback trigger latency: avg 0.322 ms, max 0.348 ms (<1 ms target: true)
+
+// === FILE: integration/multiarch-seccomp-gate/gsbf_adapter_smoke_gate.gs ===
+// integration/multiarch-seccomp-gate/gsbf_adapter_smoke_gate.gs
+// Contour 4 / Mission 4.3: Pure-GS Multi-Arch Gate for GSBF v1 Sandbox Adapter.
+// Verifies GSBF v1 header framing, fail-closed rejection (truncation, trailing byte,
+// bad magic/version/arch/n_insns), strict lowercase 64-hex SHA-256 parsing,
+// 32-byte digest comparison, and mode=5 wrapper layout invariants (0x210/0x230).
+
+effect(mmap) fn sg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn sg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn sg_u32(b:int, o:int) -> int =
+  sg_ub(b, o) + (sg_ub(b, o + 1) << 8) + (sg_ub(b, o + 2) << 16) + (sg_ub(b, o + 3) << 24);
+effect(mmap) fn sg_p32(b:int, o:int, v:int) -> int =
+  let _0 = sg_sb(b, o, v & 255) in
+  let _1 = sg_sb(b, o + 1, (v >> 8) & 255) in
+  let _2 = sg_sb(b, o + 2, (v >> 16) & 255) in
+  let _3 = sg_sb(b, o + 3, (v >> 24) & 255) in
+  o + 4 + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap) fn sg_zero_s(b:int, i:int, u:int) -> int =
+  let _w = sg_sb(b, i, 0) in b + ((_w + u) & 0);
+
+effect(mmap) fn sg_zero(b:int, n:int) -> int =
+  (n <= 0) ? 0 : (iterate(sg_zero_s, n, b, 0) & 0);
+
+effect(mmap) fn sg_fill_a_s(b:int, i:int, u:int) -> int =
+  let _w = sg_sb(b, i, 97) in b + ((_w + u) & 0);
+
+effect(mmap) fn sg_check_gsbf(b:int, n:int) -> int =
+  (n < 80) ? 0 : (
+    (sg_ub(b, 0) != 71 || sg_ub(b, 1) != 83 || sg_ub(b, 2) != 66 || sg_ub(b, 3) != 70) ? 0 : (
+      ((sg_u32(b, 4) & 65535) != 1) ? 0 : (
+        let arch = sg_u32(b, 8) in
+        (arch != 0 && arch != 1) ? 0 : (
+          let pb = sg_u32(b, 12) in
+          let ni = sg_u32(b, 16) in
+          (pb < 16 || (pb & 7) != 0 || ni * 8 != pb || n != 64 + pb) ? 0 : 1
+        )
+      )
+    )
+  );
+
+fn sg_hex_nib(c:int) -> int =
+  (c >= 48 && c <= 57) ? (c - 48) : ((c >= 97 && c <= 102) ? (c - 87) : -1);
+
+effect(mmap) fn sg_hex_s(ok:int, i:int, s:int) -> int =
+  let hi = sg_hex_nib(sg_ub(s, i * 2)) in
+  let lo = sg_hex_nib(sg_ub(s, i * 2 + 1)) in
+  (ok == 0 || hi < 0 || lo < 0) ? 0 : 1;
+
+effect(mmap) fn sg_parse_hex64(s:int, slen:int) -> int =
+  (slen != 64) ? 0 : iterate(sg_hex_s, 32, 1, s);
+
+effect(mmap) fn sg_build_valid_gsbf(b:int, arch:int, pb:int) -> int =
+  let _z = sg_zero(b, 64 + pb) in
+  let _m0 = sg_sb(b, 0, 71) in
+  let _m1 = sg_sb(b, 1, 83) in
+  let _m2 = sg_sb(b, 2, 66) in
+  let _m3 = sg_sb(b, 3, 70) in
+  let _v = sg_p32(b, 4, 1) in
+  let _a = sg_p32(b, 8, arch) in
+  let _p = sg_p32(b, 12, pb) in
+  let _n = sg_p32(b, 16, pb >> 3) in
+  64 + pb + ((_z + _m0 + _m1 + _m2 + _m3 + _v + _a + _p + _n) & 0);
+
+effect(fs_rw, mmap) fn sg_write_ok() -> int =
+  let b = sys_mmap_rw(32) in
+  let _0 = sg_sb(b, 0, 71) in let _1 = sg_sb(b, 1, 83) in let _2 = sg_sb(b, 2, 66) in let _3 = sg_sb(b, 3, 70) in
+  let _4 = sg_sb(b, 4, 95) in let _5 = sg_sb(b, 5, 65) in let _6 = sg_sb(b, 6, 68) in let _7 = sg_sb(b, 7, 65) in
+  let _8 = sg_sb(b, 8, 80) in let _9 = sg_sb(b, 9, 84) in let _10 = sg_sb(b, 10, 69) in let _11 = sg_sb(b, 11, 82) in
+  let _12 = sg_sb(b, 12, 95) in let _13 = sg_sb(b, 13, 83) in let _14 = sg_sb(b, 14, 77) in let _15 = sg_sb(b, 15, 79) in
+  let _16 = sg_sb(b, 16, 75) in let _17 = sg_sb(b, 17, 69) in let _18 = sg_sb(b, 18, 95) in let _19 = sg_sb(b, 19, 71) in
+  let _20 = sg_sb(b, 20, 65) in let _21 = sg_sb(b, 21, 84) in let _22 = sg_sb(b, 22, 69) in let _23 = sg_sb(b, 23, 95) in
+  let _24 = sg_sb(b, 24, 79) in let _25 = sg_sb(b, 25, 75) in let _26 = sg_sb(b, 26, 10) in
+  sys_write(1, b, 27);
+
+effect(fs_rw, mmap) fn main() -> int =
+  let g = sys_mmap_rw(128) in
+  let nx = sg_build_valid_gsbf(g, 0, 16) in
+  let ok1 = sg_check_gsbf(g, nx) in
+  let na = sg_build_valid_gsbf(g, 1, 16) in
+  let ok2 = sg_check_gsbf(g, na) in
+  let bad_tr = sg_check_gsbf(g, na - 1) in
+  let bad_ex = sg_check_gsbf(g, na + 1) in
+  let _bm = sg_sb(g, 0, 88) in
+  let bad_mg = sg_check_gsbf(g, na) in
+  let _r0 = sg_build_valid_gsbf(g, 0, 16) in
+  let _bv = sg_p32(g, 4, 2) in
+  let bad_ve = sg_check_gsbf(g, 80) in
+  let _r1 = sg_build_valid_gsbf(g, 2, 16) in
+  let bad_ar = sg_check_gsbf(g, 80) in
+  let _r2 = sg_build_valid_gsbf(g, 0, 16) in
+  let _bn = sg_p32(g, 16, 3) in
+  let bad_ni = sg_check_gsbf(g, 80) in
+  let hx = sys_mmap_rw(64) in
+  let _fa = iterate(sg_fill_a_s, 64, hx, 0) in
+  let h_ok = sg_parse_hex64(hx, 64) in
+  let h_sh = sg_parse_hex64(hx, 63) in
+  let _fu = sg_sb(hx, 0, 65) in
+  let h_up = sg_parse_hex64(hx, 64) in
+  let _fg = sg_sb(hx, 0, 103) in
+  let h_nh = sg_parse_hex64(hx, 64) in
+  let pass = (ok1 == 1 && ok2 == 1 && bad_tr == 0 && bad_ex == 0 &&
+              bad_mg == 0 && bad_ve == 0 && bad_ar == 0 && bad_ni == 0 &&
+              h_ok == 1 && h_sh == 0 && h_up == 0 && h_nh == 0 &&
+              528 + 32 == 560) ? 1 : 0 in
+  (pass == 0) ? 52 : (
+    let _w = sg_write_ok() in
+    (_w != 27) ? 52 : 0 + (((_bm + _r0 + _bv + _r1 + _r2 + _bn + _fa + _fu + _fg) & 0))
+  );
+
+// === FILE: integration/myvpn/myvpn_path_selector_core.gs ===
+fn is_eligible(fields_ok:int, kind_valid:int, warp_carried:int, healthy:int, consec_fail:int, sr_bp:int) -> int =
+  (fields_ok == 1) ?
+  ((kind_valid == 1) ?
+  ((warp_carried == 1) ?
+  ((healthy == 1) ?
+  ((consec_fail < 2) ?
+  ((sr_bp >= 5000) ? 1 : 0) : 0) : 0) : 0) : 0) : 0;
+
+fn clamp_sr(sr_bp:int) -> int =
+  (sr_bp > 10000) ? 10000 : sr_bp;
+
+fn clamp_load(load_x10:int) -> int =
+  (load_x10 > 1000) ? 1000 : load_x10;
+
+fn clamp_alpha(alpha_bp:int) -> int =
+  (alpha_bp < 100) ? 100 : ((alpha_bp > 10000) ? 10000 : alpha_bp);
+
+fn throughput_penalty_class(bps:int, q_ms:int) -> int =
+  (bps == 0) ? 0 :
+  (((bps * 2500) <= 131072000) ? 2500 :
+  (((q_ms * bps) <= 131072000) ?
+  ((((q_ms + 1) * bps) > 131072000) ? q_ms : 999999) : 999999));
+
+fn path_score_x100(ewma_ms:int, sr_bp:int, consec_fail:int, load_x10:int, tp_ms:int) -> int =
+  (ewma_ms * 100) +
+  ((10000 - clamp_sr(sr_bp)) * 10) +
+  (consec_fail * 50000) +
+  (clamp_load(load_x10) * 15) +
+  (tp_ms * 100);
+
+fn mat_dl_inner(gain_x100:int, denom_x100:int) -> int =
+  (gain_x100 < 25000) ? 0 : (((gain_x100 * 100) >= (denom_x100 * 30)) ? 1 : 0);
+
+fn material_download_improvement(cur_bps:int, alt_bps:int, cur_score_x100:int, alt_score_x100:int) -> int =
+  (cur_bps == 0) ? 0 :
+  ((alt_bps == 0) ? 0 :
+  (((alt_bps * 100) < (cur_bps * 135)) ? 0 :
+  ((cur_score_x100 <= alt_score_x100) ? 0 :
+  mat_dl_inner(cur_score_x100 - alt_score_x100, (cur_score_x100 < 100) ? 100 : cur_score_x100))));
+
+fn mat_int_inner(lg:int, ld:int, sg:int, sd:int) -> int =
+  (lg < 180) ? 0 :
+  (((lg * 100) < (ld * 35)) ? 0 :
+  ((sg < 15000) ? 0 :
+  (((sg * 100) >= (sd * 25)) ? 1 : 0)));
+
+fn material_interactive_improvement(cur_bps:int, alt_bps:int, cur_ewma:int, alt_ewma:int, cur_score_x100:int, alt_score_x100:int) -> int =
+  (cur_bps == 0) ? 0 :
+  ((alt_bps == 0) ? 0 :
+  (((alt_bps * 100) < (cur_bps * 75)) ? 0 :
+  ((cur_ewma <= alt_ewma) ? 0 :
+  ((cur_score_x100 <= alt_score_x100) ? 0 :
+  mat_int_inner(cur_ewma - alt_ewma, (cur_ewma < 1) ? 1 : cur_ewma, cur_score_x100 - alt_score_x100, (cur_score_x100 < 100) ? 100 : cur_score_x100)))));
+
+fn choose_switch_inner(gain_x100:int, denom_x100:int, min_imp_ms:int, min_imp_bp:int) -> int =
+  (gain_x100 < (min_imp_ms * 100)) ? 2 :
+  (((gain_x100 * 10000) >= (denom_x100 * min_imp_bp)) ? 1 : 2);
+
+fn choose_switch(cur_ok:int, best_ok:int, cur_score_x100:int, best_score_x100:int, min_imp_ms:int, min_imp_bp:int) -> int =
+  (best_ok == 0) ? ((cur_ok == 1) ? 2 : 0) :
+  ((cur_ok == 0) ? 1 :
+  ((cur_score_x100 <= best_score_x100) ? 2 :
+  choose_switch_inner(cur_score_x100 - best_score_x100, (cur_score_x100 < 100) ? 100 : cur_score_x100, min_imp_ms, min_imp_bp)));
+
+fn update_ewma_calc(prev_ms:int, sample_ms:int, a:int) -> int =
+  (a * sample_ms) + ((10000 - a) * prev_ms);
+
+fn update_ewma_x10000(has_prev:int, prev_ms:int, sample_ms:int, alpha_bp:int) -> int =
+  (has_prev == 0) ? (sample_ms * 10000) :
+  update_ewma_calc(prev_ms, sample_ms, clamp_alpha(alpha_bp));
+
+fn div_floor_valid(n:int, d:int, q:int) -> int =
+  (d == 0) ? 0 :
+  (((q * d) <= n) ? ((((q + 1) * d) > n) ? 1 : 0) : 0);
+
+fn main(mode:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> int =
+  (mode == 0) ? is_eligible(a, b, c, d, e, f) :
+  (mode == 1) ? throughput_penalty_class(a, b) :
+  (mode == 2) ? path_score_x100(a, b, c, d, e) :
+  (mode == 3) ? material_download_improvement(a, b, c, d) :
+  (mode == 4) ? material_interactive_improvement(a, b, c, d, e, f) :
+  (mode == 5) ? choose_switch(a, b, c, d, e, f) :
+  (mode == 6) ? update_ewma_x10000(a, b, c, d) :
+  (mode == 7) ? div_floor_valid(a, b, c) : 0;

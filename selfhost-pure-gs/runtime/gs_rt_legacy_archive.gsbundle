@@ -4631,3 +4631,616 @@ vlen:      .skip 8
 wstatus:   .skip 4
 req_buf:   .skip 512
 c_buf:     .skip 4096
+
+// === FILE: selfhost-pure-gs/runtime/gs_rt_arena.s ===
+.intel_syntax noprefix
+.text
+
+# Zero-libc Non-Allocating Bounded Arena Byte-Buffer & Slice Primitives
+#
+# Arena layout (24 bytes):
+#   [+0]  uint8_t *base
+#   [+8]  uint64_t cap
+#   [+16] uint64_t pos
+
+.global gs_arena_init
+.global gs_arena_reset
+.global gs_arena_alloc
+.global gs_arena_append_bytes
+.global gs_arena_append_u8
+.global gs_arena_append_cstr
+.global gs_arena_append_u64_dec
+.global gs_arena_append_i64_dec
+.global gs_arena_append_hex_u64
+.global gs_mem_copy
+.global gs_mem_zero
+.global gs_mem_eq
+.global gs_cstr_len
+.global gs_cstr_eq
+.global gs_slice_eq
+
+# void gs_arena_init(Arena *a, uint8_t *base, uint64_t cap)
+gs_arena_init:
+    mov [rdi], rsi
+    mov [rdi + 8], rdx
+    mov qword ptr [rdi + 16], 0
+    ret
+
+# void gs_arena_reset(Arena *a)
+gs_arena_reset:
+    mov qword ptr [rdi + 16], 0
+    ret
+
+# void *gs_arena_alloc(Arena *a, uint64_t len, uint64_t align)
+# Returns pointer or 0 on overflow/OOB. align must be power of 2 (0 treated as 1).
+gs_arena_alloc:
+    mov rax, [rdi + 16]     # pos
+    test rdx, rdx
+    jz .aa_no_align
+    dec rdx
+    add rax, rdx
+    jc .aa_fail
+    not rdx
+    and rax, rdx            # aligned_pos
+.aa_no_align:
+    mov rcx, rax
+    add rcx, rsi            # end_pos
+    jc .aa_fail
+    cmp rcx, [rdi + 8]      # <= cap ?
+    ja .aa_fail
+    mov [rdi + 16], rcx
+    add rax, [rdi]          # base + aligned_pos
+    ret
+.aa_fail:
+    xor eax, eax
+    ret
+
+# void gs_mem_copy(uint8_t *dst, const uint8_t *src, uint64_t len)
+gs_mem_copy:
+    test rdx, rdx
+    jz .mc_done
+    mov rcx, rdx
+    rep movsb
+.mc_done:
+    ret
+
+# int64_t gs_mem_eq(const uint8_t *a, const uint8_t *b, uint64_t len)
+# Returns 1 if equal, 0 otherwise.
+gs_mem_eq:
+    test rdx, rdx
+    jz .me_eq
+    mov rcx, rdx
+    repe cmpsb
+    je .me_eq
+    xor eax, eax
+    ret
+.me_eq:
+    mov eax, 1
+    ret
+
+# uint64_t gs_cstr_len(const char *s)
+gs_cstr_len:
+    xor eax, eax
+.cl_loop:
+    cmp byte ptr [rdi + rax], 0
+    je .cl_done
+    inc rax
+    jmp .cl_loop
+.cl_done:
+    ret
+
+# int64_t gs_slice_eq(const uint8_t *a, uint64_t alen, const uint8_t *b, uint64_t blen)
+# Returns 1 if equal, 0 otherwise.
+gs_slice_eq:
+    cmp rsi, rcx
+    jne .se_no
+    test rsi, rsi
+    jz .se_yes
+    mov rcx, rsi
+    mov rsi, rdx
+    repe cmpsb
+    je .se_yes
+.se_no:
+    xor eax, eax
+    ret
+.se_yes:
+    mov eax, 1
+    ret
+
+# int64_t gs_arena_append_bytes(Arena *a, const uint8_t *src, uint64_t len)
+# Returns 0 on success, -1 on arena overflow.
+gs_arena_append_bytes:
+    mov rcx, [rdi + 16]     # pos
+    mov rax, rcx
+    add rax, rdx
+    jc .ab_err
+    cmp rax, [rdi + 8]      # <= cap ?
+    ja .ab_err
+    mov [rdi + 16], rax
+    push rdi
+    mov rdi, [rdi]
+    add rdi, rcx            # dst = base + old_pos
+    mov rcx, rdx
+    rep movsb
+    pop rdi
+    xor eax, eax
+    ret
+.ab_err:
+    mov rax, -1
+    ret
+
+# int64_t gs_arena_append_u8(Arena *a, uint8_t ch)
+# Returns 0 on success, -1 on arena overflow.
+gs_arena_append_u8:
+    mov rcx, [rdi + 16]
+    cmp rcx, [rdi + 8]
+    jae .au_err
+    mov rax, [rdi]
+    mov [rax + rcx], sil
+    inc rcx
+    mov [rdi + 16], rcx
+    xor eax, eax
+    ret
+.au_err:
+    mov rax, -1
+    ret
+
+# int64_t gs_arena_append_cstr(Arena *a, const char *s)
+gs_arena_append_cstr:
+    push rdi
+    push rsi
+    mov rdi, rsi
+    call gs_cstr_len
+    mov rdx, rax
+    pop rsi
+    pop rdi
+    jmp gs_arena_append_bytes
+
+# int64_t gs_arena_append_u64_dec(Arena *a, uint64_t val)
+# Returns 0 on success, -1 on arena overflow.
+gs_arena_append_u64_dec:
+    sub rsp, 32
+    mov rax, rsi
+    lea r8, [rsp + 32]      # end ptr
+    mov r9, r8
+    mov r10d, 10
+    test rax, rax
+    jnz .u64_loop
+    dec r8
+    mov byte ptr [r8], 48   # '0'
+    jmp .u64_emit
+.u64_loop:
+    test rax, rax
+    jz .u64_emit
+    xor edx, edx
+    div r10
+    add dl, 48
+    dec r8
+    mov [r8], dl
+    jmp .u64_loop
+.u64_emit:
+    mov rsi, r8
+    mov rdx, r9
+    sub rdx, r8
+    call gs_arena_append_bytes
+    add rsp, 32
+    ret
+
+# int64_t gs_arena_append_i64_dec(Arena *a, int64_t val)
+# Handles INT64_MIN safely via unsigned negation.
+gs_arena_append_i64_dec:
+    test rsi, rsi
+    jns gs_arena_append_u64_dec
+    push rdi
+    push rsi
+    mov sil, 45             # '-'
+    call gs_arena_append_u8
+    pop rsi
+    pop rdi
+    test rax, rax
+    js .i64_err
+    neg rsi                 # wraps INT64_MIN -> 2^63 unsigned
+    jmp gs_arena_append_u64_dec
+.i64_err:
+    ret
+
+# void gs_mem_zero(uint8_t *dst, uint64_t len)
+gs_mem_zero:
+    test rsi, rsi
+    jz .mz_done
+    mov rcx, rsi
+    xor eax, eax
+    rep stosb
+.mz_done:
+    ret
+
+# int64_t gs_cstr_eq(const char *a, const char *b)
+# Returns 1 if equal, 0 otherwise.
+gs_cstr_eq:
+    xor ecx, ecx
+.ce_loop:
+    mov al, byte ptr [rdi + rcx]
+    mov dl, byte ptr [rsi + rcx]
+    cmp al, dl
+    jne .ce_no
+    test al, al
+    jz .ce_yes
+    inc rcx
+    jmp .ce_loop
+.ce_no:
+    xor eax, eax
+    ret
+.ce_yes:
+    mov eax, 1
+    ret
+
+# int64_t gs_arena_append_hex_u64(Arena *a, uint64_t val)
+# Appends lowercase hex representation (no 0x prefix, minimal digits, "0" for 0).
+# Returns 0 on success, -1 on arena overflow.
+gs_arena_append_hex_u64:
+    sub rsp, 32
+    mov rax, rsi
+    lea r8, [rsp + 32]
+    mov r9, r8
+    test rax, rax
+    jnz .hx_loop
+    dec r8
+    mov byte ptr [r8], 48   # '0'
+    jmp .hx_emit
+.hx_loop:
+    test rax, rax
+    jz .hx_emit
+    mov rcx, rax
+    and ecx, 15
+    cmp cl, 10
+    jb .hx_digit
+    add cl, 87              # 'a' - 10
+    jmp .hx_store
+.hx_digit:
+    add cl, 48              # '0'
+.hx_store:
+    dec r8
+    mov [r8], cl
+    shr rax, 4
+    jmp .hx_loop
+.hx_emit:
+    mov rsi, r8
+    mov rdx, r9
+    sub rdx, r8
+    call gs_arena_append_bytes
+    add rsp, 32
+    ret
+
+// === FILE: selfhost-pure-gs/runtime/gs_rt_fs.s ===
+.intel_syntax noprefix
+.text
+
+# Zero-libc x86-64 Linux Filesystem & Directory Syscall Primitives
+# SysV AMD64 ABI: args in rdi, rsi, rdx, rcx, r8, r9; return in rax (negative = -errno)
+
+.global gs_sys_openat
+.global gs_sys_openat_ro_nofollow
+.global gs_sys_openat_safe_create
+.global gs_sys_read
+.global gs_sys_read_all
+.global gs_sys_pread64
+.global gs_sys_lseek
+.global gs_sys_ftruncate
+.global gs_sys_faccessat
+.global gs_sys_write
+.global gs_sys_write_all
+.global gs_sys_close
+.global gs_sys_fstat
+.global gs_sys_lstat
+.global gs_sys_rename
+.global gs_sys_unlink
+.global gs_sys_mkdir
+.global gs_sys_fsync
+.global gs_sys_getdents64
+
+# int64_t gs_sys_openat(int64_t dirfd, const char *path, int64_t flags, int64_t mode)
+gs_sys_openat:
+    mov r10, rcx            # syscall 4th arg is r10
+    mov eax, 257            # SYS_openat
+    syscall
+    ret
+
+# int64_t gs_sys_openat_safe_create(int64_t dirfd, const char *path, int64_t mode)
+# Fail-closed create: O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC
+gs_sys_openat_safe_create:
+    mov r10, rdx            # mode
+    mov edx, 0xA00C1        # O_WRONLY(1) | O_CREAT(0x40) | O_EXCL(0x80) | O_NOFOLLOW(0x20000) | O_CLOEXEC(0x80000)
+    mov eax, 257            # SYS_openat
+    syscall
+    ret
+
+# int64_t gs_sys_read(int64_t fd, void *buf, uint64_t len)
+gs_sys_read:
+    xor eax, eax            # SYS_read = 0
+    syscall
+    ret
+
+# int64_t gs_sys_write(int64_t fd, const void *buf, uint64_t len)
+gs_sys_write:
+    mov eax, 1              # SYS_write = 1
+    syscall
+    ret
+
+# int64_t gs_sys_write_all(int64_t fd, const void *buf, uint64_t len)
+# Loops until all bytes written or returns negative errno / -5 (EIO on 0-byte write).
+gs_sys_write_all:
+    push rbx
+    push r12
+    push r13
+    mov rbx, rdi            # fd
+    mov r12, rsi            # buf
+    mov r13, rdx            # remaining
+.wa_loop:
+    test r13, r13
+    jz .wa_ok
+    mov rdi, rbx
+    mov rsi, r12
+    mov rdx, r13
+    mov eax, 1              # SYS_write
+    syscall
+    cmp rax, -4             # -EINTR
+    je .wa_loop
+    test rax, rax
+    jl .wa_err
+    jz .wa_eio
+    add r12, rax
+    sub r13, rax
+    jmp .wa_loop
+.wa_ok:
+    xor eax, eax
+    jmp .wa_out
+.wa_eio:
+    mov rax, -5             # -EIO
+.wa_err:
+.wa_out:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_sys_close(int64_t fd)
+gs_sys_close:
+    mov eax, 3              # SYS_close
+    syscall
+    ret
+
+# int64_t gs_sys_fstat(int64_t fd, void *statbuf)
+gs_sys_fstat:
+    mov eax, 5              # SYS_fstat
+    syscall
+    ret
+
+# int64_t gs_sys_lstat(const char *path, void *statbuf)
+gs_sys_lstat:
+    mov eax, 6              # SYS_lstat
+    syscall
+    ret
+
+# int64_t gs_sys_rename(const char *oldpath, const char *newpath)
+gs_sys_rename:
+    mov eax, 82             # SYS_rename
+    syscall
+    ret
+
+# int64_t gs_sys_unlink(const char *path)
+gs_sys_unlink:
+    mov eax, 87             # SYS_unlink
+    syscall
+    ret
+
+# int64_t gs_sys_mkdir(const char *path, int64_t mode)
+gs_sys_mkdir:
+    mov eax, 83             # SYS_mkdir
+    syscall
+    ret
+
+# int64_t gs_sys_fsync(int64_t fd)
+gs_sys_fsync:
+    mov eax, 74             # SYS_fsync
+    syscall
+    ret
+
+# int64_t gs_sys_getdents64(int64_t fd, void *dirp, uint64_t count)
+gs_sys_getdents64:
+    mov eax, 217            # SYS_getdents64
+    syscall
+    ret
+
+# int64_t gs_sys_openat_ro_nofollow(int64_t dirfd, const char *path)
+# Fail-closed read-only open: O_RDONLY(0) | O_NOFOLLOW(0x20000) | O_CLOEXEC(0x80000) = 0xA0000
+gs_sys_openat_ro_nofollow:
+    mov edx, 0xA0000
+    xor r10d, r10d
+    mov eax, 257            # SYS_openat
+    syscall
+    ret
+
+# int64_t gs_sys_read_all(int64_t fd, void *buf, uint64_t len)
+# Reads up to len bytes with -EINTR retry. Returns total bytes read, or negative -errno on error.
+gs_sys_read_all:
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov rbx, rdi            # fd
+    mov r12, rsi            # buf
+    mov r13, rdx            # remaining
+    xor r14d, r14d          # total
+.ra_loop:
+    test r13, r13
+    jz .ra_done
+    mov rdi, rbx
+    mov rsi, r12
+    mov rdx, r13
+    xor eax, eax            # SYS_read
+    syscall
+    cmp rax, -4             # -EINTR
+    je .ra_loop
+    test rax, rax
+    jl .ra_err
+    jz .ra_done             # EOF
+    add r12, rax
+    add r14, rax
+    sub r13, rax
+    jmp .ra_loop
+.ra_done:
+    mov rax, r14
+    jmp .ra_out
+.ra_err:
+.ra_out:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# int64_t gs_sys_pread64(int64_t fd, void *buf, uint64_t count, int64_t offset)
+gs_sys_pread64:
+    mov r10, rcx            # offset -> r10
+    mov eax, 17             # SYS_pread64
+    syscall
+    ret
+
+# int64_t gs_sys_lseek(int64_t fd, int64_t offset, int64_t whence)
+gs_sys_lseek:
+    mov eax, 8              # SYS_lseek
+    syscall
+    ret
+
+# int64_t gs_sys_ftruncate(int64_t fd, int64_t length)
+gs_sys_ftruncate:
+    mov eax, 77             # SYS_ftruncate
+    syscall
+    ret
+
+# int64_t gs_sys_faccessat(int64_t dirfd, const char *path, int64_t mode, int64_t flags)
+gs_sys_faccessat:
+    mov r10, rcx            # flags -> r10
+    mov eax, 269            # SYS_faccessat
+    syscall
+    ret
+
+// === FILE: selfhost-pure-gs/runtime/gs_rt_net.s ===
+.intel_syntax noprefix
+.text
+
+# Zero-libc x86-64 Linux Networking & Multiplexing Syscall Primitives
+# SysV AMD64 ABI: args in rdi, rsi, rdx, rcx, r8, r9; return in rax (negative = -errno)
+
+.global gs_sys_socket
+.global gs_sys_connect
+.global gs_sys_bind
+.global gs_sys_listen
+.global gs_sys_accept4
+.global gs_sys_sendto
+.global gs_sys_recvfrom
+.global gs_sys_setsockopt
+.global gs_sys_getsockopt
+.global gs_sys_getsockname
+.global gs_sys_shutdown
+.global gs_sys_poll
+.global gs_sys_epoll_create1
+.global gs_sys_epoll_ctl
+.global gs_sys_epoll_wait
+
+# int64_t gs_sys_socket(int64_t domain, int64_t type, int64_t protocol)
+gs_sys_socket:
+    mov eax, 41             # SYS_socket
+    syscall
+    ret
+
+# int64_t gs_sys_connect(int64_t fd, const void *addr, uint64_t addrlen)
+gs_sys_connect:
+    mov eax, 42             # SYS_connect
+    syscall
+    ret
+
+# int64_t gs_sys_sendto(int64_t fd, const void *buf, uint64_t len, int64_t flags, const void *dest, uint64_t addrlen)
+gs_sys_sendto:
+    mov r10, rcx            # flags
+    mov eax, 44             # SYS_sendto
+    syscall
+    ret
+
+# int64_t gs_sys_recvfrom(int64_t fd, void *buf, uint64_t len, int64_t flags, void *src, uint32_t *addrlen)
+gs_sys_recvfrom:
+    mov r10, rcx            # flags
+    mov eax, 45             # SYS_recvfrom
+    syscall
+    ret
+
+# int64_t gs_sys_shutdown(int64_t fd, int64_t how)
+gs_sys_shutdown:
+    mov eax, 48             # SYS_shutdown
+    syscall
+    ret
+
+# int64_t gs_sys_bind(int64_t fd, const void *addr, uint64_t addrlen)
+gs_sys_bind:
+    mov eax, 49             # SYS_bind
+    syscall
+    ret
+
+# int64_t gs_sys_listen(int64_t fd, int64_t backlog)
+gs_sys_listen:
+    mov eax, 50             # SYS_listen
+    syscall
+    ret
+
+# int64_t gs_sys_setsockopt(int64_t fd, int64_t level, int64_t optname, const void *optval, uint64_t optlen)
+gs_sys_setsockopt:
+    mov r10, rcx            # optval
+    mov eax, 54             # SYS_setsockopt
+    syscall
+    ret
+
+# int64_t gs_sys_accept4(int64_t fd, void *addr, uint32_t *addrlen, int64_t flags)
+gs_sys_accept4:
+    mov r10, rcx            # flags
+    mov eax, 288            # SYS_accept4
+    syscall
+    ret
+
+# int64_t gs_sys_poll(struct pollfd *fds, uint64_t nfds, int64_t timeout_ms)
+gs_sys_poll:
+    mov eax, 7              # SYS_poll
+    syscall
+    ret
+
+# int64_t gs_sys_epoll_create1(int64_t flags)
+gs_sys_epoll_create1:
+    mov eax, 291            # SYS_epoll_create1
+    syscall
+    ret
+
+# int64_t gs_sys_epoll_ctl(int64_t epfd, int64_t op, int64_t fd, void *event)
+gs_sys_epoll_ctl:
+    mov r10, rcx            # event
+    mov eax, 233            # SYS_epoll_ctl
+    syscall
+    ret
+
+# int64_t gs_sys_epoll_wait(int64_t epfd, void *events, int64_t maxevents, int64_t timeout_ms)
+gs_sys_epoll_wait:
+    mov r10, rcx            # timeout_ms
+    mov eax, 232            # SYS_epoll_wait
+    syscall
+    ret
+
+# int64_t gs_sys_getsockopt(int64_t fd, int64_t level, int64_t optname, void *optval, uint32_t *optlen)
+gs_sys_getsockopt:
+    mov r10, rcx            # optval -> r10
+    mov eax, 55             # SYS_getsockopt
+    syscall
+    ret
+
+# int64_t gs_sys_getsockname(int64_t fd, void *addr, uint32_t *addrlen)
+gs_sys_getsockname:
+    mov eax, 51             # SYS_getsockname
+    syscall
+    ret
