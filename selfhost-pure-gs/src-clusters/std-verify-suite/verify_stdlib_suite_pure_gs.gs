@@ -196,11 +196,14 @@ fn wr_usage(b:int) -> int =
   let _7 = (buf_set_byte(b,28,117)+buf_set_byte(b,29,114)+buf_set_byte(b,30,101)+buf_set_byte(b,31,95)) & 0 in
   let _8 = (buf_set_byte(b,32,103)+buf_set_byte(b,33,115)+buf_set_byte(b,34,32)+buf_set_byte(b,35,91)) & 0 in
   let _9 = (buf_set_byte(b,36,45)+buf_set_byte(b,37,45)+buf_set_byte(b,38,115)+buf_set_byte(b,39,101)) & 0 in
-  let _10 = (buf_set_byte(b,40,108)+buf_set_byte(b,41,102)+buf_set_byte(b,42,45)+buf_set_byte(b,43,116)) & 0 in
-  let _11 = (buf_set_byte(b,44,101)+buf_set_byte(b,45,115)+buf_set_byte(b,46,116)+buf_set_byte(b,47,124)) & 0 in
-  let _12 = (buf_set_byte(b,48,45)+buf_set_byte(b,49,45)+buf_set_byte(b,50,104)+buf_set_byte(b,51,101)) & 0 in
-  let _13 = (buf_set_byte(b,52,108)+buf_set_byte(b,53,112)+buf_set_byte(b,54,93)+buf_set_byte(b,55,10)) & 0 in
-  56 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13) & 0);
+  let _10 = (buf_set_byte(b,40,108)+buf_set_byte(b,41,102)+buf_set_byte(b,42,116)+buf_set_byte(b,43,101)) & 0 in
+  let _11 = (buf_set_byte(b,44,115)+buf_set_byte(b,45,116)+buf_set_byte(b,46,124)+buf_set_byte(b,47,45)) & 0 in
+  let _12 = (buf_set_byte(b,48,45)+buf_set_byte(b,49,115)+buf_set_byte(b,50,101)+buf_set_byte(b,51,108)) & 0 in
+  let _13 = (buf_set_byte(b,52,102)+buf_set_byte(b,53,45)+buf_set_byte(b,54,116)+buf_set_byte(b,55,101)) & 0 in
+  let _14 = (buf_set_byte(b,56,115)+buf_set_byte(b,57,116)+buf_set_byte(b,58,124)+buf_set_byte(b,59,45)) & 0 in
+  let _15 = (buf_set_byte(b,60,45)+buf_set_byte(b,61,104)+buf_set_byte(b,62,101)+buf_set_byte(b,63,108)) & 0 in
+  let _16 = (buf_set_byte(b,64,112)+buf_set_byte(b,65,93)+buf_set_byte(b,66,10)) & 0 in
+  67 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0);
 
 effect(mmap)
 fn eq6_help(p:int) -> int =
@@ -209,6 +212,10 @@ fn eq6_help(p:int) -> int =
 effect(mmap)
 fn eq11_selftest(p:int) -> int =
   (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 && buf_byte(p,8)==101 && buf_byte(p,9)==115 && buf_byte(p,10)==116 && buf_byte(p,11)==0) ? 1 : 0;
+
+effect(mmap)
+fn eq10_selftest(p:int) -> int =
+  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==116 && buf_byte(p,7)==101 && buf_byte(p,8)==115 && buf_byte(p,9)==116 && buf_byte(p,10)==0) ? 1 : 0;
 
 effect(mmap, write, proc, exit_group)
 fn run_all(m:int) -> int =
@@ -232,6 +239,6 @@ fn main(argc_in:int) -> int =
    (argc == 2 ? (
       let a1 = cli_argv_ptr(1) in
       eq6_help(a1) == 1 ? (let n = wr_usage(m + 1024) in let _w = fx_write(1, m + 1024, n) in sys_exit(0 + (_w & 0))) :
-      (eq11_selftest(a1) == 1 ? sys_exit(run_all(m)) :
+      ((eq11_selftest(a1) == 1 || eq10_selftest(a1) == 1) ? sys_exit(run_all(m)) :
        (let n = wr_usage(m + 1024) in let _w = fx_write(2, m + 1024, n) in sys_exit(2 + (_w & 0))))
     ) : (let n = wr_usage(m + 1024) in let _w = fx_write(2, m + 1024, n) in sys_exit(2 + (_w & 0)))));

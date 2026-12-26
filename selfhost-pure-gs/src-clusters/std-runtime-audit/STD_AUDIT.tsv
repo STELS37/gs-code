@@ -224,7 +224,7 @@ verify_stdlib_p3_gate.elf	18398	.elf	meta_or_elf
 verify_stdlib_p3_gate.gs	3826	.gs	pure_gs
 verify_stdlib_p4_gate.elf	35214	.elf	meta_or_elf
 verify_stdlib_p4_gate.gs	6841	.gs	pure_gs
-verify_stdlib_suite.c	322599	.c	legacy_c
+verify_stdlib_suite.c	322599	.c	retired_pure_gs
 verify_stdlib_suite.elf	112176	.elf	meta_or_elf
 vlan_8021q_hdr.gs	648	.gs	pure_gs
 vxlan_hdr.gs	441	.gs	pure_gs
