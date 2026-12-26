@@ -46,3 +46,13 @@ Task: `DE3-GS-CODE-STD-DUP-AND-DOCS-CONTRACT-CLOSURE` (`de3:/srv/projects/gs-cod
     - `rc=4`: `cross_dups > 0`.
     - `rc=5`: semantic index drift or stale rows.
 - Verification: `14/14` positive and fail-closed negative tests PASS under `env -i PATH=""`.
+
+## 4. Deduplication Closeout (`DE3-GS-CODE-STD-DEDUP-EXACT-DUPLICATES-FIX`)
+
+- Removed all `7` byte-exact duplicate declarations across the `4` files:
+  - `std/bindgen_unix_sock.gs:10` (`busock_max_frame_bytes`)
+  - `std/frame-abi.gs:23` (`fabi_err_len_bounds`)
+  - `std/frame-envelope.gs:31` (`fenv_err_cap`)
+  - `std/proc.gs:72-83` (blank separator + duplicate comment + `std_ef_proc`, `std_pipe2_flag_mask`, `std_proc_is_ef_proc_syscall`, `std_proc_ef_proc_allows`)
+- Post-fix live contract slice: `234 1504 1504 0 0 230 4 0` (`std_contract_gate.elf --check ...` under `env -i PATH=""` -> `rc=0`).
+
