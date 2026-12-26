@@ -119,7 +119,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_crash_recovery_e2e\
   env -i PATH="" "$CPR_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_crash_recovery_e2e)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_cascade_wal_e2e\.gs$' && [ -x "$SEED" ]; then
-  CCW_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_cascade_wal_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_cascade_wal_e2e compile)" >&2; exit 1; }
+  CCW_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_cascade_wal_e2e.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_cascade_wal_e2e compile)" >&2; exit 1; }
   env -i PATH="" "$CCW_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_cascade_wal_e2e)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_wal_compact_e2e\.gs$' && [ -x "$SEED" ]; then
@@ -127,7 +127,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_wal_compact_e2e\.gs
   env -i PATH="" "$WCC_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_wal_compact_e2e)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_cpk1_repl_e2e\.gs$' && [ -x "$SEED" ]; then
-  CRPL_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_cpk1_repl_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_cpk1_repl_e2e compile)" >&2; exit 1; }
+  CRPL_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_cpk1_repl_e2e.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_cpk1_repl_e2e compile)" >&2; exit 1; }
   env -i PATH="" "$CRPL_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_cpk1_repl_e2e)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/gs_test_patch_replay_rollback\.gs|scripts/pure-gs/gs_release_seal\.gs|pillar5/deterministic-replay/p5_deterministic_replay\.gs)$' && [ -x "$SEED" ]; then
