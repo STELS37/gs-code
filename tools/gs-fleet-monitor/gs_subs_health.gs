@@ -1,17 +1,18 @@
 // tools/gs-fleet-monitor/gs_subs_health.gs
 // Canonical pure-GS zero-libc proxy subscription health diagnostics.
-// Salt: 131291 (GS-CANON-SUBS-HEALTH-DIAGNOSTICS-V1)
-// Reuses std/codec_base.gs (RFC 4648 base64 sextet & canonical pad checks)
-// and std/policy-eval.gs (scalar range validation).
+// Salt: 131991 (GS-SUBS-HEALTH-RUNTIME-CLI-V1; prior 131291)
+// Reuses std/policy-eval.gs (scalar range validation) and RFC 4648 base64 checks.
 //
 // Structured reason codes (fail-closed, zero URL/secret logging):
 //   0   = ok                 (uri_count >= min_uris)
-//   410 = empty_body         (0 bytes or whitespace-only)
+//   410 = empty_body         (0 bytes, whitespace-only, or open_failed)
 //   411 = invalid_base64     (illegal char, bad length, bad padding)
 //   412 = insufficient_uris  (got < min)
 //
 // Usage:
 //   gs_subs_health.elf --selftest
+//   gs_subs_health.elf --help | -h
+//   gs_subs_health.elf --file <payload_file> [--min-uris <n>]
 //   gs_subs_health.elf <payload_file> [min_uris]   (default min_uris=5)
 
 import "std/policy-eval.gs"
@@ -65,12 +66,15 @@ fn sh_parse_u64_step(acc:int, k:int, p:int, n:int) -> int =
   let c = sh_cb(p, pos) in
   (c < 48 || c > 57) ? ((0 - 1) & 0) : (((val * 10 + (c - 48)) << 16) | (pos + 1));
 
+// Returns parsed integer in [1..10000], or 0 on invalid/non-numeric/out-of-range (fail-closed)
 effect(mmap)
-fn sh_parse_min_uris(p:int, n:int) -> int =
-  n <= 0 ? 5 :
-  let r = iterate(sh_parse_u64_step, n + 1, 0, p, n) in
-  let v = r >> 16 in
-  std_in_range(v, 1, 10000) == 1 ? v : 5;
+fn sh_parse_min_uris_strict(p:int, n:int) -> int =
+  n <= 0 ? 0 : (
+    let r = iterate(sh_parse_u64_step, n + 1, 0, p, n) in
+    let pos = r & 65535 in
+    let v = r >> 16 in
+    (pos == n && std_in_range(v, 1, 10000) == 1) ? v : 0
+  );
 
 effect(mmap)
 fn sh_fmt_rev(acc:int, k:int, tmp:int) -> int =
@@ -106,7 +110,7 @@ fn sh_strip_step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int =
   let u = sh_wb(mem + 270336, cl, c) + sh_set(st, 8, cl + 1) in
   i + 1 + (u & 0);
 
-// Validate & decode one 4-char RFC 4648 base64 quartet using std/codec_base.gs
+// Validate & decode one 4-char RFC 4648 base64 quartet
 effect(mmap)
 fn sh_dec_quartet(mem:int, g:int) -> int =
   let st = mem + 5120 in
@@ -201,12 +205,6 @@ fn sh_emit_diag(mem:int, code:int, got:int, min_uris:int) -> int =
                        sys_write(1, " action=kept_old\n", 17) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
-// Helper to write ASCII "a://x\n" * k into buf at off (returns total bytes written)
-effect(mmap)
-fn sh_put_uri_line(buf:int, off:int) -> int =
-  (sh_wb(buf, off, 97) + sh_wb(buf, off + 1, 58) + sh_wb(buf, off + 2, 47) +
-   sh_wb(buf, off + 3, 47) + sh_wb(buf, off + 4, 120) + sh_wb(buf, off + 5, 10)) & 0;
-
 // Base64 of "a://x\n" (6 bytes) is "YTovL3gK" (8 bytes, exact 2 quartets, no padding)
 effect(mmap)
 fn sh_put_b64_uri(buf:int, i:int) -> int =
@@ -240,9 +238,9 @@ fn sh_selftest(mem:int) -> int =
   let ok = (c1 == 410 && c2 == 411 && c3 == 412 && g3 == 1 &&
             c4 == 412 && g4 == 3 && c5 == 0 && g5 == 5) ? 1 : 0 in
   ok == 1 ? (
-    let uw = sys_write(1, "GS_SUBS_HEALTH_SELFTEST=PASS cases=5/5 salt=131291\n", 51) in uw & 0
+    let uw = sys_write(1, "GS_SUBS_HEALTH_SELFTEST=PASS cases=5/5 salt=131991\n", 51) in uw & 0
   ) : (
-    let uw = sys_write(2, "GS_SUBS_HEALTH_SELFTEST=FAIL salt=131291\n", 41) in 2 + (uw & 0)
+    let uw = sys_write(2, "GS_SUBS_HEALTH_SELFTEST=FAIL salt=131991\n", 41) in 2 + (uw & 0)
   );
 
 effect(mmap)
@@ -251,19 +249,93 @@ fn sh_is_selftest_arg(p:int, n:int) -> int =
    sh_cb(p,4)==108 && sh_cb(p,5)==102 && sh_cb(p,6)==116 && sh_cb(p,7)==101 &&
    sh_cb(p,8)==115 && sh_cb(p,9)==116) ? 1 : 0;
 
+effect(mmap)
+fn sh_is_help_arg(p:int, n:int) -> int =
+  ((n == 2 && sh_cb(p,0)==45 && sh_cb(p,1)==104) ||
+   (n == 6 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==104 &&
+    sh_cb(p,3)==101 && sh_cb(p,4)==108 && sh_cb(p,5)==112)) ? 1 : 0;
+
+effect(mmap)
+fn sh_is_file_flag(p:int, n:int) -> int =
+  (n == 6 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==102 &&
+   sh_cb(p,3)==105 && sh_cb(p,4)==108 && sh_cb(p,5)==101) ? 1 : 0;
+
+effect(mmap)
+fn sh_is_min_uris_flag(p:int, n:int) -> int =
+  (n == 10 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==109 &&
+   sh_cb(p,3)==105 && sh_cb(p,4)==110 && sh_cb(p,5)==45 &&
+   sh_cb(p,6)==117 && sh_cb(p,7)==114 && sh_cb(p,8)==105 && sh_cb(p,9)==115) ? 1 : 0;
+
+effect(openat, read, write, close, mmap)
+fn sh_check_file(mem:int, min_uris:int) -> int =
+  let fd = w27_subh_fx_open_ro(mem) in
+  fd < 0 ? (let u = sys_write(2, "status=fail code=410 reason=open_failed action=kept_old\n", 56) in 2 + (u & 0)) : (
+    let n = w27_subh_fx_read(fd, mem + 8192, 262140) in
+    let uc = w27_subh_fx_close(fd) in
+    let code = sh_eval_buf(mem, mem + 8192, n < 0 ? 0 : n, min_uris) in
+    let got = sh_get(mem + 5120, 24) in
+    let ue = sh_emit_diag(mem, code, got, min_uris) in
+    (code == 0 ? 0 : 2) + ((uc + ue) & 0)
+  );
+
+effect(write)
+fn sh_emit_invalid_args() -> int =
+  let u = sys_write(2, "status=fail code=410 reason=invalid_args action=kept_old\n", 57) in
+  2 + (u & 0);
+
+effect(write)
+fn sh_emit_usage(fd:int, rc:int) -> int =
+  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]\n", 117) in
+  rc + (u & 0);
+
+effect(openat, read, write, close, mmap)
+fn sh_run_flag_cli(mem:int, argc:int) -> int =
+  let a1l = sh_argv_copy(1, mem + 4096) in
+  (sh_is_file_flag(mem + 4096, a1l) == 1) ? (
+    (argc != 3 && argc != 5) ? sh_emit_invalid_args() : (
+      let pl = sh_argv_copy(2, mem) in
+      pl <= 0 ? sh_emit_invalid_args() : (
+        argc == 3 ? sh_check_file(mem, 5) : (
+          let a3l = sh_argv_copy(3, mem + 4096) in
+          sh_is_min_uris_flag(mem + 4096, a3l) == 0 ? sh_emit_invalid_args() : (
+            let ml = sh_argv_copy(4, mem + 4096) in
+            let mv = sh_parse_min_uris_strict(mem + 4096, ml) in
+            mv <= 0 ? sh_emit_invalid_args() : sh_check_file(mem, mv)
+          )
+        )
+      )
+    )
+  ) :
+  (sh_is_min_uris_flag(mem + 4096, a1l) == 1) ? (
+    argc != 5 ? sh_emit_invalid_args() : (
+      let ml = sh_argv_copy(2, mem + 4096) in
+      let mv = sh_parse_min_uris_strict(mem + 4096, ml) in
+      mv <= 0 ? sh_emit_invalid_args() : (
+        let a3l = sh_argv_copy(3, mem + 4096) in
+        sh_is_file_flag(mem + 4096, a3l) == 0 ? sh_emit_invalid_args() : (
+          let pl = sh_argv_copy(4, mem) in
+          pl <= 0 ? sh_emit_invalid_args() : sh_check_file(mem, mv)
+        )
+      )
+    )
+  ) :
+  sh_emit_invalid_args();
+
 effect(openat, read, write, close, mmap, exit_group)
 fn main() -> int =
   let mem = w27_subh_fx_mmap_rw(1048576) in
   let argc = cli_argc() in
-  argc < 2 ? (let u = sys_write(2, "Usage: gs_subs_health.elf [--selftest | <payload_file> [min_uris]]\n", 67) in 2 + (u & 0)) :
-  let alen = sh_argv_copy(1, mem) in
-  sh_is_selftest_arg(mem, alen) == 1 ? sh_selftest(mem) :
-  let min_uris = argc >= 3 ? (let ml = sh_argv_copy(2, mem + 4096) in sh_parse_min_uris(mem + 4096, ml)) : 5 in
-  let fd = w27_subh_fx_open_ro(mem) in
-  fd < 0 ? (let u = sys_write(2, "status=fail code=410 reason=open_failed action=kept_old\n", 56) in 2 + (u & 0)) :
-  let n = w27_subh_fx_read(fd, mem + 8192, 262140) in
-  let uc = w27_subh_fx_close(fd) in
-  let code = sh_eval_buf(mem, mem + 8192, n < 0 ? 0 : n, min_uris) in
-  let got = sh_get(mem + 5120, 24) in
-  let ue = sh_emit_diag(mem, code, got, min_uris) in
-  (code == 0 ? 0 : 2) + ((uc + ue) & 0);
+  argc < 2 ? sh_emit_usage(2, 2) : (
+    let alen = sh_argv_copy(1, mem) in
+    sh_is_help_arg(mem, alen) == 1 ? sh_emit_usage(1, 0) :
+    sh_is_selftest_arg(mem, alen) == 1 ? (argc == 2 ? sh_selftest(mem) : sh_emit_invalid_args()) :
+    (sh_cb(mem, 0) == 45) ? sh_run_flag_cli(mem, argc) : (
+      argc > 3 ? sh_emit_invalid_args() : (
+        argc == 2 ? sh_check_file(mem, 5) : (
+          let ml = sh_argv_copy(2, mem + 4096) in
+          let mv = sh_parse_min_uris_strict(mem + 4096, ml) in
+          mv <= 0 ? sh_emit_invalid_args() : sh_check_file(mem, mv)
+        )
+      )
+    )
+  );
