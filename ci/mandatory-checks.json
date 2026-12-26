@@ -204,11 +204,11 @@
     {
       "id": "hygiene-no-bak-clutter",
       "category": "moratorium-hygiene",
-      "source": "scripts/gs-test-all.sh",
+      "source": "scripts/pure-gs/gs_test_all.gs",
       "tool": "git",
       "exec_required": true,
       "inputs": [
-        "scripts/gs-test-all.sh"
+        "scripts/pure-gs/gs_test_all.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -226,7 +226,7 @@
       ],
       "command": [
         "git",
-        "scripts/gs-test-all.sh"
+        "scripts/pure-gs/gs_test_all.gs"
       ],
       "status": "active"
     },
@@ -388,7 +388,7 @@
     {
       "id": "std-contract-gate",
       "category": "std-and-services",
-      "provenance": "scripts/gs-test-all.sh#std-contract-gate",
+      "provenance": "scripts/pure-gs/gs_test_all.gs#std-contract-gate",
       "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
@@ -1211,10 +1211,10 @@
     {
       "id": "test-arena-evolution",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs-test-all.sh",
+      "source": "scripts/pure-gs/gs_test_all.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-test-all.sh"
+        "scripts/pure-gs/gs_test_all.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1232,7 +1232,7 @@
       ],
       "command": [
         "sh",
-        "scripts/gs-test-all.sh",
+        "scripts/pure-gs/gs_test_all.gs",
         "--arena-evolution"
       ],
       "status": "active"
@@ -1269,10 +1269,10 @@
     {
       "id": "test-effect-seccomp-bpf",
       "category": "security-seccomp",
-      "source": "scripts/gs-test-all.sh",
+      "source": "scripts/pure-gs/gs_test_all.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-test-all.sh"
+        "scripts/pure-gs/gs_test_all.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1290,7 +1290,7 @@
       ],
       "command": [
         "sh",
-        "scripts/gs-test-all.sh",
+        "scripts/pure-gs/gs_test_all.gs",
         "--effect-seccomp-bpf"
       ],
       "status": "active"
@@ -1298,10 +1298,10 @@
     {
       "id": "test-gs-std-dedup",
       "category": "std-and-services",
-      "source": "scripts/gs-test-all.sh",
+      "source": "scripts/pure-gs/gs_test_all.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-test-all.sh"
+        "scripts/pure-gs/gs_test_all.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1319,7 +1319,7 @@
       ],
       "command": [
         "sh",
-        "scripts/gs-test-all.sh",
+        "scripts/pure-gs/gs_test_all.gs",
         "--std-dedup"
       ],
       "status": "active"

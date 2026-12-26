@@ -1117,7 +1117,16 @@ case "$CMD" in
           ;;
       esac
     done
-    case "${1:-}" in --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*) exec_target "$SCRIPTS_DIR/gs-test-all.sh" "$@";; esac
+    case "${1:-}" in
+      --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*|--landlock-min|--std-dedup|--effect-seccomp-bpf|--arena-evolution|--selftest|--self-test)
+        _ta_elf="$ROOT/.gs-cache/cas/gs_test_all.elf"
+        if [ ! -x "$_ta_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_test_all.gs" -nt "$_ta_elf" ]; then
+          mkdir -p "$ROOT/.gs-cache/cas"
+          sh "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$SCRIPTS_DIR/pure-gs/gs_test_all.gs" "$_ta_elf" --regions 0 --scalars 0 --no-isolate >/dev/null
+        fi
+        exec env -i PATH="" "$_ta_elf" "$@"
+        ;;
+    esac
     if [ "$#" -ge 1 ]; then
       dx_tf="$1"
       [ "$dx_tf" = "--json" ] && dx_tf="${2:-}"
