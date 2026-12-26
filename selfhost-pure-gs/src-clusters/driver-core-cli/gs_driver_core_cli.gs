@@ -207,7 +207,16 @@ effect(mmap) fn gdcc18_cstr_eq(a:int, b:int) -> int = iterate(gdcc18_cstr_eq_ste
 /// Iterate step copying bytes from src to dst.
 effect(mmap) fn gdcc18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int = acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
 /// Copies n bytes from src into dst and returns n.
-effect(mmap) fn gdcc18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(gdcc18_mem_copy_step, n, 0, dst, src);
+effect(mmap) fn gdcc_mc_u64_step(acc:int, i:int, dst:int, src:int) -> int =
+  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
+/// Copy n bytes using 8-byte u64 chunks with 0..7 byte tail.
+effect(mmap) fn gdcc18_mem_copy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let q = n >> 3 in
+  let rem = n & 7 in
+  let _w = q > 0 ? iterate(gdcc_mc_u64_step, q, 0, dst, src) : 0 in
+  let _t = rem > 0 ? iterate(gdcc18_mem_copy_step, rem, 0, dst + q * 8, src + q * 8) : 0 in
+  (_w + _t) & 0;
 
 /// Appends len raw bytes from ptr into buffer b at pos.
 effect(mmap) fn gdcc18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
@@ -249,6 +258,44 @@ effect(mmap) fn sbuf_i64(dst:int, pos:int, v:int, tmp:int) -> int =
 
 /// Writes len bytes from buf to file descriptor fd.
 effect(write) fn gdcc18_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : sys_write(fd, buf, n);
+/// Bundle 4 MiB output buffer base (aligned, non-overlapping past 7,021,056).
+fn gdcc_o_bbuf(m:int) -> int = m + 8388608;
+/// Bundle 4 MiB output buffer cursor slot.
+fn gdcc_o_bpos(m:int) -> int = m + 12582912;
+/// Bundle 4 MiB output buffer capacity.
+fn gdcc_bbuf_cap() -> int = 4194304;
+/// Flush buffered bundle output fail-closed.
+effect(mmap, write) fn gdcc_bbuf_flush(m:int, out_fd:int) -> int =
+  let p = rd_u64_le(gdcc_o_bpos(m), 0) in
+  p <= 0 ? 0 :
+  let w = gdcc18_write_all(out_fd, gdcc_o_bbuf(m), p) in
+  let _z = wr_u64_le(gdcc_o_bpos(m), 0, 0) in
+  w < p ? -1 : 0;
+/// Append n bytes to 4 MiB bundle output buffer, flushing when needed.
+effect(mmap, write) fn gdcc_bbuf_put(m:int, out_fd:int, src:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let p = rd_u64_le(gdcc_o_bpos(m), 0) in
+  let cap = gdcc_bbuf_cap() in
+  n >= cap ?
+    (let fl = gdcc_bbuf_flush(m, out_fd) in
+     fl < 0 ? fl :
+     let w = gdcc18_write_all(out_fd, src, n) in
+     w < n ? -1 : 0) :
+  (p + n > cap ?
+    (let fl = gdcc_bbuf_flush(m, out_fd) in
+     fl < 0 ? fl :
+     let _c = gdcc18_mem_copy(gdcc_o_bbuf(m), src, n) in
+     (wr_u64_le(gdcc_o_bpos(m), 0, n) & 0) + (_c & 0)) :
+    (let _c = gdcc18_mem_copy(gdcc_o_bbuf(m) + p, src, n) in
+     (wr_u64_le(gdcc_o_bpos(m), 0, p + n) & 0) + (_c & 0)));
+/// Append a single byte to 4 MiB bundle output buffer.
+effect(mmap, write) fn gdcc_bbuf_put1(m:int, out_fd:int, b:int) -> int =
+  let p = rd_u64_le(gdcc_o_bpos(m), 0) in
+  let fl = p + 1 > gdcc_bbuf_cap() ? gdcc_bbuf_flush(m, out_fd) : 0 in
+  fl < 0 ? fl :
+  let np = rd_u64_le(gdcc_o_bpos(m), 0) in
+  let _s = buf_set_byte(gdcc_o_bbuf(m) + np, 0, b) in
+  (wr_u64_le(gdcc_o_bpos(m), 0, np + 1) & 0) + (_s & 0);
 
 // ---- ELF64 zero-libc verifier ----
 /// Iterate step scanning ELF64 program headers for PT_INTERP/PT_DYNAMIC.
@@ -785,6 +832,41 @@ effect(mmap) fn bnd_find_nl_step(st:int, i:int, buf:int, sz:int) -> int =
   p >= sz ? (sz << 1) | 1 :
   let c = buf_byte(buf, p) in
   (c == 10 || c == 0) ? (p << 1) | 1 : ((p + 1) << 1);
+/// SWAR test for byte 0x00 or 0x0A in a 64-bit word.
+fn gdcc_w_has_nl0(w:int) -> int =
+  let m1 = 72340172838076673 in
+  let hm = m1 << 7 in
+  let z = ((w - m1) & (w ^ -1)) & hm in
+  let x = w ^ 723401728380766730 in
+  let n = ((x - m1) & (x ^ -1)) & hm in
+  (z | n) != 0 ? 1 : 0;
+/// Exact index of first 0x00 or 0x0A within [pos, pos+8) bounded by sz.
+effect(mmap) fn gdcc_nl0_in8(buf:int, pos:int, sz:int) -> int =
+  pos >= sz ? sz : (buf_byte(buf, pos) == 10 || buf_byte(buf, pos) == 0) ? pos :
+  pos + 1 >= sz ? sz : (buf_byte(buf, pos + 1) == 10 || buf_byte(buf, pos + 1) == 0) ? pos + 1 :
+  pos + 2 >= sz ? sz : (buf_byte(buf, pos + 2) == 10 || buf_byte(buf, pos + 2) == 0) ? pos + 2 :
+  pos + 3 >= sz ? sz : (buf_byte(buf, pos + 3) == 10 || buf_byte(buf, pos + 3) == 0) ? pos + 3 :
+  pos + 4 >= sz ? sz : (buf_byte(buf, pos + 4) == 10 || buf_byte(buf, pos + 4) == 0) ? pos + 4 :
+  pos + 5 >= sz ? sz : (buf_byte(buf, pos + 5) == 10 || buf_byte(buf, pos + 5) == 0) ? pos + 5 :
+  pos + 6 >= sz ? sz : (buf_byte(buf, pos + 6) == 10 || buf_byte(buf, pos + 6) == 0) ? pos + 6 :
+  pos + 7 >= sz ? sz : (buf_byte(buf, pos + 7) == 10 || buf_byte(buf, pos + 7) == 0) ? pos + 7 : sz;
+effect(mmap) fn gdcc_nl0_swar_step(st:int, _i:int, buf:int, sz:int) -> int =
+  st < 0 || st >= sz ? st :
+  st + 8 <= sz ?
+    (gdcc_w_has_nl0(buf_u64(buf, st)) == 1 ? (0 - 1 - gdcc_nl0_in8(buf, st, sz)) : st + 8) :
+    (0 - 1 - gdcc_nl0_in8(buf, st, sz));
+effect(mmap) fn gdcc_nl0_c64(st:int, _i:int, buf:int, sz:int) -> int =
+  st < 0 || st >= sz ? st : iterate(gdcc_nl0_swar_step, 8, st, buf, sz);
+/// Non-recursive hierarchical 8/64/512/4096 SWAR scanner for newline or NUL.
+effect(mmap) fn gdcc_find_nl0(buf:int, pos:int, sz:int) -> int =
+  let r0 = gdcc_nl0_c64(pos, 0, buf, sz) in
+  r0 < 0 ? (0 - 1 - r0) :
+  r0 >= sz ? sz :
+  let r1 = iterate(gdcc_nl0_c64, 7, r0, buf, sz) in
+  r1 < 0 ? (0 - 1 - r1) :
+  r1 >= sz ? sz :
+  let r2 = iterate(gdcc_nl0_c64, 56, r1, buf, sz) in
+  r2 < 0 ? (0 - 1 - r2) : r2;
 
 /// Iterate step extracting a quoted import path into scratch buffer.
 effect(mmap) fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> int =
@@ -821,7 +903,7 @@ effect(mmap) fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
   let pos = st >> 1 in
   pos >= msz ? st :
   let mbuf = m + 6422528 in
-  let nl = iterate(bnd_find_nl_step, 1024, pos << 1, mbuf, msz) >> 1 in
+  let nl = gdcc_find_nl0(mbuf, pos, msz) in
   let key = m + 6488064 in
   let klen = rd_u64_le(m + 6488576, 0) in
   let ok = (pos + klen < nl && buf_byte(mbuf, pos + klen) == 9) ?
@@ -863,7 +945,7 @@ effect(mmap, openat, read, close) fn bnd_try_std_manifest(m:int, imp:int, ln:int
 effect(mmap, openat, read, close, fstat) fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
-  let nl = iterate(bnd_find_nl_step, 1024, pos << 1, buf, sz) >> 1 in
+  let nl = gdcc_find_nl0(buf, pos, sz) in
   let is_imp = (pos + 7 <= sz && buf_byte(buf, pos) == 105 && buf_byte(buf, pos + 1) == 109 &&
     buf_byte(buf, pos + 2) == 112 && buf_byte(buf, pos + 3) == 111 &&
     buf_byte(buf, pos + 4) == 114 && buf_byte(buf, pos + 5) == 116 &&
@@ -1093,7 +1175,7 @@ effect(mmap) fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int =
   let has_nl = nl < sz ? 1 : 0 in
   let rp = iterate(bnd_find_rp_step, 512, (pos + 7) << 1, buf, nl) >> 1 in
-  rp >= nl ? gdcc18_write_all(out_fd, buf + pos, nl - pos + has_nl) :
+  rp >= nl ? gdcc_bbuf_put(m, out_fd, buf + pos, nl - pos + has_nl) :
   let raw_bits = iterate(bnd_scan_eff_toks_step, 32, (pos + 7) | 0, buf, rp) >> 32 in
   let lbits = (raw_bits & 65535) | ((raw_bits & 256) != 0 ? 32 : 0) in
   let has_pure = (raw_bits & 65536) != 0 ? 1 : 0 in
@@ -1115,7 +1197,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_eff_line(m:int, out_
   let p4 = p3 + rem_len + (_rm & 0) in
   let _nlw = has_nl == 1 ? buf_set_byte(dst, p4, 10) : 0 in
   let p5 = p4 + has_nl + (_nlw & 0) in
-  gdcc18_write_all(out_fd, dst, p5) + ((_um + _ign_hp) & 0);
+  gdcc_bbuf_put(m, out_fd, dst, p5) + ((_um + _ign_hp) & 0);
 
 /// Iterate step scanning source text for socket syscall usage.
 effect(mmap) fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
@@ -1142,7 +1224,7 @@ effect(mmap) fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
-  let nl = iterate(bnd_find_nl_step, 4096, pos << 1, buf, sz) >> 1 in
+  let nl = gdcc_find_nl0(buf, pos, sz) in
   let is_imp = (pos + 7 <= sz && buf_byte(buf, pos) == 105 && buf_byte(buf, pos + 1) == 109 &&
     buf_byte(buf, pos + 2) == 112 && buf_byte(buf, pos + 3) == 111 &&
     buf_byte(buf, pos + 4) == 114 && buf_byte(buf, pos + 5) == 116 &&
@@ -1159,7 +1241,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
   let _ugd = (has_gd == 1 ? wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | 17408) : 0) + (_usk & 0) in
   let _w = is_imp == 1 ? 0 :
     is_eff == 1 ? bnd_emit_eff_line(m, out_fd, buf, pos, nl, sz) :
-    gdcc18_write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
+    gdcc_bbuf_put(m, out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
 /// Iterate step transitively scanning imports for all queued modules.
@@ -1182,8 +1264,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int,
   let sz = read_file_and_hash(m, m + 6320128 + idx * 512) in
   sz < 0 ? (acc & 0) - 1 :
   let _e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
-  let _nb = buf_set_byte(gdcc18_o_tmp(m) + 2048, 0, 10) in
-  let _wn = gdcc18_write_all(out_fd, gdcc18_o_tmp(m) + 2048 + (_nb & 0), 1) in
+  let _wn = gdcc_bbuf_put1(m, out_fd, 10) in
   acc + ((_mk + _e + _wn) & 0);
 
 /// Iterate step seeding explicit --dep CLI paths into module table.
@@ -1198,7 +1279,7 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let flg = gdcc18_o_tmp(m) + 1024 in
   let _lf = buf_set_byte(flg, 0, 45) + buf_set_byte(flg, 1, 45) + buf_set_byte(flg, 2, 100) + buf_set_byte(flg, 3, 101) + buf_set_byte(flg, 4, 112) + buf_set_byte(flg, 5, 0) in
   let _dep_ign = (_lf & 0) in
-  let _zc = wr_u64_le(m + 6320000, 0, 0) + wr_u64_le(m + 6354432, 0, 0) + wr_u64_le(m + 6489128, 0, 0) + wr_u64_le(m + 6489136, 0, 0) in
+  let _zc = wr_u64_le(m + 6320000, 0, 0) + wr_u64_le(m + 6354432, 0, 0) + wr_u64_le(m + 6489128, 0, 0) + wr_u64_le(m + 6489136, 0, 0) + wr_u64_le(gdcc_o_bpos(m), 0, 0) in
   let _sd = start_idx < argc ? iterate(bnd_seed_deps_step, argc - start_idx, 0, m, argc, start_idx) : 0 in
   let n_cli = rd_u64_le(m + 6320000, 0) + ((_zc + _sd) & 0) in
   let _as = bnd_add_mod(m, src) in
@@ -1212,8 +1293,9 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   out_fd < 0 ? -1 :
   let _e1 = ntot > (n_cli + 1) ? iterate(bnd_emit_step, ntot - (n_cli + 1), 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
   let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
+  let _fl = gdcc_bbuf_flush(m, out_fd) in
   let _cl = sys_close(out_fd) in
-  1 + ((_e1 + _e2 + _cl) & 0);
+  (_fl < 0 ? -1 : 1) + ((_e1 + _e2 + _cl) & 0);
 
 /// Iterate step copying CLI args while stripping --dep flags.
 effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
@@ -1361,7 +1443,7 @@ effect(mmap) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int)
   let pos = st & 65535 in
   let added = (st >> 16) & 65535 in
   pos >= olen ? st : (
-    let nl = iterate(bnd_find_nl_step, 512, pos << 1, obuf, olen) >> 1 in
+    let nl = gdcc_find_nl0(obuf, pos, olen) in
     let llen = nl - pos in
     let is_dep = (llen > 10 &&
       buf_byte(obuf, pos) == 45 && buf_byte(obuf, pos + 1) == 45 &&
@@ -1591,7 +1673,7 @@ effect(mmap) fn ld_find_nl_step(st:int, idx:int, fb:int, sz:int) -> int =
 /// Iterate step scanning source file and printing discovered imports.
 effect(mmap, write) fn ld_scan_step(pos:int, _i:int, fb:int, sz:int) -> int =
   pos >= sz ? sz :
-  let nl = iterate(ld_find_nl_step, 512, pos << 1, fb, sz) >> 1 in
+  let nl = gdcc_find_nl0(fb, pos, sz) in
   let _w = ((nl - pos) >= 8 && ld_match_import(fb, pos) == 1) ? gdcc18_write_all(1, fb + pos, nl - pos + (nl < sz ? 1 : 0)) : 0 in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
@@ -2887,7 +2969,7 @@ fn cmd_selftest(m:int) -> int =
     (let _w = gdcc18_write_all(2, msg, lit_st_fail(msg)) in 1 + (_w & 0));
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group) fn main(argc_in:int) -> int =
-  let m = sys_mmap_rw(8388608) in
+  let m = sys_mmap_rw(16777216) in
   m <= 0 ? sys_exit(1) :
   let argc = cli_argc() in
   let t = gdcc18_o_tmp(m) in
