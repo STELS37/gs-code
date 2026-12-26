@@ -94,7 +94,7 @@ effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -
   acc + r;
 
 effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let u0 = w27_o32b_wr64(base, 32, 0) in
   let u1 = w27_o32b_wr64(base, 40, fd) in
@@ -105,7 +105,7 @@ effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, 
   n + ((u0 + u1 + u2 + u3 + uc) & 0);
 
 effect(mmap, fs_rw, write) fn w27_o32b_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, buf, n) in
   let uc = sys_close(fd) in

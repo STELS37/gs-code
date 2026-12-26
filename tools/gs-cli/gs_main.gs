@@ -1465,7 +1465,7 @@ effect(mmap) fn gm_p5_dirname(ctx:int, src:int, src_len:int, dst:int) -> int =
   );
 
 effect(mmap, fs_rw, close) fn gm_p5_exists(path:int) -> int =
-  let fd = sys_openat((0 - 100), path, 0, 0) in
+  let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
 effect(write) fn gm_p5_put_i64_step(pos:int, i:int, ctx:int) -> int =
