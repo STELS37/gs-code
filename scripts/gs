@@ -36,8 +36,8 @@ Commands:
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
   release-check Verify aggregate release checksum seal (SHA256SUMS / POSIX sha256sum -c)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (--selftest, lazy .gs-cache/cas/gs_mcp_stdio.elf)
-  query        Extract one symbol + direct dep signatures from .gs file (scripts/pure-gs/gs_query.elf)
-  patch        Atomically patch one symbol (--dedup, --dedup-strict, --rebuild <out.elf>)
+  query        Extract one symbol + direct dep signatures from .gs file (pure-GS scripts/pure-gs/gs_impact.gs)
+  patch        Atomically patch one symbol in .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs_cap.elf)
   arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs_arena.elf)
   dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
@@ -55,7 +55,7 @@ Commands:
   verify-receipts  Verify hash-chained receipts.jsonl via native gs-seed (0 Python)
   pins-list    List consumer pin-set entries via native gs-seed (0 Python)
   pins-prune   Prune unpinned CAS entries via native gs-seed (0 Python)
-  impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
+  impact       Bidirectional blast-radius: callers, callees, laws & effects (pure-GS scripts/pure-gs/gs_impact.gs)
   replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
   effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
   effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (scripts/pure-gs/gs_effect_bpf_cli.elf --emit-bpf)
@@ -1232,7 +1232,7 @@ case "$CMD" in
 
     ;;
   patch)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_patch.elf" "$@"
+    exec_symstore_dag patch "$@"
     ;;
   cap)
     exec_target "$ROOT/tools/gs-cap-runtime/gs_cap.elf" "$@"
@@ -1294,7 +1294,23 @@ case "$CMD" in
     if [ -x "$SCRIPTS_DIR/pure-gs/gs_build.elf" ]; then
       exec "$SCRIPTS_DIR/pure-gs/gs_build.elf" "$@"
     fi
-    echo "GS_UNIFIED_CLI: 'build' is not installed yet (expected scripts/pure-gs/gs_build.elf from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
+    if [ "$#" -ge 2 ] && [ -f "$1" ]; then
+      _b_entry="$1"
+      shift
+      if [ "${1:-}" = "-o" ]; then
+        if [ "$#" -lt 2 ]; then
+          echo "Usage: scripts/gs build <entry.gs> -o <output.elf> [opts...]" >&2
+          exit 2
+        fi
+        _b_out="$2"
+        shift 2
+      else
+        _b_out="$1"
+        shift
+      fi
+      exec_target "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$_b_entry" "$_b_out" "$@"
+    fi
+    echo "Usage: scripts/gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]" >&2
     exit 2
     ;;
   anticopy)
