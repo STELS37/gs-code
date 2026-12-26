@@ -807,10 +807,11 @@
     {
       "id": "office-math-gate",
       "source": "integration/office-math-membership-gate/office_membership_dep_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/office-math-membership-gate/office_membership_dep_gate.gs",
-        "scripts/gs"
+        "scripts/gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -833,8 +834,8 @@
       ],
       "command": [
         "sh",
-        "scripts/gs",
-        "office-math-gate"
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/office_membership_dep_gate.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ integration/office-math-membership-gate/office_membership_dep_gate.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/office-math-membership-gate/office_membership_dep_gate.gs \"$ELF\" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" < /dev/zero >/dev/null"
       ],
       "status": "active"
     },
@@ -934,10 +935,11 @@
     {
       "id": "gs-proof-summary",
       "source": "integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs",
-        "scripts/gs"
+        "scripts/gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -959,9 +961,8 @@
       ],
       "command": [
         "sh",
-        "scripts/gs",
-        "map",
-        "--proof"
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_xray_map_proof_summary.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs \"$ELF\" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" < /dev/zero >/dev/null"
       ],
       "status": "active"
     },
