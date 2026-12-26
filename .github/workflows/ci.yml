@@ -109,7 +109,7 @@ jobs:
       - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
         run: |
           if grep -qE 'rl_|rs_regloop_pass' src/selfhost/record-emitter.gs; then echo "S3S4_GUARD_FAIL rl_*/rs_regloop_pass forbidden in record-emitter.gs" >&2; exit 1; fi
-          for _op in 395 396 397 398 399 400 401 402 403 404; do
+          for _op in 395 396 397 398 399 400 401 402 403 404 405 406 407; do
             grep -qF "op==$_op" src/selfhost/record-emitter.gs || { echo "S3S4_GUARD_FAIL missing op==$_op in record-emitter.gs" >&2; exit 1; }
           done
           grep -qF 'k==148' src/selfhost/record-projector.gs && grep -qF 'op==148' src/selfhost/record-projector.gs && grep -qF ',404)' src/selfhost/record-projector.gs || { echo "S3S4_GUARD_FAIL missing k==148/op==148/,404) in record-projector.gs" >&2; exit 1; }

@@ -55,9 +55,7 @@ fn wr32(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 fn wr64(b:int, o:int, v:int) -> int =
-  let _0 = wr32(b, o, v) in
-  let _1 = wr32(b, o + 4, v >> 32) in
-  (_0 + _1) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 effect(mmap)
 fn rd32(b:int, o:int) -> int =
@@ -65,7 +63,7 @@ fn rd32(b:int, o:int) -> int =
 
 effect(mmap)
 fn rd64(b:int, o:int) -> int =
-  rd32(b, o) | (rd32(b, o + 4) << 32);
+  buf_u64(b, o);
 
 effect(mmap)
 fn memcpy_step(b:int, i:int) -> int =
@@ -75,8 +73,11 @@ fn memcpy_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
-  let _p = wr64(b, 0, dst) + wr64(b, 8, src) in
-  _p != 999999999 ? iterate(memcpy_step, n, b) : b;
+  n <= 0 ? b :
+  (dst > src && dst < src + n) ?
+    (let _p = wr64(b, 0, dst) + wr64(b, 8, src) in
+     _p != 999999999 ? iterate(memcpy_step, n, b) : b) :
+    (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
 effect(mmap)
 fn cstrlen_step(acc:int, i:int, b:int) -> int =

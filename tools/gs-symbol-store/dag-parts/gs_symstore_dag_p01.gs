@@ -25,28 +25,13 @@ fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
   acc | (buf_byte(b, off + i) << (i << 3));
 
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  buf_u64(b, off);
 
 fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  let s0 = buf_set_byte(b, off, v & 255) in
-  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7);
+  buf_set_u64(b, off, v) & 0;
 
 fn rd16(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
@@ -107,14 +92,10 @@ fn copy_bytes_step(b:int, i:int) -> int =
 effect(mmap)
 fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b :
-  (let n4 = n >> 2 in
-   let rem = n & 3 in
-   let z = wr64(b, 96, dst) + wr64(b, 88, src) in
-   let b1 = (z & 0) + (n4 > 0 ? iterate(copy_bytes_4, n4, b) : b) in
-   rem > 0 ?
-     (let off = n4 << 2 in
-      let z2 = wr64(b1, 96, dst + off) + wr64(b1, 88, src + off) in
-      (z2 & 0) + iterate(copy_bytes_step, rem, b1)) : b1);
+  (dst > src && dst < src + n) ?
+    (let z = wr64(b, 96, dst) + wr64(b, 88, src) in
+     (z & 0) + iterate(copy_bytes_step, n, b)) :
+    (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
 effect(mmap)
 fn scopy_step(b:int, i:int) -> int =
@@ -208,13 +189,23 @@ fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =
 
 // Zero-fill n bytes
 effect(mmap)
+fn zero_q_step(b:int, i:int) -> int =
+  (buf_set_u64(b, rd64(b, 96) + (i << 3), 0) & 0) + b;
+
+effect(mmap)
 fn zero_step(b:int, i:int) -> int =
-  (buf_set_byte(b, rd64(b, 96) + i, 0) & 0) + (b);
+  (buf_set_byte(b, rd64(b, 96) + i, 0) & 0) + b;
 
 effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
-  let z = wr64(b, 96, dst) in
-  (z & 0) + ((n > 0) ? (iterate(zero_step, n, b)) : (b));
+  n <= 0 ? b :
+  (let nq = n >> 3 in
+   let rem = n & 7 in
+   let z = wr64(b, 96, dst) in
+   let b1 = (z & 0) + (nq > 0 ? iterate(zero_q_step, nq, b) : b) in
+   rem > 0 ?
+     (let z2 = wr64(b1, 96, dst + (nq << 3)) in
+      (z2 & 0) + iterate(zero_step, rem, b1)) : b1);
 
 // ---- CLI argv helper ----
 effect(mmap)

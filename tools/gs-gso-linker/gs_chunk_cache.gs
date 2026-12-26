@@ -80,14 +80,25 @@ fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
   _p != 0 ? b : b;
 
 effect(mmap)
+fn zero_q_step(b:int, i:int) -> int =
+  let dst = rd64(b, 0) in
+  buf_set_u64(b, dst + (i << 3), 0) != 999999999 ? b : b;
+
+effect(mmap)
 fn zero_step(b:int, i:int) -> int =
   let dst = rd64(b, 0) in
   sb(b, dst + i, 0) != 999999999 ? b : b;
 
 effect(mmap)
 fn zero_buf(b:int, dst:int, n:int) -> int =
-  let _p = wr64(b, 0, dst) in
-  _p != 999999999 ? iterate(zero_step, n, b) : b;
+  n <= 0 ? b :
+  (let nq = n >> 3 in
+   let rem = n & 7 in
+   let _p = wr64(b, 0, dst) in
+   let b1 = _p != 999999999 ? (nq > 0 ? iterate(zero_q_step, nq, b) : b) : b in
+   rem > 0 ?
+     (let _p2 = wr64(b1, 0, dst + (nq << 3)) in
+      _p2 != 999999999 ? iterate(zero_step, rem, b1) : b1) : b1);
 
 effect(mmap)
 fn xor_eq_step(acc:int, i:int, b:int) -> int =
