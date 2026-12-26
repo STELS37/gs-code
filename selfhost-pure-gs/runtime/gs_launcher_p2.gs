@@ -915,23 +915,25 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn read_stage_out(out_fd:int, out_l
       (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
     )
   ) : (is_s4 == 1 && out_len >= 1048576) ? (
-    let rh = read_fd_slice(out_fd, 0, h, 16, m) in
-    let ok = (rh == 16) ? rd_i32(h, 0) : 0 in
-    let w = (rh == 16) ? rd_i32(h, 4) : 0 in
-    let dn = (rh == 16) ? rd_i32(h, 12) : 0 in
+    let rh = read_fd_slice(out_fd, 0, h, 20, m) in
+    let ok = (rh == 20) ? rd_i32(h, 0) : 0 in
+    let w = (rh == 20) ? rd_i32(h, 4) : 0 in
+    let dn = (rh == 20) ? rd_i32(h, 12) : 0 in
     (ok != 1 || dn != 1 || w < 1 || 1048576 + w * 4 > out_len) ? (
       let p = sys_mmap_rw(page_align(1048576)) in
       let _c0 = (p < 0 && p >= -4095) ? -1 : wr64(p, 0, buf_u64(h, 0)) in
       let _c1 = (p < 0 && p >= -4095) ? -1 : wr64(p, 8, buf_u64(h, 8)) in
+      let _c2 = (p < 0 && p >= -4095) ? -1 : wr32(p, 16, rd32(h, 16)) in
       let _wp = (p < 0 && p >= -4095) ? -1 : wr64(m, out_buf_off, p) in
-      (_c0 < 0 || _c1 < 0 || _wp < 0) ? -1 : out_len
+      (_c0 < 0 || _c1 < 0 || _c2 < 0 || _wp < 0) ? -1 : out_len
     ) : (
       let need = 1048576 + w * 4 in
       let p = sys_mmap_rw(page_align(need)) in
       (p < 0 && p >= -4095) ? -1 :
       let _c0 = wr64(p, 0, buf_u64(h, 0)) in
       let _c1 = wr64(p, 8, buf_u64(h, 8)) in
-      let rd = read_fd_slice(out_fd, 1048576, p + 1048576 + ((_c0 + _c1) & 0), w * 4, m) in
+      let _c2 = wr32(p, 16, rd32(h, 16)) in
+      let rd = read_fd_slice(out_fd, 1048576, p + 1048576 + ((_c0 + _c1 + _c2) & 0), w * 4, m) in
       (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
     )
   ) : (
@@ -1065,7 +1067,7 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_s5_and_write(m:int) -> int =
   let inf_fs = (sys_fs_dir != 0 && exp_em == 0 && (eff_raw & 48) == 0) ? (infer_src_effects(rd64(m, 144), rd64(m, 152), m) & 48) : 0 in
   let eff = (sys_fs_dir != 0 && exp_em == 0 && (eff_raw & 48) == 0) ? (eff_raw | ((inf_fs != 0) ? inf_fs : 16)) : eff_raw in
   let strict_ceil = (rd64(m, 48) != 0 && exp_em != 0) ? 1 : 0 in
-  let s5_flags = (rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) + 4096 * strict_ceil) | (((eff & 512) != 0 || rd64(m, 72) != 0) ? 512 : 0) in
+  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + (eff & 512) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) + 4096 * strict_ceil in
   let s5_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s5_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr = o_ctx(m) + 512 in
