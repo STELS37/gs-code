@@ -399,3 +399,14 @@ fn std_dns_qname_ptr_loop_ok(qname_len:int, label_len:int, ptr_hops:int, max_hop
 fn std_dns_opt_root_owner_ok(rtype:int, owner_len:int, rdlen:int, max_rdlen:int) -> int =
   (rtype != 41 || owner_len != 0 || max_rdlen < 0 || max_rdlen > 4096) ? 0 :
   (rdlen >= 0 && rdlen <= max_rdlen) ? 1 : 0;
+
+// DNS CNAME chain depth cap (<=8) & loop guard.
+fn std_dns_cname_depth_ok(cname_hops:int, max_hops:int, loop_detected:int) -> int =
+  (loop_detected != 0 || max_hops < 1 || max_hops > 8) ? 0 :
+  (cname_hops >= 0 && cname_hops <= max_hops) ? 1 : 0;
+
+// RFC 2308 SOA negative-cache TTL bounds: min(soa_ttl, soa_minimum) in [0, max_ncache].
+fn std_dns_soa_ncache_ttl_ok(soa_ttl:int, soa_minimum:int, max_ncache:int) -> int =
+  (soa_ttl < 0 || soa_minimum < 0 || max_ncache < 1 || max_ncache > 86400) ? 0 :
+  let eff = (soa_ttl < soa_minimum) ? soa_ttl : soa_minimum in
+  (eff <= max_ncache) ? 1 : 0;

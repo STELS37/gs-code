@@ -503,7 +503,26 @@ fn chk_dns_ptr_opt_x509_san_pol() -> int =
            (std_dns_opt_root_owner_ok(41, 0, 0, 4096) == 1 && std_dns_opt_root_owner_ok(41, 0, 0, 4097) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_dns_cname_soa_x509_ver_val() -> int =
+  let c1 = (x509_v3_serial_pos_ok(2, 16, 0) == 1 ? 1 : 0) +
+           (x509_v3_serial_pos_ok(1, 16, 0) == 0 && x509_v3_serial_pos_ok(0, 16, 0) == 0 ? 1 : 0) +
+           (x509_v3_serial_pos_ok(2, 0, 0) == 0 && x509_v3_serial_pos_ok(2, 21, 0) == 0 ? 1 : 0) +
+           (x509_v3_serial_pos_ok(2, 16, 1) == 0 && x509_v3_serial_pos_ok(2, 20, 0) == 1 ? 1 : 0) in
+  let c2 = (x509_validity_strict_ok(1000, 2000, 1500) == 1 ? 1 : 0) +
+           (x509_validity_strict_ok(1000, 2000, 1000) == 1 && x509_validity_strict_ok(1000, 2000, 2000) == 1 ? 1 : 0) +
+           (x509_validity_strict_ok(2000, 2000, 2000) == 0 && x509_validity_strict_ok(2000, 1000, 1500) == 0 ? 1 : 0) +
+           (x509_validity_strict_ok(1000, 2000, 999) == 0 && x509_validity_strict_ok(1000, 2000, 2001) == 0 ? 1 : 0) in
+  let c3 = (std_dns_cname_depth_ok(3, 8, 0) == 1 ? 1 : 0) +
+           (std_dns_cname_depth_ok(8, 8, 0) == 1 && std_dns_cname_depth_ok(9, 8, 0) == 0 ? 1 : 0) +
+           (std_dns_cname_depth_ok(1, 8, 1) == 0 ? 1 : 0) +
+           (std_dns_cname_depth_ok(0, 9, 0) == 0 && std_dns_cname_depth_ok(-1, 8, 0) == 0 ? 1 : 0) in
+  let c4 = (std_dns_soa_ncache_ttl_ok(300, 600, 3600) == 1 ? 1 : 0) +
+           (std_dns_soa_ncache_ttl_ok(7200, 1800, 3600) == 1 ? 1 : 0) +
+           (std_dns_soa_ncache_ttl_ok(7200, 7200, 3600) == 0 ? 1 : 0) +
+           (std_dns_soa_ncache_ttl_ok(-1, 300, 3600) == 0 && std_dns_soa_ncache_ttl_ok(300, 300, 86401) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 414 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_dns_cname_soa_x509_ver_val() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 430 in
   sys_exit(total == expected ? 0 : (expected - total));

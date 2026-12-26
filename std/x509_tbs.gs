@@ -275,3 +275,13 @@ fn x509_san_dns_ip_wc_ok(san_kind:int, host_labels:int, wc_pos:int, ip_len:int) 
 fn x509_pol_constraints_depth_ok(req_explicit:int, inhibit_map:int, chain_depth:int, max_policies:int) -> int =
   (req_explicit < 0 || req_explicit > 16 || inhibit_map < 0 || inhibit_map > 16) ? 0 :
   (chain_depth >= 1 && chain_depth <= 16 && max_policies >= 1 && max_policies <= 64) ? 1 : 0;
+
+// RFC 5280 v3 (version==2) and positive serialNumber length [1, 20]B guard.
+fn x509_v3_serial_pos_ok(version:int, serial_len:int, serial_msb_neg:int) -> int =
+  (version != 2 || serial_msb_neg != 0) ? 0 :
+  (serial_len >= 1 && serial_len <= 20) ? 1 : 0;
+
+// RFC 5280 strict validity window (notBefore < notAfter, now inside window).
+fn x509_validity_strict_ok(not_before:int, not_after:int, now_ts:int) -> int =
+  (not_before < 0 || not_after <= not_before) ? 0 :
+  (now_ts >= not_before && now_ts <= not_after) ? 1 : 0;
