@@ -3,8 +3,8 @@ import std/tls_record
 import std/x509_tbs
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
-// std/dns, std/tls_record & std/x509_tbs (52 checks, let-in pure-GS canon).
-// Contract: exits 0 iff all 52 checks pass; returns (52 - ok) otherwise.
+// std/dns, std/tls_record & std/x509_tbs (72 checks, let-in pure-GS canon).
+// Contract: exits 0 iff all 72 checks pass; returns (72 - ok) otherwise.
 
 effect(exit_group)
 
@@ -37,6 +37,19 @@ fn chk_dns_b() -> int =
            (std_dns_rdata_bounds_ok(15, 1, 60, 2, 64) != 0 ? 1 : 0) +
            (std_dns_rdata_bounds_ok(16, 1, 60, 0, 64) != 0 ? 1 : 0) in
   c1 + c2 + c3;
+
+fn chk_dns_c() -> int =
+  let c1 = (std_dns_skip_name_step(0, 12, 64) == 13 ? 1 : 0) +
+           (std_dns_skip_name_step(192, 20, 64) == 22 ? 1 : 0) +
+           (std_dns_skip_name_step(7, 12, 64) == 20 ? 1 : 0) +
+           (std_dns_skip_name_step(64, 12, 64) == (0 - 1) ? 1 : 0) in
+  let c2 = (std_dns_a_rr_match(1, 1, 60, 4, 14) == 1 ? 1 : 0) +
+           (std_dns_a_rr_match(28, 1, 60, 16, 26) == 0 ? 1 : 0) +
+           (std_dns_a_resp_hdr_ok(32, 4660, 4660, 33152, 1) == 1 ? 1 : 0) +
+           (std_dns_a_resp_hdr_ok(32, 4660, 4661, 33152, 1) == 0 ? 1 : 0) +
+           (std_dns_a_resp_hdr_ok(32, 4660, 4660, 256, 1) == 0 ? 1 : 0) +
+           (std_dns_label_kind(192) == 2 && std_dns_label_kind(64) == (0 - 1) ? 1 : 0) in
+  c1 + c2;
 
 fn chk_tls() -> int =
   let c1 = (std_tls_epoch_transition_ok(0, 2) == 1 ? 1 : 0) +
@@ -72,7 +85,26 @@ fn chk_x509() -> int =
            (x509_tbs_check(1, 16, 1700000000, 1800000000, 294, 1, 48, 4, 298) != 0 ? 1 : 0) in
   c1 + c2 + c3;
 
+fn chk_x509_c_parity() -> int =
+  let c1 = (x509_der_hdr_len(12, 14) == 2 ? 1 : 0) +
+           (x509_der_hdr_len(130, 4) == 4 ? 1 : 0) +
+           (x509_der_hdr_len(128, 10) == (0 - 1) ? 1 : 0) +
+           (x509_der_hdr_len(133, 10) == (0 - 1) ? 1 : 0) in
+  let c2 = (x509_der_time_tag_ok(23, 13, 90) == 1 ? 1 : 0) +
+           (x509_der_time_tag_ok(24, 15, 90) == 1 ? 1 : 0) +
+           (x509_der_time_tag_ok(23, 13, 88) == 0 ? 1 : 0) +
+           (x509_utctime_expand_year(26) == 2026 && x509_utctime_expand_year(99) == 1999 ? 1 : 0) in
+  let c3 = (x509_ymdhms_to_unix(1970, 1, 1, 0, 0, 0) == 0 ? 1 : 0) +
+           (x509_ymdhms_to_unix(2000, 1, 1, 0, 0, 0) == 946684800 ? 1 : 0) +
+           (x509_ymdhms_to_unix(2024, 2, 29, 12, 30, 45) == 1709209845 ? 1 : 0) +
+           (x509_ymdhms_to_unix(2026, 12, 26, 8, 0, 0) == 1798272000 ? 1 : 0) in
+  let c4 = (x509_san_host_match_ok(1, 0, 0, 1, 1) == 1 ? 1 : 0) +
+           (x509_san_host_match_ok(0, 1, 1, 2, 2) == 1 ? 1 : 0) +
+           (x509_san_host_match_ok(0, 1, 1, 3, 2) == 0 ? 1 : 0) +
+           (x509_ymdhms_to_unix(2025, 2, 29, 0, 0, 0) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_tls() + chk_x509() in
-  let expected = 52 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 78 in
   sys_exit(total == expected ? 0 : (expected - total));

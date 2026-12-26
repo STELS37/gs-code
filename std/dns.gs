@@ -62,3 +62,20 @@ fn std_dns_skip_name_step(label_byte:int, cur_off:int, pkt_len:int) -> int =
 // Reuses dnsrr_validate(); returns 1 iff valid IN/A record with rdlen==4 and 10B tail fitting avail.
 fn std_dns_a_rr_match(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int) -> int =
   (rtype == 1 && rclass == 1 && rdlen == 4 && dnsrr_validate(rtype, rclass, ttl, rdlen, avail) == gs_hdr_ok()) ? 1 : 0;
+
+// RFC 1035 dns_parse_a_response header validator (mirrors gs_dns_x509.c lines 202-209).
+// Checks len>=12, txid==expect_txid, QR=1 (0x8000), RCODE=0 (0x000F==0), and ancount>=1.
+fn std_dns_a_resp_hdr_ok(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
+  (pkt_len < dns_header_bytes()) ? 0 :
+  (txid != expect_txid) ? 0 :
+  ((flags & 32768) == 0) ? 0 :
+  ((flags & 15) != 0) ? 0 :
+  (ancount < 1) ? 0 : 1;
+
+// RFC 1035 label-prefix byte classifier (mirrors gs_dns_x509.c dns_skip_name lines 180-196).
+// Returns: 0=root terminator, 1=label(1..63), 2=compression pointer(0xC0..0xFF), -1=reserved(0x40..0xBF)/invalid.
+fn std_dns_label_kind(b:int) -> int =
+  b == 0 ? 0 :
+  ((b & 192) == 192) ? 2 :
+  ((b & 192) != 0) ? (0 - 1) :
+  (b >= 1 && b <= dns_max_label()) ? 1 : (0 - 1);

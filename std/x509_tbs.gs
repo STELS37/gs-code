@@ -53,3 +53,35 @@ fn x509_tbs_check(ver:int, serial_len:int, not_before:int, not_after:int,
 fn x509_san_host_match_ok(exact_eq:int, wildcard_ok:int, tail_eq:int, host_dots:int, pat_dots:int) -> int =
   exact_eq == 1 ? 1 :
   (wildcard_ok == 1 && tail_eq == 1 && host_dots >= 2 && host_dots == pat_dots) ? 1 : 0;
+
+// DER length-byte mode validator (mirrors gs_dns_x509.c der_read_tlv lines 266-274).
+// Returns header size (2 for short form, 2+nlen for long form), or -1 on indefinite(0x80)/overflow(nlen>4)/truncated.
+fn x509_der_hdr_len(lb:int, avail:int) -> int =
+  (lb < 0 || lb > 255 || avail < 2) ? (0 - 1) :
+  ((lb & 128) == 0) ? 2 :
+  let nlen = lb & 127 in
+  (nlen == 0 || nlen > 4 || avail < (2 + nlen)) ? (0 - 1) : (2 + nlen);
+
+// DER UTCTime (0x17, len=13, 'Z'=90) / GeneralizedTime (0x18, len=15, 'Z'=90) validator.
+fn x509_der_time_tag_ok(tag:int, vlen:int, last_byte:int) -> int =
+  (last_byte != 90) ? 0 :
+  (tag == 23 && vlen == 13) ? 1 :
+  (tag == 24 && vlen == 15) ? 1 : 0;
+
+// RFC 5280 UTCTime 2-digit year pivot (mirrors gs_dns_x509.c line 308).
+fn x509_utctime_expand_year(yy:int) -> int =
+  (yy < 0 || yy > 99) ? (0 - 1) :
+  (yy >= 50 ? (1900 + yy) : (2000 + yy));
+
+// Exact O(1) UTC calendar-to-Unix epoch (Howard Hinnant civil-to-days, matches gs_dns_x509.c ymdhms_to_unix).
+// Returns 0 on invalid date/time or year < 1970 (or 0 for 1970-01-01 00:00:00).
+fn x509_ymdhms_to_unix(y:int, mo:int, d:int, hh:int, mm:int, ss:int) -> int =
+  (y < 1970 || x509_time_fields_ok(y, mo, d, hh, mm, ss) != gs_hdr_ok()) ? 0 :
+  let y0 = y - (mo <= 2 ? 1 : 0) in
+  let era = y0 / 400 in
+  let yoe = y0 - era * 400 in
+  let mp = mo + (mo > 2 ? (0 - 3) : 9) in
+  let doy = (153 * mp + 2) / 5 + d - 1 in
+  let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy in
+  let days = era * 146097 + doe - 719468 in
+  days * 86400 + hh * 3600 + mm * 60 + ss;
