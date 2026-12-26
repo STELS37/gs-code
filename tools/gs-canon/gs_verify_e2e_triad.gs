@@ -294,19 +294,14 @@ fn s_activate_gs(st:int) -> int =
   let p = bp_put4(p, 116, 111, 111, 108) in
   let p = bp_put4(p, 115, 47, 103, 115) in
   let p = bp_put4(p, 45, 99, 97, 110) in
-  let p = bp_put4(p, 111, 110, 47, 108) in
-  let p = bp_put4(p, 111, 99, 97, 108) in
-  let p = bp_put4(p, 45, 97, 99, 116) in
-  let p = bp_put4(p, 105, 118, 97, 116) in
-  let p = bp_put4(p, 101, 45, 112, 97) in
-  let p = bp_put4(p, 114, 116, 115, 47) in
-  let p = bp_put4(p, 103, 115, 95, 108) in
-  let p = bp_put4(p, 111, 99, 97, 108) in
-  let p = bp_put4(p, 95, 97, 99, 116) in
-  let p = bp_put4(p, 105, 118, 97, 116) in
-  let p = bp_put4(p, 101, 95, 112, 48) in
-  let p = bp_put4(p, 49, 46, 103, 115) in
-  let p = bp_put(p, 0) in
+  let p = bp_put4(p, 111, 110, 47, 103) in
+  let p = bp_put4(p, 115, 95, 108, 111) in
+  let p = bp_put4(p, 99, 97, 108, 95) in
+  let p = bp_put4(p, 97, 99, 116, 105) in
+  let p = bp_put4(p, 118, 97, 116, 101) in
+  let p = bp_put(p, 46) in
+  let p = bp_put(p, 103) in
+  let p = bp_put(p, 115) in
   pool_end(p);
 
 effect(mmap)
