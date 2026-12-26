@@ -93,7 +93,7 @@ fn has_dotdot_step(acc:int, i:int, b:int) -> int =
   let next = i + 2 == rlen ? 47 : buf_byte(b, 8448 + i + 2) in
   (acc == 1 || (prev == 47 && c0 == 46 && c1 == 46 && next == 47)) ? 1 : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn check_hex_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, s256_get_u32(b, 9028) + i) in
   let _w = buf_set_byte(b, 8960 + i, c) in

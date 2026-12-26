@@ -43,7 +43,7 @@ fn ldsess_u64(buf:int, slot:int) -> int =
   let hi = sloop_rd_i32(buf, (slot + 1) * 4) in
   hi * 4294967296 + lo_u;
 
-effect(mmap)
+effect(mmap, fs_rw)
 fn ldsess_decide(buf:int) -> int =
   let status = ldsess_validate(buf) in
   status != 0 ? (0 - status) :

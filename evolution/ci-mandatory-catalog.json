@@ -4373,7 +4373,7 @@
       "command": [
         "sh",
         "-c",
-        "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf"
+        "./bootstrap/gs-seed.x86_64.elf --det-compile std/stdlib_barrier_epoch_core.gs /tmp/gs_cat_be.elf --cli"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4398,7 +4398,7 @@
       "command": [
         "sh",
         "-c",
-        "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf"
+        "./bootstrap/gs-seed.x86_64.elf --det-compile std/frame_abi_eof_strict_contract.gs /tmp/gs_cat_fe.elf --cli"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4423,7 +4423,7 @@
       "command": [
         "sh",
         "-c",
-        "gs-code native-linux tests/std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
+        "./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/bootstrap_abi_6arg_guard.gs /tmp/gs_cat_ab.elf --cli"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4600,7 +4600,7 @@
       "command": [
         "sh",
         "-c",
-        "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+        "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs \"$D/m1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs \"$D/m2.elf\" --cli >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4625,7 +4625,7 @@
       "command": [
         "sh",
         "-c",
-        "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\""
+        "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/fenced_wrapper_eof_fix_spec.gs \"$D/f1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/fenced_wrapper_eof_fix_spec.gs \"$D/f2.elf\" --cli >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\""
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4759,7 +4759,7 @@
       "command": [
         "sh",
         "-c",
-        "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+        "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile src/selfhost/riscv64-branch-loop-elf.gs \"$D/r1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile src/selfhost/riscv64-branch-loop-elf.gs \"$D/r2.elf\" --cli >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4787,7 +4787,7 @@
       "command": [
         "sh",
         "-c",
-        "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
+        "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs \"$D/s1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs \"$D/s2.elf\" --cli >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4967,7 +4967,7 @@
       "command": [
         "sh",
         "-c",
-        "D=$(mktemp -d /tmp/gs_rsm.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+        "D=$(mktemp -d /tmp/gs_rsm.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile src/selfhost/riscv64-stack-mem-elf.gs \"$D/r1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile src/selfhost/riscv64-stack-mem-elf.gs \"$D/r2.elf\" --cli >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -4995,7 +4995,7 @@
       "command": [
         "sh",
         "-c",
-        "D=$(mktemp -d /tmp/gs_msg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+        "D=$(mktemp -d /tmp/gs_msg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs \"$D/m1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs \"$D/m2.elf\" --cli >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -5069,7 +5069,7 @@
       "verified_at": "2026-12-26T14:52:59Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
+      "command": "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile src/selfhost/riscv64-rec-abi-elf.gs \"$D/r1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile src/selfhost/riscv64-rec-abi-elf.gs \"$D/r2.elf\" --cli >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
       "run": "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
       "status": "green",
       "tool": "gs-seed",
@@ -5094,7 +5094,7 @@
       "verified_at": "2026-12-26T14:52:59Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a2.elf\" >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\"",
+      "command": "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs \"$D/a1.elf\" --cli >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs \"$D/a2.elf\" --cli >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\"",
       "run": "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a2.elf\" >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\"",
       "status": "green",
       "tool": "gs-seed",
@@ -6756,7 +6756,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/stage3_multiarch_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/stage3_multiarch_e2e.gs -nt \"$CAS\" ]; then nice -n 10 /usr/local/bin/gs --det-compile tests/stage3_multiarch_e2e.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/stage3_multiarch_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/stage3_multiarch_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/stage3_multiarch_e2e.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
     },
@@ -6808,7 +6808,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/fleet_watchdog_core.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; gs-code native-linux tools/gs-fleet-watchdog/fleet_watchdog_core.gs solve \"$OUT\" >/dev/null && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/fleet_watchdog_core.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-fleet-watchdog/fleet_watchdog_core.gs \"$OUT\" --cli >/dev/null && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
       ],
       "status": "active"
     },
@@ -6835,7 +6835,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/smtp_spaceweb_probe.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/bin/gs build tools/gs-fleet-monitor/smtp_spaceweb_probe.gs \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/smtp_spaceweb_probe.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; ./scripts/gs build tools/gs-fleet-monitor/smtp_spaceweb_probe.gs \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
       ],
       "status": "active"
     },
@@ -6911,7 +6911,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_unified_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/bin/gs build tools/gs-cli/gs_unified_cli.gs \"$OUT\" && test -x \"$OUT\""
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_unified_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; ./scripts/gs build tools/gs-cli/gs_unified_cli.gs \"$OUT\" && test -x \"$OUT\""
       ],
       "status": "active"
     },
