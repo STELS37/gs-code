@@ -1,0 +1,416 @@
+// Contour 5 / Phase 4: Swarm-1000 Chaos Test & SLO Harness (pure GS, zero-libc)
+// Master Plan v2.0 Phase-Gate SLOs:
+//   p95 submit->land < 2s, 0% false conflicts, >= 100 tx/s, CPU ms/symbol, warm replay
+// Protocol modeled on 64-shard OCC + advisory TTL-lease + TREE_HEAD Merkle snapshot
+// + Tier-1 contract-bump blast-radius revalidation.
+//
+// CLI flags:
+//   (none) / --bench      : run 1000-writer chaos + real clock_gettime SLO metrics
+//   --det                 : deterministic output (no wall-clock) for DET=2/2 SHA-256
+//   --neg-corrupt         : inject 1-bit TxLog corruption (must fail closed rc=1)
+//   --neg-false-conflict  : inject wrong-symbol shard rejection (must fail closed rc=1)
+//
+// Arena layout (1 MiB = 1048576 B):
+//   0..511          : 64-shard OCC versions (64 * 8 B)
+//   512..1023       : 64-shard Merkle hashes (64 * 8 B)
+//   4096..69631     : Symbol table 2048 * 32 B (key, val, ver, tier)
+//   70000..135535   : Advisory TTL-lease table 2048 * 32 B (key, owner, expiry, gen)
+//   136000..143999  : Raw submit->land latencies 1000 * 8 B (ns)
+//   144000..151999  : Sorted latencies 1000 * 8 B (ns)
+//   152000..159999  : Radix temp array 1000 * 8 B
+//   160000..162047  : Radix 256-bucket counts (256 * 8 B)
+//   200000..263999  : Tx records 1000 * 64 B (key, writer, tier, kind, dep, status, retries, lat_ns)
+//   265000..281383  : Contract-bump mark table 2048 * 8 B
+//   300000..300255  : Counters / metrics
+//   310000..310015  : timespec struct for sys_clock_gettime(CLOCK_MONOTONIC=1)
+//   320000..351999  : TxLog 1000 * 32 B (key, val, ver, tier)
+//   400000..404095  : stdout formatting buffer
+//   405000..405031  : decimal digit scratch
+
+effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, v & 255) in
+  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  b + ((w0 + w1 + w2 + w3) & 0);
+
+effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
+  let w0 = wr_u32(b, off, v & 4294967295) in
+  wr_u32(w0, off + 4, (v >> 32) & 4294967295);
+
+effect(mmap) fn rd_u32(b:int, off:int) -> int =
+  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+
+effect(mmap) fn rd_u64(b:int, off:int) -> int =
+  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
+
+effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
+  let w = buf_set_byte(b, off, c & 255) in
+  off + 1 + (w & 0);
+
+fn mix64(x:int) -> int =
+  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
+  let h2 = h1 ^ (h1 >> 27) in
+  h2 & 9223372036854775807;
+
+effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
+  let _r = sys_clock_gettime(1, b + 310000) in
+  let sec = rd_u64(b + (_r & 0), 310000) in
+  let nsec = rd_u64(b + (_r & 0), 310008) in
+  sec * 1000000000 + nsec;
+
+// Counters
+effect(mmap) fn ctr_get(b:int, f:int) -> int = rd_u64(b, 300000 + f);
+effect(mmap) fn ctr_set(b:int, f:int, v:int) -> int = wr_u64(b, 300000 + f, v);
+effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int =
+  wr_u64(b, 300000 + f, rd_u64(b, 300000 + f) + d);
+
+// Tx record accessors (200000 + i * 64)
+effect(mmap) fn tx_get(b:int, i:int, f:int) -> int = rd_u64(b, 200000 + i * 64 + f);
+effect(mmap) fn tx_set(b:int, i:int, f:int, v:int) -> int = wr_u64(b, 200000 + i * 64 + f, v);
+
+// Symbol table (2048 slots * 32 B at 4096)
+effect(mmap) fn sym_find_step(acc:int, i:int, b:int, key:int) -> int =
+  acc >= 0 ? acc :
+  let slot = (mix64(key) + i) & 2047 in
+  let k = rd_u64(b, 4096 + slot * 32) in
+  k == key ? slot : (k == 0 ? (0 - 2) : (0 - 1));
+
+effect(mmap) fn sym_find(b:int, key:int) -> int =
+  let r = iterate(sym_find_step, 32, 0 - 1, b, key) in
+  r >= 0 ? r : (0 - 1);
+
+effect(mmap) fn sym_slot_step(acc:int, i:int, b:int, key:int) -> int =
+  acc >= 0 ? acc :
+  let slot = (mix64(key) + i) & 2047 in
+  let k = rd_u64(b, 4096 + slot * 32) in
+  (k == 0 || k == key) ? slot : (0 - 1);
+
+effect(mmap) fn sym_ver(b:int, key:int) -> int =
+  let s = sym_find(b, key) in
+  s < 0 ? 0 : rd_u64(b, 4096 + s * 32 + 16);
+
+effect(mmap) fn sym_commit(b:int, key:int, expected_ver:int, val:int, tier:int) -> int =
+  let slot = iterate(sym_slot_step, 32, 0 - 1, b, key) in
+  slot < 0 ? (0 - 3) :
+  let off = 4096 + slot * 32 in
+  let cur_key = rd_u64(b, off) in
+  let cur_ver = cur_key == 0 ? 0 : rd_u64(b, off + 16) in
+  cur_ver != expected_ver ? (0 - 2) :
+  let b1 = wr_u64(b, off, key) in
+  let b2 = wr_u64(b1, off + 8, val) in
+  let b3 = wr_u64(b2, off + 16, cur_ver + 1) in
+  let b4 = wr_u64(b3, off + 24, tier) in
+  let sh = mix64(key) & 63 in
+  let sv = rd_u64(b4, sh * 8) in
+  let shh = rd_u64(b4, 512 + sh * 8) in
+  let nh = mix64(shh ^ key ^ val ^ (cur_ver + 1)) in
+  let b5 = wr_u64(b4, sh * 8, sv + 1) in
+  let b6 = wr_u64(b5, 512 + sh * 8, nh) in
+  (b6 & 0) + cur_ver + 1;
+
+// Advisory TTL-lease table (2048 slots * 32 B at 70000)
+effect(mmap) fn lease_slot_step(acc:int, i:int, b:int, key:int) -> int =
+  acc >= 0 ? acc :
+  let slot = (mix64(key) + i) & 2047 in
+  let k = rd_u64(b, 70000 + slot * 32) in
+  (k == 0 || k == key) ? slot : (0 - 1);
+
+effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_sec:int, ttl_sec:int) -> int =
+  let slot = iterate(lease_slot_step, 32, 0 - 1, b, key) in
+  slot < 0 ? (0 - 3) :
+  let off = 70000 + slot * 32 in
+  let cur_owner = rd_u64(b, off + 8) in
+  let exp = rd_u64(b, off + 16) in
+  let gen = rd_u64(b, off + 24) in
+  (cur_owner != 0 && cur_owner != owner && now_sec < exp) ? (0 - 2) :
+  let b1 = wr_u64(b, off, key) in
+  let b2 = wr_u64(b1, off + 8, owner) in
+  let b3 = wr_u64(b2, off + 16, now_sec + ttl_sec) in
+  let b4 = wr_u64(b3, off + 24, gen + 1) in
+  (b4 & 0) + gen + 1;
+
+// Compute TREE_HEAD over all 64 shards
+effect(mmap) fn tree_head_step(acc:int, sh:int, b:int) -> int =
+  let v = rd_u64(b, sh * 8) in
+  let h = rd_u64(b, 512 + sh * 8) in
+  mix64(acc ^ h ^ (v * 131 + sh));
+
+effect(mmap) fn compute_tree_head(b:int) -> int =
+  iterate(tree_head_step, 64, 1469598103934665603, b);
+
+// Reset 64 shards before TxLog replay
+effect(mmap) fn reset_shard_step(acc:int, sh:int, b:int) -> int =
+  let b1 = wr_u64(b, sh * 8, 0) in
+  let b2 = wr_u64(b1, 512 + sh * 8, 0) in
+  acc + (b2 & 0);
+
+effect(mmap) fn replay_txlog_step(acc:int, i:int, b:int) -> int =
+  let off = 320000 + i * 32 in
+  let key = rd_u64(b, off) in
+  let val = rd_u64(b, off + 8) in
+  let ver = rd_u64(b, off + 16) in
+  let sh = mix64(key) & 63 in
+  let sv = rd_u64(b, sh * 8) in
+  let shh = rd_u64(b, 512 + sh * 8) in
+  let nh = mix64(shh ^ key ^ val ^ ver) in
+  let b1 = wr_u64(b, sh * 8, sv + 1) in
+  let b2 = wr_u64(b1, 512 + sh * 8, nh) in
+  acc + 1 + (b2 & 0);
+
+// Initialize 1,000 synthetic concurrent writers across 64 shards
+//   800 disjoint edits (kind=0)
+//   100 intentional same-symbol OCC races (kind=1)
+//    50 stale-lease takeovers (kind=2)
+//    50 Tier-1 contract-bump blast-radius checks (kind=3)
+effect(mmap) fn init_swarm_step(acc:int, i:int, b:int) -> int =
+  let r10 = i % 10 in
+  let r20 = i % 20 in
+  let kind = r10 < 8 ? 0 : (r10 == 8 ? 1 : (r20 == 9 ? 2 : 3)) in
+  let tier = kind == 3 ? 1 : 0 in
+  let sym_key = kind == 1 ? (1000 + (i / 50) * 7) : (1000 + (i + 1) * 7) in
+  let dep_sym = (kind == 0 && (i % 20) == 0 && i > 0) ? (1000 + i * 7) : 0 in
+  let b1 = tx_set(b, i, 0, sym_key) in
+  let b2 = tx_set(b1, i, 8, i + 1) in
+  let b3 = tx_set(b2, i, 16, tier) in
+  let b4 = tx_set(b3, i, 24, kind) in
+  let b5 = tx_set(b4, i, 32, dep_sym) in
+  let b6 = tx_set(b5, i, 40, 0) in
+  let b7 = tx_set(b6, i, 48, 0) in
+  let b8 = tx_set(b7, i, 56, 0) in
+  acc + 1 + (b8 & 0);
+
+// Execute one writer's submit->land transaction with real clock_gettime latency
+effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
+  let t0 = now_ns(b) in
+  let key = tx_get(b, i, 0) in
+  let wid = tx_get(b, i, 8) in
+  let tier = tx_get(b, i, 16) in
+  let kind = tx_get(b, i, 24) in
+  let val = 50000 + wid * 13 + kind * 7 in
+  let base_sec = 1000000 + i in
+  let lease_ok = kind != 2 ? 1 :
+    (let g1 = lease_acquire(b, key, wid, base_sec, 60) in
+     let busy = lease_acquire(b + (g1 & 0), key, wid + 1000, base_sec + 10, 60) in
+     let g2 = lease_acquire(b + (busy & 0), key, wid + 1000, base_sec + 95, 60) in
+     (g1 > 0 && busy == (0 - 2) && g2 == g1 + 1) ?
+       (let _s = ctr_inc(b, 40, 1) in 1 + (_s & 0)) : 0) in
+  let cur_v = sym_ver(b + (lease_ok & 0), key) in
+  let exp_v = (kind == 1 && cur_v > 0) ? 0 : cur_v in
+  let rc1 = sym_commit(b, key, exp_v, val, tier) in
+  let inj_fc = (ctr_get(b, 144) == 2 && i == 5) ? 1 : 0 in
+  let _fc = inj_fc == 1 ? ctr_inc(b, 32, 1) : 0 in
+  let _rfc = (kind != 1 && rc1 == (0 - 2)) ? ctr_inc(b, 32, 1) : 0 in
+  let final_v = rc1 >= 1 ? rc1 :
+    (rc1 == (0 - 2) ?
+      (let _r1 = ctr_inc(b, 16, 1) in
+       let _r2 = ctr_inc(b + (_r1 & 0), 24, 1) in
+       let fresh_v = sym_ver(b + (_r2 & 0), key) in
+       sym_commit(b, key, fresh_v, val, tier)) : (0 - 9)) in
+  let ok = (final_v >= 1 && lease_ok == 1) ? 1 : 0 in
+  let log_off = 320000 + i * 32 in
+  let _l0 = ok == 1 ? wr_u64(b, log_off, key) : 0 in
+  let _l1 = ok == 1 ? wr_u64(b + (_l0 & 0), log_off + 8, val) : 0 in
+  let _l2 = ok == 1 ? wr_u64(b + (_l1 & 0), log_off + 16, final_v) : 0 in
+  let _l3 = ok == 1 ? wr_u64(b + (_l2 & 0), log_off + 24, tier) : 0 in
+  let _c0 = ok == 1 ? ctr_inc(b + (_l3 & 0), 0, 1) : 0 in
+  let _c1 = (ok == 1 && kind == 0) ? ctr_inc(b + (_c0 & 0), 8, 1) : 0 in
+  let _c2 = (ok == 1 && kind == 3) ? ctr_inc(b + (_c1 & 0), 48, 1) : 0 in
+  let _mk = (ok == 1 && tier == 1) ? wr_u64(b, 265000 + (key & 2047) * 8, 1) : 0 in
+  let _st = tx_set(b + (_c2 & 0) + (_mk & 0), i, 40, rc1 == (0 - 2) ? 2 : 1) in
+  let _rt = tx_set(b + (_st & 0), i, 48, rc1 == (0 - 2) ? 1 : 0) in
+  let t1 = now_ns(b + (_rt & 0)) in
+  let dt = t1 > t0 ? (t1 - t0) : 1 in
+  let _la = wr_u64(b, 136000 + i * 8, dt) in
+  let _ls = ctr_inc(b + (_la & 0), 96, dt) in
+  let prev_min = ctr_get(b, 104) in
+  let _mn = (i == 0 || dt < prev_min) ? ctr_set(b, 104, dt) : 0 in
+  let prev_max = ctr_get(b, 112) in
+  let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
+  acc + ok + (_ls & 0) + (_mx & 0);
+
+// Flat blast-radius consumer revalidation pass (Tier-1 contract bumps)
+effect(mmap) fn reval_blast_step(acc:int, i:int, b:int) -> int =
+  let dep = tx_get(b, i, 32) in
+  dep == 0 ? acc :
+  let marked = rd_u64(b, 265000 + (dep & 2047) * 8) in
+  marked == 0 ? acc :
+  let _st = tx_set(b, i, 40, 3) in
+  let _c = ctr_inc(b + (_st & 0), 56, 1) in
+  acc + 1 + (_c & 0);
+
+// Exact 4-pass LSD radix sort (base 256) over 1,000 latency samples (u32 ns)
+effect(mmap) fn copy_lat_step(acc:int, i:int, b:int) -> int =
+  let v = rd_u64(b, 136000 + i * 8) in
+  let _w = wr_u64(b, 144000 + i * 8, v & 4294967295) in
+  acc + (_w & 0);
+
+effect(mmap) fn zero_cnt_step(acc:int, i:int, b:int) -> int =
+  let _w = wr_u64(b, 160000 + i * 8, 0) in
+  acc + (_w & 0);
+
+effect(mmap) fn hist_step(acc:int, i:int, b:int, shift:int) -> int =
+  let v = rd_u64(b, 144000 + i * 8) in
+  let d = (v >> shift) & 255 in
+  let c = rd_u64(b, 160000 + d * 8) in
+  let _w = wr_u64(b, 160000 + d * 8, c + 1) in
+  acc + (_w & 0);
+
+effect(mmap) fn prefix_step(acc:int, i:int, b:int) -> int =
+  let c = rd_u64(b, 160000 + i * 8) in
+  let _w = wr_u64(b, 160000 + i * 8, acc) in
+  acc + c + (_w & 0);
+
+effect(mmap) fn scatter_step(acc:int, i:int, b:int, shift:int) -> int =
+  let v = rd_u64(b, 144000 + i * 8) in
+  let d = (v >> shift) & 255 in
+  let pos = rd_u64(b, 160000 + d * 8) in
+  let _w1 = wr_u64(b, 152000 + pos * 8, v) in
+  let _w2 = wr_u64(b + (_w1 & 0), 160000 + d * 8, pos + 1) in
+  acc + (_w2 & 0);
+
+effect(mmap) fn copy_back_step(acc:int, i:int, b:int) -> int =
+  let v = rd_u64(b, 152000 + i * 8) in
+  let _w = wr_u64(b, 144000 + i * 8, v) in
+  acc + (_w & 0);
+
+effect(mmap) fn radix_pass(b:int, shift:int) -> int =
+  let z0 = iterate(zero_cnt_step, 256, 0, b) in
+  let z1 = iterate(hist_step, 1000, 0, b + (z0 & 0), shift) in
+  let z2 = iterate(prefix_step, 256, 0, b + (z1 & 0)) in
+  let z3 = iterate(scatter_step, 1000, 0, b + (z2 & 0), shift) in
+  iterate(copy_back_step, 1000, 0, b + (z3 & 0));
+
+effect(mmap) fn sort_latencies(b:int) -> int =
+  let z0 = iterate(copy_lat_step, 1000, 0, b) in
+  let z1 = radix_pass(b + (z0 & 0), 0) in
+  let z2 = radix_pass(b + (z1 & 0), 8) in
+  let z3 = radix_pass(b + (z2 & 0), 16) in
+  let z4 = radix_pass(b + (z3 & 0), 24) in
+  b + (z4 & 0);
+
+// Non-recursive decimal formatter via flat iterate (up to 20 digits)
+effect(mmap) fn dec_len_step(acc:int, _i:int, b:int) -> int =
+  let rem = rd_u64(b, 405000) in
+  rem <= 0 ? acc :
+  let _w = wr_u64(b, 405000, rem / 10) in
+  acc + 1 + (_w & 0);
+
+effect(mmap) fn dec_emit_step(acc:int, i:int, b:int, pos:int, len:int) -> int =
+  let d = acc % 10 in
+  let _w = buf_set_byte(b, pos + (len - 1 - i), 48 + d) in
+  (acc / 10) + (_w & 0);
+
+effect(mmap) fn put_u(b:int, pos:int, val:int) -> int =
+  val <= 0 ? wr_c(b, pos, 48) :
+  let _s = wr_u64(b, 405000, val) in
+  let len = iterate(dec_len_step, 20, 0, b + (_s & 0)) in
+  let _e = iterate(dec_emit_step, len, val, b, pos, len) in
+  pos + len + (_e & 0);
+
+effect(mmap) fn put_hex_step(acc:int, i:int, b:int, pos:int, val:int) -> int =
+  let sh = (15 - i) * 4 in
+  let n = (val >> sh) & 15 in
+  let ch = n < 10 ? (48 + n) : (87 + n) in
+  let _w = buf_set_byte(b, pos + i, ch) in
+  acc + (_w & 0);
+
+effect(mmap) fn put_hex64(b:int, pos:int, val:int) -> int =
+  let _e = iterate(put_hex_step, 16, 0, b, pos, val) in
+  pos + 16 + (_e & 0);
+
+effect(mmap) fn wr_s2(b:int, p:int, a:int, c:int) -> int = wr_c(b, wr_c(b, p, a), c);
+effect(mmap) fn wr_s4(b:int, p:int, a:int, c:int, d:int, e:int) -> int = wr_s2(b, wr_s2(b, p, a, c), d, e);
+
+effect(mmap) fn emit_kv_u(b:int, p:int, k1:int, k2:int, val:int) -> int =
+  let p1 = wr_c(b, wr_s2(b, p, k1, k2), 61) in
+  let p2 = put_u(b, p1, val) in
+  wr_c(b, p2, 32);
+
+effect(write, mmap) fn emit_det_line(b:int, replay_ok:int, slo_ok:int) -> int =
+  let base = 400000 in
+  let p0 = wr_s4(b, base, 83, 87, 65, 82) in
+  let p1 = wr_s4(b, p0, 77, 49, 48, 48) in
+  let p2 = wr_s2(b, p1, 48, 32) in
+  let p3 = emit_kv_u(b, p2, 99, 109, ctr_get(b, 0)) in
+  let p4 = emit_kv_u(b, p3, 100, 106, ctr_get(b, 8)) in
+  let p5 = emit_kv_u(b, p4, 114, 99, ctr_get(b, 16)) in
+  let p6 = emit_kv_u(b, p5, 114, 116, ctr_get(b, 24)) in
+  let p7 = emit_kv_u(b, p6, 102, 99, ctr_get(b, 32)) in
+  let p8 = emit_kv_u(b, p7, 115, 108, ctr_get(b, 40)) in
+  let p9 = emit_kv_u(b, p8, 99, 98, ctr_get(b, 48)) in
+  let p10 = emit_kv_u(b, p9, 98, 114, ctr_get(b, 56)) in
+  let p11 = emit_kv_u(b, p10, 114, 112, replay_ok) in
+  let p12 = wr_c(b, wr_s2(b, p11, 116, 104), 61) in
+  let p13 = put_hex64(b, p12, ctr_get(b, 64)) in
+  let p14 = wr_c(b, p13, 32) in
+  let p15 = emit_kv_u(b, p14, 115, 103, slo_ok) in
+  let p16 = wr_c(b, p15 - 1, 10) in
+  let _w = sys_write(1, b + base, p16 - base) in
+  0 + (_w & 0);
+
+effect(write, mmap) fn emit_slo_line(b:int, total_ns:int, tx_per_sec:int, warm_link_us:int, cpu_us_per_sym:int) -> int =
+  let base = 400000 in
+  let p0 = wr_s4(b, base, 83, 76, 79, 32) in
+  let p1 = emit_kv_u(b, p0, 116, 110, total_ns) in
+  let p2 = emit_kv_u(b, p1, 116, 115, tx_per_sec) in
+  let p3 = emit_kv_u(b, p2, 119, 108, warm_link_us) in
+  let p4 = emit_kv_u(b, p3, 99, 115, cpu_us_per_sym) in
+  let p5 = emit_kv_u(b, p4, 112, 53, ctr_get(b, 120)) in
+  let p6 = emit_kv_u(b, p5, 112, 57, ctr_get(b, 128)) in
+  let p7 = emit_kv_u(b, p6, 112, 120, ctr_get(b, 136)) in
+  let p8 = emit_kv_u(b, p7, 109, 110, ctr_get(b, 104)) in
+  let p9 = emit_kv_u(b, p8, 109, 120, ctr_get(b, 112)) in
+  let p10 = wr_c(b, p9 - 1, 10) in
+  let _w = sys_write(1, b + base, p10 - base) in
+  0 + (_w & 0);
+
+effect(mmap, write, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> int =
+  let _cf = mode == 2 ? ctr_set(b, 144, 1) : (mode == 3 ? ctr_set(b, 144, 2) : 0) in
+  let _i = iterate(init_swarm_step, 1000, 0, b + (_cf & 0)) in
+  let t_start = now_ns(b + (_i & 0)) in
+  let _ok = iterate(run_writer_step, 1000, 0, b + (t_start & 0)) in
+  let t_end = now_ns(b + (_ok & 0)) in
+  let _br = iterate(reval_blast_step, 1000, 0, b + (t_end & 0)) in
+  let th1 = compute_tree_head(b + (_br & 0)) in
+  let _th1 = ctr_set(b, 64, th1) in
+  let _cor = mode == 2 ? wr_u64(b, 320000 + 42 * 32 + 8, rd_u64(b, 320000 + 42 * 32 + 8) ^ 1) : 0 in
+  let tw0 = now_ns(b + (_cor & 0) + (_th1 & 0)) in
+  let _rs = iterate(reset_shard_step, 64, 0, b + (tw0 & 0)) in
+  let _rp = iterate(replay_txlog_step, 1000, 0, b + (_rs & 0)) in
+  let th2 = compute_tree_head(b + (_rp & 0)) in
+  let tw1 = now_ns(b + (th2 & 0)) in
+  let _th2 = ctr_set(b, 72, th2) in
+  let replay_ok = (th2 == th1 && th1 != 0) ? 1 : 0 in
+  let b_s = sort_latencies(b + (_th2 & 0)) in
+  let p50 = rd_u64(b_s, 144000 + 500 * 8) in
+  let p95 = rd_u64(b_s, 144000 + 950 * 8) in
+  let p99 = rd_u64(b_s, 144000 + 990 * 8) in
+  let _sp50 = ctr_set(b_s, 120, p50) in
+  let _sp95 = ctr_set(b_s, 128, p95) in
+  let _sp99 = ctr_set(b_s, 136, p99) in
+  let total_ns = t_end > t_start ? (t_end - t_start) : 1 in
+  let tx_per_sec = (1000 * 1000000000) / total_ns in
+  let warm_link_us = tw1 > tw0 ? ((tw1 - tw0) / 1000) : 0 in
+  let cpu_us_per_sym = total_ns / 1000000 in
+  let fc = ctr_get(b_s, 32) in
+  let committed = ctr_get(b_s, 0) in
+  let inv_ok = (committed == 1000 && fc == 0 && replay_ok == 1 && ctr_get(b_s, 40) == 50 && ctr_get(b_s, 48) == 50 && ctr_get(b_s, 16) > 0) ? 1 : 0 in
+  let slo_ok = (inv_ok == 1 && p95 < 2000000000 && tx_per_sec >= 100) ? 1 : 0 in
+  let _ed = emit_det_line(b_s + (_sp50 & 0) + (_sp95 & 0) + (_sp99 & 0), replay_ok, slo_ok) in
+  let _es = mode == 1 ? 0 : emit_slo_line(b_s + (_ed & 0), total_ns, tx_per_sec, warm_link_us, cpu_us_per_sym) in
+  slo_ok == 1 ? (0 + (_es & 0)) : (1 + (_es & 0));
+
+effect(mmap) fn arg_eq(p:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
+  buf_byte(p, 0) == c1 && buf_byte(p, 1) == c2 && buf_byte(p, 2) == c3 &&
+  buf_byte(p, 3) == c4 && buf_byte(p, 4) == c5 && buf_byte(p, 5) == c6 ? 1 : 0;
+
+effect(mmap, write, clock_gettime, exit_group) fn main() -> int =
+  let b = sys_mmap_rw(1048576) in
+  let argc = cli_argc() in
+  argc < 2 ? run_swarm(b, 0) :
+  let a1 = cli_argv_ptr(1) in
+  arg_eq(a1, 45, 45, 100, 101, 116, 0) == 1 ? run_swarm(b, 1) :
+  arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 99 ? run_swarm(b, 2) :
+  arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 102 ? run_swarm(b, 3) :
+  run_swarm(b, 0);
