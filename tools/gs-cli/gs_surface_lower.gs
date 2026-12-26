@@ -1565,7 +1565,7 @@ fn idfs_nl_step(b:int, i:int) -> int =
 effect(mmap)
 fn idfs_scan_nl(b:int, s:int, lim:int) -> int =
   let b1 = sq(b, buf_set_u64(b, 104056, s) + buf_set_u64(b, 104064, lim) + buf_set_u64(b, 104072, 0)) in
-  let b2 = iterate(idfs_nl_step, 512, b1) in
+  let b2 = iterate(idfs_nl_step, 8192, b1) in
   buf_u64(b2, 104056);
 
 effect(mmap)
@@ -1717,7 +1717,8 @@ fn v9_merge_line_ns(b:int, line_off:int, line_len:int) -> int =
     let cln = buf_u64(b, 104272) in
     let b0 = ml < 2048 ? sq(b, buf_set_u64(b, 840000 + ml * 16, fidx) + buf_set_u64(b, 840000 + ml * 16 + 8, cln) + buf_set_u64(b, 104248, ml + 1)) : b in
     let b1 = sq(b0, buf_set_u64(b0, 875944, line_off) + buf_set_u64(b0, 875960, line_off) + buf_set_u64(b0, 875968, line_off + line_len) + buf_set_u64(b0, 875976, mpos) + buf_set_u64(b0, 875984, 800000 + fidx * 512)) in
-    let b2 = iterate(v9_ns_append_step, 512, b1) in
+    let b2 = iterate(v9_ns_append_step, 8192, b1) in
+    (buf_u64(b2, 24) == 0 && buf_u64(b2, 875960) < buf_u64(b2, 875968)) ? b_wr64(b2, 24, 27) :
     buf_u64(b2, 24) != 0 ? b2 : (
       let mp2 = buf_u64(b2, 104168) in
       let b3 = sq(b2, sb(b2, 3145728 + mp2, 10)) in
