@@ -248,6 +248,22 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bo
   (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; exit 1; }
 fi
 
+# LAUNCHER_P2_FRESHNESS_GUARD: fail-closed parity check between gs_launcher_p2.gs, staged ELF, and SHA256SUMS
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(selfhost-pure-gs/runtime/gs_launcher_p2\.gs|bootstrap/stages/gs_launcher_p2\.elf|bootstrap/stages/SHA256SUMS|bootstrap/gs-seed\.x86_64\.elf|\.githooks/pre-commit)$' && [ -x "$SEED" ]; then
+  (
+    _lp2_tmp="$(mktemp /tmp/gs_lp2_pc.XXXXXX.elf)"
+    trap 'rm -f "$_lp2_tmp"' EXIT INT TERM
+    "$SEED" --det-compile "$ROOT/selfhost-pure-gs/runtime/gs_launcher_p2.gs" "$_lp2_tmp" --cli --regions 0 --scalars 0 >/dev/null || { echo "PRE-COMMIT FAIL (LAUNCHER_P2_FRESHNESS_GUARD compile)" >&2; exit 42; }
+    _lp2_cur="$(sha256sum "$ROOT/bootstrap/stages/gs_launcher_p2.elf" | awk '{print $1}')"
+    _lp2_new="$(sha256sum "$_lp2_tmp" | awk '{print $1}')"
+    _lp2_sum="$(awk '$2 == "gs_launcher_p2.elf" {print $1}' "$ROOT/bootstrap/stages/SHA256SUMS")"
+    if [ -z "$_lp2_sum" ] || [ "$_lp2_cur" != "$_lp2_new" ] || [ "$_lp2_cur" != "$_lp2_sum" ]; then
+      echo "PRE-COMMIT FAIL (LAUNCHER_P2_FRESHNESS_GUARD cur=$_lp2_cur built=$_lp2_new sums=$_lp2_sum)" >&2
+      exit 42
+    fi
+  ) || exit 1
+fi
+
 # SELFHOST_BOOTSTRAP_SMOKE: verify deterministic 5/5 selfhost bootstrap when compiler sources change
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^src/selfhost/.*\.gs$' && [ -x "$SEED" ]; then
   if ! "$SEED" --bootstrap "$ROOT/bootstrap/stages" >/dev/null; then
