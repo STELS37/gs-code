@@ -440,7 +440,7 @@ fn gm_exec_with_fallback(mem:int, bp_primary:int, bp_fallback:int, argc:int) -> 
 //   [32..39] seed st_mtim.tv_nsec
 //   [40..47] stdout len (1..512)
 //   [48..]   stdout bytes
-effect(mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
+effect(fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
 fn gm_doctor_cached(mem:int, root_ptr:int) -> int =
   let ctx = mem in
   let bp = mem + 1024 in
@@ -458,7 +458,7 @@ fn gm_doctor_cached(mem:int, root_ptr:int) -> int =
   let d_argdoc = mem + 7232 in
   let magic = 5139586958627457073 in
   let rlen = gm_copy_cstr_n(ctx, d_root, root_ptr, 200) in
-  let _bp_len = gm_write_unified_path(bp) in
+  let _bp_len = 0 in
   let _sl = gm_build_suffix_seed(ctx, d_seed, d_root, rlen) in
   let _cl = gm_build_suffix_cdir(ctx, d_cdir, d_root, rlen) in
   let _fl = gm_build_suffix_cfile(ctx, d_cfile, d_root, rlen) in
@@ -485,56 +485,12 @@ fn gm_doctor_cached(mem:int, root_ptr:int) -> int =
     let _w = sys_write(1, d_cbuf + 48, c_len) in
     sys_exit(_w == c_len ? 0 : 1)
   ) : (
-    // Cold miss: pipe2 + fork + exec gs_unified.elf doctor <root>
-    let _dw = gm_write_doctor_word(d_argdoc) in
-    let u0 = gm_put_u64_le(av, 0, bp + (_bp_len & 0)) in
-    let u1 = gm_put_u64_le(av, 8, d_argdoc + (_dw & 0)) in
-    let u2 = gm_put_u64_le(av, 16, d_root) in
-    let u3 = gm_put_u64_le(av, 24, 0) in
-    let u4 = gm_put_u64_le(ev, 0, 0) in
-    let pr = sys_pipe2(d_pipe + ((u0 + u1 + u2 + u3 + u4) & 0), 0) in
-    pr < 0 ? (let ex = sys_execve(bp, av, ev) in sys_exit(ex != 0 ? 127 : 0)) : (
-      let rfd = gm_get_u32_le(d_pipe, 0) in
-      let wfd = gm_get_u32_le(d_pipe, 4) in
-      let pid = sys_fork() in
-      pid < 0 ? (
-        let _c0 = sys_close(rfd) in
-        let _c1 = sys_close(wfd + (_c0 & 0)) in
-        let ex = sys_execve(bp + (_c1 & 0), av, ev) in
-        sys_exit(ex != 0 ? 127 : 0)
-      ) :
-      pid == 0 ? (
-        let _c0 = sys_close(rfd) in
-        let _d1 = sys_dup2(wfd + (_c0 & 0), 1) in
-        let _c1 = sys_close(wfd + (_d1 & 0)) in
-        let ex = sys_execve(bp + (_c1 & 0), av, ev) in
-        sys_exit(127 + (ex & 0))
-      ) : (
-        let _c0 = sys_close(wfd) in
-        let got = sys_read(rfd + (_c0 & 0), d_obuf + 48, 512) in
-        let gsafe = got > 0 ? got : 0 in
-        let _c1 = sys_close(rfd + (got & 0)) in
-        let _zw = gm_put_u64_le(d_wstat + (_c1 & 0), 0, 0) in
-        let _wp = sys_wait4(pid + (_zw & 0), d_wstat, 0, 0) in
-        let rc = _wp < 0 ? 1 : ((gm_get_u32_le(d_wstat, 0) >> 8) & 255) in
-        let _wo = gsafe > 0 ? sys_write(1, d_obuf + 48, gsafe) : 0 in
-        let _save = (rc == 0 && st_ok == 1 && gsafe > 0 && gsafe <= 512) ? (
-          let _mk = sys_mkdirat(0 - 100, d_cdir, 493) in
-          let _h0 = gm_put_u64_le(d_obuf, 0, magic) in
-          let _h1 = gm_put_u64_le(d_obuf, 8, s_ino) in
-          let _h2 = gm_put_u64_le(d_obuf, 16, s_size) in
-          let _h3 = gm_put_u64_le(d_obuf, 24, s_msec) in
-          let _h4 = gm_put_u64_le(d_obuf, 32, s_mnsec) in
-          let _h5 = gm_put_u64_le(d_obuf, 40, gsafe) in
-          let wfd2 = sys_openat(0 - 100, d_cfile + ((_mk + _h0 + _h1 + _h2 + _h3 + _h4 + _h5) & 0), 577, 384) in
-          wfd2 >= 0 ? (let _wf = sys_write(wfd2, d_obuf, 48 + gsafe) in let _wc = sys_close(wfd2) in (_wf + _wc) & 0) : 0
-        ) : 0 in
-        sys_exit(rc + ((_wo + _save) & 0))
-      )
-    )
+    // Cold miss: in-process gu_cmd_doctor_root (zero execve)
+    let _gb = sys_mmap_rw(262144) in
+    gu_cmd_doctor_root(_gb + ((_sl + _cl + _fl + _bp_len) & 0), d_root)
   );
 
-effect(mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
+effect(fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
 fn gm_do_doctor(mem:int, argc:int) -> int =
   let bp = mem + 1024 in
   let dot = mem + 7264 in
@@ -549,8 +505,8 @@ fn gm_do_doctor(mem:int, argc:int) -> int =
     (is_fast == 1 && argc == 4 && gm_ub(gm_arg(mem, 3), 0) != 45) ? gm_doctor_cached(mem, gm_arg(mem, 3)) :
     (is_fast == 1 && argc == 6 && gm_p5_is_root(gm_arg(mem, 3)) == 1) ? gm_doctor_cached(mem, gm_arg(mem, 4)) :
     (argc == 3 && gm_ub(a2, 0) != 45) ? gm_doctor_cached(mem, a2) : (
-      let _p = gm_write_unified_path(bp) in
-      gm_exec_target(mem, bp + (_p & 0), argc, 0)
+      let _gb = sys_mmap_rw(262144) in
+      gu_cmd_doctor(_gb + (mem & 0), argc)
     )
   );
 
@@ -5663,6 +5619,38 @@ fn s256_ld_w32(b:int, base:int, idx:int) -> int =
   ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
 
 // ---- FIPS 180-4 SHA-256 ----
+fn std_sha256_k_lo(i:int) -> int =
+  i==0?1116352408:i==1?1899447441:i==2?3049323471:i==3?3921009573:
+  i==4?961987163:i==5?1508970993:i==6?2453635748:i==7?2870763221:
+  i==8?3624381080:i==9?310598401:i==10?607225278:i==11?1426881987:
+  i==12?1925078388:i==13?2162078206:i==14?2614888103:i==15?3248222580:
+  i==16?3835390401:i==17?4022224774:i==18?264347078:i==19?604807628:
+  i==20?770255983:i==21?1249150122:i==22?1555081692:i==23?1996064986:
+  i==24?2554220882:i==25?2821834349:i==26?2952996808:i==27?3210313671:
+  i==28?3336571891:i==29?3584528711:i==30?113926993:338241895;
+
+fn std_sha256_k_hi(i:int) -> int =
+  i==32?666307205:i==33?773529912:i==34?1294757372:i==35?1396182291:
+  i==36?1695183700:i==37?1986661051:i==38?2177026350:i==39?2456956037:
+  i==40?2730485921:i==41?2820302411:i==42?3259730800:i==43?3345764771:
+  i==44?3516065817:i==45?3600352804:i==46?4094571909:i==47?275423344:
+  i==48?430227734:i==49?506948616:i==50?659060556:i==51?883997877:
+  i==52?958139571:i==53?1322822218:i==54?1537002063:i==55?1747873779:
+  i==56?1955562222:i==57?2024104815:i==58?2227730452:i==59?2361852424:
+  i==60?2428436474:i==61?2756734187:i==62?3204031479:3329325298;
+
+fn std_sha256_k(i:int) -> int = i < 32 ? std_sha256_k_lo(i) : std_sha256_k_hi(i);
+
+effect(mmap) fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
+  acc >= 0 ? acc : (
+    let off = off_needle >> 8 in
+    let needle = off_needle & 255 in
+    buf_byte(buf, off + i) == needle ? i : acc
+  );
+
+effect(mmap) fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
+  n <= 0 ? (0 - 1) : iterate(bslice_find_u8_s, n, 0 - 1, buf, (off << 8) | (needle & 255));
+
 effect(mmap)
 fn s256_init_k_step(st:int, i:int, c:int) -> int =
   let k0 = std_sha256_k(i * 2) & 4294967295 in
@@ -6213,14 +6201,11 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256(b:int, ac:int) -> int =
     )
   );
 
-effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
-  let pbuf = b + 8192 in
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root(b:int, root_ptr:int) -> int =
   let ptmp = b + 12288 in
   let pfinal = b + 16384 in
   let stages_dir = b + 20480 in
   let sctx = b + 1024 in
-  let _pd = ac >= 3 ? gu_append_cstr(b, pbuf, 0, cli_argv_ptr(2)) : gu_put_dot(pbuf, 0) in
-  let root_ptr = pbuf + (_pd & 0) in
   let o0 = gu_append_cstr(b, ptmp, 0, root_ptr) in
   let _o1 = gu_put_str_seed(ptmp, o0) in
   let seed_sz = gu_sha256_file(b, ptmp + (_o1 & 0)) in
@@ -6258,6 +6243,11 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
       sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
     )
   );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
+  let pbuf = b + 8192 in
+  let _pd = ac >= 3 ? gu_append_cstr(b, pbuf, 0, cli_argv_ptr(2)) : gu_put_dot(pbuf, 0) in
+  gu_cmd_doctor_root(b, pbuf + (_pd & 0));
 
 effect(mmap) fn gu_is_precommit(p:int) -> int =
   gu_cstr_len(p) == 16 &&
