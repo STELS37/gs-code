@@ -1,4 +1,4 @@
-// apps/pure-gs/edge-proxy/main.gs — Phase 2.6b Dogfooding #1
+// apps/pure-gs/edge-proxy/main.gs — Phase 2.6c Dogfooding #1
 // Pure-GS zero-libc Edge-Proxy Daemon Core (mcp-webagents / myvpn bridge).
 // Composes std/io_contract, std/net_contract, std/http_contract, std/http_service,
 // std/kv_wal, std/schema, and fail-closed effect(...) self-sandboxing.
@@ -6,6 +6,7 @@
 // Compile-time invariants:
 //   - Zero libc, zero dynamic allocations, zero ambient FS/PROC effects in core policy engine
 //   - Every external boundary validated fail-closed with explicit non-zero error codes
+//   - Pure expression-form (Stage 1 compatible); DET=1, zero_libc=1
 //   - Self-test returns 0 iff all 44 deterministic checks PASS
 
 import std/io_contract;
@@ -112,92 +113,73 @@ fn ep_wal_checkpoint_due(dirty_bytes: int, rec_count: int) -> int =
   std_kv_wal_should_checkpoint(dirty_bytes, ep_wal_max_dirty_bytes(), rec_count, ep_wal_max_recs());
 
 // ---- Graceful drain/shutdown state transitions ----
-// Returns 0 if socket transition to drain/close is valid, else 302.
 fn ep_drain_step(cur_st: int, next_st: int) -> int =
   ((next_st == netc_st_draining()) || (next_st == netc_st_closed()))
     ? netc_check_transition(cur_st, next_st)
     : 302;
 
-// Drain remaining queued requests under shutdown: returns remaining depth (>=0) or -1 if invalid.
 fn ep_drain_queue_step(depth: int, batch: int) -> int =
   (depth < 0 || batch <= 0 || depth > ep_max_queue_depth()) ? (0 - 1) :
   (depth <= batch ? 0 : (depth - batch));
 
 // ---- Deterministic self-test suite (44 checks; returns 0 on full PASS) ----
-fn ep_selftest() -> int {
-  let ok = 0;
+fn ep_selftest_part1() -> int =
+  let t01 = (ep_dispatch_route(1, 1) == 200) ? 1 : 0 in
+  let t02 = (ep_dispatch_route(1, 2) == 200) ? 1 : 0 in
+  let t03 = (ep_dispatch_route(1, 3) == 405) ? 1 : 0 in
+  let t04 = (ep_dispatch_route(2, 3) == 200) ? 1 : 0 in
+  let t05 = (ep_dispatch_route(3, 3) == 200) ? 1 : 0 in
+  let t06 = (ep_dispatch_route(9, 1) == 404) ? 1 : 0 in
+  let t07 = (ep_check_frame_envelope(ep_magic(), 1, 512, 1024, 0) == 0) ? 1 : 0 in
+  let t08 = (ep_check_frame_envelope(999, 1, 512, 1024, 0) == 511) ? 1 : 0 in
+  let t09 = (ep_check_frame_envelope(ep_magic(), 2, 512, 1024, 0) == 512) ? 1 : 0 in
+  let t10 = (ep_check_frame_envelope(ep_magic(), 1, 2048, 1024, 0) == 513) ? 1 : 0 in
+  let t11 = (ep_check_frame_envelope(ep_magic(), 1, 512, 1024, 1) == 514) ? 1 : 0 in
+  let t12 = (ep_validate_config(3, 512, 1024, 12, 2, 0) == 0) ? 1 : 0 in
+  let t13 = (ep_validate_config(2, 1024, 4096, 16, 4, 0) == 0) ? 1 : 0 in
+  let t14 = (ep_validate_config(9, 512, 1024, 12, 2, 0) == 101) ? 1 : 0 in
+  let t15 = (ep_validate_config(3, 512, 1024, 0, 2, 0) == 103) ? 1 : 0 in
+  let t16 = (ep_validate_config(3, 512, 1024, 12, 12, 0) == 107) ? 1 : 0 in
+  let t17 = (ep_check_http_ingress(4, 3, 11, 16, 8, 512) == 0) ? 1 : 0 in
+  let t18 = (ep_check_http_ingress(4, 3, 11, 9000, 8, 512) == 403) ? 1 : 0 in
+  let t19 = (ep_check_payload_and_load(3, 1, 1, 1024, 1, 10) == 406) ? 1 : 0 in
+  let t20 = (ep_check_payload_and_load(3, 1, 1, 2097152, 0, 10) == 407) ? 1 : 0 in
+  let t21 = (ep_check_payload_and_load(3, 1, 1, 256, 0, 100) == 0) ? 1 : 0 in
+  let t22 = (ep_check_payload_and_load(3, 1, 1, 256, 0, 205) == 1) ? 1 : 0 in
+  t01 + t02 + t03 + t04 + t05 + t06 + t07 + t08 + t09 + t10 + t11 +
+  t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22;
 
-  // 1..6: Route dispatch & method gating
-  let ok = ok + (ep_dispatch_route(1, 1) == 200 ? 1 : 0);   // GET /healthz
-  let ok = ok + (ep_dispatch_route(1, 2) == 200 ? 1 : 0);   // HEAD /healthz
-  let ok = ok + (ep_dispatch_route(1, 3) == 405 ? 1 : 0);   // POST /healthz rejected
-  let ok = ok + (ep_dispatch_route(2, 3) == 200 ? 1 : 0);   // POST /v1/frame
-  let ok = ok + (ep_dispatch_route(3, 3) == 200 ? 1 : 0);   // POST /v1/config/check
-  let ok = ok + (ep_dispatch_route(9, 1) == 404 ? 1 : 0);   // unknown route
+fn ep_selftest_part2() -> int =
+  let c1 = std_kv_wal_checksum_step(0, 42) in
+  let c2 = std_kv_wal_checksum_step(0, 42) in
+  let c3 = std_kv_wal_checksum_step(0, 43) in
+  let t23 = (ep_check_payload_and_load(3, 1, 1, 256, 0, 256) == 2) ? 1 : 0 in
+  let t24 = (netc_check_transition(0, 1) == 0 && netc_check_transition(0, 5) == 302) ? 1 : 0 in
+  let t25 = (ep_check_upstream_io(4, 1024, 4096, 5000, 1 | 4) == 0) ? 1 : 0 in
+  let t26 = (io_classify_rw(0 - 11) == 1 && io_classify_rw(0) == 2 && io_classify_rw(0 - 110) == 3) ? 1 : 0 in
+  let t27 = (ep_check_effect_mask(15) == 0) ? 1 : 0 in
+  let t28 = (ep_check_effect_mask(15 | 256) == 501 && ep_check_effect_mask(0 - 1) == 501) ? 1 : 0 in
+  let t29 = (ep_http_step(0, 1) == 1 && ep_http_step(5, 6) == 1 && ep_http_step(6, 1) == 1 && ep_http_step(0, 5) == 0) ? 1 : 0 in
+  let t30 = (ep_keepalive_next(11, 0, 200, 1, 5) == std_http_svc_st_keepalive()) ? 1 : 0 in
+  let t31 = (ep_keepalive_next(11, 1, 200, 1, 5) == std_http_svc_st_close() && ep_keepalive_next(10, 0, 200, 1, 5) == std_http_svc_st_close()) ? 1 : 0 in
+  let t32 = (ep_keepalive_next(11, 0, 413, 1, 5) == std_http_svc_st_close() && ep_keepalive_next(11, 0, 200, 1, 1000) == std_http_svc_st_close()) ? 1 : 0 in
+  let t33 = (std_http_svc_error_status(202) == 505 && std_http_svc_error_status(203) == 414 && std_http_svc_error_status(204) == 431 && std_http_svc_error_status(206) == 413) ? 1 : 0 in
+  let t34 = (std_http_svc_check_request(3, 11, 16, 4, 256, 1, 1, 128, 0, 0, ep_max_body_bytes()) == 0 && std_http_svc_next_after_body(128, 128, ep_max_body_bytes()) == 1 && std_http_svc_resp_ok(200, 64, 0) == 1) ? 1 : 0 in
+  let t35 = (ep_wal_record_size(2, 5, 10) == 40 && ep_wal_record_size(99, 5, 10) == (0 - 1)) ? 1 : 0 in
+  let t36 = (ep_wal_append_ok(0, 2, 5, 10, 4096) == 1 && ep_wal_append_ok(4080, 2, 5, 10, 4096) == 0) ? 1 : 0 in
+  let t37 = (c1 == c2 && c1 != c3) ? 1 : 0 in
+  let t38 = (std_kv_wal_verify_record(kvc_magic(), kvc_version(), 2, 0, 5, 10, 40, c1, c1, 10, 11) == 0) ? 1 : 0 in
+  let t39 = (std_kv_wal_verify_record(kvc_magic(), kvc_version(), 2, 0, 5, 10, 40, c1, c3, 10, 11) != 0) ? 1 : 0 in
+  let t40 = (std_kv_wal_replay_step(0, 0, 0, 0, 40, 8192) == 1 && std_kv_wal_replay_step(0, 1, 0, 7000, 40, 8192) == 3 && std_kv_wal_replay_step(0, 1, 0, 1000, 40, 8192) == 5 && std_kv_wal_replay_step(0, 0, 1, 8192, 0, 8192) == 4) ? 1 : 0 in
+  let t41 = (ep_wal_checkpoint_due(512, 10) == 0 && ep_wal_checkpoint_due(ep_wal_max_dirty_bytes(), 10) == 1 && ep_wal_checkpoint_due(512, ep_wal_max_recs()) == 1) ? 1 : 0 in
+  let t42 = (ep_drain_step(netc_st_listening(), netc_st_draining()) == 0 && ep_drain_step(netc_st_established(), netc_st_draining()) == 0) ? 1 : 0 in
+  let t43 = (ep_drain_step(netc_st_draining(), netc_st_closed()) == 0 && ep_drain_step(netc_st_closed(), netc_st_established()) == 302) ? 1 : 0 in
+  let t44 = (ep_drain_queue_step(50, 16) == 34 && ep_drain_queue_step(10, 16) == 0 && ep_drain_queue_step(300, 16) == (0 - 1)) ? 1 : 0 in
+  t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 + t31 + t32 + t33 +
+  t34 + t35 + t36 + t37 + t38 + t39 + t40 + t41 + t42 + t43 + t44;
 
-  // 7..11: Frame envelope validation (magic, ver, truncation, overflow, flags)
-  let ok = ok + (ep_check_frame_envelope(ep_magic(), 1, 512, 1024, 0) == 0 ? 1 : 0);
-  let ok = ok + (ep_check_frame_envelope(999, 1, 512, 1024, 0) == 511 ? 1 : 0);
-  let ok = ok + (ep_check_frame_envelope(ep_magic(), 2, 512, 1024, 0) == 512 ? 1 : 0);
-  let ok = ok + (ep_check_frame_envelope(ep_magic(), 1, 2048, 1024, 0) == 513 ? 1 : 0);
-  let ok = ok + (ep_check_frame_envelope(ep_magic(), 1, 512, 1024, 1) == 514 ? 1 : 0);
+fn ep_selftest() -> int =
+  let passed = ep_selftest_part1() + ep_selftest_part2() in
+  (passed == 44) ? 0 : (44 - passed);
 
-  // 12..16: Config validation via std/schema
-  let ok = ok + (ep_validate_config(3, 512, 1024, 12, 2, 0) == 0 ? 1 : 0);
-  let ok = ok + (ep_validate_config(2, 1024, 4096, 16, 4, 0) == 0 ? 1 : 0);
-  let ok = ok + (ep_validate_config(9, 512, 1024, 12, 2, 0) == 101 ? 1 : 0);
-  let ok = ok + (ep_validate_config(3, 512, 1024, 0, 2, 0) == 103 ? 1 : 0);
-  let ok = ok + (ep_validate_config(3, 512, 1024, 12, 12, 0) == 107 ? 1 : 0);
-
-  // 17..20: HTTP ingress + smuggling + body limit enforcement
-  let ok = ok + (ep_check_http_ingress(4, 3, 11, 16, 8, 512) == 0 ? 1 : 0);
-  let ok = ok + (ep_check_http_ingress(4, 3, 11, 9000, 8, 512) == 403 ? 1 : 0);
-  let ok = ok + (ep_check_payload_and_load(3, 1, 1, 1024, 1, 10) == 406 ? 1 : 0);
-  let ok = ok + (ep_check_payload_and_load(3, 1, 1, 2097152, 0, 10) == 407 ? 1 : 0);
-
-  // 21..24: Backpressure & socket state machine via std/net_contract
-  let ok = ok + (ep_check_payload_and_load(3, 1, 1, 256, 0, 100) == 0 ? 1 : 0);
-  let ok = ok + (ep_check_payload_and_load(3, 1, 1, 256, 0, 205) == 1 ? 1 : 0);
-  let ok = ok + (ep_check_payload_and_load(3, 1, 1, 256, 0, 256) == 2 ? 1 : 0);
-  let ok = ok + (netc_check_transition(0, 1) == 0 && netc_check_transition(0, 5) == 302 ? 1 : 0);
-
-  // 25..26: I/O contract buffer/timeout/events & retry classification
-  let ok = ok + (ep_check_upstream_io(4, 1024, 4096, 5000, 1 | 4) == 0 ? 1 : 0);
-  let ok = ok + (io_classify_rw(0 - 11) == 1 && io_classify_rw(0) == 2 && io_classify_rw(0 - 110) == 3 ? 1 : 0);
-
-  // 27..28: Fail-closed effect policy enforcement
-  let ok = ok + (ep_check_effect_mask(15) == 0 ? 1 : 0);
-  let ok = ok + (ep_check_effect_mask(15 | 256) == 501 && ep_check_effect_mask(0 - 1) == 501 ? 1 : 0);
-
-  // 29..34: HTTP/1.1 keep-alive lifecycle & typed error mapping (std/http_service)
-  let ok = ok + (ep_http_step(0, 1) == 1 && ep_http_step(5, 6) == 1 && ep_http_step(6, 1) == 1 && ep_http_step(0, 5) == 0 ? 1 : 0);
-  let ok = ok + (ep_keepalive_next(11, 0, 200, 1, 5) == std_http_svc_st_keepalive() ? 1 : 0);
-  let ok = ok + (ep_keepalive_next(11, 1, 200, 1, 5) == std_http_svc_st_close() && ep_keepalive_next(10, 0, 200, 1, 5) == std_http_svc_st_close() ? 1 : 0);
-  let ok = ok + (ep_keepalive_next(11, 0, 413, 1, 5) == std_http_svc_st_close() && ep_keepalive_next(11, 0, 200, 1, 1000) == std_http_svc_st_close() ? 1 : 0);
-  let ok = ok + (std_http_svc_error_status(202) == 505 && std_http_svc_error_status(203) == 414 && std_http_svc_error_status(204) == 431 && std_http_svc_error_status(206) == 413 ? 1 : 0);
-  let ok = ok + (std_http_svc_check_request(3, 11, 16, 4, 256, 1, 1, 128, 0, 0, ep_max_body_bytes()) == 0 && std_http_svc_next_after_body(128, 128, ep_max_body_bytes()) == 1 && std_http_svc_resp_ok(200, 64, 0) == 1 ? 1 : 0);
-
-  // 35..41: Bounded mmap-friendly WAL append/verify/replay/checkpoint (std/kv_wal)
-  let ok = ok + (ep_wal_record_size(2, 5, 10) == 40 && ep_wal_record_size(99, 5, 10) == (0 - 1) ? 1 : 0);
-  let ok = ok + (ep_wal_append_ok(0, 2, 5, 10, 4096) == 1 && ep_wal_append_ok(4080, 2, 5, 10, 4096) == 0 ? 1 : 0);
-  let c1 = std_kv_wal_checksum_step(0, 42);
-  let c2 = std_kv_wal_checksum_step(0, 42);
-  let c3 = std_kv_wal_checksum_step(0, 43);
-  let ok = ok + (c1 == c2 && c1 != c3 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), kvc_version(), 2, 0, 5, 10, 40, c1, c1, 10, 11) == 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_verify_record(kvc_magic(), kvc_version(), 2, 0, 5, 10, 40, c1, c3, 10, 11) != 0 ? 1 : 0);
-  let ok = ok + (std_kv_wal_replay_step(0, 0, 0, 0, 40, 8192) == 1 && std_kv_wal_replay_step(0, 1, 0, 7000, 40, 8192) == 3 && std_kv_wal_replay_step(0, 1, 0, 1000, 40, 8192) == 5 && std_kv_wal_replay_step(0, 0, 1, 8192, 0, 8192) == 4 ? 1 : 0);
-  let ok = ok + (ep_wal_checkpoint_due(512, 10) == 0 && ep_wal_checkpoint_due(ep_wal_max_dirty_bytes(), 10) == 1 && ep_wal_checkpoint_due(512, ep_wal_max_recs()) == 1 ? 1 : 0);
-
-  // 42..44: Graceful drain/shutdown & bounded queue drain
-  let ok = ok + (ep_drain_step(netc_st_listening(), netc_st_draining()) == 0 && ep_drain_step(netc_st_established(), netc_st_draining()) == 0 ? 1 : 0);
-  let ok = ok + (ep_drain_step(netc_st_draining(), netc_st_closed()) == 0 && ep_drain_step(netc_st_closed(), netc_st_established()) == 302 ? 1 : 0);
-  let ok = ok + (ep_drain_queue_step(50, 16) == 34 && ep_drain_queue_step(10, 16) == 0 && ep_drain_queue_step(300, 16) == (0 - 1) ? 1 : 0);
-
-  return (ok == 44 ? 0 : (44 - ok));
-}
-
-fn main() -> int effect(exit_group) {
-  let rc = ep_selftest();
-  sys_exit(rc);
-}
+fn main(x: int) -> int = ep_selftest();
