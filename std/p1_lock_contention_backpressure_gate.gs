@@ -1,5 +1,5 @@
 fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
-    (writers < 8 || writers > 256) ? 101
+    (writers < 8 || writers > 512) ? 101
     : ((writers > max_writers) ? 102
     : ((lock_conflicts != 0) ? 103
     : ((retries_exhausted != 0) ? 104
@@ -83,6 +83,16 @@ fn wal_rotation_replay_check(writers: int, committed: int, dupes: int, merkle_ma
     : ((max_wait_ms > 2000) ? 197
     : 0))))));
 
+fn gc_crash_fuzz_check(writers: int, committed: int, dupes: int, merkle_match: int, gc_segs_reclaimed: int, fuzz_rec_ok: int, max_wait_ms: int) -> int =
+    (writers < 512) ? 201
+    : ((committed != writers) ? 202
+    : ((dupes != 0) ? 203
+    : ((merkle_match != 1) ? 204
+    : ((gc_segs_reclaimed < 4) ? 205
+    : ((fuzz_rec_ok != 1) ? 206
+    : ((max_wait_ms > 3000) ? 207
+    : 0))))));
+
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
     (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
     : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
@@ -94,4 +104,5 @@ fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int
     : ((mode == 8) ? torn_write_fairness_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 9) ? storm_checkpoint_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 10) ? wal_rotation_replay_check(a1, a2, a3, a4, a5, a6, a7)
-    : 250)))))))));
+    : ((mode == 11) ? gc_crash_fuzz_check(a1, a2, a3, a4, a5, a6, a7)
+    : 250))))))))));
