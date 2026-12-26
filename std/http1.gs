@@ -3,8 +3,6 @@
 // framing, header validation, request-smuggling conflict, and chunked-size primitives.
 import std/http
 
-fn std_http1_version_minor() -> int = 1;
-fn std_http1_max_request_line() -> int = 4096;
 fn std_http1_max_headers() -> int = 128;
 fn std_http1_max_header_bytes() -> int = 32768;
 fn std_http1_max_chunk_size() -> int = 67108864;

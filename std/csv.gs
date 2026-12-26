@@ -3,10 +3,6 @@
 import std/hdr_status
 import std/math
 
-fn std_csv_err_ok() -> int = 0;
-fn std_csv_err_unclosed_quote() -> int = 1;
-fn std_csv_err_overflow() -> int = 3;
-
 fn std_csv_is_eol(b:int) -> int = (b == 10 || b == 13) ? 1 : 0;
 fn std_csv_is_delim(b:int, delim:int) -> int = b == delim ? 1 : 0;
 fn std_csv_is_quote(b:int) -> int = b == 34 ? 1 : 0;

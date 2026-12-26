@@ -14,10 +14,6 @@
 import std/hmac
 import std/base64
 
-fn jwt_max_token_len() -> int = 8192;
-fn jwt_alg_none() -> int = 0;
-fn jwt_alg_eddsa() -> int = 2;
-
 fn jwt_err_sig() -> int = -6;
 fn jwt_err_b64() -> int = -7;
 fn jwt_err_json() -> int = -8;
@@ -25,8 +21,8 @@ fn jwt_err_json() -> int = -8;
 fn jwt_validate_layout(dot_count: int, hdr_len: int, pay_len: int, sig_len: int, alg: int) -> int =
   dot_count != 2 ? (-1) :
   (hdr_len <= 0 || pay_len <= 0 || sig_len <= 0 ? (-2) :
-  (hdr_len + pay_len + sig_len + 2 > jwt_max_token_len() ? (-3) :
-  (alg != 1 && alg != jwt_alg_eddsa() && alg != 3 ? (-4) : 0)));
+  (hdr_len + pay_len + sig_len + 2 > 8192 ? (-3) :
+  (alg != 1 && alg != 2 && alg != 3 ? (-4) : 0)));
 
 fn jwt_check_time(now_s: int, nbf_s: int, exp_s: int, skew_s: int) -> int =
   skew_s < 0 || skew_s > 300 ? (-5) :

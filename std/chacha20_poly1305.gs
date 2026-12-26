@@ -3,10 +3,6 @@
 import std/chacha20
 import std/poly1305
 
-fn std_aead_key_len() -> int = 32;
-fn std_aead_nonce_len() -> int = 12;
-fn std_aead_tag_len() -> int = 16;
-
 fn std_aead_pad16(n:int) -> int =
   let r = (n % 16) in
   r == 0 ? 0 : (16 - r);

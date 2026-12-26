@@ -8,8 +8,6 @@ import std/hdr_status
 import std/math
 
 // Core limits (ABI v1 constants preserved)
-fn std_regex_max_states() -> int = 256;
-fn std_regex_pike_max_slots() -> int = 16;
 // Thompson NFA / PikeVM bytecode opcode constants
 fn std_regex_op_any() -> int = 258;
 fn std_regex_op_bol() -> int = 259;
@@ -46,7 +44,7 @@ fn std_regex_nfa_op_count_bounded(pat_len:int, quant_count:int, repeat_sum:int) 
 
 fn std_regex_within_linear_budget(pat_len:int, input_len:int, states:int) -> int =
   pat_len >= 0 && input_len >= 0 && input_len <= gs_c_65536() &&
-  states > 0 && states <= std_regex_max_states() &&
+  states > 0 && states <= 256 &&
   states * (input_len + 1) <= 16777216 ? 1 : 0;
 
 fn std_regex_pike_within_budget(input_len:int, states:int, groups:int) -> int =

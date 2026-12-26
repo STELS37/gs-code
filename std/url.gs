@@ -22,9 +22,6 @@ import std/math
 import std/char-class
 import std/ini
 
-fn std_url_max_len() -> int = 2048;
-fn std_url_max_port() -> int = 65535;
-
 fn std_url_is_ctrl_or_crlf(c:int) -> int =
   (c < 32 || c == 127) ? 1 : 0;
 
@@ -47,7 +44,7 @@ fn std_url_is_reg_name_char(c:int) -> int =
   (std_url_is_unreserved(c) == 1 || std_url_is_sub_delim(c) == 1 || c == 37) ? 1 : 0;
 
 fn std_url_is_port_valid(port:int) -> int =
-  (port >= 1 && port <= std_url_max_port()) ? 1 : 0;
+  (port >= 1 && port <= 65535) ? 1 : 0;
 
 fn std_url_default_port(is_https:int, is_ws:int, is_wss:int) -> int =
   (is_https == 1 || is_wss == 1) ? 443 : (is_ws == 1 ? 80 : 80);
@@ -213,7 +210,7 @@ fn std_url_finalize(s:ints, off:int, len:int) -> ints =
 
 fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
   (ints_len(s) < 128 || off < 128 || len < 0 || off + len > ints_len(s)) ? std_url_fail(s, 10, 0) :
-  (len <= 0 || len > std_url_max_len()) ? std_url_fail(s, 1, len) :
+  (len <= 0 || len > 2048) ? std_url_fail(s, 1, len) :
   let s0 = ints_set(iterate(std_ini_zero_step, 32, s), 24, allow_userinfo) in
   let s1 = iterate(std_url_dfa_step, len, s0, off, len) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_url_finalize(s1, off, len);

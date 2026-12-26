@@ -2,8 +2,6 @@ import std/frame_envelope_schema
 // std/bindgen_c_ffi.gs — Pure-GS zero-libc C/SysV64 FFI stub binding contract for GSE4 envelopes
 // Maps the 4-region ABI (resp, hdr, req, auth) to (ptr, cap) pairs with fail-closed negative errno.
 
-fn bcffi_target_id() -> int = 3;
-fn bcffi_abi_sysv64() -> int = 1;
 fn bcffi_arg_count() -> int = 8; // 4 regions x (i32 *ptr, usize cap)
 // Map GSE4 status code (0..7) to fail-closed negative POSIX errno convention
 fn bcffi_errno_map(env_status: int) -> int =

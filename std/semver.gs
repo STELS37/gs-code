@@ -10,7 +10,3 @@ fn std_semver_cmp_core(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:in
 fn std_semver_is_ident_char(b:int) -> int =
   ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 45) ? 1 : 0;
 
-fn std_semver_err_ok() -> int = 0;
-fn std_semver_err_format() -> int = 1;
-fn std_semver_err_leading_zero() -> int = 2;
-fn std_semver_err_overflow() -> int = 3;

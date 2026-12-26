@@ -96,9 +96,6 @@ fn wal_crc32c(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
 fn kw_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
   kw_wr(s, dst + i, kw_rb(s, src + i));
 
-fn wal_hdr_bytes() -> int = 20;
-fn wal_trailer_bytes() -> int = 4;
-
 fn wal_append_after_crc(s:ints, dst:int, body_len:int) -> ints =
   let lo = kw_rd(s, 1132) in
   let hi = kw_rd(s, 1134) in
@@ -106,7 +103,7 @@ fn wal_append_after_crc(s:ints, dst:int, body_len:int) -> ints =
 
 fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int,
                      k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
-  let total = wal_hdr_bytes() + k_len + v_len + wal_trailer_bytes() in
+  let total = 20 + k_len + v_len + 4 in
   (k_len < 0 || v_len < 0 || op < 1 || op > 3 || total > cap) ?
     kw_wr(s, 1133, -1) :
   let s1 = kw_put_u32_le(s, dst, wal_magic()) in
@@ -115,7 +112,7 @@ fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int,
   let s4 = kw_put_u16_le(kw_put_u16_le(s3, dst + 16, k_len), dst + 18, v_len) in
   let s5 = k_len > 0 ? iterate(kw_copy_step, k_len, s4, k_off, dst + 20) : s4 in
   let s6 = v_len > 0 ? iterate(kw_copy_step, v_len, s5, v_off, dst + 20 + k_len) : s5 in
-  let body_len = wal_hdr_bytes() + k_len + v_len in
+  let body_len = 20 + k_len + v_len in
   wal_append_after_crc(wal_crc32c(s6, dst, body_len, 1132, 1134), dst, body_len);
 
 // Recovery scanner: verifies magic, version, op, monotonic (epoch, seq), CRC-32C
@@ -154,7 +151,7 @@ fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int,
 fn kw_scan_body(s:ints, base:int, buf_len:int, pos:int) -> ints =
   let rem = buf_len - pos in
   rem == 0 ? kw_wr(kw_wr(s, 1131, 1), 1120, 1) :
-  rem < wal_hdr_bytes() + wal_trailer_bytes() ? kw_stop(s, -7, 1) :
+  rem < 20 + 4 ? kw_stop(s, -7, 1) :
   let off = base + pos in
   let magic = kw_get_u32_le(s, off) in
   let ver = kw_get_u16_le(s, off + 4) in
@@ -166,8 +163,8 @@ fn kw_scan_body(s:ints, base:int, buf_len:int, pos:int) -> ints =
   magic != wal_magic() ? kw_stop(s, -1, 0) :
   (ver != 1 || op < 1 || op > 3) ? kw_stop(s, -6, 0) :
   let plen = klen + vlen in
-  let body_len = wal_hdr_bytes() + plen in
-  let rec_total = body_len + wal_trailer_bytes() in
+  let body_len = 20 + plen in
+  let rec_total = body_len + 4 in
   rec_total > rem ? kw_stop(s, -7, 1) :
   let stored_lo = kw_get_u16_le(s, off + body_len) in
   let stored_hi = kw_get_u16_le(s, off + body_len + 2) in
