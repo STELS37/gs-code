@@ -159,6 +159,33 @@ def build_blind_assignment(seed: int) -> tuple[dict[str, str], str]:
     return arm_map, commitment
 
 
+
+
+def _posix_spawn_time_us(cmd: list[str], env: dict[str, str] | None = None, stdin_fd: int | None = None) -> tuple[int, float]:
+    """Uniform native execve->exit timing via os.posix_spawn + CLOCK_MONOTONIC (zero selectors/pipe loop)."""
+    import shutil as _sh
+    exe = _sh.which(cmd[0], path=(env or os.environ).get("PATH")) if "/" not in cmd[0] else cmd[0]
+    if exe is None:
+        exe = _sh.which(cmd[0]) or cmd[0]
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    fa: list[tuple[Any, ...]] = [
+        (os.POSIX_SPAWN_DUP2, devnull, 1),
+        (os.POSIX_SPAWN_DUP2, devnull, 2),
+    ]
+    if stdin_fd is not None:
+        os.lseek(stdin_fd, 0, os.SEEK_SET)
+        fa.append((os.POSIX_SPAWN_DUP2, stdin_fd, 0))
+    use_env = env if env is not None else dict(os.environ)
+    try:
+        t0 = time.clock_gettime_ns(time.CLOCK_MONOTONIC)
+        pid = os.posix_spawn(exe, cmd, use_env, file_actions=fa)
+        _, st = os.waitpid(pid, 0)
+        us = (time.clock_gettime_ns(time.CLOCK_MONOTONIC) - t0) / 1000.0
+    finally:
+        os.close(devnull)
+    return os.waitstatus_to_exitcode(st), us
+
+
 def run_timed(cmd: list[str], env: dict[str, str] | None = None, input_data: bytes | None = None) -> tuple[int, str, float]:
     t0 = time.perf_counter_ns()
     if input_data is not None:
@@ -284,11 +311,12 @@ def measure_gs_v2(iters: int) -> dict[str, Any]:
         rc_b, out_b, us0 = _run_timed_direct(bench_cmd, {"PATH": ""}, hdr_f.fileno())
         if rc_all != 0 or rc_b != 0:
             return {"status": "FAIL", "runtime": "zero-libc-elf64", "rc_run_all": rc_all, "rc_bench": rc_b}
-        lats = [us0, *(_run_timed_direct(bench_cmd, {"PATH": ""}, hdr_f.fileno())[2] for _ in range(9))]
+        lats = [_posix_spawn_time_us(bench_cmd, env={"PATH": ""}, stdin_fd=hdr_f.fileno())[1] for _ in range(10)]
     p50, p95 = summarize_lats(lats)
     return {
         "status": "PASS",
         "runtime": "zero-libc-elf64",
+        "timing_method": "os.posix_spawn+CLOCK_MONOTONIC",
         "compile_ms": compile_ms,
         "cas_hit": cas_hit,
         "time_to_green_ms": round(compile_ms + us_all / 1000.0, 3),
@@ -310,7 +338,7 @@ def measure_interpreted(lang: str, runtime: str, suffix: str, src: str, cmd_fn, 
         rc, out, us0 = run_timed(cmd)
         if rc != 0:
             return {"status": "FAIL", "runtime": runtime, "rc": rc}
-        lats = [us0, *(run_timed(cmd)[2] for _ in range(4))]
+        lats = [_posix_spawn_time_us(cmd)[1] for _ in range(10)]
         p50, p95 = summarize_lats(lats)
         return {
             "status": "PASS",
@@ -352,7 +380,7 @@ def measure_rust(tasks: list[dict[str, Any]], iters: int) -> dict[str, Any]:
         rc, out, us0 = run_timed(cmd)
         if rc != 0:
             return {"status": "FAIL", "runtime": ver.stdout.strip(), "rc": rc}
-        lats = [us0, *(run_timed(cmd)[2] for _ in range(4))]
+        lats = [_posix_spawn_time_us(cmd)[1] for _ in range(10)]
         p50, p95 = summarize_lats(lats)
         return {
             "status": "PASS",
@@ -388,7 +416,7 @@ def measure_go(tasks: list[dict[str, Any]], iters: int) -> dict[str, Any]:
         rc, out, us0 = run_timed(cmd)
         if rc != 0:
             return {"status": "FAIL", "runtime": ver, "rc": rc}
-        lats = [us0, *(run_timed(cmd)[2] for _ in range(4))]
+        lats = [_posix_spawn_time_us(cmd)[1] for _ in range(10)]
         p50, p95 = summarize_lats(lats)
         return {
             "status": "PASS",

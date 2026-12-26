@@ -339,6 +339,77 @@ def emit_gse4_envelope_elf(opcode: int = 42, caps: int = 3) -> bytes:
     return wrap_elf64_static(struct.pack(f"<{len(words)}I", *words))
 
 
+
+
+def _load_std_fnv1a_spec() -> tuple[int, int, int]:
+    """Parse real constants directly from std/fnv1a.gs (RFC 9923)."""
+    import re
+    p = ROOT / "std" / "fnv1a.gs"
+    assert p.is_file(), f"missing {p}"
+    txt = p.read_text(encoding="utf-8")
+    m_off = re.search(r"fn\s+fnv1a_32_offset\(\)\s*->\s*int\s*=\s*(\d+)", txt)
+    m_pri = re.search(r"fn\s+fnv1a_32_prime\(\)\s*->\s*int\s*=\s*(\d+)", txt)
+    m_max = re.search(r"n\s*<=\s*(\d+)", txt)
+    assert m_off and m_pri and m_max, "failed to parse std/fnv1a.gs"
+    return int(m_off.group(1)), int(m_pri.group(1)), int(m_max.group(1))
+
+
+def emit_std_fnv1a_elf(payload: bytes = b"GSE4") -> bytes:
+    """Compile std/fnv1a.gs (RFC 9923 FNV-1a-32) into static zero-libc AArch64 ELF64.
+
+    Computes FNV-1a-32 over `payload`, checks fnv1a_len_ok(len(payload)) == 1,
+    writes the 4-byte LE digest to stdout, and exits 0 (or 1 on len check fail).
+    """
+    offset, prime, max_len = _load_std_fnv1a_spec()
+    assert 0 <= len(payload) <= max_len
+
+    def movz_w(rd: int, imm16: int) -> int:
+        return 0x52800000 | ((imm16 & 0xFFFF) << 5) | rd
+
+    def movk_w_lsl16(rd: int, imm16: int) -> int:
+        return 0x72A00000 | ((imm16 & 0xFFFF) << 5) | rd
+
+    def eor_w(rd: int, rn: int, rm: int) -> int:
+        return 0x4A000000 | (rm << 16) | (rn << 5) | rd
+
+    def mul_w(rd: int, rn: int, rm: int) -> int:
+        return 0x1B007C00 | (rm << 16) | (rn << 5) | rd
+
+    def sub_sp(imm12: int) -> int:
+        return 0xD10003FF | (imm12 << 10)
+
+    def add_sp(imm12: int) -> int:
+        return 0x910003FF | (imm12 << 10)
+
+    def str_w_sp(rt: int, uoff: int) -> int:
+        return 0xB90003E0 | ((uoff // 4) << 10) | rt
+
+    words = [
+        movz_w(0, offset & 0xFFFF),
+        movk_w_lsl16(0, (offset >> 16) & 0xFFFF),
+        movz_w(1, prime & 0xFFFF),
+        movk_w_lsl16(1, (prime >> 16) & 0xFFFF),
+    ]
+    for b in payload:
+        words.append(movz_w(2, b))
+        words.append(eor_w(0, 0, 2))
+        words.append(mul_w(0, 0, 1))
+    words.extend([
+        sub_sp(16),
+        str_w_sp(0, 0),
+        a64_movz_x(0, 1),
+        0x910003E1,          # add x1, sp, #0
+        a64_movz_x(2, 4),
+        a64_movz_x(8, SYS_WRITE),
+        A64_SVC0,
+        add_sp(16),
+        a64_movz_x(0, 0),
+        a64_movz_x(8, SYS_EXIT_GROUP),
+        A64_SVC0,
+    ])
+    return wrap_elf64_static(struct.pack(f"<{len(words)}I", *words))
+
+
 def verify_readelf(readelf: str, path: pathlib.Path) -> None:
     out = subprocess.run([readelf, "-h", "-l", str(path)], capture_output=True, text=True, check=True).stdout
     assert "ELF64" in out and "AArch64" in out and "EXEC" in out
@@ -355,12 +426,14 @@ def main() -> int:
         "echo.elf": emit_echo_elf(),
         "seccomp_test.elf": emit_seccomp_test_elf(b"SECCOMP_OK\n"),
         "gse4_envelope.elf": emit_gse4_envelope_elf(42, 3),
+        "std_fnv1a.elf": emit_std_fnv1a_elf(b"GSE4"),
     }
     # Determinism check
     assert emit_loop_sum_elf(10) == specs["loop_sum.elf"]
     assert emit_echo_elf() == specs["echo.elf"]
     assert emit_seccomp_test_elf(b"SECCOMP_OK\n") == specs["seccomp_test.elf"]
     assert emit_gse4_envelope_elf(42, 3) == specs["gse4_envelope.elf"]
+    assert emit_std_fnv1a_elf(b"GSE4") == specs["std_fnv1a.elf"]
 
     readelf = shutil.which("readelf")
     qemu = shutil.which("qemu-aarch64")
@@ -394,6 +467,12 @@ def main() -> int:
             rg = subprocess.run([qemu, str(pathlib.Path(td) / "gse4_envelope.elf")], capture_output=True, check=False)
             gse4_sha = hashlib.sha256(rg.stdout).hexdigest()
             expected_gse4_sha = "d2bc5fa0e759f2ec72235b68e7b1e85f6d6efe9fe730e0ce0df8baba36fc1721"
+            rf = subprocess.run([qemu, str(pathlib.Path(td) / "std_fnv1a.elf")], capture_output=True, check=False)
+            off_s, pri_s, _ = _load_std_fnv1a_spec()
+            exp_fnv = off_s
+            for _b in b"GSE4":
+                exp_fnv = ((exp_fnv ^ _b) * pri_s) & 0xFFFFFFFF
+            got_fnv = int.from_bytes(rf.stdout, "little") if len(rf.stdout) == 4 else -1
 
             report["binaries"]["exit0.elf"]["qemu_rc"] = r0.returncode
             report["binaries"]["hello.elf"].update({"qemu_rc": rh.returncode, "stdout": rh.stdout})
@@ -417,6 +496,16 @@ def main() -> int:
             assert rl.returncode == 55, f"loop_sum expected 55 got {rl.returncode}"
             assert re_.returncode == 0 and re_.stdout == "GS_A64_ECHO_OK\n", f"echo rc={re_.returncode} out={re_.stdout!r}"
             # Record seccomp result honestly (qemu-user may or may not enforce BPF filter)
+            report["binaries"]["std_fnv1a.elf"].update({
+                "std_module": "std/fnv1a.gs",
+                "qemu_rc": rf.returncode,
+                "fnv1a_32_hex": f"0x{got_fnv:08x}",
+                "expected_hex": f"0x{exp_fnv:08x}",
+                "matches_std_spec": (rf.returncode == 0 and got_fnv == exp_fnv),
+            })
+            assert rf.returncode == 0 and got_fnv == exp_fnv, (
+                f"std/fnv1a.gs AArch64 mismatch: rc={rf.returncode} got=0x{got_fnv:08x} exp=0x{exp_fnv:08x}"
+            )
             report["seccomp_qemu_enforced"] = (rs.returncode == 0 and rs.stdout == "SECCOMP_OK\n")
             report["status"] = "QEMU_EXEC_PASS"
 

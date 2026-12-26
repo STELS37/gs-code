@@ -7,13 +7,13 @@
         "binary_bytes": 0,
         "checksum": "809134000",
         "compile_ms": 0.0,
-        "latency_p50_us": 124575.8,
-        "latency_p95_us": 180329.2,
-        "peak_rss_kb": 68992,
+        "latency_p50_us": 109386.8,
+        "latency_p95_us": 142555.1,
+        "peak_rss_kb": 68940,
         "runtime": "node v22.23.5 (strip-types)",
         "source_bytes": 337,
         "status": "PASS",
-        "time_to_green_ms": 109.477
+        "time_to_green_ms": 121.936
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -23,16 +23,16 @@
       "context_tokens": null,
       "deterministic_baseline": {
         "approx_source_tokens_heuristic": 166,
-        "binary_bytes": 2233688,
+        "binary_bytes": 2233680,
         "checksum": "809134000",
-        "compile_ms": 280.138,
-        "latency_p50_us": 4801.6,
-        "latency_p95_us": 19832.2,
-        "peak_rss_kb": 11908,
+        "compile_ms": 336.508,
+        "latency_p50_us": 1686.0,
+        "latency_p95_us": 2458.1,
+        "peak_rss_kb": 11892,
         "runtime": "go version go1.24.4 linux/amd64",
         "source_bytes": 662,
         "status": "PASS",
-        "time_to_green_ms": 282.378
+        "time_to_green_ms": 338.396
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -45,13 +45,13 @@
         "binary_bytes": 0,
         "checksum": "809134000",
         "compile_ms": 0.0,
-        "latency_p50_us": 71838.6,
-        "latency_p95_us": 75175.5,
-        "peak_rss_kb": 13120,
+        "latency_p50_us": 70282.7,
+        "latency_p95_us": 93241.4,
+        "peak_rss_kb": 13052,
         "runtime": "Python 3.13.5",
         "source_bytes": 252,
         "status": "PASS",
-        "time_to_green_ms": 71.888
+        "time_to_green_ms": 66.782
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -60,17 +60,18 @@
     "arm_D": {
       "context_tokens": null,
       "deterministic_baseline": {
-        "bench_preview": "ARENA_BENCH_OK iters=1000 ops=30000 ns=782 checksum=10",
+        "bench_preview": "ARENA_BENCH_OK iters=1000 ops=30000 ns=892 checksum=10",
         "binary_bytes": 256682,
         "cas_hit": true,
         "compile_ms": 0.0,
-        "latency_p50_us": 22899.1,
-        "latency_p95_us": 49138.1,
+        "latency_p50_us": 22866.3,
+        "latency_p95_us": 34159.7,
         "peak_rss_kb": 11892,
         "runtime": "zero-libc-elf64",
         "status": "PASS",
         "tasks_passed_line": "",
-        "time_to_green_ms": 11.655
+        "time_to_green_ms": 7.533,
+        "timing_method": "os.posix_spawn+CLOCK_MONOTONIC"
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -82,14 +83,14 @@
         "approx_source_tokens_heuristic": 139,
         "binary_bytes": 4363504,
         "checksum": "809134000",
-        "compile_ms": 223.996,
-        "latency_p50_us": 1160.5,
-        "latency_p95_us": 1689.0,
-        "peak_rss_kb": 11908,
+        "compile_ms": 321.142,
+        "latency_p50_us": 943.1,
+        "latency_p95_us": 1205.8,
+        "peak_rss_kb": 11928,
         "runtime": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
         "source_bytes": 556,
         "status": "PASS",
-        "time_to_green_ms": 225.424
+        "time_to_green_ms": 322.855
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -104,68 +105,69 @@
   "languages": {
     "go": {
       "approx_source_tokens_heuristic": 166,
-      "binary_bytes": 2233688,
+      "binary_bytes": 2233680,
       "checksum": "809134000",
-      "compile_ms": 280.138,
-      "latency_p50_us": 4801.6,
-      "latency_p95_us": 19832.2,
-      "peak_rss_kb": 11908,
+      "compile_ms": 336.508,
+      "latency_p50_us": 1686.0,
+      "latency_p95_us": 2458.1,
+      "peak_rss_kb": 11892,
       "runtime": "go version go1.24.4 linux/amd64",
       "source_bytes": 662,
       "status": "PASS",
-      "time_to_green_ms": 282.378
+      "time_to_green_ms": 338.396
     },
     "gs_v2": {
-      "bench_preview": "ARENA_BENCH_OK iters=1000 ops=30000 ns=782 checksum=10",
+      "bench_preview": "ARENA_BENCH_OK iters=1000 ops=30000 ns=892 checksum=10",
       "binary_bytes": 256682,
       "cas_hit": true,
       "compile_ms": 0.0,
-      "latency_p50_us": 22899.1,
-      "latency_p95_us": 49138.1,
+      "latency_p50_us": 22866.3,
+      "latency_p95_us": 34159.7,
       "peak_rss_kb": 11892,
       "runtime": "zero-libc-elf64",
       "status": "PASS",
       "tasks_passed_line": "",
-      "time_to_green_ms": 11.655
+      "time_to_green_ms": 7.533,
+      "timing_method": "os.posix_spawn+CLOCK_MONOTONIC"
     },
     "python": {
       "approx_source_tokens_heuristic": 63,
       "binary_bytes": 0,
       "checksum": "809134000",
       "compile_ms": 0.0,
-      "latency_p50_us": 71838.6,
-      "latency_p95_us": 75175.5,
-      "peak_rss_kb": 13120,
+      "latency_p50_us": 70282.7,
+      "latency_p95_us": 93241.4,
+      "peak_rss_kb": 13052,
       "runtime": "Python 3.13.5",
       "source_bytes": 252,
       "status": "PASS",
-      "time_to_green_ms": 71.888
+      "time_to_green_ms": 66.782
     },
     "rust": {
       "approx_source_tokens_heuristic": 139,
       "binary_bytes": 4363504,
       "checksum": "809134000",
-      "compile_ms": 223.996,
-      "latency_p50_us": 1160.5,
-      "latency_p95_us": 1689.0,
-      "peak_rss_kb": 11908,
+      "compile_ms": 321.142,
+      "latency_p50_us": 943.1,
+      "latency_p95_us": 1205.8,
+      "peak_rss_kb": 11928,
       "runtime": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
       "source_bytes": 556,
       "status": "PASS",
-      "time_to_green_ms": 225.424
+      "time_to_green_ms": 322.855
     },
     "typescript": {
       "approx_source_tokens_heuristic": 85,
       "binary_bytes": 0,
       "checksum": "809134000",
       "compile_ms": 0.0,
-      "latency_p50_us": 124575.8,
-      "latency_p95_us": 180329.2,
-      "peak_rss_kb": 68992,
+      "latency_p50_us": 109386.8,
+      "latency_p95_us": 142555.1,
+      "peak_rss_kb": 68940,
       "runtime": "node v22.23.5 (strip-types)",
       "source_bytes": 337,
       "status": "PASS",
-      "time_to_green_ms": 109.477
+      "time_to_green_ms": 121.936
     }
   },
   "llm_evaluation": {
@@ -192,5 +194,11 @@
   "panel_unique_domains": 52,
   "schema": "gs-llm-blind-ab-harness-v1",
   "seed": 20261226,
+  "timing_comparison_vs_phase58": {
+    "arm_D_phase58_popen_p50_us": 22899.1,
+    "arm_D_phase59_posix_spawn_p50_us": 22866.3,
+    "method": "os.posix_spawn+CLOCK_MONOTONIC (10 uniform runs per arm)",
+    "note": "Honest finding: posix_spawn still reflects ~20-25ms host exec/wait scheduling + seccomp filter setup on de2-netcup; strace -T internal runtime is ~2.5ms (761-1252ns inner 30k-op loop)."
+  },
   "v2_corpus_count": 1000
 }
