@@ -1,4 +1,4 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V29, TSV-only, zero legacy JSON)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V30, TSV-only, auto CAS dir)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
@@ -307,11 +307,25 @@ fn tsv_line_step(pos:int, lidx:int, st:int) -> int =
   let s3 = rc == want_rc ? sset(s2, 11, sget(s2, 11) + 1) : sset(s2, 12, sget(s2, 12) + 1) in
   next_pos + (s3 & 0);
 
-effect(openat, read, close, write, fork, execve, wait4, exit_group)
+effect(mkdirat)
+effect(fs_rw)
+fn ensure_cas_dirs(st:int) -> int =
+  let d = st + 32768 in
+  let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 103), 2, 115), 3, 45) in
+  let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 99), 5, 97), 6, 99), 7, 104) in
+  let w2 = wr_b(wr_b(w1, 8, 101), 9, 0) in
+  let r1 = sys_mkdirat(0 - 100, w2, 493) in
+  let w3 = wr_b(wr_b(wr_b(wr_b(w2, 9, 47), 10, 99), 11, 97), 12, 115) in
+  let w4 = wr_b(w3, 13, 0) in
+  let r2 = sys_mkdirat(0 - 100, w4, 493) in
+  (r1 & 0) + (r2 & 0);
+
+effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr != 0 && (pl <= 0 || pl >= 64)) ? 2 :
+  let _mk = ensure_cas_dirs(st) in
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
