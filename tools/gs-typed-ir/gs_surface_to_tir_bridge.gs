@@ -1,5 +1,5 @@
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
-// Revolution 2.0 Phase 6B-6E: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id-opt)
+// Revolution 2.0 Phase 6B-6F: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id/cp/dce)
 // Lowers high-level gs-surface (enum, struct, let, slice<i64,N>, arr[idx],
 // compound binary expressions, if/else, for i in a..b, while_bounded, return)
 // into valid GS-TIR v3 for tools/gs-typed-ir/gs_typed_ir_compiler.gs.
@@ -2116,12 +2116,347 @@ fn expand_merged_to_src(m:int) -> int =
     )
   );
 
+// === Phase 6F: Safe Post-Lowering TIR Optimizer (Unreachable DCE, Copy-Prop, Pure-Temp DCE) ===
+// Operates on emitted TIR in m + o_out() (length st_g(m, 16)) when o_opt_no() == 0.
+// Strictly preserves:
+//   - all slice_get / slice_set bounds checks and OOB_TRAP semantics
+//   - all get / set / arena / control-flow statements
+//   - exact bit-for-bit IEEE-754 f32 parity across x86_64, AArch64, WASM32
+fn o_opt_buf() -> int = 2916352;  // 512 KiB temp copy of TIR
+fn o_opt_ln()  -> int = 3440640;  // 2048 * 32B: [off, len, dead, 0]
+fn o_opt_st()  -> int = 3506176;  // state header
+fn o_opt_cp()  -> int = 3506688;  // 256 * 32B: [dst_off, dst_len, src_off, src_len]
+
+effect(mmap) fn op_g(m:int, o:int) -> int = g64(m + o_opt_st(), o);
+effect(mmap) fn op_s(m:int, o:int, v:int) -> int = p64(m + o_opt_st(), o, v);
+
+fn op_is_id_c(c:int) -> int =
+  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+effect(mmap)
+fn op_eq_s(idx:int, i:int, m:int) -> int =
+  (idx != 0) ? idx : (
+    let p1 = op_g(m, 80) in let p2 = op_g(m, 88) in
+    (ub(p1, i) == ub(p2, i)) ? 0 : 1
+  );
+
+effect(mmap)
+fn op_match_bytes(m:int, p1:int, p2:int, len:int) -> int =
+  let _0 = op_s(m, 80, p1) + op_s(m, 88, p2) in
+  (iterate(op_eq_s, len, _0 & 0, m) == 0) ? 1 : 0;
+
+effect(mmap)
+fn op_find_nl_s(p:int, _i:int, m:int) -> int =
+  let blen = op_g(m, 24) in
+  (p < 0 || p >= blen) ? (0 - 1) : (
+    (ub(m + o_opt_buf(), p) == 10) ? p : (p + 1)
+  );
+
+// Split m + o_opt_buf() [0..blen) into lines in o_opt_ln()
+effect(mmap)
+fn op_split_s(pos:int, _i:int, m:int) -> int =
+  let blen = op_g(m, 24) in
+  let n = op_g(m, 0) in
+  (pos < 0 || pos >= blen || n >= 2040) ? (0 - 1) : (
+    let bp = m + o_opt_buf() in
+    // find '\n'
+    let _0 = op_s(m, 96, pos) in
+    let j = iterate(op_find_nl_s, 512, pos, m) in
+    let endp = (j < 0) ? blen : j in
+    let le = m + o_opt_ln() + n * 32 in
+    let _1 = p64(le, 0, pos) + p64(le, 8, endp - pos) + p64(le, 16, 0) + p64(le, 24, 0) in
+    let _2 = op_s(m, 0, n + 1) in
+    let np = (j < 0) ? blen : (j + 1) in
+    np + ((_0 + _1 + _2) & 0)
+  );
+
+effect(mmap)
+fn op_split_lines(m:int, blen:int) -> int =
+  let _0 = op_s(m, 0, 0) + op_s(m, 24, blen) in
+  let _1 = iterate(op_split_s, 2040, _0 & 0, m) in
+  op_g(m, 0) + (_1 & 0);
+
+// Pass A: unreachable statements after `return ` in the same brace block
+effect(mmap)
+fn op_unreach_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    let lo = g64(le, 0) in let ll = g64(le, 8) in
+    let lp = m + o_opt_buf() + lo in
+    let dead_d = op_g(m, 16) in
+    let depth = op_g(m, 32) in
+    let is_close = (ll >= 1 && ub(lp, 0) == 125) ? 1 : 0 in
+    let is_open = (ll >= 1 && ub(lp, ll - 1) == 123 && is_close == 0) ? 1 : 0 in
+    let is_ret = (ll >= 7 && ub(lp, 0) == 114 && ub(lp, 1) == 101 && ub(lp, 2) == 116 &&
+                  ub(lp, 3) == 117 && ub(lp, 4) == 114 && ub(lp, 5) == 110 && ub(lp, 6) == 32) ? 1 : 0 in
+    let _0 = (is_close != 0) ? (
+               let nd = (depth > 0) ? (depth - 1) : 0 in
+               let ndd = (dead_d == depth) ? (0 - 1) : dead_d in
+               op_s(m, 32, nd) + op_s(m, 16, ndd)
+             ) :
+             (dead_d >= 0 && depth >= dead_d && is_open == 0) ? (
+               p64(le, 16, 1)
+             ) :
+             (is_ret != 0 && dead_d < 0) ? (
+               op_s(m, 16, depth)
+             ) :
+             (is_open != 0 && dead_d < 0) ? (
+               op_s(m, 32, depth + 1)
+             ) : 0 in
+    (idx + 1) + (_0 & 0)
+  );
+
+// Check whether line [lp..lp+ll) contains substring matching effectful op or `slice_`/`arena(`/`get(`/`set(`
+effect(mmap)
+fn op_has_eff_s(pos:int, _i:int, m:int) -> int =
+  let len = op_g(m, 104) in
+  (pos < 0 || pos >= len) ? pos : (
+    let p = op_g(m, 96) in
+    let rem = len - pos in
+    let hit =
+      (rem >= 6 && ub(p, pos) == 115 && ub(p, pos+1) == 108 && ub(p, pos+2) == 105 && ub(p, pos+3) == 99 && ub(p, pos+4) == 101 && ub(p, pos+5) == 95) ? 1 :
+      (rem >= 6 && ub(p, pos) == 97 && ub(p, pos+1) == 114 && ub(p, pos+2) == 101 && ub(p, pos+3) == 110 && ub(p, pos+4) == 97 && ub(p, pos+5) == 40) ? 1 :
+      (rem >= 4 && ub(p, pos) == 103 && ub(p, pos+1) == 101 && ub(p, pos+2) == 116 && ub(p, pos+3) == 40) ? 1 :
+      (rem >= 4 && ub(p, pos) == 115 && ub(p, pos+1) == 101 && ub(p, pos+2) == 116 && ub(p, pos+3) == 40) ? 1 :
+      0 in
+    (hit != 0) ? (0 - 1) : (pos + 1)
+  );
+
+effect(mmap)
+fn op_line_has_effect(m:int, lp:int, ll:int) -> int =
+  let _0 = op_s(m, 96, lp) + op_s(m, 104, ll) in
+  (iterate(op_has_eff_s, ll, _0 & 0, m) < 0) ? 1 : 0;
+
+// Parse `let <id>: <ty> = <rhs>;`
+// Sets st+112 = id_off_in_buf, st+120 = id_len, st+128 = rhs_off_in_buf, st+136 = rhs_len; returns 1 if matched
+effect(mmap)
+fn op_skip_id_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 104) in
+  (pos >= endp) ? pos : (
+    (op_is_id_c(ub(m + o_opt_buf(), pos)) != 0) ? (pos + 1) : pos
+  );
+
+effect(mmap)
+fn op_skip_ws_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 104) in
+  (pos >= endp) ? pos : (
+    (ub(m + o_opt_buf(), pos) == 32) ? (pos + 1) : pos
+  );
+
+effect(mmap)
+fn op_parse_let(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  let endp = lo + ll in
+  (ll < 12 || ub(bp, lo) != 108 || ub(bp, lo+1) != 101 || ub(bp, lo+2) != 116 || ub(bp, lo+3) != 32 ||
+   ub(bp, endp - 1) != 59) ? 0 : (
+    let _0 = op_s(m, 104, endp) in
+    let id_s = lo + 4 in
+    let id_e = iterate(op_skip_id_s, 64, id_s + (_0 & 0), m) in
+    (id_e <= id_s) ? 0 : (
+      let p1 = iterate(op_skip_ws_s, 8, id_e, m) in
+      (p1 >= endp || ub(bp, p1) != 58) ? 0 : (
+        let p2 = iterate(op_skip_ws_s, 8, p1 + 1, m) in
+        let ty_e = iterate(op_skip_id_s, 16, p2, m) in
+        let p3 = iterate(op_skip_ws_s, 8, ty_e, m) in
+        (p3 >= endp || ub(bp, p3) != 61) ? 0 : (
+          let rhs_s = iterate(op_skip_ws_s, 8, p3 + 1, m) in
+          let rhs_e = endp - 1 in
+          (rhs_e <= rhs_s) ? 0 : (
+            let _1 = op_s(m, 112, id_s) + op_s(m, 120, id_e - id_s) +
+                     op_s(m, 128, rhs_s) + op_s(m, 136, rhs_e - rhs_s) in
+            1 + (_1 & 0)
+          )
+        )
+      )
+    )
+  );
+
+// Check if rhs [ro..ro+rl) is a simple copy target (single identifier or int literal, no spaces/parens)
+effect(mmap)
+fn op_is_simple_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 144) in
+  (pos < 0 || pos >= endp) ? pos : (
+    let c = ub(m + o_opt_buf(), pos) in
+    (op_is_id_c(c) != 0 || c == 45) ? (pos + 1) : (0 - 1)
+  );
+
+effect(mmap)
+fn op_is_simple_atom(m:int, ro:int, rl:int) -> int =
+  (rl <= 0 || rl > 32) ? 0 : (
+    let _0 = op_s(m, 144, ro + rl) in
+    (iterate(op_is_simple_s, rl, ro + (_0 & 0), m) >= 0) ? 1 : 0
+  );
+
+// Search for whole-identifier [id_off..id_off+id_len) inside line [lo..lo+ll)
+effect(mmap)
+fn op_find_id_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 152) in
+  let id_len = op_g(m, 120) in
+  (pos < 0 || pos + id_len > endp) ? pos : (
+    let bp = m + o_opt_buf() in
+    let id_off = op_g(m, 112) in
+    let prev_ok = (pos == op_g(m, 160) || op_is_id_c(ub(bp, pos - 1)) == 0) ? 1 : 0 in
+    let next_ok = (pos + id_len == endp || op_is_id_c(ub(bp, pos + id_len)) == 0) ? 1 : 0 in
+    (prev_ok != 0 && next_ok != 0 && op_match_bytes(m, bp + pos, bp + id_off, id_len) != 0) ?
+      (0 - 1) : (pos + 1)
+  );
+
+effect(mmap)
+fn op_line_uses_id(m:int, lo:int, ll:int) -> int =
+  let _0 = op_s(m, 152, lo + ll) + op_s(m, 160, lo) in
+  (iterate(op_find_id_s, ll, lo + (_0 & 0), m) < 0) ? 1 : 0;
+
+// Check if any OTHER live line j != skip_idx uses id (st+112, st+120)
+effect(mmap)
+fn op_any_use_s(j:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (j < 0 || j >= n) ? j : (
+    let skip_i = op_g(m, 40) in
+    (j == skip_i) ? (j + 1) : (
+      let le = m + o_opt_ln() + j * 32 in
+      (g64(le, 16) != 0) ? (j + 1) : (
+        (op_line_uses_id(m, g64(le, 0), g64(le, 8)) != 0) ? (0 - 1) : (j + 1)
+      )
+    )
+  );
+
+// Pass B: pure unused temp/let DCE (any live `let <id>: <ty> = <pure>;` with 0 uses anywhere else)
+effect(mmap)
+fn op_dce_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0) ? (idx + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      let lp = m + o_opt_buf() + lo in
+      (op_line_has_effect(m, lp, ll) != 0) ? (idx + 1) : (
+        (op_parse_let(m, lo, ll) == 0) ? (idx + 1) : (
+          let _0 = op_s(m, 40, idx) in
+          let used = (iterate(op_any_use_s, n, _0 & 0, m) < 0) ? 1 : 0 in
+          let _1 = (used == 0) ? (p64(le, 16, 1) + op_s(m, 8, 1)) : 0 in
+          (idx + 1) + (_1 & 0)
+        )
+      )
+    )
+  );
+
+// Collect trivial `_tN` copy aliases into o_opt_cp()
+effect(mmap)
+fn op_is_tmp_off(m:int, off:int, len:int) -> int =
+  let p = m + o_opt_buf() + off in
+  (len >= 3 && ub(p, 0) == 95 && ub(p, 1) == 116 && is_digit(ub(p, 2)) != 0) ? 1 : 0;
+
+effect(mmap)
+fn op_cp_find_s(k:int, _i:int, m:int) -> int =
+  let cnt = op_g(m, 64) in
+  (k < 0 || k >= cnt) ? (0 - 1) : (
+    let ce = m + o_opt_cp() + k * 32 in
+    let dl = g64(ce, 8) in
+    let il = op_g(m, 176) in
+    (dl == il && op_match_bytes(m, m + o_opt_buf() + g64(ce, 0), m + o_opt_buf() + op_g(m, 168), dl) != 0) ?
+      k : (k + 1)
+  );
+
+effect(mmap)
+fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0) ? (idx + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      (op_parse_let(m, lo, ll) == 0) ? (idx + 1) : (
+        let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+        let rhs_o = op_g(m, 128) in let rhs_l = op_g(m, 136) in
+        let cnt = op_g(m, 64) in
+        (op_is_tmp_off(m, id_o, id_l) != 0 && op_is_simple_atom(m, rhs_o, rhs_l) != 0 && cnt < 250) ? (
+          let ce = m + o_opt_cp() + cnt * 32 in
+          let _0 = p64(ce, 0, id_o) + p64(ce, 8, id_l) + p64(ce, 16, rhs_o) + p64(ce, 24, rhs_l) in
+          let _1 = op_s(m, 64, cnt + 1) in
+          (idx + 1) + ((_0 + _1) & 0)
+        ) : (idx + 1)
+      )
+    )
+  );
+
+// Emit one line to m + o_out() replacing any trivial `_tN` alias in o_opt_cp()
+// (only after `let <id>: <ty> = ` or on non-let lines)
+effect(mmap)
+fn op_emit_line_cp_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 184) in
+  (pos < 0 || pos >= endp) ? endp : (
+    let bp = m + o_opt_buf() in
+    let c = ub(bp, pos) in
+    (op_is_id_c(c) == 0) ? (
+      let _0 = out_b(m, c) in
+      (pos + 1) + (_0 & 0)
+    ) : (
+      let _0 = op_s(m, 104, endp) in
+      let ie = iterate(op_skip_id_s, 64, pos + (_0 & 0), m) in
+      let il = ie - pos in
+      let _1 = op_s(m, 168, pos) + op_s(m, 176, il) in
+      let can_sub = (pos >= op_g(m, 192)) ? 1 : 0 in
+      let k = (can_sub != 0 && il >= 3 && ub(bp, pos) == 95 && ub(bp, pos+1) == 116) ?
+              iterate(op_cp_find_s, op_g(m, 64), _1 & 0, m) : (0 - 1) in
+      let _2 = (k >= 0 && k < op_g(m, 64)) ? (
+                 let ce = m + o_opt_cp() + k * 32 in
+                 out_slice(m, bp + g64(ce, 16), g64(ce, 24)) + op_s(m, 8, 1)
+               ) : out_slice(m, bp + pos, il) in
+      ie + (_2 & 0)
+    )
+  );
+
+effect(mmap)
+fn op_rebuild_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0) ? (idx + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      let sub_start = (op_parse_let(m, lo, ll) != 0) ? op_g(m, 128) : lo in
+      let _0 = op_s(m, 184, lo + ll) + op_s(m, 192, sub_start) in
+      let _1 = iterate(op_emit_line_cp_s, ll + 2, lo + (_0 & 0), m) in
+      let _2 = out_b(m, 10) in
+      (idx + 1) + ((_1 + _2) & 0)
+    )
+  );
+
+effect(mmap)
+fn opt_tir_round(m:int) -> int =
+  let blen = st_g(m, 16) in
+  (blen <= 0 || blen >= 520000) ? 0 : (
+    let _cp = copy_bytes(m, m + o_opt_buf(), m + o_out(), blen) in
+    let n = op_split_lines(m, blen + (_cp & 0)) in
+    let _s0 = op_s(m, 8, 0) + op_s(m, 16, 0 - 1) + op_s(m, 32, 0) + op_s(m, 64, 0) in
+    let _a = iterate(op_unreach_s, n, _s0 & 0, m) in
+    let _c = iterate(op_cp_collect_s, n, _a & 0, m) in
+    let _d = iterate(op_dce_s, n, _c & 0, m) in
+    let _rs = st_s(m, 16, 0) in
+    let _r = iterate(op_rebuild_s, n, (_d + _rs) & 0, m) in
+    op_g(m, 8) + (_r & 0)
+  );
+
+effect(mmap)
+fn opt_tir_round_s(cont:int, _i:int, m:int) -> int =
+  (cont == 0) ? 0 : opt_tir_round(m);
+
+effect(mmap)
+fn opt_tir_post(m:int) -> int =
+  (g64(m + o_opt_no(), 0) != 0) ? 0 : (
+    let _0 = iterate(opt_tir_round_s, 4, 1, m) in
+    0 + (_0 & 0)
+  );
+
+
 effect(openat, read, close, mmap)
 fn compile_file_v4(m:int, path_p:int) -> int =
   let rc1 = resolve_imports(m, path_p) in
   (rc1 != 0) ? rc1 : (
     let rc2 = expand_merged_to_src(m) in
-    (rc2 != 0) ? rc2 : lower_buf(m, p2_g(m, 64))
+    (rc2 != 0) ? rc2 : (
+      let rc3 = lower_buf(m, p2_g(m, 64)) in
+      (rc3 != 0) ? rc3 : opt_tir_post(m)
+    )
   );
 
 // === CLI helpers ===
