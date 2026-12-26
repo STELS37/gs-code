@@ -2723,6 +2723,108 @@ case "$CMD" in
     done
     exec "$_sb_runner" "$_sb_target" "$@"
     ;;
+  ci-graph)
+    # Canonical single-source CI check graph & incremental filter (ci/checks.tsv)
+    _cg_tsv="${GS_CI_TSV:-$ROOT/ci/checks.tsv}"
+    _cg_ci="$ROOT/ci/mandatory-checks.json"
+    _cg_ev="$ROOT/evolution/ci-mandatory-catalog.json"
+    _cg_mode="${1:-}"
+    [ -n "$_cg_mode" ] || { echo "Usage: gs ci-graph --check|--affected|--affected-ids|--run-affected [--dry-run]|--nightly|--nightly-ids|--stats [files...]" >&2; exit 2; }
+    shift || true
+    case "$_cg_mode" in
+      --check|--verify)
+        [ -f "$_cg_tsv" ] || { echo "CI_GRAPH_FAIL missing $_cg_tsv" >&2; exit 1; }
+        _cg_tmp="$(mktemp -d "${TMPDIR:-/tmp}/gs-ci-graph.XXXXXX")"
+        trap 'rm -rf "$_cg_tmp"' EXIT
+        awk -F'\t' '
+          NR == 1 { if ($0 != "#id\tcategory\ttool\tstatus\tsource\tinputs\tdepends_on\tcommand") { printf "CI_GRAPH_FAIL bad header\n" > "/dev/stderr"; exit 2 }; next }
+          $0 == "" { next }
+          NF != 8 { printf "CI_GRAPH_FAIL line %d cols=%d\n", NR, NF > "/dev/stderr"; exit 3 }
+          $1 == "" || seen[$1]++ { printf "CI_GRAPH_FAIL bad/dup id line %d\n", NR > "/dev/stderr"; exit 4 }
+          $6 == "" || $6 == "-" { printf "CI_GRAPH_FAIL empty inputs id=%s\n", $1 > "/dev/stderr"; exit 5 }
+          $8 == "" { printf "CI_GRAPH_FAIL empty command id=%s\n", $1 > "/dev/stderr"; exit 6 }
+          { n++ }
+          END { if (n < 1) exit 7; printf "%d\n", n }
+        ' "$_cg_tsv" > "$_cg_tmp/n"
+        awk -F'\t' 'NR > 1 && $0 != "" { print $1 }' "$_cg_tsv" | sort > "$_cg_tmp/tsv_ids"
+        _cg_drift=0
+        for _cf in "$_cg_ci" "$_cg_ev"; do
+          [ -f "$_cf" ] || continue
+          _cn="$(basename "$_cf")"
+          grep -E '^[[:space:]]{6}"id":[[:space:]]*"[^"]+"' "$_cf" | sed -E 's/.*"id":[[:space:]]*"([^"]+)".*/\1/' | sort > "$_cg_tmp/${_cn}.ids"
+          if ! cmp -s "$_cg_tmp/tsv_ids" "$_cg_tmp/${_cn}.ids"; then
+            echo "CI_GRAPH_DRIFT against $_cf" >&2
+            comm -3 "$_cg_tmp/tsv_ids" "$_cg_tmp/${_cn}.ids" | head -n 20 >&2
+            _cg_drift=1
+          fi
+        done
+        [ "$_cg_drift" -eq 0 ] || exit 10
+        echo "CI_GRAPH_OK checks=$(cat "$_cg_tmp/n") drift=0"
+        ;;
+      --affected|--affected-ids)
+        _cg_ids=0; [ "$_cg_mode" = "--affected-ids" ] && _cg_ids=1
+        _cg_tmp="$(mktemp -d "${TMPDIR:-/tmp}/gs-ci-graph-aff.XXXXXX")"
+        trap 'rm -rf "$_cg_tmp"' EXIT
+        if [ "$#" -gt 0 ]; then
+          for _f in "$@"; do [ -n "$_f" ] && printf '%s\n' "$_f"; done > "$_cg_tmp/ch"
+        else
+          cat > "$_cg_tmp/ch"
+        fi
+        awk -F'\t' -v ids_only="$_cg_ids" '
+          FILENAME == ARGV[1] { sub(/^\.\//, "", $0); if ($0 == "") next; ch[$0] = 1; nc++; if ($0 == "ci/checks.tsv" || $0 == "bootstrap/gs-seed.x86_64.elf") gall = 1; next }
+          FNR == 1 || $0 == "" || nc == 0 { next }
+          {
+            hit = gall ? 1 : 0
+            if (!hit && $5 != "" && $5 != "-" && ($5 in ch)) hit = 1
+            if (!hit && $6 != "" && $6 != "-") {
+              m = split($6, a, ",")
+              for (i = 1; i <= m; i++) {
+                p = a[i]; if (p == "") continue
+                if (p in ch) { hit = 1; break }
+                if (substr(p, length(p), 1) == "/") {
+                  for (cf in ch) if (index(cf, p) == 1) { hit = 1; break }
+                  if (hit) break
+                }
+              }
+            }
+            if (hit) { if (ids_only == 1) print $1; else print $0 }
+          }
+        ' "$_cg_tmp/ch" "$_cg_tsv"
+        ;;
+      --run-affected)
+        _cg_dry=0; [ "${1:-}" = "--dry-run" ] && { _cg_dry=1; shift; }
+        _cg_rtmp="$(mktemp -d "${TMPDIR:-/tmp}/gs-ci-graph-run.XXXXXX")"
+        trap 'rm -rf "$_cg_rtmp"' EXIT
+        sh "$0" ci-graph --affected "$@" > "$_cg_rtmp/rows"
+        _cg_tot="$(wc -l < "$_cg_rtmp/rows" | tr -d ' ')"
+        _cg_ok=0; _cg_bad=0
+        while IFS='	' read -r _cid _cat _tool _st _src _inp _dep _cmd; do
+          [ -n "$_cid" ] || continue
+          if [ "$_cg_dry" -eq 1 ]; then
+            printf '[DRY] %s (%s/%s)\n' "$_cid" "$_cat" "$_tool"
+            _cg_ok=$((_cg_ok + 1))
+          elif (cd "$ROOT" && sh -c "$_cmd"); then
+            _cg_ok=$((_cg_ok + 1))
+          else
+            echo "CI_GRAPH_CHECK_FAIL id=$_cid rc=$?" >&2
+            _cg_bad=$((_cg_bad + 1))
+          fi
+        done < "$_cg_rtmp/rows"
+        echo "CI_GRAPH_RUN affected=$_cg_tot pass=$_cg_ok fail=$_cg_bad dry_run=$_cg_dry"
+        [ "$_cg_bad" -eq 0 ]
+        ;;
+      --all|--nightly) awk -F'\t' 'NR > 1 && $0 != "" { print }' "$_cg_tsv" ;;
+      --all-ids|--nightly-ids) awk -F'\t' 'NR > 1 && $0 != "" { print $1 }' "$_cg_tsv" ;;
+      --stats)
+        awk -F'\t' '
+          NR == 1 || $0 == "" { next }
+          { t++; c[$2]++; tl[$3]++; m = split($6, a, ","); for (i = 1; i <= m; i++) if (a[i] != "" && a[i] != "-") u[a[i]] = 1 }
+          END { for (k in u) nu++; printf "checks=%d unique_inputs=%d\n", t, nu; printf "tools:"; for (k in tl) printf " %s=%d", k, tl[k]; printf "\n" }
+        ' "$_cg_tsv"
+        ;;
+      *) echo "Unknown ci-graph mode: $_cg_mode" >&2; exit 2 ;;
+    esac
+    ;;
   *)
     echo "Unknown command: $CMD" >&2
     usage >&2
