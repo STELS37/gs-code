@@ -457,19 +457,29 @@ def main():
         assert sh_w.returncode == 0 and sh_w.stdout == sh_s.stdout and sh_w.stderr == sh_s.stderr, (sh_w.returncode, sh_w.stdout, sh_s.stdout)
         passed += 1
 
-        # Check #25: std/phase24_http_kv_gate.gs 2-run deterministic zero-libc ELF compile + 248/248 smoke (env -i PATH="")
+        # Check #25 & #26: parallel 2-run deterministic compiles for phase24_http_kv_gate.gs (248/248) & verify_dns_tls_gate.gs (env -i PATH="")
+        from concurrent.futures import ThreadPoolExecutor as _TPE
         p24_src = os.path.join(repo_root, "std", "phase24_http_kv_gate.gs")
-        assert os.path.isfile(p24_src), p24_src
-        p24_shas = []
-        p24_elf = os.path.join(tmp, "p24_1.elf")
-        for ri in (1, 2):
-            po = os.path.join(tmp, f"p24_{ri}.elf")
-            pc = subprocess.run([DRIVER, "--det-compile", p24_src, po, "--no-isolate", "--regions", "1", "--scalars", "0", "--geo", "8192,0,0", "--region-result"], cwd=repo_root, env=empty_env, capture_output=True, text=True)
-            assert pc.returncode == 0, (ri, pc.returncode, pc.stderr, pc.stdout)
+        dt_src = os.path.join(repo_root, "std", "verify_dns_tls_gate.gs")
+        assert os.path.isfile(p24_src) and os.path.isfile(dt_src), (p24_src, dt_src)
+        def _det_job(spec):
+            key, src, extra, outp = spec
+            pc = subprocess.run([DRIVER, "--det-compile", src, outp, "--no-isolate"] + extra, cwd=repo_root, env=empty_env, capture_output=True, text=True)
+            assert pc.returncode == 0, (key, pc.returncode, pc.stderr, pc.stdout)
             pj = json.loads(pc.stdout.strip().splitlines()[-1])
-            assert pj.get("status") == "PASS" and pj.get("det") == 1 and pj.get("zero_libc") == 1, pj
-            p24_shas.append(pj["sha256"])
-        assert p24_shas[0] == p24_shas[1], p24_shas
+            assert pj.get("status") == "PASS" and pj.get("det") == 1 and pj.get("zero_libc") == 1, (key, pj)
+            return key, pj["sha256"], outp
+        jobs = [
+            ("p24_1", p24_src, ["--regions", "1", "--scalars", "0", "--geo", "8192,0,0", "--region-result"], os.path.join(tmp, "p24_1.elf")),
+            ("p24_2", p24_src, ["--regions", "1", "--scalars", "0", "--geo", "8192,0,0", "--region-result"], os.path.join(tmp, "p24_2.elf")),
+            ("dt_1", dt_src, ["--regions", "0", "--scalars", "0"], os.path.join(tmp, "dt_1.elf")),
+            ("dt_2", dt_src, ["--regions", "0", "--scalars", "0"], os.path.join(tmp, "dt_2.elf")),
+        ]
+        with _TPE(max_workers=4) as _ex25:
+            jres = {k: (sha, outp) for k, sha, outp in _ex25.map(_det_job, jobs)}
+        assert jres["p24_1"][0] == jres["p24_2"][0], jres
+        assert jres["dt_1"][0] == jres["dt_2"][0], jres
+        p24_elf = jres["p24_1"][1]
         os.chmod(p24_elf, 0o755)
         n_w = 8192
         pr = subprocess.run([p24_elf], input=struct.pack("<Q", n_w) + bytes(n_w * 4), env={}, capture_output=True, check=True)
@@ -477,8 +487,33 @@ def main():
         pt = struct.unpack_from(f"<{n_w}i", pr.stdout, 0)[7936:7944]
         assert pt[0] == 1 and pt[1] == pt[2] and pt[2] >= 248 and pt[3] == 0 and pt[4] == 1 and pt[5] == 1 and pt[6] == 1 and pt[7] == 1345467463, pt
         passed += 1
+        dt_elf = jres["dt_1"][1]
+        os.chmod(dt_elf, 0o755)
+        dr2 = subprocess.run([dt_elf], input=bytes(8), env={}, capture_output=True)
+        assert dr2.returncode == 0, (dr2.returncode, dr2.stderr)
+        passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/25 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #27: receipts-verify-all --json & pins-list --json on isolated empty/tampered dirs (env -i PATH="")
+        rcpt_empty = os.path.join(tmp, "rcpt_empty")
+        rcpt_bad = os.path.join(tmp, "rcpt_bad")
+        os.makedirs(rcpt_empty, exist_ok=True)
+        os.makedirs(rcpt_bad, exist_ok=True)
+        open(os.path.join(rcpt_bad, "receipts.jsonl"), "w", encoding="utf-8").write("not-valid-json\n")
+        rva_ok = subprocess.run([DRIVER, "receipts-verify-all", rcpt_empty, "--json"], cwd=rcpt_empty, env=empty_env, capture_output=True, text=True)
+        assert rva_ok.returncode == 0, (rva_ok.returncode, rva_ok.stdout, rva_ok.stderr)
+        rvaj = json.loads(rva_ok.stdout.strip())
+        assert rvaj.get("status") == "PASS" and rvaj.get("total") == 0 and rvaj.get("pass") == 0 and rvaj.get("fail") == 0, rvaj
+        pl_ok = subprocess.run([DRIVER, "pins-list", "--json"], cwd=rcpt_empty, env=empty_env, capture_output=True, text=True)
+        assert pl_ok.returncode == 0, (pl_ok.returncode, pl_ok.stdout, pl_ok.stderr)
+        plj = json.loads(pl_ok.stdout.strip())
+        assert plj.get("status") == "OK" and plj.get("total") == 0 and plj.get("live") == 0 and plj.get("missing") == 0, plj
+        rva_bad = subprocess.run([DRIVER, "receipts-verify-all", rcpt_bad, "--json"], cwd=rcpt_bad, env=empty_env, capture_output=True, text=True)
+        assert rva_bad.returncode != 0, (rva_bad.returncode, rva_bad.stdout, rva_bad.stderr)
+        rvab = json.loads(rva_bad.stdout.strip())
+        assert rvab.get("status") == "FAIL" and rvab.get("code") == "RECEIPTS_VERIFY_ALL_FAIL" and rvab.get("total") == 1 and rvab.get("fail") == 1, rvab
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/27 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
