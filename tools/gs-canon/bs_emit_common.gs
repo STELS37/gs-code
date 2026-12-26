@@ -301,3 +301,25 @@ fn bs_compile_one(mem:int, m:int, src_path:int) -> int =
     )
   );
 
+
+fn a64_str64_imm(rt:int, rn:int, imm:int) -> int = 4177526784 | ((imm >> 3) << 10) | (rn << 5) | rt;
+
+fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd;
+
+fn bs_common_main(argc:int) -> int =
+  let _a = argc & 0 in let mem = sys_mmap_rw(36864) in
+  (mem <= 0) ? sys_exit(11) : (
+    let bcnt = bs_read_auto_bpf(mem + 32768) in
+    (bcnt != 208) ? sys_exit(39) : (
+    let e0 = bs_compile_one(mem + (_a & 0), 0, bs_src_m0(mem + 12032)) in
+    (e0 != 0) ? sys_exit(e0) : (
+      let e1 = bs_compile_one(mem, 1, bs_src_m1(mem + 12096)) in
+      (e1 != 0) ? sys_exit(e1) : (
+        let e2 = bs_compile_one(mem, 2, bs_src_m2(mem + 12160)) in
+        (e2 != 0) ? sys_exit(e2) : (
+          let _w0 = bs_print_ok(mem + 12800) in sys_exit((_w0 == 10) ? 0 : 24)
+        )
+      )
+    )
+    )
+  );

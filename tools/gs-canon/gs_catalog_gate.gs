@@ -15,9 +15,6 @@ import "gs_ob_common.gs"
 //   check <catalog_path> [root_dir] (validates catalog file against root_dir)
 //   (no args)                       (validates ci/checks.tsv against .)
 
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
-fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 fn ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
@@ -30,9 +27,6 @@ fn ob_put(st:int, b:int) -> int =
 
 
 effect(write)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 effect(openat, read, close)
 fn read_loop_step(acc:int, i:int, st:int) -> int =

@@ -22,13 +22,8 @@ import "std/slice.gs"
 //   check-file <target> <file.gs>
 //   check-projects <gs.projects.jsonl>
 
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
 fn sset(st:int, idx:int, v:int) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));
 
-fn parse_uint_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc :
-  let c = ub(p, i) in
-  (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);
 
 fn parse_uint(p:int) -> int =
   let r = iterate(parse_uint_step, 10, 0, p) in
@@ -45,9 +40,6 @@ fn ob_put(st:int, b:int) -> int =
 
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // Target capability matrix (fail-closed: unknown target returns -1)
 // x86_64-linux : 1|2|4|8|16|32|64|128 = 255 (headless full Linux zero-libc)
@@ -373,7 +365,6 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(o3) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_check_file(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 102 ? 1 : 0;
 fn is_check_cap(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
 fn is_check_projects(p:int) -> int = ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 112 ? 1 : 0;

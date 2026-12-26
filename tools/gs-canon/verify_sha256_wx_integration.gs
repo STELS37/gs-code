@@ -1,3 +1,4 @@
+import "gs_verify_bin_common.gs"
 // tools/gs-canon/verify_sha256_wx_integration.gs
 // Isolated zero-libc pure-GS static W^X & ABI integration gate.
 // Verifies (without touching gs_driver_p3.c, S1-S5, CI catalogs, or tools/gs-symbol-store/):
@@ -10,38 +11,15 @@
 //
 // Zero libc, zero external tools, deterministic under env -i PATH="".
 
-fn has_byte_step(acc:int, k:int, buf:int, pos:int, pat:int) -> int =
-  acc == 0 ? 0 :
-  buf_byte(buf, pos + k) == buf_byte(pat, k) ? 1 : 0;
 
-fn find_seq_step(acc:int, i:int, buf:int, blen:int, pat:int, plen:int) -> int =
-  acc != 0 ? acc :
-  i + plen > blen ? 0 :
-  iterate(has_byte_step, plen, 1, buf, i, pat) != 0 ? 1 : 0;
 
-fn find_seq(buf:int, blen:int, pat:int, plen:int) -> int =
-  plen <= 0 ? 1 :
-  blen < plen ? 0 :
-  iterate(find_seq_step, blen - plen + 1, 0, buf, blen, pat, plen);
 
 effect(mmap)
-fn p1(b:int, o:int, c0:int) -> int =
-  let _0 = buf_set_byte(b, o, c0) in o + 1 + (_0 & 0);
 effect(mmap)
-fn p2(b:int, o:int, c0:int, c1:int) -> int = p1(b, p1(b, o, c0), c1);
 effect(mmap)
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int = p2(b, p2(b, o, c0, c1), c2, c3);
 effect(mmap)
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(fs_ro, mmap)
-fn load_file(path_buf:int, out_buf:int, cap:int) -> int =
-  let fd = sys_openat(-100, path_buf, 0, 0) in
-  fd < 0 ? -1 :
-  let n = sys_read(fd, out_buf, cap) in
-  let _c = sys_close(fd) in
-  n + (_c & 0);
 
 effect(mmap)
 fn chk_has(buf:int, blen:int, pat:int, plen:int) -> int =

@@ -224,3 +224,40 @@ fn s_m1(st:int) -> int =
 fn zero_frame_it(acc:int, i:int, st:int) -> int =
   let w = fw_set(st, i, 0) in
   acc + (w & 0);
+
+fn s_compiler(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 98, 111, 111, 116) in
+  let p = bp_put4(p, 115, 116, 114, 97) in
+  let p = bp_put4(p, 112, 47, 103, 115) in
+  let p = bp_put4(p, 45, 115, 101, 101) in
+  let p = bp_put4(p, 100, 46, 120, 56) in
+  let p = bp_put4(p, 54, 95, 54, 52) in
+  let p = bp_put4(p, 46, 101, 108, 102) in
+  pool_end(p);
+
+fn pool_begin(st:int) -> int =
+  let cur = rd_u64_le(st, 0) in
+  let cur2 = cur < 4096 ? 4096 : cur in
+  let cur3 = cur2 > 56000 ? 4096 : cur2 in
+  let a = wr_u64_le(st, 24, cur3) in
+  bp_set(st + (a & 0), st + cur3, 0);
+
+fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
+  let a = wr_u64_le(st, 32, buf1) in
+  let b = wr_u64_le(st, 40, buf2) in
+  let c = wr_u64_le(st, 48, 1) in
+  let r = iterate(buf_eq_it, len, 0, st + ((a + b + c) & 0)) in
+  rd_u64_le(st + (r & 0), 48);
+
+fn wr_u64_le(base:int, off:int, v:int) -> int =
+  let a = wr_u32_le(base, off, v) in
+  let b = wr_u32_le(base, off + 4, v >> 32) in
+  (a + b) & 0;
+
+fn s_0(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put(p, 48) in
+  pool_end(p);
+
+fn s_nl(st:int) -> int = pool_end(bp_put(pool_begin(st), 10));

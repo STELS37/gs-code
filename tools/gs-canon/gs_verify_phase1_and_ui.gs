@@ -41,12 +41,6 @@ effect(mmap)
 
 effect(mmap)
 
-fn pool_begin(st:int) -> int =
-  let cur = rd_u64_le(st, 0) in
-  let cur2 = cur < 4096 ? 4096 : cur in
-  let cur3 = cur2 > 56000 ? 4096 : cur2 in
-  let a = wr_u64_le(st, 24, cur3) in
-  bp_set(st + (a & 0), st + cur3, 0);
 
 
 
@@ -118,10 +112,6 @@ fn s_flag_noiso(st:int) -> int =
 
 
 
-fn s_0(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put(p, 48) in
-  pool_end(p);
 
 fn s_ir_core(st:int) -> int =
   let p = pool_begin(st) in

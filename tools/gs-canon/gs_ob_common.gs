@@ -32,3 +32,27 @@ fn ob_put_int(st:int, v:int) -> int =
   let cnt = sget(s1 + (r0 & 0), 1) in
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
+
+fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+
+fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
+
+fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
+
+fn ob_flush(st:int) -> int =
+  let n = sget(st, 0) in
+  n <= 0 ? 0 : sys_write(1, st + 1024, n);
+
+fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
+
+fn cstrlen_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc : (ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
+
+fn cstrlen(p:int) -> int =
+  let r = iterate(cstrlen_step, 512, 0, p) in
+  r < 0 ? (0 - r - 1) : r;
+
+fn parse_uint_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc :
+  let c = ub(p, i) in
+  (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);

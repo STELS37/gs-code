@@ -11,9 +11,6 @@ import "gs_ob_common.gs"
 //   add-idea <jsonl_path> <id> <next_step> <ver>  (fail-closed dup-id check + append v2 idea)
 
 import "std/slice.gs"
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
-fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 // Memory layout inside mmap region (2228224 bytes):
 //   st + 0 .. 511       : 64 i64 slots
@@ -91,9 +88,6 @@ fn ob_put_cstr(st:int, ptr:int) -> int =
   s0 + (r & 0);
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // Read file into st + 65536 (max 1048576 B). Slots: 2=fd, 3=eof
 effect(read, mmap)
@@ -930,7 +924,6 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(ob) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_check(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 ? 1 : 0;
 fn is_next(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 120 ? 1 : 0;
 fn is_claim(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 ? 1 : 0;

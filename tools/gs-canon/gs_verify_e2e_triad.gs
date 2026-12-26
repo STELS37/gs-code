@@ -41,10 +41,6 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
-fn wr_u64_le(base:int, off:int, v:int) -> int =
-  let a = wr_u32_le(base, off, v) in
-  let b = wr_u32_le(base, off + 4, v >> 32) in
-  (a + b) & 0;
 
 effect(mmap)
 
@@ -103,16 +99,6 @@ effect(write, mmap)
 
 // --- Static string builders ---
 effect(mmap)
-fn s_compiler(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 98, 111, 111, 116) in
-  let p = bp_put4(p, 115, 116, 114, 97) in
-  let p = bp_put4(p, 112, 47, 103, 115) in
-  let p = bp_put4(p, 45, 115, 101, 101) in
-  let p = bp_put4(p, 100, 46, 120, 56) in
-  let p = bp_put4(p, 54, 95, 54, 52) in
-  let p = bp_put4(p, 46, 101, 108, 102) in
-  pool_end(p);
 
 effect(mmap)
 fn s_verifier_gs(st:int) -> int =
@@ -302,7 +288,6 @@ fn s_kv_act(st:int) -> int =
   pool_end(p);
 
 effect(mmap)
-fn s_nl(st:int) -> int = pool_end(bp_put(pool_begin(st), 10));
 
 // --- File helpers ---
 effect(openat, read, close)
@@ -318,12 +303,6 @@ effect(openat, read, close)
 effect(mmap)
 
 effect(mmap)
-fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
-  let a = wr_u64_le(st, 32, buf1) in
-  let b = wr_u64_le(st, 40, buf2) in
-  let c = wr_u64_le(st, 48, 1) in
-  let r = iterate(buf_eq_it, len, 0, st + ((a + b + c) & 0)) in
-  rd_u64_le(st + (r & 0), 48);
 
 // --- Zero-libc ELF64 header validator ---
 effect(mmap)

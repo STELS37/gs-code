@@ -14,21 +14,12 @@ import "gs_ob_common.gs"
 //   verify <src.gs> [seed]                          (1-cmd lint + 2x det build + zero-libc + selftest + cleanup)
 //   verify-lock <repo_root> [--mode=fast|full]      (single-call CI/pre-commit lock verifier)
 
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
-fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
-fn cstrlen_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
 
 fn cstrlen(p:int) -> int =
   let r = iterate(cstrlen_step, 4096, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
-fn parse_uint_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc :
-  let c = ub(p, i) in
-  (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);
 
 fn parse_uint(p:int) -> int =
   let r = iterate(parse_uint_step, 10, 0, p) in
@@ -796,7 +787,6 @@ fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 // CLI dispatch helpers
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_audit_tmp(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109 ? 1 : 0;
 fn is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114 ? 1 : 0;
 fn is_lint(p:int) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;

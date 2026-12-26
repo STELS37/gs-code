@@ -48,12 +48,10 @@ fn bs_oracle_hstep(st:int, _i:int, ctx:int) -> int =
 // Fail-closed consumer of canonical auto-BPF stream from
 // tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=6 var=4, mask=7, 104 B/arch).
 
-fn a64_str64_imm(rt:int, rn:int, imm:int) -> int = 4177526784 | ((imm >> 3) << 10) | (rn << 5) | rt;
 
 // ELF64 header helper
 
 // AArch64 encoding helpers
-fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd;
 
 // Consumer 2: IR -> AArch64 ELF64 (reads basis, prime, cap from IR!)
 
@@ -472,20 +470,4 @@ effect(mmap,write) fn bs_print_ok(out:int) -> int =
 
 
 effect(mmap,openat,read,write,fsync,close,exit_group)
-fn main(argc:int) -> int =
-  let _a = argc & 0 in let mem = sys_mmap_rw(36864) in
-  (mem <= 0) ? sys_exit(11) : (
-    let bcnt = bs_read_auto_bpf(mem + 32768) in
-    (bcnt != 208) ? sys_exit(39) : (
-    let e0 = bs_compile_one(mem + (_a & 0), 0, bs_src_m0(mem + 12032)) in
-    (e0 != 0) ? sys_exit(e0) : (
-      let e1 = bs_compile_one(mem, 1, bs_src_m1(mem + 12096)) in
-      (e1 != 0) ? sys_exit(e1) : (
-        let e2 = bs_compile_one(mem, 2, bs_src_m2(mem + 12160)) in
-        (e2 != 0) ? sys_exit(e2) : (
-          let _w0 = bs_print_ok(mem + 12800) in sys_exit((_w0 == 10) ? 0 : 24)
-        )
-      )
-    )
-    )
-  );
+fn main(argc:int) -> int = bs_common_main(argc);

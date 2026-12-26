@@ -28,9 +28,6 @@ import "std/slice.gs"
 //   203 RC_IO
 
 
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
-fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 fn aget(st:int, base_off:int, idx:int) -> int = bslice_get_u64_le(st, base_off + idx * 8);
 fn aset(st:int, base_off:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);
 
@@ -68,9 +65,6 @@ fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
 
 
 effect(write, mem)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // File reader into st + 65536 (up to 524288 B)
 effect(read, mem)

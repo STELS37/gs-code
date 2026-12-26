@@ -8,15 +8,7 @@ import "gs_ob_common.gs"
 //   scan <symbol> <file1.gs> [file2.gs ...]
 
 import "std/slice.gs"
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
-fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
-fn cstrlen_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
-fn cstrlen(p:int) -> int =
-  let r = iterate(cstrlen_step, 512, 0, p) in
-  r < 0 ? (0 - r - 1) : r;
 
 fn is_ident(c:int) -> int =
   (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
@@ -42,9 +34,6 @@ fn ob_put_cstr(st:int, p:int) -> int =
 
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // Read file into st + 65536 (up to 524288 B)
 effect(read, mmap)
@@ -155,7 +144,6 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(ob) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_scan(p:int) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;
 
 fn is_list_domains(p:int) -> int =

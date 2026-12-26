@@ -15,9 +15,7 @@ import "std/slice.gs"
 // Exit codes: 0=OK, 1=IO/usage, 2=dup_id, 3=dup_path, 4=bad_sum, 5=dup_sum, 6=bad_cols, 7=missing_file, 8=sha_mismatch
 
 effect(mmap)
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
 effect(mmap)
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 
 // Uses selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep.
 fn s256_reset_h(c:int) -> int =
@@ -80,9 +78,6 @@ fn ob_put(st:int, b:int) -> int =
 
 
 effect(write, mem)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // Read file into st + sget(st, 22) (max sget(st, 30) bytes)
 effect(read, mem)
@@ -104,11 +99,6 @@ fn read_file(st:int, path:int, dst_off:int, cap:int) -> int =
   let cl = sys_close(fd + (n & 0)) in
   n + (cl & 0);
 
-fn cstrlen_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
-fn cstrlen(p:int) -> int =
-  let r = iterate(cstrlen_step, 512, 0, p) in
-  r < 0 ? (0 - r - 1) : r;
 
 fn last_slash_step(acc:int, i:int, st:int) -> int =
   ub(sget(st, 25), i) == 47 ? (i + 1) : acc;

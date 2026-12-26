@@ -1,42 +1,20 @@
+import "gs_verify_bin_common.gs"
 // tools/gs-canon/verify_x86_crypto_parity.gs — Pure-GS zero-libc contract & parity gate
 // Verifies src/selfhost/x86-crypto.gs (SHA-NI, AES-NI, AES-GCM templates, CPUID probes,
 // fallback restore jump, 6 pinned SHA-256 identity contracts) and
 // pure-GS std/sha256_fast_stream.gs + std/crypto_aead_hash.gs (ASM_S=0, zero asm).
 // Zero libc, zero external tools, deterministic under env -i PATH="".
 
-fn has_byte_step(acc:int, k:int, buf:int, pos:int, pat:int) -> int =
-  acc == 0 ? 0 :
-  buf_byte(buf, pos + k) == buf_byte(pat, k) ? 1 : 0;
 
-fn find_seq_step(acc:int, i:int, buf:int, blen:int, pat:int, plen:int) -> int =
-  acc != 0 ? acc :
-  i + plen > blen ? 0 :
-  iterate(has_byte_step, plen, 1, buf, i, pat) != 0 ? 1 : 0;
 
-fn find_seq(buf:int, blen:int, pat:int, plen:int) -> int =
-  plen <= 0 ? 1 :
-  blen < plen ? 0 :
-  iterate(find_seq_step, blen - plen + 1, 0, buf, blen, pat, plen);
 
 effect(mmap)
-fn p1(b:int, o:int, c0:int) -> int =
-  let _0 = buf_set_byte(b, o, c0) in o + 1 + (_0 & 0);
 
 effect(mmap)
-fn p2(b:int, o:int, c0:int, c1:int) -> int = p1(b, p1(b, o, c0), c1);
 effect(mmap)
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int = p2(b, p2(b, o, c0, c1), c2, c3);
 effect(mmap)
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(fs_ro, mmap)
-fn load_file(path_buf:int, out_buf:int, cap:int) -> int =
-  let fd = sys_openat(-100, path_buf, 0, 0) in
-  fd < 0 ? -1 :
-  let n = sys_read(fd, out_buf, cap) in
-  let _c = sys_close(fd) in
-  n + (_c & 0);
 
 effect(mmap)
 fn check_ok(buf:int, blen:int, pat:int, plen:int, bit:int, fail_mask:int) -> int =

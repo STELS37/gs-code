@@ -1,3 +1,4 @@
+import "gs_verify_bin_common.gs"
 // tools/gs-canon/sha256_fastpath_gate.gs
 // Isolated zero-libc pure-GS SHA-256 fast-path ABI dispatcher & live verification gate.
 // Strictly implements docs/CRYPTO_FASTPATH_ABI.md without touching gs_driver_p3.c,
@@ -36,15 +37,9 @@ fn backend_rt_asm() -> int = 1;
 fn backend_shani() -> int = 2;
 
 effect(mmap)
-fn p1(b:int, o:int, c0:int) -> int =
-  let _0 = buf_set_byte(b, o, c0) in o + 1 + (_0 & 0);
 effect(mmap)
-fn p2(b:int, o:int, c0:int, c1:int) -> int = p1(b, p1(b, o, c0), c1);
 effect(mmap)
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int = p2(b, p2(b, o, c0, c1), c2, c3);
 effect(mmap)
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
@@ -182,19 +177,8 @@ fn gs_sha256_select_backend(caps:int) -> int =
   backend_pure_gs();
 
 // Substring scanner for /proc/cpuinfo "sha_ni"
-fn has_byte_step(acc:int, k:int, buf:int, pos:int, pat:int) -> int =
-  acc == 0 ? 0 :
-  buf_byte(buf, pos + k) == buf_byte(pat, k) ? 1 : 0;
 
-fn find_seq_step(acc:int, i:int, buf:int, blen:int, pat:int, plen:int) -> int =
-  acc != 0 ? acc :
-  i + plen > blen ? 0 :
-  iterate(has_byte_step, plen, 1, buf, i, pat) != 0 ? 1 : 0;
 
-fn find_seq(buf:int, blen:int, pat:int, plen:int) -> int =
-  plen <= 0 ? 1 :
-  blen < plen ? 0 :
-  iterate(find_seq_step, blen - plen + 1, 0, buf, blen, pat, plen);
 
 // === Public ABI: gs_sha256_caps (live Linux x86_64 probe via /proc/cpuinfo) ===
 effect(fs_ro, mmap)

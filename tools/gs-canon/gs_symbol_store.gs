@@ -10,8 +10,6 @@ import "gs_ob_common.gs"
 import "std/slice.gs"
 fn rd32_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 
 fn ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
@@ -20,9 +18,6 @@ fn ob_put(st:int, b:int) -> int =
   sset(st + (u & 0), 0, n + 1);
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // ---- Canonical std/symbol_store.gs kernel ----
 fn ss_norm_hash(x:int) -> int =
