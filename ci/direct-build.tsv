@@ -296,3 +296,20 @@
 .gs-cache/cas/de3_manager_project_namespace_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_manager_project_namespace_guard.gs	.gs-cache/cas/de3_manager_project_namespace_guard.elf	--cli
 .gs-cache/cas/de3_logistics_browser_topology_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_browser_topology_guard.gs	.gs-cache/cas/de3_logistics_browser_topology_guard.elf	--cli
 .gs-cache/cas/de3_office_model_telemetry_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_model_telemetry_guard.gs	.gs-cache/cas/de3_office_model_telemetry_guard.elf	--cli
+.gs-cache/cas/gs_runner.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner.gs	.gs-cache/cas/gs_runner.elf	--cli
+.gs-cache/cas/de2_infra_ops_gs_gate.elf	default	0	@GS_SEED@	--det-compile	integration/de2-infra-ops/de2_infra_ops_gs_gate.gs	.gs-cache/cas/de2_infra_ops_gs_gate.elf	--cli
+.gs-cache/cas/ru1_wg_mesh_preflight.elf	default	0	@GS_SEED@	--det-compile	integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs	.gs-cache/cas/ru1_wg_mesh_preflight.elf	--cli
+.gs-cache/cas/ru2_wg_mesh_preflight.elf	default	0	@GS_SEED@	--det-compile	integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs	.gs-cache/cas/ru2_wg_mesh_preflight.elf	--cli
+.gs-cache/cas/ippool_gs_guard.elf	default	0	@GS_SEED@	--det-compile	integration/de2-ippool-guard/ippool_gs_guard.gs	.gs-cache/cas/ippool_gs_guard.elf	--cli
+.gs-cache/cas/de2_live_services_gs_gate.elf	default	0	@GS_SEED@	--det-compile	integration/de2-live-services/de2_live_services_gs_gate.gs	.gs-cache/cas/de2_live_services_gs_gate.elf	--cli
+.gs-cache/cas/myvpn_quic_kernel_check.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-quic-kernel-check/myvpn_quic_kernel_check.gs	.gs-cache/cas/myvpn_quic_kernel_check.elf	--cli
+.gs-cache/cas/vpn_pool_clean_legacy_tmp.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs	.gs-cache/cas/vpn_pool_clean_legacy_tmp.elf	--cli
+.gs-cache/cas/myvpn_check_retention_freshness.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_check_retention_freshness.gs	.gs-cache/cas/myvpn_check_retention_freshness.elf	--cli
+.gs-cache/cas/mcp_bg_gc_launcher.elf	default	0	@GS_SEED@	--det-compile	integration/mcp-bg-gc-launcher/mcp_bg_gc_launcher.gs	.gs-cache/cas/mcp_bg_gc_launcher.elf	--cli
+.gs-cache/cas/myvpn_wg0_presence_recovery.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-wg0-presence-recovery/myvpn_wg0_presence_recovery.gs	.gs-cache/cas/myvpn_wg0_presence_recovery.elf	--cli
+.gs-cache/cas/gs_wg_keepalive_run.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/gs_wg_keepalive_run.gs	.gs-cache/cas/gs_wg_keepalive_run.elf	--cli
+.gs-cache/cas/xray_socks_pool_verify.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/xray_socks_pool_verify.gs	.gs-cache/cas/xray_socks_pool_verify.elf	--cli
+.gs-cache/cas/myvpn_d3_raw_owner_guard.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_d3_raw_owner_guard.gs	.gs-cache/cas/myvpn_d3_raw_owner_guard.elf
+.gs-cache/cas/myvpn_retention_rollback_rotate.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_retention_rollback_rotate.gs	.gs-cache/cas/myvpn_retention_rollback_rotate.elf
+.gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_hard_boundary_promoter_guard.gs	.gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	--cli
+.gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs	.gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	--cli

@@ -263,3 +263,20 @@ de3-logistics-business-inbox-guard-selftest	default	0	.gs-cache/cas/de3_logistic
 de3-manager-project-namespace-guard-selftest	default	0	.gs-cache/cas/de3_manager_project_namespace_guard.elf	--selftest
 de3-logistics-browser-topology-guard-selftest	default	0	.gs-cache/cas/de3_logistics_browser_topology_guard.elf	--selftest
 de3-office-model-telemetry-guard-selftest	default	0	.gs-cache/cas/de3_office_model_telemetry_guard.elf	--selftest
+gs-unit-drift-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_UNIT_DRIFT_SELFTEST=PASS	.gs-cache/cas/gs_unit_drift.elf	--selftest
+de2-infra-ops-gs-gate-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	selftest=PASS targets=8	.gs-cache/cas/de2_infra_ops_gs_gate.elf	--selftest
+ru1-wg-mesh-preflight-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	selftest=PASS o_nofollow=0400000 env=empty mrc=0	.gs-cache/cas/ru1_wg_mesh_preflight.elf	--selftest
+ru2-wg-mesh-preflight-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	RU2_WG_MESH_PREFLIGHT_SELFTEST=OK o_nofollow=0400000 env=empty	.gs-cache/cas/ru2_wg_mesh_preflight.elf	--selftest
+de2-ippool-gs-guard-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	IPPOOL_GS_GUARD selftest=PASS	.gs-cache/cas/ippool_gs_guard.elf	--selftest
+de2-live-services-gs-gate-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	selftest=PASS targets=8	.gs-cache/cas/de2_live_services_gs_gate.elf	--selftest
+myvpn-quic-kernel-check-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	QUIC_KERNEL_CHECK_SELFTEST=PASS 8/8	.gs-cache/cas/myvpn_quic_kernel_check.elf	--selftest
+vpn-pool-clean-legacy-tmp-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	VPN_POOL_CLEAN_SELFTEST=PASS 10/10	.gs-cache/cas/vpn_pool_clean_legacy_tmp.elf	--selftest
+myvpn-check-retention-freshness-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MYVPN_RETENTION_FRESHNESS_SELFTEST=PASS 8/8	.gs-cache/cas/myvpn_check_retention_freshness.elf	--selftest
+mcp-bg-gc-launcher-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MCP_BG_GC_LAUNCHER_SELFTEST_OK checks=6	.gs-cache/cas/mcp_bg_gc_launcher.elf	--selftest
+myvpn-wg0-presence-recovery-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	WG0_PRESENCE_SELFTEST=PASS 8/8	.gs-cache/cas/myvpn_wg0_presence_recovery.elf	--selftest
+gs-wg-keepalive-run-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_WG_KEEPALIVE_RUN_SELFTEST=PASS 6/6	.gs-cache/cas/gs_wg_keepalive_run.elf	--selftest
+xray-socks-pool-verify-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	XRAY_SOCKS_POOL_VERIFY_SELFTEST=PASS 6/6	.gs-cache/cas/xray_socks_pool_verify.elf	--selftest
+myvpn-d3-raw-owner-guard-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MYVPN_D3_RAW_OWNER_GUARD_SELFTEST=PASS 6/6	.gs-cache/cas/myvpn_d3_raw_owner_guard.elf	--selftest
+myvpn-retention-rollback-rotate-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MYVPN_RETENTION_ROTATE_SELFTEST=PASS 5/5	.gs-cache/cas/myvpn_retention_rollback_rotate.elf	--selftest
+de3-office-hard-boundary-promoter-guard-selftest	default	0	.gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	--selftest
+de3-office-logistics-runtime-sweeper-guard-selftest	default	0	.gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	--selftest
