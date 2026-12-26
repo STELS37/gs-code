@@ -3696,7 +3696,7 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_pread64"))       return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_pwrite64"))      return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_pipe"))          return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_getdents64"))    return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_getdents64"))    { g_ef_saw_getdents64 = 1; return EF_FS_RO | EF_FS_RW; }
     if (ef_span_eq(buf, pos, len, "sys_openat"))        return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat_rw"))     return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_fsync"))         return EF_FS_RW;

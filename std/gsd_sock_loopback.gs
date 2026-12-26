@@ -25,13 +25,11 @@ effect(mmap) fn gl_put_u64_le(buf:int, off:int, v:int) -> int =
 effect(mmap) fn gl_zero_step(p:int, i:int, n:int) -> int =
   i >= n ? p : gl_wb(p, i, 0);
 
-// 127.0.0.1:19479 (0x4c17 = 76, 23)
+// 127.0.0.1:0 (ephemeral port via getsockname)
 effect(mmap) fn gl_init_sa(sa:int) -> int =
   let z0 = iterate(gl_zero_step, 16, sa, 16) in
   let f0 = gl_wb(z0, 0, 2) in
-  let p0 = gl_wb(f0, 2, 76) in
-  let p1 = gl_wb(p0, 3, 23) in
-  let a0 = gl_wb(p1, 4, 127) in
+  let a0 = gl_wb(f0, 4, 127) in
   gl_wb(a0, 7, 1);
 
 // Encode 8-byte GSD1 frame + 13-byte "/tmp/gsd.sock" payload (21 bytes total)
@@ -114,6 +112,10 @@ fn main(argc_dummy:int) -> int =
   srv < 0 ? 1 :
   let rb = sys_bind(srv, sa, 16) in
   rb != 0 ? 2 :
+  let len_p = mem + 3584 in
+  let l0 = gl_wb(len_p, 0, 16) in
+  let rgs = sys_getsockname(srv, sa, l0) in
+  rgs != 0 ? 3 :
   let rl = sys_listen(srv, 4) in
   rl != 0 ? 4 :
   let t0r = sys_clock_gettime(1, ts0) in

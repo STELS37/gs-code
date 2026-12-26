@@ -129,6 +129,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
   fi
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/record-(emitter|projector)\.gs|bootstrap/stages/native-record-emitter-linux\.elf|bootstrap/gs-seed\.x86_64\.elf)$'; then
+  if grep -qE 'rl_|rs_regloop_pass' "$ROOT/src/selfhost/record-emitter.gs"; then echo "S3S4_GUARD_FAIL rl_*/rs_regloop_pass forbidden in record-emitter.gs" >&2; exit 1; fi
   for _op in 395 396 397 398 399 400 401 402 403 404; do
     grep -qF "op==$_op" "$ROOT/src/selfhost/record-emitter.gs" || { echo "S3S4_GUARD_FAIL missing op==$_op in record-emitter.gs" >&2; exit 1; }
   done
