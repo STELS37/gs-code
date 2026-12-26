@@ -46,7 +46,7 @@ Global precondition: confirm zero active writers holding `/srv/projects/gs-code/
 | 8 | `de2` / `ru-spaceweb` | `de2` mail (`gsmail_seccomp.h` + SpaceWeb 35 ящиков + `reference.v1.json`) | Backup SpaceWeb mailbox list + prior `reference.v1.json` | 35/35 SpaceWeb mailboxes verified, `gsmail_seccomp.h` filter green, `reference.v1.json` schema match | Restore previous `reference.v1.json` & mail service unit, reload mail daemon |
 | 9 | `de2` / `de3` | `transport-accounting-gs` v2 | Step 7 green; prior JVM/legacy exporter snapshot saved | Zero-libc sidecar RSS `<1 MB`, parity against ledger/accounting window | Stop v2 sidecar and re-enable prior accounting service from backup |
 | 10 | `de3` | `mail-mx2` (`mx2_canary_29`) | Step 8 green | `mx2_canary_29` canary checks PASS, zero queue stalls | Revert MX2 canary toggle and restore previous MX2 route config |
-| 11 | `de3` / Play Console | `green_chat` (`112 chattr +i` + Play Console) | Steps 1..10 green; owner approval for immutable flag flip & Play Console rollout | Immutable inventory recorded (`112` paths), Play Console staged rollout verified | Pause Play Console rollout; selectively `chattr -i` only paths from saved manifest before revert |
+| 11 | `de3` / Play Console | `green_chat` (`112 chattr +i` + `116+8` + 3 drifted units + 2 `.bak` + Play Console) | Steps 1..10 green; create tag `pre-owner-cutover-20261226` FIRST; owner approval | `112` paths inventoried, 3 drifted units synced repo<-live (pure-GS `.elf`), 2 `.bak`/`.mcpbackup` archived, `alpha-ensure` browser session proven, `116+8` verified | `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`; pause Play Console rollout |
 
 ### Step 1 Detailed Commands (`de3:/srv/projects/gs-code`, NO blind `git reset --hard`)
 
@@ -76,3 +76,16 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 - Gates: ru_27_cutover_gate (pass=27/27 fail=27/27 rc=11 p50=0.338ms p95=0.496ms rss=12.59MB), ru_edge_drift_gate (matrix=7/7 timers=63 cron=3 logrotate=21 f2b=active sshd=active relays=29 rss=12.68MB), ru_cutover_drift_chain_gate (matrix=7/7 p50=0.397ms p95=0.695ms rss=12.61MB sbad=0).
 - Soak (4w, 1200/1200, MemoryMax=32M/CPUQuota=25%): p50=1.783ms p95=7.927ms p99=17.974ms rss=15.84MB headroom=16.16MB(>50%) FD_DELTA=0.
 - Cutover: pre-flight chain gate -> drop-ins P22->P21->P20 (no Xray/Planet restart) -> post-flight gates. Rollback (<1 min): rm drop-in, systemctl daemon-reload, restore ExecStart.
+
+### Step 11 Detailed Checklist (`de3:/srv/projects/green_chat`, verified 2026-12-26)
+
+1. **Create rollback tag FIRST** (currently absent on live repo): `git -C /srv/projects/green_chat tag pre-owner-cutover-20261226` and record `lsattr -R` immutable manifest (`112` paths).
+2. **Sync 3 drifted systemd units repo <- live (DO NOT overwrite live with `.sh`)**:
+   - `infra/gc-eph-audit.service`: live already points to `/srv/projects/_ops/de3-ops-timers-gs/gc-eph-audit/gc_eph_audit.elf` (repo still references `/usr/local/sbin/gc-eph-audit.sh`).
+   - `infra/gc-github-mirror.service`: live already points to `/usr/local/libexec/gs/de3_sbin_mc.elf gc-github-mirror` (repo still references `/usr/local/sbin/gc-github-mirror.sh`).
+   - `infra/gc-ssl-check.service`: live already points to `/srv/projects/_ops/sbin-gs-standalone/gc_ssl_check.elf` (repo still references `/usr/local/sbin/gc-ssl-check.sh`).
+3. **Archive 2 stale backup files** in `/etc/systemd/system/` (both `immutable=false`, `external_refs=0`):
+   - `green-chat-alerts.service.bak-20260807T150500Z` (1,810 B)
+   - `green-chat-play-console.service.mcpbackup.12a64d8fb33d44498b9ced9d860356b4` (1,193 B)
+4. **Restore Play Console owner browser session** for `green-chat-play-owner-alpha-ensure.service` (`PLAY_ALPHA_TESTERS: owner_browser_not_proven` in `scripts/play-owner-testers.mjs:40-45`).
+5. **Owner-window cutover & `<1 min` rollback**: selectively `chattr -i` only the `112` manifest paths, deploy verified prototypes (`116` non-test + `8` test scripts), re-lock `chattr +i`, verify `green_chat` drift gate returns `0`. Rollback: `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`.
