@@ -1,5 +1,4 @@
 import std/hdr_status
-import std/tls13
 // std/tls13_record_framing.gs — RFC 8446 TLS 1.3 Record Layer Framing Contract (Pure-GS)
 // Validates content_type (20/21/22/23), legacy_record_version 0x0303, ciphertext<=16640, plaintext<=16384.
 

@@ -1,0 +1,234 @@
+// std/arena_service_stack.gs — Contour 4 Mission 4.2: zero-copy production stack over arenas.
+// Composes HTTP/1.1 framing (std/http_service), JSON schema validation (std/json_io),
+// DNS wire guard (std/dns_wire), TLS 1.3 record/epoch guard (std/tls_record), and
+// crash-safe WAL append/replay (std/kv_wal) strictly over std/arena Slice{ptr,len} & StrBuf.
+// Zero heap, zero libc, deterministic under env -i PATH="".
+
+import std/arena
+import std/json_io
+import std/http_service
+import std/kv_wal
+import std/dns_wire
+import std/tls_record
+
+effect(mmap)
+fn ass_crc_step(acc:int, i:int, buf:int) -> int =
+  std_kv_wal_checksum_step(acc, kb(buf, i));
+
+effect(mmap)
+fn ass_wal_slice_crc(ptr:int, n:int, seed:int) -> int =
+  let h = n > 0 ? iterate(ass_crc_step, n, seed, ptr) : seed in
+  h == 0 ? 1 : h;
+
+// Unified DNS wire guard contract
+fn ass_check_dns_guard(label_len:int, name_len:int, cur_off:int, target_off:int, jumps:int) -> int =
+  dns_label_len_ok(label_len) == 0 ? 11 :
+  dns_name_len_ok(name_len) == 0 ? 12 :
+  dns_ptr_is_backward(cur_off, target_off) == 0 ? 13 :
+  dns_jump_count_ok(jumps) == 0 ? 14 : 0;
+
+// Unified TLS 1.3 epoch + record framing guard contract
+fn ass_check_tls_guard(ctype:int, legacy_ver:int, rec_len:int, avail:int, prev_ep:int, cur_ep:int) -> int =
+  std_tls_epoch_transition_ok(prev_ep, cur_ep) == 0 ? 21 :
+  std_tls_frame_check(ctype, legacy_ver, rec_len, avail, cur_ep, 1) != 0 ? 22 : 0;
+
+// Zero-copy HTTP/1.1 body split on "\r\n\r\n"
+effect(mmap)
+fn ass_find_hdr_end_s(buf:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) != 4294967295 ? 0 :
+    let n = k_get_u32_le(scr, 4) in
+    i + 3 >= n ? 0 :
+    (kb(buf, i) == 13 && kb(buf, i + 1) == 10 && kb(buf, i + 2) == 13 && kb(buf, i + 3) == 10) ?
+      k_put_u32_le(scr, 0, i + 4) : 0 in
+  buf + (_u & 0);
+
+effect(mmap)
+fn ass_http_body_slice(req_sl:int, out_body_sl:int, scr:int) -> int =
+  let p = slice_ptr(req_sl) in
+  let n = slice_len(req_sl) in
+  let _0 = k_put_u32_le(scr, 0, 4294967295) in
+  let _1 = k_put_u32_le(scr, 4, n) in
+  let _it = n >= 4 ? iterate(ass_find_hdr_end_s, n, p, scr + ((_0 + _1) & 0)) : 0 in
+  let body_off = k_get_u32_le(scr, 0 + (_it & 0)) in
+  body_off == 4294967295 ? (0 - 1) :
+  let _s = slice_make(out_body_sl, p + body_off, n - body_off) in
+  (n - body_off) + (_s & 0);
+
+// WAL1/GSKV arena context: ctx+0=wal_buf, ctx+8=wal_off, ctx+16=wal_cap
+effect(mmap)
+fn ass_wal_append(wal_ctx:int, op_type:int, seq:int, key_sl:int, val_sl:int) -> int =
+  let wal_buf = k_get_u64_le(wal_ctx, 0) in
+  let wal_off = k_get_u64_le(wal_ctx, 8) in
+  let wal_cap = k_get_u64_le(wal_ctx, 16) in
+  let klen = slice_len(key_sl) in
+  let vlen = slice_len(val_sl) in
+  let raw_sz = 28 + klen + vlen in
+  let aligned_sz = std_kv_wal_rec_aligned_bytes(raw_sz) in
+  (aligned_sz <= 0 || wal_off + aligned_sz > wal_cap) ? (0 - 1) :
+  let rec = wal_buf + wal_off in
+  let _c0 = k_memcpy(rec, 28, slice_ptr(key_sl), 0, klen) in
+  let _c1 = k_memcpy(rec, 28 + klen, slice_ptr(val_sl), 0, vlen) in
+  let crc0 = ass_wal_slice_crc(rec + 28, klen + vlen, 17 + op_type + seq) in
+  let _h0 = k_put_u32_le(rec, 0, kvc_magic()) in
+  let _h1 = k_put_u32_le(rec, 4, 1) in
+  let _h2 = k_put_u32_le(rec, 8, op_type) in
+  let _h3 = k_put_u32_le(rec, 12, seq) in
+  let _h4 = k_put_u32_le(rec, 16, klen) in
+  let _h5 = k_put_u32_le(rec, 20, vlen) in
+  let _h6 = k_put_u32_le(rec, 24, crc0) in
+  aligned_sz + ((_c0 + _c1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
+
+effect(mmap)
+fn ass_wal_verify_one(wal_buf:int, wal_off:int, file_size:int, prev_seq:int) -> int =
+  let rec = wal_buf + wal_off in
+  let avail = file_size - wal_off in
+  avail < 28 ? 506 :
+  let magic = k_get_u32_le(rec, 0) in
+  let ver = k_get_u32_le(rec, 4) in
+  let op = k_get_u32_le(rec, 8) in
+  let seq = k_get_u32_le(rec, 12) in
+  let klen = k_get_u32_le(rec, 16) in
+  let vlen = k_get_u32_le(rec, 20) in
+  let stored_crc = k_get_u32_le(rec, 24) in
+  let actual_crc = (klen >= 0 && vlen >= 0 && 28 + klen + vlen <= avail) ?
+    ass_wal_slice_crc(rec + 28, klen + vlen, 17 + op + seq) : 0 in
+  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4,
+                           stored_crc, actual_crc, prev_seq, seq);
+
+// JSON schema extraction: keys_ctx+0=k_key, +8=k_op, +16=k_val
+effect(mmap)
+fn ass_json_extract_kv(body_sl:int, keys_ctx:int, out_key:int, out_val:int, out_cap:int, scr:int) -> int =
+  let op = json_get_i64(body_sl, k_get_u64_le(keys_ctx, 8), scr) in
+  let op_ok = k_get_u32_le(scr, 28) in
+  op_ok != 1 || kvc_valid_op(op) == 0 ? (0 - 1) :
+  let klen = json_get_str(body_sl, k_get_u64_le(keys_ctx, 0), out_key, out_cap, scr) in
+  klen <= 0 ? (0 - 2) :
+  let vlen = json_get_str(body_sl, k_get_u64_le(keys_ctx, 16), out_val, out_cap, scr) in
+  vlen < 0 ? (0 - 3) :
+  let _r = k_put_u32_le(scr, 32, klen) in
+  let _v = k_put_u32_le(scr, 36, vlen) in
+  op + ((_r + _v) & 0);
+
+// Format JSON response via StrBuf + JsonWriter
+effect(mmap)
+fn ass_write_resp(sb:int, k_st:int, v_ok:int, k_seq:int, seq:int, scr:int) -> int =
+  let _0 = jw_obj_open(sb) in
+  let _1 = jw_kv_str(sb, k_st, v_ok, scr) in
+  let _2 = jw_comma(sb) in
+  let _3 = jw_kv_i64(sb, k_seq, seq, scr) in
+  let _4 = jw_obj_close(sb) in
+  sb_len(sb) + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+effect(mmap)
+fn ass_init_keys(mem:int) -> int =
+  let _ka0 = ksb(mem + 2560, 0, 107) in
+  let _ka1 = ksb(mem + 2560, 1, 101) in
+  let _ka2 = ksb(mem + 2560, 2, 121) in
+  let _kaz = ksb(mem + 2560, 3, 0) in
+  let _kb0 = ksb(mem + 2576, 0, 111) in
+  let _kb1 = ksb(mem + 2576, 1, 112) in
+  let _kbz = ksb(mem + 2576, 2, 0) in
+  let _kc0 = ksb(mem + 2592, 0, 118) in
+  let _kc1 = ksb(mem + 2592, 1, 97) in
+  let _kc2 = ksb(mem + 2592, 2, 108) in
+  let _kcz = ksb(mem + 2592, 3, 0) in
+  let _kd0 = ksb(mem + 2608, 0, 115) in
+  let _kd1 = ksb(mem + 2608, 1, 116) in
+  let _kd2 = ksb(mem + 2608, 2, 97) in
+  let _kd3 = ksb(mem + 2608, 3, 116) in
+  let _kd4 = ksb(mem + 2608, 4, 117) in
+  let _kd5 = ksb(mem + 2608, 5, 115) in
+  let _kdz = ksb(mem + 2608, 6, 0) in
+  let _ke0 = ksb(mem + 2624, 0, 79) in
+  let _ke1 = ksb(mem + 2624, 1, 75) in
+  let _kez = ksb(mem + 2624, 2, 0) in
+  let _kf0 = ksb(mem + 2640, 0, 115) in
+  let _kf1 = ksb(mem + 2640, 1, 101) in
+  let _kf2 = ksb(mem + 2640, 2, 113) in
+  let _kfz = ksb(mem + 2640, 3, 0) in
+  let _kc0 = k_put_u64_le(mem + 1696, 0, mem + 2560) in
+  let _kc1 = k_put_u64_le(mem + 1696, 8, mem + 2576) in
+  let _kc2 = k_put_u64_le(mem + 1696, 16, mem + 2592) in
+  let _wc0 = k_put_u64_le(mem + 1664, 0, mem + 4096) in
+  let _wc1 = k_put_u64_le(mem + 1664, 8, 0) in
+  let _wc2 = k_put_u64_le(mem + 1664, 16, 4096) in
+  (_ka0 + _ka1 + _ka2 + _kaz + _kb0 + _kb1 + _kbz + _kc0 + _kc1 + _kc2 + _kcz + _kd0 + _kd1 + _kd2 + _kd3 + _kd4 + _kd5 + _kdz + _ke0 + _ke1 + _kez + _kf0 + _kf1 + _kf2 + _kfz + _kc0 + _kc1 + _kc2 + _wc0 + _wc1 + _wc2) & 0;
+
+effect(mmap)
+fn ass_pack_req(mem:int) -> int =
+  let _rq0 = k_put_u64_le(mem + 512, 0, 8532965734883741520) in
+  let _rq1 = k_put_u64_le(mem + 512, 8, 3328493621662205984) in
+  let _rq2 = k_put_u64_le(mem + 512, 16, 4212118473285438769) in
+  let _rq3 = k_put_u64_le(mem + 512, 24, 7017575154799830816) in
+  let _rq4 = k_put_u64_le(mem + 512, 32, 7310589519274315116) in
+  let _rq5 = k_put_u64_le(mem + 512, 40, 8387794212349637742) in
+  let _rq6 = k_put_u64_le(mem + 512, 48, 939577998697314920) in
+  let _rq7 = k_put_u64_le(mem + 512, 56, 3619243116841827082) in
+  let _rq8 = k_put_u64_le(mem + 512, 64, 2466321650726674988) in
+  let _rq9 = k_put_u64_le(mem + 512, 72, 7022838241878488171) in
+  let _rq10 = k_put_u64_le(mem + 512, 80, 8241973754049733228) in
+  let _rq11 = ksb(mem + 512, 88, 101) in
+  let _rq12 = ksb(mem + 512, 89, 110) in
+  let _rq13 = ksb(mem + 512, 90, 97) in
+  let _rq14 = ksb(mem + 512, 91, 34) in
+  let _rq15 = ksb(mem + 512, 92, 125) in
+  let _rqz = ksb(mem + 512, 93, 0) in
+  (_rq0 + _rq1 + _rq2 + _rq3 + _rq4 + _rq5 + _rq6 + _rq7 + _rq8 + _rq9 + _rq10 + _rq11 + _rq12 + _rq13 + _rq14 + _rq15 + _rqz) & 0;
+
+effect(mmap)
+fn ass_pack_bad_body(mem:int) -> int =
+  let _bb0 = k_put_u64_le(mem + 512, 0, 3184671806093992571) in
+  let _bb1 = k_put_u64_le(mem + 512, 8, 8656545353281140258) in
+  let _bb2 = ksb(mem + 512, 16, 34) in
+  let _bb3 = ksb(mem + 512, 17, 125) in
+  let _bbz = ksb(mem + 512, 18, 0) in
+  (_bb0 + _bb1 + _bb2 + _bb3 + _bbz) & 0;
+
+effect(mmap)
+fn ass_run_pos(mem:int) -> int =
+  let _rq = ass_pack_req(mem) in
+  let _rs = slice_make(mem + 1536, mem + 512, 93) in
+  let http_rc = std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 0, 0, 65536) in
+  let body_len = ass_http_body_slice(mem + 1536, mem + 1568, mem + 64) in
+  let op_val = ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) in
+  let klen = k_get_u32_le(mem + 64, 32) in
+  let vlen = k_get_u32_le(mem + 64, 36) in
+  let tg_ok = (ass_check_dns_guard(8, 12, 24, 12, 1) == 0 && ass_check_tls_guard(23, 771, 64, 69, 1, 2) == 0) ? 1 : 0 in
+  let _ks = slice_make(mem + 1600, mem + 1728, klen) in
+  let _vs = slice_make(mem + 1632, mem + 1856, vlen) in
+  let wal_sz = ass_wal_append(mem + 1664, op_val, 1, mem + 1600, mem + 1632) in
+  let v_rc = wal_sz > 0 ? ass_wal_verify_one(mem + 4096, 0, wal_sz, 0) : 999 in
+  let r_step = std_kv_wal_replay_step(0, v_rc, 0, 0, wal_sz, wal_sz) in
+  let _sbi = sb_init(mem + 1984, mem + 2016, 512) in
+  let resp_len = ass_write_resp(mem + 1984, mem + 2608, mem + 2624, mem + 2640, 1, mem + 64) in
+  let ok = (http_rc == 0 && body_len == 36 && op_val == 2 && klen == 3 && vlen == 7 &&
+            tg_ok == 1 && wal_sz > 0 && v_rc == 0 && r_step == 1 && resp_len == 23) ? 1 : 0 in
+  ok == 1 ? wal_sz + ((_rq + _rs + _ks + _vs + _sbi) & 0) : 0;
+
+effect(mmap)
+fn ass_run_neg(mem:int, wal_sz:int) -> int =
+  let orig_b = kb(mem + 4096, 28) in
+  let _cor = ksb(mem + 4096, 28, 255 - orig_b) in
+  let n1 = ass_wal_verify_one(mem + 4096, 0, wal_sz, 0) != 0 ? 1 : 0 in
+  let _res = ksb(mem + 4096, 28, orig_b) in
+  let n2 = ass_check_tls_guard(23, 771, 64, 69, 2, 1) != 0 ? 1 : 0 in
+  let n3 = ass_check_dns_guard(8, 12, 12, 24, 1) != 0 ? 1 : 0 in
+  let n4 = std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 1, 1, 65536) != 0 ? 1 : 0 in
+  let _bb = ass_pack_bad_body(mem) in
+  let _bs = slice_make(mem + 1568, mem + 512, 18) in
+  let n5 = ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) < 0 ? 1 : 0 in
+  (n1 + n2 + n3 + n4 + n5) + ((_cor + _res + _bb + _bs) & 0);
+
+effect(mmap, write, exit_group)
+fn main(argc_dummy:int) -> int =
+  let mem = sys_mmap_rw(16384) in
+  mem <= 0 ? 10 :
+  let _ai = arena_init(mem, 16384) in
+  let _ik = ass_init_keys(mem) in
+  let wal_sz = ass_run_pos(mem + ((_ai + _ik) & 0)) in
+  let neg = wal_sz > 0 ? ass_run_neg(mem, wal_sz) : 0 in
+  (wal_sz > 0 && neg == 5) ?
+    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=OK neg_tamper=5/5 zero_libc=1\n", 108) in
+    0 + (_w & 0) :
+  let _f = sys_write(1, "GS_STACK42=FAIL\n", 16) in
+  1 + (_f & 0);
