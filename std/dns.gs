@@ -79,3 +79,33 @@ fn std_dns_label_kind(b:int) -> int =
   ((b & 192) == 192) ? 2 :
   ((b & 192) != 0) ? (0 - 1) :
   (b >= 1 && b <= dns_max_label()) ? 1 : (0 - 1);
+
+// Exact RFC 1035 UDP query packet length (12B header + wire QNAME + 4B QTYPE/QCLASS).
+// Returns packet length in [17..271] (<= 512 UDP cap), or -1 on invalid qname_wire_len.
+fn std_dns_query_pkt_len(qname_wire_len:int) -> int =
+  (qname_wire_len < 1 || qname_wire_len > dns_max_name()) ? (0 - 1) :
+  let total = dns_header_bytes() + qname_wire_len + 4 in
+  total <= std_dns_max_udp_bytes() ? total : (0 - 1);
+
+// Bounded IN/A (rtype=1, 4B) or IN/AAAA (rtype=28, 16B) RDATA matcher reusing dnsrr_validate().
+// Returns addr byte length (4 or 16) on valid match, 0 otherwise.
+fn std_dns_a_or_aaaa_match(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int) -> int =
+  (rclass != 1 || dnsrr_validate(rtype, rclass, ttl, rdlen, avail) != gs_hdr_ok()) ? 0 :
+  (rtype == 1 && rdlen == 4) ? 4 :
+  (rtype == 28 && rdlen == 16) ? 16 : 0;
+
+// Bounded CNAME (rtype=5) chain-step validator (max chain depth = 8, fail-closed on loops/truncation).
+fn std_dns_cname_step_ok(rtype:int, rclass:int, rdlen:int, avail:int, chain_depth:int) -> int =
+  (rtype != 5 || rclass != 1) ? 0 :
+  (chain_depth < 0 || chain_depth >= 8) ? 0 :
+  (rdlen < 1 || rdlen > dns_max_name()) ? 0 :
+  (avail < (10 + rdlen)) ? 0 : 1;
+
+// Strict 2-byte RFC 1035 compression pointer decoder & backward-only guard (mirrors dns_skip_name).
+// Returns decoded backward offset [0..cur_off-1], or -1 on malformed/forward/self/truncated pointer.
+fn std_dns_ptr_decode_backward(b0:int, b1:int, cur_off:int, pkt_len:int) -> int =
+  (b0 < 0 || b0 > 255 || b1 < 0 || b1 > 255) ? (0 - 1) :
+  ((b0 & 192) != 192) ? (0 - 1) :
+  (cur_off < dns_header_bytes() || cur_off + 2 > pkt_len) ? (0 - 1) :
+  let target = ((b0 & 63) << 8) | b1 in
+  (target < cur_off && target < pkt_len) ? target : (0 - 1);
