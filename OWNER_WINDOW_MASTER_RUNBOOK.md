@@ -165,6 +165,19 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 
 6. **Verified dry patch readiness & untracked baseline**: 3 dry unified patches (`repo <- live`, no rollback to `.sh`) verified via `git apply --check` individually and combined: `infra/gc-eph-audit.service` (471 B), `infra/gc-github-mirror.service` (388 B), `infra/gc-ssl-check.service` (318 B). Note 5 pre-existing untracked external files under `evolution/` (`atlas-boot.txt`, `atlas-debt.tsv`, `atlas-roadmap.tsv`, `atlas-summary.tsv`, `atlas-symbols.tsv`) before running owner-window cutover.
 
+### `/usr/local/bin/gs_multicall.elf` Promote Command & Inline `sh -c` CI Matrix (`216774a6e`, 2026-12-26)
+- Ready-to-run owner-window promote (`origin/main @ 216774a6e`, `std/gs_multicall.gs`, `412,973 B`, `sha256=5de35eb6c75aed3fadc90a69f2f7877cf532e7416f1ccec5d26a20e3cef9353f`, `ZERO_LIBC=PASS`):
+  ```sh
+  D=$(mktemp -d /tmp/gs_mc_promote.XXXXXX) && trap "rm -rf $D" EXIT
+  for f in gmc_core.gs gmc_oracle.gs gmc_mcp.gs gs_multicall.gs; do git -C /srv/projects/gs-code show origin/main:std/$f > "$D/$f"; done
+  cat "$D/gmc_core.gs" "$D/gmc_oracle.gs" "$D/gmc_mcp.gs" "$D/gs_multicall.gs" > "$D/composed.gs"
+  /usr/local/bin/gs-seed --det-compile "$D/composed.gs" "$D/gs_multicall.elf" --cli --no-isolate --regions 0 --scalars 0
+  install -m 0755 "$D/gs_multicall.elf" /usr/local/libexec/gs/gs_multicall.elf.new && mv -Tf /usr/local/libexec/gs/gs_multicall.elf.new /usr/local/libexec/gs/gs_multicall.elf
+  ```
+- Instant `<1 ms` rollback: `ln -sfn ../lib/node_modules/gs-code/src/cli.mjs /usr/local/bin/gs-code`.
+- `native-linux` matrix directly via `gs_multicall.elf` (`env -i PATH=""`): `NL_OK=12/12`, `DET=12/12`, `ZBAD=0/12`, `JSON=12/12`, `FD_DELTA=0`. Note: `acc48ac84` already migrated those 12 catalog cmds off `gs-code native-linux` onto `gs-seed`/`scripts/gs` (`NL=0` in `origin/main:ci/mandatory-checks.json`, `229` checks).
+- Remaining 4 inline `sh -c` `./scripts/gs` CI checks via `gs_multicall.elf`: `#214` (`build` `gs_unified_cli.gs`) `PASS` (`RC=0`), `#223` (`mcp` `initialize`+`ping`) `PASS` (`RC=0`), `#211` (`build` `smtp_spaceweb_probe.gs`) `FAIL` (`ERR S1`, `RC=1`), `#215` (`compile` `vpn_chacha_quic_x509.gs`) `BLOCKED` (`compile` alias missing in `gmc_parse_cmd`, `RC=211`). Direct zero-Node CI rewrite ready for `#214` and `#223`; add `compile` alias (`slot=2`) and investigate `#211` S1 before rewriting `#211`/`#215`.
+
 ### `/usr/local/bin/gs-code` Zero-Libc CLI Cutover Receipt (Wave 3 Ready, 2026-12-26)
 - Current live symlink (untouched until owner window): `/usr/local/bin/gs-code -> ../lib/node_modules/gs-code/src/cli.mjs`.
 - Verified zero-Node `native-linux` backend chain (`native-source-compiler-linux.elf` `8ec0dff71d8ab99f` -> `native-elf-scalar-link-linux.elf` `d6368e7fefa5bc85`) with `requires -> gs_linux_admission` and `gs-code/native-linux-executable-v1` JSON stdout emitter; `bootstrap/gs-seed.x86_64.elf` (`dd6881ad21b5ee4c`).
