@@ -6,7 +6,7 @@ set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 BIN="$DIR/gs_https_client.elf"
-DNS_X509="$DIR/gs_dns_x509.elf"
+SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
 FETCH="$DIR/gs_https_fetch.elf"
 CV_GS="$DIR/gs_tls13_cv.elf"
 X25519="$ROOT/selfhost-pure-gs/subsystems/x25519/bin/x25519_protocol.elf"
@@ -26,15 +26,12 @@ SYS_CA="/etc/ssl/certs/ca-certificates.crt"
 if [ ! -x "$BIN" ]; then
   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$BIN" "$DIR/gs_https_client.c"
 fi
-if [ ! -x "$DNS_X509" ]; then
-  gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$DNS_X509" "$DIR/gs_dns_x509.c"
-fi
 if [ ! -x "$FETCH" ]; then
   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -fno-builtin -o "$FETCH" "$DIR/gs_https_fetch.c"
 fi
 
 # 2. Verify zero-libc ELF64 invariants on all binaries
-for b in "$BIN" "$DNS_X509" "$FETCH" "$CV_GS" "$X25519"; do
+for b in "$BIN" "$FETCH" "$CV_GS" "$X25519"; do
   [ -x "$b" ] || { echo "MISSING_ELF=$b" >&2; exit 2; }
   i=$(readelf -l "$b" | grep -c 'INTERP' || true)
   d=$(readelf -l "$b" | grep -c 'DYNAMIC' || true)
@@ -56,8 +53,12 @@ done
 # 4. Run real live TCP loopback TLS 1.3 + HTTP/1.1 handshake using REAL x25519_protocol.elf
 env -i PATH="" "$BIN" --loopback-selftest "$X25519"
 
-# 5. Run live UDP loopback DNS A-record + DER/X.509 SAN/expiry selftest
-env -i PATH="" "$DNS_X509" --selftest
+# 5. Run pure-GS zero-libc DNS + X.509 SAN/expiry gate (replaces gs_dns_x509.elf --selftest)
+TMP_GATE="$(mktemp -t gs_dns_tls_gate.XXXXXX)"
+"$SEED" --det-compile "$ROOT/std/verify_dns_tls_gate.gs" "$TMP_GATE"
+printf "\0\0\0\0\0\0\0\0" | env -i PATH="" "$TMP_GATE"
+rm -f "$TMP_GATE"
+echo "GS_DNS_X509_PURE_GS_GATE=PASS"
 
 # 6. Run unified zero-libc HTTPS fetcher (DNS + TLS 1.3 + CA bundle + real X.509 sigs + CertificateVerify) selftest
 if [ -r "$SYS_CA" ]; then
