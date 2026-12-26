@@ -20,7 +20,6 @@ fn ah_validate(payload_len: int, reserved: int, spi: int, avail: int) -> int =
 // Validates frame_type in {1=METHOD,2=HEADER,3=BODY,8=HEARTBEAT},
 // frame_end==0xCE (206), heartbeat must have channel==0 & size==0, avail >= 8 + size.
 
-import std/hdr_status
 fn amqp_hdr_len() -> int = 7;
 fn amqp_frame_end() -> int = 206;
 
@@ -35,7 +34,6 @@ fn amqp_validate(ftype: int, channel: int, size: int, fend: int, avail: int) -> 
 // std/arp_hdr.gs — RFC 826 ARP Ethernet/IPv4 (28-Byte) Packet Contract (Pure-GS)
 // Validates htype==1 (Ethernet), ptype==0x0800 (IPv4), hlen==6, plen==4, oper in {1=REQ,2=REP}.
 
-import std/hdr_status
 fn arp_pkt_len() -> int = 28;
 
 fn arp_validate(htype: int, ptype: int, hlen: int, plen: int, oper: int, avail: int) -> int =
@@ -51,7 +49,6 @@ fn arp_validate(htype: int, ptype: int, hlen: int, plen: int, oper: int, avail: 
 // Validates 16-byte marker all-0xFF flag, length in 19..4096 (<= avail),
 // and msg_type in 1..4 (OPEN/UPDATE/NOTIFICATION/KEEPALIVE; KEEPALIVE must be 19 B).
 
-import std/hdr_status
 fn bgp_hdr_len() -> int = 19;
 fn bgp_validate(marker_all_ff: int, msg_len: int, msg_type: int, avail: int) -> int =
   marker_all_ff != 1 ? gs_hdr_err1() :
@@ -65,8 +62,7 @@ fn bgp_validate(marker_all_ff: int, msg_len: int, msg_type: int, avail: int) -> 
 // Common header is 12 B (non-zero verification tag except INIT type=1).
 // Chunk length >= 4 B and padded to 4-byte boundary within available bytes.
 
-import std/hdr_status
-import std/netlink_hdr
+import std/net_tunnel_vpn
 fn sctp_chunk_padded(len: int) -> int = nl_align4(len);
 
 fn sctp_validate(src_port: int, dst_port: int, vtag: int, chunk_type: int, chunk_len: int, avail: int) -> int =
@@ -79,7 +75,6 @@ fn sctp_validate(src_port: int, dst_port: int, vtag: int, chunk_type: int, chunk
 // std/sctp_common_hdr.gs — RFC 9260 SCTP 12-Byte Common Header Contract (Pure-GS)
 // Validates src_port & dst_port in 1..65535, avail >= 12, and non-zero CRC32C guard flag.
 
-import std/hdr_status
 fn sctp_common_validate(src_port: int, dst_port: int, crc_ok: int, avail: int) -> int =
   avail < 12 ? gs_hdr_err2() :
   ((src_port <= 0 || src_port > 65535 || dst_port <= 0 || dst_port > 65535) ? gs_hdr_err1() :
@@ -90,7 +85,6 @@ fn sctp_common_validate(src_port: int, dst_port: int, crc_ok: int, avail: int) -
 // std/tcp_hdr.gs — RFC 9293 TCP Header Framing & Flag Sanity Contract (Pure-GS)
 // Validates data_off in [5..15], fits avail, non-zero ports, rejects illegal SYN+FIN / SYN+RST.
 
-import std/hdr_status
 fn tcp_validate_hdr(src_port: int, dst_port: int, data_off: int, flags: int, avail: int) -> int =
   src_port <= 0 || src_port > 65535 || dst_port <= 0 || dst_port > 65535 ? gs_hdr_err1() :
   (data_off < 5 || data_off > 15 ? gs_hdr_err2() :
@@ -102,7 +96,6 @@ fn tcp_validate_hdr(src_port: int, dst_port: int, data_off: int, flags: int, ava
 // std/udp_hdr.gs — RFC 768 UDP 8-Byte Header Framing Contract (Pure-GS)
 // Validates non-zero ports [1..65535], udp_len in [8..65535], and fits avail bytes.
 
-import std/hdr_status
 fn udp_validate_hdr(src_port: int, dst_port: int, udp_len: int, avail: int) -> int =
   src_port <= 0 || src_port > 65535 || dst_port <= 0 || dst_port > 65535 ? gs_hdr_err1() :
   (udp_len < gs_c_8() || udp_len > 65535 ? gs_hdr_err2() :

@@ -1,18 +1,11 @@
 import std/dns_hdr_flags
-import std/pptp_ctl_hdr
-import std/l2tp_hdr
-import std/esp_hdr
+import std/net_tunnel_vpn
+import std/net_l2_l4
 import std/ah_hdr
-import std/ikev2_hdr
 import std/sctp_common_hdr
-import std/dccp_hdr
-import std/nvme_sqe_hdr
-import std/scsi_cdb_hdr
-import std/ext4_superblock
+import std/binary_exec_hdrs
+import std/fs_archive_hdrs
 import std/elf64_ehdr_check
-import std/macho64_hdr
-import std/btrfs_sb_hdr
-import std/zfs_uber_hdr
 import std/gpt_hdr_check
 // std/verify_stdlib_p4_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 170-185 (16 modules)
 // Imports canonical std/*.gs validators directly (0 inlined duplicates).

@@ -1,11 +1,6 @@
-import std/radius_hdr
-import std/ldap_ber_hdr
-import std/snmp_pdu_hdr
-import std/stun_hdr
+import std/net_l7_proto
 import std/sip_req_line
 import std/rtsp_status
-import std/smb2_hdr
-import std/nfs_rpc_hdr
 // std/verify_stdlib_p3_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 162-169 (8 modules)
 // Imports canonical std/*.gs validators directly (0 inlined duplicates).
 // Contract: exits 0 iff all 56 checks pass; returns number of failed checks (1..56) otherwise.

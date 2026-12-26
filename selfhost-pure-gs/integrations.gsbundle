@@ -41844,8 +41844,8 @@ selfhost-pure-gs/integrations/mail-tls13-pure-gs/mail_tls13_unified_gate.gs	1549
 //   s[10246] = security_ok
 //   s[10247] = seccomp_mask (72)
 
-import std/smtp_line_parse
-import std/imap_tag_parse
+import std/net_l7_proto
+import std/net_l7_proto
 import std/binary
 import std/sha256
 import std/hmac
