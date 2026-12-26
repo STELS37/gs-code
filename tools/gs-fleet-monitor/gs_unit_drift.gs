@@ -314,7 +314,7 @@ effect(mmap, write) fn ud_emit_err_open(tmp:int) -> int =
   let _8 = ud_put(tmp, 22, 10) in
   ud_emit_b(tmp, 23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0));
 
-// Emit "GS_UNIT_DRIFT_SELFTEST=PASS cases=5/5\n"
+// Emit "GS_UNIT_DRIFT_SELFTEST=PASS cases=6/6\n"
 effect(mmap, write) fn ud_emit_st_pass(tmp:int) -> int =
   let _0 = ud_put_u64(tmp, 0, 6869195932435436359) in
   let _1 = ud_put_u64(tmp, 8, 4995441227245113924) in
@@ -322,11 +322,84 @@ effect(mmap, write) fn ud_emit_st_pass(tmp:int) -> int =
   let _3 = ud_put_u64(tmp, 24, 7310293698524435265) in
   let _4 = ud_put(tmp, 32, 115) in
   let _5 = ud_put(tmp, 33, 61) in
-  let _6 = ud_put(tmp, 34, 53) in
+  let _6 = ud_put(tmp, 34, 54) in
   let _7 = ud_put(tmp, 35, 47) in
-  let _8 = ud_put(tmp, 36, 53) in
+  let _8 = ud_put(tmp, 36, 54) in
   let _9 = ud_put(tmp, 37, 10) in
   ud_emit_b(tmp, 38 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0));
+
+effect(mmap) fn ud_is_policy_flag(p:int) -> int =
+  (p != 0 &&
+   ud_cb(p, 0) == 45 && ud_cb(p, 1) == 45 &&
+   ud_cb(p, 2) == 112 && ud_cb(p, 3) == 111 &&
+   ud_cb(p, 4) == 108 && ud_cb(p, 5) == 105 &&
+   ud_cb(p, 6) == 99 && ud_cb(p, 7) == 121 &&
+   ud_cb(p, 8) == 0) ? 1 : 0;
+
+effect(mmap, write) fn ud_emit_u64_dec(tmp:int, v:int) -> int =
+  v >= 10 ?
+    (let q = v / 10 in
+     let r = v - (q * 10) in
+     let _0 = ud_put(tmp, 0, 48 + (q % 10)) in
+     let _1 = ud_put(tmp, 1, 48 + r) in
+     ud_emit_b(tmp, 2 + ((_0 + _1) & 0))) :
+    (let _0 = ud_put(tmp, 0, 48 + v) in
+     ud_emit_b(tmp, 1 + (_0 & 0)));
+
+effect(mmap, write) fn ud_emit_policy_ok(tmp:int, rows:int) -> int =
+  let _0 = ud_put_u64(tmp, 0, 6869195932435436359) in
+  let _1 = ud_put_u64(tmp, 8, 5715172742694261316) in
+  let _2 = ud_put_u64(tmp, 16, 2327040757376174412) in
+  let _3 = ud_put(tmp, 24, 114) in
+  let _4 = ud_put(tmp, 25, 111) in
+  let _5 = ud_put(tmp, 26, 119) in
+  let _6 = ud_put(tmp, 27, 115) in
+  let _7 = ud_put(tmp, 28, 61) in
+  let _w = ud_emit_b(tmp, 29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)) in
+  let _n = ud_emit_u64_dec(tmp, rows) in
+  let _e = ud_emit_c(tmp, 10) in
+  (_w + _n + _e) & 0;
+
+// Validate a 7-column TSV policy buffer; returns row count (>=0) or -1 if malformed.
+effect(mmap) fn ud_cnt_tabs_step(acc:int, i:int, ctx:int) -> int =
+  let p = ud_get_u64(ctx, 0) in
+  let o = ud_get_u64(ctx, 8) in
+  ud_cb(p, o + i) == 9 ? (acc + 1) : acc;
+
+effect(mmap) fn ud_policy_line_step(acc:int, i:int, ctx:int) -> int =
+  acc < 0 ? acc :
+  (let p = ud_get_u64(ctx, 0) in
+   let tot = ud_get_u64(ctx, 8) in
+   let pos = ud_get_u64(ctx, 16) in
+   let sctx = ud_get_u64(ctx, 24) in
+   pos >= tot ? acc :
+   (let _a = ud_put_u64(sctx, 0, p) in
+    let _b = ud_put_u64(sctx, 8, pos) in
+    let nl = iterate(ud_find_nl_step, tot - pos, 0 - 1, sctx + ((_a + _b) & 0)) in
+    let le = nl >= 0 ? nl : tot in
+    let len = le - pos in
+    let npos = nl >= 0 ? (nl + 1) : tot in
+    let _u = ud_put_u64(ctx, 16, npos) in
+    (len == 0 || (len == 1 && ud_cb(p, pos) == 13) || ud_cb(p, pos) == 35) ? (acc + (_u & 0)) :
+    (let nt = iterate(ud_cnt_tabs_step, len, 0, sctx + ((_a + _b) & 0)) in
+     nt == 6 ? (acc + 1 + (_u & 0)) : (0 - 1))));
+
+effect(mmap) fn ud_validate_policy_buf(buf:int, n:int, ctx:int, sctx:int) -> int =
+  let _0 = ud_put_u64(ctx, 0, buf) in
+  let _1 = ud_put_u64(ctx, 8, n) in
+  let _2 = ud_put_u64(ctx, 16, 0) in
+  let _3 = ud_put_u64(ctx, 24, sctx) in
+  iterate(ud_policy_line_step, 512, 0, ctx + ((_0 + _1 + _2 + _3) & 0));
+
+effect(mmap, openat, read, write, close) fn ud_run_policy(path:int, mem:int) -> int =
+  let fd = ud_open_ro(path) in
+  fd < 0 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
+  (let n = ud_read(fd, mem + 0, 65536) in
+   let _c = ud_close(fd) in
+   let rows = ud_validate_policy_buf(mem + 0, n > 0 ? n : 0, mem + 132096, mem + 132608) in
+   rows > 0 ?
+     (let _w = ud_emit_policy_ok(mem + 133632, rows) in 0 + ((_c + _w) & 0)) :
+     (let _w = ud_emit_fail(mem + 133632, 0) in 2 + ((_c + _w) & 0)));
 
 // Count drifts across 8 keys
 effect(mmap, write) fn ud_cmp_step(acc:int, k:int, c:int) -> int =
@@ -412,9 +485,27 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
   let _m5a = ud_put(b2, 48, 57) in
   let _m5b = ud_put(b2, 65, 57) in
   let d5 = ud_compare(b1, n1, b2, n5, mem, 1) in
-  let ok = (d1 == 0 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 2) ? 1 : 0 in
+  // Case 6: batch TSV policy validation (1 valid row -> 1, malformed row -> -1)
+  let pb = mem + 196608 in
+  let _p0 = ud_put(pb, 0, 97) in
+  let _p1 = ud_put(pb, 1, 9) in
+  let _p2 = ud_put(pb, 2, 45) in
+  let _p3 = ud_put(pb, 3, 9) in
+  let _p4 = ud_put(pb, 4, 115) in
+  let _p5 = ud_put(pb, 5, 9) in
+  let _p6 = ud_put(pb, 6, 121) in
+  let _p7 = ud_put(pb, 7, 9) in
+  let _p8 = ud_put(pb, 8, 53) in
+  let _p9 = ud_put(pb, 9, 9) in
+  let _pa = ud_put(pb, 10, 54) in
+  let _pb = ud_put(pb, 11, 9) in
+  let _pc = ud_put(pb, 12, 110) in
+  let _pd = ud_put(pb, 13, 10) in
+  let r6a = ud_validate_policy_buf(pb, 14, mem + 132096, mem + 132608) in
+  let r6b = ud_validate_policy_buf(pb, 5, mem + 132096, mem + 132608) in
+  let ok = (d1 == 0 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 2 && r6a == 1 && r6b < 0) ? 1 : 0 in
   let _w = ok == 1 ? ud_emit_st_pass(mem + 133632) : ud_emit_fail(mem + 133632, 9) in
-  ok == 1 ? (0 + ((_m2 + _m3 + _m4 + _m5a + _m5b + _w) & 0)) : 2;
+  ok == 1 ? (0 + ((_m2 + _m3 + _m4 + _m5a + _m5b + _p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _pa + _pb + _pc + _pd + _w) & 0)) : 2;
 
 effect(openat, read, write, close, mmap) fn ud_main() -> int =
   let mem = ud_mmap_rw(262144) in
@@ -424,7 +515,8 @@ effect(openat, read, write, close, mmap) fn ud_main() -> int =
    ud_is_selftest(a1) == 1 ? ud_run_selftest(mem) :
    (argc < 3 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
     (let a2 = cli_argv_ptr(2) in
-     let fd1 = ud_open_ro(a1) in
+     ud_is_policy_flag(a1) == 1 ? ud_run_policy(a2, mem) :
+     (let fd1 = ud_open_ro(a1) in
      let fd2 = ud_open_ro(a2) in
      (fd1 < 0 || fd2 < 0) ?
        (let _c1 = fd1 >= 0 ? ud_close(fd1) : 0 in
@@ -437,6 +529,6 @@ effect(openat, read, write, close, mmap) fn ud_main() -> int =
       let _c2 = ud_close(fd2) in
       let d = ud_compare(mem + 0, n1 > 0 ? n1 : 0, mem + 65536, n2 > 0 ? n2 : 0, mem, 0) in
       let _w = d == 0 ? ud_emit_ok(mem + 133632) : ud_emit_fail(mem + 133632, d) in
-      (d == 0 ? 0 : 2) + ((_c1 + _c2 + _w) & 0)))));
+      (d == 0 ? 0 : 2) + ((_c1 + _c2 + _w) & 0))))));
 
 fn main() -> int = ud_main();
