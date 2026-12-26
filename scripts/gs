@@ -854,6 +854,24 @@ ensure_gs_impact() {
   fi
 }
 
+ensure_gs_evolve_cli() {
+  _ev_src="$ROOT/tools/gs-canon/gs_evolve_cli.gs"
+  _ev_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _ev_cas="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
+  _ev_cli="$_ev_cas/gs_evolve_cli.elf"
+  if [ ! -x "$_ev_cli" ] || [ "$_ev_src" -nt "$_ev_cli" ]; then
+    mkdir -p "$_ev_cas"
+    _ev_tmp="$_ev_cli.tmp.$"
+    env -i PATH="" "$_ev_seed" --det-compile "$_ev_src" "$_ev_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+      rm -f "$_ev_tmp"
+      echo "GS_EVOLVE_CLI=FAIL reason=COMPILE_ERROR" >&2
+      exit 1
+    }
+    chmod 755 "$_ev_tmp"
+    mv -f "$_ev_tmp" "$_ev_cli"
+  fi
+}
+
 # GS_SUBCMD_HELP_INTERCEPT: universal side-effect-free <cmd> --help/-h
 if [ "$#" -ge 1 ]; then
   case "$CMD" in
@@ -1260,7 +1278,7 @@ case "$CMD" in
   evolve)
     if [ "${1:-}" = "--apply" ]; then
       shift
-      exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
+      ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"
     fi
     if [ "$#" -eq 0 ]; then
       exec_evolve
@@ -1275,7 +1293,7 @@ case "$CMD" in
     esac
     ;;
   evolve-apply)
-    exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
+    ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"
     ;;
   handoff)
     for _gs_ha in "$@"; do
