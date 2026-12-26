@@ -4923,6 +4923,55 @@
       "verified_at": "2026-12-26T14:49:57Z",
       "command": "test -s std/replay_nonce_frame_guard.gs && test -s std/unified_security_acceptance_gate.gs",
       "run": "test -s std/replay_nonce_frame_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+    },
+    {
+      "id": "riscv64-stack-mem-elf",
+      "source": "src/selfhost/riscv64-stack-mem-elf.gs",
+      "inputs": [
+        "src/selfhost/riscv64-stack-mem-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-branch-loop-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc RV64I stack-frame + indexed sd/ld array + bounds-check + SYS_exit emitter (RSM_DET=2/2, QEMU_STACK_MEM_PARITY=7/7, e_machine=243, 224B)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:51:01Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_rsm.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch",
+      "run": "D=$(mktemp -d /tmp/gs_rsm.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+    },
+    {
+      "id": "multiarch-mem-stack-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs",
+        "src/selfhost/riscv64-stack-mem-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-stack-mem-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc multi-arch stack-align/frame/array-bounds/syscall verifier (MS_DET=2/2, MS_POS=7/7, MS_NEG=10/10, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:51:01Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_msg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch",
+      "run": "D=$(mktemp -d /tmp/gs_msg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
     }
   ]
 }
