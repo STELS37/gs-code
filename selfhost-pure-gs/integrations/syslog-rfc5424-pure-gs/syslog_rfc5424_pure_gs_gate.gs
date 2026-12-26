@@ -1,529 +1,784 @@
-// Pure-GS zero-libc RFC 5424 / RFC 6587 Syslog Parser & Security Verifier
-// Strict linear s:ints, pure read-only scanners, no recursion, no libc, deterministic ELF64.
+// Standalone Pure-GS Zero-Libc Strict RFC 5424 Syslog Parser/Serializer + Secret Redactor & Log-Injection Sanitizer Gate
+// Subsystem: selfhost-pure-gs/integrations/syslog-rfc5424-pure-gs/syslog_rfc5424_pure_gs_gate.{gs,elf}
+// Compiler: gs_driver_p3.elf --det-compile <src> <out> --ordinal -1 --regions 1 --scalars 0 --geo 8192,0,0,0,0,0,0,0 --region-result
+//
+// Strict single-use linear `s:ints` (zero recursion, refcount == 1 per `ints` binding,
+// reads and branches happen only on function parameters `s:ints`).
+//
+// Region ABI (s: 8192 i32 words, 32768 bytes LE):
+//   s[0..1023]    : raw input message / fixture byte buffer
+//   s[1024..2047] : serialized / scrubbed output byte buffer
+//   s[2048..3071] : secondary expected / round-trip byte buffer
+//   s[3080..3117] : parser/serializer/scrubber state registers
+//     3080 = ok, 3081 = err, 3082 = pri, 3083 = facility, 3084 = severity, 3085 = version
+//     3086..3087 = ts off, len
+//     3088..3089 = host off, len
+//     3090..3091 = app off, len
+//     3092..3093 = proc off, len
+//     3094..3095 = msgid off, len
+//     3096..3097 = sd off, len
+//     3098 = sd_count, 3099 = sd_param_count
+//     3100..3101 = msg off, len
+//     3102 = has_bom
+//     3103 = cur (parse cursor)
+//     3104 = state / mode
+//     3105 = param_state (SD parsing)
+//     3106 = esc_flag (SD parsing)
+//     3107 = sd_err
+//     3108 = scrub_skip (scrubber cursor skip)
+//     3109 = ser_len
+//     3110 = scrub_len
+//     3111 = redacted_count
+//     3112 = sanitized_count
+//     3113 = scrub_mode (0=normal, 1=mask_val, 2=ansi_csi, 3=priv_key)
+//     3114 = match_flag
+//     3115 = ser_ok
+//     3116 = parse_ok_agg
+//     3117 = scrub_ok_agg
+//   s[7936..7943] : summary (overall_ok, passed, total, last_fail, parse_ok, ser_ok, scrub_ok, magic=1398362933)
+//   s[7944..7979] : per-check PASS(1)/FAIL(0) flags for checks 1..36
 
-fn sl_magic() -> int = 1398355252; // "SY54"
 
-fn sl_set_err(s:ints, err:int) -> ints = ints_set(s, 4002, err);
-fn sl_set_val(s:ints, val:int) -> ints = ints_set(s, 4003, val);
-fn sl_set_ev(s:ints, err:int, val:int) -> ints = sl_set_val(sl_set_err(s, err), val);
+fn r(s:ints, i:int) -> int = ints_get(s, i, 0);
 
-fn sl_finish(s:ints, ok:int, err:int, val:int, pass_n:int, tot_n:int) -> ints =
-  let s0 = ints_set(s, 0, sl_magic()) in
-  let s1 = ints_set(s0, 1, ok) in
-  let s2 = ints_set(s1, 2, err) in
-  let s3 = ints_set(s2, 3, val) in
-  let s4 = ints_set(s3, 4, pass_n) in
-  ints_set(s4, 5, tot_n);
+fn w(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
 
-fn sl_finish_err(s:ints) -> ints =
-  let err = ints_get(s, 4002, 99) in
-  sl_finish(s, err == 0 ? 1 : 0, err, ints_get(s, 4003, 0), 0, 0);
+fn zero_step(s:ints, i:int, base:int) -> ints = w(s, base + i, 0);
 
-// Character predicates
-fn sl_is_ctrl(b:int) -> int = (b < 32 || b == 127) ? 1 : 0;
-fn sl_is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
-fn sl_is_print_usascii(b:int) -> int = (b >= 33 && b <= 126) ? 1 : 0;
-// SD-NAME: PRINTUSASCII excluding '=', ']', '"', SP (32)
-fn sl_is_sd_name_ch(b:int) -> int =
-  (b >= 33 && b <= 126 && b != 61 && b != 93 && b != 34) ? 1 : 0;
+fn zero_range(s:ints, base:int, n:int) -> ints = n <= 0 ? s : iterate(zero_step, n, s, base);
 
-// --- Pure read-only control-char scanner (up to 512 bytes) ---
-fn sl_ctrl_1(s:ints, off:int, p:int, len:int) -> int =
-  p >= len ? 0 : sl_is_ctrl(ints_get(s, off + p, 0));
-fn sl_ctrl_4(s:ints, off:int, p:int, len:int) -> int =
-  (sl_ctrl_1(s, off, p, len) + sl_ctrl_1(s, off, p + 1, len) +
-   sl_ctrl_1(s, off, p + 2, len) + sl_ctrl_1(s, off, p + 3, len)) > 0 ? 1 : 0;
-fn sl_ctrl_16(s:ints, off:int, p:int, len:int) -> int =
-  (sl_ctrl_4(s, off, p, len) + sl_ctrl_4(s, off, p + 4, len) +
-   sl_ctrl_4(s, off, p + 8, len) + sl_ctrl_4(s, off, p + 12, len)) > 0 ? 1 : 0;
-fn sl_ctrl_64(s:ints, off:int, p:int, len:int) -> int =
-  (sl_ctrl_16(s, off, p, len) + sl_ctrl_16(s, off, p + 16, len) +
-   sl_ctrl_16(s, off, p + 32, len) + sl_ctrl_16(s, off, p + 48, len)) > 0 ? 1 : 0;
-fn sl_ctrl_256(s:ints, off:int, p:int, len:int) -> int =
-  (sl_ctrl_64(s, off, p, len) + sl_ctrl_64(s, off, p + 64, len) +
-   sl_ctrl_64(s, off, p + 128, len) + sl_ctrl_64(s, off, p + 192, len)) > 0 ? 1 : 0;
-fn sl_has_ctrl(s:ints, off:int, len:int) -> int =
-  (sl_ctrl_256(s, off, 0, len) + sl_ctrl_256(s, off, 256, len)) > 0 ? 1 : 0;
+fn copy_step(s:ints, i:int, src:int, dst:int) -> ints = w(s, dst + i, r(s, src + i));
 
-// --- Pure read-only token/digit scanners ---
-fn sl_dig_1(s:ints, off:int, p:int, len:int) -> int =
-  p >= len ? p : (sl_is_digit(ints_get(s, off + p, 0)) == 1 ? p + 1 : p);
-fn sl_dig_4(s:ints, off:int, p:int, len:int) -> int =
-  sl_dig_1(s, off, sl_dig_1(s, off, sl_dig_1(s, off, sl_dig_1(s, off, p, len), len), len), len);
-fn sl_dig_end(s:ints, off:int, p:int, len:int) -> int =
-  sl_dig_4(s, off, sl_dig_4(s, off, p, len), len);
+fn copy_range(s:ints, src:int, dst:int, n:int) -> ints = n <= 0 ? s : iterate(copy_step, n, s, src, dst);
 
-fn sl_acc_1(acc:int, s:ints, off:int, p:int, ep:int) -> int =
-  (p >= ep || acc < 0) ? acc :
-  let d = ints_get(s, off + p, 0) - 48 in
-  acc > 100000000 ? -2 : acc * 10 + d;
-fn sl_acc_4(acc:int, s:ints, off:int, p:int, ep:int) -> int =
-  sl_acc_1(sl_acc_1(sl_acc_1(sl_acc_1(acc, s, off, p, ep), s, off, p + 1, ep), s, off, p + 2, ep), s, off, p + 3, ep);
-fn sl_uint_val(s:ints, off:int, sp:int, ep:int) -> int =
-  sp >= ep ? -1 : sl_acc_4(sl_acc_4(0, s, off, sp, ep), s, off, sp + 4, ep);
+fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
-// Scan non-space printable ASCII token (up to 320 bytes; returns end index)
-fn sl_tok_1(s:ints, off:int, p:int, len:int) -> int =
-  p >= len ? p : (ints_get(s, off + p, 0) == 32 ? p : p + 1);
-fn sl_tok_4(s:ints, off:int, p:int, len:int) -> int =
-  sl_tok_1(s, off, sl_tok_1(s, off, sl_tok_1(s, off, sl_tok_1(s, off, p, len), len), len), len);
-fn sl_tok_16(s:ints, off:int, p:int, len:int) -> int =
-  sl_tok_4(s, off, sl_tok_4(s, off, sl_tok_4(s, off, sl_tok_4(s, off, p, len), len), len), len);
-fn sl_tok_64(s:ints, off:int, p:int, len:int) -> int =
-  sl_tok_16(s, off, sl_tok_16(s, off, sl_tok_16(s, off, sl_tok_16(s, off, p, len), len), len), len);
-fn sl_tok_end(s:ints, off:int, p:int, len:int) -> int =
-  sl_tok_64(s, off, sl_tok_64(s, off, sl_tok_64(s, off, sl_tok_64(s, off, sl_tok_64(s, off, p, len), len), len), len), len);
+fn is_lower(c:int) -> int = (c >= 97 && c <= 122) ? 1 : 0;
 
-// Validate all bytes in [sp, ep) are PRINTUSASCII (33..126)
-fn sl_pa_1(s:ints, off:int, p:int, ep:int) -> int =
-  p >= ep ? 0 : (sl_is_print_usascii(ints_get(s, off + p, 0)) == 0 ? 1 : 0);
-fn sl_pa_4(s:ints, off:int, p:int, ep:int) -> int =
-  (sl_pa_1(s, off, p, ep) + sl_pa_1(s, off, p + 1, ep) + sl_pa_1(s, off, p + 2, ep) + sl_pa_1(s, off, p + 3, ep)) > 0 ? 1 : 0;
-fn sl_pa_16(s:ints, off:int, p:int, ep:int) -> int =
-  (sl_pa_4(s, off, p, ep) + sl_pa_4(s, off, p + 4, ep) + sl_pa_4(s, off, p + 8, ep) + sl_pa_4(s, off, p + 12, ep)) > 0 ? 1 : 0;
-fn sl_pa_64(s:ints, off:int, p:int, ep:int) -> int =
-  (sl_pa_16(s, off, p, ep) + sl_pa_16(s, off, p + 16, ep) + sl_pa_16(s, off, p + 32, ep) + sl_pa_16(s, off, p + 48, ep)) > 0 ? 1 : 0;
-fn sl_pa_bad(s:ints, off:int, sp:int, ep:int) -> int =
-  (sl_pa_64(s, off, sp, ep) + sl_pa_64(s, off, sp + 64, ep) +
-   sl_pa_64(s, off, sp + 128, ep) + sl_pa_64(s, off, sp + 192, ep)) > 0 ? 1 : 0;
+fn to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
-// Validate SD-NAME slice (1..32 chars, PRINTUSASCII except '=', ']', '"', SP)
-fn sl_sdn_1(s:ints, off:int, p:int, ep:int) -> int =
-  p >= ep ? p : (sl_is_sd_name_ch(ints_get(s, off + p, 0)) == 1 ? p + 1 : p);
-fn sl_sdn_4(s:ints, off:int, p:int, ep:int) -> int =
-  sl_sdn_1(s, off, sl_sdn_1(s, off, sl_sdn_1(s, off, sl_sdn_1(s, off, p, ep), ep), ep), ep);
-fn sl_sdn_end(s:ints, off:int, p:int, ep:int) -> int =
-  sl_sdn_4(s, off, sl_sdn_4(s, off, sl_sdn_4(s, off, sl_sdn_4(s, off,
-    sl_sdn_4(s, off, sl_sdn_4(s, off, sl_sdn_4(s, off, sl_sdn_4(s, off, p, ep), ep), ep), ep),
-    ep), ep), ep), ep);
+fn is_ctrl(c:int) -> int = ((c >= 0 && c < 32) || c == 127) ? 1 : 0;
 
-// Pure byte-slice equality (up to 32 bytes for SD-NAME)
-fn sl_eq_1(s:ints, off:int, a:int, b:int, i:int, ln:int) -> int =
-  i >= ln ? 0 : (ints_get(s, off + a + i, 0) != ints_get(s, off + b + i, 0) ? 1 : 0);
-fn sl_eq_4(s:ints, off:int, a:int, b:int, i:int, ln:int) -> int =
-  (sl_eq_1(s, off, a, b, i, ln) + sl_eq_1(s, off, a, b, i + 1, ln) +
-   sl_eq_1(s, off, a, b, i + 2, ln) + sl_eq_1(s, off, a, b, i + 3, ln)) > 0 ? 1 : 0;
-fn sl_eq_16(s:ints, off:int, a:int, b:int, i:int, ln:int) -> int =
-  (sl_eq_4(s, off, a, b, i, ln) + sl_eq_4(s, off, a, b, i + 4, ln) +
-   sl_eq_4(s, off, a, b, i + 8, ln) + sl_eq_4(s, off, a, b, i + 12, ln)) > 0 ? 1 : 0;
-fn sl_slice_eq(s:ints, off:int, a_s:int, a_l:int, b_s:int, b_l:int) -> int =
-  a_l != b_l ? 0 : ((sl_eq_16(s, off, a_s, b_s, 0, a_l) + sl_eq_16(s, off, a_s, b_s, 16, a_l)) == 0 ? 1 : 0);
+fn is_delim(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13 || c == 38 || c == 59 || c == 34 || c == 39 || c == 44 || c == 93 || c == 125) ? 1 : 0;
 
-// --- Duplicate checks for SD-ID (<=8, slots 3020/3030) and SD-PARAM (<=16, slots 3040/3060) ---
-fn sl_dup_id_1(s:ints, off:int, i:int, cnt:int, ns:int, nl:int) -> int =
-  i >= cnt ? 0 : sl_slice_eq(s, off, ints_get(s, 3020 + i, 0), ints_get(s, 3030 + i, 0), ns, nl);
-fn sl_has_dup_id(s:ints, off:int, cnt:int, ns:int, nl:int) -> int =
-  (sl_dup_id_1(s, off, 0, cnt, ns, nl) + sl_dup_id_1(s, off, 1, cnt, ns, nl) +
-   sl_dup_id_1(s, off, 2, cnt, ns, nl) + sl_dup_id_1(s, off, 3, cnt, ns, nl) +
-   sl_dup_id_1(s, off, 4, cnt, ns, nl) + sl_dup_id_1(s, off, 5, cnt, ns, nl) +
-   sl_dup_id_1(s, off, 6, cnt, ns, nl) + sl_dup_id_1(s, off, 7, cnt, ns, nl)) > 0 ? 1 : 0;
+// Byte writer helpers (chained single-use linear s:ints)
 
-fn sl_dup_pm_1(s:ints, off:int, i:int, cnt:int, ns:int, nl:int) -> int =
-  i >= cnt ? 0 : sl_slice_eq(s, off, ints_get(s, 3040 + i, 0), ints_get(s, 3060 + i, 0), ns, nl);
-fn sl_has_dup_pm(s:ints, off:int, cnt:int, ns:int, nl:int) -> int =
-  (sl_dup_pm_1(s, off, 0, cnt, ns, nl) + sl_dup_pm_1(s, off, 1, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 2, cnt, ns, nl) + sl_dup_pm_1(s, off, 3, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 4, cnt, ns, nl) + sl_dup_pm_1(s, off, 5, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 6, cnt, ns, nl) + sl_dup_pm_1(s, off, 7, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 8, cnt, ns, nl) + sl_dup_pm_1(s, off, 9, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 10, cnt, ns, nl) + sl_dup_pm_1(s, off, 11, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 12, cnt, ns, nl) + sl_dup_pm_1(s, off, 13, cnt, ns, nl) +
-   sl_dup_pm_1(s, off, 14, cnt, ns, nl) + sl_dup_pm_1(s, off, 15, cnt, ns, nl)) > 0 ? 1 : 0;
+fn pb(s:ints, p:int, v:int) -> ints = w(s, p, v);
 
-// --- PRI parser: <0..191>, no leading zeros except <0>. Returns -1 err13, -2 err14, else prival ---
-fn sl_parse_pri(s:ints, off:int, sp:int, len:int) -> int =
-  (sp >= len || ints_get(s, off + sp, 0) != 60) ? -1 :
-  let dp = sp + 1 in
-  let de = sl_dig_end(s, off, dp, len) in
-  let dl = de - dp in
-  (dl <= 0 || dl > 3) ? -2 :
-  (de >= len || ints_get(s, off + de, 0) != 62) ? -1 :
-  (dl > 1 && ints_get(s, off + dp, 0) == 48) ? -2 :
-  let pv = sl_uint_val(s, off, dp, de) in
-  (pv < 0 || pv > 191) ? -2 : pv;
+fn p2(s:ints, p:int, a:int, b:int) -> ints = pb(pb(s, p, a), p + 1, b);
 
-fn sl_pri_end(s:ints, off:int, sp:int, len:int) -> int =
-  sl_dig_end(s, off, sp + 1, len) + 1;
+fn p4(s:ints, p:int, a:int, b:int, c:int, d:int) -> ints = p2(p2(s, p, a, b), p + 2, c, d);
 
-// --- RFC 3339 TIMESTAMP validator (NIL '-' or YYYY-MM-DDTHH:MM:SS(.frac)?(Z|±HH:MM)) ---
-fn sl_d2(s:ints, off:int, p:int) -> int =
-  (sl_is_digit(ints_get(s, off + p, 0)) == 1 && sl_is_digit(ints_get(s, off + p + 1, 0)) == 1) ?
-    (ints_get(s, off + p, 0) - 48) * 10 + (ints_get(s, off + p + 1, 0) - 48) : -1;
+fn p6(s:ints, p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> ints = p2(p4(s, p, a, b, c, d), p + 4, e, f);
 
-fn sl_d4_ok(s:ints, off:int, p:int) -> int =
-  (sl_d2(s, off, p) >= 0 && sl_d2(s, off, p + 2) >= 0) ? 1 : 0;
+fn p8(s:ints, p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> ints = p4(p4(s, p, a, b, c, d), p + 4, e, f, g, h);
 
-fn sl_tz_ok(s:ints, off:int, p:int, ep:int) -> int =
-  let rem = ep - p in
-  rem == 1 ? (ints_get(s, off + p, 0) == 90 ? 1 : 0) :
-  rem == 6 ? (
-    let sgn = ints_get(s, off + p, 0) in
-    let th = sl_d2(s, off, p + 1) in
-    let tm = sl_d2(s, off, p + 4) in
-    ((sgn == 43 || sgn == 45) && ints_get(s, off + p + 3, 0) == 58 && th >= 0 && th <= 23 && tm >= 0 && tm <= 59) ? 1 : 0
-  ) : 0;
+// Check helper: store 1/0 into s[7944 + idx - 1]
 
-fn sl_check_ts(s:ints, off:int, sp:int, ep:int) -> int =
-  let ln = ep - sp in
-  (ln == 1 && ints_get(s, off + sp, 0) == 45) ? 1 :
-  ln < 20 ? 0 :
-  (sl_d4_ok(s, off, sp) == 0 || ints_get(s, off + sp + 4, 0) != 45 ||
-   ints_get(s, off + sp + 7, 0) != 45 || ints_get(s, off + sp + 10, 0) != 84 ||
-   ints_get(s, off + sp + 13, 0) != 58 || ints_get(s, off + sp + 16, 0) != 58) ? 0 :
-  let mo = sl_d2(s, off, sp + 5) in
-  let dy = sl_d2(s, off, sp + 8) in
-  let hh = sl_d2(s, off, sp + 11) in
-  let mm = sl_d2(s, off, sp + 14) in
-  let ss = sl_d2(s, off, sp + 17) in
-  (mo < 1 || mo > 12 || dy < 1 || dy > 31 || hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 60) ? 0 :
-  let p_after = sp + 19 in
-  ints_get(s, off + p_after, 0) == 46 ? (
-    let fe = sl_dig_end(s, off, p_after + 1, ep) in
-    (fe <= p_after + 1) ? 0 : (sl_tz_ok(s, off, fe, ep) == 1 ? 2 : 0)
-  ) : (sl_tz_ok(s, off, p_after, ep) == 1 ? 2 : 0);
+fn rec_chk(s:ints, idx:int, ok:int) -> ints = w(s, 7943 + idx, ok != 0 ? 1 : 0);
 
-// --- Header token field validator (1..max_len, PRINTUSASCII) ---
-fn sl_hdr_field_ok(s:ints, off:int, sp:int, ep:int, max_len:int) -> int =
-  let ln = ep - sp in
-  (ln <= 0 || ln > max_len || sl_pa_bad(s, off, sp, ep) == 1) ? 0 : 1;
+// Compare byte slices s[a..a+n) vs s[b..b+n)
 
-// --- SD-PARAM value scanner (pure read-only, packed state: p*4 + esc*2 + done) ---
-fn sl_val_step(s:ints, off:int, st:int, ep:int) -> int =
-  let p = st / 4 in
-  let rem = st - p * 4 in
-  let esc = rem / 2 in
-  let dn = rem - esc * 2 in
-  dn == 1 ? st :
-  p >= ep ? p * 4 + 3 :
-  let ch = ints_get(s, off + p, 0) in
-  esc == 1 ? (
-    (ch == 34 || ch == 92 || ch == 93) ? (p + 1) * 4 : p * 4 + 3
-  ) : (
-    ch == 34 ? (p + 1) * 4 + 1 :
-    ch == 92 ? (p + 1) * 4 + 2 :
-    ch == 93 ? p * 4 + 3 :
-    (p + 1) * 4
-  );
+fn cmp_step(s:ints, i:int, a:int, b:int) -> ints =
+  r(s, a + i) == r(s, b + i) ? s : w(s, 3114, 0);
 
-fn sl_val_4(s:ints, off:int, st:int, ep:int) -> int =
-  sl_val_step(s, off, sl_val_step(s, off, sl_val_step(s, off, sl_val_step(s, off, st, ep), ep), ep), ep);
-fn sl_val_16(s:ints, off:int, st:int, ep:int) -> int =
-  sl_val_4(s, off, sl_val_4(s, off, sl_val_4(s, off, sl_val_4(s, off, st, ep), ep), ep), ep);
-fn sl_val_scan(s:ints, off:int, sp:int, ep:int) -> int =
-  sl_val_16(s, off, sl_val_16(s, off, sl_val_16(s, off, sl_val_16(s, off, sp * 4, ep), ep), ep), ep);
+fn cmp_eq(s:ints, a:int, b:int, n:int) -> ints =
+  iterate(cmp_step, n, w(s, 3114, 1), a, b);
 
-// --- SD parser (state: 3002=pos, 3010=sd_cnt, 3011=pm_total, 3012=pm_el, 3013=el_done, 3014=sd_done, 4002=err) ---
-fn sl_sd_param_commit(s:ints, pm_el:int, pm_tot:int, ns:int, nl:int, p_end:int) -> ints =
-  let s1 = ints_set(s, 3040 + pm_el, ns) in
-  let s2 = ints_set(s1, 3060 + pm_el, nl) in
-  let s3 = ints_set(s2, 3012, pm_el + 1) in
-  let s4 = ints_set(s3, 3011, pm_tot + 1) in
-  ints_set(s4, 3002, p_end);
+// Case-insensitive match of s[pos..pos+len) against pattern at s[pat..pat+len)
 
-fn sl_sd_param_val(s:ints, off:int, ep:int, pm_el:int, pm_tot:int, ns:int, nl:int, vp:int) -> ints =
-  (vp >= ep || ints_get(s, off + vp, 0) != 34) ? sl_set_err(s, 24) :
-  let res = sl_val_scan(s, off, vp + 1, ep) in
-  let p_end = res / 4 in
-  let flags = res - p_end * 4 in
-  flags != 1 ? sl_set_err(s, 24) :
-  sl_sd_param_commit(s, pm_el, pm_tot, ns, nl, p_end);
+fn match_ci_step(s:ints, i:int, pos:int, pat:int) -> ints =
+  to_lower(r(s, pos + i)) == to_lower(r(s, pat + i)) ? s : w(s, 3114, 0);
 
-fn sl_sd_param_body(s:ints, off:int, ep:int, p:int) -> ints =
-  let pm_el = ints_get(s, 3012, 0) in
-  let pm_tot = ints_get(s, 3011, 0) in
-  pm_tot >= 16 ? sl_set_err(s, 28) :
-  let ns = p in
-  let ne = sl_sdn_end(s, off, ns, ep) in
-  let nl = ne - ns in
-  (nl <= 0 || nl > 32) ? sl_set_err(s, 23) :
-  (ne >= ep || ints_get(s, off + ne, 0) != 61) ? sl_set_err(s, 24) :
-  sl_has_dup_pm(s, off, pm_el, ns, nl) == 1 ? sl_set_err(s, 26) :
-  sl_sd_param_val(s, off, ep, pm_el, pm_tot, ns, nl, ne + 1);
+fn match_ci(s:ints, pos:int, end:int, pat:int, n:int) -> ints =
+  pos + n > end ? w(s, 3114, 0) : iterate(match_ci_step, n, w(s, 3114, 1), pos, pat);
 
-fn sl_sd_param_close(s:ints, p:int) -> ints =
-  let s1 = ints_set(s, 3013, 1) in
-  ints_set(s1, 3002, p + 1);
+// Check if byte range contains substring pattern (sets s[3114] = 1 if found)
 
-fn sl_sd_param_one(s:ints, off:int, ep:int) -> ints =
-  (ints_get(s, 3013, 0) == 1 || ints_get(s, 4002, 0) != 0) ? s :
-  let p = ints_get(s, 3002, 0) in
-  p >= ep ? sl_set_err(s, 22) :
-  let ch = ints_get(s, off + p, 0) in
-  ch == 93 ? sl_sd_param_close(s, p) :
-  ch == 32 ? sl_sd_param_body(s, off, ep, p + 1) :
-  sl_set_err(s, 24);
+fn match_ci_check_inner(s:ints, i:int, a:int, b:int) -> ints =
+  to_lower(r(s, a + i)) == to_lower(r(s, b + i)) ? s : w(s, 3115, 0);
 
-fn sl_sd_p4(s:ints, off:int, ep:int) -> ints =
-  sl_sd_param_one(sl_sd_param_one(sl_sd_param_one(sl_sd_param_one(s, off, ep), off, ep), off, ep), off, ep);
-fn sl_sd_p17(s:ints, off:int, ep:int) -> ints =
-  sl_sd_param_one(sl_sd_p4(sl_sd_p4(sl_sd_p4(sl_sd_p4(s, off, ep), off, ep), off, ep), off, ep), off, ep);
+fn match_ci_fin(s:ints) -> ints =
+  r(s, 3115) != 0 ? w(s, 3114, 1) : s;
 
-fn sl_sd_el_run(s:ints, off:int, ep:int, cnt:int, ns:int, nl:int, ne:int) -> ints =
-  let s1 = ints_set(s, 3020 + cnt, ns) in
-  let s2 = ints_set(s1, 3030 + cnt, nl) in
-  let s3 = ints_set(s2, 3010, cnt + 1) in
-  let s4 = ints_set(s3, 3012, 0) in
-  let s5 = ints_set(s4, 3013, 0) in
-  let s6 = ints_set(s5, 3002, ne) in
-  let s7 = sl_sd_p17(s6, off, ep) in
-  ints_get(s7, 4002, 0) != 0 ? s7 :
-  ints_get(s7, 3013, 0) == 0 ? sl_set_err(s7, 28) : s7;
+fn match_ci_check(s:ints, a:int, b:int, plen:int) -> ints =
+  match_ci_fin(iterate(match_ci_check_inner, plen, w(s, 3115, 1), a, b));
 
-fn sl_sd_el_body(s:ints, off:int, ep:int, p:int) -> ints =
-  let cnt = ints_get(s, 3010, 0) in
-  cnt >= 8 ? sl_set_err(s, 27) :
-  let ns = p + 1 in
-  let ne = sl_sdn_end(s, off, ns, ep) in
-  let nl = ne - ns in
-  (nl <= 0 || nl > 32) ? sl_set_err(s, 23) :
-  ne >= ep ? sl_set_err(s, 22) :
-  let dl = ints_get(s, off + ne, 0) in
-  (dl != 32 && dl != 93) ? sl_set_err(s, 23) :
-  sl_has_dup_id(s, off, cnt, ns, nl) == 1 ? sl_set_err(s, 25) :
-  sl_sd_el_run(s, off, ep, cnt, ns, nl, ne);
+fn contains_step(s:ints, i:int, base:int, pat:int, plen:int) -> ints =
+  r(s, 3114) != 0 ? s : match_ci_check(s, base + i, pat, plen);
 
-fn sl_sd_el_one(s:ints, off:int, ep:int, allow_sp_end:int) -> ints =
-  (ints_get(s, 3014, 0) == 1 || ints_get(s, 4002, 0) != 0) ? s :
-  let p = ints_get(s, 3002, 0) in
-  p >= ep ? ints_set(s, 3014, 1) :
-  let ch = ints_get(s, off + p, 0) in
-  ch == 91 ? sl_sd_el_body(s, off, ep, p) :
-  (allow_sp_end == 1 && ch == 32) ? ints_set(s, 3014, 1) :
-  sl_set_err(s, 22);
+fn contains_ci(s:ints, base:int, len:int, pat:int, plen:int) -> ints =
+  plen <= 0 || plen > len ? w(s, 3114, 0) :
+  iterate(contains_step, len - plen + 1, w(s, 3114, 0), base, pat, plen);
 
-fn sl_sd_e4(s:ints, off:int, ep:int, ase:int) -> ints =
-  sl_sd_el_one(sl_sd_el_one(sl_sd_el_one(sl_sd_el_one(s, off, ep, ase), off, ep, ase), off, ep, ase), off, ep, ase);
-fn sl_sd_e9(s:ints, off:int, ep:int, ase:int) -> ints =
-  sl_sd_el_one(sl_sd_e4(sl_sd_e4(s, off, ep, ase), off, ep, ase), off, ep, ase);
+// Reset parser registers
 
-fn sl_parse_sd_list(s:ints, off:int, sp:int, ep:int, allow_sp_end:int) -> ints =
-  let s0 = ints_set(s, 3002, sp) in
-  let s1 = ints_set(s0, 3010, 0) in
-  let s2 = ints_set(s1, 3011, 0) in
-  let s3 = ints_set(s2, 3014, 0) in
-  let s4 = sl_set_err(s3, 0) in
-  let s5 = sl_sd_e9(s4, off, ep, allow_sp_end) in
-  ints_get(s5, 4002, 0) != 0 ? s5 :
-  sl_set_ev(s5, 0, ints_get(s5, 3010, 0));
+fn parse_reset(s:ints) -> ints = zero_range(s, 3080, 29);
 
-fn sl_parse_sd(s:ints, off:int, sp:int, ep:int, allow_sp_end:int) -> ints =
-  sp >= ep ? sl_set_err(s, 22) :
-  let ch = ints_get(s, off + sp, 0) in
-  ch == 45 ? (
-    (sp + 1 >= ep || (allow_sp_end == 1 && ints_get(s, off + sp + 1, 0) == 32)) ?
-      ints_set(sl_set_ev(s, 0, 0), 3002, sp + 1) : sl_set_err(s, 22)
-  ) : (
-    ch != 91 ? sl_set_err(s, 22) :
-    sl_parse_sd_list(s, off, sp, ep, allow_sp_end)
-  );
+// Scan PRI: expects '<' + 1..3 digits (no leading zero unless single '0') + '>'
 
-// --- Full RFC 5424 + optional RFC 6587 framing validator ---
-fn sl_verify_5424_body(s:ints, off:int, sp:int, len:int) -> ints =
-  let pv = sl_parse_pri(s, off, sp, len) in
-  pv == -1 ? sl_set_err(s, 13) :
-  pv == -2 ? sl_set_err(s, 14) :
-  let p_ver = sl_pri_end(s, off, sp, len) in
-  (p_ver >= len || ints_get(s, off + p_ver, 0) != 49) ? sl_set_err(s, 15) :
-  (p_ver + 1 >= len || ints_get(s, off + p_ver + 1, 0) != 32) ? sl_set_err(s, 15) :
-  let p_ts = p_ver + 2 in
-  let e_ts = sl_tok_end(s, off, p_ts, len) in
-  sl_check_ts(s, off, p_ts, e_ts) == 0 ? sl_set_err(s, 17) :
-  (e_ts >= len || ints_get(s, off + e_ts, 0) != 32) ? sl_set_err(s, 16) :
-  let p_hn = e_ts + 1 in
-  let e_hn = sl_tok_end(s, off, p_hn, len) in
-  sl_hdr_field_ok(s, off, p_hn, e_hn, 255) == 0 ? sl_set_err(s, 18) :
-  (e_hn >= len || ints_get(s, off + e_hn, 0) != 32) ? sl_set_err(s, 16) :
-  let p_app = e_hn + 1 in
-  let e_app = sl_tok_end(s, off, p_app, len) in
-  sl_hdr_field_ok(s, off, p_app, e_app, 48) == 0 ? sl_set_err(s, 19) :
-  (e_app >= len || ints_get(s, off + e_app, 0) != 32) ? sl_set_err(s, 16) :
-  let p_pid = e_app + 1 in
-  let e_pid = sl_tok_end(s, off, p_pid, len) in
-  sl_hdr_field_ok(s, off, p_pid, e_pid, 128) == 0 ? sl_set_err(s, 20) :
-  (e_pid >= len || ints_get(s, off + e_pid, 0) != 32) ? sl_set_err(s, 16) :
-  let p_mid = e_pid + 1 in
-  let e_mid = sl_tok_end(s, off, p_mid, len) in
-  sl_hdr_field_ok(s, off, p_mid, e_mid, 32) == 0 ? sl_set_err(s, 21) :
-  (e_mid >= len || ints_get(s, off + e_mid, 0) != 32) ? sl_set_err(s, 16) :
-  sl_parse_sd(s, off, e_mid + 1, len, 1);
+fn scan_pri_digit(s:ints, i:int, base:int, max_end:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (r(s, 3104) != 0 ? s :
+   (base + i >= max_end ? w(s, 3081, 1) :
+    (r(s, base + i) == 62 ?
+      (i == 0 ? w(s, 3081, 1) : w(w(s, 3104, 1), 3103, base + i + 1)) :
+     (is_digit(r(s, base + i)) == 0 ? w(s, 3081, 1) :
+      ((i == 1 && r(s, base) == 48) ? w(s, 3081, 2) :
+       (i >= 3 ? w(s, 3081, 3) :
+        w(s, 3082, r(s, 3082) * 10 + (r(s, base + i) - 48))))))));
 
-fn sl_verify_framed(s:ints, off:int, len:int, req_frame:int) -> ints =
-  (len <= 0 || len > 512) ? sl_set_err(s, 10) :
-  sl_has_ctrl(s, off, len) == 1 ? sl_set_err(s, 11) :
-  let b0 = ints_get(s, off, 0) in
-  sl_is_digit(b0) == 1 ? (
-    let de = sl_dig_end(s, off, 0, len) in
-    let dl = de in
-    (dl > 1 && b0 == 48) ? sl_set_err(s, 12) :
-    (de >= len || ints_get(s, off + de, 0) != 32) ? sl_set_err(s, 12) :
-    let mlen = sl_uint_val(s, off, 0, de) in
-    let rem = len - (de + 1) in
-    (mlen <= 0 || mlen != rem) ? sl_set_err(s, 12) :
-    sl_verify_5424_body(s, off, de + 1, len)
-  ) : (
-    req_frame == 1 ? sl_set_err(s, 12) :
-    sl_verify_5424_body(s, off, 0, len)
-  );
+fn parse_pri_fin(s:ints) -> ints =
+  r(s, 3081) != 0 || r(s, 3104) == 0 ? w(s, 3081, r(s, 3081) == 0 ? 1 : r(s, 3081)) :
+  (r(s, 3082) < 0 || r(s, 3082) > 191 ? w(s, 3081, 4) :
+   w(w(s, 3083, r(s, 3082) / 8), 3084, r(s, 3082) % 8));
 
-// --- Standalone ops 2/3/4 ---
-fn sl_verify_pri_op(s:ints, off:int, len:int) -> ints =
-  (len <= 0 || len > 512) ? sl_set_err(s, 10) :
-  sl_has_ctrl(s, off, len) == 1 ? sl_set_err(s, 11) :
-  let pv = sl_parse_pri(s, off, 0, len) in
-  pv == -1 ? sl_set_err(s, 13) :
-  pv == -2 ? sl_set_err(s, 14) :
-  sl_pri_end(s, off, 0, len) != len ? sl_set_err(s, 13) :
-  sl_set_ev(s, 0, pv);
+// Parse VERSION: must be single '1' followed by SP (32)
 
-fn sl_verify_ts_op(s:ints, off:int, len:int) -> ints =
-  (len <= 0 || len > 512) ? sl_set_err(s, 10) :
-  sl_has_ctrl(s, off, len) == 1 ? sl_set_err(s, 11) :
-  let r = sl_check_ts(s, off, 0, len) in
-  r == 0 ? sl_set_err(s, 17) : sl_set_ev(s, 0, r);
+fn parse_pri(s:ints, base:int, len:int) -> ints =
+  len < 4 || r(s, base) != 60 ? w(s, 3081, 1) :
+  parse_pri_fin(iterate(scan_pri_digit, 5, w(s, 3104, 0), base + 1, base + len));
 
-fn sl_verify_sd_op(s:ints, off:int, len:int) -> ints =
-  (len <= 0 || len > 512) ? sl_set_err(s, 10) :
-  sl_has_ctrl(s, off, len) == 1 ? sl_set_err(s, 11) :
-  sl_parse_sd(s, off, 0, len, 0);
+fn parse_ver(s:ints, base:int, len:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (r(s, 3103) + 2 > base + len ? w(s, 3081, 5) :
+   (r(s, r(s, 3103)) != 49 || r(s, r(s, 3103) + 1) != 32 ? w(s, 3081, 6) :
+    w(w(s, 3085, 1), 3103, r(s, 3103) + 2)));
 
-// --- Selftest helpers ---
-fn st_inc_pass(s:ints) -> ints = ints_set(s, 4000, ints_get(s, 4000, 0) + 1);
-fn st_inc_tot(s:ints) -> ints = ints_set(s, 4001, ints_get(s, 4001, 0) + 1);
-fn st_chk(s:ints, exp_err:int) -> ints =
-  let g = ints_get(s, 4002, 99) in
-  st_inc_tot(g == exp_err ? st_inc_pass(s) : s);
-fn st_chk_ok_val(s:ints, exp_val:int) -> ints =
-  let g = ints_get(s, 4002, 99) in
-  let v = ints_get(s, 4003, -999) in
-  st_inc_tot((g == 0 && v == exp_val) ? st_inc_pass(s) : s);
+// Scan one space-delimited header token into (off_reg, len_reg)
 
-fn w(s:ints, o:int, v:int) -> ints = ints_set(s, o, v);
+fn tok_step(s:ints, i:int, start:int, end:int) -> ints =
+  r(s, 3104) != 0 || r(s, 3081) != 0 ? s :
+  (start + i >= end ? w(s, 3104, 2) :
+   (r(s, start + i) == 32 ? w(w(s, 3104, 1), 3103, start + i) :
+    (is_ctrl(r(s, start + i)) != 0 ? w(s, 3081, 7) : s)));
 
-fn w_rep_4(s:ints, o:int, v:int) -> ints = w(w(w(w(s, o, v), o+1, v), o+2, v), o+3, v);
-fn w_rep_16(s:ints, o:int, v:int) -> ints = w_rep_4(w_rep_4(w_rep_4(w_rep_4(s, o, v), o+4, v), o+8, v), o+12, v);
-fn w_rep_64(s:ints, o:int, v:int) -> ints = w_rep_16(w_rep_16(w_rep_16(w_rep_16(s, o, v), o+16, v), o+32, v), o+48, v);
-fn w_rep_256(s:ints, o:int, v:int) -> ints = w_rep_64(w_rep_64(w_rep_64(w_rep_64(s, o, v), o+64, v), o+128, v), o+192, v);
+fn parse_tok_fin(s:ints, off_reg:int, len_reg:int, req_sp:int, end:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (r(s, 3104) == 1 ?
+    (r(s, 3103) == r(s, off_reg) ? w(s, 3081, 8) :
+     w(w(s, len_reg, r(s, 3103) - r(s, off_reg)), 3103, r(s, 3103) + 1)) :
+   (req_sp != 0 ? w(s, 3081, 9) :
+    (end == r(s, off_reg) ? w(s, 3081, 8) :
+     w(w(s, len_reg, end - r(s, off_reg)), 3103, end))));
 
-fn wr_min_msg(s:ints, o:int) -> ints =
-  let a = w(w(w(w(w(w(s, o, 60), o+1, 49), o+2, 51), o+3, 62), o+4, 49), o+5, 32) in
-  let b = w(w(w(w(w(w(a, o+6, 45), o+7, 32), o+8, 45), o+9, 32), o+10, 45), o+11, 32) in
-  w(w(w(w(w(b, o+12, 45), o+13, 32), o+14, 45), o+15, 32), o+16, 45);
+// Parse STRUCTURED-DATA
 
-fn wr_ts_z(s:ints, o:int) -> ints =
-  let a = w(w(w(w(w(s, o, 50), o+1, 48), o+2, 50), o+3, 54), o+4, 45) in
-  let b = w(w(w(w(w(a, o+5, 49), o+6, 50), o+7, 45), o+8, 50), o+9, 54) in
-  let c = w(w(w(w(w(b, o+10, 84), o+11, 48), o+12, 48), o+13, 58), o+14, 50) in
-  w(w(w(w(w(c, o+15, 56), o+16, 58), o+17, 48), o+18, 48), o+19, 90);
+fn parse_tok(s:ints, base:int, len:int, off_reg:int, len_reg:int, req_sp:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  parse_tok_fin(
+    iterate(tok_step, (base + len) - r(s, 3103) + 1, w(w(s, 3104, 0), off_reg, r(s, 3103)), r(s, 3103), base + len),
+    off_reg, len_reg, req_sp, base + len);
 
-fn wr_sd_a(s:ints, o:int) -> ints = w(w(w(s, o, 91), o+1, 97), o+2, 93);
-fn wr_sd_akv(s:ints, o:int) -> ints =
-  w(w(w(w(w(w(w(w(w(s, o, 91), o+1, 97), o+2, 32), o+3, 107), o+4, 61), o+5, 34), o+6, 118), o+7, 34), o+8, 93);
+fn sd_char(s:ints, pos:int, c:int) -> ints =
+  r(s, 3105) == 0 ?
+    (c == 91 ? w(w(s, 3105, 1), 3098, r(s, 3098) + 1) :
+     (c == 32 ? w(w(s, 3104, 1), 3103, pos) :
+      w(s, 3081, 11))) :
+  (r(s, 3105) == 1 ?
+    (c == 93 ? w(s, 3105, 0) :
+     (c == 32 ? w(s, 3105, 2) :
+      (is_ctrl(c) != 0 ? w(s, 3081, 12) : s))) :
+  (r(s, 3105) == 2 ?
+    (c == 61 ? w(s, 3105, 3) :
+     (c == 93 ? w(s, 3105, 0) :
+      (is_ctrl(c) != 0 ? w(s, 3081, 12) : s))) :
+  (r(s, 3105) == 3 ?
+    (c == 34 ? w(w(s, 3105, 4), 3106, 0) : w(s, 3081, 13)) :
+  (r(s, 3105) == 4 ?
+    (r(s, 3106) != 0 ?
+      ((c == 34 || c == 92 || c == 93) ? w(s, 3106, 0) : w(s, 3081, 14)) :
+     (c == 92 ? w(s, 3106, 1) :
+      (c == 34 ? w(w(s, 3105, 5), 3099, r(s, 3099) + 1) :
+       (is_ctrl(c) != 0 ? w(s, 3081, 12) : s)))) :
+  (c == 93 ? w(s, 3105, 0) :
+   (c == 32 ? w(s, 3105, 2) : w(s, 3081, 15)))))));
 
-fn st_pri(s:ints) -> ints =
-  let s1 = st_chk_ok_val(sl_verify_pri_op(w(w(w(s, 2064, 60), 2065, 48), 2066, 62), 2064, 3), 0) in
-  let s2 = st_chk_ok_val(sl_verify_pri_op(w(w(w(w(s1, 2064, 60), 2065, 49), 2066, 51), 2067, 62), 2064, 4), 13) in
-  let s3 = st_chk_ok_val(sl_verify_pri_op(w(w(w(w(w(s2, 2064, 60), 2065, 49), 2066, 54), 2067, 53), 2068, 62), 2064, 5), 165) in
-  let s4 = st_chk_ok_val(sl_verify_pri_op(w(w(w(w(w(s3, 2064, 60), 2065, 49), 2066, 57), 2067, 49), 2068, 62), 2064, 5), 191) in
-  let s5 = st_chk(sl_verify_pri_op(w(w(w(w(w(s4, 2064, 60), 2065, 49), 2066, 57), 2067, 50), 2068, 62), 2064, 5), 14) in
-  let s6 = st_chk(sl_verify_pri_op(w(w(w(w(s5, 2064, 60), 2065, 48), 2066, 49), 2067, 62), 2064, 4), 14) in
-  let s7 = st_chk(sl_verify_pri_op(w(w(w(w(s6, 2064, 60), 2065, 48), 2066, 48), 2067, 62), 2064, 4), 14) in
-  let s8 = st_chk(sl_verify_pri_op(w(w(s7, 2064, 60), 2065, 62), 2064, 2), 14) in
-  st_chk(sl_verify_pri_op(w(w(w(s8, 2064, 60), 2065, 49), 2066, 51), 2064, 3), 13);
+fn sd_step(s:ints, i:int, start:int, end:int) -> ints =
+  r(s, 3104) != 0 || r(s, 3081) != 0 ? s :
+  (start + i >= end ?
+    (r(s, 3105) != 0 ? w(s, 3081, 10) : w(w(s, 3104, 2), 3103, end)) :
+   sd_char(s, start + i, r(s, start + i)));
 
-fn st_framing(s:ints) -> ints =
-  let s10 = st_chk_ok_val(sl_verify_framed(wr_min_msg(s, 2064), 2064, 17, 0), 0) in
-  let s11 = st_chk_ok_val(sl_verify_framed(wr_min_msg(w(w(w(s10, 2064, 49), 2065, 55), 2066, 32), 2067), 2064, 20, 1), 0) in
-  let s12 = st_chk(sl_verify_framed(wr_min_msg(w(w(w(s11, 2064, 49), 2065, 56), 2066, 32), 2067), 2064, 20, 1), 12) in
-  let s13 = st_chk(sl_verify_framed(wr_min_msg(w(w(w(w(s12, 2064, 48), 2065, 49), 2066, 55), 2067, 32), 2068), 2064, 21, 1), 12) in
-  let s14 = st_chk(sl_verify_framed(wr_min_msg(s13, 2064), 2064, 17, 1), 12) in
-  let s15 = st_chk(sl_verify_framed(w(wr_min_msg(s14, 2064), 2068, 50), 2064, 17, 0), 15) in
-  let s16 = st_chk(sl_verify_framed(w(wr_min_msg(s15, 2064), 2068, 48), 2064, 17, 0), 15) in
-  let s17 = st_chk(sl_verify_framed(w(w(wr_min_msg(s16, 2064), 2081, 13), 2082, 10), 2064, 19, 0), 11) in
-  let s18 = st_chk(sl_verify_framed(w(wr_min_msg(s17, 2064), 2081, 0), 2064, 18, 0), 11) in
-  st_chk(sl_verify_framed(s18, 2064, 0, 0), 10);
+fn parse_sd_fin(s:ints) -> ints =
+  r(s, 3081) != 0 ? s :
+  (r(s, 3105) != 0 ? w(s, 3081, 10) :
+   (r(s, 3104) == 1 ?
+     w(w(s, 3097, r(s, 3103) - r(s, 3096)), 3103, r(s, 3103) + 1) :
+    w(s, 3097, r(s, 3103) - r(s, 3096))));
 
-fn st_ts(s:ints) -> ints =
-  let s20 = st_chk_ok_val(sl_verify_ts_op(w(s, 2064, 45), 2064, 1), 1) in
-  let s21 = st_chk_ok_val(sl_verify_ts_op(wr_ts_z(s20, 2064), 2064, 20), 2) in
-  let f22 = w(w(w(w(w(w(w(w(w(w(wr_ts_z(s21, 2064), 2083, 46), 2084, 49), 2085, 50), 2086, 51), 2087, 43), 2088, 48), 2089, 51), 2090, 58), 2091, 48), 2092, 48) in
-  let s22 = st_chk_ok_val(sl_verify_ts_op(f22, 2064, 29), 2) in
-  let s23 = st_chk(sl_verify_ts_op(w(w(wr_ts_z(s22, 2064), 2069, 49), 2070, 51), 2064, 20), 17) in
-  let s24 = st_chk(sl_verify_ts_op(w(w(wr_ts_z(s23, 2064), 2075, 50), 2076, 52), 2064, 20), 17) in
-  let t25 = w(w(w(w(w(w(wr_ts_z(s24, 2064), 2083, 43), 2084, 50), 2085, 53), 2086, 58), 2087, 48), 2088, 48) in
-  let s25 = st_chk(sl_verify_ts_op(t25, 2064, 25), 17) in
-  st_chk(sl_verify_ts_op(w(wr_ts_z(s25, 2064), 2074, 88), 2064, 20), 17);
+// Scan MSG for UTF-8 BOM (EF BB BF) and reject raw control chars
 
-fn st_hdr_caps(s:ints) -> ints =
-  let h0 = w(w(w(w(w(w(w(w(s, 2064, 60), 2065, 49), 2066, 51), 2067, 62), 2068, 49), 2069, 32), 2070, 45), 2071, 32) in
-  let h1 = w(w_rep_256(h0, 2072, 97), 2328, 32) in
-  let s27 = st_chk(sl_verify_framed(h1, 2064, 265, 0), 18) in
-  let a0 = w(w(w(w(w(w(w(w(w(w(s27, 2064, 60), 2065, 49), 2066, 51), 2067, 62), 2068, 49), 2069, 32), 2070, 45), 2071, 32), 2072, 45), 2073, 32) in
-  let a1 = w(w(w_rep_4(w_rep_4(w_rep_4(w_rep_16(w_rep_16(a0, 2074, 97), 2090, 97), 2106, 97), 2110, 97), 2114, 97), 2122, 97), 2123, 32) in
-  let a2 = w_rep_4(w_rep_4(a1, 2114, 97), 2118, 97) in
-  let s28 = st_chk(sl_verify_framed(a2, 2064, 60, 0), 19) in
-  let p0 = w(w(w(w(w(w(w(w(w(w(w(w(s28, 2064, 60), 2065, 49), 2066, 51), 2067, 62), 2068, 49), 2069, 32), 2070, 45), 2071, 32), 2072, 45), 2073, 32), 2074, 45), 2075, 32) in
-  let p1 = w(w(w_rep_64(w_rep_64(p0, 2076, 112), 2140, 112), 2204, 112), 2205, 32) in
-  let s29 = st_chk(sl_verify_framed(p1, 2064, 142, 0), 20) in
-  let m0 = w(w(w(w(w(w(w(w(w(w(w(w(w(w(s29, 2064, 60), 2065, 49), 2066, 51), 2067, 62), 2068, 49), 2069, 32), 2070, 45), 2071, 32), 2072, 45), 2073, 32), 2074, 45), 2075, 32), 2076, 45), 2077, 32) in
-  let m1 = w(w(w_rep_16(w_rep_16(m0, 2078, 109), 2094, 109), 2110, 109), 2111, 32) in
-  st_chk(sl_verify_framed(m1, 2064, 48, 0), 21);
+fn parse_sd(s:ints, base:int, len:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (r(s, 3103) >= base + len ? w(s, 3081, 10) :
+   (r(s, r(s, 3103)) == 45 ?
+     (r(s, 3103) + 1 == base + len ?
+       w(w(w(s, 3096, r(s, 3103)), 3097, 1), 3103, base + len) :
+      (r(s, r(s, 3103) + 1) == 32 ?
+        w(w(w(s, 3096, r(s, 3103)), 3097, 1), 3103, r(s, 3103) + 2) :
+       w(s, 3081, 11))) :
+    (r(s, r(s, 3103)) != 91 ? w(s, 3081, 11) :
+     parse_sd_fin(
+       iterate(sd_step, (base + len) - r(s, 3103) + 1,
+               w(w(w(w(s, 3104, 0), 3105, 0), 3106, 0), 3096, r(s, 3103)),
+               r(s, 3103), base + len)))));
 
-fn st_sd(s:ints) -> ints =
-  let s31 = st_chk_ok_val(sl_verify_sd_op(w(s, 2064, 45), 2064, 1), 0) in
-  let s32 = st_chk_ok_val(sl_verify_sd_op(wr_sd_akv(s31, 2064), 2064, 9), 1) in
-  let e0 = w(w(w(w(w(w(s32, 2064, 91), 2065, 97), 2066, 32), 2067, 107), 2068, 61), 2069, 34) in
-  let e1 = w(w(w(w(w(w(e0, 2070, 120), 2071, 92), 2072, 34), 2073, 121), 2074, 92), 2075, 92) in
-  let e2 = w(w(w(w(w(w(w(e1, 2076, 122), 2077, 92), 2078, 93), 2079, 119), 2080, 34), 2081, 93), 2082, 0) in
-  let s33 = st_chk_ok_val(sl_verify_sd_op(e2, 2064, 18), 1) in
-  let s34 = st_chk(sl_verify_sd_op(w(w(s33, 2064, 91), 2065, 97), 2064, 2), 22) in
-  let s35 = st_chk(sl_verify_sd_op(w(w(w(w(w(s34, 2064, 91), 2065, 97), 2066, 61), 2067, 98), 2068, 93), 2064, 5), 23) in
-  let s36 = st_chk(sl_verify_sd_op(w(w(w(w(w(s35, 2064, 91), 2065, 97), 2066, 34), 2067, 98), 2068, 93), 2064, 5), 23) in
-  let s37 = st_chk(sl_verify_sd_op(w(wr_sd_akv(s36, 2064), 2070, 93), 2064, 9), 24) in
-  let s38 = st_chk(sl_verify_sd_op(w(w(wr_sd_akv(s37, 2064), 2070, 92), 2071, 93), 2064, 8), 24) in
-  let s39 = st_chk(sl_verify_sd_op(wr_sd_a(wr_sd_a(s38, 2064), 2067), 2064, 6), 25) in
-  let d0 = w(w(w(w(w(w(w(w(s39, 2064, 91), 2065, 97), 2066, 32), 2067, 107), 2068, 61), 2069, 34), 2070, 49), 2071, 34) in
-  let d1 = w(w(w(w(w(w(w(d0, 2072, 32), 2073, 107), 2074, 61), 2075, 34), 2076, 50), 2077, 34), 2078, 93) in
-  let s40 = st_chk(sl_verify_sd_op(d1, 2064, 15), 26) in
-  let s41 = st_chk(sl_verify_sd_op(w(wr_sd_akv(s40, 2064), 2070, 127), 2064, 9), 11) in
-  let x0 = w(w(w(s41, 2064, 91), 2065, 49), 2066, 93) in
-  let x1 = w(w(w(x0, 2067, 91), 2068, 50), 2069, 93) in
-  let x2 = w(w(w(x1, 2070, 91), 2071, 51), 2072, 93) in
-  let x3 = w(w(w(x2, 2073, 91), 2074, 52), 2075, 93) in
-  let x4 = w(w(w(x3, 2076, 91), 2077, 53), 2078, 93) in
-  let x5 = w(w(w(x4, 2079, 91), 2080, 54), 2081, 93) in
-  let x6 = w(w(w(x5, 2082, 91), 2083, 55), 2084, 93) in
-  let x7 = w(w(w(x6, 2085, 91), 2086, 56), 2087, 93) in
-  let x8 = w(w(w(x7, 2088, 91), 2089, 57), 2090, 93) in
-  let s42 = st_chk(sl_verify_sd_op(x8, 2064, 27), 27) in
-  let f0 = w(w(w(w(w(w(w(w(s42, 2064, 60), 2065, 49), 2066, 51), 2067, 62), 2068, 49), 2069, 32), 2070, 45), 2071, 32) in
-  let f1 = w(w(w(w(w(w(w(w(f0, 2072, 104), 2073, 32), 2074, 97), 2075, 32), 2076, 49), 2077, 32), 2078, 109), 2079, 32) in
-  let f2 = w(w(w(w(w(w(wr_sd_akv(f1, 2080), 2089, 32), 2090, 104), 2091, 101), 2092, 108), 2093, 108), 2094, 111) in
-  let s43 = st_chk_ok_val(sl_verify_framed(f2, 2064, 31, 0), 1) in
-  st_chk(sl_verify_sd_op(w(w(s43, 2064, 45), 2065, 120), 2064, 2), 22);
+fn msg_ctrl_step(s:ints, i:int, start:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (is_ctrl(r(s, start + i)) != 0 ? w(s, 3081, 16) : s);
 
-fn st_selftest(s:ints) -> ints =
-  let s0 = ints_set(ints_set(s, 4000, 0), 4001, 0) in
-  let s1 = st_pri(s0) in
-  let s2 = st_framing(s1) in
-  let s3 = st_ts(s2) in
-  let s4 = st_hdr_caps(s3) in
-  let s5 = st_sd(s4) in
-  let pass_n = ints_get(s5, 4000, 0) in
-  let tot_n = ints_get(s5, 4001, 0) in
-  let ok = (pass_n == tot_n && tot_n == 44) ? 1 : 0 in
-  sl_finish(s5, ok, ok == 1 ? 0 : 90, 0, pass_n, tot_n);
+fn parse_msg_fin(s:ints, start:int, mlen:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (mlen >= 3 && r(s, start) == 239 && r(s, start + 1) == 187 && r(s, start + 2) == 191 ?
+    w(w(s, 3102, 1), 3080, 1) :
+   w(w(s, 3102, 0), 3080, 1));
 
-fn sl_dispatch(s:ints, op:int) -> ints =
-  let p0 = ints_get(s, 2050, 0) in
-  let p1 = ints_get(s, 2051, 0) in
-  op == 99 ? st_selftest(s) :
-  op == 1 ? sl_finish_err(sl_verify_framed(s, 2064, p0, p1)) :
-  op == 2 ? sl_finish_err(sl_verify_pri_op(s, 2064, p0)) :
-  op == 3 ? sl_finish_err(sl_verify_ts_op(s, 2064, p0)) :
-  op == 4 ? sl_finish_err(sl_verify_sd_op(s, 2064, p0)) :
-  sl_finish(s, 0, 99, 0, 0, 0);
+// Full RFC 5424 parser on s[base..base+len)
 
-fn syslog_rfc5424_pure_gs_gate_main(s:ints) -> ints =
-  ints_len(s) < 4096 ? s :
-  ints_get(s, 2048, 0) != sl_magic() ? sl_finish(s, 0, 99, 0, 0, 0) :
-  sl_dispatch(s, ints_get(s, 2049, 0));
+fn parse_msg_nonempty(s:ints, start:int, mlen:int) -> ints =
+  parse_msg_fin(
+    iterate(msg_ctrl_step, mlen,
+            w(w(s, 3100, start), 3101, mlen), start),
+    start, mlen);
+
+fn parse_msg(s:ints, base:int, len:int) -> ints =
+  r(s, 3081) != 0 ? s :
+  (r(s, 3103) >= base + len ?
+    w(w(w(s, 3100, r(s, 3103)), 3101, 0), 3080, 1) :
+   parse_msg_nonempty(s, r(s, 3103), (base + len) - r(s, 3103)));
+
+fn syslog_parse(s:ints, base:int, len:int) -> ints =
+  parse_msg(
+    parse_sd(
+      parse_tok(
+        parse_tok(
+          parse_tok(
+            parse_tok(
+              parse_tok(
+                parse_ver(
+                  parse_pri(parse_reset(s), base, len),
+                  base, len),
+                base, len, 3086, 3087, 1),
+              base, len, 3088, 3089, 1),
+            base, len, 3090, 3091, 1),
+          base, len, 3092, 3093, 1),
+        base, len, 3094, 3095, 1),
+      base, len),
+    base, len);
+
+// Serializer: 4 parameters (s, dst_off, fac, sev)
+
+fn ser_emit_digits(s:ints, p:int, pri:int) -> ints =
+  pri >= 100 ?
+    p4(s, p, 48 + (pri / 100), 48 + ((pri / 10) % 10), 48 + (pri % 10), 62) :
+  (pri >= 10 ?
+    p2(p2(s, p, 48 + (pri / 10), 48 + (pri % 10)), p + 2, 62, 0) :
+   p2(s, p, 48 + pri, 62));
+
+fn pri_digit_len(pri:int) -> int = pri >= 100 ? 3 : (pri >= 10 ? 2 : 1);
+
+fn ser_append_fin(s:ints, len_reg:int, add_sp:int) -> ints =
+  add_sp != 0 ?
+    w(w(s, 1024 + r(s, 3109) + r(s, len_reg), 32), 3109, r(s, 3109) + r(s, len_reg) + 1) :
+   w(s, 3109, r(s, 3109) + r(s, len_reg));
+
+fn ser_append_field(s:ints, off_reg:int, len_reg:int, add_sp:int) -> ints =
+  ser_append_fin(copy_range(s, r(s, off_reg), 1024 + r(s, 3109), r(s, len_reg)), len_reg, add_sp);
+
+fn ser_msg_tail(s:ints) -> ints =
+  r(s, 3101) <= 0 ? s :
+  ser_append_field(
+    w(w(s, 1024 + r(s, 3109), 32), 3109, r(s, 3109) + 1),
+    3100, 3101, 0);
+
+// Redaction & Log-Injection Sanitizer pattern staging: s[3120..3199]
+
+fn ser_fields(s:ints) -> ints =
+  ser_msg_tail(
+    ser_append_field(
+      ser_append_field(
+        ser_append_field(
+          ser_append_field(
+            ser_append_field(
+              ser_append_field(s, 3086, 3087, 1),
+              3088, 3089, 1),
+            3090, 3091, 1),
+          3092, 3093, 1),
+        3094, 3095, 1),
+      3096, 3097, 0));
+
+fn ser_body(s:ints, dst_off:int, pri:int) -> ints =
+  ser_fields(
+    p2(ser_emit_digits(s, dst_off + 1, pri), dst_off + 1 + pri_digit_len(pri) + 1, 49, 32));
+
+fn syslog_serialize(s:ints, dst_off:int, fac:int, sev:int) -> ints =
+  (fac < 0 || fac > 23 || sev < 0 || sev > 7) ? w(s, 3115, 0) :
+  ser_body(
+    w(w(w(s, 3109, 1 + pri_digit_len(fac * 8 + sev) + 3), 3115, 1), dst_off, 60),
+    dst_off, fac * 8 + sev);
+
+fn stage_pats2(s:ints) -> ints =
+  p2(p8(p4(s,
+    3176, 105, 110, 32, 0),
+    3180, 91, 82, 69, 68, 65, 67, 84, 69),
+    3188, 68, 93);
+
+fn stage_pats(s:ints) -> ints =
+  stage_pats2(p8(p8(p8(p8(p8(p8(p8(s,
+    3120, 98, 101, 97, 114, 101, 114, 32, 0),
+    3128, 97, 112, 105, 95, 107, 101, 121, 61),
+    3136, 112, 97, 115, 115, 119, 111, 114, 100),
+    3144, 61, 0, 0, 0, 116, 111, 107, 101),
+    3152, 110, 61, 0, 0, 120, 45, 97, 112),
+    3160, 105, 45, 107, 101, 121, 58, 0, 0),
+    3168, 45, 45, 45, 45, 45, 98, 101, 103));
+
+fn emit_redacted(s:ints, dst:int) -> ints =
+  w(w(copy_range(s, 3180, dst + r(s, 3110), 10), 3110, r(s, 3110) + 10), 3111, r(s, 3111) + 1);
+
+fn emit_char(s:ints, dst:int, c:int) -> ints =
+  w(w(s, dst + r(s, 3110), c), 3110, r(s, 3110) + 1);
+
+fn scrub_reset(s:ints) -> ints =
+  w(w(w(w(w(s, 3108, 0), 3110, 0), 3111, 0), 3112, 0), 3113, 0);
+
+fn add_len7(s:ints) -> ints = w(s, 3110, r(s, 3110) + 7);
+
+fn add_len8(s:ints) -> ints = w(s, 3110, r(s, 3110) + 8);
+
+fn add_len9(s:ints) -> ints = w(s, 3110, r(s, 3110) + 9);
+
+fn add_len6(s:ints) -> ints = w(s, 3110, r(s, 3110) + 6);
+
+fn add_len10_sp(s:ints) -> ints = w(s, 3110, r(s, 3110) + 10);
+
+fn scrub_after_pk(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  r(s, 3114) != 0 ?
+    w(emit_redacted(s, dst), 3113, 3) :
+  emit_char(s, dst, c);
+
+fn scrub_check_pk(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  scrub_after_pk(match_ci(s, pos, end, 3168, 11), pos, end, dst, c);
+
+fn scrub_after_xapi(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  r(s, 3114) != 0 ?
+    w(w(emit_redacted(add_len10_sp(copy_range(s, pos, dst + r(s, 3110), 10)), dst), 3113, 1), 3108, 10) :
+  scrub_check_pk(s, pos, end, dst, c);
+
+fn scrub_check_xapi(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  scrub_after_xapi(match_ci(s, pos, end, 3156, 10), pos, end, dst, c);
+
+fn scrub_after_tok(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  r(s, 3114) != 0 ?
+    w(w(emit_redacted(add_len6(copy_range(s, pos, dst + r(s, 3110), 6)), dst), 3113, 1), 3108, 5) :
+  scrub_check_xapi(s, pos, end, dst, c);
+
+fn scrub_check_tok(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  scrub_after_tok(match_ci(s, pos, end, 3148, 6), pos, end, dst, c);
+
+fn scrub_after_pwd(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  r(s, 3114) != 0 ?
+    w(w(emit_redacted(add_len9(copy_range(s, pos, dst + r(s, 3110), 9)), dst), 3113, 1), 3108, 8) :
+  scrub_check_tok(s, pos, end, dst, c);
+
+fn scrub_check_pwd(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  scrub_after_pwd(match_ci(s, pos, end, 3136, 9), pos, end, dst, c);
+
+fn scrub_after_apikey(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  r(s, 3114) != 0 ?
+    w(w(emit_redacted(add_len8(copy_range(s, pos, dst + r(s, 3110), 8)), dst), 3113, 1), 3108, 7) :
+  scrub_check_pwd(s, pos, end, dst, c);
+
+fn scrub_check_apikey(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  scrub_after_apikey(match_ci(s, pos, end, 3128, 8), pos, end, dst, c);
+
+fn scrub_after_bearer(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  r(s, 3114) != 0 ?
+    w(w(emit_redacted(add_len7(copy_range(s, pos, dst + r(s, 3110), 7)), dst), 3113, 1), 3108, 6) :
+  scrub_check_apikey(s, pos, end, dst, c);
+
+fn scrub_check_bearer(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  scrub_after_bearer(match_ci(s, pos, end, 3120, 7), pos, end, dst, c);
+
+fn scrub_normal(s:ints, pos:int, end:int, dst:int, c:int) -> ints =
+  (c == 13 || c == 10) ?
+    emit_char(w(s, 3112, r(s, 3112) + 1), dst, 32) :
+  (c == 27 && pos + 1 < end && r(s, pos + 1) == 91 ?
+    w(w(w(s, 3113, 2), 3108, 1), 3112, r(s, 3112) + 1) :
+  (is_ctrl(c) != 0 ?
+    emit_char(w(s, 3112, r(s, 3112) + 1), dst, 63) :
+  scrub_check_bearer(s, pos, end, dst, c)));
+
+fn scrub_step(s:ints, i:int, src:int, end:int, dst:int) -> ints =
+  r(s, 3108) > 0 ? w(s, 3108, r(s, 3108) - 1) :
+  (r(s, 3113) == 1 ?
+    (is_delim(r(s, src + i)) != 0 ?
+      emit_char(w(s, 3113, 0), dst, r(s, src + i)) : s) :
+  (r(s, 3113) == 2 ?
+    ((r(s, src + i) >= 64 && r(s, src + i) <= 126) ? w(s, 3113, 0) : s) :
+  (r(s, 3113) == 3 ? s :
+  scrub_normal(s, src + i, end, dst, r(s, src + i)))));
+
+fn syslog_scrub(s:ints, src:int, len:int, dst:int) -> ints =
+  len <= 0 ? scrub_reset(s) :
+  iterate(scrub_step, len, scrub_reset(s), src, src + len, dst);
+
+// Fixtures for Checks 1..16 (RFC 5424 Parser)
+
+fn fix_basic(s:ints) -> ints =
+  p6(p8(p8(p8(p8(p8(s,
+    0, 60, 51, 52, 62, 49, 32, 50, 48),
+    8, 48, 51, 45, 49, 48, 45, 49, 49),
+    16, 84, 50, 50, 58, 49, 52, 58, 49),
+    24, 53, 90, 32, 104, 49, 32, 97, 112),
+    32, 112, 32, 45, 32, 73, 68, 52, 55),
+    40, 32, 45, 32, 104, 105, 0);
+
+fn fix_min(s:ints) -> ints =
+  p4(p8(p8(s,
+    0, 60, 48, 62, 49, 32, 45, 32, 45),
+    8, 32, 45, 32, 45, 32, 45, 32, 45),
+    16, 32, 111, 107, 0);
+
+fn fix_max(s:ints) -> ints =
+  p4(p8(p8(s,
+    0, 60, 49, 57, 49, 62, 49, 32, 45),
+    8, 32, 45, 32, 45, 32, 45, 32, 45),
+    16, 32, 45, 32, 120);
+
+fn fix_sd1(s:ints) -> ints =
+  p4(p8(p8(p8(p8(s,
+    0, 60, 51, 52, 62, 49, 32, 45, 32),
+    8, 45, 32, 45, 32, 45, 32, 45, 32),
+    16, 91, 97, 64, 49, 32, 107, 61, 34),
+    24, 118, 34, 32, 120, 61, 34, 121, 34),
+    32, 93, 32, 109, 0);
+
+fn fix_sd_esc(s:ints) -> ints =
+  p2(p8(p8(p8(p8(s,
+    0, 60, 51, 52, 62, 49, 32, 45, 32),
+    8, 45, 32, 45, 32, 45, 32, 45, 32),
+    16, 91, 97, 64, 49, 32, 107, 61, 34),
+    24, 92, 34, 92, 92, 92, 93, 34, 93),
+    32, 32, 109);
+
+fn fix_sd2(s:ints) -> ints =
+  p2(p8(p8(p8(p8(p8(s,
+    0, 60, 51, 52, 62, 49, 32, 45, 32),
+    8, 45, 32, 45, 32, 45, 32, 45, 32),
+    16, 91, 97, 64, 49, 32, 107, 61, 34),
+    24, 118, 34, 93, 91, 98, 64, 50, 32),
+    32, 120, 61, 34, 121, 34, 93, 32, 109),
+    40, 0, 0);
+
+fn fix_bom(s:ints) -> ints =
+  p8(p8(p8(s,
+    0, 60, 51, 52, 62, 49, 32, 45, 32),
+    8, 45, 32, 45, 32, 45, 32, 45, 32),
+    16, 45, 32, 239, 187, 191, 111, 107, 0);
+
+fn fix_empty_msg(s:ints) -> ints =
+  p2(p8(p8(s,
+    0, 60, 51, 52, 62, 49, 32, 45, 32),
+    8, 45, 32, 45, 32, 45, 32, 45, 32),
+    16, 45, 0);
+
+// Check runners 1..16
+
+fn c1_fin(s:ints) -> ints = rec_chk(s, 1, r(s, 3080) == 1 && r(s, 3082) == 34 && r(s, 3083) == 4 && r(s, 3084) == 2 && r(s, 3085) == 1 && r(s, 3101) == 2 ? 1 : 0);
+
+fn c1(s:ints) -> ints = c1_fin(syslog_parse(fix_basic(zero_range(s, 0, 64)), 0, 45));
+
+fn c2_fin(s:ints) -> ints = rec_chk(s, 2, r(s, 3080) == 1 && r(s, 3082) == 0 && r(s, 3083) == 0 && r(s, 3084) == 0 ? 1 : 0);
+
+fn c2(s:ints) -> ints = c2_fin(syslog_parse(fix_min(zero_range(s, 0, 64)), 0, 19));
+
+fn c3_fin(s:ints) -> ints = rec_chk(s, 3, r(s, 3080) == 1 && r(s, 3082) == 191 && r(s, 3083) == 23 && r(s, 3084) == 7 ? 1 : 0);
+
+fn c3(s:ints) -> ints = c3_fin(syslog_parse(fix_max(zero_range(s, 0, 64)), 0, 20));
+
+fn c4_fin(s:ints) -> ints = rec_chk(s, 4, r(s, 3080) == 1 && r(s, 3087) == 1 && r(s, 3089) == 1 && r(s, 3091) == 1 && r(s, 3093) == 1 && r(s, 3095) == 1 && r(s, 3097) == 1 ? 1 : 0);
+
+fn c4(s:ints) -> ints = c4_fin(syslog_parse(fix_min(zero_range(s, 0, 64)), 0, 19));
+
+fn c5_fin(s:ints) -> ints = rec_chk(s, 5, r(s, 3080) == 1 && r(s, 3098) == 1 && r(s, 3099) == 2 && r(s, 3101) == 1 ? 1 : 0);
+
+fn c5(s:ints) -> ints = c5_fin(syslog_parse(fix_sd1(zero_range(s, 0, 64)), 0, 35));
+
+fn c6_fin(s:ints) -> ints = rec_chk(s, 6, r(s, 3080) == 1 && r(s, 3098) == 1 && r(s, 3099) == 1 ? 1 : 0);
+
+fn c6(s:ints) -> ints = c6_fin(syslog_parse(fix_sd_esc(zero_range(s, 0, 64)), 0, 34));
+
+fn c7_fin(s:ints) -> ints = rec_chk(s, 7, r(s, 3080) == 1 && r(s, 3098) == 2 && r(s, 3099) == 2 ? 1 : 0);
+
+fn c7(s:ints) -> ints = c7_fin(syslog_parse(fix_sd2(zero_range(s, 0, 64)), 0, 40));
+
+fn c8_fin(s:ints) -> ints = rec_chk(s, 8, r(s, 3080) == 1 && r(s, 3102) == 1 && r(s, 3101) == 5 ? 1 : 0);
+
+fn c8(s:ints) -> ints = c8_fin(syslog_parse(fix_bom(zero_range(s, 0, 64)), 0, 23));
+
+fn c9_fin(s:ints) -> ints = rec_chk(s, 9, r(s, 3080) == 1 && r(s, 3101) == 0 ? 1 : 0);
+
+fn c9(s:ints) -> ints = c9_fin(syslog_parse(fix_empty_msg(zero_range(s, 0, 64)), 0, 17));
+
+fn c10_fin(s:ints) -> ints = rec_chk(s, 10, r(s, 3080) == 0 && r(s, 3081) != 0 ? 1 : 0);
+
+fn c10(s:ints) -> ints = c10_fin(syslog_parse(w(fix_min(zero_range(s, 0, 64)), 0, 65), 0, 19));
+
+fn c11_fin(s:ints) -> ints = rec_chk(s, 11, r(s, 3080) == 0 && r(s, 3081) == 4 ? 1 : 0);
+
+fn c11(s:ints) -> ints = c11_fin(syslog_parse(w(fix_max(zero_range(s, 0, 64)), 3, 50), 0, 20));
+
+fn c12_fin(s:ints) -> ints = rec_chk(s, 12, r(s, 3080) == 0 && r(s, 3081) == 2 ? 1 : 0);
+
+fn c12(s:ints) -> ints = c12_fin(syslog_parse(p4(fix_min(zero_range(s, 0, 64)), 0, 60, 48, 48, 62), 0, 19));
+
+fn c13_fin(s:ints) -> ints = rec_chk(s, 13, r(s, 3080) == 0 && r(s, 3081) == 6 ? 1 : 0);
+
+fn c13(s:ints) -> ints = c13_fin(syslog_parse(w(fix_min(zero_range(s, 0, 64)), 3, 50), 0, 19));
+
+fn c14_fin(s:ints) -> ints = rec_chk(s, 14, r(s, 3080) == 0 && r(s, 3081) != 0 ? 1 : 0);
+
+fn c14(s:ints) -> ints = c14_fin(syslog_parse(w(fix_sd1(zero_range(s, 0, 64)), 32, 32), 0, 35));
+
+fn c15_fin(s:ints) -> ints = rec_chk(s, 15, r(s, 3080) == 0 && r(s, 3081) == 14 ? 1 : 0);
+
+fn c15(s:ints) -> ints = c15_fin(syslog_parse(w(fix_sd_esc(zero_range(s, 0, 64)), 25, 97), 0, 34));
+
+fn c16_fin(s:ints) -> ints = rec_chk(s, 16, r(s, 3080) == 0 && r(s, 3081) == 16 ? 1 : 0);
+
+fn c16(s:ints) -> ints = c16_fin(syslog_parse(w(fix_min(zero_range(s, 0, 64)), 18, 7), 0, 19));
+
+fn run_parse_checks(s:ints) -> ints =
+  c16(c15(c14(c13(c12(c11(c10(c9(c8(c7(c6(c5(c4(c3(c2(c1(s))))))))))))))));
+
+// Checks 17..22: Serializer & Round-Trip
+
+fn ser_from_parsed(s:ints) -> ints =
+  syslog_serialize(zero_range(s, 1024, 128), 1024, r(s, 3083), r(s, 3084));
+
+fn c17_fin(s:ints) -> ints = rec_chk(s, 17, r(s, 3115) == 1 && r(s, 3109) == 45 && r(s, 3114) == 1 ? 1 : 0);
+
+fn c17_cmp(s:ints) -> ints = c17_fin(cmp_eq(s, 0, 1024, 45));
+
+fn c17(s:ints) -> ints = c17_cmp(ser_from_parsed(syslog_parse(fix_basic(zero_range(s, 0, 64)), 0, 45)));
+
+fn c18_fin(s:ints) -> ints = rec_chk(s, 18, r(s, 3115) == 1 && r(s, 3109) == 19 && r(s, 3114) == 1 ? 1 : 0);
+
+fn c18_cmp(s:ints) -> ints = c18_fin(cmp_eq(s, 0, 1024, 19));
+
+fn c18(s:ints) -> ints = c18_cmp(ser_from_parsed(syslog_parse(fix_min(zero_range(s, 0, 64)), 0, 19)));
+
+fn c19_fin(s:ints) -> ints = rec_chk(s, 19, r(s, 3115) == 1 && r(s, 3109) == 35 && r(s, 3114) == 1 ? 1 : 0);
+
+fn c19_cmp(s:ints) -> ints = c19_fin(cmp_eq(s, 0, 1024, 35));
+
+fn c19(s:ints) -> ints = c19_cmp(ser_from_parsed(syslog_parse(fix_sd1(zero_range(s, 0, 64)), 0, 35)));
+
+fn c20_fin(s:ints) -> ints = rec_chk(s, 20, r(s, 3115) == 1 && r(s, 3109) == 23 && r(s, 3114) == 1 ? 1 : 0);
+
+fn c20_cmp(s:ints) -> ints = c20_fin(cmp_eq(s, 0, 1024, 23));
+
+fn c20(s:ints) -> ints = c20_cmp(ser_from_parsed(syslog_parse(fix_bom(zero_range(s, 0, 64)), 0, 23)));
+
+fn c21_fin(s:ints) -> ints = rec_chk(s, 21, r(s, 3080) == 1 && r(s, 3082) == 34 && r(s, 3098) == 2 && r(s, 3099) == 2 && r(s, 3101) == 1 ? 1 : 0);
+
+fn c21_reparse(s:ints) -> ints = c21_fin(syslog_parse(s, 1024, r(s, 3109)));
+
+fn c21(s:ints) -> ints = c21_reparse(ser_from_parsed(syslog_parse(fix_sd2(zero_range(s, 0, 64)), 0, 40)));
+
+fn c22_fin(s:ints) -> ints = rec_chk(s, 22, r(s, 3115) == 0 ? 1 : 0);
+
+fn c22(s:ints) -> ints = c22_fin(syslog_serialize(zero_range(s, 1024, 64), 1024, 24, 0));
+
+fn run_ser_checks(s:ints) -> ints = c22(c21(c20(c19(c18(c17(s))))));
+
+// Checks 23..36: Secret Redactor, Log-Injection Sanitizer & Combined Pipeline
+
+fn needle_secret(s:ints) -> ints = p4(s, 2048, 115, 51, 99, 114);
+
+fn fix_bearer(s:ints) -> ints =
+  p6(p8(p8(p8(zero_range(s, 0, 64),
+    0, 65, 117, 116, 104, 111, 114, 105, 122),
+    8, 97, 116, 105, 111, 110, 58, 32, 66),
+    16, 101, 97, 114, 101, 114, 32, 115, 51),
+    24, 99, 114, 51, 116, 33, 0);
+
+fn c23_fin(s:ints) -> ints = rec_chk(s, 23, r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c23_chk(s:ints) -> ints = c23_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c23(s:ints) -> ints = c23_chk(syslog_scrub(fix_bearer(s), 0, 29, 1024));
+
+fn fix_apikey(s:ints) -> ints =
+  p8(p8(zero_range(s, 0, 64),
+    0, 97, 112, 105, 95, 107, 101, 121, 61),
+    8, 115, 51, 99, 114, 49, 50, 51, 0);
+
+fn c24_fin(s:ints) -> ints = rec_chk(s, 24, r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c24_chk(s:ints) -> ints = c24_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c24(s:ints) -> ints = c24_chk(syslog_scrub(fix_apikey(s), 0, 15, 1024));
+
+fn fix_pwd(s:ints) -> ints =
+  p6(p8(zero_range(s, 0, 64),
+    0, 112, 97, 115, 115, 119, 111, 114, 100),
+    8, 61, 115, 51, 99, 114, 33);
+
+fn c25_fin(s:ints) -> ints = rec_chk(s, 25, r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c25_chk(s:ints) -> ints = c25_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c25(s:ints) -> ints = c25_chk(syslog_scrub(fix_pwd(s), 0, 14, 1024));
+
+fn fix_tok(s:ints) -> ints =
+  p4(p8(zero_range(s, 0, 64),
+    0, 116, 111, 107, 101, 110, 61, 115, 51),
+    8, 99, 114, 57, 57);
+
+fn c26_fin(s:ints) -> ints = rec_chk(s, 26, r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c26_chk(s:ints) -> ints = c26_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c26(s:ints) -> ints = c26_chk(syslog_scrub(fix_tok(s), 0, 12, 1024));
+
+fn fix_xapi(s:ints) -> ints =
+  p2(p8(p8(zero_range(s, 0, 64),
+    0, 88, 45, 65, 80, 73, 45, 75, 101),
+    8, 121, 58, 32, 115, 51, 99, 114, 55),
+    16, 56, 57);
+
+fn c27_fin(s:ints) -> ints = rec_chk(s, 27, r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c27_chk(s:ints) -> ints = c27_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c27(s:ints) -> ints = c27_chk(syslog_scrub(fix_xapi(s), 0, 18, 1024));
+
+fn fix_pk(s:ints) -> ints =
+  p8(p8(p8(p8(zero_range(s, 0, 64),
+    0, 45, 45, 45, 45, 45, 66, 69, 71),
+    8, 73, 78, 32, 80, 82, 73, 86, 65),
+    16, 84, 69, 32, 75, 69, 89, 45, 45),
+    24, 45, 45, 45, 115, 51, 99, 114, 0);
+
+fn c28_fin(s:ints) -> ints = rec_chk(s, 28, r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c28_chk(s:ints) -> ints = c28_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c28(s:ints) -> ints = c28_chk(syslog_scrub(fix_pk(s), 0, 31, 1024));
+
+fn c29_fin(s:ints) -> ints = rec_chk(s, 29, r(s, 3112) == 2 && r(s, 3110) == 4 && r(s, 1025) == 32 && r(s, 1026) == 32 ? 1 : 0);
+
+fn c29(s:ints) -> ints = c29_fin(syslog_scrub(p4(zero_range(s, 0, 16), 0, 97, 13, 10, 98), 0, 4, 1024));
+
+fn c30_fin(s:ints) -> ints = rec_chk(s, 30, r(s, 3112) == 1 && r(s, 3110) == 2 && r(s, 1024) == 120 && r(s, 1025) == 121 ? 1 : 0);
+
+fn c30(s:ints) -> ints = c30_fin(syslog_scrub(p8(zero_range(s, 0, 16), 0, 120, 27, 91, 51, 49, 109, 121, 0), 0, 7, 1024));
+
+fn c31_fin(s:ints) -> ints = rec_chk(s, 31, r(s, 3112) == 2 && r(s, 3110) == 4 && r(s, 1025) == 63 && r(s, 1026) == 63 ? 1 : 0);
+
+fn c31(s:ints) -> ints = c31_fin(syslog_scrub(p4(zero_range(s, 0, 16), 0, 97, 7, 127, 98), 0, 4, 1024));
+
+fn fix_combo_sec(s:ints) -> ints =
+  p2(p8(p8(p8(zero_range(s, 0, 64),
+    0, 66, 101, 97, 114, 101, 114, 32, 115),
+    8, 51, 99, 114, 32, 112, 97, 115, 115),
+    16, 119, 111, 114, 100, 61, 115, 51, 99),
+    24, 114, 0);
+
+fn c32_fin(s:ints) -> ints = rec_chk(s, 32, r(s, 3111) == 2 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c32_chk(s:ints) -> ints = c32_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c32(s:ints) -> ints = c32_chk(syslog_scrub(fix_combo_sec(s), 0, 25, 1024));
+
+fn fix_combo_inj(s:ints) -> ints =
+  p2(p8(p8(zero_range(s, 0, 64),
+    0, 13, 10, 27, 91, 51, 50, 109, 116),
+    8, 111, 107, 101, 110, 61, 115, 51, 99),
+    16, 114, 0);
+
+fn c33_fin(s:ints) -> ints = rec_chk(s, 33, r(s, 3111) == 1 && r(s, 3112) == 3 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c33_chk(s:ints) -> ints = c33_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c33(s:ints) -> ints = c33_chk(syslog_scrub(fix_combo_inj(s), 0, 17, 1024));
+
+fn fix_benign(s:ints) -> ints =
+  p4(p8(zero_range(s, 0, 32),
+    0, 104, 101, 108, 108, 111, 32, 119, 111),
+    8, 114, 108, 100, 0);
+
+fn c34_fin(s:ints) -> ints = rec_chk(s, 34, r(s, 3111) == 0 && r(s, 3112) == 0 && r(s, 3110) == 11 && r(s, 3114) == 1 ? 1 : 0);
+
+fn c34_cmp(s:ints) -> ints = c34_fin(cmp_eq(s, 0, 1024, 11));
+
+fn c34(s:ints) -> ints = c34_cmp(syslog_scrub(fix_benign(s), 0, 11, 1024));
+
+fn fix_amp(s:ints) -> ints =
+  p2(p8(p8(zero_range(s, 0, 32),
+    0, 97, 112, 105, 95, 107, 101, 121, 61),
+    8, 115, 51, 99, 114, 38, 111, 107, 61),
+    16, 49, 0);
+
+fn c35_fin(s:ints) -> ints = rec_chk(s, 35, r(s, 3111) == 1 && r(s, 3114) == 0 && r(s, 1024 + 18) == 38 ? 1 : 0);
+
+fn c35_chk(s:ints) -> ints = c35_fin(contains_ci(needle_secret(s), 1024, r(s, 3110), 2048, 4));
+
+fn c35(s:ints) -> ints = c35_chk(syslog_scrub(fix_amp(s), 0, 17, 1024));
+
+fn fix_pipe(s:ints) -> ints =
+  p8(p8(p8(p8(zero_range(s, 0, 64),
+    0, 60, 51, 52, 62, 49, 32, 45, 32),
+    8, 45, 32, 45, 32, 45, 32, 45, 32),
+    16, 45, 32, 116, 111, 107, 101, 110, 61),
+    24, 115, 51, 99, 114, 0, 0, 0, 0);
+
+fn c36_fin(s:ints) -> ints = rec_chk(s, 36, r(s, 3080) == 1 && r(s, 3082) == 34 && r(s, 3111) == 1 && r(s, 3114) == 0 ? 1 : 0);
+
+fn c36_chk(s:ints) -> ints = c36_fin(contains_ci(p4(s, 2500, 115, 51, 99, 114), 1024, r(s, 3109), 2500, 4));
+
+fn c36_reparse(s:ints) -> ints = c36_chk(syslog_parse(s, 1024, r(s, 3109)));
+
+fn c36_ser(s:ints) -> ints =
+  c36_reparse(
+    syslog_serialize(
+      w(w(zero_range(s, 1024, 128), 3100, 2048), 3101, r(s, 3110)),
+      1024, r(s, 3083), r(s, 3084)));
+
+fn c36_scrub(s:ints) -> ints = c36_ser(syslog_scrub(s, r(s, 3100), r(s, 3101), 2048));
+
+fn c36(s:ints) -> ints = c36_scrub(syslog_parse(fix_pipe(s), 0, 28));
+
+fn run_scrub_checks(s:ints) -> ints =
+  c36(c35(c34(c33(c32(c31(c30(c29(c28(c27(c26(c25(c24(c23(s))))))))))))));
+
+fn sum_step(s:ints, i:int) -> ints =
+  r(s, 7944 + i) == 1 ?
+    w(s, 7937, r(s, 7937) + 1) :
+   w(s, 7939, i + 1);
+
+fn agg_step(s:ints, i:int, base:int, out_reg:int) -> ints =
+  r(s, base + i) == 1 ? s : w(s, out_reg, 0);
+
+fn agg_group(s:ints, base:int, n:int, out_reg:int) -> ints =
+  iterate(agg_step, n, w(s, out_reg, 1), base, out_reg);
+
+fn finalize_done(s:ints) -> ints =
+  w(w(w(s, 7938, 36), 7943, 1398362933),
+    7936, r(s, 7937) == 36 ? 1 : 0);
+
+fn finalize(s:ints) -> ints =
+  finalize_done(
+    agg_group(
+      agg_group(
+        agg_group(
+          iterate(sum_step, 36, zero_range(s, 7936, 8)),
+          7944, 16, 7940),
+        7960, 6, 7941),
+      7966, 14, 7942));
+
+fn main(s:ints) -> ints =
+  finalize(run_scrub_checks(run_ser_checks(run_parse_checks(stage_pats(s)))));
