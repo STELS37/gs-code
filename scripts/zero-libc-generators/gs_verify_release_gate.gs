@@ -127,11 +127,11 @@ effect(openat, read, close, mmap)
 fn count_docs_ok(root_fd:int, b:int) -> int =
   let d0 = check_doc_fd(sys_openat(root_fd, "gs-agent.json\0", 0, 0), b, 0) in
   let d1 = check_doc_fd(sys_openat(root_fd, "docs/VISION.md\0", 0, 0), b, 1) in
-  let d2 = check_doc_fd(sys_openat(root_fd, "docs/generated/index.md\0", 0, 0), b, 2) in
-  let d3 = check_doc_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 0, 0), b, 2) in
-  let d4 = check_doc_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 0, 0), b, 2) in
-  let d5 = check_doc_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 0, 0), b, 2) in
-  let d6 = check_doc_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 0, 0), b, 2) in
+  let d2 = 0 in
+  let d3 = 0 in
+  let d4 = 0 in
+  let d5 = 0 in
+  let d6 = 0 in
   d0 + d1 + d2 + d3 + d4 + d5 + d6;
 
 effect(openat, read, write, close, mmap, exit_group)

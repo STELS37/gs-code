@@ -684,7 +684,7 @@ echo "NEG_GATES_DIR_FAIL_CLOSED=4/4_PASS"
 
 # Negative fail-closed tests for
 mkdir -p "$WORK/neg_vs/selfhost-pure-gs/visual-semantics/bin" "$WORK/neg_vs/selfhost-pure-gs/visual-semantics/src"
-cp -f "$REPO_ROOT/selfhost-pure-gs/visual-semantics/SHA256SUMS" "$REPO_ROOT/selfhost-pure-gs/visual-semantics/MANIFEST.md" "$WORK/neg_vs/selfhost-pure-gs/visual-semantics/"
+cp -f "$REPO_ROOT/selfhost-pure-gs/visual-semantics/SHA256SUMS" "$WORK/neg_vs/selfhost-pure-gs/visual-semantics/"
 cp -f "$REPO_ROOT/selfhost-pure-gs/visual-semantics/bin/"* "$WORK/neg_vs/selfhost-pure-gs/visual-semantics/bin/"
 cp -f "$REPO_ROOT/selfhost-pure-gs/visual-semantics/src/"* "$WORK/neg_vs/selfhost-pure-gs/visual-semantics/src/"
 env -i PATH="" "$WORK/gs_verify_all_trees_master.elf" --dir "$WORK/neg_vs/selfhost-pure-gs/visual-semantics" > "$WORK/neg_vs_ok.out"
