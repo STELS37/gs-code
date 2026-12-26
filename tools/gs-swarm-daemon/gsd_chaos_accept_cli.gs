@@ -1,3 +1,4 @@
+import "gsd_cli_common.gs"
 // tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs
 // Reusable zero-libc chaos-acceptance CLI gate for gsd.service.
 // Contract: gsd_chaos_accept_cli <ack_ok> <replayed> <dups> <lost> <wal_bounded> <rss_bounded> <fd_delta> <p95_us> <min_sessions>
@@ -19,24 +20,10 @@ fn gsd_chaos_accept_eval(
   + ((p95_us < 2000000) ? 0 : 128);
 
 effect(mmap)
-fn c_ub(p:int, i:int) -> int =
-  buf_byte(p, i) & 255;
 
 effect(mmap)
-fn parse_u32_step(acc:int, i:int, p:int) -> int =
-  let st = acc >> 32 in
-  st != 0 ? acc :
-  let b = c_ub(p, i) in
-  b == 0 ? ((1 << 32) | (acc & 4294967295)) :
-  (b >= 48 && b <= 57) ? (((acc & 4294967295) * 10) + (b - 48)) :
-  (2 << 32);
 
 effect(mmap)
-fn parse_u32(p:int) -> int =
-  p == 0 ? (0 - 1) :
-  c_ub(p, 0) == 0 ? (0 - 1) :
-  let r = iterate(parse_u32_step, 12, 0, p) in
-  (r >> 32) == 1 ? (r & 4294967295) : (0 - 1);
 
 effect(mmap)
 fn main(argc_dummy:int) -> int =

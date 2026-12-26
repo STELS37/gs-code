@@ -1,5 +1,6 @@
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 import "std/slice.gs"
+import "gs_ob_common.gs"
 
 // Replaces scripts/gs-local-activate.py (zero Python, zero libc, env={}).
 // Reuses shared_sha256_pure.gs verbatim (does NOT touch src/selfhost/sha256.gs).
@@ -7,9 +8,6 @@ import "std/slice.gs"
 // idempotent replay, auto-rollback on confirm failure, explicit rollback with
 // fail-closed prev_target check, --dry-run, and --self-test (6/6 scenarios).
 
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-fn wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 effect(mmap)
 fn sget(st:int, slot:int) -> int = rd_u64_le(st, slot * 8);
 effect(mmap)

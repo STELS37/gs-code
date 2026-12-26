@@ -16,11 +16,6 @@ import "gs_ob_common.gs"
 //   (no args)                       (validates ci/checks.tsv against .)
 
 
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 60000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
 
 
 

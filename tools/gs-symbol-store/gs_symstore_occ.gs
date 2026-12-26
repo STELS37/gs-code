@@ -1,5 +1,6 @@
 import "std/slice.gs"
 import "gs_symstore_io_common.gs"
+import "gs_symstore_cas_common.gs"
 
 // Pure-GS zero-libc Transactional OCC Symbol Store (Contour 1)
 // Migrated rd64/wr64/rd32/wr32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
@@ -96,10 +97,6 @@ fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   buf_app_bytes(b, dst, pos, src, slen_at(b, src, 512), cap);
 
 effect(mmap)
-fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
-  pos >= cap ? pos :
-  (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
-   pos + 1);
 
 fn buf_i64_rev(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 1944) in
@@ -162,9 +159,6 @@ fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
 effect(mmap, openat, read, close)
 
 effect(mmap, mkdir)
-fn mkdir_ok(b:int, path_off:int) -> int =
-  let rc = sys_mkdir(b + path_off, 448) in
-  (rc == 0 || rc == -17) ? 0 : -1;
 
 // ---- stdout builder (G_OUT at 65536, pos slot 2048) ----
 effect(mmap)

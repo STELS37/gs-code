@@ -11,11 +11,6 @@ import "std/slice.gs"
 fn rd32_le(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 60000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
 
 effect(write, mmap)
 

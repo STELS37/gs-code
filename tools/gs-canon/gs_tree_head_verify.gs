@@ -1,3 +1,4 @@
+import "gs_ob_common.gs"
 // tools/gs-canon/gs_tree_head_verify.gs
 // Pure-GS Zero-Libc O(1) Streaming Merkle TREE_HEAD Integrity Verifier (DET=2/2, zero_libc=1)
 // Complements pinned bootstrap/stages/SHA256SUMS with fail-closed 1-bit tamper detection.
@@ -5,9 +6,6 @@
 // Uses two independent 64-bit avalanche lanes (SplitMix64 + FNV-1a-64) via GS iterate().
 // Exit codes: 0=OK, 1=IO/usage, 4=root_mismatch, 5=bad_format
 
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-fn wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 fn hex_nib(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :

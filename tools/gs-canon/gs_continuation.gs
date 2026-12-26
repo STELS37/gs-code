@@ -19,11 +19,6 @@ import "std/slice.gs"
 //   st + 65536 .. +1MB  : input file buffer (max 1048576)
 //   st + 1114112 .. +1MB: rewrite output buffer (slot 30 = wb_len, max 1048576)
 
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 60000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
 
 
 

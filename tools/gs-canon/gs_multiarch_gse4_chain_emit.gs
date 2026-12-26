@@ -1,3 +1,4 @@
+import "gc_emit_common.gs"
 // tools/gs-canon/gs_multiarch_gse4_chain_emit.gs — Pure-GS zero-libc multi-frame GSE4 chained stream emitter.
 // Verifies 4-frame chained GSE4 stream (56 B, seq=0..3, prev_tag FNV-1a-32 chaining -> 0xbc5b226d / LE 6d225bbc).
 // Emits x86_64 ELF64 (472 B), aarch64 ELF64 (540 B), and wasm32-mvp (303 B):
@@ -9,26 +10,12 @@ effect(mmap) fn gc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-fn gc_put16le(b:int, o:int, v:int) -> int =
-  let _0 = gc_sb(b, o, v & 255) in
-  let _1 = gc_sb(b, o + 1, (v >> 8) & 255) in
-  (_0 + _1) & 0;
 
 effect(mmap)
-fn gc_put32le(b:int, o:int, v:int) -> int =
-  let _0 = gc_put16le(b, o, v & 65535) in
-  let _1 = gc_put16le(b, o + 2, (v >> 16) & 65535) in
-  (_0 + _1) & 0;
 
 effect(mmap)
-fn gc_put64le(b:int, o:int, lo:int, hi:int) -> int =
-  let _0 = gc_put32le(b, o, lo) in
-  let _1 = gc_put32le(b, o + 4, hi) in
-  (_0 + _1) & 0;
 
 effect(mmap)
-fn gc_get16le(b:int, o:int) -> int =
-  gc_u8(b, o) | (gc_u8(b, o + 1) << 8);
 
 effect(mmap)
 fn gc_get32le(b:int, o:int) -> int =

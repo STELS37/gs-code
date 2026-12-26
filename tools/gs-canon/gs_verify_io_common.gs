@@ -261,3 +261,10 @@ fn s_0(st:int) -> int =
   pool_end(p);
 
 fn s_nl(st:int) -> int = pool_end(bp_put(pool_begin(st), 10));
+
+fn file_exists_nonempty(p:int, st:int) -> int =
+  let fd = sys_openat(0 - 100, p, 0, 0) in
+  fd < 0 ? 0 :
+  let n = sys_read(fd, st + 8192, 64) in
+  let c = sys_close(fd) in
+  ((c & 0) + (n > 0 ? 1 : 0));

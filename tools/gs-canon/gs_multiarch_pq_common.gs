@@ -1,3 +1,4 @@
+import "gc_emit_common.gs"
 // tools/gs-canon/gs_multiarch_pq_common.gs - Shared pure-GS zero-libc 3-way PQC emitter (hs=0, l5=1).
 // Deduplicated from gs_multiarch_pq_handshake_emit.gs & gs_multiarch_pq_l5_emit.gs.
 
@@ -6,24 +7,12 @@ effect(mmap) fn gc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-fn gc_put16le(b:int, o:int, v:int) -> int =
-  let _0 = gc_sb(b, o, v & 255) in
-  let _1 = gc_sb(b, o + 1, (v >> 8) & 255) in
-  (_0 + _1) & 0;
 
 effect(mmap)
-fn gc_put32le(b:int, o:int, v:int) -> int =
-  let _0 = gc_put16le(b, o, v & 65535) in
-  let _1 = gc_put16le(b, o + 2, (v >> 16) & 65535) in
-  (_0 + _1) & 0;
 
 effect(mmap)
-fn gc_get16le(b:int, o:int) -> int =
-  gc_u8(b, o) | (gc_u8(b, o + 1) << 8);
 
 effect(mmap)
-fn gc_get32le(b:int, o:int) -> int =
-  gc_u8(b, o) | (gc_u8(b, o + 1) << 8) | (gc_u8(b, o + 2) << 16) | (gc_u8(b, o + 3) << 24);
 
 effect(mmap)
 fn gc_verify_elf64(b:int, exp_mach:int, exp_sz:int) -> int =

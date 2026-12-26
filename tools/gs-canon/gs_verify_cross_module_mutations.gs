@@ -1,3 +1,4 @@
+import "gs_verify_io_common.gs"
 // tools/gs-canon/gs_verify_cross_module_mutations.gs
 // Pure-GS zero-libc replacement for ci/checks.tsv check:
 //   test-cross-module-mutations
@@ -12,12 +13,6 @@ effect(mmap)
 fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 
 effect(openat, read, close, mmap)
-fn file_exists_nonempty(p:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
-  fd < 0 ? 0 :
-  let n = sys_read(fd, st + 8192, 64) in
-  let c = sys_close(fd) in
-  ((c & 0) + (n > 0 ? 1 : 0));
 
 // --- Byte-exact non-recursive scan for "verify-e2e-triad.py" (19 bytes) ---
 // Uses rolling check starting at offset i in buffer [0..len).

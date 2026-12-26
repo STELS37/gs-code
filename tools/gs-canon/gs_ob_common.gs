@@ -56,3 +56,9 @@ fn parse_uint_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
   let c = ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);
+
+fn ob_put(st:int, b:int) -> int =
+  let n = sget(st, 0) in
+  n >= 60000 ? st :
+  let u = wr_b(st, 1024 + n, b) in
+  sset(st + (u & 0), 0, n + 1);

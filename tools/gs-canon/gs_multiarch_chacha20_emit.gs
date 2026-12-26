@@ -846,10 +846,6 @@ fn gc_ok_msg(p:int) -> int =
 
 
 effect(mmap,write)
-fn gc_print_ok(p:int) -> int =
-  let msg = gc_ok_msg(p) in
-  let nw = sys_write(1, msg, 19) in
-  (nw == 19) ? 0 : (0 - 1);
 
 effect(mmap,openat,write,fsync,close)
 fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =

@@ -14,11 +14,6 @@ fn is_ident(c:int) -> int =
   (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
 
 // Output buffer at st + 1024 (up to 60000 B)
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 60000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
 
 
 fn ob_cstr_step(acc:int, i:int, st:int) -> int =

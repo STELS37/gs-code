@@ -1,3 +1,4 @@
+import "gs_verify_io_common.gs"
 // tools/gs-canon/gs_verify_phase4_mutation_runner.gs
 // Pure-GS zero-libc replacement for ci/checks.tsv check:
 //   test-phase4-mutation-runner
@@ -8,12 +9,6 @@ effect(mmap)
 fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
 
 effect(openat, read, close, mmap)
-fn file_exists_nonempty(p:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
-  fd < 0 ? 0 :
-  let n = sys_read(fd, st + 8192, 64) in
-  let c = sys_close(fd) in
-  ((c & 0) + (n > 0 ? 1 : 0));
 
 effect(mmap)
 fn wr_proof_receipt_path(p:int) -> int =

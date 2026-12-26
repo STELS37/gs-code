@@ -1,12 +1,10 @@
 import "std/slice.gs"
+import "gs_ob_common.gs"
 
 // Pure-GS zero-libc contract test suite for tools/gs-canon/gs_continuation.elf
 // Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Replaces scripts/test-gs-swarm-handoff-v2.py (zero Python, zero libc, env={})
 
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-fn wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 fn sset(st:int, slot:int, val:int) -> int =
   let u = (st + (bslice_put_u64_le(st, slot * 8, val) & 0)) in st + (u & 0);

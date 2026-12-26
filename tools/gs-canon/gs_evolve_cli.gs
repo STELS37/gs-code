@@ -1,3 +1,4 @@
+import "../../integration/evolution-core/gs_evolve_contract.gs"
 // tools/gs-canon/gs_evolve_cli.gs — Pure-GS zero-libc --evolve-cli replacement.
 // Replaces the last live scripts/verify-e2e-triad.py --evolve-cli call in scripts/gs:1225,1240.
 // Supports: --help|-h, --selftest, evolve, rollback <dir>, verify-chain <dir>, inspect-passport <file>.
@@ -16,21 +17,7 @@ fn sset(st:int, idx:int, v:int) -> int =
   (a + b) & 0;
 
 // --- ARCH-5a contract (mirrors integration/evolution-core/gs_evolve_contract.gs) ---
-fn ev_validate_cycle(app_class:int, build_det:int, exam_rc:int, mig_loss:int, cas_match:int, chain_ok:int, hot_ns:int, prev_gen:int, next_gen:int, rb_ready:int, flags:int) -> int
-  = (app_class < 0 || app_class > 5) ? 201 :
-    ((build_det != 1) ? 202 :
-    ((exam_rc != 0) ? 203 :
-    ((mig_loss != 0) ? 204 :
-    ((cas_match != 1 || chain_ok != 1) ? 205 :
-    ((hot_ns != 0) ? 206 :
-    ((prev_gen < 0 || next_gen != (prev_gen + 1)) ? 207 :
-    ((rb_ready != 1 || flags < 0) ? 208 : 0)))))));
 
-fn ev_validate_rollback(app_class:int, target_gen:int, cur_gen:int, pin_live:int, chain_ok:int, hot_ns:int) -> int
-  = (app_class < 0 || app_class > 5) ? 201 :
-    ((pin_live != 1 || chain_ok != 1) ? 205 :
-    ((hot_ns != 0) ? 206 :
-    ((target_gen < 0 || target_gen >= cur_gen) ? 207 : 0)));
 
 fn ev_selftest_all() -> int =
   let c_ok =
