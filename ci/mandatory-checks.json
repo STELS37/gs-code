@@ -3281,6 +3281,36 @@
       ],
       "status": "active",
       "category": "std-and-services"
+    },
+    {
+      "id": "gs-symbol-store-pure-gs-gate",
+      "category": "symbol-store",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "sh",
+      "exec_required": false,
+      "inputs": [
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYMBOL_STORE_SELFTEST=PASS 10/10"
+      },
+      "real_failures": [
+        "symbol hash parity drift, non-commutative Merkle combine, or broken GSNP v1 header check"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "ELF=/tmp/gs_symstore_gate.$.elf; trap 'rm -f \"$ELF\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i \"$ELF\" --self-test"
+      ],
+      "status": "active"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
