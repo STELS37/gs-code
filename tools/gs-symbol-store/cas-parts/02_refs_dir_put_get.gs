@@ -1,37 +1,61 @@
 // ---- LiveRef array (G_REFS at 6553600, stride 320, max 4096) ----
 // +0: sha[65], +72: sig[65], +144: name[160]
 // ---- LiveSha array (G_LIVE_SHAS at 7864320, stride 72, max 8192) ----
-// Scalar slots: 2176=g_ref_count, 2184=g_live_sha_count
+// ---- LiveSha hash table (G_LIVE_SHAS_HT at 8527872, 16384 * 8 B, slot = idx + 1, 0 = empty) ----
+// Scalar slots: 2176=g_ref_count, 2184=g_live_sha_count, 2192=target_sha, 2200=found, 3000=probe_slot, 3008=probe_done
 
-// live_sha_contains(b, sha_off) -> 1 if present, 0 if not
-// Scalar slots: 2192=target_sha, 2200=found
 effect(mmap)
-fn lsha_find_step(b:int, i:int) -> int =
-  let found = rd64(b, 2200) in
-  let z = found != 0 ? 0 :
-    (let t = rd64(b, 2192) in
-     let e = 7864320 + i * 72 in
-     (buf_byte(b, e) == buf_byte(b, t) && memeq_at(b, e, t, 64) != 0) ? wr64(b, 2200, 1) : 0) in
-  b + (z & 0);
+fn lsha_hash(b:int, sha_off:int) -> int =
+  let a = buf_u64(b, sha_off) in
+  let c = buf_u64(b, sha_off + 8) in
+  ((a ^ (c >> 3)) + (a >> 17) + (c >> 29)) & 16383;
+
+effect(mmap)
+fn lsha_check_slot(b:int, t:int, slot:int) -> int =
+  let v = buf_u64(b, 8527872 + (slot << 3)) in
+  v == 0 ? ((wr64(b, 3000, slot) & 0) + 2) :
+  (let e = 7864320 + (v - 1) * 72 in
+   (buf_u64(b, e) == buf_u64(b, t) && memeq_at(b, e, t, 64) != 0) ? 1 : 0);
+
+effect(mmap)
+fn lsha_find_step(b:int, _i:int) -> int =
+  rd64(b, 3008) != 0 ? b :
+  (let slot = rd64(b, 3000) in
+   let r = lsha_check_slot(b, rd64(b, 2192), slot) in
+   r == 2 ? ((wr64(b, 3008, 1) & 0) + b) :
+   r == 1 ? (((wr64(b, 2200, 1) + wr64(b, 3008, 1)) & 0) + b) :
+   ((wr64(b, 3000, (slot + 1) & 16383) & 0) + b));
 
 effect(mmap)
 fn live_sha_contains(b:int, sha_off:int) -> int =
   let cnt = rd64(b, 2184) in
   cnt <= 0 ? 0 :
-  (let z = wr64(b, 2192, sha_off) + wr64(b, 2200, 0) in
-   let b1 = iterate(lsha_find_step, cnt, b) + (z & 0) in
-   rd64(b1, 2200));
+  (let h = lsha_hash(b, sha_off) in
+   let r0 = lsha_check_slot(b, sha_off, h) in
+   r0 == 1 ? 1 : r0 == 2 ? 0 :
+   (let r1 = lsha_check_slot(b, sha_off, (h + 1) & 16383) in
+    r1 == 1 ? 1 : r1 == 2 ? 0 :
+    (let r2 = lsha_check_slot(b, sha_off, (h + 2) & 16383) in
+     r2 == 1 ? 1 : r2 == 2 ? 0 :
+     (let r3 = lsha_check_slot(b, sha_off, (h + 3) & 16383) in
+      r3 == 1 ? 1 : r3 == 2 ? 0 :
+      (let z = wr64(b, 2192, sha_off) + wr64(b, 2200, 0) + wr64(b, 3000, (h + 4) & 16383) + wr64(b, 3008, 0) in
+       let b1 = iterate(lsha_find_step, 16384, b) + (z & 0) in
+       rd64(b1, 2200))))));
 
-// live_sha_add(b, sha_off) -> 1 added, 0 dup/invalid, -1 overflow
 effect(mmap)
 fn live_sha_add(b:int, sha_off:int) -> int =
   is_hex64_at(b, sha_off, 64) == 0 ? 0 :
-  (live_sha_contains(b, sha_off) != 0 ? 0 :
-   (let cnt = rd64(b, 2184) in
-    cnt >= 8192 ? -1 :
+  (let cnt = rd64(b, 2184) in
+   let b0 = cnt == 0 ? zero_bytes(b, 8527872, 131072) : b in
+   (cnt > 0 && live_sha_contains(b0, sha_off) != 0) ? 0 :
+   (cnt >= 8192 ? -1 :
     (let dst = 7864320 + cnt * 72 in
-     let b1 = copy_bytes(b, dst, sha_off, 64) in
-     let z = buf_set_byte(b1, dst + 64, 0) + wr64(b1, 2184, cnt + 1) in
+     let b1 = copy_bytes(b0, dst, sha_off, 64) in
+     let slot = cnt == 0 ? lsha_hash(b1, sha_off) : rd64(b1, 3000) in
+     let z = buf_set_byte(b1, dst + 64, 0) +
+             wr64(b1, 8527872 + (slot << 3), cnt + 1) +
+             wr64(b1, 2184, cnt + 1) in
      1)));
 
 // ---- Directory walker helpers (G_DIR1 at 32768, G_DIR2 at 49152, 16 KiB each) ----
