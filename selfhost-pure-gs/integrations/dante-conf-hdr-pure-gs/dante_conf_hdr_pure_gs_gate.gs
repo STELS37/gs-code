@@ -1,5 +1,4 @@
-// dante-conf-hdr-pure-gs: standalone pure-GS zero-libc Dante SOCKS server config validator
-// Magic: 0x44414e54 (1145130580)
+// dante-conf-hdr-pure-gs: Magic 0x44414e54
 fn sb_0(i:int) -> int = (i < 32 ? (i < 16 ? (i < 8 ? (i < 4 ? (i < 2 ? (i < 1 ? 108 : 111) : (i < 3 ? 103 : 111)) : (i < 6 ? (i < 5 ? 117 : 116) : (i < 7 ? 112 : 117))) : (i < 12 ? (i < 10 ? (i < 9 ? 116 : 58) : (i < 11 ? 32 : 115)) : (i < 14 ? (i < 13 ? 121 : 115) : (i < 15 ? 108 : 111)))) : (i < 24 ? (i < 20 ? (i < 18 ? (i < 17 ? 103 : 10) : (i < 19 ? 256 : 105)) : (i < 22 ? (i < 21 ? 110 : 116) : (i < 23 ? 101 : 114))) : (i < 28 ? (i < 26 ? (i < 25 ? 110 : 97) : (i < 27 ? 108 : 58)) : (i < 30 ? (i < 29 ? 32 : 48) : (i < 31 ? 46 : 48))))) : (i < 48 ? (i < 40 ? (i < 36 ? (i < 34 ? (i < 33 ? 46 : 48) : (i < 35 ? 46 : 48)) : (i < 38 ? (i < 37 ? 32 : 112) : (i < 39 ? 111 : 114))) : (i < 44 ? (i < 42 ? (i < 41 ? 116 : 32) : (i < 43 ? 61 : 32)) : (i < 46 ? (i < 45 ? 49 : 48) : (i < 47 ? 56 : 48)))) : (i < 56 ? (i < 52 ? (i < 50 ? (i < 49 ? 10 : 256) : (i < 51 ? 101 : 120)) : (i < 54 ? (i < 53 ? 116 : 101) : (i < 55 ? 114 : 110))) : (i < 60 ? (i < 58 ? (i < 57 ? 97 : 108) : (i < 59 ? 58 : 32)) : (i < 62 ? (i < 61 ? 101 : 116) : (i < 63 ? 104 : 48))))));
 fn sb_1(i:int) -> int = (i < 96 ? (i < 80 ? (i < 72 ? (i < 68 ? (i < 66 ? (i < 65 ? 10 : 256) : (i < 67 ? 115 : 111)) : (i < 70 ? (i < 69 ? 99 : 107) : (i < 71 ? 115 : 109))) : (i < 76 ? (i < 74 ? (i < 73 ? 101 : 116) : (i < 75 ? 104 : 111)) : (i < 78 ? (i < 77 ? 100 : 58) : (i < 79 ? 32 : 117)))) : (i < 88 ? (i < 84 ? (i < 82 ? (i < 81 ? 115 : 101) : (i < 83 ? 114 : 110)) : (i < 86 ? (i < 85 ? 97 : 109) : (i < 87 ? 101 : 10))) : (i < 92 ? (i < 90 ? (i < 89 ? 256 : 99) : (i < 91 ? 108 : 105)) : (i < 94 ? (i < 93 ? 101 : 110) : (i < 95 ? 116 : 109))))) : (i < 112 ? (i < 104 ? (i < 100 ? (i < 98 ? (i < 97 ? 101 : 116) : (i < 99 ? 104 : 111)) : (i < 102 ? (i < 101 ? 100 : 58) : (i < 103 ? 32 : 110))) : (i < 108 ? (i < 106 ? (i < 105 ? 111 : 110) : (i < 107 ? 101 : 10)) : (i < 110 ? (i < 109 ? 256 : 117) : (i < 111 ? 115 : 101)))) : (i < 120 ? (i < 116 ? (i < 114 ? (i < 113 ? 114 : 46) : (i < 115 ? 112 : 114)) : (i < 118 ? (i < 117 ? 105 : 118) : (i < 119 ? 105 : 108))) : (i < 124 ? (i < 122 ? (i < 121 ? 101 : 103) : (i < 123 ? 101 : 100)) : (i < 126 ? (i < 125 ? 58 : 32) : (i < 127 ? 114 : 111))))));
 fn sb_2(i:int) -> int = (i < 160 ? (i < 144 ? (i < 136 ? (i < 132 ? (i < 130 ? (i < 129 ? 111 : 116) : (i < 131 ? 10 : 256)) : (i < 134 ? (i < 133 ? 117 : 115) : (i < 135 ? 101 : 114))) : (i < 140 ? (i < 138 ? (i < 137 ? 46 : 117) : (i < 139 ? 110 : 112)) : (i < 142 ? (i < 141 ? 114 : 105) : (i < 143 ? 118 : 105)))) : (i < 152 ? (i < 148 ? (i < 146 ? (i < 145 ? 108 : 101) : (i < 147 ? 103 : 101)) : (i < 150 ? (i < 149 ? 100 : 58) : (i < 151 ? 32 : 110))) : (i < 156 ? (i < 154 ? (i < 153 ? 111 : 98) : (i < 155 ? 111 : 100)) : (i < 158 ? (i < 157 ? 121 : 10) : (i < 159 ? 256 : 117))))) : (i < 176 ? (i < 168 ? (i < 164 ? (i < 162 ? (i < 161 ? 115 : 101) : (i < 163 ? 114 : 46)) : (i < 166 ? (i < 165 ? 108 : 105) : (i < 167 ? 98 : 119))) : (i < 172 ? (i < 170 ? (i < 169 ? 114 : 97) : (i < 171 ? 112 : 58)) : (i < 174 ? (i < 173 ? 32 : 110) : (i < 175 ? 111 : 98)))) : (i < 184 ? (i < 180 ? (i < 178 ? (i < 177 ? 111 : 100) : (i < 179 ? 121 : 10)) : (i < 182 ? (i < 181 ? 256 : 100) : (i < 183 ? 101 : 98))) : (i < 188 ? (i < 186 ? (i < 185 ? 117 : 103) : (i < 187 ? 58 : 32)) : (i < 190 ? (i < 189 ? 49 : 10) : (i < 191 ? 256 : 116))))));
@@ -29,8 +28,7 @@ fn is_key_char(b:int) -> int = ((b >= 97 && b <= 122) || (b >= 65 && b <= 90) ||
 fn is_digit(b:int) -> int = (b >= 48 && b <= 57 ? 1 : 0);
 fn bit_val(id:int) -> int = (id >= 0 && id < 12 ? (1 << id) : 0);
 fn val_valid(kid:int, vlen:int, vnum:int, visnum:int, vh:int) -> int =
-  (vlen <= 0 ? 0 :
-    (kid == 8 ? (visnum == 1 && vnum >= 0 && vnum <= 2 ? 1 : 0) :
+  (vlen <= 0 ? 0 : (kid == 8 ? (visnum == 1 && vnum >= 0 && vnum <= 2 ? 1 : 0) :
     (kid == 9 ? (visnum == 1 && vnum >= 1 && vnum <= 300 ? 1 : 0) :
     (kid == 10 ? (visnum == 1 && vnum >= 1 && vnum <= 3600 ? 1 : 0) :
     (kid == 11 ? ((vh == 1253872004 && vlen == 3) || (vh == 519223952 && vlen == 3) || (vh == 559417684 && vlen == 4) ? 1 : 0) :
@@ -42,34 +40,23 @@ fn reset_if_needed(s:ints) -> ints =
   let ok = ints_get(s, 1, 0) in let ph = ints_get(s, 2, 0) in let sn = ints_get(s, 3, 0) in let pb = ints_get(s, 4, 0) in
   let kh = ints_get(s, 5, 0) in let kl = ints_get(s, 6, 0) in let vl = ints_get(s, 7, 0) in let vn = ints_get(s, 8, 0) in
   let vi = ints_get(s, 9, 0) in let vh = ints_get(s, 10, 0) in let hk = ints_get(s, 11, 0) in
-  let s1 = ints_set(s, 1, (nr == 1 ? 1 : ok)) in
-  let s2 = ints_set(s1, 2, (nr == 1 ? 0 : ph)) in
-  let s3 = ints_set(s2, 3, (nr == 1 ? 0 : sn)) in
-  let s4 = ints_set(s3, 4, (nr == 1 ? 0 : pb)) in
-  let s5 = ints_set(s4, 5, (nr == 1 ? 18652613 : kh)) in
-  let s6 = ints_set(s5, 6, (nr == 1 ? 0 : kl)) in
-  let s7 = ints_set(s6, 7, (nr == 1 ? 0 : vl)) in
-  let s8 = ints_set(s7, 8, (nr == 1 ? 0 : vn)) in
-  let s9 = ints_set(s8, 9, (nr == 1 ? 1 : vi)) in
-  let s10 = ints_set(s9, 10, (nr == 1 ? 18652613 : vh)) in
-  let s11 = ints_set(s10, 11, (nr == 1 ? 0 : hk)) in
-  ints_set(s11, 15, 0);
+  let s1 = ints_set(s, 1, (nr == 1 ? 1 : ok)) in let s2 = ints_set(s1, 2, (nr == 1 ? 0 : ph)) in
+  let s3 = ints_set(s2, 3, (nr == 1 ? 0 : sn)) in let s4 = ints_set(s3, 4, (nr == 1 ? 0 : pb)) in
+  let s5 = ints_set(s4, 5, (nr == 1 ? 18652613 : kh)) in let s6 = ints_set(s5, 6, (nr == 1 ? 0 : kl)) in
+  let s7 = ints_set(s6, 7, (nr == 1 ? 0 : vl)) in let s8 = ints_set(s7, 8, (nr == 1 ? 0 : vn)) in
+  let s9 = ints_set(s8, 9, (nr == 1 ? 1 : vi)) in let s10 = ints_set(s9, 10, (nr == 1 ? 18652613 : vh)) in
+  let s11 = ints_set(s10, 11, (nr == 1 ? 0 : hk)) in ints_set(s11, 15, 0);
 fn handle_eof_case(s:ints) -> ints =
   let idx = ints_get(s, 0, 0) in let ok = ints_get(s, 1, 0) in let ph = ints_get(s, 2, 0) in
   let sn = ints_get(s, 3, 0) in let pb = ints_get(s, 4, 0) in let kh = ints_get(s, 5, 0) in
   let kl = ints_get(s, 6, 0) in let vl = ints_get(s, 7, 0) in let vn = ints_get(s, 8, 0) in
   let vi = ints_get(s, 9, 0) in let vh = ints_get(s, 10, 0) in let hk = ints_get(s, 11, 0) in
   let pc = ints_get(s, 64, 0) in let fc = ints_get(s, 65, 0) in let vs = ints_get(s, 66, 0) in
-  let kid = key_bit_id(kh, kl) in
-  let fok = (ph == 5 ? 0 : flush_line_ok(ok, ph, sn, pb, kid, vl, vn, vi, vh)) in
-  let final_ok = (fok == 1 && (hk == 1 || ph == 4) ? 1 : 0) in
-  let passed = (final_ok == expected_case(idx) ? 1 : 0) in
-  let s1 = ints_set(s, 16 + idx, passed) in
-  let s2 = ints_set(s1, 0, idx + 1) in
-  let s3 = ints_set(s2, 64, pc + passed) in
-  let s4 = ints_set(s3, 65, fc + (passed == 1 ? 0 : 1)) in
-  let s5 = ints_set(s4, 66, vs + passed) in
-  ints_set(s5, 15, 1);
+  let fok = (ph == 5 ? 0 : flush_line_ok(ok, ph, sn, pb, key_bit_id(kh, kl), vl, vn, vi, vh)) in
+  let passed = ((fok == 1 && (hk == 1 || ph == 4) ? 1 : 0) == expected_case(idx) ? 1 : 0) in
+  let s1 = ints_set(s, 16 + idx, passed) in let s2 = ints_set(s1, 0, idx + 1) in
+  let s3 = ints_set(s2, 64, pc + passed) in let s4 = ints_set(s3, 65, fc + (passed == 1 ? 0 : 1)) in
+  let s5 = ints_set(s4, 66, vs + passed) in ints_set(s5, 15, 1);
 fn handle_data_byte(s:ints, b:int) -> ints =
   let ok = ints_get(s, 1, 0) in let ph = ints_get(s, 2, 0) in let sn = ints_get(s, 3, 0) in let pb = ints_get(s, 4, 0) in
   let kh = ints_get(s, 5, 0) in let kl = ints_get(s, 6, 0) in let vl = ints_get(s, 7, 0) in let vn = ints_get(s, 8, 0) in
@@ -92,8 +79,7 @@ fn handle_data_byte(s:ints, b:int) -> ints =
   let cr_hk = (ph == 4 && cr_fok == 1 ? 1 : hk) in
   let nok = (b == 10 ? lf_fok : (b == 13 ? (ph == 5 ? 0 : cr_fok) : (eff_ok == 0 ? 0 : (ph == 0 ? p0_ok : (ph == 1 ? eff_ok : (ph == 2 ? p2_ok : (ph == 3 ? eff_ok : (ph == 4 ? eff_ok : 0)))))))) in
   let nph = (b == 10 ? 0 : (b == 13 ? 5 : (ph == 0 ? p0_ph : (ph == 1 ? 1 : (ph == 2 ? (kc == 1 ? 2 : (p2_end == 1 ? 3 : 2)) : (ph == 3 ? (sp == 1 ? 3 : 4) : (ph == 4 ? 4 : ph))))))) in
-  let s1 = ints_set(s, 1, nok) in
-  let s2 = ints_set(s1, 2, nph) in
+  let s1 = ints_set(s, 1, nok) in let s2 = ints_set(s1, 2, nph) in
   let s3 = ints_set(s2, 3, (b == 10 ? lf_sn : (b == 13 ? cr_sn : sn))) in
   let s4 = ints_set(s3, 4, (b == 10 ? 0 : (b == 13 ? 0 : (ph == 2 ? (p2_end == 1 ? p2_pb : pb) : pb)))) in
   let s5 = ints_set(s4, 5, (b == 10 ? 18652613 : (b == 13 ? kh : (ph == 0 ? (kc == 1 ? fnv_step(18652613, b) : 18652613) : (ph == 2 ? (kc == 1 ? fnv_step(kh, b) : kh) : kh))))) in
@@ -104,16 +90,12 @@ fn handle_data_byte(s:ints, b:int) -> ints =
   let s10 = ints_set(s9, 10, (b == 10 ? 18652613 : (b == 13 ? vh : (ph == 3 ? (sp == 1 ? 18652613 : fnv_step(18652613, b)) : (ph == 4 ? fnv_step(vh, b) : 18652613))))) in
   ints_set(s10, 11, (b == 10 ? lf_hk : (b == 13 ? cr_hk : hk)));
 fn step_byte(s:ints, i:int, u:int) -> ints =
-  let s0 = reset_if_needed(s) in
-  let b = stream_byte(i) in
+  let s0 = reset_if_needed(s) in let b = stream_byte(i) in
   (b == 256 ? handle_eof_case(s0) : handle_data_byte(s0, b));
 fn main(r:ints) -> ints =
   let r0 = ints_set(r, 0, 0) in let r1 = ints_set(r0, 64, 0) in let r2 = ints_set(r1, 65, 0) in let r3 = ints_set(r2, 66, 0) in let s0 = ints_set(r3, 15, 1) in
   let s1 = iterate(step_byte, 1158, s0, 0) in
   let pc = ints_get(s1, 64, 0) in let fc = ints_get(s1, 65, 0) in let vs = ints_get(s1, 66, 0) in
-  let s2 = ints_set(s1, 0, 1145130580) in
-  let s3 = ints_set(s2, 1, pc) in
-  let s4 = ints_set(s3, 2, fc) in
-  let s5 = ints_set(s4, 3, 44) in
-  let s6 = ints_set(s5, 4, (pc == 44 && fc == 0 ? 1 : 0)) in
+  let s2 = ints_set(s1, 0, 1145130580) in let s3 = ints_set(s2, 1, pc) in let s4 = ints_set(s3, 2, fc) in
+  let s5 = ints_set(s4, 3, 44) in let s6 = ints_set(s5, 4, (pc == 44 && fc == 0 ? 1 : 0)) in
   ints_set(s6, 5, vs);
