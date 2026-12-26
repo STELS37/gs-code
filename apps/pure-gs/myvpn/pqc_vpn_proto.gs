@@ -272,61 +272,67 @@ fn pv_shake256(in_buf:int, in_len:int, out_buf:int, out_len:int, kscr:int) -> in
   let _o = iterate(pv_s256_out_step, out_len, 0, kscr, out_buf) in
   (_rc+_z0+_af+_zt+_ct+_p0+_p1+_xl+_f+_o) & 0;
 
-// === RFC 8439 ChaCha20 (20 rounds) ===
+// === RFC 8439 ChaCha20 (20 rounds, u64-slot fast path) ===
 effect(mmap)
-fn pv_cc_qr(st:int, ai:int, bi:int, ci:int, di:int) -> int =
-  let a = pv_u32(pv_g32le(st, ai * 4) + pv_g32le(st, bi * 4)) in
-  let d = pv_rotl32(pv_g32le(st, di * 4) ^ a, 16) in
-  let c = pv_u32(pv_g32le(st, ci * 4) + d) in
-  let b = pv_rotl32(pv_g32le(st, bi * 4) ^ c, 12) in
+fn pv_cc_qr64(st:int, ai:int, bi:int, ci:int, di:int) -> int =
+  let a = pv_u32(buf_u64(st, ai) + buf_u64(st, bi)) in
+  let d = pv_rotl32(buf_u64(st, di) ^ a, 16) in
+  let c = pv_u32(buf_u64(st, ci) + d) in
+  let b = pv_rotl32(buf_u64(st, bi) ^ c, 12) in
   let a2 = pv_u32(a + b) in
   let d2 = pv_rotl32(d ^ a2, 8) in
   let c2 = pv_u32(c + d2) in
   let b2 = pv_rotl32(b ^ c2, 7) in
-  (pv_p32le(st, ai * 4, a2) + pv_p32le(st, bi * 4, b2) +
-   pv_p32le(st, ci * 4, c2) + pv_p32le(st, di * 4, d2)) & 0;
+  (buf_set_u64(st, ai, a2) + buf_set_u64(st, bi, b2) +
+   buf_set_u64(st, ci, c2) + buf_set_u64(st, di, d2)) & 0;
 
 effect(mmap)
 fn pv_cc_dround(st:int, i:int) -> int =
-  let z0 = pv_cc_qr(st, 0, 4, 8, 12) in
-  let z1 = pv_cc_qr(st, 1, 5, 9, 13) in
-  let z2 = pv_cc_qr(st, 2, 6, 10, 14) in
-  let z3 = pv_cc_qr(st, 3, 7, 11, 15) in
-  let z4 = pv_cc_qr(st, 0, 5, 10, 15) in
-  let z5 = pv_cc_qr(st, 1, 6, 11, 12) in
-  let z6 = pv_cc_qr(st, 2, 7, 8, 13) in
-  let z7 = pv_cc_qr(st, 3, 4, 9, 14) in
+  let z0 = pv_cc_qr64(st, 0, 32, 64, 96) in
+  let z1 = pv_cc_qr64(st, 8, 40, 72, 104) in
+  let z2 = pv_cc_qr64(st, 16, 48, 80, 112) in
+  let z3 = pv_cc_qr64(st, 24, 56, 88, 120) in
+  let z4 = pv_cc_qr64(st, 0, 40, 80, 120) in
+  let z5 = pv_cc_qr64(st, 8, 48, 88, 96) in
+  let z6 = pv_cc_qr64(st, 16, 56, 64, 104) in
+  let z7 = pv_cc_qr64(st, 24, 32, 72, 112) in
   st + ((z0+z1+z2+z3+z4+z5+z6+z7+i) & 0);
-
-effect(mmap)
-fn pv_cc_init_key(st:int, i:int, key:int) -> int =
-  let z = pv_p32le(st, 16 + i * 4, pv_g32le(key, i * 4)) in st + (z & 0);
-
-effect(mmap)
-fn pv_cc_copy_lane(dst:int, i:int, src:int) -> int =
-  let z = pv_p32le(dst, i * 4, pv_g32le(src, i * 4)) in dst + (z & 0);
-
-effect(mmap)
-fn pv_cc_add_out(out:int, i:int, init_st:int, work_st:int) -> int =
-  let v = pv_u32(pv_g32le(init_st, i * 4) + pv_g32le(work_st, i * 4)) in
-  let z = pv_p32le(out, i * 4, v) in out + (z & 0);
 
 // RFC 8439 ChaCha20 block (96-bit nonce = 0 || epoch_le32 || seq_le32)
 effect(mmap)
 fn pv_chacha20_block(key:int, ctr:int, epoch:int, seq:int, scr:int, out:int) -> int =
   let ist = scr in
-  let wst = scr + 64 in
-  let z0 = pv_p32le(ist, 0, 1634760805) + pv_p32le(ist, 4, 857760878) +
-           pv_p32le(ist, 8, 2036477234) + pv_p32le(ist, 12, 1797285236) in
-  let _k = iterate(pv_cc_init_key, 8, ist, key) in
-  let z1 = pv_p32le(ist, 48, pv_u32(ctr)) +
-           pv_p32le(ist, 52, 0) +
-           pv_p32le(ist, 56, pv_u32(epoch)) +
-           pv_p32le(ist, 60, pv_u32(seq)) in
-  let _c = iterate(pv_cc_copy_lane, 16, wst, ist) in
+  let wst = scr + 128 in
+  let kw0 = buf_u64(key, 0) in
+  let kw1 = buf_u64(key, 8) in
+  let kw2 = buf_u64(key, 16) in
+  let kw3 = buf_u64(key, 24) in
+  let z0 = (buf_set_u64(ist, 0, 1634760805) + buf_set_u64(ist, 8, 857760878) +
+            buf_set_u64(ist, 16, 2036477234) + buf_set_u64(ist, 24, 1797285236)) & 0 in
+  let z1 = (buf_set_u64(ist, 32, kw0 & 4294967295) + buf_set_u64(ist, 40, (kw0 >> 32) & 4294967295) +
+            buf_set_u64(ist, 48, kw1 & 4294967295) + buf_set_u64(ist, 56, (kw1 >> 32) & 4294967295) +
+            buf_set_u64(ist, 64, kw2 & 4294967295) + buf_set_u64(ist, 72, (kw2 >> 32) & 4294967295) +
+            buf_set_u64(ist, 80, kw3 & 4294967295) + buf_set_u64(ist, 88, (kw3 >> 32) & 4294967295)) & 0 in
+  let z2 = (buf_set_u64(ist, 96, pv_u32(ctr)) + buf_set_u64(ist, 104, 0) +
+            buf_set_u64(ist, 112, pv_u32(epoch)) + buf_set_u64(ist, 120, pv_u32(seq))) & 0 in
+  let c0 = (buf_set_u64(wst, 0, 1634760805) + buf_set_u64(wst, 8, 857760878) +
+            buf_set_u64(wst, 16, 2036477234) + buf_set_u64(wst, 24, 1797285236)) & 0 in
+  let c1 = (buf_set_u64(wst, 32, buf_u64(ist, 32)) + buf_set_u64(wst, 40, buf_u64(ist, 40)) +
+            buf_set_u64(wst, 48, buf_u64(ist, 48)) + buf_set_u64(wst, 56, buf_u64(ist, 56)) +
+            buf_set_u64(wst, 64, buf_u64(ist, 64)) + buf_set_u64(wst, 72, buf_u64(ist, 72)) +
+            buf_set_u64(wst, 80, buf_u64(ist, 80)) + buf_set_u64(wst, 88, buf_u64(ist, 88))) & 0 in
+  let c2 = (buf_set_u64(wst, 96, buf_u64(ist, 96)) + buf_set_u64(wst, 104, 0) +
+            buf_set_u64(wst, 112, buf_u64(ist, 112)) + buf_set_u64(wst, 120, buf_u64(ist, 120))) & 0 in
   let _r = iterate(pv_cc_dround, 10, wst) in
-  let _o = iterate(pv_cc_add_out, 16, out, ist, wst) in
-  (z0 + z1 + _k + _c + _r + _o) & 0;
+  let o0 = (buf_set_u64(out, 0, pv_u32(buf_u64(ist, 0) + buf_u64(wst, 0)) | (pv_u32(buf_u64(ist, 8) + buf_u64(wst, 8)) << 32)) +
+            buf_set_u64(out, 8, pv_u32(buf_u64(ist, 16) + buf_u64(wst, 16)) | (pv_u32(buf_u64(ist, 24) + buf_u64(wst, 24)) << 32)) +
+            buf_set_u64(out, 16, pv_u32(buf_u64(ist, 32) + buf_u64(wst, 32)) | (pv_u32(buf_u64(ist, 40) + buf_u64(wst, 40)) << 32)) +
+            buf_set_u64(out, 24, pv_u32(buf_u64(ist, 48) + buf_u64(wst, 48)) | (pv_u32(buf_u64(ist, 56) + buf_u64(wst, 56)) << 32))) & 0 in
+  let o1 = (buf_set_u64(out, 32, pv_u32(buf_u64(ist, 64) + buf_u64(wst, 64)) | (pv_u32(buf_u64(ist, 72) + buf_u64(wst, 72)) << 32)) +
+            buf_set_u64(out, 40, pv_u32(buf_u64(ist, 80) + buf_u64(wst, 80)) | (pv_u32(buf_u64(ist, 88) + buf_u64(wst, 88)) << 32)) +
+            buf_set_u64(out, 48, pv_u32(buf_u64(ist, 96) + buf_u64(wst, 96)) | (pv_u32(buf_u64(ist, 104) + buf_u64(wst, 104)) << 32)) +
+            buf_set_u64(out, 56, pv_u32(buf_u64(ist, 112) + buf_u64(wst, 112)) | (pv_u32(buf_u64(ist, 120) + buf_u64(wst, 120)) << 32))) & 0 in
+  (z0 + z1 + z2 + c0 + c1 + c2 + _r + o0 + o1) & 0;
 
 effect(mmap)
 fn pv_xor_step(out:int, i:int, src:int, ks:int) -> int =
@@ -340,7 +346,18 @@ fn pv_xor_blk(out:int, blk:int, key:int, epoch:int, seq:int, src:int, plen:int, 
   let take = rem < 64 ? rem : 64 in
   let ks = scr + 256 in
   let _b = pv_chacha20_block(key, 1 + blk, epoch, seq, scr, ks) in
-  let _x = iterate(pv_xor_step, take, out + off, src + off, ks) in
+  let s = src + off in
+  let d = out + off in
+  let _x = take == 64 ?
+    ((buf_set_u64(d, 0, buf_u64(s, 0) ^ buf_u64(ks, 0)) +
+      buf_set_u64(d, 8, buf_u64(s, 8) ^ buf_u64(ks, 8)) +
+      buf_set_u64(d, 16, buf_u64(s, 16) ^ buf_u64(ks, 16)) +
+      buf_set_u64(d, 24, buf_u64(s, 24) ^ buf_u64(ks, 24)) +
+      buf_set_u64(d, 32, buf_u64(s, 32) ^ buf_u64(ks, 32)) +
+      buf_set_u64(d, 40, buf_u64(s, 40) ^ buf_u64(ks, 40)) +
+      buf_set_u64(d, 48, buf_u64(s, 48) ^ buf_u64(ks, 48)) +
+      buf_set_u64(d, 56, buf_u64(s, 56) ^ buf_u64(ks, 56))) & 0) :
+    iterate(pv_xor_step, take, d, s, ks) in
   out + ((_b + _x) & 0);
 
 effect(mmap)
@@ -395,22 +412,29 @@ effect(mmap)
 fn pv_p1305_blk(acc:int, b:int, pscr:int, msg:int, msg_len:int) -> int =
   let base = b * 16 in
   let rem = msg_len - base in
-  let take = rem < 16 ? rem : 16 in
-  let blk = pscr + 256 in
-  let _z = iterate(pv_zero_step, 17, blk) in
-  let _c = iterate(pv_copy_step, take, blk, msg + base) in
-  let _hb = buf_set_byte(blk, take, 1) in
-  let t0 = pv_u32(pv_g32le(blk, 0)) in
-  let t1 = pv_u32(pv_g32le(blk, 4)) in
-  let t2 = pv_u32(pv_g32le(blk, 8)) in
-  let t3 = pv_u32(pv_g32le(blk, 12)) in
-  let hibit = buf_byte(blk, 16) & 255 in
+  let lo = rem >= 16 ? buf_u64(msg + base, 0) : 0 in
+  let hi = rem >= 16 ? buf_u64(msg + base, 8) : 0 in
+  let _prep = rem >= 16 ? 0 :
+    let take = rem < 16 ? rem : 16 in
+    let blk = pscr + 256 in
+    let _z = iterate(pv_zero_step, 17, blk) in
+    let _c = iterate(pv_copy_step, take, blk, msg + base) in
+    let _hb = buf_set_byte(blk, take, 1) in
+    (_z + _c + _hb) & 0 in
+  let src = rem >= 16 ? (msg + base) : (pscr + 256) in
+  let w0 = rem >= 16 ? lo : buf_u64(src, 0) in
+  let w1 = rem >= 16 ? hi : buf_u64(src, 8) in
+  let t0 = w0 & 4294967295 in
+  let t1 = (w0 >> 32) & 4294967295 in
+  let t2 = w1 & 4294967295 in
+  let t3 = (w1 >> 32) & 4294967295 in
+  let hibit = rem >= 16 ? 1 : (buf_byte(pscr + 256, 16) & 255) in
   let h0 = buf_u64(pscr, 0) + (t0 & 67108863) in
   let h1 = buf_u64(pscr, 8) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
   let h2 = buf_u64(pscr, 16) + (((t1 >> 20) | (t2 << 12)) & 67108863) in
   let h3 = buf_u64(pscr, 24) + (((t2 >> 14) | (t3 << 18)) & 67108863) in
   let h4 = buf_u64(pscr, 32) + ((t3 >> 8) | (hibit << 24)) in
-  acc + ((_z + _c + _hb + pv_p1305_mul_reduce(pscr, h0, h1, h2, h3, h4)) & 0);
+  acc + ((_prep + pv_p1305_mul_reduce(pscr, h0, h1, h2, h3, h4)) & 0);
 
 effect(mmap)
 fn pv_p1305_init(key32:int, pscr:int) -> int =
@@ -814,8 +838,11 @@ fn pv_udp_server(fd:int, m:int) -> int =
   let ack_pt = m + 16800 in
   let _ap = pv_p8(ack_pt, 0, 80, 81, 67, 95, 79, 75, 33, 10) in
   let af = pv_seal_frame(srv, 1, pv_msg_data(), ack_pt, 8, frm, scr) in
+  // Send encrypted ACK 3x for single-packet UDP loss resilience (idempotent on client)
   let _w2 = sys_write(fd, frm, af) in
-  let ok = (eq2 == 1 && o3 == pv_err_replay() && o4 == pv_err_tag() && eq5 == 1 && _w2 == af) ? 0 : 13 in
+  let _w2b = sys_write(fd, frm, af) in
+  let _w2c = sys_write(fd, frm, af) in
+  let ok = (eq2 == 1 && o3 == pv_err_replay() && o4 == pv_err_tag() && eq5 == 1 && (_w2 == af || _w2b == af || _w2c == af)) ? 0 : 13 in
   let _ign = (_f2+_fs+_cpk+_css+_hb+_h0+_h1+_hc+_w1+_rr+_ap) & 0 in
   ok + _ign;
 
@@ -838,14 +865,18 @@ fn pv_udp_client(fd:int, m:int) -> int =
   let _fp = pv_load_dsa65_pk_h(pk_h) in
   let _fs = pv_load_dsa65_sig_h(sig_h) in
   let hc = pv_session_init(cli, 1, 1, ss1, 0, scr) in
-  // 1. Send HELLO_INIT (72 B)
+  // 1. Send HELLO_INIT (72 B) with bounded idempotent retry (up to 3 attempts)
   let _h0 = pv_p32le(frm, 0, pv_magic()) in
   let _h1 = (buf_set_byte(frm, 4, 1) & 0) + (buf_set_byte(frm, 5, 1) & 0) + (buf_set_byte(frm, 6, 1) & 0) + (buf_set_byte(frm, 7, 0) & 0) in
   let _c1 = iterate(pv_copy_step, 32, frm + 8, ss1) in
   let _c2 = iterate(pv_copy_step, 32, frm + 40, pk_h) in
   let _w1 = sys_write(fd, frm, 72) in
-  // 2. Receive & verify HELLO_RESP (24 B)
-  let r1 = pv_udp_recv(fd, frm, 256, pfd, 5000) in
+  // 2. Receive & verify HELLO_RESP (24 B), bounded retries: 1500/1500/2500 ms
+  let r1a = pv_udp_recv(fd, frm, 256, pfd, 1500) in
+  let _w1b = r1a == 24 ? 0 : sys_write(fd, frm, 72) in
+  let r1b = r1a == 24 ? r1a : pv_udp_recv(fd, frm, 256, pfd, 1500) in
+  let _w1c = r1b == 24 ? 0 : sys_write(fd, frm, 72) in
+  let r1 = r1b == 24 ? r1b : pv_udp_recv(fd, frm, 256, pfd, 2500) in
   let _hb = pv_bind_handshake(1, 1, ss1, pk_h, 32, sig_h, 32, bind_ok, scr) in
   let hs_ok = (hc == 1 && r1 == 24 && pv_ct_eq16(frm + 8, bind_ok) == 1) ? 1 : 0 in
   // 3. Send valid DATA (epoch=1, seq=1, 64B)
