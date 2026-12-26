@@ -1,3 +1,4 @@
+import "gsd_common.gs"
 // tools/gsd/gs_rpc_effect_binder.gs
 // Master Plan v2.0 Principle 5 — Per-Call Effect Policy & Auto-Seccomp Profile Binder for Agent RPC
 // Standalone zero-libc pure-GS module mapping 5 agent RPC method classes to:
@@ -19,21 +20,7 @@ fn desc_ver() -> int = 1;
 //   3 = contract-bump     -> write|mmap|fs_ro|fs_rw|exit_group (103)
 //   4 = snapshot export   -> write|mmap|fs_ro|fs_rw|exit_group (103)
 //   5 = compute offload   -> write|mmap|net|exit_group (43)
-fn class_min_mask(cid:int) -> int =
-  cid == 1 ? 39 :
-  cid == 2 ? 103 :
-  cid == 3 ? 103 :
-  cid == 4 ? 103 :
-  cid == 5 ? 43 :
-  0 - 1;
 
-fn class_bpf_len(cid:int) -> int =
-  cid == 1 ? 18 :
-  cid == 2 ? 24 :
-  cid == 3 ? 28 :
-  cid == 4 ? 26 :
-  cid == 5 ? 22 :
-  0;
 
 fn desc_digest(magic:int, ver:int, cid:int, mask:int, blen:int) -> int =
   mix64((((magic * 131 + ver) * 31 + cid) * 257 + mask) * 65537 + blen);
@@ -60,9 +47,6 @@ fn verify_class_roundtrip(cid:int) -> int =
   let dg = desc_digest(desc_magic(), desc_ver(), cid, mask, blen) in
   verify_desc(desc_magic(), desc_ver(), cid, mask, blen, dg);
 
-effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
-  let w = buf_set_byte(b, off, c & 255) in
-  off + 1 + (w & 0);
 
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "RPC_BINDER=PASS\n" or "RPC_BINDER=FAIL\n"

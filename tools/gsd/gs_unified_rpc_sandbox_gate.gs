@@ -1,3 +1,4 @@
+import "gsd_common.gs"
 // tools/gsd/gs_unified_rpc_sandbox_gate.gs
 // Master Plan v2.0 Principle 5 — Unified End-to-End Agent RPC Sandbox Execution Gate
 // Unifies:
@@ -16,21 +17,7 @@ fn frame_ver() -> int = 2;
 fn desc_magic() -> int = 1380992066;  // RPBE
 fn desc_ver() -> int = 1;
 
-fn class_min_mask(cid:int) -> int =
-  cid == 1 ? 39 :
-  cid == 2 ? 103 :
-  cid == 3 ? 103 :
-  cid == 4 ? 103 :
-  cid == 5 ? 43 :
-  0 - 1;
 
-fn class_bpf_len(cid:int) -> int =
-  cid == 1 ? 18 :
-  cid == 2 ? 24 :
-  cid == 3 ? 28 :
-  cid == 4 ? 26 :
-  cid == 5 ? 22 :
-  0;
 
 fn desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
@@ -67,9 +54,6 @@ fn run_one_valid(cid:int, op_effect:int) -> int =
   dispatch_rpc(frame_magic(), frame_ver(), cid, 128 + cid * 16, m, bl, dd, fd, op_effect) != 0 ? 1 : 0;
 
 // Law auto-fuzz bitmap at b[256..319]
-effect(mmap) fn zero_sh_step(i:int, acc:int, b:int) -> int =
-  let _w = buf_set_byte(b, 256 + i, 0) in
-  acc + (_w & 0);
 
 effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let h = mix64((i + 1) * 1000003 ^ 7919) in
@@ -83,9 +67,6 @@ effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
 effect(mmap) fn count_sh_step(i:int, acc:int, b:int) -> int =
   acc + (buf_byte(b, 256 + i) != 0 ? 1 : 0);
 
-effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
-  let w = buf_set_byte(b, off, c & 255) in
-  off + 1 + (w & 0);
 
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "UNIF_RPC=PASS\n" or "UNIF_RPC=FAIL\n"

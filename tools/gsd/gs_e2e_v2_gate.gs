@@ -1,27 +1,12 @@
+import "gsd_common.gs"
 // Contour 5 E2E Integration Gate: gs mcp v2 Framing + gsd v2 Core (64/64 mix64, O(log K) bisect,
 // contract-bump fast-lane) + Batch Admission/Exporter Merkle Rollup & Crash Replay.
 // Pure-GS zero-libc, DET=2/2, fail-closed on malformed frame / bad policy / stale CAS / unknown flag.
 
-effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  b + ((w0 + w1 + w2 + w3) & 0);
 
-effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = wr_u32(b, off, v & 4294967295) in
-  wr_u32(w0, off + 4, (v >> 32) & 4294967295);
 
-effect(mmap) fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-effect(mmap) fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
-  let w = buf_set_byte(b, off, c & 255) in
-  off + 1 + (w & 0);
 
 fn mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
@@ -111,8 +96,6 @@ effect(mmap) fn dispatch_mcp_frame(b:int, off:int) -> int =
 effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int =
   mix64(acc ^ rd_u64(b, 512 + sh * 8) ^ sh);
 
-effect(mmap) fn compute_tree_head(b:int) -> int =
-  iterate(fold_head_step, 64, 1469598103934665603, b);
 
 effect(mmap) fn init_batch_step(acc:int, i:int, b:int) -> int =
   let key = 2000 + i * 11 in
@@ -199,10 +182,6 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let _c = sys_close(fd + (w & 0)) in
   w == nb ? 1 : 0;
 
-effect(mmap) fn reset_shards_step(acc:int, sh:int, b:int) -> int =
-  let b1 = wr_u64(b, sh * 8, 0) in
-  let b2 = wr_u64(b1, 512 + sh * 8, 0) in
-  acc + (b2 & 0);
 
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let k = rd_u64(b, 16384 + i * 16) in

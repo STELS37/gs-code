@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "gsd_common.gs"
 
 // tools/gsd/gs_rpc_sandbox_ipc_stress.gs
 // Master Plan v2.0 Principle 5 — Live Concurrent Loopback IPC & Sandbox Policy Isolation Matrix
@@ -25,13 +26,6 @@ fn desc_ver() -> int = 1;
 fn frame_ver() -> int = 2;
 fn burst_limit() -> int = 4;
 
-fn class_min_mask(cid:int) -> int =
-  cid == 1 ? 39 :
-  cid == 2 ? 103 :
-  cid == 3 ? 103 :
-  cid == 4 ? 103 :
-  cid == 5 ? 43 :
-  0 - 1;
 
 fn class_op_eff(cid:int) -> int =
   cid == 1 ? 4 :
@@ -57,13 +51,6 @@ fn class_other_mask(cid:int) -> int =
   cid == 5 ? 39 :
   0;
 
-fn class_bpf_len(cid:int) -> int =
-  cid == 1 ? 18 :
-  cid == 2 ? 24 :
-  cid == 3 ? 28 :
-  cid == 4 ? 26 :
-  cid == 5 ? 22 :
-  0;
 
 fn desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);

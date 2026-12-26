@@ -1,3 +1,4 @@
+import "gsd_common.gs"
 // tools/gsd/gs_law_effect_sandbox_gate.gs
 // Master Plan v2.0 Constitution Principle 5 (Code = Spec = Test = Sandbox)
 // Deterministic pure-GS zero-libc gate covering:
@@ -31,9 +32,6 @@ fn bpf_ret_ok(act:int) -> int =
   ((act == 0 ? 1 : 0) + (act == 2147418112 ? 1 : 0) + (act == 327680 ? 1 : 0) + (act == 196608 ? 1 : 0)) == 1 ? 1 : 0;
 
 // Zero shard coverage bitmap at b[256..319]
-effect(mmap) fn zero_sh_step(i:int, acc:int, b:int) -> int =
-  let _w = buf_set_byte(b, 256 + i, 0) in
-  acc + (_w & 0);
 
 // 1,024 deterministic fuzz cases:
 //   - law 1: norm_mask(norm_mask(h)) == norm_mask(h)
@@ -98,9 +96,6 @@ fn check_bpf_matrix() -> int =
   (bpf_jmp_ok(14, 2, 0, 16) == 0 ? 1 : 0) +
   (bpf_ret_ok(999) == 0 ? 1 : 0);
 
-effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
-  let w = buf_set_byte(b, off, c & 255) in
-  off + 1 + (w & 0);
 
 effect(write, mmap) fn emit_result(b:int, pass:int) -> int =
   let p0 = wr_c(b, 0, 80) in     // P

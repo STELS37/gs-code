@@ -1,28 +1,13 @@
+import "gsd_common.gs"
 // Owner-Locked Master Plan v2.0 Phase 2: gsd Resident Zero-Libc Daemon Core v2
 // Phase 1: 64-shard OCC + O(1) Symbol Index + O(1) Advisory TTL-Lease Table + TxLog + SIGKILL Replay
 // Phase 2: Connected-Component Partitioning (gs_sym_impact) + O(log K) Speculative Epoch Bisect
 //          + Proof-Carry Preservation + Two-Tier Ownership (Tier-0 OCC vs Tier-1 Contract-Bump Fast-Lane)
 
-effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  b + ((w0 + w1 + w2 + w3) & 0);
 
-effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = wr_u32(b, off, v & 4294967295) in
-  wr_u32(w0, off + 4, (v >> 32) & 4294967295);
 
-effect(mmap) fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-effect(mmap) fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
-  let w = buf_set_byte(b, off, c & 255) in
-  off + 1 + (w & 0);
 
 effect(mmap) fn wr_pass_fail(b:int, off:int, ok:int) -> int =
   let p0 = wr_c(b, off, 71) in
@@ -49,9 +34,6 @@ effect(mmap) fn init_strs(b:int) -> int =
   let _s4 = wr_pass_fail(_s2 + (_s3 & 0), 57408, 0) in
   _s2 + (_s4 & 0);
 
-effect(mmap, clock_gettime) fn now_sec(b:int) -> int =
-  let _r = sys_clock_gettime(1, b + 56000) in
-  rd_u64(b + (_r & 0), 56000);
 
 effect() fn mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
@@ -130,8 +112,6 @@ effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int =
   let h = rd_u64(b, 512 + sh * 8) in
   mix64(acc ^ h ^ sh);
 
-effect(mmap) fn compute_tree_head(b:int) -> int =
-  iterate(fold_head_step, 64, 1469598103934665603, b);
 
 effect(mmap) fn init_mixed_step(acc:int, i:int, b:int) -> int =
   let key = 1000 + i * 7 in
@@ -286,10 +266,6 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let _c = sys_close(fd + (w & 0)) in
   w == nbytes ? 1 : 0;
 
-effect(mmap) fn reset_shards_step(acc:int, sh:int, b:int) -> int =
-  let b1 = wr_u64(b, sh * 8, 0) in
-  let b2 = wr_u64(b1, 512 + sh * 8, 0) in
-  acc + (b2 & 0);
 
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let key = rd_u64(b, 16384 + i * 16) in

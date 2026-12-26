@@ -1,27 +1,12 @@
+import "gsd_common.gs"
 // Owner-Locked Master Plan v2.0 Phase 4: Pure-GS Zero-Libc 60 FPS Headless Game-Loop Exam
 // Fixed-timestep physics + AABB collision + state checksum over 1,000 frames
 // Zero allocations per frame (single pre-allocated 64 KiB mmap arena), <16.67 ms/frame budget.
 
-effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  b + ((w0 + w1 + w2 + w3) & 0);
 
-effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
-  let w0 = wr_u32(b, off, v & 4294967295) in
-  wr_u32(w0, off + 4, (v >> 32) & 4294967295);
 
-effect(mmap) fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-effect(mmap) fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
-  let w = buf_set_byte(b, off, c & 255) in
-  off + 1 + (w & 0);
 
 effect(mmap) fn put_u6(b:int, pos:int, x:int) -> int =
   let d5 = (x / 100000) % 10 in
