@@ -2638,6 +2638,8 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_utimensat"))     return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_ftruncate"))     return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_memfd_create"))  return EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "sys_mmap_fd"))       return EF_MEM;
     if (ef_span_eq(buf, pos, len, "sys_symlink"))       return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_readlink"))      return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_readlinkat"))    return EF_FS_RO | EF_FS_RW;
