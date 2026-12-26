@@ -1,3 +1,5 @@
+import "gs_symstore_cas_common.gs";
+
 import "std/slice.gs"
 
 // gs_symstore_cas.gs — unified pure-GS zero-libc content-addressed symbol store.
@@ -27,13 +29,8 @@ import "std/slice.gs"
 fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
   acc | (buf_byte(b, off + i) << (i << 3));
 
-
 fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
-
-
-fn ror32(x:int, n:int) -> int =
-  ((x >> n) | (x << (32 - n))) & 4294967295;
 
 // String & memory helpers (scalar slots: 72=stop, 80=len, 88=src, 96=dst, 104=cmp, 112=slen)
 effect(mmap)
@@ -138,9 +135,6 @@ fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let b1 = iterate(scmp_step, cap, b) + (z & 0) in
   bslice_get_u64_le(b1, 104);
 
-fn is_hex_ch(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 effect(mmap)
 fn is_hex64_step(b:int, i:int) -> int =
   let z = bslice_get_u64_le(b, 104) == 0 ? 0 :
@@ -163,10 +157,6 @@ fn is_hex64_at(b:int, off:int, len:int) -> int =
    is_hex8_ok(buf_u64(b, off + 48)) & is_hex8_ok(buf_u64(b, off + 56)));
 
 effect(mmap)
-fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =
-  let ls = slen_at(b, s_off, 512) in
-  let lf = slen_at(b, suf_off, 64) in
-  lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
 
 // Zero-fill n bytes
 effect(mmap)
@@ -223,9 +213,6 @@ fn out_bytes(b:int, src:int, len:int) -> int =
    ((bslice_put_u64_le_ret(b1, 0, p + n) & 0) + b1));
 
 effect(mmap)
-fn out_cstr(b:int, src:int) -> int =
-  let len = slen_at(b, src, 2048) in
-  out_bytes(b, src, len);
 
 effect(mmap)
 fn out_u64_rev(b:int, i:int) -> int =
@@ -322,8 +309,6 @@ fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
 effect(mmap)
-fn sha256_k(i:int) -> int =
-  (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
 effect(mmap)
 fn sha_k_init_step(b:int, i:int) -> int =
@@ -333,42 +318,8 @@ effect(mmap)
 fn sha_ensure_k(b:int) -> int = b;
 
 effect(mmap)
-fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
-  let base = blk_off + (g << 4) in
-  let q0 = buf_u64(b, base) in
-  let q1 = buf_u64(b, base + 8) in
-  let w0 = ((q0 & 255) << 24) | (((q0 >> 8) & 255) << 16) | (((q0 >> 16) & 255) << 8) | ((q0 >> 24) & 255) in
-  let w1 = (((q0 >> 32) & 255) << 24) | (((q0 >> 40) & 255) << 16) | (((q0 >> 48) & 255) << 8) | ((q0 >> 56) & 255) in
-  let w2 = ((q1 & 255) << 24) | (((q1 >> 8) & 255) << 16) | (((q1 >> 16) & 255) << 8) | ((q1 >> 24) & 255) in
-  let w3 = (((q1 >> 32) & 255) << 24) | (((q1 >> 40) & 255) << 16) | (((q1 >> 48) & 255) << 8) | ((q1 >> 56) & 255) in
-  let wo = 512 + (g << 5) in
-  let z = buf_set_u64(b, wo, w0) + buf_set_u64(b, wo + 8, w1) + buf_set_u64(b, wo + 16, w2) + buf_set_u64(b, wo + 24, w3) in
-  b + (z & 0);
 
 effect(mmap)
-fn sha_ext_w4(b:int, g:int) -> int =
-  let i = 16 + (g << 2) in
-  let wo = 512 + (i << 3) in
-  let w15_0 = buf_u64(b, wo - 120) in let w2_0 = buf_u64(b, wo - 16) in
-  let s0_0 = (((w15_0 >> 7) | (w15_0 << 25)) ^ ((w15_0 >> 18) | (w15_0 << 14)) ^ (w15_0 >> 3)) in
-  let s1_0 = (((w2_0 >> 17) | (w2_0 << 15)) ^ ((w2_0 >> 19) | (w2_0 << 13)) ^ (w2_0 >> 10)) in
-  let r0 = (buf_u64(b, wo - 128) + s0_0 + buf_u64(b, wo - 56) + s1_0) & 4294967295 in
-  let w15_1 = buf_u64(b, wo - 112) in let w2_1 = buf_u64(b, wo - 8) in
-  let s0_1 = (((w15_1 >> 7) | (w15_1 << 25)) ^ ((w15_1 >> 18) | (w15_1 << 14)) ^ (w15_1 >> 3)) in
-  let s1_1 = (((w2_1 >> 17) | (w2_1 << 15)) ^ ((w2_1 >> 19) | (w2_1 << 13)) ^ (w2_1 >> 10)) in
-  let r1 = (w15_0 + s0_1 + buf_u64(b, wo - 48) + s1_1) & 4294967295 in
-  let w15_2 = buf_u64(b, wo - 104) in
-  let s0_2 = (((w15_2 >> 7) | (w15_2 << 25)) ^ ((w15_2 >> 18) | (w15_2 << 14)) ^ (w15_2 >> 3)) in
-  let s1_2 = (((r0 >> 17) | (r0 << 15)) ^ ((r0 >> 19) | (r0 << 13)) ^ (r0 >> 10)) in
-  let r2 = (w15_1 + s0_2 + buf_u64(b, wo - 40) + s1_2) & 4294967295 in
-  let w15_3 = buf_u64(b, wo - 96) in
-  let s0_3 = (((w15_3 >> 7) | (w15_3 << 25)) ^ ((w15_3 >> 18) | (w15_3 << 14)) ^ (w15_3 >> 3)) in
-  let s1_3 = (((r1 >> 17) | (r1 << 15)) ^ ((r1 >> 19) | (r1 << 13)) ^ (r1 >> 10)) in
-  let r3 = (w15_2 + s0_3 + buf_u64(b, wo - 32) + s1_3) & 4294967295 in
-  let z = buf_set_u64(b, wo, r0) + buf_set_u64(b, wo + 8, r1) + buf_set_u64(b, wo + 16, r2) + buf_set_u64(b, wo + 24, r3) in
-  b + (z & 0);
-
-
 
 effect(mmap)
 fn sha_r16_0(b:int) -> int =
@@ -637,8 +588,6 @@ fn sha_zero_tail(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sha_full_blk_step(b:int, i:int) -> int =
-  sha_compress(b, buf_u64(b, 176) + (i << 6));
 
 effect(mmap)
 fn sha_tail_copy(b:int, i:int) -> int =
@@ -648,8 +597,6 @@ fn sha_tail_copy(b:int, i:int) -> int =
   let rem = slen - base in
   let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
   b + (z & 0);
-
-fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
 fn hex_u64_w32(w:int) -> int =
@@ -787,47 +734,20 @@ fn nanosleep_us(b:int, usec:int) -> int =
   let rc = sys_nanosleep(b + 13968, 0) in
   (rc >= 0 || rc < 0) ? b : b;
 
-
 // ---- Buffer append helpers for path/record construction ----
 // Uses scalar slot 2048 for pos
 effect(mmap)
-fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
-  let n = pos + len > cap ? (cap - pos) : len in
-  n <= 0 ? pos :
-  (let b1 = bslice_move_n(b, dst + pos, b, src, n) in
-   let z = buf_set_byte(b1, dst + pos + n, 0) in
-   pos + n);
 
 effect(mmap)
-fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
-  let len = slen_at(b, src, 512) in
-  buf_app_bytes(b, dst, pos, src, len, cap);
 
 effect(mmap)
-fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
-  pos >= cap ? pos :
-  (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
-   pos + 1);
 
 // emit_err(b, code_off, target_off, hint_off) -> writes "GS_ERR|code|target|hint\n" to fd 2
 // Uses P_EBUF at 15952 (cap 510)
 effect(mmap, write)
-fn emit_err(b:int, code:int, target:int, hint:int) -> int =
-  let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
-  let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
-  let p2 = buf_app_u8(b, 15952, p1, 124, 508) in
-  let p3 = buf_app_cstr(b, 15952, p2, target, 508) in
-  let p4 = buf_app_u8(b, 15952, p3, 124, 508) in
-  let p5 = buf_app_cstr(b, 15952, p4, hint, 508) in
-  let p6 = buf_app_u8(b, 15952, p5, 10, 509) in
-  let rc = write_all(b, 2, 15952, p6) in
-  b;
 
 // mkdir_ok: 0 on success or -EEXIST (-17), -1 otherwise
 effect(mmap, fsync, mkdir, unlink, rename, getpid)
-fn mkdir_ok(b:int, path_off:int) -> int =
-  let rc = sys_mkdir(b + path_off, 448) in
-  (rc == 0 || rc == -17) ? 0 : -1;
 
 effect(mmap)
 fn hex_nib(c:int) -> int =
@@ -855,28 +775,12 @@ fn write_obj_excl(b:int, final_off:int, data_off:int, len:int) -> int =
 
 // build_path4(b, dst, a, bb, c, d) — 0 means empty/skip
 effect(mmap)
-fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
-  let z0 = buf_set_byte(b, dst, 0) in
-  let p0 = (a != 0 && buf_byte(b, a) != 0) ? buf_app_cstr(b, dst, 0, a, 510) : 0 in
-  let p1 = (bb != 0 && buf_byte(b, bb) != 0) ?
-    (let pt = buf_app_u8(b, dst, p0, 47, 510) in buf_app_cstr(b, dst, pt, bb, 510)) : p0 in
-  let p2 = (c != 0 && buf_byte(b, c) != 0) ?
-    (let pt = buf_app_u8(b, dst, p1, 47, 510) in buf_app_cstr(b, dst, pt, c, 510)) : p1 in
-  let p3 = (d != 0 && buf_byte(b, d) != 0) ?
-    (let pt = buf_app_u8(b, dst, p2, 47, 510) in buf_app_cstr(b, dst, pt, d, 510)) : p2 in
-  p3 >= 0 ? b : b;
 
 // fsync_dir(b, dir_off)
 effect(mmap, openat, fsync, mkdir, unlink, rename, getpid, close)
-fn fsync_dir(b:int, dir_off:int) -> int =
-  let fd = sys_openat(-100, b + dir_off, 720896, 0) in
-  let z = fd >= 0 ? (let r1 = sys_fsync(fd) in let r2 = sys_close(fd) in r1 + r2) : 0 in
-  b + (z & 0);
 
 // openat_ro_nofollow(b, path_off)
 effect(mmap, openat)
-fn openat_ro_nf(b:int, path_off:int) -> int =
-  sys_openat(-100, b + path_off, 655360, 0);
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
 effect(mmap, fstat, getdents64)
@@ -1058,16 +962,6 @@ fn find_nl(b:int, base:int, pos:int, end:int) -> int =
 
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
 effect(mmap, fsync, mkdir, unlink, rename, getpid)
-fn ensure_store_dirs(b:int, store:int) -> int =
-  mkdir_ok(b, store) != 0 ? -1 :
-  (let b1 = build_path4(b, 9600, store, 16398, 0, 0) in
-   mkdir_ok(b1, 9600) != 0 ? -1 :
-   (let b2 = build_path4(b1, 9600, store, 16406, 0, 0) in
-    mkdir_ok(b2, 9600) != 0 ? -1 :
-    (let b3 = build_path4(b2, 9600, store, 16411, 0, 0) in
-     mkdir_ok(b3, 9600) != 0 ? -1 :
-     (let b4 = build_path4(b3, 9600, store, 16418, 0, 0) in
-      mkdir_ok(b4, 9600)))));
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
@@ -1155,10 +1049,6 @@ fn make_shard2(b:int, dst:int, sha_off:int) -> int =
 
 // make_sha_file(b, dst, sha_off, suf_off) -> writes <64hex><suf>\0
 effect(mmap)
-fn make_sha_file(b:int, dst:int, sha_off:int, suf_off:int) -> int =
-  let b1 = bslice_move_n(b, dst, b, sha_off, 64) in
-  let p = buf_app_cstr(b1, dst, 64, suf_off, 120) in
-  p >= 0 ? b1 : b1;
 
 // do_cas_put(b, store, sym, body_off, body_len, expect_off, json_mode, quiet)
 // Returns: 0=OK, 1=ERR, 3=CAS_CONFLICT
@@ -1248,7 +1138,6 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
             out_byte(x12, 10)) in
          let fl = out_flush(bo1, 1) in
          0)))))));
-
 
 // === 02_refs_dir_put_get.gs ===
 // ---- LiveRef array (G_REFS at 11534336, stride 400, max 4096) ----
@@ -1655,7 +1544,6 @@ fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, dat
    let z1 = bslice_put_u64_le_ret(b4, 2440, pos + need) in
    0);
 
-
 effect(mmap, write)
 fn emit_sym_len_err(b:int) -> int =
   let o = out_reset(b) in
@@ -1870,7 +1758,6 @@ fn cmd_objects(b:int) -> int =
         let pcl = sys_close(pfd) in bx) in
      let fl = out_flush(b5, 1) in
      0)));
-
 
 // === 03_snapshot_gc.gs ===
 // ---- cmd_snapshot: snapshot [create|list|verify] <store> [snap_sha] [--json] ----
@@ -2177,7 +2064,6 @@ fn cmd_gc(b:int) -> int =
             out_cstr(x14, 18347)) in
          let fl = out_flush(bo1, 1) in 0)))))));
 
-
 // === 04_export_import.gs ===
 // ---- cmd_export: export <store_dir> <bundle_file> [--have-file <path>] [--snapshot <sha>] [--json] ----
 // Scalar slots: 2448=json, 2464=parse_err, 2472=skip_next, 2584=has_have, 2592=has_snap,
@@ -2201,7 +2087,6 @@ fn exp_flag_step(b:int, i:int) -> int =
        ((bslice_put_u64_le_ret(b1, 2448, 1) & 0) + b1) :
        (let e = emit_err(b1, 17936, 12672, 18384) in
         ((bslice_put_u64_le_ret(e, 2464, 2) & 0) + e)))))));
-
 
 // ---- cmd_export canonical deterministic collector/sorter/emitter (GSSR0001 + GSSR0002) ----
 // Arena: G_CANON_TMP=8666880 (80 B), G_CANON_PREV=8667008 (64 B), G_CANON_OBJS=8667136 (32768 * 80 B = 2621440 B, end 11288576 < 12582912)
@@ -3011,7 +2896,6 @@ fn cmd_import(b:int) -> int =
               out_cstr(x10, 18347)) in
            let fl = out_flush(bo1, 1) in 0)))))))))));
 
-
 // === 05_stress_pool_a.gs ===
 // ---- cmd_stress_1000: stress-1000 <store_dir> [--json] ----
 // G_PIDS at 196608 (64 * 8), G_STATUS at 197120 (4 B), G_CHILD_SYM at 197184, G_CHILD_BODY at 197248
@@ -3331,7 +3215,6 @@ fn init_pool(b:int) -> int =
   let p46 = init_pool_46(p45) in
   let p47 = init_pool_47(p46) in
   p47;
-
 
 // ---- main ----
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
