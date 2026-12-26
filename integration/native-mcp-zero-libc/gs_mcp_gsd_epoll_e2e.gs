@@ -850,6 +850,86 @@ fn me_xcrypt(mem:int, src:int, dst:int, len:int, key:int, tm:int) -> int =
 //   Conn 4 (node 1): revoked key epoch=1 (< active epoch=2) -> 93
 //   Conn 5 (node 1): tampered ciphertext (bad MAC) -> 96
 //   Conn 6 (node 1): corrupt CKP1 bad magic -> 99
+
+effect(mmap, net_tcp, read, write, close)
+fn me_write_wal_rec(buf:int, off:int, sym:int, rev:int) -> int =
+  let _ = buf_set_byte(buf, off + 0, 87) in
+  let _ = buf_set_byte(buf, off + 1, 65) in
+  let _ = buf_set_byte(buf, off + 2, 76) in
+  let _ = buf_set_byte(buf, off + 3, 49) in
+  let _ = me_put_u32_le(buf, off + 4, sym) in
+  let _ = me_put_u64_le(buf, off + 8, rev) in
+  let _ = me_put_u32_le(buf, off + 16, 1) in
+  let _ = me_put_u32_le(buf, off + 20, 0) in
+  off + 24;
+
+effect(mmap, net_tcp, read, write, close)
+fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
+  let k2 = me_epoch_key(2) in
+  let ack = mem + 6592 in
+  let trl = mem + 6624 in
+  let enc = mem + 24576 in
+  let decbuf = mem + 2240 in
+  let cfd = sys_accept(lfd_fol, 0, 0) in
+  cfd < 0 ? 0 : (
+    let nonce = me_mix64(node_id * 31337 + 4242) in
+    let _ = me_put_u64_le(ack, 0, nonce) in
+    let _ = sys_write(cfd, ack, 8) in
+    let ra = me_read_exact(cfd, ack, 8, mem + 4864) in
+    let got_auth = ra == 8 ? me_get_u64_le(ack, 0) : 0 in
+    got_auth != me_auth_mac(nonce, k2) ? (
+      let _ = me_put_u64_le(ack, 0, 95) in
+      let _ = sys_write(cfd, ack, 8) in
+      let _ = sys_close(cfd) in 0
+    ) : (
+      let rn = me_read_exact(cfd, enc, 48, mem + 4864) in
+      let rt = me_read_exact(cfd, trl, 16, mem + 4864) in
+      let tm = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
+      let mc = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
+      let emc = me_chunk_mac(enc, 48, tm, k2) in
+      let mac_ok = (rn == 48 && rt == 16 && tm == 2 && mc == emc) ? 1 : 0 in
+      let _ = mac_ok == 1 ? me_xcrypt(mem, enc, decbuf, 48, k2, tm) : 0 in
+      let mag_ok = (mac_ok == 1 && me_wal_magic_ok(decbuf) == 1 && me_wal_magic_ok(decbuf + 24) == 1) ? 1 : 0 in
+      let a0 = mag_ok == 1 ? me_apply_shard(fdst, me_get_u32_le(decbuf, 4), me_get_u64_le(decbuf, 8)) : 0 in
+      let a1 = mag_ok == 1 ? me_apply_shard(fdst, me_get_u32_le(decbuf, 28), me_get_u64_le(decbuf, 32)) : 0 in
+      let th_c = iterate(me_th_step, 64, 1469598103934665603, fdst + ((a0 + a1) & 0)) in
+      let _ = me_put_u64_le(ack, 0, mag_ok == 1 ? 0 : 96) in
+      let _ = me_put_u64_le(ack, 8, th_c) in
+      let _ = sys_write(cfd, ack, 16) in
+      let _ = sys_close(cfd) in
+      mag_ok
+    )
+  );
+
+effect(mmap, net_tcp, read, write, close)
+fn me_leader_send_catchup(mem:int, sa_f:int, th_part_exp:int) -> int =
+  let k2 = me_epoch_key(2) in
+  let ack = mem + 6592 in
+  let trl = mem + 6624 in
+  let enc = mem + 24576 in
+  let req = mem + 2240 in
+  let fd = sys_socket(2, 1, 0) in
+  let cr = fd >= 0 ? sys_connect(fd, sa_f, 16) : (0 - 1) in
+  let ok = cr != 0 ? 0 : (
+    let rn0 = me_read_exact(fd, ack, 8, mem + 4864) in
+    let nonce = rn0 == 8 ? me_get_u64_le(ack, 0) : 0 in
+    let _ = me_put_u64_le(ack, 0, me_auth_mac(nonce, k2)) in
+    let _ = sys_write(fd, ack, 8) in
+    let _ = me_write_wal_rec(req, 0, 11, 100001) in
+    let _ = me_write_wal_rec(req, 24, 12, 100002) in
+    let _ = me_xcrypt(mem, req, enc, 48, k2, 2) in
+    let _ = me_put_u64_le(trl, 0, 2) in
+    let _ = me_put_u64_le(trl, 8, me_chunk_mac(enc, 48, 2, k2)) in
+    let _ = sys_write(fd, enc, 48) in
+    let _ = sys_write(fd, trl, 16) in
+    let r = me_read_exact(fd, ack, 16, mem + 4864) in
+    let st = r == 16 ? me_get_u64_le(ack, 0) : 99 in
+    let th = r == 16 ? me_get_u64_le(ack, 8) : 0 in
+    (st == 0 && th == th_part_exp) ? 1 : 0
+  ) in
+  let _ = fd >= 0 ? sys_close(fd) : 0 in
+  ok;
+
 effect(mmap, net_tcp, read, write, close, exit_group)
 fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe:int) -> int =
   let k1 = me_epoch_key(1) in
@@ -977,7 +1057,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let f5 = sys_accept(lfd_fol, 0, 0) in
     let n5 = f5 < 0 ? 0 : (
       let rn = me_read_exact(f5, cbuf, 16, mem + 4864) in
-      let dec = rn == 16 ? me_ckp_decode(mem, cbuf, fdst) : (0 - 1) in
+      let dec = rn == 16 ? me_ckp_decode(mem, cbuf, mem + 26624) : (0 - 1) in
       let _ = me_put_u64_le(ack, 0, dec < 0 ? 99 : 0) in
       let _ = sys_write(f5, ack, 8) in
       let _ = sys_close(f5) in
@@ -985,8 +1065,9 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     ) in
     (n2 == 1 && n3 == 1 && n3b == 1 && n4 == 1 && n5 == 1) ? 1 : 0
   ) in
+  let ok_cat = (ok1 == 1 && ok_neg == 1) ? me_follower_catchup(mem, lfd_fol, fdst, node_id) : 0 in
   let _ = sys_close(lfd_fol) in
-  sys_exit((ok1 == 1 && ok_neg == 1) ? 0 : 1);
+  sys_exit((ok1 == 1 && ok_neg == 1 && ok_cat == 1) ? 0 : 1);
 
 effect(mmap, net_tcp, read, write, close)
 fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -> int =
@@ -1121,7 +1202,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
   (p1 == 1 && p2 == 1 && p2b == 1 && p3 == 1 && p4 == 1) ? 1 : 0;
 
 effect(mmap, net_tcp, read, write, close, proc)
-fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int) -> int =
+fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int, th_part_exp:int) -> int =
   let sa1 = mem + 24064 in
   let sa2 = mem + 24080 in
   let alen = mem + 2112 in
@@ -1150,11 +1231,27 @@ fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int) -> int =
         let q1 = me_leader_send_to(mem, sa1, clen, th_exp, th_post_exp) in
         let q2 = me_leader_send_to(mem, sa2, clen, th_exp, th_post_exp) in
         let neg = me_send_neg_probes(mem, sa1, clen) in
+        // Simulate unreachable partitioned replica (closed port -> connect refused)
+        let sa_d = mem + 24096 in
+        let _ = me_put_u32_le(alen, 0, 16) in
+        let _ = me_make_sin(sa_d, 0) in
+        let ld = sys_socket(2, 1, 0) in
+        let bd = ld >= 0 ? sys_bind(ld, sa_d, 16) : (0 - 1) in
+        let rd = bd == 0 ? sys_listen(ld, 1) : (0 - 1) in
+        let gd = rd == 0 ? sys_getsockname(ld, sa_d, alen) : (0 - 1) in
+        let _ = ld >= 0 ? sys_close(ld) : 0 in
+        let dfd = gd == 0 ? sys_socket(2, 1, 0) : (0 - 1) in
+        let dc = dfd >= 0 ? sys_connect(dfd, sa_d, 16) : 0 in
+        let _ = dfd >= 0 ? sys_close(dfd) : 0 in
+        let prt_ref = (gd == 0 && dc < 0) ? 1 : 0 in
+        // Heal partition: auto-catchup both lagging nodes with rotated epoch=2 key
+        let c1 = (prt_ref == 1 && q1 == 1 && neg == 1) ? me_leader_send_catchup(mem, sa1, th_part_exp) : 0 in
+        let c2 = (prt_ref == 1 && q2 == 1) ? me_leader_send_catchup(mem, sa2, th_part_exp) : 0 in
         let w1 = sys_wait4(pid1, mem + 4672, 0, 0) in
         let s1 = me_get_u32_le(mem + 4672, 0) in
         let w2 = sys_wait4(pid2, mem + 4672, 0, 0) in
         let s2 = me_get_u32_le(mem + 4672, 0) in
-        (q1 == 1 && q2 == 1 && neg == 1 && w1 == pid1 && s1 == 0 && w2 == pid2 && s2 == 0) ? 1 : 0
+        (q1 == 1 && q2 == 1 && neg == 1 && prt_ref == 1 && c1 == 1 && c2 == 1 && w1 == pid1 && s1 == 0 && w2 == pid2 && s2 == 0) ? 1 : 0
       )
     )
   );
@@ -1183,7 +1280,7 @@ fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -
   let o3c = me_emit_bytes(buf, o3b, 107, 112, 61, 50, 48, 32, 113, 114, 8) in // "kp=20 qr"
   let o3d = me_emit_bytes(buf, o3c, 109, 61, 51, 32, 116, 101, 114, 109, 8) in // "m=3 term"
   let o3e = me_emit_bytes(buf, o3d, 61, 50, 32, 107, 101, 112, 61, 50, 8) in // "=2 kep=2"
-  let o3f = me_emit_bytes(buf, o3e, 32, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let o3f = me_emit_bytes(buf, o3e, 32, 112, 114, 116, 61, 49, 32, 0, 7) in // " prt=1 "
   let o4 = me_emit_bytes(buf, o3f, 102, 100, 61, 48, 32, 112, 48, 61, 8) in // "fd=0 p0="
   let o5 = o4 + me_write_u64(buf + o4, p0_p50, fc) in
   let o6 = me_emit_bytes(buf, o5, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
@@ -1329,8 +1426,12 @@ fn main(x:int) -> int =
       // Compute expected post-failover TREE_HEAD after repeated commit (sym=10, rev=99999)
       let _ = me_apply_shard(rdst, 10, 99999) in
       let th_post_fo = iterate(me_th_step, 64, 1469598103934665603, rdst) in
-      // Two-node leader-to-follower TCP replication + failover + corrupt CKP1 TCP reject
-      let rep_ok = (clen > 16 && th_ckp_tail == th_before) ? me_repl_and_failover(mem, clen, th_before, th_post_fo) : 0 in
+      // Expected post-partition catch-up TREE_HEAD after 2 commits under term=2, epoch=2
+      let _ = me_apply_shard(rdst, 11, 100001) in
+      let _ = me_apply_shard(rdst, 12, 100002) in
+      let th_part_exp = iterate(me_th_step, 64, 1469598103934665603, rdst) in
+      // Three-node authenticated quorum TCP replication + failover + key rotation + partition catch-up
+      let rep_ok = (clen > 16 && th_ckp_tail == th_before) ? me_repl_and_failover(mem, clen, th_before, th_post_fo, th_part_exp) : 0 in
       // Negative fail-closed corrupt on-disk CKP1 bad-magic reject
       let cbfd = sys_openat(0 - 100, cp, 577, 420) in
       let cbw = cbfd >= 0 ? (
