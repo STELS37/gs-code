@@ -458,7 +458,7 @@ effect(mmap) fn lsp_find_trans_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -
 
 effect(mmap) fn lsp_find_doc_sym_step(found:int, i:int, cfg:int) -> int =
   found >= 0 ? found : (
-    let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 24696) in
+    let mem = buf_u64(cfg, 48) in let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
     i >= cnt ? -1 : (
       let se = mem + 73728 + i * 128 in let nlen = buf_u64(se, 24) in
       let tlen = buf_u64(cfg, 40) in
@@ -492,11 +492,11 @@ effect(mmap) fn lsp_wr_range(dst:int, p:int, l0:int, c0:int, c1:int, sc:int) -> 
 
 /// Append DocumentSymbol JSON into mem+110592 (16 KiB scratch).
 effect(mmap) fn lsp_docsym_item_step(pos:int, i:int, cfg:int) -> int =
-  let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 24696) in
+  let mem = buf_u64(cfg, 48) in let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
   let dst = mem + 110592 in let sc = mem + 384 in
   (i >= cnt || pos >= 15000) ? pos : (
     let se = mem + 73728 + i * 128 in let l0 = buf_u64(se, 8) in
-    let c0 = buf_u64(se, 16) in let nlen = buf_u64(se, 24) in
+    let c0 = buf_u64(se, 16) in let nlen0 = buf_u64(se, 24) in let nlen = nlen0 > 95 ? 95 : (nlen0 < 0 ? 0 : nlen0) in
     let p0 = i > 0 ? (let _u = buf_set_byte(dst, pos, 44) in pos + 1 + (_u & 0)) : pos in
     let _k0 = buf_set_u64(dst,p0,4189022123868430971)+buf_set_byte(dst,p0+8,34) in let _cp = lsp_copy_bytes(dst + p0 + 9, se + 32, nlen, cfg) in
     let p1 = p0 + 9 + nlen in let _k1 = buf_set_u64(dst,p1,2478227094008638498)+buf_set_byte(dst,p1+8,58) in
@@ -578,11 +578,17 @@ effect(mmap) fn lsp_validate_rename(mem:int, cfg:int, sym_ptr:int, slen:int, nn_
     )
   );
 
+effect(mmap) fn lsp_build_doc_sym(mem:int, cfg:int) -> int =
+  let cnt0 = buf_u64(mem, 24696) in
+  let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
+  let _c0 = buf_set_u64(cfg, 48, mem) in
+  cnt > 0 ? (iterate(lsp_docsym_item_step, cnt, 0, cfg) + (_c0 & 0)) : (_c0 & 0);
+
 effect(mmap, write) fn lsp_handle_doc_sym(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in let req_id = lsp_req_id(buf, n, cfg, mem) in
-  let cnt = buf_u64(mem, 24696) in let _c0 = buf_set_u64(cfg, 48, mem) in
-  let items_len = cnt > 0 ? iterate(lsp_docsym_item_step, cnt, 0, cfg) : 0 in let _r = lsp_emit_json_resp(mem, req_id, items_len, 1) in
-  ((_c0 + _r) & 0) + 1;
+  let items_len = lsp_build_doc_sym(mem, cfg) in
+  let _r = lsp_emit_json_resp(mem, req_id, items_len, 1) in
+  (_r & 0) + 1;
 
 effect(mmap) fn lsp_semtok_step(pos:int, i:int, cfg:int) -> int =
   let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 24696) in
@@ -601,7 +607,7 @@ effect(mmap) fn lsp_semtok_step(pos:int, i:int, cfg:int) -> int =
   );
 
 effect(mmap) fn lsp_build_semtok(mem:int, cfg:int) -> int =
-  let dst = mem + 110592 in let cnt = buf_u64(mem, 24696) in
+  let dst = mem + 110592 in let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
   let _k0 = buf_set_u64(dst, 0, 4189017755886035579) in let _k1 = buf_set_byte(dst, 8, 91) in
   let _c0 = lsp_p2(cfg, 48, mem, 0) + buf_set_u64(cfg, 64, 0) in let p1 = cnt > 0 ? iterate(lsp_semtok_step, cnt, 9, cfg) : 9 in
   let _ke = buf_set_u64(dst, p1, 32093) in
@@ -1806,9 +1812,21 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let _zlen = buf_set_u64(mem, 26608, 0) in
   let sr_neg = lsp_build_selection_range(mem, cfg, 0, 0) + (_zlen & 0) in
   let sr_lru_ok = (sr_l3 > 140 && sr_neg == 2) ? 1 : 0 in
-  let ok = (sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=63 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,shutdown)
-", 860) : 0 in
+  // gs_lsp 5.4: step 64 docsym_lru_bounds, step 65 docsym_lru_empty, step 66 docsym_lru_switch
+  let _ds_z = buf_set_u64(mem, 24696, 0) in
+  let ds_emp = lsp_build_doc_sym(mem, cfg) + (_ds_z & 0) in
+  let ds_emp_ok = ds_emp == 0 ? 1 : 0 in
+  let _ds_a = lsp_p4(mem + 73728, 0, 12, 0, 3, 5) + buf_set_u64(mem + 73728, 32, 418364025953) + buf_set_u64(mem, 24696, 1) in
+  let ds_la = lsp_build_doc_sym(mem, cfg) + (_ds_a & 0) in
+  let _ds_b = lsp_p4(mem + 73728, 0, 12, 0, 3, 8) + buf_set_u64(mem + 73728, 32, 7164793139875442540) + buf_set_u64(mem, 24696, 1) in
+  let ds_lb = lsp_build_doc_sym(mem, cfg) + (_ds_b & 0) in
+  let ds_sw_ok = (ds_la > 60 && ds_lb > ds_la) ? 1 : 0 in
+  let _ds_ov = lsp_p4(mem + 73728, 0, 12, 0, 3, 200) + buf_set_u64(mem, 24696, 99) in
+  let ds_ov = lsp_build_doc_sym(mem, cfg) + (_ds_ov & 0) in
+  let ds_bnd_ok = (ds_ov > 0 && ds_ov <= 15600) ? 1 : 0 in
+  let ok = (ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=66 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,shutdown)
+", 913) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
