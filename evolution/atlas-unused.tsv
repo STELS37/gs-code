@@ -24,6 +24,7 @@ src/selfhost/state-directory.gs	1798315113	0	0	zero_ref
 src/selfhost/frame-envelope-bindgen.gs	1798315113	0	0	zero_ref
 src/selfhost/primary-order.gs	1798315113	0	0	zero_ref
 src/selfhost/wasm32-mvp.gs	1798315113	0	0	zero_ref
+src/selfhost/emitter.gs	1798315351	0	0	zero_ref
 src/selfhost/semantics.gs	1798315113	0	0	zero_ref
 src/selfhost/elf-stream.gs	1798315113	0	0	zero_ref
 src/selfhost/json-query.gs	1798315113	0	0	zero_ref
@@ -141,6 +142,7 @@ tools/gs-cli/gs_precommit_hook_spec.gs	1798315113	0	0	zero_ref
 tools/gs-cli/gs_dep_resolver.gs	1798315113	0	1	entry_main
 tools/gs-cli/gs_multicall_router.gs	1798315113	0	1	entry_main
 tools/gs-law-witness/law_witness_kernel.gs	1798315113	0	1	entry_main
+tools/gs-runner/gs_sha256sums_guard.gs	1798315351	0	1	entry_main
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/codex_topics_opencode_wrapper.gs	1798315113	0	1	entry_main
 tools/gs-fleet-watchdog/actions_runner_wrapper.gs	1798315113	0	1	entry_main
@@ -158,14 +160,16 @@ tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
 tools/gs-auto-seccomp/gs_selfhost_autoseccomp_cutover_gate.gs	1798315113	0	1	entry_main
 tools/gs-swarm-daemon/gsd_sock_ci_gate.gs	1798315113	0	1	entry_main
 tools/gs-swarm-daemon/gsd_sock_status.gs	1798315113	0	1	entry_main
+tools/gs-swarm-daemon/gsd_cas_bridge.gs	1798315351	0	1	entry_main
 tools/gs-swarm-daemon/gsd_core.gs	1798315113	0	1	entry_main
-tools/gs-swarm-daemon/gsd_rpc_batch.gs	1798315113	0	1	entry_main
 tools/gs-swarm-daemon/gsd_main.gs	1798315113	0	1	entry_main
 tools/gs-swarm-daemon/gsd_sla_auto_fallback_valve.gs	1798315113	0	1	entry_main
 tools/gs-swarm-daemon/gs_mcp_gmc_ci_gate.gs	1798315113	0	1	entry_main
 tools/gs-ci/gs_canon_path_and_import_gate.gs	1798315113	0	1	entry_main
 tools/gs-fmt/gs_fmt.gs	1798315113	0	1	entry_main
 tools/gs-gso-linker/gs_o32_backend.gs	1798315113	0	1	entry_main
+tools/gsd/gsd_chaos_1000.gs	1798315351	0	1	entry_main
+tools/gsd/gsd_core.gs	1798315351	0	1	entry_main
 tools/gsd/gs_e2e_v2_gate.gs	1798315113	0	1	entry_main
 tools/gsd/gs_rpc_sandbox_ipc_stress.gs	1798315113	0	1	entry_main
 tools/gsd/gs_rpc_effect_binder.gs	1798315113	0	1	entry_main
@@ -190,6 +194,7 @@ tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_evolve_cli.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_sym_ir.gs	1798315113	0	1	entry_main
 tools/gs-canon/verify_multiarch_gs_lower.gs	1798315113	0	1	entry_main
+tools/gs-canon/tls13_p25al_run_gate.gs	1798315351	0	1	entry_main
 tools/gs-canon/gs_multiarch_user_chain.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_continuation_suite.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_frontend_lower.gs	1798315113	0	1	entry_main
