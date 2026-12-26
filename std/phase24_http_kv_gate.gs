@@ -12,7 +12,8 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..8071] : Per-check PASS(1)/FAIL(0) flags for checks 1..128
+//   s[7944..8091] : Per-check PASS(1)/FAIL(0) flags for checks 1..148
+//   s[5800..6099] : MP-KV5 tombstone compaction & trailer-smuggling scratch
 //   s[5600..5799] : MP-KV4 compacted WAL & chunked-smuggling scratch
 //   s[5200..5263] : MP-KV3 rev9 payload & migration checksum scratch
 //   s[5000..5015] : MP-KV2 E2E HTTP->KV->WAL router response state
@@ -1290,6 +1291,176 @@ fn c128(s:ints) -> ints =
   chk_rc(chk_dup_te(s4, 5520, 44), 128, -2);
 
 // ---------------------------------------------------------------------------
+// MP-KV5: Tombstone/Overwrite Compaction, HTTP Trailer Smuggling &
+// Bounded X-Req-Id Ring-Window Idempotency (checks 129..148)
+// ---------------------------------------------------------------------------
+
+// Pure-GS HTTP/1.1 chunk trailer guard (s[6060..6063]: pos, line_len, err, done)
+fn tr_is_prefix_cl(s:ints, p:int, end:int) -> int =
+  (p + 15 <= end &&
+   he_rb(s, p) == 67 && he_rb(s, p + 1) == 111 && he_rb(s, p + 2) == 110 &&
+   he_rb(s, p + 3) == 116 && he_rb(s, p + 4) == 101 && he_rb(s, p + 5) == 110 &&
+   he_rb(s, p + 6) == 116 && he_rb(s, p + 7) == 45 && he_rb(s, p + 8) == 76 &&
+   he_rb(s, p + 9) == 101 && he_rb(s, p + 10) == 110 && he_rb(s, p + 11) == 103 &&
+   he_rb(s, p + 12) == 116 && he_rb(s, p + 13) == 104 && he_rb(s, p + 14) == 58) ? 1 : 0;
+
+fn tr_is_prefix_host(s:ints, p:int, end:int) -> int =
+  (p + 5 <= end &&
+   he_rb(s, p) == 72 && he_rb(s, p + 1) == 111 && he_rb(s, p + 2) == 115 &&
+   he_rb(s, p + 3) == 116 && he_rb(s, p + 4) == 58) ? 1 : 0;
+
+fn tr_line_step(s:ints, i:int, end:int) -> ints =
+  let err = he_rd(s, 6062) in
+  let done = he_rd(s, 6063) in
+  (err != 0 || done != 0) ? s :
+  let pos = he_rd(s, 6060) in
+  pos >= end ? he_wr(s, 6062, -5) :
+  // End of trailers: empty CRLF line
+  (pos + 1 < end && he_rb(s, pos) == 13 && he_rb(s, pos + 1) == 10) ?
+    he_wr(s, 6063, 1) :
+  // Forbidden smuggling headers at start of trailer line
+  (tr_is_prefix_cl(s, pos, end) != 0 || chk_te_match_at(s, pos, end) != 0 || tr_is_prefix_host(s, pos, end) != 0) ?
+    he_wr(s, 6062, -6) :
+  tr_scan_crlf(s, pos, end);
+
+fn tr_find_crlf_step(s:ints, i:int, base:int, end:int) -> ints =
+  let found = he_rd(s, 6061) in
+  let pos = base + i in
+  (found != 0 || pos >= end) ? s :
+  (pos + 1 < end && he_rb(s, pos) == 13 && he_rb(s, pos + 1) == 10) ?
+    he_wr(he_wr(s, 6061, 1), 6060, pos + 2) :
+  (he_rb(s, pos) == 10) ?
+    he_wr(he_wr(s, 6061, 1), 6062, -5) : s;
+
+fn tr_scan_crlf(s:ints, start:int, end:int) -> ints =
+  let rem = end - start in
+  let cap = rem > 66 ? 66 : rem in
+  let s0 = he_wr(s, 6061, 0) in
+  let s1 = iterate(tr_find_crlf_step, cap, s0, start, end) in
+  let err = he_rd(s1, 6062) in
+  let found = he_rd(s1, 6061) in
+  err != 0 ? s1 :
+  found == 0 ? he_wr(s1, 6062, rem > 66 ? -7 : -5) : s1;
+
+fn chk_trailer_guard(s:ints, off:int, len:int) -> ints =
+  let s0 = he_wr(he_wr(he_wr(he_wr(s, 6060, off), 6061, 0), 6062, 0), 6063, 0) in
+  let s1 = iterate(tr_line_step, 8, s0, off + len) in
+  let err = he_rd(s1, 6062) in
+  let done = he_rd(s1, 6063) in
+  err != 0 ? s1 : (done != 0 ? s1 : he_wr(s1, 6062, -5));
+
+fn tr_chk_rc(a:ints, id:int, exp_err:int) -> ints =
+  rec(a, id, he_rd(a, 6062) == exp_err ? 1 : 0);
+
+// Group A: WAL Key-Overwrite & Tombstone Compaction
+// Keys/vals at s[5780..]: k1="k1"(5780), k2="k2"(5782), k3="k3"(5784), a1(5786), b1(5788), a2(5790), c1(5792)
+// Pre-compaction WAL at s[5800..]: PUT k1=a1 (28B), PUT k2=b1 (28B), PUT k1=a2 (28B), DEL k2 (26B) = 110B
+// 129: Pre-compaction recovery -> ok=1, count=4, valid_bytes=110
+fn c129_done(a:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(a, 5800, 110, 8), 129, 1, 0, 4, 110, 0);
+fn c129(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 5780, 107, 49, 107, 50), 5784, 107, 51, 97, 49), 5788, 98, 49, 97, 50) in
+  let s2 = he_wr(he_wr(s1, 5792, 99), 5793, 49) in
+  let s3 = wal_append_record(s2, 5800, 160, 1, 2, 1, 5780, 2, 5786, 2) in
+  let s4 = wal_append_record(s3, 5828, 160, 1, 2, 2, 5782, 2, 5788, 2) in
+  let s5 = wal_append_record(s4, 5856, 160, 1, 2, 3, 5780, 2, 5790, 2) in
+  c129_done(wal_append_record(s5, 5884, 160, 2, 2, 4, 5782, 2, 5790, 0));
+
+// 130: Compacted WAL at s[5960..] with epoch bump (epoch=3, seq=1): only live PUT k1=a2 (28B)
+fn c130(s:ints) -> ints =
+  let s1 = wal_append_record(s, 5960, 128, 1, 3, 1, 5780, 2, 5790, 2) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 28, 8), 130, 1, 0, 1, 28, 0);
+
+// 131: Append live PUT k3=c1 (epoch=3, seq=2) -> 56B, count=2
+fn c131(s:ints) -> ints =
+  let s1 = wal_append_record(s, 5988, 128, 1, 3, 2, 5784, 2, 5792, 2) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 56, 8), 131, 1, 0, 2, 56, 0);
+
+// 132: Non-monotonic sequence regression (epoch=3, seq=2 repeated) -> fail-closed -2
+fn c132(s:ints) -> ints =
+  let s1 = wal_append_record(s, 6016, 128, 1, 3, 2, 5780, 2, 5790, 2) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 84, 8), 132, 0, -2, 2, 56, 0);
+
+// 133: Epoch regression (epoch=2 after epoch=3) -> fail-closed -3
+fn c133(s:ints) -> ints =
+  let s1 = wal_append_record(s, 6016, 128, 1, 2, 9, 5780, 2, 5790, 2) in
+  wal_chk_scan(wal_recover_scan(s1, 5960, 84, 8), 133, 0, -3, 2, 56, 0);
+
+// 134: Invalid op=9 in WAL record header -> fail-closed -6
+fn c134(s:ints) -> ints =
+  let s1 = wal_append_record(s, 6016, 128, 1, 3, 3, 5780, 2, 5790, 2) in
+  let s2 = he_wr(s1, 6016 + 6, 9) in
+  wal_chk_scan(wal_recover_scan(s2, 5960, 84, 8), 134, 0, -6, 2, 56, 0);
+
+// 135: Clean compacted WAL (56B, 2 live entries) still intact after negative tests
+fn c135(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 5960, 56, 8), 135, 1, 0, 2, 56, 0);
+
+// Group B: Adversarial HTTP/1.1 Chunked Trailer Smuggling Rejections
+// 136: Empty trailer "\r\n" (2B) -> valid (0)
+fn c136(s:ints) -> ints =
+  tr_chk_rc(chk_trailer_guard(he_wr(he_wr(s, 5900, 13), 5901, 10), 5900, 2), 136, 0);
+
+// 137: Safe trailer "X-Sum: ok\r\n\r\n" (13B) -> valid (0)
+fn c137(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 5900, 88, 45, 83, 117), 5904, 109, 58, 32, 111), 5908, 107, 13, 10, 13) in
+  tr_chk_rc(chk_trailer_guard(he_wr(s1, 5912, 10), 5900, 13), 137, 0);
+
+// 138: Forbidden "Content-Length: 5\r\n\r\n" (21B) -> -6
+fn c138(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 5900, 67, 111, 110, 116), 5904, 101, 110, 116, 45), 5908, 76, 101, 110, 103) in
+  let s2 = p4(p4(s1, 5912, 116, 104, 58, 32), 5916, 53, 13, 10, 13) in
+  tr_chk_rc(chk_trailer_guard(he_wr(s2, 5920, 10), 5900, 21), 138, -6);
+
+// 139: Forbidden "Transfer-Encoding: x\r\n\r\n" (24B) -> -6
+fn c139(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 5900, 84, 114, 97, 110), 5904, 115, 102, 101, 114), 5908, 45, 69, 110, 99) in
+  let s2 = p4(p4(p4(s1, 5912, 111, 100, 105, 110), 5916, 103, 58, 32, 120), 5920, 13, 10, 13, 10) in
+  tr_chk_rc(chk_trailer_guard(s2, 5900, 24), 139, -6);
+
+// 140: Forbidden "Host: evil\r\n\r\n" (14B) -> -6
+fn c140(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 5900, 72, 111, 115, 116), 5904, 58, 32, 101, 118), 5908, 105, 108, 13, 10) in
+  tr_chk_rc(chk_trailer_guard(he_wr(he_wr(s1, 5912, 13), 5913, 10), 5900, 14), 140, -6);
+
+// 141: Oversized trailer line (70 'a' bytes + CRLFCRLF = 74B) -> -7
+fn tr_fill_a(s:ints, i:int, base:int) -> ints = he_wr(s, base + i, 97);
+fn c141(s:ints) -> ints =
+  let s1 = iterate(tr_fill_a, 70, s, 5900) in
+  let s2 = p4(s1, 5970, 13, 10, 13, 10) in
+  tr_chk_rc(chk_trailer_guard(s2, 5900, 74), 141, -7);
+
+// 142: Missing terminating CRLFCRLF ("X-Ok: 1\r\n", 9B) -> -5
+fn c142(s:ints) -> ints =
+  let s1 = p4(p4(s, 5900, 88, 45, 79, 107), 5904, 58, 32, 49, 13) in
+  tr_chk_rc(chk_trailer_guard(he_wr(s1, 5908, 10), 5900, 9), 142, -5);
+
+// Group C: Bounded X-Req-Id Ring-Window Idempotency Across rev8/rev9
+// 143: Replay X-Req-Id: 701 (from rev8) after burst writes -> dup=1, seq=1, wal=5, dupc=5, active=9
+fn c143(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 143, 701, 1, 1, 5, 5, 9);
+
+// 144: New PUT X-Req-Id: 901 -> dup=0, seq=6, wal=6, dupc=5, active=9
+fn c144(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 57, 48, 49), 0, 44), 144, 901, 0, 6, 6, 5, 9);
+
+// 145: New PUT X-Req-Id: 902 -> dup=0, seq=7, wal=7, dupc=5, active=9
+fn c145(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 57, 48, 50), 0, 44), 145, 902, 0, 7, 7, 5, 9);
+
+// 146: New PUT X-Req-Id: 903 -> dup=0, seq=8, wal=8, dupc=5, active=9
+fn c146(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 57, 48, 51), 0, 44), 146, 903, 0, 8, 8, 5, 9);
+
+// 147: Replay X-Req-Id: 902 -> dup=1, seq=7, wal=8, dupc=6, active=9
+fn c147(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 57, 48, 50), 0, 44), 147, 902, 1, 7, 8, 6, 9);
+
+// 148: Replay X-Req-Id: 802 (from MP-KV4 burst) -> dup=1, seq=5, wal=8, dupc=7, active=9
+fn c148(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 56, 48, 50), 0, 44), 148, 802, 1, 5, 8, 7, 9);
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -1312,19 +1483,22 @@ fn run_v3_c(s:ints) -> ints  = c108(c107(c106(c105(c104(c103(s))))));
 fn run_v4_a(s:ints) -> ints  = c114(c113(c112(c111(c110(c109(s))))));
 fn run_v4_b(s:ints) -> ints  = c121(c120(c119(c118(c117(c116(c115(s)))))));
 fn run_v4_c(s:ints) -> ints  = c128(c127(c126(c125(c124(c123(c122(s)))))));
+fn run_v5_a(s:ints) -> ints  = c135(c134(c133(c132(c131(c130(c129(s)))))));
+fn run_v5_b(s:ints) -> ints  = c142(c141(c140(c139(c138(c137(c136(s)))))));
+fn run_v5_c(s:ints) -> ints  = c148(c147(c146(c145(c144(c143(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 96, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 116, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 96 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 116 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 128 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 148 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 128), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 148), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 140) in
+  let s0 = he_zero_range(s, 7936, 160) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -1332,4 +1506,5 @@ fn main(s:ints) -> ints =
   let s5 = run_e2e_c(run_e2e_b(run_e2e_a(s4))) in
   let s6 = run_v3_c(run_v3_b(run_v3_a(s5))) in
   let s7 = run_v4_c(run_v4_b(run_v4_a(s6))) in
-  finish(s7);
+  let s8 = run_v5_c(run_v5_b(run_v5_a(s7))) in
+  finish(s8);

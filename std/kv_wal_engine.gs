@@ -46,11 +46,11 @@ fn kw_zero_step(s:ints, i:int, base:int) -> ints = ints_set(s, base + i, 0);
 fn kw_zero_range(s:ints, base:int, n:int) -> ints = iterate(kw_zero_step, n, s, base);
 
 fn kw_put_u16_le(s:ints, dst:int, v:int) -> ints =
-  ints_set(kw_wr(s, dst, v & 255), dst + 1, (v >> 8) & 255);
+  ints_set(ints_set(s, dst, v & 255), dst + 1, (v >> 8) & 255);
 
 fn kw_put_u32_le(s:ints, dst:int, v:int) -> ints =
-  let s1 = ints_set(kw_wr(s, dst, v & 255), dst + 1, (v >> 8) & 255) in
-  ints_set(kw_wr(s1, dst + 2, (v >> 16) & 255), dst + 3, (v >> 24) & 255);
+  let s1 = ints_set(ints_set(s, dst, v & 255), dst + 1, (v >> 8) & 255) in
+  ints_set(ints_set(s1, dst + 2, (v >> 16) & 255), dst + 3, (v >> 24) & 255);
 
 fn kw_put_u32_halves_le(s:ints, dst:int, lo16:int, hi16:int) -> ints =
   kw_put_u16_le(kw_put_u16_le(s, dst, lo16), dst + 2, hi16);
@@ -76,7 +76,7 @@ fn kw_crc_bit_hi(lo:int, hi:int) -> int =
 fn kw_crc_step_bit(s:ints, i:int, dst_lo:int, dst_hi:int) -> ints =
   let lo = ints_get(s, dst_lo, 0) in
   let hi = ints_get(s, dst_hi, 0) in
-  ints_set(kw_wr(s, dst_lo, kw_crc_bit_lo(lo, hi)), dst_hi, kw_crc_bit_hi(lo, hi));
+  ints_set(ints_set(s, dst_lo, kw_crc_bit_lo(lo, hi)), dst_hi, kw_crc_bit_hi(lo, hi));
 
 fn kw_crc_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
   let b = kw_rb(s, base + i) in
@@ -85,11 +85,11 @@ fn kw_crc_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
 
 // Computes CRC-32C over s[base..base+n-1], writes lo16 to s[dst_lo] and hi16 to s[dst_hi].
 fn wal_crc32c(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
-  let s0 = ints_set(kw_wr(s, dst_lo, 65535), dst_hi, 65535) in
+  let s0 = ints_set(ints_set(s, dst_lo, 65535), dst_hi, 65535) in
   let s1 = iterate(kw_crc_step_byte, n, s0, base, dst_lo, dst_hi) in
   let lo = ints_get(s1, dst_lo, 0) ^ 65535 in
   let hi = ints_get(s1, dst_hi, 0) ^ 65535 in
-  ints_set(kw_wr(s1, dst_lo, lo), dst_hi, hi);
+  ints_set(ints_set(s1, dst_lo, lo), dst_hi, hi);
 
 fn kw_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
   ints_set(s, dst + i, kw_rb(s, src + i));
@@ -105,7 +105,7 @@ fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int,
   (k_len < 0 || v_len < 0 || op < 1 || op > 3 || total > cap) ?
     ints_set(s, 1133, -1) :
   let s1 = kw_put_u32_le(s, dst, wal_magic()) in
-  let s2 = ints_set(kw_wr(kw_put_u16_le(s1, dst + 4, 1), dst + 6, op & 255), dst + 7, 0) in
+  let s2 = ints_set(ints_set(kw_put_u16_le(s1, dst + 4, 1), dst + 6, op & 255), dst + 7, 0) in
   let s3 = kw_put_u32_le(kw_put_u32_le(s2, dst + 8, epoch), dst + 12, seq) in
   let s4 = kw_put_u16_le(kw_put_u16_le(s3, dst + 16, k_len), dst + 18, v_len) in
   let s5 = k_len > 0 ? iterate(kw_copy_step, k_len, s4, k_off, dst + 20) : s4 in
@@ -115,7 +115,7 @@ fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int,
 
 // Recovery scanner: verifies magic, version, op, monotonic (epoch, seq), CRC-32C
 fn kw_stop(s:ints, err:int, is_trunc:int) -> ints =
-  ints_set(kw_wr(kw_wr(kw_wr(s, 1121, err), 1129, is_trunc), 1131, 1), 1120, is_trunc);
+  ints_set(ints_set(ints_set(ints_set(s, 1121, err), 1129, is_trunc), 1131, 1), 1120, is_trunc);
 
 fn kw_inc_slot(s:ints, slot:int) -> ints =
   ints_set(s, slot, ints_get(s, slot, 0) + 1);
@@ -123,7 +123,7 @@ fn kw_inc_slot(s:ints, slot:int) -> ints =
 fn kw_commit_rec(s:ints, rec_total:int, op:int, epoch:int, seq:int) -> ints =
   let pos = ints_get(s, 1130, 0) + rec_total in
   let cnt = ints_get(s, 1122, 0) + 1 in
-  let s1 = ints_set(kw_wr(kw_wr(kw_wr(kw_wr(s,
+  let s1 = ints_set(ints_set(ints_set(ints_set(ints_set(s,
     1122, cnt),
     1123, pos),
     1124, epoch),
@@ -147,7 +147,7 @@ fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int,
 
 fn kw_scan_body(s:ints, base:int, buf_len:int, pos:int) -> ints =
   let rem = buf_len - pos in
-  rem == 0 ? ints_set(kw_wr(s, 1131, 1), 1120, 1) :
+  rem == 0 ? ints_set(ints_set(s, 1131, 1), 1120, 1) :
   rem < 20 + 4 ? kw_stop(s, -7, 1) :
   let off = base + pos in
   let magic = kw_get_u32_le(s, off) in
@@ -173,7 +173,7 @@ fn kw_scan_step(s:ints, i:int, base:int, buf_len:int) -> ints =
 
 fn wal_recover_scan(s:ints, base:int, buf_len:int, max_records:int) -> ints =
   let s0 = kw_zero_range(s, 1120, 16) in
-  buf_len == 0 ? ints_set(kw_wr(s0, 1120, 1), 1131, 1) :
+  buf_len == 0 ? ints_set(ints_set(s0, 1120, 1), 1131, 1) :
   iterate(kw_scan_step, max_records, s0, base, buf_len);
 
 // ===========================================================================
@@ -198,10 +198,10 @@ fn kw_fnv_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
   let t0 = lo * 403 in
   let nlo = t0 & 65535 in
   let nhi = (hi * 403 + (t0 >> 16) + ((lo & 255) << 8)) & 65535 in
-  ints_set(kw_wr(s, dst_lo, nlo), dst_hi, nhi);
+  ints_set(ints_set(s, dst_lo, nlo), dst_hi, nhi);
 
 fn wal_fnv1a(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
-  let s0 = ints_set(kw_wr(s, dst_lo, 40389), dst_hi, 33052) in
+  let s0 = ints_set(ints_set(s, dst_lo, 40389), dst_hi, 33052) in
   iterate(kw_fnv_step_byte, n, s0, base, dst_lo, dst_hi);
 
 // Conditional write helper: writes v only when en != 0, else preserves existing cell.
@@ -230,7 +230,7 @@ fn kv_idemp_init(s:ints, wal_cap:int) -> ints =
   ints_set(s2, 4265, wal_cap);
 
 fn kv_idemp_set_kv(s:ints, k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
-  ints_set(kw_wr(kw_wr(kw_wr(s, 4276, k_off), 4277, k_len), 4278, v_off), 4279, v_len);
+  ints_set(ints_set(ints_set(ints_set(s, 4276, k_off), 4277, k_len), 4278, v_off), 4279, v_len);
 
 fn kv_rcpt_find_step(s:ints, i:int, req_id:int) -> ints =
   let cur = ints_get(s, 4267, 0) in
@@ -304,7 +304,7 @@ fn kv_idemp_dispatch(s:ints, req_id:int) -> ints =
   kv_idemp_wal_if(s3, slot, is_new);
 
 fn kv_idemp_put(s:ints, wal_base:int, req_id:int, epoch:int, rev:int) -> ints =
-  let s0 = ints_set(kw_wr(kw_wr(kw_wr(s, 4272, wal_base), 4273, req_id), 4274, epoch), 4275, rev) in
+  let s0 = ints_set(ints_set(ints_set(ints_set(s, 4272, wal_base), 4273, req_id), 4274, epoch), 4275, rev) in
   kv_idemp_dispatch(kv_rcpt_find(s0, req_id), req_id);
 
 // ---------------------------------------------------------------------------
@@ -380,7 +380,7 @@ fn kv_snap_read_active(s:ints, dst_off:int) -> ints =
 // ---------------------------------------------------------------------------
 fn kv_mig_set_manifest(s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int,
                        exp_fnv_lo:int, exp_fnv_hi:int) -> ints =
-  ints_set(kw_wr(kw_wr(kw_wr(kw_wr(s,
+  ints_set(ints_set(ints_set(ints_set(ints_set(s,
     4933, exp_len),
     4928, exp_crc_lo),
     4929, exp_crc_hi),
