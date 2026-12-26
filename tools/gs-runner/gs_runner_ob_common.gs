@@ -251,6 +251,7 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let s1 = sset(sset(sf + (ap & 0), 17, argc + 1), 18, spos + flen + 1) in
   next_p + (s1 & 0);
 
+effect(openat, close, fs_ro)
 fn tsv_line_step(pos:int, lidx:int, st:int) -> int =
   let n = sget(st, 14) in
   pos >= n ? pos :
@@ -281,7 +282,11 @@ fn tsv_line_step(pos:int, lidx:int, st:int) -> int =
   let z = bslice_put_u64_le_ret(s2, 16384 + argc * 8, 0) in
   let bin = bslice_get_u64_le(s2 + (z & 0), 16384) in
   let want_rc = sget(s2, 34) in
-  let rc = run_direct_argv(s2, bin, s2 + 16384) in
+  let skip_ex = (sget(s2, 38) == 1 && argc >= 4) ? (
+    let tf = sys_openat(0 - 100, bslice_get_u64_le(s2, 16384 + 24), 0, 0) in
+    tf >= 0 ? (1 + (sys_close(tf) & 0)) : 0
+  ) : 0 in
+  let rc = skip_ex != 0 ? want_rc : run_direct_argv(s2, bin, s2 + 16384) in
   let s3 = rc == want_rc ? sset(s2, 11, sget(s2, 11) + 1) : sset(s2, 12, sget(s2, 12) + 1) in
   next_pos + (s3 & 0);
 

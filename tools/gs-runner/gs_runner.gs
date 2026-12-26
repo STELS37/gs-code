@@ -125,7 +125,7 @@ fn run_prebuild_if_present(st:int) -> int =
   (n <= 0 || n >= 900000) ? (0 + (cl & 0) + (_pf & 0)) :
   let p_prof = put_lit_default_prof(st + 33024) in
   let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
-  let s1 = sset(sset(sset(s0, 14, n), 31, p_prof), 32, 7) in
+  let s1 = sset(sset(sset(sset(s0, 14, n), 31, p_prof), 32, 7), 38, 1) in
   let lp = iterate(tsv_line_step, 4096, 0, s1) in
   (lp & 0) + (cl & 0) + (_pf & 0);
 
@@ -143,7 +143,7 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let cl = sys_close(fd) in
   (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
   let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
-  let s1 = sset(sset(sset(s0, 14, n), 31, prof_ptr), 32, pl) in
+  let s1 = sset(sset(sset(sset(s0, 14, n), 31, prof_ptr), 32, pl), 38, 0) in
   let lp = iterate(tsv_line_step, 4096, 0, s1) in
   let tot = sget(s1 + (lp & 0), 10) in
   let okc = sget(s1, 11) in
