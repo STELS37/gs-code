@@ -84,6 +84,7 @@ let p58 = gmc_wr_b(p57, off + 58, 102) in gmc_wr_b(p58, off + 59, 0);
 effect(read) fn gmc_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write) fn gmc_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 effect(openat) fn gmc_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
+effect(unlinkat) fn gmc_fx_unlinkat(dirfd:int, p:int, flags:int) -> int = sys_unlinkat(dirfd, p, flags);
 effect(close) fn gmc_fx_close(fd:int) -> int = sys_close(fd);
 effect(dup2) fn gmc_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 effect(fork) fn gmc_fx_fork() -> int = sys_fork();

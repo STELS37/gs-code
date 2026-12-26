@@ -23,11 +23,9 @@ let p13 = gmc_wr_b(p12, off+13, 49) in
 let p14 = gmc_wr_b(p13, off+14, 59) in
 let p15 = gmc_wr_b(p14, off+15, 10) in
 gmc_wr_b(p15, off+16, 0);
-effect(openat, close)
+effect(unlinkat)
 fn gmo_wipe_file(st:int, path_ptr:int) -> int =
-let fd = gmc_fx_openat(0 - 100, path_ptr, 577, 420) in
-fd < 0 ? st :
-let rc = gmc_fx_close(fd) in
+let rc = gmc_fx_unlinkat(0 - 100, path_ptr, 0) in
 st + (rc & 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_det_compile_diag(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
