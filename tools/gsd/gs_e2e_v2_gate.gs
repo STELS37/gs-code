@@ -267,6 +267,65 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_gate(b:int
   let _ev = emit_verdict(b3 + (_u & 0), pass) in
   (pass == 1 ? 0 : 1) + (_ev & 0);
 
+effect(mmap) fn count_shards_step(acc:int, sh:int, b:int) -> int =
+  acc + rd_u64(b, 1024 + sh * 8);
+
+effect(mmap) fn init_batch_ex_step(acc:int, i:int, b:int, bat:int) -> int =
+  let gid = bat * 100 + i in
+  let key = 2000 + gid * 11 in
+  let val = 9000 + gid * 19 in
+  let tier = i == 40 ? 1 : 0 in
+  let dep_of = (i >= 41 && i <= 44) ? 41 : 0 in
+  let is_bad = (i == 12 || i == 55 || i == 83) ? 1 : 0 in
+  let b1 = tx_set(b, i, 0, key) in
+  let b2 = tx_set(b1, i, 8, val) in
+  let b3 = tx_set(b2, i, 16, tier) in
+  let b4 = tx_set(b3, i, 32, dep_of) in
+  let b5 = tx_set(b4, i, 40, is_bad) in
+  let b6 = tx_set(b5, i, 56, 0) in
+  let b7 = wr_u64(b6, 47104 + i * 8, 0) in
+  acc + (b7 & 0);
+
+effect(mmap) fn run_one_batch(b:int, bat:int) -> int =
+  let _i = iterate(init_batch_ex_step, 100, 0, b, bat) in
+  let _p = iterate(build_pref_step, 100, 0, b + (_i & 0)) in
+  let b0 = ctr_set(b + (_p & 0), 0, 0) in
+  let b1 = wl_push(b0, 0, 99) in
+  let _bi = iterate(bisect_step, 64, 0, b1) in
+  let _cm = iterate(commit_via_mcp_step, 100, 0, b1 + (_bi & 0)) in
+  let _mc = iterate(mark_contract_step, 100, 0, b1 + (_cm & 0)) in
+  let _rv = iterate(reval_step, 100, 0, b1 + (_mc & 0)) in
+  _rv & 0;
+
+effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_stress500(b:int) -> int =
+  let s0 = run_one_batch(b, 0) in
+  let s1 = run_one_batch(b + s0, 1) in
+  let s2 = run_one_batch(b + s1, 2) in
+  let s3 = run_one_batch(b + s2, 3) in
+  let s4 = run_one_batch(b + s3, 4) in
+  let bx = b + s4 in
+  let sh_hits = iterate(count_shards_step, 64, 0, bx) in
+  let head1 = compute_tree_head(bx + (sh_hits & 0)) in
+  let mroot = iterate(merkle_fold_step, 485, 1469598103934665603, bx) in
+  let b1 = encode_mcp_req(bx, 2048, 3735928559, 2, 0, 2000, 0, 1) in
+  let neg_magic = dispatch_mcp_frame(b1, 2048) == 0 ? 1 : 0 in
+  let b2 = encode_mcp_req(b1, 2048, 1196641586, 2, 9, 2000, 0, 1) in
+  let neg_policy = dispatch_mcp_frame(b2, 2048) == 0 ? 1 : 0 in
+  let b3 = encode_mcp_req(b2, 2048, 1196641586, 2, 0, 2000, 0, 99999) in
+  let neg_cas = dispatch_mcp_frame(b3, 2048) == 0 ? 1 : 0 in
+  let ok_wr = write_txlog(b3, 485) in
+  let head2 = replay_txlog(b3 + (ok_wr & 0), 485) in
+  let _u = sys_unlinkat(0 - 100, b3 + 57344, 0) in
+  let c_ok = ctr_get(b3, 16) == 485 ? 1 : 0 in
+  let q_ok = ctr_get(b3, 24) == 15 ? 1 : 0 in
+  let r_ok = ctr_get(b3, 32) == 20 ? 1 : 0 in
+  let sh_ok = sh_hits == 64 ? 1 : 0 in
+  let m_ok = mroot != 0 ? 1 : 0 in
+  let rec_ok = ((ok_wr == 1 ? 1 : 0) + (head2 == head1 ? 1 : 0) + (head1 != 0 ? 1 : 0)) == 3 ? 1 : 0 in
+  let pass = (c_ok + q_ok + r_ok + sh_ok + m_ok + rec_ok + neg_magic + neg_policy + neg_cas) == 9 ? 1 : 0 in
+  let _ev = emit_verdict(b3 + (_u & 0), pass) in
+  (pass == 1 ? 0 : 1) + (_ev & 0);
+
 effect(openat, read, write, close, unlinkat, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(131072) in
   let b = wr_path(b0, 57344) in
@@ -275,4 +334,6 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn main() -> int 
   let a1 = cli_argv_ptr(1) in
   (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102) ?
     run_gate(b) :
+  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 116 && buf_byte(a1, 4) == 114 && buf_byte(a1, 5) == 101) ?
+    run_stress500(b) :
     2;
