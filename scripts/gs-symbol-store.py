@@ -2,10 +2,11 @@
 """Minimal CLI wrapper over the Phase 3 64-shard `.gs-store/` Merkle-DAG layout.
 
 Subcommands:
-  query   --store DIR [--sym-id INT | --root]
+  query   --store DIR [--sym-id INT | --shard-id INT | --root]
   patch   --store DIR --sym-id INT --kind INT --name-hash INT --arity INT
           --eff-mask INT --body-hash INT [--base-sym-hash INT]
-          [--expected-root INT] [--prev-eff-mask INT] [--tx-hash INT]
+          [--expected-root INT] [--expected-shard-root INT]
+          [--prev-eff-mask INT] [--tx-hash INT]
           [--shard-locks CSV]
   replay  --store DIR [--rebuild-refs]
   --self-test
@@ -291,11 +292,23 @@ def load_or_init_dag(store_root):
     return dag
 
 
-def cmd_query(store_root, sym_id=None, want_root=False):
+def cmd_query(store_root, sym_id=None, want_root=False, shard_id=None):
     if not os.path.isdir(store_root):
         raise StoreError(ERR_BAD_CLI, f"store not found: {store_root}")
     ref = read_refs_main(store_root)
+    if shard_id is not None:
+        validate_shard_id(shard_id)
     if ref is None:
+        if shard_id is not None:
+            return {
+                "status": "ok",
+                "root": GENESIS_ROOT,
+                "shard_id": shard_id,
+                "shard_root": GENESIS_ROOT,
+                "shard_seq": 0,
+                "shards": SHARD_COUNT,
+                "dag_obj": None,
+            }
         if want_root or sym_id is None:
             return {"status": "ok", "root": GENESIS_ROOT, "shards": SHARD_COUNT, "dag_obj": None}
         raise StoreError(ERR_DANGLING_EDGE, f"symbol {sym_id} not found (empty store)")
@@ -303,6 +316,16 @@ def cmd_query(store_root, sym_id=None, want_root=False):
     recomputed = compute_global_root(dag["shard_roots"])
     if recomputed != dag["root"]:
         raise StoreError(ERR_BAD_HASH, f"global root mismatch: {recomputed} != {dag['root']}")
+    if shard_id is not None:
+        return {
+            "status": "ok",
+            "root": dag["root"],
+            "shard_id": shard_id,
+            "shard_root": dag["shard_roots"][shard_id],
+            "shard_seq": dag.get("shard_seqs", [0] * SHARD_COUNT)[shard_id],
+            "shards": SHARD_COUNT,
+            "dag_obj": ref["dag_obj"],
+        }
     if want_root or sym_id is None:
         return {
             "status": "ok",
@@ -326,6 +349,7 @@ def cmd_query(store_root, sym_id=None, want_root=False):
         "status": "ok",
         "root": dag["root"],
         "shard_id": sid,
+        "shard_root": dag["shard_roots"][sid],
         "sym_id": sym_id,
         "sym_obj": sym_digest,
         "symbol": sym,
@@ -347,6 +371,7 @@ def cmd_patch(
     body_hash,
     base_sym_hash=None,
     expected_root=None,
+    expected_shard_root=None,
     prev_eff_mask=None,
     tx_hash=None,
     shard_locks=None,
@@ -369,6 +394,8 @@ def cmd_patch(
         raise StoreError(ERR_BAD_HASH, f"invalid base_sym_hash={base_sym_hash}")
     if expected_root is not None and not valid_hash_int(expected_root):
         raise StoreError(ERR_BAD_HASH, f"invalid expected_root={expected_root}")
+    if expected_shard_root is not None and not valid_hash_int(expected_shard_root):
+        raise StoreError(ERR_BAD_HASH, f"invalid expected_shard_root={expected_shard_root}")
     if edge_dsts:
         _check_no_cycle(sym_id, edge_dsts)
 
@@ -404,6 +431,13 @@ def cmd_patch(
         if expected_root is not None and expected_root != cur_root:
             raise StoreError(ERR_STALE_CAS, f"expected_root={expected_root} != current={cur_root}")
 
+        cur_shard_root = dag["shard_roots"][sid]
+        if expected_shard_root is not None and expected_shard_root != cur_shard_root:
+            raise StoreError(
+                ERR_STALE_CAS,
+                f"expected_shard_root={expected_shard_root} != current={cur_shard_root} (shard={sid})",
+            )
+
         shard_digest = dag["shards"][sid]
         if shard_digest is not None:
             shard = read_cas_object(store_root, "shard", shard_digest)
@@ -422,6 +456,7 @@ def cmd_patch(
                         "idempotent": True,
                         "sym_id": sym_id,
                         "shard_id": sid,
+                        "shard_root": cur_shard_root,
                         "sym_hash": new_sym_h,
                         "root": cur_root,
                     }
@@ -437,6 +472,7 @@ def cmd_patch(
                 "idempotent": True,
                 "sym_id": sym_id,
                 "shard_id": sid,
+                "shard_root": cur_shard_root,
                 "sym_hash": new_sym_h,
                 "root": cur_root,
             }
@@ -490,6 +526,7 @@ def cmd_patch(
         "idempotent": False,
         "sym_id": sym_id,
         "shard_id": sid,
+        "shard_root": new_shard_root,
         "seq": new_seq,
         "sym_hash": new_sym_h,
         "sym_obj": sym_digest,
@@ -619,6 +656,45 @@ def run_self_test():
         assert qr["root"] == r3["root"]
         passed += 1
 
+        # 2b. Shard-local expected_shard_root CAS: disjoint shard edits survive global root change
+        qs42_before = cmd_query(tmp, shard_id=42)
+        assert qs42_before["shard_root"] == r3["shard_root"]
+        # Advance shard 10 (changes global root, NOT shard 42 root)
+        r_other = cmd_patch(tmp, sym_id=10, kind=1, name_hash=110, arity=0, eff_mask=0, body_hash=1010)
+        assert r_other["root"] != r3["root"]
+        r_local_ok = cmd_patch(
+            tmp,
+            sym_id=42,
+            kind=2,
+            name_hash=103,
+            arity=0,
+            eff_mask=0,
+            body_hash=1042,
+            base_sym_hash=r3["sym_hash"],
+            expected_shard_root=qs42_before["shard_root"],
+        )
+        assert r_local_ok["status"] == "ok" and r_local_ok["shard_id"] == 42
+        assert r_local_ok["shard_root"] != qs42_before["shard_root"]
+        # Stale expected_shard_root fails closed with ERR_STALE_CAS (304)
+        try:
+            cmd_patch(
+                tmp,
+                sym_id=42,
+                kind=2,
+                name_hash=103,
+                arity=0,
+                eff_mask=0,
+                body_hash=1043,
+                expected_shard_root=qs42_before["shard_root"],
+            )
+        except StoreError as exc:
+            assert exc.code == ERR_STALE_CAS
+        else:
+            raise AssertionError("expected ERR_STALE_CAS for stale expected_shard_root")
+        # Restore sym 42 back to original body_hash=1003 so idempotent check below matches
+        r3 = cmd_patch(tmp, sym_id=42, kind=2, name_hash=103, arity=0, eff_mask=0, body_hash=1003)
+        passed += 1
+
         # 3. Idempotent duplicate patch
         dup = cmd_patch(tmp, sym_id=42, kind=2, name_hash=103, arity=0, eff_mask=0, body_hash=1003)
         assert dup["idempotent"] is True and dup["root"] == r3["root"]
@@ -653,7 +729,7 @@ def run_self_test():
         os.remove(refs_path)
         shutil.rmtree(os.path.join(tmp, "objects", "dag"))
         rep = cmd_replay(tmp, rebuild_refs=True)
-        assert rep["replayed_records"] == 3 and rep["root"] == r3["root"]
+        assert rep["replayed_records"] == 6 and rep["root"] == r3["root"]
         q_after = cmd_query(tmp, sym_id=65)
         assert q_after["symbol"]["body_hash"] == 1002
         passed += 1
@@ -682,9 +758,10 @@ def build_parser():
     p.add_argument("--self-test", action="store_true", help="Run isolated /tmp/ self-test and exit")
     sub = p.add_subparsers(dest="cmd")
 
-    pq = sub.add_parser("query", help="Query symbol or global root")
+    pq = sub.add_parser("query", help="Query symbol, shard root, or global root")
     pq.add_argument("--store", required=True)
     pq.add_argument("--sym-id", type=int, default=None)
+    pq.add_argument("--shard-id", type=int, default=None)
     pq.add_argument("--root", action="store_true")
 
     pp = sub.add_parser("patch", help="Apply symbol patch transaction")
@@ -697,6 +774,7 @@ def build_parser():
     pp.add_argument("--body-hash", type=int, required=True)
     pp.add_argument("--base-sym-hash", type=int, default=None)
     pp.add_argument("--expected-root", type=int, default=None)
+    pp.add_argument("--expected-shard-root", type=int, default=None)
     pp.add_argument("--prev-eff-mask", type=int, default=None)
     pp.add_argument("--tx-hash", type=int, default=None)
     pp.add_argument("--shard-locks", default=None, help="Comma-separated ascending shard lock IDs")
@@ -718,7 +796,7 @@ def main(argv=None):
         return ERR_BAD_CLI
     try:
         if args.cmd == "query":
-            res = cmd_query(args.store, sym_id=args.sym_id, want_root=args.root)
+            res = cmd_query(args.store, sym_id=args.sym_id, want_root=args.root, shard_id=args.shard_id)
         elif args.cmd == "patch":
             shard_locks = [int(x) for x in args.shard_locks.split(",") if x.strip()] if args.shard_locks else None
             edge_dsts = [int(x) for x in args.edge_dsts.split(",") if x.strip()] if args.edge_dsts else None
@@ -732,6 +810,7 @@ def main(argv=None):
                 body_hash=args.body_hash,
                 base_sym_hash=args.base_sym_hash,
                 expected_root=args.expected_root,
+                expected_shard_root=args.expected_shard_root,
                 prev_eff_mask=args.prev_eff_mask,
                 tx_hash=args.tx_hash,
                 shard_locks=shard_locks,

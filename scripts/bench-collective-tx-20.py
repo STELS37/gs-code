@@ -146,7 +146,7 @@ def run_prc1_verify(tmpdir, tag, law_code, machine_code, allowed_mask, used_mask
     }
 
 
-def apply_patch_with_retry(store_dir, kwargs, max_retries=5):
+def apply_patch_with_retry(store_dir, kwargs, max_retries=5, cas_mode="global"):
     retries = 0
     while True:
         t0 = time.perf_counter()
@@ -157,15 +157,20 @@ def apply_patch_with_retry(store_dir, kwargs, max_retries=5):
         except store_mod.StoreError as exc:
             if exc.code == store_mod.ERR_STALE_CAS and retries < max_retries:
                 retries += 1
-                q = store_mod.cmd_query(store_dir, want_root=True)
                 kwargs = dict(kwargs)
-                kwargs["expected_root"] = q["root"]
+                if cas_mode == "shard_local":
+                    sid = kwargs["sym_id"]
+                    q = store_mod.cmd_query(store_dir, shard_id=store_mod.sym_shard_id(sid))
+                    kwargs["expected_shard_root"] = q["shard_root"]
+                else:
+                    q = store_mod.cmd_query(store_dir, want_root=True)
+                    kwargs["expected_root"] = q["root"]
                 continue
             raise
 
 
-def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change_n, rollback_n):
-    tmp = tempfile.mkdtemp(prefix=f"gs_collective_tx_{tier_name}_")
+def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change_n, rollback_n, cas_mode="shard_local"):
+    tmp = tempfile.mkdtemp(prefix=f"gs_collective_tx_{tier_name}_{cas_mode}_")
     store_dir = os.path.join(tmp, ".gs-store")
     gs_path = os.path.join(tmp, "app.gs")
     try:
@@ -217,22 +222,28 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
         # 1. Non-overlapping edits (concurrent across disjoint shards)
         disjoint_ids = list(range(1, 1 + disjoint_n))
         def _do_disjoint(sid):
-            q = store_mod.cmd_query(store_dir, want_root=True)
+            patch_kwargs = {
+                "sym_id": sid,
+                "kind": 1,
+                "name_hash": 1000 + sid,
+                "arity": 1,
+                "eff_mask": 1,
+                "body_hash": 4000 + sid,
+                "base_sym_hash": base_hashes[sid],
+                "prev_eff_mask": base_effs[sid],
+                "tx_hash": 5000 + sid,
+            }
+            if cas_mode == "shard_local":
+                q = store_mod.cmd_query(store_dir, shard_id=store_mod.sym_shard_id(sid))
+                patch_kwargs["expected_shard_root"] = q["shard_root"]
+            else:
+                q = store_mod.cmd_query(store_dir, want_root=True)
+                patch_kwargs["expected_root"] = q["root"]
             res, dt_ms, rt = apply_patch_with_retry(
                 store_dir,
-                {
-                    "sym_id": sid,
-                    "kind": 1,
-                    "name_hash": 1000 + sid,
-                    "arity": 1,
-                    "eff_mask": 1,
-                    "body_hash": 4000 + sid,
-                    "base_sym_hash": base_hashes[sid],
-                    "expected_root": q["root"],
-                    "prev_eff_mask": base_effs[sid],
-                    "tx_hash": 5000 + sid,
-                },
+                patch_kwargs,
                 max_retries=16,
+                cas_mode=cas_mode,
             )
             return sid, res, dt_ms, rt
 
@@ -496,6 +507,7 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
 
         return {
             "tier": tier_name,
+            "cas_mode": cas_mode,
             "tx_executed": tx_executed,
             "base_symbols": base_count,
             "mix": {
@@ -547,26 +559,46 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Collective tx benchmark (6 -> 20) on typed GS graph")
+    parser = argparse.ArgumentParser(description="Collective tx benchmark (6 -> 20 -> 100) on typed GS graph")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
+    parser.add_argument(
+        "--cas-mode",
+        choices=("shard_local", "global", "both"),
+        default="shard_local",
+        help="CAS mode for disjoint single-symbol transactions",
+    )
+    parser.add_argument("--no-100", action="store_true", help="Skip the 100-tx tier")
     args = parser.parse_args()
 
-    t6 = run_tier("6tx", base_count=20, disjoint_n=2, divergent_n=1, stale_n=1, sig_change_n=1, rollback_n=1)
-    t20 = run_tier("20tx", base_count=40, disjoint_n=10, divergent_n=3, stale_n=2, sig_change_n=3, rollback_n=2)
+    modes = ["global", "shard_local"] if args.cas_mode == "both" else [args.cas_mode]
+    tier_specs = [
+        ("6tx", 20, 2, 1, 1, 1, 1),
+        ("20tx", 40, 10, 3, 2, 3, 2),
+    ]
+    if not args.no_100:
+        tier_specs.append(("100tx", 140, 64, 15, 10, 3, 8))
 
-    all_ok = (
-        t6["conflict_detection"]["accuracy_pct"] == 100.0
-        and t20["conflict_detection"]["accuracy_pct"] == 100.0
-        and t6["rollback_correctness"]["ok"]
-        and t20["rollback_correctness"]["ok"]
-        and t6["atomic_receipt_integrity"]["rebuild_refs_match"]
-        and t20["atomic_receipt_integrity"]["rebuild_refs_match"]
+    tiers = []
+    for mode in modes:
+        for tname, bc, disj, div, st, sig, rb in tier_specs:
+            tiers.append(run_tier(tname, bc, disj, div, st, sig, rb, cas_mode=mode))
+
+    all_ok = all(
+        t["conflict_detection"]["accuracy_pct"] == 100.0
+        and t["conflict_detection"]["false_positives"] == 0
+        and t["conflict_detection"]["false_negatives"] == 0
+        and t["rollback_correctness"]["ok"]
+        and t["atomic_receipt_integrity"]["rebuild_refs_match"]
+        and t["atomic_receipt_integrity"]["replay_root_match"]
+        and t["atomic_receipt_integrity"]["idempotent_retry_ok"]
+        for t in tiers
     )
     report = {
-        "schema": "gs-collective-tx-bench/v1",
-        "goal_id": "GS-MASTER-COLLECTIVE-TX-BENCH-6-TO-20",
+        "schema": "gs-collective-tx-bench/v2",
+        "goal_id": "GS-MASTER-COLLECTIVE-TX-SHARD-LOCAL-CAS-100",
+        "cas_mode": args.cas_mode,
         "ok": all_ok,
-        "tiers": [t6, t20],
+        "tiers": tiers,
     }
 
     if args.json:
@@ -574,18 +606,20 @@ def main():
     else:
         for t in report["tiers"]:
             print(
-                f"TIER={t['tier']} TX={t['tx_executed']} "
+                f"TIER={t['tier']} CAS={t['cas_mode']} TX={t['tx_executed']} "
                 f"CONFLICT_ACC={t['conflict_detection']['accuracy_pct']}% "
-                f"({t['conflict_detection']['detected']}/{t['conflict_detection']['expected']}) "
+                f"({t['conflict_detection']['detected']}/{t['conflict_detection']['expected']} "
+                f"FP={t['conflict_detection']['false_positives']} FN={t['conflict_detection']['false_negatives']}) "
                 f"PROOF_PRESERVED={t['proof_carry']['preserved_untouched']}/{t['proof_carry']['total_symbols']} "
                 f"IMPACTED={t['proof_carry']['impacted_reverified']} "
                 f"REPLAY={t['atomic_receipt_integrity']['replayed_records']} "
                 f"ROLLBACK={'OK' if t['rollback_correctness']['ok'] else 'FAIL'} "
                 f"WALL_MS={t['timing']['total_wall_ms']} "
                 f"P50={t['timing']['op_p50_ms']}ms P95={t['timing']['op_p95_ms']}ms "
-                f"RETRIES={t['timing']['retry_count']}"
+                f"RETRIES={t['timing']['retry_count']} "
+                f"TPS={t['timing']['throughput_tx_s']}"
             )
-        print(f"COLLECTIVE_TX_BENCH_20={'PASS' if all_ok else 'FAIL'}")
+        print(f"COLLECTIVE_TX_BENCH_100={'PASS' if all_ok else 'FAIL'}")
 
     return 0 if all_ok else 1
 
