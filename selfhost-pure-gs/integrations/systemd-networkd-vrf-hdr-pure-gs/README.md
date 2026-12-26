@@ -1,18 +1,16 @@
 # systemd-networkd-vrf-hdr-pure-gs
 
-Standalone pure-GS zero-libc ELF64 validator gate for systemd `systemd.netdev(5)` `[NetDev]` + `[VRF]` (`Kind=vrf`) Virtual Routing and Forwarding device INI files.
+Pure-GS zero-libc static ELF64 validator for `systemd.netdev(5)` `[NetDev]` + `[VRF]` `Kind=vrf` Virtual Routing and Forwarding INI definitions.
 
-## Validated Rules
-- Sections: `[NetDev]` (required, ≥1 directive) and `[VRF]` (optional).
-- `[NetDev]` keys: `Name` (`1..15` chars `[A-Za-z0-9._-]`), `Kind` (`vrf`), `MTUBytes` (`68..65535`), `Description` (printable ASCII, spaces allowed).
-- `[VRF]` keys: `TableId` (`1..2147483647`).
-- Syntax: `#`/`;` comments, blank lines, `LF`/`CRLF`, optional whitespace around `=`, trailing whitespace trimming on non-`Description` values.
-- Rejections: empty (`1`), >256 B (`2`), control bytes/bare `CR` (`3`), missing `[NetDev]` or zero `[NetDev]` directives (`4`), keys before section or malformed/unknown sections (`5`), duplicate sections (`6`), unknown/misplaced keys (`7`), duplicate keys (`8`), missing `=`/empty key (`9`), empty value (`10`), invalid value (`11`).
+## Scope
+- Required section `[NetDev]` with required `Name` (`1..15` chars, `[A-Za-z0-9_.-]`) and `Kind=vrf`, plus optional `MTUBytes` (`68..65535`) and `Description` (`1..31` printable ASCII).
+- Required section `[VRF]` with required `Table` (`1..4294967295`, validated as exact decimal digits with zero-overflow hi/lo 5-digit compare for 10-digit values).
+- Accepts `#`, `;` comments, blank lines, `LF`/`CRLF`, and whitespace around `=` or trailing on lines.
+- Rejects unknown/unclosed/duplicate sections, trailing junk after `]`, keys before any section, unknown/duplicate keys, missing `=`, bare `CR`, control bytes (except `HT`/`LF`/`CR`), `DEL`, non-ASCII, and empty/oversized (`> 240` B) inputs.
 
-## Build & Verify
-```sh
-env -i PATH="" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --det-compile \
-  systemd_networkd_vrf_hdr_pure_gs_gate.gs systemd_networkd_vrf_hdr_pure_gs_gate.elf \
-  --ordinal -1 --regions 1 --scalars 0 --geo 4096,0,0,0,0,0,0,0 --region-result
-sha256sum -c SHA256SUMS
-```
+## Build & Verification
+- Compiler: `selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile` (`--ordinal -1 --regions 1 --scalars 0 --geo 8192,0,0,0,0,0,0,0 --region-result`)
+- Binary: `systemd_networkd_vrf_hdr_pure_gs_gate.elf` (`48138` B, SHA-256 `2cf49f2f59835b73340664d4a628c995de48173eb8de1359576d8fad9c1ec7a1`)
+- Hardening: `DET=true`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`
+- Self-tests: `46/46 PASS` (23 valid + 23 invalid), magic `0x56524631` (`"VRF1"`, `1448232497`)
+- Runtime parity (`env -i PATH=""`, 2 runs): `b4281eeb715e4e67e2690dfe4c4f7f94af208f7219af89638f617582376a586b`

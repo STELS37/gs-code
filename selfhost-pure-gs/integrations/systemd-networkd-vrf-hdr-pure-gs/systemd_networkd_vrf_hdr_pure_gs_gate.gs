@@ -1,2361 +1,878 @@
-// Pure-GS zero-libc systemd.netdev(5) [NetDev]/[VRF] Kind=vrf INI validator gate.
-// Flat iterate; linear s:ints; zero libc.
-// Memory map (geo 4096, --region-result):
-//   0..4       : [magic=0x56524631 ("VRF1"), pass_count, total_tests=48, ok_flag, err_flag]
-//   16..63     : per-test actual error code (0=valid, 1..11=error)
-//   1024..1279 : scratch config input buffer (max 256 bytes)
-//   2048..2079 : FSM state slots
+// systemd-networkd-vrf-hdr-pure-gs: Pure-GS zero-libc systemd.netdev(5) [NetDev]+[VRF] Kind=vrf INI validator
+// Magic: 0x56524631 ("VRF1" = 1448232497)
 
-fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
-fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
-fn rdi(s:ints, i:int) -> int = ints_get(s, 1024 + i, 0);
+fn rg(s:ints, i:int) -> int = ints_get(s, i, 0);
+fn wg(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
+fn wgg(s:ints, i:int, v:int, en:int) -> ints =
+  let cur = rg(s, i) in
+  ints_set(s, i, (en != 0) ? v : cur);
 
-fn is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
-fn is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
-fn is_alnum(b:int) -> int =
-  let c = ((b >= 65 && b <= 90) ? 1 : 0) + ((b >= 97 && b <= 122) ? 1 : 0) + ((b >= 48 && b <= 57) ? 1 : 0) in
-  (c > 0) ? 1 : 0;
-fn is_ifname_ch(b:int) -> int =
-  let c = is_alnum(b) + ((b == 95 || b == 46 || b == 45) ? 1 : 0) in
-  (c > 0) ? 1 : 0;
-fn is_safe_print(b:int) -> int = (b >= 32 && b <= 126) ? 1 : 0;
-fn is_ctrl_bad(b:int) -> int =
-  ((b < 32 && b != 9 && b != 10 && b != 13) || b >= 127) ? 1 : 0;
-fn hstep(h:int, b:int) -> int = ((h * 31) + b) % 33554393;
+fn is_ws(c:int) -> int = ((c == 32) || (c == 9)) ? 1 : 0;
+fn is_dig(c:int) -> int = ((c >= 48) && (c <= 57)) ? 1 : 0;
+fn is_alpha(c:int) -> int = (((c >= 65) && (c <= 90)) || ((c >= 97) && (c <= 122))) ? 1 : 0;
+fn is_alnum(c:int) -> int = ((is_dig(c) != 0) || (is_alpha(c) != 0)) ? 1 : 0;
+fn is_id_ch(c:int) -> int = ((is_alnum(c) != 0) || (c == 95) || (c == 45) || (c == 46)) ? 1 : 0;
+fn is_print(c:int) -> int = ((c >= 33) && (c <= 126)) ? 1 : 0;
+fn is_key_ch(c:int) -> int = (is_alnum(c) != 0) ? 1 : 0;
+fn is_bad_ctl(c:int) -> int = (((c < 32) && (c != 9) && (c != 10) && (c != 13)) || (c == 127) || (c > 127)) ? 1 : 0;
 
-fn lookup_sec(h:int, l:int) -> int = ((l == 6 && h == 14620635) ? 1 : ((l == 3 && h == 85258) ? 2 : 0));
-fn lookup_nd_bit(h:int, l:int) -> int = ((l == 4 && h == 2420395) ? 1 : ((l == 4 && h == 2338740) ? 2 : ((l == 8 && h == 22257022) ? 4 : ((l == 11 && h == 30245172) ? 8 : 0))));
-fn lookup_nd_typ(h:int, l:int) -> int = ((l == 4 && h == 2420395) ? 10 : ((l == 4 && h == 2338740) ? 11 : ((l == 8 && h == 22257022) ? 12 : ((l == 11 && h == 30245172) ? 13 : 0))));
-fn lookup_vf_bit(h:int, l:int) -> int = ((l == 7 && h == 11174110) ? 1 : 0);
-fn lookup_vf_typ(h:int, l:int) -> int = ((l == 7 && h == 11174110) ? 14 : 0);
-fn is_vrf_val(h:int, l:int) -> int = (l == 3 && h == 117034) ? 1 : 0;
+fn pb1(s:ints, o:int, a:int) -> ints = wg(s, o, a);
+fn pb2(s:ints, o:int, a:int, b:int) -> ints = wg(wg(s, o, a), o+1, b);
+fn pb3(s:ints, o:int, a:int, b:int, c:int) -> ints = wg(pb2(s, o, a, b), o+2, c);
+fn pb4(s:ints, o:int, a:int, b:int, c:int, d:int) -> ints = pb2(pb2(s, o, a, b), o+2, c, d);
+fn pb5(s:ints, o:int, a:int, b:int, c:int, d:int, e:int) -> ints = wg(pb4(s, o, a, b, c, d), o+4, e);
+fn pb6(s:ints, o:int, a:int, b:int, c:int, d:int, e:int, f:int) -> ints = pb2(pb4(s, o, a, b, c, d), o+4, e, f);
+fn pb7(s:ints, o:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> ints = pb3(pb4(s, o, a, b, c, d), o+4, e, f, g);
+fn pb8(s:ints, o:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> ints = pb4(pb4(s, o, a, b, c, d), o+4, e, f, g, h);
 
-fn check_value(s:ints, typ:int) -> int =
-  let vh = rd(s, 2062) in
-  let vl = rd(s, 2063) in
-  let vd = rd(s, 2064) in
-  let vn = rd(s, 2065) in
-  let vp = rd(s, 2068) in
-  let ifo = rd(s, 2069) in
-  let ovf = rd(s, 2070) in
-  let sp = rd(s, 2072) in
-  let bw = rd(s, 2078) in
-  (vl <= 0) ? 0 :
-  (typ == 10) ? ((bw == 0 && ifo == 1 && vl >= 1 && vl <= 15) ? 1 : 0) :
-  (typ == 11) ? ((bw == 0) ? is_vrf_val(vh, vl) : 0) :
-  (typ == 12) ? ((bw == 0 && vp == 0 && ovf == 0 && vd == vl && vd > 0 && vd <= 5 && vn >= 68 && vn <= 65535) ? 1 : 0) :
-  (typ == 13) ? sp :
-  (typ == 14) ? ((bw == 0 && vp == 0 && ovf == 0 && vd == vl && vd > 0 && vd <= 10 && vn >= 1 && vn <= 2147483647) ? 1 : 0) : 0;
+fn step_clr(s:ints, i:int, lim:int) -> ints = wg(s, i, 0);
+fn clr_in(s:ints) -> ints = iterate(step_clr, 240, s, 240);
+fn step_clr_st(s:ints, i:int, lim:int) -> ints = wg(s, 512 + i, 0);
+fn clr_st(s:ints) -> ints = iterate(step_clr_st, 280, s, 280);
 
-fn reset_val(s:ints) -> ints =
-  let a = wr(wr(wr(wr(s, 2062, 0), 2063, 0), 2064, 0), 2065, 0) in
-  let b = wr(wr(wr(wr(a, 2068, 0), 2069, 1), 2070, 0), 2072, 1) in
-  wr(wr(b, 2077, 0), 2078, 0);
+fn m2(s:ints, o:int, c0:int, c1:int) -> int =
+  ((rg(s, o) == c0) && (rg(s, o+1) == c1)) ? 1 : 0;
+fn m3(s:ints, o:int, c0:int, c1:int, c2:int) -> int =
+  ((m2(s, o, c0, c1) != 0) && (rg(s, o+2) == c2)) ? 1 : 0;
+fn m4(s:ints, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  ((m2(s, o, c0, c1) != 0) && (m2(s, o+2, c2, c3) != 0)) ? 1 : 0;
+fn m5(s:ints, o:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
+  ((m4(s, o, c0, c1, c2, c3) != 0) && (rg(s, o+4) == c4)) ? 1 : 0;
+fn m6(s:ints, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
+  ((m4(s, o, c0, c1, c2, c3) != 0) && (m2(s, o+4, c4, c5) != 0)) ? 1 : 0;
+fn m8(s:ints, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  ((m4(s, o, c0, c1, c2, c3) != 0) && (m4(s, o+4, c4, c5, c6, c7) != 0)) ? 1 : 0;
 
-fn push_val_byte(s:ints, b:int) -> ints =
-  let vh = rd(s, 2062) in
-  let vl = rd(s, 2063) in
-  let vd = rd(s, 2064) in
-  let vn = rd(s, 2065) in
-  let vp = rd(s, 2068) in
-  let ifo = rd(s, 2069) in
-  let ovf = rd(s, 2070) in
-  let sp = rd(s, 2072) in
-  let wsp = rd(s, 2077) in
-  let bw = rd(s, 2078) in
-  let d = is_digit(b) in
-  let nvp = (vp == 0 && d == 1) ? 0 : 1 in
-  let nvd = (vp == 0 && d == 1) ? (vd + 1) : vd in
-  let will_ovf = (vp == 0 && d == 1 && (vn > 214748364 || (vn == 214748364 && (b - 48) > 7))) ? 1 : 0 in
-  let novf = (ovf == 1 || will_ovf == 1) ? 1 : 0 in
-  let nvn = (vp == 0 && d == 1 && novf == 0) ? (vn * 10 + (b - 48)) : vn in
-  let nifo = (ifo == 1 && is_ifname_ch(b) == 1) ? 1 : 0 in
-  let nsp = (sp == 1 && is_safe_print(b) == 1) ? 1 : 0 in
-  let nbw = (wsp == 1) ? 1 : bw in
-  let a1 = wr(wr(wr(wr(s, 2062, hstep(vh, b)), 2063, vl + 1), 2064, nvd), 2065, nvn) in
-  let a2 = wr(wr(wr(wr(a1, 2068, nvp), 2069, nifo), 2070, novf), 2072, nsp) in
-  wr(wr(a2, 2077, 0), 2078, nbw);
+// State slots:
+// 600: err
+// 601: lm (0=start, 1=comment, 2=sec, 3=after_sec, 4=key, 5=after_key_ws, 6=val_lead_ws, 7=val, 8=val_trail_ws)
+// 602: cur_sec (0=none, 1=NetDev, 2=VRF)
+// 603: slen, 604: klen, 605: vlen, 609: pend_cr
+// 610: cur_key
+//   [NetDev]: 1=Name, 2=Kind, 3=MTUBytes, 4=Description
+//   [VRF]:    5=Table
+// 611: seen_netdev, 612: seen_vrf
+// 620+k: seen key flags (621..625)
+// 700..731: val buf (max 31)
+// 736..751: sec buf (max 15)
+// 752..775: key buf (max 23)
 
-fn finish_kv(s:ints) -> ints =
-  let csec = rd(s, 2054) in
-  let kh = rd(s, 2055) in
-  let kl = rd(s, 2056) in
-  let vl = rd(s, 2063) in
-  (kl <= 0) ? wr(s, 2051, 9) :
-  (vl <= 0) ? wr(s, 2051, 10) :
-  let kbit = (csec == 1) ? lookup_nd_bit(kh, kl) : lookup_vf_bit(kh, kl) in
-  (kbit == 0) ? wr(s, 2051, 7) :
-  let kslot = (csec == 1) ? 2058 : 2059 in
-  let kmask = rd(s, kslot) in
-  ((kmask & kbit) != 0) ? wr(s, 2051, 8) :
-  let ktyp = (csec == 1) ? lookup_nd_typ(kh, kl) : lookup_vf_typ(kh, kl) in
-  (check_value(s, ktyp) == 0) ? wr(s, 2051, 11) :
-  let kvc = rd(s, 2061) in
-  let nkvc = (csec == 1) ? (kvc + 1) : kvc in
-  wr(wr(wr(s, kslot, kmask | kbit), 2061, nkvc), 2053, 0);
+fn match_sec(s:ints, n:int) -> int =
+  ((n == 6) && (m6(s, 736, 78, 101, 116, 68, 101, 118) != 0)) ? 1 :
+  (((n == 3) && (m3(s, 736, 86, 82, 70) != 0)) ? 2 : 0);
 
-fn step_byte(s:ints, i:int, len:int) -> ints =
-  let err = rd(s, 2051) in
-  (i > len || err != 0) ? s :
-  let b = (i == len) ? 10 : rdi(s, i) in
-  let cr_seen = rd(s, 2057) in
-  (cr_seen == 1 && (b != 10 || i == len)) ? wr(s, 2051, 3) :
-  (i < len && is_ctrl_bad(b) == 1) ? wr(s, 2051, 3) :
-  (b == 13) ? wr(s, 2057, 1) :
-  let s0 = (cr_seen == 1) ? wr(s, 2057, 0) : s in
-  let st = rd(s0, 2053) in
-  let csec = rd(s0, 2054) in
-  let seen = rd(s0, 2052) in
-  let kh = rd(s0, 2055) in
-  let kl = rd(s0, 2056) in
-  let ws = is_ws(b) in
-  let eol = (b == 10) ? 1 : 0 in
-  (st == 0) ?
-    ((ws == 1 || eol == 1) ? s0 :
-     (b == 35 || b == 59) ? wr(s0, 2053, 1) :
-     (b == 91) ? wr(wr(wr(s0, 2053, 2), 2055, 0), 2056, 0) :
-     (csec == 0) ? wr(s0, 2051, 5) :
-     (b == 61) ? wr(s0, 2051, 9) :
-     wr(wr(wr(s0, 2053, 4), 2055, hstep(0, b)), 2056, 1)) :
-  (st == 1) ? ((eol == 1) ? wr(s0, 2053, 0) : s0) :
-  (st == 2) ?
-    ((eol == 1) ? wr(s0, 2051, 5) :
-     (b == 93) ?
-       let sid = lookup_sec(kh, kl) in
-       ((sid == 0) ? wr(s0, 2051, 5) :
-        let sbit = (sid == 1) ? 1 : 2 in
-        ((seen & sbit) != 0) ? wr(s0, 2051, 6) :
-        wr(wr(wr(s0, 2052, seen | sbit), 2054, sid), 2053, 3)) :
-     wr(wr(s0, 2055, hstep(kh, b)), 2056, kl + 1)) :
-  (st == 3) ? ((eol == 1) ? wr(s0, 2053, 0) : ((ws == 1) ? s0 : wr(s0, 2051, 5))) :
-  (st == 4) ?
-    ((eol == 1) ? wr(s0, 2051, 9) :
-     (ws == 1) ? wr(s0, 2053, 5) :
-     (b == 61) ? wr(reset_val(s0), 2053, 6) :
-     wr(wr(s0, 2055, hstep(kh, b)), 2056, kl + 1)) :
-  (st == 5) ?
-    ((eol == 1) ? wr(s0, 2051, 9) :
-     (ws == 1) ? s0 :
-     (b == 61) ? wr(reset_val(s0), 2053, 6) :
-     wr(s0, 2051, 9)) :
-  (st == 6) ?
-    ((eol == 1) ? wr(s0, 2051, 10) :
-     (ws == 1) ? s0 :
-     push_val_byte(wr(s0, 2053, 7), b)) :
-  ((eol == 1) ? finish_kv(s0) : ((ws == 1) ? wr(s0, 2077, 1) : push_val_byte(s0, b)));
+fn match_key_netdev(s:ints, n:int) -> int =
+  ((n == 4) && (m4(s, 752, 78, 97, 109, 101) != 0)) ? 1 :
+  (((n == 4) && (m4(s, 752, 75, 105, 110, 100) != 0)) ? 2 :
+  (((n == 8) && (m8(s, 752, 77, 84, 85, 66, 121, 116, 101, 115) != 0)) ? 3 :
+  (((n == 11) && (m8(s, 752, 68, 101, 115, 99, 114, 105, 112, 116) != 0) && (m3(s, 760, 105, 111, 110) != 0)) ? 4 : 0)));
 
-fn reset_state(s:ints) -> ints =
-  let a = wr(wr(wr(wr(wr(s, 2051, 0), 2052, 0), 2053, 0), 2054, 0), 2055, 0) in
-  let b = wr(wr(wr(wr(wr(a, 2056, 0), 2057, 0), 2058, 0), 2059, 0), 2061, 0) in
-  reset_val(b);
+fn match_key_vrf(s:ints, n:int) -> int =
+  ((n == 5) && (m5(s, 752, 84, 97, 98, 108, 101) != 0)) ? 5 : 0;
 
-fn validate(s:ints) -> ints =
-  let len = rd(s, 2048) in
-  (len <= 0) ? wr(s, 2051, 1) :
-  (len > 256) ? wr(s, 2051, 2) :
-  let r0 = reset_state(s) in
-  let r1 = iterate(step_byte, 257, r0, len) in
-  let e = rd(r1, 2051) in
-  (e != 0) ? r1 :
-  let seen = rd(r1, 2052) in
-  let kvc = rd(r1, 2061) in
-  ((seen & 1) == 0 || kvc == 0) ? wr(r1, 2051, 4) : r1;
+fn match_key(s:ints, sec:int, n:int) -> int =
+  (sec == 1) ? match_key_netdev(s, n) :
+  ((sec == 2) ? match_key_vrf(s, n) : 0);
 
-fn run_case(s:ints, idx:int, exp:int) -> ints =
-  let v = validate(s) in
-  let got = rd(v, 2051) in
-  let p = rd(v, 2073) in
-  let t = rd(v, 2074) in
-  let np = (got == exp) ? (p + 1) : p in
-  wr(wr(wr(v, 16 + idx, got), 2073, np), 2074, t + 1);
+fn bad_id_ch(s:ints, n:int, idx:int) -> int =
+  ((idx < n) && (is_id_ch(rg(s, 700 + idx)) == 0)) ? 1 : 0;
 
-fn load_c0(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 114) in
-  let s16 = wr(s15, 1040, 102) in
-  let s17 = wr(s16, 1041, 48) in
-  let s18 = wr(s17, 1042, 10) in
-  let s19 = wr(s18, 1043, 75) in
-  let s20 = wr(s19, 1044, 105) in
-  let s21 = wr(s20, 1045, 110) in
-  let s22 = wr(s21, 1046, 100) in
-  let s23 = wr(s22, 1047, 61) in
-  let s24 = wr(s23, 1048, 118) in
-  let s25 = wr(s24, 1049, 114) in
-  let s26 = wr(s25, 1050, 102) in
-  let s27 = wr(s26, 1051, 10) in
-  wr(s27, 2048, 28);
+fn bad_dig_ch(s:ints, n:int, idx:int) -> int =
+  ((idx < n) && (is_dig(rg(s, 700 + idx)) == 0)) ? 1 : 0;
 
-fn load_c1(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 114) in
-  let s16 = wr(s15, 1040, 102) in
-  let s17 = wr(s16, 1041, 48) in
-  let s18 = wr(s17, 1042, 10) in
-  let s19 = wr(s18, 1043, 75) in
-  let s20 = wr(s19, 1044, 105) in
-  let s21 = wr(s20, 1045, 110) in
-  let s22 = wr(s21, 1046, 100) in
-  let s23 = wr(s22, 1047, 61) in
-  let s24 = wr(s23, 1048, 118) in
-  let s25 = wr(s24, 1049, 114) in
-  let s26 = wr(s25, 1050, 102) in
-  let s27 = wr(s26, 1051, 10) in
-  let s28 = wr(s27, 1052, 91) in
-  let s29 = wr(s28, 1053, 86) in
-  let s30 = wr(s29, 1054, 82) in
-  let s31 = wr(s30, 1055, 70) in
-  let s32 = wr(s31, 1056, 93) in
-  let s33 = wr(s32, 1057, 10) in
-  let s34 = wr(s33, 1058, 84) in
-  let s35 = wr(s34, 1059, 97) in
-  let s36 = wr(s35, 1060, 98) in
-  let s37 = wr(s36, 1061, 108) in
-  let s38 = wr(s37, 1062, 101) in
-  let s39 = wr(s38, 1063, 73) in
-  let s40 = wr(s39, 1064, 100) in
-  let s41 = wr(s40, 1065, 61) in
-  let s42 = wr(s41, 1066, 49) in
-  let s43 = wr(s42, 1067, 48) in
-  let s44 = wr(s43, 1068, 48) in
-  let s45 = wr(s44, 1069, 10) in
-  wr(s45, 2048, 46);
+fn bad_id_0_15(s:ints, n:int) -> int =
+  bad_id_ch(s, n, 0) + bad_id_ch(s, n, 1) + bad_id_ch(s, n, 2) +
+  bad_id_ch(s, n, 3) + bad_id_ch(s, n, 4) + bad_id_ch(s, n, 5) +
+  bad_id_ch(s, n, 6) + bad_id_ch(s, n, 7) + bad_id_ch(s, n, 8) +
+  bad_id_ch(s, n, 9) + bad_id_ch(s, n, 10) + bad_id_ch(s, n, 11) +
+  bad_id_ch(s, n, 12) + bad_id_ch(s, n, 13) + bad_id_ch(s, n, 14);
 
-fn load_c2(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 114) in
-  let s16 = wr(s15, 1040, 102) in
-  let s17 = wr(s16, 1041, 45) in
-  let s18 = wr(s17, 1042, 98) in
-  let s19 = wr(s18, 1043, 108) in
-  let s20 = wr(s19, 1044, 117) in
-  let s21 = wr(s20, 1045, 101) in
-  let s22 = wr(s21, 1046, 10) in
-  let s23 = wr(s22, 1047, 75) in
-  let s24 = wr(s23, 1048, 105) in
-  let s25 = wr(s24, 1049, 110) in
-  let s26 = wr(s25, 1050, 100) in
-  let s27 = wr(s26, 1051, 61) in
-  let s28 = wr(s27, 1052, 118) in
-  let s29 = wr(s28, 1053, 114) in
-  let s30 = wr(s29, 1054, 102) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 91) in
-  let s33 = wr(s32, 1057, 86) in
-  let s34 = wr(s33, 1058, 82) in
-  let s35 = wr(s34, 1059, 70) in
-  let s36 = wr(s35, 1060, 93) in
-  let s37 = wr(s36, 1061, 10) in
-  let s38 = wr(s37, 1062, 84) in
-  let s39 = wr(s38, 1063, 97) in
-  let s40 = wr(s39, 1064, 98) in
-  let s41 = wr(s40, 1065, 108) in
-  let s42 = wr(s41, 1066, 101) in
-  let s43 = wr(s42, 1067, 73) in
-  let s44 = wr(s43, 1068, 100) in
-  let s45 = wr(s44, 1069, 61) in
-  let s46 = wr(s45, 1070, 49) in
-  let s47 = wr(s46, 1071, 10) in
-  wr(s47, 2048, 48);
+fn is_ifname_ok(s:ints, n:int) -> int =
+  let bad = bad_id_0_15(s, n) in
+  ((n >= 1) && (n <= 15) && (bad == 0)) ? 1 : 0;
 
-fn load_c3(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 114) in
-  let s16 = wr(s15, 1040, 102) in
-  let s17 = wr(s16, 1041, 45) in
-  let s18 = wr(s17, 1042, 114) in
-  let s19 = wr(s18, 1043, 101) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 10) in
-  let s22 = wr(s21, 1046, 75) in
-  let s23 = wr(s22, 1047, 105) in
-  let s24 = wr(s23, 1048, 110) in
-  let s25 = wr(s24, 1049, 100) in
-  let s26 = wr(s25, 1050, 61) in
-  let s27 = wr(s26, 1051, 118) in
-  let s28 = wr(s27, 1052, 114) in
-  let s29 = wr(s28, 1053, 102) in
-  let s30 = wr(s29, 1054, 10) in
-  let s31 = wr(s30, 1055, 91) in
-  let s32 = wr(s31, 1056, 86) in
-  let s33 = wr(s32, 1057, 82) in
-  let s34 = wr(s33, 1058, 70) in
-  let s35 = wr(s34, 1059, 93) in
-  let s36 = wr(s35, 1060, 10) in
-  let s37 = wr(s36, 1061, 84) in
-  let s38 = wr(s37, 1062, 97) in
-  let s39 = wr(s38, 1063, 98) in
-  let s40 = wr(s39, 1064, 108) in
-  let s41 = wr(s40, 1065, 101) in
-  let s42 = wr(s41, 1066, 73) in
-  let s43 = wr(s42, 1067, 100) in
-  let s44 = wr(s43, 1068, 61) in
-  let s45 = wr(s44, 1069, 50) in
-  let s46 = wr(s45, 1070, 49) in
-  let s47 = wr(s46, 1071, 52) in
-  let s48 = wr(s47, 1072, 55) in
-  let s49 = wr(s48, 1073, 52) in
-  let s50 = wr(s49, 1074, 56) in
-  let s51 = wr(s50, 1075, 51) in
-  let s52 = wr(s51, 1076, 54) in
-  let s53 = wr(s52, 1077, 52) in
-  let s54 = wr(s53, 1078, 55) in
-  let s55 = wr(s54, 1079, 10) in
-  wr(s55, 2048, 56);
+fn is_desc_ok(s:ints, n:int) -> int =
+  ((n >= 1) && (n <= 31)) ? 1 : 0;
 
-fn load_c4(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 75) in
-  let s17 = wr(s16, 1041, 105) in
-  let s18 = wr(s17, 1042, 110) in
-  let s19 = wr(s18, 1043, 100) in
-  let s20 = wr(s19, 1044, 61) in
-  let s21 = wr(s20, 1045, 118) in
-  let s22 = wr(s21, 1046, 114) in
-  let s23 = wr(s22, 1047, 102) in
-  let s24 = wr(s23, 1048, 10) in
-  wr(s24, 2048, 25);
+fn is_kind_vrf(s:ints, n:int) -> int =
+  ((n == 3) && (m3(s, 700, 118, 114, 102) != 0)) ? 1 : 0;
 
-fn load_c5(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 114) in
-  let s16 = wr(s15, 1040, 102) in
-  let s17 = wr(s16, 1041, 48) in
-  let s18 = wr(s17, 1042, 49) in
-  let s19 = wr(s18, 1043, 50) in
-  let s20 = wr(s19, 1044, 51) in
-  let s21 = wr(s20, 1045, 52) in
-  let s22 = wr(s21, 1046, 53) in
-  let s23 = wr(s22, 1047, 54) in
-  let s24 = wr(s23, 1048, 55) in
-  let s25 = wr(s24, 1049, 56) in
-  let s26 = wr(s25, 1050, 57) in
-  let s27 = wr(s26, 1051, 48) in
-  let s28 = wr(s27, 1052, 49) in
-  let s29 = wr(s28, 1053, 10) in
-  let s30 = wr(s29, 1054, 75) in
-  let s31 = wr(s30, 1055, 105) in
-  let s32 = wr(s31, 1056, 110) in
-  let s33 = wr(s32, 1057, 100) in
-  let s34 = wr(s33, 1058, 61) in
-  let s35 = wr(s34, 1059, 118) in
-  let s36 = wr(s35, 1060, 114) in
-  let s37 = wr(s36, 1061, 102) in
-  let s38 = wr(s37, 1062, 10) in
-  wr(s38, 2048, 39);
+fn dig_val(c:int) -> int = c - 48;
 
-fn load_c6(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 54) in
-  let s16 = wr(s15, 1040, 56) in
-  let s17 = wr(s16, 1041, 10) in
-  let s18 = wr(s17, 1042, 75) in
-  let s19 = wr(s18, 1043, 105) in
-  let s20 = wr(s19, 1044, 110) in
-  let s21 = wr(s20, 1045, 100) in
-  let s22 = wr(s21, 1046, 61) in
-  let s23 = wr(s22, 1047, 118) in
-  let s24 = wr(s23, 1048, 114) in
-  let s25 = wr(s24, 1049, 102) in
-  let s26 = wr(s25, 1050, 10) in
-  let s27 = wr(s26, 1051, 77) in
-  let s28 = wr(s27, 1052, 84) in
-  let s29 = wr(s28, 1053, 85) in
-  let s30 = wr(s29, 1054, 66) in
-  let s31 = wr(s30, 1055, 121) in
-  let s32 = wr(s31, 1056, 116) in
-  let s33 = wr(s32, 1057, 101) in
-  let s34 = wr(s33, 1058, 115) in
-  let s35 = wr(s34, 1059, 61) in
-  let s36 = wr(s35, 1060, 54) in
-  let s37 = wr(s36, 1061, 56) in
-  let s38 = wr(s37, 1062, 10) in
-  wr(s38, 2048, 39);
+fn is_u16_range(s:ints, n:int, lo:int, hi:int) -> int =
+  let d0 = rg(s, 700) in
+  let d1 = rg(s, 701) in
+  let d2 = rg(s, 702) in
+  let d3 = rg(s, 703) in
+  let d4 = rg(s, 704) in
+  let all_dig =
+    ((is_dig(d0) != 0) &&
+    ((n < 2) || (is_dig(d1) != 0)) &&
+    ((n < 3) || (is_dig(d2) != 0)) &&
+    ((n < 4) || (is_dig(d3) != 0)) &&
+    ((n < 5) || (is_dig(d4) != 0))) ? 1 : 0
+  in
+  let v1 = dig_val(d0) in
+  let v2 = v1 * 10 + dig_val(d1) in
+  let v3 = v2 * 10 + dig_val(d2) in
+  let v4 = v3 * 10 + dig_val(d3) in
+  let v5 = v4 * 10 + dig_val(d4) in
+  let mv = (n == 1) ? v1 : ((n == 2) ? v2 : ((n == 3) ? v3 : ((n == 4) ? v4 : v5))) in
+  ((n >= 1) && (n <= 5) && (all_dig != 0) && (mv >= lo) && (mv <= hi)) ? 1 : 0;
 
-fn load_c7(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 53) in
-  let s17 = wr(s16, 1041, 48) in
-  let s18 = wr(s17, 1042, 48) in
-  let s19 = wr(s18, 1043, 10) in
-  let s20 = wr(s19, 1044, 75) in
-  let s21 = wr(s20, 1045, 105) in
-  let s22 = wr(s21, 1046, 110) in
-  let s23 = wr(s22, 1047, 100) in
-  let s24 = wr(s23, 1048, 61) in
-  let s25 = wr(s24, 1049, 118) in
-  let s26 = wr(s25, 1050, 114) in
-  let s27 = wr(s26, 1051, 102) in
-  let s28 = wr(s27, 1052, 10) in
-  let s29 = wr(s28, 1053, 77) in
-  let s30 = wr(s29, 1054, 84) in
-  let s31 = wr(s30, 1055, 85) in
-  let s32 = wr(s31, 1056, 66) in
-  let s33 = wr(s32, 1057, 121) in
-  let s34 = wr(s33, 1058, 116) in
-  let s35 = wr(s34, 1059, 101) in
-  let s36 = wr(s35, 1060, 115) in
-  let s37 = wr(s36, 1061, 61) in
-  let s38 = wr(s37, 1062, 49) in
-  let s39 = wr(s38, 1063, 53) in
-  let s40 = wr(s39, 1064, 48) in
-  let s41 = wr(s40, 1065, 48) in
-  let s42 = wr(s41, 1066, 10) in
-  wr(s42, 2048, 43);
+fn p5_val(s:ints, o:int) -> int =
+  let v0 = dig_val(rg(s, o)) in
+  let v1 = v0 * 10 + dig_val(rg(s, o + 1)) in
+  let v2 = v1 * 10 + dig_val(rg(s, o + 2)) in
+  let v3 = v2 * 10 + dig_val(rg(s, o + 3)) in
+  v3 * 10 + dig_val(rg(s, o + 4));
 
-fn load_c8(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 57) in
-  let s16 = wr(s15, 1040, 48) in
-  let s17 = wr(s16, 1041, 48) in
-  let s18 = wr(s17, 1042, 48) in
-  let s19 = wr(s18, 1043, 10) in
-  let s20 = wr(s19, 1044, 75) in
-  let s21 = wr(s20, 1045, 105) in
-  let s22 = wr(s21, 1046, 110) in
-  let s23 = wr(s22, 1047, 100) in
-  let s24 = wr(s23, 1048, 61) in
-  let s25 = wr(s24, 1049, 118) in
-  let s26 = wr(s25, 1050, 114) in
-  let s27 = wr(s26, 1051, 102) in
-  let s28 = wr(s27, 1052, 10) in
-  let s29 = wr(s28, 1053, 77) in
-  let s30 = wr(s29, 1054, 84) in
-  let s31 = wr(s30, 1055, 85) in
-  let s32 = wr(s31, 1056, 66) in
-  let s33 = wr(s32, 1057, 121) in
-  let s34 = wr(s33, 1058, 116) in
-  let s35 = wr(s34, 1059, 101) in
-  let s36 = wr(s35, 1060, 115) in
-  let s37 = wr(s36, 1061, 61) in
-  let s38 = wr(s37, 1062, 57) in
-  let s39 = wr(s38, 1063, 48) in
-  let s40 = wr(s39, 1064, 48) in
-  let s41 = wr(s40, 1065, 48) in
-  let s42 = wr(s41, 1066, 10) in
-  wr(s42, 2048, 43);
+// Compare 10 ASCII digits against "4294967295" (hi=42949, lo=67295) with zero overflow
+fn le_u32_max(s:ints) -> int =
+  let hi = p5_val(s, 700) in
+  let lo = p5_val(s, 705) in
+  (hi < 42949) ? 1 : (((hi == 42949) && (lo <= 67295)) ? 1 : 0);
 
-fn load_c9(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 109) in
-  let s16 = wr(s15, 1040, 97) in
-  let s17 = wr(s16, 1041, 120) in
-  let s18 = wr(s17, 1042, 10) in
-  let s19 = wr(s18, 1043, 75) in
-  let s20 = wr(s19, 1044, 105) in
-  let s21 = wr(s20, 1045, 110) in
-  let s22 = wr(s21, 1046, 100) in
-  let s23 = wr(s22, 1047, 61) in
-  let s24 = wr(s23, 1048, 118) in
-  let s25 = wr(s24, 1049, 114) in
-  let s26 = wr(s25, 1050, 102) in
-  let s27 = wr(s26, 1051, 10) in
-  let s28 = wr(s27, 1052, 77) in
-  let s29 = wr(s28, 1053, 84) in
-  let s30 = wr(s29, 1054, 85) in
-  let s31 = wr(s30, 1055, 66) in
-  let s32 = wr(s31, 1056, 121) in
-  let s33 = wr(s32, 1057, 116) in
-  let s34 = wr(s33, 1058, 101) in
-  let s35 = wr(s34, 1059, 115) in
-  let s36 = wr(s35, 1060, 61) in
-  let s37 = wr(s36, 1061, 54) in
-  let s38 = wr(s37, 1062, 53) in
-  let s39 = wr(s38, 1063, 53) in
-  let s40 = wr(s39, 1064, 51) in
-  let s41 = wr(s40, 1065, 53) in
-  let s42 = wr(s41, 1066, 10) in
-  wr(s42, 2048, 43);
+fn is_table_ok(s:ints, n:int) -> int =
+  let bad =
+    bad_dig_ch(s, n, 0) + bad_dig_ch(s, n, 1) + bad_dig_ch(s, n, 2) +
+    bad_dig_ch(s, n, 3) + bad_dig_ch(s, n, 4) + bad_dig_ch(s, n, 5) +
+    bad_dig_ch(s, n, 6) + bad_dig_ch(s, n, 7) + bad_dig_ch(s, n, 8) +
+    bad_dig_ch(s, n, 9)
+  in
+  let nz =
+    ((rg(s, 700) != 48) ||
+    ((n >= 2) && (rg(s, 701) != 48)) ||
+    ((n >= 3) && (rg(s, 702) != 48)) ||
+    ((n >= 4) && (rg(s, 703) != 48)) ||
+    ((n >= 5) && (rg(s, 704) != 48)) ||
+    ((n >= 6) && (rg(s, 705) != 48)) ||
+    ((n >= 7) && (rg(s, 706) != 48)) ||
+    ((n >= 8) && (rg(s, 707) != 48)) ||
+    ((n >= 9) && (rg(s, 708) != 48)) ||
+    ((n >= 10) && (rg(s, 709) != 48))) ? 1 : 0
+  in
+  let max_ok = (n < 10) ? 1 : ((n == 10) ? le_u32_max(s) : 0) in
+  ((n >= 1) && (n <= 10) && (bad == 0) && (nz != 0) && (max_ok != 0)) ? 1 : 0;
 
-fn load_c10(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 100) in
-  let s16 = wr(s15, 1040, 101) in
-  let s17 = wr(s16, 1041, 115) in
-  let s18 = wr(s17, 1042, 99) in
-  let s19 = wr(s18, 1043, 10) in
-  let s20 = wr(s19, 1044, 75) in
-  let s21 = wr(s20, 1045, 105) in
-  let s22 = wr(s21, 1046, 110) in
-  let s23 = wr(s22, 1047, 100) in
-  let s24 = wr(s23, 1048, 61) in
-  let s25 = wr(s24, 1049, 118) in
-  let s26 = wr(s25, 1050, 114) in
-  let s27 = wr(s26, 1051, 102) in
-  let s28 = wr(s27, 1052, 10) in
-  let s29 = wr(s28, 1053, 68) in
-  let s30 = wr(s29, 1054, 101) in
-  let s31 = wr(s30, 1055, 115) in
-  let s32 = wr(s31, 1056, 99) in
-  let s33 = wr(s32, 1057, 114) in
-  let s34 = wr(s33, 1058, 105) in
-  let s35 = wr(s34, 1059, 112) in
-  let s36 = wr(s35, 1060, 116) in
-  let s37 = wr(s36, 1061, 105) in
-  let s38 = wr(s37, 1062, 111) in
-  let s39 = wr(s38, 1063, 110) in
-  let s40 = wr(s39, 1064, 61) in
-  let s41 = wr(s40, 1065, 77) in
-  let s42 = wr(s41, 1066, 103) in
-  let s43 = wr(s42, 1067, 109) in
-  let s44 = wr(s43, 1068, 116) in
-  let s45 = wr(s44, 1069, 32) in
-  let s46 = wr(s45, 1070, 86) in
-  let s47 = wr(s46, 1071, 82) in
-  let s48 = wr(s47, 1072, 70) in
-  let s49 = wr(s48, 1073, 32) in
-  let s50 = wr(s49, 1074, 100) in
-  let s51 = wr(s50, 1075, 111) in
-  let s52 = wr(s51, 1076, 109) in
-  let s53 = wr(s52, 1077, 97) in
-  let s54 = wr(s53, 1078, 105) in
-  let s55 = wr(s54, 1079, 110) in
-  let s56 = wr(s55, 1080, 10) in
-  wr(s56, 2048, 57);
+fn check_kv(s:ints, k:int, vlen:int) -> int =
+  (k == 1) ? is_ifname_ok(s, vlen) :
+  ((k == 2) ? is_kind_vrf(s, vlen) :
+  ((k == 3) ? is_u16_range(s, vlen, 68, 65535) :
+  ((k == 4) ? is_desc_ok(s, vlen) :
+  ((k == 5) ? is_table_ok(s, vlen) : 0))));
 
-fn load_c11(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 35) in
-  let s1 = wr(s0, 1025, 32) in
-  let s2 = wr(s1, 1026, 104) in
-  let s3 = wr(s2, 1027, 101) in
-  let s4 = wr(s3, 1028, 97) in
-  let s5 = wr(s4, 1029, 100) in
-  let s6 = wr(s5, 1030, 101) in
-  let s7 = wr(s6, 1031, 114) in
-  let s8 = wr(s7, 1032, 32) in
-  let s9 = wr(s8, 1033, 99) in
-  let s10 = wr(s9, 1034, 111) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 109) in
-  let s13 = wr(s12, 1037, 101) in
-  let s14 = wr(s13, 1038, 110) in
-  let s15 = wr(s14, 1039, 116) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 59) in
-  let s18 = wr(s17, 1042, 32) in
-  let s19 = wr(s18, 1043, 115) in
-  let s20 = wr(s19, 1044, 101) in
-  let s21 = wr(s20, 1045, 109) in
-  let s22 = wr(s21, 1046, 105) in
-  let s23 = wr(s22, 1047, 99) in
-  let s24 = wr(s23, 1048, 111) in
-  let s25 = wr(s24, 1049, 108) in
-  let s26 = wr(s25, 1050, 111) in
-  let s27 = wr(s26, 1051, 110) in
-  let s28 = wr(s27, 1052, 10) in
-  let s29 = wr(s28, 1053, 10) in
-  let s30 = wr(s29, 1054, 91) in
-  let s31 = wr(s30, 1055, 78) in
-  let s32 = wr(s31, 1056, 101) in
-  let s33 = wr(s32, 1057, 116) in
-  let s34 = wr(s33, 1058, 68) in
-  let s35 = wr(s34, 1059, 101) in
-  let s36 = wr(s35, 1060, 118) in
-  let s37 = wr(s36, 1061, 93) in
-  let s38 = wr(s37, 1062, 10) in
-  let s39 = wr(s38, 1063, 78) in
-  let s40 = wr(s39, 1064, 97) in
-  let s41 = wr(s40, 1065, 109) in
-  let s42 = wr(s41, 1066, 101) in
-  let s43 = wr(s42, 1067, 61) in
-  let s44 = wr(s43, 1068, 118) in
-  let s45 = wr(s44, 1069, 99) in
-  let s46 = wr(s45, 1070, 111) in
-  let s47 = wr(s46, 1071, 109) in
-  let s48 = wr(s47, 1072, 10) in
-  let s49 = wr(s48, 1073, 75) in
-  let s50 = wr(s49, 1074, 105) in
-  let s51 = wr(s50, 1075, 110) in
-  let s52 = wr(s51, 1076, 100) in
-  let s53 = wr(s52, 1077, 61) in
-  let s54 = wr(s53, 1078, 118) in
-  let s55 = wr(s54, 1079, 114) in
-  let s56 = wr(s55, 1080, 102) in
-  let s57 = wr(s56, 1081, 10) in
-  wr(s57, 2048, 58);
+fn reset_line(s:ints) -> ints =
+  wg(wg(wg(wg(wg(s, 601, 0), 603, 0), 604, 0), 605, 0), 610, 0);
 
-fn load_c12(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 13) in
-  let s9 = wr(s8, 1033, 10) in
-  let s10 = wr(s9, 1034, 78) in
-  let s11 = wr(s10, 1035, 97) in
-  let s12 = wr(s11, 1036, 109) in
-  let s13 = wr(s12, 1037, 101) in
-  let s14 = wr(s13, 1038, 61) in
-  let s15 = wr(s14, 1039, 118) in
-  let s16 = wr(s15, 1040, 99) in
-  let s17 = wr(s16, 1041, 114) in
-  let s18 = wr(s17, 1042, 108) in
-  let s19 = wr(s18, 1043, 102) in
-  let s20 = wr(s19, 1044, 13) in
-  let s21 = wr(s20, 1045, 10) in
-  let s22 = wr(s21, 1046, 75) in
-  let s23 = wr(s22, 1047, 105) in
-  let s24 = wr(s23, 1048, 110) in
-  let s25 = wr(s24, 1049, 100) in
-  let s26 = wr(s25, 1050, 61) in
-  let s27 = wr(s26, 1051, 118) in
-  let s28 = wr(s27, 1052, 114) in
-  let s29 = wr(s28, 1053, 102) in
-  let s30 = wr(s29, 1054, 13) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 91) in
-  let s33 = wr(s32, 1057, 86) in
-  let s34 = wr(s33, 1058, 82) in
-  let s35 = wr(s34, 1059, 70) in
-  let s36 = wr(s35, 1060, 93) in
-  let s37 = wr(s36, 1061, 13) in
-  let s38 = wr(s37, 1062, 10) in
-  let s39 = wr(s38, 1063, 84) in
-  let s40 = wr(s39, 1064, 97) in
-  let s41 = wr(s40, 1065, 98) in
-  let s42 = wr(s41, 1066, 108) in
-  let s43 = wr(s42, 1067, 101) in
-  let s44 = wr(s43, 1068, 73) in
-  let s45 = wr(s44, 1069, 100) in
-  let s46 = wr(s45, 1070, 61) in
-  let s47 = wr(s46, 1071, 50) in
-  let s48 = wr(s47, 1072, 48) in
-  let s49 = wr(s48, 1073, 48) in
-  let s50 = wr(s49, 1074, 13) in
-  let s51 = wr(s50, 1075, 10) in
-  wr(s51, 2048, 52);
+fn fin_sec(s:ints) -> ints =
+  let slen = rg(s, 603) in
+  let sid = match_sec(s, slen) in
+  let seen = (sid == 1) ? rg(s, 611) : ((sid == 2) ? rg(s, 612) : 1) in
+  let ok = ((sid != 0) && (seen == 0)) ? 1 : 0 in
+  let s1 = wgg(s, 600, 1, (ok == 0) ? 1 : 0) in
+  let s2 = wgg(s1, 602, sid, ok) in
+  let s3 = wgg(s2, 611, 1, ((ok != 0) && (sid == 1)) ? 1 : 0) in
+  let s4 = wgg(s3, 612, 1, ((ok != 0) && (sid == 2)) ? 1 : 0) in
+  wgg(s4, 601, 3, ok);
 
-fn load_c13(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 32) in
-  let s14 = wr(s13, 1038, 61) in
-  let s15 = wr(s14, 1039, 32) in
-  let s16 = wr(s15, 1040, 118) in
-  let s17 = wr(s16, 1041, 115) in
-  let s18 = wr(s17, 1042, 112) in
-  let s19 = wr(s18, 1043, 32) in
-  let s20 = wr(s19, 1044, 10) in
-  let s21 = wr(s20, 1045, 75) in
-  let s22 = wr(s21, 1046, 105) in
-  let s23 = wr(s22, 1047, 110) in
-  let s24 = wr(s23, 1048, 100) in
-  let s25 = wr(s24, 1049, 32) in
-  let s26 = wr(s25, 1050, 61) in
-  let s27 = wr(s26, 1051, 32) in
-  let s28 = wr(s27, 1052, 118) in
-  let s29 = wr(s28, 1053, 114) in
-  let s30 = wr(s29, 1054, 102) in
-  let s31 = wr(s30, 1055, 32) in
-  let s32 = wr(s31, 1056, 10) in
-  let s33 = wr(s32, 1057, 91) in
-  let s34 = wr(s33, 1058, 86) in
-  let s35 = wr(s34, 1059, 82) in
-  let s36 = wr(s35, 1060, 70) in
-  let s37 = wr(s36, 1061, 93) in
-  let s38 = wr(s37, 1062, 10) in
-  let s39 = wr(s38, 1063, 84) in
-  let s40 = wr(s39, 1064, 97) in
-  let s41 = wr(s40, 1065, 98) in
-  let s42 = wr(s41, 1066, 108) in
-  let s43 = wr(s42, 1067, 101) in
-  let s44 = wr(s43, 1068, 73) in
-  let s45 = wr(s44, 1069, 100) in
-  let s46 = wr(s45, 1070, 32) in
-  let s47 = wr(s46, 1071, 61) in
-  let s48 = wr(s47, 1072, 32) in
-  let s49 = wr(s48, 1073, 52) in
-  let s50 = wr(s49, 1074, 50) in
-  let s51 = wr(s50, 1075, 32) in
-  let s52 = wr(s51, 1076, 10) in
-  wr(s52, 2048, 53);
+fn fin_key(s:ints) -> ints =
+  let sec = rg(s, 602) in
+  let klen = rg(s, 604) in
+  let kid = match_key(s, sec, klen) in
+  let slot = 620 + kid in
+  let dup = ((kid != 0) && (rg(s, slot) != 0)) ? 1 : 0 in
+  let ok = ((kid != 0) && (dup == 0)) ? 1 : 0 in
+  let s1 = wgg(s, 600, 2, (ok == 0) ? 1 : 0) in
+  let s2 = wgg(s1, slot, 1, ok) in
+  let s3 = wgg(s2, 610, kid, ok) in
+  wgg(s3, 601, 6, ok);
 
-fn load_c14(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 86) in
-  let s2 = wr(s1, 1026, 82) in
-  let s3 = wr(s2, 1027, 70) in
-  let s4 = wr(s3, 1028, 93) in
-  let s5 = wr(s4, 1029, 10) in
-  let s6 = wr(s5, 1030, 84) in
-  let s7 = wr(s6, 1031, 97) in
-  let s8 = wr(s7, 1032, 98) in
-  let s9 = wr(s8, 1033, 108) in
-  let s10 = wr(s9, 1034, 101) in
-  let s11 = wr(s10, 1035, 73) in
-  let s12 = wr(s11, 1036, 100) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 53) in
-  let s15 = wr(s14, 1039, 48) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 91) in
-  let s18 = wr(s17, 1042, 78) in
-  let s19 = wr(s18, 1043, 101) in
-  let s20 = wr(s19, 1044, 116) in
-  let s21 = wr(s20, 1045, 68) in
-  let s22 = wr(s21, 1046, 101) in
-  let s23 = wr(s22, 1047, 118) in
-  let s24 = wr(s23, 1048, 93) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 78) in
-  let s27 = wr(s26, 1051, 97) in
-  let s28 = wr(s27, 1052, 109) in
-  let s29 = wr(s28, 1053, 101) in
-  let s30 = wr(s29, 1054, 61) in
-  let s31 = wr(s30, 1055, 118) in
-  let s32 = wr(s31, 1056, 114) in
-  let s33 = wr(s32, 1057, 101) in
-  let s34 = wr(s33, 1058, 118) in
-  let s35 = wr(s34, 1059, 10) in
-  let s36 = wr(s35, 1060, 75) in
-  let s37 = wr(s36, 1061, 105) in
-  let s38 = wr(s37, 1062, 110) in
-  let s39 = wr(s38, 1063, 100) in
-  let s40 = wr(s39, 1064, 61) in
-  let s41 = wr(s40, 1065, 118) in
-  let s42 = wr(s41, 1066, 114) in
-  let s43 = wr(s42, 1067, 102) in
-  let s44 = wr(s43, 1068, 10) in
-  wr(s44, 2048, 45);
+fn fin_val(s:ints) -> ints =
+  let k = rg(s, 610) in
+  let vlen = rg(s, 605) in
+  let ok = check_kv(s, k, vlen) in
+  wgg(s, 600, 3, (ok == 0) ? 1 : 0);
 
-fn load_c15(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 101) in
-  let s16 = wr(s15, 1040, 109) in
-  let s17 = wr(s16, 1041, 112) in
-  let s18 = wr(s17, 1042, 116) in
-  let s19 = wr(s18, 1043, 121) in
-  let s20 = wr(s19, 1044, 10) in
-  let s21 = wr(s20, 1045, 75) in
-  let s22 = wr(s21, 1046, 105) in
-  let s23 = wr(s22, 1047, 110) in
-  let s24 = wr(s23, 1048, 100) in
-  let s25 = wr(s24, 1049, 61) in
-  let s26 = wr(s25, 1050, 118) in
-  let s27 = wr(s26, 1051, 114) in
-  let s28 = wr(s27, 1052, 102) in
-  let s29 = wr(s28, 1053, 10) in
-  let s30 = wr(s29, 1054, 91) in
-  let s31 = wr(s30, 1055, 86) in
-  let s32 = wr(s31, 1056, 82) in
-  let s33 = wr(s32, 1057, 70) in
-  let s34 = wr(s33, 1058, 93) in
-  let s35 = wr(s34, 1059, 10) in
-  wr(s35, 2048, 36);
+fn fin_line(s:ints) -> ints =
+  let lm = rg(s, 601) in
+  let bad = ((lm == 2) || (lm == 4) || (lm == 5)) ? 1 : 0 in
+  let s1 = wgg(s, 600, 4, bad) in
+  let s2 = ((lm == 6) || (lm == 7) || (lm == 8)) ? fin_val(s1) : s1 in
+  reset_line(s2);
 
-fn load_c16(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 95) in
-  let s16 = wr(s15, 1040, 48) in
-  let s17 = wr(s16, 1041, 46) in
-  let s18 = wr(s17, 1042, 49) in
-  let s19 = wr(s18, 1043, 45) in
-  let s20 = wr(s19, 1044, 97) in
-  let s21 = wr(s20, 1045, 10) in
-  let s22 = wr(s21, 1046, 75) in
-  let s23 = wr(s22, 1047, 105) in
-  let s24 = wr(s23, 1048, 110) in
-  let s25 = wr(s24, 1049, 100) in
-  let s26 = wr(s25, 1050, 61) in
-  let s27 = wr(s26, 1051, 118) in
-  let s28 = wr(s27, 1052, 114) in
-  let s29 = wr(s28, 1053, 102) in
-  let s30 = wr(s29, 1054, 10) in
-  let s31 = wr(s30, 1055, 77) in
-  let s32 = wr(s31, 1056, 84) in
-  let s33 = wr(s32, 1057, 85) in
-  let s34 = wr(s33, 1058, 66) in
-  let s35 = wr(s34, 1059, 121) in
-  let s36 = wr(s35, 1060, 116) in
-  let s37 = wr(s36, 1061, 101) in
-  let s38 = wr(s37, 1062, 115) in
-  let s39 = wr(s38, 1063, 61) in
-  let s40 = wr(s39, 1064, 49) in
-  let s41 = wr(s40, 1065, 52) in
-  let s42 = wr(s41, 1066, 50) in
-  let s43 = wr(s42, 1067, 48) in
-  let s44 = wr(s43, 1068, 10) in
-  let s45 = wr(s44, 1069, 68) in
-  let s46 = wr(s45, 1070, 101) in
-  let s47 = wr(s46, 1071, 115) in
-  let s48 = wr(s47, 1072, 99) in
-  let s49 = wr(s48, 1073, 114) in
-  let s50 = wr(s49, 1074, 105) in
-  let s51 = wr(s50, 1075, 112) in
-  let s52 = wr(s51, 1076, 116) in
-  let s53 = wr(s52, 1077, 105) in
-  let s54 = wr(s53, 1078, 111) in
-  let s55 = wr(s54, 1079, 110) in
-  let s56 = wr(s55, 1080, 61) in
-  let s57 = wr(s56, 1081, 84) in
-  let s58 = wr(s57, 1082, 101) in
-  let s59 = wr(s58, 1083, 110) in
-  let s60 = wr(s59, 1084, 97) in
-  let s61 = wr(s60, 1085, 110) in
-  let s62 = wr(s61, 1086, 116) in
-  let s63 = wr(s62, 1087, 32) in
-  let s64 = wr(s63, 1088, 65) in
-  let s65 = wr(s64, 1089, 10) in
-  let s66 = wr(s65, 1090, 91) in
-  let s67 = wr(s66, 1091, 86) in
-  let s68 = wr(s67, 1092, 82) in
-  let s69 = wr(s68, 1093, 70) in
-  let s70 = wr(s69, 1094, 93) in
-  let s71 = wr(s70, 1095, 10) in
-  let s72 = wr(s71, 1096, 84) in
-  let s73 = wr(s72, 1097, 97) in
-  let s74 = wr(s73, 1098, 98) in
-  let s75 = wr(s74, 1099, 108) in
-  let s76 = wr(s75, 1100, 101) in
-  let s77 = wr(s76, 1101, 73) in
-  let s78 = wr(s77, 1102, 100) in
-  let s79 = wr(s78, 1103, 61) in
-  let s80 = wr(s79, 1104, 49) in
-  let s81 = wr(s80, 1105, 48) in
-  let s82 = wr(s81, 1106, 50) in
-  let s83 = wr(s82, 1107, 52) in
-  wr(s83, 2048, 84);
+fn push_sec_ch(s:ints, c:int) -> ints =
+  let slen = rg(s, 603) in
+  let ok = ((slen < 15) && (is_alpha(c) != 0)) ? 1 : 0 in
+  let s1 = wgg(s, 600, 5, (ok == 0) ? 1 : 0) in
+  let s2 = wgg(s1, 736 + slen, c, ok) in
+  wgg(s2, 603, slen + 1, ok);
 
-fn load_c17(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 48) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 91) in
-  let s27 = wr(s26, 1051, 86) in
-  let s28 = wr(s27, 1052, 82) in
-  let s29 = wr(s28, 1053, 70) in
-  let s30 = wr(s29, 1054, 93) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 84) in
-  let s33 = wr(s32, 1057, 97) in
-  let s34 = wr(s33, 1058, 98) in
-  let s35 = wr(s34, 1059, 108) in
-  let s36 = wr(s35, 1060, 101) in
-  let s37 = wr(s36, 1061, 73) in
-  let s38 = wr(s37, 1062, 100) in
-  let s39 = wr(s38, 1063, 61) in
-  let s40 = wr(s39, 1064, 50) in
-  let s41 = wr(s40, 1065, 53) in
-  let s42 = wr(s41, 1066, 53) in
-  let s43 = wr(s42, 1067, 10) in
-  wr(s43, 2048, 44);
+fn push_key_ch(s:ints, c:int) -> ints =
+  let klen = rg(s, 604) in
+  let ok = ((klen < 23) && (is_key_ch(c) != 0)) ? 1 : 0 in
+  let s1 = wgg(s, 600, 6, (ok == 0) ? 1 : 0) in
+  let s2 = wgg(s1, 752 + klen, c, ok) in
+  wgg(s2, 604, klen + 1, ok);
 
-fn load_c18(s:ints, u:int) -> ints =
-  wr(s, 2048, 0);
+fn push_val_ch(s:ints, c:int) -> ints =
+  let vlen = rg(s, 605) in
+  let ok = ((vlen < 31) && (is_print(c) != 0)) ? 1 : 0 in
+  let s1 = wgg(s, 600, 7, (ok == 0) ? 1 : 0) in
+  let s2 = wgg(s1, 700 + vlen, c, ok) in
+  wgg(s2, 605, vlen + 1, ok);
 
-fn load_c19(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 75) in
-  let s17 = wr(s16, 1041, 105) in
-  let s18 = wr(s17, 1042, 110) in
-  let s19 = wr(s18, 1043, 100) in
-  let s20 = wr(s19, 1044, 61) in
-  let s21 = wr(s20, 1045, 118) in
-  let s22 = wr(s21, 1046, 114) in
-  let s23 = wr(s22, 1047, 102) in
-  let s24 = wr(s23, 1048, 10) in
-  let s25 = wr(s24, 1049, 68) in
-  let s26 = wr(s25, 1050, 101) in
-  let s27 = wr(s26, 1051, 115) in
-  let s28 = wr(s27, 1052, 99) in
-  let s29 = wr(s28, 1053, 114) in
-  let s30 = wr(s29, 1054, 105) in
-  let s31 = wr(s30, 1055, 112) in
-  let s32 = wr(s31, 1056, 116) in
-  let s33 = wr(s32, 1057, 105) in
-  let s34 = wr(s33, 1058, 111) in
-  let s35 = wr(s34, 1059, 110) in
-  let s36 = wr(s35, 1060, 61) in
-  let s37 = wr(s36, 1061, 65) in
-  let s38 = wr(s37, 1062, 65) in
-  let s39 = wr(s38, 1063, 65) in
-  let s40 = wr(s39, 1064, 65) in
-  let s41 = wr(s40, 1065, 65) in
-  let s42 = wr(s41, 1066, 65) in
-  let s43 = wr(s42, 1067, 65) in
-  let s44 = wr(s43, 1068, 65) in
-  let s45 = wr(s44, 1069, 65) in
-  let s46 = wr(s45, 1070, 65) in
-  let s47 = wr(s46, 1071, 65) in
-  let s48 = wr(s47, 1072, 65) in
-  let s49 = wr(s48, 1073, 65) in
-  let s50 = wr(s49, 1074, 65) in
-  let s51 = wr(s50, 1075, 65) in
-  let s52 = wr(s51, 1076, 65) in
-  let s53 = wr(s52, 1077, 65) in
-  let s54 = wr(s53, 1078, 65) in
-  let s55 = wr(s54, 1079, 65) in
-  let s56 = wr(s55, 1080, 65) in
-  let s57 = wr(s56, 1081, 65) in
-  let s58 = wr(s57, 1082, 65) in
-  let s59 = wr(s58, 1083, 65) in
-  let s60 = wr(s59, 1084, 65) in
-  let s61 = wr(s60, 1085, 65) in
-  let s62 = wr(s61, 1086, 65) in
-  let s63 = wr(s62, 1087, 65) in
-  let s64 = wr(s63, 1088, 65) in
-  let s65 = wr(s64, 1089, 65) in
-  let s66 = wr(s65, 1090, 65) in
-  let s67 = wr(s66, 1091, 65) in
-  let s68 = wr(s67, 1092, 65) in
-  let s69 = wr(s68, 1093, 65) in
-  let s70 = wr(s69, 1094, 65) in
-  let s71 = wr(s70, 1095, 65) in
-  let s72 = wr(s71, 1096, 65) in
-  let s73 = wr(s72, 1097, 65) in
-  let s74 = wr(s73, 1098, 65) in
-  let s75 = wr(s74, 1099, 65) in
-  let s76 = wr(s75, 1100, 65) in
-  let s77 = wr(s76, 1101, 65) in
-  let s78 = wr(s77, 1102, 65) in
-  let s79 = wr(s78, 1103, 65) in
-  let s80 = wr(s79, 1104, 65) in
-  let s81 = wr(s80, 1105, 65) in
-  let s82 = wr(s81, 1106, 65) in
-  let s83 = wr(s82, 1107, 65) in
-  let s84 = wr(s83, 1108, 65) in
-  let s85 = wr(s84, 1109, 65) in
-  let s86 = wr(s85, 1110, 65) in
-  let s87 = wr(s86, 1111, 65) in
-  let s88 = wr(s87, 1112, 65) in
-  let s89 = wr(s88, 1113, 65) in
-  let s90 = wr(s89, 1114, 65) in
-  let s91 = wr(s90, 1115, 65) in
-  let s92 = wr(s91, 1116, 65) in
-  let s93 = wr(s92, 1117, 65) in
-  let s94 = wr(s93, 1118, 65) in
-  let s95 = wr(s94, 1119, 65) in
-  let s96 = wr(s95, 1120, 65) in
-  let s97 = wr(s96, 1121, 65) in
-  let s98 = wr(s97, 1122, 65) in
-  let s99 = wr(s98, 1123, 65) in
-  let s100 = wr(s99, 1124, 65) in
-  let s101 = wr(s100, 1125, 65) in
-  let s102 = wr(s101, 1126, 65) in
-  let s103 = wr(s102, 1127, 65) in
-  let s104 = wr(s103, 1128, 65) in
-  let s105 = wr(s104, 1129, 65) in
-  let s106 = wr(s105, 1130, 65) in
-  let s107 = wr(s106, 1131, 65) in
-  let s108 = wr(s107, 1132, 65) in
-  let s109 = wr(s108, 1133, 65) in
-  let s110 = wr(s109, 1134, 65) in
-  let s111 = wr(s110, 1135, 65) in
-  let s112 = wr(s111, 1136, 65) in
-  let s113 = wr(s112, 1137, 65) in
-  let s114 = wr(s113, 1138, 65) in
-  let s115 = wr(s114, 1139, 65) in
-  let s116 = wr(s115, 1140, 65) in
-  let s117 = wr(s116, 1141, 65) in
-  let s118 = wr(s117, 1142, 65) in
-  let s119 = wr(s118, 1143, 65) in
-  let s120 = wr(s119, 1144, 65) in
-  let s121 = wr(s120, 1145, 65) in
-  let s122 = wr(s121, 1146, 65) in
-  let s123 = wr(s122, 1147, 65) in
-  let s124 = wr(s123, 1148, 65) in
-  let s125 = wr(s124, 1149, 65) in
-  let s126 = wr(s125, 1150, 65) in
-  let s127 = wr(s126, 1151, 65) in
-  let s128 = wr(s127, 1152, 65) in
-  let s129 = wr(s128, 1153, 65) in
-  let s130 = wr(s129, 1154, 65) in
-  let s131 = wr(s130, 1155, 65) in
-  let s132 = wr(s131, 1156, 65) in
-  let s133 = wr(s132, 1157, 65) in
-  let s134 = wr(s133, 1158, 65) in
-  let s135 = wr(s134, 1159, 65) in
-  let s136 = wr(s135, 1160, 65) in
-  let s137 = wr(s136, 1161, 65) in
-  let s138 = wr(s137, 1162, 65) in
-  let s139 = wr(s138, 1163, 65) in
-  let s140 = wr(s139, 1164, 65) in
-  let s141 = wr(s140, 1165, 65) in
-  let s142 = wr(s141, 1166, 65) in
-  let s143 = wr(s142, 1167, 65) in
-  let s144 = wr(s143, 1168, 65) in
-  let s145 = wr(s144, 1169, 65) in
-  let s146 = wr(s145, 1170, 65) in
-  let s147 = wr(s146, 1171, 65) in
-  let s148 = wr(s147, 1172, 65) in
-  let s149 = wr(s148, 1173, 65) in
-  let s150 = wr(s149, 1174, 65) in
-  let s151 = wr(s150, 1175, 65) in
-  let s152 = wr(s151, 1176, 65) in
-  let s153 = wr(s152, 1177, 65) in
-  let s154 = wr(s153, 1178, 65) in
-  let s155 = wr(s154, 1179, 65) in
-  let s156 = wr(s155, 1180, 65) in
-  let s157 = wr(s156, 1181, 65) in
-  let s158 = wr(s157, 1182, 65) in
-  let s159 = wr(s158, 1183, 65) in
-  let s160 = wr(s159, 1184, 65) in
-  let s161 = wr(s160, 1185, 65) in
-  let s162 = wr(s161, 1186, 65) in
-  let s163 = wr(s162, 1187, 65) in
-  let s164 = wr(s163, 1188, 65) in
-  let s165 = wr(s164, 1189, 65) in
-  let s166 = wr(s165, 1190, 65) in
-  let s167 = wr(s166, 1191, 65) in
-  let s168 = wr(s167, 1192, 65) in
-  let s169 = wr(s168, 1193, 65) in
-  let s170 = wr(s169, 1194, 65) in
-  let s171 = wr(s170, 1195, 65) in
-  let s172 = wr(s171, 1196, 65) in
-  let s173 = wr(s172, 1197, 65) in
-  let s174 = wr(s173, 1198, 65) in
-  let s175 = wr(s174, 1199, 65) in
-  let s176 = wr(s175, 1200, 65) in
-  let s177 = wr(s176, 1201, 65) in
-  let s178 = wr(s177, 1202, 65) in
-  let s179 = wr(s178, 1203, 65) in
-  let s180 = wr(s179, 1204, 65) in
-  let s181 = wr(s180, 1205, 65) in
-  let s182 = wr(s181, 1206, 65) in
-  let s183 = wr(s182, 1207, 65) in
-  let s184 = wr(s183, 1208, 65) in
-  let s185 = wr(s184, 1209, 65) in
-  let s186 = wr(s185, 1210, 65) in
-  let s187 = wr(s186, 1211, 65) in
-  let s188 = wr(s187, 1212, 65) in
-  let s189 = wr(s188, 1213, 65) in
-  let s190 = wr(s189, 1214, 65) in
-  let s191 = wr(s190, 1215, 65) in
-  let s192 = wr(s191, 1216, 65) in
-  let s193 = wr(s192, 1217, 65) in
-  let s194 = wr(s193, 1218, 65) in
-  let s195 = wr(s194, 1219, 65) in
-  let s196 = wr(s195, 1220, 65) in
-  let s197 = wr(s196, 1221, 65) in
-  let s198 = wr(s197, 1222, 65) in
-  let s199 = wr(s198, 1223, 65) in
-  let s200 = wr(s199, 1224, 65) in
-  let s201 = wr(s200, 1225, 65) in
-  let s202 = wr(s201, 1226, 65) in
-  let s203 = wr(s202, 1227, 65) in
-  let s204 = wr(s203, 1228, 65) in
-  let s205 = wr(s204, 1229, 65) in
-  let s206 = wr(s205, 1230, 65) in
-  let s207 = wr(s206, 1231, 65) in
-  let s208 = wr(s207, 1232, 65) in
-  let s209 = wr(s208, 1233, 65) in
-  let s210 = wr(s209, 1234, 65) in
-  let s211 = wr(s210, 1235, 65) in
-  let s212 = wr(s211, 1236, 65) in
-  let s213 = wr(s212, 1237, 65) in
-  let s214 = wr(s213, 1238, 65) in
-  let s215 = wr(s214, 1239, 65) in
-  let s216 = wr(s215, 1240, 65) in
-  let s217 = wr(s216, 1241, 65) in
-  let s218 = wr(s217, 1242, 65) in
-  let s219 = wr(s218, 1243, 65) in
-  let s220 = wr(s219, 1244, 65) in
-  let s221 = wr(s220, 1245, 65) in
-  let s222 = wr(s221, 1246, 65) in
-  let s223 = wr(s222, 1247, 65) in
-  let s224 = wr(s223, 1248, 65) in
-  let s225 = wr(s224, 1249, 65) in
-  let s226 = wr(s225, 1250, 65) in
-  let s227 = wr(s226, 1251, 65) in
-  let s228 = wr(s227, 1252, 65) in
-  let s229 = wr(s228, 1253, 65) in
-  let s230 = wr(s229, 1254, 65) in
-  let s231 = wr(s230, 1255, 65) in
-  let s232 = wr(s231, 1256, 65) in
-  let s233 = wr(s232, 1257, 65) in
-  let s234 = wr(s233, 1258, 65) in
-  let s235 = wr(s234, 1259, 65) in
-  let s236 = wr(s235, 1260, 65) in
-  let s237 = wr(s236, 1261, 65) in
-  let s238 = wr(s237, 1262, 65) in
-  let s239 = wr(s238, 1263, 65) in
-  let s240 = wr(s239, 1264, 65) in
-  let s241 = wr(s240, 1265, 65) in
-  let s242 = wr(s241, 1266, 65) in
-  let s243 = wr(s242, 1267, 65) in
-  let s244 = wr(s243, 1268, 65) in
-  let s245 = wr(s244, 1269, 65) in
-  let s246 = wr(s245, 1270, 65) in
-  let s247 = wr(s246, 1271, 65) in
-  let s248 = wr(s247, 1272, 65) in
-  let s249 = wr(s248, 1273, 65) in
-  let s250 = wr(s249, 1274, 65) in
-  let s251 = wr(s250, 1275, 65) in
-  let s252 = wr(s251, 1276, 65) in
-  let s253 = wr(s252, 1277, 65) in
-  let s254 = wr(s253, 1278, 65) in
-  let s255 = wr(s254, 1279, 65) in
-  let s256 = wr(s255, 1280, 65) in
-  let s257 = wr(s256, 1281, 65) in
-  let s258 = wr(s257, 1282, 65) in
-  let s259 = wr(s258, 1283, 65) in
-  let s260 = wr(s259, 1284, 65) in
-  let s261 = wr(s260, 1285, 65) in
-  let s262 = wr(s261, 1286, 10) in
-  wr(s262, 2048, 263);
+fn do_lm0_key(s:ints, c:int) -> ints =
+  (rg(s, 602) == 0) ? wg(s, 600, 8) : push_key_ch(wg(s, 601, 4), c);
 
-fn load_c20(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 7) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  wr(s25, 2048, 26);
+fn do_lm0(s:ints, c:int) -> ints =
+  (is_ws(c) != 0) ? s :
+  (((c == 35) || (c == 59)) ? wg(s, 601, 1) :
+  ((c == 91) ? wg(s, 601, 2) :
+  ((is_key_ch(c) != 0) ? do_lm0_key(s, c) : wg(s, 600, 9))));
 
-fn load_c21(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 127) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  wr(s25, 2048, 26);
+fn do_lm2(s:ints, c:int) -> ints =
+  (c == 93) ? fin_sec(s) : push_sec_ch(s, c);
 
-fn load_c22(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 13) in
-  let s16 = wr(s15, 1040, 75) in
-  let s17 = wr(s16, 1041, 105) in
-  let s18 = wr(s17, 1042, 110) in
-  let s19 = wr(s18, 1043, 100) in
-  let s20 = wr(s19, 1044, 61) in
-  let s21 = wr(s20, 1045, 118) in
-  let s22 = wr(s21, 1046, 114) in
-  let s23 = wr(s22, 1047, 102) in
-  let s24 = wr(s23, 1048, 10) in
-  wr(s24, 2048, 25);
+fn do_lm3(s:ints, c:int) -> ints =
+  (is_ws(c) != 0) ? s : wg(s, 600, 10);
 
-fn load_c23(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 75) in
-  let s17 = wr(s16, 1041, 105) in
-  let s18 = wr(s17, 1042, 110) in
-  let s19 = wr(s18, 1043, 100) in
-  let s20 = wr(s19, 1044, 61) in
-  let s21 = wr(s20, 1045, 118) in
-  let s22 = wr(s21, 1046, 114) in
-  let s23 = wr(s22, 1047, 102) in
-  let s24 = wr(s23, 1048, 13) in
-  wr(s24, 2048, 25);
+fn do_lm4(s:ints, c:int) -> ints =
+  (c == 61) ? fin_key(s) :
+  ((is_ws(c) != 0) ? wg(s, 601, 5) : push_key_ch(s, c));
 
-fn load_c24(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 78) in
-  let s1 = wr(s0, 1025, 97) in
-  let s2 = wr(s1, 1026, 109) in
-  let s3 = wr(s2, 1027, 101) in
-  let s4 = wr(s3, 1028, 61) in
-  let s5 = wr(s4, 1029, 118) in
-  let s6 = wr(s5, 1030, 114) in
-  let s7 = wr(s6, 1031, 102) in
-  let s8 = wr(s7, 1032, 48) in
-  let s9 = wr(s8, 1033, 10) in
-  let s10 = wr(s9, 1034, 91) in
-  let s11 = wr(s10, 1035, 78) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 116) in
-  let s14 = wr(s13, 1038, 68) in
-  let s15 = wr(s14, 1039, 101) in
-  let s16 = wr(s15, 1040, 118) in
-  let s17 = wr(s16, 1041, 93) in
-  let s18 = wr(s17, 1042, 10) in
-  let s19 = wr(s18, 1043, 75) in
-  let s20 = wr(s19, 1044, 105) in
-  let s21 = wr(s20, 1045, 110) in
-  let s22 = wr(s21, 1046, 100) in
-  let s23 = wr(s22, 1047, 61) in
-  let s24 = wr(s23, 1048, 118) in
-  let s25 = wr(s24, 1049, 114) in
-  let s26 = wr(s25, 1050, 102) in
-  let s27 = wr(s26, 1051, 10) in
-  wr(s27, 2048, 28);
+fn do_lm5(s:ints, c:int) -> ints =
+  (c == 61) ? fin_key(s) :
+  ((is_ws(c) != 0) ? s : wg(s, 600, 11));
 
-fn load_c25(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 10) in
-  let s8 = wr(s7, 1032, 78) in
-  let s9 = wr(s8, 1033, 97) in
-  let s10 = wr(s9, 1034, 109) in
-  let s11 = wr(s10, 1035, 101) in
-  let s12 = wr(s11, 1036, 61) in
-  let s13 = wr(s12, 1037, 118) in
-  let s14 = wr(s13, 1038, 114) in
-  let s15 = wr(s14, 1039, 102) in
-  let s16 = wr(s15, 1040, 48) in
-  let s17 = wr(s16, 1041, 10) in
-  let s18 = wr(s17, 1042, 75) in
-  let s19 = wr(s18, 1043, 105) in
-  let s20 = wr(s19, 1044, 110) in
-  let s21 = wr(s20, 1045, 100) in
-  let s22 = wr(s21, 1046, 61) in
-  let s23 = wr(s22, 1047, 118) in
-  let s24 = wr(s23, 1048, 114) in
-  let s25 = wr(s24, 1049, 102) in
-  let s26 = wr(s25, 1050, 10) in
-  wr(s26, 2048, 27);
+fn do_lm6(s:ints, c:int) -> ints =
+  (is_ws(c) != 0) ? s : push_val_ch(wg(s, 601, 7), c);
 
-fn load_c26(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 84) in
-  let s2 = wr(s1, 1026, 117) in
-  let s3 = wr(s2, 1027, 110) in
-  let s4 = wr(s3, 1028, 110) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 108) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 76) in
-  let s10 = wr(s9, 1034, 111) in
-  let s11 = wr(s10, 1035, 99) in
-  let s12 = wr(s11, 1036, 97) in
-  let s13 = wr(s12, 1037, 108) in
-  let s14 = wr(s13, 1038, 61) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 48) in
-  let s17 = wr(s16, 1041, 46) in
-  let s18 = wr(s17, 1042, 48) in
-  let s19 = wr(s18, 1043, 46) in
-  let s20 = wr(s19, 1044, 48) in
-  let s21 = wr(s20, 1045, 46) in
-  let s22 = wr(s21, 1046, 49) in
-  let s23 = wr(s22, 1047, 10) in
-  wr(s23, 2048, 24);
+fn do_lm7(s:ints, c:int) -> ints =
+  (is_ws(c) != 0) ? wg(s, 601, 8) : push_val_ch(s, c);
 
-fn load_c27(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 32) in
-  let s9 = wr(s8, 1033, 101) in
-  let s10 = wr(s9, 1034, 120) in
-  let s11 = wr(s10, 1035, 116) in
-  let s12 = wr(s11, 1036, 114) in
-  let s13 = wr(s12, 1037, 97) in
-  let s14 = wr(s13, 1038, 10) in
-  let s15 = wr(s14, 1039, 78) in
-  let s16 = wr(s15, 1040, 97) in
-  let s17 = wr(s16, 1041, 109) in
-  let s18 = wr(s17, 1042, 101) in
-  let s19 = wr(s18, 1043, 61) in
-  let s20 = wr(s19, 1044, 118) in
-  let s21 = wr(s20, 1045, 114) in
-  let s22 = wr(s21, 1046, 102) in
-  let s23 = wr(s22, 1047, 48) in
-  let s24 = wr(s23, 1048, 10) in
-  let s25 = wr(s24, 1049, 75) in
-  let s26 = wr(s25, 1050, 105) in
-  let s27 = wr(s26, 1051, 110) in
-  let s28 = wr(s27, 1052, 100) in
-  let s29 = wr(s28, 1053, 61) in
-  let s30 = wr(s29, 1054, 118) in
-  let s31 = wr(s30, 1055, 114) in
-  let s32 = wr(s31, 1056, 102) in
-  let s33 = wr(s32, 1057, 10) in
-  wr(s33, 2048, 34);
+fn do_lm8(s:ints, c:int) -> ints =
+  (is_ws(c) != 0) ? s : wg(s, 600, 12);
 
-fn load_c28(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 91) in
-  let s18 = wr(s17, 1042, 78) in
-  let s19 = wr(s18, 1043, 101) in
-  let s20 = wr(s19, 1044, 116) in
-  let s21 = wr(s20, 1045, 68) in
-  let s22 = wr(s21, 1046, 101) in
-  let s23 = wr(s22, 1047, 118) in
-  let s24 = wr(s23, 1048, 93) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 75) in
-  let s27 = wr(s26, 1051, 105) in
-  let s28 = wr(s27, 1052, 110) in
-  let s29 = wr(s28, 1053, 100) in
-  let s30 = wr(s29, 1054, 61) in
-  let s31 = wr(s30, 1055, 118) in
-  let s32 = wr(s31, 1056, 114) in
-  let s33 = wr(s32, 1057, 102) in
-  let s34 = wr(s33, 1058, 10) in
-  wr(s34, 2048, 35);
+fn step_byte_body(s:ints, c:int) -> ints =
+  let lm = rg(s, 601) in
+  (lm == 0) ? do_lm0(s, c) :
+  ((lm == 1) ? s :
+  ((lm == 2) ? do_lm2(s, c) :
+  ((lm == 3) ? do_lm3(s, c) :
+  ((lm == 4) ? do_lm4(s, c) :
+  ((lm == 5) ? do_lm5(s, c) :
+  ((lm == 6) ? do_lm6(s, c) :
+  ((lm == 7) ? do_lm7(s, c) :
+  do_lm8(s, c))))))));
 
-fn load_c29(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 91) in
-  let s27 = wr(s26, 1051, 86) in
-  let s28 = wr(s27, 1052, 82) in
-  let s29 = wr(s28, 1053, 70) in
-  let s30 = wr(s29, 1054, 93) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 91) in
-  let s33 = wr(s32, 1057, 86) in
-  let s34 = wr(s33, 1058, 82) in
-  let s35 = wr(s34, 1059, 70) in
-  let s36 = wr(s35, 1060, 93) in
-  let s37 = wr(s36, 1061, 10) in
-  wr(s37, 2048, 38);
+fn step_pcr(s:ints, c:int) -> ints =
+  (c == 10) ? fin_line(wg(s, 609, 0)) : wg(s, 600, 13);
 
-fn load_c30(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 118) in
-  let s14 = wr(s13, 1038, 114) in
-  let s15 = wr(s14, 1039, 102) in
-  let s16 = wr(s15, 1040, 48) in
-  let s17 = wr(s16, 1041, 10) in
-  let s18 = wr(s17, 1042, 75) in
-  let s19 = wr(s18, 1043, 105) in
-  let s20 = wr(s19, 1044, 110) in
-  let s21 = wr(s20, 1045, 100) in
-  let s22 = wr(s21, 1046, 61) in
-  let s23 = wr(s22, 1047, 118) in
-  let s24 = wr(s23, 1048, 114) in
-  let s25 = wr(s24, 1049, 102) in
-  let s26 = wr(s25, 1050, 10) in
-  wr(s26, 2048, 27);
+fn step_norm(s:ints, c:int) -> ints =
+  (is_bad_ctl(c) != 0) ? wg(s, 600, 14) :
+  ((c == 13) ? wg(s, 609, 1) :
+  ((c == 10) ? fin_line(s) :
+  step_byte_body(s, c)));
 
-fn load_c31(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 61) in
-  let s10 = wr(s9, 1034, 118) in
-  let s11 = wr(s10, 1035, 114) in
-  let s12 = wr(s11, 1036, 102) in
-  let s13 = wr(s12, 1037, 48) in
-  let s14 = wr(s13, 1038, 10) in
-  let s15 = wr(s14, 1039, 75) in
-  let s16 = wr(s15, 1040, 105) in
-  let s17 = wr(s16, 1041, 110) in
-  let s18 = wr(s17, 1042, 100) in
-  let s19 = wr(s18, 1043, 61) in
-  let s20 = wr(s19, 1044, 118) in
-  let s21 = wr(s20, 1045, 114) in
-  let s22 = wr(s21, 1046, 102) in
-  let s23 = wr(s22, 1047, 10) in
-  wr(s23, 2048, 24);
+fn step_vrf_in(s:ints, i:int) -> ints =
+  let c = rg(s, i) in
+  let err = rg(s, 600) in
+  let pcr = rg(s, 609) in
+  (err != 0) ? s :
+  ((pcr != 0) ? step_pcr(s, c) : step_norm(s, c));
 
-fn load_c32(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 10) in
-  let s15 = wr(s14, 1039, 75) in
-  let s16 = wr(s15, 1040, 105) in
-  let s17 = wr(s16, 1041, 110) in
-  let s18 = wr(s17, 1042, 100) in
-  let s19 = wr(s18, 1043, 61) in
-  let s20 = wr(s19, 1044, 118) in
-  let s21 = wr(s20, 1045, 114) in
-  let s22 = wr(s21, 1046, 102) in
-  let s23 = wr(s22, 1047, 10) in
-  wr(s23, 2048, 24);
+fn step_vrf(s:ints, i:int, lim:int) -> ints =
+  (i >= lim) ? s : step_vrf_in(s, i);
 
-fn load_c33(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 68) in
-  let s17 = wr(s16, 1041, 101) in
-  let s18 = wr(s17, 1042, 115) in
-  let s19 = wr(s18, 1043, 99) in
-  let s20 = wr(s19, 1044, 114) in
-  let s21 = wr(s20, 1045, 105) in
-  let s22 = wr(s21, 1046, 112) in
-  let s23 = wr(s22, 1047, 116) in
-  let s24 = wr(s23, 1048, 105) in
-  let s25 = wr(s24, 1049, 111) in
-  let s26 = wr(s25, 1050, 110) in
-  let s27 = wr(s26, 1051, 61) in
-  let s28 = wr(s27, 1052, 10) in
-  wr(s28, 2048, 29);
+fn eval_vrf(s:ints, n:int) -> ints =
+  let s0 = clr_st(s) in
+  let bad_len = ((n <= 0) || (n > 240)) ? 1 : 0 in
+  let s1 = wgg(s0, 600, 99, bad_len) in
+  let s2 = (bad_len != 0) ? s1 : iterate(step_vrf, 240, s1, n) in
+  let s3 = (rg(s2, 609) != 0) ? wg(s2, 600, 15) : s2 in
+  let s4 = fin_line(s3) in
+  let ok = ((rg(s4, 600) == 0) && (rg(s4, 611) != 0) && (rg(s4, 612) != 0) &&
+            (rg(s4, 621) != 0) && (rg(s4, 622) != 0) && (rg(s4, 625) != 0) &&
+            (bad_len == 0)) ? 1 : 0 in
+  wg(s4, 7944, ok);
 
-fn load_c34(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 70) in
-  let s17 = wr(s16, 1041, 111) in
-  let s18 = wr(s17, 1042, 111) in
-  let s19 = wr(s18, 1043, 61) in
-  let s20 = wr(s19, 1044, 98) in
-  let s21 = wr(s20, 1045, 97) in
-  let s22 = wr(s21, 1046, 114) in
-  let s23 = wr(s22, 1047, 10) in
-  wr(s23, 2048, 24);
+fn rec(s:ints, want:int, n:int) -> ints =
+  let s1 = eval_vrf(s, n) in
+  let got = rg(s1, 7944) in
+  let ok = (got == want) ? 1 : 0 in
+  let idx = rg(s1, 7950) + 1 in
+  let passed = rg(s1, 7951) + ok in
+  let failed = rg(s1, 7952) + (1 - ok) in
+  let ff0 = rg(s1, 7953) in
+  let ff = ((ok == 0) && (ff0 == 0)) ? idx : ff0 in
+  wg(wg(wg(wg(s1, 7950, idx), 7951, passed), 7952, failed), 7953, ff);
 
-fn load_c35(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 84) in
-  let s17 = wr(s16, 1041, 97) in
-  let s18 = wr(s17, 1042, 98) in
-  let s19 = wr(s18, 1043, 108) in
-  let s20 = wr(s19, 1044, 101) in
-  let s21 = wr(s20, 1045, 73) in
-  let s22 = wr(s21, 1046, 100) in
-  let s23 = wr(s22, 1047, 61) in
-  let s24 = wr(s23, 1048, 49) in
-  let s25 = wr(s24, 1049, 48) in
-  let s26 = wr(s25, 1050, 10) in
-  wr(s26, 2048, 27);
+fn ld_p01(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb4(c5, 40, 49, 48, 48, 10) in
+  c6;
 
-fn load_c36(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 91) in
-  let s17 = wr(s16, 1041, 86) in
-  let s18 = wr(s17, 1042, 82) in
-  let s19 = wr(s18, 1043, 70) in
-  let s20 = wr(s19, 1044, 93) in
-  let s21 = wr(s20, 1045, 10) in
-  let s22 = wr(s21, 1046, 66) in
-  let s23 = wr(s22, 1047, 97) in
-  let s24 = wr(s23, 1048, 100) in
-  let s25 = wr(s24, 1049, 75) in
-  let s26 = wr(s25, 1050, 101) in
-  let s27 = wr(s26, 1051, 121) in
-  let s28 = wr(s27, 1052, 61) in
-  let s29 = wr(s28, 1053, 49) in
-  let s30 = wr(s29, 1054, 10) in
-  wr(s30, 2048, 31);
+fn ld_p02(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 45, 109, 103, 109, 116, 10, 75) in
+  let c4 = pb8(c3, 24, 105, 110, 100, 61, 118, 114, 102, 10) in
+  let c5 = pb8(c4, 32, 77, 84, 85, 66, 121, 116, 101, 115) in
+  let c6 = pb8(c5, 40, 61, 49, 53, 48, 48, 10, 68, 101) in
+  let c7 = pb8(c6, 48, 115, 99, 114, 105, 112, 116, 105, 111) in
+  let c8 = pb8(c7, 56, 110, 61, 109, 103, 109, 116, 45, 118) in
+  let c9 = pb8(c8, 64, 114, 102, 10, 91, 86, 82, 70, 93) in
+  let c10 = pb8(c9, 72, 10, 84, 97, 98, 108, 101, 61, 49) in
+  let c11 = pb4(c10, 80, 48, 48, 48, 10) in
+  c11;
 
-fn load_c37(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 10) in
-  let s16 = wr(s15, 1040, 91) in
-  let s17 = wr(s16, 1041, 86) in
-  let s18 = wr(s17, 1042, 82) in
-  let s19 = wr(s18, 1043, 70) in
-  let s20 = wr(s19, 1044, 93) in
-  let s21 = wr(s20, 1045, 10) in
-  let s22 = wr(s21, 1046, 77) in
-  let s23 = wr(s22, 1047, 84) in
-  let s24 = wr(s23, 1048, 85) in
-  let s25 = wr(s24, 1049, 66) in
-  let s26 = wr(s25, 1050, 121) in
-  let s27 = wr(s26, 1051, 116) in
-  let s28 = wr(s27, 1052, 101) in
-  let s29 = wr(s28, 1053, 115) in
-  let s30 = wr(s29, 1054, 61) in
-  let s31 = wr(s30, 1055, 49) in
-  let s32 = wr(s31, 1056, 53) in
-  let s33 = wr(s32, 1057, 48) in
-  let s34 = wr(s33, 1058, 48) in
-  let s35 = wr(s34, 1059, 10) in
-  wr(s35, 2048, 36);
+fn ld_p03(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 13, 10, 78, 97, 109, 101, 61, 118) in
+  let c3 = pb8(c2, 16, 114, 102, 48, 13, 10, 75, 105, 110) in
+  let c4 = pb8(c3, 24, 100, 61, 118, 114, 102, 13, 10, 91) in
+  let c5 = pb8(c4, 32, 86, 82, 70, 93, 13, 10, 84, 97) in
+  let c6 = pb7(c5, 40, 98, 108, 101, 61, 49, 13, 10) in
+  c6;
 
-fn load_c38(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 78) in
-  let s18 = wr(s17, 1042, 97) in
-  let s19 = wr(s18, 1043, 109) in
-  let s20 = wr(s19, 1044, 101) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 50) in
-  let s24 = wr(s23, 1048, 10) in
-  let s25 = wr(s24, 1049, 75) in
-  let s26 = wr(s25, 1050, 105) in
-  let s27 = wr(s26, 1051, 110) in
-  let s28 = wr(s27, 1052, 100) in
-  let s29 = wr(s28, 1053, 61) in
-  let s30 = wr(s29, 1054, 118) in
-  let s31 = wr(s30, 1055, 114) in
-  let s32 = wr(s31, 1056, 102) in
-  let s33 = wr(s32, 1057, 10) in
-  wr(s33, 2048, 34);
+fn ld_p04(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb2(c5, 40, 52, 50) in
+  c6;
 
-fn load_c39(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 91) in
-  let s27 = wr(s26, 1051, 86) in
-  let s28 = wr(s27, 1052, 82) in
-  let s29 = wr(s28, 1053, 70) in
-  let s30 = wr(s29, 1054, 93) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 84) in
-  let s33 = wr(s32, 1057, 97) in
-  let s34 = wr(s33, 1058, 98) in
-  let s35 = wr(s34, 1059, 108) in
-  let s36 = wr(s35, 1060, 101) in
-  let s37 = wr(s36, 1061, 73) in
-  let s38 = wr(s37, 1062, 100) in
-  let s39 = wr(s38, 1063, 61) in
-  let s40 = wr(s39, 1064, 49) in
-  let s41 = wr(s40, 1065, 10) in
-  let s42 = wr(s41, 1066, 84) in
-  let s43 = wr(s42, 1067, 97) in
-  let s44 = wr(s43, 1068, 98) in
-  let s45 = wr(s44, 1069, 108) in
-  let s46 = wr(s45, 1070, 101) in
-  let s47 = wr(s46, 1071, 73) in
-  let s48 = wr(s47, 1072, 100) in
-  let s49 = wr(s48, 1073, 61) in
-  let s50 = wr(s49, 1074, 50) in
-  let s51 = wr(s50, 1075, 10) in
-  wr(s51, 2048, 52);
+fn ld_p05(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 35, 32, 86, 82, 70, 32, 100, 101) in
+  let c2 = pb8(c1, 8, 118, 105, 99, 101, 10, 10, 91, 78) in
+  let c3 = pb8(c2, 16, 101, 116, 68, 101, 118, 93, 10, 78) in
+  let c4 = pb8(c3, 24, 97, 109, 101, 61, 118, 114, 102, 48) in
+  let c5 = pb8(c4, 32, 10, 75, 105, 110, 100, 61, 118, 114) in
+  let c6 = pb8(c5, 40, 102, 10, 91, 86, 82, 70, 93, 10) in
+  let c7 = pb8(c6, 48, 35, 32, 114, 111, 117, 116, 105, 110) in
+  let c8 = pb8(c7, 56, 103, 32, 116, 97, 98, 108, 101, 10) in
+  let c9 = pb8(c8, 64, 84, 97, 98, 108, 101, 61, 50, 48) in
+  let c10 = pb2(c9, 72, 48, 10) in
+  c10;
 
-fn load_c40(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 98) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 105) in
-  let s25 = wr(s24, 1049, 100) in
-  let s26 = wr(s25, 1050, 103) in
-  let s27 = wr(s26, 1051, 101) in
-  let s28 = wr(s27, 1052, 10) in
-  wr(s28, 2048, 29);
+fn ld_p06(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 59, 32, 115, 101, 109, 105, 99, 111) in
+  let c2 = pb8(c1, 8, 108, 111, 110, 32, 99, 111, 109, 109) in
+  let c3 = pb8(c2, 16, 101, 110, 116, 10, 91, 78, 101, 116) in
+  let c4 = pb8(c3, 24, 68, 101, 118, 93, 10, 78, 97, 109) in
+  let c5 = pb8(c4, 32, 101, 61, 118, 114, 102, 48, 10, 75) in
+  let c6 = pb8(c5, 40, 105, 110, 100, 61, 118, 114, 102, 10) in
+  let c7 = pb8(c6, 48, 59, 32, 116, 97, 98, 108, 101, 10) in
+  let c8 = pb8(c7, 56, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c9 = pb8(c8, 64, 98, 108, 101, 61, 51, 48, 48, 10) in
+  c9;
 
-fn load_c41(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 114) in
-  let s16 = wr(s15, 1040, 102) in
-  let s17 = wr(s16, 1041, 48) in
-  let s18 = wr(s17, 1042, 49) in
-  let s19 = wr(s18, 1043, 50) in
-  let s20 = wr(s19, 1044, 51) in
-  let s21 = wr(s20, 1045, 52) in
-  let s22 = wr(s21, 1046, 53) in
-  let s23 = wr(s22, 1047, 54) in
-  let s24 = wr(s23, 1048, 55) in
-  let s25 = wr(s24, 1049, 56) in
-  let s26 = wr(s25, 1050, 57) in
-  let s27 = wr(s26, 1051, 48) in
-  let s28 = wr(s27, 1052, 49) in
-  let s29 = wr(s28, 1053, 50) in
-  let s30 = wr(s29, 1054, 10) in
-  let s31 = wr(s30, 1055, 75) in
-  let s32 = wr(s31, 1056, 105) in
-  let s33 = wr(s32, 1057, 110) in
-  let s34 = wr(s33, 1058, 100) in
-  let s35 = wr(s34, 1059, 61) in
-  let s36 = wr(s35, 1060, 118) in
-  let s37 = wr(s36, 1061, 114) in
-  let s38 = wr(s37, 1062, 102) in
-  let s39 = wr(s38, 1063, 10) in
-  wr(s39, 2048, 40);
+fn ld_p07(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 32, 61, 32) in
+  let c3 = pb8(c2, 16, 118, 114, 102, 48, 32, 32, 10, 75) in
+  let c4 = pb8(c3, 24, 105, 110, 100, 9, 61, 9, 118, 114) in
+  let c5 = pb8(c4, 32, 102, 9, 10, 77, 84, 85, 66, 121) in
+  let c6 = pb8(c5, 40, 116, 101, 115, 32, 61, 32, 49, 52) in
+  let c7 = pb8(c6, 48, 48, 48, 32, 10, 91, 86, 82, 70) in
+  let c8 = pb8(c7, 56, 93, 10, 84, 97, 98, 108, 101, 32) in
+  let c9 = pb7(c8, 64, 61, 32, 53, 48, 48, 32, 10) in
+  c9;
 
-fn load_c42(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 98) in
-  let s15 = wr(s14, 1039, 97) in
-  let s16 = wr(s15, 1040, 100) in
-  let s17 = wr(s16, 1041, 47) in
-  let s18 = wr(s17, 1042, 110) in
-  let s19 = wr(s18, 1043, 97) in
-  let s20 = wr(s19, 1044, 109) in
-  let s21 = wr(s20, 1045, 101) in
-  let s22 = wr(s21, 1046, 10) in
-  let s23 = wr(s22, 1047, 75) in
-  let s24 = wr(s23, 1048, 105) in
-  let s25 = wr(s24, 1049, 110) in
-  let s26 = wr(s25, 1050, 100) in
-  let s27 = wr(s26, 1051, 61) in
-  let s28 = wr(s27, 1052, 118) in
-  let s29 = wr(s28, 1053, 114) in
-  let s30 = wr(s29, 1054, 102) in
-  let s31 = wr(s30, 1055, 10) in
-  wr(s31, 2048, 32);
+fn ld_p08(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 32, 32, 91, 78, 101, 116, 68, 101) in
+  let c2 = pb8(c1, 8, 118, 93, 32, 32, 10, 9, 78, 97) in
+  let c3 = pb8(c2, 16, 109, 101, 61, 118, 114, 102, 48, 10) in
+  let c4 = pb8(c3, 24, 32, 32, 75, 105, 110, 100, 61, 118) in
+  let c5 = pb8(c4, 32, 114, 102, 10, 32, 32, 91, 86, 82) in
+  let c6 = pb8(c5, 40, 70, 93, 32, 32, 10, 9, 84, 97) in
+  let c7 = pb7(c6, 48, 98, 108, 101, 61, 49, 48, 10) in
+  c7;
 
-fn load_c43(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 77) in
-  let s27 = wr(s26, 1051, 84) in
-  let s28 = wr(s27, 1052, 85) in
-  let s29 = wr(s28, 1053, 66) in
-  let s30 = wr(s29, 1054, 121) in
-  let s31 = wr(s30, 1055, 116) in
-  let s32 = wr(s31, 1056, 101) in
-  let s33 = wr(s32, 1057, 115) in
-  let s34 = wr(s33, 1058, 61) in
-  let s35 = wr(s34, 1059, 54) in
-  let s36 = wr(s35, 1060, 55) in
-  let s37 = wr(s36, 1061, 10) in
-  wr(s37, 2048, 38);
+fn ld_p09(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 77, 84, 85, 66) in
+  let c5 = pb8(c4, 32, 121, 116, 101, 115, 61, 54, 56, 10) in
+  let c6 = pb8(c5, 40, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c7 = pb6(c6, 48, 98, 108, 101, 61, 49, 10) in
+  c7;
 
-fn load_c44(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 77) in
-  let s27 = wr(s26, 1051, 84) in
-  let s28 = wr(s27, 1052, 85) in
-  let s29 = wr(s28, 1053, 66) in
-  let s30 = wr(s29, 1054, 121) in
-  let s31 = wr(s30, 1055, 116) in
-  let s32 = wr(s31, 1056, 101) in
-  let s33 = wr(s32, 1057, 115) in
-  let s34 = wr(s33, 1058, 61) in
-  let s35 = wr(s34, 1059, 54) in
-  let s36 = wr(s35, 1060, 53) in
-  let s37 = wr(s36, 1061, 53) in
-  let s38 = wr(s37, 1062, 51) in
-  let s39 = wr(s38, 1063, 54) in
-  let s40 = wr(s39, 1064, 10) in
-  wr(s40, 2048, 41);
+fn ld_p10(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 77, 84, 85, 66) in
+  let c5 = pb8(c4, 32, 121, 116, 101, 115, 61, 54, 53, 53) in
+  let c6 = pb8(c5, 40, 51, 53, 10, 91, 86, 82, 70, 93) in
+  let c7 = pb8(c6, 48, 10, 84, 97, 98, 108, 101, 61, 49) in
+  let c8 = pb1(c7, 56, 10) in
+  c8;
 
-fn load_c45(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 91) in
-  let s27 = wr(s26, 1051, 86) in
-  let s28 = wr(s27, 1052, 82) in
-  let s29 = wr(s28, 1053, 70) in
-  let s30 = wr(s29, 1054, 93) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 84) in
-  let s33 = wr(s32, 1057, 97) in
-  let s34 = wr(s33, 1058, 98) in
-  let s35 = wr(s34, 1059, 108) in
-  let s36 = wr(s35, 1060, 101) in
-  let s37 = wr(s36, 1061, 73) in
-  let s38 = wr(s37, 1062, 100) in
-  let s39 = wr(s38, 1063, 61) in
-  let s40 = wr(s39, 1064, 48) in
-  let s41 = wr(s40, 1065, 10) in
-  wr(s41, 2048, 42);
+fn ld_p11(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 77, 84, 85, 66) in
+  let c5 = pb8(c4, 32, 121, 116, 101, 115, 61, 57, 48, 48) in
+  let c6 = pb8(c5, 40, 48, 10, 91, 86, 82, 70, 93, 10) in
+  let c7 = pb8(c6, 48, 84, 97, 98, 108, 101, 61, 49, 48) in
+  let c8 = pb2(c7, 56, 48, 10) in
+  c8;
 
-fn load_c46(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 78) in
-  let s2 = wr(s1, 1026, 101) in
-  let s3 = wr(s2, 1027, 116) in
-  let s4 = wr(s3, 1028, 68) in
-  let s5 = wr(s4, 1029, 101) in
-  let s6 = wr(s5, 1030, 118) in
-  let s7 = wr(s6, 1031, 93) in
-  let s8 = wr(s7, 1032, 10) in
-  let s9 = wr(s8, 1033, 78) in
-  let s10 = wr(s9, 1034, 97) in
-  let s11 = wr(s10, 1035, 109) in
-  let s12 = wr(s11, 1036, 101) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 118) in
-  let s15 = wr(s14, 1039, 49) in
-  let s16 = wr(s15, 1040, 10) in
-  let s17 = wr(s16, 1041, 75) in
-  let s18 = wr(s17, 1042, 105) in
-  let s19 = wr(s18, 1043, 110) in
-  let s20 = wr(s19, 1044, 100) in
-  let s21 = wr(s20, 1045, 61) in
-  let s22 = wr(s21, 1046, 118) in
-  let s23 = wr(s22, 1047, 114) in
-  let s24 = wr(s23, 1048, 102) in
-  let s25 = wr(s24, 1049, 10) in
-  let s26 = wr(s25, 1050, 91) in
-  let s27 = wr(s26, 1051, 86) in
-  let s28 = wr(s27, 1052, 82) in
-  let s29 = wr(s28, 1053, 70) in
-  let s30 = wr(s29, 1054, 93) in
-  let s31 = wr(s30, 1055, 10) in
-  let s32 = wr(s31, 1056, 84) in
-  let s33 = wr(s32, 1057, 97) in
-  let s34 = wr(s33, 1058, 98) in
-  let s35 = wr(s34, 1059, 108) in
-  let s36 = wr(s35, 1060, 101) in
-  let s37 = wr(s36, 1061, 73) in
-  let s38 = wr(s37, 1062, 100) in
-  let s39 = wr(s38, 1063, 61) in
-  let s40 = wr(s39, 1064, 50) in
-  let s41 = wr(s40, 1065, 49) in
-  let s42 = wr(s41, 1066, 52) in
-  let s43 = wr(s42, 1067, 55) in
-  let s44 = wr(s43, 1068, 52) in
-  let s45 = wr(s44, 1069, 56) in
-  let s46 = wr(s45, 1070, 51) in
-  let s47 = wr(s46, 1071, 54) in
-  let s48 = wr(s47, 1072, 52) in
-  let s49 = wr(s48, 1073, 56) in
-  let s50 = wr(s49, 1074, 10) in
-  wr(s50, 2048, 51);
+fn ld_p12(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 10) in
+  let c3 = pb8(c2, 16, 75, 105, 110, 100, 61, 118, 114, 102) in
+  let c4 = pb8(c3, 24, 10, 91, 86, 82, 70, 93, 10, 84) in
+  let c5 = pb7(c4, 32, 97, 98, 108, 101, 61, 49, 10) in
+  c5;
 
-fn load_c47(s:ints, u:int) -> ints =
-  let s0 = wr(s, 1024, 91) in
-  let s1 = wr(s0, 1025, 86) in
-  let s2 = wr(s1, 1026, 82) in
-  let s3 = wr(s2, 1027, 70) in
-  let s4 = wr(s3, 1028, 93) in
-  let s5 = wr(s4, 1029, 10) in
-  let s6 = wr(s5, 1030, 84) in
-  let s7 = wr(s6, 1031, 97) in
-  let s8 = wr(s7, 1032, 98) in
-  let s9 = wr(s8, 1033, 108) in
-  let s10 = wr(s9, 1034, 101) in
-  let s11 = wr(s10, 1035, 73) in
-  let s12 = wr(s11, 1036, 100) in
-  let s13 = wr(s12, 1037, 61) in
-  let s14 = wr(s13, 1038, 49) in
-  let s15 = wr(s14, 1039, 48) in
-  let s16 = wr(s15, 1040, 10) in
-  wr(s16, 2048, 17);
+fn ld_p13(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 49, 50, 51, 52, 53, 54) in
+  let c4 = pb8(c3, 24, 55, 56, 57, 48, 49, 10, 75, 105) in
+  let c5 = pb8(c4, 32, 110, 100, 61, 118, 114, 102, 10, 91) in
+  let c6 = pb8(c5, 40, 86, 82, 70, 93, 10, 84, 97, 98) in
+  let c7 = pb5(c6, 48, 108, 101, 61, 49, 10) in
+  c7;
 
-fn finalize(s:ints) -> ints =
-  let p = rd(s, 2073) in
-  let t = rd(s, 2074) in
-  let ok = (p == t && t > 0) ? 1 : 0 in
-  let err = (ok == 1) ? 0 : (t - p) in
-  wr(wr(wr(wr(wr(s, 0, 1448232497), 1, p), 2, t), 3, ok), 4, err);
+fn ld_p14(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 45, 98, 108, 117, 101, 95, 48) in
+  let c4 = pb8(c3, 24, 46, 49, 10, 75, 105, 110, 100, 61) in
+  let c5 = pb8(c4, 32, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c6 = pb8(c5, 40, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c7 = pb4(c6, 48, 49, 48, 48, 10) in
+  c7;
+
+fn ld_p15(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 52, 50, 57, 52, 57, 54, 55, 50) in
+  let c7 = pb3(c6, 48, 57, 53, 10) in
+  c7;
+
+fn ld_p16(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 52, 50, 57, 52, 57, 54, 55, 50) in
+  let c7 = pb3(c6, 48, 57, 52, 10) in
+  c7;
+
+fn ld_p17(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 57, 57, 57, 57, 57, 57, 57, 57) in
+  let c7 = pb2(c6, 48, 57, 10) in
+  c7;
+
+fn ld_p18(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 49, 48, 48, 48, 48, 48, 48, 48) in
+  let c7 = pb3(c6, 48, 48, 48, 10) in
+  c7;
+
+fn ld_p19(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c2 = pb8(c1, 8, 98, 108, 101, 61, 55, 55, 10, 91) in
+  let c3 = pb8(c2, 16, 78, 101, 116, 68, 101, 118, 93, 10) in
+  let c4 = pb8(c3, 24, 78, 97, 109, 101, 61, 118, 114, 102) in
+  let c5 = pb8(c4, 32, 48, 10, 75, 105, 110, 100, 61, 118) in
+  let c6 = pb3(c5, 40, 114, 102, 10) in
+  c6;
+
+fn ld_p20(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 68, 101, 115, 99, 114, 105, 112) in
+  let c3 = pb8(c2, 16, 116, 105, 111, 110, 61, 112, 114, 111) in
+  let c4 = pb8(c3, 24, 100, 10, 77, 84, 85, 66, 121, 116) in
+  let c5 = pb8(c4, 32, 101, 115, 61, 49, 53, 48, 48, 10) in
+  let c6 = pb8(c5, 40, 75, 105, 110, 100, 61, 118, 114, 102) in
+  let c7 = pb8(c6, 48, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c8 = pb8(c7, 56, 102, 48, 10, 91, 86, 82, 70, 93) in
+  let c9 = pb8(c8, 64, 10, 84, 97, 98, 108, 101, 61, 56) in
+  let c10 = pb2(c9, 72, 56, 10) in
+  c10;
+
+fn ld_p21(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb4(c5, 40, 50, 53, 52, 10) in
+  c6;
+
+fn ld_p22(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb4(c5, 40, 50, 53, 53, 10) in
+  c6;
+
+fn ld_p23(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 51, 48, 48, 48, 48, 48, 48, 48) in
+  let c7 = pb3(c6, 48, 48, 48, 10) in
+  c7;
+
+fn ld_n01(s:ints) -> ints =
+  clr_in(s);
+
+fn ld_n02(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 49, 10, 35, 97, 97, 97, 97, 97) in
+  let c7 = pb8(c6, 48, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c8 = pb8(c7, 56, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c9 = pb8(c8, 64, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c10 = pb8(c9, 72, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c11 = pb8(c10, 80, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c12 = pb8(c11, 88, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c13 = pb8(c12, 96, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c14 = pb8(c13, 104, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c15 = pb8(c14, 112, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c16 = pb8(c15, 120, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c17 = pb8(c16, 128, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c18 = pb8(c17, 136, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c19 = pb8(c18, 144, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c20 = pb8(c19, 152, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c21 = pb8(c20, 160, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c22 = pb8(c21, 168, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c23 = pb8(c22, 176, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c24 = pb8(c23, 184, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c25 = pb8(c24, 192, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c26 = pb8(c25, 200, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c27 = pb8(c26, 208, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c28 = pb8(c27, 216, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c29 = pb8(c28, 224, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c30 = pb8(c29, 232, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c31 = pb8(c30, 240, 97, 97, 97, 97, 97, 97, 97, 97) in
+  let c32 = pb1(c31, 248, 10) in
+  c32;
+
+fn ld_n03(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c2 = pb8(c1, 8, 98, 108, 101, 61, 49, 48, 48, 10) in
+  c2;
+
+fn ld_n04(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb4(c3, 24, 118, 114, 102, 10) in
+  c4;
+
+fn ld_n05(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb2(c4, 32, 93, 10) in
+  c5;
+
+fn ld_n06(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 91, 86, 82, 70, 93) in
+  let c4 = pb8(c3, 24, 10, 84, 97, 98, 108, 101, 61, 49) in
+  let c5 = pb3(c4, 32, 48, 48, 10) in
+  c5;
+
+fn ld_n07(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 75, 105, 110, 100, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 10, 91, 86, 82, 70, 93, 10) in
+  let c4 = pb8(c3, 24, 84, 97, 98, 108, 101, 61, 49, 48) in
+  let c5 = pb2(c4, 32, 48, 10) in
+  c5;
+
+fn ld_n08(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 98, 114, 105, 100, 103, 101, 10, 91) in
+  let c5 = pb8(c4, 32, 86, 82, 70, 93, 10, 84, 97, 98) in
+  let c6 = pb7(c5, 40, 108, 101, 61, 49, 48, 48, 10) in
+  c6;
+
+fn ld_n09(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 86, 82, 70, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb4(c5, 40, 49, 48, 48, 10) in
+  c6;
+
+fn ld_n10(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 66, 114, 105, 100, 103, 101, 93) in
+  let c2 = pb8(c1, 8, 10, 72, 101, 108, 108, 111, 84, 105) in
+  let c3 = pb8(c2, 16, 109, 101, 83, 101, 99, 61, 50, 10) in
+  c3;
+
+fn ld_n11(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 10) in
+  let c2 = pb8(c1, 8, 78, 97, 109, 101, 61, 118, 114, 102) in
+  let c3 = pb8(c2, 16, 48, 10, 75, 105, 110, 100, 61, 118) in
+  let c4 = pb8(c3, 24, 114, 102, 10, 91, 86, 82, 70, 93) in
+  let c5 = pb8(c4, 32, 10, 84, 97, 98, 108, 101, 61, 49) in
+  let c6 = pb3(c5, 40, 48, 48, 10) in
+  c6;
+
+fn ld_n12(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 78, 101, 116) in
+  let c5 = pb8(c4, 32, 68, 101, 118, 93, 10, 78, 97, 109) in
+  let c6 = pb8(c5, 40, 101, 61, 118, 114, 102, 49, 10, 75) in
+  let c7 = pb8(c6, 48, 105, 110, 100, 61, 118, 114, 102, 10) in
+  let c8 = pb8(c7, 56, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c9 = pb8(c8, 64, 98, 108, 101, 61, 49, 48, 48, 10) in
+  c9;
+
+fn ld_n13(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 49, 10, 91, 86, 82, 70, 93, 10) in
+  let c7 = pb8(c6, 48, 84, 97, 98, 108, 101, 61, 50, 10) in
+  c7;
+
+fn ld_n14(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 32, 101, 120, 116, 114, 97, 10, 78) in
+  let c3 = pb8(c2, 16, 97, 109, 101, 61, 118, 114, 102, 48) in
+  let c4 = pb8(c3, 24, 10, 75, 105, 110, 100, 61, 118, 114) in
+  let c5 = pb8(c4, 32, 102, 10, 91, 86, 82, 70, 93, 10) in
+  let c6 = pb8(c5, 40, 84, 97, 98, 108, 101, 61, 49, 10) in
+  c6;
+
+fn ld_n15(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 78, 97, 109, 101, 61, 118, 114, 102) in
+  let c2 = pb8(c1, 8, 48, 10, 91, 78, 101, 116, 68, 101) in
+  let c3 = pb8(c2, 16, 118, 93, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb2(c5, 40, 49, 10) in
+  c6;
+
+fn ld_n16(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb2(c5, 40, 48, 10) in
+  c6;
+
+fn ld_n17(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 52, 50, 57, 52, 57, 54, 55, 50) in
+  let c7 = pb3(c6, 48, 57, 54, 10) in
+  c7;
+
+fn ld_n18(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb8(c5, 40, 57, 57, 57, 57, 57, 57, 57, 57) in
+  let c7 = pb4(c6, 48, 57, 57, 57, 10) in
+  c7;
+
+fn ld_n19(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb4(c5, 40, 97, 98, 99, 10) in
+  c6;
+
+fn ld_n20(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 49, 50, 51, 52, 53, 54) in
+  let c4 = pb8(c3, 24, 55, 56, 57, 48, 49, 50, 10, 75) in
+  let c5 = pb8(c4, 32, 105, 110, 100, 61, 118, 114, 102, 10) in
+  let c6 = pb8(c5, 40, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c7 = pb6(c6, 48, 98, 108, 101, 61, 49, 10) in
+  c7;
+
+fn ld_n21(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 77, 84, 85, 66) in
+  let c5 = pb8(c4, 32, 121, 116, 101, 115, 61, 54, 55, 10) in
+  let c6 = pb8(c5, 40, 91, 86, 82, 70, 93, 10, 84, 97) in
+  let c7 = pb6(c6, 48, 98, 108, 101, 61, 49, 10) in
+  c7;
+
+fn ld_n22(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 13, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 48, 10, 75, 105, 110, 100, 61) in
+  let c4 = pb8(c3, 24, 118, 114, 102, 10, 91, 86, 82, 70) in
+  let c5 = pb8(c4, 32, 93, 10, 84, 97, 98, 108, 101, 61) in
+  let c6 = pb2(c5, 40, 49, 10) in
+  c6;
+
+fn ld_n23(s:ints) -> ints =
+  let s0 = clr_in(s) in
+  let c1 = pb8(s0, 0, 91, 78, 101, 116, 68, 101, 118, 93) in
+  let c2 = pb8(c1, 8, 10, 78, 97, 109, 101, 61, 118, 114) in
+  let c3 = pb8(c2, 16, 102, 1, 48, 10, 75, 105, 110, 100) in
+  let c4 = pb8(c3, 24, 61, 118, 114, 102, 10, 91, 86, 82) in
+  let c5 = pb8(c4, 32, 70, 93, 10, 84, 97, 98, 108, 101) in
+  let c6 = pb3(c5, 40, 61, 49, 10) in
+  c6;
+
+fn run_pos(s:ints) -> ints =
+  let r1 = rec(ld_p01(s), 1, 44) in
+  let r2 = rec(ld_p02(r1), 1, 84) in
+  let r3 = rec(ld_p03(r2), 1, 47) in
+  let r4 = rec(ld_p04(r3), 1, 42) in
+  let r5 = rec(ld_p05(r4), 1, 74) in
+  let r6 = rec(ld_p06(r5), 1, 72) in
+  let r7 = rec(ld_p07(r6), 1, 71) in
+  let r8 = rec(ld_p08(r7), 1, 55) in
+  let r9 = rec(ld_p09(r8), 1, 54) in
+  let r10 = rec(ld_p10(r9), 1, 57) in
+  let r11 = rec(ld_p11(r10), 1, 58) in
+  let r12 = rec(ld_p12(r11), 1, 39) in
+  let r13 = rec(ld_p13(r12), 1, 53) in
+  let r14 = rec(ld_p14(r13), 1, 52) in
+  let r15 = rec(ld_p15(r14), 1, 51) in
+  let r16 = rec(ld_p16(r15), 1, 51) in
+  let r17 = rec(ld_p17(r16), 1, 50) in
+  let r18 = rec(ld_p18(r17), 1, 51) in
+  let r19 = rec(ld_p19(r18), 1, 43) in
+  let r20 = rec(ld_p20(r19), 1, 74) in
+  let r21 = rec(ld_p21(r20), 1, 44) in
+  let r22 = rec(ld_p22(r21), 1, 44) in
+  let r23 = rec(ld_p23(r22), 1, 51) in
+  r23;
+
+fn run_neg(s:ints) -> ints =
+  let r1 = rec(ld_n01(s), 0, 0) in
+  let r2 = rec(ld_n02(r1), 0, 249) in
+  let r3 = rec(ld_n03(r2), 0, 16) in
+  let r4 = rec(ld_n04(r3), 0, 28) in
+  let r5 = rec(ld_n05(r4), 0, 34) in
+  let r6 = rec(ld_n06(r5), 0, 35) in
+  let r7 = rec(ld_n07(r6), 0, 34) in
+  let r8 = rec(ld_n08(r7), 0, 47) in
+  let r9 = rec(ld_n09(r8), 0, 44) in
+  let r10 = rec(ld_n10(r9), 0, 24) in
+  let r11 = rec(ld_n11(r10), 0, 43) in
+  let r12 = rec(ld_n12(r11), 0, 72) in
+  let r13 = rec(ld_n13(r12), 0, 56) in
+  let r14 = rec(ld_n14(r13), 0, 48) in
+  let r15 = rec(ld_n15(r14), 0, 42) in
+  let r16 = rec(ld_n16(r15), 0, 42) in
+  let r17 = rec(ld_n17(r16), 0, 51) in
+  let r18 = rec(ld_n18(r17), 0, 52) in
+  let r19 = rec(ld_n19(r18), 0, 44) in
+  let r20 = rec(ld_n20(r19), 0, 54) in
+  let r21 = rec(ld_n21(r20), 0, 54) in
+  let r22 = rec(ld_n22(r21), 0, 42) in
+  let r23 = rec(ld_n23(r22), 0, 43) in
+  r23;
 
 fn main(s:ints) -> ints =
-  let s0 = wr(wr(s, 2073, 0), 2074, 0) in
-  let t0 = run_case(load_c0(s0, 0), 0, 0) in
-  let t1 = run_case(load_c1(t0, 0), 1, 0) in
-  let t2 = run_case(load_c2(t1, 0), 2, 0) in
-  let t3 = run_case(load_c3(t2, 0), 3, 0) in
-  let t4 = run_case(load_c4(t3, 0), 4, 0) in
-  let t5 = run_case(load_c5(t4, 0), 5, 0) in
-  let t6 = run_case(load_c6(t5, 0), 6, 0) in
-  let t7 = run_case(load_c7(t6, 0), 7, 0) in
-  let t8 = run_case(load_c8(t7, 0), 8, 0) in
-  let t9 = run_case(load_c9(t8, 0), 9, 0) in
-  let t10 = run_case(load_c10(t9, 0), 10, 0) in
-  let t11 = run_case(load_c11(t10, 0), 11, 0) in
-  let t12 = run_case(load_c12(t11, 0), 12, 0) in
-  let t13 = run_case(load_c13(t12, 0), 13, 0) in
-  let t14 = run_case(load_c14(t13, 0), 14, 0) in
-  let t15 = run_case(load_c15(t14, 0), 15, 0) in
-  let t16 = run_case(load_c16(t15, 0), 16, 0) in
-  let t17 = run_case(load_c17(t16, 0), 17, 0) in
-  let t18 = run_case(load_c18(t17, 0), 18, 1) in
-  let t19 = run_case(load_c19(t18, 0), 19, 2) in
-  let t20 = run_case(load_c20(t19, 0), 20, 3) in
-  let t21 = run_case(load_c21(t20, 0), 21, 3) in
-  let t22 = run_case(load_c22(t21, 0), 22, 3) in
-  let t23 = run_case(load_c23(t22, 0), 23, 3) in
-  let t24 = run_case(load_c24(t23, 0), 24, 5) in
-  let t25 = run_case(load_c25(t24, 0), 25, 5) in
-  let t26 = run_case(load_c26(t25, 0), 26, 5) in
-  let t27 = run_case(load_c27(t26, 0), 27, 5) in
-  let t28 = run_case(load_c28(t27, 0), 28, 6) in
-  let t29 = run_case(load_c29(t28, 0), 29, 6) in
-  let t30 = run_case(load_c30(t29, 0), 30, 9) in
-  let t31 = run_case(load_c31(t30, 0), 31, 9) in
-  let t32 = run_case(load_c32(t31, 0), 32, 10) in
-  let t33 = run_case(load_c33(t32, 0), 33, 10) in
-  let t34 = run_case(load_c34(t33, 0), 34, 7) in
-  let t35 = run_case(load_c35(t34, 0), 35, 7) in
-  let t36 = run_case(load_c36(t35, 0), 36, 7) in
-  let t37 = run_case(load_c37(t36, 0), 37, 7) in
-  let t38 = run_case(load_c38(t37, 0), 38, 8) in
-  let t39 = run_case(load_c39(t38, 0), 39, 8) in
-  let t40 = run_case(load_c40(t39, 0), 40, 11) in
-  let t41 = run_case(load_c41(t40, 0), 41, 11) in
-  let t42 = run_case(load_c42(t41, 0), 42, 11) in
-  let t43 = run_case(load_c43(t42, 0), 43, 11) in
-  let t44 = run_case(load_c44(t43, 0), 44, 11) in
-  let t45 = run_case(load_c45(t44, 0), 45, 11) in
-  let t46 = run_case(load_c46(t45, 0), 46, 11) in
-  let t47 = run_case(load_c47(t46, 0), 47, 4) in
-  finalize(t47);
+  let s0 = wg(wg(wg(wg(s, 7950, 0), 7951, 0), 7952, 0), 7953, 0) in
+  let s1 = run_pos(s0) in
+  let s2 = run_neg(s1) in
+  let passed = rg(s2, 7951) in
+  let failed = rg(s2, 7952) in
+  let ff = rg(s2, 7953) in
+  let total = 46 in
+  let all_ok = ((failed == 0) && (passed == total)) ? 1 : 0 in
+  wg(wg(wg(wg(wg(wg(wg(wg(s2, 7936, all_ok), 7937, passed), 7938, total), 7939, failed), 7940, ff), 7941, 1), 7942, 1), 7943, 1448232497);
