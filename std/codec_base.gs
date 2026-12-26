@@ -278,7 +278,7 @@ fn b58_len_ok(n: int) -> int =
 
 // === begin std/base64-url.gs ===
 // Canonical GS Standard Library: std/base64-url (ABI v1)
-// Scalar contract facade matching selfhost-pure-gs/subsystems/base64-url/base64_url.gs (RFC 4648).
+// Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 4648).
 import std/hdr_status
 import std/binary
 

@@ -1,7 +1,7 @@
 // Pure-GS Production Tender Frame-ABI v1 Persistent Session Worker (zero-libc)
 // Reuses canonical, UNCHANGED std/session_loop.gs for apps/pure-gs/tender/main.gs (6q).
 //
-// Wire contract (exact parity with examples/zero-copy-frame-abi/tender_frame_wrapper.gs):
+// Wire contract (exact parity with examples/zero-copy-frame-abi/frame_wrappers_bundle.gs):
 //   Request : <II> header (slot_count=16, flags=0) + 64-byte payload (16 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with tender_frame_decide_scalar)
 

@@ -577,7 +577,7 @@ fn std_totp_verify_window(
 
 // === begin std/x25519.gs ===
 // Canonical GS Standard Library: std/x25519 (ABI v1)
-// Scalar contract facade matching selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs (RFC 7748).
+// Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 7748).
 import std/hdr_status
 import std/sha256
 

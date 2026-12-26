@@ -1,7 +1,7 @@
 // Pure-GS Production Slteshka Frame-ABI v1 Persistent Session Worker (zero-libc)
 // Reuses canonical, UNCHANGED std/session_loop.gs for apps/pure-gs/slteshka/main.gs (15q).
 //
-// Wire contract (exact parity with examples/zero-copy-frame-abi/slteshka_frame_wrapper.gs):
+// Wire contract (exact parity with examples/zero-copy-frame-abi/frame_wrappers_bundle.gs):
 //   Request : <II> header (slot_count=34, flags=0) + 136-byte payload (34 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with slteshka_frame_decide_scalar)
 

@@ -5,7 +5,7 @@
 // Composed at build time with:
 //   std/session_loop.gs + std/math.gs + apps/pure-gs/ledger/main.gs (no imports) + this file
 //
-// Wire contract (exact parity with examples/zero-copy-frame-abi/ledger_frame_wrapper.gs):
+// Wire contract (exact parity with examples/zero-copy-frame-abi/frame_wrappers_bundle.gs):
 //   Request : <II> header (slot_count=34, flags=0) + 136-byte payload (34 x i32 LE):
 //             [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(30),
 //             [4..33]=15 logical 64-bit fields encoded as 30 i32 (lo, hi) pairs

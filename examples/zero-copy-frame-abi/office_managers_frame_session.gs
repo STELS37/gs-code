@@ -1,7 +1,7 @@
 // Pure-GS Production Office Managers OS Frame-ABI v1 Persistent Session Worker (zero-libc)
 // Reuses canonical, UNCHANGED std/session_loop.gs for apps/pure-gs/office-managers-os/main.gs (8q).
 //
-// Wire contract (exact parity with examples/zero-copy-frame-abi/office_managers_frame_wrapper.gs):
+// Wire contract (exact parity with examples/zero-copy-frame-abi/frame_wrappers_bundle.gs):
 //   Request : <II> header (slot_count=20, flags=0) + 80-byte payload (20 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with office_managers_frame_decide_scalar)
 

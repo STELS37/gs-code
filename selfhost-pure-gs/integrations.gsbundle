@@ -79450,7 +79450,7 @@ fn tls13_sm_close(s:ints) -> ints =
 
 selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt/tls13_x25519.gs	11728	b624d0a9c760603f6c5532cb2ba7ed834a589147acbcefdb57fd43e36d0c3a0c
 // Pure-GS Zero-Libc Constant-Time X25519 (RFC 7748 Curve25519 ECDH)
-// Adapted from selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs onto a
+// Adapted from selfhost-pure-gs/subsystems/subsystems_bundle.gs onto a
 // disjoint workspace at s[8000..8511] so it composes directly with tls13_kdf.gs,
 // tls13_record.gs, and tls13_handshake.gs without colliding with std/sha256 (0..2047)
 // or std/hkdf (2912..4063).

@@ -1,7 +1,7 @@
 // Pure-GS Production MyVPN Frame-ABI v1 Persistent Session Worker (zero-libc)
 // Reuses canonical, UNCHANGED std/session_loop.gs for MyVPN v326 frame decision logic.
 //
-// Wire contract (exact parity with examples/zero-copy-frame-abi/myvpn_frame_parity.gs):
+// Wire contract (exact parity with examples/zero-copy-frame-abi/frame_wrappers_bundle.gs):
 //   Request : <II> header (slot_count=18, flags=0) + 72-byte payload (18 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with myvpn_frame_decide_scalar)
 

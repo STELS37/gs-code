@@ -20,7 +20,7 @@ std/crc8	std/crypto_checksum.gs	encoding	1	-	CRC-8/SMBUS checksum contract (poly
 std/hmac_sha1	std/crypto_kdf_mac.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
 std/csv_field_scan	std/csv_codec.gs	data	1	std/csv	RFC 4180 bounded CSV record length, quote-balance & column-count parity validator	tier2
 std/diff	std/cli_text_util.gs	core	1	std/math	Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing	tier2
-std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/durable-queue/durable_queue.gs)	tier2
+std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/subsystems_bundle.gs)	tier2
 std/elf-http	std/elf_runtime.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers	tier2
 std/elf-stream	std/elf_runtime.gs	net	1	std/elf	Zero-libc Linux stream transport helpers	tier2
 std/elf-websocket	std/elf_runtime.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers	tier2
@@ -112,7 +112,7 @@ std/service_dispatch	std/service_core.gs	service	1	-	Unified pure-GS zero-libc s
 std/service_error	std/service_core.gs	service	1	std/service_dispatch	Unified service error taxonomy (domains 0..6/99, retryability, HTTP status)	tier1
 std/service_frame	std/service_core.gs	service	1	std/service_dispatch	Unified framing/envelope contract for RPC/HTTP/KV service calls	tier1
 std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
-std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs)	tier2
+std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/subsystems_bundle.gs)	tier2
 std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 scalar facade + full multi-block byte-stream digest engine	tier1
 std/slice	std/slice.gs	core	1	-	Canonical zero-copy ByteSlice {ptr, len} bounds, LE/BE, find, split, trim, prefix/suffix helpers	tier1
 std/sqlite_ro_schema	std/sqlite_ro_core.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator	tier2
@@ -139,7 +139,7 @@ std/validate	std/codec_json.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 pref
 std/wal	std/kv_wal_core.gs	storage	1	-	Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)	tier2
 std/wal_frame	std/kv_wal_core.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
 std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)	tier2
-std/x25519	std/crypto_extra.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs)	tier1
+std/x25519	std/crypto_extra.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/subsystems_bundle.gs)	tier1
 std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
 std/utf8	std/unicode_text.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives	tier0
 std/base64	std/codec_base.gs	encoding	1	-	RFC 4648 Base64 codec	tier0

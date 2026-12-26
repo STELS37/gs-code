@@ -2499,11 +2499,11 @@
     {
       "id": "test-gs-control-plane-impact",
       "category": "control-plane-impact",
-      "source": "scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs",
+      "source": "scripts/pure-gs/impact.gs",
       "tool": "gs-seed",
       "inputs": [
-        "scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs",
-        "scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs",
+        "scripts/pure-gs/impact.gs",
+        "scripts/pure-gs/impact.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
         "std/hash_io.gs",
         "tools/gs-symbol-store/gs_symstore_link.gs",
@@ -2527,7 +2527,7 @@
       "command": [
         "sh",
         "-c",
-        "TMP=$(mktemp /tmp/gs_impact_engine_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir scripts/pure-gs/impact-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs -nt \"$OUT\" ] || [ scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null && env -i PATH=\"\" \"$OUT\" verify ."
+        "TMP=$(mktemp /tmp/gs_impact_engine_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir scripts/pure-gs/impact-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null && env -i PATH=\"\" \"$OUT\" verify ."
       ],
       "status": "active"
     },
@@ -2686,15 +2686,15 @@
         "tools/gs-canon/gs_local_activate.gs",
         "gs.projects.jsonl",
         "apps/pure-gs/manifest.json",
-        "apps/pure-gs/greenchat/main-parts/main_p01.gs",
-        "apps/pure-gs/greenchat/main-parts/main_p02.gs",
+        "apps/pure-gs/greenchat/main.gs",
+        "apps/pure-gs/greenchat/main.gs",
         "apps/pure-gs/ledger/main.gs",
         "apps/pure-gs/myvpn/main.gs",
         "apps/pure-gs/slteshka/main.gs",
         "apps/pure-gs/tender/main-parts/main_p01.gs",
         "apps/pure-gs/tender/main-parts/main_p02.gs",
-        "apps/pure-gs/office-managers-os/main-parts/main_p01.gs",
-        "apps/pure-gs/office-managers-os/main-parts/main_p02.gs",
+        "apps/pure-gs/office-managers-os/main.gs",
+        "apps/pure-gs/office-managers-os/main.gs",
         "examples/universal-game-exam/game_core.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],

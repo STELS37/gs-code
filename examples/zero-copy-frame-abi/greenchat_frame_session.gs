@@ -1,7 +1,7 @@
 // Pure-GS Production GreenChat Frame-ABI v1 Persistent Session Worker (zero-libc)
 // Reuses canonical, UNCHANGED std/session_loop.gs for apps/pure-gs/greenchat/main.gs (16q).
 //
-// Wire contract (exact parity with examples/zero-copy-frame-abi/greenchat_frame_wrapper.gs):
+// Wire contract (exact parity with examples/zero-copy-frame-abi/frame_wrappers_bundle.gs):
 //   Request : <II> header (slot_count=36, flags=0) + 144-byte payload (36 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with greenchat_frame_decide_scalar)
 
