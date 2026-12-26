@@ -129,3 +129,44 @@ Input framing: 8-byte header `<ii (10240, 0)` followed by 40,960 zero bytes (10,
 - `REC_OTK`: `2a576d89266f9a4081ca89cdd11c94f9417187ac1ccc5fae20c9f63d74fe69f0`
 - `REC_CT`: `cb607a6f30f49710bcd1bdc5209f`
 - `REC_TAG`: `2ee63ca9602b182f9c399a1a033c6300`
+
+## Phase 2.5c: Finished / KeyUpdate + Full Transcript Hash & Anti-Replay State Machine
+
+- `tls13_core_p25c_gate.gs` — deterministic 48-check self-test covering full RFC 8446 handshake transcript hash (`ClientHello..Finished`), `Finished` `verify_data` (`HMAC-SHA256`), `KeyUpdate` epoch ratchet & cross-epoch AEAD fail-closed (`ChaCha20-Poly1305`), 64-slot sliding anti-replay window, and 0-RTT ticket age/replay cache (`MAGIC=0x54313344` / `"T13D"`)
+- Zero new `.elf` files committed; compiled into `.gs-cache/cas/tls13_core_p25c_gate.elf` (`det=1`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`)
+- Reuses read-only `std/hkdf.gs`, `std/hmac.gs`, `std/sha256.gs`, `std/chacha20.gs`, `std/poly1305.gs` (zero edits to `std/`)
+
+### Build & Verification (Phase 2.5c)
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25c_gate.gs \
+  .gs-cache/cas/tls13_core_p25c_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+Input framing: 8-byte header `<ii (10240, 0)` followed by 40,960 zero bytes (10,240 `i32` words) on `stdin` under `env -i PATH=""`.
+
+### Latest Verification Results (Phase 2.5c)
+
+- ELF64 size (CAS, untracked): `280586` bytes
+- ELF64 SHA-256: `8c37e865fc3d91a215738c3ccef2926adef605c7fd2382fabb64d94627240ffb`
+- Determinism & linkage: `det=1`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`, `elapsed_ms=3266`
+- Gate result: `48/48 PASS` (`ok=1`, `last_fail=0`, `tr_fin=1`, `ku=1`, `ar=1`, `MAGIC=0x54313344` / `"T13D"`)
+- Runtime (2 runs, `env -i PATH=""`): `0.398s` / `0.427s`
+- 2-run stdout SHA-256 parity: `f65e6fb72aa7858a6890c90c3f3c083f960e274159b34fed66bafed857962363` (`PARITY=True`)
+
+### Region Result ABI (`s[7936..7991]`)
+
+| Word | Field | Expected |
+|---|---|---|
+| `7936` | `overall_ok` | `1` |
+| `7937` | `passed` | `48` |
+| `7938` | `total` | `48` |
+| `7939` | `last_fail` | `0` |
+| `7940` | `tr_fin_ok` (checks 1..22) | `1` |
+| `7941` | `ku_ok` (checks 23..34) | `1` |
+| `7942` | `ar_ok` (checks 35..48) | `1` |
+| `7943` | `magic` | `1412510532` (`0x54313344`, `"T13D"`) |
+| `7944..7991` | per-check flags | all `1` |
