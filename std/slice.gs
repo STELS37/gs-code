@@ -13,19 +13,19 @@
 //   403 = invalid alignment or capacity
 
 // ---- Pure bounds & view math (no effects) ----
-fn bslice_hdr_size() -> int = 16;
+effect(pure) fn bslice_hdr_size() -> int = 16;
 
-fn bslice_in_bounds(off:int, len:int, cap:int) -> int =
+effect(pure) fn bslice_in_bounds(off:int, len:int, cap:int) -> int =
   (off < 0 || len < 0 || cap < 0) ? 0 :
   (off > cap) ? 0 :
   (len > (cap - off)) ? 0 : 1;
 
-fn bslice_clamp_len(off:int, want:int, cap:int) -> int =
+effect(pure) fn bslice_clamp_len(off:int, want:int, cap:int) -> int =
   (off < 0 || want <= 0 || cap <= off) ? 0 :
   let rem = cap - off in
   (want <= rem) ? want : rem;
 
-fn bslice_check_range(off:int, len:int, cap:int) -> int =
+effect(pure) fn bslice_check_range(off:int, len:int, cap:int) -> int =
   (off < 0 || len < 0) ? 401 :
   (off > cap || len > (cap - off)) ? 402 : 0;
 

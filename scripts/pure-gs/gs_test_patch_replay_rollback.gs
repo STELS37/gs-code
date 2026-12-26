@@ -3,7 +3,7 @@
 // Usage: gs_test_patch_replay_rollback.elf <p5_replay.elf> <gs_release_seal.elf>
 // Requires --dep std/slice.gs
 
-fn rd_u32(b:int, off:int) -> int =
+effect(pure) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 fn wr_u32(b:int, off:int, v:int) -> int =
@@ -13,13 +13,13 @@ fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
-fn rd_u64(b:int, off:int) -> int =
+effect(pure) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn find_sub_step(acc:int, i:int, st:int) -> int =
+effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = rd_u64(st, 0) in
   let hlen = rd_u64(st, 8) in
@@ -32,7 +32,7 @@ fn find_sub_step(acc:int, i:int, st:int) -> int =
   let u = wr_u64(st, 32, pos + 1) in
   acc + u * 0;
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+effect(pure) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
@@ -106,13 +106,13 @@ fn has_tok(ctx:int, ndl:int, nlen:int) -> int =
   let st = rd_u64(ctx, 0) in
   find_sub(out_b, out_len, ndl, nlen, st + 64);
 
-effect(fs_rw, proc)
+effect(fs_rw, proc, fs_ro)
 fn run_p5(ctx:int, p5:int, a:int, b:int) -> int =
   let argv = rd_u64(ctx, 24) in
   let u = wr_u64(argv, 0, p5) + wr_u64(argv, 8, a) + wr_u64(argv, 16, b) + wr_u64(argv, 24, 0) in
   run_ctx(ctx + u * 0);
 
-effect(fs_rw, proc)
+effect(fs_rw, proc, fs_ro)
 fn run_seal(ctx:int, seal:int, flag:int, target:int) -> int =
   let argv = rd_u64(ctx, 24) in
   let u = wr_u64(argv, 0, seal) + wr_u64(argv, 8, flag) + wr_u64(argv, 16, target) + wr_u64(argv, 24, 0) in
