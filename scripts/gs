@@ -1085,7 +1085,16 @@ case "$CMD" in
         *) [ -n "$dx_tf" ] && [ -d "$dx_tf" ] && { _dx_test_target "$@"; exit $?; } ;;
       esac
     fi
-    exec_target "$SCRIPTS_DIR/gs-self-test.sh" "$@"
+    _st_elf="$ROOT/.gs-cache/cas/gs_self_test.elf"
+    if [ ! -x "$_st_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_self_test.gs" -nt "$_st_elf" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_self_test.gs" "$_st_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+    fi
+    if [ "$#" -eq 0 ]; then
+      exec env -i PATH="" "$_st_elf" "$ROOT"
+    else
+      exec env -i PATH="" "$_st_elf" "$@"
+    fi
     ;;
   bench)
     exec_target "$ROOT/integration/native-bench-zero-libc/run.sh" "$@"

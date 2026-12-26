@@ -11,7 +11,7 @@ on:
       - "scripts/verify-pure-gs-revolution.sh"
       - "scripts/gs-land.sh"
       - "scripts/gs-run.sh"
-      - "scripts/gs-self-test.sh"
+      - "scripts/pure-gs/gs_self_test.gs"
       - "scripts/pure-gs/gs_doctor.gs"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
@@ -24,7 +24,7 @@ on:
       - "scripts/verify-pure-gs-revolution.sh"
       - "scripts/gs-land.sh"
       - "scripts/gs-run.sh"
-      - "scripts/gs-self-test.sh"
+      - "scripts/pure-gs/gs_self_test.gs"
       - "scripts/pure-gs/gs_doctor.gs"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
@@ -47,7 +47,10 @@ jobs:
         run: sh scripts/verify-pure-gs-revolution.sh --no-cas
 
       - name: Exhaustive 49-test fail-closed native control-plane matrix
-        run: sh scripts/gs-self-test.sh
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_self_test.gs .gs-cache/cas/gs_self_test.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+          env -i PATH="" .gs-cache/cas/gs_self_test.elf .
 
       - name: Live Pure-GS zero-dependency runner smoke suite
         run: sh scripts/gs-run.sh --smoke

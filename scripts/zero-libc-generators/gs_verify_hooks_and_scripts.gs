@@ -162,7 +162,7 @@ fn run_verify_dir(root_fd:int, b:int) -> int =
   let r0 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/verify-pure-gs-revolution.sh\0", 0, 0), b) : 0 in
   let r1 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/gs-run.sh\0", 0, 0), b) : 0 in
   let r2 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/gs-land.sh\0", 0, 0), b) : 0 in
-  let r3 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/gs-self-test.sh\0", 0, 0), b) : 0 in
+  let r3 = valid == 1 ? check_script_fd(sys_openat(root_fd, "scripts/pure-gs/gs_self_test.gs\0", 0, 0), b) : 0 in
   let r6 = valid == 1 ? check_script_fd(sys_openat(root_fd, ".githooks/pre-commit\0", 0, 0), b) : 0 in
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let chk = res_chk(r0)+res_chk(r1)+res_chk(r2)+res_chk(r3)+res_chk(r6) in
