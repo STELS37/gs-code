@@ -853,8 +853,9 @@ static void json_fail_exit(const char *code, const char *detail, int rc) {
 }
 
 static int sc_verify_bootstrap_bundle(const char *root, u64 *out_total, int *out_elf_ok);
+static int sc_verify_runtime_sums(const char *root, int *out_ok, int *out_fail);
 
-static void cmd_doctor(const char *root, char **envp, int json_mode) {
+static void cmd_doctor_ex(const char *root, char **envp, int json_mode, int verify_runtime) {
     char p_doc[256], p_mcg[256], p_umg[256], p_ivc[256], p_tcg[256], p_nfa[256], p_sec[256], p_dpg[256];
     join_path(p_doc, sizeof(p_doc), root, "integration/zero-node-doctor-gs/gs_zero_node_doctor.elf");
     join_path(p_mcg, sizeof(p_mcg), root, "integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf");
@@ -887,7 +888,11 @@ static void cmd_doctor(const char *root, char **envp, int json_mode) {
         u64 sc_total = 0; int sc_elf_ok = 0;
         int sc_ok = sc_verify_bootstrap_bundle(root, &sc_total, &sc_elf_ok);
         if (sc_total > 1048576ULL) sc_ok = 0;
-        int doc_pass = (seed_ok && lnch_ok && st_ok == 5 && sc_ok);
+        int rt_ok = 0, rt_fail = 0, rt_bad = 0;
+        if (verify_runtime) {
+            if (!sc_verify_runtime_sums(root, &rt_ok, &rt_fail)) rt_bad = 1;
+        }
+        int doc_pass = (seed_ok && lnch_ok && st_ok == 5 && sc_ok && !rt_bad);
         gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
         if (json_mode) {
             gs_arena_append_cstr(&g_out, "{\"status\":\"");
@@ -908,8 +913,15 @@ static void cmd_doctor(const char *root, char **envp, int json_mode) {
             gs_arena_append_cstr(&g_out, ",\"elf_expected\":7,\"total_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)sc_total);
             gs_arena_append_cstr(&g_out, ",\"cap_bytes\":1048576,\"headroom_bytes\":");
             gs_arena_append_i64_dec(&g_out, (i64)1048576 - (i64)sc_total);
+            if (verify_runtime) {
+                gs_arena_append_cstr(&g_out, ",\"runtime_ok\":"); gs_arena_append_i64_dec(&g_out, rt_ok);
+                gs_arena_append_cstr(&g_out, ",\"runtime_fail\":"); gs_arena_append_i64_dec(&g_out, rt_fail);
+            }
             if (!doc_pass) {
-                gs_arena_append_cstr(&g_out, ",\"code\":\"DOCTOR_FAIL\",\"detail\":\"bootstrap verification or size cap failed\"");
+                if (rt_bad && seed_ok && lnch_ok && st_ok == 5 && sc_ok)
+                    gs_arena_append_cstr(&g_out, ",\"code\":\"DOCTOR_RUNTIME_SUMS_FAIL\",\"detail\":\"runtime SHA256SUMS verification failed\"");
+                else
+                    gs_arena_append_cstr(&g_out, ",\"code\":\"DOCTOR_FAIL\",\"detail\":\"bootstrap verification or size cap failed\"");
             }
             gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
         } else {
@@ -6353,7 +6365,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         if (argc < 2) { static const char u[] = "Usage: gs_sha256 <file>\n"; gs_sys_write_all(2, u, sizeof(u)-1); gs_sys_exit_group(2); }
         cmd_sha256(argv[1]);
     } else if (str_eq(prog, "gs_doctor") || str_eq(prog, "gs_doctor.elf")) {
-        cmd_doctor((argc >= 2) ? argv[1] : ".", envp, 0);
+        cmd_doctor_ex((argc >= 2) ? argv[1] : ".", envp, 0, 0);
     }
     int json_mode = 0;
     for (int i = 1; i < argc; i++) {
@@ -6366,10 +6378,9 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     } else if (str_eq(argv[1], "--sandbox-landlock") || str_eq(argv[1], "sandbox-landlock")) {
         cmd_sandbox_landlock(argc, argv, envp);
     } else if (str_eq(argv[1], "--doctor") || str_eq(argv[1], "doctor")) {
-        int jm = 0; const char *rdir = ".";
-        for (int j = 2; j < argc; j++) if (str_eq(argv[j], "--json")) jm = 1;
-        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else rdir = argv[i]; }
-        cmd_doctor(rdir, envp, jm);
+        int jm = 0, vr = 0; const char *rdir = ".";
+        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (str_eq(argv[i], "--verify-runtime")) vr = 1; else rdir = argv[i]; }
+        cmd_doctor_ex(rdir, envp, jm, vr);
     } else if (str_eq(argv[1], "--bootstrap") || str_eq(argv[1], "bootstrap")) {
         const char *seed = (argc >= 3) ? argv[2] : GEN_DIR;
         cmd_bootstrap(seed, envp);
@@ -6505,7 +6516,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v24 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v25 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
