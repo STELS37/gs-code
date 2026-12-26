@@ -1,4 +1,4 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V2, EF_PROC)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V3, EF_PROC+CAS)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
@@ -321,6 +321,135 @@ fn run_catalog_cli(st:int, path:int) -> int =
   let fl = ob_flush(o6) in
   (tot == 0 ? 2 : (flc == 0 ? 0 : 1)) + (fl & 0) + (cl & 0);
 
+
+// V3: Pure-GS CAS prebuild & verify helpers (zero sh -c, FD_DELTA=0)
+fn is_elf_magic(p:int) -> int =
+  (ub(p, 0) == 127 && ub(p, 1) == 69 && ub(p, 2) == 76 && ub(p, 3) == 70) ? 1 : 0;
+
+fn copy_cstr_step(pos:int, i:int, st:int) -> int =
+  let done = sget(st, 22) in
+  done != 0 ? pos :
+  let srcp = sget(st, 23) in
+  let c = ub(srcp, i) in
+  c == 0 ? (let u = sset(st, 22, 1) in pos + (u & 0)) :
+  pos >= 480 ? (let u = sset(st, 22, 1) in pos + (u & 0)) :
+  let w = wr_b(st + 2048, pos, c) in
+  (pos + 1) + (w & 0);
+
+fn build_tmp_src_path(st:int, out_elf:int) -> int =
+  let s0 = sset(sset(st, 22, 0), 23, out_elf) in
+  let endp = iterate(copy_cstr_step, 480, 0, s0) in
+  let p = st + 2048 in
+  let p0 = wr_b(p, endp, 46) in
+  let p1 = wr_b(p0, endp + 1, 115) in
+  let p2 = wr_b(p1, endp + 2, 114) in
+  let p3 = wr_b(p2, endp + 3, 99) in
+  let p4 = wr_b(p3, endp + 4, 46) in
+  let p5 = wr_b(p4, endp + 5, 103) in
+  let p6 = wr_b(p5, endp + 6, 115) in
+  let p7 = wr_b(p6, endp + 7, 0) in
+  st + 2048 + (p7 & 0);
+
+fn init_gs_seed_strs(st:int) -> int =
+  let p = st + 2560 in
+  // "/usr/local/bin/gs-seed" (22 bytes + NUL)
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 0, 47), 1, 117), 2, 115), 3, 114), 4, 47), 5, 108) in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 6, 111), 7, 99), 8, 97), 9, 108), 10, 47), 11, 98) in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 12, 105), 13, 110), 14, 47), 15, 103), 16, 115), 17, 45) in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(p, 18, 115), 19, 101), 20, 101), 21, 100), 22, 0) in
+  // "--det-compile" at +40
+  let q = st + 2600 in
+  let q = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(q, 0, 45), 1, 45), 2, 100), 3, 101), 4, 116), 5, 45) in
+  let q = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(q, 6, 99), 7, 111), 8, 109), 9, 112), 10, 105), 11, 108) in
+  let q = wr_b(wr_b(q, 12, 101), 13, 0) in
+  // "--cli" at +64
+  let r0 = st + 2624 in
+  let r0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(r0, 0, 45), 1, 45), 2, 99), 3, 108), 4, 105), 5, 0) in
+  // "--regions" at +80
+  let r1 = st + 2640 in
+  let r1 = wr_b(wr_b(wr_b(wr_b(wr_b(r1, 0, 45), 1, 45), 2, 114), 3, 101), 4, 103) in
+  let r1 = wr_b(wr_b(wr_b(wr_b(wr_b(r1, 5, 105), 6, 111), 7, 110), 8, 115), 9, 0) in
+  // "0" at +96
+  let r2 = wr_b(wr_b(st + 2656, 0, 48), 1, 0) in
+  // "--scalars" at +112
+  let r3 = st + 2672 in
+  let r3 = wr_b(wr_b(wr_b(wr_b(wr_b(r3, 0, 45), 1, 45), 2, 115), 3, 99), 4, 97) in
+  let r3 = wr_b(wr_b(wr_b(wr_b(wr_b(r3, 5, 108), 6, 97), 7, 114), 8, 115), 9, 0) in
+  // "0" at +128
+  let r4 = wr_b(wr_b(st + 2688, 0, 48), 1, 0) in
+  st + (p & 0) + (q & 0) + (r0 & 0) + (r1 & 0) + (r2 & 0) + (r3 & 0) + (r4 & 0);
+
+effect(openat, read, close)
+effect(fs_ro, fs_rw, proc)
+fn verify_cas_file(st:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? 0 :
+  let n = sys_read(fd, st + 2800, 64) in
+  let cl = sys_close(fd) in
+  ((n >= 4 && is_elf_magic(st + 2800) == 1) ? 1 : 0) + (cl & 0);
+
+effect(openat, read, close, write)
+effect(fs_ro, fs_rw, proc)
+fn emit_cas_status(st:int, ok:int, val:int) -> int =
+  let o0 = ob_put4(sset(st, 0, 0), 71, 83, 95, 82) in
+  let o1 = ob_put4(o0, 85, 78, 95, 67) in
+  let o2 = ob_put4(o1, 65, 83, 32, ok == 1 ? 111 : 102) in
+  let o3 = ok == 1 ? ob_put(ob_put(o2, 107), 32) : ob_put4(o2, 97, 105, 108, 32) in
+  let o4 = ob_put_int(ob_put4(o3, 118, 97, 108, 61), val) in
+  let o5 = ob_put(o4, 10) in
+  ob_flush(o5);
+
+effect(openat, read, close, write)
+effect(fs_ro, fs_rw, proc)
+fn verify_cas_cli(st:int, path:int) -> int =
+  let ok = verify_cas_file(st, path) in
+  let fl = emit_cas_status(st, ok, ok) in
+  (ok == 1 ? 0 : 1) + (fl & 0);
+
+effect(openat, read, write, close, fork, execve, wait4, exit_group)
+effect(fs_ro, fs_rw, proc)
+fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
+  let f1 = sys_openat(0 - 100, s1, 0, 0) in
+  f1 < 0 ? (let fl = emit_cas_status(st, 0, 11) in 2 + (fl & 0)) :
+  let buf = st + 131072 in
+  let n1 = sys_read(f1, buf, 400000) in
+  let c1 = sys_close(f1) in
+  (n1 <= 0 || n1 >= 400000) ? (let fl = emit_cas_status(st, 0, 12) in 2 + (c1 & 0) + (fl & 0)) :
+  let f2 = sys_openat(0 - 100, s2, 0, 0) in
+  f2 < 0 ? (let fl = emit_cas_status(st, 0, 13) in 2 + (fl & 0)) :
+  let n2 = sys_read(f2, buf + n1, 400000) in
+  let c2 = sys_close(f2) in
+  (n2 <= 0 || n2 >= 400000) ? (let fl = emit_cas_status(st, 0, 14) in 2 + (c2 & 0) + (fl & 0)) :
+  let tot = n1 + n2 in
+  let tmp_src = build_tmp_src_path(st, out_elf) in
+  let fw = sys_openat(0 - 100, tmp_src, 577, 420) in
+  fw < 0 ? (let fl = emit_cas_status(st, 0, 15) in 2 + (fl & 0)) :
+  let nw = sys_write(fw, buf, tot) in
+  let cw = sys_close(fw) in
+  nw != tot ? (let fl = emit_cas_status(st, 0, 16) in 2 + (cw & 0) + (fl & 0)) :
+  let st1 = init_gs_seed_strs(st) in
+  let a0 = wr64(st1, 16384, st1 + 2560) in
+  let a1 = wr64(a0, 16392, st1 + 2600) in
+  let a2 = wr64(a1, 16400, tmp_src) in
+  let a3 = wr64(a2, 16408, out_elf) in
+  let a4 = wr64(a3, 16416, st1 + 2624) in
+  let a5 = wr64(a4, 16424, st1 + 2640) in
+  let a6 = wr64(a5, 16432, st1 + 2656) in
+  let a7 = wr64(a6, 16440, st1 + 2672) in
+  let a8 = wr64(a7, 16448, st1 + 2688) in
+  let a9 = wr64(a8, 16456, 0) in
+  let rc = run_direct_argv(a9, st1 + 2560, a9 + 16384) in
+  rc != 0 ? (let fl = emit_cas_status(st1, 0, rc) in 1 + (fl & 0)) :
+  let ok = verify_cas_file(st1, out_elf) in
+  let fl = emit_cas_status(st1, ok, tot) in
+  (ok == 1 ? 0 : 1) + (fl & 0);
+
+fn is_prebuild_cas_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101) ? 1 : 0;
+
+fn is_verify_cas_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114) ? 1 : 0;
+
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
 fn verify_bin_2run(st:int, bin:int) -> int =
   let rc1 = run_once(st, bin) in
@@ -368,9 +497,13 @@ fn run_selftest(st:int) -> int =
   let s10 = st_check(s9, has_shell_meta(m2, 8) == 1 ? 1 : 0) in
   let m3 = wr_b(wr_b(wr_b(b + 32, 0, 115), 1, 104), 2, 34) in
   let s11 = st_check(s10, is_sh_tok(m3, 0) == 1 ? 1 : 0) in
-  let pass = sget(s11, 7) in
-  let fail = sget(s11, 8) in
-  let o0 = ob_put4(sset(s11, 0, 0), 71, 83, 95, 82) in
+  let e0 = wr_b(wr_b(wr_b(wr_b(b + 48, 0, 127), 1, 69), 2, 76), 3, 70) in
+  let s12 = st_check(s11, is_elf_magic(e0) == 1 ? 1 : 0) in
+  let e1 = wr_b(e0, 0, 65) in
+  let s13 = st_check(s12, is_elf_magic(e1) == 0 ? 1 : 0) in
+  let pass = sget(s13, 7) in
+  let fail = sget(s13, 8) in
+  let o0 = ob_put4(sset(s13, 0, 0), 71, 83, 95, 82) in
   let o1 = ob_put4(o0, 85, 78, 95, 84) in
   let o2 = ob_put4(o1, 69, 83, 84, 32) in
   let o3 = ob_put(ob_put_int(o2, pass), 47) in
@@ -404,6 +537,16 @@ fn main(argc_dummy:int) -> int =
   is_run_catalog_arg(cli_argv_ptr(1)) == 1 ? (
     argc != 3 ? sys_exit(201) :
     let rc = run_catalog_cli(st, cli_argv_ptr(2)) in
+    sys_exit(rc)
+  ) :
+  is_prebuild_cas_arg(cli_argv_ptr(1)) == 1 ? (
+    argc != 5 ? sys_exit(201) :
+    let rc = prebuild_cas_cli(st, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) in
+    sys_exit(rc)
+  ) :
+  is_verify_cas_arg(cli_argv_ptr(1)) == 1 ? (
+    argc != 3 ? sys_exit(201) :
+    let rc = verify_cas_cli(st, cli_argv_ptr(2)) in
     sys_exit(rc)
   ) :
   argc < 3 ? sys_exit(201) :
