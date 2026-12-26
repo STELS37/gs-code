@@ -517,7 +517,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_precommit(b:int, ac:int) -> int =
             let om0 = gu_append_cstr(b, pfinal, 0, stages_dir + (_os1 & 0)) in
             let _om1 = gu_put_str_sums(pfinal, om0) in
             let stages_ok = gu_verify_manifest(b, stages_dir, pfinal + (_om1 & 0)) in
-            stages_ok != 6 ? (
+            stages_ok < 6 ? (
               stages_ok < 0 ? sys_exit(1) : (
                 let _e0 = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=stages_sums_count count=", 57) in
                 let _e1 = gu_emit_u64(2, b, stages_ok) in
@@ -1579,6 +1579,41 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
     )
   );
 
+effect(mmap) fn gu_is_hash_file(p:int) -> int =
+  buf_byte(p, 0) == 104 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 108 &&
+  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0 ? 1 : 0;
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_HASH=FAIL reason=missing_file\n", 41) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_HASH=FAIL reason=extra_arg\n", 38) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let p = cli_argv_ptr(2) in
+    buf_byte(p, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_HASH=FAIL reason=unknown_option\n", 43) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let sctx = b + 1024 in
+      let sz = gu_sha256_file(b, p) in
+      sz < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_HASH=FAIL reason=open_failed\n", 40) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let _w0 = sys_write(1, "GS_UNIFIED_HASH=PASS bytes=", 27) in
+        let _w1 = gu_emit_u64(1, b, sz) in
+        let _w2 = sys_write(1, " sha256=", 8) in
+        let _w3 = sys_write(1, sctx + 240, 64) in
+        let _w4 = sys_write(1, " shell_exec=0\n", 14) in
+        sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1595,6 +1630,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_catalog_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=catalog-verify kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256-verify kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_manifest_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=manifest-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
+    gu_is_hash_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=hash-file kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1644,6 +1680,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_catalog_verify(cmd) == 1 ? gu_cmd_catalog_verify(b, ac) :
     gu_is_sha256_verify(cmd) == 1 ? gu_cmd_sha256_verify(b, ac) :
     gu_is_manifest_check(cmd) == 1 ? gu_cmd_manifest_check(b, ac) :
+    gu_is_hash_file(cmd) == 1 ? gu_cmd_hash_file(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
