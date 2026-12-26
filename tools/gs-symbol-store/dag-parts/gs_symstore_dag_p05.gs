@@ -595,6 +595,22 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
     rd64(b1, 3432) == 0 && rd64(b1, 3440) == 0 && rd64(b1, 3448) == 0 &&
     rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
 
+effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, proc)
+fn write_obj_excl_lazy(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int, allow_exist:int, bm_off:int) -> int =
+  let fd0 = sys_openat(-100, b + final_off, 655553, 384) in
+  let fd = (fd0 == -2) ?
+    (let m = mkdir_ok(b, dir_off) in
+     let zm = m == 0 ? buf_set_byte(b, bm_off, 1) : 0 in
+     (m == 0 ? sys_openat(-100, b + final_off, 655553, 384) : -1) + (zm & 0)) : fd0 in
+  fd == -17 ? (allow_exist != 0 ? 0 : 3) :
+  (fd < 0 ? -1 :
+   (let wr = write_all(b, fd, data_off, len) in
+    wr < 0 ?
+      (let c1 = sys_close(fd) in let u1 = sys_unlink(b + final_off) in -1) :
+      (let fs = do_sync != 0 ? sys_fsync(fd) : 0 in
+       let c2 = sys_close(fd) in
+       (fs + c2) >= -4096 ? 0 : 0)));
+
 effect(time, mmap, fsync, mkdir, unlink, rename, getpid)
 fn ensure_shard_dirs_fast(b:int, prechecked:int) -> int =
   let sc0 = buf_byte(b, 12800) in
@@ -606,7 +622,7 @@ fn ensure_shard_dirs_fast(b:int, prechecked:int) -> int =
   let need_o = (prechecked == 0 || buf_byte(b, 8999256 + o_idx) == 0) ? 1 : 0 in
   let need_s = (prechecked == 0 || buf_byte(b, 8999000 + s_idx) == 0) ? 1 : 0 in
   let mk_o = need_o != 0 ? mkdir_ok(b, 10624) : 0 in
-  let mk_s = need_s != 0 ? ((mkdir_ok(b, 11136) != 0 || mkdir_ok(b, 11648) != 0) ? -1 : 0) : 0 in
+  let mk_s = need_s != 0 ? ((mkdir_ok(b, 11136) != 0 || (rd64(b, 3608) == 0 && mkdir_ok(b, 11648) != 0)) ? -1 : 0) : 0 in
   let z_mk = ((need_o != 0 && mk_o == 0 && prechecked != 0) ? buf_set_byte(b, 8999256 + o_idx, 1) : 0) +
              ((need_s != 0 && mk_s == 0 && prechecked != 0) ? buf_set_byte(b, 8999000 + s_idx, 1) : 0) in
   ((mk_o != 0 || mk_s != 0) ? -1 : 0) + (z_mk & 0);
@@ -639,8 +655,8 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
     let b10 = make_shard2(b9, 13704, 12928) in
     let b11 = build_store_dir(b10, 10624, 16398, 7, 13704) in
     let b12 = build_store_dir(b11, 11136, 16406, 4, 13696) in
-    let b13 = build_store_dir(b12, 11648, 16411, 6, 13696) in
-    ensure_shard_dirs_fast(b13, prechecked) != 0 ?
+    let b13 = rd64(b12, 3608) != 0 ? b12 : build_store_dir(b12, 11648, 16411, 6, 13696) in
+    (prechecked == 0 && ensure_shard_dirs_fast(b13, 0) != 0) ?
       (emit_json != 0 ? (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
     (let b15 = rd64(b13, 3608) != 0 ? b13 : build_store_file(b13, 9600, 16411, 6, 13696, 12800, 16702, 6) in
      (rd64(b13, 3608) == 0 && acquire_lease(b15, 9600) != 0) ?
@@ -660,7 +676,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
             3) :
            3) :
       (let b19 = build_store_file(b17, 8704, 16398, 7, 13704, 12928, 16697, 3) in
-       let ow_rc = prechecked != 0 ? write_obj_excl(b19, 8704, data_off, prop_len, do_sync, 1) : write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
+       let ow_rc = prechecked != 0 ? write_obj_excl_lazy(b19, 10624, 8704, data_off, prop_len, do_sync, 1, 8999256) : write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
        ow_rc != 0 ? (let ul = rd64(b19, 3608) != 0 ? 0 : sys_unlink(b19 + 9600) in 1) :
        (let z_ok = wr64(b19, 15376, 8247280737127965307) + wr64(b19, 15384, 2909557) in
         let t0 = buf_app_cstr(b19 + (z_ok & 0), 15376, 11, 21061, 500) in
@@ -695,7 +711,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
          let p4t = buf_app_u8(b_txw, 15376, p4, 9, 508) in
          let p4s = buf_append_i64(b_txw, 15376, p4t, prop_len) in
          let p5 = buf_app_u8(b_txw, 15376, p4s, 10, 510) in
-         let rw_rc = (prechecked != 0 && has_prev == 0) ? write_obj_excl(b_txw, 10112, 15376, p5, do_sync, 0) : write_file_atomic_fast(b_txw, 11136, 10112, 15376, p5, do_sync) in
+         let rw_rc = (prechecked != 0 && has_prev == 0) ? write_obj_excl_lazy(b_txw, 11136, 10112, 15376, p5, do_sync, 0, 8999000) : write_file_atomic_fast(b_txw, 11136, 10112, 15376, p5, do_sync) in
          let z_rb = (prechecked != 0 && rw_rc != 0) ? wr64(b_txw, 3584, tx_base) : 0 in
          let ul = rd64(b_txw, 3608) != 0 ? (z_rb & 0) : sys_unlink(b_txw + 9600 + (z_rb & 0)) in
          let b_ri = (prechecked == 0 && rw_rc == 0) ? build_path4(b_txw, 12160, 8192, 16693, 19584, 0) : b_txw in
@@ -767,7 +783,7 @@ fn batch_val_step(b:int, i:int) -> int =
    let use_c = (i < 512 && avail > 0) ? 1 : 0 in
    let dst_off = use_c != 0 ? cur : 262144 in
    let cap = use_c != 0 ? (avail > 1048576 ? 1048576 : avail) : 1048576 in
-   let prop_len = read_file_into(b3, 14480, dst_off, cap) in
+   let pl0 = read_small_file(b3, 14480, dst_off, cap) in let prop_len = (pl0 >= 0 && pl0 < cap) ? pl0 : read_file_into(b3, 14480, dst_off, cap) in
    prop_len <= 0 ? (b3 + (wr64(b3, 3424, 1) & 0)) :
    (verify_gs_source(b3, dst_off, prop_len) != 0 ? (b3 + (wr64(b3, 3424, 4) & 0)) :
     (let symlen = slen_at(b3, 8500000, 256) in
