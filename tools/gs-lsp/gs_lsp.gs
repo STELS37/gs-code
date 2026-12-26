@@ -1824,21 +1824,47 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let _ds_ov = lsp_p4(mem + 73728, 0, 12, 0, 3, 200) + buf_set_u64(mem, 24696, 99) in
   let ds_ov = lsp_build_doc_sym(mem, cfg) + (_ds_ov & 0) in
   let ds_bnd_ok = (ds_ov > 0 && ds_ov <= 15600) ? 1 : 0 in
-  let ok = (ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=66 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,shutdown)
-", 913) : 0 in
+  // gs_lsp 5.5: step 67 ws_sym_bounds, step 68 ws_sym_cap_32, step 69 ws_sym_filter_neg
+  let _ws_q = buf_set_u64(mem + 57760, 0, 122519838947962) in
+  let _ws_ov = lsp_p4(mem + 77824, 0, 12, 0, 3, 200) + buf_set_u64(mem + 77824, 32, 200) + buf_set_u64(mem + 77824, 40, 8320223708558945377) + buf_set_u64(mem + 77824, 128, 1936141921) + buf_set_u64(mem, 24688, 150) in
+  let _wc0 = lsp_p4(cfg, 48, mem, mem + 57760, 0, 0) + buf_set_u64(cfg, 80, 0) + ((_ws_q + _ws_ov) & 0) in
+  let ws_ov_len = iterate(lsp_ws_ref_step, 150, 0, cfg) + (_wc0 & 0) in
+  let ws_bnd_ok = (ws_ov_len > 0 && ws_ov_len <= 15600) ? 1 : 0 in
+  let _ws_c40 = lsp_p4(cfg, 48, mem, mem + 57760, 0, 0) + buf_set_u64(cfg, 80, 0) + buf_set_u64(mem, 24688, 40) in
+  let _wc40 = iterate(lsp_ws_ref_step, 40, 0, cfg) + (_ws_c40 & 0) in
+  let ws_cap_ok = (buf_u64(cfg, 72) == 32 && _wc40 > 0) ? 1 : 0 in
+  let _ws_neg = lsp_p4(cfg, 48, mem, mem + 57760, 6, 0) + buf_set_u64(cfg, 80, 0) + buf_set_u64(mem, 24688, 1) in
+  let ws_neg_len = iterate(lsp_ws_ref_step, 1, 0, cfg) + (_ws_neg & 0) in
+  let ws_neg_ok = ws_neg_len == 0 ? 1 : 0 in
+  // gs_lsp 5.5: step 70 ws_query_parse_ws (compact {"query":"abc"}, spaced {"query": "abc"}, empty {"query":""})
+  let _qp0 = lsp_p2(mem + 57776, 0, 4189044135643410722, 147696279842) + buf_set_u64(mem + 57776, 12, 32034) in
+  let qpk0 = lsp_parse_q_pos(mem + 57776, 14, mem, cfg, 0) + (_qp0 & 0) in
+  let qpl0 = qpk0 >= 0 ? lsp_str_len_q(mem + 57776, 14, qpk0, cfg) : -1 in
+  let _qp1 = lsp_p2(mem + 57792, 0, 4189044135643410722, 35222182336471584) in
+  let qpk1 = lsp_parse_q_pos(mem + 57792, 15, mem, cfg, 0) + (_qp1 & 0) in
+  let qpl1 = qpk1 >= 0 ? lsp_str_len_q(mem + 57792, 15, qpk1, cfg) : -1 in
+  let _qp2 = lsp_p2(mem + 57808, 0, 4189044135643410722, 8200738) in
+  let qpk2 = lsp_parse_q_pos(mem + 57808, 11, mem, cfg, 0) + (_qp2 & 0) in
+  let qpl2 = qpk2 >= 0 ? lsp_str_len_q(mem + 57808, 11, qpk2, cfg) : -1 in
+  let ws_qp_ok = (qpk0 == 9 && qpl0 == 3 && qpk1 == 10 && qpl1 == 3 && qpk2 == 9 && qpl2 == 0) ? 1 : 0 in
+  let ok = (ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=70 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,shutdown)
+", 977) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
 /// --- gs_lsp 2.9: unified buf_set_u64-packed workspace/symbol (0), references (1), rename (2) ---
 effect(mmap) fn lsp_ws_ref_step(pos:int, i:int, cfg:int) -> int =
-  let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 24688) in
-  let q_ptr = buf_u64(cfg, 56) in let qlen = buf_u64(cfg, 64) in
+  let mem = buf_u64(cfg, 48) in let cnt0 = buf_u64(mem, 24688) in
+  let cnt = cnt0 > 64 ? 64 : (cnt0 < 0 ? 0 : cnt0) in
+  let q_ptr = buf_u64(cfg, 56) in let qlen0 = buf_u64(cfg, 64) in
+  let qlen = qlen0 < 0 ? 0 : qlen0 in
   let out_cnt = buf_u64(cfg, 72) in let mode = buf_u64(cfg, 80) in
-  (i >= cnt || pos > 15200) ? pos : (
+  (i >= cnt || pos > 15200 || (mode == 0 && out_cnt >= 32)) ? pos : (
     let ent = mem + 77824 + i * 256 in let kind = buf_u64(ent, 0) in
     let line = buf_u64(ent, 8) in let col = buf_u64(ent, 16) in
-    let nlen = buf_u64(ent, 24) in let plen = buf_u64(ent, 32) in
+    let nlen0 = buf_u64(ent, 24) in let nlen = nlen0 > 87 ? 87 : (nlen0 < 0 ? 0 : nlen0) in
+    let plen0 = buf_u64(ent, 32) in let plen = plen0 > 127 ? 127 : (plen0 < 0 ? 0 : plen0) in
     let sc = mem + 384 in
     let match_ok = mode == 0
       ? (qlen <= 0 ? 1 : (lsp_has_sub(ent + 40, nlen, q_ptr, qlen, cfg) == 1 ? 1 : 0))
@@ -1869,11 +1895,18 @@ effect(mmap) fn lsp_ws_ref_step(pos:int, i:int, cfg:int) -> int =
     )
   );
 
+effect(mmap) fn lsp_parse_q_pos(buf:int, n:int, mem:int, cfg:int, mode:int) -> int =
+  let _pq = buf_set_u64(mem + 1472, 0, (mode == 2 || mode == 4) ? 2466321564960910882 : 4189044135643410722) in
+  let kq0 = lsp_find_key(buf, n, mem + 1472, 8, cfg) + (_pq & 0) in
+  (kq0 < 0 || mode == 2 || mode == 4) ? kq0 : (
+    let p = lsp_skip_ws(buf, kq0, n, cfg) in
+    (p < n && lsp_ub(buf, p) == 34) ? (p + 1) : -1
+  );
+
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_ws_or_ref(buf:int, n:int, mode:int, mem:int) -> int =
   let cfg = mem + 256 in let req_id = lsp_req_id(buf, n, cfg, mem) in
   let cnt = buf_u64(mem, 24688) in let is_pos = (mode == 1 || mode == 3) ? 1 : 0 in
-  let _pq = buf_set_u64(mem + 1472, 0, (mode == 2 || mode == 4) ? 2466321564960910882 : 4189044135643410722) in
-  let kq = is_pos == 0 ? lsp_find_key(buf, n, mem + 1472, 8, cfg) : -1 in let qlen = (is_pos == 0 && kq >= 0) ? lsp_str_len_q(buf, n, kq, cfg) : 0 in
+  let kq = is_pos == 0 ? lsp_parse_q_pos(buf, n, mem, cfg, mode) : -1 in let qlen = (is_pos == 0 && kq >= 0) ? lsp_str_len_q(buf, n, kq, cfg) : 0 in
   let aidx = is_pos == 1 ? lsp_resolve_at(buf, n, cfg, mem) : -1 in let slen = is_pos == 1 ? buf_u64(mem, 24648) : 0 in
   let items_len = (mode == 2 || mode == 4) ? (
     qlen <= 0 ? 0 : (
@@ -1911,7 +1944,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_ws_or_ref(buf:in
     )
   ) in
   let _r = lsp_emit_json_resp(mem, req_id, items_len, 1) in
-  ((_pq + _r) & 0) + 1;
+  (_r & 0) + 1;
 
 effect(mmap) fn lsp_build_rename_body(mem:int, cfg:int, q_ptr:int, qlen:int, nn_ptr:int, nn_len:int) -> int =
   let cnt = buf_u64(mem, 24688) in let dst = mem + 110592 in
