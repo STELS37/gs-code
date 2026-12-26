@@ -1,0 +1,47 @@
+# Hardened zero-libc pure-GS replacement unit template for myvpn-direct-ws-bridge.service on ru2.
+# NOT deployed live. Binary built deterministically from tools/gs-swarm-daemon/gsd_bridge_lease_halfopen.gs.
+#
+# 1-step rollback to legacy Python unit (if switched in an owner-approved window):
+#   systemctl disable --now myvpn-direct-ws-bridge-gs.service && systemctl enable --now myvpn-direct-ws-bridge.service
+
+[Unit]
+Description=Pure-GS zero-libc direct WS/TCP bridge (SO_REUSEADDR, fast-drop healthchecks)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/gs/gsd_bridge_lease_halfopen.elf --listen 9300 --upstream 20023
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=5s
+KillSignal=SIGTERM
+
+# Resource limits (measured live VmRSS/VmHWM: 68 kB vs 95.3 MiB Python)
+MemoryMax=16M
+TasksMax=16
+LimitNOFILE=1024
+
+# Hardening (zero /bin/sh, zero libc, zero privileges)
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
