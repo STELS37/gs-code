@@ -259,52 +259,21 @@ fn init_pool(p:int) -> int =
   (_g0 + _g1 + _g2 + _g3 + _g4) & 0;
 
 effect(mmap)
-fn cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : acc);
-
-effect(mmap)
 fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_s, 1024, 0 - 1, p) in
-  r < 0 ? 1024 : r;
-
-effect(mmap)
-fn cp_b_s(acc:int, i:int, dst:int) -> int =
-  let _w = buf_set_byte(dst, i, buf_byte(acc, i)) in acc + (_w & 0);
-
+  let r = bslice_find_u8(p, 0, 1024, 0) in r >= 0 ? r : 1024;
 effect(mmap)
 fn cp_b(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(cp_b_s, n, src, dst) & 0);
-
-effect(mmap)
-fn str_eq_s(acc:int, i:int, ctx:int) -> int =
-  acc == 0 ? 0 : acc == 2 ? 2 :
-  let a = rd_u64_le(ctx, 0) in
-  let b = rd_u64_le(ctx, 8) in
-  let ca = buf_byte(a, i) in
-  let cb = buf_byte(b, i) in
-  ca != cb ? 0 : (ca == 0 ? 2 : 1);
-
+  bslice_copy_n(dst, 0, src, 0, n);
 effect(mmap)
 fn str_eq(st_tmp:int, a:int, b:int) -> int =
-  let _0 = wr_u64_le(st_tmp, 0, a) in
-  let _1 = wr_u64_le(st_tmp, 8, b) in
-  let r = iterate(str_eq_s, 512, 1, st_tmp + ((_0 + _1) & 0)) in
-  r == 2 ? 1 : 0;
-
-effect(mmap)
-fn starts_with_s(acc:int, i:int, ctx:int) -> int =
-  acc == 0 ? 0 : acc == 2 ? 2 :
-  let s = rd_u64_le(ctx, 0) in
-  let p = rd_u64_le(ctx, 8) in
-  let cp = buf_byte(p, i) in
-  cp == 0 ? 2 : (buf_byte(s, i) == cp ? 1 : 0);
-
+  let la = cstr_len(a) in
+  let lb = cstr_len(b) in
+  la != lb ? 0 : bslice_eq_n(a, 0, b, 0, la, st_tmp);
 effect(mmap)
 fn starts_with(st_tmp:int, s:int, p:int) -> int =
-  let _0 = wr_u64_le(st_tmp, 0, s) in
-  let _1 = wr_u64_le(st_tmp, 8, p) in
-  let r = iterate(starts_with_s, 256, 1, st_tmp + ((_0 + _1) & 0)) in
-  r == 2 ? 1 : 0;
+  let lp = cstr_len(p) in
+  let ls = cstr_len(s) in
+  ls < lp ? 0 : bslice_eq_n(s, 0, p, 0, lp, st_tmp);
 
 effect(mmap)
 fn ends_with_gs(p:int, n:int) -> int =
