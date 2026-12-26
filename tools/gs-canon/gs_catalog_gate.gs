@@ -65,12 +65,12 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-effect(fs_rw)
+effect(write)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
-effect(fs_ro)
+effect(openat, read, close)
 fn read_loop_step(acc:int, i:int, st:int) -> int =
   let rem = 983000 - acc in
   rem <= 0 ? acc :
@@ -78,7 +78,7 @@ fn read_loop_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? acc : (acc + n);
 
-effect(fs_ro)
+effect(openat, read, close)
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -119,7 +119,7 @@ fn copy_root_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(st, 1136000 + i, ub(st, 1133000 + i)) in
   acc + (u & 0);
 
-effect(fs_ro)
+effect(openat, read, close)
 fn path_exists(st:int, pstart:int, plen:int) -> int =
   plen <= 0 ? 0 :
   let base = sget(st, 22) in
@@ -229,7 +229,7 @@ fn record_src(st:int, s:int, len:int) -> int =
   let u2 = wr64(u1, off + 8, len) in
   sset(u2, 46, ns + 1);
 
-effect(fs_ro)
+effect(openat, read, close)
 fn on_str_token(st:int, s:int, len:int) -> int =
   let base = sget(st, 22) in
   let in_ch = sget(st, 16) in
@@ -257,7 +257,7 @@ fn on_str_token(st:int, s:int, len:int) -> int =
      (k == 3 ? ((sget(st, 21) == 0 && path_exists(st, s, len) == 0) ? s_inc(st, 9) : st) : st)) :
   st;
 
-effect(fs_ro)
+effect(openat, read, close)
 fn scan_step(pos:int, i:int, st:int) -> int =
   let len = sget(st, 3) in
   let pe = sget(st, 11) in
@@ -460,7 +460,7 @@ fn tj_hdr(st:int) -> int =
 fn tj_end(st:int, p:int) -> int =
   tj(st, tj(st, p, 93), 125);
 
-effect(fs_rw)
+effect(write)
 fn run_selftest(st:int) -> int =
   let p1 = tj_end(st, copy_base_entry(st, tj_hdr(st), 97, 0, 0)) in
   let r1 = validate_buf(st, st + 1142000, p1, 1) in
@@ -579,7 +579,7 @@ fn run_check(st:int, cat_path:int) -> int =
   let fl = ob_flush(ob_put(o3, 10)) in
   rc + (fl & 0);
 
-effect(fs_rw)
+effect(write)
 fn run_default(st:int) -> int =
   let p = set_root_dot(st) in
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in
