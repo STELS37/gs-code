@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf TLS 1.3 Extension Gate (g48..g56: 180/180 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1108/1108 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg TLS 1.3 Extension Gate (g48..g57: 200/200 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1128/1128 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (180), s[2] = total (180), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..13] = g49..g56_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (200), s[2] = total (200), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..14] = g49..g57_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -551,8 +551,67 @@ fn run_g56b(s:ints) -> ints =
   // 1108: non-exporter label skips prefix check -> 0
   acc(s, 13, (p25bf_ea_kme_alert(0, 1, 0, 12, 0, 0, 64)==0) ? 1 : 0);
 
+// record_size_limit (RFC 8449) & max_fragment_length (RFC 6066 §4) negotiation
+fn p25bg_rsl_mfl_alert(rsl_offered:int, rsl_val:int, mfl_offered:int, mfl_code:int, rec_len:int) -> int =
+  (rsl_offered == 1 && (rsl_val < 64 || rsl_val > 16385)) ? 47 :
+  (mfl_offered == 1 && (mfl_code < 1 || mfl_code > 4)) ? 47 :
+  (rsl_offered == 1 && mfl_offered == 1) ? 47 :
+  (rsl_offered == 1 && rec_len > rsl_val) ? 22 :
+  (rec_len < 0 || rec_len > 16385) ? 22 : 0;
+
+// compress_certificate decompression-bomb bounds (RFC 8879) & PSK binder truncation (RFC 8446 §4.2.11.2)
+fn p25bg_comp_binder_alert(comp_offered:int, comp_len:int, uncomp_len:int, ratio_max:int, binder_len:int, hash_len:int, psk_offered:int) -> int =
+  (comp_offered == 0 && comp_len > 0) ? 110 :
+  (comp_len > 0 && (uncomp_len <= 0 || uncomp_len > 65536 || uncomp_len > comp_len * ratio_max)) ? 42 :
+  (psk_offered == 1 && (hash_len != 32 && hash_len != 48)) ? 47 :
+  (psk_offered == 1 && binder_len != hash_len) ? 47 : 0;
+
+fn run_g57a(s:ints) -> ints =
+  // 1109: valid RSL=16385 (TLS 1.3 max) with rec_len=16385
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 16385, 0, 0, 16385)==0) ? 1 : 0) in
+  // 1110: valid RSL=64 (RFC 8449 min) with rec_len=64
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 64, 0, 0, 64)==0) ? 1 : 0) in
+  // 1111: valid MFL codes 1..4 without RSL
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(0, 0, 1, 1, 512)==0 && p25bg_rsl_mfl_alert(0, 0, 1, 4, 4096)==0) ? 1 : 0) in
+  // 1112: RSL below 64 -> illegal_parameter (47)
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 63, 0, 0, 32)==47) ? 1 : 0) in
+  // 1113: RSL above 16385 -> illegal_parameter (47)
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 16386, 0, 0, 1024)==47) ? 1 : 0) in
+  // 1114: invalid MFL code (0, 5) -> illegal_parameter (47)
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(0, 0, 1, 0, 512)==47 && p25bg_rsl_mfl_alert(0, 0, 1, 5, 512)==47) ? 1 : 0) in
+  // 1115: simultaneous RSL + MFL conflict -> illegal_parameter (47)
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 1024, 1, 2, 512)==47) ? 1 : 0) in
+  // 1116: record exceeds negotiated RSL -> record_overflow (22)
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 1024, 0, 0, 1025)==22) ? 1 : 0) in
+  // 1117: negative record length -> record_overflow (22)
+  let s = acc(s, 14, (p25bg_rsl_mfl_alert(0, 0, 0, 0, -1)==22) ? 1 : 0) in
+  // 1118: record exceeds TLS 1.3 absolute max (16386) -> record_overflow (22)
+  acc(s, 14, (p25bg_rsl_mfl_alert(0, 0, 0, 0, 16386)==22) ? 1 : 0);
+
+fn run_g57b(s:ints) -> ints =
+  // 1119: valid compressed cert (1000B->4000B, ratio 8) + SHA-256 PSK binder (32B)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(1, 1000, 4000, 8, 32, 32, 1)==0) ? 1 : 0) in
+  // 1120: valid SHA-384 PSK binder (48B) without cert compression
+  let s = acc(s, 14, (p25bg_comp_binder_alert(0, 0, 0, 8, 48, 48, 1)==0) ? 1 : 0) in
+  // 1121: unsolicited compress_certificate -> unsupported_extension (110)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(0, 500, 2000, 8, 32, 32, 1)==110) ? 1 : 0) in
+  // 1122: zero/negative uncompressed cert size -> bad_certificate (42)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(1, 500, 0, 8, 32, 32, 1)==42 && p25bg_comp_binder_alert(1, 500, -1, 8, 32, 32, 1)==42) ? 1 : 0) in
+  // 1123: uncompressed cert exceeds 65536B cap -> bad_certificate (42)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(1, 10000, 65537, 8, 32, 32, 1)==42) ? 1 : 0) in
+  // 1124: decompression bomb ratio exceeded (8001 > 1000*8) -> bad_certificate (42)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(1, 1000, 8001, 8, 32, 32, 1)==42) ? 1 : 0) in
+  // 1125: exact decompression ratio limit (8000 == 1000*8) -> 0
+  let s = acc(s, 14, (p25bg_comp_binder_alert(1, 1000, 8000, 8, 32, 32, 1)==0) ? 1 : 0) in
+  // 1126: unsupported PSK hash length (16B or 64B) -> illegal_parameter (47)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(0, 0, 0, 8, 16, 16, 1)==47 && p25bg_comp_binder_alert(0, 0, 0, 8, 64, 64, 1)==47) ? 1 : 0) in
+  // 1127: truncated PSK binder (31B vs 32B) -> illegal_parameter (47)
+  let s = acc(s, 14, (p25bg_comp_binder_alert(0, 0, 0, 8, 31, 32, 1)==47) ? 1 : 0) in
+  // 1128: padded/oversized PSK binder (49B vs 48B) -> illegal_parameter (47)
+  acc(s, 14, (p25bg_comp_binder_alert(0, 0, 0, 8, 49, 48, 1)==47) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 180), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 200), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -563,5 +622,6 @@ fn main(s:ints) -> ints =
   let s = run_g54b(run_g54a(s)) in
   let s = run_g55b(run_g55a(s)) in
   let s = run_g56b(run_g56a(s)) in
-  let all_ok = (rd(s, 1) == 180 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1) ? 1 : 0 in
+  let s = run_g57b(run_g57a(s)) in
+  let all_ok = (rd(s, 1) == 200 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
