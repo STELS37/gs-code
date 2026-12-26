@@ -1264,200 +1264,7 @@ fn parse_import_decl(b:int, k_end:int, le:int, fd:int) -> int =
 
 
 effect(pure)
-fn ror32(x:int, n:int) -> int =
-  let u = x & 4294967295 in
-  ((u >> n) | (u << (32 - n))) & 4294967295;
-
-effect(mmap)
-fn sha_init_k(b:int) -> int =
-  let k = 700000 in
-  sq(b,
-    buf_set_u64(b, k+0, 8158064640682241944) +
-    buf_set_u64(b, k+8, -1606136187322303537) +
-    buf_set_u64(b, k+16, 6480981066509632091) +
-    buf_set_u64(b, k+24, -6116909922501295452) +
-    buf_set_u64(b, k+32, 1334009978109274776) +
-    buf_set_u64(b, k+40, 6128411470023722430) +
-    buf_set_u64(b, k+48, -9160688885620122252) +
-    buf_set_u64(b, k+56, -4495734319865919833) +
-    buf_set_u64(b, k+64, -1171420208383170111) +
-    buf_set_u64(b, k+72, 2597628982895680966) +
-    buf_set_u64(b, k+80, 5365058922554666095) +
-    buf_set_u64(b, k+88, 8573033837115779548) +
-    buf_set_u64(b, k+96, -6327057827470880430) +
-    buf_set_u64(b, k+104, -4658551843909851192) +
-    buf_set_u64(b, k+112, -3051310485054944269) +
-    buf_set_u64(b, k+120, 1452737877275992913) +
-    buf_set_u64(b, k+128, 3322285675184065157) +
-    buf_set_u64(b, k+136, 5996557280394112508) +
-    buf_set_u64(b, k+144, 8532644243977171796) +
-    buf_set_u64(b, k+152, -7894198244907759314) +
-    buf_set_u64(b, k+160, -6333637450904115039) +
-    buf_set_u64(b, k+168, -4076793798895891600) +
-    buf_set_u64(b, k+176, -2983346522951587815) +
-    buf_set_u64(b, k+184, 1182934259129529733) +
-    buf_set_u64(b, k+192, 2177327726902690070) +
-    buf_set_u64(b, k+200, 3796741972107491148) +
-    buf_set_u64(b, k+208, 5681478165690322099) +
-    buf_set_u64(b, k+216, 7507060719877933647) +
-    buf_set_u64(b, k+224, 8693463986056692462) +
-    buf_set_u64(b, k+232, -8302665152423495660) +
-    buf_set_u64(b, k+240, -6606660894350966790) +
-    buf_set_u64(b, k+248, -4147400797850065929)
-  );
-
-effect(mmap)
-fn sha_init_h(b:int) -> int =
-  let h = 700512 in
-  sq(b,
-    buf_set_u64(b, h+0, -4942790177982912921) +
-    buf_set_u64(b, h+8, -6534734903820487822) +
-    buf_set_u64(b, h+16, -7276294671082564993) +
-    buf_set_u64(b, h+24, 6620516960021240235)
-  );
-
-effect(mmap)
-fn sha_load_w_step(b:int, i:int) -> int =
-  let blk = 700576 + i * 4 in
-  let v = (gb(b, blk) << 24) | (gb(b, blk+1) << 16) | (gb(b, blk+2) << 8) | gb(b, blk+3) in
-  sq(b, bslice_put_u32_le(b, 700256 + i * 4, v & 4294967295));
-
-effect(mmap)
-fn sha_ext_w_step(b:int, i:int) -> int =
-  let idx = 16 + i in
-  let w15 = bslice_get_u32_le(b, 700256 + (idx - 15) * 4) in
-  let w2 = bslice_get_u32_le(b, 700256 + (idx - 2) * 4) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
-  let nv = (bslice_get_u32_le(b, 700256 + (idx - 16) * 4) + s0 + bslice_get_u32_le(b, 700256 + (idx - 7) * 4) + s1) & 4294967295 in
-  sq(b, bslice_put_u32_le(b, 700256 + idx * 4, nv));
-
-effect(mmap)
-fn sha_rnd_step(b:int, i:int) -> int =
-  let r = 700544 in
-  let va = bslice_get_u32_le(b, r+0) in let vb = bslice_get_u32_le(b, r+4) in let vc = bslice_get_u32_le(b, r+8) in let vd = bslice_get_u32_le(b, r+12) in
-  let ve = bslice_get_u32_le(b, r+16) in let vf = bslice_get_u32_le(b, r+20) in let vg = bslice_get_u32_le(b, r+24) in let vh = bslice_get_u32_le(b, r+28) in
-  let s1 = (ror32(ve, 6) ^ ror32(ve, 11) ^ ror32(ve, 25)) & 4294967295 in
-  let ch = ((ve & vf) ^ ((ve ^ 4294967295) & vg)) & 4294967295 in
-  let t1 = (vh + s1 + ch + bslice_get_u32_le(b, 700000 + i * 4) + bslice_get_u32_le(b, 700256 + i * 4)) & 4294967295 in
-  let s0 = (ror32(va, 2) ^ ror32(va, 13) ^ ror32(va, 22)) & 4294967295 in
-  let maj = ((va & vb) ^ (va & vc) ^ (vb & vc)) & 4294967295 in
-  let t2 = (s0 + maj) & 4294967295 in
-  sq(b,
-    bslice_put_u32_le(b, r+28, vg) + bslice_put_u32_le(b, r+24, vf) + bslice_put_u32_le(b, r+20, ve) + bslice_put_u32_le(b, r+16, (vd + t1) & 4294967295) +
-    bslice_put_u32_le(b, r+12, vc) + bslice_put_u32_le(b, r+8, vb) + bslice_put_u32_le(b, r+4, va) + bslice_put_u32_le(b, r+0, (t1 + t2) & 4294967295)
-  );
-
-effect(mmap)
-fn sha_compress(b:int) -> int =
-  let h = 700512 in let r = 700544 in
-  let b1 = iterate(sha_load_w_step, 16, b) in
-  let b2 = iterate(sha_ext_w_step, 48, b1) in
-  let b3 = sq(b2,
-    bslice_put_u32_le(b2, r+0, bslice_get_u32_le(b2, h+0)) + bslice_put_u32_le(b2, r+4, bslice_get_u32_le(b2, h+4)) + bslice_put_u32_le(b2, r+8, bslice_get_u32_le(b2, h+8)) + bslice_put_u32_le(b2, r+12, bslice_get_u32_le(b2, h+12)) +
-    bslice_put_u32_le(b2, r+16, bslice_get_u32_le(b2, h+16)) + bslice_put_u32_le(b2, r+20, bslice_get_u32_le(b2, h+20)) + bslice_put_u32_le(b2, r+24, bslice_get_u32_le(b2, h+24)) + bslice_put_u32_le(b2, r+28, bslice_get_u32_le(b2, h+28))
-  ) in
-  let b4 = iterate(sha_rnd_step, 64, b3) in
-  sq(b4,
-    bslice_put_u32_le(b4, h+0, (bslice_get_u32_le(b4, h+0) + bslice_get_u32_le(b4, r+0)) & 4294967295) +
-    bslice_put_u32_le(b4, h+4, (bslice_get_u32_le(b4, h+4) + bslice_get_u32_le(b4, r+4)) & 4294967295) +
-    bslice_put_u32_le(b4, h+8, (bslice_get_u32_le(b4, h+8) + bslice_get_u32_le(b4, r+8)) & 4294967295) +
-    bslice_put_u32_le(b4, h+12, (bslice_get_u32_le(b4, h+12) + bslice_get_u32_le(b4, r+12)) & 4294967295) +
-    bslice_put_u32_le(b4, h+16, (bslice_get_u32_le(b4, h+16) + bslice_get_u32_le(b4, r+16)) & 4294967295) +
-    bslice_put_u32_le(b4, h+20, (bslice_get_u32_le(b4, h+20) + bslice_get_u32_le(b4, r+20)) & 4294967295) +
-    bslice_put_u32_le(b4, h+24, (bslice_get_u32_le(b4, h+24) + bslice_get_u32_le(b4, r+24)) & 4294967295) +
-    bslice_put_u32_le(b4, h+28, (bslice_get_u32_le(b4, h+28) + bslice_get_u32_le(b4, r+28)) & 4294967295)
-  );
-
-effect(mmap)
-fn sha_zero_blk_step(b:int, i:int) -> int = sq(b, sb(b, 700576 + i, 0));
-
-effect(mmap)
-fn sha_fill_blk_step(b:int, i:int) -> int =
-  let base = buf_u64(b, 700704) in
-  let pos = buf_u64(b, 700720) in
-  let len = buf_u64(b, 700712) in
-  let idx = pos + i in
-  idx < len ? sq(b, sb(b, 700576 + i, gb(b, base + idx))) : (
-    idx == len ? sq(b, sb(b, 700576 + i, 128)) : sq(b, sb(b, 700576 + i, 0))
-  );
-
-effect(mmap)
-fn sha_put_len64(b:int, nbytes:int) -> int =
-  let bits = nbytes * 8 in
-  sq(b,
-    sb(b, 700632, (bits >> 56) & 255) + sb(b, 700633, (bits >> 48) & 255) +
-    sb(b, 700634, (bits >> 40) & 255) + sb(b, 700635, (bits >> 32) & 255) +
-    sb(b, 700636, (bits >> 24) & 255) + sb(b, 700637, (bits >> 16) & 255) +
-    sb(b, 700638, (bits >> 8) & 255) + sb(b, 700639, bits & 255)
-  );
-
-effect(mmap)
-fn sha_blk_loop_step(b:int, i:int) -> int =
-  let pos = buf_u64(b, 700720) in
-  let len = buf_u64(b, 700712) in
-  let done = buf_u64(b, 700728) in
-  done == 1 ? b : (
-    let rem = len - pos in
-    rem >= 64 ? (
-      let base = buf_u64(b, 700704) + pos in
-      let b1 = sq(b,
-        buf_set_u64(b, 700576, buf_u64(b, base)) +
-        buf_set_u64(b, 700584, buf_u64(b, base + 8)) +
-        buf_set_u64(b, 700592, buf_u64(b, base + 16)) +
-        buf_set_u64(b, 700600, buf_u64(b, base + 24)) +
-        buf_set_u64(b, 700608, buf_u64(b, base + 32)) +
-        buf_set_u64(b, 700616, buf_u64(b, base + 40)) +
-        buf_set_u64(b, 700624, buf_u64(b, base + 48)) +
-        buf_set_u64(b, 700632, buf_u64(b, base + 56))
-      ) in
-      let b2 = sha_compress(b1) in
-      b_wr64(b2, 700720, pos + 64)
-    ) : (
-      let b1 = iterate(sha_fill_blk_step, 64, b) in
-      rem <= 55 ? (
-        let b2 = sha_put_len64(b1, len) in
-        let b3 = sha_compress(b2) in
-        b_wr64(b3, 700728, 1)
-      ) : (
-        let b2 = sha_compress(b1) in
-        let b3 = iterate(sha_zero_blk_step, 64, b2) in
-        let b4 = sha_put_len64(b3, len) in
-        let b5 = sha_compress(b4) in
-        b_wr64(b5, 700728, 1)
-      )
-    )
-  );
-
-effect(mmap)
-fn sha256_bytes(b:int, src_off:int, src_len:int) -> int =
-  let b0k = bslice_get_u32_le(b, 700000) == 1116352408 ? b : sha_init_k(b) in
-  let b0 = sha_init_h(b0k) in
-  let b1 = sq(b0, buf_set_u64(b0, 700704, src_off) + buf_set_u64(b0, 700712, src_len) + buf_set_u64(b0, 700720, 0) + buf_set_u64(b0, 700728, 0)) in
-  iterate(sha_blk_loop_step, (src_len >> 6) + 2, b1);
-
-effect(pure)
 fn hex_dig(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
-
-effect(mmap)
-fn sha_to_hex_step(b:int, i:int) -> int =
-  let w = bslice_get_u32_le(b, 700512 + i * 4) in
-  let o = 700640 + i * 8 in
-  sq(b,
-    sb(b, o+0, hex_dig((w >> 28) & 15)) + sb(b, o+1, hex_dig((w >> 24) & 15)) +
-    sb(b, o+2, hex_dig((w >> 20) & 15)) + sb(b, o+3, hex_dig((w >> 16) & 15)) +
-    sb(b, o+4, hex_dig((w >> 12) & 15)) + sb(b, o+5, hex_dig((w >> 8) & 15)) +
-    sb(b, o+6, hex_dig((w >> 4) & 15)) + sb(b, o+7, hex_dig(w & 15))
-  );
-
-effect(mmap)
-fn sha_store_digest_step(b:int, i:int) -> int =
-  let dst = buf_u64(b, 700736) in
-  let w = bslice_get_u32_le(b, 700512 + i * 4) in
-  sq(b,
-    sb(b, dst + i*4 + 0, (w >> 24) & 255) + sb(b, dst + i*4 + 1, (w >> 16) & 255) +
-    sb(b, dst + i*4 + 2, (w >> 8) & 255) + sb(b, dst + i*4 + 3, w & 255)
-  );
 
 
 // --- v8.6: cross-module file/line tracking + JSON escape + FIPS 202 SHAKE256 ---
@@ -1770,10 +1577,15 @@ effect(mmap)
 fn idfs_dep_record(b:int, ph:int, buf_off:int, buf_len:int) -> int =
   let cnt = buf_u64(b, 104192) in
   cnt >= 64 ? b : (
-    let b1 = sha256_bytes(b, buf_off, buf_len) in
+    let b1 = shake256_bytes(b, buf_off, buf_len) in
     let ent = 701000 + cnt * 40 in
     let b2 = b_wr64(b1, ent, ph) in
-    let b3 = iterate(sha_store_digest_step, 8, b_wr64(b2, 700736, ent + 8)) in
+    let b3 = sq(b2,
+      buf_set_u64(b2, ent + 8, buf_u64(b2, 880000)) +
+      buf_set_u64(b2, ent + 16, buf_u64(b2, 880008)) +
+      buf_set_u64(b2, ent + 24, buf_u64(b2, 880016)) +
+      buf_set_u64(b2, ent + 32, buf_u64(b2, 880024))
+    ) in
     b_wr64(b3, 104192, cnt + 1)
   );
 
@@ -2460,12 +2272,12 @@ fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
   ) : (
     let b2 = iterate(idfs_sort_outer_step, buf_u64(b1, 104192), b1) in
     let cnt = buf_u64(b2, 104192) in
-    let b3 = pqc == 1 ? shake256_bytes(b2, 701000, cnt * 40) : sha256_bytes(b2, 701000, cnt * 40) in
-    let b4 = pqc == 1 ? iterate(shake_to_hex_step, 32, b3) : iterate(sha_to_hex_step, 8, b3) in
-    let hoff = pqc == 1 ? 880664 : 700640 in
+    let b3 = shake256_bytes(b2, 701000, cnt * 40) in
+    let b4 = iterate(shake_to_hex_step, 32, b3) in
+    let hoff = 880664 in
     jmode == 1 ? (
       let bj0 = sq(b4, sys_write(1, "{\"ok\":true,\"algo\":\"", 19)) in
-      let bj1 = pqc == 1 ? sq(bj0, sys_write(1, "shake256", 8)) : sq(bj0, sys_write(1, "sha256", 6)) in
+      let bj1 = sq(bj0, sys_write(1, "shake256", 8)) + (pqc & 0) in
       let bj2 = sq(bj1, sys_write(1, "\",\"deps\":", 9)) in
       let bj3 = emit_int_fd(bj2, 1, cnt) in
       let bj4 = sq(bj3, sys_write(1, ",\"hash\":\"", 9)) in
