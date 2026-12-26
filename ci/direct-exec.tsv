@@ -306,3 +306,9 @@ pqc-vpn-proto-gate-badflag	default	64	.gs-cache/cas/pqc_vpn_proto.elf	--selftest
 pqc-vpn-proto-gate-port0	default	64	.gs-cache/cas/pqc_vpn_proto.elf	c	1	2	0
 pqc-vpn-proto-gate-port70k	default	64	.gs-cache/cas/pqc_vpn_proto.elf	c	1	2	70000
 pqc-vpn-proto-gate-badip	default	64	.gs-cache/cas/pqc_vpn_proto.elf	c	999.0.0.1	10.67.0.2	39745
+de3-logistics-ati-vehicle-notice-ingest-guard-selftest	default	0	.gs-cache/cas/de3_logistics_ati_vehicle_notice_ingest_guard.elf	--selftest
+de3-sales-management-report-events-guard-selftest	default	0	.gs-cache/cas/de3_sales_management_report_events_guard.elf	--selftest
+de3-office-executive-max-onboarding-guard-selftest	default	0	.gs-cache/cas/de3_office_executive_max_onboarding_guard.elf	--selftest
+de3-logistics-carrier-memory-reconcile-guard-selftest	default	0	.gs-cache/cas/de3_logistics_carrier_memory_reconcile_guard.elf	--selftest
+de3-logistics-manager-onboarding-reconcile-guard-selftest	default	0	.gs-cache/cas/de3_logistics_manager_onboarding_reconcile_guard.elf	--selftest
+de3-logistics-outreach-oleg-provider-reprobe-guard-selftest	default	0	.gs-cache/cas/de3_logistics_outreach_oleg_provider_reprobe_guard.elf	--selftest
