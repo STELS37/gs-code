@@ -822,6 +822,11 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     gs_sys_unlink(r1);
     gs_sys_unlink(r2);
 
+    if (!LAUNCHER_PATH[0] || sys_access(LAUNCHER_PATH, 1) != 0) {
+        emit_gs_err("E_MISSING_STAGE", LAUNCHER_PATH[0] ? LAUNCHER_PATH : "gs_launcher_p2.elf", 1, 1, "run_from_repo_or_set_GS_LAUNCHER_PATH");
+        if (has_temp) gs_sys_unlink(bundle_path);
+        gs_sys_exit_group(1);
+    }
     char *av1[32], *av2[32];
     int n = 0;
     av1[n] = (char *)LAUNCHER_PATH; av2[n] = (char *)LAUNCHER_PATH; n++;
@@ -1537,7 +1542,13 @@ static void diag_enrich_fields(const char *code, const char *hint,
     *fix0 = "review_source_at_reported_line_col";
     *fix1 = "run_gs_driver_normalize";
 
-    if (str_eq(code, "E_S1_PARSE")) {
+    if (str_eq(code, "E_MISSING_STAGE")) {
+        *expected = "executable_compiler_stage_binary";
+        *actual = "missing_or_non_executable_stage";
+        *counterexample = "";
+        *fix0 = "run_from_repo_root_or_keep_stages_next_to_driver";
+        *fix1 = "set_GS_LAUNCHER_PATH_and_GS_SELFHOST_GEN_DIR";
+    } else if (str_eq(code, "E_S1_PARSE")) {
         if (hint && str_eq(hint, "missing_semicolon")) {
             *expected = "semicolon_before_next_fn";
             *actual = "missing_semicolon";
@@ -4713,6 +4724,10 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         }
     }
 
+    if (!LAUNCHER_PATH[0] || sys_access(LAUNCHER_PATH, 1) != 0) {
+        emit_gs_err("E_MISSING_STAGE", LAUNCHER_PATH[0] ? LAUNCHER_PATH : "gs_launcher_p2.elf", 1, 1, "run_from_repo_or_set_GS_LAUNCHER_PATH");
+        gs_sys_exit_group(1);
+    }
     char *av[24];
     int n = 0;
     av[n++] = (char *)LAUNCHER_PATH;
@@ -4828,10 +4843,14 @@ static void init_runtime_paths(char **envp) {
             gs_sys_exit_group(1);
         }
     } else {
-        const char *l_cands[6]; int nl = 0;
-        char c_exe_s[512] = {0}, c_exe_1[512] = {0}, c_exe_2[512] = {0};
+        const char *l_cands[8]; int nl = 0;
+        char c_exe_s[512] = {0}, c_exe_1[512] = {0}, c_exe_2[512] = {0}, c_root_cas[512] = {0}, c_root_st[512] = {0};
         l_cands[nl++] = ".gs-cache/cas/gs_launcher_p2.elf";
         if (has_exe_parent) { join_path(c_exe_s, sizeof(c_exe_s), dir1, "stages/gs_launcher_p2.elf"); if (c_exe_s[0]) l_cands[nl++] = c_exe_s; }
+        if (g_exe_root_dir[0]) {
+            join_path(c_root_cas, sizeof(c_root_cas), g_exe_root_dir, ".gs-cache/cas/gs_launcher_p2.elf"); if (c_root_cas[0]) l_cands[nl++] = c_root_cas;
+            join_path(c_root_st, sizeof(c_root_st), g_exe_root_dir, "bootstrap/stages/gs_launcher_p2.elf"); if (c_root_st[0]) l_cands[nl++] = c_root_st;
+        }
         l_cands[nl++] = "bootstrap/stages/gs_launcher_p2.elf";
         if (has_exe_parent) {
             join_path(c_exe_1, sizeof(c_exe_1), dir1, "gs_launcher_p2.elf"); if (c_exe_1[0]) l_cands[nl++] = c_exe_1;
@@ -4848,10 +4867,14 @@ static void init_runtime_paths(char **envp) {
     if (env_gd && env_gd[0]) {
         copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), env_gd);
     } else {
-        const char *g_cands[5]; int ng = 0;
-        char g_exe_s[512] = {0}, g_exe_2[512] = {0};
+        const char *g_cands[7]; int ng = 0;
+        char g_exe_s[512] = {0}, g_exe_2[512] = {0}, g_root_cas[512] = {0}, g_root_st[512] = {0};
         g_cands[ng++] = ".gs-cache/cas";
         if (has_exe_parent) { join_path(g_exe_s, sizeof(g_exe_s), dir1, "stages"); if (g_exe_s[0]) g_cands[ng++] = g_exe_s; }
+        if (g_exe_root_dir[0]) {
+            join_path(g_root_cas, sizeof(g_root_cas), g_exe_root_dir, ".gs-cache/cas"); if (g_root_cas[0]) g_cands[ng++] = g_root_cas;
+            join_path(g_root_st, sizeof(g_root_st), g_exe_root_dir, "bootstrap/stages"); if (g_root_st[0]) g_cands[ng++] = g_root_st;
+        }
         g_cands[ng++] = "bootstrap/stages";
         if (has_exe_parent) { join_path(g_exe_2, sizeof(g_exe_2), dir2, "gen"); if (g_exe_2[0]) g_cands[ng++] = g_exe_2; }
         g_cands[ng++] = DEFAULT_GEN_DIR;

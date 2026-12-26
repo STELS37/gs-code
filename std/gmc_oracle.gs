@@ -536,11 +536,55 @@ let g7 = gmo_emit_spec_body_c27(g6) in
 let g8 = gmo_emit_spec_body_c28(g7) in
 let g9 = gmo_emit_spec_body_c29(g8) in
 g9;
+fn gmo_emit_spec_body_c33(st:int) -> int =
+let k0 = gmo_o4(st, 49, 48, 46, 32) in
+let k1 = gmo_o4(k0, 69, 78, 84, 82) in
+let k2 = gmo_o4(k1, 89, 58, 32, 112) in
+let k3 = gmo_o4(k2, 117, 114, 101, 32) in
+let k4 = gmo_o4(k3, 102, 110, 32, 109) in
+let k5 = gmo_o4(k4, 97, 105, 110, 40) in
+let k6 = gmo_o4(k5, 41, 45, 62, 105) in
+let k7 = gmo_o4(k6, 110, 116, 32, 117) in
+let k8 = gmo_o4(k7, 115, 101, 115, 32) in
+let k9 = gmo_o4(k8, 70, 114, 97, 109) in
+let k10 = gmo_o4(k9, 101, 45, 65, 66) in
+let k11 = gmo_o4(k10, 73, 32, 40, 114) in
+k11;
+fn gmo_emit_spec_body_c34(st:int) -> int =
+let k0 = gmo_o4(st, 99, 61, 54, 52) in
+let k1 = gmo_o4(k0, 41, 59, 32, 112) in
+let k2 = gmo_o4(k1, 97, 115, 115, 32) in
+let k3 = gmo_o4(k2, 45, 45, 99, 108) in
+let k4 = gmo_o4(k3, 105, 32, 45, 45) in
+let k5 = gmo_o4(k4, 114, 101, 103, 105) in
+let k6 = gmo_o4(k5, 111, 110, 115, 32) in
+let k7 = gmo_o4(k6, 48, 32, 45, 45) in
+let k8 = gmo_o4(k7, 115, 99, 97, 108) in
+let k9 = gmo_o4(k8, 97, 114, 115, 32) in
+let k10 = gmo_o4(k9, 48, 32, 40, 111) in
+let k11 = gmo_o4(k10, 114, 32, 115, 121) in
+k11;
+fn gmo_emit_spec_body_c35(st:int) -> int =
+let k0 = gmo_o4(st, 115, 95, 101, 120) in
+let k1 = gmo_o4(k0, 105, 116, 47, 105) in
+let k2 = gmo_o4(k1, 109, 112, 111, 114) in
+let k3 = gmo_o4(k2, 116, 32, 115, 116) in
+let k4 = gmo_o4(k3, 100, 47, 107, 105) in
+let k5 = gmo_o4(k4, 116, 41, 32, 102) in
+let k6 = gmo_o4(k5, 111, 114, 32, 115) in
+let k7 = gmo_o4(k6, 116, 97, 110, 100) in
+let k8 = gmo_o4(k7, 97, 108, 111, 110) in
+let k9 = gmo_o4(k8, 101, 32, 114, 99) in
+let k10 = gmo_o4(k9, 32, 32, 32, 10) in
+k10;
 fn gmo_emit_spec_body_g3(st:int) -> int =
 let g0 = gmo_emit_spec_body_c30(st) in
 let g1 = gmo_emit_spec_body_c31(g0) in
 let g2 = gmo_emit_spec_body_c32(g1) in
-g2;
+let g3 = gmo_emit_spec_body_c33(g2) in
+let g4 = gmo_emit_spec_body_c34(g3) in
+let g5 = gmo_emit_spec_body_c35(g4) in
+g5;
 fn gmo_emit_spec_body(st:int) -> int =
 let z0 = gmo_emit_spec_body_g0(st) in
 let z1 = gmo_emit_spec_body_g1(z0) in
