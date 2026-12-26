@@ -819,8 +819,10 @@ fn link_line_step(b:int, _i:int) -> int =
         let b4 = read_sec_path(b3) in
         let plen = rd64(b4, 184) in
         plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
-          let code_len = read_nofollow(b4, 294912, 299008 + 48, 4096) in
-          code_len <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
+          let hfd = sys_openat(0 - 100, b4 + 294912, 131072, 0) in
+          let code_len = hfd >= 0 ? sys_read(hfd, b4 + 299008 + 48, 4096) : -1 in
+          let _hcl = hfd >= 0 ? sys_close(hfd) : 0 in
+          (_hcl != 999999999 && code_len <= 0) ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let _svc = wr64(b4, 240, code_len) in
             let b5 = _svc != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
             let _p2 = wr64(b5, 72, 0) + wr64(b5, 80, 0) + wr64(b5, 88, 0) in
@@ -953,46 +955,84 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
 
 
 effect(mmap)
-fn skip_reloc_pair_step(b:int, _i:int) -> int =
-  let b1 = iterate(skip_ws_step, 16, b) in
-  let _p1 = wr64(b1, 72, 0) + wr64(b1, 80, 0) + wr64(b1, 88, 0) in
-  let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
-  let b3 = iterate(skip_ws_step, 16, b2) in
-  let _p2 = wr64(b3, 72, 0) + wr64(b3, 80, 0) + wr64(b3, 88, 0) in
-  _p2 != 999999999 ? iterate(parse_num_step, 20, b3) : b3;
+fn fnv_w8_step(b:int, i:int) -> int =
+  let off = rd64(b, 0) + i * 8 in
+  let w = rd32(b, off) | (rd32(b, off + 4) << 32) in
+  let h2 = (rd64(b, 16) ^ w) * 1099511628211 in
+  wr64(b, 16, h2) != 999999999 ? b : b;
+
+effect(mmap)
+fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
+  let nw = len >> 3 in
+  let rem = len & 7 in
+  let _p = wr64(b, 0, off) + wr64(b, 16, -3750763034362895579) in
+  let b1 = (_p != 999999999 && nw > 0) ? iterate(fnv_w8_step, nw, b) : b in
+  let _pt = wr64(b1, 0, off + (nw << 3)) in
+  let b2 = (_pt != 999999999 && rem > 0) ? iterate(fnv_step, rem, b1) : b1 in
+  rd64(b2, 16);
+
+effect(mmap)
+fn skip_to_nl_step(b:int, _i:int) -> int =
+  let pos = rd64(b, 64) in
+  let mlen = rd64(b, 48) in
+  pos >= mlen ? b : (
+    gb(b, 8192 + pos) == 10 ? (wr64(b, 64, pos + 1) != 999999999 ? b : b) : (
+      let _u = wr64(b, 64, pos + 1) in
+      _u != 999999999 ? b : b
+    )
+  );
+
+effect(mmap)
+fn skip_to_nl(b:int) -> int =
+  let _z = wr64(b, 88, 0) in
+  let b1 = _z != 999999999 ? iterate(skip_to_nl_step2, 64, b) : b in
+  b1;
+
+effect(mmap)
+fn skip_to_nl_step2(b:int, _i:int) -> int =
+  rd64(b, 88) != 0 ? b : (
+    let pos = rd64(b, 64) in
+    let mlen = rd64(b, 48) in
+    pos >= mlen ? (wr64(b, 88, 1) != 999999999 ? b : b) : (
+      let ch = gb(b, 8192 + pos) in
+      let _u = wr64(b, 64, pos + 1) + (ch == 10 ? wr64(b, 88, 1) : 0) in
+      _u != 999999999 ? b : b
+    )
+  );
+
+effect(mmap)
+fn read_sec_path_fast(b:int) -> int =
+  let _z = wr64(b, 80, 0) + wr64(b, 88, 0) in
+  let b1 = _z != 999999999 ? iterate(copy_tok_step, 64, b) : b in
+  let plen = rd64(b1, 80) in
+  let _n = sb(b1, 294912 + plen, 0) + wr64(b1, 184, plen) in
+  _n != 999999999 ? b1 : b1;
 
 effect(mmap, openat, fstat, read, close)
 fn hash_sec_line_step(b:int, _i:int) -> int =
-  rd64(b, 120) != 0 ? b : (
-    let b1 = iterate(skip_ws_step, 16, b) in
+  (rd64(b, 120) != 0 || rd64(b, 64) >= rd64(b, 48)) ? b : (
+    let b1 = iterate(skip_ws_step, 8, b) in
     let pos = rd64(b1, 64) in
     let mlen = rd64(b1, 48) in
     pos >= mlen ? b1 : (
       let _p1 = wr64(b1, 72, 0) + wr64(b1, 80, 0) + wr64(b1, 88, 0) in
-      let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
+      let b2 = _p1 != 999999999 ? iterate(parse_num_step, 8, b1) : b1 in
       let _svs = wr64(b2, 224, rd64(b2, 72)) in
       let d1 = rd64(b2, 80) in
       d1 == 0 ? (wr64(b2, 120, 44) != 999999999 ? b2 : b2) : (
-        let b3 = _svs != 999999999 ? iterate(skip_ws_step, 16, b2) : b2 in
-        let b4 = read_sec_path(b3) in
+        let b3 = _svs != 999999999 ? iterate(skip_ws_step, 4, b2) : b2 in
+        let b4 = read_sec_path_fast(b3) in
         let plen = rd64(b4, 184) in
         plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
           let code_len = read_nofollow(b4, 294912, 299008 + 48, 4096) in
           code_len <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
-            let sfv = fnv64_buf(b4, 299008 + 48, code_len) in
+            let sfv = fnv64_fast_buf(b4, 299008 + 48, code_len) in
             let acc0 = rd64(b4, 256) in
             let acc1 = (acc0 ^ rd64(b4, 224)) * 1099511628211 in
             let acc2 = (acc1 ^ code_len) * 1099511628211 in
             let acc3 = (acc2 ^ sfv) * 1099511628211 in
             let _sa = wr64(b4, 256, acc3) in
-            let b5 = _sa != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
-            let _p2 = wr64(b5, 72, 0) + wr64(b5, 80, 0) + wr64(b5, 88, 0) in
-            let b6 = _p2 != 999999999 ? iterate(parse_num_step, 20, b5) : b5 in
-            let n_relocs = rd64(b6, 72) in
-            let d2 = rd64(b6, 80) in
-            d2 == 0 ? (wr64(b6, 120, 44) != 999999999 ? b6 : b6) : (
-              iterate(skip_reloc_pair_step, n_relocs, b6)
-            )
+            _sa != 999999999 ? skip_to_nl(b4) : b4
           )
         )
       )
@@ -1021,7 +1061,7 @@ fn cmd_link(b:int, force_verify:int) -> int =
     let _w = sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
-    let mfv0 = fnv64_buf(b2, 8192, mlen) in
+    let mfv0 = fnv64_fast_buf(b2, 8192, mlen) in
     let _hs0 = wr64(b2, 48, mlen) + wr64(b2, 56, obj_len) + wr64(b2, 64, 0) + wr64(b2, 120, 0) + wr64(b2, 256, mfv0) in
     let b2s = _hs0 != 999999999 ? iterate(hash_sec_line_step, 128, b2) : b2 in
     let mfv = rd64(b2s, 256) in
@@ -1052,32 +1092,190 @@ fn cmd_link(b:int, force_verify:int) -> int =
     ) : cmd_link_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
   );
 
-effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+
+// =====================================================================
+// Orphaned .o32 Chunk Garbage Collector (gc <cache_dir> <manifest>)
+// Arena above 524288:
+//   524288..540671 : active 64-byte hex SHA-256 keys (max 256 * 64 B)
+//   589824..655359 : getdents64 buffer (64 KB)
+// Scalar scratch reused:
+//   264=gc_active_cnt, 272=gc_kept, 280=gc_removed, 288=gc_fd, 296=gc_pos, 304=gc_nread, 312=gc_match
+// =====================================================================
+
+effect(mmap)
+fn gc_cmp64_step(b:int, k:int) -> int =
+  let nm = rd64(b, 520056) in
+  rd64(b, 520048) != 0 ? b : (
+    ct_eq(b, nm, 524288 + k * 64, 64) == 1 ? (
+      wr64(b, 520048, 1) != 999999999 ? b : b
+    ) : b
+  );
+
+effect(mmap, openat, fstat, read, close)
+fn gc_mark_line_step(b:int, _i:int) -> int =
+  rd64(b, 120) != 0 ? b : (
+    let b1 = iterate(skip_ws_step, 16, b) in
+    let pos = rd64(b1, 64) in
+    let mlen = rd64(b1, 48) in
+    pos >= mlen ? b1 : (
+      let _p1 = wr64(b1, 72, 0) + wr64(b1, 80, 0) + wr64(b1, 88, 0) in
+      let b2 = _p1 != 999999999 ? iterate(parse_num_step, 20, b1) : b1 in
+      let _svs = wr64(b2, 224, rd64(b2, 72)) in
+      let d1 = rd64(b2, 80) in
+      d1 == 0 ? (wr64(b2, 120, 44) != 999999999 ? b2 : b2) : (
+        let b3 = _svs != 999999999 ? iterate(skip_ws_step, 16, b2) : b2 in
+        let b4 = read_sec_path(b3) in
+        let plen = rd64(b4, 184) in
+        plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
+          let code_len = read_nofollow(b4, 294912, 299008 + 48, 4096) in
+          code_len <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
+            let _svc = wr64(b4, 240, code_len) in
+            let b5 = _svc != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
+            let _p2 = wr64(b5, 72, 0) + wr64(b5, 80, 0) + wr64(b5, 88, 0) in
+            let b6 = _p2 != 999999999 ? iterate(parse_num_step, 20, b5) : b5 in
+            let _svn = wr64(b6, 232, rd64(b6, 72)) in
+            let n_relocs = rd64(b6, 72) in
+            let d2 = rd64(b6, 80) in
+            d2 == 0 ? (wr64(b6, 120, 44) != 999999999 ? b6 : b6) : (
+              let _rp = _svn + wr64(b6, 192, n_relocs) + wr64(b6, 200, 0) + wr64(b6, 208, 299008 + 48 + code_len) in
+              let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 16, b6) : b6 in
+              rd64(b7, 120) != 0 ? b7 : (
+                let sym_id = rd64(b7, 224) in
+                let cl = rd64(b7, 240) in
+                let nr = rd64(b7, 232) in
+                let _k = wr32(b7, 7168, sym_id) + wr32(b7, 7172, cl) + wr32(b7, 7176, nr) in
+                let b8 = _k != 999999999 ? memcpy_buf(b7, 500000, 7168, 12) : b7 in
+                let b9 = memcpy_buf(b8, 500000 + 12, 299008 + 48, cl + nr * 8) in
+                let b10 = sha256_raw_hex(b9, 500000, 12 + cl + nr * 8) in
+                let cnt = rd64(b10, 520000) in
+                cnt >= 256 ? (wr64(b10, 120, 44) != 999999999 ? b10 : b10) : (
+                  let b11 = memcpy_buf(b10, 524288 + cnt * 64, 1056, 64) in
+                  wr64(b11, 520000, cnt + 1) != 999999999 ? b11 : b11
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, unlinkat)
+fn gc_dirent_step(b:int, _i:int) -> int =
+  let pos = rd64(b, 520032) in
+  let nread = rd64(b, 520040) in
+  pos >= nread ? b : (
+    let base_e = 589824 + pos in
+    let reclen = gb(b, base_e + 16) | (gb(b, base_e + 17) << 8) in
+    reclen <= 0 ? (wr64(b, 520032, nread) != 999999999 ? b : b) : (
+      let nm = base_e + 19 in
+      let nlen = cstrlen(b, nm, 255) in
+      let _np = wr64(b, 520032, pos + reclen) in
+      let b1 = _np != 999999999 ? b : b in
+      (nlen == 68 &&
+       gb(b1, nm + 64) == 46 && gb(b1, nm + 65) == 111 &&
+       gb(b1, nm + 66) == 51 && gb(b1, nm + 67) == 50) ? (
+        let _sm = wr64(b1, 520048, 0) + wr64(b1, 520056, nm) in
+        let b2 = _sm != 999999999 ? iterate(gc_cmp64_step, rd64(b1, 520000), b1) : b1 in
+        rd64(b2, 520048) != 0 ? (
+          wr64(b2, 520008, rd64(b2, 520008) + 1) != 999999999 ? b2 : b2
+        ) : (
+          let u = sys_unlinkat(rd64(b2, 520024), b2 + nm, 0) in
+          u == 0 ? (wr64(b2, 520016, rd64(b2, 520016) + 1) != 999999999 ? b2 : b2) :
+                   (wr64(b2, 120, 43) != 999999999 ? b2 : b2)
+        )
+      ) : b1
+    )
+  );
+
+effect(mmap, getdents64, unlinkat)
+fn gc_dents_batch(b:int, _i:int) -> int =
+  rd64(b, 120) != 0 ? b : (
+    let n = sys_getdents64(rd64(b, 520024), b + 589824, 65536) in
+    n <= 0 ? b : (
+      let _s = wr64(b, 520032, 0) + wr64(b, 520040, n) in
+      _s != 999999999 ? iterate(gc_dirent_step, 512, b) : b
+    )
+  );
+
+effect(mmap, openat, fstat, read, write, close, getdents64, unlinkat, exit)
+fn cmd_gc(b:int) -> int =
+  let cdir_len = cstrlen(b, 4096, 480) in
+  let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
+  let _ob =
+    sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
+    sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
+    sb(b1, 4608 + cdir_len + 4, 0) in
+  let mlen = _ob != 999999999 ? read_nofollow(b1, 5120, 8192, 65000) : -1 in
+  mlen <= 0 ? (
+    let _w = sys_write(1, "O32_GC_ERR=MANIFEST_IO\n", 23) in
+    _w != 999999999 ? 2 : 2
+  ) : (
+    let _init = wr64(b1, 48, mlen) + wr64(b1, 64, 0) + wr64(b1, 120, 0) +
+                wr64(b1, 520000, 0) + wr64(b1, 520008, 0) + wr64(b1, 520016, 0) in
+    let b2 = _init != 999999999 ? iterate(gc_mark_line_step, 128, b1) : b1 in
+    rd64(b2, 120) != 0 ? (
+      let _w = sys_write(1, "O32_GC_ERR=BAD_MANIFEST\n", 24) in
+      _w != 999999999 ? 44 : 44
+    ) : (
+      let dfd = sys_openat(0 - 100, b2 + 4608, 65536 | 131072, 0) in
+      dfd < 0 ? (
+        let _w = sys_write(1, "O32_GC_ERR=OBJ_DIR\n", 19) in
+        _w != 999999999 ? 3 : 3
+      ) : (
+        let _sd = wr64(b2, 520024, dfd) in
+        let b3 = _sd != 999999999 ? iterate(gc_dents_batch, 16, b2) : b2 in
+        let _cl = sys_close(dfd) in
+        let _w0 = sys_write(1, "O32_GC active=", 14) in
+        let _w1 = _w0 != 999999999 ? write_u64_dec(b3, rd64(b3, 520000)) : 0 in
+        let _w2 = _w1 != 999999999 ? sys_write(1, " kept=", 6) : 0 in
+        let _w3 = _w2 != 999999999 ? write_u64_dec(b3, rd64(b3, 520008)) : 0 in
+        let _w4 = _w3 != 999999999 ? sys_write(1, " removed=", 9) : 0 in
+        let _w5 = _w4 != 999999999 ? write_u64_dec(b3, rd64(b3, 520016)) : 0 in
+        let _w6 = _w5 != 999999999 ? sys_write(1, "\n", 1) : 0 in
+        (_cl + _w6) != 999999999 ? rd64(b3, 120) : 0
+      )
+    )
+  );
+
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, exit)
 fn main() -> int =
   let b0 = sys_mmap_rw(2097152) in
   let argc = cli_argc() in
-  argc != 5 ? (
-    let _w = sys_write(1, "O32_CACHE_USAGE build|verify|link|link-verify <cache_dir> <manifest> <out_elf>\n", 79) in
-    sys_exit(_w != 999999999 ? 2 : 2)
-  ) : (
+  argc == 4 ? (
     let b1 = copy_argv_z(b0, 1, 2560, 32) in
-    let is_b = (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
-                gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 0) ? 1 : 0 in
-    let is_v = (gb(b1, 2560) == 118 && gb(b1, 2561) == 101 && gb(b1, 2562) == 114 &&
-                gb(b1, 2563) == 105 && gb(b1, 2564) == 102 && gb(b1, 2565) == 121 && gb(b1, 2566) == 0) ? 1 : 0 in
-    let is_l = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
-                gb(b1, 2563) == 107 && gb(b1, 2564) == 0) ? 1 : 0 in
-    let is_lv = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
-                 gb(b1, 2563) == 107 && gb(b1, 2564) == 45 && gb(b1, 2565) == 118 &&
-                 gb(b1, 2566) == 101 && gb(b1, 2567) == 114 && gb(b1, 2568) == 105 &&
-                 gb(b1, 2569) == 102 && gb(b1, 2570) == 121 && gb(b1, 2571) == 0) ? 1 : 0 in
-    (is_b == 1 || is_v == 1 || is_l == 1 || is_lv == 1) ? (
+    (gb(b1, 2560) == 103 && gb(b1, 2561) == 99 && gb(b1, 2562) == 0) ? (
       let b2 = copy_argv_z(b1, 2, 4096, 480) in
       let b3 = copy_argv_z(b2, 3, 5120, 480) in
-      let b4 = copy_argv_z(b3, 4, 5632, 480) in
-      (is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v))
+      sys_exit(cmd_gc(b3))
     ) : (
-      let _w = sys_write(1, "O32_CACHE_ERR=BAD_CMD\n", 22) in
+      let _w = sys_write(1, "O32_CACHE_USAGE build|verify|link|link-verify <cache_dir> <manifest> <out_elf> | gc <cache_dir> <manifest>\n", 107) in
       sys_exit(_w != 999999999 ? 2 : 2)
+    )
+  ) : (
+    argc != 5 ? (
+      let _w = sys_write(1, "O32_CACHE_USAGE build|verify|link|link-verify <cache_dir> <manifest> <out_elf> | gc <cache_dir> <manifest>\n", 107) in
+      sys_exit(_w != 999999999 ? 2 : 2)
+    ) : (
+      let b1 = copy_argv_z(b0, 1, 2560, 32) in
+      let is_b = (gb(b1, 2560) == 98 && gb(b1, 2561) == 117 && gb(b1, 2562) == 105 &&
+                  gb(b1, 2563) == 108 && gb(b1, 2564) == 100 && gb(b1, 2565) == 0) ? 1 : 0 in
+      let is_v = (gb(b1, 2560) == 118 && gb(b1, 2561) == 101 && gb(b1, 2562) == 114 &&
+                  gb(b1, 2563) == 105 && gb(b1, 2564) == 102 && gb(b1, 2565) == 121 && gb(b1, 2566) == 0) ? 1 : 0 in
+      let is_l = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
+                  gb(b1, 2563) == 107 && gb(b1, 2564) == 0) ? 1 : 0 in
+      let is_lv = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
+                   gb(b1, 2563) == 107 && gb(b1, 2564) == 45 && gb(b1, 2565) == 118 &&
+                   gb(b1, 2566) == 101 && gb(b1, 2567) == 114 && gb(b1, 2568) == 105 &&
+                   gb(b1, 2569) == 102 && gb(b1, 2570) == 121 && gb(b1, 2571) == 0) ? 1 : 0 in
+      (is_b == 1 || is_v == 1 || is_l == 1 || is_lv == 1) ? (
+        let b2 = copy_argv_z(b1, 2, 4096, 480) in
+        let b3 = copy_argv_z(b2, 3, 5120, 480) in
+        let b4 = copy_argv_z(b3, 4, 5632, 480) in
+        (is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v))
+      ) : (
+        let _w = sys_write(1, "O32_CACHE_ERR=BAD_CMD\n", 22) in
+        sys_exit(_w != 999999999 ? 2 : 2)
+      )
     )
   );
