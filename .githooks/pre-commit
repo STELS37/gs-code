@@ -2880,6 +2880,26 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/supervision-sv-hdr-pure-gs/supervis
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/supervision-sv-hdr-pure-gs/supervision_sv_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "3a45fe83bd2b8475b9273d14f163f935f76d9316b760324056b06d3acb2694c0" ] && echo "SUPERVISION_SV_HDR_PURE_GS_GATE=PASS" || { echo "SUPERVISION_SV_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/atari-8bit-cas-pure-gs/atari_8bit_cas_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/atari-8bit-cas-pure-gs/atari_8bit_cas_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "4d7cdaed9a1a4f4d04375a628372916b5665446477f3241b83b638e842407759" ] && echo "ATARI_8BIT_CAS_PURE_GS_GATE=PASS" || { echo "ATARI_8BIT_CAS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dos-le-lx-hdr-pure-gs/dos_le_lx_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dos-le-lx-hdr-pure-gs/dos_le_lx_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "9a57fafbdec18614461e8e55c17fa7c67ca8203ef0b1bbfbb453dad8a5abc436" ] && echo "DOS_LE_LX_HDR_PURE_GS_GATE=PASS" || { echo "DOS_LE_LX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/enterprise-ep-img-pure-gs/enterprise_ep_img_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/enterprise-ep-img-pure-gs/enterprise_ep_img_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "83b19cbba9a80c9f01522346ba1b35c3acc444c74a0fc2a088b2e02534f9a6b1" ] && echo "ENTERPRISE_EP_IMG_PURE_GS_GATE=PASS" || { echo "ENTERPRISE_EP_IMG_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sord-m5-rom-hdr-pure-gs/sord_m5_rom_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sord-m5-rom-hdr-pure-gs/sord_m5_rom_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "72a102c9f017630ff0a663a43a5de9f32d65e630df665b3f856a5498fcf220b7" ] && echo "SORD_M5_ROM_HDR_PURE_GS_GATE=PASS" || { echo "SORD_M5_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/win-ne-hdr-pure-gs/win_ne_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/win-ne-hdr-pure-gs/win_ne_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "b5e8d7ea958a2061edc91aff4c126f303434fc0f0a8ccc8a6ed6608e67ca4050" ] && echo "WIN_NE_HDR_PURE_GS_GATE=PASS" || { echo "WIN_NE_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
