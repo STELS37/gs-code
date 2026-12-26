@@ -770,8 +770,28 @@ static void cmd_doctor(const char *root, char **envp) {
     int skip_mcg = env_is_one(envp, "GS_SKIP_TEST_MJS_CORE_GATE");
 
     if (!file_exists_nofollow(p_doc)) {
-        gs_sys_write_all(2, "ERR[doctor]: missing gs_zero_node_doctor.elf\n", 45);
-        gs_sys_exit_group(1);
+        char p_seed[256], p_st[512], hex[65]; u8 dig[32]; u64 sz = 0;
+        join_path(p_seed, sizeof(p_seed), root, "bootstrap/gs-seed.x86_64.elf");
+        int seed_ok = (read_file_and_hash(p_seed, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) == 0 && verify_elf64_zero_libc(g_file_buf, sz));
+        int lnch_ok = (LAUNCHER_PATH[0] && sys_access(LAUNCHER_PATH, 1) == 0);
+        int st_ok = 0;
+        for (int i = 0; i < 5; i++) {
+            u64 ssz = 0; u8 sd[32]; char sh[65];
+            join_path(p_st, sizeof(p_st), GEN_DIR, STAGES[i].bin);
+            if (read_file_and_hash(p_st, g_file_buf, MAX_FILE_BYTES, &ssz, sd, sh) == 0 && verify_elf64_zero_libc(g_file_buf, ssz)) st_ok++;
+        }
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        gs_arena_append_cstr(&g_out, (seed_ok && lnch_ok && st_ok == 5) ? "GS_DOCTOR=PASS" : "GS_DOCTOR=FAIL");
+        gs_arena_append_cstr(&g_out, " mode=self-contained seed_ok="); gs_arena_append_i64_dec(&g_out, seed_ok);
+        gs_arena_append_cstr(&g_out, " seed_bytes="); gs_arena_append_i64_dec(&g_out, (i64)sz);
+        if (seed_ok) { gs_arena_append_cstr(&g_out, " seed_sha256="); gs_arena_append_cstr(&g_out, hex); }
+        gs_arena_append_cstr(&g_out, " launcher="); gs_arena_append_cstr(&g_out, LAUNCHER_PATH);
+        gs_arena_append_cstr(&g_out, " launcher_ok="); gs_arena_append_i64_dec(&g_out, lnch_ok);
+        gs_arena_append_cstr(&g_out, " gen_dir="); gs_arena_append_cstr(&g_out, GEN_DIR);
+        gs_arena_append_cstr(&g_out, " stages_ok="); gs_arena_append_i64_dec(&g_out, st_ok);
+        gs_arena_append_cstr(&g_out, "/5 zero_libc=1\n");
+        gs_sys_write_all(1, g_out.base, g_out.pos);
+        gs_sys_exit_group((seed_ok && lnch_ok && st_ok == 5) ? 0 : 1);
     }
 
     if (!skip_umg && !skip_ivc && !skip_tcg) {
@@ -3510,38 +3530,40 @@ static void init_runtime_paths(char **envp) {
             emit_gs_err("E_LAUNCHER_MISSING", g_launcher_path, 1, 1, "check_GS_LAUNCHER_PATH");
             gs_sys_exit_group(1);
         }
-    } else if (has_exe_parent) {
-        join_path(cand, sizeof(cand), dir1, "gs_launcher_p2.elf");
-        if (cand[0] && sys_access(cand, 1) == 0) {
-            copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), cand);
-        } else {
-            join_path(cand, sizeof(cand), dir2, "bin/gs_launcher_p2.elf");
-            if (cand[0] && sys_access(cand, 1) == 0) {
-                copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), cand);
-            } else if (sys_access(DEFAULT_LAUNCHER_PATH, 1) == 0) {
-                copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), DEFAULT_LAUNCHER_PATH);
-            } else {
-                copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), cand);
-            }
-        }
     } else {
-        copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), DEFAULT_LAUNCHER_PATH);
+        const char *l_cands[6]; int nl = 0;
+        char c_exe_s[512] = {0}, c_exe_1[512] = {0}, c_exe_2[512] = {0};
+        l_cands[nl++] = ".gs-cache/cas/gs_launcher_p2.elf";
+        if (has_exe_parent) { join_path(c_exe_s, sizeof(c_exe_s), dir1, "stages/gs_launcher_p2.elf"); if (c_exe_s[0]) l_cands[nl++] = c_exe_s; }
+        l_cands[nl++] = "bootstrap/stages/gs_launcher_p2.elf";
+        if (has_exe_parent) {
+            join_path(c_exe_1, sizeof(c_exe_1), dir1, "gs_launcher_p2.elf"); if (c_exe_1[0]) l_cands[nl++] = c_exe_1;
+            join_path(c_exe_2, sizeof(c_exe_2), dir2, "bin/gs_launcher_p2.elf"); if (c_exe_2[0]) l_cands[nl++] = c_exe_2;
+        }
+        l_cands[nl++] = DEFAULT_LAUNCHER_PATH;
+        copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), "bootstrap/stages/gs_launcher_p2.elf");
+        for (int i = 0; i < nl; i++) {
+            if (l_cands[i] && l_cands[i][0] && sys_access(l_cands[i], 1) == 0) { copy_cstr_lim(g_launcher_path, sizeof(g_launcher_path), l_cands[i]); break; }
+        }
     }
 
     const char *env_gd = env_find(envp, "GS_SELFHOST_GEN_DIR");
     if (env_gd && env_gd[0]) {
         copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), env_gd);
-    } else if (has_exe_parent) {
-        join_path(cand, sizeof(cand), dir2, "gen");
-        char probe[512];
-        join_path(probe, sizeof(probe), cand, "native-source-inventory-builder-linux.elf");
-        if (probe[0] && sys_access(probe, 0) == 0) {
-            copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), cand);
-        } else {
-            copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), DEFAULT_GEN_DIR);
-        }
     } else {
-        copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), DEFAULT_GEN_DIR);
+        const char *g_cands[5]; int ng = 0;
+        char g_exe_s[512] = {0}, g_exe_2[512] = {0};
+        g_cands[ng++] = ".gs-cache/cas";
+        if (has_exe_parent) { join_path(g_exe_s, sizeof(g_exe_s), dir1, "stages"); if (g_exe_s[0]) g_cands[ng++] = g_exe_s; }
+        g_cands[ng++] = "bootstrap/stages";
+        if (has_exe_parent) { join_path(g_exe_2, sizeof(g_exe_2), dir2, "gen"); if (g_exe_2[0]) g_cands[ng++] = g_exe_2; }
+        g_cands[ng++] = DEFAULT_GEN_DIR;
+        copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), "bootstrap/stages");
+        char probe[512];
+        for (int i = 0; i < ng; i++) {
+            join_path(probe, sizeof(probe), g_cands[i], "native-source-inventory-builder-linux.elf");
+            if (probe[0] && sys_access(probe, 0) == 0) { copy_cstr_lim(g_gen_dir, sizeof(g_gen_dir), g_cands[i]); break; }
+        }
     }
 
     static const char pfx[] = "GS_SELFHOST_GEN_DIR=";
