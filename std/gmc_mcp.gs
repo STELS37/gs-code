@@ -513,6 +513,84 @@ let v = gmo_match_query_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147700) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+
+fn gmc_put_flag_diag_json(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 100) in let p3 = gmc_wr_b(p2, off+3, 105) in
+let p4 = gmc_wr_b(p3, off+4, 97) in let p5 = gmc_wr_b(p4, off+5, 103) in
+let p6 = gmc_wr_b(p5, off+6, 45) in let p7 = gmc_wr_b(p6, off+7, 106) in
+let p8 = gmc_wr_b(p7, off+8, 115) in let p9 = gmc_wr_b(p8, off+9, 111) in
+let p10 = gmc_wr_b(p9, off+10, 110) in gmc_wr_b(p10, off+11, 0);
+fn gmc_put_flag_det_compile(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 100) in let p3 = gmc_wr_b(p2, off+3, 101) in
+let p4 = gmc_wr_b(p3, off+4, 116) in let p5 = gmc_wr_b(p4, off+5, 45) in
+let p6 = gmc_wr_b(p5, off+6, 99) in let p7 = gmc_wr_b(p6, off+7, 111) in
+let p8 = gmc_wr_b(p7, off+8, 109) in let p9 = gmc_wr_b(p8, off+9, 112) in
+let p10 = gmc_wr_b(p9, off+10, 105) in let p11 = gmc_wr_b(p10, off+11, 108) in
+let p12 = gmc_wr_b(p11, off+12, 101) in gmc_wr_b(p12, off+13, 0);
+fn gmc_put_flag_selftest(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 115) in let p3 = gmc_wr_b(p2, off+3, 101) in
+let p4 = gmc_wr_b(p3, off+4, 108) in let p5 = gmc_wr_b(p4, off+5, 102) in
+let p6 = gmc_wr_b(p5, off+6, 116) in let p7 = gmc_wr_b(p6, off+7, 101) in
+let p8 = gmc_wr_b(p7, off+8, 115) in let p9 = gmc_wr_b(p8, off+9, 116) in
+gmc_wr_b(p9, off+10, 0);
+fn gmc_put_flag_noiso(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 110) in let p3 = gmc_wr_b(p2, off+3, 111) in
+let p4 = gmc_wr_b(p3, off+4, 45) in let p5 = gmc_wr_b(p4, off+5, 105) in
+let p6 = gmc_wr_b(p5, off+6, 115) in let p7 = gmc_wr_b(p6, off+7, 111) in
+let p8 = gmc_wr_b(p7, off+8, 108) in let p9 = gmc_wr_b(p8, off+9, 97) in
+let p10 = gmc_wr_b(p9, off+10, 116) in let p11 = gmc_wr_b(p10, off+11, 101) in
+gmc_wr_b(p11, off+12, 0);
+fn gmc_put_flag_cli(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 99) in let p3 = gmc_wr_b(p2, off+3, 108) in
+let p4 = gmc_wr_b(p3, off+4, 105) in gmc_wr_b(p4, off+5, 0);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
+fn gmc_capture_driver_diag(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
+let d = gmc_put_driver_path(st, 140000) in
+let f0 = gmc_put_flag_det_compile(d, 140128) in
+let f1 = gmc_put_flag_cli(f0, 140288) in
+let f2 = gmc_put_flag_noiso(f1, 140304) in
+let f3 = gmc_put_flag_diag_json(f2, 140320) in
+let av0 = gmc_wr64(f3, 140512, st + 140000) in
+let av1 = gmc_wr64(av0, 140520, st + 140128) in
+let av2 = gmc_wr64(av1, 140528, src_ptr) in
+let av3 = gmc_wr64(av2, 140536, out_ptr) in
+let av4 = gmc_wr64(av3, 140544, st + 140288) in
+let av5 = gmc_wr64(av4, 140552, st + 140304) in
+let av6 = gmc_wr64(av5, 140560, st + 140320) in
+let av7 = gmc_wr64(av6, 140568, 0) in
+let ep0 = gmc_wr64(av7, 140608, 0) in
+gmc_capture_symstore(ep0, timeout_ms);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
+fn gmc_capture_exec_bin(st:int, bin_ptr:int, arg1_ptr:int, timeout_ms:int) -> int =
+let av0 = gmc_wr64(st, 140512, bin_ptr) in
+let av1 = gmc_wr64(av0, 140520, arg1_ptr) in
+let av2 = gmc_wr64(av1, 140528, 0) in
+let ep0 = gmc_wr64(av2, 140608, 0) in
+gmc_capture_symstore(ep0, timeout_ms);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
+fn gmc_handle_check_diag(st:int, src_ptr:int) -> int =
+let o = gmc_put_tmp_out_elf(st, 140224) in
+gmc_emit_cap_response(gmc_capture_driver_diag(o, src_ptr, o + 140224, 5000));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
+fn gmc_handle_eval_run(st:int, src_ptr:int) -> int =
+let o = gmc_put_tmp_out_elf(st, 140224) in
+let c = gmc_capture_driver_diag(o, src_ptr, o + 140224, 5000) in
+let rc = gmc_get(c, 18) in
+rc != 0 ? gmc_emit_cap_response(c) :
+gmc_emit_cap_response(gmc_capture_exec_bin(c, c + 140224, 0, 3000));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
+fn gmc_handle_verify_laws_run(st:int, src_ptr:int) -> int =
+let o = gmc_put_tmp_out_elf(st, 140224) in
+let c = gmc_capture_driver_diag(o, src_ptr, o + 140224, 5000) in
+let rc = gmc_get(c, 18) in
+rc != 0 ? gmc_emit_cap_response(c) :
+(let fl = gmc_put_flag_selftest(c, 140352) in
+gmc_emit_cap_response(gmc_capture_exec_bin(fl, fl + 140224, fl + 140352, 3000)));
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
 let has_name = iterate(gmc_find_name_step, tlen, 0, st) in
 has_name == 0 ? gmc_emit_err_params(st) :
@@ -524,7 +602,7 @@ let has_base = iterate(gmc_find_base_step, tlen, 0, st) in
 let has_obj = iterate(gmc_find_obj_step, tlen, 0, st) in
 let has_query = iterate(gmc_find_query_step, tlen, 0, st) in
 gmc_tool_eq_doctor(st) == 1 ? (let s0 = gmc_put_flag_doctor(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_repo_path(s0, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_emit_cap_response(gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 2000))) :
-gmc_tool_eq_check(st) == 1 ? (let s0 = gmc_put_flag_check(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_seed_path(s0, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_emit_cap_response(gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 5000))) :
+gmc_tool_eq_check(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_handle_check_diag(s1, p_arg)) :
 gmc_tool_eq_test(st) == 1 ? (let s0 = gmc_put_flag_check(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_seed_path(s0, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_emit_cap_response(gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 5000))) :
 gmc_tool_eq_sym(st) == 1 ? (let s0 = gmc_put_flag_query(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_io_contract_path(s0, 140160) in let s2 = has_sym == 1 ? s1 : gmc_put_sym_name(s1, 140224) in let p_arg = has_path == 1 ? (s2 + 145120) : (s2 + 140160) in let sym_arg = has_sym == 1 ? (s2 + 145376) : (s2 + 140224) in gmc_emit_cap_response(gmc_capture_driver3(s2, s2 + 140128, p_arg, sym_arg, 5000))) :
 gmc_tool_eq_build(st) == 1 ? (let s0 = gmc_put_flag_build(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_io_contract_path(s0, 140160) in let s2 = has_out == 1 ? s1 : gmc_put_tmp_out_elf(s1, 140224) in let p_arg = has_path == 1 ? (s2 + 145120) : (s2 + 140160) in let out_arg = has_out == 1 ? (s2 + 145632) : (s2 + 140224) in gmc_emit_cap_response(gmc_capture_driver3(s2, s2 + 140128, p_arg, out_arg, 5000))) :
@@ -536,8 +614,8 @@ gmc_tool_eq_cas_get(st) == 1 ? (has_obj == 0 ? gmc_emit_err_params(st) : gmc_emi
 gmo_tool_eq_spec(st) == 1 ? gmo_handle_spec_mcp(st) :
 gmo_tool_eq_context(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_context_mcp(s1, p_arg)) :
 gmo_tool_eq_hole(st) == 1 ? (has_query == 0 ? gmc_emit_err_params(st) : (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_hole_mcp(s1, p_arg))) :
-gmo_tool_eq_eval(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_eval_mcp(s1, p_arg)) :
-gmo_tool_eq_verify_laws(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_verify_laws_mcp(s1, p_arg)) :
+gmo_tool_eq_eval(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_handle_eval_run(s1, p_arg)) :
+gmo_tool_eq_verify_laws(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmc_handle_verify_laws_run(s1, p_arg)) :
 gmc_emit_err_params(st);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =
