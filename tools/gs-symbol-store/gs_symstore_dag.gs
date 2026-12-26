@@ -3595,55 +3595,6 @@ fn a3_l_q_ex_j1(b:int) -> int =
   let o45 = p33_out_u8(o44, 34) in
   o45;
 effect(mmap)
-fn a3_l_q_dom(b:int) -> int =
-  let o0 = p33_out_u8(b, 34) in
-  let o1 = p33_out_u8(o0, 44) in
-  let o2 = p33_out_u8(o1, 34) in
-  let o3 = p33_out_u8(o2, 100) in
-  let o4 = p33_out_u8(o3, 111) in
-  let o5 = p33_out_u8(o4, 109) in
-  let o6 = p33_out_u8(o5, 97) in
-  let o7 = p33_out_u8(o6, 105) in
-  let o8 = p33_out_u8(o7, 110) in
-  let o9 = p33_out_u8(o8, 34) in
-  let o10 = p33_out_u8(o9, 58) in
-  let o11 = p33_out_u8(o10, 34) in
-  o11;
-effect(mmap)
-fn a3_l_q_sha(b:int) -> int =
-  let o0 = p33_out_u8(b, 34) in
-  let o1 = p33_out_u8(o0, 44) in
-  let o2 = p33_out_u8(o1, 34) in
-  let o3 = p33_out_u8(o2, 115) in
-  let o4 = p33_out_u8(o3, 104) in
-  let o5 = p33_out_u8(o4, 97) in
-  let o6 = p33_out_u8(o5, 50) in
-  let o7 = p33_out_u8(o6, 53) in
-  let o8 = p33_out_u8(o7, 54) in
-  let o9 = p33_out_u8(o8, 34) in
-  let o10 = p33_out_u8(o9, 58) in
-  let o11 = p33_out_u8(o10, 34) in
-  o11;
-effect(mmap)
-fn a3_l_q_sig(b:int) -> int =
-  let o0 = p33_out_u8(b, 34) in
-  let o1 = p33_out_u8(o0, 44) in
-  let o2 = p33_out_u8(o1, 34) in
-  let o3 = p33_out_u8(o2, 115) in
-  let o4 = p33_out_u8(o3, 105) in
-  let o5 = p33_out_u8(o4, 103) in
-  let o6 = p33_out_u8(o5, 95) in
-  let o7 = p33_out_u8(o6, 115) in
-  let o8 = p33_out_u8(o7, 104) in
-  let o9 = p33_out_u8(o8, 97) in
-  let o10 = p33_out_u8(o9, 50) in
-  let o11 = p33_out_u8(o10, 53) in
-  let o12 = p33_out_u8(o11, 54) in
-  let o13 = p33_out_u8(o12, 34) in
-  let o14 = p33_out_u8(o13, 58) in
-  let o15 = p33_out_u8(o14, 34) in
-  o15;
-effect(mmap)
 fn a3_l_q_sz(b:int) -> int =
   let o0 = p33_out_u8(b, 34) in
   let o1 = p33_out_u8(o0, 44) in
@@ -4796,11 +4747,11 @@ fn cmd_query(b:int) -> int =
          0) :
         (let a1 = a3_l_q_ex_j1(bo) in
          let a2 = out_cstr(a1, ent + 144) in
-         let a3 = a3_l_q_dom(a2) in
+         let a3 = p33_lit_imp_dom(a2) in
          let a4 = a3_out_dom_name(a3, dom) in
-         let a5 = a3_l_q_sha(a4) in
+         let a5 = p33_lit_q_m1(a4) in
          let a6 = out_bytes(a5, ent, 64) in
-         let a7 = a3_l_q_sig(a6) in
+         let a7 = p33_lit_q_m2(a6) in
          let a8 = out_bytes(a7, ent + 72, 64) in
          let a9 = a3_l_q_sz(a8) in
          let a10 = out_i64(a9, sz) in
@@ -4900,11 +4851,11 @@ fn cmd_impact_v2(b:int) -> int =
        0) :
       (let a1 = a3_l_imp_j1(bo) in
        let a2 = out_cstr(a1, ent + 144) in
-       let a3 = a3_l_q_dom(a2) in
+       let a3 = p33_lit_imp_dom(a2) in
        let a4 = a3_out_dom_name(a3, dom) in
-       let a5 = a3_l_q_sha(a4) in
+       let a5 = p33_lit_q_m1(a4) in
        let a6 = out_bytes(a5, ent, 64) in
-       let a7 = a3_l_q_sig(a6) in
+       let a7 = p33_lit_q_m2(a6) in
        let a8 = out_bytes(a7, ent + 72, 64) in
        let a9 = a3_l_q_sz(a8) in
        let a10 = out_i64(a9, sz) in

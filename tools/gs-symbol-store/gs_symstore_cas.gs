@@ -336,23 +336,12 @@ fn sha_r_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn sha_load_w4_step(b:int, g:int, blk_off:int) -> int = sha_load_w4(b, blk_off, g);
+
+effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
-  let l0 = sha_load_w4(b, blk_off, 0) in
-  let l1 = sha_load_w4(l0, blk_off, 1) in
-  let l2 = sha_load_w4(l1, blk_off, 2) in
-  let b1 = sha_load_w4(l2, blk_off, 3) in
-  let e0 = sha_ext_w4(b1, 0) in
-  let e1 = sha_ext_w4(e0, 1) in
-  let e2 = sha_ext_w4(e1, 2) in
-  let e3 = sha_ext_w4(e2, 3) in
-  let e4 = sha_ext_w4(e3, 4) in
-  let e5 = sha_ext_w4(e4, 5) in
-  let e6 = sha_ext_w4(e5, 6) in
-  let e7 = sha_ext_w4(e6, 7) in
-  let e8 = sha_ext_w4(e7, 8) in
-  let e9 = sha_ext_w4(e8, 9) in
-  let e10 = sha_ext_w4(e9, 10) in
-  let b2 = sha_ext_w4(e10, 11) in
+  let b1 = iterate(sha_load_w4_step, 4, b, blk_off) in
+  let b2 = iterate(sha_ext_w4, 12, b1) in
   let h0 = buf_u64(b2, 256) in let h1 = buf_u64(b2, 264) in let h2 = buf_u64(b2, 272) in let h3 = buf_u64(b2, 280) in
   let h4 = buf_u64(b2, 288) in let h5 = buf_u64(b2, 296) in let h6 = buf_u64(b2, 304) in let h7 = buf_u64(b2, 312) in
   let zc = buf_set_u64(b2, 320, h0) + buf_set_u64(b2, 328, h1) + buf_set_u64(b2, 336, h2) + buf_set_u64(b2, 344, h3) +

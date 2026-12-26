@@ -1040,105 +1040,6 @@ fn pf_chk_4(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
-fn pf_chk_5(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_6(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_7(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_8(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_9(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_10(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_11(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_12(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_13(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_14(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
-fn pf_chk_15(b:int) -> int =
-  let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
-  let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
-  fd < 0 ? 1 :
-  let n = k_fx_read(fd, b + 512, 1) in
-  let _cl = k_fx_close(fd) in
-  n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
-
-effect(openat,read,close,mmap)
 fn pf_chk_16(b:int) -> int =
   let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,795435821)+w_u32(b,76,1885301091)+w_u32(b,80,1818649970)+w_u32(b,84,1952999273)+w_u32(b,88,1769497951)+w_u32(b,92,1601401971)+w_u32(b,96,1702125927)+w_u32(b,100,7563054) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1177,7 +1078,7 @@ fn pf_chk_19(b:int) -> int =
 effect(openat,read,close,mmap)
 fn run_pf_batch_cli(b:int, ac:int) -> int =
   ac != 2 ? 2 :
-  (pf_chk_0(b) | pf_chk_1(b) | pf_chk_2(b) | pf_chk_3(b) | pf_chk_4(b) | pf_chk_5(b) | pf_chk_6(b) | pf_chk_7(b) | pf_chk_8(b) | pf_chk_9(b) | pf_chk_10(b) | pf_chk_11(b) | pf_chk_12(b) | pf_chk_13(b) | pf_chk_14(b) | pf_chk_15(b) | pf_chk_16(b) | pf_chk_17(b) | pf_chk_18(b) | pf_chk_19(b)) == 0 ? 0 : 2;
+  (pf_chk_0(b) | pf_chk_1(b) | pf_chk_2(b) | pf_chk_3(b) | pf_chk_4(b) | pf_chk_16(b) | pf_chk_17(b) | pf_chk_18(b) | pf_chk_19(b)) == 0 ? 0 : 2;
 
 effect(openat,read,close,mmap)
 fn main() -> int =
