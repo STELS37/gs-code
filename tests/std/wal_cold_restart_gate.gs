@@ -4,49 +4,49 @@ import "std/arena.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_valid_op(op_type: int) -> int =
+fn w30_wal_cold_r_8_kvc_valid_op(op_type: int) -> int =
   ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
 /// KV write-ahead log (WAL) core: std kv wal mmap offset valid. params: (offset:int, rec_bytes:int, file_size:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_mmap_offset_valid(offset:int, rec_bytes:int, file_size:int) -> int =
+fn w30_wal_cold_r_8_std_kv_wal_mmap_offset_valid(offset:int, rec_bytes:int, file_size:int) -> int =
   (offset < 0 || rec_bytes <= 0 || file_size <= 0 || file_size > 1073741824) ? 0 :
   (offset + rec_bytes <= file_size) ? 1 : 0;
 /// KV write-ahead log (WAL) core: kvc check crc and seq. params: (expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
+fn w30_wal_cold_r_8_kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
   ((expected_crc == 0) || (actual_crc == 0) || (expected_crc != actual_crc)) ? 505 :
   ((prev_seq < 0) || (next_seq <= prev_seq)) ? 508 : 0;
 /// KV write-ahead log (WAL) core: kvc check frame bounds. params: (op_type: int, key_len: int, val_len: int, avail_bytes: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
-  (kvc_valid_op(op_type) == 0) ? 503 :
+fn w30_wal_cold_r_8_kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
+  (w30_wal_cold_r_8_kvc_valid_op(op_type) == 0) ? 503 :
   ((key_len <= 0) || (key_len > 4096)) ? 504 :
   ((val_len < 0) || (val_len > 16777216)) ? 504 :
   (((op_type == 1) || (op_type == 3)) && (val_len != 0)) ? 504 :
   (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
 /// KV write-ahead log (WAL) core: kvc check frame header. params: (magic: int, version: int, op_type: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
-  (magic != kvc_magic()) ? 501 :
+fn w30_wal_cold_r_8_kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
+  (magic != w30_wal_cold_r_8_kvc_magic()) ? 501 :
   (version != 1) ? 502 :
-  (kvc_valid_op(op_type) == 0) ? 503 :
+  (w30_wal_cold_r_8_kvc_valid_op(op_type) == 0) ? 503 :
   (flags != 0) ? 503 : 0;
 /// KV write-ahead log (WAL) core: std kv wal replay step. params: (state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_replay_step(state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int) -> int =
+fn w30_wal_cold_r_8_std_kv_wal_replay_step(state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int) -> int =
   (state < 0 || state > 5) ? 5 :
   state == 5 ? 5 :
   eof == 1 ? 4 :
   verify_rc != 0 ? ((file_size - offset) <= 4096 ? 3 : 5) :
-  std_kv_wal_mmap_offset_valid(offset, rec_bytes, file_size) == 1 ? 1 : 5;
+  w30_wal_cold_r_8_std_kv_wal_mmap_offset_valid(offset, rec_bytes, file_size) == 1 ? 1 : 5;
 /// [bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
-fn u32(x:int) -> int = x & 4294967295;
+fn w30_wal_cold_r_8_u32(x:int) -> int = x & 4294967295;
 /// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
-  let e1 = kvc_check_frame_header(magic, version, op_type, flags) in
+fn w30_wal_cold_r_8_std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
+  let e1 = w30_wal_cold_r_8_kvc_check_frame_header(magic, version, op_type, flags) in
   e1 != 0 ? e1 :
-  let e2 = kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
+  let e2 = w30_wal_cold_r_8_kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
   e2 != 0 ? e2 :
-  kvc_check_crc_and_seq(expected_crc, actual_crc, prev_seq, next_seq);
+  w30_wal_cold_r_8_kvc_check_crc_and_seq(expected_crc, actual_crc, prev_seq, next_seq);
 /// KV write-ahead log (WAL) core: kvc magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_magic() -> int = 1196641110;
+fn w30_wal_cold_r_8_kvc_magic() -> int = 1196641110;
 /// KV write-ahead log (WAL) core: std kv wal rec aligned bytes. params: (total_bytes:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_rec_aligned_bytes(total_bytes:int) -> int =
+fn w30_wal_cold_r_8_std_kv_wal_rec_aligned_bytes(total_bytes:int) -> int =
   total_bytes <= 0 ? (0 - 1) :
   (((total_bytes + 7) / 8) * 8);
 // === End inlined leaf helpers ===
@@ -122,13 +122,13 @@ fn wcg_write_all(fd:int, buf:int, target:int, ctx:int) -> int =
 effect(mmap)
 fn wcg_append(wal_buf:int, wal_off:int, wal_cap:int, op_type:int, seq:int, key_ptr:int, klen:int, val_ptr:int, vlen:int) -> int =
   let raw_sz = 28 + klen + vlen in
-  let aligned_sz = std_kv_wal_rec_aligned_bytes(raw_sz) in
+  let aligned_sz = w30_wal_cold_r_8_std_kv_wal_rec_aligned_bytes(raw_sz) in
   (aligned_sz <= 0 || wal_off + aligned_sz > wal_cap) ? (0 - 1) :
   let rec = wal_buf + wal_off in
   let _c0 = k_memcpy(rec, 28, key_ptr, 0, klen) in
   let _c1 = k_memcpy(rec, 28 + klen, val_ptr, 0, vlen) in
   let crc0 = wcg_crc(rec + 28, klen + vlen, 17 + op_type + seq) in
-  let _h0 = k_put_u32_le(rec, 0, kvc_magic()) in
+  let _h0 = k_put_u32_le(rec, 0, w30_wal_cold_r_8_kvc_magic()) in
   let _h1 = k_put_u32_le(rec, 4, 1) in
   let _h2 = k_put_u32_le(rec, 8, op_type) in
   let _h3 = k_put_u32_le(rec, 12, seq) in
@@ -151,7 +151,7 @@ fn wcg_verify_one(wal_buf:int, wal_off:int, file_sz:int, prev_seq:int) -> int =
   let stored_crc = k_get_u32_le(rec, 24) in
   let actual_crc = (klen >= 0 && vlen >= 0 && 28 + klen + vlen <= avail) ?
     wcg_crc(rec + 28, klen + vlen, 17 + op + seq) : 0 in
-  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4,
+  w30_wal_cold_r_8_std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4,
                            stored_crc, actual_crc, prev_seq, seq);
 
 // Multi-record replay ctx:
@@ -169,8 +169,8 @@ fn wcg_replay_step_fn(acc:int, i:int, ctx:int) -> int =
   let rec = wal_buf + off in
   let klen = (halted == 0 && at_eof == 0 && v_rc == 0) ? k_get_u32_le(rec, 16) : 0 in
   let vlen = (halted == 0 && at_eof == 0 && v_rc == 0) ? k_get_u32_le(rec, 20) : 0 in
-  let rec_sz = (halted == 0 && at_eof == 0 && v_rc == 0) ? std_kv_wal_rec_aligned_bytes(28 + klen + vlen) : 0 in
-  let r_step = (halted == 0 && at_eof == 0 && v_rc == 0) ? std_kv_wal_replay_step(prev_seq, v_rc, 0, off, rec_sz, file_sz) : 5 in
+  let rec_sz = (halted == 0 && at_eof == 0 && v_rc == 0) ? w30_wal_cold_r_8_std_kv_wal_rec_aligned_bytes(28 + klen + vlen) : 0 in
+  let r_step = (halted == 0 && at_eof == 0 && v_rc == 0) ? w30_wal_cold_r_8_std_kv_wal_replay_step(prev_seq, v_rc, 0, off, rec_sz, file_sz) : 5 in
   let do_halt = (halted == 1 || at_eof == 1 || v_rc != 0 || r_step != 1) ? 1 : 0 in
   let seq = do_halt == 0 ? k_get_u32_le(rec, 12) : prev_seq in
   let _no = do_halt == 0 ? k_put_u32_le(ctx, 12, off + rec_sz) : 0 in

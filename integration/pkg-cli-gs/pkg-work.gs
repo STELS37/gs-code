@@ -24,17 +24,17 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 //   c + 320 .. 575 : K[0..63]
 //   c + 640 .. 895 : W[0..63]
 
-fn s256_m32(x:int) -> int = x & 4294967295;
-fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
-fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
+fn w30_pkg_work_4_s256_m32(x:int) -> int = x & 4294967295;
+fn w30_pkg_work_4_s256_rotr32(x:int, n:int) -> int = w30_pkg_work_4_s256_m32((w30_pkg_work_4_s256_m32(x) >> n) | (w30_pkg_work_4_s256_m32(x) << (32 - n)));
+fn w30_pkg_work_4_s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
 effect(mmap)
-fn s256_get_u32(b:int, o:int) -> int =
+fn w30_pkg_work_4_s256_get_u32(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
 effect(mmap)
-fn s256_set_u32(b:int, o:int, v:int) -> int =
-  let u = s256_m32(v) in
+fn w30_pkg_work_4_s256_set_u32(b:int, o:int, v:int) -> int =
+  let u = w30_pkg_work_4_s256_m32(v) in
   let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
   let _1 = buf_set_byte(b, o + 1, (u >> 16) & 255) in
   let _2 = buf_set_byte(b, o + 2, (u >> 8) & 255) in
@@ -42,17 +42,17 @@ fn s256_set_u32(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
-fn rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
+fn w30_pkg_work_4_rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
 effect(mmap)
-fn rd_u32_le(b:int, o:int) -> int =
+fn w30_pkg_work_4_rd_u32_le(b:int, o:int) -> int =
   buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 effect(mmap)
-fn rd_u64_le(b:int, o:int) -> int = rd_u32_le(b, o) | (rd_u32_le(b, o + 4) << 32);
+fn w30_pkg_work_4_rd_u64_le(b:int, o:int) -> int = w30_pkg_work_4_rd_u32_le(b, o) | (w30_pkg_work_4_rd_u32_le(b, o + 4) << 32);
 
 effect(mmap)
-fn wr_u64_le(b:int, o:int, v:int) -> int =
+fn w30_pkg_work_4_wr_u64_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
   let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
@@ -65,769 +65,769 @@ fn wr_u64_le(b:int, o:int, v:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 ----
 effect(mmap)
-fn s256_init_k0(c:int) -> int =
-  let _0 = s256_set_u32(c, 320, 1116352408) in let _1 = s256_set_u32(c, 324, 1899447441) in
-  let _2 = s256_set_u32(c, 328, 3049323471) in let _3 = s256_set_u32(c, 332, 3921009573) in
-  let _4 = s256_set_u32(c, 336, 961987163) in let _5 = s256_set_u32(c, 340, 1508970993) in
-  let _6 = s256_set_u32(c, 344, 2453635748) in let _7 = s256_set_u32(c, 348, 2870763221) in
+fn w30_pkg_work_4_s256_init_k0(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 320, 1116352408) in let _1 = w30_pkg_work_4_s256_set_u32(c, 324, 1899447441) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 328, 3049323471) in let _3 = w30_pkg_work_4_s256_set_u32(c, 332, 3921009573) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 336, 961987163) in let _5 = w30_pkg_work_4_s256_set_u32(c, 340, 1508970993) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 344, 2453635748) in let _7 = w30_pkg_work_4_s256_set_u32(c, 348, 2870763221) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k1(c:int) -> int =
-  let _0 = s256_set_u32(c, 352, 3624381080) in let _1 = s256_set_u32(c, 356, 310598401) in
-  let _2 = s256_set_u32(c, 360, 607225278) in let _3 = s256_set_u32(c, 364, 1426881987) in
-  let _4 = s256_set_u32(c, 368, 1925078388) in let _5 = s256_set_u32(c, 372, 2162078206) in
-  let _6 = s256_set_u32(c, 376, 2614888103) in let _7 = s256_set_u32(c, 380, 3248222580) in
+fn w30_pkg_work_4_s256_init_k1(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 352, 3624381080) in let _1 = w30_pkg_work_4_s256_set_u32(c, 356, 310598401) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 360, 607225278) in let _3 = w30_pkg_work_4_s256_set_u32(c, 364, 1426881987) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 368, 1925078388) in let _5 = w30_pkg_work_4_s256_set_u32(c, 372, 2162078206) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 376, 2614888103) in let _7 = w30_pkg_work_4_s256_set_u32(c, 380, 3248222580) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k2(c:int) -> int =
-  let _0 = s256_set_u32(c, 384, 3835390401) in let _1 = s256_set_u32(c, 388, 4022224774) in
-  let _2 = s256_set_u32(c, 392, 264347078) in let _3 = s256_set_u32(c, 396, 604807628) in
-  let _4 = s256_set_u32(c, 400, 770255983) in let _5 = s256_set_u32(c, 404, 1249150122) in
-  let _6 = s256_set_u32(c, 408, 1555081692) in let _7 = s256_set_u32(c, 412, 1996064986) in
+fn w30_pkg_work_4_s256_init_k2(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 384, 3835390401) in let _1 = w30_pkg_work_4_s256_set_u32(c, 388, 4022224774) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 392, 264347078) in let _3 = w30_pkg_work_4_s256_set_u32(c, 396, 604807628) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 400, 770255983) in let _5 = w30_pkg_work_4_s256_set_u32(c, 404, 1249150122) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 408, 1555081692) in let _7 = w30_pkg_work_4_s256_set_u32(c, 412, 1996064986) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k3(c:int) -> int =
-  let _0 = s256_set_u32(c, 416, 2554220882) in let _1 = s256_set_u32(c, 420, 2821834349) in
-  let _2 = s256_set_u32(c, 424, 2952996808) in let _3 = s256_set_u32(c, 428, 3210313671) in
-  let _4 = s256_set_u32(c, 432, 3336571891) in let _5 = s256_set_u32(c, 436, 3584528711) in
-  let _6 = s256_set_u32(c, 440, 113926993) in let _7 = s256_set_u32(c, 444, 338241895) in
+fn w30_pkg_work_4_s256_init_k3(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 416, 2554220882) in let _1 = w30_pkg_work_4_s256_set_u32(c, 420, 2821834349) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 424, 2952996808) in let _3 = w30_pkg_work_4_s256_set_u32(c, 428, 3210313671) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 432, 3336571891) in let _5 = w30_pkg_work_4_s256_set_u32(c, 436, 3584528711) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 440, 113926993) in let _7 = w30_pkg_work_4_s256_set_u32(c, 444, 338241895) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k4(c:int) -> int =
-  let _0 = s256_set_u32(c, 448, 666307205) in let _1 = s256_set_u32(c, 452, 773529912) in
-  let _2 = s256_set_u32(c, 456, 1294757372) in let _3 = s256_set_u32(c, 460, 1396182291) in
-  let _4 = s256_set_u32(c, 464, 1695183700) in let _5 = s256_set_u32(c, 468, 1986661051) in
-  let _6 = s256_set_u32(c, 472, 2177026350) in let _7 = s256_set_u32(c, 476, 2456956037) in
+fn w30_pkg_work_4_s256_init_k4(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 448, 666307205) in let _1 = w30_pkg_work_4_s256_set_u32(c, 452, 773529912) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 456, 1294757372) in let _3 = w30_pkg_work_4_s256_set_u32(c, 460, 1396182291) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 464, 1695183700) in let _5 = w30_pkg_work_4_s256_set_u32(c, 468, 1986661051) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 472, 2177026350) in let _7 = w30_pkg_work_4_s256_set_u32(c, 476, 2456956037) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k5(c:int) -> int =
-  let _0 = s256_set_u32(c, 480, 2730485921) in let _1 = s256_set_u32(c, 484, 2820302411) in
-  let _2 = s256_set_u32(c, 488, 3259730800) in let _3 = s256_set_u32(c, 492, 3345764771) in
-  let _4 = s256_set_u32(c, 496, 3516065817) in let _5 = s256_set_u32(c, 500, 3600352804) in
-  let _6 = s256_set_u32(c, 504, 4094571909) in let _7 = s256_set_u32(c, 508, 275423344) in
+fn w30_pkg_work_4_s256_init_k5(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 480, 2730485921) in let _1 = w30_pkg_work_4_s256_set_u32(c, 484, 2820302411) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 488, 3259730800) in let _3 = w30_pkg_work_4_s256_set_u32(c, 492, 3345764771) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 496, 3516065817) in let _5 = w30_pkg_work_4_s256_set_u32(c, 500, 3600352804) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 504, 4094571909) in let _7 = w30_pkg_work_4_s256_set_u32(c, 508, 275423344) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k6(c:int) -> int =
-  let _0 = s256_set_u32(c, 512, 430227734) in let _1 = s256_set_u32(c, 516, 506948616) in
-  let _2 = s256_set_u32(c, 520, 659060556) in let _3 = s256_set_u32(c, 524, 883997877) in
-  let _4 = s256_set_u32(c, 528, 958139571) in let _5 = s256_set_u32(c, 532, 1322822218) in
-  let _6 = s256_set_u32(c, 536, 1537002063) in let _7 = s256_set_u32(c, 540, 1747873779) in
+fn w30_pkg_work_4_s256_init_k6(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 512, 430227734) in let _1 = w30_pkg_work_4_s256_set_u32(c, 516, 506948616) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 520, 659060556) in let _3 = w30_pkg_work_4_s256_set_u32(c, 524, 883997877) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 528, 958139571) in let _5 = w30_pkg_work_4_s256_set_u32(c, 532, 1322822218) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 536, 1537002063) in let _7 = w30_pkg_work_4_s256_set_u32(c, 540, 1747873779) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init_k7(c:int) -> int =
-  let _0 = s256_set_u32(c, 544, 1955562222) in let _1 = s256_set_u32(c, 548, 2024104815) in
-  let _2 = s256_set_u32(c, 552, 2227730452) in let _3 = s256_set_u32(c, 556, 2361852424) in
-  let _4 = s256_set_u32(c, 560, 2428436474) in let _5 = s256_set_u32(c, 564, 2756734187) in
-  let _6 = s256_set_u32(c, 568, 3204031479) in let _7 = s256_set_u32(c, 572, 3329325298) in
+fn w30_pkg_work_4_s256_init_k7(c:int) -> int =
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 544, 1955562222) in let _1 = w30_pkg_work_4_s256_set_u32(c, 548, 2024104815) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 552, 2227730452) in let _3 = w30_pkg_work_4_s256_set_u32(c, 556, 2361852424) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 560, 2428436474) in let _5 = w30_pkg_work_4_s256_set_u32(c, 564, 2756734187) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 568, 3204031479) in let _7 = w30_pkg_work_4_s256_set_u32(c, 572, 3329325298) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
-fn s256_init(c:int) -> int =
-  let _k0 = s256_init_k0(c) in let _k1 = s256_init_k1(c) in
-  let _k2 = s256_init_k2(c) in let _k3 = s256_init_k3(c) in
-  let _k4 = s256_init_k4(c) in let _k5 = s256_init_k5(c) in
-  let _k6 = s256_init_k6(c) in let _k7 = s256_init_k7(c) in
-  let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
-  let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
-  let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
-  let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
-  let _tl = wr_u64_le(c, 96, 0) in
-  let _bl = wr_u64_le(c, 104, 0) in
+fn w30_pkg_work_4_s256_init(c:int) -> int =
+  let _k0 = w30_pkg_work_4_s256_init_k0(c) in let _k1 = w30_pkg_work_4_s256_init_k1(c) in
+  let _k2 = w30_pkg_work_4_s256_init_k2(c) in let _k3 = w30_pkg_work_4_s256_init_k3(c) in
+  let _k4 = w30_pkg_work_4_s256_init_k4(c) in let _k5 = w30_pkg_work_4_s256_init_k5(c) in
+  let _k6 = w30_pkg_work_4_s256_init_k6(c) in let _k7 = w30_pkg_work_4_s256_init_k7(c) in
+  let _h0 = w30_pkg_work_4_s256_set_u32(c, 0, 1779033703) in let _h1 = w30_pkg_work_4_s256_set_u32(c, 4, 3144134277) in
+  let _h2 = w30_pkg_work_4_s256_set_u32(c, 8, 1013904242) in let _h3 = w30_pkg_work_4_s256_set_u32(c, 12, 2773480762) in
+  let _h4 = w30_pkg_work_4_s256_set_u32(c, 16, 1359893119) in let _h5 = w30_pkg_work_4_s256_set_u32(c, 20, 2600822924) in
+  let _h6 = w30_pkg_work_4_s256_set_u32(c, 24, 528734635) in let _h7 = w30_pkg_work_4_s256_set_u32(c, 28, 1541459225) in
+  let _tl = w30_pkg_work_4_wr_u64_le(c, 96, 0) in
+  let _bl = w30_pkg_work_4_wr_u64_le(c, 104, 0) in
   (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap)
-fn s256_load_w_step(acc:int, i:int, c:int) -> int =
-  let w = s256_get_u32(c, 32 + i * 4) in
-  let _s = s256_set_u32(c, 640 + i * 4, w) in
+fn w30_pkg_work_4_s256_load_w_step(acc:int, i:int, c:int) -> int =
+  let w = w30_pkg_work_4_s256_get_u32(c, 32 + i * 4) in
+  let _s = w30_pkg_work_4_s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
 effect(mmap)
-fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
+fn w30_pkg_work_4_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
-  let w15 = s256_get_u32(c, 640 + (idx - 15) * 4) in
-  let w2 = s256_get_u32(c, 640 + (idx - 2) * 4) in
-  let s0 = s256_rotr32(w15, 7) ^ s256_rotr32(w15, 18) ^ (w15 >> 3) in
-  let s1 = s256_rotr32(w2, 17) ^ s256_rotr32(w2, 19) ^ (w2 >> 10) in
-  let w16 = s256_get_u32(c, 640 + (idx - 16) * 4) in
-  let w7 = s256_get_u32(c, 640 + (idx - 7) * 4) in
-  let _s = s256_set_u32(c, 640 + idx * 4, s256_m32(w16 + s0 + w7 + s1)) in
+  let w15 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 15) * 4) in
+  let w2 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 2) * 4) in
+  let s0 = w30_pkg_work_4_s256_rotr32(w15, 7) ^ w30_pkg_work_4_s256_rotr32(w15, 18) ^ (w15 >> 3) in
+  let s1 = w30_pkg_work_4_s256_rotr32(w2, 17) ^ w30_pkg_work_4_s256_rotr32(w2, 19) ^ (w2 >> 10) in
+  let w16 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 16) * 4) in
+  let w7 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 7) * 4) in
+  let _s = w30_pkg_work_4_s256_set_u32(c, 640 + idx * 4, w30_pkg_work_4_s256_m32(w16 + s0 + w7 + s1)) in
   acc + (_s & 0);
 
 effect(mmap)
-fn s256_round_step(acc:int, i:int, c:int) -> int =
-  let a = s256_get_u32(c, 128) in let b = s256_get_u32(c, 132) in
-  let cv = s256_get_u32(c, 136) in let d = s256_get_u32(c, 140) in
-  let e = s256_get_u32(c, 144) in let f = s256_get_u32(c, 148) in
-  let g = s256_get_u32(c, 152) in let h = s256_get_u32(c, 156) in
-  let S1 = s256_rotr32(e, 6) ^ s256_rotr32(e, 11) ^ s256_rotr32(e, 25) in
-  let ch = (e & f) ^ (s256_m32(0 - 1 - e) & g) in
-  let t1 = s256_m32(h + S1 + ch + s256_get_u32(c, 320 + i * 4) + s256_get_u32(c, 640 + i * 4)) in
-  let S0 = s256_rotr32(a, 2) ^ s256_rotr32(a, 13) ^ s256_rotr32(a, 22) in
+fn w30_pkg_work_4_s256_round_step(acc:int, i:int, c:int) -> int =
+  let a = w30_pkg_work_4_s256_get_u32(c, 128) in let b = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let cv = w30_pkg_work_4_s256_get_u32(c, 136) in let d = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let e = w30_pkg_work_4_s256_get_u32(c, 144) in let f = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let g = w30_pkg_work_4_s256_get_u32(c, 152) in let h = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let S1 = w30_pkg_work_4_s256_rotr32(e, 6) ^ w30_pkg_work_4_s256_rotr32(e, 11) ^ w30_pkg_work_4_s256_rotr32(e, 25) in
+  let ch = (e & f) ^ (w30_pkg_work_4_s256_m32(0 - 1 - e) & g) in
+  let t1 = w30_pkg_work_4_s256_m32(h + S1 + ch + w30_pkg_work_4_s256_get_u32(c, 320 + i * 4) + w30_pkg_work_4_s256_get_u32(c, 640 + i * 4)) in
+  let S0 = w30_pkg_work_4_s256_rotr32(a, 2) ^ w30_pkg_work_4_s256_rotr32(a, 13) ^ w30_pkg_work_4_s256_rotr32(a, 22) in
   let maj = (a & b) ^ (a & cv) ^ (b & cv) in
-  let t2 = s256_m32(S0 + maj) in
-  let _0 = s256_set_u32(c, 156, g) in let _1 = s256_set_u32(c, 152, f) in
-  let _2 = s256_set_u32(c, 148, e) in let _3 = s256_set_u32(c, 144, s256_m32(d + t1)) in
-  let _4 = s256_set_u32(c, 140, cv) in let _5 = s256_set_u32(c, 136, b) in
-  let _6 = s256_set_u32(c, 132, a) in let _7 = s256_set_u32(c, 128, s256_m32(t1 + t2)) in
+  let t2 = w30_pkg_work_4_s256_m32(S0 + maj) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 156, g) in let _1 = w30_pkg_work_4_s256_set_u32(c, 152, f) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c, 148, e) in let _3 = w30_pkg_work_4_s256_set_u32(c, 144, w30_pkg_work_4_s256_m32(d + t1)) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c, 140, cv) in let _5 = w30_pkg_work_4_s256_set_u32(c, 136, b) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c, 132, a) in let _7 = w30_pkg_work_4_s256_set_u32(c, 128, w30_pkg_work_4_s256_m32(t1 + t2)) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 effect(mmap)
 effect(mmap)
 fn s256_ldw0(c:int, src:int) -> int =
-  let _w0 = s256_set_u32(c, 640, (((buf_byte(src, 0) << 24) | (buf_byte(src, 1) << 16) | (buf_byte(src, 2) << 8) | buf_byte(src, 3)) & 4294967295)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 644, (((buf_byte(src, 4) << 24) | (buf_byte(src, 5) << 16) | (buf_byte(src, 6) << 8) | buf_byte(src, 7)) & 4294967295)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 648, (((buf_byte(src, 8) << 24) | (buf_byte(src, 9) << 16) | (buf_byte(src, 10) << 8) | buf_byte(src, 11)) & 4294967295)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 652, (((buf_byte(src, 12) << 24) | (buf_byte(src, 13) << 16) | (buf_byte(src, 14) << 8) | buf_byte(src, 15)) & 4294967295)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 656, (((buf_byte(src, 16) << 24) | (buf_byte(src, 17) << 16) | (buf_byte(src, 18) << 8) | buf_byte(src, 19)) & 4294967295)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 660, (((buf_byte(src, 20) << 24) | (buf_byte(src, 21) << 16) | (buf_byte(src, 22) << 8) | buf_byte(src, 23)) & 4294967295)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 664, (((buf_byte(src, 24) << 24) | (buf_byte(src, 25) << 16) | (buf_byte(src, 26) << 8) | buf_byte(src, 27)) & 4294967295)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 668, (((buf_byte(src, 28) << 24) | (buf_byte(src, 29) << 16) | (buf_byte(src, 30) << 8) | buf_byte(src, 31)) & 4294967295)) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 640, (((buf_byte(src, 0) << 24) | (buf_byte(src, 1) << 16) | (buf_byte(src, 2) << 8) | buf_byte(src, 3)) & 4294967295)) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 644, (((buf_byte(src, 4) << 24) | (buf_byte(src, 5) << 16) | (buf_byte(src, 6) << 8) | buf_byte(src, 7)) & 4294967295)) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 648, (((buf_byte(src, 8) << 24) | (buf_byte(src, 9) << 16) | (buf_byte(src, 10) << 8) | buf_byte(src, 11)) & 4294967295)) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 652, (((buf_byte(src, 12) << 24) | (buf_byte(src, 13) << 16) | (buf_byte(src, 14) << 8) | buf_byte(src, 15)) & 4294967295)) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 656, (((buf_byte(src, 16) << 24) | (buf_byte(src, 17) << 16) | (buf_byte(src, 18) << 8) | buf_byte(src, 19)) & 4294967295)) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 660, (((buf_byte(src, 20) << 24) | (buf_byte(src, 21) << 16) | (buf_byte(src, 22) << 8) | buf_byte(src, 23)) & 4294967295)) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 664, (((buf_byte(src, 24) << 24) | (buf_byte(src, 25) << 16) | (buf_byte(src, 26) << 8) | buf_byte(src, 27)) & 4294967295)) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 668, (((buf_byte(src, 28) << 24) | (buf_byte(src, 29) << 16) | (buf_byte(src, 30) << 8) | buf_byte(src, 31)) & 4294967295)) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_ldw1(c:int, src:int) -> int =
-  let _w0 = s256_set_u32(c, 672, (((buf_byte(src, 32) << 24) | (buf_byte(src, 33) << 16) | (buf_byte(src, 34) << 8) | buf_byte(src, 35)) & 4294967295)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 676, (((buf_byte(src, 36) << 24) | (buf_byte(src, 37) << 16) | (buf_byte(src, 38) << 8) | buf_byte(src, 39)) & 4294967295)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 680, (((buf_byte(src, 40) << 24) | (buf_byte(src, 41) << 16) | (buf_byte(src, 42) << 8) | buf_byte(src, 43)) & 4294967295)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 684, (((buf_byte(src, 44) << 24) | (buf_byte(src, 45) << 16) | (buf_byte(src, 46) << 8) | buf_byte(src, 47)) & 4294967295)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 688, (((buf_byte(src, 48) << 24) | (buf_byte(src, 49) << 16) | (buf_byte(src, 50) << 8) | buf_byte(src, 51)) & 4294967295)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 692, (((buf_byte(src, 52) << 24) | (buf_byte(src, 53) << 16) | (buf_byte(src, 54) << 8) | buf_byte(src, 55)) & 4294967295)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 696, (((buf_byte(src, 56) << 24) | (buf_byte(src, 57) << 16) | (buf_byte(src, 58) << 8) | buf_byte(src, 59)) & 4294967295)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 700, (((buf_byte(src, 60) << 24) | (buf_byte(src, 61) << 16) | (buf_byte(src, 62) << 8) | buf_byte(src, 63)) & 4294967295)) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 672, (((buf_byte(src, 32) << 24) | (buf_byte(src, 33) << 16) | (buf_byte(src, 34) << 8) | buf_byte(src, 35)) & 4294967295)) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 676, (((buf_byte(src, 36) << 24) | (buf_byte(src, 37) << 16) | (buf_byte(src, 38) << 8) | buf_byte(src, 39)) & 4294967295)) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 680, (((buf_byte(src, 40) << 24) | (buf_byte(src, 41) << 16) | (buf_byte(src, 42) << 8) | buf_byte(src, 43)) & 4294967295)) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 684, (((buf_byte(src, 44) << 24) | (buf_byte(src, 45) << 16) | (buf_byte(src, 46) << 8) | buf_byte(src, 47)) & 4294967295)) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 688, (((buf_byte(src, 48) << 24) | (buf_byte(src, 49) << 16) | (buf_byte(src, 50) << 8) | buf_byte(src, 51)) & 4294967295)) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 692, (((buf_byte(src, 52) << 24) | (buf_byte(src, 53) << 16) | (buf_byte(src, 54) << 8) | buf_byte(src, 55)) & 4294967295)) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 696, (((buf_byte(src, 56) << 24) | (buf_byte(src, 57) << 16) | (buf_byte(src, 58) << 8) | buf_byte(src, 59)) & 4294967295)) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 700, (((buf_byte(src, 60) << 24) | (buf_byte(src, 61) << 16) | (buf_byte(src, 62) << 8) | buf_byte(src, 63)) & 4294967295)) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_exp0(c:int) -> int =
-  let x15_0 = s256_get_u32(c, 644) in
-  let x2_0 = s256_get_u32(c, 696) in
+  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 644) in
+  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 696) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = s256_set_u32(c, 704, (s256_get_u32(c, 640) + s0_0 + s256_get_u32(c, 676) + s1_0) & 4294967295) in
-  let x15_1 = s256_get_u32((c + (_w0 & 0)), 648) in
-  let x2_1 = s256_get_u32((c + (_w0 & 0)), 700) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 704, (w30_pkg_work_4_s256_get_u32(c, 640) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 676) + s1_0) & 4294967295) in
+  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 648) in
+  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 700) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 708, (s256_get_u32((c + (_w0 & 0)), 644) + s0_1 + s256_get_u32((c + (_w0 & 0)), 680) + s1_1) & 4294967295) in
-  let x15_2 = s256_get_u32((c + (_w1 & 0)), 652) in
-  let x2_2 = s256_get_u32((c + (_w1 & 0)), 704) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 708, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 644) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 680) + s1_1) & 4294967295) in
+  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 652) in
+  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 704) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 712, (s256_get_u32((c + (_w1 & 0)), 648) + s0_2 + s256_get_u32((c + (_w1 & 0)), 684) + s1_2) & 4294967295) in
-  let x15_3 = s256_get_u32((c + (_w2 & 0)), 656) in
-  let x2_3 = s256_get_u32((c + (_w2 & 0)), 708) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 712, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 648) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 684) + s1_2) & 4294967295) in
+  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 656) in
+  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 708) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 716, (s256_get_u32((c + (_w2 & 0)), 652) + s0_3 + s256_get_u32((c + (_w2 & 0)), 688) + s1_3) & 4294967295) in
-  let x15_4 = s256_get_u32((c + (_w3 & 0)), 660) in
-  let x2_4 = s256_get_u32((c + (_w3 & 0)), 712) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 716, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 652) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 688) + s1_3) & 4294967295) in
+  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 660) in
+  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 712) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 720, (s256_get_u32((c + (_w3 & 0)), 656) + s0_4 + s256_get_u32((c + (_w3 & 0)), 692) + s1_4) & 4294967295) in
-  let x15_5 = s256_get_u32((c + (_w4 & 0)), 664) in
-  let x2_5 = s256_get_u32((c + (_w4 & 0)), 716) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 720, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 656) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 692) + s1_4) & 4294967295) in
+  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 664) in
+  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 716) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 724, (s256_get_u32((c + (_w4 & 0)), 660) + s0_5 + s256_get_u32((c + (_w4 & 0)), 696) + s1_5) & 4294967295) in
-  let x15_6 = s256_get_u32((c + (_w5 & 0)), 668) in
-  let x2_6 = s256_get_u32((c + (_w5 & 0)), 720) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 724, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 660) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 696) + s1_5) & 4294967295) in
+  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 668) in
+  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 720) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 728, (s256_get_u32((c + (_w5 & 0)), 664) + s0_6 + s256_get_u32((c + (_w5 & 0)), 700) + s1_6) & 4294967295) in
-  let x15_7 = s256_get_u32((c + (_w6 & 0)), 672) in
-  let x2_7 = s256_get_u32((c + (_w6 & 0)), 724) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 728, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 664) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 700) + s1_6) & 4294967295) in
+  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 672) in
+  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 724) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 732, (s256_get_u32((c + (_w6 & 0)), 668) + s0_7 + s256_get_u32((c + (_w6 & 0)), 704) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 732, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 668) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 704) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_exp1(c:int) -> int =
-  let x15_0 = s256_get_u32(c, 676) in
-  let x2_0 = s256_get_u32(c, 728) in
+  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 676) in
+  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 728) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = s256_set_u32(c, 736, (s256_get_u32(c, 672) + s0_0 + s256_get_u32(c, 708) + s1_0) & 4294967295) in
-  let x15_1 = s256_get_u32((c + (_w0 & 0)), 680) in
-  let x2_1 = s256_get_u32((c + (_w0 & 0)), 732) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 736, (w30_pkg_work_4_s256_get_u32(c, 672) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 708) + s1_0) & 4294967295) in
+  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 680) in
+  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 732) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 740, (s256_get_u32((c + (_w0 & 0)), 676) + s0_1 + s256_get_u32((c + (_w0 & 0)), 712) + s1_1) & 4294967295) in
-  let x15_2 = s256_get_u32((c + (_w1 & 0)), 684) in
-  let x2_2 = s256_get_u32((c + (_w1 & 0)), 736) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 740, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 676) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 712) + s1_1) & 4294967295) in
+  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 684) in
+  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 736) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 744, (s256_get_u32((c + (_w1 & 0)), 680) + s0_2 + s256_get_u32((c + (_w1 & 0)), 716) + s1_2) & 4294967295) in
-  let x15_3 = s256_get_u32((c + (_w2 & 0)), 688) in
-  let x2_3 = s256_get_u32((c + (_w2 & 0)), 740) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 744, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 680) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 716) + s1_2) & 4294967295) in
+  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 688) in
+  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 740) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 748, (s256_get_u32((c + (_w2 & 0)), 684) + s0_3 + s256_get_u32((c + (_w2 & 0)), 720) + s1_3) & 4294967295) in
-  let x15_4 = s256_get_u32((c + (_w3 & 0)), 692) in
-  let x2_4 = s256_get_u32((c + (_w3 & 0)), 744) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 748, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 684) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 720) + s1_3) & 4294967295) in
+  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 692) in
+  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 744) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 752, (s256_get_u32((c + (_w3 & 0)), 688) + s0_4 + s256_get_u32((c + (_w3 & 0)), 724) + s1_4) & 4294967295) in
-  let x15_5 = s256_get_u32((c + (_w4 & 0)), 696) in
-  let x2_5 = s256_get_u32((c + (_w4 & 0)), 748) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 752, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 688) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 724) + s1_4) & 4294967295) in
+  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 696) in
+  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 748) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 756, (s256_get_u32((c + (_w4 & 0)), 692) + s0_5 + s256_get_u32((c + (_w4 & 0)), 728) + s1_5) & 4294967295) in
-  let x15_6 = s256_get_u32((c + (_w5 & 0)), 700) in
-  let x2_6 = s256_get_u32((c + (_w5 & 0)), 752) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 756, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 692) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 728) + s1_5) & 4294967295) in
+  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 700) in
+  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 752) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 760, (s256_get_u32((c + (_w5 & 0)), 696) + s0_6 + s256_get_u32((c + (_w5 & 0)), 732) + s1_6) & 4294967295) in
-  let x15_7 = s256_get_u32((c + (_w6 & 0)), 704) in
-  let x2_7 = s256_get_u32((c + (_w6 & 0)), 756) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 760, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 696) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 732) + s1_6) & 4294967295) in
+  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 704) in
+  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 756) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 764, (s256_get_u32((c + (_w6 & 0)), 700) + s0_7 + s256_get_u32((c + (_w6 & 0)), 736) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 764, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 700) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 736) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_exp2(c:int) -> int =
-  let x15_0 = s256_get_u32(c, 708) in
-  let x2_0 = s256_get_u32(c, 760) in
+  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 708) in
+  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 760) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = s256_set_u32(c, 768, (s256_get_u32(c, 704) + s0_0 + s256_get_u32(c, 740) + s1_0) & 4294967295) in
-  let x15_1 = s256_get_u32((c + (_w0 & 0)), 712) in
-  let x2_1 = s256_get_u32((c + (_w0 & 0)), 764) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 768, (w30_pkg_work_4_s256_get_u32(c, 704) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 740) + s1_0) & 4294967295) in
+  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 712) in
+  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 764) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 772, (s256_get_u32((c + (_w0 & 0)), 708) + s0_1 + s256_get_u32((c + (_w0 & 0)), 744) + s1_1) & 4294967295) in
-  let x15_2 = s256_get_u32((c + (_w1 & 0)), 716) in
-  let x2_2 = s256_get_u32((c + (_w1 & 0)), 768) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 772, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 708) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 744) + s1_1) & 4294967295) in
+  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 716) in
+  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 768) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 776, (s256_get_u32((c + (_w1 & 0)), 712) + s0_2 + s256_get_u32((c + (_w1 & 0)), 748) + s1_2) & 4294967295) in
-  let x15_3 = s256_get_u32((c + (_w2 & 0)), 720) in
-  let x2_3 = s256_get_u32((c + (_w2 & 0)), 772) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 776, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 712) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 748) + s1_2) & 4294967295) in
+  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 720) in
+  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 772) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 780, (s256_get_u32((c + (_w2 & 0)), 716) + s0_3 + s256_get_u32((c + (_w2 & 0)), 752) + s1_3) & 4294967295) in
-  let x15_4 = s256_get_u32((c + (_w3 & 0)), 724) in
-  let x2_4 = s256_get_u32((c + (_w3 & 0)), 776) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 780, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 716) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 752) + s1_3) & 4294967295) in
+  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 724) in
+  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 776) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 784, (s256_get_u32((c + (_w3 & 0)), 720) + s0_4 + s256_get_u32((c + (_w3 & 0)), 756) + s1_4) & 4294967295) in
-  let x15_5 = s256_get_u32((c + (_w4 & 0)), 728) in
-  let x2_5 = s256_get_u32((c + (_w4 & 0)), 780) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 784, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 720) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 756) + s1_4) & 4294967295) in
+  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 728) in
+  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 780) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 788, (s256_get_u32((c + (_w4 & 0)), 724) + s0_5 + s256_get_u32((c + (_w4 & 0)), 760) + s1_5) & 4294967295) in
-  let x15_6 = s256_get_u32((c + (_w5 & 0)), 732) in
-  let x2_6 = s256_get_u32((c + (_w5 & 0)), 784) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 788, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 724) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 760) + s1_5) & 4294967295) in
+  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 732) in
+  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 784) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 792, (s256_get_u32((c + (_w5 & 0)), 728) + s0_6 + s256_get_u32((c + (_w5 & 0)), 764) + s1_6) & 4294967295) in
-  let x15_7 = s256_get_u32((c + (_w6 & 0)), 736) in
-  let x2_7 = s256_get_u32((c + (_w6 & 0)), 788) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 792, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 728) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 764) + s1_6) & 4294967295) in
+  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 736) in
+  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 788) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 796, (s256_get_u32((c + (_w6 & 0)), 732) + s0_7 + s256_get_u32((c + (_w6 & 0)), 768) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 796, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 732) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 768) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_exp3(c:int) -> int =
-  let x15_0 = s256_get_u32(c, 740) in
-  let x2_0 = s256_get_u32(c, 792) in
+  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 740) in
+  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 792) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = s256_set_u32(c, 800, (s256_get_u32(c, 736) + s0_0 + s256_get_u32(c, 772) + s1_0) & 4294967295) in
-  let x15_1 = s256_get_u32((c + (_w0 & 0)), 744) in
-  let x2_1 = s256_get_u32((c + (_w0 & 0)), 796) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 800, (w30_pkg_work_4_s256_get_u32(c, 736) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 772) + s1_0) & 4294967295) in
+  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 744) in
+  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 796) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 804, (s256_get_u32((c + (_w0 & 0)), 740) + s0_1 + s256_get_u32((c + (_w0 & 0)), 776) + s1_1) & 4294967295) in
-  let x15_2 = s256_get_u32((c + (_w1 & 0)), 748) in
-  let x2_2 = s256_get_u32((c + (_w1 & 0)), 800) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 804, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 740) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 776) + s1_1) & 4294967295) in
+  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 748) in
+  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 800) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 808, (s256_get_u32((c + (_w1 & 0)), 744) + s0_2 + s256_get_u32((c + (_w1 & 0)), 780) + s1_2) & 4294967295) in
-  let x15_3 = s256_get_u32((c + (_w2 & 0)), 752) in
-  let x2_3 = s256_get_u32((c + (_w2 & 0)), 804) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 808, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 744) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 780) + s1_2) & 4294967295) in
+  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 752) in
+  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 804) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 812, (s256_get_u32((c + (_w2 & 0)), 748) + s0_3 + s256_get_u32((c + (_w2 & 0)), 784) + s1_3) & 4294967295) in
-  let x15_4 = s256_get_u32((c + (_w3 & 0)), 756) in
-  let x2_4 = s256_get_u32((c + (_w3 & 0)), 808) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 812, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 748) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 784) + s1_3) & 4294967295) in
+  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 756) in
+  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 808) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 816, (s256_get_u32((c + (_w3 & 0)), 752) + s0_4 + s256_get_u32((c + (_w3 & 0)), 788) + s1_4) & 4294967295) in
-  let x15_5 = s256_get_u32((c + (_w4 & 0)), 760) in
-  let x2_5 = s256_get_u32((c + (_w4 & 0)), 812) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 816, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 752) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 788) + s1_4) & 4294967295) in
+  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 760) in
+  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 812) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 820, (s256_get_u32((c + (_w4 & 0)), 756) + s0_5 + s256_get_u32((c + (_w4 & 0)), 792) + s1_5) & 4294967295) in
-  let x15_6 = s256_get_u32((c + (_w5 & 0)), 764) in
-  let x2_6 = s256_get_u32((c + (_w5 & 0)), 816) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 820, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 756) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 792) + s1_5) & 4294967295) in
+  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 764) in
+  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 816) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 824, (s256_get_u32((c + (_w5 & 0)), 760) + s0_6 + s256_get_u32((c + (_w5 & 0)), 796) + s1_6) & 4294967295) in
-  let x15_7 = s256_get_u32((c + (_w6 & 0)), 768) in
-  let x2_7 = s256_get_u32((c + (_w6 & 0)), 820) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 824, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 760) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 796) + s1_6) & 4294967295) in
+  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 768) in
+  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 820) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 828, (s256_get_u32((c + (_w6 & 0)), 764) + s0_7 + s256_get_u32((c + (_w6 & 0)), 800) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 828, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 764) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 800) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_exp4(c:int) -> int =
-  let x15_0 = s256_get_u32(c, 772) in
-  let x2_0 = s256_get_u32(c, 824) in
+  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 772) in
+  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 824) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = s256_set_u32(c, 832, (s256_get_u32(c, 768) + s0_0 + s256_get_u32(c, 804) + s1_0) & 4294967295) in
-  let x15_1 = s256_get_u32((c + (_w0 & 0)), 776) in
-  let x2_1 = s256_get_u32((c + (_w0 & 0)), 828) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 832, (w30_pkg_work_4_s256_get_u32(c, 768) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 804) + s1_0) & 4294967295) in
+  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 776) in
+  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 828) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 836, (s256_get_u32((c + (_w0 & 0)), 772) + s0_1 + s256_get_u32((c + (_w0 & 0)), 808) + s1_1) & 4294967295) in
-  let x15_2 = s256_get_u32((c + (_w1 & 0)), 780) in
-  let x2_2 = s256_get_u32((c + (_w1 & 0)), 832) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 836, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 772) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 808) + s1_1) & 4294967295) in
+  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 780) in
+  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 832) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 840, (s256_get_u32((c + (_w1 & 0)), 776) + s0_2 + s256_get_u32((c + (_w1 & 0)), 812) + s1_2) & 4294967295) in
-  let x15_3 = s256_get_u32((c + (_w2 & 0)), 784) in
-  let x2_3 = s256_get_u32((c + (_w2 & 0)), 836) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 840, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 776) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 812) + s1_2) & 4294967295) in
+  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 784) in
+  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 836) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 844, (s256_get_u32((c + (_w2 & 0)), 780) + s0_3 + s256_get_u32((c + (_w2 & 0)), 816) + s1_3) & 4294967295) in
-  let x15_4 = s256_get_u32((c + (_w3 & 0)), 788) in
-  let x2_4 = s256_get_u32((c + (_w3 & 0)), 840) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 844, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 780) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 816) + s1_3) & 4294967295) in
+  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 788) in
+  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 840) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 848, (s256_get_u32((c + (_w3 & 0)), 784) + s0_4 + s256_get_u32((c + (_w3 & 0)), 820) + s1_4) & 4294967295) in
-  let x15_5 = s256_get_u32((c + (_w4 & 0)), 792) in
-  let x2_5 = s256_get_u32((c + (_w4 & 0)), 844) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 848, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 784) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 820) + s1_4) & 4294967295) in
+  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 792) in
+  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 844) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 852, (s256_get_u32((c + (_w4 & 0)), 788) + s0_5 + s256_get_u32((c + (_w4 & 0)), 824) + s1_5) & 4294967295) in
-  let x15_6 = s256_get_u32((c + (_w5 & 0)), 796) in
-  let x2_6 = s256_get_u32((c + (_w5 & 0)), 848) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 852, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 788) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 824) + s1_5) & 4294967295) in
+  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 796) in
+  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 848) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 856, (s256_get_u32((c + (_w5 & 0)), 792) + s0_6 + s256_get_u32((c + (_w5 & 0)), 828) + s1_6) & 4294967295) in
-  let x15_7 = s256_get_u32((c + (_w6 & 0)), 800) in
-  let x2_7 = s256_get_u32((c + (_w6 & 0)), 852) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 856, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 792) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 828) + s1_6) & 4294967295) in
+  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 800) in
+  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 852) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 860, (s256_get_u32((c + (_w6 & 0)), 796) + s0_7 + s256_get_u32((c + (_w6 & 0)), 832) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 860, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 796) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 832) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_exp5(c:int) -> int =
-  let x15_0 = s256_get_u32(c, 804) in
-  let x2_0 = s256_get_u32(c, 856) in
+  let x15_0 = w30_pkg_work_4_s256_get_u32(c, 804) in
+  let x2_0 = w30_pkg_work_4_s256_get_u32(c, 856) in
   let s0_0 = ((((x15_0 >> 7) | (x15_0 << 25)) & 4294967295) ^ (((x15_0 >> 18) | (x15_0 << 14)) & 4294967295) ^ (x15_0 >> 3)) in
   let s1_0 = ((((x2_0 >> 17) | (x2_0 << 15)) & 4294967295) ^ (((x2_0 >> 19) | (x2_0 << 13)) & 4294967295) ^ (x2_0 >> 10)) in
-  let _w0 = s256_set_u32(c, 864, (s256_get_u32(c, 800) + s0_0 + s256_get_u32(c, 836) + s1_0) & 4294967295) in
-  let x15_1 = s256_get_u32((c + (_w0 & 0)), 808) in
-  let x2_1 = s256_get_u32((c + (_w0 & 0)), 860) in
+  let _w0 = w30_pkg_work_4_s256_set_u32(c, 864, (w30_pkg_work_4_s256_get_u32(c, 800) + s0_0 + w30_pkg_work_4_s256_get_u32(c, 836) + s1_0) & 4294967295) in
+  let x15_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 808) in
+  let x2_1 = w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 860) in
   let s0_1 = ((((x15_1 >> 7) | (x15_1 << 25)) & 4294967295) ^ (((x15_1 >> 18) | (x15_1 << 14)) & 4294967295) ^ (x15_1 >> 3)) in
   let s1_1 = ((((x2_1 >> 17) | (x2_1 << 15)) & 4294967295) ^ (((x2_1 >> 19) | (x2_1 << 13)) & 4294967295) ^ (x2_1 >> 10)) in
-  let _w1 = s256_set_u32((c + (_w0 & 0)), 868, (s256_get_u32((c + (_w0 & 0)), 804) + s0_1 + s256_get_u32((c + (_w0 & 0)), 840) + s1_1) & 4294967295) in
-  let x15_2 = s256_get_u32((c + (_w1 & 0)), 812) in
-  let x2_2 = s256_get_u32((c + (_w1 & 0)), 864) in
+  let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 868, (w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 804) + s0_1 + w30_pkg_work_4_s256_get_u32((c + (_w0 & 0)), 840) + s1_1) & 4294967295) in
+  let x15_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 812) in
+  let x2_2 = w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 864) in
   let s0_2 = ((((x15_2 >> 7) | (x15_2 << 25)) & 4294967295) ^ (((x15_2 >> 18) | (x15_2 << 14)) & 4294967295) ^ (x15_2 >> 3)) in
   let s1_2 = ((((x2_2 >> 17) | (x2_2 << 15)) & 4294967295) ^ (((x2_2 >> 19) | (x2_2 << 13)) & 4294967295) ^ (x2_2 >> 10)) in
-  let _w2 = s256_set_u32((c + (_w1 & 0)), 872, (s256_get_u32((c + (_w1 & 0)), 808) + s0_2 + s256_get_u32((c + (_w1 & 0)), 844) + s1_2) & 4294967295) in
-  let x15_3 = s256_get_u32((c + (_w2 & 0)), 816) in
-  let x2_3 = s256_get_u32((c + (_w2 & 0)), 868) in
+  let _w2 = w30_pkg_work_4_s256_set_u32((c + (_w1 & 0)), 872, (w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 808) + s0_2 + w30_pkg_work_4_s256_get_u32((c + (_w1 & 0)), 844) + s1_2) & 4294967295) in
+  let x15_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 816) in
+  let x2_3 = w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 868) in
   let s0_3 = ((((x15_3 >> 7) | (x15_3 << 25)) & 4294967295) ^ (((x15_3 >> 18) | (x15_3 << 14)) & 4294967295) ^ (x15_3 >> 3)) in
   let s1_3 = ((((x2_3 >> 17) | (x2_3 << 15)) & 4294967295) ^ (((x2_3 >> 19) | (x2_3 << 13)) & 4294967295) ^ (x2_3 >> 10)) in
-  let _w3 = s256_set_u32((c + (_w2 & 0)), 876, (s256_get_u32((c + (_w2 & 0)), 812) + s0_3 + s256_get_u32((c + (_w2 & 0)), 848) + s1_3) & 4294967295) in
-  let x15_4 = s256_get_u32((c + (_w3 & 0)), 820) in
-  let x2_4 = s256_get_u32((c + (_w3 & 0)), 872) in
+  let _w3 = w30_pkg_work_4_s256_set_u32((c + (_w2 & 0)), 876, (w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 812) + s0_3 + w30_pkg_work_4_s256_get_u32((c + (_w2 & 0)), 848) + s1_3) & 4294967295) in
+  let x15_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 820) in
+  let x2_4 = w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 872) in
   let s0_4 = ((((x15_4 >> 7) | (x15_4 << 25)) & 4294967295) ^ (((x15_4 >> 18) | (x15_4 << 14)) & 4294967295) ^ (x15_4 >> 3)) in
   let s1_4 = ((((x2_4 >> 17) | (x2_4 << 15)) & 4294967295) ^ (((x2_4 >> 19) | (x2_4 << 13)) & 4294967295) ^ (x2_4 >> 10)) in
-  let _w4 = s256_set_u32((c + (_w3 & 0)), 880, (s256_get_u32((c + (_w3 & 0)), 816) + s0_4 + s256_get_u32((c + (_w3 & 0)), 852) + s1_4) & 4294967295) in
-  let x15_5 = s256_get_u32((c + (_w4 & 0)), 824) in
-  let x2_5 = s256_get_u32((c + (_w4 & 0)), 876) in
+  let _w4 = w30_pkg_work_4_s256_set_u32((c + (_w3 & 0)), 880, (w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 816) + s0_4 + w30_pkg_work_4_s256_get_u32((c + (_w3 & 0)), 852) + s1_4) & 4294967295) in
+  let x15_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 824) in
+  let x2_5 = w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 876) in
   let s0_5 = ((((x15_5 >> 7) | (x15_5 << 25)) & 4294967295) ^ (((x15_5 >> 18) | (x15_5 << 14)) & 4294967295) ^ (x15_5 >> 3)) in
   let s1_5 = ((((x2_5 >> 17) | (x2_5 << 15)) & 4294967295) ^ (((x2_5 >> 19) | (x2_5 << 13)) & 4294967295) ^ (x2_5 >> 10)) in
-  let _w5 = s256_set_u32((c + (_w4 & 0)), 884, (s256_get_u32((c + (_w4 & 0)), 820) + s0_5 + s256_get_u32((c + (_w4 & 0)), 856) + s1_5) & 4294967295) in
-  let x15_6 = s256_get_u32((c + (_w5 & 0)), 828) in
-  let x2_6 = s256_get_u32((c + (_w5 & 0)), 880) in
+  let _w5 = w30_pkg_work_4_s256_set_u32((c + (_w4 & 0)), 884, (w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 820) + s0_5 + w30_pkg_work_4_s256_get_u32((c + (_w4 & 0)), 856) + s1_5) & 4294967295) in
+  let x15_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 828) in
+  let x2_6 = w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 880) in
   let s0_6 = ((((x15_6 >> 7) | (x15_6 << 25)) & 4294967295) ^ (((x15_6 >> 18) | (x15_6 << 14)) & 4294967295) ^ (x15_6 >> 3)) in
   let s1_6 = ((((x2_6 >> 17) | (x2_6 << 15)) & 4294967295) ^ (((x2_6 >> 19) | (x2_6 << 13)) & 4294967295) ^ (x2_6 >> 10)) in
-  let _w6 = s256_set_u32((c + (_w5 & 0)), 888, (s256_get_u32((c + (_w5 & 0)), 824) + s0_6 + s256_get_u32((c + (_w5 & 0)), 860) + s1_6) & 4294967295) in
-  let x15_7 = s256_get_u32((c + (_w6 & 0)), 832) in
-  let x2_7 = s256_get_u32((c + (_w6 & 0)), 884) in
+  let _w6 = w30_pkg_work_4_s256_set_u32((c + (_w5 & 0)), 888, (w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 824) + s0_6 + w30_pkg_work_4_s256_get_u32((c + (_w5 & 0)), 860) + s1_6) & 4294967295) in
+  let x15_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 832) in
+  let x2_7 = w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 884) in
   let s0_7 = ((((x15_7 >> 7) | (x15_7 << 25)) & 4294967295) ^ (((x15_7 >> 18) | (x15_7 << 14)) & 4294967295) ^ (x15_7 >> 3)) in
   let s1_7 = ((((x2_7 >> 17) | (x2_7 << 15)) & 4294967295) ^ (((x2_7 >> 19) | (x2_7 << 13)) & 4294967295) ^ (x2_7 >> 10)) in
-  let _w7 = s256_set_u32((c + (_w6 & 0)), 892, (s256_get_u32((c + (_w6 & 0)), 828) + s0_7 + s256_get_u32((c + (_w6 & 0)), 864) + s1_7) & 4294967295) in
+  let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 892, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 828) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 864) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
 fn s256_rnd0(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1116352408 + s256_get_u32(c, 640)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1116352408 + w30_pkg_work_4_s256_get_u32(c, 640)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 1899447441 + s256_get_u32(c, 644)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 1899447441 + w30_pkg_work_4_s256_get_u32(c, 644)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3049323471 + s256_get_u32(c, 648)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3049323471 + w30_pkg_work_4_s256_get_u32(c, 648)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3921009573 + s256_get_u32(c, 652)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3921009573 + w30_pkg_work_4_s256_get_u32(c, 652)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 961987163 + s256_get_u32(c, 656)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 961987163 + w30_pkg_work_4_s256_get_u32(c, 656)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1508970993 + s256_get_u32(c, 660)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1508970993 + w30_pkg_work_4_s256_get_u32(c, 660)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2453635748 + s256_get_u32(c, 664)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2453635748 + w30_pkg_work_4_s256_get_u32(c, 664)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2870763221 + s256_get_u32(c, 668)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2870763221 + w30_pkg_work_4_s256_get_u32(c, 668)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd1(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3624381080 + s256_get_u32(c, 672)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3624381080 + w30_pkg_work_4_s256_get_u32(c, 672)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 310598401 + s256_get_u32(c, 676)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 310598401 + w30_pkg_work_4_s256_get_u32(c, 676)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 607225278 + s256_get_u32(c, 680)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 607225278 + w30_pkg_work_4_s256_get_u32(c, 680)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1426881987 + s256_get_u32(c, 684)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1426881987 + w30_pkg_work_4_s256_get_u32(c, 684)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1925078388 + s256_get_u32(c, 688)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1925078388 + w30_pkg_work_4_s256_get_u32(c, 688)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2162078206 + s256_get_u32(c, 692)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2162078206 + w30_pkg_work_4_s256_get_u32(c, 692)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2614888103 + s256_get_u32(c, 696)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2614888103 + w30_pkg_work_4_s256_get_u32(c, 696)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3248222580 + s256_get_u32(c, 700)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3248222580 + w30_pkg_work_4_s256_get_u32(c, 700)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd2(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3835390401 + s256_get_u32(c, 704)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 3835390401 + w30_pkg_work_4_s256_get_u32(c, 704)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 4022224774 + s256_get_u32(c, 708)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 4022224774 + w30_pkg_work_4_s256_get_u32(c, 708)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 264347078 + s256_get_u32(c, 712)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 264347078 + w30_pkg_work_4_s256_get_u32(c, 712)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 604807628 + s256_get_u32(c, 716)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 604807628 + w30_pkg_work_4_s256_get_u32(c, 716)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 770255983 + s256_get_u32(c, 720)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 770255983 + w30_pkg_work_4_s256_get_u32(c, 720)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1249150122 + s256_get_u32(c, 724)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1249150122 + w30_pkg_work_4_s256_get_u32(c, 724)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1555081692 + s256_get_u32(c, 728)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1555081692 + w30_pkg_work_4_s256_get_u32(c, 728)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1996064986 + s256_get_u32(c, 732)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1996064986 + w30_pkg_work_4_s256_get_u32(c, 732)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd3(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2554220882 + s256_get_u32(c, 736)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2554220882 + w30_pkg_work_4_s256_get_u32(c, 736)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2821834349 + s256_get_u32(c, 740)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2821834349 + w30_pkg_work_4_s256_get_u32(c, 740)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2952996808 + s256_get_u32(c, 744)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2952996808 + w30_pkg_work_4_s256_get_u32(c, 744)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3210313671 + s256_get_u32(c, 748)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3210313671 + w30_pkg_work_4_s256_get_u32(c, 748)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3336571891 + s256_get_u32(c, 752)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3336571891 + w30_pkg_work_4_s256_get_u32(c, 752)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3584528711 + s256_get_u32(c, 756)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3584528711 + w30_pkg_work_4_s256_get_u32(c, 756)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 113926993 + s256_get_u32(c, 760)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 113926993 + w30_pkg_work_4_s256_get_u32(c, 760)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 338241895 + s256_get_u32(c, 764)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 338241895 + w30_pkg_work_4_s256_get_u32(c, 764)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd4(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 666307205 + s256_get_u32(c, 768)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 666307205 + w30_pkg_work_4_s256_get_u32(c, 768)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 773529912 + s256_get_u32(c, 772)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 773529912 + w30_pkg_work_4_s256_get_u32(c, 772)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
 
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 1294757372 + s256_get_u32(c, 776)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 1294757372 + w30_pkg_work_4_s256_get_u32(c, 776)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1396182291 + s256_get_u32(c, 780)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 1396182291 + w30_pkg_work_4_s256_get_u32(c, 780)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1695183700 + s256_get_u32(c, 784)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 1695183700 + w30_pkg_work_4_s256_get_u32(c, 784)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1986661051 + s256_get_u32(c, 788)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1986661051 + w30_pkg_work_4_s256_get_u32(c, 788)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2177026350 + s256_get_u32(c, 792)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 2177026350 + w30_pkg_work_4_s256_get_u32(c, 792)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2456956037 + s256_get_u32(c, 796)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 2456956037 + w30_pkg_work_4_s256_get_u32(c, 796)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd5(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2730485921 + s256_get_u32(c, 800)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 2730485921 + w30_pkg_work_4_s256_get_u32(c, 800)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2820302411 + s256_get_u32(c, 804)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2820302411 + w30_pkg_work_4_s256_get_u32(c, 804)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3259730800 + s256_get_u32(c, 808)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 3259730800 + w30_pkg_work_4_s256_get_u32(c, 808)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3345764771 + s256_get_u32(c, 812)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 3345764771 + w30_pkg_work_4_s256_get_u32(c, 812)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3516065817 + s256_get_u32(c, 816)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 3516065817 + w30_pkg_work_4_s256_get_u32(c, 816)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3600352804 + s256_get_u32(c, 820)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 3600352804 + w30_pkg_work_4_s256_get_u32(c, 820)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 4094571909 + s256_get_u32(c, 824)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 4094571909 + w30_pkg_work_4_s256_get_u32(c, 824)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 275423344 + s256_get_u32(c, 828)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 275423344 + w30_pkg_work_4_s256_get_u32(c, 828)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd6(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 430227734 + s256_get_u32(c, 832)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 430227734 + w30_pkg_work_4_s256_get_u32(c, 832)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 506948616 + s256_get_u32(c, 836)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 506948616 + w30_pkg_work_4_s256_get_u32(c, 836)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 659060556 + s256_get_u32(c, 840)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 659060556 + w30_pkg_work_4_s256_get_u32(c, 840)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 883997877 + s256_get_u32(c, 844)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 883997877 + w30_pkg_work_4_s256_get_u32(c, 844)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 958139571 + s256_get_u32(c, 848)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 958139571 + w30_pkg_work_4_s256_get_u32(c, 848)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1322822218 + s256_get_u32(c, 852)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 1322822218 + w30_pkg_work_4_s256_get_u32(c, 852)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1537002063 + s256_get_u32(c, 856)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 1537002063 + w30_pkg_work_4_s256_get_u32(c, 856)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1747873779 + s256_get_u32(c, 860)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 1747873779 + w30_pkg_work_4_s256_get_u32(c, 860)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
 fn s256_rnd7(c:int) -> int =
-  let h0 = s256_get_u32(c, 128) in let h1 = s256_get_u32(c, 132) in
-  let h2 = s256_get_u32(c, 136) in let h3 = s256_get_u32(c, 140) in
-  let h4 = s256_get_u32(c, 144) in let h5 = s256_get_u32(c, 148) in
-  let h6 = s256_get_u32(c, 152) in let h7 = s256_get_u32(c, 156) in
-  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1955562222 + s256_get_u32(c, 864)) & 4294967295 in
+  let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
+  let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
+  let h4 = w30_pkg_work_4_s256_get_u32(c, 144) in let h5 = w30_pkg_work_4_s256_get_u32(c, 148) in
+  let h6 = w30_pkg_work_4_s256_get_u32(c, 152) in let h7 = w30_pkg_work_4_s256_get_u32(c, 156) in
+  let t0 = (h7 + ((((h4 >> 6) | (h4 << 26)) & 4294967295) ^ (((h4 >> 11) | (h4 << 21)) & 4294967295) ^ (((h4 >> 25) | (h4 << 7)) & 4294967295)) + ((h4 & h5) ^ ((4294967295 - h4) & h6)) + 1955562222 + w30_pkg_work_4_s256_get_u32(c, 864)) & 4294967295 in
   let e0 = (h3 + t0) & 4294967295 in
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
-  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2024104815 + s256_get_u32(c, 868)) & 4294967295 in
+  let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 2024104815 + w30_pkg_work_4_s256_get_u32(c, 868)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
-  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2227730452 + s256_get_u32(c, 872)) & 4294967295 in
+  let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 2227730452 + w30_pkg_work_4_s256_get_u32(c, 872)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
   let a2 = (t2 + ((((((a1 >> 2) | (a1 << 30)) & 4294967295) ^ (((a1 >> 13) | (a1 << 19)) & 4294967295) ^ (((a1 >> 22) | (a1 << 10)) & 4294967295)) + ((a1 & a0) ^ (a1 & h0) ^ (a0 & h0))) & 4294967295)) & 4294967295 in
-  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 2361852424 + s256_get_u32(c, 876)) & 4294967295 in
+  let t3 = (h4 + ((((e2 >> 6) | (e2 << 26)) & 4294967295) ^ (((e2 >> 11) | (e2 << 21)) & 4294967295) ^ (((e2 >> 25) | (e2 << 7)) & 4294967295)) + ((e2 & e1) ^ ((4294967295 - e2) & e0)) + 2361852424 + w30_pkg_work_4_s256_get_u32(c, 876)) & 4294967295 in
   let e3 = (h0 + t3) & 4294967295 in
   let a3 = (t3 + ((((((a2 >> 2) | (a2 << 30)) & 4294967295) ^ (((a2 >> 13) | (a2 << 19)) & 4294967295) ^ (((a2 >> 22) | (a2 << 10)) & 4294967295)) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295)) & 4294967295 in
-  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 2428436474 + s256_get_u32(c, 880)) & 4294967295 in
+  let t4 = (e0 + ((((e3 >> 6) | (e3 << 26)) & 4294967295) ^ (((e3 >> 11) | (e3 << 21)) & 4294967295) ^ (((e3 >> 25) | (e3 << 7)) & 4294967295)) + ((e3 & e2) ^ ((4294967295 - e3) & e1)) + 2428436474 + w30_pkg_work_4_s256_get_u32(c, 880)) & 4294967295 in
   let e4 = (a0 + t4) & 4294967295 in
   let a4 = (t4 + ((((((a3 >> 2) | (a3 << 30)) & 4294967295) ^ (((a3 >> 13) | (a3 << 19)) & 4294967295) ^ (((a3 >> 22) | (a3 << 10)) & 4294967295)) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295)) & 4294967295 in
-  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2756734187 + s256_get_u32(c, 884)) & 4294967295 in
+  let t5 = (e1 + ((((e4 >> 6) | (e4 << 26)) & 4294967295) ^ (((e4 >> 11) | (e4 << 21)) & 4294967295) ^ (((e4 >> 25) | (e4 << 7)) & 4294967295)) + ((e4 & e3) ^ ((4294967295 - e4) & e2)) + 2756734187 + w30_pkg_work_4_s256_get_u32(c, 884)) & 4294967295 in
   let e5 = (a1 + t5) & 4294967295 in
   let a5 = (t5 + ((((((a4 >> 2) | (a4 << 30)) & 4294967295) ^ (((a4 >> 13) | (a4 << 19)) & 4294967295) ^ (((a4 >> 22) | (a4 << 10)) & 4294967295)) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295)) & 4294967295 in
-  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 3204031479 + s256_get_u32(c, 888)) & 4294967295 in
+  let t6 = (e2 + ((((e5 >> 6) | (e5 << 26)) & 4294967295) ^ (((e5 >> 11) | (e5 << 21)) & 4294967295) ^ (((e5 >> 25) | (e5 << 7)) & 4294967295)) + ((e5 & e4) ^ ((4294967295 - e5) & e3)) + 3204031479 + w30_pkg_work_4_s256_get_u32(c, 888)) & 4294967295 in
   let e6 = (a2 + t6) & 4294967295 in
   let a6 = (t6 + ((((((a5 >> 2) | (a5 << 30)) & 4294967295) ^ (((a5 >> 13) | (a5 << 19)) & 4294967295) ^ (((a5 >> 22) | (a5 << 10)) & 4294967295)) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295)) & 4294967295 in
-  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3329325298 + s256_get_u32(c, 892)) & 4294967295 in
+  let t7 = (e3 + ((((e6 >> 6) | (e6 << 26)) & 4294967295) ^ (((e6 >> 11) | (e6 << 21)) & 4294967295) ^ (((e6 >> 25) | (e6 << 7)) & 4294967295)) + ((e6 & e5) ^ ((4294967295 - e6) & e4)) + 3329325298 + w30_pkg_work_4_s256_get_u32(c, 892)) & 4294967295 in
   let e7 = (a3 + t7) & 4294967295 in
   let a7 = (t7 + ((((((a6 >> 2) | (a6 << 30)) & 4294967295) ^ (((a6 >> 13) | (a6 << 19)) & 4294967295) ^ (((a6 >> 22) | (a6 << 10)) & 4294967295)) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295)) & 4294967295 in
-  let _0 = s256_set_u32(c, 128, a7) in let _1 = s256_set_u32(c + (_0 & 0), 132, a6) in
-  let _2 = s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = s256_set_u32(c + (_2 & 0), 140, a4) in
-  let _4 = s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = s256_set_u32(c + (_4 & 0), 148, e6) in
-  let _6 = s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = s256_set_u32(c + (_6 & 0), 156, e4) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c, 128, a7) in let _1 = w30_pkg_work_4_s256_set_u32(c + (_0 & 0), 132, a6) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c + (_1 & 0), 136, a5) in let _3 = w30_pkg_work_4_s256_set_u32(c + (_2 & 0), 140, a4) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c + (_3 & 0), 144, e7) in let _5 = w30_pkg_work_4_s256_set_u32(c + (_4 & 0), 148, e6) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
-fn s256_compress_ptr(c:int, src:int) -> int =
+fn w30_pkg_work_4_s256_compress_ptr(c:int, src:int) -> int =
   let _l0 = s256_ldw0(c, src) in let _l1 = s256_ldw1(c + (_l0 & 0), src) in
   let _e0 = s256_exp0(c + (_l1 & 0)) in let _e1 = s256_exp1(c + (_e0 & 0)) in
   let _e2 = s256_exp2(c + (_e1 & 0)) in let _e3 = s256_exp3(c + (_e2 & 0)) in
   let _e4 = s256_exp4(c + (_e3 & 0)) in let _e5 = s256_exp5(c + (_e4 & 0)) in
   let c1 = c + (_e5 & 0) in
-  let _0 = s256_set_u32(c1, 128, s256_get_u32(c1, 0)) in
-  let _1 = s256_set_u32(c1 + (_0 & 0), 132, s256_get_u32(c1, 4)) in
-  let _2 = s256_set_u32(c1 + (_1 & 0), 136, s256_get_u32(c1, 8)) in
-  let _3 = s256_set_u32(c1 + (_2 & 0), 140, s256_get_u32(c1, 12)) in
-  let _4 = s256_set_u32(c1 + (_3 & 0), 144, s256_get_u32(c1, 16)) in
-  let _5 = s256_set_u32(c1 + (_4 & 0), 148, s256_get_u32(c1, 20)) in
-  let _6 = s256_set_u32(c1 + (_5 & 0), 152, s256_get_u32(c1, 24)) in
-  let _7 = s256_set_u32(c1 + (_6 & 0), 156, s256_get_u32(c1, 28)) in
+  let _0 = w30_pkg_work_4_s256_set_u32(c1, 128, w30_pkg_work_4_s256_get_u32(c1, 0)) in
+  let _1 = w30_pkg_work_4_s256_set_u32(c1 + (_0 & 0), 132, w30_pkg_work_4_s256_get_u32(c1, 4)) in
+  let _2 = w30_pkg_work_4_s256_set_u32(c1 + (_1 & 0), 136, w30_pkg_work_4_s256_get_u32(c1, 8)) in
+  let _3 = w30_pkg_work_4_s256_set_u32(c1 + (_2 & 0), 140, w30_pkg_work_4_s256_get_u32(c1, 12)) in
+  let _4 = w30_pkg_work_4_s256_set_u32(c1 + (_3 & 0), 144, w30_pkg_work_4_s256_get_u32(c1, 16)) in
+  let _5 = w30_pkg_work_4_s256_set_u32(c1 + (_4 & 0), 148, w30_pkg_work_4_s256_get_u32(c1, 20)) in
+  let _6 = w30_pkg_work_4_s256_set_u32(c1 + (_5 & 0), 152, w30_pkg_work_4_s256_get_u32(c1, 24)) in
+  let _7 = w30_pkg_work_4_s256_set_u32(c1 + (_6 & 0), 156, w30_pkg_work_4_s256_get_u32(c1, 28)) in
   let c2 = c1 + (_7 & 0) in
   let _r0 = s256_rnd0(c2) in let _r1 = s256_rnd1(c2 + (_r0 & 0)) in
   let _r2 = s256_rnd2(c2 + (_r1 & 0)) in let _r3 = s256_rnd3(c2 + (_r2 & 0)) in
   let _r4 = s256_rnd4(c2 + (_r3 & 0)) in let _r5 = s256_rnd5(c2 + (_r4 & 0)) in
   let _r6 = s256_rnd6(c2 + (_r5 & 0)) in let _r7 = s256_rnd7(c2 + (_r6 & 0)) in
   let c3 = c2 + (_r7 & 0) in
-  let _a0 = s256_set_u32(c3, 0, (s256_get_u32(c3, 0) + s256_get_u32(c3, 128)) & 4294967295) in
-  let _a1 = s256_set_u32(c3 + (_a0 & 0), 4, (s256_get_u32(c3, 4) + s256_get_u32(c3, 132)) & 4294967295) in
-  let _a2 = s256_set_u32(c3 + (_a1 & 0), 8, (s256_get_u32(c3, 8) + s256_get_u32(c3, 136)) & 4294967295) in
-  let _a3 = s256_set_u32(c3 + (_a2 & 0), 12, (s256_get_u32(c3, 12) + s256_get_u32(c3, 140)) & 4294967295) in
-  let _a4 = s256_set_u32(c3 + (_a3 & 0), 16, (s256_get_u32(c3, 16) + s256_get_u32(c3, 144)) & 4294967295) in
-  let _a5 = s256_set_u32(c3 + (_a4 & 0), 20, (s256_get_u32(c3, 20) + s256_get_u32(c3, 148)) & 4294967295) in
-  let _a6 = s256_set_u32(c3 + (_a5 & 0), 24, (s256_get_u32(c3, 24) + s256_get_u32(c3, 152)) & 4294967295) in
-  let _a7 = s256_set_u32(c3 + (_a6 & 0), 28, (s256_get_u32(c3, 28) + s256_get_u32(c3, 156)) & 4294967295) in
+  let _a0 = w30_pkg_work_4_s256_set_u32(c3, 0, (w30_pkg_work_4_s256_get_u32(c3, 0) + w30_pkg_work_4_s256_get_u32(c3, 128)) & 4294967295) in
+  let _a1 = w30_pkg_work_4_s256_set_u32(c3 + (_a0 & 0), 4, (w30_pkg_work_4_s256_get_u32(c3, 4) + w30_pkg_work_4_s256_get_u32(c3, 132)) & 4294967295) in
+  let _a2 = w30_pkg_work_4_s256_set_u32(c3 + (_a1 & 0), 8, (w30_pkg_work_4_s256_get_u32(c3, 8) + w30_pkg_work_4_s256_get_u32(c3, 136)) & 4294967295) in
+  let _a3 = w30_pkg_work_4_s256_set_u32(c3 + (_a2 & 0), 12, (w30_pkg_work_4_s256_get_u32(c3, 12) + w30_pkg_work_4_s256_get_u32(c3, 140)) & 4294967295) in
+  let _a4 = w30_pkg_work_4_s256_set_u32(c3 + (_a3 & 0), 16, (w30_pkg_work_4_s256_get_u32(c3, 16) + w30_pkg_work_4_s256_get_u32(c3, 144)) & 4294967295) in
+  let _a5 = w30_pkg_work_4_s256_set_u32(c3 + (_a4 & 0), 20, (w30_pkg_work_4_s256_get_u32(c3, 20) + w30_pkg_work_4_s256_get_u32(c3, 148)) & 4294967295) in
+  let _a6 = w30_pkg_work_4_s256_set_u32(c3 + (_a5 & 0), 24, (w30_pkg_work_4_s256_get_u32(c3, 24) + w30_pkg_work_4_s256_get_u32(c3, 152)) & 4294967295) in
+  let _a7 = w30_pkg_work_4_s256_set_u32(c3 + (_a6 & 0), 28, (w30_pkg_work_4_s256_get_u32(c3, 28) + w30_pkg_work_4_s256_get_u32(c3, 156)) & 4294967295) in
   _a7 & 0;
 
 effect(mmap)
-fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
+fn w30_pkg_work_4_s256_compress(c:int) -> int = w30_pkg_work_4_s256_compress_ptr(c, c + 32);
 
 effect(mmap)
-fn s256_feed_step(acc:int, i:int, c:int) -> int =
+fn w30_pkg_work_4_s256_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
-  let bl = rd_u64_le(c, 104) in
+  let bl = w30_pkg_work_4_rd_u64_le(c, 104) in
   let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
   let nbl = bl + 1 in
   nbl == 64 ?
-    (let _cm = s256_compress(c + (_b & 0)) in
-     let _wb = wr_u64_le(c + (_cm & 0), 104, 0) in
+    (let _cm = w30_pkg_work_4_s256_compress(c + (_b & 0)) in
+     let _wb = w30_pkg_work_4_wr_u64_le(c + (_cm & 0), 104, 0) in
      src + (_wb & 0)) :
-    (let _wb = wr_u64_le(c + (_b & 0), 104, nbl) in
+    (let _wb = w30_pkg_work_4_wr_u64_le(c + (_b & 0), 104, nbl) in
      src + (_wb & 0));
 
 effect(mmap)
-fn s256_update(c:int, src:int, n:int) -> int =
-  let tl = rd_u64_le(c, 96) + n * 8 in
-  let _wt = wr_u64_le(c, 96, tl) in
-  let _f = n > 0 ? iterate(s256_feed_step, n, src, c + (_wt & 0)) : 0 in
+fn w30_pkg_work_4_s256_update(c:int, src:int, n:int) -> int =
+  let tl = w30_pkg_work_4_rd_u64_le(c, 96) + n * 8 in
+  let _wt = w30_pkg_work_4_wr_u64_le(c, 96, tl) in
+  let _f = n > 0 ? iterate(w30_pkg_work_4_s256_feed_step, n, src, c + (_wt & 0)) : 0 in
   (_wt + _f) & 0;
 
 effect(mmap)
-fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
-  let bl = rd_u64_le(c, 104) in
+fn w30_pkg_work_4_s256_zero_pad_step(acc:int, i:int, c:int) -> int =
+  let bl = w30_pkg_work_4_rd_u64_le(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
 effect(mmap)
-fn s256_hex_step(acc:int, i:int, c:int) -> int =
+fn w30_pkg_work_4_s256_hex_step(acc:int, i:int, c:int) -> int =
   let v = buf_byte(c, i) in
-  let _0 = buf_set_byte(c, 240 + i * 2, s256_hex_nib(v >> 4)) in
-  let _1 = buf_set_byte(c, 240 + i * 2 + 1, s256_hex_nib(v)) in
+  let _0 = buf_set_byte(c, 240 + i * 2, w30_pkg_work_4_s256_hex_nib(v >> 4)) in
+  let _1 = buf_set_byte(c, 240 + i * 2 + 1, w30_pkg_work_4_s256_hex_nib(v)) in
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
-fn s256_final_hex(c:int) -> int =
-  let bits = rd_u64_le(c, 96) in
-  let bl0 = rd_u64_le(c, 104) in
+fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
+  let bits = w30_pkg_work_4_rd_u64_le(c, 96) in
+  let bl0 = w30_pkg_work_4_rd_u64_le(c, 104) in
   let _p1 = buf_set_byte(c, 32 + bl0, 128) in
   let bl1 = bl0 + 1 in
   let c1 = c + (_p1 & 0) in
-  let _wb1 = wr_u64_le(c1, 104, bl1) in
+  let _wb1 = w30_pkg_work_4_wr_u64_le(c1, 104, bl1) in
   let c2 = bl1 > 56 ?
-    (let _z = (64 - bl1) > 0 ? iterate(s256_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
-     let _cm = s256_compress(c1 + (_z & 0)) in
-     let _w0 = wr_u64_le(c1 + (_cm & 0), 104, 0) in
+    (let _z = (64 - bl1) > 0 ? iterate(w30_pkg_work_4_s256_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
+     let _cm = w30_pkg_work_4_s256_compress(c1 + (_z & 0)) in
+     let _w0 = w30_pkg_work_4_wr_u64_le(c1 + (_cm & 0), 104, 0) in
      c1 + (_w0 & 0)) :
     (c1 + (_wb1 & 0)) in
-  let bl2 = rd_u64_le(c2, 104) in
-  let _z2 = (56 - bl2) > 0 ? iterate(s256_zero_pad_step, 56 - bl2, 0, c2) : 0 in
+  let bl2 = w30_pkg_work_4_rd_u64_le(c2, 104) in
+  let _z2 = (56 - bl2) > 0 ? iterate(w30_pkg_work_4_s256_zero_pad_step, 56 - bl2, 0, c2) : 0 in
   let c3 = c2 + (_z2 & 0) in
-  let _t0 = s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
-  let _t1 = s256_set_u32(c3, 92, bits & 4294967295) in
-  let _cm = s256_compress(c3 + ((_t0 + _t1) & 0)) in
-  let _hx = iterate(s256_hex_step, 32, 0, c3 + (_cm & 0)) in
+  let _t0 = w30_pkg_work_4_s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
+  let _t1 = w30_pkg_work_4_s256_set_u32(c3, 92, bits & 4294967295) in
+  let _cm = w30_pkg_work_4_s256_compress(c3 + ((_t0 + _t1) & 0)) in
+  let _hx = iterate(w30_pkg_work_4_s256_hex_step, 32, 0, c3 + (_cm & 0)) in
   (_hx + _cm) & 0;
 
 
@@ -866,45 +866,45 @@ fn wr64(b:int, off:int, v:int) -> int =
     buf_set_byte(b, off + 7, (v >> 56) & 255) in
   z != 999999999 ? b : b;
 
-fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+fn w30_pkg_work_4_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 effect(write)
-fn put_s(b:int, off:int, n:int) -> int =
+fn w30_pkg_work_4_put_s(b:int, off:int, n:int) -> int =
   let w = fx_write(1, b + off, n) in
   w != 999999999 ? 0 : 1;
 
 effect(write)
-fn put_e(b:int, off:int, n:int) -> int =
+fn w30_pkg_work_4_put_e(b:int, off:int, n:int) -> int =
   let w = fx_write(2, b + off, n) in
   w != 999999999 ? 0 : 1;
 
 // zero_mem
 effect(mmap)
-fn step_zero(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_zero(b:int, i:int) -> int =
   let z = buf_set_byte(b, rd64(b, 157216) + i, 0) in
   z != 999999999 ? b : b;
 
 effect(mmap)
-fn zero_mem(b:int, dst:int, n:int) -> int =
+fn w30_pkg_work_4_zero_mem(b:int, dst:int, n:int) -> int =
   let z = wr64(b, 157216, dst) in
-  iterate(step_zero, n, z);
+  iterate(w30_pkg_work_4_step_zero, n, z);
 
 // copy_mem
 effect(mmap)
-fn step_copy(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_copy(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 157224) + i) in
   let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
   z != 999999999 ? b : b;
 
 effect(mmap)
-fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
+fn w30_pkg_work_4_copy_mem(b:int, dst:int, src:int, n:int) -> int =
   let z1 = wr64(b, 157216, dst) in
   let z2 = wr64(z1, 157224, src) in
-  iterate(step_copy, n, z2);
+  iterate(w30_pkg_work_4_step_copy, n, z2);
 
 // copy_cstr (cap <= 1024)
 effect(mmap)
-fn step_copy_cstr(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_copy_cstr(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 157224) + i) in
     let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
@@ -912,17 +912,17 @@ fn step_copy_cstr(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
+fn w30_pkg_work_4_copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
   let z0 = wr64(b, 157216, dst) in
   let z1 = wr64(z0, 157224, src) in
   let z2 = wr64(z1, 157264, 0) in
-  let z3 = iterate(step_copy_cstr, cap - 1, z2) in
+  let z3 = iterate(w30_pkg_work_4_step_copy_cstr, cap - 1, z2) in
   let z4 = buf_set_byte(z3, dst + cap - 1, 0) in
   z4 != 999999999 ? 0 : 1;
 
 // load_argv (cap <= 1024)
 effect(mmap)
-fn step_load_argv(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_load_argv(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = cli_argv_byte(rd64(b, 157240), i) in
     let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
@@ -930,36 +930,36 @@ fn step_load_argv(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn load_argv(b:int, idx:int, dst:int, cap:int) -> int =
+fn w30_pkg_work_4_load_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let z0 = wr64(b, 157240, idx) in
   let z1 = wr64(z0, 157216, dst) in
   let z2 = wr64(z1, 157264, 0) in
-  let z3 = iterate(step_load_argv, cap - 1, z2) in
+  let z3 = iterate(w30_pkg_work_4_step_load_argv, cap - 1, z2) in
   let z4 = buf_set_byte(z3, dst + cap - 1, 0) in
   z4 != 999999999 ? 0 : 1;
 
 // st_len (bounded 1024)
 effect(mmap)
-fn step_st_len(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_st_len(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     buf_byte(b, rd64(b, 157224) + i) == 0 ? wr64(b, 157264, 1) : wr64(b, 157256, i + 1)
   );
 
 effect(mmap)
-fn st_len(b:int, off:int) -> int =
+fn w30_pkg_work_4_st_len(b:int, off:int) -> int =
   let z0 = wr64(b, 157224, off) in
   let z1 = wr64(z0, 157264, 0) in
   let z2 = wr64(z1, 157256, 0) in
-  let z3 = iterate(step_st_len, 1024, z2) in
+  let z3 = iterate(w30_pkg_work_4_step_st_len, 1024, z2) in
   rd64(z3, 157256);
 
 effect(mmap, write)
-fn put_cstr(b:int, off:int) -> int =
-  put_s(b, off, st_len(b, off));
+fn w30_pkg_work_4_put_cstr(b:int, off:int) -> int =
+  w30_pkg_work_4_put_s(b, off, w30_pkg_work_4_st_len(b, off));
 
 // st_eq
 effect(mmap)
-fn step_st_eq(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_st_eq(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let ba = buf_byte(b, rd64(b, 157272) + i) in
     let bc = buf_byte(b, rd64(b, 157280) + i) in
@@ -969,17 +969,17 @@ fn step_st_eq(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn st_eq(b:int, a:int, c:int) -> int =
+fn w30_pkg_work_4_st_eq(b:int, a:int, c:int) -> int =
   let z0 = wr64(b, 157272, a) in
   let z1 = wr64(z0, 157280, c) in
   let z2 = wr64(z1, 157264, 0) in
   let z3 = wr64(z2, 157256, 1) in
-  let z4 = iterate(step_st_eq, 1024, z3) in
+  let z4 = iterate(w30_pkg_work_4_step_st_eq, 1024, z3) in
   rd64(z4, 157256);
 
 // st_starts
 effect(mmap)
-fn step_st_starts(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_st_starts(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let bp = buf_byte(b, rd64(b, 157280) + i) in
     bp == 0 ? wr64(b, 157264, 1) : (
@@ -988,17 +988,17 @@ fn step_st_starts(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn st_starts(b:int, s:int, pfx:int) -> int =
+fn w30_pkg_work_4_st_starts(b:int, s:int, pfx:int) -> int =
   let z0 = wr64(b, 157272, s) in
   let z1 = wr64(z0, 157280, pfx) in
   let z2 = wr64(z1, 157264, 0) in
   let z3 = wr64(z2, 157256, 1) in
-  let z4 = iterate(step_st_starts, 1024, z3) in
+  let z4 = iterate(w30_pkg_work_4_step_st_starts, 1024, z3) in
   rd64(z4, 157256);
 
 // find_sub
 effect(mmap)
-fn step_fsub_in(b:int, j:int) -> int =
+fn w30_pkg_work_4_step_fsub_in(b:int, j:int) -> int =
   rd64(b, 157740) == 0 ? b : (
     let bc = buf_byte(b, rd64(b, 157700) + rd64(b, 157748) + j) in
     let nc = buf_byte(b, rd64(b, 157716) + j) in
@@ -1006,16 +1006,16 @@ fn step_fsub_in(b:int, j:int) -> int =
   );
 
 effect(mmap)
-fn step_fsub_out(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_fsub_out(b:int, i:int) -> int =
   rd64(b, 157732) != 0 ? b : (
     let z0 = wr64(b, 157748, i) in
     let z1 = wr64(z0, 157740, 1) in
-    let z2 = iterate(step_fsub_in, rd64(b, 157724), z1) in
+    let z2 = iterate(w30_pkg_work_4_step_fsub_in, rd64(b, 157724), z1) in
     rd64(z2, 157740) == 1 ? wr64(z2, 157732, 1) : z2
   );
 
 effect(mmap)
-fn find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
+fn w30_pkg_work_4_find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
     hlen < nlen ? 0 : (
       let z0 = wr64(b, 157700, hay) in
@@ -1023,14 +1023,14 @@ fn find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
       let z2 = wr64(z1, 157716, need) in
       let z3 = wr64(z2, 157724, nlen) in
       let z4 = wr64(z3, 157732, 0) in
-      let z5 = iterate(step_fsub_out, hlen - nlen + 1, z4) in
+      let z5 = iterate(w30_pkg_work_4_step_fsub_out, hlen - nlen + 1, z4) in
       rd64(z5, 157732)
     )
   );
 
 // put_u64
 effect(mmap)
-fn step_digits(b:int, k:int) -> int =
+fn w30_pkg_work_4_step_digits(b:int, k:int) -> int =
   let x = rd64(b, 157760) in
   x <= 0 ? b : (
     let ln = rd64(b, 157768) in
@@ -1041,29 +1041,29 @@ fn step_digits(b:int, k:int) -> int =
   );
 
 effect(mmap)
-fn step_rev_digits(b:int, j:int) -> int =
+fn w30_pkg_work_4_step_rev_digits(b:int, j:int) -> int =
   let ln = rd64(b, 157768) in
   let c = buf_byte(b, 156880 + (ln - 1 - j)) in
   let z = buf_set_byte(b, 156880 + 32 + j, c) in
   z != 999999999 ? b : b;
 
 effect(mmap, write)
-fn put_u64(b:int, v:int) -> int =
+fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
   v == 0 ? (
     let z = buf_set_byte(b, 156880, 48) in
-    z != 999999999 ? put_s(b, 156880, 1) : 1
+    z != 999999999 ? w30_pkg_work_4_put_s(b, 156880, 1) : 1
   ) : (
     let z0 = wr64(b, 157760, v) in
     let z1 = wr64(z0, 157768, 0) in
-    let z2 = iterate(step_digits, 24, z1) in
+    let z2 = iterate(w30_pkg_work_4_step_digits, 24, z1) in
     let ln = rd64(z2, 157768) in
-    let z3 = iterate(step_rev_digits, ln, z2) in
-    put_s(z3, 156880 + 32, ln)
+    let z3 = iterate(w30_pkg_work_4_step_rev_digits, ln, z2) in
+    w30_pkg_work_4_put_s(z3, 156880 + 32, ln)
   );
 
 // put_hex64
 effect(mmap)
-fn step_hex(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_hex(b:int, i:int) -> int =
   let v = rd64(b, 157248) in
   let nib = (v >> ((15 - i) * 4)) & 15 in
   let ch = buf_byte(b, 160000 + nib) in
@@ -1071,28 +1071,28 @@ fn step_hex(b:int, i:int) -> int =
   z != 999999999 ? b : b;
 
 effect(mmap, write)
-fn put_hex64(b:int, v:int) -> int =
+fn w30_pkg_work_4_put_hex64(b:int, v:int) -> int =
   let z0 = wr64(b, 157248, v) in
-  let z1 = iterate(step_hex, 16, z0) in
-  put_s(z1, 156944, 16);
+  let z1 = iterate(w30_pkg_work_4_step_hex, 16, z0) in
+  w30_pkg_work_4_put_s(z1, 156944, 16);
 
 // fnv1a_64
 effect(mmap)
-fn step_fnv(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_fnv(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 157224) + i) in
   let h = (rd64(b, 157256) ^ c) * 1099511628211 in
   wr64(b, 157256, h);
 
 effect(mmap)
-fn fnv1a_64(b:int, off:int, n:int) -> int =
+fn w30_pkg_work_4_fnv1a_64(b:int, off:int, n:int) -> int =
   let z0 = wr64(b, 157224, off) in
   let z1 = wr64(z0, 157256, 0 - 3750763034362895579) in
-  let z2 = iterate(step_fnv, n, z1) in
+  let z2 = iterate(w30_pkg_work_4_step_fnv, n, z1) in
   rd64(z2, 157256);
 
 // parse_u64
 effect(mmap)
-fn step_parse_u64(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_parse_u64(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 157224) + i) in
     c == 0 ? wr64(b, 157264, 1) : (
@@ -1105,18 +1105,18 @@ fn step_parse_u64(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn parse_u64(b:int, off:int) -> int =
+fn w30_pkg_work_4_parse_u64(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? (0 - 1) : (
     let z0 = wr64(b, 157224, off) in
     let z1 = wr64(z0, 157264, 0) in
     let z2 = wr64(z1, 157256, 0) in
-    let z3 = iterate(step_parse_u64, 64, z2) in
+    let z3 = iterate(w30_pkg_work_4_step_parse_u64, 64, z2) in
     rd64(z3, 157256)
   );
 
 // has_dotdot
 effect(mmap)
-fn step_dd(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_dd(b:int, i:int) -> int =
   rd64(b, 157256) != 0 ? b : (
     let off = rd64(b, 157224) in
     let n = rd64(b, 157232) in
@@ -1130,34 +1130,34 @@ fn step_dd(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn has_dotdot(b:int, off:int) -> int =
+fn w30_pkg_work_4_has_dotdot(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 1 : (
-    let n = st_len(b, off) in
+    let n = w30_pkg_work_4_st_len(b, off) in
     let z0 = wr64(b, 157224, off) in
     let z1 = wr64(z0, 157232, n) in
     let z2 = wr64(z1, 157256, 0) in
-    let z3 = iterate(step_dd, n, z2) in
+    let z3 = iterate(w30_pkg_work_4_step_dd, n, z2) in
     rd64(z3, 157256)
   );
 
 // join_path
 effect(mmap)
-fn join_path(b:int, dst:int, a:int, c:int) -> int =
-  let la = st_len(b, a) in
-  let lb = st_len(b, c) in
+fn w30_pkg_work_4_join_path(b:int, dst:int, a:int, c:int) -> int =
+  let la = w30_pkg_work_4_st_len(b, a) in
+  let lb = w30_pkg_work_4_st_len(b, c) in
   (la + lb + 2 >= 1024) ? 0 : (
-    let b1 = copy_mem(b, dst, a, la) in
+    let b1 = w30_pkg_work_4_copy_mem(b, dst, a, la) in
     let need_sl = (la > 0 && buf_byte(b1, dst + la - 1) != 47) ? 1 : 0 in
     let b2 = need_sl == 1 ? (let z = buf_set_byte(b1, dst + la, 47) in z != 999999999 ? b1 : b1) : b1 in
     let pos = la + need_sl in
-    let b3 = copy_mem(b2, dst + pos, c, lb) in
+    let b3 = w30_pkg_work_4_copy_mem(b2, dst + pos, c, lb) in
     let z = buf_set_byte(b3, dst + pos + lb, 0) in
     z != 999999999 ? 1 : 0
   );
 
 // read_file_nofollow
 effect(mmap, read)
-fn step_read_file(b:int, k:int) -> int =
+fn w30_pkg_work_4_step_read_file(b:int, k:int) -> int =
   rd64(b, 157540) != 0 ? b : (
     let tot = rd64(b, 157524) in
     let cap = rd64(b, 157516) in
@@ -1170,8 +1170,8 @@ fn step_read_file(b:int, k:int) -> int =
   );
 
 effect(mmap, openat, read, close)
-fn read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
-  has_dotdot(b, path) != 0 ? (0 - 22) : (
+fn w30_pkg_work_4_read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
+  w30_pkg_work_4_has_dotdot(b, path) != 0 ? (0 - 22) : (
     let fd = fx_open_nf(b + path) in
     fd < 0 ? fd : (
       let z0 = wr64(b, 157500, fd) in
@@ -1180,7 +1180,7 @@ fn read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
       let z3 = wr64(z2, 157524, 0) in
       let z4 = wr64(z3, 157532, 0) in
       let z5 = wr64(z4, 157540, 0) in
-      let z6 = iterate(step_read_file, 2048, z5) in
+      let z6 = iterate(w30_pkg_work_4_step_read_file, 2048, z5) in
       let tot = rd64(z6, 157524) in
       let err = rd64(z6, 157532) in
       let zb = buf_set_byte(z6, dst + tot, 0) in
@@ -1191,13 +1191,13 @@ fn read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
 
 // validate_json_object
 effect(mmap)
-fn step_skip_ws_jpos(b:int, step:int) -> int =
+fn w30_pkg_work_4_step_skip_ws_jpos(b:int, step:int) -> int =
   let p = rd64(b, 157316) in
   let ln = rd64(b, 157308) in
-  (p < ln && is_ws(buf_byte(b, rd64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
+  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
 
 effect(mmap)
-fn step_key_scan(b:int, step:int) -> int =
+fn w30_pkg_work_4_step_key_scan(b:int, step:int) -> int =
   rd64(b, 157404) != 0 ? b : (
     let kp = rd64(b, 157388) in
     let ln = rd64(b, 157308) in
@@ -1212,13 +1212,13 @@ fn step_key_scan(b:int, step:int) -> int =
   );
 
 effect(mmap)
-fn step_key_ws(b:int, step:int) -> int =
+fn w30_pkg_work_4_step_key_ws(b:int, step:int) -> int =
   let kp = rd64(b, 157388) in
   let ln = rd64(b, 157308) in
-  (kp < ln && is_ws(buf_byte(b, rd64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
+  (kp < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
 
 effect(mmap)
-fn step_json(b:int, step:int) -> int =
+fn w30_pkg_work_4_step_json(b:int, step:int) -> int =
   rd64(b, 157380) != 0 ? b : (
     let p = rd64(b, 157316) in
     let ln = rd64(b, 157308) in
@@ -1238,8 +1238,8 @@ fn step_json(b:int, step:int) -> int =
             let k0 = wr64(z1, 157388, p + 1) in
             let k1 = wr64(k0, 157396, 0) in
             let k2 = wr64(k1, 157404, 0) in
-            let k3 = iterate(step_key_scan, ln - p, k2) in
-            let k4 = iterate(step_key_ws, ln - rd64(k3, 157388), k3) in
+            let k3 = iterate(w30_pkg_work_4_step_key_scan, ln - p, k2) in
+            let k4 = iterate(w30_pkg_work_4_step_key_ws, ln - rd64(k3, 157388), k3) in
             let kp = rd64(k4, 157388) in
             (kp < ln && buf_byte(k4, rd64(k4, 157300) + kp) == 58) ? wr64(k4, 157356, rd64(k4, 157356) + 1) : k4
           ) : z1 in
@@ -1271,7 +1271,7 @@ fn step_json(b:int, step:int) -> int =
                   let z1 = wr64(z0, 157324, nd) in
                   nd == 0 ? (
                     let z2 = wr64(z1, 157316, p + 1) in
-                    let z3 = iterate(step_skip_ws_jpos, ln - p, z2) in
+                    let z3 = iterate(w30_pkg_work_4_step_skip_ws_jpos, ln - p, z2) in
                     rd64(z3, 157316) == ln ? wr64(wr64(z3, 157372, 1), 157380, 1) : wr64(z3, 157380, 1)
                   ) : wr64(z1, 157316, p + 1)
                 )
@@ -1293,11 +1293,11 @@ fn step_json(b:int, step:int) -> int =
   );
 
 effect(mmap)
-fn validate_json_object(b:int, buf:int, blen:int) -> int =
+fn w30_pkg_work_4_validate_json_object(b:int, buf:int, blen:int) -> int =
   let z0 = wr64(b, 157300, buf) in
   let z1 = wr64(z0, 157308, blen) in
   let z2 = wr64(z1, 157316, 0) in
-  let z3 = iterate(step_skip_ws_jpos, blen, z2) in
+  let z3 = iterate(w30_pkg_work_4_step_skip_ws_jpos, blen, z2) in
   let p = rd64(z3, 157316) in
   (p >= blen || buf_byte(z3, buf + p) != 123) ? 0 : (
     let k0 = wr64(z3, 157324, 0) in
@@ -1308,7 +1308,7 @@ fn validate_json_object(b:int, buf:int, blen:int) -> int =
     let k5 = wr64(k4, 157364, 0) in
     let k6 = wr64(k5, 157372, 0) in
     let k7 = wr64(k6, 157380, 0) in
-    let k8 = iterate(step_json, blen - p + 1, k7) in
+    let k8 = iterate(w30_pkg_work_4_step_json, blen - p + 1, k7) in
     rd64(k8, 157372) == 1 ? (
       let o1 = wr64(k8, 157200, rd64(k8, 157356)) in
       let o2 = wr64(o1, 157208, rd64(o1, 157364)) in
@@ -1318,7 +1318,7 @@ fn validate_json_object(b:int, buf:int, blen:int) -> int =
 
 // valid_doc_name
 effect(mmap)
-fn step_docname(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_docname(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 157224) + i) in
     c == 0 ? wr64(b, 157264, 1) : (
@@ -1327,26 +1327,26 @@ fn step_docname(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn valid_doc_name(b:int, off:int) -> int =
+fn w30_pkg_work_4_valid_doc_name(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 0 : (
-    (st_eq(b, off, 160154) == 1 || st_eq(b, off, 160160) == 1) ? 0 : (
+    (w30_pkg_work_4_st_eq(b, off, 160154) == 1 || w30_pkg_work_4_st_eq(b, off, 160160) == 1) ? 0 : (
       let z0 = wr64(b, 157224, off) in
       let z1 = wr64(z0, 157264, 0) in
       let z2 = wr64(z1, 157256, 1) in
-      let z3 = iterate(step_docname, 1024, z2) in
+      let z3 = iterate(w30_pkg_work_4_step_docname, 1024, z2) in
       rd64(z3, 157256)
     )
   );
 
 // cmd_list
 effect(write)
-fn cmd_list(b:int) -> int =
-  let a = put_s(b, 160281, 54) + put_s(b, 160336, 46) + put_s(b, 160383, 57) + put_s(b, 160441, 59) + put_s(b, 160501, 57) + put_s(b, 160559, 69) + put_s(b, 160629, 57) + put_s(b, 160687, 67) + put_s(b, 160755, 73) in
+fn w30_pkg_work_4_cmd_list(b:int) -> int =
+  let a = w30_pkg_work_4_put_s(b, 160281, 54) + w30_pkg_work_4_put_s(b, 160336, 46) + w30_pkg_work_4_put_s(b, 160383, 57) + w30_pkg_work_4_put_s(b, 160441, 59) + w30_pkg_work_4_put_s(b, 160501, 57) + w30_pkg_work_4_put_s(b, 160559, 69) + w30_pkg_work_4_put_s(b, 160629, 57) + w30_pkg_work_4_put_s(b, 160687, 67) + w30_pkg_work_4_put_s(b, 160755, 73) in
   a != 999999999 ? 0 : 1;
 
 // cmd_docs
 effect(mmap, openat, read, close)
-fn step_docs_inner(b:int, step:int) -> int =
+fn w30_pkg_work_4_step_docs_inner(b:int, step:int) -> int =
   let pos = rd64(b, 157484) in
   let nread = rd64(b, 157476) in
   pos >= nread ? b : (
@@ -1357,14 +1357,14 @@ fn step_docs_inner(b:int, step:int) -> int =
     let z0 = wr64(b, 157484, npos) in
     (buf_byte(z0, name_off) == 46 || (dtype != 4 && dtype != 0)) ? z0 : (
       let z1 = wr64(z0, 157436, rd64(z0, 157436) + 1) in
-      let jp1 = join_path(z1, 147456, rd64(z1, 157420), name_off) in
-      let jp2 = jp1 == 1 ? join_path(z1, 148480, 147456, 160141) : 0 in
+      let jp1 = w30_pkg_work_4_join_path(z1, 147456, rd64(z1, 157420), name_off) in
+      let jp2 = jp1 == 1 ? w30_pkg_work_4_join_path(z1, 148480, 147456, 160141) : 0 in
       jp2 != 1 ? z1 : (
-        let sz = read_file_nofollow(z1, 148480, 0, 65536) in
+        let sz = w30_pkg_work_4_read_file_nofollow(z1, 148480, 0, 65536) in
         sz < 0 ? z1 : (
-          validate_json_object(z1, 0, sz) == 0 ? wr64(z1, 157452, rd64(z1, 157452) + 1) : (
-            find_sub(z1, 0, sz, 160265, 15) == 1 ? (
-              valid_doc_name(z1, name_off) == 1 ? wr64(z1, 157444, rd64(z1, 157444) + 1) : wr64(z1, 157452, rd64(z1, 157452) + 1)
+          w30_pkg_work_4_validate_json_object(z1, 0, sz) == 0 ? wr64(z1, 157452, rd64(z1, 157452) + 1) : (
+            w30_pkg_work_4_find_sub(z1, 0, sz, 160265, 15) == 1 ? (
+              w30_pkg_work_4_valid_doc_name(z1, name_off) == 1 ? wr64(z1, 157444, rd64(z1, 157444) + 1) : wr64(z1, 157452, rd64(z1, 157452) + 1)
             ) : z1
           )
         )
@@ -1373,23 +1373,23 @@ fn step_docs_inner(b:int, step:int) -> int =
   );
 
 effect(mmap, openat, read, close)
-fn step_docs_outer(b:int, outer:int) -> int =
+fn w30_pkg_work_4_step_docs_outer(b:int, outer:int) -> int =
   rd64(b, 157468) != 0 ? b : (
     let nread = fx_getdents64(rd64(b, 157428), b + 131072, 16384) in
     nread < 0 ? wr64(wr64(b, 157460, 1), 157468, 1) : (
       nread == 0 ? wr64(b, 157468, 1) : (
         let z0 = wr64(b, 157476, nread) in
         let z1 = wr64(z0, 157484, 0) in
-        iterate(step_docs_inner, 1024, z1)
+        iterate(w30_pkg_work_4_step_docs_inner, 1024, z1)
       )
     )
   );
 
 effect(mmap, openat, read, write, close)
-fn cmd_docs(b:int, dir_off:int) -> int =
-  has_dotdot(b, dir_off) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+fn w30_pkg_work_4_cmd_docs(b:int, dir_off:int) -> int =
+  w30_pkg_work_4_has_dotdot(b, dir_off) != 0 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
     let dfd = fx_open_dir(b + dir_off) in
-    dfd < 0 ? (put_e(b, 160849, 18) != 999999999 ? 3 : 1) : (
+    dfd < 0 ? (w30_pkg_work_4_put_e(b, 160849, 18) != 999999999 ? 3 : 1) : (
       let z0 = wr64(b, 157420, dir_off) in
       let z1 = wr64(z0, 157428, dfd) in
       let z2 = wr64(z1, 157436, 0) in
@@ -1397,13 +1397,13 @@ fn cmd_docs(b:int, dir_off:int) -> int =
       let z4 = wr64(z3, 157452, 0) in
       let z5 = wr64(z4, 157460, 0) in
       let z6 = wr64(z5, 157468, 0) in
-      let z7 = iterate(step_docs_outer, 128, z6) in
+      let z7 = iterate(w30_pkg_work_4_step_docs_outer, 128, z6) in
       let cl = fx_close(dfd) in
-      rd64(z7, 157460) == 1 ? ((cl + put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
+      rd64(z7, 157460) == 1 ? ((cl + w30_pkg_work_4_put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
         let inv = rd64(z7, 157452) in
-        let p = put_s(b, 160882, 16) + put_u64(z7, rd64(z7, 157436)) +
-                put_s(b, 160899, 12) + put_u64(z7, rd64(z7, 157444)) +
-                put_s(b, 160912, 9) + put_u64(z7, inv) + put_s(b, 160922, 17) in
+        let p = w30_pkg_work_4_put_s(b, 160882, 16) + w30_pkg_work_4_put_u64(z7, rd64(z7, 157436)) +
+                w30_pkg_work_4_put_s(b, 160899, 12) + w30_pkg_work_4_put_u64(z7, rd64(z7, 157444)) +
+                w30_pkg_work_4_put_s(b, 160912, 9) + w30_pkg_work_4_put_u64(z7, inv) + w30_pkg_work_4_put_s(b, 160922, 17) in
         (cl + p) != 999999999 ? (inv == 0 ? 0 : 3) : 1
       )
     )
@@ -1411,38 +1411,38 @@ fn cmd_docs(b:int, dir_off:int) -> int =
 
 // cmd_analyze
 effect(mmap, openat, read, write, close)
-fn cmd_analyze(b:int, path_off:int) -> int =
-  let sz = read_file_nofollow(b, path_off, 0, 65536) in
-  sz < 0 ? (put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
-    validate_json_object(b, 0, sz) == 0 ? (put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
+fn w30_pkg_work_4_cmd_analyze(b:int, path_off:int) -> int =
+  let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
+  sz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
+    w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (w30_pkg_work_4_put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
       let keys = rd64(b, 157200) in
       let strs = rd64(b, 157208) in
-      let h = fnv1a_64(b, 0, sz) in
-      let hi = find_sub(b, 0, sz, 162519, 9) in
-      let hc = find_sub(b, 0, sz, 162529, 17) in
-      let he = (find_sub(b, 0, sz, 162547, 9) == 1 || find_sub(b, 0, sz, 162557, 7) == 1) ? 1 : 0 in
-      let p = put_s(b, 160977, 39) + put_u64(b, sz) +
-              put_s(b, 161017, 16) + put_u64(b, keys) +
-              put_s(b, 161034, 16) + put_u64(b, strs) +
-              put_s(b, 161051, 14) + (hi == 1 ? put_s(b, 161117, 4) : put_s(b, 161122, 5)) +
-              put_s(b, 161066, 22) + (hc == 1 ? put_s(b, 161117, 4) : put_s(b, 161122, 5)) +
-              put_s(b, 161089, 14) + (he == 1 ? put_s(b, 161117, 4) : put_s(b, 161122, 5)) +
-              put_s(b, 161104, 12) + put_hex64(b, h) + put_s(b, 161128, 3) in
+      let h = w30_pkg_work_4_fnv1a_64(b, 0, sz) in
+      let hi = w30_pkg_work_4_find_sub(b, 0, sz, 162519, 9) in
+      let hc = w30_pkg_work_4_find_sub(b, 0, sz, 162529, 17) in
+      let he = (w30_pkg_work_4_find_sub(b, 0, sz, 162547, 9) == 1 || w30_pkg_work_4_find_sub(b, 0, sz, 162557, 7) == 1) ? 1 : 0 in
+      let p = w30_pkg_work_4_put_s(b, 160977, 39) + w30_pkg_work_4_put_u64(b, sz) +
+              w30_pkg_work_4_put_s(b, 161017, 16) + w30_pkg_work_4_put_u64(b, keys) +
+              w30_pkg_work_4_put_s(b, 161034, 16) + w30_pkg_work_4_put_u64(b, strs) +
+              w30_pkg_work_4_put_s(b, 161051, 14) + (hi == 1 ? w30_pkg_work_4_put_s(b, 161117, 4) : w30_pkg_work_4_put_s(b, 161122, 5)) +
+              w30_pkg_work_4_put_s(b, 161066, 22) + (hc == 1 ? w30_pkg_work_4_put_s(b, 161117, 4) : w30_pkg_work_4_put_s(b, 161122, 5)) +
+              w30_pkg_work_4_put_s(b, 161089, 14) + (he == 1 ? w30_pkg_work_4_put_s(b, 161117, 4) : w30_pkg_work_4_put_s(b, 161122, 5)) +
+              w30_pkg_work_4_put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(b, h) + w30_pkg_work_4_put_s(b, 161128, 3) in
       p != 999999999 ? ((hi == 0 && hc == 0 && he == 0) ? 2 : 0) : 1
     )
   );
 
 // cmd_impact
 effect(mmap, openat, read, close)
-fn step_impact(b:int, k:int) -> int =
+fn w30_pkg_work_4_step_impact(b:int, k:int) -> int =
   rd64(b, 157592) != 0 ? b : (
     let i = 3 + k in
     i >= rd64(b, 157560) ? b : (
-      let lt = load_argv(b, i, 151552, 1024) in
-      (lt >= 0 && has_dotdot(b, 151552) != 0) ? wr64(b, 157592, 1) : (
-        let fsz = read_file_nofollow(b, 151552, 65536, 65536) in
+      let lt = w30_pkg_work_4_load_argv(b, i, 151552, 1024) in
+      (lt >= 0 && w30_pkg_work_4_has_dotdot(b, 151552) != 0) ? wr64(b, 157592, 1) : (
+        let fsz = w30_pkg_work_4_read_file_nofollow(b, 151552, 65536, 65536) in
         fsz < 0 ? wr64(b, 157592, 2) : (
-          let fh = fnv1a_64(b, 65536, fsz) in
+          let fh = w30_pkg_work_4_fnv1a_64(b, 65536, fsz) in
           let nh = (rd64(b, 157584) ^ fh) * 1099511628211 in
           let z0 = wr64(b, 157568, rd64(b, 157568) + 1) in
           let z1 = wr64(z0, 157576, rd64(z0, 157576) + fsz) in
@@ -1453,27 +1453,27 @@ fn step_impact(b:int, k:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
-fn cmd_impact(b:int, argc:int) -> int =
-  argc < 4 ? (put_e(b, 161132, 16) != 999999999 ? 2 : 1) : (
-    let lm = load_argv(b, 2, 149504, 1024) in
-    let msz = lm >= 0 ? read_file_nofollow(b, 149504, 0, 65536) : (0 - 1) in
-    msz < 0 ? (put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
-      validate_json_object(b, 0, msz) == 0 ? (put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
+fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
+  argc < 4 ? (w30_pkg_work_4_put_e(b, 161132, 16) != 999999999 ? 2 : 1) : (
+    let lm = w30_pkg_work_4_load_argv(b, 2, 149504, 1024) in
+    let msz = lm >= 0 ? w30_pkg_work_4_read_file_nofollow(b, 149504, 0, 65536) : (0 - 1) in
+    msz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
+      w30_pkg_work_4_validate_json_object(b, 0, msz) == 0 ? (w30_pkg_work_4_put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
         let mkeys = rd64(b, 157200) in
-        let h0 = fnv1a_64(b, 0, msz) in
+        let h0 = w30_pkg_work_4_fnv1a_64(b, 0, msz) in
         let z0 = wr64(b, 157560, argc) in
         let z1 = wr64(z0, 157568, 0) in
         let z2 = wr64(z1, 157576, 0) in
         let z3 = wr64(z2, 157584, h0) in
         let z4 = wr64(z3, 157592, 0) in
-        let z5 = iterate(step_impact, argc - 3, z4) in
+        let z5 = iterate(w30_pkg_work_4_step_impact, argc - 3, z4) in
         let ec = rd64(z5, 157592) in
-        ec == 1 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
-          ec == 2 ? (put_e(b, 161149, 16) != 999999999 ? 3 : 1) : (
-            let p = put_s(b, 161166, 45) + put_u64(z5, mkeys) +
-                    put_s(b, 161212, 17) + put_u64(z5, rd64(z5, 157568)) +
-                    put_s(b, 161230, 20) + put_u64(z5, rd64(z5, 157576)) +
-                    put_s(b, 161104, 12) + put_hex64(z5, rd64(z5, 157584)) + put_s(b, 161128, 3) in
+        ec == 1 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+          ec == 2 ? (w30_pkg_work_4_put_e(b, 161149, 16) != 999999999 ? 3 : 1) : (
+            let p = w30_pkg_work_4_put_s(b, 161166, 45) + w30_pkg_work_4_put_u64(z5, mkeys) +
+                    w30_pkg_work_4_put_s(b, 161212, 17) + w30_pkg_work_4_put_u64(z5, rd64(z5, 157568)) +
+                    w30_pkg_work_4_put_s(b, 161230, 20) + w30_pkg_work_4_put_u64(z5, rd64(z5, 157576)) +
+                    w30_pkg_work_4_put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(z5, rd64(z5, 157584)) + w30_pkg_work_4_put_s(b, 161128, 3) in
             p != 999999999 ? 0 : 1
           )
         )
@@ -1483,26 +1483,26 @@ fn cmd_impact(b:int, argc:int) -> int =
 
 // cmd_demo
 effect(mmap, openat, read, write, close)
-fn cmd_demo(b:int, path_off:int) -> int =
-  let sz = read_file_nofollow(b, path_off, 0, 65536) in
-  sz < 0 ? (put_e(b, 161251, 16) != 999999999 ? 3 : 1) : (
-    find_sub(b, 0, sz, 162565, 16) == 0 ? (put_e(b, 161268, 27) != 999999999 ? 3 : 1) : (
-      let p = put_s(b, 161296, 94) + put_u64(b, 130) + put_s(b, 161391, 27) + put_s(b, 161419, 6) + put_s(b, 161433, 13) + put_u64(b, 1) + put_s(b, 161447, 3) in
+fn w30_pkg_work_4_cmd_demo(b:int, path_off:int) -> int =
+  let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
+  sz < 0 ? (w30_pkg_work_4_put_e(b, 161251, 16) != 999999999 ? 3 : 1) : (
+    w30_pkg_work_4_find_sub(b, 0, sz, 162565, 16) == 0 ? (w30_pkg_work_4_put_e(b, 161268, 27) != 999999999 ? 3 : 1) : (
+      let p = w30_pkg_work_4_put_s(b, 161296, 94) + w30_pkg_work_4_put_u64(b, 130) + w30_pkg_work_4_put_s(b, 161391, 27) + w30_pkg_work_4_put_s(b, 161419, 6) + w30_pkg_work_4_put_s(b, 161433, 13) + w30_pkg_work_4_put_u64(b, 1) + w30_pkg_work_4_put_s(b, 161447, 3) in
       p != 999999999 ? 0 : 1
     )
   );
 
 // cmd_test_http
 effect(mmap, openat, read, write, close)
-fn cmd_test_http(b:int, dir_off:int) -> int =
-  join_path(b, 148480, dir_off, 160141) != 1 ? (put_e(b, 161451, 9) != 999999999 ? 3 : 1) : (
-    let sz = read_file_nofollow(b, 148480, 0, 65536) in
-    sz < 0 ? (put_e(b, 161461, 22) != 999999999 ? 3 : 1) : (
-      validate_json_object(b, 0, sz) == 0 ? (put_e(b, 161484, 26) != 999999999 ? 3 : 1) : (
-        let p = put_s(b, 161511, 33) + put_u64(b, 70) +
-                put_s(b, 161545, 15) + put_u64(b, rd64(b, 157200)) +
-                put_s(b, 161561, 7) + put_u64(b, sz) +
-                put_s(b, 160922, 17) in
+fn w30_pkg_work_4_cmd_test_http(b:int, dir_off:int) -> int =
+  w30_pkg_work_4_join_path(b, 148480, dir_off, 160141) != 1 ? (w30_pkg_work_4_put_e(b, 161451, 9) != 999999999 ? 3 : 1) : (
+    let sz = w30_pkg_work_4_read_file_nofollow(b, 148480, 0, 65536) in
+    sz < 0 ? (w30_pkg_work_4_put_e(b, 161461, 22) != 999999999 ? 3 : 1) : (
+      w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (w30_pkg_work_4_put_e(b, 161484, 26) != 999999999 ? 3 : 1) : (
+        let p = w30_pkg_work_4_put_s(b, 161511, 33) + w30_pkg_work_4_put_u64(b, 70) +
+                w30_pkg_work_4_put_s(b, 161545, 15) + w30_pkg_work_4_put_u64(b, rd64(b, 157200)) +
+                w30_pkg_work_4_put_s(b, 161561, 7) + w30_pkg_work_4_put_u64(b, sz) +
+                w30_pkg_work_4_put_s(b, 160922, 17) in
         p != 999999999 ? 0 : 1
       )
     )
@@ -1510,28 +1510,28 @@ fn cmd_test_http(b:int, dir_off:int) -> int =
 
 // cmd_bootstrap
 effect(mmap)
-fn step_bootstrap(b:int, k:int) -> int =
+fn w30_pkg_work_4_step_bootstrap(b:int, k:int) -> int =
   rd64(b, 157648) != 0 ? b : (
     let i = 2 + k * 2 in
     i >= rd64(b, 157600) ? b : (
-      let lf = load_argv(b, i, 149504, 1024) in
+      let lf = w30_pkg_work_4_load_argv(b, i, 149504, 1024) in
       (lf >= 0 && i + 1 >= rd64(b, 157600)) ? wr64(b, 157648, 1) : (
-        let lv = load_argv(b, i + 1, 151552, 1024) in
+        let lv = w30_pkg_work_4_load_argv(b, i + 1, 151552, 1024) in
         (lv >= 0 && buf_byte(b, 151552) == 0) ? wr64(b, 157648, 1) : (
-          st_eq(b, 149504, 162449) == 1 ? (
-            let cp = copy_cstr(b, 152576, 151552, 1024) in
+          w30_pkg_work_4_st_eq(b, 149504, 162449) == 1 ? (
+            let cp = w30_pkg_work_4_copy_cstr(b, 152576, 151552, 1024) in
             cp >= 0 ? wr64(b, 157608, 1) : b
           ) : (
-            (st_eq(b, 149504, 162458) == 1 && rd64(b, 157616) == 0) ? (
-              let cp = copy_cstr(b, 153600, 151552, 1024) in
+            (w30_pkg_work_4_st_eq(b, 149504, 162458) == 1 && rd64(b, 157616) == 0) ? (
+              let cp = w30_pkg_work_4_copy_cstr(b, 153600, 151552, 1024) in
               cp >= 0 ? wr64(b, 157616, 1) : b
             ) : (
-              (st_eq(b, 149504, 162466) == 1 && rd64(b, 157624) == 0) ? (
-                let pv = parse_u64(b, 151552) in
+              (w30_pkg_work_4_st_eq(b, 149504, 162466) == 1 && rd64(b, 157624) == 0) ? (
+                let pv = w30_pkg_work_4_parse_u64(b, 151552) in
                 pv < 0 ? wr64(b, 157648, 2) : wr64(wr64(b, 157640, pv), 157624, 1)
               ) : (
-                (st_eq(b, 149504, 162477) == 1 && rd64(b, 157632) == 0) ? (
-                  let cp = copy_cstr(b, 154624, 151552, 1024) in
+                (w30_pkg_work_4_st_eq(b, 149504, 162477) == 1 && rd64(b, 157632) == 0) ? (
+                  let cp = w30_pkg_work_4_copy_cstr(b, 154624, 151552, 1024) in
                   cp >= 0 ? wr64(b, 157632, 1) : b
                 ) : wr64(b, 157648, 2)
               )
@@ -1543,7 +1543,7 @@ fn step_bootstrap(b:int, k:int) -> int =
   );
 
 effect(mmap, write)
-fn cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
+fn w30_pkg_work_4_cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
   let z0 = wr64(b, 157600, argc) in
   let z1 = wr64(z0, 157608, 0) in
   let z2 = wr64(z1, 157616, 0) in
@@ -1552,17 +1552,17 @@ fn cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
   let z5 = wr64(z4, 157640, 0) in
   let z6 = wr64(z5, 157648, 0) in
   let npairs = argc > 2 ? ((argc - 1) / 2) : 0 in
-  let z7 = iterate(step_bootstrap, npairs, z6) in
+  let z7 = iterate(w30_pkg_work_4_step_bootstrap, npairs, z6) in
   let ec = rd64(z7, 157648) in
-  ec == 1 ? (put_e(b, 161569, 28) != 999999999 ? 3 : 1) : (
-    ec == 2 ? (put_e(b, 161598, 31) != 999999999 ? 3 : 1) : (
-      (rd64(z7, 157624) == 1 && rd64(z7, 157616) == 0) ? (put_e(b, 161630, 28) != 999999999 ? 3 : 1) : (
-        (rd64(z7, 157632) == 1 && has_dotdot(z7, 154624) != 0) ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
-          let p = (is_build == 1 ? put_s(b, 161659, 21) : put_s(b, 161681, 21)) +
-                  put_s(b, 161703, 8) + (rd64(z7, 157608) == 1 ? put_cstr(z7, 152576) : put_cstr(z7, 160170)) +
-                  put_s(b, 161712, 7) + (rd64(z7, 157616) == 1 ? put_cstr(z7, 153600) : put_cstr(z7, 160174)) +
-                  put_s(b, 161720, 5) + (rd64(z7, 157624) == 1 ? put_u64(z7, rd64(z7, 157640)) : put_cstr(z7, 160179)) +
-                  put_s(b, 160922, 17) in
+  ec == 1 ? (w30_pkg_work_4_put_e(b, 161569, 28) != 999999999 ? 3 : 1) : (
+    ec == 2 ? (w30_pkg_work_4_put_e(b, 161598, 31) != 999999999 ? 3 : 1) : (
+      (rd64(z7, 157624) == 1 && rd64(z7, 157616) == 0) ? (w30_pkg_work_4_put_e(b, 161630, 28) != 999999999 ? 3 : 1) : (
+        (rd64(z7, 157632) == 1 && w30_pkg_work_4_has_dotdot(z7, 154624) != 0) ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+          let p = (is_build == 1 ? w30_pkg_work_4_put_s(b, 161659, 21) : w30_pkg_work_4_put_s(b, 161681, 21)) +
+                  w30_pkg_work_4_put_s(b, 161703, 8) + (rd64(z7, 157608) == 1 ? w30_pkg_work_4_put_cstr(z7, 152576) : w30_pkg_work_4_put_cstr(z7, 160170)) +
+                  w30_pkg_work_4_put_s(b, 161712, 7) + (rd64(z7, 157616) == 1 ? w30_pkg_work_4_put_cstr(z7, 153600) : w30_pkg_work_4_put_cstr(z7, 160174)) +
+                  w30_pkg_work_4_put_s(b, 161720, 5) + (rd64(z7, 157624) == 1 ? w30_pkg_work_4_put_u64(z7, rd64(z7, 157640)) : w30_pkg_work_4_put_cstr(z7, 160179)) +
+                  w30_pkg_work_4_put_s(b, 160922, 17) in
           p != 999999999 ? 0 : 1
         )
       )
@@ -1571,15 +1571,15 @@ fn cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
 
 // cmd_test
 effect(mmap)
-fn step_test_args(b:int, k:int) -> int =
+fn w30_pkg_work_4_step_test_args(b:int, k:int) -> int =
   rd64(b, 157676) != 0 ? b : (
     let i = 2 + k in
     i >= rd64(b, 157660) ? b : (
-      let la = load_argv(b, i, 151552, 1024) in
-      (la >= 0 && st_eq(b, 151552, 162490) == 1) ? wr64(b, 157668, 1) : (
-        st_eq(b, 151552, 162497) == 1 ? wr64(b, 157668, 0) : (
-          st_starts(b, 151552, 162507) == 1 ? (
-            let cp = copy_cstr(b, 155648, 151552 + 11, 1024) in
+      let la = w30_pkg_work_4_load_argv(b, i, 151552, 1024) in
+      (la >= 0 && w30_pkg_work_4_st_eq(b, 151552, 162490) == 1) ? wr64(b, 157668, 1) : (
+        w30_pkg_work_4_st_eq(b, 151552, 162497) == 1 ? wr64(b, 157668, 0) : (
+          w30_pkg_work_4_st_starts(b, 151552, 162507) == 1 ? (
+            let cp = w30_pkg_work_4_copy_cstr(b, 155648, 151552 + 11, 1024) in
             cp >= 0 ? b : b
           ) : wr64(b, 157676, 1)
         )
@@ -1588,31 +1588,31 @@ fn step_test_args(b:int, k:int) -> int =
   );
 
 effect(mmap, proc, openat, fstat, read, write, close)
-fn cmd_test(b:int, argc:int) -> int =
-  argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
-  let cp0 = copy_cstr(b, 155648, 160084, 1024) in
+fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
+  argc < 3 ? (w30_pkg_work_4_put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
+  let cp0 = w30_pkg_work_4_copy_cstr(b, 155648, 160084, 1024) in
   let z0 = cp0 >= 0 ? wr64(b, 157660, argc) : b in
   let z1 = wr64(z0, 157668, 0) in
   let z2 = wr64(z1, 157676, 0) in
   let narg = argc > 2 ? (argc - 2) : 0 in
-  let z3 = iterate(step_test_args, narg, z2) in
-  rd64(z3, 157676) == 1 ? (put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
-    has_dotdot(z3, 155648) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+  let z3 = iterate(w30_pkg_work_4_step_test_args, narg, z2) in
+  rd64(z3, 157676) == 1 ? (w30_pkg_work_4_put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
+    w30_pkg_work_4_has_dotdot(z3, 155648) != 0 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
       let fd = fx_open_nf(z3 + 155648) in
-      fd < 0 ? (put_e(b, 161741, 18) != 999999999 ? 3 : 1) : (
-        let z4 = zero_mem(z3, 156672, 144) in
+      fd < 0 ? (w30_pkg_work_4_put_e(b, 161741, 18) != 999999999 ? 3 : 1) : (
+        let z4 = w30_pkg_work_4_zero_mem(z3, 156672, 144) in
         let fs = fx_fstat(fd, z4 + 156672) in
-        fs < 0 ? ((fx_close(fd) + put_e(b, 161760, 19)) != 999999999 ? 3 : 1) : (
+        fs < 0 ? ((fx_close(fd) + w30_pkg_work_4_put_e(b, 161760, 19)) != 999999999 ? 3 : 1) : (
           let sm = rd32(z4, 156672 + 24) in
-          (sm & 61440) != 32768 ? ((fx_close(fd) + put_e(b, 161780, 21)) != 999999999 ? 3 : 1) : (
-            let z5 = zero_mem(z4, 156816, 4) in
+          (sm & 61440) != 32768 ? ((fx_close(fd) + w30_pkg_work_4_put_e(b, 161780, 21)) != 999999999 ? 3 : 1) : (
+            let z5 = w30_pkg_work_4_zero_mem(z4, 156816, 4) in
             let r = fx_read(fd, z5 + 156816, 4) in
             let cl = r != 999999999 ? fx_close(fd) : (0 - 1) in
             (cl != 999999999 && (r != 4 || buf_byte(z5, 156816) != 127 || buf_byte(z5, 156816 + 1) != 69 || buf_byte(z5, 156816 + 2) != 76 || buf_byte(z5, 156816 + 3) != 70)) ? (
-              put_e(b, 161802, 18) != 999999999 ? 3 : 1
+              w30_pkg_work_4_put_e(b, 161802, 18) != 999999999 ? 3 : 1
             ) : (
               rd64(z5, 157668) == 0 ? (
-                let p = put_s(b, 161840, 28) + put_cstr(z5, 155648) + put_s(b, 161869, 30) in
+                let p = w30_pkg_work_4_put_s(b, 161840, 28) + w30_pkg_work_4_put_cstr(z5, 155648) + w30_pkg_work_4_put_s(b, 161869, 30) in
                 p != 999999999 ? 0 : 1
               ) : (
                 let a0 = wr64(z5, 157136, z5 + 155648) in
@@ -1620,7 +1620,7 @@ fn cmd_test(b:int, argc:int) -> int =
                 let a2 = wr64(a1, 157136 + 16, 0) in
                 let e0 = wr64(a2, 157168, 0) in
                 let ex = fx_execve(e0 + 155648, e0 + 157136, e0 + 157168) in
-                (ex + put_e(b, 161821, 18)) != 999999999 ? 127 : 127
+                (ex + w30_pkg_work_4_put_e(b, 161821, 18)) != 999999999 ? 127 : 127
               )
             )
           )
@@ -1631,29 +1631,29 @@ fn cmd_test(b:int, argc:int) -> int =
 
 // cmd_selftest
 effect(mmap, write)
-fn cmd_selftest(b:int) -> int =
-  (validate_json_object(b, 160184, 26) == 0 || rd64(b, 157200) != 3) ? (
-    put_e(b, 161900, 24) != 999999999 ? 1 : 1
+fn w30_pkg_work_4_cmd_selftest(b:int) -> int =
+  (w30_pkg_work_4_validate_json_object(b, 160184, 26) == 0 || rd64(b, 157200) != 3) ? (
+    w30_pkg_work_4_put_e(b, 161900, 24) != 999999999 ? 1 : 1
   ) : (
-    validate_json_object(b, 160211, 16) != 0 ? (
-      put_e(b, 161925, 23) != 999999999 ? 1 : 1
+    w30_pkg_work_4_validate_json_object(b, 160211, 16) != 0 ? (
+      w30_pkg_work_4_put_e(b, 161925, 23) != 999999999 ? 1 : 1
     ) : (
-      (valid_doc_name(b, 160228) == 0 ||
-       valid_doc_name(b, 160154) != 0 ||
-       valid_doc_name(b, 160160) != 0 ||
-       valid_doc_name(b, 160240) != 0) ? (
-        put_e(b, 161949, 22) != 999999999 ? 1 : 1
+      (w30_pkg_work_4_valid_doc_name(b, 160228) == 0 ||
+       w30_pkg_work_4_valid_doc_name(b, 160154) != 0 ||
+       w30_pkg_work_4_valid_doc_name(b, 160160) != 0 ||
+       w30_pkg_work_4_valid_doc_name(b, 160240) != 0) ? (
+        w30_pkg_work_4_put_e(b, 161949, 22) != 999999999 ? 1 : 1
       ) : (
-        (has_dotdot(b, 160248) == 0 || has_dotdot(b, 160037) != 0) ? (
-          put_e(b, 161972, 21) != 999999999 ? 1 : 1
+        (w30_pkg_work_4_has_dotdot(b, 160248) == 0 || w30_pkg_work_4_has_dotdot(b, 160037) != 0) ? (
+          w30_pkg_work_4_put_e(b, 161972, 21) != 999999999 ? 1 : 1
         ) : (
           ((100 - 30) != 70 || (100 + 30) != 130) ? (
-            put_e(b, 161994, 21) != 999999999 ? 1 : 1
+            w30_pkg_work_4_put_e(b, 161994, 21) != 999999999 ? 1 : 1
           ) : (
-            fnv1a_64(b, 160262, 2) == 0 ? (
-              put_e(b, 162016, 18) != 999999999 ? 1 : 1
+            w30_pkg_work_4_fnv1a_64(b, 160262, 2) == 0 ? (
+              w30_pkg_work_4_put_e(b, 162016, 18) != 999999999 ? 1 : 1
             ) : (
-              put_s(b, 162035, 82) != 999999999 ? 0 : 1
+              w30_pkg_work_4_put_s(b, 162035, 82) != 999999999 ? 0 : 1
             )
           )
         )
@@ -1662,7 +1662,7 @@ fn cmd_selftest(b:int) -> int =
   );
 
 effect(mmap)
-fn init_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_pool_0(b:int) -> int =
   let w0 = wr64(b, 160000, 3978425819141910832) in
   let w1 = wr64(b, 160008, 7378413942531504440) in
   let w2 = wr64(b, 160016, 8387510539003964672) in
@@ -1698,7 +1698,7 @@ fn init_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_pool_1(b:int) -> int =
   let w0 = wr64(b, 160256, 8315615668463694689) in
   let w1 = wr64(b, 160264, 7308626840223228416) in
   let w2 = wr64(b, 160272, 2481042943442515054) in
@@ -1734,7 +1734,7 @@ fn init_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_pool_2(b:int) -> int =
   let w0 = wr64(b, 160512, 7863396499913468268) in
   let w1 = wr64(b, 160520, 2338620985859206753) in
   let w2 = wr64(b, 160528, 8387223622006349867) in
@@ -1771,7 +1771,7 @@ fn init_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_pool_3(b:int) -> int =
   let w0 = wr64(b, 160768, 7810775823490966888) in
   let w1 = wr64(b, 160776, 7022836344799126373) in
   let w2 = wr64(b, 160784, 7957695015158049132) in
@@ -1807,7 +1807,7 @@ fn init_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_pool_4(b:int) -> int =
   let w0 = wr64(b, 161024, 2482461295575328118) in
   let w1 = wr64(b, 161032, 7598263559170818106) in
   let w2 = wr64(b, 161040, 8317697073903593326) in
@@ -1843,7 +1843,7 @@ fn init_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_pool_5(b:int) -> int =
   let w0 = wr64(b, 161280, 5281982727917753409) in
   let w1 = wr64(b, 161288, 2894203780681043) in
   let w2 = wr64(b, 161296, 8389754706580808315) in
@@ -1879,7 +1879,7 @@ fn init_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_6(b:int) -> int =
+fn w30_pkg_work_4_init_pool_6(b:int) -> int =
   let w0 = wr64(b, 161536, 4424051534693425506) in
   let w1 = wr64(b, 161544, 7306643368257069056) in
   let w2 = wr64(b, 161552, 4428016335135405171) in
@@ -1915,7 +1915,7 @@ fn init_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_7(b:int) -> int =
+fn w30_pkg_work_4_init_pool_7(b:int) -> int =
   let w0 = wr64(b, 161792, 5207098233667668292) in
   let w1 = wr64(b, 161800, 4702425768100429834) in
   let w2 = wr64(b, 161808, 4705521941204000580) in
@@ -1951,7 +1951,7 @@ fn init_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_8(b:int) -> int =
+fn w30_pkg_work_4_init_pool_8(b:int) -> int =
   let w0 = wr64(b, 162048, 5791440362443916876) in
   let w1 = wr64(b, 162056, 8391736016634073921) in
   let w2 = wr64(b, 162064, 8030879247146775397) in
@@ -1987,7 +1987,7 @@ fn init_pool_8(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_9(b:int) -> int =
+fn w30_pkg_work_4_init_pool_9(b:int) -> int =
   let w0 = wr64(b, 162304, 7021802808247545698) in
   let w1 = wr64(b, 162312, 2336070118915914352) in
   let w2 = wr64(b, 162320, 746880001066690139) in
@@ -2023,14 +2023,14 @@ fn init_pool_9(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_pool_10(b:int) -> int =
+fn w30_pkg_work_4_init_pool_10(b:int) -> int =
   let w0 = wr64(b, 162560, 7809630981555057268) in
   let w1 = wr64(b, 162568, 6998643438096969313) in
   let w2 = wr64(b, 162576, 500069396333) in
   (w0 + w1 + w2) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_0(b:int) -> int =
   let w0 = wr64(b, 163840, 8028074745930329389) in
   let w1 = wr64(b, 163848, 110) in
   let w2 = wr64(b, 163856, 31084746137298294) in
@@ -2065,7 +2065,7 @@ fn init_ext_pool_0(b:int) -> int =
   let w31 = wr64(b, 164088, 687394) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_1(b:int) -> int =
   let w0 = wr64(b, 164096, 7018360988809241211) in
   let w1 = wr64(b, 164104, 8246765065116939116) in
   let w2 = wr64(b, 164112, 6147222323341718127) in
@@ -2100,7 +2100,7 @@ fn init_ext_pool_1(b:int) -> int =
   let w31 = wr64(b, 164344, 7306588341169174323) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_2(b:int) -> int =
   let w0 = wr64(b, 164352, 7017227486722734385) in
   let w1 = wr64(b, 164360, 3762812688514115125) in
   let w2 = wr64(b, 164368, 7149857175532352357) in
@@ -2135,7 +2135,7 @@ fn init_ext_pool_2(b:int) -> int =
   let w31 = wr64(b, 164600, 8386105185662167405) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_3(b:int) -> int =
   let w0 = wr64(b, 164608, 7310021024155006569) in
   let w1 = wr64(b, 164616, 4332531532862288995) in
   let w2 = wr64(b, 164624, 3347427302642378098) in
@@ -2170,7 +2170,7 @@ fn init_ext_pool_3(b:int) -> int =
   let w31 = wr64(b, 164856, 8103229620333409897) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_4(b:int) -> int =
   let w0 = wr64(b, 164864, 4332595287289326637) in
   let w1 = wr64(b, 164872, 3346848989305528680) in
   let w2 = wr64(b, 164880, 8389754464751219559) in
@@ -2205,7 +2205,7 @@ fn init_ext_pool_4(b:int) -> int =
   let w31 = wr64(b, 165112, 8388357179213627001) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_5(b:int) -> int =
   let w0 = wr64(b, 165120, 7957705966469538153) in
   let w1 = wr64(b, 165128, 7598805596900171838) in
   let w2 = wr64(b, 165136, 8386103164103648630) in
@@ -2240,7 +2240,7 @@ fn init_ext_pool_5(b:int) -> int =
   let w31 = wr64(b, 165368, 7021724729969028453) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_6(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_6(b:int) -> int =
   let w0 = wr64(b, 165376, 8029139820727334003) in
   let w1 = wr64(b, 165384, 8011186199159661924) in
   let w2 = wr64(b, 165392, 2323415882726518130) in
@@ -2275,7 +2275,7 @@ fn init_ext_pool_6(b:int) -> int =
   let w31 = wr64(b, 165624, 8316510739580155249) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_7(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_7(b:int) -> int =
   let w0 = wr64(b, 165632, 7020584586606177903) in
   let w1 = wr64(b, 165640, 8102082577243203956) in
   let w2 = wr64(b, 165648, 7871201933093923117) in
@@ -2310,7 +2310,7 @@ fn init_ext_pool_7(b:int) -> int =
   let w31 = wr64(b, 165880, 6566350985603803694) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_8(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_8(b:int) -> int =
   let w0 = wr64(b, 165888, 3271148666268888365) in
   let w1 = wr64(b, 165896, 2334111888757186914) in
   let w2 = wr64(b, 165904, 3268241540092621428) in
@@ -2345,7 +2345,7 @@ fn init_ext_pool_8(b:int) -> int =
   let w31 = wr64(b, 166136, 7022364421053640303) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_9(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_9(b:int) -> int =
   let w0 = wr64(b, 166144, 4498655619283051892) in
   let w1 = wr64(b, 166152, 8386109761144175648) in
   let w2 = wr64(b, 166160, 8241934902248763241) in
@@ -2380,7 +2380,7 @@ fn init_ext_pool_9(b:int) -> int =
   let w31 = wr64(b, 166392, 6734963271388197488) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_10(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_10(b:int) -> int =
   let w0 = wr64(b, 166400, 8247620833068800800) in
   let w1 = wr64(b, 166408, 7310575247905613155) in
   let w2 = wr64(b, 166416, 7236833163134198317) in
@@ -2415,7 +2415,7 @@ fn init_ext_pool_10(b:int) -> int =
   let w31 = wr64(b, 166648, 7022364357790427508) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_11(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_11(b:int) -> int =
   let w0 = wr64(b, 166656, 7738140083767567732) in
   let w1 = wr64(b, 166664, 7871201933177483120) in
   let w2 = wr64(b, 166672, 3275074803113223279) in
@@ -2450,7 +2450,7 @@ fn init_ext_pool_11(b:int) -> int =
   let w31 = wr64(b, 166904, 8245859416414252133) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_12(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_12(b:int) -> int =
   let w0 = wr64(b, 166912, 4332531485567576621) in
   let w1 = wr64(b, 166920, 7310293695322153316) in
   let w2 = wr64(b, 166928, 7310874250628046910) in
@@ -2485,7 +2485,7 @@ fn init_ext_pool_12(b:int) -> int =
   let w31 = wr64(b, 167160, 7594244785455068257) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_13(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_13(b:int) -> int =
   let w0 = wr64(b, 167168, 4501755125553128818) in
   let w1 = wr64(b, 167176, 7522819410548829472) in
   let w2 = wr64(b, 167184, 7020584586609718127) in
@@ -2520,7 +2520,7 @@ fn init_ext_pool_13(b:int) -> int =
   let w31 = wr64(b, 167416, 4332589785218839341) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_14(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_14(b:int) -> int =
   let w0 = wr64(b, 167424, 7310293695322153316) in
   let w1 = wr64(b, 167432, 7598805596900171838) in
   let w2 = wr64(b, 167440, 7310027691114980726) in
@@ -2555,7 +2555,7 @@ fn init_ext_pool_14(b:int) -> int =
   let w31 = wr64(b, 167672, 3275075138255810408) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_15(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_15(b:int) -> int =
   let w0 = wr64(b, 167680, 2340781491966140791) in
   let w1 = wr64(b, 167688, 8227343653525545326) in
   let w2 = wr64(b, 167696, 3273676477859720293) in
@@ -2590,7 +2590,7 @@ fn init_ext_pool_15(b:int) -> int =
   let w31 = wr64(b, 167928, 8458670634316293934) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_16(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_16(b:int) -> int =
   let w0 = wr64(b, 167936, 8246140895806976626) in
   let w1 = wr64(b, 167944, 8316510675038463599) in
   let w2 = wr64(b, 167952, 8675461461717184111) in
@@ -2625,7 +2625,7 @@ fn init_ext_pool_16(b:int) -> int =
   let w31 = wr64(b, 168184, 8083228465449689454) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_17(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_17(b:int) -> int =
   let w0 = wr64(b, 168192, 3273098108790339944) in
   let w1 = wr64(b, 168200, 7521905729007280482) in
   let w2 = wr64(b, 168208, 7237123231217050469) in
@@ -2660,7 +2660,7 @@ fn init_ext_pool_17(b:int) -> int =
   let w31 = wr64(b, 168440, 7020303100123508069) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_18(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_18(b:int) -> int =
   let w0 = wr64(b, 168448, 2332141607004548720) in
   let w1 = wr64(b, 168456, 7311146993654308988) in
   let w2 = wr64(b, 168464, 7017568589052407853) in
@@ -2695,7 +2695,7 @@ fn init_ext_pool_18(b:int) -> int =
   let w31 = wr64(b, 168696, 7957705966470067045) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_19(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_19(b:int) -> int =
   let w0 = wr64(b, 168704, 7882826763583823934) in
   let w1 = wr64(b, 168712, 3346281644460438127) in
   let w2 = wr64(b, 168720, 2340781491982660458) in
@@ -2730,7 +2730,7 @@ fn init_ext_pool_19(b:int) -> int =
   let w31 = wr64(b, 168952, 8030604424891801662) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_20(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_20(b:int) -> int =
   let w0 = wr64(b, 168960, 7307199665335527023) in
   let w1 = wr64(b, 168968, 7310575256332300320) in
   let w2 = wr64(b, 168976, 8031153322870793261) in
@@ -2765,7 +2765,7 @@ fn init_ext_pool_20(b:int) -> int =
   let w31 = wr64(b, 169208, 8461816663214749289) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_21(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_21(b:int) -> int =
   let w0 = wr64(b, 169216, 7165919078635020408) in
   let w1 = wr64(b, 169224, 7366798543067491941) in
   let w2 = wr64(b, 169232, 4498655576504626805) in
@@ -2801,7 +2801,7 @@ fn init_ext_pool_21(b:int) -> int =
   let w31 = wr64(b, 169464, 8249580167961667956) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_22(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_22(b:int) -> int =
   let w0 = wr64(b, 169472, 8249594397540180837) in
   let w1 = wr64(b, 169480, 7795012310152471397) in
   let w2 = wr64(b, 169488, 4498662212364432225) in
@@ -2836,7 +2836,7 @@ fn init_ext_pool_22(b:int) -> int =
   let w31 = wr64(b, 169720, 7089075335985461349) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_23(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_23(b:int) -> int =
   let w0 = wr64(b, 169728, 7866993993492358508) in
   let w1 = wr64(b, 169736, 3255394880711910511) in
   let w2 = wr64(b, 169744, 8243113893085146979) in
@@ -2871,7 +2871,7 @@ fn init_ext_pool_23(b:int) -> int =
   let w31 = wr64(b, 169976, 3268241407099888174) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_24(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_24(b:int) -> int =
   let w0 = wr64(b, 169984, 8675390235374613549) in
   let w1 = wr64(b, 169992, 8083166775608177769) in
   let w2 = wr64(b, 170000, 7161113929139056498) in
@@ -2906,7 +2906,7 @@ fn init_ext_pool_24(b:int) -> int =
   let w31 = wr64(b, 170232, 2332070957925036903) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_25(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_25(b:int) -> int =
   let w0 = wr64(b, 170240, 7311146993654308988) in
   let w1 = wr64(b, 170248, 7578831822581687085) in
   let w2 = wr64(b, 170256, 8243680180224925810) in
@@ -2941,7 +2941,7 @@ fn init_ext_pool_25(b:int) -> int =
   let w31 = wr64(b, 170488, 8531274741948898622) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_26(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_26(b:int) -> int =
   let w0 = wr64(b, 170496, 3273676477861031023) in
   let w1 = wr64(b, 170504, 7222683522479125619) in
   let w2 = wr64(b, 170512, 8751179571608777321) in
@@ -2976,7 +2976,7 @@ fn init_ext_pool_26(b:int) -> int =
   let w31 = wr64(b, 170744, 7953758521923170156) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_27(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_27(b:int) -> int =
   let w0 = wr64(b, 170752, 8245859420914148969) in
   let w1 = wr64(b, 170760, 7594879246295856173) in
   let w2 = wr64(b, 170768, 7308332183131799143) in
@@ -3011,7 +3011,7 @@ fn init_ext_pool_27(b:int) -> int =
   let w31 = wr64(b, 171000, 3343763759628050787) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_28(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_28(b:int) -> int =
   let w0 = wr64(b, 171008, 2340781491982660458) in
   let w1 = wr64(b, 171016, 8026325070892854384) in
   let w2 = wr64(b, 171024, 7651180787134526574) in
@@ -3046,7 +3046,7 @@ fn init_ext_pool_28(b:int) -> int =
   let w31 = wr64(b, 171256, 8387498266891021935) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
-fn init_ext_pool_29(b:int) -> int =
+fn w30_pkg_work_4_init_ext_pool_29(b:int) -> int =
   let w0 = wr64(b, 171264, 4498655619283055205) in
   let w1 = wr64(b, 171272, 7021802786688023584) in
   let w2 = wr64(b, 171280, 4498655619283055715) in
@@ -3075,45 +3075,45 @@ fn init_ext_pool_29(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext_pool(b:int) -> int =
-  let _ep0 = init_ext_pool_0(b) in
-  let _ep1 = init_ext_pool_1(b) in
-  let _ep2 = init_ext_pool_2(b) in
-  let _ep3 = init_ext_pool_3(b) in
-  let _ep4 = init_ext_pool_4(b) in
-  let _ep5 = init_ext_pool_5(b) in
-  let _ep6 = init_ext_pool_6(b) in
-  let _ep7 = init_ext_pool_7(b) in
-  let _ep8 = init_ext_pool_8(b) in
-  let _ep9 = init_ext_pool_9(b) in
-  let _ep10 = init_ext_pool_10(b) in
-  let _ep11 = init_ext_pool_11(b) in
-  let _ep12 = init_ext_pool_12(b) in
-  let _ep13 = init_ext_pool_13(b) in
-  let _ep14 = init_ext_pool_14(b) in
-  let _ep15 = init_ext_pool_15(b) in
-  let _ep16 = init_ext_pool_16(b) in
-  let _ep17 = init_ext_pool_17(b) in
-  let _ep18 = init_ext_pool_18(b) in
-  let _ep19 = init_ext_pool_19(b) in
-  let _ep20 = init_ext_pool_20(b) in
-  let _ep21 = init_ext_pool_21(b) in
-  let _ep22 = init_ext_pool_22(b) in
-  let _ep23 = init_ext_pool_23(b) in
-  let _ep24 = init_ext_pool_24(b) in
-  let _ep25 = init_ext_pool_25(b) in
-  let _ep26 = init_ext_pool_26(b) in
-  let _ep27 = init_ext_pool_27(b) in
-  let _ep28 = init_ext_pool_28(b) in
-  let _ep29 = init_ext_pool_29(b) in
+fn w30_pkg_work_4_init_ext_pool(b:int) -> int =
+  let _ep0 = w30_pkg_work_4_init_ext_pool_0(b) in
+  let _ep1 = w30_pkg_work_4_init_ext_pool_1(b) in
+  let _ep2 = w30_pkg_work_4_init_ext_pool_2(b) in
+  let _ep3 = w30_pkg_work_4_init_ext_pool_3(b) in
+  let _ep4 = w30_pkg_work_4_init_ext_pool_4(b) in
+  let _ep5 = w30_pkg_work_4_init_ext_pool_5(b) in
+  let _ep6 = w30_pkg_work_4_init_ext_pool_6(b) in
+  let _ep7 = w30_pkg_work_4_init_ext_pool_7(b) in
+  let _ep8 = w30_pkg_work_4_init_ext_pool_8(b) in
+  let _ep9 = w30_pkg_work_4_init_ext_pool_9(b) in
+  let _ep10 = w30_pkg_work_4_init_ext_pool_10(b) in
+  let _ep11 = w30_pkg_work_4_init_ext_pool_11(b) in
+  let _ep12 = w30_pkg_work_4_init_ext_pool_12(b) in
+  let _ep13 = w30_pkg_work_4_init_ext_pool_13(b) in
+  let _ep14 = w30_pkg_work_4_init_ext_pool_14(b) in
+  let _ep15 = w30_pkg_work_4_init_ext_pool_15(b) in
+  let _ep16 = w30_pkg_work_4_init_ext_pool_16(b) in
+  let _ep17 = w30_pkg_work_4_init_ext_pool_17(b) in
+  let _ep18 = w30_pkg_work_4_init_ext_pool_18(b) in
+  let _ep19 = w30_pkg_work_4_init_ext_pool_19(b) in
+  let _ep20 = w30_pkg_work_4_init_ext_pool_20(b) in
+  let _ep21 = w30_pkg_work_4_init_ext_pool_21(b) in
+  let _ep22 = w30_pkg_work_4_init_ext_pool_22(b) in
+  let _ep23 = w30_pkg_work_4_init_ext_pool_23(b) in
+  let _ep24 = w30_pkg_work_4_init_ext_pool_24(b) in
+  let _ep25 = w30_pkg_work_4_init_ext_pool_25(b) in
+  let _ep26 = w30_pkg_work_4_init_ext_pool_26(b) in
+  let _ep27 = w30_pkg_work_4_init_ext_pool_27(b) in
+  let _ep28 = w30_pkg_work_4_init_ext_pool_28(b) in
+  let _ep29 = w30_pkg_work_4_init_ext_pool_29(b) in
   (_ep0 + _ep1 + _ep2 + _ep3 + _ep4 + _ep5 + _ep6 + _ep7 + _ep8 + _ep9 + _ep10 + _ep11 + _ep12 + _ep13 + _ep14 + _ep15 + _ep16 + _ep17 + _ep18 + _ep19 + _ep20 + _ep21 + _ep22 + _ep23 + _ep24 + _ep25 + _ep26 + _ep27 + _ep28 + _ep29) != 999999999 ? b : b;
 
 effect(mmap, write)
-fn put_ecstr(b:int, off:int) -> int =
-  put_e(b, off, st_len(b, off));
+fn w30_pkg_work_4_put_ecstr(b:int, off:int) -> int =
+  w30_pkg_work_4_put_e(b, off, w30_pkg_work_4_st_len(b, off));
 
 effect(mmap)
-fn init_ext2_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_0(b:int) -> int =
   let w0 = wr64(b, 172032, 125822818283105) in
   let w1 = wr64(b, 172040, 126948300911731) in
   let w2 = wr64(b, 172048, 32760384627895913) in
@@ -3149,7 +3149,7 @@ fn init_ext2_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_1(b:int) -> int =
   let w0 = wr64(b, 172288, 8246765065116939116) in
   let w1 = wr64(b, 172296, 5931055038786073199) in
   let w2 = wr64(b, 172304, 5640002478650908491) in
@@ -3185,7 +3185,7 @@ fn init_ext2_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_2(b:int) -> int =
   let w0 = wr64(b, 172544, 8316510739580155249) in
   let w1 = wr64(b, 172552, 7955925934215687791) in
   let w2 = wr64(b, 172560, 7309971255265748340) in
@@ -3221,7 +3221,7 @@ fn init_ext2_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_3(b:int) -> int =
   let w0 = wr64(b, 172800, 7957705966470067045) in
   let w1 = wr64(b, 172808, 2338605600113172542) in
   let w2 = wr64(b, 172816, 7286960675013028156) in
@@ -3257,7 +3257,7 @@ fn init_ext2_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_4(b:int) -> int =
   let w0 = wr64(b, 173056, 7308347615793065261) in
   let w1 = wr64(b, 173064, 3255358300222744420) in
   let w2 = wr64(b, 173072, 7214892426034571629) in
@@ -3293,7 +3293,7 @@ fn init_ext2_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_5(b:int) -> int =
   let w0 = wr64(b, 173312, 8246765065116939116) in
   let w1 = wr64(b, 173320, 5932736192064942703) in
   let w2 = wr64(b, 173328, 5931033310968373061) in
@@ -3329,7 +3329,7 @@ fn init_ext2_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_6(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_6(b:int) -> int =
   let w0 = wr64(b, 173568, 8028075772644649325) in
   let w1 = wr64(b, 173576, 111516299177326) in
   let w2 = wr64(b, 173584, 8028075772644649325) in
@@ -3365,7 +3365,7 @@ fn init_ext2_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_7(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_7(b:int) -> int =
   let w0 = wr64(b, 173824, 7146478586603925097) in
   let w1 = wr64(b, 173832, 1801676136) in
   let w2 = wr64(b, 173840, 7378429390641065577) in
@@ -3401,7 +3401,7 @@ fn init_ext2_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool_8(b:int) -> int =
+fn w30_pkg_work_4_init_ext2_pool_8(b:int) -> int =
   let w0 = wr64(b, 174080, 107) in
   let w1 = wr64(b, 174088, 8390891583333559395) in
   let w2 = wr64(b, 174096, 118074647274285) in
@@ -3409,7 +3409,7 @@ fn init_ext2_pool_8(b:int) -> int =
 
 effect(mmap)
 effect(mmap)
-fn init_help_tail_0(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_0(b:int) -> int =
   let w0 = wr64(b, 174104, 7575089895587192864) in
   let w1 = wr64(b, 174112, 8030604489099864430) in
   let w2 = wr64(b, 174120, 8244230739267380586) in
@@ -3445,7 +3445,7 @@ fn init_help_tail_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_1(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_1(b:int) -> int =
   let w0 = wr64(b, 174360, 8031718175276364584) in
   let w1 = wr64(b, 174368, 3251720355751163244) in
   let w2 = wr64(b, 174376, 2308703321812461613) in
@@ -3481,7 +3481,7 @@ fn init_help_tail_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_2(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_2(b:int) -> int =
   let w0 = wr64(b, 174616, 8171062701498200935) in
   let w1 = wr64(b, 174624, 8030879308286485877) in
   let w2 = wr64(b, 174632, 8531274741948890734) in
@@ -3517,7 +3517,7 @@ fn init_help_tail_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_3(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_3(b:int) -> int =
   let w0 = wr64(b, 174872, 7957705966470001781) in
   let w1 = wr64(b, 174880, 7161112828669796414) in
   let w2 = wr64(b, 174888, 7881701908278044011) in
@@ -3553,7 +3553,7 @@ fn init_help_tail_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_4(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_4(b:int) -> int =
   let w0 = wr64(b, 175128, 2314885530453372527) in
   let w1 = wr64(b, 175136, 8532478930838364192) in
   let w2 = wr64(b, 175144, 8245936360724376933) in
@@ -3589,7 +3589,7 @@ fn init_help_tail_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_5(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_5(b:int) -> int =
   let w0 = wr64(b, 175384, 2323407112201776748) in
   let w1 = wr64(b, 175392, 8030883942551596379) in
   let w2 = wr64(b, 175400, 2314885530453373810) in
@@ -3625,7 +3625,7 @@ fn init_help_tail_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_6(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_6(b:int) -> int =
   let w0 = wr64(b, 175640, 7310028825007714152) in
   let w1 = wr64(b, 175648, 7309955054397710704) in
   let w2 = wr64(b, 175656, 7240790318401218931) in
@@ -3661,7 +3661,7 @@ fn init_help_tail_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_help_tail_7(b:int) -> int =
+fn w30_pkg_work_4_init_help_tail_7(b:int) -> int =
   let w0 = wr64(b, 175896, 8030828670705101170) in
   let w1 = wr64(b, 175904, 8967639025643123317) in
   let w2 = wr64(b, 175912, 8083509858973085555) in
@@ -3675,29 +3675,29 @@ fn init_help_tail_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_ext2_pool(b:int) -> int =
-  let _q0 = init_ext2_pool_0(b) in
-  let _q1 = init_ext2_pool_1(b) in
-  let _q2 = init_ext2_pool_2(b) in
-  let _q3 = init_ext2_pool_3(b) in
-  let _q4 = init_ext2_pool_4(b) in
-  let _q5 = init_ext2_pool_5(b) in
-  let _q6 = init_ext2_pool_6(b) in
-  let _q7 = init_ext2_pool_7(b) in
-  let _q8 = init_ext2_pool_8(b) in
-  let _ht0 = init_help_tail_0(b) in
-  let _ht1 = init_help_tail_1(b) in
-  let _ht2 = init_help_tail_2(b) in
-  let _ht3 = init_help_tail_3(b) in
-  let _ht4 = init_help_tail_4(b) in
-  let _ht5 = init_help_tail_5(b) in
-  let _ht6 = init_help_tail_6(b) in
-  let _ht7 = init_help_tail_7(b) in
+fn w30_pkg_work_4_init_ext2_pool(b:int) -> int =
+  let _q0 = w30_pkg_work_4_init_ext2_pool_0(b) in
+  let _q1 = w30_pkg_work_4_init_ext2_pool_1(b) in
+  let _q2 = w30_pkg_work_4_init_ext2_pool_2(b) in
+  let _q3 = w30_pkg_work_4_init_ext2_pool_3(b) in
+  let _q4 = w30_pkg_work_4_init_ext2_pool_4(b) in
+  let _q5 = w30_pkg_work_4_init_ext2_pool_5(b) in
+  let _q6 = w30_pkg_work_4_init_ext2_pool_6(b) in
+  let _q7 = w30_pkg_work_4_init_ext2_pool_7(b) in
+  let _q8 = w30_pkg_work_4_init_ext2_pool_8(b) in
+  let _ht0 = w30_pkg_work_4_init_help_tail_0(b) in
+  let _ht1 = w30_pkg_work_4_init_help_tail_1(b) in
+  let _ht2 = w30_pkg_work_4_init_help_tail_2(b) in
+  let _ht3 = w30_pkg_work_4_init_help_tail_3(b) in
+  let _ht4 = w30_pkg_work_4_init_help_tail_4(b) in
+  let _ht5 = w30_pkg_work_4_init_help_tail_5(b) in
+  let _ht6 = w30_pkg_work_4_init_help_tail_6(b) in
+  let _ht7 = w30_pkg_work_4_init_help_tail_7(b) in
   (_q0 + _q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8 + _ht0 + _ht1 + _ht2 + _ht3 + _ht4 + _ht5 + _ht6 + _ht7) != 999999999 ? b : b;
 
 // --- Core runtime link helpers (zero-libc pure-GS) ---
 effect(mmap)
-fn init_stateful_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_0(b:int) -> int =
   let w0 = wr64(b, 200000, 2336936577129475669) in
   let w1 = wr64(b, 200008, 2338620986111386994) in
   let w2 = wr64(b, 200016, 2322295433015421286) in
@@ -3724,7 +3724,7 @@ fn init_stateful_pool_0(b:int) -> int =
   let w23 = wr64(b, 200184, 734122173319245673) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_1(b:int) -> int =
   let w0 = wr64(b, 200192, 2685) in
   let w1 = wr64(b, 200200, 7521982393043913339) in
   let w2 = wr64(b, 200208, 7431537769171742053) in
@@ -3751,7 +3751,7 @@ fn init_stateful_pool_1(b:int) -> int =
   let w23 = wr64(b, 200376, 3184080370609120627) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_2(b:int) -> int =
   let w0 = wr64(b, 200384, 7022360263556866058) in
   let w1 = wr64(b, 200392, 2308706344191533676) in
   let w2 = wr64(b, 200400, 8387236764689834528) in
@@ -3778,7 +3778,7 @@ fn init_stateful_pool_2(b:int) -> int =
   let w23 = wr64(b, 200568, 8245844818041988454) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_3(b:int) -> int =
   let w0 = wr64(b, 200576, 7164775539133539616) in
   let w1 = wr64(b, 200584, 6998721782646841445) in
   let w2 = wr64(b, 200592, 8391162025513153312) in
@@ -3805,7 +3805,7 @@ fn init_stateful_pool_3(b:int) -> int =
   let w23 = wr64(b, 200760, 7293691953783529782) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_4(b:int) -> int =
   let w0 = wr64(b, 200768, 732998455638177848) in
   let w1 = wr64(b, 200776, 8316308364994945056) in
   let w2 = wr64(b, 200784, 3184080370608795497) in
@@ -3832,7 +3832,7 @@ fn init_stateful_pool_4(b:int) -> int =
   let w23 = wr64(b, 200952, 7306080452725466213) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_5(b:int) -> int =
   let w0 = wr64(b, 200960, 8097879392239575918) in
   let w1 = wr64(b, 200968, 2336086654250397288) in
   let w2 = wr64(b, 200976, 8103505641670210409) in
@@ -3859,7 +3859,7 @@ fn init_stateful_pool_5(b:int) -> int =
   let w23 = wr64(b, 201144, 8386113089492641058) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_6(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_6(b:int) -> int =
   let w0 = wr64(b, 201152, 3473720209395839599) in
   let w1 = wr64(b, 201160, 3558180398380169317) in
   let w2 = wr64(b, 201168, 4062916673520286004) in
@@ -3887,7 +3887,7 @@ fn init_stateful_pool_6(b:int) -> int =
   let w23 = wr64(b, 201336, 7599372962078418294) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_7(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_7(b:int) -> int =
   let w0 = wr64(b, 201344, 8245933070941714277) in
   let w1 = wr64(b, 201352, 8315168235715458420) in
   let w2 = wr64(b, 201360, 8247252502080004140) in
@@ -3914,7 +3914,7 @@ fn init_stateful_pool_7(b:int) -> int =
   let w23 = wr64(b, 201528, 7306080083414051180) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_8(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_8(b:int) -> int =
   let w0 = wr64(b, 201536, 8079576897038152814) in
   let w1 = wr64(b, 201544, 2336349386297276776) in
   let w2 = wr64(b, 201552, 7233184987983540087) in
@@ -3941,7 +3941,7 @@ fn init_stateful_pool_8(b:int) -> int =
   let w23 = wr64(b, 201720, 4189032028197579126) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_9(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_9(b:int) -> int =
   let w0 = wr64(b, 201728, 45047492640) in
   let w1 = wr64(b, 201736, 7018360988809241211) in
   let w2 = wr64(b, 201744, 8246765065116939116) in
@@ -3968,7 +3968,7 @@ fn init_stateful_pool_9(b:int) -> int =
   let w23 = wr64(b, 201912, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_10(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_10(b:int) -> int =
   let w0 = wr64(b, 201920, 107083976763233) in
   let w1 = wr64(b, 201928, 34186468320703857) in
   let w2 = wr64(b, 201936, 28538298380477537) in
@@ -3995,7 +3995,7 @@ fn init_stateful_pool_10(b:int) -> int =
   let w23 = wr64(b, 202104, 104) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_11(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_11(b:int) -> int =
   let w0 = wr64(b, 202112, 3271706165590122851) in
   let w1 = wr64(b, 202120, 461229090915) in
   let w2 = wr64(b, 202128, 1668184435) in
@@ -4022,7 +4022,7 @@ fn init_stateful_pool_11(b:int) -> int =
   let w23 = wr64(b, 202296, 7018360988809241211) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_12(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_12(b:int) -> int =
   let w0 = wr64(b, 202304, 8246765065116939116) in
   let w1 = wr64(b, 202312, 6218988546798285423) in
   let w2 = wr64(b, 202320, 5999150255080819777) in
@@ -4049,7 +4049,7 @@ fn init_stateful_pool_12(b:int) -> int =
   let w23 = wr64(b, 202488, 7366798543168745061) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_13(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_13(b:int) -> int =
   let w0 = wr64(b, 202496, 4498655576504626805) in
   let w1 = wr64(b, 202504, 3347130494295948320) in
   let w2 = wr64(b, 202512, 11263257047914) in
@@ -4076,7 +4076,7 @@ fn init_stateful_pool_13(b:int) -> int =
   let w23 = wr64(b, 202680, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_14(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_14(b:int) -> int =
   let w0 = wr64(b, 202688, 8391088052093201442) in
   let w1 = wr64(b, 202696, 2459029316184667233) in
   let w2 = wr64(b, 202704, 7234323038368525921) in
@@ -4103,7 +4103,7 @@ fn init_stateful_pool_14(b:int) -> int =
   let w23 = wr64(b, 202872, 2459029316184667233) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_15(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_15(b:int) -> int =
   let w0 = wr64(b, 202880, 7310577382458617449) in
   let w1 = wr64(b, 202888, 45047489124) in
   let w2 = wr64(b, 202896, 7521982393043913339) in
@@ -4130,7 +4130,7 @@ fn init_stateful_pool_15(b:int) -> int =
   let w23 = wr64(b, 203064, 8314035385321654828) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_16(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_16(b:int) -> int =
   let w0 = wr64(b, 203072, 2482439370536285029) in
   let w1 = wr64(b, 203080, 8250) in
   let w2 = wr64(b, 203088, 8462108815257504300) in
@@ -4157,30 +4157,30 @@ fn init_stateful_pool_16(b:int) -> int =
   let w23 = wr64(b, 203256, 4992879356982083923) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_stateful_pool_17(b:int) -> int =
+fn w30_pkg_work_4_init_stateful_pool_17(b:int) -> int =
   let w0 = wr64(b, 203264, 2952335894860867) in
   (w0) != 999999999 ? b : b;
 
 effect(mmap)
-fn init_stateful_all(b:int) -> int =
-  let _s0 = init_stateful_pool_0(b) in
-  let _s1 = init_stateful_pool_1(b) in
-  let _s2 = init_stateful_pool_2(b) in
-  let _s3 = init_stateful_pool_3(b) in
-  let _s4 = init_stateful_pool_4(b) in
-  let _s5 = init_stateful_pool_5(b) in
-  let _s6 = init_stateful_pool_6(b) in
-  let _s7 = init_stateful_pool_7(b) in
-  let _s8 = init_stateful_pool_8(b) in
-  let _s9 = init_stateful_pool_9(b) in
-  let _s10 = init_stateful_pool_10(b) in
-  let _s11 = init_stateful_pool_11(b) in
-  let _s12 = init_stateful_pool_12(b) in
-  let _s13 = init_stateful_pool_13(b) in
-  let _s14 = init_stateful_pool_14(b) in
-  let _s15 = init_stateful_pool_15(b) in
-  let _s16 = init_stateful_pool_16(b) in
-  let _s17 = init_stateful_pool_17(b) in
+fn w30_pkg_work_4_init_stateful_all(b:int) -> int =
+  let _s0 = w30_pkg_work_4_init_stateful_pool_0(b) in
+  let _s1 = w30_pkg_work_4_init_stateful_pool_1(b) in
+  let _s2 = w30_pkg_work_4_init_stateful_pool_2(b) in
+  let _s3 = w30_pkg_work_4_init_stateful_pool_3(b) in
+  let _s4 = w30_pkg_work_4_init_stateful_pool_4(b) in
+  let _s5 = w30_pkg_work_4_init_stateful_pool_5(b) in
+  let _s6 = w30_pkg_work_4_init_stateful_pool_6(b) in
+  let _s7 = w30_pkg_work_4_init_stateful_pool_7(b) in
+  let _s8 = w30_pkg_work_4_init_stateful_pool_8(b) in
+  let _s9 = w30_pkg_work_4_init_stateful_pool_9(b) in
+  let _s10 = w30_pkg_work_4_init_stateful_pool_10(b) in
+  let _s11 = w30_pkg_work_4_init_stateful_pool_11(b) in
+  let _s12 = w30_pkg_work_4_init_stateful_pool_12(b) in
+  let _s13 = w30_pkg_work_4_init_stateful_pool_13(b) in
+  let _s14 = w30_pkg_work_4_init_stateful_pool_14(b) in
+  let _s15 = w30_pkg_work_4_init_stateful_pool_15(b) in
+  let _s16 = w30_pkg_work_4_init_stateful_pool_16(b) in
+  let _s17 = w30_pkg_work_4_init_stateful_pool_17(b) in
   (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17) != 999999999 ? b : b;
 
 effect(mmap)
@@ -4189,7 +4189,7 @@ fn wrk_wr8(b:int, off:int, v:int) -> int =
   z != 999999999 ? b : b;
 // (WRK_BASE=425984) ---
 effect(mmap)
-fn init_wrk_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_wrk_pool_0(b:int) -> int =
   let w0 = wr64(b, 425984, 7310238724270485551) in
   let w1 = wr64(b, 425992, 8244250809394488940) in
   let w2 = wr64(b, 426000, 28271) in
@@ -4217,7 +4217,7 @@ fn init_wrk_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
-fn init_wrk_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_wrk_pool_1(b:int) -> int =
   let w0 = wr64(b, 426176, 8028075772644520047) in
   let w1 = wr64(b, 426184, 29550) in
   let w2 = wr64(b, 426192, 495739563879) in
@@ -4245,7 +4245,7 @@ fn init_wrk_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
-fn init_wrk_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_wrk_pool_2(b:int) -> int =
   let w0 = wr64(b, 426368, 7237112173068492908) in
   let w1 = wr64(b, 426376, 7811898643973353061) in
   let w2 = wr64(b, 426384, 3343204121411023461) in
@@ -4273,7 +4273,7 @@ fn init_wrk_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
-fn init_wrk_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_wrk_pool_3(b:int) -> int =
   let w0 = wr64(b, 426560, 7142837004523299104) in
   let w1 = wr64(b, 426568, 8245845127095741807) in
   let w2 = wr64(b, 426576, 2335225732524040736) in
@@ -4301,7 +4301,7 @@ fn init_wrk_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
-fn init_wrk_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_wrk_pool_4(b:int) -> int =
   let w0 = wr64(b, 426752, 7598814420070130793) in
   let w1 = wr64(b, 426760, 8223684461508719461) in
   let w2 = wr64(b, 426768, 748834980120326501) in
@@ -4329,7 +4329,7 @@ fn init_wrk_pool_4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
-fn init_wrk_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_wrk_pool_5(b:int) -> int =
   let w0 = wr64(b, 426944, 5931038688183148363) in
   let w1 = wr64(b, 426952, 6864687921572696159) in
   let w2 = wr64(b, 426960, 5644522459317097555) in
@@ -4348,13 +4348,13 @@ fn init_wrk_pool_5(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14;
 
 effect(mmap)
-fn init_wrk_pool(b:int) -> int =
-  let p0 = init_wrk_pool_0(b) in
-  let p1 = init_wrk_pool_1(b) in
-  let p2 = init_wrk_pool_2(b) in
-  let p3 = init_wrk_pool_3(b) in
-  let p4 = init_wrk_pool_4(b) in
-  let p5 = init_wrk_pool_5(b) in
+fn w30_pkg_work_4_init_wrk_pool(b:int) -> int =
+  let p0 = w30_pkg_work_4_init_wrk_pool_0(b) in
+  let p1 = w30_pkg_work_4_init_wrk_pool_1(b) in
+  let p2 = w30_pkg_work_4_init_wrk_pool_2(b) in
+  let p3 = w30_pkg_work_4_init_wrk_pool_3(b) in
+  let p4 = w30_pkg_work_4_init_wrk_pool_4(b) in
+  let p5 = w30_pkg_work_4_init_wrk_pool_5(b) in
   p0 + p1 + p2 + p3 + p4 + p5;
 
 
@@ -4521,7 +4521,7 @@ fn step_wrk_scan_gitcfg_v2(b:int, i:int) -> int =
 effect(mmap, openat, fstat, read, close)
 fn wrk_load_git_store(b:int) -> int =
   let z0 = wrk_wr8(b, 435200, 0) in
-  let n = read_file_nofollow(z0, 426008, 481280, 16376) in
+  let n = w30_pkg_work_4_read_file_nofollow(z0, 426008, 481280, 16376) in
   n <= 0 ? 0 : (
     let z1 = wr64(b, 514072, n) in
     let z2 = wr64(z1, 514080, 0) in
@@ -4541,15 +4541,15 @@ effect(mmap, openat, fstat, read, close)
 fn wrk_resolve_store(b:int) -> int =
   let he = wrk_load_env_store(b) in
   let hg = wrk_load_git_store(b) in
-  (he == 1 && hg == 1 && st_eq(b, 434176, 435200) == 0) ? (0 - 2) : (
+  (he == 1 && hg == 1 && w30_pkg_work_4_st_eq(b, 434176, 435200) == 0) ? (0 - 2) : (
     (he == 0 && hg == 0) ? (0 - 1) : (
       let src = he == 1 ? 434176 : 435200 in
       let _cp = wrk_copy_cstr(b, src, 436224, 1024) in
-      has_dotdot(b, 436224 + (_cp & 0)) != 0 ? (0 - 3) : (
-        evj_is_dir_nofollow(b, 436224) == 0 ? (0 - 1) : (
-          let pl1 = evj_build_commits_dir(b, 436224, 437248) in
-          evj_is_dir_nofollow(b, 437248 + (pl1 & 0)) == 0 ? (0 - 1) : (
-            let pl2 = evj_build_commit_path(b, 436224, 0, 437248) in
+      w30_pkg_work_4_has_dotdot(b, 436224 + (_cp & 0)) != 0 ? (0 - 3) : (
+        w30_pkg_work_4_evj_is_dir_nofollow(b, 436224) == 0 ? (0 - 1) : (
+          let pl1 = w30_pkg_work_4_evj_build_commits_dir(b, 436224, 437248) in
+          w30_pkg_work_4_evj_is_dir_nofollow(b, 437248 + (pl1 & 0)) == 0 ? (0 - 1) : (
+            let pl2 = w30_pkg_work_4_evj_build_commit_path(b, 436224, 0, 437248) in
             let fd = fx_open_nf(b + 437248 + (pl2 & 0)) in
             fd < 0 ? (0 - 1) : (
               let n = fx_read(fd, b + 497664, 64) in
@@ -4582,7 +4582,7 @@ effect(mmap)
 fn step_wrk_skip_jws(b:int, i:int) -> int =
   let p = rd64(b, 514216) in
   let ln = rd64(b, 514208) in
-  (p < ln && is_ws(buf_byte(b, rd64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
+  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
 
 effect(mmap)
 fn wrk_skip_jws(b:int) -> int = iterate(step_wrk_skip_jws, 4096, b);
@@ -4648,15 +4648,15 @@ fn step_wrk_skip_jval(b:int, i:int) -> int =
 
 effect(mmap)
 fn wrk_key_bit(b:int) -> int =
-  st_eq(b, 439296, 426120) == 1 ? 0 : (
-    st_eq(b, 439296, 426152) == 1 ? 1 : (
-      st_eq(b, 439296, 426160) == 1 ? 2 : (
-        st_eq(b, 439296, 426168) == 1 ? 3 : (
-          st_eq(b, 439296, 426176) == 1 ? 4 : (
-            st_eq(b, 439296, 426192) == 1 ? 5 : (
-              st_eq(b, 439296, 426200) == 1 ? 6 : (
-                st_eq(b, 439296, 426136) == 1 ? 7 : (
-                  st_eq(b, 439296, 426216) == 1 ? 8 : (0 - 1)
+  w30_pkg_work_4_st_eq(b, 439296, 426120) == 1 ? 0 : (
+    w30_pkg_work_4_st_eq(b, 439296, 426152) == 1 ? 1 : (
+      w30_pkg_work_4_st_eq(b, 439296, 426160) == 1 ? 2 : (
+        w30_pkg_work_4_st_eq(b, 439296, 426168) == 1 ? 3 : (
+          w30_pkg_work_4_st_eq(b, 439296, 426176) == 1 ? 4 : (
+            w30_pkg_work_4_st_eq(b, 439296, 426192) == 1 ? 5 : (
+              w30_pkg_work_4_st_eq(b, 439296, 426200) == 1 ? 6 : (
+                w30_pkg_work_4_st_eq(b, 439296, 426136) == 1 ? 7 : (
+                  w30_pkg_work_4_st_eq(b, 439296, 426216) == 1 ? 8 : (0 - 1)
                 )
               )
             )
@@ -4754,10 +4754,10 @@ effect(mmap)
 fn wrk_val_is_anchor_obj(b:int, base:int, vs:int, ve:int) -> int =
   buf_byte(b, base + vs) != 123 ? 0 : (
     let ln = ve - vs in
-    (find_sub(b, base + vs, ln, 426232, 8) == 1 &&
-     find_sub(b, base + vs, ln, 426248, 12) == 1 &&
-     find_sub(b, base + vs, ln, 426264, 10) == 1 &&
-     find_sub(b, base + vs, ln, 426280, 7) == 1) ? 1 : 0
+    (w30_pkg_work_4_find_sub(b, base + vs, ln, 426232, 8) == 1 &&
+     w30_pkg_work_4_find_sub(b, base + vs, ln, 426248, 12) == 1 &&
+     w30_pkg_work_4_find_sub(b, base + vs, ln, 426264, 10) == 1 &&
+     w30_pkg_work_4_find_sub(b, base + vs, ln, 426280, 7) == 1) ? 1 : 0
   );
 
 effect(mmap)
@@ -4847,9 +4847,9 @@ fn wrk_parse_req(b:int, off:int, ln:int, act:int) -> int =
 
 effect(mmap, openat, fstat, read, write, close)
 fn wrk_emit_store_err(b:int, sr:int) -> int =
-  sr == (0 - 2) ? (put_e(b, 426416, 54) != 999999999 ? 1 : 1) : (
-    sr == (0 - 3) ? (put_e(b, 426864, 48) != 999999999 ? 1 : 1) : (
-      put_e(b, 426288, 126) != 999999999 ? 1 : 1
+  sr == (0 - 2) ? (w30_pkg_work_4_put_e(b, 426416, 54) != 999999999 ? 1 : 1) : (
+    sr == (0 - 3) ? (w30_pkg_work_4_put_e(b, 426864, 48) != 999999999 ? 1 : 1) : (
+      w30_pkg_work_4_put_e(b, 426288, 126) != 999999999 ? 1 : 1
     )
   );
 
@@ -4863,7 +4863,7 @@ fn wrk_emit_store_err(b:int, sr:int) -> int =
 // io_buf(64K): 524288, meta_buf(128K): 589824, out_buf(32K): 720896
 
 effect(mmap)
-fn init_gso_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_gso_pool_0(b:int) -> int =
   let w0 = wr64(b, 428032, 7022364309382498939) in
   let w1 = wr64(b, 428040, 6999192204945356148) in
   let w2 = wr64(b, 428048, 2478217237130404718) in
@@ -4887,7 +4887,7 @@ fn init_gso_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_gso_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_gso_pool_1(b:int) -> int =
   let w0 = wr64(b, 428192, 7575652957248779636) in
   let w1 = wr64(b, 428200, 7234316346693022574) in
   let w2 = wr64(b, 428208, 8027140907206323234) in
@@ -4911,7 +4911,7 @@ fn init_gso_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_gso_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_gso_pool_2(b:int) -> int =
   let w0 = wr64(b, 428352, 8243124581911497260) in
   let w1 = wr64(b, 428360, 2322206372456392297) in
   let w2 = wr64(b, 428368, 2952233372447348) in
@@ -4935,7 +4935,7 @@ fn init_gso_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_gso_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_gso_pool_3(b:int) -> int =
   let w0 = wr64(b, 428512, 7309955058905397860) in
   let w1 = wr64(b, 428520, 7142820508308890721) in
   let w2 = wr64(b, 428528, 7647240184772326005) in
@@ -4957,11 +4957,11 @@ fn init_gso_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
 
 effect(mmap)
-fn init_gso_pool(b:int) -> int =
-  let p0 = init_gso_pool_0(b) in
-  let p1 = init_gso_pool_1(b) in
-  let p2 = init_gso_pool_2(b) in
-  let p3 = init_gso_pool_3(b) in
+fn w30_pkg_work_4_init_gso_pool(b:int) -> int =
+  let p0 = w30_pkg_work_4_init_gso_pool_0(b) in
+  let p1 = w30_pkg_work_4_init_gso_pool_1(b) in
+  let p2 = w30_pkg_work_4_init_gso_pool_2(b) in
+  let p3 = w30_pkg_work_4_init_gso_pool_3(b) in
   p0 + p1 + p2 + p3;
 
 effect(mmap)
@@ -5071,7 +5071,7 @@ fn step_gso_dir_outer(b:int, k:int) -> int =
 // Scan <store>/commits for highest valid 16-digit revision. Returns head_rev >= 0 or -1.
 effect(mmap, openat, close)
 fn gso_scan_head_rev(b:int) -> int =
-  let pl = evj_build_commits_dir(b, 436224, 517000) in
+  let pl = w30_pkg_work_4_evj_build_commits_dir(b, 436224, 517000) in
   let fd = fx_open_dir(b + 517000 + (pl & 0)) in
   fd < 0 ? (0 - 1) : (
     let z0 = wr64(b, 515096, fd) in
@@ -5130,7 +5130,7 @@ effect(mmap)
 fn step_gso_skip_ws(b:int, i:int) -> int =
   let p = rd64(b, 515136) in
   let ln = rd64(b, 515144) in
-  p >= ln ? b : (is_ws(buf_byte(b, rd64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
+  p >= ln ? b : (w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
 
 effect(mmap)
 fn gso_skip_ws(b:int) -> int = iterate(step_gso_skip_ws, 64, b);
@@ -5300,7 +5300,7 @@ fn step_gso_stream_chunks(b:int, k:int) -> int =
       let z1 = wr64(z0, 515144, tot) in
       let z2 = wr64(z1, 515136, 0) in
       let z3 = iterate(step_gso_stream_scan, 65536, z2) in
-      copy_mem(z3, 524288, 524288 + tot - 256, 256)
+      w30_pkg_work_4_copy_mem(z3, 524288, 524288 + tot - 256, 256)
     )
   );
 
@@ -5310,8 +5310,8 @@ fn step_gso_stream_chunks(b:int, k:int) -> int =
 // Returns 1 on success, -1 open/stat err, -2 invalid GSJOBJ01 header, -3 invalid metadata.
 effect(mmap, openat, fstat, read, close)
 fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
-  let pl = evj_build_commit_path(b, 436224, rev, 515920) in
-  has_dotdot(b, 515920 + (pl & 0)) != 0 ? (0 - 1) : (
+  let pl = w30_pkg_work_4_evj_build_commit_path(b, 436224, rev, 515920) in
+  w30_pkg_work_4_has_dotdot(b, 515920 + (pl & 0)) != 0 ? (0 - 1) : (
     let fd = fx_open_nf(b + 515920) in
     fd < 0 ? (0 - 1) : (
       let st_rc = fx_fstat(fd, b + 515328) in
@@ -5376,7 +5376,7 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
             )
           ) : (
             // Plain JSON branch
-            let _cp = copy_mem(zd, 589824, 515520, hn) in
+            let _cp = w30_pkg_work_4_copy_mem(zd, 589824, 515520, hn) in
             let rem = fsize - hn in
             fsize <= 131072 ? (
               let rdok = rem > 0 ? gso_read_exact(_cp, fd, 589824 + hn, rem) : 1 in
@@ -5393,8 +5393,8 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
               )
             ) : (
               // Large plain JSON > 128 KiB: streaming scan in 64 KiB chunks with 256-byte overlap
-              let _z0 = zero_mem(_cp, 524288, 256) in
-              let _z1 = copy_mem(_z0, 524288 + 256 - hn, 515520, hn) in
+              let _z0 = w30_pkg_work_4_zero_mem(_cp, 524288, 256) in
+              let _z1 = w30_pkg_work_4_copy_mem(_z0, 524288 + 256 - hn, 515520, hn) in
               let _z2 = wr64(_z1, 515008, fd) in
               let _z3 = wr64(_z2, 515080, 0) in
               let _z4 = wr64(_z3, 515272, fsize) in
@@ -5475,8 +5475,8 @@ fn gso_load_live_anchor(b:int) -> int =
     let grc = gso_read_commit(b, 0, 515760, 515840) in
     grc != 1 ? grc : (
       head_rev == 0 ? (
-        let z0 = copy_mem(b, 515680, 515760, 64) in
-        let z1 = copy_mem(z0, 515600, 515840, 64) in
+        let z0 = w30_pkg_work_4_copy_mem(b, 515680, 515760, 64) in
+        let z1 = w30_pkg_work_4_copy_mem(z0, 515600, 515840, 64) in
         z1 != 999999999 ? 0 : (0 - 1)
       ) : (
         let hrc = gso_read_commit(b, head_rev, 515680, 515600) in
@@ -5497,7 +5497,7 @@ fn gso_emit_anchored(b:int, head_rev:int) -> int =
   let z7 = gso_wr_bytes(z6, 428144, 19) in
   let z8 = gso_wr_bytes(z7, 515760, 64) in
   let z9 = gso_wr_bytes(z8, 428168, 8) in
-  put_s(z9, 720896, rd64(z9, 515288));
+  w30_pkg_work_4_put_s(z9, 720896, rd64(z9, 515288));
 
 effect(mmap, write)
 fn gso_emit_inspected(b:int, head_rev:int) -> int =
@@ -5520,16 +5520,16 @@ fn gso_emit_inspected(b:int, head_rev:int) -> int =
   let zf = gso_wr_bytes(ze, 428328, 22) in
   let zg = gso_wr_u64(zf, rd64(zf, 515272)) in
   let zh = gso_wr_bytes(zg, 428352, 23) in
-  put_s(zh, 720896, rd64(zh, 515288));
+  w30_pkg_work_4_put_s(zh, 720896, rd64(zh, 515288));
 
 effect(mmap, openat, fstat, read, write, close)
 fn wrk_cmd_inspect_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    put_e(b, 428568, 37) != 999999999 ? 1 : 1
+    w30_pkg_work_4_put_e(b, 428568, 37) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      put_e(b, 428496, 64) != 999999999 ? 1 : 1
+      w30_pkg_work_4_put_e(b, 428496, 64) != 999999999 ? 1 : 1
     ) : (
       let o = gso_emit_inspected(b, head_rev) in
       o != 999999999 ? 0 : 1
@@ -5549,23 +5549,23 @@ fn wrk_cmd_inspect_live(b:int, req_len:int) -> int =
 //   c + 640 .. 895 : W[0..63]
 
 effect(mmap)
-fn s256_blk_s(buf:int, blk_i:int, c:int) -> int =
-  let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
+fn w30_pkg_work_4_s256_blk_s(buf:int, blk_i:int, c:int) -> int =
+  let _cm = w30_pkg_work_4_s256_compress_ptr(c, buf + (blk_i << 6)) in
   buf + (_cm & 0);
 
 effect(mmap)
-fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
+fn w30_pkg_work_4_sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
-  (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
+  (w30_pkg_work_4_rd_u64_le(ctx, 104) == 0 && n >= 64) ?
     (let nblk = n >> 6 in
-     let _b = iterate(s256_blk_s, nblk, ptr, ctx) in
-     let _wt = wr_u64_le(ctx + (_b & 0), 96, rd_u64_le(ctx, 96) + (nblk << 9)) in
+     let _b = iterate(w30_pkg_work_4_s256_blk_s, nblk, ptr, ctx) in
+     let _wt = w30_pkg_work_4_wr_u64_le(ctx + (_b & 0), 96, w30_pkg_work_4_rd_u64_le(ctx, 96) + (nblk << 9)) in
      let tail = n & 63 in
-     tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
-    s256_update(ctx, ptr, n);
+     tail > 0 ? w30_pkg_work_4_s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
+    w30_pkg_work_4_s256_update(ctx, ptr, n);
 
 effect(mmap)
-fn init_prp_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_prp_pool_0(b:int) -> int =
   let w0 = wr64(b, 429056, 7022078772697526319) in
   let w1 = wr64(w0, 429064, 29548) in
   let w2 = wr64(w1, 429072, 7022078772697526319) in
@@ -5589,7 +5589,7 @@ fn init_prp_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_prp_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_prp_pool_1(b:int) -> int =
   let w0 = wr64(b, 429216, 975336563) in
   let w1 = wr64(w0, 429224, 2685) in
   let w2 = wr64(w1, 429232, 7022364309382498939) in
@@ -5613,7 +5613,7 @@ fn init_prp_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_prp_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_prp_pool_2(b:int) -> int =
   let w0 = wr64(b, 429376, 7307502048463840366) in
   let w1 = wr64(w0, 429384, 751654054884614263) in
   let w2 = wr64(w1, 429392, 0) in
@@ -5634,10 +5634,10 @@ fn init_prp_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16;
 
 effect(mmap)
-fn init_prp_pool(b:int) -> int =
-  let p0 = init_prp_pool_0(b) in
-  let p1 = init_prp_pool_1(b) in
-  let p2 = init_prp_pool_2(b) in
+fn w30_pkg_work_4_init_prp_pool(b:int) -> int =
+  let p0 = w30_pkg_work_4_init_prp_pool_0(b) in
+  let p1 = w30_pkg_work_4_init_prp_pool_1(b) in
+  let p2 = w30_pkg_work_4_init_prp_pool_2(b) in
   p0 + p1 + p2;
 
 // --- Pure-GS zero-libc work propose atomic write-path (PRP_STR_BASE=429056) ---
@@ -5649,7 +5649,7 @@ fn init_prp_pool(b:int) -> int =
 //   757312 = fnv seed/acc scratch, 757320 = src_off, 757328 = write_rem, 757336 = write_pos, 757344 = write_err, 757352 = write_fd, 757360 = path_dst, 757368 = path_pos
 
 effect(mmap)
-fn step_s256_cp64(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_s256_cp64(b:int, i:int) -> int =
   let v = buf_byte(b, rd64(b, 772112) + i) in
   let _w = buf_set_byte(b, rd64(b, 772120) + i, v) in
   _w != 999999999 ? b : b;
@@ -5659,13 +5659,13 @@ fn rvc_sha256_domain_to(b:int, tag_le64:int, head_rev:int, req_len:int, dst_off:
   let c = b + 771072 in
   let _h0 = wr64(b, 772096, tag_le64) in
   let _h1 = wr64(_h0, 772104, head_rev) in
-  let _i = s256_init(c) in
-  let _u1 = sha256_feed_fast(c + (_i & 0), _h1 + 772096, 16) in
-  let _u2 = sha256_feed_fast(c + (_u1 & 0), _h1, req_len) in
-  let _f = s256_final_hex(c + (_u2 & 0)) in
+  let _i = w30_pkg_work_4_s256_init(c) in
+  let _u1 = w30_pkg_work_4_sha256_feed_fast(c + (_i & 0), _h1 + 772096, 16) in
+  let _u2 = w30_pkg_work_4_sha256_feed_fast(c + (_u1 & 0), _h1, req_len) in
+  let _f = w30_pkg_work_4_s256_final_hex(c + (_u2 & 0)) in
   let _s0 = wr64(_h1 + (_f & 0), 772112, 771312) in
   let _s1 = wr64(_s0, 772120, dst_off) in
-  iterate(step_s256_cp64, 64, _s1);
+  iterate(w30_pkg_work_4_step_s256_cp64, 64, _s1);
 
 effect(mmap)
 fn prp_compute_handoff_id(b:int, req_len:int, head_rev:int) -> int =
@@ -5695,7 +5695,7 @@ fn prp_p_bytes(b:int, src:int, n:int) -> int =
 
 effect(mmap)
 fn prp_p_cstr(b:int, src:int) -> int =
-  let n = st_len(b, src) in
+  let n = w30_pkg_work_4_st_len(b, src) in
   prp_p_bytes(b, src, n);
 
 effect(mmap)
@@ -5746,7 +5746,7 @@ fn prp_write_all(b:int, fd:int, src:int, len:int) -> int =
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
 fn prp_persist_atomic(b:int, req_len:int, head_rev:int) -> int =
   let z0 = prp_build_paths(b) in
-  (has_dotdot(z0, 753728) != 0 || has_dotdot(z0, 754752) != 0 || has_dotdot(z0, 756032) != 0) ? 0 : (
+  (w30_pkg_work_4_has_dotdot(z0, 753728) != 0 || w30_pkg_work_4_has_dotdot(z0, 754752) != 0 || w30_pkg_work_4_has_dotdot(z0, 756032) != 0) ? 0 : (
     let mk = fx_evj_mkdirat(z0 + 753728, 448) in
     (mk != 0 && mk != (0 - 17)) ? 0 : (
       // Check proposals_dir is a real directory (O_DIRECTORY|O_NOFOLLOW)
@@ -5814,20 +5814,20 @@ fn prp_emit_proposed(b:int, head_rev:int) -> int =
   let z9 = gso_wr_bytes(z8q, 429296, 22) in
   let za = gso_wr_bytes(z9, 753664, 64) in
   let zb = gso_wr_bytes(za, 429320, 4) in
-  put_s(zb, 720896, rd64(zb, 515288));
+  w30_pkg_work_4_put_s(zb, 720896, rd64(zb, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn wrk_cmd_propose_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    put_e(b, 429400, 37) != 999999999 ? 1 : 1
+    w30_pkg_work_4_put_e(b, 429400, 37) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      put_e(b, 429328, 64) != 999999999 ? 1 : 1
+      w30_pkg_work_4_put_e(b, 429328, 64) != 999999999 ? 1 : 1
     ) : (
       let h = prp_compute_handoff_id(b, req_len, head_rev) in
       prp_persist_atomic(h, req_len, head_rev) != 1 ? (
-        put_e(h, 429440, 46) != 999999999 ? 1 : 1
+        w30_pkg_work_4_put_e(h, 429440, 46) != 999999999 ? 1 : 1
       ) : (
         let o = prp_emit_proposed(h, head_rev) in
         o != 999999999 ? 0 : 1
@@ -5837,7 +5837,7 @@ fn wrk_cmd_propose_live(b:int, req_len:int) -> int =
 
 
 effect(mmap)
-fn init_rvc_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_rvc_pool_0(b:int) -> int =
   let w0 = wr64(b, 429568, 8320230340222612015) in
   let w1 = wr64(w0, 429576, 0) in
   let w2 = wr64(w1, 429584, 8320230340222612015) in
@@ -5861,7 +5861,7 @@ fn init_rvc_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_rvc_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_rvc_pool_1(b:int) -> int =
   let w0 = wr64(b, 429728, 8316308364994948130) in
   let w1 = wr64(w0, 429736, 249685765993) in
   let w2 = wr64(w1, 429744, 8245924219001578028) in
@@ -5885,7 +5885,7 @@ fn init_rvc_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_rvc_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_rvc_pool_2(b:int) -> int =
   let w0 = wr64(b, 429888, 8098988783378250274) in
   let w1 = wr64(w0, 429896, 7309942718126646644) in
   let w2 = wr64(w1, 429904, 4189020870106507638) in
@@ -5909,7 +5909,7 @@ fn init_rvc_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_rvc_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_rvc_pool_3(b:int) -> int =
   let w0 = wr64(b, 430048, 8804) in
   let w1 = wr64(w0, 430056, 7598819836007117602) in
   let w2 = wr64(w1, 430064, 2466321577946466403) in
@@ -5933,7 +5933,7 @@ fn init_rvc_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_rvc_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_rvc_pool_4(b:int) -> int =
   let w0 = wr64(b, 430208, 7309462460549853807) in
   let w1 = wr64(w0, 430216, 174351730) in
   let w2 = wr64(w1, 430224, 8245940423039799877) in
@@ -5957,20 +5957,20 @@ fn init_rvc_pool_4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
-fn init_rvc_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_rvc_pool_5(b:int) -> int =
   let w0 = wr64(b, 430368, 7020677651336489059) in
   let w1 = wr64(w0, 430376, 7308324465885667702) in
   let w2 = wr64(w1, 430384, 10) in
   w0 + w1 + w2;
 
 effect(mmap)
-fn init_rvc_pool(b:int) -> int =
-  let p0 = init_rvc_pool_0(b) in
-  let p1 = init_rvc_pool_1(b) in
-  let p2 = init_rvc_pool_2(b) in
-  let p3 = init_rvc_pool_3(b) in
-  let p4 = init_rvc_pool_4(b) in
-  let p5 = init_rvc_pool_5(b) in
+fn w30_pkg_work_4_init_rvc_pool(b:int) -> int =
+  let p0 = w30_pkg_work_4_init_rvc_pool_0(b) in
+  let p1 = w30_pkg_work_4_init_rvc_pool_1(b) in
+  let p2 = w30_pkg_work_4_init_rvc_pool_2(b) in
+  let p3 = w30_pkg_work_4_init_rvc_pool_3(b) in
+  let p4 = w30_pkg_work_4_init_rvc_pool_4(b) in
+  let p5 = w30_pkg_work_4_init_rvc_pool_5(b) in
   p0 + p1 + p2 + p3 + p4 + p5;
 
 // --- Pure-GS zero-libc work review & compose atomic write-path (RVC_STR_BASE=429568, end=430392) ---
@@ -6106,7 +6106,7 @@ fn rvc_extract_hex64_key(b:int, req_len:int, lit_off:int, lit_len:int, dst_off:i
 
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
 fn rvc_persist_buf_atomic(b:int, jlen:int) -> int =
-  (has_dotdot(b, 757504) != 0 || has_dotdot(b, 758528) != 0 || has_dotdot(b, 759808) != 0) ? 0 : (
+  (w30_pkg_work_4_has_dotdot(b, 757504) != 0 || w30_pkg_work_4_has_dotdot(b, 758528) != 0 || w30_pkg_work_4_has_dotdot(b, 759808) != 0) ? 0 : (
     let mk = fx_evj_mkdirat(b + 757504, 448) in
     (mk != 0 && mk != (0 - 17)) ? 0 : (
       let dfd = fx_open_dir(b + 757504) in
@@ -6181,20 +6181,20 @@ fn rvc_emit_reviewed(b:int, head_rev:int) -> int =
   let zb = gso_wr_bytes(za, 429856, 14) in
   let zc = gso_wr_bytes(zb, 757376, 64) in
   let zd = gso_wr_bytes(zc, 429872, 3) in
-  put_s(zd, 720896, rd64(zd, 515288));
+  w30_pkg_work_4_put_s(zd, 720896, rd64(zd, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn wrk_cmd_review_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    put_e(b, 430336, 49) != 999999999 ? 1 : 1
+    w30_pkg_work_4_put_e(b, 430336, 49) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      put_e(b, 430280, 50) != 999999999 ? 1 : 1
+      w30_pkg_work_4_put_e(b, 430280, 50) != 999999999 ? 1 : 1
     ) : (
       let h = rvc_compute_ids(b, req_len, head_rev) in
       rvc_persist_review(h, req_len, head_rev) != 1 ? (
-        put_e(h, 430072, 46) != 999999999 ? 1 : 1
+        w30_pkg_work_4_put_e(h, 430072, 46) != 999999999 ? 1 : 1
       ) : (
         let o = rvc_emit_reviewed(h, head_rev) in
         o != 999999999 ? 0 : 1
@@ -6236,33 +6236,33 @@ fn rvc_emit_accepted(b:int, head_rev:int) -> int =
   let z5 = gso_wr_bytes(z4, 429976, 27) in
   let z6 = gso_wr_bytes(z5, 757376, 64) in
   let z7 = gso_wr_bytes(z6, 430008, 25) in
-  put_s(z7, 720896, rd64(z7, 515288));
+  w30_pkg_work_4_put_s(z7, 720896, rd64(z7, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn wrk_cmd_compose_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
-    put_e(b, 430336, 49) != 999999999 ? 1 : 1
+    w30_pkg_work_4_put_e(b, 430336, 49) != 999999999 ? 1 : 1
   ) : (
     gso_verify_req_anchor(b, req_len, head_rev) != 1 ? (
-      put_e(b, 430280, 50) != 999999999 ? 1 : 1
+      w30_pkg_work_4_put_e(b, 430280, 50) != 999999999 ? 1 : 1
     ) : (
       rvc_extract_hex64_key(b, req_len, 430040, 10, 757376, 0) != 1 ? (
-        put_e(b, 430120, 46) != 999999999 ? 1 : 1
+        w30_pkg_work_4_put_e(b, 430120, 46) != 999999999 ? 1 : 1
       ) : (
         let z0 = rvc_build_review_path(b) in
-        has_dotdot(z0, 761088) != 0 ? (
-          put_e(z0, 430168, 52) != 999999999 ? 1 : 1
+        w30_pkg_work_4_has_dotdot(z0, 761088) != 0 ? (
+          w30_pkg_work_4_put_e(z0, 430168, 52) != 999999999 ? 1 : 1
         ) : (
-          let rsz = read_file_nofollow(z0, 761088, 762368, 8192) in
-          (rsz <= 0 || validate_json_object(z0, 762368, rsz) == 0) ? (
-            put_e(z0, 430168, 52) != 999999999 ? 1 : 1
+          let rsz = w30_pkg_work_4_read_file_nofollow(z0, 761088, 762368, 8192) in
+          (rsz <= 0 || w30_pkg_work_4_validate_json_object(z0, 762368, rsz) == 0) ? (
+            w30_pkg_work_4_put_e(z0, 430168, 52) != 999999999 ? 1 : 1
           ) : (
             rvc_extract_hex64_key(z0, 762368 + rsz, 430056, 14, 757440, 762368) != 1 ? (
-              put_e(z0, 430168, 52) != 999999999 ? 1 : 1
+              w30_pkg_work_4_put_e(z0, 430168, 52) != 999999999 ? 1 : 1
             ) : (
               rvc_persist_receipt(z0, req_len, head_rev) != 1 ? (
-                put_e(z0, 430224, 55) != 999999999 ? 1 : 1
+                w30_pkg_work_4_put_e(z0, 430224, 55) != 999999999 ? 1 : 1
               ) : (
                 let o = rvc_emit_accepted(z0, head_rev) in
                 o != 999999999 ? 0 : 1
@@ -6276,12 +6276,12 @@ fn wrk_cmd_compose_live(b:int, req_len:int) -> int =
 
 effect(mmap, openat, fstat, read, write, close)
 fn wrk_cmd_anchor(b:int, argc:int) -> int =
-  argc != 3 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
+  argc != 3 ? (w30_pkg_work_4_put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
     let sr = wrk_resolve_store(b) in
     sr != 1 ? wrk_emit_store_err(b, sr) : (
       let head_rev = gso_load_live_anchor(b) in
-      head_rev == (0 - 1) ? (put_e(b, 428608, 44) != 999999999 ? 1 : 1) : (
-        head_rev < 0 ? (put_e(b, 428568, 37) != 999999999 ? 1 : 1) : (
+      head_rev == (0 - 1) ? (w30_pkg_work_4_put_e(b, 428608, 44) != 999999999 ? 1 : 1) : (
+        head_rev < 0 ? (w30_pkg_work_4_put_e(b, 428568, 37) != 999999999 ? 1 : 1) : (
           let o = gso_emit_anchored(b, head_rev) in
           o != 999999999 ? 0 : 1
         )
@@ -6291,36 +6291,36 @@ fn wrk_cmd_anchor(b:int, argc:int) -> int =
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
-  argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
-    let l3 = load_argv(b, 3, 151552, 1024) in
+  argc != 4 ? (w30_pkg_work_4_put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
+    let l3 = w30_pkg_work_4_load_argv(b, 3, 151552, 1024) in
     l3 < 0 ? 1 : (
-      let sz = read_file_nofollow(b, 151552, 0, 65536) in
+      let sz = w30_pkg_work_4_read_file_nofollow(b, 151552, 0, 65536) in
       sz < 0 ? (
-        let e = put_e(b, 163968, 41) + put_ecstr(b, 151552) + put_e(b, 164016, 2) in
+        let e = w30_pkg_work_4_put_e(b, 163968, 41) + w30_pkg_work_4_put_ecstr(b, 151552) + w30_pkg_work_4_put_e(b, 164016, 2) in
         e != 999999999 ? 1 : 1
       ) : (
-        validate_json_object(b, 0, sz) == 0 ? (
-          put_e(b, 172216, 61) != 999999999 ? 1 : 1
+        w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (
+          w30_pkg_work_4_put_e(b, 172216, 61) != 999999999 ? 1 : 1
         ) : (
           let pr = wrk_parse_req(b, 0, sz, act) in
-          pr == 3 ? (put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (
-            pr != 1 ? (put_e(b, 172216, 61) != 999999999 ? 1 : 1) : (
+          pr == 3 ? (w30_pkg_work_4_put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (
+            pr != 1 ? (w30_pkg_work_4_put_e(b, 172216, 61) != 999999999 ? 1 : 1) : (
               let sr = wrk_resolve_store(b) in
               sr != 1 ? wrk_emit_store_err(b, sr) : (
                 act == 1 ? (
-                  rd64(b, 514280) == 0 ? (put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
-                    let o = put_s(b, 427000, 18) + put_s(b, 438272, 64) + put_s(b, 427024, 32) in
+                  rd64(b, 514280) == 0 ? (w30_pkg_work_4_put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
+                    let o = w30_pkg_work_4_put_s(b, 427000, 18) + w30_pkg_work_4_put_s(b, 438272, 64) + w30_pkg_work_4_put_s(b, 427024, 32) in
                     o != 999999999 ? 3 : 1
                   )
                 ) : (
-                  rd64(b, 514304) == 0 ? (put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
+                  rd64(b, 514304) == 0 ? (w30_pkg_work_4_put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
                     act == 2 ? wrk_cmd_inspect_live(b, sz) : (
                       act == 3 ? (
-                        rd64(b, 514312) == rd64(b, 514320) ? (put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
+                        rd64(b, 514312) == rd64(b, 514320) ? (w30_pkg_work_4_put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
                       ) : (
-                        rd64(b, 514296) == 0 ? (put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
+                        rd64(b, 514296) == 0 ? (w30_pkg_work_4_put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
                           act == 4 ? wrk_cmd_review_live(b, sz) : (
-                            rd64(b, 514288) == 0 ? (put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_compose_live(b, sz)
+                            rd64(b, 514288) == 0 ? (w30_pkg_work_4_put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_compose_live(b, sz)
                           )
                         )
                       )
@@ -6337,16 +6337,16 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn cmd_work(b:int, argc:int) -> int =
-  argc < 3 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 0) : (
-    let l2 = load_argv(b, 2, 150528, 1024) in
+  argc < 3 ? (w30_pkg_work_4_put_s(b, 164168, 322) != 999999999 ? 0 : 0) : (
+    let l2 = w30_pkg_work_4_load_argv(b, 2, 150528, 1024) in
     l2 < 0 ? 1 : (
-      st_eq(b, 150528, 172032) == 1 ? wrk_cmd_anchor(b, argc) : (
-        st_eq(b, 150528, 172040) == 1 ? wrk_cmd_with_req(b, argc, 1) : (
-          st_eq(b, 150528, 172048) == 1 ? wrk_cmd_with_req(b, argc, 2) : (
-            st_eq(b, 150528, 172056) == 1 ? wrk_cmd_with_req(b, argc, 3) : (
-              st_eq(b, 150528, 172064) == 1 ? wrk_cmd_with_req(b, argc, 4) : (
-                st_eq(b, 150528, 172072) == 1 ? wrk_cmd_with_req(b, argc, 5) : (
-                  put_e(b, 172152, 59) != 999999999 ? 1 : 1
+      w30_pkg_work_4_st_eq(b, 150528, 172032) == 1 ? wrk_cmd_anchor(b, argc) : (
+        w30_pkg_work_4_st_eq(b, 150528, 172040) == 1 ? wrk_cmd_with_req(b, argc, 1) : (
+          w30_pkg_work_4_st_eq(b, 150528, 172048) == 1 ? wrk_cmd_with_req(b, argc, 2) : (
+            w30_pkg_work_4_st_eq(b, 150528, 172056) == 1 ? wrk_cmd_with_req(b, argc, 3) : (
+              w30_pkg_work_4_st_eq(b, 150528, 172064) == 1 ? wrk_cmd_with_req(b, argc, 4) : (
+                w30_pkg_work_4_st_eq(b, 150528, 172072) == 1 ? wrk_cmd_with_req(b, argc, 5) : (
+                  w30_pkg_work_4_put_e(b, 172152, 59) != 999999999 ? 1 : 1
                 )
               )
             )
@@ -6364,35 +6364,35 @@ effect(rename) fn fx_evj_rename(oldp:int, newp:int) -> int = sys_rename(oldp, ne
 effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 effect(mmap)
-fn evj_wr_reset(b:int, dst:int) -> int =
+fn w30_pkg_work_4_evj_wr_reset(b:int, dst:int) -> int =
   let z0 = wr64(b, 342016, dst) in
   let z1 = wr64(z0, 342024, 0) in
   rd64(z1, 342024);
 
 effect(mmap)
-fn evj_wr_byte(b:int, c:int) -> int =
+fn w30_pkg_work_4_evj_wr_byte(b:int, c:int) -> int =
   let pos = rd64(b, 342024) in
   let z0 = buf_set_byte(b, rd64(b, 342016) + pos, c & 255) in
   let z1 = z0 != 999999999 ? wr64(b, 342024, pos + 1) : b in
   rd64(z1, 342024);
 
 effect(mmap)
-fn step_evj_wr_bytes(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_evj_wr_bytes(b:int, i:int) -> int =
   let pos = rd64(b, 342024) in
   let c = buf_byte(b, rd64(b, 342032) + i) in
   let z0 = buf_set_byte(b, rd64(b, 342016) + pos, c) in
   z0 != 999999999 ? wr64(b, 342024, pos + 1) : b;
 
 effect(mmap)
-fn evj_wr_bytes(b:int, src:int, n:int) -> int =
+fn w30_pkg_work_4_evj_wr_bytes(b:int, src:int, n:int) -> int =
   n <= 0 ? rd64(b, 342024) : (
     let z0 = wr64(b, 342032, src) in
-    let z1 = iterate(step_evj_wr_bytes, n, z0) in
+    let z1 = iterate(w30_pkg_work_4_step_evj_wr_bytes, n, z0) in
     rd64(z1, 342024)
   );
 
 effect(mmap)
-fn step_evj_wr_cstr(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_evj_wr_cstr(b:int, i:int) -> int =
   rd64(b, 342040) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 342032) + i) in
     c == 0 ? wr64(b, 342040, 1) : (
@@ -6403,14 +6403,14 @@ fn step_evj_wr_cstr(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn evj_wr_cstr(b:int, src:int) -> int =
+fn w30_pkg_work_4_evj_wr_cstr(b:int, src:int) -> int =
   let z0 = wr64(b, 342032, src) in
   let z1 = wr64(z0, 342040, 0) in
-  let z2 = iterate(step_evj_wr_cstr, 1024, z1) in
+  let z2 = iterate(w30_pkg_work_4_step_evj_wr_cstr, 1024, z1) in
   rd64(z2, 342024);
 
 effect(mmap)
-fn step_evj_wr_pad16(b:int, i:int) -> int =
+fn w30_pkg_work_4_step_evj_wr_pad16(b:int, i:int) -> int =
   let v = rd64(b, 342136) in
   let d = v % 10 in
   let pos = rd64(b, 342024) + (15 - i) in
@@ -6418,39 +6418,39 @@ fn step_evj_wr_pad16(b:int, i:int) -> int =
   z0 != 999999999 ? wr64(b, 342136, v / 10) : b;
 
 effect(mmap)
-fn evj_wr_pad16(b:int, v:int) -> int =
+fn w30_pkg_work_4_evj_wr_pad16(b:int, v:int) -> int =
   let z0 = wr64(b, 342136, v) in
-  let z1 = iterate(step_evj_wr_pad16, 16, z0) in
+  let z1 = iterate(w30_pkg_work_4_step_evj_wr_pad16, 16, z0) in
   let z2 = wr64(z1, 342024, rd64(z1, 342024) + 16) in
   rd64(z2, 342024);
 
 effect(mmap)
-fn evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
-  let _0 = evj_wr_reset(b, dst) in
-  let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
-  let _2 = _1 != 999999999 ? evj_wr_bytes(b, 327680, 8) : 0 in
-  let _3 = _2 != 999999999 ? evj_wr_byte(b, 0) : 0 in
+fn w30_pkg_work_4_evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
+  let _0 = w30_pkg_work_4_evj_wr_reset(b, dst) in
+  let _1 = _0 != 999999999 ? w30_pkg_work_4_evj_wr_cstr(b, store_off) : 0 in
+  let _2 = _1 != 999999999 ? w30_pkg_work_4_evj_wr_bytes(b, 327680, 8) : 0 in
+  let _3 = _2 != 999999999 ? w30_pkg_work_4_evj_wr_byte(b, 0) : 0 in
   _3;
 
 effect(mmap)
-fn evj_build_commit_path(b:int, store_off:int, rev:int, dst:int) -> int =
-  let _0 = evj_wr_reset(b, dst) in
-  let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
-  let _2 = _1 != 999999999 ? evj_wr_bytes(b, 327744, 9) : 0 in
-  let _3 = _2 != 999999999 ? evj_wr_pad16(b, rev) : 0 in
-  let _4 = _3 != 999999999 ? evj_wr_bytes(b, 327760, 5) : 0 in
-  let _5 = _4 != 999999999 ? evj_wr_byte(b, 0) : 0 in
+fn w30_pkg_work_4_evj_build_commit_path(b:int, store_off:int, rev:int, dst:int) -> int =
+  let _0 = w30_pkg_work_4_evj_wr_reset(b, dst) in
+  let _1 = _0 != 999999999 ? w30_pkg_work_4_evj_wr_cstr(b, store_off) : 0 in
+  let _2 = _1 != 999999999 ? w30_pkg_work_4_evj_wr_bytes(b, 327744, 9) : 0 in
+  let _3 = _2 != 999999999 ? w30_pkg_work_4_evj_wr_pad16(b, rev) : 0 in
+  let _4 = _3 != 999999999 ? w30_pkg_work_4_evj_wr_bytes(b, 327760, 5) : 0 in
+  let _5 = _4 != 999999999 ? w30_pkg_work_4_evj_wr_byte(b, 0) : 0 in
   _5;
 
 effect(openat, close)
-fn evj_is_dir_nofollow(b:int, path_off:int) -> int =
+fn w30_pkg_work_4_evj_is_dir_nofollow(b:int, path_off:int) -> int =
   let fd = fx_open_dir(b + path_off) in
   fd < 0 ? 0 : (let _c = fx_close(fd) in _c != 999999999 ? 1 : 1);
 
 
 
 effect(mmap)
-fn init_evj_pool_0(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_0(b:int) -> int =
   let w0 = wr64(b, 327680, 8319390330368516911) in
   let w1 = wr64(b, 327688, 0) in
   let w2 = wr64(b, 327696, 8030036210248868655) in
@@ -6477,7 +6477,7 @@ fn init_evj_pool_0(b:int) -> int =
   let w23 = wr64(b, 327864, 3617579292817516084) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_1(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_1(b:int) -> int =
   let w0 = wr64(b, 327872, 3761130432169587043) in
   let w1 = wr64(b, 327880, 7365746459787223858) in
   let w2 = wr64(b, 327888, 3905526012853773878) in
@@ -6504,7 +6504,7 @@ fn init_evj_pool_1(b:int) -> int =
   let w23 = wr64(b, 328056, 7004050939358556982) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_2(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_2(b:int) -> int =
   let w0 = wr64(b, 328064, 7309942718126581048) in
   let w1 = wr64(b, 328072, 4189032028197579126) in
   let w2 = wr64(b, 328080, 7882821499124591664) in
@@ -6531,7 +6531,7 @@ fn init_evj_pool_2(b:int) -> int =
   let w23 = wr64(b, 328248, 8246765065116939116) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_3(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_3(b:int) -> int =
   let w0 = wr64(b, 328256, 6218988546798285423) in
   let w1 = wr64(b, 328264, 5856177459586223169) in
   let w2 = wr64(b, 328272, 5715994125360383317) in
@@ -6558,7 +6558,7 @@ fn init_evj_pool_3(b:int) -> int =
   let w23 = wr64(b, 328440, 3918467535517131308) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_4(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_4(b:int) -> int =
   let w0 = wr64(b, 328448, 574235188) in
   let w1 = wr64(b, 328456, 32034) in
   let w2 = wr64(b, 328464, 44) in
@@ -6586,7 +6586,7 @@ fn init_evj_pool_4(b:int) -> int =
   let w23 = wr64(b, 328632, 7365416614821705828) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_5(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_5(b:int) -> int =
   let w0 = wr64(b, 328640, 7076898162278031922) in
   let w1 = wr64(b, 328648, 4122027539569074483) in
   let w2 = wr64(b, 328656, 7004846963516716342) in
@@ -6613,7 +6613,7 @@ fn init_evj_pool_5(b:int) -> int =
   let w23 = wr64(b, 328824, 7165064418548872818) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_6(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_6(b:int) -> int =
   let w0 = wr64(b, 328832, 7956003940567379041) in
   let w1 = wr64(b, 328840, 8295744237529621861) in
   let w2 = wr64(b, 328848, 7431066294489605993) in
@@ -6640,7 +6640,7 @@ fn init_evj_pool_6(b:int) -> int =
   let w23 = wr64(b, 329016, 7147042615700172147) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_7(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_7(b:int) -> int =
   let w0 = wr64(b, 329024, 8751735899025141103) in
   let w1 = wr64(b, 329032, 3270005229758144813) in
   let w2 = wr64(b, 329040, 2459000624606490998) in
@@ -6667,7 +6667,7 @@ fn init_evj_pool_7(b:int) -> int =
   let w23 = wr64(b, 329208, 8007998409399893371) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_8(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_8(b:int) -> int =
   let w0 = wr64(b, 329216, 2322206441176524390) in
   let w1 = wr64(b, 329224, 7309942666547571760) in
   let w2 = wr64(b, 329232, 2479071518993768813) in
@@ -6694,7 +6694,7 @@ fn init_evj_pool_8(b:int) -> int =
   let w23 = wr64(b, 329400, 8079585753440463987) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_9(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_9(b:int) -> int =
   let w0 = wr64(b, 329408, 2334675641786396530) in
   let w1 = wr64(b, 329416, 2338340601787213156) in
   let w2 = wr64(b, 329424, 7017293680773984879) in
@@ -6721,7 +6721,7 @@ fn init_evj_pool_9(b:int) -> int =
   let w23 = wr64(b, 329592, 9071118810835315) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_10(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_10(b:int) -> int =
   let w0 = wr64(b, 329600, 8390052320731204140) in
   let w1 = wr64(b, 329608, 733013754326969441) in
   let w2 = wr64(b, 329616, 7955973201436221472) in
@@ -6748,7 +6748,7 @@ fn init_evj_pool_10(b:int) -> int =
   let w23 = wr64(b, 329784, 2318354852128318819) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_11(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_11(b:int) -> int =
   let w0 = wr64(b, 329792, 8030029676445724257) in
   let w1 = wr64(b, 329800, 7018135580217537650) in
   let w2 = wr64(b, 329808, 8389754676365653363) in
@@ -6775,7 +6775,7 @@ fn init_evj_pool_11(b:int) -> int =
   let w23 = wr64(b, 329976, 5629550607522031988) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_12(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_12(b:int) -> int =
   let w0 = wr64(b, 329984, 8603398620390236271) in
   let w1 = wr64(b, 329992, 7598539525067465760) in
   let w2 = wr64(b, 330000, 2338053341641140596) in
@@ -6802,7 +6802,7 @@ fn init_evj_pool_12(b:int) -> int =
   let w23 = wr64(b, 330168, 2466321577946466404) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_13(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_13(b:int) -> int =
   let w0 = wr64(b, 330176, 0) in
   let w1 = wr64(b, 330184, 8316308364994948130) in
   let w2 = wr64(b, 330192, 249685765993) in
@@ -6829,7 +6829,7 @@ fn init_evj_pool_13(b:int) -> int =
   let w23 = wr64(b, 330360, 687394) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_14(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_14(b:int) -> int =
   let w0 = wr64(b, 330368, 7020378893159965307) in
   let w1 = wr64(b, 330376, 8026308934579141154) in
   let w2 = wr64(b, 330384, 7815838198360139108) in
@@ -6856,7 +6856,7 @@ fn init_evj_pool_14(b:int) -> int =
   let w23 = wr64(b, 330552, 29806) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool_15(b:int) -> int =
+fn w30_pkg_work_4_init_evj_pool_15(b:int) -> int =
   let w0 = wr64(b, 330560, 28559206348186223) in
   let w1 = wr64(b, 330568, 128017497353833) in
   let w2 = wr64(b, 330576, 131277444769138) in
@@ -6866,23 +6866,23 @@ fn init_evj_pool_15(b:int) -> int =
   let w6 = wr64(b, 330608, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) != 999999999 ? b : b;
 effect(mmap)
-fn init_evj_pool(b:int) -> int =
-  let p0 = init_evj_pool_0(b) in
-  let p1 = init_evj_pool_1(b) in
-  let p2 = init_evj_pool_2(b) in
-  let p3 = init_evj_pool_3(b) in
-  let p4 = init_evj_pool_4(b) in
-  let p5 = init_evj_pool_5(b) in
-  let p6 = init_evj_pool_6(b) in
-  let p7 = init_evj_pool_7(b) in
-  let p8 = init_evj_pool_8(b) in
-  let p9 = init_evj_pool_9(b) in
-  let p10 = init_evj_pool_10(b) in
-  let p11 = init_evj_pool_11(b) in
-  let p12 = init_evj_pool_12(b) in
-  let p13 = init_evj_pool_13(b) in
-  let p14 = init_evj_pool_14(b) in
-  let p15 = init_evj_pool_15(b) in
+fn w30_pkg_work_4_init_evj_pool(b:int) -> int =
+  let p0 = w30_pkg_work_4_init_evj_pool_0(b) in
+  let p1 = w30_pkg_work_4_init_evj_pool_1(b) in
+  let p2 = w30_pkg_work_4_init_evj_pool_2(b) in
+  let p3 = w30_pkg_work_4_init_evj_pool_3(b) in
+  let p4 = w30_pkg_work_4_init_evj_pool_4(b) in
+  let p5 = w30_pkg_work_4_init_evj_pool_5(b) in
+  let p6 = w30_pkg_work_4_init_evj_pool_6(b) in
+  let p7 = w30_pkg_work_4_init_evj_pool_7(b) in
+  let p8 = w30_pkg_work_4_init_evj_pool_8(b) in
+  let p9 = w30_pkg_work_4_init_evj_pool_9(b) in
+  let p10 = w30_pkg_work_4_init_evj_pool_10(b) in
+  let p11 = w30_pkg_work_4_init_evj_pool_11(b) in
+  let p12 = w30_pkg_work_4_init_evj_pool_12(b) in
+  let p13 = w30_pkg_work_4_init_evj_pool_13(b) in
+  let p14 = w30_pkg_work_4_init_evj_pool_14(b) in
+  let p15 = w30_pkg_work_4_init_evj_pool_15(b) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15) != 999999999 ? b : b;
 
 
@@ -6890,25 +6890,25 @@ effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, read, write, fsync, ren
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (
-    let _ip0 = init_pool_0(b) in
-    let _ip1 = init_pool_1(b) in
-    let _is0 = init_stateful_all(b) in
-    let _iev = init_evj_pool(b) in
-    let _iwrk = init_wrk_pool(b) in
-    let _igso = init_gso_pool(b) in
-    let _iprp = init_prp_pool(b) in
-    let _irvc = init_rvc_pool(b) in
-    let _ip2 = init_pool_2(b) in
-    let _ip3 = init_pool_3(b) in
-    let _ip4 = init_pool_4(b) in
-    let _ip5 = init_pool_5(b) in
-    let _ip6 = init_pool_6(b) in
-    let _ip7 = init_pool_7(b) in
-    let _ip8 = init_pool_8(b) in
-    let _ip9 = init_pool_9(b) in
-    let _ip10 = init_pool_10(b) in
-    let _ipe = init_ext_pool(b) in
-    let _ipe2 = init_ext2_pool(b) in
+    let _ip0 = w30_pkg_work_4_init_pool_0(b) in
+    let _ip1 = w30_pkg_work_4_init_pool_1(b) in
+    let _is0 = w30_pkg_work_4_init_stateful_all(b) in
+    let _iev = w30_pkg_work_4_init_evj_pool(b) in
+    let _iwrk = w30_pkg_work_4_init_wrk_pool(b) in
+    let _igso = w30_pkg_work_4_init_gso_pool(b) in
+    let _iprp = w30_pkg_work_4_init_prp_pool(b) in
+    let _irvc = w30_pkg_work_4_init_rvc_pool(b) in
+    let _ip2 = w30_pkg_work_4_init_pool_2(b) in
+    let _ip3 = w30_pkg_work_4_init_pool_3(b) in
+    let _ip4 = w30_pkg_work_4_init_pool_4(b) in
+    let _ip5 = w30_pkg_work_4_init_pool_5(b) in
+    let _ip6 = w30_pkg_work_4_init_pool_6(b) in
+    let _ip7 = w30_pkg_work_4_init_pool_7(b) in
+    let _ip8 = w30_pkg_work_4_init_pool_8(b) in
+    let _ip9 = w30_pkg_work_4_init_pool_9(b) in
+    let _ip10 = w30_pkg_work_4_init_pool_10(b) in
+    let _ipe = w30_pkg_work_4_init_ext_pool(b) in
+    let _ipe2 = w30_pkg_work_4_init_ext2_pool(b) in
     let argc = cli_argc() in
     let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev + _iwrk + _igso + _iprp + _irvc) != 999999999 ? cmd_work(b, argc) : 127 in
     fx_exit(rc)

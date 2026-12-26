@@ -87,7 +87,7 @@ fn w22_gs_run_policy_bf7201_init_strings(b:int) -> int =
 
 fn bench_ok(n:int) -> int = (n >= 1 && n <= 1000000) ? 1 : 0;
 
-fn run_selftest() -> int =
+fn w30_run_policy_5_run_selftest() -> int =
   (bench_ok(1) == 1 ? 1 : 0) +
   (bench_ok(10) == 1 ? 1 : 0) +
   (bench_ok(100) == 1 ? 1 : 0) +
@@ -128,7 +128,7 @@ effect(write, mmap)
 fn w22_gs_run_policy_bf7201_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2) : (
     w22_gs_run_policy_bf7201_eq_arg(b, 1, 4288) == 1
-      ? (run_selftest() == 14 ? w22_gs_run_policy_bf7201_emit_str(b, 4096, 43, 0) : 1)
+      ? (w30_run_policy_5_run_selftest() == 14 ? w22_gs_run_policy_bf7201_emit_str(b, 4096, 43, 0) : 1)
       : (w22_gs_run_policy_bf7201_eq_arg(b, 1, 4304) == 1 && ac == 3
         ? (is_run_flag(b) == 1 ? w22_gs_run_policy_bf7201_emit_str(b, 4144, 3, 0) : w22_gs_run_policy_bf7201_emit_str(b, 4160, 17, 2))
         : (w22_gs_run_policy_bf7201_eq_arg(b, 1, 4320) == 1 && ac == 3

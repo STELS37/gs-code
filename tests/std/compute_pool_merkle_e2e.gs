@@ -5,36 +5,36 @@ import "std/arena.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_valid_op(op_type: int) -> int =
+fn w30_compute_po_6_kvc_valid_op(op_type: int) -> int =
   ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
 /// KV write-ahead log (WAL) core: kvc check crc and seq. params: (expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
+fn w30_compute_po_6_kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
   ((expected_crc == 0) || (actual_crc == 0) || (expected_crc != actual_crc)) ? 505 :
   ((prev_seq < 0) || (next_seq <= prev_seq)) ? 508 : 0;
 /// KV write-ahead log (WAL) core: kvc check frame bounds. params: (op_type: int, key_len: int, val_len: int, avail_bytes: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
-  (kvc_valid_op(op_type) == 0) ? 503 :
+fn w30_compute_po_6_kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
+  (w30_compute_po_6_kvc_valid_op(op_type) == 0) ? 503 :
   ((key_len <= 0) || (key_len > 4096)) ? 504 :
   ((val_len < 0) || (val_len > 16777216)) ? 504 :
   (((op_type == 1) || (op_type == 3)) && (val_len != 0)) ? 504 :
   (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
 /// KV write-ahead log (WAL) core: kvc check frame header. params: (magic: int, version: int, op_type: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
-  (magic != kvc_magic()) ? 501 :
+fn w30_compute_po_6_kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
+  (magic != w30_compute_po_6_kvc_magic()) ? 501 :
   (version != 1) ? 502 :
-  (kvc_valid_op(op_type) == 0) ? 503 :
+  (w30_compute_po_6_kvc_valid_op(op_type) == 0) ? 503 :
   (flags != 0) ? 503 : 0;
 /// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
-  let e1 = kvc_check_frame_header(magic, version, op_type, flags) in
+fn w30_compute_po_6_std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
+  let e1 = w30_compute_po_6_kvc_check_frame_header(magic, version, op_type, flags) in
   e1 != 0 ? e1 :
-  let e2 = kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
+  let e2 = w30_compute_po_6_kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
   e2 != 0 ? e2 :
-  kvc_check_crc_and_seq(expected_crc, actual_crc, prev_seq, next_seq);
+  w30_compute_po_6_kvc_check_crc_and_seq(expected_crc, actual_crc, prev_seq, next_seq);
 /// KV write-ahead log (WAL) core: kvc magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn kvc_magic() -> int = 1196641110;
+fn w30_compute_po_6_kvc_magic() -> int = 1196641110;
 /// [bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
-fn u32(x:int) -> int = x & 4294967295;
+fn w30_compute_po_6_u32(x:int) -> int = x & 4294967295;
 // === End inlined leaf helpers ===
 
 
@@ -132,7 +132,7 @@ fn cpm_wal_append(wal:int, off:int, seq:int, prev_root:int, task_hash:int, worke
   let _p3 = k_put_u32_le(r, 40, delta_hash) in
   let _p4 = k_put_u32_le(r, 44, mac) in
   let crc = cpm_fnv_keyed(r, 28, 20, 0, fctx) in
-  let _h0 = k_put_u32_le(r, 0, kvc_magic()) in
+  let _h0 = k_put_u32_le(r, 0, w30_compute_po_6_kvc_magic()) in
   let _h1 = k_put_u32_le(r, 4, 1) in
   let _h2 = k_put_u32_le(r, 8, 2) in
   let _h3 = k_put_u32_le(r, 12, seq) in
@@ -154,7 +154,7 @@ fn cpm_wal_verify_one(wal:int, off:int, file_sz:int, prev_seq:int, fctx:int) -> 
   let vlen = k_get_u32_le(r, 20) in
   let stored = k_get_u32_le(r, 24) in
   let actual = (klen == 12 && vlen == 8) ? cpm_fnv_keyed(r, 28, 20, 0, fctx) : 0 in
-  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4, stored, actual, prev_seq, seq);
+  w30_compute_po_6_std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4, stored, actual, prev_seq, seq);
 
 // Replay ctx: +0=wal(u64), +8=sz(u32), +12=off(u32), +16=prev_seq(u32), +20=halted(u32), +24=last_rc(u32), +28=root(u32), +32=fctx(u64)
 effect(mmap)

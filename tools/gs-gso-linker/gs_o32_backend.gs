@@ -61,13 +61,13 @@ fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
     (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
 effect(mmap)
-fn cstrlen_step(acc:int, i:int, b:int) -> int =
+fn w30_o32_backen_12_cstrlen_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (gb(b, bslice_get_u64_le(b, 0) + i) == 0 ? i : acc);
 
 effect(mmap)
-fn cstrlen(b:int, off:int, maxn:int) -> int =
+fn w30_o32_backen_12_cstrlen(b:int, off:int, maxn:int) -> int =
   let _p = bslice_put_u64_le(b, 0, off) in
-  let r = _p != 999999999 ? iterate(cstrlen_step, maxn, -1, b) : -1 in
+  let r = _p != 999999999 ? iterate(w30_o32_backen_12_cstrlen_step, maxn, -1, b) : -1 in
   r < 0 ? maxn : r;
 
 effect(mmap)
@@ -157,13 +157,13 @@ fn emit_b6(b:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int = emit_
 effect(mmap)
 fn is_space(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 effect(mmap)
-fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+fn w30_o32_backen_12_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 effect(mmap)
 fn w22_gs_o32_backend_3631be_is_ident_start(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 effect(mmap)
 fn is_ident_cont(c:int) -> int =
-  (w22_gs_o32_backend_3631be_is_ident_start(c) == 1 || is_digit(c) == 1) ? 1 : 0;
+  (w22_gs_o32_backend_3631be_is_ident_start(c) == 1 || w30_o32_backen_12_is_digit(c) == 1) ? 1 : 0;
 
 effect(mmap)
 fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
@@ -292,7 +292,7 @@ effect(mmap)
 fn scan_num_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
-  (p < lim && is_digit(gb(b, 2621440 + p)) == 1) ? (
+  (p < lim && w30_o32_backen_12_is_digit(gb(b, 2621440 + p)) == 1) ? (
     let v = bslice_get_u64_le(b, 224) * 10 + (gb(b, 2621440 + p) - 48) in
     sq(b, bslice_put_u64_le(b, 64, p + 1) + bslice_put_u64_le(b, 224, v))
   ) : b;
@@ -1537,9 +1537,9 @@ fn compile_expr_step(b:int, i:int) -> int =
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
       let c = gb(b, 2621440 + p1) in
       let c1 = (p1 + 1 < lim) ? gb(b, 2621440 + p1 + 1) : 0 in
-      is_digit(c) == 1 ? (
+      w30_o32_backen_12_is_digit(c) == 1 ? (
         let is_hex = (c == 48 && (c1 == 120 || c1 == 88)) ? 1 : 0 in
-        let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || is_digit(c1) == 0)) ? 1 : 0 in
+        let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || w30_o32_backen_12_is_digit(c1) == 0)) ? 1 : 0 in
         let b1 = is_1dig == 1 ? sq(b, bslice_put_u64_le(b, 64, p1 + 1) + bslice_put_u64_le(b, 224, c - 48)) : (
           is_hex == 1 ? (
             let _h0 = iterate(scan_hex_step, 8, sq(b, bslice_put_u64_le(b, 64, p1 + 2) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
@@ -1550,15 +1550,15 @@ fn compile_expr_step(b:int, i:int) -> int =
             let d1 = c1 - 48 in
             let v2 = d0 * 10 + d1 in
             let p2 = p1 + 2 in
-            (p2 >= lim || is_digit(gb(b, 2621440 + p2)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p2) + bslice_put_u64_le(b, 224, v2)) : (
+            (p2 >= lim || w30_o32_backen_12_is_digit(gb(b, 2621440 + p2)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p2) + bslice_put_u64_le(b, 224, v2)) : (
               let c2 = gb(b, 2621440 + p2) in
               let v3 = v2 * 10 + (c2 - 48) in
               let p3 = p2 + 1 in
-              (p3 >= lim || is_digit(gb(b, 2621440 + p3)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p3) + bslice_put_u64_le(b, 224, v3)) : (
+              (p3 >= lim || w30_o32_backen_12_is_digit(gb(b, 2621440 + p3)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p3) + bslice_put_u64_le(b, 224, v3)) : (
                 let c3 = gb(b, 2621440 + p3) in
                 let v4 = v3 * 10 + (c3 - 48) in
                 let p4 = p3 + 1 in
-                (p4 >= lim || is_digit(gb(b, 2621440 + p4)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p4) + bslice_put_u64_le(b, 224, v4)) : (
+                (p4 >= lim || w30_o32_backen_12_is_digit(gb(b, 2621440 + p4)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p4) + bslice_put_u64_le(b, 224, v4)) : (
                   let _n0 = sq(b, bslice_put_u64_le(b, 64, p4) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, v4)) in
                   iterate(scan_num_step, 16, _n0)
                 )
@@ -2205,7 +2205,7 @@ fn load_mod_step(b:int, i:int) -> int =
   let err = bslice_get_u64_le(b, 72) in
   err != 0 ? b : (
     let b1 = w22_gs_o32_backend_3631be_copy_argv_z(b, 3 + i, 5632, 480) in
-    let plen = cstrlen(b1, 5632, 480) in
+    let plen = w30_o32_backen_12_cstrlen(b1, 5632, 480) in
     let b1r0 = i == 0 ? imp_seed_root(b1, plen) : b1 in
     let b1r = i == 0 ? imp_save_entry_dir(b1r0) : b1r0 in
     let mh = imp_hash_mod_buf(b1r, 5632, plen) in
@@ -2491,7 +2491,7 @@ fn imp_dir_scan_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn imp_save_entry_dir(b:int) -> int =
-  let plen = cstrlen(b, 5632, 480) in
+  let plen = w30_o32_backen_12_cstrlen(b, 5632, 480) in
   let b0 = b_wr64(b, 3803504, 0) in
   let b1 = plen > 0 ? iterate(imp_dir_scan_step, plen, b0) : b0 in
   let dlen = bslice_get_u64_le(b1, 3803504) in
@@ -2583,7 +2583,7 @@ effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let t0 = w22_gs_o32_backend_3631be_now_us(b) in
   let b0 = b_wr64(b, 160, t0) in
-  let cdir_len = cstrlen(b0, 4096, 480) in
+  let cdir_len = w30_o32_backen_12_cstrlen(b0, 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _sc =
