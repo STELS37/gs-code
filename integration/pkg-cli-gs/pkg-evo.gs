@@ -1,7 +1,5 @@
 // Consolidated domain module: integration/pkg-cli-gs/pkg-evo.gs
-// Members: integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p04.gs, integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p05.gs, integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p06.gs
 
-// === begin integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p04.gs ===
   let w28 = wr64(b, 169440, 2323415882726518388) in
   let w29 = wr64(b, 169448, 8967640425736467260) in
   let w30 = wr64(b, 169456, 7161141683166734435) in
@@ -1084,9 +1082,7 @@ fn init_stateful_pool_4(b:int) -> int =
   let w20 = wr64(b, 200928, 2334386829831008114) in
   let w21 = wr64(b, 200936, 7953674066775469932) in
   let w22 = wr64(b, 200944, 8390891584407281764) in
-// === end integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p04.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p05.gs ===
   let w23 = wr64(b, 200952, 7306080452725466213) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
@@ -2267,9 +2263,7 @@ fn evj_cmd_get(b:int, argc:int, scan_rc:int) -> int =
                   put_ecstr(b, 152576) + put_e(b, 172368, 3) in
           e != 999999999 ? 1 : 1
         ) : (
-// === end integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p05.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p06.gs ===
           put_s(b, 344064, rd64(z1, 342160)) != 999999999 ? 0 : 1
         )
       )
@@ -2437,5 +2431,4 @@ fn main() -> int =
     let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev) != 999999999 ? cmd_evolution(b, argc) : 127 in
     fx_exit(rc)
   );
-// === end integration/pkg-cli-gs/pkg-evo-parts/gs_pkg_evolution_p06.gs ===
 

@@ -1,4 +1,3 @@
-// --- merged from integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs ---
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
 
 effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
@@ -1331,7 +1330,6 @@ fn init_ext_pool_3(b:int) -> int =
   let w13 = wr64(b, 164712, 2340781492167405428) in
   let w14 = wr64(b, 164720, 7146479742956626286) in
 
-// --- merged from integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs ---
   let w15 = wr64(b, 164728, 2334385722887663215) in
   let w16 = wr64(b, 164736, 3271150899650719292) in
   let w17 = wr64(b, 164744, 8245937412991248740) in
@@ -2382,7 +2380,6 @@ fn init_ext2_pool_1(b:int) -> int =
   let w30 = wr64(b, 172528, 8314330047391489384) in
   let w31 = wr64(b, 172536, 7309971255014617701) in
 
-// --- merged from integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p03.gs ---
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
@@ -3484,7 +3481,6 @@ fn init_stateful_pool_16(b:int) -> int =
 effect(mmap)
 fn init_stateful_pool_17(b:int) -> int =
 
-// --- merged from integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p04.gs ---
   let w0 = wr64(b, 203264, 2952335894860867) in
   (w0) != 999999999 ? b : b;
 
@@ -4661,7 +4657,6 @@ effect(mmap)
 fn init_evj_pool_12(b:int) -> int =
   let w0 = wr64(b, 329984, 8603398620390236271) in
 
-// --- merged from integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p05.gs ---
   let w1 = wr64(b, 329992, 7598539525067465760) in
   let w2 = wr64(b, 330000, 2338053341641140596) in
   let w3 = wr64(b, 330008, 7598543892949132656) in

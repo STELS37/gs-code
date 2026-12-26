@@ -1,5 +1,4 @@
 // gs_symstore_cas.gs — unified pure-GS zero-libc content-addressed symbol store.
-// Merged from tools/gs-symbol-store/cas-parts/*.gs (byte-exact ELF parity with 4925d230).
 
 // === 01_mem_io_sha_paths.gs ===
 // Pure-GS zero-libc replacement for tools/gs-symbol-store/gs_symstore_cas.c

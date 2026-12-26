@@ -1,7 +1,5 @@
 // Consolidated domain module: integration/pkg-cli-gs/pkg-work.gs
-// Members: integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p01.gs, integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p02.gs, integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p03.gs, integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p04.gs, integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p05.gs, integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p06.gs, integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p07.gs
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p01.gs ===
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
 
 effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
@@ -612,9 +610,7 @@ fn s256_rnd4(c:int) -> int =
   let a0 = (t0 + ((((((h0 >> 2) | (h0 << 30)) & 4294967295) ^ (((h0 >> 13) | (h0 << 19)) & 4294967295) ^ (((h0 >> 22) | (h0 << 10)) & 4294967295)) + ((h0 & h1) ^ (h0 & h2) ^ (h1 & h2))) & 4294967295)) & 4294967295 in
   let t1 = (h6 + ((((e0 >> 6) | (e0 << 26)) & 4294967295) ^ (((e0 >> 11) | (e0 << 21)) & 4294967295) ^ (((e0 >> 25) | (e0 << 7)) & 4294967295)) + ((e0 & h4) ^ ((4294967295 - e0) & h5)) + 773529912 + s256_get_u32(c, 772)) & 4294967295 in
   let e1 = (h2 + t1) & 4294967295 in
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p01.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p02.gs ===
   let a1 = (t1 + ((((((a0 >> 2) | (a0 << 30)) & 4294967295) ^ (((a0 >> 13) | (a0 << 19)) & 4294967295) ^ (((a0 >> 22) | (a0 << 10)) & 4294967295)) + ((a0 & h0) ^ (a0 & h1) ^ (h0 & h1))) & 4294967295)) & 4294967295 in
   let t2 = (h5 + ((((e1 >> 6) | (e1 << 26)) & 4294967295) ^ (((e1 >> 11) | (e1 << 21)) & 4294967295) ^ (((e1 >> 25) | (e1 << 7)) & 4294967295)) + ((e1 & e0) ^ ((4294967295 - e1) & h4)) + 1294757372 + s256_get_u32(c, 776)) & 4294967295 in
   let e2 = (h1 + t2) & 4294967295 in
@@ -1754,9 +1750,7 @@ fn init_pool_2(b:int) -> int =
   let w12 = wr64(b, 160608, 3473169422622992416) in
   let w13 = wr64(b, 160616, 3539956258296575805) in
   let w14 = wr64(b, 160624, 8375065830847230003) in
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p02.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p03.gs ===
   let w15 = wr64(b, 160632, 8103229620552495973) in
   let w16 = wr64(b, 160640, 2340014084472534586) in
   let w17 = wr64(b, 160648, 8315171517136730213) in
@@ -2800,9 +2794,7 @@ fn init_ext_pool_21(b:int) -> int =
   let w25 = wr64(b, 169416, 4332590859027315055) in
   let w26 = wr64(b, 169424, 8245937412991248740) in
   let w27 = wr64(b, 169432, 8319681730187378297) in
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p03.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p04.gs ===
   let w28 = wr64(b, 169440, 2323415882726518388) in
   let w29 = wr64(b, 169448, 8967640425736467260) in
   let w30 = wr64(b, 169456, 7161141683166734435) in
@@ -3880,9 +3872,7 @@ fn init_stateful_pool_6(b:int) -> int =
   let w9 = wr64(b, 201224, 7599372962107498506) in
   let w10 = wr64(b, 201232, 3467835632631376243) in
   let w11 = wr64(b, 201240, 8390052320731204140) in
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p04.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p05.gs ===
   let w12 = wr64(b, 201248, 733013754326969441) in
   let w13 = wr64(b, 201256, 7955973201436221472) in
   let w14 = wr64(b, 201264, 733098807129678436) in
@@ -5236,9 +5226,7 @@ fn step_gso_scan_meta(b:int, i:int) -> int =
               ) : (
                 // Check "recordHash" at depth 1
                 (dep == 1 && p + 12 <= ln && gso_eq(b, base + p, 428448, 12) == 1) ? (
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p05.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p06.gs ===
                   let ok = gso_try_hex64_val(b, base, ln, p + 12, rd64(b, 515224)) in
                   let z0 = ok == 1 ? wr64(b, 515176, 1) : b in
                   wr64(z0, 515136, p + 12)
@@ -6582,9 +6570,7 @@ fn init_evj_pool_4(b:int) -> int =
   let w8 = wr64(b, 328512, 2322206385492291177) in
   let w9 = wr64(b, 328520, 7309942666547571760) in
   let w10 = wr64(b, 328528, 4189032028197579126) in
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p06.gs ===
 
-// === begin integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p07.gs ===
   let w11 = wr64(b, 328536, 32) in
   let w12 = wr64(b, 328544, 687370) in
   let w13 = wr64(b, 328552, 7521982393043913339) in
@@ -6927,5 +6913,4 @@ fn main() -> int =
     let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev + _iwrk + _igso + _iprp + _irvc) != 999999999 ? cmd_work(b, argc) : 127 in
     fx_exit(rc)
   );
-// === end integration/pkg-cli-gs/pkg-work-parts/gs_pkg_work_p07.gs ===
 
