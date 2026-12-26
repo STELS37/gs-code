@@ -29,13 +29,13 @@ fn check_hdr_bytes(s:ints) -> ints =
   let b9 = r(s, 73) in
   let b10 = r(s, 74) in
   let okb = is_valid_byte(b0) & is_valid_byte(b1) & is_valid_byte(b2) & is_valid_byte(b3) & is_valid_byte(b4) & is_valid_byte(b5) & is_valid_byte(b6) & is_valid_byte(b7) & is_valid_byte(b8) & is_valid_byte(b9) & is_valid_byte(b10) in
-  w(s, 270, okb);
+  w(s, 23, okb);
 
 fn validate_hp48(s:ints) -> ints =
   let buf_len = r(s, 1) in
   let decl_len = r(s, 2) in
   let s1 = check_hdr_bytes(s) in
-  let okb = r(s1, 270) in
+  let okb = r(s1, 23) in
   let b0 = r(s1, 64) in
   let b1 = r(s1, 65) in
   let b2 = r(s1, 66) in
@@ -57,21 +57,21 @@ fn validate_hp48(s:ints) -> ints =
   let decl_ok = decl_len == 0 ? 1 : ((decl_len >= 3 && decl_len <= 65536 && (8 + decl_len) <= buf_len) ? 1 : 0) in
   let err = len_ok == 0 ? 1 : (okb == 0 ? 6 : (mag_ok == 0 ? 2 : (rev_ok == 0 ? 3 : (prol_ok == 0 ? 4 : (decl_ok == 0 ? 5 : 0))))) in
   let ok = err == 0 ? 1 : 0 in
-  let s2 = w(s1, 256, ok) in
-  let s3 = w(s2, 257, err) in
-  let s4 = w(s3, 258, prol) in
-  let s5 = w(s4, 259, hp_ver) in
-  w(s5, 260, b7);
+  let s2 = w(s1, 16, ok) in
+  let s3 = w(s2, 17, err) in
+  let s4 = w(s3, 18, prol) in
+  let s5 = w(s4, 19, hp_ver) in
+  w(s5, 20, b7);
 
 fn log_test(s:ints, exp_ok:int, exp_err:int) -> ints =
   let s1 = validate_hp48(s) in
-  let got_ok = r(s1, 256) in
-  let got_err = r(s1, 257) in
+  let got_ok = r(s1, 16) in
+  let got_err = r(s1, 17) in
   let pass_flag = (got_ok == exp_ok && got_err == exp_err) ? 1 : 0 in
-  let pc = r(s1, 261) + pass_flag in
-  let tc = r(s1, 262) + 1 in
-  let s2 = w(s1, 261, pc) in
-  w(s2, 262, tc);
+  let pc = r(s1, 21) + pass_flag in
+  let tc = r(s1, 22) + 1 in
+  let s2 = w(s1, 21, pc) in
+  w(s2, 22, tc);
 
 fn test_00_pos_48A_sysbin(s:ints) -> ints =
   let s_l = w(s, 1, 16) in
@@ -822,8 +822,8 @@ fn test_43_neg_decl_neg(s:ints) -> ints =
   log_test(sb11, 0, 5);
 
 fn run_selftest(s:ints) -> ints =
-  let sa = w(s, 261, 0) in
-  let s0 = w(sa, 262, 0) in
+  let sa = w(s, 21, 0) in
+  let s0 = w(sa, 22, 0) in
   let t00 = test_00_pos_48A_sysbin(s0) in
   let t01 = test_01_pos_48B_real(t00) in
   let t02 = test_02_pos_48C_complex(t01) in
@@ -868,8 +868,8 @@ fn run_selftest(s:ints) -> ints =
   let t41 = test_41_neg_decl_2(t40) in
   let t42 = test_42_neg_decl_oob(t41) in
   let t43 = test_43_neg_decl_neg(t42) in
-  let pc = r(t43, 261) in
-  let tc = r(t43, 262) in
+  let pc = r(t43, 21) in
+  let tc = r(t43, 22) in
   let all_ok = (pc == tc && tc == 44) ? 1 : 0 in
   let ecode = all_ok == 1 ? 0 : 9 in
   let r0 = w(t43, 0, 1213215800) in
@@ -891,11 +891,11 @@ fn run_selftest(s:ints) -> ints =
 
 fn run_verify(s:ints) -> ints =
   let s1 = validate_hp48(s) in
-  let ok = r(s1, 256) in
-  let err = r(s1, 257) in
-  let prol = r(s1, 258) in
-  let hv = r(s1, 259) in
-  let rb = r(s1, 260) in
+  let ok = r(s1, 16) in
+  let err = r(s1, 17) in
+  let prol = r(s1, 18) in
+  let hv = r(s1, 19) in
+  let rb = r(s1, 20) in
   let r0 = w(s1, 0, 1213215800) in
   let r1 = w(r0, 1, ok) in
   let r2 = w(r1, 2, err) in
