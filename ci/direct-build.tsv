@@ -236,3 +236,5 @@
 .gs-cache/cas/gmc.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_gmc.gs	.gs-cache/cas/gmc.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_mcp_stdio.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_stdio.gs	.gs-cache/cas/gs_mcp_stdio.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_symstore_dag.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_dag.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gsd_sock_ci_gate.elf	net-test	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sock_ci_gate.gs	.gs-cache/cas/gsd_sock_ci_gate.elf
+.gs-cache/cas/gs_launcher_p2.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/runtime/gs_launcher_p2.gs	.gs-cache/cas/gs_launcher_p2.elf
