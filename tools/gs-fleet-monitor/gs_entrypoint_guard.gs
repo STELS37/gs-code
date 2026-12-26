@@ -920,8 +920,18 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
   let z = eg_put_cmdlit(cmdlit) + eg_put_selftest(stlit) + eg_put_checkflag(cflit) +
           eg_put_p1(p1) + eg_put_p2(p2) + eg_put_p3(p3) + eg_put_t_witness(tw) + eg_put_t_proxy(tp) in
   let argc = cli_argc() in
+  let hlit = mem + 1312 in
+  let shlit = mem + 1328 in
+  let zhl = eg_sb(hlit, 0, 45) + eg_sb(hlit, 1, 45) + eg_sb(hlit, 2, 104) + eg_sb(hlit, 3, 101) +
+            eg_sb(hlit, 4, 108) + eg_sb(hlit, 5, 112) + eg_sb(hlit, 6, 0) +
+            eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
+  let is_help = (argc == 2 && (eg_streq_n(cli_argv_ptr(1), hlit, 6, sc) == 1 || eg_streq_n(cli_argv_ptr(1), shlit, 2, sc) == 1)) ? 1 : 0 in
+  is_help == 1 ? (
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--help]\n", 142) in
+    sys_exit(wh == 142 ? 0 : 1 + ((z + zhl) & 0))
+  ) : (
   let is_st = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), stlit, 10, sc) : 0 in
-  is_st == 1 ? eg_selftest(mem) : (
+  is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
     let pcrontab = mem + 736 in
     let prcron = mem + 768 in
@@ -940,9 +950,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
     let vslit = mem + 1280 in
     let zvsl = eg_put_str_vs(vslit) in
     let is_vs = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), vslit, 16, sc) : 0 in
-    is_vs == 1 ? eg_verify_status(mem) + ((zvsl + zsw + zx) & 0) : (
-    (is_swi == 1 || is_sw == 1) ? eg_sweep(mem, is_swi) + ((zvsl + zsw + zx) & 0) : (
-    let is_se = argc >= 4 ? eg_streq_n(cli_argv_ptr(1), selit, 10, sc) : 0 in
+    is_vs == 1 ? (argc == 2 ? eg_verify_status(mem) + ((zvsl + zsw + zx) & 0) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
+    (is_swi == 1 || is_sw == 1) ? (argc == 2 ? eg_sweep(mem, is_swi) + ((zvsl + zsw + zx) & 0) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
+    let is_se = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), selit, 10, sc) : 0 in
+    is_se == 1 && argc != 4 ? (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0))) : (
     is_se == 1 ? (
       let elfp = cli_argv_ptr(2) in
       let tgt = cli_argv_ptr(3) in
@@ -959,7 +970,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
       let w = hit == 1 ? sys_write(1, "PROTECTED_ENTRYPOINT=1\n", 23) : sys_write(1, "PROTECTED_ENTRYPOINT=0\n", 23) in
       sys_exit(hit == 1 ? 78 : (w == 23 ? 0 : 1 + ((z + zx) & 0)))
     ) : (
-    let is_cf = argc >= 3 ? eg_streq_n(cli_argv_ptr(1), cflit, 17, sc) : 0 in
+    let is_cf = argc >= 2 ? eg_streq_n(cli_argv_ptr(1), cflit, 17, sc) : 0 in
+    is_cf == 1 && argc != 3 ? (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0))) : (
     is_cf == 1 ? (
       let tgt = cli_argv_ptr(2) in
       let tlen = eg_cstr_len(tgt, 200) in
@@ -976,6 +988,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
       let prot = (h1 != 0 || h2 != 0 || h3 != 0 || hc1 != 0 || hc2 != 0 || hcd != 0 || huv != 0) ? 1 : 0 in
       let w = prot == 1 ? sys_write(1, "PROTECTED_ENTRYPOINT=1\n", 23) : sys_write(1, "PROTECTED_ENTRYPOINT=0\n", 23) in
       sys_exit(prot == 1 ? 78 : (w == 23 ? 0 : 1 + ((z + zx + zd) & 0)))
+    ) : argc >= 2 ? (
+      let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in
+      sys_exit(2 + ((we + z + zx + zsw + zvsl + zhl) & 0))
     ) : (
       let hw1 = eg_scan_file(p1, buf, tw, 35, cmdlit, cfg, sc, lcfg) in
       let hw3 = eg_scan_file(p3, buf, tw, 35, cmdlit, cfg, sc, lcfg) in
@@ -990,4 +1005,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, exit_group) f
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    )))));
+    ))))))));

@@ -2090,7 +2090,7 @@ effect(mmap, openat, read, write, close, exit) fn main() -> int =
                    gb(b1, 2566) == 103 && gb(b1, 2567) == 114 && gb(b1, 2568) == 97 &&
                    gb(b1, 2569) == 112 && gb(b1, 2570) == 104 && gb(b1, 2571) == 0) ? 1 : 0 in
       is_bg == 1 ? (
-        argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower build-graph <in.gss> <cache_dir> [--pqc] [--json]\n", 75))) : (
+        argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower build-graph <in.gss> <cache_dir> [--pqc] [--json]\n", 74))) : (
           let b2 = copy_argv_z(b1, 2, 4096, 480) in
           let b3 = copy_argv_z(b2, 3, 882200, 250) in
           let dlen = bg_cstr_len(b3) in
