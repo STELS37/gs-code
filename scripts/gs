@@ -27,7 +27,7 @@ Commands:
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
-  init         Scaffold a pure-GS zero-libc project (scripts/pure-gs/gs_init.elf)
+  init         Scaffold a pure-GS zero-libc project (pure-GS scripts/pure-gs/gs_init.gs)
   build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
   run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via scripts/gs-run.sh
   new          Scaffold pure-GS template (<test|script|kit-test|kit-script|tool> <name>)
@@ -38,8 +38,8 @@ Commands:
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (--selftest, lazy .gs-cache/cas/gs_mcp_stdio.elf)
   query        Extract one symbol + direct dep signatures from .gs file (pure-GS scripts/pure-gs/gs_impact.gs)
   patch        Atomically patch one symbol in .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
-  cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs_cap.elf)
-  arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs_arena.elf)
+  cap          Capability manifest verify, static effect check & scoped token CLI (pure-GS tools/gs-cap-runtime/gs_cap.gs)
+  arena        Agentic Arena 30-task benchmark & evolution regression gate (pure-GS tools/gs-arena/gs_arena.gs)
   dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
   anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
   record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/pure-gs/gs_record_lower_cli.elf)
@@ -56,9 +56,9 @@ Commands:
   pins-list    List consumer pin-set entries via native gs-seed (0 Python)
   pins-prune   Prune unpinned CAS entries via native gs-seed (0 Python)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (pure-GS scripts/pure-gs/gs_impact.gs)
-  replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
-  effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
-  effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (scripts/pure-gs/gs_effect_bpf_cli.elf --emit-bpf)
+  replay       Deterministic execution trace replay verifier (pure-GS scripts/pure-gs/gs_replay_cli.gs)
+  effect-check Static call-graph effect(...) verification (pure-GS scripts/pure-gs/gs_effect_bpf.gs --check)
+  effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (pure-GS scripts/pure-gs/gs_effect_bpf.gs --emit-bpf-bin)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
   sym-query    Query symbol or global root in 64-shard .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
   sym-patch    Apply atomic symbol patch in 64-shard .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
@@ -859,6 +859,25 @@ ensure_gs_land() {
   fi
 }
 
+ensure_gs_cas_tool() {
+  _ct_name="$1"
+  _ct_src="$2"
+  shift 2
+  _ct_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/.elf"
+  if [ ! -x "$_ct_bin" ] || [ "$_ct_src" -nt "$_ct_bin" ]; then
+    mkdir -p "$(dirname "$_ct_bin")"
+    _ct_tmp="$_ct_bin.tmp.$"
+    env -i PATH="" "$_ct_seed" --det-compile "$_ct_src" "$_ct_tmp" --no-isolate --cli --regions 0 --scalars 0 "$@" >/dev/null || {
+      rm -f "$_ct_tmp"
+      echo "GS_UNIFIED_CLI=FAIL (compile failed: $_ct_src)" >&2
+      exit 1
+    }
+    chmod 755 "$_ct_tmp"
+    mv -f "$_ct_tmp" "$_ct_bin"
+  fi
+}
+
 ensure_gs_sym_impact() {
   _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"
   _simp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
@@ -1244,19 +1263,19 @@ case "$CMD" in
     exec_symstore_dag patch "$@"
     ;;
   cap)
-    exec_target "$ROOT/tools/gs-cap-runtime/gs_cap.elf" "$@"
+    ensure_gs_cas_tool gs_cap "$ROOT/tools/gs-cap-runtime/gs_cap.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   arena)
-    exec_target "$ROOT/tools/gs-arena/gs_arena.elf" "$@"
+    ensure_gs_cas_tool gs_arena "$ROOT/tools/gs-arena/gs_arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   dedup)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_std_dedup_check.elf" "$@"
+    ensure_gs_cas_tool gs_std_dedup_gate_policy "$SCRIPTS_DIR/pure-gs/gs_std_dedup_gate_policy.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
     ;;
   init)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_init.elf" "$@"
+    ensure_gs_cas_tool gs_init "$SCRIPTS_DIR/pure-gs/gs_init.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   build)
     case "${1:-}" in
@@ -1416,13 +1435,13 @@ case "$CMD" in
 
     ;;
   replay)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_replay_cli.elf" "$@"
+    ensure_gs_cas_tool gs_replay_cli "$SCRIPTS_DIR/pure-gs/gs_replay_cli.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   effect-check)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_effect_bpf_cli.elf" --check "$@"
+    ensure_gs_cas_tool gs_effect_bpf "$SCRIPTS_DIR/pure-gs/gs_effect_bpf.gs"; exec env -i PATH="" "$_ct_bin" --check "$@"
     ;;
   effect-bpf)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_effect_bpf_cli.elf" --emit-bpf-bin "$@"
+    ensure_gs_cas_tool gs_effect_bpf "$SCRIPTS_DIR/pure-gs/gs_effect_bpf.gs"; exec env -i PATH="" "$_ct_bin" --emit-bpf-bin "$@"
     ;;
   sym-query)
     exec_symstore_dag query "$@"
