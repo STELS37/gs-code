@@ -13,3 +13,4 @@ selfhost-pure-gs/runtime/*.o
 # Phase 0 moratorium: stop committing derived ELF binaries
 *.elf
 !bootstrap/gs-seed.x86_64.elf
+!bootstrap/stages/*.elf
