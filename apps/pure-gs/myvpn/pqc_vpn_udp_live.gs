@@ -211,9 +211,11 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
     let rx = mem + 512 in
     let rn = sys_read(fd, rx, 96) in
     rn != 96 ? (0 - 20) : (
-      let nc = open_frame(mem, rx, key, 1, last_nc) in
-      nc < 0 ? nc : (
-        let win = uv_win64_advance(rd64(mem, 88), nc - last_nc) in
+      let win0 = rd64(mem, 88) in
+      let nc = open_frame_win(mem, rx, key, 1, last_nc, win0) in
+      nc <= 0 ? nc : (
+        let nhi = nc > last_nc ? nc : last_nc in
+        let win = nc > last_nc ? uv_win64_advance(win0, nc - last_nc) : (win0 | (1 << (last_nc - nc))) in
         let _uw = wr64(mem, 88, win) in
         let ck_rc = uv_ckpt_if_due(mem, nc, win + (_uw & 0)) in
         ck_rc != 0 ? (0 - 40) : (
@@ -221,31 +223,63 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
           let u0 = wr64(rx, 24, pl ^ 165) in
           let us = seal_frame(mem, rx + (u0 & 0), 4, 1, 1, nc, key) in
           let wn = sys_write(fd, rx + (us & 0), 96) in
-          wn == 96 ? nc : (0 - 21)
+          wn == 96 ? nhi : (0 - 21)
         )
       )
     )
   );
 
-// Peer A (parent): send 1000 encrypted DATA frames over real UDP loopback & verify echoed reply
-effect(mmap, net_udp, read, write)
-fn client_pkt_step(ok_cnt:int, i:int, mem:int) -> int =
+// Peer A (parent): 32-in-flight burst pipeline over real UDP loopback with 64-bit sliding anti-replay window
+effect(mmap, net_udp, write)
+fn client_tx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let fd = rd64(mem, 64) in
     let key = rd64(mem, 72) in
+    let i = rd64(mem, 9000) + j in
     let tx = mem + 512 in
-    let rx = mem + 768 in
     let nc = i + 1 in
     let val = 1000000 + i * 7 in
     let u0 = wr64(tx, 24, val) + wr64(tx, 32, i) in
     let us = seal_frame(mem, tx + (u0 & 0), 4, 1, 1, nc, key) in
     let wn = sys_write(fd, tx + (us & 0), 96) in
-    wn != 96 ? (0 - 30) : (
-      let rn = sys_read(fd, rx, 96) in
-      rn != 96 ? (0 - 31) : (
-        let rnc = open_frame(mem, rx, key, 1, nc - 1) in
-        (rnc != nc || rd64(rx, 24) != (val ^ 165)) ? (0 - 32) : (ok_cnt + 1)
+    wn != 96 ? (0 - 30) : (ok_cnt + 1)
+  );
+
+effect(mmap, net_udp, read)
+fn client_rx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
+  ok_cnt < 0 ? ok_cnt : (
+    let fd = rd64(mem, 64) in
+    let key = rd64(mem, 72) in
+    let rx = mem + 768 in
+    let rn = sys_read(fd, rx, 96) in
+    rn != 96 ? (0 - 31) : (
+      let hi = rd64(mem, 9008) in
+      let win = rd64(mem, 9016) in
+      let rnc = open_frame_win(mem, rx, key, 1, hi, win) in
+      rnc <= 0 ? (0 - 32) : (
+        let idx = rnc - 1 in
+        let exp = (1000000 + idx * 7) ^ 165 in
+        (idx < 0 || idx >= 1000 || rd64(rx, 24) != exp) ? (0 - 32) : (
+          let nhi = rnc > hi ? rnc : hi in
+          let nwin = rnc > hi ? (let sh = rnc - hi in (sh >= 64 ? 1 : ((win << sh) | 1))) : (win | (1 << (hi - rnc))) in
+          let _uw = (wr64(mem, 9008, nhi) + wr64(mem, 9016, nwin)) & 0 in
+          ok_cnt + 1 + _uw + (j & 0)
+        )
       )
+    )
+  );
+
+effect(mmap, net_udp, read, write)
+fn client_pkt_step(ok_cnt:int, b:int, mem:int) -> int =
+  ok_cnt < 0 ? ok_cnt : (
+    let base = b * 32 in
+    let rem = 1000 - base in
+    let w = rem >= 32 ? 32 : rem in
+    let _sb = wr64(mem, 9000, base) & 0 in
+    let tx_ok = iterate(client_tx_burst_step, w, 0 + _sb, mem) in
+    tx_ok != w ? tx_ok : (
+      let rx_ok = iterate(client_rx_burst_step, w, 0, mem) in
+      rx_ok != w ? rx_ok : (ok_cnt + rx_ok)
     )
   );
 
@@ -945,7 +979,14 @@ fn uv_run_fd_bridge(mem:int, key1:int, loc_s:int, rem_s:int, path:int, iters:int
   let _si = (wr64(st, 0, 3) + wr64(st, 8, fd) + wr64(st, 16, tx_k) + wr64(st, 24, rx_k) +
              wr64(st, 32, 0) + wr64(st, 40, 0) + wr64(st, 48, 0) +
              wr64(st, 56, 0) + wr64(st, 64, 0) + wr64(st, 72, 0)) & 0 in
-  let _lp = iterate(uv_br_step, iters, _si, mem) in
+  let rdo = mem + 7680 in
+  // "GSPV_FD_BRIDGE_READY\n"
+  let _rh = (sb(rdo,0,71)+sb(rdo,1,83)+sb(rdo,2,80)+sb(rdo,3,86)+sb(rdo,4,95)+
+             sb(rdo,5,70)+sb(rdo,6,68)+sb(rdo,7,95)+sb(rdo,8,66)+sb(rdo,9,82)+
+             sb(rdo,10,73)+sb(rdo,11,68)+sb(rdo,12,71)+sb(rdo,13,69)+sb(rdo,14,95)+
+             sb(rdo,15,82)+sb(rdo,16,69)+sb(rdo,17,65)+sb(rdo,18,68)+sb(rdo,19,89)+sb(rdo,20,10)) & 0 in
+  let _rw = sys_write(1, rdo + _rh, 21) & 0 in
+  let _lp = iterate(uv_br_step, iters, _si + _rw, mem) in
   let _sv = uv_gsck_save_disk(mem, 2, rd64(st, 40), rd64(st, 48), path) in
   let _cl = sys_close(fd) in
   let o = mem + 7680 + ((_lp + _sv + _cl) & 0) in
@@ -1134,7 +1175,8 @@ fn main(unused:int) -> int =
             let uc = sys_close(fd_b) in
             let us = wr64(mem, 64, fd_a) + wr64(mem, 72, key1) in
             let t0 = now_us(mem + 256) in
-            let ok = iterate(client_pkt_step, 1000, 0 + ((uc + us) & 0), mem) in
+            let _ci = (wr64(mem, 9008, 0) + wr64(mem, 9016, 0)) & 0 in
+            let ok = iterate(client_pkt_step, 32, 0 + ((uc + us + _ci) & 0), mem) in
             let t1 = now_us(mem + 272) in
             let ws = mem + 300 in
             let wp = sys_wait4(pid, ws, 0, 0) in
