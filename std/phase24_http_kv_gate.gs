@@ -2651,6 +2651,164 @@ fn c288_done(a:ints) -> ints =
   rec(a, 288, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 3 && he_rd(a, 7926) == 2) ? 1 : 0);
 fn c288(s:ints) -> ints = c288_done(v12_idem_put(s, 101, 1111));
 
+
+// ===========================================================================
+// MP-KV13: Landmark 300+ Checks — Range/ETag, CAS & Snapshot Recovery (289..308)
+// ===========================================================================
+
+// Group A: HTTP/1.1 Range / If-Match / ETag preconditions (289..295)
+// s[7840]=status, s[7841]=start, s[7842]=out_len
+fn v13_http_pre(s:ints, has_ifm:int, ifm_etag:int, cur_etag:int, has_rng:int, r0:int, r1:int, total:int) -> ints =
+  let etag_bad = (has_ifm == 1 && ifm_etag != cur_etag) ? 1 : 0 in
+  let rng_bad = (etag_bad == 0 && has_rng == 1 && (r0 < 0 || r1 < r0 || r0 >= total)) ? 1 : 0 in
+  let rng_ok = (etag_bad == 0 && has_rng == 1 && rng_bad == 0) ? 1 : 0 in
+  let r1c = (rng_ok == 1 && r1 >= total) ? (total - 1) : r1 in
+  let rlen = rng_ok == 1 ? (r1c - r0 + 1) : total in
+  let st = etag_bad == 1 ? 412 : rng_bad == 1 ? 416 : rng_ok == 1 ? 206 : 200 in
+  let s1 = he_wr(s, 7840, st) in
+  let s2 = he_wr(s1, 7841, rng_ok == 1 ? r0 : 0) in
+  he_wr(s2, 7842, (etag_bad == 1 || rng_bad == 1) ? 0 : rlen);
+
+// 289: Range bytes=2-5 on len=10 -> 206, start=2, out_len=4
+fn c289_done(a:ints) -> ints =
+  rec(a, 289, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 2 && he_rd(a, 7842) == 4) ? 1 : 0);
+fn c289(s:ints) -> ints = c289_done(v13_http_pre(s, 0, 0, 7701, 1, 2, 5, 10));
+
+// 290: Clamped Range bytes=7-99 on len=10 -> 206, start=7, out_len=3
+fn c290_done(a:ints) -> ints =
+  rec(a, 290, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 7 && he_rd(a, 7842) == 3) ? 1 : 0);
+fn c290(s:ints) -> ints = c290_done(v13_http_pre(s, 0, 0, 7701, 1, 7, 99, 10));
+
+// 291: Inverted Range bytes=6-2 -> 416
+fn c291_done(a:ints) -> ints =
+  rec(a, 291, (he_rd(a, 7840) == 416 && he_rd(a, 7842) == 0) ? 1 : 0);
+fn c291(s:ints) -> ints = c291_done(v13_http_pre(s, 0, 0, 7701, 1, 6, 2, 10));
+
+// 292: OOB Range bytes=10-12 on len=10 -> 416
+fn c292_done(a:ints) -> ints =
+  rec(a, 292, (he_rd(a, 7840) == 416 && he_rd(a, 7842) == 0) ? 1 : 0);
+fn c292(s:ints) -> ints = c292_done(v13_http_pre(s, 0, 0, 7701, 1, 10, 12, 10));
+
+// 293: Matching If-Match ETag -> 200, full len=10
+fn c293_done(a:ints) -> ints =
+  rec(a, 293, (he_rd(a, 7840) == 200 && he_rd(a, 7842) == 10) ? 1 : 0);
+fn c293(s:ints) -> ints = c293_done(v13_http_pre(s, 1, 7701, 7701, 0, 0, 0, 10));
+
+// 294: Stale If-Match ETag -> 412 Precondition Failed
+fn c294_done(a:ints) -> ints =
+  rec(a, 294, (he_rd(a, 7840) == 412 && he_rd(a, 7842) == 0) ? 1 : 0);
+fn c294(s:ints) -> ints = c294_done(v13_http_pre(s, 1, 7700, 7701, 1, 0, 4, 10));
+
+// 295: Combined matching If-Match + Range bytes=0-4 -> 206, start=0, len=5
+fn c295_done(a:ints) -> ints =
+  rec(a, 295, (he_rd(a, 7840) == 206 && he_rd(a, 7841) == 0 && he_rd(a, 7842) == 5) ? 1 : 0);
+fn c295(s:ints) -> ints = c295_done(v13_http_pre(s, 1, 7701, 7701, 1, 0, 4, 10));
+
+// Group B: KV Compare-And-Swap (CAS) version fence (296..302)
+// s[7850]=alive, s[7851]=val, s[7852]=rev, s[7853]=status
+fn v13_cas(s:ints, exp_rev:int, new_alive:int, new_val:int) -> ints =
+  let cur_rev = he_rd(s, 7852) in
+  let ok = cur_rev == exp_rev ? 1 : 0 in
+  let s1 = kw_cwr(s, 7850, new_alive, ok) in
+  let s2 = kw_cwr(s1, 7851, new_val, ok) in
+  let s3 = kw_cwr(s2, 7852, cur_rev + 1, ok) in
+  he_wr(s3, 7853, ok == 1 ? 200 : 409);
+
+// 296: Seed CAS slot (alive=1, val=100, rev=1)
+fn c296(s:ints) -> ints =
+  let s0 = p4(s, 7850, 1, 100, 1, 200) in
+  rec(s0, 296, (he_rd(s0, 7850) == 1 && he_rd(s0, 7851) == 100 && he_rd(s0, 7852) == 1) ? 1 : 0);
+
+// 297: CAS matching rev=1 -> commits val=200, rev=2
+fn c297_done(a:ints) -> ints =
+  rec(a, 297, (he_rd(a, 7853) == 200 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
+fn c297(s:ints) -> ints = c297_done(v13_cas(s, 1, 1, 200));
+
+// 298: CAS stale rev=1 -> rejected 409, val=200, rev=2 unchanged
+fn c298_done(a:ints) -> ints =
+  rec(a, 298, (he_rd(a, 7853) == 409 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
+fn c298(s:ints) -> ints = c298_done(v13_cas(s, 1, 1, 999));
+
+// 299: CAS future rev=5 -> rejected 409, val=200, rev=2 unchanged
+fn c299_done(a:ints) -> ints =
+  rec(a, 299, (he_rd(a, 7853) == 409 && he_rd(a, 7851) == 200 && he_rd(a, 7852) == 2) ? 1 : 0);
+fn c299(s:ints) -> ints = c299_done(v13_cas(s, 5, 1, 888));
+
+// 300: CAS delete-tombstone matching rev=2 -> commits alive=0, val=0, rev=3
+fn c300_done(a:ints) -> ints =
+  rec(a, 300, (he_rd(a, 7853) == 200 && he_rd(a, 7850) == 0 && he_rd(a, 7851) == 0 && he_rd(a, 7852) == 3) ? 1 : 0);
+fn c300(s:ints) -> ints = c300_done(v13_cas(s, 2, 0, 0));
+
+// 301: CAS delete-tombstone stale rev=2 -> rejected 409, rev=3 unchanged
+fn c301_done(a:ints) -> ints =
+  rec(a, 301, (he_rd(a, 7853) == 409 && he_rd(a, 7850) == 0 && he_rd(a, 7852) == 3) ? 1 : 0);
+fn c301(s:ints) -> ints = c301_done(v13_cas(s, 2, 0, 0));
+
+// 302: CAS re-insert on tombstone with rev=3 -> commits alive=1, val=300, rev=4
+fn c302_done(a:ints) -> ints =
+  rec(a, 302, (he_rd(a, 7853) == 200 && he_rd(a, 7850) == 1 && he_rd(a, 7851) == 300 && he_rd(a, 7852) == 4) ? 1 : 0);
+fn c302(s:ints) -> ints = c302_done(v13_cas(s, 3, 1, 300));
+
+// Group C: Snapshot + WAL tail recovery parity (303..308)
+// 6-op WAL: 1:(k1=11), 2:(k2=22), 3:(k1=33), 4:(del k2 -> 0), 5:(k1=44), 6:(k2=55)
+// Digest = ((k1 * 131 + k2) * 31 + lsn) % 1000000007
+fn v13_dig(k1:int, k2:int, lsn:int) -> int =
+  ((k1 * 131 + k2) * 31 + lsn) % 1000000007;
+
+fn v13_wal_op(s:ints, lsn:int, k1v:int, k2v:int) -> ints =
+  let s1 = he_wr(s, 7860, k1v) in
+  let s2 = he_wr(s1, 7861, k2v) in
+  he_wr(s2, 7862, lsn);
+
+fn v13_replay_1_6(s:ints) -> ints =
+  let a1 = v13_wal_op(s, 1, 11, 0) in
+  let a2 = v13_wal_op(a1, 2, 11, 22) in
+  let a3 = v13_wal_op(a2, 3, 33, 22) in
+  let a4 = v13_wal_op(a3, 4, 33, 0) in
+  let a5 = v13_wal_op(a4, 5, 44, 0) in
+  v13_wal_op(a5, 6, 44, 55);
+
+fn v13_replay_4_6(s:ints) -> ints =
+  let a4 = v13_wal_op(s, 4, he_rd(s, 7860), 0) in
+  let a5 = v13_wal_op(a4, 5, 44, 0) in
+  v13_wal_op(a5, 6, 44, 55);
+
+// 303: Full linear replay 1..6 -> k1=44, k2=55, store D_lin in s[7865]
+fn c303_done(a:ints) -> ints =
+  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+  let b = he_wr(a, 7865, d) in
+  rec(b, 303, (he_rd(b, 7860) == 44 && he_rd(b, 7861) == 55 && d > 0) ? 1 : 0);
+fn c303(s:ints) -> ints = c303_done(v13_replay_1_6(p4(s, 7860, 0, 0, 0, 0)));
+
+// 304: Snapshot at LSN=3 holds k1=33, k2=22, lsn=3 -> store D_snap3 in s[7866]
+fn c304(s:ints) -> ints =
+  let a = v13_wal_op(s, 3, 33, 22) in
+  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+  let b = he_wr(a, 7866, d) in
+  rec(b, 304, (he_rd(b, 7860) == 33 && he_rd(b, 7861) == 22 && d != he_rd(b, 7865)) ? 1 : 0);
+
+// 305: Snapshot LSN=3 + WAL tail 4..6 -> exact digest parity D_rec == D_lin
+fn c305_done(a:ints) -> ints =
+  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+  rec(a, 305, (he_rd(a, 7860) == 44 && he_rd(a, 7861) == 55 && d == he_rd(a, 7865)) ? 1 : 0);
+fn c305(s:ints) -> ints = c305_done(v13_replay_4_6(s));
+
+// 306: Snapshot LSN=0 + full tail 1..6 -> exact digest parity with D_lin
+fn c306_done(a:ints) -> ints =
+  let d = v13_dig(he_rd(a, 7860), he_rd(a, 7861), he_rd(a, 7862)) in
+  rec(a, 306, d == he_rd(a, 7865) ? 1 : 0);
+fn c306(s:ints) -> ints = c306_done(v13_replay_1_6(he_wr(he_wr(he_wr(s, 7860, 0), 7861, 0), 7862, 0)));
+
+// 307: Corrupted tail op (k1=45 instead of 44) -> D_bad != D_lin
+fn c307(s:ints) -> ints =
+  let d_bad = v13_dig(45, 55, 6) in
+  rec(s, 307, d_bad != he_rd(s, 7865) ? 1 : 0);
+
+// 308: Missing tail op (lsn stopped at 5, k2=0) -> D_skip != D_lin
+fn c308(s:ints) -> ints =
+  let d_skip = v13_dig(44, 0, 5) in
+  rec(s, 308, d_skip != he_rd(s, 7865) ? 1 : 0);
+
 // ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
@@ -2702,16 +2860,19 @@ fn run_v11_c(s:ints) -> ints = c268(c267(c266(c265(c264(c263(s))))));
 fn run_v12_a(s:ints) -> ints = c275(c274(c273(c272(c271(c270(c269(s)))))));
 fn run_v12_b(s:ints) -> ints = c282(c281(c280(c279(c278(c277(c276(s)))))));
 fn run_v12_c(s:ints) -> ints = c288(c287(c286(c285(c284(c283(s))))));
+fn run_v13_a(s:ints) -> ints = c295(c294(c293(c292(c291(c290(c289(s)))))));
+fn run_v13_b(s:ints) -> ints = c302(c301(c300(c299(c298(c297(c296(s)))))));
+fn run_v13_c(s:ints) -> ints = c308(c307(c306(c305(c304(c303(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 256, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 276, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 256 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 276 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 288 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 308 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 288), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 308), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -2730,4 +2891,5 @@ fn main(s:ints) -> ints =
   let s13 = run_v10_c(run_v10_b(run_v10_a(s12))) in
   let s14 = run_v11_c(run_v11_b(run_v11_a(s13))) in
   let s15 = run_v12_c(run_v12_b(run_v12_a(s14))) in
-  finish(s15);
+  let s16 = run_v13_c(run_v13_b(run_v13_a(s15))) in
+  finish(s16);
