@@ -1244,6 +1244,12 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     )
   );
 
+effect(mmap, openat, write, close)
+fn emit_fn_ordered_step(b:int, i:int) -> int =
+  let main_idx = rd64(b, 208) in
+  let idx = i == 0 ? main_idx : (i <= main_idx ? i - 1 : i) in
+  emit_fn_step(b, idx);
+
 effect(mmap, openat, read, close)
 fn load_mod_step(b:int, i:int) -> int =
   let err = rd64(b, 72) in
@@ -1315,7 +1321,7 @@ fn cmd_emit(b:int, n_mods:int) -> int =
     ) : (
       let b3z = iterate(sym_zero_step, 2048, b3) in
       let b4 = iterate(assign_sym_step, nfns, b3z) in
-      let b5 = iterate(emit_fn_step, nfns, b4) in
+      let b5 = iterate(emit_fn_ordered_step, nfns, b4) in
       let err = rd64(b5, 72) in
       err != 0 ? (
         let _w = sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21) in
