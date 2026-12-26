@@ -973,8 +973,70 @@ fn run_g63b(s:ints) -> ints =
   // 1248: after_close takes precedence over length/seq/trunc errors -> unexpected_message (10)
   acc(s, 120, (p25bm_alert_seq_alert(1, 9, 99, 1, 1, 1)==10) ? 1 : 0);
 
+
+// pre_shared_key last-ext, binder count/verification & cipher match (RFC 8446 §4.2.11)
+fn p25bn_psk_binder_alert(is_last_ext:int, id_cnt:int, binder_cnt:int, binder_ok:int, sel_idx:int, cipher_match:int) -> int =
+  (is_last_ext == 0) ? 47 :
+  (id_cnt < 1 || id_cnt > 16 || binder_cnt != id_cnt) ? 50 :
+  (sel_idx < 0 || sel_idx >= id_cnt) ? 47 :
+  (cipher_match == 0) ? 47 :
+  (binder_ok == 0) ? 51 : 0;
+
+// early_data (0-RTT) anti-replay, max_early_data_size & EndOfEarlyData (RFC 8446 §4.2.10, §8)
+fn p25bn_ed_replay_alert(offered:int, max_ed:int, sent_ed:int, age_skew_ms:int, in_window:int, eoed_ok:int) -> int =
+  (offered == 0 && sent_ed > 0) ? 10 :
+  (max_ed < 0 || max_ed > 16384 || sent_ed < 0) ? 50 :
+  (sent_ed > max_ed) ? 10 :
+  (age_skew_ms < -10000 || age_skew_ms > 10000) ? 47 :
+  (in_window != 0) ? 47 :
+  (eoed_ok == 0) ? 10 : 0;
+
+fn run_g64a(s:ints) -> ints =
+  // 1249: valid pre_shared_key as last ext (2 ids, 2 binders, idx=0, cipher/binder ok)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 2, 2, 1, 0, 1)==0) ? 1 : 0) in
+  // 1250: valid max id_cnt=16 with sel_idx=15
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 16, 16, 1, 15, 1)==0) ? 1 : 0) in
+  // 1251: pre_shared_key NOT last extension in ClientHello -> illegal_parameter (47)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(0, 1, 1, 1, 0, 1)==47) ? 1 : 0) in
+  // 1252: empty or oversized identities list (0, 17) -> decode_error (50)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 0, 0, 1, 0, 1)==50 && p25bn_psk_binder_alert(1, 17, 17, 1, 0, 1)==50) ? 1 : 0) in
+  // 1253: identities/binders count mismatch (2 vs 1) -> decode_error (50)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 2, 1, 1, 0, 1)==50) ? 1 : 0) in
+  // 1254: selected_identity out of range (-1, 2 when id_cnt=2) -> illegal_parameter (47)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 2, 2, 1, -1, 1)==47 && p25bn_psk_binder_alert(1, 2, 2, 1, 2, 1)==47) ? 1 : 0) in
+  // 1255: PSK cipher suite / hash mismatch -> illegal_parameter (47)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 1, 1, 1, 0, 0)==47) ? 1 : 0) in
+  // 1256: invalid PSK binder HMAC -> decrypt_error (51)
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 1, 1, 0, 0, 1)==51) ? 1 : 0) in
+  // 1257: valid single PSK (id_cnt=1, idx=0) -> 0
+  let s = acc(s, 121, (p25bn_psk_binder_alert(1, 1, 1, 1, 0, 1)==0) ? 1 : 0) in
+  // 1258: last-ext check takes precedence over count/binder errors -> illegal_parameter (47)
+  acc(s, 121, (p25bn_psk_binder_alert(0, 0, 5, 0, -1, 0)==47) ? 1 : 0);
+
+fn run_g64b(s:ints) -> ints =
+  // 1259: valid 0-RTT early_data (max=16384, sent=4096, skew=0ms, not replayed, eoed ok)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 16384, 4096, 0, 0, 1)==0) ? 1 : 0) in
+  // 1260: valid boundary skew (-10000ms, +10000ms) and exact max_ed=16384
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 16384, 16384, -10000, 0, 1)==0 && p25bn_ed_replay_alert(1, 16384, 16384, 10000, 0, 1)==0) ? 1 : 0) in
+  // 1261: unoffered early_data received -> unexpected_message (10)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(0, 16384, 64, 0, 0, 1)==10) ? 1 : 0) in
+  // 1262: max_early_data_size out of bounds (-1, 16385) -> decode_error (50)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, -1, 0, 0, 0, 1)==50 && p25bn_ed_replay_alert(1, 16385, 0, 0, 0, 1)==50) ? 1 : 0) in
+  // 1263: negative sent_ed -> decode_error (50)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 1024, -1, 0, 0, 1)==50) ? 1 : 0) in
+  // 1264: sent_ed exceeds max_early_data_size (1025 > 1024) -> unexpected_message (10)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 1024, 1025, 0, 0, 1)==10) ? 1 : 0) in
+  // 1265: ticket age skew out of freshness window (-10001ms, +10001ms) -> illegal_parameter (47)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 1024, 512, -10001, 0, 1)==47 && p25bn_ed_replay_alert(1, 1024, 512, 10001, 0, 1)==47) ? 1 : 0) in
+  // 1266: 0-RTT replay hit in strike window -> illegal_parameter (47)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 1024, 512, 100, 1, 1)==47) ? 1 : 0) in
+  // 1267: missing/misordered EndOfEarlyData -> unexpected_message (10)
+  let s = acc(s, 121, (p25bn_ed_replay_alert(1, 1024, 512, 100, 0, 0)==10) ? 1 : 0) in
+  // 1268: valid no early_data offered with sent=0 -> 0
+  acc(s, 121, (p25bn_ed_replay_alert(0, 0, 0, 0, 0, 1)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 320), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 340), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -992,5 +1054,6 @@ fn main(s:ints) -> ints =
   let s = run_g61b(run_g61a(s)) in
   let s = run_g62b(run_g62a(s)) in
   let s = run_g63b(run_g63a(s)) in
-  let all_ok = (rd(s, 1) == 320 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1) ? 1 : 0 in
+  let s = run_g64b(run_g64a(s)) in
+  let all_ok = (rd(s, 1) == 340 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
