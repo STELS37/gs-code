@@ -629,7 +629,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_std_schema.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/vectors/verify_std_schema.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/verify_std_schema.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/test_std_schema.elf"
+      ]
     },
     {
       "id": "test-std-service-dispatch-fuzz",
@@ -1147,7 +1150,10 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
-      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
+      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)",
+      "direct_argv": [
+        ".gs-cache/cas/test_phase5_target_abi.elf"
+      ]
     },
     {
       "id": "test-phase5-target-header",
@@ -1191,7 +1197,10 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
-      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
+      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)",
+      "direct_argv": [
+        ".gs-cache/cas/test_phase5_target_header.elf"
+      ]
     },
     {
       "id": "test-phase5-target-layout",
@@ -1235,7 +1244,10 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
-      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
+      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)",
+      "direct_argv": [
+        ".gs-cache/cas/test_phase5_target_layout.elf"
+      ]
     },
     {
       "id": "gs-target-emit-selftest",
@@ -1567,7 +1579,10 @@
         "-c",
         "mkdir -p .gs-cache/cas && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_erg.elf --regions 0 --scalars 0 >/dev/null && test -x .gs-cache/cas/ir_core_erg.elf && rm -f .gs-cache/cas/ir_core_erg.elf"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/test_gs_run_ergonomics.elf"
+      ]
     },
     {
       "id": "bench-collective-tx-20",
@@ -1834,7 +1849,10 @@
         "mkdir -p .gs-cache/cas && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_t1.elf --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_t2.elf --regions 0 --scalars 0 >/dev/null && cmp -s .gs-cache/cas/ir_core_t1.elf .gs-cache/cas/ir_core_t2.elf && rm -f .gs-cache/cas/ir_core_t1.elf .gs-cache/cas/ir_core_t2.elf"
       ],
       "status": "active",
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/test_gs_run_tcfp_cache.elf"
+      ]
     },
     {
       "id": "test-native-symstore-parity",
@@ -3511,7 +3529,11 @@
         "-c",
         "ELF=/tmp/gs_symstore_gate.$.elf; trap 'rm -f \"$ELF\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i PATH=\"\" \"$ELF\" --self-test"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "tls13_core_p25aw_ext_gate",
@@ -5033,7 +5055,10 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "legacy_obligations": [],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/p5_rpc_effect_binder.elf"
+      ]
     },
     {
       "id": "p5_unified_rpc_sandbox_gate",
@@ -5065,7 +5090,10 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "legacy_obligations": [],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/p5_unified_rpc_sandbox_gate.elf"
+      ]
     },
     {
       "id": "test-patch-replay-rollback",
@@ -6251,7 +6279,11 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/integration_c_closure_gate.elf",
+        "--selftest"
+      ]
     },
     {
       "id": "p1-bootstrap-sec-gate",
@@ -6280,7 +6312,12 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "security"
+      "category": "security",
+      "direct_argv": [
+        "./bootstrap/gs-seed.x86_64.elf",
+        "--check-elf64",
+        ".gs-cache/cas/p1_bootstrap_sec_gate.elf"
+      ]
     },
     {
       "id": "arena-frame-bounds-guard",
@@ -6768,7 +6805,12 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime",
-      "run": "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+      "run": "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null",
+      "direct_argv": [
+        "./bootstrap/gs-seed.x86_64.elf",
+        "--check-elf64",
+        ".gs-cache/cas/p1_parallel_cache_lock_gate.elf"
+      ]
     },
     {
       "id": "multiarch-emit-matrix-gate",
@@ -6847,7 +6889,12 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime",
-      "run": "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+      "run": "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null",
+      "direct_argv": [
+        "./bootstrap/gs-seed.x86_64.elf",
+        "--check-elf64",
+        ".gs-cache/cas/p1_lock_contention_backpressure_gate.elf"
+      ]
     },
     {
       "id": "riscv64-branch-loop-elf",
@@ -7258,7 +7305,10 @@
       },
       "real_failures": [],
       "max_age_days": 30,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/gsd_3node_chaos_contract.elf"
+      ]
     },
     {
       "id": "gsd-5node-chaos-contract",
@@ -7284,7 +7334,10 @@
       },
       "real_failures": [],
       "max_age_days": 30,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/gsd_5node_chaos_contract.elf"
+      ]
     },
     {
       "id": "stage3-multiarch-e2e",
@@ -9334,6 +9387,234 @@
         "0",
         "--scalars",
         "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_std_schema.elf",
+      "out": ".gs-cache/cas/test_std_schema.elf",
+      "sources": [
+        "tests/vectors/verify_std_schema.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_phase5_target_abi.elf",
+      "out": ".gs-cache/cas/test_phase5_target_abi.elf",
+      "sources": [
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_phase5_target_header.elf",
+      "out": ".gs-cache/cas/test_phase5_target_header.elf",
+      "sources": [
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_phase5_target_layout.elf",
+      "out": ".gs-cache/cas/test_phase5_target_layout.elf",
+      "sources": [
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_gs_run_ergonomics.elf",
+      "out": ".gs-cache/cas/test_gs_run_ergonomics.elf",
+      "sources": [
+        "std/ir_core.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_gs_run_tcfp_cache.elf",
+      "out": ".gs-cache/cas/test_gs_run_tcfp_cache.elf",
+      "sources": [
+        "std/ir_core.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p5_rpc_effect_binder.elf",
+      "out": ".gs-cache/cas/p5_rpc_effect_binder.elf",
+      "sources": [
+        "tools/gsd/gs_rpc_effect_binder.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p5_unified_rpc_sandbox_gate.elf",
+      "out": ".gs-cache/cas/p5_unified_rpc_sandbox_gate.elf",
+      "sources": [
+        "tools/gsd/gs_unified_rpc_sandbox_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "integration_c_closure_gate.elf",
+      "out": ".gs-cache/cas/integration_c_closure_gate.elf",
+      "sources": [
+        "integration/integration_c_closure_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gsd_3node_chaos_contract.elf",
+      "out": ".gs-cache/cas/gsd_3node_chaos_contract.elf",
+      "sources": [
+        "tools/gsd/gsd_3node_chaos_contract.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gsd_5node_chaos_contract.elf",
+      "out": ".gs-cache/cas/gsd_5node_chaos_contract.elf",
+      "sources": [
+        "tools/gsd/gsd_5node_chaos_contract.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p1_bootstrap_sec_gate.elf",
+      "out": ".gs-cache/cas/p1_bootstrap_sec_gate.elf",
+      "sources": [
+        "tests/std/p1_bootstrap_sec_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "8",
+        "--bool-mask",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p1_parallel_cache_lock_gate.elf",
+      "out": ".gs-cache/cas/p1_parallel_cache_lock_gate.elf",
+      "sources": [
+        "tests/std/p1_parallel_cache_lock_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "8",
+        "--bool-mask",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p1_lock_contention_backpressure_gate.elf",
+      "out": ".gs-cache/cas/p1_lock_contention_backpressure_gate.elf",
+      "sources": [
+        "tests/std/p1_lock_contention_backpressure_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "8",
+        "--bool-mask",
+        "0",
+        "--scalar-result"
       ],
       "checks_covered": 1
     }
