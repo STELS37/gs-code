@@ -5137,7 +5137,7 @@ effect(mmap) fn gm_st_kind(p:int, l:int) -> int =
   (l == 7 && (buf_u64(p, 0) & 72057594037927935) == 19216487970458690) ? 4 :
   (l == 4 && (buf_u64(p, 0) & 4294967295) == 1313165391) ? 5 : 0;
 
-/// Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+256).
+/// Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
 effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
@@ -5156,7 +5156,7 @@ effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
         let dp_ok = (lk_ok == 1 && h8 == 0) ? 1 :
                     lk_ok == 1 ? gm_sr_deps_ok(buf, n, buf_u64(out, 0), buf_u64(out, 8), ctx + 512) : 0 in
         dp_ok == 1 ? (k == 5 ? buf_set_u64(ctx, 56, buf_u64(ctx, 56) + 1) :
-                               buf_set_u64(ctx, 256, buf_u64(ctx, 256) + 1)) : 0
+                               buf_set_u64(ctx, 1024, buf_u64(ctx, 1024) + 1)) : 0
       ) : 0 in
       nxt + ((_inc + _sr) & 0)
     ) : nxt
@@ -5241,7 +5241,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
         let _z0 = gm_w5(sctx, tbuf, nr, 0, 0, 0) in
-        let _z1 = gm_w3(sctx + 40, 0, 0, 0) + buf_set_u64(sctx, 256, 0) in
+        let _z1 = gm_w3(sctx + 40, 0, 0, 0) + buf_set_u64(sctx, 1024, 0) in
         let _sc = iterate(gm_st_scan_step, nr, 0 + ((_cl + _z0 + _z1) & 0), sctx) in
         let tc = sctx + 192 in
         let _o = is_json == 1 ? (
@@ -5251,7 +5251,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
           sys_write(1, ",\"blocked\":", 11) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
           sys_write(1, ",\"open\":", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
           sys_write(1, ",\"swarm_ready\":", 15) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) +
-          sys_write(1, ",\"swarm_free\":", 14) + gu_emit_u64(1, tc, buf_u64(sctx, 256)) +
+          sys_write(1, ",\"swarm_free\":", 14) + gu_emit_u64(1, tc, buf_u64(sctx, 1024)) +
           sys_write(1, "},\"sockets\":{\"gsd\":\"", 20) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
           sys_write(1, "\",\"gsd_ipc\":\"", 13) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) +
           sys_write(1, "\"},\"doc_cov\":\"", 14)
@@ -5262,7 +5262,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
           sys_write(1, " BLOCKED=", 9) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
           sys_write(1, " OPEN=", 6) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
           sys_write(1, " SWARM_READY=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) +
-          sys_write(1, " SWARM_FREE=", 12) + gu_emit_u64(1, tc, buf_u64(sctx, 256)) + gm_o_nl() +
+          sys_write(1, " SWARM_FREE=", 12) + gu_emit_u64(1, tc, buf_u64(sctx, 1024)) + gm_o_nl() +
           sys_write(1, "SOCKETS: gsd.sock=", 18) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
           sys_write(1, " gsd-ipc.sock=", 14) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) + gm_o_nl() +
           sys_write(1, "DOC_COV: ", 9)
