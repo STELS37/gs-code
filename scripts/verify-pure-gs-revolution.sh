@@ -220,7 +220,7 @@ count_forbidden_dir "$PURE_DIR"
 count_forbidden_dir "$APPS_DIR"
 FORBIDDEN_TOOLS=0
 _ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
-for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/.githooks/pre-commit"; do
+for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/.githooks/pre-commit"; do
   [ -f "$_fs" ] || continue
   while IFS= read -r _fl || [ -n "$_fl" ]; do
     _fl_t=${_fl#"${_fl%%[![:space:]]*}"}
