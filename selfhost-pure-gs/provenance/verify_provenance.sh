@@ -1,13 +1,30 @@
 #!/bin/sh
-# Pure-GS zero-Python provenance receipt verifier using ../bin/gs_sha256.elf.
+# Pure-GS zero-Python provenance receipt verifier using lazy CAS/tmp gs_sha256.elf.
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
-SHA_BIN="$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
 SUMS="$DIR/RECEIPTS_SHA256SUMS"
+SHA_BIN="$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
+CAS_BIN="$REPO_ROOT/.gs-cache/cas/gs_sha256.elf"
+SHA_SRC="$REPO_ROOT/selfhost-pure-gs/src/gs_sha256_cli_pure.gs"
+TMP_DIR=""
+cleanup() { [ -n "$TMP_DIR" ] && rm -rf "$TMP_DIR"; }
+trap cleanup EXIT
 
-[ -x "$SHA_BIN" ] || { echo "MISSING_SHA_BIN=$SHA_BIN" >&2; exit 1; }
+if [ ! -x "$SHA_BIN" ]; then
+  if [ -x "$CAS_BIN" ]; then
+    SHA_BIN="$CAS_BIN"
+  elif [ -f "$SHA_SRC" ]; then
+    TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs-prov-sha.XXXXXX")
+    SHA_BIN="$TMP_DIR/gs_sha256.elf"
+  "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SHA_SRC" "$SHA_BIN" >/dev/null
+    chmod +x "$SHA_BIN"
+  else
+    echo "MISSING_SHA_BIN=$SHA_BIN" >&2
+    exit 1
+  fi
+fi
 [ -f "$SUMS" ] || { echo "MISSING_SUMS=$SUMS" >&2; exit 1; }
 
 PASS=0
