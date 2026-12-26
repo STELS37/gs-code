@@ -1304,6 +1304,46 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/ubifs-sb-pure-gs/ubifs_sb_pure_gs_g
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ubifs-sb-pure-gs/ubifs_sb_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 42 42 0 1 1 1 1430407494" ] && echo "UBIFS_SB_PURE_GS_GATE=PASS" || { echo "UBIFS_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/caf-coreaudio-pure-gs/caf_coreaudio_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/caf-coreaudio-pure-gs/caf_coreaudio_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "e6f3e459fd7f9f9a7a4037d1d1a3381707fc97565631e2a5fe32b5595d9cf513" ] && echo "CAF_COREAUDIO_PURE_GS_GATE=PASS" || { echo "CAF_COREAUDIO_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/elf64-ehdr-phdr-pure-gs/elf64_ehdr_phdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/elf64-ehdr-phdr-pure-gs/elf64_ehdr_phdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1162626614" ] && echo "ELF64_EHDR_PHDR_PURE_GS_GATE=PASS" || { echo "ELF64_EHDR_PHDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/erofs-sb-pure-gs/erofs_sb_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/erofs-sb-pure-gs/erofs_sb_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1163022150" ] && echo "EROFS_SB_PURE_GS_GATE=PASS" || { echo "EROFS_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/flac-meta-pure-gs/flac_meta_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/flac-meta-pure-gs/flac_meta_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "e700846c9713d3f5847230b45be5dcf20f27f9ab33362bb453755f609e65e70b" ] && echo "FLAC_META_PURE_GS_GATE=PASS" || { echo "FLAC_META_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/jfs-sb-pure-gs/jfs_sb_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/jfs-sb-pure-gs/jfs_sb_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 48 48 0 16 1 1246122801 1" ] && echo "JFS_SB_PURE_GS_GATE=PASS" || { echo "JFS_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/jvm-class-hdr-pure-gs/jvm_class_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/jvm-class-hdr-pure-gs/jvm_class_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1247169859" ] && echo "JVM_CLASS_HDR_PURE_GS_GATE=PASS" || { echo "JVM_CLASS_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/nilfs2-sb-pure-gs/nilfs2_sb_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/nilfs2-sb-pure-gs/nilfs2_sb_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 48 48 0 14 1 1313426482 1" ] && echo "NILFS2_SB_PURE_GS_GATE=PASS" || { echo "NILFS2_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ogg-page-pure-gs/ogg_page_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ogg-page-pure-gs/ogg_page_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1330071379" ] && echo "OGG_PAGE_PURE_GS_GATE=PASS" || { echo "OGG_PAGE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/python-pyc-hdr-pure-gs/python_pyc_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/python-pyc-hdr-pure-gs/python_pyc_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1348027187" ] && echo "PYTHON_PYC_HDR_PURE_GS_GATE=PASS" || { echo "PYTHON_PYC_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sqlite-btree-hdr-pure-gs/sqlite_btree_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sqlite-btree-hdr-pure-gs/sqlite_btree_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1397836851" ] && echo "SQLITE_BTREE_HDR_PURE_GS_GATE=PASS" || { echo "SQLITE_BTREE_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
