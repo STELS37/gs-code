@@ -2338,6 +2338,32 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "gs-diag-oracle-gate",
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_diag_oracle_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile tools/gs-native-authoring/gs_diag_oracle_gate.gs \"$TMPD/d1.elf\" --no-isolate && ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile tools/gs-native-authoring/gs_diag_oracle_gate.gs \"$TMPD/d2.elf\" --no-isolate && test \"$(sha256sum \"$TMPD/d1.elf\" | cut -d' ' -f1)\" = \"$(sha256sum \"$TMPD/d2.elf\" | cut -d' ' -f1)\" && python3 -c 'import struct,subprocess; r=subprocess.run([\"'\"$TMPD/d1.elf\"'\"],input=struct.pack(\"<Q\",0),env={},capture_output=True); assert r.returncode==0 and b\"DIAG_ORACLE=PASS codes=41 neg_ok=2\" in r.stdout'"
+      ],
+      "inputs": [
+        "tools/gs-native-authoring/gs_diag_oracle_gate.gs",
+        "integration/native-mcp-zero-libc/gs_mcp_v2_sock_client.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Zero-libc DET=2/2 parity gate verifying all 41/41 active E_* diagnostic codes and fail-closed unknown/malformed rejection for gs mcp v2"
+      },
+      "real_failures": [
+        "diag_code_missing_from_oracle",
+        "diag_hash_collision_or_drift",
+        "unknown_diag_fail_open"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "status": "active"
     }
   ]
 }
