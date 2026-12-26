@@ -1,14 +1,10 @@
 // Pure-GS zero-libc gs_vscode_zero_libc_suite (76 assertions, replaces gs_vscode_zero_libc_suite.c)
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 fn wr64(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in

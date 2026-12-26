@@ -21,11 +21,11 @@ fn st8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 fn rd16(b:int, off:int) -> int = buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
 fn rd32(b:int, off:int) -> int = buf_byte(b, off) | (buf_byte(b, off + 1) << 8) | (buf_byte(b, off + 2) << 16) | (buf_byte(b, off + 3) << 24);
 fn rd64(b:int, off:int) -> int = rd32(b, off) | (rd32(b, off + 4) << 32);
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
+
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) + buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) + buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) + buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 fn ls(b:int, slot:int) -> int = rd64(b, 8192 + slot * 8);
 fn ss(b:int, slot:int, v:int) -> int = wr64(b, 8192 + slot * 8, v);
 
@@ -201,7 +201,7 @@ fn is_alnum_u(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || 
 // String helpers using slots 0..7
 fn step_slen(b:int, i:int) -> int =
   let z = ls(b, 2) != 0 ? 0 : (ld8(b, ls(b, 0) + i) == 0 ? (ss(b, 1, i) + ss(b, 2, 1)) : 0) in
-  z != 999999999 ? b : b;
+  b;
 fn slen(b:int, off:int, cap:int) -> int =
   let z = ss(b, 0, off) + ss(b, 1, cap) + ss(b, 2, 0) in
   let z1 = z != 999999999 ? iterate(step_slen, cap, b) : 0 in
@@ -211,7 +211,7 @@ fn step_seq(b:int, i:int) -> int =
   let z = ls(b, 2) != 0 ? 0 : (
     let ca = ld8(b, ls(b, 0) + i), cb = ld8(b, ls(b, 1) + i) in
     ca != cb ? ss(b, 2, 2) : ca == 0 ? ss(b, 2, 1) : 0
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn s_eq(b:int, oa:int, ob:int) -> int =
   let z = ss(b, 0, oa) + ss(b, 1, ob) + ss(b, 2, 0) in
   let z1 = z != 999999999 ? iterate(step_seq, 512, b) : 0 in
@@ -221,7 +221,7 @@ fn step_sstarts(b:int, i:int) -> int =
   let z = ls(b, 2) != 0 ? 0 : (
     let cp = ld8(b, ls(b, 1) + i) in
     cp == 0 ? ss(b, 2, 1) : ld8(b, ls(b, 0) + i) != cp ? ss(b, 2, 2) : 0
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn s_starts(b:int, oa:int, pre:int) -> int =
   let z = ss(b, 0, oa) + ss(b, 1, pre) + ss(b, 2, 0) in
   let z1 = z != 999999999 ? iterate(step_sstarts, 256, b) : 0 in
@@ -230,7 +230,7 @@ fn s_starts(b:int, oa:int, pre:int) -> int =
 fn step_sends(b:int, i:int) -> int =
   let z = (ls(b, 2) != 0 || i >= ls(b, 3)) ? 0 : (
     ld8(b, ls(b, 0) + ls(b, 4) + i) != ld8(b, ls(b, 1) + i) ? ss(b, 2, 1) : 0
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn s_ends(b:int, oa:int, suf:int) -> int =
   let sl = slen(b, oa, 512), fl = slen(b, suf, 64) in
   fl > sl ? 0 :
@@ -243,7 +243,7 @@ fn step_copy_str(b:int, i:int) -> int =
   let z = ls(b, 2) != 0 ? 0 : (
     let c = ld8(b, ls(b, 1) + i) in
     (c == 0 || i + 1 >= ls(b, 3)) ? (st8(b, ls(b, 0) + i, 0) + ss(b, 4, i) + ss(b, 2, 1)) : st8(b, ls(b, 0) + i, c)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn copy_str(b:int, dst:int, src:int, cap:int) -> int =
   let z = ss(b, 0, dst) + ss(b, 1, src) + ss(b, 2, 0) + ss(b, 3, cap) + ss(b, 4, 0) in
   let z1 = z != 999999999 ? iterate(step_copy_str, 512, b) : 0 in
@@ -258,12 +258,12 @@ fn buf_app_str(b:int, dst:int, pos:int, cap:int, src:int) -> int =
 fn step_fmt_u(b:int, i:int) -> int =
   let v = ls(b, 5) in
   let z = (i > 0 && v == 0) ? 0 : (st8(b, 11392 + i, 48 + (v % 10)) + ss(b, 5, v / 10) + ss(b, 6, i + 1)) in
-  z != 999999999 ? b : b;
+  b;
 fn step_app_u(b:int, i:int) -> int =
   let n = ls(b, 6), pos = ls(b, 7), cap = ls(b, 8), dst = ls(b, 9) in
   let z = (i >= n || pos + 1 >= cap) ? 0 : (
     st8(b, dst + pos, ld8(b, 11392 + (n - 1 - i))) + ss(b, 7, pos + 1)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn buf_app_u64(b:int, dst:int, pos:int, cap:int, v:int) -> int =
   let z = ss(b, 5, v) + ss(b, 6, 0) + ss(b, 7, pos) + ss(b, 8, cap) + ss(b, 9, dst) in
   let z1 = z != 999999999 ? iterate(step_fmt_u, 24, b) : 0 in
@@ -277,7 +277,7 @@ fn step_val_sym(b:int, i:int) -> int =
   let z = ls(b, 2) != 0 ? 0 : (
     let c = ld8(b, ls(b, 0) + i) in
     c == 0 ? ss(b, 2, i == 0 ? 2 : 1) : is_alnum_u(c) == 0 ? ss(b, 2, 2) : 0
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn is_valid_sym(b:int, off:int) -> int =
   ld8(b, off) == 0 ? 0 :
   let z = ss(b, 0, off) + ss(b, 2, 0) in
@@ -290,7 +290,7 @@ fn step_val_file(b:int, i:int) -> int =
     c == 0 ? ss(b, 2, 1) :
     (c == 46 && ld8(b, o + i + 1) == 46) ? ss(b, 2, 2) :
     (is_alnum_u(c) == 0 && c != 47 && c != 46 && c != 45) ? ss(b, 2, 2) : 0
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn is_valid_qfile(b:int, off:int) -> int =
   let c0 = ld8(b, off) in
   (c0 == 0 || c0 == 47) ? 0 :
@@ -305,7 +305,7 @@ effect(write) fn step_write_all(b:int, i:int) -> int =
   let z = (rem <= 0 || ls(b, 12) != 0) ? 0 : (
     let w = fx_write(1, b + ls(b, 13) + off, rem) in
     w <= 0 ? ss(b, 12, 1) : ss(b, 10, off + w)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 effect(write) fn write_all(b:int, off:int, ln:int) -> int =
   ln <= 0 ? 0 :
   let z = ss(b, 10, 0) + ss(b, 11, ln) + ss(b, 12, 0) + ss(b, 13, off) in
@@ -325,7 +325,7 @@ fn step_jesc(b:int, i:int) -> int =
     c == 9  ? (st8(b, 278528 + o, 92) + st8(b, 278528 + o + 1, 116) + ss(b, 16, o + 2)) :
     c < 32  ? (st8(b, 278528 + o, 92) + st8(b, 278528 + o + 1, 117) + st8(b, 278528 + o + 2, 48) + st8(b, 278528 + o + 3, 48) + st8(b, 278528 + o + 4, ld8(b, 142 + ((c >> 4) & 15))) + st8(b, 278528 + o + 5, ld8(b, 142 + (c & 15))) + ss(b, 16, o + 6)) :
     (st8(b, 278528 + o, c) + ss(b, 16, o + 1))
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn json_escape(b:int, src:int, slen_v:int) -> int =
   let z = ss(b, 14, src) + ss(b, 15, slen_v) + ss(b, 16, 0) in
   let z1 = z != 999999999 ? iterate(step_jesc, 49152, b) : 0 in
@@ -373,7 +373,7 @@ effect(read) fn step_rline(b:int, i:int) -> int =
         (let n = ls(b, 22) in n + 1 < 65536 ? (st8(b, 114688 + n, c) + ss(b, 22, n + 1)) : 0)
       ) : 0
     )
-  ) in z != 999999999 ? b : b;
+  ) in b;
 effect(read) fn read_line(b:int) -> int =
   let z = ss(b, 22, 0) + ss(b, 23, 0) in
   let z1 = z != 999999999 ? iterate(step_rline, 66000, b) : 0 in
@@ -411,7 +411,7 @@ fn step_fkey(b:int, i:int) -> int =
         (ss(b, 34, 1) + ss(b, 36, 0))
       ) : 0
     )
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn find_key(b:int, joff:int, jlen:int, koff:int, klen:int) -> int =
   let a0 = ss(b, 30, joff) in
   let a1 = a0 != 999999999 ? ss(b, 31, jlen) : 0 in
@@ -441,7 +441,7 @@ fn step_ext_str(b:int, i:int) -> int =
       let w = o + 1 < cap ? (st8(b, ls(b, 48) + o, c) + ss(b, 46, o + 1)) : 0 in
       w != 999999999 ? ss(b, 44, p + 1) : 0
     )
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn ext_jstr(b:int, val_off:int, dst_off:int, cap:int) -> int =
   (val_off < 0 || ld8(b, val_off) != 34) ? 0 :
   let z = ss(b, 44, val_off + 1) + ss(b, 45, cap) + ss(b, 46, 0) + ss(b, 47, 0) + ss(b, 48, dst_off) in
@@ -457,12 +457,12 @@ fn step_rid_str(b:int, i:int) -> int =
     c == 34 ? (o + 1 < 128 ? (st8(b, 10352 + o, 34) + st8(b, 10352 + o + 1, 0) + ss(b, 47, 1)) : ss(b, 47, 2)) :
     (c == 92 && ld8(b, p + 1) != 0) ? (o + 2 < 128 ? (st8(b, 10352 + o, c) + st8(b, 10352 + o + 1, ld8(b, p + 1)) + ss(b, 46, o + 2) + ss(b, 44, p + 2)) : ss(b, 47, 2)) :
     (o + 1 < 128 ? (st8(b, 10352 + o, c) + ss(b, 46, o + 1) + ss(b, 44, p + 1)) : ss(b, 47, 2))
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn step_rid_num(b:int, i:int) -> int =
   let p = ls(b, 44), o = ls(b, 46) in
   let z = (ls(b, 47) != 0 || is_digit(ld8(b, p)) == 0 || o + 1 >= 128) ? 0 : (
     st8(b, 10352 + o, ld8(b, p)) + ss(b, 46, o + 1) + ss(b, 44, p + 1)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn ext_raw_id(b:int, val_off:int) -> int =
   val_off < 0 ? 0 :
   let c0 = ld8(b, val_off) in
@@ -495,7 +495,7 @@ effect(read) fn step_cap_read(b:int, i:int) -> int =
       let r = fx_read(rfd, b + 180224 + tot, 49151 - tot) in
       r <= 0 ? ss(b, 52, 1) : ss(b, 51, tot + r)
     )
-  ) in z != 999999999 ? b : b;
+  ) in b;
 effect(read, write, close, proc, exit_group) fn run_sh_argv(b:int) -> int =
   let z0 = wr64(b, 10240, 0) + wr64(b, 10336, 0) in
   let pr = z0 != 999999999 ? fx_pipe2(b + 10240, 524288) : (0 - 1) in
@@ -527,7 +527,7 @@ effect(read) fn step_rf_read(b:int, i:int) -> int =
   let z = (ls(b, 55) != 0 || tot + 1 >= 49152) ? 0 : (
     let r = fx_read(ls(b, 56), b + 229376 + tot, 49151 - tot) in
     r <= 0 ? ss(b, 55, 1) : ss(b, 54, tot + r)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 effect(openat, read, close) fn read_file_rel(b:int, rel_off:int, alt_off:int) -> int =
   let fd1 = fx_open_ro(b + rel_off) in
   let fd = (fd1 < 0 && alt_off > 0) ? fx_open_ro(b + alt_off) : fd1 in
@@ -582,7 +582,7 @@ effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
       ) :
       ((dtype == 8 || dtype == 0) && s_ends(b, nm, 3152) == 1) ? ss(b, 62, ls(b, 62) + 1) : 0
     )
-  ) in z != 999999999 ? b : b;
+  ) in b;
 
 effect(openat, read, close) fn count_mjs_dir(b:int, path_off:int, rec:int) -> int =
   let c0 = copy_str(b, 16128, path_off, 510) in
@@ -604,7 +604,7 @@ fn step_dedup_cols(b:int, k:int) -> int =
     ) in
     let dup = (ls(b, 77) == 4 && ((j1 - c0) != 1 || ld8(b, 229376 + c0) != 45)) ? 1 : ls(b, 78) in
     ss(b, 78, dup) + ss(b, 77, ls(b, 77) + 1) + ss(b, 75, j1 < le && ld8(b, 229376 + j1) == 9 ? j1 + 1 : j1)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn step_dedup_scan(b:int, k:int) -> int =
   let i = ls(b, 70), ln = ls(b, 71) in
   let z = i >= ln ? 0 : (
@@ -627,7 +627,7 @@ fn step_dedup_scan(b:int, k:int) -> int =
         ss(b, 80, skip) + ss(b, 82, cl + 1) + (cl == 0 ? ss(b, 83, c) : 0) + ss(b, 81, lpos + 1) + ss(b, 70, i + 1)
       )
     )
-  ) in z != 999999999 ? b : b;
+  ) in b;
 fn build_dedup_summary(b:int, flen:int) -> int =
   let z = ss(b, 70, 0) + ss(b, 71, flen) + ss(b, 72, 0) + ss(b, 73, 0) + ss(b, 74, 0) + ss(b, 77, 0) + ss(b, 78, 0) + ss(b, 80, 0) + ss(b, 81, 0) + ss(b, 82, 0) + ss(b, 83, 0) in
   let z1 = z != 999999999 ? iterate(step_dedup_scan, 49152, b) : 0 in
@@ -668,11 +668,11 @@ effect(write) fn write_tools_list(b:int) -> int =
 fn step_trim_l(b:int, i:int) -> int =
   let s = ls(b, 90), ln = ls(b, 91) in
   let z = (ln == 0 || is_ws(ld8(b, s)) == 0) ? 0 : (ss(b, 90, s + 1) + ss(b, 91, ln - 1)) in
-  z != 999999999 ? b : b;
+  b;
 fn step_trim_r(b:int, i:int) -> int =
   let s = ls(b, 90), ln = ls(b, 91) in
   let z = (ln == 0 || is_ws(ld8(b, s + ln - 1)) == 0) ? 0 : ss(b, 91, ln - 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
@@ -784,7 +784,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   let z = ls(b, 95) != 0 ? 0 : (
     let n = read_line(b) in
     n < 0 ? ss(b, 95, 1) : handle_line(b, n)
-  ) in z != 999999999 ? b : b;
+  ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
   let z0 = init_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
