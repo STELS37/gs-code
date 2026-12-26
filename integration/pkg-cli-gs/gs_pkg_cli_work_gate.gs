@@ -1112,14 +1112,14 @@ fn init_cn_3(b:int) -> int =
 
 effect(mmap)
 fn init_cn_extra(b:int) -> int =
-  let k0 = bslice_put_u64_le_ret(b, 705000, 8030604434708001583) in
-  let k1 = bslice_put_u64_le_ret(k0, 705008, 8315667409883325802) in
-  let k2 = bslice_put_u64_le_ret(k1, 705016, 7955942329249915693) in
-  let k3 = bslice_put_u64_le_ret(k2, 705024, 8028075772644648308) in
-  let k4 = bslice_put_u64_le_ret(k3, 705032, 7810136100997967726) in
-  let k5 = bslice_put_u64_le_ret(k4, 705040, 6877954509422144873) in
-  let k6 = bslice_put_u64_le_ret(k5, 705048, 3344323372357479280) in
-  let k7 = bslice_put_u64_le_ret(k6, 705056, 29543) in
+  let k0 = bslice_put_u64_le_ret(b, 705000, 8386109769549901417) in
+  let k1 = bslice_put_u64_le_ret(k0, 705008, 3271701783884230505) in
+  let k2 = bslice_put_u64_le_ret(k1, 705016, 7435288396792687715) in
+  let k3 = bslice_put_u64_le_ret(k2, 705024, 7810191076579368819) in
+  let k4 = bslice_put_u64_le_ret(k3, 705032, 1936141929) in
+  let k5 = bslice_put_u64_le_ret(k4, 705040, 0) in
+  let k6 = bslice_put_u64_le_ret(k5, 705048, 0) in
+  let k7 = bslice_put_u64_le_ret(k6, 705056, 0) in
   let k8 = bslice_put_u64_le_ret(k7, 705080, 495890952034) in
   let k9 = bslice_put_u64_le_ret(k8, 705096, 8028075858443859557) in
   let k10 = bslice_put_u64_le_ret(k9, 705104, 110) in
