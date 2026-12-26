@@ -5,8 +5,8 @@
   "type": "module",
   "description": "GS Code: AI-native programming language and semantic engineering platform",
   "bin": {
-    "gs-code": "scripts/gs",
-    "gs-code-mcp": "scripts/gs"
+    "gs-code": "integration/pkg-cli-gs/gs_pkg_cli.elf",
+    "gs-code-mcp": "integration/native-mcp-zero-libc/gs_mcp_stdio.elf"
   },
   "scripts": {
     "test": "./integration/pkg-cli-gs/gs_pkg_cli.elf test --exec",
