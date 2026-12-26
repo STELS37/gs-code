@@ -2767,7 +2767,32 @@ static i64 gs_landlock_probe_abi(void) {
     return gs_raw_sc5(444, 0, 0, 1, 0, 0);
 }
 
-static i64 gs_landlock_restrict_for_exec(const char *exec_path) {
+#define GS_LANDLOCK_MAX_RO 16
+
+static int gs_landlock_is_dir(i64 fd) {
+    /* Linux x86-64 struct stat is 144 bytes; st_mode (u32) is at offset 24 */
+    u8 stbuf[160];
+    i64 rc = gs_raw_sc5(5, fd, (i64)stbuf, 0, 0, 0);
+    if (rc < 0) return 0;
+    u32 mode = *(u32 *)(stbuf + 24);
+    return ((mode & 0170000U) == 0040000U) ? 1 : 0;
+}
+
+static i64 gs_landlock_add_path(i64 ruleset_fd, const char *path, u64 rights_file, u64 rights_dir) {
+    if (!path || !path[0]) return -22;
+    /* SYS_openat=257, AT_FDCWD=-100, O_PATH|O_CLOEXEC=0x280000 */
+    i64 pfd = gs_raw_sc5(257, -100, (i64)path, 0x280000, 0, 0);
+    if (pfd < 0) return pfd;
+    struct gs_landlock_path_beneath_attr pb;
+    pb.allowed_access = gs_landlock_is_dir(pfd) ? rights_dir : rights_file;
+    pb.parent_fd = (i32)pfd;
+    /* SYS_landlock_add_rule=445, LANDLOCK_RULE_PATH_BENEATH=1 */
+    i64 ar = gs_raw_sc5(445, ruleset_fd, 1, (i64)&pb, 0, 0);
+    (void)gs_raw_sc5(3, pfd, 0, 0, 0, 0);
+    return ar;
+}
+
+static i64 gs_landlock_restrict_for_exec(const char *exec_path, const char **ro_paths, int ro_cnt) {
     /* prctl(PR_SET_NO_NEW_PRIVS=38, 1, 0, 0, 0) */
     i64 pr = gs_raw_sc5(157, 38, 1, 0, 0, 0);
     if (pr < 0) return pr;
@@ -2779,15 +2804,14 @@ static i64 gs_landlock_restrict_for_exec(const char *exec_path) {
     if (fd < 0) return fd;
     /* Allow EXEC|READ_FILE (0x5) strictly on target exec_path so execve succeeds */
     if (exec_path && exec_path[0]) {
-        /* SYS_openat=257, AT_FDCWD=-100, O_PATH|O_CLOEXEC=0x280000 */
-        i64 tfd = gs_raw_sc5(257, -100, (i64)exec_path, 0x280000, 0, 0);
-        if (tfd >= 0) {
-            struct gs_landlock_path_beneath_attr pb;
-            pb.allowed_access = 0x5ULL; /* LANDLOCK_ACCESS_FS_EXECUTE | READ_FILE */
-            pb.parent_fd = (i32)tfd;
-            /* SYS_landlock_add_rule=445, LANDLOCK_RULE_PATH_BENEATH=1 */
-            (void)gs_raw_sc5(445, fd, 1, (i64)&pb, 0, 0);
-            (void)gs_raw_sc5(3, tfd, 0, 0, 0, 0);
+        (void)gs_landlock_add_path(fd, exec_path, 0x5ULL, 0xdULL);
+    }
+    /* Optional --landlock-ro allowlist: READ_FILE (0x4) for file, EXEC|READ_FILE|READ_DIR (0xd) for dir */
+    for (int i = 0; i < ro_cnt; i++) {
+        i64 ar = gs_landlock_add_path(fd, ro_paths[i], 0x4ULL, 0xdULL);
+        if (ar < 0) {
+            (void)gs_raw_sc5(3, fd, 0, 0, 0, 0);
+            return ar;
         }
     }
     i64 rr = gs_raw_sc5(446, fd, 0, 0, 0, 0);
@@ -2813,10 +2837,20 @@ static void cmd_sandbox_landlock(int argc, char **argv, char **envp) {
     int i = 2;
     int probe_only = 0;
     int exec_idx = -1;
+    const char *ro_paths[GS_LANDLOCK_MAX_RO];
+    int ro_cnt = 0;
     while (i < argc) {
         if (str_eq(argv[i], "--probe")) {
             probe_only = 1;
             i++;
+        } else if (str_eq(argv[i], "--landlock-ro")) {
+            if (i + 1 >= argc || ro_cnt >= GS_LANDLOCK_MAX_RO) {
+                static const char e[] = "error: --landlock-ro requires <path> (max 16)\n";
+                gs_sys_write_all(2, e, sizeof(e) - 1);
+                gs_sys_exit_group(2);
+            }
+            ro_paths[ro_cnt++] = argv[i + 1];
+            i += 2;
         } else if (str_eq(argv[i], "--exec")) {
             if (i + 1 >= argc) {
                 static const char e[] = "error: --sandbox-landlock --exec requires <bin> [args...]\n";
@@ -2826,7 +2860,7 @@ static void cmd_sandbox_landlock(int argc, char **argv, char **envp) {
             exec_idx = i + 1;
             break;
         } else if (str_eq(argv[i], "--help") || str_eq(argv[i], "-h")) {
-            static const char u[] = "Usage: gs-seed --sandbox-landlock [--probe | --exec <bin> [args...]]\n";
+            static const char u[] = "Usage: gs-seed --sandbox-landlock [--probe] [--landlock-ro <path>]... [--exec <bin> [args...]]\n";
             gs_sys_write_all(1, u, sizeof(u) - 1);
             gs_sys_exit_group(0);
         } else {
@@ -2848,7 +2882,7 @@ static void cmd_sandbox_landlock(int argc, char **argv, char **envp) {
         gs_emit_landlock_status(2, abi, "ENFORCED", "UNSUPPORTED");
         gs_sys_exit_group(1);
     }
-    i64 rr = gs_landlock_restrict_for_exec(argv[exec_idx]);
+    i64 rr = gs_landlock_restrict_for_exec(argv[exec_idx], ro_paths, ro_cnt);
     if (rr < 0) {
         gs_emit_landlock_status(2, abi, "ENFORCED", "FAIL");
         gs_sys_exit_group(1);
@@ -3383,6 +3417,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--sys-crypto")) { sys_crypto = 1; }
         else if (str_eq(argv[i], "--emit-bpf-info")) { emit_bpf_info = 1; }
         else if (str_eq(argv[i], "--sandbox-landlock")) { sandbox_landlock = 1; }
+        else if (str_eq(argv[i], "--landlock-ro") && i + 1 < argc) { i++; sandbox_landlock = 1; }
         else if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
         else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
