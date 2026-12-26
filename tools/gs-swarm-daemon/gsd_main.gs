@@ -208,6 +208,7 @@ fn gp_is_quit(b:int, n:int) -> int =
 effect(mmap)
 fn gp_replay_byte_step(acc:int, idx:int, rctx:int) -> int =
   let ch = gp_get_u8(gp_get_u64_le(rctx, 0), idx) in
+  let _nl = ch == 10 ? (gp_put_u64_le(rctx, 64, gp_get_u64_le(rctx, 8) + idx + 1) & 0) : 0 in
   let st = gp_get_u64_le(rctx, 32) in
   st == 5 ? (
     ch == 10 ? (
@@ -252,21 +253,27 @@ fn gp_replay_chunk_step(acc:int, iter:int, rctx:int) -> int =
     let n = sys_read(gp_get_u64_le(rctx, 24), gp_get_u64_le(rctx, 0), 60000) in
     n <= 0 ? (acc + (gp_put_u64_le(rctx, 56, 1) & 0)) : (
       let got = iterate(gp_replay_byte_step, n, 0, rctx) in
-      acc + got
+      let noff = gp_get_u64_le(rctx, 8) + n in
+      let adv = (gp_put_u64_le(rctx, 8, noff) + gp_put_u64_le(rctx, 72, noff)) & 0 in
+      acc + got + adv
     )
   );
 
-effect(mmap, fs_ro, read, close)
+effect(mmap, fs_ro, fs_rw, read, close, ftruncate)
 fn gp_replay_wal(wal_path:int, buf:int, bmap:int, rctx:int, tctx:int) -> int =
-  let fd = sys_openat(0 - 100, wal_path, 0, 0) in
+  let fd = sys_openat(0 - 100, wal_path, 2, 0) in
   fd < 0 ? 0 : (
     let c = (gp_put_u64_le(rctx,0,buf) + gp_put_u64_le(rctx,8,0) +
              gp_put_u64_le(rctx,16,bmap) + gp_put_u64_le(rctx,24,fd) +
              gp_put_u64_le(rctx,32,0) + gp_put_u64_le(rctx,40,0) +
-             gp_put_u64_le(rctx,48,0) + gp_put_u64_le(rctx,56,0)) & 0 in
+             gp_put_u64_le(rctx,48,0) + gp_put_u64_le(rctx,56,0) +
+             gp_put_u64_le(rctx,64,0) + gp_put_u64_le(rctx,72,0)) & 0 in
     let total_seen = iterate(gp_replay_chunk_step, 1024, 0, rctx + c) in
+    let last_nl = gp_get_u64_le(rctx, 64) in
+    let total_b = gp_get_u64_le(rctx, 72) in
+    let tr = total_b > last_nl ? (sys_ftruncate(fd, last_nl) + sys_fsync(fd)) : 0 in
     let cc = sys_close(fd) in
-    total_seen + (cc & 0)
+    total_seen + ((tr + cc) & 0)
   );
 
 effect(mmap, net_tcp, fs_rw, read, write, close)
@@ -327,7 +334,7 @@ effect(mmap)
 fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int =
   acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
 
-effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group)
+effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, time, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   mem <= 0 ? sys_exit(10) : (
