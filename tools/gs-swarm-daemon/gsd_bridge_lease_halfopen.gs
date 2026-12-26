@@ -3,9 +3,9 @@
 // for reverse-WS / revSSH bridge daemons.
 //
 // Modes:
-//   (default) or --selftest             : run 9/9 contract + loopback tests (BL=9/9, exit 0)
-//   --listen <port> --upstream <port>   : run pure-GS daemon (SO_REUSEADDR, fast-drop, TCP proxy)
-// Invariants self-tested (BL=9/9, exit 0):
+//   (default) or --selftest             : run 11/11 contract + loopback tests (BL=11/11, exit 0)
+//   --listen <port> --upstream <port>   : run pure-GS daemon (SO_REUSEADDR, SO_RCVTIMEO/SNDTIMEO, reaper, drain)
+// Invariants self-tested (BL=11/11, exit 0):
 //   1. superseded_release  : old cid lease released on session supersede
 //   2. public_port_taken   : active port owned by another cid -> -409
 //   3. first_byte_timeout  : 0 rx bytes past 5000 ms -> CLOSE_FIRST_BYTE (2)
@@ -15,6 +15,8 @@
 //   7. valid_device_life   : valid dev_id acquires, handles rx, keeps alive, releases
 //   8. loopback_ws_upgrade : real AF_INET TCP accept -> HTTP/1.1 101 -> fast-drop vs lease (SO_REUSEADDR)
 //   9. loopback_proxy_slice: client -> GS bridge -> echo upstream -> client (byte-exact)
+//  10. hung_client_timeout : 0-byte client closes on SO_RCVTIMEO without blocking next client
+//  11. reap_and_drain      : expired lease slots reaped; drain clears all active slots
 //
 // Action codes: 0=KEEP, 2=CLOSE_FIRST_BYTE, 3=CLOSE_IDLE, 4=CLOSE_HALF_OPEN
 // Error codes:  0=OK, -404=NOT_FOUND, -409=PUBLIC_PORT_TAKEN, -507=TABLE_FULL
@@ -165,6 +167,48 @@ effect(mmap) fn bl_classify_liveness(tbl:int, slot:int, now_ms:int) -> int =
     )
   );
 
+effect(mmap) fn bl_reap_slot(tbl:int, slot:int, now_ms:int) -> int =
+  let st = bl_get_u32(tbl, bl_off(slot, 0)) in
+  st != 1 ? 0 : (
+    let act = bl_classify_liveness(tbl, slot, now_ms) in
+    act != 0 ? (let c = bl_clear_slot(tbl, slot) in 1 + (c & 0)) : 0
+  );
+
+effect(mmap) fn bl_reap_expired(tbl:int, now_ms:int) -> int =
+  let a = bl_reap_slot(tbl, 0, now_ms) + bl_reap_slot(tbl, 1, now_ms)
+        + bl_reap_slot(tbl, 2, now_ms) + bl_reap_slot(tbl, 3, now_ms) in
+  let b = bl_reap_slot(tbl, 4, now_ms) + bl_reap_slot(tbl, 5, now_ms)
+        + bl_reap_slot(tbl, 6, now_ms) + bl_reap_slot(tbl, 7, now_ms) in
+  let c = bl_reap_slot(tbl, 8, now_ms) + bl_reap_slot(tbl, 9, now_ms)
+        + bl_reap_slot(tbl, 10, now_ms) + bl_reap_slot(tbl, 11, now_ms) in
+  let d = bl_reap_slot(tbl, 12, now_ms) + bl_reap_slot(tbl, 13, now_ms)
+        + bl_reap_slot(tbl, 14, now_ms) + bl_reap_slot(tbl, 15, now_ms) in
+  a + b + c + d;
+
+effect(mmap) fn bl_drain_slot(tbl:int, slot:int) -> int =
+  bl_get_u32(tbl, bl_off(slot, 0)) == 1 ? (let c = bl_clear_slot(tbl, slot) in 1 + (c & 0)) : 0;
+
+effect(mmap) fn bl_drain_all(tbl:int) -> int =
+  let a = bl_drain_slot(tbl, 0) + bl_drain_slot(tbl, 1)
+        + bl_drain_slot(tbl, 2) + bl_drain_slot(tbl, 3) in
+  let b = bl_drain_slot(tbl, 4) + bl_drain_slot(tbl, 5)
+        + bl_drain_slot(tbl, 6) + bl_drain_slot(tbl, 7) in
+  let c = bl_drain_slot(tbl, 8) + bl_drain_slot(tbl, 9)
+        + bl_drain_slot(tbl, 10) + bl_drain_slot(tbl, 11) in
+  let d = bl_drain_slot(tbl, 12) + bl_drain_slot(tbl, 13)
+        + bl_drain_slot(tbl, 14) + bl_drain_slot(tbl, 15) in
+  a + b + c + d;
+
+effect(mmap) fn bl_count_active(tbl:int) -> int =
+  (bl_get_u32(tbl, bl_off(0, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(1, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(2, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(3, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(4, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(5, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(6, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(7, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(8, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(9, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(10, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(11, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(12, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(13, 0)) == 1 ? 1 : 0)
+  + (bl_get_u32(tbl, bl_off(14, 0)) == 1 ? 1 : 0) + (bl_get_u32(tbl, bl_off(15, 0)) == 1 ? 1 : 0);
+
 // 1. superseded_release
 effect(mmap) fn test_superseded_release(tbl:int) -> int =
   let s1 = bl_acquire(tbl, 20002, 101, 1, 1, 1000) in
@@ -304,6 +348,20 @@ effect(mmap, net_tcp) fn bl_enable_reuseaddr(fd:int, scratch:int) -> int =
   let o = bl_set_u32(scratch, 0, 1) in
   sys_setsockopt(fd, 1, 2, scratch + (o & 0), 4);
 
+// Set SO_RCVTIMEO (20) and SO_SNDTIMEO (21) on fd using struct timeval {sec, usec}.
+effect(mmap, net_tcp) fn bl_set_sock_timeouts(fd:int, tv:int, sec:int, usec:int) -> int =
+  let z0 = bl_put_u64(tv, 0, sec) + bl_put_u64(tv, 8, usec) in
+  let r1 = sys_setsockopt(fd, 1, 20, tv + (z0 & 0), 16) in
+  let r2 = sys_setsockopt(fd, 1, 21, tv + (z0 & 0), 16) in
+  (r1 == 0 && r2 == 0) ? 0 : -1;
+
+// Monotonic clock in milliseconds (clamped to non-negative u31 for lease slot math).
+effect(mmap, clock_gettime) fn bl_now_ms(ts:int) -> int =
+  let r = sys_clock_gettime(1, ts) in
+  let sec = bl_get_u64(ts, 0) in
+  let nsec = bl_get_u64(ts, 8) in
+  ((sec * 1000 + (nsec / 1000000)) & 2147483647) + (r & 0);
+
 // 8. loopback_ws_upgrade: real AF_INET TCP socket accept -> fast-drop probe -> valid lease
 effect(mmap, net_tcp, read, write, close) fn test_loopback_ws_upgrade(tbl:int) -> int =
   let sa = tbl + 2048 in
@@ -384,11 +442,71 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) 
   let cl5 = br_srv >= 0 ? sys_close(br_srv) : 0 in
   ok + ((cl0 + cl1 + cl2 + cl3 + cl4 + cl5) & 0);
 
+// 10. hung_client_timeout: 0-byte client closes on SO_RCVTIMEO without blocking healthy client
+effect(mmap, net_tcp, read, write, close) fn test_hung_client_timeout(tbl:int) -> int =
+  let sa = tbl + 2048 in
+  let req = tbl + 2112 in
+  let resp = tbl + 2240 in
+  let rxbuf = tbl + 2368 in
+  let one = tbl + 2560 in
+  let tv = tbl + 2880 in
+  let zsa = bl_fill_sa_loopback(sa, 19319) in
+  let srv = sys_socket(2, 1, 0) in
+  let _ra = srv >= 0 ? bl_enable_reuseaddr(srv, one) : -1 in
+  let rb = srv >= 0 ? sys_bind(srv, sa + (zsa & 0), 16) : -1 in
+  let rl = rb == 0 ? sys_listen(srv, 4) : -1 in
+  // Client 1: connects and sends 0 bytes (hung half-open client)
+  let c1 = rl == 0 ? sys_socket(2, 1, 0) : -1 in
+  let rc1 = c1 >= 0 ? sys_connect(c1, sa, 16) : -1 in
+  let a1 = rc1 == 0 ? sys_accept(srv, 0, 0) : -1 in
+  let to1 = a1 >= 0 ? bl_set_sock_timeouts(a1, tv, 0, 150000) : -1 in
+  let h1 = a1 >= 0 ? bl_handle_ws_conn(tbl, a1, rxbuf, resp) : -9 in
+  let cl1 = c1 >= 0 ? sys_close(c1) : 0 in
+  // Client 2: healthy authenticated client must still succeed immediately
+  let c2 = h1 < 0 ? sys_socket(2, 1, 0) : -1 in
+  let rc2 = c2 >= 0 ? sys_connect(c2, sa, 16) : -1 in
+  let ql2 = bl_fill_ws_req(req, 1) in
+  let w2 = rc2 == 0 ? sys_write(c2, req, ql2) : -1 in
+  let a2 = w2 == ql2 ? sys_accept(srv, 0, 0) : -1 in
+  let to2 = a2 >= 0 ? bl_set_sock_timeouts(a2, tv, 0, 150000) : -1 in
+  let h2 = a2 >= 0 ? bl_handle_ws_conn(tbl, a2, rxbuf, resp) : -9 in
+  let rr2 = c2 >= 0 ? sys_read(c2, rxbuf, 64) : -1 in
+  let cl2 = c2 >= 0 ? sys_close(c2) : 0 in
+  let clsrv = srv >= 0 ? sys_close(srv) : 0 in
+  (to1 == 0 && h1 == -1 && to2 == 0 && h2 == 1 && rr2 == 36) ? (1 + ((cl1 + cl2 + clsrv) & 0)) : 0;
+
+// 11. reap_and_drain: expired leases reaped accurately, drain clears remaining active slots
+effect(mmap) fn test_reap_expired_and_drain(tbl:int) -> int =
+  let d0 = bl_drain_all(tbl) in
+  // Slot A: 0 rx, opened at 1000 -> expires at 6000 (CLOSE_FIRST_BYTE)
+  let s1 = bl_acquire(tbl, 20010, 901, 10, 1, 1000) in
+  // Slot B: has rx at 2000 -> expires at 62000 (CLOSE_IDLE)
+  let s2 = bl_acquire(tbl, 20011, 902, 11, 1, 1000) in
+  let rx2 = bl_record_rx(tbl, s2, 16, 2000) in
+  // Slot C: fresh at 5000 with rx at 5500 -> stays alive at 62000
+  let s3 = bl_acquire(tbl, 20012, 903, 12, 1, 5000) in
+  let rx3 = bl_record_rx(tbl, s3, 32, 5500) in
+  let r_early = bl_reap_expired(tbl, 5999) in
+  let r_fb = bl_reap_expired(tbl, 6000) in
+  let act_mid = bl_count_active(tbl) in
+  let r_idle = bl_reap_expired(tbl, 62000) in
+  let act_after_idle = bl_count_active(tbl) in
+  let drained = bl_drain_all(tbl) in
+  let act_final = bl_count_active(tbl) in
+  (d0 >= 0 && s1 >= 0 && s2 >= 0 && s3 >= 0 && rx2 == 0 && rx3 == 0 &&
+   r_early == 0 && r_fb == 1 && act_mid == 2 && r_idle == 1 &&
+   act_after_idle == 1 && drained == 1 && act_final == 0) ? 1 : 0;
+
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
-  // "BL=<d>/9\n"
+  // "BL=<dd>/11\n" (or single digit when < 10)
   let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
-  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 57) + bl_sb(out, 6, 10) in
-  sys_write(1, out + ((z0 + z1) & 0), 7);
+  passed >= 10 ? (
+    let z1 = bl_sb(out, 3, 49) + bl_sb(out, 4, 48 + (passed - 10)) + bl_sb(out, 5, 47) + bl_sb(out, 6, 49) + bl_sb(out, 7, 49) + bl_sb(out, 8, 10) in
+    sys_write(1, out + ((z0 + z1) & 0), 9)
+  ) : (
+    let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 49) + bl_sb(out, 6, 49) + bl_sb(out, 7, 10) in
+    sys_write(1, out + ((z0 + z1) & 0), 8)
+  );
 
 // --- CLI helpers & resident daemon mode (--listen <port> --upstream <port>) ---
 effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
@@ -422,8 +540,9 @@ effect(mmap, net_tcp) fn bl_ignore_sigpipe(act:int) -> int =
   let z0 = bl_put_u64(act, 0, 1) + bl_put_u64(act, 8, 0) + bl_put_u64(act, 16, 0) + bl_put_u64(act, 24, 0) in
   sys_rt_sigaction(13, act + (z0 & 0), 0, 8);
 
-effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, buf:int, rn:int) -> int =
+effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, buf:int, rn:int, tv:int) -> int =
   let ufd = sys_socket(2, 1, 0) in
+  let _to = ufd >= 0 ? bl_set_sock_timeouts(ufd, tv, 0, 500000) : -1 in
   let rc = ufd >= 0 ? sys_connect(ufd, sa_up, 16) : -1 in
   let uw = rc == 0 ? sys_write(ufd, buf, rn) : -1 in
   let ur = uw == rn ? sys_read(ufd, buf + 256, 256) : -1 in
@@ -437,18 +556,23 @@ effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, bu
 //   +8  : srv fd (u64)
 //   +16 : sa_up ptr (u64)
 //   +24 : done flag (u64)
-effect(mmap, net_tcp, read, write, close) fn bl_daemon_step(handled:int, i:int, ctx:int) -> int =
+effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handled:int, i:int, ctx:int) -> int =
   let done = bl_get_u64(ctx, 24) in
   done != 0 ? handled : (
     let tbl = bl_get_u64(ctx, 0) in
     let srv = bl_get_u64(ctx, 8) in
     let sa_up = bl_get_u64(ctx, 16) in
+    let tv = tbl + 2880 in
+    let ts = tbl + 2912 in
     let rxbuf = tbl + 3072 in
     let resp = tbl + 2240 in
+    let now_ms = bl_now_ms(ts) in
+    let _reaped = bl_reap_expired(tbl, now_ms) in
     let cfd = sys_accept(srv, 0, 0) in
-    cfd < 0 ? (let d = bl_put_u64(ctx, 24, 1) in handled + (d & 0)) : (
+    cfd < 0 ? (let d = bl_put_u64(ctx, 24, 1) in handled + ((d + _reaped) & 0)) : (
+      let _to = bl_set_sock_timeouts(cfd, tv, 0, 500000) in
       let rn = sys_read(cfd, rxbuf, 256) in
-      rn <= 0 ? (let cl = sys_close(cfd) in handled + (cl & 0)) : (
+      rn <= 0 ? (let cl = sys_close(cfd) in handled + ((cl + _to + _reaped) & 0)) : (
         let is_get = (rn >= 4 && bl_ub(rxbuf, 0) == 71 && bl_ub(rxbuf, 1) == 69 && bl_ub(rxbuf, 2) == 84 && bl_ub(rxbuf, 3) == 32) ? 1 : 0 in
         is_get == 1 ? (
           let rlen = bl_fill_http_101(resp) in
@@ -459,13 +583,13 @@ effect(mmap, net_tcp, read, write, close) fn bl_daemon_step(handled:int, i:int, 
           let cls = ws_classify_connect(dev_id, has_auth) in
           let cl = sys_close(cfd) in
           (wn == rlen && cls == 1) ? (
-            let s = bl_acquire(tbl, 20002, 800 + (i & 255), dev_id, 1, 1000 + i) in
-            let rx = bl_record_rx(tbl, s, rn, 1050 + i) in
+            let s = bl_acquire(tbl, 20002, 800 + (i & 255), dev_id, 1, now_ms) in
+            let rx = bl_record_rx(tbl, s, rn, now_ms) in
             let rel = bl_release_if_owner(tbl, 20002, 800 + (i & 255)) in
-            handled + 1 + ((cl + rx + rel) & 0)
-          ) : (handled + 1 + (cl & 0))
+            handled + 1 + ((cl + rx + rel + _to) & 0)
+          ) : (handled + 1 + ((cl + _to) & 0))
         ) : (
-          let pr = bl_proxy_one(sa_up, cfd, rxbuf, rn) in
+          let pr = bl_proxy_one(sa_up, cfd, rxbuf, rn, tv) in
           handled + (pr > 0 ? 1 : 0)
         )
       )
@@ -478,7 +602,7 @@ effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
   let b = bl_sb(out, 5, 78) + bl_sb(out, 6, 61) + bl_sb(out, 7, 79) + bl_sb(out, 8, 75) + bl_sb(out, 9, 10) in
   sys_write(1, out + ((a + b) & 0), 10);
 
-effect(mmap, net_tcp, read, write, close, exit_group)
+effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
   let sa_br = tbl + 2048 in
   let sa_up = tbl + 2064 in
@@ -497,8 +621,9 @@ fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
     let c0 = bl_put_u64(ctx, 0, tbl) + bl_put_u64(ctx, 8, srv) + bl_put_u64(ctx, 16, sa_up) + bl_put_u64(ctx, 24, 0) in
     let w = bl_emit_listen_ok(out + (c0 & 0)) in
     let _h = iterate(bl_daemon_step, 100000, 0, ctx) in
+    let _dr = bl_drain_all(tbl) in
     let cl = sys_close(srv) in
-    sys_exit(0 + ((w + _h + cl) & 0))
+    sys_exit(0 + ((w + _h + _dr + cl) & 0))
   );
 
 effect(mmap, net_tcp, read, write, close, exit_group)
@@ -513,12 +638,14 @@ fn bl_run_selftest(tbl:int) -> int =
   let p7 = test_valid_device_lifecycle(tbl) in
   let p8 = test_loopback_ws_upgrade(tbl) in
   let p9 = test_loopback_proxy_slice(tbl) in
-  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 in
+  let p10 = test_hung_client_timeout(tbl) in
+  let p11 = test_reap_expired_and_drain(tbl) in
+  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 in
   let w = bl_emit_result(out, passed) in
-  let rc = passed == 9 ? 0 : 1 in
+  let rc = passed == 11 ? 0 : 1 in
   sys_exit(rc + (w & 0));
 
-effect(mmap, net_tcp, read, write, close, exit_group)
+effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let tbl = sys_mmap_rw(4096) in
   let ac = cli_argc() in
