@@ -399,6 +399,8 @@ effect(mmap) fn s1cd18_o_ch(m:int) -> int = m + 524288;        // 40 * 32 * 768 
 effect(mmap) fn s1cd18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buffer
 /// Internal helper for fbuf cap.
 fn s1cd18_fbuf_cap() -> int = 4194304;
+effect(mmap) fn s1cd_o_bbuf(m:int) -> int = m + 8388608;
+fn s1cd_bbuf_cap() -> int = 4194304;
 
 // ---- primitive LE/u64 helpers ----
 
@@ -423,7 +425,15 @@ effect(mmap) fn s1cd_cstr_prefix(s:int, p:int) -> int = iterate(s1cd_cstr_prefix
 /// Memory buffer helper: copy step.
 effect(mmap) fn s1cd18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int = acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
 /// Memory buffer helper: copy.
-effect(mmap) fn s1cd18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(s1cd18_mem_copy_step, n, 0, dst, src);
+effect(mmap) fn s1cd_mc_u64_step(acc:int, i:int, dst:int, src:int) -> int =
+  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
+effect(mmap) fn s1cd18_mem_copy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let q = n >> 3 in
+  let rem = n & 7 in
+  let _w = q > 0 ? iterate(s1cd_mc_u64_step, q, 0, dst, src) : 0 in
+  let _t = rem > 0 ? iterate(s1cd18_mem_copy_step, rem, 0, dst + q * 8, src + q * 8) : 0 in
+  (_w + _t) & 0;
 
 /// Memory buffer helper: zero step.
 effect(mmap) fn s1cd18_mem_zero_step(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 0) & 0);
@@ -612,6 +622,35 @@ effect(openat, close) fn s1cd_file_exists_nofollow(path:int) -> int =
 // ---- std/manifest.tsv loader ----
 /// Scanner loop step: nl step.
 effect(mmap) fn s1cd18_scan_nl_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 10 ? pos : pos + 1);
+fn s1cd_w_has_nl(w:int) -> int =
+  let x = w ^ 723401728380766730 in
+  let hm = 72340172838076673 << 7 in
+  (((x - 72340172838076673) & (x ^ -1)) & hm) != 0 ? 1 : 0;
+effect(mmap) fn s1cd_nl_in8(buf:int, pos:int, n:int) -> int =
+  pos >= n ? n : buf_byte(buf, pos) == 10 ? pos :
+  pos + 1 >= n ? n : buf_byte(buf, pos + 1) == 10 ? pos + 1 :
+  pos + 2 >= n ? n : buf_byte(buf, pos + 2) == 10 ? pos + 2 :
+  pos + 3 >= n ? n : buf_byte(buf, pos + 3) == 10 ? pos + 3 :
+  pos + 4 >= n ? n : buf_byte(buf, pos + 4) == 10 ? pos + 4 :
+  pos + 5 >= n ? n : buf_byte(buf, pos + 5) == 10 ? pos + 5 :
+  pos + 6 >= n ? n : buf_byte(buf, pos + 6) == 10 ? pos + 6 :
+  pos + 7 >= n ? n : buf_byte(buf, pos + 7) == 10 ? pos + 7 : n;
+effect(mmap) fn s1cd_nl_swar_step(st:int, _i:int, buf:int, n:int) -> int =
+  st < 0 || st >= n ? st :
+  st + 8 <= n ?
+    (s1cd_w_has_nl(buf_u64(buf, st)) == 1 ? (0 - 1 - s1cd_nl_in8(buf, st, n)) : st + 8) :
+    (0 - 1 - s1cd_nl_in8(buf, st, n));
+effect(mmap) fn s1cd_nl_c64(st:int, _i:int, buf:int, n:int) -> int =
+  st < 0 || st >= n ? st : iterate(s1cd_nl_swar_step, 8, st, buf, n);
+effect(mmap) fn s1cd_find_nl(buf:int, pos:int, n:int) -> int =
+  let r0 = s1cd_nl_c64(pos, 0, buf, n) in
+  r0 < 0 ? (0 - 1 - r0) :
+  r0 >= n ? n :
+  let r1 = iterate(s1cd_nl_c64, 7, r0, buf, n) in
+  r1 < 0 ? (0 - 1 - r1) :
+  r1 >= n ? n :
+  let r2 = iterate(s1cd_nl_c64, 56, r1, buf, n) in
+  r2 < 0 ? (0 - 1 - r2) : r2;
 /// Scanner loop step: tab step.
 effect(mmap) fn s1cd_scan_tab_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 9 ? pos : pos + 1);
 /// Leading whitespace trim step: step.
@@ -631,7 +670,7 @@ effect(mmap) fn s1cd_parse_man_line_step(pos:int, _i:int, m:int, mlen:int) -> in
   let cnt = s1cd18_rd_u64_le(h, 0) in
   (pos >= mlen || cnt >= 1024) ? mlen :
   let man = s1cd_o_man(m) in
-  let le0 = iterate(s1cd18_scan_nl_step, 1024, pos, man, mlen) in
+  let le0 = s1cd_find_nl(man, pos, mlen) in
   let next_pos = le0 < mlen ? le0 + 1 : mlen in
   let ls = iterate(s1cd_ltrim_step, 64, pos, man, le0) in
   let le = iterate(s1cd_rtrim_step, 64, le0, man, ls) in
@@ -770,7 +809,7 @@ effect(mmap) fn s1cd_add_mdep_step(st:int, _i:int, m:int, dm:int, frame:int, sid
   let p1 = (c0 == 32 || c0 == 9 || c0 == 44) ? pos + 1 : pos in
   buf_byte(dm, p1) == 0 ? p1 :
   (c0 == 32 || c0 == 9 || c0 == 44) ? p1 :
-  let pe = iterate(s1cd18_scan_nl_step, 64, p1, dm, 255) in
+  let pe = s1cd_find_nl(dm, p1, 255) in
   // scan until comma or NUL
   let cc = s1cd18_rd_u64_le(frame, 600) in
   p1;
@@ -782,7 +821,7 @@ effect(mmap, openat, read, close, fstat) fn s1cd_scan_src_line_step(st:int, _i:i
   let lno = (st >> 32) + 1 in
   pos >= flen ? st :
   let fb = s1cd18_o_fbuf(m) in
-  let le = iterate(s1cd18_scan_nl_step, 4096, pos, fb, flen) in
+  let le = s1cd_find_nl(fb, pos, flen) in
   let next_pos = le < flen ? le + 1 : flen in
   let cc = s1cd18_rd_u64_le(frame, 600) in
   let spec = s1cd_o_spec(m) in
@@ -902,7 +941,20 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd18_cmd_list_deps(m:int, s
 effect(mmap) fn b_has_byte_step(acc:int, i:int, p:int, n:int, target:int) -> int = acc != 0 || i >= n ? acc : (buf_byte(p, i) == target ? 1 : 0);
 
 /// Check whether a byte slice contains the specified target byte.
-effect(mmap) fn b_has_byte(p:int, n:int, target:int) -> int = n <= 0 ? 0 : iterate(b_has_byte_step, n, 0, p, n, target);
+effect(mmap) fn s1cd_hb_swar_step(acc:int, i:int, p:int, n:int, pat:int, target:int) -> int =
+  acc != 0 ? acc :
+  let off = i * 8 in
+  off >= n ? 0 :
+  off + 8 <= n ?
+    (let x = buf_u64(p, off) ^ pat in
+     let hm = 72340172838076673 << 7 in
+     (((x - 72340172838076673) & (x ^ -1)) & hm) != 0 ? 1 : 0) :
+    iterate(b_has_byte_step, n - off, 0, p + off, n - off, target);
+effect(mmap) fn b_has_byte(p:int, n:int, target:int) -> int =
+  n <= 0 ? 0 :
+  let t = target & 255 in
+  n <= 8 ? iterate(b_has_byte_step, n, 0, p, n, t) :
+  iterate(s1cd_hb_swar_step, (n + 7) >> 3, 0, p, n, 72340172838076673 * t, t);
 
 /// Skip one leading ASCII whitespace byte if present.
 effect(mmap) fn b_trim_lead_step(acc:int, i:int, p:int, n:int) -> int =
@@ -936,10 +988,47 @@ effect(mmap) fn b_is_contract_line(p:int, n:int) -> int =
   (n >= 9 && buf_byte(p, 0) == 114 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 113 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 32) ? 1 : 0;
 
 /// Bundle emitter helper: line step.
+effect(mmap, write) fn s1cd_bbuf_flush(m:int, out_fd:int) -> int =
+  let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
+  p <= 0 ? 0 :
+  let w = s1cd18_write_all(out_fd, s1cd_o_bbuf(m), p) in
+  let _z = s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, 0) in
+  w < p ? -1 : 0;
+effect(mmap, write) fn s1cd_bbuf_put(m:int, out_fd:int, src:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
+  let cap = s1cd_bbuf_cap() in
+  n >= cap ?
+    (let fl = s1cd_bbuf_flush(m, out_fd) in
+     fl < 0 ? fl :
+     let w = s1cd18_write_all(out_fd, src, n) in
+     w < n ? -1 : 0) :
+  (p + n > cap ?
+    (let fl = s1cd_bbuf_flush(m, out_fd) in
+     fl < 0 ? fl :
+     let _c = s1cd18_mem_copy(s1cd_o_bbuf(m), src, n) in
+     (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, n) & 0) + (_c & 0)) :
+    (let _c = s1cd18_mem_copy(s1cd_o_bbuf(m) + p, src, n) in
+     (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, p + n) & 0) + (_c & 0)));
+effect(mmap, write) fn s1cd_bbuf_put1(m:int, out_fd:int, b:int) -> int =
+  let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
+  let fl = p + 1 > s1cd_bbuf_cap() ? s1cd_bbuf_flush(m, out_fd) : 0 in
+  fl < 0 ? fl :
+  let np = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
+  let _s = buf_set_byte(s1cd_o_bbuf(m) + np, 0, b) in
+  (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, np + 1) & 0) + (_s & 0);
+effect(mmap, write) fn s1cd_bbuf_put_cmt(m:int, out_fd:int) -> int =
+  let p = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
+  let fl = p + 3 > s1cd_bbuf_cap() ? s1cd_bbuf_flush(m, out_fd) : 0 in
+  fl < 0 ? fl :
+  let np = s1cd18_rd_u64_le(s1cd_o_hdr(m), 56) in
+  let d = s1cd_o_bbuf(m) + np in
+  let _s = buf_set_byte(d, 0, 47) + buf_set_byte(d, 1, 47) + buf_set_byte(d, 2, 32) in
+  (s1cd18_wr_u64_le(s1cd_o_hdr(m), 56, np + 3) & 0) + (_s & 0);
 effect(mmap, write) fn s1cd_emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   pos >= flen ? flen :
   let fb = s1cd18_o_fbuf(m) in
-  let le = iterate(s1cd18_scan_nl_step, 4096, pos, fb, flen) in
+  let le = s1cd_find_nl(fb, pos, flen) in
   let next_pos = le < flen ? le + 1 : flen in
   let raw_len = le - pos in
   let llen = (raw_len > 0 && buf_byte(fb + pos, raw_len - 1) == 13) ? raw_len - 1 : raw_len in
@@ -950,47 +1039,37 @@ effect(mmap, write) fn s1cd_emit_bundle_line_step(pos:int, _i:int, m:int, flen:i
   let lw_p = s1cd_o_hdr(m) + 49 in
   let lw = buf_byte(lw_p, 0) in
   lw == 1 ?
-    (let _c0 = buf_set_byte(s1cd18_o_tmp(m), 0, 47) in
-     let _c1 = buf_set_byte(s1cd18_o_tmp(m), 1, 47) in
-     let _c2 = buf_set_byte(s1cd18_o_tmp(m), 2, 32) in
-     let _wc = s1cd18_write_all(out_fd, s1cd18_o_tmp(m) + ((_c0 + _c1 + _c2) & 0), 3) in
-     let _wl = s1cd18_write_all(out_fd, lp, next_pos - pos) in
+    (let _wc = s1cd_bbuf_put_cmt(m, out_fd) in
+     let _wl = s1cd_bbuf_put(m, out_fd, lp, next_pos - pos) in
      let _s = b_has_byte(lp, llen, 125) == 1 ? buf_set_byte(lw_p, 0, 0) : 0 in
      next_pos + ((_wc + _wl + _s) & 0)) :
   let st = buf_byte(st_p, 0) in
   st == 0 ?
     (b_is_node_attr(lp, llen) == 1 ?
-      (let _c0 = buf_set_byte(s1cd18_o_tmp(m), 0, 47) in
-       let _c1 = buf_set_byte(s1cd18_o_tmp(m), 1, 47) in
-       let _c2 = buf_set_byte(s1cd18_o_tmp(m), 2, 32) in
-       let _wc = s1cd18_write_all(out_fd, s1cd18_o_tmp(m) + ((_c0 + _c1 + _c2) & 0), 3) in
-       let _wl = s1cd18_write_all(out_fd, lp, next_pos - pos) in
+      (let _wc = s1cd_bbuf_put_cmt(m, out_fd) in
+       let _wl = s1cd_bbuf_put(m, out_fd, lp, next_pos - pos) in
        next_pos + ((_wc + _wl) & 0)) :
      b_is_law_open(lp, llen) == 1 ?
-      (let _c0 = buf_set_byte(s1cd18_o_tmp(m), 0, 47) in
-       let _c1 = buf_set_byte(s1cd18_o_tmp(m), 1, 47) in
-       let _c2 = buf_set_byte(s1cd18_o_tmp(m), 2, 32) in
-       let _wc = s1cd18_write_all(out_fd, s1cd18_o_tmp(m) + ((_c0 + _c1 + _c2) & 0), 3) in
-       let _wl = s1cd18_write_all(out_fd, lp, next_pos - pos) in
+      (let _wc = s1cd_bbuf_put_cmt(m, out_fd) in
+       let _wl = s1cd_bbuf_put(m, out_fd, lp, next_pos - pos) in
        let _s = b_has_byte(lp, llen, 125) == 0 ? buf_set_byte(lw_p, 0, 1) : 0 in
        next_pos + ((_wc + _wl + _s) & 0)) :
      b_is_fn_open(lp, llen) == 1 ?
-      (let _w = s1cd18_write_all(out_fd, lp, llen) in
+      (let _w = s1cd_bbuf_put(m, out_fd, lp, llen) in
        let _s = buf_set_byte(st_p, 0, b_has_byte(lp, llen, 41) == 1 ? 2 : 1) in
        next_pos + ((_w + _s) & 0)) :
-      (let _w = s1cd18_write_all(out_fd, lp, next_pos - pos) in
+      (let _w = s1cd_bbuf_put(m, out_fd, lp, next_pos - pos) in
        next_pos + (_w & 0))) :
   let off = b_trim_lead(lp, llen) in
   let tp = lp + off in
   let tlen = llen - off in
   let c0 = tlen > 0 ? buf_byte(tp, 0) : 0 in
   let need_sp = (st == 2 || c0 == 61) ? 1 : 0 in
-  let _ws = need_sp == 1 ? (let _b = buf_set_byte(s1cd18_o_tmp(m), 0, 32) in s1cd18_write_all(out_fd, s1cd18_o_tmp(m) + (_b & 0), 1)) : 0 in
-  let _wt = tlen > 0 ? s1cd18_write_all(out_fd, tp, tlen) : 0 in
+  let _ws = need_sp == 1 ? s1cd_bbuf_put1(m, out_fd, 32) : 0 in
+  let _wt = tlen > 0 ? s1cd_bbuf_put(m, out_fd, tp, tlen) : 0 in
   let done = (b_is_contract_line(tp, tlen) == 1) ? 0 : ((c0 == 61 || (b_has_byte(tp, tlen, 61) == 1 && b_has_byte(tp, tlen, 62) == 1)) ? 1 : 0) in
   done == 1 ?
-    (let _nb = buf_set_byte(s1cd18_o_tmp(m), 0, 10) in
-     let _wn = s1cd18_write_all(out_fd, s1cd18_o_tmp(m) + (_nb & 0), 1) in
+    (let _wn = s1cd_bbuf_put1(m, out_fd, 10) in
      let _s = buf_set_byte(st_p, 0, 0) in
      next_pos + ((_ws + _wt + _wn + _s) & 0)) :
     (let nxt = b_has_byte(tp, tlen, 41) == 1 ? 2 : st in
@@ -1003,8 +1082,7 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_emit_bundle_path(m:int, 
   flen < 0 ? s1cd_emit_gs_err(m, 8, path, 1, 1) :
   let _sz = buf_set_byte(s1cd_o_hdr(m) + 48, 0, 0) + buf_set_byte(s1cd_o_hdr(m) + 49, 0, 0) in
   let _wl = flen > 0 ? iterate(s1cd_emit_bundle_line_step, 16384, 0, m, flen, out_fd) : 0 in
-  let _nlb = buf_set_byte(s1cd18_o_tmp(m), 0, 10) in
-  let _wnl = s1cd18_write_all(out_fd, s1cd18_o_tmp(m) + (_nlb & 0), 1) in
+  let _wnl = s1cd_bbuf_put1(m, out_fd, 10) in
   0 + ((_sz + _wl + _wnl) & 0);
 
 /// Emit one CLI dependency module path during bundle output.
@@ -1054,8 +1132,9 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_cmd_bundle(m:int, src:in
   let er = oc > 0 ? s1cd_emit_bundle_mod_step(0, oc - 1, m, out_fd) : 0 in
   let dr = er < 0 ? er : (ndep > 0 ? iterate(s1cd_emit_cli_deps_step, ndep, 0, m, out_fd, argc) : 0) in
   let br = dr < 0 ? dr : (oc > 1 ? iterate(s1cd_emit_bundle_mod_step, oc - 1, 0, m, out_fd) : 0) in
+  let fl = br < 0 ? br : s1cd_bbuf_flush(m, out_fd) in
   let _cl = sys_close(out_fd) in
-  (br < 0 ? 1 : 0) + ((_cl + _dep + er + dr) & 0);
+  (fl < 0 ? 1 : 0) + ((_cl + _dep + er + dr + br) & 0);
 
 // ---- main ----
 // Stage 2.2: --diag=json hook and Linux signal syscall bindings contract (gs_rt_proc.s parity).
@@ -2010,7 +2089,7 @@ fn s1cd_dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) 
 
 /// Stage-1 combined driver CLI entrypoint dispatching bundler, deps, bootstrap, and compile subcommands.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group) fn main(argc_in:int) -> int =
-  let m = sys_mmap_rw(8388608) in
+  let m = sys_mmap_rw(16777216) in
   m <= 0 ? sys_exit(1) :
   let argc = cli_argc() in
   let t = dcli_o_tmp(m) in
