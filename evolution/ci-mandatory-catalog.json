@@ -138,10 +138,10 @@
     },
     {
       "id": "ci-mandatory-catalog-selftest",
-      "source": "scripts/gs-ci-catalog.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-ci-catalog.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [],
       "expected": {
@@ -161,7 +161,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
+        "--gs-ci-catalog",
         "--self-test"
       ],
       "status": "active"
@@ -845,7 +846,7 @@
       "tool": "python3",
       "inputs": [
         "std/verify_io_net_gate.gs",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [
@@ -867,7 +868,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
+        "--gs-ci-catalog",
         "--run-gs-gate",
         "std/verify_io_net_gate.gs"
       ],
@@ -879,7 +881,7 @@
       "tool": "python3",
       "inputs": [
         "std/verify_http_kv_gate.gs",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [
@@ -901,7 +903,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
+        "--gs-ci-catalog",
         "--run-gs-gate",
         "std/verify_http_kv_gate.gs"
       ],
@@ -913,7 +916,7 @@
       "tool": "python3",
       "inputs": [
         "std/verify_dns_tls_gate.gs",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [
@@ -935,7 +938,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
+        "--gs-ci-catalog",
         "--run-gs-gate",
         "std/verify_dns_tls_gate.gs"
       ],

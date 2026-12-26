@@ -1873,7 +1873,7 @@
       "tool": "sh",
       "inputs": [
         "std/verify_dns_tls_gate.gs",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -2192,10 +2192,10 @@
     {
       "id": "verify-frame-session-pool",
       "category": "runtime",
-      "source": "scripts/frame_session_pool.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/frame_session_pool.py",
+        "scripts/verify-e2e-triad.py",
         "std/session_loop.gs",
         "std/manifest.tsv",
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
@@ -3021,7 +3021,7 @@
       "tool": "sh",
       "inputs": [
         "std/verify_io_net_gate.gs",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -3052,7 +3052,7 @@
       "tool": "sh",
       "inputs": [
         "std/verify_http_kv_gate.gs",
-        "scripts/gs-ci-catalog.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
