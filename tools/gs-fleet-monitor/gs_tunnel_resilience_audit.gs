@@ -128,7 +128,7 @@ effect(mmap) fn tr_p_tg(b:int) -> int = (buf_set_u64(b,0,6875982256061903904)+tr
 effect(mmap) fn tr_p_tm(b:int) -> int = (buf_set_u64(b,0,4428008638588220448))*0+8;
 effect(mmap) fn tr_p_og(b:int) -> int = (buf_set_u64(b,0,8390039475646787360)+tr_sb(b,8,95)+tr_sb(b,9,103)+tr_sb(b,10,97)+tr_sb(b,11,112)+tr_sb(b,12,115)+tr_sb(b,13,61))*0+14;
 effect(mmap) fn tr_p_tot(b:int) -> int = (buf_set_u64(b,0,7448791474515178528)+tr_sb(b,8,97)+tr_sb(b,9,112)+tr_sb(b,10,115)+tr_sb(b,11,61))*0+12;
-effect(mmap) fn tr_p_st(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085947813772660)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
+effect(mmap) fn tr_p_st(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085952108805492)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
 effect(mmap) fn tr_p_st_old_unused(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085939223706996)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
 effect(mmap) fn tr_p_ok(b:int) -> int = (tr_sb(b,0,80)+tr_sb(b,1,65)+tr_sb(b,2,83)+tr_sb(b,3,83)+tr_sb(b,4,10))*0+5;
 effect(mmap) fn tr_p_gp(b:int) -> int = (tr_sb(b,0,71)+tr_sb(b,1,65)+tr_sb(b,2,80)+tr_sb(b,3,83)+tr_sb(b,4,10))*0+5;
@@ -162,6 +162,7 @@ effect(mmap) fn tr_check_nonzero_at(buf:int, blen:int, idx:int, klen:int, sc:int
   idx < 0 ? 0 : (tr_parse_uint(buf, idx + klen, blen, sc) > 0 ? 1 : 0);
 
 effect(mmap) fn tr_eval_tunnel(buf:int, blen:int, pat:int, sc:int) -> int =
+  tr_find(buf, blen, pat, tr_p_one(pat), sc) >= 0 ? 0 : (
   let g0 = tr_check_steps_ge5(buf, blen, pat, sc) == 1 ? 0 : 1 in
   let kl1 = tr_p_rmx(pat) in
   let g1 = tr_check_finite_at(buf, blen, tr_find_last(buf, blen, pat, kl1, sc), kl1, pat, sc) == 1 ? 0 : 2 in
@@ -181,7 +182,7 @@ effect(mmap) fn tr_eval_tunnel(buf:int, blen:int, pat:int, sc:int) -> int =
     (tr_find(buf, blen, pat, tr_p_tka(pat), sc) >= 0 ? 0 : 512) |
     (tr_find(buf, blen, pat, tr_p_eof(pat), sc) >= 0 ? 0 : 1024)
   ) in
-  g0 | g1 | g2 | g3 | g4 | g5 | gs;
+  g0 | g1 | g2 | g3 | g4 | g5 | gs);
 
 effect(mmap) fn tr_eval_oneshot(buf:int, blen:int, pat:int, sc:int) -> int =
   tr_find(buf, blen, pat, tr_p_one(pat), sc) < 0 ? 0 : (
@@ -399,7 +400,7 @@ effect(fs_rw, mmap) fn tr_scan_step(acc:int, i:int, cfg:int) -> int =
     let obuf = buf_u64(st, 40) in
     let u_tun = tr_is_tunnel_name(np, nlen, pat, sc) == 0 ? 0 : (
       let blen = tr_load_effective(np, nlen, fbuf, pbuf, ddir, drop_dbuf, pat, sc, bdir, bdl) in
-      blen <= 0 ? 0 : (
+      (blen <= 0 || tr_find(fbuf, blen, pat, tr_p_one(pat), sc) >= 0) ? 0 : (
         let c0 = buf_set_u64(st, 0, buf_u64(st, 0) + 1) in
         let msk = tr_eval_tunnel(fbuf, blen, pat, sc) in
         let c1 = msk != 0 ? (buf_set_u64(st, 8, buf_u64(st, 8) + 1) + tr_emit_gap(obuf, pat, sc, 0, np, nlen, msk)) : 0 in
@@ -437,7 +438,9 @@ effect(mmap) fn tr_run_selftest(fbuf:int, pat:int, sc:int) -> int =
   let lp1 = tr_p_rmx(pat) in
   let lp2 = tr_p_rst(pat + 32) in
   let lt_ok = (tr_name_lt(pat + 32, lp2, pat, lp1, sc) == 0 && tr_name_lt(pat, lp1, pat + 32, lp2, sc) == 1) ? 1 : 0 in
-  (r1 == 0 && r2 == 2047 && r3 == 0 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 1 && lt_ok == 1) ? 1 : 0;
+  // Oneshot units must not be flagged as daemon tunnels (e.g. wg-cluster-relay-probe, crm-notification-egress-firewall)
+  let r8 = tr_eval_tunnel(fbuf, tr_p_bd3(fbuf), pat, sc) in
+  (r1 == 0 && r2 == 2047 && r3 == 0 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 1 && lt_ok == 1 && r8 == 0) ? 1 : 0;
 
 effect(fs_rw, mmap) fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144 + (argc_dummy - argc_dummy)) in
