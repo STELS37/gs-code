@@ -537,7 +537,7 @@ fn rl_alu_imm32(s:ints,op:int,lo:int) -> ints ensures ints_len(result)==ints_len
   op==124 ? rl_oi32(rl_o2(s,72,5),lo) :
   op==125 ? rl_oi32(rl_o2(s,72,45),lo) :
   op==126 ? rl_oi32(rl_o3(s,72,105,192),lo) :
-  op==135 ? rl_oi32(rl_o2(s,72,37),lo) :
+  op==135 ? (lo>=0 ? rl_oi32(rl_out(s,rs_get(s,1836000),37),lo) : rl_oi32(rl_o2(s,72,37),lo)) :
   op==136 ? rl_oi32(rl_o2(s,72,13),lo) :
   op==137 ? rl_oi32(rl_o2(s,72,53),lo) : ints_set(s,1836001,0);
 fn rl_alu_rcx(s:ints,op:int) -> ints ensures ints_len(result)==ints_len(s) =
@@ -549,6 +549,7 @@ fn rl_alu_rcx(s:ints,op:int) -> ints ensures ints_len(result)==ints_len(s) =
   op==137 ? rl_o3(s,72,49,200) : ints_set(s,1836001,0);
 fn rl_alu_imm(s:ints,op:int,lo:int,hi:int) -> ints ensures ints_len(result)==ints_len(s) =
   (hi==0 && lo>=0) || (hi==-1 && lo<0) ? rl_alu_imm32(s,op,lo) :
+  rs_get(s,1836007)==1 && lo==rs_get(s,1836008) && hi==rs_get(s,1836009) ? rl_alu_rcx(s,op) :
   rl_alu_rcx(rl_mov_rcx_imm(s,lo,hi),op);
 fn rl_is_comm(op:int) -> int = op==124 || op==126 || op==135 || op==136 || op==137 ? 1 : 0;
 fn rl_is_alu(op:int) -> int = op>=124 && op<=126 || op>=135 && op<=137 ? 1 : 0;
@@ -571,7 +572,7 @@ fn rl_emit_bin(s:ints,op:int,ak:int,al:int,ah:int,bk:int,bl:int,bh:int) -> ints
   ak==3 && bk==2 ? rl_push(rl_alu_imm(s,op,bl,bh),3,0,0) :
   ak==1 && bk==3 && rl_is_comm(op)==1 ? rl_push(rl_alu_r(s,op,al),3,0,0) :
   ak==2 && bk==3 && rl_is_comm(op)==1 ? rl_push(rl_alu_imm(s,op,al,ah),3,0,0) :
-  ak==1 && bk==1 ? rl_push(rl_alu_r(rl_mov_rax_r(s,al),op,bl),3,0,0) :
+  ak==1 && bk==1 ? rl_push(op==124 ? rl_o4(s,75,141,4,8*bl+al) : rl_alu_r(rl_mov_rax_r(s,al),op,bl),3,0,0) :
   ak==1 && bk==2 ? rl_push(rl_alu_imm(rl_mov_rax_r(s,al),op,bl,bh),3,0,0) :
   ak==2 && bk==1 && rl_is_comm(op)==1 ? rl_push(rl_alu_imm(rl_mov_rax_r(s,bl),op,al,ah),3,0,0) :
   ints_set(s,1836001,0);
@@ -593,6 +594,12 @@ fn rl_find_cap(old:int,idx:int,g:ints,b0:int,q:int,k:int,acc:int) -> int =
   old!=-1 ? old :
   let ti=b0+idx,op=rs_tok(g,ti,0),sl=rs_tok(g,ti,1) in
   op==32 && sl!=q && sl!=k && sl!=acc ? sl : -1;
+fn rl_find_imm64(old:int,idx:int,g:ints,b0:int) -> int =
+  old==-2 ? -2 :
+  let ti=b0+idx,lo=rs_tok(g,ti,1),hi=rs_tok(g,ti,2) in
+  rs_tok(g,ti,0)!=66 || (hi==0 && lo>=0) || (hi==-1 && lo<0) ? old :
+  old==-1 ? ti :
+  rs_tok(g,old,1)==lo && rs_tok(g,old,2)==hi ? old : -2;
 
 fn rl_find_tail(old:int,idx:int,g:ints,i:int,count:int) -> int =
   old>=0 ? old :
@@ -605,13 +612,18 @@ fn rl_find_tail(old:int,idx:int,g:ints,i:int,count:int) -> int =
 fn rl_copy_byte(s:ints,idx:int,dst:int) -> ints ensures ints_len(result)==ints_len(s) =
   ints_set(s,262144+dst+idx,rs_get(s,1835008+idx));
 
+fn rl_prologue(s:ints,g:ints,b0:int,blen:int,q:int,k:int,acc:int,cap0:int) -> ints ensures ints_len(result)==ints_len(s) =
+  let ih=iterate(rl_find_imm64,blen,-1,g,b0),
+      hv=ih>=0 ? 1 : 0,hlo=ih>=0 ? rs_tok(g,ih,1) : 0,hhi=ih>=0 ? rs_tok(g,ih,2) : 0,
+      s0=rs_s4(rs_s4(rs_s4(s,1836000,0,1,q,k),1836004,acc,cap0,0,hv),1836008,hlo,hhi,0,0),
+      s1=rl_load_slot(rl_load_slot(rl_load_slot(rl_load_slot(s0,0,q),1,k),2,acc),3,cap0) in
+  hv==1 ? rl_mov_rcx_imm(s1,hlo,hhi) : s1;
+
 fn rl_try_emit(s:ints,g:ints,i:int,j:int,q:int,k:int,acc:int,cap0:int,p_hdr:int,p_done:int) -> ints
  ensures ints_len(result)==ints_len(s) =
   let span=p_done-p_hdr,blen=j-(i+4) in
   span<24 || blen<1 || blen>32 || acc==q || acc==k ? s :
-  let s0=rs_s4(rs_s4(s,1836000,0,1,q,k),1836004,acc,cap0,0,0),
-      // prologue: load q(r8), k(r9), acc(r10), optional cap0(r11)
-      s1=rl_load_slot(rl_load_slot(rl_load_slot(rl_load_slot(s0,0,q),1,k),2,acc),3,cap0),
+  let s1=rl_prologue(s,g,i+4,blen,q,k,acc,cap0),
       lhot=rs_get(s1,1836000),
       // hot header: cmp r8,r9 (4d 39 c8); jge <rel8> (7d 00)
       s2=rl_o2(rl_o3(s1,77,57,200),125,0),
