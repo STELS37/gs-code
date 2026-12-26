@@ -69,6 +69,7 @@ gsd-5node-chaos-contract	default	0	.gs-cache/cas/gsd_5node_chaos_contract.elf
 gsd-chaos-accept-cli	default	0	.gs-cache/cas/gsd_chaos_accept_cli.elf	10000	10000	0	0	1	1	0	109	10000
 gsd-cutover-canary-cli	default	0	.gs-cache/cas/gsd_cutover_canary_cli.elf	1	1	50	0	1
 gsd-e2e-pipeline-gate	net-test	0	.gs-cache/cas/gsd_e2e_pipeline.elf
+gsd-gmc-slot50-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	slot50
 gsd-loop-server-gate	net-test	0	.gs-cache/cas/gsd_loop_server.elf
 gsd-rpc-batch-gate	net-test	0	.gs-cache/cas/gsd_rpc_batch.elf
 gsd-sock-burst-p99-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
@@ -167,6 +168,7 @@ test-gs-evolve-all7	default	0	bootstrap/gs-seed.x86_64.elf	--doctor
 test-gs-evolve-e2e	default	0	.gs-cache/cas/gs_evolve_contract.elf
 test-gs-mcp-gsd-epoll-e2e	net-test	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
 test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
+test-gs-mcp-gsd1-persist-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	gsd1-persist
 test-gs-run-ergonomics	default	0	.gs-cache/cas/test_gs_run_ergonomics.elf
 test-gs-run-tcfp-cache	default	0	.gs-cache/cas/test_gs_run_tcfp_cache.elf
 test-gs-std-dedup	default	0	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--selftest
