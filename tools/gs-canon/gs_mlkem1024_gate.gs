@@ -147,78 +147,88 @@ fn km_zero_step(acc:int, i:int, ptr:int) -> int =
   acc + (_z & 0);
 
 effect(mmap)
-fn km_round_step(acc:int, r:int, kb:int) -> int =
-  let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
-  let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
-  let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in
-  let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
-  let c4 = buf_u64(kb, 32) ^ buf_u64(kb, 72) ^ buf_u64(kb, 112) ^ buf_u64(kb, 152) ^ buf_u64(kb, 192) in
-  let d0 = c4 ^ km64_rotl64(c1, 1) in
-  let d1 = c0 ^ km64_rotl64(c2, 1) in
-  let d2 = c1 ^ km64_rotl64(c3, 1) in
-  let d3 = c2 ^ km64_rotl64(c4, 1) in
-  let d4 = c3 ^ km64_rotl64(c0, 1) in
-  let _b0  = km64_put_u64(kb, 240, buf_u64(kb, 0) ^ d0) in
-  let _b1  = km64_put_u64(kb, 320, km64_rotl64(buf_u64(kb, 8) ^ d1, 1)) in
-  let _b2  = km64_put_u64(kb, 400, km64_rotl64(buf_u64(kb, 16) ^ d2, 62)) in
-  let _b3  = km64_put_u64(kb, 280, km64_rotl64(buf_u64(kb, 24) ^ d3, 28)) in
-  let _b4  = km64_put_u64(kb, 360, km64_rotl64(buf_u64(kb, 32) ^ d4, 27)) in
-  let _b5  = km64_put_u64(kb, 368, km64_rotl64(buf_u64(kb, 40) ^ d0, 36)) in
-  let _b6  = km64_put_u64(kb, 248, km64_rotl64(buf_u64(kb, 48) ^ d1, 44)) in
-  let _b7  = km64_put_u64(kb, 328, km64_rotl64(buf_u64(kb, 56) ^ d2, 6)) in
-  let _b8  = km64_put_u64(kb, 408, km64_rotl64(buf_u64(kb, 64) ^ d3, 55)) in
-  let _b9  = km64_put_u64(kb, 288, km64_rotl64(buf_u64(kb, 72) ^ d4, 20)) in
-  let _b10 = km64_put_u64(kb, 296, km64_rotl64(buf_u64(kb, 80) ^ d0, 3)) in
-  let _b11 = km64_put_u64(kb, 376, km64_rotl64(buf_u64(kb, 88) ^ d1, 10)) in
-  let _b12 = km64_put_u64(kb, 256, km64_rotl64(buf_u64(kb, 96) ^ d2, 43)) in
-  let _b13 = km64_put_u64(kb, 336, km64_rotl64(buf_u64(kb, 104) ^ d3, 25)) in
-  let _b14 = km64_put_u64(kb, 416, km64_rotl64(buf_u64(kb, 112) ^ d4, 39)) in
-  let _b15 = km64_put_u64(kb, 424, km64_rotl64(buf_u64(kb, 120) ^ d0, 41)) in
-  let _b16 = km64_put_u64(kb, 304, km64_rotl64(buf_u64(kb, 128) ^ d1, 45)) in
-  let _b17 = km64_put_u64(kb, 384, km64_rotl64(buf_u64(kb, 136) ^ d2, 15)) in
-  let _b18 = km64_put_u64(kb, 264, km64_rotl64(buf_u64(kb, 144) ^ d3, 21)) in
-  let _b19 = km64_put_u64(kb, 344, km64_rotl64(buf_u64(kb, 152) ^ d4, 8)) in
-  let _b20 = km64_put_u64(kb, 352, km64_rotl64(buf_u64(kb, 160) ^ d0, 18)) in
-  let _b21 = km64_put_u64(kb, 432, km64_rotl64(buf_u64(kb, 168) ^ d1, 2)) in
-  let _b22 = km64_put_u64(kb, 312, km64_rotl64(buf_u64(kb, 176) ^ d2, 61)) in
-  let _b23 = km64_put_u64(kb, 392, km64_rotl64(buf_u64(kb, 184) ^ d3, 56)) in
-  let _b24 = km64_put_u64(kb, 272, km64_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
-  let z0 = (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24) & 0 in
-  let kb2 = kb + z0 in
-  let t0 = buf_u64(kb2, 240) in let t1 = buf_u64(kb2, 248) in let t2 = buf_u64(kb2, 256) in let t3 = buf_u64(kb2, 264) in let t4 = buf_u64(kb2, 272) in
-  let _a0 = km64_put_u64(kb2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(kb2, 440 + r * 8)) in
-  let _a1 = km64_put_u64(kb2, 8,  t1 ^ ((t2 ^ -1) & t3)) in
-  let _a2 = km64_put_u64(kb2, 16, t2 ^ ((t3 ^ -1) & t4)) in
-  let _a3 = km64_put_u64(kb2, 24, t3 ^ ((t4 ^ -1) & t0)) in
-  let _a4 = km64_put_u64(kb2, 32, t4 ^ ((t0 ^ -1) & t1)) in
-  let u0 = buf_u64(kb2, 280) in let u1 = buf_u64(kb2, 288) in let u2 = buf_u64(kb2, 296) in let u3 = buf_u64(kb2, 304) in let u4 = buf_u64(kb2, 312) in
-  let _a5 = km64_put_u64(kb2, 40, u0 ^ ((u1 ^ -1) & u2)) in
-  let _a6 = km64_put_u64(kb2, 48, u1 ^ ((u2 ^ -1) & u3)) in
-  let _a7 = km64_put_u64(kb2, 56, u2 ^ ((u3 ^ -1) & u4)) in
-  let _a8 = km64_put_u64(kb2, 64, u3 ^ ((u4 ^ -1) & u0)) in
-  let _a9 = km64_put_u64(kb2, 72, u4 ^ ((u0 ^ -1) & u1)) in
-  let v0 = buf_u64(kb2, 320) in let v1 = buf_u64(kb2, 328) in let v2 = buf_u64(kb2, 336) in let v3 = buf_u64(kb2, 344) in let v4 = buf_u64(kb2, 352) in
-  let _a10 = km64_put_u64(kb2, 80,  v0 ^ ((v1 ^ -1) & v2)) in
-  let _a11 = km64_put_u64(kb2, 88,  v1 ^ ((v2 ^ -1) & v3)) in
-  let _a12 = km64_put_u64(kb2, 96,  v2 ^ ((v3 ^ -1) & v4)) in
-  let _a13 = km64_put_u64(kb2, 104, v3 ^ ((v4 ^ -1) & v0)) in
-  let _a14 = km64_put_u64(kb2, 112, v4 ^ ((v0 ^ -1) & v1)) in
-  let w0 = buf_u64(kb2, 360) in let w1 = buf_u64(kb2, 368) in let w2 = buf_u64(kb2, 376) in let w3 = buf_u64(kb2, 384) in let w4 = buf_u64(kb2, 392) in
-  let _a15 = km64_put_u64(kb2, 120, w0 ^ ((w1 ^ -1) & w2)) in
-  let _a16 = km64_put_u64(kb2, 128, w1 ^ ((w2 ^ -1) & w3)) in
-  let _a17 = km64_put_u64(kb2, 136, w2 ^ ((w3 ^ -1) & w4)) in
-  let _a18 = km64_put_u64(kb2, 144, w3 ^ ((w4 ^ -1) & w0)) in
-  let _a19 = km64_put_u64(kb2, 152, w4 ^ ((w0 ^ -1) & w1)) in
-  let y0 = buf_u64(kb2, 400) in let y1 = buf_u64(kb2, 408) in let y2 = buf_u64(kb2, 416) in let y3 = buf_u64(kb2, 424) in let y4 = buf_u64(kb2, 432) in
-  let _a20 = km64_put_u64(kb2, 160, y0 ^ ((y1 ^ -1) & y2)) in
-  let _a21 = km64_put_u64(kb2, 168, y1 ^ ((y2 ^ -1) & y3)) in
-  let _a22 = km64_put_u64(kb2, 176, y2 ^ ((y3 ^ -1) & y4)) in
-  let _a23 = km64_put_u64(kb2, 184, y3 ^ ((y4 ^ -1) & y0)) in
-  let _a24 = km64_put_u64(kb2, 192, y4 ^ ((y0 ^ -1) & y1)) in
+fn km_round_step(acc:int, r:int, b:int) -> int =
+  let kb = b + (acc & 0) in
+  let s0  = buf_u64(kb, 0) in   let s1  = buf_u64(kb, 8) in   let s2  = buf_u64(kb, 16) in  let s3  = buf_u64(kb, 24) in  let s4  = buf_u64(kb, 32) in
+  let s5  = buf_u64(kb, 40) in  let s6  = buf_u64(kb, 48) in  let s7  = buf_u64(kb, 56) in  let s8  = buf_u64(kb, 64) in  let s9  = buf_u64(kb, 72) in
+  let s10 = buf_u64(kb, 80) in  let s11 = buf_u64(kb, 88) in  let s12 = buf_u64(kb, 96) in  let s13 = buf_u64(kb, 104) in let s14 = buf_u64(kb, 112) in
+  let s15 = buf_u64(kb, 120) in let s16 = buf_u64(kb, 128) in let s17 = buf_u64(kb, 136) in let s18 = buf_u64(kb, 144) in let s19 = buf_u64(kb, 152) in
+  let s20 = buf_u64(kb, 160) in let s21 = buf_u64(kb, 168) in let s22 = buf_u64(kb, 176) in let s23 = buf_u64(kb, 184) in let s24 = buf_u64(kb, 192) in
+  let c0 = s0 ^ s5 ^ s10 ^ s15 ^ s20 in
+  let c1 = s1 ^ s6 ^ s11 ^ s16 ^ s21 in
+  let c2 = s2 ^ s7 ^ s12 ^ s17 ^ s22 in
+  let c3 = s3 ^ s8 ^ s13 ^ s18 ^ s23 in
+  let c4 = s4 ^ s9 ^ s14 ^ s19 ^ s24 in
+  let d0 = c4 ^ ((c1 << 1) | ((c1 >> 63) & 1)) in
+  let d1 = c0 ^ ((c2 << 1) | ((c2 >> 63) & 1)) in
+  let d2 = c1 ^ ((c3 << 1) | ((c3 >> 63) & 1)) in
+  let d3 = c2 ^ ((c4 << 1) | ((c4 >> 63) & 1)) in
+  let d4 = c3 ^ ((c0 << 1) | ((c0 >> 63) & 1)) in
+  let t0 = s0 ^ d0 in
+  let p1 = s6 ^ d1 in  let t1 = ((p1 << 44) | ((p1 >> 20) & 17592186044415)) in
+  let p2 = s12 ^ d2 in let t2 = ((p2 << 43) | ((p2 >> 21) & 8796093022207)) in
+  let p3 = s18 ^ d3 in let t3 = ((p3 << 21) | ((p3 >> 43) & 2097151)) in
+  let p4 = s24 ^ d4 in let t4 = ((p4 << 14) | ((p4 >> 50) & 16383)) in
+  let rc = buf_u64(kb, 440 + r * 8) in
+  let _a0  = buf_set_u64(kb, 0,  t0 ^ ((t1 ^ -1) & t2) ^ rc) in
+  let _a1  = buf_set_u64(kb, 8,  t1 ^ ((t2 ^ -1) & t3)) in
+  let _a2  = buf_set_u64(kb, 16, t2 ^ ((t3 ^ -1) & t4)) in
+  let _a3  = buf_set_u64(kb, 24, t3 ^ ((t4 ^ -1) & t0)) in
+  let _a4  = buf_set_u64(kb, 32, t4 ^ ((t0 ^ -1) & t1)) in
+  let q0 = s3 ^ d3 in  let u0 = ((q0 << 28) | ((q0 >> 36) & 268435455)) in
+  let q1 = s9 ^ d4 in  let u1 = ((q1 << 20) | ((q1 >> 44) & 1048575)) in
+  let q2 = s10 ^ d0 in let u2 = ((q2 << 3)  | ((q2 >> 61) & 7)) in
+  let q3 = s16 ^ d1 in let u3 = ((q3 << 45) | ((q3 >> 19) & 35184372088831)) in
+  let q4 = s22 ^ d2 in let u4 = ((q4 << 61) | ((q4 >> 3)  & 2305843009213693951)) in
+  let _a5  = buf_set_u64(kb, 40, u0 ^ ((u1 ^ -1) & u2)) in
+  let _a6  = buf_set_u64(kb, 48, u1 ^ ((u2 ^ -1) & u3)) in
+  let _a7  = buf_set_u64(kb, 56, u2 ^ ((u3 ^ -1) & u4)) in
+  let _a8  = buf_set_u64(kb, 64, u3 ^ ((u4 ^ -1) & u0)) in
+  let _a9  = buf_set_u64(kb, 72, u4 ^ ((u0 ^ -1) & u1)) in
+  let r0 = s1 ^ d1 in  let v0 = ((r0 << 1)  | ((r0 >> 63) & 1)) in
+  let r1 = s7 ^ d2 in  let v1 = ((r1 << 6)  | ((r1 >> 58) & 63)) in
+  let r2 = s13 ^ d3 in let v2 = ((r2 << 25) | ((r2 >> 39) & 33554431)) in
+  let r3 = s19 ^ d4 in let v3 = ((r3 << 8)  | ((r3 >> 56) & 255)) in
+  let r4 = s20 ^ d0 in let v4 = ((r4 << 18) | ((r4 >> 46) & 262143)) in
+  let _a10 = buf_set_u64(kb, 80,  v0 ^ ((v1 ^ -1) & v2)) in
+  let _a11 = buf_set_u64(kb, 88,  v1 ^ ((v2 ^ -1) & v3)) in
+  let _a12 = buf_set_u64(kb, 96,  v2 ^ ((v3 ^ -1) & v4)) in
+  let _a13 = buf_set_u64(kb, 104, v3 ^ ((v4 ^ -1) & v0)) in
+  let _a14 = buf_set_u64(kb, 112, v4 ^ ((v0 ^ -1) & v1)) in
+  let m0 = s4 ^ d4 in  let w0 = ((m0 << 27) | ((m0 >> 37) & 134217727)) in
+  let m1 = s5 ^ d0 in  let w1 = ((m1 << 36) | ((m1 >> 28) & 68719476735)) in
+  let m2 = s11 ^ d1 in let w2 = ((m2 << 10) | ((m2 >> 54) & 1023)) in
+  let m3 = s17 ^ d2 in let w3 = ((m3 << 15) | ((m3 >> 49) & 32767)) in
+  let m4 = s23 ^ d3 in let w4 = ((m4 << 56) | ((m4 >> 8)  & 72057594037927935)) in
+  let _a15 = buf_set_u64(kb, 120, w0 ^ ((w1 ^ -1) & w2)) in
+  let _a16 = buf_set_u64(kb, 128, w1 ^ ((w2 ^ -1) & w3)) in
+  let _a17 = buf_set_u64(kb, 136, w2 ^ ((w3 ^ -1) & w4)) in
+  let _a18 = buf_set_u64(kb, 144, w3 ^ ((w4 ^ -1) & w0)) in
+  let _a19 = buf_set_u64(kb, 152, w4 ^ ((w0 ^ -1) & w1)) in
+  let n0 = s2 ^ d2 in  let y0 = ((n0 << 62) | ((n0 >> 2)  & 4611686018427387903)) in
+  let n1 = s8 ^ d3 in  let y1 = ((n1 << 55) | ((n1 >> 9)  & 36028797018963967)) in
+  let n2 = s14 ^ d4 in let y2 = ((n2 << 39) | ((n2 >> 25) & 549755813887)) in
+  let n3 = s15 ^ d0 in let y3 = ((n3 << 41) | ((n3 >> 23) & 2199023255551)) in
+  let n4 = s21 ^ d1 in let y4 = ((n4 << 2)  | ((n4 >> 62) & 3)) in
+  let _a20 = buf_set_u64(kb, 160, y0 ^ ((y1 ^ -1) & y2)) in
+  let _a21 = buf_set_u64(kb, 168, y1 ^ ((y2 ^ -1) & y3)) in
+  let _a22 = buf_set_u64(kb, 176, y2 ^ ((y3 ^ -1) & y4)) in
+  let _a23 = buf_set_u64(kb, 184, y3 ^ ((y4 ^ -1) & y0)) in
+  let _a24 = buf_set_u64(kb, 192, y4 ^ ((y0 ^ -1) & y1)) in
   acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
-fn keccak_f1600(b:int) -> int = iterate(km_round_step, 24, 0, b);
+
+effect(mmap)
+fn km_round_4x(acc:int, r4:int, b:int) -> int =
+  let r0 = r4 * 4 in
+  let a1 = km_round_step(acc, r0, b) in
+  let a2 = km_round_step(a1, r0 + 1, b) in
+  let a3 = km_round_step(a2, r0 + 2, b) in
+  km_round_step(a3, r0 + 3, b);
+
+effect(mmap)
+fn keccak_f1600(b:int) -> int = iterate(km_round_4x, 6, 0, b);
 
 // ---- Streaming FIPS 202 Sponge ----
 effect(mmap)
