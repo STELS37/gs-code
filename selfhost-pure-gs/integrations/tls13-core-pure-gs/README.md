@@ -594,3 +594,17 @@ Extends `tls13_core_p25w_gate.gs` (`428/428 PASS`, `0dcaa085`) with `tls13_core_
 - **CAS ELF64** (untracked, zero `.elf` committed): `453,130` B, SHA-256 `0fdc6cd2556ce5be0b648a08f803e34aed96fb5f6bd2cd59a366cb8f6e017895`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.446s`, `RUN1=0.474s`, 2-run stdout SHA-256 parity `a7734c4e8bf4459c2450cce76e4ac6a743a6f531757c5bcec496c5f8a4a453a0`.
 - **Region Result ABI (`s[7936..8411]`)**: `ok=1`, `passed=448/448`, `last_fail=0`, `g1..g23=1`, `magic=0x54313359` (`"T13Y"`).
+
+## Phase 2.5y — `Post-Handshake Auth`, `Cookie` HRR & `signature_algorithms_cert` (`468/468 PASS`)
+
+Extends `tls13_core_p25x_gate.gs` (`448/448 PASS`, `db38bf6e`) with `tls13_core_p25y_gate.gs` (`468/468 PASS`, `magic=0x5431335a` `"T13Z"`):
+
+- **Checks 449–455 (`g24a` — `Post-Handshake Auth`, RFC 8446 §4.2.6/§4.6.2)**: rejects unsolicited post-`Finished` `CertificateRequest` when `post_handshake_auth` was not offered with `unexpected_message` alert `10`, enforces non-empty `certificate_request_context` (`1..255`, else alert `47`), allows valid pre-`Finished` requests, and fails closed on invalid flag values.
+- **Checks 456–462 (`g24b` — `Cookie` HRR Echo, RFC 8446 §4.2.2)**: enforces non-empty cookie bounds `[1, 65535]`, exact length/hash echo match on retry `ClientHello`, and rejects dropped, truncated, extended, or tampered cookies with `illegal_parameter` alert `47`.
+- **Checks 463–468 (`g24c` — `signature_algorithms_cert`, RFC 8446 §4.2.3)**: allows modern schemes (`ed25519`, `ecdsa_secp256r1_sha256`, `ecdsa_secp384r1_sha384`, `rsa_pss_rsae_sha256`), rejects legacy SHA-1/MD5 schemes with `handshake_failure` alert `40`, and rejects unknown/zero/negative schemes with `illegal_parameter` alert `47`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `457,066` B, SHA-256 `d8ae901ebdd564f4fe7c45b64c36c03cee1a7c9caee5c1b96c9998b7fec76610`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.590s`, `RUN1=0.648s`, 2-run stdout SHA-256 parity `1087b38e87bbdafc96b08d875deb95bca3ec55e55d7818e04edd38db54475711`.
+- **Region Result ABI (`s[7936..8432]`)**: `ok=1`, `passed=468/468`, `last_fail=0`, `g1..g24=1`, `magic=0x5431335a` (`"T13Z"`).
