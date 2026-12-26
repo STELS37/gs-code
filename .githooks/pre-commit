@@ -2604,6 +2604,46 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/wii-u-rpx-hdr-pure-gs/wii_u_rpx_hdr
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wii-u-rpx-hdr-pure-gs/wii_u_rpx_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "1be1b2c7d560a8c8f220c293d2598ae95c519c160afd134fb5745eda5a237a16" ] && echo "WII_U_RPX_HDR_PURE_GS_GATE=PASS" || { echo "WII_U_RPX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/amiga-hunk-hdr-pure-gs/amiga_hunk_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amiga-hunk-hdr-pure-gs/amiga_hunk_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "485fec41f78124c1f380544b1985335e171cf4b4970880cfc07a91efcc1b1833" ] && echo "AMIGA_HUNK_HDR_PURE_GS_GATE=PASS" || { echo "AMIGA_HUNK_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/amiga-icon-info-pure-gs/amiga_icon_info_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amiga-icon-info-pure-gs/amiga_icon_info_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "4e195c9c692aa805e452512d39a76883217f74457d6015fec2bc0b35cbb91c76" ] && echo "AMIGA_ICON_INFO_PURE_GS_GATE=PASS" || { echo "AMIGA_ICON_INFO_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/gameboy-sgb-hdr-pure-gs/gameboy_sgb_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/gameboy-sgb-hdr-pure-gs/gameboy_sgb_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "5e7c8f8e13e32fc7304393b4b04cb054d88bafefb2bebc93b8d8e0f769ea7b62" ] && echo "GAMEBOY_SGB_HDR_PURE_GS_GATE=PASS" || { echo "GAMEBOY_SGB_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/gba-mb-multiboot-pure-gs/gba_mb_multiboot_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/gba-mb-multiboot-pure-gs/gba_mb_multiboot_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "1c9afd565e003560d5358236b7ddfb94d8773655294d860d274932d4b92dfe9c" ] && echo "GBA_MB_MULTIBOOT_PURE_GS_GATE=PASS" || { echo "GBA_MB_MULTIBOOT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/nds-hdr-crc16-pure-gs/nds_hdr_crc16_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/nds-hdr-crc16-pure-gs/nds_hdr_crc16_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "8a59d921d4e87f57971c0fb3a8b4beacbb40f84d3247c9c52879a2de5d8d0cce" ] && echo "NDS_HDR_CRC16_PURE_GS_GATE=PASS" || { echo "NDS_HDR_CRC16_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/nintendo-fds-qd-pure-gs/nintendo_fds_qd_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/nintendo-fds-qd-pure-gs/nintendo_fds_qd_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "a1eb9eeb7cb4fa615457ca31b46d2c574c78d55f7459a7f23eac35b10832d0f6" ] && echo "NINTENDO_FDS_QD_PURE_GS_GATE=PASS" || { echo "NINTENDO_FDS_QD_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/palmos-prc-pdb-pure-gs/palmos_prc_pdb_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/palmos-prc-pdb-pure-gs/palmos_prc_pdb_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "73f02bde4d5341a2843c77be4b3fc2a91d9343cc8dfb6ea35a148c41e6519123" ] && echo "PALMOS_PRC_PDB_PURE_GS_GATE=PASS" || { echo "PALMOS_PRC_PDB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ps2-psu-ems-pure-gs/ps2_psu_ems_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ps2-psu-ems-pure-gs/ps2_psu_ems_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "89f5a1cac572b47aa3b182f441a5d013c71de03448c6f8416613431eefc13245" ] && echo "PS2_PSU_EMS_PURE_GS_GATE=PASS" || { echo "PS2_PSU_EMS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sega-saturn-ip-pure-gs/sega_saturn_ip_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sega-saturn-ip-pure-gs/sega_saturn_ip_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "b4d2eeca190df3d5a0d37dad28816d0a9bafb1763543f033e84774a36511cd1c" ] && echo "SEGA_SATURN_IP_PURE_GS_GATE=PASS" || { echo "SEGA_SATURN_IP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/wii-bnr-opening-pure-gs/wii_bnr_opening_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wii-bnr-opening-pure-gs/wii_bnr_opening_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "7ba334cf81ff51dba823c3ea7927208956af4a68dc5c5309a9f14771d77accbe" ] && echo "WII_BNR_OPENING_PURE_GS_GATE=PASS" || { echo "WII_BNR_OPENING_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
