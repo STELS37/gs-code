@@ -2692,6 +2692,38 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/zx-rzx-inp-pure-gs/zx_rzx_inp_pure_
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/zx-rzx-inp-pure-gs/zx_rzx_inp_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "cd21fedb1a5350061fce9fddb6ad15ef04085c01d7b02514a927efb2a8e822f1" ] && echo "ZX_RZX_INP_PURE_GS_GATE=PASS" || { echo "ZX_RZX_INP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/c64-t64-tape-pure-gs/c64_t64_tape_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/c64-t64-tape-pure-gs/c64_t64_tape_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "cfaf6c94437e925c11b721f0d314c8d79d7aa8adf88cbb17a6d3c1765f44e5cf" ] && echo "C64_T64_TAPE_PURE_GS_GATE=PASS" || { echo "C64_T64_TAPE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/gamecube-dol-hdr-pure-gs/gamecube_dol_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/gamecube-dol-hdr-pure-gs/gamecube_dol_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "03713bf696f442576039a7fb5c4c97b2a609ac9d2ce0fc5e346ff241ba0a11c4" ] && echo "GAMECUBE_DOL_HDR_PURE_GS_GATE=PASS" || { echo "GAMECUBE_DOL_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/msx-cas-tape-pure-gs/msx_cas_tape_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/msx-cas-tape-pure-gs/msx_cas_tape_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "5d9cb4de9a65339510993a50073fdbf6aa6a77daf83ece1448a79dfc47e98f79" ] && echo "MSX_CAS_TAPE_PURE_GS_GATE=PASS" || { echo "MSX_CAS_TAPE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/nes-unif-hdr-pure-gs/nes_unif_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/nes-unif-hdr-pure-gs/nes_unif_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "f9622dae204b66d95b6fc95096fa8e4ecb90a4bfc5ef175e5299eeaae8694b0c" ] && echo "NES_UNIF_HDR_PURE_GS_GATE=PASS" || { echo "NES_UNIF_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/oric-dsk-mfm-pure-gs/oric_dsk_mfm_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/oric-dsk-mfm-pure-gs/oric_dsk_mfm_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "0df84efd10cb38b1994905321d8322959dca1b2ef1eb537784772064830663da" ] && echo "ORIC_DSK_MFM_PURE_GS_GATE=PASS" || { echo "ORIC_DSK_MFM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/psx-tim2-tm2-pure-gs/psx_tim2_tm2_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/psx-tim2-tm2-pure-gs/psx_tim2_tm2_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "e6a737e421ac7573926ab6507b1bab65d7c6a660ccdecc2a0c8cf790c9f28068" ] && echo "PSX_TIM2_TM2_PURE_GS_GATE=PASS" || { echo "PSX_TIM2_TM2_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sam-coupe-mgt-dsk-pure-gs/sam_coupe_mgt_dsk_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sam-coupe-mgt-dsk-pure-gs/sam_coupe_mgt_dsk_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "b09b515626ed7753ba2dd37e7711bf4d3026e3d8eed8ab2a01558695c6c5823f" ] && echo "SAM_COUPE_MGT_DSK_PURE_GS_GATE=PASS" || { echo "SAM_COUPE_MGT_DSK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/spectrum-trd-scl-pure-gs/spectrum_trd_scl_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/spectrum-trd-scl-pure-gs/spectrum_trd_scl_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "687d9c7756cbf735d78f26d4d463fd7935bb439dd49cdaeba99fb02338fd0c7e" ] && echo "SPECTRUM_TRD_SCL_PURE_GS_GATE=PASS" || { echo "SPECTRUM_TRD_SCL_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
