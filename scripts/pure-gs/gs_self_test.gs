@@ -3,6 +3,7 @@ import "std/slice.gs"
 // Pure-GS zero-libc replacement for scripts/gs-self-test.sh
 // Usage: gs_self_test.elf [--self-test | <repo-root>]
 
+/// Write u32 LE.
 fn w22_gs_self_test_cdc19a_wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -10,21 +11,26 @@ fn w22_gs_self_test_cdc19a_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
+/// Read u32 LE.
 fn w22_gs_self_test_cdc19a_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Write u64 LE.
 fn w22_gs_self_test_cdc19a_wr_u64(b:int, off:int, v:int) -> int =
   w22_gs_self_test_cdc19a_wr_u32(b, off, v & 4294967295) + w22_gs_self_test_cdc19a_wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
+/// Read u64 LE.
 fn w22_gs_self_test_cdc19a_rd_u64(b:int, off:int) -> int =
   w22_gs_self_test_cdc19a_rd_u32(b, off) + (w22_gs_self_test_cdc19a_rd_u32(b, off + 4) << 32);
 
 
 
+/// Copy byte from ptr.
 fn w22_gs_self_test_cdc19a_copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 0) + i, buf_byte(w22_gs_self_test_cdc19a_rd_u64(b, 24), i)) + acc * 0;
 
 effect(mmap)
+/// Copy bounded C-string from ptr.
 fn w22_gs_self_test_cdc19a_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
@@ -34,37 +40,45 @@ fn w22_gs_self_test_cdc19a_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
+/// Compare byte step.
 fn w22_gs_self_test_cdc19a_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   buf_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 0) + i) == buf_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 4) + i) ? 1 : 0;
 
+/// Compare buffer slices.
 fn w22_gs_self_test_cdc19a_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
   let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 0, o1) in
   let u1 = w22_gs_self_test_cdc19a_wr_u32(b, 4, o2) in
   iterate(w22_gs_self_test_cdc19a_eq_step, len + (u0 + u1) * 0, 1, b);
 
+/// Check ASCII hex byte.
 fn w22_gs_self_test_cdc19a_is_hex_byte(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
+/// Check hex64 byte step.
 fn w22_gs_self_test_cdc19a_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   w22_gs_self_test_cdc19a_is_hex_byte(buf_byte(b, w22_gs_self_test_cdc19a_rd_u32(b, 0) + i));
 
+/// Validate 64-char hex digest.
 fn w22_gs_self_test_cdc19a_is_hex64(b:int, off:int) -> int =
   let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 0, off) in
   iterate(w22_gs_self_test_cdc19a_hex64_step, 64 + u0 * 0, 1, b);
 
 effect(mmap)
+/// Prepare repo root path.
 fn w22_gs_self_test_cdc19a_prep_root(b:int, rlen:int, dst_off:int) -> int =
   bslice_copy_n(b, dst_off, b, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
 
 effect(openat, close)
+/// Check file existence.
 fn w22_gs_self_test_cdc19a_file_exists(path_ptr:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + cl * 0);
 
 effect(openat, read, close)
+/// Read file into buffer.
 fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -74,6 +88,7 @@ fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
   );
 
 effect(read, mmap)
+/// Read pipe chunk step.
 fn w22_gs_self_test_cdc19a_read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let total = acc % 65536 in
@@ -84,10 +99,12 @@ fn w22_gs_self_test_cdc19a_read_all_step(acc:int, k:int, b:int) -> int =
   );
 
 effect(read)
+/// Drain pipe to buffer.
 fn w22_gs_self_test_cdc19a_read_all_pipe(b:int) -> int =
   (iterate(w22_gs_self_test_cdc19a_read_all_step, 4096, 0, b)) % 65536;
 
 effect(write, mmap)
+/// Write pipe chunk step.
 fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let sent = acc % 1048576 in
@@ -102,6 +119,7 @@ fn write_all_step(acc:int, k:int, b:int) -> int =
   );
 
 effect(write, mmap)
+/// Write buffer to pipe.
 fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
   in_len <= 0 ? 0 : (
     let u0 = w22_gs_self_test_cdc19a_wr_u32(b, 32, in_len) in
@@ -110,6 +128,7 @@ fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
   );
 
 effect(proc, read, write, close, exit_group, mmap)
+/// Fork and execve child.
 fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
   let p_in = sys_pipe2(b + 64, 0) in
   let p_out = sys_pipe2(b + 72, 0) in
@@ -153,31 +172,40 @@ fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
     )
   );
 
+/// Set exec argv[0].
 fn w22_gs_self_test_cdc19a_set_argv0(b:int, exe_off:int) -> int =
   w22_gs_self_test_cdc19a_wr_u64(b, 160, b + exe_off) + w22_gs_self_test_cdc19a_wr_u64(b, 168, 0);
 
+/// Set exec argv[1].
 fn w22_gs_self_test_cdc19a_set_argv1(b:int, exe_off:int, a1_off:int) -> int =
   w22_gs_self_test_cdc19a_wr_u64(b, 160, b + exe_off) + w22_gs_self_test_cdc19a_wr_u64(b, 168, b + a1_off) + w22_gs_self_test_cdc19a_wr_u64(b, 176, 0);
 
+/// Write i64 word.
 fn w22_gs_self_test_cdc19a_set_i64_w(b:int, idx:int, v:int) -> int =
   w22_gs_self_test_cdc19a_wr_u64(b, 256 + idx * 8, v);
 
+/// Set vector bytes 0..3.
 fn w22_gs_self_test_cdc19a_p03(b:int, w0:int, w1:int, w2:int, w3:int) -> int =
   w22_gs_self_test_cdc19a_set_i64_w(b, 0, w0) + w22_gs_self_test_cdc19a_set_i64_w(b, 1, w1) + w22_gs_self_test_cdc19a_set_i64_w(b, 2, w2) + w22_gs_self_test_cdc19a_set_i64_w(b, 3, w3);
 
+/// Set vector bytes 4..7.
 fn w22_gs_self_test_cdc19a_p47(b:int, w4:int, w5:int, w6:int, w7:int) -> int =
   w22_gs_self_test_cdc19a_set_i64_w(b, 4, w4) + w22_gs_self_test_cdc19a_set_i64_w(b, 5, w5) + w22_gs_self_test_cdc19a_set_i64_w(b, 6, w6) + w22_gs_self_test_cdc19a_set_i64_w(b, 7, w7);
 
+/// Set vector bytes 8..11.
 fn w22_gs_self_test_cdc19a_p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
   w22_gs_self_test_cdc19a_set_i64_w(b, 8, w8) + w22_gs_self_test_cdc19a_set_i64_w(b, 9, w9) + w22_gs_self_test_cdc19a_set_i64_w(b, 10, w10) + w22_gs_self_test_cdc19a_set_i64_w(b, 11, w11);
 
+/// Set vector bytes 12..15.
 fn w22_gs_self_test_cdc19a_pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
   w22_gs_self_test_cdc19a_set_i64_w(b, 12, w12) + w22_gs_self_test_cdc19a_set_i64_w(b, 13, w13) + w22_gs_self_test_cdc19a_set_i64_w(b, 14, w14) + w22_gs_self_test_cdc19a_set_i64_w(b, 15, w15);
 
 effect(proc, read, write, close, exit_group, mmap)
+/// Verify i64 test vector.
 fn w22_gs_self_test_cdc19a_check_i64_vec(b:int, n_bytes:int, exp:int) -> int =
   let a0 = w22_gs_self_test_cdc19a_set_argv0(b, 2048) in
   (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && w22_gs_self_test_cdc19a_rd_u32(b, 100) >= 8 && w22_gs_self_test_cdc19a_rd_u64(b, 4096) == exp) ? 1 : 0;
+/// Write seed ELF path.
 fn p_seed(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1953460066) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1634890867) in
@@ -188,6 +216,7 @@ fn p_seed(b:int, o:int) -> int =
   let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1718379822) in
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
+/// Write seed sha256 path.
 fn p_seed_sum(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1953460066) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1634890867) in
@@ -199,6 +228,7 @@ fn p_seed_sum(b:int, o:int) -> int =
   let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 1634235182) in
   let w8 = w22_gs_self_test_cdc19a_wr_u32(b, o + 32, 3552562) in
   35 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
+/// Write sha256sum path.
 fn p_sha256bin(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1920169263) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1852400175) in
@@ -209,11 +239,13 @@ fn p_sha256bin(b:int, o:int) -> int =
   let w6 = buf_set_byte(b, o + 18, 0) in
   18 + (w0 + w1 + w2 + w3 + w4 + w5 + w6) * 0;
 
+/// Write --selftest flag.
 fn w22_gs_self_test_cdc19a_a_st_flag(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 1702047021) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1949132396) in
   let w2 = w22_gs_self_test_cdc19a_wr_u32(b, o + 8, 7631717) in
   11 + (w0 + w1 + w2) * 0;
+/// Write gate path.
 fn p_gate(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -225,6 +257,7 @@ fn p_gate(b:int, o:int) -> int =
   let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 1718379822) in
   let w8 = buf_set_byte(b, o + 32, 0) in
   32 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
+/// Write guard path.
 fn p_guard(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -236,6 +269,7 @@ fn p_guard(b:int, o:int) -> int =
   let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 1718379822) in
   let w8 = buf_set_byte(b, o + 32, 0) in
   32 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
+/// Write policy path.
 fn p_policy(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -246,6 +280,7 @@ fn p_policy(b:int, o:int) -> int =
   let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 779707241) in
   let w7 = w22_gs_self_test_cdc19a_wr_u32(b, o + 28, 6712421) in
   31 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
+/// Write ABI verifier path.
 fn p_abi(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -258,6 +293,7 @@ fn p_abi(b:int, o:int) -> int =
   let w8 = buf_set_byte(b, o + 29, 102) in
   let w9 = buf_set_byte(b, o + 30, 0) in
   30 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) * 0;
+/// Write CAS cache path.
 fn p_cas(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -270,6 +306,7 @@ fn p_cas(b:int, o:int) -> int =
   let w8 = buf_set_byte(b, o + 29, 102) in
   let w9 = buf_set_byte(b, o + 30, 0) in
   30 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) * 0;
+/// Write bundle pack path.
 fn p_pack(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -280,6 +317,7 @@ fn p_pack(b:int, o:int) -> int =
   let w6 = w22_gs_self_test_cdc19a_wr_u32(b, o + 24, 1718379822) in
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
+/// Write env prefix path.
 fn p_env(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -291,6 +329,7 @@ fn p_env(b:int, o:int) -> int =
   let w7 = buf_set_byte(b, o + 28, 102) in
   let w8 = buf_set_byte(b, o + 29, 0) in
   29 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
+/// Write outdir path.
 fn p_od(b:int, o:int) -> int =
   let w0 = w22_gs_self_test_cdc19a_wr_u32(b, o + 0, 762537774) in
   let w1 = w22_gs_self_test_cdc19a_wr_u32(b, o + 4, 1751343459) in
@@ -303,6 +342,7 @@ fn p_od(b:int, o:int) -> int =
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 
 effect(write, mmap, fs_ro, proc)
+/// Run internal self-test.
 fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
   let u1 = w22_gs_self_test_cdc19a_wr_u64(b, 256, 987654321) in
   let ok1 = w22_gs_self_test_cdc19a_rd_u64(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
@@ -315,6 +355,7 @@ fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
   all + w * 0;
 
 effect(mmap, fs_ro, fs_rw, proc)
+/// Check --selftest arg.
 fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = w22_gs_self_test_cdc19a_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
@@ -322,12 +363,14 @@ fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
     ln == fl ? w22_gs_self_test_cdc19a_buf_eq_at(b, 8000, 512, fl) : 0
   );
 
+/// Write dot path.
 fn w22_gs_self_test_cdc19a_set_dot(b:int) -> int =
   let w0 = buf_set_byte(b, 1024, 46) in
   let w1 = buf_set_byte(b, 1025, 0) in
   1 + (w0 + w1) * 0;
 
 effect(openat, read, write, close, mmap, proc, exit_group)
+/// Verify seed sha256 fallback.
 fn verify_seed_fallback(b:int, rlen:int) -> int =
   let us = w22_gs_self_test_cdc19a_prep_root(b, rlen, 2048) + p_seed(b, 2048 + rlen + 1) in
   let ex_seed = w22_gs_self_test_cdc19a_file_exists(b + 2048 + us * 0) in
@@ -362,6 +405,7 @@ fn verify_seed_fallback(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, mmap, proc, exit_group)
+/// Run pure-GS self-test suite.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(262144) in
   let ac = cli_argc() in
