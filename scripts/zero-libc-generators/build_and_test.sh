@@ -568,7 +568,7 @@ echo "NEG_RUNTIME_INTEGRITY_FAIL_CLOSED=3/3_PASS"
 
 # Negative fail-closed tests for gs_verify_hooks_and_scripts.elf
 mkdir -p "$WORK/neg_hs/scripts" "$WORK/neg_hs/.githooks"
-for f in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/pure-gs/gs_self_test.gs .githooks/pre-commit; do
+for f in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/pure-gs/gs_self_test.gs .githooks/pre-commit; do
   printf '#!/bin/sh\necho ok\n' > "$WORK/neg_hs/$f"
   chmod 0755 "$WORK/neg_hs/$f"
 done
