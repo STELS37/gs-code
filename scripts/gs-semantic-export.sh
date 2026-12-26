@@ -1,7 +1,7 @@
 #!/bin/sh
 # Pillar 5: Deterministic Zero-MD Semantic Card Exporter (`gs semantic-export`).
-# Emits a machine-readable JSON semantic summary card (counts, enums, topologies,
-# machines, laws, witnesses, and auto-coverage) without any external scripting runtime.
+# Uses pure-GS zero-libc `gs_semantic_export_names.elf` + `gs_xray_audit.elf`
+# (0 grep, 0 cut, 0 awk, 0 python, 0 node, 0 new .c).
 #
 # Usage:
 #   scripts/gs-semantic-export.sh <file.gs>
@@ -25,18 +25,8 @@ else
 fi
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-
-json_array_lines() {
-  _first=1
-  printf '['
-  while IFS= read -r _item; do
-    [ -n "$_item" ] || continue
-    if [ "$_first" -eq 0 ]; then printf ','; fi
-    _first=0
-    printf '"%s"' "$_item"
-  done
-  printf ']'
-}
+NAMES_ELF="$SCRIPT_DIR/pure-gs/gs_semantic_export_names.elf"
+[ -x "$NAMES_ELF" ] || { echo "GS_SEMANTIC_EXPORT_ERROR: missing executable: $NAMES_ELF" >&2; exit 1; }
 
 export_one() {
   _f="$1"
@@ -45,37 +35,26 @@ export_one() {
   _topo=0; _enum=0; _mach=0; _laws=0; _wit=0; _fns=0; _ex=0; _acov=0; _viol=0
   for _t in $_sum; do
     case "$_t" in
-      topologies=*) _topo=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      enums=*) _enum=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      machines=*) _mach=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      laws=*) _laws=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      witnesses=*) _wit=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      functions=*) _fns=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      node_annotated=*) _ex=$(printf '%s' "$_t" | cut -d= -f2) ;;
-      auto_covered=*) _acov=$(printf '%s' "$_t" | cut -d= -f2 | cut -d/ -f1) ;;
-      transitive_forbid_violations=*) _viol=$(printf '%s' "$_t" | cut -d= -f2) ;;
+      topologies=*) _topo="${_t#*=}" ;;
+      enums=*) _enum="${_t#*=}" ;;
+      machines=*) _mach="${_t#*=}" ;;
+      laws=*) _laws="${_t#*=}" ;;
+      witnesses=*) _wit="${_t#*=}" ;;
+      functions=*) _fns="${_t#*=}" ;;
+      node_annotated=*) _ex="${_t#*=}" ;;
+      auto_covered=*)
+        _tmp="${_t#*=}"
+        _acov="${_tmp%%/*}"
+        ;;
+      transitive_forbid_violations=*) _viol="${_t#*=}" ;;
     esac
   done
-  _enums_json=$(grep -E '^[[:space:]]*enum[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$_f" | while IFS= read -r _l; do
-    set -- $_l; printf '%s\n' "${2%\{}"
-  done | LC_ALL=C sort | json_array_lines)
-  _topos_json=$(grep -E '^[[:space:]]*topology[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$_f" | while IFS= read -r _l; do
-    set -- $_l; printf '%s\n' "${2%\{}"
-  done | LC_ALL=C sort | json_array_lines)
-  _machs_json=$(grep -E '^[[:space:]]*machine[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$_f" | while IFS= read -r _l; do
-    set -- $_l; printf '%s\n' "${2%\{}"
-  done | LC_ALL=C sort | json_array_lines)
-  _laws_json=$(grep -E '^[[:space:]]*law[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$_f" | while IFS= read -r _l; do
-    set -- $_l; printf '%s\n' "${2%\{}"
-  done | LC_ALL=C sort | json_array_lines)
-  _nodes_json=$(grep -E '^[[:space:]]*node[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$_f" | while IFS= read -r _l; do
-    set -- $_l; printf '%s\n' "${2%\;}"
-  done | LC_ALL=C sort -u | json_array_lines)
+  _names_json=$("$NAMES_ELF" "$_f")
   _pct=0
   if [ "$_fns" -gt 0 ]; then _pct=$((_acov * 100 / _fns)); fi
-  printf '{"file":"%s","schema":"gs-semantic-card/v1","counts":{"topologies":%s,"enums":%s,"machines":%s,"laws":%s,"witnesses":%s,"functions":%s,"node_annotated":%s,"auto_covered":%s,"auto_cov_pct":%s,"transitive_forbid_violations":%s},"names":{"enums":%s,"topologies":%s,"nodes":%s,"machines":%s,"laws":%s}}' \
+  printf '{"file":"%s","schema":"gs-semantic-card/v1","counts":{"topologies":%s,"enums":%s,"machines":%s,"laws":%s,"witnesses":%s,"functions":%s,"node_annotated":%s,"auto_covered":%s,"auto_cov_pct":%s,"transitive_forbid_violations":%s},%s}' \
     "$_f" "$_topo" "$_enum" "$_mach" "$_laws" "$_wit" "$_fns" "$_ex" "$_acov" "$_pct" "$_viol" \
-    "$_enums_json" "$_topos_json" "$_nodes_json" "$_machs_json" "$_laws_json"
+    "$_names_json"
 }
 
 if [ "$DIR_MODE" -eq 0 ]; then
