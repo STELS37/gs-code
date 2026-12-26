@@ -20,3 +20,8 @@ Verified under `env -i PATH=""` with `152/152 (100.0%)` negative mutations.
 - `toa_smtp_imap_ok`: `Message-ID`/`In-Reply-To`/`References` threading integrity (`601`), bounce/retry idempotency key (`602`), header CRLF-injection denial (`603`), and recipient allowlist/BCC-leak denial (`604`).
 - `toa_cutover_decide`: strict fail-closed priority `401..403 > 501..504 > 601..604`.
 - Extended `toa_selftest()` from `62/62` to **`74/74 PASS`** with end-to-end `gs-seed activate --receipt-ref` + `verify-receipts PASS` smoke (live prod Office `902e6305` untouched).
+
+### MP-6k Full Cutover Rehearsal (`74/74` Contract + `office-math-gate` + Receipt Chain)
+- `sh scripts/gs office-math-gate`: `PASS` (`selftest=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`) with `74/74` `tender_offer_authority_contract.gs` (`33,927 B`, `DET=1`, `zero_libc=1`) and `apps/pure-gs/office-managers-os/main.gs` (`145,223 B`, `DET=1`, `zero_libc=1`).
+- Negative fuzz across cutover layers: `11/11` (`401..403`, `501..504`, `601..604`, zero silent pass).
+- `scripts/gs-activate.py` `--receipt-ref` lifecycle: `rev7 -> rev8 -> replay (replayed=true) -> HOLD -> rolled_back -> verify-receipts PASS (lines=4)` (live prod Office `902e6305` and `office-mail-runtime/current` untouched).
