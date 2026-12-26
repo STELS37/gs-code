@@ -391,3 +391,16 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
 1. **`std/dns.gs`**: pure wire/RR parsing already lives in `std/dns_hdr_flags`, `std/dns_rr_parse`, `std/dns_wire` (`compute`); isolate the `net_udp` socket transport behind a thin host adapter so DNS parsing compiles unchanged to `wasm32` / `aarch64-linux`.
 2. **`std/schema_engine.gs`**: separate the pure 5-format byte-stream parser (`compute`, consuming `bytes -> schema result`) from the `openat`/`mmap`/`read`/`write`/`close`/`exit_group` CLI entrypoint (`fs_ro`).
 3. **`clock` & `audio` gaps**: `std/datetime.gs` and `std/timezone.gs` are pure `compute` math today (no `clock_gettime` syscall); `audio` has no `std/` OS adapter yet and stays a host-dispatched command capability in `game_loop_contract`.
+
+## Step 12: Exact Split Map for `schema_engine`, `dns` Correction & `gs-seed` Import Blocker (ARCH-4a)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `71` lines (`<=40`), `.githooks/pre-commit` = `42` lines (`<=45`). Live `std/*.gs` = **`258`**.
+- **`std/dns.gs` honest ARCH-4 correction**: verified `std/dns.gs` has **zero** live `effect(net_udp)` declarations or syscall invocations (lines `286` & `292` are doc comments describing pure validation helpers `std_dns_udp_sock_req_ok` and `std_dns_udp_io_req_ok`). Already pure `compute` core (`eff=[]`, `sys=0`); no split required.
+- **`std/schema_engine.gs` exact pure-core vs OS-adapter line boundary** (`892` total lines):
+  - Pure deterministic `compute` core: lines **`1..751`** (`751` lines; zero non-comment `effect(...)`, zero OS syscalls; portable across `x86_64-linux`, `aarch64-linux`, `wasm32`).
+  - OS/CLI adapter shell: lines **`752..892`** (`141` lines; `effect(write)`, `effect(read)`, `effect(openat, read, close, write, mmap, exit_group)` + `fn main`).
+- **Live compiler blocker discovered when extracting `std/schema_core.gs`**:
+  - Adding `std/schema_core.gs` (registered in `std/manifest.tsv` + `std/SHA256SUMS`) and replacing lines `1..751` with `import std/schema_core;` failed `bootstrap/gs-seed.x86_64.elf --det-compile` with:
+    `GS_ERR|E_IMPORT_UNKNOWN|std/schema_engine.gs:4:1|check_std_manifest_tsv`.
+  - Root cause: `gs-seed` rejects the newly added `std/schema_core` import inside `check_std_manifest_tsv` until the bootstrap seed reads `std/manifest.tsv` dynamically (or is rebuilt with the new module).
+  - Canonical follow-up: make `check_std_manifest_tsv` accept valid rows directly from `std/manifest.tsv`, then land the 1-step `std/schema_core.gs` extraction with zero regressions. Kept `std/schema_engine.gs` intact so `test-std-schema.py` stays green (`402/402`).

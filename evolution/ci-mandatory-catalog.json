@@ -1539,6 +1539,90 @@
         "scripts/test-multiarch-gs-lower.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "test-gs-control-plane-impact",
+      "source": "scripts/test-gs-control-plane-impact.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-control-plane-impact.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-gs-control-plane-impact_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-gs-control-plane-impact.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-gs-evolve-e2e",
+      "source": "scripts/test-gs-evolve-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-evolve-e2e.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-gs-evolve-e2e_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-gs-evolve-e2e.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-unified-typed-ir-bridge",
+      "source": "scripts/test-unified-typed-ir-bridge.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-unified-typed-ir-bridge.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-unified-typed-ir-bridge_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-unified-typed-ir-bridge.py"
+      ],
+      "status": "active"
     }
   ]
 }
