@@ -1,19 +1,4 @@
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
-
-fn wr_u64(b:int, off:int, v:int) -> int =
-  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
-
+// Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
 fn cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc :
   (buf_byte(p, i) == 0 ? i : acc);
@@ -22,51 +7,51 @@ fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
   r < 0 ? 4096 : r;
 
-fn cpy_step(acc:int, i:int, st:int) -> int =
-  let src = rd_u64(st, 0) in
-  let dst = rd_u64(st, 8) in
+effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
+  let src = k_get_u64_le(st, 0) in
+  let dst = k_get_u64_le(st, 8) in
   let w = buf_set_byte(dst, i, buf_byte(src, i)) in
   acc + w * 0 + 1;
 
-fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
+effect(mmap) fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
-  let u = wr_u64(tmp, 0, src) + wr_u64(tmp, 8, dst) in
+  let u = k_put_u64_le(tmp, 0, src) + k_put_u64_le(tmp, 8, dst) in
   iterate(cpy_step, n + u * 0, 0, tmp);
 
-fn eq_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
-  let a = rd_u64(st, 0) in
-  let b = rd_u64(st, 8) in
+  let a = k_get_u64_le(st, 0) in
+  let b = k_get_u64_le(st, 8) in
   buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
 
-fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = wr_u64(tmp, 0, a) + wr_u64(tmp, 8, b) in
+effect(mmap) fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
+  let u = k_put_u64_le(tmp, 0, a) + k_put_u64_le(tmp, 8, b) in
   iterate(eq_step, n + u * 0, 1, tmp);
 
-fn find_sub_step(acc:int, i:int, st:int) -> int =
+effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
-  let hay = rd_u64(st, 0) in
-  let hlen = rd_u64(st, 8) in
-  let ndl = rd_u64(st, 16) in
-  let nlen = rd_u64(st, 24) in
-  let off = rd_u64(st, 32) in
-  let pos = rd_u64(st, 40) in
+  let hay = k_get_u64_le(st, 0) in
+  let hlen = k_get_u64_le(st, 8) in
+  let ndl = k_get_u64_le(st, 16) in
+  let nlen = k_get_u64_le(st, 24) in
+  let off = k_get_u64_le(st, 32) in
+  let pos = k_get_u64_le(st, 40) in
   pos + nlen > hlen ? (0 - 1) :
   let ch = buf_byte(hay, pos + off) in
   let cn = buf_byte(ndl, off) in
   ch == cn ? (
     off + 1 == nlen ? pos :
-    let u = wr_u64(st, 32, off + 1) in
+    let u = k_put_u64_le(st, 32, off + 1) in
     acc + u * 0
   ) : (
-    let u = wr_u64(st, 32, 0) + wr_u64(st, 40, pos + 1) in
+    let u = k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, pos + 1) in
     acc + u * 0
   );
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
-  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) + wr_u64(st, 40, 0) in
+  let u = k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) + k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 2 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 fn set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
@@ -91,38 +76,38 @@ fn visual_app_main(w:int, h:int) -> int =
   sig + ihdr + stride + rgba + sha_pad;
 
 effect(read)
-fn read_size_step(acc:int, i:int, st:int) -> int =
-  let done = rd_u64(st, 0) in
+effect(mmap) fn read_size_step(acc:int, i:int, st:int) -> int =
+  let done = k_get_u64_le(st, 0) in
   done != 0 ? acc :
-  let fd = rd_u64(st, 8) in
+  let fd = k_get_u64_le(st, 8) in
   let n = sys_read(fd, st + 64, 65536) in
-  n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
+  n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
-fn fmt_digits_step(acc:int, i:int, st:int) -> int =
-  let v = rd_u64(st, 16) in
+effect(mmap) fn fmt_digits_step(acc:int, i:int, st:int) -> int =
+  let v = k_get_u64_le(st, 16) in
   v == 0 ? acc :
   let d = v % 10 in
   let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
-  let u = wr_u64(st, 16, v / 10) in
+  let u = k_put_u64_le(st, 16, v / 10) in
   (acc + 1) + (w + u) * 0;
 
-fn rev_digits_step(acc:int, i:int, st:int) -> int =
-  let cnt = rd_u64(st, 24) in
+effect(mmap) fn rev_digits_step(acc:int, i:int, st:int) -> int =
+  let cnt = k_get_u64_le(st, 24) in
   let c = buf_byte(st, 32 + (cnt - 1 - i)) in
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
 effect(write)
-fn emit_u64(st:int, sz:int) -> int =
+effect(mmap) fn emit_u64(st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
     let r = sys_write(1, st + 64, 1 + w0 * 0) in
     0 + r * 0
   ) :
-  let u0 = wr_u64(st, 16, sz) in
+  let u0 = k_put_u64_le(st, 16, sz) in
   let cnt = iterate(fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = wr_u64(st, 24, cnt) in
+  let u1 = k_put_u64_le(st, 24, cnt) in
   let u2 = iterate(rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(1, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
@@ -141,7 +126,7 @@ fn main(argc_dummy:int) -> int =
   ) :
   let n0 = sys_read(fd, mem + 64, 64) in
   let magic_ok = n0 >= 64 && buf_byte(mem, 64) == 127 && buf_byte(mem, 65) == 69 && buf_byte(mem, 66) == 76 && buf_byte(mem, 67) == 70 ? 1 : 0 in
-  let u0 = wr_u64(mem, 0, 0) + wr_u64(mem, 8, fd) in
+  let u0 = k_put_u64_le(mem, 0, 0) + k_put_u64_le(mem, 8, fd) in
   let rest = magic_ok == 1 ? iterate(read_size_step, 1024 + u0 * 0, 0, mem) : 0 in
   let c0 = sys_close(fd + rest * 0) in
   let sz = n0 + rest + c0 * 0 in
