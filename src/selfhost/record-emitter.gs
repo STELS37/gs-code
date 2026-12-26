@@ -624,9 +624,42 @@ fn rl_emit_bin(s:ints,op:int,ak:int,al:int,ah:int,bk:int,bl:int,bh:int) -> ints
   ak==1 && bk==5 && rl_is_comm(op)==1 ? rl_push(rl_alu_rdi(rl_mov_rax_r(s,al),op),3,0,0) :
   ints_set(s,1836001,0);
 
+
+fn rl_eq1(g:ints,a:int,b:int) -> int =
+  rs_tok(g,a,0)==rs_tok(g,b,0) && rs_tok(g,a,1)==rs_tok(g,b,1) && rs_tok(g,a,2)==rs_tok(g,b,2) ? 1 : 0;
+fn rl_eq2(g:ints,a:int,b:int) -> int =
+  rl_eq1(g,a,b)==1 && rl_eq1(g,a+1,b+1)==1 ? 1 : 0;
+fn rl_eq_seg(g:ints,a:int,b:int,h:int) -> int =
+  rl_eq2(g,a,b)==1 && (h<4 || rl_eq2(g,a+2,b+2)==1) &&
+  (h<6 || rl_eq2(g,a+4,b+4)==1) && (h<8 || rl_eq2(g,a+6,b+6)==1) &&
+  (h<10 || rl_eq2(g,a+8,b+8)==1) && (h<12 || rl_eq2(g,a+10,b+10)==1) ? 1 : 0;
+fn rl_xor_ok(g:ints,b0:int,elen:int,idx:int,h:int) -> int =
+  idx-h<0 || idx+h+2>=elen ? 0 :
+  (rs_tok(g,b0+idx+h+1,0)!=127 && rs_tok(g,b0+idx+h+1,0)!=135) ? 0 :
+  rs_tok(g,b0+idx+h+2,0)!=125 ? 0 :
+  rl_eq_seg(g,b0+idx-h,b0+idx+1,h)==1 ? h : 0;
+fn rl_find_xor(g:ints,b0:int,elen:int,idx:int) -> int =
+  let op=rs_tok(g,b0+idx,0) in
+  op!=128 && op!=136 ? 0 :
+  let h=rl_xor_ok(g,b0,elen,idx,2) in h>0 ? h :
+  let h=rl_xor_ok(g,b0,elen,idx,4) in h>0 ? h :
+  let h=rl_xor_ok(g,b0,elen,idx,6) in h>0 ? h :
+  let h=rl_xor_ok(g,b0,elen,idx,8) in h>0 ? h :
+  let h=rl_xor_ok(g,b0,elen,idx,10) in h>0 ? h :
+  rl_xor_ok(g,b0,elen,idx,12);
+fn rl_xor_clr(s:ints,idx:int) -> ints ensures ints_len(result)==ints_len(s) =
+  ints_set(s,1836100+idx,0);
+fn rl_xor_mark(s:ints,idx:int,g:ints,b0:int,elen:int) -> ints ensures ints_len(result)==ints_len(s) =
+  let sk=rs_get(s,1836013) in
+  sk>0 ? ints_set(ints_set(s,1836013,sk-1),1836100+idx,2) :
+  let h=rl_find_xor(g,b0,elen,idx) in
+  h==0 ? s :
+  ints_set(ints_set(s,1836013,h+2),1836100+idx,1);
 fn rl_step(s:ints,idx:int,g:ints,b0:int) -> ints ensures ints_len(result)==ints_len(s) =
   rs_get(s,1836001)==0 ? s :
-  let ti=b0+idx,op=rs_tok(g,ti,0) in
+  let fl=rs_get(s,1836100+idx) in
+  fl==2 ? s :
+  let ti=b0+idx,op=(fl==1 ? 129 : rs_tok(g,ti,0)) in
   false ? ints_set(s,1836001,0) :
   op==32 ? (let r=rl_slot_reg(s,rs_tok(g,ti,1)) in r<0 ? ints_set(s,1836001,0) : rl_push(s,1,r,0)) :
   op==66 ? rl_push(s,2,rs_tok(g,ti,1),rs_tok(g,ti,2)) :
@@ -675,8 +708,9 @@ fn rl_prologue(s:ints,g:ints,b0:int,blen:int,q:int,k:int,acc:int,cap0:int,rm:int
   let ih=rm>0 ? -1 : iterate(rl_find_imm64,blen,-1,g,b0),
       hv=ih>=0 ? 1 : 0,hlo=ih>=0 ? rs_tok(g,ih,1) : 0,hhi=ih>=0 ? rs_tok(g,ih,2) : 0,
       s0=rs_s4(rs_s4(rs_s4(s,1836000,0,1,q,k),1836004,acc,cap0,0,hv),1836008,hlo,hhi,rm,0),
-      s1=rl_load_slot(rl_load_slot(rl_load_slot(rl_load_slot(s0,0,q),1,k),2,acc),3,cap0) in
-  hv==1 ? rl_mov_rcx_imm(s1,hlo,hhi) : s1;
+      s1=rl_load_slot(rl_load_slot(rl_load_slot(rl_load_slot(s0,0,q),1,k),2,acc),3,cap0),
+      s2=iterate(rl_xor_mark,blen,ints_set(iterate(rl_xor_clr,blen,s1),1836013,0),g,b0,blen) in
+  hv==1 ? rl_mov_rcx_imm(s2,hlo,hhi) : s2;
 
 fn rl_wjmp32(s:ints,pos:int,tgt:int) -> ints ensures ints_len(result)==ints_len(s) =
   rs_put_i32(ints_set(s,262144+pos,233),262144+pos+1,tgt-(pos+5));
