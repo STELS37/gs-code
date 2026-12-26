@@ -181,269 +181,33 @@ fn S_TMP_SFX(m:int) -> int = m + 9424;
 fn S_ENV_NOC(m:int) -> int = m + 9440;
 /// Return arena offset of literal string PROC_EXE.
 fn S_PROC_EXE(m:int) -> int = m + 9456;
-/// Initialize literal string B_BND into arena memory.
-effect(mmap) fn init_S_B_BND(m:int) -> int =
-  let p = S_B_BND(m) in let p7 = wr_b_pack8(p, 0, 7311146985113744231, 8) in let p15 = wr_b_pack8(p7, 8, 7308326720894033778, 8) in let p21 = wr_b_pack8(p15, 16, 439905234546, 6) in
-  m + (p21 & 0);
-/// Initialize literal string CMD_BND into arena memory.
-effect(mmap) fn init_S_CMD_BND(m:int) -> int =
-  let p = S_CMD_BND(m) in let p7 = wr_b_pack8(p, 0, 7308326720894020909, 8) in let p8 = wr_b_pack8(p7, 8, 0, 1) in
-  m + (p8 & 0);
-/// Initialize literal string ERR_BND into arena memory.
-effect(mmap) fn init_S_ERR_BND(m:int) -> int =
-  let p = S_ERR_BND(m) in let p7 = wr_b_pack8(p, 0, 4921965185260999237, 8) in let p10 = wr_b_pack8(p7, 8, 17740, 3) in
-  m + (p10 & 0);
-/// Initialize literal string TMP_PFX into arena memory.
-effect(mmap) fn init_S_TMP_PFX(m:int) -> int =
-  let p = S_TMP_PFX(m) in let p7 = wr_b_pack8(p, 0, 3275074807475827759, 8) in let p10 = wr_b_pack8(p7, 8, 11618, 3) in
-  m + (p10 & 0);
-/// Initialize literal string TMP_SFX into arena memory.
-effect(mmap) fn init_S_TMP_SFX(m:int) -> int =
-  let p = S_TMP_SFX(m) in let p3 = wr_b_pack8(p, 0, 7563054, 4) in
-  m + (p3 & 0);
-
-/// Initialize literal string USAGE into arena memory.
-effect(mmap) fn init_S_USAGE(m:int) -> int =
-  let _w0 = wr32(m, 8192, 1734439765) in let _w1 = wr32(m, 8196, 1730165349) in let _w2 = wr32(m, 8200, 1868783475) in let _w3 = wr32(m, 8204, 1818849389) in
-  let _w4 = wr32(m, 8208, 1919180645) in let _w5 = wr32(m, 8212, 1852403823) in let _w6 = wr32(m, 8216, 1869823008) in let _w7 = wr32(m, 8220, 1701016181) in
-  let _w8 = wr32(m, 8224, 1047750446) in let _w9 = wr32(m, 8228, 1970224160) in let _w10 = wr32(m, 8232, 1953853556) in let _w11 = wr32(m, 8236, 1718379822) in
-  let _w12 = wr32(m, 8240, 1868243006) in let _w13 = wr32(m, 8244, 1869182064) in
-  let _w14 = wr32(m, 8248, 6124398) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12+_w13+_w14) & 0);
-/// Initialize literal string OPT_ORD into arena memory.
-effect(mmap) fn init_S_OPT_ORD(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8256, 7020664749254716717) in
-  let _w1 = buf_set_u64(m, 8264, 108) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_REG into arena memory.
-effect(mmap) fn init_S_OPT_REG(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8272, 7957694959391485229) in
-  let _w1 = buf_set_u64(m, 8280, 115) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_SCA into arena memory.
-effect(mmap) fn init_S_OPT_SCA(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8288, 8241987958600838445) in
-  let _w1 = buf_set_u64(m, 8296, 115) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_BM into arena memory.
-effect(mmap) fn init_S_OPT_BM(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8304, 7867063349951999277) in
-  let _w1 = buf_set_u64(m, 8312, 7041889) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_GEO into arena memory.
-effect(mmap) fn init_S_OPT_GEO(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8320, 478442630445) in m + ((_w0) & 0);
-/// Initialize literal string OPT_SR into arena memory.
-effect(mmap) fn init_S_OPT_SR(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8328, 8241987958600838445) in
-  let _w1 = buf_set_u64(m, 8336, 32770349001437741) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_RR into arena memory.
-effect(mmap) fn init_S_OPT_RR(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8344, 7957694959391485229) in
-  let _w1 = buf_set_u64(m, 8352, 32770349001437741) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_ZO into arena memory.
-effect(mmap) fn init_S_OPT_ZO(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8360, 8011181849281441069) in
-  let _w1 = buf_set_u64(m, 8368, 1684369015) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_NI into arena memory.
-effect(mmap) fn init_S_OPT_NI(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8376, 8030878204395662637) in
-  let _w1 = buf_set_u64(m, 8384, 1702125932) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_ISO into arena memory.
-effect(mmap) fn init_S_OPT_ISO(m:int) -> int =
-  let _w0 = buf_set_u64(m, 9312, 8386103207074016557) in
-  let _w1 = buf_set_u64(m, 9320, 101) in m + ((_w0+_w1) & 0);
-/// Initialize literal string ENV_NOC into arena memory.
-effect(mmap) fn init_S_ENV_NOC(m:int) -> int =
-  let _w0 = buf_set_u64(m, 9440, 4702707230126854983) in
-  let _w1 = buf_set_u64(m, 9448, 211481348163) in m + ((_w0+_w1) & 0);
-/// Initialize literal string PROC_EXE into arena memory.
-effect(mmap) fn init_S_PROC_EXE(m:int) -> int =
-  let _w0 = buf_set_u64(m, 9456, 7310238724270485551) in
-  let _w1 = buf_set_u64(m, 9464, 111567768086124) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_GD into arena memory.
-effect(mmap) fn init_S_OPT_GD(m:int) -> int =
-  let _w0 = buf_set_u64(m, 9328, 7594244823824411949) in
-  let _w1 = buf_set_u64(m, 9336, 114) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_CLI into arena memory.
-effect(mmap) fn init_S_OPT_CLI(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8392, 452790005037) in m + ((_w0) & 0);
-/// Initialize literal string OPT_WR into arena memory.
-effect(mmap) fn init_S_OPT_WR(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8400, 8227343576216317229) in
-  let _w1 = buf_set_u64(m, 8408, 25456) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_FD into arena memory.
-effect(mmap) fn init_S_OPT_FD(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8416, 8315383735968279853) in
-  let _w1 = buf_set_u64(m, 8424, 1919509549) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_CR into arena memory.
-effect(mmap) fn init_S_OPT_CR(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8432, 8242481717000219949) in
-  let _w1 = buf_set_u64(m, 8440, 1869901945) in m + ((_w0+_w1) & 0);
-/// Initialize literal string OPT_EM into arena memory.
-effect(mmap) fn init_S_OPT_EM(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8448, 8386658421572971821) in
-  let _w1 = buf_set_u64(m, 8456, 461497265453) in m + ((_w0+_w1) & 0);
-/// Initialize literal string MISS_ORD into arena memory.
-effect(mmap) fn init_S_MISS_ORD(m:int) -> int =
-  let _w0 = wr32(m, 8464, 1936943437) in let _w1 = wr32(m, 8468, 543649385) in let _w2 = wr32(m, 8472, 1970037110) in let _w3 = wr32(m, 8476, 1868963941) in
-  let _w4 = wr32(m, 8480, 757932146) in let _w5 = wr32(m, 8484, 1768190575) in
-  let _w6 = wr32(m, 8488, 7102830) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
-/// Initialize literal string MISS_REG into arena memory.
-effect(mmap) fn init_S_MISS_REG(m:int) -> int =
-  let _w0 = wr32(m, 8496, 1936943437) in let _w1 = wr32(m, 8500, 543649385) in let _w2 = wr32(m, 8504, 1970037110) in let _w3 = wr32(m, 8508, 1868963941) in
-  let _w4 = wr32(m, 8512, 757932146) in let _w5 = wr32(m, 8516, 1768383858) in
-  let _w6 = wr32(m, 8520, 7564911) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
-/// Initialize literal string MISS_SCA into arena memory.
-effect(mmap) fn init_S_MISS_SCA(m:int) -> int =
-  let _w0 = wr32(m, 8528, 1936943437) in let _w1 = wr32(m, 8532, 543649385) in let _w2 = wr32(m, 8536, 1970037110) in let _w3 = wr32(m, 8540, 1868963941) in
-  let _w4 = wr32(m, 8544, 757932146) in let _w5 = wr32(m, 8548, 1818321779) in
-  let _w6 = wr32(m, 8552, 7565921) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6) & 0);
-/// Initialize literal string MISS_BM into arena memory.
-effect(mmap) fn init_S_MISS_BM(m:int) -> int =
-  let _w0 = wr32(m, 8560, 1936943437) in let _w1 = wr32(m, 8564, 543649385) in let _w2 = wr32(m, 8568, 1970037110) in let _w3 = wr32(m, 8572, 1868963941) in
-  let _w4 = wr32(m, 8576, 757932146) in let _w5 = wr32(m, 8580, 1819242338) in let _w6 = wr32(m, 8584, 1935764781) in let _w7 = wr_b(m, 8588, 107) in
-  let _w8 = wr_b(m, 8589, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8) & 0);
-/// Initialize literal string MISS_GEO into arena memory.
-effect(mmap) fn init_S_MISS_GEO(m:int) -> int =
-  let _w0 = wr32(m, 8592, 1936943437) in let _w1 = wr32(m, 8596, 543649385) in let _w2 = wr32(m, 8600, 1970037110) in let _w3 = wr32(m, 8604, 1868963941) in let _w4 = wr32(m, 8608, 757932146) in
-  let _w5 = wr32(m, 8612, 7300455) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
-/// Initialize literal string MISS_EM into arena memory.
-effect(mmap) fn init_S_MISS_EM(m:int) -> int =
-  let _w0 = wr32(m, 8616, 1936943437) in let _w1 = wr32(m, 8620, 543649385) in let _w2 = wr32(m, 8624, 1970037110) in let _w3 = wr32(m, 8628, 1868963941) in
-  let _w4 = wr32(m, 8632, 757932146) in let _w5 = wr32(m, 8636, 1701209701) in let _w6 = wr32(m, 8640, 1831695459) in
-  let _w7 = wr32(m, 8644, 7041889) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7) & 0);
-/// Initialize literal string UNK into arena memory.
-effect(mmap) fn init_S_UNK(m:int) -> int =
-  let _w0 = wr32(m, 8648, 1852534357) in let _w1 = wr32(m, 8652, 544110447) in let _w2 = wr32(m, 8656, 1769238639) in let _w3 = wr_b(m, 8660, 111) in let _w4 = wr_b(m, 8661, 110) in
-  let _w5 = wr_b(m, 8662, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
-/// Initialize literal string ENV_PFX into arena memory.
-effect(mmap) fn init_S_ENV_PFX(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8664, 5207933879735767879) in let _w1 = buf_set_u64(m, 8672, 6867502654630941519) in
-  let _w2 = buf_set_u64(m, 8680, 1028802884) in m + ((_w0+_w1+_w2) & 0);
-/// Initialize literal string DEF_GEN into arena memory.
-effect(mmap) fn init_S_DEF_GEN(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8688, 8030604434708001583) in let _w1 = buf_set_u64(m, 8696, 8315667409883325802) in let _w2 = buf_set_u64(m, 8704, 8246987455168733997) in let _w3 = buf_set_u64(m, 8712, 7021786293846093667) in
-  let _w4 = buf_set_u64(m, 8720, 6579572) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string B_S1 into arena memory.
-effect(mmap) fn init_S_B_S1(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8728, 8299401247563473262) in let _w1 = buf_set_u64(m, 8736, 7955940130210084207) in let _w2 = buf_set_u64(m, 8744, 3276776026909074806) in let _w3 = buf_set_u64(m, 8752, 3274791361041757538) in
-  let _w4 = buf_set_u64(m, 8760, 7810700223645116780) in
-  let _w5 = buf_set_u64(m, 8768, 102) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
-/// Initialize literal string B_S2 into arena memory.
-effect(mmap) fn init_S_B_S2(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8776, 8299401247563473262) in let _w1 = buf_set_u64(m, 8784, 7955940130210084207) in let _w2 = buf_set_u64(m, 8792, 3276776026909074806) in let _w3 = buf_set_u64(m, 8800, 8243124901069940082) in
-  let _w4 = buf_set_u64(m, 8808, 7290897292518321197) in
-  let _w5 = buf_set_u64(m, 8816, 26220) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
-/// Initialize literal string B_S3 into arena memory.
-effect(mmap) fn init_S_B_S3(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8824, 8227343653525545326) in let _w1 = buf_set_u64(m, 8832, 8246140827155260261) in let _w2 = buf_set_u64(m, 8840, 3274802424726252143) in let _w3 = buf_set_u64(m, 8848, 7810700223645116780) in
-  let _w4 = buf_set_u64(m, 8856, 102) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string B_S4 into arena memory.
-effect(mmap) fn init_S_B_S4(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8864, 8227343653525545326) in let _w1 = buf_set_u64(m, 8872, 7882756632221803365) in let _w2 = buf_set_u64(m, 8880, 7596496640818836585) in
-  let _w3 = buf_set_u64(m, 8888, 28829629451629934) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string B_S5 into arena memory.
-effect(mmap) fn init_S_B_S5(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8896, 8227343653525545326) in let _w1 = buf_set_u64(m, 8904, 7810699038183875429) in let _w2 = buf_set_u64(m, 8912, 8243112814930832742) in let _w3 = buf_set_u64(m, 8920, 7290897292518321197) in
-  let _w4 = buf_set_u64(m, 8928, 26220) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string ATLAS into arena memory.
-effect(mmap) fn init_S_ATLAS(m:int) -> int =
-  let _w0 = buf_set_u64(m, 8936, 8227343653525545326) in let _w1 = buf_set_u64(m, 8944, 7955940126166573925) in let _w2 = buf_set_u64(m, 8952, 8028075781285639283) in let _w3 = buf_set_u64(m, 8960, 3347126066503298414) in
-  let _w4 = buf_set_u64(m, 8968, 3289971) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string GS_IO into arena memory.
-effect(mmap) fn init_S_GS_IO(m:int) -> int =
-  let _w0 = wr32(m, 8976, 1767863143) in let _w1 = wr_b(m, 8980, 111) in
-  let _w2 = wr_b(m, 8981, 0) in m + ((_w0+_w1+_w2) & 0);
-/// Initialize literal string GS_OUT into arena memory.
-effect(mmap) fn init_S_GS_OUT(m:int) -> int =
-  let _w0 = wr32(m, 8984, 1868526439) in let _w1 = wr_b(m, 8988, 117) in let _w2 = wr_b(m, 8989, 116) in
-  let _w3 = wr_b(m, 8990, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_PATH into arena memory.
-effect(mmap) fn init_S_ERR_PATH(m:int) -> int =
-  let _w0 = wr32(m, 8992, 542265925) in let _w1 = wr32(m, 8996, 1752457584) in
-  let _w2 = wr_b(m, 9000, 0) in m + ((_w0+_w1+_w2) & 0);
-/// Initialize literal string ERR_MEMFD into arena memory.
-effect(mmap) fn init_S_ERR_MEMFD(m:int) -> int =
-  let _w0 = wr32(m, 9008, 542265925) in let _w1 = wr32(m, 9012, 1718445421) in let _w2 = wr_b(m, 9016, 100) in
-  let _w3 = wr_b(m, 9017, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_FTR into arena memory.
-effect(mmap) fn init_S_ERR_FTR(m:int) -> int =
-  let _w0 = wr32(m, 9024, 542265925) in let _w1 = wr32(m, 9028, 1970435174) in let _w2 = wr32(m, 9032, 1952539502) in let _w3 = wr_b(m, 9036, 101) in
-  let _w4 = wr_b(m, 9037, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string ERR_MMAP into arena memory.
-effect(mmap) fn init_S_ERR_MMAP(m:int) -> int =
-  let _w0 = wr32(m, 9040, 542265925) in let _w1 = wr32(m, 9044, 1885433197) in
-  let _w2 = wr_b(m, 9048, 0) in m + ((_w0+_w1+_w2) & 0);
-/// Initialize literal string ERR_RSRC into arena memory.
-effect(mmap) fn init_S_ERR_RSRC(m:int) -> int =
-  let _w0 = wr32(m, 9056, 542265925) in let _w1 = wr32(m, 9060, 1684104562) in let _w2 = wr32(m, 9064, 1668444960) in
-  let _w3 = wr_b(m, 9068, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_RATL into arena memory.
-effect(mmap) fn init_S_ERR_RATL(m:int) -> int =
-  let _w0 = wr32(m, 9072, 542265925) in let _w1 = wr32(m, 9076, 1684104562) in let _w2 = wr32(m, 9080, 1819566368) in let _w3 = wr_b(m, 9084, 97) in let _w4 = wr_b(m, 9085, 115) in
-  let _w5 = wr_b(m, 9086, 0) in m + ((_w0+_w1+_w2+_w3+_w4+_w5) & 0);
-/// Initialize literal string ERR_S1 into arena memory.
-effect(mmap) fn init_S_ERR_S1(m:int) -> int =
-  let _w0 = wr32(m, 9088, 542265925) in let _w1 = wr_b(m, 9092, 83) in let _w2 = wr_b(m, 9093, 49) in
-  let _w3 = wr_b(m, 9094, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_S2 into arena memory.
-effect(mmap) fn init_S_ERR_S2(m:int) -> int =
-  let _w0 = wr32(m, 9096, 542265925) in let _w1 = wr_b(m, 9100, 83) in let _w2 = wr_b(m, 9101, 50) in
-  let _w3 = wr_b(m, 9102, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_S3 into arena memory.
-effect(mmap) fn init_S_ERR_S3(m:int) -> int =
-  let _w0 = wr32(m, 9104, 542265925) in let _w1 = wr_b(m, 9108, 83) in let _w2 = wr_b(m, 9109, 51) in
-  let _w3 = wr_b(m, 9110, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_S4 into arena memory.
-effect(mmap) fn init_S_ERR_S4(m:int) -> int =
-  let _w0 = wr32(m, 9112, 542265925) in let _w1 = wr_b(m, 9116, 83) in let _w2 = wr_b(m, 9117, 52) in
-  let _w3 = wr_b(m, 9118, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_S5 into arena memory.
-effect(mmap) fn init_S_ERR_S5(m:int) -> int =
-  let _w0 = wr32(m, 9120, 542265925) in let _w1 = wr_b(m, 9124, 83) in let _w2 = wr_b(m, 9125, 53) in
-  let _w3 = wr_b(m, 9126, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_205 into arena memory.
-effect(mmap) fn init_S_ERR_205(m:int) -> int =
-  let _w0 = wr32(m, 9128, 542265925) in let _w1 = wr32(m, 9132, 892351021) in let _w2 = wr32(m, 9136, 757932090) in let _w3 = wr32(m, 9140, 762542451) in
-  let _w4 = wr32(m, 9144, 1680700262) in let _w5 = wr32(m, 9148, 1914729065) in let _w6 = wr32(m, 9152, 1769304421) in let _w7 = wr32(m, 9156, 544433522) in
-  let _w8 = wr32(m, 9160, 1701209701) in let _w9 = wr32(m, 9164, 1713927267) in let _w10 = wr32(m, 9168, 1869766515) in let _w11 = wr32(m, 9172, 1601398396) in
-  let _w12 = wr32(m, 9176, 2717554) in m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10+_w11+_w12) & 0);
-/// Initialize literal string ERR_OOP into arena memory.
-effect(mmap) fn init_S_ERR_OOP(m:int) -> int =
-  let _w0 = wr32(m, 9184, 542265925) in let _w1 = wr32(m, 9188, 1852141679) in let _w2 = wr32(m, 9192, 1953853216) in
-  let _w3 = wr_b(m, 9196, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
-/// Initialize literal string ERR_WOP into arena memory.
-effect(mmap) fn init_S_ERR_WOP(m:int) -> int =
-  let _w0 = wr32(m, 9200, 542265925) in let _w1 = wr32(m, 9204, 1953067639) in let _w2 = wr32(m, 9208, 1970217061) in let _w3 = wr_b(m, 9212, 116) in
-  let _w4 = wr_b(m, 9213, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string ERR_COP into arena memory.
-effect(mmap) fn init_S_ERR_COP(m:int) -> int =
-  let _w0 = wr32(m, 9216, 542265925) in let _w1 = wr32(m, 9220, 1869441123) in let _w2 = wr32(m, 9224, 1970217060) in let _w3 = wr_b(m, 9228, 116) in
-  let _w4 = wr_b(m, 9229, 0) in m + ((_w0+_w1+_w2+_w3+_w4) & 0);
-/// Initialize literal string NL into arena memory.
-effect(mmap) fn init_S_NL(m:int) -> int =
-  let _w0 = wr_b(m, 9232, 10) in
-  let _w1 = wr_b(m, 9233, 0) in m + ((_w0+_w1) & 0);
-/// Initialize literal string ERR_CLI_NO_EFF into arena memory.
-effect(mmap) fn init_S_ERR_CLI_NO_EFF(m:int) -> int =
-  let _w0 = wr32(m, 9248, 1868767867) in let _w1 = wr32(m, 9252, 975332708) in let _w2 = wr32(m, 9256, 1130317090) in let _w3 = wr32(m, 9260, 1314867532) in
-  let _w4 = wr32(m, 9264, 1178951503) in let _w5 = wr32(m, 9268, 1413694790) in let _w6 = wr32(m, 9272, 1814178850) in let _w7 = wr32(m, 9276, 577072745) in
-  let _w8 = wr32(m, 9280, 573321530) in let _w9 = wr32(m, 9284, 577531747) in let _w10 = wr32(m, 9288, 8204602) in
-  m + ((_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_w10) & 0);
-
-/// Initialize all static literal strings into arena memory on cold start.
+/// Initialize all cold static literal strings into arena memory via 8-byte aligned u64 stores.
 effect(mmap) fn init_strings_cold(m:int) -> int =
-  let _s = m in let _s = init_S_USAGE(_s) in let _s = init_S_MISS_ORD(_s) in let _s = init_S_MISS_REG(_s) in let _s = init_S_MISS_SCA(_s) in let _s = init_S_MISS_BM(_s) in
-  let _s = init_S_MISS_GEO(_s) in let _s = init_S_MISS_EM(_s) in let _s = init_S_UNK(_s) in let _s = init_S_GS_IO(_s) in let _s = init_S_GS_OUT(_s) in let _s = init_S_ERR_PATH(_s) in
-  let _s = init_S_ERR_MEMFD(_s) in let _s = init_S_ERR_FTR(_s) in let _s = init_S_ERR_MMAP(_s) in let _s = init_S_ERR_RSRC(_s) in let _s = init_S_ERR_RATL(_s) in let _s = init_S_ERR_S1(_s) in
-  let _s = init_S_ERR_S2(_s) in let _s = init_S_ERR_S3(_s) in let _s = init_S_ERR_S4(_s) in let _s = init_S_ERR_S5(_s) in let _s = init_S_ERR_205(_s) in let _s = init_S_ERR_OOP(_s) in
-  let _s = init_S_ERR_WOP(_s) in let _s = init_S_ERR_COP(_s) in let _s = init_S_NL(_s) in let _s = init_S_ERR_CLI_NO_EFF(_s) in let _s = init_S_B_BND(_s) in let _s = init_S_CMD_BND(_s) in
-  let _s = init_S_ERR_BND(_s) in let _s = init_S_TMP_PFX(_s) in
-  let _s = init_S_TMP_SFX(_s) in _s;
+  let _c0 = buf_set_u64(m,8192,7431003592361866069) + buf_set_u64(m,8200,7811898643973365619) + buf_set_u64(m,8208,7956013840689553253) + buf_set_u64(m,8216,7305808869231639584) + buf_set_u64(m,8224,8462048334036821806) + buf_set_u64(m,8232,7380385139550154868) + buf_set_u64(m,8240,8028075837018021950) + buf_set_u64(m,8248,6124398) in
+  let _c1 = buf_set_u64(m,8464,2334956331002456397) + buf_set_u64(m,8472,8027139005968310646) + buf_set_u64(m,8480,7594320693478367346) + buf_set_u64(m,8488,7102830) + buf_set_u64(m,8496,2334956331002456397) + buf_set_u64(m,8504,8027139005968310646) + buf_set_u64(m,8512,7595150837642240114) + buf_set_u64(m,8520,7564911) in
+  let _c2 = buf_set_u64(m,8528,2334956331002456397) + buf_set_u64(m,8536,8027139005968310646) + buf_set_u64(m,8544,7809632575167471730) + buf_set_u64(m,8552,7565921) + buf_set_u64(m,8560,2334956331002456397) + buf_set_u64(m,8568,8027139005968310646) + buf_set_u64(m,8576,7813586345966510194) + buf_set_u64(m,8584,461497265453) in
+  let _c3 = buf_set_u64(m,8592,2334956331002456397) + buf_set_u64(m,8600,8027139005968310646) + buf_set_u64(m,8608,31355216228851826) + buf_set_u64(m,8616,2334956331002456397) + buf_set_u64(m,8624,8027139005968310646) + buf_set_u64(m,8632,7306640030190870642) + buf_set_u64(m,8640,30244684788757603) + buf_set_u64(m,8648,2336936577129475669) in
+  let _c4 = buf_set_u64(m,8656,121424789663855) + buf_set_u64(m,8976,478509232999) + buf_set_u64(m,8984,128047728522087) + buf_set_u64(m,8992,7526748011449438789) + buf_set_u64(m,9000,0) + buf_set_u64(m,9008,7380666883698217541) + buf_set_u64(m,9016,100) + buf_set_u64(m,9024,8462954631760335429) in
+  let _c5 = buf_set_u64(m,9032,435744236398) + buf_set_u64(m,9040,8097873920449991237) + buf_set_u64(m,9048,0) + buf_set_u64(m,9056,7233174017376670277) + buf_set_u64(m,9064,1668444960) + buf_set_u64(m,9072,7233174017376670277) + buf_set_u64(m,9080,126862268588320) + buf_set_u64(m,9088,54233094312517) in
+  let _c6 = buf_set_u64(m,9096,55332605940293) + buf_set_u64(m,9104,56432117568069) + buf_set_u64(m,9112,57531629195845) + buf_set_u64(m,9120,58631140823621) + buf_set_u64(m,9128,3832618452289475141) + buf_set_u64(m,9136,3275094889614614586) + buf_set_u64(m,9144,8223698716556358502) + buf_set_u64(m,9152,2338324173605400933) in
+  let _c7 = buf_set_u64(m,9160,7361261561188869733) + buf_set_u64(m,9168,6877953740556623731) + buf_set_u64(m,9176,2717554) + buf_set_u64(m,9184,7954887939405795909) + buf_set_u64(m,9192,1953853216) + buf_set_u64(m,9200,8388361636923200069) + buf_set_u64(m,9208,500186423397) + buf_set_u64(m,9216,8029188485624779333) in
+  let _c8 = buf_set_u64(m,9224,500186423396) + buf_set_u64(m,9232,10) + buf_set_u64(m,9248,4189022085447885435) + buf_set_u64(m,9256,5647313049642550562) + buf_set_u64(m,9264,6071772890754539343) + buf_set_u64(m,9272,2478508569002126370) + buf_set_u64(m,9280,2480479966340067642) + buf_set_u64(m,9288,8204602) in
+  let _c9 = buf_set_u64(m,9344,7311146985113744231) + buf_set_u64(m,9376,7308326720894020909) + buf_set_u64(m,9392,4921965185260999237) + buf_set_u64(m,9408,3275074807475827759) + buf_set_u64(m,9424,7563054) in
+  m + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7+_c8+_c9) & 0);
 
-/// Ensure static literal strings are initialized in arena memory.
+/// Initialize all hot static literal strings into arena memory via 8-byte aligned u64 stores.
 effect(mmap) fn init_strings(m:int) -> int =
-  let _s = m in let _s = init_S_OPT_ORD(_s) in let _s = init_S_OPT_REG(_s) in let _s = init_S_OPT_SCA(_s) in let _s = init_S_OPT_BM(_s) in let _s = init_S_OPT_GEO(_s) in
-  let _s = init_S_OPT_SR(_s) in let _s = init_S_OPT_RR(_s) in let _s = init_S_OPT_ZO(_s) in let _s = init_S_OPT_NI(_s) in let _s = init_S_OPT_ISO(_s) in let _s = init_S_OPT_GD(_s) in
-  let _s = init_S_ENV_NOC(_s) in let _s = init_S_OPT_CLI(_s) in let _s = init_S_OPT_WR(_s) in let _s = init_S_OPT_FD(_s) in let _s = init_S_OPT_CR(_s) in let _s = init_S_OPT_EM(_s) in
-  let _s = init_S_ENV_PFX(_s) in let _s = init_S_DEF_GEN(_s) in let _s = init_S_B_S1(_s) in let _s = init_S_B_S2(_s) in let _s = init_S_B_S3(_s) in let _s = init_S_B_S4(_s) in let _s = init_S_B_S5(_s) in
-  let _s = init_S_ATLAS(_s) in _s;
+  let _c0 = buf_set_u64(m,8256,7020664749254716717) + buf_set_u64(m,8264,108) + buf_set_u64(m,8272,7957694959391485229) + buf_set_u64(m,8280,115) + buf_set_u64(m,8288,8241987958600838445) + buf_set_u64(m,8296,115) + buf_set_u64(m,8304,7867063349951999277) + buf_set_u64(m,8312,7041889) in
+  let _c1 = buf_set_u64(m,8320,478442630445) + buf_set_u64(m,8328,8241987958600838445) + buf_set_u64(m,8336,32770349001437741) + buf_set_u64(m,8344,7957694959391485229) + buf_set_u64(m,8352,32770349001437741) + buf_set_u64(m,8360,8011181849281441069) + buf_set_u64(m,8368,1684369015) + buf_set_u64(m,8376,8030878204395662637) in
+  let _c2 = buf_set_u64(m,8384,1702125932) + buf_set_u64(m,8392,452790005037) + buf_set_u64(m,8400,8227343576216317229) + buf_set_u64(m,8408,25456) + buf_set_u64(m,8416,8315383735968279853) + buf_set_u64(m,8424,1919509549) + buf_set_u64(m,8432,8242481717000219949) + buf_set_u64(m,8440,1869901945) in
+  let _c3 = buf_set_u64(m,8448,8386658421572971821) + buf_set_u64(m,8456,461497265453) + buf_set_u64(m,8664,5207933879735767879) + buf_set_u64(m,8672,6867502654630941519) + buf_set_u64(m,8680,1028802884) + buf_set_u64(m,8688,8030604434708001583) + buf_set_u64(m,8696,8315667409883325802) + buf_set_u64(m,8704,8246987455168733997) in
+  let _c4 = buf_set_u64(m,8712,7021786293846093667) + buf_set_u64(m,8720,6579572) + buf_set_u64(m,8728,8299401247563473262) + buf_set_u64(m,8736,7955940130210084207) + buf_set_u64(m,8744,3276776026909074806) + buf_set_u64(m,8752,3274791361041757538) + buf_set_u64(m,8760,7810700223645116780) + buf_set_u64(m,8768,102) in
+  let _c5 = buf_set_u64(m,8776,8299401247563473262) + buf_set_u64(m,8784,7955940130210084207) + buf_set_u64(m,8792,3276776026909074806) + buf_set_u64(m,8800,8243124901069940082) + buf_set_u64(m,8808,7290897292518321197) + buf_set_u64(m,8816,26220) + buf_set_u64(m,8824,8227343653525545326) + buf_set_u64(m,8832,8246140827155260261) in
+  let _c6 = buf_set_u64(m,8840,3274802424726252143) + buf_set_u64(m,8848,7810700223645116780) + buf_set_u64(m,8856,102) + buf_set_u64(m,8864,8227343653525545326) + buf_set_u64(m,8872,7882756632221803365) + buf_set_u64(m,8880,7596496640818836585) + buf_set_u64(m,8888,28829629451629934) + buf_set_u64(m,8896,8227343653525545326) in
+  let _c7 = buf_set_u64(m,8904,7810699038183875429) + buf_set_u64(m,8912,8243112814930832742) + buf_set_u64(m,8920,7290897292518321197) + buf_set_u64(m,8928,26220) + buf_set_u64(m,8936,8227343653525545326) + buf_set_u64(m,8944,7955940126166573925) + buf_set_u64(m,8952,8028075781285639283) + buf_set_u64(m,8960,3347126066503298414) in
+  let _c8 = buf_set_u64(m,8968,3289971) + buf_set_u64(m,9312,8386103207074016557) + buf_set_u64(m,9320,101) + buf_set_u64(m,9328,7594244823824411949) + buf_set_u64(m,9336,114) + buf_set_u64(m,9440,4702707230126854983) + buf_set_u64(m,9448,211481348163) in
+  m + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7+_c8) & 0);
+
 
 // ---- String helpers ----
 /// Advance one byte while computing a NUL-terminated string length.
