@@ -1688,10 +1688,17 @@ effect(mmap, net_tcp, fs_ro, read, write, close) fn gsd_accept_step(acc:int, i:i
   let cfd = sys_accept(srv, 0, 0) in
   cfd >= 0 ? (acc + gsd_handle_client(mem, cfd) + (i & 0)) : acc;
 
-effect(mmap, net_tcp, read, write, close, fs_ro, fs_rw, exit_group)
+effect(mmap, proc)
+fn gsd_ignore_sigpipe(act:int) -> int =
+  let a = (gsd_put_u64(act, 0, 1) + gsd_put_u64(act, 8, 0) +
+           gsd_put_u64(act, 16, 0) + gsd_put_u64(act, 24, 0)) & 0 in
+  sys_rt_sigaction(13, act + a, 0, 8);
+
+effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(37748736) in
-  let u_ep = gsd_put_u64(mem, 512, 1) in
+  let u_sig = gsd_ignore_sigpipe(mem + 1024) in
+  let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in
   let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in
   let u_wp = gsd_write_wal_path(mem + 1344) in
