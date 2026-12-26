@@ -13,19 +13,10 @@
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
-fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
+effect(mmap)
+fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+effect(mmap)
+fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 
 // Uses selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep.
 fn s256_reset_h(c:int) -> int =
@@ -159,8 +150,8 @@ fn slice_eq(st:int, off_a:int, len_a:int, off_b:int, len_b:int) -> int =
 fn dup_check_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? 1 :
   let tbl = st + sget(st, 24) in
-  let prev_off = rd32(tbl, i * 8) & 4294967295 in
-  let prev_len = rd32(tbl, i * 8 + 4) & 4294967295 in
+  let prev_off = bslice_get_u32_le(tbl, i * 8) & 4294967295 in
+  let prev_len = bslice_get_u32_le(tbl, i * 8 + 4) & 4294967295 in
   slice_eq(st, prev_off, prev_len, sget(st, 10), sget(st, 11));
 
 fn tbl_find_dup(st:int, tbl_off:int, cnt:int, cur_off:int, cur_len:int) -> int =
@@ -169,8 +160,8 @@ fn tbl_find_dup(st:int, tbl_off:int, cnt:int, cur_off:int, cur_len:int) -> int =
   iterate(dup_check_step, cnt, 0, s0);
 
 fn tbl_store(st:int, tbl_off:int, idx:int, off:int, len:int) -> int =
-  let u1 = wr32(st + tbl_off, idx * 8, off) in
-  let u2 = wr32(st + tbl_off, idx * 8 + 4, len) in
+  let u1 = bslice_put_u32_le_ret(st + tbl_off, idx * 8, off) in
+  let u2 = bslice_put_u32_le_ret(st + tbl_off, idx * 8 + 4, len) in
   st + (u1 & 0) + (u2 & 0);
 
 fn manifest_scan_step(acc:int, i:int, st:int) -> int =
@@ -267,9 +258,9 @@ fn cmp_hex64_step(acc:int, i:int, st:int) -> int =
 effect(openat, read, close, mem)
 fn verify_hash_step(acc:int, i:int, st:int) -> int =
   sget(st, 7) != 0 ? acc :
-  let fn_off = rd32(st + 81920, i * 8) & 4294967295 in
-  let fn_len = rd32(st + 81920, i * 8 + 4) & 4294967295 in
-  let hx_off = rd32(st + 90112, i * 8) & 4294967295 in
+  let fn_off = bslice_get_u32_le(st + 81920, i * 8) & 4294967295 in
+  let fn_len = bslice_get_u32_le(st + 81920, i * 8 + 4) & 4294967295 in
+  let hx_off = bslice_get_u32_le(st + 90112, i * 8) & 4294967295 in
   let dlen = sget(st, 26) in
   let s0 = sset(sset(st, 27, fn_off), 28, hx_off) in
   let _cd = iterate(copy_dir_step, dlen, 0, s0) in
