@@ -5046,10 +5046,18 @@ effect(mmap) fn gm_sr_deps_ok(buf:int, n:int, ds:int, dl:int, ctx:int) -> int =
     buf_u64(ctx, 16) + (_r & 0)
   );
 
-/// Emit one roadmap row if status==OPEN, unlocked, and all depends_on are DONE.
+/// Match exact NUL-terminated "--swarm-free" CLI flag.
+effect(mmap) fn gm_brief_is_swarm_free(p:int) -> int =
+  (buf_u64(p, 0) == 3273398267109649709 &&
+   buf_byte(p, 8) == 102 && buf_byte(p, 9) == 114 &&
+   buf_byte(p, 10) == 101 && buf_byte(p, 11) == 101 &&
+   buf_byte(p, 12) == 0) ? 1 : 0;
+
+/// Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
 effect(mmap, write) fn gm_sr_scan_step(pos:int, _i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
+  let mode = buf_u64(ctx, 24) in
   pos >= n ? n : (
     let le = gm_sr_find_ch(buf, pos, n, 10, ctx + 64) in
     let nxt = le < n ? le + 1 : n in
@@ -5058,9 +5066,9 @@ effect(mmap, write) fn gm_sr_scan_step(pos:int, _i:int, ctx:int) -> int =
       let h1 = gm_sr_get_col(buf, pos, le, 1, ctx + 160, out) in
       let st_s = buf_u64(out, 0) in
       let st_l = buf_u64(out, 8) in
-      let is_open = (h1 == 1 && st_l == 4 &&
-                     (buf_u64(buf + st_s, 0) & 4294967295) == 1313165391) ? 1 : 0 in
-      is_open == 0 ? nxt : (
+      let st_match = mode == 0 ? (h1 == 1 && st_l == 4 && (buf_u64(buf + st_s, 0) & 4294967295) == 1313165391) :
+                                 (h1 == 1 && st_l == 11 && buf_u64(buf + st_s, 0) == 5928794649410883145 && (buf_u64(buf + st_s + 8, 0) & 16777215) == 5460805) in
+      st_match ? (
         let h9 = gm_sr_get_col(buf, pos, le, 9, ctx + 160, out) in
         let lk_ok = h9 == 0 ? 1 : gm_sr_is_empty(buf + buf_u64(out, 0), buf_u64(out, 8)) in
         lk_ok == 0 ? nxt : (
@@ -5073,38 +5081,45 @@ effect(mmap, write) fn gm_sr_scan_step(pos:int, _i:int, ctx:int) -> int =
             nxt + ((_w + _c) & 0)
           )
         )
-      )
+      ) : nxt
     ) : nxt
   );
 
-/// Handle "gs brief --swarm-ready": list OPEN unlocked ready rows from atlas-roadmap.tsv.
-effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_swarm(mem:int, argc:int, base:int, root_ptr:int) -> int =
+/// Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
+effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_swarm(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int =
   argc > base + 1 ? (
     let bad = cli_argv_ptr(base + 1) in
     let _w = gm_err_unk_opt_brief(bad, gm_cstr_len(bad)) in
     sys_exit(2 + (_w & 0))
   ) : (
     let pbuf = mem + 1024 in
-    let tbuf = mem + 4096 in
+    let cap = 65536 in
+    let tbuf = sys_mmap_rw(cap) in
     let sctx = mem + 2048 in
     let rl = gm_copy_cstr_n(sctx, pbuf, root_ptr, 200) in
     let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8097873882887713325, 1987277870) in
     let fd = sys_openat(0 - 100, pbuf + (_ap & 0), 131072, 0) in
     fd < 0 ? (
-      let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: --swarm-ready requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-ready | gs-atlas sync\n", 179) in
+      let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: swarm roadmap query requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-free | gs-atlas sync\n", 184) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let nr = sys_read(fd, tbuf, 58000) in
+      let nr = sys_read(fd, tbuf, cap) in
       let _cl = sys_close(fd) in
       nr <= 0 ? (
-        let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: --swarm-ready requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-ready | gs-atlas sync\n", 176) in
+        let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: swarm roadmap query requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-free | gs-atlas sync\n", 181) in
+        sys_exit(2 + ((_cl + _w) & 0))
+      ) :
+      nr >= cap ? (
+        let _w = sys_write(2, "WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: swarm query fails closed instead of truncating roadmap rows (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_swarm\n", 202) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
-        let _hdr = sys_write(1, "=== GS BRIEF --SWARM-READY ===\n", 31) in
-        let _u = gm_w3(sctx, tbuf, nr, 0) in
+        let _hdr = mode == 0 ? sys_write(1, "=== GS BRIEF --SWARM-READY ===\n", 31) :
+                               sys_write(1, "=== GS BRIEF --SWARM-FREE ===\n", 30) in
+        let _u = gm_w4(sctx, tbuf, nr, 0, mode) in
         let _sc = iterate(gm_sr_scan_step, nr, 0 + ((_cl + _u) & 0), sctx) in
         let cnt = buf_u64(sctx, 16) + (_sc & 0) in
-        let _ft = sys_write(1, "SWARM_READY=", 12) + gu_emit_u64(1, sctx + 192, cnt) + gm_o_nl() in
+        let _ft = (mode == 0 ? sys_write(1, "SWARM_READY=", 12) : sys_write(1, "SWARM_FREE=", 11)) +
+                  gu_emit_u64(1, sctx + 192, cnt) + gm_o_nl() in
         sys_exit(0 + ((_hdr + _ft) & 0))
       )
     )
@@ -5122,7 +5137,7 @@ effect(mmap) fn gm_st_kind(p:int, l:int) -> int =
   (l == 7 && (buf_u64(p, 0) & 72057594037927935) == 19216487970458690) ? 4 :
   (l == 4 && (buf_u64(p, 0) & 4294967295) == 1313165391) ? 5 : 0;
 
-/// Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY counters.
+/// Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+256).
 effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
@@ -5134,13 +5149,14 @@ effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
       let h1 = gm_sr_get_col(buf, pos, le, 1, ctx + 160, out) in
       let k = h1 == 1 ? gm_st_kind(buf + buf_u64(out, 0), buf_u64(out, 8)) : 0 in
       let _inc = k > 0 ? buf_set_u64(ctx, 8 + k * 8, buf_u64(ctx, 8 + k * 8) + 1) : 0 in
-      let _sr = k == 5 ? (
+      let _sr = (k == 5 || k == 2) ? (
         let h9 = gm_sr_get_col(buf, pos, le, 9, ctx + 160, out) in
         let lk_ok = h9 == 0 ? 1 : gm_sr_is_empty(buf + buf_u64(out, 0), buf_u64(out, 8)) in
         let h8 = gm_sr_get_col(buf, pos, le, 8, ctx + 160, out) in
         let dp_ok = (lk_ok == 1 && h8 == 0) ? 1 :
                     lk_ok == 1 ? gm_sr_deps_ok(buf, n, buf_u64(out, 0), buf_u64(out, 8), ctx + 512) : 0 in
-        dp_ok == 1 ? buf_set_u64(ctx, 56, buf_u64(ctx, 56) + 1) : 0
+        dp_ok == 1 ? (k == 5 ? buf_set_u64(ctx, 56, buf_u64(ctx, 56) + 1) :
+                               buf_set_u64(ctx, 256, buf_u64(ctx, 256) + 1)) : 0
       ) : 0 in
       nxt + ((_inc + _sr) & 0)
     ) : nxt
@@ -5225,7 +5241,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
         let _z0 = gm_w5(sctx, tbuf, nr, 0, 0, 0) in
-        let _z1 = gm_w3(sctx + 40, 0, 0, 0) in
+        let _z1 = gm_w3(sctx + 40, 0, 0, 0) + buf_set_u64(sctx, 256, 0) in
         let _sc = iterate(gm_st_scan_step, nr, 0 + ((_cl + _z0 + _z1) & 0), sctx) in
         let tc = sctx + 192 in
         let _o = is_json == 1 ? (
@@ -5235,6 +5251,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
           sys_write(1, ",\"blocked\":", 11) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
           sys_write(1, ",\"open\":", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
           sys_write(1, ",\"swarm_ready\":", 15) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) +
+          sys_write(1, ",\"swarm_free\":", 14) + gu_emit_u64(1, tc, buf_u64(sctx, 256)) +
           sys_write(1, "},\"sockets\":{\"gsd\":\"", 20) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
           sys_write(1, "\",\"gsd_ipc\":\"", 13) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) +
           sys_write(1, "\"},\"doc_cov\":\"", 14)
@@ -5244,7 +5261,8 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
           sys_write(1, " REVIEW=", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 32)) +
           sys_write(1, " BLOCKED=", 9) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
           sys_write(1, " OPEN=", 6) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
-          sys_write(1, " SWARM_READY=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) + gm_o_nl() +
+          sys_write(1, " SWARM_READY=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) +
+          sys_write(1, " SWARM_FREE=", 12) + gu_emit_u64(1, tc, buf_u64(sctx, 256)) + gm_o_nl() +
           sys_write(1, "SOCKETS: gsd.sock=", 18) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
           sys_write(1, " gsd-ipc.sock=", 14) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) + gm_o_nl() +
           sys_write(1, "DOC_COV: ", 9)
@@ -5273,10 +5291,11 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
     let q = cli_argv_ptr(base) in
     let ql = gm_cstr_len(q) in
     gm_brief_is_help(q) == 1 ? (
-      let _w = sys_write(1, "Usage: gs brief <symbol_or_file> | --swarm-ready | --status\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 153) in
+      let _w = sys_write(1, "Usage: gs brief <symbol_or_file> | --swarm-ready | --swarm-free | --status [--json]\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 177) in
       sys_exit(0 + (_w & 0))
     ) :
-    gm_brief_is_swarm(q) == 1 ? gm_do_brief_swarm(mem, argc, base, root_ptr) :
+    gm_brief_is_swarm(q) == 1 ? gm_do_brief_swarm(mem, argc, base, root_ptr, 0) :
+    gm_brief_is_swarm_free(q) == 1 ? gm_do_brief_swarm(mem, argc, base, root_ptr, 1) :
     gm_brief_is_status(q) == 1 ? gm_do_brief_status(mem, argc, base, root_ptr) :
     buf_byte(q, 0) == 45 ? (
       let _w = gm_err_unk_opt_brief(q, ql) in
