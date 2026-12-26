@@ -107,6 +107,11 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
+      - name: Live epoll_create1/epoll_ctl/epoll_wait + rt_sigaction + loopback E2E (zero-libc)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
       - name: Guard GitHub Actions expressions integrity
         run: |
           GHA_O="$(printf '\044\173\173')"
