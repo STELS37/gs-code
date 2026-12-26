@@ -420,3 +420,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `399,610` B, SHA-256 `e0e63d88e64bce8cb660a39d20df7fe102541c6212b85ae613028a7a210ef42a`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4316`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.518s`), `RUN1_RC=0` (`0.454s`), 2-run stdout SHA-256 parity `006db8e1d3a476cc3ae779f86232a25db065f42a5dc54b3b787af84a5858d73e`.
 - **Region Result ABI (`s[7936..8180]`)**: `ok=1`, `passed=228/228`, `last_fail=0`, `g1..g12=1`, `magic=0x5431334e` (`"T13N"`).
+
+## Phase 2.5n — `KeyUpdate` (§4.6.3), `HelloRetryRequest` (§4.1.4) & `edge-proxy` Graceful Drain
+
+`tls13_core_p25n_gate.gs` extends `tls13_core_p25m_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **248/248** checks:
+
+- **Checks 1–228 (`g1`–`g12`)**: Full Phase 2.5m suite.
+- **Checks 229–235 (`g13a` — `KeyUpdate`, RFC 8446 §4.6.3)**: `update_not_requested (0)` vs `update_requested (1)`, invalid enum -> alert `47` (`illegal_parameter`), live `hmac_to` ratchet distinctness across epochs `0 -> 1 -> 2`, monotonic sequence reset to `0`, non-zero `seq_after` reject, and pre-handshake `KeyUpdate` reject (alert `10`).
+- **Checks 236–242 (`g13b` — `HelloRetryRequest`, RFC 8446 §4.1.4)**: Special random sentinel detect vs 1-byte diff, required cookie echo (missing -> alert `109`, mismatch -> alert `47`), second `HRR` rejection (alert `10` `unexpected_message`), retry group change enforcement, and unsupported retry group reject.
+- **Checks 243–248 (`g13c` — `edge-proxy` Graceful Drain)**: `draining` rejects new handshakes (`503` + `Connection: close`) while allowing in-flight 1-RTT sessions (`200`), `serving` accepts new handshakes (`200`), `draining -> stopped` gated strictly on `active_conns == 0`, and `stopped` rejects all traffic (`503` + `Connection: close`).
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25n_gate.gs \
+  .gs-cache/cas/tls13_core_p25n_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `405,578` B, SHA-256 `e1ffbb38aec5202703e1e1466ae31e736d8026d51de58bbe0672ce36f207d214`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5294`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.456s`), `RUN1_RC=0` (`0.419s`), 2-run stdout SHA-256 parity `64fff4cbaa1c9c8bda6dd8e021c7feb2b2ead55f2f0183ebfc6fc49d091463c3`.
+- **Region Result ABI (`s[7936..8201]`)**: `ok=1`, `passed=248/248`, `last_fail=0`, `g1..g13=1`, `magic=0x5431334f` (`"T13O"`).
