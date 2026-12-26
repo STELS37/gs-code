@@ -4978,14 +4978,117 @@ static void cmd_symgraph_query(int argc, char **argv, char **envp) {
     gs_sys_exit_group(127);
 }
 
+static int lazy_build_cli_tool(const char *self_exe, const char *src, const char *out_elf, char **envp) {
+    if (file_exists_nofollow(out_elf)) return 0;
+    char *cv[12];
+    int n = 0;
+    cv[n++] = (char *)self_exe;
+    cv[n++] = (char *)"--det-compile";
+    cv[n++] = (char *)src;
+    cv[n++] = (char *)out_elf;
+    cv[n++] = (char *)"--cli";
+    cv[n++] = (char *)"--regions";
+    cv[n++] = (char *)"0";
+    cv[n++] = (char *)"--scalars";
+    cv[n++] = (char *)"0";
+    cv[n] = 0;
+    i64 pid = gs_sys_fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        gs_sys_dup2(2, 1);
+        gs_sys_execve(self_exe, cv, envp);
+        gs_sys_exit_group(127);
+    }
+    i32 wstatus = 0;
+    i64 wr = gs_sys_wait4(pid, &wstatus, 0, 0);
+    if (wr < 0) return -1;
+    int ec = (wstatus & 0x7f) == 0 ? ((wstatus >> 8) & 0xff) : -1;
+    if (ec != 0) return -1;
+    return file_exists_nofollow(out_elf) ? 0 : -1;
+}
+
+static int concat_two_files(const char *a, const char *b, const char *out) {
+    i64 fd_out = gs_sys_openat_safe_create(AT_FDCWD, out, 0644);
+    if (fd_out < 0) return -1;
+    const char *srcs[2] = { a, b };
+    u8 buf[4096];
+    int ok = 0;
+    for (int s = 0; s < 2; s++) {
+        i64 fd_in = gs_sys_openat_ro_nofollow(AT_FDCWD, srcs[s]);
+        if (fd_in < 0) { ok = -1; break; }
+        for (;;) {
+            i64 r = gs_sys_read(fd_in, buf, sizeof(buf));
+            if (r < 0) { ok = -1; break; }
+            if (r == 0) break;
+            if (gs_sys_write_all(fd_out, buf, (u64)r) < 0) { ok = -1; break; }
+        }
+        gs_sys_close(fd_in);
+        if (ok != 0) break;
+    }
+    gs_sys_close(fd_out);
+    if (ok != 0) gs_sys_unlink(out);
+    return ok;
+}
+
+static void cmd_xray_map(int argc, char **argv, char **envp, int mode) {
+    if ((mode == 2 && argc < 4) || (mode != 2 && argc < 3)) {
+        static const char u_map[] = "Usage: gs_driver_p3.elf map|xray <file1.gs> [file2.gs ...]\n";
+        static const char u_imp[] = "Usage: gs_driver_p3.elf impact <target_fn> <file1.gs> [file2.gs ...]\n";
+        if (mode == 2) gs_sys_write_all(2, u_imp, sizeof(u_imp) - 1);
+        else gs_sys_write_all(2, u_map, sizeof(u_map) - 1);
+        gs_sys_exit_group(2);
+    }
+    char xbin[IMP_MAX_PATH];
+    if (resolve_sibling_tool(xbin, sizeof(xbin), "GS_XRAY_MAP_BIN",
+                             "scripts/pure-gs/gs_xray_map.elf",
+                             "scripts/pure-gs/gs_xray_map.elf",
+                             envp) != 0) {
+        static const char lazy_bin[] = "/tmp/.gs_xray_map_lazy.elf";
+        if (lazy_build_cli_tool(argv[0], "scripts/pure-gs/gs_xray_map.gs", lazy_bin, envp) != 0) {
+            emit_gs_err("E_XRAY_MAP_BIN_MISSING", xbin, 1, 1, "build_gs_xray_map");
+            gs_sys_exit_group(1);
+        }
+        cstr_copy(xbin, sizeof(xbin), lazy_bin);
+    }
+    char *av[256];
+    int n = 0;
+    av[n++] = xbin;
+    if (mode == 2) {
+        av[n++] = (char *)"impact";
+        av[n++] = (char *)"0";
+        av[n++] = argv[3];
+        av[n++] = argv[2];
+        for (int i = 3; i < argc && n < 255; i++) av[n++] = argv[i];
+    } else {
+        av[n++] = (char *)"map";
+        av[n++] = (mode == 1) ? (char *)"1" : (char *)"0";
+        av[n++] = argv[2];
+        av[n++] = (char *)"-";
+        for (int i = 2; i < argc && n < 255; i++) av[n++] = argv[i];
+    }
+    av[n] = 0;
+    gs_sys_execve(xbin, av, envp);
+    gs_sys_exit_group(127);
+}
+
 static void cmd_symgraph_dedup(int argc, char **argv, char **envp) {
     char dbin[IMP_MAX_PATH];
     if (resolve_sibling_tool(dbin, sizeof(dbin), "GS_DEDUP_BIN",
                              "tools/gs-std-dedup/gs_std_dedup.elf",
                              "tools/gs-std-dedup/gs_std_dedup.elf",
                              envp) != 0) {
-        emit_gs_err("E_DEDUP_BIN_MISSING", dbin, 1, 1, "build_gs_std_dedup");
-        gs_sys_exit_group(1);
+        static const char lazy_src[] = "/tmp/.gs_std_dedup_src.gs";
+        static const char lazy_bin[] = "/tmp/.gs_std_dedup_lazy.elf";
+        if (!file_exists_nofollow(lazy_bin)) {
+            if (concat_two_files("tools/gs-std-dedup/dedup-parts/gs_std_dedup_p01.gs",
+                                 "tools/gs-std-dedup/dedup-parts/gs_std_dedup_p02.gs",
+                                 lazy_src) != 0 ||
+                lazy_build_cli_tool(argv[0], lazy_src, lazy_bin, envp) != 0) {
+                emit_gs_err("E_DEDUP_BIN_MISSING", dbin, 1, 1, "build_gs_std_dedup");
+                gs_sys_exit_group(1);
+            }
+        }
+        cstr_copy(dbin, sizeof(dbin), lazy_bin);
     }
     char *av[256];
     int n = 0;
@@ -7173,6 +7276,12 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         cmd_symgraph_patch(argc, argv, envp);
     } else if (str_eq(argv[1], "dedup") || str_eq(argv[1], "--dedup")) {
         cmd_symgraph_dedup(argc, argv, envp);
+    } else if (str_eq(argv[1], "map") || str_eq(argv[1], "--map")) {
+        cmd_xray_map(argc, argv, envp, 0);
+    } else if (str_eq(argv[1], "xray") || str_eq(argv[1], "--xray")) {
+        cmd_xray_map(argc, argv, envp, 1);
+    } else if (str_eq(argv[1], "impact") || str_eq(argv[1], "--impact")) {
+        cmd_xray_map(argc, argv, envp, 2);
     } else if (str_eq(argv[1], "cache-stats") || str_eq(argv[1], "--cache-stats")) {
         int jm = 0; const char *cdir = ".gs-cache/cas";
         for (int j = 2; j < argc; j++) if (str_eq(argv[j], "--json")) jm = 1;
@@ -7287,7 +7396,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v25 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v25 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/map/xray/impact/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
@@ -7304,6 +7413,9 @@ void gs_driver_main(int argc, char **argv, char **envp) {
             "       gs_driver_p3.elf query <file.gs> <symbol>\n"
             "       gs_driver_p3.elf patch <file.gs> <symbol> <expect_sha256> <repl.gs> [--out <out.elf>] [flags...]\n"
             "       gs_driver_p3.elf dedup [args...]\n"
+            "       gs_driver_p3.elf map <file1.gs> [file2.gs ...]\n"
+            "       gs_driver_p3.elf xray <file1.gs> [file2.gs ...]\n"
+            "       gs_driver_p3.elf impact <target_fn> <file1.gs> [file2.gs ...]\n"
             "       gs_driver_p3.elf --sha256 <file>\n"
             "       gs_driver_p3.elf --check-elf64 <file>\n"
             "       gs_driver_p3.elf cache-stats [cas_dir]\n"

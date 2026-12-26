@@ -1,0 +1,153 @@
+{
+  "all_parity_pass": true,
+  "llm_evaluation": {
+    "api_keys_present": [],
+    "llm_mode": "UNCONFIGURED_NO_API_KEY",
+    "note": "External LLM metrics remain strictly null without configured API keys."
+  },
+  "schema": "gs-llm-blind-ab-harness-v2",
+  "tasks": [
+    {
+      "arms": {
+        "gs": {
+          "approx_source_tokens": 165,
+          "binary_bytes": 3303,
+          "compile_cold_ms": 63.182,
+          "compile_warm_cas_ms": 0.0086,
+          "det": 1,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "zero-libc-elf64",
+          "status": "PASS",
+          "verify_p50_us": 370.8,
+          "verify_p95_us": 1139.0,
+          "zero_libc": 1
+        },
+        "python": {
+          "approx_source_tokens": 219,
+          "compile_cold_ms": 0.0,
+          "compile_warm_cas_ms": 0.0,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "python3",
+          "status": "PASS",
+          "verify_p50_us": 16367.2,
+          "verify_p95_us": 21077.0
+        },
+        "typescript": {
+          "approx_source_tokens": 204,
+          "compile_cold_ms": 0.0,
+          "compile_warm_cas_ms": 0.0,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "node-strip-types",
+          "status": "PASS",
+          "verify_p50_us": 81934.1,
+          "verify_p95_us": 86294.9
+        }
+      },
+      "cross_lang_parity": true,
+      "expected_checksum": "777481",
+      "profile": "business_rule_change",
+      "task": "task_a_billing_rule"
+    },
+    {
+      "arms": {
+        "gs": {
+          "approx_source_tokens": 124,
+          "binary_bytes": 3191,
+          "compile_cold_ms": 52.883,
+          "compile_warm_cas_ms": 0.0057,
+          "det": 1,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "zero-libc-elf64",
+          "status": "PASS",
+          "verify_p50_us": 465.5,
+          "verify_p95_us": 536.8,
+          "zero_libc": 1
+        },
+        "python": {
+          "approx_source_tokens": 161,
+          "compile_cold_ms": 0.0,
+          "compile_warm_cas_ms": 0.0,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "python3",
+          "status": "PASS",
+          "verify_p50_us": 15102.0,
+          "verify_p95_us": 19934.5
+        },
+        "typescript": {
+          "approx_source_tokens": 160,
+          "compile_cold_ms": 0.0,
+          "compile_warm_cas_ms": 0.0,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "node-strip-types",
+          "status": "PASS",
+          "verify_p50_us": 87297.8,
+          "verify_p95_us": 103343.7
+        }
+      },
+      "cross_lang_parity": true,
+      "expected_checksum": "398622",
+      "profile": "cross_module_contract",
+      "task": "task_b_cross_mod_bug"
+    },
+    {
+      "arms": {
+        "gs": {
+          "approx_source_tokens": 238,
+          "binary_bytes": 4279,
+          "compile_cold_ms": 95.561,
+          "compile_warm_cas_ms": 0.0055,
+          "det": 1,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "zero-libc-elf64",
+          "status": "PASS",
+          "verify_p50_us": 241.0,
+          "verify_p95_us": 306.5,
+          "zero_libc": 1
+        },
+        "python": {
+          "approx_source_tokens": 129,
+          "compile_cold_ms": 0.0,
+          "compile_warm_cas_ms": 0.0,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "python3",
+          "status": "PASS",
+          "verify_p50_us": 18301.5,
+          "verify_p95_us": 29485.1
+        },
+        "typescript": {
+          "approx_source_tokens": 128,
+          "compile_cold_ms": 0.0,
+          "compile_warm_cas_ms": 0.0,
+          "llm_context_tokens": null,
+          "llm_iterations_to_green": null,
+          "llm_pass_at_1": null,
+          "runtime": "node-strip-types",
+          "status": "PASS",
+          "verify_p50_us": 101854.0,
+          "verify_p95_us": 112679.2
+        }
+      },
+      "cross_lang_parity": true,
+      "expected_checksum": "695056071",
+      "profile": "streaming_digest",
+      "task": "task_c_stream_digest"
+    }
+  ],
+  "timing_method": "os.posix_spawn+CLOCK_MONOTONIC"
+}
