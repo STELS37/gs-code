@@ -48,7 +48,7 @@ fn tf_tok4(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int
  = tf_tok(tf_tok(tf_tok(tf_tok(s,o0,a0,b0,c0),o1,a1,b1,c1),o2,a2,b2,c2),o3,a3,b3,c3);
 fn tf_job(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let z=ints_get(s, 1, 0),p=1038336+5*z in z<0 || z>=2048 ? ints_set(s, 0, 0) :
+ = let z=ints_get(s, 1, 0),p=925000+5*z in z<0 || z>=8192 ? ints_set(s, 0, 0) :
    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,k),p+1,a),p+2,b),p+3,c),p+4,d),1,z+1);
 fn tf_node(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -412,7 +412,7 @@ fn tf_dispatch(s:ints,g:ints,p:int) -> ints
 fn tf_tick(s:ints,i:int,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let z=ints_get(s, 1, 0) in
-   z==0 || ints_get(s, 0, 0)!=1 ? s : tf_dispatch(ints_set(s,1,z-1),g,1038336+5*(z-1));
+   z==0 || ints_get(s, 0, 0)!=1 ? s : tf_dispatch(ints_set(s,1,z-1),g,925000+5*(z-1));
 fn tf_extent_eq(s:ints,slot:int,exact:int,trap:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = tf_tok(tf_t0(tf_l66(s,slot,exact),85),13,0,0,trap);
@@ -743,7 +743,7 @@ ensures ints_len(result)==ints_len(s)
 fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)==ints_len(s) =
  let ok=ints_get(s, 5, 0)==1,cnt=ints_get(s, 7, 0) in
  (forced && !ok ? ints_set(s, 0, 0) :
- tf_done((forced || (!own && ok && np+cnt<=1024)) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,2048,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
+ tf_done((forced || (!own && ok && np+cnt<=1024)) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
 = own && !forced ? tf_body(s,g,f,root,np,pub,own,forced) :

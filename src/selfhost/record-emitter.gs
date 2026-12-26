@@ -135,8 +135,8 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
         ne0=op==303 && (trap==ints_get(s,13,0) || trap==ints_get(s,14,0)) ? (x>=1 && x<=15 ? 16 : 23) : el
     in op<0 || op>398 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
-       (f302==1 && (trap<0 || trap>1024)) ||
-       (op>=32 && op<=34 && (x<0 || x>1024)) ||
+       (f302==1 && (trap<0 || trap>4095)) ||
+       (op>=32 && op<=34 && (x<0 || x>4095)) ||
        ((op==40 || op==54) && (x<0 || x>10100)) ||
        (nt==1 && ((at<1232 || n<0 || n>128 || (4+5*count)+at+n>ints_len(g)) ||
         (j>=0 && op!=300 && op!=301 && (ref<0 || ref>=count || j+4>n)) ||
@@ -538,6 +538,6 @@ fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let count=ints_get(g,1,0),entry=ints_get(g,2,0),n0=ints_get(g,3,0),n=n0&4095,eff=n0>>12
     in ints_len(s)!=2097152 || ints_len(g)>1048576 || ints_get(g,0,0)!=91001 || count<1 || count>200000 ||
-    entry<0 || entry>=count || n<1 || n>1024 || eff<0 || eff>16383 || (4+5*count)+1232>ints_len(g) ? s :
+    entry<0 || entry>=count || n<1 || n>4095 || eff<0 || eff>16383 || (4+5*count)+1232>ints_len(g) ? s :
     ints_set(rs_run_passes(s,count,entry,g),4,eff);
 
