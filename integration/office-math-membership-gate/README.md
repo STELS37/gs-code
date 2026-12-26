@@ -357,3 +357,7 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `130`: quorum consensus commit (`votes >= (total / 2) + 1`, `total > 0`, `0 <= votes <= total`).
   - Guard `131`: CRC/frame-checksum sequence monotonicity & wrap bound (`prev_seq < seq <= prev_seq + max_gap`, checksum parity).
   - Guard `132`: bounded LRU/TTL cache-entry eviction age check (`inserted_at <= now`, `0 < ttl`, `now - inserted_at <= ttl`).
+### MP-2ad Architectural Refactor (Bucketed Binary Dispatch & Short-Circuit Selftest)
+- Flattened `om_selftest()` (max ternary depth `27 -> 1`) via 4 short-circuit buckets (`om_selftest_b0..b3`) and `office_math_gate_eval()` (max ternary depth `34 -> 3` top-level / `4` per balanced bucket `om_dispatch_b0..b3`, `O(log N)` dispatch).
+- Preserved 100% behavior parity across `mode=0..33` + out-of-range (`78/78` before/after differential vectors, `mp2f..mp2ac=0`, `871/871` mutations).
+- Before: `131091 B` (`2284 ms` / `2023 ms`), After: `132179 B` (`1869 ms` / `2742 ms`, delta `+1088 B`, `DET=1`, `ELF64_ZERO_LIBC=PASS`, `sha256=a1c3234b7646eb9167fe11c7ef546d2972f9f297831822e869904e46f77ab0f5`).

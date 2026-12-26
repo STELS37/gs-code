@@ -674,67 +674,61 @@ fn om_selftest_mp2ac() -> int
      ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 126, 125, 30, 0) != 132) ? 10 :
      ((om_mp2ac_guard(3, 5, 10, 12, 4, 7, 1306, 100, 131, 30, 31) != 132) ? 10 : 0))))));
 
+fn om_selftest_b0() -> int
+  = (om_selftest_fixed() != 0 || om_selftest_stream() != 0 || om_selftest_mp2d() != 0 || om_selftest_mp2e() != 0 || om_selftest_mp2f() != 0 || om_selftest_mp2g() != 0 || om_selftest_mp2h() != 0) ? 10 : 0;
+
+fn om_selftest_b1() -> int
+  = (om_selftest_mp2i() != 0 || om_selftest_mp2j() != 0 || om_selftest_mp2k() != 0 || om_selftest_mp2l() != 0 || om_selftest_mp2m() != 0 || om_selftest_mp2n() != 0 || om_selftest_mp2o() != 0) ? 10 : 0;
+
+fn om_selftest_b2() -> int
+  = (om_selftest_mp2p() != 0 || om_selftest_mp2q() != 0 || om_selftest_mp2r() != 0 || om_selftest_mp2s() != 0 || om_selftest_mp2t() != 0 || om_selftest_mp2u() != 0 || om_selftest_mp2v() != 0) ? 10 : 0;
+
+fn om_selftest_b3() -> int
+  = (om_selftest_mp2w() != 0 || om_selftest_mp2x() != 0 || om_selftest_mp2y() != 0 || om_selftest_mp2z() != 0 || om_selftest_mp2aa() != 0 || om_selftest_mp2ab() != 0 || om_selftest_mp2ac() != 0) ? 10 : 0;
+
 fn om_selftest() -> int
-  = (om_selftest_fixed() != 0) ? 10 :
-    ((om_selftest_stream() != 0) ? 10 :
-    ((om_selftest_mp2d() != 0) ? 10 :
-    ((om_selftest_mp2e() != 0) ? 10 :
-    ((om_selftest_mp2f() != 0) ? 10 :
-    ((om_selftest_mp2g() != 0) ? 10 :
-    ((om_selftest_mp2h() != 0) ? 10 :
-    ((om_selftest_mp2i() != 0) ? 10 :
-    ((om_selftest_mp2j() != 0) ? 10 :
-    ((om_selftest_mp2k() != 0) ? 10 :
-    ((om_selftest_mp2l() != 0) ? 10 :
-    ((om_selftest_mp2m() != 0) ? 10 :
-    ((om_selftest_mp2n() != 0) ? 10 :
-    ((om_selftest_mp2o() != 0) ? 10 :
-    ((om_selftest_mp2p() != 0) ? 10 :
-    ((om_selftest_mp2q() != 0) ? 10 :
-    ((om_selftest_mp2r() != 0) ? 10 :
-    ((om_selftest_mp2s() != 0) ? 10 :
-    ((om_selftest_mp2t() != 0) ? 10 :
-    ((om_selftest_mp2u() != 0) ? 10 :
-    ((om_selftest_mp2v() != 0) ? 10 :
-    ((om_selftest_mp2w() != 0) ? 10 :
-    ((om_selftest_mp2x() != 0) ? 10 :
-    ((om_selftest_mp2y() != 0) ? 10 :
-    ((om_selftest_mp2z() != 0) ? 10 :
-    ((om_selftest_mp2aa() != 0) ? 10 :
-    ((om_selftest_mp2ab() != 0) ? 10 : om_selftest_mp2ac()))))))))))))))))))))))))));
+  = (om_selftest_b0() != 0 || om_selftest_b1() != 0 || om_selftest_b2() != 0 || om_selftest_b3() != 0) ? 10 : 0;
+
+fn om_dispatch_b0(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
+  = (mode < 5) ?
+      ((mode < 2) ?
+        ((mode == 0) ? om_selftest() : om_verify(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 2) ? om_composite_tag(r0, r1, r2, r3, cur_unit, order_cfg, rev_atom, src_mask) :
+        ((mode == 3) ? om_stream_hash_step(r0, r1, r2, r3) : om_stream_row_check(r0, r1, r2, r3)))) :
+      ((mode < 7) ?
+        ((mode == 5) ? om_stream_finalize(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_stream_tag(r0, r1, r2, cur_unit, order_cfg, rev_atom, src_mask)) :
+        ((mode == 7) ? om_migration_conserve(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+        ((mode == 8) ? om_fx_rounding_check(r0, r1, r2, r3, decl_total, exp_row_h) : om_adversarial_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag))));
+
+fn om_dispatch_b1(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
+  = (mode < 14) ?
+      ((mode < 12) ?
+        ((mode == 10) ? om_mp2f_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2g_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 12) ? om_mp2h_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2i_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag))) :
+      ((mode < 16) ?
+        ((mode == 14) ? om_mp2j_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2k_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 16) ? om_mp2l_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2m_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
+
+fn om_dispatch_b2(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
+  = (mode < 22) ?
+      ((mode < 20) ?
+        ((mode == 18) ? om_mp2n_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2o_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 20) ? om_mp2p_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2q_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag))) :
+      ((mode < 24) ?
+        ((mode == 22) ? om_mp2r_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2s_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 24) ? om_mp2t_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2u_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
+
+fn om_dispatch_b3(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
+  = (mode < 30) ?
+      ((mode < 28) ?
+        ((mode == 26) ? om_mp2v_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2w_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 28) ? om_mp2x_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2y_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag))) :
+      ((mode < 32) ?
+        ((mode == 30) ? om_mp2z_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2aa_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+        ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_mp2ac_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
-  = (mode == 0) ? om_selftest() :
-    ((mode == 1) ? om_verify(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 2) ? om_composite_tag(r0, r1, r2, r3, cur_unit, order_cfg, rev_atom, src_mask) :
-    ((mode == 3) ? om_stream_hash_step(r0, r1, r2, r3) :
-    ((mode == 4) ? om_stream_row_check(r0, r1, r2, r3) :
-    ((mode == 5) ? om_stream_finalize(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 6) ? om_stream_tag(r0, r1, r2, cur_unit, order_cfg, rev_atom, src_mask) :
-    ((mode == 7) ? om_migration_conserve(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 8) ? om_fx_rounding_check(r0, r1, r2, r3, decl_total, exp_row_h) :
-    ((mode == 9) ? om_adversarial_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 10) ? om_mp2f_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 11) ? om_mp2g_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 12) ? om_mp2h_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 13) ? om_mp2i_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 14) ? om_mp2j_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 15) ? om_mp2k_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 16) ? om_mp2l_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 17) ? om_mp2m_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 18) ? om_mp2n_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 19) ? om_mp2o_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 20) ? om_mp2p_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 21) ? om_mp2q_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 22) ? om_mp2r_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 23) ? om_mp2s_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 24) ? om_mp2t_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 25) ? om_mp2u_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 26) ? om_mp2v_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 27) ? om_mp2w_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 28) ? om_mp2x_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 29) ? om_mp2y_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 30) ? om_mp2z_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 31) ? om_mp2aa_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 33) ? om_mp2ac_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))))))))))))))))));
+  = (mode < 0 || mode > 33) ? 11 :
+    ((mode < 18) ?
+      ((mode < 10) ? om_dispatch_b0(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b1(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)) :
+      ((mode < 26) ? om_dispatch_b2(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : om_dispatch_b3(mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag)));
