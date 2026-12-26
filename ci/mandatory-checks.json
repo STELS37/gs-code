@@ -6324,6 +6324,279 @@
         "-c",
         "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ]
+    },
+    {
+      "id": "gs-spec-drift-gate",
+      "source": "tools/gs-spec-gen/gs_spec_gen.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-spec-gen/gs_spec_gen.gs",
+        "std/arena.gs",
+        "std/manifest.tsv",
+        "tools/gs-spec-gen/gs_compiler_decl.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (GS_SPEC=PASS, live std/manifest + EF_* + E_* parity, <2000 tokens, DET zero-libc)"
+      },
+      "real_failures": [
+        "spec_missing_ef_effect_bit",
+        "spec_missing_diagnostic_code",
+        "spec_token_budget_exceeded",
+        "spec_iterate_dce_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_spec_gen.elf; mkdir -p \"$(dirname \"$OUT\")\"; SRC=tools/gs-spec-gen/gs_spec_gen.gs; DEP=std/arena.gs; if [ ! -x \"$OUT\" ] || [ \"$SRC\" -nt \"$OUT\" ] || [ \"$DEP\" -nt \"$OUT\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$SRC\" \"$OUT\" --dep \"$DEP\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --check && env -i PATH=\"\" \"$OUT\" --json >/dev/null"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "category": "runtime"
+    },
+    {
+      "id": "stdlib-barrier-epoch-core",
+      "source": "std/stdlib_barrier_epoch_core.gs",
+      "inputs": [
+        "std/stdlib_barrier_epoch_core.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc monotonic barrier-epoch advancement and stale-epoch rejection core (DET=2/2, zero FD leaks)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:31:45Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf"
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "stdlib"
+    },
+    {
+      "id": "frame-abi-eof-strict-contract",
+      "source": "std/frame_abi_eof_strict_contract.gs",
+      "inputs": [
+        "std/frame_abi_eof_strict_contract.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc strict frame-length and EOF contract check rejecting truncated and +1 trailing byte frames."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:31:45Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf"
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "abi"
+    },
+    {
+      "id": "bootstrap-abi-6arg-guard",
+      "source": "std/bootstrap_abi_6arg_guard.gs",
+      "inputs": [
+        "std/bootstrap_abi_6arg_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc x86_64-sysv 6-arg register-ABI admission guard enforcing zero dynamic deps, DET=2/2 and FD_DELTA=0."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:31:45Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "abi"
+    },
+    {
+      "id": "p1-parallel-cache-lock-gate",
+      "source": "std/p1_parallel_cache_lock_gate.gs",
+      "inputs": [
+        "std/p1_parallel_cache_lock_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc P1 parallel-build, cache-isolation, and stale-lock recovery gate (DET=2/2, 3x6 parallel soak, zero FD leak, empty-env fail-closed)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:42:13Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "T1=$(mktemp /tmp/gs_pclg1.XXXXXX); T2=$(mktemp /tmp/gs_pclg2.XXXXXX); trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_parallel_cache_lock_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_parallel_cache_lock_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null",
+      "status": "green",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime",
+      "run": "T1=$(mktemp /tmp/gs_pclg1.XXXXXX); T2=$(mktemp /tmp/gs_pclg2.XXXXXX); trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_parallel_cache_lock_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_parallel_cache_lock_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+    },
+    {
+      "id": "multiarch-emit-matrix-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs",
+        "src/selfhost/riscv64-elf.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc 4-target multi-arch emission parity & negative-boundary matrix gate (DET=2/2, POS=16/16, NEG=10/10, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:43:19Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "multiarch"
+    },
+    {
+      "id": "fenced-wrapper-eof-fix-spec",
+      "source": "std/fenced_wrapper_eof_fix_spec.gs",
+      "inputs": [
+        "std/fenced_wrapper_eof_fix_spec.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc minimal fix contract for fenced wrapper +1 trailing-byte EOF guard (DET=2/2, EOF_SPEC=6/6, ZERO_LIBC=1, zero live edits to fenced binaries)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:43:19Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "runtime"
+    },
+    {
+      "id": "p1-lock-contention-backpressure-gate",
+      "source": "std/p1_lock_contention_backpressure_gate.gs",
+      "inputs": [
+        "std/p1_lock_contention_backpressure_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc P1 128-writer sustained storm, lock-file corruption recovery, snapshot checkpoint replay, and Merkle gate (DET=2/2, zero FD leak, empty-env fail-closed)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:48:12Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "T1=$(mktemp /tmp/gs_lcb1.XXXXXX); T2=$(mktemp /tmp/gs_lcb2.XXXXXX); trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null",
+      "status": "green",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime",
+      "run": "T1=$(mktemp /tmp/gs_lcb1.XXXXXX); T2=$(mktemp /tmp/gs_lcb2.XXXXXX); trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+    },
+    {
+      "id": "riscv64-branch-loop-elf",
+      "source": "src/selfhost/riscv64-branch-loop-elf.gs",
+      "inputs": [
+        "src/selfhost/riscv64-branch-loop-elf.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc RV64I multi-function branch+loop emitter (RBL_DET=2/2, QEMU_BRANCH_LOOP_PARITY=7/7, e_machine=243, 200B)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:45:32Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "multiarch"
+    },
+    {
+      "id": "multiarch-struct-align-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs",
+        "src/selfhost/riscv64-branch-loop-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-branch-loop-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc multi-arch ELF64 header/phdr/alignment verifier (SA_DET=2/2, SA_NEG=11/11, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:45:32Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "multiarch"
+    },
+    {
+      "id": "gs-catalog-dag-guard",
+      "source": "tools/gs-spec-gen/gs_catalog_dag_guard.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-spec-gen/gs_catalog_dag_guard.gs",
+        "std/arena.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "ci/mandatory-checks.json",
+        "evolution/ci-mandatory-catalog.json"
+      ],
+      "depends_on": [
+        "gs-repo-invariant-gate"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

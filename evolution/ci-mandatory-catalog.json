@@ -4887,6 +4887,21 @@
       "verified_at": "2026-12-26T14:47:44Z",
       "command": "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs",
       "run": "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+    },
+    {
+      "id": "gs-catalog-dag-guard",
+      "source": "tools/gs-spec-gen/gs_catalog_dag_guard.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-spec-gen/gs_catalog_dag_guard.gs",
+        "std/arena.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "ci/mandatory-checks.json",
+        "evolution/ci-mandatory-catalog.json"
+      ],
+      "depends_on": [
+        "gs-repo-invariant-gate"
+      ]
     }
   ]
 }
