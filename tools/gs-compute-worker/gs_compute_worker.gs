@@ -1,6 +1,6 @@
 // tools/gs-compute-worker/gs_compute_worker.gs — Stateless Pure-GS Zero-Libc
 // GSSR0001 CAS Delta Bundle Verification Runner + GCRA Priority-Lane Admission Gate.
-// Wire format (matches tools/gs-symbol-store/cas-parts/04_export_import.gs):
+// Wire format (matches tools/gs-symbol-store/gs_symstore_cas.gs):
 //   Header (16 B): magic "GSSR0001" + u64 LE rec_count
 //   Record: rtype in {79='O', 82='R', 83='S'}, pad[3]=0, u32 id_len, u32 data_len,
 //           id[id_len], data[data_len], sha256(data)[32]
