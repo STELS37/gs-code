@@ -5,15 +5,23 @@ Thin, deterministic, zero-duplication orchestration over existing GS engines:
   - scripts/gs-symbol-store.py (SymbolStoreClient read-only overlay via --store)
   - scripts/test-cross-module-mutations.py (--list-domains / --domain / --changed-files)
   - ci/mandatory-checks.json (maps impacted files -> minimal mandatory check IDs)
+  - gs.projects.jsonl & ci/platform-capabilities.json (fail-closed pre-build capability contract)
   - scripts/verify-mandatory-catalog.py (catalog verification)
   - scripts/gs-target-emit.py (multi-target build routing)
 
+Features:
+  - Content-addressed .gs graph cache (.gs-cache/impact-graph/graph-v1.json)
+    with stat+size+mtime_ns invalidation and fail-closed SHA-256 tamper detection (rc=4).
+  - Smart `verify --changed-files` / `--diff <rev>` computing transitive impacted files,
+    minimal mutation_domains, mandatory_checks, and platform invariants.
+  - Pre-build capability contract check for `build --target <t> --project <id>` (fail-closed rc=3).
+
 Subcommands:
-  graph    Build & summarize deterministic .gs symbol/dependency graph.
+  graph    Build & summarize deterministic .gs symbol/dependency graph (cached).
   query    Look up symbol definition(s), direct callers, and direct callees.
   impact   Compute transitive blast radius + minimal mutation domains & CI checks.
-  verify   Route minimal catalog/mutation verification (or dry-run plan).
-  build    Route `build --target <t> ...` to scripts/gs-target-emit.py.
+  verify   Route minimal catalog/mutation verification (supports --symbol, --changed-files, --diff, --dry-run).
+  build    Validate project/target capability contract & route to scripts/gs-target-emit.py.
   evolve   Emit read-only evolution plan & safe landing command for a symbol/file.
   handoff  Emit deterministic machine-readable handoff card (JSON or text).
 """
@@ -35,6 +43,12 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = Path(__file__).resolve().parent
 CATALOG_PATH = REPO_ROOT / "ci" / "mandatory-checks.json"
+PASSPORT_PATH = REPO_ROOT / "gs.projects.jsonl"
+CAPS_PATH = REPO_ROOT / "ci" / "platform-capabilities.json"
+DEFAULT_CACHE_DIR = REPO_ROOT / ".gs-cache" / "impact-graph"
+CACHE_SCHEMA = "gs-impact-cache/v1"
+CACHE_FILENAME = "graph-v1.json"
+
 MUTATIONS_SCRIPT = SCRIPTS_DIR / "test-cross-module-mutations.py"
 VERIFY_CATALOG_SCRIPT = SCRIPTS_DIR / "verify-mandatory-catalog.py"
 TARGET_EMIT_SCRIPT = SCRIPTS_DIR / "gs-target-emit.py"
@@ -74,12 +88,33 @@ KW_IGNORE = {
     "as", "is", "and", "or", "not", "break", "continue", "mut", "ref",
 }
 
-VALID_TARGETS = (
+VALID_EMIT_TARGETS = (
     "x86_64-linux-elf64",
     "aarch64-linux-elf64",
     "wasm32-mvp",
     "all",
 )
+
+# Maps project passport capability tokens -> ci/platform-capabilities.json keys.
+# None means universally supported on every target (pure scalar compute).
+CAP_ALIAS_MAP: dict[str, str | None] = {
+    "compute": None,
+    "clock": "timers_time",
+    "timers_time": "timers_time",
+    "fs_ro": "storage",
+    "storage_cas": "storage",
+    "storage": "storage",
+    "net_tcp": "network",
+    "network": "network",
+    "graphics": "graphics",
+    "audio": "audio",
+    "input": "input",
+    "effects": "effects",
+    "concurrency": "concurrency",
+    "frame_abi_signed_i64": "frame_abi_signed_i64",
+    "linear_memory": "linear_memory",
+    "io_framed": "io_framed",
+}
 
 
 class ControlPlaneError(Exception):
@@ -91,7 +126,7 @@ class ControlPlaneError(Exception):
 
 
 def _err_json(code: int, error: str, detail: str = "") -> int:
-    payload = {"ok": False, "code": code, "error": error}
+    payload: dict[str, Any] = {"ok": False, "code": code, "error": error}
     if detail:
         payload["detail"] = detail
     sys.stderr.write(json.dumps(payload, sort_keys=True) + "\n")
@@ -105,8 +140,11 @@ def _rel_posix(path: Path, base: Path) -> str:
         return path.resolve().as_posix()
 
 
+def _canonical_json_bytes(obj: Any) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
 def _strip_comments_and_strings(line: str) -> str:
-    # Fast single-line strip for // comments and quoted literals.
     out = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
     idx = out.find("//")
     if idx != -1:
@@ -146,6 +184,21 @@ def _collect_gs_files(repo_root: Path, corpus_dirs: list[str] | None) -> list[Pa
     return sorted(files, key=lambda p: _rel_posix(p, repo_root))
 
 
+def _corpus_stat_digest(files: list[Path], repo_root: Path, corpus_dirs: list[str] | None) -> str:
+    entries: list[list[Any]] = []
+    for f in files:
+        try:
+            st = f.stat()
+        except OSError as exc:
+            raise ControlPlaneError(2, "STAT_ERROR", f"{f}: {exc}") from exc
+        entries.append([_rel_posix(f, repo_root), st.st_size, st.st_mtime_ns])
+    manifest = {
+        "corpus_dirs": sorted(corpus_dirs) if corpus_dirs else list(DEFAULT_CORPUS_DIRS),
+        "files": entries,
+    }
+    return hashlib.sha256(_canonical_json_bytes(manifest)).hexdigest()
+
+
 def _resolve_import_file(raw: str, current_file: Path, repo_root: Path, file_set: set[str]) -> str | None:
     cand_paths = []
     raw_clean = raw.strip()
@@ -163,8 +216,7 @@ def _resolve_import_file(raw: str, current_file: Path, repo_root: Path, file_set
     return None
 
 
-def build_graph(repo_root: Path = REPO_ROOT, corpus_dirs: list[str] | None = None) -> dict[str, Any]:
-    files = _collect_gs_files(repo_root, corpus_dirs)
+def _build_graph_uncached(files: list[Path], repo_root: Path) -> dict[str, Any]:
     file_rels = [_rel_posix(f, repo_root) for f in files]
     file_set = set(file_rels)
 
@@ -213,7 +265,6 @@ def build_graph(repo_root: Path = REPO_ROOT, corpus_dirs: list[str] | None = Non
         file_imports[rel] = sorted(imp_set)
         file_symbols[rel].sort()
 
-    # Sort symbol definitions deterministically.
     for name in symbols:
         symbols[name].sort(key=lambda e: (e["file"], e["line"], e["kind"]))
 
@@ -223,7 +274,6 @@ def build_graph(repo_root: Path = REPO_ROOT, corpus_dirs: list[str] | None = Non
     file_deps: dict[str, set[str]] = {rel: set(file_imports[rel]) for rel in file_rels}
     file_rdeps: dict[str, set[str]] = {rel: set() for rel in file_rels}
 
-    # Build symbol-to-symbol edges scoped to owning top-level symbol spans.
     for rel in file_rels:
         lines = parsed_texts[rel]
         defs_in_file: list[tuple[int, str]] = []
@@ -270,9 +320,7 @@ def build_graph(repo_root: Path = REPO_ROOT, corpus_dirs: list[str] | None = Non
         "sym_callees": {k: sorted(sym_callees[k]) for k in sorted(sym_callees) if sym_callees[k]},
         "file_deps": {k: sorted(file_deps[k]) for k in sorted(file_deps) if file_deps[k]},
     }
-    graph_hash = hashlib.sha256(
-        json.dumps(canonical_digest_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    graph_hash = hashlib.sha256(_canonical_json_bytes(canonical_digest_obj)).hexdigest()
 
     return {
         "graph_hash": graph_hash,
@@ -289,6 +337,97 @@ def build_graph(repo_root: Path = REPO_ROOT, corpus_dirs: list[str] | None = Non
         "file_deps": {k: sorted(file_deps[k]) for k in sorted(file_deps)},
         "file_rdeps": {k: sorted(file_rdeps.get(k, set())) for k in sorted(file_rels)},
     }
+
+
+def _cache_file_path(cache_dir: str | None) -> Path:
+    base = Path(cache_dir) if cache_dir else DEFAULT_CACHE_DIR
+    return base / CACHE_FILENAME
+
+
+def _write_cache_atomic(cache_path: Path, stat_digest: str, graph: dict[str, Any]) -> None:
+    payload_sha = hashlib.sha256(_canonical_json_bytes(graph)).hexdigest()
+    wrapper = {
+        "schema": CACHE_SCHEMA,
+        "stat_digest": stat_digest,
+        "graph_hash": graph["graph_hash"],
+        "payload_sha256": payload_sha,
+        "graph": graph,
+    }
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = cache_path.with_suffix(f".tmp.{os.getpid()}")
+    tmp_path.write_text(json.dumps(wrapper, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp_path, cache_path)
+
+
+def _read_cache_verified(cache_path: Path, expected_stat_digest: str) -> dict[str, Any] | None:
+    if not cache_path.is_file():
+        return None
+    try:
+        raw = cache_path.read_text(encoding="utf-8")
+        wrapper = json.loads(raw)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ControlPlaneError(4, "CACHE_TAMPERED", f"corrupt cache file {cache_path}: {exc}") from exc
+
+    if not isinstance(wrapper, dict) or wrapper.get("schema") != CACHE_SCHEMA:
+        raise ControlPlaneError(4, "CACHE_TAMPERED", f"invalid cache schema in {cache_path}")
+
+    graph = wrapper.get("graph")
+    payload_sha = wrapper.get("payload_sha256")
+    cached_gh = wrapper.get("graph_hash")
+    if not isinstance(graph, dict) or not isinstance(payload_sha, str) or not isinstance(cached_gh, str):
+        raise ControlPlaneError(4, "CACHE_TAMPERED", f"missing integrity fields in {cache_path}")
+
+    actual_sha = hashlib.sha256(_canonical_json_bytes(graph)).hexdigest()
+    if actual_sha != payload_sha or graph.get("graph_hash") != cached_gh:
+        raise ControlPlaneError(
+            4,
+            "CACHE_TAMPERED",
+            f"sha256 mismatch in {cache_path}: expected={payload_sha[:12]} got={actual_sha[:12]}",
+        )
+
+    if wrapper.get("stat_digest") != expected_stat_digest:
+        return None
+    return graph
+
+
+def build_graph(
+    repo_root: Path = REPO_ROOT,
+    corpus_dirs: list[str] | None = None,
+    use_cache: bool = True,
+    cache_dir: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    files = _collect_gs_files(repo_root, corpus_dirs)
+    if not use_cache:
+        return _build_graph_uncached(files, repo_root), "disabled"
+
+    stat_digest = _corpus_stat_digest(files, repo_root, corpus_dirs)
+    cpath = _cache_file_path(cache_dir)
+    cached = _read_cache_verified(cpath, stat_digest)
+    if cached is not None:
+        return cached, "hit"
+
+    graph = _build_graph_uncached(files, repo_root)
+    try:
+        _write_cache_atomic(cpath, stat_digest, graph)
+    except OSError:
+        # Read-only filesystem fallback: still return verified graph.
+        return graph, "miss_unwritable"
+    return graph, "miss"
+
+
+def _read_text_or_git_origin(path: Path, rel_path: str) -> str:
+    if path.is_file():
+        return path.read_text(encoding="utf-8")
+    proc = subprocess.run(
+        ["git", "show", f"origin/main:{rel_path}"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode == 0:
+        return proc.stdout
+    raise ControlPlaneError(2, "MISSING_CONTRACT_FILE", f"missing both working tree and origin/main:{rel_path}")
 
 
 def _load_mutation_domains() -> dict[str, list[str]]:
@@ -320,7 +459,113 @@ def _load_catalog() -> dict[str, Any]:
     return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
 
 
-def _map_files_to_domains_and_checks(impacted_files: list[str]) -> tuple[list[str], list[str]]:
+def _load_projects_passport() -> dict[str, dict[str, Any]]:
+    text = _read_text_or_git_origin(PASSPORT_PATH, "gs.projects.jsonl")
+    projects: dict[str, dict[str, Any]] = {}
+    for line in text.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        row = json.loads(s)
+        pid = row.get("id")
+        if pid:
+            projects[pid] = row
+    return projects
+
+
+def _load_platform_capabilities() -> dict[str, Any]:
+    text = _read_text_or_git_origin(CAPS_PATH, "ci/platform-capabilities.json")
+    return json.loads(text)
+
+
+def _check_project_target_contract(project_id: str, target: str) -> dict[str, Any]:
+    caps_doc = _load_platform_capabilities()
+    targets_map = caps_doc.get("targets", {})
+    caps_map = caps_doc.get("capabilities", {})
+
+    if target == "all":
+        raise ControlPlaneError(
+            3,
+            "CAP_PLANNED_NOT_IMPLEMENTED",
+            "project contract check requires a concrete target, not 'all'",
+        )
+    if target not in targets_map:
+        raise ControlPlaneError(2, "INVALID_TARGET", f"unknown target in platform-capabilities.json: {target}")
+
+    t_info = targets_map[target]
+    if t_info.get("emitter_status") == "planned" or not t_info.get("exec_verified", False):
+        raise ControlPlaneError(
+            3,
+            "CAP_PLANNED_NOT_IMPLEMENTED",
+            f"target {target} is not exec-verified (emitter_status={t_info.get('emitter_status')})",
+        )
+
+    projects = _load_projects_passport()
+    if project_id not in projects:
+        raise ControlPlaneError(2, "PROJECT_UNKNOWN", f"project '{project_id}' not found in gs.projects.jsonl")
+
+    proj = projects[project_id]
+    proj_targets = proj.get("targets", {})
+    proj_target_status = proj_targets.get(target)
+    if proj_target_status is None:
+        raise ControlPlaneError(
+            3,
+            "CAP_UNSUPPORTED_ON_TARGET",
+            f"project '{project_id}' does not declare support for target '{target}'",
+        )
+
+    partial_ack = set(proj.get("partial_ack", []))
+    checked_caps: list[dict[str, str]] = []
+    for raw_cap in proj.get("capabilities", []):
+        mapped = CAP_ALIAS_MAP.get(raw_cap, "__UNKNOWN__")
+        if mapped == "__UNKNOWN__":
+            raise ControlPlaneError(
+                3,
+                "CAP_UNKNOWN",
+                f"capability '{raw_cap}' required by project '{project_id}' is not mapped in platform-capabilities.json",
+            )
+        if mapped is None:
+            checked_caps.append({"capability": raw_cap, "mapped": "compute", "status": "supported"})
+            continue
+        cap_entry = caps_map.get(mapped)
+        if not isinstance(cap_entry, dict):
+            raise ControlPlaneError(3, "CAP_UNKNOWN", f"capability '{mapped}' missing from platform-capabilities.json")
+        support = cap_entry.get("support", {}).get(target, "unsupported")
+        if support == "supported":
+            checked_caps.append({"capability": raw_cap, "mapped": mapped, "status": "supported"})
+            continue
+        if support == "partial":
+            if raw_cap in partial_ack or mapped in partial_ack:
+                checked_caps.append({"capability": raw_cap, "mapped": mapped, "status": "partial_acked"})
+                continue
+            raise ControlPlaneError(
+                3,
+                "CAP_PARTIAL_CONTRACT_REQUIRED",
+                f"project '{project_id}' uses '{raw_cap}' ({mapped}) which is partial on '{target}' without partial_ack",
+            )
+        if support == "planned":
+            raise ControlPlaneError(
+                3,
+                "CAP_PLANNED_NOT_IMPLEMENTED",
+                f"project '{project_id}' requires '{raw_cap}' ({mapped}), planned on '{target}'",
+            )
+        raise ControlPlaneError(
+            3,
+            "CAP_UNSUPPORTED_ON_TARGET",
+            f"project '{project_id}' requires '{raw_cap}' ({mapped}), unsupported on '{target}'",
+        )
+
+    return {
+        "project": project_id,
+        "target": target,
+        "project_target_status": proj_target_status,
+        "source": proj.get("source"),
+        "entry_fn": proj.get("entry_fn"),
+        "capabilities_checked": checked_caps,
+    }
+
+
+def _map_files_to_domains_and_checks(impacted_files: list[str]) -> tuple[list[str], list[str], list[str]]:
     file_set = set(impacted_files)
     file_basenames = {Path(f).name for f in impacted_files}
 
@@ -350,7 +595,17 @@ def _map_files_to_domains_and_checks(impacted_files: list[str]) -> tuple[list[st
                 matched_checks.add(cid)
                 break
 
-    return sorted(matched_domains), sorted(matched_checks)
+    invariants: list[str] = ["mandatory-catalog-integrity"]
+    if matched_domains:
+        invariants.append("cross-module-mutation-kill")
+    if any(f.startswith(("std/", "tools/")) or f == "scripts/gs" for f in file_set):
+        invariants.append("zero-libc-purity")
+    if any(f == "gs.projects.jsonl" or f.startswith("apps/pure-gs/") for f in file_set):
+        invariants.append("project-passport-contract")
+    if "ci/platform-capabilities.json" in file_set:
+        invariants.append("capability-fail-closed-contract")
+
+    return sorted(matched_domains), sorted(matched_checks), sorted(set(invariants))
 
 
 def _read_store_overlay(store_path: str) -> dict[str, Any]:
@@ -422,13 +677,12 @@ def _compute_impact(graph: dict[str, Any], symbol: str, max_depth: int | None = 
     for dep_sym in rev_dists:
         for d in graph["symbols"].get(dep_sym, []):
             impacted_files_set.add(d["file"])
-    # Include direct reverse file importers of definition files.
     for df in def_files:
         for rdep in graph["file_rdeps"].get(df, []):
             impacted_files_set.add(rdep)
 
     impacted_files = sorted(impacted_files_set)
-    mutation_domains, mandatory_checks = _map_files_to_domains_and_checks(impacted_files)
+    mutation_domains, mandatory_checks, invariants = _map_files_to_domains_and_checks(impacted_files)
 
     rec_cmds: list[str] = []
     if mutation_domains:
@@ -449,10 +703,43 @@ def _compute_impact(graph: dict[str, Any], symbol: str, max_depth: int | None = 
         "impacted_files": impacted_files,
         "mutation_domains": mutation_domains,
         "mandatory_checks": mandatory_checks,
+        "invariants": invariants,
         "cycles": sorted(set(rev_cycles + fwd_cycles)),
         "graph_hash": graph["graph_hash"],
         "recommended_commands": rec_cmds,
     }
+
+
+def _changed_files_from_diff(rev: str) -> list[str]:
+    proc = subprocess.run(
+        ["git", "diff", "--name-only", rev],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise ControlPlaneError(2, "GIT_DIFF_ERROR", proc.stderr.strip() or f"git diff failed for {rev}")
+    return sorted({line.strip().replace("\\", "/") for line in proc.stdout.splitlines() if line.strip()})
+
+
+def _expand_changed_files_impact(graph: dict[str, Any], seed_files: list[str], max_depth: int | None = None) -> list[str]:
+    impacted: set[str] = set()
+    for raw in seed_files:
+        norm = raw.strip().replace("\\", "/")
+        if norm.startswith("./"):
+            norm = norm[2:]
+        if not norm:
+            continue
+        impacted.add(norm)
+        for rdep in graph["file_rdeps"].get(norm, []):
+            impacted.add(rdep)
+        for sym in graph["file_symbols"].get(norm, []):
+            rev_dists, _ = _bfs(graph["sym_callers"], sym, max_depth=max_depth)
+            for dep_sym in rev_dists:
+                for d in graph["symbols"].get(dep_sym, []):
+                    impacted.add(d["file"])
+    return sorted(impacted)
 
 
 def _git_head_sha() -> str:
@@ -476,7 +763,9 @@ def _emit(obj: dict[str, Any], as_json: bool = True, text_lines: list[str] | Non
 
 
 def cmd_graph(args: argparse.Namespace) -> int:
-    graph = build_graph(REPO_ROOT, args.corpus)
+    graph, cache_status = build_graph(
+        REPO_ROOT, args.corpus, use_cache=not args.no_cache, cache_dir=args.cache_dir
+    )
     top_hubs = sorted(
         (
             {
@@ -492,6 +781,7 @@ def cmd_graph(args: argparse.Namespace) -> int:
     payload: dict[str, Any] = {
         "ok": True,
         "graph_hash": graph["graph_hash"],
+        "cache_status": cache_status,
         "file_count": graph["file_count"],
         "symbol_count": graph["symbol_count"],
         "definition_count": graph["definition_count"],
@@ -511,20 +801,23 @@ def cmd_graph(args: argparse.Namespace) -> int:
         payload["store"] = _read_store_overlay(args.store)
 
     text = [
-        f"GS_GRAPH=OK hash={payload['graph_hash'][:16]} files={payload['file_count']} "
-        f"symbols={payload['symbol_count']} edges={payload['sym_edge_count']}"
+        f"GS_GRAPH=OK hash={payload['graph_hash'][:16]} cache={cache_status} "
+        f"files={payload['file_count']} symbols={payload['symbol_count']} edges={payload['sym_edge_count']}"
     ]
     return _emit(payload, as_json=args.json, text_lines=text)
 
 
 def cmd_query(args: argparse.Namespace) -> int:
-    graph = build_graph(REPO_ROOT, args.corpus)
+    graph, cache_status = build_graph(
+        REPO_ROOT, args.corpus, use_cache=not args.no_cache, cache_dir=args.cache_dir
+    )
     sym = args.symbol
     if sym not in graph["symbols"]:
         raise ControlPlaneError(2, "UNKNOWN_SYMBOL", f"symbol not found in corpus: {sym}")
     payload: dict[str, Any] = {
         "ok": True,
         "symbol": sym,
+        "cache_status": cache_status,
         "definitions": graph["symbols"][sym],
         "direct_callers": graph["sym_callers"][sym],
         "direct_callees": graph["sym_callees"][sym],
@@ -533,19 +826,22 @@ def cmd_query(args: argparse.Namespace) -> int:
     if args.store:
         payload["store"] = _read_store_overlay(args.store)
     text = [
-        f"GS_QUERY=OK symbol={sym} defs={len(payload['definitions'])} "
+        f"GS_QUERY=OK symbol={sym} cache={cache_status} defs={len(payload['definitions'])} "
         f"callers={len(payload['direct_callers'])} callees={len(payload['direct_callees'])}"
     ]
     return _emit(payload, as_json=args.json, text_lines=text)
 
 
 def cmd_impact(args: argparse.Namespace) -> int:
-    graph = build_graph(REPO_ROOT, args.corpus)
+    graph, cache_status = build_graph(
+        REPO_ROOT, args.corpus, use_cache=not args.no_cache, cache_dir=args.cache_dir
+    )
     payload = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
+    payload["cache_status"] = cache_status
     if args.store:
         payload["store"] = _read_store_overlay(args.store)
     text = [
-        f"GS_IMPACT=OK symbol={args.symbol} deps={len(payload['dependent_symbols'])} "
+        f"GS_IMPACT=OK symbol={args.symbol} cache={cache_status} deps={len(payload['dependent_symbols'])} "
         f"files={len(payload['impacted_files'])} "
         f"domains={','.join(payload['mutation_domains']) or 'none'} "
         f"checks={len(payload['mandatory_checks'])}"
@@ -555,32 +851,57 @@ def cmd_impact(args: argparse.Namespace) -> int:
 
 def cmd_verify(args: argparse.Namespace) -> int:
     plan: list[list[str]] = []
-    domains: list[str] = list(args.domain or [])
+    domains: set[str] = set(args.domain or [])
+    mandatory_checks: set[str] = set()
+    invariants: set[str] = {"mandatory-catalog-integrity"}
+    impacted_files: list[str] = []
+    seed_files: list[str] = list(args.changed_files or [])
+    cache_status = "disabled"
 
-    if args.symbol:
-        graph = build_graph(REPO_ROOT, args.corpus)
-        imp = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
-        for dm in imp["mutation_domains"]:
-            if dm not in domains:
-                domains.append(dm)
-        domains = sorted(set(domains))
+    if args.diff:
+        seed_files.extend(_changed_files_from_diff(args.diff))
 
+    if args.symbol or seed_files:
+        graph, cache_status = build_graph(
+            REPO_ROOT, args.corpus, use_cache=not args.no_cache, cache_dir=args.cache_dir
+        )
+        if args.symbol:
+            imp = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
+            domains.update(imp["mutation_domains"])
+            mandatory_checks.update(imp["mandatory_checks"])
+            invariants.update(imp["invariants"])
+            impacted_files = sorted(set(impacted_files) | set(imp["impacted_files"]))
+        if seed_files:
+            expanded = _expand_changed_files_impact(graph, seed_files, max_depth=args.max_depth)
+            impacted_files = sorted(set(impacted_files) | set(expanded))
+            d2, c2, inv2 = _map_files_to_domains_and_checks(impacted_files)
+            domains.update(d2)
+            mandatory_checks.update(c2)
+            invariants.update(inv2)
+
+    sorted_domains = sorted(domains)
     cat_cmd = [sys.executable, str(VERIFY_CATALOG_SCRIPT)]
     if not args.discovery:
         cat_cmd.append("--no-discovery")
     plan.append(cat_cmd)
 
-    if domains:
-        plan.append([sys.executable, str(MUTATIONS_SCRIPT), "--domain", ",".join(domains)])
-    elif args.changed_files:
-        plan.append([sys.executable, str(MUTATIONS_SCRIPT), "--changed-files", *args.changed_files])
+    if sorted_domains:
+        plan.append([sys.executable, str(MUTATIONS_SCRIPT), "--domain", ",".join(sorted_domains)])
+    elif seed_files:
+        plan.append([sys.executable, str(MUTATIONS_SCRIPT), "--changed-files", *sorted(set(seed_files))])
 
     if args.dry_run:
         payload = {
             "ok": True,
             "mode": "dry-run",
+            "cache_status": cache_status,
             "symbol": args.symbol,
-            "domains": domains,
+            "diff": args.diff,
+            "changed_files": sorted(set(seed_files)),
+            "impacted_files": impacted_files,
+            "domains": sorted_domains,
+            "mandatory_checks": sorted(mandatory_checks),
+            "invariants": sorted(invariants),
             "commands": plan,
         }
         return _emit(payload, as_json=True)
@@ -602,17 +923,42 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 sys.stderr.write(proc.stderr or proc.stdout)
             return proc.returncode
 
-    payload = {"ok": True, "mode": "exec", "results": results}
+    payload = {
+        "ok": True,
+        "mode": "exec",
+        "domains": sorted_domains,
+        "mandatory_checks": sorted(mandatory_checks),
+        "invariants": sorted(invariants),
+        "results": results,
+    }
     return _emit(payload, as_json=args.json, text_lines=["GS_VERIFY=PASS"])
 
 
 def cmd_build(args: argparse.Namespace, extra: list[str]) -> int:
-    if not args.target or args.target not in VALID_TARGETS:
+    if not args.target:
+        raise ControlPlaneError(2, "INVALID_TARGET", "missing --target")
+
+    contract: dict[str, Any] | None = None
+    if args.project:
+        contract = _check_project_target_contract(args.project, args.target)
+    elif args.target not in VALID_EMIT_TARGETS:
         raise ControlPlaneError(
             2,
             "INVALID_TARGET",
-            f"expected --target in {list(VALID_TARGETS)}, got {args.target!r}",
+            f"expected --target in {list(VALID_EMIT_TARGETS)}, got {args.target!r}",
         )
+
+    if args.dry_run:
+        payload: dict[str, Any] = {
+            "ok": True,
+            "mode": "dry-run",
+            "target": args.target,
+            "project": args.project,
+            "contract": contract,
+            "command": [sys.executable, str(TARGET_EMIT_SCRIPT), "--target", args.target, *extra],
+        }
+        return _emit(payload, as_json=True)
+
     if not TARGET_EMIT_SCRIPT.is_file():
         raise ControlPlaneError(2, "MISSING_TARGET_EMIT", str(TARGET_EMIT_SCRIPT))
     cmd = [sys.executable, str(TARGET_EMIT_SCRIPT), "--target", args.target, *extra]
@@ -621,17 +967,21 @@ def cmd_build(args: argparse.Namespace, extra: list[str]) -> int:
 
 
 def cmd_evolve(args: argparse.Namespace) -> int:
-    graph = build_graph(REPO_ROOT, args.corpus)
+    graph, cache_status = build_graph(
+        REPO_ROOT, args.corpus, use_cache=not args.no_cache, cache_dir=args.cache_dir
+    )
     if args.symbol:
         imp = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
         payload: dict[str, Any] = {
             "ok": True,
             "mode": "evolve-plan",
+            "cache_status": cache_status,
             "target": args.symbol,
             "graph_hash": graph["graph_hash"],
             "impacted_files": imp["impacted_files"],
             "mutation_domains": imp["mutation_domains"],
             "mandatory_checks": imp["mandatory_checks"],
+            "invariants": imp["invariants"],
             "verify_commands": imp["recommended_commands"],
             "land_command": (
                 f"scripts/gs-land-catalog.sh \"feat: evolve {args.symbol}\" "
@@ -645,6 +995,7 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         payload = {
             "ok": True,
             "mode": "evolve-overview",
+            "cache_status": cache_status,
             "graph_hash": graph["graph_hash"],
             "file_count": graph["file_count"],
             "symbol_count": graph["symbol_count"],
@@ -657,12 +1008,15 @@ def cmd_evolve(args: argparse.Namespace) -> int:
 
 
 def cmd_handoff(args: argparse.Namespace) -> int:
-    graph = build_graph(REPO_ROOT, args.corpus)
+    graph, cache_status = build_graph(
+        REPO_ROOT, args.corpus, use_cache=not args.no_cache, cache_dir=args.cache_dir
+    )
     domains = _load_mutation_domains()
     catalog = _load_catalog()
     payload: dict[str, Any] = {
         "ok": True,
         "schema": "gs-handoff/v1",
+        "cache_status": cache_status,
         "head_sha": _git_head_sha(),
         "graph_hash": graph["graph_hash"],
         "file_count": graph["file_count"],
@@ -677,7 +1031,7 @@ def cmd_handoff(args: argparse.Namespace) -> int:
         payload["store"] = _read_store_overlay(args.store)
     text = [
         f"GS_HANDOFF=OK head={payload['head_sha'][:12]} graph={payload['graph_hash'][:12]} "
-        f"checks={payload['mandatory_check_count']} domains={payload['mutation_domain_count']}"
+        f"cache={cache_status} checks={payload['mandatory_check_count']} domains={payload['mutation_domain_count']}"
     ]
     return _emit(payload, as_json=args.json, text_lines=text)
 
@@ -685,6 +1039,8 @@ def cmd_handoff(args: argparse.Namespace) -> int:
 def _add_common_graph_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--corpus", action="append", help="Directory or .gs file to index (repeatable)")
     p.add_argument("--store", help="Optional .gs-store path for read-only SymbolStoreClient overlay")
+    p.add_argument("--cache-dir", help="Override content-addressed graph cache directory")
+    p.add_argument("--no-cache", action="store_true", help="Bypass graph cache")
     p.add_argument("--json", action="store_true", help="Emit deterministic JSON")
 
 
@@ -708,14 +1064,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify = sub.add_parser("verify", help="Run or dry-run minimal catalog & mutation checks")
     p_verify.add_argument("--symbol", help="Derive minimal domains from semantic impact of symbol")
     p_verify.add_argument("--domain", action="append", help="Mutation domain(s) to verify")
-    p_verify.add_argument("--changed-files", nargs="*", help="Changed files for mutation selection")
+    p_verify.add_argument("--changed-files", nargs="*", help="Changed files for transitive impact & verification")
+    p_verify.add_argument("--diff", help="Git revision for `git diff --name-only <rev>`")
     p_verify.add_argument("--discovery", action="store_true", help="Run catalog discovery mode")
     p_verify.add_argument("--dry-run", action="store_true", help="Print verification plan only")
     p_verify.add_argument("--max-depth", type=int, default=None)
     _add_common_graph_args(p_verify)
 
-    p_build = sub.add_parser("build", help="Route multi-target build to scripts/gs-target-emit.py")
+    p_build = sub.add_parser("build", help="Validate project capability contract & route to gs-target-emit.py")
     p_build.add_argument("--target", required=True, help="Target triple or 'all'")
+    p_build.add_argument("--project", help="Project ID from gs.projects.jsonl for pre-build capability contract")
+    p_build.add_argument("--dry-run", action="store_true", help="Validate contract and print target command only")
 
     p_evolve = sub.add_parser("evolve", help="Emit read-only evolution & safe landing plan")
     p_evolve.add_argument("--symbol", help="Target symbol for evolution plan")
@@ -731,16 +1090,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    # Support optional leading wrapper flags used by scripts/gs (`--semantic`).
     raw = list(sys.argv[1:] if argv is None else argv)
-    cleaned: list[str] = []
-    for tok in raw:
-        if tok == "--semantic":
-            continue
-        cleaned.append(tok)
+    cleaned = [tok for tok in raw if tok != "--semantic"]
 
     ap = build_parser()
-    # Allow forwarding extra target-emit flags on `build`.
     if cleaned and cleaned[0] == "build":
         args, extra = ap.parse_known_args(cleaned)
         try:
