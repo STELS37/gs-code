@@ -1,4 +1,4 @@
-import "fleet_watchdog_core.gs"
+import "fleet_watchdog_helpers.gs"
 // Pure-GS zero-libc replacement for /srv/projects/mexc/tools/browser_daemon.sh
 // Prepares /srv/data/mexc/chrome-profile (0700), checks CDP port 19224 (0x4B18) in /proc/net/tcp{,6},
 // preserves caller environment from /proc/self/environ, and execve()s Chromium directly.

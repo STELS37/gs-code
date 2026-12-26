@@ -1,4 +1,4 @@
-import "fleet_watchdog_core.gs"
+import "fleet_watchdog_helpers.gs"
 // Pure-GS zero-libc replacement for GitHub Actions runner runsvc.sh
 // Reads optional .path in CWD, prints ".path=<value>\n", overrides/sets PATH in envp
 // from /proc/self/environ, and execve()s ./externals/node24/bin/node ./bin/RunnerService.js.
