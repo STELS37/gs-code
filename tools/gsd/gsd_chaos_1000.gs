@@ -52,19 +52,19 @@ effect(mmap) fn wr_pf(b:int, off:int, ok:int) -> int =
 // 131072..163839: Global proof-carry snapshot (max 1000 x 16B = 16000B)
 // 163840..167935: Output scratch buffer
 
-effect(mmap) fn tx_get(b:int, i:int, f:int) -> int =
+effect(mmap) fn ch_tx_get(b:int, i:int, f:int) -> int =
   rd_u64(b, 49152 + i * 64 + f);
 
-effect(mmap) fn tx_set(b:int, i:int, f:int, val:int) -> int =
+effect(mmap) fn ch_tx_set(b:int, i:int, f:int, val:int) -> int =
   wr_u64(b, 49152 + i * 64 + f, val);
 
-effect(mmap) fn ctr_get(b:int, f:int) -> int =
+effect(mmap) fn ch_ctr_get(b:int, f:int) -> int =
   rd_u64(b, 73728 + f);
 
-effect(mmap) fn ctr_set(b:int, f:int, val:int) -> int =
+effect(mmap) fn ch_ctr_set(b:int, f:int, val:int) -> int =
   wr_u64(b, 73728 + f, val);
 
-effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int =
+effect(mmap) fn ch_ctr_inc(b:int, f:int, d:int) -> int =
   wr_u64(b, 73728 + f, rd_u64(b, 73728 + f) + d);
 
 
@@ -125,42 +125,42 @@ effect(mmap) fn init_epoch_step(acc:int, i:int, b:int, ep:int) -> int =
   let b5d = (i == (55 + ((ep * 3 + 33) % 40))) ? 203 : 0 in
   let bad = b0 + b1d + b2d + b3d + b4d + b5d in
   let wit = mix64(key ^ val ^ 918273645) in
-  let x1 = tx_set(b, i, 0, key) in
-  let x2 = tx_set(x1, i, 8, val) in
-  let x3 = tx_set(x2, i, 16, tier) in
-  let x4 = tx_set(x3, i, 24, i) in
-  let x5 = tx_set(x4, i, 32, dep_of) in
-  let x6 = tx_set(x5, i, 40, bad) in
-  let x7 = tx_set(x6, i, 48, wit) in
-  let x8 = tx_set(x7, i, 56, 0) in
+  let x1 = ch_tx_set(b, i, 0, key) in
+  let x2 = ch_tx_set(x1, i, 8, val) in
+  let x3 = ch_tx_set(x2, i, 16, tier) in
+  let x4 = ch_tx_set(x3, i, 24, i) in
+  let x5 = ch_tx_set(x4, i, 32, dep_of) in
+  let x6 = ch_tx_set(x5, i, 40, bad) in
+  let x7 = ch_tx_set(x6, i, 48, wit) in
+  let x8 = ch_tx_set(x7, i, 56, 0) in
   let x9 = wr_u64(x8, 71680 + i * 8, 0) in
   acc + (x9 & 0);
 
 effect(mmap) fn build_pref_step(acc:int, i:int, b:int) -> int =
-  let bad = tx_get(b, i, 40) != 0 ? 1 : 0 in
+  let bad = ch_tx_get(b, i, 40) != 0 ? 1 : 0 in
   let nacc = acc + bad in
   let b1 = wr_u64(b, 69632 + (i + 1) * 8, nacc) in
   nacc + (b1 & 0);
 
 effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
-  let top = ctr_get(b, 0) in
+  let top = ch_ctr_get(b, 0) in
   let b1 = wr_u64(b, 65536 + top * 16, lo) in
   let b2 = wr_u64(b1, 65536 + top * 16 + 8, hi) in
-  ctr_set(b2, 0, top + 1);
+  ch_ctr_set(b2, 0, top + 1);
 
 effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
-  let top = ctr_get(b, 0) in
+  let top = ch_ctr_get(b, 0) in
   top <= 0 ? acc :
   let ntop = top - 1 in
   let lo = rd_u64(b, 65536 + ntop * 16) in
   let hi = rd_u64(b, 65536 + ntop * 16 + 8) in
-  let b1 = ctr_set(b, 0, ntop) in
-  let b2 = ctr_inc(b1, 8, 1) in
+  let b1 = ch_ctr_set(b, 0, ntop) in
+  let b2 = ch_ctr_inc(b1, 8, 1) in
   let cnt_bad = rd_u64(b2, 69632 + (hi + 1) * 8) - rd_u64(b2, 69632 + lo * 8) in
   cnt_bad == 0 ? acc :
   lo == hi ?
-    (let b3 = tx_set(b2, lo, 56, 2) in
-     let b4 = ctr_inc(b3, 24, 1) in
+    (let b3 = ch_tx_set(b2, lo, 56, 2) in
+     let b4 = ch_ctr_inc(b3, 24, 1) in
      acc + 1 + (b4 & 0)) :
   (let mid = (lo + hi) / 2 in
    let b3 = wl_push(b2, mid + 1, hi) in
@@ -168,50 +168,50 @@ effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
    acc + (b4 & 0));
 
 effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
-  let st = tx_get(b, i, 56) in
+  let st = ch_tx_get(b, i, 56) in
   st == 2 ? acc :
-  let key = tx_get(b, i, 0) in
-  let val = tx_get(b, i, 8) in
-  let tier = tx_get(b, i, 16) in
-  let wit = tx_get(b, i, 48) in
+  let key = ch_tx_get(b, i, 0) in
+  let val = ch_tx_get(b, i, 8) in
+  let tier = ch_tx_get(b, i, 16) in
+  let wit = ch_tx_get(b, i, 48) in
   let sh = mix64(key) & 63 in
   let v = rd_u64(b, sh * 8) in
   let ok = shard_commit(b, key, v, val) in
-  ok == 0 ? (let _c = ctr_inc(b, 48, 1) in acc + (_c & 0)) :
+  ok == 0 ? (let _c = ch_ctr_inc(b, 48, 1) in acc + (_c & 0)) :
   let sp = sym_put(b, key, val) in
-  let tpos = ctr_get(b, 56) in
+  let tpos = ch_ctr_get(b, 56) in
   let b1 = wr_u64(b + (sp & 0), 98304 + tpos * 16, key) in
   let b2 = wr_u64(b1, 98304 + tpos * 16 + 8, val) in
-  let b3 = ctr_set(b2, 56, tpos + 1) in
-  let ppos = ctr_get(b3, 32) in
+  let b3 = ch_ctr_set(b2, 56, tpos + 1) in
+  let ppos = ch_ctr_get(b3, 32) in
   let b4 = wr_u64(b3, 131072 + ppos * 16, key) in
   let b5 = wr_u64(b4, 131072 + ppos * 16 + 8, wit) in
-  let b6 = ctr_set(b5, 32, ppos + 1) in
-  let b7 = tx_set(b6, i, 56, 1) in
-  let b8 = ctr_inc(b7, 16, 1) in
-  let b9 = tier == 1 ? ctr_inc(b8, 80, 1) : b8 in
+  let b6 = ch_ctr_set(b5, 32, ppos + 1) in
+  let b7 = ch_tx_set(b6, i, 56, 1) in
+  let b8 = ch_ctr_inc(b7, 16, 1) in
+  let b9 = tier == 1 ? ch_ctr_inc(b8, 80, 1) : b8 in
   acc + 1 + (b9 & 0);
 
 effect(mmap) fn mark_contract_step(acc:int, i:int, b:int) -> int =
-  let tier = tx_get(b, i, 16) in
-  let st = tx_get(b, i, 56) in
+  let tier = ch_tx_get(b, i, 16) in
+  let st = ch_tx_get(b, i, 56) in
   (tier == 1 && st == 1) ?
     (let b1 = wr_u64(b, 71680 + i * 8, 1) in acc + 1 + (b1 & 0)) :
     acc;
 
 effect(mmap) fn reval_consumer_step(acc:int, i:int, b:int) -> int =
-  let dep = tx_get(b, i, 32) in
-  let st = tx_get(b, i, 56) in
+  let dep = ch_tx_get(b, i, 32) in
+  let st = ch_tx_get(b, i, 56) in
   (dep > 0 && st == 1 && rd_u64(b, 71680 + (dep - 1) * 8) == 1) ?
-    (let b1 = tx_set(b, i, 56, 3) in
-     let b2 = ctr_inc(b1, 40, 1) in
+    (let b1 = ch_tx_set(b, i, 56, 3) in
+     let b2 = ch_ctr_inc(b1, 40, 1) in
      acc + 1 + (b2 & 0)) :
     acc;
 
 effect(mmap, clock_gettime) fn run_one_epoch(b:int, ep:int) -> int =
   let _ie = iterate(init_epoch_step, 100, 0, b, ep) in
   let _pf = iterate(build_pref_step, 100, 0, b + (_ie & 0)) in
-  let b0 = ctr_set(b + (_pf & 0), 0, 0) in
+  let b0 = ch_ctr_set(b + (_pf & 0), 0, 0) in
   let b1 = wl_push(b0, 0, 99) in
   let _bi = iterate(bisect_step, 96, 0, b1) in
   let _cm = iterate(commit_clean_step, 100, 0, b1 + (_bi & 0)) in
@@ -223,7 +223,7 @@ effect(mmap, clock_gettime) fn run_one_epoch(b:int, ep:int) -> int =
   let l1 = lease_acquire(b1, lk, ep + 1, t0) in
   let l2 = lease_acquire(b1 + (l1 & 0), lk, ep + 100, t0 + 15) in
   let l3 = lease_acquire(b1 + (l2 & 0), lk, ep + 100, t0 + 95) in
-  let b2 = (l1 >= 0 && l2 == (0 - 2) && l3 == l1) ? ctr_inc(b1, 64, 1) : b1 in
+  let b2 = (l1 >= 0 && l2 == (0 - 2) && l3 == l1) ? ch_ctr_inc(b1, 64, 1) : b1 in
   // Stale CAS reject + fresh retry check per epoch
   let ck = 10000 + (ep * 100 + 50) * 17 in
   let stale = shard_commit(b2, ck, 0, 123) in
@@ -231,11 +231,11 @@ effect(mmap, clock_gettime) fn run_one_epoch(b:int, ep:int) -> int =
   let cur_v = rd_u64(b2, sh * 8) in
   let retry_ok = shard_commit(b2, ck, cur_v, 50000 + (ep * 100 + 50) * 31) in
   // Keep txlog in sync with the retry write for exact replay verification
-  let b3 = (stale == 0 && retry_ok == 1) ? ctr_inc(b2, 72, 1) : b2 in
-  let tpos = ctr_get(b3, 56) in
+  let b3 = (stale == 0 && retry_ok == 1) ? ch_ctr_inc(b2, 72, 1) : b2 in
+  let tpos = ch_ctr_get(b3, 56) in
   let b4 = wr_u64(b3, 98304 + tpos * 16, ck) in
   let b5 = wr_u64(b4, 98304 + tpos * 16 + 8, 50000 + (ep * 100 + 50) * 31) in
-  let b6 = ctr_set(b5, 56, tpos + 1) in
+  let b6 = ch_ctr_set(b5, 56, tpos + 1) in
   b6 & 0;
 
 effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
@@ -266,23 +266,23 @@ effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
 effect(write, mmap) fn emit_stats(b:int, sh_hits:int) -> int =
   let base = 163840 in
   let p3 = wr_c_pack8(b, base, 1029906499, 4) in
-  let p4 = put_u5(b, p3, ctr_get(b, 16)) in
+  let p4 = put_u5(b, p3, ch_ctr_get(b, 16)) in
   let p7 = wr_c_pack8(b, p4, 4026656, 3) in
-  let p8 = put_u5(b, p7, ctr_get(b, 24)) in
+  let p8 = put_u5(b, p7, ch_ctr_get(b, 24)) in
   let p11 = wr_c_pack8(b, p8, 4026400, 3) in
-  let p12 = put_u5(b, p11, ctr_get(b, 32)) in
+  let p12 = put_u5(b, p11, ch_ctr_get(b, 32)) in
   let p15 = wr_c_pack8(b, p12, 4026912, 3) in
-  let p16 = put_u5(b, p15, ctr_get(b, 40)) in
+  let p16 = put_u5(b, p15, ch_ctr_get(b, 40)) in
   let p19 = wr_c_pack8(b, p16, 4022816, 3) in
-  let p20 = put_u5(b, p19, ctr_get(b, 8)) in
+  let p20 = put_u5(b, p19, ch_ctr_get(b, 8)) in
   let p24 = wr_c_pack8(b, p20, 1030255392, 4) in
   let p25 = put_u5(b, p24, sh_hits) in
   let p29 = wr_c_pack8(b, p25, 1030120224, 4) in
-  let p30 = put_u5(b, p29, ctr_get(b, 48)) in
+  let p30 = put_u5(b, p29, ch_ctr_get(b, 48)) in
   let p34 = wr_c_pack8(b, p30, 1030908960, 4) in
-  let p35 = put_u5(b, p34, ctr_get(b, 64)) in
+  let p35 = put_u5(b, p34, ch_ctr_get(b, 64)) in
   let p39 = wr_c_pack8(b, p35, 1030906656, 4) in
-  let p40 = put_u5(b, p39, ctr_get(b, 72)) in
+  let p40 = put_u5(b, p39, ch_ctr_get(b, 72)) in
   let p41 = wr_c(b, p40, 10) in
   let _w = sys_write(1, b + base, p41 - base) in
   0 + (_w & 0);
@@ -301,20 +301,20 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let bx = b + e9 in
   let sh_hits = iterate(count_shards_step, 64, 0, bx) in
   let head1 = compute_tree_head(bx + (sh_hits & 0)) in
-  let n_log = ctr_get(bx, 56) in
+  let n_log = ch_ctr_get(bx, 56) in
   let ok_wr = write_txlog(bx, n_log) in
   let head2 = replay_txlog(bx + (ok_wr & 0), n_log) in
   let _u = sys_unlinkat(0 - 100, bx + 57344, 0) in
   // Check exact Phase 4 gates:
-  let c_ok = ctr_get(bx, 16) == 940 ? 1 : 0 in
-  let q_ok = ctr_get(bx, 24) == 60 ? 1 : 0 in
-  let p_ok = ctr_get(bx, 32) == 940 ? 1 : 0 in
-  let r_ok = ctr_get(bx, 40) == 40 ? 1 : 0 in
-  let cf_ok = ctr_get(bx, 48) == 0 ? 1 : 0 in
+  let c_ok = ch_ctr_get(bx, 16) == 940 ? 1 : 0 in
+  let q_ok = ch_ctr_get(bx, 24) == 60 ? 1 : 0 in
+  let p_ok = ch_ctr_get(bx, 32) == 940 ? 1 : 0 in
+  let r_ok = ch_ctr_get(bx, 40) == 40 ? 1 : 0 in
+  let cf_ok = ch_ctr_get(bx, 48) == 0 ? 1 : 0 in
   let sh_ok = sh_hits == 64 ? 1 : 0 in
-  let lr_ok = ctr_get(bx, 64) == 10 ? 1 : 0 in
-  let cr_ok = ctr_get(bx, 72) == 10 ? 1 : 0 in
-  let cb_ok = ctr_get(bx, 80) == 10 ? 1 : 0 in
+  let lr_ok = ch_ctr_get(bx, 64) == 10 ? 1 : 0 in
+  let cr_ok = ch_ctr_get(bx, 72) == 10 ? 1 : 0 in
+  let cb_ok = ch_ctr_get(bx, 80) == 10 ? 1 : 0 in
   let rec_ok = (head2 == head1 && head1 != 0) ? 1 : 0 in
   let _es = emit_stats(bx + (_u & 0), sh_hits) in
   let pass = (c_ok + q_ok + p_ok + r_ok + cf_ok + sh_ok + lr_ok + cr_ok + cb_ok + rec_ok) == 10 ? 1 : 0 in
@@ -345,7 +345,7 @@ effect(openat, read, close, mmap) fn replay_from_saved(b:int, n_tx:int) -> int =
 // Run one 10-epoch block (1,000 tx) with bounded txlog/proof ring + mid-run crash replay check
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap) fn run_block_10(b:int, blk:int) -> int =
   let _sv = iterate(save_shards_step, 64, 0, b) in
-  let b0 = ctr_set(b + (_sv & 0), 56, 0) in
+  let b0 = ch_ctr_set(b + (_sv & 0), 56, 0) in
   let base_ep = blk * 10 in
   let e0 = run_one_epoch(b0, base_ep + 0) in
   let e1 = run_one_epoch(b0 + e0, base_ep + 1) in
@@ -359,7 +359,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap) fn run_block_1
   let e9 = run_one_epoch(b0 + e8, base_ep + 9) in
   let bx = b0 + e9 in
   let h1 = compute_tree_head(bx) in
-  let n_log = ctr_get(bx, 56) in
+  let n_log = ch_ctr_get(bx, 56) in
   let ok_wr = write_txlog(bx, n_log) in
   let h2 = replay_from_saved(bx + (ok_wr & 0), n_log) in
   let _u = sys_unlinkat(0 - 100, bx + 57344, 0) in
@@ -379,15 +379,15 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let r9 = run_block_10(b + (r8 & 0), 9) in
   let rep_ok = r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 in
   let sh_hits = iterate(count_shards_step, 64, 0, b + (rep_ok & 0)) in
-  let c_ok = ctr_get(b, 16) == 9400 ? 1 : 0 in
-  let q_ok = ctr_get(b, 24) == 600 ? 1 : 0 in
-  let p_ok = ctr_get(b, 32) == 9400 ? 1 : 0 in
-  let r_ok = ctr_get(b, 40) == 400 ? 1 : 0 in
-  let cf_ok = ctr_get(b, 48) == 0 ? 1 : 0 in
+  let c_ok = ch_ctr_get(b, 16) == 9400 ? 1 : 0 in
+  let q_ok = ch_ctr_get(b, 24) == 600 ? 1 : 0 in
+  let p_ok = ch_ctr_get(b, 32) == 9400 ? 1 : 0 in
+  let r_ok = ch_ctr_get(b, 40) == 400 ? 1 : 0 in
+  let cf_ok = ch_ctr_get(b, 48) == 0 ? 1 : 0 in
   let sh_ok = sh_hits == 64 ? 1 : 0 in
-  let lr_ok = ctr_get(b, 64) == 100 ? 1 : 0 in
-  let cr_ok = ctr_get(b, 72) == 100 ? 1 : 0 in
-  let cb_ok = ctr_get(b, 80) == 100 ? 1 : 0 in
+  let lr_ok = ch_ctr_get(b, 64) == 100 ? 1 : 0 in
+  let cr_ok = ch_ctr_get(b, 72) == 100 ? 1 : 0 in
+  let cb_ok = ch_ctr_get(b, 80) == 100 ? 1 : 0 in
   let rp_ok = rep_ok == 10 ? 1 : 0 in
   let _es = emit_stats(b + (rp_ok & 0), sh_hits) in
   let pass = (c_ok + q_ok + p_ok + r_ok + cf_ok + sh_ok + lr_ok + cr_ok + cb_ok + rp_ok) == 10 ? 1 : 0 in
