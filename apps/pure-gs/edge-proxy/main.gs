@@ -15,11 +15,11 @@ import std/http_contract;
 import std/http_service;
 import std/kv_wal;
 // std/schema removed in Phase 0.4f; scalar envelope checks aligned with std/schema_engine.gs limits below.
-import std/dns;
+import std/dns_hdr_flags;
 import std/tls_record;
 import std/x509_tbs;
-import std/tls13_key_schedule;
-import std/hmac_tag_cmp;
+import std/tls_record;
+import std/poly1305;
 
 // ---- Edge-proxy bounded limits & protocol constants ----
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
