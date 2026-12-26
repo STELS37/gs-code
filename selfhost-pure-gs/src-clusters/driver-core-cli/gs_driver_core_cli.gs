@@ -331,8 +331,8 @@ effect(mmap, openat, read, close, fstat) fn gdcc18_read_loop_step(st:int, _i:int
   let got = sys_read(fd, buf + st, chunk) in
   got < 0 ? got : (got == 0 ? st : st + got);
 
-/// Reads file at path into arena buffer and computes its SHA-256 hex digest.
-effect(mmap, openat, read, close, fstat) fn read_file_and_hash(m:int, path:int) -> int =
+/// Reads file at path into dst buffer (bounded by gdcc18_fbuf_cap) without hashing.
+effect(mmap, openat, read, close, fstat) fn read_file_to_buf(m:int, path:int, dst:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
   let st = gdcc18_o_stat(m) in
@@ -340,15 +340,25 @@ effect(mmap, openat, read, close, fstat) fn read_file_and_hash(m:int, path:int) 
   sr < 0 ? (sr + (sys_close(fd) & 0)) :
   let sz = rd_u64_le(st, 48) in
   sz > gdcc18_fbuf_cap() ? (-2002 + (sys_close(fd) & 0)) :
-  let got = sz == 0 ? 0 : iterate(gdcc18_read_loop_step, 1024, 0, fd, gdcc18_o_fbuf(m), sz) in
+  let got = sz == 0 ? 0 : iterate(gdcc18_read_loop_step, 1024, 0, fd, dst, sz) in
   let _cl = sys_close(fd) in
   got < 0 ? (got + (_cl & 0)) :
   got != sz ? (-2003 + (_cl & 0)) :
+  sz + (_cl & 0);
+
+/// Reads file at path into arena fbuf without hashing.
+effect(mmap, openat, read, close, fstat) fn read_file_only(m:int, path:int) -> int =
+  read_file_to_buf(m, path, gdcc18_o_fbuf(m));
+
+/// Reads file at path into arena buffer and computes its SHA-256 hex digest.
+effect(mmap, openat, read, close, fstat) fn read_file_and_hash(m:int, path:int) -> int =
+  let sz = read_file_only(m, path) in
+  sz < 0 ? sz :
   let c = o_s256(m) in
   let _i = s256_init(c) in
   let _u = sha256_feed_fast(c, gdcc18_o_fbuf(m), sz) in
   let _f = s256_final_hex(c) in
-  sz + ((_cl + _i + _u + _f) & 0);
+  sz + ((_i + _u + _f) & 0);
 
 /// Appends symbolic errno name for negative syscall return code.
 effect(mmap) fn emit_errno_name(b:int, pos:int, rc:int) -> int =
@@ -682,9 +692,22 @@ effect(mmap) fn gdcc18_mem_eq_step(st:int, idx:int, a:int, b:int) -> int = st ==
 /// Returns 1 if first n bytes at a and b match, else 0.
 effect(mmap) fn mem_eq_n(a:int, b:int, n:int) -> int = iterate(gdcc18_mem_eq_step, n, 1, a, b);
 
+/// Iterate step comparing 8-byte u64 words at a and b with early exit.
+effect(mmap) fn gdcc_meq_u64_step(st:int, idx:int, a:int, b:int) -> int =
+  st == 0 ? 0 : (buf_u64(a, idx * 8) == buf_u64(b, idx * 8) ? 1 : 0);
+
+/// Returns 1 if first n bytes at a and b match using u64 chunks + 0..7 tail, else 0.
+effect(mmap) fn gdcc_mem_eq_u64(a:int, b:int, n:int) -> int =
+  n <= 0 ? 1 :
+  let q = n >> 3 in
+  let rem = n & 7 in
+  let ok_q = q > 0 ? iterate(gdcc_meq_u64_step, q, 1, a, b) : 1 in
+  ok_q == 0 ? 0 :
+  rem > 0 ? iterate(gdcc18_mem_eq_step, rem, 1, a + q * 8, b + q * 8) : 1;
+
 /// Copies file from src to dst refusing symlinks (O_NOFOLLOW).
 effect(mmap, openat, read, write, close, fstat) fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
-  let sz = read_file_and_hash(m, src) in
+  let sz = read_file_only(m, src) in
   sz < 0 ? sz :
   let wfd = sys_openat(-100, dst, 131649, 384) in
   wfd < 0 ? wfd :
@@ -1248,7 +1271,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
 effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
   i >= rd_u64_le(m + 6320000, 0) ? st :
   let _ci = wr_u64_le(m + 6354440, 0, i) in
-  let sz = read_file_and_hash(m, m + 6320128 + i * 512) in
+  let sz = read_file_only(m, m + 6320128 + i * 512) in
   sz <= 0 ? (st + (_ci & 0)) :
   iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
 
@@ -1261,7 +1284,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int,
   idx >= ntot ? acc :
   rd_u64_le(m + 6352896, idx * 8) == 1 ? acc :
   let _mk = wr_u64_le(m + 6352896, idx * 8, 1) in
-  let sz = read_file_and_hash(m, m + 6320128 + idx * 512) in
+  let sz = read_file_only(m, m + 6320128 + idx * 512) in
   sz < 0 ? (acc & 0) - 1 :
   let _e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
   let _wn = gdcc_bbuf_put1(m, out_fd, 10) in
@@ -1573,10 +1596,10 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
   let sz1 = read_file_and_hash(m, p1) in
   let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
   let z1 = sz1 > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz1) : 0 in
-  let sz2 = read_file_and_hash(m, p2) in
-  let _c2 = sz2 > 0 ? gdcc18_mem_copy(o_h2(m), o_s256(m) + 240, 64) : 0 in
-  let z2 = sz2 > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz2) : 0 in
-  let det = (sz1 > 0 && sz1 == sz2 && mem_eq_n(o_h1(m), o_h2(m), 64) == 1) ? 1 : 0 in
+  let sz2 = read_file_to_buf(m, p2, gdcc_o_bbuf(m)) in
+  let det = (sz1 > 0 && sz1 == sz2 && gdcc_mem_eq_u64(gdcc18_o_fbuf(m), gdcc_o_bbuf(m), sz1) == 1) ? 1 : 0 in
+  let _c2 = 0 in
+  let z2 = det == 1 ? z1 : (sz2 > 0 ? verify_elf64_zero_libc(gdcc_o_bbuf(m), sz2) : 0) in
   let zok = (z1 == 1 && z2 == 1) ? 1 : 0 in
   let ok = (det == 1 && zok == 1) ? 1 : 0 in
   let _u2 = sys_unlinkat(-100, p2, 0) + (_ub & 0) in
