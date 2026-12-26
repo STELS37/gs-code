@@ -17,8 +17,8 @@
 //   16384..24575: boot-state.json  24576..57343: latest.json (status read)
 //   57344..73727: getdents64 buf   73728..106495: cmd stdout capture (32 KiB)
 //   106496..245759: output JSON    245760..262143: string pool
-import "../../std/slice.gs";
-import "../../std/codec_json.gs";
+import "std/slice.gs";
+import "std/codec_json.gs";
 
 effect(mmap) fn fr_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn fr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);

@@ -42,7 +42,7 @@
 //   327680..360447: reloc table for current fn (4096 * 8 B): +0 patch_off, +4 target_sid
 //   393216..524287: manifest.o32 output buffer (128 KB)
 
-import std/slice
+import "std/slice.gs"
 
 effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
