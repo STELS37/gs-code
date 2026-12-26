@@ -4246,6 +4246,13 @@ jobs:
       - name: Verify vector-yaml-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vector-yaml-cfg-hdr-pure-gs/vector_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "1ee03fee58d24b99b9f320a6fa1173ab9decc1efd5057841cbfd9725976737f9" ]
 
+      - name: Verify bind-zonefile-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bind-zonefile-hdr-pure-gs/bind_zonefile_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "f9bad0fc05f858f8349498a7921396ca0d5070f36872c4138fe2baeeae2f755e" ]
+      - name: Verify caddy-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/caddy-json-cfg-hdr-pure-gs/caddy_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "743b0330e1eb5c5c6687dbe82f92f53bb38bd3ad8dac0f94035dec903f6096e2" ]
+      - name: Verify systemd-networkd-fou-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-fou-hdr-pure-gs/systemd_networkd_fou_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "97f457c0c14f847b826da3fd9bac383fd1d4d54a049085e9fffbc39a82e46479" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
