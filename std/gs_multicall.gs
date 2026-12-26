@@ -729,18 +729,174 @@ pid < 0 ? 127 :
 pid == 0 ? (let rc = gmc_fx_execve(cas_ptr, e0 + 140512, e0 + 140608) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
 gmc_cr_wait_rc(e0, pid);
 
-/// Multicall binary dispatcher: gmc cas run main. params: (st:int, src_ptr:int, cas_ptr:int, exp_rc:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(fork, execve, wait4, exit_group, stat, time, fs_ro, fs_rw, mem)
-/// [gs multicall] gmc cas run main. Params: (st, src_ptr, cas_ptr, exp_rc). Returns: int (negative/non-zero signals contract error).
-fn gmc_cas_run_main(st:int, src_ptr:int, cas_ptr:int, exp_rc:int) -> int =
-let stale = gmc_cr_is_stale(st, src_ptr, cas_ptr) in
+effect(fs_rw)
+fn gmc_cr_rename(a:int, b:int) -> int = sys_rename(a, b);
+effect(fs_rw)
+fn gmc_cr_chmod(p:int, mode:int) -> int = sys_chmod(p, mode);
+
+fn gmc_cr_eq_str(a:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int, len:int) -> int =
+(len >= 1 && gmc_ub(a, 0) != b0) ? 0 :
+(len >= 2 && gmc_ub(a, 1) != b1) ? 0 :
+(len >= 3 && gmc_ub(a, 2) != b2) ? 0 :
+(len >= 4 && gmc_ub(a, 3) != b3) ? 0 :
+(len >= 5 && gmc_ub(a, 4) != b4) ? 0 :
+(len >= 6 && gmc_ub(a, 5) != b5) ? 0 :
+(len >= 7 && gmc_ub(a, 6) != b6) ? 0 :
+(len >= 8 && gmc_ub(a, 7) != b7) ? 0 :
+(gmc_ub(a, len) == 0 ? 1 : 0);
+
+fn gmc_cr_is_atomic(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 97, 116, 111, 109, 105, 99, 8);
+fn gmc_cr_is_cmp(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 99, 109, 112, 0, 0, 0, 5);
+fn gmc_cr_is_grep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 103, 114, 101, 112, 0, 0, 6);
+
+fn gmc_cr_slen_step(acc:int, i:int, p:int) -> int =
+let done = acc & 65536 in
+done != 0 ? acc :
+gmc_ub(p, i) == 0 ? (i | 65536) : (i + 1);
+
+fn gmc_cr_slen(p:int) -> int =
+let r = iterate(gmc_cr_slen_step, 511, 0, p) in
+(r & 65535);
+
+fn gmc_cr_copy_step(acc:int, i:int, st:int) -> int =
+let src = gmc_get(st, 60) in
+let dst_off = gmc_get(st, 61) in
+let s1 = gmc_wr_b(st, dst_off + i, gmc_ub(src, i)) in
+acc + (s1 & 0);
+
+fn gmc_cr_mkpath(st:int, dst_off:int, src_ptr:int, c0:int, c1:int, c2:int, c3:int, sfx_len:int) -> int =
+let sl = gmc_cr_slen(src_ptr) in
+let s1 = gmc_set(st, 60, src_ptr) in
+let s2 = gmc_set(s1, 61, dst_off) in
+let xw = iterate(gmc_cr_copy_step, sl, 0, s2) in
+let p0 = sfx_len >= 1 ? gmc_wr_b(s2 + (xw & 0), dst_off + sl, c0) : (s2 + (xw & 0)) in
+let p1 = sfx_len >= 2 ? gmc_wr_b(p0, dst_off + sl + 1, c1) : p0 in
+let p2 = sfx_len >= 3 ? gmc_wr_b(p1, dst_off + sl + 2, c2) : p1 in
+let p3 = sfx_len >= 4 ? gmc_wr_b(p2, dst_off + sl + 3, c3) : p2 in
+gmc_wr_b(p3, dst_off + sl + sfx_len, 0);
+
+fn gmc_cr_buf_eq_step(acc:int, i:int, st:int) -> int =
+acc != 1 ? 0 :
+(gmc_ub(st, 144000 + i) == gmc_ub(st, 148096 + i) ? 1 : 0);
+
+effect(openat, read, close)
+fn gmc_cr_cmp_loop_step(acc:int, i:int, st:int) -> int =
+(acc != 1) ? acc :
+let f1 = gmc_get(st, 62) in
+let f2 = gmc_get(st, 63) in
+let n1 = gmc_fx_read(f1, st + 144000, 4096) in
+let n2 = gmc_fx_read(f2, st + 148096, 4096) in
+(n1 != n2 || n1 < 0) ? 0 :
+n1 == 0 ? 2 :
+let eq = iterate(gmc_cr_buf_eq_step, n1, 1, st + (i & 0)) in
+eq == 1 ? 1 : 0;
+
+effect(openat, read, close)
+fn gmc_cr_files_eq(st:int, p1:int, p2:int) -> int =
+let f1 = gmc_fx_openat(0 - 100, p1, 0, 0) in
+let f2 = gmc_fx_openat(0 - 100, p2, 0, 0) in
+(f1 < 0 || f2 < 0) ?
+(let c1 = f1 >= 0 ? gmc_fx_close(f1) : 0 in let c2 = f2 >= 0 ? gmc_fx_close(f2) : 0 in 0 + ((c1 + c2) & 0)) :
+let s1 = gmc_set(st, 62, f1) in
+let s2 = gmc_set(s1, 63, f2) in
+let res = iterate(gmc_cr_cmp_loop_step, 1024, 1, s2) in
+let c1 = gmc_fx_close(f1) in
+let c2 = gmc_fx_close(f2) in
+(res == 2 ? 1 : 0) + ((c1 + c2) & 0);
+
+fn gmc_cr_match_at_step(acc:int, j:int, st:int) -> int =
+acc != 1 ? 0 :
+let pos = gmc_get(st, 64) in
+let needle = gmc_get(st, 65) in
+(gmc_ub(st, 152192 + pos + j) == gmc_ub(needle, j) ? 1 : 0);
+
+fn gmc_cr_find_step(acc:int, i:int, st:int) -> int =
+acc == 1 ? 1 :
+let nlen = gmc_get(st, 66) in
+let s1 = gmc_set(st, 64, i) in
+let m = iterate(gmc_cr_match_at_step, nlen, 1, s1) in
+m == 1 ? 1 : 0;
+
+fn gmc_cr_has_substr(st:int, hay_len:int, needle_ptr:int) -> int =
+let nlen = gmc_cr_slen(needle_ptr) in
+nlen <= 0 ? 1 :
+hay_len < nlen ? 0 :
+let s1 = gmc_set(st, 65, needle_ptr) in
+let s2 = gmc_set(s1, 66, nlen) in
+iterate(gmc_cr_find_step, hay_len - nlen + 1, 0, s2);
+
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, time, fs_ro, fs_rw, mem)
+fn gmc_cr_run_grep(st:int, cas_ptr:int, needle_ptr:int) -> int =
+let p_rc = gmc_fx_pipe2(st + 140640, 0) in
+p_rc != 0 ? 127 :
+let r_fd = gmc_rd32(st, 140640) & 4294967295 in
+let w_fd = gmc_rd32(st, 140644) & 4294967295 in
+let a0 = gmc_wr64(st, 140512, cas_ptr) in
+let a1 = gmc_wr64(a0, 140520, 0) in
+let e0 = gmc_wr64(a1, 140608, 0) in
+let pid = gmc_fx_fork() in
+pid < 0 ? (let xc1 = gmc_fx_close(r_fd) in let xc2 = gmc_fx_close(w_fd) in 127 + ((xc1 + xc2) & 0)) :
+pid == 0 ?
+(let xc1 = gmc_fx_close(r_fd) in
+ let xd1 = gmc_fx_dup2(w_fd, 1) in
+ let xc2 = gmc_fx_close(w_fd) in
+ let rc = gmc_fx_execve(cas_ptr, e0 + 140512 + ((xc1 + xd1 + xc2) & 0), e0 + 140608) in
+ gmc_fx_exit(rc < 0 ? 127 : 0)) :
+(let xc2 = gmc_fx_close(w_fd) in
+ let n = gmc_fx_read(r_fd, e0 + 152192 + (xc2 & 0), 65536) in
+ let xc1 = gmc_fx_close(r_fd) in
+ let rrc = gmc_cr_wait_rc(e0 + (xc1 & 0), pid) in
+ let s1 = gmc_set(e0, 67, n > 0 ? n : 0) in
+ let xok = gmc_cr_has_substr(s1, gmc_get(s1, 67), needle_ptr) in
+ xok == 1 ? rrc : 254);
+
+fn gmc_cr_scan_step(acc:int, i:int, st:int) -> int =
+let skip = gmc_get(st, 59) in
+skip == 1 ? (let s = gmc_set(st, 59, 0) in acc + (s & 0)) :
+let a = cli_argv_ptr(4 + i) in
+gmc_cr_is_atomic(a) == 1 ? (let s = gmc_set(st, 55, 1) in acc + (s & 0)) :
+gmc_cr_is_cmp(a) == 1 ? (let s = gmc_set(st, 56, 1) in acc + (s & 0)) :
+(gmc_cr_is_grep(a) == 1 && 4 + i + 1 < gmc_get(st, 54)) ?
+  (let s1 = gmc_set(st, 57, cli_argv_ptr(4 + i + 1)) in let s2 = gmc_set(s1, 59, 1) in acc + (s2 & 0)) :
+(gmc_ub(a, 0) >= 48 && gmc_ub(a, 0) <= 57) ? (let s = gmc_set(st, 58, gmc_cr_parse_u(a)) in acc + (s & 0)) :
+acc;
+
+fn gmc_cr_scan_flags(st:int, argc:int, idx:int) -> int =
+argc <= idx ? st :
+let s1 = gmc_set(gmc_set(st, 54, argc), 59, 0) in
+let w = iterate(gmc_cr_scan_step, argc - idx, 0, s1) in
+s1 + (w & 0);
+
+effect(pipe2, fork, dup2, close, execve, exit_group, stat, openat, read, wait4, time, fs_ro, fs_rw, mem)
+fn gmc_cas_run_main(st:int, src_ptr:int, cas_ptr:int, argc:int) -> int =
+let s0 = gmc_set(gmc_set(gmc_set(gmc_set(st, 55, 0), 56, 0), 57, 0), 58, 0) in
+let s1 = gmc_cr_scan_flags(s0, argc, 4) in
+let is_atom = gmc_get(s1, 55) in
+let is_cmp = gmc_get(s1, 56) in
+let grep_ptr = gmc_get(s1, 57) in
+let exp_rc = gmc_get(s1, 58) in
+let stale = gmc_cr_is_stale(s1, src_ptr, cas_ptr) in
 stale == 2 ? gmc_fx_exit(3) :
-let crc = stale == 1 ? gmc_cr_compile(st, src_ptr, cas_ptr) : 0 in
-crc != 0 ? gmc_fx_exit(3) :
-let rrc = gmc_cr_run_empty(st, cas_ptr) in
+let build_ok = (stale == 0 && is_cmp == 0) ? 0 :
+  (is_cmp == 1 ?
+    (let pa = gmc_cr_mkpath(s1, 142592, cas_ptr, 46, 97, 0, 0, 2) in
+     let pb = gmc_cr_mkpath(pa, 143104, cas_ptr, 46, 98, 0, 0, 2) in
+     let c1 = gmc_cr_compile(pb, src_ptr, pb + 142592) in
+     let c2 = c1 == 0 ? gmc_cr_compile(pb, src_ptr, pb + 143104) : 1 in
+     (c1 != 0 || c2 != 0) ? 3 :
+     gmc_cr_files_eq(pb, pb + 142592, pb + 143104) == 1 ?
+       (let xcm = gmc_cr_chmod(pb + 142592, 493) in let rn = gmc_cr_rename(pb + 142592 + (xcm & 0), cas_ptr) in rn == 0 ? 0 : 3) : 5) :
+   is_atom == 1 ?
+    (let pt = gmc_cr_mkpath(s1, 142592, cas_ptr, 46, 116, 109, 112, 4) in
+     let c1 = gmc_cr_compile(pt, src_ptr, pt + 142592) in
+     c1 != 0 ? 3 :
+     (let xcm = gmc_cr_chmod(pt + 142592, 493) in let rn = gmc_cr_rename(pt + 142592 + (xcm & 0), cas_ptr) in rn == 0 ? 0 : 3)) :
+   (let c1 = gmc_cr_compile(s1, src_ptr, cas_ptr) in c1 == 0 ? 0 : 3)) in
+build_ok != 0 ? gmc_fx_exit(build_ok) :
+let rrc = grep_ptr != 0 ? gmc_cr_run_grep(s1, cas_ptr, grep_ptr) : gmc_cr_run_empty(s1, cas_ptr) in
+rrc == 254 ? gmc_fx_exit(6) :
 gmc_fx_exit(rrc == exp_rc ? 0 : 4);
 
-/// Multicall binary dispatcher: main. params: (argc_dummy:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect, stat, fs_ro, fs_rw, mem)
 /// [gs multicall] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 fn main(argc_dummy:int) -> int =
@@ -751,7 +907,7 @@ let cmd_ptr = cli_argv_ptr(1) in
 let slot = gmc_parse_cmd(cmd_ptr) in
 (gmc_is_native_linux(cmd_ptr) == 1 && argc >= 5) ? gmc_nl_main(st, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
 (gmc_is_native_linux(cmd_ptr) == 1 && argc < 5) ? (let s1 = gmc_emit_nl_usage(st) in gmc_finish(s1, 2, 2)) :
-(gmc_is_cas_run(cmd_ptr) == 1 && argc >= 4) ? gmc_cas_run_main(st, cli_argv_ptr(2), cli_argv_ptr(3), argc >= 5 ? gmc_cr_parse_u(cli_argv_ptr(4)) : 0) :
+(gmc_is_cas_run(cmd_ptr) == 1 && argc >= 4) ? gmc_cas_run_main(st, cli_argv_ptr(2), cli_argv_ptr(3), argc) :
 (gmc_is_cas_run(cmd_ptr) == 1 && argc < 4) ? gmc_fx_exit(2) :
 slot == 90 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
 slot == 91 ? (let s1 = gmc_emit_version(st) in gmc_finish(s1, 1, 0)) :
