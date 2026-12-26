@@ -1892,9 +1892,8 @@ case "$CMD" in
       fi
       exec "$_inc_bin" "$_entry" "$_out" --resolve-imports "$@"
     fi
-    if [ -x "$SCRIPTS_DIR/pure-gs/gs_build.elf" ]; then
-      exec "$SCRIPTS_DIR/pure-gs/gs_build.elf" "$@"
-    fi
+    # NOTE: scripts/pure-gs/gs_build.elf still invokes retired scripts/gs-selfhost-compile.sh;
+    # route builds directly through opt-in *.gss lowering -> .o32 CAS -> gs-seed --det-compile.
     if [ "$#" -ge 2 ] && [ -f "$1" ]; then
       _b_entry="$1"
       shift
