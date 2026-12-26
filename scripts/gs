@@ -160,7 +160,7 @@ exec_symstore_dag() {
   if [ ! -x "$_dag_bin" ]; then
     mkdir -p "$ROOT/.gs-cache/cas"
     _dag_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"
-    if [ ! -x "$_dag_lnk" ]; then nice -n 10 "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_dag_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 0755 "$_dag_lnk"; fi
+    if [ ! -x "$_dag_lnk" ]; then nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --compile "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_dag_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 0755 "$_dag_lnk"; fi
     _dag_src=$(mktemp /tmp/gs_symstore_dag_XXXXXX.gs)
     "$_dag_lnk" link-dir "$ROOT/tools/gs-symbol-store/dag-parts" "$_dag_src" >/dev/null
     env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_dag_src" "$_dag_bin" --cli --no-isolate >/dev/null || { rm -f "$_dag_src"; exit 1; }
@@ -1344,7 +1344,7 @@ case "$CMD" in
     ensure_gs_cas_tool gs_cap "$ROOT/tools/gs-cap-runtime/gs_cap.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   arena)
-    _ar_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"; if [ ! -x "$_ar_lnk" ]; then mkdir -p "$ROOT/.gs-cache/cas" && nice -n 10 "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_ar_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_ar_lnk"; fi; _ar_tmp=$(mktemp /tmp/gs_arena_XXXXXX.gs); trap 'rm -f "$_ar_tmp"' EXIT; "$_ar_lnk" link-dir "$ROOT/tools/gs-arena/arena-parts" "$_ar_tmp" >/dev/null; ensure_gs_cas_tool gs_arena "$_ar_tmp"; exec env -i PATH="" "$_ct_bin" "$@"
+    _ar_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"; if [ ! -x "$_ar_lnk" ]; then mkdir -p "$ROOT/.gs-cache/cas" && nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --compile "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_ar_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_ar_lnk"; fi; _ar_tmp=$(mktemp /tmp/gs_arena_XXXXXX.gs); trap 'rm -f "$_ar_tmp"' EXIT; "$_ar_lnk" link-dir "$ROOT/tools/gs-arena/arena-parts" "$_ar_tmp" >/dev/null; ensure_gs_cas_tool gs_arena "$_ar_tmp"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   dedup)
     _dd_src="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_std_dedup.gs"
@@ -1385,7 +1385,7 @@ case "$CMD" in
       _inc_bin="$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf"
       if [ ! -x "$_inc_bin" ]; then
         _inc_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"
-        if [ ! -x "$_inc_lnk" ]; then mkdir -p "$ROOT/.gs-cache/cas" && nice -n 10 "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_inc_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_inc_lnk"; fi
+        if [ ! -x "$_inc_lnk" ]; then mkdir -p "$ROOT/.gs-cache/cas" && nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --compile "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_inc_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_inc_lnk"; fi
         _inc_src=$(mktemp /tmp/gs_inc_XXXXXX.gs)
         "$_inc_lnk" link-dir "$SCRIPTS_DIR/pure-gs/inc-build-parts" "$_inc_src" >/dev/null
         _inc_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
