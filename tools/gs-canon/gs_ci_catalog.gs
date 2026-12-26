@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-canon/gs_ci_catalog.gs
 // Pure-GS Zero-Libc CI Catalog Validator (DET=1, zero_libc=1)
 // Single-pass O(N) JSON parser validating BOTH:
