@@ -1033,171 +1033,38 @@ exec_evolve() {
   exit 0
 }
 
-ensure_gs_canon() {
-  _canon_src="$ROOT/tools/gs-canon/gs_canon.gs"
-  _canon_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"
-  if [ ! -x "$_canon_bin" ] || [ "$_canon_src" -nt "$_canon_bin" ]; then
-    if [ ! -x "$_canon_seed" ] || [ ! -f "$_canon_src" ]; then
-      echo "GS_CANON=FAIL reason=MISSING_SEED_OR_SRC" >&2
-      exit 1
+_ensure_cas_bin() {
+  _ecb_bin="$1"; _ecb_src="$2"; _ecb_err="$3"; _ecb_sha="$4"; _ecb_drv="$5"; _ecb_mode="$6"
+  shift 6
+  if [ ! -x "$_ecb_bin" ] || [ "$_ecb_src" -nt "$_ecb_bin" ]; then
+    if [ ! -x "$_ecb_drv" ] || [ ! -f "$_ecb_src" ]; then
+      echo "$_ecb_err=MISSING_DRIVER_OR_SRC" >&2; exit 1
     fi
-    mkdir -p "$ROOT/.gs-cache/cas"
-    _canon_tmp="$_canon_bin.tmp.$$"
-    env -i PATH="" "$_canon_seed" --det-compile "$_canon_src" "$_canon_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-      rm -f "$_canon_tmp"
-      echo "GS_CANON=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
+    mkdir -p "$(dirname "$_ecb_bin")"
+    _ecb_tmp="$_ecb_bin.tmp.$"
+    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_ecb_drv" "$_ecb_mode" "$_ecb_src" "$_ecb_tmp" "$@" >/dev/null) || {
+      rm -f "$_ecb_tmp"; echo "$_ecb_err=COMPILE_ERROR" >&2; exit 1
     }
-    chmod 755 "$_canon_tmp"
-    mv -f "$_canon_tmp" "$_canon_bin"
-    gs_write_cas_sha256 "$_canon_bin"
-  elif [ ! -f "$_canon_bin.sha256" ]; then
-    gs_write_cas_sha256 "$_canon_bin"
+    chmod 755 "$_ecb_tmp" && mv -f "$_ecb_tmp" "$_ecb_bin"
+    [ "$_ecb_sha" = "1" ] && gs_write_cas_sha256 "$_ecb_bin" || true
+  elif [ "$_ecb_sha" = "1" ] && [ ! -f "$_ecb_bin.sha256" ]; then
+    gs_write_cas_sha256 "$_ecb_bin"
   fi
 }
 
-ensure_gs_land() {
-  _land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"
-  _land_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _land_bin="$ROOT/.gs-cache/cas/gs_land.elf"
-  if [ ! -x "$_land_bin" ] || [ "$_land_src" -nt "$_land_bin" ]; then
-    mkdir -p "$ROOT/.gs-cache/cas"
-    _land_tmp="$_land_bin.tmp.$"
-    env -i PATH="" "$_land_seed" --det-compile "$_land_src" "$_land_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-      rm -f "$_land_tmp"
-      echo "GS_LAND=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_land_tmp"
-    mv -f "$_land_tmp" "$_land_bin"
-    gs_write_cas_sha256 "$_land_bin"
-  elif [ ! -f "$_land_bin.sha256" ]; then
-    gs_write_cas_sha256 "$_land_bin"
-  fi
+_gs_o32_drv_pick() {
+  if [ -x "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" ]; then echo "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
+  else echo "$ROOT/bootstrap/gs-seed.x86_64.elf"; fi
 }
 
-ensure_gs_cas_tool() {
-  _ct_name="$1"
-  _ct_src="$2"
-  shift 2
-  _ct_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_ct_name.elf"
-  if [ ! -x "$_ct_bin" ] || [ "$_ct_src" -nt "$_ct_bin" ]; then
-    mkdir -p "$(dirname "$_ct_bin")"
-    _ct_tmp="$_ct_bin.tmp.$"
-    env -i PATH="" "$_ct_seed" --det-compile "$_ct_src" "$_ct_tmp" --no-isolate --cli --regions 0 --scalars 0 "$@" >/dev/null || {
-      rm -f "$_ct_tmp"
-      echo "GS_UNIFIED_CLI=FAIL (compile failed: $_ct_src)" >&2
-      exit 1
-    }
-    chmod 755 "$_ct_tmp"
-    mv -f "$_ct_tmp" "$_ct_bin"
-  fi
-}
-
-ensure_gs_sym_impact() {
-  _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"
-  _simp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"
-  if [ ! -x "$_simp_bin" ] || [ "$_simp_src" -nt "$_simp_bin" ]; then
-    mkdir -p "$(dirname "$_simp_bin")"
-    _simp_tmp="$_simp_bin.tmp.$"
-    env -i PATH="" "$_simp_seed" --det-compile "$_simp_src" "$_simp_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-      rm -f "$_simp_tmp"
-      echo "GS_IMPACT=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_simp_tmp"
-    mv -f "$_simp_tmp" "$_simp_bin"
-    gs_write_cas_sha256 "$_simp_bin"
-  elif [ ! -f "$_simp_bin.sha256" ]; then
-    gs_write_cas_sha256 "$_simp_bin"
-  fi
-}
-
-ensure_gs_o32() {
-  _o32_src="$ROOT/tools/gs-gso-linker/gs_chunk_cache.gs"
-  _o32_drv="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-  if [ ! -x "$_o32_drv" ] && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
-    _o32_drv="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  fi
-  _o32_bin="$ROOT/.gs-cache/cas/gs_chunk_cache.elf"
-  if [ ! -x "$_o32_bin" ] || [ "$_o32_src" -nt "$_o32_bin" ]; then
-    if [ ! -x "$_o32_drv" ] || [ ! -f "$_o32_src" ]; then
-      echo "O32_CACHE_ERR=MISSING_DRIVER_OR_SRC" >&2
-      exit 1
-    fi
-    mkdir -p "$ROOT/.gs-cache/cas"
-    _o32_tmp="$_o32_bin.tmp.$"
-    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32_drv" --compile "$_o32_src" "$_o32_tmp" --no-isolate --cli >/dev/null) || {
-      rm -f "$_o32_tmp"
-      echo "O32_CACHE_ERR=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_o32_tmp"
-    mv -f "$_o32_tmp" "$_o32_bin"
-  fi
-}
-
-ensure_gs_o32_be() {
-  _o32be_src="$ROOT/tools/gs-gso-linker/gs_o32_backend.gs"
-  _o32be_drv="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-  if [ ! -x "$_o32be_drv" ] && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
-    _o32be_drv="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  fi
-  _o32be_bin="$ROOT/.gs-cache/cas/gs_o32_backend.elf"
-  if [ ! -x "$_o32be_bin" ] || [ "$_o32be_src" -nt "$_o32be_bin" ]; then
-    if [ ! -x "$_o32be_drv" ] || [ ! -f "$_o32be_src" ]; then
-      echo "O32_EMIT_ERR=MISSING_DRIVER_OR_SRC" >&2
-      exit 1
-    fi
-    mkdir -p "$ROOT/.gs-cache/cas"
-    _o32be_tmp="$_o32be_bin.tmp.$"
-    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32be_drv" --det-compile "$_o32be_src" "$_o32be_tmp" --no-isolate --cli >/dev/null) || {
-      rm -f "$_o32be_tmp"
-      echo "O32_EMIT_ERR=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_o32be_tmp"
-    mv -f "$_o32be_tmp" "$_o32be_bin"
-  fi
-}
-
-ensure_gs_impact() {
-  _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"
-  _imp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _imp_bin="$ROOT/.gs-cache/cas/gs_impact.elf"
-  if [ ! -x "$_imp_bin" ] || [ "$_imp_src" -nt "$_imp_bin" ]; then
-    mkdir -p "$ROOT/.gs-cache/cas"
-    _imp_tmp="$_imp_bin.tmp.$"
-    env -i PATH="" "$_imp_seed" --det-compile "$_imp_src" "$_imp_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-      rm -f "$_imp_tmp"
-      echo "GS_IMPACT=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_imp_tmp"
-    mv -f "$_imp_tmp" "$_imp_bin"
-  fi
-}
-
-ensure_gs_evolve_cli() {
-  _ev_src="$ROOT/tools/gs-canon/gs_evolve_cli.gs"
-  _ev_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _ev_cas="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
-  _ev_cli="$_ev_cas/gs_evolve_cli.elf"
-  if [ ! -x "$_ev_cli" ] || [ "$_ev_src" -nt "$_ev_cli" ]; then
-    mkdir -p "$_ev_cas"
-    _ev_tmp="$_ev_cli.tmp.$"
-    env -i PATH="" "$_ev_seed" --det-compile "$_ev_src" "$_ev_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-      rm -f "$_ev_tmp"
-      echo "GS_EVOLVE_CLI=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_ev_tmp"
-    mv -f "$_ev_tmp" "$_ev_cli"
-  fi
-}
+ensure_gs_canon() { _canon_src="$ROOT/tools/gs-canon/gs_canon.gs"; _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"; _ensure_cas_bin "$_canon_bin" "$_canon_src" GS_CANON 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_land() { _land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"; _land_bin="$ROOT/.gs-cache/cas/gs_land.elf"; _ensure_cas_bin "$_land_bin" "$_land_src" GS_LAND 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_cas_tool() { _ct_name="$1"; _ct_src="$2"; shift 2; _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_ct_name.elf"; _ensure_cas_bin "$_ct_bin" "$_ct_src" GS_UNIFIED_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0 "$@"; }
+ensure_gs_sym_impact() { _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"; _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"; _ensure_cas_bin "$_simp_bin" "$_simp_src" GS_IMPACT 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_o32() { _o32_src="$ROOT/tools/gs-gso-linker/gs_chunk_cache.gs"; _o32_bin="$ROOT/.gs-cache/cas/gs_chunk_cache.elf"; _ensure_cas_bin "$_o32_bin" "$_o32_src" O32_CACHE_ERR 0 "$(_gs_o32_drv_pick)" --compile --no-isolate --cli; }
+ensure_gs_o32_be() { _o32be_src="$ROOT/tools/gs-gso-linker/gs_o32_backend.gs"; _o32be_bin="$ROOT/.gs-cache/cas/gs_o32_backend.elf"; _ensure_cas_bin "$_o32be_bin" "$_o32be_src" O32_EMIT_ERR 0 "$(_gs_o32_drv_pick)" --det-compile --no-isolate --cli; }
+ensure_gs_impact() { _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"; _imp_bin="$ROOT/.gs-cache/cas/gs_impact.elf"; _ensure_cas_bin "$_imp_bin" "$_imp_src" GS_IMPACT 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_evolve_cli() { _ev_src="$ROOT/tools/gs-canon/gs_evolve_cli.gs"; _ev_cli="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_evolve_cli.elf"; _ensure_cas_bin "$_ev_cli" "$_ev_src" GS_EVOLVE_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
 
 # GS_SUBCMD_HELP_INTERCEPT: universal side-effect-free <cmd> --help/-h
 if [ "$#" -ge 1 ]; then
@@ -1329,15 +1196,12 @@ case "$CMD" in
       exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" "$@"
     fi
     _dr_elf="$ROOT/.gs-cache/bin/gs_doctor.elf"
-    if [ ! -x "$_dr_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" -nt "$_dr_elf" ]; then
-      mkdir -p "$ROOT/.gs-cache/bin"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" "$_dr_elf.tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && mv -f "$_dr_elf.tmp" "$_dr_elf"
-    fi
+    _ensure_cas_bin "$_dr_elf" "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" GS_DOCTOR 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0
     exec env -i PATH="" "$_dr_elf" "$_dr_root"
     ;;
-  audit-elf)
+  audit-elf|passport-check|catalog-verify|manifest-check|hash-file|passport-list|diff-summary|file-stats|head-bytes|cat-file|file-size|byte-eq|line-count|tail-bytes|word-count|base64-encode|base64-decode|hex-encode)
     ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" audit-elf "$@"
+    exec env -i PATH="" "$_gu_bin" "$CMD" "$@"
     ;;
   lint|audit-tree|audit-tmp|exec-det)
     for _gs_la in "$@"; do
@@ -1367,74 +1231,6 @@ case "$CMD" in
     fi
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
-    ;;
-  passport-check)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" passport-check "$@"
-    ;;
-  catalog-verify)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" catalog-verify "$@"
-    ;;
-  manifest-check)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" manifest-check "$@"
-    ;;
-  hash-file)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" hash-file "$@"
-    ;;
-  passport-list)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" passport-list "$@"
-    ;;
-  diff-summary)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" diff-summary "$@"
-    ;;
-  file-stats)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" file-stats "$@"
-    ;;
-  head-bytes)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" head-bytes "$@"
-    ;;
-  cat-file)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" cat-file "$@"
-    ;;
-  file-size)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" file-size "$@"
-    ;;
-  byte-eq)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" byte-eq "$@"
-    ;;
-  line-count)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" line-count "$@"
-    ;;
-  tail-bytes)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" tail-bytes "$@"
-    ;;
-  word-count)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" word-count "$@"
-    ;;
-  base64-encode)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" base64-encode "$@"
-    ;;
-  base64-decode)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" base64-decode "$@"
-    ;;
-  hex-encode)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" hex-encode "$@"
     ;;
   ci-stats)
     _cs_mode="--stats"
@@ -1718,12 +1514,8 @@ case "$CMD" in
         nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_spec_src" "$_mcp_spec_bin" --dep "$_mcp_spec_dep" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
         chmod +x "$_mcp_spec_bin"
       fi
-      _mcp_land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"
       _mcp_land_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_land.elf"
-      if [ ! -x "$_mcp_land_bin" ] || [ "$_mcp_land_src" -nt "$_mcp_land_bin" ]; then
-        nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_land_src" "$_mcp_land_bin" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
-        chmod +x "$_mcp_land_bin"
-      fi
+      _ensure_cas_bin "$_mcp_land_bin" "$ROOT/tools/gs-symbol-store/gs_land.gs" GS_LAND 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0
     }
     case "${1:-}" in
       --help|-h|help)
@@ -2022,29 +1814,9 @@ case "$CMD" in
   topology-check)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" --check-topology "$@"
     ;;
-  topology-prove)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_topology_prove.elf" "$@"
-    ;;
-  machine-prove)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_machine_prove.elf" "$@"
-    ;;
-  semantic-suite)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_suite.elf" "$@"
-    ;;
-  semantic-diff)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_diff.elf" "$@"
-    ;;
-  semantic-export)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_export.elf" "$@"
-    ;;
-  law-check)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_law_check_cli.elf" "$@"
-    ;;
-  law-verify)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_law_verify.elf" "$@"
-    ;;
-  trace-replay)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
+  topology-prove|machine-prove|semantic-suite|semantic-diff|semantic-export|law-check|law-verify|trace-replay)
+    _tg="$CMD"; [ "$_tg" = "law-check" ] && _tg="law_check_cli"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_$(printf '%s' "$_tg" | tr '-' '_').elf" "$@"
     ;;
   proof-summary)
     exec_proof_summary "$@"

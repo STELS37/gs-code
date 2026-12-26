@@ -555,6 +555,38 @@ effect(mmap, write, execve, exit_group) fn gm_do_check(mem:int, argc:int) -> int
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   );
 
+effect(mmap, write, execve, exit_group)
+fn gm_do_land(mem:int, argc:int) -> int =
+  let bp = mem + 1024 in
+  let av = mem + 2048 in
+  let ev = mem + 3072 in
+  let _p = gm_write_cas_land_path(bp) in
+  let u0 = gm_put_u64_le(av, 0, bp + (_p & 0)) in
+  let n_rest = argc > 2 ? (argc - 2) : 0 in
+  let n_clamped = n_rest > 60 ? 60 : n_rest in
+  let u1 = n_clamped > 0 ? iterate(gm_fill_argv_step, n_clamped, 1 | (2 << 16), av) : 0 in
+  let u2 = gm_put_u64_le(av, (n_clamped + 1) * 8, 0) in
+  let u3 = gm_put_u64_le(ev, 0, 0) in
+  let _ex = sys_execve(bp + ((u0 + u1 + u2 + u3) & 0), av, ev) in
+  let is_usage = (argc >= 3 && (
+    (gm_ub(cli_argv_ptr(2), 0) == 45 && gm_ub(cli_argv_ptr(2), 1) == 104 && gm_ub(cli_argv_ptr(2), 2) == 0) ||
+    gm_eq6(cli_argv_ptr(2), 45, 45, 104, 101, 108, 112) == 1 ||
+    (gm_ub(cli_argv_ptr(2), 0) == 45 && gm_ub(cli_argv_ptr(2), 1) == 45 &&
+     gm_ub(cli_argv_ptr(2), 2) == 100 && gm_ub(cli_argv_ptr(2), 3) == 114 &&
+     gm_ub(cli_argv_ptr(2), 4) == 121 && gm_ub(cli_argv_ptr(2), 5) == 45 &&
+     gm_ub(cli_argv_ptr(2), 6) == 114 && gm_ub(cli_argv_ptr(2), 7) == 117 &&
+     gm_ub(cli_argv_ptr(2), 8) == 110 && gm_ub(cli_argv_ptr(2), 9) == 0)
+  )) ? 1 : 0 in
+  is_usage == 1 ? (
+    let msg = "usage: gs_land [--help|--selftest|--dry-run] --txlog <path>\n" in
+    let w = sys_write(1, msg, 60) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let emsg = "GS_LAND=ERR missing_cas_bin=.gs-cache/cas/gs_land.elf\n" in
+    let w = sys_write(2, emsg, 54) in
+    sys_exit(2 + (w & 0))
+  );
+
 fn gm_print_help() -> int =
   let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
   let w = sys_write(1, msg, 187) in
@@ -595,11 +627,7 @@ fn main() -> int =
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   ) :
   rt == 10 ? gm_do_check(mem, argc) :
-  rt == 12 ? (
-    let _p1 = gm_write_cas_land_path(bp) in
-    let _p2 = gm_write_unified_path(fb) in
-    gm_exec_with_fallback(mem, bp + (_p1 & 0), fb + (_p2 & 0), argc)
-  ) :
+  rt == 12 ? gm_do_land(mem, argc) :
   (rt == 8 || rt == 11) ? (
     let _p = gm_write_unified_path(bp) in
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
