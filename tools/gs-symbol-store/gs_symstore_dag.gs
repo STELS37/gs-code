@@ -5681,9 +5681,9 @@ fn batch_val_step(b:int, i:int) -> int =
    let b3 = copy_argv(b1, idx + 1, 14480) in
    let cur = buf_u64(b3, 3560) in
    let avail = 16700000 - cur in
-   let use_c = (i < 512 && avail > 0) ? 1 : 0 in
+   let use_c = (i < 512 && avail >= 1048576) ? 1 : 0 in
    let dst_off = use_c != 0 ? cur : 262144 in
-   let cap = use_c != 0 ? (avail > 1048576 ? 1048576 : avail) : 1048576 in
+   let cap = 1048576 in
    let pl0 = read_small_file(b3, 14480, dst_off, cap) in let prop_len = (pl0 >= 0 && pl0 < cap) ? pl0 : read_file_into(b3, 14480, dst_off, cap) in
    prop_len <= 0 ? (b3 + (buf_set_u64(b3, 3424, 1) & 0)) :
    (verify_gs_source(b3, dst_off, prop_len) != 0 ? (b3 + (buf_set_u64(b3, 3424, 4) & 0)) :
