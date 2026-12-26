@@ -63,7 +63,7 @@ Commands:
   verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
   evolve       Read-only evolution & safe landing plan (scripts/gs-impact-engine.py evolve)
   evolve-apply Unified passport-driven evolution engine (scripts/gs-evolve.py)
-  handoff      Swarm handoff v2 CLI (next|claim|release|add-idea|check|gc-locks -> gs_continuation.elf; --json -> gs-impact-engine.py)
+  handoff      Swarm handoff v2 CLI (next|claim|release|add-idea|check|gc-locks|done -> gs_continuation.elf; --json -> gs-impact-engine.py)
 EOF
 }
 
@@ -179,8 +179,6 @@ exec_evolve() {
   _req_id=""
   _prev_gen=0
   _scalar_res=1
-  _scalars=12
-  _exam_selftest=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --class) _cls="$2"; shift 2 ;;
@@ -188,8 +186,6 @@ exec_evolve() {
       --cas-dir) _cas_dir="$2"; shift 2 ;;
       --request-id) _req_id="$2"; shift 2 ;;
       --prev-gen) _prev_gen="$2"; shift 2 ;;
-      --scalars) _scalars="$2"; shift 2 ;;
-      --exam-selftest) _exam_selftest=1; shift ;;
       --no-scalar-result) _scalar_res=0; shift ;;
       *) echo "GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=$1" >&2; exit 2 ;;
     esac
@@ -219,12 +215,12 @@ exec_evolve() {
   # 1. Deterministic zero-libc build
   _out_elf="$_ev_tmp/app.elf"
   if [ "$_scalar_res" = "1" ]; then
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars "$_scalars" --scalar-result)" || {
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result)" || {
       echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
       exit 1
     }
   else
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --cli)" || {
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf")" || {
       echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
       exit 1
     }
@@ -235,25 +231,12 @@ exec_evolve() {
   esac
   chmod +x "$_out_elf"
 
-  # 2. Independent exam (selftest mode=0 for scalar-result apps, or --selftest for CLI binaries)
+  # 2. Independent exam (selftest mode=0 for scalar-result apps)
   _exam_rc=0
   if [ "$_scalar_res" = "1" ]; then
-    _zeros=""
-    _zi=0
-    while [ "$_zi" -lt "$_scalars" ]; do
-      _zeros="$_zeros 0"
-      _zi=$((_zi + 1))
-    done
-    # shellcheck disable=SC2086
-    _selftest_val="$(run_le64_elf "$_out_elf" $_zeros)" || _exam_rc=1
+    _selftest_val="$(run_le64_elf "$_out_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || _exam_rc=1
     if [ "$_exam_rc" != "0" ] || [ "$_selftest_val" != "0" ]; then
       echo "GS_EVOLVE=FAIL stage=exam val=${_selftest_val:-err}" >&2
-      exit 1
-    fi
-  elif [ "$_exam_selftest" = "1" ]; then
-    env -i PATH="" "$_out_elf" --selftest >/dev/null 2>&1 || _exam_rc=$?
-    if [ "$_exam_rc" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC code=$_exam_rc" >&2
       exit 1
     fi
   fi
@@ -734,7 +717,7 @@ case "$CMD" in
     ;;
   handoff)
     case "${1:-}" in
-      next|claim|release|add-idea|check|gc-locks|--selftest)
+      next|claim|release|add-idea|check|gc-locks|done|--selftest)
         exec_target "$ROOT/tools/gs-canon/gs_continuation.elf" "$@"
         ;;
       *)

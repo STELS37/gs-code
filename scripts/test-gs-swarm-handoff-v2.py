@@ -203,6 +203,67 @@ def main() -> int:
         row = json.loads(race.read_text().strip())
         assert_true(row["owner_lock"]["agent"].startswith("worker-"), f"bad winner lock: {row}")
 
+        # 7b. Dependency-aware topo `next` + `done` lifecycle (pos + neg)
+        topo = tdir / "topo.jsonl"
+        topo.write_text(
+            "\n".join([
+                '{"id":"t-a","kind":"p","status":"queued","next_step":"do a","verify":"ok","owner_lock":null,"depends_on":[],"acceptance":"ok"}',
+                '{"id":"t-done","kind":"p","status":"done","next_step":"done","verify":"ok","owner_lock":null,"depends_on":[],"acceptance":"ok"}',
+                '{"id":"t-blocked","kind":"p","status":"queued","next_step":"do b","verify":"ok","owner_lock":null,"depends_on":["t-a"],"acceptance":"ok"}',
+                '{"id":"t-ready","kind":"p","status":"queued","next_step":"do r","verify":"ok","owner_lock":null,"depends_on":["t-done"],"acceptance":"ok"}',
+            ]) + "\n"
+        )
+        r = run_cmd(str(ELF), "next", str(topo))
+        assert_eq(r.returncode, 0, f"topo next #1 ({r.stdout})")
+        assert_true("t-a |" in r.stdout and "t-ready |" in r.stdout, f"topo next #1 missing ready tasks: {r.stdout}")
+        assert_true("t-blocked |" not in r.stdout, f"topo next #1 leaked blocked task: {r.stdout}")
+
+        # Negative `done`: non-existent ID
+        r = run_cmd(str(ELF), "done", str(topo), "no-such-id", "ag-1", "deadbeef")
+        assert_eq(r.returncode, 3, f"done noid ({r.stdout})")
+        assert_true("GS_CONT_ERR NOID" in r.stdout, r.stdout)
+
+        # Negative `done`: already done task
+        r = run_cmd(str(ELF), "done", str(topo), "t-done", "ag-1", "deadbeef")
+        assert_eq(r.returncode, 9, f"done already closed ({r.stdout})")
+        assert_true("GS_CONT_ERR DONE" in r.stdout, r.stdout)
+
+        # Claim t-a by ag-1, then negative `done` by ag-2
+        r = run_cmd(str(ELF), "claim", str(topo), "t-a", "ag-1", "300", "1000")
+        assert_eq(r.returncode, 0, f"claim t-a ({r.stdout})")
+        r = run_cmd(str(ELF), "done", str(topo), "t-a", "ag-2", "abc1234")
+        assert_eq(r.returncode, 4, f"done wrong owner ({r.stdout})")
+        assert_true("GS_CONT_ERR LOCK" in r.stdout, r.stdout)
+
+        # Positive `done` by ag-1 with SHA
+        r = run_cmd(str(ELF), "done", str(topo), "t-a", "ag-1", "abc1234")
+        assert_eq(r.returncode, 0, f"done t-a ({r.stdout})")
+        assert_true("GS_CONT_DONE_OK t-a abc1234" in r.stdout, r.stdout)
+        t_rows = {json.loads(ln)["id"]: json.loads(ln) for ln in topo.read_text().splitlines() if ln.strip()}
+        assert_eq(t_rows["t-a"]["status"], "done", "t-a status not done")
+        assert_eq(t_rows["t-a"]["owner_lock"], None, "t-a owner_lock not cleared")
+        assert_eq(t_rows["t-a"]["done_sha"], "abc1234", "t-a done_sha mismatch")
+
+        # Topo `next` now unlocks t-blocked and excludes t-a!
+        r = run_cmd(str(ELF), "next", str(topo))
+        assert_eq(r.returncode, 0, f"topo next #2 ({r.stdout})")
+        assert_true("t-blocked |" in r.stdout and "t-ready |" in r.stdout, f"topo next #2 missing unlocked task: {r.stdout}")
+        assert_true("t-a |" not in r.stdout, f"topo next #2 still listed done task: {r.stdout}")
+
+        # Negative `done`: repeating done on t-a fails closed with rc=9
+        r = run_cmd(str(ELF), "done", str(topo), "t-a", "ag-1", "abc1234")
+        assert_eq(r.returncode, 9, f"done repeat ({r.stdout})")
+
+        # Topo `next` fails closed on cycle (rc=8)
+        cyc_n = tdir / "cyc_next.jsonl"
+        cyc_n.write_text(
+            '{"id":"x","kind":"p","status":"queued","next_step":"x","verify":"ok","owner_lock":null,"depends_on":["y"],"acceptance":"ok"}\n'
+            '{"id":"y","kind":"p","status":"queued","next_step":"y","verify":"ok","owner_lock":null,"depends_on":["x"],"acceptance":"ok"}\n'
+        )
+        r = run_cmd(str(ELF), "next", str(cyc_n))
+        assert_eq(r.returncode, 8, f"topo next cycle ({r.stdout})")
+        assert_true("GS_CONT_ERR CYCL" in r.stdout, r.stdout)
+
         # 8. Unified CLI wiring check (if GS_CLI exists and tools/gs-canon/gs_continuation.elf is wired)
         if os.environ.get("SKIP_GS_CLI", "0") != "1":
             r = run_cmd(str(GS_CLI), "handoff", "check", str(LIVE_CONT))
@@ -224,6 +285,10 @@ def main() -> int:
             r = run_cmd(str(GS_CLI), "handoff", "gc-locks", str(fx), "9999")
             assert_eq(r.returncode, 0, f"scripts/gs handoff gc-locks ({r.stdout}{r.stderr})")
 
+            r = run_cmd(str(GS_CLI), "handoff", "done", str(fx), "task-a", "cli-ag", "f00ba4")
+            assert_eq(r.returncode, 0, f"scripts/gs handoff done ({r.stdout}{r.stderr})")
+            assert_true("GS_CONT_DONE_OK task-a f00ba4" in r.stdout, r.stdout)
+
             r1 = run_cmd(str(GS_CLI), "handoff", "--json")
             r2 = run_cmd(str(GS_CLI), "handoff", "--json")
             assert_eq(r1.returncode, 0, f"scripts/gs handoff --json ({r1.stderr})")
@@ -234,7 +299,7 @@ def main() -> int:
             assert_eq(j1, j2, "scripts/gs handoff --json semantic mismatch")
             assert_eq(j1.get("schema"), "gs-handoff/v1", "handoff schema mismatch")
 
-    print("GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l")
+    print("GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l done=ok topo_next=ok")
     return 0
 
 
