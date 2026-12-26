@@ -1152,8 +1152,68 @@ fn run_g66b(s:ints) -> ints =
   // 1308: timestamp ordering precedes sig error -> illegal_parameter (47)
   acc(s, 123, (p25bp_ct_sct_alert(0, 499, 1500, 500, 0, 1)==47) ? 1 : 0);
 
+
+// HelloRetryRequest count, cookie MAC/bounds & CH2 consistency (RFC 8446 §4.1.4)
+fn p25bq_hrr_cookie_alert(hrr_count:int, cookie_len:int, cookie_mac_ok:int, grp_changed:int, cs_changed:int, ch2_ok:int) -> int =
+  (hrr_count > 1) ? 10 :
+  (cookie_len < 0 || cookie_len > 65535) ? 50 :
+  (cookie_len > 0 && cookie_mac_ok == 0) ? 51 :
+  (grp_changed == 0 || cs_changed != 0 || ch2_ok == 0) ? 47 : 0;
+
+// supported_groups, key_share & downgrade sentinel guards (RFC 8446 §4.1.3, §4.2.7, §4.2.8)
+fn p25bq_grp_ks_dwn_alert(sg_len:int, sg_dup:int, ks_in_sg:int, ks_len_ok:int, dwn_sentinel:int, neg_ver:int) -> int =
+  (dwn_sentinel != 0 && neg_ver < 772) ? 47 :
+  (sg_len < 2 || sg_len > 64 || (sg_len % 2) != 0) ? 50 :
+  (sg_dup != 0 || ks_in_sg == 0) ? 47 :
+  (ks_len_ok == 0) ? 50 :
+  (neg_ver != 772) ? 70 : 0;
+
+fn run_g67a(s:ints) -> ints =
+  // 1309: valid single HRR with 64B authenticated cookie, changed group, stable CS, valid CH2
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 64, 1, 1, 0, 1)==0) ? 1 : 0) in
+  // 1310: valid HRR with empty cookie (len=0) and hrr_count=0 (no HRR)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 0, 0, 1, 0, 1)==0 && p25bq_hrr_cookie_alert(0, 0, 1, 1, 0, 1)==0) ? 1 : 0) in
+  // 1311: second HRR received -> unexpected_message (10)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(2, 64, 1, 1, 0, 1)==10) ? 1 : 0) in
+  // 1312: HRR cookie length out of u16 bounds (-1, 65536) -> decode_error (50)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, -1, 1, 1, 0, 1)==50 && p25bq_hrr_cookie_alert(1, 65536, 1, 1, 0, 1)==50) ? 1 : 0) in
+  // 1313: tampered HRR cookie (bad MAC) -> decrypt_error (51)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 32, 0, 1, 0, 1)==51) ? 1 : 0) in
+  // 1314: HRR did not change group -> illegal_parameter (47)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 32, 1, 0, 0, 1)==47) ? 1 : 0) in
+  // 1315: cipher suite changed between HRR and ServerHello -> illegal_parameter (47)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 32, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 1316: ClientHello2 violated consistency rules -> illegal_parameter (47)
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 32, 1, 1, 0, 0)==47) ? 1 : 0) in
+  // 1317: valid max cookie length (65535B) -> 0
+  let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 65535, 1, 1, 0, 1)==0) ? 1 : 0) in
+  // 1318: double HRR check takes precedence over cookie/CH2 errors -> unexpected_message (10)
+  acc(s, 124, (p25bq_hrr_cookie_alert(2, -1, 0, 0, 1, 0)==10) ? 1 : 0);
+
+fn run_g67b(s:ints) -> ints =
+  // 1319: valid supported_groups (6B), no dup, ks in sg, valid len, TLS 1.3 (772)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 0, 772)==0) ? 1 : 0) in
+  // 1320: valid min (2B) and max (64B) supported_groups with TLS 1.3
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(2, 0, 1, 1, 0, 772)==0 && p25bq_grp_ks_dwn_alert(64, 0, 1, 1, 0, 772)==0) ? 1 : 0) in
+  // 1321: DOWNGRD sentinel detected with TLS 1.2 (771) -> illegal_parameter (47)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 1, 771)==47) ? 1 : 0) in
+  // 1322: supported_groups length out of bounds (0, 66) -> decode_error (50)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(0, 0, 1, 1, 0, 772)==50 && p25bq_grp_ks_dwn_alert(66, 0, 1, 1, 0, 772)==50) ? 1 : 0) in
+  // 1323: odd supported_groups length (3, 7) -> decode_error (50)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(3, 0, 1, 1, 0, 772)==50 && p25bq_grp_ks_dwn_alert(7, 0, 1, 1, 0, 772)==50) ? 1 : 0) in
+  // 1324: duplicate named group in supported_groups -> illegal_parameter (47)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 1, 1, 1, 0, 772)==47) ? 1 : 0) in
+  // 1325: key_share group absent from supported_groups -> illegal_parameter (47)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 0, 1, 0, 772)==47) ? 1 : 0) in
+  // 1326: malformed key_share exchange byte length -> decode_error (50)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 0, 0, 772)==50) ? 1 : 0) in
+  // 1327: non-TLS-1.3 version (771, 770) without sentinel -> protocol_version (70)
+  let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 0, 771)==70 && p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 0, 770)==70) ? 1 : 0) in
+  // 1328: sentinel flag ignored when negotiated version is TLS 1.3 (772) -> 0
+  acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 1, 772)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 380), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 400), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -1174,5 +1234,6 @@ fn main(s:ints) -> ints =
   let s = run_g64b(run_g64a(s)) in
   let s = run_g65b(run_g65a(s)) in
   let s = run_g66b(run_g66a(s)) in
-  let all_ok = (rd(s, 1) == 380 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1) ? 1 : 0 in
+  let s = run_g67b(run_g67a(s)) in
+  let all_ok = (rd(s, 1) == 400 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
