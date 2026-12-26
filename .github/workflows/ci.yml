@@ -3849,6 +3849,27 @@ jobs:
       - name: Verify systemd-user-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
         run: |
           h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-user-conf-hdr-pure-gs/systemd_user_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "07ac44a704fd85e1fd1ff150edef1f318c7d9c09f46bd9157b20dae00731a368" ]
+      - name: Verify lintstaged-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/lintstaged-json-cfg-hdr-pure-gs/lintstaged_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "abea35b5343ac323b0ef1ebffb3e4c6dfeeeaae5e81add8380890a46a6784ef2" ]
+      - name: Verify monit-rc-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/monit-rc-cfg-hdr-pure-gs/monit_rc_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "8532a0184454077746a5dea23e6fc2584b12ae09f0ded8882ba84811b03f028a" ]
+      - name: Verify systemd-homed-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-homed-conf-hdr-pure-gs/systemd_homed_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "5c26f622a75a5e276607aaf03bf43f312b0699bdace5515968a7b2dab3f6669d" ]
+      - name: Verify systemd-journal-upload-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-journal-upload-conf-hdr-pure-gs/systemd_journal_upload_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "bccd3cd4bd688f5d8c3d6ad04e9a8087d8683d21bbe2af4620288cb7eb9a490a" ]
+      - name: Verify systemd-journal-upload-ini-hdr-pure-gs (pure GS zero-libc, nw=4096)
+        run: |
+          h=$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-journal-upload-ini-hdr-pure-gs/systemd_journal_upload_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "97fcb3e15e0b28a5f316ce9abc8f76b119dca9d5dd049478788902a46449bdf9" ]
+      - name: Verify systemd-netdev-ini-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-netdev-ini-hdr-pure-gs/systemd_netdev_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "1d256eda4bc538deab9156badaadd89bc71bbd8404a90bc41121faf8405a2dd2" ]
+      - name: Verify systemd-system-conf-hdr-pure-gs (pure GS zero-libc, nw=1024)
+        run: |
+          h=$( (printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-system-conf-hdr-pure-gs/systemd_system_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "f0f888b5decc8eff98660cbc0dbbd144a381a8aee476f7af95f337731248abdd" ]
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
