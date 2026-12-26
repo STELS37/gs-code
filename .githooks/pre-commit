@@ -345,7 +345,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/
 fi
 
 # GSBUNDLE_INTEGRITY_GUARD: fail-closed against UTF-8 U+FFFD corruption in *.gsbundle
-# and strict entry-length/SHA-256 verification for selfhost-pure-gs/gates-archive.gsbundle.
+# and strict entry-length/SHA-256 verification for ALL GSBUNDLE-format archives.
 _gsb_staged="$(git diff --cached --name-only --diff-filter=ACM -- '*.gsbundle' 2>/dev/null || true)"
 if [ -n "$_gsb_staged" ]; then
   python3 - $_gsb_staged << 'GSB_PY' || exit 1
@@ -357,7 +357,7 @@ for path in sys.argv[1:]:
     if fffd > 0:
         print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} contains {fffd} UTF-8 U+FFFD replacement byte(s)\n  WHY:  Corrupted bundle bytes break deterministic gate archives (Invariant #1/#5)\n  FIX:  Restore {path} from HEAD (git show HEAD:{path}) or regenerate, then re-stage.", file=sys.stderr)
         bad = 1
-    if path == "selfhost-pure-gs/gates-archive.gsbundle":
+    if data.startswith(b"GSBUNDLE"):
         nl1 = data.find(b"\n")
         nl2 = data.find(b"\n", nl1+1)
         nl3 = data.find(b"\n", nl2+1)
@@ -372,7 +372,11 @@ for path in sys.argv[1:]:
                 print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} malformed entry header at byte {pos}\n  WHY:  Archive framing must be exact path\\tsize\\tsha256 (Invariant #4)\n  FIX:  Regenerate {path} cleanly and verify header tab fields, then re-stage.", file=sys.stderr)
                 bad = 1; break
             ep, sz_s, h_exp = parts
-            sz = int(sz_s)
+            try:
+                sz = int(sz_s)
+            except ValueError:
+                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL\n  WHAT: {path} invalid size {sz_s!r} for {ep}\n  WHY:  Exact integer sizes required (Invariant #4)\n  FIX:  Rebuild {path} header for {ep}, then re-stage.", file=sys.stderr)
+                bad = 1; break
             pos = nl + 1
             body = data[pos:pos+sz]
             if len(body) != sz or hashlib.sha256(body).hexdigest() != h_exp:

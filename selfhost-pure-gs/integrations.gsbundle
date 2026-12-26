@@ -1,6 +1,6 @@
 GSBUNDLE
 COUNT 285
-TOTAL_BYTES 4359734
+TOTAL_BYTES 4359781
 selfhost-pure-gs/integrations/3do-opera-fs-pure-gs/3do_opera_fs_pure_gs_gate.gs	6413	5027e2205826e0a6f894a18f54eb374f6f72eb49409fddc96d2f7afc121e5892
 // Autonomous deterministic Pure-GS zero-libc 3DO Opera 132-byte Disc Label verifier.
 // Strict linear s:ints: no recursion, no nested iterate, single-use bindings.
@@ -41814,7 +41814,7 @@ fn main(s:ints) -> ints =
               g_smtp_pos(
                 g_init(s))))))));
 
-selfhost-pure-gs/integrations/mail-tls13-pure-gs/mail_tls13_unified_gate.gs	15496	7bdae9236a6c1a138a85b849a7b1e94f2b9171396598093663f2cf8cae612d18
+selfhost-pure-gs/integrations/mail-tls13-pure-gs/mail_tls13_unified_gate.gs	15491	46bba28fe25fcfcbaa91cefcc3b6f68f7b6ffd7dfd558abb85da7e3237f604d9
 // Unified Pure-GS Zero-Libc Mail (SMTP STARTTLS / IMAP4rev1) + TLS 1.3 1-RTT Client Gate
 // Reuses without modifying source directories:
 //   - std/hdr_status
@@ -57805,7 +57805,7 @@ fn qpack_static_lookup(s:ints, idx:int, ndst:int, vdst:int) -> ints =
   w(w(w(s, 5120, 3), 5129, 0), 5131, 0);
 
 
-selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic-h3-unified-parts/quic_qpack_h3_unified_gate_p02.gs	30544	6d3254758a35dd5eed38dc4d2475597107ac5aa6cdab7007370a79a1667f8ea8
+selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic-h3-unified-parts/quic_qpack_h3_unified_gate_p02.gs	30560	9a25d495acc9e5f6c94a00191daa7a3188bbbaf21ece11dc3bee0e2ee725e3d2
 fn qpack_static_status_num(idx:int) -> int =
   idx == 24 ? 103 :
   idx == 25 ? 200 :
@@ -58498,7 +58498,7 @@ fn main(s:ints) -> ints =
   finish(run_sec(run_neg(run_e2e(zero_range(s, 7930, 54)))));
 
 
-selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic_qpack_h3_unified_gate.gs	63242	c7553987fb2fb3f45beac8d6c10192b35b5cdba9994eeb926a4735076be88452
+selfhost-pure-gs/integrations/quic-http3-pure-gs/unified-client/quic_qpack_h3_unified_gate.gs	63258	ae5a8c3392e5714c71c53528649bb044b186ad6c49c939599389132d99018a1b
 // Standalone Pure-GS Zero-Libc RFC 9000 QUIC & RFC 9114 HTTP/3 Framing Gate
 // Subsystem: selfhost-pure-gs/integrations/quic-http3-pure-gs/quic_http3_pure_gs_gate.{gs,elf}
 // Compiler: gs_driver_p3.elf --det-compile <src> <out> --ordinal -1 --regions 1 --scalars 0 --geo 8192,0,0,0,0,0,0,0 --region-result
@@ -68441,7 +68441,7 @@ fn finish(s:ints) -> ints =
 fn main(s:ints) -> ints =
   finish(run_group_c(run_group_b(run_group_a(zero_range(s, 7936, 48)))));
 
-selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.gs	47681	7306cd854a75472d4cc24d54740f070b566634ba0f2354e366915134485e092f
+selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/tar_gz_bundle_pure_gs_gate.gs	47686	e654e1ab8b20f52ea8caf86569bb4bd9a3b31cce394f753b224420d1370f829a
 // Unified Pure-GS Zero-Libc TAR.GZ Bundle Verifier Gate
 // Subsystem: selfhost-pure-gs/integrations/tar-gz-bundle-pure-gs/
 // Composes:
@@ -70257,7 +70257,7 @@ fn main(s:ints) -> ints =
   let s5 = w(w(w(s4, 16000, all_ok), 16001, tot), 16002, 44) in
   w(w(w(s5, 16004, ga), 16005, gb_ok), 16006, 5522763); // 0x54454B ("TEK")
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	57806	fc5192871fc405bf377598356ad07ac05575b10c2f4d60e94df36f6dc32cf834
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs	57816	e05839cd9c7666aa74c9698f093a3f12470fff265e9a52d68a17b58ae5674d3e
 // tls13_core_p25h_gate.gs — Phase 2.5h TLS 1.3 0-RTT Hardening, Dual-Epoch KeyUpdate & edge-proxy Gate
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.
@@ -75776,7 +75776,7 @@ fn main(s:ints) -> ints =
   let all_ok = (rd(s, 1) == 460 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1 && rd(s, 125) == 1 && rd(s, 126) == 1 && rd(s, 127) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
 
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25h_gate.gs	40234	f90b1b9adf344697d7d12a6d6b08a43e06daf6feb14a687863b488dcc44d2c1f
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25h_gate.gs	40244	7b3276888e3f7ea69d59ecc136274c0b787ea9522af19e32cbd086bc793af66b
 // tls13_core_p25h_gate.gs — Phase 2.5h TLS 1.3 0-RTT Hardening, Dual-Epoch KeyUpdate & edge-proxy Gate
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.
@@ -79448,7 +79448,7 @@ fn tls13_sm_recv_server_finished(s:ints, msg_off:int, msg_len:int, c_fin_out_off
 fn tls13_sm_close(s:ints) -> ints =
   ints_set(s, 8600, 8);
 
-selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt/tls13_x25519.gs	11728	b624d0a9c760603f6c5532cb2ba7ed834a589147acbcefdb57fd43e36d0c3a0c
+selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt/tls13_x25519.gs	11723	6593c6757a86b17b2e1d71176346744e8288710d9055e2fcfb522d0e4a3e9daa
 // Pure-GS Zero-Libc Constant-Time X25519 (RFC 7748 Curve25519 ECDH)
 // Adapted from selfhost-pure-gs/subsystems/subsystems_bundle.gs onto a
 // disjoint workspace at s[8000..8511] so it composes directly with tls13_kdf.gs,
