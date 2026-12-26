@@ -2072,6 +2072,137 @@ fn ge_xnode_mesh_hb_client(mem:int, req:int) -> int =
 
 
 // Unified long-lived autonomous mesh daemon (mode 9) + client (mode 10)
+
+// Signed durable mesh checkpoint (CKP1, 56B) + peer list auto-poll (/tmp/gs_mesh_peers.cfg)
+fn ge_mesh_ckp_write_path(buf:int) -> int =
+  let p0 = ge_put_u64_le(buf, 0, 6877954509372224559) in
+  let p1 = ge_put_u64_le(buf, 8, 8100677616181405037) in
+  let p2 = ge_put_u32_le(buf, 16, 1852400174) in
+  let p3 = buf_set_byte(buf, 20, 0) in
+  0 + ((p0 + p1 + p2 + p3) & 0);
+
+fn ge_mesh_peers_write_path(buf:int) -> int =
+  let p0 = ge_put_u64_le(buf, 0, 6877954509372224559) in
+  let p1 = ge_put_u64_le(buf, 8, 7306369525555094893) in
+  let p2 = ge_put_u64_le(buf, 16, 113689448313714) in
+  0 + ((p0 + p1 + p2) & 0);
+
+effect(mmap, net_tcp, fs_rw, read, write, close)
+fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
+  let pbuf = mem + 119000 in
+  let fbuf = mem + 119040 in
+  let _p = ge_mesh_ckp_write_path(pbuf) in
+  let term = ge_get_u64_le(dctx, 40) in
+  let kep = ge_get_u64_le(dctx, 48) in
+  let seq = ge_get_u64_le(dctx, 72) in
+  let th = ge_get_u64_le(dctx, 80) in
+  let nid = ge_get_u64_le(dctx, 32) in
+  let mac = ge_s02_auth_tag(key, term ^ kep, (seq ^ th) + nid) in
+  let _w0 = ge_put_u64_le(fbuf, 0, 827345731) in
+  let _w1 = ge_put_u64_le(fbuf, 8, term) in
+  let _w2 = ge_put_u64_le(fbuf, 16, kep) in
+  let _w3 = ge_put_u64_le(fbuf, 24, seq) in
+  let _w4 = ge_put_u64_le(fbuf, 32, th) in
+  let _w5 = ge_put_u64_le(fbuf, 40, nid) in
+  let _w6 = ge_put_u64_le(fbuf, 48, mac) in
+  let fd = sys_openat(0 - 100, pbuf, 577, 420) in
+  fd < 0 ? (0 + ((_p + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0)) :
+  (let nw = sys_write(fd, fbuf, 56) in
+   let _fs = sys_fsync(fd) in
+   let _cl = sys_close(fd) in
+   nw == 56 ? (1 + ((_fs + _cl) & 0)) : 0);
+
+effect(mmap, net_tcp, fs_rw, read, close)
+fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
+  let pbuf = mem + 119000 in
+  let fbuf = mem + 119040 in
+  let _p = ge_mesh_ckp_write_path(pbuf) in
+  let fd = sys_openat(0 - 100, pbuf, 0, 0) in
+  fd < 0 ? (0 + (_p & 0)) :
+  (let nr = sys_read(fd, fbuf, 56) in
+   let _cl = sys_close(fd) in
+   nr != 56 ? (98 + (_cl & 0)) :
+   (let magic = ge_get_u64_le(fbuf, 0) in
+    magic != 827345731 ? 98 :
+    (let term = ge_get_u64_le(fbuf, 8) in
+     let kep = ge_get_u64_le(fbuf, 16) in
+     let seq = ge_get_u64_le(fbuf, 24) in
+     let th = ge_get_u64_le(fbuf, 32) in
+     let nid = ge_get_u64_le(fbuf, 40) in
+     let wmac = ge_get_u64_le(fbuf, 48) in
+     let emac = ge_s02_auth_tag(key, term ^ kep, (seq ^ th) + nid) in
+     wmac != emac ? 97 :
+     (let ct = ge_get_u64_le(dctx, 40) in
+      let ck = ge_get_u64_le(dctx, 48) in
+      let _s0 = ge_put_u64_le(dctx, 40, term >= ct ? term : ct) in
+      let _s1 = ge_put_u64_le(dctx, 48, kep >= ck ? kep : ck) in
+      let _s2 = ge_put_u64_le(dctx, 72, seq) in
+      let _s3 = ge_put_u64_le(dctx, 80, th) in
+      1 + ((_s0 + _s1 + _s2 + _s3) & 0)))));
+
+effect(mmap, net_tcp, read, write, close, fs_rw)
+fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
+  let cnt = ge_get_u64_le(pctx, 16) in
+  idx >= cnt ? acc :
+  (let mem = ge_get_u64_le(pctx, 0) in
+   let dctx = ge_get_u64_le(pctx, 8) in
+   let pbuf = mem + 119120 in
+   let off = idx * 8 in
+   let port = buf_byte(pbuf, off) | (buf_byte(pbuf, off + 1) << 8) in
+   port == 0 ? acc :
+   (let a = buf_byte(pbuf, off + 4) in
+    let b = buf_byte(pbuf, off + 5) in
+    let c = buf_byte(pbuf, off + 6) in
+    let d = buf_byte(pbuf, off + 7) in
+    let sa = mem + 119180 in
+    let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in
+    let cfd = sys_socket(2, 1, 0) in
+    cfd < 0 ? acc :
+    (let cr = sys_connect(cfd, sa, 16) in
+     cr != 0 ? (let _cc = sys_close(cfd) in acc + ((_s + _cc) & 0)) :
+     (let key = ge_get_u64_le(dctx, 24) in
+      let nid = ge_get_u64_le(dctx, 32) in
+      let term = ge_get_u64_le(dctx, 40) in
+      let kep = ge_get_u64_le(dctx, 48) in
+      let am = ge_get_u64_le(dctx, 56) in
+      let req_f = mem + 119220 in
+      let ack_f = mem + 119260 in
+      let meta = (nid & 15) | ((am & 255) << 8) | ((kep & 65535) << 16) in
+      let tag = ge_s02_auth_tag(key, term ^ kep, meta) in
+      let _r0 = ge_put_u64_le(req_f, 0, 1212697415) in
+      let _r1 = ge_put_u64_le(req_f, 8, meta) in
+      let _r2 = ge_put_u64_le(req_f, 16, term) in
+      let _r3 = ge_put_u64_le(req_f, 24, tag) in
+      let wr = ge_s02_write_all(cfd, req_f, 32, mem + 78500) in
+      let ra = wr == 32 ? ge_s02_read_exact_timed(cfd, ack_f, 32, 2000, mem + 78600) : (0 - 1) in
+      let _cc = sys_close(cfd) in
+      ra != 32 ? (acc + ((_r0 + _r1 + _r2 + _r3 + _cc) & 0)) :
+      (let a1 = ge_get_u64_le(ack_f, 8) in
+       let a2 = ge_get_u64_le(ack_f, 16) in
+       let a3 = ge_get_u64_le(ack_f, 24) in
+       let akep = (a1 >> 16) & 65535 in
+       (ge_get_u64_le(ack_f, 0) == 1212697415 && a3 == ge_s02_auth_tag(key, a2 ^ akep, a1)) ?
+         (let _u0 = ge_put_u64_le(dctx, 40, a2 >= term ? a2 : term) in
+          let _u1 = ge_put_u64_le(dctx, 48, akep >= kep ? akep : kep) in
+          acc + 1 + ((_u0 + _u1) & 0)) : acc)))));
+
+effect(mmap, net_tcp, read, write, close, fs_rw)
+fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
+  let path = mem + 119100 in
+  let pbuf = mem + 119120 in
+  let _p = ge_mesh_peers_write_path(path) in
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 + (_p & 0)) :
+  (let nr = sys_read(fd, pbuf, 32) in
+   let _cl = sys_close(fd) in
+   let cnt = nr / 8 in
+   cnt <= 0 ? (0 + (_cl & 0)) :
+   (let pctx = mem + 119300 in
+    let _c0 = ge_put_u64_le(pctx, 0, mem) in
+    let _c1 = ge_put_u64_le(pctx, 8, dctx) in
+    let _c2 = ge_put_u64_le(pctx, 16, cnt > 4 ? 4 : cnt) in
+    iterate(ge_mesh_peer_probe_step, 4, 0, pctx + ((_c0 + _c1 + _c2) & 0))));
+
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done :
@@ -2126,7 +2257,8 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
            let _s1 = ge_put_u64_le(dctx, 48, nk) in
            let _s2 = ge_put_u64_le(dctx, 88, elect) in
            let _s3 = ge_put_u64_le(dctx, 104, ge_get_u64_le(dctx, 104) + 64) in
-           wa == 32 ? (0 + ((_a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3) & 0)) : 2) :
+           let _ck = ge_mesh_ckp_save(mem, key, dctx) in
+           wa == 32 ? (0 + ((_a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3 + _ck) & 0)) : 2) :
         (magic == 1212697416 ?
           (let tx = mem + 106496 in
            let flen = ge_s02_build_frame(mem, tx, cur_seq, 3, cur_th, cur_seq + 30) in
@@ -2145,7 +2277,8 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
            let _s2 = ge_put_u64_le(dctx, 72, cur_seq + 3) in
            let _s3 = ge_put_u64_le(dctx, 80, n_th) in
            let _s4 = ge_put_u64_le(dctx, 104, ge_get_u64_le(dctx, 104) + flen) in
-           wb == flen ? (0 + ((_h0 + _h1 + _h2 + _h3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4) & 0)) : 2) :
+           let _ck = ge_mesh_ckp_save(mem, key, dctx) in
+           wb == flen ? (0 + ((_h0 + _h1 + _h2 + _h3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4 + _ck) & 0)) : 2) :
         (let a_tag = ge_s02_auth_tag(key, nt ^ nk, cur_seq ^ cur_th) in
          let _a0 = ge_put_u64_le(ack_f, 0, 1212697417) in
          let _a1 = ge_put_u64_le(ack_f, 8, cur_seq) in
@@ -2205,14 +2338,17 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       let _db = ge_put_u64_le(dctx, 88, 0) in
       let _dc = ge_put_u64_le(dctx, 96, 0) in
       let _dd = ge_put_u64_le(dctx, 104, 0) in
-      let st = iterate(ge_mesh_d_step, 64, 0, dctx + ((_ev + _ec + _d0 + _d1 + _d2 + _d3 + _d4 + _d5 + _d6 + _d7 + _d8 + _d9 + _da + _db + _dc + _dd) & 0)) in
+      let ckp_rc = ge_mesh_ckp_load(mem, key, dctx + ((_ev + _ec + _d0 + _d1 + _d2 + _d3 + _d4 + _d5 + _d6 + _d7 + _d8 + _d9 + _da + _db + _dc + _dd) & 0)) in
+      (ckp_rc == 97 || ckp_rc == 98) ? (let _ce0 = sys_close(ep) in let _cl0 = sys_close(lfd) in sys_exit(ckp_rc + ((_ce0 + _cl0) & 0))) :
+      (let _pp = ge_mesh_peers_autopoll(mem, dctx) in
+      let st = iterate(ge_mesh_d_step, 64, 0, dctx + (_pp & 0)) in
       let _ce = sys_close(ep) in
       let _cl = sys_close(lfd) in
       let err = ge_get_u64_le(dctx, 96) in
       (st == 1 && err == 0) ?
         (let em = ge_xnode_emit_ok(mem, ge_get_u64_le(dctx, 72), ge_get_u64_le(dctx, 80), ge_get_u64_le(dctx, 104)) in
          sys_exit(0 + ((_ce + _cl + em) & 0))) :
-        sys_exit(err != 0 ? err : 95)))));
+        sys_exit(err != 0 ? err : 95))))));
 
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
