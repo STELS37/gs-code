@@ -29,6 +29,12 @@ effect(mmap) fn tx_set(b:int, i:int, f:int, val:int) -> int =
 effect(mmap) fn ctr_set(b:int, f:int, val:int) -> int =
   wr_u64(b, 45056 + f, val);
 
+effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
+  let top = ctr_get(b, 0) in
+  let b1 = wr_u64(b, 40960 + top * 16, lo) in
+  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
+  ctr_set(b2, 0, top + 1);
+
 
 effect(mmap) fn shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) -> int =
   let sh = mix64(sym_key) & 63 in
