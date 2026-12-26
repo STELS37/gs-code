@@ -1,4 +1,4 @@
-// Principle 3: Multi-Shard Adaptive Backpressure, 1,000-Agent Isolation, Replica Failover & Delta Catch-Up
+// Principle 3: Multi-Shard Adaptive Backpressure, 1,000-Agent Isolation, Failover, Catch-Up & Flap Chaos
 // Pure-GS, zero-libc, zero dynamic allocation, deterministic scalar wire protocol.
 
 fn ab_pressure_level(p95_us:int, p99_us:int, warn_us:int, crit_us:int, recovering:int) -> int =
@@ -68,9 +68,6 @@ fn rf_can_truncate_wal(wal_ok:int, recovering:int, pending:int, cur_epoch:int, e
   replica_epoch != cur_epoch ? 124 :
   1;
 
-// Deterministic lagging-replica delta catch-up step:
-//   returns next replica_epoch (>=0) on OK, or negative error:
-//   -131=BAD_INPUT, -132=DELTA_CORRUPT_CSUM, -133=REPLICA_AHEAD_SPLIT_BRAIN
 fn rc_catchup_step(replica_epoch:int, target_epoch:int, delta_ok:int, csum_ok:int) -> int =
   (replica_epoch < 0 || target_epoch <= 0) ? -131 :
   ((delta_ok != 0 && delta_ok != 1) || (csum_ok != 0 && csum_ok != 1)) ? -131 :
@@ -79,7 +76,6 @@ fn rc_catchup_step(replica_epoch:int, target_epoch:int, delta_ok:int, csum_ok:in
   replica_epoch < target_epoch ? (replica_epoch + 1) :
   replica_epoch;
 
-// Quorum-restoration check (1=QUORUM_RESTORED, 0=DEGRADED_CATCHING_UP, -133=SPLIT_BRAIN_BLOCKED).
 fn rc_quorum_restored(primary_ok:int, replica_ok:int, replica_epoch:int, target_epoch:int) -> int =
   ((primary_ok != 0 && primary_ok != 1) || (replica_ok != 0 && replica_ok != 1)) ? -131 :
   (replica_epoch < 0 || target_epoch <= 0) ? -131 :
@@ -87,8 +83,19 @@ fn rc_quorum_restored(primary_ok:int, replica_ok:int, replica_epoch:int, target_
   (primary_ok == 1 && replica_ok == 1 && replica_epoch == target_epoch) ? 1 :
   0;
 
-// 32-check deterministic self-test (returns 0 iff 32/32 PASS).
-fn rc_self_test() -> int =
+// Partition-flap dampening & transition gate:
+//   0=QUORUM_STABLE, 1=FAILOVER_ACTIVE, 2=CATCHUP_ACTIVE,
+//   141=BAD_INPUT, 142=FLAP_DAMPENED_HOLD, -133=SPLIT_BRAIN_BLOCKED
+fn pf_flap_step(link_up:int, replica_ep:int, target_ep:int, flap_cnt:int, max_flaps:int) -> int =
+  ((link_up != 0 && link_up != 1) || replica_ep < 0 || target_ep <= 0 || flap_cnt < 0 || max_flaps <= 0) ? 141 :
+  replica_ep > target_ep ? -133 :
+  flap_cnt >= max_flaps ? 142 :
+  link_up == 0 ? 1 :
+  replica_ep < target_ep ? 2 :
+  0;
+
+// 36-check deterministic self-test (returns 0 iff 36/36 PASS).
+fn pf_self_test() -> int =
   let ok =
     (ab_pressure_level(400, 700, 2000, 5000, 0) == 0 ? 1 : 0) +
     (ab_pressure_level(2100, 2500, 2000, 5000, 0) == 1 ? 1 : 0) +
@@ -121,16 +128,19 @@ fn rc_self_test() -> int =
     (rc_catchup_step(1, 4, 1, 1) == 2 && rc_catchup_step(4, 4, 1, 1) == 4 ? 1 : 0) +
     (rc_catchup_step(1, 4, 1, 0) == -132 && rc_catchup_step(5, 4, 1, 1) == -133 ? 1 : 0) +
     (rc_quorum_restored(1, 1, 4, 4) == 1 && rc_quorum_restored(1, 1, 3, 4) == 0 ? 1 : 0) +
-    (rc_quorum_restored(1, 1, 5, 4) == -133 ? 1 : 0) in
-  ok == 32 ? 0 : (100 + ok);
+    (rc_quorum_restored(1, 1, 5, 4) == -133 ? 1 : 0) +
+    (pf_flap_step(0, 2, 5, 1, 3) == 1 ? 1 : 0) +
+    (pf_flap_step(1, 2, 5, 1, 3) == 2 ? 1 : 0) +
+    (pf_flap_step(1, 5, 5, 3, 3) == 142 ? 1 : 0) +
+    (pf_flap_step(1, 5, 5, 0, 3) == 0 && pf_flap_step(1, 6, 5, 0, 3) == -133 ? 1 : 0) in
+  ok == 36 ? 0 : (100 + ok);
 
 // Scalar CLI dispatch (4 int64 args via binary stdin, 1 int64 result via stdout).
-//   op=99: 32/32 self-test (returns 0 on PASS)
-//   op=1..11: preserved from prior multi-shard interface
-//   op=12: rc_catchup_step    (a=replica_epoch, b=target_epoch, c=(delta_ok<<1)+csum_ok)
-//   op=13: rc_quorum_restored (a=primary_ok, b=replica_ok, c=(replica_epoch<<12)+target_epoch)
+//   op=99: 36/36 self-test (returns 0 on PASS)
+//   op=1..13: preserved from prior multi-shard interface
+//   op=14: pf_flap_step (a=replica_ep, b=target_ep, c=(flap_cnt<<8)+(max_flaps<<1)+link_up)
 fn main(op:int, a:int, b:int, c:int) -> int =
-  op == 99 ? rc_self_test() :
+  op == 99 ? pf_self_test() :
   op == 1 ? ab_pressure_level(a, b, (c >> 17) & 32767, (c >> 1) & 65535, c & 1) :
   op == 2 ? ab_eff_cap(a, b) :
   op == 3 ? ab_admit_prio(a, b, (c >> 1) & 7, c & 1) :
@@ -144,4 +154,5 @@ fn main(op:int, a:int, b:int, c:int) -> int =
   op == 11 ? rf_can_truncate_wal((c & 2) != 0 ? 1 : 0, c & 1, (c >> 2) & 1023, (b >> 12) & 4095, b & 4095, (c >> 12) & 4095, (a >> 8) & 65535, a & 255) :
   op == 12 ? rc_catchup_step(a, b, (c >> 1) & 1, c & 1) :
   op == 13 ? rc_quorum_restored(a, b, (c >> 12) & 4095, c & 4095) :
-  131;
+  op == 14 ? pf_flap_step(c & 1, a, b, (c >> 8) & 255, (c >> 1) & 127) :
+  141;
