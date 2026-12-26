@@ -1,12 +1,15 @@
 // Pure-GS zero-libc law/witness extractor & harness emitter for gs-law-verify.sh (zero recursion).
 // Usage: gs_law_extract.elf <harness_out> <meta_out> <counts_out> <file1> [file2 ...]
 
+/// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
 fn w21_79f165_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn w21_79f165_rd_u64(b:int, off:int) -> int =
   w21_79f165_rd_u32(b, off) + w21_79f165_rd_u32(b, off + 4) * 4294967296;
 
+/// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 fn w21_79f165_wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v % 256) in
   let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
@@ -14,34 +17,42 @@ fn w21_79f165_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
+/// Returns 1 if byte c is any ASCII whitespace character including newline.
 fn w29_law_extrac_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
+/// Returns 1 if byte c is horizontal whitespace (space or tab).
 fn is_hws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
+/// Returns 1 if byte c is an ASCII letter or underscore.
 fn w29_law_extrac_is_alpha(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
+/// Returns 1 if byte c is an ASCII letter, digit, or underscore.
 fn w21_79f165_is_alnum(c:int) -> int =
   (w29_law_extrac_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
+/// Copies one byte within buffer b during a bounded intra-buffer copy loop.
 fn w21_79f165_copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = w21_79f165_rd_u32(b, 296) in
   let src = w21_79f165_rd_u32(b, 300) in
   buf_set_byte(b, dst + k, buf_byte(b, src + k));
 
+/// Copies len bytes within buffer b from src to dst.
 fn w21_79f165_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   let u0 = w21_79f165_wr_u32(b, 296, dst) in
   let u1 = w21_79f165_wr_u32(b, 300, src) in
   iterate(w21_79f165_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
+/// Compares one byte pair within buffer b and clears equality flag on mismatch.
 fn w21_79f165_eq_bb_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = w21_79f165_rd_u32(b, 296) in
   let c = w21_79f165_rd_u32(b, 300) in
   buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
+/// Returns 1 if slices [a, alen) and [c, clen) in buffer b match byte-for-byte.
 fn w21_79f165_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   alen != clen ? 0 :
   alen == 0 ? 1 :
@@ -49,6 +60,7 @@ fn w21_79f165_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   let u1 = w21_79f165_wr_u32(b, 300, c) in
   iterate(w21_79f165_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
+/// Appends len bytes from src into the string pool in buffer b and returns its offset.
 fn w21_79f165_pool_intern(b:int, src:int, len:int) -> int =
   let off = w21_79f165_rd_u32(b, 268) in
   let base = 409600 in
@@ -59,6 +71,7 @@ fn w21_79f165_pool_intern(b:int, src:int, len:int) -> int =
   (base + off) + u * 0;
 
 // Append [src, src+len) into law_body_buf @ b+1048576 + law_id*16384 (len in law_tbl+12)
+/// Appends a law clause slice of length len to law entry lid in buffer b.
 fn law_body_append(b:int, lid:int, src:int, len:int) -> int =
   let lb = 16384 + lid * 64 in
   let cur = w21_79f165_rd_u32(b, lb + 12) in
@@ -69,12 +82,14 @@ fn law_body_append(b:int, lid:int, src:int, len:int) -> int =
   w21_79f165_wr_u32(b, lb + 12, cur + 1 + len + (wn + c) * 0);
 
 // Format unsigned int v into b+2048, return len
+/// Counts one base-10 digit while sizing an unsigned integer for formatting.
 fn fmt_u_count_step(acc:int, k:int, v:int) -> int =
   v == 0 ? acc :
   let n = acc % 1024 in
   let cur = v in
   n == 0 ? acc : acc;
 
+/// Writes one base-10 digit in reverse order during unsigned integer formatting.
 fn fmt_u_write_digits_step(acc:int, k:int, b:int) -> int =
   let v = w21_79f165_rd_u32(b, 336) in
   v == 0 ? acc :
@@ -82,6 +97,7 @@ fn fmt_u_write_digits_step(acc:int, k:int, b:int) -> int =
   let uv = w21_79f165_wr_u32(b, 336, v / 10) in
   acc + 1 + (w + uv) * 0;
 
+/// Reverses one formatted digit byte into canonical left-to-right order.
 fn w21_79f165_fmt_u_rev_step(acc:int, k:int, b:int) -> int =
   let n = w21_79f165_rd_u32(b, 340) in
   let i = k in
@@ -93,6 +109,7 @@ fn w21_79f165_fmt_u_rev_step(acc:int, k:int, b:int) -> int =
   let w1 = buf_set_byte(b, 2048 + j, ci) in
   acc + (w0 + w1) * 0;
 
+/// Formats unsigned integer v as decimal ASCII in buffer b and returns digit count.
 fn w21_79f165_fmt_u(b:int, v:int) -> int =
   v == 0 ? (
     let w = buf_set_byte(b, 2048, 48) in
@@ -106,16 +123,19 @@ fn w21_79f165_fmt_u(b:int, v:int) -> int =
   );
 
 effect(write)
+/// Formats and writes unsigned integer v to file descriptor fd.
 fn w21_79f165_wr_u(fd:int, b:int, v:int) -> int =
   let n = w21_79f165_fmt_u(b, v) in
   sys_write(fd, b + 2048, n);
 
 effect(write, exit_group)
+/// Writes a short fatal error code marker and exits with non-zero status code.
 fn die_code(code:int) -> int =
   let a = sys_write(2, "GS_LAW_ERROR: parse or validation error\n", 40) in
   sys_exit(1 + (a + code) * 0);
 
 // Generic scanners on b+base
+/// Advances scanner state until the next newline byte or end of line buffer.
 fn w21_79f165_find_nl_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -124,6 +144,7 @@ fn w21_79f165_find_nl_step(acc:int, k:int, b:int) -> int =
   let endp = w21_79f165_rd_u32(b, 308) in
   (p < endp && buf_byte(b, base + p) != 10) ? (p + 1) : (1048576 + p);
 
+/// Advances scanner state until the target delimiter character is found.
 fn w21_79f165_find_char_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -133,6 +154,7 @@ fn w21_79f165_find_char_step(acc:int, k:int, b:int) -> int =
   let ch = w21_79f165_rd_u32(b, 312) in
   (p < endp && buf_byte(b, base + p) != ch) ? (p + 1) : (1048576 + p);
 
+/// Scans for the start of a line comment token outside literal context.
 fn find_comment_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -142,6 +164,7 @@ fn find_comment_step(acc:int, k:int, b:int) -> int =
   (p + 1 < endp && buf_byte(b, base + p) == 47 && buf_byte(b, base + p + 1) == 47) ? (1048576 + p) :
   p >= endp ? (1048576 + endp) : (p + 1);
 
+/// Advances start offset past leading horizontal whitespace.
 fn w21_79f165_trim_l_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -150,6 +173,7 @@ fn w21_79f165_trim_l_step(acc:int, k:int, b:int) -> int =
   let endp = w21_79f165_rd_u32(b, 308) in
   (p < endp && w29_law_extrac_is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
 
+/// Decrements end offset past trailing horizontal whitespace.
 fn w21_79f165_trim_r_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let e = acc % 1048576 in
@@ -158,6 +182,7 @@ fn w21_79f165_trim_r_step(acc:int, k:int, b:int) -> int =
   let startp = w21_79f165_rd_u32(b, 304) in
   (e > startp && w29_law_extrac_is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
 
+/// Advances scanner state across consecutive identifier characters.
 fn w21_79f165_scan_ident_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -167,6 +192,7 @@ fn w21_79f165_scan_ident_step(acc:int, k:int, b:int) -> int =
   (p < endp && w21_79f165_is_alnum(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
 
 // Find arrow "=>" in [s, e) at base
+/// Scans forward for the "->" return-type arrow delimiter in a signature line.
 fn w21_79f165_find_arrow_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -177,6 +203,7 @@ fn w21_79f165_find_arrow_step(acc:int, k:int, b:int) -> int =
   p >= endp ? (1048576 + endp) : (p + 1);
 
 // Lookups
+/// Compares the candidate law name against registered law table entry i.
 fn law_lookup_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let qoff = w21_79f165_rd_u32(b, 316) in
@@ -184,6 +211,7 @@ fn law_lookup_step(acc:int, i:int, b:int) -> int =
   let lb = 16384 + i * 64 in
   w21_79f165_eq_bb(b, qoff, qlen, w21_79f165_rd_u32(b, lb), w21_79f165_rd_u32(b, lb + 4)) == 1 ? i : acc;
 
+/// Returns existing law table ID for [off, len) or registers a new entry.
 fn law_get_or_add(b:int, off:int, len:int) -> int =
   let cnt = w21_79f165_rd_u32(b, 256) in
   let u0 = w21_79f165_wr_u32(b, 316, off) in
@@ -204,6 +232,7 @@ fn law_get_or_add(b:int, off:int, len:int) -> int =
   let w8 = w21_79f165_wr_u32(b, 256, cnt + 1 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0) in
   cnt + w8 * 0;
 
+/// Compares the candidate function name against registered signature entry i.
 fn fn_lookup_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let qoff = w21_79f165_rd_u32(b, 316) in
@@ -211,6 +240,7 @@ fn fn_lookup_step(acc:int, i:int, b:int) -> int =
   let fb = 32768 + i * 64 in
   w21_79f165_eq_bb(b, qoff, qlen, w21_79f165_rd_u32(b, fb), w21_79f165_rd_u32(b, fb + 4)) == 1 ? i : acc;
 
+/// Returns signature table index for function name [off, len), or -1 if absent.
 fn fn_lookup(b:int, off:int, len:int) -> int =
   let cnt = w21_79f165_rd_u32(b, 264) in
   let u0 = w21_79f165_wr_u32(b, 316, off) in
@@ -218,6 +248,7 @@ fn fn_lookup(b:int, off:int, len:int) -> int =
   iterate(fn_lookup_step, cnt + (u0 + u1) * 0, 0 - 1, b);
 
 // Parse fn signature stored in b+1024..1024+len
+/// Parses one parameter declaration inside a function signature list.
 fn parse_param_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -252,6 +283,7 @@ fn parse_param_step(acc:int, k:int, b:int) -> int =
   ) in
   (ce < endp ? (ce + 1) : endp) + r * 0;
 
+/// Parses and stores a function signature line into the extractor table.
 fn register_fn_sig(b:int, len:int) -> int =
   // expects "fn <name>(<params>)" at b+1024
   let u0 = w21_79f165_wr_u32(b, 296, 1024) in
@@ -285,33 +317,39 @@ fn register_fn_sig(b:int, len:int) -> int =
   ps0 < rp ? iterate(parse_param_step, 64, ps0, b) : 0;
 
 // Keyword prefix match helpers on b+base+pos
+/// Returns 1 if slice [off, len) equals the keyword "law".
 fn match_kw_law(b:int, off:int, len:int) -> int =
   (len >= 4 &&
    buf_byte(b, off) == 108 && buf_byte(b, off + 1) == 97 && buf_byte(b, off + 2) == 119 &&
    is_hws(buf_byte(b, off + 3)) == 1) ? 1 : 0;
 
+/// Returns 1 if slice [off, len) equals the keyword "fn".
 fn match_kw_fn(b:int, off:int, len:int) -> int =
   (len >= 3 &&
    buf_byte(b, off) == 102 && buf_byte(b, off + 1) == 110 &&
    is_hws(buf_byte(b, off + 2)) == 1) ? 1 : 0;
 
+/// Returns 1 if slice [off, len) equals the keyword "node".
 fn match_kw_node(b:int, off:int, len:int) -> int =
   (len >= 5 &&
    buf_byte(b, off) == 110 && buf_byte(b, off + 1) == 111 && buf_byte(b, off + 2) == 100 && buf_byte(b, off + 3) == 101 &&
    (buf_byte(b, off + 4) == 40 || is_hws(buf_byte(b, off + 4)) == 1)) ? 1 : 0;
 
+/// Returns 1 if slice [off, len) equals the keyword "effect".
 fn match_kw_effect(b:int, off:int, len:int) -> int =
   (len >= 7 &&
    buf_byte(b, off) == 101 && buf_byte(b, off + 1) == 102 && buf_byte(b, off + 2) == 102 &&
    buf_byte(b, off + 3) == 101 && buf_byte(b, off + 4) == 99 && buf_byte(b, off + 5) == 116 &&
    (buf_byte(b, off + 6) == 40 || is_hws(buf_byte(b, off + 6)) == 1)) ? 1 : 0;
 
+/// Returns 1 if slice [off, len) equals the keyword "import".
 fn match_kw_import(b:int, off:int, len:int) -> int =
   (len >= 7 &&
    buf_byte(b, off) == 105 && buf_byte(b, off + 1) == 109 && buf_byte(b, off + 2) == 112 &&
    buf_byte(b, off + 3) == 111 && buf_byte(b, off + 4) == 114 && buf_byte(b, off + 5) == 116 &&
    is_hws(buf_byte(b, off + 6)) == 1) ? 1 : 0;
 
+/// Returns 1 if slice [off, len) matches a 5-character keyword followed by colon.
 fn match_kw5_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
   (len >= 6 &&
    buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
@@ -322,6 +360,7 @@ fn match_kw5_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:i
     (sp < len - 5 && buf_byte(b, off + 5 + sp) == 58) ? (5 + sp + 1) : 0
   ) : 0;
 
+/// Returns 1 if slice [off, len) matches a 4-character keyword followed by colon.
 fn match_kw4_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (len >= 5 &&
    buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
@@ -332,6 +371,7 @@ fn match_kw4_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> i
     (sp < len - 4 && buf_byte(b, off + 4 + sp) == 58) ? (4 + sp + 1) : 0
   ) : 0;
 
+/// Returns 1 if slice [off, len) matches a 6-character keyword followed by colon.
 fn match_kw6_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   (len >= 7 &&
    buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
@@ -342,6 +382,7 @@ fn match_kw6_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:i
     (sp < len - 6 && buf_byte(b, off + 6 + sp) == 58) ? (6 + sp + 1) : 0
   ) : 0;
 
+/// Returns 1 if slice [off, len) matches a 7-character keyword followed by colon.
 fn match_kw7_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   (len >= 8 &&
    buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
@@ -354,6 +395,7 @@ fn match_kw7_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:i
   ) : 0;
 
 // Strip leading node(...) / effect(...) prefix from line [s0, s1) in src_buf @ 147456
+/// Skips leading annotation attributes on source slice [s0, s1) and returns new start.
 fn strip_attr_prefix(b:int, s0:int, s1:int) -> int =
   let len = s1 - s0 in
   let p1 = match_kw_node(b, 147456 + s0, len) == 1 ? (
@@ -374,6 +416,7 @@ fn strip_attr_prefix(b:int, s0:int, s1:int) -> int =
 
 // Parse one line of source file in src_buf @ 147456 (len in b[272])
 effect(write, exit_group)
+/// Parses one source line to collect function signatures, imports, effects, and laws.
 fn parse_src_line_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -474,6 +517,7 @@ fn parse_src_line_step(acc:int, k:int, b:int) -> int =
 
 // Emit stripped file contents (skipping import lines) to harness fd (b[344])
 effect(write)
+/// Emits retained source lines for the extracted law-check module.
 fn emit_src_lines_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -497,6 +541,7 @@ fn emit_src_lines_step(acc:int, k:int, b:int) -> int =
 
 // Parse clauses in law body @ 1048576 + lid*16384 (len in law_tbl+12)
 effect(write, exit_group)
+/// Parses one clause inside a law declaration block into structured witness fields.
 fn parse_law_clause_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -581,6 +626,7 @@ fn parse_law_clause_step(acc:int, k:int, b:int) -> int =
   (se < blen ? (se + 1) : blen) + r * 0;
 
 effect(write, exit_group)
+/// Iterates over registered law entries and parses each law body.
 fn parse_all_laws_step(acc:int, i:int, b:int) -> int =
   let u = w21_79f165_wr_u32(b, 332, i) in
   let r = iterate(parse_law_clause_step, 256 + u * 0, 0, b) in
@@ -593,12 +639,14 @@ fn parse_all_laws_step(acc:int, i:int, b:int) -> int =
   w21_79f165_wr_u32(b, lb + 52, fid);
 
 // Count comma-separated witness args at (ioff, ilen)
+/// Counts comma-separated arguments inside a law witness call expression.
 fn count_args_step(acc:int, k:int, b:int) -> int =
   let ioff = w21_79f165_rd_u32(b, 296) in
   buf_byte(b, ioff + k) == 44 ? (acc + 1) : acc;
 
 // Emit `let <pname> = (<arg>) in ` for each witness arg
 effect(write)
+/// Emits one generated let-binding for a witness function argument.
 fn emit_arg_let_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -629,6 +677,7 @@ fn emit_arg_let_step(acc:int, k:int, b:int) -> int =
   nxt + (w0 + w1 + w2 + w3 + w4 + ua) * 0;
 
 effect(write)
+/// Emits argument identifier ai in a generated witness call expression.
 fn emit_call_args_step(acc:int, ai:int, b:int) -> int =
   let hfd = w21_79f165_rd_u32(b, 344) in
   let pstart = w21_79f165_rd_u32(b, 360) in
@@ -638,6 +687,7 @@ fn emit_call_args_step(acc:int, ai:int, b:int) -> int =
   acc + wsep + sys_write(hfd, b + pno, pnl);
 
 effect(write, exit_group)
+/// Emits a standalone witness verification function for law entry wi.
 fn emit_witness_fn_step(acc:int, wi:int, b:int) -> int =
   let hfd = w21_79f165_rd_u32(b, 344) in
   let mfd = w21_79f165_rd_u32(b, 348) in
@@ -714,6 +764,7 @@ fn emit_witness_fn_step(acc:int, wi:int, b:int) -> int =
   acc + (a0+a1+a2+a3+a4+a5+a6+a7+c0+c1+c2+c3+c4+c5+c6+c7+c8+c9+c10+c11+c12+c13+c14+c15+c16+m0+m1+m2+m3+m4+m5+m6+m7+m8+m9+m10+m11) * 0;
 
 effect(write)
+/// Emits the call invocation for witness function wi inside generated main.
 fn emit_runner_step(acc:int, wi:int, b:int) -> int =
   let hfd = w21_79f165_rd_u32(b, 344) in
   let tw = w21_79f165_rd_u32(b, 260) in
@@ -758,6 +809,7 @@ fn emit_runner_step(acc:int, wi:int, b:int) -> int =
 
 // Pass 1: parse each input file
 effect(openat, read, write, close, exit_group)
+/// Parses input source file path argument idx into the extractor state table.
 fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
@@ -776,6 +828,7 @@ fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
 
 // Pass 2: emit stripped lines of each input file to harness_out
 effect(openat, read, write, close, exit_group)
+/// Emits source content loaded from input file argument idx.
 fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
@@ -799,6 +852,7 @@ fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
 //   3014656..3015679 : slicer state
 // =====================================================================
 
+/// Writes a little-endian 32-bit unsigned integer into slicer buffer b at off.
 fn sl_wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -806,20 +860,24 @@ fn sl_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
+/// Writes a signed 64-bit integer into slicer buffer b at offset off.
 fn sl_wr_i64(b:int, off:int, v:int) -> int =
   let w0 = sl_wr_u32(b, off, v & 4294967295) in
   let w1 = sl_wr_u32(b, off + 4, (v >> 32) & 4294967295) in
   w0 + w1;
 
+/// Reads a signed 64-bit integer from slicer buffer b at offset off.
 fn sl_rd_i64(b:int, off:int) -> int =
   let lo = w21_79f165_rd_u32(b, off) in
   let hi = w21_79f165_rd_u32(b, off + 4) in
   lo + (hi << 32);
 
+/// Returns 1 if byte c is an ASCII decimal digit.
 fn sl_is_digit(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : 0;
 
 // Emit non-import line from b+147456 into src_all (b+2097152)
+/// Appends one source line into the slicer line buffer during file loading.
 fn sl_append_line_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -844,6 +902,7 @@ fn sl_append_line_step(acc:int, k:int, b:int) -> int =
   (le < sz ? (le + 1) : sz) + r * 0;
 
 effect(openat, read, write, close, exit_group)
+/// Loads input source file idx into the slicer memory arena.
 fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
@@ -857,6 +916,7 @@ fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
   sz > 0 ? iterate(sl_append_line_step, 16384 + u0 * 0, 0, b) : acc;
 
 // Scan to matching ';' outside strings/comments starting at p in src_all
+/// Scans forward for a semicolon statement terminator in slicer input.
 fn sl_find_semi_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -866,6 +926,7 @@ fn sl_find_semi_step(acc:int, k:int, b:int) -> int =
   buf_byte(b, 2097152 + p) == 59 ? (1048576 + p) : (p + 1);
 
 // Find '=' after ')' at depth 0 starting at p in src_all
+/// Scans forward for an equals sign delimiter in slicer input.
 fn sl_find_eq_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -875,6 +936,7 @@ fn sl_find_eq_step(acc:int, k:int, b:int) -> int =
   buf_byte(b, 2097152 + p) == 61 ? (1048576 + p) : (p + 1);
 
 // Skip horizontal/any whitespace in src_all starting at p (bounded by endp in 3014672)
+/// Advances slicer cursor past one whitespace byte if present.
 fn sl_skip_ws_src_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -882,11 +944,13 @@ fn sl_skip_ws_src_step(acc:int, k:int, b:int) -> int =
   let endp = w21_79f165_rd_u32(b, 3014672) in
   (p < endp && w29_law_extrac_is_ws(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
 
+/// Skips whitespace bytes in slicer range [p, endp) and returns updated cursor.
 fn sl_skip_ws_src(b:int, p:int, endp:int) -> int =
   let u0 = sl_wr_u32(b, 3014672, endp) in
   (iterate(sl_skip_ws_src_step, 256 + u0 * 0, p, b)) % 1048576;
 
 // Scan identifier in src_all
+/// Advances slicer cursor across one identifier byte if valid.
 fn sl_scan_id_src_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -894,11 +958,13 @@ fn sl_scan_id_src_step(acc:int, k:int, b:int) -> int =
   let endp = w21_79f165_rd_u32(b, 3014672) in
   (p < endp && w21_79f165_is_alnum(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
 
+/// Scans an identifier in slicer range [p, endp) and returns its end offset.
 fn sl_scan_id_src(b:int, p:int, endp:int) -> int =
   let u0 = sl_wr_u32(b, 3014672, endp) in
   (iterate(sl_scan_id_src_step, 256 + u0 * 0, p, b)) % 1048576;
 
 // Index all top-level `fn <name>(<p0>...) ... = ...;` entries in src_all
+/// Indexes one function declaration line into the slicer function table.
 fn sl_index_fn_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -944,6 +1010,7 @@ fn sl_index_fn_step(acc:int, k:int, b:int) -> int =
   );
 
 // Lookup sfn index by name at absolute offset qoff, len qlen
+/// Compares query function name against slicer table entry i.
 fn sl_find_sfn_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let qoff = w21_79f165_rd_u32(b, 3014744) in
@@ -955,6 +1022,7 @@ fn sl_find_sfn_step(acc:int, i:int, b:int) -> int =
   buf_byte(b, qoff) != buf_byte(b, 2097152 + noff) ? acc :
   w21_79f165_eq_bb(b, qoff, qlen, 2097152 + noff, nlen) == 1 ? i : acc;
 
+/// Returns slicer table index for function name [qoff, qlen), or -1 if absent.
 fn sl_find_sfn(b:int, qoff:int, qlen:int) -> int =
   let fcnt = w21_79f165_rd_u32(b, 3014664) in
   let u0 = sl_wr_u32(b, 3014744, qoff) in
@@ -962,6 +1030,7 @@ fn sl_find_sfn(b:int, qoff:int, qlen:int) -> int =
   iterate(sl_find_sfn_step, fcnt + (u0 + u1) * 0, 0 - 1, b);
 
 // Parse signed integer at b + base + [p, endp), storing result in 3014700, next_p in 3014708, ok in 3014696
+/// Accumulates one decimal digit into the signed integer parser state.
 fn sl_parse_int_digits_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -975,6 +1044,7 @@ fn sl_parse_int_digits_step(acc:int, k:int, b:int) -> int =
   let u = sl_wr_i64(b, 3014700, cur * 10 + (ch - 48)) in
   (p + 1) + u * 0;
 
+/// Parses a signed decimal integer in slicer range [p0, endp).
 fn sl_parse_sint(b:int, base:int, p0:int, endp:int) -> int =
   let u0 = sl_wr_u32(b, 3014716, base) in
   let u1 = sl_wr_u32(b, 3014672, endp) in
@@ -992,6 +1062,7 @@ fn sl_parse_sint(b:int, base:int, p0:int, endp:int) -> int =
   );
 
 // Seed witness value sets for law.binds functions
+/// Records witness integer value v into function sid value set.
 fn sl_add_wval(b:int, sid:int, v:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = w21_79f165_rd_u32(b, eb + 44) in
@@ -1001,6 +1072,7 @@ fn sl_add_wval(b:int, sid:int, v:int) -> int =
   let w2 = sl_wr_u32(b, eb + 40, 1) in
   (w0 + w1 + w2) * 0 + 1;
 
+/// Seeds initial slicer witness value set from parsed law witness wi.
 fn sl_seed_witness_step(acc:int, wi:int, b:int) -> int =
   let wb = 98304 + wi * 48 in
   let lid = w21_79f165_rd_u32(b, wb + 0) in
@@ -1023,12 +1095,14 @@ fn sl_seed_witness_step(acc:int, wi:int, b:int) -> int =
   sl_add_wval(b, sid, v) * 0 + acc + wm * 0;
 
 // Check if integer v is in sfn[sid]'s witness set
+/// Checks whether witness value entry i matches target value v.
 fn sl_in_wset_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   let sid = w21_79f165_rd_u32(b, 3014676) in
   let v = sl_rd_i64(b, 3014700) in
   sl_rd_i64(b, 2949120 + sid * 128 + i * 8) == v ? 1 : 0;
 
+/// Returns 1 if value v is present in the witness set for function sid.
 fn sl_in_wset(b:int, sid:int, v:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = w21_79f165_rd_u32(b, eb + 44) in
@@ -1037,6 +1111,7 @@ fn sl_in_wset(b:int, sid:int, v:int) -> int =
   iterate(sl_in_wset_step, wc + (u0 + u1) * 0, 0, b);
 
 // Check if ANY w in sfn[sid]'s witness set satisfies lo <= w <= hi
+/// Checks whether witness value entry i lies inside range [lo, hi].
 fn sl_range_hit_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   let sid = w21_79f165_rd_u32(b, 3014676) in
@@ -1045,6 +1120,7 @@ fn sl_range_hit_step(acc:int, i:int, b:int) -> int =
   let w = sl_rd_i64(b, 2949120 + sid * 128 + i * 8) in
   (w >= lo && w <= hi) ? 1 : 0;
 
+/// Returns 1 if any witness value of function sid falls in range [lo, hi].
 fn sl_range_hit(b:int, sid:int, lo:int, hi:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = w21_79f165_rd_u32(b, eb + 44) in
@@ -1055,6 +1131,7 @@ fn sl_range_hit(b:int, sid:int, lo:int, hi:int) -> int =
 
 // Find matching ':' at ternary/paren depth 0 after '?' in src_all[p..endp)
 // acc encodes: (done << 30) | (tdepth << 20) | p   — Wait: use state slots for clarity!
+/// Scans forward for a branch colon separator in slicer expression range.
 fn sl_find_colon_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -1071,6 +1148,7 @@ fn sl_find_colon_step(acc:int, k:int, b:int) -> int =
     td == 0 ? (1048576 + p) : (sl_wr_u32(b, 3014732, td - 1) * 0 + (p + 1))
   ) : (p + 1);
 
+/// Returns offset of top-level colon separator in [p, endp), or -1 if absent.
 fn sl_find_colon(b:int, p:int, endp:int) -> int =
   let u0 = sl_wr_u32(b, 3014672, endp) in
   let u1 = sl_wr_u32(b, 3014728, 0) in
@@ -1080,6 +1158,7 @@ fn sl_find_colon(b:int, p:int, endp:int) -> int =
 // Try match dead guard at src_all[p..endp) for sfn[sid]:
 //   <p0> == <K> ?  OR  <p0> >= <LO> && <p0> <= <HI> ?
 // Returns new position after ':' if dead, else 0.
+/// Attempts to eliminate a statically unreachable guard branch for function sid.
 fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
   let eb = 2883584 + sid * 48 in
   let p0o = w21_79f165_rd_u32(b, eb + 20) in
@@ -1126,6 +1205,7 @@ fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
   ) : 0;
 
 // Emit byte into out_all
+/// Appends one byte ch to the slicer output buffer in b.
 fn sl_emit_b(b:int, ch:int) -> int =
   let op = w21_79f165_rd_u32(b, 3014660) in
   op >= 262140 ? 0 :
@@ -1133,6 +1213,7 @@ fn sl_emit_b(b:int, ch:int) -> int =
   sl_wr_u32(b, 3014660, op + 1 + w0 * 0);
 
 // Prune a single filtered fn body in src_all[p..endp) into out_all
+/// Evaluates and prunes unreachable guard branches in one statement step.
 fn sl_prune_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -1157,12 +1238,14 @@ fn sl_prune_step(acc:int, k:int, b:int) -> int =
   );
 
 // Propagate witness set from marked/filtered caller sfn[sid] to callee called as callee(p0, ...)
+/// Copies one witness value entry from caller to callee during propagation.
 fn sl_copy_wset_step(acc:int, i:int, b:int) -> int =
   let src_id = w21_79f165_rd_u32(b, 3014676) in
   let dst_id = w21_79f165_rd_u32(b, 3014720) in
   let v = sl_rd_i64(b, 2949120 + src_id * 128 + i * 8) in
   sl_wr_i64(b, 2949120 + dst_id * 128 + i * 8, v);
 
+/// Scans one token inside a function body for witness value propagation.
 fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -1194,6 +1277,7 @@ fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
     id_e + (cp + w0 + w1) * 0
   ) : id_e;
 
+/// Propagates witness sets across call edges inside function i.
 fn sl_prop_fn_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
   let st = w21_79f165_rd_u32(b, eb + 40) in
@@ -1206,11 +1290,13 @@ fn sl_prop_fn_step(acc:int, i:int, b:int) -> int =
   let r = iterate(sl_prop_scan_step, 32768 + (u0 + u1) * 0, bs, b) in
   acc + r * 0;
 
+/// Runs one fixed-point witness propagation pass over all indexed functions.
 fn sl_prop_pass_step(acc:int, pass:int, b:int) -> int =
   let fcnt = w21_79f165_rd_u32(b, 3014664) in
   iterate(sl_prop_fn_step, fcnt, acc, b);
 
 // Prune all sfn bodies into out_all
+/// Runs dead-guard pruning across all indexed functions in slicer table.
 fn sl_prune_all_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
   let bs = w21_79f165_rd_u32(b, eb + 12) in
@@ -1232,6 +1318,7 @@ fn sl_prune_all_step(acc:int, i:int, b:int) -> int =
   acc + (w0 + w1) * 0;
 
 // Mark callees found in out_all[p..endp) for marked sfn
+/// Scans a marked function body to mark reachable callees.
 fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -1250,6 +1337,7 @@ fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
   ) in
   id_e + mk * 0;
 
+/// Propagates reachability marks from function i to its callees.
 fn sl_mark_fn_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
   w21_79f165_rd_u32(b, eb + 36) != 1 ? acc :
@@ -1260,6 +1348,7 @@ fn sl_mark_fn_step(acc:int, i:int, b:int) -> int =
   let r = iterate(sl_mark_scan_step, 65536 + u0 * 0, os, b) in
   acc + r * 0;
 
+/// Runs one transitive reachability marking pass over indexed functions.
 fn sl_mark_pass_step(acc:int, pass:int, b:int) -> int =
   (pass > 0 && w21_79f165_rd_u32(b, 3014724) == 0) ? acc :
   let u0 = sl_wr_u32(b, 3014724, 0) in
@@ -1268,6 +1357,7 @@ fn sl_mark_pass_step(acc:int, pass:int, b:int) -> int =
 
 // Emit non-fn gaps and marked (pruned) fn blocks to harness fd (b[344])
 effect(write)
+/// Emits diagnostic gap markers and retained reachable function definitions.
 fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
   let hfd = w21_79f165_rd_u32(b, 344) in
   let eb = 2883584 + i * 48 in
@@ -1287,6 +1377,7 @@ fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
   fe + (gap + fnw) * 0;
 
 effect(openat, read, write, close, exit_group)
+/// Runs witness seeding, propagation, pruning, reachability marking, and output emission.
 fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
   let u0 = sl_wr_u32(b, 3014656, 0) in
   let u1 = sl_wr_u32(b, 3014660, 0) in
@@ -1309,6 +1400,7 @@ fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
   );
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Parses input files, extracts law witnesses, and runs the witness slicer pipeline.
 fn run_extract(ac:int, b:int) -> int =
   let nfiles = ac - 4 in
   let p1 = iterate(parse_file_arg_step, nfiles, 0, b) in
@@ -1343,6 +1435,7 @@ fn run_extract(ac:int, b:int) -> int =
   );
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entrypoint dispatching law extraction and witness slicing over CLI file arguments.
 fn main(x:int) -> int =
   let ac = cli_argc() in
   ac < 5 ? sys_exit(2) :

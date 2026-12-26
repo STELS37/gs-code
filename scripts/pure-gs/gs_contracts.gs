@@ -3,6 +3,7 @@ import "std/slice.gs"
 // Pure-GS zero-libc replacement for scripts/gs-contracts.sh
 // Usage: gs_contracts.elf [--self-test | <repo-root>]
 
+/// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 fn w22_gs_contracts_7aea38_wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -10,21 +11,26 @@ fn w22_gs_contracts_7aea38_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
+/// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
 fn w22_gs_contracts_7aea38_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Writes a little-endian 64-bit unsigned integer into buffer b at offset off.
 fn w22_gs_contracts_7aea38_wr_u64(b:int, off:int, v:int) -> int =
   w22_gs_contracts_7aea38_wr_u32(b, off, v & 4294967295) + w22_gs_contracts_7aea38_wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
+/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn w22_gs_contracts_7aea38_rd_u64(b:int, off:int) -> int =
   w22_gs_contracts_7aea38_rd_u32(b, off) + (w22_gs_contracts_7aea38_rd_u32(b, off + 4) << 32);
 
 
 
+/// Copies one byte from source pointer into buffer b while stopping at NUL or max_len.
 fn w22_gs_contracts_7aea38_copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, w22_gs_contracts_7aea38_rd_u32(b, 0) + i, buf_byte(w22_gs_contracts_7aea38_rd_u64(b, 24), i)) + acc * 0;
 
 effect(mmap)
+/// Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len.
 fn w22_gs_contracts_7aea38_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
@@ -34,16 +40,19 @@ fn w22_gs_contracts_7aea38_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
+/// Compares one byte pair across two buffer slices and clears match state on mismatch.
 fn w22_gs_contracts_7aea38_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   buf_byte(b, w22_gs_contracts_7aea38_rd_u32(b, 0) + i) == buf_byte(b, w22_gs_contracts_7aea38_rd_u32(b, 4) + i) ? 1 : 0;
 
+/// Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
 fn w22_gs_contracts_7aea38_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
   let u0 = w22_gs_contracts_7aea38_wr_u32(b, 0, o1) in
   let u1 = w22_gs_contracts_7aea38_wr_u32(b, 4, o2) in
   iterate(w22_gs_contracts_7aea38_eq_step, len + (u0 + u1) * 0, 1, b);
 
+/// Checks whether the needle slice matches the haystack slice at position pos.
 fn w22_gs_contracts_7aea38_contains_step(acc:int, pos:int, b:int) -> int =
   acc == 1 ? 1 :
   let h_off = w22_gs_contracts_7aea38_rd_u32(b, 8) in
@@ -51,6 +60,7 @@ fn w22_gs_contracts_7aea38_contains_step(acc:int, pos:int, b:int) -> int =
   let n_len = w22_gs_contracts_7aea38_rd_u32(b, 16) in
   w22_gs_contracts_7aea38_buf_eq_at(b, h_off + pos, n_off, n_len) == 1 ? 1 : 0;
 
+/// Returns 1 if buffer slice [h_off, h_len) contains substring [n_off, n_len).
 fn buf_has(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int =
   (n_len <= 0 || h_len < n_len) ? 0 : (
     let u0 = w22_gs_contracts_7aea38_wr_u32(b, 8, h_off) in
@@ -59,42 +69,54 @@ fn buf_has(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int =
     iterate(w22_gs_contracts_7aea38_contains_step, (h_len - n_len + 1) + (u0 + u1 + u2) * 0, 0, b)
   );
 
+/// Checks whether slice [h_off, h_len) matches [n_off, n_len) ignoring trailing newline.
 fn buf_eq_trim(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int =
   let hl = (h_len > 0 && buf_byte(b, h_off + h_len - 1) == 10) ? (h_len - 1) : h_len in
   hl == n_len ? w22_gs_contracts_7aea38_buf_eq_at(b, h_off, n_off, n_len) : 0;
 
+/// Returns 1 if byte c is a lowercase hexadecimal ASCII digit.
 fn w22_gs_contracts_7aea38_is_hex_ch(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : (c >= 97 && c <= 102) ? 1 : 0;
 
+/// Validates one byte in a 64-character hexadecimal digest sequence.
 fn w22_gs_contracts_7aea38_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 : w22_gs_contracts_7aea38_is_hex_ch(buf_byte(b, w22_gs_contracts_7aea38_rd_u32(b, 0) + i));
 
+/// Returns 1 if 64 bytes starting at offset off in buffer b are lowercase hex.
 fn w22_gs_contracts_7aea38_is_hex64(b:int, off:int) -> int =
   let u0 = w22_gs_contracts_7aea38_wr_u32(b, 0, off) in
   iterate(w22_gs_contracts_7aea38_hex64_step, 64 + u0 * 0, 1, b);
 
+/// Clears one byte inside the child stdin staging region of buffer b.
 fn zero_in_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, 256 + i, 0) + acc * 0;
 
+/// Zero-fills the first n bytes of the child stdin staging region in buffer b.
 fn zero_in(b:int, n:int) -> int =
   iterate(zero_in_step, n, 0, b);
 
+/// Writes a 64-bit expected result word at index idx in the contract scratch table.
 fn w22_gs_contracts_7aea38_set_i64_w(b:int, idx:int, v:int) -> int =
   w22_gs_contracts_7aea38_wr_u64(b, 256 + idx * 8, v);
 
+/// Populates expected 64-bit output words 0 through 3 in buffer b.
 fn w22_gs_contracts_7aea38_p03(b:int, w0:int, w1:int, w2:int, w3:int) -> int =
   w22_gs_contracts_7aea38_set_i64_w(b, 0, w0) + w22_gs_contracts_7aea38_set_i64_w(b, 1, w1) + w22_gs_contracts_7aea38_set_i64_w(b, 2, w2) + w22_gs_contracts_7aea38_set_i64_w(b, 3, w3);
 
+/// Populates expected 64-bit output words 4 through 7 in buffer b.
 fn w22_gs_contracts_7aea38_p47(b:int, w4:int, w5:int, w6:int, w7:int) -> int =
   w22_gs_contracts_7aea38_set_i64_w(b, 4, w4) + w22_gs_contracts_7aea38_set_i64_w(b, 5, w5) + w22_gs_contracts_7aea38_set_i64_w(b, 6, w6) + w22_gs_contracts_7aea38_set_i64_w(b, 7, w7);
 
+/// Populates expected 64-bit output words 8 through 11 in buffer b.
 fn w22_gs_contracts_7aea38_p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
   w22_gs_contracts_7aea38_set_i64_w(b, 8, w8) + w22_gs_contracts_7aea38_set_i64_w(b, 9, w9) + w22_gs_contracts_7aea38_set_i64_w(b, 10, w10) + w22_gs_contracts_7aea38_set_i64_w(b, 11, w11);
 
+/// Populates expected 64-bit output words 12 through 15 in buffer b.
 fn w22_gs_contracts_7aea38_pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
   w22_gs_contracts_7aea38_set_i64_w(b, 12, w12) + w22_gs_contracts_7aea38_set_i64_w(b, 13, w13) + w22_gs_contracts_7aea38_set_i64_w(b, 14, w14) + w22_gs_contracts_7aea38_set_i64_w(b, 15, w15);
 
 effect(read, mmap)
+/// Reads one chunk from the child stdout pipe into buffer b until EOF or capacity.
 fn w22_gs_contracts_7aea38_read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let total = acc % 65536 in
@@ -105,10 +127,12 @@ fn w22_gs_contracts_7aea38_read_all_step(acc:int, k:int, b:int) -> int =
   );
 
 effect(read)
+/// Drains the child stdout pipe into buffer b and returns total bytes read.
 fn w22_gs_contracts_7aea38_read_all_pipe(b:int) -> int =
   (iterate(w22_gs_contracts_7aea38_read_all_step, 4096, 0, b)) % 65536;
 
 effect(proc, read, write, close, exit_group, mmap)
+/// Spawns a contract target binary via vfork/execve with piped stdin and captures stdout and exit code.
 fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
   let p_in = sys_pipe2(b + 64, 0) in
   let p_out = sys_pipe2(b + 72, 0) in
@@ -152,25 +176,31 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
     )
   );
 
+/// Sets child argv array to contain only the executable path at exe_off.
 fn w22_gs_contracts_7aea38_set_argv0(b:int, exe_off:int) -> int =
   w22_gs_contracts_7aea38_wr_u64(b, 160, b + exe_off) + w22_gs_contracts_7aea38_wr_u64(b, 168, 0);
 
+/// Sets child argv array to executable path and one argument offset.
 fn w22_gs_contracts_7aea38_set_argv1(b:int, exe_off:int, a1_off:int) -> int =
   w22_gs_contracts_7aea38_wr_u64(b, 160, b + exe_off) + w22_gs_contracts_7aea38_wr_u64(b, 168, b + a1_off) + w22_gs_contracts_7aea38_wr_u64(b, 176, 0);
 
+/// Sets child argv array to executable path and two argument offsets.
 fn set_argv2(b:int, exe_off:int, a1_off:int, a2_off:int) -> int =
   w22_gs_contracts_7aea38_wr_u64(b, 160, b + exe_off) + w22_gs_contracts_7aea38_wr_u64(b, 168, b + a1_off) + w22_gs_contracts_7aea38_wr_u64(b, 176, b + a2_off) + w22_gs_contracts_7aea38_wr_u64(b, 184, 0);
 
 effect(mmap)
+/// Copies the repository root prefix of length rlen to dst_off in buffer b.
 fn w22_gs_contracts_7aea38_prep_root(b:int, rlen:int, dst_off:int) -> int =
   bslice_copy_n(b, dst_off, b, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
 
 effect(openat, close)
+/// Returns 1 if the NUL-terminated path p exists and can be opened read-only.
 fn w22_gs_contracts_7aea38_file_exists(p:int) -> int =
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd >= 0 ? (1 + sys_close(fd) * 0) : 0;
 
 effect(read, mmap)
+/// Reads one chunk from an open descriptor to accumulate total file byte length.
 fn fsz_step(acc:int, i:int, b:int) -> int =
   w22_gs_contracts_7aea38_rd_u32(b, 116) == 1 ? acc : (
     let fd = w22_gs_contracts_7aea38_rd_u32(b, 108) in
@@ -179,6 +209,7 @@ fn fsz_step(acc:int, i:int, b:int) -> int =
   );
 
 effect(openat, read, close, mmap)
+/// Returns byte size of file at path p by streaming reads through buffer b, or negative on error.
 fn file_size_path(p:int, b:int) -> int =
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 0 : (
@@ -189,6 +220,7 @@ fn file_size_path(p:int, b:int) -> int =
     sz + cl * 0
   );
 
+/// Writes the SHA256SUMS manifest relative path into buffer b at offset o.
 fn p_sums(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 843139155) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1431516725) in
@@ -198,6 +230,7 @@ fn p_sums(b:int, o:int) -> int =
   let w5 = buf_set_byte(b, o + 20, 0) in
   20 + (w0 + w1 + w2 + w3 + w4 + w5) * 0;
 
+/// Writes the gate 1 JSON stream binary path into buffer b at offset o.
 fn p_g1(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -217,6 +250,7 @@ fn p_g1(b:int, o:int) -> int =
   let w15 = w22_gs_contracts_7aea38_wr_u32(b, o + 60, 6712421) in
   63 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15) * 0;
 
+/// Writes the gate 2 formula wire binary path into buffer b at offset o.
 fn p_g2(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -238,6 +272,7 @@ fn p_g2(b:int, o:int) -> int =
   let w17 = buf_set_byte(b, o + 62, 0) in
   62 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17) * 0;
 
+/// Writes the gate 3 HTTP/1 wire binary path into buffer b at offset o.
 fn p_g3(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -259,6 +294,7 @@ fn p_g3(b:int, o:int) -> int =
   let w17 = buf_set_byte(b, o + 62, 0) in
   62 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17) * 0;
 
+/// Writes the gate 4 extra suite binary path into buffer b at offset o.
 fn p_g4(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -279,6 +315,7 @@ fn p_g4(b:int, o:int) -> int =
   let w16 = w22_gs_contracts_7aea38_wr_u32(b, o + 64, 6712421) in
   67 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16) * 0;
 
+/// Writes the gate 4 companion binary path into buffer b at offset o.
 fn p_g4d(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -293,6 +330,7 @@ fn p_g4d(b:int, o:int) -> int =
   let w10 = buf_set_byte(b, o + 34, 0) in
   34 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) * 0;
 
+/// Writes the gate 5 subsystems binary path into buffer b at offset o.
 fn p_g5(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -317,6 +355,7 @@ fn p_g5(b:int, o:int) -> int =
   let w20 = buf_set_byte(b, o + 77, 0) in
   77 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20) * 0;
 
+/// Writes the gate 6 DNS binary path into buffer b at offset o.
 fn p_g6(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -337,6 +376,7 @@ fn p_g6(b:int, o:int) -> int =
   let w16 = buf_set_byte(b, o + 61, 0) in
   61 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16) * 0;
 
+/// Writes the gate 7 storage binary path into buffer b at offset o.
 fn p_g7(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -359,6 +399,7 @@ fn p_g7(b:int, o:int) -> int =
   let w18 = buf_set_byte(b, o + 69, 0) in
   69 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18) * 0;
 
+/// Writes the gate 8 HTTP/IPv6/WS binary path into buffer b at offset o.
 fn p_g8(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -381,6 +422,7 @@ fn p_g8(b:int, o:int) -> int =
   let w18 = buf_set_byte(b, o + 72, 0) in
   72 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18) * 0;
 
+/// Writes the gate 9 verify suite binary path into buffer b at offset o.
 fn p_g9(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -403,6 +445,7 @@ fn p_g9(b:int, o:int) -> int =
   let w18 = w22_gs_contracts_7aea38_wr_u32(b, o + 72, 6712421) in
   75 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18) * 0;
 
+/// Writes the gate 10 crypto binary path into buffer b at offset o.
 fn p_g10(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702129257) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952543335) in
@@ -423,6 +466,7 @@ fn p_g10(b:int, o:int) -> int =
   let w16 = w22_gs_contracts_7aea38_wr_u32(b, o + 64, 6712421) in
   67 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16) * 0;
 
+/// Writes the stage S1 source-inventory-builder path into buffer b at offset o.
 fn p_s1(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1718379891) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1953722216) in
@@ -444,6 +488,7 @@ fn p_s1(b:int, o:int) -> int =
   let w17 = buf_set_byte(b, o + 62, 0) in
   62 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17) * 0;
 
+/// Writes the stage S2 AST/check compiler path into buffer b at offset o.
 fn p_s2(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1718379891) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1953722216) in
@@ -463,6 +508,7 @@ fn p_s2(b:int, o:int) -> int =
   let w15 = w22_gs_contracts_7aea38_wr_u32(b, o + 60, 6712421) in
   63 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15) * 0;
 
+/// Writes the stage S3 lowering compiler path into buffer b at offset o.
 fn p_s3(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1718379891) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1953722216) in
@@ -482,6 +528,7 @@ fn p_s3(b:int, o:int) -> int =
   let w15 = buf_set_byte(b, o + 54, 0) in
   54 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15) * 0;
 
+/// Writes the stage S4 codegen compiler path into buffer b at offset o.
 fn p_s4(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1718379891) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1953722216) in
@@ -499,6 +546,7 @@ fn p_s4(b:int, o:int) -> int =
   let w13 = buf_set_byte(b, o + 52, 0) in
   52 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) * 0;
 
+/// Writes the stage S5 ELF linker path into buffer b at offset o.
 fn p_s5(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1718379891) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1953722216) in
@@ -516,12 +564,14 @@ fn p_s5(b:int, o:int) -> int =
   let w13 = w22_gs_contracts_7aea38_wr_u32(b, o + 52, 6712421) in
   55 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) * 0;
 
+/// Writes the --selftest CLI flag string into buffer b at offset o.
 fn w22_gs_contracts_7aea38_a_st_flag(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702047021) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1949132396) in
   let w2 = w22_gs_contracts_7aea38_wr_u32(b, o + 8, 7631717) in
   11 + (w0 + w1 + w2) * 0;
 
+/// Writes the selftest subcommand argument into buffer b at offset o.
 fn a_selftest(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702047021) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1702127212) in
@@ -530,12 +580,14 @@ fn a_selftest(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 10, 0) in
   10 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the ndjson mode argument into buffer b at offset o.
 fn a_ndjson(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1684942125) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1852797802) in
   let w2 = buf_set_byte(b, o + 8, 0) in
   8 + (w0 + w1 + w2) * 0;
 
+/// Writes the verify-all mode argument into buffer b at offset o.
 fn a_verall(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1702243629) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 2036754802) in
@@ -543,12 +595,14 @@ fn a_verall(b:int, o:int) -> int =
   let w3 = buf_set_byte(b, o + 12, 0) in
   12 + (w0 + w1 + w2 + w3) * 0;
 
+/// Writes the parse-http1 mode argument into buffer b at offset o.
 fn a_parse_h1(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1936875888) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1952984421) in
   let w2 = w22_gs_contracts_7aea38_wr_u32(b, o + 8, 3240052) in
   11 + (w0 + w1 + w2) * 0;
 
+/// Writes the base64-encode mode argument into buffer b at offset o.
 fn a_b64enc(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1966356066) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1697475698) in
@@ -557,6 +611,7 @@ fn a_b64enc(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 13, 0) in
   13 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the base64-decode mode argument into buffer b at offset o.
 fn a_b64dec(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1966356066) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1680698482) in
@@ -565,12 +620,14 @@ fn a_b64dec(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 13, 0) in
   13 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the sha256 mode argument into buffer b at offset o.
 fn a_sha256(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1752378669) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 909455969) in
   let w2 = buf_set_byte(b, o + 8, 0) in
   8 + (w0 + w1 + w2) * 0;
 
+/// Writes the sha3 mode argument into buffer b at offset o.
 fn a_sha3(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1752378669) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 841823073) in
@@ -579,6 +636,7 @@ fn a_sha3(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 10, 0) in
   10 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the inventory mode argument into buffer b at offset o.
 fn a_inv(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1852386605) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1768710518) in
@@ -586,6 +644,7 @@ fn a_inv(b:int, o:int) -> int =
   let w3 = buf_set_byte(b, o + 9, 0) in
   9 + (w0 + w1 + w2 + w3) * 0;
 
+/// Writes the first valid JSON input fixture for gate 1 into buffer b at offset o.
 fn in_g1_1(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1802445435) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1920219682) in
@@ -596,6 +655,7 @@ fn in_g1_1(b:int, o:int) -> int =
   let w6 = buf_set_byte(b, o + 18, 0) in
   18 + (w0 + w1 + w2 + w3 + w4 + w5 + w6) * 0;
 
+/// Writes the second valid JSON input fixture for gate 1 into buffer b at offset o.
 fn in_g1_2(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1684611707) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 2100378146) in
@@ -612,11 +672,13 @@ fn in_g1_2(b:int, o:int) -> int =
   let w12 = w22_gs_contracts_7aea38_wr_u32(b, o + 48, 664178) in
   51 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12) * 0;
 
+/// Writes the malformed JSON negative fixture for gate 1 into buffer b at offset o.
 fn in_g1_bad(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1633821307) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 3809892) in
   7 + (w0 + w1) * 0;
 
+/// Writes the sample HTTP/1.1 request fixture into buffer b at offset o.
 fn in_h1(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1414745936) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1210068768) in
@@ -634,26 +696,31 @@ fn in_h1(b:int, o:int) -> int =
   let w13 = buf_set_byte(b, o + 49, 0) in
   49 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) * 0;
 
+/// Writes the sample pure-GS snippet fixture into buffer b at offset o.
 fn in_gs(b:int, o:int) -> int =
   let w0 = buf_set_byte(b, o + 0, 71) in
   let w1 = buf_set_byte(b, o + 1, 83) in
   let w2 = buf_set_byte(b, o + 2, 0) in
   2 + (w0 + w1 + w2) * 0;
 
+/// Writes the formula wire input fixture into buffer b at offset o.
 fn in_r1m(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 5058898) in
   3 + (w0) * 0;
 
+/// Writes the short ASCII input fixture "ab" into buffer b at offset o.
 fn in_ab(b:int, o:int) -> int =
   let w0 = buf_set_byte(b, o + 0, 65) in
   let w1 = buf_set_byte(b, o + 1, 66) in
   let w2 = buf_set_byte(b, o + 2, 0) in
   2 + (w0 + w1 + w2) * 0;
 
+/// Writes the canonical ASCII input fixture "abc" into buffer b at offset o.
 fn in_abc(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 6513249) in
   3 + (w0) * 0;
 
+/// Writes the sample DNS packet input fixture into buffer b at offset o.
 fn in_dns(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 78866) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 256) in
@@ -666,6 +733,7 @@ fn in_dns(b:int, o:int) -> int =
   let w8 = buf_set_byte(b, o + 29, 0) in
   29 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
 
+/// Writes the sample storage protocol input fixture into buffer b at offset o.
 fn in_gsrp(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1347572551) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1) in
@@ -676,6 +744,7 @@ fn in_gsrp(b:int, o:int) -> int =
   let w6 = buf_set_byte(b, o + 24, 0) in
   24 + (w0 + w1 + w2 + w3 + w4 + w5 + w6) * 0;
 
+/// Writes the expected "ok":true output token into buffer b at offset o.
 fn e_okt(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 577466146) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1970435130) in
@@ -683,6 +752,7 @@ fn e_okt(b:int, o:int) -> int =
   let w3 = buf_set_byte(b, o + 9, 0) in
   9 + (w0 + w1 + w2 + w3) * 0;
 
+/// Writes the expected "ok":false output token into buffer b at offset o.
 fn e_okf(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 577466146) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1818322490) in
@@ -691,6 +761,7 @@ fn e_okf(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 10, 0) in
   10 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the expected 3-line NDJSON summary token into buffer b at offset o.
 fn e_lines3(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1852402722) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 975336293) in
@@ -698,6 +769,7 @@ fn e_lines3(b:int, o:int) -> int =
   let w3 = buf_set_byte(b, o + 9, 0) in
   9 + (w0 + w1 + w2 + w3) * 0;
 
+/// Writes the expected 16-word output token into buffer b at offset o.
 fn e_words16(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1919907618) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 975336292) in
@@ -706,6 +778,7 @@ fn e_words16(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 10, 0) in
   10 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the expected status-OK token into buffer b at offset o.
 fn e_statok(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1635021602) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 577992052) in
@@ -714,6 +787,7 @@ fn e_statok(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 13, 0) in
   13 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the expected HTTP body marker token into buffer b at offset o.
 fn e_body(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1685021218) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 912416633) in
@@ -722,6 +796,7 @@ fn e_body(b:int, o:int) -> int =
   let w4 = w22_gs_contracts_7aea38_wr_u32(b, o + 16, 2255687) in
   19 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the expected zero-failures token into buffer b at offset o.
 fn e_fail0(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1767990818) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 577004908) in
@@ -730,6 +805,7 @@ fn e_fail0(b:int, o:int) -> int =
   let w4 = buf_set_byte(b, o + 10, 0) in
   10 + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Writes the expected DNS question-count token into buffer b at offset o.
 fn e_qd1(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 577007906) in
   let w1 = buf_set_byte(b, o + 4, 58) in
@@ -737,12 +813,14 @@ fn e_qd1(b:int, o:int) -> int =
   let w3 = buf_set_byte(b, o + 6, 0) in
   6 + (w0 + w1 + w2 + w3) * 0;
 
+/// Writes the expected 18-pass verify marker token into buffer b at offset o.
 fn e_pass18(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1935765538) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 577004915) in
   let w2 = w22_gs_contracts_7aea38_wr_u32(b, o + 8, 3682618) in
   11 + (w0 + w1 + w2) * 0;
 
+/// Writes the expected SHA-256 hex digest of "abc" into buffer b at offset o.
 fn e_sha256_abc(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 943153506) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1717712433) in
@@ -763,6 +841,7 @@ fn e_sha256_abc(b:int, o:int) -> int =
   let w16 = buf_set_byte(b, o + 64, 0) in
   64 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16) * 0;
 
+/// Writes the expected SHA3-256 hex digest of "abc" into buffer b at offset o.
 fn e_sha3_abc(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 943284531) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 929129525) in
@@ -783,6 +862,7 @@ fn e_sha3_abc(b:int, o:int) -> int =
   let w16 = buf_set_byte(b, o + 64, 0) in
   64 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16) * 0;
 
+/// Writes the expected selftest substring marker into buffer b at offset o.
 fn e_st_hay(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 1819043176) in
   let w1 = w22_gs_contracts_7aea38_wr_u32(b, o + 4, 1864507503) in
@@ -794,17 +874,20 @@ fn e_st_hay(b:int, o:int) -> int =
   let w7 = buf_set_byte(b, o + 22, 0) in
   22 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 
+/// Writes the expected formula wire output line into buffer b at offset o.
 fn e_r1m_nl(b:int, o:int) -> int =
   let w0 = w22_gs_contracts_7aea38_wr_u32(b, o + 0, 172831058) in
   let w1 = buf_set_byte(b, o + 4, 0) in
   4 + (w0 + w1) * 0;
 
 effect(openat, read, write, close, proc, exit_group, mmap)
+/// Verifies captured child stdout matches the expected 64-bit word vector.
 fn w22_gs_contracts_7aea38_check_i64_vec(b:int, exp:int) -> int =
   let a0 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
   (w22_gs_contracts_7aea38_run_child(b, 128 + a0 * 0) == 1 && w22_gs_contracts_7aea38_rd_u32(b, 100) >= 8 && w22_gs_contracts_7aea38_rd_u64(b, 4096) == exp) ? 1 : 0;
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 1 JSON streaming binary and returns 1 on pass.
 fn gate1_json_stream(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g1(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_JSON_STREAM_GATE=FAIL\n", 32) in 0 + w * 0) : (
@@ -826,6 +909,7 @@ fn gate1_json_stream(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 2 formula wire binary and returns 1 on pass.
 fn gate2_formula_wire(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g2(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_FORMULA_WIRE_GATE=FAIL\n", 33) in 0 + w * 0) : (
@@ -842,6 +926,7 @@ fn gate2_formula_wire(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 3 HTTP/1.1 wire binary and returns 1 on pass.
 fn gate3_http1_wire(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g3(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_HTTP1_WIRE_GATE=FAIL\n", 31) in 0 + w * 0) : (
@@ -870,6 +955,7 @@ fn gate3_http1_wire(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 4 extra suite binary and returns 1 on pass.
 fn gate4_extra_suite(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g4(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_EXTRA_SUITE_GATE=FAIL\n", 32) in 0 + w * 0) : (
@@ -882,6 +968,7 @@ fn gate4_extra_suite(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 5 subsystems binary and returns 1 on pass.
 fn gate5_subsystems(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g5(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_SUBSYSTEMS_SELFTEST=FAIL\n", 35) in 0 + w * 0) : (
@@ -893,6 +980,7 @@ fn gate5_subsystems(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 6 DNS binary and returns 1 on pass.
 fn gate6_dns(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g6(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_DNS_CONTRACT_GATE=FAIL\n", 33) in 0 + w * 0) : (
@@ -912,6 +1000,7 @@ fn gate6_dns(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 7 storage binary and returns 1 on pass.
 fn gate7_storage(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g7(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_STORAGE_CONTRACT_GATE=FAIL\n", 37) in 0 + w * 0) : (
@@ -929,6 +1018,7 @@ fn gate7_storage(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 8 HTTP/IPv6/WS binary and returns 1 on pass.
 fn gate8_http_ipv6_ws(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g8(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_HTTP_IPV6_WS_GATE=FAIL\n", 33) in 0 + w * 0) : (
@@ -950,6 +1040,7 @@ fn gate8_http_ipv6_ws(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, close,mmap)
+/// Sums verified byte sizes of bootstrap stages S1 through S5 under root rlen.
 fn sum_s1_s5(b:int, rlen:int) -> int =
   let u1 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_s1(b, 2048 + rlen + 1) in
   let s1 = file_size_path(b + 2048 + u1 * 0, b) in
@@ -964,6 +1055,7 @@ fn sum_s1_s5(b:int, rlen:int) -> int =
   s1 + s2 + s3 + s4 + s5;
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 9 verification suite binary and returns 1 on pass.
 fn gate9_verify_suite(b:int, rlen:int) -> int =
   let cur = sum_s1_s5(b, rlen) in
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048 + cur * 0) + p_g9(b, 2048 + rlen + 1) in
@@ -988,6 +1080,7 @@ fn gate9_verify_suite(b:int, rlen:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group,mmap)
+/// Runs contract checks for gate 10 crypto binary (SHA-256/SHA3-256) and returns 1 on pass.
 fn gate10_crypto(b:int, rlen:int) -> int =
   let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g10(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_CRYPTO_CONTRACT_GATE=FAIL\n", 36) in 0 + w * 0) : (
@@ -1015,6 +1108,7 @@ fn gate10_crypto(b:int, rlen:int) -> int =
   );
 
 effect(write, mmap, fs_ro)
+/// Executes the built-in self-test suite for gs_contracts helper routines.
 fn w22_gs_contracts_7aea38_do_selftest(b:int) -> int =
   let u1 = w22_gs_contracts_7aea38_wr_u64(b, 256, 123456789) in
   let ok1 = w22_gs_contracts_7aea38_rd_u64(b, 256 + u1 * 0) == 123456789 ? 1 : 0 in
@@ -1035,6 +1129,7 @@ fn w22_gs_contracts_7aea38_do_selftest(b:int) -> int =
   all + w0 * 0;
 
 effect(mmap, fs_ro, fs_rw)
+/// Returns 1 if CLI arguments request --selftest.
 fn w22_gs_contracts_7aea38_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = w22_gs_contracts_7aea38_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
@@ -1042,12 +1137,14 @@ fn w22_gs_contracts_7aea38_is_selftest_arg(b:int, ac:int) -> int =
     buf_eq_trim(b, 8000, ln, 512, fl)
   );
 
+/// Writes the default repository root "." into buffer b.
 fn w22_gs_contracts_7aea38_set_dot(b:int) -> int =
   let w0 = buf_set_byte(b, 1024, 46) in
   let w1 = buf_set_byte(b, 1025, 0) in
   1 + (w0 + w1) * 0;
 
 effect(openat, read, write, close, mmap, proc, exit_group)
+/// Entrypoint dispatching --selftest or running all 10 GS contract gates.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(262144) in
   let ac = cli_argc() in
