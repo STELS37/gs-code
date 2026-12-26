@@ -3199,3 +3199,12 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nx-json-cfg-hdr-pure-gs/nx_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "972197062b43f355b21699ab50054ea2e960ff18f8b708a0be1935f94ea378e2" || exit 1
 # services-etc-iana-hdr-pure-gs (nw=8192, 8ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/services-etc-iana-hdr-pure-gs/services_etc_iana_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5e88f74b4fbd9d9ebad6f5dceea4d027b8f41ef3510d36ccdafff8028bb099c9" || exit 1
+
+# browserslist-cfg-hdr-pure-gs (nw=8192, 40ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/browserslist-cfg-hdr-pure-gs/browserslist_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "1ba4a55d5b886db78758a8fe4069f25c8c49ce6f47f0538c6b5d2d0eb5ef4706" || exit 1
+# systemd-coredump-ini-hdr-pure-gs (nw=8192, 939ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-coredump-ini-hdr-pure-gs/systemd_coredump_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "b503df6ea9a03aa27e69e359d7237de311bd5307408eb7072f67859c50e7eb45" || exit 1
+# systemd-resolved-ini-hdr-pure-gs (nw=8192, 697ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-resolved-ini-hdr-pure-gs/systemd_resolved_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "ebbe55dca9c10933dbb391ee4df99570f3d4159f0b90f5d22cb4da2846e3d921" || exit 1
+# turbo-json-cfg-hdr-pure-gs (nw=8192, 21ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/turbo-json-cfg-hdr-pure-gs/turbo_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "f2e36ffbb2dc07cea363a958987c13b8273f0f8674ab4affa56f75c0c7d01ed6" || exit 1
