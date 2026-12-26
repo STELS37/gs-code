@@ -175,3 +175,11 @@
 .gs-cache/cas/gs_passport_integrity.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/gs_passport_integrity.gs	.gs-cache/cas/gs_passport_integrity.elf	--cli
 .gs-cache/cas/tls13_p25al_run_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/tls13_p25al_run_gate.gs	.gs-cache/cas/tls13_p25al_run_gate.elf	--dep	std/slice.gs	--cli
 .gs-cache/cas/gs_pqc_policy_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-runner/gs_pqc_policy_gate.gs	.gs-cache/cas/gs_pqc_policy_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_strip_surface.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/gs_strip_surface.gs	.gs-cache/cas/gs_strip_surface.elf	--cli
+.gs-cache/cas/.src_ledger_main_core.gs	default	0	.gs-cache/cas/gs_strip_surface.elf	apps/pure-gs/ledger/main.gs	.gs-cache/cas/.src_ledger_main_core.gs
+.gs-cache/cas/.src_ledger_sess_core.gs	default	0	.gs-cache/cas/gs_strip_surface.elf	examples/zero-copy-frame-abi/ledger_frame_session.gs	.gs-cache/cas/.src_ledger_sess_core.gs
+.gs-cache/cas/.src_ledger_frame_session.gs	default	0	@cat	.gs-cache/cas/.src_ledger_frame_session.gs	std/session_loop.gs	std/math.gs	.gs-cache/cas/.src_ledger_main_core.gs	.gs-cache/cas/.src_ledger_sess_core.gs
+.gs-cache/cas/ledger_frame_session.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_ledger_frame_session.gs	.gs-cache/cas/ledger_frame_session.elf	--cli
+.gs-cache/cas/prod_frame_sessions_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs	.gs-cache/cas/prod_frame_sessions_gate.elf	--cli
+.gs-cache/cas/session_pool_supervisor.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	examples/zero-copy-frame-abi/session_pool_supervisor.gs	.gs-cache/cas/session_pool_supervisor.elf	--cli
+.gs-cache/cas/native_session_supervisor_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	examples/zero-copy-frame-abi/native_session_supervisor_gate.gs	.gs-cache/cas/native_session_supervisor_gate.elf	--cli

@@ -244,3 +244,6 @@ vpn-chacha-quic-x509	default	0	.gs-cache/cas/vpn_chacha_quic_x509.elf
 test-projects-passport-integrity	default	0	.gs-cache/cas/gs_passport_integrity.elf
 tls13_core_p25al_gate	default	0	.gs-cache/cas/tls13_p25al_run_gate.elf
 multiarch-pqc-only-policy	default	0	.gs-cache/cas/gs_pqc_policy_gate.elf
+verify-all-prod-frame-sessions	default	0	.gs-cache/cas/prod_frame_sessions_gate.elf	.gs-cache/cas/ledger_frame_session.elf	34
+verify-ledger-frame-session	default	0	.gs-cache/cas/prod_frame_sessions_gate.elf	.gs-cache/cas/ledger_frame_session.elf	34
+verify-native-session-pool-supervisor	default	0	.gs-cache/cas/native_session_supervisor_gate.elf	.gs-cache/cas/session_pool_supervisor.elf	.gs-cache/cas/ledger_frame_session.elf	fe1b4bd0064d1145ea3ef7fdb881f0c517a131af502fd70e879438299386e6b0	34
