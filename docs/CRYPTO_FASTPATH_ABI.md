@@ -9,7 +9,7 @@
 
 ## 1. Measured Benchmark (Pure-GS vs `gs_rt_crypto.s` vs SHA-NI)
 
-Buffer fill pattern: `buf[i] = (i * 31 + 17) & 255`. Pure-GS binary compiled via `bootstrap/gs-seed.x86_64.elf --det-compile --cli --regions 0 --scalars 0` (`41,566 B`, `det=1`, `zero_libc=1`, `sha256=42df11c10e1d50e9cf8002a6554bcef8e532a5ae058ebb2c2c7e04c105f176bb`) using the verbatim 8x-unrolled `sha256_core_at` implementation from `tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs`. Native binary compiled with `gcc -O3 -msha -msse4.1 -mssse3 -static` linking `selfhost-pure-gs/runtime/gs_rt_crypto.s` (`gs_sha256`).
+Buffer fill pattern: `buf[i] = (i * 31 + 17) & 255`. Pure-GS binary compiled via `bootstrap/gs-seed.x86_64.elf --det-compile --cli --regions 0 --scalars 0` (`41,566 B`, `det=1`, `zero_libc=1`, `sha256=42df11c10e1d50e9cf8002a6554bcef8e532a5ae058ebb2c2c7e04c105f176bb`) using the verbatim 8x-unrolled `sha256_core_at` implementation from `tools/gs-symbol-store/gs_symstore_dag.gs`. Native binary compiled with `gcc -O3 -msha -msse4.1 -mssse3 -static` linking `selfhost-pure-gs/runtime/gs_rt_crypto.s` (`gs_sha256`).
 
 | Size | Pure-GS (ns) | Pure-GS (MiB/s) | `gs_rt_crypto.s` (ns) | `gs_rt_crypto.s` (MiB/s) | SHA-NI (ns) | SHA-NI (MiB/s) | RT / GS | SHA-NI / GS | SHA-NI / RT | Digest[:16] |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
@@ -135,19 +135,19 @@ Audit scope: `tools/`, `selfhost-pure-gs/`, `src/selfhost/`, `std/` (`22` unique
 | `std/sha256.gs` | 206 / 8,880 | Canonical pure-GS `u32_rotr` specification | Canonical pure-GS spec | Keep as backend `0` reference spec |
 | `src/selfhost/sha256.gs` | 182 / 10,272 | Compiler internal SHA-256 (`sha256_bswap` expanded) | Yes | Route through `gs_sha256_raw` (backend `0` for selfhost) |
 | `src/selfhost/context-membership.gs` | 117 / 7,021 | Local digest constant reference | Check/ref | Keep thin wrapper over `gs_sha256_raw` |
-| `tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs` | 1,340 / 60,688 | 8×-unrolled `sha_round8` + `sha256_core_at`/`hex_at`/`raw_at` | Yes (`:395`) | Replace `sha256_core_at` with `gs_sha256_raw` |
-| `tools/gs-symbol-store/cas-parts/01_mem_io_sha_paths.gs` | 1,080 / 48,248 | CAS `sha_compress` + `sha256_core_at`/`hex_at`/`raw_at` | Yes (`:450`) | Replace `sha256_core_at` with `gs_sha256_raw` |
-| `tools/gs-symbol-store/core-parts/symbol_store_core_p01.gs` | 669 / 55,098 | Symbol-store core `sha_compress` + `sha256_hex_at` | Yes (`:400`) | Replace with `gs_sha256_raw` + shared hex emitter |
+| `tools/gs-symbol-store/gs_symstore_dag.gs` | 1,340 / 60,688 | 8×-unrolled `sha_round8` + `sha256_core_at`/`hex_at`/`raw_at` | Yes (`:395`) | Replace `sha256_core_at` with `gs_sha256_raw` |
+| `tools/gs-symbol-store/gs_symstore_cas.gs` | 1,080 / 48,248 | CAS `sha_compress` + `sha256_core_at`/`hex_at`/`raw_at` | Yes (`:450`) | Replace `sha256_core_at` with `gs_sha256_raw` |
+| `tools/gs-symbol-store/symbol_store_core.gs` | 669 / 55,098 | Symbol-store core `sha_compress` + `sha256_hex_at` | Yes (`:400`) | Replace with `gs_sha256_raw` + shared hex emitter |
 | `tools/gs-symbol-store/gs_symstore_link.gs` | 662 / 33,101 | Linker `sha_compress` + `sha256_hex_at` | Yes (`:295`) | Replace with `gs_sha256_raw` |
 | `tools/gs-symbol-store/gs_symstore_occ.gs` | 1,347 / 58,288 | OCC `sha_compress` + `sha256_hex_at` | Yes (`:268`) | Replace with `gs_sha256_raw` |
 | `tools/gs-gso-linker/gs_chunk_cache.gs` | 1,697 / 78,181 | Chunk cache digest computation | Yes | Replace with `gs_sha256_raw` |
 | `tools/gs-gso-linker/gs_relink_dgram.gs` | 1,903 / 89,023 | Relink datagram digest computation | Yes | Replace with `gs_sha256_raw` |
-| `tools/gs-std-dedup/dedup-parts/gs_std_dedup_p01.gs` | 1,301 / 57,790 | Stdlib deduplication hash | Yes | Replace with `gs_sha256_raw` |
+| `tools/gs-std-dedup/gs_std_dedup.gs` | 1,301 / 57,790 | Stdlib deduplication hash | Yes | Replace with `gs_sha256_raw` |
 | `selfhost-pure-gs/src-clusters/shared_sha256_pure.gs` | 816 / 76,734 | Shared pure-GS SHA-256 cluster | Yes | Consolidate into `gs_sha256_compress_blocks` / `raw` |
-| `selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs` | 188 / 10,919 | Standalone SHA-256 protocol subsystem | Yes | Keep protocol wrapper, call `gs_sha256_raw` |
-| `selfhost-pure-gs/gates/native-authoring-kernel-v2/authoring-parts/gs_native_authoring_core_pure_p01.gs` | 1,494 / 57,966 | Authoring kernel gate v2 (part 1) | Yes | Keep isolated or route via `gs_sha256_raw` |
-| `selfhost-pure-gs/gates/native-authoring-kernel-v2/authoring-parts/gs_native_authoring_core_pure_p02.gs` | 1,060 / 57,955 | Authoring kernel gate v2 (part 2) | Yes | Keep isolated or route via `gs_sha256_raw` |
-| `selfhost-pure-gs/gates/native-authoring-kernel-v2/wp-repair-parts/gs_native_wp_repair_core_pure_p01.gs` | 1,333 / 57,900 | WP repair gate v2 | Yes | Keep isolated or route via `gs_sha256_raw` |
+| `selfhost-pure-gs/subsystems/subsystems_bundle.gs` | 188 / 10,919 | Standalone SHA-256 protocol subsystem | Yes | Keep protocol wrapper, call `gs_sha256_raw` |
+| `selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core_pure.gs` | 1,494 / 57,966 | Authoring kernel gate v2 (part 1) | Yes | Keep isolated or route via `gs_sha256_raw` |
+| `selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core_pure.gs` | 1,060 / 57,955 | Authoring kernel gate v2 (part 2) | Yes | Keep isolated or route via `gs_sha256_raw` |
+| `selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core_pure.gs` | 1,333 / 57,900 | WP repair gate v2 | Yes | Keep isolated or route via `gs_sha256_raw` |
 | `tools/common/gs_tool_rt.h` | 403 / 12,315 | Legacy C host runtime header | C host helper | Route to `gs_sha256_raw` during C sunset |
 | `tools/gs-canon/sha256_fastpath_gate.gs` | 503 / 26,482 | ABI dispatcher & 27/27 live gate | Reference gate | Canonical verification gate (keep) |
 | `tools/gs-canon/verify_x86_crypto_parity.gs` | 207 / 8,361 | `x86-crypto.gs` / `gs_rt_crypto.s` parity gate | No (string/contract check) | Canonical parity gate (keep) |
