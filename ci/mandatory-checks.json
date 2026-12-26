@@ -2641,10 +2641,9 @@
       "id": "test-gs-swarm-handoff-v2",
       "category": "runtime",
       "source": "tools/gs-canon/gs_continuation_suite.gs",
-      "tool": "tools/gs-canon/gs_continuation_suite.elf",
+      "tool": "tools/gs-canon/gs_continuation_suite.gs",
       "inputs": [
         "tools/gs-canon/gs_continuation_suite.gs",
-        "tools/gs-canon/gs_continuation_suite.elf",
         "tools/gs-canon/gs_continuation.gs",
         "bootstrap/gs-seed.x86_64.elf",
         "scripts/gs",
@@ -2665,15 +2664,19 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/test-gs-swarm-handoff-v2.py"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_continuation_suite.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_continuation_suite.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf build tools/gs-canon/gs_continuation_suite.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\""
       ],
       "status": "active",
       "dependencies": [],
       "cmd": [
-        "./tools/gs-canon/gs_continuation_suite.elf"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_continuation_suite.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_continuation_suite.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf build tools/gs-canon/gs_continuation_suite.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\""
       ],
-      "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 done=ok topo_next=ok live=ok"
+      "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 done=ok topo_next=ok live=ok",
+      "exec_required": false
     },
     {
       "id": "verify-multi-target-game-replay-bench",

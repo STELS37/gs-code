@@ -27,7 +27,7 @@ Single pure-GS zero-libc coordination CLI for multi-agent work over `CONTINUATIO
 ## Contract Test
 
 ```sh
-python3 scripts/test-gs-swarm-handoff-v2.py
+./bootstrap/gs-seed.x86_64.elf build tools/gs-canon/gs_continuation_suite.gs /tmp/gs_continuation_suite.elf && /tmp/gs_continuation_suite.elf
 ```
 
 Registered in `ci/mandatory-checks.json` as `test-gs-swarm-handoff-v2`.
