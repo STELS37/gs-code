@@ -1629,8 +1629,8 @@ else
   echo "GS_EXAMPLES_STD_SMOKE=FAIL (missing examples/smoke-std-examples.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-skip-abi-wave1-high-arity.sh" ]; then
-  if _w1_out="$("$ROOT/scripts/test-skip-abi-wave1-high-arity.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf" ]; then
+  if _w1_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf" 2>&1)"; then
     case "$_w1_out" in
       *"GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS"*)
         echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS"
@@ -1647,7 +1647,7 @@ if [ -x "$ROOT/scripts/test-skip-abi-wave1-high-arity.sh" ]; then
     exit 1
   fi
 else
-  echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL (missing scripts/test-skip-abi-wave1-high-arity.sh)"
+  echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL (missing scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/test-skip-abi-wave2-nints.sh" ]; then
@@ -1734,8 +1734,8 @@ else
   echo "GS_ZERO_NODE_DOCTOR=FAIL (missing scripts/gs-zero-node-doctor.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-native-authoring.sh" ]; then
-  if _na_out="$("$ROOT/scripts/test-native-authoring.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_native_authoring.elf" ]; then
+  if _na_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_native_authoring.elf" 2>&1)"; then
     case "$_na_out" in
       *"GS_NATIVE_AUTHORING=PASS"*)
         echo "GS_NATIVE_AUTHORING=PASS"
@@ -1752,11 +1752,11 @@ if [ -x "$ROOT/scripts/test-native-authoring.sh" ]; then
     exit 1
   fi
 else
-  echo "GS_NATIVE_AUTHORING=FAIL (missing scripts/test-native-authoring.sh)"
+  echo "GS_NATIVE_AUTHORING=FAIL (missing scripts/pure-gs/gs_test_native_authoring.elf)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-symbol-store.sh" ]; then
-  if _ss_out="$("$ROOT/scripts/test-symbol-store.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_symbol_store.elf" ]; then
+  if _ss_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_symbol_store.elf" 2>&1)"; then
     case "$_ss_out" in
       *"GS_SYMBOL_STORE=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1776,11 +1776,11 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_SYMBOL_STORE=FAIL (missing scripts/test-symbol-store.sh)"
+  echo "GS_SYMBOL_STORE=FAIL (missing scripts/pure-gs/gs_test_symbol_store.elf)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-gs-symstore-e2e.sh" ]; then
-  if _sse_out="$(sh "$ROOT/scripts/test-gs-symstore-e2e.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_gs_symstore_e2e.elf" ]; then
+  if _sse_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_gs_symstore_e2e.elf" 2>&1)"; then
     case "$_sse_out" in
       *"GS_SYMSTORE_E2E=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1800,7 +1800,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_SYMSTORE_E2E=FAIL (missing scripts/test-gs-symstore-e2e.sh)"
+  echo "GS_SYMSTORE_E2E=FAIL (missing scripts/pure-gs/gs_test_gs_symstore_e2e.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/pure-gs/gs_test_symstore_repl.elf" ] && [ -x "$ROOT/tools/gs-symbol-store/gs-symstore-repl.sh" ]; then
@@ -1851,8 +1851,8 @@ else
   echo "GS_SYMSTORE_E2E_BUILD=FAIL (missing scripts/gs-symstore-build.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-modular-inc-s2s4.sh" ]; then
-  if _mi_out="$("$ROOT/scripts/test-modular-inc-s2s4.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_modular_inc_s2s4.elf" ]; then
+  if _mi_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_modular_inc_s2s4.elf" 2>&1)"; then
     case "$_mi_out" in
       *"GS_MODULAR_INC_S2S4=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1872,7 +1872,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_MODULAR_INC_S2S4=FAIL (missing scripts/test-modular-inc-s2s4.sh)"
+  echo "GS_MODULAR_INC_S2S4=FAIL (missing scripts/pure-gs/gs_test_modular_inc_s2s4.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/test-cap-runtime-full.sh" ]; then
@@ -1923,8 +1923,8 @@ else
   echo "GS_ARENA_EVOLUTION=FAIL (missing scripts/test-arena-evolution.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-shift1-bitwise-frame-abi.sh" ]; then
-  if _s1_out="$("$ROOT/scripts/test-shift1-bitwise-frame-abi.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.elf" ]; then
+  if _s1_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.elf" 2>&1)"; then
     case "$_s1_out" in
       *"GS_SHIFT1_BITWISE_FRAME_ABI=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1944,7 +1944,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL (missing scripts/test-shift1-bitwise-frame-abi.sh)"
+  echo "GS_SHIFT1_BITWISE_FRAME_ABI=FAIL (missing scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/gs-rebuild-kernels.sh" ]; then

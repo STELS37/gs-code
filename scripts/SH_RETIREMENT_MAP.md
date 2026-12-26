@@ -33,6 +33,12 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 15. **`scripts/test-gs-incremental-cache.sh`** (`132 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH4`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_gs_incremental_cache.elf`.
 16. **`scripts/test-cap-io-runtime.sh`** (`134 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH4`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_cap_io_runtime.elf`.
 17. **`scripts/test-cap-io-e2e.sh`** (`153 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH4`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_cap_io_e2e.elf`.
+18. **`scripts/test-shift1-bitwise-frame-abi.sh`** (`110 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.elf`.
+19. **`scripts/test-symbol-store.sh`** (`130 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_symbol_store.elf`.
+20. **`scripts/test-native-authoring.sh`** (`179 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_native_authoring.elf`.
+21. **`scripts/test-gs-symstore-e2e.sh`** (`192 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_gs_symstore_e2e.elf`.
+22. **`scripts/test-modular-inc-s2s4.sh`** (`220 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_modular_inc_s2s4.elf`.
+23. **`scripts/test-skip-abi-wave1-high-arity.sh`** (`197 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf`.
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 
