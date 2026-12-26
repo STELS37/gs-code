@@ -10,7 +10,7 @@ on:
       - "integration/native-*/**"
       - "scripts/gs"
       - "scripts/gs-*.sh"
-      - "scripts/verify-std-imports.sh"
+      - "scripts/pure-gs/gs_verify_std_imports.elf"
       - ".github/workflows/gs-verify-all.yml"
   pull_request:
     paths:
@@ -20,7 +20,7 @@ on:
       - "integration/native-*/**"
       - "scripts/gs"
       - "scripts/gs-*.sh"
-      - "scripts/verify-std-imports.sh"
+      - "scripts/pure-gs/gs_verify_std_imports.elf"
       - ".github/workflows/gs-verify-all.yml"
   workflow_dispatch:
 

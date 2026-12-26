@@ -3,7 +3,7 @@
 # Zero new C files, zero Node.js, zero Python. Pure POSIX sh.
 #
 # Scans <dir> (recursively up to depth 2) for matching <name>.gs + <name>.elf pairs,
-# compiles each <name>.gs via scripts/gs-build-cli.sh --cli into a temporary ELF,
+# compiles each <name>.gs via scripts/pure-gs/gs_build_cli.elf --cli into a temporary ELF,
 # executes both the reference C ELF and the compiled GS ELF under `env -i PATH=""`
 # with empty stdin (< /dev/null), and checks exact exit-code parity.
 #
@@ -21,7 +21,7 @@ set -eu
 
 SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
 ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)"
-BUILD_CLI="$SCRIPT_DIR/gs-build-cli.sh"
+BUILD_CLI="$SCRIPT_DIR/pure-gs/gs_build_cli.elf"
 GS_COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
 
 usage() {

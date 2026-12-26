@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs all 6 apps/pure-gs/* under standalone zero-libc pure-kv seccomp-BPF sandbox
-# (gs_cap_bpf_run.elf built from examples/cap-io-service/manifest.json via gs-cap-bpf-gen.sh).
+# (gs_cap_bpf_run.elf built from examples/cap-io-service/manifest.json via pure-gs/gs_cap_bpf_gen.elf).
 # Verifies 6/6 exact output parity on zero and nz vectors and measures BPF overhead (ms/call).
 set -eu
 
@@ -11,7 +11,7 @@ ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
 DRIVER_ELF="$BIN_DIR/gs_driver_p3.elf"
 PACK="$BIN_DIR/gs_pack_le.elf"
 OD="$BIN_DIR/gs_od_read.elf"
-GEN="$SCRIPT_DIR/gs-cap-bpf-gen.sh"
+GEN="$SCRIPT_DIR/pure-gs/gs_cap_bpf_gen.elf"
 MANIFEST="$ROOT_DIR/examples/cap-io-service/manifest.json"
 RUN_SRC="$ROOT_DIR/examples/cap-io-service/gs_cap_bpf_run.c"
 

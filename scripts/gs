@@ -41,7 +41,7 @@ Commands:
   semantic-lower Lower/check Zero-MD enum/match/machine/topology/law (scripts/pure-gs/gs_semantic_lower_cli.elf)
   topology-check Static cross-node topology boundary verification (scripts/pure-gs/gs_semantic_lower_cli.elf --check-topology)
   law-check    Execute & verify domain laws/witnesses & topology (scripts/pure-gs/gs_law_check_cli.elf)
-  map          Compact deterministic GS program map (scripts/gs-map.sh)
+  map          Compact deterministic GS program map (scripts/pure-gs/gs_map.elf)
   xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
   replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
@@ -189,7 +189,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_topology_prove.elf" "$@"
     ;;
   machine-prove)
-    exec_target "$SCRIPTS_DIR/gs-machine-prove.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_machine_prove.elf" "$@"
     ;;
   semantic-suite)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_suite.elf" "$@"
@@ -210,7 +210,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
     ;;
   map)
-    exec_target "$SCRIPTS_DIR/gs-map.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_map.elf" "$@"
     ;;
   xray)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" map "$@"
@@ -245,7 +245,7 @@ case "$CMD" in
     fi
     _sb_dir="$ROOT/.gs-cache"
     _sb_runner="$_sb_dir/gs_cap_bpf_run.elf"
-    _sb_gen="$SCRIPTS_DIR/gs-cap-bpf-gen.sh"
+    _sb_gen="$SCRIPTS_DIR/pure-gs/gs_cap_bpf_gen.elf"
     _sb_man="$ROOT/examples/cap-io-service/manifest.json"
     _sb_src="$ROOT/examples/cap-io-service/gs_cap_bpf_run.c"
     if [ ! -x "$_sb_runner" ] || [ "$_sb_src" -nt "$_sb_runner" ] || [ "$_sb_man" -nt "$_sb_runner" ] || [ "$_sb_gen" -nt "$_sb_runner" ]; then

@@ -588,9 +588,9 @@ fi
 
 # 5e. Pillar 5 native zero-libc FSM reachability, deadlock & livelock proof (fail-closed)
 FSM_ELF="$PURE_DIR/gates/zero-md-semantic/machine_reachability_verifier.elf"
-if [ -x "$FSM_ELF" ] && [ -x "$ROOT/scripts/gs-machine-prove.sh" ]; then
+if [ -x "$FSM_ELF" ] && [ -x "$ROOT/scripts/pure-gs/gs_machine_prove.elf" ]; then
   check_zero_libc_elf64 "$FSM_ELF" || { echo "ERR: machine_reachability_verifier.elf invalid ELF64" >&2; exit 1; }
-  sh "$ROOT/scripts/gs-machine-prove.sh" --dir "$APPS_DIR" || { echo "ERR: Pillar 5 FSM proof failed" >&2; exit 1; }
+  "$ROOT/scripts/pure-gs/gs_machine_prove.elf" --dir "$APPS_DIR" || { echo "ERR: Pillar 5 FSM proof failed" >&2; exit 1; }
 fi
 
 # 5f. Pillar 5 unified 6-layer semantic suite + law_coverage/semantic_diff ELF64 verification (fail-closed)

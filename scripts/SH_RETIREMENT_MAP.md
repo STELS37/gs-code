@@ -104,3 +104,8 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 | 46 | `scripts/gs-law-check.sh` (173 LOC) | `scripts/pure-gs/gs_law_check_cli.elf` (117,933 B, `55fe45628364`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
 | 47 | `scripts/gs-replay.sh` (181 LOC) | `scripts/pure-gs/gs_replay_cli.elf` (133,853 B, `129ae9cce4f4`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
 | 48 | `scripts/gs-law-verify.sh` (218 LOC) | `scripts/pure-gs/gs_law_verify.elf` (174,989 B, `36a9ceecc31d`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
+| 49 | `scripts/gs-build-cli.sh` (278 LOC) | `scripts/pure-gs/gs_build_cli.elf` (218,941 B, `3e12cd28ed7a`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
+| 50 | `scripts/verify-std-imports.sh` (289 LOC) | `scripts/pure-gs/gs_verify_std_imports.elf` (249,789 B, `93e07a77ca6d`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
+| 51 | `scripts/gs-machine-prove.sh` (300 LOC) | `scripts/pure-gs/gs_machine_prove.elf` (197,373 B, `fa40b6ea4798`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
+| 52 | `scripts/gs-cap-bpf-gen.sh` (341 LOC) | `scripts/pure-gs/gs_cap_bpf_gen.elf` (248,605 B, `00d2313f0b28`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
+| 53 | `scripts/gs-map.sh` (397 LOC) | `scripts/pure-gs/gs_map.elf` (268,797 B, `98682a44d228`) | Batch 11 (`DET=true`, `env -i PATH=""`) |
