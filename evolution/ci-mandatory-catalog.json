@@ -3226,6 +3226,44 @@
       "failure_tags": [
         "gsd_two_proc_e2e_fail"
       ]
+    },
+    {
+      "id": "test-compute-pool-multiproc-e2e-pure-gs",
+      "source": "std/compute_pool_multiproc_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_pool_multiproc_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CP_POOL=PASS pool_spread=2/2 lease_neg=OK mac_neg=OK replay_neg=OK cas_neg=OK wal_merkle=2/2 wal_mid_neg=OK zero_libc=1"
+      },
+      "real_failures": [
+        "cp_pool_worker_spread_broken",
+        "cp_pool_expired_lease_accepted",
+        "cp_pool_forged_mac_accepted",
+        "cp_pool_replay_stale_root_accepted",
+        "cp_pool_tampered_cas_delta_accepted",
+        "cp_pool_wal_merkle_root_mismatch",
+        "cp_pool_wal_mid_corrupt_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_multiproc_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_multiproc_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_multiproc_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS zero-libc Phase 3 multi-worker pool & Merkle receipt handoff E2E",
+      "description": "Stateless 4-worker least-loaded pool, keyed chained Merkle receipts, lease expiry reject, forged/replay/CAS tamper rejects, and cold-restart WAL receipt chain replay over live TCP loopback (DET=2/2)",
+      "failure_tags": [
+        "compute_pool_multiproc_e2e_fail"
+      ]
     }
   ]
 }
