@@ -1044,6 +1044,18 @@ case "$CMD" in
     fi
     exec env -i PATH="" "$_dr_elf" "$_dr_root"
     ;;
+  audit-elf)
+    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      _gu_tmp="$_gu_bin.tmp.$"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+      chmod 755 "$_gu_tmp"
+      mv -f "$_gu_tmp" "$_gu_bin"
+    fi
+    exec env -i PATH="" "$_gu_bin" audit-elf "$@"
+    ;;
   lint|audit-tree|audit-tmp|exec-det)
     for _gs_la in "$@"; do
       case "$_gs_la" in
@@ -1053,6 +1065,39 @@ case "$CMD" in
           ;;
       esac
     done
+    if [ "$CMD" = "audit-tree" ] && [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
+      if [ "$#" -eq 1 ] && [ -f "$1" ]; then
+        _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+        _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+        if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+          mkdir -p "$ROOT/.gs-cache/cas"
+          _gu_tmp="$_gu_bin.tmp.$"
+          env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+          chmod 755 "$_gu_tmp"
+          mv -f "$_gu_tmp" "$_gu_bin"
+        fi
+        exec env -i PATH="" "$_gu_bin" audit-tree "$1"
+      fi
+      if [ "$#" -eq 0 ]; then
+        _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+        _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+        if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+          mkdir -p "$ROOT/.gs-cache/cas"
+          _gu_tmp="$_gu_bin.tmp.$"
+          env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+          chmod 755 "$_gu_tmp"
+          mv -f "$_gu_tmp" "$_gu_bin"
+        fi
+        _gu_tree="$ROOT/.gs-cache/cas/.tree_$.txt"
+        git -C "$ROOT" ls-files > "$_gu_tree"
+        set +e
+        env -i PATH="" "$_gu_bin" audit-tree "$_gu_tree"
+        _gu_rc=$?
+        set -e
+        rm -f "$_gu_tree"
+        exit "$_gu_rc"
+      fi
+    fi
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
     ;;
@@ -1070,6 +1115,18 @@ case "$CMD" in
         *) _cs_cat="$_cs_a" ;;
       esac
     done
+    if [ "$_cs_mode" = "--stats" ] && [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
+      _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+      _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+      if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+        mkdir -p "$ROOT/.gs-cache/cas"
+        _gu_tmp="$_gu_bin.tmp.$"
+        env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_CI_STATS=FAIL reason=COMPILE" >&2; exit 1; }
+        chmod 755 "$_gu_tmp"
+        mv -f "$_gu_tmp" "$_gu_bin"
+      fi
+      exec env -i PATH="" "$_gu_bin" ci-stats "$_cs_cat"
+    fi
     _cs_src="$ROOT/tools/gs-canon/gs_ci_catalog.gs"
     _cs_bin="$ROOT/.gs-cache/cas/gs_ci_catalog.elf"
     if [ ! -x "$_cs_bin" ] || [ "$_cs_src" -nt "$_cs_bin" ]; then
@@ -1115,22 +1172,25 @@ case "$CMD" in
         exit 2
         ;;
     esac
-    _tcr_src="$ROOT/std/target_cap_router.gs"
-    _tcr_elf="$ROOT/.gs-cache/cas/target_cap_router.elf"
+    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
     _tcr_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-    if [ ! -x "$_tcr_elf" ] || [ "$_tcr_src" -nt "$_tcr_elf" ]; then
+    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
       if [ ! -x "$_tcr_seed" ]; then
         echo "TARGET_ROUTE=FAIL reason=MISSING_SEED seed=$_tcr_seed" >&2
         exit 1
       fi
       mkdir -p "$ROOT/.gs-cache/cas"
-      env -i PATH="" "$_tcr_seed" --det-compile "$_tcr_src" "$_tcr_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+      _gu_tmp="$_gu_bin.tmp.$"
+      env -i PATH="" "$_tcr_seed" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || {
+        rm -f "$_gu_tmp"
         echo "TARGET_ROUTE=FAIL reason=COMPILE_ROUTER" >&2
         exit 1
       }
-      chmod +x "$_tcr_elf"
+      chmod 755 "$_gu_tmp"
+      mv -f "$_gu_tmp" "$_gu_bin"
     fi
-    exec env -i PATH="" "$_tcr_elf" "$@"
+    exec env -i PATH="" "$_gu_bin" target-route "$@"
     ;;
   test)
     for _gs_ta in "$@"; do
