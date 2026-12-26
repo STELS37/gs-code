@@ -62,7 +62,6 @@ effect(mmap) fn gm_p5c_is_zero_py(p:int) -> int = (buf_u64(p, 0) == 808323944331
 effect(mmap) fn gm_p5c_is_cmpv(p:int) -> int = (buf_u64(p, 0) == 3271139904468119395 && ((buf_u64(p, 8) & 4294967295) == 1769104758) && ((buf_u64(p, 12) & 16777215) == 31078)) ? 1 : 0;
 effect(mmap) fn gm_p5c_is_link(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1802398060) && buf_byte(p, 4)==0) ? 1 : 0;
 effect(mmap) fn gm_p5c_is_linksec(p:int) -> int = (buf_u64(p, 0) == 7162257421315762540 && buf_byte(p, 8)==0) ? 1 : 0;
-effect(mmap) fn gm_p5c_is_linkdir(p:int) -> int = (buf_u64(p, 0) == 8244230739117107564 && buf_byte(p, 8)==0) ? 1 : 0;
 effect(mmap) fn gm_eq2_h(p:int) -> int = gm_eq2(p, 45, 104);
 
 // ---- Phase 6C: synthetic in-process argv table (P6CA magic at mem+129016) ----
@@ -2786,13 +2785,15 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let out_p = is_o == 1 ? gm_arg(mem, base + 2) : gm_arg(mem, base + 1) in
           let opt_start = base + 2 + is_o in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
-          // Fast-path warm CAS build if no extra flags and both CAS ELFs exist
-          let cas_ok = (opt_start == argc && gm_p5_exists(mem + 4352 + (_j & 0)) == 1 && gm_p5_exists(mem + 4608) == 1) ? 1 : 0 in
+          // Fast-path warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
+          let _wsol = gm_p5c_w_sys_o32link(mem + 6144) in
+          let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
+          let cas_ok = (opt_start == argc && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
           let cas_rc = cas_ok == 1 ? (
             let av = mem + 1024 in
             let _a = buf_set_u64(av, 0, mem + 4352) + buf_set_u64(av, 8, entry) +
                      buf_set_u64(av, 16, out_p) + buf_set_u64(av, 24, mem + 4864) +
-                     buf_set_u64(av, 32, mem + 4608) + buf_set_u64(av, 40, 0) in
+                     buf_set_u64(av, 32, cc_bin) + buf_set_u64(av, 40, 0) in
             gm_run_redir(mem + 4352 + ((_a + _e) & 0), av, mem + 2048, 0, 0, mem + 2176)
           ) : 200 in
           cas_rc == 0 ? sys_exit(0) :
@@ -2972,6 +2973,9 @@ effect(mmap) fn gm_p5c_w_6(d:int) -> int =
   let q2 = buf_set_u64(d, 16, 8391155467030454131) in
   let q3 = buf_set_u64(d, 24, 28829629451037028) in
   31 + ((q0 + q1 + q2 + q3) & 0);
+effect(mmap) fn gm_p5c_w_sys_o32link(d:int) -> int =
+  let _q = (buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, 7160560054702728031) + buf_set_u64(d, 32, 7380385139297641313) + buf_set_byte(d, 40, 0)) & 0 in
+  41 + _q;
 effect(mmap) fn gm_p5c_w_7(d:int) -> int =
   let q0 = buf_set_u64(d, 0, 7161113929356619311) in
   let q1 = buf_set_u64(d, 8, 7435288371925050728) in
@@ -3239,7 +3243,9 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   let root_ptr = gm_root_ptr(mem, has_root) in
   let _wc = gm_p5c_w_7(mem + 3000) in
   let _jc = gm_ev_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
-  let o32_bin = mem + 1024 + (_jc & 0) in
+  let _wsol = gm_p5c_w_sys_o32link(mem + 1792) in
+  let o32_bin = gm_p5_exists(mem + 1024 + ((_jc + _wsol) & 0)) == 1 ? (mem + 1024) :
+                (gm_p5_exists(mem + 1792) == 1 ? (mem + 1792) : (mem + 1024)) in
   argc <= base ? (
     let av = mem + 2048 in
     let _a = buf_set_u64(av, 0, o32_bin) + buf_set_u64(av, 8, 0) in
@@ -3299,18 +3305,13 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
         sys_exit(rc + (_ul & 0))
       )
     ) :
-    gm_p5c_is_linkdir(sub) == 1 ? (
-      let _w = sys_write(2, "ERR: o32 link-dir is deprecated (0 callers)\n", 45) in
-      sys_exit(2 + (_w & 0))
-    ) : (
-      let av = mem + 2048 in
-      let n = argc - base in
-      let _a0 = buf_set_u64(av, 0, o32_bin) in
-      let _c = buf_set_u64(mem + 8000, 16, mem) + buf_set_u64(mem + 8000, 0, av + 8) + buf_set_u64(mem + 8000, 8, base) in
-      let _ac = iterate(gm_ev_copy_argv_step, n, 0 + ((_a0 + _c) & 0), mem + 8000) in
-      let _ae = buf_set_u64(av, (n + 1) * 8, 0) in
-      gm_p5c_exec_vec(mem, o32_bin + ((_ac + _ae) & 0), av)
-    )
+    let av = mem + 2048 in
+    let n = argc - base in
+    let _a0 = buf_set_u64(av, 0, o32_bin) in
+    let _c = buf_set_u64(mem + 8000, 16, mem) + buf_set_u64(mem + 8000, 0, av + 8) + buf_set_u64(mem + 8000, 8, base) in
+    let _ac = iterate(gm_ev_copy_argv_step, n, 0 + ((_a0 + _c) & 0), mem + 8000) in
+    let _ae = buf_set_u64(av, (n + 1) * 8, 0) in
+    gm_p5c_exec_vec(mem, o32_bin + ((_ac + _ae) & 0), av)
   );
 
 effect(mmap, write, exit_group)
