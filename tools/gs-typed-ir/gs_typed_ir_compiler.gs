@@ -929,6 +929,9 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
     let a = g32(p, 12) in
     let b = g32(p, 16) in
     let oc = m + o_optc() in
+    let is_cf = (op == op_if() || op == op_else() || op == op_end_if() ||
+                 op == op_while_begin() || op == op_while_end()) ? 1 : 0 in
+    (is_cf != 0) ? (let _z = zero_mem(oc, 4096) in st + (_z & 0)) :
     (op == op_const_i64() && dst < 256) ? (
       let _0 = p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, g64(p, 24)) in
       st + _0
@@ -954,7 +957,13 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
       let _1 = (dst < 256) ? (p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, vr)) : 0 in
       let _2 = st_s(m, 72, st_g(m, 72) + 1) in
       st + ((_0 + _1 + _2) & 0)
-    ) : st
+    ) : (
+      let writes_dst = (op != op_nop() && op != op_ret() &&
+                        op != op_store_i64() && op != op_store_f32() &&
+                        op != op_store_i32() && op != op_slice_set_i64() &&
+                        dst < 256) ? 1 : 0 in
+      (writes_dst != 0) ? (let _k = p64(oc + dst * 16, 0, 0) in st + (_k & 0)) : st
+    )
   );
 
 effect(mmap)
@@ -969,7 +978,10 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
     let b = g32(p, 16) in
     let c = g32(p, 20) in
     let lv = m + o_live() in
-    let is_root = (op == op_ret() || op == op_store_i64() || op == op_store_f32() ||
+    let is_root = (op == op_ret() || op == op_assign() ||
+                   op == op_if() || op == op_else() || op == op_end_if() ||
+                   op == op_while_begin() || op == op_while_end() ||
+                   op == op_store_i64() || op == op_store_f32() ||
                    op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() ||
                    op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
     let needed = (is_root != 0 || (dst < 256 && g32(lv, dst * 4) != 0)) ? 1 : 0 in
