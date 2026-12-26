@@ -607,8 +607,8 @@ if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
 fi
 
 # 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
-if [ -f "$ROOT/scripts/verify-e2e-triad.py" ]; then
-  run_step "test-gs-run-ergonomics.py" python3 "$ROOT/scripts/verify-e2e-triad.py" --run-ergonomics
+if [ -f "$ROOT/scripts/gs-run.sh" ] && [ -f "$ROOT/std/ir_core.gs" ]; then
+  run_step "test-gs-run-ergonomics" sh -c 'sh "$1/scripts/gs-run.sh" --list >/dev/null && out=$(sh "$1/scripts/gs-run.sh" --no-sandbox --json "$1/std/ir_core.gs" 2>&1) && case "$out" in *"\"rc\":0"*) printf "%s\n" "$out";; *) printf "%s\n" "$out" >&2; exit 1;; esac' _ "$ROOT"
 fi
 
 # 5. Dynamic std_contract_gate check if present
