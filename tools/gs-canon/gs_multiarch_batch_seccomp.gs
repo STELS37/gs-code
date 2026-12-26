@@ -623,20 +623,16 @@ fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let d6 = bs_ew(b, d5, bs_g32(data, 8)) in bs_ew(b, d6, bs_g32(data, 12));
 
 
-effect(mmap) fn bs_src_m0(p:int) -> int =
+effect(mmap) fn bs_src_hash_noncrypto(p:int) -> int =
   let _0 = bs_b4(p, 0, 115, 116, 100, 47) in
-  let _1 = bs_b4(p, _0, 102, 110, 118, 49) in
-  let _2 = bs_b5(p, _1, 97, 46, 103, 115, 0) in p + (_2 & 0);
-effect(mmap) fn bs_src_m1(p:int) -> int =
-  let _0 = bs_b4(p, 0, 115, 116, 100, 47) in
-  let _1 = bs_b4(p, _0, 97, 100, 108, 101) in
-  let _2 = bs_b4(p, _1, 114, 51, 50, 46) in
-  let _3 = bs_b3(p, _2, 103, 115, 0) in p + (_3 & 0);
-effect(mmap) fn bs_src_m2(p:int) -> int =
-  let _0 = bs_b4(p, 0, 115, 116, 100, 47) in
-  let _1 = bs_b4(p, _0, 109, 117, 114, 109) in
-  let _2 = bs_b4(p, _1, 117, 114, 51, 46) in
-  let _3 = bs_b3(p, _2, 103, 115, 0) in p + (_3 & 0);
+  let _1 = bs_b4(p, _0, 104, 97, 115, 104) in
+  let _2 = bs_b4(p, _1, 95, 110, 111, 110) in
+  let _3 = bs_b4(p, _2, 99, 114, 121, 112) in
+  let _4 = bs_b4(p, _3, 116, 111, 46, 103) in
+  let _5 = bs_b2(p, _4, 115, 0) in p + (_5 & 0);
+effect(mmap) fn bs_src_m0(p:int) -> int = bs_src_hash_noncrypto(p);
+effect(mmap) fn bs_src_m1(p:int) -> int = bs_src_hash_noncrypto(p);
+effect(mmap) fn bs_src_m2(p:int) -> int = bs_src_hash_noncrypto(p);
 
 effect(mmap) fn bs_out_a64(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in

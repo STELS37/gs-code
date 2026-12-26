@@ -529,8 +529,11 @@ fn fe_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
 
 effect(mmap) fn fe_src_path(p:int) -> int =
   let _0 = fe_b4(p, 0, 115, 116, 100, 47) in
-  let _1 = fe_b4(p, _0, 102, 110, 118, 49) in
-  let _2 = fe_b5(p, _1, 97, 46, 103, 115, 0) in p + (_2 & 0);
+  let _1 = fe_b4(p, _0, 104, 97, 115, 104) in
+  let _2 = fe_b4(p, _1, 95, 110, 111, 110) in
+  let _3 = fe_b4(p, _2, 99, 114, 121, 112) in
+  let _4 = fe_b4(p, _3, 116, 111, 46, 103) in
+  let _5 = fe_b2(p, _4, 115, 0) in p + (_5 & 0);
 effect(mmap) fn fe_path_a64(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 97) in let _3 = fe_b4(p, _2, 54, 52, 46, 101) in let _4 = fe_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn fe_path_x64(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 120) in let _3 = fe_b4(p, _2, 54, 52, 46, 101) in let _4 = fe_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn fe_path_w32(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 119) in let _3 = fe_b4(p, _2, 51, 50, 46, 119) in let _4 = fe_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
