@@ -1,21 +1,4 @@
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
-
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + rd_u32(b, off + 4) * 4294967296;
-
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v % 256) in
-  let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  let w2 = buf_set_byte(b, off + 2, (v / 65536) % 256) in
-  let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
-  w0 + w1 + w2 + w3;
-
-fn wr_u64(b:int, off:int, v:int) -> int =
-  let lo = v % 4294967296 in
-  let hi = v / 4294967296 in
-  wr_u32(b, off, lo) + wr_u32(b, off + 4, hi);
-
+// Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
 fn is_count_flag(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
    buf_byte(p, 2) == 99 && buf_byte(p, 3) == 111 &&
@@ -23,11 +6,11 @@ fn is_count_flag(p:int) -> int =
    buf_byte(p, 6) == 116 && buf_byte(p, 7) == 0) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn load_file(path:int, meta:int, dst:int, cap:int) -> int =
+effect(mmap) fn load_file(path:int, meta:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let fst = sys_fstat(fd, meta) in
-  let sz = fst == 0 ? rd_u64(meta, 48) : 0 in
+  let sz = fst == 0 ? k_get_u64_le(meta, 48) : 0 in
   let want = sz < cap ? sz : cap in
   let got = (fst == 0 && want > 0) ? sys_read(fd, dst, want) : 0 in
   let cl = sys_close(fd) in
@@ -44,10 +27,10 @@ fn count_step(acc:int, i:int, buf:int) -> int =
 fn count_rows(buf:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(count_step, n, 1, buf) / 4);
 
-fn cmp_step(acc:int, i:int, meta:int) -> int =
+effect(mmap) fn cmp_step(acc:int, i:int, meta:int) -> int =
   acc != 0 ? acc :
-  let a = rd_u64(meta, 40) in
-  let b = rd_u64(meta, 48) in
+  let a = k_get_u64_le(meta, 40) in
+  let b = k_get_u64_le(meta, 48) in
   buf_byte(a, i) != buf_byte(b, i) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
@@ -76,14 +59,14 @@ fn emit_stale(r_old:int, r_new:int) -> int =
   sys_exit((w0 + w1 + w2 + w3 + w4) > 0 ? 1 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_cmp(p1:int, p2:int, meta:int, b1:int, cap:int) -> int =
+effect(mmap) fn do_cmp(p1:int, p2:int, meta:int, b1:int, cap:int) -> int =
   let b2 = sys_mmap_rw(cap) in
   b2 <= 0 ? sys_exit(2) :
   let n1 = load_file(p1, meta, b1, cap) in
   let n2 = load_file(p2, meta, b2, cap) in
   (n1 < 0 || n2 < 0) ? sys_exit(2) :
-  let u0 = wr_u64(meta, 40, b1) in
-  let u1 = wr_u64(meta, 48, b2) in
+  let u0 = k_put_u64_le(meta, 40, b1) in
+  let u1 = k_put_u64_le(meta, 48, b2) in
   let diff = n1 != n2 ? 1 : iterate(cmp_step, n1 + (u0 + u1) * 0, 0, meta) in
   diff == 0 ? emit_pass(count_rows(b1, n1)) : emit_stale(count_rows(b2, n2), count_rows(b1, n1));
 
