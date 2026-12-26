@@ -4419,6 +4419,22 @@ jobs:
         run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-qdisc-hdr-pure-gs/systemd_networkd_qdisc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "55d4be3dcaf674c173c3544a1be9091f9834b143c78ccf924b9987c0544902ad"
       - name: Verify vault-agent-hcl-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-agent-hcl-hdr-pure-gs/vault_agent_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "47171981c9e7ae1fa2a31a36cf0a9d14ed3c46f7b7b61761cc3670ec7ad687e6"
+      - name: Verify frr-zebra-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/frr-zebra-conf-hdr-pure-gs/frr_zebra_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "9b87060004f38f4eea5f79e84573e690bb2c3221b7af7bade1889bb91e84d529"
+      - name: Verify memcached-exporter-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/memcached-exporter-yaml-cfg-hdr-pure-gs/memcached_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "f5628756da93132dcebd5bfac3cff3383a7c754dde42c611d6ee648ec78b130b"
+      - name: Verify multipath-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/multipath-conf-hdr-pure-gs/multipath_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "225b5dca24235d43f3c8f19995757249a80dc88cb9cdffe3cb1f61702502b609"
+      - name: Verify smartdns-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/smartdns-conf-hdr-pure-gs/smartdns_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "ec55e205d9681efd4c63730fa51b3ff76990f49c1dd6da64a646541da9ca4268"
+      - name: Verify subuid-subgid-etc-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/subuid-subgid-etc-hdr-pure-gs/subuid_subgid_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "f42f50192d1fd160327032fcb2d38099d161f7c89a017460cc8e442672809d71"
+      - name: Verify systemd-networkd-route-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-route-hdr-pure-gs/systemd_networkd_route_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "c90d68bcadc9367b45cf16eea88f368acd2e0c53a651fc3fdc436a086d67f948"
+      - name: Verify terraform-rc-hcl-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terraform-rc-hcl-hdr-pure-gs/terraform_rc_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "ce772501be45e73e3c1c21c76c72d30839268897fea6e2edc51f641f5cd2dff1"
+      - name: Verify waku-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/waku-json-cfg-hdr-pure-gs/waku_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "178bd4cfa50dfdf80aeb5fd96ac91ea7575ad2c5b646cae38d31f8c2c0e5d3cc"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
