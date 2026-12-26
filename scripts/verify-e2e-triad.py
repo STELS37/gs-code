@@ -939,6 +939,9 @@ def main() -> None:
 
 # --- merged scripts/test-slteshka-e2e.py (--selftest-slteshka-e2e) ---
 if '--selftest-slteshka-e2e' in __import__('sys').argv[1:]:
+    if '-h' in __import__('sys').argv[1:] or '--help' in __import__('sys').argv[1:]:
+        print('usage: verify-e2e-triad.py --selftest-slteshka-e2e [-h]')
+        raise SystemExit(0)
     import sys as _sys
     _old_argv = _sys.argv[:]
     _sys.argv = [_old_argv[0]] + [a for a in _old_argv[1:] if a != '--selftest-slteshka-e2e']
@@ -951,6 +954,9 @@ if '--selftest-slteshka-e2e' in __import__('sys').argv[1:]:
 
 # --- merged scripts/test-office-2048-e2e.py (--selftest-office-2048-e2e) ---
 if '--selftest-office-2048-e2e' in __import__('sys').argv[1:]:
+    if '-h' in __import__('sys').argv[1:] or '--help' in __import__('sys').argv[1:]:
+        print('usage: verify-e2e-triad.py --selftest-office-2048-e2e [-h]')
+        raise SystemExit(0)
     import sys as _sys
     _old_argv = _sys.argv[:]
     _sys.argv = [_old_argv[0]] + [a for a in _old_argv[1:] if a != '--selftest-office-2048-e2e']
@@ -963,6 +969,9 @@ if '--selftest-office-2048-e2e' in __import__('sys').argv[1:]:
 
 
 if '--selftest-session-loop-all-contexts' in __import__('sys').argv[1:]:
+    if '-h' in __import__('sys').argv[1:] or '--help' in __import__('sys').argv[1:]:
+        print('usage: verify-e2e-triad.py --selftest-session-loop-all-contexts [-h]')
+        raise SystemExit(0)
     import sys as _sys
     _old_argv = list(_sys.argv)
     _sys.argv = ['scripts/verify-session-loop-all-contexts.py'] + [a for a in _old_argv[1:] if a != '--selftest-session-loop-all-contexts']
@@ -987,6 +996,9 @@ if any(f in __import__('sys').argv[1:] for f in ('--evolve-cli', '--selftest-all
 
 
 if any(f in __import__('sys').argv[1:] for f in ('--run-ergonomics', '--evolve-e2e', '--selftest-phase1-ir-cli', '--selftest-phase3-cli-wiring', '--selftest-tcfp-cache', '--selftest-cli-batch-adoption')):
+    if '-h' in __import__('sys').argv[1:] or '--help' in __import__('sys').argv[1:]:
+        print('usage: verify-e2e-triad.py (--run-ergonomics | --evolve-e2e | --selftest-phase1-ir-cli | --selftest-phase3-cli-wiring | --selftest-tcfp-cache | --selftest-cli-batch-adoption) [-h]')
+        raise SystemExit(0)
     import sys as _sys
     _old_argv = list(_sys.argv)
     _sys.argv = ['scripts/test-gs-run-ergonomics.py'] + [a for a in _old_argv[1:] if a != '--run-ergonomics']
@@ -1023,6 +1035,9 @@ if '--gs-ci-catalog' in __import__('sys').argv[1:]:
 
 
 if '--frame-session-pool' in __import__('sys').argv[1:]:
+    if '-h' in __import__('sys').argv[1:] or '--help' in __import__('sys').argv[1:]:
+        print('usage: verify-e2e-triad.py --frame-session-pool [-h]')
+        raise SystemExit(0)
     import sys as _sys
     _old_argv = list(_sys.argv)
     _sys.argv = ['scripts/frame_session_pool.py'] + [a for a in _old_argv[1:] if a != '--frame-session-pool']
