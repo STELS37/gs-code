@@ -1837,6 +1837,34 @@
         "scripts/test-cap-bpf-apps.sh"
       ],
       "status": "active"
+    },
+    {
+      "id": "gs-dx-layer3-smoke",
+      "source": "scripts/gs",
+      "tool": "sh",
+      "inputs": [
+        "scripts/gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "gs_dx_empty_sha256_cache_collision",
+        "gs_dx_non_cli_stdin_le64_rc2",
+        "gs_dx_failing_test_false_pass"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "set -eu; D=$(mktemp -d); trap 'rm -rf \"$D\"' EXIT; sh scripts/gs new test \"$D/t.gs\" >/dev/null; sh scripts/gs new script \"$D/s.gs\" >/dev/null; sh scripts/gs new tool \"$D/tl.gs\" >/dev/null; printf 'fn main_fail(x:int) -> int = (x == 0 ? 1 : 2);\\n' > \"$D/f.gs\"; sh scripts/gs run \"$D/s.gs\"; sh scripts/gs run \"$D/tl.gs\"; sh scripts/gs test \"$D/t.gs\" --json | grep -q '\"status\":\"PASS\"'; if sh scripts/gs test \"$D/f.gs\" --json >/dev/null 2>&1; then exit 1; fi"
+      ],
+      "status": "active"
     }
   ]
 }

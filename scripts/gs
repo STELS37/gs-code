@@ -609,6 +609,19 @@ _dx_new_template() {
       "  let expected = 3 in" \
       "  (ok == expected ? 0 : (expected - ok));" \
       > "$dx_out"
+  elif [ "$1" = "tool" ]; then
+    printf '%s\n' \
+      "// Pure-GS CLI tool skeleton (gs-seed CLI auto-detect, zero-libc)" \
+      "// Effects: fs_ro (use effect(fs_ro|fs_rw|proc), not effect(io))" \
+      "// Run: sh scripts/gs run $dx_out [args...]" \
+      "" \
+      "fn check_argc(argc:int) -> int =" \
+      "  (argc >= 1 ? 0 : 1);" \
+      "" \
+      "fn main(argc:int, argv:int) -> int =" \
+      "  let dummy = (argv == 0 ? 0 : 0) in" \
+      "  check_argc(argc + dummy);" \
+      > "$dx_out"
   else
     printf '%s\n' \
       "// Pure-GS script skeleton (gs-seed compatible, zero-libc)" \
@@ -929,16 +942,16 @@ case "$CMD" in
     ;;
   new)
     if [ "$#" -lt 2 ]; then
-      echo "Usage: scripts/gs new <test|script|kit-test|kit-script> <name>" >&2
+      echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>" >&2
       exit 2
     fi
     case "$1" in
-      test|script|kit-test|kit-script)
+      test|script|kit-test|kit-script|tool)
         _dx_new_template "$1" "$2"
         exit $?
         ;;
       *)
-        echo "GS_NEW=FAIL unknown kind '$1' (expected test, script, kit-test, or kit-script)" >&2
+        echo "GS_NEW=FAIL unknown kind '$1' (expected test, script, kit-test, kit-script, or tool)" >&2
         exit 2
         ;;
     esac
