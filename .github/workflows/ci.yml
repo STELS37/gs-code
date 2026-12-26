@@ -6669,6 +6669,36 @@ jobs:
       - name: Verify vault-token-hcl-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-token-hcl-hdr-pure-gs/vault_token_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-token-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify adaptix-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/adaptix-toml-hdr-pure-gs/adaptix_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: adaptix-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify finit-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/finit-service-hdr-pure-gs/finit_service_hdr_pure.elf >/dev/null || { echo 'FAIL: finit-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify fte-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fte-json-cfg-hdr-pure-gs/fte_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: fte-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify graylog-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/graylog-exporter-yaml-cfg-hdr-pure-gs/graylog_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: graylog-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nginx-gateway-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nginx-gateway-yaml-cfg-hdr-pure-gs/nginx_gateway_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: nginx-gateway-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-keyinit-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-keyinit-conf-etc-hdr-pure-gs/pam_keyinit_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-keyinit-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pdns-checkconf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pdns-checkconf-hdr-pure-gs/pdns_checkconf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pdns-checkconf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-workload-pools-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-workload-pools-conf-hdr-pure-gs/splunk_workload_pools_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-workload-pools-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-nat64-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-nat64-hdr-pure-gs/.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-nat64-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-aws-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-aws-hcl-hdr-pure-gs/vault_aws_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-aws-hcl-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
