@@ -1,7 +1,5 @@
 // std/kit_selftest.gs — Standalone pure-GS zero-libc self-test for std/kit (Layer 2).
 // Every side-effectful step is chained via (_tok & 0) so the compiler DCE preserves execution order.
-import std/kit
-import std/kit
 
 effect(mmap)
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
