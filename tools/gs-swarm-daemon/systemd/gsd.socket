@@ -1,0 +1,14 @@
+[Unit]
+Description=GS Swarm Daemon Socket (AF_UNIX activation)
+PartOf=gsd.service
+
+[Socket]
+ListenStream=/run/gsd/gsd.sock
+SocketMode=0660
+SocketUser=root
+SocketGroup=root
+RemoveOnStop=true
+Backlog=256
+
+[Install]
+WantedBy=sockets.target

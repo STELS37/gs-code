@@ -6795,6 +6795,32 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/smtp_spaceweb_probe.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/bin/gs build tools/gs-fleet-monitor/smtp_spaceweb_probe.gs \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
       ],
       "status": "active"
+    },
+    {
+      "id": "gsd-chaos-accept-cli",
+      "category": "runtime-daemon",
+      "description": "Reusable zero-libc gsd.service chaos-acceptance CLI gate using canonical cli_argc/cli_argv_ptr contract (--regions 0 --scalars 0)",
+      "inputs": [
+        "tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "deterministic zero-libc compile + 10K-metric PASS rc=0 under empty env + fail-closed short/tamper rc=255/254"
+      },
+      "real_failures": [
+        "gsd_chaos_accept_cli_abi_or_sla_gate_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_chaos_accept_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs \"$OUT\" --cli --no-isolate --regions 0 --scalars 0 && chmod +x \"$OUT\" && env -i PATH=\"\" \"$OUT\" 10000 10000 0 0 1 1 0 109 10000"
+      ],
+      "status": "active"
     }
   ]
 }
