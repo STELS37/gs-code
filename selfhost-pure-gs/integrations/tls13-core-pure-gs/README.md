@@ -540,3 +540,16 @@ Extends `tls13_core_p25s_gate.gs` (`348/348 PASS`, `5c9b6de0`) with `tls13_core_
 
 - **CAS ELF64** (untracked, zero `.elf` committed): `436202` B, SHA-256 `2405fefd4d2bcc0881bb0e44e39d4dcf134c3077c669b862008aa8e85a2d9496`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Region Result ABI (`s[7936..8327]`)**: `ok=1`, `passed=368/368`, `last_fail=0`, `g1..g19=1`, `magic=0x54313355` (`"T13U"`), 2-run SHA-256 parity `PARITY=True`.
+
+## Phase 2.5u — `supported_groups`, `CertificateVerify` & `HelloRetryRequest` (`388/388 PASS`)
+
+Extends `tls13_core_p25t_gate.gs` (`368/368 PASS`, `d63e0961`) with `tls13_core_p25u_gate.gs` (`388/388 PASS`, `magic=0x54313356` `"T13V"`):
+
+- **Checks 369–375 (`g20a` — `supported_groups`, RFC 8446 §4.2.7)**: allows `x25519` (`0x001d`), `secp256r1` (`0x0017`), and `secp384r1` (`0x0018`); rejects FFDHE/legacy groups (`ffdhe2048`, `ffdhe3072`, `secp256k1`) with `handshake_failure` alert `40`; rejects unknown/zero/negative groups with alert `47`.
+- **Checks 376–382 (`g20b` — `CertificateVerify`, RFC 8446 §4.4.3)**: enforces context match, transcript length bounds `[32, 64]`, negotiated scheme, and non-empty signature (else alert `47`); rejects signature mismatch and live `hmac_to` 1-bit flip divergence with `decrypt_error` alert `51`.
+- **Checks 383–388 (`g20c` — `HelloRetryRequest`, RFC 8446 §4.1.4)**: enforces exact HRR magic random, mandatory `cookie` or group change (else alert `47`), and single-HRR-only state machine limit (2nd HRR loop or negative count -> `unexpected_message` alert `10`).
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `440810` B, SHA-256 `182e6bef94ad042413ee1fa46de45229bb2c27ab2f233c28d9bd4b225b26ebdb`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Region Result ABI (`s[7936..8348]`)**: `ok=1`, `passed=388/388`, `last_fail=0`, `g1..g20=1`, `magic=0x54313356` (`"T13V"`), 2-run SHA-256 parity `PARITY=True`.
