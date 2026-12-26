@@ -159,10 +159,10 @@ effect(mmap) fn run_init(ac:int, b:int) -> int =
   let p_b = k_put_u32_le(b, 20512, 1818850658) + k_put_u32_le(b, 20516, 1752378980) + buf_set_byte(b, 20520, 0) in
   let p_s = k_put_u32_le(b, 20544, 1802464627) + k_put_u32_le(b, 20548, 1752378981) + buf_set_byte(b, 20552, 0) in
   let p_r = k_put_u32_le(b, 20576, 1145128274) + k_put_u32_le(b, 20580, 1831748941) + k_put_u32_le(b, 20584, 100) in
-  let fd_main = sys_openat(dfd, b + 20480, 577, 420 + p_m * 0) in
-  let fd_bld = sys_openat(dfd, b + 20512, 577, 493 + p_b * 0) in
-  let fd_smk = sys_openat(dfd, b + 20544, 577, 493 + p_s * 0) in
-  let fd_rm = sys_openat(dfd, b + 20576, 577, 420 + p_r * 0) in
+  let fd_main = sys_openat(dfd, b + 20480, 131649, 420 + p_m * 0) in
+  let fd_bld = sys_openat(dfd, b + 20512, 131649, 493 + p_b * 0) in
+  let fd_smk = sys_openat(dfd, b + 20544, 131649, 493 + p_s * 0) in
+  let fd_rm = sys_openat(dfd, b + 20576, 131649, 420 + p_r * 0) in
   let cld = sys_close(dfd) in
   (fd_main < 0 || fd_bld < 0 || fd_smk < 0 || fd_rm < 0) ? sys_exit(1 + cld * 0) :
   let r0 = write_main_gs(fd_main) in

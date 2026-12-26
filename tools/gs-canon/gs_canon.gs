@@ -220,7 +220,7 @@ effect(read) fn read_fd_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close) fn lint_one_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
   let n = iterate(read_fd_step, 128, 0, s0) in
@@ -266,7 +266,7 @@ fn hex64_step(acc:int, i:int, buf:int) -> int =
   acc == 0 ? 0 : is_hex_ch(ub(buf, i));
 
 effect(openat, read, close) fn check_file_nonempty(st:int, path:int, need_hex64:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 4096, 128) in
   let cl = sys_close(fd + (n & 0)) in
@@ -414,7 +414,7 @@ effect(read) fn read_to_step(acc:int, i:int, st:int) -> int =
   r <= 0 ? (let s1 = sset(st, 3, 1) in acc + (s1 & 0)) : acc + r;
 
 effect(openat, read, close) fn read_file_to(st:int, path:int, dst:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(sset(st, 2, fd), 3, 0), 33, dst) in
   let n = iterate(read_to_step, 32, 0, s0) in
@@ -429,7 +429,7 @@ fn buf_eq(st:int, p1:int, p2:int, n:int) -> int =
   iterate(buf_eq_step, n, 1, s0);
 
 effect(openat, write, close) fn write_file_all(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? 0 :
   let wr = sys_write(fd, buf, len) in
   let cl = sys_close(fd + (wr & 0)) in

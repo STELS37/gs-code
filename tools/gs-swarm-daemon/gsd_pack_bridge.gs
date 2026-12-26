@@ -867,7 +867,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack(b:int) -> int =
     klen < 8 ? 1 : (
       let _sp = pb_wstr_dag_pack(b, 23340200) in
       let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
-      let fd = sys_openat(-100, b + 23302000, 0, 0) in
+      let fd = sys_openat(-100, b + 23302000, 131072, 0) in
       fd < 0 ? 1 : (
         let plen = pb_pqc_compute_pack_mac(b + (_ap & 0), fd) in
         let _cl = sys_close(fd) in
@@ -876,7 +876,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack(b:int) -> int =
         let _pt = iterate(pb_pqc_copy_tag_step, 32, 0, b + ((_cl + _pm + _pl) & 0)) in
         let _sp2 = pb_wstr_dag_pqc(b, 23340300) in
         let _ap2 = pb_app_cstr(b + ((_pt + _sp2) & 0), 23302000, _sl, 23340300) in
-        let ofd = sys_openat(-100, b + 23302000 + (_ap2 & 0), 577, 420) in
+        let ofd = sys_openat(-100, b + 23302000 + (_ap2 & 0), 131649, 420) in
         ofd < 0 ? 1 : (
           let wr = sys_write(ofd, b + 23301100, 48) in
           let _oc = sys_close(ofd) in
@@ -902,7 +902,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_pqc(b:int) -> int
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
           let _z0 = pb_sb(b, 23302000 + _ap, 0) in
-          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 0, 0) in
+          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 131072, 0) in
           fd < 0 ? 1 : (
             let plen = pb_pqc_compute_pack_mac(b, fd) in
             let _cl = sys_close(fd) in
@@ -1300,7 +1300,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack_mldsa(b:int) -> int
     klen < 32 ? 1 : (
       let _sp = pb_wstr_dag_pack(b, 23340200) in
       let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
-      let fd = sys_openat(-100, b + 23302000, 0, 0) in
+      let fd = sys_openat(-100, b + 23302000, 131072, 0) in
       fd < 0 ? 1 : (
         let plen = pb_md_compute_digest(b + (_ap & 0), fd) in
         let _cl = sys_close(fd) in
@@ -1319,7 +1319,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_sign_pack_mldsa(b:int) -> int
         let _osg = iterate(pb_md_sig_to_out_step, 3309, 0, b + (_opk & 0), mb) in
         let _sp2 = pb_md_wstr_pqc_file(b + (_osg & 0), 23340400) in
         let _ap2 = pb_app_cstr(b + (_sp2 & 0), 23302000, _sl, 23340400) in
-        let ofd = sys_openat(-100, b + 23302000 + (_ap2 & 0), 577, 420) in
+        let ofd = sys_openat(-100, b + 23302000 + (_ap2 & 0), 131649, 420) in
         ofd < 0 ? 1 : (
           let wr = sys_write(ofd, b + 23350000, 5277) in
           let _oc = sys_close(ofd) in
@@ -1346,7 +1346,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
           let _z0 = pb_sb(b, 23302000 + _ap, 0) in
-          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 0, 0) in
+          let fd = sys_openat(-100, b + 23302000 + (_z0 & 0), 131072, 0) in
           fd < 0 ? 1 : (
             let plen = pb_md_compute_digest(b, fd) in
             let _cl = sys_close(fd) in

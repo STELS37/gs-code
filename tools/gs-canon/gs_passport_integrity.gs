@@ -257,7 +257,7 @@ effect(openat, close, mmap) fn dent_step(sum:int, iter:int, b:int) -> int =
   let nlen = iterate(copy_child_name_step, 255, 0, b) in
   let _ps = st_set(b, 6072, pos + reclen) in
   ends_with_gs(nptr, nlen) == 1 ? (
-    let fd = sys_openat(0 - 100, b + 5376 + ((_c0 + _sl + _o + _np + _dn + _ps) & 0), 0, 0) in
+    let fd = sys_openat(0 - 100, b + 5376 + ((_c0 + _sl + _o + _np + _dn + _ps) & 0), 131072, 0) in
     let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
     let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
     let sz = (fst == 0 && (mode / 4096) % 16 == 8) ? rd_u64_le(b, 4096 + 48) : 0 in
@@ -294,7 +294,7 @@ effect(read, mmap) fn hash_chunk_step(tot:int, iter:int, b:int) -> int =
   tot + nr + (_u & 0);
 
 effect(openat, read, close, mmap) fn hash_single_file(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let fst = sys_fstat(fd, b + 4096) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -319,7 +319,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     let _w = sys_write(2, "PASSPORT_MISSING\n", 17) in
     1 + ((_ne + _m + _w) & 0)
   ) :
-  let fd = sys_openat(0 - 100, b + 4352, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 4352, 131072, 0) in
   fd < 0 ? (
     let _m = st_inc(b, 5964) in
     let _w = sys_write(2, "PASSPORT_MISSING\n", 17) in
@@ -371,7 +371,7 @@ effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, 
   acc + ((_v + _np) & 0);
 
 effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (
     let _w = sys_write(2, "PASSPORT_OPEN_FAIL\n", 19) in
     1 + (_w & 0)

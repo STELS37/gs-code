@@ -374,8 +374,8 @@ effect(openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mm
   let pid = sys_fork() + ((un + ue + uw) & 0) in
   pid < 0 ? (0 - 1) :
   pid == 0 ? (
-    let ofd = sys_openat(0 - 100, out_p, 577, 420) in
-    let efd = sys_openat(0 - 100, err_p, 577, 420) in
+    let ofd = sys_openat(0 - 100, out_p, 131649, 420) in
+    let efd = sys_openat(0 - 100, err_p, 131649, 420) in
     let d1 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
     let d2 = efd >= 0 ? sys_dup2(efd, 2) : 0 in
     let c1 = ofd >= 0 ? sys_close(ofd + (d1 & 0)) : 0 in
@@ -1600,7 +1600,7 @@ effect(openat, read, write, close, mmap) fn st_eq_v1(st:int, link:int) -> int =
 // Quiet wrapper for --self-test (suppresses receipt stdout)
 effect(mmap, openat, read, write, close) fn st_write_file(st:int, path:int, data:int) -> int =
   let len = bslice_cstr_len(data, 8192) in
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, data, len) in
   let cl = sys_close(fd) in
@@ -1635,7 +1635,7 @@ effect(mmap, openat, write, close) fn st_write_stub_elf(st:int, path:int, kind:i
   let u19 = wr_u64_le(st, o + 152, kind == 1 ? 2869132727877632 : (kind == 2 ? 2870232239505408 : 7741532049790402560)) in
   let u20 = wr_u64_le(st, o + 160, kind == 3 ? 683621 : 0) in
   let z = (u0+u1+u2+u3+u4+u5+u6+u7+u8+u9+u10+u11+u12+u13+u14+u15+u16+u17+u18+u19+u20) & 0 in
-  let fd = sys_openat(0 - 100, path + z, 577, 493) in
+  let fd = sys_openat(0 - 100, path + z, 131649, 493) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, st + o, sz) in
   let cl = sys_close(fd) in

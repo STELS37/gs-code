@@ -247,7 +247,7 @@ effect(mmap, fs_rw, read, write, close, rename) fn gp_compact_wal(sctx:int, out:
   let bmap = gp_get_u64_le(sctx, 80) in
   let tmp = gp_get_u64_le(sctx, 48) in
   let dctx = gp_get_u64_le(sctx, 56) in
-  let tfd = sys_openat(0 - 100, wal_tmp, 577, 384) in
+  let tfd = sys_openat(0 - 100, wal_tmp, 131649, 384) in
   tfd < 0 ? (0 - 1) : (
     let c = (gp_put_u64_le(cctx,0,tfd) + gp_put_u64_le(cctx,8,out) +
              gp_put_u64_le(cctx,16,tmp) + gp_put_u64_le(cctx,24,dctx) +
@@ -320,7 +320,7 @@ effect(mmap, fs_ro, read) fn gp_replay_chunk_step(acc:int, iter:int, rctx:int) -
   );
 
 effect(mmap, fs_ro, fs_rw, read, close, ftruncate) fn gp_replay_wal(wal_path:int, buf:int, bmap:int, rctx:int, tctx:int) -> int =
-  let fd = sys_openat(0 - 100, wal_path, 2, 0) in
+  let fd = sys_openat(0 - 100, wal_path, 131074, 0) in
   fd < 0 ? 0 : (
     let c = (gp_put_u64_le(rctx,0,buf) + gp_put_u64_le(rctx,8,0) +
              gp_put_u64_le(rctx,16,bmap) + gp_put_u64_le(rctx,24,fd) +
@@ -425,7 +425,7 @@ effect(mmap) fn gp_scan_lfd_step(found:int, idx:int, ectx:int) -> int =
 
 effect(mmap, fs_ro, read, close) fn gp_check_listen_fds(pbuf:int, ebuf:int, ectx:int) -> int =
   let wp = gp_write_environ_path(pbuf) in
-  let fd = sys_openat(0 - 100, pbuf + wp, 0, 0) in
+  let fd = sys_openat(0 - 100, pbuf + wp, 131072, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, ebuf, 7900) in
     let cc = sys_close(fd) in
@@ -473,7 +473,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename,
     let replay_buf = mem + 57344 in
 
     let wc = gp_write_cmdline_path(path_cmd) in
-    let cfd = sys_openat(0 - 100, path_cmd, 0, 0) in
+    let cfd = sys_openat(0 - 100, path_cmd, 131072, 0) in
     cfd < 0 ? sys_exit(11 + (wc & 0)) : (
       let clen = sys_read(cfd, cmd_buf, 7900) in
       let cc = sys_close(cfd) in

@@ -95,6 +95,22 @@ fn s_verifier_gs(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
+effect(mmap) fn s_c_office(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 105, 110, 116, 101) in
+  let p = bp_put4(p, 103, 114, 97, 116) in
+  let p = bp_put4(p, 105, 111, 110, 47) in
+  let p = bp_put4(p, 101, 50, 101, 45) in
+  let p = bp_put4(p, 99, 111, 110, 116) in
+  let p = bp_put4(p, 114, 97, 99, 116) in
+  let p = bp_put4(p, 115, 47, 111, 102) in
+  let p = bp_put4(p, 102, 105, 99, 101) in
+  let p = bp_put4(p, 95, 50, 48, 52) in
+  let p = bp_put4(p, 56, 95, 99, 111) in
+  let p = bp_put4(p, 110, 116, 114, 97) in
+  let p = bp_put4(p, 99, 116, 46, 103) in
+  let p = bp_put(p, 115) in
+  pool_end(p);
 
 effect(mmap) fn s_c_green(st:int) -> int =
   let p = pool_begin(st) in
@@ -113,6 +129,23 @@ effect(mmap) fn s_c_green(st:int) -> int =
   let p = bp_put4(p, 46, 103, 115, 0) in
   pool_end(p);
 
+effect(mmap) fn s_c_slteshka(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 105, 110, 116, 101) in
+  let p = bp_put4(p, 103, 114, 97, 116) in
+  let p = bp_put4(p, 105, 111, 110, 47) in
+  let p = bp_put4(p, 101, 50, 101, 45) in
+  let p = bp_put4(p, 99, 111, 110, 116) in
+  let p = bp_put4(p, 114, 97, 99, 116) in
+  let p = bp_put4(p, 115, 47, 115, 108) in
+  let p = bp_put4(p, 116, 101, 115, 104) in
+  let p = bp_put4(p, 107, 97, 95, 101) in
+  let p = bp_put4(p, 50, 101, 95, 99) in
+  let p = bp_put4(p, 111, 110, 116, 114) in
+  let p = bp_put4(p, 97, 99, 116, 46) in
+  let p = bp_put(p, 103) in
+  let p = bp_put(p, 115) in
+  pool_end(p);
 
 effect(mmap) fn s_activate_gs(st:int) -> int =
   let p = pool_begin(st) in
@@ -370,7 +403,7 @@ effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, ex
   let mypid = sys_getpid() in
   let fin_p = s_tmp_io(st, 105, mypid) in
   let fout_p = s_tmp_io(st, 111, mypid) in
-  let wfd = sys_openat(0 - 100, fin_p, 577, 384) in
+  let wfd = sys_openat(0 - 100, fin_p, 131649, 384) in
   wfd < 0 ? (0 - 1) :
   let wr = write_all(wfd, st + 70000, 264) in
   let c0 = sys_close(wfd + (wr & 0)) in
@@ -382,8 +415,8 @@ effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, ex
   let pid = sys_fork() in
   pid < 0 ? (let u = sys_unlink(fin_p) in (0 - 1) + (u & 0)) :
   pid == 0 ? (
-    let ifd = sys_openat(0 - 100, fin_p, 0, 0) in
-    let ofd = sys_openat(0 - 100, fout_p, 577, 384) in
+    let ifd = sys_openat(0 - 100, fin_p, 131072, 0) in
+    let ofd = sys_openat(0 - 100, fout_p, 131649, 384) in
     let d1 = ifd >= 0 ? sys_dup2(ifd, 0) : 0 in
     let d2 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
     let c1 = ifd >= 0 ? sys_close(ifd + (d1 & 0)) : 0 in
@@ -392,7 +425,7 @@ effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, ex
     sys_exit(127 + (ex & 0))
   ) : (
     let w = sys_wait4(pid, st + 74000, 0, 0) in
-    let rfd = sys_openat(0 - 100, fout_p + (w & 0), 0, 0) in
+    let rfd = sys_openat(0 - 100, fout_p + (w & 0), 131072, 0) in
     let rn = rfd >= 0 ? read_all(rfd, st + 71000, 56, 0) : (0 - 1) in
     let c3 = rfd >= 0 ? sys_close(rfd + (rn & 0)) : 0 in
     let u1 = sys_unlink(fin_p + (c3 & 0)) in
@@ -431,8 +464,8 @@ effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_gr
   let vgs = s_verifier_gs(st) in
   // 1. Static contract presence checks
   let ok_static = file_nonempty(st, comp) & file_nonempty(st, vgs) &
-                  file_nonempty(st, s_c_o2048(st)) & file_nonempty(st, s_c_green(st)) &
-                  file_nonempty(st, s_c_slt(st)) & file_nonempty(st, s_activate_gs(st)) in
+                  file_nonempty(st, s_c_office(st)) & file_nonempty(st, s_c_green(st)) &
+                  file_nonempty(st, s_c_slteshka(st)) & file_nonempty(st, s_activate_gs(st)) in
   ok_static == 0 ? fail_clean(st, 0, 0, 1) :
   // 2. Deterministic compile (DET=2/2)
   let pid = sys_getpid() in

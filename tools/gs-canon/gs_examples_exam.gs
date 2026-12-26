@@ -344,7 +344,7 @@ effect(read, mmap) fn rd_step(cur:int, i:int, ctx:int) -> int =
   got <= 0 ? cur : (cur + got);
 
 effect(openat, read, close, mmap) fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let a = wr_u64_le(ctx, 0, fd) in
   let b = wr_u64_le(ctx, 8, dst) in
@@ -354,7 +354,7 @@ effect(openat, read, close, mmap) fn read_file(path:int, dst:int, max_n:int, ctx
   total + (cl & 0);
 
 effect(openat, write, close, mmap) fn write_file(path:int, src:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 384) in
+  let fd = sys_openat(0 - 100, path, 131649, 384) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, src, n) in
   let cl = sys_close(fd + (wr & 0)) in
@@ -467,7 +467,7 @@ effect(fork, execve, wait4, exit_group, mmap) fn run_det_fabi(st:int, seed:int, 
   spawn_argv(st, seed);
 
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn run_buf_i64(st:int, elf_p:int, fin_p:int, fout_p:int, in_buf:int, in_len:int) -> int =
-  let wfd = sys_openat(0 - 100, fin_p, 577, 384) in
+  let wfd = sys_openat(0 - 100, fin_p, 131649, 384) in
   wfd < 0 ? (0 - 999999999) :
   let wr = sys_write(wfd, in_buf, in_len) in
   let c0 = sys_close(wfd + (wr & 0)) in
@@ -478,8 +478,8 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group
   let pid = sys_fork() in
   pid < 0 ? (0 - 999999999) :
   pid == 0 ? (
-    let ifd = sys_openat(0 - 100, fin_p, 0, 0) in
-    let ofd = sys_openat(0 - 100, fout_p, 577, 384) in
+    let ifd = sys_openat(0 - 100, fin_p, 131072, 0) in
+    let ofd = sys_openat(0 - 100, fout_p, 131649, 384) in
     let d1 = ifd >= 0 ? sys_dup2(ifd, 0) : 0 in
     let d2 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
     let c1 = ifd >= 0 ? sys_close(ifd + (d1 & 0)) : 0 in

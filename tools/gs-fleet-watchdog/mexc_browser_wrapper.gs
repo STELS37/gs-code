@@ -298,7 +298,7 @@ effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:in
   );
 
 effect(mmap, openat, read, close, fs_ro, proc) fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
     let c16 = mb_put64(cfg, 16, fd) in
     let c24 = mb_put64(cfg, 24, tbuf) in
@@ -336,11 +336,11 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   );
 
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_pick_bin(b0:int, b1:int, b2:int) -> int =
-  let f0 = sys_openat(0 - 100, b0, 0, 0) in
+  let f0 = sys_openat(0 - 100, b0, 131072, 0) in
   f0 >= 0 ? (let c0 = sys_close(f0) in b0 + (c0 & 0)) : (
-    let f1 = sys_openat(0 - 100, b1, 0, 0) in
+    let f1 = sys_openat(0 - 100, b1, 131072, 0) in
     f1 >= 0 ? (let c1 = sys_close(f1) in b1 + (c1 & 0)) : (
-      let f2 = sys_openat(0 - 100, b2, 0, 0) in
+      let f2 = sys_openat(0 - 100, b2, 131072, 0) in
       f2 >= 0 ? (let c2 = sys_close(f2) in b2 + (c2 & 0)) : 0
     )
   );
@@ -369,7 +369,7 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let abuf = mem + 4096 in
   let eraw = mem + 40960 in
   let ep0 = mb_w_ep(epath) in
-  let efd = sys_openat(0 - 100, epath + (ep0 & 0), 0, 0) in
+  let efd = sys_openat(0 - 100, epath + (ep0 & 0), 131072, 0) in
   let enr = efd >= 0 ? sys_read(efd, eraw, 24000) : 0 in
   let ecl = efd >= 0 ? sys_close(efd) : 0 in
   let eterm = enr > 0 ? mb_sb(eraw, enr, 0) : 0 in

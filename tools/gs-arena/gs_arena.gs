@@ -663,25 +663,25 @@ fn gar_rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
   r < 0 ? (0 - 1 - r) : r;
 
 effect(fs_ro) fn gar_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = gar_rd_all(fd, buf, cap, 0) in
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
 
 effect(fs_ro, fs_rw) fn gar_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let w = gar_wr_all(fd, buf, n) in
   let c = sys_close(fd + (w & 0)) in
   w + (c & 0);
 
 effect(fs_ro) fn gar_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let r = sys_fstat(fd, st) in
   let sz = r == 0 ? bslice_get_u64_le(st, 48) : (0 - 1) in
@@ -780,7 +780,7 @@ fn score_ok(cs:int, bs:int, drop:int) -> int =
 effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let b = bslice_get_u64_le(ctx, 112) in
-  let fd = sys_openat(0 - 100, s + O_uptime(), 0, 0) in
+  let fd = sys_openat(0 - 100, s + O_uptime(), 131072, 0) in
   fd < 0 ? 0 :
   let n = gar_rd_all(fd, b, 128, 0) in
   let c = sys_close(fd + (n & 0)) in

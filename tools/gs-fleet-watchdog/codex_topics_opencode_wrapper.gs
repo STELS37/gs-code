@@ -202,7 +202,7 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
   let path = mem + 1024 in
   let ur = mem + 1280 in
   let u0 = oc_w_urandom(ur) in
-  let fd = sys_openat(0 - 100, ur + (u0 & 0), 0, 0) in
+  let fd = sys_openat(0 - 100, ur + (u0 & 0), 131072, 0) in
   fd < 0 ? sys_exit(11) : (
     let nr = sys_read(fd, raw, 48) in
     let cl = sys_close(fd) in
@@ -211,7 +211,7 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
       let ok = oc_check_b64u_64(pw) in
       (el != 64 || ok != 1) ? sys_exit(13) : (
         let un = oc_w_selftest_path(path) in
-        let wfd = sys_openat(0 - 100, path + (un & 0), 577, 384) in
+        let wfd = sys_openat(0 - 100, path + (un & 0), 131649, 384) in
         wfd < 0 ? sys_exit(14) : (
           let nw = sys_write(wfd, pw, 64) in
           let wcl = sys_close(wfd) in
@@ -249,20 +249,20 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
   let d0 = oc_w_rundir(dir) in
   let mk = sys_mkdirat(0 - 100, dir + (d0 & 0), 448) in
   let u0 = oc_w_urandom(ur) in
-  let rfd = sys_openat(0 - 100, ur + ((u0 + mk) & 0), 0, 0) in
+  let rfd = sys_openat(0 - 100, ur + ((u0 + mk) & 0), 131072, 0) in
   rfd < 0 ? sys_exit(21) : (
     let nr = sys_read(rfd, raw, 48) in
     let rcl = sys_close(rfd) in
     nr != 48 ? sys_exit(22 + (rcl & 0)) : (
       let el = oc_b64u_48(raw, pw, cfg) in
       let p0 = oc_w_pwpath(pwpath) in
-      let wfd = sys_openat(0 - 100, pwpath + ((p0 + el) & 0), 577, 384) in
+      let wfd = sys_openat(0 - 100, pwpath + ((p0 + el) & 0), 131649, 384) in
       wfd < 0 ? sys_exit(23) : (
         let nw = sys_write(wfd, pw, 64) in
         let wcl = sys_close(wfd) in
         nw != 64 ? sys_exit(24 + (wcl & 0)) : (
           let ep0 = oc_w_epath(epath) in
-          let efd = sys_openat(0 - 100, epath + (ep0 & 0), 0, 0) in
+          let efd = sys_openat(0 - 100, epath + (ep0 & 0), 131072, 0) in
           let enr = efd >= 0 ? sys_read(efd, eraw, 32760) : 0 in
           let ecl = efd >= 0 ? sys_close(efd) : 0 in
           let eterm = enr > 0 ? oc_sb(eraw, enr, 0) : 0 in

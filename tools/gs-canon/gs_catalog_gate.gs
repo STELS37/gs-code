@@ -32,7 +32,7 @@ effect(openat, read, close) fn read_loop_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? acc : (acc + n);
 
 effect(openat, read, close) fn read_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let s1 = sset(st, 2, fd) in
   let n = iterate(read_loop_step, 20, 0, s1) in
@@ -84,7 +84,7 @@ effect(openat, read, close) fn path_exists(st:int, pstart:int, plen:int) -> int 
   let r2 = iterate(copy_in_step, plen > 3000 ? 3000 : plen, 0, s1) in
   let end_off = off0 + (plen > 3000 ? 3000 : plen) in
   let u2 = wr_b(s1 + (r2 & 0), 1136000 + end_off, 0) in
-  let fd = sys_openat(0 - 100, st + 1136000 + (u2 & 0), 0, 0) in
+  let fd = sys_openat(0 - 100, st + 1136000 + (u2 & 0), 131072, 0) in
   fd < 0 ? 0 :
   let cl = sys_close(fd) in
   1 + (cl & 0);
@@ -825,7 +825,7 @@ effect(read) fn p13_r2_s(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close) fn p13_read2(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = iterate(p13_r2_s, 16, 0, sset(sset(st, 2, fd), 3, 0)) in
   n + (sys_close(fd + (n & 0)) & 0);
@@ -834,7 +834,7 @@ effect(openat, close) fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
   len <= 0 || len >= 1020 ? 0 :
   let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, buf), 71, st + 1614000), 72, off)) in
   let z = wr_b(st + 1614000, len, 0) in
-  let fd = sys_openat(0 - 100, st + 1614000 + ((r + z) & 0), 0, 0) in
+  let fd = sys_openat(0 - 100, st + 1614000 + ((r + z) & 0), 131072, 0) in
   fd < 0 ? 0 : 1 + (sys_close(fd) & 0);
 
 fn p13_aget(st:int, base:int, idx:int) -> int = buf_u64(st, base + idx * 8);
@@ -1016,7 +1016,7 @@ effect(openat, read, close, write) fn p13_run1_s(acc:int, idx:int, st:int) -> in
   let e1 = wr_b(e0, dlen + 66, 111) in
   let e2 = wr_b(e1, dlen + 67, 107) in
   let e3 = wr_b(e2, dlen + 68, 0) in
-  let cfd = sys_openat(0 - 100, st + 1575000 + (e3 & 0), 0, 0) in
+  let cfd = sys_openat(0 - 100, st + 1575000 + (e3 & 0), 131072, 0) in
   cfd >= 0 ? (
     let cl2 = sys_close(cfd) in
     acc + (sset(st, 81, sget(st, 81) + 1) & 0) + (cl2 & 0)

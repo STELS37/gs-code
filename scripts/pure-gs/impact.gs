@@ -460,7 +460,7 @@ fn w22_impact_ef1a98_join_path(dst:int, a:int, b:int) -> int =
 
 effect(openat, close, mmap)
 fn w22_impact_ef1a98_path_exists(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
 effect(openat, read, close, mmap)
@@ -479,7 +479,7 @@ fn read_file_loop_s(acc:int, i:int, ctx:int) -> int =
 
 effect(openat, read, close, mmap)
 fn read_file_full(b:int, path:int, dst:int, max_sz:int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let ctx = b + 659456 + 128 in
   let _0 = wr_u64_le(ctx, 0, fd) in
@@ -576,7 +576,7 @@ fn handle_entry(b:int, dir_path:int, name:int, dtype:int) -> int =
   let _j = w22_impact_ef1a98_join_path(jp, dir_path, name) in
   let is_dir = dtype == 4 ? 1 :
     (dtype == 0 ?
-      (let fd = sys_openat(0 - 100, jp, 524288, 0) in
+      (let fd = sys_openat(0 - 100, jp, 655360, 0) in
        fd < 0 ? 0 :
        let fs = sys_fstat(fd, b + 4096) in
        let mode = fs == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -659,7 +659,7 @@ fn sort_outer_s(acc:int, i:int, b:int) -> int =
 effect(openat, close, mmap, fstat)
 fn stat_one_s(acc:int, i:int, b:int) -> int =
   let p = b + 131072 + i * 256 in
-  let fd = sys_openat(0 - 100, p, 524288, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? acc :
   let fs = sys_fstat(fd, b + 4096) in
   let _cl = sys_close(fd) in
@@ -865,7 +865,7 @@ fn parse_u64_at(b:int, p:int) -> int =
 
 effect(openat, read, close, mmap)
 fn try_read_cache(b:int, cpath:int) -> int =
-  let fd = sys_openat(0 - 100, cpath, 524288, 0) in
+  let fd = sys_openat(0 - 100, cpath, 655360, 0) in
   fd < 0 ? 0 :
   let _cl0 = sys_close(fd) in
   let cbuf = b + 1835008 in
@@ -952,7 +952,7 @@ fn write_cache_file(b:int, cdir:int, cpath:int) -> int =
   let _w7 = ob_bytes(b, b + 4352, 64) in
   let _w8 = ob_s(b, (pool + 2316)) in
   let wlen = rd_u64_le(b, 7280) in
-  let fd = sys_openat(0 - 100, cpath, 577, 420) in
+  let fd = sys_openat(0 - 100, cpath, 131649, 420) in
   let _wr = fd >= 0 ? sys_write(fd, b + 2883584, wlen) : 0 in
   let _cl = fd >= 0 ? sys_close(fd + (_wr & 0)) : 0 in
   let _rs = wr_u64_le(b, 7280, saved_ol) in
