@@ -35,9 +35,6 @@ effect(mmap) fn mix64(x:int) -> int =
   let d = c * 2246822519 in
   d ^ ((d >> 31) & 8589934591);
 
-effect(mmap) fn ks_word(key:int, epoch:int, nonce:int, blk:int) -> int =
-  mix64(mix64(key ^ (epoch * 11400714819323198485 & 9223372036854775807)) ^ (nonce * 1315423911 + blk * 9973));
-
 // Frame layout (96 bytes total):
 //   +0..3   : magic "GSPV" (1448104775)
 //   +4..7   : msg_type (1=HELLO_INIT, 2=HELLO_RESP, 3=KEY_ROTATE, 4=DATA)
@@ -47,48 +44,34 @@ effect(mmap) fn ks_word(key:int, epoch:int, nonce:int, blk:int) -> int =
 //   +24..87 : 64-byte encrypted payload (8 x u64)
 //   +88..95 : 8-byte keyed MAC tag over header+ciphertext
 
-effect(mmap) fn xor_payload_step(acc:int, i:int, mem:int) -> int =
-  let buf = rd64(mem, 0) in
-  let key = rd64(mem, 8) in
-  let ep = rd64(mem, 16) in
-  let nc = rd64(mem, 24) in
-  let w = rd64(buf, 24 + i * 8) ^ ks_word(key, ep, nc, i) in
-  let u = wr64(buf, 24 + i * 8, w) in
-  acc + (u & 0);
+// Single-permutation FIPS 202 Keccak-f[1600] keyed duplex + Wegman-Carter one-time MAC AEAD
+// State kscr = mem + 4096 (rate=136 B, capacity=64 B = 512-bit security margin, ZERO classical schemes).
+// One keccak_f1600(kscr) yields 64 B keystream (state[0..7]) + fresh per-nonce one-time MAC keys (state[8..11]).
+effect(mmap) fn uv_k1p_init(kscr:int, key:int, ep:int, nc:int) -> int =
+  let z0 = pk_zero_state_u64(kscr) in
+  let u0 = buf_set_u64(kscr, 0, key) & 0 in
+  let u1 = buf_set_u64(kscr, 8, 1448104775) & 0 in
+  let u2 = buf_set_u64(kscr, 16, ep) & 0 in
+  let u3 = buf_set_u64(kscr, 24, nc) & 0 in
+  let u4 = buf_set_u64(kscr, 32, 31) & 0 in
+  let u5 = buf_set_u64(kscr, 128, (1 << 63)) & 0 in
+  keccak_f1600(kscr + ((z0 + u0 + u1 + u2 + u3 + u4 + u5) & 0));
 
-// Full FIPS 202 SHAKE256 keyed MAC for GSPV 96-byte frames (header+ciphertext 88 B, domain "GSPV-M256")
-// Uses mem+6400..6535 as MAC input scratch, mem+6544..6575 as 256-bit tag output, mem+4096.. as Keccak scratch.
-// Note: pk_init_rc + fips202_one are pure-GS from gs_pqc_keccak_lib.gs (zero libc, zero classical schemes).
-effect(mmap) fn uv_cp_88_step(acc:int, i:int, dst:int, src:int) -> int =
-  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
+effect(mmap) fn uv_k1p_mac_step(h:int, i:int, buf:int, kscr:int) -> int =
+  let r_mac = buf_u64(kscr, 64) | 1 in
+  let k_add = buf_u64(kscr, 80) in
+  ((h ^ buf_u64(buf, i * 8)) * r_mac) + k_add;
 
-effect(mmap) fn compute_mac_s256(mem:int, buf:int, key:int) -> int =
-  let kscr = mem + 4096 in
-  let _h = (wr64(kscr, 1096, key) + wr64(kscr, 1104, 1448104775) + wr32(kscr, 1112, 2) + wr32(kscr, 1116, 88)) & 0 in
-  let _c = iterate(uv_cp_88_step, 11, _h, kscr + 1120, buf) in
-  let _f = fips202_one(kscr + (_c & 0), 112, 136, 31, 32) in
-  buf_u64(kscr + (_f & 0), 840);
+effect(mmap) fn uv_k1p_tag(kscr:int, buf:int) -> int =
+  let h0 = buf_u64(kscr, 72) in
+  let k_pad = buf_u64(kscr, 88) in
+  let h = iterate(uv_k1p_mac_step, 11, h0, buf, kscr) in
+  h ^ k_pad;
 
 // Constant-time 64-bit tag equality (no early branch / zero timing leak)
 effect(mmap) fn uv_ct_eq64(a:int, b:int) -> int =
   let d = a ^ b in
   d == 0 ? 1 : 0;
-
-// Kept only for legacy self-contained callers; GSPV frames use compute_mac_s256
-effect(mmap) fn mac_step(h:int, i:int, buf:int) -> int =
-  mix64(h ^ rd64(buf, i * 8) ^ (i * 2654435761));
-
-effect(mmap) fn compute_mac(buf:int, key:int) -> int =
-  iterate(mac_step, 11, mix64(key ^ 1448104775), buf);
-
-// FIPS 202 SHAKE256 64-byte (512-bit) squeeze for duplex data-plane AEAD keystream (rate=136 B)
-effect(mmap) fn uv_sq64_step(acc:int, i:int, dst:int, src:int) -> int =
-  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
-
-effect(mmap) fn uv_shake256_64(in_buf:int, in_len:int, out_buf:int, kscr:int) -> int =
-  let _cp = iterate(uv_copy_u64_step, in_len >> 3, 0, kscr + 1096, in_buf) in
-  let _f = fips202_one(kscr + (_cp & 0), in_len, 136, 31, 64) in
-  iterate(uv_sq64_step, 8, _f & 0, out_buf, kscr + 840);
 
 // Domain-separated direction keys: dir=1 (c2s), dir=2 (s2c); strict PQC-Only SHAKE256 KDF
 effect(mmap) fn uv_dir_key(mem:int, base_key:int, dir:int) -> int =
@@ -99,21 +82,17 @@ effect(mmap) fn uv_dir_key(mem:int, base_key:int, dir:int) -> int =
   let _s = uv_shake256_32(di + _d, 24, dout, mem + 4096) in
   rd64(dout + (_s & 0), 0) & 9223372036854775807;
 
-// SHAKE256 duplex keystream XOR over 64-byte payload (mem+8448 ks_in, mem+8512 ks64)
+// XOR 64-byte payload directly against kscr[0..63] keystream
 effect(mmap) fn uv_xor_ks64_step(acc:int, i:int, buf:int, ks64:int) -> int =
-  acc + (wr64(buf, 24 + i * 8, rd64(buf, 24 + i * 8) ^ rd64(ks64, i * 8)) & 0);
-
-effect(mmap) fn uv_s256_duplex_xor(mem:int, buf:int, key:int, ep:int, nc:int) -> int =
-  let kscr = mem + 4096 in
-  let _h = (wr64(kscr, 1096, key) + wr64(kscr, 1104, 1448104775) + wr64(kscr, 1112, ep) + wr64(kscr, 1120, nc)) & 0 in
-  let _f = fips202_one(kscr + _h, 32, 136, 31, 64) in
-  iterate(uv_xor_ks64_step, 8, _f & 0, buf, kscr + 840);
+  acc + (wr64(buf, 24 + i * 8, rd64(buf, 24 + i * 8) ^ buf_u64(ks64, i * 8)) & 0);
 
 effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, key:int) -> int =
   let u0 = wr32(buf, 0, 1448104775) + wr32(buf, 4, mtype) + wr32(buf, 8, suite) +
            wr32(buf, 12, ep) + wr64(buf, 16, nc) in
-  let u2 = uv_s256_duplex_xor(mem, buf + (u0 & 0), key, ep, nc) in
-  let tag = compute_mac_s256(mem, buf + (u2 & 0), key) in
+  let kscr = mem + 4096 + (u0 & 0) in
+  let _f = uv_k1p_init(kscr, key, ep, nc) in
+  let u2 = iterate(uv_xor_ks64_step, 8, _f & 0, buf, kscr) in
+  let tag = uv_k1p_tag(kscr, buf + (u2 & 0)) in
   wr64(buf, 88, tag);
 
 effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -> int =
@@ -123,11 +102,14 @@ effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -
   let ep = rd32(buf, 12) in
   ep != exp_ep ? (0 - 14) :
   let nc = rd64(buf, 16) in
-  nc <= last_nc ? (0 - 15) :
-  let exp_tag = compute_mac_s256(mem, buf, key) in
-  uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
-    let u2 = uv_s256_duplex_xor(mem, buf, key, ep, nc) in
-    nc + (u2 & 0)
+  nc <= last_nc ? (0 - 15) : (
+    let kscr = mem + 4096 in
+    let _f = uv_k1p_init(kscr, key, ep, nc) in
+    let exp_tag = uv_k1p_tag(kscr + (_f & 0), buf) in
+    uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
+      let u2 = iterate(uv_xor_ks64_step, 8, 0, buf, kscr) in
+      nc + (u2 & 0)
+    )
   );
 
 // Build sockaddr_in for 127.0.0.1:<port>
@@ -147,19 +129,6 @@ fn now_us(ts:int) -> int =
 // Hardened GSCK 64 B persistent anti-replay checkpoint via shared tools/gs-canon/gs_gsck_lib.gs
 effect(mmap) fn uv_copy_to_kscr_step(acc:int, i:int, dst:int, src:int) -> int =
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
-
-effect(mmap) fn uv_copy_u64_step(acc:int, i:int, dst:int, src:int) -> int =
-  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
-
-// Fast SHAKE256-32 assuming pk_init_rc(kscr) already ran once; uses u64-aligned copy for 8x-aligned len
-effect(mmap) fn uv_shake256_32_fast(in_buf:int, words8:int, out_buf:int, kscr:int) -> int =
-  let _cp = iterate(uv_copy_u64_step, words8, 0, kscr + 1096, in_buf) in
-  let _f = fips202_one(kscr + (_cp & 0), words8 * 8, 136, 31, 32) in
-  let _o0 = buf_set_u64(out_buf, 0, buf_u64(kscr + (_f & 0), 840)) & 0 in
-  let _o1 = buf_set_u64(out_buf, 8, buf_u64(kscr, 848)) & 0 in
-  let _o2 = buf_set_u64(out_buf, 16, buf_u64(kscr, 856)) & 0 in
-  let _o3 = buf_set_u64(out_buf, 24, buf_u64(kscr, 864)) & 0 in
-  (_o0 + _o1 + _o2 + _o3) & 0;
 
 effect(mmap) fn uv_shake256_32(in_buf:int, in_len:int, out_buf:int, kscr:int) -> int =
   let _rc = pk_init_rc(kscr) in
@@ -433,9 +402,11 @@ effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int
             let diff = seq_hi - nc in
             (diff >= 64) ? 1 : (((win >> diff) & 1) != 0 ? 1 : 0) in
   dup != 0 ? (0 - 15) :
-  let exp_tag = compute_mac_s256(mem, buf, key) in
+  let kscr = mem + 4096 in
+  let _f = uv_k1p_init(kscr, key, ep, nc) in
+  let exp_tag = uv_k1p_tag(kscr + (_f & 0), buf) in
   uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
-    let u2 = uv_s256_duplex_xor(mem, buf, key, ep, nc) in
+    let u2 = iterate(uv_xor_ks64_step, 8, 0, buf, kscr) in
     nc + (u2 & 0)
   );
 
