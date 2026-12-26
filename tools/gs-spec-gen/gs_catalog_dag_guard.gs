@@ -1,3 +1,4 @@
+import "std/arena"
 // Pure-GS zero-libc catalog dependency-graph & alignment guard.
 // argv[1]: graph file with lines:
 //   N <check_id>

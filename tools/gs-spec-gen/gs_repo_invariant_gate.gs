@@ -1,3 +1,4 @@
+import "std/arena"
 // Pure-GS zero-libc unified repo-invariant acceptance gate.
 // Reads newline-delimited tracked file list from argv[1].
 // Enforces:

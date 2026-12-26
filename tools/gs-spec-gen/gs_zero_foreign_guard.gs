@@ -1,3 +1,4 @@
+import "std/arena"
 // Pure-GS zero-libc policy guard enforcing ZERO non-fenced foreign source files.
 // Reads newline-delimited tracked file list from argv[1].
 // Fails closed (rc=1) if ANY .c/.h/.py/.sh/.mjs/.js appears outside the immutable fenced allowlist.

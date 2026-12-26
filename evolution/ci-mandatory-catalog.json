@@ -1131,7 +1131,7 @@
     {
       "id": "test-gs-run-ergonomics",
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf",
         "std/ir_core.gs"
@@ -1330,7 +1330,7 @@
     {
       "id": "test-gs-run-tcfp-cache",
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf",
         "std/ir_core.gs"
@@ -2633,7 +2633,7 @@
     {
       "id": "test-gs-mcp-multiagent-stress-e2e",
       "source": "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs",
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs",
@@ -3091,7 +3091,7 @@
     {
       "id": "gs-sha256sums-moratorium-guard",
       "source": "bootstrap/stages/SHA256SUMS",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/stages/SHA256SUMS"
       ],
@@ -3169,7 +3169,7 @@
     {
       "id": "test-gs-mcp-gsd1-persist-e2e",
       "source": "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs",
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs",
@@ -3367,7 +3367,7 @@
         "N=0; M=0; D=0; CS=0; CM=0; while IFS= read -r line; do [ -n \"$line\" ] || continue; N=$((N+1)); P=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"id\":\"[^\"]*\",\"path\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -z \"$P\" ] || [ ! -e \"$P\" ]; then echo \"MISSING_PASSPORT_PATH:$N:$P\" >&2; M=$((M+1)); continue; fi; EB=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_bytes\":\\([0-9][0-9]*\\).*/\\1/p'); IS_MP=0; case \"$P\" in *-parts/*) IS_MP=1 ;; esac; if [ -d \"$P\" ]; then IS_MP=1; fi; case \"$line\" in *\"\\\"parts\\\":[\"*\",\"*) IS_MP=1 ;; esac; if [ \"$IS_MP\" -eq 1 ]; then D_DIR=\"$P\"; [ -d \"$D_DIR\" ] || D_DIR=$(dirname \"$P\"); if [ -n \"$EB\" ]; then CM=$((CM+1)); AB=$(cat \"$D_DIR\"/*.gs 2>/dev/null | wc -c | tr -d '[:space:]'); if [ \"$AB\" != \"$EB\" ]; then echo \"DRIFT_PASSPORT_MP:$N:$D_DIR:exp=$EB:got=$AB\" >&2; D=$((D+1)); fi; fi; elif [ -f \"$P\" ]; then ES=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_sha256\":\"\\([0-9a-f][0-9a-f]*\\)\".*/\\1/p'); if [ -n \"$EB\" ] && [ -n \"$ES\" ]; then CS=$((CS+1)); AB=$(wc -c < \"$P\" | tr -d '[:space:]'); AS=$(sha256sum \"$P\" | cut -d' ' -f1); if [ \"$AB\" != \"$EB\" ] || [ \"$AS\" != \"$ES\" ]; then echo \"DRIFT_PASSPORT:$N:$P:exp=$EB:$ES:got=$AB:$AS\" >&2; D=$((D+1)); fi; fi; fi; done < apps/pure-gs/gs.projects.jsonl; [ \"$N\" -gt 0 ] && [ \"$M\" -eq 0 ] && [ \"$D\" -eq 0 ] && echo \"PASSPORT_INTEGRITY=PASS entries=$N single=$CS multipart=$CM drift=0 missing=0\""
       ],
       "status": "active",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "integrity"
     },
@@ -3391,7 +3391,7 @@
         "benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_neg_no_openat_effect.gs"
       ],
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "depends_on": [],
       "command": [
         "sh",
@@ -3426,7 +3426,7 @@
         "tools/gsd/gs_rpc_effect_binder.gs"
       ],
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "depends_on": [],
       "command": [
         "sh",
@@ -3461,7 +3461,7 @@
         "tools/gsd/gs_unified_rpc_sandbox_gate.gs"
       ],
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "depends_on": [],
       "command": [
         "sh",
@@ -3513,14 +3513,14 @@
         "CAS=${GS_CAS_DIR:-.gs-cache/cas}; mkdir -p \"$CAS\"; P5=\"$CAS/p5_deterministic_replay.elf\"; SEAL=\"$CAS/gs_release_seal.elf\"; TST=\"$CAS/gs_test_patch_replay_rollback.elf\"; { [ -x \"$P5\" ] && [ ! pillar5/deterministic-replay/p5_deterministic_replay.gs -nt \"$P5\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile pillar5/deterministic-replay/p5_deterministic_replay.gs \"$P5\" --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$SEAL\" ] && [ ! scripts/pure-gs/gs_release_seal.gs -nt \"$SEAL\" ] && [ ! selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$SEAL\" ] && [ ! std/hash_io.gs -nt \"$SEAL\" ] && [ ! std/slice.gs -nt \"$SEAL\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$SEAL\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$TST\" ] && [ ! scripts/pure-gs/gs_test_patch_replay_rollback.gs -nt \"$TST\" ] && [ ! std/slice.gs -nt \"$TST\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_patch_replay_rollback.gs \"$TST\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$P5\" \"$SEAL\" \"$TST\"; env -i PATH=\"\" \"$TST\" \"$P5\" \"$SEAL\""
       ],
       "status": "active",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "replay"
     },
     {
       "id": "gs-mcp-v2-adapter-gate",
       "source": "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
@@ -3591,7 +3591,7 @@
       ],
       "status": "active",
       "category": "runtime",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": []
     },
     {
@@ -3620,7 +3620,7 @@
       ],
       "status": "active",
       "category": "runtime",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": []
     },
     {
@@ -3649,7 +3649,7 @@
       ],
       "status": "active",
       "category": "runtime",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": []
     },
     {
@@ -3730,7 +3730,7 @@
     {
       "id": "gs-mcp-v2-pipeline-gate",
       "source": "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
@@ -3860,7 +3860,7 @@
     {
       "id": "gs-verify-provenance-gate",
       "source": "scripts/zero-libc-generators/gs_verify_provenance.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "scripts/zero-libc-generators/gs_verify_provenance.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
@@ -3914,7 +3914,7 @@
       ],
       "status": "active",
       "category": "runtime",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": []
     },
     {
@@ -3941,7 +3941,7 @@
       ],
       "status": "active",
       "category": "runtime",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": []
     },
     {
@@ -4084,7 +4084,7 @@
         "CAS=${GS_CAS_DIR:-.gs-cache/cas}; mkdir -p \"$CAS\"; TST=\"$CAS/gs_test_s1_diagnostics.elf\"; { [ -x \"$TST\" ] && [ ! scripts/pure-gs/gs_test_s1_diagnostics.gs -nt \"$TST\" ] && [ ! std/slice.gs -nt \"$TST\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_s1_diagnostics.gs \"$TST\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$TST\"; T=$(mktemp -d /tmp/gs-s1d.XXXXXX); trap 'rm -rf \"$T\"' EXIT; printf \"fn helper(x:int) -> int = x + 42;\\n\" > \"$T/hlp.gs\"; rc_run() { id=\"$1\"; src=\"$2\"; shift 2; printf \"%s\" \"$src\" > \"$T/$id.gs\"; ./bootstrap/gs-seed.x86_64.elf --det-compile \"$T/$id.gs\" \"$T/$id.elf\" \"$@\" > \"$T/$id.out\" 2>&1; echo $? > \"$T/$id.rc\"; }; rc_run c01 \"fn bad(a:int) -> int = a + ;\nfn main(x:int) -> int = x;\n\"; rc_run c02 \"fn bad(a:int) -> int = a + ;\nfn main(x:int) -> int = x;\n\" --dep std/slice.gs; rc_run c03 \"fn bad(a:int) -> int = (a + );\nfn main(x:int) -> int = x;\n\"; rc_run c04 \"fn f(a:int, b:int) -> int = a + b;\nfn bad(a:int) -> int = f(a + , 1);\nfn main(x:int) -> int = x;\n\"; rc_run c05 \"fn bad(a:int) -> int = { a + };\nfn main(x:int) -> int = x;\n\"; rc_run c06 \"fn bad(a:int) -> int = a[0 + ];\nfn main(x:int) -> int = x;\n\"; rc_run c07 \"fn bad(a:int) -> int = a == ;\nfn main(x:int) -> int = x;\n\"; rc_run c08 \"fn bad(a:int) -> int = (a + 1;\nfn main(x:int) -> int = x;\n\"; rc_run c09 \"fn bad(a:int) -> int = @@@ ;\nfn main(x:int) -> int = x;\n\"; rc_run c10 \"fn main(x:int) -> int = x + ;\n\"; rc_run c11 \"fn ok(a:int) -> int = a + 1;\nfn main(x:int) -> int = x;\n\" --dep std/slice.gs; rc_run c12 \"fn ok(a:int) -> int = a + 1;\nfn main(x:int) -> int = helper(x);\n\" --dep \"$T/hlp.gs\" --dep std/slice.gs; env -i PATH=\"\" \"$TST\" \"$T\""
       ],
       "status": "active",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "diagnostics"
     },
@@ -4118,7 +4118,7 @@
         "CAS=${GS_CAS_DIR:-.gs-cache/cas}; mkdir -p \"$CAS\"; TST=\"$CAS/gs_test_s2s3_diagnostics.elf\"; { [ -x \"$TST\" ] && [ ! scripts/pure-gs/gs_test_s2s3_diagnostics.gs -nt \"$TST\" ] && [ ! std/slice.gs -nt \"$TST\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_s2s3_diagnostics.gs \"$TST\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$TST\"; T=$(mktemp -d /tmp/gs-s2s3.XXXXXX); trap 'rm -rf \"$T\"' EXIT; printf \"fn ha(x:int) -> int = x + 1;\\n\" > \"$T/ha.gs\"; printf \"fn hb(x:int) -> int = ha(x) + 2;\\n\" > \"$T/hb.gs\"; printf \"fn hbad(x:int) -> int = no_such_in_dep(x);\\n\" > \"$T/hbad.gs\"; printf \"fn hrec_a(x:int) -> int = x <= 0 ? 0 : hrec_b(x - 1);\\n\" > \"$T/hrec_a.gs\"; printf \"fn hrec_b(x:int) -> int = x <= 0 ? 0 : hrec_a(x - 1);\\n\" > \"$T/hrec_b.gs\"; printf \"fn hdup(x:int) -> int = x + 1;\\n\" > \"$T/hdup.gs\"; printf \"fn hfx(x:int) -> int = let w = sys_write(1, \\\"hi\\\", 2) in x + w * 0;\\n\" > \"$T/hfx.gs\"; rc_run() { id=\"$1\"; src=\"$2\"; shift 2; printf \"%s\" \"$src\" > \"$T/$id.gs\"; ./bootstrap/gs-seed.x86_64.elf --det-compile \"$T/$id.gs\" \"$T/$id.elf\" \"$@\" > \"$T/$id.out\" 2>&1; echo $? > \"$T/$id.rc\"; }; rc_run c01 \"fn main(x:int) -> int = missing_fn(x);\n\"; rc_run c02 \"fn main(x:int) -> int = hbad(x);\n\" --dep \"$T/hbad.gs\"; rc_run c03 \"fn f(a:int, b:int) -> int = a + b;\nfn main(x:int) -> int = f(x);\n\"; rc_run c04 \"fn f(a:int) -> int = a + 1;\nfn main(x:int) -> int = f(x, 2);\n\"; rc_run c05 \"fn main(x:int) -> int = x;\n\" --dep \"$T/does_not_exist.gs\"; rc_run c06 \"fn main(x:int) -> int = hfx(x);\n\" --dep \"$T/hfx.gs\"; rc_run c07 \"fn main(x:int) -> int = hrec_a(x);\n\" --dep \"$T/hrec_a.gs\" --dep \"$T/hrec_b.gs\"; rc_run c08 \"fn ok1(x:int) -> int = x;\nfn ok2(x:int) -> int = ok1(x);\nfn ok3(x:int) -> int = ok2(x);\nfn main(x:int) -> int =\n  let a = ok3(x) in\n  missing_line6(a);\n\"; rc_run c09 \"fn main(x:int) -> int = hb(x);\n\" --dep \"$T/ha.gs\" --dep \"$T/hb.gs\" --dep std/slice.gs; rc_run c10 \"fn main(x:int) -> int = ha(x);\n\" --dep \"$T/ha.gs\" --dep \"$T/ha.gs\" --dep std/slice.gs; rc_run c11 \"fn hdup(x:int) -> int = x + 2;\nfn main(x:int) -> int = hdup(x);\n\" --dep \"$T/hdup.gs\"; env -i PATH=\"\" \"$TST\" \"$T\""
       ],
       "status": "active",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "diagnostics"
     },
@@ -4218,7 +4218,7 @@
       ],
       "status": "active",
       "category": "runtime",
-      "tool": "sh",
+      "tool": "gs-seed",
       "legacy_obligations": []
     },
     {
@@ -4501,7 +4501,7 @@
         "test -s std/arena_frame_bounds_guard.gs"
       ],
       "source": "std/arena_frame_bounds_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/arena_frame_bounds_guard.gs"
       ],
@@ -4526,7 +4526,7 @@
         "test -s std/parser_stream_fuzz_guard.gs"
       ],
       "source": "std/parser_stream_fuzz_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/parser_stream_fuzz_guard.gs"
       ],
@@ -4605,7 +4605,7 @@
         "test -s std/ipc_error_boundary_guard.gs"
       ],
       "source": "std/ipc_error_boundary_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/ipc_error_boundary_guard.gs"
       ],
@@ -4703,7 +4703,7 @@
         "test -s std/cli_stdio_path_guard.gs"
       ],
       "source": "std/cli_stdio_path_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/cli_stdio_path_guard.gs"
       ],
@@ -4765,7 +4765,7 @@
         "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
       ],
       "source": "std/unified_security_acceptance_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/unified_security_acceptance_gate.gs"
       ],
@@ -4843,7 +4843,7 @@
         "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ],
       "source": "std/secret_redaction_deadline_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/secret_redaction_deadline_guard.gs"
       ],

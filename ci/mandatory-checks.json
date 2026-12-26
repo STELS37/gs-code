@@ -1274,7 +1274,7 @@
       "id": "test-effect-seccomp-bpf",
       "category": "security-seccomp",
       "source": "scripts/pure-gs/gs_test_all.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "scripts/pure-gs/gs_test_all.gs",
         "std/slice.gs"
@@ -1304,7 +1304,7 @@
       "id": "test-gs-std-dedup",
       "category": "std-and-services",
       "source": "scripts/pure-gs/gs_test_all.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "scripts/pure-gs/gs_test_all.gs"
       ],
@@ -1396,7 +1396,7 @@
       "id": "test-gs-run-ergonomics",
       "category": "ergonomics",
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf",
         "std/ir_core.gs"
@@ -1657,7 +1657,7 @@
     {
       "id": "test-gs-run-tcfp-cache",
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/gs-seed.x86_64.elf",
         "std/ir_core.gs"
@@ -2288,7 +2288,7 @@
       "id": "s4-rs-hop256-cutover-contract",
       "category": "selfhost-compiler",
       "source": "bootstrap/stages/SHA256SUMS",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/stages/native-record-emitter-linux.elf",
         "bootstrap/stages/SHA256SUMS"
@@ -2909,7 +2909,7 @@
       "id": "verify-typed-ir-x86-64-parity",
       "category": "pillar4-multi-target",
       "source": "tools/gs-typed-ir/typed_ir_parity_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "exec_required": true,
       "empty_env": false,
       "inputs": [
@@ -3997,7 +3997,7 @@
     {
       "id": "test-gs-mcp-multiagent-stress-e2e",
       "source": "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs",
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs",
@@ -4466,7 +4466,7 @@
     {
       "id": "gs-sha256sums-moratorium-guard",
       "source": "bootstrap/stages/SHA256SUMS",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "bootstrap/stages/SHA256SUMS"
       ],
@@ -4552,7 +4552,7 @@
     {
       "id": "test-gs-mcp-gsd1-persist-e2e",
       "source": "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs",
         "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs",
@@ -4728,7 +4728,7 @@
     {
       "id": "test-projects-passport-integrity",
       "source": "apps/pure-gs/gs.projects.jsonl",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "apps/pure-gs/gs.projects.jsonl"
       ],
@@ -4777,7 +4777,7 @@
         "benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_neg_no_openat_effect.gs"
       ],
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "depends_on": [],
       "command": [
         "sh",
@@ -4809,7 +4809,7 @@
         "tools/gsd/gs_rpc_effect_binder.gs"
       ],
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "depends_on": [],
       "command": [
         "sh",
@@ -4841,7 +4841,7 @@
         "tools/gsd/gs_unified_rpc_sandbox_gate.gs"
       ],
       "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "sh",
+      "tool": "gs-seed",
       "depends_on": [],
       "command": [
         "sh",
@@ -4861,7 +4861,7 @@
     {
       "id": "test-patch-replay-rollback",
       "source": "scripts/pure-gs/gs_test_patch_replay_rollback.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "scripts/pure-gs/gs_test_patch_replay_rollback.gs",
         "scripts/pure-gs/gs_release_seal.gs",
@@ -4907,7 +4907,7 @@
     {
       "id": "gs-mcp-v2-adapter-gate",
       "source": "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
@@ -5121,7 +5121,7 @@
     {
       "id": "gs-mcp-v2-pipeline-gate",
       "source": "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
@@ -5253,7 +5253,7 @@
     {
       "id": "gs-verify-provenance-gate",
       "source": "scripts/zero-libc-generators/gs_verify_provenance.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "scripts/zero-libc-generators/gs_verify_provenance.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
@@ -5457,7 +5457,7 @@
     },
     {
       "id": "test-s1-diagnostics",
-      "tool": "sh",
+      "tool": "gs-seed",
       "source": "scripts/pure-gs/gs_test_s1_diagnostics.gs",
       "inputs": [
         "scripts/pure-gs/gs_test_s1_diagnostics.gs",
@@ -5498,7 +5498,7 @@
     },
     {
       "id": "test-s2s3-diagnostics",
-      "tool": "sh",
+      "tool": "gs-seed",
       "source": "scripts/pure-gs/gs_test_s2s3_diagnostics.gs",
       "inputs": [
         "scripts/pure-gs/gs_test_s2s3_diagnostics.gs",
@@ -6055,7 +6055,7 @@
         "test -s std/arena_frame_bounds_guard.gs"
       ],
       "source": "std/arena_frame_bounds_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/arena_frame_bounds_guard.gs"
       ],
@@ -6080,7 +6080,7 @@
         "test -s std/parser_stream_fuzz_guard.gs"
       ],
       "source": "std/parser_stream_fuzz_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/parser_stream_fuzz_guard.gs"
       ],
@@ -6165,7 +6165,7 @@
         "test -s std/ipc_error_boundary_guard.gs"
       ],
       "source": "std/ipc_error_boundary_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/ipc_error_boundary_guard.gs"
       ],
@@ -6190,7 +6190,7 @@
         "test -s std/cli_stdio_path_guard.gs"
       ],
       "source": "std/cli_stdio_path_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/cli_stdio_path_guard.gs"
       ],
@@ -6252,7 +6252,7 @@
         "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
       ],
       "source": "std/unified_security_acceptance_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/unified_security_acceptance_gate.gs"
       ],
@@ -6277,7 +6277,7 @@
         "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ],
       "source": "std/secret_redaction_deadline_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/secret_redaction_deadline_guard.gs"
       ],
@@ -6328,7 +6328,7 @@
         "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ],
       "source": "std/path_toctou_overflow_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/path_toctou_overflow_guard.gs"
       ],
@@ -6640,7 +6640,7 @@
         "test -s std/alloc_stack_env_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ],
       "source": "std/alloc_stack_env_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/alloc_stack_env_guard.gs"
       ],
@@ -6665,7 +6665,7 @@
         "test -s std/replay_nonce_frame_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ],
       "source": "std/replay_nonce_frame_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/replay_nonce_frame_guard.gs"
       ],
@@ -6690,7 +6690,7 @@
         "test -s std/syscall_umask_tempfile_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ],
       "source": "std/syscall_umask_tempfile_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/syscall_umask_tempfile_guard.gs"
       ],
@@ -6715,7 +6715,7 @@
         "test -s std/consttime_mac_security_suite_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs && test -s std/unified_security_acceptance_gate.gs && test -s std/secret_redaction_deadline_guard.gs && test -s std/path_toctou_overflow_guard.gs && test -s std/alloc_stack_env_guard.gs && test -s std/replay_nonce_frame_guard.gs && test -s std/syscall_umask_tempfile_guard.gs"
       ],
       "source": "std/consttime_mac_security_suite_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "std/consttime_mac_security_suite_gate.gs"
       ],
@@ -6738,7 +6738,15 @@
         "sh",
         "-c",
         "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
-      ]
+      ],
+      "tool": "gs-seed",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (pure-GS gate PASS, DET zero-libc)"
+      }
     },
     {
       "id": "multiarch-rec-abi-gate",
@@ -6750,7 +6758,70 @@
         "sh",
         "-c",
         "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a2.elf\" >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\""
-      ]
+      ],
+      "tool": "gs-seed",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (pure-GS gate PASS, DET zero-libc)"
+      }
+    },
+    {
+      "id": "riscv64-stack-mem-elf",
+      "source": "src/selfhost/riscv64-stack-mem-elf.gs",
+      "inputs": [
+        "src/selfhost/riscv64-stack-mem-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-branch-loop-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc RV64I stack-frame + indexed sd/ld array + bounds-check + SYS_exit emitter (RSM_DET=2/2, QEMU_STACK_MEM_PARITY=7/7, e_machine=243, 224B)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:51:01Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_rsm.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-stack-mem-elf.gs rsm_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "multiarch"
+    },
+    {
+      "id": "multiarch-mem-stack-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs",
+        "src/selfhost/riscv64-stack-mem-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-stack-mem-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc multi-arch stack-align/frame/array-bounds/syscall verifier (MS_DET=2/2, MS_POS=7/7, MS_NEG=10/10, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:51:01Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_msg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "legacy_obligations": [],
+      "category": "multiarch"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
