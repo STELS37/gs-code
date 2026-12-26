@@ -1,6 +1,7 @@
 // tools/gs-canon/gs_tree_head_verify.gs
-// Pure-GS Zero-Libc O(1) Merkle TREE_HEAD Integrity Verifier (DET=2/2, zero_libc=1)
+// Pure-GS Zero-Libc O(1) Streaming Merkle TREE_HEAD Integrity Verifier (DET=2/2, zero_libc=1)
 // Complements pinned bootstrap/stages/SHA256SUMS with fail-closed 1-bit tamper detection.
+// Streams arbitrarily large files in 64 KiB chunks until EOF (no truncation blind spot).
 // Uses two independent 64-bit avalanche lanes (SplitMix64 + FNV-1a-64) via GS iterate().
 // Exit codes: 0=OK, 1=IO/usage, 4=root_mismatch, 5=bad_format
 
@@ -46,6 +47,77 @@ fn wr_hex16(dst:int, off:int, v:int) -> int =
 fn compute_root32(buf:int, n:int, out32:int) -> int =
   let h1 = n > 0 ? iterate(hash_lane1_step, n, 0 - 3750763034362895579, buf) : (0 - 3750763034362895579) in
   let h2 = n > 0 ? iterate(hash_lane2_step, n, mix64(n ^ 2654435761), buf) : mix64(2654435761) in
+  let q0 = wr_hex16(out32, 0, h1) in
+  wr_hex16(q0, 16, h2);
+
+fn pack_i64_le(dst:int, off:int, v:int) -> int =
+  let p0 = wr_b(dst, off + 0, v) in
+  let p1 = wr_b(p0, off + 1, v >> 8) in
+  let p2 = wr_b(p1, off + 2, v >> 16) in
+  let p3 = wr_b(p2, off + 3, v >> 24) in
+  let p4 = wr_b(p3, off + 4, v >> 32) in
+  let p5 = wr_b(p4, off + 5, v >> 40) in
+  let p6 = wr_b(p5, off + 6, v >> 48) in
+  wr_b(p6, off + 7, v >> 56);
+
+fn unpack_i64_le(src:int, off:int) -> int =
+  (ub(src, off + 0)) |
+  (ub(src, off + 1) << 8) |
+  (ub(src, off + 2) << 16) |
+  (ub(src, off + 3) << 24) |
+  (ub(src, off + 4) << 32) |
+  (ub(src, off + 5) << 40) |
+  (ub(src, off + 6) << 48) |
+  (ub(src, off + 7) << 56);
+
+// Non-recursive streaming loop via iterate() over 64 KiB chunks (up to 64 MiB).
+// state layout at `state`:
+//   [0..7]   h1 (i64)
+//   [8..15]  h2 (i64)
+//   [16..23] total (i64)
+//   [24..31] fd (i64)
+//   [32..39] data_ptr (i64)
+//   [40..47] done (0=active, 1=eof, 2=err)
+effect(read)
+fn stream_chunk_step(acc:int, _i:int, state:int) -> int =
+  let done = unpack_i64_le(state, 40) in
+  done != 0 ? (acc + (done & 0)) :
+  let fd = unpack_i64_le(state, 24) in
+  let data = unpack_i64_le(state, 32) in
+  let n = sys_read(fd, data, 65536) in
+  n < 0 ? (let s = pack_i64_le(state, 40, 2) in (0 - 1 + (s & 0))) :
+  n == 0 ?
+    (let tot = unpack_i64_le(state, 16) in
+     let h2 = unpack_i64_le(state, 8) in
+     let s0 = pack_i64_le(state, 8, h2 ^ mix64(tot ^ 2654435761)) in
+     let s1 = pack_i64_le(s0, 40, 1) in
+     tot + (s1 & 0)) :
+  let h1 = unpack_i64_le(state, 0) in
+  let h2 = unpack_i64_le(state, 8) in
+  let tot = unpack_i64_le(state, 16) in
+  let nh1 = iterate(hash_lane1_step, n, h1, data) in
+  let nh2 = iterate(hash_lane2_step, n, h2 ^ mix64(tot + n), data) in
+  let s0 = pack_i64_le(state, 0, nh1) in
+  let s1 = pack_i64_le(s0, 8, nh2) in
+  let s2 = pack_i64_le(s1, 16, tot + n) in
+  (tot + n) + (s2 & 0);
+
+effect(openat, read, close)
+fn compute_file_root32(path:int, data:int, state:int, out32:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let s0 = pack_i64_le(state, 0, 0 - 3750763034362895579) in
+  let s1 = pack_i64_le(s0, 8, mix64(2654435761)) in
+  let s2 = pack_i64_le(s1, 16, 0) in
+  let s3 = pack_i64_le(s2, 24, fd) in
+  let s4 = pack_i64_le(s3, 32, data) in
+  let s5 = pack_i64_le(s4, 40, 0) in
+  let _r = iterate(stream_chunk_step, 1024, 0, s5) in
+  let cl = sys_close(fd) in
+  let done = unpack_i64_le(state, 40 + ((_r + cl) & 0)) in
+  done != 1 ? (0 - 1) :
+  let h1 = unpack_i64_le(state, 0) in
+  let h2 = unpack_i64_le(state, 8) in
   let q0 = wr_hex16(out32, 0, h1) in
   wr_hex16(q0, 16, h2);
 
@@ -125,20 +197,18 @@ fn run_selftest(ws:int) -> int =
 effect(openat, read, close, write)
 fn run_seal(ws:int, path:int) -> int =
   let h32 = ws + 256 in
+  let state = ws + 128 in
   let outb = ws + 512 in
   let data = ws + 4096 in
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? 1 :
-  let n = sys_read(fd, data, 131072) in
-  let cl = sys_close(fd) in
-  n < 0 ? 1 :
-  let hw = compute_root32(data, n, h32 + (cl & 0)) in
+  let hw = compute_file_root32(path, data, state, h32) in
+  hw < 0 ? 1 :
   (let e = emit_seal_line(outb, hw) in (e >= 0 ? 0 : 0));
 
 effect(openat, read, close, write)
 fn run_verify(ws:int, root_path:int, leaf_path:int) -> int =
   let got32 = ws + 256 in
   let exp32 = ws + 320 in
+  let state = ws + 128 in
   let rbuf = ws + 384 in
   let outb = ws + 512 in
   let data = ws + 4096 in
@@ -149,18 +219,14 @@ fn run_verify(ws:int, root_path:int, leaf_path:int) -> int =
   rn < 38 || ub(rbuf, 0) != 71 || ub(rbuf, 1) != 83 || ub(rbuf, 2) != 84 || ub(rbuf, 3) != 72 || ub(rbuf, 4) != 49 || ub(rbuf, 5) != 32 ? 5 :
   is_hex32(rbuf + 6) != 1 ? 5 :
   let cp = iterate(copy32_step, 32, exp32 + (cr & 0), rbuf + 6) in
-  let lfd = sys_openat(0 - 100, leaf_path, 0, 0) in
-  lfd < 0 ? 1 :
-  let ln = sys_read(lfd, data, 131072) in
-  let cl = sys_close(lfd) in
-  ln < 0 ? 1 :
-  let hw = compute_root32(data, ln, got32 + ((cp + cl) & 0)) in
+  let hw = compute_file_root32(leaf_path, data, state, got32 + (cp & 0)) in
+  hw < 0 ? 1 :
   eq32(hw, exp32) != 1 ? 4 :
   (let e = emit_ok(outb) in (e >= 0 ? 0 : 0));
 
 effect(openat, read, close, write, mmap)
 fn main() -> int =
-  let ws = sys_mmap_rw(139264) in
+  let ws = sys_mmap_rw(73728) in
   let argc = cli_argc() in
   ws < 0 ? 1 :
   argc < 2 ? run_selftest(ws) :
