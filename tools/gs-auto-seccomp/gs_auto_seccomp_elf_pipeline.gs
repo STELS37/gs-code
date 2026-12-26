@@ -254,6 +254,9 @@ fn a64_mk(rd:int, imm16:int, hw:int) -> int =
 fn a64_cbnz(rt:int, off_i:int) -> int =
   3036676096 + (off_i * 32) + rt;
 
+fn a64_cbz(rt:int, off_i:int) -> int =
+  3019898880 + (off_i * 32) + rt;
+
 fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0 = wr32(b, off, a64_mz(8, 167, 0)) in
   let o1 = wr32(b, o0, a64_mz(0, 38, 0)) in
@@ -262,7 +265,7 @@ fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   let o4 = wr32(b, o3, a64_mz(3, 0, 0)) in
   let o5 = wr32(b, o4, a64_mz(4, 0, 0)) in
   let o6 = wr32(b, o5, 3556769793) in
-  let o7 = wr32(b, o6, a64_cbnz(0, 10)) in
+  let o7 = wr32(b, o6, a64_cbnz(0, 13)) in
   let o8 = wr32(b, o7, a64_mz(8, 277, 0)) in
   let o9 = wr32(b, o8, a64_mz(0, 1, 0)) in
   let o10 = wr32(b, o9, a64_mz(1, 0, 0)) in
@@ -271,12 +274,12 @@ fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   let o13 = wr32(b, o12, a64_mk(2, 0, 2)) in
   let o14 = wr32(b, o13, a64_mk(2, 0, 3)) in
   let o15 = wr32(b, o14, 3556769793) in
-  let o16 = wr32(b, o15, a64_cbnz(0, 4)) in
+  let o16 = wr32(b, o15, a64_cbz(0, 7)) in
   let o17 = wr32(b, o16, a64_mz(8, 94, 0)) in
-  let o18 = wr32(b, o17, a64_mz(0, 31, 0)) in
+  let o18 = wr32(b, o17, a64_mz(0, 32, 0)) in
   let o19 = wr32(b, o18, 3556769793) in
   let o20 = wr32(b, o19, a64_mz(8, 94, 0)) in
-  let o21 = wr32(b, o20, a64_mz(0, 32, 0)) in
+  let o21 = wr32(b, o20, a64_mz(0, 31, 0)) in
   wr32(b, o21, 3556769793);
 
 effect(write)

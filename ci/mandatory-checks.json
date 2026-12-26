@@ -5238,7 +5238,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic zero-libc aarch64 fail-closed ELF64 for mask=367 (576B, SOCK_STREAM) and mask=3087 (480B, mem+fs_dir+proc) and exits 32 under qemu-aarch64 on -ENOSYS"
+        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic zero-libc aarch64 fail-closed ELF64 with fixed a64_cbz seccomp-success branch for mask=367 (576B, SOCK_STREAM) and mask=3087 (480B, mem+fs_dir+proc), exits 32 under qemu-aarch64 on -ENOSYS, and verified 9/9 SIGSYS under ARM64 Linux 6.12.107"
       },
       "real_failures": [
         "a64_mode4_nondeterminism",
