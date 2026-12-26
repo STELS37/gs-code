@@ -1,0 +1,778 @@
+#!/usr/bin/env python3
+"""Canonical GS Control-Plane CLI & Semantic Impact Engine.
+
+Thin, deterministic, zero-duplication orchestration over existing GS engines:
+  - scripts/gs-symbol-store.py (SymbolStoreClient read-only overlay via --store)
+  - scripts/test-cross-module-mutations.py (--list-domains / --domain / --changed-files)
+  - ci/mandatory-checks.json (maps impacted files -> minimal mandatory check IDs)
+  - scripts/verify-mandatory-catalog.py (catalog verification)
+  - scripts/gs-target-emit.py (multi-target build routing)
+
+Subcommands:
+  graph    Build & summarize deterministic .gs symbol/dependency graph.
+  query    Look up symbol definition(s), direct callers, and direct callees.
+  impact   Compute transitive blast radius + minimal mutation domains & CI checks.
+  verify   Route minimal catalog/mutation verification (or dry-run plan).
+  build    Route `build --target <t> ...` to scripts/gs-target-emit.py.
+  evolve   Emit read-only evolution plan & safe landing command for a symbol/file.
+  handoff  Emit deterministic machine-readable handoff card (JSON or text).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+CATALOG_PATH = REPO_ROOT / "ci" / "mandatory-checks.json"
+MUTATIONS_SCRIPT = SCRIPTS_DIR / "test-cross-module-mutations.py"
+VERIFY_CATALOG_SCRIPT = SCRIPTS_DIR / "verify-mandatory-catalog.py"
+TARGET_EMIT_SCRIPT = SCRIPTS_DIR / "gs-target-emit.py"
+SYMSTORE_SCRIPT = SCRIPTS_DIR / "gs-symbol-store.py"
+LAND_CATALOG_SCRIPT = SCRIPTS_DIR / "gs-land-catalog.sh"
+
+DEFAULT_CORPUS_DIRS = (
+    "std",
+    "tools/gs-symbol-store",
+    "integration/e2e-contracts",
+    "examples",
+)
+
+SKIP_DIRS = {
+    ".git",
+    ".gs-cache",
+    "__pycache__",
+    "node_modules",
+    ".venv",
+    "venv",
+    "tmp",
+}
+
+SYM_DEF_RE = re.compile(
+    r"^\s*(?:pub\s+)?(fn|func|struct|enum|record|type|const|law|machine|topology)\s+"
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*(\(([^)]*)\))?"
+)
+IMPORT_RE = re.compile(
+    r'^\s*(?:import|use|include)\s+(?:"([^"]+)"|\'([^\']+)\'|([A-Za-z0-9_./-]+))'
+)
+IDENT_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\b")
+KW_IGNORE = {
+    "if", "else", "while", "for", "return", "let", "var", "const", "fn", "func",
+    "match", "enum", "struct", "record", "type", "import", "use", "include",
+    "pub", "true", "false", "null", "int", "u8", "u16", "u32", "u64", "i32",
+    "i64", "bool", "str", "byte", "bytes", "law", "machine", "topology", "in",
+    "as", "is", "and", "or", "not", "break", "continue", "mut", "ref",
+}
+
+VALID_TARGETS = (
+    "x86_64-linux-elf64",
+    "aarch64-linux-elf64",
+    "wasm32-mvp",
+    "all",
+)
+
+
+class ControlPlaneError(Exception):
+    def __init__(self, code: int, error: str, detail: str = "") -> None:
+        super().__init__(detail or error)
+        self.code = code
+        self.error = error
+        self.detail = detail
+
+
+def _err_json(code: int, error: str, detail: str = "") -> int:
+    payload = {"ok": False, "code": code, "error": error}
+    if detail:
+        payload["detail"] = detail
+    sys.stderr.write(json.dumps(payload, sort_keys=True) + "\n")
+    return code
+
+
+def _rel_posix(path: Path, base: Path) -> str:
+    try:
+        return path.resolve().relative_to(base.resolve()).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()
+
+
+def _strip_comments_and_strings(line: str) -> str:
+    # Fast single-line strip for // comments and quoted literals.
+    out = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+    idx = out.find("//")
+    if idx != -1:
+        out = out[:idx]
+    return out
+
+
+def _collect_gs_files(repo_root: Path, corpus_dirs: list[str] | None) -> list[Path]:
+    roots: list[Path] = []
+    if corpus_dirs:
+        for item in corpus_dirs:
+            p = Path(item)
+            if not p.is_absolute():
+                p = repo_root / p
+            if not p.exists():
+                raise ControlPlaneError(2, "MISSING_CORPUS_PATH", f"path does not exist: {item}")
+            roots.append(p)
+    else:
+        for rel in DEFAULT_CORPUS_DIRS:
+            p = repo_root / rel
+            if p.exists():
+                roots.append(p)
+        if not roots:
+            raise ControlPlaneError(2, "EMPTY_CORPUS", "no default .gs corpus directories found")
+
+    files: set[Path] = set()
+    for r in roots:
+        if r.is_file():
+            if r.suffix == ".gs":
+                files.add(r.resolve())
+            continue
+        for dirpath, dirnames, filenames in os.walk(r):
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            for fn in sorted(filenames):
+                if fn.endswith(".gs"):
+                    files.add((Path(dirpath) / fn).resolve())
+    return sorted(files, key=lambda p: _rel_posix(p, repo_root))
+
+
+def _resolve_import_file(raw: str, current_file: Path, repo_root: Path, file_set: set[str]) -> str | None:
+    cand_paths = []
+    raw_clean = raw.strip()
+    if raw_clean.endswith(".gs"):
+        cand_paths.append(current_file.parent / raw_clean)
+        cand_paths.append(repo_root / raw_clean)
+    else:
+        cand_paths.append(current_file.parent / f"{raw_clean}.gs")
+        cand_paths.append(repo_root / f"{raw_clean}.gs")
+        cand_paths.append(repo_root / "std" / f"{raw_clean}.gs")
+    for cp in cand_paths:
+        rel = _rel_posix(cp, repo_root)
+        if rel in file_set:
+            return rel
+    return None
+
+
+def build_graph(repo_root: Path = REPO_ROOT, corpus_dirs: list[str] | None = None) -> dict[str, Any]:
+    files = _collect_gs_files(repo_root, corpus_dirs)
+    file_rels = [_rel_posix(f, repo_root) for f in files]
+    file_set = set(file_rels)
+
+    symbols: dict[str, list[dict[str, Any]]] = {}
+    file_symbols: dict[str, list[str]] = {rel: [] for rel in file_rels}
+    file_imports: dict[str, list[str]] = {rel: [] for rel in file_rels}
+    parsed_texts: dict[str, list[str]] = {}
+
+    for fpath, rel in zip(files, file_rels):
+        try:
+            text = fpath.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            raise ControlPlaneError(2, "READ_ERROR", f"{rel}: {exc}") from exc
+        lines = text.splitlines()
+        parsed_texts[rel] = lines
+
+        imp_set: set[str] = set()
+        for lineno, line in enumerate(lines, start=1):
+            m_imp = IMPORT_RE.match(line)
+            if m_imp:
+                raw_imp = m_imp.group(1) or m_imp.group(2) or m_imp.group(3)
+                target = _resolve_import_file(raw_imp, fpath, repo_root, file_set)
+                if target and target != rel:
+                    imp_set.add(target)
+
+            m_sym = SYM_DEF_RE.match(line)
+            if m_sym:
+                kind = m_sym.group(1)
+                name = m_sym.group(2)
+                params_raw = m_sym.group(4)
+                arity = None
+                if m_sym.group(3) is not None:
+                    p_str = (params_raw or "").strip()
+                    arity = 0 if not p_str else len([p for p in p_str.split(",") if p.strip()])
+                entry = {
+                    "name": name,
+                    "kind": kind,
+                    "file": rel,
+                    "line": lineno,
+                    "arity": arity,
+                }
+                symbols.setdefault(name, []).append(entry)
+                if name not in file_symbols[rel]:
+                    file_symbols[rel].append(name)
+
+        file_imports[rel] = sorted(imp_set)
+        file_symbols[rel].sort()
+
+    # Sort symbol definitions deterministically.
+    for name in symbols:
+        symbols[name].sort(key=lambda e: (e["file"], e["line"], e["kind"]))
+
+    known_names = set(symbols.keys())
+    sym_callees: dict[str, set[str]] = {n: set() for n in known_names}
+    sym_callers: dict[str, set[str]] = {n: set() for n in known_names}
+    file_deps: dict[str, set[str]] = {rel: set(file_imports[rel]) for rel in file_rels}
+    file_rdeps: dict[str, set[str]] = {rel: set() for rel in file_rels}
+
+    # Build symbol-to-symbol edges scoped to owning top-level symbol spans.
+    for rel in file_rels:
+        lines = parsed_texts[rel]
+        defs_in_file: list[tuple[int, str]] = []
+        for lineno, line in enumerate(lines, start=1):
+            m_sym = SYM_DEF_RE.match(line)
+            if m_sym:
+                defs_in_file.append((lineno, m_sym.group(2)))
+
+        if defs_in_file:
+            for idx, (start_ln, owner) in enumerate(defs_in_file):
+                end_ln = defs_in_file[idx + 1][0] - 1 if idx + 1 < len(defs_in_file) else len(lines)
+                for ln in range(start_ln - 1, end_ln):
+                    cleaned = _strip_comments_and_strings(lines[ln])
+                    for tok in IDENT_RE.findall(cleaned):
+                        if tok == owner or tok in KW_IGNORE or tok not in known_names:
+                            continue
+                        sym_callees[owner].add(tok)
+                        sym_callers[tok].add(owner)
+                        for target_def in symbols[tok]:
+                            tf = target_def["file"]
+                            if tf != rel:
+                                file_deps[rel].add(tf)
+        else:
+            for line in lines:
+                cleaned = _strip_comments_and_strings(line)
+                for tok in IDENT_RE.findall(cleaned):
+                    if tok in KW_IGNORE or tok not in known_names:
+                        continue
+                    for target_def in symbols[tok]:
+                        tf = target_def["file"]
+                        if tf != rel:
+                            file_deps[rel].add(tf)
+
+    for src, dsts in file_deps.items():
+        for dst in dsts:
+            file_rdeps.setdefault(dst, set()).add(src)
+
+    edge_count = sum(len(v) for v in sym_callees.values())
+    file_edge_count = sum(len(v) for v in file_deps.values())
+
+    canonical_digest_obj = {
+        "files": file_rels,
+        "symbols": {k: symbols[k] for k in sorted(symbols)},
+        "sym_callees": {k: sorted(sym_callees[k]) for k in sorted(sym_callees) if sym_callees[k]},
+        "file_deps": {k: sorted(file_deps[k]) for k in sorted(file_deps) if file_deps[k]},
+    }
+    graph_hash = hashlib.sha256(
+        json.dumps(canonical_digest_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+    return {
+        "graph_hash": graph_hash,
+        "files": file_rels,
+        "file_count": len(file_rels),
+        "symbol_count": len(symbols),
+        "definition_count": sum(len(v) for v in symbols.values()),
+        "sym_edge_count": edge_count,
+        "file_edge_count": file_edge_count,
+        "symbols": {k: symbols[k] for k in sorted(symbols)},
+        "file_symbols": {k: file_symbols[k] for k in sorted(file_symbols)},
+        "sym_callees": {k: sorted(sym_callees[k]) for k in sorted(sym_callees)},
+        "sym_callers": {k: sorted(sym_callers[k]) for k in sorted(sym_callers)},
+        "file_deps": {k: sorted(file_deps[k]) for k in sorted(file_deps)},
+        "file_rdeps": {k: sorted(file_rdeps.get(k, set())) for k in sorted(file_rels)},
+    }
+
+
+def _load_mutation_domains() -> dict[str, list[str]]:
+    if not MUTATIONS_SCRIPT.is_file():
+        return {}
+    proc = subprocess.run(
+        [sys.executable, str(MUTATIONS_SCRIPT), "--list-domains"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    if proc.returncode != 0:
+        return {}
+    domains: dict[str, list[str]] = {}
+    for line in proc.stdout.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) < 3 or parts[0] == "TOTAL":
+            continue
+        dm = parts[0]
+        targets = [t.strip() for t in parts[2].split(",") if t.strip()]
+        domains[dm] = sorted(targets)
+    return dict(sorted(domains.items()))
+
+
+def _load_catalog() -> dict[str, Any]:
+    if not CATALOG_PATH.is_file():
+        return {"checks": []}
+    return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+
+
+def _map_files_to_domains_and_checks(impacted_files: list[str]) -> tuple[list[str], list[str]]:
+    file_set = set(impacted_files)
+    file_basenames = {Path(f).name for f in impacted_files}
+
+    domains = _load_mutation_domains()
+    matched_domains: set[str] = set()
+    for dm, targets in domains.items():
+        for t in targets:
+            if t in file_set or Path(t).name in file_basenames:
+                matched_domains.add(dm)
+
+    catalog = _load_catalog()
+    matched_checks: set[str] = set()
+    for chk in catalog.get("checks", []):
+        cid = chk.get("id")
+        if not cid:
+            continue
+        candidates = list(chk.get("inputs", []))
+        src = chk.get("source")
+        if src:
+            candidates.append(src)
+        for c in candidates:
+            c_norm = c.replace("\\", "/")
+            if c_norm in file_set or any(
+                f == c_norm or f.startswith(c_norm.rstrip("/") + "/")
+                for f in file_set
+            ):
+                matched_checks.add(cid)
+                break
+
+    return sorted(matched_domains), sorted(matched_checks)
+
+
+def _read_store_overlay(store_path: str) -> dict[str, Any]:
+    p = Path(store_path)
+    if not p.exists():
+        raise ControlPlaneError(2, "MISSING_STORE", f"symbol store does not exist: {store_path}")
+    if not SYMSTORE_SCRIPT.is_file():
+        raise ControlPlaneError(2, "MISSING_SYMSTORE_SCRIPT", str(SYMSTORE_SCRIPT))
+
+    spec = importlib.util.spec_from_file_location("gs_symbol_store_dyn", str(SYMSTORE_SCRIPT))
+    if spec is None or spec.loader is None:
+        raise ControlPlaneError(2, "SYMSTORE_LOAD_ERROR", "failed to load gs-symbol-store.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    try:
+        if hasattr(mod, "SymbolStoreClient"):
+            client = mod.SymbolStoreClient(str(p))
+            root_info = client.query_root()
+            health_info = client.health() if hasattr(client, "health") else None
+            return {
+                "mode": "SymbolStoreClient",
+                "store": str(p),
+                "root": root_info,
+                "health": health_info,
+            }
+        root_info = mod.cmd_query(str(p), want_root=True)
+        return {
+            "mode": "cmd_query",
+            "store": str(p),
+            "root": root_info,
+            "health": None,
+        }
+    except Exception as exc:
+        raise ControlPlaneError(3, "STORE_ERROR", str(exc)) from exc
+
+
+def _bfs(adj: dict[str, list[str]], start: str, max_depth: int | None = None) -> tuple[dict[str, int], list[str]]:
+    distances: dict[str, int] = {start: 0}
+    cycles: set[str] = set()
+    q: deque[str] = deque([start])
+    while q:
+        cur = q.popleft()
+        d = distances[cur]
+        if max_depth is not None and d >= max_depth:
+            continue
+        for nxt in adj.get(cur, []):
+            if nxt == start:
+                cycles.add(f"{cur}->{nxt}")
+                continue
+            if nxt not in distances:
+                distances[nxt] = d + 1
+                q.append(nxt)
+    distances.pop(start, None)
+    return dict(sorted(distances.items(), key=lambda kv: (kv[1], kv[0]))), sorted(cycles)
+
+
+def _compute_impact(graph: dict[str, Any], symbol: str, max_depth: int | None = None) -> dict[str, Any]:
+    if symbol not in graph["symbols"]:
+        raise ControlPlaneError(2, "UNKNOWN_SYMBOL", f"symbol not found in corpus: {symbol}")
+
+    defs = graph["symbols"][symbol]
+    def_files = sorted({d["file"] for d in defs})
+
+    rev_dists, rev_cycles = _bfs(graph["sym_callers"], symbol, max_depth=max_depth)
+    fwd_dists, fwd_cycles = _bfs(graph["sym_callees"], symbol, max_depth=max_depth)
+
+    impacted_files_set = set(def_files)
+    for dep_sym in rev_dists:
+        for d in graph["symbols"].get(dep_sym, []):
+            impacted_files_set.add(d["file"])
+    # Include direct reverse file importers of definition files.
+    for df in def_files:
+        for rdep in graph["file_rdeps"].get(df, []):
+            impacted_files_set.add(rdep)
+
+    impacted_files = sorted(impacted_files_set)
+    mutation_domains, mandatory_checks = _map_files_to_domains_and_checks(impacted_files)
+
+    rec_cmds: list[str] = []
+    if mutation_domains:
+        rec_cmds.append(
+            f"python3 scripts/test-cross-module-mutations.py --domain {','.join(mutation_domains)}"
+        )
+    rec_cmds.append("python3 scripts/verify-mandatory-catalog.py --no-discovery")
+
+    return {
+        "ok": True,
+        "symbol": symbol,
+        "definitions": defs,
+        "definition_files": def_files,
+        "dependent_symbols": list(rev_dists.keys()),
+        "dependent_distances": rev_dists,
+        "callee_symbols": list(fwd_dists.keys()),
+        "callee_distances": fwd_dists,
+        "impacted_files": impacted_files,
+        "mutation_domains": mutation_domains,
+        "mandatory_checks": mandatory_checks,
+        "cycles": sorted(set(rev_cycles + fwd_cycles)),
+        "graph_hash": graph["graph_hash"],
+        "recommended_commands": rec_cmds,
+    }
+
+
+def _git_head_sha() -> str:
+    proc = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else "unknown"
+
+
+def _emit(obj: dict[str, Any], as_json: bool = True, text_lines: list[str] | None = None) -> int:
+    if as_json or text_lines is None:
+        print(json.dumps(obj, sort_keys=True, indent=2))
+    else:
+        for line in text_lines:
+            print(line)
+    return 0
+
+
+def cmd_graph(args: argparse.Namespace) -> int:
+    graph = build_graph(REPO_ROOT, args.corpus)
+    top_hubs = sorted(
+        (
+            {
+                "symbol": sym,
+                "callers": len(graph["sym_callers"][sym]),
+                "callees": len(graph["sym_callees"][sym]),
+            }
+            for sym in graph["symbols"]
+        ),
+        key=lambda x: (-x["callers"], -x["callees"], x["symbol"]),
+    )[:10]
+
+    payload: dict[str, Any] = {
+        "ok": True,
+        "graph_hash": graph["graph_hash"],
+        "file_count": graph["file_count"],
+        "symbol_count": graph["symbol_count"],
+        "definition_count": graph["definition_count"],
+        "sym_edge_count": graph["sym_edge_count"],
+        "file_edge_count": graph["file_edge_count"],
+        "top_hubs": top_hubs,
+    }
+    if args.file:
+        rel = _rel_posix(Path(args.file) if Path(args.file).is_absolute() else REPO_ROOT / args.file, REPO_ROOT)
+        if rel not in graph["file_symbols"]:
+            raise ControlPlaneError(2, "UNKNOWN_FILE", f"file not in corpus: {rel}")
+        payload["file"] = rel
+        payload["file_symbols"] = graph["file_symbols"][rel]
+        payload["file_deps"] = graph["file_deps"][rel]
+        payload["file_rdeps"] = graph["file_rdeps"][rel]
+    if args.store:
+        payload["store"] = _read_store_overlay(args.store)
+
+    text = [
+        f"GS_GRAPH=OK hash={payload['graph_hash'][:16]} files={payload['file_count']} "
+        f"symbols={payload['symbol_count']} edges={payload['sym_edge_count']}"
+    ]
+    return _emit(payload, as_json=args.json, text_lines=text)
+
+
+def cmd_query(args: argparse.Namespace) -> int:
+    graph = build_graph(REPO_ROOT, args.corpus)
+    sym = args.symbol
+    if sym not in graph["symbols"]:
+        raise ControlPlaneError(2, "UNKNOWN_SYMBOL", f"symbol not found in corpus: {sym}")
+    payload: dict[str, Any] = {
+        "ok": True,
+        "symbol": sym,
+        "definitions": graph["symbols"][sym],
+        "direct_callers": graph["sym_callers"][sym],
+        "direct_callees": graph["sym_callees"][sym],
+        "graph_hash": graph["graph_hash"],
+    }
+    if args.store:
+        payload["store"] = _read_store_overlay(args.store)
+    text = [
+        f"GS_QUERY=OK symbol={sym} defs={len(payload['definitions'])} "
+        f"callers={len(payload['direct_callers'])} callees={len(payload['direct_callees'])}"
+    ]
+    return _emit(payload, as_json=args.json, text_lines=text)
+
+
+def cmd_impact(args: argparse.Namespace) -> int:
+    graph = build_graph(REPO_ROOT, args.corpus)
+    payload = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
+    if args.store:
+        payload["store"] = _read_store_overlay(args.store)
+    text = [
+        f"GS_IMPACT=OK symbol={args.symbol} deps={len(payload['dependent_symbols'])} "
+        f"files={len(payload['impacted_files'])} "
+        f"domains={','.join(payload['mutation_domains']) or 'none'} "
+        f"checks={len(payload['mandatory_checks'])}"
+    ]
+    return _emit(payload, as_json=args.json, text_lines=text)
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    plan: list[list[str]] = []
+    domains: list[str] = list(args.domain or [])
+
+    if args.symbol:
+        graph = build_graph(REPO_ROOT, args.corpus)
+        imp = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
+        for dm in imp["mutation_domains"]:
+            if dm not in domains:
+                domains.append(dm)
+        domains = sorted(set(domains))
+
+    cat_cmd = [sys.executable, str(VERIFY_CATALOG_SCRIPT)]
+    if not args.discovery:
+        cat_cmd.append("--no-discovery")
+    plan.append(cat_cmd)
+
+    if domains:
+        plan.append([sys.executable, str(MUTATIONS_SCRIPT), "--domain", ",".join(domains)])
+    elif args.changed_files:
+        plan.append([sys.executable, str(MUTATIONS_SCRIPT), "--changed-files", *args.changed_files])
+
+    if args.dry_run:
+        payload = {
+            "ok": True,
+            "mode": "dry-run",
+            "symbol": args.symbol,
+            "domains": domains,
+            "commands": plan,
+        }
+        return _emit(payload, as_json=True)
+
+    results = []
+    for cmd in plan:
+        proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
+        results.append({
+            "cmd": cmd,
+            "returncode": proc.returncode,
+            "stdout_tail": proc.stdout[-1000:],
+            "stderr_tail": proc.stderr[-1000:],
+        })
+        if proc.returncode != 0:
+            payload = {"ok": False, "mode": "exec", "results": results}
+            if args.json:
+                print(json.dumps(payload, sort_keys=True, indent=2))
+            else:
+                sys.stderr.write(proc.stderr or proc.stdout)
+            return proc.returncode
+
+    payload = {"ok": True, "mode": "exec", "results": results}
+    return _emit(payload, as_json=args.json, text_lines=["GS_VERIFY=PASS"])
+
+
+def cmd_build(args: argparse.Namespace, extra: list[str]) -> int:
+    if not args.target or args.target not in VALID_TARGETS:
+        raise ControlPlaneError(
+            2,
+            "INVALID_TARGET",
+            f"expected --target in {list(VALID_TARGETS)}, got {args.target!r}",
+        )
+    if not TARGET_EMIT_SCRIPT.is_file():
+        raise ControlPlaneError(2, "MISSING_TARGET_EMIT", str(TARGET_EMIT_SCRIPT))
+    cmd = [sys.executable, str(TARGET_EMIT_SCRIPT), "--target", args.target, *extra]
+    proc = subprocess.run(cmd, cwd=str(REPO_ROOT), check=False)
+    return proc.returncode
+
+
+def cmd_evolve(args: argparse.Namespace) -> int:
+    graph = build_graph(REPO_ROOT, args.corpus)
+    if args.symbol:
+        imp = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
+        payload: dict[str, Any] = {
+            "ok": True,
+            "mode": "evolve-plan",
+            "target": args.symbol,
+            "graph_hash": graph["graph_hash"],
+            "impacted_files": imp["impacted_files"],
+            "mutation_domains": imp["mutation_domains"],
+            "mandatory_checks": imp["mandatory_checks"],
+            "verify_commands": imp["recommended_commands"],
+            "land_command": (
+                f"scripts/gs-land-catalog.sh \"feat: evolve {args.symbol}\" "
+                + " ".join(imp["definition_files"])
+            ),
+            "read_only": True,
+        }
+    else:
+        domains = _load_mutation_domains()
+        catalog = _load_catalog()
+        payload = {
+            "ok": True,
+            "mode": "evolve-overview",
+            "graph_hash": graph["graph_hash"],
+            "file_count": graph["file_count"],
+            "symbol_count": graph["symbol_count"],
+            "mutation_domain_count": len(domains),
+            "mandatory_check_count": len(catalog.get("checks", [])),
+            "land_helper": _rel_posix(LAND_CATALOG_SCRIPT, REPO_ROOT),
+            "read_only": True,
+        }
+    return _emit(payload, as_json=True)
+
+
+def cmd_handoff(args: argparse.Namespace) -> int:
+    graph = build_graph(REPO_ROOT, args.corpus)
+    domains = _load_mutation_domains()
+    catalog = _load_catalog()
+    payload: dict[str, Any] = {
+        "ok": True,
+        "schema": "gs-handoff/v1",
+        "head_sha": _git_head_sha(),
+        "graph_hash": graph["graph_hash"],
+        "file_count": graph["file_count"],
+        "symbol_count": graph["symbol_count"],
+        "mandatory_check_count": len(catalog.get("checks", [])),
+        "mutation_domain_count": len(domains),
+        "land_helper": _rel_posix(LAND_CATALOG_SCRIPT, REPO_ROOT),
+    }
+    if args.symbol:
+        payload["impact"] = _compute_impact(graph, args.symbol, max_depth=args.max_depth)
+    if args.store:
+        payload["store"] = _read_store_overlay(args.store)
+    text = [
+        f"GS_HANDOFF=OK head={payload['head_sha'][:12]} graph={payload['graph_hash'][:12]} "
+        f"checks={payload['mandatory_check_count']} domains={payload['mutation_domain_count']}"
+    ]
+    return _emit(payload, as_json=args.json, text_lines=text)
+
+
+def _add_common_graph_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--corpus", action="append", help="Directory or .gs file to index (repeatable)")
+    p.add_argument("--store", help="Optional .gs-store path for read-only SymbolStoreClient overlay")
+    p.add_argument("--json", action="store_true", help="Emit deterministic JSON")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="gs-impact-engine", description="GS Control-Plane CLI & Semantic Impact Engine")
+    sub = ap.add_subparsers(dest="cmd")
+
+    p_graph = sub.add_parser("graph", help="Summarize deterministic .gs dependency/symbol graph")
+    _add_common_graph_args(p_graph)
+    p_graph.add_argument("--file", help="Inspect symbols & dependencies of one repo-relative .gs file")
+
+    p_query = sub.add_parser("query", help="Look up symbol definitions, callers, and callees")
+    p_query.add_argument("symbol")
+    _add_common_graph_args(p_query)
+
+    p_impact = sub.add_parser("impact", help="Compute transitive blast radius & minimal checks")
+    p_impact.add_argument("symbol")
+    p_impact.add_argument("--max-depth", type=int, default=None)
+    _add_common_graph_args(p_impact)
+
+    p_verify = sub.add_parser("verify", help="Run or dry-run minimal catalog & mutation checks")
+    p_verify.add_argument("--symbol", help="Derive minimal domains from semantic impact of symbol")
+    p_verify.add_argument("--domain", action="append", help="Mutation domain(s) to verify")
+    p_verify.add_argument("--changed-files", nargs="*", help="Changed files for mutation selection")
+    p_verify.add_argument("--discovery", action="store_true", help="Run catalog discovery mode")
+    p_verify.add_argument("--dry-run", action="store_true", help="Print verification plan only")
+    p_verify.add_argument("--max-depth", type=int, default=None)
+    _add_common_graph_args(p_verify)
+
+    p_build = sub.add_parser("build", help="Route multi-target build to scripts/gs-target-emit.py")
+    p_build.add_argument("--target", required=True, help="Target triple or 'all'")
+
+    p_evolve = sub.add_parser("evolve", help="Emit read-only evolution & safe landing plan")
+    p_evolve.add_argument("--symbol", help="Target symbol for evolution plan")
+    p_evolve.add_argument("--max-depth", type=int, default=None)
+    _add_common_graph_args(p_evolve)
+
+    p_handoff = sub.add_parser("handoff", help="Emit deterministic handoff card")
+    p_handoff.add_argument("--symbol", help="Optional symbol blast radius to attach")
+    p_handoff.add_argument("--max-depth", type=int, default=None)
+    _add_common_graph_args(p_handoff)
+
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    # Support optional leading wrapper flags used by scripts/gs (`--semantic`).
+    raw = list(sys.argv[1:] if argv is None else argv)
+    cleaned: list[str] = []
+    for tok in raw:
+        if tok == "--semantic":
+            continue
+        cleaned.append(tok)
+
+    ap = build_parser()
+    # Allow forwarding extra target-emit flags on `build`.
+    if cleaned and cleaned[0] == "build":
+        args, extra = ap.parse_known_args(cleaned)
+        try:
+            return cmd_build(args, extra)
+        except ControlPlaneError as exc:
+            return _err_json(exc.code, exc.error, exc.detail)
+
+    try:
+        args = ap.parse_args(cleaned)
+    except SystemExit as exc:
+        return int(exc.code) if isinstance(exc.code, int) else 2
+
+    if not args.cmd:
+        return _err_json(2, "MISSING_VERB", "expected one of: graph, query, impact, verify, build, evolve, handoff")
+
+    try:
+        if args.cmd == "graph":
+            return cmd_graph(args)
+        if args.cmd == "query":
+            return cmd_query(args)
+        if args.cmd == "impact":
+            return cmd_impact(args)
+        if args.cmd == "verify":
+            return cmd_verify(args)
+        if args.cmd == "evolve":
+            return cmd_evolve(args)
+        if args.cmd == "handoff":
+            return cmd_handoff(args)
+        return _err_json(2, "UNKNOWN_VERB", str(args.cmd))
+    except ControlPlaneError as exc:
+        return _err_json(exc.code, exc.error, exc.detail)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

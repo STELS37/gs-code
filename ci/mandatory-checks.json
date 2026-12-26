@@ -1452,6 +1452,27 @@
       "expected_result": "exit 0 and PASS: GS-UNIFIED-TYPED-IR-PLUGGABLE-BACKENDS-BRIDGE schema=gs-typed-ir/v1 det=2/2 cap_gates=5/5 zero_libc=0/0/0 parity=16B+2neg+oob",
       "real_failure_mode": "Typed IR schema/type misalignment with unified-type-graph-6stage.gs, capability gate bypass before codegen, non-deterministic IR or backend output, or wasm32/aarch64 Frame-RPC parity regression",
       "mandatory": true
+    },
+    {
+      "id": "test-gs-control-plane-impact",
+      "category": "control-plane-impact",
+      "source": "scripts/test-gs-control-plane-impact.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-control-plane-impact.py",
+        "scripts/gs-impact-engine.py",
+        "scripts/gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-gs-control-plane-impact.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-CONTROL-PLANE-CLI-AND-SEMANTIC-IMPACT-ENGINE files=... symbols=... edges=... domains=... det=2/2 fail_closed=6/6",
+      "real_failure_mode": "regression in unified gs <verb> control-plane routing, semantic .gs symbol/dependency graph determinism, transitive impact blast-radius analysis, minimal mutation-domain/CI-check mapping, or fail-closed validation",
+      "mandatory": true
     }
   ]
 }
