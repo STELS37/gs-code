@@ -77,6 +77,7 @@ effect(mmap) fn gm_route(argc:int) -> int =
     gm_eq5(p, 99, 104, 101, 99, 107) == 1 ? 10 :
     gm_eq6(p, 118, 101, 114, 105, 102, 121) == 1 ? 11 :
     gm_eq4(p, 108, 97, 110, 100) == 1 ? 12 :
+    gm_eq5(p, 108, 111, 119, 101, 114) == 1 ? 13 :
     99
   );
 
@@ -216,6 +217,19 @@ effect(mmap) fn gm_build_suffix_cfile(ctx:int, dst:int, root:int, rlen:int) -> i
 effect(mmap) fn gm_write_dot(dst:int) -> int =
   let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 0) in
   1 + (a & 0);
+
+effect(mmap) fn gm_write_cas_lower_path(dst:int) -> int =
+  // ".gs-cache/cas/gs_surface_lower.elf\0"
+  let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
+  let b = gm_sb(dst, 4, 99) + gm_sb(dst, 5, 97) + gm_sb(dst, 6, 99) + gm_sb(dst, 7, 104) in
+  let c = gm_sb(dst, 8, 101) + gm_sb(dst, 9, 47) + gm_sb(dst, 10, 99) + gm_sb(dst, 11, 97) in
+  let d = gm_sb(dst, 12, 115) + gm_sb(dst, 13, 47) + gm_sb(dst, 14, 103) + gm_sb(dst, 15, 115) in
+  let e = gm_sb(dst, 16, 95) + gm_sb(dst, 17, 115) + gm_sb(dst, 18, 117) + gm_sb(dst, 19, 114) in
+  let f = gm_sb(dst, 20, 102) + gm_sb(dst, 21, 97) + gm_sb(dst, 22, 99) + gm_sb(dst, 23, 101) in
+  let g = gm_sb(dst, 24, 95) + gm_sb(dst, 25, 108) + gm_sb(dst, 26, 111) + gm_sb(dst, 27, 119) in
+  let h = gm_sb(dst, 28, 101) + gm_sb(dst, 29, 114) + gm_sb(dst, 30, 46) + gm_sb(dst, 31, 101) in
+  let k = gm_sb(dst, 32, 108) + gm_sb(dst, 33, 102) + gm_sb(dst, 34, 0) in
+  34 + ((a + b + c + d + e + f + g + h + k) & 0);
 
 // ---- GHB3 auth + formatting (matching tools/gs-swarm-daemon/gsd_sock_status.gs) ----
 effect(mmap) fn gm_mix64(x:int) -> int =
@@ -544,6 +558,10 @@ fn main() -> int =
   ) :
   (rt >= 4 && rt <= 7) ? (
     let _p = gm_write_symstore_path(bp) in
+    gm_exec_target(mem, bp + (_p & 0), argc, 0)
+  ) :
+  rt == 13 ? (
+    let _p = gm_write_cas_lower_path(bp) in
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   ) :
   (rt == 8 || (rt >= 10 && rt <= 12)) ? (

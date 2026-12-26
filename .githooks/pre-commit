@@ -83,6 +83,19 @@ if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
   env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
   if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/.*\.gs$'; then
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
+    # Strict /// doc-comment enforcement immediately before every fn in std/**/*.gs (zero new *_gate.gs)
+    awk '
+      FNR == 1 { prev = "" }
+      /^[[:space:]]*$/ { next }
+      /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/ {
+        if (prev !~ /^[[:space:]]*\/\/\//) {
+          printf "PRE-COMMIT FAIL (STD_DOC_MISSING) %s:%d: %s\n", FILENAME, FNR, $0 > "/dev/stderr"
+          bad++
+        }
+      }
+      { prev = $0 }
+      END { exit (bad+0 > 0 ? 1 : 0) }
+    ' $(find "$ROOT/std" -name '*.gs' | sort) || exit 1
   fi
   HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 1 8 2 137 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
 fi
