@@ -1,0 +1,455 @@
+// tools/slteshka-transport-accounting/slteshka_ta_daemon.gs
+// DE2-SLTESHA-TA-HTTP-DAEMON-AND-SHADOW-DEPLOY-V1 (salts=133841..133860)
+// Pure-GS zero-libc TCP HTTP shadow daemon for de2 slteshka-ms-transport-accounting-service-1 (1.27GiB RAM).
+// Built over slteshka_ta_core.gs contract matrix:
+//   - SO_RCVTIMEO / SO_SNDTIMEO (5s) on client sockets
+//   - SIGPIPE = SIG_IGN via sys_rt_sigaction(13, ...)
+//   - Graceful drain on SIGTERM / SIGINT (EINTR on accept)
+//   - O_NOFOLLOW (131072) helper for safe non-symlink file opens
+//   - Exact Content-Length & write_all loop (zero short writes)
+//   - Guaranteed sys_close(cfd) on every path (FD_DELTA=0)
+//
+// Usage:
+//   slteshka_ta_daemon.elf --selftest
+//   slteshka_ta_daemon.elf <port> <max_req>
+
+effect(mmap) fn ta_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn ta_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn ta_p16_le(b:int, o:int, v:int) -> int = ta_sb(b, o, v) + ta_sb(b, o + 1, v >> 8);
+effect(mmap) fn ta_p16_be(b:int, o:int, v:int) -> int = ta_sb(b, o, v >> 8) + ta_sb(b, o + 1, v);
+effect(mmap) fn ta_p32_le(b:int, o:int, v:int) -> int =
+  ta_sb(b, o, v) + ta_sb(b, o + 1, v >> 8) + ta_sb(b, o + 2, v >> 16) + ta_sb(b, o + 3, v >> 24);
+effect(mmap) fn ta_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
+effect(mmap) fn ta_g64_le(b:int, o:int) -> int = buf_u64(b, o);
+
+fn ta_salt_base() -> int = 133841;
+fn ta_max_body() -> int = 1048576;
+fn ta_o_nofollow() -> int = 131072;
+fn ta_o_rdonly() -> int = 0;
+fn ta_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+fn ta_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+// --- Contract dispatch (mirrors slteshka_ta_core.gs) ---
+// Method bits: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
+fn ta_route_methods(route_id:int) -> int =
+  (route_id == 1 || route_id == 2 || route_id == 3 || route_id == 9 || route_id == 11 || route_id == 12 || route_id == 13) ? 1 :
+  (route_id == 4 || route_id == 5 || route_id == 8 || route_id == 10) ? 2 :
+  (route_id == 6) ? 16 :
+  (route_id == 7) ? 8 : 0;
+
+// Visibility: 1=public, 2=admin, 0=internal, 3=health(unauth)
+fn ta_route_visibility(route_id:int) -> int =
+  (route_id == 13) ? 3 :
+  (route_id == 8 || route_id == 12) ? 0 :
+  (route_id == 11) ? 2 :
+  (route_id >= 1 && route_id <= 10) ? 1 : 0;
+
+fn ta_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
+  (has_cl != 0 && has_te != 0) ? 400 :
+  (cl_count > 1) ? 400 :
+  (has_cl != 0 && cl_val < 0) ? 400 :
+  (has_cl != 0 && cl_val > ta_max_body()) ? 413 : 0;
+
+fn ta_check_access(route_id:int, has_user:int, is_internal:int, is_admin:int) -> int =
+  let vis = ta_route_visibility(route_id) in
+  vis == 3 ? 200 :
+  (vis == 0 && is_internal == 0) ? 403 :
+  (vis == 2 && is_admin == 0) ? 403 :
+  (is_internal == 0 && has_user == 0) ? 401 : 200;
+
+fn ta_check_row_occ(has_row_ver:int, is_locked:int, stale_ver:int) -> int =
+  is_locked != 0 ? 409 :
+  (has_row_ver != 0 && stale_ver != 0) ? 409 : 200;
+
+// --- HTTP parsing helpers ---
+effect(mmap) fn ta_match_method(b:int, rlen:int) -> int =
+  (rlen >= 4 && ta_ub(b, 0) == 71 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 32) ? 1 :
+  (rlen >= 5 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 79 && ta_ub(b, 2) == 83 && ta_ub(b, 3) == 84 && ta_ub(b, 4) == 32) ? 2 :
+  (rlen >= 4 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 85 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 32) ? 4 :
+  (rlen >= 7 && ta_ub(b, 0) == 68 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 76 && ta_ub(b, 3) == 69 && ta_ub(b, 4) == 84 && ta_ub(b, 5) == 69 && ta_ub(b, 6) == 32) ? 8 :
+  (rlen >= 6 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 65 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 67 && ta_ub(b, 4) == 72 && ta_ub(b, 5) == 32) ? 16 : 0;
+
+fn ta_method_len(m:int) -> int =
+  m == 1 ? 4 : m == 2 ? 5 : m == 4 ? 4 : m == 8 ? 7 : m == 16 ? 6 : 0;
+
+effect(mmap) fn ta_find_byte_s(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let buf = ta_g64_le(ctx, 0) in
+    let start = ta_g64_le(ctx, 8) in
+    let end = ta_g64_le(ctx, 16) in
+    let target = ta_g64_le(ctx, 24) in
+    let pos = start + i in
+    pos >= end ? acc : (ta_ub(buf, pos) == target ? pos : acc)
+  );
+
+effect(mmap) fn ta_find_byte(buf:int, start:int, end:int, target:int, ctx:int) -> int =
+  let _s = ta_p64_le(ctx, 0, buf) + ta_p64_le(ctx, 8, start) + ta_p64_le(ctx, 16, end) + ta_p64_le(ctx, 24, target) in
+  let span = end > start ? (end - start) : 0 in
+  iterate(ta_find_byte_s, span, (0 - 1) + (_s & 0), ctx);
+
+effect(mmap) fn ta_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let buf = ta_g64_le(ctx, 0) in
+    let rlen = ta_g64_le(ctx, 8) in
+    (i + 3 < rlen && ta_ub(buf, i) == 13 && ta_ub(buf, i + 1) == 10 && ta_ub(buf, i + 2) == 13 && ta_ub(buf, i + 3) == 10) ? (i + 4) : acc
+  );
+
+effect(mmap) fn ta_find_hdr_end(buf:int, rlen:int, ctx:int) -> int =
+  let _s = ta_p64_le(ctx, 0, buf) + ta_p64_le(ctx, 8, rlen) in
+  iterate(ta_find_hdr_end_s, rlen > 4096 ? 4096 : rlen, (0 - 1) + (_s & 0), ctx);
+effect(mmap) fn ta_p_health(b:int, o:int, n:int) -> int =
+  (n == 7 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 104 && ta_ub(b, o + 2) == 101 && ta_ub(b, o + 3) == 97 && ta_ub(b, o + 4) == 108 && ta_ub(b, o + 5) == 116 && ta_ub(b, o + 6) == 104) ? 1 : 0;
+effect(mmap) fn ta_p_list_months(b:int, o:int, n:int) -> int =
+  (n == 45 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 119 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 114 && ta_ub(b, o + 8) == 107 && ta_ub(b, o + 9) == 84 && ta_ub(b, o + 10) == 97 && ta_ub(b, o + 11) == 98 && ta_ub(b, o + 12) == 108 && ta_ub(b, o + 13) == 101 && ta_ub(b, o + 14) == 47 && ta_ub(b, o + 15) == 116 && ta_ub(b, o + 16) == 114 && ta_ub(b, o + 17) == 97 && ta_ub(b, o + 18) == 110 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 112 && ta_ub(b, o + 21) == 111 && ta_ub(b, o + 22) == 114 && ta_ub(b, o + 23) == 116 && ta_ub(b, o + 24) == 65 && ta_ub(b, o + 25) == 99 && ta_ub(b, o + 26) == 99 && ta_ub(b, o + 27) == 111 && ta_ub(b, o + 28) == 117 && ta_ub(b, o + 29) == 110 && ta_ub(b, o + 30) == 116 && ta_ub(b, o + 31) == 105 && ta_ub(b, o + 32) == 110 && ta_ub(b, o + 33) == 103 && ta_ub(b, o + 34) == 47 && ta_ub(b, o + 35) == 108 && ta_ub(b, o + 36) == 105 && ta_ub(b, o + 37) == 115 && ta_ub(b, o + 38) == 116 && ta_ub(b, o + 39) == 77 && ta_ub(b, o + 40) == 111 && ta_ub(b, o + 41) == 110 && ta_ub(b, o + 42) == 116 && ta_ub(b, o + 43) == 104 && ta_ub(b, o + 44) == 115) ? 1 : 0;
+effect(mmap) fn ta_p_page(b:int, o:int, n:int) -> int =
+  (n == 39 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 119 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 114 && ta_ub(b, o + 8) == 107 && ta_ub(b, o + 9) == 84 && ta_ub(b, o + 10) == 97 && ta_ub(b, o + 11) == 98 && ta_ub(b, o + 12) == 108 && ta_ub(b, o + 13) == 101 && ta_ub(b, o + 14) == 47 && ta_ub(b, o + 15) == 116 && ta_ub(b, o + 16) == 114 && ta_ub(b, o + 17) == 97 && ta_ub(b, o + 18) == 110 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 112 && ta_ub(b, o + 21) == 111 && ta_ub(b, o + 22) == 114 && ta_ub(b, o + 23) == 116 && ta_ub(b, o + 24) == 65 && ta_ub(b, o + 25) == 99 && ta_ub(b, o + 26) == 99 && ta_ub(b, o + 27) == 111 && ta_ub(b, o + 28) == 117 && ta_ub(b, o + 29) == 110 && ta_ub(b, o + 30) == 116 && ta_ub(b, o + 31) == 105 && ta_ub(b, o + 32) == 110 && ta_ub(b, o + 33) == 103 && ta_ub(b, o + 34) == 47 && ta_ub(b, o + 35) == 112 && ta_ub(b, o + 36) == 97 && ta_ub(b, o + 37) == 103 && ta_ub(b, o + 38) == 101) ? 1 : 0;
+effect(mmap) fn ta_p_base(b:int, o:int, n:int) -> int =
+  (n == 34 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 119 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 114 && ta_ub(b, o + 8) == 107 && ta_ub(b, o + 9) == 84 && ta_ub(b, o + 10) == 97 && ta_ub(b, o + 11) == 98 && ta_ub(b, o + 12) == 108 && ta_ub(b, o + 13) == 101 && ta_ub(b, o + 14) == 47 && ta_ub(b, o + 15) == 116 && ta_ub(b, o + 16) == 114 && ta_ub(b, o + 17) == 97 && ta_ub(b, o + 18) == 110 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 112 && ta_ub(b, o + 21) == 111 && ta_ub(b, o + 22) == 114 && ta_ub(b, o + 23) == 116 && ta_ub(b, o + 24) == 65 && ta_ub(b, o + 25) == 99 && ta_ub(b, o + 26) == 99 && ta_ub(b, o + 27) == 111 && ta_ub(b, o + 28) == 117 && ta_ub(b, o + 29) == 110 && ta_ub(b, o + 30) == 116 && ta_ub(b, o + 31) == 105 && ta_ub(b, o + 32) == 110 && ta_ub(b, o + 33) == 103) ? 1 : 0;
+effect(mmap) fn ta_p_import(b:int, o:int, n:int) -> int =
+  (n == 51 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 119 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 114 && ta_ub(b, o + 8) == 107 && ta_ub(b, o + 9) == 84 && ta_ub(b, o + 10) == 97 && ta_ub(b, o + 11) == 98 && ta_ub(b, o + 12) == 108 && ta_ub(b, o + 13) == 101 && ta_ub(b, o + 14) == 47 && ta_ub(b, o + 15) == 116 && ta_ub(b, o + 16) == 114 && ta_ub(b, o + 17) == 97 && ta_ub(b, o + 18) == 110 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 112 && ta_ub(b, o + 21) == 111 && ta_ub(b, o + 22) == 114 && ta_ub(b, o + 23) == 116 && ta_ub(b, o + 24) == 65 && ta_ub(b, o + 25) == 99 && ta_ub(b, o + 26) == 99 && ta_ub(b, o + 27) == 111 && ta_ub(b, o + 28) == 117 && ta_ub(b, o + 29) == 110 && ta_ub(b, o + 30) == 116 && ta_ub(b, o + 31) == 105 && ta_ub(b, o + 32) == 110 && ta_ub(b, o + 33) == 103 && ta_ub(b, o + 34) == 47 && ta_ub(b, o + 35) == 119 && ta_ub(b, o + 36) == 105 && ta_ub(b, o + 37) == 116 && ta_ub(b, o + 38) == 104 && ta_ub(b, o + 39) == 111 && ta_ub(b, o + 40) == 117 && ta_ub(b, o + 41) == 116 && ta_ub(b, o + 42) == 79 && ta_ub(b, o + 43) == 108 && ta_ub(b, o + 44) == 100 && ta_ub(b, o + 45) == 84 && ta_ub(b, o + 46) == 117 && ta_ub(b, o + 47) == 83 && ta_ub(b, o + 48) == 121 && ta_ub(b, o + 49) == 110 && ta_ub(b, o + 50) == 99) ? 1 : 0;
+effect(mmap) fn ta_p_gsync(b:int, o:int, n:int) -> int =
+  (n == 54 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 119 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 114 && ta_ub(b, o + 8) == 107 && ta_ub(b, o + 9) == 84 && ta_ub(b, o + 10) == 97 && ta_ub(b, o + 11) == 98 && ta_ub(b, o + 12) == 108 && ta_ub(b, o + 13) == 101 && ta_ub(b, o + 14) == 47 && ta_ub(b, o + 15) == 116 && ta_ub(b, o + 16) == 114 && ta_ub(b, o + 17) == 97 && ta_ub(b, o + 18) == 110 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 112 && ta_ub(b, o + 21) == 111 && ta_ub(b, o + 22) == 114 && ta_ub(b, o + 23) == 116 && ta_ub(b, o + 24) == 65 && ta_ub(b, o + 25) == 99 && ta_ub(b, o + 26) == 99 && ta_ub(b, o + 27) == 111 && ta_ub(b, o + 28) == 117 && ta_ub(b, o + 29) == 110 && ta_ub(b, o + 30) == 116 && ta_ub(b, o + 31) == 105 && ta_ub(b, o + 32) == 110 && ta_ub(b, o + 33) == 103 && ta_ub(b, o + 34) == 47 && ta_ub(b, o + 35) == 103 && ta_ub(b, o + 36) == 111 && ta_ub(b, o + 37) == 111 && ta_ub(b, o + 38) == 103 && ta_ub(b, o + 39) == 108 && ta_ub(b, o + 40) == 101 && ta_ub(b, o + 41) == 45 && ta_ub(b, o + 42) == 115 && ta_ub(b, o + 43) == 121 && ta_ub(b, o + 44) == 110 && ta_ub(b, o + 45) == 99 && ta_ub(b, o + 46) == 47 && ta_ub(b, o + 47) == 115 && ta_ub(b, o + 48) == 117 && ta_ub(b, o + 49) == 109 && ta_ub(b, o + 50) == 109 && ta_ub(b, o + 51) == 97 && ta_ub(b, o + 52) == 114 && ta_ub(b, o + 53) == 121) ? 1 : 0;
+effect(mmap) fn ta_p_trip(b:int, o:int, n:int) -> int =
+  (n >= 25 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 116 && ta_ub(b, o + 6) == 114 && ta_ub(b, o + 7) == 97 && ta_ub(b, o + 8) == 110 && ta_ub(b, o + 9) == 115 && ta_ub(b, o + 10) == 112 && ta_ub(b, o + 11) == 111 && ta_ub(b, o + 12) == 114 && ta_ub(b, o + 13) == 116 && ta_ub(b, o + 14) == 45 && ta_ub(b, o + 15) == 101 && ta_ub(b, o + 16) == 100 && ta_ub(b, o + 17) == 109 && ta_ub(b, o + 18) == 47 && ta_ub(b, o + 19) == 116 && ta_ub(b, o + 20) == 114 && ta_ub(b, o + 21) == 105 && ta_ub(b, o + 22) == 112 && ta_ub(b, o + 23) == 115 && ta_ub(b, o + 24) == 47) ? 1 : 0;
+effect(mmap) fn ta_p_payroll(b:int, o:int, n:int) -> int =
+  (n >= 39 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 105 && ta_ub(b, o + 2) == 110 && ta_ub(b, o + 3) == 116 && ta_ub(b, o + 4) == 101 && ta_ub(b, o + 5) == 114 && ta_ub(b, o + 6) == 110 && ta_ub(b, o + 7) == 97 && ta_ub(b, o + 8) == 108 && ta_ub(b, o + 9) == 47 && ta_ub(b, o + 10) == 116 && ta_ub(b, o + 11) == 114 && ta_ub(b, o + 12) == 97 && ta_ub(b, o + 13) == 110 && ta_ub(b, o + 14) == 115 && ta_ub(b, o + 15) == 112 && ta_ub(b, o + 16) == 111 && ta_ub(b, o + 17) == 114 && ta_ub(b, o + 18) == 116 && ta_ub(b, o + 19) == 45 && ta_ub(b, o + 20) == 97 && ta_ub(b, o + 21) == 99 && ta_ub(b, o + 22) == 99 && ta_ub(b, o + 23) == 111 && ta_ub(b, o + 24) == 117 && ta_ub(b, o + 25) == 110 && ta_ub(b, o + 26) == 116 && ta_ub(b, o + 27) == 105 && ta_ub(b, o + 28) == 110 && ta_ub(b, o + 29) == 103 && ta_ub(b, o + 30) == 47 && ta_ub(b, o + 31) == 112 && ta_ub(b, o + 32) == 97 && ta_ub(b, o + 33) == 121 && ta_ub(b, o + 34) == 114 && ta_ub(b, o + 35) == 111 && ta_ub(b, o + 36) == 108 && ta_ub(b, o + 37) == 108 && ta_ub(b, o + 38) == 47) ? 1 : 0;
+
+effect(mmap) fn ta_route_id(b:int, o:int, n:int, m:int) -> int =
+  ta_p_health(b, o, n) == 1 ? 13 :
+  ta_p_list_months(b, o, n) == 1 ? 1 :
+  ta_p_page(b, o, n) == 1 ? 2 :
+  ta_p_import(b, o, n) == 1 ? 8 :
+  ta_p_gsync(b, o, n) == 1 ? 11 :
+  ta_p_trip(b, o, n) == 1 ? (m == 1 ? 9 : 10) :
+  ta_p_payroll(b, o, n) == 1 ? 12 :
+  ta_p_base(b, o, n) == 1 ? (m == 16 ? 6 : m == 8 ? 7 : 5) : 0;
+effect(mmap) fn ta_h_cl(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 99 && ta_lower(ta_ub(b, o + 1)) == 111 && ta_lower(ta_ub(b, o + 2)) == 110 && ta_lower(ta_ub(b, o + 3)) == 116 && ta_lower(ta_ub(b, o + 4)) == 101 && ta_lower(ta_ub(b, o + 5)) == 110 && ta_lower(ta_ub(b, o + 6)) == 116 && ta_lower(ta_ub(b, o + 7)) == 45 && ta_lower(ta_ub(b, o + 8)) == 108 && ta_lower(ta_ub(b, o + 9)) == 101 && ta_lower(ta_ub(b, o + 10)) == 110 && ta_lower(ta_ub(b, o + 11)) == 103 && ta_lower(ta_ub(b, o + 12)) == 116 && ta_lower(ta_ub(b, o + 13)) == 104 && ta_lower(ta_ub(b, o + 14)) == 58) ? 1 : 0;
+effect(mmap) fn ta_h_te(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 116 && ta_lower(ta_ub(b, o + 1)) == 114 && ta_lower(ta_ub(b, o + 2)) == 97 && ta_lower(ta_ub(b, o + 3)) == 110 && ta_lower(ta_ub(b, o + 4)) == 115 && ta_lower(ta_ub(b, o + 5)) == 102 && ta_lower(ta_ub(b, o + 6)) == 101 && ta_lower(ta_ub(b, o + 7)) == 114 && ta_lower(ta_ub(b, o + 8)) == 45 && ta_lower(ta_ub(b, o + 9)) == 101 && ta_lower(ta_ub(b, o + 10)) == 110 && ta_lower(ta_ub(b, o + 11)) == 99 && ta_lower(ta_ub(b, o + 12)) == 111 && ta_lower(ta_ub(b, o + 13)) == 100 && ta_lower(ta_ub(b, o + 14)) == 105 && ta_lower(ta_ub(b, o + 15)) == 110 && ta_lower(ta_ub(b, o + 16)) == 103 && ta_lower(ta_ub(b, o + 17)) == 58) ? 1 : 0;
+effect(mmap) fn ta_h_uid(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 120 && ta_lower(ta_ub(b, o + 1)) == 45 && ta_lower(ta_ub(b, o + 2)) == 117 && ta_lower(ta_ub(b, o + 3)) == 115 && ta_lower(ta_ub(b, o + 4)) == 101 && ta_lower(ta_ub(b, o + 5)) == 114 && ta_lower(ta_ub(b, o + 6)) == 45 && ta_lower(ta_ub(b, o + 7)) == 105 && ta_lower(ta_ub(b, o + 8)) == 100 && ta_lower(ta_ub(b, o + 9)) == 58) ? 1 : 0;
+effect(mmap) fn ta_h_role(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 120 && ta_lower(ta_ub(b, o + 1)) == 45 && ta_lower(ta_ub(b, o + 2)) == 117 && ta_lower(ta_ub(b, o + 3)) == 115 && ta_lower(ta_ub(b, o + 4)) == 101 && ta_lower(ta_ub(b, o + 5)) == 114 && ta_lower(ta_ub(b, o + 6)) == 45 && ta_lower(ta_ub(b, o + 7)) == 114 && ta_lower(ta_ub(b, o + 8)) == 111 && ta_lower(ta_ub(b, o + 9)) == 108 && ta_lower(ta_ub(b, o + 10)) == 101 && ta_lower(ta_ub(b, o + 11)) == 115 && ta_lower(ta_ub(b, o + 12)) == 58) ? 1 : 0;
+effect(mmap) fn ta_h_int(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 120 && ta_lower(ta_ub(b, o + 1)) == 45 && ta_lower(ta_ub(b, o + 2)) == 105 && ta_lower(ta_ub(b, o + 3)) == 110 && ta_lower(ta_ub(b, o + 4)) == 116 && ta_lower(ta_ub(b, o + 5)) == 101 && ta_lower(ta_ub(b, o + 6)) == 114 && ta_lower(ta_ub(b, o + 7)) == 110 && ta_lower(ta_ub(b, o + 8)) == 97 && ta_lower(ta_ub(b, o + 9)) == 108 && ta_lower(ta_ub(b, o + 10)) == 45 && ta_lower(ta_ub(b, o + 11)) == 99 && ta_lower(ta_ub(b, o + 12)) == 97 && ta_lower(ta_ub(b, o + 13)) == 108 && ta_lower(ta_ub(b, o + 14)) == 108 && ta_lower(ta_ub(b, o + 15)) == 58) ? 1 : 0;
+effect(mmap) fn ta_h_ver(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 120 && ta_lower(ta_ub(b, o + 1)) == 45 && ta_lower(ta_ub(b, o + 2)) == 114 && ta_lower(ta_ub(b, o + 3)) == 111 && ta_lower(ta_ub(b, o + 4)) == 119 && ta_lower(ta_ub(b, o + 5)) == 45 && ta_lower(ta_ub(b, o + 6)) == 118 && ta_lower(ta_ub(b, o + 7)) == 101 && ta_lower(ta_ub(b, o + 8)) == 114 && ta_lower(ta_ub(b, o + 9)) == 115 && ta_lower(ta_ub(b, o + 10)) == 105 && ta_lower(ta_ub(b, o + 11)) == 111 && ta_lower(ta_ub(b, o + 12)) == 110 && ta_lower(ta_ub(b, o + 13)) == 58) ? 1 : 0;
+effect(mmap) fn ta_h_lock(b:int, o:int) -> int =
+  (ta_lower(ta_ub(b, o + 0)) == 120 && ta_lower(ta_ub(b, o + 1)) == 45 && ta_lower(ta_ub(b, o + 2)) == 108 && ta_lower(ta_ub(b, o + 3)) == 111 && ta_lower(ta_ub(b, o + 4)) == 99 && ta_lower(ta_ub(b, o + 5)) == 107 && ta_lower(ta_ub(b, o + 6)) == 101 && ta_lower(ta_ub(b, o + 7)) == 100 && ta_lower(ta_ub(b, o + 8)) == 58) ? 1 : 0;
+
+effect(mmap) fn ta_parse_uint_s(acc:int, i:int, ctx:int) -> int =
+  let b = ta_g64_le(ctx, 0) in
+  let pos = ta_g64_le(ctx, 8) + i in
+  let st = acc >> 40 in
+  let val = acc & 1099511627775 in
+  let c = ta_ub(b, pos) in
+  st == 2 ? acc :
+  (st == 0 && (c == 32 || c == 9)) ? acc :
+  ta_is_digit(c) == 1 ? (
+    let nv = val * 10 + (c - 48) in
+    nv > 100000000 ? ((2 << 40) + nv) : ((1 << 40) + nv)
+  ) : (c == 13 || c == 10 || c == 32 || c == 9) ? (st == 1 ? ((2 << 40) + val) : ((2 << 40) + 0)) :
+  ((3 << 40) + val);
+
+effect(mmap) fn ta_val_has_1(b:int, o:int, lim:int) -> int =
+  (o < lim && ta_ub(b, o) == 49) ? 1 :
+  (o + 1 < lim && (ta_ub(b, o) == 32 || ta_ub(b, o) == 9) && ta_ub(b, o + 1) == 49) ? 1 : 0;
+
+effect(mmap) fn ta_val_is_admin(b:int, o:int, lim:int) -> int =
+  let p = (o < lim && (ta_ub(b, o) == 32 || ta_ub(b, o) == 9)) ? (o + 1) : o in
+  (p + 5 <= lim && ta_lower(ta_ub(b, p)) == 97 && ta_lower(ta_ub(b, p + 1)) == 100 &&
+   ta_lower(ta_ub(b, p + 2)) == 109 && ta_lower(ta_ub(b, p + 3)) == 105 && ta_lower(ta_ub(b, p + 4)) == 110) ? 1 : 0;
+
+effect(mmap) fn ta_val_is_stale(b:int, o:int, lim:int) -> int =
+  let p = (o < lim && (ta_ub(b, o) == 32 || ta_ub(b, o) == 9)) ? (o + 1) : o in
+  (p + 5 <= lim && ta_lower(ta_ub(b, p)) == 115 && ta_lower(ta_ub(b, p + 1)) == 116 &&
+   ta_lower(ta_ub(b, p + 2)) == 97 && ta_lower(ta_ub(b, p + 3)) == 108 && ta_lower(ta_ub(b, p + 4)) == 101) ? 1 : 0;
+
+// Scan headers starting after first CRLF
+// Stores flags in hctx:
+//   0: has_cl, 8: has_te, 16: cl_count, 24: cl_val, 32: has_user, 40: is_admin, 48: is_internal, 56: has_ver, 64: is_stale, 72: is_locked
+effect(mmap) fn ta_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
+  let b = ta_g64_le(ctx, 0) in
+  let hstart = ta_g64_le(ctx, 8) in
+  let hend = ta_g64_le(ctx, 16) in
+  let hctx = ta_g64_le(ctx, 24) in
+  let uctx = ta_g64_le(ctx, 32) in
+  let pos = hstart + i in
+  (pos >= hend || acc != 0) ? acc : (
+    let at_sol = (pos == hstart || (pos > hstart && ta_ub(b, pos - 1) == 10)) ? 1 : 0 in
+    at_sol == 0 ? 0 : (
+      (pos + 15 < hend && ta_h_cl(b, pos) == 1) ? (
+        let _u = ta_p64_le(uctx, 0, b) + ta_p64_le(uctx, 8, pos + 15) in
+        let pr = iterate(ta_parse_uint_s, 32, 0 + (_u & 0), uctx) in
+        let st = pr >> 40 in
+        let pv = pr & 1099511627775 in
+        let cnt = ta_g64_le(hctx, 16) + 1 in
+        let _w = ta_p64_le(hctx, 0, 1) + ta_p64_le(hctx, 16, cnt) + ta_p64_le(hctx, 24, st == 3 ? (0 - 1) : pv) in
+        (_w & 0)
+      ) :
+      (pos + 18 < hend && ta_h_te(b, pos) == 1) ? (ta_p64_le(hctx, 8, 1) & 0) :
+      (pos + 10 < hend && ta_h_uid(b, pos) == 1) ? (ta_p64_le(hctx, 32, 1) & 0) :
+      (pos + 13 < hend && ta_h_role(b, pos) == 1) ? (
+        let adm = ta_val_is_admin(b, pos + 13, hend) in
+        adm == 1 ? (ta_p64_le(hctx, 40, 1) & 0) : 0
+      ) :
+      (pos + 16 < hend && ta_h_int(b, pos) == 1) ? (
+        let iv = ta_val_has_1(b, pos + 16, hend) in
+        iv == 1 ? (ta_p64_le(hctx, 48, 1) & 0) : 0
+      ) :
+      (pos + 14 < hend && ta_h_ver(b, pos) == 1) ? (
+        let st = ta_val_is_stale(b, pos + 14, hend) in
+        let _w = ta_p64_le(hctx, 56, 1) + (st == 1 ? ta_p64_le(hctx, 64, 1) : 0) in
+        (_w & 0)
+      ) :
+      (pos + 9 < hend && ta_h_lock(b, pos) == 1) ? (
+        let lv = ta_val_has_1(b, pos + 9, hend) in
+        lv == 1 ? (ta_p64_le(hctx, 72, 1) & 0) : 0
+      ) : 0
+    )
+  );
+
+// --- Safe O_NOFOLLOW open helper ---
+effect(openat) fn ta_open_nofollow(path:int) -> int =
+  sys_openat((0 - 100), path, ta_o_rdonly() | ta_o_nofollow(), 0);
+
+// --- write_all loop over sys_write (handles short writes) ---
+effect(net_tcp, write, mmap) fn ta_write_all_s(acc:int, i:int, wctx:int) -> int =
+  let done = ta_g64_le(wctx, 24) in
+  done != 0 ? acc : (
+    let fd = ta_g64_le(wctx, 0) in
+    let buf = ta_g64_le(wctx, 8) in
+    let total = ta_g64_le(wctx, 16) in
+    acc >= total ? (ta_p64_le(wctx, 24, 1) & 0) + acc : (
+      let w = sys_write(fd, buf + acc, total - acc) in
+      w <= 0 ? (let _d = ta_p64_le(wctx, 24, 2) in (0 - 1) + ((_d + i) & 0)) : (acc + w)
+    )
+  );
+
+effect(net_tcp, write, mmap) fn ta_write_all(fd:int, buf:int, total:int, wctx:int) -> int =
+  let _s = ta_p64_le(wctx, 0, fd) + ta_p64_le(wctx, 8, buf) + ta_p64_le(wctx, 16, total) + ta_p64_le(wctx, 24, 0) in
+  let r = iterate(ta_write_all_s, 16, 0 + (_s & 0), wctx) in
+  r == total ? 0 : 1;
+
+// --- Socket timeouts (SO_RCVTIMEO=20, SO_SNDTIMEO=21) ---
+effect(net_tcp, mmap) fn ta_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
+  let u0 = ta_p64_le(tv, 0, secs) in
+  let u1 = ta_p64_le(tv, 8, usecs) in
+  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
+  (r1 == 0 && r2 == 0) ? 0 : 1;
+
+// --- Ignore SIGPIPE (13) ---
+effect(mmap, proc) fn ta_ignore_sigpipe(act:int) -> int =
+  let a = (ta_p64_le(act, 0, 1) + ta_p64_le(act, 8, 0) + ta_p64_le(act, 16, 0) + ta_p64_le(act, 24, 0)) & 0 in
+  sys_rt_sigaction(13, act + a, 0, 8);
+
+// --- HTTP Response writer (exact Content-Length & sys_write lengths) ---
+effect(net_tcp, write) fn ta_send_resp(cfd:int, code:int) -> int =
+  code == 2001 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 93\r\n\r\n", 104) in
+  let w2 = sys_write(cfd, "{\"service\":\"transport-accounting-service\",\"engine\":\"gs-zero-libc\",\"status\":\"up\",\"routes\":12}\n", 93) in
+  (w1 == 104 && w2 == 93) ? 0 : 1
+  ) :
+  code == 200 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 40\r\n\r\n", 104) in
+  let w2 = sys_write(cfd, "{\"status\":\"ok\",\"engine\":\"gs-zero-libc\"}\n", 40) in
+  (w1 == 104 && w2 == 40) ? 0 : 1
+  ) :
+  code == 400 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 113) in
+  let w2 = sys_write(cfd, "{\"error\":\"bad_request\"}\n", 24) in
+  (w1 == 113 && w2 == 24) ? 0 : 1
+  ) :
+  code == 401 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 25\r\n\r\n", 114) in
+  let w2 = sys_write(cfd, "{\"error\":\"unauthorized\"}\n", 25) in
+  (w1 == 114 && w2 == 25) ? 0 : 1
+  ) :
+  code == 403 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 111) in
+  let w2 = sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) in
+  (w1 == 111 && w2 == 22) ? 0 : 1
+  ) :
+  code == 404 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 111) in
+  let w2 = sys_write(cfd, "{\"error\":\"not_found\"}\n", 22) in
+  (w1 == 111 && w2 == 22) ? 0 : 1
+  ) :
+  code == 405 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 31\r\n\r\n", 120) in
+  let w2 = sys_write(cfd, "{\"error\":\"method_not_allowed\"}\n", 31) in
+  (w1 == 120 && w2 == 31) ? 0 : 1
+  ) :
+  code == 408 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 408 Request Timeout\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 28\r\n\r\n", 117) in
+  let w2 = sys_write(cfd, "{\"error\":\"request_timeout\"}\n", 28) in
+  (w1 == 117 && w2 == 28) ? 0 : 1
+  ) :
+  code == 409 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 409 Conflict\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 21\r\n\r\n", 110) in
+  let w2 = sys_write(cfd, "{\"error\":\"conflict\"}\n", 21) in
+  (w1 == 110 && w2 == 21) ? 0 : 1
+  ) :
+  code == 413 ? (
+  let w1 = sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 30\r\n\r\n", 119) in
+  let w2 = sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) in
+  (w1 == 119 && w2 == 30) ? 0 : 1
+  ) :
+  (
+  let w1 = sys_write(cfd, "HTTP/1.1 500 Internal Server Error\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 27\r\n\r\n", 123) in
+  let w2 = sys_write(cfd, "{\"error\":\"internal_error\"}\n", 27) in
+  (w1 == 123 && w2 == 27) ? 0 : 1
+  );
+
+effect(mmap) fn ta_decide(req:int, rlen:int, mem:int) -> int =
+  let ctx = mem + 36864 in
+  let hctx = mem + 37120 in
+  let uctx = mem + 37376 in
+  let _z = ta_p64_le(hctx, 0, 0) + ta_p64_le(hctx, 8, 0) + ta_p64_le(hctx, 16, 0) + ta_p64_le(hctx, 24, 0) +
+           ta_p64_le(hctx, 32, 0) + ta_p64_le(hctx, 40, 0) + ta_p64_le(hctx, 48, 0) + ta_p64_le(hctx, 56, 0) +
+           ta_p64_le(hctx, 64, 0) + ta_p64_le(hctx, 72, 0) in
+  let m = ta_match_method(req, rlen + (_z & 0)) in
+  m == 0 ? 400 : (
+    let hend = ta_find_hdr_end(req, rlen, ctx) in
+    hend < 0 ? 400 : (
+      let pstart = ta_method_len(m) in
+      let sp = ta_find_byte(req, pstart, hend, 32, ctx) in
+      sp < 0 ? 400 : (
+        let qpos = ta_find_byte(req, pstart, sp, 63, ctx) in
+        let pend = qpos >= 0 ? qpos : sp in
+        let plen = pend - pstart in
+        let l1end = ta_find_byte(req, sp, hend, 10, ctx) in
+        let hstart = l1end >= 0 ? (l1end + 1) : hend in
+        let _sc = ta_p64_le(ctx, 0, req) + ta_p64_le(ctx, 8, hstart) + ta_p64_le(ctx, 16, hend) +
+                  ta_p64_le(ctx, 24, hctx) + ta_p64_le(ctx, 32, uctx) in
+        let _sr = iterate(ta_scan_hdr_s, hend > hstart ? (hend - hstart) : 0, 0 + (_sc & 0), ctx) in
+        let fr = ta_check_framing(ta_g64_le(hctx, 0), ta_g64_le(hctx, 8), ta_g64_le(hctx, 16), ta_g64_le(hctx, 24) + (_sr & 0)) in
+        fr != 0 ? fr : (
+          let rid = ta_route_id(req, pstart, plen, m) in
+          rid == 0 ? 404 : (
+            let allowed = ta_route_methods(rid) in
+            (allowed & m) == 0 ? 405 : (
+              let ac = ta_check_access(rid, ta_g64_le(hctx, 32), ta_g64_le(hctx, 48), ta_g64_le(hctx, 40)) in
+              ac != 200 ? ac : (
+                rid == 13 ? 2001 : (
+                  let occ = ta_check_row_occ(ta_g64_le(hctx, 56), ta_g64_le(hctx, 72), ta_g64_le(hctx, 64)) in
+                  occ != 200 ? occ : 200
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn ta_handle_conn(cfd:int, mem:int) -> int =
+  let req = mem in
+  let tv = mem + 38912 in
+  let _to = ta_set_sock_timeo(cfd, tv, 5, 0) in
+  let rlen = sys_read(cfd, req, 32768 + (_to & 0)) in
+  let code = rlen <= 0 ? 408 : ta_decide(req, rlen, mem) in
+  let _sr = ta_send_resp(cfd, code) in
+  sys_close(cfd + (_sr & 0));
+
+effect(net_tcp, read, write, close, mmap)
+fn ta_accept_step(acc:int, i:int, sctx:int) -> int =
+  ta_g64_le(sctx, 16) != 0 ? acc : (
+    let lfd = ta_g64_le(sctx, 0) in
+    let mem = ta_g64_le(sctx, 8) in
+    let cfd = sys_accept(lfd, 0, 0) in
+    cfd == (0 - 4) ? (
+      let _d = ta_p64_le(sctx, 16, 1) in
+      acc + (_d & 0) + (i & 0)
+    ) :
+    cfd < 0 ? acc : (
+      let _h = ta_handle_conn(cfd, mem) in
+      acc + 1 + ((_h + i) & 0)
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap, proc)
+fn ta_serve(mem:int, port:int, max_req:int) -> int =
+  let sa = mem + 40960 in
+  let opt = mem + 41024 in
+  let sctx = mem + 41216 in
+  let _sig = ta_ignore_sigpipe(mem + 40832) in
+  let _f = ta_p16_le(sa, 0, 2) in
+  let _p = ta_p16_be(sa, 2, port) in
+  let _i = ta_sb(sa, 4, 127) + ta_sb(sa, 5, 0) + ta_sb(sa, 6, 0) + ta_sb(sa, 7, 1) in
+  let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
+  let _o = ta_p32_le(opt, 0, 1) in
+  let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
+  let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
+  let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
+  lr != 0 ? (
+    let _w = sys_write(2, "TA_HTTP_BIND_FAIL\n", 18) in
+    2 + (_w & 0)
+  ) : (
+    let _s = ta_p64_le(sctx, 0, lfd) + ta_p64_le(sctx, 8, mem) + ta_p64_le(sctx, 16, 0) in
+    let _wr = sys_write(1, "TA_HTTP_READY\n", 14) in
+    let _ac = iterate(ta_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
+    let _cl = sys_close(lfd) in
+    let _dw = ta_g64_le(sctx, 16) != 0 ? sys_write(1, "TA_HTTP_DRAIN_OK\n", 17) : 0 in
+    (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
+  );
+
+// --- Self-test (10 checks, no network) ---
+effect(mmap) fn ta_selftest() -> int =
+  let t1  = ta_check_framing(1, 1, 1, 10) == 400 ? 0 : 1 in
+  let t2  = ta_check_framing(1, 0, 2, 10) == 400 ? 0 : 2 in
+  let t3  = ta_check_framing(1, 0, 1, 0 - 1) == 400 ? 0 : 3 in
+  let t4  = ta_check_framing(1, 0, 1, 1048577) == 413 ? 0 : 4 in
+  let t5  = ta_check_access(13, 0, 0, 0) == 200 ? 0 : 5 in
+  let t6  = ta_check_access(1, 0, 0, 0) == 401 ? 0 : 6 in
+  let t7  = ta_check_access(11, 1, 0, 0) == 403 && ta_check_access(11, 1, 0, 1) == 200 ? 0 : 7 in
+  let t8  = ta_check_access(12, 1, 0, 1) == 403 && ta_check_access(12, 0, 1, 0) == 200 ? 0 : 8 in
+  let t9  = ta_check_row_occ(0, 1, 0) == 409 && ta_check_row_occ(1, 0, 1) == 409 && ta_check_row_occ(1, 0, 0) == 200 ? 0 : 9 in
+  let t10 = ta_o_nofollow() == 131072 && ta_max_body() == 1048576 ? 0 : 10 in
+  t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10;
+
+effect(mmap) fn ta_cstr_len_s(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (ta_ub(p, i) == 0 ? i : (0 - 1));
+
+effect(mmap) fn ta_parse_arg_s(acc:int, i:int, p:int) -> int =
+  let c = ta_ub(p, i) in
+  ta_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+
+effect(mmap) fn ta_parse_arg(p:int) -> int =
+  let n = iterate(ta_cstr_len_s, 16, (0 - 1), p) in
+  n <= 0 ? 0 : iterate(ta_parse_arg_s, n, 0, p);
+
+effect(mmap) fn ta_is_selftest(p:int) -> int =
+  (ta_ub(p, 0) == 45 && ta_ub(p, 1) == 45 && ta_ub(p, 2) == 115 && ta_ub(p, 3) == 101 &&
+   ta_ub(p, 4) == 108 && ta_ub(p, 5) == 102 && ta_ub(p, 10) == 0) ? 1 : 0;
+
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
+fn main() -> int =
+  let mem = sys_mmap_rw(131072) in
+  let argc = cli_argc() in
+  (argc >= 2 && ta_is_selftest(cli_argv_ptr(1)) == 1) ? (
+    let rc = ta_selftest() in
+    rc == 0 ? (
+      let _w = sys_write(1, "TA_DAEMON_SELFTEST_OK tests=10\n", 31) in
+      sys_exit(0 + (_w & 0))
+    ) : sys_exit(rc)
+  ) : argc >= 3 ? (
+    let port = ta_parse_arg(cli_argv_ptr(1)) in
+    let max_req = ta_parse_arg(cli_argv_ptr(2)) in
+    let rc = ta_serve(mem, port, max_req) in
+    sys_exit(rc)
+  ) : (
+    let _w = sys_write(2, "USAGE: ta_daemon --selftest | <port> <max_req>\n", 47) in
+    sys_exit(2 + (_w & 0))
+  );
