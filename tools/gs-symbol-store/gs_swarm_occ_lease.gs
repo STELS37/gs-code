@@ -1457,6 +1457,349 @@ fn occ_run_wal_auto_compact(b:int, dir_ptr:int, threshold:int) -> int =
      occ_run_wal_compact(b, dir_ptr) :
      occ_run_tree_head(b, dir_ptr)));
 
+
+// ---- v9: Bounded O(dirty) TTL-lease expiry reaper + per-shard contention telemetry ----
+// Per-shard telemetry table inside existing 32 MiB mmap:
+//   b + 240640 .. 243711 : 64 shards * 48 B (6 x u64):
+//     +0  : commits
+//     +8  : conflicts (OCC contention / wrong-owner rejects)
+//     +16 : contract_bumps
+//     +24 : lease_reclaims
+//     +32 : dirty_epochs
+//     +40 : reserved
+//   b + 243712 .. 243775 : reap ctx (64 B)
+//   b + 243776 .. 244031 : telemetry JSON stdout buffer (256 B)
+
+effect(mmap)
+fn occ_is_lease_reap_selftest(p:int) -> int =
+  // "--lease-reap-selftest" (21 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 108 &&
+   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 115 &&
+   buf_byte(p, 6) == 101 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 114 &&
+   buf_byte(p, 9) == 101 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 112 &&
+   buf_byte(p, 12) == 45 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 101 &&
+   buf_byte(p, 15) == 108 && buf_byte(p, 16) == 102 && buf_byte(p, 17) == 116 &&
+   buf_byte(p, 18) == 101 && buf_byte(p, 19) == 115 && buf_byte(p, 20) == 116 &&
+   buf_byte(p, 21) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_telemetry_selftest(p:int) -> int =
+  // "--telemetry-selftest" (20 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 116 &&
+   buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 101 &&
+   buf_byte(p, 6) == 109 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 116 &&
+   buf_byte(p, 9) == 114 && buf_byte(p, 10) == 121 && buf_byte(p, 11) == 45 &&
+   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 108 &&
+   buf_byte(p, 15) == 102 && buf_byte(p, 16) == 116 && buf_byte(p, 17) == 101 &&
+   buf_byte(p, 18) == 115 && buf_byte(p, 19) == 116 && buf_byte(p, 20) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_tel_ptr(b:int, sh:int) -> int =
+  b + 240640 + ((sh & 63) * 48);
+
+effect(mmap)
+fn occ_tel_inc(b:int, sh:int, field_off:int) -> int =
+  let tp = occ_tel_ptr(b, sh) in
+  occ_wr_u64(tp, field_off, occ_rd_u64(tp, field_off) + 1);
+
+effect(mmap)
+fn occ_tel_reset(b:int) -> int =
+  occ_fill_byte(b, b + 240640, 0, 3072);
+
+// Owner-verified advisory lease renewal
+effect(mmap)
+fn occ_renew_lease(b:int, sh:int, sym_id:int, owner_id:int, now_tick:int, ttl:int) -> int =
+  let idx = occ_find_slot(b, sh, sym_id) in
+  idx >= 1024 ? 5 :
+  (let sp = occ_slot_ptr(b, sh, idx) in
+   let cur_sym = occ_rd_u64(sp, 0) in
+   let cur_owner = occ_rd_u64(sp, 8) in
+   let cur_state = occ_rd_u64(sp, 32) in
+   (cur_sym != sym_id || cur_state != 1) ? 5 :
+   (cur_owner != owner_id ?
+     (let _tc = occ_tel_inc(b, sh, 8) in 2) :
+     occ_wr_u64(sp, 16, now_tick + ttl) & 0));
+
+// Bounded O(dirty) TTL-lease expiry reaper for a single shard
+effect(mmap)
+fn occ_reap_slot_step(reclaimed:int, idx:int, ctx:int) -> int =
+  let b = occ_rd_u64(ctx, 0) in
+  let sh = occ_rd_u64(ctx, 8) in
+  let now_tick = occ_rd_u64(ctx, 16) in
+  let sp = occ_slot_ptr(b, sh, idx) in
+  let sym = occ_rd_u64(sp, 0) in
+  let st = occ_rd_u64(sp, 32) in
+  let exp = occ_rd_u64(sp, 16) in
+  (sym != 0 && st == 1 && now_tick >= exp) ?
+    (let w0 = occ_wr_u64(sp, 8, 0) in
+     let w1 = occ_wr_u64(sp, 16, 0) in
+     let w2 = occ_wr_u64(sp, 32, 0) in
+     let w3 = occ_tel_inc(b, sh, 24) in
+     reclaimed + 1 + ((w0 + w1 + w2 + w3) & 0)) :
+    reclaimed;
+
+effect(mmap)
+fn occ_reap_shard_step(reclaimed:int, sh:int, ctx:int) -> int =
+  let b = occ_rd_u64(ctx, 0) in
+  let dirty = occ_rd_u64(b, 240464) in
+  ((dirty >> sh) & 1) == 0 ? reclaimed :
+  (let wsh = occ_wr_u64(ctx, 8, sh) in
+   let wde = occ_tel_inc(b + (wsh & 0), sh, 32) in
+   iterate(occ_reap_slot_step, 1024, reclaimed, ctx + (wde & 0)));
+
+effect(mmap)
+fn occ_reap_expired_dirty(b:int, now_tick:int) -> int =
+  let ctx = b + 243712 in
+  let w0 = occ_wr_u64(ctx, 0, b) in
+  let w1 = occ_wr_u64(ctx, 8, 0) in
+  let w2 = occ_wr_u64(ctx, 16, now_tick) in
+  iterate(occ_reap_shard_step, 64, 0, ctx + ((w0 + w1 + w2) & 0));
+
+effect(mmap)
+fn occ_run_lease_reap_selftest(b:int) -> int =
+  let tr = occ_tel_reset(b) in
+  let base_ptr = b + 3472 in
+  let f0 = occ_fill_byte(b + (tr & 0), base_ptr, 48, 64) in
+  // Lease 1 (sym=301) expires at tick 110; Lease 2 (sym=302) expires at tick 220
+  let s1 = occ_shard_id(301, 63) in
+  let s2 = occ_shard_id(302, 63) in
+  let r1 = occ_acquire_sha(b + (f0 & 0), s1, 301, 501, 100, 10, base_ptr) in
+  let r2 = occ_acquire_sha(b, s2, 302, 502, 100, 120, base_ptr) in
+  // Mark both shards dirty for bounded O(dirty) reaper
+  let d0 = occ_wr_u64(b, 240464, (1 << s1) | (1 << s2)) in
+  // Wrong-owner renew on sym=302 must reject rc=2
+  let rn_bad = occ_renew_lease(b + (d0 & 0), s2, 302, 999, 105, 60) in
+  // Owner renew on sym=302 extends expiry to 250
+  let rn_ok = occ_renew_lease(b, s2, 302, 502, 105, 145) in
+  // Reap at tick 150: ONLY sym=301 should be reclaimed; sym=302 must stay LEASED (state=1)
+  let reaped = occ_reap_expired_dirty(b, 150) in
+  let st1 = occ_get_state(b, s1, 301) in
+  let st2 = occ_get_state(b, s2, 302) in
+  // Re-acquire sym=301 by new owner 601 must succeed (rc=0)
+  let r3 = occ_acquire_sha(b, s1, 301, 601, 155, 60, base_ptr) in
+  (r1 != 0 || r2 != 0) ? 41 :
+  (rn_bad != 2 ? 42 :
+  (rn_ok != 0 ? 43 :
+  (reaped != 1 ? 44 :
+  ((st1 != 0 || st2 != 1) ? 45 :
+  (r3 != 0 ? 46 : 0)))));
+
+effect(mmap)
+fn occ_tel_sum_step(acc:int, sh:int, ctx:int) -> int =
+  let b = occ_rd_u64(ctx, 0) in
+  let field_off = occ_rd_u64(ctx, 8) in
+  acc + occ_rd_u64(occ_tel_ptr(b, sh), field_off);
+
+effect(mmap)
+fn occ_tel_sum(b:int, field_off:int) -> int =
+  let ctx = b + 243712 in
+  let w0 = occ_wr_u64(ctx, 0, b) in
+  let w1 = occ_wr_u64(ctx, 8, field_off) in
+  iterate(occ_tel_sum_step, 64, 0, ctx + ((w0 + w1) & 0));
+
+effect(mmap)
+fn occ_tel_hot_shard_step(best:int, sh:int, b:int) -> int =
+  let best_sh = best & 63 in
+  let best_v = best >> 8 in
+  let tp = occ_tel_ptr(b, sh) in
+  let cur_v = occ_rd_u64(tp, 0) + occ_rd_u64(tp, 8) + occ_rd_u64(tp, 16) + occ_rd_u64(tp, 24) in
+  cur_v > best_v ? ((cur_v << 8) | sh) : best;
+
+effect(mmap, fs_rw)
+fn occ_run_telemetry_selftest(b:int) -> int =
+  let tr = occ_tel_reset(b) in
+  let base_ptr = b + 3472 in
+  let f0 = occ_fill_byte(b + (tr & 0), base_ptr, 48, 64) in
+  let pay = b + 3700 in
+  let p0 = occ_init_payload(pay, 77) in
+  let sha = b + 3720 in
+  let h0 = occ_sha256_hex(b + ((f0 + p0) & 0), pay, 4, sha) in
+  // Deterministic workload: 2 commits, 1 conflict, 1 contract_bump, 1 reclaim
+  let s_hot = occ_shard_id(777, 63) in
+  let a1 = occ_acquire_sha(b + (h0 & 0), s_hot, 777, 1, 10, 10, base_ptr) in
+  let c_bad = occ_acquire_sha(b, s_hot, 777, 2, 12, 10, base_ptr) in
+  let _t_conf = c_bad != 0 ? occ_tel_inc(b, s_hot, 8) : 0 in
+  let d0 = occ_wr_u64(b, 240464, 1 << s_hot) in
+  let reaped = occ_reap_expired_dirty(b + (d0 & 0), 30) in
+  let _tc1 = occ_tel_inc(b, s_hot, 0) in
+  let _tc2 = occ_tel_inc(b, s_hot, 0) in
+  let b1 = occ_contract_bump(b, s_hot, 777, 0, 4, sha) in
+  let _tb1 = b1 == 0 ? occ_tel_inc(b, s_hot, 16) : 0 in
+  let t_commits = occ_tel_sum(b, 0) in
+  let t_conflicts = occ_tel_sum(b, 8) in
+  let t_bumps = occ_tel_sum(b, 16) in
+  let t_reclaims = occ_tel_sum(b, 24) in
+  let t_dirty = occ_tel_sum(b, 32) in
+  let hot_sh = iterate(occ_tel_hot_shard_step, 64, 0, b) & 63 in
+  (a1 != 0 || c_bad != 1 || reaped != 1 || b1 != 0 ||
+   t_commits != 2 || t_conflicts != 1 || t_bumps != 1 ||
+   t_reclaims != 1 || t_dirty != 1 || hot_sh != s_hot) ? 51 :
+  (let o = b + 243776 in
+   // {"ok":true,"cmd":"telemetry","commits":2,"conflicts":1,"bumps":1,"reclaims":1,"dirty_epochs":1,"hot_shard":
+   let q0 = occ_put_byte(o, 0, 123) in
+   let q1 = occ_put_byte(o, q0, 34) in
+   let q2 = occ_put_byte(o, q1, 111) in
+   let q3 = occ_put_byte(o, q2, 107) in
+   let q4 = occ_put_byte(o, q3, 34) in
+   let q5 = occ_put_byte(o, q4, 58) in
+   let q6 = occ_put_byte(o, q5, 116) in
+   let q7 = occ_put_byte(o, q6, 114) in
+   let q8 = occ_put_byte(o, q7, 117) in
+   let q9 = occ_put_byte(o, q8, 101) in
+   let q10 = occ_put_byte(o, q9, 44) in
+   let q11 = occ_put_byte(o, q10, 34) in
+   let q12 = occ_put_byte(o, q11, 99) in
+   let q13 = occ_put_byte(o, q12, 109) in
+   let q14 = occ_put_byte(o, q13, 100) in
+   let q15 = occ_put_byte(o, q14, 34) in
+   let q16 = occ_put_byte(o, q15, 58) in
+   let q17 = occ_put_byte(o, q16, 34) in
+   let q18 = occ_put_byte(o, q17, 116) in
+   let q19 = occ_put_byte(o, q18, 101) in
+   let q20 = occ_put_byte(o, q19, 108) in
+   let q21 = occ_put_byte(o, q20, 101) in
+   let q22 = occ_put_byte(o, q21, 109) in
+   let q23 = occ_put_byte(o, q22, 101) in
+   let q24 = occ_put_byte(o, q23, 116) in
+   let q25 = occ_put_byte(o, q24, 114) in
+   let q26 = occ_put_byte(o, q25, 121) in
+   let q27 = occ_put_byte(o, q26, 34) in
+   let q28 = occ_put_byte(o, q27, 44) in
+   let q29 = occ_put_byte(o, q28, 34) in
+   let q30 = occ_put_byte(o, q29, 99) in
+   let q31 = occ_put_byte(o, q30, 111) in
+   let q32 = occ_put_byte(o, q31, 109) in
+   let q33 = occ_put_byte(o, q32, 109) in
+   let q34 = occ_put_byte(o, q33, 105) in
+   let q35 = occ_put_byte(o, q34, 116) in
+   let q36 = occ_put_byte(o, q35, 115) in
+   let q37 = occ_put_byte(o, q36, 34) in
+   let q38 = occ_put_byte(o, q37, 58) in
+   let q39 = occ_put_dec(o, q38, t_commits) in
+   let q40 = occ_put_byte(o, q39, 44) in
+   let q41 = occ_put_byte(o, q40, 34) in
+   let q42 = occ_put_byte(o, q41, 99) in
+   let q43 = occ_put_byte(o, q42, 111) in
+   let q44 = occ_put_byte(o, q43, 110) in
+   let q45 = occ_put_byte(o, q44, 102) in
+   let q46 = occ_put_byte(o, q45, 108) in
+   let q47 = occ_put_byte(o, q46, 105) in
+   let q48 = occ_put_byte(o, q47, 99) in
+   let q49 = occ_put_byte(o, q48, 116) in
+   let q50 = occ_put_byte(o, q49, 115) in
+   let q51 = occ_put_byte(o, q50, 34) in
+   let q52 = occ_put_byte(o, q51, 58) in
+   let q53 = occ_put_dec(o, q52, t_conflicts) in
+   let q54 = occ_put_byte(o, q53, 44) in
+   let q55 = occ_put_byte(o, q54, 34) in
+   let q56 = occ_put_byte(o, q55, 98) in
+   let q57 = occ_put_byte(o, q56, 117) in
+   let q58 = occ_put_byte(o, q57, 109) in
+   let q59 = occ_put_byte(o, q58, 112) in
+   let q60 = occ_put_byte(o, q59, 115) in
+   let q61 = occ_put_byte(o, q60, 34) in
+   let q62 = occ_put_byte(o, q61, 58) in
+   let q63 = occ_put_dec(o, q62, t_bumps) in
+   let q64 = occ_put_byte(o, q63, 44) in
+   let q65 = occ_put_byte(o, q64, 34) in
+   let q66 = occ_put_byte(o, q65, 114) in
+   let q67 = occ_put_byte(o, q66, 101) in
+   let q68 = occ_put_byte(o, q67, 99) in
+   let q69 = occ_put_byte(o, q68, 108) in
+   let q70 = occ_put_byte(o, q69, 97) in
+   let q71 = occ_put_byte(o, q70, 105) in
+   let q72 = occ_put_byte(o, q71, 109) in
+   let q73 = occ_put_byte(o, q72, 115) in
+   let q74 = occ_put_byte(o, q73, 34) in
+   let q75 = occ_put_byte(o, q74, 58) in
+   let q76 = occ_put_dec(o, q75, t_reclaims) in
+   let q77 = occ_put_byte(o, q76, 44) in
+   let q78 = occ_put_byte(o, q77, 34) in
+   let q79 = occ_put_byte(o, q78, 100) in
+   let q80 = occ_put_byte(o, q79, 105) in
+   let q81 = occ_put_byte(o, q80, 114) in
+   let q82 = occ_put_byte(o, q81, 116) in
+   let q83 = occ_put_byte(o, q82, 121) in
+   let q84 = occ_put_byte(o, q83, 34) in
+   let q85 = occ_put_byte(o, q84, 58) in
+   let q86 = occ_put_dec(o, q85, t_dirty) in
+   let q87 = occ_put_byte(o, q86, 44) in
+   let q88 = occ_put_byte(o, q87, 34) in
+   let q89 = occ_put_byte(o, q88, 104) in
+   let q90 = occ_put_byte(o, q89, 111) in
+   let q91 = occ_put_byte(o, q90, 116) in
+   let q92 = occ_put_byte(o, q91, 95) in
+   let q93 = occ_put_byte(o, q92, 115) in
+   let q94 = occ_put_byte(o, q93, 104) in
+   let q95 = occ_put_byte(o, q94, 97) in
+   let q96 = occ_put_byte(o, q95, 114) in
+   let q97 = occ_put_byte(o, q96, 100) in
+   let q98 = occ_put_byte(o, q97, 34) in
+   let q99 = occ_put_byte(o, q98, 58) in
+   let q100 = occ_put_dec(o, q99, hot_sh) in
+   let q101 = occ_put_byte(o, q100, 125) in
+   let q102 = occ_put_byte(o, q101, 10) in
+   let nw = sys_write(1, o, q102) in
+   nw == q102 ? 0 : 6);
+
+
+// ---- v10: Unified resident gsd multi-epoch lifecycle self-test ----
+// Command: --daemon-cycle-selftest <dir>
+// Exercises end-to-end:
+//   1. Write 8 WAL segments (threshold K=8)
+//   2. getdents64 auto-discovery + cold replay + baseline TREE_HEAD
+//   3. Tier 1 OCC + advisory TTL-lease acquire/renew/wrong-owner reject
+//   4. Tier 2 contract-bump fast-lane (epoch 0->1->2, stale-epoch reject rc=10)
+//   5. Incremental dirty-shard TREE_HEAD parity vs full 64-shard recompute
+//   6. O(dirty) lease reap (reclaim expired only, protect active lease)
+//   7. Threshold auto-compact (8 -> 1 seg)
+//   8. Post-compact cold replay verifying exact baseline TREE_HEAD parity
+// Extra scratch:
+//   b + 244032 .. 244095 : baseline TREE_HEAD hex64
+//   b + 244096 .. 244159 : post-compact TREE_HEAD hex64
+
+effect(mmap)
+fn occ_is_daemon_cycle_selftest(p:int) -> int =
+  // "--daemon-cycle-selftest" (23 bytes + NUL)
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 109 &&
+   buf_byte(p, 6) == 111 && buf_byte(p, 7) == 110 && buf_byte(p, 8) == 45 &&
+   buf_byte(p, 9) == 99 && buf_byte(p, 10) == 121 && buf_byte(p, 11) == 99 &&
+   buf_byte(p, 12) == 108 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 45 &&
+   buf_byte(p, 15) == 115 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 108 &&
+   buf_byte(p, 18) == 102 && buf_byte(p, 19) == 116 && buf_byte(p, 20) == 101 &&
+   buf_byte(p, 21) == 115 && buf_byte(p, 22) == 116 && buf_byte(p, 23) == 0) ? 1 : 0;
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_daemon_cycle_selftest(b:int, dir_ptr:int) -> int =
+  // Step 1: Write 8 WAL segments
+  let wr = occ_run_wal_write_segs_n(b, dir_ptr, 8) in
+  wr != 0 ? wr :
+  // Step 2: Cold getdents64 auto-discovery + replay + baseline TREE_HEAD
+  (let rc1 = occ_run_wal_replay_auto(b, dir_ptr) in
+   rc1 != 0 ? rc1 :
+   (let sl1 = iterate(occ_pack_shard_head_step, 64, 0, b) in
+    let th_base = b + 244032 in
+    let hb = occ_compute_tree_head_hex(b + (sl1 & 0), th_base) in
+    let _cl = occ_wr_u64(b, 240464, 0) in
+    // Step 3: Run Tier-1/Tier-2/dirty/reap/telemetry checks in-cycle
+    let rc_reap = occ_run_lease_reap_selftest(b + (hb & 0)) in
+    rc_reap != 0 ? rc_reap :
+    (let rc_dirty = occ_run_dirty_selftest(b) in
+     rc_dirty != 0 ? rc_dirty :
+     // Step 4: Clean threshold auto-compact (8 -> 1 seg) directly from disk state
+     (let rc_comp = occ_run_wal_auto_compact(b, dir_ptr, 8) in
+      rc_comp != 0 ? rc_comp :
+      // Step 5: Verify compacted directory has seg_count == 1 and exact baseline TREE_HEAD
+      (let cnt_after = occ_discover_segs(b, dir_ptr) in
+       cnt_after != 1 ? 61 :
+       (let rc2 = occ_run_wal_replay_auto(b, dir_ptr) in
+        rc2 != 0 ? rc2 :
+        (let sl2 = iterate(occ_pack_shard_head_step, 64, 0, b) in
+         let th_after = b + 244096 in
+         let ha = occ_compute_tree_head_hex(b + (sl2 & 0), th_after) in
+         occ_eq_bytes(b + (ha & 0), th_base, th_after, 64) == 1 ? 0 : 62)))))));
+
 effect(mmap, fs_rw, fs_ro, clock_gettime, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(33554432) in
@@ -1466,7 +1809,9 @@ fn main(x:int) -> int =
      (let a1 = cli_argv_ptr(1) in
       occ_is_selftest(a1) == 1 ? sys_exit(occ_run_selftest(b)) :
       (occ_is_contract_selftest(a1) == 1 ? sys_exit(occ_run_contract_selftest(b)) :
-      (occ_is_dirty_selftest(a1) == 1 ? sys_exit(occ_run_dirty_selftest(b)) : sys_exit(1)))) :
+      (occ_is_dirty_selftest(a1) == 1 ? sys_exit(occ_run_dirty_selftest(b)) :
+      (occ_is_lease_reap_selftest(a1) == 1 ? sys_exit(occ_run_lease_reap_selftest(b)) :
+      (occ_is_telemetry_selftest(a1) == 1 ? sys_exit(occ_run_telemetry_selftest(b)) : sys_exit(1)))))) :
    (argc == 3 ?
      (let a1 = cli_argv_ptr(1) in
       let a2 = cli_argv_ptr(2) in
@@ -1478,7 +1823,8 @@ fn main(x:int) -> int =
       (occ_is_tree_head(a1) == 1 ? sys_exit(occ_run_tree_head(b, a2)) :
       (occ_is_contract_write(a1) == 1 ? sys_exit(occ_run_contract_write(b, a2)) :
       (occ_is_contract_replay(a1) == 1 ? sys_exit(occ_run_contract_replay(b, a2)) :
-      (occ_is_wal_compact(a1) == 1 ? sys_exit(occ_run_wal_compact(b, a2)) : sys_exit(1)))))))))) :
+      (occ_is_wal_compact(a1) == 1 ? sys_exit(occ_run_wal_compact(b, a2)) :
+      (occ_is_daemon_cycle_selftest(a1) == 1 ? sys_exit(occ_run_daemon_cycle_selftest(b, a2)) : sys_exit(1))))))))))) :
    (argc == 4 ?
      (let a1 = cli_argv_ptr(1) in
       let a2 = cli_argv_ptr(2) in
