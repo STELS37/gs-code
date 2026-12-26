@@ -239,4 +239,12 @@
 .gs-cache/cas/gsd_sock_ci_gate.elf	net-test	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sock_ci_gate.gs	.gs-cache/cas/gsd_sock_ci_gate.elf
 .gs-cache/cas/gs_launcher_p2.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/runtime/gs_launcher_p2.gs	.gs-cache/cas/gs_launcher_p2.elf
 .gs-cache/cas/ci_preflight_exists_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/ci_preflight_exists_gate.gs	.gs-cache/cas/ci_preflight_exists_gate.elf	--dep	std/arena.gs
-.gs-cache/cas/.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	.gs-cache/cas/.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_gsbf_sandbox_adapter.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	.gs-cache/cas/gs_gsbf_sandbox_adapter.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_evolve_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_evolve_cli.gs	.gs-cache/cas/gs_evolve_cli.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_tree_head_verify.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_tree_head_verify.gs	.gs-cache/cas/gs_tree_head_verify.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_cap.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cap-runtime/gs_cap.gs	.gs-cache/cas/gs_cap.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_o32_cas_build.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_o32_cas_build.gs	.gs-cache/cas/gs_o32_cas_build.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_unified_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_unified_cli.gs	.gs-cache/cas/gs_unified_cli.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gssr_lru_dispatch.elf	default	0	@GS_SEED@	--det-compile	tools/gs-compute-worker/gssr_lru_dispatch.gs	.gs-cache/cas/gssr_lru_dispatch.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/mesh_heartbeat.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/mesh_heartbeat.gs	.gs-cache/cas/mesh_heartbeat.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/actions_runner_wrapper.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-watchdog/actions_runner_wrapper.gs	.gs-cache/cas/actions_runner_wrapper.elf	--cli	--regions	0	--scalars	0
