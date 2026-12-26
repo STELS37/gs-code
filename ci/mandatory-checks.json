@@ -129,7 +129,6 @@
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
@@ -723,7 +722,7 @@
       "source": "scripts/test-office-2048-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/office_2048_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
         "scripts/test-office-2048-e2e.py"
       ],
       "dependencies": [
@@ -800,7 +799,7 @@
       "source": "scripts/test-greenchat-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
         "scripts/test-greenchat-e2e.py"
       ],
       "dependencies": [
@@ -819,7 +818,7 @@
       "source": "scripts/test-slteshka-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/slteshka_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/test-slteshka-e2e.py"
       ],
       "dependencies": [
@@ -838,11 +837,11 @@
       "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "std/frame_abi_triad_verifier.gs",
+        "integration/e2e-triad/frame_abi_triad_verifier.gs",
         "scripts/verify-e2e-triad.py",
-        "std/office_2048_contract.gs",
-        "std/greenchat_e2e_contract.gs",
-        "std/slteshka_e2e_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/gs-local-activate.py"
       ],
       "dependencies": [
@@ -862,8 +861,8 @@
       "tool": "python3",
       "inputs": [
         "scripts/test-cross-module-mutations.py",
-        "std/office_exact_contract.gs",
-        "std/office_2048_contract.gs",
+        "integration/e2e-contracts/office_exact_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
         "ci/mandatory-checks.json"
       ],
       "dependencies": [
@@ -1047,7 +1046,7 @@
         "scripts/verify-ternary-and-chain.py",
         "examples/universal-game-exam/game_core.gs",
         "src/selfhost/record-emitter.gs",
-        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+        "scripts/gs-selfhost-compile.sh"
       ],
       "dependencies": [
         "python3"
@@ -1070,7 +1069,7 @@
         "examples/universal-game-exam/game_session.gs",
         "std/session_loop.gs",
         "src/selfhost/record-emitter.gs",
-        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+        "scripts/gs-selfhost-compile.sh"
       ],
       "dependencies": [
         "python3"
@@ -1081,6 +1080,80 @@
       ],
       "expected_result": "exit 0 and GAME_SESSION_1200_DIRECT_PASS (missed_16_7ms=0, final_hash=990247305, det_rebuild=2/2)",
       "real_failure_mode": "regression in persistent 1,200-tick direct 10-term && game_session.gs loop under S4 gen2 (frame budget misses, non-determinism, or state hash drift)",
+      "mandatory": true
+    },
+    {
+      "id": "test-multiarch-exec-slice",
+      "source": "scripts/test-multiarch-exec-slice.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-exec-slice.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-exec-slice.py"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "regression in scripts/test-multiarch-exec-slice.py",
+      "mandatory": true
+    },
+    {
+      "id": "test-multiarch-target-emit-caps",
+      "source": "scripts/test-multiarch-target-emit-caps.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-target-emit-caps.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-target-emit-caps.py"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "regression in scripts/test-multiarch-target-emit-caps.py",
+      "mandatory": true
+    },
+    {
+      "id": "test-symstore-snapshot-ci",
+      "source": "scripts/test-symstore-snapshot-ci.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-symstore-snapshot-ci.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-symstore-snapshot-ci.py"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "regression in scripts/test-symstore-snapshot-ci.py",
+      "mandatory": true
+    },
+    {
+      "id": "tls13_core_p25af_gate",
+      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25af_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25af_gate.gs",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "-c",
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25af_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=608 and s[3]==0 and s[7]==1412510561, s; print(f'TLS13_CORE_P25AF_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+      ],
+      "expected_result": "TLS13_CORE_P25AF_GATE=PASS",
+      "real_failure_mode": "tls13_handshake_or_0rtt_regression, tls13_keyupdate_or_record_aead_mismatch, or dynamic_libc_leak",
       "mandatory": true
     }
   ]
