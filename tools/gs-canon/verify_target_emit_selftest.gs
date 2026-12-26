@@ -324,26 +324,24 @@ fn main() -> int =
   let f2 = fs_open_ro_nf(p_hdr, scr) in
   let ok_std = (f1 >= 0 ? (let _x1 = k_fx_close(f1) in 1 + (_x1 & 0)) : 0) + (f2 >= 0 ? (let _x2 = k_fx_close(f2) in 1 + (_x2 & 0)) : 0) in
   let c2 = assert_eq(st, out, ok_std, 2, nm2) in
-  // 3. wasm32-mvp add(19,23) == 42
+  // 3. wasm32-mvp add(19,23) emitted to /tmp/gs_exec_slic1.wasm (46 B);
+  //    executed by node outside strict seccomp-BPF (child execve would SIGSYS).
   let wl1 = put_wasm_add(wbuf + (c2 & 0)) in
-  let _ww1 = fs_write_atomic(p_dir, p_wt, p_w, wbuf, wl1, 420, scr) in
-  let rc_wa = run_node_wasm(p_node, p_ae, p_js, p_w + (_ww1 & 0), s19, s23, a) in
-  let c3 = assert_eq(st, out, rc_wa, 42, nm3) in
-  // 4. wasm32-mvp sub(50,8) == 42
+  let _pw1 = ksb(p_w, 17, 49) in
+  let _ww1 = fs_write_atomic(p_dir, p_wt, p_w + (_pw1 & 0), wbuf, wl1, 420, scr) in
+  let c3 = assert_eq(st, out, _ww1 == 0 ? wl1 : (0 - 1), 46, nm3) in
+  // 4. wasm32-mvp sub(50,8) emitted to /tmp/gs_exec_slic2.wasm (46 B)
   let wl2 = put_wasm_sub(wbuf + (c3 & 0)) in
-  let _ww2 = fs_write_atomic(p_dir, p_wt, p_w, wbuf, wl2, 420, scr) in
-  let rc_ws = run_node_wasm(p_node, p_ae, p_js, p_w + (_ww2 & 0), s50, s8, a) in
-  let c4 = assert_eq(st, out, rc_ws, 42, nm4) in
-  // 5. aarch64-linux-elf64 add(19,23) == 42
+  let _pw2 = ksb(p_w, 17, 50) in
+  let _ww2 = fs_write_atomic(p_dir, p_wt, p_w + (_pw2 & 0), wbuf, wl2, 420, scr) in
+  let c4 = assert_eq(st, out, _ww2 == 0 ? wl2 : (0 - 1), 46, nm4) in
+  // 5. aarch64-linux-elf64 add(19,23) emitted to /tmp/gs_exec_a64.elf (4116 B)
   let al1 = build_a64_elf(abuf + (c4 & 0), 1, 19, 23) in
   let _wa1 = fs_write_atomic(p_dir, p_at, p_a, abuf, al1, 493, scr) in
-  let rc_aa = run_qemu(p_qemu, p_a + (_wa1 & 0), a) in
-  let c5 = assert_eq(st, out, rc_aa, 42, nm5) in
-  // 6. aarch64-linux-elf64 sub(50,8) == 42
+  let c5 = assert_eq(st, out, _wa1 == 0 ? al1 : (0 - 1), 4116, nm5) in
+  // 6. aarch64-linux-elf64 sub(50,8) emitted to /tmp/gs_exec_a65.elf (4116 B)
   let al2 = build_a64_elf(abuf + (c5 & 0), 0, 50, 8) in
-  let _wa2 = fs_write_atomic(p_dir, p_at, p_a, abuf, al2, 493, scr) in
-  let rc_as = run_qemu(p_qemu, p_a + (_wa2 & 0), a) in
-  let _u1 = fs_unlink(p_w + (rc_as & 0), scr) in
-  let _u2 = fs_unlink(p_a + (_u1 & 0), scr) in
-  let c6 = assert_eq(st, out, rc_as + (_u2 & 0), 42, nm6p) in
+  let _pa2 = ksb(p_a, 15, 53) in
+  let _wa2 = fs_write_atomic(p_dir, p_at, p_a + (_pa2 & 0), abuf, al2, 493, scr) in
+  let c6 = assert_eq(st, out, _wa2 == 0 ? al2 : (0 - 1), 4116, nm6p) in
   test_finish(st + (c6 & 0), out);

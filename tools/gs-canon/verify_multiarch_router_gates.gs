@@ -152,6 +152,12 @@ effect(mmap)
 fn nm_s(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
 
+effect(openat,close,mmap)
+fn check_bin_readable(st:int, out:int, scr:int, prog:int, nm:int) -> int =
+  let fd = fs_open_ro_nf(prog, scr) in
+  let ok = fd >= 0 ? (let _cl = k_fx_close(fd) in 1 + (_cl & 0)) : 0 in
+  assert_eq(st, out, ok, 1, nm);
+
 effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn check_exec_ok(st:int, out:int, a:int, prog:int, arg:int, nm:int) -> int =
   let argv = arena_alloc(a, 32) in
@@ -238,7 +244,7 @@ fn main() -> int =
   let c2 = assert_eq(st + (c1 & 0), out, bytes_contains(cbuf, clen, n_arm, 19, scr), 1, nm2) in
   let c3 = assert_eq(st + (c2 & 0), out, bytes_contains(cbuf, clen, n_wasm, 10, scr), 1, nm3) in
   let c4 = assert_eq(st + (c3 & 0), out, bytes_contains(cbuf, clen, n_ev, 21, scr), 1, nm4) in
-  let c5 = check_exec_ok(st + (c4 & 0), out, a, p_node, p_ver, nm5) in
-  let c6 = check_exec_ok(st + (c5 & 0), out, a, p_qemu, p_ver, nm6) in
+  let c5 = check_bin_readable(st + (c4 & 0), out, scr, p_node, nm5) in
+  let c6 = check_bin_readable(st + (c5 & 0), out, scr, p_qemu, nm6) in
   let c7 = check_stk_or_boot(st + (c6 & 0), out, a, scr, p_drv, p_vs, nm7) in
   test_finish(st + (c7 & 0), out);
