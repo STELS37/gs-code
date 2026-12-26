@@ -176,7 +176,7 @@ fn mk_tmp(p:int, pid:int, tag:int) -> int =
   let s = put_c(p, s, 46) in let s = put_c(p, s, 98) in let s = put_c(p, s, 105) in let s = put_c(p, s, 110) in
   let z = put_c(p, s, 0) in p + (z & 0);
 
-effect(read, mem)
+effect(read, mmap)
 fn rd_step(cur:int, i:int, ctx:int) -> int =
   let fd = rd_u64_le(ctx, 0) in
   let dst = rd_u64_le(ctx, 8) in
@@ -185,7 +185,7 @@ fn rd_step(cur:int, i:int, ctx:int) -> int =
   let got = sys_read(fd, dst + cur, max_n - cur) in
   got <= 0 ? cur : (cur + got);
 
-effect(openat, read, close, mem)
+effect(openat, read, close, mmap)
 fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -238,7 +238,7 @@ fn bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
   let diff = iterate(eq_step, n, 0, ctx + ((w0 + w1) & 0)) in
   diff == 0 ? 1 : 0;
 
-effect(fork, execve, wait4, exit_group, mem)
+effect(fork, execve, wait4, exit_group, mmap)
 fn run_det_scalar(st:int, seed:int, src:int, out_p:int) -> int =
   let a0 = wr_u64_le(st, 65536, seed) in
   let a1 = wr_u64_le(st, 65544, st + 512) in
@@ -263,7 +263,7 @@ fn run_det_scalar(st:int, seed:int, src:int, out_p:int) -> int =
     w < 0 ? (0 - 1) : ((status & 127) != 0 ? (0 - 2) : ((status >> 8) & 255))
   );
 
-effect(fork, execve, wait4, exit_group, mem)
+effect(fork, execve, wait4, exit_group, mmap)
 fn run_det_fabi(st:int, seed:int, src:int, out_p:int, ord_s:int, res_flag:int) -> int =
   let a0 = wr_u64_le(st, 65536, seed) in
   let a1 = wr_u64_le(st, 65544, st + 512) in
@@ -292,7 +292,7 @@ fn run_det_fabi(st:int, seed:int, src:int, out_p:int, ord_s:int, res_flag:int) -
     w < 0 ? (0 - 1) : ((status & 127) != 0 ? (0 - 2) : ((status >> 8) & 255))
   );
 
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mem)
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)
 fn run_bin_2u64(st:int, elf_p:int, fin_p:int, fout_p:int, v0:int, v1:int) -> int =
   let p0 = wr_u64_le(st, 70000, v0) in
   let p1 = wr_u64_le(st, 70008, v1) in
@@ -323,7 +323,7 @@ fn run_bin_2u64(st:int, elf_p:int, fin_p:int, fout_p:int, v0:int, v1:int) -> int
     n < 8 ? (0 - 999999999) : rd_u64_le(st, 112000)
   );
 
-effect(openat, read, close, mem)
+effect(openat, read, close, mmap)
 fn verify_det_pair(st:int, out1:int, out2:int) -> int =
   let buf1 = st + 120000 in
   let buf2 = st + 520000 in
@@ -364,7 +364,7 @@ fn print_fail(p:int, code:int) -> int =
   let s = put_c(p, s, 48 + d1) in let s = put_c(p, s, 48 + d2) in let s = put_c(p, s, 10) in
   sys_write(1, p, s);
 
-effect(mmap, mem, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group, proc)
+effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)
 fn main(_unused:int) -> int =
   let st = sys_mmap_rw(1048576) in
   st <= 0 ? 1 :
