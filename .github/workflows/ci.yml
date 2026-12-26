@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: }-}
   cancel-in-progress: true
 
 jobs:
   verify:
-    name: Zero-Node Pure-GS Dynamic Suite
+    name: Zero-Node Pure-GS Dynamic Suite & Canonical Pre-Commit Lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -25,9 +25,47 @@ jobs:
       - name: Phase 0 moratorium check
         run: |
           sh scripts/check-phase0-moratorium.sh --self-test
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            sh scripts/check-phase0-moratorium.sh --base "origin/${{ github.base_ref }}"
+          if [ "}" = "pull_request" ]; then
+            sh scripts/check-phase0-moratorium.sh --base "origin/}"
           fi
+
+      - name: ZERO-FOREIGN-LANG FREEZE (CI mirror of pre-commit)
+        run: |
+          set -euo pipefail
+          if [ "}" = "pull_request" ]; then
+            ADDED="$(git diff --name-only --diff-filter=A "origin/}...HEAD")"
+          else
+            ADDED="$(git diff-tree --no-commit-id --name-only -r --diff-filter=A HEAD)"
+          fi
+          if [ -n "$ADDED" ]; then
+            BAD="$(printf '%s\n' "$ADDED" | grep -E '\.(c|py|mjs|js|ts|cjs|sh|bak|mcpbackup)$' || true)"
+            if [ -n "$BAD" ]; then
+              echo "CI FAIL (ZERO-FOREIGN-LANG FREEZE — write pure .gs):" >&2
+              printf '%s\n' "$BAD" >&2
+              exit 1
+            fi
+          fi
+
+      - name: GS_CANON pure-GS doctor & hygiene ratchet (CI mirror of pre-commit)
+        run: |
+          set -euo pipefail
+          HYG_BIN="/tmp/gs-ci-canon-$.elf"
+          trap 'rm -f "$HYG_BIN"' EXIT
+          env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs "$HYG_BIN" --cli --regions 0 --scalars 0
+          env -i PATH="" "$HYG_BIN" doctor . >/dev/null
+          git ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 62 8 2 142 415
+
+      - name: GS_CONTINUATION v2 pure-GS selftest & ledger check (CI mirror of pre-commit)
+        run: |
+          set -euo pipefail
+          CONT_BIN="/tmp/gs-ci-cont-$.elf"
+          trap 'rm -f "$CONT_BIN"' EXIT
+          env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_continuation.gs "$CONT_BIN" --cli --regions 0 --scalars 0
+          env -i PATH="" "$CONT_BIN" --selftest
+          env -i PATH="" "$CONT_BIN" check CONTINUATION.jsonl
+
+      - name: Compiler fixed-point check
+        run: env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --fixed-point
 
       - name: Run unified dynamic test suite
         run: sh scripts/gs-test-all.sh --jobs auto
