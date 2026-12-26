@@ -28,6 +28,8 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 10. **`scripts/test-gs-patch-replay-rollback.sh`** (`108 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_patch_replay_rollback.elf`.
 11. **`scripts/test-pillar5-cli-e2e.sh`** (`68 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Caller repointed in `scripts/gs-verify-all.sh` to `scripts/pure-gs/gs_test_pillar5_cli_e2e.elf`.
 12. **`scripts/test-gs-symstore-repl.sh`** (`81 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_symstore_repl.elf`.
+13. **`scripts/test-cap-bpf-standalone.sh`** (`141 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH3`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_cap_bpf_standalone.elf`.
+14. **`scripts/test-gs-symbol-store.sh`** (`173 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH3`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_gs_symbol_store.elf`.
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 
