@@ -37,7 +37,7 @@ Commands:
   arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
   dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
   anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
-  record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/gs-record-lower.sh)
+  record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/pure-gs/gs_record_lower_cli.elf)
   semantic-lower Lower/check Zero-MD enum/match/machine/topology/law (scripts/gs-semantic-lower.sh)
   topology-check Static cross-node topology boundary verification (scripts/gs-semantic-lower.sh --check-topology)
   law-check    Execute & verify domain laws/witnesses & topology (scripts/gs-law-check.sh)
@@ -177,7 +177,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@"
     ;;
   record-lower)
-    exec_target "$SCRIPTS_DIR/gs-record-lower.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_record_lower_cli.elf" "$@"
     ;;
   semantic-lower)
     exec_target "$SCRIPTS_DIR/gs-semantic-lower.sh" "$@"
@@ -186,19 +186,19 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-semantic-lower.sh" --check-topology "$@"
     ;;
   topology-prove)
-    exec_target "$SCRIPTS_DIR/gs-topology-prove.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_topology_prove.elf" "$@"
     ;;
   machine-prove)
     exec_target "$SCRIPTS_DIR/gs-machine-prove.sh" "$@"
     ;;
   semantic-suite)
-    exec_target "$SCRIPTS_DIR/gs-semantic-suite.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_suite.elf" "$@"
     ;;
   semantic-diff)
-    exec_target "$SCRIPTS_DIR/gs-semantic-diff.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_diff.elf" "$@"
     ;;
   semantic-export)
-    exec_target "$SCRIPTS_DIR/gs-semantic-export.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_export.elf" "$@"
     ;;
   law-check)
     exec_target "$SCRIPTS_DIR/gs-law-check.sh" "$@"
@@ -207,7 +207,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-law-verify.sh" "$@"
     ;;
   trace-replay)
-    exec_target "$SCRIPTS_DIR/gs-trace-replay.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
     ;;
   map)
     exec_target "$SCRIPTS_DIR/gs-map.sh" "$@"

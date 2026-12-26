@@ -95,7 +95,7 @@ ENTRY="$1"
 SCRIPT_DIR=$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 SEM_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
-REC_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
+REC_LOWER="$SCRIPT_DIR/pure-gs/gs_record_lower_cli.elf"
 EFF_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
 BUILD_SH="$SCRIPT_DIR/gs-build.sh"
 

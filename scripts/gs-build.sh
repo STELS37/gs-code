@@ -15,7 +15,7 @@ SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;;
 ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)"
 MANIFEST="$ROOT_DIR/std/manifest.tsv"
 COMPILER="$SCRIPT_DIR/gs-selfhost-compile.sh"
-RECORD_LOWER="$SCRIPT_DIR/gs-record-lower.sh"
+RECORD_LOWER="$SCRIPT_DIR/pure-gs/gs_record_lower_cli.elf"
 SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
 EFFECT_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
 

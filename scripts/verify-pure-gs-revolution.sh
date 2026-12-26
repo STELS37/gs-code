@@ -220,7 +220,7 @@ count_forbidden_dir "$PURE_DIR"
 count_forbidden_dir "$APPS_DIR"
 FORBIDDEN_TOOLS=0
 _ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
-for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/scripts/gs-trace-replay.sh" "$ROOT/scripts/gs-semantic-suite.sh" "$ROOT/scripts/gs-semantic-diff.sh" "$ROOT/scripts/gs-semantic-export.sh" "$ROOT/.githooks/pre-commit"; do
+for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/.githooks/pre-commit"; do
   [ -f "$_fs" ] || continue
   while IFS= read -r _fl || [ -n "$_fl" ]; do
     _fl_t=${_fl#"${_fl%%[![:space:]]*}"}
@@ -581,9 +581,9 @@ fi
 
 # 5d. Pillar 5 native zero-libc Warshall transitive-closure topology proof (fail-closed)
 TOPO_ELF="$PURE_DIR/gates/zero-md-semantic/topology_reachability_verifier.elf"
-if [ -x "$TOPO_ELF" ] && [ -x "$ROOT/scripts/gs-topology-prove.sh" ]; then
+if [ -x "$TOPO_ELF" ] && [ -x "$ROOT/scripts/pure-gs/gs_topology_prove.elf" ]; then
   check_zero_libc_elf64 "$TOPO_ELF" || { echo "ERR: topology_reachability_verifier.elf invalid ELF64" >&2; exit 1; }
-  sh "$ROOT/scripts/gs-topology-prove.sh" --dir "$APPS_DIR" --check-undeclared || { echo "ERR: Pillar 5 topology proof failed" >&2; exit 1; }
+  "$ROOT/scripts/pure-gs/gs_topology_prove.elf" --dir "$APPS_DIR" --check-undeclared || { echo "ERR: Pillar 5 topology proof failed" >&2; exit 1; }
 fi
 
 # 5e. Pillar 5 native zero-libc FSM reachability, deadlock & livelock proof (fail-closed)
@@ -602,8 +602,8 @@ fi
 if [ -x "$SEM_DIFF_ELF" ]; then
   check_zero_libc_elf64 "$SEM_DIFF_ELF" || { echo "ERR: semantic_diff_gate.elf invalid ELF64" >&2; exit 1; }
 fi
-if [ -x "$ROOT/scripts/gs-semantic-suite.sh" ]; then
-  sh "$ROOT/scripts/gs-semantic-suite.sh" "$APPS_DIR" || { echo "ERR: Pillar 5 6-layer semantic suite failed" >&2; exit 1; }
+if [ -x ]; then
+  sh "$APPS_DIR" || { echo "ERR: Pillar 5 6-layer semantic suite failed" >&2; exit 1; }
 fi
 
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)

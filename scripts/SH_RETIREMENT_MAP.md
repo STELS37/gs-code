@@ -92,3 +92,9 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 - #35 `gs-impact.sh` (`102 LOC`, 2 refs) -> `scripts/pure-gs/gs_impact_cli.elf` (`77,629 B`, `sha256=e762b8670304`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, self-exec fixed)
 - #36 `gs-patch.sh` (`148 LOC`, 2 refs incl. pre-commit) -> `scripts/pure-gs/gs_patch.elf` (`112,093 B`, `sha256=25bdc5eb462e`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
 - Total Batch 8: `SCRIPTS_SH_COUNT`: `40 -> 36` (`-397 LOC`), `SHA256SUMS`: `98 -> 106 OK`.
+| 37 | `scripts/gs-semantic-diff.sh` (65 LOC) | `scripts/pure-gs/gs_semantic_diff.elf` (66,605 B, `89db2463e593`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
+| 38 | `scripts/gs-record-lower.sh` (82 LOC) | `scripts/pure-gs/gs_record_lower_cli.elf` (52,173 B, `8f6c038f7d88`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
+| 39 | `scripts/gs-semantic-export.sh` (86 LOC) | `scripts/pure-gs/gs_semantic_export.elf` (71,581 B, `9a85ee78a1be`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
+| 40 | `scripts/gs-topology-prove.sh` (112 LOC) | `scripts/pure-gs/gs_topology_prove.elf` (105,613 B, `2bf5cb088076`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
+| 41 | `scripts/gs-semantic-suite.sh` (114 LOC) | `scripts/pure-gs/gs_semantic_suite.elf` (105,165 B, `18deb63db142`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
+| 42 | `scripts/gs-trace-replay.sh` (118 LOC) | `scripts/pure-gs/gs_trace_replay.elf` (85,069 B, `efe1cdd5a66b`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
