@@ -392,5 +392,17 @@ def main() -> None:
     }, indent=2, sort_keys=True))
 
 
+# --- merged scripts/test-slteshka-sec-guard.py (--selftest-sec-guard) ---
+if '--selftest-sec-guard' in __import__('sys').argv[1:]:
+    import sys as _sys
+    _old_argv = _sys.argv[:]
+    _sys.argv = [_old_argv[0]] + [a for a in _old_argv[1:] if a != '--selftest-sec-guard']
+    _ns = {'__name__': '__main__', '__file__': 'scripts/test-slteshka-e2e.py'}
+    try:
+        exec(compile('#!/usr/bin/env python3\n"""Regression guard for slteshka_security_engine_v102.gs exponential fanout.\n\nVerifies:\n  1. Every slt_v86_post..slt_v102_post function binds `let prev = slt_v{N-1}_post(...) in`\n     and calls `slt_v{N-1}_post(` EXACTLY ONCE (preventing 2^17 eager-ternary fanout).\n  2. Early guard `r != 3000051 ? r :` avoids unnecessary nested checks on non-base results.\n  3. Negative input sentinel guards v22_word, v24_word, v26_word -> 99000.\n  4. Enforce bit distinguishes 5160100 vs 5160101 in slt_v102_post.\n  5. Entry point calls slt_v102_strip_v22(v22_word).\n"""\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parent.parent\nSRC = ROOT / "integration" / "slteshka" / "slteshka_security_engine_v102.gs"\n\n\ndef _fn_body(text: str, name: str) -> str:\n    m = re.search(rf"fn {re.escape(name)}\\([^)]*\\)\\s*->\\s*int\\s*=\\s*(.*?);\\s*(?:\\n|$)", text, re.S)\n    assert m, f"FAIL missing function: {name}"\n    return m.group(1)\n\n\ndef main() -> int:\n    assert SRC.is_file(), f"FAIL missing source: {SRC}"\n    src = SRC.read_text(encoding="utf-8")\n\n    # 1. No exponential eager-ternary fanout in slt_v86_post..slt_v102_post\n    for ver in range(86, 103):\n        fn_name = f"slt_v{ver}_post"\n        prev_fn = f"slt_v{ver - 1}_post"\n        body = _fn_body(src, fn_name)\n        assert f"let prev = {prev_fn}(" in body, f"FAIL {fn_name}: missing `let prev = {prev_fn}(` binding"\n        call_count = body.count(f"{prev_fn}(")\n        assert call_count == 1, f"FAIL {fn_name}: {prev_fn}( called {call_count} times (expected 1; exponential fanout risk)"\n\n    # 2. Early guard in slt_v102_post must return `r`, not `prev`\n    v102_post = _fn_body(src, "slt_v102_post")\n    assert "r != 3000051 ? r :" in v102_post, "FAIL slt_v102_post: early guard must return r"\n\n    # 3. Enforce bit distinction in slt_v102_post\n    assert "(b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101))" in v102_post, (\n        "FAIL slt_v102_post: enforce bit mapping mutated"\n    )\n\n    # 4. Negative input sentinel & strip_v22 in entry point\n    entry = _fn_body(src, "slteshka_security_engine_v102")\n    assert "(v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :" in entry, (\n        "FAIL slt_v102_neg_sentinel: must guard v22, v24, v26 < 0 -> 99000"\n    )\n    assert "slt_v102_strip_v22(v22_word)," in entry, "FAIL slt_v102_strip_v22: entry must strip v22_word"\n\n    print("SLTESHA_SEC_GUARD_PASS versions=v86..v102 fanout=1x")\n    return 0\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n', 'scripts/test-slteshka-sec-guard.py', 'exec'), _ns)
+    finally:
+        _sys.argv = _old_argv
+    raise SystemExit(0)
+
 if __name__ == "__main__":
     main()

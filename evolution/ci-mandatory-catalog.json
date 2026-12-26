@@ -1237,11 +1237,11 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/test-gs-run-tcfp-cache.py",
+      "source": "scripts/test-phase3-gs-cli-wiring.py",
       "tool": "scripts/gs-run.sh",
       "inputs": [
         "scripts/gs-run.sh",
-        "scripts/test-gs-run-tcfp-cache.py"
+        "scripts/test-phase3-gs-cli-wiring.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1260,7 +1260,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-tcfp-cache.py"
+        "scripts/test-phase3-gs-cli-wiring.py",
+        "--selftest-tcfp-cache"
       ],
       "status": "active"
     },
@@ -1388,10 +1389,10 @@
     },
     {
       "id": "test-slteshka-sec-guard",
-      "source": "scripts/test-slteshka-sec-guard.py",
+      "source": "scripts/test-slteshka-e2e.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-slteshka-sec-guard.py"
+        "scripts/test-slteshka-e2e.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1408,7 +1409,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-slteshka-sec-guard.py"
+        "scripts/test-slteshka-e2e.py",
+        "--selftest-sec-guard"
       ],
       "status": "active"
     },

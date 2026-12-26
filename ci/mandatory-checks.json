@@ -1589,10 +1589,10 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/test-gs-run-tcfp-cache.py",
+      "source": "scripts/test-phase3-gs-cli-wiring.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-tcfp-cache.py"
+        "scripts/test-phase3-gs-cli-wiring.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1611,7 +1611,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-tcfp-cache.py"
+        "scripts/test-phase3-gs-cli-wiring.py",
+        "--selftest-tcfp-cache"
       ],
       "status": "active"
     },
@@ -1709,10 +1710,10 @@
     {
       "id": "test-slteshka-sec-guard",
       "category": "slteshka",
-      "source": "scripts/test-slteshka-sec-guard.py",
+      "source": "scripts/test-slteshka-e2e.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-slteshka-sec-guard.py",
+        "scripts/test-slteshka-e2e.py",
         "integration/slteshka/slteshka_security_engine_v102.gs"
       ],
       "depends_on": [
@@ -1730,7 +1731,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-slteshka-sec-guard.py"
+        "scripts/test-slteshka-e2e.py",
+        "--selftest-sec-guard"
       ],
       "status": "active"
     },
@@ -1846,7 +1848,6 @@
       "tool": "python3",
       "inputs": [
         "scripts/verify-game-exam-direct-and-chain.py",
-        "scripts/verify-ternary-and-chain.py",
         "examples/universal-game-exam/game_core.gs",
         "src/selfhost/record-emitter.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -2049,10 +2050,9 @@
     {
       "id": "verify-ledger-frame-session",
       "category": "runtime",
-      "source": "scripts/verify-all-prod-frame-sessions.py",
+      "source": "examples/zero-copy-frame-abi/ledger_frame_session.gs",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-all-prod-frame-sessions.py",
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
         "apps/pure-gs/ledger/main.gs",
         "std/session_loop.gs",
@@ -2082,7 +2082,7 @@
       "id": "verify-all-prod-frame-sessions",
       "category": "runtime",
       "source": "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
-      "tool": "gs-driver",
+      "tool": "sh",
       "inputs": [
         "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
         "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
@@ -2105,8 +2105,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-all-prod-frame-sessions.py"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/prod_frame_sessions_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active",
       "dependencies": [
@@ -2125,10 +2126,9 @@
     {
       "id": "verify-frame-session-pool",
       "category": "runtime",
-      "source": "scripts/verify-all-prod-frame-sessions.py",
+      "source": "scripts/frame_session_pool.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-all-prod-frame-sessions.py",
         "scripts/frame_session_pool.py",
         "std/session_loop.gs",
         "std/manifest.tsv",
@@ -2162,10 +2162,10 @@
     {
       "id": "s4-rs-hop256-cutover-contract",
       "category": "selfhost-compiler",
-      "source": "scripts/verify-ternary-and-chain.py",
+      "source": "scripts/verify-game-exam-direct-and-chain.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-ternary-and-chain.py",
+        "scripts/verify-game-exam-direct-and-chain.py",
         "scripts/cutover-s4-rs-hop256.sh",
         "src/selfhost/record-emitter.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -2223,10 +2223,10 @@
     {
       "id": "verify-s4-rs-hop256-full-cutover",
       "category": "selfhost-cutover",
-      "source": "scripts/verify-s4-rs-hop256-full-cutover.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-s4-rs-hop256-full-cutover.py",
+        "scripts/gs-multi-target-router.py",
         "scripts/cutover-s4-rs-hop256.sh",
         "scripts/verify-universal-game-session.py",
         "src/selfhost/record-emitter.gs",
@@ -2248,7 +2248,8 @@
       ],
       "command": [
         "python3",
-        "scripts/verify-s4-rs-hop256-full-cutover.py"
+        "scripts/gs-multi-target-router.py",
+        "--selftest-s4-rs-hop256"
       ],
       "status": "active"
     },
@@ -2288,7 +2289,7 @@
       "id": "verify-native-session-pool-supervisor",
       "category": "runtime",
       "source": "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
-      "tool": "gs-driver",
+      "tool": "sh",
       "inputs": [
         "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
         "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
@@ -2311,9 +2312,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-all-prod-frame-sessions.py",
-        "--native-pool"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/native_session_supervisor_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active",
       "dependencies": [
@@ -2332,14 +2333,13 @@
     {
       "id": "gs-projects-passport-contract",
       "category": "project-passport",
-      "source": "scripts/verify-all-prod-frame-sessions.py",
-      "tool": "scripts/verify-all-prod-frame-sessions.py",
+      "source": "gs.projects.jsonl",
+      "tool": "python3",
       "exec_required": false,
       "inputs": [
         "gs.projects.jsonl",
         "ci/platform-capabilities.json",
-        "apps/pure-gs/manifest.json",
-        "scripts/verify-all-prod-frame-sessions.py"
+        "apps/pure-gs/manifest.json"
       ],
       "depends_on": [],
       "expected": {
@@ -2357,9 +2357,8 @@
       ],
       "command": [
         "python3",
-        "scripts/verify-all-prod-frame-sessions.py",
-        "--passport",
-        "--self-test"
+        "scripts/gs-multi-target-router.py",
+        "--selftest-platform-caps"
       ],
       "status": "active"
     },
@@ -2744,7 +2743,7 @@
       "id": "test-pkg-cli-work-integration",
       "category": "pkg-cli-control-plane",
       "source": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
-      "tool": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf",
+      "tool": "sh",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
@@ -2768,7 +2767,9 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_pkg_cli_work_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active"
     },
