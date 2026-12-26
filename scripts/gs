@@ -87,8 +87,7 @@ exec_target() {
   _t="$1"
   shift
   if [ ! -x "$_t" ]; then
-    echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $_t)" >&2
-    exit 1
+    echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $_t)" >&2; exit 1
   fi
   exec "$_t" "$@"
 }
@@ -119,21 +118,18 @@ ensure_proof_cas() {
   _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
   if [ ! -x "$_xray_elf" ] || [ ! -x "$_gate_elf" ]; then
     if [ ! -x "$_seed" ]; then
-      echo "PROOF_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2
-      exit 1
+      echo "PROOF_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2; exit 1
     fi
     mkdir -p "$ROOT/.gs-cache/cas"
     if [ ! -x "$_xray_elf" ]; then
       "$_seed" --det-compile "$_pdir/gs_xray_map_proof_summary.gs" "$_xray_elf" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null || {
-        echo "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY" >&2
-        exit 1
+        echo "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY" >&2; exit 1
       }
       chmod 755 "$_xray_elf"
     fi
     if [ ! -x "$_gate_elf" ]; then
       "$_seed" --det-compile "$_pdir/gs_bl051_receipt_gate.gs" "$_gate_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
-        echo "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE" >&2
-        exit 1
+        echo "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE" >&2; exit 1
       }
       chmod 755 "$_gate_elf"
     fi
@@ -181,8 +177,7 @@ exec_gs_sandboxed_cas() {
     exec env -i PATH="" "$_sc_bin" "$@"
   fi
   if [ ! -f "$_sc_bin.sha256" ]; then
-    echo "GS_RUN_SANDBOXED=FAIL missing_sha256_sidecar=$_sc_bin.sha256" >&2
-    exit 52
+    echo "GS_RUN_SANDBOXED=FAIL missing_sha256_sidecar=$_sc_bin.sha256" >&2; exit 52
   fi
   _sc_sha=$(tr -d '[:space:]' < "$_sc_bin.sha256")
   _sc_len=$(printf '%s' "$_sc_sha" | wc -c | tr -d '[:space:]')
@@ -190,8 +185,7 @@ exec_gs_sandboxed_cas() {
     *[!0-9a-fA-F]*|"") _sc_len=0 ;;
   esac
   if [ "$_sc_len" -ne 64 ]; then
-    echo "GS_RUN_SANDBOXED=FAIL bad_sha256_sidecar=$_sc_bin.sha256" >&2
-    exit 52
+    echo "GS_RUN_SANDBOXED=FAIL bad_sha256_sidecar=$_sc_bin.sha256" >&2; exit 52
   fi
   _sc_mask="${GS_SANDBOX_MASK:-3103}"
   if [ "$(id -u)" -eq 0 ] || [ "${GS_SANDBOX_STRICT_DIR:-0}" = "1" ]; then
@@ -220,125 +214,78 @@ exec_office_math_gate() {
   _om_elf="$ROOT/.gs-cache/cas/office_membership_dep_gate.elf"
   _gov_elf="$ROOT/.gs-cache/cas/office_managers_os_main.elf"
   _toa_elf="$ROOT/.gs-cache/cas/tender_offer_authority_contract.elf"
-  if [ ! -x "$_om_elf" ] || [ ! -x "$_gov_elf" ] || [ ! -x "$_toa_elf" ]; then
-    if [ ! -x "$_seed" ]; then
-      echo "OFFICE_MATH_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2
-      exit 1
-    fi
-    mkdir -p "$ROOT/.gs-cache/cas"
-    [ -x "$_om_elf" ] || {
-      "$_seed" --det-compile "$_odir/office_membership_dep_gate.gs" "$_om_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
-        echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR target=membership" >&2
-        exit 1
-      }
-      chmod 755 "$_om_elf"
-    }
-    [ -x "$_gov_elf" ] || {
-      "$_seed" --det-compile "$_osdir/main.gs" "$_gov_elf" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null || {
-        echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR target=office-managers-os" >&2
-        exit 1
-      }
-      chmod 755 "$_gov_elf"
-    }
-    [ -x "$_toa_elf" ] || {
-      "$_seed" --det-compile "$_odir/tender_offer_authority_contract.gs" "$_toa_elf" --ordinal -1 --regions 0 --scalars 1 --scalar-result >/dev/null || {
-        echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR target=tender-offer" >&2
-        exit 1
-      }
-      chmod 755 "$_toa_elf"
-    }
-  fi
+  _ensure_cas_bin "$_om_elf" "$_odir/office_membership_dep_gate.gs" OFFICE_MATH_GATE 0 "$_seed" --det-compile --ordinal -1 --regions 0 --scalars 12 --scalar-result
+  _ensure_cas_bin "$_gov_elf" "$_osdir/main.gs" OFFICE_MATH_GATE 0 "$_seed" --det-compile --ordinal -1 --regions 0 --scalars 8 --scalar-result
+  _ensure_cas_bin "$_toa_elf" "$_odir/tender_offer_authority_contract.gs" OFFICE_MATH_GATE 0 "$_seed" --det-compile --ordinal -1 --regions 0 --scalars 1 --scalar-result
   if [ "${1:-}" = "--raw" ]; then
     shift
     exec "$_om_elf" "$@"
   fi
   _orc="$(run_le64_elf "$_om_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=membership" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=membership" >&2; exit 1
   }
   if [ "$_orc" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_orc target=membership" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_orc target=membership" >&2; exit 1
   fi
   _mig78="$(run_le64_elf "$_om_elf" 7 1024 1024 500000 503715 2048 1003715 7 8 12345 12345 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mig78" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mig78" >&2; exit 1
   }
   if [ "$_mig78" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mig78 target=mig78" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_mig78 target=mig78" >&2; exit 1
   fi
   _fx_v2="$(run_le64_elf "$_om_elf" 8 10000 101 10 1 1 2 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=fx-v2" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=fx-v2" >&2; exit 1
   }
   if [ "$_fx_v2" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_fx_v2 target=fx-v2" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_fx_v2 target=fx-v2" >&2; exit 1
   fi
   _adv="$(run_le64_elf "$_om_elf" 9 1 2 1023 1024 8 8 500000 503715 7 7 327691)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=adversarial" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=adversarial" >&2; exit 1
   }
   if [ "$_adv" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_adv target=adversarial" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_adv target=adversarial" >&2; exit 1
   fi
   _mp2f="$(run_le64_elf "$_om_elf" 10 10 920 108696 8 8 8 10 10 11 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2f" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2f" >&2; exit 1
   }
   if [ "$_mp2f" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2f target=mp2f" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_mp2f target=mp2f" >&2; exit 1
   fi
   _mp2g="$(run_le64_elf "$_om_elf" 11 1050 10 11 2 500 600 1100 1 2 12345 961276032)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2g" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2g" >&2; exit 1
   }
   if [ "$_mp2g" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2g target=mp2g" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_mp2g target=mp2g" >&2; exit 1
   fi
   _mp2h="$(run_le64_elf "$_om_elf" 12 10000 250 250 9750 1 7 8 99 1 11111 22222)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2h" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2h" >&2; exit 1
   }
   if [ "$_mp2h" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2h target=mp2h" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_mp2h target=mp2h" >&2; exit 1
   fi
   _mp2i="$(run_le64_elf "$_om_elf" 13 101 101 101 101 0 1 0 9 9 101 1)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2i" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2i" >&2; exit 1
   }
   if [ "$_mp2i" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_mp2i target=mp2i" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_mp2i target=mp2i" >&2; exit 1
   fi
   _gov_fc="$(run_le64_elf "$_gov_elf" 0 0 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-failclosed" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-failclosed" >&2; exit 1
   }
   if [ "$_gov_fc" != "-1" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_FAILCLOSED_MISMATCH got=$_gov_fc" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_FAILCLOSED_MISMATCH got=$_gov_fc" >&2; exit 1
   fi
   _gov_em="$(run_le64_elf "$_gov_elf" 1 1 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-emergency" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-emergency" >&2; exit 1
   }
   if [ "$_gov_em" != "9001" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_EMERGENCY_MISMATCH got=$_gov_em" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_EMERGENCY_MISMATCH got=$_gov_em" >&2; exit 1
   fi
   _toa_rc="$(run_le64_elf "$_toa_elf" 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=tender-offer" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=tender-offer" >&2; exit 1
   }
   if [ "$_toa_rc" != "0" ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_toa_rc target=tender-offer" >&2
-    exit 1
+    echo "OFFICE_MATH_GATE=FAIL code=$_toa_rc target=tender-offer" >&2; exit 1
   fi
   printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tmig78=%s\tfx_v2=%s\tadv=%s\tmp2f=%s\tmp2g=%s\tmp2h=%s\tmp2i=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_mig78" "$_fx_v2" "$_adv" "$_mp2f" "$_mp2g" "$_mp2h" "$_mp2i" "$_gov_fc" "$_gov_em" "$_toa_rc"
   exit 0
@@ -355,20 +302,17 @@ exec_proof_summary() {
   if [ "${1:-}" = "--verify" ]; then
     shift
     if [ "$#" -lt 8 ]; then
-      echo "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=$#" >&2
-      exit 2
+      echo "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=$#" >&2; exit 2
     fi
     _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"; _allow="$7"; _tag="$8"
     _alo="${9:-258}"; _ahi="${10:-0}"; _cfg="${11:-2059}"
     for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg"; do
       if ! is_uint "$_n"; then
-        echo "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG val=$_n" >&2
-        exit 2
+        echo "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG val=$_n" >&2; exit 2
       fi
     done
     _rc="$(run_le64_elf "$_gate_elf" 1 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg")" || {
-      echo "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR" >&2
-      exit 1
+      echo "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR" >&2; exit 1
     }
     if [ "$_rc" -ne 0 ]; then
       echo "PROOF_GATE=FAIL code=$_rc symbol_h=$_sym eff_mask=$_eff law_h=$_law bpf_dig=$_bpf" >&2
@@ -380,35 +324,29 @@ exec_proof_summary() {
   if [ "${1:-}" = "--tag" ]; then
     shift
     if [ "$#" -lt 6 ]; then
-      echo "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=$#" >&2
-      exit 2
+      echo "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=$#" >&2; exit 2
     fi
     _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"
     _alo="${7:-258}"; _ahi="${8:-0}"; _cfg="${9:-2059}"
     for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_alo" "$_ahi" "$_cfg"; do
       if ! is_uint "$_n"; then
-        echo "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG val=$_n" >&2
-        exit 2
+        echo "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG val=$_n" >&2; exit 2
       fi
     done
     _tag_out="$(run_le64_elf "$_gate_elf" 2 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" 504 0 "$_alo" "$_ahi" "$_cfg")" || {
-      echo "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR" >&2
-      exit 1
+      echo "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR" >&2; exit 1
     }
     printf '%s\n' "$_tag_out"
     exit 0
   fi
   _xrc="$(run_le64_elf "$_xray_elf" 0 0 0 0 0 0 0 0)" || {
-    echo "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR" >&2
-    exit 1
+    echo "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR" >&2; exit 1
   }
   _grc="$(run_le64_elf "$_gate_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
-    echo "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR" >&2
-    exit 1
+    echo "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR" >&2; exit 1
   }
   if [ "$_xrc" -ne 0 ] || [ "$_grc" -ne 0 ]; then
-    echo "PROOF_GATE=FAIL xray_selftest=$_xrc bl051_selftest=$_grc" >&2
-    exit 1
+    echo "PROOF_GATE=FAIL xray_selftest=$_xrc bl051_selftest=$_grc" >&2; exit 1
   fi
   printf 'PROOF_GATE=PASS\txray_selftest=%s\tbl051_selftest=%s\n' "$_xrc" "$_grc"
   exit 0
@@ -856,15 +794,13 @@ _dx_new_template() {
 exec_evolve() {
   _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
   if [ ! -x "$_seed" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_SEED seed=$_seed" >&2
-    exit 1
+    echo "GS_EVOLVE=FAIL reason=MISSING_SEED seed=$_seed" >&2; exit 1
   fi
   if [ "${1:-}" = "--rollback" ]; then
     shift
     _cons="${1:-}"
     if [ -z "$_cons" ]; then
-      echo "GS_EVOLVE=FAIL reason=MISSING_CONSUMER_DIR usage='gs evolve --rollback <consumer_dir>'" >&2
-      exit 2
+      echo "GS_EVOLVE=FAIL reason=MISSING_CONSUMER_DIR usage='gs evolve --rollback <consumer_dir>'" >&2; exit 2
     fi
     env -i PATH="" "$_seed" rollback "$_cons" || exit 1
     env -i PATH="" "$_seed" verify-receipts "$_cons" || exit 1
@@ -874,8 +810,7 @@ exec_evolve() {
 
   _target="${1:-}"
   if [ -z "$_target" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--scalars <n>] [--no-scalar-result] [--exam-selftest] [--region-result] [--geo <spec>]'" >&2
-    exit 2
+    echo "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--scalars <n>] [--no-scalar-result] [--exam-selftest] [--region-result] [--geo <spec>]'" >&2; exit 2
   fi
   shift
 
@@ -909,15 +844,13 @@ exec_evolve() {
     if [ -f "$_target/main.gs" ]; then
       _app_gs="$_target/main.gs"
     else
-      echo "GS_EVOLVE=FAIL reason=NO_MAIN_GS dir=$_target" >&2
-      exit 2
+      echo "GS_EVOLVE=FAIL reason=NO_MAIN_GS dir=$_target" >&2; exit 2
     fi
   else
     _app_gs="$_target"
   fi
   if [ ! -f "$_app_gs" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_SOURCE src=$_app_gs" >&2
-    exit 2
+    echo "GS_EVOLVE=FAIL reason=MISSING_SOURCE src=$_app_gs" >&2; exit 2
   fi
   if [ -z "$_cons" ]; then
     _cons="$ROOT/.gs-cache/evolve-consumer"
@@ -930,28 +863,23 @@ exec_evolve() {
   _out_elf="$_ev_tmp/app.elf"
   if [ "$_region_res" = "1" ]; then
     _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --no-isolate --regions 1 --scalars 0 --geo "$_geo" --region-result)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2; exit 1
     }
   elif [ "$_scalar_res" = "1" ]; then
     _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars "$_scalars" --scalar-result)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2; exit 1
     }
   elif [ "$_exam_selftest" = "1" ]; then
     _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --cli)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2; exit 1
     }
   else
     _ev_abi="$(_gs_infer_det_abi "$_app_gs")" || {
-      echo "GS_EVOLVE=FAIL stage=abi src=$_app_gs" >&2
-      exit 2
+      echo "GS_EVOLVE=FAIL stage=abi src=$_app_gs" >&2; exit 2
     }
     # shellcheck disable=SC2086
     _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" $_ev_abi)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2; exit 1
     }
   fi
   case "$_bld_json" in
@@ -979,25 +907,21 @@ exec_evolve() {
     } > "$_reg_in"
     env -i PATH="" "$_out_elf" < "$_reg_in" > "$_reg_out" || _exam_rc=1
     if [ "$_exam_rc" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_EXEC nw=$_nw in=$(wc -c < "$_reg_in")" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_EXEC nw=$_nw in=$(wc -c < "$_reg_in")" >&2; exit 1
     fi
     set -- $(od -An -t d4 -j $((7936 * 4)) -N 16 "$_reg_out")
     if [ "${1:-0}" != "1" ] || [ "${2:-0}" != "${3:-1}" ] || [ "${3:-0}" -le 0 ] || [ "${4:-1}" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_HEADER ok=${1:-?} pass=${2:-?} total=${3:-?} fail=${4:-?}" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_HEADER ok=${1:-?} pass=${2:-?} total=${3:-?} fail=${4:-?}" >&2; exit 1
     fi
   elif [ "$_scalar_res" = "1" ]; then
     _selftest_val="$(run_le64_elf "$_out_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || _exam_rc=1
     if [ "$_exam_rc" != "0" ] || [ "$_selftest_val" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam val=${_selftest_val:-err}" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=exam val=${_selftest_val:-err}" >&2; exit 1
     fi
   elif [ "$_exam_selftest" = "1" ]; then
     env -i PATH="" "$_out_elf" --selftest >/dev/null || _exam_rc=1
     if [ "$_exam_rc" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC" >&2
-      exit 1
+      echo "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC" >&2; exit 1
     fi
   fi
 
@@ -1005,18 +929,15 @@ exec_evolve() {
   _contract_gs="$ROOT/integration/evolution-core/gs_evolve_contract.gs"
   _contract_elf="$_ev_tmp/gs_evolve_contract.elf"
   "$_seed" --det-compile "$_contract_gs" "$_contract_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
-    echo "GS_EVOLVE=FAIL stage=contract-build" >&2
-    exit 1
+    echo "GS_EVOLVE=FAIL stage=contract-build" >&2; exit 1
   }
   chmod +x "$_contract_elf"
   _next_gen=$((_prev_gen + 1))
   _ct_rc="$(run_le64_elf "$_contract_elf" 1 "$_cls" 1 "$_exam_rc" 0 1 1 0 "$_prev_gen" "$_next_gen" 1 0)" || {
-    echo "GS_EVOLVE=FAIL stage=contract-exec" >&2
-    exit 1
+    echo "GS_EVOLVE=FAIL stage=contract-exec" >&2; exit 1
   }
   if [ "$_ct_rc" != "0" ]; then
-    echo "GS_EVOLVE=FAIL stage=contract code=$_ct_rc" >&2
-    exit 1
+    echo "GS_EVOLVE=FAIL stage=contract code=$_ct_rc" >&2; exit 1
   fi
 
   # 4. Atomic CAS activation + hash-chained receipts.jsonl verification
@@ -1130,6 +1051,11 @@ if [ "${GS_NATIVE_CLI:-1}" != "0" ] && [ -x /usr/local/libexec/gs/gs.elf ]; then
       fi
       ;;
     build)
+    if [ "${GS_O32_CAS:-0}" = "1" ] && [ "$#" -eq 1 ] && [ -f "$1" ]; then
+      _ocb="$ROOT/.gs-cache/cas/gs_o32_cas_build.elf"
+      _ensure_cas_bin "$_ocb" "$ROOT/tools/gs-cli/gs_o32_cas_build.gs" GS_O32_CAS 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --compile
+      exec env -i PATH="" "$_ocb" "$1" "$ROOT/.gs-cache/o32-cas" "${GS_OUT:-$ROOT/.gs-cache/bin/$(basename "$1" .gs).elf}"
+    fi
       [ -x "$ROOT/.gs-cache/cas/gs_build.elf" ] && exec env -i PATH="" "$_gs_native" build "$@"
       ;;
     test)
@@ -1168,13 +1094,11 @@ case "$CMD" in
         --json) _dr_json=1 ;;
         --fast) _dr_fast=1 ;;
         -*)
-          echo "ERR: unknown doctor option '$_gs_da'" >&2
-          exit 2
+          echo "ERR: unknown doctor option '$_gs_da'" >&2; exit 2
           ;;
         *)
           if [ -n "$_dr_root" ]; then
-            echo "ERR: unexpected extra doctor argument '$_gs_da'" >&2
-            exit 2
+            echo "ERR: unexpected extra doctor argument '$_gs_da'" >&2; exit 2
           fi
           _dr_root="$_gs_da"
           ;;
@@ -1207,8 +1131,7 @@ case "$CMD" in
     for _gs_la in "$@"; do
       case "$_gs_la" in
         -*)
-          echo "ERR: unknown $CMD option '$_gs_la'" >&2
-          exit 2
+          echo "ERR: unknown $CMD option '$_gs_la'" >&2; exit 2
           ;;
       esac
     done
@@ -1240,8 +1163,7 @@ case "$CMD" in
         --uses-py) _cs_mode="--list-uses-py" ;;
         --zero-py) _cs_mode="--list-zero-py" ;;
         -*)
-          echo "ERR: unknown ci-stats option '$_cs_a'" >&2
-          exit 2
+          echo "ERR: unknown ci-stats option '$_cs_a'" >&2; exit 2
           ;;
         *) _cs_cat="$_cs_a" ;;
       esac
@@ -1275,8 +1197,7 @@ case "$CMD" in
       for _gs_ca in "$@"; do
         case "$_gs_ca" in
           -*)
-            echo "ERR: unknown canon option '$_gs_ca'" >&2
-            exit 2
+            echo "ERR: unknown canon option '$_gs_ca'" >&2; exit 2
             ;;
         esac
       done
@@ -1287,8 +1208,7 @@ case "$CMD" in
       --selftest)
         ;;
       -*)
-        echo "ERR: unknown canon option '$1'" >&2
-        exit 2
+        echo "ERR: unknown canon option '$1'" >&2; exit 2
         ;;
     esac
     ensure_gs_canon
@@ -1299,8 +1219,7 @@ case "$CMD" in
       ""|--selftest|matrix|route)
         ;;
       -*)
-        echo "ERR: unknown target-route option '$1'" >&2
-        exit 2
+        echo "ERR: unknown target-route option '$1'" >&2; exit 2
         ;;
     esac
     _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
@@ -1308,15 +1227,13 @@ case "$CMD" in
     _tcr_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
     if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
       if [ ! -x "$_tcr_seed" ]; then
-        echo "TARGET_ROUTE=FAIL reason=MISSING_SEED seed=$_tcr_seed" >&2
-        exit 1
+        echo "TARGET_ROUTE=FAIL reason=MISSING_SEED seed=$_tcr_seed" >&2; exit 1
       fi
       mkdir -p "$ROOT/.gs-cache/cas"
       _gu_tmp="$_gu_bin.tmp.$"
       env -i PATH="" "$_tcr_seed" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || {
         rm -f "$_gu_tmp"
-        echo "TARGET_ROUTE=FAIL reason=COMPILE_ROUTER" >&2
-        exit 1
+        echo "TARGET_ROUTE=FAIL reason=COMPILE_ROUTER" >&2; exit 1
       }
       chmod 755 "$_gu_tmp"
       mv -f "$_gu_tmp" "$_gu_bin"
@@ -1328,8 +1245,7 @@ case "$CMD" in
       case "$_gs_ta" in
         --json|--tap|--help|-h) ;;
         -*)
-          echo "ERR: unknown test option '$_gs_ta'" >&2
-          exit 2
+          echo "ERR: unknown test option '$_gs_ta'" >&2; exit 2
           ;;
       esac
     done
@@ -1507,13 +1423,8 @@ case "$CMD" in
         fi
       fi
       mkdir -p "${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
-      _mcp_spec_src="$ROOT/tools/gs-spec-gen/gs_spec_gen.gs"
-      _mcp_spec_dep="$ROOT/std/arena.gs"
       _mcp_spec_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_spec_gen.elf"
-      if [ ! -x "$_mcp_spec_bin" ] || [ "$_mcp_spec_src" -nt "$_mcp_spec_bin" ] || [ "$_mcp_spec_dep" -nt "$_mcp_spec_bin" ]; then
-        nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_spec_src" "$_mcp_spec_bin" --dep "$_mcp_spec_dep" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
-        chmod +x "$_mcp_spec_bin"
-      fi
+      _ensure_cas_bin "$_mcp_spec_bin" "$ROOT/tools/gs-spec-gen/gs_spec_gen.gs" GS_SPEC 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --dep "$ROOT/std/arena.gs" --no-isolate --cli --regions 0 --scalars 0
       _mcp_land_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_land.elf"
       _ensure_cas_bin "$_mcp_land_bin" "$ROOT/tools/gs-symbol-store/gs_land.gs" GS_LAND 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0
     }
@@ -1572,8 +1483,7 @@ case "$CMD" in
         ;;
     esac
     if [ "$#" -lt 2 ]; then
-      echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>" >&2
-      exit 2
+      echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>" >&2; exit 2
     fi
     case "$1" in
       test|script|kit-test|kit-script|tool)
@@ -1581,8 +1491,7 @@ case "$CMD" in
         exit $?
         ;;
       *)
-        echo "GS_NEW=FAIL unknown kind '$1' (expected test, script, kit-test, kit-script, or tool)" >&2
-        exit 2
+        echo "GS_NEW=FAIL unknown kind '$1' (expected test, script, kit-test, kit-script, or tool)" >&2; exit 2
         ;;
     esac
     ;;
@@ -1632,8 +1541,7 @@ case "$CMD" in
     fi
     if [ "$_inc" -eq 1 ]; then
       if [ "$#" -lt 2 ]; then
-        echo "Usage: scripts/gs build --incremental <entry.gs> <output.elf> [opts...]" >&2
-        exit 2
+        echo "Usage: scripts/gs build --incremental <entry.gs> <output.elf> [opts...]" >&2; exit 2
       fi
       _entry="$1"
       _out="$2"
@@ -1645,15 +1553,13 @@ case "$CMD" in
         _inc_bin="$ROOT/.gs-cache/cas/gs_incremental_build.elf"
         if [ ! -x "$_inc_bin" ] || [ "$_inc_src" -nt "$_inc_bin" ]; then
           if [ ! -x "$_inc_seed" ] || [ ! -f "$_inc_src" ]; then
-            echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/gs_incremental_build.elf)" >&2
-            exit 1
+            echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/gs_incremental_build.elf)" >&2; exit 1
           fi
           mkdir -p "$ROOT/.gs-cache/cas"
           _inc_tmp="$_inc_bin.tmp.$"
           env -i PATH="" "$_inc_seed" --det-compile "$_inc_src" "$_inc_tmp" --dep "$ROOT/std/arena.gs" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
             rm -f "$_inc_tmp"
-            echo "GS_UNIFIED_CLI=FAIL (compile failed: $_inc_src)" >&2
-            exit 1
+            echo "GS_UNIFIED_CLI=FAIL (compile failed: $_inc_src)" >&2; exit 1
           }
           chmod 755 "$_inc_tmp"
           mv -f "$_inc_tmp" "$_inc_bin"
@@ -1686,15 +1592,13 @@ case "$CMD" in
           _sl_bin="$ROOT/.gs-cache/cas/gs_surface_lower.elf"
           if [ ! -x "$_sl_bin" ] || [ "$_sl_src" -nt "$_sl_bin" ]; then
             if [ ! -x "$_sl_seed" ] || [ ! -f "$_sl_src" ]; then
-              echo "GS_SURFACE_LOWER=FAIL (missing $_sl_src or $_sl_seed)" >&2
-              exit 1
+              echo "GS_SURFACE_LOWER=FAIL (missing $_sl_src or $_sl_seed)" >&2; exit 1
             fi
             mkdir -p "$ROOT/.gs-cache/cas"
             _sl_tmp="$_sl_bin.tmp.$$"
             env -i PATH="" "$_sl_seed" --det-compile "$_sl_src" "$_sl_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
               rm -f "$_sl_tmp"
-              echo "GS_SURFACE_LOWER=FAIL (compile failed: $_sl_src)" >&2
-              exit 1
+              echo "GS_SURFACE_LOWER=FAIL (compile failed: $_sl_src)" >&2; exit 1
             }
             chmod 755 "$_sl_tmp"
             mv -f "$_sl_tmp" "$_sl_bin"
@@ -1711,8 +1615,7 @@ case "$CMD" in
             trap 'rm -f "$_sl_tmp"' EXIT
             env -i PATH="" "$_sl_bin" lower "$_b_entry" "$_sl_tmp" || {
               rm -f "$_sl_tmp"
-              echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_b_entry)" >&2
-              exit 1
+              echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_b_entry)" >&2; exit 1
             }
             mv -f "$_sl_tmp" "$_sl_out"
           fi
@@ -1721,8 +1624,7 @@ case "$CMD" in
       esac
       if [ "${1:-}" = "-o" ]; then
         if [ "$#" -lt 2 ]; then
-          echo "Usage: scripts/gs build <entry.gs> -o <output.elf> [opts...]" >&2
-          exit 2
+          echo "Usage: scripts/gs build <entry.gs> -o <output.elf> [opts...]" >&2; exit 2
         fi
         _b_out="$2"
         shift 2
@@ -1799,8 +1701,7 @@ case "$CMD" in
       fi
       exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_b_entry" "$_b_out" "$@"
     fi
-    echo "Usage: scripts/gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]" >&2
-    exit 2
+    echo "Usage: scripts/gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]" >&2; exit 2
     ;;
   anticopy)
     exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@"
@@ -1830,8 +1731,7 @@ case "$CMD" in
         for _gs_pa in "$@"; do
           case "$_gs_pa" in
             -*)
-              echo "ERR: unknown $CMD option '$_gs_pa'" >&2
-              exit 2
+              echo "ERR: unknown $CMD option '$_gs_pa'" >&2; exit 2
               ;;
           esac
         done
@@ -1868,8 +1768,7 @@ case "$CMD" in
         ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
         ;;
       -*)
-        echo "ERR: unknown impact option '$1'" >&2
-        exit 2
+        echo "ERR: unknown impact option '$1'" >&2; exit 2
         ;;
     esac
     ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@"
@@ -1970,8 +1869,7 @@ case "$CMD" in
         exec "$0" "$_sub" "$@"
         ;;
       -*)
-        echo "ERR: unknown check option '$1'" >&2
-        exit 2
+        echo "ERR: unknown check option '$1'" >&2; exit 2
         ;;
       *)
         exec "$0" verify "$@"
@@ -1996,8 +1894,7 @@ case "$CMD" in
         fi
         ;;
       -*)
-        echo "ERR: unknown graph option '$1'" >&2
-        exit 2
+        echo "ERR: unknown graph option '$1'" >&2; exit 2
         ;;
     esac
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
@@ -2006,8 +1903,7 @@ case "$CMD" in
     if [ "${1:-}" = "--static" ]; then
       shift
       if [ "$#" -lt 1 ]; then
-        echo "usage: scripts/gs verify --static <file1.gs> [file2.gs ...]" >&2
-        exit 2
+        echo "usage: scripts/gs verify --static <file1.gs> [file2.gs ...]" >&2; exit 2
       fi
       _vs_mask="${GS_SANDBOX_MASK:-3103}"
       ensure_gs_canon
@@ -2033,8 +1929,7 @@ case "$CMD" in
     if [ "${1:-}" = "--two-phase" ]; then
       shift
       if [ "$#" -lt 1 ]; then
-        echo "usage: scripts/gs verify --two-phase <file1.gs> [file2.gs ...]" >&2
-        exit 2
+        echo "usage: scripts/gs verify --two-phase <file1.gs> [file2.gs ...]" >&2; exit 2
       fi
       _vs_mask="${GS_SANDBOX_MASK:-3103}"
       # Phase 1: static verification strictly inside sandbox mask (no gs-seed spawned when cached)
@@ -2047,15 +1942,13 @@ case "$CMD" in
         _vp_out="$_vp_dir/out_${_vp_n}.elf"
         _vp_res=$(env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_vp_f" "$_vp_out" --cli --regions 0 --scalars 0 2>&1) || {
           echo "GS_VERIFY_TWO_PHASE=FAIL phase=2 file=$_vp_f reason=compile_error" >&2
-          echo "$_vp_res" >&2
-          exit 1
+          echo "$_vp_res" >&2; exit 1
         }
         case "$_vp_res" in
           *'"status":"PASS"'*'"det":1'*'"zero_libc":1'*) ;;
           *)
             echo "GS_VERIFY_TWO_PHASE=FAIL phase=2 file=$_vp_f reason=det_or_libc_check" >&2
-            echo "$_vp_res" >&2
-            exit 1
+            echo "$_vp_res" >&2; exit 1
             ;;
         esac
         rm -f "$_vp_out"
@@ -2081,8 +1974,7 @@ case "$CMD" in
           _sl_tmp="$_sl_bin.tmp.$$"
           env -i PATH="" "$_sl_seed" --det-compile "$_sl_src" "$_sl_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
             rm -f "$_sl_tmp"
-            echo "GS_SURFACE_LOWER=FAIL (compile failed: $_sl_src)" >&2
-            exit 1
+            echo "GS_SURFACE_LOWER=FAIL (compile failed: $_sl_src)" >&2; exit 1
           }
           chmod 755 "$_sl_tmp"
           mv -f "$_sl_tmp" "$_sl_bin"
@@ -2099,8 +1991,7 @@ case "$CMD" in
           trap 'rm -f "$_sl_tmp"' EXIT
           env -i PATH="" "$_sl_bin" lower "$_sl_in" "$_sl_tmp" || {
             rm -f "$_sl_tmp"
-            echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_sl_in)" >&2
-            exit 1
+            echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_sl_in)" >&2; exit 1
           }
           mv -f "$_sl_tmp" "$_sl_out"
         fi
@@ -2111,8 +2002,7 @@ case "$CMD" in
       --list-domains|--dry-run|plan|scan|--selftest|"")
         ;;
       -*)
-        echo "ERR: unknown verify option '$1'" >&2
-        exit 2
+        echo "ERR: unknown verify option '$1'" >&2; exit 2
         ;;
     esac
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
@@ -2141,8 +2031,7 @@ case "$CMD" in
     if [ "${1:-}" = "compile" ] || [ "${1:-}" = "compile-verify" ]; then
       _o32_mode="$1"; shift
       if [ $# -lt 3 ]; then
-        echo "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]" >&2
-        exit 2
+        echo "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]" >&2; exit 2
       fi
       _o32_cdir="$1"; _o32_out="$2"; shift 2
       ensure_gs_o32_be; ensure_gs_o32
@@ -2214,8 +2103,7 @@ case "$CMD" in
     for _gs_ha in "$@"; do
       case "$_gs_ha" in
         -*)
-          echo "ERR: unknown handoff option '$_gs_ha'" >&2
-          exit 2
+          echo "ERR: unknown handoff option '$_gs_ha'" >&2; exit 2
           ;;
       esac
     done
@@ -2235,8 +2123,7 @@ case "$CMD" in
       sh "$0" "$_c" --bogus-flag-xyz >/dev/null 2>&1
       _rc=$?
       if [ "$_rc" -ne 2 ]; then
-        echo "DX_SMOKE=FAIL cmd=$_c bogus_rc=$_rc expected=2" >&2
-        exit 1
+        echo "DX_SMOKE=FAIL cmd=$_c bogus_rc=$_rc expected=2" >&2; exit 1
       fi
     done
     sh "$0" canon check --bogus-flag-xyz >/dev/null 2>&1
@@ -2277,8 +2164,7 @@ case "$CMD" in
           shift
           ;;
         -*)
-          echo "ERR: unknown run-sandboxed option '$1'" >&2
-          exit 2
+          echo "ERR: unknown run-sandboxed option '$1'" >&2; exit 2
           ;;
         *)
           break
@@ -2286,24 +2172,20 @@ case "$CMD" in
       esac
     done
     if [ "$#" -lt 1 ]; then
-      echo "usage: scripts/gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]" >&2
-      exit 2
+      echo "usage: scripts/gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]" >&2; exit 2
     fi
     _sb_target="$1"
     shift
     if [ ! -f "$_sb_target" ]; then
-      echo "GS_RUN_SANDBOXED=FAIL missing=$_sb_target" >&2
-      exit 1
+      echo "GS_RUN_SANDBOXED=FAIL missing=$_sb_target" >&2; exit 1
     fi
     if [ -n "$_sb_sha256" ]; then
       if [ -L "$_sb_target" ]; then
-        echo "GS_RUN_SANDBOXED=FAIL symlink=$_sb_target" >&2
-        exit 52
+        echo "GS_RUN_SANDBOXED=FAIL symlink=$_sb_target" >&2; exit 52
       fi
       case "$_sb_target" in
         *..*)
-          echo "GS_RUN_SANDBOXED=FAIL traversal=$_sb_target" >&2
-          exit 52
+          echo "GS_RUN_SANDBOXED=FAIL traversal=$_sb_target" >&2; exit 52
           ;;
       esac
       if [ "$_sb_strict_dir" -eq 1 ]; then
@@ -2312,32 +2194,27 @@ case "$CMD" in
         _sb_gw=$(printf '%s' "$_sb_perm" | cut -c6)
         _sb_ow=$(printf '%s' "$_sb_perm" | cut -c9)
         if [ "$_sb_gw" = "w" ] || [ "$_sb_ow" = "w" ]; then
-          echo "GS_RUN_SANDBOXED=FAIL writable_dir=$_sb_dir perm=$_sb_perm" >&2
-          exit 52
+          echo "GS_RUN_SANDBOXED=FAIL writable_dir=$_sb_dir perm=$_sb_perm" >&2; exit 52
         fi
         _sb_fperm=$(ls -l "$_sb_target" | awk '{print $1}')
         _sb_fgw=$(printf '%s' "$_sb_fperm" | cut -c6)
         _sb_fow=$(printf '%s' "$_sb_fperm" | cut -c9)
         if [ "$_sb_fgw" = "w" ] || [ "$_sb_fow" = "w" ]; then
-          echo "GS_RUN_SANDBOXED=FAIL writable_file=$_sb_target perm=$_sb_fperm" >&2
-          exit 52
+          echo "GS_RUN_SANDBOXED=FAIL writable_file=$_sb_target perm=$_sb_fperm" >&2; exit 52
         fi
         _sb_me=$(id -u)
         _sb_duid=$(ls -ldn "$_sb_dir" | awk '{print $3}')
         _sb_fuid=$(ls -ln "$_sb_target" | awk '{print $3}')
         if [ "$_sb_me" -ne 0 ]; then
           if [ "$_sb_duid" != "0" ] && [ "$_sb_duid" = "$_sb_me" ]; then
-            echo "GS_RUN_SANDBOXED=FAIL dir_same_uid=$_sb_dir uid=$_sb_duid" >&2
-            exit 52
+            echo "GS_RUN_SANDBOXED=FAIL dir_same_uid=$_sb_dir uid=$_sb_duid" >&2; exit 52
           fi
           if [ "$_sb_fuid" != "0" ] && [ "$_sb_fuid" = "$_sb_me" ]; then
-            echo "GS_RUN_SANDBOXED=FAIL file_same_uid=$_sb_target uid=$_sb_fuid" >&2
-            exit 52
+            echo "GS_RUN_SANDBOXED=FAIL file_same_uid=$_sb_target uid=$_sb_fuid" >&2; exit 52
           fi
         else
           if [ "$_sb_duid" != "0" ] || [ "$_sb_fuid" != "0" ]; then
-            echo "GS_RUN_SANDBOXED=FAIL untrusted_owner dir_uid=$_sb_duid file_uid=$_sb_fuid" >&2
-            exit 52
+            echo "GS_RUN_SANDBOXED=FAIL untrusted_owner dir_uid=$_sb_duid file_uid=$_sb_fuid" >&2; exit 52
           fi
         fi
       fi
