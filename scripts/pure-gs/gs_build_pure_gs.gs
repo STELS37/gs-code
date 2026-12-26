@@ -50,11 +50,13 @@ effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   let u1 = k_put_u32_le(b, 4, o2) in
   iterate(cmp_buf_step, len + (u0 + u1) * 0, 1, b);
 
+/// Emit single character to output.
 fn w23_gs_build_pure_gs_6039ab_emit_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c) in
   off + 1 + w * 0;
 
 // "/selfhost-pure-gs/bin/gs_env_exec.elf\0"
+/// Write exec env key suffix.
 fn write_env_exec_suffix(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
@@ -70,6 +72,7 @@ fn write_env_exec_suffix(b:int, off:int) -> int =
   (o - off) + z * 0;
 
 // "/selfhost-pure-gs/bin/gs_launcher_p2.elf\0"
+/// Write launcher path suffix.
 fn write_launcher_suffix(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
@@ -86,6 +89,7 @@ fn write_launcher_suffix(b:int, off:int) -> int =
   (o - off) + z * 0;
 
 // "/selfhost-pure-gs/gen\0"
+/// Write generator path suffix.
 fn w23_gs_build_pure_gs_6039ab_write_gen_suffix(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
@@ -97,6 +101,7 @@ fn w23_gs_build_pure_gs_6039ab_write_gen_suffix(b:int, off:int) -> int =
   (o - off) + z * 0;
 
 // "GS_SELFHOST_GEN_DIR=" (20 chars)
+/// Write generator env key.
 fn write_env_key_gen(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 71) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 69) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 76) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 70) in
@@ -107,6 +112,7 @@ fn write_env_key_gen(b:int, off:int) -> int =
   o - off;
 
 // "GS_LAUNCHER=" (12 chars)
+/// Write launcher env key.
 fn write_env_key_launcher(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 71) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 83) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 95) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 76) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 65) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 85) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 78) in
@@ -115,6 +121,7 @@ fn write_env_key_launcher(b:int, off:int) -> int =
   o - off;
 
 // "/scripts/pure-gs/gs_build_pure_gs.elf" (37 chars)
+/// Write scripts path suffix.
 fn w23_gs_build_pure_gs_6039ab_write_suf_scripts(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 105) in
@@ -129,6 +136,7 @@ fn w23_gs_build_pure_gs_6039ab_write_suf_scripts(b:int, off:int) -> int =
   o - off;
 
 // "/.gs-cache/cas/gs_build_pure_gs.elf" (35 chars)
+/// Write CAS path suffix.
 fn w23_gs_build_pure_gs_6039ab_write_suf_cas(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 47) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 46) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 103) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 99) in
@@ -142,6 +150,7 @@ fn w23_gs_build_pure_gs_6039ab_write_suf_cas(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
   o - off;
 
+/// Write --selftest literal.
 fn w23_gs_build_pure_gs_6039ab_write_lit_selftest(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 115) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 101) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 108) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 102) in
@@ -149,6 +158,7 @@ fn w23_gs_build_pure_gs_6039ab_write_lit_selftest(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 116) in
   o - off;
 
+/// Write --dry-run literal.
 fn w23_gs_build_pure_gs_6039ab_write_lit_dryrun(b:int, off:int) -> int =
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, off, 45) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 45) in
   let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 100) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 114) in let o = w23_gs_build_pure_gs_6039ab_emit_c(b, o, 121) in
@@ -241,6 +251,7 @@ effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   sys_exit((ok == 1 && w >= 0) ? 0 : 1);
 
 effect(write, exit_group)
+/// Print usage text and exit.
 fn print_usage_exit(b:int, a0len:int) -> int =
   let w0 = sys_write(2, "Usage: ", 7) in
   let w1 = sys_write(2, b + 6000, a0len) in
@@ -248,6 +259,7 @@ fn print_usage_exit(b:int, a0len:int) -> int =
   sys_exit((w0 >= 0 && w1 >= 0 && w2 >= 0) ? 2 : 2);
 
 effect(mmap, openat, read, write, close, execve, exit_group)
+/// Run pure-GS build orchestrator CLI.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   let ac = cli_argc() in

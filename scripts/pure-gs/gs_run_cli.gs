@@ -5,66 +5,82 @@
 // Fail-closed: unknown flags, empty --fields, or missing target return rc=2.
 
 effect(mem)
+/// Read unsigned byte from buffer.
 fn rcli_u8(p:int, i:int) -> int = k_get_u64_le(p, i) & 255;
 
 effect(mem)
+/// Compare buffer slice to literal.
 fn rcli_eq(p:int, off:int, val:int) -> int = (rcli_u8(p, off) == val) ? 1 : 0;
 
 effect(mem)
+/// Match --help flag.
 fn rcli_is_help(p:int) -> int =
   (rcli_eq(p,0,45) & rcli_eq(p,1,104) & rcli_eq(p,2,0)) |
   (rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,104) & rcli_eq(p,3,101) & rcli_eq(p,4,108) & rcli_eq(p,5,112) & rcli_eq(p,6,0));
 
 effect(mem)
+/// Match --list flag.
 fn rcli_is_list(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,108) & rcli_eq(p,3,105) & rcli_eq(p,4,115) & rcli_eq(p,5,116) & rcli_eq(p,6,0);
 
 effect(mem)
+/// Match --smoke flag.
 fn rcli_is_smoke(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,115) & rcli_eq(p,3,109) & rcli_eq(p,4,111) & rcli_eq(p,5,107) & rcli_eq(p,6,101) & rcli_eq(p,7,0);
 
 effect(mem)
+/// Match --bench flag.
 fn rcli_is_bench(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,98) & rcli_eq(p,3,101) & rcli_eq(p,4,110) & rcli_eq(p,5,99) & rcli_eq(p,6,104) & rcli_eq(p,7,0);
 
 effect(mem)
+/// Match --vt flag.
 fn rcli_is_vt(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,118) & rcli_eq(p,3,101) & rcli_eq(p,4,114) & rcli_eq(p,5,105) &
   rcli_eq(p,6,102) & rcli_eq(p,7,121) & rcli_eq(p,8,45) & rcli_eq(p,9,116) & rcli_eq(p,10,111) & rcli_eq(p,11,111) &
   rcli_eq(p,12,108) & rcli_eq(p,13,99) & rcli_eq(p,14,104) & rcli_eq(p,15,97) & rcli_eq(p,16,105) & rcli_eq(p,17,110) & rcli_eq(p,18,0);
 
 effect(mem)
+/// Match --json flag.
 fn rcli_is_json(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,106) & rcli_eq(p,3,115) & rcli_eq(p,4,111) & rcli_eq(p,5,110) & rcli_eq(p,6,0);
 
 effect(mem)
+/// Match --no-sandbox flag.
 fn rcli_is_nosb(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,110) & rcli_eq(p,3,111) & rcli_eq(p,4,45) &
   rcli_eq(p,5,115) & rcli_eq(p,6,97) & rcli_eq(p,7,110) & rcli_eq(p,8,100) & rcli_eq(p,9,98) & rcli_eq(p,10,111) & rcli_eq(p,11,120) & rcli_eq(p,12,0);
 
 effect(mem)
+/// Match --batch flag.
 fn rcli_is_batch(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,98) & rcli_eq(p,3,97) & rcli_eq(p,4,116) & rcli_eq(p,5,99) & rcli_eq(p,6,104) & rcli_eq(p,7,0);
 
 effect(mem)
+/// Match --fields flag.
 fn rcli_is_fields(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,102) & rcli_eq(p,3,105) & rcli_eq(p,4,101) & rcli_eq(p,5,108) & rcli_eq(p,6,100) & rcli_eq(p,7,115) & rcli_eq(p,8,0);
 
 effect(mem)
+/// Match --fields= prefix.
 fn rcli_is_fields_eq(p:int) -> int =
   rcli_eq(p,0,45) & rcli_eq(p,1,45) & rcli_eq(p,2,102) & rcli_eq(p,3,105) & rcli_eq(p,4,101) & rcli_eq(p,5,108) & rcli_eq(p,6,100) & rcli_eq(p,7,115) & rcli_eq(p,8,61);
 
+/// Run one benchmark step.
 fn rcli_bench_step(acc:int, i:int, st:int) -> int =
   ((acc * 1664525) + 1013904223 + i + (st & 0)) & 2147483647;
 
 effect(mem)
+/// Scan C-string step.
 fn rcli_cstr_step(acc:int, i:int, p:int) -> int =
   acc != i ? acc : rcli_u8(p, i) == 0 ? i : i + 1;
 
 effect(mem)
+/// Return C-string length.
 fn rcli_cstr_len(p:int) -> int = iterate(rcli_cstr_step, 256, 0, p);
 
 effect(mem)
+/// Parse CLI argument step.
 fn rcli_parse_step(st:int, i:int, unused:int) -> int =
   k_get_u64_le(st, 16) != 0 ? st :
   let argc = k_get_u64_le(st, 0) in
@@ -114,11 +130,13 @@ fn rcli_parse_step(st:int, i:int, unused:int) -> int =
   st + (_ni & 0);
 
 effect(mem, write)
+/// Print signed i64 decimal.
 fn rcli_print_i64(v:int, buf:int, scr:int) -> int =
   let n = k_put_i64(buf, 0, v, scr) in
   k_print_buf(buf, n, scr);
 
 effect(mem, write)
+/// Emit JSON status output.
 fn rcli_emit_json(rc:int, olen:int, elen:int, buf:int, scr:int) -> int =
   let _w1 = rc == 0 ? sys_write(1, "{\"ok\":true,\"rc\":", 16) : sys_write(1, "{\"ok\":false,\"rc\":", 17) in
   let _w2 = rcli_print_i64(rc, buf + (_w1 & 0), scr) in
@@ -129,6 +147,7 @@ fn rcli_emit_json(rc:int, olen:int, elen:int, buf:int, scr:int) -> int =
   sys_write(1, "}\n", 2 + (_w6 & 0));
 
 effect(mem, write)
+/// Emit selected field output.
 fn rcli_emit_fields(fp:int, rc:int, olen:int, buf:int, scr:int) -> int =
   let _w1 = sys_write(1, "GS_RUN_CLI_FIELDS=", 18) in
   let fl = rcli_cstr_len(fp + (_w1 & 0)) in
@@ -140,6 +159,7 @@ fn rcli_emit_fields(fp:int, rc:int, olen:int, buf:int, scr:int) -> int =
   sys_write(1, "\n", 1 + (_w6 & 0));
 
 effect(mem, proc, read, write, close, kill, nanosleep, clock_gettime, mmap, exit_group)
+/// Run pure-GS gs-run CLI.
 fn main(argc_dummy:int) -> int =
   let argc = arg_argc_live() in
   let st = k_fx_mmap(65536) in

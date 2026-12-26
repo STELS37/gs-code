@@ -25,6 +25,7 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
+/// Read u32 LE.
 fn w23_gs_test_all_d785eb_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
@@ -33,10 +34,12 @@ effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w1 = wr_u32(b, off + 4, (v >> 32) & 4294967295) in
   w0 + w1;
 
+/// Parse unsigned digit step.
 fn w23_gs_test_all_d785eb_parse_uint_step(acc:int, i:int, p:int) -> int =
   let c = buf_byte(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : -1000000000;
 
+/// Parse unsigned decimal int.
 fn w23_gs_test_all_d785eb_parse_uint(p:int) -> int =
   let n = bslice_cstr_len(p, 256) in
   n <= 0 ? -1 :
@@ -173,6 +176,7 @@ effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1
   let st = w23_gs_test_all_d785eb_rd_u32(b, 3112 + _w * 0) in
   (st & 127) != 0 ? 128 : ((st >> 8) & 255);
 
+/// Match CLI flag exactly.
 fn match_flag(p:int, c0:int, c1:int, c2:int, len:int) -> int =
   (bslice_cstr_len(p, 256) == len && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == c0 && buf_byte(p, 3) == c1 && buf_byte(p, 4) == c2) ? 1 : 0;
 

@@ -90,9 +90,11 @@ effect(mem) fn parse_rc(b:int, n:int, st:int) -> int =
   let u = wr_u64(st, 0, b) + wr_u64(st, 8, n) in
   iterate(parse_rc_step, n > 16 ? 16 : n, 0 + u * 0, st);
 
+/// Return token start offset.
 fn tok_off(tid:int) -> int =
   tid * 32;
 
+/// Return token byte length.
 fn tok_len(tid:int) -> int =
   tid == 0 ? 18 :
   tid == 1 ? 5 :

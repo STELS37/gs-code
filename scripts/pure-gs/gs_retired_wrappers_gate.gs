@@ -11,11 +11,13 @@
 //   13 = backing_elfs_ok mismatch (expected 7)
 //   14 = deleted_sh_remaining != 0 (retired wrapper still present)
 
+/// Evaluate retired wrappers check.
 fn rwg_eval(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int = (retired_count != 4) ? 11 :
     ((repointed_callers < 8) ? 12 :
     ((backing_elfs_ok != 7) ? 13 :
     ((deleted_sh_remaining != 0) ? 14 : 0)));
 
+/// Public retired wrappers gate entry.
 fn gs_retired_wrappers_gate_eval(retired_count:int, repointed_callers:int, backing_elfs_ok:int, deleted_sh_remaining:int) -> int = (rwg_eval(4, 8, 7, 0) != 0 ||
      rwg_eval(4, 12, 7, 0) != 0 ||
      rwg_eval(3, 8, 7, 0) != 11 ||

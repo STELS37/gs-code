@@ -1,9 +1,11 @@
 // Pure-GS zero-libc policy core for scripts/gs-doctor.sh
 import "std/slice.gs"
 effect(write)
+/// Write n bytes to fd.
 fn w22_gs_doctor_policy_d519a0_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
+/// Parse decimal digit step.
 fn w22_gs_doctor_policy_d519a0_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -18,11 +20,13 @@ fn w22_gs_doctor_policy_d519a0_step_parse_nn(b:int, i:int) -> int =
     )
   );
 
+/// Parse non-negative CLI int.
 fn w22_gs_doctor_policy_d519a0_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(w22_gs_doctor_policy_d519a0_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
+/// Compare CLI arg byte step.
 fn w22_gs_doctor_policy_d519a0_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
@@ -32,6 +36,7 @@ fn w22_gs_doctor_policy_d519a0_step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
+/// Match CLI arg to string.
 fn w22_gs_doctor_policy_d519a0_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
@@ -41,10 +46,12 @@ fn w22_gs_doctor_policy_d519a0_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
+/// Write message slice and return rc.
 fn w22_gs_doctor_policy_d519a0_emit_str(b:int, off:int, n:int, rc:int) -> int =
   let _w = w22_gs_doctor_policy_d519a0_fx_write(1, b + off, n) in
   _w >= 0 ? rc : 1;
 
+/// Init doctor policy literals.
 fn w22_gs_doctor_policy_d519a0_init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_byte(b, 4096, 71) + buf_set_byte(b, 4097, 83) + buf_set_byte(b, 4098, 95) + buf_set_byte(b, 4099, 68) + buf_set_byte(b, 4100, 79) + buf_set_byte(b, 4101, 67) + buf_set_byte(b, 4102, 84) + buf_set_byte(b, 4103, 79) + buf_set_byte(b, 4104, 82) + buf_set_byte(b, 4105, 95) + buf_set_byte(b, 4106, 80) + buf_set_byte(b, 4107, 79) + buf_set_byte(b, 4108, 76) + buf_set_byte(b, 4109, 73) + buf_set_byte(b, 4110, 67) + buf_set_byte(b, 4111, 89) + buf_set_byte(b, 4112, 95) + buf_set_byte(b, 4113, 83) + buf_set_byte(b, 4114, 69) + buf_set_byte(b, 4115, 76) + buf_set_byte(b, 4116, 70) + buf_set_byte(b, 4117, 84) + buf_set_byte(b, 4118, 69) + buf_set_byte(b, 4119, 83) + buf_set_byte(b, 4120, 84) + buf_set_byte(b, 4121, 61) + buf_set_byte(b, 4122, 80) + buf_set_byte(b, 4123, 65) + buf_set_byte(b, 4124, 83) + buf_set_byte(b, 4125, 83) + buf_set_byte(b, 4126, 32) + buf_set_byte(b, 4127, 112) + buf_set_byte(b, 4128, 97) + buf_set_byte(b, 4129, 115) + buf_set_byte(b, 4130, 115) + buf_set_byte(b, 4131, 61) + buf_set_byte(b, 4132, 49) + buf_set_byte(b, 4133, 52) + buf_set_byte(b, 4134, 32) + buf_set_byte(b, 4135, 102) + buf_set_byte(b, 4136, 97) + buf_set_byte(b, 4137, 105) + buf_set_byte(b, 4138, 108) + buf_set_byte(b, 4139, 61) + buf_set_byte(b, 4140, 48) + buf_set_byte(b, 4141, 10) in
   let _s_ok = buf_set_byte(b, 4144, 79) + buf_set_byte(b, 4145, 75) + buf_set_byte(b, 4146, 10) in
@@ -71,6 +78,7 @@ fn w22_gs_doctor_policy_d519a0_init_strings(b:int) -> int =
   let _s_app_td = buf_set_byte(b, 4832, 116) + buf_set_byte(b, 4833, 101) + buf_set_byte(b, 4834, 110) + buf_set_byte(b, 4835, 100) + buf_set_byte(b, 4836, 101) + buf_set_byte(b, 4837, 114) + buf_set_byte(b, 4838, 0) in
   (_s_selftest_ok + _s_ok + _s_pass + _s_err_forb_files + _s_err_forb_tools + _s_err_native + _s_err_apps + _s_err_nc_none + _s_err_nc_sha + _s_err_nc_run + _s_err_subsys + _s_err_manifest + _s_err_app + _s_err_arg + _s_flag_selftest + _s_flag_score + _s_flag_check_app + _s_app_gc + _s_app_om + _s_app_mvpn + _s_app_sl + _s_app_ld + _s_app_td) != 999999999 ? b : b;
 
+/// Compute doctor policy score code.
 fn doctor_score(ff:int, ft:int, nb:int, at:int, au:int, nc:int, ns:int, nr:int, sf:int, mf:int) -> int =
   au < 0 ? 9 :
   (ff != 0 ? 1 :
@@ -83,6 +91,7 @@ fn doctor_score(ff:int, ft:int, nb:int, at:int, au:int, nc:int, ns:int, nr:int, 
   (sf != 0 ? 8 :
   (mf != 0 ? 9 : 0)))))))));
 
+/// Run doctor policy self-tests.
 fn doctor_selftest() -> int =
   (doctor_score(0,0,6,6,0,19,0,0,0,0) == 0 ? 1 : 0) +
   (doctor_score(0,0,7,6,3,19,0,0,0,0) == 0 ? 1 : 0) +
@@ -100,6 +109,7 @@ fn doctor_selftest() -> int =
   (doctor_score(0,0,6,6,0,19,0,0,0,0) == 0 ? 1 : 0);
 
 effect(write)
+/// Emit doctor verdict line.
 fn emit_doc_code(b:int, code:int) -> int =
   code == 0 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4160, 22, 0) :
   (code == 1 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4192, 42, 1) :
@@ -113,6 +123,7 @@ fn emit_doc_code(b:int, code:int) -> int =
   w22_gs_doctor_policy_d519a0_emit_str(b, 4576, 41, 1)))))))));
 
 effect(mmap)
+/// Check canonical app identifier.
 fn is_canon_app(b:int) -> int =
   (w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4736) == 1 ||
    w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4752) == 1 ||
@@ -122,6 +133,7 @@ fn is_canon_app(b:int) -> int =
    w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4832) == 1) ? 1 : 0;
 
 effect(write, mmap)
+/// Parse metrics and score doctor.
 fn run_score(b:int) -> int =
   let ff = w22_gs_doctor_policy_d519a0_parse_nn(b, 2) in
   let ft = w22_gs_doctor_policy_d519a0_parse_nn(b, 3) in
@@ -138,6 +150,7 @@ fn run_score(b:int) -> int =
     : emit_doc_code(b, doctor_score(ff, ft, nb, at, au, nc, ns, nr, sf, mf));
 
 effect(write, mmap)
+/// Dispatch selftest or score mode.
 fn w22_gs_doctor_policy_d519a0_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2) : (
     w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4688) == 1
@@ -150,6 +163,7 @@ fn w22_gs_doctor_policy_d519a0_dispatch(b:int, ac:int) -> int =
   );
 
 effect(mmap, write)
+/// Run doctor policy evaluator CLI.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w22_gs_doctor_policy_d519a0_init_strings(b) in

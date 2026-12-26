@@ -2399,6 +2399,7 @@ effect(mmap) fn gu_is_word_count(p:int) -> int =
   buf_byte(p, 4) == 45 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 117 &&
   buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
 
+/// Check ASCII whitespace byte.
 fn gu_wc_is_ws(ch:int) -> int =
   (ch == 32 || ch == 9 || ch == 10 || ch == 11 || ch == 12 || ch == 13) ? 1 : 0;
 
@@ -2478,6 +2479,7 @@ effect(mmap) fn gu_is_base64_encode(p:int) -> int =
   buf_byte(p, 8) == 110 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 100 &&
   buf_byte(p, 12) == 101 ? 1 : 0;
 
+/// Encode 6-bit Base64 digit.
 fn gu_b64_char(v:int) -> int =
   v < 26 ? 65 + v :
   v < 52 ? 97 + (v - 26) :
@@ -2622,6 +2624,7 @@ effect(mmap) fn gu_is_base64_decode(p:int) -> int =
   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 100 &&
   buf_byte(p, 12) == 101 ? 1 : 0;
 
+/// Decode Base64 character value.
 fn gu_b64d_val(ch:int) -> int =
   (ch >= 65 && ch <= 90) ? (ch - 65) :
   (ch >= 97 && ch <= 122) ? (ch - 97 + 26) :
@@ -2747,6 +2750,7 @@ effect(mmap) fn gu_is_hex_encode(p:int) -> int =
   buf_byte(p, 4) == 101 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 111 &&
   buf_byte(p, 8) == 100 && buf_byte(p, 9) == 101 ? 1 : 0;
 
+/// Decode ASCII hex nibble.
 fn gu_hex_nib(v:int) -> int = v < 10 ? (48 + v) : (97 + v - 10);
 
 // Arena at b+3072: +0 fd, +8 done, +16 any_byte

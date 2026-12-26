@@ -5,6 +5,7 @@ import "std/arena.gs"
 // Usage: gs_init.elf <target-dir> [project-name]
 
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
+/// Read u16 LE.
 fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
@@ -38,10 +39,12 @@ effect(mmap) fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
   let u1 = k_put_u32_le(b, 4, src_off) in
   iterate(copy_bytes_step, len + (u0 + u1) * 0, 0, b);
 
+/// Trim trailing slashes step.
 fn strip_slash_step(acc:int, k:int, b:int) -> int =
   acc <= 1 ? acc :
   buf_byte(b, 1024 + acc - 1) == 47 ? (acc - 1) : acc;
 
+/// Find last slash step.
 fn find_last_slash_step(acc:int, i:int, b:int) -> int =
   buf_byte(b, 1024 + i) == 47 ? i : acc;
 
@@ -87,6 +90,7 @@ effect(mmap) fn dir_is_nonempty(b:int) -> int =
   (r / 1048576) == 2 ? 1 : 0;
 
 effect(mkdir)
+/// Create parent directory step.
 fn mkdir_p_step(acc:int, i:int, b:int) -> int =
   i <= 0 ? acc :
   buf_byte(b, 1024 + i) != 47 ? acc :
@@ -96,18 +100,21 @@ fn mkdir_p_step(acc:int, i:int, b:int) -> int =
   acc + w1 * 0;
 
 effect(mkdir)
+/// Ensure target project directory.
 fn ensure_target_dir(b:int, tlen:int) -> int =
   let p = iterate(mkdir_p_step, tlen, 0, b) in
   let mr = sys_mkdir(b + 1024, 493 + p * 0) in
   (mr == 0 || mr == (0 - 17)) ? 0 : mr;
 
 effect(write, close)
+/// Write starter main.gs template.
 fn write_main_gs(fd:int) -> int =
   let w = sys_write(fd, "// Universal pure-GS zero-libc project entrypoint.\n// Demonstrates transitive stdlib import: std/checksum -> std/math.\nimport std/checksum\n\nfn app_main(a:int, b:int) -> int =\n  std_checksum_pair(a, b);\n", 202) in
   let c = sys_close(fd) in
   (w == 202 && c == 0) ? 0 : 1;
 
 effect(write, close)
+/// Write starter build template.
 fn write_build_sh(fd:int, b:int, nlen:int) -> int =
   let w1 = sys_write(fd, "#!/bin/sh\nset -eu\nDIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\nif [ -n \"${GS_CODE_ROOT:-}\" ]; then\n  ROOT=\"$GS_CODE_ROOT\"\nelif [ -x \"$DIR/../../scripts/pure-gs/gs_build.elf\" ]; then\n  ROOT=\"$(CDPATH= cd -- \"$DIR/../..\" && pwd)\"\nelse\n  ROOT=\"/srv/projects/gs-code\"\nfi\n\"$ROOT/scripts/pure-gs/gs_build.elf\" \"$DIR/main.gs\" \"$DIR/", 331) in
   let w2 = sys_write(fd, b + 2048, nlen) in
@@ -116,6 +123,7 @@ fn write_build_sh(fd:int, b:int, nlen:int) -> int =
   (w1 == 331 && w2 == nlen && w3 == 46 && c == 0) ? 0 : 1;
 
 effect(write, close)
+/// Write starter smoke template.
 fn write_smoke_sh(fd:int, b:int, nlen:int) -> int =
   let w1 = sys_write(fd, "#!/bin/sh\nset -eu\nDIR=\"$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\"\nif [ -n \"${GS_CODE_ROOT:-}\" ]; then\n  ROOT=\"$GS_CODE_ROOT\"\nelif [ -x \"$DIR/../../scripts/pure-gs/gs_build.elf\" ]; then\n  ROOT=\"$(CDPATH= cd -- \"$DIR/../..\" && pwd)\"\nelse\n  ROOT=\"/srv/projects/gs-code\"\nfi\nELF=\"$DIR/", 283) in
   let w2 = sys_write(fd, b + 2048, nlen) in
@@ -126,6 +134,7 @@ fn write_smoke_sh(fd:int, b:int, nlen:int) -> int =
   (w1 == 283 && w2 == nlen && w3 == 521 && w4 == nlen && w5 == 20 && c == 0) ? 0 : 1;
 
 effect(write, close)
+/// Write starter README template.
 fn write_readme(fd:int, b:int, nlen:int) -> int =
   let w1 = sys_write(fd, "# ", 2) in
   let w2 = sys_write(fd, b + 2048, nlen) in
@@ -178,11 +187,13 @@ effect(mmap) fn run_init(ac:int, b:int) -> int =
   sys_exit((o0 + o1 + o2 + o3 + o4) * 0);
 
 effect(write, exit_group)
+/// Print usage and exit non-zero.
 fn die_usage(x:int) -> int =
   let u = sys_write(2, "Usage: gs_init.elf <target-dir> [project-name]\n", 47) in
   sys_exit(2 + u * 0);
 
 effect(openat, read, write, close, mkdir, getdents64, mmap, exit_group)
+/// Run project scaffolding CLI.
 fn main(x:int) -> int =
   let ac = cli_argc() in
   ac < 2 ? die_usage(0) :

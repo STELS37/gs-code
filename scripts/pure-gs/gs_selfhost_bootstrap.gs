@@ -48,6 +48,7 @@ effect(mmap) fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
   let u1 = k_put_u32_le(b, 4, o2) in
   iterate(cmp_buf_step, len + (u0 + u1) * 0, 1, b);
 
+/// Copy string byte step.
 fn put_str_to_step(acc:int, i:int, b:int) -> int =
   acc + 1 + b * 0;
 
@@ -65,11 +66,13 @@ effect(mmap) fn put_lit_bytes(b:int, dst_off:int, s:int, slen:int) -> int =
   slen + (r + z) * 0;
 
 // Helper to write a literal string via write_bytes using offset cursor
+/// Emit single character.
 fn emit_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c) in
   off + 1 + w * 0;
 
 // Writes "/selfhost-pure-gs/bin/gs_driver_p3.elf\0" (38 chars)
+/// Write driver path suffix.
 fn write_driver_suffix(b:int, off:int) -> int =
   let o = emit_c(b, off, 47) in
   let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
@@ -86,6 +89,7 @@ fn write_driver_suffix(b:int, off:int) -> int =
   (o - off) + z * 0;
 
 // Writes "/selfhost-pure-gs/gen\0" (21 chars)
+/// Write generator path suffix.
 fn write_gen_suffix(b:int, off:int) -> int =
   let o = emit_c(b, off, 47) in
   let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
@@ -97,6 +101,7 @@ fn write_gen_suffix(b:int, off:int) -> int =
   (o - off) + z * 0;
 
 // Writes "--bootstrap\0" (11 chars)
+/// Write --bootstrap flag.
 fn write_bootstrap_flag(b:int, off:int) -> int =
   let o = emit_c(b, off, 45) in let o = emit_c(b, o, 45) in
   let o = emit_c(b, o, 98) in let o = emit_c(b, o, 111) in let o = emit_c(b, o, 111) in let o = emit_c(b, o, 116) in
@@ -106,6 +111,7 @@ fn write_bootstrap_flag(b:int, off:int) -> int =
   (o - off) + z * 0;
 
 // Writes "GS_SELFHOST_SEED_DIR=" (21 chars)
+/// Write seed env key.
 fn write_env_key_seed(b:int, off:int) -> int =
   let o = emit_c(b, off, 71) in let o = emit_c(b, o, 83) in let o = emit_c(b, o, 95) in
   let o = emit_c(b, o, 83) in let o = emit_c(b, o, 69) in let o = emit_c(b, o, 76) in let o = emit_c(b, o, 70) in
@@ -116,6 +122,7 @@ fn write_env_key_seed(b:int, off:int) -> int =
   o - off;
 
 // Writes "/scripts/pure-gs/gs_selfhost_bootstrap.elf" (42 chars)
+/// Write scripts path suffix.
 fn write_suf_scripts(b:int, off:int) -> int =
   let o = emit_c(b, off, 47) in
   let o = emit_c(b, o, 115) in let o = emit_c(b, o, 99) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 105) in
@@ -132,6 +139,7 @@ fn write_suf_scripts(b:int, off:int) -> int =
   o - off;
 
 // Writes "/.gs-cache/cas/gs_selfhost_bootstrap.elf" (40 chars)
+/// Write CAS path suffix.
 fn write_suf_cas(b:int, off:int) -> int =
   let o = emit_c(b, off, 47) in let o = emit_c(b, o, 46) in
   let o = emit_c(b, o, 103) in let o = emit_c(b, o, 115) in let o = emit_c(b, o, 45) in let o = emit_c(b, o, 99) in
@@ -233,6 +241,7 @@ effect(mmap) fn arg1_is(b:int, lit:int, llen:int) -> int =
   (n == llen && buf_eq_slice(b, 82200, lit, llen) == 1) ? 1 : (0 + l * 0);
 
 // Writes "--self-test" (11 chars)
+/// Write --selftest literal.
 fn write_lit_selftest(b:int, off:int) -> int =
   let o = emit_c(b, off, 45) in let o = emit_c(b, o, 45) in
   let o = emit_c(b, o, 115) in let o = emit_c(b, o, 101) in let o = emit_c(b, o, 108) in let o = emit_c(b, o, 102) in
@@ -241,6 +250,7 @@ fn write_lit_selftest(b:int, off:int) -> int =
   o - off;
 
 // Writes "--dry-run" (9 chars)
+/// Write --dry-run literal.
 fn write_lit_dryrun(b:int, off:int) -> int =
   let o = emit_c(b, off, 45) in let o = emit_c(b, o, 45) in
   let o = emit_c(b, o, 100) in let o = emit_c(b, o, 114) in let o = emit_c(b, o, 121) in
@@ -268,6 +278,7 @@ effect(write, exit_group, mmap) fn do_selftest(b:int) -> int =
   sys_exit((ok == 1 && w >= 0) ? 0 : 1);
 
 effect(mmap, openat, read, write, close, execve, exit_group)
+/// Run self-host bootstrap CLI.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   let ac = cli_argc() in

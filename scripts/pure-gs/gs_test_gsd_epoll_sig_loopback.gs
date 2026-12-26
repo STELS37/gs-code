@@ -8,6 +8,7 @@ effect(mmap) fn sa_loop0(sa:int) -> int =
   let p2 = wb(p1, 4, 127) in
   wb(p2, 7, 1);
 effect(mmap, proc)
+/// Verify signal handler delivery.
 fn w23_gs_test_gsd_epoll_sig_loopback_d341fb_check_sig(mem:int) -> int =
   let w1 = wb(mem, 0, 1) in
   let r1 = sys_rt_sigaction(13, w1, 0, 8) in
@@ -19,6 +20,7 @@ fn w23_gs_test_gsd_epoll_sig_loopback_d341fb_check_sig(mem:int) -> int =
   sys_rt_sigaction(13, 0, 0, 4) != (0 - 22) ? 14 :
   sys_rt_sigaction(9, mem, 0, 8) != (0 - 22) ? 15 : 0;
 effect(mmap, net_tcp, read, write, close)
+/// Verify epoll TCP loopback.
 fn check_epoll_tcp(mem:int) -> int =
   let sa = sa_loop0(mem + 256) in
   let out_sa = mem + 320 in
@@ -57,6 +59,7 @@ fn check_epoll_tcp(mem:int) -> int =
   let c3 = sys_close(ep) in
   (c0 + c1 + c2 + c3) & 0;
 effect(mmap, proc, net_tcp, read, write, close, exit_group)
+/// Run gsd epoll/signal loopback test.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let s = w23_gs_test_gsd_epoll_sig_loopback_d341fb_check_sig(mem) in

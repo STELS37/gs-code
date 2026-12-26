@@ -49,6 +49,7 @@ effect(mmap) fn init_g_2(p:int) -> int = init_w_32(p) + init_w_33(p);
 effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p);
 effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
 effect(openat, read, write, close, mmap, proc, exit_group)
+/// Run record lowering CLI.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in
