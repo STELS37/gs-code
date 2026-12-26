@@ -4120,6 +4120,15 @@ jobs:
       - name: Verify systemd-networkd-veth-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-veth-hdr-pure-gs/systemd_networkd_veth_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '710d99e4f953e71ba1e2d2e7fb239c01841e9d59ca69aa1f99733df9f1c7e9a4'
 
+      - name: Verify cypress-json-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/cypress-json-cfg-hdr-pure-gs/cypress_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '05547371498392a7ff7974a5563ae416e793259503045deff562ccd86f9542cc'
+      - name: Verify packer-hcl-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/packer-hcl-cfg-hdr-pure-gs/packer_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '10aa46f575c9e5ce8aecbc5ec8363921b63321f56bb1e5b59fef706eff723b6f'
+      - name: Verify pyroscope-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/pyroscope-yaml-cfg-hdr-pure-gs/pyroscope_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '782418dd0413898f46e7b7c25f6e3811f1289ba66419b7673b019205a00e12b7'
+      - name: Verify systemd-networkd-tap-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-tap-hdr-pure-gs/systemd_networkd_tap_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '26d3acf94a1035dc1468ed1630a71507a7aadc89fa3a91d34dd293057c4b9d83'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
