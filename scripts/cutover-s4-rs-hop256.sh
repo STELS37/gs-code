@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Turnkey cutover & rollback script for S4 rs_hop256 fix (native-record-emitter-linux.elf).
 # Continuation of GS-REBUILD-S4-AND-VERIFY-256-HOP-STAGE (origin/main @ 50bcb5119340).
 #
@@ -14,9 +14,10 @@
 #   scripts/cutover-s4-rs-hop256.sh --apply --confirm-owner-window
 #   scripts/cutover-s4-rs-hop256.sh --rollback [--from-ref <git-ref>]
 
-set -euo pipefail
+set -eu
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 GEN_DIR="$REPO_ROOT/bootstrap/stages"
 TARGET_ELF="$GEN_DIR/native-record-emitter-linux.elf"
 SHA_FILE="$GEN_DIR/SHA256SUMS"
@@ -50,40 +51,37 @@ file_bytes() {
 }
 
 atomic_replace() {
-  local src="$1"
-  local dst="$2"
-  local mode="$3"
-  local dst_dir
-  dst_dir="$(dirname "$dst")"
-  local tmp
-  tmp="$(mktemp "$dst_dir/.s4cutover.XXXXXX")"
-  cp -f "$src" "$tmp"
-  chmod "$mode" "$tmp"
-  mv -f "$tmp" "$dst"
+  _ar_src="$1"
+  _ar_dst="$2"
+  _ar_mode="$3"
+  _ar_dst_dir=$(dirname -- "$_ar_dst")
+  _ar_tmp=$(mktemp "$_ar_dst_dir/.s4cutover.XXXXXX")
+  cp -f "$_ar_src" "$_ar_tmp"
+  chmod "$_ar_mode" "$_ar_tmp"
+  mv -f "$_ar_tmp" "$_ar_dst"
 }
 
 update_sha256sums_file() {
-  local in_file="$1"
-  local out_file="$2"
-  local target_name="$3"
-  local new_sha="$4"
-  awk -v name="$target_name" -v sha="$new_sha" '
+  _us_in="$1"
+  _us_out="$2"
+  _us_name="$3"
+  _us_sha="$4"
+  awk -v name="$_us_name" -v sha="$_us_sha" '
     $2 == name { print sha "  " name; found=1; next }
     { print }
     END { if (!found) print sha "  " name }
-  ' "$in_file" > "$out_file"
+  ' "$_us_in" > "$_us_out"
 }
 
 cleanup_and_maybe_rollback() {
-  local rc=$?
-  if [ "$SWAPPED" -eq 1 ] && [ "$rc" -ne 0 ]; then
-    echo "CUTOVER_AUTO_ROLLBACK: post-swap step failed (rc=$rc); restoring baseline S4 and SHA256SUMS" >&2
+  _cl_rc=$?
+  if [ "$SWAPPED" -eq 1 ] && [ "$_cl_rc" -ne 0 ]; then
+    echo "CUTOVER_AUTO_ROLLBACK: post-swap step failed (rc=$_cl_rc); restoring baseline S4 and SHA256SUMS" >&2
     if [ -n "$STAGE_DIR" ] && [ -f "$STAGE_DIR/rollback_s4.elf" ] && [ -f "$STAGE_DIR/rollback_SHA256SUMS" ]; then
       atomic_replace "$STAGE_DIR/rollback_s4.elf" "$TARGET_ELF" 0755 || true
       atomic_replace "$STAGE_DIR/rollback_SHA256SUMS" "$SHA_FILE" 0644 || true
-      local rsha
-      rsha="$(sha256_of "$TARGET_ELF" 2>/dev/null || echo unknown)"
-      echo "CUTOVER_AUTO_ROLLBACK: restored native-record-emitter-linux.elf sha256=$rsha" >&2
+      _cl_rsha=$(sha256_of "$TARGET_ELF" 2>/dev/null || echo unknown)
+      echo "CUTOVER_AUTO_ROLLBACK: restored native-record-emitter-linux.elf sha256=$_cl_rsha" >&2
     else
       echo "CUTOVER_AUTO_ROLLBACK: CRITICAL - rollback snapshot missing in $STAGE_DIR" >&2
     fi
@@ -91,7 +89,7 @@ cleanup_and_maybe_rollback() {
   if [ -n "$STAGE_DIR" ] && [ -d "$STAGE_DIR" ]; then
     rm -rf "$STAGE_DIR"
   fi
-  exit "$rc"
+  exit "$_cl_rc"
 }
 
 trap cleanup_and_maybe_rollback EXIT
@@ -104,73 +102,69 @@ verify_live_invariants() {
   [ -f "$S4_SRC" ] || die "missing S4 source: $S4_SRC"
   [ -x "$COMPILE_SH" ] || die "missing compile script: $COMPILE_SH"
 
-  local db_sha rt_sha
-  db_sha="$(sha256_of "$DRIVER_BIN")"
-  rt_sha="$(sha256_of "$DRIVER_RT")"
-  [ "$db_sha" = "$EXPECTED_DRIVER_SHA" ] || die "bin gs_driver_p3.elf sha mismatch: $db_sha != $EXPECTED_DRIVER_SHA"
-  [ "$rt_sha" = "$EXPECTED_DRIVER_SHA" ] || die "runtime gs_driver_p3.elf sha mismatch: $rt_sha != $EXPECTED_DRIVER_SHA"
+  _vl_db_sha=$(sha256_of "$DRIVER_BIN")
+  _vl_rt_sha=$(sha256_of "$DRIVER_RT")
+  [ "$_vl_db_sha" = "$EXPECTED_DRIVER_SHA" ] || die "bin gs_driver_p3.elf sha mismatch: $_vl_db_sha != $EXPECTED_DRIVER_SHA"
+  [ "$_vl_rt_sha" = "$EXPECTED_DRIVER_SHA" ] || die "runtime gs_driver_p3.elf sha mismatch: $_vl_rt_sha != $EXPECTED_DRIVER_SHA"
 
   (cd "$GEN_DIR" && sha256sum -c SHA256SUMS >/dev/null) || die "live bootstrap/stages/SHA256SUMS check failed"
 }
 
 stage_s4_fixpoint() {
-  STAGE_DIR="$(mktemp -d /tmp/gs-cutover-s4-rs-hop256.XXXXXX)"
-  local gen1="$STAGE_DIR/gen1"
-  local gen2="$STAGE_DIR/gen2"
-  local gen3="$STAGE_DIR/gen3"
-  cp -a "$GEN_DIR" "$gen1"
+  STAGE_DIR=$(mktemp -d /tmp/gs-cutover-s4-rs-hop256.XXXXXX)
+  _st_gen1="$STAGE_DIR/gen1"
+  _st_gen2="$STAGE_DIR/gen2"
+  _st_gen3="$STAGE_DIR/gen3"
+  cp -a "$GEN_DIR" "$_st_gen1"
 
-  local -a s4_args=(
-    --ordinal -1
-    --regions 2
-    --scalars 0
-    --geo 2097152,1048576,0
-    --region-result
+  set -- \
+    --ordinal -1 \
+    --regions 2 \
+    --scalars 0 \
+    --geo 2097152,1048576,0 \
+    --region-result \
     --zero-owned
-  )
 
   echo "STAGE: building gen1 from live baseline..."
-  "$COMPILE_SH" "$S4_SRC" "$gen1/native-record-emitter-linux.elf" "${s4_args[@]}" --gen-dir "$GEN_DIR" >/dev/null
-  cp -a "$gen1" "$gen2"
+  "$COMPILE_SH" "$S4_SRC" "$_st_gen1/native-record-emitter-linux.elf" "$@" --gen-dir "$GEN_DIR" >/dev/null
+  cp -a "$_st_gen1" "$_st_gen2"
   echo "STAGE: building gen2 from gen1..."
-  "$COMPILE_SH" "$S4_SRC" "$gen2/native-record-emitter-linux.elf" "${s4_args[@]}" --gen-dir "$gen1" >/dev/null
-  cp -a "$gen2" "$gen3"
+  "$COMPILE_SH" "$S4_SRC" "$_st_gen2/native-record-emitter-linux.elf" "$@" --gen-dir "$_st_gen1" >/dev/null
+  cp -a "$_st_gen2" "$_st_gen3"
   echo "STAGE: building gen3 from gen2 (fixpoint check)..."
-  "$COMPILE_SH" "$S4_SRC" "$gen3/native-record-emitter-linux.elf" "${s4_args[@]}" --gen-dir "$gen2" >/dev/null
+  "$COMPILE_SH" "$S4_SRC" "$_st_gen3/native-record-emitter-linux.elf" "$@" --gen-dir "$_st_gen2" >/dev/null
 
-  local h1 h2 h3 sz2
-  h1="$(sha256_of "$gen1/native-record-emitter-linux.elf")"
-  h2="$(sha256_of "$gen2/native-record-emitter-linux.elf")"
-  h3="$(sha256_of "$gen3/native-record-emitter-linux.elf")"
-  sz2="$(file_bytes "$gen2/native-record-emitter-linux.elf")"
+  _st_h1=$(sha256_of "$_st_gen1/native-record-emitter-linux.elf")
+  _st_h2=$(sha256_of "$_st_gen2/native-record-emitter-linux.elf")
+  _st_h3=$(sha256_of "$_st_gen3/native-record-emitter-linux.elf")
+  _st_sz2=$(file_bytes "$_st_gen2/native-record-emitter-linux.elf")
 
-  echo "STAGE: gen1=$h1"
-  echo "STAGE: gen2=$h2 ($sz2 B)"
-  echo "STAGE: gen3=$h3"
+  echo "STAGE: gen1=$_st_h1"
+  echo "STAGE: gen2=$_st_h2 ($_st_sz2 B)"
+  echo "STAGE: gen3=$_st_h3"
 
-  [ "$h2" = "$h3" ] || die "S4 fixpoint mismatch: gen2=$h2 gen3=$h3"
-  [ "$h2" = "$EXPECTED_NEW_S4_SHA" ] || die "S4 gen2 sha mismatch: $h2 != $EXPECTED_NEW_S4_SHA"
-  [ "$sz2" = "$EXPECTED_NEW_S4_BYTES" ] || die "S4 gen2 size mismatch: $sz2 != $EXPECTED_NEW_S4_BYTES"
+  [ "$_st_h2" = "$_st_h3" ] || die "S4 fixpoint mismatch: gen2=$_st_h2 gen3=$_st_h3"
+  [ "$_st_h2" = "$EXPECTED_NEW_S4_SHA" ] || die "S4 gen2 sha mismatch: $_st_h2 != $EXPECTED_NEW_S4_SHA"
+  [ "$_st_sz2" = "$EXPECTED_NEW_S4_BYTES" ] || die "S4 gen2 size mismatch: $_st_sz2 != $EXPECTED_NEW_S4_BYTES"
 
   echo "STAGE: verifying --verify-stack --json on staged gen2..."
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$gen2" "$DRIVER_BIN" --verify-stack --json >/dev/null
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$_st_gen2" "$DRIVER_BIN" --verify-stack --json >/dev/null
   echo "STAGE: verifying --fixed-point --json on staged gen2..."
-  env -i PATH="" GS_SELFHOST_GEN_DIR="$gen2" "$DRIVER_BIN" --fixed-point --json >/dev/null
+  env -i PATH="" GS_SELFHOST_GEN_DIR="$_st_gen2" "$DRIVER_BIN" --fixed-point --json >/dev/null
 
-  update_sha256sums_file "$SHA_FILE" "$STAGE_DIR/new_SHA256SUMS" "native-record-emitter-linux.elf" "$h2"
+  update_sha256sums_file "$SHA_FILE" "$STAGE_DIR/new_SHA256SUMS" "native-record-emitter-linux.elf" "$_st_h2"
   cp -f "$TARGET_ELF" "$STAGE_DIR/rollback_s4.elf"
   cp -f "$SHA_FILE" "$STAGE_DIR/rollback_SHA256SUMS"
 }
 
 run_dry_run() {
   verify_live_invariants
-  local cur_sha
-  cur_sha="$(sha256_of "$TARGET_ELF")"
-  if [ "$cur_sha" != "$EXPECTED_BASE_S4_SHA" ] && [ "$cur_sha" != "$EXPECTED_NEW_S4_SHA" ]; then
-    die "unexpected live S4 sha256: $cur_sha (expected baseline $EXPECTED_BASE_S4_SHA or target $EXPECTED_NEW_S4_SHA)"
+  _dr_cur_sha=$(sha256_of "$TARGET_ELF")
+  if [ "$_dr_cur_sha" != "$EXPECTED_BASE_S4_SHA" ] && [ "$_dr_cur_sha" != "$EXPECTED_NEW_S4_SHA" ]; then
+    die "unexpected live S4 sha256: $_dr_cur_sha (expected baseline $EXPECTED_BASE_S4_SHA or target $EXPECTED_NEW_S4_SHA)"
   fi
   echo "DRY_RUN: live driver=$EXPECTED_DRIVER_SHA (unchanged)"
-  echo "DRY_RUN: live S4=$cur_sha"
+  echo "DRY_RUN: live S4=$_dr_cur_sha"
 
   stage_s4_fixpoint
 
@@ -183,13 +177,12 @@ run_apply() {
   [ "$CONFIRM_OWNER_WINDOW" -eq 1 ] || die "--apply requires explicit --confirm-owner-window flag"
   verify_live_invariants
 
-  local cur_sha
-  cur_sha="$(sha256_of "$TARGET_ELF")"
-  if [ "$cur_sha" = "$EXPECTED_NEW_S4_SHA" ]; then
-    echo "CUTOVER_APPLY=NOOP already_at_target=true s4_sha=$cur_sha"
+  _ap_cur_sha=$(sha256_of "$TARGET_ELF")
+  if [ "$_ap_cur_sha" = "$EXPECTED_NEW_S4_SHA" ]; then
+    echo "CUTOVER_APPLY=NOOP already_at_target=true s4_sha=$_ap_cur_sha"
     return 0
   fi
-  [ "$cur_sha" = "$EXPECTED_BASE_S4_SHA" ] || die "refusing apply from unexpected live S4 sha256: $cur_sha (expected $EXPECTED_BASE_S4_SHA)"
+  [ "$_ap_cur_sha" = "$EXPECTED_BASE_S4_SHA" ] || die "refusing apply from unexpected live S4 sha256: $_ap_cur_sha (expected $EXPECTED_BASE_S4_SHA)"
 
   stage_s4_fixpoint
 
@@ -199,52 +192,50 @@ run_apply() {
   atomic_replace "$STAGE_DIR/new_SHA256SUMS" "$SHA_FILE" 0644
 
   echo "APPLY: verifying post-swap SHA256SUMS and driver stack..."
-  local new_sha db_sha rt_sha
-  new_sha="$(sha256_of "$TARGET_ELF")"
-  db_sha="$(sha256_of "$DRIVER_BIN")"
-  rt_sha="$(sha256_of "$DRIVER_RT")"
-  [ "$new_sha" = "$EXPECTED_NEW_S4_SHA" ] || die "post-swap S4 sha mismatch: $new_sha"
-  [ "$db_sha" = "$EXPECTED_DRIVER_SHA" ] || die "driver bin unexpectedly changed: $db_sha"
-  [ "$rt_sha" = "$EXPECTED_DRIVER_SHA" ] || die "driver runtime unexpectedly changed: $rt_sha"
+  _ap_new_sha=$(sha256_of "$TARGET_ELF")
+  _ap_db_sha=$(sha256_of "$DRIVER_BIN")
+  _ap_rt_sha=$(sha256_of "$DRIVER_RT")
+  [ "$_ap_new_sha" = "$EXPECTED_NEW_S4_SHA" ] || die "post-swap S4 sha mismatch: $_ap_new_sha"
+  [ "$_ap_db_sha" = "$EXPECTED_DRIVER_SHA" ] || die "driver bin unexpectedly changed: $_ap_db_sha"
+  [ "$_ap_rt_sha" = "$EXPECTED_DRIVER_SHA" ] || die "driver runtime unexpectedly changed: $_ap_rt_sha"
   (cd "$GEN_DIR" && sha256sum -c SHA256SUMS >/dev/null) || die "post-swap SHA256SUMS verification failed"
 
   env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_BIN" --verify-stack --json >/dev/null || die "post-swap --verify-stack failed"
   env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_BIN" --fixed-point --json >/dev/null || die "post-swap --fixed-point failed"
 
   SWAPPED=0
-  echo "CUTOVER_APPLY=PASS driver_sha=$EXPECTED_DRIVER_SHA prev_s4_sha=$EXPECTED_BASE_S4_SHA active_s4_sha=$new_sha active_s4_bytes=$EXPECTED_NEW_S4_BYTES"
+  echo "CUTOVER_APPLY=PASS driver_sha=$EXPECTED_DRIVER_SHA prev_s4_sha=$EXPECTED_BASE_S4_SHA active_s4_sha=$_ap_new_sha active_s4_bytes=$EXPECTED_NEW_S4_BYTES"
 }
 
 run_rollback() {
   verify_live_invariants
-  STAGE_DIR="$(mktemp -d /tmp/gs-cutover-s4-rs-hop256-rb.XXXXXX)"
-  local rb_elf="$STAGE_DIR/baseline_s4.elf"
-  local rb_sha_file="$STAGE_DIR/baseline_SHA256SUMS"
+  STAGE_DIR=$(mktemp -d /tmp/gs-cutover-s4-rs-hop256-rb.XXXXXX)
+  _rb_elf="$STAGE_DIR/baseline_s4.elf"
+  _rb_sha_file="$STAGE_DIR/baseline_SHA256SUMS"
 
-  git -C "$REPO_ROOT" show "${FROM_REF}:bootstrap/stages/native-record-emitter-linux.elf" > "$rb_elf" \
+  git -C "$REPO_ROOT" show "$FROM_REF:bootstrap/stages/native-record-emitter-linux.elf" > "$_rb_elf" \
     || die "failed to read baseline S4 from git ref $FROM_REF"
-  local rb_sha
-  rb_sha="$(sha256_of "$rb_elf")"
-  [ "$rb_sha" = "$EXPECTED_BASE_S4_SHA" ] || die "git ref $FROM_REF S4 sha mismatch: $rb_sha != $EXPECTED_BASE_S4_SHA"
+  _rb_sha=$(sha256_of "$_rb_elf")
+  [ "$_rb_sha" = "$EXPECTED_BASE_S4_SHA" ] || die "git ref $FROM_REF S4 sha mismatch: $_rb_sha != $EXPECTED_BASE_S4_SHA"
 
   cp -f "$TARGET_ELF" "$STAGE_DIR/rollback_s4.elf"
   cp -f "$SHA_FILE" "$STAGE_DIR/rollback_SHA256SUMS"
-  update_sha256sums_file "$SHA_FILE" "$rb_sha_file" "native-record-emitter-linux.elf" "$rb_sha"
+  update_sha256sums_file "$SHA_FILE" "$_rb_sha_file" "native-record-emitter-linux.elf" "$_rb_sha"
 
-  echo "ROLLBACK: atomically restoring baseline S4 ($rb_sha) from $FROM_REF..."
+  echo "ROLLBACK: atomically restoring baseline S4 ($_rb_sha) from $FROM_REF..."
   SWAPPED=1
-  atomic_replace "$rb_elf" "$TARGET_ELF" 0755
-  atomic_replace "$rb_sha_file" "$SHA_FILE" 0644
+  atomic_replace "$_rb_elf" "$TARGET_ELF" 0755
+  atomic_replace "$_rb_sha_file" "$SHA_FILE" 0644
 
   (cd "$GEN_DIR" && sha256sum -c SHA256SUMS >/dev/null) || die "post-rollback SHA256SUMS verification failed"
   env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_BIN" --verify-stack --json >/dev/null || die "post-rollback --verify-stack failed"
-  local fp_status="skipped_source_ahead"
+  _rb_fp_status="skipped_source_ahead"
   if env -i PATH="" GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_BIN" --fixed-point --json >/dev/null 2>&1; then
-    fp_status="pass"
+    _rb_fp_status="pass"
   fi
 
   SWAPPED=0
-  echo "CUTOVER_ROLLBACK=PASS restored_s4_sha=$rb_sha from_ref=$FROM_REF driver_sha=$EXPECTED_DRIVER_SHA fixed_point=$fp_status"
+  echo "CUTOVER_ROLLBACK=PASS restored_s4_sha=$_rb_sha from_ref=$FROM_REF driver_sha=$EXPECTED_DRIVER_SHA fixed_point=$_rb_fp_status"
 }
 
 while [ $# -gt 0 ]; do
