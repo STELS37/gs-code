@@ -27,22 +27,14 @@
 //   113 = overlapping or non-monotonic segment offset
 //   201 = unknown op
 
-fn std_target_layout_is_valid(target_id: int) -> int =
-  ((target_id >= 1) && (target_id <= 3)) ? 1 : 0;
-
 fn std_target_layout_is_elf64(target_id: int) -> int =
   ((target_id == 1) || (target_id == 2)) ? 1 : 0;
-
-fn std_target_layout_page_size(target_id: int) -> int =
-  (target_id == 1) ? 4096 :
-  (target_id == 2) ? 4096 :
-  (target_id == 3) ? 65536 : 0;
 
 fn std_target_layout_elf_default_vaddr(target_id: int) -> int =
   (std_target_layout_is_elf64(target_id) == 1) ? 4194304 : 0;
 
 fn std_target_layout_header_end(target_id: int, phnum: int) -> int =
-  (std_target_layout_is_valid(target_id) == 0) ? -1 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? -1 :
   (target_id == 3) ? ((phnum == 0) ? 8 : -1) :
   ((phnum < 0) || (phnum > 64)) ? -1 : (64 + phnum * 56);
 
@@ -153,7 +145,7 @@ fn std_target_layout_div_128(x: int) -> int =
   q10 + q9 + q8 + q7 + q6 + q5 + q4 + q3 + q2 + q1 + q0;
 
 fn std_target_layout_elf_validate_phdr(target_id: int, p_type: int, p_flags: int, p_offset: int, p_vaddr: int, p_align: int) -> int =
-  (std_target_layout_is_valid(target_id) == 0) ? 101 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (std_target_layout_is_elf64(target_id) == 0) ? 107 :
   (p_type != 1) ? 112 :
   ((p_flags < 1) || (p_flags > 7)) ? 106 :
@@ -227,8 +219,8 @@ fn std_target_layout_wasm_module_size(type_len: int, func_len: int, export_len: 
 
 // Full chain round-trip validator: target_abi.gs -> target_header.gs -> target_layout.gs.
 fn std_target_layout_check_chain(target_id: int, abi_page: int, hdr_ehsize: int, hdr_phent: int, hdr_shent: int) -> int =
-  (std_target_layout_is_valid(target_id) == 0) ? 101 :
-  (abi_page != std_target_layout_page_size(target_id)) ? 111 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
+  (abi_page != ((target_id) == 1 ? 4096 : ((target_id) == 2 ? 4096 : ((target_id) == 3 ? 65536 : 0)))) ? 111 :
   (std_target_layout_is_elf64(target_id) == 1) ?
     (((hdr_ehsize == 64) && (hdr_phent == 56) && (hdr_shent == 64)) ? 0 : 111) :
     (((hdr_ehsize == 8) && (hdr_phent == 0) && (hdr_shent == 0)) ? 0 : 111);
@@ -253,11 +245,11 @@ fn std_target_layout_check_chain(target_id: int, abi_page: int, hdr_ehsize: int,
 //   op=16: mod_align(val, align)
 fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0)  ? std_target_layout_check_chain(a, b, c, d, e) :
-  (op == 1)  ? std_target_layout_page_size(a) :
+  (op == 1)  ? ((a) == 1 ? 4096 : ((a) == 2 ? 4096 : ((a) == 3 ? 65536 : 0))) :
   (op == 2)  ? std_target_layout_header_end(a, b) :
   (op == 3)  ? std_target_layout_align_up(a, b) :
   (op == 4)  ? std_target_layout_elf_default_vaddr(a) :
-  (op == 5)  ? std_target_layout_elf_validate_phdr(a, b, c, d, e, std_target_layout_page_size(a)) :
+  (op == 5)  ? std_target_layout_elf_validate_phdr(a, b, c, d, e, ((a) == 1 ? 4096 : ((a) == 2 ? 4096 : ((a) == 3 ? 65536 : 0)))) :
   (op == 6)  ? std_target_layout_elf_validate_phdr(a, 1, b, c, d, e) :
   (op == 7)  ? std_target_layout_elf_validate_sizes(a, b, c, d) :
   (op == 8)  ? std_target_layout_elf_check_no_overlap(a, b, c, d) :

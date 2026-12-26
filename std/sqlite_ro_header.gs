@@ -3,10 +3,6 @@ import std/sqlite-ro
 // std/sqlite_ro_header.gs — SQLite3 100-byte Read-Only Header Validator Contract (Pure-GS)
 // Validates magic "SQLite format 3\0", page size (512..65536 pow2), format 1|2, encoding 1|2|3.
 
-fn sqhdr_size_bytes() -> int = 100;
-fn sqhdr_ok() -> int = 0;
-fn sqhdr_err_magic() -> int = -1;
-fn sqhdr_err_format() -> int = -3;
 fn sqhdr_page_size_ok(ps: int) -> int =
   ps == 512 || ps == 1024 || ps == 2048 || ps == 4096 ||
   ps == 8192 || ps == 16384 || ps == 32768 || ps == 65536 ? 1 : 0;

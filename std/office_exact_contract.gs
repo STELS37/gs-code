@@ -42,20 +42,18 @@
 //   506 = ERR_RECEIPT_MISMATCH
 //   901 = ERR_UNKNOWN_OP
 
-fn oec_mask31() -> int = 2147483647;
-fn oec_fnv_prime() -> int = 16777619;
 fn oec_domain_row() -> int = 1329939282;   // domain salt for Office row identity
 fn oec_domain_chain() -> int = 1329939267; // domain salt for ordered row chain
 fn oec_max_amount() -> int = 999999999999; // 1e12 minor units safe ceiling
 
 fn oec_mix(acc: int, val: int) -> int =
-  ((acc ^ val) * oec_fnv_prime()) & oec_mask31();
+  ((acc ^ val) * 16777619) & 2147483647;
 
 fn oec_add_mod31(a: int, b: int) -> int =
-  let sa = a & oec_mask31() in
-  let sb = b & oec_mask31() in
+  let sa = a & 2147483647 in
+  let sb = b & 2147483647 in
   let s = sa + sb in
-  (s >= oec_mask31()) ? (s - oec_mask31()) : s;
+  (s >= 2147483647) ? (s - 2147483647) : s;
 
 // ---- 1. Exact Row Membership & Source Identity ----
 
@@ -76,7 +74,7 @@ fn oec_multiset_add(acc_tag: int, row_tag: int) -> int =
 // Order-sensitive chained accumulator (non-commutative; detects silent row swaps).
 fn oec_chain_step(prev_chain: int, row_tag: int) -> int =
   let base = (prev_chain == 0) ? oec_domain_chain() : prev_chain in
-  let h = (((base * oec_fnv_prime()) & oec_mask31()) ^ row_tag) & oec_mask31() in
+  let h = (((base * 16777619) & 2147483647) ^ row_tag) & 2147483647 in
   (h == 0) ? 1 : h;
 
 // Fail-closed membership & source-identity verifier.

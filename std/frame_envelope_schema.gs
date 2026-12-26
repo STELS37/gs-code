@@ -4,11 +4,6 @@ import std/frame-envelope
 // region offsets, and cross-binding conformance contracts for HTTP/JSON, Unix sock, C FFI, and WASM.
 
 // Region geometry (i32 word counts) for --regions 4 --scalars 0 --geo 64,16,64,16,0,0,0,0
-fn fschema_region_count() -> int = 4;
-fn fschema_resp_cap() -> int = 64;
-fn fschema_hdr_cap() -> int = 16;
-fn fschema_req_cap() -> int = 64;
-fn fschema_auth_cap() -> int = 16;
 
 // Header field indices inside region r1 (hdr)
 // Auth field indices inside region r3 (auth)
@@ -18,10 +13,10 @@ fn fschema_cap_all() -> int = 31;
 
 // Validate caller-supplied region capacities against canonical GSE4 geometry
 fn fschema_geo_ok(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int) -> int =
-  resp_cap >= fschema_resp_cap() &&
-  hdr_cap >= fschema_hdr_cap() &&
-  req_cap >= fschema_req_cap() &&
-  auth_cap >= fschema_auth_cap() ? 1 : 0;
+  resp_cap >= 64 &&
+  hdr_cap >= 16 &&
+  req_cap >= 64 &&
+  auth_cap >= 16 ? 1 : 0;
 
 // Validate capability mask fits within declared canonical capability bits
 fn fschema_cap_mask_ok(mask: int) -> int =
@@ -29,7 +24,7 @@ fn fschema_cap_mask_ok(mask: int) -> int =
 
 // Total wire bytes for a GSE4 frame with req_len payload words and auth_len auth words
 fn fschema_wire_bytes(req_len: int, auth_len: int) -> int =
-  req_len < 0 || req_len > fschema_req_cap() ||
-  auth_len < 5 || auth_len > fschema_auth_cap()
+  req_len < 0 || req_len > 64 ||
+  auth_len < 5 || auth_len > 16
     ? -1
     : (8 + req_len + auth_len) * 4;

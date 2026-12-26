@@ -22,9 +22,6 @@
 //   111 = ABI round-trip mismatch vs std/target_abi.gs
 //   201 = unknown op
 
-fn std_target_header_is_valid(target_id: int) -> int =
-  ((target_id >= 1) && (target_id <= 3)) ? 1 : 0;
-
 fn std_target_header_format_id(target_id: int) -> int =
   (target_id == 1) ? 1 :
   (target_id == 2) ? 1 :
@@ -43,24 +40,9 @@ fn std_target_header_ei_class(target_id: int) -> int =
   (target_id == 2) ? 2 :
   (target_id == 3) ? 1 : 0;
 
-fn std_target_header_endianness(target_id: int) -> int =
-  (target_id == 1) ? 1 :
-  (target_id == 2) ? 1 :
-  (target_id == 3) ? 1 : 0;
-
-fn std_target_header_version(target_id: int) -> int =
-  (target_id == 1) ? 1 :
-  (target_id == 2) ? 1 :
-  (target_id == 3) ? 1 : 0;
-
 fn std_target_header_e_type(target_id: int) -> int =
   (target_id == 1) ? 2 :
   (target_id == 2) ? 2 :
-  (target_id == 3) ? 0 : -1;
-
-fn std_target_header_e_machine(target_id: int) -> int =
-  (target_id == 1) ? 62 :
-  (target_id == 2) ? 183 :
   (target_id == 3) ? 0 : -1;
 
 fn std_target_header_size(target_id: int) -> int =
@@ -82,15 +64,15 @@ fn std_target_header_check_zero_libc(interp: int, dyn_sec: int, needed: int) -> 
   ((interp == 0) && (dyn_sec == 0) && (needed == 0)) ? 0 : 109;
 
 fn std_target_header_validate_core(target_id: int, magic_u32: int, class_id: int, endian: int, ver: int, e_machine: int) -> int =
-  (std_target_header_is_valid(target_id) == 0) ? 101 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (magic_u32 != std_target_header_magic_u32(target_id)) ? 102 :
   (class_id != std_target_header_ei_class(target_id)) ? 103 :
-  (endian != std_target_header_endianness(target_id)) ? 104 :
-  (ver != std_target_header_version(target_id)) ? 105 :
-  (e_machine != std_target_header_e_machine(target_id)) ? 106 : 0;
+  (endian != (((target_id) == 1) || ((target_id) == 2) || ((target_id) == 3) ? 1 : 0)) ? 104 :
+  (ver != (((target_id) == 1) || ((target_id) == 2) || ((target_id) == 3) ? 1 : 0)) ? 105 :
+  (e_machine != ((target_id) == 1 ? 62 : ((target_id) == 2 ? 183 : ((target_id) == 3 ? 0 : -1)))) ? 106 : 0;
 
 fn std_target_header_validate_layout(target_id: int, e_type: int, ehsize: int, phent: int, shent: int) -> int =
-  (std_target_header_is_valid(target_id) == 0) ? 101 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (e_type != std_target_header_e_type(target_id)) ? 110 :
   (ehsize != std_target_header_size(target_id)) ? 107 :
   (phent != std_target_header_phentsize(target_id)) ? 108 :
@@ -120,13 +102,13 @@ fn std_target_header_validate_full(target_id: int, magic_u32: int, e_machine: in
 //   field_idx: 0=magic, 1=class, 2=endian, 3=version, 4=e_type, 5=e_machine,
 //              6=ehsize, 7=phentsize, 8=shentsize, 9=page_size, 10=align, 11=ptr_bits, 12=conv
 fn std_target_header_emit_field(target_id: int, field_idx: int) -> int =
-  (std_target_header_is_valid(target_id) == 0) ? -1 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? -1 :
   (field_idx == 0) ? std_target_header_magic_u32(target_id) :
   (field_idx == 1) ? std_target_header_ei_class(target_id) :
-  (field_idx == 2) ? std_target_header_endianness(target_id) :
-  (field_idx == 3) ? std_target_header_version(target_id) :
+  (field_idx == 2) ? (((target_id) == 1) || ((target_id) == 2) || ((target_id) == 3) ? 1 : 0) :
+  (field_idx == 3) ? (((target_id) == 1) || ((target_id) == 2) || ((target_id) == 3) ? 1 : 0) :
   (field_idx == 4) ? std_target_header_e_type(target_id) :
-  (field_idx == 5) ? std_target_header_e_machine(target_id) :
+  (field_idx == 5) ? ((target_id) == 1 ? 62 : ((target_id) == 2 ? 183 : ((target_id) == 3 ? 0 : -1))) :
   (field_idx == 6) ? std_target_header_size(target_id) :
   (field_idx == 7) ? std_target_header_phentsize(target_id) :
   (field_idx == 8) ? std_target_header_shentsize(target_id) :
@@ -136,7 +118,7 @@ fn std_target_header_emit_field(target_id: int, field_idx: int) -> int =
   (field_idx == 12) ? target_id : -1;
 
 fn std_target_header_check_abi_pair(target_id: int, ptr_bits: int, endian: int, conv: int, align_bytes: int, page_size: int) -> int =
-  (std_target_header_is_valid(target_id) == 0) ? 101 :
+  ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (ptr_bits != std_target_header_emit_field(target_id, 11)) ? 111 :
   (endian != std_target_header_emit_field(target_id, 2)) ? 111 :
   (conv != std_target_header_emit_field(target_id, 12)) ? 111 :
@@ -161,19 +143,19 @@ fn std_target_header_check_abi_pair(target_id: int, ptr_bits: int, endian: int, 
 //   op=14: emit_field(target_id, field_idx)
 //   op=15: check_abi_pair(target_id, ptr_bits, endian, conv, align_bytes, page_size)
 fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  (op == 0) ? std_target_header_validate_core(a, b, c, d, e, std_target_header_e_machine(a)) :
+  (op == 0) ? std_target_header_validate_core(a, b, c, d, e, ((a) == 1 ? 62 : ((a) == 2 ? 183 : ((a) == 3 ? 0 : -1)))) :
   (op == 1) ? std_target_header_format_id(a) :
   (op == 2) ? std_target_header_magic_u32(a) :
   (op == 3) ? std_target_header_ei_class(a) :
-  (op == 4) ? std_target_header_endianness(a) :
-  (op == 5) ? std_target_header_version(a) :
+  (op == 4) ? (((a) == 1) || ((a) == 2) || ((a) == 3) ? 1 : 0) :
+  (op == 5) ? (((a) == 1) || ((a) == 2) || ((a) == 3) ? 1 : 0) :
   (op == 6) ? std_target_header_e_type(a) :
-  (op == 7) ? std_target_header_e_machine(a) :
+  (op == 7) ? ((a) == 1 ? 62 : ((a) == 2 ? 183 : ((a) == 3 ? 0 : -1))) :
   (op == 8) ? std_target_header_size(a) :
   (op == 9) ? std_target_header_phentsize(a) :
   (op == 10) ? std_target_header_shentsize(a) :
   (op == 11) ? std_target_header_check_zero_libc(a, b, c) :
   (op == 12) ? std_target_header_validate_layout(a, b, c, d, e) :
-  (op == 13) ? std_target_header_validate_full(a, b, std_target_header_e_machine(a), c, d, e) :
+  (op == 13) ? std_target_header_validate_full(a, b, ((a) == 1 ? 62 : ((a) == 2 ? 183 : ((a) == 3 ? 0 : -1))), c, d, e) :
   (op == 14) ? std_target_header_emit_field(a, b) :
   (op == 15) ? std_target_header_check_abi_pair(a, b, c, d, e, std_target_header_emit_field(a, 9)) : 201;

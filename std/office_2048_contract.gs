@@ -5,17 +5,7 @@
 // batch integrity gate (sum, currency, row membership, source identity),
 // and atomic history preservation gate.
 
-fn o2048_schema_version() -> int = 1;
-fn o2048_expected_rows() -> int = 2048;
 
-fn o2048_err_ok() -> int = 0;
-fn o2048_err_currency() -> int = 2;
-fn o2048_err_row_sum() -> int = 3;
-fn o2048_err_row_membership() -> int = 4;
-fn o2048_err_source_id() -> int = 5;
-fn o2048_err_policy_version() -> int = 6;
-fn o2048_err_export_hash() -> int = 7;
-fn o2048_err_history_tamper() -> int = 8;
 
 fn o2048_currency_valid(curr_code:int) -> int =
   (curr_code == 643 || curr_code == 840 || curr_code == 978 || curr_code == 156) ? 1 : 0;
@@ -47,19 +37,19 @@ fn o2048_row_digest(row_id:int, amount_minor:int, curr_code:int, reject_cat:int,
   h2 & 2147483647;
 
 fn o2048_check_batch_integrity(sum_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, curr_ok:int) -> int =
-  curr_ok != 1 ? o2048_err_currency() :
-  (sum_ok != 1 ? o2048_err_row_sum() :
-  (member_fp != ref_fp ? o2048_err_row_membership() :
-  (src_fp != ref_src_fp ? o2048_err_source_id() : o2048_err_ok())));
+  curr_ok != 1 ? 2 :
+  (sum_ok != 1 ? 3 :
+  (member_fp != ref_fp ? 4 :
+  (src_fp != ref_src_fp ? 5 : 0)));
 
 fn o2048_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
-  (old_ver < 1 || new_ver <= old_ver) ? o2048_err_policy_version() :
-  (atomic_ok != 1 ? o2048_err_export_hash() :
-  ((old_hash != reread_hash || receipt_linked != 1) ? o2048_err_history_tamper() : o2048_err_ok()));
+  (old_ver < 1 || new_ver <= old_ver) ? 6 :
+  (atomic_ok != 1 ? 7 :
+  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
 
 fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
-  op == 0 ? o2048_schema_version() :
-  (op == 1 ? o2048_expected_rows() :
+  op == 0 ? 1 :
+  (op == 1 ? 2048 :
   (op == 2 ? o2048_currency_valid(a) :
   (op == 3 ? o2048_source_valid(a) :
   (op == 4 ? o2048_calc_tax_minor(a, b) :
