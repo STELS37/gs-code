@@ -2126,6 +2126,133 @@ fn c228(s:ints) -> ints =
   c228_done(http1_parse(p4(s5, 7760, 13, 10, 0, 0), 7700, 62));
 
 // ---------------------------------------------------------------------------
+// MP-KV10: Chunked Transfer, Multi-Segment WAL Rollover & Replay Isolation (229..248)
+// Scratch: s[7500..7899]
+// ---------------------------------------------------------------------------
+
+// Group A: Chunked Transfer-Encoding Boundary & Fail-Closed Rejections (229..235)
+// 229: Valid empty chunked body "0\r\n\r\n" (5B) -> err=0
+fn c229(s:ints) -> ints =
+  let s1 = p4(s, 7500, 48, 13, 10, 13) in
+  chk_rc(chk_chunk_body(he_wr(s1, 7504, 10), 7500, 5), 229, 0);
+
+// 230: Valid 2-chunk body "3\r\nabc\r\n1\r\nz\r\n0\r\n\r\n" (19B) -> err=0
+fn c230(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 51, 13, 10, 97), 7504, 98, 99, 13, 10), 7508, 49, 13, 10, 122) in
+  let s2 = p4(p4(s1, 7512, 13, 10, 48, 13), 7516, 10, 13, 10, 0) in
+  chk_rc(chk_chunk_body(s2, 7500, 19), 230, 0);
+
+// 231: Malformed hex size "Z\r\nabc\r\n0\r\n\r\n" (13B) -> err=-3
+fn c231(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 90, 13, 10, 97), 7504, 98, 99, 13, 10), 7508, 48, 13, 10, 13) in
+  chk_rc(chk_chunk_body(he_wr(s1, 7512, 10), 7500, 13), 231, -3);
+
+// 232: Missing LF after size "3\rXabc\r\n0\r\n\r\n" (13B) -> err=-3
+fn c232(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 51, 13, 88, 97), 7504, 98, 99, 13, 10), 7508, 48, 13, 10, 13) in
+  chk_rc(chk_chunk_body(he_wr(s1, 7512, 10), 7500, 13), 232, -3);
+
+// 233: Missing CRLF after chunk payload "3\r\nabcXX0\r\n\r\n" (13B) -> err=-4
+fn c233(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 51, 13, 10, 97), 7504, 98, 99, 88, 88), 7508, 48, 13, 10, 13) in
+  chk_rc(chk_chunk_body(he_wr(s1, 7512, 10), 7500, 13), 233, -4);
+
+// 234: Oversized hex chunk size "10000000\r\n" (10B, >16777215) -> err=-3
+fn c234(s:ints) -> ints =
+  let s1 = p4(p4(s, 7500, 49, 48, 48, 48), 7504, 48, 48, 48, 48) in
+  chk_rc(chk_chunk_body(he_wr(he_wr(s1, 7508, 13), 7509, 10), 7500, 10), 234, -3);
+
+// 235: Truncated terminator "0\r\n" (3B, missing final CRLF) -> err=-5
+fn c235(s:ints) -> ints =
+  let s1 = he_wr(he_wr(he_wr(s, 7500, 48), 7501, 13), 7502, 10) in
+  chk_rc(chk_chunk_body(s1, 7500, 3), 235, -5);
+
+// Group B: Multi-Segment WAL Rollover & Checkpoint Truncation Safety (236..242)
+// Seg 1 at s[7600..], metadata at 7580..7583 (p1, p2, tot1, tot2)
+fn c236(s:ints) -> ints =
+  let s0 = p4(s, 7590, 107, 49, 118, 49) in
+  let s1 = wal_append_record(s0, 7600, 96, 1, 1, 1, 7590, 2, 7592, 2) in
+  let p1 = 7600 + he_rd(s1, 1133) in
+  let s2 = wal_append_record(he_wr(s1, 7580, p1), p1, 96 - (p1 - 7600), 1, 1, 2, 7590, 2, 7592, 2) in
+  let p2 = p1 + he_rd(s2, 1133) in
+  let s3 = wal_append_record(he_wr(s2, 7581, p2), p2, 96 - (p2 - 7600), 3, 1, 3, 0, 0, 0, 0) in
+  let tot1 = (p2 + he_rd(s3, 1133)) - 7600 in
+  wal_chk_scan(wal_recover_scan(he_wr(s3, 7582, tot1), 7600, tot1, 8), 236, 1, 0, 3, tot1, 0);
+
+// 237: Seg 2 (post-rollover) at s[7700..]: append 2 uncheckpointed tail PUTs (ep=2, seq=4..5)
+fn c237(s:ints) -> ints =
+  let s1 = wal_append_record(s, 7700, 96, 1, 2, 4, 7590, 2, 7592, 2) in
+  let q1 = 7700 + he_rd(s1, 1133) in
+  let s2 = wal_append_record(he_wr(s1, 7584, q1), q1, 96 - (q1 - 7700), 1, 2, 5, 7590, 2, 7592, 2) in
+  let tot2 = (q1 + he_rd(s2, 1133)) - 7700 in
+  wal_chk_scan(wal_recover_scan(he_wr(s2, 7583, tot2), 7700, tot2, 8), 237, 1, 0, 2, tot2, 0);
+
+// 238: After dropping seg 1 post-checkpoint, seg 2 uncheckpointed tail (seq=4,5) survives
+fn c238(s:ints) -> ints =
+  let tot2 = he_rd(s, 7583) in
+  wal_chk_scan(wal_recover_scan(s, 7700, tot2, 8), 238, 1, 0, 2, tot2, 0);
+
+// 239: Corrupt last byte of seg 1 checkpoint record -> fail-closed (ok=0, err=-5, cnt=2)
+fn c239_done(a:ints, off:int, old_b:int) -> ints =
+  he_wr(wal_chk_scan(a, 239, 0, -5, 2, he_rd(a, 7581) - 7600, 0), off, old_b);
+fn c239(s:ints) -> ints =
+  let off = 7600 + he_rd(s, 7582) - 1 in
+  let old_b = he_rb(s, off) in
+  c239_done(wal_recover_scan(he_wr(s, off, old_b ^ 1), 7600, he_rd(s, 7582), 8), off, old_b);
+
+// 240: Seg 2 with 4B torn tail on record 5 -> clean torn stop keeps record 4 (err=-7, cnt=1, torn=1)
+fn c240(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 7700, he_rd(s, 7583) - 4, 8), 240, 1, -7, 1, he_rd(s, 7584) - 7700, 1);
+
+// 241: Rollover idempotent PUT req_id=4001 (seg1) & req_id=4002 (seg2) -> wal=2, dupc=0
+fn c241(s:ints) -> ints =
+  let s0 = kv_idemp_set_kv(kv_idemp_init(s, 200), 7590, 2, 7592, 2) in
+  let s1 = kv_idemp_put(s0, 7600, 4001, 1, 12) in
+  v7_idemp_chk(kv_idemp_put(s1, 7600, 4002, 2, 12), 241, 4002, 2, 0, 12);
+
+// 242: Replay req_id=4001 + req_id=4002 post-rollover -> wal=2, dupc=2 (zero duplicate replay)
+fn c242(s:ints) -> ints =
+  let s1 = kv_idemp_put(s, 7600, 4001, 1, 12) in
+  v7_idemp_chk(kv_idemp_put(s1, 7600, 4002, 2, 12), 242, 4002, 2, 2, 12);
+
+// Group C: Cross-Namespace / Dual-Consumer KV Key-Prefix Isolation (243..248)
+// 243: Store Namespace A (rev=20, "A:k=100\0") in slot 0 & Namespace B (rev=21, "B:k=250\0") in slot 1
+fn c243(s:ints) -> ints =
+  let s0 = p4(p4(s, 7800, 65, 58, 107, 61), 7804, 100, 0, 0, 0) in
+  let s1 = p4(p4(s0, 7810, 66, 58, 107, 61), 7814, 250, 0, 0, 0) in
+  let s2 = kv_snap_store_slot(kv_snap_store_slot(kv_snap_init(s1), 0, 20, 7800, 8), 1, 21, 7810, 8) in
+  v6_snap_done(kv_snap_set_active(s2, 20), 243, 20, 0, 0);
+
+// 244: Overwrite Namespace A (slot 0 -> "A:k=199\0") -> Namespace B (slot 1) remains "B:k=250\0"
+fn c244_done(a:ints) -> ints =
+  rec(a, 244, (he_rb(a, 7830) == 66 && he_rb(a, 7834) == 250) ? 1 : 0);
+fn c244(s:ints) -> ints =
+  let s0 = p4(p4(s, 7820, 65, 58, 107, 61), 7824, 199, 0, 0, 0) in
+  c244_done(kv_snap_read(kv_snap_store_slot(s0, 0, 20, 7820, 8), 21, 7830));
+
+// 245: Pin Namespace A (rev=20) while switching active to Namespace B (rev=21)
+fn c245(s:ints) -> ints =
+  v6_snap_done(kv_snap_set_active(kv_snap_pin(s, 20), 21), 245, 21, 1, 0);
+
+// 246: Read pinned A (rev=20) and active B (rev=21) -> exact isolation ('A'/199 vs 'B'/250)
+fn c246_done(a:ints) -> ints =
+  rec(a, 246, (he_rb(a, 7840) == 65 && he_rb(a, 7844) == 199 &&
+               he_rb(a, 7850) == 66 && he_rb(a, 7854) == 250) ? 1 : 0);
+fn c246(s:ints) -> ints =
+  c246_done(kv_snap_read_active(kv_snap_read(s, 20, 7840), 7850));
+
+// 247: Distinct key-prefix CRC-32C isolation ("A:hp" != "B:hp")
+fn c247_done(a:ints) -> ints =
+  rec(a, 247, (he_rd(a, 7870) != he_rd(a, 7872) || he_rd(a, 7871) != he_rd(a, 7873)) ? 1 : 0);
+fn c247(s:ints) -> ints =
+  let s0 = p4(p4(s, 7860, 65, 58, 104, 112), 7864, 66, 58, 104, 112) in
+  c247_done(wal_crc32c(wal_crc32c(s0, 7860, 4, 7870, 7871), 7864, 4, 7872, 7873));
+
+// 248: Unpin Namespace A (rev=20) -> zero-orphan final state (active=21, pin0=0, pin1=0)
+fn c248(s:ints) -> ints =
+  v6_snap_done(kv_snap_unpin(s, 20), 248, 21, 0, 0);
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -2164,19 +2291,22 @@ fn run_v8_c(s:ints) -> ints  = c208(c207(c206(c205(c204(c203(s))))));
 fn run_v9_a(s:ints) -> ints  = c215(c214(c213(c212(c211(c210(c209(s)))))));
 fn run_v9_b(s:ints) -> ints  = c222(c221(c220(c219(c218(c217(c216(s)))))));
 fn run_v9_c(s:ints) -> ints  = c228(c227(c226(c225(c224(c223(s))))));
+fn run_v10_a(s:ints) -> ints = c235(c234(c233(c232(c231(c230(c229(s)))))));
+fn run_v10_b(s:ints) -> ints = c242(c241(c240(c239(c238(c237(c236(s)))))));
+fn run_v10_c(s:ints) -> ints = c248(c247(c246(c245(c244(c243(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 196, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 216, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 196 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 216 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 228 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 248 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 228), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 248), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 240) in
+  let s0 = he_zero_range(s, 7936, 256) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -2189,4 +2319,5 @@ fn main(s:ints) -> ints =
   let s10 = run_v7_d(run_v7_c(run_v7_b(run_v7_a(s9)))) in
   let s11 = run_v8_c(run_v8_b(run_v8_a(s10))) in
   let s12 = run_v9_c(run_v9_b(run_v9_a(s11))) in
-  finish(s12);
+  let s13 = run_v10_c(run_v10_b(run_v10_a(s12))) in
+  finish(s13);
