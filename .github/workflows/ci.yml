@@ -5649,6 +5649,40 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-listener-hcl-hdr-pure-gs/vault_listener_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-listener-hcl-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify alb-ingress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/alb-ingress-yaml-cfg-hdr-pure-gs/alb_ingress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: alb-ingress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify beartype-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/beartype-toml-hdr-pure-gs/beartype_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: beartype-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify consul-connect-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/consul-connect-hcl-hdr-pure-gs/consul_connect_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: consul-connect-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-avahi-daemon-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-avahi-daemon-etc-hdr-pure-gs/default_avahi_daemon_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-avahi-daemon-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify express-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/express-yaml-cfg-hdr-pure-gs/express_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: express-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify hudi-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/hudi-json-cfg-hdr-pure-gs/hudi_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: hudi-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify openobserve-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/openobserve-exporter-yaml-cfg-hdr-pure-gs/openobserve_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: openobserve-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify openospfd-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/openospfd-conf-hdr-pure-gs/openospfd_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: openospfd-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-wmi-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-wmi-conf-hdr-pure-gs/splunk_wmi_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-wmi-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-cls-u32-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-cls-u32-hdr-pure-gs/systemd_networkd_cls_u32_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-cls-u32-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify upstart-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/upstart-conf-hdr-pure-gs/upstart_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: upstart-conf-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
