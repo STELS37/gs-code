@@ -305,3 +305,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `306,874` B, SHA-256 `02448183753965cd1314b5ba1ee0b41f18e1c8745dc5b12f8238fb3c959308f4`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4373`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.402s`), `RUN1_RC=0` (`0.509s`), 2-run stdout SHA-256 parity `cfa86d7658500a1c94b464386ef4fdecc5fe35198c3f22bec7bc71090443ed1c`.
 - **Region Result ABI (`s[7936..8075]`)**: `ok=1`, `passed=128/128`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `magic=0x54313349` (`"T13I"`).
+
+## Phase 2.5i — Sequence/Nonce Exhaustion, Post-Handshake Auth & `edge-proxy` ALPN / Downgrade Sentinel
+
+`tls13_core_p25i_gate.gs` extends `tls13_core_p25h_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **148/148** checks:
+
+- **Checks 1–128 (`g1`–`g7`)**: Full Phase 2.5h suite (0-RTT `early_data`, dual-epoch `KeyUpdate` + negatives/zeroization, ticket rotation + binder, HRR `message_hash` + X.509 validity, fragment reassembly, PSK binder adversarial matrix, `edge-proxy` session table wraparound & alert-storm throttling).
+- **Checks 129–135 (`g8a` — Per-Record Sequence/Nonce Exhaustion Guard)**: Normal record allowance (`0..soft_lim-1`), auto-`KeyUpdate` trigger at `soft_lim`..`hard_lim-1`, fail-closed rejection past `hard_lim` without key rotation, post-rotation resumption (`rotated=1`), negative sequence rejection, and live `hmac_to` traffic-key divergence across epoch bumps.
+- **Checks 136–142 (`g8b` — Post-Handshake Authentication, RFC 8446 §4.6.2)**: `CertificateRequest` context match/mismatch, empty `Certificate` rejection when required vs acceptance when optional, live HMAC-backed context 1-bit flip rejection, live `CertificateVerify` signature 1-bit tamper rejection, and rejection when `cert_len==0` even with `sig_ok==1`.
+- **Checks 143–148 (`g8c` — `edge-proxy` ALPN Negotiation & RFC 8446 §4.1.3 Downgrade Sentinel)**: `h2` (`1 -> 200`), `http/1.1` (`2 -> 200`), dual offer `h2+http/1.1` preferring `h2`, none/unknown -> alert `120` (`no_application_protocol`) -> HTTP `421`, TLS 1.2 (`DOWNGRD\x01`) and TLS 1.1 (`DOWNGRD\x00`) downgrade sentinels rejected (`421`), clean TLS 1.3 `ServerHello.random[24..31]` accepted (`200`).
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25i_gate.gs \
+  .gs-cache/cas/tls13_core_p25i_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `318,090` B, SHA-256 `1a36102f4c337aa4a4eca5c1d0099a4bd54232f7b6fa8e5981453773e6640379`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4045`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.418s`), `RUN1_RC=0` (`0.383s`), 2-run stdout SHA-256 parity `fb9ae63038c2fa373031e5f59c3a7ab6e17e45698da5afa05fe19dceb3743d33`.
+- **Region Result ABI (`s[7936..8096]`)**: `ok=1`, `passed=148/148`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `g8=1`, `magic=0x5431334a` (`"T13J"`).
