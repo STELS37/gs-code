@@ -1709,6 +1709,108 @@ fn cmd_link_dgram(b:int) -> int =
     )
   );
 
+
+// Unified Pre-Production Acceptance Gate (selftest)
+// CLI: selftest <cache_dir> <manifest> <out_elf>
+// Exercises cmd_link_stream_fd + ipc_step across 5 deterministic domains
+// (malformed framing, cold+16x warm burst, OP_STATS telemetry, OP_QUIT, cleanup).
+effect(mmap)
+fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ver:int, op:int, seq:int) -> int =
+  let o = 3403000 + idx * 16 in
+  let _h =
+    sb(b, o + 0, m0) + sb(b, o + 1, m1) + sb(b, o + 2, m2) + sb(b, o + 3, m3) +
+    wr32(b, o + 4, ver) + wr32(b, o + 8, op) + wr32(b, o + 12, seq) in
+  _h != 999999999 ? b : b;
+
+effect(mmap)
+fn st_pack_warm_step(b:int, i:int) -> int =
+  st_pack_frame(b, 6 + i, 71, 51, 73, 82, 1, 1, 20 + i);
+
+effect(mmap)
+fn st_chk_magic(b:int, idx:int) -> int =
+  let o = 3404000 + idx * 32 in
+  (gb(b, o) == 71 && gb(b, o + 1) == 51 && gb(b, o + 2) == 73 && gb(b, o + 3) == 65) ? 1 : 0;
+
+effect(mmap)
+fn st_chk_warm_step(b:int, i:int) -> int =
+  let o = 3404000 + (6 + i) * 32 in
+  let ok = (st_chk_magic(b, 6 + i) == 1 && rd32(b, o + 4) == 0 && rd32(b, o + 8) == (20 + i) && rd32(b, o + 12) == 1) ? 1 : 0 in
+  let _a = ok == 1 ? wr64(b, 3405000, rd64(b, 3405000) + 1) : 0 in
+  _a != 999999999 ? b : b;
+
+effect(mmap)
+fn st_build_tmp_name(b:int, dst:int, cdir_len:int, tag:int) -> int =
+  let b1 = memcpy_buf(b, dst, 4096, cdir_len) in
+  let o = dst + cdir_len in
+  let _s =
+    sb(b1, o + 0, 47) + sb(b1, o + 1, 95) + sb(b1, o + 2, 95) +
+    sb(b1, o + 3, 103) + sb(b1, o + 4, 51) + sb(b1, o + 5, 95) +
+    sb(b1, o + 6, tag) + sb(b1, o + 7, 0) in
+  _s != 999999999 ? b1 : b1;
+
+effect(mmap, write)
+fn st_verify_all(b:int, rc:int, nr:int, u0:int, u1:int) -> int =
+  let d1 = (st_chk_magic(b, 0) == 1 && rd32(b, 3404000 + 4) == 90 && rd32(b, 3404000 + 12) == 2 &&
+            st_chk_magic(b, 1) == 1 && rd32(b, 3404032 + 4) == 90 && rd32(b, 3404032 + 12) == 2 &&
+            st_chk_magic(b, 2) == 1 && rd32(b, 3404064 + 4) == 90 && rd32(b, 3404064 + 12) == 2 &&
+            st_chk_magic(b, 3) == 1 && rd32(b, 3404096 + 4) == 90 && rd32(b, 3404096 + 12) == 2) ? 1 : 0 in
+  let _z = wr64(b, 3405000, 0) in
+  let bck = _z != 999999999 ? iterate(st_chk_warm_step, 16, b) : b in
+  let d2 = (st_chk_magic(bck, 4) == 1 && rd32(bck, 3404128 + 4) == 0 && rd32(bck, 3404128 + 8) == 10 &&
+            st_chk_magic(bck, 5) == 1 && rd32(bck, 3404160 + 4) == 0 && rd32(bck, 3404160 + 8) == 11 &&
+            rd64(bck, 3405000) == 16) ? 1 : 0 in
+  let so = 3404000 + 22 * 32 in
+  let d3 = (st_chk_magic(bck, 22) == 1 && rd32(bck, so + 4) == 0 && rd32(bck, so + 8) == 99 &&
+            rd32(bck, so + 12) == 1 && rd32(bck, so + 16) == 23 && rd32(bck, so + 20) == 16 &&
+            rd64(bck, so + 24) == 4) ? 1 : 0 in
+  let qo = 3404000 + 23 * 32 in
+  let d4 = (rc == 0 && st_chk_magic(bck, 23) == 1 && rd32(bck, qo + 4) == 0 && rd32(bck, qo + 8) == 100) ? 1 : 0 in
+  let d5 = (nr == 768 && u0 == 0 && u1 == 0) ? 1 : 0 in
+  (d1 == 1 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 1) ? (
+    let _w = sys_write(1, "O32_GATE_PASS checks=5/5 reqs=23 fast_hits=16 rejects=4\n", 56) in
+    _w != 999999999 ? 0 : 0
+  ) : (
+    let _w = sys_write(1, "O32_GATE_FAIL code=3\n", 21) in
+    _w != 999999999 ? 42 : 42
+  );
+
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
+fn st_run_stream(b:int, in_fd:int, out_fd:int) -> int =
+  let rc = cmd_link_stream_fd(b, in_fd, out_fd) in
+  let ci = sys_close(in_fd) in
+  let co = sys_close(out_fd) in
+  let nr = (rc + ci + co) != 999999999 ? read_nofollow(b, 3402512, 3404000, 1024) : -1 in
+  let u0 = sys_unlinkat(0 - 100, b + 3402000, 0) in
+  let u1 = sys_unlinkat(0 - 100, b + 3402512, 0) in
+  st_verify_all(b, rc, nr, u0, u1);
+
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
+fn cmd_selftest(b:int) -> int =
+  let cdir_len = cstrlen(b, 4096, 480) in
+  let br0 = st_build_tmp_name(b, 3402000, cdir_len, 113) in
+  let br1 = st_build_tmp_name(br0, 3402512, cdir_len, 114) in
+  let bf0 = st_pack_frame(br1, 0, 88, 88, 88, 88, 1, 4, 1) in
+  let bf1 = st_pack_frame(bf0, 1, 71, 51, 73, 82, 9, 4, 2) in
+  let bf2 = st_pack_frame(bf1, 2, 71, 51, 73, 82, 1, 99, 3) in
+  let bf3 = st_pack_frame(bf2, 3, 71, 51, 73, 82, 1, 0, 4) in
+  let bf4 = st_pack_frame(bf3, 4, 71, 51, 73, 82, 1, 4, 10) in
+  let bf5 = st_pack_frame(bf4, 5, 71, 51, 73, 82, 1, 1, 11) in
+  let bfw = iterate(st_pack_warm_step, 16, bf5) in
+  let bfs = st_pack_frame(bfw, 22, 71, 51, 73, 82, 1, 5, 99) in
+  let bfq = st_pack_frame(bfs, 23, 71, 51, 73, 82, 1, 3, 100) in
+  let wrc = write_nofollow(bfq, 3402000, 3403000, 384, 384) in
+  wrc < 0 ? (
+    let _w = sys_write(1, "O32_GATE_FAIL code=1\n", 21) in
+    _w != 999999999 ? 42 : 42
+  ) : (
+    let in_fd = sys_openat(0 - 100, bfq + 3402000, 131072, 0) in
+    let out_fd = sys_openat(0 - 100, bfq + 3402512, 131649, 384) in
+    (in_fd < 0 || out_fd < 0) ? (
+      let _w = sys_write(1, "O32_GATE_FAIL code=2\n", 21) in
+      _w != 999999999 ? 42 : 42
+    ) : st_run_stream(bfq, in_fd, out_fd)
+  );
+
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, net_unix, exit)
 fn main() -> int =
   let b0 = sys_mmap_rw(4194304) in
@@ -1764,11 +1866,14 @@ fn main() -> int =
       let is_li = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
                    gb(b1, 2563) == 107 && gb(b1, 2564) == 45 && gb(b1, 2565) == 105 &&
                    gb(b1, 2566) == 112 && gb(b1, 2567) == 99 && gb(b1, 2568) == 0) ? 1 : 0 in
-      (is_b == 1 || is_v == 1 || is_l == 1 || is_lv == 1 || is_ls == 1 || is_li == 1) ? (
+      let is_st = (gb(b1, 2560) == 115 && gb(b1, 2561) == 101 && gb(b1, 2562) == 108 &&
+                   gb(b1, 2563) == 102 && gb(b1, 2564) == 116 && gb(b1, 2565) == 101 &&
+                   gb(b1, 2566) == 115 && gb(b1, 2567) == 116 && gb(b1, 2568) == 0) ? 1 : 0 in
+      (is_b == 1 || is_v == 1 || is_l == 1 || is_lv == 1 || is_ls == 1 || is_li == 1 || is_st == 1) ? (
         let b2 = copy_argv_z(b1, 2, 4096, 480) in
         let b3 = copy_argv_z(b2, 3, 5120, 480) in
         let b4 = copy_argv_z(b3, 4, 5632, 480) in
-        is_li == 1 ? sys_exit(cmd_link_ipc(b4)) : (is_ls == 1 ? sys_exit(cmd_link_serve(b4)) : ((is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v))))
+        is_st == 1 ? sys_exit(cmd_selftest(b4)) : (is_li == 1 ? sys_exit(cmd_link_ipc(b4)) : (is_ls == 1 ? sys_exit(cmd_link_serve(b4)) : ((is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v)))))
       ) : (
         let _w = sys_write(1, "O32_CACHE_ERR=BAD_CMD\n", 22) in
         sys_exit(_w != 999999999 ? 2 : 2)
