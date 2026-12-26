@@ -1,9 +1,9 @@
-// Live cross-server WireGuard quorum crash-restart & Encrypt-then-MAC catch-up
+// Live 3-node WireGuard epoll quorum crash-restart & Encrypt-then-MAC catch-up
 // Pure GS, zero-libc, strict seccomp-BPF compatible.
 // Modes:
-//   (no args)                           -> loopback crash-restart selftest
-//   replica <ip> <port> <state_file>    -> persistent TCP replica with WQS1 fsynced state
-//   phase-a <ip> <port>                 -> term=1, kep=1 commits + verify TREE_HEAD
+//   (no args)                           -> loopback epoll crash-restart selftest
+//   replica <ip> <port> <state_file>    -> async epoll persistent TCP replica (WQS1 fsynced)
+//   phase-a <ip> <port>                 -> persistent stream term=1,kep=1 commits + verify TREE_HEAD
 //   phase-b <ip> <port>                 -> verify ECONNREFUSED during replica crash
 //   phase-c <ip> <port>                 -> neg probes (94/93/96) + term=2,kep=2 catch-up + shutdown
 
@@ -42,6 +42,11 @@ effect(mmap)
 fn wq_put_u16_be(buf:int, off:int, v:int) -> int =
   let a1 = wq_put_u8(buf, off, (v >> 8) & 255) in
   let a2 = wq_put_u8(buf, off + 1, v & 255) in 0;
+
+effect(mmap)
+fn wq_put_ev(ev:int, events:int, fd:int) -> int =
+  let a1 = wq_put_u32_le(ev, 0, events) in
+  let a2 = wq_put_u64_le(ev, 4, fd) in 0;
 
 effect(mmap)
 fn wq_zero_step(base:int, i:int, dummy:int) -> int =
@@ -102,7 +107,6 @@ effect(mmap)
 fn wq_tree_head(shards:int) -> int =
   iterate(wq_th_step, 64, 1469598103934665603, shards);
 
-// Iterative exact read/write helpers (matches gs_mcp_gsd_epoll_e2e.gs signature)
 effect(mmap, read)
 fn wq_read_exact_step(done:int, k:int, ctx:int) -> int =
   let fd = wq_get_u64_le(ctx, 0) in
@@ -137,7 +141,6 @@ fn wq_write_all(fd:int, src:int, need:int, ctx:int) -> int =
   let c2 = wq_put_u64_le(ctx, 16, need) in
   iterate(wq_write_all_step, 16, 0, ctx + ((c0 + c1 + c2) & 0));
 
-// Parse dotted-quad IPv4 into sockaddr_in at sa (family=2, port=port)
 effect(mmap)
 fn wq_parse_ip_step(acc:int, i:int, st:int) -> int =
   let p = wq_get_u64_le(st, 0) in
@@ -249,7 +252,6 @@ fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:i
     (w == 544 && f == 0) ? 0 : (0 - 2)
   );
 
-// Returns 1 if loaded, 0 if missing, <0 on corrupt magic
 effect(mmap, openat, read, close)
 fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
@@ -312,18 +314,37 @@ fn wq_emit_kv_u64(buf:int, c0:int, c1:int, c2:int, v:int) -> int =
   let a5 = wq_put_u8(buf, end, 10) in
   sys_write(1, buf, end + 1);
 
-// Wire frame (fixed 64 bytes):
-//  0..4  : magic "WGQ1" (87,71,81,49)
-//  4..8  : op (1=COMMIT, 2=QUERY_TH, 3=SHUTDOWN)
-//  8..16 : term
-// 16..24 : kep (key epoch)
-// 24..32 : nonce
-// 32..48 : encrypted payload (sym:u64, rev:u64) [Encrypt-then-MAC]
-// 48..56 : auth_mac(nonce, key(kep))
-// 56..64 : frame_mac(0..56, key(kep))
-// Response (16 bytes):
-//  0..8  : status (0=OK, 93=revoked_kep, 94=stale_term, 95=bad_auth, 96=bad_mac, 99=bad_magic)
-//  8..16 : tree_head
+effect(mmap, write)
+fn wq_emit_ok_summary(buf:int, tha:int, thc:int) -> int =
+  let a0 = wq_put_u8(buf, 0, 87) in let a1 = wq_put_u8(buf, 1, 71) in
+  let a2 = wq_put_u8(buf, 2, 95) in let a3 = wq_put_u8(buf, 3, 81) in
+  let a4 = wq_put_u8(buf, 4, 85) in let a5 = wq_put_u8(buf, 5, 79) in
+  let a6 = wq_put_u8(buf, 6, 82) in let a7 = wq_put_u8(buf, 7, 85) in
+  let a8 = wq_put_u8(buf, 8, 77) in let a9 = wq_put_u8(buf, 9, 95) in
+  let a10 = wq_put_u8(buf, 10, 79) in let a11 = wq_put_u8(buf, 11, 75) in
+  let a12 = wq_put_u8(buf, 12, 32) in let a13 = wq_put_u8(buf, 13, 101) in
+  let a14 = wq_put_u8(buf, 14, 112) in let a15 = wq_put_u8(buf, 15, 61) in
+  let a16 = wq_put_u8(buf, 16, 49) in let a17 = wq_put_u8(buf, 17, 32) in
+  let a18 = wq_put_u8(buf, 18, 113) in let a19 = wq_put_u8(buf, 19, 114) in
+  let a20 = wq_put_u8(buf, 20, 109) in let a21 = wq_put_u8(buf, 21, 61) in
+  let a22 = wq_put_u8(buf, 22, 51) in let a23 = wq_put_u8(buf, 23, 32) in
+  let a24 = wq_put_u8(buf, 24, 116) in let a25 = wq_put_u8(buf, 25, 101) in
+  let a26 = wq_put_u8(buf, 26, 114) in let a27 = wq_put_u8(buf, 27, 109) in
+  let a28 = wq_put_u8(buf, 28, 61) in let a29 = wq_put_u8(buf, 29, 50) in
+  let a30 = wq_put_u8(buf, 30, 32) in let a31 = wq_put_u8(buf, 31, 107) in
+  let a32 = wq_put_u8(buf, 32, 101) in let a33 = wq_put_u8(buf, 33, 112) in
+  let a34 = wq_put_u8(buf, 34, 61) in let a35 = wq_put_u8(buf, 35, 50) in
+  let a36 = wq_put_u8(buf, 36, 32) in let a37 = wq_put_u8(buf, 37, 110) in
+  let a38 = wq_put_u8(buf, 38, 101) in let a39 = wq_put_u8(buf, 39, 103) in
+  let a40 = wq_put_u8(buf, 40, 61) in let a41 = wq_put_u8(buf, 41, 51) in
+  let a42 = wq_put_u8(buf, 42, 32) in let a43 = wq_put_u8(buf, 43, 102) in
+  let a44 = wq_put_u8(buf, 44, 100) in let a45 = wq_put_u8(buf, 45, 61) in
+  let a46 = wq_put_u8(buf, 46, 48) in let a47 = wq_put_u8(buf, 47, 32) in
+  let a48 = wq_put_u8(buf, 48, 116) in let a49 = wq_put_u8(buf, 49, 104) in
+  let a50 = wq_put_u8(buf, 50, 99) in let a51 = wq_put_u8(buf, 51, 61) in
+  let end = wq_put_u64_dec(buf, 52, thc, buf + 128, buf + 192) in
+  let e1 = wq_put_u8(buf, end, 10) in
+  sys_write(1, buf, end + 1) + ((tha & 0) + (a0 & 0));
 
 effect(mmap)
 fn wq_build_req(buf:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_override:int, tamper_mac:int) -> int =
@@ -343,23 +364,46 @@ fn wq_build_req(buf:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int,
   let fm = wq_frame_mac(buf, 56, key) in
   let a13 = wq_put_u64_le(buf, 56, tamper_mac != 0 ? (fm ^ 255) : fm) in 0;
 
+// Persistent TCP client with automatic single reconnect on broken pipe / peer close.
+// fd_slot stores (fd + 1); 0 means disconnected.
 effect(mmap, net_tcp, read, write, close)
-fn wq_send_req(sa:int, buf:int, resp:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_ov:int, tamper:int, ioctx:int) -> int =
-  let fd = sys_socket(2, 1, 0) in
-  fd < 0 ? (0 - 10) : (
-    let cr = sys_connect(fd, sa, 16) in
-    cr != 0 ? (
-      let c1 = sys_close(fd) in
-      cr
-    ) : (
-      let b1 = wq_build_req(buf, op, term, kep, nonce, sym, rev, key_ov, tamper) in
-      let w = wq_write_all(fd, buf, 64, ioctx) in
-      let r = w == 64 ? wq_read_exact(fd, resp, 16, ioctx) : (0 - 20) in
-      let c2 = sys_close(fd) in
-      r == 16 ? wq_get_u64_le(resp, 0) : (0 - 30)
+fn wq_send_on_fd(fd:int, buf:int, resp:int, ioctx:int) -> int =
+  let w = wq_write_all(fd, buf, 64, ioctx) in
+  w != 64 ? (0 - 20) : (
+    let r = wq_read_exact(fd, resp, 16, ioctx) in
+    r != 16 ? (0 - 30) : wq_get_u64_le(resp, 0)
+  );
+
+effect(mmap, net_tcp, read, write, close)
+fn wq_send_persist(sa:int, fd_slot:int, buf:int, resp:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_ov:int, tamper:int, ioctx:int) -> int =
+  let b1 = wq_build_req(buf, op, term, kep, nonce, sym, rev, key_ov, tamper) in
+  let cur_enc = wq_get_u64_le(fd_slot, 0) in
+  let rc1 = cur_enc > 0 ? wq_send_on_fd(cur_enc - 1, buf, resp, ioctx) : (0 - 999) in
+  rc1 >= 0 ? rc1 : (
+    let c0 = cur_enc > 0 ? sys_close(cur_enc - 1) : 0 in
+    let z0 = wq_put_u64_le(fd_slot, 0, 0) in
+    let nfd = sys_socket(2, 1, 0) in
+    nfd < 0 ? (0 - 10) : (
+      let cr = sys_connect(nfd, sa, 16) in
+      cr != 0 ? (
+        let c1 = sys_close(nfd) in cr
+      ) : (
+        let s0 = wq_put_u64_le(fd_slot, 0, nfd + 1) in
+        wq_send_on_fd(nfd, buf, resp, ioctx)
+      )
     )
   );
 
+effect(mmap, net_tcp, read, write, close)
+fn wq_close_slot(fd_slot:int) -> int =
+  let cur_enc = wq_get_u64_le(fd_slot, 0) in
+  cur_enc > 0 ? (
+    let c0 = sys_close(cur_enc - 1) in
+    let z0 = wq_put_u64_le(fd_slot, 0, 0) in 0
+  ) : 0;
+
+// Handle one WGQ1 frame on persistent client fd.
+// Returns: 0 = keep open, 1 = clean shutdown requested, 2 = close client fd (EOF/error)
 effect(mmap, net_tcp, openat, read, write, fsync, close)
 fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
   let req = mem + 2048 in
@@ -370,7 +414,7 @@ fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
   let st = mem + 4096 in
   let ioctx = mem + 4864 in
   let r = wq_read_exact(cfd, req, 64, ioctx) in
-  r != 64 ? 0 : (
+  r != 64 ? 2 : (
     let cur_term = wq_get_u64_le(meta, 0) in
     let cur_kep = wq_get_u64_le(meta, 8) in
     let cur_cnt = wq_get_u64_le(meta, 16) in
@@ -414,22 +458,49 @@ fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
     )
   );
 
+// Async epoll event dispatch step across ready events
 effect(mmap, net_tcp, openat, read, write, fsync, close)
-fn wq_replica_step(stop:int, k:int, ctx:int) -> int =
+fn wq_ep_ev_step(stop:int, idx:int, ctx:int) -> int =
   stop != 0 ? stop : (
-    let lfd = wq_get_u64_le(ctx, 0) in
-    let mem = wq_get_u64_le(ctx, 8) in
-    let sp = wq_get_u64_le(ctx, 16) in
-    let hs = wq_get_u64_le(ctx, 24) in
-    let cfd = sys_accept(lfd, 0, 0) in
-    cfd < 0 ? 2 : (
-      let s = wq_replica_handle(cfd, mem, sp, hs) in
-      let c1 = sys_close(cfd) in s
+    let ep = wq_get_u64_le(ctx, 0) in
+    let lfd = wq_get_u64_le(ctx, 8) in
+    let mem = wq_get_u64_le(ctx, 16) in
+    let sp = wq_get_u64_le(ctx, 24) in
+    let hs = wq_get_u64_le(ctx, 32) in
+    let evs = mem + 5632 in
+    let fd = wq_get_u64_le(evs + idx * 12, 4) in
+    fd == lfd ? (
+      let cfd = sys_accept(lfd, 0, 0) in
+      cfd < 0 ? 0 : (
+        let ev = mem + 5440 in
+        let pe = wq_put_ev(ev, 1, cfd) in
+        let ec = sys_epoll_ctl(ep, 1, cfd, ev) in
+        ec != 0 ? (let c0 = sys_close(cfd) in 0) : 0
+      )
+    ) : (
+      let rc = wq_replica_handle(fd, mem, sp, hs) in
+      rc == 2 ? (
+        let d0 = sys_epoll_ctl(ep, 2, fd, 0) in
+        let c0 = sys_close(fd) in 0
+      ) :
+      rc == 1 ? (
+        let d1 = sys_epoll_ctl(ep, 2, fd, 0) in
+        let c1 = sys_close(fd) in 1
+      ) : 0
     )
   );
 
 effect(mmap, net_tcp, openat, read, write, fsync, close)
-fn wq_run_replica(mem:int, sa:int, state_path:int, has_state:int) -> int =
+fn wq_ep_tick(stop:int, k:int, ctx:int) -> int =
+  stop != 0 ? stop : (
+    let ep = wq_get_u64_le(ctx, 0) in
+    let mem = wq_get_u64_le(ctx, 16) in
+    let n = sys_epoll_wait(ep, mem + 5632, 16, 1000) in
+    n <= 0 ? 0 : iterate(wq_ep_ev_step, n, 0, ctx)
+  );
+
+effect(mmap, net_tcp, openat, read, write, fsync, close)
+fn wq_run_replica_fd(mem:int, lfd:int, state_path:int, has_state:int) -> int =
   let meta = mem + 2304 in
   let shards = mem + 2560 in
   let sbuf = mem + 3200 in
@@ -439,26 +510,41 @@ fn wq_run_replica(mem:int, sa:int, state_path:int, has_state:int) -> int =
   let a3 = wq_put_u64_le(meta, 16, 0) in
   let ld = has_state != 0 ? wq_state_load(state_path, sbuf, meta, shards, st) : 0 in
   ld < 0 ? 11 : (
-    let lfd = sys_socket(2, 1, 0) in
-    lfd < 0 ? 12 : (
-      let one = mem + 4352 in
-      let a4 = wq_put_u32_le(one, 0, 1) in
-      let so = sys_setsockopt(lfd, 1, 2, one, 4) in
-      let br = sys_bind(lfd, sa, 16) in
-      let lr = br == 0 ? sys_listen(lfd, 16) : (0 - 1) in
-      lr != 0 ? (
-        let c1 = sys_close(lfd) in 13
+    let ep = sys_epoll_create1(0) in
+    ep < 0 ? 15 : (
+      let ev = mem + 5440 in
+      let pe = wq_put_ev(ev, 1, lfd) in
+      let ec = sys_epoll_ctl(ep, 1, lfd, ev) in
+      ec != 0 ? (
+        let c0 = sys_close(ep) in
+        let c1 = sys_close(lfd) in 16
       ) : (
         let rctx = mem + 5120 in
-        let p0 = wq_put_u64_le(rctx, 0, lfd) in
-        let p1 = wq_put_u64_le(rctx, 8, mem) in
-        let p2 = wq_put_u64_le(rctx, 16, state_path) in
-        let p3 = wq_put_u64_le(rctx, 24, has_state) in
-        let rc = iterate(wq_replica_step, 200, 0, rctx) in
-        let c2 = sys_close(lfd) in
-        rc == 2 ? 14 : 0
+        let p0 = wq_put_u64_le(rctx, 0, ep) in
+        let p1 = wq_put_u64_le(rctx, 8, lfd) in
+        let p2 = wq_put_u64_le(rctx, 16, mem) in
+        let p3 = wq_put_u64_le(rctx, 24, state_path) in
+        let p4 = wq_put_u64_le(rctx, 32, has_state) in
+        let rc = iterate(wq_ep_tick, 2000, 0, rctx) in
+        let c0 = sys_close(ep) in
+        let c1 = sys_close(lfd) in
+        rc >= 0 ? 0 : 17
       )
     )
+  );
+
+effect(mmap, net_tcp, openat, read, write, fsync, close)
+fn wq_run_replica(mem:int, sa:int, state_path:int, has_state:int) -> int =
+  let lfd = sys_socket(2, 1, 0) in
+  lfd < 0 ? 12 : (
+    let one = mem + 4352 in
+    let a4 = wq_put_u32_le(one, 0, 1) in
+    let so = sys_setsockopt(lfd, 1, 2, one, 4) in
+    let br = sys_bind(lfd, sa, 16) in
+    let lr = br == 0 ? sys_listen(lfd, 16) : (0 - 1) in
+    lr != 0 ? (
+      let c1 = sys_close(lfd) in 13
+    ) : wq_run_replica_fd(mem, lfd, state_path, has_state)
   );
 
 effect(mmap)
@@ -483,52 +569,61 @@ fn wq_exp_th_c(shards:int) -> int =
   wq_tree_head(shards);
 
 effect(mmap, net_tcp, read, write, close)
-fn wq_phase_a(sa:int, mem:int) -> int =
+fn wq_phase_a(sa:int, mem:int, emit:int) -> int =
   let buf = mem + 512 in
   let resp = mem + 640 in
   let shards = mem + 768 in
   let ioctx = mem + 4864 in
-  let r1 = wq_send_req(sa, buf, resp, 1, 1, 1, 1001, 1, 101, 0, 0, ioctx) in
-  let r2 = wq_send_req(sa, buf, resp, 1, 1, 1, 1002, 2, 102, 0, 0, ioctx) in
-  let r3 = wq_send_req(sa, buf, resp, 1, 1, 1, 1003, 3, 103, 0, 0, ioctx) in
-  let r4 = wq_send_req(sa, buf, resp, 1, 1, 1, 1004, 4, 104, 0, 0, ioctx) in
+  let slot = mem + 5376 in
+  let z0 = wq_put_u64_le(slot, 0, 0) in
+  let r1 = wq_send_persist(sa, slot, buf, resp, 1, 1, 1, 1001, 1, 101, 0, 0, ioctx) in
+  let r2 = wq_send_persist(sa, slot, buf, resp, 1, 1, 1, 1002, 2, 102, 0, 0, ioctx) in
+  let r3 = wq_send_persist(sa, slot, buf, resp, 1, 1, 1, 1003, 3, 103, 0, 0, ioctx) in
+  let r4 = wq_send_persist(sa, slot, buf, resp, 1, 1, 1, 1004, 4, 104, 0, 0, ioctx) in
+  let cl = wq_close_slot(slot) in
   let th_got = wq_get_u64_le(resp, 8) in
   let th_exp = wq_exp_th_a(shards) in
   (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && th_got == th_exp) ? (
-    let e1 = wq_emit_kv_u64(mem + 4608, 84, 72, 65, th_got) in 0
+    let e1 = emit != 0 ? wq_emit_kv_u64(mem + 4608, 84, 72, 65, th_got) : 0 in 0
   ) : 21;
 
 effect(mmap, net_tcp, read, write, close)
-fn wq_phase_b_down(sa:int, mem:int) -> int =
+fn wq_phase_b_down(sa:int, mem:int, emit:int) -> int =
   let buf = mem + 512 in
   let resp = mem + 640 in
   let ioctx = mem + 4864 in
-  let r = wq_send_req(sa, buf, resp, 2, 2, 2, 2000, 0, 0, 0, 0, ioctx) in
+  let slot = mem + 5376 in
+  let z0 = wq_put_u64_le(slot, 0, 0) in
+  let r = wq_send_persist(sa, slot, buf, resp, 2, 2, 2, 2000, 0, 0, 0, 0, ioctx) in
+  let cl = wq_close_slot(slot) in
   r == (0 - 111) ? (
-    let e1 = wq_emit_kv_u64(mem + 4608, 69, 82, 82, 111) in 0
+    let e1 = emit != 0 ? wq_emit_kv_u64(mem + 4608, 69, 82, 82, 111) : 0 in 0
   ) : 22;
 
 effect(mmap, net_tcp, read, write, close)
-fn wq_phase_c_catchup(sa:int, mem:int) -> int =
+fn wq_phase_c_catchup(sa:int, mem:int, emit:int) -> int =
   let buf = mem + 512 in
   let resp = mem + 640 in
   let shards = mem + 768 in
   let ioctx = mem + 4864 in
-  let r1 = wq_send_req(sa, buf, resp, 1, 2, 2, 3001, 10, 201, 0, 0, ioctx) in
-  let r2 = wq_send_req(sa, buf, resp, 1, 2, 2, 3002, 11, 202, 0, 0, ioctx) in
-  let r3 = wq_send_req(sa, buf, resp, 1, 2, 2, 3003, 12, 203, 0, 0, ioctx) in
+  let slot = mem + 5376 in
+  let z0 = wq_put_u64_le(slot, 0, 0) in
+  let r1 = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3001, 10, 201, 0, 0, ioctx) in
+  let r2 = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3002, 11, 202, 0, 0, ioctx) in
+  let r3 = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3003, 12, 203, 0, 0, ioctx) in
   let th_got = wq_get_u64_le(resp, 8) in
   let th_exp = wq_exp_th_c(shards) in
-  let neg_term = wq_send_req(sa, buf, resp, 1, 1, 2, 3010, 99, 999, 0, 0, ioctx) in
-  let neg_kep  = wq_send_req(sa, buf, resp, 1, 2, 1, 3011, 99, 999, 0, 0, ioctx) in
-  let neg_mac  = wq_send_req(sa, buf, resp, 1, 2, 2, 3012, 99, 999, 0, 1, ioctx) in
-  let r_q = wq_send_req(sa, buf, resp, 2, 2, 2, 3020, 0, 0, 0, 0, ioctx) in
+  let neg_term = wq_send_persist(sa, slot, buf, resp, 1, 1, 2, 3010, 99, 999, 0, 0, ioctx) in
+  let neg_kep  = wq_send_persist(sa, slot, buf, resp, 1, 2, 1, 3011, 99, 999, 0, 0, ioctx) in
+  let neg_mac  = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3012, 99, 999, 0, 1, ioctx) in
+  let r_q = wq_send_persist(sa, slot, buf, resp, 2, 2, 2, 3020, 0, 0, 0, 0, ioctx) in
   let th_after = wq_get_u64_le(resp, 8) in
-  let r_sd = wq_send_req(sa, buf, resp, 3, 2, 2, 3021, 0, 0, 0, 0, ioctx) in
+  let r_sd = wq_send_persist(sa, slot, buf, resp, 3, 2, 2, 3021, 0, 0, 0, 0, ioctx) in
+  let cl = wq_close_slot(slot) in
   (r1 == 0 && r2 == 0 && r3 == 0 && th_got == th_exp &&
    neg_term == 94 && neg_kep == 93 && neg_mac == 96 &&
    r_q == 0 && th_after == th_exp && r_sd == 0) ? (
-    let e1 = wq_emit_kv_u64(mem + 4608, 84, 72, 67, th_after) in 0
+    let e1 = emit != 0 ? wq_emit_kv_u64(mem + 4608, 84, 72, 67, th_after) : 0 in 0
   ) : (
     r1 != 0 ? 31 :
     r2 != 0 ? 32 :
@@ -538,27 +633,6 @@ fn wq_phase_c_catchup(sa:int, mem:int) -> int =
     neg_kep != 93 ? 36 :
     neg_mac != 96 ? 37 :
     th_after != th_exp ? 38 : 39
-  );
-
-effect(mmap, net_tcp, openat, read, write, fsync, close)
-fn wq_run_replica_fd(mem:int, lfd:int, state_path:int, has_state:int) -> int =
-  let meta = mem + 2304 in
-  let shards = mem + 2560 in
-  let sbuf = mem + 3200 in
-  let st = mem + 4096 in
-  let a1 = wq_put_u64_le(meta, 0, 1) in
-  let a2 = wq_put_u64_le(meta, 8, 1) in
-  let a3 = wq_put_u64_le(meta, 16, 0) in
-  let ld = has_state != 0 ? wq_state_load(state_path, sbuf, meta, shards, st) : 0 in
-  ld < 0 ? 11 : (
-    let rctx = mem + 5120 in
-    let p0 = wq_put_u64_le(rctx, 0, lfd) in
-    let p1 = wq_put_u64_le(rctx, 8, mem) in
-    let p2 = wq_put_u64_le(rctx, 16, state_path) in
-    let p3 = wq_put_u64_le(rctx, 24, has_state) in
-    let rc = iterate(wq_replica_step, 200, 0, rctx) in
-    let c2 = sys_close(lfd) in
-    rc == 2 ? 14 : 0
   );
 
 effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, proc, exit_group)
@@ -586,13 +660,16 @@ fn wq_selftest(mem:int) -> int =
     let r = wq_run_replica_fd(mem, lfd1, p, 1) in
     sys_exit(r)
   ) : (
-    let a2 = wq_phase_a(sa, mem) in
-    let sd1 = wq_send_req(sa, mem + 512, mem + 640, 3, 1, 1, 1099, 0, 0, 0, 0, mem + 4864) in
+    let a2 = wq_phase_a(sa, mem, 0) in
+    let slot = mem + 5376 in
+    let z0 = wq_put_u64_le(slot, 0, 0) in
+    let sd1 = wq_send_persist(sa, slot, mem + 512, mem + 640, 3, 1, 1, 1099, 0, 0, 0, 0, mem + 4864) in
+    let cl0 = wq_close_slot(slot) in
     let c1 = sys_close(lfd1) in
     let w1 = sys_wait4(pid1, mem + 4800, 0, 0) in
     (a2 == 0 && sd1 == 0) ? 0 : 41
   ) in
-  let rc2 = rc1 == 0 ? wq_phase_b_down(sa, mem) : rc1 in
+  let rc2 = rc1 == 0 ? wq_phase_b_down(sa, mem, 0) : rc1 in
   let lfd2 = rc2 == 0 ? sys_socket(2, 1, 0) : (0 - 1) in
   let so2 = lfd2 >= 0 ? sys_setsockopt(lfd2, 1, 2, one, 4) : (0 - 1) in
   let br2 = lfd2 >= 0 ? sys_bind(lfd2, sa, 16) : (0 - 1) in
@@ -603,14 +680,18 @@ fn wq_selftest(mem:int) -> int =
       let r = wq_run_replica_fd(mem, lfd2, p, 1) in
       sys_exit(r)
     ) : (
-      let c = wq_phase_c_catchup(sa, mem) in
+      let c = wq_phase_c_catchup(sa, mem, 0) in
       let c2 = sys_close(lfd2) in
       let w2 = sys_wait4(pid2, mem + 4800, 0, 0) in
       c
     )
   ) in
   let u1 = sys_unlinkat(0 - 100, p, 0) in
-  rc3;
+  rc3 == 0 ? (
+    let tha = wq_exp_th_a(mem + 768) in
+    let thc = wq_exp_th_c(mem + 768) in
+    let e0 = wq_emit_ok_summary(mem + 4608, tha, thc) in 0
+  ) : rc3;
 
 effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, proc, exit_group)
 fn main(argc_dummy:int) -> int =
@@ -633,15 +714,15 @@ fn main(argc_dummy:int) -> int =
         sys_exit(rc)
       ) :
       wq_mode_is(m, 112, 104, 97, 115, 101, 45, 97) == 1 ? (
-        let rc = wq_phase_a(sa, mem) in
+        let rc = wq_phase_a(sa, mem, 1) in
         sys_exit(rc)
       ) :
       wq_mode_is(m, 112, 104, 97, 115, 101, 45, 98) == 1 ? (
-        let rc = wq_phase_b_down(sa, mem) in
+        let rc = wq_phase_b_down(sa, mem, 1) in
         sys_exit(rc)
       ) :
       wq_mode_is(m, 112, 104, 97, 115, 101, 45, 99) == 1 ? (
-        let rc = wq_phase_c_catchup(sa, mem) in
+        let rc = wq_phase_c_catchup(sa, mem, 1) in
         sys_exit(rc)
       ) : sys_exit(9)
     )

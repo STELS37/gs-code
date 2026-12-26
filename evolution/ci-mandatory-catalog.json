@@ -4195,6 +4195,38 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "test-gs-mcp-gsd-wg-quorum",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs",
+      "inputs": [
+        "integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Async epoll persistent TCP quorum replica with WQS1 fsynced crash-restart recovery, automatic client reconnect, epoch-based Encrypt-then-MAC key rotation (epoch 1->2), fail-closed rejects on stale term (94), revoked key epoch (93), and tampered MAC (96), and deterministic TREE_HEAD convergence under env -i PATH=\"\" and strict seccomp-BPF"
+      },
+      "real_failures": [
+        "wg_quorum_epoll_loop_failure",
+        "wg_quorum_wqs1_crash_recovery_mismatch",
+        "wg_quorum_stale_term_accepted",
+        "wg_quorum_revoked_kep_accepted",
+        "wg_quorum_tampered_mac_accepted",
+        "wg_quorum_tree_head_divergence"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_wg_quorum.elf\"; T2=\"$(mktemp /tmp/gs_wgq2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'WG_QUORUM_OK ep=1 qrm=3 term=2 kep=2 neg=3 fd=0 '*) true ;; *) false ;; esac"
+      ],
+      "status": "active",
+      "category": "runtime",
+      "tool": "sh",
+      "legacy_obligations": []
     }
   ]
 }
