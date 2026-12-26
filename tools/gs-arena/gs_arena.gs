@@ -3,7 +3,7 @@ import "std/slice.gs"
 // Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-arena/gs_arena.gs tools/gs-arena/gs_arena.elf --cli --no-isolate --regions 0 --scalars 0
 
-fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+fn w28_arena_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn gar_wb(p:int, i:int, v:int) -> int =
   let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 
@@ -614,26 +614,26 @@ fn gar_init_strs(d:int) -> int =
   init_s_34(d) + ((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32 + s33) & 0);
 
 fn gar_cstrlen_step(st:int, i:int, p:int) -> int =
-  st >= 0 ? st : (ub(p, i) == 0 ? i : (0 - 1));
+  st >= 0 ? st : (w28_arena_ub(p, i) == 0 ? i : (0 - 1));
 fn gar_cstrlen(p:int, i:int) -> int =
   let r = iterate(gar_cstrlen_step, 4096, 0 - 1, p) in r < 0 ? 4096 : r;
 
 fn gar_cstreq_step(st:int, i:int, a:int, b:int) -> int =
   st >= 0 ? st :
-  let ca = ub(a, i) in
-  let cb = ub(b, i) in
+  let ca = w28_arena_ub(a, i) in
+  let cb = w28_arena_ub(b, i) in
   ca != cb ? 0 : (ca == 0 ? 1 : (0 - 1));
 fn gar_cstreq(a:int, b:int, i:int) -> int =
   let r = iterate(gar_cstreq_step, 4096, 0 - 1, a, b) in r < 0 ? 0 : r;
 
 fn gar_cpy_step(st:int, i:int, dst:int, src:int, n:int) -> int =
-  i >= n ? st : (let w = gar_wb(dst, i, ub(src, i)) in st + (w & 0));
+  i >= n ? st : (let w = gar_wb(dst, i, w28_arena_ub(src, i)) in st + (w & 0));
 fn gar_cpy(dst:int, src:int, n:int, i:int) -> int =
   n <= 0 ? 0 : iterate(gar_cpy_step, n, n, dst, src, n);
 
 fn cpy0_step(st:int, i:int, dst:int, src:int) -> int =
   st >= 0 ? st :
-  let c = ub(src, i) in
+  let c = w28_arena_ub(src, i) in
   let w = gar_wb(dst, i, c) in
   c == 0 ? (i + (w & 0)) : ((0 - 1) + (w & 0));
 fn cpy0(dst:int, src:int, i:int) -> int =
@@ -652,7 +652,7 @@ effect(read, write) fn gar_wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -
   w <= 0 ? n : (got + w);
 fn gar_wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(gar_wr_all_step, 64, 0, fd, buf, n);
-effect(mmap, fs_ro, fs_rw) fn emit_c(fd:int, p:int) -> int = gar_wr_all(fd, p, gar_cstrlen(p, 0));
+effect(mmap, fs_ro, fs_rw) fn w28_arena_emit_c(fd:int, p:int) -> int = gar_wr_all(fd, p, gar_cstrlen(p, 0));
 
 effect(fs_ro) fn gar_rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
   (got < 0 || got >= cap) ? got :
@@ -690,30 +690,30 @@ effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
 
 fn gar_is_uint_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st :
-  let c = ub(p, i) in
+  let c = w28_arena_ub(p, i) in
   c == 0 ? (i > 0 ? 1 : 0) :
   ((c >= 48 && c <= 57) ? (0 - 1) : 0);
 fn gar_is_uint_s(p:int, i:int) -> int =
   let r = iterate(gar_is_uint_step, 64, 0 - 1, p) in r < 0 ? 0 : r;
 
 fn gar_parse_i64_step(acc:int, i:int, p:int) -> int =
-  let c = ub(p, i) in
+  let c = w28_arena_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 fn parse_i64_go(p:int, i0:int, acc:int) -> int =
   let n = gar_cstrlen(p, 0) in
   iterate(gar_parse_i64_step, n > i0 ? (n - i0) : 0, 0, p + i0);
 fn gar_parse_i64(p:int) -> int =
-  ub(p, 0) == 45 ? (0 - parse_i64_go(p, 1, 0)) : parse_i64_go(p, 0, 0);
+  w28_arena_ub(p, 0) == 45 ? (0 - parse_i64_go(p, 1, 0)) : parse_i64_go(p, 0, 0);
 
 fn parse_sl_step(acc:int, i:int, p:int, end:int) -> int =
   i >= end ? acc :
-  let c = ub(p, i) in
+  let c = w28_arena_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 fn parse_i64_slice(p:int, i0:int, end:int, acc:int) -> int =
   end <= i0 ? 0 : iterate(parse_sl_step, end - i0, 0, p + i0, end - i0);
 fn parse_signed_slice(p:int, i:int, end:int) -> int =
   i >= end ? 0 :
-  (ub(p, i) == 45 ? (0 - parse_i64_slice(p, i + 1, end, 0)) : parse_i64_slice(p, i, end, 0));
+  (w28_arena_ub(p, i) == 45 ? (0 - parse_i64_slice(p, i + 1, end, 0)) : parse_i64_slice(p, i, end, 0));
 
 fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
   let v = st >> 8 in
@@ -724,7 +724,7 @@ fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
   let w = gar_wb(buf, n, 48 + r) in
   ((q << 8) | (n + 1)) + (w & 0);
 fn fmt_copy_step(pos:int, i:int, dst:int, rev:int, n:int) -> int =
-  let w = gar_wb(dst, pos, ub(rev, n - 1 - i)) in
+  let w = gar_wb(dst, pos, w28_arena_ub(rev, n - 1 - i)) in
   pos + 1 + (w & 0);
 fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
   v < 0 ? (
@@ -742,19 +742,19 @@ effect(fs_rw, fs_ro, mmap) fn gar_emit_i64(fd:int, v:int, scratch:int) -> int =
   gar_wr_all(fd, scratch, n);
 
 fn gar_find_ch_step(st:int, i:int, p:int, ch:int) -> int =
-  st >= 0 ? st : (ub(p, i) == ch ? i : (0 - 1));
+  st >= 0 ? st : (w28_arena_ub(p, i) == ch ? i : (0 - 1));
 fn gar_find_ch(p:int, i0:int, end:int, ch:int) -> int =
   end <= i0 ? end :
   let r = iterate(gar_find_ch_step, end - i0, 0 - 1, p + i0, ch) in
   r < 0 ? end : (i0 + r);
 
 fn rfind_sl_step(st:int, i:int, p:int, n:int) -> int =
-  st >= 0 ? st : (ub(p, n - 1 - i) == 47 ? (n - 1 - i) : (0 - 1));
+  st >= 0 ? st : (w28_arena_ub(p, n - 1 - i) == 47 ? (n - 1 - i) : (0 - 1));
 fn gar_rfind_slash(p:int, i0:int) -> int =
   i0 < 0 ? (0 - 1) : iterate(rfind_sl_step, i0 + 1, 0 - 1, p, i0 + 1);
 
 fn gar_match_at_step(ok:int, i:int, hay:int, ndl:int, nlen:int) -> int =
-  (ok == 0 || i >= nlen) ? ok : (ub(hay, i) == ub(ndl, i) ? 1 : 0);
+  (ok == 0 || i >= nlen) ? ok : (w28_arena_ub(hay, i) == w28_arena_ub(ndl, i) ? 1 : 0);
 fn gar_match_at(hay:int, pos:int, ndl:int, nlen:int, i:int) -> int =
   nlen <= 0 ? 1 : iterate(gar_match_at_step, nlen, 1, hay + pos, ndl, nlen);
 
@@ -786,7 +786,7 @@ effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
   let c = sys_close(fd + (n & 0)) in
   let dot = gar_find_ch(b, 0, n, 46) in
   let sec = parse_i64_slice(b, 0, dot, 0) in
-  let cs = (dot + 2 < n) ? ((ub(b, dot + 1) - 48) * 10 + (ub(b, dot + 2) - 48)) : 0 in
+  let cs = (dot + 2 < n) ? ((w28_arena_ub(b, dot + 1) - 48) * 10 + (w28_arena_ub(b, dot + 2) - 48)) : 0 in
   (sec * 1000 + cs * 10) + (c & 0);
 
 // run_proc(ctx, argv, envp, in_b, in_len, merge_err)
@@ -900,8 +900,8 @@ fn parse_report_go(b:int, blen:int, i0:int, stats:int) -> int =
   iterate(parse_report_step, 2048, i0, b, blen, stats);
 
 fn fail_2(p1:int, p2:int, rc:int) -> int =
-  let a = emit_c(2, p1) in
-  let b = emit_c(2, p2) in
+  let a = w28_arena_emit_c(2, p1) in
+  let b = w28_arena_emit_c(2, p2) in
   let c = gar_wr_all(2, p1 - (p1 & 0), 0) in
   let d = sys_exit(rc + ((a + b + c) & 0)) in d;
 
@@ -909,15 +909,15 @@ fn emit_nl(fd:int, s:int) -> int = gar_wr_all(fd, s + gar_O_nl(), 1);
 
 fn fail_kv(ctx:int, p1:int, v1:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  let a = emit_c(2, p1) in
-  let b = emit_c(2, v1) in
+  let a = w28_arena_emit_c(2, p1) in
+  let b = w28_arena_emit_c(2, v1) in
   let c = emit_nl(2, s) in
   sys_exit(1 + ((a + b + c) & 0));
 
 fn fail_kv2(ctx:int, p1:int, v1:int, rc:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
-  let a = emit_c(2, p1) in
-  let b = emit_c(2, v1) in
+  let a = w28_arena_emit_c(2, p1) in
+  let b = w28_arena_emit_c(2, v1) in
   let c = emit_nl(2, s) in
   sys_exit(rc + ((a + b + c) & 0));
 
@@ -940,10 +940,10 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_regressio
   let z2 = gar_wb(sh1, exp_len, 0) in
   let sr = gar_sha256_file(ctx + ((z1 + z2) & 0), bf, sh2) in
   (sr < 0 || gar_cstreq(sh1, sh2, 0) == 0) ? (
-    let a = emit_c(2, s + O_p_bad_sums()) in
-    let b = emit_c(2, sh1) in
-    let c = emit_c(2, s + O_p_act()) in
-    let d = emit_c(2, sh2) in
+    let a = w28_arena_emit_c(2, s + O_p_bad_sums()) in
+    let b = w28_arena_emit_c(2, sh1) in
+    let c = w28_arena_emit_c(2, s + O_p_act()) in
+    let d = w28_arena_emit_c(2, sh2) in
     let e = emit_nl(2, s) in
     sys_exit(1 + ((a + b + c + d + e) & 0))
   ) :
@@ -977,18 +977,18 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_body(
   let cb = bslice_get_u64_le(cs_arr + (p2 & 0), 48) in
   let sc = b_buf + 524288 in
   (bt == 0 || ct != bt) ? (
-    let w = emit_c(2, s + O_p_cnt_mm()) + gar_emit_i64(2, ct, sc) + emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bt, sc) + emit_nl(2, s) in
+    let w = w28_arena_emit_c(2, s + O_p_cnt_mm()) + gar_emit_i64(2, ct, sc) + w28_arena_emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bt, sc) + emit_nl(2, s) in
     sys_exit(1 + ((w + p2) & 0))
   ) :
   (cdok != ct || caok != ct || caj != ct) ? (
-    let w = emit_c(2, s + O_p_pass_loss()) + gar_emit_i64(2, cdok, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
-            emit_c(2, s + O_p_autofix_eq()) + gar_emit_i64(2, caok, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
-            emit_c(2, s + O_p_json_eq()) + gar_emit_i64(2, caj, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) + emit_nl(2, s) in
+    let w = w28_arena_emit_c(2, s + O_p_pass_loss()) + gar_emit_i64(2, cdok, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
+            w28_arena_emit_c(2, s + O_p_autofix_eq()) + gar_emit_i64(2, caok, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
+            w28_arena_emit_c(2, s + O_p_json_eq()) + gar_emit_i64(2, caj, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
   (cd < bd || cd != ct) ? (
-    let w = emit_c(2, s + O_p_det_loss()) + gar_emit_i64(2, cd, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
-            emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bd, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, bt, sc) + emit_nl(2, s) in
+    let w = w28_arena_emit_c(2, s + O_p_det_loss()) + gar_emit_i64(2, cd, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
+            w28_arena_emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bd, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, bt, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
   check_reg_sha(ctx, bc12n, cc12n, bs_arr, cs_arr, sc);
@@ -1015,7 +1015,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_reg_sha(c
   let sha_ok = (r1 >= 0 && r2 >= 0 && gar_cstreq(sh1, sh2, 0) == 1) ? 1 : 0 in
   let allow = bslice_get_u64_le(ctx, 88) in
   (sha_ok == 0 && allow == 0) ? (
-    let w = emit_c(2, s + O_p_sha_drift()) + emit_c(2, sh2) + emit_c(2, s + O_p_base_eq()) + emit_c(2, sh1) + emit_nl(2, s) in
+    let w = w28_arena_emit_c(2, s + O_p_sha_drift()) + w28_arena_emit_c(2, sh2) + w28_arena_emit_c(2, s + O_p_base_eq()) + w28_arena_emit_c(2, sh1) + emit_nl(2, s) in
     sys_exit(1 + ((w + u1 + u2) & 0))
   ) :
   check_reg_limits(ctx, bs_arr, cs_arr, sha_ok, sc);
@@ -1037,21 +1037,21 @@ fn check_reg_limits(ctx:int, bs_arr:int, cs_arr:int, sha_ok:int, sc:int) -> int 
   let sflr = bsc - drop in
   let sdlt = csc - bsc in
   bytes_ok(cb, bb, pct) == 0 ? (
-    let w = emit_c(2, s + O_p_bytes_gr()) + gar_emit_i64(2, cb, sc) + emit_c(2, s + O_p_lim_eq()) + gar_emit_i64(2, blim, sc) +
-            emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bb, sc) + emit_c(2, s + O_p_delta_eq()) + gar_emit_i64(2, bdlt, sc) + emit_nl(2, s) in
+    let w = w28_arena_emit_c(2, s + O_p_bytes_gr()) + gar_emit_i64(2, cb, sc) + w28_arena_emit_c(2, s + O_p_lim_eq()) + gar_emit_i64(2, blim, sc) +
+            w28_arena_emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bb, sc) + w28_arena_emit_c(2, s + O_p_delta_eq()) + gar_emit_i64(2, bdlt, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
   score_ok(csc, bsc, drop) == 0 ? (
-    let w = emit_c(2, s + O_p_score_dr()) + gar_emit_i64(2, csc, sc) + emit_c(2, s + O_p_floor_eq()) + gar_emit_i64(2, sflr, sc) +
-            emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bsc, sc) + emit_c(2, s + O_p_delta_eq()) + gar_emit_i64(2, sdlt, sc) + emit_nl(2, s) in
+    let w = w28_arena_emit_c(2, s + O_p_score_dr()) + gar_emit_i64(2, csc, sc) + w28_arena_emit_c(2, s + O_p_floor_eq()) + gar_emit_i64(2, sflr, sc) +
+            w28_arena_emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bsc, sc) + w28_arena_emit_c(2, s + O_p_delta_eq()) + gar_emit_i64(2, sdlt, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
-  let w = emit_c(1, s + O_p_reg_ok()) + gar_emit_i64(1, ct, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, bt, sc) +
-          emit_c(1, s + O_p_dm_eq()) + gar_emit_i64(1, cd, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, bd, sc) +
-          emit_c(1, s + O_p_sc_eq()) + gar_emit_i64(1, csc, sc) + emit_c(1, s + O_p_bsc_eq()) + gar_emit_i64(1, bsc, sc) +
-          emit_c(1, s + O_p_scd_eq()) + gar_emit_i64(1, sdlt, sc) + emit_c(1, s + O_p_eb_eq()) + gar_emit_i64(1, cb, sc) +
-          emit_c(1, s + O_p_bb_eq()) + gar_emit_i64(1, bb, sc) + emit_c(1, s + O_p_bd_eq()) + gar_emit_i64(1, bdlt, sc) +
-          emit_c(1, s + O_p_sm_eq()) + gar_emit_i64(1, sha_ok, sc) + emit_c(1, s + O_p_reg_tail()) in
+  let w = w28_arena_emit_c(1, s + O_p_reg_ok()) + gar_emit_i64(1, ct, sc) + w28_arena_emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, bt, sc) +
+          w28_arena_emit_c(1, s + O_p_dm_eq()) + gar_emit_i64(1, cd, sc) + w28_arena_emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, bd, sc) +
+          w28_arena_emit_c(1, s + O_p_sc_eq()) + gar_emit_i64(1, csc, sc) + w28_arena_emit_c(1, s + O_p_bsc_eq()) + gar_emit_i64(1, bsc, sc) +
+          w28_arena_emit_c(1, s + O_p_scd_eq()) + gar_emit_i64(1, sdlt, sc) + w28_arena_emit_c(1, s + O_p_eb_eq()) + gar_emit_i64(1, cb, sc) +
+          w28_arena_emit_c(1, s + O_p_bb_eq()) + gar_emit_i64(1, bb, sc) + w28_arena_emit_c(1, s + O_p_bd_eq()) + gar_emit_i64(1, bdlt, sc) +
+          w28_arena_emit_c(1, s + O_p_sm_eq()) + gar_emit_i64(1, sha_ok, sc) + w28_arena_emit_c(1, s + O_p_reg_tail()) in
   (w & 0);
 
 // Run compiled 2-scalar i64 zero-libc task ELF under empty env
@@ -1209,7 +1209,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn tasks_step(pos:
   let tl = bslice_get_u64_le(ctx, 312) in
   pos >= tl ? pos :
   let nl = gar_find_ch(tb, pos, tl, 10) in
-  let c0 = ub(tb, pos) in
+  let c0 = w28_arena_ub(tb, pos) in
   (nl <= pos || c0 == 35) ? (nl + 1) :
   let lim = bslice_get_u64_le(ctx, 96) in
   let tot = bslice_get_u64_le(ctx, 160) in
@@ -1313,7 +1313,7 @@ fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
   let arg = cli_argv_ptr(i) in
   is_selftest_flag(arg) == 1 ? run_arena_selftest(ctx, arg) :
   (gar_cstreq(arg, s + gar_O_f_help(), 0) == 1 || gar_cstreq(arg, s + gar_O_f_h(), 0) == 1) ?
-    (let w = emit_c(1, s + gar_O_usage()) in sys_exit(w & 0)) :
+    (let w = w28_arena_emit_c(1, s + gar_O_usage()) in sys_exit(w & 0)) :
   gar_cstreq(arg, s + O_f_rec(), 0) == 1 ?
     (let u = bslice_put_u64_le_ret(ctx, 32, 1) in (i + 1) + (u & 0)) :
   gar_cstreq(arg, s + O_f_chk(), 0) == 1 ?
@@ -1387,21 +1387,21 @@ effect(read, write, fork, execve, wait4, getpid, mmap) fn gar_run_main(ctx:int) 
     let ams = bslice_get_u64_le(ctx + ev, 208) in
     let bs = bslice_get_u64_le(ctx + ev, 216) in
     (tot == 0 || dp != tot || ap != tot || dm != tot) ? (
-      let w = emit_c(2, s + O_p_ar_fail()) + gar_emit_i64(2, tot, sc) +
-              emit_c(2, s + O_p_dp_eq()) + gar_emit_i64(2, dp, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) +
-              emit_c(2, s + O_p_ap_eq()) + gar_emit_i64(2, ap, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) +
-              emit_c(2, s + O_p_dm_eq()) + gar_emit_i64(2, dm, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) + emit_nl(2, s) in
+      let w = w28_arena_emit_c(2, s + O_p_ar_fail()) + gar_emit_i64(2, tot, sc) +
+              w28_arena_emit_c(2, s + O_p_dp_eq()) + gar_emit_i64(2, dp, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) +
+              w28_arena_emit_c(2, s + O_p_ap_eq()) + gar_emit_i64(2, ap, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) +
+              w28_arena_emit_c(2, s + O_p_dm_eq()) + gar_emit_i64(2, dm, sc) + w28_arena_emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) + emit_nl(2, s) in
       sys_exit(1 + ((w + re + u1 + u2) & 0))
     ) : (
-      let w = emit_c(1, s + O_p_ar_ok()) + gar_emit_i64(1, tot, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_dp_eq()) + gar_emit_i64(1, dp, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_ap_eq()) + gar_emit_i64(1, ap, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_dm_eq()) + gar_emit_i64(1, dm, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_sc_eq()) + gar_emit_i64(1, ss, sc) +
-              emit_c(1, s + O_p_dms_eq()) + gar_emit_i64(1, dms, sc) +
-              emit_c(1, s + O_p_ams_eq()) + gar_emit_i64(1, ams, sc) +
-              emit_c(1, s + O_p_ebs_eq()) + gar_emit_i64(1, bs, sc) +
-              emit_c(1, s + O_p_ar_tail()) in
+      let w = w28_arena_emit_c(1, s + O_p_ar_ok()) + gar_emit_i64(1, tot, sc) + w28_arena_emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              w28_arena_emit_c(1, s + O_p_dp_eq()) + gar_emit_i64(1, dp, sc) + w28_arena_emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              w28_arena_emit_c(1, s + O_p_ap_eq()) + gar_emit_i64(1, ap, sc) + w28_arena_emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              w28_arena_emit_c(1, s + O_p_dm_eq()) + gar_emit_i64(1, dm, sc) + w28_arena_emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              w28_arena_emit_c(1, s + O_p_sc_eq()) + gar_emit_i64(1, ss, sc) +
+              w28_arena_emit_c(1, s + O_p_dms_eq()) + gar_emit_i64(1, dms, sc) +
+              w28_arena_emit_c(1, s + O_p_ams_eq()) + gar_emit_i64(1, ams, sc) +
+              w28_arena_emit_c(1, s + O_p_ebs_eq()) + gar_emit_i64(1, bs, sc) +
+              w28_arena_emit_c(1, s + O_p_ar_tail()) in
       sys_exit(0 + ((w + re + u1 + u2) & 0))
     )
   );

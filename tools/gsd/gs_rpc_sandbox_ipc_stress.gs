@@ -46,21 +46,21 @@ fn class_other_mask(cid:int) -> int =
 fn w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
 
-effect(mmap) fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+effect(mmap) fn w28_rpcs_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
-effect(mmap) fn wb(p:int, off:int, v:int) -> int =
+effect(mmap) fn w28_rpcs_wb(p:int, off:int, v:int) -> int =
   let w = buf_set_byte(p, off, v & 255) in
   p + (w & 0);
 
 effect(mmap) fn init_sa(sa:int, port:int) -> int =
-  let s0 = wb(sa, 0, 2) in
-  let s1 = wb(s0, 1, 0) in
-  let s2 = wb(s1, 2, (port >> 8) & 255) in
-  let s3 = wb(s2, 3, port & 255) in
-  let s4 = wb(s3, 4, 127) in
-  let s5 = wb(s4, 5, 0) in
-  let s6 = wb(s5, 6, 0) in
-  let s7 = wb(s6, 7, 1) in
+  let s0 = w28_rpcs_wb(sa, 0, 2) in
+  let s1 = w28_rpcs_wb(s0, 1, 0) in
+  let s2 = w28_rpcs_wb(s1, 2, (port >> 8) & 255) in
+  let s3 = w28_rpcs_wb(s2, 3, port & 255) in
+  let s4 = w28_rpcs_wb(s3, 4, 127) in
+  let s5 = w28_rpcs_wb(s4, 5, 0) in
+  let s6 = w28_rpcs_wb(s5, 6, 0) in
+  let s7 = w28_rpcs_wb(s6, 7, 1) in
   bslice_put_u64_le_ret(s7, 8, 0);
 
 effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, ddg:int) -> int =
@@ -73,44 +73,44 @@ effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, d
   0;
 
 effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:int, blen:int, ddg:int, nonce:int) -> int =
-  let b0 = wb(buf, 0, magic) in
-  let b1 = wb(b0, 1, frame_ver()) in
-  let b2 = wb(b1, 2, cid) in
-  let b3 = wb(b2, 3, req_m) in
-  let b4 = wb(b3, 4, op_e) in
-  let b5 = wb(b4, 5, blen) in
-  let b6 = wb(b5, 6, 0) in
-  let b7 = wb(b6, 7, 0) in
+  let b0 = w28_rpcs_wb(buf, 0, magic) in
+  let b1 = w28_rpcs_wb(b0, 1, frame_ver()) in
+  let b2 = w28_rpcs_wb(b1, 2, cid) in
+  let b3 = w28_rpcs_wb(b2, 3, req_m) in
+  let b4 = w28_rpcs_wb(b3, 4, op_e) in
+  let b5 = w28_rpcs_wb(b4, 5, blen) in
+  let b6 = w28_rpcs_wb(b5, 6, 0) in
+  let b7 = w28_rpcs_wb(b6, 7, 0) in
   let b8 = bslice_put_u64_le_ret(b7, 8, ddg) in
   let b9 = bslice_put_u64_le_ret(b8, 16, nonce) in
-  let ok_hdr = (ub(b9, 0) == 71 ? 1 : 0) + (ub(b9, 1) == frame_ver() ? 1 : 0) in
+  let ok_hdr = (w28_rpcs_ub(b9, 0) == 71 ? 1 : 0) + (w28_rpcs_ub(b9, 1) == frame_ver() ? 1 : 0) in
   let ok_dg = (bslice_get_u64_le(b9, 8) == ddg ? 1 : 0) + (bslice_get_u64_le(b9, 16) == nonce ? 1 : 0) in
   (ok_hdr + ok_dg) != 4 ? 4 :
-  verify_rpc_policy(ub(b9, 2), ub(b9, 3), ub(b9, 4), ub(b9, 5), bslice_get_u64_le(b9, 8));
+  verify_rpc_policy(w28_rpcs_ub(b9, 2), w28_rpcs_ub(b9, 3), w28_rpcs_ub(b9, 4), w28_rpcs_ub(b9, 5), bslice_get_u64_le(b9, 8));
 
 effect(mmap) fn burst_admit(quota_base:int, slot:int) -> int =
-  let rem = ub(quota_base, slot) in
+  let rem = w28_rpcs_ub(quota_base, slot) in
   rem == 0 ? 6 : (
     let w = buf_set_byte(quota_base, slot, rem - 1) in
     0 + (w & 0)
   );
 
 effect(mmap) fn verify_burst_bucket(quota_base:int, slot:int) -> int =
-  let q0 = wb(quota_base, slot, burst_limit()) in
+  let q0 = w28_rpcs_wb(quota_base, slot, burst_limit()) in
   let r1 = burst_admit(q0, slot) in
   let r2 = burst_admit(q0, slot) in
   let r3 = burst_admit(q0, slot) in
   let r4 = burst_admit(q0, slot) in
   let r5 = burst_admit(q0, slot) in
   let r6 = burst_admit(q0, slot) in
-  let rem_end = ub(q0, slot) in
+  let rem_end = w28_rpcs_ub(q0, slot) in
   (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && r5 == 6 && r6 == 6 && rem_end == 0) ? 1 : 0;
 
 effect(mmap) fn quarantine_admit(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int =
-  let cool = ub(cool_base, slot) in
-  let psn = ub(poison_base, slot) in
+  let cool = w28_rpcs_ub(cool_base, slot) in
+  let psn = w28_rpcs_ub(poison_base, slot) in
   (psn == 1 && cool > 0) ? 7 : (
-    let rem = ub(quota_base, slot) in
+    let rem = w28_rpcs_ub(quota_base, slot) in
     rem == 0 ? (
       let p1 = buf_set_byte(poison_base, slot, 1) in
       let c1 = buf_set_byte(cool_base, slot, 2) in
@@ -122,7 +122,7 @@ effect(mmap) fn quarantine_admit(quota_base:int, poison_base:int, cool_base:int,
   );
 
 effect(mmap) fn cooldown_tick(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int =
-  let cool = ub(cool_base, slot) in
+  let cool = w28_rpcs_ub(cool_base, slot) in
   cool == 0 ? 0 : (
     let nxt = cool - 1 in
     let c1 = buf_set_byte(cool_base, slot, nxt) in
@@ -140,17 +140,17 @@ effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
   let cb = bslice_get_u64_le(sctx, 16) in
   let tx_base = bslice_get_u64_le(sctx, 24) in
   let cslot = tx_base + (slot * 32) in
-  let c0 = wb(cslot, 30, 165) in
-  let c1 = wb(c0, 31, 90) in
-  let q0 = wb(qb, slot, burst_limit()) in
-  let p0 = wb(pb, slot, 0) in
-  let k0 = wb(cb, slot, 0) in
+  let c0 = w28_rpcs_wb(cslot, 30, 165) in
+  let c1 = w28_rpcs_wb(c0, 31, 90) in
+  let q0 = w28_rpcs_wb(qb, slot, burst_limit()) in
+  let p0 = w28_rpcs_wb(pb, slot, 0) in
+  let k0 = w28_rpcs_wb(cb, slot, 0) in
   let a1 = quarantine_admit(q0, p0, k0, slot) in
   let a2 = quarantine_admit(q0, p0, k0, slot) in
   let a3 = quarantine_admit(q0, p0, k0, slot) in
   let a4 = quarantine_admit(q0, p0, k0, slot) in
-  let cok = (ub(c1, 30) == 165 && ub(c1, 31) == 90) ? 1 : 0 in
-  let pok = (ub(p0, slot) == 0 && ub(k0, slot) == 0) ? 1 : 0 in
+  let cok = (w28_rpcs_ub(c1, 30) == 165 && w28_rpcs_ub(c1, 31) == 90) ? 1 : 0 in
+  let pok = (w28_rpcs_ub(p0, slot) == 0 && w28_rpcs_ub(k0, slot) == 0) ? 1 : 0 in
   let ok = (a1 == 0 && a2 == 0 && a3 == 0 && a4 == 0 && cok == 1 && pok == 1) ? 1 : 0 in
   acc + ok;
 
@@ -158,9 +158,9 @@ effect(mmap) fn soak_cycle_step(acc:int, cyc:int, sctx:int) -> int =
   let qb = bslice_get_u64_le(sctx, 0) in
   let pb = bslice_get_u64_le(sctx, 8) in
   let cb = bslice_get_u64_le(sctx, 16) in
-  let q0 = wb(qb, 0, burst_limit()) in
-  let p0 = wb(pb, 0, 0) in
-  let k0 = wb(cb, 0, 0) in
+  let q0 = w28_rpcs_wb(qb, 0, burst_limit()) in
+  let p0 = w28_rpcs_wb(pb, 0, 0) in
+  let k0 = w28_rpcs_wb(cb, 0, 0) in
   // Poison client (slot 0) exhausts burst and enters quarantine (rc=6 then rc=7)
   let e1 = quarantine_admit(q0, p0, k0, 0) in
   let e2 = quarantine_admit(q0, p0, k0, 0) in
@@ -224,8 +224,8 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
   let tx_base = bslice_get_u64_le(cctx, 8) in
   let quota_base = bslice_get_u64_le(cctx, 24) in
   let slot = tx_base + (i * 32) in
-  let c_pre = wb(slot, 30, 165) in
-  let c_pst = wb(c_pre, 31, 90) in
+  let c_pre = w28_rpcs_wb(slot, 30, 165) in
+  let c_pst = w28_rpcs_wb(c_pre, 31, 90) in
   let cid = (i % 5) + 1 in
   let m = class_min_mask(cid) in
   let oe = class_op_eff(cid) in
@@ -233,7 +233,7 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
   let dd = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid, m, bl) in
   let pst = check_frame_magic(c_pst, 71, cid, m, oe, bl, dd, 1000 + i) in
   let xclass = verify_rpc_policy(cid, class_other_mask(cid), oe, bl, dd) in
-  let canary_ok = (ub(c_pst, 30) == 165 && ub(c_pst, 31) == 90) ? 1 : 0 in
+  let canary_ok = (w28_rpcs_ub(c_pst, 30) == 165 && w28_rpcs_ub(c_pst, 31) == 90) ? 1 : 0 in
   let burst_ok = verify_burst_bucket(quota_base, i) in
   let cs = sys_socket(2, 1, 0) in
   let cr = cs >= 0 ? sys_connect(cs, sa, 16) : (0 - 1) in
@@ -255,7 +255,7 @@ effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
   let wstat = bslice_get_u64_le(rctx, 8) in
   let pid = bslice_get_u64_le(pids, i * 8) in
   let ws = sys_wait4(pid, wstat, 0, 0) in
-  let st = ub(wstat, 1) & 255 in
+  let st = w28_rpcs_ub(wstat, 1) & 255 in
   acc + (ws == pid && st == 0 ? 1 : 0);
 
 fn verify_descriptor_uniqueness() -> int =

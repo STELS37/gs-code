@@ -8,15 +8,15 @@
 
 import "std/slice.gs"
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w28_ascg_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
+fn w28_ascg_pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
 effect(write, mmap)
-fn emit_i64(b:int, v:int) -> int =
-  fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
+fn w28_ascg_emit_i64(b:int, v:int) -> int =
+  w28_ascg_fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
 
-fn parse_arg(idx:int) -> int =
+fn w28_ascg_parse_arg(idx:int) -> int =
   idx >= cli_argc() ? (0 - 1) : (
     let c0 = cli_argv_byte(idx, 0) in
     c0 < 48 || c0 > 57 ? (0 - 1) : (
@@ -70,26 +70,26 @@ fn gate_seccomp_cutover(dry_run:int) -> int =
 
 effect(write)
 fn emit_status_json(b:int) -> int =
-  let s = pb(b, 0, 123) + pb(b, 1, 34) + pb(b, 2, 111) + pb(b, 3, 107) + pb(b, 4, 34) +
-          pb(b, 5, 58) + pb(b, 6, 49) + pb(b, 7, 44) + pb(b, 8, 34) + pb(b, 9, 104) +
-          pb(b, 10, 116) + pb(b, 11, 116) + pb(b, 12, 112) + pb(b, 13, 34) + pb(b, 14, 58) +
-          pb(b, 15, 49) + pb(b, 16, 44) + pb(b, 17, 34) + pb(b, 18, 119) + pb(b, 19, 97) +
-          pb(b, 20, 108) + pb(b, 21, 34) + pb(b, 22, 58) + pb(b, 23, 49) + pb(b, 24, 44) +
-          pb(b, 25, 34) + pb(b, 26, 115) + pb(b, 27, 101) + pb(b, 28, 99) + pb(b, 29, 99) +
-          pb(b, 30, 111) + pb(b, 31, 109) + pb(b, 32, 112) + pb(b, 33, 34) + pb(b, 34, 58) +
-          pb(b, 35, 49) + pb(b, 36, 44) + pb(b, 37, 34) + pb(b, 38, 100) + pb(b, 39, 114) +
-          pb(b, 40, 121) + pb(b, 41, 95) + pb(b, 42, 114) + pb(b, 43, 117) + pb(b, 44, 110) +
-          pb(b, 45, 34) + pb(b, 46, 58) + pb(b, 47, 49) + pb(b, 48, 125) + pb(b, 49, 10) in
-  s >= 0 ? (fx_write(1, b, 50) == 50 ? 0 : 1) : 1;
+  let s = w28_ascg_pb(b, 0, 123) + w28_ascg_pb(b, 1, 34) + w28_ascg_pb(b, 2, 111) + w28_ascg_pb(b, 3, 107) + w28_ascg_pb(b, 4, 34) +
+          w28_ascg_pb(b, 5, 58) + w28_ascg_pb(b, 6, 49) + w28_ascg_pb(b, 7, 44) + w28_ascg_pb(b, 8, 34) + w28_ascg_pb(b, 9, 104) +
+          w28_ascg_pb(b, 10, 116) + w28_ascg_pb(b, 11, 116) + w28_ascg_pb(b, 12, 112) + w28_ascg_pb(b, 13, 34) + w28_ascg_pb(b, 14, 58) +
+          w28_ascg_pb(b, 15, 49) + w28_ascg_pb(b, 16, 44) + w28_ascg_pb(b, 17, 34) + w28_ascg_pb(b, 18, 119) + w28_ascg_pb(b, 19, 97) +
+          w28_ascg_pb(b, 20, 108) + w28_ascg_pb(b, 21, 34) + w28_ascg_pb(b, 22, 58) + w28_ascg_pb(b, 23, 49) + w28_ascg_pb(b, 24, 44) +
+          w28_ascg_pb(b, 25, 34) + w28_ascg_pb(b, 26, 115) + w28_ascg_pb(b, 27, 101) + w28_ascg_pb(b, 28, 99) + w28_ascg_pb(b, 29, 99) +
+          w28_ascg_pb(b, 30, 111) + w28_ascg_pb(b, 31, 109) + w28_ascg_pb(b, 32, 112) + w28_ascg_pb(b, 33, 34) + w28_ascg_pb(b, 34, 58) +
+          w28_ascg_pb(b, 35, 49) + w28_ascg_pb(b, 36, 44) + w28_ascg_pb(b, 37, 34) + w28_ascg_pb(b, 38, 100) + w28_ascg_pb(b, 39, 114) +
+          w28_ascg_pb(b, 40, 121) + w28_ascg_pb(b, 41, 95) + w28_ascg_pb(b, 42, 114) + w28_ascg_pb(b, 43, 117) + w28_ascg_pb(b, 44, 110) +
+          w28_ascg_pb(b, 45, 34) + w28_ascg_pb(b, 46, 58) + w28_ascg_pb(b, 47, 49) + w28_ascg_pb(b, 48, 125) + w28_ascg_pb(b, 49, 10) in
+  s >= 0 ? (w28_ascg_fx_write(1, b, 50) == 50 ? 0 : 1) : 1;
 
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (
     let b = sys_mmap_rw(4096) in
-    let mode = parse_arg(1) in
-    let dry_run = ac > 2 ? parse_arg(2) : 1 in
-    mode == 0 ? emit_i64(b, gate_http_wal()) :
-    mode == 1 ? emit_i64(b, gate_seccomp_cutover(dry_run)) :
+    let mode = w28_ascg_parse_arg(1) in
+    let dry_run = ac > 2 ? w28_ascg_parse_arg(2) : 1 in
+    mode == 0 ? w28_ascg_emit_i64(b, gate_http_wal()) :
+    mode == 1 ? w28_ascg_emit_i64(b, gate_seccomp_cutover(dry_run)) :
     mode == 2 ? emit_status_json(b) : 2
   );

@@ -31,7 +31,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn combine_p
   let h = mix_step(mix_step(911382323, lo), hi) in
   h == 0 ? 1 : h;
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn sym_shard_id(sym_id:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_sym_shard_id(sym_id:int) -> int =
   ((sym_id % 64) + 64) % 64;
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn txlog_hash(shard_id:int, seq:int, tx_hash:int, new_root:int) -> int =
@@ -44,10 +44,10 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn txlog_has
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn valid_hash_int(v:int) -> int =
   (v > 0 && v < 2147483647) ? 1 : 0;
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn out_reset(b:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_out_reset(b:int) -> int =
   bslice_put_u64_le_ret(b, 32, 0) >= 0 ? b : b;
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn out_byte(b:int, ch:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_out_byte(b:int, ch:int) -> int =
   let p = bslice_get_u64_le(b, 32) in
   p >= 1020 ? b :
   (let z = buf_set_byte(b, 6144 + p, ch & 255) + bslice_put_u64_le_ret(b, 32, p + 1) in b);
@@ -63,16 +63,16 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn out_i64_r
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn out_i64_emit_step(b:int, i:int) -> int =
   let cnt = bslice_get_u64_le(b, 344) in
   i >= cnt ? b :
-  out_byte(b, buf_byte(b, 7168 + (cnt - 1 - i)));
+  w28_sseng_out_byte(b, buf_byte(b, 7168 + (cnt - 1 - i)));
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn out_i64(b:int, val:int) -> int =
-  let b1 = val < 0 ? out_byte(b, 45) : b in
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_out_i64(b:int, val:int) -> int =
+  let b1 = val < 0 ? w28_sseng_out_byte(b, 45) : b in
   let av = val < 0 ? (0 - val) : val in
   let z = bslice_put_u64_le_ret(b1, 336, av) + bslice_put_u64_le_ret(b1, 344, 0) in
   let b2 = iterate(out_i64_rev_step, 20, b1) in
   iterate(out_i64_emit_step, bslice_get_u64_le(b2, 344), b2);
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn out_flush(b:int, fd:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_out_flush(b:int, fd:int) -> int =
   let len = bslice_get_u64_le(b, 32) in
   len <= 0 ? 0 : sys_write(fd, b + 6144, len);
 
@@ -90,7 +90,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn buf_i64_a
    let z = buf_set_byte(b, base + pos, buf_byte(b, 7168 + (cnt - 1 - i))) + bslice_put_u64_le_ret(b, 8, pos + 1) in
    b);
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn buf_append_i64(b:int, base:int, pos:int, val:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_buf_append_i64(b:int, base:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? buf_byte_app(b, base, pos, 45) : pos in
   let av = val < 0 ? (0 - val) : val in
   let z = bslice_put_u64_le_ret(b, 336, av) + bslice_put_u64_le_ret(b, 344, 0) + bslice_put_u64_le_ret(b, 24, base) + bslice_put_u64_le_ret(b, 8, p0) in
@@ -98,16 +98,16 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn buf_appen
   let b2 = iterate(buf_i64_app_emit, bslice_get_u64_le(b1, 344), b1) in
   bslice_get_u64_le(b2, 8);
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn copy_argv_step(b:int, i:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_copy_argv_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 0) != 0 ? b :
   (let c = cli_argv_byte(bslice_get_u64_le(b, 16), i) in
    c == 0 ?
      (let z = buf_set_byte(b, bslice_get_u64_le(b, 24) + i, 0) + bslice_put_u64_le_ret(b, 0, 1) + bslice_put_u64_le_ret(b, 8, i) in b) :
      (let z = buf_set_byte(b, bslice_get_u64_le(b, 24) + i, c) + bslice_put_u64_le_ret(b, 8, i + 1) in b));
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn copy_argv(b:int, idx:int, dst:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_copy_argv(b:int, idx:int, dst:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 16, idx) + bslice_put_u64_le_ret(b, 24, dst) in
-  let b1 = iterate(copy_argv_step, 500, b) in
+  let b1 = iterate(w28_sseng_copy_argv_step, 500, b) in
   b1;
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn shard_meta(sid:int) -> int = 8192 + sid * 64;
@@ -393,13 +393,13 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn persist_s
   let sroot = bslice_get_u64_le(b, m) in
   let sseq = bslice_get_u64_le(b, m + 8) in
   let scnt = bslice_get_u64_le(b, m + 24) in
-  let p0 = buf_append_i64(b, 1064960, 0, sid) in
+  let p0 = w28_sseng_buf_append_i64(b, 1064960, 0, sid) in
   let p1 = buf_byte_app(b, 1064960, p0, 32) in
-  let p2 = buf_append_i64(b, 1064960, p1, sroot) in
+  let p2 = w28_sseng_buf_append_i64(b, 1064960, p1, sroot) in
   let p3 = buf_byte_app(b, 1064960, p2, 32) in
-  let p4 = buf_append_i64(b, 1064960, p3, sseq) in
+  let p4 = w28_sseng_buf_append_i64(b, 1064960, p3, sseq) in
   let p5 = buf_byte_app(b, 1064960, p4, 32) in
-  let p6 = buf_append_i64(b, 1064960, p5, scnt) in
+  let p6 = w28_sseng_buf_append_i64(b, 1064960, p5, scnt) in
   let p7 = buf_byte_app(b, 1064960, p6, 10) in
   write_atomic_buf(b, 4608, plen, 1064960, p7);
 
@@ -410,11 +410,11 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn persist_r
   let p2 = buf_byte_app(b, 1064960, p1, 79) in
   let p3 = buf_byte_app(b, 1064960, p2, 84) in
   let p4 = buf_byte_app(b, 1064960, p3, 32) in
-  let p5 = buf_append_i64(b, 1064960, p4, groot) in
+  let p5 = w28_sseng_buf_append_i64(b, 1064960, p4, groot) in
   let p6 = buf_byte_app(b, 1064960, p5, 32) in
-  let p7 = buf_append_i64(b, 1064960, p6, 64) in
+  let p7 = w28_sseng_buf_append_i64(b, 1064960, p6, 64) in
   let p8 = buf_byte_app(b, 1064960, p7, 32) in
-  let p9 = buf_append_i64(b, 1064960, p8, flushed) in
+  let p9 = w28_sseng_buf_append_i64(b, 1064960, p8, flushed) in
   let p10 = buf_byte_app(b, 1064960, p9, 10) in
   write_atomic_buf(b, 4608, plen, 1064960, p10);
 
@@ -426,29 +426,29 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn open_wal_
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn append_wal_record(b:int, sid:int, seq:int, sym_id:int, kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int, sym_hash:int, tx_hash:int, new_root:int, chain:int) -> int =
   let fd = bslice_get_u64_le(b, 104) in
   fd < 0 ? -1 :
-  (let p0 = buf_append_i64(b, 1064960, 0, sid) in
+  (let p0 = w28_sseng_buf_append_i64(b, 1064960, 0, sid) in
    let p1 = buf_byte_app(b, 1064960, p0, 32) in
-   let p2 = buf_append_i64(b, 1064960, p1, seq) in
+   let p2 = w28_sseng_buf_append_i64(b, 1064960, p1, seq) in
    let p3 = buf_byte_app(b, 1064960, p2, 32) in
-   let p4 = buf_append_i64(b, 1064960, p3, sym_id) in
+   let p4 = w28_sseng_buf_append_i64(b, 1064960, p3, sym_id) in
    let p5 = buf_byte_app(b, 1064960, p4, 32) in
-   let p6 = buf_append_i64(b, 1064960, p5, kind) in
+   let p6 = w28_sseng_buf_append_i64(b, 1064960, p5, kind) in
    let p7 = buf_byte_app(b, 1064960, p6, 32) in
-   let p8 = buf_append_i64(b, 1064960, p7, name_hash) in
+   let p8 = w28_sseng_buf_append_i64(b, 1064960, p7, name_hash) in
    let p9 = buf_byte_app(b, 1064960, p8, 32) in
-   let p10 = buf_append_i64(b, 1064960, p9, arity) in
+   let p10 = w28_sseng_buf_append_i64(b, 1064960, p9, arity) in
    let p11 = buf_byte_app(b, 1064960, p10, 32) in
-   let p12 = buf_append_i64(b, 1064960, p11, eff_mask) in
+   let p12 = w28_sseng_buf_append_i64(b, 1064960, p11, eff_mask) in
    let p13 = buf_byte_app(b, 1064960, p12, 32) in
-   let p14 = buf_append_i64(b, 1064960, p13, body_hash) in
+   let p14 = w28_sseng_buf_append_i64(b, 1064960, p13, body_hash) in
    let p15 = buf_byte_app(b, 1064960, p14, 32) in
-   let p16 = buf_append_i64(b, 1064960, p15, sym_hash) in
+   let p16 = w28_sseng_buf_append_i64(b, 1064960, p15, sym_hash) in
    let p17 = buf_byte_app(b, 1064960, p16, 32) in
-   let p18 = buf_append_i64(b, 1064960, p17, tx_hash) in
+   let p18 = w28_sseng_buf_append_i64(b, 1064960, p17, tx_hash) in
    let p19 = buf_byte_app(b, 1064960, p18, 32) in
-   let p20 = buf_append_i64(b, 1064960, p19, new_root) in
+   let p20 = w28_sseng_buf_append_i64(b, 1064960, p19, new_root) in
    let p21 = buf_byte_app(b, 1064960, p20, 32) in
-   let p22 = buf_append_i64(b, 1064960, p21, chain) in
+   let p22 = w28_sseng_buf_append_i64(b, 1064960, p21, chain) in
    let p23 = buf_byte_app(b, 1064960, p22, 10) in
    sys_write(fd, b + 1064960, p23));
 
@@ -576,14 +576,14 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn snapshot_
   checkpoint_and_compact_fn(b);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn emit_err_code(b:int, code:int) -> int =
-  let bo = out_reset(b) in
-  let bo1 = out_byte(bo, 69) in
-  let bo2 = out_byte(bo1, 82) in
-  let bo3 = out_byte(bo2, 82) in
-  let bo4 = out_byte(bo3, 32) in
-  let bo5 = out_i64(bo4, code) in
-  let bo6 = out_byte(bo5, 10) in
-  (let _w = out_flush(bo6, 1) in code);
+  let bo = w28_sseng_out_reset(b) in
+  let bo1 = w28_sseng_out_byte(bo, 69) in
+  let bo2 = w28_sseng_out_byte(bo1, 82) in
+  let bo3 = w28_sseng_out_byte(bo2, 82) in
+  let bo4 = w28_sseng_out_byte(bo3, 32) in
+  let bo5 = w28_sseng_out_i64(bo4, code) in
+  let bo6 = w28_sseng_out_byte(bo5, 10) in
+  (let _w = w28_sseng_out_flush(bo6, 1) in code);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn apply_patch_core(b:int, persist:int) -> int =
   let sym_id = bslice_get_u64_le(b, 176) in
@@ -607,7 +607,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn apply_pat
   ((base_sym_hash >= 0 && base_sym_hash != 0 && valid_hash_int(base_sym_hash) == 0) ? 302 :
   ((expected_root >= 0 && valid_hash_int(expected_root) == 0) ? 302 :
   ((expected_shard_root >= 0 && valid_hash_int(expected_shard_root) == 0) ? 302 :
-  (let sid = sym_shard_id(sym_id) in
+  (let sid = w28_sseng_sym_shard_id(sym_id) in
    let new_sym_h = hash_symbol(kind, name_hash, arity, eff_mask, body_hash) in
    let tx_h0 = tx_hash_in >= 0 ? tx_hash_in : mix_step(mix_step(19937, sym_id + 1), new_sym_h) in
    let tx_h = tx_h0 == 0 ? 1 : tx_h0 in
@@ -753,7 +753,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn snap_load
     let sym_hash = bslice_get_u64_le(b, base + 48) in
     let acc = mix_step(mix_step(mix_step(mix_step(mix_step(mix_step(mix_step(bslice_get_u64_le(b, 568), sym_id), kind), name_hash), arity), eff_mask), body_hash), sym_hash) in
     let sid = bslice_get_u64_le(b, 592) in
-    (sym_id < 0 || sym_shard_id(sym_id) != sid || valid_hash_int(sym_hash) == 0 || kind < 1 || kind > 8 || arity < 0 || arity > 6 || eff_mask < 0 || eff_mask > 127) ?
+    (sym_id < 0 || w28_sseng_sym_shard_id(sym_id) != sid || valid_hash_int(sym_hash) == 0 || kind < 1 || kind > 8 || arity < 0 || arity > 6 || eff_mask < 0 || eff_mask > 127) ?
       ((let _w = bslice_put_u64_le_ret(b, 136, 313) in b)) :
     (let b1 = find_sym_in_shard(b, sid, sym_id) in
      (bslice_get_u64_le(b1, 144) >= 0 || bslice_get_u64_le(b1, 152) < 0) ?
@@ -986,134 +986,134 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn serve_one
         (let c6 = buf_byte(b, 5126) in
          c6 == 82 ?
            (let gr = compute_global_root_fn(b) in
-            let bo = out_reset(b) in
-            let bo1 = out_byte(bo, 79) in
-            let bo2 = out_byte(bo1, 75) in
-            let bo3 = out_byte(bo2, 32) in
-            let bo4 = out_i64(bo3, gr) in
-            let bo5 = out_byte(bo4, 10) in
-            (let _w = out_flush(bo5, 1) in b)) :
+            let bo = w28_sseng_out_reset(b) in
+            let bo1 = w28_sseng_out_byte(bo, 79) in
+            let bo2 = w28_sseng_out_byte(bo1, 75) in
+            let bo3 = w28_sseng_out_byte(bo2, 32) in
+            let bo4 = w28_sseng_out_i64(bo3, gr) in
+            let bo5 = w28_sseng_out_byte(bo4, 10) in
+            (let _w = w28_sseng_out_flush(bo5, 1) in b)) :
          (c6 == 83 && buf_byte(b, 5127) == 72 ?
            (let z = bslice_put_u64_le_ret(b, 56, 12) in
             let sid = line_next_int(b) in
             (sid < 0 || sid >= 64) ? ((let _w = emit_err_code(b, 311) in b)) :
             (let m = shard_meta(sid) in
-             let bo = out_reset(b) in
-             let bo1 = out_byte(bo, 79) in
-             let bo2 = out_byte(bo1, 75) in
-             let bo3 = out_byte(bo2, 32) in
-             let bo4 = out_i64(bo3, sid) in
-             let bo5 = out_byte(bo4, 32) in
-             let bo6 = out_i64(bo5, bslice_get_u64_le(b, m)) in
-             let bo7 = out_byte(bo6, 32) in
-             let bo8 = out_i64(bo7, bslice_get_u64_le(b, m + 8)) in
-             let bo9 = out_byte(bo8, 32) in
-             let bo10 = out_i64(bo9, bslice_get_u64_le(b, m + 24)) in
-             let bo11 = out_byte(bo10, 10) in
-             (let _w = out_flush(bo11, 1) in b))) :
+             let bo = w28_sseng_out_reset(b) in
+             let bo1 = w28_sseng_out_byte(bo, 79) in
+             let bo2 = w28_sseng_out_byte(bo1, 75) in
+             let bo3 = w28_sseng_out_byte(bo2, 32) in
+             let bo4 = w28_sseng_out_i64(bo3, sid) in
+             let bo5 = w28_sseng_out_byte(bo4, 32) in
+             let bo6 = w28_sseng_out_i64(bo5, bslice_get_u64_le(b, m)) in
+             let bo7 = w28_sseng_out_byte(bo6, 32) in
+             let bo8 = w28_sseng_out_i64(bo7, bslice_get_u64_le(b, m + 8)) in
+             let bo9 = w28_sseng_out_byte(bo8, 32) in
+             let bo10 = w28_sseng_out_i64(bo9, bslice_get_u64_le(b, m + 24)) in
+             let bo11 = w28_sseng_out_byte(bo10, 10) in
+             (let _w = w28_sseng_out_flush(bo11, 1) in b))) :
          (
           let z = bslice_put_u64_le_ret(b, 56, 10) in
           let sym_id = line_next_int(b) in
           sym_id < 0 ? ((let _w = emit_err_code(b, 302) in b)) :
-          (let sid = sym_shard_id(sym_id) in
+          (let sid = w28_sseng_sym_shard_id(sym_id) in
            let b1 = find_sym_in_shard(b, sid, sym_id) in
            let sl = bslice_get_u64_le(b1, 144) in
            sl < 0 ? ((let _w = emit_err_code(b1, 306) in b1)) :
            (let off = sym_slot_off(sid, sl) in
-            let bo = out_reset(b1) in
-            let bo1 = out_byte(bo, 79) in
-            let bo2 = out_byte(bo1, 75) in
-            let bo3 = out_byte(bo2, 32) in
-            let bo4 = out_i64(bo3, sym_id) in
-            let bo5 = out_byte(bo4, 32) in
-            let bo6 = out_i64(bo5, sid) in
-            let bo7 = out_byte(bo6, 32) in
-            let bo8 = out_i64(bo7, bslice_get_u64_le(b1, shard_meta(sid))) in
-            let bo9 = out_byte(bo8, 32) in
-            let bo10 = out_i64(bo9, bslice_get_u64_le(b1, off + 16)) in
-            let bo11 = out_byte(bo10, 32) in
-            let bo12 = out_i64(bo11, bslice_get_u64_le(b1, off + 24)) in
-            let bo13 = out_byte(bo12, 32) in
-            let bo14 = out_i64(bo13, bslice_get_u64_le(b1, off + 32)) in
-            let bo15 = out_byte(bo14, 32) in
-            let bo16 = out_i64(bo15, bslice_get_u64_le(b1, off + 40)) in
-            let bo17 = out_byte(bo16, 32) in
-            let bo18 = out_i64(bo17, bslice_get_u64_le(b1, off + 48)) in
-            let bo19 = out_byte(bo18, 32) in
-            let bo20 = out_i64(bo19, bslice_get_u64_le(b1, off + 56)) in
-            let bo21 = out_byte(bo20, 10) in
-            (let _w = out_flush(bo21, 1) in b1))))))) :
+            let bo = w28_sseng_out_reset(b1) in
+            let bo1 = w28_sseng_out_byte(bo, 79) in
+            let bo2 = w28_sseng_out_byte(bo1, 75) in
+            let bo3 = w28_sseng_out_byte(bo2, 32) in
+            let bo4 = w28_sseng_out_i64(bo3, sym_id) in
+            let bo5 = w28_sseng_out_byte(bo4, 32) in
+            let bo6 = w28_sseng_out_i64(bo5, sid) in
+            let bo7 = w28_sseng_out_byte(bo6, 32) in
+            let bo8 = w28_sseng_out_i64(bo7, bslice_get_u64_le(b1, shard_meta(sid))) in
+            let bo9 = w28_sseng_out_byte(bo8, 32) in
+            let bo10 = w28_sseng_out_i64(bo9, bslice_get_u64_le(b1, off + 16)) in
+            let bo11 = w28_sseng_out_byte(bo10, 32) in
+            let bo12 = w28_sseng_out_i64(bo11, bslice_get_u64_le(b1, off + 24)) in
+            let bo13 = w28_sseng_out_byte(bo12, 32) in
+            let bo14 = w28_sseng_out_i64(bo13, bslice_get_u64_le(b1, off + 32)) in
+            let bo15 = w28_sseng_out_byte(bo14, 32) in
+            let bo16 = w28_sseng_out_i64(bo15, bslice_get_u64_le(b1, off + 40)) in
+            let bo17 = w28_sseng_out_byte(bo16, 32) in
+            let bo18 = w28_sseng_out_i64(bo17, bslice_get_u64_le(b1, off + 48)) in
+            let bo19 = w28_sseng_out_byte(bo18, 32) in
+            let bo20 = w28_sseng_out_i64(bo19, bslice_get_u64_le(b1, off + 56)) in
+            let bo21 = w28_sseng_out_byte(bo20, 10) in
+            (let _w = w28_sseng_out_flush(bo21, 1) in b1))))))) :
      c0 == 80 ?
        (let z0 = bslice_put_u64_le_ret(b, 56, 6) in
         let bp = iterate(patch_field_step, 12, b) in
         let sym_id = bslice_get_u64_le(bp, 176) in
         let rc = apply_patch_core(bp, 1) in
         rc != 0 ? ((let _w = emit_err_code(b, rc) in b)) :
-        (let bo = out_reset(b) in
+        (let bo = w28_sseng_out_reset(b) in
          let sid = bslice_get_u64_le(b, 344) in
-         let bo1 = out_byte(bo, 79) in
-         let bo2 = out_byte(bo1, 75) in
-         let bo3 = out_byte(bo2, 32) in
-         let bo4 = out_i64(bo3, bslice_get_u64_le(b, 336)) in
-         let bo5 = out_byte(bo4, 32) in
-         let bo6 = out_i64(bo5, sym_id) in
-         let bo7 = out_byte(bo6, 32) in
-         let bo8 = out_i64(bo7, sid) in
-         let bo9 = out_byte(bo8, 32) in
-         let bo10 = out_i64(bo9, bslice_get_u64_le(b, 352)) in
-         let bo11 = out_byte(bo10, 32) in
-         let bo12 = out_i64(bo11, bslice_get_u64_le(b, 368)) in
-         let bo13 = out_byte(bo12, 32) in
-         let bo14 = out_i64(bo13, bslice_get_u64_le(b, 272)) in
-         let bo15 = out_byte(bo14, 32) in
-         let bo16 = out_i64(bo15, bslice_get_u64_le(b, shard_meta(sid) + 8)) in
-         let bo17 = out_byte(bo16, 10) in
-         (let _w = out_flush(bo17, 1) in b))) :
+         let bo1 = w28_sseng_out_byte(bo, 79) in
+         let bo2 = w28_sseng_out_byte(bo1, 75) in
+         let bo3 = w28_sseng_out_byte(bo2, 32) in
+         let bo4 = w28_sseng_out_i64(bo3, bslice_get_u64_le(b, 336)) in
+         let bo5 = w28_sseng_out_byte(bo4, 32) in
+         let bo6 = w28_sseng_out_i64(bo5, sym_id) in
+         let bo7 = w28_sseng_out_byte(bo6, 32) in
+         let bo8 = w28_sseng_out_i64(bo7, sid) in
+         let bo9 = w28_sseng_out_byte(bo8, 32) in
+         let bo10 = w28_sseng_out_i64(bo9, bslice_get_u64_le(b, 352)) in
+         let bo11 = w28_sseng_out_byte(bo10, 32) in
+         let bo12 = w28_sseng_out_i64(bo11, bslice_get_u64_le(b, 368)) in
+         let bo13 = w28_sseng_out_byte(bo12, 32) in
+         let bo14 = w28_sseng_out_i64(bo13, bslice_get_u64_le(b, 272)) in
+         let bo15 = w28_sseng_out_byte(bo14, 32) in
+         let bo16 = w28_sseng_out_i64(bo15, bslice_get_u64_le(b, shard_meta(sid) + 8)) in
+         let bo17 = w28_sseng_out_byte(bo16, 10) in
+         (let _w = w28_sseng_out_flush(bo17, 1) in b))) :
      c0 == 67 ?
        (let gr = checkpoint_and_compact_fn(b) in
         gr < 0 ? ((let _w = emit_err_code(b, 313) in b)) :
-        (let bo = out_reset(b) in
-         let bo1 = out_byte(bo, 79) in
-         let bo2 = out_byte(bo1, 75) in
-         let bo3 = out_byte(bo2, 32) in
-         let bo4 = out_i64(bo3, gr) in
-         let bo5 = out_byte(bo4, 32) in
-         let bo6 = out_i64(bo5, bslice_get_u64_le(b, 512)) in
-         let bo7 = out_byte(bo6, 32) in
-         let bo8 = out_i64(bo7, bslice_get_u64_le(b, 528)) in
-         let bo9 = out_byte(bo8, 32) in
-         let bo10 = out_i64(bo9, bslice_get_u64_le(b, 624)) in
-         let bo11 = out_byte(bo10, 10) in
-         (let _w = out_flush(bo11, 1) in b))) :
+        (let bo = w28_sseng_out_reset(b) in
+         let bo1 = w28_sseng_out_byte(bo, 79) in
+         let bo2 = w28_sseng_out_byte(bo1, 75) in
+         let bo3 = w28_sseng_out_byte(bo2, 32) in
+         let bo4 = w28_sseng_out_i64(bo3, gr) in
+         let bo5 = w28_sseng_out_byte(bo4, 32) in
+         let bo6 = w28_sseng_out_i64(bo5, bslice_get_u64_le(b, 512)) in
+         let bo7 = w28_sseng_out_byte(bo6, 32) in
+         let bo8 = w28_sseng_out_i64(bo7, bslice_get_u64_le(b, 528)) in
+         let bo9 = w28_sseng_out_byte(bo8, 32) in
+         let bo10 = w28_sseng_out_i64(bo9, bslice_get_u64_le(b, 624)) in
+         let bo11 = w28_sseng_out_byte(bo10, 10) in
+         (let _w = w28_sseng_out_flush(bo11, 1) in b))) :
      c0 == 83 ?
        (let gr = snapshot_epoch_fn(b) in
         gr < 0 ? ((let _w = emit_err_code(b, 313) in b)) :
-        (let bo = out_reset(b) in
-         let bo1 = out_byte(bo, 79) in
-         let bo2 = out_byte(bo1, 75) in
-         let bo3 = out_byte(bo2, 32) in
-         let bo4 = out_i64(bo3, gr) in
-         let bo5 = out_byte(bo4, 32) in
-         let bo6 = out_i64(bo5, bslice_get_u64_le(b, 280)) in
-         let bo7 = out_byte(bo6, 10) in
-         (let _w = out_flush(bo7, 1) in b))) :
+        (let bo = w28_sseng_out_reset(b) in
+         let bo1 = w28_sseng_out_byte(bo, 79) in
+         let bo2 = w28_sseng_out_byte(bo1, 75) in
+         let bo3 = w28_sseng_out_byte(bo2, 32) in
+         let bo4 = w28_sseng_out_i64(bo3, gr) in
+         let bo5 = w28_sseng_out_byte(bo4, 32) in
+         let bo6 = w28_sseng_out_i64(bo5, bslice_get_u64_le(b, 280)) in
+         let bo7 = w28_sseng_out_byte(bo6, 10) in
+         (let _w = w28_sseng_out_flush(bo7, 1) in b))) :
      c0 == 82 ?
        (let z = bslice_put_u64_le_ret(b, 56, 7) in
         let reb = line_next_int(b) in
         let rc = cmd_replay_fn(b, reb) in
         rc != 0 ? ((let _w = emit_err_code(b, rc) in b)) :
-        (let bo = out_reset(b) in
-         let bo1 = out_byte(bo, 79) in
-         let bo2 = out_byte(bo1, 75) in
-         let bo3 = out_byte(bo2, 32) in
-         let bo4 = out_i64(bo3, bslice_get_u64_le(b, 272)) in
-         let bo5 = out_byte(bo4, 32) in
-         let bo6 = out_i64(bo5, bslice_get_u64_le(b, 128)) in
-         let bo7 = out_byte(bo6, 10) in
-         (let _w = out_flush(bo7, 1) in b))) :
+        (let bo = w28_sseng_out_reset(b) in
+         let bo1 = w28_sseng_out_byte(bo, 79) in
+         let bo2 = w28_sseng_out_byte(bo1, 75) in
+         let bo3 = w28_sseng_out_byte(bo2, 32) in
+         let bo4 = w28_sseng_out_i64(bo3, bslice_get_u64_le(b, 272)) in
+         let bo5 = w28_sseng_out_byte(bo4, 32) in
+         let bo6 = w28_sseng_out_i64(bo5, bslice_get_u64_le(b, 128)) in
+         let bo7 = w28_sseng_out_byte(bo6, 10) in
+         (let _w = w28_sseng_out_flush(bo7, 1) in b))) :
      ((let _w = emit_err_code(b, 310) in b)))));
 
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn run_selftest(b:int) -> int =
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn w28_sseng_run_selftest(b:int) -> int =
   let b1 = reset_store_state(b) in
   let z1 = bslice_put_u64_le_ret(b1, 176, 1) + bslice_put_u64_le_ret(b1, 184, 1) + bslice_put_u64_le_ret(b1, 192, 101) + bslice_put_u64_le_ret(b1, 200, 1) +
            bslice_put_u64_le_ret(b1, 208, 1) + bslice_put_u64_le_ret(b1, 216, 1001) + bslice_put_u64_le_ret(b1, 224, -1) + bslice_put_u64_le_ret(b1, 232, -1) +
@@ -1134,19 +1134,19 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn run_selft
   let z7 = bslice_put_u64_le_ret(b1, 184, 1) + bslice_put_u64_le_ret(b1, 200, 9) in
   let r7 = apply_patch_core(b1, 0) in
   let ok = (r1 == 0 && r2 == 0 && idemp == 1 && r3 == 305 && r4 == 304 && r5 == 308 && r6 == 301 && r7 == 303) ? 1 : 0 in
-  let bo = out_reset(b1) in
-  let bo1 = out_byte(bo, ok != 0 ? 80 : 70) in
-  let bo2 = out_byte(bo1, ok != 0 ? 65 : 65) in
-  let bo3 = out_byte(bo2, ok != 0 ? 83 : 73) in
-  let bo4 = out_byte(bo3, ok != 0 ? 83 : 76) in
-  let bo5 = out_byte(bo4, 32) in
-  let bo6 = out_i64(bo5, ok != 0 ? 7 : 0) in
-  let bo7 = out_byte(bo6, 10) in
-  let fl = out_flush(bo7, 1) in
+  let bo = w28_sseng_out_reset(b1) in
+  let bo1 = w28_sseng_out_byte(bo, ok != 0 ? 80 : 70) in
+  let bo2 = w28_sseng_out_byte(bo1, ok != 0 ? 65 : 65) in
+  let bo3 = w28_sseng_out_byte(bo2, ok != 0 ? 83 : 73) in
+  let bo4 = w28_sseng_out_byte(bo3, ok != 0 ? 83 : 76) in
+  let bo5 = w28_sseng_out_byte(bo4, 32) in
+  let bo6 = w28_sseng_out_i64(bo5, ok != 0 ? 7 : 0) in
+  let bo7 = w28_sseng_out_byte(bo6, 10) in
+  let fl = w28_sseng_out_flush(bo7, 1) in
   (ok != 0 ? 0 : 1);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn cmd_serve_fn(b:int) -> int =
-  let b1 = copy_argv(b, 2, 4096) in
+  let b1 = w28_sseng_copy_argv(b, 2, 4096) in
   let slen = bslice_get_u64_le(b1, 8) in
   let z = bslice_put_u64_le_ret(b1, 360, slen) + bslice_put_u64_le_ret(b1, 120, 0) + bslice_put_u64_le_ret(b1, 392, 0) + bslice_put_u64_le_ret(b1, 400, 0) + bslice_put_u64_le_ret(b1, 408, 0) + bslice_put_u64_le_ret(b1, 512, 0) + bslice_put_u64_le_ret(b1, 520, 0) + bslice_put_u64_le_ret(b1, 528, 0) in
   let b2 = reset_store_state(b1) in
@@ -1161,7 +1161,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn main() ->
   let b = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
   argc < 2 ? emit_err_code(b, 310) :
-  (let b1 = copy_argv(b, 1, 7680) in
+  (let b1 = w28_sseng_copy_argv(b, 1, 7680) in
    let c0 = buf_byte(b1, 7680) in
-   c0 == 45 ? run_selftest(b1) :
+   c0 == 45 ? w28_sseng_run_selftest(b1) :
    ((c0 == 115 && argc >= 3) ? cmd_serve_fn(b1) : emit_err_code(b1, 310)));

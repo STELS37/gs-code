@@ -1,6 +1,6 @@
 import "std/slice.gs"
 import "gs_symstore_cas_common.gs"
-effect(mmap) fn bsb_p8(p:int, o:int, v:int) -> int =
+effect(mmap) fn w28_land_bsb_p8(p:int, o:int, v:int) -> int =
   (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
 
 // Pure-GS zero-libc serialized landing gate
@@ -26,7 +26,7 @@ fn w23_gs_land_d99c9f_sget(st:int, idx:int) -> int =
   (buf_byte(st, o + 6) << 48) |
   (buf_byte(st, o + 7) << 56);
 
-effect(mmap) fn sset(st:int, idx:int, v:int) -> int =
+effect(mmap) fn w28_land_sset(st:int, idx:int, v:int) -> int =
   let o = idx << 3 in
   let z = buf_set_byte(st, o, v & 255) +
           buf_set_byte(st, o + 1, (v >> 8) & 255) +
@@ -127,11 +127,11 @@ effect(mmap) fn ht_probe_find_step(st:int, i:int, h1:int, h2:int) -> int =
   (let idx = (h1 + i) & ht_mask() in
    let off = ht_base() + (idx << 4) in
    let t1 = bget64(st, off) in
-   t1 == 0 ? sset(st, 0, 2) :
-   ((t1 == h1 && bget64(st, off + 8) == h2) ? sset(st, 0, 1) : st));
+   t1 == 0 ? w28_land_sset(st, 0, 2) :
+   ((t1 == h1 && bget64(st, off + 8) == h2) ? w28_land_sset(st, 0, 1) : st));
 
 effect(mmap) fn ht_contains(st:int, h1:int, h2:int) -> int =
-  let st1 = sset(st, 0, 0) in
+  let st1 = w28_land_sset(st, 0, 0) in
   let st2 = iterate(ht_probe_find_step, 16, st1, h1, h2) in
   w23_gs_land_d99c9f_sget(st2, 0) == 1 ? 1 :
   (w23_gs_land_d99c9f_sget(st2, 0) == 2 ? 0 :
@@ -146,16 +146,16 @@ effect(mmap) fn ht_probe_ins_step(st:int, i:int, h1:int, h2:int) -> int =
    t1 == 0 ?
      (let s1 = bset64(st, off, h1) in
       let s2 = bset64(s1, off + 8, h2) in
-      sset(sset(s2, 32, w23_gs_land_d99c9f_sget(s2, 32) + 1), 0, 1)) :
-   ((t1 == h1 && bget64(st, off + 8) == h2) ? sset(st, 0, 2) : st));
+      w28_land_sset(w28_land_sset(s2, 32, w23_gs_land_d99c9f_sget(s2, 32) + 1), 0, 1)) :
+   ((t1 == h1 && bget64(st, off + 8) == h2) ? w28_land_sset(st, 0, 2) : st));
 
 effect(mmap) fn ht_insert(st:int, h1:int, h2:int) -> int =
-  w23_gs_land_d99c9f_sget(st, 32) >= ht_max_load() ? sset(st, 33, 1) :
-  (let st1 = sset(st, 0, 0) in
+  w23_gs_land_d99c9f_sget(st, 32) >= ht_max_load() ? w28_land_sset(st, 33, 1) :
+  (let st1 = w28_land_sset(st, 0, 0) in
    let st2 = iterate(ht_probe_ins_step, 16, st1, h1, h2) in
    w23_gs_land_d99c9f_sget(st2, 0) != 0 ? st2 :
    (let st3 = iterate(ht_probe_ins_step, 128, st1, h1, h2) in
-    w23_gs_land_d99c9f_sget(st3, 0) == 0 ? sset(st3, 33, 1) : st3));
+    w23_gs_land_d99c9f_sget(st3, 0) == 0 ? w28_land_sset(st3, 33, 1) : st3));
 
 fn w23_gs_land_d99c9f_hex_val(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
@@ -165,13 +165,13 @@ fn w23_gs_land_d99c9f_hex_val(c:int) -> int =
 fn is_hex_byte(c:int) -> int =
   w23_gs_land_d99c9f_hex_val(c) >= 0 ? 1 : 0;
 
-effect(mmap) fn fmt_hex16_step(st:int, i:int, off:int, v:int) -> int =
+effect(mmap) fn w28_land_fmt_hex16_step(st:int, i:int, off:int, v:int) -> int =
   let sh = (15 - i) << 2 in
   let z = buf_set_byte(st, off + i, hex_ch((v >> sh) & 15)) in
   st + (z & 0);
 
 effect(mmap) fn fmt_hex16(st:int, off:int, v:int) -> int =
-  iterate(fmt_hex16_step, 16, st, off, v);
+  iterate(w28_land_fmt_hex16_step, 16, st, off, v);
 
 fn parse_hex16_step(acc:int, i:int, st:int, off:int) -> int =
   acc < 0 ? acc :
@@ -209,17 +209,17 @@ fn w23_gs_land_d99c9f_parse_dec_step(acc:int, i:int, st:int, off:int, len:int) -
 fn parse_dec(st:int, off:int, len:int) -> int =
   len <= 0 ? (0 - 1) : iterate(w23_gs_land_d99c9f_parse_dec_step, len, 0, st, off, len);
 
-effect(mmap) fn copy_argv_step(st:int, j:int) -> int =
+effect(mmap) fn w28_land_copy_argv_step(st:int, j:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let c = cli_argv_byte(w23_gs_land_d99c9f_sget(st, 7), j) in
-   let z = (c < 0 || c == 0) ? (sset(st, 0, 1) + buf_set_byte(st, 3584 + j, 0)) :
+   let z = (c < 0 || c == 0) ? (w28_land_sset(st, 0, 1) + buf_set_byte(st, 3584 + j, 0)) :
                                buf_set_byte(st, 3584 + j, c) in
    st + (z & 0));
 
 effect(mmap) fn copy_argv_at(st:int, idx:int) -> int =
-  let st1 = sset(sset(st, 0, 0), 7, idx) in
+  let st1 = w28_land_sset(w28_land_sset(st, 0, 0), 7, idx) in
   let z = buf_set_byte(st1, 3584 + 511, 0) in
-  iterate(copy_argv_step, 510, st1) + (z & 0);
+  iterate(w28_land_copy_argv_step, 510, st1) + (z & 0);
 
 fn glnd_is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
   (buf_byte(st, off) == b0 && buf_byte(st, off + 1) == b1 &&
@@ -252,23 +252,23 @@ effect(mmap) fn put_u64_step(st:int, i:int) -> int =
   (let q = p / 10 in
    let r = p - q * 10 in
    let z = buf_set_byte(st, 4200 - n, 48 + r) in
-   sset(sset(st, 0, q), 1, n + 1) + (z & 0));
+   w28_land_sset(w28_land_sset(st, 0, q), 1, n + 1) + (z & 0));
 
-effect(mmap, write) fn emit_u64(st:int, fd:int, v:int) -> int =
+effect(mmap, write) fn w28_land_emit_u64(st:int, fd:int, v:int) -> int =
   v == 0 ?
   (let z = buf_set_byte(st, 4096, 48) in
    let w = sys_write(fd, st + 4096, 1) in
    st + ((z + w) & 0)) :
-  (let st1 = sset(sset(st, 0, v), 1, 0) in
+  (let st1 = w28_land_sset(w28_land_sset(st, 0, v), 1, 0) in
    let st2 = iterate(put_u64_step, 20, st1) in
    let n = w23_gs_land_d99c9f_sget(st2, 1) in
    let w = sys_write(fd, st2 + 4201 - n, n) in
    st2 + (w & 0));
 
-effect(mmap, write) fn emit_usage(st:int) -> int =
-  let z0 = bsb_p8(st, 4096, 7431003592361866101) + bsb_p8(st, 4104, 6566358681949855603) + buf_set_byte(st, 4112, 45) + buf_set_byte(st, 4113, 45) + buf_set_byte(st, 4114, 104) + buf_set_byte(st, 4115, 101) in
-  let z1 = bsb_p8(st, 4116, 7810775766617845868) + bsb_p8(st, 4124, 3255394945252815974) + buf_set_byte(st, 4132, 100) + buf_set_byte(st, 4133, 114) + buf_set_byte(st, 4134, 121) + buf_set_byte(st, 4135, 45) in
-  let z2 = bsb_p8(st, 4136, 8371396899381343602) + bsb_p8(st, 4144, 7021177928942578808) + buf_set_byte(st, 4152, 116) + buf_set_byte(st, 4153, 104) + buf_set_byte(st, 4154, 62) + buf_set_byte(st, 4155, 10) in
+effect(mmap, write) fn w28_land_emit_usage(st:int) -> int =
+  let z0 = w28_land_bsb_p8(st, 4096, 7431003592361866101) + w28_land_bsb_p8(st, 4104, 6566358681949855603) + buf_set_byte(st, 4112, 45) + buf_set_byte(st, 4113, 45) + buf_set_byte(st, 4114, 104) + buf_set_byte(st, 4115, 101) in
+  let z1 = w28_land_bsb_p8(st, 4116, 7810775766617845868) + w28_land_bsb_p8(st, 4124, 3255394945252815974) + buf_set_byte(st, 4132, 100) + buf_set_byte(st, 4133, 114) + buf_set_byte(st, 4134, 121) + buf_set_byte(st, 4135, 45) in
+  let z2 = w28_land_bsb_p8(st, 4136, 8371396899381343602) + w28_land_bsb_p8(st, 4144, 7021177928942578808) + buf_set_byte(st, 4152, 116) + buf_set_byte(st, 4153, 104) + buf_set_byte(st, 4154, 62) + buf_set_byte(st, 4155, 10) in
   let w = sys_write(1, st + 4096 + ((z0 + z1 + z2) & 0), 60) in
   w;
 
@@ -284,69 +284,69 @@ effect(mmap, write) fn emit_bool(st:int, v:int) -> int =
    let w = sys_write(1, st + 4096 + (z & 0), 5) in
    st + (w & 0));
 
-effect(mmap, write) fn emit_status(st:int, ok:int, applied:int, skipped:int, lock_busy:int, hash_mm:int) -> int =
+effect(mmap, write) fn w28_land_emit_status(st:int, ok:int, applied:int, skipped:int, lock_busy:int, hash_mm:int) -> int =
   let z0 = buf_set_byte(st, 4096, 123) + buf_set_byte(st, 4097, 34) +
            buf_set_byte(st, 4098, 111) + buf_set_byte(st, 4099, 107) +
            buf_set_byte(st, 4100, 34)  + buf_set_byte(st, 4101, 58) in
   let w0 = sys_write(1, st + 4096 + (z0 & 0), 6) in
   let st1 = emit_bool(st + (w0 & 0), ok) in
-  let z1 = bsb_p8(st1, 4096, 7307491100562891308) + buf_set_byte(st1, 4104, 100) + buf_set_byte(st1, 4105, 34) + buf_set_byte(st1, 4106, 58) in
+  let z1 = w28_land_bsb_p8(st1, 4096, 7307491100562891308) + buf_set_byte(st1, 4104, 100) + buf_set_byte(st1, 4105, 34) + buf_set_byte(st1, 4106, 58) in
   let w1 = sys_write(1, st1 + 4096 + (z1 & 0), 11) in
-  let st2 = emit_u64(st1 + (w1 & 0), 1, applied) in
-  let z2 = bsb_p8(st2, 4096, 7309465793298899500) + buf_set_byte(st2, 4104, 100) + buf_set_byte(st2, 4105, 34) + buf_set_byte(st2, 4106, 58) in
+  let st2 = w28_land_emit_u64(st1 + (w1 & 0), 1, applied) in
+  let z2 = w28_land_bsb_p8(st2, 4096, 7309465793298899500) + buf_set_byte(st2, 4104, 100) + buf_set_byte(st2, 4105, 34) + buf_set_byte(st2, 4106, 58) in
   let w2 = sys_write(1, st2 + 4096 + (z2 & 0), 11) in
-  let st3 = emit_u64(st2 + (w2 & 0), 1, skipped) in
-  let z3 = bsb_p8(st3, 4096, 7088502413319741996) + buf_set_byte(st3, 4104, 117) + buf_set_byte(st3, 4105, 115) + buf_set_byte(st3, 4106, 121) + buf_set_byte(st3, 4107, 34) + buf_set_byte(st3, 4108, 58) in
+  let st3 = w28_land_emit_u64(st2 + (w2 & 0), 1, skipped) in
+  let z3 = w28_land_bsb_p8(st3, 4096, 7088502413319741996) + buf_set_byte(st3, 4104, 117) + buf_set_byte(st3, 4105, 115) + buf_set_byte(st3, 4106, 121) + buf_set_byte(st3, 4107, 34) + buf_set_byte(st3, 4108, 58) in
   let w3 = sys_write(1, st3 + 4096 + (z3 & 0), 13) in
   let st4 = emit_bool(st3 + (w3 & 0), lock_busy) in
-  let z4 = bsb_p8(st4, 4096, 7881132717686399532) + bsb_p8(st4, 4104, 2479340946369377129) + buf_set_byte(st4, 4112, 58) in
+  let z4 = w28_land_bsb_p8(st4, 4096, 7881132717686399532) + w28_land_bsb_p8(st4, 4104, 2479340946369377129) + buf_set_byte(st4, 4112, 58) in
   let w4 = sys_write(1, st4 + 4096 + (z4 & 0), 17) in
   let st5 = emit_bool(st4 + (w4 & 0), hash_mm) in
   let z5 = buf_set_byte(st5, 4096, 125) + buf_set_byte(st5, 4097, 10) in
   let w5 = sys_write(1, st5 + 4096 + (z5 & 0), 2) in
   w5 >= 0 ? 0 : (0 - 1);
 
-effect(openat, read, close, mmap) fn read_loop_step(st:int, i:int, fd:int, base:int, cap:int) -> int =
+effect(openat, read, close, mmap) fn w28_land_read_loop_step(st:int, i:int, fd:int, base:int, cap:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let pos = w23_gs_land_d99c9f_sget(st, 1) in
    let rem = cap - pos in
-   rem <= 0 ? sset(st, 0, 1) :
+   rem <= 0 ? w28_land_sset(st, 0, 1) :
    (let n = sys_read(fd, st + base + pos, rem > 4096 ? 4096 : rem) in
-    n <= 0 ? sset(st, 0, n < 0 ? 2 : 1) : sset(st, 1, pos + n)));
+    n <= 0 ? w28_land_sset(st, 0, n < 0 ? 2 : 1) : w28_land_sset(st, 1, pos + n)));
 
 effect(openat, read, close, mmap) fn glnd_read_all_file(st:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = sys_openat(at_fdcwd(), st + path_off, o_rd_flags(), 0) in
   fd < 0 ? (0 - 1) :
-  (let st1 = sset(sset(st, 0, 0), 1, 0) in
-   let st2 = iterate(read_loop_step, 128, st1, fd, dst_off, cap) in
+  (let st1 = w28_land_sset(w28_land_sset(st, 0, 0), 1, 0) in
+   let st2 = iterate(w28_land_read_loop_step, 128, st1, fd, dst_off, cap) in
    let cl = sys_close(fd) in
    let err = w23_gs_land_d99c9f_sget(st2, 0) in
    let n = w23_gs_land_d99c9f_sget(st2, 1) in
    (cl & 0) + (err == 2 ? (0 - 1) : n));
 
-effect(mmap, write) fn write_all_step(st:int, i:int, fd:int, base:int, total:int) -> int =
+effect(mmap, write) fn w28_land_write_all_step(st:int, i:int, fd:int, base:int, total:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let pos = w23_gs_land_d99c9f_sget(st, 1) in
-   pos >= total ? sset(st, 0, 1) :
+   pos >= total ? w28_land_sset(st, 0, 1) :
    (let n = sys_write(fd, st + base + pos, total - pos) in
-    n <= 0 ? sset(st, 0, 2) : sset(st, 1, pos + n)));
+    n <= 0 ? w28_land_sset(st, 0, 2) : w28_land_sset(st, 1, pos + n)));
 
 effect(mmap, write) fn wbuf_flush(st:int) -> int =
   let fd = w23_gs_land_d99c9f_sget(st, 26) in
   let pos = w23_gs_land_d99c9f_sget(st, 27) in
   (fd < 0 || pos <= 0) ? st :
-  (let st1 = sset(sset(st, 0, 0), 1, 0) in
-   let st2 = iterate(write_all_step, 128, st1, fd, 98304, pos) in
-   w23_gs_land_d99c9f_sget(st2, 0) == 2 ? sset(st2, 11, 0) : sset(st2, 27, 0));
+  (let st1 = w28_land_sset(w28_land_sset(st, 0, 0), 1, 0) in
+   let st2 = iterate(w28_land_write_all_step, 128, st1, fd, 98304, pos) in
+   w23_gs_land_d99c9f_sget(st2, 0) == 2 ? w28_land_sset(st2, 11, 0) : w28_land_sset(st2, 27, 0));
 
 effect(mmap, write) fn wbuf_append(st:int, src_off:int, len:int) -> int =
   len <= 0 ? st :
   (let cur = w23_gs_land_d99c9f_sget(st, 27) in
    let st1 = (cur + len >= 65536) ? wbuf_flush(st) : st in
    let cur2 = w23_gs_land_d99c9f_sget(st1, 27) in
-   (w23_gs_land_d99c9f_sget(st1, 11) == 0 || cur2 + len >= 65536) ? sset(st1, 11, 0) :
+   (w23_gs_land_d99c9f_sget(st1, 11) == 0 || cur2 + len >= 65536) ? w28_land_sset(st1, 11, 0) :
    (let st2 = bslice_move_n(st1, 98304 + cur2, st1, src_off, len) in
-    sset(st2, 27, cur2 + len)));
+    w28_land_sset(st2, 27, cur2 + len)));
 
 effect(mmap, write) fn wbuf_append_byte(st:int, b:int) -> int =
   let cur = w23_gs_land_d99c9f_sget(st, 27) in
@@ -354,7 +354,7 @@ effect(mmap, write) fn wbuf_append_byte(st:int, b:int) -> int =
   let cur2 = w23_gs_land_d99c9f_sget(st1, 27) in
   w23_gs_land_d99c9f_sget(st1, 11) == 0 ? st1 :
   (let z = buf_set_byte(st1, 98304 + cur2, b) in
-   sset(st1 + (z & 0), 27, cur2 + 1));
+   w28_land_sset(st1 + (z & 0), 27, cur2 + 1));
 
 effect(openat, read, close, mmap, write) fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int =
   let tlen = bslice_cstr_len(st + target_off, 500) in
@@ -366,8 +366,8 @@ effect(openat, read, close, mmap, write) fn atomic_write_file(st:int, target_off
           buf_set_byte(st1, 3072 + tlen + 4, 0) in
   let fd = sys_openat(at_fdcwd(), st1 + 3072 + (z & 0), o_tmp_flags(), mode_0600()) in
   fd < 0 ? (0 - 1) :
-  (let st2 = sset(sset(st1, 0, 0), 1, 0) in
-   let st3 = iterate(write_all_step, 128, st2, fd, data_off, data_len) in
+  (let st2 = w28_land_sset(w28_land_sset(st1, 0, 0), 1, 0) in
+   let st3 = iterate(w28_land_write_all_step, 128, st2, fd, data_off, data_len) in
    let fs = sys_fsync(fd) in
    let cl = sys_close(fd) in
    let err = w23_gs_land_d99c9f_sget(st3, 0) in
@@ -412,7 +412,7 @@ effect(mmap) fn build_landed_tmp_path(st:int) -> int =
 
 effect(openat, close, mmap, write, getpid) fn write_pid_to_lock(st:int, fd:int) -> int =
   let pid = sys_getpid() in
-  let st1 = sset(sset(st, 0, pid > 0 ? pid : 1), 1, 0) in
+  let st1 = w28_land_sset(w28_land_sset(st, 0, pid > 0 ? pid : 1), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
   let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let z = buf_set_byte(st2, 4201, 10) in
@@ -428,7 +428,7 @@ effect(mmap) fn build_proc_stat_path(st:int, pid:int) -> int =
   let z0 = buf_set_byte(st, 5120, 47) + buf_set_byte(st, 5121, 112) +
            buf_set_byte(st, 5122, 114) + buf_set_byte(st, 5123, 111) +
            buf_set_byte(st, 5124, 99) + buf_set_byte(st, 5125, 47) in
-  let st1 = sset(sset(st + (z0 & 0), 0, pid), 1, 0) in
+  let st1 = w28_land_sset(w28_land_sset(st + (z0 & 0), 0, pid), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
   let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let st3 = bslice_move_n(st2, 5126, st2, 4201 - n, n) in
@@ -469,21 +469,21 @@ effect(mmap, write) fn release_lock(st:int) -> int =
   let u = sys_unlink(st + 2048) in
   st + (u & 0);
 
-effect(mmap) fn find_byte_step(st:int, i:int, base:int, limit:int, ch:int) -> int =
+effect(mmap) fn w28_land_find_byte_step(st:int, i:int, base:int, limit:int, ch:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p >= limit ? sset(st, 0, limit + 1) :
-   (buf_byte(st, base + p) == ch ? sset(st, 0, p + 1) : st));
+   p >= limit ? w28_land_sset(st, 0, limit + 1) :
+   (buf_byte(st, base + p) == ch ? w28_land_sset(st, 0, p + 1) : st));
 
 // Fast find_byte: geometric tiers 64 -> 512 -> 2048 -> rem (eliminates O(N^2) scan on ~275B JSONL lines)
 effect(mmap) fn find_byte_tier(st:int, base:int, pos:int, limit:int, ch:int, width:int) -> int =
   let rem = limit - pos in
   let cap = rem > width ? width : rem in
-  let st1 = sset(sset(st, 0, 0), 1, pos) in
-  let st2 = iterate(find_byte_step, cap, st1, base, limit, ch) in
+  let st1 = w28_land_sset(w28_land_sset(st, 0, 0), 1, pos) in
+  let st2 = iterate(w28_land_find_byte_step, cap, st1, base, limit, ch) in
   w23_gs_land_d99c9f_sget(st2, 0);
 
-effect(mmap) fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
+effect(mmap) fn w28_land_find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
   let rem = limit - pos in
   rem <= 0 ? limit :
   (let r1 = find_byte_tier(st, base, pos, limit, ch, 64) in
@@ -501,12 +501,12 @@ effect(mmap) fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
 effect(mmap) fn glnd_find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let idx = total - 1 - i in
-   buf_byte(st, base + idx) == 10 ? sset(st, 0, idx + 1) : st);
+   buf_byte(st, base + idx) == 10 ? w28_land_sset(st, 0, idx + 1) : st);
 
 // Fast backward newline search: probe last 512 bytes first, then fallback
 effect(mmap) fn find_last_nl(st:int, base:int, total:int) -> int =
   total <= 0 ? (0 - 1) :
-  (let st1 = sset(st, 0, 0) in
+  (let st1 = w28_land_sset(st, 0, 0) in
    let cap1 = total > 512 ? 512 : total in
    let st2 = iterate(glnd_find_last_nl_step, cap1, st1, base, total) in
    let r2 = w23_gs_land_d99c9f_sget(st2, 0) in
@@ -532,7 +532,7 @@ fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
 effect(mmap) fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p + 8 > le ? sset(st, 0, le + 1) :
+   p + 8 > le ? w28_land_sset(st, 0, le + 1) :
    ((buf_byte(st, base + p) == 44 &&
      buf_byte(st, base + p + 1) == 34 &&
      buf_byte(st, base + p + 2) == 115 &&
@@ -540,12 +540,12 @@ effect(mmap) fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 4) == 97 &&
      buf_byte(st, base + p + 5) == 34 &&
      buf_byte(st, base + p + 6) == 58 &&
-     buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
+     buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 0, p + 1) : st));
 
 effect(mmap) fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p + 8 > le ? sset(st, 0, le + 1) :
+   p + 8 > le ? w28_land_sset(st, 0, le + 1) :
    ((buf_byte(st, base + p) == 44 &&
      buf_byte(st, base + p + 1) == 34 &&
      buf_byte(st, base + p + 2) == 115 &&
@@ -553,12 +553,12 @@ effect(mmap) fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 4) == 109 &&
      buf_byte(st, base + p + 5) == 34 &&
      buf_byte(st, base + p + 6) == 58 &&
-     buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
+     buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 0, p + 1) : st));
 
 effect(mmap) fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let p = w23_gs_land_d99c9f_sget(st, 1) + i in
-   p + 9 > le ? sset(st, 0, le + 1) :
+   p + 9 > le ? w28_land_sset(st, 0, le + 1) :
    ((buf_byte(st, base + p) == 44 &&
      buf_byte(st, base + p + 1) == 34 &&
      buf_byte(st, base + p + 2) == 98 &&
@@ -567,7 +567,7 @@ effect(mmap) fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 5) == 101 &&
      buf_byte(st, base + p + 6) == 34 &&
      buf_byte(st, base + p + 7) == 58 &&
-     buf_byte(st, base + p + 8) == 34) ? sset(st, 0, p + 1) : st));
+     buf_byte(st, base + p + 8) == 34) ? w28_land_sset(st, 0, p + 1) : st));
 
 // Single-pass JSONL key scanner: finds ,"sym":", ,"base":", ,"sha":" into slots 35, 36, 37
 effect(mmap) fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
@@ -580,20 +580,20 @@ effect(mmap) fn jsonl_scan_keys_step(st:int, i:int, base:int, le:int) -> int =
        (let c3 = buf_byte(st, base + p + 3) in
         (w23_gs_land_d99c9f_sget(st, 35) == 0 && c3 == 121 && buf_byte(st, base + p + 4) == 109 &&
          buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
-         buf_byte(st, base + p + 7) == 34) ? sset(st, 35, p + 1) :
+         buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 35, p + 1) :
         ((w23_gs_land_d99c9f_sget(st, 37) == 0 && c3 == 104 && buf_byte(st, base + p + 4) == 97 &&
           buf_byte(st, base + p + 5) == 34 && buf_byte(st, base + p + 6) == 58 &&
-          buf_byte(st, base + p + 7) == 34) ? sset(st, 37, p + 1) : st)) :
+          buf_byte(st, base + p + 7) == 34) ? w28_land_sset(st, 37, p + 1) : st)) :
      ((w23_gs_land_d99c9f_sget(st, 36) == 0 && c2 == 98 && p + 9 <= le &&
        buf_byte(st, base + p + 3) == 97 && buf_byte(st, base + p + 4) == 115 &&
        buf_byte(st, base + p + 5) == 101 && buf_byte(st, base + p + 6) == 34 &&
        buf_byte(st, base + p + 7) == 58 && buf_byte(st, base + p + 8) == 34) ?
-        sset(st, 36, p + 1) : st))));
+        w28_land_sset(st, 36, p + 1) : st))));
 
 effect(mmap) fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
   jsonl_has_ok_true(st, base, ls, le) == 0 ? 0 :
   (let rem = le - ls in
-   let st0 = sset(sset(sset(sset(st, 35, 0), 36, 0), 37, 0), 1, ls) in
+   let st0 = w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(st, 35, 0), 36, 0), 37, 0), 1, ls) in
    let sc = iterate(jsonl_scan_keys_step, rem, st0, base, le) in
    let r_sym = w23_gs_land_d99c9f_sget(sc, 35) in
    let r_base = w23_gs_land_d99c9f_sget(sc, 36) in
@@ -616,12 +616,12 @@ fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_
 
 effect(openat, read, close, mmap, write) fn process_tsv_line(st:int, ls:int, le:int, mode:int) -> int =
   let base = 32768 in
-  let t1 = find_byte(st, base, ls, le, 9) in
-  let t2 = t1 < le ? find_byte(st, base, t1 + 1, le, 9) : le in
-  let t3 = t2 < le ? find_byte(st, base, t2 + 1, le, 9) : le in
-  let t4 = t3 < le ? find_byte(st, base, t3 + 1, le, 9) : le in
+  let t1 = w28_land_find_byte(st, base, ls, le, 9) in
+  let t2 = t1 < le ? w28_land_find_byte(st, base, t1 + 1, le, 9) : le in
+  let t3 = t2 < le ? w28_land_find_byte(st, base, t2 + 1, le, 9) : le in
+  let t4 = t3 < le ? w28_land_find_byte(st, base, t3 + 1, le, 9) : le in
   let ok_tabs = (t1 < le && t2 < le && t3 < le && t4 < le) ? 1 : 0 in
-  ok_tabs == 0 ? sset(sset(st, 11, 0), 5, 1) :
+  ok_tabs == 0 ? w28_land_sset(w28_land_sset(st, 11, 0), 5, 1) :
   (let seq_len = t1 - ls in
    let prev_s = t1 + 1 in
    let prev_len = t2 - prev_s in
@@ -638,28 +638,28 @@ effect(openat, read, close, mmap, write) fn process_tsv_line(st:int, ls:int, le:
    let exp_seq = w23_gs_land_d99c9f_sget(st, 10) in
    let exp_h = compute_entry_hash(st, base, ls, seq_len, prev_s, tgt_s, tgt_len, pay_s, pay_len) in
    let bad = (seq != exp_seq || prev_h != exp_prev || got_h != exp_h || tgt_len <= 0 || tgt_len >= 500) ? 1 : 0 in
-   bad != 0 ? sset(sset(st, 11, 0), 5, 1) :
-   (let st1 = sset(sset(st, 9, got_h), 10, exp_seq + 1) in
+   bad != 0 ? w28_land_sset(w28_land_sset(st, 11, 0), 5, 1) :
+   (let st1 = w28_land_sset(w28_land_sset(st, 9, got_h), 10, exp_seq + 1) in
     mode == 0 ? st1 :
     (let st2 = bslice_move_n(st1, 2560, st1, base + tgt_s, tgt_len) in
      let z = buf_set_byte(st2, 2560 + tgt_len, 0) in
      let dry = w23_gs_land_d99c9f_sget(st2, 6) in
-     dry != 0 ? sset(st2 + (z & 0), 3, w23_gs_land_d99c9f_sget(st2, 3) + 1) :
+     dry != 0 ? w28_land_sset(st2 + (z & 0), 3, w23_gs_land_d99c9f_sget(st2, 3) + 1) :
      (let wr = atomic_write_file(st2 + (z & 0), 2560, base + pay_s, pay_len) in
-      wr < 0 ? sset(st2, 11, 0) :
-      sset(st2, 2, w23_gs_land_d99c9f_sget(st2, 2) + 1)))));
+      wr < 0 ? w28_land_sset(st2, 11, 0) :
+      w28_land_sset(st2, 2, w23_gs_land_d99c9f_sget(st2, 2) + 1)))));
 
 effect(mmap, write) fn load_landed_line(st:int, ls:int, le:int) -> int =
   let base = 32768 in
-  let t1 = find_byte(st, base, ls, le, 9) in
-  let t2 = t1 < le ? find_byte(st, base, t1 + 1, le, 9) : le in
+  let t1 = w28_land_find_byte(st, base, ls, le, 9) in
+  let t2 = t1 < le ? w28_land_find_byte(st, base, t1 + 1, le, 9) : le in
   let sym_len = t1 - ls in
   let sha_len = t2 - (t1 + 1) in
   let st1 = (t1 < le && t2 < le && sym_len > 0 && sym_len < 256 && sha_len == 64) ?
     (let h1 = ht_tag1(st, base + ls, sym_len, base + t1 + 1) in
      let h2 = ht_tag2(st, base + ls, sym_len, base + t1 + 1) in
      ht_insert(st, h1, h2)) : st in
-  w23_gs_land_d99c9f_sget(st1, 33) != 0 ? sset(st1, 11, 0) :
+  w23_gs_land_d99c9f_sget(st1, 33) != 0 ? w28_land_sset(st1, 11, 0) :
   (let st2 = wbuf_append(st1, base + ls, le - ls) in
    wbuf_append_byte(st2, 10));
 
@@ -667,19 +667,19 @@ effect(mmap, write) fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
   let base = 32768 in
   let rem = le - ls in
   let sym_s = w23_gs_land_d99c9f_sget(st, 35) - 1 + 8 in
-  let sym_e = find_byte(st, base, sym_s, le, 34) in
+  let sym_e = w28_land_find_byte(st, base, sym_s, le, 34) in
   let sym_len = sym_e - sym_s in
   let sha_s = w23_gs_land_d99c9f_sget(st, 37) - 1 + 8 in
   let ch = w23_gs_land_d99c9f_fnv_buf(w23_gs_land_d99c9f_sget(st, 19), st, base + ls, rem) in
-  let s_ch = sset(st, 19, ch) in
+  let s_ch = w28_land_sset(st, 19, ch) in
   (sym_len <= 0 || sym_len >= 256 || sha_s + 64 > le) ?
-    sset(sset(s_ch, 11, 0), 5, 1) :
+    w28_land_sset(w28_land_sset(s_ch, 11, 0), 5, 1) :
   (let h1 = ht_tag1(s_ch, base + sym_s, sym_len, base + sha_s) in
    let h2 = ht_tag2(s_ch, base + sym_s, sym_len, base + sha_s) in
    ht_contains(s_ch, h1, h2) == 1 ?
-     sset(s_ch, 3, w23_gs_land_d99c9f_sget(s_ch, 3) + 1) :
+     w28_land_sset(s_ch, 3, w23_gs_land_d99c9f_sget(s_ch, 3) + 1) :
    (let s_ins = ht_insert(s_ch, h1, h2) in
-    w23_gs_land_d99c9f_sget(s_ins, 33) != 0 ? sset(s_ins, 11, 0) :
+    w23_gs_land_d99c9f_sget(s_ins, 33) != 0 ? w28_land_sset(s_ins, 11, 0) :
     (let s_a1 = wbuf_append(s_ins, base + sym_s, sym_len) in
      let s_a2 = wbuf_append_byte(s_a1, 9) in
      let s_a3 = wbuf_append(s_a2, base + sha_s, 64) in
@@ -687,16 +687,16 @@ effect(mmap, write) fn jsonl_apply_line(st:int, ls:int, le:int) -> int =
      let s_a5 = fmt_hex16(s_a4, 4096, ch) in
      let z1 = buf_set_byte(s_a5, 4112, 10) in
      let s_a6 = wbuf_append(s_a5 + (z1 & 0), 4096, 17) in
-     let s_a7 = sset(s_a6, 23, 1) in
-     sset(s_a7, 2, w23_gs_land_d99c9f_sget(s_a7, 2) + 1))));
+     let s_a7 = w28_land_sset(s_a6, 23, 1) in
+     w28_land_sset(s_a7, 2, w23_gs_land_d99c9f_sget(s_a7, 2) + 1))));
 
-effect(openat, read, close, mmap, write) fn process_line(st:int, ls:int, le:int, mode:int) -> int =
+effect(openat, read, close, mmap, write) fn w28_land_process_line(st:int, ls:int, le:int, mode:int) -> int =
   mode == 2 ? load_landed_line(st, ls, le) :
   (let first = buf_byte(st, 32768 + ls) in
    first == 123 ?
      (validate_jsonl_line(st, 32768, ls, le) == 0 ?
-       sset(sset(st, 11, 0), 5, 1) :
-       (mode == 0 ? sset(st, 34, 1) : jsonl_apply_line(st, ls, le))) :
+       w28_land_sset(w28_land_sset(st, 11, 0), 5, 1) :
+       (mode == 0 ? w28_land_sset(st, 34, 1) : jsonl_apply_line(st, ls, le))) :
      process_tsv_line(st, ls, le, mode));
 
 effect(openat, read, close, mmap, write) fn chunk_line_step(st:int, _i:int, mode:int) -> int =
@@ -704,55 +704,55 @@ effect(openat, read, close, mmap, write) fn chunk_line_step(st:int, _i:int, mode
   (let pos = w23_gs_land_d99c9f_sget(st, 12) in
    let n = w23_gs_land_d99c9f_sget(st, 8) in
    pos >= n ? st :
-   (let nl = find_byte(st, 32768, pos, n, 10) in
-    let st1 = sset(st, 12, nl < n ? (nl + 1) : n) in
-    nl == pos ? st1 : process_line(st1, pos, nl, mode)));
+   (let nl = w28_land_find_byte(st, 32768, pos, n, 10) in
+    let st1 = w28_land_sset(st, 12, nl < n ? (nl + 1) : n) in
+    nl == pos ? st1 : w28_land_process_line(st1, pos, nl, mode)));
 
 effect(openat, read, close, mmap, write) fn glnd_stream_chunk_step(st:int, _i:int, fd:int, mode:int) -> int =
   (w23_gs_land_d99c9f_sget(st, 11) == 0 || w23_gs_land_d99c9f_sget(st, 30) != 0) ? st :
   (let carry = w23_gs_land_d99c9f_sget(st, 29) in
    let avail = 65536 - carry in
-   avail <= 0 ? sset(sset(st, 11, 0), 5, 1) :
+   avail <= 0 ? w28_land_sset(w28_land_sset(st, 11, 0), 5, 1) :
    (let r = sys_read(fd, st + 32768 + carry, avail) in
-    r < 0 ? sset(sset(st, 11, 0), 30, 1) :
+    r < 0 ? w28_land_sset(w28_land_sset(st, 11, 0), 30, 1) :
     (r == 0 ?
-      (let st1 = sset(st, 30, 1) in
-       carry > 0 ? sset(process_line(st1, 0, carry, mode), 29, 0) : st1) :
+      (let st1 = w28_land_sset(st, 30, 1) in
+       carry > 0 ? w28_land_sset(w28_land_process_line(st1, 0, carry, mode), 29, 0) : st1) :
     (let total = carry + r in
      let last_nl = find_last_nl(st, 32768, total) in
      last_nl < 0 ?
-       (total >= 65536 ? sset(sset(st, 11, 0), 5, 1) : sset(st, 29, total)) :
-     (let st1 = sset(sset(st, 8, last_nl + 1), 12, 0) in
+       (total >= 65536 ? w28_land_sset(w28_land_sset(st, 11, 0), 5, 1) : w28_land_sset(st, 29, total)) :
+     (let st1 = w28_land_sset(w28_land_sset(st, 8, last_nl + 1), 12, 0) in
       let st2 = iterate(chunk_line_step, 4096, st1, mode) in
       let tail = total - (last_nl + 1) in
       let st3 = tail > 0 ? bslice_move_n(st2, 32768, st2, 32768 + last_nl + 1, tail) : st2 in
-      sset(st3, 29, tail))))));
+      w28_land_sset(st3, 29, tail))))));
 
 effect(openat, read, close, mmap, write) fn stream_file(st:int, path_off:int, mode:int, missing_ok:int) -> int =
   let fd = sys_openat(at_fdcwd(), st + path_off, o_rd_flags(), 0) in
-  fd < 0 ? (missing_ok == 1 ? st : sset(st, 11, 0)) :
-  (let st1 = sset(sset(sset(st, 29, 0), 30, 0), 8, 0) in
+  fd < 0 ? (missing_ok == 1 ? st : w28_land_sset(st, 11, 0)) :
+  (let st1 = w28_land_sset(w28_land_sset(w28_land_sset(st, 29, 0), 30, 0), 8, 0) in
    let st2 = iterate(glnd_stream_chunk_step, 4096, st1, fd, mode) in
    let cl = sys_close(fd) in
    st2 + (cl & 0));
 
 effect(openat, read, close, mmap, write, getpid) fn run_txlog(st:int, dry:int) -> int =
-  let st0 = sset(sset(sset(sset(sset(sset(sset(st, 2, 0), 3, 0), 4, 0), 5, 0), 6, dry), 11, 1), 23, 0) in
-  let st0b = sset(sset(sset(sset(st0, 26, 0 - 1), 27, 0), 33, 0), 34, 0) in
+  let st0 = w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(st, 2, 0), 3, 0), 4, 0), 5, 0), 6, dry), 11, 1), 23, 0) in
+  let st0b = w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(st0, 26, 0 - 1), 27, 0), 33, 0), 34, 0) in
   let st1 = build_landed_tmp_path(build_landed_path(build_lock_path(st0b))) in
   let lk = acquire_lock(st1) in
-  lk < 0 ? sset(sset(st1, 4, 1), 11, 0) :
-  (let st2 = sset(sset(sset(st1, 9, 0), 10, 1), 19, glnd_fnv_init()) in
+  lk < 0 ? w28_land_sset(w28_land_sset(st1, 4, 1), 11, 0) :
+  (let st2 = w28_land_sset(w28_land_sset(w28_land_sset(st1, 9, 0), 10, 1), 19, glnd_fnv_init()) in
    let st3 = stream_file(st2, 1024, 0, 0) in
    w23_gs_land_d99c9f_sget(st3, 11) == 0 ? release_lock(st3) :
    (dry != 0 ? release_lock(st3) :
     (w23_gs_land_d99c9f_sget(st3, 34) == 0 ?
-      (let st4t = sset(sset(st3, 9, 0), 10, 1) in
+      (let st4t = w28_land_sset(w28_land_sset(st3, 9, 0), 10, 1) in
        let st5t = stream_file(st4t, 1024, 1, 0) in
        release_lock(st5t)) :
       (let tmp_fd = sys_openat(at_fdcwd(), st3 + 5632, o_tmp_flags(), mode_0600()) in
-       tmp_fd < 0 ? release_lock(sset(st3, 11, 0)) :
-       (let st4a = sset(sset(sset(st3, 26, tmp_fd), 27, 0), 19, glnd_fnv_init()) in
+       tmp_fd < 0 ? release_lock(w28_land_sset(st3, 11, 0)) :
+       (let st4a = w28_land_sset(w28_land_sset(w28_land_sset(st3, 26, tmp_fd), 27, 0), 19, glnd_fnv_init()) in
         let st4b = stream_file(st4a, 4608, 2, 1) in
         let st5 = w23_gs_land_d99c9f_sget(st4b, 11) == 1 ? stream_file(st4b, 1024, 1, 0) : st4b in
         let st6 = w23_gs_land_d99c9f_sget(st5, 11) == 1 ? wbuf_flush(st5) : st5 in
@@ -763,20 +763,20 @@ effect(openat, read, close, mmap, write, getpid) fn run_txlog(st:int, dry:int) -
         let ok_fin = (ok_now == 1 && dirty == 1) ?
           ((fs >= 0 && cl >= 0 && sys_rename(st6 + 5632, st6 + 4608) == 0) ? 1 : 0) :
           (let u = sys_unlink(st6 + 5632) in (u & 0) + ok_now) in
-        release_lock(sset(st6, 11, ok_fin)))))));
+        release_lock(w28_land_sset(st6, 11, ok_fin)))))));
 
 effect(openat, close, mmap, write) fn write_raw_file(st:int, path_off:int, data_off:int, data_len:int) -> int =
   let fd = sys_openat(at_fdcwd(), st + path_off, o_tmp_flags(), mode_0600()) in
   fd < 0 ? (0 - 1) :
-  (let st1 = sset(sset(st, 0, 0), 1, 0) in
-   let st2 = iterate(write_all_step, 128, st1, fd, data_off, data_len) in
+  (let st1 = w28_land_sset(w28_land_sset(st, 0, 0), 1, 0) in
+   let st2 = iterate(w28_land_write_all_step, 128, st1, fd, data_off, data_len) in
    let cl = sys_close(fd) in
    (cl & 0) + (w23_gs_land_d99c9f_sget(st2, 0) == 2 ? (0 - 1) : 0));
 
 effect(mmap) fn init_st_paths(st:int) -> int =
-  let z0 = bsb_p8(st, 16384, 6877954509372224559) + bsb_p8(st, 16392, 3347427276587164012) + buf_set_byte(st, 16400, 108) + buf_set_byte(st, 16401, 111) + buf_set_byte(st, 16402, 103) + buf_set_byte(st, 16403, 0) in
-  let z1 = bsb_p8(st, 16416, 6877954509372224559) + bsb_p8(st, 16424, 3347427276587164012) + bsb_p8(st, 16432, 7738151095178325868) + buf_set_byte(st, 16440, 0) in
-  let z2 = bsb_p8(st, 16448, 6877954509372224559) + bsb_p8(st, 16456, 6878249384445632876) + buf_set_byte(st, 16464, 111) + buf_set_byte(st, 16465, 117) + buf_set_byte(st, 16466, 116) + buf_set_byte(st, 16467, 46) + buf_set_byte(st, 16468, 103) + buf_set_byte(st, 16469, 115) + buf_set_byte(st, 16470, 0) in
+  let z0 = w28_land_bsb_p8(st, 16384, 6877954509372224559) + w28_land_bsb_p8(st, 16392, 3347427276587164012) + buf_set_byte(st, 16400, 108) + buf_set_byte(st, 16401, 111) + buf_set_byte(st, 16402, 103) + buf_set_byte(st, 16403, 0) in
+  let z1 = w28_land_bsb_p8(st, 16416, 6877954509372224559) + w28_land_bsb_p8(st, 16424, 3347427276587164012) + w28_land_bsb_p8(st, 16432, 7738151095178325868) + buf_set_byte(st, 16440, 0) in
+  let z2 = w28_land_bsb_p8(st, 16448, 6877954509372224559) + w28_land_bsb_p8(st, 16456, 6878249384445632876) + buf_set_byte(st, 16464, 111) + buf_set_byte(st, 16465, 117) + buf_set_byte(st, 16466, 116) + buf_set_byte(st, 16467, 46) + buf_set_byte(st, 16468, 103) + buf_set_byte(st, 16469, 115) + buf_set_byte(st, 16470, 0) in
   st + ((z0 + z1 + z2) & 0);
 
 effect(mmap) fn build_selftest_line(st:int) -> int =
@@ -793,7 +793,7 @@ effect(mmap) fn build_selftest_line(st:int) -> int =
   let h = compute_entry_hash(st3, 8192, 0, 1, 2, 36, 22, 59, 2) in
   fmt_hex16(st3, 8211, h);
 
-effect(openat, read, close, mmap, write, getpid) fn run_selftest(st:int) -> int =
+effect(openat, read, close, mmap, write, getpid) fn w28_land_run_selftest(st:int) -> int =
   let p0 = init_st_paths(st) in
   let p1 = bslice_move_n(p0, 1024, p0, 16384, 20) in
   let p2 = build_selftest_line(p1) in
@@ -817,33 +817,33 @@ effect(openat, read, close, mmap, write, getpid) fn run_selftest(st:int) -> int 
   let s4 = run_txlog(s3 + (wt & 0), 0) in
   let t4_ok = (w23_gs_land_d99c9f_sget(s4, 11) == 0 && w23_gs_land_d99c9f_sget(s4, 5) == 1) ? 1 : 0 in
   let ok = (t1_ok == 1 && t2_ok == 1 && t3_ok == 1 && t4_ok == 1) ? 1 : 0 in
-  let em = emit_status(s4, ok, 0, 0, 0, 0) in
+  let em = w28_land_emit_status(s4, ok, 0, 0, 0, 0) in
   let u_end = sys_unlink(s4 + 16384 + (em & 0)) + sys_unlink(s4 + 16416 + (em & 0)) + sys_unlink(s4 + 16448 + (em & 0)) in
   (u_end & 0) + (em >= 0 ? (ok == 1 ? 0 : 1) : 1);
 
-effect(mmap) fn parse_args_step(st:int, i:int) -> int =
+effect(mmap) fn w28_land_parse_args_step(st:int, i:int) -> int =
   let idx = i + 1 in
   let st1 = copy_argv_at(st, idx) in
   buf_byte(st1, 3584) == 0 ? st1 :
   (w23_gs_land_d99c9f_sget(st1, 17) == 2 ?
     (let n = bslice_cstr_len(st1 + 3584, 500) in
      let st2 = bslice_move_n(st1, 1024, st1, 3584, n + 1) in
-     sset(st2, 17, 1)) :
-   (is_help_arg(st1, 3584) != 0 ? sset(st1, 18, 1) :
-   (w23_gs_land_d99c9f_is_selftest_arg(st1, 3584) != 0 ? sset(st1, 16, 1) :
-   (is_dry_run_arg(st1, 3584) != 0 ? sset(st1, 6, 1) :
-   (is_txlog_arg(st1, 3584) != 0 ? sset(st1, 17, 2) : st1)))));
+     w28_land_sset(st2, 17, 1)) :
+   (is_help_arg(st1, 3584) != 0 ? w28_land_sset(st1, 18, 1) :
+   (w23_gs_land_d99c9f_is_selftest_arg(st1, 3584) != 0 ? w28_land_sset(st1, 16, 1) :
+   (is_dry_run_arg(st1, 3584) != 0 ? w28_land_sset(st1, 6, 1) :
+   (is_txlog_arg(st1, 3584) != 0 ? w28_land_sset(st1, 17, 2) : st1)))));
 
 effect(openat, read, close, mmap, write, getpid) fn main() -> int =
   let st = sys_mmap_rw(1343488) in
-  let st0 = sset(sset(sset(sset(st, 6, 0), 16, 0), 17, 0), 18, 0) in
-  let st1 = iterate(parse_args_step, 16, st0) in
+  let st0 = w28_land_sset(w28_land_sset(w28_land_sset(w28_land_sset(st, 6, 0), 16, 0), 17, 0), 18, 0) in
+  let st1 = iterate(w28_land_parse_args_step, 16, st0) in
   w23_gs_land_d99c9f_sget(st1, 18) != 0 ?
-    (let w = emit_usage(st1) in w >= 0 ? 0 : 1) :
-  (w23_gs_land_d99c9f_sget(st1, 16) != 0 ? run_selftest(st1) :
+    (let w = w28_land_emit_usage(st1) in w >= 0 ? 0 : 1) :
+  (w23_gs_land_d99c9f_sget(st1, 16) != 0 ? w28_land_run_selftest(st1) :
   (w23_gs_land_d99c9f_sget(st1, 17) != 1 ?
-    (let w = emit_usage(st1) in w >= 0 ? 1 : 1) :
+    (let w = w28_land_emit_usage(st1) in w >= 0 ? 1 : 1) :
     (let st2 = run_txlog(st1, w23_gs_land_d99c9f_sget(st1, 6)) in
      let ok = w23_gs_land_d99c9f_sget(st2, 11) in
-     let e = emit_status(st2, ok, w23_gs_land_d99c9f_sget(st2, 2), w23_gs_land_d99c9f_sget(st2, 3), w23_gs_land_d99c9f_sget(st2, 4), w23_gs_land_d99c9f_sget(st2, 5)) in
+     let e = w28_land_emit_status(st2, ok, w23_gs_land_d99c9f_sget(st2, 2), w23_gs_land_d99c9f_sget(st2, 3), w23_gs_land_d99c9f_sget(st2, 4), w23_gs_land_d99c9f_sget(st2, 5)) in
      e >= 0 ? (ok == 1 ? 0 : 1) : 1)));

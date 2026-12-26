@@ -9,16 +9,16 @@ fn w23_gs_http_wallet_client_59ae38_wr_u32(b:int, off:int, v:int) -> int =
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
-fn is_ws(c:int) -> int =
+fn w28_hwc_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
-fn is_digit(c:int) -> int =
+fn w28_hwc_is_digit(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : 0;
 
 fn is_esc(c:int) -> int =
   (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116) ? 1 : 0;
 
-fn is_hex(c:int) -> int =
+fn w28_hwc_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 effect(mmap)
@@ -27,7 +27,7 @@ fn out_push(b:int, c:int) -> int =
   pos < 16380 ? (let z0 = buf_set_byte(b, 65536 + pos, c) in bslice_put_u64_le_ret(b, 141000, pos + 1) + z0 * 0) : 0;
 
 effect(mmap, write)
-fn flush_out(b:int) -> int =
+fn w28_hwc_flush_out(b:int) -> int =
   let len = bslice_get_u64_le(b, 141000) in
   let w = len > 0 ? sys_write(1, b + 65536, len) : 0 in
   bslice_put_u64_le_ret(b, 141000, 0) + w * 0;
@@ -1224,14 +1224,14 @@ fn w23_gs_http_wallet_client_59ae38_emit_ok(b:int, bal:int) -> int =
   z0 * 0;
 
 effect(mmap)
-fn skip_ws_step(b:int, k:int) -> int =
+fn w28_hwc_skip_ws_step(b:int, k:int) -> int =
   let i = bslice_get_u64_le(b, 141008) in
   let len = bslice_get_u64_le(b, 141016) in
-  (i < len && is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + bslice_put_u64_le_ret(b, 141008, i + 1) * 0) : b;
+  (i < len && w28_hwc_is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + bslice_put_u64_le_ret(b, 141008, i + 1) * 0) : b;
 
 effect(mmap)
 fn w23_gs_http_wallet_client_59ae38_skip_ws(b:int) -> int =
-  let b1 = iterate(skip_ws_step, 16384, b) in
+  let b1 = iterate(w28_hwc_skip_ws_step, 16384, b) in
   bslice_get_u64_le(b1, 141008);
 
 effect(mmap)
@@ -1248,7 +1248,7 @@ fn step_scan_str(b:int, k:int) -> int =
         (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0)
       ) :
       esc > 1 ? (
-        is_hex(c) == 1 ? (
+        w28_hwc_is_hex(c) == 1 ? (
           let n = esc == 2 ? 0 : (esc - 1) in
           b + (bslice_put_u64_le_ret(b, 141440, n) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0
         ) : (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0)
@@ -1274,7 +1274,7 @@ effect(mmap)
 fn step_scan_digits(b:int, k:int) -> int =
   let i = bslice_get_u64_le(b, 141008) in
   let len = bslice_get_u64_le(b, 141016) in
-  (i < len && is_digit(buf_byte(b, 102400 + i)) == 1) ? (
+  (i < len && w28_hwc_is_digit(buf_byte(b, 102400 + i)) == 1) ? (
     b + (bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141240, bslice_get_u64_le(b, 141240) + 1)) * 0
   ) : b;
 
@@ -1410,7 +1410,7 @@ fn step_json_validate(b:int, k:int) -> int =
             let z0 = bslice_put_u64_le_ret(b, 141008, i + 4) in b + (z0 + after_value(b)) * 0
           ) : (b + bslice_put_u64_le_ret(b, 141024, 1) * 0)
         ) :
-        (c == 45 || is_digit(c) == 1) ? (
+        (c == 45 || w28_hwc_is_digit(c) == 1) ? (
           scan_json_num(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (b + after_value(b) * 0)
         ) : (b + bslice_put_u64_le_ret(b, 141024, 1) * 0)
       )
@@ -1501,7 +1501,7 @@ fn step_parse_bal_digits(b:int, k:int) -> int =
     let len = bslice_get_u64_le(b, 141016) in
     i >= len ? (b + bslice_put_u64_le_ret(b, 141296, 1) * 0) : (
       let c = buf_byte(b, 102400 + i) in
-      is_digit(c) == 1 ? (
+      w28_hwc_is_digit(c) == 1 ? (
         let acc = bslice_get_u64_le(b, 141056) * 10 + (c - 48) in
         acc > 9000000000000000 ? (
           b + (bslice_put_u64_le_ret(b, 141344, 3) + bslice_put_u64_le_ret(b, 141296, 1)) * 0
@@ -1561,7 +1561,7 @@ fn step_find_balance(b:int, k:int) -> int =
         is_key_balance(b, ks, kl) == 1 ? (
           let neg = (i2 < len && buf_byte(b, 102400 + i2) == 45) ? 1 : 0 in
           let j1 = neg == 1 ? (i2 + 1) : i2 in
-          (j1 >= len || is_digit(buf_byte(b, 102400 + j1)) == 0) ? (
+          (j1 >= len || w28_hwc_is_digit(buf_byte(b, 102400 + j1)) == 0) ? (
             b + bslice_put_u64_le_ret(b, 141344, 3) * 0
           ) : (
             let z2 = bslice_put_u64_le_ret(b, 141008, j1) + bslice_put_u64_le_ret(b, 141056, 0) + bslice_put_u64_le_ret(b, 141296, 0) in
@@ -1635,7 +1635,7 @@ fn w23_gs_http_wallet_client_59ae38_step_parse_u64(b:int, k:int) -> int =
     let idx = bslice_get_u64_le(b, 141168) in
     let c = cli_argv_byte(idx, p) in
     c == 0 ? (b + bslice_put_u64_le_ret(b, 141320, 1) * 0) :
-    (p >= 18 || is_digit(c) == 0) ? (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141320, 1)) * 0) : (
+    (p >= 18 || w28_hwc_is_digit(c) == 0) ? (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141320, 1)) * 0) : (
       b + (bslice_put_u64_le_ret(b, 141056, bslice_get_u64_le(b, 141056) * 10 + (c - 48)) + bslice_put_u64_le_ret(b, 141176, p + 1)) * 0
     )
   );
@@ -1761,7 +1761,7 @@ fn run_probe(b:int, argc:int) -> int =
   );
 
 effect(mmap)
-fn run_selftest(b:int) -> int =
+fn w28_hwc_run_selftest(b:int) -> int =
   let c1 = st_j1(b) in
   let p1 = c1 != 999999999 ? ((extract_balance_int(b) == 0 && bslice_get_u64_le(b, 141032) == 70) ? 1 : 0) : 0 in
   let c2 = st_j2(b) + p1 * 0 in
@@ -1787,7 +1787,7 @@ fn main(argc_dummy:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 141000, 0) in
   let argc = cli_argc() + z0 * 0 in
   let rc = argc < 2 ? (2 + emit_throw_arg_usage(b) * 0) :
-    w23_gs_http_wallet_client_59ae38_is_selftest(1) == 1 ? run_selftest(b) :
+    w23_gs_http_wallet_client_59ae38_is_selftest(1) == 1 ? w28_hwc_run_selftest(b) :
     (is_eval_json(1) == 1 && argc == 3) ? (
       let z1 = bslice_put_u64_le_ret(b, 141168, 2) + bslice_put_u64_le_ret(b, 141176, 0) in
       let b1 = z1 != 999999999 ? iterate(step_copy_argv_jbuf, 16384, b) : b in
@@ -1796,5 +1796,5 @@ fn main(argc_dummy:int) -> int =
     ) :
     (is_probe(1) == 1 && (argc == 5 || argc == 6)) ? run_probe(b, argc) :
     (2 + emit_throw_arg_inv(b) * 0) in
-  let fl = flush_out(b) in
+  let fl = w28_hwc_flush_out(b) in
   rc + fl * 0;

@@ -5,14 +5,14 @@
 //      (native gs.elf serves MCP directly without materializing $GS_CAS_DIR copy).
 
 
-effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
+effect(mmap) fn w28_mcpwg_bsb_p8(b:int, o:int, v:int) -> int =
   (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
 
-fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+fn w28_mcpwg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn w23_gs_mcp_wrap_gate_1f58ce_sget(st:int, slot:int) -> int =
   let o = slot * 8 in
-  ub(st, o) | (ub(st, o+1) << 8) | (ub(st, o+2) << 16) | (ub(st, o+3) << 24) |
-  (ub(st, o+4) << 32) | (ub(st, o+5) << 40) | (ub(st, o+6) << 48) | (ub(st, o+7) << 56);
+  w28_mcpwg_ub(st, o) | (w28_mcpwg_ub(st, o+1) << 8) | (w28_mcpwg_ub(st, o+2) << 16) | (w28_mcpwg_ub(st, o+3) << 24) |
+  (w28_mcpwg_ub(st, o+4) << 32) | (w28_mcpwg_ub(st, o+5) << 40) | (w28_mcpwg_ub(st, o+6) << 48) | (w28_mcpwg_ub(st, o+7) << 56);
 fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int =
   let o = slot * 8 in
   let u0 = buf_set_byte(st, o, v & 255) + buf_set_byte(st, o+1, (v >> 8) & 255) +
@@ -22,37 +22,37 @@ fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int =
   st + ((u0 + u1) & 0);
 
 effect(mmap) fn lit_gs_elf(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,7165064483209180463)+bsb_p8(b,o+8,8675448462125263969)+bsb_p8(b,o+16,8315667409661813605)+buf_set_byte(b,o+24,46)+buf_set_byte(b,o+25,101)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,102)+buf_set_byte(b,o+28,0)) & 0) + 28;
-effect(mmap) fn lit_dispatch(b:int, o:int) -> int = ((bsb_p8(b,o+0,7521983764486121828)+buf_set_byte(b,o+8,0)) & 0) + 8;
+  ((w28_mcpwg_bsb_p8(b,o+0,7165064483209180463)+w28_mcpwg_bsb_p8(b,o+8,8675448462125263969)+w28_mcpwg_bsb_p8(b,o+16,8315667409661813605)+buf_set_byte(b,o+24,46)+buf_set_byte(b,o+25,101)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,102)+buf_set_byte(b,o+28,0)) & 0) + 28;
+effect(mmap) fn lit_dispatch(b:int, o:int) -> int = ((w28_mcpwg_bsb_p8(b,o+0,7521983764486121828)+buf_set_byte(b,o+8,0)) & 0) + 8;
 effect(mmap) fn lit_root_flag(b:int, o:int) -> int =
   ((buf_set_byte(b,o+0,45)+buf_set_byte(b,o+1,45)+buf_set_byte(b,o+2,114)+buf_set_byte(b,o+3,111)+buf_set_byte(b,o+4,111)+buf_set_byte(b,o+5,116)+buf_set_byte(b,o+6,0)) & 0) + 6;
 effect(mmap) fn lit_dot(b:int, o:int) -> int = ((buf_set_byte(b,o+0,46)+buf_set_byte(b,o+1,0)) & 0) + 1;
 effect(mmap) fn lit_mcp(b:int, o:int) -> int = ((buf_set_byte(b,o+0,109)+buf_set_byte(b,o+1,99)+buf_set_byte(b,o+2,112)+buf_set_byte(b,o+3,0)) & 0) + 3;
 effect(mmap) fn lit_bad_env(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,4782629579281879879)+bsb_p8(b,o+8,3418352462950387273)+bsb_p8(b,o+16,7308901765107377966)+bsb_p8(b,o+24,6878243912926062968)+bsb_p8(b,o+32,7881139297878372208)+buf_set_byte(b,o+40,99)+buf_set_byte(b,o+41,112)+buf_set_byte(b,o+42,46)+buf_set_byte(b,o+43,101)+buf_set_byte(b,o+44,108)+buf_set_byte(b,o+45,102)+buf_set_byte(b,o+46,0)) & 0) + 46;
+  ((w28_mcpwg_bsb_p8(b,o+0,4782629579281879879)+w28_mcpwg_bsb_p8(b,o+8,3418352462950387273)+w28_mcpwg_bsb_p8(b,o+16,7308901765107377966)+w28_mcpwg_bsb_p8(b,o+24,6878243912926062968)+w28_mcpwg_bsb_p8(b,o+32,7881139297878372208)+buf_set_byte(b,o+40,99)+buf_set_byte(b,o+41,112)+buf_set_byte(b,o+42,46)+buf_set_byte(b,o+43,101)+buf_set_byte(b,o+44,108)+buf_set_byte(b,o+45,102)+buf_set_byte(b,o+46,0)) & 0) + 46;
 effect(mmap) fn lit_req1(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,8102660104549704315)+bsb_p8(b,o+8,2463519789029139043)+bsb_p8(b,o+16,3184390330915562028)+bsb_p8(b,o+24,2478228189380701474)+bsb_p8(b,o+32,7019269490406400570)+bsb_p8(b,o+40,8080069207699122540)+bsb_p8(b,o+48,8879447494466040417)+bsb_p8(b,o+56,8030879256857443709)+bsb_p8(b,o+64,3612513770476171886)+bsb_p8(b,o+72,2478221290450858030)+bsb_p8(b,o+80,7526752396642103866)+bsb_p8(b,o+88,7956013509033223279)+bsb_p8(b,o+96,7021781903261573735)+bsb_p8(b,o+104,755898280677897069)+bsb_p8(b,o+112,8102660104549704315)+bsb_p8(b,o+120,2463519789029139043)+bsb_p8(b,o+128,3184953280868983340)+bsb_p8(b,o+136,2478228189380701474)+bsb_p8(b,o+144,3419195767971390010)+bsb_p8(b,o+152,8080069207815643491)+bsb_p8(b,o+160,8879447494466040417)+bsb_p8(b,o+168,2466321564960910882)+bsb_p8(b,o+176,8386112020011053927)+bsb_p8(b,o+184,7454127132648829813)+bsb_p8(b,o+192,4189037547313524085)+buf_set_byte(b,o+200,123)+buf_set_byte(b,o+201,125)+buf_set_byte(b,o+202,125)+buf_set_byte(b,o+203,125)+buf_set_byte(b,o+204,10)) & 0) + 205;
+  ((w28_mcpwg_bsb_p8(b,o+0,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+8,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+16,3184390330915562028)+w28_mcpwg_bsb_p8(b,o+24,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+32,7019269490406400570)+w28_mcpwg_bsb_p8(b,o+40,8080069207699122540)+w28_mcpwg_bsb_p8(b,o+48,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+56,8030879256857443709)+w28_mcpwg_bsb_p8(b,o+64,3612513770476171886)+w28_mcpwg_bsb_p8(b,o+72,2478221290450858030)+w28_mcpwg_bsb_p8(b,o+80,7526752396642103866)+w28_mcpwg_bsb_p8(b,o+88,7956013509033223279)+w28_mcpwg_bsb_p8(b,o+96,7021781903261573735)+w28_mcpwg_bsb_p8(b,o+104,755898280677897069)+w28_mcpwg_bsb_p8(b,o+112,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+120,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+128,3184953280868983340)+w28_mcpwg_bsb_p8(b,o+136,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+144,3419195767971390010)+w28_mcpwg_bsb_p8(b,o+152,8080069207815643491)+w28_mcpwg_bsb_p8(b,o+160,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+168,2466321564960910882)+w28_mcpwg_bsb_p8(b,o+176,8386112020011053927)+w28_mcpwg_bsb_p8(b,o+184,7454127132648829813)+w28_mcpwg_bsb_p8(b,o+192,4189037547313524085)+buf_set_byte(b,o+200,123)+buf_set_byte(b,o+201,125)+buf_set_byte(b,o+202,125)+buf_set_byte(b,o+203,125)+buf_set_byte(b,o+204,10)) & 0) + 205;
 effect(mmap) fn lit_req2(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,8102660104549704315)+bsb_p8(b,o+8,2463519789029139043)+bsb_p8(b,o+16,3186642130729247276)+bsb_p8(b,o+24,2478228189380701474)+bsb_p8(b,o+32,3419195767971390010)+bsb_p8(b,o+40,8080069207815643491)+bsb_p8(b,o+48,8879447494466040417)+bsb_p8(b,o+56,2466321564960910882)+bsb_p8(b,o+64,8386112020011053927)+bsb_p8(b,o+72,7454127132648829813)+bsb_p8(b,o+80,4189037547313524085)+buf_set_byte(b,o+88,123)+buf_set_byte(b,o+89,125)+buf_set_byte(b,o+90,125)+buf_set_byte(b,o+91,125)+buf_set_byte(b,o+92,10)) & 0) + 93;
+  ((w28_mcpwg_bsb_p8(b,o+0,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+8,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+16,3186642130729247276)+w28_mcpwg_bsb_p8(b,o+24,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+32,3419195767971390010)+w28_mcpwg_bsb_p8(b,o+40,8080069207815643491)+w28_mcpwg_bsb_p8(b,o+48,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+56,2466321564960910882)+w28_mcpwg_bsb_p8(b,o+64,8386112020011053927)+w28_mcpwg_bsb_p8(b,o+72,7454127132648829813)+w28_mcpwg_bsb_p8(b,o+80,4189037547313524085)+buf_set_byte(b,o+88,123)+buf_set_byte(b,o+89,125)+buf_set_byte(b,o+90,125)+buf_set_byte(b,o+91,125)+buf_set_byte(b,o+92,10)) & 0) + 93;
 effect(mmap) fn lit_id1(b:int, o:int) -> int =
   ((buf_set_byte(b,o+0,34)+buf_set_byte(b,o+1,105)+buf_set_byte(b,o+2,100)+buf_set_byte(b,o+3,34)+buf_set_byte(b,o+4,58)+buf_set_byte(b,o+5,49)) & 0) + 6;
 effect(mmap) fn lit_id2(b:int, o:int) -> int =
   ((buf_set_byte(b,o+0,34)+buf_set_byte(b,o+1,105)+buf_set_byte(b,o+2,100)+buf_set_byte(b,o+3,34)+buf_set_byte(b,o+4,58)+buf_set_byte(b,o+5,50)) & 0) + 6;
-effect(mmap) fn lit_sock(b:int, o:int) -> int = ((bsb_p8(b,o+0,7738151126064984935)) & 0) + 8;
-effect(mmap) fn lit_pass(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,5782993931735155533)+bsb_p8(b,o+8,4706328978577770335)+buf_set_byte(b,o+16,83)+buf_set_byte(b,o+17,83)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,53)+buf_set_byte(b,o+20,47)+buf_set_byte(b,o+21,53)+buf_set_byte(b,o+22,10)) & 0) + 23;
+effect(mmap) fn lit_sock(b:int, o:int) -> int = ((w28_mcpwg_bsb_p8(b,o+0,7738151126064984935)) & 0) + 8;
+effect(mmap) fn w28_mcpwg_lit_pass(b:int, o:int) -> int =
+  ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4706328978577770335)+buf_set_byte(b,o+16,83)+buf_set_byte(b,o+17,83)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,53)+buf_set_byte(b,o+20,47)+buf_set_byte(b,o+21,53)+buf_set_byte(b,o+22,10)) & 0) + 23;
 effect(mmap) fn lit_fail_pre(b:int, o:int) -> int =
-  ((bsb_p8(b,o+0,5782993931735155533)+bsb_p8(b,o+8,4703514228810663775)+buf_set_byte(b,o+16,73)+buf_set_byte(b,o+17,76)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,109)+buf_set_byte(b,o+20,61)) & 0) + 21;
+  ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4703514228810663775)+buf_set_byte(b,o+16,73)+buf_set_byte(b,o+17,76)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,109)+buf_set_byte(b,o+20,61)) & 0) + 21;
 
-fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (ub(hay, off + i) == ub(needle, i) ? 1 : 0);
+fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (w28_mcpwg_ub(hay, off + i) == w28_mcpwg_ub(needle, i) ? 1 : 0);
 
 fn w23_gs_mcp_wrap_gate_1f58ce_match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(w23_gs_mcp_wrap_gate_1f58ce_match_at_step, 32, 1, hay, off, needle, nlen);
 
-fn find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int = (found == 1 || pos + nlen > hlen) ? found : w23_gs_mcp_wrap_gate_1f58ce_match_at(hay, pos, needle, nlen);
+fn w28_mcpwg_find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nlen:int) -> int = (found == 1 || pos + nlen > hlen) ? found : w23_gs_mcp_wrap_gate_1f58ce_match_at(hay, pos, needle, nlen);
 
-fn w23_gs_mcp_wrap_gate_1f58ce_find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(find_sub_step, 2048, 0, hay, hlen, needle, nlen);
+fn w23_gs_mcp_wrap_gate_1f58ce_find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(w28_mcpwg_find_sub_step, 2048, 0, hay, hlen, needle, nlen);
 
-fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (ub(buf, i) == 0 ? acc + 1 : acc);
+fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (w28_mcpwg_ub(buf, i) == 0 ? acc + 1 : acc);
 
 fn count_nul(buf:int, n:int) -> int = iterate(count_nul_step, 2048, 0, buf, n);
 
@@ -69,10 +69,10 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_mcp(b:int, req:int, rlen:int, out:int, c
   let _r1 = sys_pipe2(p_in, 0) in
   let _r2 = sys_pipe2(p_out, 0) in
   (_r1 < 0 || _r2 < 0) ? (0 - 1) :
-  let in_r = ub(p_in, 0) | (ub(p_in, 1) << 8) | (ub(p_in, 2) << 16) | (ub(p_in, 3) << 24) in
-  let in_w = ub(p_in, 4) | (ub(p_in, 5) << 8) | (ub(p_in, 6) << 16) | (ub(p_in, 7) << 24) in
-  let out_r = ub(p_out, 0) | (ub(p_out, 1) << 8) | (ub(p_out, 2) << 16) | (ub(p_out, 3) << 24) in
-  let out_w = ub(p_out, 4) | (ub(p_out, 5) << 8) | (ub(p_out, 6) << 16) | (ub(p_out, 7) << 24) in
+  let in_r = w28_mcpwg_ub(p_in, 0) | (w28_mcpwg_ub(p_in, 1) << 8) | (w28_mcpwg_ub(p_in, 2) << 16) | (w28_mcpwg_ub(p_in, 3) << 24) in
+  let in_w = w28_mcpwg_ub(p_in, 4) | (w28_mcpwg_ub(p_in, 5) << 8) | (w28_mcpwg_ub(p_in, 6) << 16) | (w28_mcpwg_ub(p_in, 7) << 24) in
+  let out_r = w28_mcpwg_ub(p_out, 0) | (w28_mcpwg_ub(p_out, 1) << 8) | (w28_mcpwg_ub(p_out, 2) << 16) | (w28_mcpwg_ub(p_out, 3) << 24) in
+  let out_w = w28_mcpwg_ub(p_out, 4) | (w28_mcpwg_ub(p_out, 5) << 8) | (w28_mcpwg_ub(p_out, 6) << 16) | (w28_mcpwg_ub(p_out, 7) << 24) in
   let pid = sys_fork() in
   pid < 0 ? (0 - 2) :
   pid == 0 ? (
@@ -117,7 +117,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn main(argc_dummy:int) -> int =
   let mask = f0 + f1 + f2 + f3 + f4 in
   let msg = b + 8192 in
   mask == 0 ? (
-    let nm = lit_pass(msg, 0) in
+    let nm = w28_mcpwg_lit_pass(msg, 0) in
     let _o = sys_write(1, msg, nm) in
     0 + (_o & 0)
   ) : (
