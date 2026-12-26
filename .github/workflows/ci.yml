@@ -3130,6 +3130,22 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/psion-epoc-mbm-hdr-pure-gs/psion_epoc_mbm_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/psion-epoc-mbm-hdr-pure-gs/psion_epoc_mbm_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "3c67a1b3f4248cea70d50235adfed79d0fddd0280885c862b44b2ba837e7338c"
 
+      - name: Verify acorn-archimedes-rel-pure-gs pure-GS gate (nw=8192, 1309ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/acorn-archimedes-rel-pure-gs/acorn_archimedes_rel_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/acorn-archimedes-rel-pure-gs/acorn_archimedes_rel_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "a31aaaa4452cad884b3a2153ee0648cf3ab7f21e353ca772ade5e2fa1c9ff2dd"
+      - name: Verify apple-hfs-mdb-hdr-pure-gs pure-GS gate (nw=8192, 12ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/apple-hfs-mdb-hdr-pure-gs/apple_hfs_mdb_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apple-hfs-mdb-hdr-pure-gs/apple_hfs_mdb_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "334e3bb5725452b681d1d013db0079fdee14c0e8173a59bb09a9cd5ca4d19ec3"
+      - name: Verify atari-falcon-lod-hdr-pure-gs pure-GS gate (nw=8192, 9ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/atari-falcon-lod-hdr-pure-gs/atari_falcon_lod_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/atari-falcon-lod-hdr-pure-gs/atari_falcon_lod_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "2346d39e2166a33ff9d6420ba8f957f635910f1d5498ed82e76363f1f2ec3c6f"
+      - name: Verify nec-pc88-n88-bas-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/nec-pc88-n88-bas-pure-gs/nec_pc88_n88_bas_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nec-pc88-n88-bas-pure-gs/nec_pc88_n88_bas_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "1f43cf0cd3477e4ab657dd9528012f51478cfad612138dc7b339a1580bd57abc"
+      - name: Verify sony-psv-mcr-hdr-pure-gs pure-GS gate (nw=8192, 160ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/sony-psv-mcr-hdr-pure-gs/sony_psv_mcr_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sony-psv-mcr-hdr-pure-gs/sony_psv_mcr_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b017acfa812df0a2f97ed3246b729a90f1d43360faa3a1a9c634626bd3341298"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
