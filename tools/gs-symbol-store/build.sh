@@ -29,12 +29,26 @@ H2="$(sha256sum "$TMP2/gs_symbol_store_core.elf" | cut -d' ' -f1)"
 cp -f "$TMP1/gs_symbol_store_core.elf" "$DIR/gs_symbol_store_core.elf"
 chmod 0755 "$DIR/gs_symbol_store_core.elf"
 
+OPS_ORACLE="$DIR/../../examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "FAIL: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
+check_zero_libc_oracle() {
+  _elf="$1"; _i="$2"; _d="$3"; _n="$4"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "FAIL: $_elf is not zero-libc static! INTERP=$_i DYN=$_d NEEDED=$_n" >&2
+    exit 1
+  fi
+}
+
 INTERP_CNT="$(readelf -l "$DIR/gs_symbol_store_core.elf" | grep -c 'INTERP' || true)"
 DYN_CNT="$(readelf -l "$DIR/gs_symbol_store_core.elf" | grep -c 'DYNAMIC' || true)"
 NEEDED_CNT="$(readelf -d "$DIR/gs_symbol_store_core.elf" | grep -c '(NEEDED)' || true)"
-[ "$INTERP_CNT" = "0" ] && [ "$DYN_CNT" = "0" ] && [ "$NEEDED_CNT" = "0" ] || {
-  echo "FAIL: gs_symbol_store_core.elf is not zero-libc static!" >&2; exit 1;
-}
+check_zero_libc_oracle "gs_symbol_store_core.elf" "$INTERP_CNT" "$DYN_CNT" "$NEEDED_CNT"
 CORE_SZ="$(wc -c < "$DIR/gs_symbol_store_core.elf" | tr -d ' ')"
 echo "TARGET=gs_symbol_store_core DET=true sha256=$H1 INTERP=$INTERP_CNT DYN_SEC=$DYN_CNT NEEDED=$NEEDED_CNT size=$CORE_SZ"
 
@@ -72,9 +86,7 @@ echo "TARGET=gs_symbol_store_kernel DET=true sha256=$K1 size=$KERN_SZ"
   INTERP_C="$(readelf -l "$DIR/gs_symstore_cas.elf" | grep -c 'INTERP' || true)"
   DYN_C="$(readelf -l "$DIR/gs_symstore_cas.elf" | grep -c 'DYNAMIC' || true)"
   NEEDED_C="$(readelf -d "$DIR/gs_symstore_cas.elf" | grep -c '(NEEDED)' || true)"
-  [ "$INTERP_C" = "0" ] && [ "$DYN_C" = "0" ] && [ "$NEEDED_C" = "0" ] || {
-    echo "FAIL: gs_symstore_cas.elf is not zero-libc static!" >&2; exit 1;
-  }
+  check_zero_libc_oracle "gs_symstore_cas.elf" "$INTERP_C" "$DYN_C" "$NEEDED_C"
   CAS_SZ="$(wc -c < "$DIR/gs_symstore_cas.elf" | tr -d ' ')"
   echo "TARGET=gs_symstore_cas DET=true sha256=$C1 INTERP=$INTERP_C DYN_SEC=$DYN_C NEEDED=$NEEDED_C size=$CAS_SZ"
   for _gk in entry build; do

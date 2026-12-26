@@ -28,10 +28,18 @@ if [ "$H1" != "$H2" ]; then
   exit 1
 fi
 
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_STD_DEDUP_BUILD=FAIL missing_oracle=$OPS_ORACLE" >&2; exit 1; }
+_p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
 INTERP="$(readelf -l "$WORK/a.elf" | grep -c 'INTERP' || true)"
 DYN="$(readelf -S "$WORK/a.elf" | grep -c 'DYNAMIC' || true)"
 NEEDED="$(readelf -d "$WORK/a.elf" 2>/dev/null | grep -c 'NEEDED' || true)"
-if [ "$INTERP" -ne 0 ] || [ "$DYN" -ne 0 ] || [ "$NEEDED" -ne 0 ]; then
+_res="$( { _p32 64; _p32 0; _p32 5; _p32 "$INTERP"; _p32 "$DYN"; _p32 "$NEEDED"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_res
+if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
   echo "GS_STD_DEDUP_BUILD=FAIL not_zero_libc INTERP=$INTERP DYN=$DYN NEEDED=$NEEDED" >&2
   exit 1
 fi

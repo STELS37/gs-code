@@ -14,13 +14,20 @@ WRAP_SRC="$REPO_ROOT/examples/zero-copy-frame-abi/greenchat_frame_wrapper.gs"
 TMPDIR_P="$(mktemp -d "${TMPDIR:-/tmp}/gs-gc-fabi.XXXXXX")"
 trap 'rm -rf "$TMPDIR_P"' EXIT HUP INT TERM
 
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_GREENCHAT_FRAME_PARITY=FAIL (missing $OPS_ORACLE)" >&2; exit 1; }
+_p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
 check_zero_libc() {
-  if readelf -l "$1" 2>/dev/null | grep -qE 'INTERP|DYNAMIC'; then
-    echo "GS_GREENCHAT_FRAME_PARITY=FAIL (dynamic INTERP/DYNAMIC in $1)" >&2
-    exit 1
-  fi
-  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
-    echo "GS_GREENCHAT_FRAME_PARITY=FAIL (dynamic NEEDED in $1)" >&2
+  _i="$(readelf -lW "$1" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$1" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$1" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "GS_GREENCHAT_FRAME_PARITY=FAIL (zero-libc violation in $1 INTERP=$_i DYN=$_d NEEDED=$_n)" >&2
     exit 1
   fi
 }

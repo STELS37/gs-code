@@ -40,13 +40,20 @@ hdr_u32() {
   sed -n "s/^#define $2[[:space:]]*\([0-9][0-9]*\)U*.*/\1/p" "$1" | head -n 1
 }
 
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_FRAME_ABI_BPF_COMBO=FAIL missing=$OPS_ORACLE" >&2; exit 1; }
+_p32() {
+  _v="$1"
+  printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"
+}
 check_zero_libc() {
-  if readelf -l "$1" 2>/dev/null | grep -qE 'INTERP|DYNAMIC'; then
-    echo "GS_FRAME_ABI_BPF_COMBO=FAIL reason=not_zero_libc file=$1" >&2
-    exit 1
-  fi
-  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
-    echo "GS_FRAME_ABI_BPF_COMBO=FAIL reason=has_needed file=$1" >&2
+  _i="$(readelf -lW "$1" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$1" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$1" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "GS_FRAME_ABI_BPF_COMBO=FAIL reason=not_zero_libc file=$1 INTERP=$_i DYN=$_d NEEDED=$_n" >&2
     exit 1
   fi
 }
