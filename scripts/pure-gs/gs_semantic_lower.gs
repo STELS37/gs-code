@@ -1637,7 +1637,7 @@ fn w22_gs_semantic_lower_619967_parse_file_lines_step(pos:int, i:int, b:int) -> 
 
 effect(openat, read, write, close, exit_group, mmap)
 fn w21_619967_parse_file(b:int, path_ptr:int, is_prim:int) -> int =
-  let fd = sys_openat(-100, path_ptr, 0, 0) in
+  let fd = sys_openat(-100, path_ptr, 131072, 0) in
   fd < 0 ? (
     let w0 = sys_write(2, "GS_SEMANTIC_ERROR: missing input file\n", 38) in
     sys_exit(1 + w0 * 0)

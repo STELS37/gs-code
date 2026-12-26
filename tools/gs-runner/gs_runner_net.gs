@@ -80,7 +80,7 @@ fn grn_run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr == 0 || is_net_or_ipc_prof(prof_ptr, pl) != 1) ? 2 :
   let _mk = ensure_cas_dirs(st) in
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
   let n = sys_read(fd, buf, 900000) in

@@ -148,7 +148,7 @@ fn count_dom40(dom:int) -> int =
   sum8_dom(dom, 0) + sum8_dom(dom, 8) + sum8_dom(dom, 16) + sum8_dom(dom, 24) + sum8_dom(dom, 32);
 
 effect(openat, read, close, mmap) fn scan_ci_no_triad_py(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, st + 16384, 65536) in
   let c = sys_close(fd) in

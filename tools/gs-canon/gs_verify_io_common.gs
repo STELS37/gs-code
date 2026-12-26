@@ -16,7 +16,7 @@ fn rd_u16_le(base:int, off:int) -> int =
   ub(base, off) | (ub(base, off + 1) << 8);
 fn rd_u64_le(base:int, off:int) -> int =
   rd_u32_le(base, off) | (rd_u32_le(base, off + 4) << 32);
-fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 0, 0);
+fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 131072, 0);
 fn pool_reset(st:int) -> int = wr_u64_le(st, 0, 4096);
 fn bp_set(st:int, base:int, pos:int) -> int =
   let a = wr_u64_le(st, 8, base) in
@@ -256,7 +256,7 @@ fn s_0(st:int) -> int =
 fn s_nl(st:int) -> int = pool_end(bp_put(pool_begin(st), 10));
 
 fn file_exists_nonempty(p:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 8192, 64) in
   let c = sys_close(fd) in

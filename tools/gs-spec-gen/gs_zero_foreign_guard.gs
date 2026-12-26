@@ -43,7 +43,7 @@ fn main(x:int) -> int =
     let e = sys_write(2, "GS_ZERO_FOREIGN=FAIL reason=missing_arg\n", 40) in
     sys_exit(1 + e * 0)
   ) :
-  let fd = sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) in
+  let fd = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
   fd < 0 ? (
     let e = sys_write(2, "GS_ZERO_FOREIGN=FAIL reason=open_failed\n", 40) in
     sys_exit(1 + e * 0)

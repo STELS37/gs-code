@@ -1394,7 +1394,7 @@ fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
   (exist >= 0) ? exist : (
     let n = p2_g(m, 8) in
     (n >= 64) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
-      let fd = sys_openat(0 - 100, path_p, 0, 0) in
+      let fd = sys_openat(0 - 100, path_p, 131072, 0) in
       (fd < 0) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
         let rlen = sys_read(fd, m + o_tmp_rd(), 262140) in
         let _c = sys_close(fd) in
@@ -3255,7 +3255,7 @@ fn is_flag_no_opt(p:int) -> int =
 
 effect(openat, read, close, mmap)
 fn w28_sttb_read_file(m:int, path_p:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 0, 0) in
+  let fd = sys_openat(0 - 100, path_p, 131072, 0) in
   (fd < 0) ? (0 - 1) : (
     let n = sys_read(fd, m, 262140) in
     let _c = sys_close(fd) in
@@ -3264,7 +3264,7 @@ fn w28_sttb_read_file(m:int, path_p:int) -> int =
 
 effect(openat, write, close, mmap)
 fn w28_sttb_write_file(m:int, path_p:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 577, 420) in
+  let fd = sys_openat(0 - 100, path_p, 131649, 420) in
   (fd < 0) ? (0 - 1) : (
     let w = sys_write(fd, m + w28_sttb_o_out(), len) in
     let _c = sys_close(fd) in

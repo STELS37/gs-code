@@ -103,7 +103,7 @@ fn w22_gs_cli_sweep_check_9c27ee_emit_u64(fd:int, v:int, sc:int) -> int =
   let n = w22_gs_cli_sweep_check_9c27ee_fmt_u64(sc, 0, v, sc + 64) in w22_gs_cli_sweep_check_9c27ee_wr_all(fd, sc, n);
 
 fn w22_gs_cli_sweep_check_9c27ee_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 fn dir_exists(path:int) -> int =
@@ -112,7 +112,7 @@ fn dir_exists(path:int) -> int =
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 fn w22_gs_cli_sweep_check_9c27ee_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = w22_gs_cli_sweep_check_9c27ee_rd_all(fd, buf, cap) in
   let c = sys_close(fd + (n & 0)) in

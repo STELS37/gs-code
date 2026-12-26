@@ -486,7 +486,7 @@ effect(fs_ro, mmap) fn bot_sha256_file_step(acc:int, i:int, b:int) -> int =
   );
 
 effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let sctx = b + 1024 in
   let st = b + 2048 in
@@ -500,7 +500,7 @@ effect(fs_ro, mmap) fn bot_sha256_file(b:int, path_ptr:int) -> int =
   rd_u64_le(st, 16) + (_hx & 0);
 
 effect(fs_ro, mmap) fn bot_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, dst, cap) in
   let _cl = sys_close(fd) in
@@ -611,7 +611,7 @@ effect(fs_rw, mmap) fn bot_write_state(b:int, rt_ptr:int, commit_ptr:int, prev_p
   let o3 = bot_append_cstr(b, state_buf, o2, prev_ptr) in
   let o4 = bot_put_kv_pol(state_buf, o3) in
   let o5 = rolled_back == 1 ? bot_put_kv_r1(state_buf, o4) : bot_put_kv_r0(state_buf, o4) in
-  let fd = sys_openat(0 - 100, ptmp + (_ot1 & 0), 577, 420) in
+  let fd = sys_openat(0 - 100, ptmp + (_ot1 & 0), 131649, 420) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, state_buf, o5) in
   let fs = sys_fsync(fd) in

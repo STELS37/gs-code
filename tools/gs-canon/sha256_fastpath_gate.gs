@@ -190,7 +190,7 @@ fn gs_sha256_caps(b:int) -> int =
   let o = p8(p, 0, 47, 112, 114, 111, 99, 47, 99, 112) in
   let o = p4(p, o, 117, 105, 110, 102) in
   let o = p2(p, o, 111, 0) in
-  let fd = sys_openat(-100, p, 0, 0) in
+  let fd = sys_openat(-100, p, 131072, 0) in
   fd < 0 ? abi_cap_scalar_asm() :
   (let n = sys_read(fd, b + 24576, 32767) in
    let _c = sys_close(fd) in

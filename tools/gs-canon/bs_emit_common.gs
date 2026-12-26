@@ -255,11 +255,11 @@ effect(mmap) fn bs_src_m1(p:int) -> int = bs_src_hash_noncrypto(p);
 effect(mmap) fn bs_src_m2(p:int) -> int = bs_src_hash_noncrypto(p);
 
 effect(openat,read,close) fn bs_read_file(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
 
 effect(openat,write,fsync,close) fn bs_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
 
 effect(mmap,openat,read,write,fsync,close)

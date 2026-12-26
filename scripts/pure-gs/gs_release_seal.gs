@@ -634,7 +634,7 @@ fn run_gen_seal(b:int, root:int, out_path:int) -> int =
   let slen = rd_u64_le(b1, 8480) in
   (fail != 0 || cnt != 6) ? sys_exit(1) :
   let _wo = out_path == 0 ? 0 :
-    (let ofd = sys_openat(0 - 100, out_path, 577, 420) in
+    (let ofd = sys_openat(0 - 100, out_path, 131649, 420) in
      ofd < 0 ? sys_exit(1) :
      let _wr = sys_write(ofd, b1 + 262144, slen) in
      let _cl = sys_close(ofd + (_wr & 0)) in

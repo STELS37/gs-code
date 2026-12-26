@@ -1728,7 +1728,7 @@ effect(mmap, openat, write, close) fn lower_line_step(b:int, i:int) -> int =
 effect(mmap, openat, read, write, close) fn cmd_lower(b:int, jmode:int) -> int =
   let n = read_nofollow(b, 4096, 3407872, 262144) in
   n < 0 ? sq(3, sys_write(1, "ERR: cannot read input\n", 23)) : (n >= 262144 ? sq(27, sys_write(1, "ERR: input exceeds 256KB\n", 25)) : (
-    let fd = sys_openat(-100, b + 4608, 577, 420) in
+    let fd = sys_openat(-100, b + 4608, 131649, 420) in
     fd < 0 ? sq(4, sys_write(1, "ERR: cannot open output\n", 24)) : (
       let _z = buf_set_u64(b, 24, 0) + buf_set_u64(b, 56, 0) + buf_set_u64(b, 64, 0) +
                buf_set_u64(b, 112, 0) + buf_set_u64(b, 120, n) + buf_set_u64(b, 128, 0) +
@@ -1890,7 +1890,7 @@ effect(mmap, openat, write, close) fn bg_write_cache_file(b:int, buf_off:int, to
   (buf_u64(b2, 24) == 0 && buf_u64(b2, 104200) < buf_u64(b2, 104208)) ? gslw16_b_wr64(b2, 24, 27) :
   buf_u64(b2, 24) != 0 ? b2 : (
     let out_len = buf_u64(b2, 882048) in
-    let fd = sys_openat(-100, b2 + 882700, 577, 420) in
+    let fd = sys_openat(-100, b2 + 882700, 131649, 420) in
     fd < 0 ? b2 : (
       let _w = sys_write(fd, b2 + 3670016, out_len) in
       let _c = sys_close(fd) in

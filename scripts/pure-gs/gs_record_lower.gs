@@ -494,7 +494,7 @@ fn w22_gs_record_lower_4eb0f8_parse_file_step(acc:int, k:int, b:int) -> int =
 
 effect(openat, read, write, close, exit_group, mmap)
 fn w21_4eb0f8_parse_file(b:int, fp:int, is_prim:int) -> int =
-  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_simple(1) :
   let sz = sys_read(fd, b + 3145728, 2097150) in
   let cl = sys_close(fd) in

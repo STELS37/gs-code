@@ -147,7 +147,7 @@ effect(mmap) fn merkle_fold_step(acc:int, i:int, b:int) -> int =
   mix64(acc ^ rd_u64(b, 49152 + i * 8) ^ i);
 
 effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
-  let fd = sys_openat(0 - 100, b + 57344, 577, 420) in
+  let fd = sys_openat(0 - 100, b + 57344, 131649, 420) in
   fd < 0 ? 0 :
   let nb = n_tx * 16 in
   let w = sys_write(fd, b + 16384, nb) in
@@ -161,7 +161,7 @@ effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   acc + shard_commit(b, k, rd_u64(b, sh * 8), v);
 
 effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
-  let fd = sys_openat(0 - 100, b + 57344, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 57344, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, b + 16384, n_tx * 16) in
   let _c = sys_close(fd + (n & 0)) in

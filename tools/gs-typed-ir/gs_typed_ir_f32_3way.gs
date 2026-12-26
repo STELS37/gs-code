@@ -482,7 +482,7 @@ fn parse_prog(p:int) -> int =
 
 effect(fs_rw, write)
 fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 30) :
   let w = sys_write(fd, buf, n) in
   let uc = sys_close(fd) in

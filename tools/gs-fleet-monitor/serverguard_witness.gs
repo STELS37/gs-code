@@ -379,7 +379,7 @@ effect(mmap) fn sw_calc_hard_down(ports_hard_down:int, hb_known:int, hb_fresh:in
 
 // Read /proc/self/environ into 0..16383
 effect(mmap, openat, read, close) fn sw_read_environ(b:int) -> int =
-  let fd = sys_openat(0 - 100, b + 29248, 524288, 0) in
+  let fd = sys_openat(0 - 100, b + 29248, 655360, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, b, 16382) in let cl = sys_close(fd + (n & 0)) in
     n <= 0 ? (0 + (cl & 0)) : (
@@ -490,7 +490,7 @@ effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
 
 // Load state file /var/lib/serverguard-witness/heartbeats.json (returns 0=ok, -1=invalid)
 effect(mmap, openat, read, close) fn sw_load_state(b:int) -> int =
-  let zc = sw_zero(b, 26688, 512) in let fd = sys_openat(0 - 100, b + 29312, 524288, 0) in
+  let zc = sw_zero(b, 26688, 512) in let fd = sys_openat(0 - 100, b + 29312, 655360, 0) in
   fd < 0 ? (0 + (zc & 0)) : (
     let n = sys_read(fd, b + 17408, 4094) in let cl = sys_close(fd + (n & 0)) in
     n <= 0 ? ((0 - 1) + (cl & 0)) : (
@@ -584,7 +584,7 @@ effect(mmap, openat, write, read, close, proc, net_tcp) fn sw_probe_tls443(b:int
     let pid = sys_fork() + ((zc + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + e0) & 0) in
     pid < 0 ? 0 : (
       pid == 0 ? (
-        let d0 = sys_dup2(in_r, 0) in let d1 = sys_dup2(out_w, 1) in let dn = sys_openat(0 - 100, b + 30000, 1, 0) in let d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in let cl1 = sys_close(in_r) in let cl2 = sys_close(in_w) in
+        let d0 = sys_dup2(in_r, 0) in let d1 = sys_dup2(out_w, 1) in let dn = sys_openat(0 - 100, b + 30000, 131073, 0) in let d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in let cl1 = sys_close(in_r) in let cl2 = sys_close(in_w) in
         let cl3 = sys_close(out_r) in let cl4 = sys_close(out_w) in let ex = sys_execve(b + 29504, b + 30900, b + 30968 + ((d0 + d1 + d2 + cl1 + cl2 + cl3 + cl4) & 0)) in
         sys_exit(127 + (ex & 0))
       ) : (

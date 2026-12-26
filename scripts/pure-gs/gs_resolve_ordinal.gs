@@ -42,7 +42,7 @@ fn check_elf_fd(fd:int, buf:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn do_check_one(path:int, buf:int) -> int =
-  let zok = check_elf_fd(sys_openat(0 - 100, path, 0, 0), buf) in
+  let zok = check_elf_fd(sys_openat(0 - 100, path, 131072, 0), buf) in
   let w = zok == 1
     ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
@@ -121,7 +121,7 @@ fn emit_resolve(cnt:int, found:int, ord:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_resolve(path:int, tptr:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (
     let w = sys_write(2, "gs-resolve-ordinal: missing file\n", 33) in
     sys_exit(w >= 0 ? 1 : 1)

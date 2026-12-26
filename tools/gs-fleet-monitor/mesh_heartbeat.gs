@@ -287,14 +287,14 @@ effect(mmap) fn mh_valid_node(b:int, off:int) -> int =
    mh_cstr_eq(b, off, 14360, 16) == 1) ? 1 : 0;
 
 effect(mmap, openat, read, close) fn mh_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 0, 0) in
+  let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? -1 : (
     let nr = sys_read(fd, b + dst_off, max_len - 1) in
     let zc = sys_close(fd) in
     nr < 0 ? -1 : (let zz = mh_sb(b, dst_off + nr, 0) in nr + ((zc + zz) & 0)));
 
 effect(mmap, openat, close) fn mh_file_exists(b:int, path_off:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 0, 0) in
+  let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? 0 : (let zc = sys_close(fd) in 1 + (zc & 0));
 
 effect(mmap) fn mh_cat2(b:int, a:int, c:int, dst:int) -> int =
@@ -352,7 +352,7 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) 
         let d1 = sys_dup2(wfd, 1) in
         let d2 = sys_dup2(wfd, 2) in
         let cw = sys_close(wfd) in
-        let dn = sys_openat(-100, b + 15440, 0, 0) in
+        let dn = sys_openat(-100, b + 15440, 131072, 0) in
         let d0 = dn >= 0 ? sys_dup2(dn, 0) : 0 in
         let cd = dn >= 0 ? sys_close(dn) : 0 in
         let ex = sys_execve(b + 15040, b + 13568, b + 13760) in

@@ -143,7 +143,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   cli_argc() < 3 ? sys_exit(2) :
   let in_p = cli_argv_ptr(1) in
   let out_p = cli_argv_ptr(2) in
-  let rfd = sys_openat(0 - 100, in_p, 0, 0) in
+  let rfd = sys_openat(0 - 100, in_p, 131072, 0) in
   rfd < 0 ? sys_exit(3) :
   let nr = sys_read(rfd, b + 4096, 520192) in
   let _cr = sys_close(rfd) in
@@ -154,7 +154,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   let _d0 = st_set(b, 12, 0) in
   let _dn = iterate(process_line_step, 16384, 0, b) in
   let olen = st_get(b, 8) in
-  let wfd = sys_openat(0 - 100, out_p, 577, 420) in
+  let wfd = sys_openat(0 - 100, out_p, 131649, 420) in
   wfd < 0 ? sys_exit(5 + ((_cr + _il + _p0 + _o0 + _d0 + _dn) & 0)) :
   let nw = olen == 0 ? 0 : sys_write(wfd, b + 524288, olen) in
   let _cw = sys_close(wfd) in

@@ -116,14 +116,14 @@ fn ssst_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   iterate(ssst_read_all_step, 256 + u * 0, 0, st);
 
 fn w22_gs_test_gs_symbol_store_0ca9ec_read_file(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = ssst_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
 fn w22_gs_test_gs_symbol_store_0ca9ec_write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
   let c = sys_close(fd + w * 0) in
@@ -191,7 +191,7 @@ fn ssst_run_sh(ctx:int, cmd:int) -> int =
   run_ctx(ctx + (ui + ua) * 0);
 
 fn w22_gs_test_gs_symbol_store_0ca9ec_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let c = sys_close(fd) in
   1 + c * 0;

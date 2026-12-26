@@ -261,7 +261,7 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
 
 
 // === V37: stress mode (test-gs-mcp-multiagent-stress-e2e) ===
-effect(openat) fn w27_gmc_fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 577, 420);
+effect(openat) fn w27_gmc_fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 131649, 420);
 effect(mkdirat) fn w27_gmc_fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 493);
 effect(time) fn fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
 

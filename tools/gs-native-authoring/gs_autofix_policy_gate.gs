@@ -321,7 +321,7 @@ effect(mmap, openat, read, close) fn afpg_read_input_file(b:int, path_off:int) -
   let is_stdin = (rb(b, path_off) == 0 || w28_afpg_seq_at(b, path_off, 416, 4) != 0) ? 1 : 0 in
   is_stdin != 0 ?
     (let n = sys_read(0, b + 16384, 65536) in n < 0 ? 0 : n) :
-  (let fd = sys_openat(-100, b + path_off, 0, 0) in
+  (let fd = sys_openat(-100, b + path_off, 131072, 0) in
    fd < 0 ? -1 :
    (let n = sys_read(fd, b + 16384, 65536) in
     let cl = sys_close(fd) in

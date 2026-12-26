@@ -91,7 +91,7 @@ fn buf_contains(st:int, hay:int, hlen:int, needle:int) -> int =
 effect(openat, write, close, mmap)
 fn write_cstr_file(st:int, path:int, data:int) -> int =
   let len = bslice_cstr_len(data, 8192) in
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, data, len) in
   let cl = sys_close(fd + (wr & 0)) in
@@ -99,7 +99,7 @@ fn write_cstr_file(st:int, path:int, data:int) -> int =
 
 effect(openat, read, close, mmap)
 fn read_out_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 4096, 65535) in
   let cl = sys_close(fd + (n & 0)) in
@@ -114,7 +114,7 @@ fn run_child(st:int, bin:int, out_path:int) -> int =
   let pid = sys_fork() + (u_env & 0) + (u_ws & 0) in
   pid < 0 ? (0 - 1) :
   pid == 0 ? (
-    let fd = sys_openat(0 - 100, out_path, 577, 420) in
+    let fd = sys_openat(0 - 100, out_path, 131649, 420) in
     let d1 = fd >= 0 ? sys_dup2(fd, 1) : (0 - 1) in
     let c1 = fd >= 0 ? sys_close(fd + (d1 & 0)) : 0 in
     let ex = sys_execve(bin + (c1 & 0), st + 1024, st + 1200) in

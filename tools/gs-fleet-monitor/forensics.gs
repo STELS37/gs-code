@@ -177,7 +177,7 @@ effect(mmap) fn fr_trim_tail(b:int, p:int, len:int) -> int =
     fr_rd64(b1, 3624));
 
 effect(mmap, openat, read, close) fn fr_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 524288, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, b + dst_off, max_len - 1) in let c = sys_close(fd + (n & 0)) in
     n < 0 ? (0 - 1) + (c & 0) : (let z = fr_sb(b, dst_off + n, 0) in n + ((c + z) & 0)));

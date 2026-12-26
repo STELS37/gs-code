@@ -109,7 +109,7 @@ effect(mmap) fn run_capture(path:int, argv:int, envp:int, outbuf:int, cap:int, s
 
 effect(openat, close)
 fn check_exec_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let c = sys_close(fd) in
   1 + c * 0;

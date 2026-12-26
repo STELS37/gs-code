@@ -96,7 +96,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
 
 effect(openat, read, close, mmap)
 fn read_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
   let n = iterate(read_fd_step, 32, 0, s0) in
@@ -173,7 +173,7 @@ fn lock_backoff_step(i:int, acc:int, st:int) -> int =
 effect(openat, mmap)
 fn lock_try_step(i:int, acc:int, st:int) -> int =
   aget(st, 0) >= 0 ? acc :
-    let fd = sys_openat(0 - 100, st + 2278400, 193, 420) in
+    let fd = sys_openat(0 - 100, st + 2278400, 131265, 420) in
     fd >= 0 ? (let u = aset(st, 0, fd) in 1 + (u & 0)) :
       let sp = iterate(lock_backoff_step, 4096, 0, st) in
       0 + (sp & 0);
@@ -196,7 +196,7 @@ effect(openat, write, close, rename, unlink, getpid, mmap)
 fn gcnt_atomic_write_file(st:int, path:int) -> int =
   let tp = build_tmp_path(st, path) in
   // O_WRONLY | O_CREAT | O_TRUNC = 577, mode = 0644 (420)
-  let fd = sys_openat(0 - 100, tp, 577, 420) in
+  let fd = sys_openat(0 - 100, tp, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let len = sget(st, 30) in
   let wr = sys_write(fd, st + 1114112, len) in

@@ -114,10 +114,10 @@ effect(openat, read, close, write, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_prebuild_if_present(st:int) -> int =
   let p_out = put_lit_pf_out2(st + 32832) in
-  let f_pf = sys_openat(0 - 100, p_out, 0, 0) in
+  let f_pf = sys_openat(0 - 100, p_out, 131072, 0) in
   let _pf = f_pf >= 0 ? sys_close(f_pf) : prebuild_cas_cli(st, put_lit_pf_s1_ok(st + 32896), put_lit_pf_s2(st + 32960), p_out) in
   let p_tsv = put_lit_prebuild_tsv(st + 32800) in
-  let fd = sys_openat(0 - 100, p_tsv, 0, 0) in
+  let fd = sys_openat(0 - 100, p_tsv, 131072, 0) in
   fd < 0 ? (0 + (_pf & 0)) :
   let buf = st + 131072 in
   let n = sys_read(fd, buf, 900000) in
@@ -137,7 +137,7 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let _mk = ensure_cas_dirs(st) in
   let _p_pb = put_lit_prebuild_tsv(st + 32800) in
   let _pb = bslice_cstr_eq(path, _p_pb, 64) != 0 ? 0 : run_prebuild_if_present(st) in
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
   let n = sys_read(fd, buf, 900000) in

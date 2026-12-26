@@ -39,7 +39,7 @@ effect(mmap) fn gc_verify_elf64(b:int, exp_mach:int, exp_sz:int) -> int =
    gc_get32le(b, 96) == exp_sz) ? 1 : 0;
 
 effect(openat,write,fsync,close) fn gc_write_file(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) :
   let nw = sys_write(fd, buf, len) in
   let _fs = sys_fsync(fd) in

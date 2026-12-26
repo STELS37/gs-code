@@ -110,7 +110,7 @@ effect(openat, read, close, mem) fn gsegw16_read_file_step(st:int, i:int) -> int
    n <= 0 ? sset(st, 0, 1) : sset(st, 5, pos + n));
 
 effect(openat, read, close) fn file_exists(st:int, path_off:int) -> int =
-  let fd = sys_openat(0 - 100, st + path_off, 0, 0) in
+  let fd = sys_openat(0 - 100, st + path_off, 131072, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in (cl & 0) + 1);
 
 fn last_slash_step(acc:int, i:int, st:int, plen:int) -> int =
@@ -181,7 +181,7 @@ effect(openat, read, close, mmap) fn scan_manifest_buf(st:int, flen:int) -> int 
 
 effect(openat, read, close, mmap) fn scan_manifest_file(st:int) -> int =
   let st1 = extract_dir(st) in
-  let fd = sys_openat(0 - 100, st1 + 1024, 0, 0) in
+  let fd = sys_openat(0 - 100, st1 + 1024, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let st2 = sset(sset(sset(st1, 0, 0), 4, fd), 5, 0) in
    let st3 = iterate(gsegw16_read_file_step, 64, st2) in

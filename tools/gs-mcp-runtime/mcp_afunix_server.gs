@@ -182,7 +182,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group) 
     let sig_act = mem + 20000 in
 
     let wc = m_write_cmdline_path(path_cmd) in
-    let cfd = sys_openat(0 - 100, path_cmd, 0, 0) in
+    let cfd = sys_openat(0 - 100, path_cmd, 131072, 0) in
     cfd < 0 ? sys_exit(11 + (wc & 0)) : (
       let clen = sys_read(cfd, cmd_buf, 4000) in
       let cc = sys_close(cfd) in

@@ -203,7 +203,7 @@ fn main(x:int) -> int =
     let e = sys_write(2, "GS_DAG=FAIL reason=missing_args\n", 32) in
     sys_exit(1 + e * 0)
   ) :
-  let fd1 = sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) in
+  let fd1 = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
   fd1 < 0 ? (
     let e = sys_write(2, "GS_DAG=FAIL reason=open_graph\n", 30) in
     sys_exit(1 + e * 0)
@@ -233,7 +233,7 @@ fn main(x:int) -> int =
   let s1 = iterate(scan_step, n1, r1 + c1 * 0, buf1) in
   let ls1 = k_get_u64_le(s1, 0) in
   let s2 = n1 > ls1 ? parse_line(s1, buf1, ls1, (buf_byte(buf1, n1 - 1) == 13 ? n1 - 1 : n1)) : s1 in
-  let fd2 = sys_openat(0 - 100, cli_argv_ptr(2), 0, 0) in
+  let fd2 = sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0) in
   fd2 < 0 ? (
     let e = sys_write(2, "GS_DAG=FAIL reason=open_peer\n", 29) in
     sys_exit(1 + (e + s2) * 0)

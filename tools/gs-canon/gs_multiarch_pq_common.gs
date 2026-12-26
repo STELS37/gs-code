@@ -4869,7 +4869,7 @@ effect(mmap) fn gc_path(p:int, arch:int, m:int, is_l5:int) -> int =
   p + ((_w + _p) & 0);
 
 effect(openat,write,fsync,close) fn gc_pq_write_file(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) :
   let wn = sys_write(fd, buf, len) in
   let _fs = sys_fsync(fd) in

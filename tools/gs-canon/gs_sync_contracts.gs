@@ -197,7 +197,7 @@ fn sc_read_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap, fs_ro, read)
 fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let _0 = sc_set(b, 5248, fd) in
   let _1 = sc_wr64(b, 5280, b + dst_off) in
@@ -209,7 +209,7 @@ fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
 
 effect(mmap, fs_rw, write)
 fn sc_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, buf, n) in
   let _c = sys_close(fd) in
@@ -365,7 +365,7 @@ fn sc_stream_hash_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap, fs_ro, read)
 fn sc_stream_hash_file(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let _i0 = s256_init(b) in
   let _0 = sc_set(b, 5248, fd) in

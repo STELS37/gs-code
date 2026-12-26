@@ -176,7 +176,7 @@ fn emit_kv(k0:int, k1:int, k2:int, k3:int, klen:int, v:int) -> int =
 effect(openat, read, write, close, mmap)
 fn run_dedup(b:int) -> int =
   b <= 0 ? 2 :
-  let fd = sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) in
+  let fd = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
   fd < 0 ? 2 :
   let in_len = sys_read(fd, b + 4096, 1048576) in
   let extra = in_len == 1048576 ? sys_read(fd, b + 96, 1) : 0 in

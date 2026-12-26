@@ -284,7 +284,7 @@ fn main(x:int) -> int =
   let pm_1024_0 = k_put_u64_le(st, 1024, 7597116742995047539) in
   let pm_1024_1 = k_put_u64_le(st, 1032, 8535293461668259174) in
   let pm_1024_2 = buf_set_byte(st, 1040, 0) in
-  let fd1 = sys_openat(0 - 100, st + 1024 + (pm_1024_0 + pm_1024_1 + pm_1024_2) * 0, 0, 0) in
+  let fd1 = sys_openat(0 - 100, st + 1024 + (pm_1024_0 + pm_1024_1 + pm_1024_2) * 0, 131072, 0) in
   fd1 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_std_manifest\n", 41) in sys_exit(1 + e * 0)) :
   let nr1 = sys_read(fd1, mbuf, 65535) in
   let cl1 = sys_close(fd1) in
@@ -296,7 +296,7 @@ fn main(x:int) -> int =
   let pm_1152_2 = k_put_u64_le(sr1, 1168, 7885630734158212974) in
   let pm_1152_3 = k_put_u64_le(sr1, 1176, 7306069440434301296) in
   let pm_1152_4 = k_put_u64_le(sr1, 1184, 495652334691) in
-  let fd2 = sys_openat(0 - 100, sr1 + 1152 + (pm_1152_0 + pm_1152_1 + pm_1152_2 + pm_1152_3 + pm_1152_4) * 0, 0, 0) in
+  let fd2 = sys_openat(0 - 100, sr1 + 1152 + (pm_1152_0 + pm_1152_1 + pm_1152_2 + pm_1152_3 + pm_1152_4) * 0, 131072, 0) in
   fd2 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_compiler_src\n", 41) in sys_exit(1 + (e + sr1) * 0)) :
   let uc0 = k_put_u64_le(sr1, 120, fd2) in
   let uc1 = k_put_u64_le(sr1, 128, 0) in

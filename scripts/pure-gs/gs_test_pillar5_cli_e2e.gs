@@ -118,14 +118,14 @@ fn w21_41e379_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   iterate(w21_41e379_read_all_step, 256 + u * 0, 0, st);
 
 fn w23_gs_test_pillar5_cli_e2e_41e379_read_file(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = w21_41e379_read_all_fd(fd, dst, cap, st) in
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
 fn w23_gs_test_pillar5_cli_e2e_41e379_write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
   let c = sys_close(fd + w * 0) in

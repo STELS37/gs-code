@@ -92,7 +92,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
 
 effect(openat, read, close, mem)
 fn read_file(st:int, path:int, dst_off:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(sset(sset(st, 2, fd), 3, 0), 22, dst_off), 30, cap) in
   let n = iterate(read_fd_step, 20, 0, s0) in

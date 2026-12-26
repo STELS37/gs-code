@@ -504,7 +504,7 @@ effect(mmap) fn fe_path_x64(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 1
 effect(mmap) fn fe_path_w32(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 119) in let _3 = fe_b4(p, _2, 51, 50, 46, 119) in let _4 = fe_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
 
 effect(openat,read,close) fn fe_read_file(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
 effect(mmap,write) fn fe_print_ok(out:int) -> int =
   let _0 = fe_b4(out, 0, 70, 69, 95, 73) in let _1 = fe_b4(out, _0, 82, 95, 79, 75) in

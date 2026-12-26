@@ -76,7 +76,7 @@ effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
   let n = iterate(read_fd_step, 64, 0, s0) in
@@ -350,7 +350,7 @@ effect(openat, close, mem) fn path_check_step(acc:int, p:int, st:int) -> int =
   let s0 = sset(st, 13, off) in
   let cp = iterate(gcic_copy_path_step, len, 0, s0) in
   let z = wr_b(s0 + (cp & 0), off_path_scr() + len, 0) in
-  let fd = sys_openat(0 - 100, z + off_path_scr(), 0, 0) in
+  let fd = sys_openat(0 - 100, z + off_path_scr(), 131072, 0) in
   fd < 0 ? (let u = sset(sset(st, 110, 1), 111, p) in acc + (u & 0)) :
   let cl = sys_close(fd) in
   acc + (cl & 0);

@@ -126,7 +126,7 @@ effect(openat, read, close, mmap) fn read_loop_step(acc:int, i:int, st:int) -> i
   n <= 0 ? acc : (acc + n);
 
 effect(openat, read, close, write, mmap) fn run_verify_snapshot(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   let n = fd < 0 ? (0 - 1) :
     (let s1 = sset(st, 2, fd) in
      let r = iterate(read_loop_step, 20, 0, s1) in

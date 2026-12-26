@@ -574,7 +574,7 @@ fn w22_gs_xray_map_2dc03c_parse_file_step(acc:int, k:int, b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn w21_2dc03c_parse_file(b:int, fp:int) -> int =
-  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, b + 262144, 262140) in
   let cl = sys_close(fd) in

@@ -130,7 +130,7 @@ fn scan_buf_next(pos:int, i:int, st:int) -> int =
     (pos + 1);
 
 effect(openat, read, close, mmap) fn scan_file_path(st:int, path:int, skip_comments:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let buf = st + 1179648 in
   let n = sys_read(fd, buf, 2097152) in
@@ -226,7 +226,7 @@ effect(openat, read, getdents64, close, mmap) fn w28_pqcpg_walk_step(acc:int, i:
   acc + (_cl & 0);
 
 effect(openat, close, mmap) fn w28_pqcpg_path_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (let _cl = sys_close(fd) in 1 + (_cl & 0));
 
 fn gpqc_set_root_arg(st:int) -> int =

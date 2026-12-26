@@ -65,7 +65,7 @@ effect(mmap) fn find_quote_step(b:int, i:int) -> int =
 
 effect(mmap, openat, close) fn check_val_exists(b:int, vlen:int) -> int =
   vlen <= 0 ? 0 :
-  let fd = sys_openat(0 - 100, b + 512, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 512, 131072, 0) in
   fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
 effect(mmap, openat, close) fn scan_key_step(b:int, i:int) -> int =
@@ -107,7 +107,7 @@ effect(openat, read, close, mmap, exit) fn main(argc_dummy:int) -> int =
   argc != 2 ? (let _e = sys_exit(2) in 2) :
   let b = sys_mmap_rw(524288) in
   b < 0 ? (let _e = sys_exit(3) in 3) :
-  let fd = sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) in
+  let fd = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
   fd < 0 ? (let _e = sys_exit(4) in 4) :
   let n = sys_read(fd, b + 4096, 262140) in
   let _cl = sys_close(fd) in

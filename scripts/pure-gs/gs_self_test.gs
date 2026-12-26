@@ -61,12 +61,12 @@ fn w22_gs_self_test_cdc19a_prep_root(b:int, rlen:int, dst_off:int) -> int =
 
 effect(openat, close)
 fn w22_gs_self_test_cdc19a_file_exists(path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + cl * 0);
 
 effect(openat, read, close)
 fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let rn = sys_read(fd, dst_ptr, max_len) in
     let cl = sys_close(fd) in

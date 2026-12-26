@@ -70,7 +70,7 @@ effect(mmap) fn gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> i
    gse4_get32le(buf, 96) == exp_filesz) ? 1 : 0;
 
 effect(mmap,openat,write,fsync,close) fn gse4_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) :
   let wr = sys_write(fd, buf, n) in
   let _fs = sys_fsync(fd) in

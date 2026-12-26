@@ -167,7 +167,7 @@ fn w22_gs_contracts_7aea38_prep_root(b:int, rlen:int, dst_off:int) -> int =
 
 effect(openat, close)
 fn w22_gs_contracts_7aea38_file_exists(p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd >= 0 ? (1 + sys_close(fd) * 0) : 0;
 
 effect(read, mmap)
@@ -180,7 +180,7 @@ fn fsz_step(acc:int, i:int, b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn file_size_path(p:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 0 : (
     let u0 = w22_gs_contracts_7aea38_wr_u32(b, 108, fd) in
     let u1 = w22_gs_contracts_7aea38_wr_u32(b, 116, 0) in

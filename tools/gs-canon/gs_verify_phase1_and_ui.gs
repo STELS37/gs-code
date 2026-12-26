@@ -30,7 +30,7 @@ fn wr_u64_le(base:int, off:int, v:int) -> int =
 
 
 effect(fs_ro)
-fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 577, 420);
+fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 131649, 420);
 
 effect(mem)
 effect(mmap)

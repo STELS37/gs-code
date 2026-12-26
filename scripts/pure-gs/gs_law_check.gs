@@ -677,7 +677,7 @@ fn w22_gs_law_check_c430fb_parse_file_lines_step(acc:int, i:int, st:int) -> int 
 effect(openat, read, close, write, mmap, exit_group)
 fn read_and_parse_file(st:int, fpath_ptr:int) -> int =
   let flen_path = bslice_cstr_len(fpath_ptr, 4096) in
-  let fd = sys_openat(0 - 100, fpath_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, fpath_ptr, 131072, 0) in
   fd < 0 ? 2 :
   let n = sys_read(fd, st + 4096, 65536) in
   let c = sys_close(fd) in

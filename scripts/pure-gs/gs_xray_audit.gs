@@ -623,7 +623,7 @@ effect(openat, read, write, close, exit_group)
 fn audit_one_file_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(2 + idx) in
   let fplen = bslice_cstr_len(fp, 4096) in
-  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  let fd = sys_openat(0 - 100, fp, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b) : (0 - 1) in
   let sz = fst == 0 ? w21_9564ad_rd_u64(b, 48) : 0 in
   let ok = (fd >= 0 && fst == 0 && sz >= 0 && sz <= 262144) ? 1 : 0 in

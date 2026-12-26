@@ -412,7 +412,7 @@ effect(mmap, openat, read, close) fn lsp_bfs_mod_step(acc:int, i:int, cfg:int) -
   (qh >= qt || i >= 8) ? acc : (
     let qent = mem + 66560 + qh * 192 in let plen = buf_u64(qent, 0) in
     let _ah = buf_set_u64(mem, 66544, qh + 1) in let pz = mem + 53248 in
-    let _cp = lsp_copy_bytes(pz, qent + 8, plen, cfg) + buf_set_byte(pz, plen, 0) in let fd = sys_openat(-100, pz, 0, 0) in
+    let _cp = lsp_copy_bytes(pz, qent + 8, plen, cfg) + buf_set_byte(pz, plen, 0) in let fd = sys_openat(-100, pz, 131072, 0) in
     fd < 0 ? (acc + ((_ah + _cp) & 0)) : (
       let n = sys_read(fd, mem + 32768, 16384) in let _cl = sys_close(fd) in
       let ml = n > 0 ? n : 0 in let ns = lsp_index_mod_into_trans(mem + 32768, ml, qent + 8, plen, cfg, mem) in

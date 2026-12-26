@@ -355,7 +355,7 @@ effect(mmap) fn mp_path_c4_wasm(p:int) -> int =
   p + (_5 & 0);
 
 effect(openat,write,fsync,close) fn mp_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
+  let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) : (
     let wr = sys_write(fd, buf, n) in
     let _fs = sys_fsync(fd) in

@@ -99,7 +99,7 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
   let pstr = mem + 12288 in
   let eraw = mem + 32768 in
   let wdp = ar_w_dotpath(dp) in
-  let pfd = sys_openat(0 - 100, dp + (wdp & 0), 0, 0) in
+  let pfd = sys_openat(0 - 100, dp + (wdp & 0), 131072, 0) in
   let pp0 = ar_w_path_prefix(pstr) in
   let pnr = pfd >= 0 ? sys_read(pfd, pstr + 5 + (pp0 & 0), 8000) : 0 in
   let pcl = pfd >= 0 ? sys_close(pfd) : 0 in
@@ -110,7 +110,7 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
   let plog2 = has_p == 1 ? sys_write(1, pstr + 5, plen) : 0 in
   let plog3 = has_p == 1 ? sys_write(1, "\n", 1) : 0 in
   let wep = ar_w_ep(ep) in
-  let efd = sys_openat(0 - 100, ep + ((wep + pterm + plog1 + plog2 + plog3) & 0), 0, 0) in
+  let efd = sys_openat(0 - 100, ep + ((wep + pterm + plog1 + plog2 + plog3) & 0), 131072, 0) in
   let enr = efd >= 0 ? sys_read(efd, eraw, 24000) : 0 in
   let ecl = efd >= 0 ? sys_close(efd) : 0 in
   let eterm = enr > 0 ? ar_sb(eraw, enr, 0) : 0 in

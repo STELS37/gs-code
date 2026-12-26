@@ -68,7 +68,7 @@ fn is_elim_w_gs(b:int, off:int, len:int) -> int =
 
 effect(openat, read, close, mem)
 fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
-  let fd = sys_openat(dirfd, name_ptr, 0, 0) in
+  let fd = sys_openat(dirfd, name_ptr, 131072, 0) in
   fd < 0 ? 0 : (
     let sr = sys_fstat(fd, st_buf) in
     let cl = sys_close(fd) in
@@ -238,7 +238,7 @@ fn check_seed_sha(b:int, rlen:int) -> int =
   let tlen = rlen + bl + sdl in
   let c2 = bslice_copy_n(b, 5120, b, 3072, tlen) in
   let shl = put_sha256_ext(b, 5120 + tlen) in
-  let sfd = sys_openat(0 - 100, b + 5120, 0, 0) in
+  let sfd = sys_openat(0 - 100, b + 5120, 131072, 0) in
   let exp_ok = sfd >= 0 ? (
     let rn = sys_read(sfd, b + 7000, 128) in
     let cl = sys_close(sfd) in

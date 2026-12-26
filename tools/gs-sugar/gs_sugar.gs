@@ -261,7 +261,7 @@ fn main() -> int =
     let mem = sys_mmap_rw(4194304) in
     let inb = mem + 4096 in
     let out = mem + 1052672 in
-    let ifd = sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) in
+    let ifd = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
     ifd < 0 ? sys_exit(1) : (
       let ilen = sys_read(ifd, inb, 1000000) in
       let icl = sys_close(ifd) in
@@ -270,7 +270,7 @@ fn main() -> int =
         let r = iterate(sg_step, ilen + 1, u0 & 0, mem) in
         let olen = sg_get64(mem, 40) in
         // O_WRONLY|O_CREAT|O_TRUNC = 577, mode 0644 = 420
-        let ofd = sys_openat(0 - 100, cli_argv_ptr(2), 577, 420) in
+        let ofd = sys_openat(0 - 100, cli_argv_ptr(2), 131649, 420) in
         ofd < 0 ? sys_exit(1 + ((r + icl) & 0)) : (
           let wn = sys_write(ofd, out, olen) in
           let ocl = sys_close(ofd) in

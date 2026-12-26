@@ -1976,14 +1976,14 @@ effect(mmap) fn parse_target_arg(p:int) -> int =
   (w28_tirc_ub(p, 0) == 119 && w28_tirc_ub(p, 1) == 97 && w28_tirc_ub(p, 2) == 115 && w28_tirc_ub(p, 3) == 109 && w28_tirc_ub(p, 4) == 51 && w28_tirc_ub(p, 5) == 50 && w28_tirc_ub(p, 6) == 0) ? 3 : 0;
 
 effect(openat, read, close, mmap) fn w28_tirc_read_file(m:int, path_p:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 0, 0) in
+  let fd = sys_openat(0 - 100, path_p, 131072, 0) in
   (fd < 0) ? (0 - 1) : (
     let n = sys_read(fd, m, 262140) in let _c = sys_close(fd) in
     (n < 0) ? (0 - 1) : (n + (_c & 0))
   );
 
 effect(openat, write, close, mmap) fn w28_tirc_write_file(m:int, path_p:int, len:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path_p, 577, mode) in
+  let fd = sys_openat(0 - 100, path_p, 131649, mode) in
   (fd < 0) ? (0 - 1) : (
     let w = sys_write(fd, m + w28_tirc_o_out(), len) in let _c = sys_close(fd) in
     (w != len) ? (0 - 1) : (0 + (_c & 0))

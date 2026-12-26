@@ -93,7 +93,7 @@ effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 effect(mmap) fn rd32(b:int, o:int) -> int = buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24);
 
 effect(fs_rw, mmap) fn write_file(path:int, data:int, n:int) -> int =
-  let fd = sys_openat(-100, path, 577, 420) in
+  let fd = sys_openat(-100, path, 131649, 420) in
   fd < 0 ? -1 :
   let _w = sys_write(fd, data, n) in
   let _c = sys_close(fd) in
@@ -104,7 +104,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn spawn_wait(prog:int, argv:int, envp:int, dev
   let pid = sys_fork() in
   pid < 0 ? 255 :
   pid == 0 ? (
-    let dn = sys_openat(-100, devnull, 2, 0) in
+    let dn = sys_openat(-100, devnull, 131074, 0) in
     let _d1 = dn >= 0 ? sys_dup2(dn, 1) : 0 in
     let _d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in
     let _dc = dn >= 3 ? sys_close(dn) : 0 in

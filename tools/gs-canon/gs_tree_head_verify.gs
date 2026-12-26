@@ -102,7 +102,7 @@ fn stream_chunk_step(acc:int, _i:int, state:int) -> int =
 
 effect(openat, read, close)
 fn compute_file_root32(path:int, data:int, state:int, out32:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = pack_i64_le(state, 0, 0 - 3750763034362895579) in
   let s1 = pack_i64_le(s0, 8, mix64(2654435761)) in
@@ -211,7 +211,7 @@ fn run_verify(ws:int, root_path:int, leaf_path:int) -> int =
   let rbuf = ws + 384 in
   let outb = ws + 512 in
   let data = ws + 4096 in
-  let rfd = sys_openat(0 - 100, root_path, 0, 0) in
+  let rfd = sys_openat(0 - 100, root_path, 131072, 0) in
   rfd < 0 ? 1 :
   let rn = sys_read(rfd, rbuf, 128) in
   let cr = sys_close(rfd) in

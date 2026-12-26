@@ -598,7 +598,7 @@ fn copy_sym_step(acc:int, k:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
-  let fd = sys_openat(0 - 100, file_p, 0, 0) in
+  let fd = sys_openat(0 - 100, file_p, 131072, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? w22_gs_impact_197516_rd_u64(b, 48) : 0 in

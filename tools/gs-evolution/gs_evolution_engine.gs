@@ -160,7 +160,7 @@ effect(read, mem) fn read_fd_all(b:int, fd:int, dst:int, max_n:int) -> int =
   ((iterate(read_fd_step, 1024, 0, b)) % 1048576) + (w0 + w1 + w2) * 0;
 
 effect(fs_ro, read, close, mem) fn read_file_to(b:int, path_off:int, dst:int, max_n:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 0, 0) in
+  let fd = sys_openat(-100, b + path_off, 131072, 0) in
   fd < 0 ? -1 :
   let n = read_fd_all(b, fd, dst, max_n) in
   let c = sys_close(fd) in
@@ -178,7 +178,7 @@ effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   w <= 0 ? (1048576 + off) : (off + w);
 
 effect(fs_rw, write, close, mem) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 577, 420) in
+  let fd = sys_openat(-100, b + path_off, 131649, 420) in
   fd < 0 ? -1 :
   let w0 = bslice_put_u64_le_ret(b, 0, fd) in
   let w1 = bslice_put_u64_le_ret(b, 8, n) in
@@ -486,7 +486,7 @@ effect(fs_rw, write, close, mem) fn cmd_init(b:int, store_len:int) -> int =
   let bd = build_blobs_dir(b, 1536, store_len) in
   let m1 = sys_mkdir(b + 1536, 493) in
   let rp = build_reg_path(b, 512, store_len, 0) in
-  let fd = sys_openat(-100, b + 512, 577, 420) in
+  let fd = sys_openat(-100, b + 512, 131649, 420) in
   fd < 0 ? (10 + (m0 + bd + m1 + rp) * 0) :
   let wh = sys_write(fd, "# fn_hash\tsymbol\tdomain\tabi_sig\tcode_bytes\tmedian_ns\tout_hex\tstatus\tparent_hash\tsrc_path\n", 89) in
   let c = sys_close(fd) in
