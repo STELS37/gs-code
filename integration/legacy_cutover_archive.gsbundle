@@ -935,8 +935,8 @@ fn cc_wr32le(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 fn cc_wr64le(b:int, o:int, v:int) -> int =
-  let b0 = cc_wr32le(b, o, v & 4294967295) in
-  cc_wr32le(b0, o + 4, (v >> 32) & 4294967295);
+  let _z = buf_set_u64(b, o, v) in
+  b + (_z & 0);
 
 effect(mmap)
 fn cc20_qr(b:int, ai:int, bi:int, ci:int, di:int) -> int =
@@ -988,18 +988,43 @@ fn cc20_unpack_u32_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn cc20_init_state(b:int, key_off:int, nonce_off:int) -> int =
-  let b0 = cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, 524288, 1634760805), 524292, 857760878), 524296, 2036477234), 524300, 1797285236) in
-  let b1 = copy_bytes(b0, key_off, 524304, 32) in
-  let b2 = cc_wr32le(b1, 524336, 0) in
-  let b3 = copy_bytes(b2, nonce_off, 524340, 12) in
-  iterate(cc20_unpack_u32_step, 16, b3);
+  let _c0 = buf_set_u64(b, 525184, 1634760805) in
+  let _c1 = buf_set_u64(b, 525192, 857760878) in
+  let _c2 = buf_set_u64(b, 525200, 2036477234) in
+  let _c3 = buf_set_u64(b, 525208, 1797285236) in
+  let k0 = buf_u64(b, key_off) in
+  let k1 = buf_u64(b, key_off + 8) in
+  let k2 = buf_u64(b, key_off + 16) in
+  let k3 = buf_u64(b, key_off + 24) in
+  let _k0 = buf_set_u64(b, 525216, k0 & 4294967295) in
+  let _k1 = buf_set_u64(b, 525224, (k0 >> 32) & 4294967295) in
+  let _k2 = buf_set_u64(b, 525232, k1 & 4294967295) in
+  let _k3 = buf_set_u64(b, 525240, (k1 >> 32) & 4294967295) in
+  let _k4 = buf_set_u64(b, 525248, k2 & 4294967295) in
+  let _k5 = buf_set_u64(b, 525256, (k2 >> 32) & 4294967295) in
+  let _k6 = buf_set_u64(b, 525264, k3 & 4294967295) in
+  let _k7 = buf_set_u64(b, 525272, (k3 >> 32) & 4294967295) in
+  let _ct = buf_set_u64(b, 525280, 0) in
+  let n0 = buf_u64(b, nonce_off) in
+  let _n0 = buf_set_u64(b, 525288, n0 & 4294967295) in
+  let _n1 = buf_set_u64(b, 525296, (n0 >> 32) & 4294967295) in
+  let _n2 = buf_set_u64(b, 525304, buf_u64(b, nonce_off + 8) & 4294967295) in
+  b + ((_c0 + _c1 + _c2 + _c3 + _k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _ct + _n0 + _n1 + _n2) & 0);
 
 effect(mmap)
 fn cc20_gen_block(b:int, ctr:int) -> int =
-  let _zc = buf_set_u64(b, 525184 + 96, ctr & 4294967295) in
+  let _zc = buf_set_u64(b, 525280, ctr & 4294967295) in
   let b1 = copy_bytes(b + (_zc & 0), 525184, 525056, 128) in
   let b2 = iterate(cc20_dbl_round, 10, b1) in
-  iterate(cc20_finish_pair_step, 8, b2);
+  let _f0 = buf_set_u64(b2, 524416, ((buf_u64(b2, 525056) + buf_u64(b2, 525184)) & 4294967295) | (((buf_u64(b2, 525064) + buf_u64(b2, 525192)) & 4294967295) << 32)) in
+  let _f1 = buf_set_u64(b2, 524424, ((buf_u64(b2, 525072) + buf_u64(b2, 525200)) & 4294967295) | (((buf_u64(b2, 525080) + buf_u64(b2, 525208)) & 4294967295) << 32)) in
+  let _f2 = buf_set_u64(b2, 524432, ((buf_u64(b2, 525088) + buf_u64(b2, 525216)) & 4294967295) | (((buf_u64(b2, 525096) + buf_u64(b2, 525224)) & 4294967295) << 32)) in
+  let _f3 = buf_set_u64(b2, 524440, ((buf_u64(b2, 525104) + buf_u64(b2, 525232)) & 4294967295) | (((buf_u64(b2, 525112) + buf_u64(b2, 525240)) & 4294967295) << 32)) in
+  let _f4 = buf_set_u64(b2, 524448, ((buf_u64(b2, 525120) + buf_u64(b2, 525248)) & 4294967295) | (((buf_u64(b2, 525128) + buf_u64(b2, 525256)) & 4294967295) << 32)) in
+  let _f5 = buf_set_u64(b2, 524456, ((buf_u64(b2, 525136) + buf_u64(b2, 525264)) & 4294967295) | (((buf_u64(b2, 525144) + buf_u64(b2, 525272)) & 4294967295) << 32)) in
+  let _f6 = buf_set_u64(b2, 524464, ((buf_u64(b2, 525152) + buf_u64(b2, 525280)) & 4294967295) | (((buf_u64(b2, 525160) + buf_u64(b2, 525288)) & 4294967295) << 32)) in
+  let _f7 = buf_set_u64(b2, 524472, ((buf_u64(b2, 525168) + buf_u64(b2, 525296)) & 4294967295) | (((buf_u64(b2, 525176) + buf_u64(b2, 525304)) & 4294967295) << 32)) in
+  b2 + ((_f0 + _f1 + _f2 + _f3 + _f4 + _f5 + _f6 + _f7) & 0);
 
 effect(mmap)
 fn cc20_xor_u64_step(b:int, wi:int, src:int, dst:int) -> int =
@@ -1022,8 +1047,20 @@ fn cc20_xor_blk_step(b:int, blk:int, total:int, base_ctr:int, src_base:int, dst_
   let tail_n = take - tail_off in
   let src0 = src_base + base in
   let dst0 = dst_base + base in
-  let b1 = n_q > 0 ? iterate(cc20_xor_u64_step, n_q, b0, src0, dst0) : b0 in
-  tail_n > 0 ? iterate(cc20_xor_byte_step, tail_n, b1, src0, dst0, tail_off) : b1;
+  take == 64 ? (
+    let _x0 = buf_set_u64(b0, dst0, buf_u64(b0, src0) ^ buf_u64(b0, 524416)) in
+    let _x1 = buf_set_u64(b0, dst0 + 8, buf_u64(b0, src0 + 8) ^ buf_u64(b0, 524424)) in
+    let _x2 = buf_set_u64(b0, dst0 + 16, buf_u64(b0, src0 + 16) ^ buf_u64(b0, 524432)) in
+    let _x3 = buf_set_u64(b0, dst0 + 24, buf_u64(b0, src0 + 24) ^ buf_u64(b0, 524440)) in
+    let _x4 = buf_set_u64(b0, dst0 + 32, buf_u64(b0, src0 + 32) ^ buf_u64(b0, 524448)) in
+    let _x5 = buf_set_u64(b0, dst0 + 40, buf_u64(b0, src0 + 40) ^ buf_u64(b0, 524456)) in
+    let _x6 = buf_set_u64(b0, dst0 + 48, buf_u64(b0, src0 + 48) ^ buf_u64(b0, 524464)) in
+    let _x7 = buf_set_u64(b0, dst0 + 56, buf_u64(b0, src0 + 56) ^ buf_u64(b0, 524472)) in
+    b0 + ((_x0 + _x1 + _x2 + _x3 + _x4 + _x5 + _x6 + _x7) & 0)
+  ) : (
+    let b1 = n_q > 0 ? iterate(cc20_xor_u64_step, n_q, b0, src0, dst0) : b0 in
+    tail_n > 0 ? iterate(cc20_xor_byte_step, tail_n, b1, src0, dst0, tail_off) : b1
+  );
 
 effect(mmap)
 fn cc20_xor(b:int, key_off:int, nonce_off:int, counter:int, src_off:int, dst_off:int, len:int) -> int =
@@ -1033,42 +1070,57 @@ fn cc20_xor(b:int, key_off:int, nonce_off:int, counter:int, src_off:int, dst_off
     iterate(cc20_xor_blk_step, n_blks, b0, len, counter, src_off, dst_off)
   );
 
-// ---- Poly1305 (5x26-bit limbs, RFC 8439 §2.5, compact 32-bit LE state) ----
-// h[0..4] at 524512..524531 (5x u32)
-// r[0..4] at 524552..524571 (5x u32)
-// s[1..4] at 524592..524607 (4x u32)
-// pad[0..3] at 524624..524639 (4x u32)
+// ---- Poly1305 (5x26-bit limbs, RFC 8439 §2.5, aligned 64-bit buf_u64 state) ----
+// h[0..4] at 524512..524551 (5x u64)
+// r[0..4] at 524552..524591 (5x u64)
+// s[1..4] at 524592..524623 (4x u64)
+// pad[0..3] at 524624..524655 (4x u64)
 effect(mmap)
 fn p1305_init(b:int, key_off:int) -> int =
-  let t0 = cc_rd32le(b, key_off) in
-  let t1 = cc_rd32le(b, key_off + 4) in
-  let t2 = cc_rd32le(b, key_off + 8) in
-  let t3 = cc_rd32le(b, key_off + 12) in
+  let q0 = buf_u64(b, key_off) in
+  let q1 = buf_u64(b, key_off + 8) in
+  let q2 = buf_u64(b, key_off + 16) in
+  let q3 = buf_u64(b, key_off + 24) in
+  let t0 = q0 & 4294967295 in
+  let t1 = (q0 >> 32) & 4294967295 in
+  let t2 = q1 & 4294967295 in
+  let t3 = (q1 >> 32) & 4294967295 in
   let r0 = t0 & 67108863 in
   let r1 = ((t0 >> 26) | (t1 << 6)) & 67108611 in
   let r2 = ((t1 >> 20) | (t2 << 12)) & 67092735 in
   let r3 = ((t2 >> 14) | (t3 << 18)) & 66076671 in
   let r4 = (t3 >> 8) & 1048575 in
-  let b0 = zero_bytes(b, 524512, 20) in
-  let b1 = cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b0, 524552, r0), 524556, r1), 524560, r2), 524564, r3), 524568, r4) in
-  let b2 = cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b1, 524592, r1 * 5), 524596, r2 * 5), 524600, r3 * 5), 524604, r4 * 5) in
-  let p0 = cc_rd32le(b2, key_off + 16) in
-  let p1 = cc_rd32le(b2, key_off + 20) in
-  let p2 = cc_rd32le(b2, key_off + 24) in
-  let p3 = cc_rd32le(b2, key_off + 28) in
-  cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b2, 524624, p0), 524628, p1), 524632, p2), 524636, p3);
+  let _h0 = buf_set_u64(b, 524512, 0) in
+  let _h1 = buf_set_u64(b, 524520, 0) in
+  let _h2 = buf_set_u64(b, 524528, 0) in
+  let _h3 = buf_set_u64(b, 524536, 0) in
+  let _h4 = buf_set_u64(b, 524544, 0) in
+  let _r0 = buf_set_u64(b, 524552, r0) in
+  let _r1 = buf_set_u64(b, 524560, r1) in
+  let _r2 = buf_set_u64(b, 524568, r2) in
+  let _r3 = buf_set_u64(b, 524576, r3) in
+  let _r4 = buf_set_u64(b, 524584, r4) in
+  let _s1 = buf_set_u64(b, 524592, r1 * 5) in
+  let _s2 = buf_set_u64(b, 524600, r2 * 5) in
+  let _s3 = buf_set_u64(b, 524608, r3 * 5) in
+  let _s4 = buf_set_u64(b, 524616, r4 * 5) in
+  let _p0 = buf_set_u64(b, 524624, q2 & 4294967295) in
+  let _p1 = buf_set_u64(b, 524632, (q2 >> 32) & 4294967295) in
+  let _p2 = buf_set_u64(b, 524640, q3 & 4294967295) in
+  let _p3 = buf_set_u64(b, 524648, (q3 >> 32) & 4294967295) in
+  b + ((_h0 + _h1 + _h2 + _h3 + _h4 + _r0 + _r1 + _r2 + _r3 + _r4 + _s1 + _s2 + _s3 + _s4 + _p0 + _p1 + _p2 + _p3) & 0);
 
 effect(mmap)
 fn p1305_mul_reduce(b:int, h0:int, h1:int, h2:int, h3:int, h4:int) -> int =
-  let r0 = cc_rd32le(b, 524552) in
-  let r1 = cc_rd32le(b, 524556) in
-  let r2 = cc_rd32le(b, 524560) in
-  let r3 = cc_rd32le(b, 524564) in
-  let r4 = cc_rd32le(b, 524568) in
-  let s1 = cc_rd32le(b, 524592) in
-  let s2 = cc_rd32le(b, 524596) in
-  let s3 = cc_rd32le(b, 524600) in
-  let s4 = cc_rd32le(b, 524604) in
+  let r0 = buf_u64(b, 524552) in
+  let r1 = buf_u64(b, 524560) in
+  let r2 = buf_u64(b, 524568) in
+  let r3 = buf_u64(b, 524576) in
+  let r4 = buf_u64(b, 524584) in
+  let s1 = buf_u64(b, 524592) in
+  let s2 = buf_u64(b, 524600) in
+  let s3 = buf_u64(b, 524608) in
+  let s4 = buf_u64(b, 524616) in
   let d0 = h0 * r0 + h1 * s4 + h2 * s3 + h3 * s2 + h4 * s1 in
   let d1 = h0 * r1 + h1 * r0 + h2 * s4 + h3 * s3 + h4 * s2 in
   let d2 = h0 * r2 + h1 * r1 + h2 * r0 + h3 * s4 + h4 * s3 in
@@ -1090,27 +1142,32 @@ fn p1305_mul_reduce(b:int, h0:int, h1:int, h2:int, h3:int, h4:int) -> int =
   let n4 = e4 & 67108863 in
   let f0 = n0 + c4 * 5 in
   let c5 = f0 >> 26 in
-  let m0 = f0 & 67108863 in
-  let m1 = n1 + c5 in
-  cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, 524512, m0), 524516, m1), 524520, n2), 524524, n3), 524528, n4);
+  let _h0 = buf_set_u64(b, 524512, f0 & 67108863) in
+  let _h1 = buf_set_u64(b, 524520, n1 + c5) in
+  let _h2 = buf_set_u64(b, 524528, n2) in
+  let _h3 = buf_set_u64(b, 524536, n3) in
+  let _h4 = buf_set_u64(b, 524544, n4) in
+  b + ((_h0 + _h1 + _h2 + _h3 + _h4) & 0);
 
-// Hash a full 16-byte block directly without copying to staging
+// Hash a full 16-byte block directly via 2x native buf_u64 loads
 effect(mmap)
 fn p1305_full_block(b:int, off:int) -> int =
-  let t0 = cc_rd32le(b, off) in
-  let t1 = cc_rd32le(b, off + 4) in
-  let t2 = cc_rd32le(b, off + 8) in
-  let t3 = cc_rd32le(b, off + 12) in
-  let h0 = cc_rd32le(b, 524512) + (t0 & 67108863) in
-  let h1 = cc_rd32le(b, 524516) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
-  let h2 = cc_rd32le(b, 524520) + (((t1 >> 20) | (t2 << 12)) & 67108863) in
-  let h3 = cc_rd32le(b, 524524) + (((t2 >> 14) | (t3 << 18)) & 67108863) in
-  let h4 = cc_rd32le(b, 524528) + ((t3 >> 8) | 16777216) in
+  let q0 = buf_u64(b, off) in
+  let q1 = buf_u64(b, off + 8) in
+  let t0 = q0 & 4294967295 in
+  let t1 = (q0 >> 32) & 4294967295 in
+  let t2 = q1 & 4294967295 in
+  let t3 = (q1 >> 32) & 4294967295 in
+  let h0 = buf_u64(b, 524512) + (t0 & 67108863) in
+  let h1 = buf_u64(b, 524520) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
+  let h2 = buf_u64(b, 524528) + (((t1 >> 20) | (t2 << 12)) & 67108863) in
+  let h3 = buf_u64(b, 524536) + (((t2 >> 14) | (t3 << 18)) & 67108863) in
+  let h4 = buf_u64(b, 524544) + ((t3 >> 8) | 16777216) in
   p1305_mul_reduce(b, h0, h1, h2, h3, h4);
 
 effect(mmap)
 fn p1305_padded_step(b:int, blk:int, off_base:int, total:int) -> int =
-  let base = blk * 16 in
+  let base = blk << 4 in
   let off = off_base + base in
   let rem = total - base in
   rem >= 16 ? p1305_full_block(b, off) : (
@@ -1120,19 +1177,30 @@ fn p1305_padded_step(b:int, blk:int, off_base:int, total:int) -> int =
   );
 
 effect(mmap)
+fn p1305_blk4_step(b:int, q:int, off_base:int) -> int =
+  let off = off_base + (q << 6) in
+  p1305_full_block(p1305_full_block(p1305_full_block(p1305_full_block(b, off), off + 16), off + 32), off + 48);
+
+effect(mmap)
 fn p1305_update_padded(b:int, off:int, len:int) -> int =
   len <= 0 ? b : (
-    let n_blks = (len + 15) / 16 in
-    iterate(p1305_padded_step, n_blks, b, off, len)
+    let n_q = len >> 6 in
+    let b0 = n_q > 0 ? iterate(p1305_blk4_step, n_q, b, off) : b in
+    let done = n_q << 6 in
+    let rem = len - done in
+    rem <= 0 ? b0 : (
+      let n_blks = (rem + 15) >> 4 in
+      iterate(p1305_padded_step, n_blks, b0, off + done, rem)
+    )
   );
 
 effect(mmap)
 fn p1305_finish(b:int, out_off:int) -> int =
-  let h0 = cc_rd32le(b, 524512) in
-  let h1 = cc_rd32le(b, 524516) in
-  let h2 = cc_rd32le(b, 524520) in
-  let h3 = cc_rd32le(b, 524524) in
-  let h4 = cc_rd32le(b, 524528) in
+  let h0 = buf_u64(b, 524512) in
+  let h1 = buf_u64(b, 524520) in
+  let h2 = buf_u64(b, 524528) in
+  let h3 = buf_u64(b, 524536) in
+  let h4 = buf_u64(b, 524544) in
   let c1 = h1 >> 26 in
   let h1a = h1 & 67108863 in
   let h2a = h2 + c1 in
@@ -1176,15 +1244,17 @@ fn p1305_finish(b:int, out_off:int) -> int =
   let w1 = ((f1 >> 6) | (f2 << 20)) & 4294967295 in
   let w2 = ((f2 >> 12) | (f3 << 14)) & 4294967295 in
   let w3 = ((f3 >> 18) | (f4 << 8)) & 4294967295 in
-  let s0 = w0 + cc_rd32le(b, 524624) in
+  let s0 = w0 + buf_u64(b, 524624) in
   let u0 = s0 & 4294967295 in
-  let s1 = w1 + cc_rd32le(b, 524628) + (s0 >> 32) in
+  let s1 = w1 + buf_u64(b, 524632) + (s0 >> 32) in
   let u1 = s1 & 4294967295 in
-  let s2 = w2 + cc_rd32le(b, 524632) + (s1 >> 32) in
+  let s2 = w2 + buf_u64(b, 524640) + (s1 >> 32) in
   let u2 = s2 & 4294967295 in
-  let s3 = w3 + cc_rd32le(b, 524636) + (s2 >> 32) in
+  let s3 = w3 + buf_u64(b, 524648) + (s2 >> 32) in
   let u3 = s3 & 4294967295 in
-  cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, out_off, u0), out_off + 4, u1), out_off + 8, u2), out_off + 12, u3);
+  let _t0 = buf_set_u64(b, out_off, u0 | (u1 << 32)) in
+  let _t1 = buf_set_u64(b, out_off + 8, u2 | (u3 << 32)) in
+  b + ((_t0 + _t1) & 0);
 
 effect(mmap)
 fn chacha20_poly1305_mac(b:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, ct_off:int, ct_len:int, out_tag_off:int) -> int =
