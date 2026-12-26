@@ -433,15 +433,12 @@ else
       case "$_cf" in
             *) CHANGED_BUNDLES="$CHANGED_BUNDLES $_bname" ;;
           esac
-          ;;
         selfhost-pure-gs/gen/*|selfhost-pure-gs/src/source-inventory-*|selfhost-pure-gs/src/record-*)
           OUTSIDE_BUNDLES_CNT=$((OUTSIDE_BUNDLES_CNT + 1))
           COMPILER_CHANGED=1
-          ;;
         selfhost-pure-gs/src/gs-*|scripts/*|.githooks/*)
           OUTSIDE_BUNDLES_CNT=$((OUTSIDE_BUNDLES_CNT + 1))
           GUARDS_CHANGED=1
-          ;;
         *)
           OUTSIDE_BUNDLES_CNT=$((OUTSIDE_BUNDLES_CNT + 1))
           ;;
