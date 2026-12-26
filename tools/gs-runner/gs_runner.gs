@@ -1,10 +1,11 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (EF_PROC)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V2, EF_PROC)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
 //   gs_runner --run-catalog <ci/mandatory-checks.json>
 //   gs_runner verify-selftests <elf1> [elf2 ...]
-// Zero libc, empty envp, no sh -c wrapper. Fail-closed on missing files/binaries or shell-metachar commands.
+// Executes declarative direct-argv JSON arrays directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
+// Fails closed (sk++) on sh/-c arrays, string commands, shell metacharacters, or JSON escapes.
 
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
@@ -35,6 +36,7 @@ fn sset(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
 // 5: last_rc, 6: last_hash, 7: st_pass, 8: st_fail, 9: rev_cnt
 // 10: cat_tot, 11: cat_ok, 12: cat_fail, 13: cat_skip
 // 14: cat_len, 15: cat_pos, 16: cat_done
+// 17: arr_argc, 18: arr_spos, 19: arr_bad, 20: arr_done, 21: arr_cursor
 
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
   let x = h ^ ub(buf, i) in
@@ -98,7 +100,7 @@ fn run_once(st:int, bin:int) -> int =
   let u6 = sset(u5, 6, fnv_buf(st + 4096, nsafe)) in
   rc + (u6 & 0);
 
-// Direct execve without sh -c (argv already built at st + 16384, empty envp at st + 576)
+// Direct execve without sh -c (argv at argv_ptr, empty envp at st + 576)
 effect(fork, execve, wait4, exit_group)
 fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
   let u0 = wr64(st, 576, 0) in
@@ -139,13 +141,11 @@ fn scan_meta_step(found:int, i:int, p:int) -> int =
 fn has_shell_meta(p:int, max_len:int) -> int =
   iterate(scan_meta_step, max_len, 0, p);
 
-// Check if bytes at p match `"sh"` or `"/bin/sh"` (followed by quote 34)
 fn is_sh_tok(p:int, off:int) -> int =
   (ub(p, off) == 115 && ub(p, off + 1) == 104 && ub(p, off + 2) == 34) ? 1 :
   (ub(p, off) == 47 && ub(p, off + 1) == 98 && ub(p, off + 2) == 105 && ub(p, off + 3) == 110 &&
    ub(p, off + 4) == 47 && ub(p, off + 5) == 115 && ub(p, off + 6) == 104 && ub(p, off + 7) == 34) ? 1 : 0;
 
-// Check `"command":` at buf + pos
 fn is_cmd_key(buf:int, pos:int, n:int) -> int =
   pos + 10 >= n ? 0 :
   (ub(buf, pos) == 34 && ub(buf, pos + 1) == 99 && ub(buf, pos + 2) == 111 &&
@@ -157,6 +157,82 @@ fn skip_ws_step(pos:int, i:int, buf:int) -> int =
   let c = ub(buf, pos) in
   (c == 32 || c == 9 || c == 10 || c == 13) ? (pos + 1) : pos;
 
+// Copy one JSON string token into st + 32768 + spos; fail-closed on shell meta or escape
+fn copy_jstr_step(acc:int, i:int, st:int) -> int =
+  let done = sget(st, 20) in
+  let bad = sget(st, 19) in
+  (done != 0 || bad != 0) ? acc :
+  let cur = sget(st, 21) in
+  let n = sget(st, 14) in
+  cur >= n ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
+  let c = ub(st + 131072, cur) in
+  c == 34 ? (
+    let spos = sget(st, 18) in
+    let z = wr_b(st + 32768, spos, 0) in
+    let u0 = sset(st + (z & 0), 18, spos + 1) in
+    let u1 = sset(u0, 21, cur + 1) in
+    let u2 = sset(u1, 20, 1) in
+    acc + (u2 & 0)
+  ) :
+  is_shell_meta(c) != 0 ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
+  let spos = sget(st, 18) in
+  spos >= 16000 ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
+  let w = wr_b(st + 32768, spos, c) in
+  let u0 = sset(st + (w & 0), 18, spos + 1) in
+  let u1 = sset(u0, 21, cur + 1) in
+  acc + (u1 & 0);
+
+// Parse up to 16 elements of a JSON string array starting after '['
+fn parse_arr_step(acc:int, i:int, st:int) -> int =
+  let done = sget(st, 20) in
+  let bad = sget(st, 19) in
+  (done != 0 || bad != 0) ? acc :
+  let buf = st + 131072 in
+  let p = iterate(skip_ws_step, 32, sget(st, 21), buf) in
+  let ch = ub(buf, p) in
+  ch == 93 ? (
+    let u0 = sset(st, 20, 1) in
+    let u1 = sset(u0, 21, p + 1) in
+    acc + (u1 & 0)
+  ) :
+  ch == 44 ? (
+    let u = sset(st, 21, p + 1) in acc + (u & 0)
+  ) :
+  ch == 34 ? (
+    let argc = sget(st, 17) in
+    argc >= 16 ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
+    let str_ptr = st + 32768 + sget(st, 18) in
+    let wp = wr64(st, 16384 + argc * 8, str_ptr) in
+    let u0 = sset(wp, 17, argc + 1) in
+    let u1 = sset(u0, 21, p + 1) in
+    let u2 = sset(u1, 20, 0) in
+    let r = iterate(copy_jstr_step, 256, 0, u2) in
+    // copy_jstr_step sets slot 20=1 on closing quote; reset for array loop if not bad
+    let still_ok = (sget(st + (r & 0), 19) == 0 && sget(st, 20) == 1) ? 1 : 0 in
+    still_ok == 1 ? (let u3 = sset(st, 20, 0) in acc + (u3 & 0)) : (let u3 = sset(st, 19, 1) in acc + (u3 & 0))
+  ) :
+  (let u = sset(st, 19, 1) in acc + (u & 0));
+
+effect(fork, execve, wait4, exit_group)
+fn exec_parsed_array(st:int, p_after_bracket:int) -> int =
+  let s0 = sset(sset(sset(sset(st, 17, 0), 18, 0), 19, 0), 20, 0) in
+  let s1 = sset(s0, 21, p_after_bracket) in
+  let r = iterate(parse_arr_step, 34, 0, s1) in
+  let argc = sget(st + (r & 0), 17) in
+  let bad = sget(st, 19) in
+  (bad != 0 || argc == 0) ? (
+    let sk = sset(st, 13, sget(st, 13) + 1) in sk & 0
+  ) :
+  let z = wr64(st, 16384 + argc * 8, 0) in
+  let bin = rd64(st + (z & 0), 16384) in
+  let rc = run_direct_argv(st, bin, st + 16384) in
+  rc == 0 ? (
+    let ok = sset(st, 11, sget(st, 11) + 1) in ok & 0
+  ) : (
+    let fl = sset(st, 12, sget(st, 12) + 1) in fl & 0
+  );
+
+effect(fork, execve, wait4, exit_group)
 fn scan_cmd_step(acc:int, i:int, st:int) -> int =
   let done = sget(st, 16) in
   done != 0 ? acc :
@@ -168,18 +244,17 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
   let p0 = iterate(skip_ws_step, 16, pos + 10, buf) in
   let ch = ub(buf, p0) in
   let t0 = sset(st, 10, sget(st, 10) + 1) in
-  // Advance scan cursor past key immediately
   let np = sset(t0, 15, p0 + 1) in
   ch == 91 ? (
-    // JSON array: find first quote
     let p1 = iterate(skip_ws_step, 16, p0 + 1, buf) in
     (ub(buf, p1) == 34 && is_sh_tok(buf, p1 + 1) != 0) ? (
       let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
     ) : (
-      let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
+      let ex = exec_parsed_array(np, p0 + 1) in
+      let np2 = sset(np, 15, sget(np, 21) > p0 ? sget(np, 21) : (p0 + 1)) in
+      acc + (ex & 0) + (np2 & 0)
     )
   ) : (
-    // JSON string (legacy/shell form) — fail-closed classify as skip_shell
     let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
   );
 
@@ -220,7 +295,7 @@ fn ob_flush(st:int) -> int =
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 0, 0);
 
-effect(openat, read, close, write)
+effect(openat, read, close, write, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc)
 fn run_catalog_cli(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
@@ -285,7 +360,6 @@ fn run_selftest(st:int) -> int =
   let s5 = st_check(s4, w_exit_norm(11) == 139 ? 1 : 0) in
   let s6 = init_selftest_str(s5) in
   let s7 = st_check(s6, (ub(s6 + 600, 0) == 45 && ub(s6 + 600, 9) == 116 && ub(s6 + 600, 10) == 0) ? 1 : 0) in
-  // Check shell-meta fail-closed detector
   let m0 = wr_b(wr_b(wr_b(wr_b(b + 16, 0, 47), 1, 97), 2, 98), 3, 0) in
   let s8 = st_check(s7, has_shell_meta(m0, 8) == 0 ? 1 : 0) in
   let m1 = wr_b(m0, 2, 38) in
