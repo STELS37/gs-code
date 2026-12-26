@@ -362,6 +362,27 @@ let dst = gmc_get(st, 27) in
 let ch = gmc_ub(src, i) in
 (ch == 0 || i >= 127) ? (let u = gmc_wr_b(st, dst + i, 0) in (0 - 1 - i) + (u & 0)) :
 (let u = gmc_wr_b(st, dst + i, ch) in i + 1 + (u & 0));
+fn gmc_tool_eq_release(st:int) -> int =
+let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
+(l == 14 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 114 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 108 && gmc_b(st, o+10) == 101 && gmc_b(st, o+11) == 97 && gmc_b(st, o+12) == 115 && gmc_b(st, o+13) == 101) ? 1 : 0;
+fn gmc_tool_eq_land(st:int) -> int =
+let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
+(l == 11 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 108 && gmc_b(st, o+8) == 97 && gmc_b(st, o+9) == 110 && gmc_b(st, o+10) == 100) ? 1 : 0;
+fn gmc_put_sub_release(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 114) in
+let p1 = gmc_wr_b(p0, off+1, 101) in
+let p2 = gmc_wr_b(p1, off+2, 108) in
+let p3 = gmc_wr_b(p2, off+3, 101) in
+let p4 = gmc_wr_b(p3, off+4, 97) in
+let p5 = gmc_wr_b(p4, off+5, 115) in
+let p6 = gmc_wr_b(p5, off+6, 101) in
+gmc_wr_b(p6, off+7, 0);
+fn gmc_put_sub_land(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 108) in
+let p1 = gmc_wr_b(p0, off+1, 97) in
+let p2 = gmc_wr_b(p1, off+2, 110) in
+let p3 = gmc_wr_b(p2, off+3, 100) in
+gmc_wr_b(p3, off+4, 0);
 fn gmc_tool_eq_lease(st:int) -> int =
 let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 (l == 12 && gmc_b(st, o+0) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 && gmc_b(st, o+3) == 115 && gmc_b(st, o+4) == 121 && gmc_b(st, o+5) == 109 && gmc_b(st, o+6) == 95 && gmc_b(st, o+7) == 108 && gmc_b(st, o+8) == 101 && gmc_b(st, o+9) == 97 && gmc_b(st, o+10) == 115 && gmc_b(st, o+11) == 101) ? 1 : 0;
@@ -501,6 +522,8 @@ gmc_tool_eq_sym(st) == 1 ? (let s0 = gmc_put_flag_query(st, 140128) in let s1 = 
 gmc_tool_eq_build(st) == 1 ? (let s0 = gmc_put_flag_build(st, 140128) in let s1 = has_path == 1 ? s0 : gmc_put_io_contract_path(s0, 140160) in let s2 = has_out == 1 ? s1 : gmc_put_tmp_out_elf(s1, 140224) in let p_arg = has_path == 1 ? (s2 + 145120) : (s2 + 140160) in let out_arg = has_out == 1 ? (s2 + 145632) : (s2 + 140224) in gmc_emit_cap_response(gmc_capture_driver3(s2, s2 + 140128, p_arg, out_arg, 5000))) :
 gmc_tool_eq_lease(st) == 1 ? ((has_store == 0 || has_sym == 0) ? gmc_emit_err_params(st) : (let s0 = gmc_put_sub_lease(st, 147600) in let a1 = gmc_wr64(s0, 140520, s0 + 147600) in let a2 = gmc_wr64(a1, 140528, a1 + 146800) in let a3 = gmc_wr64(a2, 140536, a2 + 145376) in let a4 = gmc_wr64(a3, 140544, 0) in gmc_emit_cap_response(gmc_capture_symstore(a4, 3000)))) :
 gmc_tool_eq_commit(st) == 1 ? ((has_store == 0 || has_sym == 0 || has_path == 0) ? gmc_emit_err_params(st) : (let s0 = gmc_put_sub_commit(st, 147600) in let s1 = gmc_put_flag_base(s0, 147616) in let s2 = has_base == 1 ? s1 : gmc_put_base_none(s1, 147056) in let a1 = gmc_wr64(s2, 140520, s2 + 147600) in let a2 = gmc_wr64(a1, 140528, a1 + 146800) in let a3 = gmc_wr64(a2, 140536, a2 + 145376) in let a4 = gmc_wr64(a3, 140544, a3 + 147616) in let a5 = gmc_wr64(a4, 140552, a4 + 147056) in let a6 = gmc_wr64(a5, 140560, a5 + 145120) in let a7 = gmc_wr64(a6, 140568, 0) in gmc_emit_cap_response(gmc_capture_symstore(a7, 3000)))) :
+gmc_tool_eq_release(st) == 1 ? ((has_store == 0 || has_sym == 0) ? gmc_emit_err_params(st) : (let s0 = gmc_put_sub_release(st, 147600) in let a1 = gmc_wr64(s0, 140520, s0 + 147600) in let a2 = gmc_wr64(a1, 140528, a1 + 146800) in let a3 = gmc_wr64(a2, 140536, a2 + 145376) in let a4 = gmc_wr64(a3, 140544, 0) in gmc_emit_cap_response(gmc_capture_symstore(a4, 3000)))) :
+gmc_tool_eq_land(st) == 1 ? ((has_store == 0 || has_out == 0) ? gmc_emit_err_params(st) : (let s0 = gmc_put_sub_land(st, 147600) in let a1 = gmc_wr64(s0, 140520, s0 + 147600) in let a2 = gmc_wr64(a1, 140528, a1 + 146800) in let a3 = gmc_wr64(a2, 140536, a2 + 145632) in let a4 = gmc_wr64(a3, 140544, 0) in gmc_emit_cap_response(gmc_capture_symstore(a4, 3000)))) :
 gmc_tool_eq_cas_get(st) == 1 ? (has_obj == 0 ? gmc_emit_err_params(st) : gmc_emit_cas_get_mcp(st, st + 147312)) :
 gmc_emit_err_params(st);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
