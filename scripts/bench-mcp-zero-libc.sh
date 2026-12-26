@@ -70,7 +70,9 @@ run_series "elf_neg_traversal_3" "$REQ_NEG" 5
 
 # Verify negative checks strictly emit -32602
 NEG_OUT=$(cd "$ROOT" && printf '%s\n' "$REQ_NEG" | "$ELF")
-NEG_CNT=$(printf '%s\n' "$NEG_OUT" | grep -c '"code":-32602' || true)
+NEG_CNT=0; while IFS= read -r _nl || [ -n "$_nl" ]; do case "$_nl" in *'"code":-32602'*) NEG_CNT=$((NEG_CNT+1)) ;; esac; done <<EOF_NEG
+$NEG_OUT
+EOF_NEG
 echo "NEG_TRAVERSAL_REJECTED=$NEG_CNT/3"
 if [ "$NEG_CNT" != "3" ]; then
   echo "BENCH_MCP_ZERO_LIBC=FAIL (expected 3/3 -32602 rejections)" >&2

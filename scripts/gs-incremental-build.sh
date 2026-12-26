@@ -402,7 +402,7 @@ if [ "$RESOLVE_IMPORTS" -eq 1 ]; then
     IFS="$NL"
     for dep in $DEPS; do
       [ -f "$dep" ] || { IFS="$old_ifs"; echo "Missing dep: $dep" >&2; exit 1; }
-      grep -vE '^[[:space:]]*import[[:space:]]' "$dep" >> "$S1_SRC" || true
+      _t=$(printf '\t'); while IFS= read -r _il || [ -n "$_il" ]; do _it="${_il#${_il%%[![:space:]]*}}"; case "$_it" in "import "*|"import${_t}"*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$dep" >> "$S1_SRC"
       printf '\n' >> "$S1_SRC"
     done
     IFS="$old_ifs"
@@ -410,10 +410,10 @@ if [ "$RESOLVE_IMPORTS" -eq 1 ]; then
   while IFS= read -r mod_path; do
     [ -n "$mod_path" ] || continue
     [ -f "$mod_path" ] || { echo "Missing imported module: $mod_path" >&2; exit 1; }
-    grep -vE '^[[:space:]]*import[[:space:]]' "$mod_path" >> "$S1_SRC" || true
+    _t=$(printf '\t'); while IFS= read -r _il || [ -n "$_il" ]; do _it="${_il#${_il%%[![:space:]]*}}"; case "$_it" in "import "*|"import${_t}"*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$mod_path" >> "$S1_SRC"
     printf '\n' >> "$S1_SRC"
   done < "$ORDER_FILE"
-  grep -vE '^[[:space:]]*import[[:space:]]' "$SRC" >> "$S1_SRC" || true
+  _t=$(printf '\t'); while IFS= read -r _il || [ -n "$_il" ]; do _it="${_il#${_il%%[![:space:]]*}}"; case "$_it" in "import "*|"import${_t}"*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$SRC" >> "$S1_SRC"
   printf '\n' >> "$S1_SRC"
 elif [ -n "$DEPS" ]; then
   S1_SRC="$WORK/bundle.gs"
@@ -432,7 +432,8 @@ fi
 # Lower Pillar-5 semantic constructs (enum/machine/topology/law/node/match/::can_transition)
 # matching scripts/gs-selfhost-compile.sh and scripts/gs-build.sh before S1 hashing & parse.
 SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
-if [ -x "$SEMANTIC_LOWER" ] && [ -f "$S1_SRC" ] && grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$S1_SRC"; then
+_hsem=0; if [ -f "$S1_SRC" ]; then _hsem=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "*|"enum${_t}"*|"machine "*|"machine${_t}"*|"topology "*|"topology${_t}"*|"law "*|"law${_t}"*|"node("*|"node${_t}"*|*" match("*|*" match ("*|*"${_t}match("*|*"::can_transition("*) _hsem=1; break ;; esac; done < "$S1_SRC"; fi
+if [ -x "$SEMANTIC_LOWER" ] && [ -f "$S1_SRC" ] && [ "$_hsem" -eq 1 ]; then
   _sem_out="$WORK/s1_semantic_lowered.gs"
   sh "$SEMANTIC_LOWER" "$S1_SRC" "$_sem_out"
   S1_SRC="$_sem_out"

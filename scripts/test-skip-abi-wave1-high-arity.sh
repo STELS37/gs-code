@@ -38,7 +38,8 @@ read_u64_u8() {
 }
 
 check_zero_libc() {
-  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
+  case "$(readelf -d "$1" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+  if [ "$_bad" -eq 1 ]; then
     echo "FAIL: dynamic NEEDED found in $1" >&2
     exit 1
   fi

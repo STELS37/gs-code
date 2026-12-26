@@ -47,7 +47,11 @@ if [ "$AUTOFIX" -eq 1 ]; then
   [ -n "$AF_TARGET" ] && [ -f "$AF_TARGET" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL missing_target=$AF_TARGET" >&2; exit 2; }
   [ -f "$AF_INDEX" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL missing_index=$AF_INDEX" >&2; exit 2; }
   [ -x "$NATIVE_DEDUP" ] || { echo "GS_STD_DEDUP_AUTOFIX=FAIL missing_binary=$NATIVE_DEDUP" >&2; exit 1; }
-  _HINTS="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$AF_TARGET" 2>/dev/null | grep '^STD_DEDUP_HINT ' || true)"
+  _HRAW="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$AF_TARGET" 2>/dev/null || true)"; _HINTS=""; while IFS= read -r _hl || [ -n "$_hl" ]; do case "$_hl" in "STD_DEDUP_HINT "*) _HINTS="${_HINTS}${_hl}
+" ;; esac; done <<EOF_HR
+$_HRAW
+EOF_HR
+  _HINTS=$(printf '%b' "$_HINTS")
   if [ -z "$_HINTS" ]; then
     echo "GS_STD_DEDUP_AUTOFIX=PASS fixed=0 dry_run=$DRY_RUN zero_libc=1"
     exit 0
@@ -84,7 +88,8 @@ if [ "$AUTOFIX" -eq 1 ]; then
       continue
     fi
     # Add import if missing
-    if ! grep -qE "^[[:space:]]*import[[:space:]]+${_mod}([[:space:];]|$)" "$_TMP_WORK"; then
+    _hi=0; _t=$(printf '\t'); while IFS= read -r _il || [ -n "$_il" ]; do _it="${_il#${_il%%[![:space:]]*}}"; case "$_it" in "import ${_mod}"|"import ${_mod} "*|"import ${_mod}${_t}"*|"import ${_mod};"*|"import${_t}${_mod}"|"import${_t}${_mod} "*|"import${_t}${_mod}${_t}"*|"import${_t}${_mod};"*) _hi=1; break ;; esac; done < "$_TMP_WORK"
+    if [ "$_hi" -eq 0 ]; then
       _imp_tmp="$_AF_DIR/imp.gs"
       { printf 'import %s\n' "$_mod"; cat "$_TMP_WORK"; } > "$_imp_tmp"
       mv -f "$_imp_tmp" "$_TMP_WORK"
@@ -134,7 +139,9 @@ if [ "$AUTOFIX" -eq 1 ]; then
   _BEFORE=0; while IFS= read -r _hl || [ -n "$_hl" ]; do _BEFORE=$(( _BEFORE + 1 )); done <<EOF_HL
 $_HINTS
 EOF_HL
-  _AFTER="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$_TMP_WORK" 2>/dev/null | grep -c '^STD_DEDUP_HINT ' || true)"
+  _ARAW="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$_TMP_WORK" 2>/dev/null || true)"; _AFTER=0; while IFS= read -r _al || [ -n "$_al" ]; do case "$_al" in "STD_DEDUP_HINT "*) _AFTER=$((_AFTER+1)) ;; esac; done <<EOF_AR
+$_ARAW
+EOF_AR
   if [ "$_AFTER" -ge "$_BEFORE" ] && [ "$_FIXED" -gt 0 ]; then
     echo "GS_STD_DEDUP_AUTOFIX=FAIL reason=hints_not_reduced before=$_BEFORE after=$_AFTER" >&2
     exit 1
@@ -287,7 +294,7 @@ while IFS= read -r stmt || [ -n "$stmt" ]; do
   h16="$(sha256_16 "$WORK/sig.txt")"
 
   # Lookup first matching canonical entry in evolution/std-semantic-index.tsv
-  hit="$(grep -m 1 "^${h16}	" "$INDEX" || true)"
+  hit=""; _t=$(printf '\t'); while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in "${h16}${_t}"*) hit="$_il"; break ;; esac; done < "$INDEX"
   if [ -n "$hit" ]; then
     TAB="$(printf '\t')"
     IFS="$TAB" read -r _h mod std_fn _ret _dup std_file <<EOF

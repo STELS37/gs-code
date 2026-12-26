@@ -24,8 +24,8 @@ printf '%s\n' "$NEW_GS" > "$REPL"
 
 # (a) Positive case: valid law manifest -> patch succeeds and persists
 "$PATCH" "$TARGET" policy_route "$REPL" --law "$PASS_LAW" > "$TMP/pos.out" 2>&1
-grep -q 'GS_LAW_CHECK=PASS' "$TMP/pos.out"
-grep -q 'loss >= 15' "$TARGET"
+_ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *GS_LAW_CHECK=PASS*) _ok=1; break ;; esac; done < "$TMP/pos.out"; [ "$_ok" -eq 1 ]
+_ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"loss >= 15"*) _ok=1; break ;; esac; done < "$TARGET"; [ "$_ok" -eq 1 ]
 
 # (b) Negative case: violating law manifest -> rolls back byte-for-byte with VIOLATION law:
 PRE_SHA="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
@@ -46,7 +46,7 @@ if [ "$PRE_SHA" != "$POST_SHA" ]; then
   echo "FAIL: target file not rolled back byte-for-byte ($PRE_SHA != $POST_SHA)" >&2
   exit 1
 fi
-grep -q 'VIOLATION law:ru_dpi_bypass_mandatory' "$TMP/neg.out"
-grep -q 'GS_PATCH=ROLLBACK reason=law_manifest' "$TMP/neg.out"
+_ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"VIOLATION law:ru_dpi_bypass_mandatory"*) _ok=1; break ;; esac; done < "$TMP/neg.out"; [ "$_ok" -eq 1 ]
+_ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"GS_PATCH=ROLLBACK reason=law_manifest"*) _ok=1; break ;; esac; done < "$TMP/neg.out"; [ "$_ok" -eq 1 ]
 
 echo "TEST_GS_PATCH_LAW_ROLLBACK=PASS pos=persisted neg=rollback_byte_exact sha256=$POST_SHA"

@@ -80,7 +80,11 @@ sh "$SCRIPT_DIR/gs-machine-prove.sh" --dir "$DIR"
 # Layer 6: Zero-libc per-file law & witness density proof (law_coverage_verifier.elf)
 LAW_COV_GATE="$PURE_DIR/gates/zero-md-semantic/law_coverage_verifier.elf"
 _lc_ok=0; _lc_tot=0
-_lc_rows=$(printf '%s\n' "$AUD_OUT" | grep -E '\.gs[[:space:]]')
+_lc_rows=""; _t=$(printf '\t'); while IFS= read -r _al || [ -n "$_al" ]; do case "$_al" in *.gs\ *|*.gs${_t}*) _lc_rows="${_lc_rows:+$_lc_rows
+}$_al" ;; esac; done <<EOF_AUD
+$AUD_OUT
+EOF_AUD
+_lc_rows=$(printf '%b' "$_lc_rows")
 _old_ifs="$IFS"
 IFS='
 '

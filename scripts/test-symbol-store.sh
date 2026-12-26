@@ -19,10 +19,13 @@ trap 'rm -rf "$TMPDIR_SS"' EXIT HUP INT TERM
 [ -x "$STORE" ] || { echo "GS_SYMBOL_STORE=FAIL (missing executable $STORE)" >&2; exit 1; }
 
 # 1. Zero-libc check
-if readelf -d "$KERNEL_ELF" 2>/dev/null | grep -q 'NEEDED'; then
-  echo "GS_SYMBOL_STORE=FAIL (dynamic NEEDED found in $KERNEL_ELF)" >&2
-  exit 1
-fi
+_rd="$(readelf -d "$KERNEL_ELF" 2>/dev/null || true)"
+case "$_rd" in
+  *NEEDED*)
+    echo "GS_SYMBOL_STORE=FAIL (dynamic NEEDED found in $KERNEL_ELF)" >&2
+    exit 1
+    ;;
+esac
 
 # 2. Deterministic rebuild check
 REBUILT="$TMPDIR_SS/kernel_rebuild.elf"
@@ -36,7 +39,23 @@ ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Disallowed runtime check on hot-path script
-if grep -v '^[[:space:]]*#' "$STORE" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|awk|perl|ruby)([[:space:]]|$)'; then
+_has_disallowed=0
+while IFS= read -r _ln; do
+  case "$_ln" in
+    \#*|" "[[:space:]]*\#*|\	*\#*) continue ;;
+  esac
+  _s="${_ln#"${_ln%%[![:space:]]*}"}"
+  case "$_s" in
+    \#*|"") continue ;;
+  esac
+  case " $_s " in
+    *[![:alnum:]_]node[![:alnum:]_]*|*[![:alnum:]_]python[![:alnum:]_]*|*[![:alnum:]_]python3[![:alnum:]_]*|*[![:alnum:]_]awk[![:alnum:]_]*|*[![:alnum:]_]perl[![:alnum:]_]*|*[![:alnum:]_]ruby[![:alnum:]_]*)
+      _has_disallowed=1
+      break
+      ;;
+  esac
+done < "$STORE"
+if [ "$_has_disallowed" -eq 1 ]; then
   echo "GS_SYMBOL_STORE=FAIL (disallowed runtime reference in $STORE)" >&2
   exit 1
 fi
@@ -54,8 +73,16 @@ GS
 # 6. Index test
 IDX="$TMPDIR_SS/index.tsv"
 "$STORE" index "$SAMPLE" --out "$IDX" >/dev/null
-grep -q '	alpha	' "$IDX" || { echo "GS_SYMBOL_STORE=FAIL (missing alpha in index)" >&2; exit 1; }
-grep -q '	beta	' "$IDX" || { echo "GS_SYMBOL_STORE=FAIL (missing beta in index)" >&2; exit 1; }
+_idx_txt="$(cat "$IDX")"
+_t="$(printf '\t')"
+case "$_idx_txt" in
+  *"${_t}alpha${_t}"*) ;;
+  *) echo "GS_SYMBOL_STORE=FAIL (missing alpha in index)" >&2; exit 1 ;;
+esac
+case "$_idx_txt" in
+  *"${_t}beta${_t}"*) ;;
+  *) echo "GS_SYMBOL_STORE=FAIL (missing beta in index)" >&2; exit 1 ;;
+esac
 
 # 7. Query tests (via scripts/gs entrypoint)
 Q_JSON="$("$REPO_ROOT/scripts/gs" query "$SAMPLE" alpha --json)"
@@ -85,7 +112,14 @@ case "$P_OUT" in
   *"GS_PATCH=PASS"*) ;;
   *) echo "GS_SYMBOL_STORE=FAIL (positive patch output unexpected: $P_OUT)" >&2; exit 1 ;;
 esac
-grep -q 'x + 2;' "$SAMPLE" || { echo "GS_SYMBOL_STORE=FAIL (positive patch did not apply)" >&2; exit 1; }
-grep -q 'fn beta' "$SAMPLE" || { echo "GS_SYMBOL_STORE=FAIL (neighbor symbol lost)" >&2; exit 1; }
+_sample_after="$(cat "$SAMPLE")"
+case "$_sample_after" in
+  *"x + 2;"*) ;;
+  *) echo "GS_SYMBOL_STORE=FAIL (positive patch did not apply)" >&2; exit 1 ;;
+esac
+case "$_sample_after" in
+  *"fn beta"*) ;;
+  *) echo "GS_SYMBOL_STORE=FAIL (neighbor symbol lost)" >&2; exit 1 ;;
+esac
 
 echo "GS_SYMBOL_STORE=PASS zero_libc=1 det=1 elf_bytes=$ELF_BYTES"

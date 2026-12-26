@@ -13,10 +13,13 @@ ELF="$WORK/gs_visual_parity.elf"
 
 sh "$ROOT/scripts/gs" build "$SRC" "$ELF" --regions 0 --scalars 2 --scalar-result >/dev/null
 
-if readelf -l "$ELF" | grep -qE 'INTERP|DYNAMIC'; then
-  echo "GS_VISUAL_ZERO_LIBC=FAIL reason=not_zero_libc" >&2
-  exit 1
-fi
+_rl="$(readelf -l "$ELF" 2>/dev/null || true)"
+case "$_rl" in
+  *INTERP*|*DYNAMIC*)
+    echo "GS_VISUAL_ZERO_LIBC=FAIL reason=not_zero_libc" >&2
+    exit 1
+    ;;
+esac
 
 # Case 1: 16x16 RGBA -> sig(8) + ihdr(13) + stride(1+16*4=65) + buf(1024) + sha256_padded(1024 -> 1088) = 2198
 RES_16="$({ "$PACK" u64 16; "$PACK" u64 16; } | "$ENV_EXEC" "$ELF" | "$OD" i64)"

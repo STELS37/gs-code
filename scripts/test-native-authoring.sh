@@ -50,7 +50,8 @@ h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure
 "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$CORE_DIR" >/dev/null || { echo "FAIL: $CORE_DIR/SHA256SUMS mismatch" >&2; exit 1; }
 
 # 3. Verify zero node/python/sed/awk/perl/ruby invoked in gs-autofix.sh (non-comment lines)
-if grep -v '^[[:space:]]*#' "$AUTOFIX" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|sed|awk|perl|ruby)([[:space:]]|$)'; then
+_fhit=0; _t=$(printf '\t'); while IFS= read -r _fl || [ -n "$_fl" ]; do _ft="${_fl#${_fl%%[![:space:]]*}}"; case "$_ft" in \#*) continue ;; esac; set -f; _oifs="$IFS"; IFS=$(printf ' \t;|()&`"'); for _fw in $_fl; do case "$_fw" in node|python|python3|sed|awk|perl|ruby) _fhit=1; break ;; esac; done; IFS="$_oifs"; set +f; [ "$_fhit" -eq 1 ] && break; done < "$AUTOFIX"
+if [ "$_fhit" -eq 1 ]; then
   echo "FAIL: disallowed runtime/text-tool reference in $AUTOFIX" >&2
   exit 1
 fi

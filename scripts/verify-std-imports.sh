@@ -179,7 +179,10 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
-DEP_COUNT="$(printf '%s\n' "$DEPS" | grep -c . || true)"
+DEP_COUNT=0
+while IFS= read -r _ln; do [ -n "$_ln" ] && DEP_COUNT=$((DEP_COUNT + 1)); done <<EOF_DEPS
+$DEPS
+EOF_DEPS
 
 # 2b. Verify region-ABI stdlib modules (std/frame-envelope -> std/frame-abi) resolve topologically
 cat > "$WORK/region_consumer.gs" << 'GSEOF'
@@ -188,7 +191,10 @@ fn region_probe(resp:region, hdr:region, req:region, auth:region) -> int =
   fenv_handle(resp, hdr, req, auth);
 GSEOF
 REGION_DEPS="$("$BUILD" --list-deps "$WORK/region_consumer.gs")"
-REGION_DEP_COUNT="$(printf '%s\n' "$REGION_DEPS" | grep -c . || true)"
+REGION_DEP_COUNT=0
+while IFS= read -r _ln; do [ -n "$_ln" ] && REGION_DEP_COUNT=$((REGION_DEP_COUNT + 1)); done <<EOF_RDEPS
+$REGION_DEPS
+EOF_RDEPS
 # 2c. Verify topological resolution across ALL modules declared in std/manifest.tsv
 {
   while IFS="$(printf '\t')" read -r mod _rest; do
@@ -200,7 +206,10 @@ REGION_DEP_COUNT="$(printf '%s\n' "$REGION_DEPS" | grep -c . || true)"
   printf 'fn probe_all(x:int) -> int = x;\n'
 } > "$WORK/all_manifest_probe.gs"
 ALL_DEPS="$("$BUILD" --list-deps "$WORK/all_manifest_probe.gs")"
-ALL_RESOLVED="$(printf '%s\n' "$ALL_DEPS" | grep -c . || true)"
+ALL_RESOLVED=0
+while IFS= read -r _ln; do [ -n "$_ln" ] && ALL_RESOLVED=$((ALL_RESOLVED + 1)); done <<EOF_ADEPS
+$ALL_DEPS
+EOF_ADEPS
 if [ "$REGION_DEP_COUNT" -lt 2 ] || [ "$DEP_COUNT" -lt 70 ] || [ "$ALL_RESOLVED" -lt "$COUNT" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$COUNT got=$ALL_RESOLVED (scalar=$DEP_COUNT region=$REGION_DEP_COUNT)" >&2
   exit 1
@@ -234,10 +243,14 @@ if "$BUILD" --list-deps "$WORK/a.gs" >/dev/null 2>"$WORK/cyc.err"; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL cycle_not_detected" >&2
   exit 1
 fi
-grep -q "IMPORT_CYCLE" "$WORK/cyc.err" || {
-  echo "GS_STDLIB_IMPORTS_GATE=FAIL bad_cycle_error" >&2
-  exit 1
-}
+_cyc_err="$(cat "$WORK/cyc.err")"
+case "$_cyc_err" in
+  *IMPORT_CYCLE*) ;;
+  *)
+    echo "GS_STDLIB_IMPORTS_GATE=FAIL bad_cycle_error" >&2
+    exit 1
+    ;;
+esac
 
 # 4. Regression: 80 nested lets compile & link zero-libc ELF64 (exceeds legacy 63-let limit)
 {
@@ -263,10 +276,14 @@ if GS_LAUNCHER_PATH="$WORK/no_such_launcher.elf" "$DRV" --verify-stack --json >/
   echo "GS_STDLIB_IMPORTS_GATE=FAIL missing_launcher_not_rejected" >&2
   exit 1
 fi
-grep -q "E_LAUNCHER_MISSING" "$WORK/lnch.err" || {
-  echo "GS_STDLIB_IMPORTS_GATE=FAIL bad_launcher_error" >&2
-  exit 1
-}
+_lnch_err="$(cat "$WORK/lnch.err")"
+case "$_lnch_err" in
+  *E_LAUNCHER_MISSING*) ;;
+  *)
+    echo "GS_STDLIB_IMPORTS_GATE=FAIL bad_launcher_error" >&2
+    exit 1
+    ;;
+esac
 
 echo "GS_STDLIB_IMPORTS_GATE=PASS (manifest=$COUNT deps=$DEP_COUNT elf=$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/consumer.elf")B sum=$RES cycle_guard=OK let80=OK launcher_guard=OK)"
 

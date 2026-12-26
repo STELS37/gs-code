@@ -49,7 +49,8 @@ if [ -e "$WORK/bad-svc.elf" ]; then
   exit 1
 fi
 SVC_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/cap-io-service.elf")"
-if readelf -l "$WORK/cap-io-service.elf" | grep -qE 'INTERP|DYNAMIC'; then
+case "$(readelf -l "$WORK/cap-io-service.elf" 2>/dev/null || true)" in *INTERP*|*DYNAMIC*) _bad=1 ;; *) _bad=0 ;; esac
+if [ "$_bad" -eq 1 ]; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=svc_not_zero_libc" >&2
   exit 1
 fi
@@ -103,7 +104,8 @@ fi
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   "$PROBE_SRC" -o "$WORK/cap_io_mmap_kv_probe.elf"
 PROBE_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/cap_io_mmap_kv_probe.elf")"
-if readelf -l "$WORK/cap_io_mmap_kv_probe.elf" | grep -qE 'INTERP|DYNAMIC'; then
+case "$(readelf -l "$WORK/cap_io_mmap_kv_probe.elf" 2>/dev/null || true)" in *INTERP*|*DYNAMIC*) _bad=1 ;; *) _bad=0 ;; esac
+if [ "$_bad" -eq 1 ]; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=probe_not_zero_libc" >&2
   exit 1
 fi
@@ -131,7 +133,8 @@ NEG_X="$("$WORK/cap_io_mmap_kv_probe.elf" x)"
 STRACE_TAG="SKIP"
 if command -v strace >/dev/null 2>&1; then
   strace -o "$WORK/probe.strace" "$WORK/cap_io_mmap_kv_probe.elf" k >/dev/null 2>&1 || true
-  if grep -q "PR_SET_NO_NEW_PRIVS" "$WORK/probe.strace" && grep -q "seccomp(" "$WORK/probe.strace"; then
+  _hp=0; _hs=0; while IFS= read -r _sl || [ -n "$_sl" ]; do case "$_sl" in *PR_SET_NO_NEW_PRIVS*) _hp=1 ;; esac; case "$_sl" in *"seccomp("*) _hs=1 ;; esac; done < "$WORK/probe.strace"
+  if [ "$_hp" -eq 1 ] && [ "$_hs" -eq 1 ]; then
     STRACE_TAG="OK_SECCOMP_TRACED"
   else
     STRACE_TAG="WARN_NO_TRACE"

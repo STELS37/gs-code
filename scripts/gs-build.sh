@@ -98,7 +98,7 @@ fi
 # Strip `import ...` lines into clean temp files preserving topo order,
 # then run zero-cost `record`/`view`/`bitfield` lowering when present.
 strip_imports() {
-  grep -vE '^[[:space:]]*import[[:space:]]+' "$1" > "$2" || true
+  _t=$(printf '\t'); while IFS= read -r _il || [ -n "$_il" ]; do _it="${_il#${_il%%[![:space:]]*}}"; case "$_it" in "import "*|"import${_t}"*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$1" > "$2"
 }
 
 lower_records() {
@@ -109,7 +109,8 @@ lower_records() {
     cp "$_src" "$_dst"
     return 0
   fi
-  if [ ! -s "$_schema_list" ] && ! grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{|::' "$_src"; then
+  _hrec=0; _t=$(printf '\t'); while IFS= read -r _rl || [ -n "$_rl" ]; do _rt="${_rl#${_rl%%[![:space:]]*}}"; case "$_rt" in "record "[A-Za-z_]*|"record${_t}"[A-Za-z_]*|"view "[A-Za-z_]*|"view${_t}"[A-Za-z_]*|*"::"*) _hrec=1; break ;; esac; done < "$_src"
+  if [ ! -s "$_schema_list" ] && [ "$_hrec" -eq 0 ]; then
     cp "$_src" "$_dst"
     return 0
   fi
@@ -136,7 +137,8 @@ lower_semantic() {
     cp "$_src" "$_dst"
     return 0
   fi
-  if [ ! -s "$_schema_list" ] && ! grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$_src"; then
+  _hsem=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "*|"enum${_t}"*|"machine "*|"machine${_t}"*|"topology "*|"topology${_t}"*|"law "*|"law${_t}"*|"node("*|"node${_t}"*|*" match("*|*" match ("*|*"${_t}match("*|*"::can_transition("*) _hsem=1; break ;; esac; done < "$_src"
+  if [ ! -s "$_schema_list" ] && [ "$_hsem" -eq 0 ]; then
     cp "$_src" "$_dst"
     return 0
   fi
@@ -171,10 +173,12 @@ while IFS= read -r _p; do
   strip_imports "$_p" "$_raw"
   lower_semantic "$_raw" "$_sem" "$_sem_deps"
   lower_records "$_sem" "$_clean" "$_schema_deps"
-  if grep -qE '^[[:space:]]*(enum|machine|topology)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$_raw"; then
+  _hemt=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "[A-Za-z_]*|"enum${_t}"[A-Za-z_]*|"machine "[A-Za-z_]*|"machine${_t}"[A-Za-z_]*|"topology "[A-Za-z_]*|"topology${_t}"[A-Za-z_]*) _hemt=1; break ;; esac; done < "$_raw"
+  if [ "$_hemt" -eq 1 ]; then
     printf '%s\n' "$_raw" >> "$_sem_deps"
   fi
-  if grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{' "$_sem"; then
+  _hrec2=0; _t=$(printf '\t'); while IFS= read -r _rl || [ -n "$_rl" ]; do _rt="${_rl#${_rl%%[![:space:]]*}}"; case "$_rt" in "record "[A-Za-z_]*|"record${_t}"[A-Za-z_]*|"view "[A-Za-z_]*|"view${_t}"[A-Za-z_]*|*"::"*) _hrec2=1; break ;; esac; done < "$_sem"
+  if [ "$_hrec2" -eq 1 ]; then
     printf '%s\n' "$_sem" >> "$_schema_deps"
   fi
   printf '%s\n' "$_clean" >> "$_dep_args"
@@ -187,7 +191,8 @@ ENTRY_CLEAN="$WORK/entry.gs"
 strip_imports "$ENTRY_CANON" "$ENTRY_RAW"
 lower_semantic "$ENTRY_RAW" "$ENTRY_SEM" "$_sem_deps"
 lower_records "$ENTRY_SEM" "$ENTRY_REC" "$_schema_deps"
-if [ -f "$EFFECT_BPF" ] && grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$ENTRY_REC"; then
+_heff=0; _t=$(printf '\t'); while IFS= read -r _el || [ -n "$_el" ]; do _et="${_el#${_el%%[![:space:]]*}}"; case "$_et" in "effect("*|"effect ("*|"effect${_t}("*) _heff=1; break ;; esac; done < "$ENTRY_REC"
+if [ -f "$EFFECT_BPF" ] && [ "$_heff" -eq 1 ]; then
   sh "$EFFECT_BPF" --check "$ENTRY_REC" >/dev/null
   sh "$EFFECT_BPF" --strip "$ENTRY_REC" "$ENTRY_CLEAN"
 else

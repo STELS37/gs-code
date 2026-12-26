@@ -274,7 +274,8 @@ map_file() {
     esac
     _cnt=0
     _seen=" "
-    _toks=$(printf '%s\n' "$_rest" | grep -oE '[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(' || true)
+    _toks=""; _r="$_rest"; while :; do case "$_r" in *\(*) _pre="${_r%%\(*}"; _r="${_r#*\(}"; _p2="${_pre%"${_pre##*[![:space:]]}"}"; _id="${_p2##*[!A-Za-z0-9_]}"; case "$_id" in [A-Za-z_]*) _toks="${_toks}${_id}(
+" ;; esac ;; *) break ;; esac; done; _toks=$(printf '%b' "$_toks")
     if [ -n "$_toks" ]; then
       while IFS= read -r _tk; do
         _tk=${_tk%\(}

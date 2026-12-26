@@ -36,7 +36,8 @@ trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
 
 check_zero_libc() {
   _elf="$1"
-  if readelf -d "$_elf" 2>/dev/null | grep -q 'NEEDED'; then
+  case "$(readelf -d "$_elf" 2>/dev/null || true)" in *NEEDED*) _bad_n=1 ;; *) _bad_n=0 ;; esac
+  if [ "$_bad_n" -eq 1 ]; then
     echo "GS_REBUILD_KERNELS=FAIL dynamic_needed=$_elf" >&2
     exit 1
   fi

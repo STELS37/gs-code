@@ -29,7 +29,8 @@ usage() {
 }
 
 detect_cli_mode() {
-  if [ -f "$GS_COMPILE" ] && grep -q -- '--cli' "$GS_COMPILE"; then
+  _hcli=0; if [ -f "$GS_COMPILE" ]; then while IFS= read -r _cl || [ -n "$_cl" ]; do case "$_cl" in *--cli*) _hcli=1; break ;; esac; done < "$GS_COMPILE"; fi
+  if [ "$_hcli" -eq 1 ]; then
     printf 'enabled\n'
   else
     printf 'pending_s5\n'

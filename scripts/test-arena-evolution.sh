@@ -31,7 +31,8 @@ done
 [ -x "$KERNEL_ELF" ] && [ -x "$RUNNER" ] || { echo "GS_ARENA_EVOLUTION=FAIL not_executable" >&2; exit 1; }
 
 # 1. Zero-libc check
-if readelf -d "$KERNEL_ELF" 2>/dev/null | grep -q 'NEEDED'; then
+case "$(readelf -d "$KERNEL_ELF" 2>/dev/null || true)" in *NEEDED*) _bad_n=1 ;; *) _bad_n=0 ;; esac
+if [ "$_bad_n" -eq 1 ]; then
   echo "GS_ARENA_EVOLUTION=FAIL reason=dynamic_needed" >&2
   exit 1
 fi
@@ -48,7 +49,8 @@ ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node / zero-awk check on runner
-if grep -v '^[[:space:]]*#' "$RUNNER" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby|awk)([[:space:]]|$)'; then
+_fhit=0; _t=$(printf '\t'); while IFS= read -r _fl || [ -n "$_fl" ]; do _ft="${_fl#${_fl%%[![:space:]]*}}"; case "$_ft" in \#*) continue ;; esac; set -f; _oifs="$IFS"; IFS=$(printf ' \t;|()&`"'); for _fw in $_fl; do case "$_fw" in node|python|python3|perl|ruby|awk) _fhit=1; break ;; esac; done; IFS="$_oifs"; set +f; [ "$_fhit" -eq 1 ] && break; done < "$RUNNER"
+if [ "$_fhit" -eq 1 ]; then
   echo "GS_ARENA_EVOLUTION=FAIL reason=disallowed_runtime_in_runner" >&2
   exit 1
 fi
@@ -93,7 +95,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   if sh "$GS" arena --check-regression --candidate "$BAD_SCORE" --max-score-drop 0 >/dev/null 2>"$TMPD/err1"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_score_drop_not_caught" >&2; exit 1
   fi
-  grep -q 'reason=score_drop' "$TMPD/err1" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_score_err err=$(cat "$TMPD/err1")" >&2; exit 1; }
+  _ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *reason=score_drop*) _ok=1; break ;; esac; done < "$TMPD/err1"; [ "$_ok" -eq 1 ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_score_err err=$(cat "$TMPD/err1")" >&2; exit 1; }
 
   # 6d. Negative test 2: artificial ELF bytes growth must fail closed
   BAD_BYTES="$TMPD/bad_bytes.tsv"
@@ -101,7 +103,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   if sh "$GS" arena --check-regression --candidate "$BAD_BYTES" --allow-sha-drift --max-bytes-pct 0 >/dev/null 2>"$TMPD/err2"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_bytes_growth_not_caught" >&2; exit 1
   fi
-  grep -q 'reason=elf_bytes_growth' "$TMPD/err2" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_bytes_err err=$(cat "$TMPD/err2")" >&2; exit 1; }
+  _ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *reason=elf_bytes_growth*) _ok=1; break ;; esac; done < "$TMPD/err2"; [ "$_ok" -eq 1 ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_bytes_err err=$(cat "$TMPD/err2")" >&2; exit 1; }
 
   # 6e. Negative test 3: artificial SHA-256 drift must fail closed
   BAD_SHA="$TMPD/bad_sha.tsv"
@@ -109,7 +111,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   if sh "$GS" arena --check-regression --candidate "$BAD_SHA" >/dev/null 2>"$TMPD/err3"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_sha_drift_not_caught" >&2; exit 1
   fi
-  grep -q 'reason=sha_drift' "$TMPD/err3" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_sha_err err=$(cat "$TMPD/err3")" >&2; exit 1; }
+  _ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *reason=sha_drift*) _ok=1; break ;; esac; done < "$TMPD/err3"; [ "$_ok" -eq 1 ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_sha_err err=$(cat "$TMPD/err3")" >&2; exit 1; }
 
   # 6f. Negative test 4: tampered baseline SHA256SUMS must fail closed
   BAD_SUMS="$TMPD/bad.SHA256SUMS"
@@ -117,7 +119,7 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   if sh "$GS" arena --check-regression --baseline-sums "$BAD_SUMS" --candidate "$EVO_TSV" >/dev/null 2>"$TMPD/err4"; then
     echo "GS_ARENA_EVOLUTION=FAIL reason=neg_bad_sums_not_caught" >&2; exit 1
   fi
-  grep -q 'reason=baseline_sha256_mismatch' "$TMPD/err4" || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_sums_err err=$(cat "$TMPD/err4")" >&2; exit 1; }
+  _ok=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *reason=baseline_sha256_mismatch*) _ok=1; break ;; esac; done < "$TMPD/err4"; [ "$_ok" -eq 1 ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_sums_err err=$(cat "$TMPD/err4")" >&2; exit 1; }
 fi
 
 echo "GS_ARENA_EVOLUTION=PASS zero_libc=1 det=1 elf_bytes=$ELF_BYTES tasks=30/30 evo_sealed=1 reg_gate=PASS neg_tests=4/4 zero_node=1"

@@ -12,7 +12,8 @@ TMPDIR_W3="$(mktemp -d "/tmp/gs-skip-abi-wave3.XXXXXX")"
 trap 'rm -rf "$TMPDIR_W3"' EXIT HUP INT TERM
 
 check_zero_libc() {
-  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
+  case "$(readelf -d "$1" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+  if [ "$_bad" -eq 1 ]; then
     echo "FAIL: dynamic NEEDED found in $1" >&2
     exit 1
   fi
@@ -41,7 +42,7 @@ synth_pass=0
 s1="$TMPDIR_W3/lit.gs"
 printf 'fn greet() -> text = "hello";\n' > "$s1"
 compile_det "lit" "$s1" 0 0 0 "32,0,0,0,0,0,0,0"
-grep -qa "hello" "$TMPDIR_W3/lit_1.elf" || { echo "FAIL: literal missing in rodata" >&2; exit 1; }
+case "$(strings "$TMPDIR_W3/lit_1.elf" 2>/dev/null || true)" in *hello*) _ok=1 ;; *) _ok=0 ;; esac; [ "$_ok" -eq 1 ] || { echo "FAIL: literal missing in rodata" >&2; exit 1; }
 synth_pass=$((synth_pass + 1))
 
 # 2. text echo parameter
@@ -65,7 +66,7 @@ synth_pass=$((synth_pass + 1))
 # 5. Real src/selfhost/emitter.gs:js_add (ret=text)
 js_add_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/src/selfhost/emitter.gs" "js_add")"
 compile_det "js_add" "$REPO_ROOT/src/selfhost/emitter.gs" "$js_add_ord" 2 0 "32,32,0,0,0,0,0,0"
-grep -qa "(+)" "$TMPDIR_W3/js_add_1.elf" || { echo "FAIL: (+) missing in js_add rodata" >&2; exit 1; }
+case "$(strings -n 3 "$TMPDIR_W3/js_add_1.elf" 2>/dev/null || true)" in *"(+)"*) _ok=1 ;; *) _ok=0 ;; esac; [ "$_ok" -eq 1 ] || { echo "FAIL: (+) missing in js_add rodata" >&2; exit 1; }
 
 # 6. Real src/selfhost/source-view.gs:source_view_builtin_vocabulary (ret=seq(text))
 sv_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/src/selfhost/source-view.gs" "source_view_builtin_vocabulary")"

@@ -75,7 +75,8 @@ shift # consume --__END_ARGS__
 
 # Fast path: if no Pillar-5 constructs exist and no schemas passed, copy verbatim
 if [ "$MODE" = "lower" ] && [ "$SCHEMA_COUNT" -eq 0 ]; then
-  if ! grep -qE '^[[:space:]]*(enum|machine|topology|law|node\()[[:space:]]*|[[:space:]]match[[:space:]]*\(|::can_transition\(' "$IN_FILE"; then
+  _hsem=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "*|"enum${_t}"*|"machine "*|"machine${_t}"*|"topology "*|"topology${_t}"*|"law "*|"law${_t}"*|"node("*|"node${_t}"*|*" match("*|*" match ("*|*"${_t}match("*|*"::can_transition("*) _hsem=1; break ;; esac; done < "$IN_FILE"
+  if [ "$_hsem" -eq 0 ]; then
     cp "$IN_FILE" "$OUT_FILE"
     exit 0
   fi

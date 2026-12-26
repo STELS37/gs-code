@@ -30,7 +30,8 @@ done
 [ -x "$KERNEL_ELF" ] && [ -x "$CLI" ] || { echo "GS_CAP_RUNTIME_FULL=FAIL not_executable" >&2; exit 1; }
 
 # 1. Zero-libc check
-if readelf -d "$KERNEL_ELF" 2>/dev/null | grep -q 'NEEDED'; then
+case "$(readelf -d "$KERNEL_ELF" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+if [ "$_bad" -eq 1 ]; then
   echo "GS_CAP_RUNTIME_FULL=FAIL reason=dynamic_needed" >&2
   exit 1
 fi
@@ -47,7 +48,8 @@ ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node check on CLI
-if grep -v '^[[:space:]]*#' "$CLI" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby)([[:space:]]|$)'; then
+_fhit=0; _t=$(printf '\t'); while IFS= read -r _fl || [ -n "$_fl" ]; do _ft="${_fl#${_fl%%[![:space:]]*}}"; case "$_ft" in \#*) continue ;; esac; set -f; _oifs="$IFS"; IFS=$(printf ' \t;|()&`"'); for _fw in $_fl; do case "$_fw" in node|python|python3|perl|ruby) _fhit=1; break ;; esac; done; IFS="$_oifs"; set +f; [ "$_fhit" -eq 1 ] && break; done < "$CLI"
+if [ "$_fhit" -eq 1 ]; then
   echo "GS_CAP_RUNTIME_FULL=FAIL reason=disallowed_runtime_in_cli" >&2
   exit 1
 fi

@@ -31,7 +31,8 @@ fail() {
 check_zero_libc() {
   elf="$1"
   rel="$(readelf -l -d "$elf" 2>&1)"
-  if printf '%s\n' "$rel" | grep -qE 'INTERP|DYNAMIC|NEEDED'; then
+  case "$rel" in *INTERP*|*DYNAMIC*|*NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+  if [ "$_bad" -eq 1 ]; then
     fail "$elf" "not zero-libc ELF64"
     return 1
   fi
@@ -78,7 +79,8 @@ check_neg() {
   expect_code="$2"
   src_file="$3"
   out_err="$(sh "$COMPILER" "$src_file" "$TMP/neg.elf" --ordinal 0 --regions 1 --scalars 0 --scalar-result 2>&1 || true)"
-  if printf '%s\n' "$out_err" | grep -q "$expect_code"; then
+  case "$out_err" in *"$expect_code"*) _ok=1 ;; *) _ok=0 ;; esac
+  if [ "$_ok" -eq 1 ]; then
     ok "neg:$name ($expect_code)"
   else
     fail "neg:$name" "expected $expect_code, got: $out_err"

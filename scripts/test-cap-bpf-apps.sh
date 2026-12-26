@@ -65,11 +65,13 @@ RUNNER="$WORK/gs_cap_bpf_run.elf"
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"
 
-if readelf -l "$RUNNER" | grep -qE 'INTERP|DYNAMIC'; then
+case "$(readelf -l "$RUNNER" 2>/dev/null || true)" in *INTERP*|*DYNAMIC*) _bad=1 ;; *) _bad=0 ;; esac
+if [ "$_bad" -eq 1 ]; then
   echo "GS_CAP_BPF_APPS=FAIL reason=runner_not_zero_libc" >&2
   exit 1
 fi
-if readelf -d "$RUNNER" 2>/dev/null | grep -q 'NEEDED'; then
+case "$(readelf -d "$RUNNER" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+if [ "$_bad" -eq 1 ]; then
   echo "GS_CAP_BPF_APPS=FAIL reason=runner_has_needed" >&2
   exit 1
 fi
@@ -91,7 +93,8 @@ for spec in $APPS; do
 
   # Flatten import std/* if present
   snap="$WORK/$app.snap.gs"
-  if grep -q '^import ' "$src"; then
+  _hi=0; while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in "import "*) _hi=1; break ;; esac; done < "$src"
+  if [ "$_hi" -eq 1 ]; then
     deps="$WORK/$app.deps"
     sh "$ROOT_DIR/scripts/gs-build.sh" --list-deps "$src" > "$deps"
     printf '%s\n' "$src" >> "$deps"

@@ -161,7 +161,9 @@ ALLOW_NRS="$(for _raw_nr in $RAW_NRS; do
   esac
 done | sort -nu)"
 
-ALLOW_COUNT="$(printf '%s\n' "$ALLOW_NRS" | grep -c '^[0-9]' || true)"
+ALLOW_COUNT=0; while IFS= read -r _al || [ -n "$_al" ]; do case "$_al" in [0-9]*) ALLOW_COUNT=$((ALLOW_COUNT+1)) ;; esac; done <<EOF_ALW
+$ALLOW_NRS
+EOF_ALW
 
 # Socket policy:
 # - In pure-kv profile: socket(41) is omitted -> returns -EPERM for all domains.

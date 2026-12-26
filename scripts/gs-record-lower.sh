@@ -51,7 +51,8 @@ done
 
 # Fast path: if no record/view declarations in input or schemas AND no `::` in input, copy verbatim.
 if [ "$MODE" = "0" ] && [ -z "$SCHEMAS" ]; then
-  if ! grep -qE '^[[:space:]]*(record|view)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\{|::' "$IN_FILE"; then
+  _hrec=0; _t=$(printf '\t'); while IFS= read -r _rl || [ -n "$_rl" ]; do _rt="${_rl#${_rl%%[![:space:]]*}}"; case "$_rt" in "record "[A-Za-z_]*|"record${_t}"[A-Za-z_]*|"view "[A-Za-z_]*|"view${_t}"[A-Za-z_]*|*"::"*) _hrec=1; break ;; esac; done < "$IN_FILE"
+  if [ "$_hrec" -eq 0 ]; then
     cp "$IN_FILE" "$OUT_FILE"
     exit 0
   fi

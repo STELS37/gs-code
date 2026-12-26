@@ -49,7 +49,7 @@ if [ "$DIR_MODE" -eq 1 ]; then
     done
   }
   for _f in $(_walk_gs "$TARGET" 3 | LC_ALL=C sort); do
-    grep -qE '^[[:space:]]*machine[[:space:]]+[A-Za-z_]' "$_f" || continue
+    _hm=0; _t=$(printf '\t'); while IFS= read -r _ml || [ -n "$_ml" ]; do _mt="${_ml#${_ml%%[![:space:]]*}}"; case "$_mt" in "machine "[A-Za-z_]*|"machine${_t}"[A-Za-z_]*) _hm=1; break ;; esac; done < "$_f"; [ "$_hm" -eq 1 ] || continue
     _files=$((_files + 1))
     if "$0" "$_f"; then _passed=$((_passed + 1)); else _failed=$((_failed + 1)); fi
   done
@@ -73,13 +73,15 @@ _trim() {
   _t=$1
   while :; do
     case "$_t" in
-      ' '*|'	'*|''*) _t=${_t#?};;
+      ' '*|'	'*|'
+'*) _t=${_t#?};;
       *) break;;
     esac
   done
   while :; do
     case "$_t" in
-      *' '|*'	'|*'') _t=${_t%?};;
+      *' '|*'	'|*'
+') _t=${_t%?};;
       *) break;;
     esac
   done

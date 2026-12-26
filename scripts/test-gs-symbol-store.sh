@@ -16,12 +16,14 @@ TMPDIR_T="$(mktemp -d "${TMPDIR:-/tmp}/gs-symbol-store-test.XXXXXX")"
 trap 'rm -rf "$TMPDIR_T"' EXIT HUP INT TERM
 
 # 0. Verify thin launcher hygiene + zero-libc core ELF64
-if grep -v '^[[:space:]]*#' "$STORE_SH" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|awk|sed|grep|perl|ruby)([[:space:]]|$)'; then
+_fhit=0; _t=$(printf '\t'); while IFS= read -r _fl || [ -n "$_fl" ]; do _ft="${_fl#${_fl%%[![:space:]]*}}"; case "$_ft" in \#*) continue ;; esac; set -f; _oifs="$IFS"; IFS=$(printf ' \t;|()&`"'); for _fw in $_fl; do case "$_fw" in node|python|python3|awk|sed|grep|perl|ruby) _fhit=1; break ;; esac; done; IFS="$_oifs"; set +f; [ "$_fhit" -eq 1 ] && break; done < "$STORE_SH"
+if [ "$_fhit" -eq 1 ]; then
   echo "FAIL: disallowed tool in thin launcher $STORE_SH" >&2
   exit 1
 fi
 [ -x "$CORE_ELF" ] || { echo "FAIL: missing executable $CORE_ELF" >&2; exit 1; }
-if readelf -d "$CORE_ELF" 2>/dev/null | grep -q 'NEEDED'; then
+case "$(readelf -d "$CORE_ELF" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+if [ "$_bad" -eq 1 ]; then
   echo "FAIL: dynamic NEEDED in $CORE_ELF" >&2
   exit 1
 fi

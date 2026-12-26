@@ -62,7 +62,7 @@ if [ "$DIR_MODE" -eq 1 ]; then
     done
   }
   for _f in $(_walk_gs "$TARGET" 3 | LC_ALL=C sort); do
-    grep -qE '^[[:space:]]*topology[[:space:]]+[A-Za-z_]' "$_f" || continue
+    _ht=0; _t=$(printf '\t'); while IFS= read -r _tl || [ -n "$_tl" ]; do _tt="${_tl#${_tl%%[![:space:]]*}}"; case "$_tt" in "topology "[A-Za-z_]*|"topology${_t}"[A-Za-z_]*) _ht=1; break ;; esac; done < "$_f"; [ "$_ht" -eq 1 ] || continue
     _files=$((_files + 1))
     _flags=""
     [ "$CHECK_UNDEC" -eq 1 ] && _flags="$_flags --check-undeclared"

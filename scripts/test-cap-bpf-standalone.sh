@@ -95,11 +95,13 @@ ELF_M2="$(sha256_file "$WORK/man2.elf")"
 [ "$ELF_M1" = "$ELF_M2" ] || { echo "GS_CAP_BPF_STANDALONE=FAIL reason=nondet_manifest_elf" >&2; exit 1; }
 
 for e in "$WORK/pure1.elf" "$WORK/man1.elf"; do
-  if readelf -l "$e" | grep -qE 'INTERP|DYNAMIC'; then
+  case "$(readelf -l "$e" 2>/dev/null || true)" in *INTERP*|*DYNAMIC*) _bad=1 ;; *) _bad=0 ;; esac
+  if [ "$_bad" -eq 1 ]; then
     echo "GS_CAP_BPF_STANDALONE=FAIL reason=not_zero_libc elf=$e" >&2
     exit 1
   fi
-  if readelf -d "$e" 2>/dev/null | grep -q 'NEEDED'; then
+  case "$(readelf -d "$e" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+  if [ "$_bad" -eq 1 ]; then
     echo "GS_CAP_BPF_STANDALONE=FAIL reason=has_needed elf=$e" >&2
     exit 1
   fi

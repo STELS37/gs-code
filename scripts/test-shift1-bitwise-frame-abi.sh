@@ -20,7 +20,8 @@ TMPDIR_S1="$(mktemp -d "/tmp/gs-shift1-bitwise.XXXXXX")"
 trap 'rm -rf "$TMPDIR_S1"' EXIT HUP INT TERM
 
 check_zero_libc() {
-  if readelf -d "$1" 2>/dev/null | grep -q 'NEEDED'; then
+  case "$(readelf -d "$1" 2>/dev/null || true)" in *NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
+  if [ "$_bad" -eq 1 ]; then
     echo "FAIL: dynamic NEEDED found in $1" >&2
     exit 1
   fi
@@ -48,7 +49,7 @@ BIT_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMPDIR_S1/bit_a.elf")"
 DIS="$TMPDIR_S1/bit_ops.dis"
 objdump -D -b binary -m i386:x86-64 --start-address=0x78 "$TMPDIR_S1/bit_a.elf" > "$DIS"
 for insn in 'and    %rcx,%rax' 'or     %rcx,%rax' 'xor    %rcx,%rax' 'shl    %cl,%rax' 'shr    %cl,%rax'; do
-  grep -q "$insn" "$DIS" || { echo "FAIL: missing native x86_64 instruction '$insn' in S4 output" >&2; exit 1; }
+  _ok=0; while IFS= read -r _dl || [ -n "$_dl" ]; do case "$_dl" in *"$insn"*) _ok=1; break ;; esac; done < "$DIS"; [ "$_ok" -eq 1 ] || { echo "FAIL: missing native x86_64 instruction '$insn' in S4 output" >&2; exit 1; }
 done
 
 # 3. Differential parity for bitwise ops (multiple vectors + 64-bit high bits)
