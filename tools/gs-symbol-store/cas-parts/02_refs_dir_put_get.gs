@@ -345,17 +345,19 @@ fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, dat
   let pos = rd64(b, 2440) in
   let need = 12 + id_len + data_len + 32 in
   pos + need > 4194272 ? -1 :
-  (let b1 = sha256_raw_at(b, data_off, data_len, 14032) in
-   let dst = 2359296 + pos in
-   let z0 = buf_set_byte(b1, dst, rtype & 255) +
-            buf_set_byte(b1, dst + 1, 0) +
-            buf_set_byte(b1, dst + 2, 0) +
-            buf_set_byte(b1, dst + 3, 0) +
-            wr32(b1, dst + 4, id_len) +
-            wr32(b1, dst + 8, data_len) in
-   let b2 = (z0 & 0) + (copy_bytes(b1, dst + 12, id_off, id_len)) in
+  (let dst = 2359296 + pos in
+   let z0 = buf_set_byte(b, dst, rtype & 255) +
+            buf_set_byte(b, dst + 1, 0) +
+            buf_set_byte(b, dst + 2, 0) +
+            buf_set_byte(b, dst + 3, 0) +
+            wr32(b, dst + 4, id_len) +
+            wr32(b, dst + 8, data_len) in
+   let b2 = (z0 & 0) + (copy_bytes(b, dst + 12, id_off, id_len)) in
    let b3 = data_len > 0 ? copy_bytes(b2, dst + 12 + id_len, data_off, data_len) : b2 in
-   let b4 = copy_bytes(b3, dst + 12 + id_len + data_len, 14032, 32) in
+   let b4 = (buf_set_u64(b3, dst + 12 + id_len + data_len, 0) & 0) +
+            (buf_set_u64(b3, dst + 12 + id_len + data_len + 8, 0) & 0) +
+            (buf_set_u64(b3, dst + 12 + id_len + data_len + 16, 0) & 0) +
+            (buf_set_u64(b3, dst + 12 + id_len + data_len + 24, 0) & 0) + b3 in
    let z1 = wr64(b4, 2440, pos + need) in
    0);
 
