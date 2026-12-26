@@ -264,3 +264,14 @@ fn x509_ski_aki_len_match_ok(ski_len:int, aki_len:int, match_flag:int) -> int =
 fn x509_cdp_aia_uri_bounds_ok(cdp_len:int, aia_len:int, has_http_scheme:int, has_crit_cdp:int) -> int =
   (has_crit_cdp != 0 || has_http_scheme != 1) ? 0 :
   (cdp_len >= 1 && cdp_len <= 1024 && aia_len >= 1 && aia_len <= 1024) ? 1 : 0;
+
+// RFC 5280/6125 SAN DNS/wildcard/IP matching bounds (kind: 1=DNS exact, 2=wildcard, 3=IP).
+fn x509_san_dns_ip_wc_ok(san_kind:int, host_labels:int, wc_pos:int, ip_len:int) -> int =
+  (san_kind == 1) ? ((host_labels >= 1 && wc_pos == 0) ? 1 : 0) :
+  (san_kind == 2) ? ((host_labels >= 3 && wc_pos == 1) ? 1 : 0) :
+  (san_kind == 3) ? ((ip_len == 4 || ip_len == 16) ? 1 : 0) : 0;
+
+// RFC 5280 PolicyConstraints / CertificatePolicies depth bounds.
+fn x509_pol_constraints_depth_ok(req_explicit:int, inhibit_map:int, chain_depth:int, max_policies:int) -> int =
+  (req_explicit < 0 || req_explicit > 16 || inhibit_map < 0 || inhibit_map > 16) ? 0 :
+  (chain_depth >= 1 && chain_depth <= 16 && max_policies >= 1 && max_policies <= 64) ? 1 : 0;

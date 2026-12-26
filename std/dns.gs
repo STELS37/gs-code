@@ -389,3 +389,13 @@ fn std_dns_rrsig_window_labels_ok(inception:int, expiration:int, now_ts:int, lab
 fn std_dns_nsec3_iter_cap9276_ok(hash_alg:int, iterations:int, salt_len:int, flags:int) -> int =
   (hash_alg != 1 || iterations < 0 || iterations > 100) ? 0 :
   (salt_len >= 0 && salt_len <= 255 && (flags == 0 || flags == 1)) ? 1 : 0;
+
+// RFC 1035 QNAME/label length & compression-pointer loop cap (max_hops <= 8).
+fn std_dns_qname_ptr_loop_ok(qname_len:int, label_len:int, ptr_hops:int, max_hops:int) -> int =
+  (qname_len < 1 || qname_len > 255 || label_len < 1 || label_len > 63) ? 0 :
+  (max_hops >= 1 && max_hops <= 8 && ptr_hops >= 0 && ptr_hops <= max_hops) ? 1 : 0;
+
+// RFC 6891 OPT (41) pseudo-RR root-owner enforcement (owner_len==0) & rdlen bounds.
+fn std_dns_opt_root_owner_ok(rtype:int, owner_len:int, rdlen:int, max_rdlen:int) -> int =
+  (rtype != 41 || owner_len != 0 || max_rdlen < 0 || max_rdlen > 4096) ? 0 :
+  (rdlen >= 0 && rdlen <= max_rdlen) ? 1 : 0;
