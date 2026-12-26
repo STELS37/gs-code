@@ -172,3 +172,21 @@ Full scan of `std/*.gs` and `std/manifest.tsv` after Phase 1.23 (`f2089a7b`) for
 - **Relocated**: `std/arena_metric.gs` -> `benchmarks/agentic-arena/arena_metric.gs`.
 - **Updated atomically**: `scripts/gs-arena-runner.py`, `scripts/test-phase5-arena-scorer.py`, `evolution/std-semantic-index.tsv`, `std/manifest.tsv` (`-1`), `std/SHA256SUMS` (`-1` + refreshed `manifest.tsv`), and `scripts/test-std-schema.py` (`268 -> 267`, `sums-267 -> sums-266`).
 
+### Step 5 Closure Audit: `std/` Universal Hygiene Snapshot (Phase 1.27)
+
+Live verified snapshot after Steps 1–4b (`9b470d27`, `f2089a7b`, `998d56d6`, `3d6c7218`, `926cf8fe`) on `3b5b296`:
+
+| Metric | Verified Value |
+| --- | --- |
+| `std/*.gs` files | `266` |
+| `std/manifest.tsv` data rows | `266` (1 external entry: `src/stdlib/service-kit.gs`) |
+| `std/SHA256SUMS` entries | `267` (`266` `.gs` + `manifest.tsv`, `PASS`) |
+| `evolution/std-semantic-index.tsv` rows | `2440` (`0` stale `std/` prefixes for the 6 relocated modules) |
+| Remaining app-named `std/*.gs` files | `0` (`office`, `greenchat`, `slteshka`, `myvpn`, `tender`, `ledger`, `b2b`, `arena`, `e2e`, `triad`) |
+| `scripts/gs-ci-catalog.py --validate` | `CATALOG_OK: checks=47 mandatory=47` (`obligations_covered=11`, `obligations_retired=2`) |
+| `scripts/test-std-schema.py` | `TEST_STD_SCHEMA_ENGINE=PASS` (`sums=267`, `manifest=266`, `imports=14`, `selftest=20/20`, `vectors=388/388`) |
+| `scripts/gs-doctor.sh` | `GS_DOCTOR=PASS` (`ELF_TRACKED_COUNT=7`, `ELF_OUTSIDE_BOOTSTRAP=0`, `BOOTSTRAP_ELF_BYTES=711976 B < 1 MiB`) |
+| CI / Hook lines & moratorium | `.github/workflows/ci.yml` = `33 L`, `.githooks/pre-commit` = `41 L` (`<=45 L`), `PHASE0_MORATORIUM_OK` |
+
+All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2e_contract.gs`, `slteshka_e2e_contract.gs`, `frame_abi_triad_verifier.gs`, `office_exact_contract.gs`, `arena_metric.gs`) have `0` stale copies in `std/`, `std/manifest.tsv`, `std/SHA256SUMS`, or `std/` prefixes in `evolution/std-semantic-index.tsv`.
+
