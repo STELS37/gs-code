@@ -5079,6 +5079,40 @@
         "phase0-moratorium-selftest"
       ],
       "category": "test"
+    },
+    {
+      "id": "gs-mcp-v2-pipeline-gate",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
+        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "mcp_v2_pipeline_corr_id_mismatch_accepted",
+        "mcp_v2_pipeline_window_overflow_accepted",
+        "mcp_v2_pipeline_bad_opcode_or_magic",
+        "mcp_v2_pipeline_reconnect_failed",
+        "mcp_v2_pipeline_fd_leak",
+        "mcp_v2_pipeline_p99_over_5ms"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "mcp_v2_request_pipelining_dispatcher"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "T=$(mktemp -d) && trap 'rm -rf \"$T\"' EXIT && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs \"$T/p1.elf\" --no-isolate && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs \"$T/p2.elf\" --no-isolate && cmp -s \"$T/p1.elf\" \"$T/p2.elf\" && printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$T/p1.elf\" | grep -q '^MCP_V2_PIPE=PASS ok=512/512 .* rec=1 neg=6 fdl=0$'"
+      ],
+      "status": "active",
+      "category": "mcp-v2-adapter"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
