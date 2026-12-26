@@ -1130,24 +1130,75 @@ fn cmd_list_deps(m:int, src:int) -> int =
   let _w = out_len > 0 ? write_all(1, o_out(m), out_len) : 0 in
   0 + ((_w + _dep) & 0);
 
+effect(mmap)
+fn b_has_byte_step(acc:int, i:int, p:int, n:int, target:int) -> int =
+  acc != 0 || i >= n ? acc : (buf_byte(p, i) == target ? 1 : 0);
+
+effect(mmap)
+fn b_has_byte(p:int, n:int, target:int) -> int =
+  n <= 0 ? 0 : iterate(b_has_byte_step, n, 0, p, n, target);
+
+effect(mmap)
+fn b_trim_lead_step(acc:int, i:int, p:int, n:int) -> int =
+  acc < i || i >= n ? acc :
+  let c = buf_byte(p, i) in
+  (c == 32 || c == 9) ? acc + 1 : acc;
+
+effect(mmap)
+fn b_trim_lead(p:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(b_trim_lead_step, n, 0, p, n);
+
+effect(mmap)
+fn b_is_fn_open(p:int, n:int) -> int =
+  n < 4 ? 0 :
+  (buf_byte(p, 0) == 102 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 32 && b_has_byte(p, n, 40) == 1 && b_has_byte(p, n, 41) == 0) ? 1 : 0;
+
 effect(mmap, write)
 fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   pos >= flen ? flen :
   let fb = o_fbuf(m) in
   let le = iterate(scan_nl_step, 4096, pos, fb, flen) in
   let next_pos = le < flen ? le + 1 : flen in
-  let col = parse_import_line(fb + pos, le - pos, o_spec(m), o_tmp(m)) in
-  let _w = col > 0 ? 0 : write_all(out_fd, fb + pos, next_pos - pos) in
-  next_pos + (_w & 0);
+  let raw_len = le - pos in
+  let llen = (raw_len > 0 && buf_byte(fb + pos, raw_len - 1) == 13) ? raw_len - 1 : raw_len in
+  let lp = fb + pos in
+  let col = parse_import_line(lp, llen, o_spec(m), o_tmp(m)) in
+  col > 0 ? next_pos :
+  let st_p = o_hdr(m) + 48 in
+  let st = buf_byte(st_p, 0) in
+  st == 0 ?
+    (b_is_fn_open(lp, llen) == 1 ?
+      (let _w = write_all(out_fd, lp, llen) in
+       let _s = buf_set_byte(st_p, 0, 1) in
+       next_pos + ((_w + _s) & 0)) :
+      (let _w = write_all(out_fd, lp, next_pos - pos) in
+       next_pos + (_w & 0))) :
+  let off = b_trim_lead(lp, llen) in
+  let tp = lp + off in
+  let tlen = llen - off in
+  let c0 = tlen > 0 ? buf_byte(tp, 0) : 0 in
+  let need_sp = (st == 2 || c0 == 61) ? 1 : 0 in
+  let _ws = need_sp == 1 ? (let _b = buf_set_byte(o_tmp(m), 0, 32) in write_all(out_fd, o_tmp(m) + (_b & 0), 1)) : 0 in
+  let _wt = tlen > 0 ? write_all(out_fd, tp, tlen) : 0 in
+  let done = (c0 == 61 || (b_has_byte(tp, tlen, 61) == 1 && b_has_byte(tp, tlen, 62) == 1)) ? 1 : 0 in
+  done == 1 ?
+    (let _nb = buf_set_byte(o_tmp(m), 0, 10) in
+     let _wn = write_all(out_fd, o_tmp(m) + (_nb & 0), 1) in
+     let _s = buf_set_byte(st_p, 0, 0) in
+     next_pos + ((_ws + _wt + _wn + _s) & 0)) :
+    (let nxt = b_has_byte(tp, tlen, 41) == 1 ? 2 : st in
+     let _s = buf_set_byte(st_p, 0, nxt) in
+     next_pos + ((_ws + _wt + _s) & 0));
 
 effect(mmap, openat, read, write, close, fstat)
 fn emit_bundle_path(m:int, path:int, out_fd:int) -> int =
   let flen = read_file_raw(m, path, o_fbuf(m), fbuf_cap()) in
   flen < 0 ? emit_gs_err(m, 8, path, 1, 1) :
+  let _sz = buf_set_byte(o_hdr(m) + 48, 0, 0) in
   let _wl = flen > 0 ? iterate(emit_bundle_line_step, 16384, 0, m, flen, out_fd) : 0 in
   let _nlb = buf_set_byte(o_tmp(m), 0, 10) in
   let _wnl = write_all(out_fd, o_tmp(m) + (_nlb & 0), 1) in
-  0 + ((_wl + _wnl) & 0);
+  0 + ((_sz + _wl + _wnl) & 0);
 
 effect(mmap, openat, read, write, close, fstat)
 fn emit_cli_deps_step(acc:int, i:int, m:int, out_fd:int, argc:int) -> int =
