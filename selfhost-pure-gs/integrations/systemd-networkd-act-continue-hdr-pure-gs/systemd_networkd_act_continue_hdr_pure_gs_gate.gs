@@ -1,323 +1,689 @@
-// systemd-networkd-act-continue-hdr-pure-gs
-// Pure-GS zero-libc ELF64 Linux tc continue action [ContinueAct] INI header validator gate.
-// Allowlisted keys: Parent, Index, Action, Bind, Flags, SkipHW, SkipSW, Cookie, Control, NextChain, HwStats, Order
-// Magic: 0x434F4E54 (1129270868, "CONT")
+// Pure-GS zero-libc Linux tc continue action [ContinueAct] INI validator gate.
+// Flat iterate (cap=128); packed state + staged pending_bit slot; linear s:ints; zero libc.
+// Memory map (geo 4096, --region-result):
+//   0..4       : [magic=0x434F4E54 ("CONT"), pass_count, total_tests=52, ok_flag, err_flag]
+//   16..67     : per-test actual error code (0=valid, 1..10=error)
+//   1024..1279 : scratch config input buffer (max 256 bytes)
+//   2048..2056 : packed FSM state slots (2056=staged pending key bit)
 
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
 fn rdi(s:ints, i:int) -> int = ints_get(s, 1024 + i, 0);
 
-fn hstep(h:int, b:int) -> int = (h * 31 + b) % 33554393;
-
 fn is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
-fn is_dig(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
-fn is_hex(b:int) -> int = (b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102) ? 1 : 0;
-fn is_ctl(b:int) -> int = (b < 32 && b != 9 && b != 10 && b != 13) || b == 127 ? 1 : 0;
-fn is_ident(b:int) -> int = (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 45 || b == 95 ? 1 : 0;
+fn is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
+fn is_alpha(b:int) -> int = ((b >= 65 && b <= 90) || (b >= 97 && b <= 122)) ? 1 : 0;
+fn is_alnum(b:int) -> int = (is_alpha(b) == 1 || is_digit(b) == 1 || b == 95) ? 1 : 0;
+fn is_hex_ch(b:int) -> int = (is_digit(b) == 1 || (b >= 65 && b <= 70) || (b >= 97 && b <= 102) || b == 120 || b == 88) ? 1 : 0;
+fn is_ctrl_bad(b:int) -> int = ((b < 32 && b != 9 && b != 10 && b != 13) || b >= 127) ? 1 : 0;
+fn hstep(h:int, b:int) -> int = ((h * 31) + b) % 33554393;
 
-// State slots:
-// 2048: pos
-// 2049: len
-// 2050: mode (0=line_start, 1=comment, 2=sec_name, 3=sec_after, 4=key, 5=key_ws, 6=val_lead, 7=val, 8=val_trail, 9=cr_seen)
-// 2051: err (0=ok, 1=ctl, 2=bare_cr, 3=dup_sec, 4=bad_sec, 5=sec_hdr, 6=before_sec, 7=bad_key, 8=dup_key, 9=bad_sep, 10=bad_val, 11=val_range, 12=no_sec)
-// 2052: sec_seen
-// 2053: key_mask
-// 2054: cur_hash
-// 2055: cur_len
-// 2056: cur_key_bit
-// 2057: cur_key_id (1=Parent,2=Index,3=Action,4=Bind,5=Flags,6=SkipHW,7=SkipSW,8=Cookie,9=Control,10=NextChain,11=HwStats,12=Order)
-// 2058: val_all_dig
-// 2059: val_num
-// 2060: val_hex_ok (0=no, 1=saw0, 2=saw0x, 3=hexdig)
-// 2061: val_has_colon
-// 2062: val_has_space
-// 2063: val_b0
-// 2064: val_b1
-// 2065: val_all_ident
-// 2066: val_overflow
-// 2067: in_sec
-// 2068: val_colon_cnt
-// 2069: prev_mode (for cr_seen)
-// 2070: passed count
-// 2071: first error code
-// 2072: pending_key_bit
+fn lookup_sec(h:int, l:int) -> int = ((l == 11 && h == 5873660) ? 1 : 0);
+fn lookup_key_bit(h:int, l:int) -> int = ((l == 4 && h == 2338740) ? 1 : ((l == 6 && h == 9728812) ? 2 : ((l == 5 && h == 3684608) ? 4 : ((l == 7 && h == 32578040) ? 8 : ((l == 4 && h == 2070621) ? 16 : ((l == 8 && h == 17962921) ? 32 : ((l == 6 && h == 28803597) ? 64 : ((l == 6 && h == 28803938) ? 128 : ((l == 5 && h == 851637) ? 256 : ((l == 8 && h == 9158717) ? 512 : ((l == 6 && h == 10813352) ? 1024 : ((l == 6 && h == 1048475) ? 2048 : 0))))))))))));
+fn lookup_key_typ(h:int, l:int) -> int = ((l == 4 && h == 2338740) ? 14 : ((l == 6 && h == 9728812) ? 17 : ((l == 5 && h == 3684608) ? 12 : ((l == 7 && h == 32578040) ? 17 : ((l == 4 && h == 2070621) ? 12 : ((l == 8 && h == 17962921) ? 12 : ((l == 6 && h == 28803597) ? 13 : ((l == 6 && h == 28803938) ? 13 : ((l == 5 && h == 851637) ? 15 : ((l == 8 && h == 9158717) ? 12 : ((l == 6 && h == 10813352) ? 15 : ((l == 6 && h == 1048475) ? 12 : 0))))))))))));
+fn is_bool_kw(h:int, l:int) -> int = ((l == 3 && h == 119527) ? 1 : ((l == 2 && h == 3521) ? 1 : ((l == 4 && h == 3569038) ? 1 : ((l == 5 && h == 30087537) ? 1 : ((l == 1 && h == 49) ? 1 : ((l == 1 && h == 48) ? 1 : ((l == 2 && h == 3551) ? 1 : ((l == 3 && h == 109935) ? 1 : 0))))))));
+fn is_kind_kw(h:int, l:int) -> int = ((l == 8 && h == 6506768) ? 1 : ((l == 12 && h == 24085967) ? 1 : ((l == 4 && h == 3164875) ? 1 : 0)));
+fn is_ctrl_kw(h:int, l:int) -> int = ((l == 2 && h == 3548) ? 1 : ((l == 10 && h == 32747660) ? 1 : ((l == 4 && h == 3092207) ? 1 : ((l == 4 && h == 3441070) ? 1 : ((l == 4 && h == 3568429) ? 1 : ((l == 8 && h == 6506768) ? 1 : ((l == 4 && h == 3529466) ? 1 : ((l == 4 && h == 3433489) ? 1 : ((l == 6 && h == 13900938) ? 1 : ((l == 6 && h == 24385672) ? 1 : 0))))))))));
 
-fn set_err(s:ints, code:int) -> ints =
-  let cur = rd(s, 2051) in
-  wr(s, 2051, cur == 0 ? code : cur);
+fn pack_fsm(err:int, st:int, csec:int, seen:int, cr:int, wsp:int, bw:int, kc:int) -> int =
+  err * 65536 + st * 8192 + csec * 4096 + seen * 2048 + cr * 1024 + wsp * 512 + bw * 256 + kc;
 
-fn flush_pending(s:ints) -> ints =
-  let pb = rd(s, 2072) in
-  let km = rd(s, 2053) in
-  let dup = (pb != 0 && ((km / pb) % 2) == 1) ? 1 : 0 in
-  let s1 = dup == 1 ? set_err(s, 8) : s in
-  let nkm = (pb != 0 && dup == 0) ? (km + pb) : km in
-  wr(wr(s1, 2053, nkm), 2072, 0);
+fn pack_meta(kl:int, vl:int, fl:int) -> int = kl * 65536 + vl * 256 + fl;
 
-fn key_id_from_hash(h:int, l:int) -> int =
-  (l == 6 && h == 1048475) ? 1 :
-  (l == 5 && h == 3684608) ? 2 :
-  (l == 6 && h == 9728812) ? 3 :
-  (l == 4 && h == 2070621) ? 4 :
-  (l == 5 && h == 851637) ? 5 :
-  (l == 6 && h == 28803597) ? 6 :
-  (l == 6 && h == 28803938) ? 7 :
-  (l == 6 && h == 10813352) ? 8 :
-  (l == 7 && h == 32578040) ? 9 :
-  (l == 9 && h == 20868533) ? 10 :
-  (l == 7 && h == 10117784) ? 11 :
-  (l == 5 && h == 9344892) ? 12 :
-  0;
+fn check_val(typ:int, vh:int, vl:int, fl:int, bw:int) -> int =
+  let d_bad = (fl / 16) % 2 in
+  let h_bad = (fl / 32) % 2 in
+  let is_uint = (d_bad == 0 && vl >= 1 && vl <= 16) ? 1 : 0 in
+  let is_hex = (h_bad == 0 && vl >= 1 && vl <= 18) ? 1 : 0 in
+  (vl <= 0 || bw != 0) ? 0 :
+  (typ == 12) ? is_uint :
+  (typ == 13) ? is_bool_kw(vh, vl) :
+  (typ == 14) ? is_kind_kw(vh, vl) :
+  (typ == 15) ? is_hex :
+  ((typ == 17) ? is_ctrl_kw(vh, vl) : 0);
 
-fn key_bit(kid:int) -> int =
-  kid == 1 ? 1 :
-  kid == 2 ? 2 :
-  kid == 3 ? 4 :
-  kid == 4 ? 8 :
-  kid == 5 ? 16 :
-  kid == 6 ? 32 :
-  kid == 7 ? 64 :
-  kid == 8 ? 128 :
-  kid == 9 ? 256 :
-  kid == 10 ? 512 :
-  kid == 11 ? 1024 :
-  kid == 12 ? 2048 :
-  0;
+fn step_byte(s:ints, i:int, len:int) -> ints =
+  let p = rd(s, 2048) in
+  let err = p / 65536 in
+  let st = (p / 8192) % 8 in
+  let csec = (p / 4096) % 2 in
+  let seen = (p / 2048) % 2 in
+  let cr = (p / 1024) % 2 in
+  let wsp = (p / 512) % 2 in
+  let bw = (p / 256) % 2 in
+  let kc = p % 256 in
+  let mask = rd(s, 2049) in
+  let kh = rd(s, 2050) in
+  let vh = rd(s, 2051) in
+  let m = rd(s, 2052) in
+  let kl = m / 65536 in
+  let vl = (m / 256) % 256 in
+  let fl = m % 256 in
+  let pbit = rd(s, 2056) in
+  let active = (err == 0 && i < len) ? 1 : 0 in
+  let is_eof = (err == 0 && i == len) ? 1 : 0 in
+  let b = (active == 1) ? rdi(s, i) : 10 in
+  let bad_ctrl = (active == 1 && is_ctrl_bad(b) == 1) ? 1 : 0 in
+  let bad_cr = (active == 1 && cr == 1 && b != 10) ? 1 : 0 in
+  let eof_cr = (is_eof == 1 && cr == 1) ? 1 : 0 in
+  let is_cr = (active == 1 && b == 13) ? 1 : 0 in
+  let is_lf = (b == 10 && (active == 1 || is_eof == 1)) ? 1 : 0 in
+  let n_err0 = (bad_ctrl == 1 || bad_cr == 1 || eof_cr == 1) ? 2 : 0 in
 
-fn is_cont_sec(h:int, l:int) -> int = (l == 11 && h == 5873660) ? 1 : 0;
+  let e_fin =
+    (st == 0 || st == 1 || st == 3) ? 0 :
+    (st == 2) ? 3 :
+    (st == 4 || st == 5) ? 6 :
+    (st == 6) ? 9 :
+    (st == 7) ? (
+      let typ = lookup_key_typ(kh, kl) in
+      (check_val(typ, vh, vl, fl, bw) == 1) ? 0 : 10
+    ) : 0 in
+  let fin_kc = (st == 7 && e_fin == 0) ? (kc + 1) : kc in
+  let fin_mask = (st == 7 && e_fin == 0 && pbit > 0) ? (mask + pbit) : mask in
 
-fn is_bool_val(h:int, l:int) -> int =
-  (l == 4 && h == 3569038) || (l == 5 && h == 30087537) || (l == 3 && h == 119527) || (l == 2 && h == 3521) || (l == 2 && h == 3551) || (l == 3 && h == 109935) || (l == 1 && h == 49) || (l == 1 && h == 48) ? 1 : 0;
+  let ws = is_ws(b) in
+  let d = is_digit(b) in
+  let a = is_alnum(b) in
+  let hc = is_hex_ch(b) in
 
-fn is_action_val(h:int, l:int) -> int =
-  (l == 8 && h == 6506768) || (l == 2 && h == 3548) || (l == 4 && h == 3433489) || (l == 4 && h == 3092207) || (l == 4 && h == 3529466) || (l == 10 && h == 32747660) || (l == 4 && h == 3441070) || (l == 4 && h == 3568429) || (l == 4 && h == 3178851) ? 1 : 0;
+  let s0_err = (ws == 1 || b == 35 || b == 59 || b == 91) ? 0 : ((csec == 0) ? 6 : 0) in
+  let s0_st = (ws == 1) ? 0 : ((b == 35 || b == 59) ? 1 : ((b == 91) ? 2 : 4)) in
+  let s0_kh = (s0_st == 4) ? hstep(0, b) : 0 in
+  let s0_kl = (s0_st == 4) ? 1 : 0 in
 
-fn is_hwstats_val(h:int, l:int) -> int =
-  (l == 9 && h == 24111917) || (l == 7 && h == 6951396) || (l == 8 && h == 5815348) || (l == 7 && h == 1406659) || (l == 4 && h == 3387192) ? 1 : 0;
+  let s2_close = (b == 93) ? 1 : 0 in
+  let s2_ok = (s2_close == 1) ? lookup_sec(kh, kl) : 1 in
+  let s2_err = (s2_close == 1) ? ((kl == 0) ? 3 : ((s2_ok == 0) ? 4 : ((seen == 1) ? 5 : 0))) : ((is_alpha(b) == 1 || is_digit(b) == 1) ? 0 : 3) in
+  let s2_st = (s2_close == 1) ? 3 : 2 in
+  let s2_csec = (s2_close == 1 && s2_err == 0) ? 1 : csec in
+  let s2_seen = (s2_close == 1 && s2_err == 0) ? 1 : seen in
+  let s2_kh = (s2_close == 0) ? hstep(kh, b) : 0 in
+  let s2_kl = (s2_close == 0) ? (kl + 1) : 0 in
 
-fn is_control_val(h:int, l:int) -> int =
-  (l == 8 && h == 6506768) || (l == 2 && h == 3548) || (l == 4 && h == 3433489) || (l == 4 && h == 3092207) || (l == 4 && h == 3529466) || (l == 10 && h == 32747660) || (l == 4 && h == 3441070) || (l == 4 && h == 3568429) ? 1 : 0;
+  let s3_err = (ws == 1) ? 0 : 3 in
 
-fn check_val(kid:int, h:int, vl:int, all_dig:int, num:int, hex_ok:int, ovf:int, all_id:int, has_col:int, col_cnt:int, has_sp:int) -> int =
-  vl == 0 ? 9 :
-  has_sp == 1 ? 10 :
-  kid == 1 ? ((all_id == 1 && has_col == 0) || (has_col == 1 && col_cnt == 1 && vl >= 3)) ? 0 : 10 :
-  kid == 2 ? (all_dig == 1 && ovf == 0 && num >= 1 && num <= 2147483647) ? 0 : 11 :
-  kid == 3 ? (is_action_val(h, vl) == 1) ? 0 : 10 :
-  kid == 4 ? (is_bool_val(h, vl) == 1 || (all_dig == 1 && ovf == 0 && num >= 0 && num <= 65535)) ? 0 : 11 :
-  kid == 5 ? ((all_dig == 1 && ovf == 0 && num >= 0) || (hex_ok == 3 && vl >= 3 && vl <= 10)) ? 0 : 11 :
-  kid == 6 ? (is_bool_val(h, vl) == 1) ? 0 : 10 :
-  kid == 7 ? (is_bool_val(h, vl) == 1) ? 0 : 10 :
-  kid == 8 ? (all_id == 1 && vl >= 1 && vl <= 32) ? 0 : 10 :
-  kid == 9 ? (is_control_val(h, vl) == 1) ? 0 : 10 :
-  kid == 10 ? (((all_dig == 1 && ovf == 0 && num >= 0 && num <= 65535) || (all_id == 1 && vl >= 1 && vl <= 32)) ? 0 : 10) :
-  kid == 11 ? (is_hwstats_val(h, vl) == 1) ? 0 : 10 :
-  kid == 12 ? (all_dig == 1 && ovf == 0 && num >= 1 && num <= 65535) ? 0 : 11 :
-  7;
+  let s4_eq = (b == 61) ? 1 : 0 in
+  let s4_bit = (s4_eq == 1 || ws == 1) ? lookup_key_bit(kh, kl) : 0 in
+  let s4_dup = (s4_bit > 0 && ((mask / s4_bit) % 2) == 1) ? 1 : 0 in
+  let s4_err = (s4_eq == 1 || ws == 1) ? ((s4_bit == 0) ? 7 : ((s4_dup == 1) ? 8 : 0)) : ((a == 1) ? 0 : 6) in
+  let s4_st = (s4_eq == 1) ? 6 : ((ws == 1) ? 5 : 4) in
+  let s4_pbit = ((s4_eq == 1 || ws == 1) && s4_err == 0) ? s4_bit : pbit in
+  let s4_kh = (s4_eq == 0 && ws == 0) ? hstep(kh, b) : kh in
+  let s4_kl = (s4_eq == 0 && ws == 0) ? (kl + 1) : kl in
 
-fn reset_val_state(s:ints) -> ints =
-  wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 2054, 0), 2055, 0), 2058, 1), 2059, 0), 2060, 0), 2061, 0), 2062, 0), 2065, 1), 2066, 0), 2068, 0);
+  let s5_err = (ws == 1 || b == 61) ? 0 : 6 in
+  let s5_st = (b == 61) ? 6 : 5 in
 
-fn val_add_byte(s:ints, b:int) -> ints =
-  let h = rd(s, 2054) in
-  let vl = rd(s, 2055) in
-  let ad = rd(s, 2058) in
-  let num = rd(s, 2059) in
-  let hx = rd(s, 2060) in
-  let hc = rd(s, 2061) in
-  let ai = rd(s, 2065) in
-  let ov = rd(s, 2066) in
-  let cc = rd(s, 2068) in
-  let isd = is_dig(b) in
-  let nh = hstep(h, b) in
-  let nvl = vl + 1 in
-  let nad = (ad == 1 && isd == 1) ? 1 : 0 in
-  let nov = (ov == 1 || (isd == 1 && ad == 1 && (num > 214748364 || (num == 214748364 && (b - 48) > 7)))) ? 1 : 0 in
-  let nnum = (nad == 1 && nov == 0) ? (num * 10 + (b - 48)) : num in
-  let nhx = (vl == 0 && b == 48) ? 1 :
-            (vl == 1 && hx == 1 && (b == 120 || b == 88)) ? 2 :
-            ((hx == 2 || hx == 3) && is_hex(b) == 1) ? 3 : 0 in
-  let nhc = (hc == 1 || b == 58) ? 1 : 0 in
-  let ncc = b == 58 ? cc + 1 : cc in
-  let nai = (ai == 1 && is_ident(b) == 1) ? 1 : 0 in
-  let s1 = wr(wr(wr(wr(wr(s, 2054, nh), 2055, nvl), 2058, nad), 2059, nnum), 2060, nhx) in
-  wr(wr(wr(wr(s1, 2061, nhc), 2065, nai), 2066, nov), 2068, ncc);
+  let s6_st = (ws == 1) ? 6 : 7 in
+  let s6_vh = (ws == 0) ? hstep(0, b) : 0 in
+  let s6_vl = (ws == 0) ? 1 : 0 in
+  let s6_fl = (ws == 0) ? (((d == 1) ? 0 : 1) * 16 + ((hc == 1) ? 0 : 1) * 32) : 0 in
 
-fn finish_val(s:ints) -> ints =
-  let kid = rd(s, 2057) in
-  let ec = check_val(kid, rd(s, 2054), rd(s, 2055), rd(s, 2058), rd(s, 2059), rd(s, 2060), rd(s, 2066), rd(s, 2065), rd(s, 2061), rd(s, 2068), rd(s, 2062)) in
-  let s1 = ec != 0 ? set_err(s, ec) : s in
-  let s2 = flush_pending(s1) in
-  wr(s2, 2050, 0);
+  let d_bad = (fl / 16) % 2 in
+  let h_bad = (fl / 32) % 2 in
+  let v_fl = ((d_bad == 0 && d == 1) ? 0 : 1) * 16 + ((h_bad == 0 && hc == 1) ? 0 : 1) * 32 in
 
-fn finish_key_eq(s:ints) -> ints =
-  let kid = key_id_from_hash(rd(s, 2054), rd(s, 2055)) in
-  let pb = key_bit(kid) in
-  let s1 = kid == 0 ? set_err(s, 7) : s in
-  let s2 = wr(wr(s1, 2057, kid), 2072, pb) in
-  let s3 = reset_val_state(s2) in
-  wr(s3, 2050, 6);
+  let s7_wsp = (ws == 1) ? 1 : wsp in
+  let s7_bw = (ws == 0 && wsp == 1) ? 1 : bw in
+  let s7_vh = (ws == 0) ? hstep(vh, b) : vh in
+  let s7_vl = (ws == 0) ? (vl + 1) : vl in
+  let s7_fl = (ws == 0) ? v_fl : fl in
 
-fn step_eol(s:ints, mode:int) -> ints =
-  mode == 0 ? s :
-  mode == 1 ? wr(s, 2050, 0) :
-  mode == 2 ? set_err(s, 5) :
-  mode == 3 ? wr(s, 2050, 0) :
-  mode == 4 ? set_err(s, 9) :
-  mode == 5 ? set_err(s, 9) :
-  mode == 6 ? set_err(s, 9) :
-  mode == 7 ? finish_val(s) :
-  mode == 8 ? finish_val(s) :
-  s;
+  let r_err = (st == 0) ? s0_err : ((st == 2) ? s2_err : ((st == 3) ? s3_err : ((st == 4) ? s4_err : ((st == 5) ? s5_err : 0)))) in
+  let r_st = (st == 0) ? s0_st : ((st == 1) ? 1 : ((st == 2) ? s2_st : ((st == 3) ? 3 : ((st == 4) ? s4_st : ((st == 5) ? s5_st : ((st == 6) ? s6_st : 7)))))) in
+  let r_csec = (st == 2) ? s2_csec : csec in
+  let r_seen = (st == 2) ? s2_seen : seen in
+  let r_wsp = (st == 7) ? s7_wsp : 0 in
+  let r_bw = (st == 7) ? s7_bw : 0 in
+  let r_pbit = (st == 4) ? s4_pbit : pbit in
+  let r_kh = (st == 0) ? s0_kh : ((st == 2) ? s2_kh : ((st == 4) ? s4_kh : kh)) in
+  let r_kl = (st == 0) ? s0_kl : ((st == 2) ? s2_kl : ((st == 4) ? s4_kl : kl)) in
+  let r_vh = (st == 6) ? s6_vh : ((st == 7) ? s7_vh : 0) in
+  let r_vl = (st == 6) ? s6_vl : ((st == 7) ? s7_vl : 0) in
+  let r_fl = (st == 6) ? s6_fl : ((st == 7) ? s7_fl : 0) in
 
-fn step_normal(s:ints, b:int) -> ints =
-  let mode = rd(s, 2050) in
-  is_ctl(b) == 1 ? set_err(s, 1) :
-  b == 13 ? wr(wr(s, 2069, mode), 2050, 9) :
-  b == 10 ? step_eol(s, mode) :
-  mode == 0 ? (
-    is_ws(b) == 1 ? s :
-    (b == 35 || b == 59) ? wr(s, 2050, 1) :
-    b == 91 ? wr(wr(wr(s, 2054, 0), 2055, 0), 2050, 2) :
-    rd(s, 2067) == 0 ? set_err(s, 6) :
-    b == 61 ? set_err(s, 9) :
-    is_ident(b) == 1 ? wr(wr(wr(s, 2054, hstep(0, b)), 2055, 1), 2050, 4) :
-    set_err(s, 7)
-  ) :
-  mode == 1 ? s :
-  mode == 2 ? (
-    b == 93 ? (
-      let ok = is_cont_sec(rd(s, 2054), rd(s, 2055)) in
-      let seen = rd(s, 2052) in
-      let s1 = ok == 0 ? set_err(s, 4) : seen == 1 ? set_err(s, 3) : s in
-      wr(wr(wr(s1, 2052, ok == 1 ? 1 : seen), 2067, ok == 1 ? 1 : rd(s, 2067)), 2050, 3)
-    ) :
-    is_ident(b) == 1 ? wr(wr(s, 2054, hstep(rd(s, 2054), b)), 2055, rd(s, 2055) + 1) :
-    set_err(s, 4)
-  ) :
-  mode == 3 ? (is_ws(b) == 1 ? s : set_err(s, 5)) :
-  mode == 4 ? (
-    b == 61 ? finish_key_eq(s) :
-    is_ws(b) == 1 ? wr(s, 2050, 5) :
-    is_ident(b) == 1 ? wr(wr(s, 2054, hstep(rd(s, 2054), b)), 2055, rd(s, 2055) + 1) :
-    set_err(s, 7)
-  ) :
-  mode == 5 ? (
-    is_ws(b) == 1 ? s :
-    b == 61 ? finish_key_eq(s) :
-    set_err(s, 10)
-  ) :
-  mode == 6 ? (
-    is_ws(b) == 1 ? s :
-    wr(val_add_byte(s, b), 2050, 7)
-  ) :
-  mode == 7 ? (
-    is_ws(b) == 1 ? wr(s, 2050, 8) :
-    val_add_byte(s, b)
-  ) :
-  mode == 8 ? (
-    is_ws(b) == 1 ? s :
-    wr(wr(s, 2062, 1), 2050, 7)
-  ) :
-  s;
+  let do_skip = (active == 0 && is_eof == 0) ? 1 : 0 in
+  let n_err = (do_skip == 1) ? err : ((n_err0 != 0) ? n_err0 : ((is_cr == 1) ? 0 : ((is_lf == 1) ? e_fin : r_err))) in
+  let n_st = (do_skip == 1) ? st : ((is_cr == 1) ? st : ((is_lf == 1) ? 0 : r_st)) in
+  let n_csec = (do_skip == 1 || is_cr == 1 || is_lf == 1) ? csec : r_csec in
+  let n_seen = (do_skip == 1 || is_cr == 1 || is_lf == 1) ? seen : r_seen in
+  let n_cr = (do_skip == 1) ? cr : ((is_cr == 1) ? 1 : 0) in
+  let n_wsp = (do_skip == 1 || is_cr == 1 || is_lf == 1) ? 0 : r_wsp in
+  let n_bw = (do_skip == 1 || is_cr == 1 || is_lf == 1) ? 0 : r_bw in
+  let n_kc = (do_skip == 1 || is_cr == 1) ? kc : ((is_lf == 1) ? fin_kc : kc) in
+  let n_mask = (do_skip == 1 || is_cr == 1) ? mask : ((is_lf == 1) ? fin_mask : mask) in
+  let n_pbit = (do_skip == 1 || is_cr == 1) ? pbit : ((is_lf == 1) ? 0 : r_pbit) in
+  let n_kh = (do_skip == 1 || is_cr == 1) ? kh : ((is_lf == 1) ? 0 : r_kh) in
+  let n_kl = (do_skip == 1 || is_cr == 1) ? kl : ((is_lf == 1) ? 0 : r_kl) in
+  let n_vh = (do_skip == 1 || is_cr == 1) ? vh : ((is_lf == 1) ? 0 : r_vh) in
+  let n_vl = (do_skip == 1 || is_cr == 1) ? vl : ((is_lf == 1) ? 0 : r_vl) in
+  let n_fl = (do_skip == 1 || is_cr == 1) ? fl : ((is_lf == 1) ? 0 : r_fl) in
 
-fn step_byte(s:ints, i:int, lim:int) -> ints =
-  (i >= lim || rd(s, 2051) != 0) ? s :
-  let b = rdi(s, i) in
-  let mode = rd(s, 2050) in
-  mode == 9 ? (
-    b == 10 ? step_eol(wr(s, 2050, rd(s, 2069)), rd(s, 2069)) :
-    set_err(s, 2)
-  ) :
-  step_normal(s, b);
+  let w0 = wr(s, 2048, pack_fsm(n_err, n_st, n_csec, n_seen, n_cr, n_wsp, n_bw, n_kc)) in
+  let w1 = wr(w0, 2049, n_mask) in
+  let w2 = wr(w1, 2050, n_kh) in
+  let w3 = wr(w2, 2051, n_vh) in
+  let w4 = wr(w3, 2052, pack_meta(n_kl, n_vl, n_fl)) in
+  wr(w4, 2056, n_pbit);
 
-fn finalize_parse(s:ints) -> ints =
-  let e = rd(s, 2051) in
-  let m = rd(s, 2050) in
-  let s1 = (e == 0 && m == 9) ? set_err(s, 2) : (e == 0 ? step_eol(s, m) : s) in
-  let e2 = rd(s1, 2051) in
-  (e2 == 0 && rd(s1, 2052) == 0) ? set_err(s1, 12) : s1;
+fn validate(s:ints) -> ints =
+  let len = rd(s, 2055) in
+  let i0 = wr(wr(wr(wr(wr(wr(s, 2048, 0), 2049, 0), 2050, 0), 2051, 0), 2052, 0), 2056, 0) in
+  let i1 = (len <= 0 || len > 256) ? wr(i0, 2054, 1) : (
+    let done = iterate(step_byte, 128, i0, len) in
+    let p = rd(done, 2048) in
+    wr(done, 2054, p / 65536)
+  ) in
+  i1;
 
-fn init_parse(s:ints, n:int) -> ints =
-  let s1 = wr(wr(wr(wr(wr(s, 2048, 0), 2049, n), 2050, 0), 2051, 0), 2052, 0) in
-  let s2 = wr(wr(wr(wr(wr(s1, 2053, 0), 2054, 0), 2055, 0), 2056, 0), 2057, 0) in
-  wr(wr(wr(wr(s2, 2067, 0), 2069, 0), 2072, 0), 2058, 1);
+fn load_t0(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 116), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 117), 1050, 101), 1051, 10) in
+  wr(a6, 2055, 28);
+fn load_t1(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 97) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 99), 1045, 116), 1046, 95), 1047, 99) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 111), 1049, 110), 1050, 116), 1051, 105) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 110), 1053, 117), 1054, 101), 1055, 10) in
+  wr(a7, 2055, 32);
+fn load_t2(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 103) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 97), 1045, 99), 1046, 116), 1047, 10) in
+  wr(a5, 2055, 24);
+fn load_t3(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 111), 1046, 107), 1047, 10) in
+  wr(a5, 2055, 24);
+fn load_t4(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 114), 1046, 101), 1047, 99) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 108), 1049, 97), 1050, 115), 1051, 115) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 105), 1053, 102), 1054, 121), 1055, 10) in
+  wr(a7, 2055, 32);
+fn load_t5(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 100), 1046, 114), 1047, 111) in
+  let a6 = wr(wr(a5, 1048, 112), 1049, 10) in
+  wr(a6, 2055, 26);
+fn load_t6(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 112), 1046, 105), 1047, 112) in
+  let a6 = wr(wr(a5, 1048, 101), 1049, 10) in
+  wr(a6, 2055, 26);
+fn load_t7(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 116), 1046, 114), 1047, 97) in
+  let a6 = wr(wr(a5, 1048, 112), 1049, 10) in
+  wr(a6, 2055, 26);
+fn load_t8(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 99), 1046, 111), 1047, 110) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 116), 1049, 105), 1050, 110), 1051, 117) in
+  let a7 = wr(wr(a6, 1052, 101), 1053, 10) in
+  wr(a7, 2055, 30);
+fn load_t9(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 115), 1046, 104), 1047, 111) in
+  let a6 = wr(wr(a5, 1048, 116), 1049, 10) in
+  wr(a6, 2055, 26);
+fn load_t10(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 112), 1046, 97), 1047, 115) in
+  let a6 = wr(wr(a5, 1048, 115), 1049, 10) in
+  wr(a6, 2055, 26);
+fn load_t11(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(wr(wr(a4, 1044, 50), 1045, 51), 1046, 10) in
+  wr(a5, 2055, 23);
+fn load_t12(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 67), 1039, 111) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 116), 1042, 114), 1043, 111) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 108), 1045, 61), 1046, 99), 1047, 111) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 116), 1050, 105), 1051, 110) in
+  let a7 = wr(wr(wr(a6, 1052, 117), 1053, 101), 1054, 10) in
+  wr(a7, 2055, 31);
+fn load_t13(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 66), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 53) in
+  let a5 = wr(a4, 1044, 10) in
+  wr(a5, 2055, 21);
+fn load_t14(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 82), 1039, 101) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 102), 1041, 67), 1042, 111), 1043, 117) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 110), 1045, 116), 1046, 61), 1047, 55) in
+  let a6 = wr(a5, 1048, 10) in
+  wr(a6, 2055, 25);
+fn load_t15(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 83), 1039, 107) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 112), 1042, 72), 1043, 87) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 121), 1046, 101), 1047, 115) in
+  let a6 = wr(a5, 1048, 10) in
+  wr(a6, 2055, 25);
+fn load_t16(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 83), 1039, 107) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 112), 1042, 83), 1043, 87) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 102), 1046, 97), 1047, 108) in
+  let a6 = wr(wr(wr(a5, 1048, 115), 1049, 101), 1050, 10) in
+  wr(a6, 2055, 27);
+fn load_t17(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 70), 1039, 108) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 97), 1041, 103), 1042, 115), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 48), 1045, 120), 1046, 54), 1047, 102) in
+  let a6 = wr(a5, 1048, 10) in
+  wr(a6, 2055, 25);
+fn load_t18(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 80), 1039, 114) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 111), 1042, 114), 1043, 105) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 116), 1045, 121), 1046, 61), 1047, 52) in
+  let a6 = wr(wr(wr(a5, 1048, 48), 1049, 48), 1050, 10) in
+  wr(a6, 2055, 27);
+fn load_t19(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 67), 1039, 111) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 111), 1041, 107), 1042, 105), 1043, 101) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 48), 1046, 120), 1047, 49) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 51), 1049, 53), 1050, 55), 1051, 57) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 98), 1053, 100), 1054, 102), 1055, 10) in
+  wr(a7, 2055, 32);
+fn load_t20(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 80), 1039, 97) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 114), 1041, 101), 1042, 110), 1043, 116) in
+  let a5 = wr(wr(wr(a4, 1044, 61), 1045, 49), 1046, 10) in
+  wr(a5, 2055, 23);
+fn load_t21(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 35), 1025, 32), 1026, 99), 1027, 111) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 109), 1029, 109), 1030, 101), 1031, 110) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 116), 1033, 32), 1034, 108), 1035, 105) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 110), 1037, 101), 1038, 10), 1039, 59) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 32), 1041, 115), 1042, 101), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 100), 1047, 32) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 99), 1049, 111), 1050, 109), 1051, 109) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 101), 1053, 110), 1054, 116), 1055, 10) in
+  let a8 = wr(wr(wr(wr(a7, 1056, 91), 1057, 67), 1058, 111), 1059, 110) in
+  let a9 = wr(wr(wr(wr(a8, 1060, 116), 1061, 105), 1062, 110), 1063, 117) in
+  let a10 = wr(wr(wr(wr(a9, 1064, 101), 1065, 65), 1066, 99), 1067, 116) in
+  let a11 = wr(wr(wr(wr(a10, 1068, 93), 1069, 10), 1070, 75), 1071, 105) in
+  let a12 = wr(wr(wr(wr(a11, 1072, 110), 1073, 100), 1074, 61), 1075, 99) in
+  let a13 = wr(wr(wr(wr(a12, 1076, 111), 1077, 110), 1078, 116), 1079, 105) in
+  let a14 = wr(wr(wr(wr(a13, 1080, 110), 1081, 117), 1082, 101), 1083, 10) in
+  let a15 = wr(wr(wr(wr(a14, 1084, 73), 1085, 110), 1086, 100), 1087, 101) in
+  let a16 = wr(wr(wr(wr(a15, 1088, 120), 1089, 61), 1090, 55), 1091, 10) in
+  wr(a16, 2055, 68);
+fn load_t22(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 13), 1038, 10), 1039, 75) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 110), 1042, 100), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 99), 1045, 111), 1046, 110), 1047, 116) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 105), 1049, 110), 1050, 117), 1051, 101) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 13), 1053, 10), 1054, 80), 1055, 114) in
+  let a8 = wr(wr(wr(wr(a7, 1056, 105), 1057, 111), 1058, 114), 1059, 105) in
+  let a9 = wr(wr(wr(wr(a8, 1060, 116), 1061, 121), 1062, 61), 1063, 53) in
+  let a10 = wr(wr(a9, 1064, 13), 1065, 10) in
+  wr(a10, 2055, 42);
+fn load_t23(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 32), 1039, 32) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 75), 1041, 105), 1042, 110), 1043, 100) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 32), 1045, 61), 1046, 32), 1047, 99) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 111), 1049, 110), 1050, 116), 1051, 105) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 110), 1053, 117), 1054, 101), 1055, 32) in
+  let a8 = wr(wr(wr(wr(a7, 1056, 32), 1057, 10), 1058, 32), 1059, 32) in
+  let a9 = wr(wr(wr(wr(a8, 1060, 83), 1061, 107), 1062, 105), 1063, 112) in
+  let a10 = wr(wr(wr(wr(a9, 1064, 72), 1065, 87), 1066, 32), 1067, 61) in
+  let a11 = wr(wr(wr(wr(a10, 1068, 32), 1069, 111), 1070, 110), 1071, 32) in
+  let a12 = wr(a11, 1072, 10) in
+  wr(a12, 2055, 49);
+fn load_t24(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 83), 1039, 107) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 112), 1042, 83), 1043, 87) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 48), 1046, 10), 1047, 70) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 108), 1049, 97), 1050, 103), 1051, 115) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 61), 1053, 48), 1054, 10), 1055, 66) in
+  let a8 = wr(wr(wr(wr(a7, 1056, 105), 1057, 110), 1058, 100), 1059, 61) in
+  let a9 = wr(wr(a8, 1060, 48), 1061, 10) in
+  wr(a9, 2055, 38);
+fn load_t25(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 116), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 117), 1050, 101), 1051, 10) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 65), 1053, 99), 1054, 116), 1055, 105) in
+  let a8 = wr(wr(wr(wr(a7, 1056, 111), 1057, 110), 1058, 61), 1059, 111) in
+  let a9 = wr(wr(wr(wr(a8, 1060, 107), 1061, 10), 1062, 67), 1063, 111) in
+  let a10 = wr(wr(wr(wr(a9, 1064, 110), 1065, 116), 1066, 114), 1067, 111) in
+  let a11 = wr(wr(wr(wr(a10, 1068, 108), 1069, 61), 1070, 112), 1071, 105) in
+  let a12 = wr(wr(wr(wr(a11, 1072, 112), 1073, 101), 1074, 10), 1075, 73) in
+  let a13 = wr(wr(wr(wr(a12, 1076, 110), 1077, 100), 1078, 101), 1079, 120) in
+  let a14 = wr(wr(wr(wr(a13, 1080, 61), 1081, 56), 1082, 56), 1083, 10) in
+  wr(a14, 2055, 60);
+fn load_t26(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 116), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 117), 1050, 101), 1051, 1) in
+  let a7 = wr(a6, 1052, 10) in
+  wr(a7, 2055, 29);
+fn load_t27(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 116), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 117), 1050, 101), 1051, 127) in
+  let a7 = wr(a6, 1052, 10) in
+  wr(a7, 2055, 29);
+fn load_t28(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 116), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 117), 1050, 101), 1051, 128) in
+  let a7 = wr(a6, 1052, 10) in
+  wr(a7, 2055, 29);
+fn load_t29(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 13), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 99) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 111), 1045, 110), 1046, 116), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 117), 1050, 101), 1051, 10) in
+  wr(a6, 2055, 28);
+fn load_t30(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 49), 1045, 13), 1046, 66), 1047, 105) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 110), 1049, 100), 1050, 61), 1051, 50) in
+  let a7 = wr(a6, 1052, 10) in
+  wr(a7, 2055, 29);
+fn load_t31(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 10), 1037, 75), 1038, 105), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 61), 1042, 99), 1043, 111) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 110), 1045, 116), 1046, 105), 1047, 110) in
+  let a6 = wr(wr(wr(a5, 1048, 117), 1049, 101), 1050, 10) in
+  wr(a6, 2055, 27);
+fn load_t32(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 120), 1038, 10), 1039, 75) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 110), 1042, 100), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 99), 1045, 111), 1046, 110), 1047, 116) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 105), 1049, 110), 1050, 117), 1051, 101) in
+  let a7 = wr(a6, 1052, 10) in
+  wr(a7, 2055, 29);
+fn load_t33(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 32), 1037, 88), 1038, 93), 1039, 10) in
+  wr(a3, 2055, 16);
+fn load_t34(s:ints) -> ints =
+  let a0 = wr(wr(wr(s, 1024, 91), 1025, 93), 1026, 10) in
+  wr(a0, 2055, 3);
+fn load_t35(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 77), 1026, 97), 1027, 116) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 99), 1029, 104), 1030, 97), 1031, 108) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 108), 1033, 93), 1034, 10), 1035, 75) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 105), 1037, 110), 1038, 100), 1039, 61) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 99), 1041, 111), 1042, 110), 1043, 116) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 105), 1045, 110), 1046, 117), 1047, 101) in
+  let a6 = wr(a5, 1048, 10) in
+  wr(a6, 2055, 25);
+fn load_t36(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 85), 1026, 110), 1027, 107) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 110), 1029, 111), 1030, 119), 1031, 110) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 93), 1033, 10), 1034, 73), 1035, 110) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 100), 1037, 101), 1038, 120), 1039, 61) in
+  let a4 = wr(wr(a3, 1040, 49), 1041, 10) in
+  wr(a4, 2055, 18);
+fn load_t37(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 49), 1045, 10), 1046, 91), 1047, 67) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 111), 1049, 110), 1050, 116), 1051, 105) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 110), 1053, 117), 1054, 101), 1055, 65) in
+  let a8 = wr(wr(wr(wr(a7, 1056, 99), 1057, 116), 1058, 93), 1059, 10) in
+  wr(a8, 2055, 36);
+fn load_t38(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 75), 1025, 105), 1026, 110), 1027, 100) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 61), 1029, 99), 1030, 111), 1031, 110) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 116), 1033, 105), 1034, 110), 1035, 117) in
+  let a3 = wr(wr(a2, 1036, 101), 1037, 10) in
+  wr(a3, 2055, 14);
+fn load_t39(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 73), 1025, 110), 1026, 100), 1027, 101) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 120), 1029, 61), 1030, 49), 1031, 10) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 91), 1033, 67), 1034, 111), 1035, 110) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 116), 1037, 105), 1038, 110), 1039, 117) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 101), 1041, 65), 1042, 99), 1043, 116) in
+  let a5 = wr(wr(a4, 1044, 93), 1045, 10) in
+  wr(a5, 2055, 22);
+fn load_t40(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 10) in
+  wr(a4, 2055, 20);
+fn load_t41(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 36), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(wr(a4, 1044, 49), 1045, 10) in
+  wr(a5, 2055, 22);
+fn load_t42(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 70), 1039, 111) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 111), 1041, 66), 1042, 97), 1043, 114) in
+  let a5 = wr(wr(wr(a4, 1044, 61), 1045, 49), 1046, 10) in
+  wr(a5, 2055, 23);
+fn load_t43(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 67), 1039, 108) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 97), 1041, 115), 1042, 115), 1043, 73) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 100), 1045, 61), 1046, 49), 1047, 10) in
+  wr(a5, 2055, 24);
+fn load_t44(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 90), 1039, 111) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 101), 1042, 61), 1043, 49) in
+  let a5 = wr(a4, 1044, 10) in
+  wr(a5, 2055, 21);
+fn load_t45(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 49), 1045, 10), 1046, 73), 1047, 110) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 100), 1049, 101), 1050, 120), 1051, 61) in
+  let a7 = wr(wr(a6, 1052, 50), 1053, 10) in
+  wr(a7, 2055, 30);
+fn load_t46(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 83), 1039, 107) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 112), 1042, 72), 1043, 87) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 121), 1046, 101), 1047, 115) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 10), 1049, 83), 1050, 107), 1051, 105) in
+  let a7 = wr(wr(wr(wr(a6, 1052, 112), 1053, 72), 1054, 87), 1055, 61) in
+  let a8 = wr(wr(wr(a7, 1056, 110), 1057, 111), 1058, 10) in
+  wr(a8, 2055, 35);
+fn load_t47(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(a4, 1044, 10) in
+  wr(a5, 2055, 21);
+fn load_t48(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 75), 1039, 105) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 110), 1041, 100), 1042, 61), 1043, 98) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 97), 1045, 100), 1046, 107), 1047, 105) in
+  let a6 = wr(wr(wr(a5, 1048, 110), 1049, 100), 1050, 10) in
+  wr(a6, 2055, 27);
+fn load_t49(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 65), 1039, 99) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 116), 1041, 105), 1042, 111), 1043, 110) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 98), 1046, 97), 1047, 100) in
+  let a6 = wr(wr(wr(wr(a5, 1048, 97), 1049, 99), 1050, 116), 1051, 10) in
+  wr(a6, 2055, 28);
+fn load_t50(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 83), 1039, 107) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 105), 1041, 112), 1042, 72), 1043, 87) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 61), 1045, 109), 1046, 97), 1047, 121) in
+  let a6 = wr(wr(wr(a5, 1048, 98), 1049, 101), 1050, 10) in
+  wr(a6, 2055, 27);
+fn load_t51(s:ints) -> ints =
+  let a0 = wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110) in
+  let a1 = wr(wr(wr(wr(a0, 1028, 116), 1029, 105), 1030, 110), 1031, 117) in
+  let a2 = wr(wr(wr(wr(a1, 1032, 101), 1033, 65), 1034, 99), 1035, 116) in
+  let a3 = wr(wr(wr(wr(a2, 1036, 93), 1037, 10), 1038, 73), 1039, 110) in
+  let a4 = wr(wr(wr(wr(a3, 1040, 100), 1041, 101), 1042, 120), 1043, 61) in
+  let a5 = wr(wr(wr(wr(a4, 1044, 97), 1045, 98), 1046, 99), 1047, 10) in
+  wr(a5, 2055, 24);
 
-fn parse_buf(s:ints, n:int) -> ints =
-  finalize_parse(iterate(step_byte, 240, init_parse(s, n), n));
+fn load_test(s:ints, t:int) -> ints =
+  ((t <= 25) ? ((t <= 12) ? ((t <= 6) ? ((t <= 3) ? ((t <= 1) ? ((t <= 0) ? load_t0(s) : load_t1(s)) : ((t <= 2) ? load_t2(s) : load_t3(s))) : ((t <= 5) ? ((t <= 4) ? load_t4(s) : load_t5(s)) : load_t6(s))) : ((t <= 9) ? ((t <= 8) ? ((t <= 7) ? load_t7(s) : load_t8(s)) : load_t9(s)) : ((t <= 11) ? ((t <= 10) ? load_t10(s) : load_t11(s)) : load_t12(s)))) : ((t <= 19) ? ((t <= 16) ? ((t <= 14) ? ((t <= 13) ? load_t13(s) : load_t14(s)) : ((t <= 15) ? load_t15(s) : load_t16(s))) : ((t <= 18) ? ((t <= 17) ? load_t17(s) : load_t18(s)) : load_t19(s))) : ((t <= 22) ? ((t <= 21) ? ((t <= 20) ? load_t20(s) : load_t21(s)) : load_t22(s)) : ((t <= 24) ? ((t <= 23) ? load_t23(s) : load_t24(s)) : load_t25(s))))) : ((t <= 38) ? ((t <= 32) ? ((t <= 29) ? ((t <= 27) ? ((t <= 26) ? load_t26(s) : load_t27(s)) : ((t <= 28) ? load_t28(s) : load_t29(s))) : ((t <= 31) ? ((t <= 30) ? load_t30(s) : load_t31(s)) : load_t32(s))) : ((t <= 35) ? ((t <= 34) ? ((t <= 33) ? load_t33(s) : load_t34(s)) : load_t35(s)) : ((t <= 37) ? ((t <= 36) ? load_t36(s) : load_t37(s)) : load_t38(s)))) : ((t <= 45) ? ((t <= 42) ? ((t <= 40) ? ((t <= 39) ? load_t39(s) : load_t40(s)) : ((t <= 41) ? load_t41(s) : load_t42(s))) : ((t <= 44) ? ((t <= 43) ? load_t43(s) : load_t44(s)) : load_t45(s))) : ((t <= 48) ? ((t <= 47) ? ((t <= 46) ? load_t46(s) : load_t47(s)) : load_t48(s)) : ((t <= 50) ? ((t <= 49) ? load_t49(s) : load_t50(s)) : load_t51(s))))));
 
-fn record_tc(s:ints, idx:int, exp:int) -> ints =
-  let got = rd(s, 2051) in
-  let p = rd(s, 2070) in
-  let e = rd(s, 2071) in
-  let np = (got == exp) ? (p + 1) : p in
-  let ne = (got == exp) ? e : (idx * 1000 + got * 100 + exp) in
-  wr(wr(wr(s, 16 + idx, got), 2070, np), 2071, ne);
+fn exp_code(t:int) -> int =
+  ((t <= 25) ? ((t <= 12) ? ((t <= 6) ? ((t <= 3) ? ((t <= 1) ? ((t <= 0) ? 0 : 0) : ((t <= 2) ? 0 : 0)) : ((t <= 5) ? ((t <= 4) ? 0 : 0) : 0)) : ((t <= 9) ? ((t <= 8) ? ((t <= 7) ? 0 : 0) : 0) : ((t <= 11) ? ((t <= 10) ? 0 : 0) : 0))) : ((t <= 19) ? ((t <= 16) ? ((t <= 14) ? ((t <= 13) ? 0 : 0) : ((t <= 15) ? 0 : 0)) : ((t <= 18) ? ((t <= 17) ? 0 : 0) : 0)) : ((t <= 22) ? ((t <= 21) ? ((t <= 20) ? 0 : 0) : 0) : ((t <= 24) ? ((t <= 23) ? 0 : 0) : 0)))) : ((t <= 38) ? ((t <= 32) ? ((t <= 29) ? ((t <= 27) ? ((t <= 26) ? 2 : 2) : ((t <= 28) ? 2 : 2)) : ((t <= 31) ? ((t <= 30) ? 2 : 3) : 3)) : ((t <= 35) ? ((t <= 34) ? ((t <= 33) ? 3 : 3) : 4) : ((t <= 37) ? ((t <= 36) ? 4 : 5) : 6))) : ((t <= 45) ? ((t <= 42) ? ((t <= 40) ? ((t <= 39) ? 6 : 6) : ((t <= 41) ? 6 : 7)) : ((t <= 44) ? ((t <= 43) ? 7 : 7) : 8)) : ((t <= 48) ? ((t <= 47) ? ((t <= 46) ? 8 : 9) : 10) : ((t <= 50) ? ((t <= 49) ? 10 : 10) : 10)))));
 
-fn run_0(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 14), 0, 0);
-fn run_1(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 80), 1039, 97), 1040, 114), 1041, 101), 1042, 110), 1043, 116), 1044, 61), 1045, 114), 1046, 111), 1047, 111), 1048, 116), 1049, 10), 26), 1, 0);
-fn run_2(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 80), 1039, 97), 1040, 114), 1041, 101), 1042, 110), 1043, 116), 1044, 61), 1045, 49), 1046, 58), 1047, 48), 1048, 10), 25), 2, 0);
-fn run_3(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 80), 1039, 97), 1040, 114), 1041, 101), 1042, 110), 1043, 116), 1044, 61), 1045, 105), 1046, 110), 1047, 103), 1048, 114), 1049, 101), 1050, 115), 1051, 115), 1052, 10), 29), 3, 0);
-fn run_4(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 49), 1045, 10), 22), 4, 0);
-fn run_5(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 52), 1045, 50), 1046, 10), 23), 5, 0);
-fn run_6(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 65), 1039, 99), 1040, 116), 1041, 105), 1042, 111), 1043, 110), 1044, 61), 1045, 99), 1046, 111), 1047, 110), 1048, 116), 1049, 105), 1050, 110), 1051, 117), 1052, 101), 1053, 10), 30), 6, 0);
-fn run_7(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 65), 1039, 99), 1040, 116), 1041, 105), 1042, 111), 1043, 110), 1044, 61), 1045, 111), 1046, 107), 1047, 10), 24), 7, 0);
-fn run_8(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 65), 1039, 99), 1040, 116), 1041, 105), 1042, 111), 1043, 110), 1044, 61), 1045, 112), 1046, 97), 1047, 115), 1048, 115), 1049, 10), 26), 8, 0);
-fn run_9(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 65), 1039, 99), 1040, 116), 1041, 105), 1042, 111), 1043, 110), 1044, 61), 1045, 100), 1046, 114), 1047, 111), 1048, 112), 1049, 10), 26), 9, 0);
-fn run_10(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 65), 1039, 99), 1040, 116), 1041, 105), 1042, 111), 1043, 110), 1044, 61), 1045, 112), 1046, 105), 1047, 112), 1048, 101), 1049, 10), 26), 10, 0);
-fn run_11(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 65), 1039, 99), 1040, 116), 1041, 105), 1042, 111), 1043, 110), 1044, 61), 1045, 114), 1046, 101), 1047, 99), 1048, 108), 1049, 97), 1050, 115), 1051, 115), 1052, 105), 1053, 102), 1054, 121), 1055, 10), 32), 11, 0);
-fn run_12(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 66), 1039, 105), 1040, 110), 1041, 100), 1042, 61), 1043, 48), 1044, 10), 21), 12, 0);
-fn run_13(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 66), 1039, 105), 1040, 110), 1041, 100), 1042, 61), 1043, 49), 1044, 10), 21), 13, 0);
-fn run_14(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 66), 1039, 105), 1040, 110), 1041, 100), 1042, 61), 1043, 121), 1044, 101), 1045, 115), 1046, 10), 23), 14, 0);
-fn run_15(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 70), 1039, 108), 1040, 97), 1041, 103), 1042, 115), 1043, 61), 1044, 48), 1045, 10), 22), 15, 0);
-fn run_16(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 70), 1039, 108), 1040, 97), 1041, 103), 1042, 115), 1043, 61), 1044, 48), 1045, 120), 1046, 49), 1047, 48), 1048, 10), 25), 16, 0);
-fn run_17(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 83), 1039, 107), 1040, 105), 1041, 112), 1042, 72), 1043, 87), 1044, 61), 1045, 116), 1046, 114), 1047, 117), 1048, 101), 1049, 10), 26), 17, 0);
-fn run_18(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 83), 1039, 107), 1040, 105), 1041, 112), 1042, 83), 1043, 87), 1044, 61), 1045, 102), 1046, 97), 1047, 108), 1048, 115), 1049, 101), 1050, 10), 27), 18, 0);
-fn run_19(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 67), 1039, 111), 1040, 111), 1041, 107), 1042, 105), 1043, 101), 1044, 61), 1045, 100), 1046, 101), 1047, 97), 1048, 100), 1049, 98), 1050, 101), 1051, 101), 1052, 102), 1053, 10), 30), 19, 0);
-fn run_20(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 67), 1039, 111), 1040, 110), 1041, 116), 1042, 114), 1043, 111), 1044, 108), 1045, 61), 1046, 99), 1047, 111), 1048, 110), 1049, 116), 1050, 105), 1051, 110), 1052, 117), 1053, 101), 1054, 10), 31), 20, 0);
-fn run_21(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 67), 1039, 111), 1040, 110), 1041, 116), 1042, 114), 1043, 111), 1044, 108), 1045, 61), 1046, 112), 1047, 105), 1048, 112), 1049, 101), 1050, 10), 27), 21, 0);
-fn run_22(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 48), 1049, 10), 26), 22, 0);
-fn run_23(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 49), 1049, 48), 1050, 10), 27), 23, 0);
-fn run_24(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 54), 1049, 53), 1050, 53), 1051, 51), 1052, 53), 1053, 10), 30), 24, 0);
-fn run_25(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 99), 1049, 104), 1050, 97), 1051, 105), 1052, 110), 1053, 95), 1054, 49), 1055, 10), 32), 25, 0);
-fn run_26(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 101), 1049, 103), 1050, 114), 1051, 101), 1052, 115), 1053, 115), 1054, 45), 1055, 113), 1056, 10), 33), 26, 0);
-fn run_27(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 109), 1049, 97), 1050, 105), 1051, 110), 1052, 10), 29), 27, 0);
-fn run_28(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 72), 1039, 119), 1040, 83), 1041, 116), 1042, 97), 1043, 116), 1044, 115), 1045, 61), 1046, 105), 1047, 109), 1048, 109), 1049, 101), 1050, 100), 1051, 105), 1052, 97), 1053, 116), 1054, 101), 1055, 10), 32), 28, 0);
-fn run_29(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 72), 1039, 119), 1040, 83), 1041, 116), 1042, 97), 1043, 116), 1044, 115), 1045, 61), 1046, 100), 1047, 101), 1048, 108), 1049, 97), 1050, 121), 1051, 101), 1052, 100), 1053, 10), 30), 29, 0);
-fn run_30(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 72), 1039, 119), 1040, 83), 1041, 116), 1042, 97), 1043, 116), 1044, 115), 1045, 61), 1046, 100), 1047, 105), 1048, 115), 1049, 97), 1050, 98), 1051, 108), 1052, 101), 1053, 100), 1054, 10), 31), 30, 0);
-fn run_31(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 79), 1039, 114), 1040, 100), 1041, 101), 1042, 114), 1043, 61), 1044, 49), 1045, 10), 22), 31, 0);
-fn run_32(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 35), 1025, 32), 1026, 108), 1027, 101), 1028, 97), 1029, 100), 1030, 105), 1031, 110), 1032, 103), 1033, 32), 1034, 99), 1035, 111), 1036, 109), 1037, 109), 1038, 101), 1039, 110), 1040, 116), 1041, 10), 1042, 59), 1043, 32), 1044, 115), 1045, 101), 1046, 99), 1047, 111), 1048, 110), 1049, 100), 1050, 10), 1051, 91), 1052, 67), 1053, 111), 1054, 110), 1055, 116), 1056, 105), 1057, 110), 1058, 117), 1059, 101), 1060, 65), 1061, 99), 1062, 116), 1063, 93), 1064, 10), 1065, 65), 1066, 99), 1067, 116), 1068, 105), 1069, 111), 1070, 110), 1071, 61), 1072, 99), 1073, 111), 1074, 110), 1075, 116), 1076, 105), 1077, 110), 1078, 117), 1079, 101), 1080, 10), 57), 32, 0);
-fn run_33(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 13), 1038, 10), 1039, 73), 1040, 110), 1041, 100), 1042, 101), 1043, 120), 1044, 61), 1045, 53), 1046, 13), 1047, 10), 1048, 78), 1049, 101), 1050, 120), 1051, 116), 1052, 67), 1053, 104), 1054, 97), 1055, 105), 1056, 110), 1057, 61), 1058, 49), 1059, 13), 1060, 10), 37), 33, 0);
-fn run_34(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 32), 1025, 32), 1026, 91), 1027, 67), 1028, 111), 1029, 110), 1030, 116), 1031, 105), 1032, 110), 1033, 117), 1034, 101), 1035, 65), 1036, 99), 1037, 116), 1038, 93), 1039, 32), 1040, 32), 1041, 10), 1042, 32), 1043, 32), 1044, 73), 1045, 110), 1046, 100), 1047, 101), 1048, 120), 1049, 32), 1050, 61), 1051, 32), 1052, 55), 1053, 32), 1054, 32), 1055, 10), 1056, 32), 1057, 32), 1058, 78), 1059, 101), 1060, 120), 1061, 116), 1062, 67), 1063, 104), 1064, 97), 1065, 105), 1066, 110), 1067, 32), 1068, 61), 1069, 32), 1070, 99), 1071, 104), 1072, 50), 1073, 32), 1074, 32), 1075, 10), 52), 34, 0);
-fn run_35(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 80), 1039, 97), 1040, 114), 1041, 101), 1042, 110), 1043, 116), 1044, 61), 1045, 114), 1046, 111), 1047, 111), 1048, 116), 1049, 10), 1050, 73), 1051, 110), 1052, 100), 1053, 101), 1054, 120), 1055, 61), 1056, 49), 1057, 10), 1058, 65), 1059, 99), 1060, 116), 1061, 105), 1062, 111), 1063, 110), 1064, 61), 1065, 99), 1066, 111), 1067, 110), 1068, 116), 1069, 105), 1070, 110), 1071, 117), 1072, 101), 1073, 10), 1074, 78), 1075, 101), 1076, 120), 1077, 116), 1078, 67), 1079, 104), 1080, 97), 1081, 105), 1082, 110), 1083, 61), 1084, 51), 61), 35, 0);
-fn run_36(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 80), 1039, 97), 1040, 114), 1041, 101), 1042, 110), 1043, 116), 1044, 61), 1045, 49), 1046, 58), 1047, 48), 1048, 10), 1049, 73), 1050, 110), 1051, 100), 1052, 101), 1053, 120), 1054, 61), 1055, 49), 1056, 48), 1057, 10), 1058, 65), 1059, 99), 1060, 116), 1061, 105), 1062, 111), 1063, 110), 1064, 61), 1065, 99), 1066, 111), 1067, 110), 1068, 116), 1069, 105), 1070, 110), 1071, 117), 1072, 101), 1073, 10), 1074, 66), 1075, 105), 1076, 110), 1077, 100), 1078, 61), 1079, 48), 1080, 10), 1081, 70), 1082, 108), 1083, 97), 1084, 103), 1085, 115), 1086, 61), 1087, 48), 1088, 120), 1089, 49), 1090, 10), 1091, 83), 1092, 107), 1093, 105), 1094, 112), 1095, 72), 1096, 87), 1097, 61), 1098, 110), 1099, 111), 1100, 10), 1101, 83), 1102, 107), 1103, 105), 1104, 112), 1105, 83), 1106, 87), 1107, 61), 1108, 121), 1109, 101), 1110, 115), 1111, 10), 1112, 67), 1113, 111), 1114, 111), 1115, 107), 1116, 105), 1117, 101), 1118, 61), 1119, 99), 1120, 49), 1121, 10), 1122, 67), 1123, 111), 1124, 110), 1125, 116), 1126, 114), 1127, 111), 1128, 108), 1129, 61), 1130, 99), 1131, 111), 1132, 110), 1133, 116), 1134, 105), 1135, 110), 1136, 117), 1137, 101), 1138, 10), 1139, 78), 1140, 101), 1141, 120), 1142, 116), 1143, 67), 1144, 104), 1145, 97), 1146, 105), 1147, 110), 1148, 61), 1149, 50), 1150, 10), 1151, 72), 1152, 119), 1153, 83), 1154, 116), 1155, 97), 1156, 116), 1157, 115), 1158, 61), 1159, 100), 1160, 101), 1161, 108), 1162, 97), 1163, 121), 1164, 101), 1165, 100), 1166, 10), 1167, 79), 1168, 114), 1169, 100), 1170, 101), 1171, 114), 1172, 61), 1173, 50), 1174, 10), 151), 36, 0);
-fn run_37(s:ints) -> ints = record_tc(parse_buf(s, 0), 37, 12);
-fn run_38(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 35), 1025, 32), 1026, 99), 1027, 111), 1028, 109), 1029, 109), 1030, 101), 1031, 110), 1032, 116), 1033, 32), 1034, 111), 1035, 110), 1036, 108), 1037, 121), 1038, 10), 15), 38, 12);
-fn run_39(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 49), 1045, 1), 1046, 10), 23), 39, 1);
-fn run_40(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 49), 1045, 13), 1046, 78), 1047, 101), 1048, 120), 1049, 116), 1050, 67), 1051, 104), 1052, 97), 1053, 105), 1054, 110), 1055, 61), 1056, 49), 1057, 10), 34), 40, 2);
-fn run_41(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 49), 1045, 13), 22), 41, 2);
-fn run_42(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 49), 1045, 10), 1046, 91), 1047, 67), 1048, 111), 1049, 110), 1050, 116), 1051, 105), 1052, 110), 1053, 117), 1054, 101), 1055, 65), 1056, 99), 1057, 116), 1058, 93), 1059, 10), 36), 42, 3);
-fn run_43(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 79), 1026, 116), 1027, 104), 1028, 101), 1029, 114), 1030, 93), 1031, 10), 1032, 73), 1033, 110), 1034, 100), 1035, 101), 1036, 120), 1037, 61), 1038, 49), 1039, 10), 16), 43, 4);
-fn run_44(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 10), 1037, 73), 1038, 110), 1039, 100), 1040, 101), 1041, 120), 1042, 61), 1043, 49), 1044, 10), 21), 44, 5);
-fn run_45(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 32), 1038, 101), 1039, 120), 1040, 116), 1041, 114), 1042, 97), 1043, 10), 1044, 73), 1045, 110), 1046, 100), 1047, 101), 1048, 120), 1049, 61), 1050, 49), 1051, 10), 28), 45, 5);
-fn run_46(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 73), 1025, 110), 1026, 100), 1027, 101), 1028, 120), 1029, 61), 1030, 49), 1031, 10), 8), 46, 6);
-fn run_47(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 78), 1025, 101), 1026, 120), 1027, 116), 1028, 67), 1029, 104), 1030, 97), 1031, 105), 1032, 110), 1033, 61), 1034, 49), 1035, 10), 1036, 91), 1037, 67), 1038, 111), 1039, 110), 1040, 116), 1041, 105), 1042, 110), 1043, 117), 1044, 101), 1045, 65), 1046, 99), 1047, 116), 1048, 93), 1049, 10), 26), 47, 6);
-fn run_48(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 85), 1039, 110), 1040, 107), 1041, 110), 1042, 111), 1043, 119), 1044, 110), 1045, 75), 1046, 101), 1047, 121), 1048, 61), 1049, 49), 1050, 10), 27), 48, 7);
-fn run_49(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 61), 1044, 49), 1045, 10), 1046, 73), 1047, 110), 1048, 100), 1049, 101), 1050, 120), 1051, 61), 1052, 50), 1053, 10), 30), 49, 8);
-fn run_50(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 49), 1049, 10), 1050, 78), 1051, 101), 1052, 120), 1053, 116), 1054, 67), 1055, 104), 1056, 97), 1057, 105), 1058, 110), 1059, 61), 1060, 50), 1061, 10), 38), 50, 8);
-fn run_51(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 61), 1039, 49), 1040, 10), 17), 51, 9);
-fn run_52(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 73), 1039, 110), 1040, 100), 1041, 101), 1042, 120), 1043, 10), 20), 52, 9);
-fn run_53(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 10), 25), 53, 9);
-fn run_54(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 78), 1039, 101), 1040, 120), 1041, 116), 1042, 67), 1043, 104), 1044, 97), 1045, 105), 1046, 110), 1047, 61), 1048, 97), 1049, 32), 1050, 98), 1051, 10), 28), 54, 10);
-fn run_55(s:ints) -> ints = record_tc(parse_buf(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 1024, 91), 1025, 67), 1026, 111), 1027, 110), 1028, 116), 1029, 105), 1030, 110), 1031, 117), 1032, 101), 1033, 65), 1034, 99), 1035, 116), 1036, 93), 1037, 10), 1038, 79), 1039, 114), 1040, 100), 1041, 101), 1042, 114), 1043, 61), 1044, 48), 1045, 10), 22), 55, 11);
+fn run_test(s:ints, t:int, total:int) -> ints =
+  let s1 = load_test(s, t) in
+  let s2 = validate(s1) in
+  let actual = rd(s2, 2054) in
+  let exp = exp_code(t) in
+  let pc = rd(s2, 1) in
+  let npc = (actual == exp) ? (pc + 1) : pc in
+  let s3 = wr(s2, 16 + t, actual) in
+  wr(s3, 1, npc);
 
-fn group_0(s:ints) -> ints = run_7(run_6(run_5(run_4(run_3(run_2(run_1(run_0(s))))))));
-fn group_1(s:ints) -> ints = run_15(run_14(run_13(run_12(run_11(run_10(run_9(run_8(s))))))));
-fn group_2(s:ints) -> ints = run_23(run_22(run_21(run_20(run_19(run_18(run_17(run_16(s))))))));
-fn group_3(s:ints) -> ints = run_31(run_30(run_29(run_28(run_27(run_26(run_25(run_24(s))))))));
-fn group_4(s:ints) -> ints = run_39(run_38(run_37(run_36(run_35(run_34(run_33(run_32(s))))))));
-fn group_5(s:ints) -> ints = run_47(run_46(run_45(run_44(run_43(run_42(run_41(run_40(s))))))));
-fn group_6(s:ints) -> ints = run_55(run_54(run_53(run_52(run_51(run_50(run_49(run_48(s))))))));
-
-fn finish(s:ints) -> ints = let p = rd(s, 2070) in let e = rd(s, 2071) in let ok = (p == 56 && e == 0) ? 1 : 0 in wr(wr(wr(wr(wr(s, 0, 1129270868), 1, p), 2, 56), 3, ok), 4, e);
-fn main(s:ints) -> ints = finish(group_6(group_5(group_4(group_3(group_2(group_1(group_0(wr(wr(s, 2070, 0), 2071, 0)))))))));
+fn main(s:ints) -> ints =
+  let s0 = wr(wr(wr(wr(wr(s, 0, 1129270868), 1, 0), 2, 52), 3, 0), 4, 0) in
+  let s1 = iterate(run_test, 52, s0, 52) in
+  let passed = rd(s1, 1) in
+  let ok = (passed == 52) ? 1 : 0 in
+  let err = (passed == 52) ? 0 : 1 in
+  wr(wr(s1, 3, ok), 4, err);
