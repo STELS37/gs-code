@@ -141,7 +141,8 @@
       "source": "tools/gs-canon/gs_ci_catalog.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "tools/gs-canon/gs_ci_catalog.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -162,18 +163,15 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\" --selftest"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i \"$CAS\" --selftest"
       ],
-      "status": "active",
-      "exec_required": false
+      "status": "active"
     },
     {
       "id": "gs-activate-selftest",
       "source": "tools/gs-canon/gs_local_activate.gs",
       "tool": "sh",
-      "inputs": [
-        "scripts/gs-symbol-store.py"
-      ],
+      "inputs": [],
       "depends_on": [],
       "expected": {
         "exit_code": 0
@@ -844,7 +842,6 @@
       "tool": "sh",
       "inputs": [
         "std/verify_io_net_gate.gs",
-        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -876,7 +873,6 @@
       "tool": "sh",
       "inputs": [
         "std/verify_http_kv_gate.gs",
-        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -908,7 +904,6 @@
       "tool": "sh",
       "inputs": [
         "std/verify_dns_tls_gate.gs",
-        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -1472,16 +1467,25 @@
     },
     {
       "id": "test-multiarch-target-emit-caps",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_multiarch_router_gates.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_multiarch_router_gates.gs",
+        "ci/platform-capabilities.json",
+        "bootstrap/stages/SHA256SUMS",
+        "bootstrap/stages/native-record-instruction-atlas.s32",
+        "bootstrap/gs-seed.x86_64.elf",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=7 f=0 (both on live de3 and clean git archive origin/main)"
       },
       "real_failures": [
         "test-multiarch-target-emit-caps_regression"
@@ -1491,11 +1495,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--emit-caps",
-        "--selftest-multiarch-exec-slice"
+        "bash",
+        "-c",
+        "set -euo pipefail; V=$(mktemp /tmp/verify_multiarch_router_gates.XXXXXX.elf); trap 'rm -f \"$V\"' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_multiarch_router_gates.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
@@ -1887,6 +1889,39 @@
         "python3",
         "-c",
         "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13x_'); elf=os.path.join(td.name,'t13x.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs',elf,'--regions','1','--scalars','0','--geo','128,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=128; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); w=struct.unpack_from(f'<{n}i',r.stdout,0); assert w[0]==1 and w[1]==w[2] and w[2]>=40 and w[3]==0 and w[4]==1 and w[5]==1412510568 and w[6]==1,w[:8]; print(f'TLS13_CORE_P25AW_EXT_GATE=PASS {w[1]}/{w[2]} magic=0x{w[5]:08x}'); td.cleanup()"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-target-router-pure-gs",
+      "category": "target-router",
+      "source": "tools/gs-canon/gs_target_router.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_target_router.gs",
+        "gs.projects.jsonl",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "target_cap_router_regression",
+        "target_cap_fail_open_audio_hw",
+        "project_passport_cap_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout",
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_target_router.elf && { [ -x \"$BIN\" ] && [ ! tools/gs-canon/gs_target_router.gs -nt \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null && env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux network >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap wasm32-mvp audio_hw >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux audio_hw >/dev/null && env -i PATH=\"\" \"$BIN\" check-projects gs.projects.jsonl >/dev/null"
       ],
       "status": "active"
     }

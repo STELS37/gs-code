@@ -679,11 +679,9 @@
     {
       "id": "test-std-src-tier2-wave3",
       "category": "std-and-services",
-      "source": "scripts/gs-symbol-store.py",
+      "source": "scripts/gs",
       "tool": "sh",
-      "inputs": [
-        "scripts/gs-symbol-store.py"
-      ],
+      "inputs": [],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
@@ -1875,7 +1873,6 @@
       "tool": "sh",
       "inputs": [
         "std/verify_dns_tls_gate.gs",
-        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -2204,10 +2201,9 @@
     {
       "id": "verify-frame-session-pool",
       "category": "runtime",
-      "source": "scripts/verify-e2e-triad.py",
+      "source": "std/session_loop.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py",
         "std/session_loop.gs",
         "std/manifest.tsv",
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
@@ -2674,10 +2670,9 @@
     },
     {
       "id": "test-symstore-repo-health",
-      "source": "scripts/gs-symbol-store.py",
+      "source": "tools/gs-symbol-store/gs_symstore_dag.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-symbol-store.py",
         "tools/gs-symbol-store/gs_symstore_dag.gs"
       ],
       "depends_on": [],
@@ -2705,10 +2700,9 @@
     {
       "id": "test-gs-evolve-all7",
       "category": "runtime",
-      "source": "scripts/verify-e2e-triad.py",
+      "source": "tools/gs-canon/gs_local_activate.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py",
         "scripts/gs",
         "tools/gs-canon/gs_local_activate.gs",
         "gs.projects.jsonl",
@@ -3037,7 +3031,6 @@
       "tool": "sh",
       "inputs": [
         "std/verify_io_net_gate.gs",
-        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -3068,7 +3061,6 @@
       "tool": "sh",
       "inputs": [
         "std/verify_http_kv_gate.gs",
-        "scripts/verify-e2e-triad.py",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
@@ -3342,6 +3334,39 @@
         "python3",
         "-c",
         "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13x_'); elf=os.path.join(td.name,'t13x.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs',elf,'--regions','1','--scalars','0','--geo','128,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=128; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); w=struct.unpack_from(f'<{n}i',r.stdout,0); assert w[0]==1 and w[1]==w[2] and w[2]>=40 and w[3]==0 and w[4]==1 and w[5]==1412510568 and w[6]==1,w[:8]; print(f'TLS13_CORE_P25AW_EXT_GATE=PASS {w[1]}/{w[2]} magic=0x{w[5]:08x}'); td.cleanup()"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-target-router-pure-gs",
+      "category": "target-router",
+      "source": "tools/gs-canon/gs_target_router.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_target_router.gs",
+        "gs.projects.jsonl",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "target_cap_router_regression",
+        "target_cap_fail_open_audio_hw",
+        "project_passport_cap_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout",
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_target_router.elf && { [ -x \"$BIN\" ] && [ ! tools/gs-canon/gs_target_router.gs -nt \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null && env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux network >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap wasm32-mvp audio_hw >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux audio_hw >/dev/null && env -i PATH=\"\" \"$BIN\" check-projects gs.projects.jsonl >/dev/null"
       ],
       "status": "active"
     }
