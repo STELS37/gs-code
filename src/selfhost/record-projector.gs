@@ -377,6 +377,11 @@ op==129 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s
 op==130 && n==1 ? tf_node(tf_p0(s,386),a) :
 op==131 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,387),c),b),a) :
 op==132 && n==1 ? tf_node(tf_p0(s,388),a) :
+op==133 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,389),c),b),a) :
+op==134 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,390),c),b),a) :
+op==135 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,391),c),b),a) :
+op==136 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,392),c),b),a) :
+op==137 && n==2 ? tf_node(tf_node(tf_p0(s,393),b),a) :
    (op==42 && ty==3 && ((tf_n(g,id,3)>=0-1 && tf_n(g,id,3)<=4) || arena_get(g,4)==-1) ? (let __lv1071_0=tf_n(g,id,3) in
    b>0 && c>0 && tf_f(g,arena_get(s,3),3)==3 ? (__lv1071_0==0-1 ? tf_node(tf_node(tf_job(s,8,0,0,0,0),c),b) : tf_n(g,id,12)==1 && __lv1071_0>=1 && __lv1071_0<=4 ? iterate(tf_concat_elem,__lv1071_0,s,g,id) : s) : s) :
    op==47 && ty==3 ? s :
@@ -471,7 +476,7 @@ ensures ints_len(result)==ints_len(s)
   __lv1076_4<1 || __lv1076_4>=arena_get(s,3) || tf_f(g,__lv1076_4,3)!=tf_n(g,id,1) || tf_qt(g,__lv1076_4,0)!=tf_n(g,id,1) || tf_qt(g,__lv1076_4,1)!=1 || tf_n(g,tf_n(g,id,6),1)!=1 || tf_n(g,tf_n(g,id,7),1)!=tf_n(g,id,1) || arity<2 || arity>8 || tf_f(g,__lv1076_4,2)!=arity || tf_np(g,__lv1076_4)<1 || tf_np(g,__lv1076_4)>24 ?
     ints_set(s,5,0) : iterate(tp_mark_arg,arity,s,g,id,lo)) :
   (let a__97053=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8) in
-  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=132) ||
+  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=137) ||
   arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || ((k==59||k==70||k==74||k==87||k==92||k==104||k==113||k==120||k==121||k==129) && (tf_n(g,id,9)<lo || tf_n(g,id,9)>=id)) || ((k==70||k==87||k==104) && (tf_n(g,id,10)<lo || tf_n(g,id,10)>=id)) ?
     ints_set(s,5,0) :
   (k==67 ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),914048+(id-lo),1) : iterate(tp_mark_set,k==70||k==87||k==104?5:(k==59||k==74||k==92||k==113||k==120||k==121||k==129?4:(arity<3?arity:3)),s,g,id,lo)));
@@ -590,6 +595,11 @@ k==129 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+arena_get(s,912
 k==130 ? tf_t0(tf_t1(s,32,a),386) :
 k==131 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),387) :
 k==132 ? tf_t0(tf_t1(s,32,a),388) :
+k==133 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),389) :
+k==134 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),390) :
+k==135 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),391) :
+k==136 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),392) :
+k==137 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),393) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
   k==3 ? (let __lv1079_0=tf_find_fn(s,g,tf_n(g,id,4)),__lv1079_1=tf_n(g,id,5),
