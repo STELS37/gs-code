@@ -144,3 +144,4 @@ std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	
 std/utf8	std/unicode_text.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives	tier0
 std/base64	std/codec_base.gs	encoding	1	-	RFC 4648 Base64 codec	tier0
 std/gmc_oracle	std/gmc_oracle.gs	verify	1	-	Consolidated GMC oracle module	tier2
+std/sha256_fast_stream	std/sha256_fast_stream.gs	crypto	1	-	Reusable zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers	tier1
