@@ -79,6 +79,10 @@ gmc_eq6(p, 45, 45, 104, 101, 108, 112) == 1 ? 90 :                              
 (gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 45 && gmc_ub(p, 2) == 118 && gmc_ub(p, 3) == 101 &&
 gmc_ub(p, 4) == 114 && gmc_ub(p, 5) == 115 && gmc_ub(p, 6) == 105 && gmc_ub(p, 7) == 111 &&
 gmc_ub(p, 8) == 110 && gmc_ub(p, 9) == 0) ? 91 :                                        // "--version"
+gmc_eq4(p, 115, 112, 101, 99) == 1 ? 11 :                                                // "spec"
+(gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 110 && gmc_ub(p, 3) == 116 &&
+gmc_ub(p, 4) == 101 && gmc_ub(p, 5) == 120 && gmc_ub(p, 6) == 116 && gmc_ub(p, 7) == 0) ? 12 : // "context"
+gmc_eq4(p, 104, 111, 108, 101) == 1 ? 13 :                                               // "hole"
 0;
 fn gmc_emit_jsonrpc_pfx(st:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 106, 115) in
@@ -186,6 +190,26 @@ let s31 = gmc_o4(s30, 34, 58, 34, 48) in
 let s32 = gmc_o4(s31, 46, 49, 46, 48) in
 let s33 = gmc_o4(s32, 34, 125, 125, 125) in gmc_oc(s33, 10);
 fn gmc_emit_nl(st:int) -> int = gmc_oc(st, 10);
+fn gmc_emit_tools_oracle_a(st:int) -> int =
+let t1 = gmc_o4(st, 125, 44, 123, 34) in
+let t2 = gmc_o4(t1, 110, 97, 109, 101) in
+let t3 = gmc_o4(t2, 34, 58, 34, 103) in
+let t4 = gmc_o4(t3, 115, 95, 115, 112) in
+let t5 = gmc_o4(t4, 101, 99, 34, 125) in
+let t6 = gmc_o4(t5, 44, 123, 34, 110) in
+let t7 = gmc_o4(t6, 97, 109, 101, 34) in
+let t8 = gmc_o4(t7, 58, 34, 103, 115) in
+t8;
+fn gmc_emit_tools_oracle_b(st:int) -> int =
+let t9 = gmc_o4(st, 95, 99, 111, 110) in
+let t10 = gmc_o4(t9, 116, 101, 120, 116) in
+let t11 = gmc_o4(t10, 34, 125, 44, 123) in
+let t12 = gmc_o4(t11, 34, 110, 97, 109) in
+let t13 = gmc_o4(t12, 101, 34, 58, 34) in
+let t14 = gmc_o4(t13, 103, 115, 95, 104) in
+let t15 = gmc_o4(t14, 111, 108, 101, 34) in
+let t16 = gmc_o3(t15, 125, 93, 125) in
+t16;
 fn gmc_emit_tools_list(st:int) -> int =
 let s0 = gmc_emit_res_pfx(st) in
 let s10 = gmc_o4(s0, 123, 34, 116, 111) in
@@ -246,8 +270,9 @@ let s154 = gmc_o4(s153, 34, 110, 97, 109) in
 let s155 = gmc_o4(s154, 101, 34, 58, 34) in
 let s156 = gmc_o4(s155, 103, 115, 95, 116) in
 let s157 = gmc_o4(s156, 101, 115, 116, 34) in
-let s1 = gmc_o3(s157, 125, 93, 125) in
-gmc_o2(s1, 125, 10);
+let s1 = gmc_emit_tools_oracle_a(s157) in
+let s2 = gmc_emit_tools_oracle_b(s1) in
+gmc_o2(s2, 125, 10);
 
 fn gmc_emit_resources_list(st:int) -> int =
 let s0 = gmc_emit_res_pfx(st) in

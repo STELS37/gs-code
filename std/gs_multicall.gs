@@ -1,5 +1,5 @@
 // std/gs_multicall.gs — Contour 3 multicall CLI + `gs mcp` JSON-RPC 2.0 server.
-// Compose: cat std/gmc_core.gs std/gmc_mcp.gs std/gs_multicall.gs
+// Compose: cat std/gmc_core.gs std/gmc_oracle.gs std/gmc_mcp.gs std/gs_multicall.gs
 fn gmc_emit_cmd_ok(st:int, cmd_ptr:int, slot:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 111, 107) in
 let s2 = gmc_o4(s1, 34, 58, 116, 114) in
@@ -220,5 +220,8 @@ slot == 9 ? gmc_run_mcp(st) :
 (slot == 7 && argc >= 3) ? (let s1 = gmc_cas_lookup(st, cli_argv_ptr(2)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
 (slot == 8 && argc >= 3) ? (let s1 = gmc_put_flag_doctor(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), 0)) :
 (slot == 10 && argc >= 3) ? (let s1 = gmc_put_flag_check(st, 140128) in let s2 = gmc_put_seed_path(s1, 140160) in gmc_exec_driver3(s2, s2 + 140128, s2 + 140160, 0)) :
-slot >= 1 && slot <= 10 ? (let s1 = gmc_emit_cmd_ok(st, cmd_ptr, slot) in gmc_finish(s1, 1, 0)) :
+slot == 11 ? (let s1 = gmo_handle_spec_cli(st) in gmc_finish(s1, 1, 0)) :
+(slot == 12 && argc >= 3) ? (let s1 = gmo_scan_file(st, cli_argv_ptr(2), 0, 0, 0) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
+(slot == 13 && argc >= 4) ? (let s1 = gmo_handle_hole_cli(st, cli_argv_ptr(2), cli_argv_ptr(3)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
+slot >= 1 && slot <= 13 ? (let s1 = gmc_emit_cmd_ok(st, cmd_ptr, slot) in gmc_finish(s1, 1, 0)) :
 let s1 = gmc_emit_unknown(st) in gmc_finish(s1, 2, 211);
