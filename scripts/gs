@@ -181,7 +181,7 @@ exec_evolve() {
 
   _target="${1:-}"
   if [ -z "$_target" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--no-scalar-result]'" >&2
+    echo "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--scalars <n>] [--no-scalar-result] [--exam-selftest] [--region-result] [--geo <spec>]'" >&2
     exit 2
   fi
   shift
@@ -191,7 +191,11 @@ exec_evolve() {
   _cas_dir="$ROOT/.gs-cache/cas"
   _req_id=""
   _prev_gen=0
+  _scalars=12
   _scalar_res=1
+  _exam_selftest=0
+  _region_res=0
+  _geo="8192,0,0"
   while [ $# -gt 0 ]; do
     case "$1" in
       --class) _cls="$2"; shift 2 ;;
@@ -199,7 +203,11 @@ exec_evolve() {
       --cas-dir) _cas_dir="$2"; shift 2 ;;
       --request-id) _req_id="$2"; shift 2 ;;
       --prev-gen) _prev_gen="$2"; shift 2 ;;
+      --scalars) _scalars="$2"; shift 2 ;;
       --no-scalar-result) _scalar_res=0; shift ;;
+      --exam-selftest) _exam_selftest=1; shift ;;
+      --region-result) _region_res=1; _scalar_res=0; shift ;;
+      --geo) _geo="$2"; shift 2 ;;
       *) echo "GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=$1" >&2; exit 2 ;;
     esac
   done
@@ -227,8 +235,18 @@ exec_evolve() {
 
   # 1. Deterministic zero-libc build
   _out_elf="$_ev_tmp/app.elf"
-  if [ "$_scalar_res" = "1" ]; then
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result)" || {
+  if [ "$_region_res" = "1" ]; then
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --no-isolate --regions 1 --scalars 0 --geo "$_geo" --region-result)" || {
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
+      exit 1
+    }
+  elif [ "$_scalar_res" = "1" ]; then
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars "$_scalars" --scalar-result)" || {
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
+      exit 1
+    }
+  elif [ "$_exam_selftest" = "1" ]; then
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --cli)" || {
       echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
       exit 1
     }
@@ -244,12 +262,43 @@ exec_evolve() {
   esac
   chmod +x "$_out_elf"
 
-  # 2. Independent exam (selftest mode=0 for scalar-result apps)
+  # 2. Independent exam (scalar-result / region-result / --selftest)
   _exam_rc=0
-  if [ "$_scalar_res" = "1" ]; then
+  if [ "$_region_res" = "1" ]; then
+    _nw=$(printf '%s' "$_geo" | cut -d, -f1)
+    _reg_in="$_ev_tmp/region.in"
+    _reg_out="$_ev_tmp/region.out"
+    {
+      _v="$_nw"
+      _i=0
+      while [ "$_i" -lt 8 ]; do
+        _b=$((_v & 255))
+        printf "\\$(printf '%03o' "$_b")"
+        _v=$((_v >> 8))
+        _i=$((_i + 1))
+      done
+      dd if=/dev/zero bs=4 count="$_nw" status=none
+    } > "$_reg_in"
+    env -i PATH="" "$_out_elf" < "$_reg_in" > "$_reg_out" || _exam_rc=1
+    if [ "$_exam_rc" != "0" ]; then
+      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_EXEC nw=$_nw in=$(wc -c < "$_reg_in")" >&2
+      exit 1
+    fi
+    set -- $(od -An -t d4 -j $((7936 * 4)) -N 16 "$_reg_out")
+    if [ "${1:-0}" != "1" ] || [ "${2:-0}" != "${3:-1}" ] || [ "${3:-0}" -le 0 ] || [ "${4:-1}" != "0" ]; then
+      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_HEADER ok=${1:-?} pass=${2:-?} total=${3:-?} fail=${4:-?}" >&2
+      exit 1
+    fi
+  elif [ "$_scalar_res" = "1" ]; then
     _selftest_val="$(run_le64_elf "$_out_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || _exam_rc=1
     if [ "$_exam_rc" != "0" ] || [ "$_selftest_val" != "0" ]; then
       echo "GS_EVOLVE=FAIL stage=exam val=${_selftest_val:-err}" >&2
+      exit 1
+    fi
+  elif [ "$_exam_selftest" = "1" ]; then
+    env -i PATH="" "$_out_elf" --selftest >/dev/null || _exam_rc=1
+    if [ "$_exam_rc" != "0" ]; then
+      echo "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC" >&2
       exit 1
     fi
   fi
