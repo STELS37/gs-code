@@ -1326,11 +1326,11 @@
     {
       "id": "test-office-2048-e2e",
       "category": "office-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "integration/e2e-contracts/office_2048_contract.gs",
-        "scripts/verify-e2e-triad.py"
+        "tools/gs-canon/gs_verify_domain_e2e.gs",
+        "integration/e2e-contracts/office_2048_contract.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1349,9 +1349,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-office-2048-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" office-2048"
       ],
       "status": "active"
     },
@@ -1450,11 +1450,11 @@
     {
       "id": "test-greenchat-e2e",
       "category": "greenchat-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "integration/e2e-contracts/greenchat_e2e_contract.gs",
-        "scripts/verify-e2e-triad.py"
+        "tools/gs-canon/gs_verify_domain_e2e.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1473,21 +1473,20 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-greenchat-e2e",
-        "--selftest-slteshka-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" greenchat"
       ],
       "status": "active"
     },
     {
       "id": "test-slteshka-e2e",
       "category": "slteshka-e2e",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "integration/e2e-contracts/slteshka_e2e_contract.gs",
-        "scripts/verify-e2e-triad.py"
+        "tools/gs-canon/gs_verify_domain_e2e.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1506,9 +1505,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-slteshka-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" slteshka"
       ],
       "status": "active"
     },
@@ -1781,10 +1780,10 @@
     {
       "id": "test-slteshka-sec-guard",
       "category": "slteshka",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "scripts/verify-e2e-triad.py",
+        "tools/gs-canon/gs_verify_domain_e2e.gs",
         "integration/slteshka/slteshka_security_engine_v102.gs"
       ],
       "depends_on": [
@@ -1801,10 +1800,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-sec-guard",
-        "--selftest-slteshka-e2e"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" sec-guard"
       ],
       "status": "active"
     },
