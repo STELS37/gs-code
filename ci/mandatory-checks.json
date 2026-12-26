@@ -8186,6 +8186,32 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mlkem1024_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_mlkem1024_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_mlkem1024_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"MLKEM1024_FIPS203=PASS DET_VEC=1 REJ=1 NEG=2/2\""
       ]
+    },
+    {
+      "id": "mldsa87-fips204-gate",
+      "source": "tools/gs-canon/gs_mldsa87_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_mldsa87_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: pure-GS zero-libc FIPS 204 ML-DSA-87 (Level 5: k=8, l=7, eta=2, tau=60, beta=120, gamma1=2^19, gamma2=(q-1)/32, omega=75) native 64-bit Keccak-f[1600] KeyGen+Sign+Verify, exact pk/sk/ctilde vector match, 4/4 fail-closed negatives (bad msg, bad sig, wrong pk, truncated sig), DET=2/2, zero_libc=1"
+      },
+      "real_failures": [
+        "mldsa87_fips204_keygen_sign_verify_or_negative_bounds_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mldsa87_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_mldsa87_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_mldsa87_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"MLDSA87_FIPS204=PASS DET_VEC=1 NEG=4/4\""
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
