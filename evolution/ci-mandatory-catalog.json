@@ -6747,6 +6747,33 @@
         "exit_code": 0,
         "description": "exit 0 (zero-libc pure-GS GSSR0001 LRU-256 priority-lane admission, CAS dispatch & frame-length guard selftest)"
       }
+    },
+    {
+      "id": "gs-fleet-watchdog-core",
+      "category": "ops-watchdog",
+      "source": "tools/gs-fleet-watchdog/fleet_watchdog_core.gs",
+      "tool": "gs-native",
+      "inputs": [
+        "tools/gs-fleet-watchdog/fleet_watchdog_core.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "zero-libc deterministic compile + Frame-ABI v1 empty/short fail-closed (rc=2) + hold/rollback decisions"
+      },
+      "real_failures": [
+        "watchdog_rollback_decision_or_zero_libc_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/fleet_watchdog_core.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; src/generated/gs-native-linux.elf tools/gs-fleet-watchdog/fleet_watchdog_core.gs solve > \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
+      ],
+      "status": "active"
     }
   ]
 }
