@@ -562,7 +562,113 @@ let ep0 = gmc_wr64(av10, 140608, 0) in
 let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect)
+
+// pure-GS zero-libc cas-run route for gs_multicall: cas-run <src> <cas> [expected_rc]
+fn gmc_is_cas_run(p:int) -> int =
+(gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 97 && gmc_ub(p, 2) == 115 &&
+ gmc_ub(p, 3) == 45 && gmc_ub(p, 4) == 114 && gmc_ub(p, 5) == 117 &&
+ gmc_ub(p, 6) == 110 && gmc_ub(p, 7) == 0) ? 1 : 0;
+
+fn gmc_cr_parse_u(p:int) -> int =
+let b0 = gmc_ub(p, 0) in
+(b0 < 48 || b0 > 57) ? 0 :
+let a0 = b0 - 48 in
+let b1 = gmc_ub(p, 1) in
+(b1 < 48 || b1 > 57) ? a0 :
+let a1 = a0 * 10 + (b1 - 48) in
+let b2 = gmc_ub(p, 2) in
+(b2 < 48 || b2 > 57) ? a1 : a1 * 10 + (b2 - 48);
+
+effect(fs_ro)
+fn gmc_cr_mtime_ns(st:int, path_ptr:int, sb_off:int) -> int =
+let rc = sys_stat(path_ptr, st + sb_off) in
+rc != 0 ? (0 - 1) :
+let sec = gmc_rd64(st, sb_off + 88) in
+let nsec = gmc_rd64(st, sb_off + 96) in
+sec * 1000000000 + nsec;
+
+effect(fs_ro)
+fn gmc_cr_is_stale(st:int, src_ptr:int, cas_ptr:int) -> int =
+let sm = gmc_cr_mtime_ns(st, src_ptr, 142080) in
+sm < 0 ? 2 :
+let cm = gmc_cr_mtime_ns(st, cas_ptr, 142336) in
+cm < 0 ? 1 :
+let csz = gmc_rd64(st, 142336 + 48) in
+(csz <= 0 || sm > cm) ? 1 : 0;
+
+effect(wait4)
+fn gmc_cr_wait_rc(st:int, pid:int) -> int =
+let w = gmc_fx_wait4(pid, st + 141056, 0, 0) in
+w != pid ? 127 :
+let status = gmc_rd32(st, 141056) in
+(status & 127) != 0 ? (128 + (status & 127)) : ((status >> 8) & 255);
+
+fn gmc_cr_put_str_cli(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
+let p2 = gmc_wr_b(p1, off + 2, 99) in let p3 = gmc_wr_b(p2, off + 3, 108) in
+let p4 = gmc_wr_b(p3, off + 4, 105) in gmc_wr_b(p4, off + 5, 0);
+
+fn gmc_cr_put_str_reg(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
+let p2 = gmc_wr_b(p1, off + 2, 114) in let p3 = gmc_wr_b(p2, off + 3, 101) in
+let p4 = gmc_wr_b(p3, off + 4, 103) in let p5 = gmc_wr_b(p4, off + 5, 105) in
+let p6 = gmc_wr_b(p5, off + 6, 111) in let p7 = gmc_wr_b(p6, off + 7, 110) in
+let p8 = gmc_wr_b(p7, off + 8, 115) in gmc_wr_b(p8, off + 9, 0);
+
+fn gmc_cr_put_str_sca(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
+let p2 = gmc_wr_b(p1, off + 2, 115) in let p3 = gmc_wr_b(p2, off + 3, 99) in
+let p4 = gmc_wr_b(p3, off + 4, 97) in let p5 = gmc_wr_b(p4, off + 5, 108) in
+let p6 = gmc_wr_b(p5, off + 6, 97) in let p7 = gmc_wr_b(p6, off + 7, 114) in
+let p8 = gmc_wr_b(p7, off + 8, 115) in gmc_wr_b(p8, off + 9, 0);
+
+fn gmc_cr_put_str_zero(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off + 0, 48) in gmc_wr_b(p0, off + 1, 0);
+
+effect(fork, execve, wait4, exit_group, time, fs_ro, fs_rw, mem)
+fn gmc_cr_compile(st:int, src_ptr:int, cas_ptr:int) -> int =
+let s0 = gmc_put_driver_path(st, 140000) in
+let s1 = gmc_put_flag_build(s0, 140128) in
+let s2 = gmc_cr_put_str_cli(s1, 140160) in
+let s3 = gmc_cr_put_str_reg(s2, 140192) in
+let s4 = gmc_cr_put_str_sca(s3, 140224) in
+let s5 = gmc_cr_put_str_zero(s4, 140256) in
+let a0 = gmc_wr64(s5, 140512, st + 140000) in
+let a1 = gmc_wr64(a0, 140520, st + 140128) in
+let a2 = gmc_wr64(a1, 140528, src_ptr) in
+let a3 = gmc_wr64(a2, 140536, cas_ptr) in
+let a4 = gmc_wr64(a3, 140544, st + 140160) in
+let a5 = gmc_wr64(a4, 140552, st + 140192) in
+let a6 = gmc_wr64(a5, 140560, st + 140256) in
+let a7 = gmc_wr64(a6, 140568, st + 140224) in
+let a8 = gmc_wr64(a7, 140576, st + 140256) in
+let a9 = gmc_wr64(a8, 140584, 0) in
+let e0 = gmc_wr64(a9, 140608, 0) in
+let pid = gmc_fx_fork() in
+pid < 0 ? 127 :
+pid == 0 ? (let rc = gmc_fx_execve(e0 + 140000, e0 + 140512, e0 + 140608) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
+gmc_cr_wait_rc(e0, pid);
+
+effect(fork, execve, wait4, exit_group, time, fs_ro, fs_rw, mem)
+fn gmc_cr_run_empty(st:int, cas_ptr:int) -> int =
+let a0 = gmc_wr64(st, 140512, cas_ptr) in
+let a1 = gmc_wr64(a0, 140520, 0) in
+let e0 = gmc_wr64(a1, 140608, 0) in
+let pid = gmc_fx_fork() in
+pid < 0 ? 127 :
+pid == 0 ? (let rc = gmc_fx_execve(cas_ptr, e0 + 140512, e0 + 140608) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
+gmc_cr_wait_rc(e0, pid);
+
+effect(fork, execve, wait4, exit_group, stat, time, fs_ro, fs_rw, mem)
+fn gmc_cas_run_main(st:int, src_ptr:int, cas_ptr:int, exp_rc:int) -> int =
+let stale = gmc_cr_is_stale(st, src_ptr, cas_ptr) in
+stale == 2 ? gmc_fx_exit(3) :
+let crc = stale == 1 ? gmc_cr_compile(st, src_ptr, cas_ptr) : 0 in
+crc != 0 ? gmc_fx_exit(3) :
+let rrc = gmc_cr_run_empty(st, cas_ptr) in
+gmc_fx_exit(rrc == exp_rc ? 0 : 4);
+
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect, stat, fs_ro, fs_rw, mem)
 fn main(argc_dummy:int) -> int =
 let argc = cli_argc() + (argc_dummy & 0) in
 let st = sys_mmap_rw(262144) in
@@ -571,6 +677,8 @@ let cmd_ptr = cli_argv_ptr(1) in
 let slot = gmc_parse_cmd(cmd_ptr) in
 (gmc_is_native_linux(cmd_ptr) == 1 && argc >= 5) ? gmc_nl_main(st, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
 (gmc_is_native_linux(cmd_ptr) == 1 && argc < 5) ? (let s1 = gmc_emit_nl_usage(st) in gmc_finish(s1, 2, 2)) :
+(gmc_is_cas_run(cmd_ptr) == 1 && argc >= 4) ? gmc_cas_run_main(st, cli_argv_ptr(2), cli_argv_ptr(3), argc >= 5 ? gmc_cr_parse_u(cli_argv_ptr(4)) : 0) :
+(gmc_is_cas_run(cmd_ptr) == 1 && argc < 4) ? gmc_fx_exit(2) :
 slot == 90 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
 slot == 91 ? (let s1 = gmc_emit_version(st) in gmc_finish(s1, 1, 0)) :
 slot == 9 ? (let s_fd = (argc >= 4 && gmc_is_gsd_port_flag(cli_argv_ptr(2)) == 1) ? gmc_gsd_connect_loopback(st, gmc_parse_port(cli_argv_ptr(3))) : (0 - 1) in let s_m = gmc_set(st, 50, s_fd >= 0 ? (s_fd + 1) : 0) in gmc_run_mcp(s_m)) :
