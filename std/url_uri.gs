@@ -1,3 +1,16 @@
+// Consolidated pure-GS domain module: std/url_uri.gs
+// Members: std/uri.gs, std/url.gs, std/url_query.gs
+
+// === begin std/uri.gs ===
+// Canonical GS Standard Library: std/uri (ABI v1)
+// RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment).
+import std/hdr_status
+import std/math
+
+fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;
+// === end std/uri.gs ===
+
+// === begin std/url.gs ===
 // Canonical GS Standard Library: std/url (ABI v1)
 // Zero-libc RFC 3986 URL parsing, character classification, default port,
 // and strict CRLF/control/userinfo safety primitives + single-pass DFA engine.
@@ -208,3 +221,16 @@ fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
   let s0 = ints_set(iterate(std_ini_zero_step, 32, s), 24, allow_userinfo) in
   let s1 = iterate(std_url_dfa_step, len, s0, off, len) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_url_finalize(s1, off, len);
+// === end std/url.gs ===
+
+// === begin std/url_query.gs ===
+// std/url_query.gs — strict application/x-www-form-urlencoded query validator (S1-native pure GS)
+// Zero heap, bounded pairs & strict %XX.
+
+import std/url
+import std/hex
+fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
+
+fn urlq_len_ok(n: int) -> int =
+  (n >= 0 && n <= 8192) ? 1 : 0;
+// === end std/url_query.gs ===

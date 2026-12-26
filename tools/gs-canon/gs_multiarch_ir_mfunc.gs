@@ -2,7 +2,7 @@
 // Contour 4 / Mission 4.3: Multi-function pure-GS common IR -> {x86_64, aarch64, wasm32}.
 // 3 sequential IR functions with real calls, local buffer frames, conditional branches,
 // and unified non-libc error propagation (0=OK, 11=E_OOB, 12=E_BAD_MAGIC, 13=E_BAD_TAG).
-// Scenario: framed packet ("GSF1" + "MULTIARCH-IR" + tag) using std/fnv1a.gs constants.
+// Scenario: framed packet ("GSF1" + "MULTIARCH-IR" + tag) using std/hash_noncrypto.gs constants.
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_ir_mfunc.gs <out.elf> --cli
 
 effect(mmap) fn mf_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -31,7 +31,7 @@ fn mf_fill_data(b:int) -> int =
 
 // Common multi-function IR (16B/insn: op, dst, a, b)
 // fn0: validate_magic(data, len) -> rc (uses local[0..3], checks "GSF1", err=12)
-// fn1: hash_payload(data, start, end, exp_tag) -> rc, out=hash (uses local[0], std/fnv1a.gs, err=11/13)
+// fn1: hash_payload(data, start, end, exp_tag) -> rc, out=hash (uses local[0], std/hash_noncrypto.gs, err=11/13)
 // fn2: entry_packet(data, start, end, exp_tag) -> calls fn0, calls fn1, propagates errors
 // Opcodes: 1=FN_MAGIC, 2=FN_HASH, 3=FN_ENTRY
 // Individual instructions encoded in IR buffer:

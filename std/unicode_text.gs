@@ -1,3 +1,56 @@
+// Consolidated pure-GS domain module: std/unicode_text.gs
+// Members: std/char-class.gs, std/unicode-nfc.gs, std/unicode.gs, std/utf16.gs, std/utf8.gs, std/quoted_printable.gs
+
+// === begin std/char-class.gs ===
+// Canonical GS Standard Library: std/char-class (ABI v1)
+// Shared pure-integer ASCII character-class and byte predicates (zero-libc).
+
+fn std_cc_is_ctrl(b:int) -> int =
+  (b < 32 && b != 9) || b == 127 ? 1 : 0;
+
+fn std_cc_is_key_char(b:int) -> int =
+  ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 95 || b == 45) ? 1 : 0;
+
+fn std_cc_is_digit(c:int) -> int =
+  c >= 48 && c <= 57 ? 1 : 0;
+
+fn std_cc_is_hex_lower(c:int) -> int =
+  (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
+
+fn std_cc_is_cont_byte(b:int) -> int =
+  (b >= 128 && b <= 191) ? 1 : 0;
+
+fn std_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
+
+fn std_cc_is_bad_ctrl(b:int) -> int =
+  (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
+// === end std/char-class.gs ===
+
+// === begin std/unicode-nfc.gs ===
+// Canonical GS Standard Library: std/unicode-nfc (ABI v1)
+// Scalar contract facade matching src/selfhost/unicode-nfc.gs (no duplicated engine).
+import std/unicode
+
+fn std_nfc_hangul_sbase() -> int = 44032;
+fn std_nfc_hangul_scount() -> int = 11172;
+
+fn std_nfc_is_hangul_syllable(c:int) -> int =
+  (std_unicode_is_bmp(c) != 0 && c >= std_nfc_hangul_sbase() && c < std_nfc_hangul_sbase() + std_nfc_hangul_scount()) ? 1 : 0;
+// === end std/unicode-nfc.gs ===
+
+// === begin std/unicode.gs ===
+// Canonical GS Standard Library: std/unicode (ABI v1)
+// Scalar contract facade matching src/selfhost/unicode.gs (no duplicated engine).
+import std/utf8
+
+fn std_unicode_max_scalar() -> int = 1114111;
+fn std_unicode_is_ascii(c:int) -> int = (c >= 0 && c < 128) ? 1 : 0;
+
+fn std_unicode_is_bmp(c:int) -> int =
+  (std_utf8_valid_scalar(c) != 0 && c <= 65535) ? 1 : 0;
+// === end std/unicode.gs ===
+
+// === begin std/utf16.gs ===
 // Canonical GS Standard Library: std/utf16 (ABI v1)
 // RFC 2781 UTF-16 surrogate pair codec, validator & byte-stream engine.
 // Zero heap, rejects lone surrogates, truncated pairs & code points > 0x10FFFF.
@@ -115,3 +168,40 @@ fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
   let total_units = byte_len / 2 in
   let s0 = ints_set(ints_set(ints_set(ints_set(s, 2040, 1), 2041, 0), 2042, 0), 2043, 0) in
   iterate(utf16_dec_step, total_units, s0, total_units, be);
+// === end std/utf16.gs ===
+
+// === begin std/utf8.gs ===
+// Canonical GS Standard Library: std/utf8 (ABI v1)
+// Scalar contract facade matching src/selfhost/utf8.gs plus strict RFC 3629
+// sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
+import std/hdr_status
+import std/math
+import std/char-class
+
+fn std_utf8_valid_scalar(c:int) -> int =
+  (c >= 0 && c <= 1114111 && (c < 55296 || c > 57343)) ? 1 : 0;
+
+fn std_utf8_workspace_words(output_items:int) -> int =
+  gs_c_6() + std_max(0, output_items);
+
+fn std_utf8_seq_len(lead:int) -> int =
+  (lead >= 0 && lead <= 127) ? 1 :
+  ((lead >= 194 && lead <= 223) ? 2 :
+  ((lead >= 224 && lead <= 239) ? 3 :
+  ((lead >= 240 && lead <= 244) ? 4 : 0)));
+
+fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
+  (seq_len == 1 && cp >= 0 && cp <= 127) ? 1 :
+  ((seq_len == 2 && cp >= 128 && cp <= 2047) ? 1 :
+  ((seq_len == 3 && cp >= 2048 && cp <= 65535 && (cp < 55296 || cp > 57343)) ? 1 :
+  ((seq_len == 4 && cp >= 65536 && cp <= 1114111) ? 1 : 0)));
+// === end std/utf8.gs ===
+
+// === begin std/quoted_printable.gs ===
+// std/quoted_printable.gs — RFC 2045 Quoted-Printable strict validator contract (S1-native pure GS)
+// Zero heap, strict uppercase =XX hex, soft line break =\r\n / =\n.
+
+
+fn qp_is_upper_hex(c: int) -> int =
+  ((c >= 48 && c <= 57) || (c >= 65 && c <= 70)) ? 1 : 0;
+// === end std/quoted_printable.gs ===

@@ -1,3 +1,7 @@
+// Consolidated pure-GS domain module: std/regex_core.gs
+// Members: std/regex.gs, std/regex_nfa.gs
+
+// === begin std/regex.gs ===
 // Canonical GS Standard Library: std/regex (ABI v1)
 // Non-backtracking Thompson NFA / PikeVM linear-time regex & glob contract
 // primitives (zero ReDoS / exponential blowup) compatible with zero-libc
@@ -111,3 +115,18 @@ fn std_regex_is_phone_char(ch:int) -> int =
 
 fn std_regex_is_uuid_delim(ch:int) -> int =
   ch == 45 ? 1 : 0;
+// === end std/regex.gs ===
+
+// === begin std/regex_nfa.gs ===
+import std/hdr_status
+import std/regex
+// std/regex_nfa.gs — Bounded Backtracking-Free Thompson NFA Matcher Contract (Pure-GS)
+// Guarantees O(pat_len * text_len) linear-time matching with zero ReDoS exposure.
+
+fn rnfa_bounds_ok(pat_len: int, text_len: int) -> int =
+  pat_len >= 0 && pat_len <= 64 &&
+  text_len >= 0 && text_len <= 4096 ? 1 : 0;
+
+fn rnfa_meta_char(c: int) -> int =
+  c == 46 || c == 42 || c == 43 || c == 63 ? 1 : 0; // . * + ?
+// === end std/regex_nfa.gs ===

@@ -204,7 +204,7 @@
       "32_regex_state_budget",
       "37_json_query_depth"
     ],
-    "failure_root_cause": "std/char-class missing from std/manifest.tsv -> E_IMPORT_UNKNOWN in std/utf8.gs:5:1 (6 tasks) and std/regex.gs:7:1 (1 task)",
+    "failure_root_cause": "std/char-class missing from std/manifest.tsv -> E_IMPORT_UNKNOWN in std/unicode_text.gs:5:1 (6 tasks) and std/regex_core.gs:7:1 (1 task)",
     "repo_metrics": {
       "dedup_raw": {
         "dup_count": 877,
@@ -474,7 +474,7 @@
         "109_gzip_hdr_parse_guard",
         "115_protobuf_varint_hdr_guard"
       ],
-      "root_cause": "After thin-shim consolidation, std/grpc_frame_hdr.gs dropped grpc_hdr_len()=5, std/gzip_hdr_parse.gs dropped gzip_hdr_min_len()=10, and std/codec_bin_wire.gs imported std/zigzag.gs which still used legacy #/use/brace syntax causing E_S1_PARSE (209/212 before fix).",
+      "root_cause": "After thin-shim consolidation, std/grpc_frame_hdr.gs dropped grpc_hdr_len()=5, std/gzip_hdr_parse.gs dropped gzip_hdr_min_len()=10, and std/codec_bin_wire.gs imported std/codec_varint.gs which still used legacy #/use/brace syntax causing E_S1_PARSE (209/212 before fix).",
       "arena148_native": "148/148",
       "arena212_native": "212/212",
       "validate_arena_v1": "30/30",

@@ -75,9 +75,9 @@
     "graphics": {
       "description": "Graphics surfaces, raster buffers, and typed draw command streams.",
       "backing_refs": [
-        "std/png.gs",
-        "std/png-decode.gs",
-        "std/raster-image.gs"
+        "std/png_raster.gs",
+        "std/png_raster.gs",
+        "std/png_raster.gs"
       ],
       "effect_tokens": [
         "mem",
@@ -131,9 +131,9 @@
     "timers_time": {
       "description": "Monotonic clock, fixed-step dt, calendar math, and event sequencing.",
       "backing_refs": [
-        "std/time.gs",
-        "std/datetime.gs",
-        "std/timezone.gs",
+        "std/time_core.gs",
+        "std/time_core.gs",
+        "std/time_core.gs",
         "src/selfhost/elf-clock.gs"
       ],
       "effect_tokens": [
@@ -177,7 +177,7 @@
       "description": "TCP/UNIX sockets, HTTP/1.1, WebSocket, DNS, and TLS 1.3 wire primitives.",
       "backing_refs": [
         "std/http1.gs",
-        "std/websocket.gs",
+        "std/net_rpc_extra.gs",
         "std/net_dns.gs",
         "std/net-address.gs",
         "std/net_tls.gs",

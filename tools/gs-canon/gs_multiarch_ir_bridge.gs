@@ -1,7 +1,7 @@
 // tools/gs-canon/gs_multiarch_ir_bridge.gs
 // Contour 4 / P5: Real end-to-end pure-GS IR -> {x86_64, aarch64, wasm32} bridge.
 // Translates a single compact IR buffer (no hardcoded machine-code blobs) representing
-// std/fnv1a.gs 32-bit FNV-1a (basis=2166136261, prime=16777619) with bounds checks (OOB -> rc=11).
+// std/hash_noncrypto.gs 32-bit FNV-1a (basis=2166136261, prime=16777619) with bounds checks (OOB -> rc=11).
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_ir_bridge.gs <out.elf> --cli
 
 effect(mmap) fn ir_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;

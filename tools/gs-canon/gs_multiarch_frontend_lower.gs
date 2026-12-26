@@ -1,6 +1,6 @@
 // tools/gs-canon/gs_multiarch_frontend_lower.gs
 // Contour 4 / Mission 4.3: Real pure-GS frontend -> multi-function common IR -> {x86_64, aarch64, wasm32}.
-// Opens & parses std/fnv1a.gs directly from disk (sys_openat/sys_read), extracts live integer
+// Opens & parses std/hash_noncrypto.gs directly from disk (sys_openat/sys_read), extracts live integer
 // definitions (offset & prime), lowers them into a 3-function common IR buffer with local
 // buffers, conditional branches, and unified non-libc error contract (0, 11, 12, 13; 14=parse fail).
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_frontend_lower.gs <out.elf> --cli
@@ -87,9 +87,9 @@ fn fe_lower_ir(ir:int, cap:int, basis:int, prime:int) -> int =
   let i1 = fe_ins(ir, i0, 10, 1, 83, 12) in    // magic[1] == 'S'
   let i2 = fe_ins(ir, i1, 10, 2, 70, 12) in    // magic[2] == 'F'
   let i3 = fe_ins(ir, i2, 10, 3, 49, 12) in    // magic[3] == '1'
-  let i4 = fe_ins(ir, i3, 11, 0, basis, 0) in  // parsed from std/fnv1a.gs
+  let i4 = fe_ins(ir, i3, 11, 0, basis, 0) in  // parsed from std/hash_noncrypto.gs
   let i5 = fe_ins(ir, i4, 12, 0, 0, 0) in
-  let i6 = fe_ins(ir, i5, 13, 0, cap, prime) in // parsed from std/fnv1a.gs
+  let i6 = fe_ins(ir, i5, 13, 0, cap, prime) in // parsed from std/hash_noncrypto.gs
   let i7 = fe_ins(ir, i6, 14, 0, 0, 0) in
   let i8 = fe_ins(ir, i7, 15, 0, 13, 0) in
   let i9 = fe_ins(ir, i8, 16, 0, 0, 0) in
