@@ -251,12 +251,60 @@ fn fe_carry_step(b:int, k:int, base:int) -> int =
   wr64(fe_wr16(b, base, k, v & 65535), 39296, v >> 16);
 effect(mmap)
 fn fe_carry_pass(b:int, _iter:int, base:int) -> int =
-  let b1 = iterate(fe_carry_step, 16, wr64(b, 39296, 0), base) in
-  let c = rd64(b1, 39296) in
-  c == 0 ? b1 : (
-    let v0 = fe_rd16(b1, base, 0) + c * 38 in
-    let b2 = fe_wr16(b1, base, 0, v0 & 65535) in
-    fe_set(b2, base, 1, fe_rd16(b2, base, 1) + (v0 >> 16))
+  let v0 = buf_u64(b, base + 0) + 0 in
+  let _w0 = buf_set_u64(b, base + 0, v0 & 65535) in
+  let c0 = v0 >> 16 in
+  let v1 = buf_u64(b, base + 8) + c0 in
+  let _w1 = buf_set_u64(b, base + 8, v1 & 65535) in
+  let c1 = v1 >> 16 in
+  let v2 = buf_u64(b, base + 16) + c1 in
+  let _w2 = buf_set_u64(b, base + 16, v2 & 65535) in
+  let c2 = v2 >> 16 in
+  let v3 = buf_u64(b, base + 24) + c2 in
+  let _w3 = buf_set_u64(b, base + 24, v3 & 65535) in
+  let c3 = v3 >> 16 in
+  let v4 = buf_u64(b, base + 32) + c3 in
+  let _w4 = buf_set_u64(b, base + 32, v4 & 65535) in
+  let c4 = v4 >> 16 in
+  let v5 = buf_u64(b, base + 40) + c4 in
+  let _w5 = buf_set_u64(b, base + 40, v5 & 65535) in
+  let c5 = v5 >> 16 in
+  let v6 = buf_u64(b, base + 48) + c5 in
+  let _w6 = buf_set_u64(b, base + 48, v6 & 65535) in
+  let c6 = v6 >> 16 in
+  let v7 = buf_u64(b, base + 56) + c6 in
+  let _w7 = buf_set_u64(b, base + 56, v7 & 65535) in
+  let c7 = v7 >> 16 in
+  let v8 = buf_u64(b, base + 64) + c7 in
+  let _w8 = buf_set_u64(b, base + 64, v8 & 65535) in
+  let c8 = v8 >> 16 in
+  let v9 = buf_u64(b, base + 72) + c8 in
+  let _w9 = buf_set_u64(b, base + 72, v9 & 65535) in
+  let c9 = v9 >> 16 in
+  let v10 = buf_u64(b, base + 80) + c9 in
+  let _w10 = buf_set_u64(b, base + 80, v10 & 65535) in
+  let c10 = v10 >> 16 in
+  let v11 = buf_u64(b, base + 88) + c10 in
+  let _w11 = buf_set_u64(b, base + 88, v11 & 65535) in
+  let c11 = v11 >> 16 in
+  let v12 = buf_u64(b, base + 96) + c11 in
+  let _w12 = buf_set_u64(b, base + 96, v12 & 65535) in
+  let c12 = v12 >> 16 in
+  let v13 = buf_u64(b, base + 104) + c12 in
+  let _w13 = buf_set_u64(b, base + 104, v13 & 65535) in
+  let c13 = v13 >> 16 in
+  let v14 = buf_u64(b, base + 112) + c13 in
+  let _w14 = buf_set_u64(b, base + 112, v14 & 65535) in
+  let c14 = v14 >> 16 in
+  let v15 = buf_u64(b, base + 120) + c14 in
+  let _w15 = buf_set_u64(b, base + 120, v15 & 65535) in
+  let c15 = v15 >> 16 in
+  let _zsum = (_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15) & 0 in
+  c15 == 0 ? (b + _zsum) : (
+    let u0 = buf_u64(b, base) + c15 * 38 in
+    let _u0 = buf_set_u64(b, base, u0 & 65535) in
+    let _u1 = buf_set_u64(b, base + 8, buf_u64(b, base + 8) + (u0 >> 16)) in
+    b + ((_zsum + _u0 + _u1) & 0)
   );
 effect(mmap)
 fn fe_carry(b:int, base:int) -> int =
@@ -278,10 +326,42 @@ fn fe_add_step(b:int, k:int, dst:int, a:int, c:int) -> int =
   fe_set(b, dst, k, fe_rd16(b, a, k) + fe_rd16(b, c, k));
 effect(mmap)
 fn fe_add(b:int, dst:int, a:int, c:int) -> int =
-  fe_carry(iterate(fe_add_step, 16, b, dst, a, c), dst);
+  let _a0 = buf_set_u64(b, dst + 0, (buf_u64(b, a + 0) & 65535) + (buf_u64(b, c + 0) & 65535)) in
+  let _a1 = buf_set_u64(b, dst + 8, (buf_u64(b, a + 8) & 65535) + (buf_u64(b, c + 8) & 65535)) in
+  let _a2 = buf_set_u64(b, dst + 16, (buf_u64(b, a + 16) & 65535) + (buf_u64(b, c + 16) & 65535)) in
+  let _a3 = buf_set_u64(b, dst + 24, (buf_u64(b, a + 24) & 65535) + (buf_u64(b, c + 24) & 65535)) in
+  let _a4 = buf_set_u64(b, dst + 32, (buf_u64(b, a + 32) & 65535) + (buf_u64(b, c + 32) & 65535)) in
+  let _a5 = buf_set_u64(b, dst + 40, (buf_u64(b, a + 40) & 65535) + (buf_u64(b, c + 40) & 65535)) in
+  let _a6 = buf_set_u64(b, dst + 48, (buf_u64(b, a + 48) & 65535) + (buf_u64(b, c + 48) & 65535)) in
+  let _a7 = buf_set_u64(b, dst + 56, (buf_u64(b, a + 56) & 65535) + (buf_u64(b, c + 56) & 65535)) in
+  let _a8 = buf_set_u64(b, dst + 64, (buf_u64(b, a + 64) & 65535) + (buf_u64(b, c + 64) & 65535)) in
+  let _a9 = buf_set_u64(b, dst + 72, (buf_u64(b, a + 72) & 65535) + (buf_u64(b, c + 72) & 65535)) in
+  let _a10 = buf_set_u64(b, dst + 80, (buf_u64(b, a + 80) & 65535) + (buf_u64(b, c + 80) & 65535)) in
+  let _a11 = buf_set_u64(b, dst + 88, (buf_u64(b, a + 88) & 65535) + (buf_u64(b, c + 88) & 65535)) in
+  let _a12 = buf_set_u64(b, dst + 96, (buf_u64(b, a + 96) & 65535) + (buf_u64(b, c + 96) & 65535)) in
+  let _a13 = buf_set_u64(b, dst + 104, (buf_u64(b, a + 104) & 65535) + (buf_u64(b, c + 104) & 65535)) in
+  let _a14 = buf_set_u64(b, dst + 112, (buf_u64(b, a + 112) & 65535) + (buf_u64(b, c + 112) & 65535)) in
+  let _a15 = buf_set_u64(b, dst + 120, (buf_u64(b, a + 120) & 65535) + (buf_u64(b, c + 120) & 65535)) in
+  fe_carry(b + ((_a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7 + _a8 + _a9 + _a10 + _a11 + _a12 + _a13 + _a14 + _a15) & 0), dst);
 effect(mmap)
 fn fe_sub(b:int, dst:int, a:int, c:int) -> int =
-  fe_carry(iterate(fe_sub_step, 16, b, dst, a, c), dst);
+  let _s0 = buf_set_u64(b, dst + 0, (buf_u64(b, a + 0) & 65535) + 130996 - (buf_u64(b, c + 0) & 65535)) in
+  let _s1 = buf_set_u64(b, dst + 8, (buf_u64(b, a + 8) & 65535) + 131070 - (buf_u64(b, c + 8) & 65535)) in
+  let _s2 = buf_set_u64(b, dst + 16, (buf_u64(b, a + 16) & 65535) + 131070 - (buf_u64(b, c + 16) & 65535)) in
+  let _s3 = buf_set_u64(b, dst + 24, (buf_u64(b, a + 24) & 65535) + 131070 - (buf_u64(b, c + 24) & 65535)) in
+  let _s4 = buf_set_u64(b, dst + 32, (buf_u64(b, a + 32) & 65535) + 131070 - (buf_u64(b, c + 32) & 65535)) in
+  let _s5 = buf_set_u64(b, dst + 40, (buf_u64(b, a + 40) & 65535) + 131070 - (buf_u64(b, c + 40) & 65535)) in
+  let _s6 = buf_set_u64(b, dst + 48, (buf_u64(b, a + 48) & 65535) + 131070 - (buf_u64(b, c + 48) & 65535)) in
+  let _s7 = buf_set_u64(b, dst + 56, (buf_u64(b, a + 56) & 65535) + 131070 - (buf_u64(b, c + 56) & 65535)) in
+  let _s8 = buf_set_u64(b, dst + 64, (buf_u64(b, a + 64) & 65535) + 131070 - (buf_u64(b, c + 64) & 65535)) in
+  let _s9 = buf_set_u64(b, dst + 72, (buf_u64(b, a + 72) & 65535) + 131070 - (buf_u64(b, c + 72) & 65535)) in
+  let _s10 = buf_set_u64(b, dst + 80, (buf_u64(b, a + 80) & 65535) + 131070 - (buf_u64(b, c + 80) & 65535)) in
+  let _s11 = buf_set_u64(b, dst + 88, (buf_u64(b, a + 88) & 65535) + 131070 - (buf_u64(b, c + 88) & 65535)) in
+  let _s12 = buf_set_u64(b, dst + 96, (buf_u64(b, a + 96) & 65535) + 131070 - (buf_u64(b, c + 96) & 65535)) in
+  let _s13 = buf_set_u64(b, dst + 104, (buf_u64(b, a + 104) & 65535) + 131070 - (buf_u64(b, c + 104) & 65535)) in
+  let _s14 = buf_set_u64(b, dst + 112, (buf_u64(b, a + 112) & 65535) + 131070 - (buf_u64(b, c + 112) & 65535)) in
+  let _s15 = buf_set_u64(b, dst + 120, (buf_u64(b, a + 120) & 65535) + 131070 - (buf_u64(b, c + 120) & 65535)) in
+  fe_carry(b + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15) & 0), dst);
 effect(mmap)
 fn fe_mul_inner(b:int, j:int, a_i:int, c:int, i:int) -> int =
   let prod = a_i * fe_rd16(b, c, j) in
@@ -389,7 +469,87 @@ fn fe_cswap_step(b:int, k:int, p:int, q:int, mask:int) -> int =
 effect(mmap)
 fn fe_cswap(b:int, swap:int, p:int, q:int) -> int =
   let mask = swap != 0 ? 65535 : 0 in
-  iterate(fe_cswap_step, 16, b, p, q, mask);
+  let x0 = buf_u64(b, p + 0) & 65535 in
+  let y0 = buf_u64(b, q + 0) & 65535 in
+  let t0 = mask & (x0 ^ y0) in
+  let _p0 = buf_set_u64(b, p + 0, x0 ^ t0) in
+  let _q0 = buf_set_u64(b, q + 0, y0 ^ t0) in
+  let x1 = buf_u64(b, p + 8) & 65535 in
+  let y1 = buf_u64(b, q + 8) & 65535 in
+  let t1 = mask & (x1 ^ y1) in
+  let _p1 = buf_set_u64(b, p + 8, x1 ^ t1) in
+  let _q1 = buf_set_u64(b, q + 8, y1 ^ t1) in
+  let x2 = buf_u64(b, p + 16) & 65535 in
+  let y2 = buf_u64(b, q + 16) & 65535 in
+  let t2 = mask & (x2 ^ y2) in
+  let _p2 = buf_set_u64(b, p + 16, x2 ^ t2) in
+  let _q2 = buf_set_u64(b, q + 16, y2 ^ t2) in
+  let x3 = buf_u64(b, p + 24) & 65535 in
+  let y3 = buf_u64(b, q + 24) & 65535 in
+  let t3 = mask & (x3 ^ y3) in
+  let _p3 = buf_set_u64(b, p + 24, x3 ^ t3) in
+  let _q3 = buf_set_u64(b, q + 24, y3 ^ t3) in
+  let x4 = buf_u64(b, p + 32) & 65535 in
+  let y4 = buf_u64(b, q + 32) & 65535 in
+  let t4 = mask & (x4 ^ y4) in
+  let _p4 = buf_set_u64(b, p + 32, x4 ^ t4) in
+  let _q4 = buf_set_u64(b, q + 32, y4 ^ t4) in
+  let x5 = buf_u64(b, p + 40) & 65535 in
+  let y5 = buf_u64(b, q + 40) & 65535 in
+  let t5 = mask & (x5 ^ y5) in
+  let _p5 = buf_set_u64(b, p + 40, x5 ^ t5) in
+  let _q5 = buf_set_u64(b, q + 40, y5 ^ t5) in
+  let x6 = buf_u64(b, p + 48) & 65535 in
+  let y6 = buf_u64(b, q + 48) & 65535 in
+  let t6 = mask & (x6 ^ y6) in
+  let _p6 = buf_set_u64(b, p + 48, x6 ^ t6) in
+  let _q6 = buf_set_u64(b, q + 48, y6 ^ t6) in
+  let x7 = buf_u64(b, p + 56) & 65535 in
+  let y7 = buf_u64(b, q + 56) & 65535 in
+  let t7 = mask & (x7 ^ y7) in
+  let _p7 = buf_set_u64(b, p + 56, x7 ^ t7) in
+  let _q7 = buf_set_u64(b, q + 56, y7 ^ t7) in
+  let x8 = buf_u64(b, p + 64) & 65535 in
+  let y8 = buf_u64(b, q + 64) & 65535 in
+  let t8 = mask & (x8 ^ y8) in
+  let _p8 = buf_set_u64(b, p + 64, x8 ^ t8) in
+  let _q8 = buf_set_u64(b, q + 64, y8 ^ t8) in
+  let x9 = buf_u64(b, p + 72) & 65535 in
+  let y9 = buf_u64(b, q + 72) & 65535 in
+  let t9 = mask & (x9 ^ y9) in
+  let _p9 = buf_set_u64(b, p + 72, x9 ^ t9) in
+  let _q9 = buf_set_u64(b, q + 72, y9 ^ t9) in
+  let x10 = buf_u64(b, p + 80) & 65535 in
+  let y10 = buf_u64(b, q + 80) & 65535 in
+  let t10 = mask & (x10 ^ y10) in
+  let _p10 = buf_set_u64(b, p + 80, x10 ^ t10) in
+  let _q10 = buf_set_u64(b, q + 80, y10 ^ t10) in
+  let x11 = buf_u64(b, p + 88) & 65535 in
+  let y11 = buf_u64(b, q + 88) & 65535 in
+  let t11 = mask & (x11 ^ y11) in
+  let _p11 = buf_set_u64(b, p + 88, x11 ^ t11) in
+  let _q11 = buf_set_u64(b, q + 88, y11 ^ t11) in
+  let x12 = buf_u64(b, p + 96) & 65535 in
+  let y12 = buf_u64(b, q + 96) & 65535 in
+  let t12 = mask & (x12 ^ y12) in
+  let _p12 = buf_set_u64(b, p + 96, x12 ^ t12) in
+  let _q12 = buf_set_u64(b, q + 96, y12 ^ t12) in
+  let x13 = buf_u64(b, p + 104) & 65535 in
+  let y13 = buf_u64(b, q + 104) & 65535 in
+  let t13 = mask & (x13 ^ y13) in
+  let _p13 = buf_set_u64(b, p + 104, x13 ^ t13) in
+  let _q13 = buf_set_u64(b, q + 104, y13 ^ t13) in
+  let x14 = buf_u64(b, p + 112) & 65535 in
+  let y14 = buf_u64(b, q + 112) & 65535 in
+  let t14 = mask & (x14 ^ y14) in
+  let _p14 = buf_set_u64(b, p + 112, x14 ^ t14) in
+  let _q14 = buf_set_u64(b, q + 112, y14 ^ t14) in
+  let x15 = buf_u64(b, p + 120) & 65535 in
+  let y15 = buf_u64(b, q + 120) & 65535 in
+  let t15 = mask & (x15 ^ y15) in
+  let _p15 = buf_set_u64(b, p + 120, x15 ^ t15) in
+  let _q15 = buf_set_u64(b, q + 120, y15 ^ t15) in
+  b + ((_p0 + _q0 + _p1 + _q1 + _p2 + _q2 + _p3 + _q3 + _p4 + _q4 + _p5 + _q5 + _p6 + _q6 + _p7 + _q7 + _p8 + _q8 + _p9 + _q9 + _p10 + _q10 + _p11 + _q11 + _p12 + _q12 + _p13 + _q13 + _p14 + _q14 + _p15 + _q15) & 0);
 effect(mmap)
 fn fe_load_step(b:int, k:int) -> int =
   let src = rd64(b, 112) in
@@ -1226,8 +1386,23 @@ fn cc20_dr_local(b:int, _r:int) -> int =
 effect(mmap)
 fn cc20_gen_block(b:int, ctr:int) -> int =
   let _zc = buf_set_u64(b, 525280, ctr & 4294967295) in
-  let b1 = copy_bytes(b + (_zc & 0), 525184, 525056, 128) in
-  let b2 = iterate(cc20_dr_local, 10, b1) in
+  let _cp0 = buf_set_u64(b, 525056, buf_u64(b, 525184)) in
+  let _cp1 = buf_set_u64(b, 525064, buf_u64(b, 525192)) in
+  let _cp2 = buf_set_u64(b, 525072, buf_u64(b, 525200)) in
+  let _cp3 = buf_set_u64(b, 525080, buf_u64(b, 525208)) in
+  let _cp4 = buf_set_u64(b, 525088, buf_u64(b, 525216)) in
+  let _cp5 = buf_set_u64(b, 525096, buf_u64(b, 525224)) in
+  let _cp6 = buf_set_u64(b, 525104, buf_u64(b, 525232)) in
+  let _cp7 = buf_set_u64(b, 525112, buf_u64(b, 525240)) in
+  let _cp8 = buf_set_u64(b, 525120, buf_u64(b, 525248)) in
+  let _cp9 = buf_set_u64(b, 525128, buf_u64(b, 525256)) in
+  let _cp10 = buf_set_u64(b, 525136, buf_u64(b, 525264)) in
+  let _cp11 = buf_set_u64(b, 525144, buf_u64(b, 525272)) in
+  let _cp12 = buf_set_u64(b, 525152, buf_u64(b, 525280)) in
+  let _cp13 = buf_set_u64(b, 525160, buf_u64(b, 525288)) in
+  let _cp14 = buf_set_u64(b, 525168, buf_u64(b, 525296)) in
+  let _cp15 = buf_set_u64(b, 525176, buf_u64(b, 525304)) in
+  let b2 = iterate(cc20_dr_local, 10, b + ((_zc + _cp0 + _cp1 + _cp2 + _cp3 + _cp4 + _cp5 + _cp6 + _cp7 + _cp8 + _cp9 + _cp10 + _cp11 + _cp12 + _cp13 + _cp14 + _cp15) & 0)) in
   let _f0 = buf_set_u64(b2, 524416, ((buf_u64(b2, 525056) + buf_u64(b2, 525184)) & 4294967295) | (((buf_u64(b2, 525064) + buf_u64(b2, 525192)) & 4294967295) << 32)) in
   let _f1 = buf_set_u64(b2, 524424, ((buf_u64(b2, 525072) + buf_u64(b2, 525200)) & 4294967295) | (((buf_u64(b2, 525080) + buf_u64(b2, 525208)) & 4294967295) << 32)) in
   let _f2 = buf_set_u64(b2, 524432, ((buf_u64(b2, 525088) + buf_u64(b2, 525216)) & 4294967295) | (((buf_u64(b2, 525096) + buf_u64(b2, 525224)) & 4294967295) << 32)) in
