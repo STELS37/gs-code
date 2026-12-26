@@ -31,14 +31,14 @@
     },
     "aarch64-linux-elf64": {
       "target_id": 2,
-      "emitter_status": "exec_slice_pure_scalar",
+      "emitter_status": "exec_slice_linear_mem_io",
       "exec_verified": true,
       "format": "ELF64",
       "source_ref": "scripts/gs-multi-target-router.py"
     },
     "wasm32-mvp": {
       "target_id": 3,
-      "emitter_status": "exec_slice_pure_scalar",
+      "emitter_status": "exec_slice_linear_mem_io",
       "exec_verified": true,
       "format": "WASM32",
       "source_ref": "scripts/gs-multi-target-router.py"
@@ -266,6 +266,48 @@
         "android-arm64": "planned",
         "ios-arm64": "planned"
       }
+    },
+    "linear_memory": {
+      "description": "Bounded 64 KiB linear memory with fail-closed OOB trapping (mem_read_u8/u64, mem_write_u8/u64).",
+      "backing_refs": [
+        "scripts/gs_mini_lower.py",
+        "scripts/gs_typed_ir.py",
+        "scripts/verify-multi-target-linear-mem-io-exam.py"
+      ],
+      "effect_tokens": [
+        "mem_linear"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "supported",
+        "wasm32-mvp": "supported",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "io_framed": {
+      "description": "Bidirectional framed I/O (GSF1 -> FNV-1a-64 -> GSR1) via io_read_stdin/io_write_stdout with fail-closed framing and OOB checks.",
+      "backing_refs": [
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
+        "scripts/gs-multi-target-router.py",
+        "scripts/verify-multi-target-linear-mem-io-exam.py"
+      ],
+      "effect_tokens": [
+        "io_read",
+        "io_write",
+        "mem_linear"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "supported",
+        "wasm32-mvp": "supported",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
     }
   },
   "game_exam": {
@@ -311,8 +353,8 @@
       "focus": "zero-libc ELF64, self-hosting fixpoint, deterministic builds"
     },
     "cross_platform_two_targets": {
-      "status": "verified_three_targets_pure_scalar",
-      "focus": "single .gs source (examples/cross-platform-exam/kv_fnv_core.gs) routed via scripts/gs-multi-target-router.py executed on x86_64-linux-elf64 (native, 4/4 exact), wasm32-mvp (Node.js, 4/4 exact), and aarch64-linux-elf64 (qemu-aarch64 exit_u8=227), det=2/2 each, fail-closed capability checks 5/5"
+      "status": "verified_linear_mem_io_2targets_plus_x86_compute",
+      "focus": "GSF1->FNV-1a-64->GSR1 (examples/cross-platform-exam/gsf1_fnv_frame.gs) verified bit-exact 5/5 payloads, 4/4 bad frames rc=3, OOB trap (a64=139, wasm=1), det=2/2 on aarch64-linux (qemu-aarch64) and wasm32-mvp (Node.js env.io_read/io_write); x86_64-linux verified on pure scalar kv_fnv_core.gs and honestly rejects mem_linear/io in gs_typed_ir.py"
     }
   }
 }

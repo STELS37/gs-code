@@ -1473,6 +1473,33 @@
       "expected_result": "exit 0 and PASS: GS-CONTROL-PLANE-CLI-AND-SEMANTIC-IMPACT-ENGINE files=... symbols=... edges=... domains=... det=2/2 fail_closed=6/6",
       "real_failure_mode": "regression in unified gs <verb> control-plane routing, semantic .gs symbol/dependency graph determinism, transitive impact blast-radius analysis, minimal mutation-domain/CI-check mapping, or fail-closed validation",
       "mandatory": true
+    },
+    {
+      "id": "verify-multi-target-linear-mem-io-exam",
+      "category": "cross-platform",
+      "source": "scripts/verify-multi-target-linear-mem-io-exam.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-multi-target-linear-mem-io-exam.py",
+        "scripts/gs-multi-target-router.py",
+        "scripts/gs_typed_ir.py",
+        "scripts/gs_mini_lower.py",
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
+        "examples/cross-platform-exam/kv_fnv_core.gs",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-multi-target-linear-mem-io-exam.py"
+      ],
+      "expected_result": "exit 0 and MULTI_TARGET_LINEAR_MEM_IO_EXAM_PASS (5/5 GSR1 exact, 4/4 bad frames rc=3, OOB trap a64=139/wasm=1, det=2/2)",
+      "real_failure_mode": "regression in cross-platform linear memory bounds, GSF1/GSR1 bidirectional I/O framing parity, or fail-closed capability gating",
+      "mandatory": true
     }
   ]
 }
