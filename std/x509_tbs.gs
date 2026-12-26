@@ -224,3 +224,14 @@ fn x509_nc_depth_ok(perm_depth:int, excl_depth:int, max_depth:int, host_labels:i
   (max_depth <= 0 || max_depth > 16) ? 0 :
   (perm_depth < 0 || perm_depth > max_depth || excl_depth < 0 || excl_depth > max_depth) ? 0 :
   (host_labels >= 1 && host_labels >= perm_depth) ? 1 : 0;
+
+// RFC 5280 EKU purpose enforcement (bit 1=serverAuth, 2=clientAuth, 4=codeSigning).
+fn x509_eku_purpose_ok(eku_mask:int, req_purpose:int) -> int =
+  (req_purpose != 1 && req_purpose != 2 && req_purpose != 4) ? 0 :
+  ((eku_mask & req_purpose) != 0) ? 1 : 0;
+
+// RFC 5280 BasicConstraints cA/pathLen consistency: leaf must not set pathLen; CA caps 0..16.
+fn x509_bc_ca_pathlen_ok(is_ca:int, has_pathlen:int, pathlen_val:int) -> int =
+  (is_ca == 0) ? ((has_pathlen == 0) ? 1 : 0) :
+  (has_pathlen == 0) ? 1 :
+  (pathlen_val >= 0 && pathlen_val <= 16) ? 1 : 0;

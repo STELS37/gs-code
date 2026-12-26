@@ -344,3 +344,16 @@ fn std_dns_edns0_do_ver_ok(udp_payload:int, opt_flags:int, version:int) -> int =
 fn std_dns_svcb_alpn_ok(rtype:int, svc_priority:int, alpn_count:int, alpn_total_len:int) -> int =
   ((rtype != 64 && rtype != 65) || svc_priority <= 0 || svc_priority > 65535) ? 0 :
   (alpn_count >= 1 && alpn_count <= 8 && alpn_total_len >= 2 && alpn_total_len <= 255) ? 1 : 0;
+
+// RFC 8659 CAA critical/tag/issue policy: critical unknown tag fails closed; tag_kind 1=issue, 2=issuewild, 3=iodef.
+fn std_dns_caa_crit_issue_ok(flags:int, tag_kind:int, is_wild:int, has_known_tag:int) -> int =
+  (flags != 0 && flags != 128) ? 0 :
+  (flags == 128 && has_known_tag == 0) ? 0 :
+  (tag_kind < 1 || tag_kind > 3) ? 0 :
+  (is_wild != 0 && tag_kind == 1) ? 0 : 1;
+
+// RFC 6698 TLSA DANE usage/selector/matching digest-length matrix (SHA-256=32B, SHA-384=48B).
+fn std_dns_tlsa_dane_matrix_ok(usage:int, selector:int, matching:int, digest_len:int) -> int =
+  (usage < 0 || usage > 3 || selector < 0 || selector > 1) ? 0 :
+  (matching == 1 && digest_len == 32) ? 1 :
+  (matching == 2 && digest_len == 48) ? 1 : 0;
