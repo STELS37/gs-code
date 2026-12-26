@@ -174,7 +174,7 @@ effect(mmap, write) fn gx_emit_fail(b:int) -> int =
   let p20 = gx_wr_b(p19, 20, 10) in
   gx_write(1, p20, 21);
 
-effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
+effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group, clock_gettime)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 5 ? gx_exit(11) :
