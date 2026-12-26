@@ -43,101 +43,179 @@
 //   st+112 : tmp_ty
 //   st+120 : tmp_val
 
+/// Return arena offset for the struct descriptor table.
 fn o_structs() -> int = 262144;
+/// Return arena offset for the struct field descriptor table.
 fn o_fields() -> int = 266240;
+/// Return arena offset for the symbol table.
 fn o_syms() -> int = 282624;
+/// Return arena offset for the emitted typed IR instruction buffer.
 fn o_ir() -> int = 294912;
+/// Return arena offset for the liveness bitset/array.
 fn o_live() -> int = 425984;
+/// Return arena offset for optimization constant-value tracking.
 fn o_optc() -> int = 458752;
+/// Return arena offset for copy-propagation tracking.
 fn o_optcp() -> int = 475136;
+/// Return arena offset for IR definition counts.
 fn o_defc() -> int = 479232;
+/// Return arena offset for common subexpression tracking.
 fn o_optcse() -> int = 480256;
+/// Return arena offset for the structured if/else control stack.
 fn o_ifstk() -> int = 488448;
+/// Return arena offset for the last-definition map.
 fn o_lastdef() -> int = 490496;
+/// Return arena offset for the compiled binary output buffer.
 fn w28_tirc_o_out() -> int = 524288;
+/// Return arena offset for the compiler state structure.
 fn w28_tirc_o_st() -> int = 1048576;
 
 // Types
+/// Return the void type identifier.
 fn ty_void() -> int = 0;
+/// Return the 64-bit signed integer type identifier.
 fn ty_i64() -> int = 1;
+/// Return the 32-bit IEEE 754 float type identifier.
 fn ty_f32() -> int = 2;
+/// Return the opaque pointer type identifier.
 fn ty_ptr() -> int = 3;
 
 // Opcodes
+/// Return typed IR opcode for nop.
 fn op_nop() -> int = 0;
+/// Return typed IR opcode for const_i64.
 fn op_const_i64() -> int = 1;
+/// Return typed IR opcode for arena.
 fn op_arena() -> int = 2;
+/// Return typed IR opcode for add.
 fn op_add() -> int = 3;
+/// Return typed IR opcode for sub.
 fn op_sub() -> int = 4;
+/// Return typed IR opcode for mul.
 fn op_mul() -> int = 5;
+/// Return typed IR opcode for and.
 fn op_and() -> int = 6;
+/// Return typed IR opcode for or.
 fn op_or() -> int = 7;
+/// Return typed IR opcode for xor.
 fn op_xor() -> int = 8;
+/// Return typed IR opcode for shl.
 fn op_shl() -> int = 9;
+/// Return typed IR opcode for sar.
 fn op_sar() -> int = 10;
+/// Return typed IR opcode for eq.
 fn op_eq() -> int = 11;
+/// Return typed IR opcode for ne.
 fn op_ne() -> int = 12;
+/// Return typed IR opcode for lt.
 fn op_lt() -> int = 13;
+/// Return typed IR opcode for gt.
 fn op_gt() -> int = 14;
+/// Return typed IR opcode for select.
 fn op_select() -> int = 15;
+/// Return typed IR opcode for shl_imm.
 fn op_shl_imm() -> int = 16;
+/// Return typed IR opcode for and_imm.
 fn op_and_imm() -> int = 17;
+/// Return typed IR opcode for shr_imm.
 fn op_shr_imm() -> int = 18;
+/// Return typed IR opcode for div.
 fn op_div() -> int = 19;
+/// Return typed IR opcode for rem.
 fn op_rem() -> int = 28;
+/// Return typed IR opcode for f32_from_i64.
 fn op_f32_from_i64() -> int = 20;
+/// Return typed IR opcode for f32_to_i64.
 fn op_f32_to_i64() -> int = 21;
+/// Return typed IR opcode for f32_bits.
 fn op_f32_bits() -> int = 22;
+/// Return typed IR opcode for f32_from_bits.
 fn op_f32_from_bits() -> int = 23;
+/// Return typed IR opcode for f32_add.
 fn op_f32_add() -> int = 24;
+/// Return typed IR opcode for f32_sub.
 fn op_f32_sub() -> int = 25;
+/// Return typed IR opcode for f32_mul.
 fn op_f32_mul() -> int = 26;
+/// Return typed IR opcode for f32_div.
 fn op_f32_div() -> int = 27;
+/// Return typed IR opcode for load_i64.
 fn op_load_i64() -> int = 30;
+/// Return typed IR opcode for store_i64.
 fn op_store_i64() -> int = 31;
+/// Return typed IR opcode for load_f32.
 fn op_load_f32() -> int = 32;
+/// Return typed IR opcode for store_f32.
 fn op_store_f32() -> int = 33;
+/// Return typed IR opcode for load_i32.
 fn op_load_i32() -> int = 34;
+/// Return typed IR opcode for store_i32.
 fn op_store_i32() -> int = 35;
+/// Return typed IR opcode for slice_get_i64.
 fn op_slice_get_i64() -> int = 36;
+/// Return typed IR opcode for slice_set_i64.
 fn op_slice_set_i64() -> int = 37;
+/// Return typed IR opcode for mul_shr_u.
 fn op_mul_shr_u() -> int = 38;
+/// Return typed IR opcode for rem_magic.
 fn op_rem_magic() -> int = 39;
+/// Return typed IR opcode for v128_add_i32x4.
 fn op_v128_add_i32x4() -> int = 40;
+/// Return typed IR opcode for v128_add_f32x4.
 fn op_v128_add_f32x4() -> int = 41;
+/// Return typed IR opcode for ret.
 fn op_ret() -> int = 50;
+/// Return typed IR opcode for assign.
 fn op_assign() -> int = 51;
+/// Return typed IR opcode for if.
 fn op_if() -> int = 52;
+/// Return typed IR opcode for else.
 fn op_else() -> int = 53;
+/// Return typed IR opcode for end_if.
 fn op_end_if() -> int = 54;
+/// Return typed IR opcode for while_begin.
 fn op_while_begin() -> int = 55;
+/// Return typed IR opcode for while_end.
 fn op_while_end() -> int = 56;
 
 // === Low-level memory helpers ===
+/// Load an unsigned byte from a buffer at the given offset.
 effect(mmap) fn w28_tirc_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
+/// Load a sign-extended byte from a buffer at the given offset.
 effect(mmap) fn w28_tirc_sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
+/// Load a little-endian 32-bit integer from a buffer.
 effect(mmap) fn w28_tirc_g32(p:int, o:int) -> int = w28_tirc_ub(p, o) | (w28_tirc_ub(p, o + 1) << 8) | (w28_tirc_ub(p, o + 2) << 16) | (w28_tirc_ub(p, o + 3) << 24);
 
+/// Load a little-endian 64-bit integer from a buffer.
 effect(mmap) fn w28_tirc_g64(p:int, o:int) -> int = (w28_tirc_g32(p, o) & 4294967295) | ((w28_tirc_g32(p, o + 4) & 4294967295) << 32);
 
+/// Store a little-endian 16-bit integer into a buffer.
 effect(mmap) fn w28_tirc_p16(p:int, o:int, v:int) -> int = (w28_tirc_sb(p, o, v) + w28_tirc_sb(p, o + 1, v >> 8)) & 0;
 
+/// Store a little-endian 32-bit integer into a buffer.
 effect(mmap) fn w28_tirc_p32(p:int, o:int, v:int) -> int = (w28_tirc_p16(p, o, v) + w28_tirc_p16(p, o + 2, v >> 16)) & 0;
 
+/// Store a little-endian 64-bit integer into a buffer.
 effect(mmap) fn w28_tirc_p64(p:int, o:int, v:int) -> int = (w28_tirc_p32(p, o, v) + w28_tirc_p32(p, o + 4, v >> 32)) & 0;
 
+/// Read a 64-bit field from the compiler state structure.
 effect(mmap) fn w28_tirc_st_g(m:int, off:int) -> int = w28_tirc_g64(m + w28_tirc_o_st(), off);
+/// Write a 64-bit field in the compiler state structure.
 effect(mmap) fn w28_tirc_st_s(m:int, off:int, v:int) -> int = w28_tirc_p64(m + w28_tirc_o_st(), off, v);
 
+/// Zero one step of bytes in a memory range.
 effect(mmap) fn zero_s(p:int, i:int, _u:int) -> int = p + w28_tirc_sb(p, i, 0);
 
+/// Zero a bounded byte range in memory.
 effect(mmap) fn w28_tirc_zero_mem(p:int, n:int) -> int = (n <= 0) ? 0 : (iterate(zero_s, n, p, 0) & 0);
 
+/// Copy one step of bytes between memory buffers.
 effect(mmap) fn copy_s(st:int, i:int, ctx:int) -> int =
   let dst = w28_tirc_g64(ctx, 0) in let src = w28_tirc_g64(ctx, 8) in
   st + w28_tirc_sb(dst, i, w28_tirc_ub(src, i));
 
+/// Copy a bounded byte range between memory buffers.
 effect(mmap) fn w28_tirc_copy_mem(m:int, dst:int, src:int, n:int) -> int =
   (n <= 0) ? 0 : (
     let c = m + w28_tirc_o_st() + 4096 in let _0 = w28_tirc_p64(c, 0, dst) + w28_tirc_p64(c, 8, src) in
@@ -145,100 +223,158 @@ effect(mmap) fn w28_tirc_copy_mem(m:int, dst:int, src:int, n:int) -> int =
   );
 
 // === Output emitter helpers ===
+/// Append one raw byte to the output buffer.
 effect(mmap) fn eb(m:int, v:int) -> int =
   let n = w28_tirc_st_g(m, 88) in let _0 = w28_tirc_sb(m + w28_tirc_o_out(), n, v) in
   w28_tirc_st_s(m, 88, n + 1 + _0);
 
+/// Append two raw bytes to the output buffer.
 effect(mmap) fn eb2(m:int, a:int, b:int) -> int = (eb(m, a) + eb(m, b)) & 0;
+/// Append three raw bytes to the output buffer.
 effect(mmap) fn eb3(m:int, a:int, b:int, c:int) -> int = (eb2(m, a, b) + eb(m, c)) & 0;
+/// Append four raw bytes to the output buffer.
 effect(mmap) fn eb4(m:int, a:int, b:int, c:int, d:int) -> int = (eb2(m, a, b) + eb2(m, c, d)) & 0;
+/// Append five raw bytes to the output buffer.
 effect(mmap) fn eb5(m:int, a:int, b:int, c:int, d:int, e:int) -> int = (eb4(m, a, b, c, d) + eb(m, e)) & 0;
+/// Append six raw bytes to the output buffer.
 effect(mmap) fn eb6(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (eb4(m, a, b, c, d) + eb2(m, e, f)) & 0;
 
+/// Append a little-endian 32-bit word to the output buffer.
 effect(mmap) fn ew32(m:int, v:int) -> int =
   let n = w28_tirc_st_g(m, 88) in let _0 = w28_tirc_p32(m + w28_tirc_o_out(), n, v) in
   w28_tirc_st_s(m, 88, n + 4 + _0);
 
+/// Append a little-endian 64-bit word to the output buffer.
 effect(mmap) fn ew64(m:int, v:int) -> int =
   let n = w28_tirc_st_g(m, 88) in let _0 = w28_tirc_p64(m + w28_tirc_o_out(), n, v) in
   w28_tirc_st_s(m, 88, n + 8 + _0);
 
 // === FNV-1a 64-bit identifier hash ===
+/// Mix one byte into a running FNV-1a hash.
 fn w28_tirc_fnv_step(h:int, c:int) -> int = (h ^ (c & 255)) * 1099511628211;
+/// Return the FNV-1a 64-bit offset basis.
 fn fnv_init() -> int = 0 - 3750763034362895579;
 
 // Known keyword / intrinsic FNV-1a-64 hashes (computed deterministically)
+/// Compute the FNV-1a hash of a 2-byte literal.
 fn h2(a:int, b:int) -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(fnv_init(), a), b);
+/// Compute the FNV-1a hash of a 3-byte literal.
 fn h3(a:int, b:int, c:int) -> int = w28_tirc_fnv_step(h2(a, b), c);
+/// Compute the FNV-1a hash of a 4-byte literal.
 fn h4(a:int, b:int, c:int, d:int) -> int = w28_tirc_fnv_step(h3(a, b, c), d);
+/// Compute the FNV-1a hash of a 5-byte literal.
 fn h5(a:int, b:int, c:int, d:int, e:int) -> int = w28_tirc_fnv_step(h4(a, b, c, d), e);
+/// Compute the FNV-1a hash of a 6-byte literal.
 fn h6(a:int, b:int, c:int, d:int, e:int, f:int) -> int = w28_tirc_fnv_step(h5(a, b, c, d, e), f);
 
+/// Return FNV-1a keyword hash for struct.
 fn kw_struct() -> int = h6(115, 116, 114, 117, 99, 116); // struct
+/// Return FNV-1a keyword hash for fn.
 fn kw_fn() -> int = h2(102, 110); // fn
+/// Return FNV-1a keyword hash for let.
 fn kw_let() -> int = h3(108, 101, 116); // let
+/// Return FNV-1a keyword hash for return.
 fn kw_return() -> int = h6(114, 101, 116, 117, 114, 110); // return
+/// Return FNV-1a keyword hash for assign.
 fn kw_assign() -> int = 0 - 8095376746590842388; // assign
+/// Return FNV-1a keyword hash for if.
 fn kw_if() -> int = 628023482707099174; // if
+/// Return FNV-1a keyword hash for else.
 fn kw_else() -> int = 9163537027783908656; // else
+/// Return FNV-1a keyword hash for while_bounded.
 fn kw_while_bounded() -> int = 3335861388042377808; // while_bounded
+/// Return FNV-1a keyword hash for for.
 fn kw_for() -> int = 0 - 2543838790760670576; // for
+/// Return FNV-1a keyword hash for slice_get.
 fn kw_slice_get() -> int = 0 - 8339065737393998170; // slice_get
+/// Return FNV-1a keyword hash for slice_set.
 fn kw_slice_set() -> int = 0 - 1025224339637938870; // slice_set
+/// Return FNV-1a keyword hash for i64.
 fn kw_i64() -> int = h3(105, 54, 52); // i64
+/// Return FNV-1a keyword hash for int.
 fn kw_int() -> int = h3(105, 110, 116); // int
+/// Return FNV-1a keyword hash for f32.
 fn kw_f32() -> int = h3(102, 51, 50); // f32
+/// Return FNV-1a keyword hash for ptr.
 fn kw_ptr() -> int = h3(112, 116, 114); // ptr
+/// Return FNV-1a keyword hash for arena.
 fn kw_arena() -> int = h5(97, 114, 101, 110, 97); // arena
+/// Return FNV-1a keyword hash for get.
 fn kw_get() -> int = h3(103, 101, 116); // get
+/// Return FNV-1a keyword hash for set.
 fn kw_set() -> int = h3(115, 101, 116); // set
+/// Return FNV-1a keyword hash for select.
 fn kw_select() -> int = h6(115, 101, 108, 101, 99, 116); // select
+/// Return FNV-1a keyword hash for get_i32.
 fn kw_get_i32() -> int = w28_tirc_fnv_step(h6(103, 101, 116, 95, 105, 51), 50); // get_i32
+/// Return FNV-1a keyword hash for set_i32.
 fn kw_set_i32() -> int = w28_tirc_fnv_step(h6(115, 101, 116, 95, 105, 51), 50); // set_i32
+/// Return FNV-1a keyword hash for get_f32.
 fn kw_get_f32() -> int = w28_tirc_fnv_step(h6(103, 101, 116, 95, 102, 51), 50); // get_f32
+/// Return FNV-1a keyword hash for set_f32.
 fn kw_set_f32() -> int = w28_tirc_fnv_step(h6(115, 101, 116, 95, 102, 51), 50); // set_f32
 
+/// Return FNV-1a keyword hash for f32_add.
 fn kw_f32_add() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 97, 100), 100); // f32_add
+/// Return FNV-1a keyword hash for f32_sub.
 fn kw_f32_sub() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 115, 117), 98);  // f32_sub
+/// Return FNV-1a keyword hash for f32_mul.
 fn kw_f32_mul() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 109, 117), 108); // f32_mul
+/// Return FNV-1a keyword hash for f32_div.
 fn kw_f32_div() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 100, 105), 118); // f32_div
+/// Return FNV-1a keyword hash for f32_bits.
 fn kw_f32_bits() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 98, 105), 116), 115); // f32_bits
+/// Return FNV-1a keyword hash for f32_from_i64.
 fn kw_f32_from_i64() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 105), 54), 52);
+/// Return FNV-1a keyword hash for f32_to_i64.
 fn kw_f32_to_i64() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 116, 111), 95), 105), 54), 52);
+/// Return FNV-1a keyword hash for f32_from_bits.
 fn kw_f32_from_bits() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 98), 105), 116), 115);
+/// Return FNV-1a keyword hash for v128_add_i32x4.
 fn kw_v128_add_i32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 105), 51), 50), 120), 52);
+/// Return FNV-1a keyword hash for v128_add_f32x4.
 fn kw_v128_add_f32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 102), 51), 50), 120), 52);
 
 // === Character classification ===
+/// Check whether a byte is ASCII whitespace.
 fn w28_tirc_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+/// Check whether a byte is an ASCII decimal digit.
 fn is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// Check whether a byte can start an identifier.
 fn w28_tirc_is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
+/// Check whether a byte is valid inside an identifier.
 fn w28_tirc_is_id(c:int) -> int = (w28_tirc_is_id0(c) != 0 || is_dig(c) != 0) ? 1 : 0;
 
 // === Lexer helpers ===
+/// Skip characters until the next newline byte.
 effect(mmap) fn w28_tirc_skip_line_s(pos:int, _i:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 0) in
   (pos >= n || w28_tirc_ub(m, pos) == 10) ? pos : (pos + 1);
 
+/// Advance past whitespace and line comments step.
 effect(mmap) fn w28_tirc_skip_ws_s(pos:int, _i:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 0) in
   (pos >= n) ? pos :
   (w28_tirc_is_ws(w28_tirc_ub(m, pos)) != 0) ? (pos + 1) :
   ((pos + 1 < n && w28_tirc_ub(m, pos) == 47 && w28_tirc_ub(m, pos + 1) == 47) ? iterate(w28_tirc_skip_line_s, 1024, pos + 2, m) : pos);
 
+/// Skip whitespace and line comments in the source cursor.
 effect(mmap) fn w28_tirc_skip_ws(m:int) -> int =
   let p = iterate(w28_tirc_skip_ws_s, 4096, w28_tirc_st_g(m, 56), m) in
   w28_tirc_st_s(m, 56, p);
 
+/// Return the next non-whitespace byte without consuming it.
 effect(mmap) fn w28_tirc_peek_c(m:int) -> int =
   let _0 = w28_tirc_skip_ws(m) in let p = w28_tirc_st_g(m, 56) in
   let n = w28_tirc_st_g(m, 0) in
   (p < n) ? w28_tirc_ub(m, p) : 0;
 
+/// Consume and verify an expected syntax delimiter byte.
 effect(mmap) fn w28_tirc_expect_c(m:int, ch:int) -> int =
   let c = w28_tirc_peek_c(m) in
   (c == ch) ? (let _0 = w28_tirc_st_s(m, 56, w28_tirc_st_g(m, 56) + 1) in 1) : (let _0 = w28_tirc_st_s(m, 48, 23) in 0);
 
+/// Accumulate one identifier character into the hash/token state.
 effect(mmap) fn w28_tirc_read_id_s(st:int, _i:int, m:int) -> int =
   let pos = w28_tirc_st_g(m, 56) in let n = w28_tirc_st_g(m, 0) in
   (pos >= n || w28_tirc_is_id(w28_tirc_ub(m, pos)) == 0) ? st : (
@@ -247,6 +383,7 @@ effect(mmap) fn w28_tirc_read_id_s(st:int, _i:int, m:int) -> int =
     st + 1 + ((_0 + _1) & 0)
   );
 
+/// Read an identifier token and return its FNV-1a hash.
 effect(mmap) fn w28_tirc_read_id(m:int) -> int =
   let _0 = w28_tirc_skip_ws(m) in let pos = w28_tirc_st_g(m, 56) in
   let n = w28_tirc_st_g(m, 0) in
@@ -255,6 +392,7 @@ effect(mmap) fn w28_tirc_read_id(m:int) -> int =
     (cnt > 0) ? w28_tirc_st_g(m, 104) : 0
   );
 
+/// Accumulate one decimal digit into an integer literal.
 effect(mmap) fn w28_tirc_read_int_s(st:int, _i:int, m:int) -> int =
   let pos = w28_tirc_st_g(m, 56) in let n = w28_tirc_st_g(m, 0) in
   (pos >= n || is_dig(w28_tirc_ub(m, pos)) == 0) ? st : (
@@ -263,6 +401,7 @@ effect(mmap) fn w28_tirc_read_int_s(st:int, _i:int, m:int) -> int =
     st + 1 + ((_0 + _1) & 0)
   );
 
+/// Read a decimal integer literal from the source cursor.
 effect(mmap) fn w28_tirc_read_int(m:int) -> int =
   let _0 = w28_tirc_skip_ws(m) in let pos = w28_tirc_st_g(m, 56) in
   let neg = (pos < w28_tirc_st_g(m, 0) && w28_tirc_ub(m, pos) == 45) ? 1 : 0 in let _1 = (neg != 0) ? w28_tirc_st_s(m, 56, pos + 1) : 0 in
@@ -271,6 +410,7 @@ effect(mmap) fn w28_tirc_read_int(m:int) -> int =
   (cnt > 0) ? (1 + _3) : 0;
 
 // === Tables: structs, fields, syms, IR ===
+/// Parse a typed-IR type annotation into a type tag.
 effect(mmap) fn parse_type(m:int) -> int =
   let h = w28_tirc_read_id(m) in
   (h == kw_i64() || h == kw_int()) ? ty_i64() :
@@ -278,32 +418,39 @@ effect(mmap) fn parse_type(m:int) -> int =
   (h == kw_ptr()) ? ty_ptr() :
   (let _0 = w28_tirc_st_s(m, 48, 23) in 0);
 
+/// Scan one struct table entry by name hash.
 effect(mmap) fn find_struct_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_tirc_st_g(m, 8)) ? res :
   (w28_tirc_g64(m + o_structs() + i * 32, 0) == w28_tirc_st_g(m, 104)) ? i : res;
 
+/// Look up a struct descriptor index by name hash.
 effect(mmap) fn find_struct(m:int, h:int) -> int =
   let _0 = w28_tirc_st_s(m, 104, h) in
   iterate(find_struct_s, 64, (0 - 1) + _0, m);
 
+/// Scan one struct field entry by owner and name hash.
 effect(mmap) fn find_field_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_tirc_st_g(m, 16)) ? res : (
     let fp = m + o_fields() + i * 32 in
     (w28_tirc_g64(fp, 0) == w28_tirc_st_g(m, 112) && w28_tirc_g64(fp, 8) == w28_tirc_st_g(m, 104)) ? i : res
   );
 
+/// Look up a field descriptor index for a struct.
 effect(mmap) fn find_field(m:int, st_idx:int, fh:int) -> int =
   let _0 = w28_tirc_st_s(m, 112, st_idx) + w28_tirc_st_s(m, 104, fh) in
   iterate(find_field_s, 512, (0 - 1) + _0, m);
 
+/// Scan one symbol table entry by name hash.
 effect(mmap) fn find_sym_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_tirc_st_g(m, 24)) ? res :
   (w28_tirc_g64(m + o_syms() + i * 32, 0) == w28_tirc_st_g(m, 104)) ? i : res;
 
+/// Look up a symbol table index by name hash.
 effect(mmap) fn find_sym(m:int, h:int) -> int =
   let _0 = w28_tirc_st_s(m, 104, h) in
   iterate(find_sym_s, 256, (0 - 1) + _0, m);
 
+/// Insert a new symbol entry into the symbol table.
 effect(mmap) fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
   let n = w28_tirc_st_g(m, 24) in
   (n >= 255) ? (let _0 = w28_tirc_st_s(m, 48, 23) in 0 - 1) : (
@@ -313,10 +460,12 @@ effect(mmap) fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
     n + ((_0 + _1) & 0)
   );
 
+/// Allocate the next local variable stack slot.
 effect(mmap) fn alloc_slot(m:int) -> int =
   let s = w28_tirc_st_g(m, 40) in let _0 = w28_tirc_st_s(m, 40, s + 1) in
   s + _0;
 
+/// Append one typed IR instruction record to the IR buffer.
 effect(mmap) fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int =
   let n = w28_tirc_st_g(m, 32) in
   (n >= 4095) ? (let _0 = w28_tirc_st_s(m, 48, 23) in 0 - 1) : (
@@ -328,6 +477,7 @@ effect(mmap) fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm
   );
 
 // === Struct Parser: struct Name { f1: f32, f2: i64 } ===
+/// Parse all fields inside a struct declaration body.
 effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_tirc_st_g(m, 48) != 0) ? 1 : (
     let c = w28_tirc_peek_c(m) in
@@ -347,6 +497,7 @@ effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
     )
   );
 
+/// Parse a top-level struct declaration.
 effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
   let sh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 123) in
   (sh == 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
@@ -357,6 +508,7 @@ effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
   );
 
 // === Operand / Expression Parser (returns slot; sets st+112 = type) ===
+/// Parse an atomic expression operand into a temp slot.
 effect(mmap) fn parse_atom(m:int) -> int =
   let c = w28_tirc_peek_c(m) in
   (is_dig(c) != 0 || c == 45) ? (
@@ -378,6 +530,7 @@ effect(mmap) fn parse_atom(m:int) -> int =
   );
 
 // Parse StructName.field -> returns field index (or -1 + sets err=22)
+/// Parse a struct field access expression.
 effect(mmap) fn parse_struct_field_ref(m:int) -> int =
   let sh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 46) in
   let fh = w28_tirc_read_id(m) in
@@ -390,6 +543,7 @@ effect(mmap) fn parse_struct_field_ref(m:int) -> int =
   );
 
 // Helper for 1-arg intrinsic call: fn(a)
+/// Parse a single-argument intrinsic call expression.
 effect(mmap) fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   let _0 = w28_tirc_expect_c(m, 40) in let a = parse_atom(m) in
   let ta = w28_tirc_st_g(m, 112) in let _1 = w28_tirc_expect_c(m, 41) in
@@ -401,6 +555,7 @@ effect(mmap) fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   );
 
 // Helper for 2-arg intrinsic call: fn(a, b)
+/// Parse a two-argument intrinsic call expression.
 effect(mmap) fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
   let _0 = w28_tirc_expect_c(m, 40) in let a = parse_atom(m) in
   let ta = w28_tirc_st_g(m, 112) in let _1 = w28_tirc_expect_c(m, 44) in
@@ -413,6 +568,7 @@ effect(mmap) fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
     d + ((_0 + _1 + _2 + _3 + _4) & 0)
   );
 
+/// Parse a slice_get intrinsic read expression.
 effect(mmap) fn parse_slice_get(m:int) -> int =
   let _0 = w28_tirc_expect_c(m, 40) in let ps = parse_atom(m) in let tps = w28_tirc_st_g(m, 112) in
   let _1 = w28_tirc_expect_c(m, 44) in let is = parse_atom(m) in let tis = w28_tirc_st_g(m, 112) in
@@ -426,6 +582,7 @@ effect(mmap) fn parse_slice_get(m:int) -> int =
     d + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
   );
 
+/// Parse a slice_set intrinsic write statement.
 effect(mmap) fn parse_slice_set(m:int) -> int =
   let _0 = w28_tirc_expect_c(m, 40) in let ps = parse_atom(m) in let tps = w28_tirc_st_g(m, 112) in
   let _1 = w28_tirc_expect_c(m, 44) in let is = parse_atom(m) in let tis = w28_tirc_st_g(m, 112) in
@@ -439,6 +596,7 @@ effect(mmap) fn parse_slice_set(m:int) -> int =
     0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
   );
 
+/// Parse and emit the header of a bounded for loop.
 effect(mmap) fn parse_for_open(m:int) -> int =
   let _0 = w28_tirc_expect_c(m, 40) in let vh = w28_tirc_read_id(m) in
   let _1 = w28_tirc_expect_c(m, 44) in let init_s = parse_expr(m) in let tinit = w28_tirc_st_g(m, 112) in
@@ -462,6 +620,7 @@ effect(mmap) fn parse_for_open(m:int) -> int =
     0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0)
   );
 
+/// Emit the closing step and back-edge of a bounded for loop.
 effect(mmap) fn close_for(m:int, sp:int, pbase:int) -> int =
   let cslot = w28_tirc_g64(pbase, 8) in let ivar = w28_tirc_g64(pbase, 16) in
   let lim_s = w28_tirc_g64(pbase, 24) in let cond_s = w28_tirc_g64(pbase, 32) in
@@ -472,6 +631,7 @@ effect(mmap) fn close_for(m:int, sp:int, pbase:int) -> int =
   0 + ((_1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 // Parse RHS expression: intrinsic call OR atom [binop atom]
+/// Parse a full expression and lower it into typed IR.
 effect(mmap) fn parse_expr(m:int) -> int =
   let save_p = w28_tirc_st_g(m, 56) in let c0 = w28_tirc_peek_c(m) in
   let is_call_cand = (w28_tirc_is_id0(c0) != 0) ? 1 : 0 in let h = (is_call_cand != 0) ? w28_tirc_read_id(m) : 0 in
@@ -581,6 +741,7 @@ effect(mmap) fn parse_expr(m:int) -> int =
   );
 
 // === Statement Parser inside fn main() -> i64 { ... } ===
+/// Parse and lower a single statement inside a function body.
 effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_tirc_st_g(m, 48) != 0) ? 1 : (
     let c = w28_tirc_peek_c(m) in
@@ -731,6 +892,7 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
   );
 
 // === Top-level Module Parser ===
+/// Parse top-level struct and fn declarations.
 effect(mmap) fn w28_tirc_parse_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_tirc_st_g(m, 48) != 0) ? 1 : (
     let c = w28_tirc_peek_c(m) in
@@ -750,6 +912,7 @@ effect(mmap) fn w28_tirc_parse_top_s(done:int, _i:int, m:int) -> int =
   );
 
 // === SSA Optimization Pass: Constant Folding + Dead-Code Elimination ===
+/// Count IR definitions per virtual slot.
 effect(mmap) fn opt_defcnt_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -767,6 +930,7 @@ effect(mmap) fn opt_defcnt_s(st:int, i:int, m:int) -> int =
     ) : st + (_lc & 0)
   );
 
+/// Invalidate copy-propagation mappings referencing a modified slot.
 effect(mmap) fn opt_cp_inval_src_s(st:int, k:int, m:int) -> int =
   let cp = m + o_optcp() in let target = st in
   (k < 256 && w28_tirc_g64(cp + k * 16, 0) == 1 && w28_tirc_g64(cp + k * 16, 8) == target) ? (
@@ -774,6 +938,7 @@ effect(mmap) fn opt_cp_inval_src_s(st:int, k:int, m:int) -> int =
     st + (_0 & 0)
   ) : st;
 
+/// Run copy propagation across the typed IR buffer.
 effect(mmap) fn opt_copy_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -827,8 +992,10 @@ effect(mmap) fn opt_copy_s(st:int, i:int, m:int) -> int =
   );
 
 
+/// Advance power-of-two exponent calculation.
 fn pow2_step(st:int, k:int, m:int) -> int = ((m >> k) == 1 && (m == (1 << k))) ? k : st;
 
+/// Compute magic multiplier step for strength-reduced modulo.
 fn magic_u31_s(acc:int, sh:int, d:int) -> int =
   (acc != 0 || sh < 32 || sh > 47) ? acc : (
     let p2 = 1 << sh in let mg = (p2 + d - 1) / d in
@@ -838,18 +1005,23 @@ fn magic_u31_s(acc:int, sh:int, d:int) -> int =
     )
   );
 
+/// Pack magic multiplier and shift for 31-bit division/modulo.
 fn magic_u31_pack(d:int) -> int = (d < 3 || d > 65535 || (d & (d - 1)) == 0) ? 0 : iterate(magic_u31_s, 48, 0, d);
 
+/// Return log2 of a power-of-two integer.
 fn pow2_log(v:int) -> int = (v >= 4 && (v & (v - 1)) == 0) ? iterate(pow2_step, 62, 0, v) : 0;
 
+/// Compute bitmask width for power-of-two remainder.
 fn mask_bits(v:int) -> int =
   (v == 1) ? 1 :
   (v >= 3 && v <= 2147483647 && ((v + 1) & v) == 0) ? pow2_log(v + 1) : 0;
 
+/// Clear constant-folding table entries.
 effect(mmap) fn opt_fold_clear_s(st:int, k:int, m:int) -> int =
   let oc = m + o_optc() in
   (w28_tirc_g64(oc + k * 16, 0) == 4) ? st : (let _0 = w28_tirc_p64(oc + k * 16, 0, 0) in st + (_0 & 0));
 
+/// Run constant folding and algebraic strength reduction on IR.
 effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let _r0 = (i == 0) ? w28_tirc_st_s(m, 272, 0) : 0 in let p = m + o_ir() + i * 32 in
@@ -1047,6 +1219,7 @@ effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
   );
 
 // Pure i64 basic-block-local CSE (strictly single-def slots; never touches f32/slice/mem)
+/// Search prior IR expressions for a CSE match.
 effect(mmap) fn opt_cse_find_s(st:int, k:int, m:int) -> int =
   (st >= 0) ? st : (
     let cs = m + o_optcse() in let e = cs + k * 32 in
@@ -1062,6 +1235,7 @@ effect(mmap) fn opt_cse_find_s(st:int, k:int, m:int) -> int =
     )
   );
 
+/// Run common subexpression elimination on IR.
 effect(mmap) fn opt_cse_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -1094,6 +1268,7 @@ effect(mmap) fn opt_cse_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
+/// Run dead code elimination using backward liveness.
 effect(mmap) fn opt_dce_s(st:int, k:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 32) in
   (k >= n) ? st : (
@@ -1129,6 +1304,7 @@ effect(mmap) fn opt_dce_s(st:int, k:int, m:int) -> int =
 // Constant-condition if/else dead-branch elimination (nested depth-safe)
 // ifstk mode: 0=dyn, 1=live branch of folded if, 2=dead branch (skip until end_if),
 //             3=dead then of folded false if (else flips to 1)
+/// Fold constant conditional branches in IR.
 effect(mmap) fn opt_brfold_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -1248,6 +1424,7 @@ effect(mmap) fn opt_brfold_s(st:int, i:int, m:int) -> int =
 
 // BB-local redundant-assign (dead-store) elimination: NOP earlier assign(dst, _)
 // if dst is reassigned before any read or CF boundary in the same basic block
+/// Eliminate redundant dead stores in IR.
 effect(mmap) fn opt_dstore_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -1294,16 +1471,20 @@ effect(mmap) fn opt_dstore_s(st:int, i:int, m:int) -> int =
 // Reuses o_lastdef() (256 * 8 B) as per-loop write count table.
 // Only hoists instructions at if_depth == 0 whose dst has global defc == 1 and
 // loop write count == 1, and whose source operands have loop write count == 0.
+/// Check whether an IR opcode is pure for loop hoisting.
 effect(mmap) fn is_licm_pure(op:int) -> int = (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm()) || op == op_mul_shr_u() || op == op_rem_magic()) ? 1 : 0;
 
+/// Check whether an IR opcode writes memory.
 effect(mmap) fn is_licm_memw(op:int) -> int = (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
 
+/// Check whether an instruction overwrites a given destination slot.
 effect(mmap) fn licm_writes_dst(op:int) -> int =
   (op != op_nop() && op != op_ret() && op != op_if() && op != op_else() &&
    op != op_end_if() && op != op_while_begin() && op != op_while_end() &&
    op != op_store_i64() && op != op_store_f32() && op != op_store_i32() &&
    op != op_slice_set_i64()) ? 1 : 0;
 
+/// Locate the matching while_end instruction for a loop.
 effect(mmap) fn licm_find_end_s(st:int, i:int, m:int) -> int =
   let wb = w28_tirc_st_g(m, 192) in let found = w28_tirc_st_g(m, 200) in
   let depth = w28_tirc_st_g(m, 208) in
@@ -1320,6 +1501,7 @@ effect(mmap) fn licm_find_end_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
+/// Count loop-local writes to a candidate slot.
 effect(mmap) fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
   let wb = w28_tirc_st_g(m, 192) in let we = w28_tirc_st_g(m, 200) in
   (i <= wb || i >= we) ? st : (
@@ -1336,6 +1518,7 @@ effect(mmap) fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
     ) : (st + ((_mw + _cw) & 0))
   );
 
+/// Shift IR instructions backward after hoisting a loop invariant.
 effect(mmap) fn licm_shift_back_s(st:int, idx:int, m:int) -> int =
   let wb = w28_tirc_st_g(m, 192) in let k = w28_tirc_st_g(m, 224) in
   let j = k - idx in
@@ -1346,6 +1529,7 @@ effect(mmap) fn licm_shift_back_s(st:int, idx:int, m:int) -> int =
     st + (_0 & 0)
   );
 
+/// Verify non-zero divisor invariant inside a loop body.
 effect(mmap) fn licm_nz_scan_s(st:int, k:int, m:int) -> int =
   let p = m + o_ir() + k * 32 in let op = w28_tirc_g32(p, 0) in
   let dst = w28_tirc_g32(p, 8) in let imm = w28_tirc_g64(p, 24) in
@@ -1353,6 +1537,7 @@ effect(mmap) fn licm_nz_scan_s(st:int, k:int, m:int) -> int =
   (op == op_const_i64() && dst == tgt && imm != 0 && imm != (0 - 1)) ?
     (let _0 = w28_tirc_st_s(m, 264, 1) in st + (_0 & 0)) : st;
 
+/// Hoist loop-invariant instructions out of a loop body.
 effect(mmap) fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
   let wb = w28_tirc_st_g(m, 192) in let we = w28_tirc_st_g(m, 200) in
   let ifd = w28_tirc_st_g(m, 232) in let wd = w28_tirc_st_g(m, 248) in
@@ -1393,6 +1578,7 @@ effect(mmap) fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
+/// Run loop-invariant code motion across the IR buffer.
 effect(mmap) fn opt_licm_s(st:int, i:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 32) in let p = m + o_ir() + i * 32 in
   let op = w28_tirc_g32(p, 0) in
@@ -1407,6 +1593,7 @@ effect(mmap) fn opt_licm_s(st:int, i:int, m:int) -> int =
     )
   );
 
+/// Execute the full typed IR optimization pipeline.
 effect(mmap) fn run_optimize(m:int) -> int =
   let _0 = w28_tirc_zero_mem(m + o_defc(), 1024) + w28_tirc_zero_mem(m + o_optcp(), 4096) +
            w28_tirc_zero_mem(m + o_optc(), 4096) + w28_tirc_zero_mem(m + o_optcse(), 8192) +
@@ -1430,6 +1617,7 @@ effect(mmap) fn run_optimize(m:int) -> int =
   _8 & 0;
 
 // === Shared ELF64 Header (120 B) ===
+/// Emit a minimal static zero-libc ELF64 header.
 effect(mmap) fn write_elf64_hdr(m:int, mach:int, filesz:int) -> int =
   let b = m + w28_tirc_o_out() in let _z = w28_tirc_zero_mem(b, 120) in
   let _0 = w28_tirc_sb(b, 0, 127) + w28_tirc_sb(b, 1, 69) + w28_tirc_sb(b, 2, 76) + w28_tirc_sb(b, 3, 70) +
@@ -1443,28 +1631,39 @@ effect(mmap) fn write_elf64_hdr(m:int, mach:int, filesz:int) -> int =
 
 // === BACKEND 1: x86_64 Linux ELF64 (SSE2 f32 + v128 SIMD) ===
 // Slot v -> [rbp - 8*(v+1)]; r12 = arena base [rbp - 4096]
+/// Return stack frame byte offset for a virtual slot on x86-64.
 fn x_off(v:int) -> int = 0 - ((v + 1) * 8);
 
+/// Emit x86-64 load of a virtual slot into rax.
 effect(mmap) fn x_ld_rax(m:int, v:int) -> int = (eb3(m, 72, 139, 133) + ew32(m, x_off(v))) & 0;
+/// Emit x86-64 load of a virtual slot into rcx.
 effect(mmap) fn x_ld_rcx(m:int, v:int) -> int = (eb3(m, 72, 139, 141) + ew32(m, x_off(v))) & 0;
+/// Emit x86-64 load of a virtual slot into rdx.
 effect(mmap) fn x_ld_rdx(m:int, v:int) -> int = (eb3(m, 72, 139, 149) + ew32(m, x_off(v))) & 0;
+/// Emit x86-64 store of rax into a virtual slot.
 effect(mmap) fn x_st_rax(m:int, v:int) -> int = (eb3(m, 72, 137, 133) + ew32(m, x_off(v))) & 0;
+/// Emit x86-64 scalar f32 load into xmm0.
 effect(mmap) fn x_ld_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 133) + ew32(m, x_off(v))) & 0;
+/// Emit x86-64 scalar f32 load into xmm1.
 effect(mmap) fn x_ld_xmm1(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 141) + ew32(m, x_off(v))) & 0;
+/// Emit x86-64 scalar f32 store from xmm0.
 effect(mmap) fn x_st_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 17, 133) + ew32(m, x_off(v))) & 0;
 
+/// Emit x86-64 code for slice_get_i64.
 effect(mmap) fn x_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (x_ld_rax(m, b) + eb2(m, 72, 185) + ew64(m, imm) + eb3(m, 72, 57, 200) +
    eb2(m, 114, 12) + eb5(m, 184, 60, 0, 0, 0) + eb5(m, 191, 99, 0, 0, 0) + eb2(m, 15, 5) +
    eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
    eb4(m, 73, 139, 4, 4) + x_st_rax(m, dst)) & 0;
 
+/// Emit x86-64 code for slice_set_i64.
 effect(mmap) fn x_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
   (x_ld_rax(m, b) + eb2(m, 72, 185) + ew64(m, imm) + eb3(m, 72, 57, 200) +
    eb2(m, 114, 12) + eb5(m, 184, 60, 0, 0, 0) + eb5(m, 191, 99, 0, 0, 0) + eb2(m, 15, 5) +
    eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
    x_ld_rcx(m, c) + eb4(m, 73, 137, 12, 4)) & 0;
 
+/// Emit x86-64 machine code for one IR instruction.
 effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -1609,6 +1808,7 @@ effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
+/// Emit a complete static ELF64 x86-64 binary from typed IR.
 effect(mmap) fn emit_x86_64(m:int) -> int =
   let _0 = w28_tirc_st_s(m, 88, 120) + w28_tirc_st_s(m, 128, 0) in
   // Prologue: push rbp; mov rbp, rsp; sub rsp, 4096; lea r12, [rbp - 4096]
@@ -1620,14 +1820,22 @@ effect(mmap) fn emit_x86_64(m:int) -> int =
 
 // === BACKEND 2: AArch64 Linux ELF64 (ARM64 FP f32 + NEON v128 SIMD) ===
 // SSA slots v=0..255 at [sp, #8*v]; x19 = sp + 2048 (arena base)
+/// Emit AArch64 load of a virtual slot into x0.
 effect(mmap) fn a_ld_x0(m:int, v:int) -> int = ew32(m, 4181722080 | (v << 10)); // ldr x0, [sp, #8*v]
+/// Emit AArch64 load of a virtual slot into x1.
 effect(mmap) fn a_ld_x1(m:int, v:int) -> int = ew32(m, 4181722081 | (v << 10)); // ldr x1, [sp, #8*v]
+/// Emit AArch64 load of a virtual slot into x2.
 effect(mmap) fn a_ld_x2(m:int, v:int) -> int = ew32(m, 4181722082 | (v << 10)); // ldr x2, [sp, #8*v]
+/// Emit AArch64 store of x0 into a virtual slot.
 effect(mmap) fn a_st_x0(m:int, v:int) -> int = ew32(m, 4177527776 | (v << 10)); // str x0, [sp, #8*v]
+/// Emit AArch64 scalar f32 load into s0.
 effect(mmap) fn a_ld_s0(m:int, v:int) -> int = ew32(m, 3175089120 | ((v * 2) << 10)); // ldr s0, [sp, #8*v]
+/// Emit AArch64 scalar f32 load into s1.
 effect(mmap) fn a_ld_s1(m:int, v:int) -> int = ew32(m, 3175089121 | ((v * 2) << 10)); // ldr s1, [sp, #8*v]
+/// Emit AArch64 scalar f32 store from s0.
 effect(mmap) fn a_st_s0(m:int, v:int) -> int = ew32(m, 3170894816 | ((v * 2) << 10)); // str s0, [sp, #8*v]
 
+/// Emit AArch64 64-bit immediate materialization into x0.
 effect(mmap) fn a_mov64_x0(m:int, v:int) -> int =
   let _0 = ew32(m, 3531603968 | ((v & 65535) << 5)) in                   // movz x0, lo16
   let _1 = ew32(m, 4070572032 | (((v >> 16) & 65535) << 5)) in           // movk x0, lsl 16
@@ -1635,6 +1843,7 @@ effect(mmap) fn a_mov64_x0(m:int, v:int) -> int =
   let _3 = ew32(m, 4074766336 | (((v >> 48) & 65535) << 5)) in           // movk x0, lsl 48
   (_0 + _1 + _2 + _3) & 0;
 
+/// Emit AArch64 code for slice_get_i64.
 effect(mmap) fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
    ew32(m, 3942711327) + ew32(m, 1409286275) +
@@ -1642,6 +1851,7 @@ effect(mmap) fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
    ew32(m, 3548246016) + a_ld_x1(m, a) + ew32(m, 2332098560) +
    ew32(m, 2332033635) + ew32(m, 4181721184) + a_st_x0(m, dst)) & 0;
 
+/// Emit AArch64 code for slice_set_i64.
 effect(mmap) fn a_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
   (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
    ew32(m, 3942711327) + ew32(m, 1409286275) +
@@ -1649,6 +1859,7 @@ effect(mmap) fn a_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
    ew32(m, 3548246016) + a_ld_x1(m, a) + ew32(m, 2332098560) +
    ew32(m, 2332033635) + a_ld_x1(m, c) + ew32(m, 4177526881)) & 0;
 
+/// Emit AArch64 machine code for one IR instruction.
 effect(mmap) fn a64_emit_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -1793,6 +2004,7 @@ effect(mmap) fn a64_emit_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
+/// Emit a complete static ELF64 AArch64 binary from typed IR.
 effect(mmap) fn emit_aarch64(m:int) -> int =
   let _0 = w28_tirc_st_s(m, 88, 120) + w28_tirc_st_s(m, 128, 0) in
   // Prologue: sub sp, sp, #4096 (0xD14007FF); add x19, sp, #2048 (0x912003F3)
@@ -1802,6 +2014,7 @@ effect(mmap) fn emit_aarch64(m:int) -> int =
 
 // === BACKEND 3: WASM32 MVP + SIMD 128 ===
 // Locals: 0..n_slots-1 = i64; n_slots..2*n_slots-1 = f32
+/// Emit one continuation byte of an unsigned LEB128 integer.
 effect(mmap) fn uleb_s(v:int, _i:int, m:int) -> int =
   (v < 0) ? v : (
     let b = v & 127 in let nv = v >> 7 in
@@ -1809,8 +2022,10 @@ effect(mmap) fn uleb_s(v:int, _i:int, m:int) -> int =
     (nv == 0) ? ((0 - 1) + _0) : (nv + _0)
   );
 
+/// Encode an unsigned integer as LEB128 into the output buffer.
 effect(mmap) fn e_uleb(m:int, v:int) -> int = (v == 0) ? eb(m, 0) : (iterate(uleb_s, 10, v, m) & 0);
 
+/// Emit one continuation byte of a signed LEB128 integer.
 effect(mmap) fn sleb_s(v:int, _i:int, m:int) -> int =
   (w28_tirc_st_g(m, 120) != 0) ? v : (
     let b = v & 127 in let nv = (v < 0) ? ((v >> 7) | (0 - 144115188075855872)) : (v >> 7) in
@@ -1819,23 +2034,29 @@ effect(mmap) fn sleb_s(v:int, _i:int, m:int) -> int =
     nv + ((_0 + _1) & 0)
   );
 
+/// Encode a signed integer as LEB128 into the output buffer.
 effect(mmap) fn e_sleb(m:int, v:int) -> int =
   let _0 = w28_tirc_st_s(m, 120, 0) in
   iterate(sleb_s, 12, v + _0, m) & 0;
 
+/// Emit Wasm32 local.get for a virtual slot.
 effect(mmap) fn w28_tirc_w_get(m:int, idx:int) -> int = (eb(m, 32) + e_uleb(m, idx)) & 0;
+/// Emit Wasm32 local.set for a virtual slot.
 effect(mmap) fn w28_tirc_w_set(m:int, idx:int) -> int = (eb(m, 33) + e_uleb(m, idx)) & 0;
 
+/// Emit Wasm32 code for slice_get_i64.
 effect(mmap) fn w_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (w28_tirc_w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
    w28_tirc_w_get(m, a) + w28_tirc_w_get(m, b) + eb5(m, 66, 3, 134, 124, 167) +
    eb3(m, 41, 0, 0) + w28_tirc_w_set(m, dst)) & 0;
 
+/// Emit Wasm32 code for slice_set_i64.
 effect(mmap) fn w_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
   (w28_tirc_w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
    w28_tirc_w_get(m, a) + w28_tirc_w_get(m, b) + eb5(m, 66, 3, 134, 124, 167) +
    w28_tirc_w_get(m, c) + eb3(m, 55, 0, 0)) & 0;
 
+/// Emit Wasm32 bytecode for one IR instruction.
 effect(mmap) fn wasm_emit_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
@@ -1911,6 +2132,7 @@ effect(mmap) fn wasm_emit_s(st:int, i:int, m:int) -> int =
     ) : st
   );
 
+/// Emit a complete WebAssembly MVP module from typed IR.
 effect(mmap) fn emit_wasm32(m:int) -> int =
   // First emit function body into temporary region at out_buf + 262144
   let _0 = w28_tirc_st_s(m, 88, 262144) in let ns = w28_tirc_st_g(m, 40) in
@@ -1942,6 +2164,7 @@ effect(mmap) fn emit_wasm32(m:int) -> int =
   (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) & 0;
 
 // === Compile pipeline entry ===
+/// Parse, optimize, and emit target output from a source buffer.
 effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int =
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
   let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1) & 0, m) in let err = w28_tirc_st_g(m, 48) in
@@ -1955,26 +2178,32 @@ effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int =
   );
 
 // === CLI helpers ===
+/// Compare a NUL-terminated C string against a literal byte sequence.
 effect(mmap) fn streq_c(p:int, q:int, n:int) -> int = (n <= 0) ? 1 : (w28_tirc_ub(p, n - 1) == w28_tirc_ub(q, n - 1) ? streq_c(p, q, n - 1) : 0);
 
+/// Check whether a CLI argument equals --selftest.
 effect(mmap) fn w28_tirc_is_flag_selftest(p:int) -> int =
   (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 115 && w28_tirc_ub(p, 3) == 101 &&
    w28_tirc_ub(p, 4) == 108 && w28_tirc_ub(p, 5) == 102 && w28_tirc_ub(p, 6) == 116 && w28_tirc_ub(p, 7) == 101 &&
    w28_tirc_ub(p, 8) == 115 && w28_tirc_ub(p, 9) == 116 && w28_tirc_ub(p, 10) == 0) ? 1 : 0;
 
+/// Check whether a CLI argument equals --check.
 effect(mmap) fn w28_tirc_is_flag_check(p:int) -> int =
   (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 99 && w28_tirc_ub(p, 3) == 104 &&
    w28_tirc_ub(p, 4) == 101 && w28_tirc_ub(p, 5) == 99 && w28_tirc_ub(p, 6) == 107 && w28_tirc_ub(p, 7) == 0) ? 1 : 0;
 
+/// Check whether a CLI argument equals --target.
 effect(mmap) fn is_flag_target(p:int) -> int =
   (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 116 && w28_tirc_ub(p, 3) == 97 &&
    w28_tirc_ub(p, 4) == 114 && w28_tirc_ub(p, 5) == 103 && w28_tirc_ub(p, 6) == 101 && w28_tirc_ub(p, 7) == 116 && w28_tirc_ub(p, 8) == 0) ? 1 : 0;
 
+/// Parse a target architecture string into a target ID.
 effect(mmap) fn parse_target_arg(p:int) -> int =
   (w28_tirc_ub(p, 0) == 120 && w28_tirc_ub(p, 1) == 56 && w28_tirc_ub(p, 2) == 54 && w28_tirc_ub(p, 3) == 95 && w28_tirc_ub(p, 4) == 54 && w28_tirc_ub(p, 5) == 52 && w28_tirc_ub(p, 6) == 0) ? 1 :
   (w28_tirc_ub(p, 0) == 97 && w28_tirc_ub(p, 1) == 97 && w28_tirc_ub(p, 2) == 114 && w28_tirc_ub(p, 3) == 99 && w28_tirc_ub(p, 4) == 104 && w28_tirc_ub(p, 5) == 54 && w28_tirc_ub(p, 6) == 52 && w28_tirc_ub(p, 7) == 0) ? 2 :
   (w28_tirc_ub(p, 0) == 119 && w28_tirc_ub(p, 1) == 97 && w28_tirc_ub(p, 2) == 115 && w28_tirc_ub(p, 3) == 109 && w28_tirc_ub(p, 4) == 51 && w28_tirc_ub(p, 5) == 50 && w28_tirc_ub(p, 6) == 0) ? 3 : 0;
 
+/// Read an entire input source file into arena memory.
 effect(openat, read, close, mmap) fn w28_tirc_read_file(m:int, path_p:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 131072, 0) in
   (fd < 0) ? (0 - 1) : (
@@ -1982,6 +2211,7 @@ effect(openat, read, close, mmap) fn w28_tirc_read_file(m:int, path_p:int) -> in
     (n < 0) ? (0 - 1) : (n + (_c & 0))
   );
 
+/// Write the compiled output buffer to a file path.
 effect(openat, write, close, mmap) fn w28_tirc_write_file(m:int, path_p:int, len:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 131649, mode) in
   (fd < 0) ? (0 - 1) : (
@@ -1989,6 +2219,7 @@ effect(openat, write, close, mmap) fn w28_tirc_write_file(m:int, path_p:int, len
     (w != len) ? (0 - 1) : (0 + (_c & 0))
   );
 
+/// Write a concise status line on successful compilation.
 effect(write, mmap) fn w28_tirc_emit_ok(m:int) -> int =
   let p = m + w28_tirc_o_st() + 8192 in
   // "GS_TYPED_IR_OK\n" (15 bytes)
@@ -1999,6 +2230,7 @@ effect(write, mmap) fn w28_tirc_emit_ok(m:int) -> int =
   let _w = sys_write(1, p + (_0 & 0), 15) in
   (_w == 15) ? 0 : 10;
 
+/// Populate arena memory with the built-in compiler selftest source.
 effect(mmap) fn fill_selftest_src(m:int) -> int =
   // "fn main()->i64{let a:i64=20+22;return a;}" (41 bytes)
   let _0 = w28_tirc_sb(m, 0, 102) + w28_tirc_sb(m, 1, 110) + w28_tirc_sb(m, 2, 32) + w28_tirc_sb(m, 3, 109) + w28_tirc_sb(m, 4, 97) + w28_tirc_sb(m, 5, 105) + w28_tirc_sb(m, 6, 110) + w28_tirc_sb(m, 7, 40) in
@@ -2008,6 +2240,7 @@ effect(mmap) fn fill_selftest_src(m:int) -> int =
   let _4 = w28_tirc_sb(m, 32, 101) + w28_tirc_sb(m, 33, 116) + w28_tirc_sb(m, 34, 117) + w28_tirc_sb(m, 35, 114) + w28_tirc_sb(m, 36, 110) + w28_tirc_sb(m, 37, 32) + w28_tirc_sb(m, 38, 97) + w28_tirc_sb(m, 39, 59) + w28_tirc_sb(m, 40, 125) in
   41 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
+/// CLI entry point for gs_typed_ir_compiler.
 effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in let m = sys_mmap_rw(2097152) in
   (m <= 0) ? sys_exit(10) :
