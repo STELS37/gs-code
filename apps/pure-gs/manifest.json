@@ -11,10 +11,14 @@
       "version": "v56",
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
-      "source": "greenchat/main.gs",
+      "source": "greenchat/main-parts/main_p01.gs",
       "source_bytes": 64830,
       "source_sha256": "21fcfbc4e947c6d0988e3996e1e178152d11d77876fd7887984093d1b25a28b4",
-      "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)"
+      "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)",
+      "parts": [
+        "greenchat/main-parts/main_p01.gs",
+        "greenchat/main-parts/main_p02.gs"
+      ]
     },
     {
       "name": "office-managers-os",
@@ -22,10 +26,14 @@
       "version": "v113",
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
-      "source": "office-managers-os/main.gs",
+      "source": "office-managers-os/main-parts/main_p01.gs",
       "source_bytes": 60942,
       "source_sha256": "af1c5117f7582ccf16f5cdf7664d24a2039a696af71c74d02b93dbf92b7237fe",
-      "scope": "Multi-domain governance engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
+      "scope": "Multi-domain governance engine (auto-ABI raw i64, Pillar 5 Zero-MD)",
+      "parts": [
+        "office-managers-os/main-parts/main_p01.gs",
+        "office-managers-os/main-parts/main_p02.gs"
+      ]
     },
     {
       "name": "myvpn",
@@ -44,10 +52,15 @@
       "version": "v102",
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
-      "source": "slteshka/main.gs",
+      "source": "slteshka/main-parts/main_p01.gs",
       "source_bytes": 142592,
       "source_sha256": "4ec8fe0ad7a7cd1007886a2089d5024cbc51a24eec8ede7cd0f41988cdc3aa38",
-      "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
+      "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64, Pillar 5 Zero-MD)",
+      "parts": [
+        "slteshka/main-parts/main_p01.gs",
+        "slteshka/main-parts/main_p02.gs",
+        "slteshka/main-parts/main_p03.gs"
+      ]
     },
     {
       "name": "ledger",
@@ -66,10 +79,14 @@
       "version": "v141",
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
-      "source": "tender/main.gs",
+      "source": "tender/main-parts/main_p01.gs",
       "source_bytes": 107001,
       "source_sha256": "3d5c7c74e9bc382ff8a5510b1cd7985905bc88ba874aef608838331153887c7f",
-      "scope": "Extended-category tender validation engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
+      "scope": "Extended-category tender validation engine (auto-ABI raw i64, Pillar 5 Zero-MD)",
+      "parts": [
+        "tender/main-parts/main_p01.gs",
+        "tender/main-parts/main_p02.gs"
+      ]
     }
   ]
 }

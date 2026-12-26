@@ -1260,33 +1260,3 @@ fn slt_eval_d85_d86_csp_cors(w:int) -> int
 // Uses free upper bits of 8th scalar v12_word bits 41..47 (bit 41 = 2199023255552 enables v44; bit 40 = 1099511627776 fail-closed -> 99000)
 // Reuses existing slt_mask_lo41, slt_mask_lo33, and slt_mask_lo25_u32; keeps 15-scalar ABI (120 B stdin)
 // Domain 87 (990100..990300): v12_word bits 42..44 (gql_depth_ok, gql_cost_ok, gql_intro_off)
-// Domain 88 (1000100..1000300): v12_word bits 45..47 (ws_cswsh_hit, ws_rate_ok, ws_frag_ok)
-// Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
-
-
-
-
-fn slt_eval_d87_d88_gql_ws(w:int) -> int
-  ensures result >= 0 && result <= 1000300
-  =
-  let q = w < 0 ? -1 : (w >> 42) in
-  q < 0 ? 990100 :
-  (q >= 64 ? 1000100 :
-  ((q & 1) == 0 ? 990100 :
-  ((q & 2) == 0 ? 990200 :
-  ((q & 4) == 0 ? 990300 :
-  ((q & 8) != 0 ? 1000100 :
-  ((q & 16) == 0 ? 1000200 :
-  ((q & 32) == 0 ? 1000300 : 0)))))));
-
-// Slteshka Migration v45 (90 Domains) — Module 48: Compact Flat JWT & Webhook Replay Guard
-// Safe overflow-free expansion: v12_word bits 32/40/48/56 stay fail-closed -> 99000
-// Uses free upper bits of 8th scalar v12_word bits 49..55 (bit 49 = 562949953421312 enables v45; bit 48 = 281474976710656 fail-closed -> 99000)
-// Reuses existing slt_mask_lo49, slt_mask_lo41, slt_mask_lo33, and slt_mask_lo25_u32; keeps 15-scalar ABI (120 B stdin)
-// Domain 89 (1010100..1010300): v12_word bits 50..52 (jwt_alg_ok, jwt_kid_ok, jwt_exp_ok)
-// Domain 90 (1020100..1020300): v12_word bits 53..55 (wh_replay, wh_hmac_ok, wh_skew_ok)
-// Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
-
-
-
-

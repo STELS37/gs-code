@@ -1,3 +1,33 @@
+// Domain 88 (1000100..1000300): v12_word bits 45..47 (ws_cswsh_hit, ws_rate_ok, ws_frag_ok)
+// Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
+
+
+
+
+fn slt_eval_d87_d88_gql_ws(w:int) -> int
+  ensures result >= 0 && result <= 1000300
+  =
+  let q = w < 0 ? -1 : (w >> 42) in
+  q < 0 ? 990100 :
+  (q >= 64 ? 1000100 :
+  ((q & 1) == 0 ? 990100 :
+  ((q & 2) == 0 ? 990200 :
+  ((q & 4) == 0 ? 990300 :
+  ((q & 8) != 0 ? 1000100 :
+  ((q & 16) == 0 ? 1000200 :
+  ((q & 32) == 0 ? 1000300 : 0)))))));
+
+// Slteshka Migration v45 (90 Domains) — Module 48: Compact Flat JWT & Webhook Replay Guard
+// Safe overflow-free expansion: v12_word bits 32/40/48/56 stay fail-closed -> 99000
+// Uses free upper bits of 8th scalar v12_word bits 49..55 (bit 49 = 562949953421312 enables v45; bit 48 = 281474976710656 fail-closed -> 99000)
+// Reuses existing slt_mask_lo49, slt_mask_lo41, slt_mask_lo33, and slt_mask_lo25_u32; keeps 15-scalar ABI (120 B stdin)
+// Domain 89 (1010100..1010300): v12_word bits 50..52 (jwt_alg_ok, jwt_kid_ok, jwt_exp_ok)
+// Domain 90 (1020100..1020300): v12_word bits 53..55 (wh_replay, wh_hmac_ok, wh_skew_ok)
+// Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
+
+
+
+
 fn slt_eval_d89_d90_jwt_wh(w:int) -> int
   ensures result >= 0 && result <= 1020300
   =
@@ -1063,35 +1093,3 @@ fn slteshka_security_engine_v57(
               let p1930 = p1318 != 0 ? p1318 : slt_eval_v10_v15(slt_v65_g9_u32(slt_v70_u61(v10_word)), v10_lo, slt_v65_g9_u32(slt_v70_u61(v12_word)), v12_lo, slt_v65_g9_u32(slt_v70_u61(v14_word)), v14_lo) in
               let p_c33 = p1930 != 0 ? p1930 : slt_eval_v16_v37(slt_v65_g9_u32(slt_v70_u61(v16_word)), v16_lo, slt_v74_v18_u32(v18_word), v18_lo, v20_u32, v20_lo, v22_u32, v22_lo, slt_v73_u56(v24_word), v24_u48, v24_u40, v24_u32, v24_lo, slt_v65_u56(v26_word), v26_u48, v26_u40, v26_u32, v26_lo) in
               let p_c54 = p_c33 != 0 ? p_c33 : (slt_v73_u56(v10_word) >= 8589934592 || slt_v73_u56(v12_word) >= 8589934592 || slt_v73_u56(v14_word) >= 8589934592 || slt_v73_u56(v16_word) >= 8589934592 || slt_v73_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? slt_eval_v54_v22(slt_v73_u56(v10_word), slt_v73_u56(v12_word), slt_v73_u56(v14_word), slt_v73_u56(v16_word), slt_v73_u56(v18_word), slt_v73_u56(v20_word), slt_v73_u56(v22_word)) : 0) in
-              let p_c = p_c54 != 0 ? p_c54 : slt_eval_d143_d150_after(slt_eval_d141_d142_after(slt_eval_d139_d140_after(slt_v75_d137_d138(slt_v75_d135_d136(slt_v74_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? slt_eval_d109_d132_g159v101214(slt_v70_u61(g1_4), slt_v70_u61(g5_8), slt_v70_u61(g9_12), slt_v70_u61(v10_word), slt_v70_u61(v12_word), slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), v10_word, v12_word, v14_word, v16_word, v18_word, v20_word, v22_word, v24_word) in
-              let d1 = slt_quad_step_v3(p_c, 1, g1_v7, req) in
-              let d2 = slt_quad_step_v3(d1, 5, g5_v7, req) in
-              let d3 = slt_quad_step_v3(d2, 9, g9_v8, req) in
-              let a1 = slt_quad_step_v3(p_c, 1, g1_v7, 5) in
-              let a2 = slt_quad_step_v3(a1, 5, g5_v7, 5) in
-              let a3 = slt_quad_step_v3(a2, 9, g9_v8, 5) in
-              slt_finalize_v3(d3, a3, enforce);
-
-// Slteshka Migration v76 (152 Domains!) — Module 79: Compact Flat mTLS-Pin & Dual-Attest Guard
-// Closes the FINAL bit 62 slot on v26_word (idx=14) AND opens zero-collision (bit62=1, bit61=1) dual-attest slot on v26_word!
-// Keeps 120-byte --scalars 15 ABI; ALL 6,260/6,260 v75 tests (including bit62=0,bit61=1 -> 99000) stay 100% unchanged
-// Negative signed i64 (bit 63) and existing boundary bits stay fail-closed -> 99000
-// Domain 151 (1630100): v26_word bit62=1, bit61=0 = mtls_pin_fail (1 -> 1630100, 0 -> OK)
-// Domain 152 (1640100): v26_word bit62=1, bit61=1 = mtls_dual_attest_fail (1 -> 1640100, 0 -> OK)
-
-fn slt_v76_enforce(qm:int) -> int =
-  let qm_u61 = slt_v70_u61(qm) in
-  let qm_v5 = qm_u61 >= 1125899906842624 ? slt_mask_lo50(qm_u61) : qm_u61 in
-  let qm_v4 = qm_v5 >= 34359738368 ? slt_mask_lo35(qm_v5) : qm_v5 in
-  let qm_raw = qm_v4 >= 262144 ? slt_mask_lo19(qm_v4) - 262144 : qm_v4 in
-  let qm_a = qm_raw >= 65536 ? qm_raw - 65536 : qm_raw in
-  qm_a >= 32768 ? 1 : 0;
-
-// Slteshka Migration v77 (154 Domains!) — Module 80: Compact Flat mTLS SAN-Pin & OCSP-Staple Guard
-// Reuses unused v26_word bits 23..24 when bit62=1 via clean wrapper over untouched v57/v76
-// Keeps 120-byte --scalars 15 ABI; ALL 6,296/6,296 v76 tests (including b62=0,b23/b24=1 -> 99000) stay 100% unchanged
-// Domain 153 (1650100): v26_word bit62=1, bit24=0, bit23=1 = mtls_san_pin_fail (1 -> 1650100, 0 -> OK)
-// Domain 154 (1660100): v26_word bit62=1, bit24=1 = mtls_ocsp_staple_fail (1 -> 1660100, 0 -> OK)
-
-fn slt_v77_b24_b23(w:int) -> int = w >= 0 ? (w >> 23) & 3 : 0;
-
