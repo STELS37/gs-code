@@ -2,7 +2,7 @@
 // Pure-GS zero-libc O_NOFOLLOW guard for ci/checks.tsv:
 //   - Verifies exact 8 tab-separated columns (7 tabs) on every data row.
 //   - Verifies unique column-1 keys across all data rows.
-//   - Verifies presence of all 13 mandatory permanent CI guards/selftests.
+//   - Verifies presence of all 15 mandatory permanent CI guards/selftests.
 // Usage: gs_checks_tsv_guard.elf [path]  (default: ci/checks.tsv)
 // Exit: 0=PASS, 1=policy violation, 2=open/read/symlink error.
 
@@ -56,7 +56,9 @@ effect(mmap) fn cg_check_req(st:int, ko:int, kl:int) -> int =
   let m11 = (kl == 27 && cg_r64(buf, ko + 0) == 8389206844948833652 && cg_r64(buf, ko + 8) == 7020317290577556325 && cg_r64(buf, ko + 16) == 8387510539003980905 && cg_ub(buf, ko + 24) == 101 && cg_ub(buf, ko + 25) == 115 && cg_ub(buf, ko + 26) == 116) ? (m10 | 1024) : m10 in
   let m12 = (kl == 25 && cg_r64(buf, ko + 0) == 8389206844948833652 && cg_r64(buf, ko + 8) == 7022287615414530917 && cg_r64(buf, ko + 16) == 8315180270263563053 && cg_ub(buf, ko + 24) == 116) ? (m11 | 2048) : m11 in
   let m13 = (kl == 40 && cg_r64(buf, ko + 0) == 7019819289019706483 && cg_r64(buf, ko + 8) == 8746403228958156589 && cg_r64(buf, ko + 16) == 8443520825146305837 && cg_r64(buf, ko + 24) == 3273379592508044144 && cg_r64(buf, ko + 32) == 8391162081330357619) ? (m12 | 4096) : m12 in
-  cg_w64(st, 56, m13);
+  let m14 = (kl == 30 && cg_r64(buf, ko + 0) == 7310584035480402291 && cg_r64(buf, ko + 8) == 3275354340909347629 && cg_r64(buf, ko + 16) == 7809573142605165175 && cg_ub(buf, ko + 24) == 108 && cg_ub(buf, ko + 25) == 45 && cg_ub(buf, ko + 26) == 103 && cg_ub(buf, ko + 27) == 97 && cg_ub(buf, ko + 28) == 116 && cg_ub(buf, ko + 29) == 101) ? (m13 | 8192) : m13 in
+  let m15 = (kl == 31 && cg_r64(buf, ko + 0) == 8319324342318887783 && cg_r64(buf, ko + 8) == 7236833184827125110 && cg_r64(buf, ko + 16) == 8299400130737825581 && cg_ub(buf, ko + 24) == 101 && cg_ub(buf, ko + 25) == 108 && cg_ub(buf, ko + 26) == 102 && cg_ub(buf, ko + 27) == 116 && cg_ub(buf, ko + 28) == 101 && cg_ub(buf, ko + 29) == 115 && cg_ub(buf, ko + 30) == 116) ? (m14 | 16384) : m14 in
+  cg_w64(st, 56, m15);
 
 effect(mmap) fn cg_find_nl_step(pos:int, _i:int, st:int) -> int =
   let n = cg_r64(st, 8) in
@@ -221,7 +223,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
       ) : bad == 3 ? (
         let _1 = sys_write(1, "CHECKS_TSV_GUARD=FAIL reason=too_many_rows\n", 43) in
         sys_exit(1 + (_1 & 0))
-      ) : mask != 8191 ? (
+      ) : mask != 32767 ? (
         let _1 = sys_write(1, "CHECKS_TSV_GUARD=FAIL reason=missing_required mask=", 51) in
         let _2 = cg_write_dec(1, tmp, mask) in
         let _3 = sys_write(1, "\n", 1) in
@@ -229,7 +231,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
       ) : (
         let _1 = sys_write(1, "CHECKS_TSV_GUARD=PASS rows=", 27) in
         let _2 = cg_write_dec(1, tmp, rows) in
-        let _3 = sys_write(1, " cols=8 dups=0 required=13/13\n", 30) in
+        let _3 = sys_write(1, " cols=8 dups=0 required=15/15\n", 30) in
         sys_exit(0 + ((_1 + _2 + _3) & 0))
       )
     )
