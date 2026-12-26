@@ -614,28 +614,28 @@ effect(mmap) fn ga_emit_raw_edge(ctx:int, name_ptr:int, nlen:int) -> int =
     let self_eq = (nlen == cflen) ? ga_slices_eq(ctx, name_ptr, mem + 21363000, nlen) : 0 in
     self_eq == 1 ? 0 : (
       let raw_buf = mem + 50331648 in
-      let raw_lp = ctx + 472 in
-      let cur0 = ga_get64(raw_lp, 0) in
-      let cpl = ga_get64(ctx, 104) in
-      (cur0 + nlen + cpl + cflen + 32 >= 32000000) ? (ga_mark_ovf(ctx, 1) & 0) : (
-        let cp = ga_get64(ctx, 96) in
+      let cur0 = ga_get64(ctx, 472) in
+      (cur0 + 16 + cflen + nlen >= 32000000) ? (ga_mark_ovf(ctx, 1) & 0) : (
+        let fidx = ga_get64(ctx, 272) in
         let cln = ga_get64(ctx, 464) in
-        let sc = mem + 1052672 + 16384 in
-        let w0 = ga_memcpy(raw_buf + cur0, name_ptr, nlen) in
-        let p1 = cur0 + nlen in
-        let w1 = ga_sb(raw_buf, p1, 9) in
-        let w2 = ga_memcpy(raw_buf + p1 + 1, cp, cpl) in
-        let p3 = p1 + 1 + cpl in
-        let w3 = ga_sb(raw_buf, p3, 58) in
-        let u4 = ga_put64(raw_lp, 0, p3 + 1) in
-        let w4 = ga_append_u64(raw_buf, raw_lp, 32000000, cln, sc + 64) in
-        let p5 = ga_get64(raw_lp, 0) in
-        let w5 = ga_sb(raw_buf, p5, 9) in
-        let w6 = ga_memcpy(raw_buf + p5 + 1, mem + 21363000, cflen) in
-        let p7 = p5 + 1 + cflen in
-        let w7 = ga_sb(raw_buf, p7, 10) in
-        let u8 = ga_put64(raw_lp, 0, p7 + 1) in
-        (w0 + w1 + w2 + w3 + u4 + w4 + w5 + w6 + w7 + u8) & 0
+        let need_hdr = (fidx != ga_get64(ctx, 600) || cln != ga_get64(ctx, 608)) ? 1 : 0 in
+        let cur1 = need_hdr == 1 ? (
+          let h0 = ga_sb(raw_buf, cur0, 255) in
+          let h1 = ga_sb(raw_buf, cur0 + 1, fidx & 255) in
+          let h2 = ga_sb(raw_buf, cur0 + 2, (fidx >> 8) & 255) in
+          let h3 = ga_sb(raw_buf, cur0 + 3, cln & 255) in
+          let h4 = ga_sb(raw_buf, cur0 + 4, (cln >> 8) & 255) in
+          let h5 = ga_sb(raw_buf, cur0 + 5, (cln >> 16) & 255) in
+          let h6 = ga_sb(raw_buf, cur0 + 6, (cln >> 24) & 255) in
+          let h7 = ga_sb(raw_buf, cur0 + 7, cflen) in
+          let h8 = ga_memcpy(raw_buf + cur0 + 8, mem + 21363000, cflen) in
+          let uh = ga_put64(ctx, 600, fidx) + ga_put64(ctx, 608, cln) + ga_put64(ctx, 616, ga_get64(ctx, 616) + 1) in
+          cur0 + 8 + cflen + ((h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + h8 + uh) & 0)
+        ) : cur0 in
+        let e0 = ga_sb(raw_buf, cur1, nlen) in
+        let e1 = ga_memcpy(raw_buf + cur1 + 1, name_ptr, nlen) in
+        let ue = ga_put64(ctx, 472, cur1 + 1 + nlen) + ga_put64(ctx, 616, ga_get64(ctx, 616) + 1) in
+        (e0 + e1 + ue) & 0
       )
     )
   );
@@ -1623,73 +1623,58 @@ effect(mmap) fn ga_parse_gc_args(ac:int, ctx:int) -> int =
   let r = ac > 2 ? iterate(ga_parse_gc_arg_step, ac - 2, ctx + (u0 & 0), ac) : ctx in
   r & 0;
 
-effect(mmap) fn ga_filter_call_step(ctx:int, i:int, raw_buf:int) -> int =
-  let c = ga_ub(raw_buf, i) in
+/// Filter compact binary raw call stream (header t=255, edge 1<=t<=96).
+effect(mmap) fn ga_filter_bin_step(ctx:int, i:int, raw_buf:int) -> int =
+  let pos = ga_get64(ctx, 400) in
   let rlen = ga_get64(ctx, 416) in
-  c == 9 ? (
-    let t1 = ga_get64(ctx, 408) in
-    t1 == 0 ? (let u = ga_put64(ctx, 408, i) in ctx + (u & 0)) : ctx
-  ) :
-  (c == 10 || i + 1 == rlen) ? (
-    let ls = ga_get64(ctx, 400) in
-    let t1 = ga_get64(ctx, 408) in
-    let le = i + 1 in
-    let ok_line = (t1 > ls + 1 && le > t1 + 2 && (t1 - ls) <= 96) ? 1 : 0 in
-    let def_h = ok_line == 1 ? ga_def_ht_has(ctx, raw_buf + ls, t1 - ls) : 0 in
-    let lh = def_h != 0 ? ga_hash_slice(raw_buf + ls, le - ls) : 0 in
-    let dup = (def_h != 0 && lh == ga_get64(ctx, 424)) ? 1 : 0 in
-    let u_w = (def_h != 0 && dup == 0) ? (
-      let mem = ga_get64(ctx, 144) in
-      let call_buf = mem + 83886080 in
-      let c_cur = ga_get64(ctx, 448) in
-      let clen = le - ls in
-      let ov = (c_cur + clen >= 16000000) ? ga_mark_ovf(ctx, 2) : 0 in
-      let a = ov == 0 ? ga_append(call_buf, ctx + 448, 16000000, raw_buf + ls, clen) : 0 in
-      let b = ga_put64(ctx, 424, lh) in
-      let d = ga_put64(ctx, 432, ga_get64(ctx, 432) + 1) in
-      let cp_s = t1 + 1 in
-      let cl_col = ga_find_ch(raw_buf, cp_s, le, 58, mem + 1052672 + 16384) in
-      let cr = cl_col > cp_s ? ga_credit_callee_h(ctx, def_h, raw_buf + cp_s, cl_col - cp_s) : 0 in
-      (ov + a + b + d + cr) & 0
-    ) : 0 in
-    let u_r = ga_put64(ctx, 400, i + 1) + ga_put64(ctx, 408, 0) in
-    ctx + ((u_w + u_r) & 0)
-  ) : ctx;
-
-effect(mmap) fn ga_filter_call_word_step(ctx:int, wi:int, raw_buf:int) -> int =
-  let o = wi * 8 in
-  let rlen = ga_get64(ctx, 416) in
-  let w = buf_u64(raw_buf, o) in
-  let ones = 72340172838076673 in
-  let x1 = w ^ (9 * ones) in
-  let x2 = w ^ (10 * ones) in
-  let hit = (((x1 - ones) & (0 - 1 - x1)) | ((x2 - ones) & (0 - 1 - x2))) & (128 * ones) in
-  let at_end = o + 8 >= rlen ? 1 : 0 in
-  (hit == 0 && at_end == 0) ? ctx :
-  at_end == 1 ? (
-    let c0 = ga_filter_call_step(ctx, o, raw_buf) in
-    let c1 = ga_filter_call_step(c0, o + 1, raw_buf) in
-    let c2 = ga_filter_call_step(c1, o + 2, raw_buf) in
-    let c3 = ga_filter_call_step(c2, o + 3, raw_buf) in
-    let c4 = ga_filter_call_step(c3, o + 4, raw_buf) in
-    let c5 = ga_filter_call_step(c4, o + 5, raw_buf) in
-    let c6 = ga_filter_call_step(c5, o + 6, raw_buf) in
-    ga_filter_call_step(c6, o + 7, raw_buf)
-  ) : (
-    let hlo = hit & 4294967295 in
-    let hhi = hit >> 32 in
-    let c0 = (hlo & 128) != 0 ? ga_filter_call_step(ctx, o, raw_buf) : ctx in
-    let c1 = (hlo & 32768) != 0 ? ga_filter_call_step(c0, o + 1, raw_buf) : c0 in
-    let c2 = (hlo & 8388608) != 0 ? ga_filter_call_step(c1, o + 2, raw_buf) : c1 in
-    let c3 = (hlo & 2147483648) != 0 ? ga_filter_call_step(c2, o + 3, raw_buf) : c2 in
-    let c4 = (hhi & 128) != 0 ? ga_filter_call_step(c3, o + 4, raw_buf) : c3 in
-    let c5 = (hhi & 32768) != 0 ? ga_filter_call_step(c4, o + 5, raw_buf) : c4 in
-    let c6 = (hhi & 8388608) != 0 ? ga_filter_call_step(c5, o + 6, raw_buf) : c5 in
-    (hhi & 2147483648) != 0 ? ga_filter_call_step(c6, o + 7, raw_buf) : c6
+  pos >= rlen ? ctx : (
+    let t = ga_ub(raw_buf, pos) in
+    let mem = ga_get64(ctx, 144) in
+    t == 255 ? (
+      let fidx = ga_ub(raw_buf, pos + 1) | (ga_ub(raw_buf, pos + 2) << 8) in
+      let cln = ga_ub(raw_buf, pos + 3) | (ga_ub(raw_buf, pos + 4) << 8) | (ga_ub(raw_buf, pos + 5) << 16) | (ga_ub(raw_buf, pos + 6) << 24) in
+      let cflen = ga_ub(raw_buf, pos + 7) in
+      let fm = mem + 40524288 + (fidx * 32) in
+      let cp = mem + 40000000 + (fidx * 256) in
+      let cpl = ga_get64(fm, 16) in
+      let suf = mem + 21363200 in
+      let suf_lp = ctx + 624 in
+      let sc = mem + 1052672 + 16384 in
+      let u0 = ga_put64(suf_lp, 0, 0) in
+      let w0 = ga_append_b(suf, suf_lp, 512, 9) in
+      let w1 = ga_append(suf, suf_lp, 512, cp, cpl) in
+      let w2 = ga_append_b(suf, suf_lp, 512, 58) in
+      let w3 = ga_append_u64(suf, suf_lp, 512, cln, sc + 64) in
+      let w4 = ga_append_b(suf, suf_lp, 512, 9) in
+      let w5 = ga_append(suf, suf_lp, 512, raw_buf + pos + 8, cflen) in
+      let w6 = ga_append_b(suf, suf_lp, 512, 10) in
+      let up = ga_put64(ctx, 400, pos + 8 + cflen) + ga_put64(ctx, 424, 0) + ga_put64(ctx, 632, cp) + ga_put64(ctx, 640, cpl) in
+      ctx + ((u0 + w0 + w1 + w2 + w3 + w4 + w5 + w6 + up) & 0)
+    ) : (
+      let nlen = t in
+      let name_ptr = raw_buf + pos + 1 in
+      let def_h = ga_def_ht_has(ctx, name_ptr, nlen) in
+      let dup = (def_h != 0 && def_h == ga_get64(ctx, 424)) ? 1 : 0 in
+      let u_w = (def_h != 0 && dup == 0) ? (
+        let call_buf = mem + 83886080 in
+        let c_cur = ga_get64(ctx, 448) in
+        let suf_len = ga_get64(ctx, 624) in
+        let tot = nlen + suf_len in
+        let ov = (c_cur + tot >= 16000000) ? ga_mark_ovf(ctx, 2) : 0 in
+        let a = ov == 0 ? (
+          ga_memcpy(call_buf + c_cur, name_ptr, nlen) +
+          ga_memcpy(call_buf + c_cur + nlen, mem + 21363200, suf_len) +
+          ga_put64(ctx, 448, c_cur + tot)
+        ) : 0 in
+        let b = ga_put64(ctx, 424, def_h) in
+        let d = ga_put64(ctx, 432, ga_get64(ctx, 432) + 1) in
+        let cr = ga_credit_callee_h(ctx, def_h, ga_get64(ctx, 632), ga_get64(ctx, 640)) in
+        (ov + a + b + d + cr) & 0
+      ) : 0 in
+      let up = ga_put64(ctx, 400, pos + 1 + nlen) in
+      ctx + ((u_w + up) & 0)
+    )
   );
-
-effect(mmap) fn ga_filter_call_tail_step(ctx:int, ti:int, raw_buf:int) -> int =
-  ga_filter_call_step(ctx, ga_get64(ctx, 480) + ti, raw_buf);
 
 effect(mmap) fn ga_has_lp_w(found:int, wi:int, ptr:int) -> int =
   found != 0 ? 1 : (
@@ -2339,7 +2324,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
   let i5 = ga_put64(ctx, 400, 0) + ga_put64(ctx, 408, 0) + ga_put64(ctx, 424, 0) + ga_put64(ctx, 432, 0) in
   let i7 = ga_put64(ctx, 264, 0) + ga_put64(ctx, 272, 0 - 1) + ga_put64(ctx, 280, 0) + ga_put64(ctx, 288, now_ts) in
   let i8 = ga_put64(ctx, 296, 0) + ga_put64(ctx, 304, 0) + ga_put64(ctx, 328, 0) + ga_put64(ctx, 336, 0) in
-  let i9 = ga_put64(ctx, 344, 0) + ga_put64(ctx, 352, 0) + ga_put64(ctx, 360, 0) + ga_put64(ctx, 488, 0) + ga_put64(ctx, 584, 0) + (is_gc == 0 ? ga_put64(ctx, 312, 0) : 0) in
+  let i9 = ga_put64(ctx, 344, 0) + ga_put64(ctx, 352, 0) + ga_put64(ctx, 360, 0) + ga_put64(ctx, 488, 0) + ga_put64(ctx, 584, 0) + ga_put64(ctx, 600, 0 - 1) + ga_put64(ctx, 608, 0 - 1) + ga_put64(ctx, 616, 0) + ga_put64(ctx, 624, 0) + ga_put64(ctx, 632, 0) + ga_put64(ctx, 640, 0) + (is_gc == 0 ? ga_put64(ctx, 312, 0) : 0) in
   let i6 = (i4 + i5 + i7 + i8 + i9) & 0 in
   let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in
   let wctx0 = iterate(ga_walk_step, 4096, ctx + ((i0 + i1 + i2 + i3 + i6 + iq) & 0), dbuf) in
@@ -2379,11 +2364,9 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
       (wh + wb + scl) & 0
     ) in
     let raw_len = ga_get64(wctx, 472) in
-    let rwords = raw_len >> 3 in
-    let rtail = raw_len & 7 in
-    let ur = ga_put64(wctx, 416, raw_len) + ga_put64(wctx, 400, 0) + ga_put64(wctx, 408, 0) + ga_put64(wctx, 480, rwords * 8) in
-    let fctx0 = rwords > 0 ? iterate(ga_filter_call_word_step, rwords, wctx + (ur & 0), mem + 50331648) : (wctx + (ur & 0)) in
-    let fctx = rtail > 0 ? iterate(ga_filter_call_tail_step, rtail, fctx0, mem + 50331648) : fctx0 in
+    let raw_rec_cnt = ga_get64(wctx, 616) in
+    let ur = ga_put64(wctx, 416, raw_len) + ga_put64(wctx, 400, 0) + ga_put64(wctx, 424, 0) in
+    let fctx = raw_rec_cnt > 0 ? iterate(ga_filter_bin_step, raw_rec_cnt, wctx + (ur & 0), mem + 50331648) : (wctx + (ur & 0)) in
     let cfd = sys_openat(0 - 100, ga_path_kind(p, 5), 577, 420) in
     let wc = cfd < 0 ? 1 : (
       let whc = sys_write(cfd, "# callee\tcaller_loc\tcaller_fn\n", 30) in
