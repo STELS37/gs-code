@@ -22,21 +22,15 @@ fn wr_u64_le(b:int, o:int, v:int) -> int =
   let _1 = wr_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) >= 0 ? 0 : 1;
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
-
+// Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 512, 0 - 1, p) in
+  let r = bslice_find_u8(p, 0, 512, 0) in
   r < 0 ? 512 : r;
 
 effect(mmap)
-fn copy_bytes_step(acc:int, i:int, src:int) -> int =
-  let _w = buf_set_byte(acc, i, buf_byte(src, i)) in
-  acc + (_w & 0);
-
-effect(mmap)
 fn copy_bytes(dst:int, src:int, len:int) -> int =
-  let _r = len > 0 ? iterate(copy_bytes_step, len, dst, src) : 0 in
+  let _r = len > 0 ? bslice_copy_n(dst, 0, src, 0, len) : 0 in
   _r >= 0 ? 0 : 1;
 
 fn is_dot_or_skip(p:int) -> int =
@@ -47,6 +41,7 @@ fn is_dot_or_skip(p:int) -> int =
   (c0 == 46 && c1 == 46 && c2 == 0) ? 1 :
   (c0 == 46 && c1 == 98 && c2 == 117 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 109 && buf_byte(p, 9) == 112 && buf_byte(p, 10) == 0) ? 1 : 0;
 
+effect(mmap)
 fn is_forbidden_ext(p:int) -> int =
   let l = cstr_len(p) in
   let b1 = l >= 3 ? buf_byte(p, l - 1) : 0 in
@@ -75,6 +70,7 @@ fn is_mcpbackup_at(p:int, i:int) -> int =
 fn mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc == 1 ? 1 : is_mcpbackup_at(p, i);
 
+effect(mmap)
 fn has_mcpbackup(p:int) -> int =
   let l = cstr_len(p) in
   l < 10 ? 0 : iterate(mcpbackup_step, l - 9, 0, p);
