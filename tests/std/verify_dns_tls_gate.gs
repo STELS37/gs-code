@@ -1,5 +1,5 @@
-import std/dns_hdr_flags
-import std/x509_tbs
+import std/net_dns
+import std/crypto_asn1_x509
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
 // std/dns, std/tls_record & std/x509_tbs (222 checks, let-in pure-GS canon).
